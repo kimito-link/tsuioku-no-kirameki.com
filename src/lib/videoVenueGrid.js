@@ -202,8 +202,35 @@ export function buildVideoVenueGridModel(board, opts = {}) {
   }
   for (const b of bands) b.hint = `${BAND_HINTS[b.band]}${b.seats.length.toLocaleString('ja-JP')}人`;
   const seatCount = rows.length;
-  const sig = bands
-    .map((b) => `${b.band}[${b.seats.map((s) => `${s.key}|${s.text}|${s.timeLabel}|${s.likeLabel}|${s.avatarUrl}|${s.name}`).join('\u0001')}]`)
-    .join('\u0002');
+  // v0.1.2271(TNKC-52): 描く項目・ホバーに渡す項目(件数・最近の発言・札の id など)を全部入れる。どれかが変われば描き直す
+  const sig = JSON.stringify(bands);
   return { bands, seatCount, legend: VIDEO_GRID_LEGEND, sig };
+}
+
+// id の比べ方: 大文字小文字・先頭のアットマーク・サービスの印(tw: など)の違いは同じ id とみる。名前は使わない
+function idNorm(/** @type {unknown} */ v) {
+  return String(v ?? '').trim().toLowerCase().replace(/^u:/, '').replace(/^[a-z]{2,3}:/, '').replace(/^@/, '');
+}
+function nameNorm(/** @type {unknown} */ v) {
+  return String(v ?? '').trim().toLowerCase().replace(/^@/, '');
+}
+
+/**
+ * v0.1.2271(TNKC-52 #2): 上の顔を押したとき、どの席へ飛ぶか。-1 は飛ばない(普段のクリックのまま)。
+ *   ・顔に id があれば、id が同じ席だけ(名前が同じでも id が違えば別人として飛ばない)
+ *   ・顔に id が無いときだけ名前で補い、同じ名前の席が 1 つだけのときに限る
+ * @param {{ uid?: unknown, names?: readonly unknown[] }} face
+ * @param {readonly { key: string, uid: string, name: string }[]} units
+ * @returns {number}
+ */
+export function pickVideoGridJumpTarget(face, units) {
+  const list = Array.isArray(units) ? units : [];
+  const uid = idNorm(face?.uid);
+  if (uid) return list.findIndex((u) => idNorm(u.uid) === uid || idNorm(u.key) === uid);
+  const names = new Set((Array.isArray(face?.names) ? face.names : []).map(nameNorm).filter(Boolean));
+  if (!names.size) return -1;
+  /** @type {number[]} */
+  const hits = [];
+  list.forEach((u, i) => { if (names.has(nameNorm(u.name))) hits.push(i); });
+  return hits.length === 1 ? hits[0] : -1;
 }

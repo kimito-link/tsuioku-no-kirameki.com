@@ -4,7 +4,7 @@
 //   材料は呼び出し元(YouTube 版の venue-inline-entry)が渡す動画のボード(横の欄と同じ・新しい取得なし)。
 //   読むのは会場の既存の見回り(pollSpeech → paintStatStrip)に相乗りし、5秒に1回まで。
 //   ★新しいタイマー・Observer・通信は作らない。ライブの会場(getVideoBoard を渡さない・種類が live)は何も変えない。
-import { buildVideoVenueGridModel, VIDEO_GRID_LEGEND } from '../lib/videoVenueGrid.js';
+import { buildVideoVenueGridModel, pickVideoGridJumpTarget, VIDEO_GRID_LEGEND } from '../lib/videoVenueGrid.js';
 
 export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページだけの「席+吹き出し」。ライブの会場はこの class が付かない=見た目は変わらない。
      段・タイルは上のレーンの CSS(.nlsb-venue-lane-stack)をそのまま使い、吹き出しは席の上に小さく常に出す。 */
@@ -122,7 +122,13 @@ export function createVenueVideoGrid(deps) {
   let videoGridOn = false;
   let videoGridSig = '';
   let videoGridReadAt = 0;
-  let videoGridInFlight = false;
+  /** 処理中の読み取りの番号(0=なし)。v0.1.2271: 古い読み取りが後の読み取りの印を消さないように */
+  let videoGridInFlight = 0;
+  let videoGridReadSeq = 0;
+  /** v0.1.2271(TNKC-52): ライブへの切り替え・reset で増やす。読み取りの結果は、始めたときと同じ世代のときだけ使う */
+  let videoGridGen = 0;
+  /** 最後に sync で受け取った種類('' は分からない) */
+  let videoGridLastKind = '';
   let videoGridJumpKey = '';
   let videoGridJumpName = '';
   const VIDEO_GRID_READ_GAP_MS = 5000;
@@ -140,6 +146,8 @@ export function createVenueVideoGrid(deps) {
     videoGridHost.hidden = !on;
     deps.getRoot().classList.toggle('nlsb-vgrid-on', on);
     if (!on) {
+      videoGridGen += 1; // 処理中の読み取りは捨てる
+      videoGridReadAt = 0; // 次に動画になったら待たずに読む
       videoGridSig = '';
       videoGridJumpKey = '';
       videoGridJumpName = '';
@@ -216,29 +224,38 @@ export function createVenueVideoGrid(deps) {
   const syncVideoGrid = (contentKind) => {
     if (typeof deps.getVideoBoard !== 'function') return; // ニコ生版の会場はここで終わり(何も変えない)
     const kind = String(contentKind || '');
+    if (kind) videoGridLastKind = kind;
     if (!deps.isOpen() || (kind && kind !== 'video')) {
+      // v0.1.2271(TNKC-52 #1): 出ていなくても世代を進める(処理中の動画の読み取りが、ライブの席の上に戻ってこない)
       if (videoGridOn) setVideoGridOn(false);
+      else { videoGridGen += 1; videoGridReadAt = 0; }
       return;
     }
     if (kind !== 'video') return; // 種類がまだ分からない間は、いまの見た目のまま(行き来させない)
     const now = Date.now();
-    if (videoGridInFlight || (videoGridSig && now - videoGridReadAt < VIDEO_GRID_READ_GAP_MS)) return;
-    videoGridInFlight = true;
+    // v0.1.2271(TNKC-52 #4): 間隔は「最後に読みに行った時刻」だけで決める(空・失敗でも 5 秒に 1 回まで)
+    if (videoGridInFlight || (videoGridReadAt && now - videoGridReadAt < VIDEO_GRID_READ_GAP_MS)) return;
+    videoGridReadSeq += 1;
+    const seq = videoGridReadSeq;
+    const gen = videoGridGen;
+    videoGridInFlight = seq;
     videoGridReadAt = now;
     const forLive = deps.liveKey();
+    const stillCurrent = () => gen === videoGridGen && videoGridLastKind === 'video' && deps.isOpen() && forLive === deps.liveKey();
     Promise.resolve()
       .then(() => deps.getVideoBoard())
       .then((board) => {
-        if (!deps.isOpen() || forLive !== deps.liveKey()) return;
+        if (!stillCurrent()) return;
         const model = buildVideoVenueGridModel(board, { nowMs: Date.now() });
         if (!model || model.seatCount === 0) {
           if (videoGridOn) setVideoGridOn(false);
+          videoGridReadAt = now; // 空でも、次に読むのは 5 秒後
           return;
         }
         paintVideoGrid(model);
       })
       .catch(() => { /* 動画の席の失敗で会場を止めない */ })
-      .finally(() => { videoGridInFlight = false; });
+      .finally(() => { if (videoGridInFlight === seq) videoGridInFlight = 0; });
   };
   /**
    * 上の顔を押したら、その人の吹き出しへ飛んで光らせる(動画の席が出ているときだけ。ライブは今までどおり発言パネル)。
@@ -250,33 +267,22 @@ export function createVenueVideoGrid(deps) {
     const cell = e.target instanceof HTMLElement ? e.target.closest('.nlsb-topbar-cell') : null;
     if (!(cell instanceof HTMLElement)) return;
     const data = deps.hoverDataByEl.get(cell);
-    const uid = String(data?.uid || '').trim();
-    // 上の顔と席は、名前の作り方が少し違う(上は「@名前」と「名前」・席は「@名前」)。@ を外した名前・id のどれかが合えば同じ人
-    const norm = (/** @type {unknown} */ v) => String(v || '').trim().replace(/^@/, '').toLowerCase();
-    const names = new Set(
-      [
-        data?.displayName,
-        uid,
-        cell.querySelector('.nl-story-userlane-meta__name')?.textContent,
-        cell.querySelector('.nl-story-userlane-meta__id')?.textContent,
-        String(cell.querySelector('[title]')?.getAttribute('title') || '').split(' | ')[0],
-      ].map(norm).filter(Boolean)
+    const units = /** @type {HTMLElement[]} */ (Array.from(videoGridBody.querySelectorAll('.nlsb-vgrid-unit')));
+    const target = pickVideoGridJumpTarget(
+      { uid: data?.uid, names: [data?.displayName, cell.querySelector('.nl-story-userlane-meta__name')?.textContent] },
+      units.map((u) => ({ key: String(u.dataset.vgridKey || ''), uid: String(u.dataset.vgridUid || ''), name: String(u.dataset.vgridName || '') }))
     );
-    const units = Array.from(videoGridBody.querySelectorAll('.nlsb-vgrid-unit'));
-    const target =
-      (uid && units.find((u) => u instanceof HTMLElement && (u.dataset.vgridKey === `u:${uid}` || u.dataset.vgridUid === uid))) ||
-      units.find((u) => u instanceof HTMLElement && names.has(norm(u.dataset.vgridName))) ||
-      null;
-    if (!(target instanceof HTMLElement)) return; // 吹き出しが無い人は今までどおり
+    const targetEl = target >= 0 ? units[target] : null;
+    if (!(targetEl instanceof HTMLElement)) return; // 吹き出しが無い・別人かもしれない人は今までどおり(普段のクリック)
     e.preventDefault();
     e.stopImmediatePropagation();
     deps.closeHoverCard();
-    for (const u of units) if (u !== target && u instanceof HTMLElement) u.classList.remove('nlsb-vgrid-jump');
-    target.classList.add('nlsb-vgrid-jump');
-    videoGridJumpKey = String(target.dataset.vgridKey || '');
-    videoGridJumpName = String(target.dataset.vgridName || '');
+    for (const u of units) if (u !== targetEl && u instanceof HTMLElement) u.classList.remove('nlsb-vgrid-jump');
+    targetEl.classList.add('nlsb-vgrid-jump');
+    videoGridJumpKey = String(targetEl.dataset.vgridKey || '');
+    videoGridJumpName = String(targetEl.dataset.vgridName || '');
     paintVideoGridCaption();
-    try { target.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' }); } catch { /* 飛べなくても光らせる */ }
+    try { targetEl.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' }); } catch { /* 飛べなくても光らせる */ }
   };
   if (typeof deps.getVideoBoard === 'function') deps.topBarList.addEventListener('click', onTopBarVideoJump, true);
 
@@ -284,7 +290,10 @@ export function createVenueVideoGrid(deps) {
     /** 会場の数字の帯を描くたびに呼ぶ(種類が 'video' のときだけ読む) */
     sync: syncVideoGrid,
     /** 動画を移った・会場を閉じた */
-    reset: () => { if (videoGridOn || videoGridSig) setVideoGridOn(false); },
+    reset: () => {
+      if (videoGridOn || videoGridSig) setVideoGridOn(false);
+      else { videoGridGen += 1; videoGridReadAt = 0; } // v0.1.2271: まだ出ていなくても、処理中の読み取りは捨てる
+    },
     /** テスト・診断用 */
     isOn: () => videoGridOn,
   };
