@@ -203,7 +203,8 @@ export function buildVideoVenueGridModel(board, opts = {}) {
   for (const b of bands) b.hint = `${BAND_HINTS[b.band]}${b.seats.length.toLocaleString('ja-JP')}人`;
   const seatCount = rows.length;
   // v0.1.2271(TNKC-52): 描く項目・ホバーに渡す項目(件数・最近の発言・札の id など)を全部入れる。どれかが変われば描き直す
-  const sig = JSON.stringify(bands);
+  //   lastAt は読み直しのたびに ms で動くことがあるので、1 時間単位で比べる(ホバーの「N日前」には十分)
+  const sig = JSON.stringify(bands.map((b) => ({ ...b, seats: b.seats.map((x) => ({ ...x, lastAt: Math.floor(x.lastAt / 3600000) })) })));
   return { bands, seatCount, legend: VIDEO_GRID_LEGEND, sig };
 }
 
@@ -217,16 +218,16 @@ function nameNorm(/** @type {unknown} */ v) {
 
 /**
  * v0.1.2271(TNKC-52 #2): 上の顔を押したとき、どの席へ飛ぶか。-1 は飛ばない(普段のクリックのまま)。
- *   ・顔に id があれば、id が同じ席だけ(名前が同じでも id が違えば別人として飛ばない)
+ *   ・顔に id(内部の番号・札の id の行・title の id の部分)があれば、id が同じ席だけ(名前が同じでも id が違えば別人として飛ばない)
  *   ・顔に id が無いときだけ名前で補い、同じ名前の席が 1 つだけのときに限る
- * @param {{ uid?: unknown, names?: readonly unknown[] }} face
+ * @param {{ uid?: unknown, ids?: readonly unknown[], names?: readonly unknown[] }} face  ids は顔の札に出ている id(ハンドルなど)
  * @param {readonly { key: string, uid: string, name: string }[]} units
  * @returns {number}
  */
 export function pickVideoGridJumpTarget(face, units) {
   const list = Array.isArray(units) ? units : [];
-  const uid = idNorm(face?.uid);
-  if (uid) return list.findIndex((u) => idNorm(u.uid) === uid || idNorm(u.key) === uid);
+  const ids = new Set([face?.uid, ...(Array.isArray(face?.ids) ? face.ids : [])].map(idNorm).filter(Boolean));
+  if (ids.size) return list.findIndex((u) => ids.has(idNorm(u.uid)) || ids.has(idNorm(u.key)));
   const names = new Set((Array.isArray(face?.names) ? face.names : []).map(nameNorm).filter(Boolean));
   if (!names.size) return -1;
   /** @type {number[]} */

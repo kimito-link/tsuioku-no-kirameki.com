@@ -269,7 +269,12 @@ export function createVenueVideoGrid(deps) {
     const data = deps.hoverDataByEl.get(cell);
     const units = /** @type {HTMLElement[]} */ (Array.from(videoGridBody.querySelectorAll('.nlsb-vgrid-unit')));
     const target = pickVideoGridJumpTarget(
-      { uid: data?.uid, names: [data?.displayName, cell.querySelector('.nl-story-userlane-meta__name')?.textContent] },
+      {
+        uid: data?.uid,
+        // 顔の札の id の行と title の id の部分(YouTube はハンドル)。名前の行は id ではないので入れない
+        ids: [cell.querySelector('.nl-story-userlane-meta__id')?.textContent, String(cell.querySelector('[title]')?.getAttribute('title') || '').split(' | ').pop()],
+        names: [data?.displayName, cell.querySelector('.nl-story-userlane-meta__name')?.textContent]
+      },
       units.map((u) => ({ key: String(u.dataset.vgridKey || ''), uid: String(u.dataset.vgridUid || ''), name: String(u.dataset.vgridName || '') }))
     );
     const targetEl = target >= 0 ? units[target] : null;

@@ -100,6 +100,24 @@ describe('#2 同じ名前の別人へは飛ばない', () => {
     expect(t.seatsHost.querySelector('.nlsb-vgrid-jump')).toBeNull();
     expect(t.otherClick).toHaveBeenCalledTimes(2);
   });
+  it('内部の番号の顔でも、札の id の行(ハンドル)が同じなら飛ぶ(YouTube の実際の形)', async () => {
+    const t = setup({ getVideoBoard: async () => board(people) });
+    t.grid.sync('video'); await flush();
+    const cell = t.addFace('812345678', '@taro');
+    const idLine = document.createElement('span');
+    idLine.className = 'nl-story-userlane-meta__id';
+    idLine.textContent = 'taro';
+    cell.querySelector('.nl-story-userlane-meta').appendChild(idLine);
+    cell.firstElementChild.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0 }));
+    expect(t.seatsHost.querySelector('.nlsb-vgrid-jump')?.dataset.vgridKey).toBe('u:UCother');
+  });
+  it('lastAt が少し動くだけでは描き直さない(ホバー・ジャンプの光を消さない)', () => {
+    const b1 = board([{ id: 'UC1', name: '@a', comments: ['hi'] }]);
+    b1.rows[0].pageAt = NOW - 1000;
+    const b2 = JSON.parse(JSON.stringify(b1));
+    b2.rows[0].pageAt = NOW - 1003;
+    expect(buildVideoVenueGridModel(b1, { nowMs: NOW }).sig).toBe(buildVideoVenueGridModel(b2, { nowMs: NOW }).sig);
+  });
   it('同じ id(ハンドル)なら飛ぶ', async () => {
     const t = setup({ getVideoBoard: async () => board(people) });
     t.grid.sync('video'); await flush();
