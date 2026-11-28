@@ -104,13 +104,28 @@ export function speechFallbackNote(shown, read = {}) {
  * @param {{ contextLost?: boolean, readFailed?: boolean }} read
  * @param {(s: string) => string} esc
  * @param {number} [max]
+ * @param {unknown} [metas] texts と同じ並びの小さな 1 行(返信先・👍 など・commentMetaLine.js)。無い・空の行は出さない
  * @returns {string}
  */
-export function speechFallbackListHtml(texts, read, esc, max = 1000) {
-  const rows = (Array.isArray(texts) ? texts : []).map((t) => String(t ?? '').trim()).filter(Boolean).slice(0, max);
+export function speechFallbackListHtml(texts, read, esc, max = 1000, metas) {
+  const metaList = Array.isArray(metas) && Array.isArray(texts) && metas.length === texts.length ? metas : [];
+  const rows = (Array.isArray(texts) ? texts : [])
+    .map((t, i) => ({ t: String(t ?? '').trim(), m: String(metaList[i] ?? '').trim() }))
+    .filter((r) => r.t)
+    .slice(0, max);
   if (!rows.length) return '';
   return (
     `<div class="nlsb-speech-support">${esc(speechFallbackNote(rows.length, read))}</div>` +
-    rows.map((t) => `<div class="nlsb-roster-row"><span class="nlsb-roster-who">${esc(t)}</span></div>`).join('')
+    rows.map((r) => `<div class="nlsb-roster-row"><span class="nlsb-roster-who">${esc(r.t)}${speechMetaHtml(r.m, esc)}</span></div>`).join('')
   );
+}
+
+/**
+ * 発言パネルの 1 件の下の小さな灰色の 1 行(v0.1.2272・TNKC-49)。空なら ''。
+ * @param {unknown} meta
+ * @param {(s: string) => string} esc
+ */
+export function speechMetaHtml(meta, esc) {
+  const m = String(meta ?? '').trim();
+  return m ? `<span class="nlsb-speech-meta">${esc(m)}</span>` : '';
 }

@@ -84,7 +84,7 @@ function commentTextShown(text, commentNo) {
 /**
  * TimelineItem 1 件を行 HTML に。
  * @param {import('./supportActivityTimeline.js').TimelineItem} item
- * @param {{ defaultAvatar?: string, now?: number }} [opts]
+ * @param {{ defaultAvatar?: string, now?: number, showMeta?: boolean }} [opts]  showMeta: コメビュだけ(コメントの下の小さな 1 行)
  * @returns {string}
  */
 export function buildTimelineRowHtml(item, opts) {
@@ -150,11 +150,14 @@ export function buildTimelineRowHtml(item, opts) {
   const avBlock = avatar.src
     ? `<img class="nl-tl-row__avatar" src="${escapeAttr(avatar.src)}" alt="" decoding="async"${avRp}${avUpgrade} />`
     : '';
-  const selfCls = item.selfPosted ? ' nl-tl-row--self' : '';
+  // v0.1.2272(TNKC-49): 返信先・👍・一言つきのギフトの小さな 1 行。中身があるときだけ(空の行は作らない)
+  const metaText = opts?.showMeta === true ? String(item.meta || '').trim() : '';
+  const selfCls = (item.selfPosted ? ' nl-tl-row--self' : '') + (metaText ? ' nl-tl-row--meta' : '');
   const inner =
     avBlock +
     `<span class="nl-tl-row__name">${name}</span>` +
     `<span class="nl-tl-row__text">${text}</span>` +
+    (metaText ? `<span class="nl-tl-row__meta">${escapeHtml(metaText)}</span>` : '') +
     agoBlock;
   const title = escapeAttr(
     `${timelineDisplayName(item)}：${commentTextShown(item.text, item.commentNo)}${agoLabel ? `（${agoLabel}）` : ''}`

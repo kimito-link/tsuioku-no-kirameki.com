@@ -13,6 +13,17 @@
  * @see src/extension/popup-entry.js - PopupCommentEntry（コメント1件の型）
  */
 
+import { commentMetaLineOf } from './commentMetaLine.js';
+
+/** @param {any} c */
+function metaLineOrEmpty(c) {
+  try {
+    return commentMetaLineOf(c);
+  } catch {
+    return '';
+  }
+}
+
 /**
  * タイムライン1要素（判別タグ付きの統合エントリ）。
  * - kind: 'comment' | 'gift'
@@ -28,7 +39,8 @@
  *   text: string,
  *   commentNo: string,
  *   avatarUrl: string,
- *   selfPosted: boolean
+ *   selfPosted: boolean,
+ *   meta?: string
  * }} TimelineCommentItem
  *
  * @typedef {{
@@ -86,7 +98,9 @@ function normalizeComments(comments) {
       text: safeStr(c.text, 500),
       commentNo,
       avatarUrl: safeStr(c.avatarUrl, 400),
-      selfPosted: c.selfPosted === true
+      selfPosted: c.selfPosted === true,
+      // v0.1.2272(TNKC-49): コメントの下の小さな 1 行(返信先・👍・一言つきのギフト)。無ければ付けない
+      ...(metaLineOrEmpty(c) ? { meta: metaLineOrEmpty(c) } : {})
     });
   }
   return out;

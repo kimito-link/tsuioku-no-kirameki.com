@@ -1843,7 +1843,8 @@ function buildAllComeviewTimeline(comments, gifts) {
 function timelineRowHtml(item) {
   return buildTimelineRowHtml(item, {
     defaultAvatar: DEFAULT_TILE_IMG,
-    now: Date.now()
+    now: Date.now(),
+    showMeta: true
   });
 }
 

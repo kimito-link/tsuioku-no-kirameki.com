@@ -488,6 +488,24 @@
       .nl-tl-row--self .nl-tl-row__name {
         color: var(--cv-self);
       }
+      /* v0.1.2272(TNKC-49): 返信先・👍・一言つきのギフトの小さな灰色の 1 行。ある行だけ 3 段目を足す(無い行の形は変えない) */
+      .nl-tl-row--meta {
+        grid-template-areas:
+          'avatar name uid time'
+          'avatar text text text'
+          'avatar meta meta meta';
+      }
+      .nl-tl-row__meta {
+        grid-area: meta;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 10.5px;
+        line-height: 1.3;
+        font-weight: 600;
+        color: var(--nl-muted);
+      }
       .nl-tl-gift {
         display: grid;
         grid-template-columns: auto auto 1fr auto;
