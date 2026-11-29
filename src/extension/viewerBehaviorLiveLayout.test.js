@@ -96,8 +96,8 @@ describe('ニコ生の記名ユーザーの顔とクリック', () => {
   });
 });
 
-describe('動画のサムネイルは新しいコメント順', () => {
-  it('動画では新しいコメントが先で、なじみとギフトの印は残る。ライブの並びはなじみ→ギフト→ほかのまま', () => {
+describe('動画のサムネイルはコメント欄の順(YouTube・v0.1.2273)', () => {
+  it('YouTube の動画はコメント欄の順。なじみとギフトの印は残る。ライブの並びはなじみ→ギフト→ほかのまま', () => {
     const older = NOW - 3600_000;
     const newer = NOW;
     const people = [
@@ -119,9 +119,9 @@ describe('動画のサムネイルは新しいコメント順', () => {
     expect(videoBuckets.link).toHaveLength(0);
     expect(videoBuckets.gift).toHaveLength(0);
     const order = videoBuckets.tanu.map((i) => i.title);
-    expect(order[0]).toBe('新しい人');
-    expect(order[1]).toBe('花子');
-    expect(videoBuckets.tanu[0].meta.idLine).toContain('ギフト');
-    expect(videoBuckets.tanu[1].meta.idLine).toContain('なじみ');
+    expect(order[0]).toBe('花子');
+    expect(order[1]).toBe('新しい人');
+    expect(videoBuckets.tanu[0].meta.idLine).toContain('なじみ');
+    expect(videoBuckets.tanu[1].meta.idLine).toContain('ギフト');
   });
 });

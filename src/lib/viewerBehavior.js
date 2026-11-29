@@ -393,19 +393,23 @@ export function compareVideoPageAge(a, b) {
 }
 
 /**
- * 通常動画の並び: 新しいコメントの人が先・同じ時刻はページの順・匿名の1枚は最後。
- * v0.1.2269: 両方に「表示の古さ」(pageAgeMs = 「2 週間前」の n × 単位。YouTube の相対表示)があれば、推定の時刻ではなくそれで比べる。
- *   同じ表示(「2 週間前」どうし・「7 日前」と「1 週間前」)は同点で、ページの順のまま。読んだ時刻・経路・読み直しで入れ替わらない。
+ * 通常動画の並び。匿名の1枚は最後。
+ * v0.1.2273: YouTube はコメント欄に出ている順(評価順・新しい順など、いまページで選んでいる並び)。
+ *   ほかのサービスの動画はこれまでどおり新しい順(同じ時刻はページの順)。ライブの並び(compareBehaviorRows)は変えない。
  * @param {any} a
  * @param {any} b
+ * @param {string} [platform]
  * @returns {number}
  */
-export function compareVideoRows(a, b) {
+export function compareVideoRows(a, b, platform) {
   const anonA = a.isAnonymous ? 1 : 0;
   const anonB = b.isAnonymous ? 1 : 0;
   if (anonA !== anonB) return anonA - anonB;
-  const byAge = compareVideoPageAge(a, b);
-  if (byAge !== 0) return byAge;
+  const yt = String(platform || '').toLowerCase() === 'youtube';
+  if (!yt) {
+    const byAge = compareVideoPageAge(a, b);
+    if (byAge !== 0) return byAge;
+  }
   return (Number(a.pageOrder) || 0) - (Number(b.pageOrder) || 0);
 }
 
@@ -559,10 +563,8 @@ export function buildViewerBehaviorBoard(input) {
     ].filter(Boolean).join(' ・ ');
     rows.push(row);
   }
-  // v0.1.2263: 通常動画は「新しいコメント順」(りんく 2026-11-26 会議の結論・11-27「最新順にならんでいない」)。
-  //   ライブと同じ並び(なじみ→ギフト→コメント数→時刻→名前)だと、2件書いた人が先頭・同じ「2週間前」は名前順になっていた。
-  //   時刻が同じ(YouTube は「7か月前」のような丸めた時刻しか無い)・分からないときは、ページに出ている順のまま。上限で切るのも並べた後。
-  rows.sort(src.contentKind === 'video' ? compareVideoRows : compareBehaviorRows);
+  // v0.1.2273: 通常動画はコメント欄と同じ並び(評価順のときは評価順)。ライブの並び(compareBehaviorRows)は変えない。
+  rows.sort(src.contentKind === 'video' ? (a, b) => compareVideoRows(a, b, src.platform) : compareBehaviorRows);
   const named = rows.filter((r) => !r.isAnonymous);
   const regularCount = named.filter((r) => r.relation === 'regular').length;
   const newCount = named.filter((r) => r.relation === 'new').length;

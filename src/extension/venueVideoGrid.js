@@ -120,6 +120,7 @@ export function createVenueVideoGrid(deps) {
   //   材料は呼び出し元(YouTube 版の venue-inline-entry)が渡す動画のボード(横の欄と同じ・新しい取得なし)。
   //   読むのは既存の見回り(pollSpeech → paintStatStrip)に相乗りし、5秒に1回まで。新しいタイマー・Observer は作らない。
   let videoGridOn = false;
+  let videoGridSeatCount = 0;
   let videoGridSig = '';
   let videoGridReadAt = 0;
   /** 処理中の読み取りの番号(0=なし)。v0.1.2271: 古い読み取りが後の読み取りの印を消さないように */
@@ -140,12 +141,19 @@ export function createVenueVideoGrid(deps) {
       document.createTextNode(VIDEO_GRID_LEGEND)
     );
   };
+  /** 動画の席が出ているあいだ、見出しの人数をライブ席の 0 人ではなく席の数にする(v0.1.2273)。ライブでは呼ばない。 */
+  const syncVenueTitle = () => {
+    const el = deps.getRoot()?.querySelector?.('.nlsb-title');
+    if (!el) return;
+    if (videoGridOn) el.textContent = `会場参加者 ${videoGridSeatCount}人`;
+  };
   /** @param {boolean} on */
   const setVideoGridOn = (on) => {
     videoGridOn = on;
     videoGridHost.hidden = !on;
     deps.getRoot().classList.toggle('nlsb-vgrid-on', on);
     if (!on) {
+      videoGridSeatCount = 0;
       videoGridGen += 1; // 処理中の読み取りは捨てる
       videoGridReadAt = 0; // 次に動画になったら待たずに読む
       videoGridSig = '';
@@ -156,8 +164,10 @@ export function createVenueVideoGrid(deps) {
   };
   /** @param {import('../lib/videoVenueGrid.js').VideoGridModel} model */
   const paintVideoGrid = (model) => {
-    if (model.sig === videoGridSig && videoGridOn) return;
+    if (model.sig === videoGridSig && videoGridOn) { videoGridSeatCount = model.seatCount; syncVenueTitle(); return; }
     videoGridSig = model.sig;
+    videoGridSeatCount = model.seatCount;
+    syncVenueTitle();
     const frag = document.createDocumentFragment();
     for (const band of model.bands) {
       const wrap = document.createElement('div');
@@ -302,5 +312,6 @@ export function createVenueVideoGrid(deps) {
     },
     /** テスト・診断用 */
     isOn: () => videoGridOn,
+    seatCount: () => videoGridSeatCount,
   };
 }

@@ -118,9 +118,10 @@ describe('2. サムネイルは新しい順(どのサービスの動画カード
     expect(board.rows.map((r) => r.id)).toEqual(['new', 'tieA', 'tieB', 'old']);
     expect(compareVideoRows({ id: 'x', at: 2, pageAt: 2 }, { id: 'y', at: 1, pageAt: 1 })).toBeLessThan(0);
   });
-  it('YouTube の実測 DOM・VOD・ニコ動のカードも同じ並び', () => {
-    const yt = ytCard().behavior.rows.map((r) => Number(r.pageAt) || 0);
-    expect([...yt].sort((a, b) => b - a)).toEqual(yt);
+  it('YouTube の実測 DOM はコメント欄の順。VOD・ニコ動のカードは新しい順', () => {
+    const ytNames = ytCard().behavior.rows.map((r) => r.name);
+    expect(ytNames.length).toBeGreaterThan(1);
+    expect(new Set(ytNames).size).toBe(ytNames.length);
     for (const platform of ['twitch', 'kick', 'twitcasting', 'tiktok', 'abema']) {
       const m = buildVodVideoWatchCardModel({ platform, videoId: 'v', videoAuthors: people.map((p) => ({ ...p, postedAtMs: p.at })), nowMs: NOW });
       expect(m.behavior.rows.map((r) => r.id), platform).toEqual(['new', 'tieA', 'tieB', 'old']);

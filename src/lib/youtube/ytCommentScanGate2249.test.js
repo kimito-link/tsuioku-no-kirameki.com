@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createYtCommentScanGate, ytCommentScanSignature } from './ytCommentScanGate.js';
+import { createYtCommentScanGate, ytCommentScanSignature, ytScanValueMissingCommentText } from './ytCommentScanGate.js';
 
 const ROOT = join(__dirname, '../../..');
 
@@ -13,7 +13,7 @@ function thread(id, withSrc = true) {
 describe('v0.1.2249 YouTube 動画のコメント読み直しを、変わらないときは省く', () => {
   it('印: スレッド数・コメント数・最後の lc・顔の src 数', () => {
     document.body.innerHTML = thread('A') + thread('B', false);
-    expect(ytCommentScanSignature(document)).toBe('2|2|B|1');
+    expect(ytCommentScanSignature(document)).toBe('2|2|B|1|0');
   });
   it('同じ並びなら2回目以降は読まない・増えたら読む・動画が変われば読む', () => {
     document.body.innerHTML = thread('A');
@@ -45,7 +45,32 @@ describe('v0.1.2249 YouTube 動画のコメント読み直しを、変わらな�
     expect(g.read(hiddenDoc, 'v1', () => 'again')).toBe('first');
     expect(g.read(hiddenDoc, 'v2', () => 'other')).toBe('other');
   });
+  it('本文が後から入ったら印が変わり、既存の周期で読み直す', () => {
+    document.body.innerHTML = `<ytd-comment-thread-renderer><ytd-comment-view-model><div id="author-thumbnail"><img src="https://yt3.ggpht.com/a"></div><a href="/watch?v=x&lc=A">t</a><yt-attributed-string id="content-text"></yt-attributed-string></ytd-comment-view-model></ytd-comment-thread-renderer>`;
+    expect(ytCommentScanSignature(document)).toBe('1|1|A|1|0');
+    const g = createYtCommentScanGate();
+    let n = 0;
+    g.read(document, 'v1', () => ++n);
+    document.querySelector('#content-text').textContent = '最高でした';
+    expect(ytCommentScanSignature(document)).toBe('1|1|A|1|1');
+    expect(g.read(document, 'v1', () => ++n)).toBe(2);
+  });
+  it('投稿者はいるのに本文が無いときは、印が同じでも読み直す。本文が入ったら省く', () => {
+    document.body.innerHTML = thread('A');
+    const g = createYtCommentScanGate();
+    let n = 0;
+    const empty = () => { n += 1; return { videoAuthors: [{ name: 'a' }], videoComments: [{ commentId: 'A' }] }; };
+    const filled = () => { n += 1; return { videoAuthors: [{ name: 'a' }], videoComments: [{ commentId: 'A', text: '最高でした' }] }; };
+    expect(g.read(document, 'v1', empty)).toEqual({ videoAuthors: [{ name: 'a' }], videoComments: [{ commentId: 'A' }] });
+    expect(g.read(document, 'v1', filled).videoComments[0].text).toBe('最高でした');
+    const after = n;
+    expect(g.read(document, 'v1', filled)).toEqual({ videoAuthors: [{ name: 'a' }], videoComments: [{ commentId: 'A', text: '最高でした' }] });
+    expect(n).toBe(after); // 本文があるので省く
+    expect(ytScanValueMissingCommentText({ videoAuthors: [{ name: 'a' }], videoComments: [] })).toBe(true);
+    expect(ytScanValueMissingCommentText({ videoAuthors: [], videoComments: [] })).toBe(false);
+  });
   it('配線: 既存の sendMeta の中だけで使う(新しいタイマーなし)', () => {
+
     const src = readFileSync(join(ROOT, 'extension-youtube/src/content-chat-entry.js'), 'utf8');
     expect(src).toContain('ytCommentScanGate.read(document, videoId');
     expect((src.match(/setInterval\(/g) || []).length).toBe(4);

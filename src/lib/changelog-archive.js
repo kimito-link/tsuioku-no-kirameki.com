@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2250',
+    date: '2026-11-27',
+    summary: 'ライブの顔が白い丸にならない(Twitch・Kick・YouTube)',
+    items: Object.freeze([
+      'Twitch や Kick の数字だけの ID を、ニコニコの ID と取り違えて、存在しない顔の画像を探していました。ニコ生以外の画面ではそうせず、その人ごとのゆっくりの顔を出します。',
+      'YouTube などのライブで、横の欄の下の方の顔が仮の絵のままになることがありました。ページから取った本物の顔の画像を最初から指し、近づいたときに読み込みます。読めないときはゆっくりの顔にします。',
+      'ニコ生の顔の出し方は変えていません。新しい許可や通信は使いません。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2249',
     date: '2026-11-27',
     summary: 'YouTube の動画で、コメント欄の読み直しを軽くした',

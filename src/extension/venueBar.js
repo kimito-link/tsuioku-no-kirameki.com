@@ -5666,15 +5666,11 @@ export function mountVenueBarButton(options = {}) {
       visibleSeats,
       audienceCount: totalAnonymous
     };
-    // person-tile-unify 第4コミット(2026-06-17): 旧「ほか観客 N人」は来場者数(PV)や「匿名の観客」と
-    //   二重に取り違えられ紛らわしかった。totalAnonymous の実態は「席(visibleSeats)に表示しきれなかった
-    //   アクティブ参加者」(席に座った人を excludeKeys で除外済み・匿名とは限らず数値IDも含む)。
-    //   誤読の核だった「観客」語を外し「ほか N人」に正本化(全員『会場参加者』前提で残りを表す)。
-    //   来場者数(PV)の実値取得→二層表示は別途(PV 取得経路の新規配線が要るため範囲外・過剰実装回避)。
-    // ★v0.1.1280: 鏡の鮮度を後段で併記するため、人数だけの基準文を控えておく
-    //   (併記は鏡の判定が確定した後=段割当の直前で行う)。
-    _venueTitleBaseText =
-      totalAnonymous > 0
+    // ほか N人=席に入りきらなかったアクティブ参加者。基準文は鏡の併記の直前まで控える(v0.1.1280)。
+    // v0.1.2273: 動画の席が出ているときは、ライブ席(0人)ではなく動画の席の数を見出しにする。
+    _venueTitleBaseText = videoGrid.isOn()
+      ? `会場参加者 ${videoGrid.seatCount()}人`
+      : totalAnonymous > 0
         ? `会場参加者 ${seating.participantCount}人 ・ ほか ${totalAnonymous}人`
         : `会場参加者 ${seating.participantCount}人`;
     title.textContent = _venueTitleBaseText;

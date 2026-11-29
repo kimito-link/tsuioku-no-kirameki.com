@@ -85,18 +85,24 @@ describe('公開ページから取った YouTube 通常動画の実データ (0.
     expect(concurrent.text).toBe('135,321');
   });
 
-  it('公開の next 継続に入っている commentEntityPayload から、顔と新しいコメント順の投稿者を取る', () => {
+  it('公開の next 継続に入っている commentEntityPayload から、顔とコメント欄の順の投稿者を取る', () => {
     const authors = ytVideoCommentAuthorsFromInnertube(comments, { nowMs: NOW });
     expect(authors.length).toBe(15);
     expect(authors.every((row) => row.channelId && /^UC/.test(row.channelId))).toBe(true);
     expect(authors.every((row) => /^https:\/\//.test(String(row.avatarUrl || '')))).toBe(true);
     expect(authors.every((row) => row.name)).toBe(true);
-    expect(authors[0].name).toBe('@haniwa-w5p');
-    expect(authors[0].handle).toBe('@haniwa-w5p');
-    expect(authors.at(-1).name).toBe('@Taisayuh');
+    // v0.1.2273: 木に出ている順(このキャプチャでは評価順に近い)のまま。新しい順には並べない。
+    expect(authors.map((row) => row.name)).toEqual([
+      '@Caffeeine', '@catmoon6370', '@ミヤトガチノヴィッチ', '@jmryh_ITZY2556', '@成瀬-c8h',
+      '@hinagura6616', '@ayachan5657', '@haniwa-w5p', '@TV-oq3fe', '@Taisayuh',
+      '@flowflow22', '@valoriann', '@roguegirl29', '@사그랑이', '@アナキンスカイウォーカー-i9m',
+    ]);
+    expect(authors[0].handle).toBe('@Caffeeine');
+    const names = authors.map((row) => row.name);
+    expect(names).toContain('@haniwa-w5p');
+    expect(names).toContain('@Taisayuh');
     const times = authors.map((row) => Number(row.postedAtMs) || 0);
-    expect(times).toEqual([...times].sort((a, b) => b - a));
-    expect(times[0]).toBeGreaterThan(times.at(-1));
+    expect(times[0]).not.toBe(Math.max(...times));
   });
 
   it('返信の継続も同じ形で読め、このキャプチャでは視聴者の返信である', () => {
