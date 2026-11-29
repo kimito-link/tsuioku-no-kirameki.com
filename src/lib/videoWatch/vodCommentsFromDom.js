@@ -22,6 +22,7 @@ import { parseTcMovieCommentDoc, readTcPageInfo } from '../twitcasting/tcPageInf
 import { safeTcImageUrl } from '../twitcasting/tcParse.js';
 import { safeTtImageUrl } from '../tiktok/ttParse.js';
 import { kickSlugOfName } from '../kick/kickChatParse.js';
+import { normalizeTwitchVodComment, summarizeTwitchVodCapture } from '../twitchVodReplayParser.js';
 
 /**
  * @typedef {{
@@ -95,10 +96,15 @@ function viewCountFromLd(video) {
 /**
  * v0.1.2263: 再生チャット(Twitch・Kick)は時刻が DOM に無く postedAtMs が 0。並びは DOM の順(下ほど新しい)なので、
  *   seq(DOM の何番目か)を持たせ、同じ時刻なら seq の大きい(新しい)人を先にする。本文が読めたら comments に載せる(作らない)。
- * @param {readonly { id: string, name: string, avatarUrl?: string, postedAtMs?: number, commentId?: string, seq?: number, text?: string, timeText?: string }[]} rows
+ * @param {readonly {
+ *   id: string, name: string, avatarUrl?: string, postedAtMs?: number, commentId?: string,
+ *   seq?: number, text?: string, timeText?: string,
+ *   replyToName?: string, replyToAuthor?: string,
+ *   hasGift?: boolean, paid?: boolean, giftName?: string, giftLabel?: string, giftAmount?: number | null, amount?: number,
+ * }[]} rows
  */
 function mergeAuthors(rows) {
-  /** @type {Map<string, { id: string, name: string, avatarUrl: string, postedAtMs: number, commentCount: number, commentId?: string, seq: number, off: number, comments?: { id: string, text: string, timeText: string }[] }>} */
+  /** @type {Map<string, { id: string, name: string, avatarUrl: string, postedAtMs: number, commentCount: number, commentId?: string, seq: number, off: number, giftCount?: number, comments?: { id: string, text: string, timeText: string, replyToName?: string, paid?: boolean, giftName?: string, amount?: number }[] }>} */
   const byId = new Map();
   for (const row of rows) {
     const id = String(row.id || '').trim();
@@ -107,7 +113,18 @@ function mergeAuthors(rows) {
     const at = Number(row.postedAtMs) > 0 ? Math.floor(Number(row.postedAtMs)) : 0;
     const seq = Number.isFinite(Number(row.seq)) ? Number(row.seq) : -1;
     const body = text(row.text).slice(0, 600);
-    const comment = body ? { id: `${id}#${seq}`, text: body, timeText: text(row.timeText).slice(0, 20) } : null;
+    const replyToName = text(row.replyToName || row.replyToAuthor).slice(0, 80);
+    const comment = body ? {
+      id: String(row.commentId || `${id}#${seq}`),
+      text: body,
+      timeText: text(row.timeText).slice(0, 20),
+      ...(replyToName ? { replyToName } : {}),
+      ...(row.hasGift || row.paid || row.giftName ? {
+        paid: true,
+        giftName: text(row.giftName || row.giftLabel).slice(0, 40),
+        amount: Number(row.giftAmount || row.amount) > 0 ? Number(row.giftAmount || row.amount) : 0,
+      } : {}),
+    } : null;
     const off = replayOffsetSec(row.timeText);
     if (!cur) {
       byId.set(id, {
@@ -119,11 +136,13 @@ function mergeAuthors(rows) {
         commentId: row.commentId ? String(row.commentId) : undefined,
         seq,
         off,
+        giftCount: comment && comment.paid ? 1 : 0,
         ...(comment ? { comments: [comment] } : {}),
       });
       continue;
     }
     cur.commentCount += 1;
+    if (comment && comment.paid) cur.giftCount = (Number(cur.giftCount) || 0) + 1;
     if (seq > cur.seq) cur.seq = seq;
     if (off > cur.off) cur.off = off;
     // 新しい順(DOM の下ほど新しいので先頭に足す)
@@ -253,33 +272,140 @@ function parseTcPlayerDatetime(s) {
   return Date.UTC(y, mo - 1, d, hh - 9, mm, ss);
 }
 
+
+/**
+ * 再生チャットの本文から、Muse パーサが受け取るギフトの材料だけを拾う。
+ *   Cheer の数字は normalizeTwitchVodComment が本文から足すので、ここではシステム行(ギフトサブ/サブスク)だけ。
+ * @param {unknown} raw
+ * @returns {{ giftCount?: number, subMonths?: number }}
+ */
+export function twitchVodSupportHintsFromText(raw) {
+  const t = String(raw || '').replace(/\s+/g, ' ').trim();
+  if (!t) return {};
+  const mass = t.match(/\bis gifting (\d+) Tier \d+ Subs?\b/i) || t.match(/(\d+)\s*件のサブスクギフト/) || t.match(/サブスクギフトを(\d+)件/);
+  if (mass) {
+    const n = Number(mass[1]);
+    return Number.isFinite(n) && n > 0 ? { giftCount: n } : {};
+  }
+  if (/\bgifted a Tier \d+ sub\b/i.test(t) || /サブスクギフトを贈りました/.test(t)) return { giftCount: 1 };
+  const sub = t.match(/\bsubscribed (?:at|with) (?:Tier \d+|Prime)(?:\. They've subscribed for (\d+) months?)?/i);
+  if (sub) {
+    const n = sub[1] ? Number(sub[1]) : 1;
+    return Number.isFinite(n) && n > 0 ? { subMonths: n } : { subMonths: 1 };
+  }
+  if (/がサブスクしました/.test(t)) return { subMonths: 1 };
+  return {};
+}
+
+/**
+ * 描かれた返信ヘッダから、返信先のログインだけを読む。無ければ ''。
+ * @param {Element | null | undefined} el
+ */
+function twitchVodExplicitReplyFromEl(el) {
+  try {
+    const node = el?.querySelector('[data-a-target="chat-line-message-reply"], [data-a-target="chat-reply"], [data-test-selector="chat-reply-message"], [class*="chat-line__reply"]');
+    const t = text(node?.textContent || node?.getAttribute?.('aria-label') || '');
+    const m = t.match(/Replying to @?([A-Za-z0-9_]{2,25})/i) || t.match(/@([A-Za-z0-9_]{2,25})\s*へ返信/) || t.match(/返信先[:：]?\s*@?([A-Za-z0-9_]{2,25})/);
+    return m ? m[1] : '';
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * 1行の材料を Muse の正規化に渡す。
+ * @param {Element} el
+ * @param {number} seq
+ */
+function twitchVodRawFromEl(el, seq) {
+  const userEl = el.querySelector('.chat-author__display-name, [data-a-target="chat-message-username"]');
+  const login = String(userEl?.getAttribute?.('data-a-user') || '').trim();
+  const name = text(userEl?.textContent);
+  const body = chatLineText(el);
+  const timeText = vodLineTime(el);
+  const hints = twitchVodSupportHintsFromText(body);
+  const replyToAuthor = twitchVodExplicitReplyFromEl(el);
+  return {
+    id: `${login || name || 'anon'}#${seq}`,
+    author: name || login,
+    authorLogin: login,
+    text: body,
+    offsetText: timeText || undefined,
+    ...(replyToAuthor ? { replyToAuthor } : {}),
+    ...hints,
+  };
+}
+
+/**
+ * @param {Document | null | undefined} doc
+ * @returns {ReturnType<typeof normalizeTwitchVodComment>[]}
+ */
+function twitchVodNormalizedFromDoc(doc) {
+  if (!doc || typeof doc.querySelectorAll !== 'function') return [];
+  const items = doc.querySelectorAll('.vod-message');
+  /** @type {ReturnType<typeof normalizeTwitchVodComment>[]} */
+  const out = [];
+  for (let i = 0; i < items.length; i += 1) {
+    const raw = twitchVodRawFromEl(items[i], i);
+    if (!raw.authorLogin && !raw.author) continue;
+    out.push(normalizeTwitchVodComment(raw));
+  }
+  return out;
+}
+
 /**
  * Twitch 録画の再生チャット。顔画像は実測 DOM に無く、バッジ画像だけがある。
+ *   時刻・返信・ギフトの形は twitchVodReplayParser.js(Muse 純関数)に任せる。
  * @param {Document | null | undefined} doc
  */
 function readTwitchVodReplayChat(doc) {
-  /** @type {{ id: string, name: string, avatarUrl?: string, postedAtMs?: number, commentId?: string, seq?: number, text?: string, timeText?: string }[]} */
-  const rows = [];
-  if (!doc || typeof doc.querySelectorAll !== 'function') return mergeAuthors(rows);
-  const items = doc.querySelectorAll('.vod-message');
-  for (let i = 0; i < items.length; i += 1) {
-    const el = items[i];
-    const userEl = el.querySelector('.chat-author__display-name, [data-a-target="chat-message-username"]');
-    const login = String(userEl?.getAttribute?.('data-a-user') || '').trim();
-    const name = text(userEl?.textContent);
-    if (!login && !name) continue;
-    rows.push({
-      id: `tw:${login || name}`,
-      name: name || login,
-      avatarUrl: '',
-      postedAtMs: 0,
-      seq: i,
-      text: chatLineText(el),
-      timeText: vodLineTime(el),
-    });
-  }
+  const normalized = twitchVodNormalizedFromDoc(doc);
+  /** @type {{ id: string, name: string, avatarUrl?: string, postedAtMs?: number, commentId?: string, seq?: number, text?: string, timeText?: string, replyToAuthor?: string, hasGift?: boolean, giftLabel?: string, giftAmount?: number | null }[]} */
+  const rows = normalized.map((it, i) => ({
+    id: it.authorKey || `tw:${it.author || i}`,
+    name: it.author || it.authorKey || '',
+    avatarUrl: '',
+    postedAtMs: 0,
+    commentId: it.id,
+    seq: i,
+    text: it.bodyText || it.text,
+    timeText: it.offsetText || '',
+    replyToAuthor: it.replyToAuthor || '',
+    hasGift: it.hasGift === true,
+    giftLabel: it.giftLabel || '',
+    giftAmount: it.giftAmount,
+  }));
   return mergeAuthors(rows);
 }
+
+/**
+ * 画面に出ている Twitch 録画チャットの件数(顔・本文・返信・ギフト)。いいねは無いので 0。
+ * @param {Document | null | undefined} doc
+ */
+export function countTwitchVodPageSignals(doc) {
+  const items = twitchVodNormalizedFromDoc(doc);
+  const sum = summarizeTwitchVodCapture(items);
+  /** @type {string[]} */
+  const keys = [];
+  const seen = new Set();
+  for (const it of items) {
+    if (typeof it.authorKey === 'string' && it.authorKey && !seen.has(it.authorKey)) {
+      seen.add(it.authorKey);
+      keys.push(it.authorKey);
+    }
+  }
+  const texts = items.filter((it) => String(it.bodyText || it.text || '').trim()).length;
+  return {
+    faces: sum.uniqueAuthors,
+    texts,
+    replies: sum.replyCount,
+    likes: 0,
+    gifts: sum.giftCount,
+    authorKeys: keys,
+    authorIds: keys.map((value) => ({ kind: 'h', value })),
+  };
+}
+
 
 /**
  * Kick 録画の Chat Replay(描かれた DOM)。人の区別はライブの Kick と同じ kk:@slug。

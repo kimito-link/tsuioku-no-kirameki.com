@@ -10,6 +10,7 @@ import {
   normalizeAuthorKey,
   hasGiftAmountText,
   selectPageCaptureCard,
+  pageCaptureSubject,
   pageCaptureSubjectKey,
   authorOrderId,
   watchIdsMatch,
@@ -215,7 +216,8 @@ describe('collectPageCaptureGaugeInput', () => {
       ] },
     };
     const input = collectPageCaptureGaugeInput({ shownSeatCount: 2, shownSentiments: { positive: 1, negative: 0, neutral: 1 } }, cardWrap);
-    expect(input.faces).toEqual({ page: 3, captured: 3, shown: 2 });
+    // 本文の無い人は会場の席に出さないので、取れた投稿者にも入れない
+    expect(input.faces).toEqual({ page: 3, captured: 2, shown: 2 });
     expect(input.text.captured).toBe(2);
     expect(input.reply.captured).toBe(1);
     expect(input.likes.captured).toBe(2);
@@ -363,6 +365,123 @@ describe('collectPageCaptureGaugeInput', () => {
     expect(g.gifts.drop).toBe('未取得');
     expect(g.sentiment.drop).toBe('未計測');
     expect(g.reply.drop).toContain('返信は無い');
+  });
+
+  it('Twitch の録画はいいねが無く、ギフトと返信は取れた数を出す', () => {
+    const wrap = {
+      card: {
+        kind: 'video',
+        videoId: 'twvod:2940252213',
+        behavior: {
+          platform: 'twitch',
+          contentKind: 'video',
+          rows: [
+            { id: 'tw:minto_vtuber', name: 'みんみん', comments: [
+              { text: 'is gifting 10', paid: true, giftName: 'サブスクギフト', amount: 10 },
+              { text: 'thanks', replyToName: 'alice' },
+            ] },
+          ],
+        },
+      },
+      pageSignals: { faces: 1, texts: 2, replies: 1, likes: 0, gifts: 1, authorIds: [{ kind: 'h', value: 'tw:minto_vtuber' }] },
+    };
+    const g = buildPageCaptureGauge(collectPageCaptureGaugeInput({ shownSeatCount: 1 }, wrap));
+    expect(g.likes.drop).toBe('このサービスのコメントに👍は無い');
+    expect(g.gifts.captured).toBe(1);
+    expect(g.gifts.page).toBe(1);
+    expect(g.reply.captured).toBe(1);
+    expect(g.faces.captured).toBe(1);
+  });
+
+  it('横の欄が YouTube 既定でも、twvod の鍵があれば Twitch の録画カードを使う', () => {
+    const wrap = {
+      card: {
+        kind: 'video',
+        videoId: 'twvod:2940252213',
+        behavior: {
+          platform: 'twitch',
+          contentKind: 'video',
+          rows: [
+            { id: 'tw:minto_vtuber', name: 'みんみん', comments: [
+              { text: 'is gifting 10', paid: true, giftName: 'サブスクギフト', amount: 10 },
+            ] },
+          ],
+        },
+      },
+      pageSignals: { faces: 1, texts: 1, replies: 0, likes: 0, gifts: 1, authorIds: [{ kind: 'h', value: 'tw:minto_vtuber' }] },
+    };
+    const p = {
+      platform: 'youtube',
+      liveId: 'twvod:2940252213',
+      snapshot: { platform: 'youtube', contentKind: 'video', videoId: 'CKcv9q8A30A' },
+    };
+    expect(pageCaptureSubject(p)).toMatchObject({ platform: 'twitch', contentKind: 'video', id: 'twvod:2940252213' });
+    expect(selectPageCaptureCard({ vod: wrap, youtube: { card: { kind: 'video', videoId: 'CKcv9q8A30A' } } }, p)).toBe(wrap);
+    const g = buildPageCaptureGauge(collectPageCaptureGaugeInput({ ...p, shownSeatCount: 1 }, wrap));
+    expect(g.platform).toBe('twitch');
+    expect(g.contentKind).toBe('video');
+    expect(pageCaptureGaugeInnerHtml(g)).toContain('Twitch・通常動画');
+    expect(g.likes.drop).toBe('このサービスのコメントに👍は無い');
+    expect(g.gifts.page).toBe(1);
+    expect(g.gifts.captured).toBe(1);
+  });
+
+  it('動画の取れた投稿者は、会場の席と同じく本文のある人だけを数える', () => {
+    const wrap = {
+      card: {
+        kind: 'video',
+        videoId: 'twvod:2940252213',
+        behavior: {
+          platform: 'twitch',
+          contentKind: 'video',
+          rows: [
+            { id: 'tw:minto_vtuber', name: 'みんみん', comments: [{ text: 'is gifting 10', paid: true }] },
+            { id: 'tw:empty1', name: '本文なし1' },
+            { id: 'tw:empty2', name: '本文なし2', comments: [] },
+            { id: 'tw:empty3', name: '本文なし3', comments: [{ text: '  ' }] },
+            { isAnonymous: true, name: '匿名', comments: [{ text: 'hi' }] },
+          ],
+        },
+      },
+    };
+    const g = buildPageCaptureGauge(collectPageCaptureGaugeInput({
+      liveId: 'twvod:2940252213',
+      shownSeatCount: 1,
+      headerCount: 1,
+    }, wrap));
+    expect(g.faces.captured).toBe(1);
+    expect(g.headcount.header).toBe(1);
+    expect(g.headcount.capturedAuthors).toBe(1);
+    expect(g.headcount.drop).toBe('一致');
+  });
+
+  it('動画の席診断が遅れても、見出しは取れた投稿者と同じ人数にする', () => {
+    const wrap = {
+      card: {
+        kind: 'video',
+        videoId: 'twvod:2940252213',
+        behavior: {
+          platform: 'twitch',
+          contentKind: 'video',
+          rows: [
+            { id: 'tw:a', name: 'A', comments: [{ text: 'hi' }] },
+            { id: 'tw:b', name: 'B', comments: [{ text: 'yo' }] },
+            { id: 'tw:c', name: 'C', comments: [{ text: 'ok' }] },
+            { id: 'tw:d', name: 'D', comments: [{ text: 'hey' }] },
+          ],
+        },
+      },
+    };
+    const g = buildPageCaptureGauge(collectPageCaptureGaugeInput({
+      liveId: 'twvod:2940252213',
+      shownSeatCount: 1,
+      headerCount: 1,
+      venueSeatsDiag: { liveId: 'twvod:2940252213', contentKind: 'video', participantCount: 1, seatsShown: 1 },
+    }, wrap));
+    expect(g.faces.captured).toBe(4);
+    expect(g.headcount.header).toBe(4);
+    expect(g.headcount.capturedAuthors).toBe(4);
+    expect(g.headcount.drop).toBe('一致');
   });
 
   it('別配信の会場診断は使わず、顔の出ているは未計測', () => {

@@ -6,6 +6,8 @@
 
 import { escapeHtml } from './htmlEscape.js';
 import { computePseudoLvForVideoId, isYtPseudoLvShape } from './youtube/ytPseudoLv.js';
+import { vodIdentityFromPageKey } from './videoWatch/vodWatchUrl.js';
+import { videoSeatEligibleAuthorCount } from './videoVenueGrid.js';
 
 /** @typedef {{ page: number|null, captured: number|null, shown: number|null, drop: string, tone: 'ok'|'warn'|'' }} PageCaptureStage */
 /** @typedef {{
@@ -24,6 +26,22 @@ import { computePseudoLvForVideoId, isYtPseudoLvShape } from './youtube/ytPseudo
  *   sig: string,
  *   empty: boolean,
  * }} PageCaptureGauge */
+
+/**
+ * 横の欄の liveId や録画の鍵を、古い snapshot の videoId より先に使う。
+ * @param {unknown[]} candidates
+ * @returns {string}
+ */
+function firstWatchId(candidates) {
+  let first = '';
+  for (let i = 0; i < candidates.length; i += 1) {
+    const s = String(candidates[i] || '').trim();
+    if (!s) continue;
+    if (vodIdentityFromPageKey(s)) return s;
+    if (!first) first = s;
+  }
+  return first;
+}
 
 /** @param {unknown} x @returns {number|null} */
 function numOrNull(x) {
@@ -398,11 +416,14 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
   const rowGiftCount = named.reduce((/** @type {number} */ n, /** @type {any} */ r) => n + (Number(r?.giftCount) > 0 ? Number(r.giftCount) : 0), 0);
   const pageSignals = wrap?.pageSignals && typeof wrap.pageSignals === 'object' ? wrap.pageSignals : (src.pageSignals || snap.pageSignals || null);
 
-  const platform = String(behavior?.platform || liveBoard?.platform || snap.platform || src.platform || '').trim();
+  const watchId = firstWatchId([src.liveId, src.videoId, snap.liveId, snap.videoId, behavior?.videoId, card?.videoId]);
+  const vodId = vodIdentityFromPageKey(watchId);
+  // 横の欄が YouTube 既定でも、twvod: などの録画の鍵があればそのサービス・通常動画にする
+  const platform = String((vodId && vodId.platform) || behavior?.platform || liveBoard?.platform || snap.platform || src.platform || '').trim();
   // liveId は YouTube の通常動画でも付くので、それだけでライブと決めない
-  let contentKind = String(behavior?.contentKind || liveBoard?.contentKind || snap.contentKind || card?.kind || src.contentKind || '').trim();
+  let contentKind = String((vodId && 'video') || behavior?.contentKind || liveBoard?.contentKind || snap.contentKind || card?.kind || src.contentKind || '').trim();
   const hasRowSource = cardRows.length > 0 || liveRows.length > 0 || (Array.isArray(card?.videoAuthors) && card.videoAuthors.length > 0);
-  const capturedFaces = hasRowSource
+  let capturedFaces = hasRowSource
     ? (named.length || (Array.isArray(card?.videoAuthors) ? card.videoAuthors.length : 0))
     : null;
 
@@ -411,9 +432,13 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
   if (!contentKind && seatsDiag && seatsDiag.contentKind) contentKind = String(seatsDiag.contentKind);
   const isVideo = contentKind === 'video';
   const isLive = contentKind === 'live' || contentKind === 'live_replay';
+  // 動画・録画の「取れた投稿者」は、会場の席と同じく本文のある人だけ(本文の無い行を人数差にしない)
+  if (isVideo && hasRowSource) capturedFaces = videoSeatEligibleAuthorCount(rows);
   const shownFaces = numOrNull(src.shownSeatCount) ?? (seatsDiag ? numOrNull(seatsDiag.seatsShown) : null);
   let headerCount = numOrNull(src.headerCount);
   if (headerCount == null && seatsDiag) headerCount = numOrNull(seatsDiag.participantCount);
+  // 見出しも同じ数え方。席診断が数秒遅れても「取れた投稿者」とずらさない
+  if (isVideo && hasRowSource) headerCount = capturedFaces;
 
   const orderKeys = {
     page: tokensFromPageAuthors(pageSignals, card),
@@ -460,7 +485,8 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
   /** @type {Record<string, boolean|undefined>} */
   const concepts = {
     reply: (platform === 'niconico' && isVideo) || isLive ? false : undefined,
-    likes: isLive ? false : undefined,
+    // Twitch の再生チャットに、コメントへのいいねは無い
+    likes: isLive || (platform === 'twitch' && isVideo) ? false : undefined,
   };
 
   return {
@@ -482,9 +508,9 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
       shown: isLive || (platform === 'niconico' && isVideo) ? null : withReply.length,
     },
     likes: {
-      page: isLive ? null : numOrNull(pageSignals?.likes),
-      captured: isLive ? null : withLikes.length,
-      shown: isLive ? null : withLikes.length,
+      page: isLive || (platform === 'twitch' && isVideo) ? null : numOrNull(pageSignals?.likes),
+      captured: isLive || (platform === 'twitch' && isVideo) ? null : withLikes.length,
+      shown: isLive || (platform === 'twitch' && isVideo) ? null : withLikes.length,
     },
     gifts: {
       page: numOrNull(pageSignals?.gifts),
@@ -609,10 +635,12 @@ export function pageAuthorOrderId(thread) {
 export function pageCaptureSubject(p) {
   const src = p && typeof p === 'object' ? p : {};
   const snap = src.snapshot && typeof src.snapshot === 'object' ? src.snapshot : {};
+  const id = firstWatchId([src.liveId, src.videoId, snap.liveId, snap.videoId]);
+  const vod = vodIdentityFromPageKey(id);
   return {
-    platform: String(src.platform || snap.platform || '').trim(),
-    contentKind: String(src.contentKind || snap.contentKind || '').trim(),
-    id: String(src.videoId || snap.videoId || src.liveId || snap.liveId || '').trim(),
+    platform: String((vod && vod.platform) || src.platform || snap.platform || '').trim(),
+    contentKind: String((vod && 'video') || src.contentKind || snap.contentKind || '').trim(),
+    id,
   };
 }
 

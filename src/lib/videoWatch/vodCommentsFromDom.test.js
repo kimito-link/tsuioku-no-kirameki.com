@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Window } from 'happy-dom';
-import { readVodWatchDom } from './vodCommentsFromDom.js';
+import { readVodWatchDom, countTwitchVodPageSignals, twitchVodSupportHintsFromText } from './vodCommentsFromDom.js';
 
 /** 既存 tcPageInfo.test.js と同じ実測コメント一覧の形（2026-11-16） */
 const TC_MOVIE_COMMENTS = `<div class="tw-comment-history">
@@ -93,6 +93,11 @@ describe('実測の録画 DOM（2026-11-26・未ログイン）から投稿者�
     expect(read.authors[0].name).toContain('みんみんついっち');
     expect(read.authors[0].commentCount).toBe(2);
     expect(read.authors[0].avatarUrl).toBe('');
+    expect(read.authors[0].giftCount).toBe(2);
+    expect(read.authors[0].comments?.every((c) => c.paid && c.giftName === 'サブスクギフト')).toBe(true);
+    const sig = countTwitchVodPageSignals(docOf(html));
+    expect(sig).toMatchObject({ faces: 1, texts: 2, replies: 0, likes: 0, gifts: 2 });
+    expect(sig.authorKeys).toEqual(['tw:minto_vtuber']);
   });
 
   it('ツイキャス録画プレイヤーの .tw-comment-item から投稿者と顔と新しい順を読む', () => {
@@ -112,5 +117,39 @@ describe('実測の録画 DOM（2026-11-26・未ログイン）から投稿者�
     const read = readVodWatchDom(docOf('<title>SirGime VOD on KICK</title>'), { platform: 'kick' });
     expect(read.authors).toEqual([]);
     expect(read.commentsFound).toBe(false);
+  });
+});
+
+describe('Twitch 録画チャットのギフト材料と返信 (0.1.2280)', () => {
+  it('システム行の英文からギフトサブの件数を拾う。ただの会話は空', () => {
+    expect(twitchVodSupportHintsFromText("alice is gifting 10 Tier 1 Subs to bob's community!")).toEqual({ giftCount: 10 });
+    expect(twitchVodSupportHintsFromText('alice gifted a Tier 1 sub to pcrjm!')).toEqual({ giftCount: 1 });
+    expect(twitchVodSupportHintsFromText('alice subscribed at Tier 1.')).toEqual({ subMonths: 1 });
+    expect(twitchVodSupportHintsFromText('Cheer100 nice')).toEqual({});
+    expect(twitchVodSupportHintsFromText('hello there')).toEqual({});
+  });
+
+  it('返信ヘッダと Cheer の本文を、画面件数とコメントの形に載せる', () => {
+    const html = `
+      <div class="vod-message">
+        <div class="vod-message__header"><p>0:10</p></div>
+        <span class="chat-author__display-name" data-a-user="bob" data-a-target="chat-message-username">Bob</span>
+        <div data-a-target="chat-line-message-reply">Replying to @alice</div>
+        <div class="video-chat__message"><span class="text-fragment" data-a-target="chat-message-text">thanks</span></div>
+      </div>
+      <div class="vod-message">
+        <div class="vod-message__header"><p>0:11</p></div>
+        <span class="chat-author__display-name" data-a-user="cara" data-a-target="chat-message-username">Cara</span>
+        <div class="video-chat__message"><span class="text-fragment" data-a-target="chat-message-text">Cheer100 おめ</span></div>
+      </div>`;
+    const read = readVodWatchDom(docOf(html), { platform: 'twitch' });
+    expect(read.authors).toHaveLength(2);
+    const bob = read.authors.find((a) => a.id === 'tw:bob');
+    const cara = read.authors.find((a) => a.id === 'tw:cara');
+    expect(bob?.comments?.[0]?.replyToName).toBe('alice');
+    expect(cara?.comments?.[0]?.paid).toBe(true);
+    expect(cara?.comments?.[0]?.giftName).toBe('ビッツ');
+    expect(cara?.comments?.[0]?.amount).toBe(100);
+    expect(countTwitchVodPageSignals(docOf(html))).toMatchObject({ faces: 2, texts: 2, replies: 1, likes: 0, gifts: 1 });
   });
 });

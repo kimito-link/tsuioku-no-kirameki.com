@@ -57,4 +57,14 @@ describe('renderPageCaptureGauge 気持ちの凡例', () => {
     expect(legend.hidden).toBe(true);
     expect(el.textContent).toContain('YouTube・ライブ');
   });
+
+  it('Twitch の録画でも、YouTube の通常動画と同じく横の欄の凡例を出す', () => {
+    mount();
+    const legend = document.getElementById('emotionHeatLegend');
+    globalThis.chrome = { storage: { local: { get: vi.fn(async () => ({})) } } };
+    renderPageCaptureGauge({ platform: 'youtube', liveId: 'twvod:2940252213', snapshot: { platform: 'youtube' } });
+    expect(legend.hidden).toBe(false);
+    expect(legend.innerHTML).toContain('気持ちの色');
+    expect(legend.innerHTML).toContain('linear-gradient');
+  });
 });

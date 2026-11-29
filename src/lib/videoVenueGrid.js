@@ -16,6 +16,29 @@ export const VIDEO_GRID_MAX_SEATS = 120;
 
 export const VIDEO_GRID_LEGEND = '枠の色は気持ちの温度です。暖色が前向き、深い青がきつい。印は色が近くても区別するためです';
 
+/**
+ * 動画の会場に席を出す人か。匿名や本文の無い行は、見出し人数にも取れた投稿者にも入れない。
+ * @param {any} row
+ * @returns {boolean}
+ */
+export function isVideoSeatEligibleAuthor(row) {
+  return !!(
+    row
+    && !row.isAnonymous
+    && String(row.id || '').trim()
+    && Array.isArray(row.comments)
+    && row.comments.some((/** @type {any} */ c) => String(c?.text || '').trim())
+  );
+}
+
+/**
+ * @param {unknown} rows
+ * @returns {number}
+ */
+export function videoSeatEligibleAuthorCount(rows) {
+  return (Array.isArray(rows) ? rows : []).filter(isVideoSeatEligibleAuthor).length;
+}
+
 
 /**
  * @typedef {{
@@ -134,7 +157,7 @@ export function buildVideoVenueGridModel(board, opts = {}) {
   /** @type {any[]} */
   const all = Array.isArray(board.rows) ? board.rows : [];
   const rows = all
-    .filter((/** @type {any} */ r) => r && !r.isAnonymous && String(r.id || '').trim() && Array.isArray(r.comments) && r.comments.some((/** @type {any} */ c) => String(c?.text || '').trim()))
+    .filter(isVideoSeatEligibleAuthor)
     .slice()
     .sort((a, b) => compareVideoRows(a, b, board.platform))
     .slice(0, max);
