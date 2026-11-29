@@ -10,6 +10,7 @@
  */
 
 import { compareSemver } from './changelog.js';
+import { bootPlatformId } from './platform/platformMetrics.js';
 
 /** chrome.storage.local に残す「利用者が確認済みの版」。 */
 export const WHATS_NEW_SEEN_STORAGE_KEY = 'whatsNewSeenVersion';
@@ -228,6 +229,50 @@ export const WHATS_NEW_SITE_NAMES = Object.freeze([
 export const WHATS_NEW_GENERIC_SUMMARY = 'ほかのサービス向けの直しです。くわしくは「詳しく」から';
 
 /**
+ * 一言の中のサービス名を「その版が向いているサービス」と「〇〇以外」に分けて読む。
+ * 0.1.2286: 「ニコ生以外では…」をニコ生向けと数えていた(0.1.2268 の一言)。名前のすぐ後ろが「以外」なら、
+ *   そのサービスを除いた全部向けとして別に数える(同じ一言の中でそのサービスの名前がほかにも出ても、向け先にはしない)。
+ * @param {string} text
+ * @returns {{ named: string[], except: string[] }}
+ */
+function whatsNewSitesInText(text) {
+  /** @type {string[]} */
+  const named = [];
+  /** @type {string[]} */
+  const except = [];
+  for (const n of WHATS_NEW_SITE_NAMES) {
+    const re = new RegExp(n.re.source, n.re.flags.includes('g') ? n.re.flags : n.re.flags + 'g');
+    for (const m of text.matchAll(re)) {
+      const after = text.slice((m.index || 0) + m[0].length).replace(/^s+/, '');
+      const list = after.startsWith('以外') ? except : named;
+      if (!list.includes(n.site)) list.push(n.site);
+    }
+  }
+  // 「ニコ生以外では…ニコニコのリンクを出さない」のように、「以外」と書いたサービスがほかの所で出ても、そのサービス向けにはしない
+  return { named: named.filter((x) => !except.includes(x)), except };
+}
+
+/**
+ * 版の一言が、いまの画面のサービスとは別のサービスだけのものか(一般の一言に置き換えるか)。
+ * @param {unknown} summary 版の一言
+ * @param {unknown} site いまの画面のサービス(youtube / niconico / twitch …)。分からなければ ''
+ * @param {readonly unknown[] | null | undefined} [platforms] 版のサービスの印(changelog.js の platforms)。無ければ本文で決める
+ * @returns {boolean}
+ */
+export function whatsNewIsOtherService(summary, site, platforms) {
+  const text = String(summary || '');
+  const cur = String(site || '').trim().toLowerCase();
+  if (!text || !cur) return false;
+  // 版にサービスの印(platforms: ['kick'] など)があれば、それで決める。印の無い古い版だけ本文のサービス名で決める。
+  if (Array.isArray(platforms) && platforms.length) {
+    return !platforms.map((x) => String(x).toLowerCase()).includes(cur);
+  }
+  const { named, except } = whatsNewSitesInText(text);
+  if (named.length) return !named.includes(cur);
+  return except.includes(cur);
+}
+
+/**
  * @param {unknown} summary 版の一言
  * @param {unknown} site いまの画面のサービス(youtube / niconico / twitch …)。分からなければ ''
  * @param {readonly unknown[] | null | undefined} [platforms] 版のサービスの印(changelog.js の platforms)。無ければ本文で決める
@@ -235,15 +280,7 @@ export const WHATS_NEW_GENERIC_SUMMARY = 'ほかのサービス向けの直し�
  */
 export function whatsNewSummaryForSite(summary, site, platforms) {
   const text = String(summary || '');
-  const cur = String(site || '').trim().toLowerCase();
-  if (!text || !cur) return text;
-  // 版にサービスの印(platforms: ['kick'] など)があれば、それで決める。印の無い版は本文のサービス名で決める。
-  if (Array.isArray(platforms) && platforms.length) {
-    return platforms.map((x) => String(x).toLowerCase()).includes(cur) ? text : WHATS_NEW_GENERIC_SUMMARY;
-  }
-  const named = WHATS_NEW_SITE_NAMES.filter((n) => n.re.test(text)).map((n) => n.site);
-  if (!named.length || named.includes(cur)) return text;
-  return WHATS_NEW_GENERIC_SUMMARY;
+  return whatsNewIsOtherService(text, site, platforms) ? WHATS_NEW_GENERIC_SUMMARY : text;
 }
 
 /**
@@ -262,6 +299,9 @@ export function whatsNewSiteOfLocation(loc) {
     const site = String(q.get('site') || '').trim().toLowerCase();
     if (site) return site;
     const stream = String(q.get('stream') || '');
+    // 0.1.2286: 記録キー(kk. / sr. など)の stream も、横の欄の見出しと同じ bootPlatformId で読む
+    const byStream = bootPlatformId(stream, '');
+    if (byStream) return byStream;
     const m = stream.match(/^([a-z]+):/);
     if (m) return m[1] === 'yt' ? 'youtube' : m[1];
   } catch {

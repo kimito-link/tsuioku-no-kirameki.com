@@ -5,7 +5,11 @@ import {
   checkUserFacingChangelogNote,
   checkLpWhatsNewSection,
   CHANGELOG_ITEM_MIN,
-  WHATS_NEW_SEEN_STORAGE_KEY
+  WHATS_NEW_SEEN_STORAGE_KEY,
+  WHATS_NEW_GENERIC_SUMMARY,
+  whatsNewSummaryForSite,
+  whatsNewIsOtherService,
+  whatsNewSiteOfLocation
 } from './whatsNewNotice.js';
 
 const okEntry = {
@@ -182,5 +186,39 @@ describe('checkLpWhatsNewSection', () => {
         items: okEntry.items
       }).some((m) => m.includes('概要'))
     ).toBe(true);
+  });
+});
+
+describe('whatsNewSummaryForSite — 「〇〇以外」はそのサービス向けと数えない (0.1.2286)', () => {
+  const s2268 = '会場の席の札に、ニコ生以外では内部の番号とニコニコのリンクを出さない';
+  it('「ニコ生以外では…」は、ニコ生以外の画面ではそのまま出す', () => {
+    expect(whatsNewSummaryForSite(s2268, 'youtube')).toBe(s2268);
+    expect(whatsNewSummaryForSite(s2268, 'twitch')).toBe(s2268);
+  });
+  it('「ニコ生以外では…」は、ニコ生の画面では一般の一言にする', () => {
+    expect(whatsNewSummaryForSite('ニコ生以外では表示を直す', 'niconico')).toBe(WHATS_NEW_GENERIC_SUMMARY);
+  });
+  it('「以外」の付かないサービス名があれば、今までどおりそれで決める', () => {
+    expect(whatsNewSummaryForSite('YouTube以外も、Kick の録画を直す', 'kick')).toBe('YouTube以外も、Kick の録画を直す');
+    expect(whatsNewSummaryForSite('YouTube以外も、Kick の録画を直す', 'youtube')).toBe(WHATS_NEW_GENERIC_SUMMARY);
+  });
+  it('whatsNewIsOtherService は一般の一言に置き換えるときだけ true', () => {
+    expect(whatsNewIsOtherService('Kick の録画で直した', 'youtube')).toBe(true);
+    expect(whatsNewIsOtherService('Kick の録画で直した', 'kick')).toBe(false);
+    expect(whatsNewIsOtherService('録画の顔を直した', 'youtube', ['kick'])).toBe(true);
+    expect(whatsNewIsOtherService('録画の顔を直した', '')).toBe(false);
+  });
+});
+
+describe('whatsNewSiteOfLocation — 記録キー(tw. など)の stream も読む (0.1.2286)', () => {
+  it('横の欄の stream が記録キーでもサービスが分かる', () => {
+    expect(whatsNewSiteOfLocation({ pathname: '/yt-sidepanel.html', search: '?stream=kk.xqc.12345' })).toBe('kick');
+  });
+  it('今までの読み方は変えない', () => {
+    expect(whatsNewSiteOfLocation({ pathname: '/yt-sidepanel.html', search: '?stream=yt:abc' })).toBe('youtube');
+    expect(whatsNewSiteOfLocation({ pathname: '/yt-sidepanel.html', search: '?site=twitch' })).toBe('twitch');
+    expect(whatsNewSiteOfLocation({ pathname: '/yt-sidepanel.html', search: '?stream=twitch:foo' })).toBe('twitch');
+    expect(whatsNewSiteOfLocation({ pathname: '/popup.html', search: '' })).toBe('niconico');
+    expect(whatsNewSiteOfLocation({ pathname: '/yt-sidepanel.html', search: '' })).toBe('');
   });
 });

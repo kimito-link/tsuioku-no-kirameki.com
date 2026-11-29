@@ -7,6 +7,7 @@ import { escapeAttr, escapeHtml } from '../shared/html/escape.js';
 import { formatBeyondWeekJa } from './marketingTimeSpan.js';
 import { maskLabelForShare } from './privacyDisplay.js';
 import { operatorDisplayName } from './marketingOperatorReport.js';
+import { marketingViewFor } from './platform/marketingPlatformPlan.js';
 import { faceForRowKey } from './avatarFallbackFromUrl.js';
 import { buildUserProfileLinkedLabelHtml } from './userProfileLinkHtml.js';
 import { resolveReportUserThumbSrc } from './reportUserThumb.js';
@@ -119,7 +120,8 @@ export function buildViewerRetentionSectionHtml(est, opts = {}) {
 </tr>`;
     });
   const thead =
-    '<thead><tr><th>#</th><th>サムネ</th><th>ユーザー</th><th>判定</th><th>視聴維持率</th><th>見始め</th><th>最後のコメント</th><th>コメント数</th></tr></thead>';
+    // 0.1.2286: 顔の列の呼び方はマーケHTMLのほかの表と同じ（ニコ生はサムネ・ほかのサービスは marketingViewFor の faceWord）
+    `<thead><tr><th>#</th><th>${escapeHtml(marketingViewFor(opts.platformId)?.faceWord || 'サムネ')}</th><th>ユーザー</th><th>判定</th><th>視聴維持率</th><th>見始め</th><th>最後のコメント</th><th>コメント数</th></tr></thead>`;
   const openRows = rowHtml.slice(0, VIEWER_RETENTION_OPEN_ROWS).join('');
   const restRows = rowHtml.slice(VIEWER_RETENTION_OPEN_ROWS);
   const restHtml = restRows.length

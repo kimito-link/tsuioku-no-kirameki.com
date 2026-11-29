@@ -16,9 +16,13 @@ import {
   WHATS_NEW_SEEN_STORAGE_KEY,
   resolveWhatsNewState,
   shouldSuppressWhatsNewSurface,
+  whatsNewIsOtherService,
   whatsNewSiteOfLocation,
   whatsNewSummaryForSite
 } from '../lib/whatsNewNotice.js';
+
+/** 更新履歴の一覧で、別のサービスだけの版の一言に付ける目印（控えめな色にする）。 */
+export const CHANGELOG_OTHER_SERVICE_CLASS = 'is-other-service';
 
 /**
  * @param {string} text
@@ -44,6 +48,33 @@ export function applyLpChangelogLink(el, version) {
 }
 
 /**
+ * いまの画面のサービス（opts.site が無ければ URL から読む）。
+ * @param {unknown} [site]
+ * @returns {string}
+ */
+function currentWhatsNewSite(site) {
+  return site != null
+    ? String(site)
+    : whatsNewSiteOfLocation(typeof location !== 'undefined' ? location : null);
+}
+
+/**
+ * 0.1.2286: 更新履歴の一覧の1行にも、お知らせと同じ出し分けを効かせる。
+ *   別のサービスだけの版は消さずに、一般の一言（WHATS_NEW_GENERIC_SUMMARY）を控えめな色（目印の class）で出す。
+ * @param {Element|null|undefined} el 一覧の1行の一言の要素
+ * @param {import('../lib/changelog.js').ChangelogEntry|null|undefined} entry
+ * @param {string} [site] いまの画面のサービス。省けば URL から読む
+ */
+export function paintChangelogEntrySummary(el, entry, site) {
+  if (!el) return;
+  const cur = currentWhatsNewSite(site);
+  const summary = entry ? entry.summary : '';
+  const platforms = entry ? entry.platforms : undefined;
+  el.textContent = whatsNewSummaryForSite(summary, cur, platforms);
+  if (el.classList) el.classList.toggle(CHANGELOG_OTHER_SERVICE_CLASS, whatsNewIsOtherService(summary, cur, platforms));
+}
+
+/**
  * @param {{
  *   document?: Document,
  *   storage?: { get: Function, set: Function },
@@ -57,10 +88,8 @@ export async function wireWhatsNewNotice(opts = {}) {
   const entry = getLatestChangelogEntry();
   const currentVersion = entry && entry.version ? String(entry.version) : '';
   // v0.1.2263: 別のサービスだけの一言は、いまの画面ではサービス名を出さない一言に(whatsNewSummaryForSite)
-  const site = opts.site != null
-    ? String(opts.site)
-    : whatsNewSiteOfLocation(typeof location !== 'undefined' ? location : null);
-  const summaryText = whatsNewSummaryForSite(entry ? entry.summary : '', site, /** @type {any} */ (entry)?.platforms);
+  const site = currentWhatsNewSite(opts.site);
+  const summaryText = whatsNewSummaryForSite(entry ? entry.summary : '', site, entry ? entry.platforms : undefined);
   const latestLabel = root.getElementById('changelogLatestLabel');
   if (latestLabel && currentVersion) {
     const summary = asText(summaryText);

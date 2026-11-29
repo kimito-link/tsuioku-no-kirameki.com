@@ -86,11 +86,11 @@ const KPI_RULES = /** @type {AdviceRule[]} */ ([
   { id: 'kpi-link-very-active', character: 'link', priority: HIGH, test: (m) => m.r.commentsPerMinute >= 50,
     lines: ['すごい盛り上がりだったのだ！', '次回もこのテンポを維持するため、開始 5 分で同じ密度を再現する弾を仕込んでおきたいのだ。'] },
   { id: 'kpi-link-active', character: 'link', priority: 80, test: (m) => m.r.commentsPerMinute >= 20,
-    lines: ['しっかりリアクションが回った枠なのだ。', '配信内容の柱がコメに乗っている証拠で、自信持って次回も走っていいのだ。'] },
+    lines: ['しっかりリアクションが回った枠なのだ。', '配信内容の柱がコメントに乗っている証拠で、自信持って次回も走っていいのだ。'] },
   { id: 'kpi-link-modest', character: 'link', priority: 60, test: (m) => m.r.commentsPerMinute >= 5,
-    lines: ['程よくコメが付いた枠なのだ。', '濃い対話型の配信ならこのテンポが心地いいから、無理にテンポを上げる必要はないのだ。'] },
+    lines: ['程よくコメントが付いた枠なのだ。', '濃い対話型の配信ならこのテンポが心地いいから、無理にテンポを上げる必要はないのだ。'] },
   { id: 'kpi-link-quiet', character: 'link', priority: 40, test: (m) => m.r.commentsPerMinute < 5 && m.r.totalComments > 0,
-    lines: ['今日は静かめだったのだ。', '長文派が多い時間帯か、聴く側の枠だった可能性なのだ。コメ密度だけが配信価値じゃないのだ。'] },
+    lines: ['今日は静かめだったのだ。', '長文派が多い時間帯か、聴く側の枠だった可能性なのだ。コメント密度だけが配信価値じゃないのだ。'] },
 
   { id: 'kpi-konta-many-people', character: 'konta', priority: HIGH, test: (m) => m.r.uniqueUsers >= 100,
     lines: ['いっぱいの人が来てくれたのだ。', 'ユニーク 100 人超えは「次回また来たい」と思ってもらう導線が効いた証拠なのだ。'] },
@@ -100,11 +100,11 @@ const KPI_RULES = /** @type {AdviceRule[]} */ ([
     lines: ['少人数だけど深く話せる枠なのだ。', '人数より「常連が何人いるか」を大事にする配信スタイルなら理想形なのだ。'] },
 
   { id: 'kpi-tanu-balanced', character: 'tanu', priority: HIGH, test: (m) => m.r.commentsPerMinute >= 10 && m.r.uniqueUsers >= 30,
-    lines: ['コメ密度・人数のバランスが取れた、健康的な枠なのだ。', '安定運営の指標としては優秀なのだ。'] },
+    lines: ['コメント密度・人数のバランスが取れた、健康的な枠なのだ。', '安定運営の指標としては優秀なのだ。'] },
   { id: 'kpi-tanu-deep', character: 'tanu', priority: 80, test: (m) => m.r.medianCommentsPerUser >= 3,
     lines: ['コメンター 1 人あたりの中央値が 3 件以上で、深く対話してくれた人が多い枠なのだ。', '濃いコミュニティができている兆しなのだ。'] },
   { id: 'kpi-tanu-glance', character: 'tanu', priority: 50, test: (m) => m.r.uniqueUsers > 0 && m.r.medianCommentsPerUser <= 1,
-    lines: ['1 人 1 コメで通り過ぎる「一見」率が高い枠なのだ。', '集客力は高いけど定着の伸びしろがあるパターンなのだ。'] }
+    lines: ['1 人 1 コメントで通り過ぎる「一見」率が高い枠なのだ。', '集客力は高いけど定着の伸びしろがあるパターンなのだ。'] }
 ]);
 
 /* ─── 同接推移カーブ ─── */
@@ -114,7 +114,7 @@ const CONCURRENT_RULES = /** @type {AdviceRule[]} */ ([
   { id: 'cc-link-mid-retention', character: 'link', priority: 70, test: (m) => m.peak?.endRetentionRatio != null && m.peak.endRetentionRatio >= 0.5,
     lines: ['終了時保持率 50%＋で、中盤までしっかり持ったのだ。', '半減点が出ている場合はその瞬間に何があったか振り返ると次の改善ポイントが見えるのだ。'] },
   { id: 'cc-link-weak-retention', character: 'link', priority: 50, test: (m) => m.peak?.endRetentionRatio != null && m.peak.endRetentionRatio < 0.5,
-    lines: ['終了時保持率が 50% を切っている枠なのだ。', '中盤でテンポが落ちた可能性。コメ伝染や話芸ピークの位置とつき合わせて中だるみを潰すのだ。'] },
+    lines: ['終了時保持率が 50% を切っている枠なのだ。', '中盤でテンポが落ちた可能性。コメント伝染や話芸ピークの位置とつき合わせて中だるみを潰すのだ。'] },
 
   { id: 'cc-konta-early-peak', character: 'konta', priority: 80, test: (m) => m.peak?.peakMinute != null && m.r.durationMinutes > 10 && m.peak.peakMinute < m.r.durationMinutes * 0.25,
     lines: ['ピークが冒頭側にあって「掴みは強い」枠なのだ。', '配信告知やオープニング演出が効いている可能性大なのだ。'] },
@@ -134,16 +134,16 @@ const CONCURRENT_RULES = /** @type {AdviceRule[]} */ ([
 /* ─── 笑い密度 ─── */
 const LAUGHTER_RULES = /** @type {AdviceRule[]} */ ([
   { id: 'la-konta-very-funny', character: 'konta', priority: HIGH, test: (m) => (m.laughter?.overallRatio ?? 0) >= 0.3,
-    lines: ['笑いコメが全体の 30% 超えで、抱腹絶倒系の枠なのだ。', '切り抜き映えする瞬間が多いから、ハイライトクリップを作るベース素材として最強なのだ。'] },
+    lines: ['笑いコメントが全体の 30% 超えで、抱腹絶倒系の枠なのだ。', '切り抜き映えする瞬間が多いから、ハイライトクリップを作るベース素材として最強なのだ。'] },
   { id: 'la-konta-funny', character: 'konta', priority: 70, test: (m) => (m.laughter?.overallRatio ?? 0) >= 0.15,
     lines: ['笑いの瞬間が定期的に出ている枠なのだ。', 'ピークの前後 30 秒に注目すると、ウケた言葉やボケのパターンが見えてくるのだ。'] },
   { id: 'la-konta-low', character: 'konta', priority: 40, test: (m) => (m.laughter?.overallRatio ?? 0) < 0.05 && m.r.totalComments > 0,
-    lines: ['笑いコメが 5% 未満の真面目めの枠なのだ。', '感情曲線で「驚き」「ポジ」の比率が高ければ、笑い以外の感動軸でファンが集まっているということなのだ。'] },
+    lines: ['笑いコメントが 5% 未満の真面目めの枠なのだ。', '感情曲線で「驚き」「ポジ」の比率が高ければ、笑い以外の感動軸でファンが集まっているということなのだ。'] },
 
   { id: 'la-link-funny-bias', character: 'link', priority: 70, test: (m) => (m.laughter?.overallRatio ?? 0) >= 0.2,
     lines: ['笑い反応の瞬発力がある配信スタイルなのだ。', '次回もこの空気感を維持できるよう「笑い起点」のトピックを 1 〜 2 個用意しておくのだ。'] },
   { id: 'la-link-serious', character: 'link', priority: 50, test: (m) => (m.laughter?.overallRatio ?? 0) < 0.05 && (m.sentimentTotals?.positive ?? 0) > 0,
-    lines: ['笑いより共感・感心ベースで動いてる枠なのだ。', '「ホロッとした」「すごい」みたいな感情コメを大切にする方向性が合ってるのだ。'] },
+    lines: ['笑いより共感・感心ベースで動いてる枠なのだ。', '「ホロッとした」「すごい」みたいな感情コメントを大切にする方向性が合ってるのだ。'] },
 
   { id: 'la-tanu-clipping', character: 'tanu', priority: 60, test: (m) => m.laughter?.peakBucket != null && (m.laughter?.peakValue ?? 0) >= 5,
     lines: ['笑いピークの 30 秒バケットがハッキリ立ってる枠なのだ。', '切り抜きクリエイター向けの素材としてピーク時刻をメモしておくと活用できるのだ。'] }
@@ -159,7 +159,7 @@ const NEW_VS_REPEAT_RULES = /** @type {AdviceRule[]} */ ([
     lines: ['常連層に支えられた回なのだ。', '安心感はあるけど、新規流入を増やすには TikTok 切り抜きや SNS 告知の見直しが効くかもしれないのだ。'] },
 
   { id: 'nr-konta-heavy-fans', character: 'konta', priority: HIGH, test: (m) => (m.newVsRepeat?.heavyRatio ?? 0) >= 0.3,
-    lines: ['ヘビー常連（過去 5+ コメ実績）が 30% 超え、コアファンが厚い枠なのだ。', 'こういう枠は配信者としても精神的に楽なはずなのだ。'] },
+    lines: ['ヘビー常連（過去 5+ コメント実績）が 30% 超え、コアファンが厚い枠なのだ。', 'こういう枠は配信者としても精神的に楽なはずなのだ。'] },
   { id: 'nr-konta-discovery', character: 'konta', priority: 60, test: (m) => (m.newVsRepeat?.newRatio ?? 0) >= 0.5,
     lines: ['半数以上が新規で、新しい出会いがいっぱいあった枠なのだ。', '次回また来てもらうために配信冒頭で軽い自己紹介を入れるのも有効なのだ。'] },
 
@@ -192,7 +192,7 @@ const SENTIMENT_RULES = /** @type {AdviceRule[]} */ ([
   { id: 'st-konta-surprise', character: 'konta', priority: 80, test: (m) => (m.sentimentTotals?.surprise ?? 0) >= 10,
     lines: ['「マジ」「えっ」「うそ」みたいな驚き系が多めの枠なのだ。', 'サプライズ展開・予想外のオチが効いている証拠で、エンタメ性の高い配信なのだ。'] },
   { id: 'st-konta-negative', character: 'konta', priority: 60, test: (m) => (m.sentimentTotals?.negative ?? 0) > (m.sentimentTotals?.positive ?? 0) && (m.sentimentTotals?.negative ?? 0) >= 5,
-    lines: ['ネガ系コメが目立つ枠なのだ。', '辞書ベースで皮肉や冗談を読めないので、文脈次第では「ヤバい」がポジでも拾われるのだ。鵜呑みにせず数値の傾向だけ見るのだ。'] },
+    lines: ['ネガ系コメントが目立つ枠なのだ。', '辞書ベースで皮肉や冗談を読めないので、文脈次第では「ヤバい」がポジでも拾われるのだ。鵜呑みにせず数値の傾向だけ見るのだ。'] },
 
   { id: 'st-link-confused', character: 'link', priority: 50, test: (m) => (m.sentimentTotals?.confusion ?? 0) >= 5,
     lines: ['「うーん」「謎」みたいな困惑系が出てる枠なのだ。', 'ゲーム実況や情報配信なら「考えさせる場面」の証拠で、必ずしも悪くないのだ。'] },
@@ -204,14 +204,14 @@ const SENTIMENT_RULES = /** @type {AdviceRule[]} */ ([
 /* ─── リーチ係数 ─── */
 const REACH_RULES = /** @type {AdviceRule[]} */ ([
   { id: 'rc-konta-silent-many', character: 'konta', priority: HIGH, test: (m) => (m.reach?.coefficient ?? 0) >= 10,
-    lines: ['リーチ係数 10+ で、コメンター 1 人につき 10 人以上が観てるサイレント観戦層が厚い枠なのだ。', 'コメ少なめでも観てる人は多いから、自信を持っていいのだ。'] },
+    lines: ['リーチ係数 10+ で、コメンター 1 人につき 10 人以上が観てるサイレント観戦層が厚い枠なのだ。', 'コメント少なめでも観てる人は多いから、自信を持っていいのだ。'] },
   { id: 'rc-konta-balanced', character: 'konta', priority: 70, test: (m) => (m.reach?.coefficient ?? 0) >= 3 && (m.reach?.coefficient ?? 0) < 10,
-    lines: ['リーチ係数 3〜10 のバランス型なのだ。', 'コメする側と観る側の比率が健康的で、コミュニティの規模感がほどよいのだ。'] },
+    lines: ['リーチ係数 3〜10 のバランス型なのだ。', 'コメントする側と観る側の比率が健康的で、コミュニティの規模感がほどよいのだ。'] },
   { id: 'rc-konta-active', character: 'konta', priority: 50, test: (m) => (m.reach?.coefficient ?? 0) > 0 && (m.reach?.coefficient ?? 0) < 3,
-    lines: ['リーチ係数 1〜3 で、観てる人ほぼ全員がコメする能動的な枠なのだ。', '少人数でも濃い時間が流れているのだ。'] },
+    lines: ['リーチ係数 1〜3 で、観てる人ほぼ全員がコメントする能動的な枠なのだ。', '少人数でも濃い時間が流れているのだ。'] },
 
   { id: 'rc-link-grow-silent', character: 'link', priority: 60, test: (m) => (m.reach?.coefficient ?? 0) >= 8,
-    lines: ['サイレント観戦層が厚い場合、ROM 専を引き出す「コメしやすい雑談コーナー」とかを作ると体感盛り上がりが上がるのだ。'] }
+    lines: ['サイレント観戦層が厚い場合、ROM 専を引き出す「コメントしやすい雑談コーナー」とかを作ると体感盛り上がりが上がるのだ。'] }
 ]);
 
 /* ─── 成長メーター ─── */
@@ -232,17 +232,17 @@ const GROWTH_RULES = /** @type {AdviceRule[]} */ ([
 /* ─── 初コメ → 2 コメ目 latency ─── */
 const FIRST_SECOND_RULES = /** @type {AdviceRule[]} */ ([
   { id: 'fs-konta-eager', character: 'konta', priority: HIGH, test: (m) => m.firstSecondTotal >= 10,
-    lines: ['10 人以上が「初コメ → 続けてコメ」を打ってる、乗ってきた派が多い枠なのだ。', '初コメで終わらず会話に入る人が多いコミュニティは健康的なのだ。'] },
+    lines: ['10 人以上が「初コメント → 続けてコメント」を打ってる、乗ってきた派が多い枠なのだ。', '初コメントで終わらず会話に入る人が多いコミュニティは健康的なのだ。'] },
   { id: 'fs-konta-watcher', character: 'konta', priority: 50, test: (m) => m.firstSecondTotal > 0 && m.firstSecondTotal < 5,
-    lines: ['多くの人が 1 コメで様子見、もしくは継続コメまでは流れない枠なのだ。', 'コメ歓迎の声をかけたり、テーマトークで巻き込むと 2 コメ目を引き出せるかもしれないのだ。'] }
+    lines: ['多くの人が 1 コメントで様子見、もしくは継続コメントまでは流れない枠なのだ。', 'コメント歓迎の声をかけたり、テーマトークで巻き込むと 2 コメント目を引き出せるかもしれないのだ。'] }
 ]);
 
 /* ─── コメンター生存曲線 ─── */
 const SURVIVAL_RULES = /** @type {AdviceRule[]} */ ([
   { id: 'sv-link-strong', character: 'link', priority: HIGH, test: (m) => (m.survivalEndPct ?? -1) >= 50,
-    lines: ['最初の区間にコメくれた人の半分以上が、終盤までコメし続けてた枠なのだ。', '視聴維持＋コメ参加の二重で強い、理想型の配信なのだ。'] },
+    lines: ['最初の区間にコメントくれた人の半分以上が、終盤までコメントし続けてた枠なのだ。', '視聴維持＋コメント参加の二重で強い、理想型の配信なのだ。'] },
   { id: 'sv-link-fade', character: 'link', priority: 60, test: (m) => (m.survivalEndPct ?? -1) >= 0 && (m.survivalEndPct ?? -1) < 25,
-    lines: ['初期コメ参加者の 25% 以下しか終盤に残ってない枠なのだ。', '半減点と突き合わせて、どの瞬間に離脱が始まったか調べるのが次の改善ポイントなのだ。'] }
+    lines: ['初期コメント参加者の 25% 以下しか終盤に残ってない枠なのだ。', '半減点と突き合わせて、どの瞬間に離脱が始まったか調べるのが次の改善ポイントなのだ。'] }
 ]);
 
 /* ─── キーボード型診断 ─── */
@@ -254,15 +254,15 @@ const KEYBOARD_RULES = /** @type {AdviceRule[]} */ ([
   { id: 'kb-tanu-long-dominant', character: 'tanu', priority: 70, test: (m) => (m.keyboardCounts?.long ?? 0) > 0 && (m.keyboardCounts?.long ?? 0) >= ((m.keyboardCounts?.short ?? 0) + (m.keyboardCounts?.balanced ?? 0)),
     lines: ['ロング派が多い熟読型コミュニティなのだ。', '丁寧に答えると満足度が上がる層なので、配信者側のレスもじっくりめが合うのだ。'] },
   { id: 'kb-tanu-quiet', character: 'tanu', priority: 50, test: (m) => (m.keyboardCounts?.quiet ?? 0) >= 5,
-    lines: ['無口観戦派（1 コメ以下）が 5 人以上いる枠なのだ。', '見てるだけのファンも大事な客層で、コメ歓迎の声かけで参加に誘えるかもしれないのだ。'] }
+    lines: ['無口観戦派（1 コメント以下）が 5 人以上いる枠なのだ。', '見てるだけのファンも大事な客層で、コメント歓迎の声かけで参加に誘えるかもしれないのだ。'] }
 ]);
 
 /* ─── コメ伝染・被り ─── */
 const ECHO_RULES = /** @type {AdviceRule[]} */ ([
   { id: 'ec-konta-many', character: 'konta', priority: HIGH, test: (m) => m.echoBurstCount >= 5,
-    lines: ['コメ伝染／被り瞬間が 5 件以上あった、コミュニティの一体感が高い枠なのだ。', '同じ語が瞬間的に複数人から出る現象は、その配信の "象徴ワード" になりやすいのだ。'] },
+    lines: ['コメント伝染／被り瞬間が 5 件以上あった、コミュニティの一体感が高い枠なのだ。', '同じ語が瞬間的に複数人から出る現象は、その配信の "象徴ワード" になりやすいのだ。'] },
   { id: 'ec-konta-few', character: 'konta', priority: 60, test: (m) => m.echoBurstCount > 0 && m.echoBurstCount < 3,
-    lines: ['コメ伝染が 1〜2 件と控えめだった枠なのだ。', '個別反応が中心の落ち着いた空気で、これも配信スタイルの一つなのだ。'] }
+    lines: ['コメント伝染が 1〜2 件と控えめだった枠なのだ。', '個別反応が中心の落ち着いた空気で、これも配信スタイルの一つなのだ。'] }
 ]);
 
 /* ─── 直近 5 配信比較 ─── */

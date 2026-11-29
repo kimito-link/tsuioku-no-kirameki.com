@@ -114,12 +114,15 @@ const newChangelog = `/**
  *   ・version 文字列・日付・概要・項目配列を JSON-like なデータ構造で保持。
  *   ・popup-entry.js が <details id="changelogPanel"> の中身として描画する。
  *   ・各項目は HTML を含まずプレーンテキスト。
+ *   ・platforms（任意・0.1.2286）: 特定のサービスだけの版に、そのサービスの ID（PLATFORM_METRIC_IDS）を並べる。
+ *     全サービス共通の版には付けない。お知らせ・更新履歴の一言の出し分けは、まずこの印で決める（whatsNewNotice.js）。
  *
  * @typedef {{
  *   version: string,
  *   date: string,
  *   summary: string,
- *   items: readonly string[]
+ *   items: readonly string[],
+ *   platforms?: readonly string[]
  * }} ChangelogEntry
  */
 

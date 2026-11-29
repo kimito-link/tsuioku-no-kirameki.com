@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 16 / 1416 件
+## ⚠️ 役割コメントが無いソース 16 / 1420 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1205,7 +1205,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (2818)
+- 📁 **src/** (2826)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1570,7 +1570,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2478)
+  - 📁 **lib/** (2486)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1632,12 +1632,15 @@
       - `mxParse.js` — ミクチャ(mixch.tv)の配信・コメント・ギフトを、YouTube 版の記録と同じ形にする(純関数)
       - `mxParse.test.js`
       - `mxSendPath.wiring.test.js`
-    - 📁 **niconico/** (8)
+    - 📁 **niconico/** (11)
       - 📁 **fixtures/** (2)
         - 📁 **real-dom/** (2)
           - `README.md`
           - `sm9.jsonld.json`
       - `nicoChannelCommenterIndex.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+      - `nicoVideoComments.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+      - `nicoVideoComments.test.js`
+      - `nicoVideoVenueHtml.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchCard.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchCard.test.js`
       - `nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1733,7 +1736,7 @@
       - `twIrcParse.test.js`
       - `twShim.test.js`
       - `twStreamKey.js` — Twitch の「配信キー」(YouTube 版の videoId の位置に入る文字列)の作り方と読み方(純関数)
-    - 📁 **videoWatch/** (26)
+    - 📁 **videoWatch/** (28)
       - 📁 **fixtures/** (2)
         - `twitcasting-movie-843232645-comment-items.slim.html`
         - `twitch-vod-2940252213-replay-chat.slim.html`
@@ -1751,6 +1754,8 @@
       - `videoIdentity.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `videoIdentity2241.test.js`
       - `videoMarketing2263.test.js`
+      - `videoOfficialMetrics.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+      - `videoOfficialMetrics.test.js`
       - `videoPanel2244.test.js`
       - `videoPanel2245.test.js`
       - `videoPanelRoute.js` — 横の欄の外枠(sidepanel-iframe-boot-entry.js)が、録画・通常動画のページで中身を付け替えるかを決める純関数。v0.1.2244
@@ -2933,6 +2938,7 @@
     - `marketingSupportParticipationCounts.js` — マーケ分析・HTMLレポート先頭 KPI: ギフト投げ主・広告した人の人数。
     - `marketingSupportParticipationCounts.test.js`
     - `marketingTimeSpan.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `marketingWordingConsistency.test.js`
     - `mcpDiagDumpServices.js` — ニコ生以外のサービス計器・タブを軽量ダンプするための純粋ロジック（L0）。
     - `mcpDiagDumpServices.test.js`
     - `mediaKitEmbed.js` — メディアキットを分析レポートの1章として埋め込むときの、CSS の囲い(id)。
@@ -3703,6 +3709,8 @@
     - `trailingPublisher.test.js`
     - `trimMap.js` — Map のサイズを max 以下に制限し、先頭（最古挿入順）から削除する。
     - `trimMap.test.js`
+    - `twitchVodReplayParser.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `twitchVodReplayParser.test.js`
     - `uiUxRoadmapTdd.test.js`
     - `unknownVsAbsent.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `unknownVsAbsent.test.js`

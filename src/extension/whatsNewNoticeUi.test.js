@@ -2,10 +2,10 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, it, expect, beforeEach } from 'vitest';
-import { wireWhatsNewNotice, applyLpChangelogLink } from './whatsNewNoticeUi.js';
+import { wireWhatsNewNotice, applyLpChangelogLink, paintChangelogEntrySummary, CHANGELOG_OTHER_SERVICE_CLASS } from './whatsNewNoticeUi.js';
 import { getLatestChangelogEntry } from '../lib/changelog.js';
 import { lpChangelogUrl } from '../lib/lpChangelogLink.js';
-import { WHATS_NEW_SEEN_STORAGE_KEY } from '../lib/whatsNewNotice.js';
+import { WHATS_NEW_SEEN_STORAGE_KEY, WHATS_NEW_GENERIC_SUMMARY } from '../lib/whatsNewNotice.js';
 
 const POPUP_HTML = readFileSync(resolve(__dirname, '../../extension/popup.html'), 'utf8');
 const SIDEPANEL_HTML = readFileSync(resolve(__dirname, '../../extension/yt-sidepanel.html'), 'utf8');
@@ -96,5 +96,44 @@ describe('拡張の中の版番号は紹介ページへのリンク', () => {
     expect(block).toContain("document.createElement('a')");
     expect(block).toContain('applyLpChangelogLink(ver, entry.version)');
     expect(block).not.toContain('entry.items');
+    // 0.1.2286: 一言はいまのサービスに合わせて出す（entry.summary をそのまま入れない）
+    expect(block).toContain('paintChangelogEntrySummary(summary, entry)');
+    expect(block).not.toContain('summary.textContent = entry.summary');
+  });
+});
+
+describe('更新履歴の一覧も、いま見ているサービスに合わせる（0.1.2286）', () => {
+  const row = () => {
+    const el = document.createElement('span');
+    el.className = 'nl-changelog-entry__summary';
+    return el;
+  };
+  const kickOnly = { version: '0.1.9999', date: '2026-11-30', summary: '録画の顔を直す', items: ['x'], platforms: ['kick'] };
+  it('別のサービスだけの版は、一般の一言を目印つきで出す（消さない）', () => {
+    const el = row();
+    paintChangelogEntrySummary(el, kickOnly, 'youtube');
+    expect(el.textContent).toBe(WHATS_NEW_GENERIC_SUMMARY);
+    expect(el.classList.contains(CHANGELOG_OTHER_SERVICE_CLASS)).toBe(true);
+  });
+  it('いまのサービス向け・全サービス共通の版は、そのままの一言で目印なし', () => {
+    const el = row();
+    paintChangelogEntrySummary(el, kickOnly, 'kick');
+    expect(el.textContent).toBe('録画の顔を直す');
+    expect(el.classList.contains(CHANGELOG_OTHER_SERVICE_CLASS)).toBe(false);
+    const common = { version: '0.1.9998', date: '2026-11-30', summary: '会場の文字を読みやすく', items: ['x'] };
+    paintChangelogEntrySummary(el, common, 'youtube');
+    expect(el.textContent).toBe('会場の文字を読みやすく');
+    expect(el.classList.contains(CHANGELOG_OTHER_SERVICE_CLASS)).toBe(false);
+  });
+  it('サービスが分からない画面では、そのままの一言', () => {
+    const el = row();
+    paintChangelogEntrySummary(el, kickOnly, '');
+    expect(el.textContent).toBe('録画の顔を直す');
+    expect(el.classList.contains(CHANGELOG_OTHER_SERVICE_CLASS)).toBe(false);
+  });
+  it('控えめな色の CSS が popup.html と横の欄の両方にある', () => {
+    for (const html of [POPUP_HTML, SIDEPANEL_HTML]) {
+      expect(html).toContain('.nl-changelog-entry__summary.is-other-service');
+    }
   });
 });
