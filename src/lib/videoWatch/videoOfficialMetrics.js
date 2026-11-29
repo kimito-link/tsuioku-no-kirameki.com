@@ -14,6 +14,7 @@
  */
 
 import { videoMetricCount } from './videoFacts.js';
+import { extractHypePointsFromText } from './videoOfficialMetricsExtras.js';
 
 /** @typedef {'ok' | 'unread' | 'missingConcept'} OfficialMetricState */
 /**
@@ -183,20 +184,12 @@ export function officialMetricsFromFacts(facts, hint) {
 
 /**
  * 「12,345 ハイプポイント」「1,234 hype points」から整数を取る。分からなければ null。
+ * 万・K 単位と「ハイプポイント: 300」も読む。順位だけの「ハイプランク第1位」は拾わない。
  * @param {unknown} text
  * @returns {number | null}
  */
 export function parseHypePointsText(text) {
-  const raw = String(text ?? '')
-    .replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
-    .replace(/[，]/g, ',')
-    .replace(/\s+/g, ' ')
-    .trim();
-  if (!raw) return null;
-  const m = raw.match(/([\d,]+)\s*(?:ハイプポイント|hype\s*points?)/i);
-  if (!m) return null;
-  const n = Number(m[1].replace(/,/g, ''));
-  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
+  return extractHypePointsFromText(text);
 }
 
 /**
