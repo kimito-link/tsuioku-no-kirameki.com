@@ -39,12 +39,13 @@ export function renderPageCaptureGauge(p, opts = {}) {
     void chromeApi.storage.local.get([KEY_YT_VIDEO_WATCH_CARD, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_VENUE_SEATS_DIAG, KEY_VIEWER_BEHAVIOR_BOARD]).then((/** @type {any} */ bag) => {
       if (gen !== paintGen) return;
       if (pageCaptureSubjectKey(p) !== subjectKey) return;
+      const seatsDiag = bag?.[KEY_VENUE_SEATS_DIAG] || null;
       const wrap = selectPageCaptureCard({
         youtube: bag?.[KEY_YT_VIDEO_WATCH_CARD],
         niconico: bag?.[KEY_NICO_VIDEO_WATCH_CARD],
         vod: bag?.[KEY_VOD_VIDEO_WATCH_CARD],
-      }, p);
-      paint(wrap, bag?.[KEY_VENUE_SEATS_DIAG] || null, bag?.[KEY_VIEWER_BEHAVIOR_BOARD] || null);
+      }, p, seatsDiag);
+      paint(wrap, seatsDiag, bag?.[KEY_VIEWER_BEHAVIOR_BOARD] || null);
     });
   } catch {
     /* 診断が書けなくても視聴は続く */

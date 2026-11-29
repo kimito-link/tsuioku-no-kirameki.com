@@ -357,6 +357,8 @@ describe('selectPageCaptureCard / sig', () => {
     expect(selectPageCaptureCard({ youtube: yt }, { snapshot: { platform: 'youtube', contentKind: 'video', videoId: 'otherVid999' } })).toBeNull();
     expect(selectPageCaptureCard({ youtube: yt }, { liveId: 'CKcv9q8A30A', snapshot: { platform: 'youtube', contentKind: 'video' } })).toBe(yt);
     expect(selectPageCaptureCard({ youtube: yt }, { liveId: 'CKcv9q8A30A' })).toBe(yt);
+    expect(selectPageCaptureCard({ youtube: yt }, { liveId: 'CKcv9q8A30A', snapshot: { platform: 'youtube', contentKind: 'live', liveId: 'CKcv9q8A30A' } })).toBe(yt);
+    expect(selectPageCaptureCard({ youtube: yt }, { liveId: 'CKcv9q8A30A', snapshot: { platform: 'youtube', contentKind: 'live' } }, { liveId: 'CKcv9q8A30A', contentKind: 'live' })).toBeNull();
     expect(pageCaptureSubjectKey({ snapshot: { platform: 'youtube', contentKind: 'video', videoId: 'CKcv9q8A30A' } })).toBe('youtube|video|CKcv9q8A30A');
   });
 

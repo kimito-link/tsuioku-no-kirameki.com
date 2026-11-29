@@ -592,9 +592,10 @@ export function watchIdsMatch(a, b) {
  * @param {any} p
  * @returns {any|null}
  */
-export function selectPageCaptureCard(wraps, p) {
+export function selectPageCaptureCard(wraps, p, seatsDiag) {
   const sub = pageCaptureSubject(p);
-  if (sub.contentKind && sub.contentKind !== 'video') return null;
+  const diag = seatsDiag && seatsDiagMatches(seatsDiag, { ...p, contentKind: sub.contentKind || seatsDiag.contentKind }) ? seatsDiag : null;
+  const confirmedKind = String(diag?.contentKind || '');
   /** @type {any[]} */
   const list = Array.isArray(wraps)
     ? wraps
@@ -610,7 +611,12 @@ export function selectPageCaptureCard(wraps, p) {
     if (wKind && wKind !== 'video') continue;
     if (sub.platform && wPlat && wPlat !== sub.platform) continue;
     if (sub.id && wVid && !watchIdsMatch(sub.id, wVid)) continue;
-    if (sub.id && wVid && watchIdsMatch(sub.id, wVid)) return wrap;
+    if (sub.id && wVid && watchIdsMatch(sub.id, wVid)) {
+      // snapshot が誤って live でも、会場がライブと確認できていなければ同じ動画のカードを使う
+      if (confirmedKind === 'live' || confirmedKind === 'live_replay') return null;
+      return wrap;
+    }
+    if (!sub.id && (confirmedKind === 'live' || confirmedKind === 'live_replay' || (sub.contentKind && sub.contentKind !== 'video'))) continue;
     if (!sub.id && sub.platform && wPlat === sub.platform) return wrap;
   }
   return null;
