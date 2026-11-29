@@ -6331,7 +6331,7 @@ export function mountVenueBarButton(options = {}) {
     try {
       // min-gap 判定は単調増加の相対時計(nowMs=performance.now)でよい。
       const monotonic = nowMs();
-      if (monotonic - _venueSeatsDiagLastWriteAt < 3000) return; // 3秒 min-gap。
+      if (monotonic - _venueSeatsDiagLastWriteAt < 3000 && obs.participantCount === _lastVenueSeatsDiagObs?.participantCount && obs.seatsShown === _lastVenueSeatsDiagObs?.seatsShown) return; // 3秒 min-gap。人数が変わったときはすぐ書く
       _venueSeatsDiagLastWriteAt = monotonic;
       // ★lastUpdateAt/capturedAt は storage 経由で状態速報の Date.now() と引き算される=【壁時計】でなければ
       //   ならない(相対時計 performance.now を混ぜると「更新 17億秒前=約56年前」の異常表示になる)。

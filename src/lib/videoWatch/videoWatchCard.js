@@ -145,6 +145,8 @@ export function vodCommentsInPageOrder(authors) {
         name: String(a?.name || '').trim(),
         avatarUrl: String(a?.avatarUrl || '').trim(),
         postedAtMs: Number(a?.postedAtMs) > 0 ? Math.floor(Number(a.postedAtMs)) : 0,
+        ...(c?.replyToName ? { replyToName: String(c.replyToName), replyLevel: 1, parentId: String(c.parentId || '') } : {}),
+        ...(c?.paid || c?.giftName ? { paid: true, giftName: String(c.giftName || ''), amount: Number(c.amount) > 0 ? Number(c.amount) : 0 } : {}),
       });
     }
   }

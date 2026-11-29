@@ -31,6 +31,8 @@ import { ytSuperChatTierColor, ytSuperChatFromRowText } from '../../src/lib/yout
 import { parseYtVideoIdFromUrl, isYtWatchLikeUrl, ytHandleLivePendingKey, ytHandleOfPendingKey, ytHandleLivePath, ytChannelUrlOfPendingKey } from '../../src/lib/youtube/ytPageMeta.js';
 import { ytWatchMayShowConcurrentViewers, concurrentViewersIsViewCountLeak } from '../../src/lib/youtube/ytVideoWatchMeta.js';
 import { platformOfStreamKey, platformOfPersonKey, platformChannelOfUrl, platformOfHostname, STREAM_PLATFORMS, placeholderStreamKeyForChannel, isPlaceholderStreamKey, streamKeysShareChannel, preferLiveStreamKey } from '../../src/lib/platform/streamPlatform.js';
+import { videoIdentityFromUrl } from '../../src/lib/videoWatch/videoIdentity.js';
+import { vodPageHrefFromPageKey, vodIdentityFromPageKey } from '../../src/lib/videoWatch/vodWatchUrl.js';
 import { shouldAcceptYtLiveRows } from '../../src/lib/youtube/ytLiveRowsAccept.js';
 import { splitTextByEmotes, isEmoteName, isSafeEmoteUrl } from '../../src/lib/platform/streamEmotes.js';
 import { buildYtGiftBags } from './ytGiftToNico.js';
@@ -295,6 +297,10 @@ export function resolveYtWatchStreamKey(url, summaries) {
 export function streamKeyForWatchUrl(url) {
   const u = String(url || '');
   if (isYtWatchLikeUrl(u)) return resolveYtWatchStreamKey(u, knownSummaries);
+  // v0.1.2280: Twitch 録画など通常動画のページは、チャンネルの配信キーではなく動画の鍵(twvod:…)。
+  //   横の欄が /videos/<id> を視聴タブとして見つけ、会場・計器と同じカードを読むため。
+  const vod = videoIdentityFromUrl(u);
+  if (vod) return vod.key;
   const ch = platformChannelOfUrl(u);
   if (!ch) return '';
   // 0.1.1947: 記録の無いチャンネル(配信前の部屋など)は仮のキー '<頭><login>.00000' で「記録 0」を見せる。
@@ -304,13 +310,17 @@ export function streamKeyForWatchUrl(url) {
 
 /** 1本の配信を見ているタブか(YouTube の視聴ページ・Twitch/Kick のチャンネルページ) @param {string} url */
 export function isWatchLikeTabUrl(url) {
-  return isYtWatchLikeUrl(String(url || '')) || Boolean(platformChannelOfUrl(String(url || '')));
+  const u = String(url || '');
+  // v0.1.2280: 録画・通常動画のページ(/videos/<id> など)も視聴タブ。ライブ配信のチャンネル URL はこれまでどおり。
+  return isYtWatchLikeUrl(u) || Boolean(platformChannelOfUrl(u)) || Boolean(videoIdentityFromUrl(u));
 }
 
 /** 配信キー → その配信のページ(YouTube の動画・Twitch/Kick のチャンネル) @param {string} key */
 export function watchUrlForStreamKey(key) {
   const k = String(key || '');
   if (!k) return '';
+  const vodHref = vodPageHrefFromPageKey(k);
+  if (vodHref) return vodHref;
   const p = platformOfStreamKey(k);
   if (p) return p.channelUrl(p.loginOfStreamKey(k));
   return `https://www.youtube.com/watch?v=${k}`;
@@ -522,6 +532,7 @@ function ytTrustedStartedAt(sum, videoId, all) {
 export function ytSummaryToNicoSnapshot(sum, videoId, tabTitle, all, videoCardWrap) {
   const lv = pseudoLvForVideoId(videoId);
   const plat = platformOfStreamKey(videoId);
+  const vod = vodIdentityFromPageKey(videoId);
   // null を Number() すると 0 になり「0人」と出てしまうので、数のときだけ使う
   // YouTube の通常動画では同時視聴の欄に再生回数が入ることがあるので隠す。
   // Twitch など他サービスの配信キーは isLive が無くても同時接続を出す。
@@ -612,7 +623,8 @@ export function ytSummaryToNicoSnapshot(sum, videoId, tabTitle, all, videoCardWr
         ? Math.max(0, Math.round(((Number(sum?.endedAt) > startedAt ? Number(sum.endedAt) : Date.now()) - startedAt) / 60000))
         : null,
     // ニコ生の来場・広告pt・ギフトpt を、このサービスの数字として出さない(src/lib/platform/platformMetrics.js)。
-    platform: plat?.id || 'youtube',
+    platform: (vod && vod.platform) || plat?.id || 'youtube',
+    ...(vod ? { contentKind: 'video' } : {}),
     officialViewersOnly: true,
     platformFacts: {
       viewers: Number.isFinite(viewers) && viewers > 0 ? viewers : null,
