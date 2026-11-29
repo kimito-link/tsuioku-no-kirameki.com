@@ -1,0 +1,130 @@
+// update-ext.test.js — ローカルGit originだけを使い、最新取得→隔離ビルド→配布を通す。
+import { it, expect, afterEach } from 'vitest';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { execFileSync } from 'node:child_process';
+import { updateOnce } from './update-ext.mjs';
+import { copyExtension, isolatedGitEnvironment } from './copy-ext.mjs';
+
+const roots = [];
+afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
+const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: isolatedGitEnvironment() }).trim();
+function fixture() {
+  const root = mkdtempSync(join(tmpdir(), 'kirameki-update-test-')); roots.push(root);
+  const repository = join(root, 'repo'); mkdirSync(repository);
+  git(repository, 'init', '-b', 'master');
+  git(repository, 'config', 'user.name', 'Update Test');
+  git(repository, 'config', 'user.email', 'test@example.invalid');
+  mkdirSync(join(repository, 'extension/dist'), { recursive: true });
+  mkdirSync(join(repository, 'scripts'));
+  mkdirSync(join(repository, 'node_modules'));
+  writeFileSync(join(repository, '.gitignore'), 'node_modules/\n');
+  writeFileSync(join(repository, 'node_modules/keep'), 'shared-dependencies');
+  writeFileSync(join(repository, 'package-lock.json'), '{"lockfileVersion":3}');
+  writeFileSync(join(repository, 'extension/manifest.json'), JSON.stringify({ version: '0.1.2284', key: 'public-key' }));
+  writeFileSync(join(repository, 'extension/dist/popup.js'), 'old-build');
+  writeFileSync(join(repository, 'scripts/build.mjs'), "import{writeFileSync}from'node:fs';writeFileSync('extension/dist/popup.js','new-isolated-build');if(process.env.KIRAMEKI_TEST_SETTING)writeFileSync('extension/dist/env-proof',process.env.KIRAMEKI_TEST_SETTING);");
+  git(repository, 'add', '.'); git(repository, 'commit', '-m', 'fixture');
+  const revision = git(repository, 'rev-parse', 'HEAD');
+  const origin = join(root, 'origin.git'); git(root, 'clone', '--bare', repository, origin);
+  git(repository, 'remote', 'add', 'origin', origin);
+  // 元の作業フォルダは意図的にdirty。updaterはここをcheckout/buildしない。
+  writeFileSync(join(repository, 'extension/dist/popup.js'), 'keep-dirty-build');
+  const destination = join(root, 'installed'); mkdirSync(destination);
+  writeFileSync(join(destination, 'manifest.json'), JSON.stringify({ version: '0.1.2262', key: 'public-key' }));
+  const fresh = (checkout) => expect(readFileSync(join(checkout, 'extension/dist/popup.js'), 'utf8')).toBe('new-isolated-build');
+  const deploy = (args) => copyExtension({ ...args, isBrowserRunning: () => false });
+  return { repository, destination, checkClosed: () => {}, fresh, deploy, root, revision };
+}
+
+it('最新originを隔離ビルド・配布し、元branch/dirty内容/共有依存を保持する', async () => {
+  const f = fixture(); const before = git(f.repository, 'status', '--porcelain');
+  const result = await updateOnce(f);
+  expect(result.action).toBe('copied');
+  expect(result.revision).toBe(f.revision);
+  expect(readFileSync(join(f.destination, 'dist/popup.js'), 'utf8')).toBe('new-isolated-build');
+  expect(git(f.repository, 'status', '--porcelain')).toBe(before);
+  expect(git(f.repository, 'branch', '--show-current')).toBe('master');
+  expect(readFileSync(join(f.repository, 'node_modules/keep'), 'utf8')).toBe('shared-dependencies');
+  expect(git(f.repository, 'worktree', 'list', '--porcelain').match(/^worktree /gm)).toHaveLength(1);
+  expect(readdirSync(f.root).sort()).toEqual(['installed', 'origin.git', 'repo']);
+}, 20000);
+
+it('使用中はネットワーク取得すら始めない', async () => {
+  let executed = false;
+  await expect(updateOnce({ destination: 'unused', checkClosed: () => { throw new Error('busy'); }, execute: () => { executed = true; } })).rejects.toThrow('busy');
+  expect(executed).toBe(false);
+});
+
+it('ビルドの鮮度が赤なら配布せず一時worktreeを片付ける', async () => {
+  const f = fixture();
+  await expect(updateOnce({ ...f, fresh: () => { throw new Error('stale'); } })).rejects.toThrow('stale');
+  expect(JSON.parse(readFileSync(join(f.destination, 'manifest.json'))).version).toBe('0.1.2262');
+  expect(existsSync(join(f.repository, 'node_modules/keep'))).toBe(true);
+  expect(git(f.repository, 'worktree', 'list', '--porcelain').match(/^worktree /gm)).toHaveLength(1);
+}, 20000);
+
+it('同版・新しい配布先には再ビルドも上書きもしない', async () => {
+  const f = fixture(); writeFileSync(join(f.destination, 'manifest.json'), JSON.stringify({ version: '0.1.2284', key: 'public-key' }));
+  const result = await updateOnce({ ...f, fresh: () => { throw new Error('must not build'); } });
+  expect(result.action).toBe('not-newer');
+  expect(result.runtime).toContain('未確認');
+}, 20000);
+
+it('配布先省略は停止する', async () => {
+  await expect(updateOnce({})).rejects.toThrow('--dest');
+});
+
+it('ビルド中にmasterが進んだら旧版のまま停止する', async () => {
+  const f = fixture(); let lookups = 0;
+  const execute = (command, args, cwd, capture = false) => {
+    if (args[0] === 'ls-remote' && ++lookups > 1) return `${'f'.repeat(40)}\trefs/heads/master`;
+    return execFileSync(command, args, { cwd, encoding: 'utf8', stdio: capture ? 'pipe' : ['ignore', 'pipe', 'pipe'], env: isolatedGitEnvironment() }).trim();
+  };
+  await expect(updateOnce({ ...f, execute })).rejects.toThrow('masterが進み');
+  expect(JSON.parse(readFileSync(join(f.destination, 'manifest.json'))).version).toBe('0.1.2262');
+}, 20000);
+
+it('ビルド中にブラウザが起動したら旧版のまま保留する', async () => {
+  const f = fixture(); let checks = 0;
+  await expect(updateOnce({ ...f, checkClosed: () => { if (++checks > 1) throw new Error('busy after build'); } })).rejects.toThrow('busy after build');
+  expect(JSON.parse(readFileSync(join(f.destination, 'manifest.json'))).version).toBe('0.1.2262');
+}, 20000);
+
+it('lockfileの異なる依存を使って配布しない', async () => {
+  const f = fixture(); writeFileSync(join(f.repository, 'package-lock.json'), 'changed locally');
+  await expect(updateOnce(f)).rejects.toThrow('lockfileが変わりました');
+  expect(JSON.parse(readFileSync(join(f.destination, 'manifest.json'))).version).toBe('0.1.2262');
+}, 20000);
+
+it('既存.envを子ビルド環境へ継承し、秘密ファイルを配布しない', async () => {
+  const f = fixture();
+  writeFileSync(join(f.repository, '.env'), 'KIRAMEKI_TEST_SETTING=test-local-setting');
+  await updateOnce(f);
+  expect(readFileSync(join(f.destination, 'dist/env-proof'), 'utf8')).toBe('test-local-setting');
+  expect(existsSync(join(f.destination, '.env'))).toBe(false);
+  expect(process.env.KIRAMEKI_TEST_SETTING).toBeUndefined();
+}, 20000);
+
+
+it('Git hookの環境を継承しても元リポの設定・履歴を変更しない', async () => {
+  const f = fixture();
+  const vars = { GIT_DIR: join(f.repository, '.git'), GIT_WORK_TREE: f.repository,
+    GIT_INDEX_FILE: join(f.repository, '.git/index'), GIT_CONFIG_COUNT: '1',
+    GIT_CONFIG_KEY_0: 'core.bare', GIT_CONFIG_VALUE_0: 'true' };
+  const saved = Object.fromEntries(Object.keys(vars).map((key) => [key, process.env[key]]));
+  Object.assign(process.env, vars);
+  try {
+    expect((await updateOnce(f)).action).toBe('copied');
+    expect(git(f.repository, 'rev-parse', 'HEAD')).toBe(f.revision);
+    expect(git(f.repository, 'config', 'core.bare')).toBe('false');
+    expect(git(f.repository, 'config', 'user.name')).toBe('Update Test');
+    expect(readFileSync(join(f.repository, 'extension/dist/popup.js'), 'utf8')).toBe('keep-dirty-build');
+    expect(process.env.GIT_DIR).toBe(vars.GIT_DIR);
+  } finally {
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  }
+}, 20000);
