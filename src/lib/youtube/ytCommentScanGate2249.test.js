@@ -89,6 +89,25 @@ describe('v0.1.2249 YouTube 動画のコメント読み直しを、変わらな�
     expect(g.read(document, 'v1', () => ++n)).toBe(2);
   });
 
+  it('評価順→新しい順→評価順のように先頭2件が入れ替わったら、返る投稿者の順も入れ替わる(古い順を返さない)', () => {
+    const mk = (ids) => ids.map((id) => thread(id)).join('');
+    const authorsFromDom = () => ({
+      videoAuthors: [...document.querySelectorAll('a[href*="lc="]')].map((a) => ({
+        commentId: String(a.getAttribute('href') || '').match(/[?&]lc=([^&#]+)/)?.[1] || '',
+      })),
+    });
+    const g = createYtCommentScanGate();
+    document.body.innerHTML = mk(['A', 'B', 'C']);
+    expect(g.read(document, 'v1', authorsFromDom).videoAuthors.map((a) => a.commentId)).toEqual(['A', 'B', 'C']);
+    // 同じ3件の先頭2件だけ入れ替え(評価順→新しい順の合成)
+    document.body.innerHTML = mk(['B', 'A', 'C']);
+    expect(g.read(document, 'v1', authorsFromDom).videoAuthors.map((a) => a.commentId)).toEqual(['B', 'A', 'C']);
+    // 評価順に戻す
+    document.body.innerHTML = mk(['A', 'B', 'C']);
+    expect(g.read(document, 'v1', authorsFromDom).videoAuthors.map((a) => a.commentId)).toEqual(['A', 'B', 'C']);
+    expect(g.stats).toEqual({ reads: 3, skips: 0 });
+  });
+
   it('本文が空でも、前回の空読みから5秒未満なら読み直さない', () => {
     document.body.innerHTML = thread('A');
     let now = 0;
