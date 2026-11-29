@@ -875,7 +875,7 @@ import {
   noteStoryGrowthCellIdentities,
   formatStoryGrowthCellSwapLine
 } from '../lib/storyGrowthCellSwap.js';
-import { buildDevMonitorDlChartsHtml } from '../lib/devMonitorViz.js';
+import { buildDevMonitorDlChartsHtml } from '../lib/devMonitorViz.js'; import { renderPageCaptureGauge } from './pageCaptureGaugePaint.js';
 import {
   buildStoryAvatarDiagHtml,
   buildStoryAvatarDiagVerboseHtml
@@ -14184,7 +14184,7 @@ function renderDevMonitorPanel(p) {
   const statsEl = $('devMonitorStats');
   const jsonEl = $('devMonitorJson');
   const dlChartsEl = $('devMonitorDlCharts');
-  renderAcquisitionDashboard(p, { getEl: $ });
+  renderAcquisitionDashboard(p, { getEl: $ }); renderPageCaptureGauge(p, { getEl: $ });
   renderDevMonitorSecondaryViz(p);
   if (dlChartsEl) {
     dlChartsEl.innerHTML = buildDevMonitorDlChartsHtml(p);

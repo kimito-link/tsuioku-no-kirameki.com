@@ -8,6 +8,8 @@
  * @typedef {{
  *   enabled: boolean,            // 会場モードが開いているか
  *   liveId: string,              // ★v0.1.1050: 会場が観測した配信ID(空=未観測)。パリティ突合で別配信の残骸を弾くガード
+ *   contentKind: string,         // v0.1.2276: 'video'|'live'|''。取り込み計器が動画の席診断を取り違えないため
+ *   videoSentiments: { positive: number, negative: number, neutral: number }|null, // 出ている吹き出しの色。計器の「気持ち」用
  *   seatsShown: number,          // 同時表示している席数(visibleSeats の数)
  *   participantCount: number,    // 会場参加者数(buildVenueSeating の論理席=実コメントした人)
  *   otherCount: number,          // 席に表示しきれなかった「ほか N 人」
@@ -66,6 +68,8 @@ export function makeInitialVenueSeatsDiag() {
   return {
     enabled: false,
     liveId: '',
+    contentKind: '',
+    videoSentiments: /** @type {VenueSeatsDiagState['videoSentiments']} */ (null),
     seatsShown: 0,
     participantCount: 0,
     otherCount: 0,
@@ -354,6 +358,17 @@ export function buildVenueSeatsDiagSnapshot(diag, nowMs) {
   return {
     enabled: !!d.enabled,
     liveId: String(d.liveId || base.liveId),
+    // v0.1.2276: 会場が載せた種類と気持ちの色を通す。足さないと取り込み計器が「未計測」のままになる。
+    contentKind: String(d.contentKind || base.contentKind || ''),
+    videoSentiments: (() => {
+      const s = d.videoSentiments;
+      if (!s || typeof s !== 'object') return null;
+      return {
+        positive: Math.max(0, Math.floor(num(s.positive, 0))),
+        negative: Math.max(0, Math.floor(num(s.negative, 0))),
+        neutral: Math.max(0, Math.floor(num(s.neutral, 0))),
+      };
+    })(),
     seatsShown: num(d.seatsShown, base.seatsShown),
     participantCount,
     otherCount: num(d.otherCount, base.otherCount),

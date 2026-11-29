@@ -6667,6 +6667,29 @@
         margin-top: 2px;
       }
 
+
+      .nl-page-gauge {
+        border: 1px solid color-mix(in srgb, var(--nl-accent, #0f8fd8) 28%, var(--nl-border));
+        border-radius: 8px;
+        background: color-mix(in srgb, var(--nl-accent, #0f8fd8) 6%, var(--nl-surface));
+        padding: 8px 8px 6px;
+      }
+      .nl-page-gauge__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 0 6px; }
+      .nl-page-gauge__title { font-size: 12px; font-weight: 800; margin: 0; }
+      .nl-page-gauge__where { font-size: 10px; color: var(--nl-muted); font-weight: 600; }
+      .nl-page-gauge__verdict { margin: 0 0 6px; font-size: 12px; line-height: 1.4; font-weight: 700; }
+      .nl-page-gauge__verdict--warn { color: #9a6700; }
+      .nl-page-gauge__verdict--ok { color: #157347; }
+      .nl-page-gauge table { width: 100%; border-collapse: collapse; font-size: 11px; font-variant-numeric: tabular-nums; }
+      .nl-page-gauge th, .nl-page-gauge td { text-align: left; padding: 3px 4px; border-top: 1px solid color-mix(in srgb, var(--nl-border) 80%, transparent); vertical-align: top; }
+      .nl-page-gauge th { color: var(--nl-muted); font-weight: 600; font-size: 10px; }
+      .nl-page-gauge td.num { text-align: right; white-space: nowrap; width: 2.6em; }
+      .nl-page-gauge td.arrow { text-align: center; color: var(--nl-muted); width: 1.1em; padding: 3px 0; }
+      .nl-page-gauge .drop { color: #9a6700; font-size: 10px; font-weight: 600; line-height: 1.3; }
+      .nl-page-gauge .ok { color: #157347; font-size: 10px; font-weight: 600; }
+      .nl-page-gauge .muted { color: var(--nl-muted); }
+      .nl-page-gauge__foot { margin: 6px 0 0; font-size: 10px; color: var(--nl-muted); line-height: 1.35; }
+
       .nl-dev-monitor-details {
         margin: 0 0 6px;
         background: var(--nl-surface);
@@ -12114,6 +12137,12 @@
             <span class="nl-version-badge__label">ビルド</span>
             <span id="nlVersionBadgeValue" class="nl-version-badge__value">—</span>
           </div>
+          <div
+            id="pageCaptureGauge"
+            class="nl-page-gauge"
+            aria-label="このページの取り込み"
+            hidden
+          ></div>
           <div
             id="storyAvatarDiagDevMonitor"
             class="nl-story-diag-dev"

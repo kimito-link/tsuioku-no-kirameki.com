@@ -1,7 +1,6 @@
 // videoVenueGrid.js — 会場モードの「動画のページ」だけに出す、席+吹き出しの並び(純関数・DOM なし・通信なし)。
 // v0.1.2270(TNKC-50・りんく 11-27 承認の見た目の案 v3): 動画では、全員の吹き出しを最初から出す(漫画のように読める)。
-//   並びは横の欄と同じ新しいコメント順(compareVideoRows)。段は「新しい / 少し前 / それより前」。
-//   ライブの会場はこれを使わない(呼ぶ側で contentKind === 'video' のときだけ)。
+//   並びは横の欄と同じ、コメント欄に出ている順(compareVideoRows・v0.1.2273)。1段。ライブの会場は使わない。
 import { compareVideoRows } from './viewerBehavior.js';
 import { commentSentiment } from './commentSentiment.js';
 import { parseLikeText } from './likeText.js';
@@ -16,11 +15,6 @@ export const VIDEO_GRID_MAX_SEATS = 120;
 
 export const VIDEO_GRID_LEGEND = '枠の色：明るい＝前向き／灰色＝気になる点';
 
-const BAND_HINTS = [
-  'この動画の、新しいコメントです。再生位置が分かるものは時刻を付けています。',
-  '少し前のコメントです。',
-  'それより前のコメントです。',
-];
 
 /**
  * @typedef {{
@@ -126,30 +120,6 @@ export function tileUserIdOf(r) {
 }
 
 /**
- * @param {any} row
- * @param {number} nowMs
- * @returns {number | null}
- */
-function ageOf(row, nowMs) {
-  const a = row?.pageAgeMs;
-  if (a != null && Number.isFinite(Number(a)) && Number(a) >= 0) return Number(a);
-  const at = Number(row?.pageAt);
-  if (Number.isFinite(at) && at > 0 && Number.isFinite(nowMs) && nowMs >= at) return nowMs - at;
-  return null;
-}
-
-/**
- * @param {number | null} age
- * @returns {number}
- */
-function bandOfAge(age) {
-  if (age == null) return 0;
-  if (age <= VIDEO_GRID_NEW_MAX_AGE_MS) return 0;
-  if (age <= VIDEO_GRID_RECENT_MAX_AGE_MS) return 1;
-  return 2;
-}
-
-/**
  * 横の欄と同じ動画のボード(buildViewerBehaviorBoard の結果・contentKind:'video')から、会場の席と吹き出しを作る。
  * 動画のボードでなければ null(ライブでは使わない)。
  * @param {any} board
@@ -158,23 +128,18 @@ function bandOfAge(age) {
  */
 export function buildVideoVenueGridModel(board, opts = {}) {
   if (!board || typeof board !== 'object' || board.contentKind !== 'video') return null;
-  const nowMs = Number.isFinite(Number(opts.nowMs)) ? Number(opts.nowMs) : Date.now();
   const max = Math.max(1, Math.floor(Number(opts.maxSeats) || VIDEO_GRID_MAX_SEATS));
   /** @type {any[]} */
   const all = Array.isArray(board.rows) ? board.rows : [];
   const rows = all
     .filter((/** @type {any} */ r) => r && !r.isAnonymous && String(r.id || '').trim() && Array.isArray(r.comments) && r.comments.some((/** @type {any} */ c) => String(c?.text || '').trim()))
     .slice()
-    .sort(compareVideoRows)
+    .sort((a, b) => compareVideoRows(a, b, board.platform))
     .slice(0, max);
   /** @type {VideoGridBand[]} */
   const bands = [];
-  let band = 0;
   for (const r of rows) {
     const c = r.comments.find((/** @type {any} */ x) => String(x?.text || '').trim());
-    // 並びは新しい順のまま。古さが分からない人は前の人と同じ段(段が行き来しない)
-    const age = ageOf(r, nowMs);
-    if (age != null) band = Math.max(band, bandOfAge(age));
     const time = videoCommentTimeLabel(c);
     const likes = videoCommentLikes(c);
     const text = String(c.text || '').replace(/\s+/g, ' ').trim();
@@ -201,14 +166,15 @@ export function buildVideoVenueGridModel(board, opts = {}) {
       // v0.1.2272(TNKC-49): recentTexts と同じ並びの小さな 1 行(返信先・👍)。発言パネルで本文の下に出す
       recentMetas: recent.map((/** @type {{ meta: string }} */ x) => x.meta),
     };
-    let cur = bands[bands.length - 1];
-    if (!cur || cur.band !== band) {
-      cur = { band, hint: '', seats: [] };
+    let cur = bands[0];
+    if (!cur) {
+      cur = { band: 0, hint: '', seats: [] };
       bands.push(cur);
     }
     cur.seats.push(seat);
   }
-  for (const b of bands) b.hint = `${BAND_HINTS[b.band]}${b.seats.length.toLocaleString('ja-JP')}人`;
+  // v0.1.2273: コメント欄と同じ並びの1段。古さで段を分けると評価順が崩れる。
+  for (const b of bands) b.hint = `コメント欄と同じ並びです。${b.seats.length.toLocaleString('ja-JP')}人`;
   const seatCount = rows.length;
   // v0.1.2271(TNKC-52): 描く項目・ホバーに渡す項目(件数・最近の発言・札の id など)を全部入れる。どれかが変われば描き直す
   //   lastAt は読み直しのたびに ms で動くことがあるので、1 時間単位で比べる(ホバーの「N日前」には十分)

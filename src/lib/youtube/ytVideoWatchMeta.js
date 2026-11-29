@@ -417,7 +417,7 @@ export function mergeYtVideoCommentAuthors(fromPage, fromDom, limit = 80) {
     } else out.push(d);
   }
   for (const a of page) if (!used.has(a)) out.push(a);
-  out.sort(compareYtAuthorNewest);
+  // v0.1.2273: 並べ替えない。画面のコメント欄の順(評価順など)を残す。ページにだけいる人は後ろ。
   return out.slice(0, Math.max(1, limit));
 }
 
@@ -436,7 +436,7 @@ export function ytVideoCommentAuthorsFromInnertube(data, opts = {}) {
   /** @type {{ n: number }} */
   const budget = { n: 0 };
   walkComments(data, out, seen, budget, 0, limit, nowMs);
-  out.sort(compareYtAuthorNewest);
+  // v0.1.2273: 木を歩いた順(ページのデータに出ている順)のまま。新しい順には並べない。
   return out;
 }
 
@@ -897,7 +897,7 @@ export function ytVideoCommentAuthorsFromDom(root, opts = {}) {
     if (byKey.size >= limit && !prev) break;
   }
   const rows = [...byKey.values()];
-  rows.sort(compareYtAuthorNewest);
+  // v0.1.2273: 画面に出ている順(Map に入れた順)のまま。新しい順には並べない。
   return rows;
 }
 

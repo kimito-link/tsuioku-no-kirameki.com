@@ -139,12 +139,14 @@ describe('2026 のコメント DOM（スレッド > view-model）', () => {
     const now = Date.parse('2026-11-26T10:00:00+09:00');
     const authors = ytVideoCommentAuthorsFromDom(doc, { nowMs: now });
     expect(authors).toHaveLength(2);
-    expect(authors[0].channelId).toBe('UCbbbbbbbbbbbbbbbbbbbbbb');
-    expect(authors[0].name).toContain('atarashii');
-    expect(authors[0].avatarUrl).toContain('new.jpg');
-    expect(authors[0].postedAtMs).toBe(parseYtCommentPublishedAtMs('1 時間前', now));
-    expect(authors[1].channelId).toBe('UCaaaaaaaaaaaaaaaaaaaaaa');
-    expect(authors[1].postedAtMs).toBe(parseYtCommentPublishedAtMs('3 日前', now));
+    expect(authors[0].channelId).toBe('UCaaaaaaaaaaaaaaaaaaaaaa');
+    expect(authors[0].name).toContain('hanako');
+    expect(authors[0].avatarUrl).toContain('old.jpg');
+    expect(authors[0].postedAtMs).toBe(parseYtCommentPublishedAtMs('3 日前', now));
+    expect(authors[1].channelId).toBe('UCbbbbbbbbbbbbbbbbbbbbbb');
+    expect(authors[1].name).toContain('atarashii');
+    expect(authors[1].avatarUrl).toContain('new.jpg');
+    expect(authors[1].postedAtMs).toBe(parseYtCommentPublishedAtMs('1 時間前', now));
   });
 });
 
@@ -158,8 +160,8 @@ describe('通常の動画では会場モードを出さない', () => {
   });
 });
 
-describe('カードに渡した投稿時刻でも、動画の顔は新しい順', () => {
-  it('postedAtMs でも at でも、新しい人が先でなじみの印は残る', () => {
+describe('カードに渡した投稿者の順は、コメント欄に出ている順(v0.1.2273)', () => {
+  it('postedAtMs でも at でも、渡した順でなじみの印は残る', () => {
     const NOW = Date.parse('2026-11-26T10:00:00+09:00');
     const FIRST = Date.parse('2026-11-03T12:00:00+09:00');
     const A = 'UCaaaaaaaaaaaaaaaaaaaaaa';
@@ -176,8 +178,8 @@ describe('カードに渡した投稿時刻でも、動画の顔は新しい順'
     });
     expect(card.behavior.contentKind).toBe('video');
     const buckets = viewerBehaviorRowsToLaneBuckets(card.behavior);
-    expect(buckets.tanu.map((i) => i.title)).toEqual(['新しい人', '花子']);
-    expect(buckets.tanu[0].meta.idLine).toContain('ギフト');
-    expect(buckets.tanu[1].meta.idLine).toContain('なじみ');
+    expect(buckets.tanu.map((i) => i.title)).toEqual(['花子', '新しい人']);
+    expect(buckets.tanu[0].meta.idLine).toContain('なじみ');
+    expect(buckets.tanu[1].meta.idLine).toContain('ギフト');
   });
 });

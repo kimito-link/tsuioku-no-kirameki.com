@@ -154,3 +154,27 @@ describe('buildVenueSeatsDiagSnapshot 新フィールド', () => {
     expect(empty.storyDiagMirror).toEqual({ present: false, ageSec: null });
   });
 });
+
+describe('buildVenueSeatsDiagSnapshot 種類と気持ちの色', () => {
+  it('会場が載せた contentKind と videoSentiments を通す(未知フィールドは捨てる)', () => {
+    const snap = buildVenueSeatsDiagSnapshot(
+      {
+        enabled: true,
+        liveId: 'lv997187524229',
+        contentKind: 'video',
+        videoSentiments: { positive: 2, negative: 2, neutral: 7, extra: 'ignored' },
+      },
+      1000,
+    );
+    expect(snap.contentKind).toBe('video');
+    expect(snap.videoSentiments).toEqual({ positive: 2, negative: 2, neutral: 7 });
+    expect(snap.videoSentiments).not.toHaveProperty('extra');
+  });
+
+  it('未観測なら種類は空・気持ちは null(嘘の0件にしない)', () => {
+    const snap = buildVenueSeatsDiagSnapshot({ enabled: true }, 1000);
+    expect(snap.contentKind).toBe('');
+    expect(snap.videoSentiments).toBeNull();
+  });
+});
+

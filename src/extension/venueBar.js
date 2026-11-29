@@ -3624,7 +3624,7 @@ export function mountVenueBarButton(options = {}) {
    */
   let _venueUnseatedCount = 0;
   /** 見出しの人数だけの基準文(鏡の鮮度は後段で併記する)。 */
-  let _venueTitleBaseText = '';
+  let _venueTitleBaseText = '', _liveHeadcountText = '会場参加者 0人';
   /** 直近に書いた見出し文(値が変わったときだけ DOM に書くため)。 */
   let _venueTitleLastText = '';
   /**
@@ -5427,7 +5427,8 @@ export function mountVenueBarButton(options = {}) {
   const videoGrid = createVenueVideoGrid({
     seatsHost, topBarList, getRoot: () => root, isOpen: () => open, liveKey: () => String(activeLiveId || liveIdFromPathname() || ''),
     getVideoBoard: options.getVideoBoard, hoverDataByEl: _hoverCardDataByEl, closeHoverCard: () => closeHoverCard(),
-    buildTile: (p) => buildVenuePersonTile(p, '視聴者'), displayName: (n, id) => venueParticipantDisplayName(n, id, options.statPlatform), platformId: String(options.statPlatform || '')
+    buildTile: (p) => buildVenuePersonTile(p, '視聴者'), displayName: (n, id) => venueParticipantDisplayName(n, id, options.statPlatform), platformId: String(options.statPlatform || ''),
+    syncLiveHeadcount: () => { _venueTitleBaseText = _liveHeadcountText; title.textContent = _liveHeadcountText; }
   });
   const clearDisplay = () => {
     lastGoodRows = [];
@@ -5666,17 +5667,12 @@ export function mountVenueBarButton(options = {}) {
       visibleSeats,
       audienceCount: totalAnonymous
     };
-    // person-tile-unify 第4コミット(2026-06-17): 旧「ほか観客 N人」は来場者数(PV)や「匿名の観客」と
-    //   二重に取り違えられ紛らわしかった。totalAnonymous の実態は「席(visibleSeats)に表示しきれなかった
-    //   アクティブ参加者」(席に座った人を excludeKeys で除外済み・匿名とは限らず数値IDも含む)。
-    //   誤読の核だった「観客」語を外し「ほか N人」に正本化(全員『会場参加者』前提で残りを表す)。
-    //   来場者数(PV)の実値取得→二層表示は別途(PV 取得経路の新規配線が要るため範囲外・過剰実装回避)。
-    // ★v0.1.1280: 鏡の鮮度を後段で併記するため、人数だけの基準文を控えておく
-    //   (併記は鏡の判定が確定した後=段割当の直前で行う)。
-    _venueTitleBaseText =
-      totalAnonymous > 0
-        ? `会場参加者 ${seating.participantCount}人 ・ ほか ${totalAnonymous}人`
-        : `会場参加者 ${seating.participantCount}人`;
+    // ほか N人=席に入りきらなかったアクティブ参加者。基準文は鏡の併記の直前まで控える(v0.1.1280)。
+    // v0.1.2273: 動画の席が出ているときは、ライブ席(0人)ではなく動画の席の数を見出しにする。
+    _liveHeadcountText = totalAnonymous > 0
+      ? `会場参加者 ${seating.participantCount}人 ・ ほか ${totalAnonymous}人`
+      : `会場参加者 ${seating.participantCount}人`;
+    _venueTitleBaseText = videoGrid.isOn() ? `会場参加者 ${videoGrid.seatCount()}人` : _liveHeadcountText;
     title.textContent = _venueTitleBaseText;
     // PR-C1: 人数ラスタライザ Canvas (Antigravity Enhanced)
     if (totalAnonymous > 0) {
@@ -6225,8 +6221,10 @@ export function mountVenueBarButton(options = {}) {
       // ★v0.1.1050: 会場が観測した配信ID。パリティ突合で status が「現配信か」を判定し、前配信の
       //   残骸(古いスナップショット)を現配信と突き合わせて嘘の🔴を出さないためのガード(観測のみ)。
       liveId: String(activeLiveId || liveIdFromPathname() || ''),
-      seatsShown: visibleSeats.length,
-      participantCount: seating.participantCount,
+      seatsShown: videoGrid.isOn() ? videoGrid.seatCount() : visibleSeats.length,
+      participantCount: videoGrid.isOn() ? videoGrid.seatCount() : seating.participantCount,
+      contentKind: videoGrid.isOn() ? 'video' : 'live',
+      videoSentiments: videoGrid.isOn() ? videoGrid.sentimentCounts() : null,
       otherCount: totalAnonymous,
       broadcasterInSeats,
       broadcasterKnown: bcUid !== '',

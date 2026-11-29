@@ -37,7 +37,7 @@ describe('videoVenueGrid (v0.1.2270・TNKC-50)', () => {
     expect(buildVideoVenueGridModel({ rows: [] })).toBeNull();
   });
 
-  it('keeps the side panel order (compareVideoRows, newest first) and bands by age', () => {
+  it('keeps comment-page order (compareVideoRows) in one band, not newest-first', () => {
     const people = [
       person('old', 120, { text: '昔のコメント', timeText: '4か月前' }, 0),
       person('mid', 14, { text: '2週間前のコメント', timeText: '2週間前' }, 1),
@@ -47,18 +47,16 @@ describe('videoVenueGrid (v0.1.2270・TNKC-50)', () => {
     const board = videoBoard(people);
     const model = buildVideoVenueGridModel(board, { nowMs: NOW });
     const flat = model.bands.flatMap((b) => b.seats.map((s) => s.userId));
-    const expected = board.rows.slice().sort(compareVideoRows).map((r) => r.id);
+    const expected = board.rows.slice().sort((a, b) => compareVideoRows(a, b, board.platform)).map((r) => r.id);
     expect(flat).toEqual(expected);
-    expect(flat).toEqual(['new1', 'new2', 'mid', 'old']);
-    expect(model.bands.map((b) => b.band)).toEqual([0, 1, 2]);
-    expect(model.bands[0].hint).toBe('この動画の、新しいコメントです。再生位置が分かるものは時刻を付けています。2人');
-    expect(model.bands[1].hint).toBe('少し前のコメントです。1人');
-    expect(model.bands[2].hint).toBe('それより前のコメントです。1人');
+    expect(flat).toEqual(['old', 'mid', 'new2', 'new1']);
+    expect(model.bands.map((b) => b.band)).toEqual([0]);
+    expect(model.bands[0].hint).toBe('コメント欄と同じ並びです。4人');
     expect(model.legend).toBe(VIDEO_GRID_LEGEND);
     expect(VIDEO_GRID_LEGEND).toBe('枠の色：明るい＝前向き／灰色＝気になる点');
-    const s0 = model.bands[0].seats[0];
+    const s0 = model.bands[0].seats[3];
     expect(s0).toMatchObject({ timeLabel: '1:05', timeKind: 'play', likeLabel: '', sentiment: 'neutral' });
-    const s1 = model.bands[0].seats[1];
+    const s1 = model.bands[0].seats[2];
     expect(s1).toMatchObject({ timeLabel: '1日前', timeKind: 'relative', likeLabel: '👍12', likeBand: 'high', sentiment: 'positive' });
   });
 

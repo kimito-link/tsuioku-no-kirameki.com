@@ -24,6 +24,7 @@ import {
 } from '../../src/lib/youtube/ytVideoWatchMeta.js';
 import { askPageToTagYtCommentPhotos, readYtCommentEntities } from '../../src/lib/youtube/ytCommentPhotoTag.js';
 import { createYtCommentScanGate } from '../../src/lib/youtube/ytCommentScanGate.js';
+import { countYtCommentPageSignals } from '../../src/lib/pageCaptureGauge.js';
 import { ytVideoIdFromChatFrameUrl } from '../../src/lib/youtube/ytChatContinuationVideoId.js';
 import { relativeStreamStartedAtMs, startMsFromTimestampBlob } from '../../src/lib/youtube/ytStreamStart.js';
 import { followerSampleFromDom } from '../../src/lib/platform/followerCountSample.js';
@@ -629,7 +630,7 @@ function startedAtFields(videoId, isLive = false) {
 }
 
 function setupWatchPageMetaObserver() {
-  /** @type {ReturnType<typeof createYtCommentScanGate<{ videoAuthors: any[], videoComments: any[] }>>} */
+  /** @type {ReturnType<typeof createYtCommentScanGate<{ videoAuthors: any[], videoComments: any[], pageSignals?: any }>>} */
   const ytCommentScanGate = createYtCommentScanGate();
   const sendMeta = () => {
     if (!isYtWatchLikeUrl(String(window.location.href || ''))) return;
@@ -708,11 +709,13 @@ function setupWatchPageMetaObserver() {
         // v0.1.2252: ページのデータ(UC… ID・顔)を正に、DOM で補う(ytCommentPhotoTag.js が同じ合図で写す)
         const fromPage = ytVideoCommentAuthorsFromInnertube(readYtCommentEntities(document) || [], { nowMs });
         const videoAuthors = mergeYtVideoCommentAuthors(fromPage, ytVideoCommentAuthorsFromDom(document, { videoId, nowMs }));
-        return { videoAuthors, videoComments: ytVideoCommentsFromDom(document, { videoId, nowMs }) };
+        // v0.1.2275: 画面件数も同じ読み取りの結果に含め、省いた回は前回の pageSignals を使う(低スペック機で二重に歩かない)
+        return { videoAuthors, videoComments: ytVideoCommentsFromDom(document, { videoId, nowMs }), pageSignals: countYtCommentPageSignals(document) };
       })
       : null;
     const videoAuthors = scan ? scan.videoAuthors : [];
     const videoComments = scan ? scan.videoComments : [];
+    const pageSignals = scan ? scan.pageSignals : undefined;
     const commentCount = contentKind === 'video' && domIsThisVideo ? ytCommentCountFromDom(document) : null;
     const isLiveFlag = attrBool('data-nl-yt-is-live');
     const isLiveContentFlag = attrBool('data-nl-yt-is-live-content');
@@ -737,7 +740,7 @@ function setupWatchPageMetaObserver() {
         // v0.1.2265: アーカイブ(live_replay)も再生数を渡す(会場の帯が「再生 読み込み中」のまま止まった)
         ...((contentKind === 'video' || contentKind === 'live_replay') && viewCount != null ? { slotViewCount: viewCount } : {}),
         ...(contentKind === 'video' && commentCount != null ? { slotCommentCount: commentCount } : {}),
-        ...(contentKind === 'video' && domIsThisVideo ? { videoAuthors, videoComments } : {}),
+        ...(contentKind === 'video' && domIsThisVideo ? { videoAuthors, videoComments, pageSignals } : {}),
         // v0.1.2263: 動画の投稿日・長さ(ページの世界が player から写した値。いまの動画の印のときだけ)
         ...(contentKind === 'video' && !kindIsStale && root?.getAttribute('data-nl-yt-publish-date')
           ? { slotPublishDate: String(root.getAttribute('data-nl-yt-publish-date')) } : {}),
