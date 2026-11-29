@@ -318,6 +318,36 @@ describe('countYtCommentPageSignals', () => {
   });
 });
 
+
+  it('liveId だけでも、同じ動画のカードがあれば通常動画として扱う(ライブと決めない)', () => {
+    const wrap = {
+      videoId: 'CKcv9q8A30A',
+      card: {
+        kind: 'video',
+        behavior: {
+          platform: 'youtube',
+          contentKind: 'video',
+          rows: [
+            { id: 'UCaaaaaaaaaaaaaaaaaaaaaa', name: '@a', comments: [{ text: '最高', likeCount: 3 }] },
+          ],
+        },
+      },
+      pageSignals: { faces: 1, texts: 1, replies: 0, likes: 1, gifts: 0, authorIds: [{ kind: 'uc', value: 'UCaaaaaaaaaaaaaaaaaaaaaa' }] },
+    };
+    const input = collectPageCaptureGaugeInput({
+      liveId: 'CKcv9q8A30A',
+      shownSeatCount: 1,
+      headerCount: 1,
+      shownSentiments: { positive: 1, negative: 0, neutral: 0 },
+    }, wrap);
+    expect(input.contentKind).toBe('video');
+    const g = buildPageCaptureGauge(input);
+    expect(g.verdict).toMatch(/通常動画|コメント欄と同じ並び/);
+    expect(g.reply.drop).not.toContain('このサービスのコメントに返信は無い');
+    expect(g.likes.drop).not.toContain('👍は無い');
+    expect(g.order.label).toBe('同じ');
+  });
+
 describe('selectPageCaptureCard / sig', () => {
   const yt = { videoId: 'CKcv9q8A30A', card: { kind: 'video', videoId: 'CKcv9q8A30A', behavior: { platform: 'youtube', contentKind: 'video' } } };
   const nico = { videoId: 'sm1', card: { kind: 'video', behavior: { platform: 'niconico', contentKind: 'video' } } };
@@ -326,6 +356,7 @@ describe('selectPageCaptureCard / sig', () => {
     expect(selectPageCaptureCard({ youtube: yt, niconico: nico }, { snapshot: { platform: 'twitch', contentKind: 'live', liveId: 'tw.x' } })).toBeNull();
     expect(selectPageCaptureCard({ youtube: yt }, { snapshot: { platform: 'youtube', contentKind: 'video', videoId: 'otherVid999' } })).toBeNull();
     expect(selectPageCaptureCard({ youtube: yt }, { liveId: 'CKcv9q8A30A', snapshot: { platform: 'youtube', contentKind: 'video' } })).toBe(yt);
+    expect(selectPageCaptureCard({ youtube: yt }, { liveId: 'CKcv9q8A30A' })).toBe(yt);
     expect(pageCaptureSubjectKey({ snapshot: { platform: 'youtube', contentKind: 'video', videoId: 'CKcv9q8A30A' } })).toBe('youtube|video|CKcv9q8A30A');
   });
 

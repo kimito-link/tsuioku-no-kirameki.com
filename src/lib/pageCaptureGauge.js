@@ -370,17 +370,18 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
   const pageSignals = wrap?.pageSignals && typeof wrap.pageSignals === 'object' ? wrap.pageSignals : (src.pageSignals || snap.pageSignals || null);
 
   const platform = String(behavior?.platform || liveBoard?.platform || snap.platform || src.platform || '').trim();
-  const contentKind = String(behavior?.contentKind || liveBoard?.contentKind || snap.contentKind || card?.kind || src.contentKind || '').trim()
-    || (src.liveId ? 'live' : '');
-  const isVideo = contentKind === 'video';
-  const isLive = contentKind === 'live' || contentKind === 'live_replay';
+  // liveId は YouTube の通常動画でも付くので、それだけでライブと決めない
+  let contentKind = String(behavior?.contentKind || liveBoard?.contentKind || snap.contentKind || card?.kind || src.contentKind || '').trim();
   const hasRowSource = cardRows.length > 0 || liveRows.length > 0 || (Array.isArray(card?.videoAuthors) && card.videoAuthors.length > 0);
   const capturedFaces = hasRowSource
     ? (named.length || (Array.isArray(card?.videoAuthors) ? card.videoAuthors.length : 0))
     : null;
 
   const seatsDiagRaw = src.venueSeatsDiag && typeof src.venueSeatsDiag === 'object' ? src.venueSeatsDiag : null;
-  const seatsDiag = seatsDiagMatches(seatsDiagRaw, src) ? seatsDiagRaw : null;
+  const seatsDiag = seatsDiagMatches(seatsDiagRaw, { ...src, contentKind: contentKind || seatsDiagRaw?.contentKind }) ? seatsDiagRaw : null;
+  if (!contentKind && seatsDiag && seatsDiag.contentKind) contentKind = String(seatsDiag.contentKind);
+  const isVideo = contentKind === 'video';
+  const isLive = contentKind === 'live' || contentKind === 'live_replay';
   const shownFaces = numOrNull(src.shownSeatCount) ?? (seatsDiag ? numOrNull(seatsDiag.seatsShown) : null);
   let headerCount = numOrNull(src.headerCount);
   if (headerCount == null && seatsDiag) headerCount = numOrNull(seatsDiag.participantCount);
