@@ -7,6 +7,9 @@ import {
   viewCountFromNicoJsonLd,
   viewCountFromNicoWatchData,
   parseNicoVideoWatchMeta,
+  packNicoWatchCountAttr,
+  watchRootFromNicoCountAttr,
+  NICO_VIDEO_COUNT_ATTR,
   nicoVideoCommentersFromNvcommentJson,
   packNicoVideoCommentersAttr,
   unpackNicoVideoCommentersAttr,
@@ -58,6 +61,12 @@ describe('view counts', () => {
       ownerName: '中の',
       facts: { likes: 46515, bookmarks: 183280, commentTotal: 5704936 },
     });
+    const packed = packNicoWatchCountAttr(watch);
+    expect(packed).toContain('"like":46515');
+    expect(NICO_VIDEO_COUNT_ATTR).toBe('data-nlsb-nico-video-count');
+    const fromAttr = parseNicoVideoWatchMeta(watchRootFromNicoCountAttr(packed), ld);
+    expect(fromAttr.facts).toEqual({ likes: 46515, bookmarks: 183280, commentTotal: 5704936 });
+    expect(fromAttr.viewCount).toBe(23142299);
   });
 });
 

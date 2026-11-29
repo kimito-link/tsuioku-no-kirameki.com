@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "mode": "default",
-  "fingerprint": "e50569f5e18e9ce30b355f986d57926be97c9c60bc0ee437ab1a7601f09892ea",
+  "fingerprint": "2b57070d522b5b587ef6d3545afb47dd0b7189c8d26062c2615635ce11e78623",
   "inputs": [
     "app/app.js",
     "app/live-view-block.js",
@@ -1159,14 +1159,14 @@
     "tsconfig.json"
   ],
   "outputs": {
-    "extension/dist/page-intercept.js": "f6acffeaee84ed6ec7c12d07765bf7b8af34202910a4824b8e8f4968a4fec8b9",
+    "extension/dist/page-intercept.js": "bade533e32b4117a7ee88f46346a99d3b1e9dfc03eb67814e285180474697af5",
     "extension/dist/backfill-sw.js": "e220441ab1a75a2b60a8809187704c180cb7fad30af33eacfa7e72f565c0e5d9",
     "extension/dist/native-voice-sw.js": "720be33b83c5a139ef8fa4a9c5768c1cb73fe3a6c55d2d140269164945abec2e",
     "extension/dist/voice-native-guide.js": "b3c26a7158e520373b41d16adc7cc789688221f55217af8a1941c690f32d4db1",
     "extension/dist/self-update-sw.js": "dea5ff6a1a74ddd763e44766de0a78f9dcb68d6fbe37edde3f9bc6b931a5f74e",
     "extension/dist/content.js": "7cef4bbb1a6db58d4dcfacc068daa999773fa611da611e06b146e643206d1a67",
     "extension/dist/content-boot.js": "b4da84ae8d4aa034b95123a07f22aa0c70e5a7a41f1aee01223178fa72250463",
-    "extension/dist/nico-video-watch.js": "af970a16137fc3361999d5daf0220eb032500b42466d108f2f1cebfa0fab7139",
+    "extension/dist/nico-video-watch.js": "d7e6495d789dab0b96bf2d6562de287d403bac2a23fc43acf03ed82f1564e23a",
     "extension/dist/vod-video-watch.js": "a5c079522e2defd90415c993e6e9b9abd9e68aa8a830a16a950c64084bbe0677",
     "extension/dist/yt-page-boot.js": "3f37c7613c382b832f88317b5ef6202a8f5e5a0b0993108a1afd90d466b8a041",
     "extension/dist/popup.js": "d108b5f285e456e2938a89267ed70785508e48a5a4480d7da3af60fc4f9fd3dd",

@@ -35,7 +35,7 @@ import {
   generateNlsAuthToken,
   NLS_AUTH_TOKEN_ATTR
 } from '../lib/nlsInterceptAuth.js';
-import { isNicoVideoWatchUrl, isNicoVideoNvcommentUrl, packNicoVideoCommentersAttr } from '../lib/niconico/nicoVideoWatchMeta.js';
+import { isNicoVideoWatchUrl, isNicoVideoNvcommentUrl, packNicoVideoCommentersAttr, packNicoWatchCountAttr, NICO_VIDEO_COUNT_ATTR } from '../lib/niconico/nicoVideoWatchMeta.js';
 import {
   nicoVideoCommentRowsFromNvcommentJson,
   packNicoVideoCommentRows,
@@ -84,6 +84,35 @@ import {
     isLocalHost(host) || (isAboutLikeFrame && Boolean(ref && isLocalHost(ref.host)));
   if (!isWatchPage && !isLocalDev) return;
   window.__NLS_PAGE_INTERCEPT__ = true;
+
+  // v0.1.2284: 視聴ページの server-response は水和後に消えるので、document_start で video.count だけ属性に残す。
+  //   新しい通信・Observer・タイマーは使わない。DOMContentLoaded は既存の読み込み合図。
+  const snapshotNicoWatchCount = () => {
+    try {
+      if (!isNicoVideoWatchUrl(String(location.href || ''))) return;
+      const rootEl = document.documentElement;
+      if (!rootEl || rootEl.getAttribute(NICO_VIDEO_COUNT_ATTR)) return;
+      const el = document.querySelector('meta[name="server-response"]');
+      const raw = el?.getAttribute('content') || '';
+      if (!raw) return;
+      const unescaped = String(raw)
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'")
+        .replace(/&amp;/g, '&')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>');
+      let data = null;
+      try { data = JSON.parse(unescaped); } catch {
+        try { data = JSON.parse(raw); } catch { data = null; }
+      }
+      const packed = packNicoWatchCountAttr(data);
+      if (packed) rootEl.setAttribute(NICO_VIDEO_COUNT_ATTR, packed);
+    } catch { /* 残せるときだけ残す */ }
+  };
+  snapshotNicoWatchCount();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', snapshotNicoWatchCount, { once: true });
+  }
 
   // v0.1.234: NLS_INTERCEPT_* 経路の最低限の改ざん耐性として token 認証を導入。
   //   page-intercept (MAIN world) が起動時に生成し、`data-nls-page-token` 属性

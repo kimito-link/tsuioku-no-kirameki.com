@@ -96,6 +96,56 @@ function findWatchV4Data(root) {
   return null;
 }
 
+/** ページが最初に持っていた video.count を残す属性(server-response の meta は水和後に消える)。 */
+export const NICO_VIDEO_COUNT_ATTR = 'data-nlsb-nico-video-count';
+
+/**
+ * 既読の視聴データから、公式指標に使う count だけを抜き出す。新しい通信はしない。
+ * @param {any} root
+ * @returns {{ videoId: string, count: { view?: unknown, comment?: unknown, mylist?: unknown, like?: unknown } } | null}
+ */
+export function nicoWatchCountSnapshot(root) {
+  const data = findWatchV4Data(root);
+  const c = data?.video?.count;
+  if (!c || typeof c !== 'object') return null;
+  return {
+    videoId: String(data?.video?.id || '').trim().toLowerCase(),
+    count: { view: c.view, comment: c.comment, mylist: c.mylist, like: c.like },
+  };
+}
+
+/** @param {any} root @returns {string} */
+export function packNicoWatchCountAttr(root) {
+  const s = nicoWatchCountSnapshot(root);
+  if (!s) return '';
+  try {
+    return JSON.stringify(s);
+  } catch {
+    return '';
+  }
+}
+
+/** @param {unknown} raw */
+export function unpackNicoWatchCountAttr(raw) {
+  try {
+    const o = JSON.parse(String(raw || ''));
+    if (!o || typeof o !== 'object' || !o.count || typeof o.count !== 'object') return null;
+    return { videoId: String(o.videoId || '').trim().toLowerCase(), count: o.count };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 属性に残した count を、parseNicoVideoWatchMeta が読める視聴データの形にする。
+ * @param {unknown} raw
+ */
+export function watchRootFromNicoCountAttr(raw) {
+  const s = unpackNicoWatchCountAttr(raw);
+  if (!s) return null;
+  return { video: { id: s.videoId, count: s.count } };
+}
+
 /**
  * 視聴データの count.view だけを再生数とする。comment / mylist / like は公式指標へ回す。
  * @param {any} root

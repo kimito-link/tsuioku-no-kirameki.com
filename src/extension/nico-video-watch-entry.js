@@ -11,6 +11,8 @@ import {
   viewCountFromNicoJsonLd,
   unpackNicoVideoCommentersAttr,
   mergeNicoVideoCommenters,
+  watchRootFromNicoCountAttr,
+  NICO_VIDEO_COUNT_ATTR,
 } from '../lib/niconico/nicoVideoWatchMeta.js';
 import { applyNicoCommentsToChannelIndex, peopleInNicoChannelCommenterIndex } from '../lib/niconico/nicoChannelCommenterIndex.js';
 import { buildNicoVideoWatchCardModel, nicoVideoWatchCardInnerHtml } from '../lib/niconico/nicoVideoWatchCard.js';
@@ -43,8 +45,10 @@ function readServerResponse() {
   try {
     const el = document.querySelector('meta[name="server-response"]');
     const raw = el?.getAttribute('content') || '';
-    if (!raw) return null;
-    return JSON.parse(unescapeMetaContent(raw));
+    if (raw) return JSON.parse(unescapeMetaContent(raw));
+  } catch { /* meta が水和で消えたあとは、開始時に残した属性を使う */ }
+  try {
+    return watchRootFromNicoCountAttr(document.documentElement?.getAttribute(NICO_VIDEO_COUNT_ATTR));
   } catch {
     return null;
   }
