@@ -216,7 +216,8 @@ describe('collectPageCaptureGaugeInput', () => {
       ] },
     };
     const input = collectPageCaptureGaugeInput({ shownSeatCount: 2, shownSentiments: { positive: 1, negative: 0, neutral: 1 } }, cardWrap);
-    expect(input.faces).toEqual({ page: 3, captured: 3, shown: 2 });
+    // 本文の無い人は会場の席に出さないので、取れた投稿者にも入れない
+    expect(input.faces).toEqual({ page: 3, captured: 2, shown: 2 });
     expect(input.text.captured).toBe(2);
     expect(input.reply.captured).toBe(1);
     expect(input.likes.captured).toBe(2);
@@ -423,6 +424,35 @@ describe('collectPageCaptureGaugeInput', () => {
     expect(g.likes.drop).toBe('このサービスのコメントに👍は無い');
     expect(g.gifts.page).toBe(1);
     expect(g.gifts.captured).toBe(1);
+  });
+
+  it('動画の取れた投稿者は、会場の席と同じく本文のある人だけを数える', () => {
+    const wrap = {
+      card: {
+        kind: 'video',
+        videoId: 'twvod:2940252213',
+        behavior: {
+          platform: 'twitch',
+          contentKind: 'video',
+          rows: [
+            { id: 'tw:minto_vtuber', name: 'みんみん', comments: [{ text: 'is gifting 10', paid: true }] },
+            { id: 'tw:empty1', name: '本文なし1' },
+            { id: 'tw:empty2', name: '本文なし2', comments: [] },
+            { id: 'tw:empty3', name: '本文なし3', comments: [{ text: '  ' }] },
+            { isAnonymous: true, name: '匿名', comments: [{ text: 'hi' }] },
+          ],
+        },
+      },
+    };
+    const g = buildPageCaptureGauge(collectPageCaptureGaugeInput({
+      liveId: 'twvod:2940252213',
+      shownSeatCount: 1,
+      headerCount: 1,
+    }, wrap));
+    expect(g.faces.captured).toBe(1);
+    expect(g.headcount.header).toBe(1);
+    expect(g.headcount.capturedAuthors).toBe(1);
+    expect(g.headcount.drop).toBe('一致');
   });
 
   it('別配信の会場診断は使わず、顔の出ているは未計測', () => {

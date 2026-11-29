@@ -382,6 +382,15 @@ export function createVenueVideoGrid(deps) {
     try { targetEl.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' }); } catch { /* 飛べなくても光らせる */ }
   };
   if (typeof deps.getVideoBoard === 'function') deps.topBarList.addEventListener('click', onTopBarVideoJump, true);
+  // v0.1.2281: 録画・動画のカードが増えたとき、5秒の間隔を待たずに席を取り直す(新しいタイマーは使わない)
+  if (typeof deps.getVideoBoard === 'function' && typeof document !== 'undefined' && document.addEventListener) {
+    try {
+      document.addEventListener('nlsb-video-board-changed', () => {
+        videoGridReadAt = 0;
+        if (videoGridLastKind === 'video' || !videoGridLastKind) syncVideoGrid('video');
+      });
+    } catch { /* 古い DOM でも、次の定期 sync で読む */ }
+  }
 
   return {
     /** 会場の数字の帯を描くたびに呼ぶ(種類が 'video' のときだけ読む) */

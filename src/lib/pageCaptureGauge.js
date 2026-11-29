@@ -7,6 +7,7 @@
 import { escapeHtml } from './htmlEscape.js';
 import { computePseudoLvForVideoId, isYtPseudoLvShape } from './youtube/ytPseudoLv.js';
 import { vodIdentityFromPageKey } from './videoWatch/vodWatchUrl.js';
+import { videoSeatEligibleAuthorCount } from './videoVenueGrid.js';
 
 /** @typedef {{ page: number|null, captured: number|null, shown: number|null, drop: string, tone: 'ok'|'warn'|'' }} PageCaptureStage */
 /** @typedef {{
@@ -422,7 +423,7 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
   // liveId は YouTube の通常動画でも付くので、それだけでライブと決めない
   let contentKind = String((vodId && 'video') || behavior?.contentKind || liveBoard?.contentKind || snap.contentKind || card?.kind || src.contentKind || '').trim();
   const hasRowSource = cardRows.length > 0 || liveRows.length > 0 || (Array.isArray(card?.videoAuthors) && card.videoAuthors.length > 0);
-  const capturedFaces = hasRowSource
+  let capturedFaces = hasRowSource
     ? (named.length || (Array.isArray(card?.videoAuthors) ? card.videoAuthors.length : 0))
     : null;
 
@@ -431,6 +432,8 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
   if (!contentKind && seatsDiag && seatsDiag.contentKind) contentKind = String(seatsDiag.contentKind);
   const isVideo = contentKind === 'video';
   const isLive = contentKind === 'live' || contentKind === 'live_replay';
+  // 動画・録画の「取れた投稿者」は、会場の席と同じく本文のある人だけ(本文の無い行を人数差にしない)
+  if (isVideo && hasRowSource) capturedFaces = videoSeatEligibleAuthorCount(rows);
   const shownFaces = numOrNull(src.shownSeatCount) ?? (seatsDiag ? numOrNull(seatsDiag.seatsShown) : null);
   let headerCount = numOrNull(src.headerCount);
   if (headerCount == null && seatsDiag) headerCount = numOrNull(seatsDiag.participantCount);
