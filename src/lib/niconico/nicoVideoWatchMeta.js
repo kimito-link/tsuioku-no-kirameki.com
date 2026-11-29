@@ -6,6 +6,8 @@
  * 【正本宣言】ニコ動の通常動画ページで使うメタの読み方はこのファイル
  */
 
+import { officialMetricValue, officialMetricsFromNicoWatchCount } from '../videoWatch/videoOfficialMetrics.js';
+
 const VIDEO_ID_RE = /^\/watch\/((?:sm|nm|so)\d+)(?:\/|$)/i;
 
 /**
@@ -95,7 +97,7 @@ function findWatchV4Data(root) {
 }
 
 /**
- * 視聴データの count.view だけを再生数とする。comment / mylist / like は使わない。
+ * 視聴データの count.view だけを再生数とする。comment / mylist / like は公式指標へ回す。
  * @param {any} root
  * @returns {number | null}
  */
@@ -115,7 +117,7 @@ export function viewCountFromNicoWatchData(root) {
  *   viewCount: number | null,
  *   ownerId: string,
  *   ownerName: string,
- *   facts?: { commentTotal?: unknown, publishDate?: unknown, length?: unknown },
+ *   facts?: { commentTotal?: unknown, publishDate?: unknown, length?: unknown, likes?: unknown, bookmarks?: unknown },
  * }}
  */
 export function parseNicoVideoWatchMeta(root, jsonLd) {
@@ -133,8 +135,20 @@ export function parseNicoVideoWatchMeta(root, jsonLd) {
     viewCount,
     ownerId: ownerId || fromLd.ownerId,
     ownerName: ownerName || fromLd.ownerName,
-    // v0.1.2263: JSON-LD の VideoObject にある数だけ(コメント総数・投稿日・長さ)。無ければ出さない
-    ...(() => { const f = nicoVideoFactsFromJsonLd(jsonLd); return Object.keys(f).length ? { facts: f } : {}; })(),
+    // v0.1.2263: JSON-LD の VideoObject にある数(コメント総数・投稿日・長さ)。
+    // v0.1.2284: 既読の video.count からいいね・マイリスト(と、JSON-LD に無いときのコメント数)を公式指標として足す。新しい通信はしない。
+    ...(() => {
+      const official = officialMetricsFromNicoWatchCount(data?.video?.count);
+      /** @type {{ commentTotal?: unknown, publishDate?: unknown, length?: unknown, likes?: unknown, bookmarks?: unknown }} */
+      const f = { ...nicoVideoFactsFromJsonLd(jsonLd) };
+      const likes = officialMetricValue(official.likes);
+      const bookmarks = officialMetricValue(official.bookmarks);
+      const comments = officialMetricValue(official.comments);
+      if (likes != null) f.likes = likes;
+      if (bookmarks != null) f.bookmarks = bookmarks;
+      if (f.commentTotal == null && comments != null) f.commentTotal = comments;
+      return Object.keys(f).length ? { facts: f } : {};
+    })(),
   };
 }
 

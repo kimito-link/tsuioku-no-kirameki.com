@@ -27,7 +27,7 @@ describe('nicoVideoIdFromUrl', () => {
 });
 
 describe('view counts', () => {
-  it('WatchAction と count.view だけを再生数にし、マイリストやコメント数は使わない', () => {
+  it('WatchAction と count.view を再生数にし、count の like / mylist / comment は facts の公式指標にする', () => {
     const ld = {
       interactionStatistic: [
         { interactionType: 'https://schema.org/WatchAction', userInteractionCount: 23142299 },
@@ -50,7 +50,14 @@ describe('view counts', () => {
     };
     expect(viewCountFromNicoWatchData(watch)).toBe(23142299);
     const meta = parseNicoVideoWatchMeta(watch, ld);
-    expect(meta).toEqual({ videoId: 'sm9', title: '題', viewCount: 23142299, ownerId: '4', ownerName: '中の' });
+    expect(meta).toEqual({
+      videoId: 'sm9',
+      title: '題',
+      viewCount: 23142299,
+      ownerId: '4',
+      ownerName: '中の',
+      facts: { likes: 46515, bookmarks: 183280, commentTotal: 5704936 },
+    });
   });
 });
 

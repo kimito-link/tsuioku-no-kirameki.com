@@ -27,6 +27,7 @@ import { OFFICIAL_METRIC_LABELS } from './videoWatch/videoOfficialMetrics.js';
  *   headcount: { header: number|null, capturedAuthors: number|null, drop: string, tone: 'ok'|'warn'|'' },
  *   officialLikes?: PageCaptureStage,
  *   officialHype?: PageCaptureStage,
+ *   officialBookmarks?: PageCaptureStage,
  *   sig: string,
  *   empty: boolean,
  * }} PageCaptureGauge */
@@ -262,6 +263,7 @@ export function buildPageCaptureGauge(input) {
   const gifts = { page: numOrNull(giftsIn.page), captured: numOrNull(giftsIn.captured), shown: numOrNull(giftsIn.shown), ...giftsDrop };
   const officialLikes = contentKind === 'video' ? officialStage(OFFICIAL_METRIC_LABELS.likes, src.officialLikes, 'このサービスに動画の高評価は無い') : undefined;
   const officialHype = contentKind === 'video' ? officialStage(OFFICIAL_METRIC_LABELS.hype, src.officialHype, 'このサービスにハイプポイントは無い') : undefined;
+  const officialBookmarks = contentKind === 'video' ? officialStage(OFFICIAL_METRIC_LABELS.bookmarks, src.officialBookmarks, 'このサービスに動画のマイリストは無い') : undefined;
 
   const empty = [faces.page, faces.captured, faces.shown, text.page, text.captured, text.shown, header, capturedAuthors].every((n) => n == null || n === 0);
 
@@ -295,6 +297,7 @@ export function buildPageCaptureGauge(input) {
     header, capturedAuthors, head.drop, head.tone,
     officialLikes && officialLikes.page, officialLikes && officialLikes.drop,
     officialHype && officialHype.page, officialHype && officialHype.drop,
+    officialBookmarks && officialBookmarks.page, officialBookmarks && officialBookmarks.drop,
   ].join('|');
 
   return {
@@ -302,6 +305,7 @@ export function buildPageCaptureGauge(input) {
     faces, order, text, reply, likes, gifts, sentiment, headcount: head,
     ...(officialLikes ? { officialLikes } : {}),
     ...(officialHype ? { officialHype } : {}),
+    ...(officialBookmarks ? { officialBookmarks } : {}),
     sig, empty,
   };
 }
@@ -345,6 +349,7 @@ export function pageCaptureGaugeInnerHtml(gauge) {
     row('👍', gauge.likes) + row('ギフト', gauge.gifts) + sentRow + headRow +
     (gauge.officialLikes ? row(OFFICIAL_METRIC_LABELS.likes, gauge.officialLikes) : '') +
     (gauge.officialHype ? row(OFFICIAL_METRIC_LABELS.hype, gauge.officialHype) : '') +
+    (gauge.officialBookmarks ? row(OFFICIAL_METRIC_LABELS.bookmarks, gauge.officialBookmarks) : '') +
     `</tbody></table>` +
     `<p class="nl-page-gauge__foot">このPCの中だけの数字です。新しい通信はしません。人数に名前は出しません。</p>`
   );
@@ -518,7 +523,7 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
 
   /** @type {Record<string, boolean|undefined>} */
   const concepts = {
-    reply: (platform === 'niconico' && isVideo) || isLive ? false : undefined,
+    reply: isLive ? false : undefined,
     // Twitch の再生チャットに、コメントへのいいねは無い
     likes: isLive || (platform === 'twitch' && isVideo) ? false : undefined,
   };
@@ -540,9 +545,9 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
       shown: textShown,
     },
     reply: {
-      page: isLive || (platform === 'niconico' && isVideo) ? null : numOrNull(pageSignals?.replies),
-      captured: isLive || (platform === 'niconico' && isVideo) ? null : withReply.length,
-      shown: isLive || (platform === 'niconico' && isVideo) ? null : withReply.length,
+      page: isLive ? null : numOrNull(pageSignals?.replies),
+      captured: isLive ? null : withReply.length,
+      shown: isLive ? null : withReply.length,
     },
     likes: {
       page: isLive || (platform === 'twitch' && isVideo) ? null : numOrNull(pageSignals?.likes),
@@ -568,9 +573,10 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
         viewCount: card?.viewCount,
         likeCount: card?.facts?.likes,
         hypeCount: card?.facts?.hype,
+        bookmarkCount: card?.facts?.bookmarks,
         commentTotal: card?.facts?.commentTotal,
       }, { platform, contentKind: 'video' });
-      return { officialLikes: official.likes, officialHype: official.hype };
+      return { officialLikes: official.likes, officialHype: official.hype, officialBookmarks: official.bookmarks };
     })(),
   };
 }
