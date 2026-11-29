@@ -5,6 +5,7 @@
  */
 
 import { escapeHtml } from './htmlEscape.js';
+import { computePseudoLvForVideoId, isYtPseudoLvShape } from './youtube/ytPseudoLv.js';
 
 /** @typedef {{ page: number|null, captured: number|null, shown: number|null, drop: string, tone: 'ok'|'warn'|'' }} PageCaptureStage */
 /** @typedef {{
@@ -583,7 +584,11 @@ export function watchIdsMatch(a, b) {
   if (x === y) return true;
   const nx = x.replace(/^(yt|youtube|nico|niconico|twitch|tw)\./i, '');
   const ny = y.replace(/^(yt|youtube|nico|niconico|twitch|tw)\./i, '');
-  return nx === ny || (nx.length >= 6 && ny.endsWith(nx)) || (ny.length >= 6 && nx.endsWith(ny));
+  if (nx === ny || (nx.length >= 6 && ny.endsWith(nx)) || (ny.length >= 6 && nx.endsWith(ny))) return true;
+  // YouTube の popup liveId は疑似 lv(lv9+11桁)。カードの videoId と突き合わせる
+  if (isYtPseudoLvShape(x) && !isYtPseudoLvShape(y) && computePseudoLvForVideoId(y) === x) return true;
+  if (isYtPseudoLvShape(y) && !isYtPseudoLvShape(x) && computePseudoLvForVideoId(x) === y) return true;
+  return false;
 }
 
 /**

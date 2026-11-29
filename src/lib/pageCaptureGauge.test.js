@@ -12,7 +12,9 @@ import {
   selectPageCaptureCard,
   pageCaptureSubjectKey,
   authorOrderId,
+  watchIdsMatch,
 } from './pageCaptureGauge.js';
+import { computePseudoLvForVideoId } from './youtube/ytPseudoLv.js';
 
 describe('describeCaptureDrop', () => {
   it('画面にあるのに取れていなければ警告', () => {
@@ -357,6 +359,10 @@ describe('selectPageCaptureCard / sig', () => {
     expect(selectPageCaptureCard({ youtube: yt }, { snapshot: { platform: 'youtube', contentKind: 'video', videoId: 'otherVid999' } })).toBeNull();
     expect(selectPageCaptureCard({ youtube: yt }, { liveId: 'CKcv9q8A30A', snapshot: { platform: 'youtube', contentKind: 'video' } })).toBe(yt);
     expect(selectPageCaptureCard({ youtube: yt }, { liveId: 'CKcv9q8A30A' })).toBe(yt);
+    const pseudo = computePseudoLvForVideoId('CKcv9q8A30A');
+    expect(watchIdsMatch(pseudo, 'CKcv9q8A30A')).toBe(true);
+    expect(selectPageCaptureCard({ youtube: yt }, { liveId: pseudo, snapshot: { platform: 'youtube' } })).toBe(yt);
+
     expect(selectPageCaptureCard({ youtube: yt }, { liveId: 'CKcv9q8A30A', snapshot: { platform: 'youtube', contentKind: 'live', liveId: 'CKcv9q8A30A' } })).toBe(yt);
     expect(selectPageCaptureCard({ youtube: yt }, { liveId: 'CKcv9q8A30A', snapshot: { platform: 'youtube', contentKind: 'live' } }, { liveId: 'CKcv9q8A30A', contentKind: 'live' })).toBeNull();
     expect(pageCaptureSubjectKey({ snapshot: { platform: 'youtube', contentKind: 'video', videoId: 'CKcv9q8A30A' } })).toBe('youtube|video|CKcv9q8A30A');
