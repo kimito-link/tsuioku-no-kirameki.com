@@ -48,33 +48,44 @@ function num0(x) {
  * @returns {{ drop: string, tone: 'ok'|'warn'|'' }}
  */
 export function describeCaptureDrop(label, page, captured, shown, opts = {}) {
-  if (opts.missingConcept) return { drop: opts.missingHint || 'このサービスには無い', tone: '' };
-  const p = page;
-  const c = captured;
-  const s = shown;
-  if (p == null && c == null && s == null) return { drop: '未計測', tone: '' };
-  if (p === 0 && (c === 0 || c == null) && (s === 0 || s == null)) {
-    return { drop: 'このページでは0件', tone: '' };
+  try {
+    const o = opts && typeof opts === 'object' ? opts : {};
+    // このサービスにその項目が無いときは、0件や未取得と書かない
+    if (o.missingConcept === true) {
+      return { drop: o.missingHint || 'このサービスには無い', tone: '' };
+    }
+    const p = captureDropCount(page);
+    const c = captureDropCount(captured);
+    const s = captureDropCount(shown);
+    if (p === null && c === null && s === null) return { drop: '未計測', tone: '' };
+    if (p === 0 && (c === 0 || c === null) && (s === 0 || s === null)) {
+      return { drop: 'このページでは0件', tone: '' };
+    }
+    if (p === null && (c === 0 || c === null) && (s === 0 || s === null)) {
+      return { drop: '未取得', tone: '' };
+    }
+    if (p !== null && p > 0 && (c === null || c === 0)) {
+      return { drop: '画面にはあるが、まだ取れていない', tone: 'warn' };
+    }
+    if (c !== null && c > 0 && (s === null || s === 0)) {
+      if (label === '本文' || label === '顔') return { drop: '本文がまだ無く、会場に出していない', tone: 'warn' };
+      return { drop: '取れたが、画面には出していない', tone: 'warn' };
+    }
+    if (p !== null && c !== null && c < p) {
+      return { drop: `${(p - c).toLocaleString('ja-JP')}件は取れていない`, tone: 'warn' };
+    }
+    if (c !== null && s !== null && s < c) {
+      return { drop: o.okHint || `${(c - s).toLocaleString('ja-JP')}件は同じ人にまとめたか、席の上限で出していない`, tone: 'ok' };
+    }
+    return { drop: o.okHint || 'そろっている', tone: 'ok' };
+  } catch {
+    return { drop: '未計測', tone: '' };
   }
-  if (p == null && (c === 0 || c == null) && (s === 0 || s == null)) {
-    return { drop: '未取得', tone: '' };
-  }
-  if (p != null && p > 0 && (c == null || c === 0)) {
-    return { drop: '画面にはあるが、まだ取れていない', tone: 'warn' };
-  }
-  if ((c != null && c > 0) && (s == null || s === 0)) {
-    if (label === '本文' || label === '顔') return { drop: '本文がまだ無く、会場に出していない', tone: 'warn' };
-    return { drop: '取れたが、画面には出していない', tone: 'warn' };
-  }
-  if (p != null && c != null && c < p) {
-    const d = p - c;
-    return { drop: `${d.toLocaleString('ja-JP')}件は取れていない`, tone: 'warn' };
-  }
-  if (c != null && s != null && s < c) {
-    const d = c - s;
-    return { drop: opts.okHint || `${d.toLocaleString('ja-JP')}件は同じ人にまとめたか、席の上限で出していない`, tone: 'ok' };
-  }
-  return { drop: opts.okHint || 'そろっている', tone: 'ok' };
+}
+
+/** 計器の件数。数値で 0 以上のときだけ数え、それ以外は未計測(null)。 */
+function captureDropCount(value) {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
 }
 
 /**

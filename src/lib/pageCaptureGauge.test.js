@@ -45,6 +45,84 @@ describe('describeCaptureDrop', () => {
     const d = describeCaptureDrop('顔', null, null, null);
     expect(d.drop).toBe('未計測');
   });
+
+  it('このサービスに無いときは、件数が0でも「このページでは0件」と書かない', () => {
+    const d = describeCaptureDrop('本文', 0, 0, 0, { missingConcept: true });
+    expect(d).toEqual({ drop: 'このサービスには無い', tone: '' });
+    expect(d.drop).not.toContain('0件');
+    expect(d.drop).not.toBe('未取得');
+  });
+  it('無いときの説明文は、渡しがあればそれを使う', () => {
+    expect(describeCaptureDrop('顔', 5, 5, 5, {
+      missingConcept: true,
+      missingHint: 'このサービスには顔は無い',
+    })).toEqual({ drop: 'このサービスには顔は無い', tone: '' });
+  });
+  it('画面が0件で、取れた/出ているが空でも「このページでは0件」', () => {
+    expect(describeCaptureDrop('顔', 0, null, undefined)).toEqual({ drop: 'このページでは0件', tone: '' });
+  });
+  it('全部空(undefined)も未計測', () => {
+    expect(describeCaptureDrop('顔', undefined, undefined, undefined)).toEqual({ drop: '未計測', tone: '' });
+  });
+  it('画面にあるのに取れていない(取れたが空)も警告', () => {
+    expect(describeCaptureDrop('その他', 3, null, null)).toEqual({
+      drop: '画面にはあるが、まだ取れていない',
+      tone: 'warn',
+    });
+  });
+  it('本文は取れたが出ていないときは、会場に出していないと書く', () => {
+    expect(describeCaptureDrop('本文', 4, 4, null)).toEqual({
+      drop: '本文がまだ無く、会場に出していない',
+      tone: 'warn',
+    });
+  });
+  it('本文や顔以外は、取れたが出ていなければ「画面には出していない」', () => {
+    expect(describeCaptureDrop('名前', 4, 4, 0)).toEqual({
+      drop: '取れたが、画面には出していない',
+      tone: 'warn',
+    });
+  });
+  it('取れた件数が画面より少なければ、足りない件数を書く', () => {
+    expect(describeCaptureDrop('本文', 10, 7, 7)).toEqual({ drop: '3件は取れていない', tone: 'warn' });
+  });
+  it('出ている件数が取れたより少なければ、まとめた旨を書く(警告にしない)', () => {
+    const d = describeCaptureDrop('本文', 5, 5, 3);
+    expect(d.tone).toBe('ok');
+    expect(d.drop).toBe('2件は同じ人にまとめたか、席の上限で出していない');
+  });
+  it('件数が揃っていればそろっている', () => {
+    expect(describeCaptureDrop('本文', 5, 5, 5)).toEqual({ drop: 'そろっている', tone: 'ok' });
+  });
+  it('出ている方が少ないときの説明文は、渡しがあればそれを使う', () => {
+    expect(describeCaptureDrop('顔', 5, 5, 3, { okHint: 'まとめて表示中' })).toEqual({
+      drop: 'まとめて表示中',
+      tone: 'ok',
+    });
+  });
+  it('そろっているときの説明文は、渡しがあればそれを使う', () => {
+    expect(describeCaptureDrop('顔', 2, 2, 2, { okHint: '完了' })).toEqual({ drop: '完了', tone: 'ok' });
+  });
+  it('足りない件数は日本語の桁区切りで書く', () => {
+    expect(describeCaptureDrop('本文', 1234, 234, 234)).toEqual({
+      drop: '1,000件は取れていない',
+      tone: 'warn',
+    });
+  });
+  it('数値でない入力は未計測として扱い、投げない', () => {
+    expect(() => describeCaptureDrop('本文', NaN, '', '12')).not.toThrow();
+    expect(() => describeCaptureDrop('本文', -1, {}, [])).not.toThrow();
+    expect(() => describeCaptureDrop()).not.toThrow();
+    expect(() => describeCaptureDrop('顔', null, null, null, null)).not.toThrow();
+    expect(describeCaptureDrop('本文', NaN, '', '12')).toEqual({ drop: '未計測', tone: '' });
+    expect(describeCaptureDrop('本文', -1, 0, 0)).toEqual({ drop: '未取得', tone: '' });
+    expect(describeCaptureDrop('本文', '12', 0, 0)).toEqual({ drop: '未取得', tone: '' });
+  });
+  it('このサービスに無いことは、画面に件数があっても最優先', () => {
+    expect(describeCaptureDrop('本文', 12, 0, 0, { missingConcept: true })).toEqual({
+      drop: 'このサービスには無い',
+      tone: '',
+    });
+  });
 });
 
 describe('describeOrderMatch', () => {
