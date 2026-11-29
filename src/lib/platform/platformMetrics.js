@@ -9,6 +9,7 @@
  * 無い数字は作らない。公式の数と、このPCの記録の数をラベルで分ける。
  */
 
+import { officialMetricsFromFacts, officialMetricValue, OFFICIAL_METRIC_LABELS, OFFICIAL_METRIC_UNITS } from '../videoWatch/videoOfficialMetrics.js';
 import { platformOfStreamKey, STREAM_PLATFORMS } from './streamPlatform.js';
 import { FOLLOWER_NOUN, followerKpiLabels } from './followerCountSample.js';
 import {
@@ -1262,6 +1263,31 @@ export function videoVenueItems(facts) {
       isPlaceholder: false,
       face: '',
       title: 'いまページに出ているコメントの件数です（このPCの記録ではありません）。',
+    });
+  }
+  const official = officialMetricsFromFacts(facts, { platform: String(facts?.platform || '').trim(), contentKind: 'video' });
+  const likeN = officialMetricValue(official.likes);
+  if (likeN != null) {
+    items.push({
+      key: 'likes',
+      label: OFFICIAL_METRIC_LABELS.likes,
+      text: formatInt(likeN),
+      unit: OFFICIAL_METRIC_UNITS.likes,
+      isPlaceholder: false,
+      face: '',
+      title: 'ページに出ている公式の高評価です（このPCの記録ではありません）。',
+    });
+  }
+  const hypeN = officialMetricValue(official.hype);
+  if (hypeN != null) {
+    items.push({
+      key: 'hype',
+      label: OFFICIAL_METRIC_LABELS.hype,
+      text: formatInt(hypeN),
+      unit: OFFICIAL_METRIC_UNITS.hype,
+      isPlaceholder: false,
+      face: '',
+      title: 'ページに出ている公式のハイプポイントです（このPCの記録ではありません）。',
     });
   }
   return items;

@@ -272,7 +272,8 @@ describe('7. 動画の数字(ある値だけ)と、ライブだけの枠を隠�
     expect(textOf(videoFactsLineHtml(normalizeVideoFacts({ length: 'PT320S' }))).trim()).toBe('長さ 5:20');
     expect(videoFactsLineHtml(normalizeVideoFacts({}))).toBe('');
     expect(videoFactsLineHtml(normalizeVideoFacts({ commentTotal: 5 }))).not.toMatch(/いいね|👍/);
-    expect(textOf(videoFactsLineHtml(normalizeVideoFacts({ likes: '179000' }))).trim()).toBe('いいね 179,000');
+    expect(textOf(videoFactsLineHtml(normalizeVideoFacts({ likes: '179000' }))).trim()).toBe('高評価 179,000');
+    expect(textOf(videoFactsLineHtml(normalizeVideoFacts({ likes: 10, hype: 3200 }))).trim()).toBe('高評価 10 ・ ハイプポイント 3,200');
   });
   it('ニコ動・ツイキャスのカードにも出す', () => {
     const nico = nicoVideoWatchCardInnerHtml(buildNicoVideoWatchCardModel({ videoId: 'sm9', viewCount: 1, facts: { commentTotal: 5704936, publishDate: '2007-03-06T00:33:00+09:00', length: 'PT320S' } }));

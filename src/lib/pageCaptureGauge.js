@@ -8,6 +8,8 @@ import { escapeHtml } from './htmlEscape.js';
 import { computePseudoLvForVideoId, isYtPseudoLvShape } from './youtube/ytPseudoLv.js';
 import { vodIdentityFromPageKey } from './videoWatch/vodWatchUrl.js';
 import { videoSeatEligibleAuthorCount } from './videoVenueGrid.js';
+import { officialMetricsFromFacts, officialMetricValue } from './videoWatch/videoOfficialMetrics.js';
+import { OFFICIAL_METRIC_LABELS } from './videoWatch/videoOfficialMetrics.js';
 
 /** @typedef {{ page: number|null, captured: number|null, shown: number|null, drop: string, tone: 'ok'|'warn'|'' }} PageCaptureStage */
 /** @typedef {{
@@ -23,6 +25,8 @@ import { videoSeatEligibleAuthorCount } from './videoVenueGrid.js';
  *   gifts: PageCaptureStage,
  *   sentiment: { label: string, tone: 'ok'|'warn'|'', drop: string, colors?: string[], summaryLabel?: string },
  *   headcount: { header: number|null, capturedAuthors: number|null, drop: string, tone: 'ok'|'warn'|'' },
+ *   officialLikes?: PageCaptureStage,
+ *   officialHype?: PageCaptureStage,
  *   sig: string,
  *   empty: boolean,
  * }} PageCaptureGauge */
@@ -169,6 +173,22 @@ export function describeOrderMatch(keys) {
 }
 
 /**
+ * 動画の公式指標(高評価・ハイプ等)。画面=取れた=出ている(新しい通信はせず、ページの公式の数を読む)。
+ * @param {string} label
+ * @param {any} metric
+ * @param {string} missingHint
+ * @returns {PageCaptureStage}
+ */
+function officialStage(label, metric, missingHint) {
+  if (!metric || metric.state === 'missingConcept') {
+    return { page: 0, captured: 0, shown: 0, ...describeCaptureDrop(label, 0, 0, 0, { missingConcept: true, missingHint }) };
+  }
+  const n = officialMetricValue(metric);
+  if (n == null) return { page: null, captured: null, shown: null, ...describeCaptureDrop(label, null, null, null) };
+  return { page: n, captured: n, shown: n, ...describeCaptureDrop(label, n, n, n) };
+}
+
+/**
  * @param {any} input
  * @returns {PageCaptureGauge}
  */
@@ -240,6 +260,8 @@ export function buildPageCaptureGauge(input) {
   const reply = { page: numOrNull(replyIn.page), captured: numOrNull(replyIn.captured), shown: numOrNull(replyIn.shown), ...replyDrop };
   const likes = { page: numOrNull(likesIn.page), captured: numOrNull(likesIn.captured), shown: numOrNull(likesIn.shown), ...likesDrop };
   const gifts = { page: numOrNull(giftsIn.page), captured: numOrNull(giftsIn.captured), shown: numOrNull(giftsIn.shown), ...giftsDrop };
+  const officialLikes = contentKind === 'video' ? officialStage(OFFICIAL_METRIC_LABELS.likes, src.officialLikes, 'このサービスに動画の高評価は無い') : undefined;
+  const officialHype = contentKind === 'video' ? officialStage(OFFICIAL_METRIC_LABELS.hype, src.officialHype, 'このサービスにハイプポイントは無い') : undefined;
 
   const empty = [faces.page, faces.captured, faces.shown, text.page, text.captured, text.shown, header, capturedAuthors].every((n) => n == null || n === 0);
 
@@ -271,11 +293,16 @@ export function buildPageCaptureGauge(input) {
     order.label, order.drop, order.tone,
     sentiment.label, sentiment.drop, sentiment.tone, (sentiment.colors || []).join(','), sentiment.summaryLabel,
     header, capturedAuthors, head.drop, head.tone,
+    officialLikes && officialLikes.page, officialLikes && officialLikes.drop,
+    officialHype && officialHype.page, officialHype && officialHype.drop,
   ].join('|');
 
   return {
     platform, contentKind, verdict, verdictTone,
-    faces, order, text, reply, likes, gifts, sentiment, headcount: head, sig, empty,
+    faces, order, text, reply, likes, gifts, sentiment, headcount: head,
+    ...(officialLikes ? { officialLikes } : {}),
+    ...(officialHype ? { officialHype } : {}),
+    sig, empty,
   };
 }
 
@@ -316,6 +343,8 @@ export function pageCaptureGaugeInnerHtml(gauge) {
     `<table><thead><tr><th>項目</th><th class="num">画面</th><th class="arrow"></th><th class="num">取れた</th><th class="arrow"></th><th class="num">出ている</th><th>途中で落ちたところ</th></tr></thead><tbody>` +
     row('顔', gauge.faces) + orderRow + row('本文', gauge.text) + row('返信先', gauge.reply) +
     row('👍', gauge.likes) + row('ギフト', gauge.gifts) + sentRow + headRow +
+    (gauge.officialLikes ? row(OFFICIAL_METRIC_LABELS.likes, gauge.officialLikes) : '') +
+    (gauge.officialHype ? row(OFFICIAL_METRIC_LABELS.hype, gauge.officialHype) : '') +
     `</tbody></table>` +
     `<p class="nl-page-gauge__foot">このPCの中だけの数字です。新しい通信はしません。人数に名前は出しません。</p>`
   );
@@ -526,6 +555,19 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
     headerCount,
     capturedAuthors: capturedFaces,
     concepts,
+    ...(() => {
+      if (!isVideo) return {};
+      const official = officialMetricsFromFacts({
+        ...(card?.facts && typeof card.facts === 'object' ? card.facts : {}),
+        platform,
+        contentKind: 'video',
+        viewCount: card?.viewCount,
+        likeCount: card?.facts?.likes,
+        hypeCount: card?.facts?.hype,
+        commentTotal: card?.facts?.commentTotal,
+      }, { platform, contentKind: 'video' });
+      return { officialLikes: official.likes, officialHype: official.hype };
+    })(),
   };
 }
 
