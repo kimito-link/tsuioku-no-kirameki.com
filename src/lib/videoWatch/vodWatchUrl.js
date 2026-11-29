@@ -1,9 +1,10 @@
 /**
  * 【層】L0 判定層(純粋関数・I/O禁止)
- * 【この箱に入るもの】Twitch / Kick / ツイキャス / ABEMA / TikTok の通常動画（VOD）URL の判定
+ * 【この箱に入るもの】Twitch / Kick / ツイキャス / ABEMA / TikTok / SHOWROOM プレミアムタイムシフト /
+ *   ミクチャ配信アーカイブ / ふわっち配信履歴 の通常動画（VOD）URL の判定
  * 【この箱に入らないもの】fetch / storage / DOM / chrome.* / ライブ配信の判定
  * 【書けるstorageキー】なし
- * 【正本宣言】これら5サービスの「通常動画ページ」URL はこのファイルだけが決める
+ * 【正本宣言】これらのサービスの「通常動画ページ」URL はこのファイルだけが決める
  *
  * ライブ配信のチャンネル URL は既存の parse*FromUrl のまま（空を返すものは変えない）。
  * ABEMA の parseAbLoginFromUrl は見逃し（p-）も login にするが、会場・同時接続は出さない。
@@ -12,10 +13,13 @@
 import { isKickSlug } from '../kick/kickChatParse.js';
 import { isTcUser } from '../twitcasting/tcParse.js';
 import { isTtUniqueId } from '../tiktok/ttParse.js';
+import { isSrRoomKey } from '../showroom/srParse.js';
+import { isMxUserId } from '../mixch/mxParse.js';
+import { isWwLiveId } from '../whowatch/wwParse.js';
 
 /**
  * @typedef {{
- *   platform: 'twitch' | 'kick' | 'twitcasting' | 'abema' | 'tiktok',
+ *   platform: 'twitch' | 'kick' | 'twitcasting' | 'abema' | 'tiktok' | 'showroom' | 'mixch' | 'whowatch',
  *   videoId: string,
  *   pageKey: string,
  *   ownerId: string,
@@ -117,7 +121,68 @@ export function parseTiktokVideoFromUrl(raw) {
 }
 
 /**
- * 5サービスの通常動画ページならその情報。ライブ配信や一覧ページなら null。
+ * SHOWROOM のプレミアムライブ／タイムシフト: https://www.showroom-live.com/premium_live/<room>/<id>
+ *   通常のライブ部屋 /r/<room> は対象外（ライブ部品を壊さない）。
+ * @param {unknown} raw
+ * @returns {VodWatchPage | null}
+ */
+export function parseShowroomPremiumLiveFromUrl(raw) {
+  const u = parseUrl(raw);
+  if (!u || !/^(?:www\.)?showroom-live\.com$/i.test(u.hostname)) return null;
+  let path = u.pathname;
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    return null;
+  }
+  const m = /^\/premium_live\/([^/]+)\/([A-Za-z0-9][A-Za-z0-9_-]{0,31})\/?$/.exec(path);
+  if (!m) return null;
+  const room = m[1];
+  const videoId = m[2];
+  if (!isSrRoomKey(room)) return null;
+  return { platform: 'showroom', videoId, pageKey: `srpl:${room}/${videoId}`, ownerId: room, href: u.href };
+}
+
+/**
+ * ミクチャの配信アーカイブ 1 本: https://mixch.tv/u/<userId>/live_archives/<archiveId>
+ *   一覧 /u/<id>/live_archives とライブ /u/<id>/live は対象外。
+ *   公式番組の個別: /official/archive/<id>（一覧 /official/archive/series は対象外）。
+ * @param {unknown} raw
+ * @returns {VodWatchPage | null}
+ */
+export function parseMixchArchiveFromUrl(raw) {
+  const u = parseUrl(raw);
+  if (!u || !/^(?:www\.)?mixch\.tv$/i.test(u.hostname)) return null;
+  const path = u.pathname.replace(/\/+$/, '') || '/';
+  const one = /^\/u\/(\d{1,15})\/live_archives\/([A-Za-z0-9][A-Za-z0-9_-]{0,79})$/.exec(path);
+  if (one && isMxUserId(one[1])) {
+    return { platform: 'mixch', videoId: one[2], pageKey: `mxarc:${one[1]}/${one[2]}`, ownerId: one[1], href: u.href };
+  }
+  const official = /^\/official\/archive\/([A-Za-z0-9][A-Za-z0-9_-]{0,79})$/.exec(path);
+  if (official && official[1].toLowerCase() !== 'series') {
+    return { platform: 'mixch', videoId: official[1], pageKey: `mxoff:${official[1]}`, ownerId: '', href: u.href };
+  }
+  return null;
+}
+
+/**
+ * ふわっちの配信履歴(アーカイブ)の受け皿。ライブ /viewer/<id> とプロフィールは対象外。
+ *   確認できた安全な形: /archives/<liveId>（数字）。他の推測パスは載せない。
+ * @param {unknown} raw
+ * @returns {VodWatchPage | null}
+ */
+export function parseWhowatchArchiveFromUrl(raw) {
+  const u = parseUrl(raw);
+  if (!u || !/^(?:www\.)?whowatch\.tv$/i.test(u.hostname)) return null;
+  const path = u.pathname.replace(/\/+$/, '') || '/';
+  const m = /^\/archives\/(\d{1,20})$/.exec(path);
+  if (!m || !isWwLiveId(m[1])) return null;
+  return { platform: 'whowatch', videoId: m[1], pageKey: `wwarc:${m[1]}`, ownerId: '', href: u.href };
+}
+
+
+/**
+ * 通常動画ページならその情報。ライブ配信や一覧ページなら null。
  * @param {unknown} raw
  * @returns {VodWatchPage | null}
  */
@@ -127,7 +192,10 @@ export function vodWatchPageFromUrl(raw) {
     parseKickVodFromUrl(raw) ||
     parseTwitcastingMovieFromUrl(raw) ||
     parseAbemaEpisodeFromUrl(raw) ||
-    parseTiktokVideoFromUrl(raw)
+    parseTiktokVideoFromUrl(raw) ||
+    parseShowroomPremiumLiveFromUrl(raw) ||
+    parseMixchArchiveFromUrl(raw) ||
+    parseWhowatchArchiveFromUrl(raw)
   );
 }
 
@@ -170,6 +238,14 @@ export function vodIdentityFromPageKey(key) {
   if (m) return { platform: 'abema', videoId: m[1], pageKey: k, ownerId: '' };
   m = /^ttvid:([A-Za-z0-9_.]{2,24})\/(\d{5,30})$/.exec(k);
   if (m) return { platform: 'tiktok', videoId: m[2], pageKey: k, ownerId: m[1] };
+  m = /^srpl:([^/]+)\/([A-Za-z0-9][A-Za-z0-9_-]{0,31})$/.exec(k);
+  if (m && isSrRoomKey(m[1])) return { platform: 'showroom', videoId: m[2], pageKey: k, ownerId: m[1] };
+  m = /^mxarc:(\d{1,15})\/([A-Za-z0-9][A-Za-z0-9_-]{0,79})$/.exec(k);
+  if (m) return { platform: 'mixch', videoId: m[2], pageKey: k, ownerId: m[1] };
+  m = /^mxoff:([A-Za-z0-9][A-Za-z0-9_-]{0,79})$/.exec(k);
+  if (m && m[1].toLowerCase() !== 'series') return { platform: 'mixch', videoId: m[1], pageKey: k, ownerId: '' };
+  m = /^wwarc:(\d{1,20})$/.exec(k);
+  if (m && isWwLiveId(m[1])) return { platform: 'whowatch', videoId: m[1], pageKey: k, ownerId: '' };
   return null;
 }
 
@@ -186,5 +262,11 @@ export function vodPageHrefFromPageKey(key) {
   if (p.platform === 'twitcasting') return `https://twitcasting.tv/${p.ownerId}/movie/${p.videoId}`;
   if (p.platform === 'abema') return `https://abema.tv/video/episode/${p.videoId}`;
   if (p.platform === 'tiktok') return `https://www.tiktok.com/@${p.ownerId}/video/${p.videoId}`;
+  if (p.platform === 'showroom') return `https://www.showroom-live.com/premium_live/${p.ownerId}/${p.videoId}`;
+  if (p.platform === 'mixch') {
+    if (p.pageKey.startsWith('mxoff:')) return `https://mixch.tv/official/archive/${p.videoId}`;
+    return p.ownerId ? `https://mixch.tv/u/${p.ownerId}/live_archives/${p.videoId}` : '';
+  }
+  if (p.platform === 'whowatch') return `https://whowatch.tv/archives/${p.videoId}`;
   return '';
 }

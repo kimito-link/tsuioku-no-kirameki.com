@@ -18,6 +18,9 @@
  *   ツイキャス録画 : tcmov:<user>/<id>
  *   ABEMA          : abep:<episode>
  *   TikTok 動画    : ttvid:<user>/<id>
+ *   SHOWROOM プレミアム : srpl:<room>/<id>
+ *   ミクチャアーカイブ : mxarc:<user>/<id> / mxoff:<id>
+ *   ふわっちアーカイブ : wwarc:<id>
  *   ライブ配信・一覧ページ・知らないページは null(動画カードを出さない=ライブの画面は何も変わらない)。
  */
 
@@ -26,12 +29,12 @@ import { parseYtVideoIdFromUrl } from '../youtube/ytPageMeta.js';
 import { vodWatchPageFromUrl } from './vodWatchUrl.js';
 
 /**
- * @typedef {'youtube' | 'niconico' | 'twitch' | 'kick' | 'twitcasting' | 'abema' | 'tiktok'} VideoService
+ * @typedef {'youtube' | 'niconico' | 'twitch' | 'kick' | 'twitcasting' | 'abema' | 'tiktok' | 'showroom' | 'mixch' | 'whowatch'} VideoService
  * @typedef {{ service: VideoService, videoId: string, key: string }} VideoIdentity
  */
 
 /** Twitch・Kick・ツイキャス・ABEMA・TikTok(カードは同じ置き場 nls_vod_video_watch_card_v1) */
-export const VOD_VIDEO_SERVICES = Object.freeze(['twitch', 'kick', 'twitcasting', 'abema', 'tiktok']);
+export const VOD_VIDEO_SERVICES = Object.freeze(['twitch', 'kick', 'twitcasting', 'abema', 'tiktok', 'showroom', 'mixch', 'whowatch']);
 
 /** @param {unknown} raw @returns {URL | null} */
 function parseAbsUrl(raw) {

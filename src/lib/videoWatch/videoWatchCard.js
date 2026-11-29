@@ -3,7 +3,7 @@
  * 【この箱に入るもの】YouTube・ニコ動以外の通常動画ページに出すカードの文言と HTML
  * 【この箱に入らないもの】fetch / storage / chrome.* / 新しい Observer
  * 【書けるstorageキー】なし
- * 【正本宣言】Twitch/Kick/ツイキャス/ABEMA/TikTok の通常動画カードに出す言葉はこのファイル
+ * 【正本宣言】Twitch/Kick/ツイキャス/ABEMA/TikTok/SHOWROOM/ミクチャ/ふわっち の通常動画カードに出す言葉はこのファイル
  *   （視聴者の行動は viewerBehavior.js。YouTube・ニコ動のカード関数は変えない）
  */
 
@@ -20,7 +20,7 @@ export function vodVideoWatchCardTitle(platform) {
   return `この${videoPageWordFor(platform)}のデータ`;
 }
 
-const PLATFORMS = new Set(['twitch', 'kick', 'twitcasting', 'abema', 'tiktok']);
+const PLATFORMS = new Set(['twitch', 'kick', 'twitcasting', 'abema', 'tiktok', 'showroom', 'mixch', 'whowatch']);
 
 /**
  * v0.1.2280: 詳しい状況の計器で「このサービスには無い」と書く項目(0件・未取得と書かない)。
