@@ -57,7 +57,16 @@ export function videoCommentRowsForStore(comments, opts = {}) {
       skipVoice: true,
       videoComment: true,
       ...(c.isCreator === true ? { isCreator: true } : {}),
-      ...(Number(c.replyLevel) > 0 ? { replyLevel: 1, parentId: String(c.parentId || '') } : {}),
+      ...(Number(c.replyLevel) > 0 || c.replyToName || c.replyTo || c.parentId ? {
+        replyLevel: 1,
+        parentId: String(c.parentId || ''),
+        ...(c.replyToName || c.replyTo ? { replyToName: String(c.replyToName || c.replyTo) } : {}),
+      } : {}),
+      ...(c.paid || c.giftName || Number(c.amount) > 0 ? {
+        paid: true,
+        giftName: String(c.giftName || ''),
+        amount: Number(c.amount) > 0 ? Number(c.amount) : 0,
+      } : {}),
       ...(platform ? { platform } : {}),
     });
   }

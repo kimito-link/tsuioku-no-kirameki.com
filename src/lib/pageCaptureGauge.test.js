@@ -10,6 +10,7 @@ import {
   normalizeAuthorKey,
   hasGiftAmountText,
   selectPageCaptureCard,
+  pageCaptureSubject,
   pageCaptureSubjectKey,
   authorOrderId,
   watchIdsMatch,
@@ -363,6 +364,65 @@ describe('collectPageCaptureGaugeInput', () => {
     expect(g.gifts.drop).toBe('未取得');
     expect(g.sentiment.drop).toBe('未計測');
     expect(g.reply.drop).toContain('返信は無い');
+  });
+
+  it('Twitch の録画はいいねが無く、ギフトと返信は取れた数を出す', () => {
+    const wrap = {
+      card: {
+        kind: 'video',
+        videoId: 'twvod:2940252213',
+        behavior: {
+          platform: 'twitch',
+          contentKind: 'video',
+          rows: [
+            { id: 'tw:minto_vtuber', name: 'みんみん', comments: [
+              { text: 'is gifting 10', paid: true, giftName: 'サブスクギフト', amount: 10 },
+              { text: 'thanks', replyToName: 'alice' },
+            ] },
+          ],
+        },
+      },
+      pageSignals: { faces: 1, texts: 2, replies: 1, likes: 0, gifts: 1, authorIds: [{ kind: 'h', value: 'tw:minto_vtuber' }] },
+    };
+    const g = buildPageCaptureGauge(collectPageCaptureGaugeInput({ shownSeatCount: 1 }, wrap));
+    expect(g.likes.drop).toBe('このサービスのコメントに👍は無い');
+    expect(g.gifts.captured).toBe(1);
+    expect(g.gifts.page).toBe(1);
+    expect(g.reply.captured).toBe(1);
+    expect(g.faces.captured).toBe(1);
+  });
+
+  it('横の欄が YouTube 既定でも、twvod の鍵があれば Twitch の録画カードを使う', () => {
+    const wrap = {
+      card: {
+        kind: 'video',
+        videoId: 'twvod:2940252213',
+        behavior: {
+          platform: 'twitch',
+          contentKind: 'video',
+          rows: [
+            { id: 'tw:minto_vtuber', name: 'みんみん', comments: [
+              { text: 'is gifting 10', paid: true, giftName: 'サブスクギフト', amount: 10 },
+            ] },
+          ],
+        },
+      },
+      pageSignals: { faces: 1, texts: 1, replies: 0, likes: 0, gifts: 1, authorIds: [{ kind: 'h', value: 'tw:minto_vtuber' }] },
+    };
+    const p = {
+      platform: 'youtube',
+      liveId: 'twvod:2940252213',
+      snapshot: { platform: 'youtube', contentKind: 'video', videoId: 'CKcv9q8A30A' },
+    };
+    expect(pageCaptureSubject(p)).toMatchObject({ platform: 'twitch', contentKind: 'video', id: 'twvod:2940252213' });
+    expect(selectPageCaptureCard({ vod: wrap, youtube: { card: { kind: 'video', videoId: 'CKcv9q8A30A' } } }, p)).toBe(wrap);
+    const g = buildPageCaptureGauge(collectPageCaptureGaugeInput({ ...p, shownSeatCount: 1 }, wrap));
+    expect(g.platform).toBe('twitch');
+    expect(g.contentKind).toBe('video');
+    expect(pageCaptureGaugeInnerHtml(g)).toContain('Twitch・通常動画');
+    expect(g.likes.drop).toBe('このサービスのコメントに👍は無い');
+    expect(g.gifts.page).toBe(1);
+    expect(g.gifts.captured).toBe(1);
   });
 
   it('別配信の会場診断は使わず、顔の出ているは未計測', () => {

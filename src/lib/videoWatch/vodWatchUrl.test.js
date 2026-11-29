@@ -7,6 +7,8 @@ import {
   parseTiktokVideoFromUrl,
   vodWatchPageFromUrl,
   isVodVideoWatchUrl,
+  vodPageHrefFromPageKey,
+  vodIdentityFromPageKey,
 } from './vodWatchUrl.js';
 import { parseTwChannelFromUrl } from '../twitch/twIrcParse.js';
 import { parseKickChannelFromUrl } from '../kick/kickChatParse.js';
@@ -69,5 +71,32 @@ describe('通常動画（VOD）の URL 判定', () => {
     expect(isVodVideoWatchUrl('https://www.nicovideo.jp/watch/sm9')).toBe(false);
     expect(isVodVideoWatchUrl('https://live.nicovideo.jp/watch/lv351841372')).toBe(false);
     expect(vodWatchPageFromUrl('https://www.twitch.tv/videos/2938022552')?.platform).toBe('twitch');
+  });
+});
+
+describe('録画・動画の鍵からページ URL', () => {
+  it('Twitch / Kick / ツイキャス / ABEMA / TikTok の鍵を公式の視聴 URL に戻す。知らない鍵は空', () => {
+    expect(vodPageHrefFromPageKey('twvod:2940252213')).toBe('https://www.twitch.tv/videos/2940252213');
+    expect(vodPageHrefFromPageKey('kkvod:xqc/01a20f53-0dd8-717a-9448-de51354741b0')).toBe(
+      'https://kick.com/xqc/videos/01a20f53-0dd8-717a-9448-de51354741b0',
+    );
+    expect(vodPageHrefFromPageKey('tcmov:romi_lele/843382496')).toBe('https://twitcasting.tv/romi_lele/movie/843382496');
+    expect(vodPageHrefFromPageKey('abep:194-25_s2_p1')).toBe('https://abema.tv/video/episode/194-25_s2_p1');
+    expect(vodPageHrefFromPageKey('ttvid:user.name/12345678901')).toBe('https://www.tiktok.com/@user.name/video/12345678901');
+    expect(vodPageHrefFromPageKey('tw.kimito_link.1')).toBe('');
+    expect(vodPageHrefFromPageKey('')).toBe('');
+  });
+
+  it('鍵からサービスを読み、YouTube の配信キーや空は対象外', () => {
+    expect(vodIdentityFromPageKey('twvod:2940252213')).toMatchObject({
+      platform: 'twitch', videoId: '2940252213', pageKey: 'twvod:2940252213',
+    });
+    expect(vodIdentityFromPageKey('kkvod:xqc/01a20f53-0dd8-717a-9448-de51354741b0')?.platform).toBe('kick');
+    expect(vodIdentityFromPageKey('tcmov:romi_lele/843382496')?.platform).toBe('twitcasting');
+    expect(vodIdentityFromPageKey('abep:194-25_s2_p1')?.platform).toBe('abema');
+    expect(vodIdentityFromPageKey('ttvid:user.name/12345678901')?.platform).toBe('tiktok');
+    expect(vodIdentityFromPageKey('CKcv9q8A30A')).toBeNull();
+    expect(vodIdentityFromPageKey('tw.kimito_link.1')).toBeNull();
+    expect(vodIdentityFromPageKey('')).toBeNull();
   });
 });
