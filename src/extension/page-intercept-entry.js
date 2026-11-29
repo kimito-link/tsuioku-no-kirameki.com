@@ -36,6 +36,14 @@ import {
   NLS_AUTH_TOKEN_ATTR
 } from '../lib/nlsInterceptAuth.js';
 import { isNicoVideoWatchUrl, isNicoVideoNvcommentUrl, packNicoVideoCommentersAttr } from '../lib/niconico/nicoVideoWatchMeta.js';
+import {
+  nicoVideoCommentRowsFromNvcommentJson,
+  packNicoVideoCommentRows,
+  nicoVideoGiftsFromEffectsJson,
+  nicoVideoSupportersFromPickupJson,
+  nicoVideoTotalGiftPoint,
+  mergeNicoVideoSupportAttr,
+} from '../lib/niconico/nicoVideoComments.js';
 
 (() => {
   'use strict';
@@ -945,8 +953,29 @@ import { isNicoVideoWatchUrl, isNicoVideoNvcommentUrl, packNicoVideoCommentersAt
               if (packed && document.documentElement) {
                 document.documentElement.setAttribute('data-nlsb-nico-video-commenters', packed);
               }
+              // v0.1.2280: 本文・再生位置・ニコる数も同じ応答から(YouTube 動画と同じ「コメント1件」の材料)。新しい通信はしない
+              const rowsPacked = packNicoVideoCommentRows(nicoVideoCommentRowsFromNvcommentJson(cj));
+              if (rowsPacked && document.documentElement) {
+                document.documentElement.setAttribute('data-nlsb-nico-video-comments', rowsPacked);
+              }
             } catch {
               /* 動画コメントの取り込みは配信の記録とは別 */
+            }
+          }
+          // v0.1.2280: ページが自分で読んだギフト・ニコニ広告の応答(nicoad)を、動画ページの「応援」の材料に(新しい通信はしない)
+          if (res.ok && /api\.nicoad\.nicovideo\.jp\//.test(url) && isNicoVideoWatchUrl(String(location.href || ''))) {
+            try {
+              const kind = /\/gift\/effects/.test(url) ? 'gifts' : /\/pickup_supporters/.test(url) ? 'supporters' : /\/totalGiftPoint/.test(url) ? 'total' : '';
+              if (kind && document.documentElement) {
+                const aj = await res.clone().json();
+                const root = document.documentElement;
+                const next = mergeNicoVideoSupportAttr(root.getAttribute('data-nlsb-nico-video-support') || '', kind === 'gifts'
+                  ? { gifts: nicoVideoGiftsFromEffectsJson(aj) }
+                  : kind === 'supporters' ? { supporters: nicoVideoSupportersFromPickupJson(aj) } : { totalGiftPoint: nicoVideoTotalGiftPoint(aj) });
+                if (next) root.setAttribute('data-nlsb-nico-video-support', next);
+              }
+            } catch {
+              /* 応援の取り込みは動画のカードの飾り */
             }
           }
           const method = (typeof args[1] === 'object' && args[1]?.method || 'GET').toUpperCase();

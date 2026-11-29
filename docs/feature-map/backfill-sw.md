@@ -14,6 +14,8 @@
 graph LR
   n_backfill_sw["バックフィル SW"]
   n_backfill_sw --> n_src_extension_ext_census_sw_js["extension/ext-census-sw.js"]
+  n_backfill_sw --> n_src_lib_anonymousIdenticon_js["lib/anonymousIdenticon.js"]:::shared
+  n_backfill_sw --> n_src_lib_avatarFallbackFromUrl_js["lib/avatarFallbackFromUrl.js"]:::shared
   n_backfill_sw --> n_src_lib_backfillCapturedAt_js["lib/backfillCapturedAt.js"]:::shared
   n_backfill_sw --> n_src_lib_backfillRetryBackoff_js["lib/backfillRetryBackoff.js"]:::shared
   n_backfill_sw --> n_src_lib_backfillSlotPool_js["lib/backfillSlotPool.js"]:::shared

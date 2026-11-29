@@ -7,18 +7,35 @@ import {
   buildPageCaptureGauge,
   collectPageCaptureGaugeInput,
   pageCaptureGaugeInnerHtml,
+  pageCaptureSubject,
   pageCaptureSubjectKey,
   selectPageCaptureCard,
 } from '../lib/pageCaptureGauge.js';
 import { emotionHeatmapLegendInnerHtml } from '../lib/commentEmotionHeatmap.js';
+import { videoPageIdentityForSidePanel } from './viewerBehaviorBoardPaint.js';
+
+/**
+ * v0.1.2280: ニコ動の動画ページでは、パネルの集計(p)に配信の id も種類も無い(ライブ用の集計だけ)。
+ *   横の欄が照合している前面の動画ページがニコ動の動画なら、そのページの身元を計器の対象にする(ほかのサービスは変えない)。
+ * @param {any} p
+ * @param {() => ({ service: string, key: string } | null)} [getIdentity]
+ * @returns {any}
+ */
+export function withNicoVideoSubject(p, getIdentity = videoPageIdentityForSidePanel) {
+  if (pageCaptureSubject(p).id) return p;
+  const ident = getIdentity();
+  if (!ident || ident.service !== 'niconico' || !ident.key) return p;
+  return { ...(p && typeof p === 'object' ? p : {}), platform: 'niconico', contentKind: 'video', videoId: ident.key };
+}
 
 let paintGen = 0;
 
 /**
- * @param {any} p
+ * @param {any} pIn
  * @param {{ getEl?: (id: string) => HTMLElement|null }} [opts]
  */
-export function renderPageCaptureGauge(p, opts = {}) {
+export function renderPageCaptureGauge(pIn, opts = {}) {
+  const p = withNicoVideoSubject(pIn);
   const getEl = opts.getEl || ((/** @type {string} */ id) => (typeof document !== 'undefined' ? document.getElementById(id) : null));
   const el = getEl('pageCaptureGauge');
   if (!el) return;

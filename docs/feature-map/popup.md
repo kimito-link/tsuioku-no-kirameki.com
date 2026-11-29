@@ -25,6 +25,7 @@ graph LR
   n_popup --> n_src_domain_user_avatar_js["domain/user/avatar.js"]
   n_popup --> n_src_domain_user_identity_js["domain/user/identity.js"]:::shared
   n_popup --> n_src_domain_user_nickname_js["domain/user/nickname.js"]:::shared
+  n_popup --> n_src_extension_pageCaptureGaugePaint_js["extension/pageCaptureGaugePaint.js"]
   n_popup --> n_src_extension_popup_attachAiDiagButtonHandler_js["extension/popup/attachAiDiagButtonHandler.js"]
   n_popup --> n_src_extension_popup_broadcasterCasterThumb_js["extension/popup/broadcasterCasterThumb.js"]
   n_popup --> n_src_extension_popup_eventLiveBoardPopup_js["extension/popup/eventLiveBoardPopup.js"]
@@ -43,17 +44,16 @@ graph LR
   n_popup --> n_src_extension_statusPublisherHost_js["extension/statusPublisherHost.js"]
   n_popup --> n_src_extension_story_laneContentLod_js["extension/story/laneContentLod.js"]:::shared
   n_popup --> n_src_extension_story_renderStoryUserLaneDom_js["extension/story/renderStoryUserLaneDom.js"]:::shared
+  n_popup --> n_src_extension_viewerBehaviorBoardPaint_js["extension/viewerBehaviorBoardPaint.js"]
+  n_popup --> n_src_extension_viewerBehaviorLiveLayout_js["extension/viewerBehaviorLiveLayout.js"]
   n_popup --> n_src_extension_whatsNewNoticeUi_js["extension/whatsNewNoticeUi.js"]
+  n_popup --> n_src_extension_wireVideoLanePersonDetail_js["extension/wireVideoLanePersonDetail.js"]
   n_popup --> n_src_lib_abema_abParse_js["lib/abema/abParse.js"]:::shared
   n_popup --> n_src_lib_acquisitionDashboardChart_js["lib/acquisitionDashboardChart.js"]
   n_popup --> n_src_lib_adLanePicksFromRooms_js["lib/adLanePicksFromRooms.js"]
   n_popup --> n_src_lib_adMessageLines_js["lib/adMessageLines.js"]:::shared
   n_popup --> n_src_lib_adObservationLog_js["lib/adObservationLog.js"]:::shared
-  n_popup --> n_src_lib_aiShareDiagSchema_js["lib/aiShareDiagSchema.js"]
-  n_popup --> n_src_lib_aiShareDiagnosticsMarkdown_js["lib/aiShareDiagnosticsMarkdown.js"]
-  n_popup --> n_src_lib_aiShareFastDiagKey_js["lib/aiShareFastDiagKey.js"]
-  n_popup --> n_src_lib_aiSharePopupDiagKey_js["lib/aiSharePopupDiagKey.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 526 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 561 ファイル省略（全件は storage-bus.md / metafile 参照）。

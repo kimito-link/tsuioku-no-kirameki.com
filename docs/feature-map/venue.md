@@ -25,6 +25,7 @@ graph LR
   n_venue --> n_src_extension_venueBubblePlacer_js["extension/venueBubblePlacer.js"]:::shared
   n_venue --> n_src_extension_venuePickupDrag_js["extension/venuePickupDrag.js"]:::shared
   n_venue --> n_src_extension_venuePickupVoice_js["extension/venuePickupVoice.js"]:::shared
+  n_venue --> n_src_extension_venueVideoGrid_js["extension/venueVideoGrid.js"]:::shared
   n_venue --> n_src_extension_voiceQualitySetting_js["extension/voiceQualitySetting.js"]:::shared
   n_venue --> n_src_extension_voiceStreamAudio_js["extension/voiceStreamAudio.js"]:::shared
   n_venue --> n_src_extension_voiceTestHook_js["extension/voiceTestHook.js"]:::shared
@@ -33,6 +34,7 @@ graph LR
   n_venue --> n_src_lib_anomalyVerdict_js["lib/anomalyVerdict.js"]:::shared
   n_venue --> n_src_lib_anonymousIdenticon_js["lib/anonymousIdenticon.js"]:::shared
   n_venue --> n_src_lib_arrivalEffect_js["lib/arrivalEffect.js"]:::shared
+  n_venue --> n_src_lib_arrivalNoticeRows_js["lib/arrivalNoticeRows.js"]:::shared
   n_venue --> n_src_lib_avatarBroadcasterGuard_js["lib/avatarBroadcasterGuard.js"]:::shared
   n_venue --> n_src_lib_avatarComposeDiagLine_js["lib/avatarComposeDiagLine.js"]:::shared
   n_venue --> n_src_lib_avatarFaceStore_js["lib/avatarFaceStore.js"]:::shared
@@ -51,9 +53,7 @@ graph LR
   n_venue --> n_src_lib_charaLiveController_js["lib/charaLiveController.js"]:::shared
   n_venue --> n_src_lib_charaLiveStage_js["lib/charaLiveStage.js"]:::shared
   n_venue --> n_src_lib_charaLiveState_js["lib/charaLiveState.js"]:::shared
-  n_venue --> n_src_lib_comeviewActions_js["lib/comeviewActions.js"]:::shared
-  n_venue --> n_src_lib_comeviewRows_js["lib/comeviewRows.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 202 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 221 ファイル省略（全件は storage-bus.md / metafile 参照）。

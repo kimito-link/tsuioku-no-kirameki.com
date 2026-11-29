@@ -10,6 +10,7 @@ import { ytVideoWatchCardInnerHtml } from '../lib/youtube/ytVideoWatchCard.js';
 import { nicoVideoWatchCardInnerHtml } from '../lib/niconico/nicoVideoWatchCard.js';
 import { vodVideoWatchCardInnerHtml } from '../lib/videoWatch/videoWatchCard.js';
 import { VENUE_STAT_STRIP_CSS } from '../lib/venueStatStrip.js';
+import { NICO_VIDEO_VENUE_CSS } from '../lib/niconico/nicoVideoVenueHtml.js';
 import { summaryStorageKey } from '../lib/youtube/ytSplitPersist.js';
 
 export const VIEWER_BEHAVIOR_BOARD_EL_ID = 'nlsb-viewer-behavior-board';
@@ -61,7 +62,8 @@ export function viewerBehaviorBoardStyleText(rootSel, _placement = 'overlay') {
     rootSel + ' .nl-story-userlane-avatar,.nl-story-userlane-cell img{width:40px;height:40px;object-fit:cover;border-radius:10px;display:block;}' +
     rootSel + ' .nl-story-userlane-meta{font-size:10px;line-height:1.2;text-align:center;max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +
     rootSel + ' [data-live-lane-host]{max-height:220px;overflow:auto;}' +
-    VENUE_STAT_STRIP_CSS
+    VENUE_STAT_STRIP_CSS +
+    NICO_VIDEO_VENUE_CSS
   );
 }
 
@@ -504,11 +506,11 @@ export function installViewerBehaviorBoardFromStorage(opts) {
     /* 監視できなくても初回の塗で足りる */
   }
   refresh();
-  lastInstalledBoard = { refresh, notePageTab, askPageToReread };
+  lastInstalledBoard = { refresh, notePageTab, askPageToReread, pageIdentity: () => (pageTabKey ? { service: pageTabService, key: pageTabKey } : null) };
   return lastInstalledBoard;
 }
 
-/** @type {{ refresh: () => void, notePageTab: (tab: any) => void, askPageToReread: () => void } | null} */
+/** @type {{ refresh: () => void, notePageTab: (tab: any) => void, askPageToReread: () => void, pageIdentity?: () => ({ service: string, key: string } | null) } | null} */
 let lastInstalledBoard = null;
 
 /**
@@ -521,6 +523,18 @@ export function pulseVideoPageTabForSidePanel() {
     lastInstalledBoard?.askPageToReread();
   } catch {
     /* 頼めなくても塗りは続く */
+  }
+}
+
+/**
+ * v0.1.2280: 横の欄が照合に使っている前面の動画ページの身元(無ければ null)。詳しい状況の計器が、ニコ動の動画のときに使う
+ * @returns {{ service: string, key: string } | null}
+ */
+export function videoPageIdentityForSidePanel() {
+  try {
+    return lastInstalledBoard?.pageIdentity?.() || null;
+  } catch {
+    return null;
   }
 }
 

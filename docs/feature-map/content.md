@@ -27,6 +27,7 @@ graph LR
   n_content --> n_src_extension_venueBubblePlacer_js["extension/venueBubblePlacer.js"]:::shared
   n_content --> n_src_extension_venuePickupDrag_js["extension/venuePickupDrag.js"]:::shared
   n_content --> n_src_extension_venuePickupVoice_js["extension/venuePickupVoice.js"]:::shared
+  n_content --> n_src_extension_venueVideoGrid_js["extension/venueVideoGrid.js"]:::shared
   n_content --> n_src_extension_voiceQualitySetting_js["extension/voiceQualitySetting.js"]:::shared
   n_content --> n_src_extension_voiceStreamAudio_js["extension/voiceStreamAudio.js"]:::shared
   n_content --> n_src_extension_voiceTestHook_js["extension/voiceTestHook.js"]:::shared
@@ -52,8 +53,7 @@ graph LR
   n_content --> n_src_lib_backfillOptIn_js["lib/backfillOptIn.js"]:::shared
   n_content --> n_src_lib_backfillRemoveRecommendedLivePollution_js["lib/backfillRemoveRecommendedLivePollution.js"]:::shared
   n_content --> n_src_lib_backfillRetryBackoff_js["lib/backfillRetryBackoff.js"]:::shared
-  n_content --> n_src_lib_backfillRotationGate_js["lib/backfillRotationGate.js"]
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 401 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 418 ファイル省略（全件は storage-bus.md / metafile 参照）。

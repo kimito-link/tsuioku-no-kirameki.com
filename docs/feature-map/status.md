@@ -34,6 +34,7 @@ graph LR
   n_status --> n_src_lib_avatarComposeDiagLine_js["lib/avatarComposeDiagLine.js"]:::shared
   n_status --> n_src_lib_avatarFaceStore_js["lib/avatarFaceStore.js"]:::shared
   n_status --> n_src_lib_avatarFaceWorkerClient_js["lib/avatarFaceWorkerClient.js"]:::shared
+  n_status --> n_src_lib_avatarFallbackFromUrl_js["lib/avatarFallbackFromUrl.js"]:::shared
   n_status --> n_src_lib_avatarLoadReport_js["lib/avatarLoadReport.js"]
   n_status --> n_src_lib_avatarPartAnchors_js["lib/avatarPartAnchors.js"]:::shared
   n_status --> n_src_lib_avatarPartsComposer_js["lib/avatarPartsComposer.js"]:::shared
@@ -52,8 +53,7 @@ graph LR
   n_status --> n_src_lib_channelSwitchDiagKey_js["lib/channelSwitchDiagKey.js"]:::shared
   n_status --> n_src_lib_chikuranCard_js["lib/chikuranCard.js"]
   n_status --> n_src_lib_chikuranHeaderDom_js["lib/chikuranHeaderDom.js"]
-  n_status --> n_src_lib_comeviewActions_js["lib/comeviewActions.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 180 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 182 ファイル省略（全件は storage-bus.md / metafile 参照）。

@@ -1,6 +1,15 @@
 <!-- claude-projects-attribution: {"github_login":"kimito-link"} -->
 _Requested by **りんく** · [project thread](https://claude.ai/code/project/chan_0156DiwJETNymYoDji7fmUqo?thread=cmsg_0156DiwJETNymYoDji7fmUqo19628oFJc2WRRV7rgfqxyr)_
 
+# Handoff — ニコ動の動画ページを YouTube 動画と同じ見え方に (v0.1.2280)
+
+STATUS: 枝 `claude/nico-video-parity`（draft PR）。マージしない。
+ROOT_CAUSE: ニコ動の入口(nico-video-watch-entry.js)は投稿者 id だけを読み、本文・ニコる・ギフトを捨てていた。さらにページ全体の /user/ リンク(おすすめ動画の投稿者)を「コメントした人」にしていた。会場は動画ページに載っていない。
+FIX: page-intercept がページの読んだ nvcomment / nicoad の応答から本文・再生位置・ニコる・ギフト・ニコニ広告を属性に置く → nicoVideoComments.js で YouTube と同じ「コメント1件」に → カードに付けて、横の欄に席＋空気の帯(nicoVideoVenueHtml.js・videoVenueGrid と同じ作り)。計器は card.venue を「出ている数」に使う。
+NOT_DONE: ページの上の会場(yt-venue-inline.js をニコ動に載せると ytMergedIsolation がニコ動の入口の保存キーまで ytm: にする)。タイムシフトは未変更・未確認(ログイン禁止)。
+TEST: npm test 17,098 passed / lint / typecheck / verify:bump / check:dist-fresh / tree-map・layer-map・check:layer OK。feature-map:check は master でも同じ8件で赤(既存)。実ページ sm9・sm1097445(スクショは C:	mp\shots-cc-nico\)。
+LAST_WORKED_ON: 2026-11-29 / WORKED_BY: Claude Code（りんくさんの PC・Remote Control）
+
 # Handoff — 配信者にゆっくり顔を出さない (v0.1.2209)
 
 STATUS: 枝 `fix/ranking-avatar-no-yukkuri-flash`（PR #709 draft）。v0.1.2210 で dist をソースと揃えて作り直した。マージしない。

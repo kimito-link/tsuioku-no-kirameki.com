@@ -24,6 +24,7 @@ graph LR
   n_comeview --> n_src_lib_avatarComposeDiagLine_js["lib/avatarComposeDiagLine.js"]:::shared
   n_comeview --> n_src_lib_avatarFaceStore_js["lib/avatarFaceStore.js"]:::shared
   n_comeview --> n_src_lib_avatarFaceWorkerClient_js["lib/avatarFaceWorkerClient.js"]:::shared
+  n_comeview --> n_src_lib_avatarFallbackFromUrl_js["lib/avatarFallbackFromUrl.js"]:::shared
   n_comeview --> n_src_lib_avatarPartAnchors_js["lib/avatarPartAnchors.js"]:::shared
   n_comeview --> n_src_lib_avatarPartsComposer_js["lib/avatarPartsComposer.js"]:::shared
   n_comeview --> n_src_lib_broadcastContext_js["lib/broadcastContext.js"]:::shared
@@ -37,6 +38,7 @@ graph LR
   n_comeview --> n_src_lib_comeviewWindowGeometry_js["lib/comeviewWindowGeometry.js"]
   n_comeview --> n_src_lib_commentChunkStore_js["lib/commentChunkStore.js"]:::shared
   n_comeview --> n_src_lib_commentDb_js["lib/commentDb.js"]:::shared
+  n_comeview --> n_src_lib_commentMetaLine_js["lib/commentMetaLine.js"]:::shared
   n_comeview --> n_src_lib_commentRecord_js["lib/commentRecord.js"]:::shared
   n_comeview --> n_src_lib_commentTailBuffer_js["lib/commentTailBuffer.js"]:::shared
   n_comeview --> n_src_lib_deriveAvatarUrlFromUid_js["lib/deriveAvatarUrlFromUid.js"]:::shared
@@ -46,14 +48,12 @@ graph LR
   n_comeview --> n_src_lib_extProcessCensusKey_js["lib/extProcessCensusKey.js"]:::shared
   n_comeview --> n_src_lib_giftDisplayNickname_js["lib/giftDisplayNickname.js"]:::shared
   n_comeview --> n_src_lib_htmlText_js["lib/htmlText.js"]:::shared
+  n_comeview --> n_src_lib_likeText_js["lib/likeText.js"]:::shared
   n_comeview --> n_src_lib_nicoAnonymousDisplay_js["lib/nicoAnonymousDisplay.js"]:::shared
   n_comeview --> n_src_lib_nicoUserPage_js["lib/nicoUserPage.js"]:::shared
   n_comeview --> n_src_lib_noSpeechNote_js["lib/noSpeechNote.js"]
   n_comeview --> n_src_lib_parseArrivalComment_js["lib/parseArrivalComment.js"]:::shared
-  n_comeview --> n_src_lib_parseGiftComment_js["lib/parseGiftComment.js"]:::shared
-  n_comeview --> n_src_lib_storageKeys_js["lib/storageKeys.js"]:::shared
-  n_comeview --> n_src_lib_storageOpTimeout_js["lib/storageOpTimeout.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 50 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 53 ファイル省略（全件は storage-bus.md / metafile 参照）。

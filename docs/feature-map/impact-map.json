@@ -2,6 +2,32 @@
   "generatedBy": "scripts/feature-map.mjs",
   "files": [
     {
+      "file": "src/lib/anonymousIdenticon.js",
+      "featureCount": 9,
+      "features": [
+        "backfill-sw",
+        "comeview",
+        "content",
+        "live-ranking",
+        "offscreen",
+        "page-intercept",
+        "popup",
+        "status",
+        "venue"
+      ],
+      "labels": [
+        "バックフィル SW",
+        "コメビュ(別窓)",
+        "記録エンジン(watchページ常駐)",
+        "Web版 追憶のきらめき ランキング(/live/)",
+        "コメント IDB 書き手",
+        "ページ傍受",
+        "ポップアップ(応援レーン)",
+        "状態速報ページ",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/deriveAvatarUrlFromUid.js",
       "featureCount": 9,
       "features": [
@@ -20,6 +46,30 @@
         "コメビュ(別窓)",
         "記録エンジン(watchページ常駐)",
         "Web版 追憶のきらめき ランキング(/live/)",
+        "コメント IDB 書き手",
+        "ページ傍受",
+        "ポップアップ(応援レーン)",
+        "状態速報ページ",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/avatarFallbackFromUrl.js",
+      "featureCount": 8,
+      "features": [
+        "backfill-sw",
+        "comeview",
+        "content",
+        "offscreen",
+        "page-intercept",
+        "popup",
+        "status",
+        "venue"
+      ],
+      "labels": [
+        "バックフィル SW",
+        "コメビュ(別窓)",
+        "記録エンジン(watchページ常駐)",
         "コメント IDB 書き手",
         "ページ傍受",
         "ポップアップ(応援レーン)",
@@ -295,26 +345,6 @@
         "状態速報ページ",
         "会場モード(standalone)",
         "Web版 状態(スマホ)"
-      ]
-    },
-    {
-      "file": "src/lib/anonymousIdenticon.js",
-      "featureCount": 6,
-      "features": [
-        "comeview",
-        "content",
-        "live-ranking",
-        "popup",
-        "status",
-        "venue"
-      ],
-      "labels": [
-        "コメビュ(別窓)",
-        "記録エンジン(watchページ常駐)",
-        "Web版 追憶のきらめき ランキング(/live/)",
-        "ポップアップ(応援レーン)",
-        "状態速報ページ",
-        "会場モード(standalone)"
       ]
     },
     {
@@ -798,6 +828,22 @@
       ]
     },
     {
+      "file": "src/lib/commentMetaLine.js",
+      "featureCount": 4,
+      "features": [
+        "comeview",
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "コメビュ(別窓)",
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/commentSummary.js",
       "featureCount": 4,
       "features": [
@@ -1022,6 +1068,22 @@
       ]
     },
     {
+      "file": "src/lib/likeText.js",
+      "featureCount": 4,
+      "features": [
+        "comeview",
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "コメビュ(別窓)",
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/liveGiftPulse.js",
       "featureCount": 4,
       "features": [
@@ -1055,6 +1117,22 @@
     },
     {
       "file": "src/lib/panelLiveSummary.js",
+      "featureCount": 4,
+      "features": [
+        "content",
+        "popup",
+        "status",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "状態速報ページ",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/personDisplayResolver.js",
       "featureCount": 4,
       "features": [
         "content",
@@ -1326,6 +1404,22 @@
       ]
     },
     {
+      "file": "src/lib/venueSeatsDiagKey.js",
+      "featureCount": 4,
+      "features": [
+        "content",
+        "popup",
+        "status",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "状態速報ページ",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/voiceAgeGate.js",
       "featureCount": 4,
       "features": [
@@ -1566,6 +1660,22 @@
       ]
     },
     {
+      "file": "src/lib/youtube/ytGiftOnlyRow.js",
+      "featureCount": 4,
+      "features": [
+        "comeview",
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "コメビュ(別窓)",
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/shared/avatar/avatarUrlGuard.js",
       "featureCount": 4,
       "features": [
@@ -1738,7 +1848,7 @@
       ]
     },
     {
-      "file": "src/lib/avatarFallbackFromUrl.js",
+      "file": "src/lib/arrivalNoticeRows.js",
       "featureCount": 3,
       "features": [
         "content",
@@ -1875,6 +1985,48 @@
         "コメビュ(別窓)",
         "コメント IDB 書き手",
         "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/commentEmotionHeatmap.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/commenterHistoricalAnalytics.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/commentSentiment.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
       ]
     },
     {
@@ -2116,6 +2268,48 @@
       ]
     },
     {
+      "file": "src/lib/marketingAggregate.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/marketingOperatorReport.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/marketingTimeSpan.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/mixch/mxParse.js",
       "featureCount": 3,
       "features": [
@@ -2141,6 +2335,20 @@
         "バックフィル SW",
         "記録エンジン(watchページ常駐)",
         "ページ傍受"
+      ]
+    },
+    {
+      "file": "src/lib/newVsRepeatBasis.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
       ]
     },
     {
@@ -2243,6 +2451,20 @@
     },
     {
       "file": "src/lib/platform/followerCountSample.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/platform/marketingPlatformPlan.js",
       "featureCount": 3,
       "features": [
         "content",
@@ -2774,21 +2996,77 @@
       ]
     },
     {
-      "file": "src/lib/venueSeatsDiagKey.js",
+      "file": "src/lib/venueStatStrip.js",
       "featureCount": 3,
       "features": [
         "content",
-        "status",
+        "popup",
         "venue"
       ],
       "labels": [
         "記録エンジン(watchページ常駐)",
-        "状態速報ページ",
+        "ポップアップ(応援レーン)",
         "会場モード(standalone)"
       ]
     },
     {
       "file": "src/lib/venueYukkuriNamedCensus.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/videoVenueGrid.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/videoWatch/videoCommentDetail.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/videoWatch/vodWatchUrl.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/viewerBehavior.js",
       "featureCount": 3,
       "features": [
         "content",
@@ -3054,6 +3332,20 @@
       ]
     },
     {
+      "file": "src/lib/youtube/ytPseudoLv.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/yukkuriBroadcastSummary.js",
       "featureCount": 3,
       "features": [
@@ -3118,6 +3410,18 @@
       ]
     },
     {
+      "file": "src/extension/venueVideoGrid.js",
+      "featureCount": 2,
+      "features": [
+        "content",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/adMessageLines.js",
       "featureCount": 2,
       "features": [
@@ -3151,18 +3455,6 @@
       "labels": [
         "記録エンジン(watchページ常駐)",
         "会場モード(standalone)"
-      ]
-    },
-    {
-      "file": "src/lib/arrivalNoticeRows.js",
-      "featureCount": 2,
-      "features": [
-        "content",
-        "popup"
-      ],
-      "labels": [
-        "記録エンジン(watchページ常駐)",
-        "ポップアップ(応援レーン)"
       ]
     },
     {
@@ -3943,6 +4235,18 @@
       "labels": [
         "記録エンジン(watchページ常駐)",
         "ページ傍受"
+      ]
+    },
+    {
+      "file": "src/lib/niconico/nicoVideoWatchMeta.js",
+      "featureCount": 2,
+      "features": [
+        "page-intercept",
+        "popup"
+      ],
+      "labels": [
+        "ページ傍受",
+        "ポップアップ(応援レーン)"
       ]
     },
     {
@@ -4954,18 +5258,6 @@
       ]
     },
     {
-      "file": "src/lib/venueStatStrip.js",
-      "featureCount": 2,
-      "features": [
-        "content",
-        "venue"
-      ],
-      "labels": [
-        "記録エンジン(watchページ常駐)",
-        "会場モード(standalone)"
-      ]
-    },
-    {
       "file": "src/lib/venueStoryDiagMirrorPanel.js",
       "featureCount": 2,
       "features": [
@@ -5063,18 +5355,6 @@
     },
     {
       "file": "src/lib/watchCelebrationOverlay.js",
-      "featureCount": 2,
-      "features": [
-        "content",
-        "popup"
-      ],
-      "labels": [
-        "記録エンジン(watchページ常駐)",
-        "ポップアップ(応援レーン)"
-      ]
-    },
-    {
-      "file": "src/lib/youtube/ytPseudoLv.js",
       "featureCount": 2,
       "features": [
         "content",
@@ -5326,6 +5606,16 @@
       ]
     },
     {
+      "file": "src/extension/pageCaptureGaugePaint.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/extension/phonePostRelay.js",
       "featureCount": 1,
       "features": [
@@ -5566,6 +5856,26 @@
       ]
     },
     {
+      "file": "src/extension/viewerBehaviorBoardPaint.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/extension/viewerBehaviorLiveLayout.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/extension/voice-native-guide-entry.js",
       "featureCount": 1,
       "features": [
@@ -5577,6 +5887,16 @@
     },
     {
       "file": "src/extension/whatsNewNoticeUi.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/extension/wireVideoLanePersonDetail.js",
       "featureCount": 1,
       "features": [
         "popup"
@@ -5927,16 +6247,6 @@
     },
     {
       "file": "src/lib/broadcasterAvatarDisplay.js",
-      "featureCount": 1,
-      "features": [
-        "popup"
-      ],
-      "labels": [
-        "ポップアップ(応援レーン)"
-      ]
-    },
-    {
-      "file": "src/lib/broadcasterCommentCount.js",
       "featureCount": 1,
       "features": [
         "popup"
@@ -6307,16 +6617,6 @@
     },
     {
       "file": "src/lib/commenterFollowAnalytics.js",
-      "featureCount": 1,
-      "features": [
-        "popup"
-      ],
-      "labels": [
-        "ポップアップ(応援レーン)"
-      ]
-    },
-    {
-      "file": "src/lib/commenterHistoricalAnalytics.js",
       "featureCount": 1,
       "features": [
         "popup"
@@ -6923,6 +7223,16 @@
       ],
       "labels": [
         "状態速報ページ"
+      ]
+    },
+    {
+      "file": "src/lib/elementValuesMemo.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
       ]
     },
     {
@@ -8296,7 +8606,7 @@
       ]
     },
     {
-      "file": "src/lib/marketingAggregate.js",
+      "file": "src/lib/marketingChartsHtml.js",
       "featureCount": 1,
       "features": [
         "popup"
@@ -8306,7 +8616,7 @@
       ]
     },
     {
-      "file": "src/lib/marketingChartsHtml.js",
+      "file": "src/lib/marketingExportGate.js",
       "featureCount": 1,
       "features": [
         "popup"
@@ -8327,6 +8637,16 @@
     },
     {
       "file": "src/lib/marketingGiftThrowLedger.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/marketingOperatorReportHtml.js",
       "featureCount": 1,
       "features": [
         "popup"
@@ -8626,16 +8946,6 @@
       ]
     },
     {
-      "file": "src/lib/newVsRepeatBasis.js",
-      "featureCount": 1,
-      "features": [
-        "popup"
-      ],
-      "labels": [
-        "ポップアップ(応援レーン)"
-      ]
-    },
-    {
       "file": "src/lib/nicoadCelebrationKey.js",
       "featureCount": 1,
       "features": [
@@ -8673,6 +8983,36 @@
       ],
       "labels": [
         "Web版 追憶のきらめき ランキング(/live/)"
+      ]
+    },
+    {
+      "file": "src/lib/niconico/nicoVideoComments.js",
+      "featureCount": 1,
+      "features": [
+        "page-intercept"
+      ],
+      "labels": [
+        "ページ傍受"
+      ]
+    },
+    {
+      "file": "src/lib/niconico/nicoVideoVenueHtml.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/niconico/nicoVideoWatchCard.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
       ]
     },
     {
@@ -8956,6 +9296,16 @@
       ]
     },
     {
+      "file": "src/lib/pageCaptureGauge.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/lib/pageWatchScheduler.js",
       "featureCount": 1,
       "features": [
@@ -9147,16 +9497,6 @@
     },
     {
       "file": "src/lib/platform/marketingPlatformChapters.js",
-      "featureCount": 1,
-      "features": [
-        "popup"
-      ],
-      "labels": [
-        "ポップアップ(応援レーン)"
-      ]
-    },
-    {
-      "file": "src/lib/platform/marketingPlatformPlan.js",
       "featureCount": 1,
       "features": [
         "popup"
@@ -9566,6 +9906,16 @@
       ]
     },
     {
+      "file": "src/lib/recordBreakdownInStep.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/lib/recordingStallWatchdog.js",
       "featureCount": 1,
       "features": [
@@ -9637,6 +9987,16 @@
     },
     {
       "file": "src/lib/rememberedAvatarIndex.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/replayClassAnimation.js",
       "featureCount": 1,
       "features": [
         "popup"
@@ -10726,6 +11086,46 @@
       ]
     },
     {
+      "file": "src/lib/videoWatch/videoCommentRows.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/videoWatch/videoFacts.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/videoWatch/videoIdentity.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/videoWatch/videoWatchCard.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/lib/viewerCountProbeMerge.js",
       "featureCount": 1,
       "features": [
@@ -10996,13 +11396,53 @@
       ]
     },
     {
-      "file": "src/lib/youtube/ytGiftOnlyRow.js",
+      "file": "src/lib/youtube/ytPageMeta.js",
       "featureCount": 1,
       "features": [
-        "comeview"
+        "popup"
       ],
       "labels": [
-        "コメビュ(別窓)"
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/youtube/ytReplyCount.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/youtube/ytSplitPersist.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/youtube/ytVideoWatchCard.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/youtube/ytVideoWatchMeta.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
       ]
     },
     {

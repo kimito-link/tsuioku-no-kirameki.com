@@ -411,7 +411,9 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
   if (!contentKind && seatsDiag && seatsDiag.contentKind) contentKind = String(seatsDiag.contentKind);
   const isVideo = contentKind === 'video';
   const isLive = contentKind === 'live' || contentKind === 'live_replay';
-  const shownFaces = numOrNull(src.shownSeatCount) ?? (seatsDiag ? numOrNull(seatsDiag.seatsShown) : null);
+  // v0.1.2280: ニコ動の動画は会場を横の欄のカードの中に描く(card.venue)。会場の計器が無いときは、そのカードが描いた席を「出ている数」に
+  const cardVenue = !seatsDiag && isVideo && card?.venue && typeof card.venue === 'object' ? card.venue : null;
+  const shownFaces = numOrNull(src.shownSeatCount) ?? (seatsDiag ? numOrNull(seatsDiag.seatsShown) : (cardVenue ? numOrNull(cardVenue.seatCount) : null));
   let headerCount = numOrNull(src.headerCount);
   if (headerCount == null && seatsDiag) headerCount = numOrNull(seatsDiag.participantCount);
 
@@ -423,7 +425,9 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
   // 出ている色は、実際に描いた席の件数だけを使う。保存コメントからの見積もりはしない。
   const shownSentIn = src.shownSentiments && typeof src.shownSentiments === 'object'
     ? src.shownSentiments
-    : (seatsDiag && seatsDiag.videoSentiments && typeof seatsDiag.videoSentiments === 'object' ? seatsDiag.videoSentiments : null);
+    : (seatsDiag && seatsDiag.videoSentiments && typeof seatsDiag.videoSentiments === 'object'
+      ? seatsDiag.videoSentiments
+      : (cardVenue?.sentiments && typeof cardVenue.sentiments === 'object' ? cardVenue.sentiments : null));
   const sentiments = {
     positive: 0,
     negative: 0,
@@ -459,7 +463,7 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
 
   /** @type {Record<string, boolean|undefined>} */
   const concepts = {
-    reply: (platform === 'niconico' && isVideo) || isLive ? false : undefined,
+    reply: isLive ? false : undefined,
     likes: isLive ? false : undefined,
   };
 
@@ -477,9 +481,9 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
       shown: textShown,
     },
     reply: {
-      page: isLive || (platform === 'niconico' && isVideo) ? null : numOrNull(pageSignals?.replies),
-      captured: isLive || (platform === 'niconico' && isVideo) ? null : withReply.length,
-      shown: isLive || (platform === 'niconico' && isVideo) ? null : withReply.length,
+      page: isLive ? null : numOrNull(pageSignals?.replies),
+      captured: isLive ? null : withReply.length,
+      shown: isLive ? null : withReply.length,
     },
     likes: {
       page: isLive ? null : numOrNull(pageSignals?.likes),
