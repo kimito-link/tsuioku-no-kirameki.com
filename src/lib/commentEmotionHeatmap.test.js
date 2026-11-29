@@ -211,7 +211,7 @@ it('harsh color is deep blue-ish', () => {
 });
 
 // --- summarizeVenueMood ---
-const byKind = (kind, score) => classifyCommentEmotion(
+const byKind = (kind) => classifyCommentEmotion(
   { cheer: 'ありがとう', moved: '感動', wow: 'すごい', fun: '最高', plain: '初見です', sad: '悲しい', ask: 'なぜ？', harsh: '最悪' }[kind],
 );
 
