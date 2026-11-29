@@ -88,7 +88,10 @@ export function normalizeAuthorKey(value) {
   return String(value || '').replace(/\s+/g, ' ').trim().toLowerCase().replace(/^@/, '');
 }
 
-/** 並び比較用の短い印。名前そのものは計器の入力に残さない。 */
+/** 並び比較用の短い印。名前そのものは計器の入力に残さない。
+ * @param {unknown} value
+ * @returns {string}
+ */
 function orderToken(value) {
   const k = normalizeAuthorKey(value);
   if (!k) return '';
@@ -98,6 +101,10 @@ function orderToken(value) {
 }
 
 
+/**
+ * @param {{ page?: string[], captured?: string[], shown?: string[] }} keys
+ * @returns {{ label: string, tone: 'ok'|'warn'|'', drop: string }}
+ */
 export function describeOrderMatch(keys) {
   const page = Array.isArray(keys?.page) ? keys.page.map(normalizeAuthorKey).filter(Boolean) : [];
   const shownRaw = Array.isArray(keys?.shown) && keys.shown.length ? keys.shown : (Array.isArray(keys?.captured) ? keys.captured : []);
@@ -138,6 +145,7 @@ export function buildPageCaptureGauge(input) {
     missingConcept: concepts.gifts === false,
     missingHint: 'このサービスには無い',
   });
+  /** @type {{ label: string, tone: 'ok'|'warn'|'', drop: string }} */
   const order = concepts.order === false
     ? { label: '—', tone: '', drop: 'このサービスには無い' }
     : describeOrderMatch(src.orderKeys || {});
@@ -252,7 +260,10 @@ function kindLabel(platform, kind) {
   return [p, k].filter(Boolean).join('・');
 }
 
-/** ページのコメント欄と同じ照合キー(表示名・handle を優先。UC… だけだと authorKeys と食い違う)。 */
+/** ページのコメント欄と同じ照合キー(表示名・handle を優先。UC… だけだと authorKeys と食い違う)。
+ * @param {any} row
+ * @returns {string}
+ */
 function rowOrderKey(row) {
   const handle = normalizeAuthorKey(row?.handle || row?.name);
   if (handle) return handle;
@@ -271,7 +282,10 @@ export function hasGiftAmountText(text) {
   return /スーパーチャット|Super Chat|Super Thanks|スーパーサンクス/i.test(t) && /[1-9]/.test(t);
 }
 
-/** 画面上のギフト印として数えてよいか(空のプレースホルダや hidden は数えない)。 */
+/** 画面上のギフト印として数えてよいか(空のプレースホルダや hidden は数えない)。
+ * @param {any} el
+ * @returns {boolean}
+ */
 export function isRealGiftChip(el) {
   if (!el) return false;
   if (el.hidden === true || (typeof el.hasAttribute === 'function' && el.hasAttribute('hidden'))) return false;
@@ -312,7 +326,7 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
   const withReply = comments.filter((/** @type {any} */ c) => String(c?.replyToName || c?.replyTo || c?.parentId || '').trim());
   const withLikes = comments.filter((/** @type {any} */ c) => c?.likeCount != null || (c?.likes && /\d/.test(String(c.likes))));
   const withGifts = comments.filter((/** @type {any} */ c) => c?.paid || c?.giftName || Number(c?.amount) > 0);
-  const rowGiftCount = named.reduce((n, /** @type {any} */ r) => n + (Number(r?.giftCount) > 0 ? Number(r.giftCount) : 0), 0);
+  const rowGiftCount = named.reduce((/** @type {number} */ n, /** @type {any} */ r) => n + (Number(r?.giftCount) > 0 ? Number(r.giftCount) : 0), 0);
   const pageSignals = wrap?.pageSignals && typeof wrap.pageSignals === 'object' ? wrap.pageSignals : (src.pageSignals || snap.pageSignals || null);
 
   const platform = String(behavior?.platform || liveBoard?.platform || snap.platform || src.platform || '').trim();
