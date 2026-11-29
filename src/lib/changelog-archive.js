@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2251',
+    date: '2026-11-27',
+    summary: '顔の読み込みの覚えを、横の欄と動画の列で共有',
+    items: Object.freeze([
+      '横の欄・動画の顔の列・会場・状態ページで別々に持っていた「読めた顔／読めなかった顔」の覚えを、1つの仕組みにまとめました。同じ画面で同じ顔の画像を何度も確かめず、片方で読めなかった顔をもう片方で白い丸にしません。',
+      '見た目や顔の並びは変わりません。新しい許可や通信は使いません。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2250',
     date: '2026-11-27',
     summary: 'ライブの顔が白い丸にならない(Twitch・Kick・YouTube)',

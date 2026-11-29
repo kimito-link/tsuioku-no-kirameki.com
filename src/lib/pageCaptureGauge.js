@@ -1,10 +1,11 @@
 /**
- * このページの取り込み計器(v0.1.2273)。
+ * このページの取り込み計器(v0.1.2274)。
  * 画面にある → 取れた → 出ている の件数と、途中で落ちたところを、詳しい状況の中に出す。
  * 件数と短い理由だけ(名前は出さない)。新しい通信・タイマー・監視・許可は使わない。
  */
 
 import { escapeHtml } from './htmlEscape.js';
+import { commentSentiment } from './commentSentiment.js';
 
 /** @typedef {{ page: number|null, captured: number|null, shown: number|null, drop: string, tone: 'ok'|'warn'|'' }} PageCaptureStage */
 /** @typedef {{
@@ -53,7 +54,7 @@ export function describeCaptureDrop(label, page, captured, shown, opts = {}) {
   const s = shown;
   if (p == null && c == null && s == null) return { drop: 'この経路では、まだ数えていない', tone: '' };
   if ((p === 0 || p == null) && (c === 0 || c == null) && (s === 0 || s == null)) {
-    return { drop: opts.missingHint || 'このページには無い', tone: '' };
+    return { drop: 'このページには無い', tone: '' };
   }
   if (p != null && p > 0 && (c == null || c === 0)) {
     return { drop: '画面にはあるが、まだ取れていない', tone: 'warn' };
@@ -77,9 +78,30 @@ export function describeCaptureDrop(label, page, captured, shown, opts = {}) {
  * @param {{ page?: string[], captured?: string[], shown?: string[] }} keys
  * @returns {{ label: string, tone: 'ok'|'warn'|'', drop: string }}
  */
+/**
+ * 顔の照合キー(@ の有無・大文字小文字・前後の空白を揃える)。
+ * ページの authorKeys(表示名)とカードの row.id(UC…)を同じ土俵に乗せるため、呼び出し側も同じ関数を使う。
+ * @param {unknown} value
+ * @returns {string}
+ */
+export function normalizeAuthorKey(value) {
+  return String(value || '').replace(/\s+/g, ' ').trim().toLowerCase().replace(/^@/, '');
+}
+
+/** 並び比較用の短い印。名前そのものは計器の入力に残さない。 */
+function orderToken(value) {
+  const k = normalizeAuthorKey(value);
+  if (!k) return '';
+  let h = 2166136261;
+  for (let i = 0; i < k.length; i += 1) h = Math.imul(h ^ k.charCodeAt(i), 16777619);
+  return (h >>> 0).toString(16);
+}
+
+
 export function describeOrderMatch(keys) {
-  const page = Array.isArray(keys?.page) ? keys.page.filter(Boolean) : [];
-  const shown = Array.isArray(keys?.shown) && keys.shown.length ? keys.shown.filter(Boolean) : (Array.isArray(keys?.captured) ? keys.captured.filter(Boolean) : []);
+  const page = Array.isArray(keys?.page) ? keys.page.map(normalizeAuthorKey).filter(Boolean) : [];
+  const shownRaw = Array.isArray(keys?.shown) && keys.shown.length ? keys.shown : (Array.isArray(keys?.captured) ? keys.captured : []);
+  const shown = shownRaw.map(normalizeAuthorKey).filter(Boolean);
   if (!page.length || !shown.length) return { label: '—', tone: '', drop: '並びを比べる件数が足りない' };
   const n = Math.min(page.length, shown.length, 20);
   let same = 0;
@@ -114,9 +136,11 @@ export function buildPageCaptureGauge(input) {
   });
   const giftsDrop = describeCaptureDrop('ギフト', numOrNull(giftsIn.page), numOrNull(giftsIn.captured), numOrNull(giftsIn.shown), {
     missingConcept: concepts.gifts === false,
-    missingHint: 'このページの経路ではギフトを数えていない',
+    missingHint: 'このサービスには無い',
   });
-  const order = describeOrderMatch(src.orderKeys || {});
+  const order = concepts.order === false
+    ? { label: '—', tone: '', drop: 'このサービスには無い' }
+    : describeOrderMatch(src.orderKeys || {});
   const sent = src.sentiment && typeof src.sentiment === 'object' ? src.sentiment : {};
   const pos = num0(sent.positive);
   const neg = num0(sent.negative);
@@ -124,7 +148,7 @@ export function buildPageCaptureGauge(input) {
   const sentShown = pos + neg + neu;
   /** @type {{ label: string, tone: ''|'ok'|'warn', drop: string }} */
   let sentiment;
-  if (concepts.sentiment === false) sentiment = { label: '—', tone: '', drop: 'この経路では色を付けていない' };
+  if (concepts.sentiment === false) sentiment = { label: '—', tone: '', drop: 'このサービスには無い' };
   else if (sentShown <= 0) sentiment = { label: '0', tone: textDrop.tone === 'warn' ? 'warn' : '', drop: num0(textIn.captured) <= 0 ? '本文が無いので色を付けられない' : 'まだ色を付けていない' };
   else sentiment = { label: String(sentShown), tone: 'ok', drop: `前向き ${pos} / 気になる ${neg} / ふつう ${neu}` };
 
@@ -228,12 +252,40 @@ function kindLabel(platform, kind) {
   return [p, k].filter(Boolean).join('・');
 }
 
-/** @param {any} row @returns {string} */
-function rowKey(row) {
-  const id = String(row?.id || row?.channelId || row?.handle || row?.userId || '').trim().toLowerCase().replace(/^@/, '');
-  if (id) return id;
-  const name = String(row?.name || '').trim().toLowerCase().replace(/^@/, '');
-  return name ? `n:${name}` : '';
+/** ページのコメント欄と同じ照合キー(表示名・handle を優先。UC… だけだと authorKeys と食い違う)。 */
+function rowOrderKey(row) {
+  const handle = normalizeAuthorKey(row?.handle || row?.name);
+  if (handle) return handle;
+  return normalizeAuthorKey(row?.id || row?.channelId || row?.userId);
+}
+
+/** @param {string} text */
+export function hasGiftAmountText(text) {
+  const t = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!t) return false;
+  const m = t.match(/(?:¥|￥|\$|€|£)\s*([\d,.]+)|([\d,.]+)\s*(?:円|pt|Pts|ビット|Bits?|Kicks?|コイン)/i);
+  if (m) {
+    const n = Number(String(m[1] || m[2] || '').replace(/,/g, ''));
+    return Number.isFinite(n) && n > 0;
+  }
+  return /スーパーチャット|Super Chat|Super Thanks|スーパーサンクス/i.test(t) && /[1-9]/.test(t);
+}
+
+/** 画面上のギフト印として数えてよいか(空のプレースホルダや hidden は数えない)。 */
+export function isRealGiftChip(el) {
+  if (!el) return false;
+  if (el.hidden === true || (typeof el.hasAttribute === 'function' && el.hasAttribute('hidden'))) return false;
+  if (typeof el.getAttribute === 'function' && el.getAttribute('aria-hidden') === 'true') return false;
+  if (typeof el.closest === 'function' && el.closest('[hidden]')) return false;
+  try {
+    const view = el.ownerDocument?.defaultView;
+    if (view && typeof view.getComputedStyle === 'function') {
+      const cs = view.getComputedStyle(el);
+      if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return false;
+    }
+  } catch { /* happy-dom などで取れなければ本文で判断 */ }
+  const text = String(el.textContent || (typeof el.getAttribute === 'function' ? el.getAttribute('aria-label') : '') || '').replace(/\s+/g, ' ').trim();
+  return hasGiftAmountText(text);
 }
 
 /**
@@ -248,38 +300,74 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
   const wrap = cardWrap && typeof cardWrap === 'object' ? cardWrap : null;
   const card = wrap?.card && typeof wrap.card === 'object' ? wrap.card : wrap;
   const behavior = card?.behavior && typeof card.behavior === 'object' ? card.behavior : null;
-  const rows = Array.isArray(behavior?.rows) ? behavior.rows : [];
+  const liveBoard = src.liveBoard && typeof src.liveBoard === 'object'
+    ? (src.liveBoard.board && typeof src.liveBoard.board === 'object' ? src.liveBoard.board : src.liveBoard)
+    : null;
+  const liveRows = Array.isArray(liveBoard?.rows) ? liveBoard.rows : [];
+  const cardRows = Array.isArray(behavior?.rows) ? behavior.rows : [];
+  const rows = cardRows.length ? cardRows : liveRows;
   const named = rows.filter((/** @type {any} */ r) => r && !r.isAnonymous);
   const comments = named.flatMap((/** @type {any} */ r) => (Array.isArray(r.comments) ? r.comments : []));
   const withText = comments.filter((/** @type {any} */ c) => String(c?.text || '').trim());
   const withReply = comments.filter((/** @type {any} */ c) => String(c?.replyToName || c?.replyTo || c?.parentId || '').trim());
   const withLikes = comments.filter((/** @type {any} */ c) => c?.likeCount != null || (c?.likes && /\d/.test(String(c.likes))));
   const withGifts = comments.filter((/** @type {any} */ c) => c?.paid || c?.giftName || Number(c?.amount) > 0);
+  const rowGiftCount = named.reduce((n, /** @type {any} */ r) => n + (Number(r?.giftCount) > 0 ? Number(r.giftCount) : 0), 0);
   const pageSignals = wrap?.pageSignals && typeof wrap.pageSignals === 'object' ? wrap.pageSignals : (src.pageSignals || snap.pageSignals || null);
 
-  const platform = String(behavior?.platform || snap.platform || src.platform || '').trim();
-  const contentKind = String(behavior?.contentKind || snap.contentKind || card?.kind || src.contentKind || '').trim();
+  const platform = String(behavior?.platform || liveBoard?.platform || snap.platform || src.platform || '').trim();
+  const contentKind = String(behavior?.contentKind || liveBoard?.contentKind || snap.contentKind || card?.kind || src.contentKind || '').trim()
+    || (src.liveId ? 'live' : '');
+  const isVideo = contentKind === 'video';
   const capturedFaces = named.length || (Array.isArray(card?.videoAuthors) ? card.videoAuthors.length : 0);
-  const shownFaces = contentKind === 'video'
+  const shownFaces = isVideo
     ? named.filter((/** @type {any} */ r) => (Array.isArray(r.comments) ? r.comments : []).some((/** @type {any} */ c) => String(c?.text || '').trim())).length
-    : (numOrNull(src.displayCount) ?? null);
+    : (numOrNull(src.displayCount) ?? (named.length || null));
 
   const orderKeys = {
-    page: Array.isArray(pageSignals?.authorKeys) ? pageSignals.authorKeys.map(String) : (Array.isArray(card?.videoAuthors) ? card.videoAuthors.map(rowKey).filter(Boolean) : []),
-    shown: named.map(rowKey).filter(Boolean),
+    page: Array.isArray(pageSignals?.authorKeys)
+      ? pageSignals.authorKeys.map(orderToken).filter(Boolean)
+      : (Array.isArray(card?.videoAuthors) ? card.videoAuthors.map((/** @type {any} */ a) => orderToken(rowOrderKey(a))).filter(Boolean) : []),
+    shown: named.map((/** @type {any} */ r) => orderToken(rowOrderKey(r))).filter(Boolean),
   };
 
+  // 席の色と同じ commentSentiment(本文) で数える(カードに sentiment 欄が無くても欠かさない)
   const sentiments = { positive: 0, negative: 0, neutral: 0 };
   for (const c of withText) {
-    const s = String(c?.sentiment || '').trim();
+    const stored = String(c?.sentiment || '').trim();
+    const s = (stored === 'positive' || stored === 'negative' || stored === 'neutral')
+      ? stored
+      : commentSentiment(String(c?.text || ''));
     if (s === 'positive' || s === 'negative' || s === 'neutral') sentiments[s] += 1;
   }
 
-  const headerCount = numOrNull(src.headerCount ?? snap.venueParticipantCount ?? wrap?.headerCount);
+  const seatsDiag = src.venueSeatsDiag && typeof src.venueSeatsDiag === 'object' ? src.venueSeatsDiag : null;
+  const shownForTitle = isVideo ? shownFaces : numOrNull(seatsDiag?.participantCount);
+  let headerCount = numOrNull(src.headerCount ?? snap.venueParticipantCount ?? wrap?.headerCount);
+  if (headerCount == null) headerCount = isVideo ? numOrNull(shownForTitle) : (numOrNull(seatsDiag?.participantCount) ?? null);
+
+  const storageComments = numOrNull(src.storageCount);
+  const displayComments = numOrNull(src.displayCount);
+  const textCaptured = withText.length > 0 ? withText.length : (!isVideo ? storageComments : (withText.length || null));
+  const textShown = withText.length > 0 ? withText.length : (!isVideo ? (displayComments ?? storageComments) : (withText.length || null));
+
+  const giftCaptured = withGifts.length || rowGiftCount || numOrNull(src.giftCount) || numOrNull(snap.giftCount);
+  const giftShown = withGifts.length || (rowGiftCount ? rowGiftCount : 0);
+  const hasGiftSource = pageSignals != null || withGifts.length > 0 || rowGiftCount > 0 || src.giftCount != null || snap.giftCount != null;
+  const sentShown = sentiments.positive + sentiments.negative + sentiments.neutral;
+
+  /** @type {Record<string, boolean|undefined>} */
+  const concepts = {
+    reply: platform === 'niconico' && isVideo ? false : (!isVideo && withReply.length === 0 && (pageSignals == null || numOrNull(pageSignals?.replies) == null) ? false : undefined),
+    likes: !isVideo && withLikes.length === 0 && (pageSignals == null || numOrNull(pageSignals?.likes) == null) ? false : undefined,
+    gifts: hasGiftSource ? undefined : false,
+    sentiment: sentShown > 0 || withText.length > 0 ? undefined : false,
+    order: orderKeys.page.length > 0 ? undefined : false,
+  };
 
   return {
     platform,
-    contentKind: contentKind || (src.liveId ? 'live' : ''),
+    contentKind,
     faces: {
       page: numOrNull(pageSignals?.faces) ?? (orderKeys.page.length || null),
       captured: capturedFaces || numOrNull(src.storageCount),
@@ -287,8 +375,8 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
     },
     text: {
       page: numOrNull(pageSignals?.texts),
-      captured: withText.length || null,
-      shown: withText.length || null,
+      captured: textCaptured,
+      shown: textShown,
     },
     reply: {
       page: numOrNull(pageSignals?.replies),
@@ -302,16 +390,16 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
     },
     gifts: {
       page: numOrNull(pageSignals?.gifts),
-      captured: withGifts.length || numOrNull(src.giftCount),
-      shown: withGifts.length,
+      captured: giftCaptured,
+      shown: giftShown,
     },
     orderKeys,
     sentiment: sentiments,
     headerCount,
-    capturedAuthors: capturedFaces || numOrNull(src.storagePeople) || null,
-    concepts: {
-      reply: platform === 'niconico' && contentKind === 'video' ? false : undefined,
-    },
+    capturedAuthors: isVideo
+      ? (capturedFaces || numOrNull(src.storagePeople) || null)
+      : (numOrNull(seatsDiag?.seatsShown) ?? numOrNull(seatsDiag?.participantCount) ?? capturedFaces ?? null),
+    concepts,
   };
 }
 
@@ -340,13 +428,15 @@ export function countYtCommentPageSignals(doc) {
   let likeN = 0;
   for (let i = 0; i < likeEls.length; i += 1) if (/\d/.test(String(likeEls[i].textContent || ''))) likeN += 1;
   const replyEls = doc.querySelectorAll('ytd-comment-thread-renderer ytd-comment-replies-renderer ytd-comment-view-model, ytd-comment-thread-renderer #replies ytd-comment-view-model');
-  const giftEls = doc.querySelectorAll('#paid-comment-chip:not([hidden]), #comment-chip-price');
+  const giftEls = doc.querySelectorAll('#paid-comment-chip, #comment-chip-price');
+  let giftN = 0;
+  for (let i = 0; i < giftEls.length; i += 1) if (isRealGiftChip(giftEls[i])) giftN += 1;
   return {
     faces: keys.length || threads.length,
     texts: textN,
     replies: replyEls.length,
     likes: likeN,
-    gifts: giftEls.length,
+    gifts: giftN,
     authorKeys: keys,
   };
 }

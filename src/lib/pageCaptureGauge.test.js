@@ -7,6 +7,8 @@ import {
   pageCaptureGaugeInnerHtml,
   collectPageCaptureGaugeInput,
   countYtCommentPageSignals,
+  normalizeAuthorKey,
+  hasGiftAmountText,
 } from './pageCaptureGauge.js';
 
 describe('describeCaptureDrop', () => {
@@ -36,6 +38,11 @@ describe('describeOrderMatch', () => {
     const d = describeOrderMatch({ page: ['old', 'mid', 'new'], shown: ['new', 'mid', 'old'] });
     expect(d).toMatchObject({ label: '違う', tone: 'warn' });
     expect(d.drop).toContain('コメント欄と違う');
+  });
+  it('@ の有無と大文字小文字が違っても同じ並びなら同じ', () => {
+    expect(normalizeAuthorKey('@Mimi-mc3re')).toBe('mimi-mc3re');
+    const d = describeOrderMatch({ page: ['@Mimi-mc3re', 'Myura2022-'], shown: ['mimi-mc3re', 'myura2022-'] });
+    expect(d).toMatchObject({ label: '同じ', tone: 'ok' });
   });
 });
 
@@ -124,6 +131,53 @@ describe('collectPageCaptureGaugeInput', () => {
     expect(input.faces.captured).toBe(40);
     expect(input.faces.shown).toBe(20);
   });
+
+  it('ページの handle とカードの UC id+表示名が同じ並びなら、並びは同じ・気持ちと見出し人数も出る', () => {
+    const wrap = {
+      card: {
+        kind: 'video',
+        behavior: {
+          platform: 'youtube',
+          contentKind: 'video',
+          rows: [
+            { id: 'UCaaaaaaaaaaaaaaaaaaaaaa', name: '@Mimi-mc3re', comments: [{ text: '最高' }] },
+            { id: 'UCbbbbbbbbbbbbbbbbbbbbbb', name: '@myura2022-', comments: [{ text: 'やる' }] },
+          ],
+        },
+      },
+      pageSignals: { faces: 2, texts: 2, replies: 0, likes: 0, gifts: 0, authorKeys: ['mimi-mc3re', 'myura2022-'] },
+    };
+    const input = collectPageCaptureGaugeInput({}, wrap);
+    const g = buildPageCaptureGauge(input);
+    expect(g.order.label).toBe('同じ');
+    expect(g.sentiment.drop).toMatch(/前向き/);
+    expect(g.headcount.header).toBe(2);
+    expect(g.headcount.tone).toBe('ok');
+    expect(g.gifts.drop).toContain('このページには無い');
+    const blob = JSON.stringify(input);
+    expect(blob).not.toContain('Mimi');
+    expect(blob).not.toContain('myura');
+    expect(blob).not.toContain('最高');
+  });
+
+  it('ライブは既存の保存件数・会場見出しを使い、比べられない並びは「このサービスには無い」', () => {
+    const input = collectPageCaptureGaugeInput({
+      platform: 'twitch',
+      liveId: 'tw.x.1',
+      storageCount: 370,
+      displayCount: 96,
+      snapshot: { platform: 'twitch', contentKind: 'live' },
+      venueSeatsDiag: { participantCount: 96, seatsShown: 96 },
+    });
+    const g = buildPageCaptureGauge(input);
+    expect(g.text.captured).toBe(370);
+    expect(g.text.shown).toBe(96);
+    expect(g.headcount.header).toBe(96);
+    expect(g.headcount.tone).toBe('ok');
+    expect(g.order.drop).toBe('このサービスには無い');
+    expect(g.gifts.drop).toBe('このサービスには無い');
+    expect(g.sentiment.drop).toBe('このサービスには無い');
+  });
 });
 
 describe('countYtCommentPageSignals', () => {
@@ -148,5 +202,29 @@ describe('countYtCommentPageSignals', () => {
     expect(s.texts).toBe(1);
     expect(s.likes).toBe(1);
     expect(s.authorKeys).toEqual(['alpha', 'beta']);
+  });
+
+  it('金額の無いギフトのプレースホルダは数えない', () => {
+    expect(hasGiftAmountText('')).toBe(false);
+    expect(hasGiftAmountText('¥0')).toBe(false);
+    expect(hasGiftAmountText('￥1,200')).toBe(true);
+    document.body.innerHTML = `
+      <ytd-comment-thread-renderer>
+        <ytd-comment-view-model>
+          <yt-formatted-string id="author-text">@alpha</yt-formatted-string>
+          <yt-attributed-string id="content-text">普通のコメント</yt-attributed-string>
+          <span id="comment-chip-price"></span>
+          <span id="paid-comment-chip" hidden>￥500</span>
+        </ytd-comment-view-model>
+      </ytd-comment-thread-renderer>
+      <ytd-comment-thread-renderer>
+        <ytd-comment-view-model>
+          <yt-formatted-string id="author-text">@beta</yt-formatted-string>
+          <yt-attributed-string id="content-text">スパチャです</yt-attributed-string>
+          <span id="paid-comment-chip" aria-label="スーパーチャット ￥1,200">￥1,200</span>
+        </ytd-comment-view-model>
+      </ytd-comment-thread-renderer>`;
+    const s = countYtCommentPageSignals(document);
+    expect(s.gifts).toBe(1);
   });
 });
