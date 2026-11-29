@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, cpSync, renameSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { compareVersions, copyExtension, snapshot, assertBrowserClosed } from './copy-ext.mjs';
+import { compareVersions, copyExtension, snapshot, assertBrowserClosed, isolatedGitEnvironment } from './copy-ext.mjs';
 import { inspectDeployment } from './verify-deploy.mjs';
 
 const roots = [];
@@ -170,4 +170,12 @@ it('復元前の新版削除が失敗しても旧版の保持先を報告する'
     remove: () => { throw new Error('delete locked'); }
   })).toThrow(`旧版は ${f.destination}.old`);
   expect(diskVersion(`${f.destination}.old`)).toBe('0.1.2262');
+});
+
+
+it('Gitローカル環境だけを除き、認証設定と入力envは保持する', () => {
+  const env = { GIT_DIR: 'caller.git', GIT_NAMESPACE: 'caller', GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'core.bare',
+    GIT_CONFIG_VALUE_0: 'true', GIT_SSH_COMMAND: 'ssh -i private-key', GIT_ASKPASS: 'askpass', PATH: 'bin' };
+  expect(isolatedGitEnvironment(env)).toEqual({ GIT_SSH_COMMAND: env.GIT_SSH_COMMAND, GIT_ASKPASS: 'askpass', PATH: 'bin' });
+  expect(env.GIT_DIR).toBe('caller.git');
 });

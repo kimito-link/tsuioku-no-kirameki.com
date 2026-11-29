@@ -35,7 +35,7 @@ npm run update:ext -- --dest C:/tmp/kirameki-local
 npm run update:ext -- --dest C:/tmp/kirameki-local --watch
 ```
 
-既存のorigin/masterだけをfetchし、取得コミットを隔離worktreeでビルドする。元のブランチ・未コミット変更は変更しない。既存node_modulesをlockfile一致時だけ共有し、依存の自動ダウンロードはしない。既存.envは子ビルドの環境へだけ継承し、ファイル自体は隔離worktreeにも配布先にもコピーしない。ビルド中にmasterが進めば次回やり直す。Chrome使用中なら配布を保留する。自動起動タスクの登録は行わない。
+既存のorigin/masterだけをfetchし、取得コミットを隔離worktreeでビルドする。元のブランチ・未コミット変更は変更しない。Gitフックから起動されても別worktreeへGIT_DIR等を持ち込まないよう、子プロセスのGitローカル環境を分離する(SSH等の認証設定は維持)。既存node_modulesをlockfile一致時だけ共有し、依存の自動ダウンロードはしない。既存.envは子ビルドの環境へだけ継承し、ファイル自体は隔離worktreeにも配布先にもコピーしない。ビルド中にmasterが進めば次回やり直す。Chrome使用中なら配布を保留する。自動起動タスクの登録は行わない。
 
 同版番号の再配布はしない。同版のままソースが進んだ場合は、次のversion bump後に反映する必要がある。`not-newer`は最新版コミットや実行中の版との一致を保証しない。
 

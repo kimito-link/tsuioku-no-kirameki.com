@@ -5,11 +5,11 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { updateOnce } from './update-ext.mjs';
-import { copyExtension } from './copy-ext.mjs';
+import { copyExtension, isolatedGitEnvironment } from './copy-ext.mjs';
 
 const roots = [];
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
-const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: isolatedGitEnvironment() }).trim();
 function fixture() {
   const root = mkdtempSync(join(tmpdir(), 'kirameki-update-test-')); roots.push(root);
   const repository = join(root, 'repo'); mkdirSync(repository);
@@ -80,7 +80,7 @@ it('ビルド中にmasterが進んだら旧版のまま停止する', async () =
   const f = fixture(); let lookups = 0;
   const execute = (command, args, cwd, capture = false) => {
     if (args[0] === 'ls-remote' && ++lookups > 1) return `${'f'.repeat(40)}\trefs/heads/master`;
-    return execFileSync(command, args, { cwd, encoding: 'utf8', stdio: capture ? 'pipe' : ['ignore', 'pipe', 'pipe'] }).trim();
+    return execFileSync(command, args, { cwd, encoding: 'utf8', stdio: capture ? 'pipe' : ['ignore', 'pipe', 'pipe'], env: isolatedGitEnvironment() }).trim();
   };
   await expect(updateOnce({ ...f, execute })).rejects.toThrow('masterが進み');
   expect(JSON.parse(readFileSync(join(f.destination, 'manifest.json'))).version).toBe('0.1.2262');
@@ -105,4 +105,26 @@ it('既存.envを子ビルド環境へ継承し、秘密ファイルを配布し
   expect(readFileSync(join(f.destination, 'dist/env-proof'), 'utf8')).toBe('test-local-setting');
   expect(existsSync(join(f.destination, '.env'))).toBe(false);
   expect(process.env.KIRAMEKI_TEST_SETTING).toBeUndefined();
+}, 20000);
+
+
+it('Git hookの環境を継承しても元リポの設定・履歴を変更しない', async () => {
+  const f = fixture();
+  const vars = { GIT_DIR: join(f.repository, '.git'), GIT_WORK_TREE: f.repository,
+    GIT_INDEX_FILE: join(f.repository, '.git/index'), GIT_CONFIG_COUNT: '1',
+    GIT_CONFIG_KEY_0: 'core.bare', GIT_CONFIG_VALUE_0: 'true' };
+  const saved = Object.fromEntries(Object.keys(vars).map((key) => [key, process.env[key]]));
+  Object.assign(process.env, vars);
+  try {
+    expect((await updateOnce(f)).action).toBe('copied');
+    expect(git(f.repository, 'rev-parse', 'HEAD')).toBe(f.revision);
+    expect(git(f.repository, 'config', 'core.bare')).toBe('false');
+    expect(git(f.repository, 'config', 'user.name')).toBe('Update Test');
+    expect(readFileSync(join(f.repository, 'extension/dist/popup.js'), 'utf8')).toBe('keep-dirty-build');
+    expect(process.env.GIT_DIR).toBe(vars.GIT_DIR);
+  } finally {
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  }
 }, 20000);

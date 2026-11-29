@@ -6,11 +6,11 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { parseEnv } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
-import { assertBrowserClosed, compareVersions, copyExtension, checkSourceFresh } from './copy-ext.mjs';
+import { assertBrowserClosed, compareVersions, copyExtension, checkSourceFresh, isolatedGitEnvironment } from './copy-ext.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 function run(command, args, cwd, capture = false, env = process.env) {
-  const r = spawnSync(command, args, { cwd, encoding: 'utf8', stdio: capture ? 'pipe' : 'inherit', windowsHide: true, env });
+  const r = spawnSync(command, args, { cwd, encoding: 'utf8', stdio: capture ? 'pipe' : 'inherit', windowsHide: true, env: isolatedGitEnvironment(env) });
   if (r.status !== 0) throw new Error(`${command} ${args[0]} に失敗しました(exit=${r.status})`);
   return String(r.stdout || '').trim();
 }

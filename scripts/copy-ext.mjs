@@ -7,6 +7,19 @@ import { createHash } from 'node:crypto';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
+/** Git hookのローカル環境は別repo/worktreeへ持ち込まない。認証設定は保持する。 */
+export function isolatedGitEnvironment(env = process.env) {
+  const clean = { ...env };
+  const local = new Set(['GIT_DIR', 'GIT_COMMON_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE',
+    'GIT_PREFIX', 'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES',
+    'GIT_CONFIG', 'GIT_CONFIG_COUNT', 'GIT_CONFIG_PARAMETERS', 'GIT_GRAFT_FILE',
+    'GIT_IMPLICIT_WORK_TREE', 'GIT_INTERNAL_SUPER_PREFIX', 'GIT_NO_REPLACE_OBJECTS', 'GIT_REPLACE_REF_BASE', 'GIT_NAMESPACE', 'GIT_SHALLOW_FILE']);
+  for (const key of Object.keys(clean)) {
+    if (local.has(key.toUpperCase()) || /^GIT_CONFIG_(KEY|VALUE)_\d+$/i.test(key)) delete clean[key];
+  }
+  return clean;
+}
+
 export function compareVersions(a, b) {
   const pa = String(a).split('.').map(Number);
   const pb = String(b).split('.').map(Number);
@@ -156,7 +169,7 @@ export function copyExtension({ source, destination, isBrowserRunning = browserI
 }
 
 export function checkSourceFresh(root = repoRoot) {
-  const r = spawnSync(process.execPath, [join(root, 'scripts/check-dist-fresh.mjs')], { cwd: root, stdio: 'inherit' });
+  const r = spawnSync(process.execPath, [join(root, 'scripts/check-dist-fresh.mjs')], { cwd: root, stdio: 'inherit', env: isolatedGitEnvironment() });
   if (r.status !== 0) throw new Error('ビルドの鮮度検証に失敗しました。配布しません。');
 }
 
