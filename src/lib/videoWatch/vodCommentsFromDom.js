@@ -22,6 +22,7 @@ import { parseTcMovieCommentDoc, readTcPageInfo } from '../twitcasting/tcPageInf
 import { safeTcImageUrl } from '../twitcasting/tcParse.js';
 import { safeTtImageUrl } from '../tiktok/ttParse.js';
 import { kickSlugOfName } from '../kick/kickChatParse.js';
+import { vodHandleOfId } from './vodHandle.js';
 
 /**
  * @typedef {{
@@ -32,12 +33,43 @@ import { kickSlugOfName } from '../kick/kickChatParse.js';
  *   commentsFound: boolean,
  *   commentsVerified: boolean,
  *   facts?: { commentTotal?: unknown, publishDate?: unknown, length?: unknown, likes?: unknown },
+ *   pageSignals?: VodPageSignals,
  * }} VodDomRead
+ *
+ * v0.1.2280: 詳しい状況の計器(pageCaptureGauge.js)の「画面」の列。ページに描かれている件数だけ(名前は持たない)。
+ *   authorIds は並び比べ用の短い印(ページの新しい順・同じ人は1回)。
+ * @typedef {{ faces: number, texts: number, replies: number, likes: number, gifts: number, authorIds: { kind: 'h', value: string }[] }} VodPageSignals
  */
 
 /** @param {unknown} s */
 function text(s) {
   return String(s || '').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * 計器の「画面」の列(v0.1.2280)。行の並びはページの新しい順にそろえてから渡す。
+ * @param {readonly { id: string, text?: string, replyTo?: string }[]} rowsNewestFirst
+ * @returns {VodPageSignals}
+ */
+function pageSignalsOf(rowsNewestFirst) {
+  const list = Array.isArray(rowsNewestFirst) ? rowsNewestFirst : [];
+  /** @type {{ kind: 'h', value: string }[]} */
+  const authorIds = [];
+  const seen = new Set();
+  let texts = 0;
+  let replies = 0;
+  for (const r of list) {
+    if (text(r?.text)) texts += 1;
+    if (text(r?.replyTo)) replies += 1;
+    const h = vodHandleOfId(r?.id);
+    if (h && !seen.has(h)) {
+      seen.add(h);
+      authorIds.push({ kind: 'h', value: h });
+    }
+  }
+  // 顔は人の数(同じ人の2件目は数えない)。ハンドルの無い人は id で数える
+  const people = new Set(list.map((r) => String(r?.id || '').trim()).filter(Boolean));
+  return { faces: people.size, texts, replies, likes: 0, gifts: 0, authorIds };
 }
 
 /** @param {Document | null | undefined} doc @param {string} prop */
@@ -95,10 +127,12 @@ function viewCountFromLd(video) {
 /**
  * v0.1.2263: 再生チャット(Twitch・Kick)は時刻が DOM に無く postedAtMs が 0。並びは DOM の順(下ほど新しい)なので、
  *   seq(DOM の何番目か)を持たせ、同じ時刻なら seq の大きい(新しい)人を先にする。本文が読めたら comments に載せる(作らない)。
- * @param {readonly { id: string, name: string, avatarUrl?: string, postedAtMs?: number, commentId?: string, seq?: number, text?: string, timeText?: string }[]} rows
+ * v0.1.2280: replyTo(Kick の「〇〇に返信」)も本文と一緒に持つ。commentId があればそれをコメントの id にする
+ *   (ツイキャスは DOM の順の印が無く、同じ人の本文が同じ id になって1件に潰れていた)。
+ * @param {readonly { id: string, name: string, avatarUrl?: string, postedAtMs?: number, commentId?: string, seq?: number, text?: string, timeText?: string, replyTo?: string }[]} rows
  */
 function mergeAuthors(rows) {
-  /** @type {Map<string, { id: string, name: string, avatarUrl: string, postedAtMs: number, commentCount: number, commentId?: string, seq: number, off: number, comments?: { id: string, text: string, timeText: string }[] }>} */
+  /** @type {Map<string, { id: string, name: string, avatarUrl: string, postedAtMs: number, commentCount: number, commentId?: string, seq: number, off: number, comments?: { id: string, text: string, timeText: string, replyTo?: string }[] }>} */
   const byId = new Map();
   for (const row of rows) {
     const id = String(row.id || '').trim();
@@ -107,7 +141,9 @@ function mergeAuthors(rows) {
     const at = Number(row.postedAtMs) > 0 ? Math.floor(Number(row.postedAtMs)) : 0;
     const seq = Number.isFinite(Number(row.seq)) ? Number(row.seq) : -1;
     const body = text(row.text).slice(0, 600);
-    const comment = body ? { id: `${id}#${seq}`, text: body, timeText: text(row.timeText).slice(0, 20) } : null;
+    const replyTo = text(row.replyTo).slice(0, 80);
+    const cid = String(row.commentId || '').trim();
+    const comment = body ? { id: cid ? `${id}#c${cid}` : `${id}#${seq}`, text: body, timeText: text(row.timeText).slice(0, 20), ...(replyTo ? { replyTo } : {}) } : null;
     const off = replayOffsetSec(row.timeText);
     if (!cur) {
       byId.set(id, {
@@ -182,6 +218,20 @@ function chatLineText(el) {
   }
 }
 
+/**
+ * Kick 録画の返信先(v0.1.2280)。実測(2026-11-29 xqc/videos/01a214cb…): 行の頭に名前の button とは別の button があり、
+ *   中が <span class="ml-1"><span>Avn666</span>に返信: <span class="inline">引用</span></span>。最初の span が返信先の名前。無ければ ''。
+ * @param {Element | null | undefined} el
+ */
+function kickReplyToName(el) {
+  try {
+    const head = el?.querySelector('button:not([data-prevent-expand]) span.ml-1 > span:first-child');
+    return text(head?.textContent).replace(/^@/, '').slice(0, 80);
+  } catch {
+    return '';
+  }
+}
+
 /** Kick 録画の行の頭の時刻(実測 span.whitespace-nowrap「00:22」)。無ければ ''
  * @param {Element | null | undefined} el */
 function kickLineTime(el) {
@@ -210,7 +260,7 @@ function vodLineTime(el) {
  * @param {Document | null | undefined} doc
  */
 function parseTcPlayerCommentItems(doc) {
-  /** @type {{ id: string, author: { screenName: string, name: string, profileImage: string }, createdAt: number }[]} */
+  /** @type {{ id: string, author: { screenName: string, name: string, profileImage: string }, createdAt: number, message: string }[]} */
   const rows = [];
   if (!doc || typeof doc.querySelectorAll !== 'function') return rows;
   const items = doc.querySelectorAll('.tw-comment-item');
@@ -233,6 +283,8 @@ function parseTcPlayerCommentItems(doc) {
         profileImage: img,
       },
       createdAt,
+      // v0.1.2280: 本文(実測 .tw-comment-item-comment > span・2026-11-29 movie-843232645)。会場の席・気持ちの色はこれで出る
+      message: text(el.querySelector('.tw-comment-item-comment')?.textContent).slice(0, 600),
     });
   }
   return rows;
@@ -283,12 +335,13 @@ function readTwitchVodReplayChat(doc) {
 
 /**
  * Kick 録画の Chat Replay(描かれた DOM)。人の区別はライブの Kick と同じ kk:@slug。
+ * v0.1.2280: 計器の「画面」の数も一緒に返す。
  * @param {Document | null | undefined} doc
  */
 function readKickVodReplayChat(doc) {
-  /** @type {{ id: string, name: string, avatarUrl?: string, postedAtMs?: number, commentId?: string, seq?: number, text?: string, timeText?: string }[]} */
+  /** @type {{ id: string, name: string, avatarUrl?: string, postedAtMs?: number, commentId?: string, seq?: number, text?: string, timeText?: string, replyTo?: string }[]} */
   const rows = [];
-  if (!doc || typeof doc.querySelectorAll !== 'function') return mergeAuthors(rows);
+  if (!doc || typeof doc.querySelectorAll !== 'function') return { authors: mergeAuthors(rows), pageSignals: pageSignalsOf(rows) };
   const items = doc.querySelectorAll('#chatroom-messages [data-index]');
   for (let i = 0; i < items.length; i += 1) {
     const userEl = items[i].querySelector('button[data-prevent-expand][title]');
@@ -296,9 +349,10 @@ function readKickVodReplayChat(doc) {
     if (!name) continue;
     const slug = kickSlugOfName(name);
     const idx = Number(items[i].getAttribute?.('data-index'));
-    rows.push({ id: slug ? `kk:@${slug}` : `kk:${name}`, name, avatarUrl: '', postedAtMs: 0, seq: Number.isFinite(idx) ? idx : i, text: chatLineText(items[i]), timeText: kickLineTime(items[i]) });
+    rows.push({ id: slug ? `kk:@${slug}` : `kk:${name}`, name, avatarUrl: '', postedAtMs: 0, seq: Number.isFinite(idx) ? idx : i, text: chatLineText(items[i]), timeText: kickLineTime(items[i]), replyTo: kickReplyToName(items[i]) });
   }
-  return mergeAuthors(rows);
+  // Kick の再生チャットは下ほど新しい(実測)。計器は新しい順で数える
+  return { authors: mergeAuthors(rows), pageSignals: pageSignalsOf(rows.slice().reverse()) };
 }
 
 /** @param {Document | null | undefined} doc @param {string} [user] */
@@ -307,7 +361,7 @@ function readTwitcasting(doc, user) {
   const info = doc ? readTcPageInfo(doc, user || '') : { title: '', name: '', stats: {}, viewers: null };
   const parsed = doc ? parseTcMovieCommentDoc(doc) : { rows: [], empty: true };
   const sourceRows = parsed.rows && parsed.rows.length ? parsed.rows : parseTcPlayerCommentItems(doc);
-  const authors = mergeAuthors(sourceRows.map((row) => {
+  const tcRows = sourceRows.map((row, i) => {
     const screen = String(row?.author?.screenName || row?.author?.id || '').trim();
     return {
       id: screen ? `tc:${screen}` : '',
@@ -315,8 +369,14 @@ function readTwitcasting(doc, user) {
       avatarUrl: safeTcImageUrl(row?.author?.profileImage),
       postedAtMs: Number(row?.createdAt) || 0,
       commentId: row?.id != null ? String(row.id) : '',
+      // v0.1.2280: 本文を捨てない(履歴の message・プレイヤーの .tw-comment-item-comment)
+      text: String(row?.message || ''),
+      // 一覧は上ほど新しい。プレイヤーの行にはコメント id が無いので、同じ人の本文が潰れないよう順番を持たせる(下ほど小さい)
+      seq: sourceRows.length - i,
     };
-  }));
+  });
+  // mergeAuthors は「下ほど新しい」と見て本文を前に足すので、古い順にして渡す(同じ人の本文が新しい順になる)
+  const authors = mergeAuthors(tcRows.slice().reverse());
   const title = text(info.title) || og(doc, 'og:title') || text(doc?.title);
   const viewCount = info.stats && Number.isFinite(Number(info.stats.totalViews)) ? Number(info.stats.totalViews) : null;
   return {
@@ -328,6 +388,8 @@ function readTwitcasting(doc, user) {
     authors,
     commentsFound: authors.length > 0,
     commentsVerified: true,
+    // ツイキャスの一覧は上ほど新しい(実測)。その順のまま数える
+    pageSignals: pageSignalsOf(tcRows),
   };
 }
 
@@ -429,6 +491,8 @@ export function readVodWatchDom(doc, page) {
   let commentsVerified = false;
   /** @type {VodDomRead['facts'] | undefined} */
   let facts;
+  /** @type {VodPageSignals | undefined} */
+  let pageSignals;
   if (platform === 'tiktok') {
     authors = readTiktokUnverified(doc);
     const st = tiktokVideoStatsFromDoc(doc, String(page?.videoId || ''));
@@ -437,7 +501,9 @@ export function readVodWatchDom(doc, page) {
     authors = readTwitchVodReplayChat(doc);
     commentsVerified = true;
   } else if (platform === 'kick') {
-    authors = readKickVodReplayChat(doc);
+    const kick = readKickVodReplayChat(doc);
+    authors = kick.authors;
+    pageSignals = kick.pageSignals;
     commentsVerified = authors.length > 0;
   }
   // ABEMA の実測 HTML（2026-11-26・未ログイン）にはコメント投稿者が無かった。
@@ -449,5 +515,6 @@ export function readVodWatchDom(doc, page) {
     commentsFound: authors.length > 0,
     commentsVerified,
     ...(facts ? { facts } : {}),
+    ...(pageSignals ? { pageSignals } : {}),
   };
 }
