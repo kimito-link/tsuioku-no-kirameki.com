@@ -152,3 +152,39 @@ export function venueVideoPageFromUrl(raw) {
   const p = vodWatchPageFromUrl(raw);
   return p && /** @type {readonly string[]} */ (VENUE_VIDEO_PLATFORMS).includes(p.platform) ? p : null;
 }
+
+/**
+ * 録画・動画の鍵(pageKey)から、サービスと動画 id。分からなければ null。
+ * @param {unknown} key
+ * @returns {{ platform: string, videoId: string, pageKey: string, ownerId: string } | null}
+ */
+export function vodIdentityFromPageKey(key) {
+  const k = String(key || '').trim();
+  let m = /^twvod:(\d{5,20})$/.exec(k);
+  if (m) return { platform: 'twitch', videoId: m[1], pageKey: k, ownerId: '' };
+  m = /^kkvod:([^/]+)\/([a-z0-9][a-z0-9-]{4,79})$/i.exec(k);
+  if (m) return { platform: 'kick', videoId: m[2], pageKey: k, ownerId: m[1] };
+  m = /^tcmov:([^/]+)\/(\d{1,20})$/.exec(k);
+  if (m) return { platform: 'twitcasting', videoId: m[2], pageKey: k, ownerId: m[1] };
+  m = /^abep:([a-z0-9][a-z0-9_-]{0,60})$/i.exec(k);
+  if (m) return { platform: 'abema', videoId: m[1], pageKey: k, ownerId: '' };
+  m = /^ttvid:([A-Za-z0-9_.]{2,24})\/(\d{5,30})$/.exec(k);
+  if (m) return { platform: 'tiktok', videoId: m[2], pageKey: k, ownerId: m[1] };
+  return null;
+}
+
+/**
+ * 録画・動画の鍵(pageKey)から、その動画のページの URL。分からなければ ''。
+ * @param {unknown} key
+ * @returns {string}
+ */
+export function vodPageHrefFromPageKey(key) {
+  const p = vodIdentityFromPageKey(key);
+  if (!p) return '';
+  if (p.platform === 'twitch') return `https://www.twitch.tv/videos/${p.videoId}`;
+  if (p.platform === 'kick') return `https://kick.com/${p.ownerId}/videos/${p.videoId}`;
+  if (p.platform === 'twitcasting') return `https://twitcasting.tv/${p.ownerId}/movie/${p.videoId}`;
+  if (p.platform === 'abema') return `https://abema.tv/video/episode/${p.videoId}`;
+  if (p.platform === 'tiktok') return `https://www.tiktok.com/@${p.ownerId}/video/${p.videoId}`;
+  return '';
+}

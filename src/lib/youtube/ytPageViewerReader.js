@@ -15,6 +15,7 @@ import {
   viewCountInInnertube,
   ytLiveFlagsFromPlayerOrInitial,
 } from './ytVideoWatchMeta.js';
+import { readYouTubeHypePoints } from '../videoWatch/videoOfficialMetrics.js';
 
 const VID_RE = /^[A-Za-z0-9_-]{11}$/;
 
@@ -166,6 +167,9 @@ export function startYtPageViewerReader() {
     // v0.1.2263: 動画そのもののいいね(player の microformat.likeCount・正確な整数の文字列)。ytInitialData は探さない
     const likes = String(micro?.likeCount ?? '');
     if (/^\d+$/.test(likes)) root.setAttribute('data-nl-yt-like-count', likes);
+    const hype = readYouTubeHypePoints(document, data, player);
+    if (hype != null) root.setAttribute('data-nl-yt-hype-points', String(hype));
+    else root.removeAttribute('data-nl-yt-hype-points');
     const len = String(player?.videoDetails?.lengthSeconds || '');
     if (/^\d+$/.test(len) && len !== '0') root.setAttribute('data-nl-yt-length-sec', len);
     const fromPlayer = ytLiveFlagsFromPlayerOrInitial(player);
@@ -293,6 +297,7 @@ export function startYtPageViewerReader() {
     root?.removeAttribute('data-nl-yt-publish-date');
     root?.removeAttribute('data-nl-yt-length-sec');
     root?.removeAttribute('data-nl-yt-like-count');
+    root?.removeAttribute('data-nl-yt-hype-points');
     setTimeout(arm, 0);
   });
 }

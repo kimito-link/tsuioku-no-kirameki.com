@@ -254,7 +254,11 @@ try {
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
     const vid = currentVideoId();
-    if (changes?.[KEY_YT_VIDEO_WATCH_CARD]) paintVideoWatchCard(vid);
+    if (changes?.[KEY_YT_VIDEO_WATCH_CARD] || changes?.[KEY_VOD_VIDEO_WATCH_CARD]) {
+      paintVideoWatchCard(vid);
+      // 再生チャットが増えたら、5秒待ちせず会場の席を取り直す
+      try { document.dispatchEvent(new CustomEvent('nlsb-video-board-changed')); } catch { /* 古い DOM でも継続 */ }
+    }
     if (changes?.[KEY_VIEWER_BEHAVIOR_BOARD]) paintViewerBehaviorBoard(vid);
   });
 } catch {

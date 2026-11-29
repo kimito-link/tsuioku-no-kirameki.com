@@ -11,6 +11,7 @@ import { normalizeVideoFacts, videoFactsLineHtml } from './videoFacts.js';
 import { videoCommentRowsForStore } from './videoCommentRows.js';
 import { attachRepliesToPeople, buildViewerBehaviorBoard, viewerBehaviorBoardInnerHtml } from '../viewerBehavior.js';
 import { videoPageWordFor } from '../platform/marketingPlatformPlan.js';
+import { vodHandleOfId } from './vodHandle.js';
 
 export const VOD_VIDEO_WATCH_CARD_TITLE = 'この動画のデータ';
 
@@ -20,6 +21,21 @@ export function vodVideoWatchCardTitle(platform) {
 }
 
 const PLATFORMS = new Set(['twitch', 'kick', 'twitcasting', 'abema', 'tiktok']);
+
+/**
+ * v0.1.2280: 詳しい状況の計器で「このサービスには無い」と書く項目(0件・未取得と書かない)。
+ *   ツイキャスの録画コメントに返信・👍は無い。Kick の再生チャットに👍は無い(返信は「〇〇に返信」がある)。実測 2026-11-29。
+ */
+const CAPTURE_CONCEPTS = Object.freeze(/** @type {Record<string, Readonly<Record<string, boolean>>>} */ ({
+  twitcasting: Object.freeze({ reply: false, likes: false }),
+  kick: Object.freeze({ likes: false }),
+}));
+
+/** 録画の人の id(tc:aqua2207 / kk:@slug)のハンドル(@付き)。それ以外は '' @param {unknown} id */
+function vodHandleOf(id) {
+  const h = vodHandleOfId(id);
+  return h ? `@${h}` : '';
+}
 
 /**
  * @param {{
@@ -33,6 +49,7 @@ const PLATFORMS = new Set(['twitch', 'kick', 'twitcasting', 'abema', 'tiktok']);
  *   videoAuthors?: readonly any[],
  *   videoComments?: readonly any[],
  *   facts?: { commentTotal?: unknown, publishDate?: unknown, length?: unknown },
+ *   pageSignals?: any,
  *   nowMs?: number,
  * }} input
  */
@@ -49,6 +66,8 @@ export function buildVodVideoWatchCardModel(input) {
   const visiblePeople = attachRepliesToPeople(authors.map((a) => ({
     id: String(a?.id || a?.userId || a?.channelId || '').trim(),
     name: String(a?.name || '').trim(),
+    // v0.1.2280: ツイキャス・Kick の録画はハンドル(@screen / @slug)が分かる。計器の並び比べと詳細に使う
+    ...(platform === 'twitcasting' || platform === 'kick' ? (vodHandleOf(a?.id) ? { handle: vodHandleOf(a?.id) } : {}) : {}),
     avatarUrl: String(a?.avatarUrl || '').trim(),
     commentCount: Number(a?.commentCount) > 0 ? Math.floor(Number(a.commentCount)) : 1,
     giftCount: a?.giftCount,
@@ -90,6 +109,9 @@ export function buildVodVideoWatchCardModel(input) {
     recordedSummary,
     facts: normalizeVideoFacts(src.facts),
     behavior,
+    // v0.1.2280: 計器(pageCaptureGauge.js)の「画面」の列と、このサービスに無い項目
+    ...(src.pageSignals && typeof src.pageSignals === 'object' && (platform === 'twitcasting' || platform === 'kick') ? { pageSignals: src.pageSignals } : {}),
+    ...(CAPTURE_CONCEPTS[platform] ? { captureConcepts: CAPTURE_CONCEPTS[platform] } : {}),
     // v0.1.2263: 会場が読む行(YouTube の動画のカードと同じ形・videoCommentRows.js)。読めた本文だけ
     videoRows: videoCommentRowsForStore(vodCommentsInPageOrder(authors), {
       videoId: String(src.pageKey || src.videoId || '').trim(),
@@ -123,6 +145,8 @@ export function vodCommentsInPageOrder(authors) {
         name: String(a?.name || '').trim(),
         avatarUrl: String(a?.avatarUrl || '').trim(),
         postedAtMs: Number(a?.postedAtMs) > 0 ? Math.floor(Number(a.postedAtMs)) : 0,
+        ...(c?.replyToName ? { replyToName: String(c.replyToName), replyLevel: 1, parentId: String(c.parentId || '') } : {}),
+        ...(c?.paid || c?.giftName ? { paid: true, giftName: String(c.giftName || ''), amount: Number(c.amount) > 0 ? Number(c.amount) : 0 } : {}),
       });
     }
   }

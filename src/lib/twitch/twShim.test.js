@@ -5,6 +5,7 @@ import {
   ytChannelUrlForNumericUid,
   watchUrlForStreamKey,
   isWatchLikeTabUrl,
+  streamKeyForWatchUrl,
   pseudoLvForVideoId,
 } from '../../../extension-youtube/src/ytNicoShim.js';
 import { parseTwChatLine } from './twIrcParse.js';
@@ -42,6 +43,9 @@ describe('Twitch の記録 → ニコ生版の画面(ytNicoShim)', () => {
     expect(isWatchLikeTabUrl('https://www.twitch.tv/kimito_link')).toBe(true);
     expect(isWatchLikeTabUrl('https://www.twitch.tv/directory')).toBe(false);
     expect(isWatchLikeTabUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ')).toBe(true);
+    expect(isWatchLikeTabUrl('https://www.twitch.tv/videos/2940252213')).toBe(true);
+    expect(streamKeyForWatchUrl('https://www.twitch.tv/videos/2940252213')).toBe('twvod:2940252213');
+    expect(watchUrlForStreamKey('twvod:2940252213')).toBe('https://www.twitch.tv/videos/2940252213');
     expect(watchUrlForStreamKey('tw.kimito_link.1')).toBe('https://www.twitch.tv/kimito_link');
     expect(watchUrlForStreamKey('dQw4w9WgXcQ')).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
   });

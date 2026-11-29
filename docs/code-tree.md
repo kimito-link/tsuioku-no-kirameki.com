@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 16 / 1417 件
+## ⚠️ 役割コメントが無いソース 16 / 1416 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1205,7 +1205,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (2819)
+- 📁 **src/** (2818)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1570,7 +1570,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2479)
+  - 📁 **lib/** (2478)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1632,15 +1632,12 @@
       - `mxParse.js` — ミクチャ(mixch.tv)の配信・コメント・ギフトを、YouTube 版の記録と同じ形にする(純関数)
       - `mxParse.test.js`
       - `mxSendPath.wiring.test.js`
-    - 📁 **niconico/** (11)
+    - 📁 **niconico/** (8)
       - 📁 **fixtures/** (2)
         - 📁 **real-dom/** (2)
           - `README.md`
           - `sm9.jsonld.json`
       - `nicoChannelCommenterIndex.js` — 【層】L0 判定層(純粋関数・I/O禁止)
-      - `nicoVideoComments.js` — 【層】L0 判定層(純粋関数・I/O禁止)
-      - `nicoVideoComments.test.js`
-      - `nicoVideoVenueHtml.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchCard.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchCard.test.js`
       - `nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1736,12 +1733,13 @@
       - `twIrcParse.test.js`
       - `twShim.test.js`
       - `twStreamKey.js` — Twitch の「配信キー」(YouTube 版の videoId の位置に入る文字列)の作り方と読み方(純関数)
-    - 📁 **videoWatch/** (24)
+    - 📁 **videoWatch/** (26)
       - 📁 **fixtures/** (2)
         - `twitcasting-movie-843232645-comment-items.slim.html`
         - `twitch-vod-2940252213-replay-chat.slim.html`
       - `kickVodLiveIcons2260.test.js`
       - `kickVodReplay2247.test.js`
+      - `tcKickVodParity2280.test.js`
       - `twVodLiveIcons.js` — v0.1.2253: Twitch の録画チャットには顔の画像が無い(実測 DOM)。ライブの Twitch でこの PC が覚えた顔
       - `twVodLiveIcons2253.test.js`
       - `venueVideoPages2263.test.js`
@@ -1760,6 +1758,7 @@
       - `videoWatchCard.test.js`
       - `vodCommentsFromDom.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `vodCommentsFromDom.test.js`
+      - `vodHandle.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `vodWatchUrl.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `vodWatchUrl.test.js`
     - 📁 **whowatch/** (2)

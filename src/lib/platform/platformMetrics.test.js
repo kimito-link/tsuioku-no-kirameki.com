@@ -134,6 +134,25 @@ describe('venueItemsForPlatform', () => {
     expect(vod.find((i) => i.key === 'concurrent').unit).toBe('回');
   });
 
+  it('動画の会場帯は公式の高評価とハイプポイントを、サービス名の分岐なしで出す', () => {
+    const yt = venueItemsForPlatform('youtube', {
+      records: { text: '0', isPlaceholder: false },
+      concurrent: { text: '—', isPlaceholder: true },
+      streamAge: { text: '—', isPlaceholder: true },
+      facts: { contentKind: 'video', platform: 'youtube', viewCount: 12345, likes: 10, hypeCount: 3200 },
+    });
+    expect(yt.find((i) => i.key === 'likes')).toMatchObject({ label: '高評価', text: '10' });
+    expect(yt.find((i) => i.key === 'hype')).toMatchObject({ label: 'ハイプポイント', text: '3,200' });
+    const tw = venueItemsForPlatform('twitch', {
+      records: { text: '0', isPlaceholder: false },
+      concurrent: { text: '—', isPlaceholder: true },
+      streamAge: { text: '—', isPlaceholder: true },
+      facts: { contentKind: 'video', platform: 'twitch', viewCount: 9, likes: 10, hypeCount: 3 },
+    });
+    expect(tw.find((i) => i.key === 'likes')).toBeUndefined();
+    expect(tw.find((i) => i.key === 'hype')).toBeUndefined();
+  });
+
   it('公式の視聴者数が無いとき、推定の ~ は出さない', () => {
 
     const items = venueItemsForPlatform('youtube', bag({ viewers: null }));

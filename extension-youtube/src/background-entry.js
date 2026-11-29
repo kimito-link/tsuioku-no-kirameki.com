@@ -1468,6 +1468,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
             typeof payload.concurrentViewers === 'number' ? payload.concurrentViewers : undefined,
           slotViewCount: typeof payload.slotViewCount === 'number' ? payload.slotViewCount : undefined,
           slotCommentCount: typeof payload.slotCommentCount === 'number' ? payload.slotCommentCount : undefined,
+          slotLikeCount: typeof payload.slotLikeCount === 'number' ? payload.slotLikeCount : undefined,
+          slotHypeCount: typeof payload.slotHypeCount === 'number' ? payload.slotHypeCount : undefined,
           isLive: payload.isLive === true ? true : payload.isLive === false ? false : undefined,
           isLiveContent: payload.isLiveContent === true ? true : payload.isLiveContent === false ? false : undefined,
           // そのサービス特有の公式の数字(イベント順位など)。付いていないときは前のまま(src/lib/platform/platformStats.js)
@@ -1531,6 +1533,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
             publishDate: typeof payload.slotPublishDate === 'string' ? payload.slotPublishDate : '',
             length: typeof payload.slotLengthSec === 'number' ? payload.slotLengthSec : null,
             likes: typeof payload.slotLikeCount === 'number' ? payload.slotLikeCount : null,
+            hype: typeof payload.slotHypeCount === 'number' ? payload.slotHypeCount : null,
           },
           videoAuthors: Array.isArray(payload.videoAuthors) ? payload.videoAuthors : [],
           videoComments: Array.isArray(payload.videoComments) ? payload.videoComments : [],

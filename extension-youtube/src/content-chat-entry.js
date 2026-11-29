@@ -749,6 +749,8 @@ function setupWatchPageMetaObserver() {
         ...(contentKind === 'video' && !kindIsStale && /^\d+$/.test(String(root?.getAttribute('data-nl-yt-like-count') || ''))
           ? { slotLikeCount: Number(root?.getAttribute('data-nl-yt-like-count')) } : {}),
       },
+        ...(contentKind === 'video' && !kindIsStale && /^\d+$/.test(String(root?.getAttribute('data-nl-yt-hype-points') || ''))
+          ? { slotHypeCount: Number(root?.getAttribute('data-nl-yt-hype-points')) } : {}),
     });
     if (viewers === null) saveViewerProbe();
   };

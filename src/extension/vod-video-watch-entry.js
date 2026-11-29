@@ -5,7 +5,7 @@
  */
 import { KEY_VOD_VIDEO_WATCH_CARD } from '../lib/storageKeys.js';
 import { isVodVideoWatchUrl, vodWatchPageFromUrl, venueVideoPageFromUrl } from '../lib/videoWatch/vodWatchUrl.js';
-import { readVodWatchDom } from '../lib/videoWatch/vodCommentsFromDom.js';
+import { readVodWatchDom, countTwitchVodPageSignals } from '../lib/videoWatch/vodCommentsFromDom.js';
 import { buildVodVideoWatchCardModel } from '../lib/videoWatch/videoWatchCard.js';
 import { videoIdentityFromUrl } from '../lib/videoWatch/videoIdentity.js';
 import { vodLiveIconsKeyForPlatform, fillVodAvatarsFromLiveIcons } from '../lib/videoWatch/twVodLiveIcons.js';
@@ -71,16 +71,19 @@ function refresh() {
     ownerName: read.ownerName,
     videoAuthors: read.authors,
     facts: read.facts,
+    pageSignals: read.pageSignals,
     nowMs: Date.now(),
   });
   // v0.1.2263: 読めた本文の数と先頭の人も見る(本文が後から描かれたときにカードを書き直す)
   const textN = read.authors.reduce((n, a) => n + (Array.isArray(/** @type {any} */ (a).comments) ? /** @type {any} */ (a).comments.length : 0), 0);
-  const sig = `${key}:${card ? (card.videoAuthorCount || 0) : 0}:${card?.title || ''}:${card?.viewCountText || ''}:${tw ? tw.filled : 0}:${textN}:${read.authors[0]?.id || ''}`;
+  const ps = read.pageSignals;
+  const sig = `${ps ? `${ps.faces}/${ps.texts}/${ps.replies}:` : ''}${key}:${card ? (card.videoAuthorCount || 0) : 0}:${card?.title || ''}:${card?.viewCountText || ''}:${tw ? tw.filled : 0}:${textN}:${read.authors[0]?.id || ''}`;
   if (sig === lastSig) return;
   lastSig = sig;
+  const pageSignals = page.platform === 'twitch' ? countTwitchVodPageSignals(document) : read.pageSignals;
   try {
     void chrome.storage.local.set({
-      [KEY_VOD_VIDEO_WATCH_CARD]: { videoId: key, at: Date.now(), card },
+      [KEY_VOD_VIDEO_WATCH_CARD]: { videoId: key, at: Date.now(), card, ...(pageSignals ? { pageSignals } : {}) },
     });
   } catch {
     /* 横の欄が読めなくても会場は隠す */
@@ -136,9 +139,12 @@ function refresh() {
         if (isVodVideoWatchUrl(String(location.href || ''))) refresh();
       }
       if (area !== 'local' || !changes?.[KEY_VOD_VIDEO_WATCH_CARD]) return;
-      // 別のタブの録画カードが書かれても、このページがライブなら会場は隠さない
-      if (!isVodVideoWatchUrl(String(location.href || ''))) return;
-      hideVenueModeForVideoPage(true);
+      const href = String(location.href || '');
+      // 別のタブの録画カードが書かれても、このページがライブなら会場は隠さない。
+      // v0.1.2263 以降、Twitch・Kick・ツイキャス・TikTok の録画は会場を出すので、書いたカードで隠さない。
+      // ABEMA の見逃しだけ、今までどおり隠す。
+      if (!isVodVideoWatchUrl(href)) return;
+      hideVenueModeForVideoPage(!venueVideoPageFromUrl(href));
     });
   } catch {
     /* 監視できなくても初回で隠す */

@@ -53,6 +53,8 @@ describe.each(PAGES)('%s の録画・動画のページ', (platform, url, wantKe
 
   it('帯は 再生・コメント だけ(動画のカードの数・記録や経過は出さない)', () => {
     const snap = ytSummaryToNicoSnapshot({ contentKind: 'video', isLive: false }, key, '', {}, wrap);
+    expect(snap.platform).toBe(platform);
+    expect(snap.contentKind).toBe('video');
     expect(snap.platformFacts.contentKind).toBe('video');
     const items = venueItemsForPlatform(platform, bag(snap.platformFacts));
     expect(items?.map((it) => `${it.label} ${it.text}${it.unit}`)).toEqual(['再生 4,321回', 'コメント 77件']);

@@ -182,3 +182,29 @@ describe('#4 読めない・空のときも 5 秒に 1 回しか読まない', (
     spy.mockRestore();
   });
 });
+
+describe('v0.1.2281 カード増加ですぐ取り直す', () => {
+  it('読み取り中にカードが増えたら、終わったあと間隔を待たずに取り直す', async () => {
+    let resolve;
+    let cur = board([{ id: 'UC1', name: '@a', comments: ['hi'] }]);
+    const getVideoBoard = vi.fn(() => new Promise((r) => { resolve = r; }));
+    const t = setup({ getVideoBoard });
+    const spy = vi.spyOn(Date, 'now');
+    spy.mockReturnValue(NOW);
+    t.grid.sync('video');
+    await flush(); // 読み取りが始まってから
+    expect(getVideoBoard).toHaveBeenCalledTimes(1);
+    cur = board([
+      { id: 'UC1', name: '@a', comments: ['hi'] },
+      { id: 'UC2', name: '@b', comments: ['yo'] },
+    ]);
+    document.dispatchEvent(new CustomEvent('nlsb-video-board-changed'));
+    expect(getVideoBoard).toHaveBeenCalledTimes(1);
+    resolve(board([{ id: 'UC1', name: '@a', comments: ['hi'] }]));
+    getVideoBoard.mockImplementation(async () => cur);
+    for (let i = 0; i < 20; i += 1) await Promise.resolve();
+    expect(getVideoBoard).toHaveBeenCalledTimes(2);
+    expect(t.grid.seatCount()).toBe(2);
+    spy.mockRestore();
+  });
+});

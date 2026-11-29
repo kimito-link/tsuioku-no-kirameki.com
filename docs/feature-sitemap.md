@@ -367,7 +367,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 327</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 326</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -550,7 +550,6 @@
 - `src/lib/nameplateToggleFinder.js` — ニコ生公式の「なふだを表示」トグルを見つける(純関数)。
 - `src/lib/nicoadCelebrationKey.js` — ニコ広/ギフトのシステムコメント演出を「同じコメントで二度光らせない」ための
 - `src/lib/nicoAnonymousDisplay.js` — ニコ生の匿名ユーザーID（a: で始まる内部ID）向けの表示補完。
-- `src/lib/niconico/nicoVideoVenueHtml.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/nicoUserPage.js` — 汎用: ニコ生ユーザーの公開ページ URL / 表示名 を作る純関数。
 - `src/lib/nicoUserProfilePage.js` — www.nicovideo.jp/user/<id> のプロフィールページに表示されている
 - `src/lib/northStarLaneDom.js` — 北極星レーン(公式値レーン)の body へ mirrorHtml を sanitize して流し込むコア。
@@ -1496,7 +1495,6 @@
 - `src/lib/nameplateToggleBoot.js` — ①POP の「なふだ」ボタンを配線する(副作用モジュール)。
 - `src/lib/nicoCommentPanelAssetLauncher.js` — ニコ生 watch のコメント欄付近から「ギフト / アイテム / スタンプ」等の起動ボタンを推定する。
 - `src/lib/nicoEngineBoot.js` — 【層】L0 判定層(純粋関数・I/O禁止)
-- `src/lib/niconico/nicoVideoComments.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/niconico/nicoVideoWatchCard.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/niconico/nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/noActiveWatchDecision.js` — 「実質アクティブな watch が無い」＝画面を空にするか、を決める純関数(v0.1.1313)。
@@ -1615,6 +1613,7 @@
 - `src/lib/videoWatch/videoPanelRoute.js` — 横の欄の外枠(sidepanel-iframe-boot-entry.js)が、録画・通常動画のページで中身を付け替えるかを決める純関数。v0.1.2244
 - `src/lib/videoWatch/videoWatchCard.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/vodCommentsFromDom.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/videoWatch/vodHandle.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/vodWatchUrl.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/viewerBehavior.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/viewerBehaviorMatch.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1672,7 +1671,8 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (7版)
+### 💾 記録件数 (8版)
+- `v0.1.2280` 2026-11-29 — ツイキャスの録画とKickの録画で、本文と返信先を読む
 - `v0.1.2276` 2026-11-29 — 計器に出ている気持ちの色を通す
 - `v0.1.2275` 2026-11-29 — 計器の取り違えと見出し人数を直す
 - `v0.1.2274` 2026-11-29 — 詳しい状況の取り込み計器を正しく
@@ -1691,7 +1691,7 @@
 - `v0.1.2264` 2026-11-27 — マーケHTMLを、運営者が知りたい順にした
 
 ### 🏟 会場・席 (16版)
-- `v0.1.2280` 2026-11-29 — ニコニコ動画のページを YouTube の動画と同じ見え方に
+- `v0.1.2280` 2026-11-29 — ツイキャスの録画とKickの録画で、本文と返信先を読む
 - `v0.1.2279` 2026-11-29 — 会場の空気の文字を読みやすくする
 - `v0.1.2278` 2026-11-29 — 気持ちの色を温度の帯で出す
 - `v0.1.2277` 2026-11-29 — 計器の未取得と0件と無いを分ける
@@ -1709,14 +1709,13 @@
 - `v0.1.2263` 2026-11-27 — 動画ページで、顔を新しい順に並べ、タップで書いたことを出す
 
 ### 🎈 吹き出し (5版)
-- `v0.1.2280` 2026-11-29 — ニコニコ動画のページを YouTube の動画と同じ見え方に
+- `v0.1.2280` 2026-11-29 — ツイキャスの録画とKickの録画で、本文と返信先を読む
 - `v0.1.2278` 2026-11-29 — 気持ちの色を温度の帯で出す
 - `v0.1.2272` 2026-11-29 — コメントの下に返信先・👍・ギフトを小さく
 - `v0.1.2271` 2026-11-29 — 会場の動画の席を、ライブ切替と同名の人で正しく
 - `v0.1.2270` 2026-11-29 — 会場モードの動画で、全員の吹き出しを最初から出す
 
-### 🎁 ギフト (9版)
-- `v0.1.2280` 2026-11-29 — ニコニコ動画のページを YouTube の動画と同じ見え方に
+### 🎁 ギフト (8版)
 - `v0.1.2278` 2026-11-29 — 気持ちの色を温度の帯で出す
 - `v0.1.2275` 2026-11-29 — 計器の取り違えと見出し人数を直す
 - `v0.1.2274` 2026-11-29 — 詳しい状況の取り込み計器を正しく

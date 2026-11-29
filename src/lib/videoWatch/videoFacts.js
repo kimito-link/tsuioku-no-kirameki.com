@@ -52,14 +52,15 @@ export function videoPublishedText(v) {
 
 /**
  * likes は動画そのもののいいね(正確な数: YouTube の player の likeCount・TikTok の diggCount だけ)。
- * @param {{ commentTotal?: unknown, publishDate?: unknown, length?: unknown, likes?: unknown }} src
- * @returns {{ likes: number | null, commentTotal: number | null, publishedText: string, lengthText: string }}
+ * @param {{ commentTotal?: unknown, publishDate?: unknown, length?: unknown, likes?: unknown, hype?: unknown }} src
+ * @returns {{ likes: number | null, hype: number | null, commentTotal: number | null, publishedText: string, lengthText: string }}
  */
 export function normalizeVideoFacts(src) {
   const s = src && typeof src === 'object' ? src : {};
   const sec = videoLengthSeconds(s.length);
   return {
     likes: videoMetricCount(s.likes),
+    hype: videoMetricCount(s.hype),
     commentTotal: videoMetricCount(s.commentTotal),
     publishedText: videoPublishedText(s.publishDate),
     lengthText: sec != null ? lengthText(sec) : '',
@@ -68,13 +69,14 @@ export function normalizeVideoFacts(src) {
 
 /**
  * 「コメント 2,506 件 ・ 投稿 2026/11/13 ・ 長さ 12:34」。どれも無ければ ''。
- * @param {{ likes?: number | null, commentTotal?: number | null, publishedText?: string, lengthText?: string } | null | undefined} facts
+ * @param {{ likes?: number | null, hype?: number | null, commentTotal?: number | null, publishedText?: string, lengthText?: string } | null | undefined} facts
  * @returns {string} HTML(エスケープ済み)
  */
 export function videoFactsLineHtml(facts) {
   const f = facts || {};
   const parts = [];
-  if (f.likes != null) parts.push(`いいね ${Number(f.likes).toLocaleString('ja-JP')}`);
+  if (f.likes != null) parts.push(`高評価 ${Number(f.likes).toLocaleString('ja-JP')}`);
+  if (f.hype != null) parts.push(`ハイプポイント ${Number(f.hype).toLocaleString('ja-JP')}`);
   if (f.commentTotal != null) parts.push(`コメント ${Number(f.commentTotal).toLocaleString('ja-JP')} 件`);
   if (f.publishedText) parts.push(`投稿 ${f.publishedText}`);
   if (f.lengthText) parts.push(`長さ ${f.lengthText}`);
