@@ -65,8 +65,11 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
   .nlsb-vgrid .nlsb-vgrid-bubble[data-sentiment='neutral'] { border-color: rgba(20, 29, 42, 0.16); }
   .nlsb-vgrid .nlsb-vgrid-bubble[data-sentiment='negative'] { border-color: #b8bcc2; }
   .nlsb-vgrid .nlsb-vgrid-mood {
-    display: flex; flex-direction: column; gap: 4px;
-    margin: 0 2px 8px;
+    display: flex; flex-direction: column; gap: 6px;
+    margin: 0 0 8px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: rgba(14, 19, 27, 0.82);
   }
   .nlsb-vgrid .nlsb-vgrid-mood-strip {
     display: flex; gap: 2px; height: 8px;
@@ -75,10 +78,12 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
   }
   .nlsb-vgrid .nlsb-vgrid-mood-strip span { flex: 1; min-width: 0; }
   .nlsb-vgrid .nlsb-vgrid-mood-label {
-    display: flex; justify-content: space-between; gap: 8px;
+    display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
     color: #ffd88a; font-size: 10px; font-weight: 700;
+    line-height: 1.4;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
   }
-  .nlsb-vgrid .nlsb-vgrid-mood-label .sub { color: rgba(255, 216, 138, 0.72); font-weight: 600; }
+  .nlsb-vgrid .nlsb-vgrid-mood-label .sub { color: #ffe7b0; font-weight: 700; }
   .nlsb-vgrid .nlsb-vgrid-bubble[data-emotion] {
     border-width: 2px;
     padding-left: 22px;
