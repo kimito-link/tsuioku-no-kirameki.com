@@ -1290,5 +1290,17 @@ export function videoVenueItems(facts) {
       title: 'ページに出ている公式のハイプポイントです（このPCの記録ではありません）。',
     });
   }
+  const bookmarkN = officialMetricValue(official.bookmarks);
+  if (bookmarkN != null) {
+    items.push({
+      key: 'bookmarks',
+      label: OFFICIAL_METRIC_LABELS.bookmarks,
+      text: formatInt(bookmarkN),
+      unit: OFFICIAL_METRIC_UNITS.bookmarks,
+      isPlaceholder: false,
+      face: '',
+      title: 'ページに出ている公式のマイリストです（このPCの記録ではありません）。',
+    });
+  }
   return items;
 }

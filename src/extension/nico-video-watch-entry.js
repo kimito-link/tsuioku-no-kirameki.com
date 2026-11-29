@@ -10,12 +10,14 @@ import {
   parseNicoVideoWatchMeta,
   viewCountFromNicoJsonLd,
   unpackNicoVideoCommentersAttr,
-  nicoVideoCommentersFromDomRoot,
   mergeNicoVideoCommenters,
+  watchRootFromNicoCountAttr,
+  NICO_VIDEO_COUNT_ATTR,
 } from '../lib/niconico/nicoVideoWatchMeta.js';
 import { applyNicoCommentsToChannelIndex, peopleInNicoChannelCommenterIndex } from '../lib/niconico/nicoChannelCommenterIndex.js';
 import { buildNicoVideoWatchCardModel, nicoVideoWatchCardInnerHtml } from '../lib/niconico/nicoVideoWatchCard.js';
 import { videoIdentityFromUrl } from '../lib/videoWatch/videoIdentity.js';
+import { unpackNicoVideoCommentRows, unpackNicoVideoSupport, nicoVideoPeopleAndComments } from '../lib/niconico/nicoVideoComments.js';
 
 /** 横の欄(viewerBehaviorBoardPaint.js)が既存の見回りで送る「読み直して」の合図 */
 const VIDEO_WATCH_REREAD_MESSAGE = 'NLS_VIDEO_WATCH_REREAD';
@@ -43,8 +45,10 @@ function readServerResponse() {
   try {
     const el = document.querySelector('meta[name="server-response"]');
     const raw = el?.getAttribute('content') || '';
-    if (!raw) return null;
-    return JSON.parse(unescapeMetaContent(raw));
+    if (raw) return JSON.parse(unescapeMetaContent(raw));
+  } catch { /* meta が水和で消えたあとは、開始時に残した属性を使う */ }
+  try {
+    return watchRootFromNicoCountAttr(document.documentElement?.getAttribute(NICO_VIDEO_COUNT_ATTR));
   } catch {
     return null;
   }
@@ -81,16 +85,36 @@ function readPageMeta(videoId) {
   return meta;
 }
 
+/** @param {() => (string | null | undefined)} read */
+function readAttr(read) {
+  try {
+    return read() || '';
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * v0.1.2280: ページが自分で読んだコメント(本文・再生位置・ニコる)とギフト・ニコニ広告から、人とコメント1件ずつ。
+ *   本文の属性がまだ無い古いページ(前の版の page-intercept)は、今までどおり投稿者だけ。
+ *   ★ページ全体の /user/ リンク(おすすめ動画の投稿者・貢献者のバナーなど)は、コメントした人ではないので使わない
+ *   (0.1.2279 実機 sm9: おすすめ動画の投稿者 80 人が「コメントした人」に並んでいた)。
+ */
 function readVisibleCommenters() {
+  const rows = unpackNicoVideoCommentRows(readAttr(() => document.documentElement?.getAttribute('data-nlsb-nico-video-comments')));
+  const support = unpackNicoVideoSupport(readAttr(() => document.documentElement?.getAttribute('data-nlsb-nico-video-support')));
+  if (rows.length || support.gifts.length || support.supporters.length) {
+    const both = nicoVideoPeopleAndComments({ rows, support, nowMs: Date.now() });
+    return { authors: both.authors, comments: both.comments, totalGiftPoint: support.totalGiftPoint };
+  }
   /** @type {any} */
   let fromAttr = [];
   try {
-    fromAttr = unpackNicoVideoCommentersAttr(document.documentElement?.getAttribute('data-nlsb-nico-video-commenters') || '');
+    fromAttr = unpackNicoVideoCommentersAttr(readAttr(() => document.documentElement?.getAttribute('data-nlsb-nico-video-commenters')));
   } catch {
     fromAttr = [];
   }
-  const fromDom = nicoVideoCommentersFromDomRoot(document);
-  return mergeNicoVideoCommenters(fromAttr, fromDom);
+  return { authors: mergeNicoVideoCommenters(fromAttr), comments: [], totalGiftPoint: null };
 }
 
 /**
@@ -127,7 +151,8 @@ function rememberVideoCommenters(ownerId, videoId, authors) {
   }
   const fresh = list.filter((a) => {
     const id = String(a?.userId || '').trim();
-    if (!id || rememberedIds.has(id)) return false;
+    // ギフト・ニコニ広告だけで id が読めなかった人(gift:名前 / sup:名前)は索引に入れない
+    if (!id || /^(?:gift|sup):/.test(id) || rememberedIds.has(id)) return false;
     rememberedIds.add(id);
     return true;
   });
@@ -159,7 +184,8 @@ function refresh() {
     return;
   }
   const meta = readPageMeta(videoId);
-  const authors = readVisibleCommenters();
+  const read = readVisibleCommenters();
+  const authors = read.authors;
   void (async () => {
     try {
       const bag = await chrome.storage.local.get(KEY_NICO_CHANNEL_COMMENTERS);
@@ -177,13 +203,15 @@ function refresh() {
         ownerName: meta.ownerName,
         recorded: { streamCount, itemCount },
         videoAuthors: authors,
+        videoComments: read.comments,
+        totalGiftPoint: read.totalGiftPoint,
         facts: meta.facts,
         livePeople,
         historyReady: streamCount > 0 || histCount > 0,
         nowMs: Date.now(),
       });
       const html = nicoVideoWatchCardInnerHtml(card);
-      const sig = `${videoId}:${html.length}:${authors.length}:${card.viewCountText}:${histCount}`;
+      const sig = `${videoId}:${html.length}:${authors.length}:${read.comments.length}:${card.viewCountText}:${histCount}`;
       paintHtml('');
       // 中身が変わったときだけ書く(クリックや読み直しの合図のたびに横の欄を塗り直させない)
       if (sig !== lastPaintSig) {

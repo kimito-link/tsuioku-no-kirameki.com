@@ -27,6 +27,7 @@ import { OFFICIAL_METRIC_LABELS } from './videoWatch/videoOfficialMetrics.js';
  *   headcount: { header: number|null, capturedAuthors: number|null, drop: string, tone: 'ok'|'warn'|'' },
  *   officialLikes?: PageCaptureStage,
  *   officialHype?: PageCaptureStage,
+ *   officialBookmarks?: PageCaptureStage,
  *   sig: string,
  *   empty: boolean,
  * }} PageCaptureGauge */
@@ -262,6 +263,7 @@ export function buildPageCaptureGauge(input) {
   const gifts = { page: numOrNull(giftsIn.page), captured: numOrNull(giftsIn.captured), shown: numOrNull(giftsIn.shown), ...giftsDrop };
   const officialLikes = contentKind === 'video' ? officialStage(OFFICIAL_METRIC_LABELS.likes, src.officialLikes, 'このサービスに動画の高評価は無い') : undefined;
   const officialHype = contentKind === 'video' ? officialStage(OFFICIAL_METRIC_LABELS.hype, src.officialHype, 'このサービスにハイプポイントは無い') : undefined;
+  const officialBookmarks = contentKind === 'video' ? officialStage(OFFICIAL_METRIC_LABELS.bookmarks, src.officialBookmarks, 'このサービスに動画のマイリストは無い') : undefined;
 
   const empty = [faces.page, faces.captured, faces.shown, text.page, text.captured, text.shown, header, capturedAuthors].every((n) => n == null || n === 0);
 
@@ -295,6 +297,7 @@ export function buildPageCaptureGauge(input) {
     header, capturedAuthors, head.drop, head.tone,
     officialLikes && officialLikes.page, officialLikes && officialLikes.drop,
     officialHype && officialHype.page, officialHype && officialHype.drop,
+    officialBookmarks && officialBookmarks.page, officialBookmarks && officialBookmarks.drop,
   ].join('|');
 
   return {
@@ -302,6 +305,7 @@ export function buildPageCaptureGauge(input) {
     faces, order, text, reply, likes, gifts, sentiment, headcount: head,
     ...(officialLikes ? { officialLikes } : {}),
     ...(officialHype ? { officialHype } : {}),
+    ...(officialBookmarks ? { officialBookmarks } : {}),
     sig, empty,
   };
 }
@@ -345,6 +349,7 @@ export function pageCaptureGaugeInnerHtml(gauge) {
     row('👍', gauge.likes) + row('ギフト', gauge.gifts) + sentRow + headRow +
     (gauge.officialLikes ? row(OFFICIAL_METRIC_LABELS.likes, gauge.officialLikes) : '') +
     (gauge.officialHype ? row(OFFICIAL_METRIC_LABELS.hype, gauge.officialHype) : '') +
+    (gauge.officialBookmarks ? row(OFFICIAL_METRIC_LABELS.bookmarks, gauge.officialBookmarks) : '') +
     `</tbody></table>` +
     `<p class="nl-page-gauge__foot">このPCの中だけの数字です。新しい通信はしません。人数に名前は出しません。</p>`
   );
@@ -464,7 +469,9 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
   const isLive = contentKind === 'live' || contentKind === 'live_replay';
   // 動画・録画の「取れた投稿者」は、会場の席と同じく本文のある人だけ(本文の無い行を人数差にしない)
   if (isVideo && hasRowSource) capturedFaces = videoSeatEligibleAuthorCount(rows);
-  const shownFaces = numOrNull(src.shownSeatCount) ?? (seatsDiag ? numOrNull(seatsDiag.seatsShown) : null);
+  // v0.1.2280: ニコ動の動画は会場を横の欄のカードの中に描く(card.venue)。会場の計器が無いときは、そのカードが描いた席を「出ている数」に
+  const cardVenue = !seatsDiag && isVideo && card?.venue && typeof card.venue === 'object' ? card.venue : null;
+  const shownFaces = numOrNull(src.shownSeatCount) ?? (seatsDiag ? numOrNull(seatsDiag.seatsShown) : (cardVenue ? numOrNull(cardVenue.seatCount) : null));
   let headerCount = numOrNull(src.headerCount);
   if (headerCount == null && seatsDiag) headerCount = numOrNull(seatsDiag.participantCount);
   // 見出しも同じ数え方。席診断が数秒遅れても「取れた投稿者」とずらさない
@@ -478,7 +485,9 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
   // 出ている色は、実際に描いた席の件数だけを使う。保存コメントからの見積もりはしない。
   const shownSentIn = src.shownSentiments && typeof src.shownSentiments === 'object'
     ? src.shownSentiments
-    : (seatsDiag && seatsDiag.videoSentiments && typeof seatsDiag.videoSentiments === 'object' ? seatsDiag.videoSentiments : null);
+    : (seatsDiag && seatsDiag.videoSentiments && typeof seatsDiag.videoSentiments === 'object'
+      ? seatsDiag.videoSentiments
+      : (cardVenue?.sentiments && typeof cardVenue.sentiments === 'object' ? cardVenue.sentiments : null));
   const sentiments = {
     positive: 0,
     negative: 0,
@@ -514,7 +523,7 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
 
   /** @type {Record<string, boolean|undefined>} */
   const concepts = {
-    reply: (platform === 'niconico' && isVideo) || isLive ? false : undefined,
+    reply: isLive ? false : undefined,
     // Twitch の再生チャットに、コメントへのいいねは無い
     likes: isLive || (platform === 'twitch' && isVideo) ? false : undefined,
   };
@@ -536,9 +545,9 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
       shown: textShown,
     },
     reply: {
-      page: isLive || (platform === 'niconico' && isVideo) ? null : numOrNull(pageSignals?.replies),
-      captured: isLive || (platform === 'niconico' && isVideo) ? null : withReply.length,
-      shown: isLive || (platform === 'niconico' && isVideo) ? null : withReply.length,
+      page: isLive ? null : numOrNull(pageSignals?.replies),
+      captured: isLive ? null : withReply.length,
+      shown: isLive ? null : withReply.length,
     },
     likes: {
       page: isLive || (platform === 'twitch' && isVideo) ? null : numOrNull(pageSignals?.likes),
@@ -564,9 +573,10 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
         viewCount: card?.viewCount,
         likeCount: card?.facts?.likes,
         hypeCount: card?.facts?.hype,
+        bookmarkCount: card?.facts?.bookmarks,
         commentTotal: card?.facts?.commentTotal,
       }, { platform, contentKind: 'video' });
-      return { officialLikes: official.likes, officialHype: official.hype };
+      return { officialLikes: official.likes, officialHype: official.hype, officialBookmarks: official.bookmarks };
     })(),
   };
 }

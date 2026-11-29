@@ -16,11 +16,13 @@
 
 - 🟠 **KEY_COMMENT_WRITE_MODE_DIAG** — 書く人だけ（読む経路が無い疑い）: src/extension/content-entry.js
 - 🟠 **KEY_LIVE_EVENTS_TAIL** — 書く人だけ（読む経路が無い疑い）: src/extension/content-entry.js
+- 🟠 **KEY_NICO_VIDEO_WATCH_CARD** — 書く人だけ（読む経路が無い疑い）: src/extension/nico-video-watch-entry.js
 - 🟠 **KEY_PAINT_PERF_RING_V1** — 書く人だけ（読む経路が無い疑い）: src/extension/popup-entry.js
 - 🟠 **KEY_PANEL_WAKE_CURTAIN_DIAG** — 書く人だけ（読む経路が無い疑い）: src/lib/panelWakeCurtainDom.js
 - 🟠 **KEY_SCORE_ANNOUNCE_DIAG** — 書く人だけ（読む経路が無い疑い）: src/extension/popup-entry.js
 - 🟠 **KEY_SW_PROGRESS** — 書く人だけ（読む経路が無い疑い）: src/extension/backfill-sw-entry.js
 - 🟠 **KEY_VENUE_EFFECT_SOUND_PRESENCE** — 書く人だけ（読む経路が無い疑い）: src/extension/venueBar.js
+- 🟠 **KEY_VOD_VIDEO_WATCH_CARD** — 書く人だけ（読む経路が無い疑い）: src/extension/vod-video-watch-entry.js
 - 🟠 **fn:backfillHeartbeatKey** — 書く人だけ（読む経路が無い疑い）: src/extension/content-entry.js
 - 🟠 **fn:chunkMigratedKey** — 書く人だけ（読む経路が無い疑い）: src/extension/content-entry.js
 - 🟠 **fn:comeviewPinStorageKey** — 書く人だけ（読む経路が無い疑い）: src/extension/comeview-entry.js
@@ -138,6 +140,8 @@
 | `KEY_MILESTONE_EFFECT_DIAG` | extension/popup-entry.js | extension/status-entry.js |
 | `KEY_NDGR_DETERMINISTIC_BACKFILL` | — | extension/content-entry.js |
 | `KEY_NDGR_FORWARD_ENABLED` | — | extension/content-entry.js |
+| `KEY_NICO_CHANNEL_COMMENTERS` | extension/nico-video-watch-entry.js | extension/nico-video-watch-entry.js |
+| `KEY_NICO_VIDEO_WATCH_CARD` | extension/nico-video-watch-entry.js | — |
 | `KEY_NORTH_STAR_MIRROR` | — | extension/popup-entry.js<br>extension/status-entry.js |
 | `KEY_OP_SOUND_EFFECT_DIAG` | extension/popup-entry.js | extension/status-entry.js |
 | `KEY_OP_SOUND_ENABLED` | — | extension/popup-entry.js |
@@ -172,6 +176,7 @@
 | `KEY_VENUE_EFFECT_SOUND_PRESENCE` | extension/venueBar.js | — |
 | `KEY_VENUE_PICKUP_POS` | extension/venuePickupDrag.js | extension/venuePickupDrag.js |
 | `KEY_VENUE_SEATS_DIAG` | extension/venueBar.js | extension/status-entry.js |
+| `KEY_VOD_VIDEO_WATCH_CARD` | extension/vod-video-watch-entry.js | — |
 | `KEY_VOICE_ASSIGNMENTS` | — | extension/phoneVoicePublisher.js |
 | `KEY_VOICE_DIAG` | extension/comeview-entry.js<br>extension/venueBar.js | extension/popup-entry.js<br>extension/status-entry.js |
 | `KEY_VOICE_INPUT_DEVICE` | extension/popup-entry.js | extension/popup-entry.js |

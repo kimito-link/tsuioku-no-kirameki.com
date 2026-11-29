@@ -68,3 +68,14 @@ describe('renderPageCaptureGauge 気持ちの凡例', () => {
     expect(legend.innerHTML).toContain('linear-gradient');
   });
 });
+
+describe('withNicoVideoSubject(v0.1.2280)', () => {
+  it('id の無い集計は、前面がニコ動の動画ならそのページを対象にする。ほかのサービス・id のある集計は変えない', async () => {
+    const { withNicoVideoSubject } = await import('./pageCaptureGaugePaint.js');
+    expect(withNicoVideoSubject({ snapshot: {} }, () => ({ service: 'niconico', key: 'sm9' }))).toMatchObject({ platform: 'niconico', contentKind: 'video', videoId: 'sm9' });
+    expect(withNicoVideoSubject({ snapshot: {} }, () => ({ service: 'twitch', key: 'v1' }))).toEqual({ snapshot: {} });
+    const live = { liveId: 'lv1', snapshot: {} };
+    expect(withNicoVideoSubject(live, () => ({ service: 'niconico', key: 'sm9' }))).toBe(live);
+    expect(withNicoVideoSubject({}, () => null)).toEqual({});
+  });
+});

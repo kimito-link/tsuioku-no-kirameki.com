@@ -10,6 +10,7 @@ import {
   rewriteForeignWording,
   tallySupportItems,
   venueItemsForPlatform,
+  videoVenueItems,
 } from './platformMetrics.js';
 
 const ytSupport = () => tallySupportItems([
@@ -151,6 +152,19 @@ describe('venueItemsForPlatform', () => {
     });
     expect(tw.find((i) => i.key === 'likes')).toBeUndefined();
     expect(tw.find((i) => i.key === 'hype')).toBeUndefined();
+    expect(tw.find((i) => i.key === 'bookmarks')).toBeUndefined();
+    // ニコ動の会場バーは使わない(横の欄だけ)。共通の videoVenueItems で公式指標を出す
+    const nico = videoVenueItems({
+      contentKind: 'video',
+      platform: 'niconico',
+      viewCount: 23142299,
+      likes: 46515,
+      bookmarks: 183280,
+      hypeCount: 3,
+    });
+    expect(nico.find((i) => i.key === 'likes')).toMatchObject({ label: '高評価', text: '46,515' });
+    expect(nico.find((i) => i.key === 'bookmarks')).toMatchObject({ label: 'マイリスト', text: '183,280' });
+    expect(nico.find((i) => i.key === 'hype')).toBeUndefined();
   });
 
   it('公式の視聴者数が無いとき、推定の ~ は出さない', () => {

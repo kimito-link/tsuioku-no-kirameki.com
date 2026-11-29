@@ -628,3 +628,37 @@ describe('selectPageCaptureCard / sig', () => {
     expect(b.sentiment.drop).toContain('前向き 2');
   });
 });
+
+describe('公式指標の行', () => {
+  it('ニコ動の動画は高評価とマイリストを出し、ハイプポイントは無いと書く。ライブには出さない', () => {
+    const nico = collectPageCaptureGaugeInput({
+      snapshot: { platform: 'niconico', contentKind: 'video', videoId: 'sm9' },
+    }, {
+      videoId: 'sm9',
+      card: {
+        kind: 'video',
+        platform: 'niconico',
+        videoId: 'sm9',
+        viewCount: 23142299,
+        facts: { likes: 46515, bookmarks: 183280, commentTotal: 5704936 },
+        behavior: { platform: 'niconico', contentKind: 'video' },
+      },
+    });
+    const g = buildPageCaptureGauge(nico);
+    expect(g.officialLikes.page).toBe(46515);
+    expect(g.officialBookmarks.page).toBe(183280);
+    expect(g.officialHype.drop).toContain('このサービスにハイプポイントは無い');
+    const html = pageCaptureGaugeInnerHtml(g);
+    expect(html).toContain('高評価');
+    expect(html).toContain('46515');
+    expect(html).toContain('マイリスト');
+    expect(html).toContain('183280');
+    const live = buildPageCaptureGauge(collectPageCaptureGaugeInput({
+      snapshot: { platform: 'niconico', contentKind: 'live', liveId: 'lv1' },
+    }));
+    expect(live.officialLikes).toBeUndefined();
+    expect(live.officialBookmarks).toBeUndefined();
+    expect(live.officialHype).toBeUndefined();
+  });
+});
+

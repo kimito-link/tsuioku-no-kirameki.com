@@ -13,6 +13,8 @@
 ```mermaid
 graph LR
   n_offscreen["コメント IDB 書き手"]
+  n_offscreen --> n_src_lib_anonymousIdenticon_js["lib/anonymousIdenticon.js"]:::shared
+  n_offscreen --> n_src_lib_avatarFallbackFromUrl_js["lib/avatarFallbackFromUrl.js"]:::shared
   n_offscreen --> n_src_lib_commentDb_js["lib/commentDb.js"]:::shared
   n_offscreen --> n_src_lib_commentRecord_js["lib/commentRecord.js"]:::shared
   n_offscreen --> n_src_lib_deriveAvatarUrlFromUid_js["lib/deriveAvatarUrlFromUid.js"]:::shared

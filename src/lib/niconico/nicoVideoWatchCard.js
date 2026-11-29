@@ -9,6 +9,8 @@
 import { normalizeVideoFacts, videoFactsLineHtml } from '../videoWatch/videoFacts.js';
 import { attachRepliesToPeople, buildViewerBehaviorBoard, viewerBehaviorBoardInnerHtml } from '../viewerBehavior.js';
 import { isNicoNumericUserId } from './nicoVideoWatchMeta.js';
+import { attachVideoCommentsToPeople } from '../videoWatch/videoCommentDetail.js';
+import { buildNicoVideoVenue, nicoVideoVenueInnerHtml } from './nicoVideoVenueHtml.js';
 
 export const NICO_VIDEO_WATCH_CARD_TITLE = 'この動画のデータ';
 
@@ -28,6 +30,7 @@ export const NICO_VIDEO_WATCH_CARD_TITLE = 'この動画のデータ';
  *   facts?: { commentTotal?: unknown, publishDate?: unknown, length?: unknown },
  *   spend?: any,
  *   takeHome?: any,
+ *   totalGiftPoint?: number | null,
  * }} input
  */
 export function buildNicoVideoWatchCardModel(input) {
@@ -44,8 +47,8 @@ export function buildNicoVideoWatchCardModel(input) {
   const rawHist = src.livePeople;
   const histCount = rawHist instanceof Map ? rawHist.size : rawHist && typeof rawHist === 'object' ? Object.keys(rawHist).length : 0;
   const historyReady = src.historyReady != null ? !!src.historyReady : streamCount > 0 || histCount > 0;
-  const behavior = buildViewerBehaviorBoard({
-    visiblePeople: attachRepliesToPeople(authors.map((a) => ({
+  // v0.1.2280: 本文・再生位置・ニコる・>>番号・ギフト・ニコニ広告(nicoVideoComments.js)を、YouTube 動画と同じく人に付ける
+  const visiblePeople = attachRepliesToPeople(authors.map((a) => ({
       id: String(a?.userId || '').trim(),
       name: String(a?.name || '').trim(),
       avatarUrl: String(a?.avatarUrl || '').trim(),
@@ -53,12 +56,16 @@ export function buildNicoVideoWatchCardModel(input) {
       giftCount: a?.giftCount,
       knownAmountJpy: a?.knownAmountJpy,
       at: a?.postedAtMs,
+      // v0.1.2280: 並びだけに使う「表示の古さ」(nicoVideoComments.js)。ギフト・ニコニ広告の人が上限で切られないように
+      ageMs: a?.pageAgeMs != null && Number.isFinite(Number(a.pageAgeMs)) ? Number(a.pageAgeMs) : null,
       pending: a?.pending,
       commentAnchor: String(a?.commentAnchor || a?.commentId || '').trim(),
       creatorReplies: a?.creatorReplies,
       viewerReplies: a?.viewerReplies,
       replies: a?.replies,
-    })), src.videoComments),
+    })), src.videoComments);
+  const behavior = buildViewerBehaviorBoard({
+    visiblePeople: attachVideoCommentsToPeople(visiblePeople, src.videoComments),
     historyById: rawHist || {},
     historyReady,
     nowMs: src.nowMs,
@@ -96,6 +103,10 @@ export function buildNicoVideoWatchCardModel(input) {
     videoAuthorCount: authors.length,
     matchedCount: matched.length,
     behavior,
+    // v0.1.2280: 横の欄に描く「動画の会場」(席+吹き出し+空気の帯)。計器はここの数を「出ている数」に使う
+    venue: buildNicoVideoVenue(behavior),
+    // v0.1.2280: ページに出ている「この動画へのギフトの合計」(ページが読んだ totalGiftPoint)。読めなければ出さない
+    totalGiftPoint: src.totalGiftPoint != null && Number.isFinite(Number(src.totalGiftPoint)) && Number(src.totalGiftPoint) >= 0 ? Math.floor(Number(src.totalGiftPoint)) : null,
   };
 }
 
@@ -113,10 +124,12 @@ export function nicoVideoWatchCardInnerHtml(model) {
       .replace(/"/g, '&quot;');
   return (
     `<section class="nlsb-video-watch-card" data-video-id="${esc(model.videoId)}" data-platform="niconico" aria-label="${esc(NICO_VIDEO_WATCH_CARD_TITLE)}">` +
+    nicoVideoVenueInnerHtml(/** @type {any} */ (model).venue || null) +
     viewerBehaviorBoardInnerHtml(model.behavior) +
     `<h2 class="nlsb-video-watch-card__title">${esc(NICO_VIDEO_WATCH_CARD_TITLE)}</h2>` +
     `<p class="nlsb-video-watch-card__views"><span class="nlsb-video-watch-card__label">再生</span> ${esc(model.viewCountText)}</p>` +
     videoFactsLineHtml(/** @type {any} */ (model).facts) +
+    (/** @type {any} */ (model).totalGiftPoint != null ? `<p class="nlsb-video-watch-card__gift"><span class="nlsb-video-watch-card__label">ギフト（ページの合計）</span> ${esc(Number(/** @type {any} */ (model).totalGiftPoint).toLocaleString('ja-JP'))}pt</p>` : '') +
     (model.recordedSummary ? `<p class="nlsb-video-watch-card__recorded">${esc(model.recordedSummary)}</p>` : '') +
     `</section>`
   );

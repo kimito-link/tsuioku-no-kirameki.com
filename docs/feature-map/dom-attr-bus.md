@@ -19,6 +19,11 @@
 - 🟠 **data-nl-support-wired** — 書く人だけ: extension/popup-entry.js
 - 🟠 **data-nl-toolbar-only** — 書く人だけ: extension/popup-entry.js
 - 🟠 **data-nl-usage-terms-ack** — 書く人だけ: extension/popup-entry.js, lib/cloakNotForSidePanel.js
+- 🟠 **data-nl-yt-content-kind** ★新規 — 書く人だけ: lib/youtube/ytPageViewerReader.js
+- 🟠 **data-nl-yt-is-live-content** ★新規 — 書く人だけ: lib/youtube/ytPageViewerReader.js
+- 🟠 **data-nl-yt-length-sec** ★新規 — 書く人だけ: lib/youtube/ytPageViewerReader.js
+- 🟠 **data-nl-yt-like-count** ★新規 — 書く人だけ: lib/youtube/ytPageViewerReader.js
+- 🟠 **data-nl-yt-publish-date** ★新規 — 書く人だけ: lib/youtube/ytPageViewerReader.js
 - 🟠 **data-nls-backfill** — 書く人だけ: extension/content-entry.js
 - 🟠 **data-nls-backfill-diag** — 書く人だけ: extension/content-entry.js
 - 🟠 **data-nls-hidden-injected** — 書く人だけ: extension/content-entry.js
@@ -28,7 +33,6 @@
 - 🟠 **data-nls-page-intercept-href** — 書く人だけ: extension/page-intercept-entry.js
 - 🟠 **data-nls-page-intercept-referrer** — 書く人だけ: extension/page-intercept-entry.js
 - 🟠 **data-nls-warmup-state** — 書く人だけ: extension/content-entry.js
-- 🔵 **data-nl-author-photo** — 読む人だけ: lib/youtube/ytChatParse.js
 - 🔵 **data-nl-page-count-only** — 読む人だけ: extension/popup-entry.js
 - 🔵 **data-nl-src** — 読む人だけ: extension/sidepanel-iframe-boot-entry.js
 - 🔵 **data-nl-trio-slot** — 読む人だけ: extension/popup-entry.js, lib/platform/platformMetricChrome.js
@@ -41,7 +45,7 @@
 | `data-nl-acq-mode` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-acq-tier` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-anonymous-avatar-key` | lib/avatarPartsComposer.js<br>lib/supportTimelineHtml.js | lib/avatarPartsComposer.js |
-| `data-nl-author-photo` | — | lib/youtube/ytChatParse.js |
+| `data-nl-author-photo` | lib/youtube/ytCommentPhotoTag.js | lib/youtube/ytChatParse.js<br>lib/youtube/ytCommentPhotoTag.js<br>lib/youtube/ytVideoWatchMeta.js |
 | `data-nl-bound` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-click-bound` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-concurrent-chara-jump-bound` | extension/popup-entry.js | extension/popup-entry.js |
@@ -52,6 +56,7 @@
 | `data-nl-hoisted` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-lane-user-detail-wired` | extension/popup/wireLaneUserDetailOpen.js | extension/popup/wireLaneUserDetailOpen.js |
 | `data-nl-metric` | extension/popup/nicoEstimatedSpendChip.js<br>lib/platform/platformMetricChrome.js | extension/popup/nicoEstimatedSpendChip.js<br>lib/platform/platformMetricChrome.js |
+| `data-nl-mkt-title` | lib/marketingExportGate.js | lib/marketingExportGate.js |
 | `data-nl-on-error-bound` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-orig-label` | lib/platform/platformMetricChrome.js | lib/platform/platformMetricChrome.js |
 | `data-nl-orig-sub` | lib/platform/platformMetricChrome.js | lib/platform/platformMetricChrome.js |
@@ -65,6 +70,8 @@
 | `data-nl-popup-content-painted` | extension/popup-entry.js | — |
 | `data-nl-popup-primary-cloak` | lib/cloakNotForSidePanel.js | extension/sidepanel-entry.js |
 | `data-nl-recording` | extension/popup-entry.js | extension/popup-entry.js |
+| `data-nl-replay-hide` | lib/platform/platformMetricChrome.js | lib/platform/platformMetricChrome.js |
+| `data-nl-replay-voice-disabled` | lib/platform/platformMetricChrome.js | lib/platform/platformMetricChrome.js |
 | `data-nl-score-final` | lib/broadcastScoreHtml.js | — |
 | `data-nl-scroll-perf-bound` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-set-label` | lib/platform/platformMetricChrome.js | lib/platform/platformMetricChrome.js |
@@ -83,10 +90,24 @@
 | `data-nl-uname` | lib/supportTimelineHtml.js | extension/comeview-entry.js<br>extension/popup-entry.js |
 | `data-nl-usage-terms-ack` | extension/popup-entry.js<br>lib/cloakNotForSidePanel.js | — |
 | `data-nl-user-detail-wired` | extension/popup-entry.js | extension/popup-entry.js |
+| `data-nl-video-hidden` | extension/vod-video-watch-entry.js | extension/vod-video-watch-entry.js |
+| `data-nl-video-source` | extension/viewerBehaviorBoardPaint.js | extension/viewerBehaviorBoardPaint.js |
+| `data-nl-video-voice-disabled` | extension/viewerBehaviorBoardPaint.js | extension/viewerBehaviorBoardPaint.js<br>lib/platform/platformMetricChrome.js |
+| `data-nl-video-watch` | extension/viewerBehaviorBoardPaint.js | extension/popup/wirePanelVoiceReadingButton.js<br>extension/viewerBehaviorBoardPaint.js<br>lib/marketingExportGate.js |
 | `data-nl-whats-new-wired` | extension/whatsNewNoticeUi.js | extension/whatsNewNoticeUi.js |
 | `data-nl-wired` | extension/popup/wireVoiceChorusToggle.js<br>extension/popup/wireVoiceGpuTip.js<br>extension/popup/wireVoiceNarrowSelect.js<br>extension/popup/wireVoiceNativeToggle.js<br>extension/popup/wireVoiceQualitySelect.js<br>extension/popup/wireVoiceVolumeSlider.js | extension/popup/wireVoiceChorusToggle.js<br>extension/popup/wireVoiceGpuTip.js<br>extension/popup/wireVoiceNarrowSelect.js<br>extension/popup/wireVoiceQualitySelect.js<br>extension/popup/wireVoiceVolumeSlider.js |
+| `data-nl-yt-comment-entities` | lib/youtube/ytCommentPhotoTag.js | lib/youtube/ytCommentPhotoTag.js |
+| `data-nl-yt-content-kind` | lib/youtube/ytPageViewerReader.js | — |
+| `data-nl-yt-is-live` | lib/youtube/ytPageViewerReader.js | lib/youtube/ytPageViewerReader.js |
+| `data-nl-yt-is-live-content` | lib/youtube/ytPageViewerReader.js | — |
+| `data-nl-yt-kind-video-id` | lib/youtube/ytPageViewerReader.js | lib/youtube/ytVideoWatchMeta.js |
+| `data-nl-yt-length-sec` | lib/youtube/ytPageViewerReader.js | — |
+| `data-nl-yt-like-count` | lib/youtube/ytPageViewerReader.js | — |
+| `data-nl-yt-publish-date` | lib/youtube/ytPageViewerReader.js | — |
 | `data-nl-yt-subscribers` | lib/youtube/ytPageViewerReader.js | lib/platform/followerCountSample.js |
 | `data-nl-yt-video-id` | lib/youtube/ytPageViewerReader.js | lib/youtube/ytPageViewerReader.js |
+| `data-nl-yt-view-count` | lib/youtube/ytPageViewerReader.js | lib/youtube/ytVideoWatchMeta.js |
+| `data-nl-yt-view-count-video-id` | lib/youtube/ytPageViewerReader.js | lib/youtube/ytVideoWatchMeta.js |
 | `data-nl-yt-viewers` | lib/youtube/ytPageViewerReader.js | lib/youtube/ytPageViewerReader.js |
 | `data-nl-yt-viewers-hook` | lib/youtube/ytPageViewerReader.js | lib/youtube/ytPageViewerReader.js |
 | `data-nls-active` | extension/content-entry.js | extension/content-entry.js |
@@ -134,3 +155,8 @@
 | `data-nls-pi-phase` | extension/page-intercept-entry.js | extension/content-entry.js |
 | `data-nls-warmup-state` | extension/content-entry.js | — |
 | `data-nlsb-avatar-retry-src` | lib/supportGrowthAvatarLoad.js | lib/supportGrowthAvatarLoad.js |
+| `data-nlsb-bound` | extension/viewerBehaviorBoardPaint.js | extension/viewerBehaviorBoardPaint.js |
+| `data-nlsb-nico-video-commenters` | extension/page-intercept-entry.js | extension/nico-video-watch-entry.js |
+| `data-nlsb-nico-video-comments` | extension/page-intercept-entry.js | extension/nico-video-watch-entry.js |
+| `data-nlsb-nico-video-support` | extension/page-intercept-entry.js | extension/nico-video-watch-entry.js<br>extension/page-intercept-entry.js |
+| `data-nlsb-video-detail-wired` | extension/wireVideoLanePersonDetail.js | extension/wireVideoLanePersonDetail.js |
