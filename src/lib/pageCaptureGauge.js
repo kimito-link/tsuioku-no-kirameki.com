@@ -437,6 +437,8 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
   const shownFaces = numOrNull(src.shownSeatCount) ?? (seatsDiag ? numOrNull(seatsDiag.seatsShown) : null);
   let headerCount = numOrNull(src.headerCount);
   if (headerCount == null && seatsDiag) headerCount = numOrNull(seatsDiag.participantCount);
+  // 見出しも同じ数え方。席診断が数秒遅れても「取れた投稿者」とずらさない
+  if (isVideo && hasRowSource) headerCount = capturedFaces;
 
   const orderKeys = {
     page: tokensFromPageAuthors(pageSignals, card),

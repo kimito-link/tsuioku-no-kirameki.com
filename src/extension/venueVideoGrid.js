@@ -5,6 +5,7 @@
 //   読むのは会場の既存の見回り(pollSpeech → paintStatStrip)に相乗りし、5秒に1回まで。
 //   ★新しいタイマー・Observer・通信は作らない。ライブの会場(getVideoBoard を渡さない・種類が live)は何も変えない。
 import { buildVideoVenueGridModel, pickVideoGridJumpTarget, VIDEO_GRID_LEGEND } from '../lib/videoVenueGrid.js';
+import { KEY_YT_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD } from '../lib/storageKeys.js';
 
 export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページだけの「席+吹き出し」。ライブの会場はこの class が付かない=見た目は変わらない。
      段・タイルは上のレーンの CSS(.nlsb-venue-lane-stack)をそのまま使い、吹き出しは席の上に小さく常に出す。 */
@@ -162,6 +163,7 @@ export function createVenueVideoGrid(deps) {
   let videoGridReadAt = 0;
   /** 処理中の読み取りの番号(0=なし)。v0.1.2271: 古い読み取りが後の読み取りの印を消さないように */
   let videoGridInFlight = 0;
+  let videoGridPending = false;
   let videoGridReadSeq = 0;
   /** v0.1.2271(TNKC-52): ライブへの切り替え・reset で増やす。読み取りの結果は、始めたときと同じ世代のときだけ使う */
   let videoGridGen = 0;
@@ -326,7 +328,9 @@ export function createVenueVideoGrid(deps) {
     if (kind !== 'video') return; // 種類がまだ分からない間は、いまの見た目のまま(行き来させない)
     const now = Date.now();
     // v0.1.2271(TNKC-52 #4): 間隔は「最後に読みに行った時刻」だけで決める(空・失敗でも 5 秒に 1 回まで)
-    if (videoGridInFlight || (videoGridReadAt && now - videoGridReadAt < VIDEO_GRID_READ_GAP_MS)) return;
+    if (videoGridInFlight) { videoGridPending = true; return; }
+    if (videoGridReadAt && now - videoGridReadAt < VIDEO_GRID_READ_GAP_MS) return;
+    videoGridPending = false;
     videoGridReadSeq += 1;
     const seq = videoGridReadSeq;
     const gen = videoGridGen;
@@ -347,7 +351,22 @@ export function createVenueVideoGrid(deps) {
         paintVideoGrid(model);
       })
       .catch(() => { /* 動画の席の失敗で会場を止めない */ })
-      .finally(() => { if (videoGridInFlight === seq) videoGridInFlight = 0; });
+      .finally(() => {
+        if (videoGridInFlight === seq) videoGridInFlight = 0;
+        // 読み取り中にカードが増えていたら、間隔を待たずに取り直す(新しいタイマーは使わない)
+        if (videoGridPending && (videoGridLastKind === 'video' || !videoGridLastKind) && deps.isOpen()) {
+          videoGridPending = false;
+          videoGridReadAt = 0;
+          syncVideoGrid(videoGridLastKind || 'video');
+        }
+      });
+  };
+  /** 録画・動画のカードが増えたとき、5秒の間隔を待たずに席を取り直す(ライブでは動かない) */
+  const invalidateVideoGrid = () => {
+    if (videoGridLastKind && videoGridLastKind !== 'video') return;
+    videoGridReadAt = 0;
+    if (!deps.isOpen()) { videoGridPending = true; return; }
+    syncVideoGrid(videoGridLastKind || 'video');
   };
   /**
    * 上の顔を押したら、その人の吹き出しへ飛んで光らせる(動画の席が出ているときだけ。ライブは今までどおり発言パネル)。
@@ -383,11 +402,15 @@ export function createVenueVideoGrid(deps) {
   };
   if (typeof deps.getVideoBoard === 'function') deps.topBarList.addEventListener('click', onTopBarVideoJump, true);
   // v0.1.2281: 録画・動画のカードが増えたとき、5秒の間隔を待たずに席を取り直す(新しいタイマーは使わない)
-  if (typeof deps.getVideoBoard === 'function' && typeof document !== 'undefined' && document.addEventListener) {
+  if (typeof deps.getVideoBoard === 'function') {
     try {
-      document.addEventListener('nlsb-video-board-changed', () => {
-        videoGridReadAt = 0;
-        if (videoGridLastKind === 'video' || !videoGridLastKind) syncVideoGrid('video');
+      if (typeof document !== 'undefined' && document.addEventListener) {
+        document.addEventListener('nlsb-video-board-changed', invalidateVideoGrid);
+      }
+      const storageOnChanged = typeof chrome !== 'undefined' ? chrome.storage?.onChanged : null;
+      storageOnChanged?.addListener?.((/** @type {any} */ changes, /** @type {string} */ area) => {
+        if (area !== 'local') return;
+        if (changes?.[KEY_YT_VIDEO_WATCH_CARD] || changes?.[KEY_VOD_VIDEO_WATCH_CARD]) invalidateVideoGrid();
       });
     } catch { /* 古い DOM でも、次の定期 sync で読む */ }
   }

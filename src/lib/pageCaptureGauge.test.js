@@ -455,6 +455,35 @@ describe('collectPageCaptureGaugeInput', () => {
     expect(g.headcount.drop).toBe('一致');
   });
 
+  it('動画の席診断が遅れても、見出しは取れた投稿者と同じ人数にする', () => {
+    const wrap = {
+      card: {
+        kind: 'video',
+        videoId: 'twvod:2940252213',
+        behavior: {
+          platform: 'twitch',
+          contentKind: 'video',
+          rows: [
+            { id: 'tw:a', name: 'A', comments: [{ text: 'hi' }] },
+            { id: 'tw:b', name: 'B', comments: [{ text: 'yo' }] },
+            { id: 'tw:c', name: 'C', comments: [{ text: 'ok' }] },
+            { id: 'tw:d', name: 'D', comments: [{ text: 'hey' }] },
+          ],
+        },
+      },
+    };
+    const g = buildPageCaptureGauge(collectPageCaptureGaugeInput({
+      liveId: 'twvod:2940252213',
+      shownSeatCount: 1,
+      headerCount: 1,
+      venueSeatsDiag: { liveId: 'twvod:2940252213', contentKind: 'video', participantCount: 1, seatsShown: 1 },
+    }, wrap));
+    expect(g.faces.captured).toBe(4);
+    expect(g.headcount.header).toBe(4);
+    expect(g.headcount.capturedAuthors).toBe(4);
+    expect(g.headcount.drop).toBe('一致');
+  });
+
   it('別配信の会場診断は使わず、顔の出ているは未計測', () => {
     const input = collectPageCaptureGaugeInput({
       platform: 'twitch',
