@@ -84,6 +84,13 @@ describe('parseHypePointsText / DOM / ytInitialData', () => {
     expect(parseHypePointsText('8,765 hype points')).toBe(8765);
     expect(parseHypePointsText('1 hype point')).toBe(1);
     expect(parseHypePointsText('再生 12,345 回')).toBeNull();
+    expect(parseHypePointsText('1.2万 ハイプポイント')).toBe(12000);
+    expect(parseHypePointsText('12.3K hype points')).toBe(12300);
+    expect(parseHypePointsText('ハイプポイント: 300')).toBe(300);
+    expect(parseHypePointsText('ハイプ ランク 第 1 位')).toBeNull();
+    expect(parseHypePointsText('ハイプランク第1位')).toBeNull();
+    expect(parseHypePointsText('ハイプランク 第2位 / 4,200 ハイプポイント')).toBe(4200);
+    expect(parseHypePointsText('0 ハイプポイント')).toBe(0);
   });
 
   it('描かれている DOM の再生数の近くから読む', async () => {

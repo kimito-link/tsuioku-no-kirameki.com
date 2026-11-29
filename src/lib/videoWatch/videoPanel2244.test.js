@@ -301,7 +301,20 @@ describe('④ サイトの中のリンクで録画へ移っても(SPA・文書�
   it('manifest: 入口はサービス全体に載る。どのホストも既に許可済み(新しい許可は無い)', () => {
     const m = JSON.parse(readFileSync(join(ROOT, 'extension/manifest.json'), 'utf8'));
     const cs = m.content_scripts.find((c) => c.js.includes('dist/vod-video-watch.js'));
-    expect(cs.matches).toEqual(['https://www.twitch.tv/*', 'https://kick.com/*', 'https://twitcasting.tv/*', 'https://www.tiktok.com/*', 'https://abema.tv/*']);
-    for (const host of cs.matches) expect(m.host_permissions).toContain(host);
+    expect(cs.matches).toEqual([
+      'https://www.twitch.tv/*',
+      'https://kick.com/*',
+      'https://twitcasting.tv/*',
+      'https://www.tiktok.com/*',
+      'https://abema.tv/*',
+      'https://www.showroom-live.com/premium_live/*',
+      'https://mixch.tv/u/*/live_archives*',
+      'https://mixch.tv/official/archive/*',
+      'https://whowatch.tv/archives/*',
+    ]);
+    for (const host of cs.matches) {
+      const covered = m.host_permissions.some((p) => p === host || (typeof p === 'string' && p.endsWith('/*') && host.startsWith(p.slice(0, -1))));
+      expect({ host, covered }).toEqual({ host, covered: true });
+    }
   });
 });

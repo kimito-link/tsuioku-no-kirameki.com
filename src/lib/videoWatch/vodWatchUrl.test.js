@@ -5,7 +5,11 @@ import {
   parseTwitcastingMovieFromUrl,
   parseAbemaEpisodeFromUrl,
   parseTiktokVideoFromUrl,
+  parseShowroomPremiumLiveFromUrl,
+  parseMixchArchiveFromUrl,
+  parseWhowatchArchiveFromUrl,
   vodWatchPageFromUrl,
+  venueVideoPageFromUrl,
   isVodVideoWatchUrl,
   vodPageHrefFromPageKey,
   vodIdentityFromPageKey,
@@ -98,5 +102,43 @@ describe('録画・動画の鍵からページ URL', () => {
     expect(vodIdentityFromPageKey('CKcv9q8A30A')).toBeNull();
     expect(vodIdentityFromPageKey('tw.kimito_link.1')).toBeNull();
     expect(vodIdentityFromPageKey('')).toBeNull();
+  });
+
+  it('SHOWROOM は premium_live/<room>/<id> だけを録画とし、ライブ /r/ は対象外', () => {
+    const vod = parseShowroomPremiumLiveFromUrl('https://www.showroom-live.com/premium_live/nil_room/m90251');
+    expect(vod).toMatchObject({
+      platform: 'showroom', videoId: 'm90251', ownerId: 'nil_room', pageKey: 'srpl:nil_room/m90251',
+    });
+    expect(parseShowroomPremiumLiveFromUrl('https://www.showroom-live.com/r/nil_room')).toBeNull();
+    expect(parseShowroomPremiumLiveFromUrl('https://www.showroom-live.com/premium_live/nil_room')).toBeNull();
+    expect(vodWatchPageFromUrl('https://www.showroom-live.com/premium_live/nil_room/m90251')?.pageKey).toBe('srpl:nil_room/m90251');
+    expect(venueVideoPageFromUrl('https://www.showroom-live.com/premium_live/nil_room/m90251')).toBeNull();
+    expect(vodPageHrefFromPageKey('srpl:nil_room/m90251')).toBe('https://www.showroom-live.com/premium_live/nil_room/m90251');
+  });
+
+  it('ミクチャは live_archives の 1 本と公式番組の個別だけ。一覧とライブは対象外', () => {
+    const vod = parseMixchArchiveFromUrl('https://mixch.tv/u/17526391/live_archives/987654321');
+    expect(vod).toMatchObject({
+      platform: 'mixch', videoId: '987654321', ownerId: '17526391', pageKey: 'mxarc:17526391/987654321',
+    });
+    expect(parseMixchArchiveFromUrl('https://mixch.tv/u/17526391/live_archives')).toBeNull();
+    expect(parseMixchArchiveFromUrl('https://mixch.tv/u/17526391/live')).toBeNull();
+    expect(parseMixchArchiveFromUrl('https://mixch.tv/official/archive/series')).toBeNull();
+    expect(parseMixchArchiveFromUrl('https://mixch.tv/official/archive/abc123')).toMatchObject({
+      platform: 'mixch', videoId: 'abc123', pageKey: 'mxoff:abc123',
+    });
+    expect(vodPageHrefFromPageKey('mxarc:17526391/987654321')).toBe('https://mixch.tv/u/17526391/live_archives/987654321');
+    expect(vodPageHrefFromPageKey('mxoff:abc123')).toBe('https://mixch.tv/official/archive/abc123');
+    expect(venueVideoPageFromUrl('https://mixch.tv/u/17526391/live_archives/987654321')).toBeNull();
+  });
+
+  it('ふわっちは /archives/<id> だけを受け皿にし、ライブ /viewer/ は対象外', () => {
+    const vod = parseWhowatchArchiveFromUrl('https://whowatch.tv/archives/12345');
+    expect(vod).toMatchObject({ platform: 'whowatch', videoId: '12345', pageKey: 'wwarc:12345' });
+    expect(parseWhowatchArchiveFromUrl('https://whowatch.tv/archives')).toBeNull();
+    expect(parseWhowatchArchiveFromUrl('https://whowatch.tv/viewer/12345')).toBeNull();
+    expect(vodWatchPageFromUrl('https://whowatch.tv/viewer/12345')).toBeNull();
+    expect(venueVideoPageFromUrl('https://whowatch.tv/archives/12345')).toBeNull();
+    expect(vodPageHrefFromPageKey('wwarc:12345')).toBe('https://whowatch.tv/archives/12345');
   });
 });

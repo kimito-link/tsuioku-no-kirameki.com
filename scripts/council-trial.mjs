@@ -21,7 +21,7 @@ const arg = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] :
 const REPO = path.resolve(arg('--repo', '.'));
 const OUT = path.resolve(arg('--out', 'council-trial.json'));
 const ONLY = arg('--only', ''); // 例: --only groq,gemini
-const MODELS = arg('--models', ''); // 例: --models mistral:mistral-large-4,gemini:gemini-3.8-flash（指定時はカタログ探索をせずこれだけ試す）
+const MODELS = arg('--models', ''); // 例: --models mistral:mistral-large-4,gemini:gemini-3.1-flash-lite（指定時はカタログ探索をせずこれだけ試す）
 const DELAY = Number(arg('--delay', '1500')); // 同じプロバイダへ続けて投げる間隔(ms)。Mistral は 429 を踏むので 20000 以上
 const TIMEOUT = Number(arg('--timeout', '120000'));
 const REPEAT = Number(arg('--repeat', '1')); // 安定性を見るなら 2〜3
@@ -70,9 +70,10 @@ async function catalog() {
     // NIM の /v1/models は「呼べる一覧」ではない（council-lineup.mjs の注記）。新しい系統だけ明示で試す。
     // 2026-11-11: 404 になった kimi-k2.6・nemotron-3-super を外し、/v1/models で見つけた新顔を足した。
     //  /v1/models の created は全件同じ固定値（1993-04-26）で公開日では絞れない＝この一覧は名前を見て手で足す。
+    //  2026-11-29: 11/24 に提供終了（410）した meta/muse-glimmer-30b・google/gemma-4-31b-it を外した。
     safe('nvidia', async () => ['mistralai/mistral-large-4-1t-a52b', 'z-ai/glm-5.3-flash', 'stepfun-ai/step-5-preview',
-      'minimaxai/minimax-m3.1-flash', 'meta/muse-glimmer-30b', 'poolside/laguna-xs-2.1',
-      'nvidia/nemotron-3.5-bolt-e4b', 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning', 'google/gemma-4-31b-it', 'moonshotai/kimi-k3.1-pro']),
+      'minimaxai/minimax-m3.1-flash', 'poolside/laguna-xs-2.1',
+      'nvidia/nemotron-3.5-bolt-e4b', 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning', 'moonshotai/kimi-k3.1-pro']),
     // OpenRouter は :free だけを信頼する（pricing=0 表示は課金された実例あり）。
     safe('openrouter', async () => ((await j('https://openrouter.ai/api/v1/models')).body.data || []).map((m) => m.id).filter((id) => /:free$/.test(id))),
     safe('cloudflare', async () => {

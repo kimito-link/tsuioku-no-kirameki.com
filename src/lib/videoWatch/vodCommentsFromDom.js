@@ -18,7 +18,7 @@
  */
 
 import { videoMetricCount } from './videoFacts.js';
-import { parseTcMovieCommentDoc, readTcPageInfo } from '../twitcasting/tcPageInfo.js';
+import { parseTcMovieCommentDoc, parseTcSupporterDoc, readTcPageInfo } from '../twitcasting/tcPageInfo.js';
 import { safeTcImageUrl } from '../twitcasting/tcParse.js';
 import { safeTtImageUrl } from '../tiktok/ttParse.js';
 import { kickSlugOfName } from '../kick/kickChatParse.js';
@@ -59,9 +59,14 @@ function pageSignalsOf(rowsNewestFirst) {
   const seen = new Set();
   let texts = 0;
   let replies = 0;
+  let gifts = 0;
   for (const r of list) {
     if (text(r?.text)) texts += 1;
     if (text(r?.replyTo || r?.replyToName || r?.replyToAuthor)) replies += 1;
+    if (r?.hasGift || r?.paid || r?.giftName || Number(r?.giftCount) > 0) {
+      const n = Number(r?.giftCount);
+      gifts += Number.isFinite(n) && n > 0 ? Math.floor(n) : 1;
+    }
     const h = vodHandleOfId(r?.id);
     if (h && !seen.has(h)) {
       seen.add(h);
@@ -70,7 +75,7 @@ function pageSignalsOf(rowsNewestFirst) {
   }
   // 顔は人の数(同じ人の2件目は数えない)。ハンドルの無い人は id で数える
   const people = new Set(list.map((r) => String(r?.id || '').trim()).filter(Boolean));
-  return { faces: people.size, texts, replies, likes: 0, gifts: 0, authorIds };
+  return { faces: people.size, texts, replies, likes: 0, gifts, authorIds };
 }
 
 /** @param {Document | null | undefined} doc @param {string} prop */
@@ -293,6 +298,8 @@ function parseTcPlayerCommentItems(doc) {
     const timeEl = el.querySelector('time.tw-comment-item-date');
     const createdAt = parseTcPlayerDatetime(timeEl?.getAttribute?.('datetime') || timeEl?.textContent || '');
     const img = String(el.querySelector('.tw-comment-item-icon img')?.getAttribute?.('src') || '').trim();
+    const message = text(el.querySelector('.tw-comment-item-comment')?.textContent).slice(0, 600);
+    const gift = tcMovieGiftFromCommentEl(el, message);
     rows.push({
       id: String(el.getAttribute?.('data-comment-id') || ''),
       author: {
@@ -302,10 +309,63 @@ function parseTcPlayerCommentItems(doc) {
       },
       createdAt,
       // v0.1.2280: 本文(実測 .tw-comment-item-comment > span・2026-11-29 movie-843232645)。会場の席・気持ちの色はこれで出る
-      message: text(el.querySelector('.tw-comment-item-comment')?.textContent).slice(0, 600),
+      message,
+      ...(gift || {}),
     });
   }
   return rows;
+}
+
+
+/**
+ * ツイキャス録画のコメント行に既に描かれているアイテム／お茶爆。新しい通信はしない。
+ * @param {Element} el
+ * @param {string} message
+ * @returns {{ hasGift: true, giftName: string, giftAmount?: number | null, teaBomb?: boolean } | null}
+ */
+
+/** @param {unknown} message */
+function tcMovieGiftFromText(message) {
+  const combined = text(message);
+  if (!/お茶爆|お茶[ｘx×]\s*\d+|Tea\s*Bomb|Tea\s*x\s*\d+|\+🍡|🍡\s*\d+/i.test(combined)) return null;
+  const teaBomb = /お茶爆|Tea\s*Bomb/i.test(combined);
+  const amountM = combined.match(/\+🍡\s*(\d+)/) || combined.match(/🍡\s*(\d+)/);
+  const nameM = combined.match(/お茶爆\s*\d*|お茶[ｘx×]\s*\d+|Tea\s*Bomb\s*\d*|Tea\s*x\s*\d+/i);
+  return {
+    hasGift: true,
+    giftName: text((nameM && nameM[0]) || 'アイテム').slice(0, 40),
+    giftAmount: amountM && Number.isFinite(Number(amountM[1])) ? Number(amountM[1]) : null,
+    teaBomb,
+    giftCount: 1,
+  };
+}
+
+/**
+ * @param {Element} el
+ * @param {string} message
+ * @returns {{ hasGift: true, giftName: string, giftAmount?: number | null, teaBomb?: boolean } | null}
+ */
+function tcMovieGiftFromCommentEl(el, message) {
+  try {
+    const img = el.querySelector('.tw-comment-item-item img, img.tw-comment-item-item, .tw-comment-item-gift img, img[src*="item_tea"], img[src*="/img/item_"], img[src*="tea.baku"]');
+    const src = String(img?.getAttribute?.('src') || '');
+    const alt = text(img?.getAttribute?.('alt') || '');
+    const combined = `${message} ${alt}`.trim();
+    const looksImg = /item_tea|tea\.baku|\/img\/item_|item_cracker|item_tea_/i.test(src);
+    const looksText = /お茶爆|お茶[ｘx×]\s*\d+|Tea\s*Bomb|Tea\s*x\s*\d+|\+🍡|🍡\s*\d+/i.test(combined);
+    if (!looksImg && !looksText) return null;
+    const teaBomb = /お茶爆|Tea\s*Bomb|tea\.\d+\.baku/i.test(`${src} ${combined}`);
+    const amountM = combined.match(/\+🍡\s*(\d+)/) || combined.match(/🍡\s*(\d+)/);
+    const nameM = combined.match(/お茶爆\s*\d*|お茶[ｘx×]\s*\d+|Tea\s*Bomb\s*\d*|Tea\s*x\s*\d+/i);
+    return {
+      hasGift: true,
+      giftName: text(alt || (nameM && nameM[0]) || 'アイテム').slice(0, 40),
+      giftAmount: amountM && Number.isFinite(Number(amountM[1])) ? Number(amountM[1]) : null,
+      teaBomb,
+    };
+  } catch {
+    return null;
+  }
 }
 
 /** @param {unknown} s @returns {number} */
@@ -458,6 +518,38 @@ export function countTwitchVodPageSignals(doc) {
 }
 
 
+
+/**
+ * Kick 録画の再生チャット本文から、既に見えている KICKs / ギフトサブを拾う。新しい通信はしない。
+ * 公式のいいね・ハイプ・ブックマークは無い(missingConcept のまま)。
+ * @param {unknown} raw
+ * @returns {{ hasGift?: boolean, giftCount?: number, giftLabel?: string, giftAmount?: number }}
+ */
+export function kickVodSupportHintsFromText(raw) {
+  const t0 = String(raw || '').replace(/\s+/g, ' ').trim();
+  if (!t0) return {};
+  const mass = t0.match(/\bis gifting (\d+) (?:Tier \d+ )?Subs?\b/i)
+    || t0.match(/gifted (\d+) (?:Tier \d+ )?subs?\b/i)
+    || t0.match(/(\d+)\s*件の(?:ギフト)?サブ/)
+    || t0.match(/ギフトサブを(\d+)件/);
+  if (mass) {
+    const n = Number(mass[1]);
+    return Number.isFinite(n) && n > 0 ? { hasGift: true, giftCount: n, giftLabel: 'ギフトサブ' } : {};
+  }
+  if (/\bgifted a (?:Tier \d+ )?sub\b/i.test(t0) || /サブスクギフトを贈りました/.test(t0) || /ギフトサブを贈りました/.test(t0)) {
+    return { hasGift: true, giftCount: 1, giftLabel: 'ギフトサブ' };
+  }
+  const kicks = t0.match(/\b(\d+)\s*KICKs?\b/i) || t0.match(/KICKs?\s*[×x]?\s*(\d+)/i);
+  if (kicks) {
+    const n = Number(kicks[1]);
+    if (Number.isFinite(n) && n > 0) return { hasGift: true, giftCount: 1, giftLabel: 'KICKs', giftAmount: n };
+  }
+  if (/\bsent a .+\b/i.test(t0) && /KICK/i.test(t0)) {
+    return { hasGift: true, giftCount: 1, giftLabel: 'KICKs' };
+  }
+  return {};
+}
+
 /**
  * Kick 録画の Chat Replay(描かれた DOM)。人の区別はライブの Kick と同じ kk:@slug。
  * v0.1.2280: 計器の「画面」の数も一緒に返す。
@@ -474,7 +566,19 @@ function readKickVodReplayChat(doc) {
     if (!name) continue;
     const slug = kickSlugOfName(name);
     const idx = Number(items[i].getAttribute?.('data-index'));
-    rows.push({ id: slug ? `kk:@${slug}` : `kk:${name}`, name, avatarUrl: '', postedAtMs: 0, seq: Number.isFinite(idx) ? idx : i, text: chatLineText(items[i]), timeText: kickLineTime(items[i]), replyTo: kickReplyToName(items[i]) });
+    const body = chatLineText(items[i]);
+    const hints = kickVodSupportHintsFromText(body);
+    rows.push({
+      id: slug ? `kk:@${slug}` : `kk:${name}`,
+      name,
+      avatarUrl: '',
+      postedAtMs: 0,
+      seq: Number.isFinite(idx) ? idx : i,
+      text: body,
+      timeText: kickLineTime(items[i]),
+      replyTo: kickReplyToName(items[i]),
+      ...(hints.hasGift ? hints : {}),
+    });
   }
   // Kick の再生チャットは下ほど新しい(実測)。計器は新しい順で数える
   return { authors: mergeAuthors(rows), pageSignals: pageSignalsOf(rows.slice().reverse()) };
@@ -487,34 +591,58 @@ function readTwitcasting(doc, user) {
   const parsed = doc ? parseTcMovieCommentDoc(doc) : { rows: [], empty: true };
   const sourceRows = parsed.rows && parsed.rows.length ? parsed.rows : parseTcPlayerCommentItems(doc);
   const tcRows = sourceRows.map((row, i) => {
-    const screen = String(row?.author?.screenName || row?.author?.id || '').trim();
+    const r = /** @type {any} */ (row);
+    const screen = String(r?.author?.screenName || r?.author?.id || '').trim();
+    const gift = r?.hasGift || r?.giftName ? {
+      hasGift: true,
+      giftName: String(r.giftName || ''),
+      giftAmount: r.giftAmount,
+      teaBomb: r.teaBomb === true,
+      giftCount: 1,
+    } : (tcMovieGiftFromText(r?.message) || {});
     return {
       id: screen ? `tc:${screen}` : '',
-      name: String(row?.author?.name || screen),
-      avatarUrl: safeTcImageUrl(row?.author?.profileImage),
-      postedAtMs: Number(row?.createdAt) || 0,
-      commentId: row?.id != null ? String(row.id) : '',
+      name: String(r?.author?.name || screen),
+      avatarUrl: safeTcImageUrl(r?.author?.profileImage),
+      postedAtMs: Number(r?.createdAt) || 0,
+      commentId: r?.id != null ? String(r.id) : '',
       // v0.1.2280: 本文を捨てない(履歴の message・プレイヤーの .tw-comment-item-comment)
-      text: String(row?.message || ''),
+      text: String(r?.message || ''),
       // 一覧は上ほど新しい。プレイヤーの行にはコメント id が無いので、同じ人の本文が潰れないよう順番を持たせる(下ほど小さい)
       seq: sourceRows.length - i,
+      ...gift,
     };
   });
   // mergeAuthors は「下ほど新しい」と見て本文を前に足すので、古い順にして渡す(同じ人の本文が新しい順になる)
   const authors = mergeAuthors(tcRows.slice().reverse());
   const title = text(info.title) || og(doc, 'og:title') || text(doc?.title);
   const viewCount = info.stats && Number.isFinite(Number(info.stats.totalViews)) ? Number(info.stats.totalViews) : null;
+  const pageSignals = pageSignalsOf(tcRows);
+  /** @type {Record<string, unknown>} */
+  const facts = {};
+  if (info.stats && Number.isFinite(Number(info.stats.commentTotal))) facts.commentTotal = Number(info.stats.commentTotal);
+  if (pageSignals.gifts > 0) facts.gifts = pageSignals.gifts;
+  const teaBombs = tcRows.filter((r) => r.teaBomb).length;
+  const items = tcRows.filter((r) => r.hasGift).length;
+  const supporterDoc = doc ? parseTcSupporterDoc(doc) : { rows: /** @type {any[]} */ ([]) };
+  const supporters = Array.isArray(supporterDoc?.rows) ? supporterDoc.rows.length : 0;
+  /** @type {Record<string, unknown>} */
+  const extras = {};
+  if (items) extras.items = items;
+  if (teaBombs) extras.teaBombs = teaBombs;
+  if (supporters) extras.supporters = supporters;
+  if (Object.keys(extras).length) facts.extras = extras;
   return {
     title,
     ownerName: text(info.name),
     viewCount,
     // v0.1.2263: ページに出ているコメント総数(#comment-count)。無ければ出さない
-    ...(info.stats && Number.isFinite(Number(info.stats.commentTotal)) ? { facts: { commentTotal: Number(info.stats.commentTotal) } } : {}),
+    ...(Object.keys(facts).length ? { facts } : {}),
     authors,
     commentsFound: authors.length > 0,
     commentsVerified: true,
     // ツイキャスの一覧は上ほど新しい(実測)。その順のまま数える
-    pageSignals: pageSignalsOf(tcRows),
+    pageSignals,
   };
 }
 
@@ -523,7 +651,8 @@ function readTwitcasting(doc, user) {
  *   webapp.video-detail.itemInfo.itemStruct.stats.diggCount)。動画IDが合うときだけ。投稿者の合計(authorStats)は使わない。
  * @param {Document | null | undefined} doc
  * @param {string} videoId
- * @returns {{ likes?: number, commentTotal?: number }}
+ *   再生は playCount、シェアは shareCount。キーが無い・WAF で読めないときはフィールドを出さない(0 にしない=未計測)。
+ * @returns {{ views?: number, likes?: number, commentTotal?: number, shares?: number }}
  */
 export function tiktokVideoStatsFromDoc(doc, videoId) {
   try {
@@ -532,11 +661,17 @@ export function tiktokVideoStatsFromDoc(doc, videoId) {
     const data = JSON.parse(el.textContent);
     const item = data?.__DEFAULT_SCOPE__?.['webapp.video-detail']?.itemInfo?.itemStruct;
     if (!item || !videoId || String(item.id || '') !== String(videoId)) return {};
+    const st = item.stats && typeof item.stats === 'object' ? item.stats : {};
+    /** @type {{ views?: number, likes?: number, commentTotal?: number, shares?: number }} */
     const out = {};
-    const likes = videoMetricCount(item.stats?.diggCount);
+    const views = videoMetricCount(st.playCount);
+    if (views !== null) out.views = views;
+    const likes = videoMetricCount(st.diggCount);
     if (likes !== null) out.likes = likes;
-    const comments = videoMetricCount(item.stats?.commentCount);
+    const comments = videoMetricCount(st.commentCount);
     if (comments !== null) out.commentTotal = comments;
+    const shares = videoMetricCount(st.shareCount);
+    if (shares !== null) out.shares = shares;
     return out;
   } catch {
     return {};
@@ -610,7 +745,7 @@ export function readVodWatchDom(doc, page) {
   const ld = jsonLdVideos(doc)[0];
   const title = titleFromDoc(doc);
   const ownerName = text(ld?.author?.name) || '';
-  const viewCount = ld ? viewCountFromLd(ld) : null;
+  let viewCount = ld ? viewCountFromLd(ld) : null;
   /** @type {VodDomRead['authors']} */
   let authors = [];
   let commentsVerified = false;
@@ -622,6 +757,10 @@ export function readVodWatchDom(doc, page) {
     authors = readTiktokUnverified(doc);
     const st = tiktokVideoStatsFromDoc(doc, String(page?.videoId || ''));
     if (Object.keys(st).length) facts = st;
+    if (st.views != null && viewCount == null) viewCount = st.views;
+  } else if (platform === 'showroom' || platform === 'mixch' || platform === 'whowatch') {
+    // 録画入口の受け皿。ライブ部品は動かさない。ページ上会場は出さない。既読の題・再生だけ。
+    authors = [];
   } else if (platform === 'twitch') {
     authors = readTwitchVodReplayChat(doc);
     commentsVerified = true;

@@ -28,6 +28,7 @@ import { OFFICIAL_METRIC_LABELS } from './videoWatch/videoOfficialMetrics.js';
  *   officialLikes?: PageCaptureStage,
  *   officialHype?: PageCaptureStage,
  *   officialBookmarks?: PageCaptureStage,
+ *   officialGifts?: PageCaptureStage,
  *   sig: string,
  *   empty: boolean,
  * }} PageCaptureGauge */
@@ -264,6 +265,7 @@ export function buildPageCaptureGauge(input) {
   const officialLikes = contentKind === 'video' ? officialStage(OFFICIAL_METRIC_LABELS.likes, src.officialLikes, 'このサービスに動画の高評価は無い') : undefined;
   const officialHype = contentKind === 'video' ? officialStage(OFFICIAL_METRIC_LABELS.hype, src.officialHype, 'このサービスにハイプポイントは無い') : undefined;
   const officialBookmarks = contentKind === 'video' ? officialStage(OFFICIAL_METRIC_LABELS.bookmarks, src.officialBookmarks, 'このサービスに動画のマイリストは無い') : undefined;
+  const officialGifts = contentKind === 'video' ? officialStage(OFFICIAL_METRIC_LABELS.gifts, src.officialGifts, 'このサービスに動画の公式ギフト数は無い') : undefined;
 
   const empty = [faces.page, faces.captured, faces.shown, text.page, text.captured, text.shown, header, capturedAuthors].every((n) => n == null || n === 0);
 
@@ -298,6 +300,7 @@ export function buildPageCaptureGauge(input) {
     officialLikes && officialLikes.page, officialLikes && officialLikes.drop,
     officialHype && officialHype.page, officialHype && officialHype.drop,
     officialBookmarks && officialBookmarks.page, officialBookmarks && officialBookmarks.drop,
+    officialGifts && officialGifts.page, officialGifts && officialGifts.drop,
   ].join('|');
 
   return {
@@ -306,6 +309,7 @@ export function buildPageCaptureGauge(input) {
     ...(officialLikes ? { officialLikes } : {}),
     ...(officialHype ? { officialHype } : {}),
     ...(officialBookmarks ? { officialBookmarks } : {}),
+    ...(officialGifts ? { officialGifts } : {}),
     sig, empty,
   };
 }
@@ -350,6 +354,7 @@ export function pageCaptureGaugeInnerHtml(gauge) {
     (gauge.officialLikes ? row(OFFICIAL_METRIC_LABELS.likes, gauge.officialLikes) : '') +
     (gauge.officialHype ? row(OFFICIAL_METRIC_LABELS.hype, gauge.officialHype) : '') +
     (gauge.officialBookmarks ? row(OFFICIAL_METRIC_LABELS.bookmarks, gauge.officialBookmarks) : '') +
+    (gauge.officialGifts ? row(OFFICIAL_METRIC_LABELS.gifts, gauge.officialGifts) : '') +
     `</tbody></table>` +
     `<p class="nl-page-gauge__foot">このPCの中だけの数字です。新しい通信はしません。人数に名前は出しません。</p>`
   );
@@ -576,7 +581,7 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
         bookmarkCount: card?.facts?.bookmarks,
         commentTotal: card?.facts?.commentTotal,
       }, { platform, contentKind: 'video' });
-      return { officialLikes: official.likes, officialHype: official.hype, officialBookmarks: official.bookmarks };
+      return { officialLikes: official.likes, officialHype: official.hype, officialBookmarks: official.bookmarks, officialGifts: official.gifts };
     })(),
   };
 }

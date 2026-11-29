@@ -1302,5 +1302,41 @@ export function videoVenueItems(facts) {
       title: 'ページに出ている公式のマイリストです（このPCの記録ではありません）。',
     });
   }
+  const giftN = officialMetricValue(official.gifts);
+  if (giftN != null) {
+    items.push({
+      key: 'gifts',
+      label: OFFICIAL_METRIC_LABELS.gifts,
+      text: formatInt(giftN),
+      unit: OFFICIAL_METRIC_UNITS.gifts,
+      isPlaceholder: false,
+      face: '',
+      title: 'いまページに出ているギフトの件数です（このPCの記録ではありません）。',
+    });
+  }
+  const shareN = num(official.extras && official.extras.shares);
+  if (shareN != null) {
+    items.push({
+      key: 'shares',
+      label: 'シェア',
+      text: formatInt(shareN),
+      unit: '回',
+      isPlaceholder: false,
+      face: '',
+      title: 'ページに出ている公式のシェアです（このPCの記録ではありません）。',
+    });
+  }
+  const supporterN = num(official.extras && official.extras.supporters);
+  if (supporterN != null) {
+    items.push({
+      key: 'supporters',
+      label: 'サポーター',
+      text: formatInt(supporterN),
+      unit: '',
+      isPlaceholder: false,
+      face: '',
+      title: 'いまページに出ているサポーターの件数です（このPCの記録ではありません）。',
+    });
+  }
   return items;
 }
