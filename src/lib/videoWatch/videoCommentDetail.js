@@ -102,7 +102,7 @@ export function normalizeVideoComment(raw) {
     timeMarks: marks,
     replyCount: posIntOrNull(r.replyCount),
     replies,
-    replyTo: str(r.replyTo, 80),
+    replyTo: str(r.replyTo || r.replyToName, 80),
   };
 }
 
