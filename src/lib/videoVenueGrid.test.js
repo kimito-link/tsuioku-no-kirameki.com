@@ -53,21 +53,31 @@ describe('videoVenueGrid (v0.1.2270・TNKC-50)', () => {
     expect(model.bands.map((b) => b.band)).toEqual([0]);
     expect(model.bands[0].hint).toBe('コメント欄と同じ並びです。4人');
     expect(model.legend).toBe(VIDEO_GRID_LEGEND);
-    expect(VIDEO_GRID_LEGEND).toBe('枠の色：明るい＝前向き／灰色＝気になる点');
+    expect(VIDEO_GRID_LEGEND).toContain('枠の色は気持ちの温度');
     const s0 = model.bands[0].seats[3];
     expect(s0).toMatchObject({ timeLabel: '1:05', timeKind: 'play', likeLabel: '', sentiment: 'neutral' });
     const s1 = model.bands[0].seats[2];
     expect(s1).toMatchObject({ timeLabel: '1日前', timeKind: 'relative', likeLabel: '👍12', likeBand: 'high', sentiment: 'positive' });
+    expect(s1.emotion.kind).toBe('fun');
+    expect(s1.emotion.icon).toBe('♪');
+    expect(model.mood.summaryLabel).toBeTruthy();
+    expect(model.moodColors).toHaveLength(4);
   });
 
   it('VOD replay chat: play time from timeText, unknown ages stay in one band', () => {
     const people = [
-      { id: 'tw:a', name: 'a', comments: [{ text: 'ナイス', timeText: '00:21' }], pageOrder: 0 },
+      { id: 'tw:a', name: 'a', comments: [{ text: '最高', timeText: '00:21' }], pageOrder: 0 },
       { id: 'tw:b', name: 'b', comments: [{ text: 'えー微妙', timeText: '0:03:10' }], pageOrder: 1 },
     ];
     const model = buildVideoVenueGridModel(videoBoard(people), { nowMs: NOW });
     expect(model.bands).toHaveLength(1);
     expect(model.bands[0].seats.map((s) => [s.timeLabel, s.sentiment])).toEqual([['0:21', 'positive'], ['3:10', 'negative']]);
+    expect(model.bands[0].seats[0].emotion.kind).toBe('fun');
+    expect(model.bands[0].seats[1].emotion.kind).toBe('sad');
+  });
+
+  it('live board does not get a video mood model', () => {
+    expect(buildVideoVenueGridModel({ contentKind: 'live', rows: [{ id: 'u1', name: 'a', comments: [{ text: '最高' }] }] })).toBeNull();
   });
 
   it('skips anonymous and people without text; caps seats', () => {

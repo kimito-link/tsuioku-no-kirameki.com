@@ -7311,6 +7311,28 @@
       .nl-page-gauge .muted { color: var(--nl-muted); }
       .nl-page-gauge__foot { margin: 6px 0 0; font-size: 10px; color: var(--nl-muted); line-height: 1.35; }
 
+      .nl-page-gauge__mood { display: flex; gap: 2px; height: 6px; margin-top: 4px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--nl-border) 55%, transparent); }
+      .nl-page-gauge__mood span { flex: 1; min-width: 0; }
+
+      .nl-emotion-legend {
+        margin: 0 0 8px;
+        padding: 10px 12px 8px;
+        background: var(--nl-surface);
+        border: 1px solid var(--nl-border);
+        border-radius: var(--nl-radius);
+        box-shadow: var(--nl-shadow);
+      }
+      .nl-emotion-legend__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 0 6px; }
+      .nl-emotion-legend__head strong { font-size: 13px; }
+      .nl-emotion-legend__head span { font-size: 10px; color: var(--nl-muted); font-weight: 600; }
+      .nl-emotion-legend__bar { height: 10px; border-radius: 99px; margin: 2px 0 4px; }
+      .nl-emotion-legend__ends { display: flex; justify-content: space-between; font-size: 10px; color: var(--nl-muted); font-weight: 600; margin: 0 0 8px; }
+      .nl-emotion-legend__anchors { display: flex; justify-content: space-between; gap: 4px; font-size: 10px; font-weight: 700; }
+      .nl-emotion-legend__anch { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
+      .nl-emotion-legend__ico { display: inline-block; width: 16px; height: 16px; border-radius: 4px; color: #fff; font-size: 10px; line-height: 16px; text-align: center; font-weight: 800; }
+      .nl-emotion-legend__note { margin: 8px 0 0; font-size: 10px; color: var(--nl-muted); line-height: 1.45; }
+
+
       .nl-dev-monitor-details {
         margin: 0 0 6px;
         background: var(--nl-surface);
@@ -13112,6 +13134,13 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
           <button type="button" id="dismissCommentHarvestBanner">閉じる</button>
         </div>
       </div>
+
+      <section
+        id="emotionHeatLegend"
+        class="nl-emotion-legend"
+        hidden
+        aria-label="気持ちの色"
+      ></section>
 
       <details class="nl-dev-monitor-details" id="devMonitorDetails">
         <summary>詳しい状況（開発・切り分け用・折りたたみ）</summary>

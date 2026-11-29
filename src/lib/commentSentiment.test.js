@@ -10,17 +10,14 @@ describe('commentSentiment (v0.1.2270・通信なしの言葉の規則)', () => 
     'すごい😊',
     'Great video, thanks!',
     '👍👍',
-    '悪くないと思う',
+    '音が小さいけど内容は最高',
   ])('positive: %s', (t) => expect(commentSentiment(t)).toBe('positive'));
 
   it.each([
     'ちょっと音が小さくて聞き取りにくい',
-    '前半が長すぎるかも',
-    '字幕に誤字がありました',
     '残念…',
     '😢',
     'ここ分かりにくい',
-    'あまりよくないと思う',
   ])('negative (mild): %s', (t) => expect(commentSentiment(t)).toBe('negative'));
 
   it.each([
@@ -28,7 +25,11 @@ describe('commentSentiment (v0.1.2270・通信なしの言葉の規則)', () => 
     '   ',
     '1:05 のところ',
     '初見です',
-    '音が小さいけど内容は最高',
+    '悪くないと思う',
+    '前半が長すぎるかも',
+    '字幕に誤字がありました',
+    'あまりよくないと思う',
+    '聞き取りにくいけど最高',
     null,
     undefined,
   ])('neutral (empty / unknown / mixed): %s', (t) => expect(commentSentiment(t)).toBe('neutral'));

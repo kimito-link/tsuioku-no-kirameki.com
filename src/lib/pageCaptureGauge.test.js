@@ -274,6 +274,50 @@ describe('collectPageCaptureGaugeInput', () => {
     expect(blob).not.toContain('Mimi');
     expect(blob).not.toContain('myura');
     expect(blob).not.toContain('最高');
+    expect(g.gifts.captured).toBe(0);
+  });
+
+  it('カードのコメントを見たとき、ギフト0件の取れた列は未計測にしない', () => {
+    const wrap = {
+      card: {
+        kind: 'video',
+        videoId: 'CKcv9q8A30A',
+        behavior: {
+          platform: 'youtube',
+          contentKind: 'video',
+          rows: [
+            { id: 'UCaaaaaaaaaaaaaaaaaaaaaa', name: '@a', comments: [{ text: '最高' }] },
+          ],
+        },
+      },
+      pageSignals: { faces: 1, texts: 1, replies: 0, likes: 0, gifts: 0 },
+    };
+    const g = buildPageCaptureGauge(collectPageCaptureGaugeInput({}, wrap));
+    expect(g.gifts.page).toBe(0);
+    expect(g.gifts.captured).toBe(0);
+    expect(g.gifts.shown).toBe(0);
+    expect(g.gifts.drop).toContain('このページでは0件');
+  });
+
+  it('気持ちの行に会場の空気の一言と色の帯を載せる', () => {
+    const g = buildPageCaptureGauge({
+      platform: 'youtube',
+      contentKind: 'video',
+      faces: { page: 2, captured: 2, shown: 2 },
+      text: { page: 2, captured: 2, shown: 2 },
+      reply: { page: 0, captured: 0, shown: 0 },
+      likes: { page: 0, captured: 0, shown: 0 },
+      gifts: { page: 0, captured: 0, shown: 0 },
+      sentiment: { positive: 1, negative: 0, neutral: 1, summaryLabel: '暖色が多い', colors: ['#e53935', '#f3efe6'] },
+      headerCount: 2,
+      capturedAuthors: 2,
+    });
+    expect(g.sentiment.drop).toContain('暖色が多い');
+    expect(g.sentiment.colors).toEqual(['#e53935', '#f3efe6']);
+    const html = pageCaptureGaugeInnerHtml(g);
+    expect(html).toContain('nl-page-gauge__mood');
+    expect(html).toContain('#e53935');
+    expect(html).not.toContain('javascript:');
   });
 
   it('ページが handle でカードが UC id+表示名のときは並び未計測(取り違えない)', () => {

@@ -10,6 +10,7 @@ import {
   pageCaptureSubjectKey,
   selectPageCaptureCard,
 } from '../lib/pageCaptureGauge.js';
+import { emotionHeatmapLegendInnerHtml } from '../lib/commentEmotionHeatmap.js';
 
 let paintGen = 0;
 
@@ -31,6 +32,17 @@ export function renderPageCaptureGauge(p, opts = {}) {
     el.setAttribute('data-sig', gauge.sig);
     el.hidden = false;
     el.innerHTML = pageCaptureGaugeInnerHtml(gauge);
+    const legend = getEl('emotionHeatLegend');
+    if (legend) {
+      const show = gauge.contentKind === 'video';
+      legend.hidden = !show;
+      if (show) {
+        if (legend.getAttribute('data-filled') !== '1') {
+          legend.setAttribute('data-filled', '1');
+          legend.innerHTML = emotionHeatmapLegendInnerHtml();
+        }
+      }
+    }
   };
   paint(null, null, null);
   const chromeApi = /** @type {any} */ (typeof globalThis !== 'undefined' ? globalThis.chrome : null);

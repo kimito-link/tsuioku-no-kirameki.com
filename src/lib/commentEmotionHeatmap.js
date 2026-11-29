@@ -1,0 +1,328 @@
+// commentEmotionHeatmap.js — コメントの文字だけで気持ちの温度と種類を決める(純関数)。
+// v0.1.2278: 会場の吹き出し・空気帯・横の欄の凡例に使う。
+//   ★外の AI にも通信にも出さない。決まった言葉と絵文字を数えるだけ。分からなければ「ふつう」。
+//   スコアは -1.0(きつい・深い青)〜 +1.0(応援・赤)。前向きときついの両方があるときは「ふつう」。
+
+const STOPS = [
+  { pos: 0.0, hex: '#e53935' },
+  { pos: 0.18, hex: '#fb8c00' },
+  { pos: 0.34, hex: '#fdd835' },
+  { pos: 0.5, hex: '#f3efe6' },
+  { pos: 0.72, hex: '#9c6bb5' },
+  { pos: 1.0, hex: '#1a237e' },
+];
+
+/** @param {string} hex @returns {[number, number, number]} */
+function hexToRgb(hex) {
+  return [
+    parseInt(hex.slice(1, 3), 16),
+    parseInt(hex.slice(3, 5), 16),
+    parseInt(hex.slice(5, 7), 16),
+  ];
+}
+
+/** @param {number} r @param {number} g @param {number} b @returns {string} */
+function rgbToHex(r, g, b) {
+  /** @param {number} v */
+  const to = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+  return `#${to(r)}${to(g)}${to(b)}`;
+}
+
+/**
+ * @param {unknown} score
+ * @returns {{ color: string, light: boolean }}
+ */
+export function scoreToHeatColor(score) {
+  const n = typeof score === 'number' && Number.isFinite(score) ? score : 0;
+  const clamped = Math.max(-1, Math.min(1, n));
+  const pos = (1 - clamped) / 2;
+
+  let a = STOPS[0];
+  let b = STOPS[STOPS.length - 1];
+  for (let i = 0; i < STOPS.length - 1; i++) {
+    if (pos >= STOPS[i].pos && pos <= STOPS[i + 1].pos) {
+      a = STOPS[i];
+      b = STOPS[i + 1];
+      break;
+    }
+  }
+  const span = b.pos - a.pos;
+  const t = span === 0 ? 0 : (pos - a.pos) / span;
+  const [ar, ag, ab] = hexToRgb(a.hex);
+  const [br, bg, bb] = hexToRgb(b.hex);
+  const r = Math.round(ar + (br - ar) * t);
+  const g = Math.round(ag + (bg - ag) * t);
+  const bl = Math.round(ab + (bb - ab) * t);
+  const color = rgbToHex(r, g, bl);
+  const luminance = 0.299 * r + 0.587 * g + 0.114 * bl;
+  return { color, light: luminance >= 170 };
+}
+
+export const EMOTION_KINDS = Object.freeze([
+  'cheer', 'moved', 'wow', 'fun', 'plain', 'sad', 'ask', 'harsh',
+]);
+
+/** @type {Record<string, { icon: string, label: string, baseScore: number, legacySentiment: 'positive'|'neutral'|'negative' }>} */
+const META = {
+  cheer: { icon: '♡', label: '応援', baseScore: 0.82, legacySentiment: 'positive' },
+  moved: { icon: '♡', label: '感動', baseScore: 0.64, legacySentiment: 'positive' },
+  wow: { icon: '✦', label: '驚き', baseScore: 0.56, legacySentiment: 'positive' },
+  fun: { icon: '♪', label: '楽しい', baseScore: 0.34, legacySentiment: 'positive' },
+  plain: { icon: '・', label: 'ふつう', baseScore: 0.0, legacySentiment: 'neutral' },
+  sad: { icon: '▽', label: '少し気になる', baseScore: -0.32, legacySentiment: 'negative' },
+  ask: { icon: '?', label: '疑問', baseScore: -0.46, legacySentiment: 'negative' },
+  harsh: { icon: '!', label: 'きつい', baseScore: -0.88, legacySentiment: 'negative' },
+};
+
+const CUES = {
+  cheer: [
+    /ありがと/, /感謝/, /応援して/, /応援/, /大好き/, /好き/, /推し/, /推す/,
+    /頑張/, /がんばれ/, /神/, /thanks/i, /👍/, /🙏/, /🎉/, /🔥/, /❤/, /💗/,
+  ],
+  moved: [
+    /感動/, /泣け/, /泣いた/, /嬉し/, /うれし/, /癒さ/, /いやさ/,
+    /素敵/, /素晴/, /優し/, /あったか/,
+  ],
+  wow: [
+    /すごい/, /すごく/, /すご/, /すげえ/, /すげー/, /凄/, /神回/, /神すぎ/,
+    /wow/i, /えっ/, /びっくり/, /驚き/,
+  ],
+  fun: [
+    /楽し/, /面白/, /おもしろ/, /笑った/, /笑える/, /爆笑/, /草/,
+    /最高/, /lol/i, /😂/, /🤣/, /😆/, /♪/,
+  ],
+  sad: [
+    /悲し/, /かなし/, /残念/, /寂し/, /さみし/, /切ない/, /微妙/, /😢/, /😭/, /😥/,
+  ],
+  ask: [
+    /\?/, /どうして/, /なぜ/, /なんで/, /でしょうか/, /のかな/,
+    /分かりにく/, /わかりにく/, /聞き取りにく/, /聞きにく/, /聞こえにく/,
+  ],
+  harsh: [
+    /最悪/, /嫌い/, /きらい/, /怒/, /ひどい/, /ひどく/, /酷い/, /ふざけ/,
+    /うざ/, /ゴミ/, /消えろ/, /きも/, /は\?/, /😡/, /😠/, /💢/,
+  ],
+};
+
+// Substantive ask cues (anything beyond '?' / 'ない?')
+const SUBSTANTIVE_ASK = [
+  /どうして/, /なぜ/, /なんで/, /でしょうか/, /のかな/,
+  /分かりにく/, /わかりにく/, /聞き取りにく/, /聞きにく/, /聞こえにく/,
+];
+
+/** @param {string} text @param {readonly RegExp[]} patterns @returns {number} */
+function countHits(text, patterns) {
+  let n = 0;
+  for (const re of patterns) {
+    if (re.test(text)) n += 1;
+  }
+  return n;
+}
+
+/**
+ * @typedef {{ kind: string, score: number, color: string, icon: string, label: string, light: boolean, legacySentiment: 'positive'|'neutral'|'negative' }} CommentEmotion
+ * @param {string} kind
+ * @param {number} score
+ * @returns {CommentEmotion}
+ */
+function makeResult(kind, score) {
+  const meta = META[kind];
+  const { color, light } = scoreToHeatColor(score);
+  return {
+    kind,
+    score,
+    color,
+    icon: meta.icon,
+    label: meta.label,
+    light,
+    legacySentiment: meta.legacySentiment,
+  };
+}
+
+/**
+ * @param {unknown} text
+ * @returns {CommentEmotion}
+ */
+export function classifyCommentEmotion(text) {
+  try {
+    const normalized = String(text ?? '').normalize('NFKC').trim();
+    if (!normalized) return makeResult('plain', 0);
+
+    const stripped = normalized
+      .replace(/悪くな[いかく]/g, '')
+      .replace(/わるくな[いかく]/g, '')
+      .replace(/ひどくな[いかく]/g, '');
+
+    if (!stripped.trim()) return makeResult('plain', 0);
+
+    /** @type {Record<string, number>} */
+    const hits = {
+      cheer: countHits(stripped, CUES.cheer),
+      moved: countHits(stripped, CUES.moved),
+      wow: countHits(stripped, CUES.wow),
+      fun: countHits(stripped, CUES.fun),
+      sad: countHits(stripped, CUES.sad),
+      ask: countHits(stripped, CUES.ask),
+      harsh: countHits(stripped, CUES.harsh),
+    };
+
+    const totalWarmHits = hits.cheer + hits.moved + hits.wow + hits.fun;
+    const hasWarm = totalWarmHits > 0;
+    const hasHarsh = hits.harsh > 0;
+    const hasSad = hits.sad > 0;
+    const hasAsk = hits.ask > 0;
+
+    let kind = 'plain';
+
+    if (!hasWarm && !hasHarsh && !hasSad && !hasAsk) {
+      kind = 'plain';
+    } else if (hasHarsh) {
+      // Warm + harsh is a conflict; harsh with only ask (or alone / with sad) is harsh.
+      kind = hasWarm ? 'plain' : 'harsh';
+    } else if (
+      hits.wow > 0 && hasAsk && !hasSad &&
+      !SUBSTANTIVE_ASK.some((re) => re.test(stripped))
+    ) {
+      // wow together with only '?' / 'ない?'
+      kind = 'wow';
+    } else if (hasWarm && (hasSad || hasAsk)) {
+      kind = 'plain';
+    } else if (hasWarm) {
+      if (/ありがと|感謝|応援/.test(stripped)) {
+        kind = 'cheer';
+      } else {
+        const order = ['cheer', 'moved', 'wow', 'fun'];
+        let best = 'cheer';
+        let bestHits = -1;
+        for (const k of order) {
+          if (hits[k] > bestHits) {
+            bestHits = hits[k];
+            best = k;
+          }
+        }
+        kind = best;
+      }
+    } else if (hasAsk && hasSad) {
+      kind = 'ask';
+    } else if (hasAsk) {
+      kind = 'ask';
+    } else if (hasSad) {
+      kind = 'sad';
+    }
+
+    if (kind === 'plain') return makeResult('plain', 0);
+
+    let score = META[kind].baseScore;
+    if (kind === 'cheer' || kind === 'moved' || kind === 'wow' || kind === 'fun') {
+      score += Math.min(0.18, Math.max(0, totalWarmHits - 1) * 0.08);
+    } else if (kind === 'harsh') {
+      score -= Math.min(0.12, Math.max(0, hits.harsh - 1) * 0.06);
+    }
+    score = Math.max(-1, Math.min(1, score));
+    score = Math.round(score * 100) / 100;
+    if (score === 0) score = 0; // avoid -0
+    return makeResult(kind, score);
+  } catch {
+    return makeResult('plain', 0);
+  }
+}
+
+/**
+ * @typedef {{
+ *   total: number,
+ *   counts: { cheer: number, moved: number, wow: number, fun: number, plain: number, sad: number, ask: number, harsh: number },
+ *   warmCount: number, coolCount: number, harshCount: number,
+ *   averageScore: number, summaryLabel: string
+ * }} VenueMoodSummary
+ * @param {unknown} items
+ * @returns {VenueMoodSummary}
+ */
+export function summarizeVenueMood(items) {
+  const counts = { cheer: 0, moved: 0, wow: 0, fun: 0, plain: 0, sad: 0, ask: 0, harsh: 0 };
+  try {
+    const list = Array.isArray(items) ? items : [];
+    let total = 0;
+    let scoreSum = 0;
+    for (const item of list) {
+      if (!item || typeof item !== 'object') continue;
+      const kindKey = String(/** @type {any} */ (item).kind || '');
+      if (!Object.prototype.hasOwnProperty.call(counts, kindKey)) continue;
+      counts[/** @type {keyof typeof counts} */ (kindKey)] += 1;
+      total += 1;
+      if (typeof item.score === 'number' && Number.isFinite(item.score)) {
+        scoreSum += item.score;
+      }
+    }
+    const warmCount = counts.cheer + counts.moved + counts.wow + counts.fun;
+    const coolCount = counts.sad + counts.ask + counts.harsh;
+    const harshCount = counts.harsh;
+    const averageScore = total === 0 ? 0 : Math.round((scoreSum / total) * 100) / 100;
+
+    let summaryLabel;
+    if (total === 0) summaryLabel = 'まだコメントなし';
+    else if (harshCount > 0 && harshCount / total >= 0.25) summaryLabel = 'きつい声が多め';
+    else if (harshCount > 0) summaryLabel = 'きつい声あり';
+    else if (warmCount / total >= 0.5) summaryLabel = '暖色が多い';
+    else if (coolCount / total >= 0.4) summaryLabel = '疑問・気になるが多め';
+    else summaryLabel = '落ち着いている';
+
+    return { total, counts, warmCount, coolCount, harshCount, averageScore, summaryLabel };
+  } catch {
+    return {
+      total: 0,
+      counts,
+      warmCount: 0,
+      coolCount: 0,
+      harshCount: 0,
+      averageScore: 0,
+      summaryLabel: 'まだコメントなし',
+    };
+  }
+}
+
+/** 凡例・空気帯で使う 1 本のグラデーション(承認モック v2 と同じ停止位置)。 */
+export const EMOTION_SCALE_CSS = 'linear-gradient(90deg, #e53935 0%, #fb8c00 18%, #fdd835 34%, #f3efe6 50%, #9c6bb5 72%, #1a237e 100%)';
+
+/** 横の欄の凡例バーに出す 5 つの目印。 */
+export const EMOTION_LEGEND_ANCHORS = Object.freeze([
+  Object.freeze({ kind: 'cheer', pos: '0%' }),
+  Object.freeze({ kind: 'fun', pos: '34%' }),
+  Object.freeze({ kind: 'plain', pos: '50%' }),
+  Object.freeze({ kind: 'ask', pos: '73%' }),
+  Object.freeze({ kind: 'harsh', pos: '100%' }),
+]);
+
+/** @param {unknown} value @returns {boolean} */
+export function isHeatColor(value) {
+  return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+}
+
+/**
+ * 種類の表示(印・日本語・基準の色)。未知の kind はふつう。
+ * @param {unknown} kind
+ * @returns {{ kind: string, icon: string, label: string, baseScore: number, legacySentiment: 'positive'|'neutral'|'negative' }}
+ */
+export function emotionMetaOf(kind) {
+  const k = typeof kind === 'string' && Object.prototype.hasOwnProperty.call(META, kind) ? kind : 'plain';
+  return { kind: k, ...META[k] };
+}
+
+/**
+ * 横の欄に出す凡例の内側 HTML(呼び出し側が枠に入れる。ユーザーの文字は入れない)。
+ * @returns {string}
+ */
+export function emotionHeatmapLegendInnerHtml() {
+  const anchors = EMOTION_LEGEND_ANCHORS.map((a) => {
+    const m = emotionMetaOf(a.kind);
+    const { color, light } = scoreToHeatColor(m.baseScore);
+    const ink = light ? ' color:#3a2a10;' : '';
+    return `<span class="nl-emotion-legend__anch"><span class="nl-emotion-legend__ico" style="background:${color};${ink}">${m.icon}</span>${m.label}</span>`;
+  }).join('');
+  return (
+    `<div class="nl-emotion-legend__head"><strong>気持ちの色</strong><span>このPCの中だけ</span></div>` +
+    `<div class="nl-emotion-legend__bar" style="background:${EMOTION_SCALE_CSS}" role="img" aria-label="前向きの暖色から、きつい深い青までの帯"></div>` +
+    `<div class="nl-emotion-legend__ends"><span>前向き（暖色）</span><span>きつい（深い青）</span></div>` +
+    `<div class="nl-emotion-legend__anchors">${anchors}</div>` +
+    `<p class="nl-emotion-legend__note">凡例は色の帯1本です。席の枠と薄い塗りは、その帯のどこにいるかを示します。印は色が近くても区別するためのものです。新しい通信・許可・タイマーは使いません。</p>`
+  );
+}
