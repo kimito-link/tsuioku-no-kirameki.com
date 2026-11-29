@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 16 / 1412 件
+## ⚠️ 役割コメントが無いソース 16 / 1416 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1205,7 +1205,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (2809)
+- 📁 **src/** (2818)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1242,7 +1242,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (139)
+  - 📁 **extension/** (142)
     - 📁 **popup/** (25)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1314,6 +1314,8 @@
     - `offscreen-entry.js` — feat/multitab-scale-globalcap（2026-05-31）: コメント IDB の「常駐・単一書き手」を担う
     - `orphanTabAutoReloadHost.js` — 放送ページ(content script の一番外側)で、拡張の入れ替え後に古い版のまま止まったページを自分で読み込み直す見回りを始める。
     - `page-intercept-entry.js` — MAIN world エントリ（esbuild で単一 IIFE にバンドルされる）
+    - `pageCaptureGaugePaint.js` — 詳しい状況の取り込み計器を、既存の再描画の中で描く(新しいタイマーなし)。
+    - `pageCaptureGaugePaint.test.js`
     - `pageInterceptFetchHookCatch.wiring.test.js`
     - `phoneDemoFeed.test.js`
     - `phoneFit.wiring.test.js`
@@ -1368,6 +1370,7 @@
     - `venueSpeechPanelUserKey.wiring.test.js`
     - `venueVideoGrid.js` — 会場モードの「動画のページ」だけに出す、席+吹き出し(DOM の配線)。
     - `venueVideoGrid.review2271.test.js`
+    - `venueVideoGrid.review2275.test.js`
     - `videoBoardSafety2263.test.js`
     - `viewerBehaviorBoardPaint.js` — 視聴者の行動ボードを、既にある storage の変化だけを見て塗る。
     - `viewerBehaviorLiveGate.test.js`
@@ -1567,7 +1570,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2472)
+  - 📁 **lib/** (2478)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1730,12 +1733,13 @@
       - `twIrcParse.test.js`
       - `twShim.test.js`
       - `twStreamKey.js` — Twitch の「配信キー」(YouTube 版の videoId の位置に入る文字列)の作り方と読み方(純関数)
-    - 📁 **videoWatch/** (24)
+    - 📁 **videoWatch/** (26)
       - 📁 **fixtures/** (2)
         - `twitcasting-movie-843232645-comment-items.slim.html`
         - `twitch-vod-2940252213-replay-chat.slim.html`
       - `kickVodLiveIcons2260.test.js`
       - `kickVodReplay2247.test.js`
+      - `tcKickVodParity2280.test.js`
       - `twVodLiveIcons.js` — v0.1.2253: Twitch の録画チャットには顔の画像が無い(実測 DOM)。ライブの Twitch でこの PC が覚えた顔
       - `twVodLiveIcons2253.test.js`
       - `venueVideoPages2263.test.js`
@@ -1754,6 +1758,7 @@
       - `videoWatchCard.test.js`
       - `vodCommentsFromDom.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `vodCommentsFromDom.test.js`
+      - `vodHandle.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `vodWatchUrl.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `vodWatchUrl.test.js`
     - 📁 **whowatch/** (2)
@@ -2203,6 +2208,8 @@
     - `commentDeltaTier.test.js`
     - `commentEchoDetector.js` — L1 コメ伝染 + L5 コメ被り瞬間検出。
     - `commentEchoDetector.test.js`
+    - `commentEmotionHeatmap.js` — コメントの文字だけで気持ちの温度と種類を決める(純関数)。
+    - `commentEmotionHeatmap.test.js`
     - `commentFatigue.js` — コメント疲労（「短い時間でコメントを打つと疲れて失速する」）をデータ化する純関数。
     - `commentFatigue.test.js`
     - `commentHarvest.js` — ニコ生PC: コメント一覧が仮想スクロールのため、スクロール位置を動かしながら DOM 上の行を拾い集める
@@ -3112,6 +3119,8 @@
     - `ownPostedUserIdSet.js` — v0.1.773: 「自分が投稿した userId」の集合を1パスで作る純関数。
     - `ownPostedUserIdSet.test.js`
     - `p1LowSpec.wiring.test.js`
+    - `pageCaptureGauge.js` — このページの取り込み計器(v0.1.2275)。
+    - `pageCaptureGauge.test.js`
     - `pageColorSchemeGate.test.js`
     - `pageWatchScheduler.js` — 全配信サービスの視聴ページで共有する「ページ監視・定期チェック」スケジューラ。
     - `pageWatchScheduler.test.js`

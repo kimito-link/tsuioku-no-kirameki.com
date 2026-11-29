@@ -414,7 +414,8 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
   const withLikes = comments.filter((/** @type {any} */ c) => c?.likeCount != null || (c?.likes && /\d/.test(String(c.likes))));
   const withGifts = comments.filter((/** @type {any} */ c) => c?.paid || c?.giftName || Number(c?.amount) > 0);
   const rowGiftCount = named.reduce((/** @type {number} */ n, /** @type {any} */ r) => n + (Number(r?.giftCount) > 0 ? Number(r.giftCount) : 0), 0);
-  const pageSignals = wrap?.pageSignals && typeof wrap.pageSignals === 'object' ? wrap.pageSignals : (src.pageSignals || snap.pageSignals || null);
+  // v0.1.2280: 録画(ツイキャス・Kick)のカードは card.pageSignals に入る
+  const pageSignals = wrap?.pageSignals && typeof wrap.pageSignals === 'object' ? wrap.pageSignals : (card?.pageSignals && typeof card.pageSignals === 'object' ? card.pageSignals : (src.pageSignals || snap.pageSignals || null));
 
   const watchId = firstWatchId([src.liveId, src.videoId, snap.liveId, snap.videoId, behavior?.videoId, card?.videoId]);
   const vodId = vodIdentityFromPageKey(watchId);
@@ -488,6 +489,9 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
     // Twitch の再生チャットに、コメントへのいいねは無い
     likes: isLive || (platform === 'twitch' && isVideo) ? false : undefined,
   };
+  // v0.1.2280: カードが持つ「このサービスには無い」(ツイキャスの返信・👍、Kick の👍)。動画のときだけ
+  const cardConcepts = isVideo && card?.captureConcepts && typeof card.captureConcepts === 'object' ? card.captureConcepts : null;
+  if (cardConcepts) for (const k of ['reply', 'likes', 'gifts']) if (cardConcepts[k] === false) concepts[k] = false;
 
   return {
     platform,
