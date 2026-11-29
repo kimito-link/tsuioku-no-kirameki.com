@@ -104,6 +104,7 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
  *   buildTile: (participant: any) => HTMLElement,
  *   displayName: (name: string, id: string) => string,
  *   platformId: string,
+ *   syncLiveHeadcount?: () => void,
  * }} deps
  */
 export function createVenueVideoGrid(deps) {
@@ -160,6 +161,10 @@ export function createVenueVideoGrid(deps) {
       videoGridJumpKey = '';
       videoGridJumpName = '';
       videoGridBody.replaceChildren();
+      // v0.1.2275: 閉じたらライブの見出し人数に戻す(呼び出し元の共有更新)
+      if (typeof deps.syncLiveHeadcount === 'function') deps.syncLiveHeadcount();
+    } else {
+      syncVenueTitle();
     }
   };
   /** @param {import('../lib/videoVenueGrid.js').VideoGridModel} model */
@@ -167,7 +172,6 @@ export function createVenueVideoGrid(deps) {
     if (model.sig === videoGridSig && videoGridOn) { videoGridSeatCount = model.seatCount; syncVenueTitle(); return; }
     videoGridSig = model.sig;
     videoGridSeatCount = model.seatCount;
-    syncVenueTitle();
     const frag = document.createDocumentFragment();
     for (const band of model.bands) {
       const wrap = document.createElement('div');
@@ -230,6 +234,7 @@ export function createVenueVideoGrid(deps) {
     paintVideoGridCaption();
     videoGridBody.replaceChildren(frag);
     if (!videoGridOn) setVideoGridOn(true);
+    else syncVenueTitle();
   };
   /** @param {unknown} contentKind */
   const syncVideoGrid = (contentKind) => {
@@ -313,5 +318,16 @@ export function createVenueVideoGrid(deps) {
     /** テスト・診断用 */
     isOn: () => videoGridOn,
     seatCount: () => videoGridSeatCount,
+    /** 出ている吹き出しの色の件数(計器の「出ている」用。保存データの見積もりではない) */
+    sentimentCounts: () => {
+      const counts = { positive: 0, negative: 0, neutral: 0 };
+      if (!videoGridOn) return counts;
+      const bubbles = videoGridBody.querySelectorAll('.nlsb-vgrid-bubble[data-sentiment]');
+      for (let i = 0; i < bubbles.length; i += 1) {
+        const s = String(bubbles[i].getAttribute('data-sentiment') || '');
+        if (s === 'positive' || s === 'negative' || s === 'neutral') counts[s] += 1;
+      }
+      return counts;
+    },
   };
 }

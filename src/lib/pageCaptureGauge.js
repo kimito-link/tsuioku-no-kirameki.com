@@ -1,11 +1,10 @@
 /**
- * このページの取り込み計器(v0.1.2274)。
+ * このページの取り込み計器(v0.1.2275)。
  * 画面にある → 取れた → 出ている の件数と、途中で落ちたところを、詳しい状況の中に出す。
  * 件数と短い理由だけ(名前は出さない)。新しい通信・タイマー・監視・許可は使わない。
  */
 
 import { escapeHtml } from './htmlEscape.js';
-import { commentSentiment } from './commentSentiment.js';
 
 /** @typedef {{ page: number|null, captured: number|null, shown: number|null, drop: string, tone: 'ok'|'warn'|'' }} PageCaptureStage */
 /** @typedef {{
@@ -52,9 +51,12 @@ export function describeCaptureDrop(label, page, captured, shown, opts = {}) {
   const p = page;
   const c = captured;
   const s = shown;
-  if (p == null && c == null && s == null) return { drop: 'この経路では、まだ数えていない', tone: '' };
-  if ((p === 0 || p == null) && (c === 0 || c == null) && (s === 0 || s == null)) {
-    return { drop: 'このページには無い', tone: '' };
+  if (p == null && c == null && s == null) return { drop: '未計測', tone: '' };
+  if (p === 0 && (c === 0 || c == null) && (s === 0 || s == null)) {
+    return { drop: 'このページでは0件', tone: '' };
+  }
+  if (p == null && (c === 0 || c == null) && (s === 0 || s == null)) {
+    return { drop: '未取得', tone: '' };
   }
   if (p != null && p > 0 && (c == null || c === 0)) {
     return { drop: '画面にはあるが、まだ取れていない', tone: 'warn' };
@@ -90,14 +92,24 @@ export function normalizeAuthorKey(value) {
 
 /** 並び比較用の短い印。名前そのものは計器の入力に残さない。
  * @param {unknown} value
+ * @param {string} [kind]
  * @returns {string}
  */
-function orderToken(value) {
-  const k = normalizeAuthorKey(value);
+function orderToken(value, kind) {
+  const raw = String(value || '');
+  let k = raw;
+  let prefix = kind || '';
+  const split = raw.indexOf(':');
+  if (!prefix && (raw.startsWith('uc:') || raw.startsWith('h:'))) {
+    prefix = raw.slice(0, split);
+    k = raw.slice(split + 1);
+  }
+  k = normalizeAuthorKey(k);
   if (!k) return '';
   let h = 2166136261;
   for (let i = 0; i < k.length; i += 1) h = Math.imul(h ^ k.charCodeAt(i), 16777619);
-  return (h >>> 0).toString(16);
+  const tok = (h >>> 0).toString(16);
+  return prefix ? `${prefix}:${tok}` : tok;
 }
 
 
@@ -106,13 +118,22 @@ function orderToken(value) {
  * @returns {{ label: string, tone: 'ok'|'warn'|'', drop: string }}
  */
 export function describeOrderMatch(keys) {
-  const page = Array.isArray(keys?.page) ? keys.page.map(normalizeAuthorKey).filter(Boolean) : [];
+  const page = Array.isArray(keys?.page) ? keys.page.map(String).filter(Boolean) : [];
   const shownRaw = Array.isArray(keys?.shown) && keys.shown.length ? keys.shown : (Array.isArray(keys?.captured) ? keys.captured : []);
-  const shown = shownRaw.map(normalizeAuthorKey).filter(Boolean);
-  if (!page.length || !shown.length) return { label: '—', tone: '', drop: '並びを比べる件数が足りない' };
-  const n = Math.min(page.length, shown.length, 20);
+  const shown = shownRaw.map(String).filter(Boolean);
+  if (!page.length || !shown.length) return { label: '未計測', tone: '', drop: '並びを比べる id が足りない' };
+  const kindOf = (/** @type {string} */ tok) => (tok.includes(':') ? tok.slice(0, tok.indexOf(':')) : 'h');
+  const pageKinds = new Set(page.map(kindOf));
+  const shownKinds = new Set(shown.map(kindOf));
+  const common = ['uc', 'h'].filter((k) => pageKinds.has(k) && shownKinds.has(k));
+  if (!common.length) return { label: '未計測', tone: '', drop: '同じ種類の投稿者 id が無いので、まだ比べられない' };
+  const kind = common[0];
+  const pageIds = page.filter((tok) => kindOf(tok) === kind);
+  const shownIds = shown.filter((tok) => kindOf(tok) === kind);
+  if (!pageIds.length || !shownIds.length) return { label: '未計測', tone: '', drop: '同じ種類の投稿者 id が無いので、まだ比べられない' };
+  const n = Math.min(pageIds.length, shownIds.length, 20);
   let same = 0;
-  for (let i = 0; i < n; i += 1) if (page[i] === shown[i]) same += 1;
+  for (let i = 0; i < n; i += 1) if (pageIds[i] === shownIds[i]) same += 1;
   if (same === n) return { label: '同じ', tone: 'ok', drop: 'コメント欄と同じ' };
   return { label: '違う', tone: 'warn', drop: '新しい順などに並べ替えたため、コメント欄と違う' };
 }
@@ -157,14 +178,14 @@ export function buildPageCaptureGauge(input) {
   /** @type {{ label: string, tone: ''|'ok'|'warn', drop: string }} */
   let sentiment;
   if (concepts.sentiment === false) sentiment = { label: '—', tone: '', drop: 'このサービスには無い' };
-  else if (sentShown <= 0) sentiment = { label: '0', tone: textDrop.tone === 'warn' ? 'warn' : '', drop: num0(textIn.captured) <= 0 ? '本文が無いので色を付けられない' : 'まだ色を付けていない' };
+  else if (sentShown <= 0) sentiment = { label: '未計測', tone: '', drop: num0(textIn.captured) <= 0 ? '未取得' : '未計測' };
   else sentiment = { label: String(sentShown), tone: 'ok', drop: `前向き ${pos} / 気になる ${neg} / ふつう ${neu}` };
 
   const header = numOrNull(src.headerCount);
   const capturedAuthors = numOrNull(src.capturedAuthors ?? facesIn.captured);
   /** @type {{ header: number|null, capturedAuthors: number|null, drop: string, tone: ''|'ok'|'warn' }} */
   let head;
-  if (header == null && capturedAuthors == null) head = { header: null, capturedAuthors: null, drop: 'この経路では、まだ数えていない', tone: '' };
+  if (header == null && capturedAuthors == null) head = { header: null, capturedAuthors: null, drop: '未計測', tone: '' };
   else if (header != null && capturedAuthors != null && header !== capturedAuthors) {
     const d = Math.abs(capturedAuthors - header);
     head = { header, capturedAuthors, drop: `${d.toLocaleString('ja-JP')}人差。見出しと取れた投稿者が違う`, tone: 'warn' };
@@ -198,11 +219,15 @@ export function buildPageCaptureGauge(input) {
   }
 
   const sig = [
-    platform, contentKind, verdictTone,
-    faces.page, faces.captured, faces.shown,
-    text.page, text.captured, text.shown,
-    reply.captured, likes.captured, gifts.captured,
-    order.label, sentShown, header, capturedAuthors,
+    platform, contentKind, verdict, verdictTone,
+    faces.page, faces.captured, faces.shown, faces.drop, faces.tone,
+    text.page, text.captured, text.shown, text.drop, text.tone,
+    reply.page, reply.captured, reply.shown, reply.drop, reply.tone,
+    likes.page, likes.captured, likes.shown, likes.drop, likes.tone,
+    gifts.page, gifts.captured, gifts.shown, gifts.drop, gifts.tone,
+    order.label, order.drop, order.tone,
+    sentiment.label, sentiment.drop, sentiment.tone,
+    header, capturedAuthors, head.drop, head.tone,
   ].join('|');
 
   return {
@@ -213,7 +238,7 @@ export function buildPageCaptureGauge(input) {
 
 /** @param {number|null} n */
 function cellNum(n) {
-  return n == null ? '—' : String(n);
+  return n == null ? '未計測' : String(n);
 }
 
 /**
@@ -260,14 +285,29 @@ function kindLabel(platform, kind) {
   return [p, k].filter(Boolean).join('・');
 }
 
-/** ページのコメント欄と同じ照合キー(表示名・handle を優先。UC… だけだと authorKeys と食い違う)。
+/**
+ * 並び比べ用の投稿者 id。両方に同じ種類(UC… または handle)があるときだけ使う。表示名だけでは使わない。
  * @param {any} row
- * @returns {string}
+ * @returns {{ kind: 'uc'|'h'|'', value: string }}
  */
+export function authorOrderId(row) {
+  const ucCand = [row?.channelId, row?.id, row?.userId, row?.ytChannelId];
+  for (let i = 0; i < ucCand.length; i += 1) {
+    const v = String(ucCand[i] || '').trim();
+    if (/^UC[A-Za-z0-9_-]{22}$/.test(v)) return { kind: 'uc', value: v };
+  }
+  const handleCand = [row?.handle, /^@/.test(String(row?.id || '').trim()) ? row.id : '', /^@/.test(String(row?.name || '').trim()) ? row.name : ''];
+  for (let i = 0; i < handleCand.length; i += 1) {
+    const v = normalizeAuthorKey(handleCand[i]);
+    if (v) return { kind: 'h', value: v };
+  }
+  return { kind: '', value: '' };
+}
+
+/** @param {any} row @returns {string} */
 function rowOrderKey(row) {
-  const handle = normalizeAuthorKey(row?.handle || row?.name);
-  if (handle) return handle;
-  return normalizeAuthorKey(row?.id || row?.channelId || row?.userId);
+  const id = authorOrderId(row);
+  return id.value ? `${id.kind}:${id.value}` : '';
 }
 
 /** @param {string} text */
@@ -333,32 +373,33 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
   const contentKind = String(behavior?.contentKind || liveBoard?.contentKind || snap.contentKind || card?.kind || src.contentKind || '').trim()
     || (src.liveId ? 'live' : '');
   const isVideo = contentKind === 'video';
-  const capturedFaces = named.length || (Array.isArray(card?.videoAuthors) ? card.videoAuthors.length : 0);
-  const shownFaces = isVideo
-    ? named.filter((/** @type {any} */ r) => (Array.isArray(r.comments) ? r.comments : []).some((/** @type {any} */ c) => String(c?.text || '').trim())).length
-    : (numOrNull(src.displayCount) ?? (named.length || null));
+  const isLive = contentKind === 'live' || contentKind === 'live_replay';
+  const hasRowSource = cardRows.length > 0 || liveRows.length > 0 || (Array.isArray(card?.videoAuthors) && card.videoAuthors.length > 0);
+  const capturedFaces = hasRowSource
+    ? (named.length || (Array.isArray(card?.videoAuthors) ? card.videoAuthors.length : 0))
+    : null;
+
+  const seatsDiagRaw = src.venueSeatsDiag && typeof src.venueSeatsDiag === 'object' ? src.venueSeatsDiag : null;
+  const seatsDiag = seatsDiagMatches(seatsDiagRaw, src) ? seatsDiagRaw : null;
+  const shownFaces = numOrNull(src.shownSeatCount) ?? (seatsDiag ? numOrNull(seatsDiag.seatsShown) : null);
+  let headerCount = numOrNull(src.headerCount);
+  if (headerCount == null && seatsDiag) headerCount = numOrNull(seatsDiag.participantCount);
 
   const orderKeys = {
-    page: Array.isArray(pageSignals?.authorKeys)
-      ? pageSignals.authorKeys.map(orderToken).filter(Boolean)
-      : (Array.isArray(card?.videoAuthors) ? card.videoAuthors.map((/** @type {any} */ a) => orderToken(rowOrderKey(a))).filter(Boolean) : []),
+    page: tokensFromPageAuthors(pageSignals, card),
     shown: named.map((/** @type {any} */ r) => orderToken(rowOrderKey(r))).filter(Boolean),
   };
 
-  // 席の色と同じ commentSentiment(本文) で数える(カードに sentiment 欄が無くても欠かさない)
+  // 出ている色は、実際に描いた席の件数だけを使う。保存コメントからの見積もりはしない。
+  const shownSentIn = src.shownSentiments && typeof src.shownSentiments === 'object'
+    ? src.shownSentiments
+    : (seatsDiag && seatsDiag.videoSentiments && typeof seatsDiag.videoSentiments === 'object' ? seatsDiag.videoSentiments : null);
   const sentiments = { positive: 0, negative: 0, neutral: 0 };
-  for (const c of withText) {
-    const stored = String(c?.sentiment || '').trim();
-    const s = (stored === 'positive' || stored === 'negative' || stored === 'neutral')
-      ? stored
-      : commentSentiment(String(c?.text || ''));
-    if (s === 'positive' || s === 'negative' || s === 'neutral') sentiments[s] += 1;
+  if (shownSentIn) {
+    sentiments.positive = num0(shownSentIn.positive);
+    sentiments.negative = num0(shownSentIn.negative);
+    sentiments.neutral = num0(shownSentIn.neutral);
   }
-
-  const seatsDiag = src.venueSeatsDiag && typeof src.venueSeatsDiag === 'object' ? src.venueSeatsDiag : null;
-  const shownForTitle = isVideo ? shownFaces : numOrNull(seatsDiag?.participantCount);
-  let headerCount = numOrNull(src.headerCount ?? snap.venueParticipantCount ?? wrap?.headerCount);
-  if (headerCount == null) headerCount = isVideo ? numOrNull(shownForTitle) : (numOrNull(seatsDiag?.participantCount) ?? null);
 
   const storageComments = numOrNull(src.storageCount);
   const displayComments = numOrNull(src.displayCount);
@@ -367,16 +408,11 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
 
   const giftCaptured = withGifts.length || rowGiftCount || numOrNull(src.giftCount) || numOrNull(snap.giftCount);
   const giftShown = withGifts.length || (rowGiftCount ? rowGiftCount : 0);
-  const hasGiftSource = pageSignals != null || withGifts.length > 0 || rowGiftCount > 0 || src.giftCount != null || snap.giftCount != null;
-  const sentShown = sentiments.positive + sentiments.negative + sentiments.neutral;
 
   /** @type {Record<string, boolean|undefined>} */
   const concepts = {
-    reply: platform === 'niconico' && isVideo ? false : (!isVideo && withReply.length === 0 && (pageSignals == null || numOrNull(pageSignals?.replies) == null) ? false : undefined),
-    likes: !isVideo && withLikes.length === 0 && (pageSignals == null || numOrNull(pageSignals?.likes) == null) ? false : undefined,
-    gifts: hasGiftSource ? undefined : false,
-    sentiment: sentShown > 0 || withText.length > 0 ? undefined : false,
-    order: orderKeys.page.length > 0 ? undefined : false,
+    reply: (platform === 'niconico' && isVideo) || isLive ? false : undefined,
+    likes: isLive ? false : undefined,
   };
 
   return {
@@ -384,7 +420,7 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
     contentKind,
     faces: {
       page: numOrNull(pageSignals?.faces) ?? (orderKeys.page.length || null),
-      captured: capturedFaces || numOrNull(src.storageCount),
+      captured: capturedFaces,
       shown: shownFaces,
     },
     text: {
@@ -393,14 +429,14 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
       shown: textShown,
     },
     reply: {
-      page: numOrNull(pageSignals?.replies),
-      captured: withReply.length,
-      shown: withReply.length,
+      page: isLive || (platform === 'niconico' && isVideo) ? null : numOrNull(pageSignals?.replies),
+      captured: isLive || (platform === 'niconico' && isVideo) ? null : withReply.length,
+      shown: isLive || (platform === 'niconico' && isVideo) ? null : withReply.length,
     },
     likes: {
-      page: numOrNull(pageSignals?.likes),
-      captured: withLikes.length,
-      shown: withLikes.length,
+      page: isLive ? null : numOrNull(pageSignals?.likes),
+      captured: isLive ? null : withLikes.length,
+      shown: isLive ? null : withLikes.length,
     },
     gifts: {
       page: numOrNull(pageSignals?.gifts),
@@ -410,11 +446,29 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
     orderKeys,
     sentiment: sentiments,
     headerCount,
-    capturedAuthors: isVideo
-      ? (capturedFaces || numOrNull(src.storagePeople) || null)
-      : (numOrNull(seatsDiag?.seatsShown) ?? numOrNull(seatsDiag?.participantCount) ?? capturedFaces ?? null),
+    capturedAuthors: capturedFaces,
     concepts,
   };
+}
+
+/**
+ * @param {any} pageSignals
+ * @param {any} card
+ * @returns {string[]}
+ */
+function tokensFromPageAuthors(pageSignals, card) {
+  if (Array.isArray(pageSignals?.authorIds) && pageSignals.authorIds.length) {
+    return pageSignals.authorIds.map((/** @type {any} */ id) => (
+      id && typeof id === 'object' ? orderToken(id.value, id.kind) : orderToken(id)
+    )).filter(Boolean);
+  }
+  if (Array.isArray(pageSignals?.authorKeys) && pageSignals.authorKeys.length) {
+    return pageSignals.authorKeys.map((/** @type {any} */ k) => orderToken(k, 'h')).filter(Boolean);
+  }
+  if (Array.isArray(card?.videoAuthors)) {
+    return card.videoAuthors.map((/** @type {any} */ a) => orderToken(rowOrderKey(a))).filter(Boolean);
+  }
+  return [];
 }
 
 /**
@@ -423,17 +477,28 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
  */
 export function countYtCommentPageSignals(doc) {
   if (!doc || typeof doc.querySelectorAll !== 'function') {
-    return { faces: 0, texts: 0, replies: 0, likes: 0, gifts: 0, authorKeys: /** @type {string[]} */ ([]) };
+    return { faces: 0, texts: 0, replies: 0, likes: 0, gifts: 0, authorKeys: /** @type {string[]} */ ([]), authorIds: /** @type {{ kind: string, value: string }[]} */ ([]) };
   }
   const threads = doc.querySelectorAll('ytd-comment-thread-renderer');
-  const authors = doc.querySelectorAll('ytd-comment-thread-renderer ytd-comment-view-model #author-text, ytd-comment-thread-renderer #author-text');
+  /** @type {string[]} */
   const keys = [];
+  /** @type {{ kind: string, value: string }[]} */
+  const authorIds = [];
   const seen = new Set();
-  for (let i = 0; i < authors.length; i += 1) {
-    const k = String(authors[i].textContent || '').replace(/\s+/g, ' ').trim().toLowerCase().replace(/^@/, '');
-    if (!k || seen.has(k)) continue;
-    seen.add(k);
-    keys.push(k);
+  for (let i = 0; i < threads.length; i += 1) {
+    const id = pageAuthorOrderId(threads[i]);
+    if (id.value) authorIds.push(id);
+    if (id.kind === 'h' && id.value && !seen.has(id.value)) {
+      seen.add(id.value);
+      keys.push(id.value);
+    } else if (id.kind !== 'h') {
+      const t = threads[i].querySelector('#author-text');
+      const k = normalizeAuthorKey(t?.textContent || '');
+      if (k && !seen.has(k) && String(t?.textContent || '').trim().startsWith('@')) {
+        seen.add(k);
+        keys.push(k);
+      }
+    }
   }
   const texts = doc.querySelectorAll('#content-text');
   let textN = 0;
@@ -442,15 +507,129 @@ export function countYtCommentPageSignals(doc) {
   let likeN = 0;
   for (let i = 0; i < likeEls.length; i += 1) if (/\d/.test(String(likeEls[i].textContent || ''))) likeN += 1;
   const replyEls = doc.querySelectorAll('ytd-comment-thread-renderer ytd-comment-replies-renderer ytd-comment-view-model, ytd-comment-thread-renderer #replies ytd-comment-view-model');
-  const giftEls = doc.querySelectorAll('#paid-comment-chip, #comment-chip-price');
+  // ギフトはコメント(スレッド)ごとに1回。#paid-comment-chip の中の #comment-chip-price を二重に数えない。
   let giftN = 0;
-  for (let i = 0; i < giftEls.length; i += 1) if (isRealGiftChip(giftEls[i])) giftN += 1;
+  for (let i = 0; i < threads.length; i += 1) {
+    const chips = threads[i].querySelectorAll('#paid-comment-chip, #comment-chip-price');
+    let hit = false;
+    for (let j = 0; j < chips.length; j += 1) {
+      if (isRealGiftChip(chips[j])) { hit = true; break; }
+    }
+    if (hit) giftN += 1;
+  }
   return {
-    faces: keys.length || threads.length,
+    faces: authorIds.length || threads.length,
     texts: textN,
     replies: replyEls.length,
     likes: likeN,
     gifts: giftN,
     authorKeys: keys,
+    authorIds,
   };
+}
+
+/**
+ * スレッドから、並び比べ用の投稿者 id(UC… を優先。次に /@handle。表示名だけでは使わない)。
+ * @param {any} thread
+ * @returns {{ kind: 'uc'|'h'|'', value: string }}
+ */
+export function pageAuthorOrderId(thread) {
+  if (!thread || typeof thread.querySelectorAll !== 'function') return { kind: '', value: '' };
+  const links = thread.querySelectorAll('a[href]');
+  for (let i = 0; i < links.length; i += 1) {
+    const href = String(links[i].getAttribute('href') || '');
+    const uc = href.match(/\/channel\/(UC[A-Za-z0-9_-]{22})/);
+    if (uc) return { kind: 'uc', value: uc[1] };
+  }
+  for (let i = 0; i < links.length; i += 1) {
+    const href = String(links[i].getAttribute('href') || '');
+    const h = href.match(/\/(@[^/?#]+)/);
+    if (h) {
+      try { return { kind: 'h', value: normalizeAuthorKey(decodeURIComponent(h[1])) }; } catch { return { kind: 'h', value: normalizeAuthorKey(h[1]) }; }
+    }
+  }
+  const t = thread.querySelector('#author-text');
+  const name = String(t?.textContent || '').trim();
+  if (name.startsWith('@')) return { kind: 'h', value: normalizeAuthorKey(name) };
+  return { kind: '', value: '' };
+}
+
+/**
+ * @param {any} p
+ * @returns {{ platform: string, contentKind: string, id: string }}
+ */
+export function pageCaptureSubject(p) {
+  const src = p && typeof p === 'object' ? p : {};
+  const snap = src.snapshot && typeof src.snapshot === 'object' ? src.snapshot : {};
+  return {
+    platform: String(src.platform || snap.platform || '').trim(),
+    contentKind: String(src.contentKind || snap.contentKind || '').trim(),
+    id: String(src.videoId || snap.videoId || src.liveId || snap.liveId || '').trim(),
+  };
+}
+
+/** @param {any} p @returns {string} */
+export function pageCaptureSubjectKey(p) {
+  const s = pageCaptureSubject(p);
+  return `${s.platform}|${s.contentKind}|${s.id}`;
+}
+
+/** @param {unknown} a @param {unknown} b @returns {boolean} */
+export function watchIdsMatch(a, b) {
+  const x = String(a || '').trim();
+  const y = String(b || '').trim();
+  if (!x || !y) return false;
+  if (x === y) return true;
+  const nx = x.replace(/^(yt|youtube|nico|niconico|twitch|tw)\./i, '');
+  const ny = y.replace(/^(yt|youtube|nico|niconico|twitch|tw)\./i, '');
+  return nx === ny || (nx.length >= 6 && ny.endsWith(nx)) || (ny.length >= 6 && nx.endsWith(ny));
+}
+
+/**
+ * いま見ているサービス・動画・種類に合うカードだけを使う。ライブでは動画カードを使わない。
+ * @param {{ youtube?: any, niconico?: any, vod?: any }|any[]} wraps
+ * @param {any} p
+ * @returns {any|null}
+ */
+export function selectPageCaptureCard(wraps, p) {
+  const sub = pageCaptureSubject(p);
+  if (sub.contentKind && sub.contentKind !== 'video') return null;
+  /** @type {any[]} */
+  const list = Array.isArray(wraps)
+    ? wraps
+    : [wraps?.youtube, wraps?.niconico, wraps?.vod];
+  for (let i = 0; i < list.length; i += 1) {
+    const wrap = list[i];
+    if (!wrap || typeof wrap !== 'object') continue;
+    const card = wrap.card && typeof wrap.card === 'object' ? wrap.card : wrap;
+    const behavior = card.behavior && typeof card.behavior === 'object' ? card.behavior : null;
+    const wVid = String(wrap.videoId || card.videoId || behavior?.videoId || '');
+    const wPlat = String(behavior?.platform || wrap.platform || card.platform || '');
+    const wKind = String(card.kind || behavior?.contentKind || wrap.contentKind || '');
+    if (wKind && wKind !== 'video') continue;
+    if (sub.platform && wPlat && wPlat !== sub.platform) continue;
+    if (sub.id && wVid && !watchIdsMatch(sub.id, wVid)) continue;
+    if (sub.id && wVid && watchIdsMatch(sub.id, wVid)) return wrap;
+    if (!sub.id && sub.platform && wPlat === sub.platform) return wrap;
+  }
+  return null;
+}
+
+/**
+ * @param {any} diag
+ * @param {any} p
+ * @returns {boolean}
+ */
+export function seatsDiagMatches(diag, p) {
+  if (!diag || typeof diag !== 'object') return false;
+  const sub = pageCaptureSubject(p);
+  const dId = String(diag.liveId || diag.videoId || '');
+  const dKind = String(diag.contentKind || '');
+  const dPlat = String(diag.platform || '');
+  if (sub.contentKind && dKind && dKind !== sub.contentKind) return false;
+  if (sub.platform && dPlat && dPlat !== sub.platform) return false;
+  if (sub.id && dId && !watchIdsMatch(sub.id, dId)) return false;
+  if (sub.id && dId) return true;
+  // id が片方に無いときは、種類が矛盾しなければ使わない(取り違え防止)
+  return false;
 }

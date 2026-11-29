@@ -9,6 +9,9 @@ import {
   countYtCommentPageSignals,
   normalizeAuthorKey,
   hasGiftAmountText,
+  selectPageCaptureCard,
+  pageCaptureSubjectKey,
+  authorOrderId,
 } from './pageCaptureGauge.js';
 
 describe('describeCaptureDrop', () => {
@@ -27,6 +30,19 @@ describe('describeCaptureDrop', () => {
     expect(d.tone).toBe('');
     expect(d.drop).toContain('返信は無い');
   });
+  it('画面で0件と分かっているときは「このページでは0件」', () => {
+    const d = describeCaptureDrop('ギフト', 0, 0, 0);
+    expect(d.drop).toBe('このページでは0件');
+    expect(d.tone).toBe('');
+  });
+  it('取れていないこととサービスに無いことを混ぜない(未取得)', () => {
+    const d = describeCaptureDrop('ギフト', null, 0, 0);
+    expect(d.drop).toBe('未取得');
+  });
+  it('数えていないときは未計測', () => {
+    const d = describeCaptureDrop('顔', null, null, null);
+    expect(d.drop).toBe('未計測');
+  });
 });
 
 describe('describeOrderMatch', () => {
@@ -41,8 +57,13 @@ describe('describeOrderMatch', () => {
   });
   it('@ の有無と大文字小文字が違っても同じ並びなら同じ', () => {
     expect(normalizeAuthorKey('@Mimi-mc3re')).toBe('mimi-mc3re');
-    const d = describeOrderMatch({ page: ['@Mimi-mc3re', 'Myura2022-'], shown: ['mimi-mc3re', 'myura2022-'] });
+    const d = describeOrderMatch({ page: ['h:mimi-mc3re', 'h:myura2022-'], shown: ['h:mimi-mc3re', 'h:myura2022-'] });
     expect(d).toMatchObject({ label: '同じ', tone: 'ok' });
+  });
+  it('片方だけ UC id でもう片方は表示名/handle のときは未計測', () => {
+    const d = describeOrderMatch({ page: ['h:mimi-mc3re', 'h:myura2022-'], shown: ['uc:UCaaaaaaaaaaaaaaaaaaaaaa', 'uc:UCbbbbbbbbbbbbbbbbbbbbbb'] });
+    expect(d.label).toBe('未計測');
+    expect(d.drop).toContain('同じ種類');
   });
 });
 
@@ -107,9 +128,13 @@ describe('collectPageCaptureGaugeInput', () => {
           ],
         },
       },
-      pageSignals: { faces: 3, texts: 2, replies: 1, likes: 2, gifts: 0, authorKeys: ['aaaaaaaaaaaaaaaaaaaaaa', 'bbbbbbbbbbbbbbbbbbbbbb', 'cccccccccccccccccccccc'] },
+      pageSignals: { faces: 3, texts: 2, replies: 1, likes: 2, gifts: 0, authorIds: [
+        { kind: 'uc', value: 'UCaaaaaaaaaaaaaaaaaaaaaa' },
+        { kind: 'uc', value: 'UCbbbbbbbbbbbbbbbbbbbbbb' },
+        { kind: 'uc', value: 'UCcccccccccccccccccccccc' },
+      ] },
     };
-    const input = collectPageCaptureGaugeInput({}, cardWrap);
+    const input = collectPageCaptureGaugeInput({ shownSeatCount: 2, shownSentiments: { positive: 1, negative: 0, neutral: 1 } }, cardWrap);
     expect(input.faces).toEqual({ page: 3, captured: 3, shown: 2 });
     expect(input.text.captured).toBe(2);
     expect(input.reply.captured).toBe(1);
@@ -119,7 +144,7 @@ describe('collectPageCaptureGaugeInput', () => {
     expect(blob).not.toContain('次郎');
   });
 
-  it('ライブは保存件数と一覧件数を顔の取れた/出ているに使う', () => {
+  it('ライブの顔は保存コメント数を使わず、出ている席が無ければ未計測', () => {
     const input = collectPageCaptureGaugeInput({
       platform: 'twitch',
       liveId: 'tw.x.1',
@@ -128,14 +153,17 @@ describe('collectPageCaptureGaugeInput', () => {
       snapshot: { platform: 'twitch', contentKind: 'live' },
     });
     expect(input.contentKind).toBe('live');
-    expect(input.faces.captured).toBe(40);
-    expect(input.faces.shown).toBe(20);
+    expect(input.faces.captured).toBe(null);
+    expect(input.faces.shown).toBe(null);
+    expect(input.text.captured).toBe(40);
+    expect(input.text.shown).toBe(20);
   });
 
-  it('ページの handle とカードの UC id+表示名が同じ並びなら、並びは同じ・気持ちと見出し人数も出る', () => {
+  it('ページとカードが同じ UC id の並びなら同じ。気持ちと見出しは描いた席の数を使う', () => {
     const wrap = {
       card: {
         kind: 'video',
+        videoId: 'CKcv9q8A30A',
         behavior: {
           platform: 'youtube',
           contentKind: 'video',
@@ -145,38 +173,83 @@ describe('collectPageCaptureGaugeInput', () => {
           ],
         },
       },
-      pageSignals: { faces: 2, texts: 2, replies: 0, likes: 0, gifts: 0, authorKeys: ['mimi-mc3re', 'myura2022-'] },
+      videoId: 'CKcv9q8A30A',
+      pageSignals: { faces: 2, texts: 2, replies: 0, likes: 0, gifts: 0, authorIds: [
+        { kind: 'uc', value: 'UCaaaaaaaaaaaaaaaaaaaaaa' },
+        { kind: 'uc', value: 'UCbbbbbbbbbbbbbbbbbbbbbb' },
+      ] },
     };
-    const input = collectPageCaptureGaugeInput({}, wrap);
+    const input = collectPageCaptureGaugeInput({
+      shownSeatCount: 2,
+      headerCount: 2,
+      shownSentiments: { positive: 1, negative: 0, neutral: 1 },
+    }, wrap);
     const g = buildPageCaptureGauge(input);
     expect(g.order.label).toBe('同じ');
-    expect(g.sentiment.drop).toMatch(/前向き/);
+    expect(g.sentiment.drop).toMatch(/前向き 1/);
     expect(g.headcount.header).toBe(2);
     expect(g.headcount.tone).toBe('ok');
-    expect(g.gifts.drop).toContain('このページには無い');
+    expect(g.gifts.drop).toContain('このページでは0件');
     const blob = JSON.stringify(input);
     expect(blob).not.toContain('Mimi');
     expect(blob).not.toContain('myura');
     expect(blob).not.toContain('最高');
   });
 
-  it('ライブは既存の保存件数・会場見出しを使い、比べられない並びは「このサービスには無い」', () => {
+  it('ページが handle でカードが UC id+表示名のときは並び未計測(取り違えない)', () => {
+    expect(authorOrderId({ id: 'UCaaaaaaaaaaaaaaaaaaaaaa', name: '花子' })).toEqual({ kind: 'uc', value: 'UCaaaaaaaaaaaaaaaaaaaaaa' });
+    const wrap = {
+      card: {
+        kind: 'video',
+        behavior: {
+          platform: 'youtube',
+          contentKind: 'video',
+          rows: [
+            { id: 'UCaaaaaaaaaaaaaaaaaaaaaa', name: '花子', comments: [{ text: '最高' }] },
+            { id: 'UCbbbbbbbbbbbbbbbbbbbbbb', name: '次郎', comments: [{ text: 'やる' }] },
+          ],
+        },
+      },
+      pageSignals: { faces: 2, texts: 2, authorKeys: ['mimi-mc3re', 'myura2022-'] },
+    };
+    const g = buildPageCaptureGauge(collectPageCaptureGaugeInput({}, wrap));
+    expect(g.order.label).toBe('未計測');
+    const blob = JSON.stringify(collectPageCaptureGaugeInput({}, wrap));
+    expect(blob).not.toContain('花子');
+  });
+
+  it('ライブは会場に出ている席と保存本文を使い、取れていない項目は未取得/未計測と書く', () => {
     const input = collectPageCaptureGaugeInput({
       platform: 'twitch',
       liveId: 'tw.x.1',
       storageCount: 370,
       displayCount: 96,
-      snapshot: { platform: 'twitch', contentKind: 'live' },
-      venueSeatsDiag: { participantCount: 96, seatsShown: 96 },
+      snapshot: { platform: 'twitch', contentKind: 'live', liveId: 'tw.x.1' },
+      venueSeatsDiag: { liveId: 'tw.x.1', contentKind: 'live', platform: 'twitch', participantCount: 16, seatsShown: 16 },
     });
     const g = buildPageCaptureGauge(input);
     expect(g.text.captured).toBe(370);
     expect(g.text.shown).toBe(96);
-    expect(g.headcount.header).toBe(96);
-    expect(g.headcount.tone).toBe('ok');
-    expect(g.order.drop).toBe('このサービスには無い');
-    expect(g.gifts.drop).toBe('このサービスには無い');
-    expect(g.sentiment.drop).toBe('このサービスには無い');
+    expect(g.faces.shown).toBe(16);
+    expect(g.headcount.header).toBe(16);
+    expect(g.headcount.capturedAuthors).toBe(null);
+    expect(g.headcount.drop).toBe('片方だけの数字');
+    expect(g.order.drop).toBe('並びを比べる id が足りない');
+    expect(g.order.label).toBe('未計測');
+    expect(g.gifts.drop).toBe('未取得');
+    expect(g.sentiment.drop).toBe('未計測');
+    expect(g.reply.drop).toContain('返信は無い');
+  });
+
+  it('別配信の会場診断は使わず、顔の出ているは未計測', () => {
+    const input = collectPageCaptureGaugeInput({
+      platform: 'twitch',
+      liveId: 'tw.now',
+      snapshot: { platform: 'twitch', contentKind: 'live' },
+      venueSeatsDiag: { liveId: 'tw.old', contentKind: 'live', participantCount: 96, seatsShown: 96 },
+    });
+    expect(input.faces.shown).toBe(null);
+    expect(input.headerCount).toBe(null);
   });
 });
 
@@ -226,5 +299,52 @@ describe('countYtCommentPageSignals', () => {
       </ytd-comment-thread-renderer>`;
     const s = countYtCommentPageSignals(document);
     expect(s.gifts).toBe(1);
+  });
+
+  it('#paid-comment-chip の中の #comment-chip-price はコメント1件として数える', () => {
+    document.body.innerHTML = `
+      <ytd-comment-thread-renderer>
+        <ytd-comment-view-model>
+          <a id="author-text" href="/channel/UCaaaaaaaaaaaaaaaaaaaaaa">花子</a>
+          <yt-attributed-string id="content-text">スパチャです</yt-attributed-string>
+          <div id="paid-comment-chip" aria-label="スーパーチャット ￥1,200">
+            <span id="comment-chip-price">￥1,200</span>
+          </div>
+        </ytd-comment-view-model>
+      </ytd-comment-thread-renderer>`;
+    const s = countYtCommentPageSignals(document);
+    expect(s.gifts).toBe(1);
+    expect(s.authorIds).toEqual([{ kind: 'uc', value: 'UCaaaaaaaaaaaaaaaaaaaaaa' }]);
+  });
+});
+
+describe('selectPageCaptureCard / sig', () => {
+  const yt = { videoId: 'CKcv9q8A30A', card: { kind: 'video', videoId: 'CKcv9q8A30A', behavior: { platform: 'youtube', contentKind: 'video' } } };
+  const nico = { videoId: 'sm1', card: { kind: 'video', behavior: { platform: 'niconico', contentKind: 'video' } } };
+
+  it('今のサービス・動画と違うカードは使わない。ライブでは動画カードを使わない', () => {
+    expect(selectPageCaptureCard({ youtube: yt, niconico: nico }, { snapshot: { platform: 'twitch', contentKind: 'live', liveId: 'tw.x' } })).toBeNull();
+    expect(selectPageCaptureCard({ youtube: yt }, { snapshot: { platform: 'youtube', contentKind: 'video', videoId: 'otherVid999' } })).toBeNull();
+    expect(selectPageCaptureCard({ youtube: yt }, { liveId: 'CKcv9q8A30A', snapshot: { platform: 'youtube', contentKind: 'video' } })).toBe(yt);
+    expect(pageCaptureSubjectKey({ snapshot: { platform: 'youtube', contentKind: 'video', videoId: 'CKcv9q8A30A' } })).toBe('youtube|video|CKcv9q8A30A');
+  });
+
+  it('表示するすべての欄が sig に入る(内訳の文言だけ変わっても描き直す)', () => {
+    const base = {
+      platform: 'youtube', contentKind: 'video',
+      faces: { page: 2, captured: 2, shown: 2 },
+      text: { page: 2, captured: 2, shown: 2 },
+      reply: { page: 0, captured: 0, shown: 0 },
+      likes: { page: 0, captured: 0, shown: 0 },
+      gifts: { page: 0, captured: 0, shown: 0 },
+      orderKeys: { page: ['uc:a', 'uc:b'], shown: ['uc:a', 'uc:b'] },
+      sentiment: { positive: 1, negative: 0, neutral: 1 },
+      headerCount: 2, capturedAuthors: 2,
+    };
+    const a = buildPageCaptureGauge(base);
+    const b = buildPageCaptureGauge({ ...base, sentiment: { positive: 2, negative: 0, neutral: 0 } });
+    expect(a.sig).not.toBe(b.sig);
+    expect(a.sentiment.drop).toContain('前向き 1');
+    expect(b.sentiment.drop).toContain('前向き 2');
   });
 });

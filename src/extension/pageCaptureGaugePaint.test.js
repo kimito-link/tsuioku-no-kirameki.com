@@ -1,0 +1,42 @@
+// @vitest-environment happy-dom
+import { describe, it, expect, vi } from 'vitest';
+import { KEY_NICO_VIDEO_WATCH_CARD, KEY_YT_VIDEO_WATCH_CARD, KEY_VIEWER_BEHAVIOR_BOARD } from '../lib/storageKeys.js';
+import { KEY_VENUE_SEATS_DIAG } from '../lib/venueSeatsDiagKey.js';
+import { renderPageCaptureGauge } from './pageCaptureGaugePaint.js';
+
+function mount() {
+  const el = document.createElement('div');
+  el.id = 'pageCaptureGauge';
+  document.body.innerHTML = '';
+  document.body.appendChild(el);
+  return el;
+}
+
+describe('renderPageCaptureGauge カードの取り違え', () => {
+  it('別サービスの YouTube カードは使わず、非同期のあともう一度確かめる', async () => {
+    const el = mount();
+    const yt = {
+      videoId: 'CKcv9q8A30A',
+      card: { kind: 'video', videoId: 'CKcv9q8A30A', behavior: { platform: 'youtube', contentKind: 'video', rows: [] } },
+      pageSignals: { faces: 11, texts: 12, gifts: 0, authorIds: [] },
+    };
+    let resolveGet;
+    const get = vi.fn(() => new Promise((r) => { resolveGet = r; }));
+    globalThis.chrome = { storage: { local: { get } } };
+    renderPageCaptureGauge({ snapshot: { platform: 'twitch', contentKind: 'live', liveId: 'tw.now' }, liveId: 'tw.now' });
+    // 途中で別の描画が来たら、古い get の結果は捨てる
+    renderPageCaptureGauge({ snapshot: { platform: 'twitch', contentKind: 'live', liveId: 'tw.now' }, liveId: 'tw.now' });
+    resolveGet({
+      [KEY_YT_VIDEO_WATCH_CARD]: yt,
+      [KEY_NICO_VIDEO_WATCH_CARD]: null,
+      [KEY_VENUE_SEATS_DIAG]: { liveId: 'tw.old', seatsShown: 99, participantCount: 99, contentKind: 'live' },
+      [KEY_VIEWER_BEHAVIOR_BOARD]: null,
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    const text = el.textContent || '';
+    expect(text).not.toContain('YouTube・通常動画');
+    expect(text).toContain('Twitch・ライブ');
+    expect(text).not.toContain('99人');
+  });
+});

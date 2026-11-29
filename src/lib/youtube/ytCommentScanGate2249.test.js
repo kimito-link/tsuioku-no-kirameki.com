@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createYtCommentScanGate, ytCommentScanSignature, ytScanValueMissingCommentText } from './ytCommentScanGate.js';
+import { createYtCommentScanGate, ytCommentScanSignature, ytScanValueMissingCommentText, YT_EMPTY_TEXT_REREAD_GAP_MS } from './ytCommentScanGate.js';
 
 const ROOT = join(__dirname, '../../..');
 
@@ -13,7 +13,7 @@ function thread(id, withSrc = true) {
 describe('v0.1.2249 YouTube 動画のコメント読み直しを、変わらないときは省く', () => {
   it('印: スレッド数・コメント数・最後の lc・顔の src 数', () => {
     document.body.innerHTML = thread('A') + thread('B', false);
-    expect(ytCommentScanSignature(document)).toBe('2|2|B|1|0');
+    expect(ytCommentScanSignature(document)).toBe('2|2|A,B|1|0');
   });
   it('同じ並びなら2回目以降は読まない・増えたら読む・動画が変われば読む', () => {
     document.body.innerHTML = thread('A');
@@ -55,13 +55,15 @@ describe('v0.1.2249 YouTube 動画のコメント読み直しを、変わらな�
     expect(ytCommentScanSignature(document)).toBe('1|1|A|1|1');
     expect(g.read(document, 'v1', () => ++n)).toBe(2);
   });
-  it('投稿者はいるのに本文が無いときは、印が同じでも読み直す。本文が入ったら省く', () => {
+  it('投稿者はいるのに本文が無いときは、5秒空けば読み直す。本文が入ったら省く', () => {
     document.body.innerHTML = thread('A');
-    const g = createYtCommentScanGate();
+    let now = 1000;
+    const g = createYtCommentScanGate({ now: () => now });
     let n = 0;
     const empty = () => { n += 1; return { videoAuthors: [{ name: 'a' }], videoComments: [{ commentId: 'A' }] }; };
     const filled = () => { n += 1; return { videoAuthors: [{ name: 'a' }], videoComments: [{ commentId: 'A', text: '最高でした' }] }; };
     expect(g.read(document, 'v1', empty)).toEqual({ videoAuthors: [{ name: 'a' }], videoComments: [{ commentId: 'A' }] });
+    now += YT_EMPTY_TEXT_REREAD_GAP_MS;
     expect(g.read(document, 'v1', filled).videoComments[0].text).toBe('最高でした');
     const after = n;
     expect(g.read(document, 'v1', filled)).toEqual({ videoAuthors: [{ name: 'a' }], videoComments: [{ commentId: 'A', text: '最高でした' }] });
@@ -69,6 +71,41 @@ describe('v0.1.2249 YouTube 動画のコメント読み直しを、変わらな�
     expect(ytScanValueMissingCommentText({ videoAuthors: [{ name: 'a' }], videoComments: [] })).toBe(true);
     expect(ytScanValueMissingCommentText({ videoAuthors: [], videoComments: [] })).toBe(false);
   });
+
+  it('コメント id の並びが A→B→C と B→A→C では印が違う', () => {
+    const mk = (ids) => ids.map((id) => thread(id)).join('');
+    document.body.innerHTML = mk(['A', 'B', 'C']);
+    const abc = ytCommentScanSignature(document);
+    document.body.innerHTML = mk(['B', 'A', 'C']);
+    const bac = ytCommentScanSignature(document);
+    expect(abc).toBe('3|3|A,B,C|3|0');
+    expect(bac).toBe('3|3|B,A,C|3|0');
+    expect(abc).not.toBe(bac);
+    const g = createYtCommentScanGate();
+    let n = 0;
+    document.body.innerHTML = mk(['A', 'B', 'C']);
+    expect(g.read(document, 'v1', () => ++n)).toBe(1);
+    document.body.innerHTML = mk(['B', 'A', 'C']);
+    expect(g.read(document, 'v1', () => ++n)).toBe(2);
+  });
+
+  it('本文が空でも、前回の空読みから5秒未満なら読み直さない', () => {
+    document.body.innerHTML = thread('A');
+    let now = 0;
+    const g = createYtCommentScanGate({ now: () => now });
+    let n = 0;
+    const empty = () => { n += 1; return { videoAuthors: [{ name: 'a' }], videoComments: [{ commentId: 'A' }] }; };
+    expect(g.read(document, 'v1', empty)).toBeTruthy();
+    now += 1500;
+    expect(g.read(document, 'v1', empty)).toBeTruthy();
+    now += 2500;
+    expect(g.read(document, 'v1', empty)).toBeTruthy();
+    expect(n).toBe(1);
+    now += YT_EMPTY_TEXT_REREAD_GAP_MS;
+    expect(g.read(document, 'v1', empty)).toBeTruthy();
+    expect(n).toBe(2);
+  });
+
   it('配線: 既存の sendMeta の中だけで使う(新しいタイマーなし)', () => {
 
     const src = readFileSync(join(ROOT, 'extension-youtube/src/content-chat-entry.js'), 'utf8');
