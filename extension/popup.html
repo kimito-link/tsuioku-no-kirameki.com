@@ -2449,6 +2449,12 @@
         color: var(--nl-text-sub, var(--nl-muted));
       }
 
+      /* 0.1.2286: 別のサービスだけの版は、一般の一言を控えめな色で（消さない） */
+      .nl-changelog-entry__summary.is-other-service {
+        font-weight: 400;
+        color: var(--nl-muted);
+      }
+
       .nl-changelog-more {
         margin: 8px 0 0;
         font-size: 11px;

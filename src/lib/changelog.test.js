@@ -16,6 +16,8 @@ import {
   getLatestChangelogEntry,
   compareSemver
 } from './changelog.js';
+import { EXTENSION_CHANGELOG_ARCHIVE } from './changelog-archive.js';
+import { PLATFORM_METRIC_IDS } from './platform/platformMetrics.js';
 
 const manifestVersion = JSON.parse(
   readFileSync(
@@ -66,6 +68,29 @@ describe('EXTENSION_CHANGELOG', () => {
 
   it('現在の manifest.json バージョンが先頭にある', () => {
     expect(EXTENSION_CHANGELOG[0].version).toBe(manifestVersion);
+  });
+
+  /** @param {unknown} list @returns {string} 違反の理由（空なら OK） */
+  const platformsViolation = (list) => {
+    if (!Array.isArray(list)) return '配列でない';
+    if (list.length === 0) return '空（全サービス共通なら付けない）';
+    if (new Set(list).size !== list.length) return '重なりがある';
+    const unknown = list.filter((id) => !PLATFORM_METRIC_IDS.includes(id));
+    return unknown.length ? `知らない ID: ${unknown.join(', ')}` : '';
+  };
+
+  it('platforms（任意）は既知のサービス ID だけを、重ならずに1つ以上並べる（0.1.2286）', () => {
+    for (const entry of [...EXTENSION_CHANGELOG, ...EXTENSION_CHANGELOG_ARCHIVE]) {
+      if (!('platforms' in entry)) continue;
+      expect(platformsViolation(/** @type {any} */ (entry).platforms), entry.version).toBe('');
+    }
+  });
+
+  it('platforms の検査は空配列・知らない ID・重なりを赤にする（検査が効く）', () => {
+    expect(platformsViolation([])).not.toBe('');
+    expect(platformsViolation(['nico'])).not.toBe('');
+    expect(platformsViolation(['kick', 'kick'])).not.toBe('');
+    expect(platformsViolation(['niconico'])).toBe('');
   });
 
   it('summary は短い（35 字以内、popup の summary 行で省略しないため）', () => {

@@ -1160,7 +1160,7 @@ describe('buildMarketingDashboardHtml', () => {
     ];
     const html = buildMarketingDashboardHtml(aggregateMarketingReport(comments, 'lv123'));
     expect(html).toContain('id="mkt-interest-arrival"');
-    expect(html).toContain('興味タグ別来場（公式システムコメ）');
+    expect(html).toContain('興味タグ別来場（公式システムコメント）');
     expect(html).toContain('個人は特定できません');
     expect(html).toContain('放送者のサポーター');
     expect(html).toContain('時刻が違えばそれぞれ数えます');

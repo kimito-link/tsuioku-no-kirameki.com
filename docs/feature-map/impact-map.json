@@ -1420,6 +1420,54 @@
       ]
     },
     {
+      "file": "src/lib/videoWatch/videoFacts.js",
+      "featureCount": 4,
+      "features": [
+        "content",
+        "page-intercept",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ページ傍受",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/videoWatch/videoOfficialMetrics.js",
+      "featureCount": 4,
+      "features": [
+        "content",
+        "page-intercept",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ページ傍受",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/videoWatch/videoOfficialMetricsExtras.js",
+      "featureCount": 4,
+      "features": [
+        "content",
+        "page-intercept",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ページ傍受",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/voiceAgeGate.js",
       "featureCount": 4,
       "features": [
@@ -11096,16 +11144,6 @@
       ]
     },
     {
-      "file": "src/lib/videoWatch/videoFacts.js",
-      "featureCount": 1,
-      "features": [
-        "popup"
-      ],
-      "labels": [
-        "ポップアップ(応援レーン)"
-      ]
-    },
-    {
       "file": "src/lib/videoWatch/videoIdentity.js",
       "featureCount": 1,
       "features": [
@@ -11117,6 +11155,16 @@
     },
     {
       "file": "src/lib/videoWatch/videoWatchCard.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/videoWatch/vodHandle.js",
       "featureCount": 1,
       "features": [
         "popup"
