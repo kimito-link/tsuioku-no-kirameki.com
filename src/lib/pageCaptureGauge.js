@@ -590,6 +590,7 @@ export function watchIdsMatch(a, b) {
  * いま見ているサービス・動画・種類に合うカードだけを使う。ライブでは動画カードを使わない。
  * @param {{ youtube?: any, niconico?: any, vod?: any }|any[]} wraps
  * @param {any} p
+ * @param {any} [seatsDiag]
  * @returns {any|null}
  */
 export function selectPageCaptureCard(wraps, p, seatsDiag) {
