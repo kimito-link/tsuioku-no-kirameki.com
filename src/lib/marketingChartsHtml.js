@@ -3552,7 +3552,8 @@ export function buildMarketingDashboardHtml(r, opts = {}) {
       platformId: videoReportIn.platformId || (view ? view.id : 'niconico'),
       contentKind: videoReportIn.contentKind,
       facts: videoReportIn.facts,
-      comments: commentsForAnalytics,
+      // v0.1.2288: 7日の幅で切らない全部の発言(動画のコメントは何年にもわたる。気持ちの分布は件数そのもの)
+      comments: commentsForSeries,
     })
     : '';
   const videoChapterWord = videoChapterHtml ? videoPageWordFor(videoReportIn?.platformId || (view ? view.id : 'niconico')) : '';

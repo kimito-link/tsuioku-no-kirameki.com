@@ -24,6 +24,17 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2268',
+    date: '2026-11-28',
+    summary: '会場の席の札に、ニコ生以外では内部の番号とニコニコのリンクを出さない',
+    platforms: Object.freeze(['youtube', 'twitch', 'kick', 'abema', 'showroom', 'mixch', 'whowatch', 'twitcasting', 'tiktok']),
+    items: Object.freeze([
+      'YouTube・Twitch・Kick・ツイキャス・SHOWROOM などの会場の席・上のバー・ホバーのカードで、内部で使っている 8 から始まる 10 桁の番号が名前札に出たり、ニコニコのユーザーページへのリンクになったりしないようにしました。出すのは公開されている名前と、確かめられたそのサービスのページ（YouTube のチャンネル・Twitch/Kick/ツイキャスの確かめたユーザー）だけです。SHOWROOM と、分からない人はリンクなしです。',
+      'ニコ生の会場・サイドパネルの表示は変えていません。新しい許可や通信は使いません。',
+
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2267',
     date: '2026-11-28',
     summary: '会場の読み上げを、録画への切り替えでも止める',

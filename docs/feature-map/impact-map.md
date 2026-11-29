@@ -981,6 +981,7 @@
 | `src/lib/nicoliveDom.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/nicoliveRankingPick.js` | 1 | Web版 追憶のきらめき ランキング(/live/) |
 | `src/lib/niconico/nicoVideoComments.js` | 1 | ページ傍受 |
+| `src/lib/niconico/nicoVideoMarketingSource.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/niconico/nicoVideoVenueHtml.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/niconico/nicoVideoWatchCard.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/niconicoInterceptLearn.js` | 1 | ページ傍受 |

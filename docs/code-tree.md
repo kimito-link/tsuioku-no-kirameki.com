@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 16 / 1423 件
+## ⚠️ 役割コメントが無いソース 16 / 1425 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1205,7 +1205,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (2834)
+- 📁 **src/** (2838)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1570,7 +1570,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2494)
+  - 📁 **lib/** (2498)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1632,7 +1632,7 @@
       - `mxParse.js` — ミクチャ(mixch.tv)の配信・コメント・ギフトを、YouTube 版の記録と同じ形にする(純関数)
       - `mxParse.test.js`
       - `mxSendPath.wiring.test.js`
-    - 📁 **niconico/** (11)
+    - 📁 **niconico/** (13)
       - 📁 **fixtures/** (2)
         - 📁 **real-dom/** (2)
           - `README.md`
@@ -1640,6 +1640,8 @@
       - `nicoChannelCommenterIndex.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoComments.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoComments.test.js`
+      - `nicoVideoMarketingSource.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+      - `nicoVideoMarketingSource.test.js`
       - `nicoVideoVenueHtml.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchCard.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchCard.test.js`
@@ -1720,11 +1722,13 @@
       - `ttParse.test.js`
       - `ttProto.js` — TikTok LIVE のソケットの中身(protobuf)を読む、小さな自前の読み取り(council/tiktok-support-PLAN.md)。
       - `ttProto.test.js`
-    - 📁 **twitcasting/** (7)
+    - 📁 **twitcasting/** (9)
       - 📁 **__fixtures__/** (3)
         - `anon-comments-5.html`
         - `named-comments-5.html`
         - `tc-anon-result.json`
+      - `tcItemTally.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+      - `tcItemTally.test.js`
       - `tcPageInfo.js` — ツイキャスの配信ページに出ている数と配信の情報を読む(ページの文字を読むだけ・通信しない)
       - `tcPageInfo.test.js`
       - `tcParse.js` — ツイキャス(twitcasting.tv)の配信・コメント・ギフトを、YouTube 版の記録と同じ形にする(純関数)

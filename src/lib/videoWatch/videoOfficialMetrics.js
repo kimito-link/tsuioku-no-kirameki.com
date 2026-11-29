@@ -44,10 +44,19 @@ export const OFFICIAL_METRIC_KEYS = Object.freeze(
   ),
 );
 
-/** extras に入る、ページの公式の数(読めたときだけ出す。サービスに項目があるかの表は持たない)。 */
+/** extras に入る、ページの公式の数(読めたときだけ出す。項目のあるサービスは下の VIDEO_OFFICIAL_EXTRA_CONCEPTS)。 */
 export const OFFICIAL_METRIC_EXTRA_KEYS = Object.freeze(
   /** @type {const} */ (['shares', 'supporters', 'items', 'teaBombs']),
 );
+
+/**
+ * v0.1.2288: extras のうち、そのサービスの動画・録画のページに項目としてあるもの(読めなくても「未取得」で出す)。
+ *   ここに無い extras は、読めたときだけ出す。お茶爆はアイテムの内訳(tcItemTally.js)。
+ * @type {Readonly<Record<string, Readonly<Record<string, boolean>>>>}
+ */
+export const VIDEO_OFFICIAL_EXTRA_CONCEPTS = Object.freeze({
+  twitcasting: Object.freeze({ items: true, teaBombs: true }),
+});
 
 /** UI の共通ラベル(サービス名では分けない) */
 export const OFFICIAL_METRIC_LABELS = Object.freeze({

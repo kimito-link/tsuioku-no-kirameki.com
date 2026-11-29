@@ -16,6 +16,7 @@ import {
   OFFICIAL_METRIC_KEYS,
   OFFICIAL_METRIC_LABELS,
   VIDEO_OFFICIAL_CONCEPTS,
+  VIDEO_OFFICIAL_EXTRA_CONCEPTS,
 } from '../videoWatch/videoOfficialMetrics.js';
 import { OFFICIAL_METRIC_KEYS as FLAT_KEYS } from '../videoWatch/videoOfficialMetricsExtras.js';
 import { EMOTION_KINDS } from '../commentEmotionHeatmap.js';
@@ -80,7 +81,12 @@ describe('動画・録画かどうか(resolveOperatorContentKind の決まり)',
 
 describe.each(PLATFORMS)('%s: 公式の数の表', (platform) => {
   const concepts = VIDEO_OFFICIAL_CONCEPTS[platform];
-  const wantKeys = Object.keys(concepts).filter((k) => /** @type {any} */ (concepts)[k] === true);
+  const extraConcepts = /** @type {any} */ (VIDEO_OFFICIAL_EXTRA_CONCEPTS)[platform] || {};
+  // extras の項目表(ツイキャスのアイテム・お茶爆)も、項目が増えたら自動で対象
+  const wantKeys = [
+    ...Object.keys(concepts).filter((k) => /** @type {any} */ (concepts)[k] === true),
+    ...Object.keys(extraConcepts).filter((k) => extraConcepts[k] === true),
+  ];
 
   it('このサービスにある項目は、全部読めたら全部数で出る', () => {
     const got = videoOfficialMetricRows(platform, FULL_FACTS);

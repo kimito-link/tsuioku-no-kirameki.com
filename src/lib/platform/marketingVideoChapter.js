@@ -19,6 +19,7 @@ import {
   OFFICIAL_METRIC_LABELS,
   OFFICIAL_METRIC_UNITS,
   VIDEO_OFFICIAL_CONCEPTS,
+  VIDEO_OFFICIAL_EXTRA_CONCEPTS,
   officialMetricsFromFacts,
 } from '../videoWatch/videoOfficialMetrics.js';
 import { videoMetricCount } from '../videoWatch/videoFacts.js';
@@ -85,9 +86,11 @@ export function videoOfficialMetricRows(platformId, facts) {
     rows.push(metricRow(key, m.state === 'ok' ? m.value : null));
   }
   const extras = official.extras && typeof official.extras === 'object' ? official.extras : {};
+  const extraConcepts = VIDEO_OFFICIAL_EXTRA_CONCEPTS[platform] || null;
   for (const key of OFFICIAL_METRIC_EXTRA_KEYS) {
     const n = videoMetricCount(/** @type {any} */ (extras)[key] ?? f[key]);
-    if (n != null) rows.push(metricRow(key, n));
+    // 項目のあるサービス(ツイキャスのアイテム・お茶爆)は、読めなくても「未取得」で出す。ほかは読めたときだけ
+    if (n != null || (extraConcepts && extraConcepts[key] === true)) rows.push(metricRow(key, n));
   }
   return rows;
 }
@@ -191,6 +194,10 @@ export function sectionVideoPageChapterHtml(input) {
       .map((r) => `<tr><th>${escapeHtml(r.label)}</th><td>${escapeHtml(r.text)}</td></tr>`)
       .join('')}</tbody></table></div>`
     : '<p class="mkt-note">ページの公式の数は、まだ読めていません。</p>';
+  // お茶爆はアイテムの内訳(tcItemTally.js の決まり)。両方あるときだけ一言添える
+  const teaNote = rows.some((r) => r.key === 'teaBombs') && rows.some((r) => r.key === 'items')
+    ? '<p class="mkt-note">お茶爆はアイテムの一部です（アイテムの件数に含まれています）。</p>'
+    : '';
 
   const emotionHtml = dist.total > 0
     ? `<p class="mkt-note">本文のあるコメント ${dist.total.toLocaleString('ja-JP')} 件を、決まった言葉と絵文字だけで8種類に分けました（${escapeHtml(dist.summaryLabel)}）。</p>
@@ -214,7 +221,7 @@ export function sectionVideoPageChapterHtml(input) {
 <p class="mkt-note">${escapeHtml(`${word}のページに出ていた公式の数と、このPCの記録にあるコメントの本文だけです。読めていない項目は「未取得」と書いています。`)}</p>
 <h3>ページの公式の数</h3>
 ${metricsHtml}
-<h3>コメントの気持ちの分布</h3>
+${teaNote}<h3>コメントの気持ちの分布</h3>
 ${emotionHtml}
 ${samplesHtml}
 <p class="mkt-note">${escapeHtml(`${word}のページから残るコメントの本文は、直近 ${VIDEO_ROWS_STORED_MAX} 件までです。`)}</p>
