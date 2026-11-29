@@ -14,6 +14,7 @@
  */
 
 import { videoMetricCount } from './videoFacts.js';
+import { extractHypePointsFromText } from './videoOfficialMetricsExtras.js';
 
 /** @typedef {'ok' | 'unread' | 'missingConcept'} OfficialMetricState */
 /**
@@ -70,9 +71,13 @@ export const VIDEO_OFFICIAL_CONCEPTS = Object.freeze({
   niconico: Object.freeze({ views: true, comments: true, likes: true, hype: false, bookmarks: true, gifts: false, ads: false }),
   twitch: Object.freeze({ views: true, comments: true, likes: false, hype: false, bookmarks: false, gifts: false, ads: false }),
   kick: Object.freeze({ views: true, comments: true, likes: false, hype: false, bookmarks: false, gifts: false, ads: false }),
-  twitcasting: Object.freeze({ views: true, comments: true, likes: false, hype: false, bookmarks: false, gifts: false, ads: false }),
+  twitcasting: Object.freeze({ views: true, comments: true, likes: false, hype: false, bookmarks: false, gifts: true, ads: false }),
   tiktok: Object.freeze({ views: true, comments: true, likes: true, hype: false, bookmarks: false, gifts: false, ads: false }),
   abema: Object.freeze({ views: true, comments: true, likes: false, hype: false, bookmarks: false, gifts: false, ads: false }),
+  // SHOWROOM タイムシフトにはコメント・ギフトが出ない(公式案内)。再生は項目として受け皿だけ。
+  showroom: Object.freeze({ views: true, comments: false, likes: false, hype: false, bookmarks: false, gifts: false, ads: false }),
+  mixch: Object.freeze({ views: true, comments: true, likes: false, hype: false, bookmarks: false, gifts: true, ads: false }),
+  whowatch: Object.freeze({ views: true, comments: true, likes: false, hype: false, bookmarks: false, gifts: true, ads: false }),
 });
 
 /**
@@ -130,6 +135,23 @@ export function officialMetricsFromNicoWatchCount(count) {
   });
 }
 
+
+/** @param {any} f @returns {Record<string, unknown>} */
+function extrasFromFacts(f) {
+  const src = f && typeof f === 'object' ? f : {};
+  /** @type {Record<string, unknown>} */
+  const extras = src.extras && typeof src.extras === 'object' ? { ...src.extras } : {};
+  const shares = videoMetricCount(src.shares ?? src.shareCount ?? extras.shares);
+  if (shares != null) extras.shares = shares;
+  const items = videoMetricCount(src.itemCount ?? src.items ?? extras.items);
+  if (items != null) extras.items = items;
+  const teaBombs = videoMetricCount(src.teaBombs ?? extras.teaBombs);
+  if (teaBombs != null) extras.teaBombs = teaBombs;
+  const supporters = videoMetricCount(src.supporters ?? extras.supporters);
+  if (supporters != null) extras.supporters = supporters;
+  return extras;
+}
+
 /** @param {any} v */
 function isOfficialMetrics(v) {
   return !!(v && typeof v === 'object' && v.views && typeof v.views === 'object' && typeof v.views.state === 'string');
@@ -155,26 +177,19 @@ export function officialMetricsFromFacts(facts, hint) {
       bookmarks: f.bookmarkCount ?? f.mylist ?? f.bookmarks,
       gifts: f.giftCount ?? f.gifts,
       ads: f.adCount ?? f.ads,
+      extras: extrasFromFacts(f),
     },
   });
 }
 
 /**
  * 「12,345 ハイプポイント」「1,234 hype points」から整数を取る。分からなければ null。
+ * 万・K 単位と「ハイプポイント: 300」も読む。順位だけの「ハイプランク第1位」は拾わない。
  * @param {unknown} text
  * @returns {number | null}
  */
 export function parseHypePointsText(text) {
-  const raw = String(text ?? '')
-    .replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
-    .replace(/[，]/g, ',')
-    .replace(/\s+/g, ' ')
-    .trim();
-  if (!raw) return null;
-  const m = raw.match(/([\d,]+)\s*(?:ハイプポイント|hype\s*points?)/i);
-  if (!m) return null;
-  const n = Number(m[1].replace(/,/g, ''));
-  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
+  return extractHypePointsFromText(text);
 }
 
 /**

@@ -20,6 +20,7 @@
 - 🟠 **data-nl-toolbar-only** — 書く人だけ: extension/popup-entry.js
 - 🟠 **data-nl-usage-terms-ack** — 書く人だけ: extension/popup-entry.js, lib/cloakNotForSidePanel.js
 - 🟠 **data-nl-yt-content-kind** ★新規 — 書く人だけ: lib/youtube/ytPageViewerReader.js
+- 🟠 **data-nl-yt-hype-points** ★新規 — 書く人だけ: lib/youtube/ytPageViewerReader.js
 - 🟠 **data-nl-yt-is-live-content** ★新規 — 書く人だけ: lib/youtube/ytPageViewerReader.js
 - 🟠 **data-nl-yt-length-sec** ★新規 — 書く人だけ: lib/youtube/ytPageViewerReader.js
 - 🟠 **data-nl-yt-like-count** ★新規 — 書く人だけ: lib/youtube/ytPageViewerReader.js
@@ -98,6 +99,7 @@
 | `data-nl-wired` | extension/popup/wireVoiceChorusToggle.js<br>extension/popup/wireVoiceGpuTip.js<br>extension/popup/wireVoiceNarrowSelect.js<br>extension/popup/wireVoiceNativeToggle.js<br>extension/popup/wireVoiceQualitySelect.js<br>extension/popup/wireVoiceVolumeSlider.js | extension/popup/wireVoiceChorusToggle.js<br>extension/popup/wireVoiceGpuTip.js<br>extension/popup/wireVoiceNarrowSelect.js<br>extension/popup/wireVoiceQualitySelect.js<br>extension/popup/wireVoiceVolumeSlider.js |
 | `data-nl-yt-comment-entities` | lib/youtube/ytCommentPhotoTag.js | lib/youtube/ytCommentPhotoTag.js |
 | `data-nl-yt-content-kind` | lib/youtube/ytPageViewerReader.js | — |
+| `data-nl-yt-hype-points` | lib/youtube/ytPageViewerReader.js | — |
 | `data-nl-yt-is-live` | lib/youtube/ytPageViewerReader.js | lib/youtube/ytPageViewerReader.js |
 | `data-nl-yt-is-live-content` | lib/youtube/ytPageViewerReader.js | — |
 | `data-nl-yt-kind-video-id` | lib/youtube/ytPageViewerReader.js | lib/youtube/ytVideoWatchMeta.js |
@@ -158,5 +160,6 @@
 | `data-nlsb-bound` | extension/viewerBehaviorBoardPaint.js | extension/viewerBehaviorBoardPaint.js |
 | `data-nlsb-nico-video-commenters` | extension/page-intercept-entry.js | extension/nico-video-watch-entry.js |
 | `data-nlsb-nico-video-comments` | extension/page-intercept-entry.js | extension/nico-video-watch-entry.js |
+| `data-nlsb-nico-video-count` | extension/page-intercept-entry.js | extension/nico-video-watch-entry.js<br>extension/page-intercept-entry.js |
 | `data-nlsb-nico-video-support` | extension/page-intercept-entry.js | extension/nico-video-watch-entry.js<br>extension/page-intercept-entry.js |
 | `data-nlsb-video-detail-wired` | extension/wireVideoLanePersonDetail.js | extension/wireVideoLanePersonDetail.js |
