@@ -160,7 +160,7 @@ function publishVideoWatchCard(parts) {
         spend: formatEstimatedViewerSpendDisplay(spendModel),
         takeHome: formatStreamerTakeHomeDisplay('youtube', estimateStreamerTakeHomeJpy('youtube', { amounts })),
       });
-      await chrome.storage.local.set({ [KEY_YT_VIDEO_WATCH_CARD]: { videoId, at: Date.now(), card } });
+      await chrome.storage.local.set({ [KEY_YT_VIDEO_WATCH_CARD]: { videoId, at: Date.now(), card, pageSignals: parts.pageSignals || null } });
     } catch {
       /* カードが書けなくても視聴は続く */
     }
@@ -1534,6 +1534,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           },
           videoAuthors: Array.isArray(payload.videoAuthors) ? payload.videoAuthors : [],
           videoComments: Array.isArray(payload.videoComments) ? payload.videoComments : [],
+          pageSignals: payload.pageSignals && typeof payload.pageSignals === 'object' ? payload.pageSignals : null,
         });
       } else if (kind === 'live' || kind === 'live_replay') {
         clearVideoWatchCardIfSame(videoId);

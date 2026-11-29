@@ -24,6 +24,7 @@ import {
 } from '../../src/lib/youtube/ytVideoWatchMeta.js';
 import { askPageToTagYtCommentPhotos, readYtCommentEntities } from '../../src/lib/youtube/ytCommentPhotoTag.js';
 import { createYtCommentScanGate } from '../../src/lib/youtube/ytCommentScanGate.js';
+import { countYtCommentPageSignals } from '../../src/lib/pageCaptureGauge.js';
 import { ytVideoIdFromChatFrameUrl } from '../../src/lib/youtube/ytChatContinuationVideoId.js';
 import { relativeStreamStartedAtMs, startMsFromTimestampBlob } from '../../src/lib/youtube/ytStreamStart.js';
 import { followerSampleFromDom } from '../../src/lib/platform/followerCountSample.js';
@@ -737,7 +738,7 @@ function setupWatchPageMetaObserver() {
         // v0.1.2265: アーカイブ(live_replay)も再生数を渡す(会場の帯が「再生 読み込み中」のまま止まった)
         ...((contentKind === 'video' || contentKind === 'live_replay') && viewCount != null ? { slotViewCount: viewCount } : {}),
         ...(contentKind === 'video' && commentCount != null ? { slotCommentCount: commentCount } : {}),
-        ...(contentKind === 'video' && domIsThisVideo ? { videoAuthors, videoComments } : {}),
+        ...(contentKind === 'video' && domIsThisVideo ? { videoAuthors, videoComments, pageSignals: countYtCommentPageSignals(document) } : {}),
         // v0.1.2263: 動画の投稿日・長さ(ページの世界が player から写した値。いまの動画の印のときだけ)
         ...(contentKind === 'video' && !kindIsStale && root?.getAttribute('data-nl-yt-publish-date')
           ? { slotPublishDate: String(root.getAttribute('data-nl-yt-publish-date')) } : {}),
