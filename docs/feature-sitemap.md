@@ -130,7 +130,7 @@
   - `src/lib/monotonicCommentCount.js`
 - **storage キー定義** — chrome.storage のキー名の正本(nls_comments_<lv> 等)
   - `src/lib/storageKeys.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 81</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 80</summary>
 
 - `extension-youtube/sidepanel.js` — ニコ生版 popup-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/src/pfEmoteStore.js` — Twitch/Kick の視聴ページ(content)で見た絵文字の「名前 → 画像」を storage に覚える。
@@ -192,7 +192,6 @@
 - `src/lib/sessionSummaryMirrorKey.js` — セッション比較(記録サマリの推移)鏡の storage キー正本
 - `src/lib/sourceProvenance.js` — 値を「**どの経路で取れたか**」で記録し、経路の劣化を検出する(純関数)。
 - `src/lib/stallTrace.js` — 画面が止まったときの記録。時刻・長さ・拡張のファイル名とドメインだけ。
-- `src/lib/statCardsMirror.js` — 数字カード鏡のスナップショット純関数。popup 上部の数字カード(記録N件・推定同時接続・来場者数)と
 - `src/lib/statCardsMirrorDom.js` — 数字カード鏡(記録/推定同時接続/来場者数+公式統計チップ)の【値セット部分】を、
 - `src/lib/statCardsMirrorKey.js` — popup 上部の数字カード群(記録N件・推定同時接続・来場者数・公式統計チップ)を status.html に
 - `src/lib/storageOpTimeout.js` — v0.1.502: 単発の非同期処理（主に chrome.storage.local の get/set/remove）を
@@ -1273,7 +1272,13 @@
   - `scripts/update-ext.mjs`
   - `scripts/verify-deploy.mjs`
   - `docs/extension-local-update.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 396</summary>
+- **ニコ生タイムシフトの本文と計器** — 公式終了証拠と番組ID一致時だけ、保存済み本文・番号参照・感情色・ギフト/広告と公式値をパネルと会場へ。ライブ/不明は既存経路
+  - `src/lib/niconico/nicoTimeshift.js`
+  - `src/extension/nico-timeshift-surface.js`
+  - `src/lib/statCardsMirror.js`
+  - `tests/e2e/nico-timeshift-parity.spec.js`
+  - `docs/nico-timeshift-parity.md`
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 398</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1613,10 +1618,12 @@
 - `src/lib/unknownVsAbsent.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/versionMismatch.js` — 「本体とページで版がズレている」を検知する純関数(2026-07-06)。
 - `src/lib/videoCapture.js` — watch ページの video から PNG を取るためのユーティリティ。
+- `src/lib/videoWatch/otherPlatformsVodParser.js` — Local, on-device common normalizer for SHOWROOM / MixChannel (mixch) /
 - `src/lib/videoWatch/twVodLiveIcons.js` — v0.1.2253: Twitch の録画チャットには顔の画像が無い(実測 DOM)。ライブの Twitch でこの PC が覚えた顔
 - `src/lib/videoWatch/videoCommentRows.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/videoFacts.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/videoOfficialMetrics.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/videoWatch/videoOfficialMetricsExtras.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/videoPanelRoute.js` — 横の欄の外枠(sidepanel-iframe-boot-entry.js)が、録画・通常動画のページで中身を付け替えるかを決める純関数。v0.1.2244
 - `src/lib/videoWatch/videoWatchCard.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/vodCommentsFromDom.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1678,7 +1685,8 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (6版)
+### 💾 記録件数 (7版)
+- `v0.1.2288` 2026-11-30 — タイムシフトの本文と気持ちを振り返る
 - `v0.1.2282` 2026-11-29 — ツイキャスの録画とKickの録画で、本文と返信先を読む
 - `v0.1.2276` 2026-11-29 — 計器に出ている気持ちの色を通す
 - `v0.1.2275` 2026-11-29 — 計器の取り違えと見出し人数を直す
@@ -1686,11 +1694,15 @@
 - `v0.1.2273` 2026-11-29 — 動画コメントの本文と顔の並びを直す
 - `v0.1.2271` 2026-11-29 — 会場の動画の席を、ライブ切替と同名の人で正しく
 
-### 📥 コメント取得 (2版)
+### 📥 コメント取得 (4版)
+- `v0.1.2288` 2026-11-30 — タイムシフトの本文と気持ちを振り返る
+- `v0.1.2285` 2026-11-30 — 録画の公式指標と入口を広げる
 - `v0.1.2277` 2026-11-29 — 計器の未取得と0件と無いを分ける
 - `v0.1.2275` 2026-11-29 — 計器の取り違えと見出し人数を直す
 
 ### 🏟 会場・席 (19版)
+- `v0.1.2288` 2026-11-30 — タイムシフトの本文と気持ちを振り返る
+- `v0.1.2285` 2026-11-30 — 録画の公式指標と入口を広げる
 - `v0.1.2284` 2026-11-30 — ニコ動のいいねとマイリストを出す
 - `v0.1.2283` 2026-11-29 — YouTubeの高評価とハイプポイントを出す
 - `v0.1.2282` 2026-11-29 — ツイキャスの録画とKickの録画で、本文と返信先を読む
@@ -1708,8 +1720,6 @@
 - `v0.1.2270` 2026-11-29 — 会場モードの動画で、全員の吹き出しを最初から出す
 - `v0.1.2268` 2026-11-28 — 会場の席の札に、ニコ生以外では内部の番号とニコニコのリンクを出さない
 - `v0.1.2267` 2026-11-28 — 会場の読み上げを、録画への切り替えでも止める
-- `v0.1.2266` 2026-11-28 — マーケHTMLに前の動画のコメントを入れず、会場の読み上げを戻した
-- `v0.1.2265` 2026-11-28 — ライブの長い記録と、アーカイブの会場の帯を直した
 
 ### 🎈 吹き出し (5版)
 - `v0.1.2282` 2026-11-29 — ツイキャスの録画とKickの録画で、本文と返信先を読む
@@ -1718,7 +1728,9 @@
 - `v0.1.2271` 2026-11-29 — 会場の動画の席を、ライブ切替と同名の人で正しく
 - `v0.1.2270` 2026-11-29 — 会場モードの動画で、全員の吹き出しを最初から出す
 
-### 🎁 ギフト (6版)
+### 🎁 ギフト (8版)
+- `v0.1.2288` 2026-11-30 — タイムシフトの本文と気持ちを振り返る
+- `v0.1.2285` 2026-11-30 — 録画の公式指標と入口を広げる
 - `v0.1.2280` 2026-11-29 — Twitchの録画をYouTube動画にそろえる
 - `v0.1.2278` 2026-11-29 — 気持ちの色を温度の帯で出す
 - `v0.1.2275` 2026-11-29 — 計器の取り違えと見出し人数を直す
@@ -1726,10 +1738,8 @@
 - `v0.1.2273` 2026-11-29 — 動画コメントの本文と顔の並びを直す
 - `v0.1.2272` 2026-11-29 — コメントの下に返信先・👍・ギフトを小さく
 
-### 🔊 読み上げ (3版)
+### 🔊 読み上げ (1版)
 - `v0.1.2267` 2026-11-28 — 会場の読み上げを、録画への切り替えでも止める
-- `v0.1.2266` 2026-11-28 — マーケHTMLに前の動画のコメントを入れず、会場の読み上げを戻した
-- `v0.1.2265` 2026-11-28 — ライブの長い記録と、アーカイブの会場の帯を直した
 
 ### その他 (1版)
 - `v0.1.2269` 2026-11-28 — 動画の顔を安定した新しい順にし、未読み込みの返信数を出す

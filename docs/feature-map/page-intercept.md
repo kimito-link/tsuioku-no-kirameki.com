@@ -39,6 +39,7 @@ graph LR
   n_page_intercept --> n_src_lib_userIdPreference_js["lib/userIdPreference.js"]:::shared
   n_page_intercept --> n_src_lib_videoWatch_videoFacts_js["lib/videoWatch/videoFacts.js"]:::shared
   n_page_intercept --> n_src_lib_videoWatch_videoOfficialMetrics_js["lib/videoWatch/videoOfficialMetrics.js"]:::shared
+  n_page_intercept --> n_src_lib_videoWatch_videoOfficialMetricsExtras_js["lib/videoWatch/videoOfficialMetricsExtras.js"]:::shared
   n_page_intercept --> n_src_shared_avatar_clampAvatarUrl_js["shared/avatar/clampAvatarUrl.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```

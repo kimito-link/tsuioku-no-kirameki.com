@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2266',
+    date: '2026-11-28',
+    summary: 'マーケHTMLに前の動画のコメントを入れず、会場の読み上げを戻した',
+    items: Object.freeze([
+      'YouTube で動画を移った直後にマーケHTMLを書き出しても、前の動画のコメントは入れません。コメントごとに、いまの動画のものだと確かめられたものだけを書き出します。',
+      'ニコ生・Twitch・Kick などの会場で配信を替えたあと、読み上げが止まったままになることがあったのを直しました。前の版と同じに戻しました。YouTube の動きは 0.1.2265 のままです。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2265',
     date: '2026-11-28',
     summary: 'ライブの長い記録と、アーカイブの会場の帯を直した',
