@@ -1,92 +1,28 @@
-/**
- * 拡張を「同期対象外フォルダ」へコピーする(Chrome の再読み込み固着の根治)。
- *
- * 背景(2026-06-22 ユーザー実機で確定):
- *   リポジトリは OneDrive + Resilio の二重同期フォルダ配下
- *   (C:\Users\info\OneDrive\デスクトップ\Resilio\github\tsuioku-no-kirameki.com)。
- *   Chrome の「パッケージ化されていない拡張機能」を、この同期フォルダの extension/ から
- *   直接ロードすると、ビルド/同期がファイルを書き換えるたびに Chrome が「フォルダが変わった」と
- *   検知して拡張を【無効化・再読み込みループ】する=何度リロードしても OFF に戻る。
- *
- * 解決:
- *   extension/ を同期対象外の普通のフォルダ(既定 C:\nicolive-ext)へコピーし、Chrome には
- *   【そのコピー先】をロードさせる。コピー先は同期されないのでリロードが固着しない。
- *   更新したいときは `npm run copy:ext` → Chrome で更新ボタン、の2手順。
- *
- * ★v0.1.1529(atomic swap 化): 以前は robocopy /MIR で「宛先を完全ミラー」していたが、/MIR は
- *   宛先の余分ファイルを削除するため【Chrome が読んでいる最中に一瞬ファイルが消える】瞬間があり、
- *   それ自体が固着を誘発し得た。今は「staging(<dest>.staging)へ全コピー → 本名を .old へ退避 →
- *   staging を本名へ rename」の atomic swap にする。Chrome が読む本名フォルダは常に完全な状態を保つ。
- *
- * 使い方:
- *   npm run copy:ext               # 既定 C:\nicolive-ext へコピー
- *   NL_EXT_DEST=D:\myext npm run copy:ext   # コピー先を変えたいとき
- *
- * Chrome 側(初回だけ):
- *   chrome://extensions →「パッケージ化されていない拡張機能を読み込む」→ コピー先フォルダを選ぶ。
- *   以降は `npm run copy:ext` 後に Chrome の更新ボタン(🔄)を押すだけ。
- */
-
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve, dirname } from 'node:path';
+/** copy-ext.mjs — Chrome終了中だけ、検証した拡張を配布する。自己更新キットは無改変。 */
+import { existsSync, readFileSync, readdirSync, lstatSync, mkdirSync, mkdtempSync, rmSync, renameSync, cpSync } from 'node:fs';
+import { resolve, dirname, relative, isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-// リリース工程ガード「版混在の実行時検知」(2026-07-06): コピー前後の BUILD_ID を出し、
-//   「Chrome をリロードするまで版混在の状態が続く」ことを毎回明示する。
-import { extractBundleBuildId } from '../src/lib/bundleBuildId.js';
+import { createHash } from 'node:crypto';
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const repoRoot = resolve(__dirname, '..');
-const srcDir = resolve(repoRoot, 'extension');
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-// コピー先(同期対象外)。env NL_EXT_DEST で上書き可。既定 C:\nicolive-ext。
-const destDir = process.env.NL_EXT_DEST
-  ? resolve(process.env.NL_EXT_DEST)
-  : resolve('C:\\nicolive-ext');
-
-/** コピー先が同期フォルダ配下でないか(自己矛盾の検知)。 */
-function warnIfSynced(p) {
-  const low = p.toLowerCase();
-  if (low.includes('onedrive') || low.includes('resilio') || low.includes('dropbox') || low.includes('google drive')) {
-    console.warn(
-      `\n⚠️ コピー先 "${p}" は同期フォルダ配下のようです。これだと固着が直りません。\n` +
-        '   NL_EXT_DEST に同期されない普通のフォルダ(例 C:\\nicolive-ext)を指定してください。\n'
-    );
+/** Git hookのローカル環境は別repo/worktreeへ持ち込まない。認証設定は保持する。 */
+export function isolatedGitEnvironment(env = process.env) {
+  const clean = { ...env };
+  const local = new Set(['GIT_DIR', 'GIT_COMMON_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE',
+    'GIT_PREFIX', 'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES',
+    'GIT_CONFIG', 'GIT_CONFIG_COUNT', 'GIT_CONFIG_PARAMETERS', 'GIT_GRAFT_FILE',
+    'GIT_IMPLICIT_WORK_TREE', 'GIT_INTERNAL_SUPER_PREFIX', 'GIT_NO_REPLACE_OBJECTS', 'GIT_REPLACE_REF_BASE', 'GIT_NAMESPACE', 'GIT_SHALLOW_FILE']);
+  for (const key of Object.keys(clean)) {
+    if (local.has(key.toUpperCase()) || /^GIT_CONFIG_(KEY|VALUE)_\d+$/i.test(key)) delete clean[key];
   }
+  return clean;
 }
 
-/**
- * コピー先(既存)の代表バンドルから NL_BUILD_ID を読む。コピー先が未作成/ファイルが無ければ '不明'。
- *   リリース工程ガード「版混在の実行時検知」(2026-07-06)の一部: コピー前後で BUILD_ID がどう
- *   変わったかを出し、「Chrome をリロードするまで版混在が続く」ことを毎回明示する。
- * @param {string} dir extension ディレクトリ(コピー元/コピー先どちらにも使う)
- * @returns {string}
- */
-function readBuildIdFromDir(dir) {
-  try {
-    const text = readFileSync(resolve(dir, 'dist', 'popup.js'), 'utf8');
-    return extractBundleBuildId(text);
-  } catch {
-    return '不明';
-  }
-}
-
-/** manifest.json の version(読めなければ '') @param {string} dir */
-function readVersion(dir) {
-  try {
-    return String(JSON.parse(readFileSync(resolve(dir, 'manifest.json'), 'utf8')).version || '');
-  } catch {
-    return '';
-  }
-}
-
-/**
- * 版を比べる(0.1.2086 のような点区切りの数)。a が新しければ正・同じなら 0・古ければ負。
- * @param {string} a @param {string} b
- */
 export function compareVersions(a, b) {
-  const pa = String(a).split('.').map((x) => Number(x) || 0);
-  const pb = String(b).split('.').map((x) => Number(x) || 0);
+  const pa = String(a).split('.').map(Number);
+  const pb = String(b).split('.').map(Number);
   for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
     const d = (pa[i] || 0) - (pb[i] || 0);
     if (d) return d;
@@ -94,96 +30,159 @@ export function compareVersions(a, b) {
   return 0;
 }
 
-async function main() {
-  if (!existsSync(srcDir)) {
-    console.error(`コピー元 extension/ が見つかりません: ${srcDir}`);
-    process.exit(1);
-  }
-  warnIfSynced(destDir);
-
-  // 2026-11-11: 入っている版より古い版で上書きしない(退化させない)。
-  //   2026-11-11、古い worktree から 0.1.2057 を入れて、YouTube の帯(0.1.2068)と ABEMA(0.1.2070)が
-  //   画面から消えた。古い版へ戻したいときだけ NL_EXT_ALLOW_DOWNGRADE=1 を付ける。
-  const srcVersion = readVersion(srcDir);
-  const destVersion = readVersion(destDir);
-  if (srcVersion && destVersion && compareVersions(srcVersion, destVersion) < 0 && process.env.NL_EXT_ALLOW_DOWNGRADE !== '1') {
-    console.error(
-      `\n⛔ コピーを止めました: 入っている版 v${destVersion} より古い v${srcVersion} で上書きしようとしています。\n` +
-        `   コピー元: ${srcDir}\n` +
-        '   古い worktree やブランチからの copy:ext は、直した機能を消します(退化)。\n' +
-        '   最新の master から入れてください。わざと戻すときだけ NL_EXT_ALLOW_DOWNGRADE=1 を付けます。\n'
-    );
-    process.exit(1);
-  }
-
-  // コピーで置き換えられる前に、コピー先(旧)の BUILD_ID を読んでおく。
-  const oldBuildId = readBuildIdFromDir(destDir);
-
-  // ★atomic swap: Chrome が読む本名フォルダ(destDir)を一瞬も壊さないために、
-  //   1) staging(destDir.staging)へ全コピー → 2) 本名を .old へ退避 → 3) staging を本名へ rename。
-  //   rename は同一ボリューム内なら原子的。Chrome から見て destDir は「古い完全版」か「新しい完全版」の
-  //   どちらかであり、「中身が消えかけた不完全版」を読む瞬間が無い。
-  const stagingDir = `${destDir}.staging`;
-  const oldDir = `${destDir}.old`;
+/** 判定不能も停止する。ブラウザに接続せず、プロセス名だけを調べる。 */
+export function browserIsRunning() {
+  const names = ['chrome', 'chromium', 'msedge', 'brave', 'vivaldi', 'opera', 'headless_shell'];
   if (process.platform === 'win32') {
-    const { rmSync, existsSync: exists, renameSync } = await import('node:fs');
-    // 前回の中断残骸を掃除。
-    if (exists(stagingDir)) rmSync(stagingDir, { recursive: true, force: true });
-    if (exists(oldDir)) rmSync(oldDir, { recursive: true, force: true });
-    // 1) srcDir → stagingDir を robocopy /MIR でミラー(staging は Chrome が読んでいないので /MIR 安全)。
-    //   Node の fs.cpSync は Windows で大きめツリーをコピーすると native crash(0xC0000409)する個体が
-    //   あるため(2026-06-22 実機で確認)、堅牢な robocopy を使う。終了コードは 0-7 が成功。
-    const r = spawnSync(
-      'robocopy',
-      [srcDir, stagingDir, '/MIR', '/NFL', '/NDL', '/NJH', '/NJS', '/NP', '/R:1', '/W:1'],
-      { stdio: 'ignore', windowsHide: true }
-    );
-    const code = typeof r.status === 'number' ? r.status : 16;
-    if (code >= 8) {
-      console.error(`robocopy が失敗しました(exit=${code})。コピー先の権限/パスを確認してください: ${stagingDir}`);
-      process.exit(1);
+    const command = "$ErrorActionPreference='Stop'; $names=@('chrome.exe','chromium.exe','msedge.exe','brave.exe','vivaldi.exe','opera.exe','headless_shell.exe'); if (@(Get-CimInstance Win32_Process -ErrorAction Stop | Where-Object { $_.Name -in $names }).Count) { 'busy' } else { 'idle' }";
+    const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', command], { encoding: 'utf8', windowsHide: true });
+    if (r.status !== 0 || !/^(busy|idle)$/.test(r.stdout?.trim())) throw new Error('ブラウザの終了を確認できません。配布しません。');
+    return r.stdout.trim() === 'busy';
+  }
+  const r = spawnSync('ps', ['-A', '-o', 'comm='], { encoding: 'utf8' });
+  if (r.status !== 0) throw new Error('ブラウザの終了を確認できません。配布しません。');
+  return r.stdout.split('\n').some((line) => names.some((name) => line.trim().toLowerCase().includes(name)));
+}
+
+export function assertBrowserClosed(check = browserIsRunning) {
+  if (check()) {
+    const e = new Error('ブラウザ使用中: 視聴・記録中の版混在を防ぐため配布を保留します。Chrome等を完全終了してから再試行してください。');
+    e.code = 'BROWSER_BUSY';
+    throw e;
+  }
+}
+
+function inside(parent, child) {
+  const rel = relative(parent, child);
+  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
+}
+
+/** 削除・rename前に絶対パスと祖先を検証。junction/symlinkを辿って別フォルダを壊さない。 */
+function assertPlainPath(path) {
+  let current = resolve(path);
+  for (;;) {
+    if (existsSync(current) && lstatSync(current).isSymbolicLink()) throw new Error(`リンク先への配布は禁止: ${current}`);
+    const parent = dirname(current);
+    if (parent === current) break;
+    current = parent;
+  }
+}
+
+function manifest(dir) {
+  const m = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
+  if (!/^\d+(\.\d+){1,3}$/.test(m.version || '') || typeof m.key !== 'string' || !m.key || m.update_url) throw new Error(`開発版manifestを確認できません: ${dir}`);
+  return m;
+}
+
+/** 全配布ファイルを照合。リンクは拒否する(外部ファイルを配布しない)。 */
+export function snapshot(dir, ignoreLocalSounds = false) {
+  assertPlainPath(dir);
+  const files = {};
+  function walk(folder, prefix = '') {
+    for (const entry of readdirSync(folder, { withFileTypes: true })) {
+      const path = join(folder, entry.name);
+      const name = `${prefix}${entry.name}`;
+      if (entry.isSymbolicLink()) throw new Error(`配布物にリンクがあります: ${name}`);
+      if (ignoreLocalSounds && name === 'sound/custom') continue;
+      if (entry.isDirectory()) walk(path, `${name}/`);
+      else if (entry.isFile()) files[name] = createHash('sha256').update(readFileSync(path)).digest('hex');
+      else throw new Error(`通常ファイルでない配布物: ${name}`);
     }
-    // 2)+3) 本名を .old へ退避 → staging を本名へ(rename は原子的)。初回は本名が無いので退避を飛ばす。
-    if (exists(destDir)) renameSync(destDir, oldDir);
-    renameSync(stagingDir, destDir);
-    // 退避した旧版を後片付け(Chrome はもう新本名を読むので旧は不要)。
-    if (exists(oldDir)) rmSync(oldDir, { recursive: true, force: true });
-  } else {
-    // 非 Windows(将来用): Node の cpSync で staging を作ってから rename。
-    const { cpSync, rmSync, mkdirSync, existsSync: exists, renameSync } = await import('node:fs');
-    if (exists(stagingDir)) rmSync(stagingDir, { recursive: true, force: true });
-    if (exists(oldDir)) rmSync(oldDir, { recursive: true, force: true });
-    mkdirSync(stagingDir, { recursive: true });
-    cpSync(srcDir, stagingDir, { recursive: true });
-    if (exists(destDir)) renameSync(destDir, oldDir);
-    renameSync(stagingDir, destDir);
-    if (exists(oldDir)) rmSync(oldDir, { recursive: true, force: true });
   }
+  walk(dir);
+  return JSON.stringify(Object.entries(files).sort(([a], [b]) => a.localeCompare(b)));
+}
 
-  let version = '?';
+function copyTree(source, target) {
+  if (process.platform !== 'win32') return cpSync(source, target, { recursive: true });
+  const r = spawnSync('robocopy', [source, target, '/E', '/NFL', '/NDL', '/NJH', '/NJS', '/NP', '/R:1', '/W:1'], { stdio: 'ignore', windowsHide: true });
+  if (r.status === null || r.status >= 8) throw new Error(`robocopy失敗(exit=${r.status})`);
+}
+
+/** 2回のrenameは単一のatomic操作ではない。失敗時は旧フォルダを復元する。 */
+export function copyExtension({ source, destination, isBrowserRunning = browserIsRunning, copy = copyTree, rename = renameSync, verify = snapshot, remove = rmSync }) {
+  source = resolve(source);
+  destination = resolve(destination);
+  const backup = `${destination}.old`;
+  if (inside(source, destination) || inside(destination, source) || inside(backup, source) || inside(source, backup) || dirname(destination) === destination) throw new Error('コピー元とコピー先・退避先が重なっています。');
+  if (/onedrive|resilio|dropbox|google drive/i.test(destination)) throw new Error('同期フォルダへの配布は禁止です。');
+  for (const path of [source, destination, backup]) assertPlainPath(path);
+  assertBrowserClosed(isBrowserRunning);
+  mkdirSync(dirname(destination), { recursive: true });
+  const lock = `${destination}.deploy-lock`;
+  assertPlainPath(lock);
+  mkdirSync(lock); // 排他。残存lockを勝手に削除しない。
+  let staging;
+  let moved = false;
+  let installed = false;
   try {
-    version = JSON.parse(readFileSync(resolve(srcDir, 'manifest.json'), 'utf8')).version;
-  } catch {
-    /* no-op */
+    if (existsSync(backup)) {
+      // 前回プロセスがrename間で中断した場合、まず旧版を復元して停止する。
+      if (!existsSync(destination)) rename(backup, destination);
+      throw new Error('前回配布の退避が残っています。旧版と配布先を確認してから再試行してください。');
+    }
+    const src = manifest(source);
+    const dst = existsSync(destination) ? manifest(destination) : null;
+    if (dst && dst.key !== src.key) throw new Error('拡張の公開鍵が一致しません。');
+    if (dst && compareVersions(src.version, dst.version) < 0) throw new Error('古い版への上書きは禁止です。最新masterを使用してください。');
+    const expected = snapshot(source);
+    if (dst && compareVersions(src.version, dst.version) === 0) {
+      if (snapshot(destination, !existsSync(join(source, 'sound/custom'))) === expected) return { action: 'same', version: src.version };
+      throw new Error('同じ版番号で中身が異なります。自己更新は発火しないため配布しません。');
+    }
+    staging = mkdtempSync(`${destination}.staging-`);
+    copy(source, staging);
+    if (snapshot(source) !== expected || verify(staging) !== expected) throw new Error('配布内容の照合に失敗しました。旧版を保持します。');
+    assertBrowserClosed(isBrowserRunning); // コピー中にChromeが起動したら旧版のまま保留。
+    if (dst) { rename(destination, backup); moved = true; }
+    rename(staging, destination);
+    installed = true;
+    staging = undefined;
+    if (verify(destination) !== expected) throw new Error('切替後の照合に失敗しました。');
+    // 旧版固有のローカル音源は配布物の照合後に引き継ぐ。外部ダウンロードはしない。
+    const custom = join(backup, 'sound', 'custom');
+    if (moved && existsSync(custom)) {
+      snapshot(custom); // 音源にもリンクを許さない。
+      const customHash = snapshot(custom);
+      const targetCustom = join(destination, 'sound', 'custom');
+      copy(custom, targetCustom);
+      if (snapshot(targetCustom) !== customHash) throw new Error('ローカル音源の照合に失敗しました。');
+    }
+  } catch (error) {
+    try {
+      if (installed) remove(destination, { recursive: true, force: true });
+      if (moved) rename(backup, destination);
+    } catch (restoreError) {
+      throw new AggregateError([error, restoreError], `復元失敗。旧版は ${backup} に保持されています。ブラウザを起動せず復元してください。`);
+    }
+    throw error;
+  } finally {
+    if (staging && existsSync(staging)) rmSync(staging, { recursive: true, force: true });
+    rmSync(lock, { recursive: true });
   }
+  // 新版の照合完了後だけ退避を消す。cleanup失敗は配布の失敗・rollbackと混同しない。
+  if (moved) {
+    try { rmSync(backup, { recursive: true }); }
+    catch { console.warn(`配布済み。退避の削除に失敗: ${backup}`); }
+  }
+  return { action: 'copied', version: manifest(destination).version };
+}
 
-  // コピー後(新)の BUILD_ID。コピー先はもう robocopy でコピー元と同じ内容になっている。
-  const newBuildId = readBuildIdFromDir(destDir);
+export function checkSourceFresh(root = repoRoot) {
+  const r = spawnSync(process.execPath, [join(root, 'scripts/check-dist-fresh.mjs')], { cwd: root, stdio: 'inherit', env: isolatedGitEnvironment() });
+  if (r.status !== 0) throw new Error('ビルドの鮮度検証に失敗しました。配布しません。');
+}
 
-  console.log(`\n✅ 拡張を同期外フォルダへコピーしました(v${version})`);
-  console.log(`   コピー元: ${srcDir}`);
-  console.log(`   コピー先: ${destDir}`);
-  console.log(`   BUILD_ID: ${oldBuildId} → ${newBuildId}`);
-  console.log(
-    '   ⚠ Chrome に反映するには chrome://extensions でリロードが必要です(それまで版混在の状態です)。'
-  );
-  console.log('\n次の手順:');
-  console.log('  初回だけ: chrome://extensions →「パッケージ化されていない拡張機能を読み込む」→ 上のコピー先を選ぶ');
-  console.log('  2回目以降: chrome://extensions でこの拡張の更新ボタン(🔄)を押す');
-  console.log('  → これで OneDrive/Resilio がファイルを触らないので、再読み込みが固着しません。\n');
+async function main() {
+  assertBrowserClosed();
+  if (process.argv.includes('--check-idle')) return;
+  checkSourceFresh();
+  const destination = process.env.NL_EXT_DEST || 'C:/nicolive-ext';
+  const result = copyExtension({ source: join(repoRoot, 'extension'), destination });
+  console.log(JSON.stringify({ ...result, destination: resolve(destination), runtime: '未確認(次回Chrome起動時に読み込み)' }));
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main().catch((e) => {
-  console.error('コピーに失敗しました:', e && e.message ? e.message : e);
-  process.exit(1);
+  console.error(e.message);
+  process.exitCode = e.code === 'BROWSER_BUSY' ? 2 : 1;
 });
