@@ -211,6 +211,7 @@ function awardAllDescriptionFor(giftWord, hideGift) {
  *   hideGift: boolean,
  *   visitorCard: boolean,
  *   thumbIdHeading: string,
+ *   faceWord: string,
  *   thumbIconNote: string,
  *   awardAllDescription: string,
  *   retentionExcludeNote: string,
@@ -253,7 +254,9 @@ export function marketingViewFor(platformId) {
     hideGift,
     visitorCard: cap.visitorCard === true,
     thumbIdHeading: 'ID（アイコン）',
-    thumbIconNote: 'アイコンは ① 個人サムネ ② 識別子から生成した identicon の優先順で選びます。',
+    // 0.1.2286: マーケHTMLの顔の画像の呼び方（ニコ生は marketingViewFor が null で「サムネ」）。見出し・表の列・注記で同じ語を使う
+    faceWord: 'アイコン',
+    thumbIconNote: 'アイコンは ① 個人のアイコン ② 識別子から生成した identicon の優先順で選びます。',
     awardAllDescription: awardAllDescriptionFor(giftWord, hideGift),
     retentionExcludeNote: '配信者本人は除いています。',
     hide,

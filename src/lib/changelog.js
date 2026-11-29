@@ -6,12 +6,15 @@
  *   ・version 文字列・日付・概要・項目配列を JSON-like なデータ構造で保持。
  *   ・popup-entry.js が <details id="changelogPanel"> の中身として描画する。
  *   ・各項目は HTML を含まずプレーンテキスト。
+ *   ・platforms（任意・0.1.2286）: 特定のサービスだけの版に、そのサービスの ID（PLATFORM_METRIC_IDS）を並べる。
+ *     全サービス共通の版には付けない。お知らせ・更新履歴の一言の出し分けは、まずこの印で決める（whatsNewNotice.js）。
  *
  * @typedef {{
  *   version: string,
  *   date: string,
  *   summary: string,
- *   items: readonly string[]
+ *   items: readonly string[],
+ *   platforms?: readonly string[]
  * }} ChangelogEntry
  */
 
@@ -28,9 +31,22 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     ]),
   }),
   Object.freeze({
+    version: '0.1.2286',
+    date: '2026-11-30',
+    summary: 'お知らせを見ているサービスに合わせ、マーケの言葉をそろえる',
+    items: Object.freeze([
+      '横の欄・ポップアップの「更新履歴」の一覧でも、いま見ているサービスに合う一言を出します。別のサービスだけの版は消さずに「ほかのサービス向けの直しです」と控えめな色で出します。',
+      '「ニコ生以外では…」のような一言を、ニコ生向けの版と取り違えていたのを直しました。サービスごとの版にはどのサービス向けかの印を付け、文面から決めるのは印の無い古い版だけにしました。',
+      'マーケ分析レポートの言い回しをそろえました。「コメ」は「コメント」、本文のサービス名は「ニコニコ」、顔の画像はニコ生では「サムネ」・ほかのサービスでは「アイコン」、製品名は「君斗りんくの追憶のきらめき」です。',
+      '数え方や中身は変えていません。新しい許可や通信、新しいタイマーは使いません。',
+
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2285',
     date: '2026-11-30',
     summary: '録画の公式指標と入口を広げる',
+    platforms: Object.freeze(['twitcasting', 'tiktok', 'kick', 'showroom', 'mixch', 'whowatch', 'youtube']),
     items: Object.freeze([
       'ツイキャスの録画で、すでにページに出ているアイテム・お茶爆・サポーターを、共通の公式指標（ギフトと extras）として会場の帯・カード・詳しい状況の計器に出します。新しい通信はしません。',
       'TikTok の動画で、すでに読んでいるページのデータから再生・高評価・コメント・シェアを同じ形で出します。WAF などで読めないときは 0 にせず、未計測のままにします。',
@@ -43,6 +59,7 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     version: '0.1.2284',
     date: '2026-11-30',
     summary: 'ニコ動のいいねとマイリストを出す',
+    platforms: Object.freeze(['niconico']),
     items: Object.freeze([
       'ニコ動の視聴ページで、すでに読んでいる視聴データのいいねとマイリストを、共通の公式指標（高評価・マイリスト）としてカードと詳しい状況の計器に出します。新しい通信はしません。',
       'マイリストは、サービス名での分岐を増やさず、公式指標の共通のキーで出します。会場はこれまでどおり横の欄のカードの中だけに出します。',
@@ -53,6 +70,7 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     version: '0.1.2283',
     date: '2026-11-29',
     summary: 'YouTubeの高評価とハイプポイントを出す',
+    platforms: Object.freeze(['youtube', 'niconico']),
     items: Object.freeze([
       '動画の公式の数字を、どのサービスでも同じ形（再生・コメント・高評価・ハイプポイント・マイリストなど）で持つようにしました。このサービスに無い項目と、まだ読めていない項目と、0件を分けます。',
       'YouTube の動画で、ページに出ている高評価とハイプポイント（概要欄や再生数の横、既に読み込んだページのデータ）を、会場の帯・カード・詳しい状況の計器に同時に出します。新しい通信はしません。',
@@ -63,6 +81,7 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     version: '0.1.2282',
     date: '2026-11-29',
     summary: 'ツイキャスの録画とKickの録画で、本文と返信先を読む',
+    platforms: Object.freeze(['twitcasting', 'kick']),
     items: Object.freeze([
       'ツイキャスの録画で、コメントの本文を読むようにしました。会場の席と吹き出し、気持ちの色、空気の帯が YouTube の動画と同じように出ます。',
       'Kick の録画で「〇〇に返信」の返信先を読み、本文の下に ↩ で出します。顔を押したときの詳細にも出ます。',
@@ -74,6 +93,7 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     version: '0.1.2281',
     date: '2026-11-29',
     summary: '録画の凡例と人数差を直す',
+    platforms: Object.freeze(['twitch', 'youtube']),
     items: Object.freeze([
       'Twitch の録画で、横の欄の「気持ちの色」の凡例が、詳しい状況を開くまで出ていませんでした。通常動画では詳しい状況を閉じたまま出るように直し、YouTube の動画も含めて同じ動きにそろえました。',
       '計器の「見出し人数」と「取れた投稿者」がずれていたのは、録画カードが増えても会場の席が最大5秒遅れていたことと、本文の無い人を取れた投稿者に数えていたためです。カードが増えたらすぐ席を取り直し、人数は本文のある人だけを会場の席と同じ数え方にそろえました。',
@@ -84,6 +104,7 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     version: '0.1.2280',
     date: '2026-11-29',
     summary: 'Twitchの録画をYouTube動画にそろえる',
+    platforms: Object.freeze(['twitch']),
     items: Object.freeze([
       'Twitch の録画ページで、横の欄が配信ページを見つけられず、再生チャットの人・本文・返信・ギフト（ビッツやサブスクギフト）も会場の席や計器に出ていなかったので、YouTube の通常動画と同じように、会場の席と気持ちの色と空気帯と凡例と、詳しい状況の計器を出すようにしました。',
       'いいねは Twitch の再生チャットに無いので、計器では「このサービスのコメントに👍は無い」と出します。Twitch のライブと YouTube の動画・ライブは変えていません。新しい許可や通信、新しいタイマーは使いません。',
@@ -152,6 +173,7 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     version: '0.1.2273',
     date: '2026-11-29',
     summary: '動画コメントの本文と顔の並びを直す',
+    platforms: Object.freeze(['youtube']),
     items: Object.freeze([
       'YouTube の通常動画で、コメントの本文が顔よりあとから入ると、会場が「会場参加者 0人」のままになり、本文も出ないことがありました。いま見えているコメントを、既存の 5 秒の読み直しで本文が入ったら取り直します。',
       '顔の並びを、コメント欄と同じ順にしました。評価順のページでも、新しい順に並べ替えてページと違う順になることはありません。',
@@ -193,6 +215,7 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     version: '0.1.2269',
     date: '2026-11-28',
     summary: '動画の顔を安定した新しい順にし、未読み込みの返信数を出す',
+    platforms: Object.freeze(['youtube']),
     items: Object.freeze([
       'YouTube の動画で、コメントした人の顔は新しい順に並びますが、同じ「2 週間前」の人どうしが読み込みのたびに入れ替わったり、返信を開いたあとに 1 人だけ先頭から末尾へ飛んだりしていました。同じ表示の人はページの順のまま動かないようにしました。「3 日前」「13 日前」の人はこれまでどおり先頭に並びます。',
       'たたまれたままの返信は、YouTube が開くまで中身を渡さないので、その人たちの顔はまだ出ません。そこで「いま見えているコメントの投稿者は…」の下に「たたまれた返信 N 件は未読み込み。開くと読み込みます」と小さく1行出します。返信を開くと数秒のうちに顔が増え、この数も減ります（0 件になれば行は消えます）。自動で開くことはしません。新しい許可や通信は使いません。',
@@ -202,19 +225,11 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     version: '0.1.2268',
     date: '2026-11-28',
     summary: '会場の席の札に、ニコ生以外では内部の番号とニコニコのリンクを出さない',
+    platforms: Object.freeze(['youtube', 'twitch', 'kick', 'abema', 'showroom', 'mixch', 'whowatch', 'twitcasting', 'tiktok']),
     items: Object.freeze([
       'YouTube・Twitch・Kick・ツイキャス・SHOWROOM などの会場の席・上のバー・ホバーのカードで、内部で使っている 8 から始まる 10 桁の番号が名前札に出たり、ニコニコのユーザーページへのリンクになったりしないようにしました。出すのは公開されている名前と、確かめられたそのサービスのページ（YouTube のチャンネル・Twitch/Kick/ツイキャスの確かめたユーザー）だけです。SHOWROOM と、分からない人はリンクなしです。',
       'ニコ生の会場・サイドパネルの表示は変えていません。新しい許可や通信は使いません。',
 
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2267',
-    date: '2026-11-28',
-    summary: '会場の読み上げを、録画への切り替えでも止める',
-    items: Object.freeze([
-      'Twitch・Kick・ツイキャスなどの会場で、ライブから録画に移ったとき、前のライブの読み上げが続くことがあったのを直しました。配信を替えるたびに、前の声と待ちはすべてのサービスで止め、ライブと分かったときだけ読み上げを戻します。録画のページは、写しが届く前から止めます。',
-      'ニコ生・SHOWROOM のライブからライブへの切り替えでも、前の配信の声を持ち越さず、そのあと読み上げを戻します。YouTube の動きは 0.1.2266 のままです。',
     ]),
   })
 ]);

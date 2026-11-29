@@ -469,7 +469,7 @@ import {
   normalizeRecentCheerKeys
 } from '../lib/cheerPalette.js';
 import { EXTENSION_CHANGELOG } from '../lib/changelog.js';
-import { wireWhatsNewNotice, applyLpChangelogLink } from './whatsNewNoticeUi.js';
+import { wireWhatsNewNotice, applyLpChangelogLink, paintChangelogEntrySummary } from './whatsNewNoticeUi.js';
 import { detectCommentKindnessNudge } from '../lib/commentKindnessNudge.js';
 import { resolveCommentKindnessDisplayModel } from '../lib/commentKindnessDisplayModel.js';
 import {
@@ -21390,7 +21390,7 @@ async function initPopup() {
       date.textContent = entry.date;
       const summary = document.createElement('span');
       summary.className = 'nl-changelog-entry__summary';
-      summary.textContent = entry.summary;
+      paintChangelogEntrySummary(summary, entry); // 0.1.2286: いまのサービス向けの一言（別サービスだけの版は控えめに）
       head.appendChild(ver);
       head.appendChild(date);
       head.appendChild(summary);

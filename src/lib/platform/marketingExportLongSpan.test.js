@@ -103,7 +103,7 @@ describe('時間の流れの列の点の数の上限 (marketingTimeSpan.js)', ()
     const comments = Array.from({ length: 300 }, (_, i) => ({ id: `l${i}`, liveId: 'lv1', capturedAt: t0 + i * 30_000, text: i % 4 ? 'www' : 'こんばんは', userId: `u${i % 11}`, nickname: 'n' }));
     const { html } = exportHtml(comments);
     expect(html).not.toContain('新しい側7日分');
-    expect(html).toContain('水色＝1分ごとのコメ件数 / オレンジ点線＝5分移動平均');
+    expect(html).toContain('水色＝1分ごとのコメント件数 / オレンジ点線＝5分移動平均');
     expect(html).toContain('30 秒粒度で');
   });
   it('ライブの長さなら、列は今までと同じ(1分ごと・30秒ごと)', () => {
@@ -220,7 +220,7 @@ describe.each(VIDEO_PLATFORMS)('%s: 動画・録画のマーケHTML(長い幅)�
     const live = tag(Array.from({ length: 400 }, (_, i) => ({ id: `l${i}`, capturedAt: t0 + i * 27_000, text: i % 3 ? 'www' : 'すごい', userId: `u${i % 13}`, nickname: 'n' })));
     const { html } = build(live);
     expect(html).not.toContain('新しい側7日分');
-    expect(html).toContain('水色＝1分ごとのコメ件数 / オレンジ点線＝5分移動平均');
+    expect(html).toContain('水色＝1分ごとのコメント件数 / オレンジ点線＝5分移動平均');
     expect(html).toContain('30 秒粒度で');
     expect(html).toContain('を 1 分粒度で時系列表示');
     // 見出しの長さは今まで通り「N分」
