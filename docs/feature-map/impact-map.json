@@ -924,6 +924,22 @@
       ]
     },
     {
+      "file": "src/lib/embeddedDataExtract.js",
+      "featureCount": 4,
+      "features": [
+        "content",
+        "live-ranking",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "Web版 追憶のきらめき ランキング(/live/)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/giftDeltaFallback.js",
       "featureCount": 4,
       "features": [
@@ -1113,6 +1129,22 @@
         "記録エンジン(watchページ常駐)",
         "Web版 追憶のきらめき ランキング(/live/)",
         "ページ傍受"
+      ]
+    },
+    {
+      "file": "src/lib/nicoadContributionRankingApi.js",
+      "featureCount": 4,
+      "features": [
+        "content",
+        "live-ranking",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "Web版 追憶のきらめき ランキング(/live/)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
       ]
     },
     {
@@ -1416,6 +1448,38 @@
         "記録エンジン(watchページ常駐)",
         "ポップアップ(応援レーン)",
         "状態速報ページ",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/videoWatch/videoFacts.js",
+      "featureCount": 4,
+      "features": [
+        "content",
+        "page-intercept",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ページ傍受",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/videoWatch/videoOfficialMetrics.js",
+      "featureCount": 4,
+      "features": [
+        "content",
+        "page-intercept",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ページ傍受",
+        "ポップアップ(応援レーン)",
         "会場モード(standalone)"
       ]
     },
@@ -1751,6 +1815,20 @@
     },
     {
       "file": "src/domain/lane/tier.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/extension/nico-timeshift-surface.js",
       "featureCount": 3,
       "features": [
         "content",
@@ -2352,17 +2430,17 @@
       ]
     },
     {
-      "file": "src/lib/nicoadContributionRankingApi.js",
+      "file": "src/lib/niconico/nicoTimeshift.js",
       "featureCount": 3,
       "features": [
         "content",
-        "live-ranking",
-        "popup"
+        "popup",
+        "venue"
       ],
       "labels": [
         "記録エンジン(watchページ常駐)",
-        "Web版 追憶のきらめき ランキング(/live/)",
-        "ポップアップ(応援レーン)"
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
       ]
     },
     {
@@ -2395,6 +2473,20 @@
     },
     {
       "file": "src/lib/officialNicoStatsStripDigest.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/pageCaptureGauge.js",
       "featureCount": 3,
       "features": [
         "content",
@@ -3839,18 +3931,6 @@
       "labels": [
         "ポップアップ(応援レーン)",
         "状態速報ページ"
-      ]
-    },
-    {
-      "file": "src/lib/embeddedDataExtract.js",
-      "featureCount": 2,
-      "features": [
-        "content",
-        "live-ranking"
-      ],
-      "labels": [
-        "記録エンジン(watchページ常駐)",
-        "Web版 追憶のきらめき ランキング(/live/)"
       ]
     },
     {
@@ -9296,16 +9376,6 @@
       ]
     },
     {
-      "file": "src/lib/pageCaptureGauge.js",
-      "featureCount": 1,
-      "features": [
-        "popup"
-      ],
-      "labels": [
-        "ポップアップ(応援レーン)"
-      ]
-    },
-    {
       "file": "src/lib/pageWatchScheduler.js",
       "featureCount": 1,
       "features": [
@@ -11096,16 +11166,6 @@
       ]
     },
     {
-      "file": "src/lib/videoWatch/videoFacts.js",
-      "featureCount": 1,
-      "features": [
-        "popup"
-      ],
-      "labels": [
-        "ポップアップ(応援レーン)"
-      ]
-    },
-    {
       "file": "src/lib/videoWatch/videoIdentity.js",
       "featureCount": 1,
       "features": [
@@ -11117,6 +11177,16 @@
     },
     {
       "file": "src/lib/videoWatch/videoWatchCard.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/videoWatch/vodHandle.js",
       "featureCount": 1,
       "features": [
         "popup"

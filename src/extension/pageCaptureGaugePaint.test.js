@@ -79,3 +79,16 @@ describe('withNicoVideoSubject(v0.1.2280)', () => {
     expect(withNicoVideoSubject({}, () => null)).toEqual({});
   });
 });
+
+it('タイムシフトを経由しても同じライブの計器が再表示される', async () => {
+  const el = mount();
+  globalThis.chrome = { storage: { local: { get: async () => ({}) } } };
+  const live = { liveId: 'lv123', snapshot: { liveId: 'lv123', platform: 'niconico', contentKind: 'live' } };
+  renderPageCaptureGauge(live); await Promise.resolve(); await Promise.resolve();
+  const oldSig = el.getAttribute('data-sig'); expect(el.hidden).toBe(false);
+  renderPageCaptureGauge({ liveId: 'lv123', snapshot: { liveId: 'lv123', nicoTimeshift: { liveId: 'lv123', status: 'ENDED', source: 'embedded.program.status' } } });
+  expect(el.hidden).toBe(true);
+  renderPageCaptureGauge(live); await Promise.resolve(); await Promise.resolve();
+  expect(el.getAttribute('data-sig')).toBe(oldSig);
+  expect(el.hidden).toBe(false);
+});
