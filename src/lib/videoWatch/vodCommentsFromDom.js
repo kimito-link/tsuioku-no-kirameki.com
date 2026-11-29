@@ -621,7 +621,7 @@ function readTwitcasting(doc, user) {
   /** @type {Record<string, unknown>} */
   const facts = {};
   if (info.stats && Number.isFinite(Number(info.stats.commentTotal))) facts.commentTotal = Number(info.stats.commentTotal);
-  if (tcRows.length) facts.gifts = pageSignals.gifts;
+  if (pageSignals.gifts > 0) facts.gifts = pageSignals.gifts;
   const teaBombs = tcRows.filter((r) => r.teaBomb).length;
   const items = tcRows.filter((r) => r.hasGift).length;
   const supporterDoc = doc ? parseTcSupporterDoc(doc) : { rows: /** @type {any[]} */ ([]) };

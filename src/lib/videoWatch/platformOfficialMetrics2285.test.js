@@ -70,6 +70,22 @@ describe('0.1.2285 公式指標と録画入口', () => {
     const um = officialMetricsFromFacts({ ...unread.facts, platform: 'twitcasting', contentKind: 'video' }, { platform: 'twitcasting', contentKind: 'video' });
     expect(um.gifts).toEqual({ value: null, state: 'unread' });
     empty.close();
+
+    const plain = new Window({ url: 'https://twitcasting.tv/c:yuucho311/movie/843232645' });
+    plain.document.body.innerHTML = `
+      <div id="comment-count">12</div>
+      <div class="tw-comment-item" data-comment-id="3">
+        <a class="tw-comment-item-name" href="/carol">キャロル</a>
+        <span class="tw-comment-item-screen-id">carol</span>
+        <div class="tw-comment-item-comment"><span>こんにちは</span></div>
+      </div>
+    `;
+    const none = readVodWatchDom(plain.document, { platform: 'twitcasting', ownerId: 'c:yuucho311', videoId: '843232645' });
+    expect(none.pageSignals.gifts).toBe(0);
+    expect(none.facts?.gifts).toBeUndefined();
+    const nm = officialMetricsFromFacts({ ...none.facts, platform: 'twitcasting', contentKind: 'video' }, { platform: 'twitcasting', contentKind: 'video' });
+    expect(nm.gifts).toEqual({ value: null, state: 'unread' });
+    plain.close();
   });
 
   it('TikTok は既読 UNIVERSAL_DATA の play/digg/comment/share を載せ、欠けたら未計測(0にしない)', async () => {
