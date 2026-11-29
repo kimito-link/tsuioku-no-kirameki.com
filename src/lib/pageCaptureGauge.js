@@ -83,7 +83,7 @@ export function describeCaptureDrop(label, page, captured, shown, opts = {}) {
   }
 }
 
-/** 計器の件数。数値で 0 以上のときだけ数え、それ以外は未計測(null)。 */
+/** @param {unknown} value @returns {number|null} 計器の件数。数値で 0 以上のときだけ数え、それ以外は未計測(null)。 */
 function captureDropCount(value) {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
 }
