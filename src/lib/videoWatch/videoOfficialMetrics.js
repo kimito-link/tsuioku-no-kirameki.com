@@ -14,7 +14,7 @@
  */
 
 import { videoMetricCount } from './videoFacts.js';
-import { extractHypePointsFromText } from './videoOfficialMetricsExtras.js';
+import { extractHypePointsFromText, OFFICIAL_METRIC_KEYS as FLAT_OFFICIAL_METRIC_KEYS } from './videoOfficialMetricsExtras.js';
 
 /** @typedef {'ok' | 'unread' | 'missingConcept'} OfficialMetricState */
 /**
@@ -36,8 +36,17 @@ import { extractHypePointsFromText } from './videoOfficialMetricsExtras.js';
  * }} OfficialMetrics
  */
 
+// v0.1.2287: 平坦スキーマ(videoOfficialMetricsExtras.js)の8個から作る。shares は {value,state} の項目ではなく extras に入れる。
+//   二重定義で片方だけ増えないように、ここで書き直さない。
 export const OFFICIAL_METRIC_KEYS = Object.freeze(
-  /** @type {const} */ (['views', 'comments', 'likes', 'hype', 'bookmarks', 'gifts', 'ads']),
+  /** @type {ReadonlyArray<'views' | 'comments' | 'likes' | 'hype' | 'bookmarks' | 'gifts' | 'ads'>} */ (
+    FLAT_OFFICIAL_METRIC_KEYS.filter((k) => k !== 'shares')
+  ),
+);
+
+/** extras に入る、ページの公式の数(読めたときだけ出す。サービスに項目があるかの表は持たない)。 */
+export const OFFICIAL_METRIC_EXTRA_KEYS = Object.freeze(
+  /** @type {const} */ (['shares', 'supporters', 'items', 'teaBombs']),
 );
 
 /** UI の共通ラベル(サービス名では分けない) */
@@ -49,6 +58,11 @@ export const OFFICIAL_METRIC_LABELS = Object.freeze({
   bookmarks: 'マイリスト',
   gifts: 'ギフト',
   ads: '広告',
+  // extras(OFFICIAL_METRIC_EXTRA_KEYS)。横の欄の1行(videoFactsLineHtml)と同じ呼び方
+  shares: 'シェア',
+  supporters: 'サポーター',
+  items: 'アイテム',
+  teaBombs: 'お茶爆',
 });
 
 export const OFFICIAL_METRIC_UNITS = Object.freeze({
@@ -59,6 +73,10 @@ export const OFFICIAL_METRIC_UNITS = Object.freeze({
   bookmarks: '',
   gifts: '',
   ads: '',
+  shares: '回',
+  supporters: '',
+  items: '',
+  teaBombs: '',
 });
 
 /**
@@ -145,7 +163,7 @@ function extrasFromFacts(f) {
   if (shares != null) extras.shares = shares;
   const items = videoMetricCount(src.itemCount ?? src.items ?? extras.items);
   if (items != null) extras.items = items;
-  const teaBombs = videoMetricCount(src.teaBombs ?? extras.teaBombs);
+  const teaBombs = videoMetricCount(src.teaBombs ?? extras.teaBombs ?? extras.ochabaku);
   if (teaBombs != null) extras.teaBombs = teaBombs;
   const supporters = videoMetricCount(src.supporters ?? extras.supporters);
   if (supporters != null) extras.supporters = supporters;

@@ -21,7 +21,7 @@ import { yukkuriBroadcastSummaryEmbeddedCss } from './yukkuriBroadcastSummary.js
 import { mangaBroadcastSummaryEmbeddedCss } from './mangaBroadcastSummary.js';
 import { buildMarketingEmbedScriptInnerText } from './marketingReportEmbed.js';
 import { speechCommentsForMarketing, isMarketingSupportRow } from './marketingAggregate.js';
-import { marketingViewFor } from './platform/marketingPlatformPlan.js';
+import { marketingViewFor, videoPageWordFor } from './platform/marketingPlatformPlan.js';
 import {
   sectionParticipationForPlatform,
   sectionPlatformDedicatedHtml,
@@ -33,6 +33,7 @@ import {
 import { followerKpiTexts } from './platform/followerCountSample.js';
 import { followerSeriesForPlatform } from './platform/followerSampleStore.js';
 import { buildOperatorReportModel, operatorServiceLabel, operatorPublicId, operatorDisplayName } from './marketingOperatorReport.js';
+import { VIDEO_CHAPTER_ID, sectionVideoPageChapterHtml, videoChapterTocLabel } from './platform/marketingVideoChapter.js';
 import { OPERATOR_REPORT_CSS, renderOperatorReportHtml, wrapLegacyAnalysisAppendix } from './marketingOperatorReportHtml.js';
 import {
   estimateNiconicoGiftSpendJpy,
@@ -3169,6 +3170,7 @@ function buildSectionRevealScriptHtml() {
  *   pageCount?: number,
  *   pageFacts?: object | null,
  *   contentKind?: string,
+ *   videoReport?: { platformId?: string, contentKind?: string, facts?: object | null } | null,
  *   relatedChip?: object | null,
  *   videoThreads?: readonly object[],
  *   visitorCount?: number,
@@ -3542,6 +3544,18 @@ export function buildMarketingDashboardHtml(r, opts = {}) {
   // 0.1.26 (AA): TOC は「実際に描画されたセクション」だけ表示する。
   // 沈黙ゾーンやコメ伝染など、データ不足で空文字を返すセクションをクリックしても
   // 何も起こらない／謎のスクロール挙動になる問題を解消する。
+  // v0.1.2287: 動画・録画のページだけの章(公式の数字・気持ちの分布・代表のコメント)。ライブでは '' で、出力は1バイトも変わらない。
+  //   ニコ動(view が null)でも出す。facts は builder の pageFacts(view が無いと捨てる)ではなく、書き出しが別に渡す videoReport から読む。
+  const videoReportIn = opts.videoReport && typeof opts.videoReport === 'object' ? opts.videoReport : null;
+  const videoChapterHtml = videoReportIn
+    ? sectionVideoPageChapterHtml({
+      platformId: videoReportIn.platformId || (view ? view.id : 'niconico'),
+      contentKind: videoReportIn.contentKind,
+      facts: videoReportIn.facts,
+      comments: commentsForAnalytics,
+    })
+    : '';
+  const videoChapterWord = videoChapterHtml ? videoPageWordFor(videoReportIn?.platformId || (view ? view.id : 'niconico')) : '';
   const allTocItems = [
     { id: 'mkt-support-arrival', label: '応援が届いた瞬間' },
     { id: 'mkt-participation-lead', label: '来場とコメント参加' },
@@ -3596,7 +3610,8 @@ export function buildMarketingDashboardHtml(r, opts = {}) {
     { id: 'mkt-vpos', label: 'vpos 三分割（再生位置）' },
     { id: 'mkt-hour', label: '時間帯ヒートマップ' },
     { id: 'mkt-json', label: '表計算・ツール向け JSON' },
-    { id: 'mkt-platform-dedicated', label: 'この配信の記録' },
+    { id: 'mkt-platform-dedicated', label: videoChapterWord ? `この${videoChapterWord}の記録` : 'この配信の記録' },
+    { id: VIDEO_CHAPTER_ID, label: videoChapterTocLabel(videoReportIn || {}) },
     { id: 'mkt-support-flow', label: '登録・応援してくれた人の流れ' },
     { id: 'mkt-streamer-moments', label: 'この配信の山' }
   ];
@@ -3663,7 +3678,7 @@ export function buildMarketingDashboardHtml(r, opts = {}) {
     ...(Array.isArray(opts.followerSamples) && opts.followerSamples.length ? { followerSamples: opts.followerSamples } : {}),
   });
   const bodyHtml = `${supportArrivalHtml ? `${supportArrivalHtml}\n` : ''}__NL_TOC_PLACEHOLDER__
-${sectionHeroCard(r, broadcastNarrative?.summaryLine || '', maskShare, view ? null : audienceGap) + (view ? sectionPlatformDedicatedHtml(commentsRaw, view, pageCount, pageFacts, { estimatedSpends: estimatedViewerSpendDisps, supportCompare }) + sectionSupportFlowHtml(commentsRaw, view) + sectionStreamerMomentsHtml(commentsRaw, view, sessionSummaryRows, pageCount) : '')}
+${sectionHeroCard(r, broadcastNarrative?.summaryLine || '', maskShare, view ? null : audienceGap) + (view ? sectionPlatformDedicatedHtml(commentsRaw, view, pageCount, pageFacts, { estimatedSpends: estimatedViewerSpendDisps, supportCompare, ...(videoChapterWord ? { programWord: videoChapterWord } : {}) }) + sectionSupportFlowHtml(commentsRaw, view) + sectionStreamerMomentsHtml(commentsRaw, view, sessionSummaryRows, pageCount) : '')}
 ${idWrap('mkt-kpi', sectionKpi(r, view ? null : audienceGap, followerSeries, view ? [] : estimatedViewerSpendDisps))}
 ${view ? sectionPlatformSummaryHtml(r, view, concurrentSeries, concurrentPeak, pageCount) : sectionMarketingDataSummary(marketingDataSummary)}
 ${view ? sectionParticipationForPlatform(r, view, pageCount) : sectionAudienceParticipationLead(audienceGap, r, supportParticipation)}
@@ -3718,7 +3733,8 @@ ${idWrap('mkt-hour', sectionHourHeatmap(r))}
 ${view && view.hide.has('mkt-ext-links') ? '' : idWrap('mkt-ext-links', sectionBroadcasterExternalLinks(opts.noopenerLinks))}
 ${typeof opts.mediaKitHtml === 'string' ? sectionMediaKitHtml(opts.mediaKitHtml) : ''}
 ${typeof opts.htmlReportHtml === 'string' ? sectionHtmlReportChapter(opts.htmlReportHtml) : ''}`;
-  const tocItems = allTocItems.filter((t) => bodyHtml.includes(`id="${t.id}"`));
+  // 動画・録画の章は折りたたみ(詳しい分析)の外、運営者向けのまとめの直後に置く。目次からも飛べるようにする
+  const tocItems = allTocItems.filter((t) => bodyHtml.includes(`id="${t.id}"`) || (videoChapterHtml !== '' && t.id === VIDEO_CHAPTER_ID));
   const finalBody = bodyHtml.replace('__NL_TOC_PLACEHOLDER__', sectionToc(tocItems));
 
 
@@ -3787,7 +3803,7 @@ ${buildSectionRevealBootScriptHtml()}
 </header>
 <main class="mkt-main">
 ${broadcasterProfileCardHtml}
-${operatorHtml}
+${operatorHtml}${videoChapterHtml ? `\n${videoChapterHtml}` : ''}
 ${appendixHtml}
 </main>
 <footer class="mkt-footer">君斗りんくの追憶のきらめき · この${escapeHtml(programWord)}の記録（手元用） — ${escapeHtml(exportedAtIso)}</footer>

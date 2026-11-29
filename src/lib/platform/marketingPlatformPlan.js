@@ -194,6 +194,22 @@ function awardAllDescriptionFor(giftWord, hideGift) {
 }
 
 /**
+ * v0.1.2287: ともしびの説明を、動画・録画のページでは「この配信に参加してくれた」でなく、そのページの呼び方で書く。
+ *   ライブ(video 以外)は marketingViewFor の awardAllDescription と同じ文(変えない)。view の無いニコ生は ''(呼び出し側の既定文)。
+ * @param {unknown} platformId
+ * @param {unknown} contentKind
+ * @returns {string}
+ */
+export function awardAllDescriptionForKind(platformId, contentKind) {
+  const view = marketingViewFor(platformId);
+  const kind = String(contentKind || '').trim();
+  if (kind !== 'video' && kind !== 'live_replay') return view ? view.awardAllDescription : '';
+  const giftWord = view ? String(view.giftWord || '') : '';
+  const how = !view || view.hideGift || !giftWord ? 'コメント' : `コメントや${giftWord}`;
+  return `この${videoPageWordFor(String(platformId || '').trim() || 'niconico')}にコメントしてくれたすべての人へ。${how}—どんな形でも、あなたの灯りが届いていました。`;
+}
+
+/**
  * @param {unknown} platformId
  * @returns {null | {
  *   id: string,

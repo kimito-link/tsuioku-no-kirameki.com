@@ -59,6 +59,7 @@ import { HTML_REPORT_HEAVY_COMMENT_THRESHOLD } from '../lib/reportCommentsTableS
 import { openBroadcastSessionSummaryDb, listBroadcastSessionSummaryForLive } from '../lib/broadcastSessionSummaryDb.js';
 import { listRecentUniqueBroadcastLiveIds } from '../lib/recentBroadcastLiveIds.js';
 import { marketingViewFor } from '../lib/platform/marketingPlatformPlan.js';
+import { isVideoReportKind } from '../lib/platform/marketingVideoChapter.js';
 import { ytLvMetaForLv } from '../lib/youtube/ytLvKeyBridge.js';
 import { eventScoreRankingStorageKey } from '../lib/eventScoreRankingRelay.js';
 import { buildEventRankingReportModel } from '../lib/eventRankingReportModel.js';
@@ -777,6 +778,11 @@ async function runExport(lid) {
           ...(loadedFromPage ? { loadedCommentCount: loadedFromPage } : {}),
         }
       : null;
+    // v0.1.2287: 動画・録画のときだけ、ページの公式の数(高評価・ハイプ・マイリスト・ギフト・シェア・サポーター 等)を
+    //   捨てずに動画の章(marketingVideoChapter.js)へ渡す。ライブでは null(ライブのマーケHTML は変えない)。
+    const videoReportForMkt = facts && typeof facts === 'object' && isVideoReportKind(facts.contentKind)
+      ? { platformId: platformHint || String(/** @type {{ platform?: string }} */ (facts).platform || '').trim() || 'niconico', contentKind: String(facts.contentKind), facts: { ...facts } }
+      : null;
     setWaitStageText('分析中… (2/3) 集計・画像準備', 35);
     await yieldToBrowserPaint();
     const kind = /** @type {{contentKind?: string}|undefined} */ (facts)?.contentKind;
@@ -950,6 +956,7 @@ async function runExport(lid) {
       htmlReportHtml,
       ...(marketingView ? { platform: marketingView.id, pageCount: marketingPageCount, pageFacts: marketingPageFacts } : (marketingPageFacts ? { pageFacts: marketingPageFacts } : {})),
       programStartAtMs: Number(snapshot?.programStartAtMs || snapshot?.startAtMs) || undefined,
+      ...(videoReportForMkt ? { videoReport: videoReportForMkt } : {}),
       followerSamples,
       maskShareLabels: maskShareLabels,
       anonymousIdenticonResolver: getCachedAnonymousIdenticonDataUrl,

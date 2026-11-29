@@ -146,8 +146,9 @@ const GIFT_NAME_CAP = 10;
  * @param {{ id: string, pageCountLabel: string, showMember: boolean, hideGift: boolean, pointEstimate: boolean, giftWord?: string }} view
  * @param {number} pageCount
  * @param {object | null} [pageFacts]
- * @param {{ estimatedSpends?: ReadonlyArray<{ key: string, label: string, text: string, note: string, sourceUrl: string }>, supportCompare?: ReadonlyArray<SupportCompareRow> | null }} [extra]
+ * @param {{ estimatedSpends?: ReadonlyArray<{ key: string, label: string, text: string, note: string, sourceUrl: string }>, supportCompare?: ReadonlyArray<SupportCompareRow> | null, programWord?: string }} [extra]
  *   estimatedSpends: 推定の表示(先頭のカードにする・v0.1.2207)。supportCompare: 前回までの配信との応援の比較(今回が先頭)。
+ *   programWord: 動画・録画のページのときだけ、その呼び方(videoPageWordFor の「動画」「録画」「VOD」等・v0.1.2287)。無ければ「配信」のまま。
  */
 export function sectionPlatformDedicatedHtml(comments, view, pageCount, pageFacts = null, extra = {}) {
   if (!view) return '';
@@ -316,7 +317,8 @@ export function sectionPlatformDedicatedHtml(comments, view, pageCount, pageFact
     ? '<p class="mkt-note">通貨ごとの合計は、チャットに書いてあった金額です。円への換算はしていません。円換算の列がある表は推定です。</p>'
     : '';
   const spendNoteHtml = spendNotes.map((t) => `<p class="mkt-note">${escapeHtml(t)}</p>`).join('');
-  const compareHtml = supportCompareHtml(extra?.supportCompare);
+  const videoWord = typeof extra?.programWord === 'string' ? extra.programWord.trim() : '';
+  const compareHtml = supportCompareHtml(extra?.supportCompare, videoWord);
   const inner = cards
     .map(
       ([label, value]) =>
@@ -324,7 +326,7 @@ export function sectionPlatformDedicatedHtml(comments, view, pageCount, pageFact
     )
     .join('');
   return `<section class="mkt-section" id="mkt-platform-dedicated">
-<h2>この配信の記録</h2>
+<h2>${videoWord ? `この${escapeHtml(videoWord)}の記録` : 'この配信の記録'}</h2>
 <p class="mkt-note">このPCの記録に残っている数だけです。ページに無い数は出していません。</p>
 ${estimate}
 <div class="mkt-kpi-grid">${inner}</div>
@@ -334,9 +336,11 @@ ${spendNoteHtml}${compareHtml}
 
 /**
  * 前回までの配信との応援の比較(今回 + 同じサービスの直近 4 配信まで)。記録の形が無い配信は「—」(作らない)。
+ *   動画・録画のページ(videoWord あり)では、比べる相手が配信とは限らないので「記録」と呼ぶ(v0.1.2287)。
  * @param {ReadonlyArray<SupportCompareRow> | null | undefined} rows
+ * @param {string} [videoWord]
  */
-function supportCompareHtml(rows) {
+function supportCompareHtml(rows, videoWord = '') {
   if (!Array.isArray(rows) || rows.length < 2) return '';
   const body = rows
     .map((r) => {
@@ -344,6 +348,11 @@ function supportCompareHtml(rows) {
       return `<tr${r.isCurrent ? ' class="is-current"' : ''}><th>${escapeHtml(r.label)}</th><td>${escapeHtml(n)}</td><td>${escapeHtml(r.estimateText || '—')}</td></tr>`;
     })
     .join('');
+  if (videoWord) {
+    return `<h3>これまでの記録との比較</h3>
+<p class="mkt-note">同じサービスの直近の記録を、このPCの記録から同じ式で数えています。記録の形が無いものは「—」です。</p>
+<div class="mkt-table-scroll"><table class="mkt-rank"><thead><tr><th>記録</th><th>応援の件数</th><th>${escapeHtml(ESTIMATED_VIEWER_SPEND_LABEL)}</th></tr></thead><tbody>${body}</tbody></table></div>`;
+  }
   return `<h3>前回までの配信との比較</h3>
 <p class="mkt-note">同じサービスの直近の配信を、このPCの記録から同じ式で数えています。記録の形が無い配信は「—」です。</p>
 <div class="mkt-table-scroll"><table class="mkt-rank"><thead><tr><th>配信</th><th>応援の件数</th><th>${escapeHtml(ESTIMATED_VIEWER_SPEND_LABEL)}</th></tr></thead><tbody>${body}</tbody></table></div>`;

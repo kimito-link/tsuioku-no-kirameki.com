@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2267',
+    date: '2026-11-28',
+    summary: '会場の読み上げを、録画への切り替えでも止める',
+    platforms: Object.freeze(['niconico', 'twitch', 'kick', 'abema', 'showroom', 'mixch', 'whowatch', 'twitcasting', 'tiktok']),
+    items: Object.freeze([
+      'Twitch・Kick・ツイキャスなどの会場で、ライブから録画に移ったとき、前のライブの読み上げが続くことがあったのを直しました。配信を替えるたびに、前の声と待ちはすべてのサービスで止め、ライブと分かったときだけ読み上げを戻します。録画のページは、写しが届く前から止めます。',
+      'ニコ生・SHOWROOM のライブからライブへの切り替えでも、前の配信の声を持ち越さず、そのあと読み上げを戻します。YouTube の動きは 0.1.2266 のままです。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2266',
     date: '2026-11-28',
     summary: 'マーケHTMLに前の動画のコメントを入れず、会場の読み上げを戻した',

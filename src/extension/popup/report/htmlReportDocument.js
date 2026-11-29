@@ -57,7 +57,7 @@ import { buildExternalLinksSectionHtml } from '../../../lib/externalLinksSection
 import { resolveReportUserThumbSrc } from '../../../lib/reportUserThumb.js';
 import { categorizeUsersForThumbGrid } from '../../../lib/userThumbGrid.js';
 import { buildReportThumbedUsersSectionHtml } from '../../../lib/reportThumbedUsersSectionHtml.js';
-import { marketingViewFor } from '../../../lib/platform/marketingPlatformPlan.js';
+import { marketingViewFor, awardAllDescriptionForKind } from '../../../lib/platform/marketingPlatformPlan.js';
 import { computeKiramekiAwards } from '../../../lib/kiramekiAwards.js';
 import { buildKiramekiAwardsSectionHtml, KIRAMEKI_AWARDS_CSS } from '../../../lib/kiramekiAwardsSectionHtml.js';
 import { resolveKiramekiReturningAndFirstTimeUserKeys } from '../../../lib/resolveKiramekiReturningAndFirstTimeUserKeys.js';
@@ -839,8 +839,9 @@ export async function buildHtmlReportDocument(
         }),
       escapeHtml,
       escapeAttr,
+      // v0.1.2287: 動画・録画のページは「この配信に参加してくれた」と書かない(awardAllDescriptionForKind)。ライブは今までと同じ文
       ...(awardView
-        ? { descriptionByAwardId: { tomoshibi: awardView.awardAllDescription } }
+        ? { descriptionByAwardId: { tomoshibi: awardAllDescriptionForKind(snapshot?.platform, snapshot?.platformFacts?.contentKind) } }
         : {})
     }
   );
