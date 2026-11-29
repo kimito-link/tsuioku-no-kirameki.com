@@ -222,3 +222,15 @@ describe('whatsNewSiteOfLocation — 記録キー(tw. など)の stream も読�
     expect(whatsNewSiteOfLocation({ pathname: '/yt-sidepanel.html', search: '' })).toBe('');
   });
 });
+
+describe('whatsNewSummaryForSite — 名前と「以外」の間の空白 (0.1.2286)', () => {
+  it('「YouTube 以外では…」（空白あり）は YouTube 向けと数えない', () => {
+    expect(whatsNewSummaryForSite('YouTube 以外では表示を直す', 'youtube')).toBe(WHATS_NEW_GENERIC_SUMMARY);
+    expect(whatsNewSummaryForSite('YouTube 以外では表示を直す', 'twitch')).toBe('YouTube 以外では表示を直す');
+  });
+  it('名前の直後が s で始まる文を「以外」に詰めない', () => {
+    expect(whatsNewSummaryForSite('Kicks以外も直す', 'kick')).toBe('Kicks以外も直す');
+    expect(whatsNewSummaryForSite('Kick status を直す', 'kick')).toBe('Kick status を直す');
+    expect(whatsNewSummaryForSite('Kick status を直す', 'youtube')).toBe(WHATS_NEW_GENERIC_SUMMARY);
+  });
+});

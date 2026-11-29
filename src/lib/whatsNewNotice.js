@@ -243,7 +243,7 @@ function whatsNewSitesInText(text) {
   for (const n of WHATS_NEW_SITE_NAMES) {
     const re = new RegExp(n.re.source, n.re.flags.includes('g') ? n.re.flags : n.re.flags + 'g');
     for (const m of text.matchAll(re)) {
-      const after = text.slice((m.index || 0) + m[0].length).replace(/^s+/, '');
+      const after = text.slice((m.index || 0) + m[0].length).replace(/^\s+/, '');
       const list = after.startsWith('以外') ? except : named;
       if (!list.includes(n.site)) list.push(n.site);
     }
