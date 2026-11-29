@@ -98,7 +98,7 @@ describe('Kick VOD (0.1.2280)', () => {
     const win = kickDoc();
     const r = readVodWatchDom(/** @type {any} */ (win.document), { platform: 'kick', ownerId: 'xqc' });
     const neet = /** @type {any} */ (r.authors.find((a) => a.id === 'kk:@n33t0-m4gn1t0'));
-    expect(neet.comments[0]).toMatchObject({ text: 'talktothewatch', replyTo: 'Avn666' });
+    expect(neet.comments[0]).toMatchObject({ text: 'talktothewatch', replyToName: 'Avn666' });
     expect(commentMetaLineOf(neet.comments[0])).toBe('↩ Avn666');
     expect(r.pageSignals).toMatchObject({ faces: 2, texts: 3, replies: 1, likes: 0, gifts: 0 });
     // ページの新しい順(下ほど新しい)で、同じ人は1回

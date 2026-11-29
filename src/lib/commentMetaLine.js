@@ -135,7 +135,10 @@ export function commentMetaOf(row) {
   /** @type {CommentMeta} */
   const out = { replyToName: '', likeCount: 0, giftName: '', giftCount: 0, giftHasMessage: false };
   if (!row || typeof row !== 'object') return out;
-  if (typeof row.replyTo === 'string') out.replyToName = row.replyTo.trim().slice(0, 80);
+  const replyTo = typeof row.replyToName === 'string' && row.replyToName.trim()
+    ? row.replyToName
+    : (typeof row.replyTo === 'string' ? row.replyTo : '');
+  if (replyTo) out.replyToName = replyTo.trim().slice(0, 80);
   const lc = posInt(row.likeCount);
   if (lc) out.likeCount = lc;
   else if (typeof row.likes === 'string' && row.likes.trim()) {
