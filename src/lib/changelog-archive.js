@@ -24,6 +24,14 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2253',
+    date: '2026-11-27',
+    summary: 'Twitch の録画でも、ライブで覚えた顔を出す',
+    items: Object.freeze([
+      'Twitch の録画ページで、ライブ配信中に保存しておいた視聴者アイコンをログイン名で引き当てて表示するようにしました（通信は増えません）',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2252',
     date: '2026-11-27',
     summary: 'YouTube の動画で、コメントした人をページのデータから読む',
