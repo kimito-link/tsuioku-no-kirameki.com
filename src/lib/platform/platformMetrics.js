@@ -11,6 +11,7 @@
 
 import { officialMetricsFromFacts, officialMetricValue, OFFICIAL_METRIC_LABELS, OFFICIAL_METRIC_UNITS } from '../videoWatch/videoOfficialMetrics.js';
 import { platformOfStreamKey, STREAM_PLATFORMS } from './streamPlatform.js';
+import { isTcTeaBombRow } from '../twitcasting/tcItemTally.js';
 import { FOLLOWER_NOUN, followerKpiLabels } from './followerCountSample.js';
 import {
   estimateYoutubeSupportSpendJpy,
@@ -567,6 +568,8 @@ export function tallySupportItems(items) {
     supportEventCount: 0,
     /** そのうちメンバー・サブスク以外(スパチャ・ステッカー・ギフト・アイテム)の行数。ギフトのサービスの「件数」のチップに使う */
     giftEventCount: 0,
+    /** ツイキャスのお茶爆の行数(tcItemTally.js の決まり・アイテムの行の内訳。二重に数えない・v0.1.2288) */
+    tcTeaBombCount: 0,
     /** Kick のホスト(kk_host)の回数と、届いた人数の合計 */
     hostCount: 0,
     hostViewers: 0,
@@ -623,6 +626,7 @@ export function tallySupportItems(items) {
       const before = (tcConsumption.ticketCount || 0) + tcConsumption.unknownPaidCount;
       accumulateTwitcastingGiftItem(tcConsumption, rec);
       addPaid((tcConsumption.ticketCount || 0) + tcConsumption.unknownPaidCount - before);
+      if (isTcTeaBombRow(rec)) t.tcTeaBombCount += 1;
     }
     const recPlat = String(rec.ytPlatform || rec.platform || '').trim().toLowerCase();
     const recCh = String(rec.channelId || '').trim();
@@ -1013,6 +1017,8 @@ function supportChipsBase(id, support) {
   if (id === 'twitcasting') {
     const out = estimateChips(id, estimateTwitcastingConsumptionPt(support.tcConsumption));
     out.push(chip('paidItems', 'アイテム（記録）', `${formatInt(paidRows)}件`, '', `${RECORDED}お茶も入っています。推定には、値段の分かるアイテムだけを入れています。${unitsNote}`));
+    // v0.1.2289: お茶爆はアイテムの内訳(上の件数に含まれる・tcItemTally.js)。記録を読めたときだけ(0件も出す)
+    out.push(chip('teaBombs', 'うちお茶爆（記録）', `${formatInt(Math.min(num(support.tcTeaBombCount) || 0, paidRows))}件`, '', `${RECORDED}お茶爆はアイテムの一部で、アイテム（記録）の件数に含まれています。`));
     return out;
   }
   if (id === 'mixch' || id === 'tiktok') {

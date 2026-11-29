@@ -17,16 +17,27 @@
  */
 
 /** @param {any} row */
-function isItemRow(row) {
-  if (!row || typeof row !== 'object') return false;
-  return row.hasGift === true || !!String(row.giftName || '').trim();
+function giftNameOf(row) {
+  return String(row?.giftName ?? row?.ytGiftName ?? '').trim();
 }
 
-/** @param {any} row */
-function isTeaBombRow(row) {
-  if (!isItemRow(row)) return false;
+/**
+ * アイテムが付いた行か(録画の行の hasGift / 記録の行の giftName・ytGiftName)。
+ * @param {any} row
+ */
+export function isTcItemRow(row) {
+  if (!row || typeof row !== 'object') return false;
+  return row.hasGift === true || !!giftNameOf(row);
+}
+
+/**
+ * お茶爆の行か(アイテムの行のうち、お茶爆・極茶爆・Tea Bomb)。お茶(お茶ｘ10 など)は入らない。
+ * @param {any} row
+ */
+export function isTcTeaBombRow(row) {
+  if (!isTcItemRow(row)) return false;
   if (row.teaBomb === true) return true;
-  return /お茶爆|極茶爆|Tea\s*Bomb/i.test(String(row.giftName || ''));
+  return /お茶爆|極茶爆|Tea\s*Bomb/i.test(giftNameOf(row));
 }
 
 /**
@@ -39,9 +50,9 @@ export function tcItemTally(rows, opts = {}) {
   let items = 0;
   let teaBombs = 0;
   for (const r of list) {
-    if (!isItemRow(r)) continue;
+    if (!isTcItemRow(r)) continue;
     items += 1;
-    if (isTeaBombRow(r)) teaBombs += 1;
+    if (isTcTeaBombRow(r)) teaBombs += 1;
   }
   const complete = opts.complete === true && list.length > 0;
   /** @param {number} n @returns {TcTallyMetric} */
