@@ -148,7 +148,7 @@ import { highlightLedgerReadKeys, isHighlightWorthyKind, planHighlightAppend } f
 // anonymousIdenticonDataUrl は P3(v0.1.1117)で venueLaneBuckets(①正本委譲)側へ移動=venueBar 直参照なし。
 import { tailStorageKey } from '../lib/commentTailBuffer.js';
 import { pickNewVenueSpeech, mergeSpeakersIntoVenueRows, liveFeedSpeechRows } from '../lib/venueSpeech.js';
-import { speechSupportLine, speechEmptyMessage, speechFallbackListHtml, parseTileStatsText } from '../lib/venueSpeechStats.js';
+import { speechSupportLine, speechEmptyMessage, speechFallbackListHtml, speechMetaHtml, parseTileStatsText } from '../lib/venueSpeechStats.js'; import { commentMetaLineOf } from '../lib/commentMetaLine.js';
 import { giftThrowsForUser, giftThrowsSectionHtml } from '../lib/venueGiftThrowsForUser.js';
 import { adObservationNote, adObservationStorageKey } from '../lib/adObservationLog.js';
 import { isContextInvalidatedError } from '../lib/reportSilentError.js';
@@ -1724,6 +1724,7 @@ const VENUE_CSS = `
   .nlsb-speech-panel .nlsb-roster-who {
     overflow-wrap: anywhere;
   }
+  .nlsb-speech-panel .nlsb-speech-meta { /* v0.1.2272(TNKC-49): 本文の下の小さな灰色の 1 行。時刻と同じ薄さ */ display: block; margin-top: 1px; font-size: 10.5px; line-height: 1.3; opacity: 0.7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /*
    * v0.1.1656: 見出しの注記(「ここまで422回」・flex:1 1 100%・order:9)が1行目に居座り、タイトルを 160px・3行へ押しつぶしていた。
    *   折り返し可にして注記を次の行へ送り、タイトルは残りの幅を使う。
@@ -3056,7 +3057,7 @@ export function mountVenueBarButton(options = {}) {
    * @param {HTMLElement} el
    * ★count/giftCount は number|null。null は「在席名簿に居らず、数が分からない」。
    *   ここで 0 と言うと画面に「発言 0」という嘘が出る（2026-08-29 に実機で確認した症状）。
-   * @returns {{ uid: string, displayName: string, count: number|null, hasGift: boolean, giftCount: number|null, venueRank: number, lastAt: number, tier?: string, lastText?: string, recentTexts?: string[], factsSource?: string, speech?: import('../lib/speechEvidence.js').SpeechEvidence, platformId?: string }|null}
+   * @returns {{ uid: string, displayName: string, count: number|null, hasGift: boolean, giftCount: number|null, venueRank: number, lastAt: number, tier?: string, lastText?: string, recentTexts?: string[], recentMetas?: string[], factsSource?: string, speech?: import('../lib/speechEvidence.js').SpeechEvidence, platformId?: string }|null}
    */
   const resolveSeatlessHoverData = (el) => {
     try {
@@ -3300,10 +3301,9 @@ export function mountVenueBarButton(options = {}) {
         statsText = String(anchorEl.querySelector('[data-stats]')?.getAttribute('data-stats') || '');
       } catch { /* 取れなくてもパネルは開く */ }
       // v0.1.1855: ホバーと同じ手元の発言も渡す(保存した記録が読めないときの代わり・新しい取得ゼロ)。
-      const fallbackTexts = Array.isArray(data?.recentTexts) && data.recentTexts.length
-        ? data.recentTexts
-        : (data?.lastText ? [data.lastText] : []);
-      void openSpeechPanelFor({ uid, displayName: String(data?.displayName || fromTile.name || ''), avatarSrc, statsText, fallbackTexts });
+      const fromRecent = Array.isArray(data?.recentTexts) && data.recentTexts.length > 0; const fallbackTexts = fromRecent ? data.recentTexts : (data?.lastText ? [data.lastText] : []);
+      const fallbackMetas = fromRecent && Array.isArray(data?.recentMetas) ? data.recentMetas : undefined; // v0.1.2272: 動画の席だけ持つ(返信先・👍)
+      void openSpeechPanelFor({ uid, displayName: String(data?.displayName || fromTile.name || ''), avatarSrc, statsText, fallbackTexts, fallbackMetas });
     });
   };
   wireSpeechPanelDelegation(seatsHost);
@@ -3765,7 +3765,7 @@ export function mountVenueBarButton(options = {}) {
   // 2026-07-30(wayfinder→to-spec方式・venue-avatar-hover-preview-SPEC.md §4.3): ホバープレビュー
   //   カード用のデータ。paint時(席装飾ループ/renderTopBar)にWeakMapへ相乗り登録するだけで、
   //   DOM書き込み・新規タイマー・新規計算は無い(RANKバッジちらつき教訓=diff-skip不要な設計)。
-  /** @type {WeakMap<HTMLElement, { uid: string, displayName: string, count: number, hasGift: boolean, giftCount: number, venueRank: number, lastAt: number, tier?: string, lastText?: string, recentTexts?: string[], factsSource?: string, speech?: import('../lib/speechEvidence.js').SpeechEvidence, platformId?: string }>} */
+  /** @type {WeakMap<HTMLElement, { uid: string, displayName: string, count: number, hasGift: boolean, giftCount: number, venueRank: number, lastAt: number, tier?: string, lastText?: string, recentTexts?: string[], recentMetas?: string[], factsSource?: string, speech?: import('../lib/speechEvidence.js').SpeechEvidence, platformId?: string }>} */
   const _hoverCardDataByEl = new WeakMap();
   // v0.1.1207: 会場の「開いてから見えるまで」を分解して観測する(ユーザー報告
   //   「立ち上がりが遅い/出ないときがある」を体感でなく数字で切り分けるため)。
@@ -4214,7 +4214,7 @@ export function mountVenueBarButton(options = {}) {
   /**
    * その人の全発言を読み込んでパネルに出す。
    * ★storage read はこの関数の中だけ=クリックした瞬間だけ(常時readを増やさない)。
-   * @param {{ uid: string, displayName: string, avatarSrc?: string, statsText?: string, fallbackTexts?: unknown }} who
+   * @param {{ uid: string, displayName: string, avatarSrc?: string, statsText?: string, fallbackTexts?: unknown, fallbackMetas?: unknown }} who
    *   fallbackTexts: ホバーカードと同じ「会場が手元に持っている直近の発言」(新しい取得ゼロ)。保存した記録から1件も取れないときだけ使う。
    */
   const openSpeechPanelFor = async (who) => {
@@ -4280,14 +4280,14 @@ export function mountVenueBarButton(options = {}) {
             const rel = at > 0 ? formatVenueHoverRelativeTime(at, Date.now()) : '';
             return (
               `<div class="nlsb-roster-row">` +
-              `<span class="nlsb-roster-who">${escapeHtml(t)}</span>` +
+              `<span class="nlsb-roster-who">${escapeHtml(t)}${speechMetaHtml(commentMetaLineOf(r), escapeHtml)}</span>` + // v0.1.2272: 返信先・👍・一言つきのギフト(ある行だけ)
               `<span class="nlsb-roster-badges">${escapeHtml(rel)}</span>` +
               `</div>`
             );
           })
           .join('')
       // v0.1.1855: 記録から1件も取れなければ、ホバーと同じ手元の直近の発言で代わりに出す(2026-11-03 実機: ホバーは発言2・パネルは「記録なし」)。
-      : speechFallbackListHtml(total ? [] : who?.fallbackTexts, readState, escapeHtml, VENUE_SPEECH_PANEL_MAX);
+      : speechFallbackListHtml(total ? [] : who?.fallbackTexts, readState, escapeHtml, VENUE_SPEECH_PANEL_MAX, who?.fallbackMetas);
     const note = total > rows.length ? `（新しい ${rows.length} 件を表示 / 全 ${total} 件）` : `（全 ${total} 件）`;
     /*
      * ★「この人がここでどうしていたか」の一言を見出しにも出す（2026-08-30）。

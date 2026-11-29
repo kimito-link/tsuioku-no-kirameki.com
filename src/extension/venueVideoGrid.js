@@ -208,6 +208,7 @@ export function createVenueVideoGrid(deps) {
           lastAt: seat.lastAt,
           lastText: seat.text,
           recentTexts: seat.recentTexts,
+          recentMetas: seat.recentMetas,
           platformId: deps.platformId
         });
         unit.append(bubble, tile);

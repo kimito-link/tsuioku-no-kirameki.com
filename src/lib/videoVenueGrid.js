@@ -5,6 +5,7 @@
 import { compareVideoRows } from './viewerBehavior.js';
 import { commentSentiment } from './commentSentiment.js';
 import { parseLikeText } from './likeText.js';
+import { commentMetaLineOf } from './commentMetaLine.js';
 
 /** 「新しい」の段に入れる古さの上限(7日) */
 export const VIDEO_GRID_NEW_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -37,6 +38,7 @@ const BAND_HINTS = [
  *   lastAt: number,
  *   count: number,
  *   recentTexts: string[],
+ *   recentMetas: string[],
  * }} VideoGridSeat
  * @typedef {{ band: number, hint: string, seats: VideoGridSeat[] }} VideoGridBand
  * @typedef {{ bands: VideoGridBand[], seatCount: number, legend: string, sig: string }} VideoGridModel
@@ -176,6 +178,10 @@ export function buildVideoVenueGridModel(board, opts = {}) {
     const time = videoCommentTimeLabel(c);
     const likes = videoCommentLikes(c);
     const text = String(c.text || '').replace(/\s+/g, ' ').trim();
+    const recent = r.comments
+      .map((/** @type {any} */ x) => ({ text: String(x?.text || '').replace(/\s+/g, ' ').trim(), meta: commentMetaLineOf(x) }))
+      .filter((/** @type {{ text: string }} */ x) => x.text)
+      .slice(0, 5);
     /** @type {VideoGridSeat} */
     const seat = {
       key: `u:${String(r.id).trim()}`,
@@ -191,7 +197,9 @@ export function buildVideoVenueGridModel(board, opts = {}) {
       sentiment: commentSentiment(text),
       lastAt: Number(r.pageAt) > 0 ? Math.floor(Number(r.pageAt)) : 0,
       count: Math.max(1, Math.floor(Number(r.commentCount) || 0) || r.comments.length),
-      recentTexts: r.comments.map((/** @type {any} */ x) => String(x?.text || '').replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 5),
+      recentTexts: recent.map((/** @type {{ text: string }} */ x) => x.text),
+      // v0.1.2272(TNKC-49): recentTexts と同じ並びの小さな 1 行(返信先・👍)。発言パネルで本文の下に出す
+      recentMetas: recent.map((/** @type {{ meta: string }} */ x) => x.meta),
     };
     let cur = bands[bands.length - 1];
     if (!cur || cur.band !== band) {
