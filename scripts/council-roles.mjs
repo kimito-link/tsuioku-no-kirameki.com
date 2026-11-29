@@ -78,6 +78,8 @@ export function roleOf(name) {
   // 役割が1つも変わらないことも全数で実行検証済み。weightOfは既存の"mistral"判定(weight3)が
   // 自動適用されるため変更不要。
   if (n.includes("codestral")) return "implement";
+  // 2026-11-29 追加: Poolside の Laguna（コード特化・NVIDIA 経由）→ 実装(implement)。"coder"/"code" に一致しないため独立の分岐。
+  if (n.includes("laguna")) return "implement";
   // Groq compound(/-mini) は Web検索内蔵のエージェント型 → 汎用(generalist)。
   // fact カテゴリの「会議内で最新情報を取りに行く」担当。2026-07-01 ライブAPIで実在確認・2リポ同期。
   // gpt-oss 判定より先に置く（"compound" は "gpt-oss" に非一致だが、意図を明示するため上に）。
@@ -449,6 +451,8 @@ export function weightOf(label) {
     if (n.includes("diffusiongemma")) return 3;
     // ★2026-11-26: MiniMax M3.1 Flash（NVIDIA 経由の新顔）も予備(3)から。下の "nvidia"→2 より前に置く。
     if (n.includes("minimax")) return 3;
+    // ★2026-11-29: Poolside Laguna XS 2.1（NVIDIA 経由の新顔）も予備(3)から。下の "nvidia"→2 より前に置く。
+    if (n.includes("laguna")) return 3;
     if (n.includes("nvidia") || n.includes("qwen3.5-122b")) return 2;
     // 2026-07-03/07-04 設計: 予備クラウド専用の reserve 層。同役割に安定勢(weight1)が
     // いる限り絶対に選ばれない（weight昇順ソートのため）。安定勢が不在/全滅した時だけ浮上する。
@@ -460,7 +464,7 @@ export function weightOf(label) {
     // ★2026-11-16: gemini-3.5-flash-lite を汎用の主力(1)にする。下の "gemini-3"→3 より【前】に置くこと（if は先勝ち）。
     //  gemini-2.5-flash が 12/1 に Google 側でこのモデルへ自動転送されるため、名簿の主力を先に実物へ合わせた
     //  （恒久ルール3「新顔は予備から」の例外。経緯と実測は council-lineup.mjs の同日の注記）。
-    //  狭く指定する: 3.8-flash など他の gemini-3 系は予備(3)のまま。
+    //  狭く指定する: 3.1-flash-lite など他の gemini-3 系は予備(3)のまま（2026-11-29 に 3.8-flash から入れ替え）。
     if (n.includes("gemini-3.5-flash-lite")) return 1;
     if (n.includes("gpt-oss-20b") || n.includes("gemini-3")) return 3;
     // ★2026-11-15: Gemini 4 世代も新顔なので予備(3)から（恒久ルール3）。この行が無いと末尾の既定 1（主力）に落ちる。

@@ -432,6 +432,14 @@ export const LINEUP = [
   //  遅いので timeoutMs 90000。weightOf に "minimax"→3 を足した（足さないと "nvidia"→2 に落ちる）。
   //  昇格条件: 7日以上空けた実会議2回で FAILED ゼロ。撤去条件: 404/410・402/403（課金の要求）。
   { label: 'nvidia/minimax-m3.1-flash', provider: 'nvidia', rawId: 'minimaxai/minimax-m3.1-flash', apiModel: 'minimaxai/minimax-m3.1-flash', opts: { chat_template_kwargs: { enable_thinking: false } }, timeoutMs: 90000, requires: ['N'], liveProbe: true },
+  // ★2026-11-29 追加（implement の予備 weight3）: Poolside Laguna XS 2.1（NVIDIA の無料エンドポイント・コード特化）。
+  //  implement は cloudflare/qwen2.5-coder-32b（w4）と sakura/kimi-k2.7-code（w3）の2席で、どちらも予備・別系譜を足す価値がある。
+  //  Poolside は名簿のどの系譜とも違う。11/26 は NVIDIA の鍵切れ（403）で測れなかった候補。
+  //  実測（りんくのPC・11/29・council-trial 本番条件 max_tokens 1600 / temperature 0.6）: 一斉1回＋3回で 4/4・5.2〜10.6秒・本文586〜1,123字・stop。
+  //   約2,300字の長い問いでも 2/2（5.6/14.9秒・本文712/719字・stop）。opts なし（推論モデルではない）。
+  //  roleOf に "laguna"→implement、weightOf に "laguna"→3 を足した（足さないと generalist／"nvidia"→2 に落ちる）。
+  //  昇格条件: 7日以上空けた実会議2回で FAILED ゼロ。撤去条件: 404/410・402/403（課金の要求）。
+  { label: 'nvidia/laguna-xs-2.1', provider: 'nvidia', rawId: 'poolside/laguna-xs-2.1', apiModel: 'poolside/laguna-xs-2.1', opts: {}, timeoutMs: 90000, requires: ['N'], liveProbe: true },
   // ★2026-11-11 試して見送った新顔・据え置き（council-trial 実測・りんくのPC。生データは同PCの council-trial-2026-11-11-*.json）:
   //  - nvidia/nemotron-3.5-bolt-e4b: 3/3 OK・5〜6秒だが内容は無難。generalist の nemotron が既に3体居るので見送り（足すなら diffusiongemma の次）。
   //  - nvidia/nemotron-3-nano-omni-30b-a3b-reasoning（推論オフ必須で3/3）・poolside/laguna-xs-2.1（3/3・12秒）: 同じ理由で見送り。
@@ -879,7 +887,15 @@ export const LINEUP = [
   //  実測（council-trial・11/11）: gemini-3.8-flash 3/3 OK（約13秒・889字）。ただし同じ日の別の時間帯は 120秒タイムアウトと102秒＝混む時間帯は遅い。
   //  weightOf は "gemini-3"→3 のまま（予備）。
   //  旧: { label: 'gemini-3.7-flash', rawId/apiModel: 'gemini-3.7-flash' }（2026-09-07採用）
-  { label: 'gemini-3.8-flash', provider: 'gemini', rawId: 'gemini-3.8-flash', apiModel: 'gemini-3.8-flash', opts: {}, requires: ['E'] },
+  // ★2026-11-29 入れ替え（gemini-3.8-flash → gemini-3.1-flash-lite）: 3.8-flash の混雑が引かない。
+  //  実測（りんくのPC・11/29・council-trial 本番条件 maxOutputTokens 8192 / temperature 0.6）: 3.8-flash は一斉1回 503・3回試験で
+  //   120秒切れ×2・200（95.7秒）×1＝1/4。11/26 の 0/4 と合わせて 1/8（503 は撤去しない決まりだが、席を空けたまま置く理由にはならない）。
+  //  11/26 に第一候補とした gemini-3-flash-preview は、一斉1回 OK（7.6秒）のあと 429 "exceeded your current quota" が3回＝無料枠が閉じた（3.1-pro-preview も同じ 429）。
+  //  代わりに preview でない gemini-3.1-flash-lite: 一斉1回＋3回で 4/4（2.4/2.8/3.0/34.6秒・本文887〜927字・STOP）、
+  //   約2,300字の長い問いでも 2/2（3.0/5.2秒・本文1,020/1,114字）。weightOf は "gemini-3"→3 のまま（予備）。
+  //  3.8-flash の再採用条件: 一覧に残り、別の日の3回試験で 3/3 かつ 3.1-flash-lite より明確に良いとき（"gemini-3" の相対比較の基準）。
+  //  旧: { label: 'gemini-3.8-flash', rawId/apiModel: 'gemini-3.8-flash' }（2026-11-11採用）
+  { label: 'gemini-3.1-flash-lite', provider: 'gemini', rawId: 'gemini-3.1-flash-lite', apiModel: 'gemini-3.1-flash-lite', opts: {}, requires: ['E'] },
 
   // ★2026-11-15 追加（lead の予備 weight3）: Google Gemini 4 Hydrogen（無料枠で呼べる Gemini 4 世代。有料価格は $1.50/$7.50 の pro 級）。
   //  役割は lead（総合・統括）にした: council-roles.mjs の roleOf は "gemini"→generalist だが、generalist には既に gemini が3体
@@ -929,6 +945,15 @@ export const LINEUP = [
   //  max_tokens 6000 必須: 1600 だと途中切れ、3200 だと推論で使い切り本文0（11/18 の実測）。
   //  昇格条件: 7日以上空けた実会議2回で FAILED ゼロ。撤去条件: 一覧から消えた・402/403。
   { label: 'sakura/kimi-k2.7-code', provider: 'sakura', rawId: 'preview/Kimi-K2.7-Code', apiModel: 'preview/Kimi-K2.7-Code', opts: { max_tokens: 6000 }, timeoutMs: 90000, requires: ['SK'], liveProbe: true },
+  // ★2026-11-29 追加（diverge の予備 weight3＝weightOf の "sakura/"→3）: さくらの preview/Qwen3.6-35B-A3B（11/26 以降に一覧へ出た新顔）。
+  //  diverge は groq/qwen3.8-27b（w1）と cloudflare/qwen3.8-27b（w4）の2席で、中身は同じモデル＝経路は2つでも頭脳は1つ。別のモデルを予備に置く。
+  //  実測（りんくのPC・11/29・council-trial 本番条件 max_tokens 1600 / temperature 0.6・3回）:
+  //   - 既定（推論あり）: 0/3（推論で上限を使い切り本文0）。
+  //   - chat_template_kwargs.enable_thinking=false: 3/3・1.8/2.1/2.2秒・本文732〜944字・stop → これで採用。
+  //   - 約2,300字の長い問い（推論オフ）でも 2/2・3.2/4.2秒・本文963/1,284字・stop（glm のような maxPromptChars は要らない）。
+  //  枠は sakura の他3席と共有（月3,000回・超えると429で止まり課金なし）。roleOf は "qwen3"→diverge。
+  //  昇格条件: 7日以上空けた実会議2回で FAILED ゼロ。撤去条件: 一覧から消えた・402/403。
+  { label: 'sakura/qwen3.6-35b-a3b', provider: 'sakura', rawId: 'preview/Qwen3.6-35B-A3B', apiModel: 'preview/Qwen3.6-35B-A3B', opts: { chat_template_kwargs: { enable_thinking: false } }, timeoutMs: 90000, requires: ['SK'], liveProbe: true },
   // ★★2026-11-26 名簿の点検（会議メンバーを11/26時点の最新へ）。実測はすべて りんくのPC・scripts/council-trial.mjs
   //  （本番と同じ max_tokens 1600 / temperature 0.6。Gemini は maxOutputTokens 8192）。生データは同PCの作業フォルダの
   //  .artifacts/council-1126/trial-all.json・trial-3x.json（コミットしない）。
@@ -961,6 +986,32 @@ export const LINEUP = [
   //   - openrouter/google/gemma-4-26b-a4b-it:free・gemma-4-31b-it:free: 429×4（枠なし）。inclusionai/ling-3.2-flash:free: 本文0×1・429×3。
   //     11/23 以降に増えた :free は無い（最新は 11/13 の ling-3.2-flash）。nemotron-3.5-super-vl:free・lightning:free・nano-omni:free・ernie-5.5・flint・lfm-3 は本文0。
   //   - sambanova: gemma-4-31B-it は一斉試験で1回 200 だったが、続けて 402×3（支払い方法の登録を要求）。全モデル 402＝不採用（支払い登録はしない）。
+
+  // ★★2026-11-29 名簿の点検（会議メンバーを11/29時点の最新へ）。実測はすべて りんくのPC・scripts/council-trial.mjs（本番条件）。
+  //  生データは同PCの github/_scratch/council-1129/（trial-all・trial-r3・longprompt。コミットしない）。
+  //  名簿19体を一斉に1回: 17/19 OK。落ちた2体は gemini-3.8-flash・gemini-4-hydrogen の 503（high demand）。410/402 は0件＝提供終了・有料化の撤去なし。
+  //  入れ替え: gemini-3.8-flash → gemini-3.1-flash-lite（理由と数字は gemini の行）。
+  //  追加（予備 weight3）: nvidia/laguna-xs-2.1（implement）・sakura/qwen3.6-35b-a3b（diverge）。
+  //  据え置き:
+  //   - gemini-4-hydrogen: 1/4（503×3・200 16.4秒）。503 は撤去しない決まりのまま。
+  //   - gemini-3.5-flash-lite（12/1 に 2.5-flash の転送先になる主力）: 4/4・1.8〜2.6秒・本文655〜957字。主力のまま問題なし。
+  //   - sakura/kimi-k2.7-code: 4/4・14〜24秒・本文509〜849字・stop（max_tokens 6000）。11/26 と同じ実態で健在。
+  //   - nvidia/nemotron-3-ultra-550b（lead w2）: 今日は 1/1（21.5秒）。ただし実会議（council/auto）では 11/05・11/12 に FAILED が多い（11/15 は鍵切れの403）。
+  //  昇格: なし。council/auto の実会議は 11/15 が最後で、予備席の出番は 11/05 の1日だけ（「7日以上空けた2回」に届かない）。
+  //  見送り（理由つき）:
+  //   - gemini-3-flash-preview: 1回 OK のあと 429 "exceeded your current quota"×3＝無料枠が閉じた。gemini-3.1-pro-preview も 429。gemini-4-argon・carbon・neon も 429（有料専用）。
+  //   - gemini-3.5-flash・3.6-flash: 120秒切れ。3.7-flash: 503（中身は 3.8 へ転送）。
+  //   - nvidia/moonshotai/kimi-k3.1-pro: 2/2 とも120秒切れ。mistralai/mistral-large-4-1t-a52b: 120秒切れ（scout の "hi" は 200・1.2秒）。どちらも答えが返らない。
+  //   - nvidia/z-ai/glm-5.3-flash: 既定・推論オフとも本文0（推論のみ）。stepfun-ai/step-5-preview: 途中切れか本文0。
+  //   - nvidia/nemotron-3-nano-omni-30b-a3b-reasoning: 推論オフで 4/5 だが既定は本文0、generalist は既に6席＝足さない。
+  //   - nvidia/meta/muse-glimmer-30b・google/gemma-4-31b-it: 11/24 に提供終了（410）。council-trial の NVIDIA 候補一覧からも外した。
+  //   - sakura/preview/gemma-4-31B-it: 3/3（5.6〜6.4秒）だが generalist は足りている＝足さない（足すなら generalist に穴が出たとき）。
+  //   - mistral/codestral-2508: 一斉で1回 200 のあと 402×3（"You need a subscription"）。他の Mistral も codestral-latest を含め全部 402＝不採用（課金しない）。
+  //   - sambanova: GLM-5.3・MiniMax-M3.1-Flash・gemma-4-31B-it・gpt-oss-120b すべて 402（支払い方法の登録を要求）。
+  //   - openrouter の :free: gemma-4-26b/31b は 429、ernie-5.5-flash・lfm-3・flint・nemotron-3.5 系・nano-omni は本文0、particle-1 は途中切れ。
+  //   - cloudflare: inkling-2-small（Workers Paid 専用）・gpt-oss-120b（groq と重複）・glm-4.7-flash（推論オフ15.6秒・旧メンバー）・glm-5.3・gemma-4-26b（本文0）・
+  //     granite-4.0-h-micro・llama-4-scout（40秒台）・phonellm-mini-alpha-2（alpha の小型）・apertus-v1.5-8b（403）・eurollm-9b（400）。
+  //   - groq の新顔は orpheus（音声・規約同意が要る）と allam-2-7b（途中切れ）だけ。Qwen 4 はどの一覧にも出ていない。
 
   // 2026-06-?? 追加 → 2026-07-31 撤去（openrouter/gpt-oss-120b）:
   //   本改修でrawIdを空('')から'openai/gpt-oss-120b:free'に埋めた直後の初回実行で
