@@ -162,12 +162,12 @@ describe('buildVenueSeatsDiagSnapshot 種類と気持ちの色', () => {
         enabled: true,
         liveId: 'lv997187524229',
         contentKind: 'video',
-        videoSentiments: { positive: 2, negative: 2, neutral: 7, extra: 'ignored' },
+        videoSentiments: { positive: 2, negative: 2, neutral: 7, extra: 'ignored', summaryLabel: '暖色が多い', colors: ['#e53935', 'red', '#F3EFE6'] },
       },
       1000,
     );
     expect(snap.contentKind).toBe('video');
-    expect(snap.videoSentiments).toEqual({ positive: 2, negative: 2, neutral: 7 });
+    expect(snap.videoSentiments).toEqual({ positive: 2, negative: 2, neutral: 7, summaryLabel: '暖色が多い', colors: ['#e53935', '#f3efe6'] });
     expect(snap.videoSentiments).not.toHaveProperty('extra');
   });
 

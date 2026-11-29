@@ -3,6 +3,7 @@
 //   並びは横の欄と同じ、コメント欄に出ている順(compareVideoRows・v0.1.2273)。1段。ライブの会場は使わない。
 import { compareVideoRows } from './viewerBehavior.js';
 import { commentSentiment } from './commentSentiment.js';
+import { classifyCommentEmotion, summarizeVenueMood } from './commentEmotionHeatmap.js';
 import { parseLikeText } from './likeText.js';
 import { commentMetaLineOf } from './commentMetaLine.js';
 
@@ -13,7 +14,7 @@ export const VIDEO_GRID_RECENT_MAX_AGE_MS = 60 * 24 * 60 * 60 * 1000;
 /** 一度に出す席の上限(会場の重さを増やしすぎない) */
 export const VIDEO_GRID_MAX_SEATS = 120;
 
-export const VIDEO_GRID_LEGEND = '枠の色：明るい＝前向き／灰色＝気になる点';
+export const VIDEO_GRID_LEGEND = '枠の色は気持ちの温度です。暖色が前向き、深い青がきつい。印は色が近くても区別するためです';
 
 
 /**
@@ -29,13 +30,14 @@ export const VIDEO_GRID_LEGEND = '枠の色：明るい＝前向き／灰色＝�
  *   likeLabel: string,
  *   likeBand: '' | 'mid' | 'high',
  *   sentiment: 'positive' | 'neutral' | 'negative',
+ *   emotion: import('./commentEmotionHeatmap.js').CommentEmotion,
  *   lastAt: number,
  *   count: number,
  *   recentTexts: string[],
  *   recentMetas: string[],
  * }} VideoGridSeat
  * @typedef {{ band: number, hint: string, seats: VideoGridSeat[] }} VideoGridBand
- * @typedef {{ bands: VideoGridBand[], seatCount: number, legend: string, sig: string }} VideoGridModel
+ * @typedef {{ bands: VideoGridBand[], seatCount: number, legend: string, sig: string, mood: import('./commentEmotionHeatmap.js').VenueMoodSummary, moodColors: string[] }} VideoGridModel
  */
 
 /**
@@ -159,6 +161,7 @@ export function buildVideoVenueGridModel(board, opts = {}) {
       timeKind: time.kind,
       likeLabel: likes ? likes.label : '',
       likeBand: likes ? likeBandOf(likes.n) : '',
+      emotion: classifyCommentEmotion(text),
       sentiment: commentSentiment(text),
       lastAt: Number(r.pageAt) > 0 ? Math.floor(Number(r.pageAt)) : 0,
       count: Math.max(1, Math.floor(Number(r.commentCount) || 0) || r.comments.length),
@@ -178,8 +181,11 @@ export function buildVideoVenueGridModel(board, opts = {}) {
   const seatCount = rows.length;
   // v0.1.2271(TNKC-52): 描く項目・ホバーに渡す項目(件数・最近の発言・札の id など)を全部入れる。どれかが変われば描き直す
   //   lastAt は読み直しのたびに ms で動くことがあるので、1 時間単位で比べる(ホバーの「N日前」には十分)
+  const emotions = bands.flatMap((b) => b.seats.map((s) => s.emotion));
+  const mood = summarizeVenueMood(emotions);
+  const moodColors = emotions.map((e) => e.color);
   const sig = JSON.stringify(bands.map((b) => ({ ...b, seats: b.seats.map((x) => ({ ...x, lastAt: Math.floor(x.lastAt / 3600000) })) })));
-  return { bands, seatCount, legend: VIDEO_GRID_LEGEND, sig };
+  return { bands, seatCount, legend: VIDEO_GRID_LEGEND, sig, mood, moodColors };
 }
 
 // id の比べ方: 大文字小文字・先頭のアットマーク・サービスの印(tw: など)の違いは同じ id とみる。名前は使わない

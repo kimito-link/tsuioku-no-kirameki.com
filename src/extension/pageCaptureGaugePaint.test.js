@@ -5,10 +5,13 @@ import { KEY_VENUE_SEATS_DIAG } from '../lib/venueSeatsDiagKey.js';
 import { renderPageCaptureGauge } from './pageCaptureGaugePaint.js';
 
 function mount() {
+  document.body.innerHTML = '';
   const el = document.createElement('div');
   el.id = 'pageCaptureGauge';
-  document.body.innerHTML = '';
-  document.body.appendChild(el);
+  const legend = document.createElement('section');
+  legend.id = 'emotionHeatLegend';
+  legend.hidden = true;
+  document.body.append(el, legend);
   return el;
 }
 
@@ -38,5 +41,20 @@ describe('renderPageCaptureGauge カードの取り違え', () => {
     expect(text).not.toContain('YouTube・通常動画');
     expect(text).toContain('Twitch・ライブ');
     expect(text).not.toContain('99人');
+  });
+});
+
+describe('renderPageCaptureGauge 気持ちの凡例', () => {
+  it('通常動画のときだけ横の欄の凡例を出し、ライブでは隠す', async () => {
+    const el = mount();
+    const legend = document.getElementById('emotionHeatLegend');
+    globalThis.chrome = { storage: { local: { get: vi.fn(async () => ({})) } } };
+    renderPageCaptureGauge({ snapshot: { platform: 'youtube', contentKind: 'video' } });
+    expect(legend.hidden).toBe(false);
+    expect(legend.innerHTML).toContain('気持ちの色');
+    expect(legend.innerHTML).toContain('linear-gradient');
+    renderPageCaptureGauge({ snapshot: { platform: 'youtube', contentKind: 'live' } });
+    expect(legend.hidden).toBe(true);
+    expect(el.textContent).toContain('YouTube・ライブ');
   });
 });

@@ -64,6 +64,39 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
   .nlsb-vgrid .nlsb-vgrid-bubble[data-sentiment='positive'] { border-color: #e8b09a; border-width: 2px; }
   .nlsb-vgrid .nlsb-vgrid-bubble[data-sentiment='neutral'] { border-color: rgba(20, 29, 42, 0.16); }
   .nlsb-vgrid .nlsb-vgrid-bubble[data-sentiment='negative'] { border-color: #b8bcc2; }
+  .nlsb-vgrid .nlsb-vgrid-mood {
+    display: flex; flex-direction: column; gap: 6px;
+    margin: 0 0 8px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: rgba(14, 19, 27, 0.82);
+  }
+  .nlsb-vgrid .nlsb-vgrid-mood-strip {
+    display: flex; gap: 2px; height: 8px;
+    border-radius: 99px; overflow: hidden;
+    background: rgba(14, 19, 27, 0.55);
+  }
+  .nlsb-vgrid .nlsb-vgrid-mood-strip span { flex: 1; min-width: 0; }
+  .nlsb-vgrid .nlsb-vgrid-mood-label {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+    color: #ffd88a; font-size: 10px; font-weight: 700;
+    line-height: 1.4;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  }
+  .nlsb-vgrid .nlsb-vgrid-mood-label .sub { color: #ffe7b0; font-weight: 700; }
+  .nlsb-vgrid .nlsb-vgrid-bubble[data-emotion] {
+    border-width: 2px;
+    padding-left: 22px;
+    border-color: var(--tone);
+    background: color-mix(in srgb, var(--tone) 22%, #f7f3ea);
+  }
+  .nlsb-vgrid .nlsb-vgrid-ico {
+    position: absolute; left: 5px; top: 6px;
+    width: 13px; height: 13px; border-radius: 3px;
+    font-size: 9px; font-weight: 800; line-height: 13px; text-align: center;
+    color: #fff; background: var(--tone);
+  }
+  .nlsb-vgrid .nlsb-vgrid-bubble.light .nlsb-vgrid-ico { color: #3a2a10; }
   .nlsb-vgrid .nlsb-vgrid-bubble[data-likes='mid'] { border-width: 2px; }
   .nlsb-vgrid .nlsb-vgrid-bubble[data-likes='high'] { border-width: 3px; }
   .nlsb-vgrid .nlsb-vgrid-bubble::after {
@@ -116,7 +149,10 @@ export function createVenueVideoGrid(deps) {
   const videoGridBody = document.createElement('div');
   videoGridBody.className = 'nlsb-vgrid-body';
   videoGridBody.style.display = 'contents';
-  videoGridHost.append(videoGridCaption, videoGridBody);
+  const videoGridMood = document.createElement('div');
+  videoGridMood.className = 'nlsb-vgrid-mood';
+  videoGridMood.hidden = true;
+  videoGridHost.append(videoGridCaption, videoGridMood, videoGridBody);
   if (typeof deps.getVideoBoard === 'function') deps.seatsHost.appendChild(videoGridHost); // ニコ生版の会場には何も足さない
   //   材料は呼び出し元(YouTube 版の venue-inline-entry)が渡す動画のボード(横の欄と同じ・新しい取得なし)。
   //   読むのは既存の見回り(pollSpeech → paintStatStrip)に相乗りし、5秒に1回まで。新しいタイマー・Observer は作らない。
@@ -161,6 +197,8 @@ export function createVenueVideoGrid(deps) {
       videoGridJumpKey = '';
       videoGridJumpName = '';
       videoGridBody.replaceChildren();
+      videoGridMood.replaceChildren();
+      videoGridMood.hidden = true;
       // v0.1.2275: 閉じたらライブの見出し人数に戻す(呼び出し元の共有更新)
       if (typeof deps.syncLiveHeadcount === 'function') deps.syncLiveHeadcount();
     } else {
@@ -172,6 +210,30 @@ export function createVenueVideoGrid(deps) {
     if (model.sig === videoGridSig && videoGridOn) { videoGridSeatCount = model.seatCount; syncVenueTitle(); return; }
     videoGridSig = model.sig;
     videoGridSeatCount = model.seatCount;
+    const colors = Array.isArray(model.moodColors) ? model.moodColors : [];
+    if (colors.length) {
+      const strip = document.createElement('div');
+      strip.className = 'nlsb-vgrid-mood-strip';
+      strip.setAttribute('aria-hidden', 'true');
+      for (const c of colors) {
+        const bit = document.createElement('span');
+        bit.style.background = c;
+        strip.appendChild(bit);
+      }
+      const lab = document.createElement('div');
+      lab.className = 'nlsb-vgrid-mood-label';
+      const main = document.createElement('span');
+      main.textContent = '会場の空気（1席＝1目盛り）';
+      const sub = document.createElement('span');
+      sub.className = 'sub';
+      sub.textContent = model.mood && model.mood.summaryLabel ? String(model.mood.summaryLabel) : '';
+      lab.append(main, sub);
+      videoGridMood.replaceChildren(strip, lab);
+      videoGridMood.hidden = false;
+    } else {
+      videoGridMood.replaceChildren();
+      videoGridMood.hidden = true;
+    }
     const frag = document.createDocumentFragment();
     for (const band of model.bands) {
       const wrap = document.createElement('div');
@@ -193,10 +255,24 @@ export function createVenueVideoGrid(deps) {
         bubble.className = 'nlsb-vgrid-bubble';
         bubble.dataset.sentiment = seat.sentiment;
         if (seat.likeBand) bubble.dataset.likes = seat.likeBand;
+        if (seat.emotion && seat.emotion.color) {
+          bubble.style.setProperty('--tone', seat.emotion.color);
+          bubble.dataset.emotion = String(seat.emotion.kind || '');
+          bubble.dataset.tone = seat.emotion.color;
+          if (seat.emotion.light) bubble.classList.add('light');
+        }
         const text = document.createElement('div');
         text.className = 'nlsb-vgrid-text';
         text.textContent = seat.text;
-        bubble.appendChild(text);
+        if (seat.emotion && seat.emotion.icon) {
+          const ico = document.createElement('span');
+          ico.className = 'nlsb-vgrid-ico';
+          ico.setAttribute('aria-hidden', 'true');
+          ico.textContent = seat.emotion.icon;
+          bubble.append(ico, text);
+        } else {
+          bubble.appendChild(text);
+        }
         const tile = deps.buildTile({ key: seat.key, userId: seat.tileUserId, name: seat.name, avatar: seat.avatarUrl, lastAt: seat.lastAt });
         const metaLine = [seat.timeLabel, seat.likeLabel].filter(Boolean).join(' ');
         if (metaLine) {
@@ -320,13 +396,18 @@ export function createVenueVideoGrid(deps) {
     seatCount: () => videoGridSeatCount,
     /** 出ている吹き出しの色の件数(計器の「出ている」用。保存データの見積もりではない) */
     sentimentCounts: () => {
-      const counts = { positive: 0, negative: 0, neutral: 0 };
+      const counts = { positive: 0, negative: 0, neutral: 0, summaryLabel: '', colors: /** @type {string[]} */ ([]) };
       if (!videoGridOn) return counts;
       const bubbles = videoGridBody.querySelectorAll('.nlsb-vgrid-bubble[data-sentiment]');
       for (let i = 0; i < bubbles.length; i += 1) {
-        const s = String(bubbles[i].getAttribute('data-sentiment') || '');
+        const el = bubbles[i];
+        const s = String(el.getAttribute('data-sentiment') || '');
         if (s === 'positive' || s === 'negative' || s === 'neutral') counts[s] += 1;
+        const tone = String(el.getAttribute('data-tone') || '').trim();
+        if (/^#[0-9a-f]{6}$/i.test(tone)) counts.colors.push(tone.toLowerCase());
       }
+      const lab = videoGridMood.querySelector('.nlsb-vgrid-mood-label .sub');
+      counts.summaryLabel = lab ? String(lab.textContent || '').trim() : '';
       return counts;
     },
   };

@@ -19,7 +19,7 @@ import { computePseudoLvForVideoId, isYtPseudoLvShape } from './youtube/ytPseudo
  *   reply: PageCaptureStage,
  *   likes: PageCaptureStage,
  *   gifts: PageCaptureStage,
- *   sentiment: { label: string, tone: 'ok'|'warn'|'', drop: string },
+ *   sentiment: { label: string, tone: 'ok'|'warn'|'', drop: string, colors?: string[], summaryLabel?: string },
  *   headcount: { header: number|null, capturedAuthors: number|null, drop: string, tone: 'ok'|'warn'|'' },
  *   sig: string,
  *   empty: boolean,
@@ -187,11 +187,24 @@ export function buildPageCaptureGauge(input) {
   const neg = num0(sent.negative);
   const neu = num0(sent.neutral);
   const sentShown = pos + neg + neu;
-  /** @type {{ label: string, tone: ''|'ok'|'warn', drop: string }} */
+  const sentColors = Array.isArray(sent.colors)
+    ? sent.colors.filter((/** @type {unknown} */ c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)).slice(0, 120)
+    : [];
+  const sentLabel = String(sent.summaryLabel || '').trim().slice(0, 40);
+  /** @type {{ label: string, tone: ''|'ok'|'warn', drop: string, colors: string[], summaryLabel: string }} */
   let sentiment;
-  if (concepts.sentiment === false) sentiment = { label: '—', tone: '', drop: 'このサービスには無い' };
-  else if (sentShown <= 0) sentiment = { label: '未計測', tone: '', drop: num0(textIn.captured) <= 0 ? '未取得' : '未計測' };
-  else sentiment = { label: String(sentShown), tone: 'ok', drop: `前向き ${pos} / 気になる ${neg} / ふつう ${neu}` };
+  if (concepts.sentiment === false) sentiment = { label: '—', tone: '', drop: 'このサービスには無い', colors: [], summaryLabel: '' };
+  else if (sentShown <= 0) sentiment = { label: '未計測', tone: '', drop: num0(textIn.captured) <= 0 ? '未取得' : '未計測', colors: [], summaryLabel: '' };
+  else {
+    const base = `前向き ${pos} / 気になる ${neg} / ふつう ${neu}`;
+    sentiment = {
+      label: String(sentShown),
+      tone: 'ok',
+      drop: sentLabel ? `${base}（${sentLabel}）` : base,
+      colors: sentColors,
+      summaryLabel: sentLabel,
+    };
+  }
 
   const header = numOrNull(src.headerCount);
   const capturedAuthors = numOrNull(src.capturedAuthors ?? facesIn.captured);
@@ -238,7 +251,7 @@ export function buildPageCaptureGauge(input) {
     likes.page, likes.captured, likes.shown, likes.drop, likes.tone,
     gifts.page, gifts.captured, gifts.shown, gifts.drop, gifts.tone,
     order.label, order.drop, order.tone,
-    sentiment.label, sentiment.drop, sentiment.tone,
+    sentiment.label, sentiment.drop, sentiment.tone, (sentiment.colors || []).join(','), sentiment.summaryLabel,
     header, capturedAuthors, head.drop, head.tone,
   ].join('|');
 
@@ -267,8 +280,12 @@ export function pageCaptureGaugeInnerHtml(gauge) {
     `<tr><td>${escapeHtml(name)}</td><td class="num">${escapeHtml(cellNum(st.page))}</td><td class="arrow">→</td><td class="num">${escapeHtml(cellNum(st.captured))}</td><td class="arrow">→</td><td class="num">${escapeHtml(cellNum(st.shown))}</td><td class="${st.tone === 'warn' ? 'drop' : st.tone === 'ok' ? 'ok' : 'muted'}">${escapeHtml(st.drop)}</td></tr>`;
   const orderRow =
     `<tr><td>並び</td><td class="num muted">—</td><td class="arrow">→</td><td class="num muted">—</td><td class="arrow">→</td><td class="num">${escapeHtml(gauge.order.label)}</td><td class="${gauge.order.tone === 'warn' ? 'drop' : gauge.order.tone === 'ok' ? 'ok' : 'muted'}">${escapeHtml(gauge.order.drop)}</td></tr>`;
+  const sentColors = Array.isArray(gauge.sentiment.colors) ? gauge.sentiment.colors : [];
+  const sentStrip = sentColors.length
+    ? `<div class="nl-page-gauge__mood" aria-hidden="true">${sentColors.map((/** @type {string} */ c) => (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? `<span style="background:${c}"></span>` : '')).join('')}</div>`
+    : '';
   const sentRow =
-    `<tr><td>気持ち</td><td class="num muted">—</td><td class="arrow">→</td><td class="num muted">—</td><td class="arrow">→</td><td class="num">${escapeHtml(gauge.sentiment.label)}</td><td class="${gauge.sentiment.tone === 'warn' ? 'drop' : gauge.sentiment.tone === 'ok' ? 'ok' : 'muted'}">${escapeHtml(gauge.sentiment.drop)}</td></tr>`;
+    `<tr><td>気持ち</td><td class="num muted">—</td><td class="arrow">→</td><td class="num muted">—</td><td class="arrow">→</td><td class="num">${escapeHtml(gauge.sentiment.label)}</td><td class="${gauge.sentiment.tone === 'warn' ? 'drop' : gauge.sentiment.tone === 'ok' ? 'ok' : 'muted'}">${escapeHtml(gauge.sentiment.drop)}${sentStrip}</td></tr>`;
   const h = gauge.headcount;
   const headLabel = `見出し ${h.header == null ? '—' : `${h.header}人`} / 取れた投稿者 ${h.capturedAuthors == null ? '—' : `${h.capturedAuthors}人`}`;
   const headRow =
@@ -407,11 +424,24 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
   const shownSentIn = src.shownSentiments && typeof src.shownSentiments === 'object'
     ? src.shownSentiments
     : (seatsDiag && seatsDiag.videoSentiments && typeof seatsDiag.videoSentiments === 'object' ? seatsDiag.videoSentiments : null);
-  const sentiments = { positive: 0, negative: 0, neutral: 0 };
+  const sentiments = {
+    positive: 0,
+    negative: 0,
+    neutral: 0,
+    summaryLabel: '',
+    colors: /** @type {string[]} */ ([]),
+  };
   if (shownSentIn) {
     sentiments.positive = num0(shownSentIn.positive);
     sentiments.negative = num0(shownSentIn.negative);
     sentiments.neutral = num0(shownSentIn.neutral);
+    sentiments.summaryLabel = String(shownSentIn.summaryLabel || '').trim().slice(0, 40);
+    if (Array.isArray(shownSentIn.colors)) {
+      sentiments.colors = shownSentIn.colors
+        .filter((/** @type {unknown} */ c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c))
+        .slice(0, 120)
+        .map((/** @type {string} */ c) => c.toLowerCase());
+    }
   }
 
   const storageComments = numOrNull(src.storageCount);
@@ -419,8 +449,13 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
   const textCaptured = withText.length > 0 ? withText.length : (!isVideo ? storageComments : (withText.length || null));
   const textShown = withText.length > 0 ? withText.length : (!isVideo ? (displayComments ?? storageComments) : (withText.length || null));
 
-  const giftCaptured = withGifts.length || rowGiftCount || numOrNull(src.giftCount) || numOrNull(snap.giftCount);
-  const giftShown = withGifts.length || (rowGiftCount ? rowGiftCount : 0);
+  // 件数 0 を null に落とさない(0 || null だと「このページでは0件」なのに取れた列が未計測になる)
+  const giftCaptured = rows.length > 0
+    ? (withGifts.length || rowGiftCount || 0)
+    : (numOrNull(src.giftCount) ?? numOrNull(snap.giftCount));
+  const giftShown = rows.length > 0
+    ? (withGifts.length || rowGiftCount || 0)
+    : (numOrNull(src.giftCount) ?? numOrNull(snap.giftCount) ?? 0);
 
   /** @type {Record<string, boolean|undefined>} */
   const concepts = {
