@@ -53,7 +53,7 @@ import { ytFullRefreshIntervalMs } from '../../src/lib/youtube/ytFullRefreshInte
 import { dropPseudoLvCommentWrites } from '../../src/lib/youtube/ytShimCommentWrites.js';
 import { recordedRowsOrAnyVideoCardRows } from '../../src/lib/videoWatch/videoCommentRows.js';
 import { KEY_YT_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD } from '../../src/lib/storageKeys.js';
-import { videoCardCommentTotal, videoCardViewCount, videoCardWrapForKey } from '../../src/lib/youtube/ytVideoWatchCard.js';
+import { videoCardCommentTotal, videoCardFactCount, videoCardViewCount, videoCardWrapForKey } from '../../src/lib/youtube/ytVideoWatchCard.js';
 import { shouldYieldForBigRecord, yieldToMainThread } from '../../src/lib/bigRecordYield.js';
 import {
   mergeLiveRowsByRecordedAt,
@@ -637,6 +637,11 @@ export function ytSummaryToNicoSnapshot(sum, videoId, tabTitle, all, videoCardWr
       // v0.1.2263: コメント数も、同じ動画のカードの「ページのコメント数」を先に(横の欄と同じ正本)
       commentCount: videoCardCommentTotal(videoCardWrap, videoId)
         ?? (typeof sum?.slotCommentCount === 'number' && sum.slotCommentCount >= 0 ? sum.slotCommentCount : null),
+      likeCount: videoCardFactCount(videoCardWrap, videoId, 'likes')
+        ?? (typeof sum?.slotLikeCount === 'number' && sum.slotLikeCount >= 0 ? sum.slotLikeCount : null),
+      hypeCount: videoCardFactCount(videoCardWrap, videoId, 'hype')
+        ?? (typeof sum?.slotHypeCount === 'number' && sum.slotHypeCount >= 0 ? sum.slotHypeCount : null),
+      platform: (vod && vod.platform) || plat?.id || 'youtube',
       ...(sum?.contentKind === 'video' || sum?.contentKind === 'live' || sum?.contentKind === 'live_replay'
         ? { contentKind: sum.contentKind }
         : (videoCardWrapForKey([videoCardWrap], videoId)?.card?.kind === 'video' ? { contentKind: 'video' } : {})),

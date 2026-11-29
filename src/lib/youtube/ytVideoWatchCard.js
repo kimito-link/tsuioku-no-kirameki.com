@@ -260,3 +260,18 @@ export function videoCardCommentTotal(wrap, videoId) {
   const b = Number(wrap.card?.behavior?.commentsTotal);
   return Number.isFinite(b) && b > 0 ? Math.floor(b) : null;
 }
+
+/**
+ * 動画のカードの facts にある公式の数(likes / hype / commentTotal など)。別の動画・読めていないなら null。
+ * @param {any} wrap
+ * @param {string} videoId
+ * @param {string} key
+ * @returns {number | null}
+ */
+export function videoCardFactCount(wrap, videoId, key) {
+  const vid = String(videoId || '').trim();
+  if (!vid || !wrap || typeof wrap !== 'object' || String(wrap.videoId || '') !== vid) return null;
+  const v = wrap.card?.facts?.[key];
+  const n = v == null || v === '' ? NaN : Number(v);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
+}
