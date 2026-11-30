@@ -90,7 +90,7 @@ describe('配線: 横の欄の動画カードと会場の件数の行は同値�
 describe('配線: YouTube のコメントが増えたら版ガード付きで1回だけ送る', () => {
   it('commentFeed.version() が前回送った版より大きいときだけ sendMeta', () => {
     const c = strip(read('extension-youtube/src/content-chat-entry.js'));
-    expect(c).toMatch(/if \(commentFeed\.accept\(d\)\) \{\s*const v = commentFeed\.version\(\);\s*if \(v > feedVersionSent\) \{\s*feedVersionSent = v;\s*sendMeta\(\);/);
+    expect(c).toMatch(/if \(commentFeed\.accept\(d\)\) \{[\s\S]{0,600}?const v = commentFeed\.version\(\);\s*if \(v > feedVersionSent\) \{\s*feedVersionSent = v;\s*sendMeta\(\);/); // v0.1.2310: 間に保存へ渡す行が入る
     expect(c).toContain('setInterval(sendMeta, 5000)');
   });
 });

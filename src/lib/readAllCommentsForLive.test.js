@@ -216,7 +216,7 @@ describe('2万件超の書き出しは保存層から、組み立てを待たな
     expect(timeoutAt).toBeGreaterThan(storedAt);
     const shim = readFileSync(new URL('../../extension-youtube/src/ytNicoShim.js', import.meta.url), 'utf8');
     const reg = shim.indexOf('setStoredExportCommentReader(async');
-    const slice = shim.slice(reg, reg + 500);
+    const slice = shim.slice(reg, reg + 1200); // v0.1.2310: 動画のコメント(~vc)の分岐が入ったので少し広く見る
     expect(slice).toContain('getYtStreamCommentsByVideoId');
     expect(slice).toContain('exportCommentsFromStoredRows');
     expect(slice).not.toContain('buildCommentsForLv');
