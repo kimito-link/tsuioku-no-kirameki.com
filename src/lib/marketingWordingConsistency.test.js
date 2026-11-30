@@ -34,6 +34,7 @@ const SOURCES = [
   'src/lib/platform/marketingPlatformChapters.js',
   'src/lib/marketingDynamicAdvice.js',
   'src/lib/viewerRetentionSectionHtml.js',
+  'src/lib/platform/marketingVideoChapter.js',
 ];
 
 const ABBR_COMMENT = /コメ(?!ント|ビュ|ン)/g;

@@ -52,8 +52,10 @@ export function videoPublishedText(v) {
 
 /**
  * likes は動画そのもののいいね(正確な数: YouTube の player の likeCount・TikTok の diggCount だけ)。
- * @param {{ commentTotal?: unknown, publishDate?: unknown, length?: unknown, likes?: unknown, hype?: unknown, bookmarks?: unknown, mylist?: unknown, bookmarkCount?: unknown, gifts?: unknown, giftCount?: unknown, shares?: unknown, shareCount?: unknown, supporters?: unknown, extras?: Record<string, unknown> }} src
- * @returns {{ likes: number | null, hype: number | null, bookmarks: number | null, gifts: number | null, shares: number | null, supporters: number | null, commentTotal: number | null, publishedText: string, lengthText: string }}
+ * v0.1.2287: 広告(ads)・アイテム(items)・お茶爆(teaBombs)も落とさずに残す(マーケHTML の動画の章まで届ける)。
+ *   読めていなければ null(0 にしない)。横の欄の1行(videoFactsLineHtml)には今までどおり出さない。
+ * @param {{ commentTotal?: unknown, publishDate?: unknown, length?: unknown, likes?: unknown, hype?: unknown, bookmarks?: unknown, mylist?: unknown, bookmarkCount?: unknown, gifts?: unknown, giftCount?: unknown, shares?: unknown, shareCount?: unknown, supporters?: unknown, ads?: unknown, adCount?: unknown, items?: unknown, itemCount?: unknown, teaBombs?: unknown, extras?: Record<string, unknown> }} src
+ * @returns {{ likes: number | null, hype: number | null, bookmarks: number | null, gifts: number | null, shares: number | null, supporters: number | null, ads: number | null, items: number | null, teaBombs: number | null, commentTotal: number | null, publishedText: string, lengthText: string }}
  */
 export function normalizeVideoFacts(src) {
   const s = src && typeof src === 'object' ? src : {};
@@ -66,6 +68,9 @@ export function normalizeVideoFacts(src) {
     gifts: videoMetricCount(s.gifts ?? s.giftCount),
     shares: videoMetricCount(s.shares ?? s.shareCount ?? extras.shares),
     supporters: videoMetricCount(s.supporters ?? extras.supporters),
+    ads: videoMetricCount(s.ads ?? s.adCount ?? extras.ads),
+    items: videoMetricCount(s.items ?? s.itemCount ?? extras.items),
+    teaBombs: videoMetricCount(s.teaBombs ?? extras.teaBombs ?? extras.ochabaku),
     commentTotal: videoMetricCount(s.commentTotal),
     publishedText: videoPublishedText(s.publishDate),
     lengthText: sec != null ? lengthText(sec) : '',

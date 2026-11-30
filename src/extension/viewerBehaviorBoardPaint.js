@@ -249,6 +249,7 @@ export const VIDEO_WATCH_HIDE_LIVE_STATS_CSS =
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"] #postStatus,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"] .nl-record-nav-hint{display:none !important;}` +
   // 記録の無い録画・ニコ動の動画では、マーケHTML・スクショ・再読み込み・コメビュは、この動画を対象にできない
+  //   (v0.1.2288: ニコ動の動画のマーケHTML は、動画のカードから作れるので押せる。syncNicoVideoMarketingButtons)
   //   (どれもライブの watch・記録の行を前提にしている)。押せない見た目にして、「0件です」や前の配信の画面を開かない。
   // 読み上げは「いま来たコメント」を読むもの。動画のコメントは過去のものなので、どの動画ページでも押せない見た目にする(ON に見えて何も読まないのをやめる)。
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="vod-video"] #exportMarketingQuickBtn,` +
@@ -257,13 +258,38 @@ export const VIDEO_WATCH_HIDE_LIVE_STATS_CSS =
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="vod-video"] #reloadWatchTabBtn,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="vod-video"] #reloadWatchTabPanelBtn,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="vod-video"] #openComeviewBtn,` +
-  `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="niconico-video"] #exportMarketingQuickBtn,` +
-  `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="niconico-video"] #devMonitorExportMarketingBtn,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="niconico-video"] #captureScreenshot,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="niconico-video"] #reloadWatchTabBtn,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="niconico-video"] #reloadWatchTabPanelBtn,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="niconico-video"] #openComeviewBtn,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"] #openComeviewVoiceBtn{opacity:.4 !important;pointer-events:none !important;filter:grayscale(1);}`;
+
+const NICO_VIDEO_MARKETING_BUTTON_IDS = Object.freeze(['exportMarketingQuickBtn', 'devMonitorExportMarketingBtn']);
+const NICO_VIDEO_MARKETING_ENABLED_ATTR = 'data-nl-nico-video-marketing';
+
+/**
+ * v0.1.2288: ニコ動の動画ページでは、マーケHTML のボタンを押せるようにする(開くのはその動画・nicoVideoMarketingSource.js)。
+ *   ここで押せるようにしたボタンだけ、ニコ動の動画を離れたときに元の「押せない」に戻す。
+ *   ライブの lv が分かっている(保存ボタンが liveId を持つ)ときは戻さない(横の欄がライブ用に押せるようにしている)。
+ * @param {Document} doc
+ * @param {boolean} nicoVideo
+ */
+function syncNicoVideoMarketingButtons(doc, nicoVideo) {
+  const liveKnown = !!String(/** @type {HTMLElement|null} */ (doc.getElementById('exportJson'))?.dataset?.liveId || '').trim();
+  for (const id of NICO_VIDEO_MARKETING_BUTTON_IDS) {
+    const b = /** @type {HTMLButtonElement|null} */ (doc.getElementById(id));
+    if (b?.tagName !== 'BUTTON') continue;
+    if (nicoVideo) {
+      if (b.disabled) {
+        b.disabled = false;
+        b.setAttribute(NICO_VIDEO_MARKETING_ENABLED_ATTR, '1');
+      }
+    } else if (b.hasAttribute(NICO_VIDEO_MARKETING_ENABLED_ATTR)) {
+      b.removeAttribute(NICO_VIDEO_MARKETING_ENABLED_ATTR);
+      if (!liveKnown) b.disabled = true;
+    }
+  }
+}
 
 /**
  * 横の欄の根元に「動画ページを見ている」印を付け外しする(印が変わるときだけ DOM を触る)。
@@ -292,6 +318,7 @@ export function applyVideoWatchRootMark(doc, on, source = '') {
       voice.removeAttribute('data-nl-video-voice-disabled');
     }
   }
+  syncNicoVideoMarketingButtons(doc, src === 'niconico-video');
   if (cur === on) return;
   if (on) {
     if (!doc.getElementById(VIDEO_WATCH_HIDE_STYLE_ID)) {

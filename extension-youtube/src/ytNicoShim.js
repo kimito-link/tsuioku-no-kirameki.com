@@ -645,6 +645,10 @@ export function ytSummaryToNicoSnapshot(sum, videoId, tabTitle, all, videoCardWr
       giftCount: videoCardFactCount(videoCardWrap, videoId, 'gifts'),
       shares: videoCardFactCount(videoCardWrap, videoId, 'shares'),
       supporters: videoCardFactCount(videoCardWrap, videoId, 'supporters'),
+      // v0.1.2287: 広告・アイテム・お茶爆も、動画のカードにあればマーケHTML の動画の章まで渡す(無ければ null)
+      adCount: videoCardFactCount(videoCardWrap, videoId, 'ads'),
+      itemCount: videoCardFactCount(videoCardWrap, videoId, 'items'),
+      teaBombs: videoCardFactCount(videoCardWrap, videoId, 'teaBombs'),
       platform: (vod && vod.platform) || plat?.id || 'youtube',
       ...(sum?.contentKind === 'video' || sum?.contentKind === 'live' || sum?.contentKind === 'live_replay'
         ? { contentKind: sum.contentKind }

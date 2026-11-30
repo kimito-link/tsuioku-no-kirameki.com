@@ -10,7 +10,8 @@ import '../lib/flickerMeterBoot.js';
 // v0.1.1687: 黒い幕の年表(サイドパネルの popup だけ・子の節目/長い処理/段階を親の起点に直して並べるための控え)。
 import '../lib/bootTimelineBoot.js';
 import { extractLiveIdFromUrl, isNicoLiveWatchUrl, watchPageUrlsMatchForSnapshot } from '../lib/broadcastUrl.js';
-import { installViewerBehaviorBoardFromStorage, noteVideoPageTabForSidePanel, pulseVideoPageTabForSidePanel } from './viewerBehaviorBoardPaint.js';
+import { installViewerBehaviorBoardFromStorage, noteVideoPageTabForSidePanel, pulseVideoPageTabForSidePanel, videoPageIdentityForSidePanel } from './viewerBehaviorBoardPaint.js';
+import { marketingExportLidForPanel } from '../lib/niconico/nicoVideoMarketingSource.js';
 import { shouldSkipMirrorForLiveId } from '../lib/passiveMirrorLiveIdGuard.js';
 import { resolveOfficialPoints } from '../lib/resolveOfficialPoints.js';
 // v0.1.1057: HTMLレポート組み立てクラスタを popup/report/ へ切り出し(max-linesラチェット対応・挙動不変)。
@@ -19870,9 +19871,7 @@ async function initPopup() {
     // v0.1.527: ボタンを lv 判明時点で早期有効化したため、devMonitor パネルの params が
     //   まだ未確定（lastDevMonitorPanelParams=null）でクリックされ得る。その場合は保存ボタンが
     //   持つ liveId を使う（マーケ集計は liveId から storage を読み直すため prm は liveId だけ必要）。
-    const lid = String(
-      /** @type {any} */ (prm)?.liveId || $('exportJson')?.dataset.liveId || ''
-    ).trim().toLowerCase();
+    const lid = marketingExportLidForPanel(/** @type {any} */ (prm)?.liveId, $('exportJson')?.dataset.liveId, videoPageIdentityForSidePanel()); // v0.1.2288: ニコ動の動画はその動画ID
     if (!lid) {
       if (stEl) stEl.textContent = 'liveId なし';
       return;

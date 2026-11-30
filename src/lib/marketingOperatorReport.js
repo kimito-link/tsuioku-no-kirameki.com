@@ -18,7 +18,7 @@ import {
   estimateNiconicoGiftSpendJpy,
   STREAMER_TAKE_HOME_PLATFORMS,
 } from './estimatedViewerSpend.js';
-import { marketingViewFor } from './platform/marketingPlatformPlan.js';
+import { marketingViewFor, videoPageWordFor } from './platform/marketingPlatformPlan.js';
 import { isTwLogin } from './twitch/twIrcParse.js';
 import { isKickSlug } from './kick/kickChatParse.js';
 
@@ -200,9 +200,12 @@ export function operatorKindLabel(platformId, contentKind) {
   return '配信';
 }
 
-/** @param {unknown} platformId */
+/**
+ * v0.1.2287: 動画のページは、そのサービスの公式の呼び方(videoPageWordFor: ツイキャスは「録画」・Kick は「VOD」等)。
+ * @param {unknown} platformId
+ */
 export function operatorProgramWord(platformId, contentKind) {
-  if (contentKind === 'video') return '動画';
+  if (contentKind === 'video') return videoPageWordFor(String(platformId || ''));
   const view = marketingViewFor(platformId);
   return view?.programWord || '配信';
 }

@@ -1,0 +1,229 @@
+/**
+ * 【層】L0 判定層(純粋関数・I/O禁止)
+ * 【この箱に入るもの】マーケHTML(マーケ分析レポート)に足す「動画・録画ページの章」(公式の数字・気持ちの分布・代表のコメント)
+ * 【この箱に入らないもの】fetch / storage / DOM / chrome.* / 新しい Observer / タイマー / 外部 AI
+ * 【書けるstorageキー】なし
+ * 【正本宣言】動画・録画のマーケHTML で「そのサービスの公式の数字を全部並べる」「気持ち8種類の分布を出す」はこのファイル。
+ *   項目の正本は VIDEO_OFFICIAL_CONCEPTS(videoOfficialMetrics.js)、気持ちの辞書は commentEmotionHeatmap.js(新しい辞書を作らない)。
+ *
+ * v0.1.2287(動画・録画ページで取れたコメント・気持ち・公式の数字を、マーケHTML にも抜けなく出す):
+ *   ・ライブ(contentKind が動画・録画でない)では必ず '' を返す(ライブのマーケHTML を1バイトも変えない)。
+ *   ・読めていない項目は消さずに「未取得」(取り込み計器と同じ言い方)。0件と未取得を混ぜない。
+ *   ・このサービスに無い項目(missingConcept)は表に出さない。
+ */
+
+import { escapeHtml } from '../htmlEscape.js';
+import {
+  OFFICIAL_METRIC_EXTRA_KEYS,
+  OFFICIAL_METRIC_KEYS,
+  OFFICIAL_METRIC_LABELS,
+  OFFICIAL_METRIC_UNITS,
+  VIDEO_OFFICIAL_CONCEPTS,
+  VIDEO_OFFICIAL_EXTRA_CONCEPTS,
+  officialMetricsFromFacts,
+} from '../videoWatch/videoOfficialMetrics.js';
+import { videoMetricCount } from '../videoWatch/videoFacts.js';
+import { VIDEO_ROWS_CAP } from '../videoWatch/videoCommentRows.js';
+import {
+  EMOTION_KINDS,
+  classifyCommentEmotion,
+  emotionMetaOf,
+  scoreToHeatColor,
+  summarizeVenueMood,
+} from '../commentEmotionHeatmap.js';
+import { describeCaptureDrop } from '../pageCaptureGauge.js';
+import { resolveOperatorContentKind } from '../marketingOperatorReport.js';
+import { videoPageWordFor } from './marketingPlatformPlan.js';
+
+/** 章の id(目次と同じ)。 */
+export const VIDEO_CHAPTER_ID = 'mkt-video-page';
+/** 動画のカードに残る本文の上限(videoCommentRows.js の正本)。注記にだけ使う。 */
+export const VIDEO_ROWS_STORED_MAX = VIDEO_ROWS_CAP;
+/** 気持ちごとの代表のコメントは1件ずつ。長い本文は切る。 */
+const SAMPLE_TEXT_MAX = 120;
+
+/**
+ * 動画・録画のページか(resolveOperatorContentKind の決まり: video と live_replay は動画側)。
+ *   印が無い・ライブなら false(推測で動画にしない)。
+ * @param {unknown} contentKind
+ */
+export function isVideoReportKind(contentKind) {
+  const raw = String(contentKind || '').trim();
+  if (!raw) return false;
+  return resolveOperatorContentKind({ contentKind: raw }) === 'video';
+}
+
+/**
+ * そのサービスの公式の数字を、VIDEO_OFFICIAL_CONCEPTS にある項目は全部、extras は読めたものだけ並べる。
+ * @param {unknown} platformId
+ * @param {any} facts  platformFacts か動画のカードの facts(どちらの名前でも読む)
+ * @returns {Array<{ key: string, label: string, value: number | null, state: 'ok' | 'unread', text: string }>}
+ */
+export function videoOfficialMetricRows(platformId, facts) {
+  const platform = String(platformId || '').trim();
+  const concepts = VIDEO_OFFICIAL_CONCEPTS[platform] || null;
+  const f = facts && typeof facts === 'object' ? facts : {};
+  const official = officialMetricsFromFacts(
+    {
+      ...f,
+      // 動画のカードの facts の名前(likes / hype / bookmarks / gifts / commentTotal)も読む
+      likeCount: f.likeCount ?? f.likes,
+      hypeCount: f.hypeCount ?? f.hype,
+      bookmarkCount: f.bookmarkCount ?? f.bookmarks,
+      giftCount: f.giftCount ?? f.gifts,
+      adCount: f.adCount ?? f.ads,
+      commentCount: f.commentCount ?? f.commentTotal,
+    },
+    { platform, contentKind: 'video' },
+  );
+  /** @type {Array<{ key: string, label: string, value: number | null, state: 'ok' | 'unread', text: string }>} */
+  const rows = [];
+  for (const key of OFFICIAL_METRIC_KEYS) {
+    // サービスが分からないときは、読めた数だけ(無い項目を「未取得」と書かない)
+    const m = /** @type {any} */ (official)[key];
+    if (!m || m.state === 'missingConcept') continue;
+    if (concepts ? concepts[key] !== true : m.state !== 'ok') continue;
+    rows.push(metricRow(key, m.state === 'ok' ? m.value : null));
+  }
+  const extras = official.extras && typeof official.extras === 'object' ? official.extras : {};
+  const extraConcepts = VIDEO_OFFICIAL_EXTRA_CONCEPTS[platform] || null;
+  for (const key of OFFICIAL_METRIC_EXTRA_KEYS) {
+    const n = videoMetricCount(/** @type {any} */ (extras)[key] ?? f[key]);
+    // 項目のあるサービス(ツイキャスのアイテム・お茶爆)は、読めなくても「未取得」で出す。ほかは読めたときだけ
+    if (n != null || (extraConcepts && extraConcepts[key] === true)) rows.push(metricRow(key, n));
+  }
+  return rows;
+}
+
+/**
+ * @param {string} key
+ * @param {number | null} value
+ * @returns {{ key: string, label: string, value: number | null, state: 'ok' | 'unread', text: string }}
+ */
+function metricRow(key, value) {
+  const label = String(/** @type {any} */ (OFFICIAL_METRIC_LABELS)[key] || key);
+  if (value == null) {
+    // 取り込み計器(pageCaptureGauge.js)と同じ言い方(ページの数も取れた数も無い=「未取得」)
+    return { key, label, value: null, state: /** @type {const} */ ('unread'), text: describeCaptureDrop(label, null, 0, null).drop };
+  }
+  const unit = String(/** @type {any} */ (OFFICIAL_METRIC_UNITS)[key] || '');
+  return { key, label, value, state: /** @type {const} */ ('ok'), text: `${value.toLocaleString('ja-JP')}${unit ? ` ${unit}` : ''}` };
+}
+
+/** @param {any} row @returns {string} */
+function commentText(row) {
+  if (!row || typeof row !== 'object') return '';
+  return String(row.text ?? row.body ?? '').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * コメントの本文を、既存の辞書(classifyCommentEmotion / summarizeVenueMood)で8種類に数える。
+ *   本文の無い行は数えない。合計は「本文のあるコメント」の件数と同じ。
+ * @param {readonly any[]} comments
+ */
+export function videoEmotionDistribution(comments) {
+  const list = Array.isArray(comments) ? comments : [];
+  /** @type {Array<{ kind: string, score: number, text: string }>} */
+  const items = [];
+  for (const row of list) {
+    const text = commentText(row);
+    if (!text) continue;
+    const e = classifyCommentEmotion(text);
+    items.push({ kind: e.kind, score: e.score, text });
+  }
+  const mood = summarizeVenueMood(items);
+  /** @type {Record<string, string>} */
+  const sample = {};
+  // 新しいものから見て、気持ちごとに最初の1件(コメントは古い順に並んでいる前提・逆から見る)
+  for (let i = items.length - 1; i >= 0; i -= 1) {
+    const it = items[i];
+    if (!sample[it.kind]) sample[it.kind] = it.text;
+  }
+  const kinds = EMOTION_KINDS.map((kind) => {
+    const count = /** @type {any} */ (mood.counts)[kind] || 0;
+    return {
+      kind,
+      label: emotionMetaOf(kind).label,
+      count,
+      ratio: mood.total > 0 ? count / mood.total : 0,
+      sample: sample[kind] || '',
+    };
+  });
+  return { total: mood.total, summaryLabel: mood.summaryLabel, kinds };
+}
+
+/** @param {number} ratio */
+function percentText(ratio) {
+  return `${Math.round(ratio * 1000) / 10}%`;
+}
+
+/** @param {string} text */
+function clip(text) {
+  return text.length > SAMPLE_TEXT_MAX ? `${text.slice(0, SAMPLE_TEXT_MAX)}…` : text;
+}
+
+/**
+ * 章の目次の名前(動画・録画でなければ '')。
+ * @param {{ platformId?: unknown, contentKind?: unknown }} input
+ */
+export function videoChapterTocLabel(input) {
+  if (!isVideoReportKind(input?.contentKind)) return '';
+  return `この${videoPageWordFor(String(input?.platformId || ''))}の公式の数字と気持ち`;
+}
+
+/**
+ * 動画・録画ページの章の HTML。ライブなら必ず ''。
+ * @param {{
+ *   platformId?: unknown,
+ *   contentKind?: unknown,
+ *   facts?: any,
+ *   comments?: readonly any[],
+ * }} input
+ * @returns {string}
+ */
+export function sectionVideoPageChapterHtml(input) {
+  const src = input && typeof input === 'object' ? input : {};
+  if (!isVideoReportKind(src.contentKind)) return '';
+  const platform = String(src.platformId || '').trim();
+  const word = videoPageWordFor(platform);
+  const rows = videoOfficialMetricRows(platform, src.facts);
+  const dist = videoEmotionDistribution(src.comments || []);
+
+  const metricsHtml = rows.length
+    ? `<div class="mkt-table-scroll"><table class="mkt-rank"><thead><tr><th>項目</th><th>ページの公式の数</th></tr></thead><tbody>${rows
+      .map((r) => `<tr><th>${escapeHtml(r.label)}</th><td>${escapeHtml(r.text)}</td></tr>`)
+      .join('')}</tbody></table></div>`
+    : '<p class="mkt-note">ページの公式の数は、まだ読めていません。</p>';
+  // お茶爆はアイテムの内訳(tcItemTally.js の決まり)。両方あるときだけ一言添える
+  const teaNote = rows.some((r) => r.key === 'teaBombs') && rows.some((r) => r.key === 'items')
+    ? '<p class="mkt-note">お茶爆はアイテムの一部です（アイテムの件数に含まれています）。</p>'
+    : '';
+
+  const emotionHtml = dist.total > 0
+    ? `<p class="mkt-note">本文のあるコメント ${dist.total.toLocaleString('ja-JP')} 件を、決まった言葉と絵文字だけで8種類に分けました（${escapeHtml(dist.summaryLabel)}）。</p>
+<div class="mkt-table-scroll"><table class="mkt-rank"><thead><tr><th>気持ち</th><th>件数</th><th>割合</th></tr></thead><tbody>${dist.kinds
+      .map((k) => {
+        const { color, light } = scoreToHeatColor(emotionMetaOf(k.kind).baseScore);
+        const ink = light ? '#3a2a10' : '#fff';
+        return `<tr><th><span style="display:inline-block;min-width:1.4em;padding:0 .3em;border-radius:.4em;text-align:center;background:${color};color:${ink}">${escapeHtml(emotionMetaOf(k.kind).icon)}</span> ${escapeHtml(k.label)}</th><td>${k.count.toLocaleString('ja-JP')} 件</td><td>${escapeHtml(percentText(k.ratio))}</td></tr>`;
+      })
+      .join('')}</tbody></table></div>`
+    : '<p class="mkt-note">本文のあるコメントが、まだ記録にありません。</p>';
+
+  const samples = dist.kinds.filter((k) => k.sample);
+  const samplesHtml = samples.length
+    ? `<h3>気持ちごとの代表のコメント（新しいものから1件ずつ）</h3>
+<ul class="mkt-list">${samples.map((k) => `<li><strong>${escapeHtml(k.label)}</strong>：${escapeHtml(clip(k.sample))}</li>`).join('')}</ul>`
+    : '';
+
+  return `<section class="mkt-section" id="${VIDEO_CHAPTER_ID}">
+<h2>${escapeHtml(`この${word}の公式の数字と気持ち`)}</h2>
+<p class="mkt-note">${escapeHtml(`${word}のページに出ていた公式の数と、このPCの記録にあるコメントの本文だけです。読めていない項目は「未取得」と書いています。`)}</p>
+<h3>ページの公式の数</h3>
+${metricsHtml}
+${teaNote}<h3>コメントの気持ちの分布</h3>
+${emotionHtml}
+${samplesHtml}
+<p class="mkt-note">${escapeHtml(`${word}のページから残るコメントの本文は、直近 ${VIDEO_ROWS_STORED_MAX} 件までです。`)}</p>
+</section>`;
+}

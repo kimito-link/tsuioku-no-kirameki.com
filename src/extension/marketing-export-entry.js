@@ -44,6 +44,7 @@ import {
   KEY_ANONYMOUS_IDENTICON_ENABLED,
   KEY_USER_COMMENT_PROFILE_CACHE,
   KEY_MARKETING_EXPORT_MASK_LABELS,
+  KEY_NICO_VIDEO_WATCH_CARD,
   normalizeMarketingExportMaskLabels
 } from '../lib/storageKeys.js';
 import { giftHistoryThrowsStorageKey } from '../lib/kokenGiftHistoryApi.js';
@@ -59,6 +60,8 @@ import { HTML_REPORT_HEAVY_COMMENT_THRESHOLD } from '../lib/reportCommentsTableS
 import { openBroadcastSessionSummaryDb, listBroadcastSessionSummaryForLive } from '../lib/broadcastSessionSummaryDb.js';
 import { listRecentUniqueBroadcastLiveIds } from '../lib/recentBroadcastLiveIds.js';
 import { marketingViewFor } from '../lib/platform/marketingPlatformPlan.js';
+import { isVideoReportKind } from '../lib/platform/marketingVideoChapter.js';
+import { isNicoVideoMarketingId, nicoVideoExportCommentsFromCard, nicoVideoExportSnapshotFromCard } from '../lib/niconico/nicoVideoMarketingSource.js';
 import { ytLvMetaForLv } from '../lib/youtube/ytLvKeyBridge.js';
 import { eventScoreRankingStorageKey } from '../lib/eventScoreRankingRelay.js';
 import { buildEventRankingReportModel } from '../lib/eventRankingReportModel.js';
@@ -697,6 +700,19 @@ async function runExport(lid) {
   } catch {
     snapshot = null;
   }
+  // v0.1.2288: ニコ動の動画(sm/so/nm)は watch のスナップショットも記録の行も無い。横の欄が保存した動画のカード
+  //   (nls_nico_video_watch_card_v1)から、公式の数とコメントの行を作る(nicoVideoMarketingSource.js)。関所はこの前で済んでいる。
+  /** @type {any} */
+  let nicoVideoCardWrap = null;
+  if (isNicoVideoMarketingId(lid)) {
+    try {
+      const bag = /** @type {Record<string, any>} */ (await chrome.storage.local.get(KEY_NICO_VIDEO_WATCH_CARD));
+      nicoVideoCardWrap = bag?.[KEY_NICO_VIDEO_WATCH_CARD] || null;
+    } catch {
+      nicoVideoCardWrap = null;
+    }
+    if (!snapshot) snapshot = /** @type {WatchMetaSnapshot|null} */ (/** @type {unknown} */ (nicoVideoExportSnapshotFromCard(nicoVideoCardWrap, lid)));
+  }
 
   const mktProf = createExportStageProfiler();
   setWaitStageText('分析中… (1/3) データ取得', 10);
@@ -724,6 +740,10 @@ async function runExport(lid) {
         30_000,
         'marketing_storage_timeout'
       );
+    }
+    if (nicoVideoCardWrap && (!Array.isArray(commentsRaw) || commentsRaw.length === 0)) {
+      const fromCard = nicoVideoExportCommentsFromCard(nicoVideoCardWrap, lid);
+      if (fromCard.length) commentsRaw = fromCard;
     }
     /** @type {Record<string, any>} */
     let data = {};
@@ -776,6 +796,11 @@ async function runExport(lid) {
             : {}),
           ...(loadedFromPage ? { loadedCommentCount: loadedFromPage } : {}),
         }
+      : null;
+    // v0.1.2287: 動画・録画のときだけ、ページの公式の数(高評価・ハイプ・マイリスト・ギフト・シェア・サポーター 等)を
+    //   捨てずに動画の章(marketingVideoChapter.js)へ渡す。ライブでは null(ライブのマーケHTML は変えない)。
+    const videoReportForMkt = facts && typeof facts === 'object' && isVideoReportKind(facts.contentKind)
+      ? { platformId: platformHint || String(/** @type {{ platform?: string }} */ (facts).platform || '').trim() || 'niconico', contentKind: String(facts.contentKind), facts: { ...facts } }
       : null;
     setWaitStageText('分析中… (2/3) 集計・画像準備', 35);
     await yieldToBrowserPaint();
@@ -950,6 +975,7 @@ async function runExport(lid) {
       htmlReportHtml,
       ...(marketingView ? { platform: marketingView.id, pageCount: marketingPageCount, pageFacts: marketingPageFacts } : (marketingPageFacts ? { pageFacts: marketingPageFacts } : {})),
       programStartAtMs: Number(snapshot?.programStartAtMs || snapshot?.startAtMs) || undefined,
+      ...(videoReportForMkt ? { videoReport: videoReportForMkt } : {}),
       followerSamples,
       maskShareLabels: maskShareLabels,
       anonymousIdenticonResolver: getCachedAnonymousIdenticonDataUrl,

@@ -807,7 +807,7 @@
   - `app/supporter.html`
   - `app/referral-passthrough.js`
   - `tsuioku-no-kirameki/tokushoho.html`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 65</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 67</summary>
 
 - `extension-youtube/marketing-export-guard.js` — マーケ分析タブ(marketing-export.html)の「何があっても開く」保険。
 - `extension-youtube/marketing-export.js` — ニコ生版 marketing-export-entry.js(本物)+ YouTube の記録を読む入口のバンドル
@@ -849,10 +849,12 @@
 - `src/lib/mediaKitHtml.js` — 追憶メディアキットの共有用 single-file HTML。
 - `src/lib/mediaKitStats.js` — 追憶メディアキット向けの期間集計。
 - `src/lib/newVsRepeatBasis.js` — マーケレポートの「新規 vs 常連」を出してよいか判定する純関数(2026-10-20)。
+- `src/lib/niconico/nicoVideoMarketingSource.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/northStarFallbackHtml.js` — v0.1.241: 北極星「鏡のように貼り付け」レーンの fallback HTML 生成。
 - `src/lib/panelMetricsExport.js` — パネル向け速報メトリクス（content メモリ → popup 直結、storage バイパス）。
 - `src/lib/platform/marketingPlatformChapters.js` — ニコ生以外のマーケHTMLに足す章。見た目のクラスは既存の mkt-* を使う。
 - `src/lib/platform/marketingPlatformPlan.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/platform/marketingVideoChapter.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/reportCommentsCsv.js` — 保存コメント配列を「Excel / LibreOffice / Google Sheets で安全に開ける CSV」に変換する純関数。
 - `src/lib/reportCommentsTableSection.js` — HTML レポート「保存コメント一覧」セクション。
 - `src/lib/reportFriendlyMetaRowsHtml.js` — v0.1.635: HTML レポートの「やさしいメタ情報」テーブル行ビルダ + ラベル変換（純ロジック）。
@@ -1278,7 +1280,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 398</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 399</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1613,6 +1615,7 @@
 - `src/lib/trackedImports.js` — 「コミットし忘れた新規ファイルを import しているソース」を検出する純ロジック(2026-07-06)。
 - `src/lib/trailingPublisher.js` — 「先に1回・間引いた分は最後に1回」書く小さな仕組み(DOM も chrome API も触らない)。
 - `src/lib/trimMap.js` — Map のサイズを max 以下に制限し、先頭（最古挿入順）から削除する。
+- `src/lib/twitcasting/tcItemTally.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/twitch/twHermes.js` — twitch.tv のページ自身が使う通知の口(Hermes)の1通を読む(純関数)
 - `src/lib/twitchVodReplayParser.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/unknownVsAbsent.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1685,7 +1688,8 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (7版)
+### 💾 記録件数 (8版)
+- `v0.1.2289` 2026-11-30 — 動画レポートとニコ動入口・お茶爆を出す
 - `v0.1.2288` 2026-11-30 — タイムシフトの本文と気持ちを振り返る
 - `v0.1.2282` 2026-11-29 — ツイキャスの録画とKickの録画で、本文と返信先を読む
 - `v0.1.2276` 2026-11-29 — 計器に出ている気持ちの色を通す
@@ -1694,13 +1698,15 @@
 - `v0.1.2273` 2026-11-29 — 動画コメントの本文と顔の並びを直す
 - `v0.1.2271` 2026-11-29 — 会場の動画の席を、ライブ切替と同名の人で正しく
 
-### 📥 コメント取得 (4版)
+### 📥 コメント取得 (5版)
+- `v0.1.2289` 2026-11-30 — 動画レポートとニコ動入口・お茶爆を出す
 - `v0.1.2288` 2026-11-30 — タイムシフトの本文と気持ちを振り返る
 - `v0.1.2285` 2026-11-30 — 録画の公式指標と入口を広げる
 - `v0.1.2277` 2026-11-29 — 計器の未取得と0件と無いを分ける
 - `v0.1.2275` 2026-11-29 — 計器の取り違えと見出し人数を直す
 
 ### 🏟 会場・席 (18版)
+- `v0.1.2289` 2026-11-30 — 動画レポートとニコ動入口・お茶爆を出す
 - `v0.1.2288` 2026-11-30 — タイムシフトの本文と気持ちを振り返る
 - `v0.1.2285` 2026-11-30 — 録画の公式指標と入口を広げる
 - `v0.1.2284` 2026-11-30 — ニコ動のいいねとマイリストを出す
@@ -1718,7 +1724,6 @@
 - `v0.1.2272` 2026-11-29 — コメントの下に返信先・👍・ギフトを小さく
 - `v0.1.2271` 2026-11-29 — 会場の動画の席を、ライブ切替と同名の人で正しく
 - `v0.1.2270` 2026-11-29 — 会場モードの動画で、全員の吹き出しを最初から出す
-- `v0.1.2268` 2026-11-28 — 会場の席の札に、ニコ生以外では内部の番号とニコニコのリンクを出さない
 
 ### 🎈 吹き出し (5版)
 - `v0.1.2282` 2026-11-29 — ツイキャスの録画とKickの録画で、本文と返信先を読む
@@ -1727,7 +1732,8 @@
 - `v0.1.2271` 2026-11-29 — 会場の動画の席を、ライブ切替と同名の人で正しく
 - `v0.1.2270` 2026-11-29 — 会場モードの動画で、全員の吹き出しを最初から出す
 
-### 🎁 ギフト (8版)
+### 🎁 ギフト (9版)
+- `v0.1.2289` 2026-11-30 — 動画レポートとニコ動入口・お茶爆を出す
 - `v0.1.2288` 2026-11-30 — タイムシフトの本文と気持ちを振り返る
 - `v0.1.2285` 2026-11-30 — 録画の公式指標と入口を広げる
 - `v0.1.2280` 2026-11-29 — Twitchの録画をYouTube動画にそろえる

@@ -20,6 +20,7 @@
 import { videoMetricCount } from './videoFacts.js';
 import { parseTcMovieCommentDoc, parseTcSupporterDoc, readTcPageInfo } from '../twitcasting/tcPageInfo.js';
 import { safeTcImageUrl } from '../twitcasting/tcParse.js';
+import { tcItemTally } from '../twitcasting/tcItemTally.js';
 import { safeTtImageUrl } from '../tiktok/ttParse.js';
 import { kickSlugOfName } from '../kick/kickChatParse.js';
 import { vodHandleOfId } from './vodHandle.js';
@@ -622,14 +623,14 @@ function readTwitcasting(doc, user) {
   const facts = {};
   if (info.stats && Number.isFinite(Number(info.stats.commentTotal))) facts.commentTotal = Number(info.stats.commentTotal);
   if (pageSignals.gifts > 0) facts.gifts = pageSignals.gifts;
-  const teaBombs = tcRows.filter((r) => r.teaBomb).length;
-  const items = tcRows.filter((r) => r.hasGift).length;
+  // v0.1.2288: 数え方の決まり(お茶爆はアイテムの内訳・画面の一覧は一部なので 0 は「未取得」)は tcItemTally.js
+  const tally = tcItemTally(tcRows, { complete: false });
   const supporterDoc = doc ? parseTcSupporterDoc(doc) : { rows: /** @type {any[]} */ ([]) };
   const supporters = Array.isArray(supporterDoc?.rows) ? supporterDoc.rows.length : 0;
   /** @type {Record<string, unknown>} */
   const extras = {};
-  if (items) extras.items = items;
-  if (teaBombs) extras.teaBombs = teaBombs;
+  if (tally.items.state === 'ok') extras.items = tally.items.value;
+  if (tally.teaBombs.state === 'ok') extras.teaBombs = tally.teaBombs.value;
   if (supporters) extras.supporters = supporters;
   if (Object.keys(extras).length) facts.extras = extras;
   return {

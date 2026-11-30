@@ -700,11 +700,16 @@ test.describe('lp-preview', () => {
   test('対応10サービス・信頼・料金: #supported-platforms / #trust-privacy / #supporter-pricing が390幅ではみ出さずタブが切り替わる', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${lpHref}#supported-platforms`, { waitUntil: 'domcontentloaded' });
+    // html{scroll-behavior:smooth} とハッシュ移動が競合すると、タブが「安定しない／画面外」になりクリックが落ちる。
+    // 0.1.2289 で「この版で変わったこと」が長くなったあとに再現したので、この試験だけ滑らかスクロールを止める。
+    await page.addStyleTag({ content: 'html { scroll-behavior: auto !important; }' });
 
     const pf = page.locator('#supported-platforms');
     await expect(pf).toBeVisible();
     await expect(pf.locator('[data-pf-tab]')).toHaveCount(10);
-    await pf.locator('[data-pf-tab="abema"]').click();
+    const abemaTab = pf.locator('[data-pf-tab="abema"]');
+    await abemaTab.scrollIntoViewIfNeeded();
+    await abemaTab.click();
     await expect(pf.locator('#pf-panel-abema')).toBeVisible();
     await expect(pf.locator('#pf-panel-abema')).toContainText(/視聴数/);
     await expect(pf.locator('#pf-panel-niconico')).toBeHidden();
