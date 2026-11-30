@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 16 / 1429 件
+## ⚠️ 役割コメントが無いソース 16 / 1433 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -796,7 +796,7 @@
   - `yt-marketing-export.html`
   - `yt-sidepanel.html`
   - `yt-venue.html`
-- 📁 **extension-youtube/** (162)
+- 📁 **extension-youtube/** (164)
   - 📁 **data/** (1)
     - `ouen-banner.json`
   - 📁 **images/** (72)
@@ -920,7 +920,7 @@
     - `effect-rank-up.mp3`
     - `voice-complete.mp3`
     - `voice-watch.mp3`
-  - 📁 **src/** (33)
+  - 📁 **src/** (35)
     - `ab-content-entry.js` — ABEMA の放送ページで、ページが受け取ったコメントを記録に渡す入口。
     - `ab-main-entry.js` — ABEMA のページ自身の世界(MAIN)で動く小さな写し役。
     - `background-entry.js` — YouTube Live コメントの IndexedDB 全件記録・配信要約・Offscreen 読み上げ管理 Service Worker
@@ -944,7 +944,7 @@
     - `tt-main-entry.js` — TikTok のページ自身の世界(MAIN)で動く小さな写し役(council/tiktok-support-PLAN.md)。
     - `tw-content-entry.js` — Twitch の視聴ページ(www.twitch.tv/<チャンネル>)で、チャットを読んで記録に渡す入口。
     - `venue-inline-entry.js` — ニコ生版の視聴ページの「🏟 会場モード」(content-entry.js が呼ぶ mountVenueBarButton)を、
-    - `venue-nico-entry.js` — ニコ生版の会場モード(本物 venue-entry.js)を YouTube の記録で動かす入口。
+    - `venue-nico-entry.js` — ニコ生版の会場モード(本物 venueBar.js の mountVenueStandalone)を YouTube の記録で動かす入口。
     - `ww-content-entry.js` — ふわっちの視聴ページ(whowatch.tv/viewer/<配信の番号>)で、配信とコメントを読んで記録に渡す入口。
     - `ytDefaultIcon.js` — YouTube の「最初からの文字アイコン」(色付きの丸に1文字)を画像から見分ける。
     - `ytEventStanding.js` — global document, setTimeout, clearTimeout, fetch
@@ -954,6 +954,8 @@
     - `ytMergedIsolationBoot.js` — 本体に同梱した YouTube 版の画面・視聴ページの入口で、いちばん先に動く仕切り。
     - `ytNicoShim.js` — ニコ生版のサイドパネル(本物の popup-entry.js)を、YouTube の記録で動かすための「入口の差し替え」。
     - `ytVenueOverlayPrep.js` — 会場(venue.html)を YouTube の視聴ページの上に重ねて開くときの下ごしらえ。
+    - `ytVenueStandaloneSources.js` — 別窓の会場(yt-venue.html?lv=疑似lv)へ渡す、動画の席の材料と数字の帯の材料。
+    - `ytVenueVideoFallback.js` — 別窓の会場の真ん中(映像の枠)に置く、YouTube の埋め込みの代わり。
   - `background.js` — YouTube Live コメントのローカル記録・読み上げキュー管理バンドル
   - `cloak-failsafe.js` — ⚠️ 役割コメント無し
   - `comeview.html`
@@ -1209,7 +1211,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (2848)
+- 📁 **src/** (2852)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1576,7 +1578,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2506)
+  - 📁 **lib/** (2510)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1792,7 +1794,7 @@
     - 📁 **whowatch/** (2)
       - `wwParse.js` — ふわっち(whowatch.tv)の配信とコメントを、YouTube 版の記録と同じ形にする(純関数)
       - `wwParse.test.js`
-    - 📁 **youtube/** (148)
+    - 📁 **youtube/** (152)
       - 📁 **fixtures/** (9)
         - 📁 **real-dom/** (9)
           - `README.md`
@@ -1809,6 +1811,8 @@
       - `pfLastStreamUrl.test.js`
       - `youtubeExportTabMatch.js` — マーケ書き出しが、今開いている YouTube タブの DOM を読んでよいか。
       - `youtubeExportTabMatch.test.js`
+      - `youtubeThumbnailUrl.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+      - `youtubeThumbnailUrl.test.js`
       - `ytActiveVideoId.js` — 「いま見ている配信」(yt_active_video_id) を書いてよいか。
       - `ytActiveVideoId.test.js`
       - `ytChannelCommenterIndex.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1916,9 +1920,11 @@
       - `ytUserLaneTiers.test.js`
       - `ytVenueBoot.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `ytVenueBoot.test.js`
+      - `ytVenueStandaloneVideo.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `ytVenueStripPlayCount2263.test.js`
       - `ytVideoCommentThreadSnapshot.js` — YouTube 動画ページのコメント欄を、呼んだ瞬間の DOM だけから読む。
       - `ytVideoCommentThreadSnapshot.test.js`
+      - `ytVideoVenueBodies2294.test.js`
       - `ytVideoWatch2234.test.js`
       - `ytVideoWatch2235.test.js`
       - `ytVideoWatchCard.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -4147,14 +4153,16 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (105)
+- 📁 **tests/** (107)
   - 📁 **contract/** (4)
     - `contentEntryFunctionBudget.test.js`
     - `layer-dependency.test.js`
     - `popupEntryFunctionBudget.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (98)
-    - 📁 **fixtures/** (2)
+  - 📁 **e2e/** (100)
+    - 📁 **fixtures/** (3)
+      - 📁 **thumb-guard/** (1)
+        - `youtube-hq.jpg`
       - 📁 **watch/** (1)
         - 📁 **lv888888888/** (1)
           - `index.html`
@@ -4232,6 +4240,7 @@
     - `sidepanel-flash-capture.spec.js`
     - `sidepanel-lane-stability-monkey.spec.js`
     - `sidepanel-stream-follow.spec.js`
+    - `sidepanel-thumbnail-platform-guard.spec.js`
     - `smoke.spec.js`
     - `snapshot-fetch-hang-resilient.spec.js`
     - `storage-banners.spec.js`

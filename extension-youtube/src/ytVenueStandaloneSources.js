@@ -1,0 +1,45 @@
+// ytVenueStandaloneSources.js — 別窓の会場(yt-venue.html?lv=疑似lv)へ渡す、動画の席の材料と数字の帯の材料。
+// v0.1.2294: 視聴ページの中の会場(venue-inline-entry.js)は getVideoBoard / getStatCardsSource を渡していたが、
+//   別窓の会場(venue-nico-entry.js → mountVenueStandalone)は何も渡していなかった。そのため YouTube の通常動画では
+//   動画の席(本文の吹き出し・気持ちの色・空気の帯)が出ず、ライブ用の段に名前と顔だけが並んでいた。
+//   読むのは保存済みの動画のカード(横の欄と同じ正本)だけ。新しい取得・タイマー・Observer・権限は無い。
+//   ライブ(動画のカードが無い・種類が live)は、今までどおり視聴タブに数字を聞く(requestWatchSnapshotViaTabs)。
+import { ytSummaryToNicoSnapshot } from './ytNicoShim.js';
+import { KEY_YT_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD } from '../../src/lib/storageKeys.js';
+import { requestWatchSnapshotViaTabs } from '../../src/lib/venueStatCardsSelf.js';
+import { videoCardWrapForPseudoLv, videoBoardOfCardWrap } from '../../src/lib/youtube/ytVenueStandaloneVideo.js';
+
+/**
+ * @param {string} lv 別窓の会場の ?lv=(疑似 lv)
+ * @returns {{ getVideoBoard: () => Promise<any>, getStatCardsSource: () => Promise<any> }}
+ */
+export function ytVenueStandaloneOptions(lv) {
+  const want = String(lv || '').trim().toLowerCase();
+  // 動画のカードの置き場は「いま見ている動画」の1つだけ。別窓を開いたまま元のタブで別の動画へ移ると、
+  //   この窓の動画のカードは置き場から消える。そのときは最後に読めたこの動画の席を出し続ける(席が空にならない)。
+  //   覚えるのはこの窓のこの動画の分だけ(別の動画の席は出さない)。
+  /** @type {any} */
+  let lastBoard = null;
+  return {
+    // 会場は種類が 'video' のときだけ呼ぶ(venueVideoGrid.js)。一度も合うカードが無ければ null=席は出さない
+    getVideoBoard: async () => {
+      const bag = await chrome.storage.local.get([KEY_YT_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD]);
+      const board = videoBoardOfCardWrap(videoCardWrapForPseudoLv([bag?.[KEY_YT_VIDEO_WATCH_CARD], bag?.[KEY_VOD_VIDEO_WATCH_CARD]], want));
+      if (board) lastBoard = board;
+      return board || lastBoard;
+    },
+    // 数字の帯: 動画のカードがあれば、視聴ページの中の会場と同じ形(ytSummaryToNicoSnapshot)。無ければ今までどおり視聴タブに聞く
+    getStatCardsSource: async () => {
+      const bag = await chrome.storage.local.get(['yt_stream_summaries', KEY_YT_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD]);
+      const wrap = videoCardWrapForPseudoLv([bag?.[KEY_YT_VIDEO_WATCH_CARD], bag?.[KEY_VOD_VIDEO_WATCH_CARD]], want);
+      const all = (bag && bag.yt_stream_summaries) || {};
+      const vid = wrap ? String(wrap.videoId || '') : '';
+      const sum = vid ? all[vid] : null;
+      // ライブ・ライブの録画は動画の材料を使わない(視聴ページの中の会場と同じ決まり)
+      if (!wrap || wrap.card?.kind !== 'video' || sum?.contentKind === 'live' || sum?.contentKind === 'live_replay' || sum?.isLive === true) {
+        return requestWatchSnapshotViaTabs(chrome, want);
+      }
+      return { snapshot: ytSummaryToNicoSnapshot(sum || { contentKind: 'video', isLive: false }, vid, '', all, wrap) };
+    },
+  };
+}
