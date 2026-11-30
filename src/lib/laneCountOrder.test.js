@@ -95,3 +95,54 @@ describe('formatLaneCountOrderLine', () => {
     expect(formatLaneCountOrderLine(st)).toContain('取り直し1回');
   });
 });
+
+describe('orderLaneCandidatesByCount freezeAfterFill (v0.1.2299: 一度並んだ顔を動かさない)', () => {
+  const run = (st, list, nowMs) => orderLaneCandidatesByCount(st, { liveId: 'lv1', candidates: list, nowMs, freezeAfterFill: true });
+  it('★60秒たっても件数が逆転しても並べ直さない', () => {
+    const st = makeLaneCountOrderState();
+    run(st, [c('a:x', 1), c('a:y', 5)], T0);
+    const r = run(st, [c('a:x', 99), c('a:y', 5)], T0 + LANE_COUNT_REORDER_MIN_GAP_MS * 10);
+    expect(uids(r)).toEqual(['a:y', 'a:x']);
+    expect(st.reorders).toBe(1);
+  });
+  it('★新しく来た人は末尾に足す(10分たっても途中に入らない)', () => {
+    const st = makeLaneCountOrderState();
+    run(st, [c('a:x', 1), c('a:y', 5), c('a:z', 3)], T0);
+    run(st, [c('a:x', 1), c('a:y', 5), c('a:z', 3), c('a:n', 50)], T0 + 1000);
+    const r = run(st, [c('a:n', 80), c('a:x', 9), c('a:y', 5), c('a:z', 3)], T0 + 600_000);
+    expect(uids(r)).toEqual(['a:y', 'a:z', 'a:x', 'a:n']);
+  });
+  it('★段が変わった人は、新しい段の末尾へ移る(段の中の他の人は動かない)', () => {
+    const st = makeLaneCountOrderState();
+    run(st, [c('a:g1', 1, 3), c('a:g2', 1, 3), c('a:x', 9, 1), c('a:y', 5, 1)], T0);
+    const r = run(st, [c('a:g1', 1, 3), c('a:g2', 1, 3), c('a:x', 9, 3), c('a:y', 5, 1)], T0 + 1000);
+    expect(uids(r)).toEqual(['a:g1', 'a:g2', 'a:x', 'a:y']);
+    expect(st.moved).toBe(1);
+    // 段が変わらない回は、そのまま
+    expect(uids(run(st, [c('a:y', 5, 1), c('a:x', 9, 3), c('a:g2', 1, 3), c('a:g1', 1, 3)], T0 + 2000))).toEqual(['a:g1', 'a:g2', 'a:x', 'a:y']);
+    expect(st.moved).toBe(1);
+  });
+  it('★配信が変わったら作り直す', () => {
+    const st = makeLaneCountOrderState();
+    run(st, [c('a:x', 1), c('a:y', 5)], T0);
+    const r = orderLaneCandidatesByCount(st, { liveId: 'lv2', candidates: [c('a:x', 9), c('a:y', 5)], nowMs: T0 + 1, freezeAfterFill: true });
+    expect(uids(r)).toEqual(['a:x', 'a:y']);
+  });
+});
+
+describe('freezeAfterFill v0.1.2300: いなくなって戻った人は末尾・後から大勢来ても並べ直さない', () => {
+  const run = (st, list, nowMs) => orderLaneCandidatesByCount(st, { liveId: 'lv1', candidates: list, nowMs, freezeAfterFill: true });
+  it('★一度いなくなった人が戻ってきたら、元の位置でなく末尾に足す', () => {
+    const st = makeLaneCountOrderState();
+    run(st, [c('a:a', 9), c('a:b', 5), c('a:c', 3)], T0);
+    run(st, [c('a:b', 5), c('a:c', 3)], T0 + 30_000);
+    expect(uids(run(st, [c('a:a', 9), c('a:b', 5), c('a:c', 3)], T0 + 60_000))).toEqual(['a:b', 'a:c', 'a:a']);
+  });
+  it('★最初の15秒を過ぎたら、今いる人数より多く一度に来ても並べ直さない', () => {
+    const st = makeLaneCountOrderState();
+    run(st, [c('a:s1', 1), c('a:s2', 2)], T0);
+    const r = run(st, [c('a:s1', 1), c('a:s2', 2), c('a:b1', 50), c('a:b2', 40), c('a:b3', 30)], T0 + 20_000);
+    expect(r.reordered).toBe(false);
+    expect(uids(r).slice(0, 2)).toEqual(['a:s2', 'a:s1']);
+  });
+});
