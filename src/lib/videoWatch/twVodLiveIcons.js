@@ -3,7 +3,8 @@ import { kickSlugOfName } from '../kick/kickChatParse.js';
 /**
  * v0.1.2253: Twitch の録画チャットには顔の画像が無い(実測 DOM)。ライブの Twitch でこの PC が覚えた顔
  *   (tw-content-entry.js が login ごとに storage の yt_tw_icons に置いたもの)を、録画の同じ login の人に使う。
- *   通信はしない。覚えていない人は今までどおり(横の欄がその人ごとのゆっくり顔を出す)。
+ *   覚えていない人は今までどおりゆっくり顔。通信はこの関数には無い。
+ * v0.1.2299: 未キャッシュの login は twUsersIconLookup.js が、ライブと同じ公開の顔取得で yt_tw_icons に足す。
  */
 export const TW_LIVE_ICONS_KEY = 'yt_tw_icons';
 /** v0.1.2260: ライブの Kick が slug ごとに置く顔(kick-content-entry.js)。録画の Kick も同じ形で引く */
