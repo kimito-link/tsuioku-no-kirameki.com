@@ -2,6 +2,7 @@
 /* global window, chrome, document, performance, URL, Blob, fetch, setTimeout */
 
 import { ytCommentSendReasonText } from '../../src/lib/youtube/ytCommentSendReason.js';
+import { platformOfStreamKey } from '../../src/lib/platform/streamPlatform.js';
 import { formatNumberJa, safeHttpUrl } from '../../src/lib/htmlText.js';
 import { anonymousIdenticonDataUrl } from '../../src/lib/anonymousIdenticon.js';
 import { VOICEVOX_BASE_URL } from '../../src/lib/voicevoxClient.js';
@@ -1138,7 +1139,7 @@ function bindComposeAndExportEvents() {
     } else {
       const reason = String(res?.reason || '');
       setComposeStatus(
-        ytCommentSendReasonText(reason, String(res?.note || '')) || `送信できませんでした（${reason || '理由不明'}）`,
+        ytCommentSendReasonText(reason, String(res?.note || ''), platformOfStreamKey(selectedVideoId)?.id || '') || `送信できませんでした（${reason || '理由不明'}）`,
         'error',
       );
     }

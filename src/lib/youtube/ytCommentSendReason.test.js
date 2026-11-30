@@ -13,4 +13,12 @@ describe('YouTube へ送れなかった理由の日本語', () => {
     expect(t).not.toContain('ログイン');
     expect(t).toContain('メンバー限定モードです');
   });
+  it('Twitch の still-in-box は YouTube ではなく Twitch 側と出す', () => {
+    const t = ytCommentSendReasonText('still-in-box', '', 'twitch');
+    expect(t).toContain('Twitch 側の画面を確認してください');
+    expect(t).not.toContain('YouTube');
+    const k = ytCommentSendReasonText('value-not-set', '', 'kick');
+    expect(k).toContain('Kick 側');
+    expect(k).not.toContain('YouTube');
+  });
 });

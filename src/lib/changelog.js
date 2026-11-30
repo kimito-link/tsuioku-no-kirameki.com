@@ -22,6 +22,18 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2306',
+    date: '2026-11-30',
+    summary: 'TwitchとKickのコメント送信とボタン被りを直す',
+    platforms: Object.freeze(['twitch', 'kick']),
+    items: Object.freeze([
+      'Twitch（と Kick）の会場や横の欄からコメントを送ると、公式の入力欄に文字は見えるのに送れないことがありました。公式の入力と同じ経路で文字を入れ、受け取れる前は送信ボタンを押さないようにしました。',
+      'Twitch と Kick の画面で、右下の「会場モード」ボタンが公式のチャット送信ボタンに被らない位置へ上げました。会場を開いているあいだは、これまでどおりこのボタンは出ません。',
+      'サイドパネルで送れなかったときの案内を、YouTube ではなくいま開いているサービスの名前で出すようにしました。',
+      'いま配信中の会場の席の並びは変えていません。新しい許可や通信、新しいタイマーは使いません。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2305',
     date: '2026-11-30',
     summary: 'YouTubeのショート動画で、再生数とコメントの案内を直す',
@@ -242,19 +254,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
 
     ]),
   }),
-  Object.freeze({
-    version: '0.1.2285',
-    date: '2026-11-30',
-    summary: '録画の公式指標と入口を広げる',
-    platforms: Object.freeze(['twitcasting', 'tiktok', 'kick', 'showroom', 'mixch', 'whowatch', 'youtube']),
-    items: Object.freeze([
-      'ツイキャスの録画で、すでにページに出ているアイテム・お茶爆・サポーターを、共通の公式指標（ギフトと extras）として会場の帯・カード・詳しい状況の計器に出します。新しい通信はしません。',
-      'TikTok の動画で、すでに読んでいるページのデータから再生・高評価・コメント・シェアを同じ形で出します。WAF などで読めないときは 0 にせず、未計測のままにします。',
-      'Kick の録画で、再生チャットに出ている KICKs とギフトサブを取りこぼしにくくします。Twitch と Kick の公式のいいね・ハイプ・ブックマークは、これまでどおり「このサービスには無い」のままです。',
-      'SHOWROOM のプレミアムタイムシフト、ミクチャの配信アーカイブ、ふわっちの配信履歴は、安全な URL と身元（pageKey）の入口と公式指標の受け皿を足します。ライブの部品は壊さず、ページ上の会場は無理に載せません。',
-      'ハイプポイントは、万や K の表記も読み、順位だけの「ハイプランク」は数字にしないようにしました。',
-    ]),
-  })
 ]);
 
 
