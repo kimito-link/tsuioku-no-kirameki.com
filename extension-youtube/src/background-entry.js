@@ -38,7 +38,9 @@ import {
   readAllYtCommentKeys,
   deleteYtCommentPksAcrossVideos,
   getYtCommentsByPks,
+  countYtStreamComments,
 } from './ytIdbStore.js';
+import { YT_VIDEO_COMMENT_STORE_MAX, pickVideoCommentEviction, ytVideoCommentRowsToStore, ytVideoCommentStoreKey } from '../../src/lib/youtube/ytVideoCommentStore.js';
 import { createYtViewerSampler } from '../../src/lib/youtube/ytViewerSampler.js';
 import { pickSwitchLeakPks } from '../../src/lib/youtube/ytSwitchLeakCleanup.js';
 import { pickYtCrossVideoDuplicates } from '../../src/lib/youtube/ytCrossVideoDuplicates.js';
@@ -1731,6 +1733,41 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       .then(() => sendResponse({ ok: true }))
       .catch(() => sendResponse({ ok: false }));
     return true;
+  }
+
+  // v0.1.2310(りんく 案A): 動画のコメント欄のコメントを、ライブと同じ記録の箱(IndexedDB comments)に足す。
+  //   鍵は「動画 id + ~vc」(配信中チャットの記録と混ぜない)。1 本 2 万件まで。まとめ(itemCount)・会場の行には入れない。
+  if (message.type === 'YT_VIDEO_COMMENTS_APPEND') {
+    const p0 = message.payload && typeof message.payload === 'object' ? message.payload : {};
+    const key = ytVideoCommentStoreKey(p0.videoId);
+    const rows = ytVideoCommentRowsToStore(p0.comments, String(p0.videoId || ''));
+    if (!key || !rows.length) {
+      sendResponse({ ok: false });
+      return false;
+    }
+    void runSerialized(async () => {
+      try {
+        const have = await countYtStreamComments(key);
+        if (have >= YT_VIDEO_COMMENT_STORE_MAX) return;
+        // 新しい動画を置き始めるときだけ、箱の容量を確かめ、上限に近ければ古い動画のコメントから消す(新しいタイマーは使わない)
+        if (have === 0) {
+          let nearFull = false;
+          try {
+            const est = await navigator.storage?.estimate?.();
+            nearFull = !!(est && Number(est.quota) > 0 && Number(est.usage) / Number(est.quota) >= 0.8);
+          } catch {
+            nearFull = false;
+          }
+          const pick = pickVideoCommentEviction(await readAllYtCommentKeys(), { keepKey: key, nearFull, incoming: YT_VIDEO_COMMENT_STORE_MAX });
+          if (pick.pks.length) await deleteYtCommentPksAcrossVideos(pick.pks, pick.videoIds);
+        }
+        await appendYtStreamCommentsIdb(key, rows);
+      } catch {
+        /* 保存できなくても視聴・カードは止めない */
+      }
+    });
+    sendResponse({ ok: true });
+    return false;
   }
 
   if (message.type === 'YT_CHAT_ITEMS') {

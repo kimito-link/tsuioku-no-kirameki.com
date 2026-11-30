@@ -656,6 +656,10 @@ function setupWatchPageMetaObserver() {
       if (!d || typeof d !== 'object' || typeof d.videoId !== 'string') return;
       if (d.videoId !== resolveCurrentVideoId()) return;
       if (commentFeed.accept(d)) {
+        // v0.1.2310(りんく 案A): 届いた分だけを裏方へ渡し、ライブと同じ記録の箱(IndexedDB)に足す。マーケ HTML が全件を読む
+        if (Array.isArray(d.comments) && d.comments.length) {
+          safeSendMessage({ type: 'YT_VIDEO_COMMENTS_APPEND', payload: { videoId: d.videoId, comments: d.comments.slice(0, 100) } });
+        }
         const v = commentFeed.version();
         if (v > feedVersionSent) {
           feedVersionSent = v;

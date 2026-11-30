@@ -20,6 +20,7 @@ import { setYtLvMetaResolver } from '../../src/lib/youtube/ytLvKeyBridge.js';
 import { marketingViewFor } from '../../src/lib/platform/marketingPlatformPlan.js';
 import { makeYtDefaultIconJudge, YT_DEFAULT_ICON_STORE_KEY } from './ytDefaultIcon.js';
 import { countYtStreamComments, getYtStreamCommentsByVideoId, getYtStreamCommentsSince } from './ytIdbStore.js';
+import { ytVideoCommentStoreKey } from '../../src/lib/youtube/ytVideoCommentStore.js';
 import { exportCommentsFromStoredRows, setStoredExportCommentReader } from '../../src/lib/youtube/exportStoredComments.js';
 import { buildCommentSummary, summaryStorageKey } from '../../src/lib/commentSummary.js';
 import { summaryStorageKey as ytSummaryStorageKey, videoIdFromSummaryStorageKey } from '../../src/lib/youtube/ytSplitPersist.js';
@@ -1492,7 +1493,17 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
     await knownVideosReady;
     const vid = videoIdForPseudoLv(lv);
     if (!vid) return null;
-    const raw = await withVideoRows(await getYtStreamCommentsByVideoId(vid), vid);
+    const records = await getYtStreamCommentsByVideoId(vid);
+    // v0.1.2310(案A): 配信中チャットの記録が無い動画は、コメント欄から保存した全件(動画 id + ~vc)を使う。無ければカードの 200 件
+    if (!Array.isArray(records) || !records.length) {
+      const vcKey = ytVideoCommentStoreKey(vid);
+      const vc = vcKey ? await getYtStreamCommentsByVideoId(vcKey) : [];
+      if (Array.isArray(vc) && vc.length) {
+        const sorted = vc.slice().sort((a, b) => Number(a?.recordedAt || 0) - Number(b?.recordedAt || 0));
+        return exportCommentsFromStoredRows(sorted, String(lv || ''));
+      }
+    }
+    const raw = await withVideoRows(records, vid);
     return exportCommentsFromStoredRows(Array.isArray(raw) ? raw : [], String(lv || ''));
   });
   /**
