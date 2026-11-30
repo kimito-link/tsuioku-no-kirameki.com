@@ -134,7 +134,7 @@ export function buildYtVideoWatchCardModel(input) {
   // v0.1.2263: サムネイルを押したときに出す「この動画で書いたこと」(本文・いいね・返信)。ページの行だけ・作らない。
   const peopleWithComments = attachVideoCommentsToPeople(visiblePeople, src.videoComments);
   const behavior = buildViewerBehaviorBoard({
-    // v0.1.2302: コメントを全部読んだときは全員を札に載せる(会場・横の欄は見える分だけ描く=遅延ロード)。
+    // v0.1.2303: コメントを全部読んだときは全員を札に載せる(会場・横の欄は見える分だけ描く=遅延ロード)。
     //   今までどおり画面の分だけのときは 80 人のまま(VIEWER_BEHAVIOR_GRID_CAP)。
     ...(peopleWithComments.length > VIEWER_BEHAVIOR_GRID_CAP ? { cap: peopleWithComments.length } : {}),
     visiblePeople: peopleWithComments,
@@ -162,7 +162,7 @@ export function buildYtVideoWatchCardModel(input) {
     matchSummary,
     // v0.1.2269: たたまれた返信のうち、まだ読めていない数(0 なら行を出さない)
     unreadReplies: ytUnreadReplyCount(src.videoComments),
-    // v0.1.2302: コメントを全部読んでいるとき「全 N 件のうち M 件を読み込みました」(数は作らない・読み込んだ行の数)
+    // v0.1.2303: コメントを全部読んでいるとき「全 N 件のうち M 件を読み込みました」(数は作らない・読み込んだ行の数)
     feedText: src.commentFeed ? String(videoCommentFeedLine(src.commentFeed)?.text || '') : '',
     matchedNames,
     superThanksCount: thanks.count,

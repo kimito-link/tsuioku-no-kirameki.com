@@ -120,7 +120,7 @@ const YT_MERGED = typeof NL_YT_MERGED !== 'undefined' && NL_YT_MERGED === true;
 const ytViewerSampler = createYtViewerSampler({ merged: YT_MERGED });
 
 
-/** v0.1.2302: 動画ごとの最後のコメント・投稿者の控え(content が同じ読み取りの中身を省いたときに使う・3 本まで) */
+/** v0.1.2303: 動画ごとの最後のコメント・投稿者の控え(content が同じ読み取りの中身を省いたときに使う・3 本まで) */
 /** @type {Map<string, { videoAuthors: any[], videoComments: any[], version: number }>} */
 const videoListsByVideo = new Map();
 let lastVideoCardSig = '';
@@ -132,7 +132,7 @@ let lastVideoCardSig = '';
 function publishVideoWatchCard(parts) {
   const videoId = String(parts?.videoId || '').trim();
   if (!videoId) return;
-  // v0.1.2302: 中身が前回と同じなら書かない(コメントが1万件あると札が数 MB になる。5秒ごとに書き直さない)。
+  // v0.1.2303: 中身が前回と同じなら書かない(コメントが1万件あると札が数 MB になる。5秒ごとに書き直さない)。
   //   配信の記録(recorded・livePeople)の変化は 60 秒ごとの書き直しで拾う。
   //   「全部読む」の読み込み中は 15 秒に 1 回まで(札が大きくなるので、毎回書くと低スペック機で重い)。終わったら最後の分を書く。
   const loadingAll = !!(parts.commentFeed && parts.commentFeed.loading === true && parts.commentFeed.mode === 'all');
@@ -1542,7 +1542,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       const officialVideo = payload.isLive === false && payload.isLiveContent === false;
       const kind = officialVideo ? 'video' : String(summaries[videoId]?.contentKind || payload.contentKind || '');
       if (kind === 'video' || kind === 'live_replay') {
-        // v0.1.2302: 前回と同じ読み取りは中身を省いて届く(1万件を5秒ごとに送らない)。控えが無ければ送り直してもらう
+        // v0.1.2303: 前回と同じ読み取りは中身を省いて届く(1万件を5秒ごとに送らない)。控えが無ければ送り直してもらう
         let lists = videoListsByVideo.get(videoId) || null;
         if (Array.isArray(payload.videoAuthors) || Array.isArray(payload.videoComments)) {
           lists = {

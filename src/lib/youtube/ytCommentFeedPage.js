@@ -1,4 +1,4 @@
-// ytCommentFeedPage.js — YouTube のページの世界で、動画のコメントを全部読むための部品(v0.1.2302)。
+// ytCommentFeedPage.js — YouTube のページの世界で、動画のコメントを全部読むための部品(v0.1.2303)。
 // りんく 11-30「ユーザーはすべてのこめんとがみたいはず」・選択「横読み+全部読むボタン」・「遅滞ロードは？」。
 // 計画: council/yt-all-comments-PLAN.md。
 //

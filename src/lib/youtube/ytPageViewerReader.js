@@ -227,7 +227,7 @@ export function startYtPageViewerReader() {
   };
 
   const origFetch = window.fetch;
-  // v0.1.2302: 動画のコメントを全部読む(council/yt-all-comments-PLAN.md)。YouTube 自身の /next の応答を横から読み、
+  // v0.1.2303: 動画のコメントを全部読む(council/yt-all-comments-PLAN.md)。YouTube 自身の /next の応答を横から読み、
   //   人が会場を下まで送った・「全部読む」を押したときだけ続きを 1 ページずつ取りに行く(ytCommentFeedPage.js)。
   const commentFeed = typeof origFetch === 'function'
     ? createYtCommentFeedPage({

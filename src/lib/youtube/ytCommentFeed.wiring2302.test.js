@@ -1,10 +1,10 @@
-// v0.1.2302 配線: コメントを全部読む仕組みが、決めた場所だけで動いていること(council/yt-all-comments-PLAN.md)
+// v0.1.2303 配線: コメントを全部読む仕組みが、決めた場所だけで動いていること(council/yt-all-comments-PLAN.md)
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 const read = (p) => readFileSync(new URL(`../../../${p}`, import.meta.url), 'utf8');
 
-describe('v0.1.2302 コメントを全部読む: 配線', () => {
+describe('v0.1.2303 コメントを全部読む: 配線', () => {
   it('ページの世界: 既存の fetch/XHR フックで /next を横読み・合図で続きを読む・移ったら止める', () => {
     const src = read('src/lib/youtube/ytPageViewerReader.js');
     expect(src).toContain('createYtCommentFeedPage(');

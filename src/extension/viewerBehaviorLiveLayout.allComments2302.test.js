@@ -1,5 +1,5 @@
 /** @vitest-environment happy-dom */
-// v0.1.2302: 横の欄の動画の顔は、最初 VIDEO_LANE_PAGE 人だけ描き「続きの顔を見る」で足す(コメントを全部読むと数千人になる)
+// v0.1.2303: 横の欄の動画の顔は、最初 VIDEO_LANE_PAGE 人だけ描き「続きの顔を見る」で足す(コメントを全部読むと数千人になる)
 import { describe, expect, it } from 'vitest';
 import { buildViewerBehaviorBoard, viewerBehaviorBoardInnerHtml } from '../lib/viewerBehavior.js';
 import { hydrateViewerBehaviorLiveLayout, VIDEO_LANE_PAGE } from './viewerBehaviorLiveLayout.js';

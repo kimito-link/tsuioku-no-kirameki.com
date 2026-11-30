@@ -15,7 +15,7 @@
 - ページの中から `credentials:'omit'`(ログインなし扱い)で同じ要求を 2 秒あけて 2 回 → 200・20 件ずつ。
 - 返信は `commentThreadRenderer.replies...` の別トークン。件数は `toolbar.replyCount`。
 
-## 作り(第1段 0.1.2302: 取り込み・全部読む・正直な件数)
+## 作り(第1段 0.1.2303: 取り込み・全部読む・正直な件数)
 1. `src/lib/youtube/ytCommentNextPage.js`(純関数): 応答 → `{ isComments, comments[], nextToken, total }`。
    形を見てから使い、壊れた1件だけ捨てる。
 2. ページの世界(`ytPageViewerReader.js` の既存 fetch/XHR フック)に `/youtubei/v1/next` を足す。

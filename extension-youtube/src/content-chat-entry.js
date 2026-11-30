@@ -642,7 +642,7 @@ function startedAtFields(videoId, isLive = false) {
 function setupWatchPageMetaObserver() {
   /** @type {ReturnType<typeof createYtCommentScanGate<{ videoAuthors: any[], videoComments: any[], pageSignals?: any }>>} */
   const ytCommentScanGate = createYtCommentScanGate();
-  // v0.1.2302: ページの世界(ytCommentFeedPage.js)が読んだコメントの続きをためる(council/yt-all-comments-PLAN.md)。
+  // v0.1.2303: ページの世界(ytCommentFeedPage.js)が読んだコメントの続きをためる(council/yt-all-comments-PLAN.md)。
   //   いまの動画の知らせだけ受け取る。ためた分は既存の見回り(sendMeta)で DOM の読み取りと合わせて送る。
   const commentFeed = createYtCommentFeedStore();
   window.addEventListener('message', (ev) => {
@@ -743,7 +743,7 @@ function setupWatchPageMetaObserver() {
         // v0.1.2252: ページのデータ(UC… ID・顔)を正に、DOM で補う(ytCommentPhotoTag.js が同じ合図で写す)
         const fromPage = ytVideoCommentAuthorsFromInnertube(readYtCommentEntities(document) || [], { nowMs });
         const domComments = ytVideoCommentsFromDom(document, { videoId, nowMs });
-        // v0.1.2302: ためたコメントがあれば、それを正にして画面の分を足す(上限 80 人・200 件をここで外す)
+        // v0.1.2303: ためたコメントがあれば、それを正にして画面の分を足す(上限 80 人・200 件をここで外す)
         const videoComments = feedRows.length ? mergeYtFeedAndDomComments(feedRows, domComments) : domComments;
         const pageAuthors = feedRows.length ? [...ytAuthorsFromCommentRows(videoComments), ...fromPage] : fromPage;
         const videoAuthors = mergeYtVideoCommentAuthors(
@@ -761,7 +761,7 @@ function setupWatchPageMetaObserver() {
     const commentCount = collectVideoComments ? ytCommentCountFromDom(document) : null;
     const isLiveFlag = attrBool('data-nl-yt-is-live');
     const isLiveContentFlag = attrBool('data-nl-yt-is-live-content');
-    // v0.1.2302: 前回と同じ読み取りなら中身を省く(1 分に 1 回はまるごと送る・裏方が控えを失っていたら次で送り直す)
+    // v0.1.2303: 前回と同じ読み取りなら中身を省く(1 分に 1 回はまるごと送る・裏方が控えを失っていたら次で送り直す)
     const listsSame = !!scan && scan === lastSentScan && sameSends < 12;
     if (scan) {
       if (listsSame) sameSends += 1;

@@ -1,5 +1,5 @@
 // videoCommentFeedBar.js — 動画のコメントを「全部読む」ときの1行(会場・横の欄で同じ文)。純関数。
-// v0.1.2302(council/yt-all-comments-PLAN.md)。数は作らない: 全体の件数はページの見出しの数、読み込んだ数は実際にためた行の数。
+// v0.1.2303(council/yt-all-comments-PLAN.md)。数は作らない: 全体の件数はページの見出しの数、読み込んだ数は実際にためた行の数。
 
 /**
  * @typedef {{ loaded?: unknown, total?: unknown, loading?: unknown, mode?: unknown, done?: unknown, error?: unknown, hasMore?: unknown, full?: unknown }} VideoCommentFeedState

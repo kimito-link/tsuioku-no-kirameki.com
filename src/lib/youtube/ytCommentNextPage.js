@@ -1,5 +1,5 @@
 // ytCommentNextPage.js — YouTube のコメントの続き(/youtubei/v1/next の応答)を、横の欄・会場が使う1行の形にする純関数。
-// v0.1.2302(りんく 11-30「ユーザーはすべてのこめんとがみたいはず」・会議 council/yt-all-comments-PLAN.md)。
+// v0.1.2303(りんく 11-30「ユーザーはすべてのこめんとがみたいはず」・会議 council/yt-all-comments-PLAN.md)。
 // 形の根拠: 2026-11-30 PC の実測(REOL ヒビカセ・ログインなし)。
 //   コメント本体 = frameworkUpdates.entityBatchUpdate.mutations[].payload.commentEntityPayload
 //   並び       = onResponseReceivedEndpoints[].(reloadContinuationItemsCommand|appendContinuationItemsAction).continuationItems

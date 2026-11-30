@@ -125,7 +125,7 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
   .nlsb-vgrid .nlsb-vgrid-unit.nlsb-vgrid-jump .nlsb-vgrid-bubble {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18), 0 0 0 3px rgba(141, 200, 255, 0.55);
   }
-  /* v0.1.2302: コメントを全部読む(読み込んだ数・ボタン)と、続きの顔を見る(遅延ロード) */
+  /* v0.1.2303: コメントを全部読む(読み込んだ数・ボタン)と、続きの顔を見る(遅延ロード) */
   .nlsb-vgrid .nlsb-vgrid-feed {
     display: flex;
     flex-wrap: wrap;
@@ -160,7 +160,7 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
   .nlsb-vgrid .nlsb-vgrid-more[hidden] { display: none; }
 `;
 
-/** v0.1.2302: 動画の席は最初にこの数だけ描き、下まで送ったら同じ数ずつ足す(1万人いても一度に描かない) */
+/** v0.1.2303: 動画の席は最初にこの数だけ描き、下まで送ったら同じ数ずつ足す(1万人いても一度に描かない) */
 export const VIDEO_GRID_PAGE_SEATS = 60;
 /** 下端からこの距離まで来たら、続きの顔を足す */
 const VIDEO_GRID_NEAR_BOTTOM_PX = 240;
@@ -194,7 +194,7 @@ export function createVenueVideoGrid(deps) {
   const videoGridMood = document.createElement('div');
   videoGridMood.className = 'nlsb-vgrid-mood';
   videoGridMood.hidden = true;
-  // v0.1.2302: 「全 N 件のうち M 件を読み込みました [コメントを全部読む]」と、続きの顔を見るボタン
+  // v0.1.2303: 「全 N 件のうち M 件を読み込みました [コメントを全部読む]」と、続きの顔を見るボタン
   const videoGridFeed = document.createElement('p');
   videoGridFeed.className = 'nlsb-vgrid-feed';
   videoGridFeed.hidden = true;
@@ -220,7 +220,7 @@ export function createVenueVideoGrid(deps) {
   let videoGridLastKind = '';
   let videoGridJumpKey = '';
   let videoGridJumpName = '';
-  /** v0.1.2302: いま描いてよい席の数(下まで送るたびに増やす)・描いた席の順・全部の席の数 */
+  /** v0.1.2303: いま描いてよい席の数(下まで送るたびに増やす)・描いた席の順・全部の席の数 */
   let videoGridShown = VIDEO_GRID_PAGE_SEATS;
   /** @type {string[]} */
   let videoGridPainted = [];
@@ -315,7 +315,7 @@ export function createVenueVideoGrid(deps) {
   const syncVenueTitle = () => {
     const el = deps.getRoot()?.querySelector?.('.nlsb-title');
     if (!el) return;
-    // v0.1.2302: 人数は描いた席の数ではなく、読み込んだコメントの人の数(遅延ロードで描いていない人も数える)
+    // v0.1.2303: 人数は描いた席の数ではなく、読み込んだコメントの人の数(遅延ロードで描いていない人も数える)
     if (videoGridOn) el.textContent = `会場参加者 ${Math.max(videoGridSeatCount, videoGridTotal).toLocaleString('ja-JP')}人`;
     paintFeedBar();
     paintMoreButton();
@@ -441,7 +441,7 @@ export function createVenueVideoGrid(deps) {
     const hintText = `コメント欄と同じ並びです。${Math.max(videoGridTotal, seats.length).toLocaleString('ja-JP')}人`;
     const curLane = videoGridBody.querySelector('.nl-story-userlane');
     const curHint = videoGridBody.querySelector('.nl-story-userlane-tier-hint');
-    // v0.1.2302: 描いた席の並びがそのまま先頭にあり、増えただけなら、増えた席だけ足す(遅延ロード・1万人でも描き直さない)
+    // v0.1.2303: 描いた席の並びがそのまま先頭にあり、増えただけなら、増えた席だけ足す(遅延ロード・1万人でも描き直さない)
     const appendOnly = !!curLane && model.bands.length === 1 && videoGridPainted.length > 0
       && keys.length > videoGridPainted.length && videoGridPainted.every((k, i) => keys[i] === k);
     if (appendOnly && curLane) {
@@ -503,7 +503,7 @@ export function createVenueVideoGrid(deps) {
       .then(() => deps.getVideoBoard())
       .then((board) => {
         if (!stillCurrent()) return;
-        // v0.1.2302: 描くのは videoGridShown 席まで(遅延ロード)。人数は全部の席で数える
+        // v0.1.2303: 描くのは videoGridShown 席まで(遅延ロード)。人数は全部の席で数える
         const allRows = board && typeof board === 'object' && Array.isArray(board.rows) ? board.rows : [];
         videoGridTotal = allRows.reduce((/** @type {number} */ n, /** @type {any} */ r) => n + (isVideoSeatEligibleAuthor(r) ? 1 : 0), 0);
         const model = buildVideoVenueGridModel(board, { nowMs: Date.now(), maxSeats: videoGridShown });
@@ -570,7 +570,7 @@ export function createVenueVideoGrid(deps) {
     try { targetEl.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' }); } catch { /* 飛べなくても光らせる */ }
   };
   if (typeof deps.getVideoBoard === 'function') deps.topBarList.addEventListener('click', onTopBarVideoJump, true);
-  // v0.1.2302: 下まで送ったら続きの顔を足す(遅延ロード)・ボタンでも同じ。「全部読む」「止める」は合図を送るだけ
+  // v0.1.2303: 下まで送ったら続きの顔を足す(遅延ロード)・ボタンでも同じ。「全部読む」「止める」は合図を送るだけ
   if (typeof deps.getVideoBoard === 'function') {
     let nearBottomArmed = true;
     deps.seatsHost.addEventListener('scroll', () => {

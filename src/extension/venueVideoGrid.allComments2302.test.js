@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// v0.1.2302 りんく 11-30「ユーザーはすべてのこめんとがみたいはず」「遅滞ロードは？」:
+// v0.1.2303 りんく 11-30「ユーザーはすべてのこめんとがみたいはず」「遅滞ロードは？」:
 //   動画の会場は最初に VIDEO_GRID_PAGE_SEATS 席だけ描き、下まで送る(またはボタン)と同じ数ずつ足す。
 //   全部描いたら、コメントの続きを 1 ページ読む合図(more)を送る。「コメントを全部読む」「止める」は合図を送るだけ。
 import { describe, it, expect, vi } from 'vitest';
@@ -50,7 +50,7 @@ function setup({ people = 150, feedState = /** @type {any} */ ({}) } = {}) {
 }
 const flush = async () => { for (let i = 0; i < 6; i += 1) await Promise.resolve(); };
 
-describe('v0.1.2302 動画の会場: 全員を数え、見える分だけ描く(遅延ロード)', () => {
+describe('v0.1.2303 動画の会場: 全員を数え、見える分だけ描く(遅延ロード)', () => {
   it('最初は 60 席だけ描き、見出しの人数は全員', async () => {
     const t = setup({ people: 150 });
     t.grid.sync('video');

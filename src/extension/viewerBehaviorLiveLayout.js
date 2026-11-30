@@ -302,7 +302,7 @@ export function hydrateViewerBehaviorLiveLayout(host, board, opts = {}) {
   }
   const els = createViewerBehaviorLiveLaneEls(doc);
   laneHost.replaceChildren(els.stack);
-  // v0.1.2302: 動画のコメントを全部読むと、顔が数千人になる。最初は VIDEO_LANE_PAGE 人だけ描き、
+  // v0.1.2303: 動画のコメントを全部読むと、顔が数千人になる。最初は VIDEO_LANE_PAGE 人だけ描き、
   //   「続きの顔を見る」で同じ数ずつ足す(低スペック機で一度に描かない・遅延ロード)。ライブは今までどおり全部。
   const isVideo = board.contentKind === 'video' || /** @type {any} */ (board).kind === 'video';
   const allRows = Array.isArray(board.rows) ? board.rows : [];
@@ -349,7 +349,7 @@ export function hydrateViewerBehaviorLiveLayout(host, board, opts = {}) {
   }
 }
 
-/** v0.1.2302: 横の欄の動画の顔を、一度に描く数 */
+/** v0.1.2303: 横の欄の動画の顔を、一度に描く数 */
 export const VIDEO_LANE_PAGE = 120;
 /** @type {WeakMap<object, number>} 欄ごとの「いま描いてよい顔の数」(メモリだけ・保存しない) */
 const videoLaneShownByHost = new WeakMap();

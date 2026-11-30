@@ -1,5 +1,5 @@
 // ytVenueCommentFeed.js — 視聴ページの会場(venue-inline-entry.js)と、ページの世界の「コメントを全部読む」(ytCommentFeedPage.js)をつなぐ。
-// v0.1.2302(council/yt-all-comments-PLAN.md)。読んだ数と状態は、ページの世界の知らせ(postMessage)をそのまま数えるだけ。
+// v0.1.2303(council/yt-all-comments-PLAN.md)。読んだ数と状態は、ページの世界の知らせ(postMessage)をそのまま数えるだけ。
 //   合図(続きを読む・全部読む・止める)は DOM イベントを1つ送るだけ。通信・タイマー・Observer はここでは使わない。
 import { createYtCommentFeedStore, YT_COMMENT_FEED_LOAD_EVENT } from '../../src/lib/youtube/ytCommentFeedStore.js';
 

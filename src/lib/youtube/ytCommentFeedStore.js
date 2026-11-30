@@ -1,5 +1,5 @@
 // ytCommentFeedStore.js — 隔離された世界(content script)で、YouTube 動画のコメントを全部ためておく入れ物。
-// v0.1.2302(council/yt-all-comments-PLAN.md)。ページの世界(ytCommentFeedPage.js)が YouTube のコメントの続きの応答を
+// v0.1.2303(council/yt-all-comments-PLAN.md)。ページの世界(ytCommentFeedPage.js)が YouTube のコメントの続きの応答を
 //   読んで postMessage で渡してくる。ここでは commentId で重複を除き、届いた順に並べるだけ(通信・タイマー・Observer なし)。
 //   持つのは「いま見ている動画」1本だけ(別の動画に移ったら捨てる)。
 
