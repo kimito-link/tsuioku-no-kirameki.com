@@ -27,12 +27,14 @@ import { venueRootVisibilityAction } from '../../src/lib/venueWatchPageVisibilit
 import { KEY_YT_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_VIEWER_BEHAVIOR_BOARD } from '../../src/lib/storageKeys.js';
 import { videoCardWrapForKey } from '../../src/lib/youtube/ytVideoWatchCard.js';
 import { venueVideoPageFromUrl } from '../../src/lib/videoWatch/vodWatchUrl.js';
+import { applyVenueToggleClearance } from '../../src/lib/venueToggleClearance.js';
 
 /** Twitch/Kick の視聴ページで動いているか(council/twitch-support-PLAN.md・会場は YouTube と同じくニコ生版の venueBar をそのまま使う) */
 const PAGE_PLATFORM = platformOfHostname(location.hostname);
 const IS_TWITCH_PAGE = !!PAGE_PLATFORM;
 /** 会場の数字の帯を、このページのサービスに合わせる(YouTube のホストは表に無いので youtube)。 */
 const STAT_PLATFORM = PAGE_PLATFORM?.id || 'youtube';
+applyVenueToggleClearance(document, PAGE_PLATFORM?.id);
 
 /** @returns {string} 視聴ページの配信キー(YouTube は動画 id・Twitch は記録のある配信キー)。視聴ページでなければ '' */
 function currentVideoId() {

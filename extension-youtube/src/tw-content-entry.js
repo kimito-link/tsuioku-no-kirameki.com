@@ -64,6 +64,7 @@ import { platformFetchTimeoutSignal } from '../../src/lib/platform/fetchTimeout.
 import { followerSampleFromDom } from '../../src/lib/platform/followerCountSample.js';
 import { createSlowFollowerFetch } from '../../src/lib/platform/slowFollowerFetch.js';
 import { withRevealedVenueOfficialComposer } from '../../src/lib/venueRevealOfficialComposer.js';
+import { insertTextIntoSlateEditable, slateEditableLooksAccepted } from '../../src/lib/chat/slateEditableInsert.js';
 import { rememberLiveIcon, mergeLiveIconStore } from '../../src/lib/platform/liveIconStore.js';
 
 const IRC_URL = 'wss://irc-ws.chat.twitch.tv:443';
@@ -826,7 +827,7 @@ async function check() {
 
 // ---- サイドパネル・会場からのコメント送信 ----
 // Twitch 本体の入力欄に書いて送信ボタンを押す(YouTube 版の setupCommentSendBridge と同じ考え方。ログイン・送れるかは Twitch 本体が決める)。
-//   入力欄は Slate(contenteditable)。execCommand('insertText') は beforeinput を出すので Slate が受け取れる。
+//   入力欄は Slate(contenteditable)。文字入れは slateEditableInsert.js（beforeinput + insertText、だめなら paste）。textContent の直接代入はしない。
 const TW_INPUT_SEL = '[data-a-target="chat-input"] [contenteditable="true"], [data-a-target="chat-input"][contenteditable="true"], textarea[data-a-target="chat-input"]';
 const TW_SEND_SEL = 'button[data-a-target="chat-send-button"]';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -881,18 +882,17 @@ try {
         noteSendFail(reason);
         return { ok: false, reason };
       }
-      input.focus();
       if (input instanceof HTMLTextAreaElement) {
+        input.focus();
         const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;
         setter?.call(input, text);
         input.dispatchEvent(new Event('input', { bubbles: true }));
       } else {
-        try {
-          document.execCommand('selectAll', false);
-          document.execCommand('delete', false);
-          document.execCommand('insertText', false, text);
-        } catch {
-          /* no-op */
+        const inserted = insertTextIntoSlateEditable(input, text);
+        if (!inserted.ok || !slateEditableLooksAccepted(input, text)) {
+          const reason = inserted.ok ? 'value-not-set' : inserted.reason;
+          noteSendFail(reason);
+          return { ok: false, reason };
         }
       }
       await sleep(120);
@@ -904,6 +904,10 @@ try {
       if (btn.disabled || btn.getAttribute('aria-disabled') === 'true') {
         noteSendFail('send-disabled');
         return { ok: false, reason: 'send-disabled' };
+      }
+      if (!(input instanceof HTMLTextAreaElement) && !slateEditableLooksAccepted(input, text)) {
+        noteSendFail('value-not-set');
+        return { ok: false, reason: 'value-not-set' };
       }
       btn.click();
       await sleep(400);
