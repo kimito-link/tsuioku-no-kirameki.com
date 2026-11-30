@@ -4,6 +4,7 @@
  */
 import { KEY_VIEWER_BEHAVIOR_BOARD, KEY_YT_VIDEO_WATCH_CARD, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_LAST_WATCH_URL } from '../lib/storageKeys.js';
 import { hydrateViewerBehaviorLiveLayout } from './viewerBehaviorLiveLayout.js';
+import { VIEWER_BEHAVIOR_PENDING_WORD } from '../lib/viewerBehavior.js';
 import { wireVideoLanePersonDetail } from './wireVideoLanePersonDetail.js';
 import { videoIdentityFromUrl, videoCardWrapMatchesIdentity, videoPageUrlOfTab } from '../lib/videoWatch/videoIdentity.js';
 import { ytVideoWatchCardInnerHtml } from '../lib/youtube/ytVideoWatchCard.js';
@@ -133,7 +134,7 @@ export function bindViewerBehaviorBoardEvents(box) {
       if (!section) return;
       const on = section.classList.toggle('nlsb-viewer-behavior--pending-only');
       pend.setAttribute('aria-pressed', on ? 'true' : 'false');
-      pend.textContent = on ? '全員を見る' : '未対応だけ見る';
+      pend.textContent = on ? '全員を見る' : `${VIEWER_BEHAVIOR_PENDING_WORD}だけ見る`;
       const board = box.__nlsbBoard;
       if (board) {
         try { hydrateViewerBehaviorLiveLayout(box, board, { document: box.ownerDocument, pendingOnly: on }); } catch { /* 要約は残す */ }

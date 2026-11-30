@@ -83,7 +83,7 @@ describe('buildViewerBehaviorPersonDetail', () => {
     expect(html).toContain('来訪：');
     expect(html).toContain('投稿者の返信');
     expect(html).toContain('視聴者の返信');
-    expect(html).toContain('未対応');
+    expect(html).toContain('おへんじ待ち');
     expect(html).toContain('発言一覧を開く');
     expect(html).toContain('data-open-comeview');
     expect(html).toContain('data-user-id="UCaaaaaaaaaaaaaaaaaaaaaa"');
