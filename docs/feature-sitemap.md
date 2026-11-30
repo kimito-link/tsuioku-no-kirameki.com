@@ -368,7 +368,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 337</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 338</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -678,6 +678,7 @@
 - `src/lib/venueSpeechStreak.js` — 「会話の連鎖」(2026-06-15 会議の最大多数決の本命・弱点A/C):
 - `src/lib/venueStatCardsSelf.js` — 会場が自分で作る「数字カードの写し」(2026-11-10 りんく「POPをひらかなくても数字がつくようにしてほしい」)。
 - `src/lib/venueTileCountCensus.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/venueToggleClearance.js` — Twitch / Kick で、右下の「会場モード」ボタンが公式の送信ボタンに被らない位置へ退避する。
 - `src/lib/venueTuckState.js` — 会場の「しまう」と「送りのあいだ公式へ通す」の印を見分ける。
 - `src/lib/venueViewport.js` — v0.1.715: 会場モードの「映像セーフエリア」と「同時表示人数」を決める純関数。
 - `src/lib/venueWatchPageVisibility.js` — 視聴ページ判定が一瞬でも外れると会場を閉じていたのを防ぐ。
@@ -1294,7 +1295,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 403</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 404</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1442,6 +1443,7 @@
 - `src/lib/catchingUpVerdict.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/charaLiveCensus.js` — 「キャラライブが本当に画面に出ているか」を **実測** して1行にする計器。
 - `src/lib/charaLiveState.js` — 「キャラライブ」= 画面に常駐する 3 キャラ(りんく/こん太/たぬ姉)が、ふわふわ浮遊しながら
+- `src/lib/chat/slateEditableInsert.js` — Slate(contenteditable) へ、公式チャットと同じ経路で文字を入れる。
 - `src/lib/chikuranHeaderDom.js` — 「ちくらん風」配信者カードのヘッダー DOM ビルダー。
 - `src/lib/classifyFeatureCategory.js` — ファイルを機能カテゴリへ自動分類する純関数(v0.1.840・マップ網羅化 第1)。
 - `src/lib/cloakFailsafeMarker.js` — 外部保険(cloak-failsafe-entry.js)と本体(popup-entry.js)が
@@ -1721,8 +1723,9 @@
 ### 🙂 匿名(184) (1版)
 - `v0.1.2294` 2026-11-30 — 場の空気バランスをレポート・横の欄・会場に出す
 
-### 🏟 会場・席 (14版)
-- `v0.1.2306` 2026-11-30 — サポーター申し込みの割引の案内を、実際の決済とそろえる
+### 🏟 会場・席 (15版)
+- `v0.1.2307` 2026-11-30 — サポーター申し込みの割引の案内を、実際の決済とそろえる
+- `v0.1.2306` 2026-11-30 — TwitchとKickのコメント送信とボタン被りを直す
 - `v0.1.2305` 2026-11-30 — YouTubeのショート動画で、再生数とコメントの案内を直す
 - `v0.1.2304` 2026-11-30 — 別窓の会場でも、コメントを全部読めるように
 - `v0.1.2303` 2026-11-30 — YouTube の動画のコメントを全部読めるように
@@ -1750,7 +1753,7 @@
 - `v0.1.2288` 2026-11-30 — タイムシフトの本文と気持ちを振り返る
 
 ### 🔊 読み上げ (1版)
-- `v0.1.2306` 2026-11-30 — サポーター申し込みの割引の案内を、実際の決済とそろえる
+- `v0.1.2307` 2026-11-30 — サポーター申し込みの割引の案内を、実際の決済とそろえる
 
 ### 🪟 応援レーン・タイル (2版)
 - `v0.1.2300` 2026-11-30 — 会場の段と応援レーンで、一度並んだ順を動かさない
@@ -1763,7 +1766,6 @@
 - `v0.1.2303` 2026-11-30 — YouTube の動画のコメントを全部読めるように
 - `v0.1.2294` 2026-11-30 — 場の空気バランスをレポート・横の欄・会場に出す
 
-### その他 (3版)
+### その他 (2版)
 - `v0.1.2293` 2026-11-30 — 横の欄で他サービスのサムネの取り違えを直す
 - `v0.1.2290` 2026-11-30 — ニコ動の動画でマーケHTMLを押せるように直す
-- `v0.1.2286` 2026-11-30 — お知らせを見ているサービスに合わせ、マーケの言葉をそろえる

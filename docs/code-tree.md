@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 15 / 1445 件
+## ⚠️ 役割コメントが無いソース 15 / 1447 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1241,7 +1241,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (2855)
+- 📁 **src/** (2860)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1586,7 +1586,7 @@
         - `tanuki-yukkuri-smile-mouth-closed.png`
         - `tanuki-yukkuri-smile-mouth-open.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2527)
+  - 📁 **lib/** (2532)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1598,6 +1598,10 @@
       - `abCommentPanelOwnUi.test.js`
       - `abParse.js` — ABEMA の放送ページが受け取ったコメント JSON を、YouTube 版の記録と同じ形にする(純関数)
       - `abParse.test.js`
+    - 📁 **chat/** (3)
+      - `slateEditableInsert.js` — Slate(contenteditable) へ、公式チャットと同じ経路で文字を入れる。
+      - `slateEditableInsert.test.js`
+      - `slateSendAndFab.wiring.test.js`
     - 📁 **eventRanking/** (2)
       - `registry.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `registry.test.js`
@@ -3955,6 +3959,8 @@
     - `venueTileCountCensus.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `venueTileCountCensus.test.js`
     - `venueTileCountCensusWiring.wiring.test.js`
+    - `venueToggleClearance.js` — Twitch / Kick で、右下の「会場モード」ボタンが公式の送信ボタンに被らない位置へ退避する。
+    - `venueToggleClearance.test.js`
     - `venueTuck.wiring.test.js`
     - `venueTuckState.js` — 会場の「しまう」と「送りのあいだ公式へ通す」の印を見分ける。
     - `venueTuckState.test.js`

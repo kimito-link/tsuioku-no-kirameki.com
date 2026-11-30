@@ -61,6 +61,7 @@ import {
 import { createEmoteSaver } from './pfEmoteStore.js';
 import { platformFetchTimeoutSignal } from '../../src/lib/platform/fetchTimeout.js';
 import { withRevealedVenueOfficialComposer } from '../../src/lib/venueRevealOfficialComposer.js';
+import { insertTextIntoSlateEditable, slateEditableLooksAccepted } from '../../src/lib/chat/slateEditableInsert.js';
 // 視聴者数をページに合わせるため 10 秒おき(30 秒だとページの数から遅れていた・2026-11-11 PC 計測の Twitch と同じ)
 const META_EVERY_MS = 10_000;
 const FLUSH_MS = 150;
@@ -823,7 +824,7 @@ async function check() {
 
 // ---- サイドパネル・会場からのコメント送信 ----
 // Kick 本体の入力欄に書いて送信ボタンを押す(Twitch と同じ考え方)。入力欄は contenteditable(Lexical)。
-//   execCommand('insertText') は beforeinput を出すので受け取れる。ボタンが無ければ Enter。
+//   文字入れは slateEditableInsert.js（beforeinput + insertText、だめなら paste）。textContent の直接代入はしない。ボタンが無ければ Enter。
 const KK_INPUT_SEL = '#message-input, [data-testid="chat-input"], #chatroom-footer [contenteditable="true"], [data-lexical-editor="true"], textarea[placeholder*="message" i]';
 const KK_SEND_SEL = '#send-message-button, [data-testid="send-message-button"], #chatroom-footer button[aria-label*="send" i], button[aria-label*="Send message" i]';
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
@@ -873,18 +874,17 @@ try {
         noteSendFail('no-input');
         return { ok: false, reason: 'no-input' };
       }
-      input.focus();
       if (input instanceof HTMLTextAreaElement) {
+        input.focus();
         const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;
         setter?.call(input, text);
         input.dispatchEvent(new Event('input', { bubbles: true }));
       } else {
-        try {
-          document.execCommand('selectAll', false);
-          document.execCommand('delete', false);
-          document.execCommand('insertText', false, text);
-        } catch {
-          /* no-op */
+        const inserted = insertTextIntoSlateEditable(input, text);
+        if (!inserted.ok || !slateEditableLooksAccepted(input, text)) {
+          const reason = inserted.ok ? 'value-not-set' : inserted.reason;
+          noteSendFail(reason);
+          return { ok: false, reason };
         }
       }
       await sleep(120);
@@ -892,6 +892,10 @@ try {
       if (btn && (btn.disabled || btn.getAttribute('aria-disabled') === 'true')) {
         noteSendFail('send-disabled');
         return { ok: false, reason: 'send-disabled' };
+      }
+      if (!(input instanceof HTMLTextAreaElement) && !slateEditableLooksAccepted(input, text)) {
+        noteSendFail('value-not-set');
+        return { ok: false, reason: 'value-not-set' };
       }
       if (btn) btn.click();
       else {
