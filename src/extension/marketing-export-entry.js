@@ -45,6 +45,7 @@ import {
   KEY_USER_COMMENT_PROFILE_CACHE,
   KEY_MARKETING_EXPORT_MASK_LABELS,
   KEY_NICO_VIDEO_WATCH_CARD,
+  KEY_VOD_VIDEO_WATCH_CARD,
   normalizeMarketingExportMaskLabels
 } from '../lib/storageKeys.js';
 import { giftHistoryThrowsStorageKey } from '../lib/kokenGiftHistoryApi.js';
@@ -61,7 +62,8 @@ import { openBroadcastSessionSummaryDb, listBroadcastSessionSummaryForLive } fro
 import { listRecentUniqueBroadcastLiveIds } from '../lib/recentBroadcastLiveIds.js';
 import { marketingViewFor } from '../lib/platform/marketingPlatformPlan.js';
 import { isVideoReportKind } from '../lib/platform/marketingVideoChapter.js';
-import { isNicoVideoMarketingId, nicoVideoExportCommentsFromCard, nicoVideoExportSnapshotFromCard } from '../lib/niconico/nicoVideoMarketingSource.js';
+import { isNicoVideoMarketingId } from '../lib/niconico/nicoVideoMarketingSource.js';
+import { videoCardExportComments, videoCardExportSnapshot, videoCardForMarketingId } from '../lib/videoWatch/videoCardMarketingSource.js';
 import { ytLvMetaForLv } from '../lib/youtube/ytLvKeyBridge.js';
 import { eventScoreRankingStorageKey } from '../lib/eventScoreRankingRelay.js';
 import { buildEventRankingReportModel } from '../lib/eventRankingReportModel.js';
@@ -700,18 +702,19 @@ async function runExport(lid) {
   } catch {
     snapshot = null;
   }
-  // v0.1.2288: ニコ動の動画(sm/so/nm)は watch のスナップショットも記録の行も無い。横の欄が保存した動画のカード
-  //   (nls_nico_video_watch_card_v1)から、公式の数とコメントの行を作る(nicoVideoMarketingSource.js)。関所はこの前で済んでいる。
+  // v0.1.2288 / v0.1.2291: 動画・録画のページ(ニコ動の sm/so/nm・ツイキャスなどの録画の仮の lv)は、watch のスナップショットも
+  //   記録の行も無い。横の欄が保存した動画のカード(nls_nico_video_watch_card_v1 / nls_vod_video_watch_card_v1)のうち、
+  //   この ID で開くものから、公式の数とコメントの行を作る(videoCardMarketingSource.js)。関所はこの前で済んでいる。
   /** @type {any} */
-  let nicoVideoCardWrap = null;
-  if (isNicoVideoMarketingId(lid)) {
+  let videoCardWrap = null;
+  if (isNicoVideoMarketingId(lid) || isYtPseudoLvShape(lid)) {
     try {
-      const bag = /** @type {Record<string, any>} */ (await chrome.storage.local.get(KEY_NICO_VIDEO_WATCH_CARD));
-      nicoVideoCardWrap = bag?.[KEY_NICO_VIDEO_WATCH_CARD] || null;
+      const bag = /** @type {Record<string, any>} */ (await chrome.storage.local.get([KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD]));
+      videoCardWrap = videoCardForMarketingId([bag?.[KEY_NICO_VIDEO_WATCH_CARD], bag?.[KEY_VOD_VIDEO_WATCH_CARD]], lid);
     } catch {
-      nicoVideoCardWrap = null;
+      videoCardWrap = null;
     }
-    if (!snapshot) snapshot = /** @type {WatchMetaSnapshot|null} */ (/** @type {unknown} */ (nicoVideoExportSnapshotFromCard(nicoVideoCardWrap, lid)));
+    if (videoCardWrap && !snapshot) snapshot = /** @type {WatchMetaSnapshot|null} */ (/** @type {unknown} */ (videoCardExportSnapshot(videoCardWrap)));
   }
 
   const mktProf = createExportStageProfiler();
@@ -734,16 +737,17 @@ async function runExport(lid) {
       const stored = await readStoredExportComments(lid);
       if (Array.isArray(stored)) commentsRaw = stored;
     }
+    // 記録の行が無い動画・録画は、動画のカードの行(30秒の読み直しを待たない)
+    if (videoCardWrap && (!Array.isArray(commentsRaw) || commentsRaw.length === 0)) {
+      const fromCard = videoCardExportComments(videoCardWrap, lid);
+      if (fromCard.length) commentsRaw = fromCard;
+    }
     if (!Array.isArray(commentsRaw)) {
       commentsRaw = await withTimeout(
         resolveCommentsForHtmlExport(lid),
         30_000,
         'marketing_storage_timeout'
       );
-    }
-    if (nicoVideoCardWrap && (!Array.isArray(commentsRaw) || commentsRaw.length === 0)) {
-      const fromCard = nicoVideoExportCommentsFromCard(nicoVideoCardWrap, lid);
-      if (fromCard.length) commentsRaw = fromCard;
     }
     /** @type {Record<string, any>} */
     let data = {};

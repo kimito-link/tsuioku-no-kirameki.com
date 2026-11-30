@@ -8,10 +8,21 @@ import { describe, expect, it } from 'vitest';
 import {
   isNicoVideoMarketingId,
   marketingExportLidForPanel,
-  nicoVideoExportCommentsFromCard,
-  nicoVideoExportSnapshotFromCard,
   nicoVideoMarketingIdOf,
 } from './nicoVideoMarketingSource.js';
+import { videoCardExportComments, videoCardExportSnapshot, videoCardForMarketingId } from '../videoWatch/videoCardMarketingSource.js';
+
+// v0.1.2291: カード → レポートの入力は全部の動画のカードで1つ(videoCardMarketingSource.js)。書き出しと同じく ID でカードを選ぶ
+/** @param {any} wrap @param {string} lid */
+const nicoVideoExportCommentsFromCard = (wrap, lid) => {
+  const w = videoCardForMarketingId([wrap], lid);
+  return w ? videoCardExportComments(w, lid) : [];
+};
+/** @param {any} wrap @param {string} lid */
+const nicoVideoExportSnapshotFromCard = (wrap, lid) => {
+  const w = videoCardForMarketingId([wrap], lid);
+  return w ? videoCardExportSnapshot(w) : null;
+};
 import { nicoVideoCommentRowsFromNvcommentJson, nicoVideoPeopleAndComments, mergeNicoVideoSupportAttr, unpackNicoVideoSupport } from './nicoVideoComments.js';
 import { buildNicoVideoWatchCardModel } from './nicoVideoWatchCard.js';
 import { videoIdentityFromUrl } from '../videoWatch/videoIdentity.js';
@@ -83,14 +94,17 @@ describe('ニコ動の動画でマーケHTML を開く ID', () => {
   it('前面のページの身元がニコ動の動画なら、その動画ID(前のライブの lv を開かない)', () => {
     const id = videoIdentityFromUrl('https://www.nicovideo.jp/watch/sm9');
     expect(nicoVideoMarketingIdOf(id)).toBe('sm9');
-    expect(marketingExportLidForPanel('lv111', 'lv222', id)).toBe('sm9');
+    // v0.1.2291: 開くのは、いまのページのカードがあり本文が1件以上あるときだけ
+    expect(marketingExportLidForPanel('lv111', 'lv222', { .../** @type {any} */ (id), card: storedNicoCardWrap() })).toBe('sm9');
+    expect(marketingExportLidForPanel('lv111', 'lv222', id)).toBe('');
   });
   it('ニコ生・YouTube・身元なしは今までどおり(横の欄の liveId → 保存ボタンの liveId)', () => {
     expect(marketingExportLidForPanel('LV111', 'lv222', null)).toBe('lv111');
     expect(marketingExportLidForPanel('', 'lv222', null)).toBe('lv222');
     expect(marketingExportLidForPanel('', '', null)).toBe('');
     expect(marketingExportLidForPanel('lv111', '', videoIdentityFromUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ'))).toBe('lv111');
-    expect(marketingExportLidForPanel('lv111', '', { service: 'niconico', key: 'lv5' })).toBe('lv111');
+    // v0.1.2291: 動画のページの身元なのにカードが合わないときは、前のライブの lv を開かない
+    expect(marketingExportLidForPanel('lv111', '', { service: 'niconico', key: 'lv5' })).toBe('');
   });
 });
 
@@ -125,7 +139,7 @@ describe('ニコ動のカード → レポートの入力', () => {
   });
   it('行は上限まで(新しい側を残す)', () => {
     const many = Array.from({ length: VIDEO_ROWS_CAP + 50 }, (_, i) => ({ id: `c${i}`, text: `t${i}`, at: NOW - i * 1000 }));
-    const wrap = { videoId: 'sm9', at: NOW, card: { videoId: 'sm9', behavior: { rows: [{ id: '1', name: 'a', comments: many }] } } };
+    const wrap = { videoId: 'sm9', at: NOW, card: { videoId: 'sm9', platform: 'niconico', behavior: { rows: [{ id: '1', name: 'a', comments: many }] } } };
     const rows = nicoVideoExportCommentsFromCard(wrap, 'sm9');
     expect(rows.length).toBe(VIDEO_ROWS_CAP);
     expect(rows.at(-1)?.text).toBe('t0');
@@ -163,9 +177,9 @@ describe('書き出しの配線(marketing-export-entry.js)', () => {
     expect(card).toBeGreaterThan(gate);
   });
   it('カードの行は「コメントが0件です」の判定より前に入る', () => {
-    expect(run.indexOf('nicoVideoExportCommentsFromCard(')).toBeLessThan(run.indexOf("showErrorStage('コメントが0件です"));
+    expect(run.indexOf('videoCardExportComments(')).toBeLessThan(run.indexOf("showErrorStage('コメントが0件です"));
   });
-  it('ニコ動の動画ID でなければカードを読まない(ニコ生 lv の入口は今までどおり)', () => {
-    expect(run).toMatch(/if \(isNicoVideoMarketingId\(lid\)\) \{\n\s+try \{\n\s+const bag = .*KEY_NICO_VIDEO_WATCH_CARD/);
+  it('ニコ動の動画ID・録画の仮の lv でなければカードを読まない(ニコ生 lv の入口は今までどおり・v0.1.2291)', () => {
+    expect(run).toMatch(/if \(isNicoVideoMarketingId\(lid\) \|\| isYtPseudoLvShape\(lid\)\) \{\n\s+try \{\n\s+const bag = .*KEY_NICO_VIDEO_WATCH_CARD/);
   });
 });

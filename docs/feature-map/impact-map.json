@@ -11206,6 +11206,16 @@
       ]
     },
     {
+      "file": "src/lib/videoWatch/videoCardMarketingSource.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/lib/videoWatch/videoCommentRows.js",
       "featureCount": 1,
       "features": [
@@ -11516,7 +11526,27 @@
       ]
     },
     {
+      "file": "src/lib/youtube/exportStoredComments.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/lib/youtube/ytPageMeta.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/youtube/ytPostedAt.js",
       "featureCount": 1,
       "features": [
         "popup"
