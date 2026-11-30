@@ -13,6 +13,7 @@ import { vodVideoWatchCardInnerHtml } from '../lib/videoWatch/videoWatchCard.js'
 import { VENUE_STAT_STRIP_CSS } from '../lib/venueStatStrip.js';
 import { NICO_VIDEO_VENUE_CSS } from '../lib/niconico/nicoVideoVenueHtml.js';
 import { summaryStorageKey } from '../lib/youtube/ytSplitPersist.js';
+import { sendYtCommentFeedSignal } from '../lib/youtube/ytCommentFeedTabSignal.js';
 
 export const VIEWER_BEHAVIOR_BOARD_EL_ID = 'nlsb-viewer-behavior-board';
 export const VIEWER_BEHAVIOR_BOARD_STYLE_ID = 'nlsb-viewer-behavior-board-style';
@@ -111,6 +112,15 @@ export function bindViewerBehaviorBoardEvents(box) {
       } catch {
         /* ページ側に届かなくてもボードは残す */
       }
+      return;
+    }
+    // v0.1.2308: 横の欄の「コメントを全部読む/止める」。会場と同じ合図を、その動画を開いているタブへ送るだけ(通信は視聴ページ側)
+    const feedBtn = t.closest('[data-yt-feed]');
+    if (feedBtn) {
+      ev.preventDefault();
+      const mode = String(feedBtn.getAttribute('data-yt-feed') || '');
+      const vid = String(feedBtn.getAttribute('data-video-id') || '');
+      if (mode === 'all' || mode === 'stop' || mode === 'more') void sendYtCommentFeedSignal(typeof chrome !== 'undefined' ? chrome : null, vid, mode);
       return;
     }
     const summary = t.closest('[data-summary-toggle]');

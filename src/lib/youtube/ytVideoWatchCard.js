@@ -17,7 +17,7 @@ import { matchVideoCommentersToLive, tallyVisibleSuperThanks, ytUnreadReplyCount
 import { attachVideoCommentsToPeople } from '../videoWatch/videoCommentDetail.js';
 import { normalizeVideoFacts, videoFactsLineHtml } from '../videoWatch/videoFacts.js';
 import { videoCommentRowsForStore } from '../videoWatch/videoCommentRows.js';
-import { buildNicoVideoVenue, nicoVideoVenueInnerHtml } from '../niconico/nicoVideoVenueHtml.js';
+import { buildNicoVideoVenue, nicoVideoVenueInnerHtml, NICO_VIDEO_VENUE_SEATS_SHOWN } from '../niconico/nicoVideoVenueHtml.js';
 import { videoGridEmptyHint, VIDEO_GRID_EMPTY_HINT_SHORTS } from '../videoVenueGrid.js';
 import { videoCommentFeedLine } from '../videoWatch/videoCommentFeedBar.js';
 
@@ -39,6 +39,8 @@ export const YT_VIDEO_WATCH_CARD_TITLE = 'この動画のデータ';
  *   matchSummary: string,
  *   unreadReplies: number,
  *   feedText?: string,
+ *   feedAction?: string,
+ *   feedActionLabel?: string,
  *   matchedNames: string[],
  *   superThanksCount: number,
  *   spend: ReturnType<typeof formatEstimatedViewerSpendDisplay> | null,
@@ -176,6 +178,9 @@ export function buildYtVideoWatchCardModel(input) {
     unreadReplies: ytUnreadReplyCount(src.videoComments),
     // v0.1.2303: コメントを全部読んでいるとき「全 N 件のうち M 件を読み込みました」(数は作らない・読み込んだ行の数)
     feedText: src.commentFeed ? String(videoCommentFeedLine(src.commentFeed)?.text || '') : '',
+    // v0.1.2308: 横の欄にも会場と同じ「コメントを全部読む/止める/もう一度読む」(同じ文・同じ正本 commentFeed)。まだ何も無ければ「全部読む」だけ
+    feedAction: String(videoCommentFeedLine(src.commentFeed || {})?.action || ''),
+    feedActionLabel: String(videoCommentFeedLine(src.commentFeed || {})?.actionLabel || ''),
     matchedNames,
     superThanksCount: thanks.count,
     spend,
@@ -183,7 +188,8 @@ export function buildYtVideoWatchCardModel(input) {
     behavior,
     // v0.1.2294: 横の欄に描く「動画の会場」(顔+本文の吹き出し+気持ちの色+空気の帯)。ニコ動の動画と同じ作り(videoVenueGrid.js)。
     //   前は顔とハンドルだけで本文が出ず、凡例はあるのに席に色が付かなかった。計器はここの数を「出ている数」に使う(pageCaptureGauge.js)
-    venue: buildNicoVideoVenue(behavior),
+    // v0.1.2308: 保存するのは最初の席だけ(数千人分を5秒ごとに保存しない)。横の欄は描くときに behavior から全員を作り直す
+    venue: buildNicoVideoVenue(behavior, { maxShown: NICO_VIDEO_VENUE_SEATS_SHOWN }),
     // 会場モード・マーケHTML・コメビュが、この動画のコメントを記録の行と同じ形で読む(videoCommentRows.js)
     facts: normalizeVideoFacts(src.facts),
     videoRows: videoCommentRowsForStore(src.videoComments, { videoId: String(src.videoId || '').trim(), platform: 'youtube' }),
@@ -228,13 +234,17 @@ export function ytVideoWatchCardInnerHtml(model) {
     `<section class="nlsb-video-watch-card" data-video-id="${esc(model.videoId)}" aria-label="${esc(YT_VIDEO_WATCH_CARD_TITLE)}">` +
     // v0.1.2301: 開いた瞬間に来てくれた人の顔が見えるよう、顔一覧をコメント本文（動画の会場）より先に置く。
     viewerBehaviorBoardInnerHtml(model.behavior) +
-    nicoVideoVenueInnerHtml(model.venue || null, 'youtube') +
+    nicoVideoVenueInnerHtml(buildNicoVideoVenue(model.behavior) || model.venue || null, 'youtube') +
     `<h2 class="nlsb-video-watch-card__title">${esc(YT_VIDEO_WATCH_CARD_TITLE)}</h2>` +
     `<p class="nlsb-video-watch-card__views"><span class="nlsb-video-watch-card__label">再生</span> ${esc(model.viewCountText)}</p>` +
     videoFactsLineHtml(model.facts) +
     (model.recordedSummary ? `<p class="nlsb-video-watch-card__recorded">${esc(model.recordedSummary)}</p>` : '') +
     (model.matchSummary ? `<p class="nlsb-video-watch-card__match">${esc(model.matchSummary)}</p>` : '') +
-    (model.feedText ? `<p class="nlsb-video-watch-card__feed">${esc(model.feedText)}</p>` : '') +
+    (model.feedText || model.feedAction
+      ? `<p class="nlsb-video-watch-card__feed">${esc(model.feedText || '')}` +
+        (model.feedAction ? ` <button type="button" class="nlsb-video-watch-card__feed-btn" data-yt-feed="${esc(model.feedAction)}" data-video-id="${esc(model.videoId)}">${esc(model.feedActionLabel)}</button>` : '') +
+        `</p>`
+      : '') +
     (Number(model.unreadReplies) > 0 ? `<p class="nlsb-video-watch-card__unread" data-unread-replies="${esc(Math.floor(Number(model.unreadReplies)))}">たたまれた返信 ${esc(Math.floor(Number(model.unreadReplies)).toLocaleString('ja-JP'))} 件は未読み込み。開くと読み込みます</p>` : '') +
     names +
     thanks.join('') +

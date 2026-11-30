@@ -12,9 +12,12 @@
  */
 import { buildVideoVenueGridModel, VIDEO_GRID_LEGEND } from '../videoVenueGrid.js';
 import { resolveViewerBehaviorAvatarUrl } from '../viewerBehavior.js';
+import { isSafeForeignProfileUrl } from '../personDisplayResolver.js';
 
 /** 横の欄は狭いので、席は上から最大この数(残りは「ほか N 人」) */
 export const NICO_VIDEO_VENUE_SEATS_SHOWN = 24;
+/** 横の欄の会場に入れる人の上限(コメントを全部読む上限 20,000 件と同じ)。最初の NICO_VIDEO_VENUE_SEATS_SHOWN 人より後は「続き」にたたむ */
+const YT_ALL_SEATS_MAX = 20000;
 
 /** @param {unknown} s */
 function esc(s) {
@@ -27,15 +30,31 @@ function esc(s) {
 }
 
 /**
+ * 席の人のアカウントの住所(v0.1.2308)。ニコニコは数字の id からユーザーページ、ほかは席が持つ https の住所を
+ * personDisplayResolver の isSafeForeignProfileUrl で確かめてから使う(ライブの席と同じ決まり)。
+ * @param {any} s @param {string} platform
+ * @returns {string}
+ */
+function seatProfileHref(s, platform) {
+  if (platform === 'niconico') {
+    const uid = String(s?.userId || '').trim();
+    return /^\d+$/.test(uid) ? `https://www.nicovideo.jp/user/${uid}` : '';
+  }
+  const url = String(s?.channelUrl || '').trim();
+  return isSafeForeignProfileUrl(url, platform) ? url : '';
+}
+
+/**
  * 動画のボードから、横の欄に出す会場の形(描く席だけ)と、計器に渡す「出ている数」。
  * @param {any} board buildViewerBehaviorBoard の結果(contentKind:'video')
  * @param {{ maxShown?: number }} [opts]
  * @returns {{ seats: any[], seatCount: number, hiddenCount: number, mood: any, moodColors: string[], sentiments: { positive: number, neutral: number, negative: number, summaryLabel: string, colors: string[] } } | null}
  */
 export function buildNicoVideoVenue(board, opts = {}) {
-  const model = buildVideoVenueGridModel(board);
+  // v0.1.2308: 「ほか N 人」で切らない。読み込んだ人は全員ここに入れ、描く側で最初の N 人のあとを「続き」にたたむ
+  const model = buildVideoVenueGridModel(board, { maxSeats: YT_ALL_SEATS_MAX });
   if (!model || !model.seatCount) return null;
-  const max = Math.max(1, Math.floor(Number(opts.maxShown) || NICO_VIDEO_VENUE_SEATS_SHOWN));
+  const max = Math.max(1, Math.floor(Number(opts.maxShown) || YT_ALL_SEATS_MAX));
   const all = model.bands.flatMap((b) => b.seats);
   const seats = all.slice(0, max);
   const counts = { positive: 0, neutral: 0, negative: 0 };
@@ -60,11 +79,17 @@ export function buildNicoVideoVenue(board, opts = {}) {
 export function nicoVideoVenueInnerHtml(venue, platform = 'niconico') {
   if (!venue || !venue.seats.length) return '';
   const strip = venue.moodColors.map((c) => `<span style="flex:1;min-width:0;background:${esc(c)}"></span>`).join('');
-  const seats = venue.seats.map((s) => {
+  const seatHtml = (/** @type {any} */ s) => {
     const avatar = resolveViewerBehaviorAvatarUrl(s.userId, s.avatarUrl, platform);
-    const face = avatar
+    const faceImg = avatar
       ? `<img class="nlsb-nvv__face" src="${esc(avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" width="28" height="28">`
       : `<span class="nlsb-nvv__face nlsb-nvv__face--none" aria-hidden="true">${esc(String(s.name || '?').slice(0, 1))}</span>`;
+    // v0.1.2308: ライブの席と同じく、顔と名前を押すとその人のアカウントを開く(サービスごとに安全な住所だけ)
+    const href = seatProfileHref(s, platform);
+    const face = href ? `<a class="nlsb-nvv__face-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer" title="${esc(s.name || '')}">${faceImg}</a>` : faceImg;
+    const nameHtml = href
+      ? `<a class="nlsb-nvv__name" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(s.name || '名無しさん')}</a>`
+      : `<span class="nlsb-nvv__name">${esc(s.name || '名無しさん')}</span>`;
     const meta = [s.timeLabel, s.recentMetas?.[0] || s.likeLabel].filter(Boolean).join(' ・ ');
     const ink = s.emotion.light ? '#3a2a10' : '#fff';
     return (
@@ -72,17 +97,24 @@ export function nicoVideoVenueInnerHtml(venue, platform = 'niconico') {
       face +
       `<div class="nlsb-nvv__bubble" style="border-color:${esc(s.emotion.color)}">` +
       `<span class="nlsb-nvv__ico" style="background:${esc(s.emotion.color)};color:${ink}" title="${esc(s.emotion.label)}">${esc(s.emotion.icon)}</span>` +
-      `<span class="nlsb-nvv__name">${esc(s.name || '名無しさん')}</span>` +
+      nameHtml +
       `<span class="nlsb-nvv__text">${esc(s.text)}</span>` +
       (meta ? `<span class="nlsb-nvv__meta">${esc(meta)}</span>` : '') +
       `</div></li>`
     );
-  }).join('');
+  };
+  const firstN = venue.seats.slice(0, NICO_VIDEO_VENUE_SEATS_SHOWN).map(seatHtml).join('');
+  const rest = venue.seats.slice(NICO_VIDEO_VENUE_SEATS_SHOWN);
+  // 残りの人は <details> の中(開いたときに読む)。「ほか N 人」で切らない
+  const restHtml = rest.length
+    ? `<details class="nlsb-nvv__rest"><summary>続きの ${rest.length.toLocaleString('ja-JP')} 人を見る</summary><ul class="nlsb-nvv__seats">${rest.map(seatHtml).join('')}</ul></details>`
+    : '';
   return (
     `<section class="nlsb-nvv" aria-label="動画の会場">` +
     `<div class="nlsb-nvv__mood"><div class="nlsb-nvv__strip" aria-hidden="true">${strip}</div>` +
     `<div class="nlsb-nvv__mood-label"><span>会場の空気（1席＝1目盛り）</span><span class="sub">${esc(venue.mood?.summaryLabel || '')}</span></div></div>` +
-    `<ul class="nlsb-nvv__seats">${seats}</ul>` +
+    `<ul class="nlsb-nvv__seats">${firstN}</ul>` +
+    restHtml +
     (venue.hiddenCount > 0 ? `<p class="nlsb-nvv__more">ほか ${venue.hiddenCount.toLocaleString('ja-JP')} 人</p>` : '') +
     `<p class="nlsb-nvv__legend">${esc(VIDEO_GRID_LEGEND)}</p>` +
     `</section>`
