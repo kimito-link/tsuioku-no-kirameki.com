@@ -27,6 +27,7 @@ import { resolveRecordsCountForDisplay } from './displayRecordedCount.js';
 import { venueItemsForPlatform } from './platform/platformMetrics.js';
 import { estimateNiconicoGiftSpendJpy, formatEstimatedViewerSpendDisplay, formatStreamerTakeHomeDisplay } from './estimatedViewerSpend.js';
 import { venueVideoPageFromUrl } from './videoWatch/vodWatchUrl.js';
+import { ATMOSPHERE_COMPACT_CSS, ATMOSPHERE_HOST_ATTR, paintAtmosphereHost } from './atmosphereBalanceRender.js';
 
 /** 鏡がこれより古ければ「パネルが閉じている」とみなす[ms](鏡は中身が同じでも15秒ごとに書き直される)。 */
 /** 数字の帯に出す3キャラの顔(拡張の中の画像)。視聴ページの中の会場はこれを先に blob: へ読んでおく(venue-inline-entry.js)。 */
@@ -231,8 +232,8 @@ export function venueStatStripSignature(model) {
  *
  * @param {Document} doc
  * @param {{ platform?: string, faces?: { link?: string, konta?: string, tanu?: string } }} [opts]
- * @returns {{ el: HTMLElement, paint: (model: VenueStatStripModel) => boolean }}
- *   paint は実際に描き直したら true(署名が同じなら false)
+ * @returns {{ el: HTMLElement, paint: (model: VenueStatStripModel, atmosphereSource?: unknown) => boolean }}
+ *   paint は実際に描き直したら true(署名が同じなら false)。第2引数があれば場の空気を既存の帯の下へ出す。
  */
 export function createVenueStatStrip(doc, opts = {}) {
   const faces = opts.faces || {};
@@ -283,12 +284,32 @@ export function createVenueStatStrip(doc, opts = {}) {
   mountCells(buildVenueStatStripModel(null, { platform: opts.platform }).items);
 
   let sig = '';
+  /** @type {HTMLElement | null} */
+  let atmEl = null;
+  /**
+   * @param {unknown} atmosphereSource
+   */
+  const paintAtmosphere = (atmosphereSource) => {
+    if (atmosphereSource === undefined) return false;
+    if (!atmEl) {
+      atmEl = doc.createElement('div');
+      atmEl.className = 'nlsb-atm';
+      atmEl.setAttribute(ATMOSPHERE_HOST_ATTR, '1');
+      atmEl.setAttribute('role', 'group');
+      atmEl.setAttribute('aria-label', '場の空気バランス');
+    }
+    if (el.parentNode && atmEl.parentNode !== el.parentNode) {
+      el.insertAdjacentElement('afterend', atmEl);
+    }
+    return paintAtmosphereHost(atmEl, atmosphereSource);
+  };
   return {
     el,
-    paint(model) {
-      if (!model) return false;
+    paint(model, atmosphereSource) {
+      const atmChanged = paintAtmosphere(atmosphereSource);
+      if (!model) return atmChanged;
       const next = venueStatStripSignature(model);
-      if (next === sig) return false;
+      if (next === sig) return atmChanged;
       sig = next;
       el.dataset.ageMs = model.ageMs == null ? '' : String(Math.round(model.ageMs)); // 描き直した時点の鏡の古さ(計器)
       el.dataset.source = model.source;
@@ -364,4 +385,4 @@ export const VENUE_STAT_STRIP_CSS = `
   .nlsb-stat__val.is-placeholder { color: rgba(255, 255, 255, 0.4); font-weight: 600; }
   .nlsb-stat__unit { color: rgba(255, 255, 255, 0.55); font-size: 10px; }
   .nlsb-stat__unit:empty { display: none; }
-`;
+` + ATMOSPHERE_COMPACT_CSS;

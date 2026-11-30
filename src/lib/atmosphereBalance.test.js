@@ -1,0 +1,295 @@
+/** @vitest-environment happy-dom */
+import { describe, expect, it } from 'vitest';
+import {
+  ATMOSPHERE_PRIVACY_NOTE,
+  atmosphereSummaryLine,
+  computeAtmosphereBalance,
+  computeAtmosphereTimeline,
+  normalizeAtmosphereComments,
+} from './atmosphereBalance.js';
+import {
+  ATMOSPHERE_SECTION_ID,
+  ATMOSPHERE_TIMELINE_HEADING,
+  atmosphereCompactInnerHtml,
+  paintAtmosphereHost,
+  sectionAtmosphereBalanceHtml,
+} from './atmosphereBalanceRender.js';
+
+const cheer = { text: '応援してます、大好き！ありがとう', userId: 'u1', name: '花子' };
+const ask = { text: '次の曲は何ですか？', userId: 'u2', name: '次郎' };
+const fun = { text: 'www 笑った おもしろい', userId: 'u3', name: '三郎' };
+const daily = { text: 'こんにちは、よろしくお願いします', userId: 'u4', name: '四郎' };
+
+describe('normalizeAtmosphereComments', () => {
+  it('マーケHTMLのコメント列(text / userId)をそろえる', () => {
+    const rows = normalizeAtmosphereComments([cheer, ask]);
+    expect(rows).toHaveLength(2);
+    expect(rows[0].text).toContain('応援');
+    expect(rows[0].userId).toBe('u1');
+  });
+
+  it('横の欄のボード(人ごとの comments)を平坦にする', () => {
+    const rows = normalizeAtmosphereComments({
+      rows: [
+        { id: 'u1', name: '花子', isAnonymous: false, comments: [cheer, { text: 'ありがとう' }] },
+        { id: '184', name: '匿名', isAnonymous: true, comments: [{ text: '草' }] },
+      ],
+    });
+    expect(rows).toHaveLength(3);
+    expect(rows[2].isAnonymous).toBe(true);
+  });
+
+  it('レーンの鏡の recentTexts を読む', () => {
+    const rows = normalizeAtmosphereComments({
+      liveId: 'lv1',
+      link: [{ userId: 'u1', nameLine: '花子', recentTexts: ['応援してます', '大好き'] }],
+      gift: [],
+      ad: [],
+      konta: [],
+      tanu: [],
+    });
+    expect(rows.map((r) => r.text)).toEqual(['応援してます', '大好き']);
+    expect(rows[0].userId).toBe('u1');
+  });
+
+  it('壊れた入力でも落ちない', () => {
+    expect(normalizeAtmosphereComments(null)).toEqual([]);
+    expect(normalizeAtmosphereComments(1)).toEqual([]);
+    expect(normalizeAtmosphereComments({ rows: [null, '   '] })).toEqual([]);
+  });
+});
+
+describe('computeAtmosphereBalance', () => {
+  it('応援・質問・笑い・日常を既存の気持ち辞書で束ねる', () => {
+    const bal = computeAtmosphereBalance([cheer, ask, fun, daily, cheer]);
+    expect(bal.classified).toBe(5);
+    const byId = Object.fromEntries(bal.bands.map((b) => [b.id, b]));
+    expect(byId.cheer.count).toBeGreaterThanOrEqual(2);
+    expect(byId.ask.count).toBeGreaterThanOrEqual(1);
+    expect(byId.fun.count).toBeGreaterThanOrEqual(1);
+    expect(byId.daily.count).toBeGreaterThanOrEqual(1);
+    expect(byId.cheer.ratio + byId.fun.ratio + byId.daily.ratio + byId.ask.ratio + (byId.harsh?.ratio || 0)).toBeCloseTo(1, 5);
+  });
+
+  it('質問が多いとき、広がりラベルと次の一手が質問向けになる', () => {
+    const rows = [
+      ask, ask, ask, ask,
+      cheer, daily,
+    ];
+    const bal = computeAtmosphereBalance(rows);
+    expect(bal.spreadLabel).toBe('質問が多め');
+    expect(bal.hint).toContain('質問');
+    expect(bal.hint).toContain('拾');
+  });
+
+  it('初参加が多いと、挨拶のヒントが出る', () => {
+    const rows = [
+      { text: '初めまして、よろしくお願いします', userId: 'n1', name: 'A', relation: 'new' },
+      { text: '初見です、こんにちは', userId: 'n2', name: 'B', relation: 'new' },
+      { text: '初めて来ました', userId: 'n3', name: 'C', relation: 'new' },
+      { text: 'こんにちは', userId: 'n4', name: 'D', relation: 'new' },
+      { text: 'いつもありがとう', userId: 'r1', name: '常連', relation: 'regular' },
+    ];
+    const bal = computeAtmosphereBalance(rows);
+    expect(bal.spreadLabel).toBe('初参加が広がっています');
+    expect(bal.hint).toContain('挨拶');
+  });
+
+  it('常連が大半のときは牽引中と出す', () => {
+    const rows = [
+      { text: 'きた', userId: 'a', name: 'A' },
+      { text: 'きた', userId: 'a', name: 'A' },
+      { text: 'きた', userId: 'a', name: 'A' },
+      { text: 'きた', userId: 'a', name: 'A' },
+      { text: 'きた', userId: 'b', name: 'B' },
+      { text: 'きた', userId: 'b', name: 'B' },
+      { text: 'きた', userId: 'c', name: 'C' },
+      { text: 'きた', userId: 'd', name: 'D' },
+    ];
+    const bal = computeAtmosphereBalance(rows);
+    expect(bal.top3Share).toBeGreaterThanOrEqual(0.6);
+    expect(bal.spreadLabel).toBe('常連が牽引中');
+    expect(bal.perPersonAvg).toBe(2);
+  });
+
+  it('匿名(184)があるサービスだけ、匿名率を併記する', () => {
+    const withAnon = computeAtmosphereBalance([
+      cheer,
+      { text: '草', userId: '184', name: '匿名' },
+      { text: '888', userId: '184', name: '匿名' },
+    ]);
+    expect(withAnon.anonymousRateText).toMatch(/匿名/);
+    expect(withAnon.anonymousComments).toBe(2);
+    const noAnon = computeAtmosphereBalance([cheer, daily]);
+    expect(noAnon.anonymousRateText).toBe('');
+  });
+
+  it('コメントが無いときは「まだコメントなし」(0件と未取得を混ぜない)', () => {
+    const bal = computeAtmosphereBalance([]);
+    expect(bal.spreadLabel).toBe('まだコメントなし');
+    expect(bal.classified).toBe(0);
+    expect(bal.hint).toBe('');
+    expect(atmosphereSummaryLine(bal)).toBe('まだコメントなし');
+  });
+
+  it('安心注記は外部AIなしの一文で固定', () => {
+    const bal = computeAtmosphereBalance([cheer]);
+    expect(bal.privacyNote).toBe(ATMOSPHERE_PRIVACY_NOTE);
+    expect(bal.privacyNote).toContain('外部AI');
+  });
+});
+
+describe('atmosphereBalanceRender', () => {
+  it('コンパクト HTML は細い帯と1行だけで、大きなカードや本文を埋め込まない', () => {
+    const html = atmosphereCompactInnerHtml([cheer, ask, fun, daily]);
+    expect(html).toContain('場の空気');
+    expect(html).toContain('nlsb-atm__bar');
+    expect(html).toContain('nlsb-atm__sum');
+    expect(html).not.toContain('mkt-atm-hint');
+    expect(html).not.toContain(cheer.text);
+  });
+
+  it('レポートの章は帯・広がり・次の一手・安心注記を含む', () => {
+    const html = sectionAtmosphereBalanceHtml([cheer, ask, ask, ask, fun, daily]);
+    expect(html).toContain(`id="${ATMOSPHERE_SECTION_ID}"`);
+    expect(html).toContain('場の空気バランス');
+    expect(html).toContain('mkt-atm-hint');
+    expect(html).toContain(ATMOSPHERE_PRIVACY_NOTE);
+    expect(html).toContain('質問');
+    expect(html).not.toContain(ask.text);
+  });
+
+  it('コメント追加で署名が変わり、同じ内容なら DOM を触らない', () => {
+    const host = document.createElement('div');
+    expect(paintAtmosphereHost(host, [cheer])).toBe(true);
+    expect(host.hidden).toBe(false);
+    const sig = host.getAttribute('data-sig');
+    expect(paintAtmosphereHost(host, [cheer])).toBe(false);
+    expect(host.getAttribute('data-sig')).toBe(sig);
+    expect(paintAtmosphereHost(host, [cheer, ask])).toBe(true);
+    expect(host.getAttribute('data-sig')).not.toBe(sig);
+  });
+});
+
+
+describe('computeAtmosphereTimeline', () => {
+  const minute = 60 * 1000;
+  /** @param {number} atMin @param {string} text @param {string} uid */
+  const atVpos = (atMin, text, uid) => ({ text, userId: uid, name: uid, vposMs: atMin * minute });
+
+  it('動画の経過位置で10分ごとに分け、笑いが跳ねた区間を山場にする', () => {
+    const rows = [
+      atVpos(2, '応援してます、大好き！ありがとう', 'u1'),
+      atVpos(3, 'いつもありがとう、素敵です', 'u2'),
+      atVpos(12, 'こんにちは、よろしくお願いします', 'u3'),
+      atVpos(14, '次の曲は何ですか？', 'u4'),
+      atVpos(21, 'www 笑った おもしろい', 'a'),
+      atVpos(22, '草 ワロタ', 'b'),
+      atVpos(23, 'www おもしろい', 'c'),
+      atVpos(24, '笑った おもしろい', 'd'),
+      atVpos(25, '草 ワロタ おもしろい', 'e'),
+      atVpos(26, 'www 笑った', 'f'),
+      atVpos(31, 'こんにちは', 'u5'),
+      atVpos(42, '応援してます', 'u6'),
+    ];
+    const tl = computeAtmosphereTimeline(rows);
+    expect(tl).not.toBeNull();
+    expect(tl.axis).toBe('elapsed');
+    expect(tl.buckets.length).toBeGreaterThanOrEqual(2);
+    expect(tl.buckets.length).toBeLessThanOrEqual(6);
+    const peak = tl.buckets[tl.peakIndex];
+    expect(peak.isPeak).toBe(true);
+    expect(peak.label).toBe('20:00〜30:00');
+    expect(peak.count).toBe(6);
+    expect(peak.dominantLabel).toBe('笑い・盛り上がり');
+    expect(tl.summary).toBe('一番盛り上がった時間帯（20:00〜30:00・6件）は『笑い・盛り上がり』が中心でした。');
+  });
+
+  it('ライブの記録時刻でも、最初からの経過で同じ形の区間ラベルになる', () => {
+    const t0 = Date.parse('2026-11-30T12:00:00+09:00');
+    const rows = [];
+    for (let i = 0; i < 8; i += 1) {
+      rows.push({
+        text: i >= 5 ? 'www 笑った おもしろい' : 'こんにちは、よろしくお願いします',
+        userId: `u${i}`,
+        name: `n${i}`,
+        capturedAt: t0 + (i < 4 ? i * 60_000 : (25 + i) * 60_000),
+      });
+    }
+    const tl = computeAtmosphereTimeline(rows);
+    expect(tl).not.toBeNull();
+    expect(tl.axis).toBe('absolute');
+    expect(tl.labelMode).toBe('elapsedFromStart');
+    expect(tl.buckets.some((b) => b.isPeak)).toBe(true);
+    expect(tl.summary).toMatch(/一番盛り上がった時間帯（/);
+  });
+
+  it('ニコ生の vpos(1/100秒)を経過時間として読む', () => {
+    const rows = [2, 3, 14, 21, 22, 23, 24, 35].map((min, i) => ({
+      text: min >= 21 && min <= 24 ? 'www 笑った おもしろい' : 'こんにちは、よろしくお願いします',
+      userId: `u${i}`,
+      name: `n${i}`,
+      vpos: min * 60 * 100, // 1/100 秒
+    }));
+    const tl = computeAtmosphereTimeline(rows);
+    expect(tl).not.toBeNull();
+    expect(tl.axis).toBe('elapsed');
+    expect(tl.buckets[tl.peakIndex].label).toBe('20:00〜30:00');
+  });
+
+  it('投稿時刻が何日にもまたがるときは日付の区間になり、落ちない', () => {
+    const rows = [
+      { text: '応援してます、大好き！ありがとう', userId: 'a', postedAt: '2013-02-17T21:00:00+09:00' },
+      { text: 'こんにちは、よろしくお願いします', userId: 'b', postedAt: '2013-03-01T10:00:00+09:00' },
+      { text: 'www 笑った おもしろい', userId: 'c', postedAt: '2013-04-10T12:00:00+09:00' },
+      { text: 'www おもしろい', userId: 'd', postedAt: '2013-04-11T12:00:00+09:00' },
+      { text: '草 ワロタ', userId: 'e', postedAt: '2013-04-12T12:00:00+09:00' },
+      { text: '次の曲は何ですか？', userId: 'f', postedAt: '2013-06-01T09:00:00+09:00' },
+    ];
+    const tl = computeAtmosphereTimeline(rows);
+    expect(tl).not.toBeNull();
+    expect(tl.labelMode).toBe('calendar');
+    expect(tl.buckets.length).toBeGreaterThanOrEqual(2);
+    expect(tl.summary).toMatch(/一番盛り上がった時間帯/);
+  });
+
+  it('時刻が無い・少ない・幅が狭いときは静かに省略する', () => {
+    expect(computeAtmosphereTimeline([cheer, ask, fun, daily, cheer, ask])).toBeNull();
+    expect(computeAtmosphereTimeline([])).toBeNull();
+    const t0 = Date.parse('2026-11-30T12:00:00+09:00');
+    const tight = Array.from({ length: 8 }, (_, i) => ({
+      text: 'こんにちは、よろしくお願いします',
+      userId: `u${i}`,
+      capturedAt: t0 + i * 1000,
+    }));
+    expect(computeAtmosphereTimeline(tight)).toBeNull();
+    const few = [
+      { text: 'こんにちは', userId: 'a', capturedAt: t0 },
+      { text: 'こんにちは', userId: 'b', capturedAt: t0 + 20 * 60 * 1000 },
+    ];
+    expect(computeAtmosphereTimeline(few)).toBeNull();
+  });
+});
+
+describe('atmosphere timeline in report html', () => {
+  it('レポートの章に山場つきの時間帯図を足し、本文は埋め込まない。足りないときは図を出さない', () => {
+    const rows = [2, 12, 21, 22, 23, 24, 25, 26, 42].map((min, i) => ({
+      text: min >= 21 && min <= 26 ? 'www 笑った おもしろい' : 'こんにちは、よろしくお願いします',
+      userId: `u${i}`,
+      name: `n${i}`,
+      vposMs: min * 60 * 1000,
+    }));
+    const html = sectionAtmosphereBalanceHtml(rows);
+    expect(html).toContain(ATMOSPHERE_TIMELINE_HEADING);
+    expect(html).toContain('data-atmosphere-timeline="1"');
+    expect(html).toContain('is-peak');
+    expect(html).toContain('20:00〜30:00');
+    expect(html).toContain('一番盛り上がった時間帯');
+    expect(html).toContain('笑い・盛り上がり');
+    expect(html).not.toContain('www 笑った おもしろい');
+    const plain = sectionAtmosphereBalanceHtml([cheer, ask, fun, daily, cheer, ask]);
+    expect(plain).toContain('場の空気バランス');
+    expect(plain).not.toContain('data-atmosphere-timeline');
+    expect(plain).not.toContain(ATMOSPHERE_TIMELINE_HEADING);
+  });
+});

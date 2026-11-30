@@ -1,0 +1,285 @@
+/**
+ * 【層】L1 描画ヘルパ(DOM は渡された document だけ・chrome / fetch / 新規タイマー / Observer なし)
+ * 【この箱に入るもの】「場の空気バランス」の HTML と、既存の描画周期に乗せる軽い再描画
+ * 【この箱に入らないもの】新しい辞書・課金関所・popup-entry.js / venueBar.js への行の追加前提の大きなカード
+ * 【正本宣言】場の空気バランスの見た目(細い帯+1行 / レポートの章 / 時間帯ごとの空気の変化)はこのファイル。
+ *
+ * @module atmosphereBalanceRender
+ */
+
+import { escapeHtml } from './htmlEscape.js';
+import {
+  ATMOSPHERE_BANDS,
+  ATMOSPHERE_LIVE_TEXT_CAP,
+  ATMOSPHERE_PRIVACY_NOTE,
+  atmosphereSummaryLine,
+  computeAtmosphereBalance,
+  computeAtmosphereTimeline,
+} from './atmosphereBalance.js';
+
+export const ATMOSPHERE_SECTION_ID = 'mkt-atmosphere-balance';
+export const ATMOSPHERE_SECTION_LABEL = '場の空気バランス';
+export const ATMOSPHERE_HOST_ATTR = 'data-atmosphere-host';
+
+const STYLE_ID = 'nlsb-atm-style';
+
+/**
+ * POP・会場に足す細い帯の CSS。VENUE_STAT_STRIP_CSS に連結しても、単体で注入してもよい。
+ */
+export const ATMOSPHERE_COMPACT_CSS = `
+  .nlsb-atm {
+    flex: 1 1 100%;
+    order: 11;
+    box-sizing: border-box;
+    min-width: 0;
+    margin: 2px 0 0;
+    padding: 5px 8px 6px;
+    border: 1px solid rgba(255, 216, 138, 0.28);
+    border-radius: 10px;
+    background: rgba(20, 29, 42, 0.72);
+    color: #e8eef6;
+  }
+  .nlsb-atm[hidden] { display: none !important; }
+  .nlsb-atm__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0 0 4px;
+    font-size: 10px;
+    line-height: 1.3;
+  }
+  .nlsb-atm__head strong {
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #ffe3a3;
+  }
+  .nlsb-atm__label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #f3efe6;
+    font-weight: 700;
+  }
+  .nlsb-atm__bar {
+    display: flex;
+    width: 100%;
+    height: 7px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: rgba(14, 19, 27, 0.65);
+  }
+  .nlsb-atm__seg {
+    display: block;
+    min-width: 0;
+    height: 100%;
+  }
+  .nlsb-atm__seg.is-empty { display: none; }
+  .nlsb-atm__sum {
+    margin: 4px 0 0;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: rgba(255, 231, 176, 0.92);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+`;
+
+/**
+ * マーケ分析レポートの章用 CSS。
+ */
+export const ATMOSPHERE_REPORT_CSS = `
+.mkt-section--atmosphere h2{border-left-color:#f4b942}
+.mkt-atm-bar{display:flex;width:100%;height:16px;overflow:hidden;border-radius:999px;background:#0f172a;margin:.4rem 0 .7rem;border:1px solid #334155}
+.mkt-atm-seg{display:block;min-width:0;height:100%}
+.mkt-atm-legend{display:flex;flex-wrap:wrap;gap:.35rem .8rem;margin:0 0 .8rem;padding:0;list-style:none;font-size:.85rem;color:#e2e8f0}
+.mkt-atm-legend li{display:inline-flex;align-items:center;gap:.35rem}
+.mkt-atm-swatch{display:inline-block;width:.7rem;height:.7rem;border-radius:2px;flex:0 0 auto}
+.mkt-atm-hint{margin:.2rem 0 .6rem;padding:.7rem .85rem;border-radius:10px;background:#0f172a;border:1px solid rgba(244,185,66,.35);color:#ffe9b3;font-weight:700;line-height:1.55}
+.mkt-atm-spread{margin:0 0 .5rem;color:#e2e8f0}
+.mkt-atm-tl{margin:1rem 0 .2rem;padding:.85rem .9rem .7rem;border-radius:10px;background:#0f172a;border:1px solid #334155}
+.mkt-atm-tl__title{margin:0 0 .35rem;font-size:.95rem;font-weight:800;color:#ffe9b3}
+.mkt-atm-tl__note{margin:0 0 .7rem;color:#cbd5e1;font-size:.86rem;line-height:1.55}
+.mkt-atm-tl__rows{display:flex;flex-direction:column;gap:5px;margin:0}
+.mkt-atm-tl__row{display:grid;grid-template-columns:7.6rem minmax(0,1fr) 3.2rem;gap:8px;align-items:center;padding:5px 8px;border-radius:8px}
+.mkt-atm-tl__row.is-peak{background:rgba(244,185,66,.16);box-shadow:inset 0 0 0 1px rgba(244,185,66,.55)}
+.mkt-atm-tl__time{font-variant-numeric:tabular-nums;font-size:.82rem;font-weight:700;color:#e2e8f0;white-space:nowrap}
+.mkt-atm-tl__row.is-peak .mkt-atm-tl__time{color:#ffe9b3}
+.mkt-atm-tl__bar{display:flex;width:100%;height:10px;overflow:hidden;border-radius:999px;background:#1e293b}
+.mkt-atm-tl__n{margin:0;text-align:right;font-variant-numeric:tabular-nums;font-size:.82rem;font-weight:700;color:#cbd5e1}
+.mkt-atm-tl__peakmark{display:block;font-size:.68rem;font-weight:800;letter-spacing:.04em;color:#f4b942}
+.mkt-atm-tl__sum{margin:.75rem 0 0;padding:.65rem .75rem;border-radius:8px;background:rgba(244,185,66,.12);border:1px solid rgba(244,185,66,.35);color:#ffe9b3;font-weight:700;line-height:1.55}
+`;
+
+/**
+ * @param {{ bands?: import('./atmosphereBalance.js').AtmosphereBand[] } | null | undefined} bal
+ * @param {{ escape?: boolean }} [opts]
+ */
+function barSegments(bal, opts = {}) {
+  const esc = opts.escape === false ? (/** @type {string} */ s) => s : escapeHtml;
+  const visible = (bal?.bands || []).filter((b) => b.count > 0);
+  if (!visible.length) {
+    return `<span class="nlsb-atm__seg is-empty" style="flex-grow:1;background:${ATMOSPHERE_BANDS.daily.color};opacity:.35" title="${esc('まだコメントなし')}"></span>`;
+  }
+  return visible.map((b) => {
+    const pct = Math.max(0, Math.round(b.ratio * 1000) / 10);
+    const title = `${b.label} ${pct}%`;
+    const grow = Math.max(1, Math.round(b.ratio * 1000));
+    return `<span class="nlsb-atm__seg" style="flex-grow:${grow};background:${b.color}" title="${esc(title)}"></span>`;
+  }).join('');
+}
+
+/**
+ * 横の欄・会場向けの細い帯+1行(ユーザーのコメント本文は入れない)。
+ * @param {unknown} source
+ * @param {{ maxTexts?: number }} [opts]
+ * @returns {string}
+ */
+export function atmosphereCompactInnerHtml(source, opts = {}) {
+  const bal = computeAtmosphereBalance(source, {
+    maxTexts: opts.maxTexts ?? ATMOSPHERE_LIVE_TEXT_CAP,
+    includeHint: false,
+  });
+  const label = escapeHtml(bal.spreadLabel);
+  const sum = escapeHtml(atmosphereSummaryLine(bal));
+  const aria = escapeHtml(`場の空気バランス、${bal.spreadLabel}`);
+  return (
+    `<div class="nlsb-atm__head"><strong>場の空気</strong><span class="nlsb-atm__label">${label}</span></div>` +
+    `<div class="nlsb-atm__bar" role="img" aria-label="${aria}">${barSegments(bal)}</div>` +
+    `<p class="nlsb-atm__sum">${sum}</p>`
+  );
+}
+
+export const ATMOSPHERE_TIMELINE_HEADING = '時間帯ごとの空気の変化';
+
+/**
+ * 時間帯ごとの空気の変化。足りないときは空文字(既存の章を崩さない)。
+ * @param {import('./atmosphereBalance.js').AtmosphereTimeline | null | undefined} tl
+ * @returns {string}
+ */
+export function atmosphereTimelineInnerHtml(tl) {
+  if (!tl || !Array.isArray(tl.buckets) || tl.buckets.length < 2) return '';
+  const rows = tl.buckets.map((b) => {
+    const bar = barSegments({ bands: b.bands });
+    const peakClass = b.isPeak ? ' is-peak' : '';
+    const mark = b.isPeak ? '<span class="mkt-atm-tl__peakmark">山場</span>' : '';
+    const n = `${b.count.toLocaleString('ja-JP')}件`;
+    return (
+      `<div class="mkt-atm-tl__row${peakClass}">` +
+      `<div class="mkt-atm-tl__time">${escapeHtml(b.label)}${mark}</div>` +
+      `<div class="mkt-atm-tl__bar" role="img" aria-label="${escapeHtml(`${b.label} ${n}`)}">${bar}</div>` +
+      `<p class="mkt-atm-tl__n">${escapeHtml(n)}</p>` +
+      `</div>`
+    );
+  }).join('');
+  return `<div class="mkt-atm-tl" data-atmosphere-timeline="1">
+<h3 class="mkt-atm-tl__title">${escapeHtml(ATMOSPHERE_TIMELINE_HEADING)}</h3>
+<p class="mkt-atm-tl__note">時刻の付いたコメント ${tl.timed.toLocaleString('ja-JP')} 件を、最大6つの時間帯に分けています。一番盛り上がった山場を強調しています。</p>
+<div class="mkt-atm-tl__rows">${rows}</div>
+<p class="mkt-atm-tl__sum">${escapeHtml(tl.summary)}</p>
+</div>`;
+}
+
+/**
+ * マーケ分析レポートの章。コメントが 0 件でも、章は出して「まだない」と書く(未取得と混ぜない)。
+ * @param {unknown} source
+ * @param {{ heading?: string }} [opts]
+ * @returns {string}
+ */
+export function sectionAtmosphereBalanceHtml(source, opts = {}) {
+  const bal = computeAtmosphereBalance(source, { includeHint: true });
+  const heading = escapeHtml(opts.heading || ATMOSPHERE_SECTION_LABEL);
+  const legend = bal.bands.map((b) => {
+    const count = b.count.toLocaleString('ja-JP');
+    const pct = bal.classified > 0 ? `${Math.round(b.ratio * 1000) / 10}%` : '—';
+    return `<li><span class="mkt-atm-swatch" style="background:${b.color}"></span><span>${escapeHtml(b.label)} ${count}件（${escapeHtml(pct)}）</span></li>`;
+  }).join('');
+  const barInner = barSegments(bal);
+  const spread = escapeHtml(atmosphereSummaryLine(bal));
+  const hint = bal.hint
+    ? `<p class="mkt-atm-hint">${escapeHtml(bal.hint)}</p>`
+    : '';
+  const intro = bal.classified > 0
+    ? `本文のあるコメント ${bal.classified.toLocaleString('ja-JP')} 件を、会場と同じ気持ちの辞書で「応援・称賛」「笑い・盛り上がり」「共感・日常」「質問・反応」に束ねました。新しい分類は増やしていません。`
+    : '本文のあるコメントが、まだ記録にありません。';
+  const timelineHtml = atmosphereTimelineInnerHtml(computeAtmosphereTimeline(source));
+  return `<section class="mkt-section mkt-section--atmosphere" id="${ATMOSPHERE_SECTION_ID}">
+<h2>${heading}</h2>
+<p class="mkt-note">${escapeHtml(intro)}</p>
+<div class="mkt-atm-bar" role="img" aria-label="${escapeHtml('場の空気バランスの帯')}">${barInner}</div>
+<ul class="mkt-atm-legend">${legend}</ul>
+<p class="mkt-atm-spread">${spread}</p>
+${hint}${timelineHtml}<p class="mkt-note">${escapeHtml(ATMOSPHERE_PRIVACY_NOTE)}</p>
+</section>`;
+}
+
+/**
+ * compact CSS を document へ 1 回だけ足す。
+ * @param {Document} doc
+ */
+export function ensureAtmosphereCompactStyle(doc) {
+  if (!doc || !doc.getElementById || doc.getElementById(STYLE_ID)) return;
+  const parent = doc.head || doc.documentElement || doc.body;
+  if (!parent || !doc.createElement) return;
+  const el = doc.createElement('style');
+  el.id = STYLE_ID;
+  el.textContent = ATMOSPHERE_COMPACT_CSS;
+  parent.appendChild(el);
+}
+
+/**
+ * 既存の親の直下に、場の空気の枠を 1 つだけ置く(無ければ作る)。
+ * @param {ParentNode} parent
+ * @param {Document} [doc]
+ * @returns {HTMLElement | null}
+ */
+export function ensureAtmosphereHost(parent, doc) {
+  if (!parent) return null;
+  const owner = doc || (/** @type {any} */ (parent)).ownerDocument || (typeof document !== 'undefined' ? document : null);
+  if (!owner || !owner.createElement) return null;
+  const existing = /** @type {HTMLElement | null} */ (
+    (parent instanceof Element ? parent : null)?.querySelector?.(`[${ATMOSPHERE_HOST_ATTR}]`)
+    || (/** @type {any} */ (parent)).querySelector?.(`[${ATMOSPHERE_HOST_ATTR}]`)
+  );
+  if (existing) return existing;
+  const el = owner.createElement('div');
+  el.className = 'nlsb-atm';
+  el.setAttribute(ATMOSPHERE_HOST_ATTR, '1');
+  el.setAttribute('role', 'group');
+  el.setAttribute('aria-label', '場の空気バランス');
+  parent.appendChild(el);
+  return el;
+}
+
+/**
+ * 署名が同じなら DOM を触らない。新しいタイマーは使わない(呼び出し側の描画周期に乗る)。
+ * @param {HTMLElement | null | undefined} host
+ * @param {unknown} source
+ * @param {{ maxTexts?: number }} [opts]
+ * @returns {boolean} 描き直したら true
+ */
+export function paintAtmosphereHost(host, source, opts = {}) {
+  if (!host) return false;
+  try {
+    const bal = computeAtmosphereBalance(source, {
+      maxTexts: opts.maxTexts ?? ATMOSPHERE_LIVE_TEXT_CAP,
+      includeHint: false,
+    });
+    const sig = bal.sig;
+    if (host.getAttribute('data-sig') === sig) return false;
+    host.setAttribute('data-sig', sig);
+    if (bal.total <= 0) {
+      host.hidden = true;
+      host.innerHTML = atmosphereCompactInnerHtml(source, opts);
+      return true;
+    }
+    host.hidden = false;
+    host.innerHTML = atmosphereCompactInnerHtml(source, opts);
+    return true;
+  } catch {
+    return false;
+  }
+}
