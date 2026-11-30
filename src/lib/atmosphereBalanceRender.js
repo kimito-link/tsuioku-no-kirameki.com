@@ -2,7 +2,7 @@
  * 【層】L1 描画ヘルパ(DOM は渡された document だけ・chrome / fetch / 新規タイマー / Observer なし)
  * 【この箱に入るもの】「場の空気バランス」の HTML と、既存の描画周期に乗せる軽い再描画
  * 【この箱に入らないもの】新しい辞書・課金関所・popup-entry.js / venueBar.js への行の追加前提の大きなカード
- * 【正本宣言】場の空気バランスの見た目(細い帯+1行 / レポートの章)はこのファイル。
+ * 【正本宣言】場の空気バランスの見た目(細い帯+1行 / レポートの章 / 時間帯ごとの空気の変化)はこのファイル。
  *
  * @module atmosphereBalanceRender
  */
@@ -14,6 +14,7 @@ import {
   ATMOSPHERE_PRIVACY_NOTE,
   atmosphereSummaryLine,
   computeAtmosphereBalance,
+  computeAtmosphereTimeline,
 } from './atmosphereBalance.js';
 
 export const ATMOSPHERE_SECTION_ID = 'mkt-atmosphere-balance';
@@ -99,10 +100,22 @@ export const ATMOSPHERE_REPORT_CSS = `
 .mkt-atm-swatch{display:inline-block;width:.7rem;height:.7rem;border-radius:2px;flex:0 0 auto}
 .mkt-atm-hint{margin:.2rem 0 .6rem;padding:.7rem .85rem;border-radius:10px;background:#0f172a;border:1px solid rgba(244,185,66,.35);color:#ffe9b3;font-weight:700;line-height:1.55}
 .mkt-atm-spread{margin:0 0 .5rem;color:#e2e8f0}
+.mkt-atm-tl{margin:1rem 0 .2rem;padding:.85rem .9rem .7rem;border-radius:10px;background:#0f172a;border:1px solid #334155}
+.mkt-atm-tl__title{margin:0 0 .35rem;font-size:.95rem;font-weight:800;color:#ffe9b3}
+.mkt-atm-tl__note{margin:0 0 .7rem;color:#cbd5e1;font-size:.86rem;line-height:1.55}
+.mkt-atm-tl__rows{display:flex;flex-direction:column;gap:5px;margin:0}
+.mkt-atm-tl__row{display:grid;grid-template-columns:7.6rem minmax(0,1fr) 3.2rem;gap:8px;align-items:center;padding:5px 8px;border-radius:8px}
+.mkt-atm-tl__row.is-peak{background:rgba(244,185,66,.16);box-shadow:inset 0 0 0 1px rgba(244,185,66,.55)}
+.mkt-atm-tl__time{font-variant-numeric:tabular-nums;font-size:.82rem;font-weight:700;color:#e2e8f0;white-space:nowrap}
+.mkt-atm-tl__row.is-peak .mkt-atm-tl__time{color:#ffe9b3}
+.mkt-atm-tl__bar{display:flex;width:100%;height:10px;overflow:hidden;border-radius:999px;background:#1e293b}
+.mkt-atm-tl__n{margin:0;text-align:right;font-variant-numeric:tabular-nums;font-size:.82rem;font-weight:700;color:#cbd5e1}
+.mkt-atm-tl__peakmark{display:block;font-size:.68rem;font-weight:800;letter-spacing:.04em;color:#f4b942}
+.mkt-atm-tl__sum{margin:.75rem 0 0;padding:.65rem .75rem;border-radius:8px;background:rgba(244,185,66,.12);border:1px solid rgba(244,185,66,.35);color:#ffe9b3;font-weight:700;line-height:1.55}
 `;
 
 /**
- * @param {import('./atmosphereBalance.js').AtmosphereBalance} bal
+ * @param {{ bands?: import('./atmosphereBalance.js').AtmosphereBand[] } | null | undefined} bal
  * @param {{ escape?: boolean }} [opts]
  */
 function barSegments(bal, opts = {}) {
@@ -140,6 +153,36 @@ export function atmosphereCompactInnerHtml(source, opts = {}) {
   );
 }
 
+export const ATMOSPHERE_TIMELINE_HEADING = '時間帯ごとの空気の変化';
+
+/**
+ * 時間帯ごとの空気の変化。足りないときは空文字(既存の章を崩さない)。
+ * @param {import('./atmosphereBalance.js').AtmosphereTimeline | null | undefined} tl
+ * @returns {string}
+ */
+export function atmosphereTimelineInnerHtml(tl) {
+  if (!tl || !Array.isArray(tl.buckets) || tl.buckets.length < 2) return '';
+  const rows = tl.buckets.map((b) => {
+    const bar = barSegments({ bands: b.bands });
+    const peakClass = b.isPeak ? ' is-peak' : '';
+    const mark = b.isPeak ? '<span class="mkt-atm-tl__peakmark">山場</span>' : '';
+    const n = `${b.count.toLocaleString('ja-JP')}件`;
+    return (
+      `<div class="mkt-atm-tl__row${peakClass}">` +
+      `<div class="mkt-atm-tl__time">${escapeHtml(b.label)}${mark}</div>` +
+      `<div class="mkt-atm-tl__bar" role="img" aria-label="${escapeHtml(`${b.label} ${n}`)}">${bar}</div>` +
+      `<p class="mkt-atm-tl__n">${escapeHtml(n)}</p>` +
+      `</div>`
+    );
+  }).join('');
+  return `<div class="mkt-atm-tl" data-atmosphere-timeline="1">
+<h3 class="mkt-atm-tl__title">${escapeHtml(ATMOSPHERE_TIMELINE_HEADING)}</h3>
+<p class="mkt-atm-tl__note">時刻の付いたコメント ${tl.timed.toLocaleString('ja-JP')} 件を、最大6つの時間帯に分けています。一番盛り上がった山場を強調しています。</p>
+<div class="mkt-atm-tl__rows">${rows}</div>
+<p class="mkt-atm-tl__sum">${escapeHtml(tl.summary)}</p>
+</div>`;
+}
+
 /**
  * マーケ分析レポートの章。コメントが 0 件でも、章は出して「まだない」と書く(未取得と混ぜない)。
  * @param {unknown} source
@@ -162,13 +205,14 @@ export function sectionAtmosphereBalanceHtml(source, opts = {}) {
   const intro = bal.classified > 0
     ? `本文のあるコメント ${bal.classified.toLocaleString('ja-JP')} 件を、会場と同じ気持ちの辞書で「応援・称賛」「笑い・盛り上がり」「共感・日常」「質問・反応」に束ねました。新しい分類は増やしていません。`
     : '本文のあるコメントが、まだ記録にありません。';
+  const timelineHtml = atmosphereTimelineInnerHtml(computeAtmosphereTimeline(source));
   return `<section class="mkt-section mkt-section--atmosphere" id="${ATMOSPHERE_SECTION_ID}">
 <h2>${heading}</h2>
 <p class="mkt-note">${escapeHtml(intro)}</p>
 <div class="mkt-atm-bar" role="img" aria-label="${escapeHtml('場の空気バランスの帯')}">${barInner}</div>
 <ul class="mkt-atm-legend">${legend}</ul>
 <p class="mkt-atm-spread">${spread}</p>
-${hint}<p class="mkt-note">${escapeHtml(ATMOSPHERE_PRIVACY_NOTE)}</p>
+${hint}${timelineHtml}<p class="mkt-note">${escapeHtml(ATMOSPHERE_PRIVACY_NOTE)}</p>
 </section>`;
 }
 
