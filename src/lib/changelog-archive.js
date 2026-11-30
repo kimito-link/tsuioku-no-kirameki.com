@@ -24,6 +24,17 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2281',
+    date: '2026-11-29',
+    summary: '録画の凡例と人数差を直す',
+    platforms: Object.freeze(['twitch', 'youtube']),
+    items: Object.freeze([
+      'Twitch の録画で、横の欄の「気持ちの色」の凡例が、詳しい状況を開くまで出ていませんでした。通常動画では詳しい状況を閉じたまま出るように直し、YouTube の動画も含めて同じ動きにそろえました。',
+      '計器の「見出し人数」と「取れた投稿者」がずれていたのは、録画カードが増えても会場の席が最大5秒遅れていたことと、本文の無い人を取れた投稿者に数えていたためです。カードが増えたらすぐ席を取り直し、人数は本文のある人だけを会場の席と同じ数え方にそろえました。',
+      'Twitch のライブと、ライブの会場の動きは変えていません。新しい許可や通信、新しいタイマーは使いません。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2280',
     date: '2026-11-29',
     summary: 'Twitchの録画をYouTube動画にそろえる',
