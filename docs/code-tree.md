@@ -1209,7 +1209,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (2843)
+- 📁 **src/** (2845)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1576,7 +1576,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2501)
+  - 📁 **lib/** (2503)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2941,6 +2941,7 @@
     - `marketingExportAdObsWiring.test.js`
     - `marketingExportGate.js` — マーケHTMLのボタンを押せるかの理由。v0.1.2265
     - `marketingExportGate2265.test.js`
+    - `marketingExportGateNicoVideo2290.test.js`
     - `marketingExportGateReal2265.test.js`
     - `marketingExportMaskWiring.test.js`
     - `marketingExportTabState.js` — マーケ分析タブ(marketing-export.html?lv=<lid>)の「状態」を URL に残し、
@@ -4095,6 +4096,7 @@
     - `watchTabPrioritize.test.js`
     - `watchUrlFreshness.js` — 「最後に視聴した URL（nls_last_watch_url）」フォールバックの鮮度判定。
     - `watchUrlFreshness.test.js`
+    - `whatsNewAllPlatforms2290.test.js`
     - `whatsNewNotice.js` — 版を上げたあと「この版で変わったこと」を出す判定と、
     - `whatsNewNotice.test.js`
     - `xIntentUrl.js` — X（旧 Twitter）の Web Intent（投稿画面）URL を組み立てる純関数。

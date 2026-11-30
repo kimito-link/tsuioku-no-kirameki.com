@@ -2450,9 +2450,13 @@
       }
 
       /* 0.1.2286: 別のサービスだけの版は、一般の一言を控えめな色で（消さない） */
+      /* 0.1.2290: 色の差だけでは見分けにくかった。色は --nl-muted のまま（背景とのコントラスト 5.5 以上を保つ。
+         --nl-placeholder は淡い青の背景で 4.5 を下回る）で、左の点線（色に頼らない控えめな印）を足して分ける。斜体にはしない */
       .nl-changelog-entry__summary.is-other-service {
         font-weight: 400;
         color: var(--nl-muted);
+        border-left: 2px dashed var(--nl-border);
+        padding-left: 6px;
       }
 
       .nl-changelog-more {

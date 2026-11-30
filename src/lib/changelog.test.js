@@ -18,6 +18,7 @@ import {
 } from './changelog.js';
 import { EXTENSION_CHANGELOG_ARCHIVE } from './changelog-archive.js';
 import { PLATFORM_METRIC_IDS } from './platform/platformMetrics.js';
+import { WHATS_NEW_ALL_PLATFORMS } from './whatsNewNotice.js';
 
 const manifestVersion = JSON.parse(
   readFileSync(
@@ -75,6 +76,8 @@ describe('EXTENSION_CHANGELOG', () => {
     if (!Array.isArray(list)) return '配列でない';
     if (list.length === 0) return '空（全サービス共通なら付けない）';
     if (new Set(list).size !== list.length) return '重なりがある';
+    // v0.1.2290: 「全サービス向け」の印は1つだけで使う(サービスの ID と並べると、どちらの意味か分からない)
+    if (list.includes(WHATS_NEW_ALL_PLATFORMS)) return list.length === 1 ? '' : '全サービス向けの印をほかの ID と並べている';
     const unknown = list.filter((id) => !PLATFORM_METRIC_IDS.includes(id));
     return unknown.length ? `知らない ID: ${unknown.join(', ')}` : '';
   };
@@ -91,6 +94,8 @@ describe('EXTENSION_CHANGELOG', () => {
     expect(platformsViolation(['nico'])).not.toBe('');
     expect(platformsViolation(['kick', 'kick'])).not.toBe('');
     expect(platformsViolation(['niconico'])).toBe('');
+    expect(platformsViolation([WHATS_NEW_ALL_PLATFORMS])).toBe('');
+    expect(platformsViolation([WHATS_NEW_ALL_PLATFORMS, 'kick'])).not.toBe('');
   });
 
   it('summary は短い（35 字以内、popup の summary 行で省略しないため）', () => {

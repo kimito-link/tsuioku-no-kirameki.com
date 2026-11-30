@@ -14180,7 +14180,7 @@ function renderDevMonitorSecondaryViz(p, opts = {}) {
  * }} p
  */
 function renderDevMonitorPanel(p) {
-  lastDevMonitorPanelParams = p;
+  lastDevMonitorPanelParams = Object.assign(p, { pageIdentity: videoPageIdentityForSidePanel() }); // v0.1.2290: ニコ動の動画はその動画ID をゲートの対象に
   applyMarketingExportGate(document, p);
   const statsEl = $('devMonitorStats');
   const jsonEl = $('devMonitorJson');
@@ -16245,7 +16245,7 @@ async function refresh() {
     //   開いているときだけ実行する。通常は折りたたみで閉=この集計は画面に出ないのに毎 450ms
     //   無条件に走り、1 万件超の配信でスクロール中もメインスレッドを圧迫していた。
     //   閉時は丸ごとスキップ(O(N)×3 + I/O が消える)。開いた瞬間は toggle リスナーで即再描画。
-    renderNicoTimeshiftPanel({ document, snapshot: snapForCards, liveId: lv, rows: arr, readState: commentReadState }); applyMarketingExportGate(document, { liveId: lv, displayCount: displayEntries.length, storageCount: arr.length, commentReadState }); renderPageCaptureGauge({ snapshot: snapForCards, liveId: lv, displayCount: displayEntries.length, storageCount: arr.length, commentReadState }, { getEl: $ });
+    renderNicoTimeshiftPanel({ document, snapshot: snapForCards, liveId: lv, rows: arr, readState: commentReadState }); applyMarketingExportGate(document, { liveId: lv, displayCount: displayEntries.length, storageCount: arr.length, commentReadState, pageIdentity: videoPageIdentityForSidePanel() }); renderPageCaptureGauge({ snapshot: snapForCards, liveId: lv, displayCount: displayEntries.length, storageCount: arr.length, commentReadState }, { getEl: $ });
     {
       const devMonDetails = /** @type {HTMLDetailsElement|null} */ ($('devMonitorDetails'));
       if (shouldRunDevMonitorPaint({ panelOpen: devMonDetails?.open === true })) {

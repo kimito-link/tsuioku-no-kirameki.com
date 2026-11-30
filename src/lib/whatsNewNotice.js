@@ -225,6 +225,13 @@ export const WHATS_NEW_SITE_NAMES = Object.freeze([
   { site: 'mixch', re: /ミクチャ/ },
 ]);
 
+/**
+ * v0.1.2290: changelog の platforms に置く「全サービス向け」の印。本文にサービス名が出ていても、別サービス向けにしない
+ *   (0.1.2289「動画レポートとニコ動入口・お茶爆を出す」が、本文の「ニコ動」だけで Twitch・ツイキャス・YouTube では
+ *   「ほかのサービス向け」になっていた)。この印は1つだけで使う(ほかの ID と並べない・changelog.test.js)。
+ */
+export const WHATS_NEW_ALL_PLATFORMS = 'all';
+
 /** 別のサービスのことだけのときに代わりに出す一言 */
 export const WHATS_NEW_GENERIC_SUMMARY = 'ほかのサービス向けの直しです。くわしくは「詳しく」から';
 
@@ -265,7 +272,9 @@ export function whatsNewIsOtherService(summary, site, platforms) {
   if (!text || !cur) return false;
   // 版にサービスの印(platforms: ['kick'] など)があれば、それで決める。印の無い古い版だけ本文のサービス名で決める。
   if (Array.isArray(platforms) && platforms.length) {
-    return !platforms.map((x) => String(x).toLowerCase()).includes(cur);
+    const ids = platforms.map((x) => String(x).toLowerCase());
+    if (ids.includes(WHATS_NEW_ALL_PLATFORMS)) return false;
+    return !ids.includes(cur);
   }
   const { named, except } = whatsNewSitesInText(text);
   if (named.length) return !named.includes(cur);
