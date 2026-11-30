@@ -186,6 +186,20 @@ export async function signLicense({ sub, plan, nowMs, dev, env = process.env, su
 }
 
 /**
+ * ギフトパス（2026-11-30 りんく承認「おすすめで」）: 紹介コード付きの**月額**の申し込みだけ、初月無料の
+ * Stripe クーポンを付ける。紹介者を通したときだけ手に入る＝他者利益型の紹介（docs/policies/MONETIZATION.md §8）。
+ * クーポン ID は STRIPE_REFERRAL_FIRST_MONTH_COUPON（Stripe で duration=once・percent_off=100 で作る）。
+ * 未設定のときは何も付けない（今までどおり）。年額には付けない。
+ * @param {{ plan: string, hasRef: boolean, env: Record<string, string|undefined> }} p
+ * @returns {string | null}
+ */
+export function referralGiftCoupon({ plan, hasRef, env }) {
+  if (plan !== 'monthly' || !hasRef) return null;
+  const id = String(env.STRIPE_REFERRAL_FIRST_MONTH_COUPON || '').trim();
+  return /^[A-Za-z0-9_-]{1,64}$/.test(id) ? id : null;
+}
+
+/**
  * 台帳の操作一式。deps を差し替えて試験する。
  * @param {{
  *   upstash: (cmd: any[]) => Promise<any>,
@@ -265,16 +279,19 @@ export function createBillingService(deps) {
     async checkout({ plan, ref }) {
       const price = plan === 'monthly' ? env.STRIPE_PRICE_MONTHLY : env.STRIPE_PRICE_YEARLY;
       if (!price) return { status: 503, body: { ok: false, error: 'price_not_configured' } };
+      const metadata = subscriptionMetadata(ref);
+      const gift = referralGiftCoupon({ plan, hasRef: Boolean(metadata.ref), env });
       const s = await stripe.createCheckout({
         mode: 'subscription',
         line_items: [{ price, quantity: 1 }],
         success_url: `${appBase}/supporter?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${appBase}/supporter?canceled=1`,
-        allow_promotion_codes: 'true',
+        // ★Stripe は discounts と allow_promotion_codes を同時に受け付けない。ギフトを付けるときだけ外す。
+        ...(gift ? { discounts: [{ coupon: gift }] } : { allow_promotion_codes: 'true' }),
         locale: 'ja',
-        subscription_data: { metadata: subscriptionMetadata(ref) }
+        subscription_data: { metadata: gift ? { ...metadata, gift: 'first_month_free' } : metadata }
       });
-      return { status: 200, body: { ok: true, url: s.url } };
+      return { status: 200, body: { ok: true, url: s.url, gift: gift ? 'first_month_free' : null } };
     },
 
     /** 支払い直後: 契約を台帳に入れ、コードを返す(24時間は読み直しても同じコード・その後は出さない)。 */
