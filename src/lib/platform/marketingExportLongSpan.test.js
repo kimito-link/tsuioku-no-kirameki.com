@@ -231,7 +231,8 @@ describe.each(VIDEO_PLATFORMS)('%s: 動画・録画のマーケHTML(長い幅)�
 
 describe('7日以内のライブは master(58ca7e488 と同じ列の作り)と同じ出力 (v0.1.2265)', () => {
   const minute = 60_000;
-  // 期待値は master (aeefb7ab1 = 58ca7e488 と同じ列の作り) で同じ入力から作った値(marketingLiveMaster2265.snapshot.json)。
+  // 期待値は marketingLiveMaster2265.snapshot.json。速さ・笑い・気分の点(v/l/s)は master(v0.1.2265)のまま。
+  //   プラットフォーム HTML の大きさ・ハッシュは v0.1.2294 で「場の空気バランス」章を足した出力に更新した。
   //   ライブ同士を比べると、どちらも同じように変わったときに気づけない(Codex 指摘)ので、master の実出力と比べる。
   //   「ローカル勢い」などは書き出した時刻で変わるので、master で作ったときと同じ時刻に止めて比べる。
   //   時間帯の見出しは PC の時間帯でも変わる(CI は UTC)ので、master で作ったときと同じ日本時間で比べる。

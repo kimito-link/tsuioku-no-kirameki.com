@@ -4,6 +4,7 @@
  */
 import { paintStoryUserLaneDomFilled } from './story/renderStoryUserLaneDom.js';
 import { createVenueStatStrip } from '../lib/venueStatStrip.js';
+import { ensureAtmosphereCompactStyle, ensureAtmosphereHost, paintAtmosphereHost } from '../lib/atmosphereBalanceRender.js';
 import { VIEWER_BEHAVIOR_FALLBACK_AVATAR, compareVideoPageAge, resolveViewerBehaviorAvatarUrl, viewerRelationLabel } from '../lib/viewerBehavior.js';
 import { createSupportAvatarLoadGuard } from '../lib/supportGrowthAvatarLoad.js';
 import { avatarFallbackFaceForUrl, isSiteDefaultSilhouetteUrl } from '../lib/avatarFallbackFromUrl.js';
@@ -230,7 +231,12 @@ export function hydrateViewerBehaviorLiveLayout(host, board, opts = {}) {
   if (stripHost) {
     const strip = createVenueStatStrip(doc, { platform: board.platform || 'youtube' });
     stripHost.replaceChildren(strip.el);
-    strip.paint(viewerBehaviorStatStripModel(board));
+    strip.paint(viewerBehaviorStatStripModel(board), board);
+    ensureAtmosphereCompactStyle(doc);
+  } else {
+    ensureAtmosphereCompactStyle(doc);
+    const atm = ensureAtmosphereHost(host, doc);
+    paintAtmosphereHost(atm, board);
   }
   const els = createViewerBehaviorLiveLaneEls(doc);
   laneHost.replaceChildren(els.stack);

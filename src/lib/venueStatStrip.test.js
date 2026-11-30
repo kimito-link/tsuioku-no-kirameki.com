@@ -196,4 +196,31 @@ describe('パネルを開かなくても数字が付く(会場が自分で作っ
     expect(k.records.text).toBe('—');
     expect(byKey(buildVenueStatStripModel(null, { liveId: 'lv123', nowMs: NOW, recordedCount: 0 })).records.text).toBe('0');
   });
+
+  it('第2引数のコメントから、数字の帯の下に場の空気を出し、追加で更新する', () => {
+    const host = document.createElement('div');
+    const strip = createVenueStatStrip(document);
+    host.appendChild(strip.el);
+    const model = buildVenueStatStripModel(mirror(), { liveId: 'lv123', nowMs: NOW });
+    expect(strip.paint(model, [
+      { text: '応援してます、大好き！', userId: 'u1', name: '花子' },
+      { text: '次の曲は何ですか？', userId: 'u2', name: '次郎' },
+    ])).toBe(true);
+    const atm = host.querySelector('[data-atmosphere-host]');
+    expect(atm).toBeTruthy();
+    expect(atm.hidden).toBe(false);
+    expect(atm.textContent).toContain('場の空気');
+    const sig = atm.getAttribute('data-sig');
+    expect(strip.paint(model, [
+      { text: '応援してます、大好き！', userId: 'u1', name: '花子' },
+      { text: '次の曲は何ですか？', userId: 'u2', name: '次郎' },
+    ])).toBe(false);
+    expect(atm.getAttribute('data-sig')).toBe(sig);
+    expect(strip.paint(model, [
+      { text: '応援してます、大好き！', userId: 'u1', name: '花子' },
+      { text: '次の曲は何ですか？', userId: 'u2', name: '次郎' },
+      { text: 'www 笑った', userId: 'u3', name: '三郎' },
+    ])).toBe(true);
+    expect(atm.getAttribute('data-sig')).not.toBe(sig);
+  });
 });

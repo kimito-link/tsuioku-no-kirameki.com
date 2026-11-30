@@ -38,6 +38,8 @@ graph LR
   n_content --> n_src_lib_anonymousIdenticon_js["lib/anonymousIdenticon.js"]:::shared
   n_content --> n_src_lib_arrivalEffect_js["lib/arrivalEffect.js"]:::shared
   n_content --> n_src_lib_arrivalNoticeRows_js["lib/arrivalNoticeRows.js"]:::shared
+  n_content --> n_src_lib_atmosphereBalance_js["lib/atmosphereBalance.js"]:::shared
+  n_content --> n_src_lib_atmosphereBalanceRender_js["lib/atmosphereBalanceRender.js"]:::shared
   n_content --> n_src_lib_auditionEventRankingApi_js["lib/auditionEventRankingApi.js"]:::shared
   n_content --> n_src_lib_autoBackupState_js["lib/autoBackupState.js"]
   n_content --> n_src_lib_avatarBroadcasterGuard_js["lib/avatarBroadcasterGuard.js"]:::shared
@@ -51,9 +53,7 @@ graph LR
   n_content --> n_src_lib_backfillCapturedAt_js["lib/backfillCapturedAt.js"]:::shared
   n_content --> n_src_lib_backfillFlushThreshold_js["lib/backfillFlushThreshold.js"]
   n_content --> n_src_lib_backfillHeartbeat_js["lib/backfillHeartbeat.js"]
-  n_content --> n_src_lib_backfillOptIn_js["lib/backfillOptIn.js"]:::shared
-  n_content --> n_src_lib_backfillRemoveRecommendedLivePollution_js["lib/backfillRemoveRecommendedLivePollution.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 425 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 427 ファイル省略（全件は storage-bus.md / metafile 参照）。
