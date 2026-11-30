@@ -130,7 +130,7 @@
   - `src/lib/monotonicCommentCount.js`
 - **storage キー定義** — chrome.storage のキー名の正本(nls_comments_<lv> 等)
   - `src/lib/storageKeys.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 81</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 80</summary>
 
 - `extension-youtube/sidepanel.js` — ニコ生版 popup-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/src/pfEmoteStore.js` — Twitch/Kick の視聴ページ(content)で見た絵文字の「名前 → 画像」を storage に覚える。
@@ -192,7 +192,6 @@
 - `src/lib/sessionSummaryMirrorKey.js` — セッション比較(記録サマリの推移)鏡の storage キー正本
 - `src/lib/sourceProvenance.js` — 値を「**どの経路で取れたか**」で記録し、経路の劣化を検出する(純関数)。
 - `src/lib/stallTrace.js` — 画面が止まったときの記録。時刻・長さ・拡張のファイル名とドメインだけ。
-- `src/lib/statCardsMirror.js` — 数字カード鏡のスナップショット純関数。popup 上部の数字カード(記録N件・推定同時接続・来場者数)と
 - `src/lib/statCardsMirrorDom.js` — 数字カード鏡(記録/推定同時接続/来場者数+公式統計チップ)の【値セット部分】を、
 - `src/lib/statCardsMirrorKey.js` — popup 上部の数字カード群(記録N件・推定同時接続・来場者数・公式統計チップ)を status.html に
 - `src/lib/storageOpTimeout.js` — v0.1.502: 単発の非同期処理（主に chrome.storage.local の get/set/remove）を
@@ -908,7 +907,7 @@
 - **影響範囲ゲート(規律を自動化)** — 星野ロミ式「規律を自動ゲートに」。diff から影響大(複数機能波及)の変更ファイルを検出し波及先機能を列挙。警告のみ(摩擦ゼロ)・--strict で exit1。AGENTS.md §10 のルールを diff 発火に
   - `scripts/impact-check.mjs`
   - `docs/feature-map/impact-map.json`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 97</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 96</summary>
 
 - `extension/status-guard.js` — 状態速報ページ(status.html)の「何があっても開く」保険。
 - `mobile/scripts/verify-android-signing-config.mjs` — Android「未署名 AAB 出荷事故」防止ゲート。
@@ -927,7 +926,6 @@
 - `scripts/split-changelog.mjs` — scripts/split-changelog.mjs — changelog.js を直近20版(本体)と旧版(archive)に分割
 - `scripts/status-live.mjs` — 状態速報(status.html の「AI共有」全文)を、コピー&貼り付けせずにターミナルへ取得する CLI。
 - `scripts/verify-bump.mjs` — extension bump 後の整合性チェッカー
-- `scripts/verify-deploy.mjs` — 「Chrome に配ったビルドが本当に今の版か」を照合する。
 - `src/extension/popup/attachAiDiagButtonHandler.js` — attachAiDiagButtonHandler — 「AIで診断」ボタンの delegated listener を張る。
 - `src/extension/sidepanel-entry.js` — サイドパネルの自己診断だけを担う極小エントリ。
 - `src/lib/aiShareDiagnosticsMarkdown.js` — AI 共有用「診断バンドル」Markdown の整形（純粋関数）。
@@ -1271,7 +1269,18 @@
   - `src/extension/live-ranking-entry.js`
   - `tsuioku-no-kirameki/live/index.html`
   - `.github/workflows/live-ranking.yml`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 400</summary>
+- **開発版の安全な配布と更新診断** — 既存origin/masterを隔離ビルドし、ブラウザ終了中だけ全ファイル照合・失敗時復元つきで配布する。自己更新キットは無改変
+  - `scripts/copy-ext.mjs`
+  - `scripts/update-ext.mjs`
+  - `scripts/verify-deploy.mjs`
+  - `docs/extension-local-update.md`
+- **ニコ生タイムシフトの本文と計器** — 公式終了証拠と番組ID一致時だけ、保存済み本文・番号参照・感情色・ギフト/広告と公式値をパネルと会場へ。ライブ/不明は既存経路
+  - `src/lib/niconico/nicoTimeshift.js`
+  - `src/extension/nico-timeshift-surface.js`
+  - `src/lib/statCardsMirror.js`
+  - `tests/e2e/nico-timeshift-parity.spec.js`
+  - `docs/nico-timeshift-parity.md`
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 399</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1346,7 +1355,6 @@
 - `scripts/check-no-secrets-in-dist.mjs` — ビルド成果物に秘密情報が焼き込まれていないか検査する(fail-closed)。
 - `scripts/check-root-cause-claim.mjs` — コミットメッセージの「根治」語を検査する。
 - `scripts/check-tracked-imports.mjs` — 「コミットし忘れた新規ファイルを import している」ことを機械的に検出するリリース工程ガード(2026-07-06)。
-- `scripts/copy-ext.mjs` — 拡張を「同期対象外フォルダ」へコピーする(Chrome の再読み込み固着の根治)。
 - `scripts/council-cleanup.mjs` — 会議ハーネス(meeting.mjs)の後始末。
 - `scripts/council-daily.mjs` — 会議ハーネスの日課を1本にまとめる（2026-09-16 新設）
 - `scripts/council-lineup.mjs` — 会議メンバー名簿（クラウドのみ。ローカルOllamaは従来通り meeting.mjs 側の
@@ -1680,10 +1688,9 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (9版)
-- `v0.1.2289` 2026-11-30 — ツイキャスのライブの会場に、お茶爆の件数を出す
-- `v0.1.2288` 2026-11-30 — ニコ動の動画でマーケHTMLを開き、ツイキャスのアイテムを出す
-- `v0.1.2287` 2026-11-30 — 動画・録画のマーケHTMLに公式の数と気持ちを出す
+### 💾 記録件数 (8版)
+- `v0.1.2289` 2026-11-30 — 動画レポートとニコ動入口・お茶爆を出す
+- `v0.1.2288` 2026-11-30 — タイムシフトの本文と気持ちを振り返る
 - `v0.1.2282` 2026-11-29 — ツイキャスの録画とKickの録画で、本文と返信先を読む
 - `v0.1.2276` 2026-11-29 — 計器に出ている気持ちの色を通す
 - `v0.1.2275` 2026-11-29 — 計器の取り違えと見出し人数を直す
@@ -1692,15 +1699,15 @@
 - `v0.1.2271` 2026-11-29 — 会場の動画の席を、ライブ切替と同名の人で正しく
 
 ### 📥 コメント取得 (5版)
-- `v0.1.2288` 2026-11-30 — ニコ動の動画でマーケHTMLを開き、ツイキャスのアイテムを出す
-- `v0.1.2287` 2026-11-30 — 動画・録画のマーケHTMLに公式の数と気持ちを出す
+- `v0.1.2289` 2026-11-30 — 動画レポートとニコ動入口・お茶爆を出す
+- `v0.1.2288` 2026-11-30 — タイムシフトの本文と気持ちを振り返る
 - `v0.1.2285` 2026-11-30 — 録画の公式指標と入口を広げる
 - `v0.1.2277` 2026-11-29 — 計器の未取得と0件と無いを分ける
 - `v0.1.2275` 2026-11-29 — 計器の取り違えと見出し人数を直す
 
 ### 🏟 会場・席 (18版)
-- `v0.1.2289` 2026-11-30 — ツイキャスのライブの会場に、お茶爆の件数を出す
-- `v0.1.2287` 2026-11-30 — 動画・録画のマーケHTMLに公式の数と気持ちを出す
+- `v0.1.2289` 2026-11-30 — 動画レポートとニコ動入口・お茶爆を出す
+- `v0.1.2288` 2026-11-30 — タイムシフトの本文と気持ちを振り返る
 - `v0.1.2285` 2026-11-30 — 録画の公式指標と入口を広げる
 - `v0.1.2284` 2026-11-30 — ニコ動のいいねとマイリストを出す
 - `v0.1.2283` 2026-11-29 — YouTubeの高評価とハイプポイントを出す
@@ -1725,8 +1732,9 @@
 - `v0.1.2271` 2026-11-29 — 会場の動画の席を、ライブ切替と同名の人で正しく
 - `v0.1.2270` 2026-11-29 — 会場モードの動画で、全員の吹き出しを最初から出す
 
-### 🎁 ギフト (8版)
-- `v0.1.2287` 2026-11-30 — 動画・録画のマーケHTMLに公式の数と気持ちを出す
+### 🎁 ギフト (9版)
+- `v0.1.2289` 2026-11-30 — 動画レポートとニコ動入口・お茶爆を出す
+- `v0.1.2288` 2026-11-30 — タイムシフトの本文と気持ちを振り返る
 - `v0.1.2285` 2026-11-30 — 録画の公式指標と入口を広げる
 - `v0.1.2280` 2026-11-29 — Twitchの録画をYouTube動画にそろえる
 - `v0.1.2278` 2026-11-29 — 気持ちの色を温度の帯で出す
@@ -1735,5 +1743,6 @@
 - `v0.1.2273` 2026-11-29 — 動画コメントの本文と顔の並びを直す
 - `v0.1.2272` 2026-11-29 — コメントの下に返信先・👍・ギフトを小さく
 
-### その他 (1版)
+### その他 (2版)
 - `v0.1.2286` 2026-11-30 — お知らせを見ているサービスに合わせ、マーケの言葉をそろえる
+- `v0.1.2269` 2026-11-28 — 動画の顔を安定した新しい順にし、未読み込みの返信数を出す

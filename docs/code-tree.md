@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 16 / 1425 件
+## ⚠️ 役割コメントが無いソース 16 / 1428 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -247,7 +247,7 @@
     - `2026-10-06.md`
     - `2026-10-12.md`
     - `2026-10-14.md`
-- 📁 **docs/** (372)
+- 📁 **docs/** (374)
   - 📁 **article-assets/** (87)
     - 📁 **venue-frames/** (12)
       - `f01.png`
@@ -590,6 +590,7 @@
   - `dist-fingerprint-gate-DESIGN.md`
   - `dist-fingerprint-gate-IMPLEMENTATION-HANDOFF.md`
   - `extension-bump-checklist.md`
+  - `extension-local-update.md`
   - `feature-sitemap.html`
   - `feature-sitemap.md`
   - `inline-popup-sync.md`
@@ -612,6 +613,7 @@
   - `llm-handoff-questions.md`
   - `loading-scroll-research-checklist.md`
   - `lp-preview.html`
+  - `nico-timeshift-parity.md`
   - `north-star-lane-repaint-refactor-v0617.md`
   - `opening-celebration-repro-protocol.md`
   - `person-tile-architecture.html`
@@ -1054,7 +1056,7 @@
     - `verify-extension.mjs` — global Buffer, URL, chrome, console
     - `verify-host.mjs` — global process, Buffer, setTimeout, clearTimeout, URL, console
     - `verify-setup.ps1`
-- 📁 **scripts/** (121)
+- 📁 **scripts/** (123)
   - 📁 **audit/** (4)
     - `dead-selector-baseline.json`
     - `make-dead-selector-baseline.mjs` — 静的デッドセレクタ監査(static-dead-selectors.mjs)の基準値(dead-selector-baseline.json)を作る/更新する。
@@ -1111,7 +1113,7 @@
   - `check-no-secrets-in-dist.mjs` — ビルド成果物に秘密情報が焼き込まれていないか検査する(fail-closed)。
   - `check-root-cause-claim.mjs` — コミットメッセージの「根治」語を検査する。
   - `check-tracked-imports.mjs` — 「コミットし忘れた新規ファイルを import している」ことを機械的に検出するリリース工程ガード(2026-07-06)。
-  - `copy-ext.mjs` — 拡張を「同期対象外フォルダ」へコピーする(Chrome の再読み込み固着の根治)。
+  - `copy-ext.mjs` — Chrome終了中だけ、検証した拡張を配布する。自己更新キットは無改変。
   - `copy-ext.test.js`
   - `council-cleanup.mjs` — 会議ハーネス(meeting.mjs)の後始末。
   - `council-daily.mjs` — 会議ハーネスの日課を1本にまとめる（2026-09-16 新設）
@@ -1173,10 +1175,12 @@
   - `stage-youtube-submission.mjs` — YouTube Live 版 Chrome ウェブストア提出用 ZIP ステージングスクリプト
   - `status-live.mjs` — 状態速報(status.html の「AI共有」全文)を、コピー&貼り付けせずにターミナルへ取得する CLI。
   - `sync-lp-twitter-icon.mjs` — LP 右端コラボ用: src/images/icon/twitter-icon.png → extension/images/lp/twitter-icon.png
+  - `update-ext.mjs` — 既存origin/masterを隔離ビルドし、Chrome終了中だけ配布する任意起動のホスト側更新。
+  - `update-ext.test.js`
   - `vendor-visual-explainer.mjs` — Vendors nicobailon/visual-explainer (MIT) into .cursor/skills/visual-explainer/
   - `vercel-ignore-build.mjs` — 役割: Vercel の「Ignored Build Step」(vercel.json の ignoreCommand)から呼ばれ、ビルドが要るかを決める。
   - `verify-bump.mjs` — extension bump 後の整合性チェッカー
-  - `verify-deploy.mjs` — 「Chrome に配ったビルドが本当に今の版か」を照合する。
+  - `verify-deploy.mjs` — 明示した配布先のファイルだけを照合する。実行中の版は断定しない。
   - `verify-voice-isolated-extension.mjs` — 偽エンジンだけを向く拡張の一時コピーで、既存のverify:extensionを実行する。
   - `write-extension-placeholder-icons.mjs` — リポジトリに 256px アイコンしか無い環境向け: manifest 用の小さめ PNG を生成する。
   - `youtube-build.mjs` — YouTube 版の束ね方(esbuild の書き換えと入口の一覧)。2 か所から使う:
@@ -1205,7 +1209,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (2839)
+- 📁 **src/** (2843)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1242,7 +1246,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (142)
+  - 📁 **extension/** (144)
     - 📁 **popup/** (25)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1309,6 +1313,8 @@
     - `ndgrHiddenFlush.wiring.test.js`
     - `ndgrStatisticsPointsSanityGuard.wiring.test.js`
     - `ndgrViewBasePick.wiring.test.js`
+    - `nico-timeshift-surface.js` — 終了確認済みニコ生の表示。既存の再描画/読込から呼ぶだけ。新しい監視・タイマー・通信・storage書込なし。
+    - `nico-timeshift-surface.test.js`
     - `nico-video-watch-entry.js` — ニコニコ動画の通常動画（sm / so / nm）向けの小さい入口。
     - `noSpeechNote.wiring.test.js`
     - `offscreen-entry.js` — feat/multitab-scale-globalcap（2026-05-31）: コメント IDB の「常駐・単一書き手」を担う
@@ -1570,7 +1576,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2499)
+  - 📁 **lib/** (2501)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1632,12 +1638,14 @@
       - `mxParse.js` — ミクチャ(mixch.tv)の配信・コメント・ギフトを、YouTube 版の記録と同じ形にする(純関数)
       - `mxParse.test.js`
       - `mxSendPath.wiring.test.js`
-    - 📁 **niconico/** (13)
+    - 📁 **niconico/** (15)
       - 📁 **fixtures/** (2)
         - 📁 **real-dom/** (2)
           - `README.md`
           - `sm9.jsonld.json`
       - `nicoChannelCommenterIndex.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+      - `nicoTimeshift.js` — ニコ生タイムシフトの表示モデル。終了証拠と番組IDが一致したときだけ既存記録を読む。I/Oなし。
+      - `nicoTimeshift.test.js`
       - `nicoVideoComments.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoComments.test.js`
       - `nicoVideoMarketingSource.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -4134,13 +4142,13 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (104)
+- 📁 **tests/** (105)
   - 📁 **contract/** (4)
     - `contentEntryFunctionBudget.test.js`
     - `layer-dependency.test.js`
     - `popupEntryFunctionBudget.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (97)
+  - 📁 **e2e/** (98)
     - 📁 **fixtures/** (2)
       - 📁 **watch/** (1)
         - 📁 **lv888888888/** (1)
@@ -4189,6 +4197,7 @@
     - `multitab-inline-panel-not-blank.spec.js`
     - `multitab-monkey-no-blank.spec.js`
     - `multitab-storage-contention.spec.js`
+    - `nico-timeshift-parity.spec.js`
     - `nico-user-profile-resolve.spec.js`
     - `nicoad-ad-ranking-display.spec.js`
     - `open-comment-asset-picker.spec.js`

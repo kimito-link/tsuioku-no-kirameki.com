@@ -1,6 +1,7 @@
 // venueBar.js — 会場モード UI 本体。観客の席割り・群衆・吹き出し・ギフト演出・読み上げ連動を描く。
 // v0.1.1287: combineCanonicalComeviewRows = チャンクとテールを commentNo で重複排除して合流する
 //   純関数(comeview と同じ正本)。会場の発言パネルがテールを読むために使う。
+import { createNicoTimeshiftSurface } from './nico-timeshift-surface.js';
 import { isGenericComeviewName, combineCanonicalComeviewRows } from '../lib/comeviewRows.js';
 import {
   applyVenuePickupView,
@@ -2639,6 +2640,7 @@ export function mountVenueBarButton(options = {}) {
 
   const stage = document.createElement('section');
   stage.id = 'nlsb-venue-stage';
+  const timeshift = createNicoTimeshiftSurface({ document, parent: stage, venue: true, getLiveId: () => String(activeLiveId || liveIdFromPathname() || '') });
   stage.className = 'nlsb-stage';
   stage.setAttribute('role', 'dialog');
   stage.setAttribute('aria-modal', 'true');
@@ -3700,7 +3702,7 @@ export function mountVenueBarButton(options = {}) {
   let statCardsSelfSnap = null;
   const statSelfPoller = createVenueStatSelfPoller({
     // 視聴ページの中の会場は呼び出し元が材料を渡す。別窓の会場は視聴ページのタブに、パネルと同じ問い合わせをする。
-    fetchSource: () => (typeof options.getStatCardsSource === 'function' ? options.getStatCardsSource() : requestWatchSnapshotViaTabs(chrome, liveIdFromPathname())),
+    fetchSource: () => Promise.resolve(typeof options.getStatCardsSource === 'function' ? options.getStatCardsSource() : requestWatchSnapshotViaTabs(chrome, liveIdFromPathname())).then((source) => timeshift.source(source)),
     onSnap: (snap) => { statCardsSelfSnap = snap; paintStatStrip(); }
   });
   const statMirrorLiveness = createStatMirrorLiveness();
@@ -3713,7 +3715,7 @@ export function mountVenueBarButton(options = {}) {
       statStrip.paint(model);
       { const gate = venueVoicePageGate(model.contentKind, options.statPlatform, location.href); if (gate !== null) voicePlayer.setPageAllowed(gate); } // v0.1.2265: 種類が分かるまで前の許可を使わない(ニコ生は種類なしでも許可)
       videoGrid?.sync(model.contentKind); // v0.1.2270(TNKC-50): 動画のページだけ席+吹き出し(ニコ生版は options が無いので何もしない)
-      if (open) statSelfPoller.tick(Date.now(), { liveId, mirrorFresh: model.source === 'mirror' && statMirrorLiveness.isLive(Date.now(), liveId), recordedCount });
+      if (open) statSelfPoller.tick(Date.now(), { liveId, mirrorFresh: model.source === 'mirror' && statMirrorLiveness.isLive(Date.now(), liveId), recordedCount }); if (open && model.source === 'mirror') timeshift.source({ snapshot: (/** @type {any} */ (statCardsMirrorSnap))?.nicoTimeshiftSnapshot || null });
     } catch { /* 帯の失敗で会場を止めない */ }
   };
   /** X層: 鏡にまだ居ない直近発言者の初見時刻(壁時計)。60秒窓内は「暫定」=説明済み差分。 */
@@ -5128,7 +5130,7 @@ export function mountVenueBarButton(options = {}) {
   const thrownGiftEventKeys = new Set();
   /** @param {Array<Record<string, any>>} events */
   const handleNewGiftEvents = (events) => {
-    if (!open || !Array.isArray(events)) return;
+    if (!open || !Array.isArray(events)) return; timeshift.update({ liveId: String(activeLiveId || liveIdFromPathname() || ''), gifts: events });
     for (const ev of events) {
       if (!ev || typeof ev !== 'object') continue;
       const uid = String(ev.userId || '').trim();
@@ -6452,7 +6454,7 @@ export function mountVenueBarButton(options = {}) {
    * @param {string} liveId
    */
   const resetVenueForLive = (liveId) => {
-    activeLiveId = liveId;
+    activeLiveId = liveId; timeshift.update({ liveId, snapshot: null, rows: null, readState: 'missing' });
     voicePlayer.setPageTarget(liveId); // v0.1.2265: 配信が変わるまで前の声を出さない(意思は残す)・全サービス共通。再許可は paint のゲート
     baseRows = [];
     seatByKey = new Map();
@@ -6584,7 +6586,7 @@ export function mountVenueBarButton(options = {}) {
             const part = bag ? bag[key] : null;
             if (Array.isArray(part)) newRows = newRows.concat(part);
           }
-          const newCandidates = userLaneCandidatesFromStorage(newRows, liveId, LANE_OPTS);
+          timeshift.update({ liveId, rows: newRows, append: true, readState: newRows.length ? 'storage_ok' : 'missing' }); const newCandidates = userLaneCandidatesFromStorage(newRows, liveId, LANE_OPTS);
           aggregatedCandidates = mergeUserLaneAggregates(aggregatedCandidates, newCandidates);
           aggregatedChunkSeqs = aggregatedChunkSeqs.concat(newSeqs);
         }
@@ -6603,7 +6605,7 @@ export function mountVenueBarButton(options = {}) {
           8000
         );
         if (!open || liveIdFromPathname() !== liveId) return;
-        const candidates = userLaneCandidatesFromStorage(result.rows, liveId, LANE_OPTS);
+        timeshift.update({ liveId, rows: result.rows, readState: result.rows.length || (result.fromChunks && result.complete) ? 'storage_ok' : 'missing' }); const candidates = userLaneCandidatesFromStorage(result.rows, liveId, LANE_OPTS);
         // v0.1.1111: 鏡更新時の再供給(scheduleLaneMirrorRecommit)が同じ候補で組み直せるよう保持
         //   (frozen/readonly の候補をミュータブル配列へコピー=chunk移行後の merge とも整合)。
         aggregatedCandidates = Array.from(candidates);
@@ -7066,7 +7068,7 @@ export function mountVenueBarButton(options = {}) {
   };
 
   const handleStorageChange = (/** @type {any} */ changes, /** @type {string} */ areaName) => {
-    if (areaName !== 'local' || !open) return;
+    if (areaName !== 'local' || !open) return; timeshift.storageChanges(changes, areaName);
     const liveId = liveIdFromPathname();
     if (!liveId) return;
     const tailKey = tailStorageKey(liveId);

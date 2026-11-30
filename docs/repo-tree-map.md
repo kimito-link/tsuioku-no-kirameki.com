@@ -425,6 +425,17 @@ graph LR
   f66 --> f66_9["supporter.html"]
   f66 --> f66_10["referral-passthrough.js"]
   f66 --> f66_11["tokushoho.html"]
+  HUB --> f67["開発版の安全な配布と更新診断"]
+  f67 --> f67_0["copy-ext.mjs"]
+  f67 --> f67_1["update-ext.mjs"]
+  f67 --> f67_2["verify-deploy.mjs"]
+  f67 --> f67_3["extension-local-update.md"]
+  HUB --> f68["ニコ生タイムシフトの本文と計器"]
+  f68 --> f68_0["lib/niconico/nicoTimeshift.js"]
+  f68 --> f68_1["extension/nico-timeshift-surface.js"]
+  f68 --> f68_2["lib/statCardsMirror.js"]
+  f68 --> f68_3["e2e/nico-timeshift-parity.spec.js"]
+  f68 --> f68_4["nico-timeshift-parity.md"]
 ```
 
 ---
@@ -462,7 +473,7 @@ graph LR
 - `briefs/`（26 件） — スカウトの日次ブリーフ(md)  〔会議 / 原稿〕
 
 ## `docs/` — 設計正本・マインドマップ・フロー図・feature-map(AI/人間向け)  〔設計 / レポート〕
-<sub>ファイル 372 件</sub>
+<sub>ファイル 374 件</sub>
 
 - `article-assets/`（87 件） — 記事用の画像・動画・音声アセット  〔記事 / 画像〕
 - `article-drafts/`（2 件） — 公開前の記事下書き(防御的公開の草稿)  〔記事 / 下書き〕
@@ -512,7 +523,7 @@ graph LR
 - `voice-bridge/`（9 件） — Native音声ホスト・ユーザー単位setup・専用環境検証  〔読み上げ / Native Messaging / 検証〕
 
 ## `scripts/` — ビルド・検証・自動生成スクリプト(build/feature-map/repo-tree-map 等)  〔ビルド / 自動生成〕
-<sub>ファイル 121 件</sub>
+<sub>ファイル 123 件</sub>
 
 - `audit/`（4 件） — 「面(popup/会場/別窓/・live)の間でCSSとDOMがずれていないか」を機械で洗う監査(静的=一度も効かないCSSの検出+基準値のラチェット / 実ブラウザ=hidden・押せない・はみ出し・クリック透過)  〔監査 / CSS / 会場〕
 - `lib/`（4 件） — スクリプト共有の小部品(計器コア等)  〔ビルド / 共有〕
@@ -525,23 +536,23 @@ graph LR
 - `soundeffect-lab/`（19 件） — 効果音ラボ由来の素材候補(採否検討用)  〔音声 / 素材〕
 
 ## `src/` — LP 側 + 純粋関数ライブラリの源  〔ソース〕
-<sub>ファイル 2839 件</sub>
+<sub>ファイル 2843 件</sub>
 
 - `data/`（7 件） — 保存コメントからレーン候補を読む acquirer / source 層  〔コメント / 取得〕
 - `domain/`（20 件） — ドメイン正本(応援レーンの集約・列ポリシー等。識別子判定など)  〔応援 / 集約 / 識別子〕
-- `extension/`（142 件） — バンドル entry(content/popup/venue/status/offscreen/backfill-sw 等=機能境界)  〔entry / 記録 / 会場 / 応援〕
+- `extension/`（144 件） — バンドル entry(content/popup/venue/status/offscreen/backfill-sw 等=機能境界)  〔entry / 記録 / 会場 / 応援〕
 - `fixtures/`（3 件） — テスト用フィクスチャ  〔テスト〕
 - `images/`（134 件） — LP / CWS 提出物のマスター画像  〔画像〕
-- `lib/`（2499 件） — 純粋関数ライブラリ(unit test 対象)。色・速度・コメント・レポート等の計算ロジックの大半  〔色 / 速度 / コメント / レポート / 純粋関数〕
+- `lib/`（2501 件） — 純粋関数ライブラリ(unit test 対象)。色・速度・コメント・レポート等の計算ロジックの大半  〔色 / 速度 / コメント / レポート / 純粋関数〕
 - `server/`（24 件） — Node 側 I/O 部品(fetch/WebSocket を実際に叩く。api と scripts が共用。lib には置けない)  〔API / 公開 / ランキング〕
 - `shared/`（7 件） — 複数機能で共有する小部品(アバター URL ガード等)  〔共有 / アバター〕
 - `sound/`（1 件） — 音声素材(src 側)  〔音声〕
 
 ## `tests/` — E2E / contract テスト(layer 依存・描画 spec 等)  〔テスト〕
-<sub>ファイル 104 件</sub>
+<sub>ファイル 105 件</sub>
 
 - `contract/`（4 件） — レイヤ依存などアーキテクチャ契約のテスト  〔テスト / 契約〕
-- `e2e/`（97 件） — Playwright の E2E(描画 spec・クリップ崩れ検出等)  〔テスト / E2E / 描画〕
+- `e2e/`（98 件） — Playwright の E2E(描画 spec・クリップ崩れ検出等)  〔テスト / E2E / 描画〕
 - `helpers/`（3 件） — テスト共有ヘルパ(配線テストのソース走査等)  〔テスト / 共有〕
 
 ## `tools/` — 補助ツール(LP overflow 監査・MCP サーバ・OG カード画像合成 等)  〔ツール〕
@@ -1092,6 +1103,23 @@ pre-pushのbuild再実行でbuildIdタイムスタンプが毎回変わりdist�
 - [`app/supporter.html`](../app/supporter.html)
 - [`app/referral-passthrough.js`](../app/referral-passthrough.js)
 - [`tsuioku-no-kirameki/tokushoho.html`](../tsuioku-no-kirameki/tokushoho.html)
+
+### 開発版の安全な配布と更新診断  〔更新 / 配布 / 診断〕
+既存origin/masterを隔離ビルドし、ブラウザ終了中だけ全ファイル照合・失敗時復元つきで配布する。自己更新キットは無改変
+
+- [`scripts/copy-ext.mjs`](../scripts/copy-ext.mjs)
+- [`scripts/update-ext.mjs`](../scripts/update-ext.mjs)
+- [`scripts/verify-deploy.mjs`](../scripts/verify-deploy.mjs)
+- [`docs/extension-local-update.md`](../docs/extension-local-update.md)
+
+### ニコ生タイムシフトの本文と計器  〔ニコ生 / タイムシフト / 表示 / 診断〕
+公式終了証拠と番組ID一致時だけ、保存済み本文・番号参照・感情色・ギフト/広告と公式値をパネルと会場へ。ライブ/不明は既存経路
+
+- [`src/lib/niconico/nicoTimeshift.js`](../src/lib/niconico/nicoTimeshift.js)
+- [`src/extension/nico-timeshift-surface.js`](../src/extension/nico-timeshift-surface.js)
+- [`src/lib/statCardsMirror.js`](../src/lib/statCardsMirror.js)
+- [`tests/e2e/nico-timeshift-parity.spec.js`](../tests/e2e/nico-timeshift-parity.spec.js)
+- [`docs/nico-timeshift-parity.md`](../docs/nico-timeshift-parity.md)
 
 ---
 

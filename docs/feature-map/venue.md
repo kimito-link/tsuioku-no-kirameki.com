@@ -19,6 +19,7 @@ graph LR
   n_venue --> n_src_domain_lane_tier_js["domain/lane/tier.js"]:::shared
   n_venue --> n_src_domain_user_identity_js["domain/user/identity.js"]:::shared
   n_venue --> n_src_domain_user_nickname_js["domain/user/nickname.js"]:::shared
+  n_venue --> n_src_extension_nico_timeshift_surface_js["extension/nico-timeshift-surface.js"]:::shared
   n_venue --> n_src_extension_story_laneContentLod_js["extension/story/laneContentLod.js"]:::shared
   n_venue --> n_src_extension_story_renderStoryUserLaneDom_js["extension/story/renderStoryUserLaneDom.js"]:::shared
   n_venue --> n_src_extension_venueBar_js["extension/venueBar.js"]:::shared
@@ -52,8 +53,7 @@ graph LR
   n_venue --> n_src_lib_charaLiveCheerTrigger_js["lib/charaLiveCheerTrigger.js"]:::shared
   n_venue --> n_src_lib_charaLiveController_js["lib/charaLiveController.js"]:::shared
   n_venue --> n_src_lib_charaLiveStage_js["lib/charaLiveStage.js"]:::shared
-  n_venue --> n_src_lib_charaLiveState_js["lib/charaLiveState.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 225 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 230 ファイル省略（全件は storage-bus.md / metafile 参照）。

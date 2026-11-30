@@ -18,6 +18,7 @@
  *   concurrent: { estText: string, estIsPlaceholder: boolean, subText: string },
  *   visitor: { text: string, isPlaceholder: boolean },
  *   platform?: string,
+ *   nicoTimeshiftSnapshot?: any,
  *   platformFacts?: Record<string, unknown>|null,
  *   official: null | {
  *     summaryText: string,
@@ -27,6 +28,7 @@
  *   }
  * }} StatCardsMirrorSnapshot
  */
+import { nicoTimeshiftMirrorFields } from './niconico/nicoTimeshift.js';
 import { buildOfficialNicoStatsStripDigest } from './officialNicoStatsStripDigest.js';
 
 /** @param {unknown} v @returns {StatChip} */
@@ -90,6 +92,7 @@ export function buildStatCardsMirrorSnapshot(input, opts = {}) {
       text: String(vis.text || ''),
       isPlaceholder: vis.isPlaceholder === true
     },
+    ...nicoTimeshiftMirrorFields(input?.snapshotForOfficial, liveId),
     official
   };
   // 会場がニコ生以外の数字を隠すために、視聴スナップショットのサービス名と公式の数だけを写す。

@@ -1,3 +1,4 @@
+import { isConfirmedNicoTimeshift } from '../lib/niconico/nicoTimeshift.js';
 /**
  * 詳しい状況の取り込み計器を、既存の再描画の中で描く(新しいタイマーなし)。
  */
@@ -40,6 +41,7 @@ export function renderPageCaptureGauge(pIn, opts = {}) {
   const el = getEl('pageCaptureGauge');
   if (!el) return;
   const gen = ++paintGen;
+  if (isConfirmedNicoTimeshift(p?.snapshot, p?.liveId)) { el.hidden = true; el.removeAttribute('data-sig'); const legend = getEl('emotionHeatLegend'); if (legend) legend.hidden = true; return; }
   const subjectKey = pageCaptureSubjectKey(p);
   const paint = (/** @type {any} */ wrap, /** @type {any} */ seatsDiag, /** @type {any} */ liveBoard) => {
     if (gen !== paintGen) return;

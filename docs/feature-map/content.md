@@ -20,6 +20,7 @@ graph LR
   n_content --> n_src_domain_user_identity_js["domain/user/identity.js"]:::shared
   n_content --> n_src_domain_user_nickname_js["domain/user/nickname.js"]:::shared
   n_content --> n_src_extension_comeviewLivePushHost_js["extension/comeviewLivePushHost.js"]
+  n_content --> n_src_extension_nico_timeshift_surface_js["extension/nico-timeshift-surface.js"]:::shared
   n_content --> n_src_extension_orphanTabAutoReloadHost_js["extension/orphanTabAutoReloadHost.js"]
   n_content --> n_src_extension_story_laneContentLod_js["extension/story/laneContentLod.js"]:::shared
   n_content --> n_src_extension_story_renderStoryUserLaneDom_js["extension/story/renderStoryUserLaneDom.js"]:::shared
@@ -52,8 +53,7 @@ graph LR
   n_content --> n_src_lib_backfillHeartbeat_js["lib/backfillHeartbeat.js"]
   n_content --> n_src_lib_backfillOptIn_js["lib/backfillOptIn.js"]:::shared
   n_content --> n_src_lib_backfillRemoveRecommendedLivePollution_js["lib/backfillRemoveRecommendedLivePollution.js"]:::shared
-  n_content --> n_src_lib_backfillRetryBackoff_js["lib/backfillRetryBackoff.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 422 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 425 ファイル省略（全件は storage-bus.md / metafile 参照）。

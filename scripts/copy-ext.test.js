@@ -1,11 +1,181 @@
-import { describe, it, expect } from 'vitest';
-import { compareVersions } from './copy-ext.mjs';
+import { describe, it, expect, afterEach } from 'vitest';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, cpSync, renameSync, symlinkSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { compareVersions, copyExtension, snapshot, assertBrowserClosed, isolatedGitEnvironment } from './copy-ext.mjs';
+import { inspectDeployment } from './verify-deploy.mjs';
 
-describe('copy-ext の版比べ(古い版で上書きしない)', () => {
-  it('古い版は負・同じは 0・新しい版は正', () => {
-    expect(compareVersions('0.1.2057', '0.1.2086')).toBeLessThan(0);
-    expect(compareVersions('0.1.2086', '0.1.2086')).toBe(0);
-    expect(compareVersions('0.1.2087', '0.1.2086')).toBeGreaterThan(0);
+const roots = [];
+afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
+function fixture() {
+  const root = mkdtempSync(join(tmpdir(), 'kirameki-deploy-test-'));
+  roots.push(root);
+  const source = join(root, 'source');
+  const destination = join(root, 'installed');
+  function make(dir, version, text = version) {
+    mkdirSync(join(dir, 'dist'), { recursive: true });
+    writeFileSync(join(dir, 'manifest.json'), JSON.stringify({ version, key: 'same-public-key' }));
+    writeFileSync(join(dir, 'dist/popup.js'), text);
+  }
+  make(source, '0.1.2284');
+  make(destination, '0.1.2262');
+  return { root, source, destination, make, isBrowserRunning: () => false, copy: (a, b) => cpSync(a, b, { recursive: true }) };
+}
+function diskVersion(dir) { return JSON.parse(readFileSync(join(dir, 'manifest.json'))).version; }
+
+describe('copy-ext の安全な配布', () => {
+  it('新旧の数値版を比較する', () => {
+    expect(compareVersions('0.1.2262', '0.1.2284')).toBeLessThan(0);
+    expect(compareVersions('0.1.2284', '0.1.2284')).toBe(0);
     expect(compareVersions('0.2.0', '0.1.9999')).toBeGreaterThan(0);
   });
+  it('使用中・判定不能なら停止する', () => {
+    expect(() => assertBrowserClosed(() => true)).toThrow('使用中');
+    expect(() => assertBrowserClosed(() => { throw new Error('unavailable'); })).toThrow('unavailable');
+  });
+  it('0.1.2262から新版へ配布し全ファイルが一致する', () => {
+    const f = fixture();
+    expect(copyExtension(f)).toEqual({ action: 'copied', version: '0.1.2284' });
+    expect(snapshot(f.source)).toBe(snapshot(f.destination));
+    expect(existsSync(`${f.destination}.old`)).toBe(false);
+    expect(existsSync(`${f.destination}.deploy-lock`)).toBe(false);
+  });
+  it('視聴中は配布先に一切書き込まない', () => {
+    const f = fixture(); const before = snapshot(f.root);
+    expect(() => copyExtension({ ...f, isBrowserRunning: () => true })).toThrow('使用中');
+    expect(snapshot(f.root)).toBe(before);
+  });
+  it('コピー中にブラウザが起動したら切り替えない', () => {
+    const f = fixture(); let checks = 0;
+    expect(() => copyExtension({ ...f, isBrowserRunning: () => ++checks > 1 })).toThrow('使用中');
+    expect(diskVersion(f.destination)).toBe('0.1.2262');
+  });
+  it('古い版・同版異内容は上書きしない', () => {
+    const f = fixture(); f.make(f.destination, '0.1.2285');
+    expect(() => copyExtension(f)).toThrow('古い版');
+    f.make(f.destination, '0.1.2284', 'different');
+    expect(() => copyExtension(f)).toThrow('同じ版番号');
+  });
+  it('同一内容は差し替えない', () => {
+    const f = fixture(); cpSync(f.source, f.destination, { recursive: true });
+    expect(copyExtension(f).action).toBe('same');
+  });
+  it('ローカル音源を保持し、再実行しても同じ版で成功する', () => {
+    const f = fixture(); mkdirSync(join(f.destination, 'sound/custom'), { recursive: true });
+    writeFileSync(join(f.destination, 'sound/custom/licensed.mp3'), 'private-local-sound');
+    copyExtension(f);
+    expect(readFileSync(join(f.destination, 'sound/custom/licensed.mp3'), 'utf8')).toBe('private-local-sound');
+    expect(copyExtension(f).action).toBe('same');
+    expect(inspectDeployment(f.source, f.destination).action).toBe('disk-matches');
+  });
+  it('2回目のrename失敗でも旧版を復元する', () => {
+    const f = fixture(); const before = snapshot(f.destination);
+    expect(() => copyExtension({ ...f, rename: (a, b) => {
+      if (a.includes('.staging-')) throw new Error('rename blocked');
+      renameSync(a, b);
+    } })).toThrow('rename blocked');
+    expect(snapshot(f.destination)).toBe(before);
+  });
+  it('切替後の内容照合失敗でも旧版を復元する', () => {
+    const f = fixture(); const before = snapshot(f.destination);
+    expect(() => copyExtension({ ...f, verify: (path) => path === f.destination ? 'corrupted' : snapshot(path) })).toThrow('切替後');
+    expect(snapshot(f.destination)).toBe(before);
+  });
+  it('コピー失敗・コピー元の途中変更で旧版を保持する', () => {
+    const f = fixture();
+    expect(() => copyExtension({ ...f, copy: () => { throw new Error('copy failed'); } })).toThrow('copy failed');
+    expect(diskVersion(f.destination)).toBe('0.1.2262');
+    expect(() => copyExtension({ ...f, copy: (a, b) => {
+      cpSync(a, b, { recursive: true }); writeFileSync(join(a, 'dist/popup.js'), 'changed');
+    } })).toThrow('照合');
+    expect(diskVersion(f.destination)).toBe('0.1.2262');
+  });
+  it('公開鍵が違う拡張を上書きしない', () => {
+    const f = fixture(); writeFileSync(join(f.source, 'manifest.json'), JSON.stringify({ version: '0.1.2284', key: 'other' }));
+    expect(() => copyExtension(f)).toThrow('公開鍵');
+  });
+  it('壊れたmanifestは旧版に触れる前に止める', () => {
+    const f = fixture(); writeFileSync(join(f.source, 'manifest.json'), '{');
+    expect(() => copyExtension(f)).toThrow();
+    expect(diskVersion(f.destination)).toBe('0.1.2262');
+  });
+  it('残存lockは削除せず排他する', () => {
+    const f = fixture(); mkdirSync(`${f.destination}.deploy-lock`);
+    expect(() => copyExtension(f)).toThrow();
+    expect(existsSync(`${f.destination}.deploy-lock`)).toBe(true);
+    expect(diskVersion(f.destination)).toBe('0.1.2262');
+  });
+  it('中断した退避を復元して停止する', () => {
+    const f = fixture(); renameSync(f.destination, `${f.destination}.old`);
+    expect(() => copyExtension(f)).toThrow('前回配布');
+    expect(diskVersion(f.destination)).toBe('0.1.2262');
+  });
+  it('退避が残っていたら勝手に削除しない', () => {
+    const f = fixture(); f.make(`${f.destination}.old`, '0.1.2250');
+    expect(() => copyExtension(f)).toThrow('前回配布');
+    expect(diskVersion(`${f.destination}.old`)).toBe('0.1.2250');
+  });
+  it('復元も失敗したら退避先を保持する', () => {
+    const f = fixture();
+    expect(() => copyExtension({ ...f, rename: (a, b) => {
+      if (a.includes('.staging-') || a.endsWith('.old')) throw new Error('locked');
+      renameSync(a, b);
+    } })).toThrow('復元失敗');
+    expect(diskVersion(`${f.destination}.old`)).toBe('0.1.2262');
+  });
+  it('パス重複・同期先は拒否する', () => {
+    const f = fixture();
+    expect(() => copyExtension({ ...f, destination: f.source })).toThrow('重なって');
+    expect(() => copyExtension({ ...f, destination: join(f.source, 'nested') })).toThrow('重なって');
+    expect(() => copyExtension({ ...f, destination: join(f.root, 'OneDrive', 'dest') })).toThrow('同期フォルダ');
+  });
+  it('junction先を変更しない', () => {
+    const f = fixture(); const link = join(f.root, 'linked');
+    symlinkSync(f.destination, link, process.platform === 'win32' ? 'junction' : 'dir');
+    expect(() => copyExtension({ ...f, destination: link })).toThrow('リンク');
+    expect(diskVersion(f.destination)).toBe('0.1.2262');
+  });
+  it('配布照合で自分自身・古い版・欠損を成功と報告しない', () => {
+    const f = fixture();
+    expect(() => inspectDeployment(f.source, f.source)).toThrow('自身');
+    expect(() => inspectDeployment(f.source, f.destination)).toThrow('版が不一致');
+    cpSync(f.source, f.destination, { recursive: true });
+    rmSync(join(f.destination, 'dist/popup.js'));
+    expect(() => inspectDeployment(f.source, f.destination)).toThrow('内容が不一致');
+  });
+});
+
+it('ローカル音源のroot junctionを辿らず旧版を復元する', () => {
+  const f = fixture(); const external = join(f.root, 'private-assets');
+  mkdirSync(external); writeFileSync(join(external, 'secret'), 'must-stay-here');
+  mkdirSync(join(f.destination, 'sound'));
+  symlinkSync(external, join(f.destination, 'sound/custom'), process.platform === 'win32' ? 'junction' : 'dir');
+  expect(() => copyExtension(f)).toThrow('リンク');
+  expect(diskVersion(f.destination)).toBe('0.1.2262');
+  expect(readFileSync(join(external, 'secret'), 'utf8')).toBe('must-stay-here');
+});
+
+it('音源を除外する照合でもjunctionは拒否する', () => {
+  const f = fixture(); cpSync(f.source, f.destination, { recursive: true });
+  const external = join(f.root, 'external'); mkdirSync(external);
+  mkdirSync(join(f.destination, 'sound'));
+  symlinkSync(external, join(f.destination, 'sound/custom'), process.platform === 'win32' ? 'junction' : 'dir');
+  expect(() => inspectDeployment(f.source, f.destination)).toThrow('リンク');
+});
+
+it('復元前の新版削除が失敗しても旧版の保持先を報告する', () => {
+  const f = fixture();
+  expect(() => copyExtension({ ...f,
+    verify: (path) => path === f.destination ? 'broken' : snapshot(path),
+    remove: () => { throw new Error('delete locked'); }
+  })).toThrow(`旧版は ${f.destination}.old`);
+  expect(diskVersion(`${f.destination}.old`)).toBe('0.1.2262');
+});
+
+
+it('Gitローカル環境だけを除き、認証設定と入力envは保持する', () => {
+  const env = { GIT_DIR: 'caller.git', GIT_NAMESPACE: 'caller', GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'core.bare',
+    GIT_CONFIG_VALUE_0: 'true', GIT_SSH_COMMAND: 'ssh -i private-key', GIT_ASKPASS: 'askpass', PATH: 'bin' };
+  expect(isolatedGitEnvironment(env)).toEqual({ GIT_SSH_COMMAND: env.GIT_SSH_COMMAND, GIT_ASKPASS: 'askpass', PATH: 'bin' });
+  expect(env.GIT_DIR).toBe('caller.git');
 });
