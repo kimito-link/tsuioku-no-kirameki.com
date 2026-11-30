@@ -325,22 +325,6 @@ function parseTcPlayerCommentItems(doc) {
  * @returns {{ hasGift: true, giftName: string, giftAmount?: number | null, teaBomb?: boolean } | null}
  */
 
-/** @param {unknown} message */
-function tcMovieGiftFromText(message) {
-  const combined = text(message);
-  if (!/お茶爆|お茶[ｘx×]\s*\d+|Tea\s*Bomb|Tea\s*x\s*\d+|\+🍡|🍡\s*\d+/i.test(combined)) return null;
-  const teaBomb = /お茶爆|Tea\s*Bomb/i.test(combined);
-  const amountM = combined.match(/\+🍡\s*(\d+)/) || combined.match(/🍡\s*(\d+)/);
-  const nameM = combined.match(/お茶爆\s*\d*|お茶[ｘx×]\s*\d+|Tea\s*Bomb\s*\d*|Tea\s*x\s*\d+/i);
-  return {
-    hasGift: true,
-    giftName: text((nameM && nameM[0]) || 'アイテム').slice(0, 40),
-    giftAmount: amountM && Number.isFinite(Number(amountM[1])) ? Number(amountM[1]) : null,
-    teaBomb,
-    giftCount: 1,
-  };
-}
-
 /**
  * @param {Element} el
  * @param {string} message
@@ -348,13 +332,14 @@ function tcMovieGiftFromText(message) {
  */
 function tcMovieGiftFromCommentEl(el, message) {
   try {
-    const img = el.querySelector('.tw-comment-item-item img, img.tw-comment-item-item, .tw-comment-item-gift img, img[src*="item_tea"], img[src*="/img/item_"], img[src*="tea.baku"]');
+    const img = el.querySelector('.tw-comment-item-item img, img.tw-comment-item-item, .tw-comment-item-gift img, img[src*="item_tea"], img[src*="/img/item_"], img[src*="tea.baku"], img[src*="/games/items/"]');
     const src = String(img?.getAttribute?.('src') || '');
     const alt = text(img?.getAttribute?.('alt') || '');
     const combined = `${message} ${alt}`.trim();
-    const looksImg = /item_tea|tea\.baku|\/img\/item_|item_cracker|item_tea_/i.test(src);
-    const looksText = /お茶爆|お茶[ｘx×]\s*\d+|Tea\s*Bomb|Tea\s*x\s*\d+|\+🍡|🍡\s*\d+/i.test(combined);
-    if (!looksImg && !looksText) return null;
+    // v0.1.2291: アイテムの行は、行に付いたアイテムの画像(構造の印)だけで決める。本文の「お茶爆」「+🍡」の文字では決めない
+    //   (「お茶爆あげる」と書いただけのふつうのコメントを、アイテム・お茶爆・ギフトに数えていた・録画 843527866)。
+    const looksImg = /item_tea|tea\.baku|\/img\/item_|item_cracker|item_tea_|\/games\/items\//i.test(src);
+    if (!looksImg) return null;
     const teaBomb = /お茶爆|Tea\s*Bomb|tea\.\d+\.baku/i.test(`${src} ${combined}`);
     const amountM = combined.match(/\+🍡\s*(\d+)/) || combined.match(/🍡\s*(\d+)/);
     const nameM = combined.match(/お茶爆\s*\d*|お茶[ｘx×]\s*\d+|Tea\s*Bomb\s*\d*|Tea\s*x\s*\d+/i);
@@ -600,7 +585,7 @@ function readTwitcasting(doc, user) {
       giftAmount: r.giftAmount,
       teaBomb: r.teaBomb === true,
       giftCount: 1,
-    } : (tcMovieGiftFromText(r?.message) || {});
+    } : {}; // v0.1.2291: 履歴ページの行には画像の印が無いので、本文の文字ではアイテムにしない
     return {
       id: screen ? `tc:${screen}` : '',
       name: String(r?.author?.name || screen),

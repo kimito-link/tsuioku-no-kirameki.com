@@ -1200,6 +1200,7 @@
 | `src/lib/venueModeCensus.js` | 1 | 状態速報ページ |
 | `src/lib/venueOpenCache.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/verifiedAvatarRegistry.js` | 1 | ポップアップ(応援レーン) |
+| `src/lib/videoWatch/videoCardMarketingSource.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/videoWatch/videoCommentRows.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/videoWatch/videoIdentity.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/videoWatch/videoWatchCard.js` | 1 | ポップアップ(応援レーン) |
@@ -1231,7 +1232,9 @@
 | `src/lib/whatsNewNotice.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/xIntentUrl.js` | 1 | Web版 追憶のきらめき ランキング(/live/) |
 | `src/lib/yieldToBrowserPaint.js` | 1 | ポップアップ(応援レーン) |
+| `src/lib/youtube/exportStoredComments.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/youtube/ytPageMeta.js` | 1 | ポップアップ(応援レーン) |
+| `src/lib/youtube/ytPostedAt.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/youtube/ytReplyCount.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/youtube/ytSplitPersist.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/youtube/ytVideoWatchCard.js` | 1 | ポップアップ(応援レーン) |

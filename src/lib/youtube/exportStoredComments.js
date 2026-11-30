@@ -56,7 +56,7 @@ function inferPlatformFromChannelId(channelId) {
  * @param {number} index
  * @param {string} liveId
  */
-function exportCommentFromStoredRow(row, index, liveId) {
+export function exportCommentFromStoredRow(row, index, liveId) {
   const at = Number(row?.recordedAt || 0);
   const postedAt = Number(row?.postedAtMs) > 0
     ? Number(row.postedAtMs)

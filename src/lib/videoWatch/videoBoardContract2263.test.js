@@ -356,8 +356,8 @@ describe('7. 動画の数字(ある値だけ)と、ライブだけの枠を隠�
   it('録画・ニコ動では、対象にできないボタン(マーケHTML・スクショ・再読み込み・コメビュ)を押せない見た目に。読み上げはどの動画でも', () => {
     for (const src of ['vod-video', 'niconico-video']) {
       for (const b of ['exportMarketingQuickBtn', 'devMonitorExportMarketingBtn', 'captureScreenshot', 'reloadWatchTabBtn', 'reloadWatchTabPanelBtn', 'openComeviewBtn']) {
-        // v0.1.2288: ニコ動の動画のマーケHTML は、動画のカードから作れるので押せる(nicoVideoMarketingSource.js)
-        if (src === 'niconico-video' && (b === 'exportMarketingQuickBtn' || b === 'devMonitorExportMarketingBtn')) {
+        // v0.1.2288/2291: マーケHTML のボタンは CSS で押せなくしない(押せるかは marketingExportGate.js の disabled だけ・録画も同じ)
+        if (b === 'exportMarketingQuickBtn' || b === 'devMonitorExportMarketingBtn') {
           expect(VIDEO_WATCH_HIDE_LIVE_STATS_CSS).not.toContain(`="${src}"] #${b}`);
           continue;
         }

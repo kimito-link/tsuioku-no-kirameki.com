@@ -250,10 +250,9 @@ export const VIDEO_WATCH_HIDE_LIVE_STATS_CSS =
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"] .nl-record-nav-hint{display:none !important;}` +
   // 記録の無い録画・ニコ動の動画では、マーケHTML・スクショ・再読み込み・コメビュは、この動画を対象にできない
   //   (v0.1.2288: ニコ動の動画のマーケHTML は、動画のカードから作れるので押せる。押せるかは marketingExportGate.js だけが決める・v0.1.2290)
+  //   (v0.1.2291: 録画も同じ。マーケHTML のボタンは CSS で押せなくしない＝押せる/押せないは disabled だけ)
   //   (どれもライブの watch・記録の行を前提にしている)。押せない見た目にして、「0件です」や前の配信の画面を開かない。
   // 読み上げは「いま来たコメント」を読むもの。動画のコメントは過去のものなので、どの動画ページでも押せない見た目にする(ON に見えて何も読まないのをやめる)。
-  `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="vod-video"] #exportMarketingQuickBtn,` +
-  `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="vod-video"] #devMonitorExportMarketingBtn,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="vod-video"] #captureScreenshot,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="vod-video"] #reloadWatchTabBtn,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="vod-video"] #reloadWatchTabPanelBtn,` +
@@ -333,6 +332,8 @@ export function planViewerBehaviorBoardPaint(input) {
   // ライブ配信の「視聴者の行動」は出さない（コメントごとに書いて横の欄をちらつかせない）。
   return {
     html: nico || yt || vod || '',
+    // v0.1.2291: 塗ったカードの置き場の値(マーケHTML のボタンの対象・videoCardMarketingSource.js)
+    wrap: (nico && src.nicoCard) || (yt && src.ytCard) || (vod && src.vodCard) || null,
     board: (nico && src.nicoCard?.card?.behavior) || (yt && src.ytCard?.card?.behavior) || (vod && src.vodCard?.card?.behavior) || null,
     hide: !(nico || yt || vod),
     source: nico ? 'niconico-video' : yt ? 'youtube-video' : vod ? 'vod-video' : 'none',
@@ -361,6 +362,8 @@ export function installViewerBehaviorBoardFromStorage(opts) {
   let pageTabKey = '';
   /** 前面タブの動画のサービス(youtube / niconico / twitch …)。動画でなければ '' */
   let pageTabService = '';
+  /** いまのページ用に塗った動画のカード(置き場の値)。無ければ null(v0.1.2291) @type {any} */
+  let pageCardWrap = null;
   /** @type {number|null} */
   let pageTabId = null;
   let refreshSequence = 0;
@@ -392,6 +395,7 @@ export function installViewerBehaviorBoardFromStorage(opts) {
           });
           const html = planned.html;
           const board = planned.board;
+          pageCardWrap = planned.wrap || null;
           // v0.1.2244: 「動画を見ている」印は、いまのページ用の動画カードを実際に塗れたときだけ付ける。
           //   YouTube のライブも /watch?v= なので URL だけでは決められない(0.1.2241 はライブでも同時視聴者数を隠していた)。
           //   動画カードは、ページ側が「動画」と判定したときにしか書かれない(ライブでは消される)。
@@ -436,6 +440,7 @@ export function installViewerBehaviorBoardFromStorage(opts) {
       const service = identity ? String(identity.service || '') : '';
       const changed = key !== pageTabKey || service !== pageTabService ||
         (!key && !pageTabUrl && !!doc.querySelector('.nlsb-video-watch-card'));
+      if (key !== pageTabKey || service !== pageTabService) pageCardWrap = null;
       pageTabKey = key;
       pageTabService = service;
       pageTabUrl = url;
@@ -505,11 +510,11 @@ export function installViewerBehaviorBoardFromStorage(opts) {
     /* 監視できなくても初回の塗で足りる */
   }
   refresh();
-  lastInstalledBoard = { refresh, notePageTab, askPageToReread, pageIdentity: () => (pageTabKey ? { service: pageTabService, key: pageTabKey } : null) };
+  lastInstalledBoard = { refresh, notePageTab, askPageToReread, pageIdentity: () => (pageTabKey ? { service: pageTabService, key: pageTabKey, card: pageCardWrap } : null) };
   return lastInstalledBoard;
 }
 
-/** @type {{ refresh: () => void, notePageTab: (tab: any) => void, askPageToReread: () => void, pageIdentity?: () => ({ service: string, key: string } | null) } | null} */
+/** @type {{ refresh: () => void, notePageTab: (tab: any) => void, askPageToReread: () => void, pageIdentity?: () => ({ service: string, key: string, card?: any } | null) } | null} */
 let lastInstalledBoard = null;
 
 /**
@@ -527,7 +532,8 @@ export function pulseVideoPageTabForSidePanel() {
 
 /**
  * v0.1.2280: 横の欄が照合に使っている前面の動画ページの身元(無ければ null)。詳しい状況の計器が、ニコ動の動画のときに使う
- * @returns {{ service: string, key: string } | null}
+ *   v0.1.2291: card = いまのページ用に塗った動画のカード(マーケHTML のボタンの対象)。
+ * @returns {{ service: string, key: string, card?: any } | null}
  */
 export function videoPageIdentityForSidePanel() {
   try {

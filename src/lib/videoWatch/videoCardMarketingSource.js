@@ -1,0 +1,179 @@
+/**
+ * 【層】L0 判定層(純粋関数・I/O禁止)
+ * 【この箱に入るもの】動画・録画のページの「動画のカード」(nls_nico_video_watch_card_v1 / nls_vod_video_watch_card_v1)から、
+ *   マーケHTML を開く ID・押せるか・レポートの入力(コメントの行・公式の数)を決めること
+ * 【この箱に入らないもの】fetch / storage / DOM / chrome.* / 新しい Observer / タイマー
+ * 【書けるstorageキー】なし(読むのは呼び出し側)
+ * 【正本宣言】動画のカードからマーケHTML へ行く道は、サービスごとの枝を作らず、この1つの条件で決める:
+ *   「いまのページの動画のカードがあり、コメントの行が1件以上ある」。
+ *
+ * v0.1.2291: ツイキャスの録画(ほか nls_vod_video_watch_card_v1 を使うサービス)で、横の欄のボタンが CSS で押せず、
+ *   直接開いても記録(IndexedDB)の行が無くて「コメントが0件です」で止まっていた。ニコ動の動画で作った道(v0.1.2288〜2290)を
+ *   動画のカード全部に通す。YouTube の動画は、今までどおり記録の仮の lv を使う(ここでは扱わない)。
+ */
+
+import { computePseudoLvForVideoId } from '../youtube/ytPseudoLv.js';
+import { exportCommentFromStoredRow } from '../youtube/exportStoredComments.js';
+import { videoMetricCount } from './videoFacts.js';
+import { VIDEO_ROWS_CAP } from './videoCommentRows.js';
+
+/** マーケHTML の書き出しが受け付けるニコ動の動画 ID(marketing-export-entry.js の isExportProgramId と同じ形) */
+const NICO_VIDEO_ID_RE = /^(sm|so|nm)\d{1,15}$/;
+
+/** @param {any} wrap */
+function cardOf(wrap) {
+  return wrap && typeof wrap === 'object' && wrap.card && typeof wrap.card === 'object' ? wrap.card : null;
+}
+
+/** @param {any} wrap */
+function wrapKeyOf(wrap) {
+  const card = cardOf(wrap);
+  return String(wrap?.identityKey || wrap?.videoId || card?.pageKey || card?.videoId || '').trim();
+}
+
+/**
+ * カードの ID(ページの身元の key と同じ)。カードが無ければ ''。
+ * @param {any} wrap
+ */
+export function videoCardKey(wrap) {
+  return cardOf(wrap) ? wrapKeyOf(wrap) : '';
+}
+
+/**
+ * このカードでマーケHTML を開く ID。ニコ動は動画 ID(sm…)、ほかは身元の key から作った仮の lv。YouTube・カード無しは ''。
+ * @param {any} wrap
+ */
+export function videoCardMarketingId(wrap) {
+  const card = cardOf(wrap);
+  if (!card) return '';
+  const platform = String(card.platform || '').trim();
+  const key = wrapKeyOf(wrap);
+  if (!key || platform === 'youtube') return '';
+  if (platform === 'niconico') {
+    const id = key.toLowerCase();
+    return NICO_VIDEO_ID_RE.test(id) ? id : '';
+  }
+  return computePseudoLvForVideoId(key);
+}
+
+/**
+ * カードのコメントの行(記録の行の形・古い順)。録画・TikTok などは videoRows、ニコ動は人ごとの本文(behavior.rows)。
+ *   匿名のまとめは本文が残らないので行にしない(作らない)。
+ * @param {any} wrap
+ * @param {string} liveId 行に付ける ID(マーケHTML を開いた ID)
+ * @param {{ nowMs?: number }} [opts]
+ * @returns {Array<Record<string, unknown>>}
+ */
+export function videoCardExportComments(wrap, liveId, opts = {}) {
+  const card = cardOf(wrap);
+  if (!card) return [];
+  const lid = String(liveId || '').trim().toLowerCase();
+  if (Array.isArray(card.videoRows) && card.videoRows.length) {
+    return card.videoRows
+      .filter((/** @type {any} */ r) => r && typeof r === 'object' && String(r.text || '').trim())
+      .slice(-VIDEO_ROWS_CAP)
+      .map((/** @type {any} */ r, /** @type {number} */ i) => exportCommentFromStoredRow(r, i, lid));
+  }
+  const now = Number(opts.nowMs) > 0 ? Math.floor(Number(opts.nowMs)) : Number(wrap.at) > 0 ? Math.floor(Number(wrap.at)) : 0;
+  const people = Array.isArray(card.behavior?.rows) ? card.behavior.rows : [];
+  const vid = videoCardKey(wrap).toLowerCase();
+  /** @type {Array<Record<string, unknown>>} */
+  const out = [];
+  const seen = new Set();
+  let seq = 0;
+  for (const p of people) {
+    if (!p || typeof p !== 'object' || p.isAnonymous === true) continue;
+    const userId = String(p.id || '').trim();
+    if (!userId || !Array.isArray(p.comments)) continue;
+    for (const c of p.comments) {
+      const text = String(c?.text || '').trim();
+      if (!text) continue;
+      const cid = String(c?.id || '').trim();
+      const id = cid ? `vid:${vid}:${cid}` : `vid:${vid}:${userId}:${seq}`;
+      seq += 1;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const at = Number(c?.at) > 0 ? Math.floor(Number(c.at)) : Number(p.pageAt) > 0 ? Math.floor(Number(p.pageAt)) : now;
+      out.push({
+        id,
+        liveId: lid,
+        text: text.slice(0, 600),
+        userId,
+        nickname: String(p.name || '').trim().slice(0, 80),
+        ...(/^https:\/\//i.test(String(p.avatarUrl || '')) ? { avatarUrl: String(p.avatarUrl) } : {}),
+        // 同じ時刻のものは、ページに出ていた順(先の行ほど新しい)を保つ
+        capturedAt: Math.max(0, at - seq),
+      });
+    }
+  }
+  out.sort((a, b) => Number(a.capturedAt) - Number(b.capturedAt));
+  return out.length > VIDEO_ROWS_CAP ? out.slice(out.length - VIDEO_ROWS_CAP) : out;
+}
+
+/** カードのコメントの行の数(押せるかの条件) @param {any} wrap */
+export function videoCardCommentRowCount(wrap) {
+  return videoCardExportComments(wrap, 'x').length;
+}
+
+/**
+ * カードから、書き出しが読むスナップショット(watch のスナップショットと同じ名前)を作る。カードが無ければ null。
+ *   公式の数は読めたものだけ(読めていなければ null・0 にしない)。
+ * @param {any} wrap
+ */
+export function videoCardExportSnapshot(wrap) {
+  const card = cardOf(wrap);
+  if (!card) return null;
+  const f = card.facts && typeof card.facts === 'object' ? card.facts : {};
+  const platform = String(card.platform || '').trim();
+  const title = String(card.title || '').trim();
+  return {
+    platform,
+    title,
+    broadcastTitle: title,
+    broadcasterName: String(card.ownerName || '').trim(),
+    broadcasterUserId: String(card.ownerId || '').trim(),
+    platformFacts: {
+      platform,
+      contentKind: 'video',
+      videoId: videoCardKey(wrap),
+      viewCount: videoMetricCount(card.viewCount),
+      commentCount: videoMetricCount(f.commentTotal),
+      likeCount: videoMetricCount(f.likes),
+      hypeCount: videoMetricCount(f.hype),
+      bookmarkCount: videoMetricCount(f.bookmarks),
+      giftCount: videoMetricCount(f.gifts),
+      shares: videoMetricCount(f.shares),
+      supporters: videoMetricCount(f.supporters),
+      adCount: videoMetricCount(f.ads),
+      itemCount: videoMetricCount(f.items),
+      teaBombs: videoMetricCount(f.teaBombs),
+    },
+  };
+}
+
+/**
+ * 保存してある動画のカードのうち、この ID で開くもの。無ければ null。
+ * @param {readonly any[]} wraps
+ * @param {string} liveId
+ */
+export function videoCardForMarketingId(wraps, liveId) {
+  const lid = String(liveId || '').trim().toLowerCase();
+  if (!lid) return null;
+  for (const w of Array.isArray(wraps) ? wraps : []) {
+    if (videoCardMarketingId(w) === lid) return w;
+  }
+  return null;
+}
+
+/**
+ * 横の欄の前面のページの動画のカードから、マーケHTML を開く ID。開けないなら ''。
+ *   身元(service・key)とカードの key が合い、コメントの行が1件以上あるときだけ。
+ * @param {{ service?: string, key?: string, card?: any } | null | undefined} identity
+ */
+export function videoPageMarketingId(identity) {
+  if (!identity || typeof identity !== 'object') return '';
+  const wrap = identity.card;
+  if (!cardOf(wrap) || videoCardKey(wrap) !== String(identity.key || '').trim()) return '';
+  if (videoCardCommentRowCount(wrap) < 1) return '';
+  return videoCardMarketingId(wrap);
+}
