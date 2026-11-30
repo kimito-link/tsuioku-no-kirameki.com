@@ -58,6 +58,8 @@ describe('v0.1.2252 YouTube 動画の投稿者を、ページが持っている�
     expect(tag).toContain('tagYtCommentEntities(doc); // v0.1.2252');
     expect(tag).not.toMatch(/MutationObserver|setTimeout|setInterval|fetch\(|XMLHttpRequest/);
     const entry = readFileSync(join(ROOT, 'extension-youtube/src/content-chat-entry.js'), 'utf8');
-    expect(entry).toContain('mergeYtVideoCommentAuthors(fromPage, ytVideoCommentAuthorsFromDom(document, { videoId, nowMs }))');
+    // v0.1.2302: ためたコメント(全部読む)があればその投稿者を先に。無いときは今までどおり fromPage と DOM を合わせる
+    expect(entry).toMatch(/const pageAuthors = feedRows\.length \? \[\.\.\.ytAuthorsFromCommentRows\(videoComments\), \.\.\.fromPage\] : fromPage;/);
+    expect(entry).toMatch(/mergeYtVideoCommentAuthors\(\s*pageAuthors,\s*ytVideoCommentAuthorsFromDom\(document, \{ videoId, nowMs \}\)/);
   });
 });
