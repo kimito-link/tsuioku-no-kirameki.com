@@ -63,7 +63,7 @@ export function renderPageCaptureGauge(pIn, opts = {}) {
       }
     }
   };
-  // v0.1.2307: 材料なしの仮描きは、まだ何も描いていない最初の1回だけ。毎回描くと「材料なし→材料あり」の2つの sig を
+  // v0.1.2308: 材料なしの仮描きは、まだ何も描いていない最初の1回だけ。毎回描くと「材料なし→材料あり」の2つの sig を
   //   行き来して、数秒おきに中身が空と満杯で入れ替わっていた(90秒で約260回作り直し・ちらつきの元)。対象が変わったときは描く。
   if (!el.getAttribute('data-sig') || el.dataset.nlGaugeSubject !== subjectKey) {
     el.dataset.nlGaugeSubject = subjectKey; // 対象が変わったときも仮描きする(別の配信・動画へ移った)

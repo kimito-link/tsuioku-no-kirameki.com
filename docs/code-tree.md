@@ -2537,7 +2537,7 @@
     - `flickerMeterBoot.js` — 【層】L2 配線層(副作用あり・サイドパネルの popup から import するだけで起動する)
     - `flickerMeterBoot.test.js`
     - `flickerMeterWiring.wiring.test.js`
-    - `flickerSameValue2307.wiring.test.js`
+    - `flickerSameValue2308.wiring.test.js`
     - `followingListReadsChunks.wiring.test.js`
     - `formatDateTime.js` — 日時の数値（epoch ms）を日本語ロケールで `YYYY/MM/DD HH:MM:SS` 形式に整形する
     - `formatDateTime.test.js`

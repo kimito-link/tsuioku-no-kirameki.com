@@ -7184,7 +7184,7 @@ export function mountVenueBarButton(options = {}) {
       renderStoryDiagMirrorPanel();
       paintStatStrip();
     }
-    // 2026-11-09: 数字カードの鏡(パネルが書く)。newValue 直採用=追加 read なし。v0.1.2307: 材料が変わったら 15 秒待たずに取り直す
+    // 2026-11-09: 数字カードの鏡(パネルが書く)。newValue 直採用=追加 read なし。v0.1.2308: 材料が変わったら 15 秒待たずに取り直す
     const statChange = changes[KEY_STAT_CARDS_MIRROR]; if (statSelfPoller.pokeIfSourceChanged(changes) && open) paintStatStrip();
     if (statChange && statChange.newValue && typeof statChange.newValue === 'object') {
       statCardsMirrorSnap = statChange.newValue;

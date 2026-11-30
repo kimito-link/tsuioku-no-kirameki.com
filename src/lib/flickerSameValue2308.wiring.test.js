@@ -6,7 +6,7 @@ import { setHiddenIfChanged, setTextIfChanged } from './domWriteIfChanged.js';
 import { bindCasterThumbElement } from '../extension/popup/broadcasterCasterThumb.js';
 
 /**
- * v0.1.2307: 会場と横の欄が、中身が同じなのに数秒おきに書き直していた(2026-11-30 実測: 90秒で題・サムネ・配信者の帯が各約400回、
+ * v0.1.2308: 会場と横の欄が、中身が同じなのに数秒おきに書き直していた(2026-11-30 実測: 90秒で題・サムネ・配信者の帯が各約400回、
  *   会場の件数の行とボタンが約5秒おき)。同じなら書かない・違えば必ず書く、を固定する。
  */
 const read = (rel) => readFileSync(path.join(process.cwd(), rel), 'utf8').replace(/\r\n/g, '\n');

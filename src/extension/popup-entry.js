@@ -1043,7 +1043,7 @@ function syncVoiceCommentButton() {
   const voice = /** @type {HTMLButtonElement|null} */ ($('voiceCommentBtn'));
   const srCheck = /** @type {HTMLButtonElement|null} */ ($('voiceSrCheck'));
   if (!voice) return;
-  // v0.1.2307: title は言い換え(ytNicoShim の fixTitleAttr)の前の値で比べる(同じなら書かない・往復をやめる)
+  // v0.1.2308: title は言い換え(ytNicoShim の fixTitleAttr)の前の値で比べる(同じなら書かない・往復をやめる)
   setAttrFromSourceIfChanged(voice, 'title', '聞き取りは watch ページ上で行います（タップで開始・もう一度で停止）');
   const dis = !canUseCommentPostWatchTools();
   if (voice.disabled !== dis) voice.disabled = dis;
@@ -3814,7 +3814,7 @@ async function renderGiftQuickStatsPanel(liveId) {
     const raw = bag[gk];
     const users = Array.isArray(raw) ? raw : [];
     if (!users.length) {
-      setInnerHtmlIfChanged(mount, '<p class="nl-sub">まだギフト・広告ユーザーが記録されていません。</p>'); // v0.1.2307: 同じなら作り直さない
+      setInnerHtmlIfChanged(mount, '<p class="nl-sub">まだギフト・広告ユーザーが記録されていません。</p>'); // v0.1.2308: 同じなら作り直さない
       return;
     }
     // C-7 pure refactor: users→見出し+リスト HTML 組み立ては giftQuickStatsHtml.js に抽出
@@ -9800,7 +9800,7 @@ function renderWatchMetaCard(rawSnapshot, commentEntries = []) {
     ? snapshot.tags.filter((v) => String(v || '').trim()).slice(0, 10)
     : [];
 
-  // v0.1.2307: 1〜3秒おきの描き直しで、同じ題・配信者・タグ・サムネを毎回入れ直していた(90秒で各約400回)。
+  // v0.1.2308: 1〜3秒おきの描き直しで、同じ題・配信者・タグ・サムネを毎回入れ直していた(90秒で各約400回)。
   //   同じなら書かない(全サービス共通の横の欄)。値が違うときは必ず書く。
   setTextIfChanged(title, titleText);
   setTextIfChanged(broadcaster, broadcasterText);
@@ -10264,7 +10264,7 @@ async function refreshGiftRankingFetchPrompt(liveId) {
     enabled = false;
   }
   // 常時表示（v0.1.232）: lid がある間は ON/OFF どちらの状態でも prompt を出す
-  setHiddenIfChanged(prompt, false); // v0.1.2307: 同じなら書かない
+  setHiddenIfChanged(prompt, false); // v0.1.2308: 同じなら書かない
   setAttrIfChanged(prompt, 'aria-hidden', 'false');
   applyGiftRankingFetchPromptLabel(enabled);
 }
@@ -12740,7 +12740,7 @@ function syncGiftHistoryHeaderProgramPt(value) {
   const numEl = el.querySelector('.nl-north-star-lane__program-pt-num');
   const hasValue = typeof value === 'number' && Number.isFinite(value) && value >= 0;
   if (numEl) {
-    setTextIfChanged(numEl, hasValue ? value.toLocaleString('en-US') : '—'); // v0.1.2307: 同じなら書かない
+    setTextIfChanged(numEl, hasValue ? value.toLocaleString('en-US') : '—'); // v0.1.2308: 同じなら書かない
   }
   setClassFlag(el, 'is-placeholder', !hasValue);
 }

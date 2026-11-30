@@ -166,7 +166,7 @@ describe('createStatMirrorLiveness(パネルが本当に動いているか)', ()
   });
 });
 
-describe('v0.1.2307: まだ一度も写しが作れていないあいだは 15 秒待たずに取り直す', () => {
+describe('v0.1.2308: まだ一度も写しが作れていないあいだは 15 秒待たずに取り直す', () => {
   it('空振りのあとは retryMs で、作れたあとは intervalMs で取りに行く', async () => {
     let calls = 0;
     let ready = false;
@@ -195,7 +195,7 @@ describe('v0.1.2307: まだ一度も写しが作れていないあいだは 15 �
   });
 });
 
-describe('v0.1.2307: pokeIfSourceChanged は材料のキーが変わったときだけ取り直しを早める', () => {
+describe('v0.1.2308: pokeIfSourceChanged は材料のキーが変わったときだけ取り直しを早める', () => {
   it('動画のカード・まとめなら true、関係ないキーなら false', () => {
     const p = createVenueStatSelfPoller({ fetchSource: () => null, onSnap: () => {} });
     expect(p.pokeIfSourceChanged({ yt_video_watch_card_v1: {} })).toBe(true);

@@ -240,7 +240,7 @@ export function createVenueVideoGrid(deps) {
     }
   };
   /** 読み込んだ数とボタン(コメントの続きはページの世界が取りに行く・ここは合図を送るだけ) */
-  // v0.1.2307: 中身が同じなら DOM を触らない(約5秒おきの見回りで毎回作り直して、ちらついていた)
+  // v0.1.2308: 中身が同じなら DOM を触らない(約5秒おきの見回りで毎回作り直して、ちらついていた)
   let videoGridFeedSig = '';
   const paintFeedBar = () => {
     if (!deps.commentFeed) return;
