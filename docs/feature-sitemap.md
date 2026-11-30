@@ -366,7 +366,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 327</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 328</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -415,6 +415,7 @@
 - `src/extension/yt-page-boot.js` — 会場(yt-venue-inline.js・約800KB)を配信の視聴ページだけに載せる。
 - `src/lib/adLanePicksFromRooms.js` — 広告ランキング行(officialDomRankingRowsToStripRooms の room)を、popup/会場の人物タイル
 - `src/lib/anonymousIdenticon.js` — 匿名 userId 向けの決定論的アバター（SVG data URL）。
+- `src/lib/atmosphereBalanceRender.js` — 【層】L1 描画ヘルパ(DOM は渡された document だけ・chrome / fetch / 新規タイマー / Observer なし)
 - `src/lib/avatarBroadcasterGuard.js` — 配信者アイコン取り違え防止ガード（純粋関数）。
 - `src/lib/avatarComposeDiagLine.js` — 匿名の顔の合成の状況(Worker・永続キャッシュ・フォールバック)を状態速報に出す1行を作る純関数(v0.1.1682)。
 - `src/lib/avatarEntryCounts.js` — コメントエントリ配列から avatar の数を数える純関数。
@@ -1281,7 +1282,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 399</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 401</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1413,6 +1414,7 @@
 - `src/lib/anomalyVerdict.js` — 計器の値に「正常域」を持たせ、異常を【名指し】する純関数群。
 - `src/lib/applyPopupWindowBounds.js` — 別ウィンドウ popup の外形（幅・高さ）を chrome.windows に渡すための小さな手続き。
 - `src/lib/arrivalEffect.js` — ニコ生「来場」システムメッセージ(parseArrivalComment.js でパース済み)を、パチンコの
+- `src/lib/atmosphereBalance.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/autoPublishDecision.js` — ③WEB(純Web公開コピー)が古くなる前に自動で再 publish すべきかを判定する純関数(v0.1.1016)。
 - `src/lib/autoSectionCensus.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/backgroundWatchTab.js` — 「Alt+Tab に出てこない裏 watch タブ(active:false)」の判定。
@@ -1645,6 +1647,7 @@
 - `src/lib/watchSnapshotPartialMerge.js` — watchMetaCache.snapshot を更新する際の partial-merge 純粋関数。
 - `src/lib/watchUrlFreshness.js` — 「最後に視聴した URL（nls_last_watch_url）」フォールバックの鮮度判定。
 - `src/lib/whatsNewNotice.js` — 版を上げたあと「この版で変わったこと」を出す判定と、
+- `src/lib/youtube/youtubeThumbnailUrl.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/youtube/ytActiveVideoId.js` — 「いま見ている配信」(yt_active_video_id) を書いてよいか。
 - `src/lib/youtube/ytChatContinuationVideoId.js` — チャット欄(/live_chat?continuation=…)の URL から、そのチャットが「どの配信のものか」を読む純関数。
 - `src/lib/youtube/ytChatInputBlock.js` — YouTube のチャット欄に入力欄が無いとき、その理由を見分ける(content-chat-entry の「ここから発言」用)。
@@ -1689,14 +1692,13 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (7版)
+### 💾 記録件数 (6版)
 - `v0.1.2289` 2026-11-30 — 動画レポートとニコ動入口・お茶爆を出す
 - `v0.1.2288` 2026-11-30 — タイムシフトの本文と気持ちを振り返る
 - `v0.1.2282` 2026-11-29 — ツイキャスの録画とKickの録画で、本文と返信先を読む
 - `v0.1.2276` 2026-11-29 — 計器に出ている気持ちの色を通す
 - `v0.1.2275` 2026-11-29 — 計器の取り違えと見出し人数を直す
 - `v0.1.2274` 2026-11-29 — 詳しい状況の取り込み計器を正しく
-- `v0.1.2273` 2026-11-29 — 動画コメントの本文と顔の並びを直す
 
 ### 📥 コメント取得 (6版)
 - `v0.1.2292` 2026-11-30 — ツイキャスの録画のアイテムの数を直し、レポートを開く
@@ -1709,7 +1711,7 @@
 ### 🙂 匿名(184) (1版)
 - `v0.1.2294` 2026-11-30 — 場の空気バランスをレポート・横の欄・会場に出す
 
-### 🏟 会場・席 (16版)
+### 🏟 会場・席 (15版)
 - `v0.1.2294` 2026-11-30 — 場の空気バランスをレポート・横の欄・会場に出す
 - `v0.1.2289` 2026-11-30 — 動画レポートとニコ動入口・お茶爆を出す
 - `v0.1.2288` 2026-11-30 — タイムシフトの本文と気持ちを振り返る
@@ -1725,13 +1727,12 @@
 - `v0.1.2276` 2026-11-29 — 計器に出ている気持ちの色を通す
 - `v0.1.2275` 2026-11-29 — 計器の取り違えと見出し人数を直す
 - `v0.1.2274` 2026-11-29 — 詳しい状況の取り込み計器を正しく
-- `v0.1.2273` 2026-11-29 — 動画コメントの本文と顔の並びを直す
 
 ### 🎈 吹き出し (2版)
 - `v0.1.2282` 2026-11-29 — ツイキャスの録画とKickの録画で、本文と返信先を読む
 - `v0.1.2278` 2026-11-29 — 気持ちの色を温度の帯で出す
 
-### 🎁 ギフト (10版)
+### 🎁 ギフト (9版)
 - `v0.1.2292` 2026-11-30 — ツイキャスの録画のアイテムの数を直し、レポートを開く
 - `v0.1.2291` 2026-11-30 — 横の欄にニコニ広告・アイテム・お茶爆を出す
 - `v0.1.2289` 2026-11-30 — 動画レポートとニコ動入口・お茶爆を出す
@@ -1741,7 +1742,6 @@
 - `v0.1.2278` 2026-11-29 — 気持ちの色を温度の帯で出す
 - `v0.1.2275` 2026-11-29 — 計器の取り違えと見出し人数を直す
 - `v0.1.2274` 2026-11-29 — 詳しい状況の取り込み計器を正しく
-- `v0.1.2273` 2026-11-29 — 動画コメントの本文と顔の並びを直す
 
 ### 🗺 地図・ドキュメント (1版)
 - `v0.1.2294` 2026-11-30 — 場の空気バランスをレポート・横の欄・会場に出す
@@ -1749,6 +1749,7 @@
 ### ⚡ 描画・性能 (1版)
 - `v0.1.2294` 2026-11-30 — 場の空気バランスをレポート・横の欄・会場に出す
 
-### その他 (2版)
+### その他 (3版)
+- `v0.1.2293` 2026-11-30 — 横の欄で他サービスのサムネの取り違えを直す
 - `v0.1.2290` 2026-11-30 — ニコ動の動画でマーケHTMLを押せるように直す
 - `v0.1.2286` 2026-11-30 — お知らせを見ているサービスに合わせ、マーケの言葉をそろえる
