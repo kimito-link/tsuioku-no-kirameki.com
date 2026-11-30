@@ -327,6 +327,20 @@ export function classifyYtWatchContentKind(signals) {
 }
 
 /**
+ * 視聴ページの通常コメント欄(ytd-comments)を動画カードの材料として読むか。
+ *   いま配信中(isLive === true)は読まない(ライブ会場を変えない)。
+ *   通常動画と、チャットリプレイ付きのアーカイブ(live_replay)は読む。
+ * @param {unknown} contentKind
+ * @param {unknown} isLive
+ * @returns {boolean}
+ */
+export function ytShouldCollectWatchPageComments(contentKind, isLive) {
+  if (isLive === true) return false;
+  const kind = String(contentKind || '').trim();
+  return kind === 'video' || kind === 'live_replay';
+}
+
+/**
  * @typedef {{ channelId: string, handle: string, name: string, amount: number | null, currency: string, avatarUrl?: string, commentId?: string, commentCount?: number, creatorHeart?: boolean, creatorReply?: boolean, pending?: boolean, postedAtMs?: number | null, pageAgeMs?: number | null }} YtVideoCommentAuthor
  */
 

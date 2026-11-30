@@ -45,9 +45,10 @@ describe('配線: 前の動画の画面のコメント・人を新しい動画�
     const { readFileSync } = await import('node:fs');
     const src = readFileSync(`${process.cwd()}/extension-youtube/src/content-chat-entry.js`, 'utf8');
     expect(src).toMatch(/const domIsThisVideo = ytWatchDomIsFor\(document, videoId\)/);
-    expect(src).toMatch(/const scan = contentKind === 'video' && domIsThisVideo/);
-    expect(src).toMatch(/contentKind === 'video' && domIsThisVideo \? ytCommentCountFromDom/);
-    expect(src).toMatch(/contentKind === 'video' && domIsThisVideo \? \{ videoAuthors, videoComments, pageSignals \}/);
+    expect(src).toMatch(/const collectVideoComments = ytShouldCollectWatchPageComments\(contentKind, attrBool\('data-nl-yt-is-live'\)\) && domIsThisVideo/);
+    expect(src).toMatch(/const scan = collectVideoComments/);
+    expect(src).toMatch(/const commentCount = collectVideoComments \? ytCommentCountFromDom/);
+    expect(src).toMatch(/collectVideoComments \? \{ videoAuthors, videoComments, pageSignals \}/);
   });
 });
 

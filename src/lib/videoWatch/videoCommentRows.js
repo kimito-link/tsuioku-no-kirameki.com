@@ -103,7 +103,9 @@ export function recordedRowsOrVideoRows(recorded, cardWrap, videoId) {
  */
 export function recordedRowsOrAnyVideoCardRows(recorded, cardWraps, videoId, contentKind = '') {
   const rows = Array.isArray(recorded) ? recorded : [];
-  if (contentKind === 'live' || contentKind === 'live_replay' || (rows.length && contentKind !== 'video')) return rows;
+  // ライブは記録の行だけ。live_replay は記録があればそれを残し、空なら下で動画カードへ落とす
+  if (contentKind === 'live') return rows;
+  if (rows.length && contentKind !== 'video') return rows;
   const vid = String(videoId || '').trim();
   const list = Array.isArray(cardWraps) ? cardWraps : [];
   for (const w of list) {

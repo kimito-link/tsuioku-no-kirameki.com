@@ -141,6 +141,23 @@ function unhideVenueModeFromOldVideoRule() {
   root.removeAttribute('data-nl-video-hidden');
 }
 
+/** いま配信中の視聴ページか(公式の印。古い動画の印は使わない)。動画・アーカイブでは false */
+function isCurrentWatchLiveNow() {
+  const root = document.documentElement;
+  const vid = currentVideoId();
+  const kindVid = String(root?.getAttribute('data-nl-yt-kind-video-id') || '');
+  if (kindVid && vid && kindVid !== vid) return false;
+  if (root?.getAttribute('data-nl-yt-is-live') === '1') return true;
+  if (root?.getAttribute('data-nl-yt-content-kind') === 'live' && (!kindVid || kindVid === vid)) return true;
+  return false;
+}
+/** スーパーチャットボタンはライブ中だけ出す。動画・リプレイでは公式の Super Thanks を開く口が無いので出さない(venueBar は触らない) */
+function syncVenueGiftButton() {
+  const btn = document.querySelector('#nlsb-venue-root .nlsb-gift-open');
+  if (!(btn instanceof HTMLElement)) return;
+  btn.hidden = !isCurrentWatchLiveNow();
+}
+
 function sync() {
   const vid = currentVideoId();
   if (vid) lastStreamRemember?.remember(false); // URL が変わったときだけ書く(同じ URL は書き直さない)
@@ -154,7 +171,7 @@ function sync() {
   paintVideoWatchCard(vid);
   paintViewerBehaviorBoard(vid);
   unhideVenueModeFromOldVideoRule();
-  if (vid === mountedVid) return;
+  if (vid !== mountedVid) {
   __ytSetVenueLiveId(pseudoLvForVideoId(vid));
   mountedVid = vid;
   ensureBaseFontSize();
@@ -193,6 +210,8 @@ function sync() {
         );
       },
     });
+  }
+  syncVenueGiftButton();
 }
 
 // 会場の画像はネットワークを通さず blob: で読む(ytLocalAssetUrls.js・YouTube のページの見張りがエラー一覧に積もるため)。

@@ -15,6 +15,8 @@ export const VIDEO_GRID_RECENT_MAX_AGE_MS = 60 * 24 * 60 * 60 * 1000;
 export const VIDEO_GRID_MAX_SEATS = 120;
 
 export const VIDEO_GRID_LEGEND = '枠の色は気持ちの温度です。暖色が前向き、深い青がきつい。印は色が近くても区別するためです';
+/** コメント欄がまだ読み込まれていないときの案内(横の欄のカードと同じ言葉)。ライブ空会場の文言は使わない */
+export const VIDEO_GRID_EMPTY_HINT = 'コメント欄が読み込まれると、ここに書いた人が並びます。';
 
 /**
  * 動画の会場に席を出す人か。匿名や本文の無い行は、見出し人数にも取れた投稿者にも入れない。

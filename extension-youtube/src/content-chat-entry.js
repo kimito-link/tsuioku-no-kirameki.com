@@ -15,6 +15,7 @@ import {
 } from '../../src/lib/youtube/ytPageMeta.js';
 import {
   classifyYtWatchContentKind,
+  ytShouldCollectWatchPageComments,
   ytVideoCommentAuthorsFromDom,
   ytVideoCommentAuthorsFromInnertube,
   mergeYtVideoCommentAuthors,
@@ -701,7 +702,9 @@ function setupWatchPageMetaObserver() {
     // v0.1.2249: 同じ動画で裏タブ、またはコメントの並びが前回と同じなら、前回の読み取りを使う(ytCommentScanGate.js)
     // v0.1.2265: 画面の枠がまだ前の動画なら、前の動画のコメント・人を新しい動画に付けない(次の読み取りで拾う)
     const domIsThisVideo = ytWatchDomIsFor(document, videoId);
-    const scan = contentKind === 'video' && domIsThisVideo
+    // いま配信中でなく、通常動画またはチャットリプレイ付きアーカイブなら、コメント欄をカードの正本にする(既存の sendMeta に相乗り)
+    const collectVideoComments = ytShouldCollectWatchPageComments(contentKind, attrBool('data-nl-yt-is-live')) && domIsThisVideo;
+    const scan = collectVideoComments
       ? ytCommentScanGate.read(document, videoId, () => {
         askPageToTagYtCommentPhotos(document);
         // v0.1.2269: 1回の読み取りの「いま」を1つにして、ページのデータ・画面の投稿者・画面のコメントで同じ「◯週間前」が同じ時刻になるようにする
@@ -716,7 +719,7 @@ function setupWatchPageMetaObserver() {
     const videoAuthors = scan ? scan.videoAuthors : [];
     const videoComments = scan ? scan.videoComments : [];
     const pageSignals = scan ? scan.pageSignals : undefined;
-    const commentCount = contentKind === 'video' && domIsThisVideo ? ytCommentCountFromDom(document) : null;
+    const commentCount = collectVideoComments ? ytCommentCountFromDom(document) : null;
     const isLiveFlag = attrBool('data-nl-yt-is-live');
     const isLiveContentFlag = attrBool('data-nl-yt-is-live-content');
     safeSendMessage({
@@ -739,17 +742,17 @@ function setupWatchPageMetaObserver() {
         isLiveContent: isLiveContentFlag,
         // v0.1.2265: アーカイブ(live_replay)も再生数を渡す(会場の帯が「再生 読み込み中」のまま止まった)
         ...((contentKind === 'video' || contentKind === 'live_replay') && viewCount != null ? { slotViewCount: viewCount } : {}),
-        ...(contentKind === 'video' && commentCount != null ? { slotCommentCount: commentCount } : {}),
-        ...(contentKind === 'video' && domIsThisVideo ? { videoAuthors, videoComments, pageSignals } : {}),
+        ...(collectVideoComments && commentCount != null ? { slotCommentCount: commentCount } : {}),
+        ...(collectVideoComments ? { videoAuthors, videoComments, pageSignals } : {}),
         // v0.1.2263: 動画の投稿日・長さ(ページの世界が player から写した値。いまの動画の印のときだけ)
-        ...(contentKind === 'video' && !kindIsStale && root?.getAttribute('data-nl-yt-publish-date')
+        ...(collectVideoComments && !kindIsStale && root?.getAttribute('data-nl-yt-publish-date')
           ? { slotPublishDate: String(root.getAttribute('data-nl-yt-publish-date')) } : {}),
-        ...(contentKind === 'video' && !kindIsStale && /^\d+$/.test(String(root?.getAttribute('data-nl-yt-length-sec') || ''))
+        ...(collectVideoComments && !kindIsStale && /^\d+$/.test(String(root?.getAttribute('data-nl-yt-length-sec') || ''))
           ? { slotLengthSec: Number(root?.getAttribute('data-nl-yt-length-sec')) } : {}),
-        ...(contentKind === 'video' && !kindIsStale && /^\d+$/.test(String(root?.getAttribute('data-nl-yt-like-count') || ''))
+        ...(collectVideoComments && !kindIsStale && /^\d+$/.test(String(root?.getAttribute('data-nl-yt-like-count') || ''))
           ? { slotLikeCount: Number(root?.getAttribute('data-nl-yt-like-count')) } : {}),
         // v0.1.2287: payload の中に置く(外に置いていたので裏方が読めず、ハイプポイントが要約・カード・マーケHTML に届いていなかった)
-        ...(contentKind === 'video' && !kindIsStale && /^\d+$/.test(String(root?.getAttribute('data-nl-yt-hype-points') || ''))
+        ...(collectVideoComments && !kindIsStale && /^\d+$/.test(String(root?.getAttribute('data-nl-yt-hype-points') || ''))
           ? { slotHypeCount: Number(root?.getAttribute('data-nl-yt-hype-points')) } : {}),
       },
     });
