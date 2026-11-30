@@ -100,6 +100,18 @@ function copyTree(source, target) {
 }
 
 /** 2回のrenameは単一のatomic操作ではない。失敗時は旧フォルダを復元する。 */
+/**
+ * 配布先の親フォルダを用意する。既にあるなら何もしない。
+ * Node 22 の Windows では mkdirSync('C:\\', { recursive: true }) がドライブ直下で EPERM を投げる
+ * (2026-11-30 実機で copy:ext が止まった)。ドライブ直下は必ず存在するので作らない。
+ */
+export function ensureParentDir(destination, { exists = existsSync, makeDir = mkdirSync } = {}) {
+  const parent = dirname(resolve(destination));
+  if (dirname(parent) === parent || exists(parent)) return false;
+  makeDir(parent, { recursive: true });
+  return true;
+}
+
 export function copyExtension({ source, destination, isBrowserRunning = browserIsRunning, copy = copyTree, rename = renameSync, verify = snapshot, remove = rmSync }) {
   source = resolve(source);
   destination = resolve(destination);
@@ -108,7 +120,7 @@ export function copyExtension({ source, destination, isBrowserRunning = browserI
   if (/onedrive|resilio|dropbox|google drive/i.test(destination)) throw new Error('同期フォルダへの配布は禁止です。');
   for (const path of [source, destination, backup]) assertPlainPath(path);
   assertBrowserClosed(isBrowserRunning);
-  mkdirSync(dirname(destination), { recursive: true });
+  ensureParentDir(destination);
   const lock = `${destination}.deploy-lock`;
   assertPlainPath(lock);
   mkdirSync(lock); // 排他。残存lockを勝手に削除しない。
