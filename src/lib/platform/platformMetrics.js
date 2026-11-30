@@ -10,6 +10,7 @@
  */
 
 import { officialMetricsFromFacts, officialMetricValue, OFFICIAL_METRIC_LABELS, OFFICIAL_METRIC_UNITS } from '../videoWatch/videoOfficialMetrics.js';
+import { isVideoVenueContentKind } from '../videoWatch/videoVenueKind.js';
 import { platformOfStreamKey, STREAM_PLATFORMS } from './streamPlatform.js';
 import { isTcTeaBombRow } from '../twitcasting/tcItemTally.js';
 import { FOLLOWER_NOUN, followerKpiLabels } from './followerCountSample.js';
@@ -1165,7 +1166,8 @@ export function venueItemsForPlatform(platformId, bag) {
   const facts = bag?.facts && typeof bag.facts === 'object' ? bag.facts : {};
   // v0.1.2263(りんく「全部のサービスで」): 動画・録画のページの会場は、どのサービスも同じ形(再生・コメントだけ・動画のカードの数)。
   //   ライブ・アーカイブは下の今までの形のまま。
-  if (facts.contentKind === 'video') return videoVenueItems(facts);
+  // いま配信中でない動画・アーカイブは、チャットリプレイの有無に関係なく動画の帯(再生・コメント)。ライブの帯は変えない
+  if (isVideoVenueContentKind(facts.contentKind)) return videoVenueItems(facts);
   const cap = platformCapability(id);
   // 視聴数のサービスは、同時接続(viewers)で視聴数の欄を埋めない。
   // YouTube の通常動画だけ、同じ欄を「再生」にして総再生を出す（ライブの同時視聴者数は変えない）。

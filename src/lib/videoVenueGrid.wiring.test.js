@@ -20,9 +20,10 @@ describe('video venue grid wiring (v0.1.2270・ライブの会場は変えない
     expect(bar).toMatch(/getVideoBoard: options\.getVideoBoard/);
   });
 
-  it('only a video kind turns the grid on; a live kind turns it off', () => {
-    expect(venue).toMatch(/if \(!deps\.isOpen\(\) \|\| \(kind && kind !== 'video'\)\)/);
-    expect(venue).toMatch(/if \(kind !== 'video'\) return;/);
+  it('video and live_replay turn the grid on; a live kind turns it off', () => {
+    expect(venue).toMatch(/import \{ isVideoVenueContentKind \} from ['"]\.\.\/lib\/videoWatch\/videoVenueKind\.js['"]/);
+    expect(venue).toMatch(/if \(!deps\.isOpen\(\) \|\| \(kind && !isVideoVenueContentKind\(kind\)\)\)/);
+    expect(venue).toMatch(/if \(!isVideoVenueContentKind\(kind\)\) return;/);
   });
 
   it('the YouTube/VOD venue passes a board reader that only returns video cards', () => {

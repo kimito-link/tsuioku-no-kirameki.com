@@ -1311,7 +1311,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       const kind = String((await ensureSummaryMem())?.[vid]?.contentKind || '');
       if (after > 0) return kind === 'video' ? [] : getYtStreamCommentsSince(vid, after);
       const items = kind === 'video' ? [] : await getYtStreamCommentsByVideoId(vid);
-      if (kind === 'live' || kind === 'live_replay' || (items.length && kind !== 'video')) return items;
+      // ライブは記録の行だけ。live_replay は記録があればそれを使い、空なら下で動画カードへ落とす
+      if (kind === 'live' || (items.length && kind !== 'video')) return items;
       const bag = await chrome.storage.local.get([KEY_YT_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD]).catch(() => null);
       return recordedRowsOrAnyVideoCardRows(items, [bag?.[KEY_YT_VIDEO_WATCH_CARD], bag?.[KEY_VOD_VIDEO_WATCH_CARD]], vid, kind);
     })()
@@ -1521,7 +1522,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       // v0.1.2263: 公式の印が両方「配信ではない」なら、前に live と保存されていても動画として扱う(一度 live になると戻らなかった)
       const officialVideo = payload.isLive === false && payload.isLiveContent === false;
       const kind = officialVideo ? 'video' : String(summaries[videoId]?.contentKind || payload.contentKind || '');
-      if (kind === 'video') {
+      if (kind === 'video' || kind === 'live_replay') {
         publishVideoWatchCard({
           videoId,
           title: summaries[videoId]?.title || payload.title || '',
@@ -1539,7 +1540,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           videoComments: Array.isArray(payload.videoComments) ? payload.videoComments : [],
           pageSignals: payload.pageSignals && typeof payload.pageSignals === 'object' ? payload.pageSignals : null,
         });
-      } else if (kind === 'live' || kind === 'live_replay') {
+      } else if (kind === 'live') {
         clearVideoWatchCardIfSame(videoId);
       }
       return { ok: true, videoId };

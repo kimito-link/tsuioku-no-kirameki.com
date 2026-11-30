@@ -32,11 +32,11 @@ describe('経過の文字(どのサービスも同じ読み口)', () => {
 });
 
 describe.each(LIVE_PLATFORMS)('%s の会場の帯', (platform) => {
-  it('アーカイブ(live_replay)は経過を出さず、読めない再生を「読み込み中」で止めない', () => {
+  it('アーカイブ(live_replay)は経過・記録を出さず、読めない再生を「読み込み中」で止めない', () => {
     const items = venueItemsForPlatform(platform, bag({ contentKind: 'live_replay', isLive: false })) || [];
     expect(items.some((it) => it.key === 'streamAge')).toBe(false);
     expect(items.some((it) => it.key === 'concurrent' && it.isPlaceholder)).toBe(false);
-    expect(items.some((it) => it.key === 'records')).toBe(true);
+    expect(items.some((it) => it.key === 'records')).toBe(false);
   });
   it('ライブの帯は今まで通り(記録・同時・経過。読めない同時は読み込み中のまま)', () => {
     const items = venueItemsForPlatform(platform, bag({ contentKind: 'live', viewers: null })) || [];

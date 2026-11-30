@@ -4,7 +4,8 @@
 //   材料は呼び出し元(YouTube 版の venue-inline-entry)が渡す動画のボード(横の欄と同じ・新しい取得なし)。
 //   読むのは会場の既存の見回り(pollSpeech → paintStatStrip)に相乗りし、5秒に1回まで。
 //   ★新しいタイマー・Observer・通信は作らない。ライブの会場(getVideoBoard を渡さない・種類が live)は何も変えない。
-import { buildVideoVenueGridModel, pickVideoGridJumpTarget, VIDEO_GRID_LEGEND } from '../lib/videoVenueGrid.js';
+import { buildVideoVenueGridModel, pickVideoGridJumpTarget, VIDEO_GRID_LEGEND, VIDEO_GRID_EMPTY_HINT } from '../lib/videoVenueGrid.js';
+import { isVideoVenueContentKind } from '../lib/videoWatch/videoVenueKind.js';
 import { KEY_YT_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD } from '../lib/storageKeys.js';
 
 export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページだけの「席+吹き出し」。ライブの会場はこの class が付かない=見た目は変わらない。
@@ -172,6 +173,23 @@ export function createVenueVideoGrid(deps) {
   let videoGridJumpKey = '';
   let videoGridJumpName = '';
   const VIDEO_GRID_READ_GAP_MS = 5000;
+  /** リプレイを手動で開いてライブ席に名前が並んでいるときは、空の動画グリッドで隠さない */
+  const liveLaneHasNamedSeats = () => {
+    const tiles = deps.seatsHost?.querySelectorAll?.('.nlsb-venue-lane-stack:not(.nlsb-vgrid) .nl-story-userlane-cell');
+    return !!(tiles && tiles.length);
+  };
+  const paintEmptyVideoGrid = () => {
+    videoGridSig = 'empty';
+    videoGridSeatCount = 0;
+    videoGridJumpKey = '';
+    videoGridJumpName = '';
+    videoGridBody.replaceChildren();
+    videoGridMood.replaceChildren();
+    videoGridMood.hidden = true;
+    videoGridCaption.replaceChildren(document.createTextNode(VIDEO_GRID_EMPTY_HINT));
+    if (!videoGridOn) setVideoGridOn(true);
+    else syncVenueTitle();
+  };
   const paintVideoGridCaption = () => {
     const who = videoGridJumpName ? `（いまは「${videoGridJumpName}」）` : '';
     videoGridCaption.replaceChildren(
@@ -319,13 +337,13 @@ export function createVenueVideoGrid(deps) {
     if (typeof deps.getVideoBoard !== 'function') return; // ニコ生版の会場はここで終わり(何も変えない)
     const kind = String(contentKind || '');
     if (kind) videoGridLastKind = kind;
-    if (!deps.isOpen() || (kind && kind !== 'video')) {
+    if (!deps.isOpen() || (kind && !isVideoVenueContentKind(kind))) {
       // v0.1.2271(TNKC-52 #1): 出ていなくても世代を進める(処理中の動画の読み取りが、ライブの席の上に戻ってこない)
       if (videoGridOn) setVideoGridOn(false);
       else { videoGridGen += 1; videoGridReadAt = 0; }
       return;
     }
-    if (kind !== 'video') return; // 種類がまだ分からない間は、いまの見た目のまま(行き来させない)
+    if (!isVideoVenueContentKind(kind)) return; // 種類がまだ分からない間は、いまの見た目のまま(行き来させない)
     const now = Date.now();
     // v0.1.2271(TNKC-52 #4): 間隔は「最後に読みに行った時刻」だけで決める(空・失敗でも 5 秒に 1 回まで)
     if (videoGridInFlight) { videoGridPending = true; return; }
@@ -337,14 +355,19 @@ export function createVenueVideoGrid(deps) {
     videoGridInFlight = seq;
     videoGridReadAt = now;
     const forLive = deps.liveKey();
-    const stillCurrent = () => gen === videoGridGen && videoGridLastKind === 'video' && deps.isOpen() && forLive === deps.liveKey();
+    const stillCurrent = () => gen === videoGridGen && isVideoVenueContentKind(videoGridLastKind) && deps.isOpen() && forLive === deps.liveKey();
     Promise.resolve()
       .then(() => deps.getVideoBoard())
       .then((board) => {
         if (!stillCurrent()) return;
         const model = buildVideoVenueGridModel(board, { nowMs: Date.now() });
         if (!model || model.seatCount === 0) {
-          if (videoGridOn) setVideoGridOn(false);
+          // 0席でもライブ空会場へ戻さない。ただし手動リプレイでライブ席が既にあるときは隠さない
+          if (liveLaneHasNamedSeats()) {
+            if (videoGridOn) setVideoGridOn(false);
+          } else {
+            paintEmptyVideoGrid();
+          }
           videoGridReadAt = now; // 空でも、次に読むのは 5 秒後
           return;
         }
@@ -354,7 +377,7 @@ export function createVenueVideoGrid(deps) {
       .finally(() => {
         if (videoGridInFlight === seq) videoGridInFlight = 0;
         // 読み取り中にカードが増えていたら、間隔を待たずに取り直す(新しいタイマーは使わない)
-        if (videoGridPending && (videoGridLastKind === 'video' || !videoGridLastKind) && deps.isOpen()) {
+        if (videoGridPending && (isVideoVenueContentKind(videoGridLastKind) || !videoGridLastKind) && deps.isOpen()) {
           videoGridPending = false;
           videoGridReadAt = 0;
           syncVideoGrid(videoGridLastKind || 'video');
@@ -363,7 +386,7 @@ export function createVenueVideoGrid(deps) {
   };
   /** 録画・動画のカードが増えたとき、5秒の間隔を待たずに席を取り直す(ライブでは動かない) */
   const invalidateVideoGrid = () => {
-    if (videoGridLastKind && videoGridLastKind !== 'video') return;
+    if (videoGridLastKind && !isVideoVenueContentKind(videoGridLastKind)) return;
     videoGridReadAt = 0;
     if (!deps.isOpen()) { videoGridPending = true; return; }
     syncVideoGrid(videoGridLastKind || 'video');
@@ -416,7 +439,7 @@ export function createVenueVideoGrid(deps) {
   }
 
   return {
-    /** 会場の数字の帯を描くたびに呼ぶ(種類が 'video' のときだけ読む) */
+    /** 会場の数字の帯を描くたびに呼ぶ(種類が video / live_replay のとき読む。ライブは変えない) */
     sync: syncVideoGrid,
     /** 動画を移った・会場を閉じた */
     reset: () => {

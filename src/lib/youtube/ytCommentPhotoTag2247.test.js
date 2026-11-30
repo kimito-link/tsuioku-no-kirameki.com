@@ -90,7 +90,9 @@ describe('動画コメントの顔を、遅延読み込みでも拾う (0.1.2247
     const entry = readFileSync(join(ROOT, 'extension-youtube/src/content-chat-entry.js'), 'utf8');
     // v0.1.2249: 合図は動画のときだけ通る ytCommentScanGate の読み取りの中(変わらないときは省く)
     // v0.1.2265: 画面の枠がいまの動画のときだけ(前の動画の人を付けない・ytWatchDomIsFor)
-    expect(entry).toMatch(/contentKind === 'video' && domIsThisVideo\s*\?\s*ytCommentScanGate\.read\(document, videoId, \(\) => \{\s*askPageToTagYtCommentPhotos\(document\);/);
+    expect(entry).toMatch(/collectVideoComments\s*\?\s*ytCommentScanGate\.read\(document, videoId, \(\) => \{\s*askPageToTagYtCommentPhotos\(document\);/);
+    expect(entry).toContain('ytShouldCollectWatchPageComments(contentKind');
+    expect(entry).toContain('&& domIsThisVideo');
     const src = readFileSync(join(ROOT, 'src/lib/youtube/ytCommentPhotoTag.js'), 'utf8').replace(/^\s*(\*|\/\/).*$/gm, '');
     expect(src).not.toMatch(/MutationObserver|setTimeout|setInterval|fetch\(|XMLHttpRequest/);
     const main = readFileSync(join(ROOT, 'extension-youtube/src/content-chat-main-entry.js'), 'utf8');
