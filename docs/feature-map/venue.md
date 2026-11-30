@@ -36,6 +36,8 @@ graph LR
   n_venue --> n_src_lib_anonymousIdenticon_js["lib/anonymousIdenticon.js"]:::shared
   n_venue --> n_src_lib_arrivalEffect_js["lib/arrivalEffect.js"]:::shared
   n_venue --> n_src_lib_arrivalNoticeRows_js["lib/arrivalNoticeRows.js"]:::shared
+  n_venue --> n_src_lib_atmosphereBalance_js["lib/atmosphereBalance.js"]:::shared
+  n_venue --> n_src_lib_atmosphereBalanceRender_js["lib/atmosphereBalanceRender.js"]:::shared
   n_venue --> n_src_lib_avatarBroadcasterGuard_js["lib/avatarBroadcasterGuard.js"]:::shared
   n_venue --> n_src_lib_avatarComposeDiagLine_js["lib/avatarComposeDiagLine.js"]:::shared
   n_venue --> n_src_lib_avatarFaceStore_js["lib/avatarFaceStore.js"]:::shared
@@ -51,9 +53,7 @@ graph LR
   n_venue --> n_src_lib_celebrationCharaAssets_js["lib/celebrationCharaAssets.js"]:::shared
   n_venue --> n_src_lib_charaLiveCensus_js["lib/charaLiveCensus.js"]:::shared
   n_venue --> n_src_lib_charaLiveCheerTrigger_js["lib/charaLiveCheerTrigger.js"]:::shared
-  n_venue --> n_src_lib_charaLiveController_js["lib/charaLiveController.js"]:::shared
-  n_venue --> n_src_lib_charaLiveStage_js["lib/charaLiveStage.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 230 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 232 ファイル省略（全件は storage-bus.md / metafile 参照）。

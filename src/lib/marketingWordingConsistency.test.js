@@ -35,6 +35,8 @@ const SOURCES = [
   'src/lib/marketingDynamicAdvice.js',
   'src/lib/viewerRetentionSectionHtml.js',
   'src/lib/platform/marketingVideoChapter.js',
+  'src/lib/atmosphereBalance.js',
+  'src/lib/atmosphereBalanceRender.js',
 ];
 
 const ABBR_COMMENT = /コメ(?!ント|ビュ|ン)/g;
