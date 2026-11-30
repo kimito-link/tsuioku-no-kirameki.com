@@ -1,0 +1,274 @@
+import { describe, it, expect } from 'vitest';
+import { parseYtCommentNextPage, ytFirstCommentTokenFromInitialData } from './ytCommentNextPage.js';
+import { createYtCommentFeedStore, ytAuthorsFromCommentRows, mergeYtFeedAndDomComments, orderYtCommentThreads, YT_COMMENT_FEED_MSG } from './ytCommentFeedStore.js';
+import { createYtCommentFeedPage } from './ytCommentFeedPage.js';
+import { YT_NEXT_FIRST, YT_NEXT_APPEND, YT_NEXT_RELATED, YT_NEXT_LAST, YT_INITIAL_DATA_WITH_COMMENTS } from './fixtures/ytNextComments2026-11-30.js';
+
+const NOW = Date.UTC(2026, 10, 30, 3, 0, 0);
+const VID = 'UC_qla6FQwM';
+
+describe('parseYtCommentNextPage(2026-11-30 実測の形)', () => {
+  it('最初の1回: 並び順・件数・続きのトークン・本文・いいね・返信数', () => {
+    const p = parseYtCommentNextPage(YT_NEXT_FIRST, { nowMs: NOW });
+    expect(p.isComments).toBe(true);
+    expect(p.total).toBe(7496);
+    expect(p.nextToken).toBe('TOKEN-PAGE-2');
+    // mutation の順(2,1,3)ではなく、並び(commentKey)の順(1,2,3)
+    expect(p.comments.map((c) => c.commentId)).toEqual(['UgyMols1Mm0W4gQjL594AaABAg', 'Ugy_JyWlaQVtZA1V7Pl4AaABAg', 'UgzrHbaUOUWBG4askgl4AaABAg']);
+    const c1 = p.comments[0];
+    expect(c1.channelId).toBe('UC4uARFAceVMBgBz7Y23uiCg');
+    expect(c1.handle).toBe('@rascal_7932');
+    expect(c1.name).toBe('rascal_7932');
+    expect(c1.text).toContain('初音ミク');
+    expect(c1.likeCount).toBe(9812);
+    expect(c1.replyCount).toBe(10);
+    expect(c1.replyLevel).toBe(0);
+    expect(c1.avatarUrl).toMatch(/^https:\/\/yt3\.ggpht\.com\//);
+    expect(c1.postedAtMs).toBeGreaterThan(0);
+    expect(c1.timeText).toBe('7 年前');
+    expect(p.comments[2].edited).toBe(true);
+    expect(p.comments[2].timeText).toBe('9 か月前');
+  });
+
+  it('ハートは状態(heartState)で決める。全部に付く説明文(heartActiveTooltip)では決めない', () => {
+    const p = parseYtCommentNextPage(YT_NEXT_FIRST, { nowMs: NOW });
+    expect(p.comments.map((c) => c.heart === true)).toEqual([true, false, false]);
+  });
+
+  it('2 回目以降: 件数は無い(null)・返信 0 件は replyCount を付けない(空文字を 0 にしない)', () => {
+    const p = parseYtCommentNextPage(YT_NEXT_APPEND, { nowMs: NOW });
+    expect(p.isComments).toBe(true);
+    expect(p.total).toBeNull();
+    expect(p.nextToken).toBe('TOKEN-PAGE-3');
+    expect(p.comments).toHaveLength(3);
+    expect(p.comments[2].replyCount).toBeUndefined();
+    expect(p.comments[0].handle).toBe('@ホンドテン-r9g');
+  });
+
+  it('関連動画の続き(watch-next-feed)はコメントとして読まない', () => {
+    const p = parseYtCommentNextPage(YT_NEXT_RELATED, { nowMs: NOW });
+    expect(p.isComments).toBe(false);
+    expect(p.nextToken).toBe('');
+  });
+
+  it('最後のページは続きのトークンが空', () => {
+    const p = parseYtCommentNextPage(YT_NEXT_LAST, { nowMs: NOW });
+    expect(p.isComments).toBe(true);
+    expect(p.nextToken).toBe('');
+    expect(p.comments).toHaveLength(1);
+  });
+
+  it('形が壊れた1件だけ捨て、残りは読む・中身が無い応答は isComments:false', () => {
+    const broken = structuredClone(YT_NEXT_APPEND);
+    broken.frameworkUpdates.entityBatchUpdate.mutations[1].payload.commentEntityPayload.properties = null;
+    const p = parseYtCommentNextPage(broken, { nowMs: NOW });
+    expect(p.comments.map((c) => c.commentId)).toEqual(['UgwlBnxzj4owWkr4fKF4AaABAg', 'UgzJMi6xw1HfllXxvH54AaABAg']);
+    expect(parseYtCommentNextPage(null).isComments).toBe(false);
+    expect(parseYtCommentNextPage({ foo: 1 }).isComments).toBe(false);
+    expect(parseYtCommentNextPage('x').isComments).toBe(false);
+  });
+
+  it('ytInitialData からコメント欄の最初のトークンを探す', () => {
+    expect(ytFirstCommentTokenFromInitialData(YT_INITIAL_DATA_WITH_COMMENTS)).toBe('FIRST-COMMENT-TOKEN');
+    expect(ytFirstCommentTokenFromInitialData({})).toBe('');
+    expect(ytFirstCommentTokenFromInitialData(null)).toBe('');
+  });
+});
+
+describe('createYtCommentFeedStore(隔離された世界の入れ物)', () => {
+  const page1 = parseYtCommentNextPage(YT_NEXT_FIRST, { nowMs: NOW });
+  const page2 = parseYtCommentNextPage(YT_NEXT_APPEND, { nowMs: NOW });
+
+  it('重複を除いて届いた順にためる・件数と状態を持つ', () => {
+    const s = createYtCommentFeedStore();
+    expect(s.accept({ source: YT_COMMENT_FEED_MSG, videoId: VID, comments: page1.comments, total: 7496 })).toBe(true);
+    expect(s.accept({ source: YT_COMMENT_FEED_MSG, videoId: VID, comments: page1.comments })).toBe(true); // 上書き(順は保つ)
+    s.accept({ source: YT_COMMENT_FEED_MSG, videoId: VID, comments: page2.comments, state: { loading: true, mode: 'all', hasMore: true } });
+    expect(s.size()).toBe(6);
+    expect(s.total()).toBe(7496);
+    expect(s.state()).toMatchObject({ loading: true, mode: 'all', hasMore: true });
+    expect(s.list()[0].commentId).toBe('UgyMols1Mm0W4gQjL594AaABAg');
+    expect(s.list()[5].commentId).toBe('UgzJMi6xw1HfllXxvH54AaABAg');
+  });
+
+  it('別の動画の知らせが来たら前の動画は捨てる・印の違う知らせは無視', () => {
+    const s = createYtCommentFeedStore();
+    s.accept({ source: YT_COMMENT_FEED_MSG, videoId: VID, comments: page1.comments, total: 7496 });
+    expect(s.accept({ source: 'other', videoId: VID, comments: page2.comments })).toBe(false);
+    expect(s.accept({ source: YT_COMMENT_FEED_MSG, videoId: 'bad', comments: page2.comments })).toBe(false);
+    s.accept({ source: YT_COMMENT_FEED_MSG, videoId: 'abcdefghijk', comments: page2.comments });
+    expect(s.videoId()).toBe('abcdefghijk');
+    expect(s.size()).toBe(3);
+    expect(s.total()).toBeNull();
+  });
+
+  it('上限を超えては足さない', () => {
+    const s = createYtCommentFeedStore({ max: 4 });
+    s.accept({ source: YT_COMMENT_FEED_MSG, videoId: VID, comments: [...page1.comments, ...page2.comments] });
+    expect(s.size()).toBe(4);
+    expect(s.full()).toBe(true);
+  });
+});
+
+describe('投稿者・DOM との合わせ方・返信の並び', () => {
+  it('投稿者は1人1行・書いた回数は読めた行の数', () => {
+    const rows = [
+      { commentId: 'a1', channelId: 'UC1', name: 'x', replyLevel: 0, postedAtMs: 10 },
+      { commentId: 'b1', channelId: 'UC2', name: 'y', replyLevel: 0 },
+      { commentId: 'a1.r', parentId: 'a1', channelId: 'UC1', name: 'x', replyLevel: 1, postedAtMs: 20, avatarUrl: 'https://yt3.ggpht.com/x' },
+    ];
+    const authors = ytAuthorsFromCommentRows(rows);
+    expect(authors.map((a) => a.channelId)).toEqual(['UC1', 'UC2']);
+    expect(authors[0]).toMatchObject({ commentCount: 2, postedAtMs: 20, avatarUrl: 'https://yt3.ggpht.com/x', commentId: 'a1' });
+  });
+
+  it('ページのデータを先・DOM にしか無い行は後ろ・同じ行は DOM の項目だけ足す・返信は親の後ろ', () => {
+    const feed = [
+      { commentId: 'p1', replyLevel: 0, text: 'feed', likeCount: 5 },
+      { commentId: 'p2', replyLevel: 0, text: 'two' },
+    ];
+    const dom = [
+      { commentId: 'p1', replyLevel: 0, text: 'dom', member: 'メンバー（1 か月）' },
+      { commentId: 'p1.r1', parentId: 'p1', replyLevel: 1, text: 'reply' },
+    ];
+    const out = mergeYtFeedAndDomComments(feed, dom);
+    expect(out.map((r) => r.commentId)).toEqual(['p1', 'p1.r1', 'p2']);
+    expect(out[0]).toMatchObject({ text: 'feed', likeCount: 5, member: 'メンバー（1 か月）' });
+    expect(mergeYtFeedAndDomComments([], dom)).toEqual(dom);
+    expect(orderYtCommentThreads([{ commentId: 'r', parentId: 'zz', replyLevel: 1 }])).toHaveLength(1);
+  });
+});
+
+describe('createYtCommentFeedPage(ページの世界・続きを読む)', () => {
+  /** @param {any[]} responses */
+  function rig(responses, opts = {}) {
+    const posts = /** @type {any[]} */ ([]);
+    const calls = /** @type {any[]} */ ([]);
+    const timers = /** @type {{ fn: () => void, ms: number }[]} */ ([]);
+    let vid = VID;
+    const feed = createYtCommentFeedPage({
+      fetchFn: async (url, init) => {
+        calls.push({ url, init });
+        const r = responses.shift();
+        if (r instanceof Error) throw r;
+        if (typeof r === 'number') return { ok: false, status: r, json: async () => ({}) };
+        return { ok: true, status: 200, json: async () => r };
+      },
+      getVideoId: () => vid,
+      getInitialData: () => YT_INITIAL_DATA_WITH_COMMENTS,
+      getContext: () => ({ client: { clientName: 'WEB', clientVersion: '2.20261125.00.00', hl: 'ja' }, user: { lockedSafetyMode: false } }),
+      post: (m) => posts.push(m),
+      setTimeoutFn: (fn, ms) => {
+        timers.push({ fn, ms });
+        return timers.length;
+      },
+      clearTimeoutFn: () => {},
+      now: () => NOW,
+      ...opts,
+    });
+    const flush = () => new Promise((r) => setTimeout(r, 0));
+    return { feed, posts, calls, timers, flush, setVid: (/** @type {string} */ v) => { vid = v; } };
+  }
+
+  it('開いただけ・YouTube 自身の応答を読むだけでは何も送らない(横読み)', async () => {
+    const { feed, posts, calls } = rig([]);
+    feed.onNextResponse(YT_NEXT_FIRST);
+    feed.onNextResponse(YT_NEXT_RELATED);
+    expect(calls).toHaveLength(0);
+    expect(posts).toHaveLength(1);
+    expect(posts[0]).toMatchObject({ source: YT_COMMENT_FEED_MSG, videoId: VID, total: 7496 });
+    expect(posts[0].comments).toHaveLength(3);
+    expect(posts[0].state.hasMore).toBe(true);
+  });
+
+  it('more: YouTube の最後のトークンで 1 ページだけ・ログインなし扱い・context は client だけ', async () => {
+    const { feed, posts, calls, timers, flush } = rig([YT_NEXT_APPEND]);
+    feed.onNextResponse(YT_NEXT_FIRST);
+    feed.onSignal(`more:${VID}`);
+    feed.onSignal(`more:${VID}`); // 前の要求が終わるまで次は送らない
+    await flush();
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toBe('/youtubei/v1/next?prettyPrint=false');
+    expect(calls[0].init.credentials).toBe('omit');
+    const body = JSON.parse(calls[0].init.body);
+    expect(body.continuation).toBe('TOKEN-PAGE-2');
+    expect(Object.keys(body.context)).toEqual(['client']);
+    expect(timers).toHaveLength(0);
+    expect(posts.at(-1).comments).toHaveLength(3);
+    expect(feed.snapshot()).toMatchObject({ token: 'TOKEN-PAGE-3', mode: '', loaded: 6 });
+  });
+
+  it('コメント欄まで送る前でも、ytInitialData のトークンで始められる', async () => {
+    const { feed, calls, flush } = rig([YT_NEXT_FIRST]);
+    feed.onSignal(`more:${VID}`);
+    await flush();
+    expect(JSON.parse(calls[0].init.body).continuation).toBe('FIRST-COMMENT-TOKEN');
+  });
+
+  it('all: 2 秒あけて続け、続きが無くなったら終わる', async () => {
+    const { feed, posts, calls, timers, flush } = rig([YT_NEXT_APPEND, YT_NEXT_LAST]);
+    feed.onNextResponse(YT_NEXT_FIRST);
+    feed.onSignal(`all:${VID}`);
+    await flush();
+    expect(timers).toHaveLength(1);
+    expect(timers[0].ms).toBe(2000);
+    timers[0].fn();
+    await flush();
+    expect(calls).toHaveLength(2);
+    expect(feed.snapshot()).toMatchObject({ done: true, loaded: 7 });
+    expect(posts.at(-1).state).toMatchObject({ done: true, hasMore: false, loading: false });
+    expect(timers).toHaveLength(1);
+  });
+
+  it('自分で読み始めたあとは、YouTube 自身の古い続きでトークンを巻き戻さない', async () => {
+    const { feed, flush } = rig([YT_NEXT_APPEND]);
+    feed.onNextResponse(YT_NEXT_FIRST);
+    feed.onSignal(`more:${VID}`);
+    await flush();
+    feed.onNextResponse(YT_NEXT_APPEND); // 人が YouTube のコメント欄を下に送った
+    expect(feed.snapshot().token).toBe('TOKEN-PAGE-3');
+  });
+
+  it('429 はすぐ止める・失敗 2 回で止める', async () => {
+    const a = rig([429]);
+    a.feed.onNextResponse(YT_NEXT_FIRST);
+    a.feed.onSignal(`all:${VID}`);
+    await a.flush();
+    expect(a.feed.snapshot()).toMatchObject({ error: 'busy', mode: '' });
+    expect(a.posts.at(-1).state.error).toBe('busy');
+    expect(a.timers).toHaveLength(0);
+
+    const b = rig([500, new Error('net')]);
+    b.feed.onNextResponse(YT_NEXT_FIRST);
+    b.feed.onSignal(`all:${VID}`);
+    await b.flush();
+    expect(b.timers).toHaveLength(1); // 1 回目の失敗は待ってやり直す
+    b.timers[0].fn();
+    await b.flush();
+    expect(b.feed.snapshot()).toMatchObject({ error: 'failed', mode: '' });
+    expect(b.calls).toHaveLength(2);
+  });
+
+  it('止める・別の動画の合図は無視・動画が変わったら読みかけを捨てる', async () => {
+    const { feed, posts, calls, timers, flush, setVid } = rig([YT_NEXT_APPEND, YT_NEXT_APPEND]);
+    feed.onNextResponse(YT_NEXT_FIRST);
+    feed.onSignal('all:abcdefghijk');
+    expect(calls).toHaveLength(0);
+    feed.onSignal(`all:${VID}`);
+    setVid('abcdefghijk');
+    await flush();
+    // 応答は前の動画のものなので捨てる(どの知らせにもコメントを載せない)・続きの予約もしない
+    expect(posts.every((m) => m.videoId === VID && m.comments.length <= 3)).toBe(true);
+    expect(posts.filter((m) => m.comments.length > 0)).toHaveLength(1); // 横読みの最初の1回だけ
+    expect(feed.snapshot()).toMatchObject({ vid: 'abcdefghijk', loaded: 0, token: '', mode: '' });
+    expect(timers).toHaveLength(0);
+  });
+
+  it('上限で止める', async () => {
+    const { feed, flush } = rig([YT_NEXT_APPEND], { max: 4 });
+    feed.onNextResponse(YT_NEXT_FIRST);
+    feed.onSignal(`all:${VID}`);
+    await flush();
+    expect(feed.snapshot()).toMatchObject({ loaded: 4, done: true, mode: '' });
+  });
+});

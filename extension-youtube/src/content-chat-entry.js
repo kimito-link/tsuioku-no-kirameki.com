@@ -25,6 +25,7 @@ import {
 } from '../../src/lib/youtube/ytVideoWatchMeta.js';
 import { askPageToTagYtCommentPhotos, readYtCommentEntities } from '../../src/lib/youtube/ytCommentPhotoTag.js';
 import { createYtCommentScanGate } from '../../src/lib/youtube/ytCommentScanGate.js';
+import { createYtCommentFeedStore, mergeYtFeedAndDomComments, ytAuthorsFromCommentRows, YT_COMMENT_FEED_MAX, YT_COMMENT_FEED_LOAD_EVENT, YT_COMMENT_FEED_TAB_MSG } from '../../src/lib/youtube/ytCommentFeedStore.js';
 import { countYtCommentPageSignals } from '../../src/lib/pageCaptureGauge.js';
 import { ytVideoIdFromChatFrameUrl } from '../../src/lib/youtube/ytChatContinuationVideoId.js';
 import { relativeStreamStartedAtMs, startMsFromTimestampBlob } from '../../src/lib/youtube/ytStreamStart.js';
@@ -143,15 +144,23 @@ function readChatFilterLabel() {
 /**
  * Service Worker へ安全にメッセージを送る（拡張リロード時の context invalidated を握りつぶす）。
  * @param {any} msg
+ * @param {(res: any) => void} [onResponse]
  */
-function safeSendMessage(msg) {
+function safeSendMessage(msg, onResponse) {
   try {
     if (!chrome?.runtime?.id) {
       reloadOrphanedPageOnce();
       return;
     }
-    chrome.runtime.sendMessage(msg, () => {
+    chrome.runtime.sendMessage(msg, (/** @type {any} */ res) => {
       void chrome.runtime.lastError;
+      if (typeof onResponse === 'function') {
+        try {
+          onResponse(res);
+        } catch {
+          /* 返事が読めなくても記録は続く */
+        }
+      }
     });
   } catch {
     // context invalidated
@@ -633,6 +642,39 @@ function startedAtFields(videoId, isLive = false) {
 function setupWatchPageMetaObserver() {
   /** @type {ReturnType<typeof createYtCommentScanGate<{ videoAuthors: any[], videoComments: any[], pageSignals?: any }>>} */
   const ytCommentScanGate = createYtCommentScanGate();
+  // v0.1.2303: ページの世界(ytCommentFeedPage.js)が読んだコメントの続きをためる(council/yt-all-comments-PLAN.md)。
+  //   いまの動画の知らせだけ受け取る。ためた分は既存の見回り(sendMeta)で DOM の読み取りと合わせて送る。
+  const commentFeed = createYtCommentFeedStore();
+  window.addEventListener('message', (ev) => {
+    try {
+      if (ev.source !== window) return;
+      const d = /** @type {any} */ (ev.data);
+      if (!d || typeof d !== 'object' || typeof d.videoId !== 'string') return;
+      if (d.videoId !== resolveCurrentVideoId()) return;
+      commentFeed.accept(d);
+    } catch {
+      /* 形の違う知らせは捨てる */
+    }
+  });
+  // v0.1.2304: 別窓の会場(ytVenueStandaloneCommentFeed.js)からの合図を、ページの世界へ同じ形で渡す(いまの動画の分だけ)
+  try {
+    chrome.runtime?.onMessage?.addListener?.((/** @type {any} */ msg) => {
+      if (!msg || msg.type !== YT_COMMENT_FEED_TAB_MSG) return;
+      const m = String(msg.detail || '').match(/^(more|all|stop):([A-Za-z0-9_-]{11})$/);
+      if (!m || m[2] !== resolveCurrentVideoId()) return;
+      try {
+        document.dispatchEvent(new CustomEvent(YT_COMMENT_FEED_LOAD_EVENT, { detail: `${m[1]}:${m[2]}` }));
+      } catch {
+        /* 合図が渡せなくてもページは止めない */
+      }
+    });
+  } catch {
+    /* 拡張の口が無いときは何もしない */
+  }
+  /** 前回まるごと送った読み取り(同じなら中身を省き、裏方の控えを使ってもらう・1万件を5秒ごとに送らない) */
+  /** @type {any} */
+  let lastSentScan = null;
+  let sameSends = 0;
   const sendMeta = () => {
     if (!isYtWatchLikeUrl(String(window.location.href || ''))) return;
     const videoId = resolveCurrentVideoId();
@@ -704,16 +746,28 @@ function setupWatchPageMetaObserver() {
     const domIsThisVideo = ytWatchDomIsFor(document, videoId);
     // いま配信中でなく、通常動画またはチャットリプレイ付きアーカイブなら、コメント欄をカードの正本にする(既存の sendMeta に相乗り)
     const collectVideoComments = ytShouldCollectWatchPageComments(contentKind, attrBool('data-nl-yt-is-live')) && domIsThisVideo;
+    if (collectVideoComments) commentFeed.forVideo(videoId);
+    const feedRows = collectVideoComments && commentFeed.videoId() === videoId ? commentFeed.list() : [];
+    // ためた分が増えたら読み直す(画面のコメント欄が変わっていなくても)
+    const videoIdForScan = feedRows.length ? `${videoId}~${commentFeed.version()}` : videoId;
     const scan = collectVideoComments
-      ? ytCommentScanGate.read(document, videoId, () => {
+      ? ytCommentScanGate.read(document, videoIdForScan, () => {
         askPageToTagYtCommentPhotos(document);
         // v0.1.2269: 1回の読み取りの「いま」を1つにして、ページのデータ・画面の投稿者・画面のコメントで同じ「◯週間前」が同じ時刻になるようにする
         const nowMs = Date.now();
         // v0.1.2252: ページのデータ(UC… ID・顔)を正に、DOM で補う(ytCommentPhotoTag.js が同じ合図で写す)
         const fromPage = ytVideoCommentAuthorsFromInnertube(readYtCommentEntities(document) || [], { nowMs });
-        const videoAuthors = mergeYtVideoCommentAuthors(fromPage, ytVideoCommentAuthorsFromDom(document, { videoId, nowMs }));
+        const domComments = ytVideoCommentsFromDom(document, { videoId, nowMs });
+        // v0.1.2303: ためたコメントがあれば、それを正にして画面の分を足す(上限 80 人・200 件をここで外す)
+        const videoComments = feedRows.length ? mergeYtFeedAndDomComments(feedRows, domComments) : domComments;
+        const pageAuthors = feedRows.length ? [...ytAuthorsFromCommentRows(videoComments), ...fromPage] : fromPage;
+        const videoAuthors = mergeYtVideoCommentAuthors(
+          pageAuthors,
+          ytVideoCommentAuthorsFromDom(document, { videoId, nowMs }),
+          feedRows.length ? YT_COMMENT_FEED_MAX : undefined,
+        );
         // v0.1.2275: 画面件数も同じ読み取りの結果に含め、省いた回は前回の pageSignals を使う(低スペック機で二重に歩かない)
-        return { videoAuthors, videoComments: ytVideoCommentsFromDom(document, { videoId, nowMs }), pageSignals: countYtCommentPageSignals(document) };
+        return { videoAuthors, videoComments, pageSignals: countYtCommentPageSignals(document) };
       })
       : null;
     const videoAuthors = scan ? scan.videoAuthors : [];
@@ -722,6 +776,18 @@ function setupWatchPageMetaObserver() {
     const commentCount = collectVideoComments ? ytCommentCountFromDom(document) : null;
     const isLiveFlag = attrBool('data-nl-yt-is-live');
     const isLiveContentFlag = attrBool('data-nl-yt-is-live-content');
+    // v0.1.2303: 前回と同じ読み取りなら中身を省く(1 分に 1 回はまるごと送る・裏方が控えを失っていたら次で送り直す)
+    const listsSame = !!scan && scan === lastSentScan && sameSends < 12;
+    if (scan) {
+      if (listsSame) sameSends += 1;
+      else {
+        lastSentScan = scan;
+        sameSends = 0;
+      }
+    }
+    const feedState = collectVideoComments && commentFeed.videoId() === videoId && commentFeed.size() > 0
+      ? { loaded: commentFeed.size(), total: commentFeed.total(), ...commentFeed.state(), full: commentFeed.full() }
+      : null;
     safeSendMessage({
       type: 'YT_STREAM_META',
       payload: {
@@ -743,7 +809,10 @@ function setupWatchPageMetaObserver() {
         // v0.1.2265: アーカイブ(live_replay)も再生数を渡す(会場の帯が「再生 読み込み中」のまま止まった)
         ...((contentKind === 'video' || contentKind === 'live_replay') && viewCount != null ? { slotViewCount: viewCount } : {}),
         ...(collectVideoComments && commentCount != null ? { slotCommentCount: commentCount } : {}),
-        ...(collectVideoComments ? { videoAuthors, videoComments, pageSignals } : {}),
+        ...(collectVideoComments
+          ? (listsSame ? { videoListsSame: true, pageSignals } : { videoAuthors, videoComments, pageSignals })
+          : {}),
+        ...(feedState ? { videoCommentFeed: feedState } : {}),
         // v0.1.2263: 動画の投稿日・長さ(ページの世界が player から写した値。いまの動画の印のときだけ)
         ...(collectVideoComments && !kindIsStale && root?.getAttribute('data-nl-yt-publish-date')
           ? { slotPublishDate: String(root.getAttribute('data-nl-yt-publish-date')) } : {}),
@@ -755,6 +824,9 @@ function setupWatchPageMetaObserver() {
         ...(collectVideoComments && !kindIsStale && /^\d+$/.test(String(root?.getAttribute('data-nl-yt-hype-points') || ''))
           ? { slotHypeCount: Number(root?.getAttribute('data-nl-yt-hype-points')) } : {}),
       },
+    }, (/** @type {any} */ res) => {
+      // 裏方が控えを持っていなかった(入れ替わった直後など): 次の回にまるごと送る
+      if (res && res.needLists === true) lastSentScan = null;
     });
     if (viewers === null) saveViewerProbe();
   };

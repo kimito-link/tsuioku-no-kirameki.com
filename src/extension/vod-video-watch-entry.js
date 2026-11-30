@@ -1,7 +1,9 @@
 /**
  * Twitch VOD・Kick VOD・ツイキャス録画・ABEMA エピソード・TikTok 通常動画向けの小さい入口。
- * ライブ配信の記録エンジンは載せない。新しい通信・Observer・タイマーは使わない。
+ * ライブ配信の記録エンジンは載せない。新しい Observer・タイマーは使わない。
  * 会場モードは隠し、同時視聴は出さない。コメントはページに既にある DOM だけを読む。
+ * v0.1.2302: Twitch 録画で未キャッシュの顔だけ、ライブと同じ公開の顔取得（twUsersIconLookup.js）を
+ *   既存の走査に乗せる。入口自身に fetch / タイマー / Observer は書かない。
  */
 import { KEY_VOD_VIDEO_WATCH_CARD } from '../lib/storageKeys.js';
 import { isVodVideoWatchUrl, vodWatchPageFromUrl, venueVideoPageFromUrl } from '../lib/videoWatch/vodWatchUrl.js';
@@ -9,6 +11,7 @@ import { readVodWatchDom, countTwitchVodPageSignals } from '../lib/videoWatch/vo
 import { buildVodVideoWatchCardModel } from '../lib/videoWatch/videoWatchCard.js';
 import { videoIdentityFromUrl } from '../lib/videoWatch/videoIdentity.js';
 import { vodLiveIconsKeyForPlatform, fillVodAvatarsFromLiveIcons } from '../lib/videoWatch/twVodLiveIcons.js';
+import { createTwVodIconLookup, TW_LIVE_ICONS_KEY } from '../lib/twitch/twUsersIconLookup.js';
 
 /** 横の欄(viewerBehaviorBoardPaint.js)が既存の見回りで送る「読み直して」の合図 */
 const VIDEO_WATCH_REREAD_MESSAGE = 'NLS_VIDEO_WATCH_REREAD';
@@ -44,6 +47,25 @@ const LIVE_ICONS_KEY = (() => {
   return '';
 })();
 
+const twVodIconLookup = createTwVodIconLookup({
+  getStore: async () => {
+    try {
+      const bag = await chrome.storage.local.get(TW_LIVE_ICONS_KEY);
+      const v = bag?.[TW_LIVE_ICONS_KEY];
+      return v && typeof v === 'object' ? v : liveIcons;
+    } catch {
+      return liveIcons;
+    }
+  },
+  setStore: async (merged) => {
+    try { await chrome.storage.local.set({ [TW_LIVE_ICONS_KEY]: merged }); } catch { /* 次の走査で再挑戦 */ }
+  },
+  onApplied: (merged) => {
+    liveIcons = merged;
+    if (isVodVideoWatchUrl(String(location.href || ''))) refresh();
+  },
+});
+
 function refresh() {
   const href = String(location.href || '');
   const page = vodWatchPageFromUrl(href);
@@ -61,6 +83,11 @@ function refresh() {
   const read = readVodWatchDom(document, page);
   const tw = fillVodAvatarsFromLiveIcons(page.platform, read.authors, liveIcons);
   if (tw) read.authors = tw.authors;
+  // キャッシュを読んだあと、未取得の login だけを既存の走査に乗せて一度まとめて取る（新しいタイマーは無い）
+  if (page.platform === 'twitch' && liveIcons) {
+    twVodIconLookup.setIcons(liveIcons);
+    void twVodIconLookup.request(read.authors);
+  }
   const card = buildVodVideoWatchCardModel({
     platform: page.platform,
     videoId: page.videoId,
@@ -101,11 +128,13 @@ function refresh() {
   refresh();
   if (LIVE_ICONS_KEY) {
     try {
-      // v0.1.2253: ライブの Twitch で覚えた顔を1回だけ読む(この PC の storage・通信なし)。読めたら録画の顔に使う
+      // v0.1.2253: ライブの Twitch で覚えた顔を1回読む。読めたら録画の顔に使う
       // v0.1.2260: Kick のページでは、ライブの Kick で覚えた顔(yt_kk_icons)を同じように読む
+      // v0.1.2302: Twitch は読めたあと、未キャッシュの顔だけライブと同じ公開取得に回す
       void Promise.resolve(chrome.storage.local.get(LIVE_ICONS_KEY)).then((bag) => {
         const v = bag?.[LIVE_ICONS_KEY];
         liveIcons = v && typeof v === 'object' ? /** @type {Record<string, unknown>} */ (v) : {};
+        twVodIconLookup.setIcons(liveIcons);
         if (isVodVideoWatchUrl(String(location.href || ''))) refresh();
       }, () => { /* 読めなければ今までどおり */ });
     } catch { /* 同上 */ }
@@ -136,6 +165,7 @@ function refresh() {
       if (area === 'local' && LIVE_ICONS_KEY && changes?.[LIVE_ICONS_KEY] && liveIcons) {
         const v = changes[LIVE_ICONS_KEY].newValue;
         liveIcons = v && typeof v === 'object' ? /** @type {Record<string, unknown>} */ (v) : null;
+        twVodIconLookup.setIcons(liveIcons);
         if (isVodVideoWatchUrl(String(location.href || ''))) refresh();
       }
       if (area !== 'local' || !changes?.[KEY_VOD_VIDEO_WATCH_CARD]) return;

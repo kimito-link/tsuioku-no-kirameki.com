@@ -48,7 +48,7 @@
   - `src/lib/ndgrViewBasePick.js`
 - **コメント重複除去(NDGR)** — 再送/再接続/relay overlap の重複を liveId+messageId の canonical key で排除
   - `src/lib/ndgrMessageDedupe.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 67</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 68</summary>
 
 - `extension-youtube/content-chat.js` — YouTube Live チャット欄 DOM の監視・コメント取得バンドル
 - `extension-youtube/src/background-nico-relay.js` — ニコ生版 extension/background.js の、会場とコメビュが頼る受け口の写し(手を加えない)。
@@ -114,6 +114,7 @@
 - `src/lib/storyGrowthChurn.js` — アイコングリッド(story growth)の「作り直し」を観測する純関数(v0.1.1208)。
 - `src/lib/swBackfillStaging.js` — Service Worker backfill の取り置きペイロードを扱う純関数群。
 - `src/lib/swBackfillTrigger.js` — SW backfill モード(実験)の起動判定純関数。
+- `src/lib/twitch/twUsersIconLookup.js` — Twitch の公開顔画像の取得（ライブと録画で同じ安全な口）。
 - `src/lib/userIdPreference.js` — コメント記録まわり: userId の「観測強度」（数字 ID を匿名系より優先する等）
 - `src/lib/youtube/ytChatParse.js` — YouTube Live チャット DOM 1要素の取得・正規化パーサー（純関数）
 - `tests/helpers/wiringTestSource.js` — wiringTestSource — wiring テストが「関数の本体」を、置き場所に依らず取得するための正本。
@@ -130,7 +131,7 @@
   - `src/lib/monotonicCommentCount.js`
 - **storage キー定義** — chrome.storage のキー名の正本(nls_comments_<lv> 等)
   - `src/lib/storageKeys.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 80</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 81</summary>
 
 - `extension-youtube/sidepanel.js` — ニコ生版 popup-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/src/pfEmoteStore.js` — Twitch/Kick の視聴ページ(content)で見た絵文字の「名前 → 画像」を storage に覚える。
@@ -204,6 +205,7 @@
 - `src/lib/userProfileLinkHtml.js` — 応援コメントの各種 HTML 出力（マーケティング HTML・HTML 保存レポート等）で、
 - `src/lib/userRooms.js` — 保存済みコメントを「ユーザー＝ルーム」に集計（純関数）
 - `src/lib/videoWatch/videoCommentDetail.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/youtube/fixtures/ytNextComments2026-11-30.js` — 2026-11-30 PC 実測(REOL ヒビカセ・ログインなし)の /youtubei/v1/next 応答を、記録用の値を消して縮めたもの。
 - `src/lib/youtube/ytChunkedRead.js` — 配信の記録を「少しずつ」読む(v0.1.1977)。
 - `src/lib/youtube/ytCrossVideoDuplicates.js` — 別の配信の記録に紛れ込んだコメントを見分ける純関数(片付け用)。
 - `src/lib/youtube/ytLeaderboardSig.js` — 0.1.1959: 公式ランキングの中身の指紋。中身が前回と同じなら storage に書き直さない。
@@ -366,7 +368,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 333</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 337</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -377,7 +379,9 @@
 - `extension-youtube/src/venue-nico-entry.js` — ニコ生版の会場モード(本物 venueBar.js の mountVenueStandalone)を YouTube の記録で動かす入口。
 - `extension-youtube/src/ytGiftToNico.js` — YouTube の有料の応援(スーパーチャット・スーパーステッカー・メンバー加入・メンバーシップギフト)を、
 - `extension-youtube/src/ytLocalAssetUrls.js` — YouTube の視聴ページの中の会場(content script)で、拡張の中の画像・音を
+- `extension-youtube/src/ytVenueCommentFeed.js` — 視聴ページの会場(venue-inline-entry.js)と、ページの世界の「コメントを全部読む」(ytCommentFeedPage.js)をつなぐ。
 - `extension-youtube/src/ytVenueOverlayPrep.js` — 会場(venue.html)を YouTube の視聴ページの上に重ねて開くときの下ごしらえ。
+- `extension-youtube/src/ytVenueStandaloneCommentFeed.js` — 別窓の会場(yt-venue.html?lv=疑似lv)の「コメントを全部読む」の行とボタン(v0.1.2304)。
 - `extension-youtube/src/ytVenueStandaloneSources.js` — 別窓の会場(yt-venue.html?lv=疑似lv)へ渡す、動画の席の材料と数字の帯の材料。
 - `extension-youtube/src/ytVenueVideoFallback.js` — 別窓の会場の真ん中(映像の枠)に置く、YouTube の埋め込みの代わり。
 - `extension-youtube/venue-inline.js` — ニコ生版の視聴ページの会場モード(venueBar.js 本物)+ YouTube の記録を読む入口のバンドル
@@ -680,6 +684,7 @@
 - `src/lib/venueYukkuriNamedCensus.js` — 「名前ありゆっくり顔」実害確定計器(診断先行アプローチ)。
 - `src/lib/verifiedAvatarRegistry.js` — 「推測URLだが**実際に画像が出た**」を覚えて、次から本物として扱う純関数群。
 - `src/lib/videoVenueGrid.js` — 会場モードの「動画のページ」だけに出す、席+吹き出しの並び(純関数・DOM なし・通信なし)。
+- `src/lib/videoWatch/videoCommentFeedBar.js` — 動画のコメントを「全部読む」ときの1行(会場・横の欄で同じ文)。純関数。
 - `src/lib/videoWatch/videoVenueKind.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/viewerCelebrationMatch.js` — 視聴者本人のギフト／広告システムコメント判定（ニコ生の表記揺れに耐える）。
 - `src/lib/watchCelebrationOverlay.js` — popup iframe から content script 経由で呼ぶ。
@@ -687,6 +692,7 @@
 - `src/lib/watchPageViewerProfile.js` — watch ページのサイトヘッダー付近からログイン中ユーザーのアイコン・表示名を推定。
 - `src/lib/watchPopupCelebrationGuard.js` — popup 再描画時の応援演出ガード（純関数）。
 - `src/lib/yieldToBrowserPaint.js` — 【層】L0 判定層(依存ゼロ・chrome.* 非依存)
+- `src/lib/youtube/ytCommentNextPage.js` — YouTube のコメントの続き(/youtubei/v1/next の応答)を、横の欄・会場が使う1行の形にする純関数。
 - `src/lib/youtube/ytFullRefreshInterval.js` — YouTube 系の横の欄・会場が「記録を全件読み直す」間隔(v0.1.1969)。
 - `src/lib/youtube/ytGiftOnlyRow.js` — ふわっち・SHOWROOM・ミクチャのギフトは、記録ではコメントの行(本文=ギフトの名前)としても残る。
 - `src/lib/youtube/ytLaneAssign.js` — YouTube Live コメントの 3 レーン（りんく・こん太・たぬ姉）振り分け・集計（純関数）
@@ -1288,7 +1294,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 401</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 403</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1657,6 +1663,8 @@
 - `src/lib/youtube/ytActiveVideoId.js` — 「いま見ている配信」(yt_active_video_id) を書いてよいか。
 - `src/lib/youtube/ytChatContinuationVideoId.js` — チャット欄(/live_chat?continuation=…)の URL から、そのチャットが「どの配信のものか」を読む純関数。
 - `src/lib/youtube/ytChatInputBlock.js` — YouTube のチャット欄に入力欄が無いとき、その理由を見分ける(content-chat-entry の「ここから発言」用)。
+- `src/lib/youtube/ytCommentFeedPage.js` — YouTube のページの世界で、動画のコメントを全部読むための部品(v0.1.2303)。
+- `src/lib/youtube/ytCommentFeedStore.js` — 隔離された世界(content script)で、YouTube 動画のコメントを全部ためておく入れ物。
 - `src/lib/youtube/ytCommentScanGate.js` — v0.1.2249: YouTube 動画のコメント欄の読み直し(既存の 5 秒ごとの sendMeta)を、変わっていないときは省く。
 - `src/lib/youtube/ytCommentSendReason.js` — YouTube のチャットへ送れなかった理由コード(content-chat-entry が返す)を日本語にする。
 - `src/lib/youtube/ytLiveRowOrder.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1699,11 +1707,11 @@
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
 ### 💾 記録件数 (5版)
+- `v0.1.2305` 2026-11-30 — YouTubeのショート動画で、再生数とコメントの案内を直す
 - `v0.1.2298` 2026-11-30 — チャットのリプレイがある動画でも、コメントの席を出す
 - `v0.1.2295` 2026-11-30 — 分析レポートに時間帯ごとの空気の変化を出す
 - `v0.1.2289` 2026-11-30 — 動画レポートとニコ動入口・お茶爆を出す
 - `v0.1.2288` 2026-11-30 — タイムシフトの本文と気持ちを振り返る
-- `v0.1.2282` 2026-11-29 — ツイキャスの録画とKickの録画で、本文と返信先を読む
 
 ### 📥 コメント取得 (4版)
 - `v0.1.2292` 2026-11-30 — ツイキャスの録画のアイテムの数を直し、レポートを開く
@@ -1715,6 +1723,11 @@
 - `v0.1.2294` 2026-11-30 — 場の空気バランスをレポート・横の欄・会場に出す
 
 ### 🏟 会場・席 (14版)
+- `v0.1.2305` 2026-11-30 — YouTubeのショート動画で、再生数とコメントの案内を直す
+- `v0.1.2304` 2026-11-30 — 別窓の会場でも、コメントを全部読めるように
+- `v0.1.2303` 2026-11-30 — YouTube の動画のコメントを全部読めるように
+- `v0.1.2302` 2026-11-30 — Twitchの録画でも、初めて見る人の顔を出す
+- `v0.1.2301` 2026-11-30 — 動画の横欄で、来てくれた人の顔を先に出す
 - `v0.1.2300` 2026-11-30 — 会場の段と応援レーンで、一度並んだ順を動かさない
 - `v0.1.2299` 2026-11-30 — 会場の席で、新しく来た人が途中に入らないように
 - `v0.1.2298` 2026-11-30 — チャットのリプレイがある動画でも、コメントの席を出す
@@ -1724,17 +1737,12 @@
 - `v0.1.2289` 2026-11-30 — 動画レポートとニコ動入口・お茶爆を出す
 - `v0.1.2288` 2026-11-30 — タイムシフトの本文と気持ちを振り返る
 - `v0.1.2285` 2026-11-30 — 録画の公式指標と入口を広げる
-- `v0.1.2284` 2026-11-30 — ニコ動のいいねとマイリストを出す
-- `v0.1.2283` 2026-11-29 — YouTubeの高評価とハイプポイントを出す
-- `v0.1.2282` 2026-11-29 — ツイキャスの録画とKickの録画で、本文と返信先を読む
-- `v0.1.2281` 2026-11-29 — 録画の凡例と人数差を直す
-- `v0.1.2280` 2026-11-29 — Twitchの録画をYouTube動画にそろえる
 
 ### 🎈 吹き出し (2版)
+- `v0.1.2301` 2026-11-30 — 動画の横欄で、来てくれた人の顔を先に出す
 - `v0.1.2296` 2026-11-30 — YouTube の動画で本文と気持ちの色を出す
-- `v0.1.2282` 2026-11-29 — ツイキャスの録画とKickの録画で、本文と返信先を読む
 
-### 🎁 ギフト (8版)
+### 🎁 ギフト (7版)
 - `v0.1.2300` 2026-11-30 — 会場の段と応援レーンで、一度並んだ順を動かさない
 - `v0.1.2297` 2026-11-30 — 来てくれた人の顔を動かさず、おへんじ待ちに
 - `v0.1.2292` 2026-11-30 — ツイキャスの録画のアイテムの数を直し、レポートを開く
@@ -1742,7 +1750,6 @@
 - `v0.1.2289` 2026-11-30 — 動画レポートとニコ動入口・お茶爆を出す
 - `v0.1.2288` 2026-11-30 — タイムシフトの本文と気持ちを振り返る
 - `v0.1.2285` 2026-11-30 — 録画の公式指標と入口を広げる
-- `v0.1.2280` 2026-11-29 — Twitchの録画をYouTube動画にそろえる
 
 ### 🪟 応援レーン・タイル (2版)
 - `v0.1.2300` 2026-11-30 — 会場の段と応援レーンで、一度並んだ順を動かさない
@@ -1751,7 +1758,8 @@
 ### 🗺 地図・ドキュメント (1版)
 - `v0.1.2294` 2026-11-30 — 場の空気バランスをレポート・横の欄・会場に出す
 
-### ⚡ 描画・性能 (1版)
+### ⚡ 描画・性能 (2版)
+- `v0.1.2303` 2026-11-30 — YouTube の動画のコメントを全部読めるように
 - `v0.1.2294` 2026-11-30 — 場の空気バランスをレポート・横の欄・会場に出す
 
 ### その他 (3版)

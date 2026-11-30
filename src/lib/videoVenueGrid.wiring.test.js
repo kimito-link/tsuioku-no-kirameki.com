@@ -28,8 +28,10 @@ describe('video venue grid wiring (v0.1.2270・ライブの会場は変えない
 
   it('the YouTube/VOD venue passes a board reader that only returns video cards', () => {
     expect(ytEntry).toMatch(/getVideoBoard: videoBoardSource/);
-    expect(ytEntry).toMatch(/card\.kind !== 'video'/);
-    expect(ytEntry).toMatch(/card\.behavior\.contentKind === 'video'/);
+    expect(ytEntry).toMatch(/videoBoardFromWatchCard/);
+    const boardSrc = read('./youtube/ytVenueStandaloneVideo.js');
+    expect(boardSrc).toMatch(/card\.kind !== 'video'/);
+    expect(boardSrc).toMatch(/card\.behavior && card\.behavior\.contentKind === 'video'/);
   });
 
   it('no new timers or observers in the grid block', () => {

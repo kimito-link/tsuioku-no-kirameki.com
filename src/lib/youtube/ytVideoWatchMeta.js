@@ -9,6 +9,7 @@
  */
 
 import { countUnreadReplies, parseYtReplyCountLabel } from './ytReplyCount.js';
+import { parseCompactMetricCount } from '../videoWatch/videoOfficialMetricsExtras.js';
 
 const VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 const UC_RE = /^UC[A-Za-z0-9_-]{22}$/;
@@ -148,6 +149,30 @@ export function viewCountInInnertube(data, wantId) {
   /** @type {{ n: number }} */
   const budget = { n: 0 };
   return walkViewCount(data, '', want, budget, 0);
+}
+
+/**
+ * プレーヤー応答の videoDetails.viewCount（すでに videoId が照合済みのとき）。
+ * videoViewCountRenderer が無い Shorts など向け。総再生の整数だけを返す。
+ * @param {any} player
+ * @param {string} wantId
+ * @returns {number | null}
+ */
+export function viewCountFromPlayerVideoDetails(player, wantId) {
+  const vd = player && typeof player === 'object' ? player.videoDetails : null;
+  if (!vd || typeof vd !== 'object') return null;
+  const vid = String(vd.videoId || '');
+  const want = isVideoId(wantId) ? wantId : '';
+  if (want && vid && vid !== want) return null;
+  const raw = vd.viewCount;
+  const n =
+    typeof raw === 'number'
+      ? raw
+      : typeof raw === 'string' && /^\d+$/.test(raw.trim())
+        ? Number(raw.trim())
+        : NaN;
+  if (!Number.isFinite(n) || n < 0 || n > 50_000_000_000) return null;
+  return Math.floor(n);
 }
 
 /**
@@ -1183,6 +1208,73 @@ export function ytCommentCountFromDom(root) {
     const n = Number(String(m[1]).replace(/,/g, ''));
     if (Number.isFinite(n) && n >= 0 && n <= 50_000_000) return Math.floor(n);
   }
+  return ytShortsCommentCountFromDom(root);
+}
+
+const YT_SHORTS_COMMENT_BUTTON_SEL = [
+  'ytd-reel-player-overlay-renderer #comments-button',
+  'ytd-reel-video-renderer[is-active] #comments-button',
+  'ytd-shorts #comments-button',
+  '#shorts-container #comments-button',
+  '#shorts-inner-container #comments-button',
+].join(', ');
+
+/**
+ * Shorts 右のコメントボタン（#comments-button）に既に出ている公式の件数。
+ * いいねボタンの数は見ない。取れなければ null（0 を作らない）。
+ * @param {ParentNode | null | undefined} root
+ * @returns {number | null}
+ */
+export function ytShortsCommentCountFromDom(root) {
+  if (!root) return null;
+  /** @type {Element[]} */
+  const buttons = [];
+  collectQueryAll(root, YT_SHORTS_COMMENT_BUTTON_SEL, buttons, 1);
+  if (typeof root.querySelectorAll === 'function') {
+    /** @type {ArrayLike<Element>} */
+    let scopes = [];
+    try {
+      scopes = root.querySelectorAll(
+        'ytd-reel-player-overlay-renderer, ytd-reel-video-renderer[is-active], ytd-shorts, #shorts-container, #shorts-inner-container',
+      );
+    } catch {
+      scopes = [];
+    }
+    for (let i = 0; i < scopes.length; i += 1) collectQueryAll(scopes[i], '#comments-button', buttons, 1);
+  }
+  const seen = new Set();
+  for (let i = 0; i < buttons.length; i += 1) {
+    const el = buttons[i];
+    if (!el || seen.has(el)) continue;
+    seen.add(el);
+    const n = commentCountFromShortsCommentButton(el);
+    if (n != null) return n;
+  }
+  return null;
+}
+
+/** @param {Element} el @returns {number | null} */
+function commentCountFromShortsCommentButton(el) {
+  const id = String(el.id || el.getAttribute?.('id') || '').toLowerCase();
+  if (id && id !== 'comments-button') return null;
+  const aria = String(el.getAttribute?.('aria-label') || el.getAttribute?.('title') || '');
+  if (/高評価|いいね|(^|[^a-z])likes?\b/i.test(aria) && !/コメント|comments?/i.test(aria)) return null;
+  const labeled =
+    aria.match(/([0-9][0-9,]*(?:\.[0-9]+)?)\s*(万|億|[kmb])?\s*件のコメント/i)
+    || aria.match(/コメント\s*([0-9][0-9,]*(?:\.[0-9]+)?)\s*(万|億|[kmb])?\s*件?/i)
+    || aria.match(/([0-9][0-9,]*(?:\.[0-9]+)?)\s*(万|億|[kmb])?\s*comments?/i)
+    || aria.match(/comments?\s*([0-9][0-9,]*(?:\.[0-9]+)?)\s*(万|億|[kmb])?/i);
+  if (labeled) {
+    const n = parseCompactMetricCount(`${labeled[1]}${labeled[2] || ''}`);
+    if (n != null && n <= 50_000_000) return n;
+  }
+  const text = String(el.textContent || '').replace(/\s+/g, ' ').trim();
+  const direct = parseCompactMetricCount(text);
+  if (direct != null && direct <= 50_000_000) return direct;
+  const token = text.match(/([0-9][0-9,]*(?:\.[0-9]+)?\s*(?:万|億|[kmb])?)/i);
+  if (!token) return null;
+  const n = parseCompactMetricCount(token[1]);
+  if (n != null && n <= 50_000_000) return n;
   return null;
 }
 

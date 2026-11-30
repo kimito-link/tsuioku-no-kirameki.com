@@ -1,0 +1,232 @@
+// ytCommentFeedPage.js — YouTube のページの世界で、動画のコメントを全部読むための部品(v0.1.2303)。
+// りんく 11-30「ユーザーはすべてのこめんとがみたいはず」・選択「横読み+全部読むボタン」・「遅滞ロードは？」。
+// 計画: council/yt-all-comments-PLAN.md。
+//
+// 2 つの仕事だけ:
+//  1. 横読み: YouTube 自身がコメントの続きを取りに行った応答(/youtubei/v1/next)を読み、隔離された世界へ渡す。
+//     通信は増えない(ytPageViewerReader.js の既存の fetch/XHR フックから呼ばれる)。
+//  2. 続きを読む: 隔離された世界から合図(人が会場を下まで送った=more・「全部読む」ボタン=all・止める=stop)が来たときだけ、
+//     YouTube と同じ続きの要求を 1 ページ(20 件)ずつ送る。
+//     決まり: ログインなし扱い(credentials:'omit'・アカウントに結びつけない)/前の要求が終わるまで次を送らない/
+//     all は 2 秒あける/429 か 2 回続けて失敗で止める/別の動画へ移ったら止める/続きが無くなれば終わり/1 動画 20,000 件まで。
+//     ★開いただけでは何も送らない(合図が来たときだけ)。
+import { parseYtCommentNextPage, ytFirstCommentTokenFromInitialData } from './ytCommentNextPage.js';
+import { YT_COMMENT_FEED_MAX, YT_COMMENT_FEED_MSG } from './ytCommentFeedStore.js';
+
+/** all のときの間隔(人が下へ送る速さより遅い) */
+export const YT_COMMENT_FEED_GAP_MS = 2000;
+/** 失敗のあと 1 回だけやり直すまでの間隔 */
+export const YT_COMMENT_FEED_RETRY_MS = 5000;
+
+/**
+ * @param {{
+ *   fetchFn: (url: string, init: any) => Promise<any>,
+ *   getVideoId: () => string,
+ *   getInitialData: () => any,
+ *   getContext: () => any,
+ *   post: (msg: any) => void,
+ *   setTimeoutFn?: (fn: () => void, ms: number) => any,
+ *   clearTimeoutFn?: (id: any) => void,
+ *   now?: () => number,
+ *   max?: number,
+ * }} deps
+ */
+export function createYtCommentFeedPage(deps) {
+  const setT = deps.setTimeoutFn || ((fn, ms) => setTimeout(fn, ms));
+  const clearT = deps.clearTimeoutFn || ((id) => clearTimeout(id));
+  const now = deps.now || (() => Date.now());
+  const max = Number.isFinite(Number(deps.max)) ? Number(deps.max) : YT_COMMENT_FEED_MAX;
+
+  let vid = '';
+  let token = '';
+  let ownStarted = false;
+  let inFlight = false;
+  let mode = '';
+  let errors = 0;
+  let loaded = 0;
+  /** @type {number | null} */
+  let total = null;
+  let done = false;
+  let error = '';
+  /** @type {any} */
+  let timer = null;
+  let gen = 0;
+
+  const resetFor = (/** @type {string} */ v) => {
+    if (timer != null) clearT(timer);
+    timer = null;
+    vid = v;
+    token = '';
+    ownStarted = false;
+    inFlight = false;
+    mode = '';
+    errors = 0;
+    loaded = 0;
+    total = null;
+    done = false;
+    error = '';
+    gen += 1;
+  };
+  const sync = () => {
+    const v = String(deps.getVideoId() || '');
+    if (v !== vid) resetFor(v);
+    return v;
+  };
+  const stateOf = () => ({ loading: inFlight || (mode === 'all' && !done && !error), mode, done, error, hasMore: !!token && !done });
+  const post = (/** @type {any[]} */ comments) => {
+    if (!vid) return;
+    try {
+      deps.post({ source: YT_COMMENT_FEED_MSG, videoId: vid, comments, total, state: stateOf() });
+    } catch {
+      /* 渡せなくてもページは止めない */
+    }
+  };
+
+  /** @param {{ isComments: boolean, comments: any[], nextToken: string, total: number | null, isReplies: boolean }} page @param {boolean} own */
+  const takePage = (page, own) => {
+    if (page.total != null) total = page.total;
+    const room = Math.max(0, max - loaded);
+    const comments = page.comments.slice(0, room);
+    loaded += comments.length;
+    if (!page.isReplies) {
+      if (own || !ownStarted) token = page.nextToken || '';
+      if (own && !page.nextToken) done = true;
+    }
+    if (loaded >= max) {
+      done = true;
+      mode = '';
+    }
+    return comments;
+  };
+
+  const step = () => {
+    timer = null;
+    const v = sync();
+    if (!v || !mode || inFlight || done) return;
+    if (!token && !ownStarted && loaded === 0) token = ytFirstCommentTokenFromInitialData(deps.getInitialData());
+    if (!token) {
+      // 続きが無い(コメントが無い・閉じている・形が変わって探せない)。正直に「これ以上ありません」
+      done = true;
+      mode = '';
+      post([]);
+      return;
+    }
+    const myGen = gen;
+    inFlight = true;
+    post([]);
+    const ctx = deps.getContext();
+    const client = ctx && typeof ctx === 'object' && ctx.client && typeof ctx.client === 'object' ? ctx.client : null;
+    if (!client) {
+      inFlight = false;
+      error = 'no-context';
+      mode = '';
+      post([]);
+      return;
+    }
+    const body = JSON.stringify({ context: { client }, continuation: token });
+    const fail = (/** @type {string} */ why) => {
+      if (myGen !== gen || String(deps.getVideoId() || '') !== vid) return;
+      inFlight = false;
+      errors += 1;
+      if (why === 'busy' || errors >= 2) {
+        error = why === 'busy' ? 'busy' : 'failed';
+        mode = '';
+        post([]);
+        return;
+      }
+      post([]);
+      if (mode) timer = setT(step, YT_COMMENT_FEED_RETRY_MS);
+    };
+    let p;
+    try {
+      p = Promise.resolve(deps.fetchFn('/youtubei/v1/next?prettyPrint=false', {
+        method: 'POST',
+        credentials: 'omit',
+        headers: { 'content-type': 'application/json' },
+        body,
+      }));
+    } catch {
+      fail('failed');
+      return;
+    }
+    const stale = () => {
+      if (myGen !== gen) return true;
+      if (String(deps.getVideoId() || '') !== vid) {
+        sync(); // 別の動画へ移った: 読みかけを捨てる
+        return true;
+      }
+      return false;
+    };
+    p.then((res) => {
+      if (stale()) return null;
+      if (!res || res.status === 429) {
+        fail('busy');
+        return null;
+      }
+      if (!res.ok) {
+        fail('failed');
+        return null;
+      }
+      return res.json().then((/** @type {any} */ data) => {
+        if (stale()) return;
+        const page = parseYtCommentNextPage(data, { nowMs: now() });
+        if (!page.isComments) {
+          fail('failed');
+          return;
+        }
+        inFlight = false;
+        errors = 0;
+        error = '';
+        ownStarted = true;
+        const comments = takePage(page, true);
+        if (mode === 'more') mode = '';
+        post(comments);
+        if (mode === 'all' && token && !done) timer = setT(step, YT_COMMENT_FEED_GAP_MS);
+      });
+    }).catch(() => fail('failed'));
+  };
+
+  return {
+    /** YouTube 自身の /next の応答(横読み)。コメントでなければ何もしない。 @param {any} data */
+    onNextResponse(data) {
+      try {
+        if (!sync()) return;
+        const page = parseYtCommentNextPage(data, { nowMs: now() });
+        if (!page.isComments) return;
+        const comments = takePage(page, false);
+        post(comments);
+      } catch {
+        /* 読めない応答は捨てる(ページは止めない) */
+      }
+    },
+    /** 隔離された世界からの合図 '<more|all|stop>:<videoId>' @param {unknown} detail */
+    onSignal(detail) {
+      const m = String(detail || '').match(/^(more|all|stop):([A-Za-z0-9_-]{11})$/);
+      if (!m) return;
+      const v = sync();
+      if (!v || m[2] !== v) return;
+      if (m[1] === 'stop') {
+        mode = '';
+        if (timer != null) clearT(timer);
+        timer = null;
+        post([]);
+        return;
+      }
+      if (done) {
+        post([]);
+        return;
+      }
+      if (m[1] === 'all') mode = 'all';
+      else if (mode !== 'all') mode = 'more';
+      error = '';
+      errors = 0;
+      if (!inFlight && timer == null) step();
+    },
+    /** 別の動画へ移った(読みかけを止める) */
+    onNavigate() {
+      resetFor('');
+    },
+    /** 計器・テスト用 */
+    snapshot: () => ({ vid, token, ownStarted, inFlight, mode, errors, loaded, total, done, error }),
+  };
+}

@@ -12,12 +12,14 @@ import {
   formatEstimatedViewerSpendDisplay,
   formatStreamerTakeHomeDisplay,
 } from '../estimatedViewerSpend.js';
-import { attachRepliesToPeople, buildViewerBehaviorBoard, viewerBehaviorBoardInnerHtml } from '../viewerBehavior.js';
+import { attachRepliesToPeople, buildViewerBehaviorBoard, viewerBehaviorBoardInnerHtml, VIEWER_BEHAVIOR_GRID_CAP } from '../viewerBehavior.js';
 import { matchVideoCommentersToLive, tallyVisibleSuperThanks, ytUnreadReplyCount } from './ytVideoWatchMeta.js';
 import { attachVideoCommentsToPeople } from '../videoWatch/videoCommentDetail.js';
 import { normalizeVideoFacts, videoFactsLineHtml } from '../videoWatch/videoFacts.js';
 import { videoCommentRowsForStore } from '../videoWatch/videoCommentRows.js';
 import { buildNicoVideoVenue, nicoVideoVenueInnerHtml } from '../niconico/nicoVideoVenueHtml.js';
+import { videoGridEmptyHint, VIDEO_GRID_EMPTY_HINT_SHORTS } from '../videoVenueGrid.js';
+import { videoCommentFeedLine } from '../videoWatch/videoCommentFeedBar.js';
 
 /** カードの見出し */
 export const YT_VIDEO_WATCH_CARD_TITLE = 'この動画のデータ';
@@ -36,6 +38,7 @@ export const YT_VIDEO_WATCH_CARD_TITLE = 'この動画のデータ';
  *   matchedCount: number,
  *   matchSummary: string,
  *   unreadReplies: number,
+ *   feedText?: string,
  *   matchedNames: string[],
  *   superThanksCount: number,
  *   spend: ReturnType<typeof formatEstimatedViewerSpendDisplay> | null,
@@ -44,6 +47,9 @@ export const YT_VIDEO_WATCH_CARD_TITLE = 'この動画のデータ';
  *   venue?: any,
  *   videoRows?: any[],
  *   facts?: { commentTotal: number | null, publishedText: string, lengthText: string },
+ *   sourceUrl?: string,
+ *   isShorts?: boolean,
+ *   emptyHint?: string,
  * }} YtVideoWatchCardModel
  */
 
@@ -59,12 +65,18 @@ export const YT_VIDEO_WATCH_CARD_TITLE = 'この動画のデータ';
  *   takeHome?: any,
  *   videoComments?: readonly any[],
  *   facts?: { commentTotal?: unknown, publishDate?: unknown, length?: unknown },
+ *   commentFeed?: any,
  *   nowMs?: number,
+ *   sourceUrl?: string,
+ *   isShorts?: boolean,
  * }} input
  * @returns {YtVideoWatchCardModel}
  */
 export function buildYtVideoWatchCardModel(input) {
   const src = input && typeof input === 'object' ? input : {};
+  const sourceUrl = String(src.sourceUrl || '').trim();
+  const isShorts = src.isShorts === true;
+  const emptyHint = videoGridEmptyHint({ sourceUrl, isShorts });
   // v0.1.2241: 読めなかった(null)を 0 回にしない(Number(null) は 0)
   const viewCount = src.viewCount != null && String(src.viewCount) !== '' && Number.isFinite(Number(src.viewCount)) && Number(src.viewCount) >= 0
     ? Math.floor(Number(src.viewCount))
@@ -92,7 +104,7 @@ export function buildYtVideoWatchCardModel(input) {
   const videoAuthorCount = Math.max(overlap.videoAuthorCount, shownAuthorIds.size);
   let matchSummary = '';
   if (videoAuthorCount === 0) {
-    matchSummary = 'コメント欄が読み込まれると、ここに書いた人が並びます。';
+    matchSummary = emptyHint;
   } else if (streamCount === 0) {
     matchSummary = `いま見えているコメントの投稿者は ${videoAuthorCount.toLocaleString('ja-JP')} 人です。`;
   } else if (overlap.matchedCount === 0) {
@@ -131,6 +143,9 @@ export function buildYtVideoWatchCardModel(input) {
   // v0.1.2263: サムネイルを押したときに出す「この動画で書いたこと」(本文・いいね・返信)。ページの行だけ・作らない。
   const peopleWithComments = attachVideoCommentsToPeople(visiblePeople, src.videoComments);
   const behavior = buildViewerBehaviorBoard({
+    // v0.1.2303: コメントを全部読んだときは全員を札に載せる(会場・横の欄は見える分だけ描く=遅延ロード)。
+    //   今までどおり画面の分だけのときは 80 人のまま(VIEWER_BEHAVIOR_GRID_CAP)。
+    ...(peopleWithComments.length > VIEWER_BEHAVIOR_GRID_CAP ? { cap: peopleWithComments.length } : {}),
     visiblePeople: peopleWithComments,
     historyById: livePeople,
     historyReady: streamCount > 0 || histCount > 0,
@@ -145,6 +160,9 @@ export function buildYtVideoWatchCardModel(input) {
   return {
     videoId: String(src.videoId || '').trim(),
     kind: 'video',
+    sourceUrl,
+    isShorts: isShorts || emptyHint === VIDEO_GRID_EMPTY_HINT_SHORTS,
+    emptyHint,
     title: String(src.title || '').replace(/\s+/g, ' ').trim(),
     viewCount,
     viewCountText: viewCount == null ? '—' : `${viewCount.toLocaleString('ja-JP')} 回`,
@@ -156,6 +174,8 @@ export function buildYtVideoWatchCardModel(input) {
     matchSummary,
     // v0.1.2269: たたまれた返信のうち、まだ読めていない数(0 なら行を出さない)
     unreadReplies: ytUnreadReplyCount(src.videoComments),
+    // v0.1.2303: コメントを全部読んでいるとき「全 N 件のうち M 件を読み込みました」(数は作らない・読み込んだ行の数)
+    feedText: src.commentFeed ? String(videoCommentFeedLine(src.commentFeed)?.text || '') : '',
     matchedNames,
     superThanksCount: thanks.count,
     spend,
@@ -214,6 +234,7 @@ export function ytVideoWatchCardInnerHtml(model) {
     videoFactsLineHtml(model.facts) +
     (model.recordedSummary ? `<p class="nlsb-video-watch-card__recorded">${esc(model.recordedSummary)}</p>` : '') +
     (model.matchSummary ? `<p class="nlsb-video-watch-card__match">${esc(model.matchSummary)}</p>` : '') +
+    (model.feedText ? `<p class="nlsb-video-watch-card__feed">${esc(model.feedText)}</p>` : '') +
     (Number(model.unreadReplies) > 0 ? `<p class="nlsb-video-watch-card__unread" data-unread-replies="${esc(Math.floor(Number(model.unreadReplies)))}">たたまれた返信 ${esc(Math.floor(Number(model.unreadReplies)).toLocaleString('ja-JP'))} 件は未読み込み。開くと読み込みます</p>` : '') +
     names +
     thanks.join('') +
