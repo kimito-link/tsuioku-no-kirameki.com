@@ -18,6 +18,7 @@ import { attachVideoCommentsToPeople } from '../videoWatch/videoCommentDetail.js
 import { normalizeVideoFacts, videoFactsLineHtml } from '../videoWatch/videoFacts.js';
 import { videoCommentRowsForStore } from '../videoWatch/videoCommentRows.js';
 import { buildNicoVideoVenue, nicoVideoVenueInnerHtml } from '../niconico/nicoVideoVenueHtml.js';
+import { videoGridEmptyHint, VIDEO_GRID_EMPTY_HINT_SHORTS } from '../videoVenueGrid.js';
 
 /** カードの見出し */
 export const YT_VIDEO_WATCH_CARD_TITLE = 'この動画のデータ';
@@ -44,6 +45,9 @@ export const YT_VIDEO_WATCH_CARD_TITLE = 'この動画のデータ';
  *   venue?: any,
  *   videoRows?: any[],
  *   facts?: { commentTotal: number | null, publishedText: string, lengthText: string },
+ *   sourceUrl?: string,
+ *   isShorts?: boolean,
+ *   emptyHint?: string,
  * }} YtVideoWatchCardModel
  */
 
@@ -60,11 +64,16 @@ export const YT_VIDEO_WATCH_CARD_TITLE = 'この動画のデータ';
  *   videoComments?: readonly any[],
  *   facts?: { commentTotal?: unknown, publishDate?: unknown, length?: unknown },
  *   nowMs?: number,
+ *   sourceUrl?: string,
+ *   isShorts?: boolean,
  * }} input
  * @returns {YtVideoWatchCardModel}
  */
 export function buildYtVideoWatchCardModel(input) {
   const src = input && typeof input === 'object' ? input : {};
+  const sourceUrl = String(src.sourceUrl || '').trim();
+  const isShorts = src.isShorts === true;
+  const emptyHint = videoGridEmptyHint({ sourceUrl, isShorts });
   // v0.1.2241: 読めなかった(null)を 0 回にしない(Number(null) は 0)
   const viewCount = src.viewCount != null && String(src.viewCount) !== '' && Number.isFinite(Number(src.viewCount)) && Number(src.viewCount) >= 0
     ? Math.floor(Number(src.viewCount))
@@ -92,7 +101,7 @@ export function buildYtVideoWatchCardModel(input) {
   const videoAuthorCount = Math.max(overlap.videoAuthorCount, shownAuthorIds.size);
   let matchSummary = '';
   if (videoAuthorCount === 0) {
-    matchSummary = 'コメント欄が読み込まれると、ここに書いた人が並びます。';
+    matchSummary = emptyHint;
   } else if (streamCount === 0) {
     matchSummary = `いま見えているコメントの投稿者は ${videoAuthorCount.toLocaleString('ja-JP')} 人です。`;
   } else if (overlap.matchedCount === 0) {
@@ -145,6 +154,9 @@ export function buildYtVideoWatchCardModel(input) {
   return {
     videoId: String(src.videoId || '').trim(),
     kind: 'video',
+    sourceUrl,
+    isShorts: isShorts || emptyHint === VIDEO_GRID_EMPTY_HINT_SHORTS,
+    emptyHint,
     title: String(src.title || '').replace(/\s+/g, ' ').trim(),
     viewCount,
     viewCountText: viewCount == null ? '—' : `${viewCount.toLocaleString('ja-JP')} 回`,

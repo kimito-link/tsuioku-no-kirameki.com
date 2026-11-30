@@ -10,6 +10,52 @@ export const YT_COMMENT_PHOTO_EVENT = 'nl-yt-tag-comment-photos';
 export const YT_COMMENT_PHOTO_ATTR = 'data-nl-author-photo';
 const SHADOW_SEL =
   'ytd-comment-view-model #author-thumbnail yt-img-shadow, ytd-comment-renderer #author-thumbnail yt-img-shadow';
+const COMMENT_VM_SEL = 'ytd-comment-view-model, ytd-comment-renderer';
+const COMMENT_SCOPE_SEL = 'ytd-reel-video-renderer, ytd-engagement-panel-section-list-renderer, ytd-shorts, #shorts-container, #comments, ytd-comments';
+
+/**
+ * 1段の shadowRoot まで見て sel に合う要素を集める（監視は増やさない。合図のときだけ読む）。
+ * @param {ParentNode|null|undefined} root
+ * @param {string} sel
+ * @param {Element[]} out
+ * @param {number} shadowLeft
+ */
+function collectQueryAll(root, sel, out, shadowLeft) {
+  if (!root) return;
+  if (typeof root.querySelectorAll === 'function') {
+    try {
+      const list = root.querySelectorAll(sel);
+      for (let i = 0; i < list.length; i += 1) out.push(list[i]);
+    } catch {
+      /* 読めない selector は飛ばす */
+    }
+  }
+  const sr = /** @type {any} */ (root).shadowRoot;
+  if (sr && shadowLeft > 0) collectQueryAll(sr, sel, out, shadowLeft - 1);
+}
+
+/** @param {Document} doc @param {string} sel @returns {Element[]} */
+function collectScoped(doc, sel) {
+  /** @type {Element[]} */
+  const out = [];
+  collectQueryAll(doc, sel, out, 1);
+  if (typeof doc.querySelectorAll !== 'function') return [...new Set(out)];
+  /** @type {ArrayLike<Element>} */
+  let scopes = [];
+  try { scopes = doc.querySelectorAll(COMMENT_SCOPE_SEL); } catch { scopes = []; }
+  for (let i = 0; i < scopes.length; i += 1) collectQueryAll(scopes[i], sel, out, 1);
+  return [...new Set(out)];
+}
+
+/** @param {Document} doc @returns {Element[]} */
+function collectCommentPhotoShadows(doc) {
+  const out = collectScoped(doc, SHADOW_SEL);
+  const vms = collectScoped(doc, COMMENT_VM_SEL);
+  for (let i = 0; i < vms.length; i += 1) {
+    collectQueryAll(vms[i], '#author-thumbnail yt-img-shadow, yt-img-shadow', out, 1);
+  }
+  return [...new Set(out)];
+}
 
 /** @param {any} shadow @returns {string} */
 export function ytImgShadowThumbnailUrl(shadow) {
@@ -33,7 +79,7 @@ export function tagYtCommentPhotos(doc) {
   if (!doc || typeof doc.querySelectorAll !== 'function') return 0;
   let n = 0;
   try {
-    const list = doc.querySelectorAll(SHADOW_SEL);
+    const list = collectCommentPhotoShadows(doc);
     for (let i = 0; i < list.length; i += 1) {
       const el = list[i];
       const url = ytImgShadowThumbnailUrl(el);
@@ -65,7 +111,7 @@ const ENTITY_MAX = 200;
 export function tagYtCommentEntities(doc) {
   if (!doc || typeof doc.querySelectorAll !== 'function') return 0;
   try {
-    const list = doc.querySelectorAll('ytd-comment-view-model');
+    const list = collectScoped(doc, 'ytd-comment-view-model');
     /** @type {any[]} */
     const out = [];
     for (let i = 0; i < list.length && out.length < ENTITY_MAX; i += 1) {

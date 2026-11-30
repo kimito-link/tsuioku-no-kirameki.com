@@ -4,7 +4,7 @@
 //   材料は呼び出し元(YouTube 版の venue-inline-entry)が渡す動画のボード(横の欄と同じ・新しい取得なし)。
 //   読むのは会場の既存の見回り(pollSpeech → paintStatStrip)に相乗りし、5秒に1回まで。
 //   ★新しいタイマー・Observer・通信は作らない。ライブの会場(getVideoBoard を渡さない・種類が live)は何も変えない。
-import { buildVideoVenueGridModel, pickVideoGridJumpTarget, VIDEO_GRID_LEGEND, VIDEO_GRID_EMPTY_HINT } from '../lib/videoVenueGrid.js';
+import { buildVideoVenueGridModel, pickVideoGridJumpTarget, VIDEO_GRID_LEGEND, videoGridEmptyHint } from '../lib/videoVenueGrid.js';
 import { isVideoVenueContentKind } from '../lib/videoWatch/videoVenueKind.js';
 import { KEY_YT_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD } from '../lib/storageKeys.js';
 
@@ -178,7 +178,7 @@ export function createVenueVideoGrid(deps) {
     const tiles = deps.seatsHost?.querySelectorAll?.('.nlsb-venue-lane-stack:not(.nlsb-vgrid) .nl-story-userlane-cell');
     return !!(tiles && tiles.length);
   };
-  const paintEmptyVideoGrid = () => {
+  const paintEmptyVideoGrid = (/** @type {{ emptyHint?: unknown, sourceUrl?: unknown, isShorts?: unknown } | null | undefined} */ board) => {
     videoGridSig = 'empty';
     videoGridSeatCount = 0;
     videoGridJumpKey = '';
@@ -186,7 +186,12 @@ export function createVenueVideoGrid(deps) {
     videoGridBody.replaceChildren();
     videoGridMood.replaceChildren();
     videoGridMood.hidden = true;
-    videoGridCaption.replaceChildren(document.createTextNode(VIDEO_GRID_EMPTY_HINT));
+    const hint = videoGridEmptyHint({
+      emptyHint: board && board.emptyHint,
+      sourceUrl: (board && board.sourceUrl) || (typeof location !== 'undefined' ? location.href : ''),
+      isShorts: board && board.isShorts,
+    });
+    videoGridCaption.replaceChildren(document.createTextNode(hint));
     if (!videoGridOn) setVideoGridOn(true);
     else syncVenueTitle();
   };
@@ -366,7 +371,7 @@ export function createVenueVideoGrid(deps) {
           if (liveLaneHasNamedSeats()) {
             if (videoGridOn) setVideoGridOn(false);
           } else {
-            paintEmptyVideoGrid();
+            paintEmptyVideoGrid(board);
           }
           videoGridReadAt = now; // 空でも、次に読むのは 5 秒後
           return;
