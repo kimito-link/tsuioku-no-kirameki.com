@@ -711,7 +711,7 @@ import {
   casterThumbImgHtml
 } from './popup/broadcasterCasterThumb.js';
 import { cachedAnonymousFace, getAvatarComposeStats, hydrateRecentAnonymousFaces, isAnonymousFaceShown, upgradeAnonymousAvatarImage, upgradeAnonymousAvatarImageFromFallback, upgradeAnonymousAvatarImages } from '../lib/avatarPartsComposer.js';
-import { noteHtmlWrittenElsewhere, removeAttrIfPresent, removeStylePropIfSet, setAttrFromSourceIfChanged, setAttrIfChanged, setClassFlag, setInnerHtmlIfChanged } from '../lib/domWriteIfChanged.js';
+import { noteHtmlWrittenElsewhere, removeAttrIfPresent, removeStylePropIfSet, setAttrFromSourceIfChanged, setAttrIfChanged, setClassFlag, setHiddenIfChanged, setInnerHtmlIfChanged, setTextIfChanged } from '../lib/domWriteIfChanged.js';
 import { buildHtmlReportDownloadFilename } from '../lib/exportDownloadFilename.js';
 import {
   createExportStageProfiler,
@@ -1043,15 +1043,17 @@ function syncVoiceCommentButton() {
   const voice = /** @type {HTMLButtonElement|null} */ ($('voiceCommentBtn'));
   const srCheck = /** @type {HTMLButtonElement|null} */ ($('voiceSrCheck'));
   if (!voice) return;
-  voice.title =
-    '聞き取りは watch ページ上で行います（タップで開始・もう一度で停止）';
+  // v0.1.2306: title は言い換え(ytNicoShim の fixTitleAttr)の前の値で比べる(同じなら書かない・往復をやめる)
+  setAttrFromSourceIfChanged(voice, 'title', '聞き取りは watch ページ上で行います（タップで開始・もう一度で停止）');
   const dis = !canUseCommentPostWatchTools();
-  voice.disabled = dis;
+  if (voice.disabled !== dis) voice.disabled = dis;
   if (srCheck) {
-    srCheck.disabled = dis;
-    srCheck.title = dis
-      ? 'watchページを開くと使えます'
-      : 'watchページ上で短い音声認識テストをします';
+    if (srCheck.disabled !== dis) srCheck.disabled = dis;
+    setAttrFromSourceIfChanged(
+      srCheck,
+      'title',
+      dis ? 'watchページを開くと使えます' : 'watchページ上で短い音声認識テストをします'
+    );
   }
 }
 
@@ -9799,23 +9801,29 @@ function renderWatchMetaCard(rawSnapshot, commentEntries = []) {
     ? snapshot.tags.filter((v) => String(v || '').trim()).slice(0, 10)
     : [];
 
-  title.textContent = titleText;
-  broadcaster.textContent = broadcasterText;
-  tags.innerHTML = '';
-  for (const tag of tagList) {
-    const chip = document.createElement('span');
-    chip.className = 'chip';
-    chip.textContent = tag;
-    tags.appendChild(chip);
+  // v0.1.2306: 1〜3秒おきの描き直しで、同じ題・配信者・タグ・サムネを毎回入れ直していた(90秒で各約400回)。
+  //   同じなら書かない(全サービス共通の横の欄)。値が違うときは必ず書く。
+  setTextIfChanged(title, titleText);
+  setTextIfChanged(broadcaster, broadcasterText);
+  const tagSig = JSON.stringify(tagList.map((v) => String(v)));
+  if (tags.dataset.nlTagSig !== tagSig || tags.childElementCount !== tagList.length) {
+    tags.innerHTML = '';
+    for (const tag of tagList) {
+      const chip = document.createElement('span');
+      chip.className = 'chip';
+      chip.textContent = tag;
+      tags.appendChild(chip);
+    }
+    tags.dataset.nlTagSig = tagSig;
   }
 
   const thumbnail = String(snapshot.thumbnailUrl || '').trim();
   if (thumbnail) {
-    thumb.src = thumbnail;
-    thumb.hidden = false;
+    setAttrIfChanged(thumb, 'src', thumbnail);
+    setHiddenIfChanged(thumb, false);
   } else {
-    thumb.hidden = true;
-    thumb.removeAttribute('src');
+    setHiddenIfChanged(thumb, true);
+    removeAttrIfPresent(thumb, 'src');
   }
 
   const casterBanner = $('casterBanner');
@@ -9828,20 +9836,20 @@ function renderWatchMetaCard(rawSnapshot, commentEntries = []) {
   const followTarget = resolveBroadcasterFollowTarget(snapshot);
   if (casterBanner && casterNameEl && followTarget.kind !== 'none') {
     const lvSuffix = followTarget.level != null ? ` LV${followTarget.level}` : '';
-    casterNameEl.textContent = followTarget.name + lvSuffix;
-    if (casterLink) casterLink.href = followTarget.pageUrl;
+    setTextIfChanged(casterNameEl, followTarget.name + lvSuffix);
+    if (casterLink) setAttrIfChanged(casterLink, 'href', followTarget.pageUrl);
     if (casterFollow) {
-      casterFollow.href = followTarget.pageUrl;
-      casterFollow.textContent = followTarget.followLabel;
+      setAttrIfChanged(casterFollow, 'href', followTarget.pageUrl);
+      setTextIfChanged(casterFollow, followTarget.followLabel);
     }
     if (casterIcon) {
       bindCasterThumbElement(casterIcon, followTarget);
-      casterIcon.alt = followTarget.name;
-      casterIcon.style.display = '';
+      setAttrIfChanged(casterIcon, 'alt', followTarget.name);
+      if (casterIcon.style.display !== '') casterIcon.style.display = '';
     }
-    casterBanner.hidden = false;
+    setHiddenIfChanged(casterBanner, false);
   } else if (casterBanner) {
-    casterBanner.hidden = true;
+    setHiddenIfChanged(casterBanner, true);
   }
 
   // 来場・同接・記録者集計の表示は buildWatchMetaCardAudienceViewModel に集約（0.1.278+）。

@@ -48,6 +48,7 @@
 | `data-nl-anonymous-avatar-key` | lib/avatarPartsComposer.js<br>lib/supportTimelineHtml.js | lib/avatarPartsComposer.js |
 | `data-nl-author-photo` | lib/youtube/ytCommentPhotoTag.js | lib/youtube/ytChatParse.js<br>lib/youtube/ytCommentPhotoTag.js<br>lib/youtube/ytVideoWatchMeta.js |
 | `data-nl-bound` | extension/popup-entry.js | extension/popup-entry.js |
+| `data-nl-caster-req` | extension/popup/broadcasterCasterThumb.js | extension/popup/broadcasterCasterThumb.js |
 | `data-nl-click-bound` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-concurrent-chara-jump-bound` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-detail-hover-bound` | extension/popup-entry.js | extension/popup-entry.js |
@@ -82,6 +83,7 @@
 | `data-nl-status-publisher` | extension/statusPublisherHost.js | extension/statusPublisherHost.js |
 | `data-nl-story-growth-bound` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-support-wired` | extension/popup-entry.js | — |
+| `data-nl-tag-sig` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-ticker-key` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-timeline-docked` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-toolbar-only` | extension/popup-entry.js | — |

@@ -645,13 +645,22 @@ function setupWatchPageMetaObserver() {
   // v0.1.2303: ページの世界(ytCommentFeedPage.js)が読んだコメントの続きをためる(council/yt-all-comments-PLAN.md)。
   //   いまの動画の知らせだけ受け取る。ためた分は既存の見回り(sendMeta)で DOM の読み取りと合わせて送る。
   const commentFeed = createYtCommentFeedStore();
+  // v0.1.2306: コメントが増えたら 5 秒の見回りを待たずに 1 回だけ送る(気持ちの色・顔を早く出す)。
+  //   同じ版では送らない(版ガード)。5 秒の見回りはそのまま。
+  let feedVersionSent = 0;
   window.addEventListener('message', (ev) => {
     try {
       if (ev.source !== window) return;
       const d = /** @type {any} */ (ev.data);
       if (!d || typeof d !== 'object' || typeof d.videoId !== 'string') return;
       if (d.videoId !== resolveCurrentVideoId()) return;
-      commentFeed.accept(d);
+      if (commentFeed.accept(d)) {
+        const v = commentFeed.version();
+        if (v > feedVersionSent) {
+          feedVersionSent = v;
+          sendMeta();
+        }
+      }
     } catch {
       /* 形の違う知らせは捨てる */
     }
