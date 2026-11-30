@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, cpSync, renameSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { compareVersions, copyExtension, snapshot, assertBrowserClosed, isolatedGitEnvironment } from './copy-ext.mjs';
+import { compareVersions, copyExtension, snapshot, assertBrowserClosed, isolatedGitEnvironment, ensureParentDir } from './copy-ext.mjs';
 import { inspectDeployment } from './verify-deploy.mjs';
 
 const roots = [];
@@ -178,4 +178,23 @@ it('Gitローカル環境だけを除き、認証設定と入力envは保持す�
     GIT_CONFIG_VALUE_0: 'true', GIT_SSH_COMMAND: 'ssh -i private-key', GIT_ASKPASS: 'askpass', PATH: 'bin' };
   expect(isolatedGitEnvironment(env)).toEqual({ GIT_SSH_COMMAND: env.GIT_SSH_COMMAND, GIT_ASKPASS: 'askpass', PATH: 'bin' });
   expect(env.GIT_DIR).toBe('caller.git');
+});
+
+describe('ensureParentDir(ドライブ直下で EPERM にならない)', () => {
+  it('親がドライブ直下・既存フォルダなら mkdir を呼ばない', () => {
+    const calls = [];
+    const makeDir = (p) => calls.push(p);
+    expect(ensureParentDir('/nicolive-ext', { exists: () => false, makeDir })).toBe(false);
+    expect(ensureParentDir('/opt/a/nicolive-ext', { exists: () => true, makeDir })).toBe(false);
+    expect(calls).toEqual([]);
+  });
+  it('無い親フォルダだけ作る', () => {
+    const root = mkdtempSync(join(tmpdir(), 'nl-parent-'));
+    try {
+      const dest = join(root, 'a', 'b', 'nicolive-ext');
+      expect(ensureParentDir(dest)).toBe(true);
+      expect(existsSync(join(root, 'a', 'b'))).toBe(true);
+      expect(existsSync(dest)).toBe(false);
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
 });
