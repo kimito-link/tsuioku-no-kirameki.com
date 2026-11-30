@@ -5,6 +5,7 @@ import { DEVICE_RESET_INTERVAL_MS, deviceTagFor, verifyLicenseToken } from '../l
 import {
   billingKeys,
   createBillingService,
+  isFirstMonthFreeCoupon,
   referralGiftCoupon,
   signLicense,
   stripeForm,
@@ -54,6 +55,11 @@ function fakeStripe(state) {
     })),
     getSubscription: vi.fn(async () => state.sub),
     getEvent: vi.fn(async (id) => (state.events || {})[id] || null),
+    getCoupon: vi.fn(async (id) => {
+      const c = (state.coupons || {})[id];
+      if (!c) throw new Error('stripe_404');
+      return c;
+    }),
     createPortal: vi.fn(async (p) => ({ url: `https://portal.stripe.test/${p.customer}` }))
   };
 }
@@ -425,13 +431,15 @@ describe('billingApi: 紹介料', () => {
 
   it('ギフトパス: クーポンが設定された環境では Checkout に discounts を載せる', async () => {
     const base = await setup();
-    const stripe = fakeStripe(base.state);
+    const stripe = fakeStripe({ ...base.state, coupons: { tsuioku_gift_1m: { id: 'tsuioku_gift_1m', valid: true, duration: 'once', percent_off: 100 } } });
     const svc = createBillingService({
       upstash: base.up.fn,
       stripe,
       env: { STRIPE_PRICE_MONTHLY: 'price_m', STRIPE_PRICE_YEARLY: 'price_y', STRIPE_REFERRAL_FIRST_MONTH_COUPON: 'tsuioku_gift_1m' },
       nowMs: () => NOW
     });
+    expect((await svc.offer({ ref: 'RH-1' })).body.gift).toBe('first_month_free');
+    expect((await svc.offer({})).body.gift).toBeNull();
     const r = await svc.checkout({ plan: 'monthly', ref: 'RH-1' });
     expect(r.body.gift).toBe('first_month_free');
     const p = stripe.createCheckout.mock.calls[0][0];
@@ -444,6 +452,55 @@ describe('billingApi: 紹介料', () => {
     expect(stripe.createCheckout.mock.calls[1][0].discounts).toBeUndefined();
     const yearly = await svc.checkout({ plan: 'yearly', ref: 'RH-1' });
     expect(yearly.body.gift).toBeNull();
+  });
+
+  it('ギフトパス: 環境変数があっても Stripe で使えるクーポンと確かめられないときは「無料」と言わず、割引も付けない', async () => {
+    const env = { STRIPE_PRICE_MONTHLY: 'price_m', STRIPE_PRICE_YEARLY: 'price_y', STRIPE_REFERRAL_FIRST_MONTH_COUPON: 'tsuioku_gift_1m' };
+    const cases = [
+      undefined, // Stripe にクーポンが無い（未作成）
+      { valid: false, duration: 'once', percent_off: 100 }, // 期限切れ・使い切り
+      { valid: true, duration: 'once', percent_off: 50 }, // 半額＝無料ではない
+      { valid: true, duration: 'forever', percent_off: 100 }, // ずっと無料＝初月だけではない
+      { valid: true, duration: 'once', amount_off: 980, currency: 'jpy' } // 金額引き（percent_off なし）
+    ];
+    for (const coupon of cases) {
+      const base = await setup();
+      const stripe = fakeStripe({ ...base.state, coupons: coupon ? { tsuioku_gift_1m: coupon } : {} });
+      const svc = createBillingService({ upstash: base.up.fn, stripe, env, nowMs: () => NOW });
+      expect((await svc.offer({ ref: 'RH-1' })).body.gift).toBeNull();
+      const r = await svc.checkout({ plan: 'monthly', ref: 'RH-1' });
+      expect(r.status).toBe(200);
+      expect(r.body.gift).toBeNull();
+      const p = stripe.createCheckout.mock.calls[0][0];
+      expect(p.discounts).toBeUndefined();
+      expect(p.allow_promotion_codes).toBe('true');
+      expect(p.subscription_data.metadata).toEqual({ source: 'tsuioku', ref: 'RH-1' });
+    }
+  });
+
+  it('ギフトパス: クーポンの確認は5分覚え、Stripe へ毎回聞かない', async () => {
+    const base = await setup();
+    let t = NOW;
+    const stripe = fakeStripe({ ...base.state, coupons: { g1: { valid: true, duration: 'once', percent_off: 100 } } });
+    const svc = createBillingService({
+      upstash: base.up.fn,
+      stripe,
+      env: { STRIPE_PRICE_MONTHLY: 'price_m', STRIPE_PRICE_YEARLY: 'price_y', STRIPE_REFERRAL_FIRST_MONTH_COUPON: 'g1' },
+      nowMs: () => t
+    });
+    await svc.offer({ ref: 'RH-1' });
+    await svc.offer({ ref: 'RH-2' });
+    await svc.checkout({ plan: 'monthly', ref: 'RH-1' });
+    expect(stripe.getCoupon).toHaveBeenCalledTimes(1);
+    t += 5 * 60 * 1000 + 1;
+    await svc.offer({ ref: 'RH-1' });
+    expect(stripe.getCoupon).toHaveBeenCalledTimes(2);
+  });
+
+  it('ギフトパス: クーポンの形の判定', () => {
+    expect(isFirstMonthFreeCoupon({ valid: true, duration: 'once', percent_off: 100 })).toBe(true);
+    expect(isFirstMonthFreeCoupon(null)).toBe(false);
+    expect(isFirstMonthFreeCoupon({ duration: 'once', percent_off: 100 })).toBe(false);
   });
 
   it('支払った請求を1回送り、0円と紹介なしは送らない', async () => {
