@@ -1,5 +1,6 @@
 // @ts-nocheck — content script; DOM/Chrome API が広く any 相当
 // content-entry.js — watch ページ常駐の記録エンジン本体。コメント取得(NDGR+DOM)・記録・バックフィル・パネル描画の中枢。
+import { nicoTimeshiftSnapshotFields } from '../lib/niconico/nicoTimeshift.js';
 import {
   extractLiveIdFromDom,
   extractLiveIdFromUrl,
@@ -9620,6 +9621,7 @@ function collectWatchPageSnapshot() {
       officialNicoEventTitleNdgr,
       officialNdgrStatsUpdatedAt
     }),
+    ...nicoTimeshiftSnapshotFields(embeddedProps, url, { commentCount: officialCommentCount, updatedAt: officialCommentStatsUpdatedAt }),
     totalComments: wsCommentCount,
     programStartAtMs: (programBeginAtMs > 0 ? programBeginAtMs : null) || ((() => { const b = embeddedProps ? pickProgramBeginAt(embeddedProps) : null; return b > 0 ? b : null; })()),
     streamAgeMin: (() => {
