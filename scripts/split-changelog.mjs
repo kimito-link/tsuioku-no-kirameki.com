@@ -116,6 +116,7 @@ const newChangelog = `/**
  *   ・各項目は HTML を含まずプレーンテキスト。
  *   ・platforms（任意・0.1.2286）: 特定のサービスだけの版に、そのサービスの ID（PLATFORM_METRIC_IDS）を並べる。
  *     全サービス共通の版には付けない。お知らせ・更新履歴の一言の出し分けは、まずこの印で決める（whatsNewNotice.js）。
+ *     一言にサービス名が出るが中身は全サービス向けの版は ['all']（1つだけ・0.1.2290）。
  *
  * @typedef {{
  *   version: string,
