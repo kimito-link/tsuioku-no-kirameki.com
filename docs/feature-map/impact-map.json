@@ -5730,6 +5730,16 @@
       ]
     },
     {
+      "file": "src/extension/hydrateNicoVideoVenueMore.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/extension/live-ranking-entry.js",
       "featureCount": 1,
       "features": [
@@ -11631,6 +11641,16 @@
     },
     {
       "file": "src/lib/youtube/ytPostedAt.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/youtube/ytRelatedVideos.js",
       "featureCount": 1,
       "features": [
         "popup"

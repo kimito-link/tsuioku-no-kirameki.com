@@ -127,7 +127,7 @@ let lastVideoCardSig = '';
 
 /**
  * 通常動画のカードを書いて会場へ渡す。ライブのコメント保存とは別経路。
- * @param {{ videoId: string, title?: string, viewCount?: number | null, channelId?: string, handle?: string, facts?: any, videoAuthors?: any[], videoComments?: any[], listsVersion?: number, commentFeed?: any, pageSignals?: any }} parts
+ * @param {{ videoId: string, title?: string, viewCount?: number | null, channelId?: string, handle?: string, facts?: any, videoAuthors?: any[], videoComments?: any[], listsVersion?: number, commentFeed?: any, pageSignals?: any, related?: any[], sourceUrl?: string, head?: any }} parts
  */
 function publishVideoWatchCard(parts) {
   const videoId = String(parts?.videoId || '').trim();
@@ -140,6 +140,7 @@ function publishVideoWatchCard(parts) {
     videoId, parts.title || '', parts.viewCount ?? null, parts.facts || null,
     loadingAll ? `loading:${Math.floor(Date.now() / 15_000)}` : (parts.listsVersion || 0),
     loadingAll ? null : (parts.commentFeed || null), parts.pageSignals || null, Math.floor(Date.now() / 60_000),
+    (parts.related || []).map((/** @type {any} */ r) => r?.videoId).join(','), parts.head || null, // v0.1.2308: 関連動画・頭が変わったら書く
   ]);
   if (lastVideoCardSig === sig) return;
   lastVideoCardSig = sig;
@@ -177,6 +178,10 @@ function publishVideoWatchCard(parts) {
         spend: formatEstimatedViewerSpendDisplay(spendModel),
         takeHome: formatStreamerTakeHomeDisplay('youtube', estimateStreamerTakeHomeJpy('youtube', { amounts })),
         sourceUrl: parts.sourceUrl || '',
+        related: parts.related || [],
+        head: parts.head || null,
+        channelId: parts.channelId || '',
+        handle: parts.handle || '',
       });
       await chrome.storage.local.set({
         [KEY_YT_VIDEO_WATCH_CARD]: { videoId, at: Date.now(), card, pageSignals: parts.pageSignals || null, ...(parts.commentFeed ? { commentFeed: parts.commentFeed } : {}) },
@@ -1577,6 +1582,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           listsVersion: lists ? lists.version : 0,
           commentFeed: feed,
           pageSignals: payload.pageSignals && typeof payload.pageSignals === 'object' ? payload.pageSignals : null,
+          related: Array.isArray(payload.related) ? payload.related.slice(0, 40) : [],
+          head: {
+            pageTitle: String(payload.pageTitle || '').slice(0, 200),
+            channelName: String(summaries[videoId]?.broadcasterName || payload.channelName || '').slice(0, 100),
+            subscribersText: String(payload.subscribersText || '').slice(0, 40),
+            description: String(payload.description || '').slice(0, 3000),
+          },
         });
       } else if (kind === 'live') {
         clearVideoWatchCardIfSame(videoId);

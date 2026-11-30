@@ -5,8 +5,9 @@
 //   読むのは会場の既存の見回り(pollSpeech → paintStatStrip)に相乗りし、5秒に1回まで。
 //   ★新しいタイマー・Observer・通信は作らない。ライブの会場(getVideoBoard を渡さない・種類が live)は何も変えない。
 import { buildVideoVenueGridModel, pickVideoGridJumpTarget, isVideoSeatEligibleAuthor, VIDEO_GRID_LEGEND, videoGridEmptyHint } from '../lib/videoVenueGrid.js';
-import { videoCommentFeedLine } from '../lib/videoWatch/videoCommentFeedBar.js';
-import { setHiddenIfChanged, setTextIfChanged } from '../lib/domWriteIfChanged.js';
+import { videoCommentFeedLine, videoCommentFeedMore } from '../lib/videoWatch/videoCommentFeedBar.js';
+import { setHiddenIfChanged, setTextIfChanged, setAttrIfChanged } from '../lib/domWriteIfChanged.js';
+import { isSafeForeignProfileUrl } from '../lib/personDisplayResolver.js';
 import { isVideoVenueContentKind } from '../lib/videoWatch/videoVenueKind.js';
 import { KEY_YT_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD } from '../lib/storageKeys.js';
 
@@ -279,8 +280,10 @@ export function createVenueVideoGrid(deps) {
     };
     if (videoGridOn && rest > 0) {
       show(`続きの顔を見る（あと ${rest.toLocaleString('ja-JP')} 人）`, 'seats');
-    } else if (videoGridOn && deps.commentFeed && st && !st.done && !st.error && !st.full && st.mode !== 'all') {
-      show(st.loading ? 'コメントの続きを読み込み中…' : 'コメントの続きを読む', 'feed');
+    } else if (videoGridOn && deps.commentFeed) {
+      const moreLine = videoCommentFeedMore(st);
+      if (moreLine) show(moreLine.label, 'feed');
+      else setHiddenIfChanged(videoGridMore, true);
     } else {
       setHiddenIfChanged(videoGridMore, true);
     }
@@ -418,6 +421,26 @@ export function createVenueVideoGrid(deps) {
       recentMetas: seat.recentMetas,
       platformId: deps.platformId
     });
+    // v0.1.2308: ライブ配信の会場と同じく、顔を押すとその人のアカウントを開く(ライブの席は <a href> のタイル)。
+    //   住所は席が持つ https のチャンネル住所を、ライブと同じ isSafeForeignProfileUrl で確かめたものだけ
+    const href = String(seat.channelUrl || '');
+    if (href && isSafeForeignProfileUrl(href, String(deps.platformId || 'youtube'))) {
+      if (tile instanceof HTMLAnchorElement) {
+        setAttrIfChanged(tile, 'href', href);
+        setAttrIfChanged(tile, 'target', '_blank');
+        setAttrIfChanged(tile, 'rel', 'noopener noreferrer');
+      } else {
+        tile.classList.add('nl-story-userlane-cell--linkable');
+        tile.setAttribute('role', 'link');
+        tile.tabIndex = 0;
+        tile.dataset.nlProfileHref = href;
+        tile.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          try { window.open(href, '_blank', 'noopener,noreferrer'); } catch { /* 開けなくても会場は止めない */ }
+        });
+      }
+    }
     unit.append(bubble, tile);
     return unit;
   };

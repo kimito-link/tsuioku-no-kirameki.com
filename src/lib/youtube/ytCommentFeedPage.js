@@ -48,6 +48,17 @@ export function createYtCommentFeedPage(deps) {
   let total = null;
   let done = false;
   let error = '';
+  // v0.1.2308: たたまれた返信の続き。上の階のコメントを読み終えたら、ここから順に読む(全部読むのとき)
+  let mainDone = false;
+  /** @type {string[]} */
+  let replyQueue = [];
+  /** @type {Set<string>} */
+  let replySeen = new Set();
+  const queueReply = (/** @type {string} */ tok) => {
+    if (!tok || replySeen.has(tok) || replySeen.size >= 5000) return;
+    replySeen.add(tok);
+    replyQueue.push(tok);
+  };
   /** @type {any} */
   let timer = null;
   let gen = 0;
@@ -65,6 +76,9 @@ export function createYtCommentFeedPage(deps) {
     total = null;
     done = false;
     error = '';
+    mainDone = false;
+    replyQueue = [];
+    replySeen = new Set();
     gen += 1;
   };
   const sync = () => {
@@ -72,6 +86,7 @@ export function createYtCommentFeedPage(deps) {
     if (v !== vid) resetFor(v);
     return v;
   };
+  // hasMore は上の階の続きだけ。返信が残っていても false(続きを読むは返信を取りに行かない。全部読むは done が false のあいだ押せる)
   const stateOf = () => ({ loading: inFlight || (mode === 'all' && !done && !error), mode, done, error, hasMore: !!token && !done });
   const post = (/** @type {any[]} */ comments) => {
     if (!vid) return;
@@ -82,15 +97,22 @@ export function createYtCommentFeedPage(deps) {
     }
   };
 
-  /** @param {{ isComments: boolean, comments: any[], nextToken: string, total: number | null, isReplies: boolean }} page @param {boolean} own */
+  /** @param {{ isComments: boolean, comments: any[], nextToken: string, total: number | null, isReplies: boolean, replyTokens?: string[] }} page @param {boolean} own */
   const takePage = (page, own) => {
     if (page.total != null) total = page.total;
     const room = Math.max(0, max - loaded);
     const comments = page.comments.slice(0, room);
     loaded += comments.length;
-    if (!page.isReplies) {
+    for (const rt of page.replyTokens || []) queueReply(rt);
+    if (page.isReplies) {
+      if (page.nextToken) queueReply(page.nextToken); // 「返信をさらに表示」の続き
+    } else {
       if (own || !ownStarted) token = page.nextToken || '';
-      if (own && !page.nextToken) done = true;
+      if (own && !page.nextToken) mainDone = true;
+    }
+    if (own && mainDone && !token && replyQueue.length === 0) {
+      done = true;
+      mode = '';
     }
     if (loaded >= max) {
       done = true;
@@ -104,7 +126,19 @@ export function createYtCommentFeedPage(deps) {
     const v = sync();
     if (!v || !mode || inFlight || done) return;
     if (!token && !ownStarted && loaded === 0) token = ytFirstCommentTokenFromInitialData(deps.getInitialData());
-    if (!token) {
+    let useTok = token;
+    let fromReply = false;
+    // 返信は全部読むのときだけ。失敗したら同じトークンを残す(成功するまで列から外さない)
+    if (!useTok && mode === 'all' && replyQueue.length) {
+      useTok = replyQueue[0];
+      fromReply = true;
+    }
+    if (!useTok) {
+      if (replyQueue.length && mode !== 'all') {
+        mode = '';
+        post([]);
+        return;
+      }
       // 続きが無い(コメントが無い・閉じている・形が変わって探せない)。正直に「これ以上ありません」
       done = true;
       mode = '';
@@ -123,7 +157,7 @@ export function createYtCommentFeedPage(deps) {
       post([]);
       return;
     }
-    const body = JSON.stringify({ context: { client }, continuation: token });
+    const body = JSON.stringify({ context: { client }, continuation: useTok });
     const fail = (/** @type {string} */ why) => {
       if (myGen !== gen || String(deps.getVideoId() || '') !== vid) return;
       inFlight = false;
@@ -178,10 +212,11 @@ export function createYtCommentFeedPage(deps) {
         errors = 0;
         error = '';
         ownStarted = true;
+        if (fromReply && replyQueue[0] === useTok) replyQueue.shift();
         const comments = takePage(page, true);
         if (mode === 'more') mode = '';
         post(comments);
-        if (mode === 'all' && token && !done) timer = setT(step, YT_COMMENT_FEED_GAP_MS);
+        if (mode === 'all' && (token || replyQueue.length) && !done) timer = setT(step, YT_COMMENT_FEED_GAP_MS);
       });
     }).catch(() => fail('failed'));
   };
@@ -227,6 +262,6 @@ export function createYtCommentFeedPage(deps) {
       resetFor('');
     },
     /** 計器・テスト用 */
-    snapshot: () => ({ vid, token, ownStarted, inFlight, mode, errors, loaded, total, done, error }),
+    snapshot: () => ({ vid, token, ownStarted, inFlight, mode, errors, loaded, total, done, error, replyQueued: replyQueue.length }),
   };
 }

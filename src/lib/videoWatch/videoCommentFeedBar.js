@@ -48,3 +48,20 @@ export function videoCommentFeedLine(state, opts = {}) {
   }
   return { text: head, action: 'all', actionLabel: 'コメントを全部読む', busy: false };
 }
+
+/**
+ * 会場の一番下と同じ「コメントの続きを読む」(全部読むとは別のボタン)。
+ * 上の階の続きが無いと分かったあと、読み込み中の全部読む、上限・失敗のあとは出さない。
+ * まだ何も無い {} は出す(会場がコメント欄を開く前にボタンだけ出すのと同じ)。
+ * @param {VideoCommentFeedState | null | undefined} state
+ * @returns {{ action: 'more', label: string } | null}
+ */
+export function videoCommentFeedMore(state) {
+  if (!state || typeof state !== 'object') return null;
+  if (state.done === true || state.error || state.full === true || state.mode === 'all') return null;
+  if (state.loading === true) return { action: 'more', label: 'コメントの続きを読み込み中…' };
+  const loaded = count(state.loaded);
+  // hasMore は上の階の続きだけ。false かつ一度は読んだなら、返信が残っていても「続きを読む」は出さない(返信は全部読む)
+  if (state.hasMore === false && loaded != null && loaded > 0) return null;
+  return { action: 'more', label: 'コメントの続きを読む' };
+}
