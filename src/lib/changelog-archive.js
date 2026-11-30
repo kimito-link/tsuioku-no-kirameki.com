@@ -24,6 +24,18 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2282',
+    date: '2026-11-29',
+    summary: 'ツイキャスの録画とKickの録画で、本文と返信先を読む',
+    platforms: Object.freeze(['twitcasting', 'kick']),
+    items: Object.freeze([
+      'ツイキャスの録画で、コメントの本文を読むようにしました。会場の席と吹き出し、気持ちの色、空気の帯が YouTube の動画と同じように出ます。',
+      'Kick の録画で「〇〇に返信」の返信先を読み、本文の下に ↩ で出します。顔を押したときの詳細にも出ます。',
+      '詳しい状況の計器に、ツイキャス・Kick の録画の「画面」の件数と並びを出します。ツイキャスの返信と👍、Kick の👍は「このサービスには無い」と書きます。',
+      'ライブの会場や他のサービスは変えていません。新しい許可や通信、新しいタイマーは使いません。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2281',
     date: '2026-11-29',
     summary: '録画の凡例と人数差を直す',

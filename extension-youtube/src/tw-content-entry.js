@@ -30,11 +30,9 @@ import {
   buildTwFollowerCountQuery,
   parseTwFollowerCount,
   twitchClientIdFromText,
-  buildTwUsersIconQuery,
   buildTwLeaderboardsQuery,
   buildTwLeaderboardsFallbackQuery,
   parseTwStreamInfo,
-  parseTwUsersIcons,
   parseTwLeaderboards,
   buildTwLiveVodQuery,
   parseTwLiveVod,
@@ -42,6 +40,7 @@ import {
   parseTwVodComments,
   shouldStopTwVodBackfill,
 } from '../../src/lib/twitch/twGql.js';
+import { fetchTwUsersIcons, planTwUsersIconQuery } from '../../src/lib/twitch/twUsersIconLookup.js';
 import { runBackfillLoop } from '../../src/lib/platform/historyBackfill.js';
 import { createPageWatchScheduler, shouldReconnectSilentSocket } from '../../src/lib/pageWatchScheduler.js';
 import { isVenuePageHidden } from '../../src/lib/venuePaintSchedule.js';
@@ -228,14 +227,12 @@ function saveLateIconsSoon(delayMs = TW_LATE_SAVE_MS) {
 
 /** @param {string[]} logins */
 async function lookupIcons(logins) {
-  const want = logins.filter((l) => l && !iconByLogin.has(l) && !iconPending.has(l));
-  if (!want.length) return;
-  const q = buildTwUsersIconQuery(want);
+  const q = planTwUsersIconQuery(logins, (l) => iconByLogin.has(l) || iconPending.has(l));
   if (!q.logins.length) return;
   for (const l of q.logins) iconPending.add(l);
   diag.iconAsked += q.logins.length;
   try {
-    const found = parseTwUsersIcons(await gql({ query: q.query }));
+    const found = await fetchTwUsersIcons(q.logins, gql);
     for (const l of q.logins) {
       const url = found.get(l) || '';
       iconByLogin.set(l, url);
