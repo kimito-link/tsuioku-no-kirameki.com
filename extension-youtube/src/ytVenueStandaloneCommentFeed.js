@@ -65,7 +65,8 @@ export function createYtVenueStandaloneCommentFeed(lv, deps = {}) {
           if (!t || typeof t.id !== 'number') continue;
           let u;
           try {
-            u = new URL(String(t.url || ''));
+            // 別窓の会場では ytNicoShim.js が tab.url をニコ生の形に写す。本当の住所は __ytUrl に残っている
+            u = new URL(String(t.__ytUrl || t.url || ''));
           } catch {
             continue;
           }

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "mode": "default",
-  "fingerprint": "c4c4313cdd5b0c5f667e0a74e2347ee936f6831a5788229ba32d27cae789a166",
+  "fingerprint": "fb9ce79bfcf50a4974927667903ea6e71a2966d6a0eadeac91d918e3c64a839b",
   "inputs": [
     "app/app.js",
     "app/live-view-block.js",
@@ -1210,7 +1210,7 @@
     "extension/dist/yt-sidepanel.js": "88e532d3c2b7c32421d14788d9b37de7631dbbd7aacb5037d8e50d6d5119f41c",
     "extension/dist/yt-marketing-export.js": "8a5ba8c944b4dddf0ee763a4e9bf61c71d876d8cb65644c00ae2cfe0931da233",
     "extension/dist/yt-comeview.js": "956bec5371363eb4abc2f3487f94774ef80985fb557d51bafb23babb46a40723",
-    "extension/dist/yt-venue.js": "c2b61171fa44fcb387cc20c0551ed4696f23f37c117aeebbe64d741457c4382d",
+    "extension/dist/yt-venue.js": "a4347ddff3f2232890191299bc08ad033caeeb55fe9df915c952f7df1aa1f80c",
     "extension/dist/yt-venue-inline.js": "b15a48ae856aa75c73e7042b026e98044917b693e9b68a1268a1003ffd0f2832",
     "extension/dist/yt-tw-content.js": "b7bdc6a6ddb64bff37eba02627bf49abf8f01452cba6c1975e5ce7ee2765bf51",
     "extension/dist/yt-kick-content.js": "396829824c790ece9c608acd779df8030b756c84c2c5ad780f82a789b4e8afd5",

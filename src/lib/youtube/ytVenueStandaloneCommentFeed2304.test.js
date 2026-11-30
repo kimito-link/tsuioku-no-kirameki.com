@@ -52,7 +52,9 @@ describe('v0.1.2304 別窓の会場の「コメントを全部読む」', () => 
   it('合図はその動画を開いている YouTube のタブ(上の枠)にだけ送る', async () => {
     const lv = computePseudoLvForVideoId(VID);
     const tabs = [
-      { id: 1, url: `https://www.youtube.com/watch?v=${VID}&t=3` },
+      // ytNicoShim.js が url をニコ生の形に写したタブ(PC 実測)。本当の住所は __ytUrl
+      { id: 1, url: `https://live.nicovideo.jp/watch/${lv}`, __ytUrl: `https://www.youtube.com/watch?v=${VID}&t=3` },
+      { id: 4, url: `https://live.nicovideo.jp/watch/${lv}` },
       { id: 2, url: 'https://www.youtube.com/watch?v=abcdefghijk' },
       { id: 3, url: `https://evil.example/watch?v=${VID}` },
     ];
