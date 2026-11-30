@@ -4,10 +4,12 @@ import {
   ATMOSPHERE_PRIVACY_NOTE,
   atmosphereSummaryLine,
   computeAtmosphereBalance,
+  computeAtmosphereTimeline,
   normalizeAtmosphereComments,
 } from './atmosphereBalance.js';
 import {
   ATMOSPHERE_SECTION_ID,
+  ATMOSPHERE_TIMELINE_HEADING,
   atmosphereCompactInnerHtml,
   paintAtmosphereHost,
   sectionAtmosphereBalanceHtml,
@@ -166,5 +168,128 @@ describe('atmosphereBalanceRender', () => {
     expect(host.getAttribute('data-sig')).toBe(sig);
     expect(paintAtmosphereHost(host, [cheer, ask])).toBe(true);
     expect(host.getAttribute('data-sig')).not.toBe(sig);
+  });
+});
+
+
+describe('computeAtmosphereTimeline', () => {
+  const minute = 60 * 1000;
+  /** @param {number} atMin @param {string} text @param {string} uid */
+  const atVpos = (atMin, text, uid) => ({ text, userId: uid, name: uid, vposMs: atMin * minute });
+
+  it('動画の経過位置で10分ごとに分け、笑いが跳ねた区間を山場にする', () => {
+    const rows = [
+      atVpos(2, '応援してます、大好き！ありがとう', 'u1'),
+      atVpos(3, 'いつもありがとう、素敵です', 'u2'),
+      atVpos(12, 'こんにちは、よろしくお願いします', 'u3'),
+      atVpos(14, '次の曲は何ですか？', 'u4'),
+      atVpos(21, 'www 笑った おもしろい', 'a'),
+      atVpos(22, '草 ワロタ', 'b'),
+      atVpos(23, 'www おもしろい', 'c'),
+      atVpos(24, '笑った おもしろい', 'd'),
+      atVpos(25, '草 ワロタ おもしろい', 'e'),
+      atVpos(26, 'www 笑った', 'f'),
+      atVpos(31, 'こんにちは', 'u5'),
+      atVpos(42, '応援してます', 'u6'),
+    ];
+    const tl = computeAtmosphereTimeline(rows);
+    expect(tl).not.toBeNull();
+    expect(tl.axis).toBe('elapsed');
+    expect(tl.buckets.length).toBeGreaterThanOrEqual(2);
+    expect(tl.buckets.length).toBeLessThanOrEqual(6);
+    const peak = tl.buckets[tl.peakIndex];
+    expect(peak.isPeak).toBe(true);
+    expect(peak.label).toBe('20:00〜30:00');
+    expect(peak.count).toBe(6);
+    expect(peak.dominantLabel).toBe('笑い・盛り上がり');
+    expect(tl.summary).toBe('一番盛り上がった時間帯（20:00〜30:00・6件）は『笑い・盛り上がり』が中心でした。');
+  });
+
+  it('ライブの記録時刻でも、最初からの経過で同じ形の区間ラベルになる', () => {
+    const t0 = Date.parse('2026-11-30T12:00:00+09:00');
+    const rows = [];
+    for (let i = 0; i < 8; i += 1) {
+      rows.push({
+        text: i >= 5 ? 'www 笑った おもしろい' : 'こんにちは、よろしくお願いします',
+        userId: `u${i}`,
+        name: `n${i}`,
+        capturedAt: t0 + (i < 4 ? i * 60_000 : (25 + i) * 60_000),
+      });
+    }
+    const tl = computeAtmosphereTimeline(rows);
+    expect(tl).not.toBeNull();
+    expect(tl.axis).toBe('absolute');
+    expect(tl.labelMode).toBe('elapsedFromStart');
+    expect(tl.buckets.some((b) => b.isPeak)).toBe(true);
+    expect(tl.summary).toMatch(/一番盛り上がった時間帯（/);
+  });
+
+  it('ニコ生の vpos(1/100秒)を経過時間として読む', () => {
+    const rows = [2, 3, 14, 21, 22, 23, 24, 35].map((min, i) => ({
+      text: min >= 21 && min <= 24 ? 'www 笑った おもしろい' : 'こんにちは、よろしくお願いします',
+      userId: `u${i}`,
+      name: `n${i}`,
+      vpos: min * 60 * 100, // 1/100 秒
+    }));
+    const tl = computeAtmosphereTimeline(rows);
+    expect(tl).not.toBeNull();
+    expect(tl.axis).toBe('elapsed');
+    expect(tl.buckets[tl.peakIndex].label).toBe('20:00〜30:00');
+  });
+
+  it('投稿時刻が何日にもまたがるときは日付の区間になり、落ちない', () => {
+    const rows = [
+      { text: '応援してます、大好き！ありがとう', userId: 'a', postedAt: '2013-02-17T21:00:00+09:00' },
+      { text: 'こんにちは、よろしくお願いします', userId: 'b', postedAt: '2013-03-01T10:00:00+09:00' },
+      { text: 'www 笑った おもしろい', userId: 'c', postedAt: '2013-04-10T12:00:00+09:00' },
+      { text: 'www おもしろい', userId: 'd', postedAt: '2013-04-11T12:00:00+09:00' },
+      { text: '草 ワロタ', userId: 'e', postedAt: '2013-04-12T12:00:00+09:00' },
+      { text: '次の曲は何ですか？', userId: 'f', postedAt: '2013-06-01T09:00:00+09:00' },
+    ];
+    const tl = computeAtmosphereTimeline(rows);
+    expect(tl).not.toBeNull();
+    expect(tl.labelMode).toBe('calendar');
+    expect(tl.buckets.length).toBeGreaterThanOrEqual(2);
+    expect(tl.summary).toMatch(/一番盛り上がった時間帯/);
+  });
+
+  it('時刻が無い・少ない・幅が狭いときは静かに省略する', () => {
+    expect(computeAtmosphereTimeline([cheer, ask, fun, daily, cheer, ask])).toBeNull();
+    expect(computeAtmosphereTimeline([])).toBeNull();
+    const t0 = Date.parse('2026-11-30T12:00:00+09:00');
+    const tight = Array.from({ length: 8 }, (_, i) => ({
+      text: 'こんにちは、よろしくお願いします',
+      userId: `u${i}`,
+      capturedAt: t0 + i * 1000,
+    }));
+    expect(computeAtmosphereTimeline(tight)).toBeNull();
+    const few = [
+      { text: 'こんにちは', userId: 'a', capturedAt: t0 },
+      { text: 'こんにちは', userId: 'b', capturedAt: t0 + 20 * 60 * 1000 },
+    ];
+    expect(computeAtmosphereTimeline(few)).toBeNull();
+  });
+});
+
+describe('atmosphere timeline in report html', () => {
+  it('レポートの章に山場つきの時間帯図を足し、本文は埋め込まない。足りないときは図を出さない', () => {
+    const rows = [2, 12, 21, 22, 23, 24, 25, 26, 42].map((min, i) => ({
+      text: min >= 21 && min <= 26 ? 'www 笑った おもしろい' : 'こんにちは、よろしくお願いします',
+      userId: `u${i}`,
+      name: `n${i}`,
+      vposMs: min * 60 * 1000,
+    }));
+    const html = sectionAtmosphereBalanceHtml(rows);
+    expect(html).toContain(ATMOSPHERE_TIMELINE_HEADING);
+    expect(html).toContain('data-atmosphere-timeline="1"');
+    expect(html).toContain('is-peak');
+    expect(html).toContain('20:00〜30:00');
+    expect(html).toContain('一番盛り上がった時間帯');
+    expect(html).toContain('笑い・盛り上がり');
+    expect(html).not.toContain('www 笑った おもしろい');
+    const plain = sectionAtmosphereBalanceHtml([cheer, ask, fun, daily, cheer, ask]);
+    expect(plain).toContain('場の空気バランス');
+    expect(plain).not.toContain('data-atmosphere-timeline');
+    expect(plain).not.toContain(ATMOSPHERE_TIMELINE_HEADING);
   });
 });
