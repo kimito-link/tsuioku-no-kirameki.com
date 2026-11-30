@@ -120,13 +120,29 @@ const YT_MERGED = typeof NL_YT_MERGED !== 'undefined' && NL_YT_MERGED === true;
 const ytViewerSampler = createYtViewerSampler({ merged: YT_MERGED });
 
 
+/** v0.1.2303: 動画ごとの最後のコメント・投稿者の控え(content が同じ読み取りの中身を省いたときに使う・3 本まで) */
+/** @type {Map<string, { videoAuthors: any[], videoComments: any[], version: number }>} */
+const videoListsByVideo = new Map();
+let lastVideoCardSig = '';
+
 /**
  * 通常動画のカードを書いて会場へ渡す。ライブのコメント保存とは別経路。
- * @param {{ videoId: string, title?: string, viewCount?: number | null, channelId?: string, handle?: string, facts?: any, videoAuthors?: any[], videoComments?: any[] }} parts
+ * @param {{ videoId: string, title?: string, viewCount?: number | null, channelId?: string, handle?: string, facts?: any, videoAuthors?: any[], videoComments?: any[], listsVersion?: number, commentFeed?: any, pageSignals?: any }} parts
  */
 function publishVideoWatchCard(parts) {
   const videoId = String(parts?.videoId || '').trim();
   if (!videoId) return;
+  // v0.1.2303: 中身が前回と同じなら書かない(コメントが1万件あると札が数 MB になる。5秒ごとに書き直さない)。
+  //   配信の記録(recorded・livePeople)の変化は 60 秒ごとの書き直しで拾う。
+  //   「全部読む」の読み込み中は 15 秒に 1 回まで(札が大きくなるので、毎回書くと低スペック機で重い)。終わったら最後の分を書く。
+  const loadingAll = !!(parts.commentFeed && parts.commentFeed.loading === true && parts.commentFeed.mode === 'all');
+  const sig = JSON.stringify([
+    videoId, parts.title || '', parts.viewCount ?? null, parts.facts || null,
+    loadingAll ? `loading:${Math.floor(Date.now() / 15_000)}` : (parts.listsVersion || 0),
+    loadingAll ? null : (parts.commentFeed || null), parts.pageSignals || null, Math.floor(Date.now() / 60_000),
+  ]);
+  if (lastVideoCardSig === sig) return;
+  lastVideoCardSig = sig;
   void (async () => {
     try {
       const bag = await chrome.storage.local.get([STORAGE_KEYS.STREAM_SUMMARIES, KEY_YT_CHANNEL_COMMENTERS]);
@@ -156,12 +172,15 @@ function publishVideoWatchCard(parts) {
         videoAuthors: parts.videoAuthors || [],
         videoComments: parts.videoComments || [],
         facts: parts.facts || {},
+        ...(parts.commentFeed ? { commentFeed: parts.commentFeed } : {}),
         livePeople,
         spend: formatEstimatedViewerSpendDisplay(spendModel),
         takeHome: formatStreamerTakeHomeDisplay('youtube', estimateStreamerTakeHomeJpy('youtube', { amounts })),
         sourceUrl: parts.sourceUrl || '',
       });
-      await chrome.storage.local.set({ [KEY_YT_VIDEO_WATCH_CARD]: { videoId, at: Date.now(), card, pageSignals: parts.pageSignals || null } });
+      await chrome.storage.local.set({
+        [KEY_YT_VIDEO_WATCH_CARD]: { videoId, at: Date.now(), card, pageSignals: parts.pageSignals || null, ...(parts.commentFeed ? { commentFeed: parts.commentFeed } : {}) },
+      });
     } catch {
       /* カードが書けなくても視聴は続く */
     }
@@ -1524,6 +1543,21 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       const officialVideo = payload.isLive === false && payload.isLiveContent === false;
       const kind = officialVideo ? 'video' : String(summaries[videoId]?.contentKind || payload.contentKind || '');
       if (kind === 'video' || kind === 'live_replay') {
+        // v0.1.2303: 前回と同じ読み取りは中身を省いて届く(1万件を5秒ごとに送らない)。控えが無ければ送り直してもらう
+        let lists = videoListsByVideo.get(videoId) || null;
+        if (Array.isArray(payload.videoAuthors) || Array.isArray(payload.videoComments)) {
+          lists = {
+            videoAuthors: Array.isArray(payload.videoAuthors) ? payload.videoAuthors : [],
+            videoComments: Array.isArray(payload.videoComments) ? payload.videoComments : [],
+            version: (lists?.version || 0) + 1,
+          };
+          videoListsByVideo.delete(videoId);
+          videoListsByVideo.set(videoId, lists);
+          while (videoListsByVideo.size > 3) videoListsByVideo.delete(videoListsByVideo.keys().next().value);
+        } else if (payload.videoListsSame === true && !lists) {
+          return { ok: true, videoId, needLists: true };
+        }
+        const feed = payload.videoCommentFeed && typeof payload.videoCommentFeed === 'object' ? payload.videoCommentFeed : null;
         publishVideoWatchCard({
           videoId,
           title: summaries[videoId]?.title || payload.title || '',
@@ -1538,8 +1572,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
             likes: typeof payload.slotLikeCount === 'number' ? payload.slotLikeCount : null,
             hype: typeof payload.slotHypeCount === 'number' ? payload.slotHypeCount : null,
           },
-          videoAuthors: Array.isArray(payload.videoAuthors) ? payload.videoAuthors : [],
-          videoComments: Array.isArray(payload.videoComments) ? payload.videoComments : [],
+          videoAuthors: lists ? lists.videoAuthors : [],
+          videoComments: lists ? lists.videoComments : [],
+          listsVersion: lists ? lists.version : 0,
+          commentFeed: feed,
           pageSignals: payload.pageSignals && typeof payload.pageSignals === 'object' ? payload.pageSignals : null,
         });
       } else if (kind === 'live') {

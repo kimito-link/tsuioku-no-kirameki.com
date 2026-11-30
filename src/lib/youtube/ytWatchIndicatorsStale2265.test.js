@@ -48,7 +48,7 @@ describe('配線: 前の動画の画面のコメント・人を新しい動画�
     expect(src).toMatch(/const collectVideoComments = ytShouldCollectWatchPageComments\(contentKind, attrBool\('data-nl-yt-is-live'\)\) && domIsThisVideo/);
     expect(src).toMatch(/const scan = collectVideoComments/);
     expect(src).toMatch(/const commentCount = collectVideoComments \? ytCommentCountFromDom/);
-    expect(src).toMatch(/collectVideoComments \? \{ videoAuthors, videoComments, pageSignals \}/);
+    expect(src).toMatch(/collectVideoComments\s*\?\s*\(listsSame \? \{ videoListsSame: true, pageSignals \} : \{ videoAuthors, videoComments, pageSignals \}\)/);
   });
 });
 

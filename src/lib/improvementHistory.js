@@ -5225,16 +5225,16 @@ export const IMPROVEMENT_HISTORY = Object.freeze([
     note: 'コミット本文の言い回しを直近30日で数える値(0.1.2120 の注記と同じ理由)で性能は表さない。この版は YouTube のライブ配信の実ページで、会場の段の並びを30秒おきに3回撮り、修正前(0.1.2299)と比べて確かめた'
   }),
   Object.freeze({
-    version: '0.1.2303', metric: 'bundle-kb', value: 1776,
+    version: '0.1.2304', metric: 'bundle-kb', value: 1776,
     source: '[auto] extension/dist/popup.js のファイルサイズ',
     note: '直前の版から +1KB。この版は YouTube Shorts の再生数・コメント件数の読み取りと空案内の変更で、popup.js はほぼ膨らませていない'
   }),
   Object.freeze({
-    version: '0.1.2303', metric: 'gate-selftest', value: 5,
+    version: '0.1.2304', metric: 'gate-selftest', value: 5,
     source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）'
   }),
   Object.freeze({
-    version: '0.1.2303', metric: 'cross-checked-claims', value: 20,
+    version: '0.1.2304', metric: 'cross-checked-claims', value: 20,
     source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
     note: 'コミット本文の言い回しを直近30日で数える値(0.1.2120 の注記と同じ理由)で性能は表さない。この版の単体テストは Shorts の再生数・コメントボタン件数・空案内と、通常動画・ライブの回帰を vitest で確かめた'
   })

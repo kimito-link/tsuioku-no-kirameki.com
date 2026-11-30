@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 15 / 1438 件
+## ⚠️ 役割コメントが無いソース 15 / 1444 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -795,7 +795,7 @@
   - `yt-marketing-export.html`
   - `yt-sidepanel.html`
   - `yt-venue.html`
-- 📁 **extension-youtube/** (164)
+- 📁 **extension-youtube/** (165)
   - 📁 **data/** (1)
     - `ouen-banner.json`
   - 📁 **images/** (72)
@@ -919,7 +919,7 @@
     - `effect-rank-up.mp3`
     - `voice-complete.mp3`
     - `voice-watch.mp3`
-  - 📁 **src/** (35)
+  - 📁 **src/** (36)
     - `ab-content-entry.js` — ABEMA の放送ページで、ページが受け取ったコメントを記録に渡す入口。
     - `ab-main-entry.js` — ABEMA のページ自身の世界(MAIN)で動く小さな写し役。
     - `background-entry.js` — YouTube Live コメントの IndexedDB 全件記録・配信要約・Offscreen 読み上げ管理 Service Worker
@@ -952,6 +952,7 @@
     - `ytLocalAssetUrls.js` — YouTube の視聴ページの中の会場(content script)で、拡張の中の画像・音を
     - `ytMergedIsolationBoot.js` — 本体に同梱した YouTube 版の画面・視聴ページの入口で、いちばん先に動く仕切り。
     - `ytNicoShim.js` — ニコ生版のサイドパネル(本物の popup-entry.js)を、YouTube の記録で動かすための「入口の差し替え」。
+    - `ytVenueCommentFeed.js` — 視聴ページの会場(venue-inline-entry.js)と、ページの世界の「コメントを全部読む」(ytCommentFeedPage.js)をつなぐ。
     - `ytVenueOverlayPrep.js` — 会場(venue.html)を YouTube の視聴ページの上に重ねて開くときの下ごしらえ。
     - `ytVenueStandaloneSources.js` — 別窓の会場(yt-venue.html?lv=疑似lv)へ渡す、動画の席の材料と数字の帯の材料。
     - `ytVenueVideoFallback.js` — 別窓の会場の真ん中(映像の枠)に置く、YouTube の埋め込みの代わり。
@@ -1211,7 +1212,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (2862)
+- 📁 **src/** (2871)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1248,7 +1249,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (145)
+  - 📁 **extension/** (147)
     - 📁 **popup/** (25)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1377,12 +1378,14 @@
     - `venueSpeechPanelRowsMax.wiring.test.js`
     - `venueSpeechPanelTailRead.test.js`
     - `venueSpeechPanelUserKey.wiring.test.js`
+    - `venueVideoGrid.allComments2302.test.js`
     - `venueVideoGrid.js` — 会場モードの「動画のページ」だけに出す、席+吹き出し(DOM の配線)。
     - `venueVideoGrid.review2271.test.js`
     - `venueVideoGrid.review2275.test.js`
     - `videoBoardSafety2263.test.js`
     - `viewerBehaviorBoardPaint.js` — 視聴者の行動ボードを、既にある storage の変化だけを見て塗る。
     - `viewerBehaviorLiveGate.test.js`
+    - `viewerBehaviorLiveLayout.allComments2302.test.js`
     - `viewerBehaviorLiveLayout.js` — 視聴者の行動を、配信モードと同じ数字の帯と、同じ応援アイコン列で描く。
     - `viewerBehaviorLiveLayout.test.js`
     - `viewerBehaviorRelationLabel2246.test.js`
@@ -1579,7 +1582,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2519)
+  - 📁 **lib/** (2526)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1756,7 +1759,7 @@
       - `twStreamKey.js` — Twitch の「配信キー」(YouTube 版の videoId の位置に入る文字列)の作り方と読み方(純関数)
       - `twUsersIconLookup.js` — Twitch の公開顔画像の取得（ライブと録画で同じ安全な口）。
       - `twUsersIconLookup.test.js`
-    - 📁 **videoWatch/** (38)
+    - 📁 **videoWatch/** (39)
       - 📁 **fixtures/** (2)
         - `twitcasting-movie-843232645-comment-items.slim.html`
         - `twitch-vod-2940252213-replay-chat.slim.html`
@@ -1773,6 +1776,7 @@
       - `videoBoardContract2263.test.js`
       - `videoCardMarketingSource.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `videoCommentDetail.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+      - `videoCommentFeedBar.js` — 動画のコメントを「全部読む」ときの1行(会場・横の欄で同じ文)。純関数。
       - `videoCommentRows.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `videoFacts.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `videoFacts.test.js`
@@ -1799,8 +1803,8 @@
     - 📁 **whowatch/** (2)
       - `wwParse.js` — ふわっち(whowatch.tv)の配信とコメントを、YouTube 版の記録と同じ形にする(純関数)
       - `wwParse.test.js`
-    - 📁 **youtube/** (154)
-      - 📁 **fixtures/** (9)
+    - 📁 **youtube/** (160)
+      - 📁 **fixtures/** (10)
         - 📁 **real-dom/** (9)
           - `README.md`
           - `SIk45QZsnDM.playability.json`
@@ -1811,6 +1815,7 @@
           - `mlfY1WYFpEc.player.json`
           - `mlfY1WYFpEc.reply-abingdonboyse.json`
           - `mlfY1WYFpEc.reply-viewer.json`
+        - `ytNextComments2026-11-30.js` — 2026-11-30 PC 実測(REOL ヒビカセ・ログインなし)の /youtubei/v1/next 応答を、記録用の値を消して縮めたもの。
       - `exportStoredComments.js` — 疑似 lv の書き出しは、画面用の組み立て（人物・アイコン・ランキング）を待たない。
       - `foreignSeatIdLeak2268.test.js`
       - `pfLastStreamUrl.test.js`
@@ -1833,6 +1838,11 @@
       - `ytChunkedRead.js` — 配信の記録を「少しずつ」読む(v0.1.1977)。
       - `ytChunkedRead.test.js`
       - `ytCommentEntities2252.test.js`
+      - `ytCommentFeed.test.js`
+      - `ytCommentFeed.wiring2302.test.js`
+      - `ytCommentFeedPage.js` — YouTube のページの世界で、動画のコメントを全部読むための部品(v0.1.2303)。
+      - `ytCommentFeedStore.js` — 隔離された世界(content script)で、YouTube 動画のコメントを全部ためておく入れ物。
+      - `ytCommentNextPage.js` — YouTube のコメントの続き(/youtubei/v1/next の応答)を、横の欄・会場が使う1行の形にする純関数。
       - `ytCommentOrderStable2269.test.js`
       - `ytCommentPhotoTag.js` — 【この箱の仕事】YouTube 動画のコメント欄で、まだ画面に出ていない投稿者の顔の URL を、ページの世界から属性に写す。
       - `ytCommentPhotoTag2247.test.js`

@@ -17,6 +17,8 @@ import {
   ytLiveFlagsFromPlayerOrInitial,
 } from './ytVideoWatchMeta.js';
 import { readYouTubeHypePoints } from '../videoWatch/videoOfficialMetrics.js';
+import { createYtCommentFeedPage } from './ytCommentFeedPage.js';
+import { YT_COMMENT_FEED_LOAD_EVENT } from './ytCommentFeedStore.js';
 
 const VID_RE = /^[A-Za-z0-9_-]{11}$/;
 
@@ -226,11 +228,48 @@ export function startYtPageViewerReader() {
   };
 
   const origFetch = window.fetch;
+  // v0.1.2303: 動画のコメントを全部読む(council/yt-all-comments-PLAN.md)。YouTube 自身の /next の応答を横から読み、
+  //   人が会場を下まで送った・「全部読む」を押したときだけ続きを 1 ページずつ取りに行く(ytCommentFeedPage.js)。
+  const commentFeed = typeof origFetch === 'function'
+    ? createYtCommentFeedPage({
+      fetchFn: (url, init) => origFetch.call(window, url, init),
+      getVideoId: () => pageVideoId(),
+      getInitialData: () => (navResponse && navResponse.data) || /** @type {any} */ (window).ytInitialData || null,
+      getContext: () => {
+        try {
+          const cfg = /** @type {any} */ (window).ytcfg;
+          return cfg && typeof cfg.get === 'function' ? cfg.get('INNERTUBE_CONTEXT') : null;
+        } catch {
+          return null;
+        }
+      },
+      post: (msg) => window.postMessage(msg, String(location.origin || '*')),
+    })
+    : null;
+  if (commentFeed) {
+    document.addEventListener(YT_COMMENT_FEED_LOAD_EVENT, (/** @type {any} */ ev) => {
+      try {
+        commentFeed.onSignal(typeof ev?.detail === 'string' ? ev.detail : '');
+      } catch {
+        /* 合図が読めなくてもページは止めない */
+      }
+    });
+  }
+  /** @param {string} url */
+  const isNextUrl = (url) => url.includes('/youtubei/v1/next');
   if (typeof origFetch === 'function') {
     window.fetch = function (input, init) {
       const ret = origFetch.apply(this, /** @type {any} */ (arguments));
       try {
         const url = typeof input === 'string' ? input : String(/** @type {any} */ (input)?.url || '');
+        if (commentFeed && isNextUrl(url)) {
+          Promise.resolve(ret)
+            .then((res) => {
+              if (!res || typeof res.clone !== 'function' || !res.ok) return;
+              res.clone().json().then((/** @type {any} */ data) => commentFeed.onNextResponse(data)).catch(() => {});
+            })
+            .catch(() => {});
+        }
         if (url.includes('youtubei/v1/updated_metadata')) {
           const body = init && init.body;
           Promise.resolve(ret)
@@ -259,6 +298,15 @@ export function startYtPageViewerReader() {
   };
   XMLHttpRequest.prototype.send = function (/** @type {any} */ body) {
     try {
+      if (commentFeed && isNextUrl(String(/** @type {any} */ (this).__nlUrl || ''))) {
+        this.addEventListener('load', () => {
+          try {
+            if (this.status === 200) commentFeed.onNextResponse(JSON.parse(String(this.responseText || '')));
+          } catch {
+            /* 応答が JSON でなければ捨てる */
+          }
+        });
+      }
       if (String(/** @type {any} */ (this).__nlUrl || '').includes('youtubei/v1/updated_metadata')) {
         this.addEventListener('load', () => {
           try {
@@ -277,6 +325,7 @@ export function startYtPageViewerReader() {
   arm();
   window.addEventListener('yt-navigate-finish', (/** @type {any} */ ev) => {
     pending = null;
+    commentFeed?.onNavigate();
     hasNavigated = true;
     try {
       const r = ev && ev.detail && ev.detail.response;
