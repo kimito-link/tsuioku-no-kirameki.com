@@ -7549,7 +7549,7 @@ export function mountVenueBarButton(options = {}) {
   return { onLiveComments };
 }
 
-export function mountVenueStandalone(/** @type {string} */ liveId) {
+export function mountVenueStandalone(/** @type {string} */ liveId, /** @type {Record<string, any>} */ extra = {}) { // v0.1.2294: 別窓でも動画の席の材料を渡せる(YouTube 版だけ)
   _forcedLiveId = liveId;
-  mountVenueBarButton({ standalone: true });
+  mountVenueBarButton({ ...extra, standalone: true });
 }

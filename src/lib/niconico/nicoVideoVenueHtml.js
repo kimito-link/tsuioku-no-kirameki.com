@@ -52,14 +52,16 @@ export function buildNicoVideoVenue(board, opts = {}) {
 }
 
 /**
+ * v0.1.2294: YouTube の通常動画の横の欄も同じ席を出す(本文・気持ちの色)。顔の補い方だけサービスで変える。
  * @param {ReturnType<typeof buildNicoVideoVenue>} venue
+ * @param {string} [platform] 顔の補い方(既定 niconico。YouTube は 'youtube')
  * @returns {string}
  */
-export function nicoVideoVenueInnerHtml(venue) {
+export function nicoVideoVenueInnerHtml(venue, platform = 'niconico') {
   if (!venue || !venue.seats.length) return '';
   const strip = venue.moodColors.map((c) => `<span style="flex:1;min-width:0;background:${esc(c)}"></span>`).join('');
   const seats = venue.seats.map((s) => {
-    const avatar = resolveViewerBehaviorAvatarUrl(s.userId, s.avatarUrl, 'niconico');
+    const avatar = resolveViewerBehaviorAvatarUrl(s.userId, s.avatarUrl, platform);
     const face = avatar
       ? `<img class="nlsb-nvv__face" src="${esc(avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" width="28" height="28">`
       : `<span class="nlsb-nvv__face nlsb-nvv__face--none" aria-hidden="true">${esc(String(s.name || '?').slice(0, 1))}</span>`;

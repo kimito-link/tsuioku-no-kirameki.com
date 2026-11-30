@@ -17,6 +17,7 @@ import { matchVideoCommentersToLive, tallyVisibleSuperThanks, ytUnreadReplyCount
 import { attachVideoCommentsToPeople } from '../videoWatch/videoCommentDetail.js';
 import { normalizeVideoFacts, videoFactsLineHtml } from '../videoWatch/videoFacts.js';
 import { videoCommentRowsForStore } from '../videoWatch/videoCommentRows.js';
+import { buildNicoVideoVenue, nicoVideoVenueInnerHtml } from '../niconico/nicoVideoVenueHtml.js';
 
 /** カードの見出し */
 export const YT_VIDEO_WATCH_CARD_TITLE = 'この動画のデータ';
@@ -40,6 +41,7 @@ export const YT_VIDEO_WATCH_CARD_TITLE = 'この動画のデータ';
  *   spend: ReturnType<typeof formatEstimatedViewerSpendDisplay> | null,
  *   takeHome: ReturnType<typeof formatStreamerTakeHomeDisplay> | null,
  *   behavior?: any,
+ *   venue?: any,
  *   videoRows?: any[],
  *   facts?: { commentTotal: number | null, publishedText: string, lengthText: string },
  * }} YtVideoWatchCardModel
@@ -159,6 +161,9 @@ export function buildYtVideoWatchCardModel(input) {
     spend,
     takeHome,
     behavior,
+    // v0.1.2294: 横の欄に描く「動画の会場」(顔+本文の吹き出し+気持ちの色+空気の帯)。ニコ動の動画と同じ作り(videoVenueGrid.js)。
+    //   前は顔とハンドルだけで本文が出ず、凡例はあるのに席に色が付かなかった。計器はここの数を「出ている数」に使う(pageCaptureGauge.js)
+    venue: buildNicoVideoVenue(behavior),
     // 会場モード・マーケHTML・コメビュが、この動画のコメントを記録の行と同じ形で読む(videoCommentRows.js)
     facts: normalizeVideoFacts(src.facts),
     videoRows: videoCommentRowsForStore(src.videoComments, { videoId: String(src.videoId || '').trim(), platform: 'youtube' }),
@@ -201,6 +206,7 @@ export function ytVideoWatchCardInnerHtml(model) {
   }
   return (
     `<section class="nlsb-video-watch-card" data-video-id="${esc(model.videoId)}" aria-label="${esc(YT_VIDEO_WATCH_CARD_TITLE)}">` +
+    nicoVideoVenueInnerHtml(model.venue || null, 'youtube') +
     viewerBehaviorBoardInnerHtml(model.behavior) +
     `<h2 class="nlsb-video-watch-card__title">${esc(YT_VIDEO_WATCH_CARD_TITLE)}</h2>` +
     `<p class="nlsb-video-watch-card__views"><span class="nlsb-video-watch-card__label">再生</span> ${esc(model.viewCountText)}</p>` +
