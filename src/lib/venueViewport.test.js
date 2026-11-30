@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   seatsPerRow,
+  stabilizeVenueDisplayOrder,
   resolveVisibleArenaCount,
   resolveDynamicArenaCap,
   resolveVenueMaxHeightVh,
@@ -177,5 +178,46 @@ describe('partitionThumbnailFirst (サムネ持ちを最前列段へ・ちらつ
     const list = [e('a', true), e('b', false)];
     // 述語なしは全員「サムネ無し」扱い=元順のまま
     expect(partitionThumbnailFirst(list, undefined).map((x) => x.id)).toEqual(['a', 'b']);
+  });
+});
+
+describe('stabilizeVenueDisplayOrder(会場の席を途中でずらさない・v0.1.2299)', () => {
+  const key = (e) => e.k;
+  const seats = (...ks) => ks.map((k) => ({ k }));
+  const order = (list) => list.map((e) => e.k).join(',');
+
+  it('最初は渡された順(サムネ持ちが手前)をそのまま使う', () => {
+    const mem = { seq: 0, pos: new Map() };
+    expect(order(stabilizeVenueDisplayOrder(seats('T1', 'T2', 'a', 'b'), mem, key))).toBe('T1,T2,a,b');
+  });
+
+  it('サムネ持ちの新しい人は途中に入らず末尾に並ぶ(後ろの人がずれない)', () => {
+    const mem = { seq: 0, pos: new Map() };
+    stabilizeVenueDisplayOrder(seats('T1', 'T2', 'a', 'b'), mem, key);
+    // partitionThumbnailFirst 後は T3 が a の前に来る入力
+    const next = stabilizeVenueDisplayOrder(seats('T1', 'T2', 'T3', 'a', 'b'), mem, key);
+    expect(order(next)).toBe('T1,T2,a,b,T3');
+  });
+
+  it('前の人が並び替わって渡されても相対順を保つ', () => {
+    const mem = { seq: 0, pos: new Map() };
+    stabilizeVenueDisplayOrder(seats('a', 'b', 'c'), mem, key);
+    expect(order(stabilizeVenueDisplayOrder(seats('c', 'a', 'b'), mem, key))).toBe('a,b,c');
+  });
+
+  it('席から外れた人は記憶から消え、戻ってきたら末尾', () => {
+    const mem = { seq: 0, pos: new Map() };
+    stabilizeVenueDisplayOrder(seats('a', 'b', 'c'), mem, key);
+    stabilizeVenueDisplayOrder(seats('a', 'c'), mem, key);
+    expect(mem.pos.has('b')).toBe(false);
+    expect(order(stabilizeVenueDisplayOrder(seats('b', 'a', 'c'), mem, key))).toBe('a,c,b');
+  });
+
+  it('同じ入力なら同じ出力・キーなしは末尾', () => {
+    const mem = { seq: 0, pos: new Map() };
+    const list = [{ k: '' }, { k: 'a' }, { k: 'b' }];
+    const first = order(stabilizeVenueDisplayOrder(list, mem, key));
+    expect(first).toBe('a,b,');
+    expect(order(stabilizeVenueDisplayOrder(list, mem, key))).toBe(first);
   });
 });

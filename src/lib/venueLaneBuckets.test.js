@@ -233,3 +233,15 @@ describe('bucketVenueLaneSeats', () => {
     expect(b.link.length + b.konta.length + b.tanu.length).toBeGreaterThan(0);
   });
 });
+
+describe('v0.1.2299: 鏡なしの会場の段も、一度並んだ順を動かさない', async () => {
+  const { bucketVenueLaneSeats: bucket, flattenVenueLaneBuckets: flat } = await import('./venueLaneBuckets.js');
+  const seat = (uid, i, lastAt) => ({ seatIndex: i, participant: { userId: uid, name: `n${uid}`, avatar: '', lastAt } });
+  const ids = (b) => flat(b).map((x) => x.entry.userId);
+  it('★新しく来た人は、比較器で前に来る人でも段の最後に足す・コメントで lastAt が変わっても動かない', () => {
+    const first = ids(bucket([seat('5005', 0, 10), seat('5007', 1, 20), seat('5009', 2, 30)], { liveId: 'lvT1' }));
+    const next = ids(bucket([seat('5005', 0, 99), seat('5007', 1, 20), seat('5009', 2, 30), seat('5001', 3, 1)], { liveId: 'lvT1' }));
+    expect(next.slice(0, 3)).toEqual(first);
+    expect(next[3]).toBe('5001');
+  });
+});

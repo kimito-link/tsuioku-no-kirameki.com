@@ -2,7 +2,7 @@
  * Twitch VOD・Kick VOD・ツイキャス録画・ABEMA エピソード・TikTok 通常動画向けの小さい入口。
  * ライブ配信の記録エンジンは載せない。新しい Observer・タイマーは使わない。
  * 会場モードは隠し、同時視聴は出さない。コメントはページに既にある DOM だけを読む。
- * v0.1.2299: Twitch 録画で未キャッシュの顔だけ、ライブと同じ公開の顔取得（twUsersIconLookup.js）を
+ * v0.1.2302: Twitch 録画で未キャッシュの顔だけ、ライブと同じ公開の顔取得（twUsersIconLookup.js）を
  *   既存の走査に乗せる。入口自身に fetch / タイマー / Observer は書かない。
  */
 import { KEY_VOD_VIDEO_WATCH_CARD } from '../lib/storageKeys.js';
@@ -130,7 +130,7 @@ function refresh() {
     try {
       // v0.1.2253: ライブの Twitch で覚えた顔を1回読む。読めたら録画の顔に使う
       // v0.1.2260: Kick のページでは、ライブの Kick で覚えた顔(yt_kk_icons)を同じように読む
-      // v0.1.2299: Twitch は読めたあと、未キャッシュの顔だけライブと同じ公開取得に回す
+      // v0.1.2302: Twitch は読めたあと、未キャッシュの顔だけライブと同じ公開取得に回す
       void Promise.resolve(chrome.storage.local.get(LIVE_ICONS_KEY)).then((bag) => {
         const v = bag?.[LIVE_ICONS_KEY];
         liveIcons = v && typeof v === 'object' ? /** @type {Record<string, unknown>} */ (v) : {};

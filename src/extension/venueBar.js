@@ -301,7 +301,7 @@ import {
   resolveVisibleArenaCount,
   resolveVenueMaxHeightVh,
   selectStableVisibleMembers,
-  partitionThumbnailFirst
+  partitionThumbnailFirst, stabilizeVenueDisplayOrder
 } from '../lib/venueViewport.js';
 import {
   initVenueDragState,
@@ -4410,6 +4410,7 @@ export function mountVenueBarButton(options = {}) {
   //   持ち回す(=リセット漏れによる前配信の現職持ち越し事故を構造的に防ぐ)。
   /** @type {string[]} */
   let supporterOrderKeys = [];
+  let seatDisplayOrder = { seq: 0, pos: new Map() }; // v0.1.2299: 席の見える並びの記憶(一度並んだ人を動かさない)
   let _supporterRankDrops = 0;
   let _supporterRankOvertakes = 0;
   /**
@@ -5639,11 +5640,8 @@ export function mountVenueBarButton(options = {}) {
       spokenUserIds,
       (entry) => String(entry?.participant?.userId || entry?.participant?.key || '').trim()
     );
-    // v0.1.745 ユーザー実機「サムネ持ちが最前列に来てない・大きくなってない」根治:
-    //   visibleSeats は seatIndex 順で、後段の tier 充填もこの順。前列予約(frontRow)だけでは
-    //   サムネ持ちが少数+席churn のとき手前段に集まりきらず、奥段に散らばっていた(実機計測で
-    //   VIPが tier0/3/4 に散在)。ここで「実サムネ持ちを先頭へ」安定パーティションし、tier 充填が
-    //   必ず手前段(tier0=大きい段)からサムネ持ちで埋まるようにする。group 内は元順維持=ちらつかない。
+    // v0.1.745「サムネ持ちが最前列に来てない」根治: tier 充填は配列順なので実サムネ持ちを先頭へ安定パーティションする
+    //   (前列予約だけでは席churnで奥段に散らばった)。
     /** @param {any} entry 席エントリ(visibleSeatsRaw の要素)。any で T 推論を妨げない。 */
     const seatHasRealThumb = (entry) => {
       const p = entry?.participant || {};
@@ -5651,7 +5649,8 @@ export function mountVenueBarButton(options = {}) {
       const derived = deriveNicoUserIconUrl(String(p.userId || '').trim());
       return hasRealThumbnail(avatarUrl) || hasRealThumbnail(derived);
     };
-    const visibleSeats = partitionThumbnailFirst(visibleSeatsRaw, seatHasRealThumb);
+    // v0.1.2299: サムネ持ち優先は最初に並べるときだけ。以後は並んだ人を動かさず新しい人は末尾(途中に入りずれていた)。
+    const visibleSeats = stabilizeVenueDisplayOrder(partitionThumbnailFirst(visibleSeatsRaw, seatHasRealThumb), seatDisplayOrder, (entry) => String(entry?.participant?.key || '').trim());
     const visibleSeatKeys = new Set(visibleSeats.map(entry => entry.participant.key));
 
     // 【2026-06-17 確定】アリーナ席=アクティブユーザー(コメント/ギフト/広告した人・匿名/非匿名問わず)。
@@ -5730,7 +5729,7 @@ export function mountVenueBarButton(options = {}) {
     const fallbackLaneBuckets = bucketVenueLaneSeats(visibleSeats, {
       maxTotal: visibleSeats.length,
       // v0.1.1117 白円根治(P3): ①と同じ資産で displaySrc を導出(委譲先は venueLaneBuckets)。
-      pickCtx: venueLanePickCtx
+      pickCtx: venueLanePickCtx, liveId: String(activeLiveId || liveIdFromPathname() || '') // v0.1.2299: 鏡なしの段も並びを固定(venueLaneBuckets)
     });
     // v0.1.1138(「消す側」の計器): fallback時に段から除外された匿名の人数を黙らない。
     _anonExcludedCount = Math.max(
@@ -6461,6 +6460,7 @@ export function mountVenueBarButton(options = {}) {
     // 2026-07-30(venue-ranking-churn-SPEC.md §4.3): 応援者ランキング安定化状態も
     //   seatByKeyと同じ場所でリセット(前配信の現職を持ち越さない)。
     supporterOrderKeys = [];
+    seatDisplayOrder = { seq: 0, pos: new Map() };
     _supporterRankDrops = 0;
     _supporterRankOvertakes = 0;
     spokenUserIds.clear(); // 別配信の昇格匿名を持ち越さない

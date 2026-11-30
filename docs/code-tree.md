@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 16 / 1437 件
+## ⚠️ 役割コメントが無いソース 15 / 1438 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -41,7 +41,6 @@
 - `src/lib/marketingAggregate.js`
 - `src/lib/mediaKitExport.js`
 - `src/lib/reportPreviewPublish.js`
-- `src/lib/venueLaneBuckets.js`
 - `src/lib/venueStoryDiagMirrorPanel.js`
 - `src/server/kouhakuSeed.js`
 
@@ -1212,7 +1211,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (2857)
+- 📁 **src/** (2861)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1249,7 +1248,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (144)
+  - 📁 **extension/** (145)
     - 📁 **popup/** (25)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1374,6 +1373,7 @@
     - `venueLaneEmptyKeep.wiring.test.js`
     - `venuePickupDrag.js` — v0.1.1899 PICK UP の吹き出しをドラッグで動かし、位置を覚える(りんく「ドラッグでうごかせるようにしておきたい」)。
     - `venuePickupVoice.js` — 会場の PICK UP を、声が鳴り始めたコメントへ切り替える配線。
+    - `venueSeatDisplayOrder.wiring.test.js`
     - `venueSpeechPanelRowsMax.wiring.test.js`
     - `venueSpeechPanelTailRead.test.js`
     - `venueSpeechPanelUserKey.wiring.test.js`
@@ -1579,7 +1579,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2515)
+  - 📁 **lib/** (2518)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1745,7 +1745,7 @@
       - `tcPageInfo.test.js`
       - `tcParse.js` — ツイキャス(twitcasting.tv)の配信・コメント・ギフトを、YouTube 版の記録と同じ形にする(純関数)
       - `tcParse.test.js`
-    - 📁 **twitch/** (8)
+    - 📁 **twitch/** (10)
       - `twGql.js` — twitch.tv の画面自身が使っている GQL の応答を「形から検証して」読む(純関数)
       - `twGql.test.js`
       - `twHermes.js` — twitch.tv のページ自身が使う通知の口(Hermes)の1通を読む(純関数)
@@ -1754,7 +1754,9 @@
       - `twIrcParse.test.js`
       - `twShim.test.js`
       - `twStreamKey.js` — Twitch の「配信キー」(YouTube 版の videoId の位置に入る文字列)の作り方と読み方(純関数)
-    - 📁 **videoWatch/** (37)
+      - `twUsersIconLookup.js` — Twitch の公開顔画像の取得（ライブと録画で同じ安全な口）。
+      - `twUsersIconLookup.test.js`
+    - 📁 **videoWatch/** (38)
       - 📁 **fixtures/** (2)
         - `twitcasting-movie-843232645-comment-items.slim.html`
         - `twitch-vod-2940252213-replay-chat.slim.html`
@@ -1785,6 +1787,7 @@
       - `videoPanel2244.test.js`
       - `videoPanel2245.test.js`
       - `videoPanelRoute.js` — 横の欄の外枠(sidepanel-iframe-boot-entry.js)が、録画・通常動画のページで中身を付け替えるかを決める純関数。v0.1.2244
+      - `videoSidePanelFacesFirst.test.js`
       - `videoVenueKind.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `videoWatchCard.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `videoWatchCard.test.js`
@@ -3849,7 +3852,7 @@
     - `venueIncrementalAggregate.test.js`
     - `venueInlinePopupHidden.wiring.test.js`
     - `venueLaneBoxModelParity.wiring.test.js`
-    - `venueLaneBuckets.js` — ⚠️ 役割コメント無し
+    - `venueLaneBuckets.js` — v0.1.2299: 会場(1ページに1つ)の鏡なしの段の順位表。配信が変わると laneCountOrder が作り直す
     - `venueLaneBuckets.test.js`
     - `venueLaneMirrorAccept.wiring.test.js`
     - `venueLaneMirrorSupply.js` — 会場の「鏡優先+同型フォールバック」供給(純関数)。①POP が実 paint した5段 buckets の鏡

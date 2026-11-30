@@ -2,6 +2,10 @@ import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
 import { anonymousDisplayLabel } from './nicoUserPage.js';
 import { storyUserLaneMetaLines } from './storyUserLaneMeta.js';
 import { bucketStoryUserLanePicks } from './storyUserLaneBuckets.js';
+import { makeLaneCountOrderState, orderLaneCandidatesByCount } from './laneCountOrder.js';
+
+/** v0.1.2299: 会場(1ページに1つ)の鏡なしの段の順位表。配信が変わると laneCountOrder が作り直す */
+const VENUE_LANE_ORDER_STATE = makeLaneCountOrderState();
 import { compareStoryUserLaneCandidates } from './storyUserLaneSort.js';
 import { supportGridDisplayTier } from './supportGridDisplayTier.js';
 import {
@@ -174,7 +178,11 @@ export function venueSeatEntryToLaneItem(seatEntry, opts = {}) {
  *   会場は①の鏡。①に無いフィルタを会場側に足すと必ず顔ぶれがズレる。
  *
  * @param {Array<{ seatIndex?: number, participant?: object, venueRank?: number }>} seatEntries
- * @param {{ maxTotal?: number, pickCtx?: { yukkuriSrc?: string, tvSrc?: string, anonymousIdenticonEnabled?: boolean } }} [opts]
+ * ★v0.1.2299: opts.liveId(または orderState)を渡すと、①と同じ orderLaneCandidatesByCount(freezeAfterFill)で並びを固定する。
+ *   渡さないと毎回 compareStoryUserLaneCandidates(サムネ→ID→新しさ)で並べ直すので、コメントのたびや
+ *   新しい人が来るたびに途中へ割り込み、後ろの席がずれていた(りんく 11-30 実ページで確認)。
+ * @param {{ maxTotal?: number, pickCtx?: { yukkuriSrc?: string, tvSrc?: string, anonymousIdenticonEnabled?: boolean },
+ *   orderState?: import('./laneCountOrder.js').LaneCountOrderState, liveId?: string, nowMs?: number }} [opts]
  * @returns {{ link: any[], gift: any[], ad: any[], konta: any[], tanu: any[] }}
  */
 export function bucketVenueLaneSeats(seatEntries, opts = {}) {
@@ -191,7 +199,16 @@ export function bucketVenueLaneSeats(seatEntries, opts = {}) {
    *   uid 無しは正本 resolveLaneTier でも tier=0(候補除外)なので①と一致する。
    *   匿名系IDは正本では tier=1(たぬ姉段)＝落としてはいけない。
    */
-  const laneCands = candidates.filter((it) => String(it?.entry?.userId || '').trim() !== '');
+  let laneCands = candidates.filter((it) => String(it?.entry?.userId || '').trim() !== '');
+  const orderState = opts.orderState || (opts.liveId ? VENUE_LANE_ORDER_STATE : null);
+  if (orderState) {
+    laneCands = orderLaneCandidatesByCount(orderState, {
+      liveId: String(opts.liveId || ''),
+      candidates: laneCands,
+      nowMs: Number(opts.nowMs) || Date.now(),
+      freezeAfterFill: true
+    }).ordered;
+  }
   const b = bucketStoryUserLanePicks(laneCands, maxTotal);
   return { link: b.link, gift: [], ad: [], konta: b.konta, tanu: b.tanu };
 }

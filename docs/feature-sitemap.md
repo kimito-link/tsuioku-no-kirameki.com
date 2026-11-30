@@ -48,7 +48,7 @@
   - `src/lib/ndgrViewBasePick.js`
 - **コメント重複除去(NDGR)** — 再送/再接続/relay overlap の重複を liveId+messageId の canonical key で排除
   - `src/lib/ndgrMessageDedupe.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 67</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 68</summary>
 
 - `extension-youtube/content-chat.js` — YouTube Live チャット欄 DOM の監視・コメント取得バンドル
 - `extension-youtube/src/background-nico-relay.js` — ニコ生版 extension/background.js の、会場とコメビュが頼る受け口の写し(手を加えない)。
@@ -114,6 +114,7 @@
 - `src/lib/storyGrowthChurn.js` — アイコングリッド(story growth)の「作り直し」を観測する純関数(v0.1.1208)。
 - `src/lib/swBackfillStaging.js` — Service Worker backfill の取り置きペイロードを扱う純関数群。
 - `src/lib/swBackfillTrigger.js` — SW backfill モード(実験)の起動判定純関数。
+- `src/lib/twitch/twUsersIconLookup.js` — Twitch の公開顔画像の取得（ライブと録画で同じ安全な口）。
 - `src/lib/userIdPreference.js` — コメント記録まわり: userId の「観測強度」（数字 ID を匿名系より優先する等）
 - `src/lib/youtube/ytChatParse.js` — YouTube Live チャット DOM 1要素の取得・正規化パーサー（純関数）
 - `tests/helpers/wiringTestSource.js` — wiringTestSource — wiring テストが「関数の本体」を、置き場所に依らず取得するための正本。
@@ -366,7 +367,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 332</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 333</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -645,6 +646,7 @@
 - `src/lib/venueHoverCard.js` — 会場アイコンのホバープレビューカード(純ロジック+DOMビルダー)。
 - `src/lib/venueHoverCardProbe.js` — 【層】L0 判定層（純関数・chrome/DOM/fetch に触らない）
 - `src/lib/venueHoverFacts.js` — 【層】L0 判定層（純関数・chrome/DOM/fetch に触らない）
+- `src/lib/venueLaneBuckets.js` — v0.1.2299: 会場(1ページに1つ)の鏡なしの段の順位表。配信が変わると laneCountOrder が作り直す
 - `src/lib/venueLaneParity.js` — 会場レーンのパリティ計器(純関数)。会場が実際に paint した段割当列を、①POP の実描画鏡
 - `src/lib/venueLiveCommentRoute.js` — 【層】L0 判定層(ブラウザI/Oは呼び出し側へ委譲)
 - `src/lib/venueLiveOpenFlag.js` — 「会場モードがいま開いているか」を鏡の供給側へ伝える値。
@@ -1714,7 +1716,10 @@
 - `v0.1.2294` 2026-11-30 — 場の空気バランスをレポート・横の欄・会場に出す
 
 ### 🏟 会場・席 (14版)
-- `v0.1.2299` 2026-11-30 — Twitchの録画でも、初めて見る人の顔を出す
+- `v0.1.2302` 2026-11-30 — Twitchの録画でも、初めて見る人の顔を出す
+- `v0.1.2301` 2026-11-30 — 動画の横欄で、来てくれた人の顔を先に出す
+- `v0.1.2300` 2026-11-30 — 会場の段と応援レーンで、一度並んだ順を動かさない
+- `v0.1.2299` 2026-11-30 — 会場の席で、新しく来た人が途中に入らないように
 - `v0.1.2298` 2026-11-30 — チャットのリプレイがある動画でも、コメントの席を出す
 - `v0.1.2296` 2026-11-30 — YouTube の動画で本文と気持ちの色を出す
 - `v0.1.2295` 2026-11-30 — 分析レポートに時間帯ごとの空気の変化を出す
@@ -1725,24 +1730,23 @@
 - `v0.1.2284` 2026-11-30 — ニコ動のいいねとマイリストを出す
 - `v0.1.2283` 2026-11-29 — YouTubeの高評価とハイプポイントを出す
 - `v0.1.2282` 2026-11-29 — ツイキャスの録画とKickの録画で、本文と返信先を読む
-- `v0.1.2281` 2026-11-29 — 録画の凡例と人数差を直す
-- `v0.1.2280` 2026-11-29 — Twitchの録画をYouTube動画にそろえる
-- `v0.1.2279` 2026-11-29 — 会場の空気の文字を読みやすくする
 
-### 🎈 吹き出し (2版)
+### 🎈 吹き出し (3版)
+- `v0.1.2301` 2026-11-30 — 動画の横欄で、来てくれた人の顔を先に出す
 - `v0.1.2296` 2026-11-30 — YouTube の動画で本文と気持ちの色を出す
 - `v0.1.2282` 2026-11-29 — ツイキャスの録画とKickの録画で、本文と返信先を読む
 
 ### 🎁 ギフト (7版)
+- `v0.1.2300` 2026-11-30 — 会場の段と応援レーンで、一度並んだ順を動かさない
 - `v0.1.2297` 2026-11-30 — 来てくれた人の顔を動かさず、おへんじ待ちに
 - `v0.1.2292` 2026-11-30 — ツイキャスの録画のアイテムの数を直し、レポートを開く
 - `v0.1.2291` 2026-11-30 — 横の欄にニコニ広告・アイテム・お茶爆を出す
 - `v0.1.2289` 2026-11-30 — 動画レポートとニコ動入口・お茶爆を出す
 - `v0.1.2288` 2026-11-30 — タイムシフトの本文と気持ちを振り返る
 - `v0.1.2285` 2026-11-30 — 録画の公式指標と入口を広げる
-- `v0.1.2280` 2026-11-29 — Twitchの録画をYouTube動画にそろえる
 
-### 🪟 応援レーン・タイル (1版)
+### 🪟 応援レーン・タイル (2版)
+- `v0.1.2300` 2026-11-30 — 会場の段と応援レーンで、一度並んだ順を動かさない
 - `v0.1.2297` 2026-11-30 — 来てくれた人の顔を動かさず、おへんじ待ちに
 
 ### 🗺 地図・ドキュメント (1版)

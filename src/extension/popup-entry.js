@@ -6643,11 +6643,12 @@ function renderStoryUserLane() {
     candidates
   });
 
-  // v0.1.1620: 件数の多い順(/live/ と同じ)・並べ替えは60秒に1回まで。人は足すだけで動かさない。
+  // v0.1.1620: 件数の多い順(/live/ と同じ)。v0.1.2299: 最初の流し込みのあとは並べ直さない(新しい人は段の末尾・段が変わった人は新しい段の末尾)。
   const _countOrdered = orderLaneCandidatesByCount(_laneCountOrderState, {
     liveId: STORY_SOURCE_STATE.liveId,
     candidates: rosteredCandidates,
-    nowMs: Date.now()
+    nowMs: Date.now(),
+    freezeAfterFill: true
   }).ordered;
   rosteredCandidates.length = 0;
   rosteredCandidates.push(..._countOrdered);
