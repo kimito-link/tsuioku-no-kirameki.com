@@ -106,7 +106,7 @@
       '<footer class="footer-note">',
       '      <div class="shell">',
       version ? '        <div>追憶のきらめき v' + esc(version) + ' ― Kimito-Link Project</div>' : '        <div>追憶のきらめき ― Kimito-Link Project</div>',
-      '        <div class="footer-note__links"><a href="' + esc(base + 'live/') + '">追憶のきらめき ランキング</a> ／ <a href="' + esc(base + 'articles/') + '">技術記事</a> ／ <a href="https://kimitotalk.link/talent/" target="_blank" rel="noopener">キミトトーク</a> ／ <a href="' + esc(base + 'privacy.html') + '">プライバシーポリシー</a></div>',
+      '        <div class="footer-note__links"><a href="' + esc(base + 'live/') + '">追憶のきらめき ランキング</a> ／ <a href="' + esc(base + 'articles/') + '">技術記事</a> ／ <a href="https://kimitotalk.link/talent/" target="_blank" rel="noopener">キミトトーク</a> ／ <a href="https://line.me/R/ti/p/@kimitolink" target="_blank" rel="noopener">公式 LINE</a> ／ <a href="' + esc(base + 'tokushoho.html') + '">特定商取引法に基づく表記</a> ／ <a href="' + esc(base + 'privacy.html') + '">プライバシーポリシー</a></div>',
       '        <div class="footer-note__ip">',
       '          コメントを投稿者ごとの声で読み上げる仕組みは<strong>特許出願中</strong>です（特願2026-159890）。<br>',
       '          「キミトリンク」は商標登録第7069215号。',

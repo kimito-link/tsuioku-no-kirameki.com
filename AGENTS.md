@@ -32,8 +32,9 @@ Cursor / Claude Code / その他エージェントが共通で参照する前提
 - **拡張 ID（公開版/CWS）**: `cjbabignmmodaickpeckiojjabnlogdb`
 - **拡張 ID（開発版/unpacked・恒久固定）**: `ohifblceplfkfajfecaoaclmkiahfflm`
   （v0.1.1529 で manifest に `key` を追加して固定。以前はフォルダパス由来で不安定（旧 `edpellgokebgpjboflekdmmlnjgajnfn`）＝リロード固着の一因だった。`key` の公開鍵は秘密でないので git 管理。CRX秘密鍵 `dev-extension.pem` は gitignore 済＝コミットしない。提出版には `stage-submission.py` が `key` を落とす。`scripts/check-chrome-load-path.mjs` がこの恒久IDを参照する）
-- **審査中**: **0.1.2167**（2026-11-18 23:04 JST 提出・master 0b31ef5f0 のストア用ビルド・ZIP 18,505,333 bytes・権限は 0.1.2139 と同じ・自動公開 ON。★審査中は掲載情報を編集できない＝「最近のアップデート」の差し替えは通過後）
-- **公開中**: **0.1.2139**（2026-11-17 19:06 JST 提出→通過・公開・ZIP 18,356,167 bytes・165 ファイル）
+- **公開中**: **0.1.2210**（2026-11-24 公開。権限・ホストは 0.1.2167 / 0.1.2139 から新規追加なし。旧メモの「公開中 0.1.2139 / 審査中 0.1.2167」を更新）
+- **前回公開**: 0.1.2167（2026-11-18 23:04 JST 提出・master 0b31ef5f0 のストア用ビルド・ZIP 18,505,333 bytes・権限は 0.1.2139 と同じ・自動公開 ON）
+- **前回公開**: 0.1.2139（2026-11-17 19:06 JST 提出→通過・公開・ZIP 18,356,167 bytes・165 ファイル）
 - **前回公開**: 0.1.2136（2026-11-16 提出）・0.1.2122（2026-11-13 20:52 JST 再々提出→11-14 公開。「詳細な説明」からサービス名の羅列を全部外した版）
 - **前回公開**: 0.1.1901（2026-11-06 提出→通過・公開。YouTube Live 同梱＋サポーター課金。権限が増えた=`tts`・`declarativeNetRequestWithHostAccess`・YouTube の4ホスト。ZIP 17,864,064 bytes・150 ファイル）
 - **却下(2回目)**: 0.1.2122（2026-11-13 17:39 JST 再提出→17:40 却下・同じ Yellow Argon=説明の「拡張が通信する先」のサービス名＋ドメインの並び。★説明文ではサービス名を一切並べない(一覧は LP に載せ、説明からは LP を指すだけ)。・ダッシュボードで ZIP 手アップロード・自動公開 ON・ZIP 18,320,000 bytes・163 ファイル。権限は 0.1.2105 と同じ。パッケージの概要は「ライブ配信の応援コメントをこのPCの中だけに記録し、配信後に3つのレーンで振り返れます。」）
@@ -42,6 +43,7 @@ Cursor / Claude Code / その他エージェントが共通で参照する前提
   - 貼り直した欄: 単一用途(§1)・ホスト権限(§2-8z)・tts(§2-8f)・declarativeNetRequestWithHostAccess(§2-8g)・データ使用「認証に関する情報」✅・「詳細な説明」。送信はダッシュボードの「審査のため送信」（自動公開 ON）
 - **前回公開**: 0.1.1848（2026-11-03）
 - **審査状況の確認**: v1.1 API は審査状態を返さない（`projection=DRAFT` のみ）・v2 fetchStatus は現在の認証では 403。公開ストアページの「バージョン」表示で確認する
+- **公開の問い合わせ先**: 公式 LINE「Kimito-Link Project」（https://line.me/R/ti/p/@kimitolink）。生のメールアドレスは公開ページ（`privacy.html`・特商法・LP・ストア説明文）に載せない（迷惑メール防止・りんく方針 2026-11-30）。特商法の所在地・電話・メールは「請求があれば遅滞なく開示」、窓口は公式 LINE。**CWS ダッシュボードの開発者情報など、システム上メールが必須の欄だけ**はダッシュボード上の必須入力として残し、公開文には載せない。
 - **提出履歴・ストア掲載文の正本**: [docs/releases/cws-store-listing.md](docs/releases/cws-store-listing.md) 冒頭（★ここの版番号は提出のたびに更新する）
 - **CWS Developer Dashboard 入力の正本**: [docs/releases/cws-submission-texts.md](docs/releases/cws-submission-texts.md)
   - 提出時に毎回そこから貼り直す運用（再構築コスト削減）

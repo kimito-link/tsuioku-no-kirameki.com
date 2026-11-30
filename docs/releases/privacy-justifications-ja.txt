@@ -1,9 +1,9 @@
 権限が必要な理由（ホスト権限の統合欄。下の貼り付け本文は1,000字以内。範囲は privacy.html §4 と同じ）
 
 --- 統合欄に貼る本文 ---
-次の配信ページで、開いている配信のコメント・応援を本人のPCに記録します。外へは送りません。
-・https://*.nicovideo.jp/* : ニコニコ生放送
-・https://www.youtube.com/* と https://yt3.ggpht.com/* ・https://yt4.ggpht.com/* ・https://yt3.googleusercontent.com/* : YouTube Live(チャットとアイコン)
+次の配信・動画ページで、開いている配信や対応する動画・録画のコメント・応援と公式の数字を本人のPCに記録します。外へは送りません。場の空気の集計は端末内のキーワード照合のみで、外部AIへは送りません。
+・https://*.nicovideo.jp/* : ニコニコ生放送およびニコニコ動画
+・https://www.youtube.com/* と https://yt3.ggpht.com/* ・https://yt4.ggpht.com/* ・https://yt3.googleusercontent.com/* : YouTube(ライブ・動画のコメント、公式の数字、アイコン)
 ・https://www.twitch.tv/* : Twitch
 ・https://kick.com/* : Kick
 ・https://whowatch.tv/* と https://api.whowatch.tv/* : ふわっち
@@ -18,7 +18,6 @@
 ・https://suggestqueries.google.com/* : 入力した配信者名の検索候補だけを取得します。
 
 広告・行動トラッキング・第三者提供には使いません。詳細はプライバシーポリシー。
-
 ### 2-9c. ホスト権限 Twitch (`https://www.twitch.tv/*`) が必要な理由(0.1.1916〜・0.1.2036 の統合欄に収録)
 
 ★2026-11-10: 統合欄 §2-8z（995字）と単一用途 §1 に Twitch を入れた。privacy.html §4-1c。
