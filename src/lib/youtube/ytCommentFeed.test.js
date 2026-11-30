@@ -139,36 +139,37 @@ describe('投稿者・DOM との合わせ方・返信の並び', () => {
   });
 });
 
+/** @param {any[]} responses */
+function rig(responses, opts = {}) {
+  const posts = /** @type {any[]} */ ([]);
+  const calls = /** @type {any[]} */ ([]);
+  const timers = /** @type {{ fn: () => void, ms: number }[]} */ ([]);
+  let vid = VID;
+  const feed = createYtCommentFeedPage({
+    fetchFn: async (url, init) => {
+      calls.push({ url, init });
+      const r = responses.shift();
+      if (r instanceof Error) throw r;
+      if (typeof r === 'number') return { ok: false, status: r, json: async () => ({}) };
+      return { ok: true, status: 200, json: async () => r };
+    },
+    getVideoId: () => vid,
+    getInitialData: () => YT_INITIAL_DATA_WITH_COMMENTS,
+    getContext: () => ({ client: { clientName: 'WEB', clientVersion: '2.20261125.00.00', hl: 'ja' }, user: { lockedSafetyMode: false } }),
+    post: (m) => posts.push(m),
+    setTimeoutFn: (fn, ms) => {
+      timers.push({ fn, ms });
+      return timers.length;
+    },
+    clearTimeoutFn: () => {},
+    now: () => NOW,
+    ...opts,
+  });
+  const flush = () => new Promise((r) => setTimeout(r, 0));
+  return { feed, posts, calls, timers, flush, setVid: (/** @type {string} */ v) => { vid = v; } };
+}
 describe('createYtCommentFeedPage(ページの世界・続きを読む)', () => {
-  /** @param {any[]} responses */
-  function rig(responses, opts = {}) {
-    const posts = /** @type {any[]} */ ([]);
-    const calls = /** @type {any[]} */ ([]);
-    const timers = /** @type {{ fn: () => void, ms: number }[]} */ ([]);
-    let vid = VID;
-    const feed = createYtCommentFeedPage({
-      fetchFn: async (url, init) => {
-        calls.push({ url, init });
-        const r = responses.shift();
-        if (r instanceof Error) throw r;
-        if (typeof r === 'number') return { ok: false, status: r, json: async () => ({}) };
-        return { ok: true, status: 200, json: async () => r };
-      },
-      getVideoId: () => vid,
-      getInitialData: () => YT_INITIAL_DATA_WITH_COMMENTS,
-      getContext: () => ({ client: { clientName: 'WEB', clientVersion: '2.20261125.00.00', hl: 'ja' }, user: { lockedSafetyMode: false } }),
-      post: (m) => posts.push(m),
-      setTimeoutFn: (fn, ms) => {
-        timers.push({ fn, ms });
-        return timers.length;
-      },
-      clearTimeoutFn: () => {},
-      now: () => NOW,
-      ...opts,
-    });
-    const flush = () => new Promise((r) => setTimeout(r, 0));
-    return { feed, posts, calls, timers, flush, setVid: (/** @type {string} */ v) => { vid = v; } };
-  }
+
 
   it('開いただけ・YouTube 自身の応答を読むだけでは何も送らない(横読み)', async () => {
     const { feed, posts, calls } = rig([]);
@@ -205,19 +206,46 @@ describe('createYtCommentFeedPage(ページの世界・続きを読む)', () => 
     expect(JSON.parse(calls[0].init.body).continuation).toBe('FIRST-COMMENT-TOKEN');
   });
 
-  it('all: 2 秒あけて続け、続きが無くなったら終わる', async () => {
-    const { feed, posts, calls, timers, flush } = rig([YT_NEXT_APPEND, YT_NEXT_LAST]);
+  it('all: 2 秒あけて続け、上の階が尽きたら返信を1件ずつ読む', async () => {
+    const replyPage = JSON.parse(JSON.stringify(YT_NEXT_LAST));
+    replyPage.onResponseReceivedEndpoints[0].appendContinuationItemsAction.targetId = 'comment-replies-item-UgyMols1Mm0W4gQjL594AaABAg';
+    const { feed, calls, timers, flush } = rig([YT_NEXT_APPEND, YT_NEXT_LAST, replyPage]);
     feed.onNextResponse(YT_NEXT_FIRST);
     feed.onSignal(`all:${VID}`);
     await flush();
-    expect(timers).toHaveLength(1);
     expect(timers[0].ms).toBe(2000);
     timers[0].fn();
     await flush();
     expect(calls).toHaveLength(2);
-    expect(feed.snapshot()).toMatchObject({ done: true, loaded: 7 });
-    expect(posts.at(-1).state).toMatchObject({ done: true, hasMore: false, loading: false });
-    expect(timers).toHaveLength(1);
+    expect(feed.snapshot().done).toBe(false);
+    expect(feed.snapshot().replyQueued).toBeGreaterThan(0);
+    expect(timers.at(-1).ms).toBe(2000);
+    timers.at(-1).fn();
+    await flush();
+    expect(calls).toHaveLength(3);
+    expect(calls[2].init.credentials).toBe('omit');
+    expect(JSON.parse(calls[2].init.body).continuation).toMatch(/^REPLYTOKEN-/);
+  });
+
+  it('返信トークンの無い最後のページは終わる', async () => {
+    const { feed, flush } = rig([YT_NEXT_LAST]);
+    feed.onSignal(`all:${VID}`);
+    await flush();
+    expect(feed.snapshot()).toMatchObject({ done: true, mode: '', replyQueued: 0 });
+  });
+
+  it('more は返信を取りに行かない', async () => {
+    const { feed, calls, timers, flush } = rig([YT_NEXT_LAST]);
+    feed.onNextResponse(YT_NEXT_FIRST);
+    feed.onSignal(`more:${VID}`);
+    await flush();
+    expect(calls).toHaveLength(1);
+    expect(JSON.parse(calls[0].init.body).continuation).toBe('TOKEN-PAGE-2');
+    expect(calls[0].init.credentials).toBe('omit');
+    expect(timers).toHaveLength(0);
+    expect(feed.snapshot().mode).toBe('');
+    expect(feed.snapshot().done).toBe(false);
+    expect(feed.snapshot().replyQueued).toBe(3);
   });
 
   it('自分で読み始めたあとは、YouTube 自身の古い続きでトークンを巻き戻さない', async () => {
@@ -270,5 +298,34 @@ describe('createYtCommentFeedPage(ページの世界・続きを読む)', () => 
     feed.onSignal(`all:${VID}`);
     await flush();
     expect(feed.snapshot()).toMatchObject({ loaded: 4, done: true, mode: '' });
+  });
+});
+
+describe('v0.1.2308: 実測の形の返信トークンを読む', () => {
+  it('最初のページの subThreads から返信トークンを3つ取る', () => {
+    const p = parseYtCommentNextPage(YT_NEXT_FIRST, { nowMs: NOW });
+    expect(p.replyTokens).toEqual([
+      'REPLYTOKEN-UgyMols1Mm0W4gQjL594AaABAg',
+      'REPLYTOKEN-Ugy_JyWlaQVtZA1V7Pl4AaABAg',
+      'REPLYTOKEN-UgzrHbaUOUWBG4askgl4AaABAg',
+    ]);
+    expect(p.nextToken).toBe('TOKEN-PAGE-2');
+  });
+
+  it('返信の取得に失敗しても、同じトークンを残す', async () => {
+    const { feed, calls, timers, flush } = rig([YT_NEXT_LAST, 500, YT_NEXT_LAST]);
+    feed.onNextResponse(YT_NEXT_FIRST);
+    feed.onSignal(`all:${VID}`);
+    await flush();
+    // 上の階の最後(LAST)のあと、返信の1件目が 500 で失敗する
+    timers.at(-1).fn();
+    await flush();
+    const failed = JSON.parse(calls.at(-1).init.body).continuation;
+    expect(failed).toMatch(/^REPLYTOKEN-/);
+    expect(feed.snapshot().replyQueued).toBeGreaterThan(0);
+    expect(feed.snapshot().error).toBe('');
+    timers.at(-1).fn();
+    await flush();
+    expect(JSON.parse(calls.at(-1).init.body).continuation).toBe(failed);
   });
 });

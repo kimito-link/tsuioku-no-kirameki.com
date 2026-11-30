@@ -4,6 +4,7 @@
  */
 import { KEY_VIEWER_BEHAVIOR_BOARD, KEY_YT_VIDEO_WATCH_CARD, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_LAST_WATCH_URL } from '../lib/storageKeys.js';
 import { hydrateViewerBehaviorLiveLayout } from './viewerBehaviorLiveLayout.js';
+import { hydrateNicoVideoVenueMore } from './hydrateNicoVideoVenueMore.js';
 import { VIEWER_BEHAVIOR_PENDING_WORD } from '../lib/viewerBehavior.js';
 import { wireVideoLanePersonDetail } from './wireVideoLanePersonDetail.js';
 import { videoIdentityFromUrl, videoCardWrapMatchesIdentity, videoPageUrlOfTab } from '../lib/videoWatch/videoIdentity.js';
@@ -13,6 +14,7 @@ import { vodVideoWatchCardInnerHtml } from '../lib/videoWatch/videoWatchCard.js'
 import { VENUE_STAT_STRIP_CSS } from '../lib/venueStatStrip.js';
 import { NICO_VIDEO_VENUE_CSS } from '../lib/niconico/nicoVideoVenueHtml.js';
 import { summaryStorageKey } from '../lib/youtube/ytSplitPersist.js';
+import { sendYtCommentFeedSignal } from '../lib/youtube/ytCommentFeedTabSignal.js';
 
 export const VIEWER_BEHAVIOR_BOARD_EL_ID = 'nlsb-viewer-behavior-board';
 export const VIEWER_BEHAVIOR_BOARD_STYLE_ID = 'nlsb-viewer-behavior-board-style';
@@ -113,6 +115,15 @@ export function bindViewerBehaviorBoardEvents(box) {
       }
       return;
     }
+    // v0.1.2308: 横の欄の「コメントを全部読む/止める」。会場と同じ合図を、その動画を開いているタブへ送るだけ(通信は視聴ページ側)
+    const feedBtn = t.closest('[data-yt-feed]');
+    if (feedBtn) {
+      ev.preventDefault();
+      const mode = String(feedBtn.getAttribute('data-yt-feed') || '');
+      const vid = String(feedBtn.getAttribute('data-video-id') || '');
+      if (mode === 'all' || mode === 'stop' || mode === 'more') void sendYtCommentFeedSignal(typeof chrome !== 'undefined' ? chrome : null, vid, mode);
+      return;
+    }
     const summary = t.closest('[data-summary-toggle]');
     if (summary) {
       ev.preventDefault();
@@ -169,6 +180,7 @@ export function paintViewerBehaviorBoardEl(opts = {}) {
       try {
         el.__nlsbBoard = opts.board;
         hydrateViewerBehaviorLiveLayout(el, opts.board, { document: doc });
+        hydrateNicoVideoVenueMore(el);
       } catch { /* 帯とレーンが出せなくても要約は残す */ }
     }
     try { wireVideoLanePersonDetail(el, { board: opts.board, document: doc }); } catch { /* 詳細が出なくてもカードは残す */ }

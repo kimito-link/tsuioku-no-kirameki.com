@@ -10,10 +10,11 @@
  *   そこで、同じ席の作り(buildVideoVenueGridModel)・気持ちの色(commentEmotionHeatmap.js)・小さな1行(commentMetaLine.js)を
  *   横の欄のカードの中に出す。描いた席の数と色は計器(pageCaptureGauge.js)へ「出ている数」として渡す(作った数ではない)。
  */
-import { buildVideoVenueGridModel, VIDEO_GRID_LEGEND } from '../videoVenueGrid.js';
+import { buildVideoVenueGridModel, videoSeatEligibleAuthorCount, VIDEO_GRID_LEGEND } from '../videoVenueGrid.js';
 import { resolveViewerBehaviorAvatarUrl } from '../viewerBehavior.js';
+import { isSafeForeignProfileUrl } from '../personDisplayResolver.js';
 
-/** 横の欄は狭いので、席は上から最大この数(残りは「ほか N 人」) */
+/** 横の欄は狭いので、席は一度にこの数だけ描く。続きはボタンで同じ数ずつ足す(全員を一度に DOM にしない) */
 export const NICO_VIDEO_VENUE_SEATS_SHOWN = 24;
 
 /** @param {unknown} s */
@@ -27,24 +28,40 @@ function esc(s) {
 }
 
 /**
+ * 席の人のアカウントの住所(v0.1.2308)。ニコニコは数字の id からユーザーページ、ほかは席が持つ https の住所を
+ * personDisplayResolver の isSafeForeignProfileUrl で確かめてから使う(ライブの席と同じ決まり)。
+ * @param {any} s @param {string} platform
+ * @returns {string}
+ */
+function seatProfileHref(s, platform) {
+  if (platform === 'niconico') {
+    const uid = String(s?.userId || '').trim();
+    return /^\d+$/.test(uid) ? `https://www.nicovideo.jp/user/${uid}` : '';
+  }
+  const url = String(s?.channelUrl || '').trim();
+  return isSafeForeignProfileUrl(url, platform) ? url : '';
+}
+
+/**
  * 動画のボードから、横の欄に出す会場の形(描く席だけ)と、計器に渡す「出ている数」。
  * @param {any} board buildViewerBehaviorBoard の結果(contentKind:'video')
  * @param {{ maxShown?: number }} [opts]
  * @returns {{ seats: any[], seatCount: number, hiddenCount: number, mood: any, moodColors: string[], sentiments: { positive: number, neutral: number, negative: number, summaryLabel: string, colors: string[] } } | null}
  */
 export function buildNicoVideoVenue(board, opts = {}) {
-  const model = buildVideoVenueGridModel(board);
-  if (!model || !model.seatCount) return null;
+  // v0.1.2308: 「ほか N 人」で切らない。描く席だけ作る(開いたときに全員を DOM にしない)。残りは hiddenCount
   const max = Math.max(1, Math.floor(Number(opts.maxShown) || NICO_VIDEO_VENUE_SEATS_SHOWN));
-  const all = model.bands.flatMap((b) => b.seats);
-  const seats = all.slice(0, max);
+  const model = buildVideoVenueGridModel(board, { maxSeats: max });
+  if (!model || !model.seatCount) return null;
+  const seats = model.bands.flatMap((b) => b.seats);
+  const eligible = videoSeatEligibleAuthorCount(board?.rows);
   const counts = { positive: 0, neutral: 0, negative: 0 };
   for (const s of seats) counts[s.sentiment] = (counts[s.sentiment] || 0) + 1;
   const colors = seats.map((s) => s.emotion.color);
   return {
     seats,
     seatCount: seats.length,
-    hiddenCount: Math.max(0, all.length - seats.length),
+    hiddenCount: Math.max(0, eligible - seats.length),
     mood: model.mood,
     moodColors: colors,
     sentiments: { ...counts, summaryLabel: String(model.mood?.summaryLabel || ''), colors },
@@ -60,11 +77,17 @@ export function buildNicoVideoVenue(board, opts = {}) {
 export function nicoVideoVenueInnerHtml(venue, platform = 'niconico') {
   if (!venue || !venue.seats.length) return '';
   const strip = venue.moodColors.map((c) => `<span style="flex:1;min-width:0;background:${esc(c)}"></span>`).join('');
-  const seats = venue.seats.map((s) => {
+  const seatHtml = (/** @type {any} */ s) => {
     const avatar = resolveViewerBehaviorAvatarUrl(s.userId, s.avatarUrl, platform);
-    const face = avatar
+    const faceImg = avatar
       ? `<img class="nlsb-nvv__face" src="${esc(avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" width="28" height="28">`
       : `<span class="nlsb-nvv__face nlsb-nvv__face--none" aria-hidden="true">${esc(String(s.name || '?').slice(0, 1))}</span>`;
+    // v0.1.2308: ライブの席と同じく、顔と名前を押すとその人のアカウントを開く(サービスごとに安全な住所だけ)
+    const href = seatProfileHref(s, platform);
+    const face = href ? `<a class="nlsb-nvv__face-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer" title="${esc(s.name || '')}">${faceImg}</a>` : faceImg;
+    const nameHtml = href
+      ? `<a class="nlsb-nvv__name" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(s.name || '名無しさん')}</a>`
+      : `<span class="nlsb-nvv__name">${esc(s.name || '名無しさん')}</span>`;
     const meta = [s.timeLabel, s.recentMetas?.[0] || s.likeLabel].filter(Boolean).join(' ・ ');
     const ink = s.emotion.light ? '#3a2a10' : '#fff';
     return (
@@ -72,18 +95,22 @@ export function nicoVideoVenueInnerHtml(venue, platform = 'niconico') {
       face +
       `<div class="nlsb-nvv__bubble" style="border-color:${esc(s.emotion.color)}">` +
       `<span class="nlsb-nvv__ico" style="background:${esc(s.emotion.color)};color:${ink}" title="${esc(s.emotion.label)}">${esc(s.emotion.icon)}</span>` +
-      `<span class="nlsb-nvv__name">${esc(s.name || '名無しさん')}</span>` +
+      nameHtml +
       `<span class="nlsb-nvv__text">${esc(s.text)}</span>` +
       (meta ? `<span class="nlsb-nvv__meta">${esc(meta)}</span>` : '') +
       `</div></li>`
     );
-  }).join('');
+  };
+  const seats = venue.seats.map(seatHtml).join('');
+  const more = venue.hiddenCount > 0
+    ? `<p class="nlsb-nvv__more"><button type="button" data-nl-nvv-more="1">続きを見る（あと ${venue.hiddenCount.toLocaleString('ja-JP')} 人）</button></p>`
+    : '';
   return (
     `<section class="nlsb-nvv" aria-label="動画の会場">` +
     `<div class="nlsb-nvv__mood"><div class="nlsb-nvv__strip" aria-hidden="true">${strip}</div>` +
     `<div class="nlsb-nvv__mood-label"><span>会場の空気（1席＝1目盛り）</span><span class="sub">${esc(venue.mood?.summaryLabel || '')}</span></div></div>` +
     `<ul class="nlsb-nvv__seats">${seats}</ul>` +
-    (venue.hiddenCount > 0 ? `<p class="nlsb-nvv__more">ほか ${venue.hiddenCount.toLocaleString('ja-JP')} 人</p>` : '') +
+    more +
     `<p class="nlsb-nvv__legend">${esc(VIDEO_GRID_LEGEND)}</p>` +
     `</section>`
   );
@@ -105,4 +132,14 @@ export const NICO_VIDEO_VENUE_CSS = `
 .nlsb-nvv__text{display:block}
 .nlsb-nvv__meta{display:block;font-size:10px;color:#7a8191}
 .nlsb-nvv__more,.nlsb-nvv__legend{margin:6px 0 0;font-size:10px;color:#c9cfda}
+.nlsb-nvv__more button{background:none;border:0;padding:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
+.nlsb-nvv__face-link{display:inline-flex;flex:none}
+.nlsb-nvv__rest>summary{cursor:pointer;margin:6px 0;font-size:12px;opacity:.85}
+.nlsb-related{margin:8px 0}.nlsb-related>summary{cursor:pointer;font-weight:600}
+.nlsb-related__list{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.nlsb-related__item{display:grid;gap:2px;font-size:12px}
+.nlsb-related__link{display:flex;gap:6px;align-items:flex-start;color:inherit;text-decoration:none}
+.nlsb-related__thumb{flex:none;border-radius:4px;object-fit:cover}
+.nlsb-related__title{font-weight:600;line-height:1.3}
+.nlsb-related__ch,.nlsb-related__meta{opacity:.75}
 `;

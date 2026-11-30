@@ -1519,3 +1519,24 @@ export function readYtWatchIndicators(doc, videoId) {
   }
   return { viewCount, hasLiveChat, hasLiveChatReplay };
 }
+
+/**
+ * v0.1.2308: ページの初期データ(ytInitialData)のコメント欄の見出し(engagement-panel-comments-section の contextualInfo)から件数を取る。
+ * コメント欄までスクロールする前でも、開いた瞬間に数を出すため。形が違えば null(0 を作らない)。
+ * @param {any} data
+ * @returns {number | null}
+ */
+export function ytCommentCountFromInitialData(data) {
+  const panels = Array.isArray(data?.engagementPanels) ? data.engagementPanels : [];
+  for (const p of panels) {
+    const r = p?.engagementPanelSectionListRenderer;
+    if (!r || String(r.panelIdentifier || '') !== 'engagement-panel-comments-section') continue;
+    const runs = r.header?.engagementPanelTitleHeaderRenderer?.contextualInfo?.runs;
+    const text = Array.isArray(runs) ? runs.map((/** @type {any} */ x) => String(x?.text || '')).join('') : '';
+    const m = text.replace(/[,\s]/g, '').match(/^(\d+)$/);
+    if (!m) continue;
+    const n = Number(m[1]);
+    if (Number.isFinite(n) && n >= 0 && n <= 50_000_000) return Math.floor(n);
+  }
+  return null;
+}
