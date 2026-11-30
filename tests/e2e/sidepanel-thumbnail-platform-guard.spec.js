@@ -6,7 +6,27 @@ import { youtubeHqThumbnailUrl } from '../../src/lib/youtube/youtubeThumbnailUrl
 import { ytSummaryToNicoSnapshot } from '../../extension-youtube/src/ytNicoShim.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const SHOT_DIR = '/workspace/screenshots-thumb-404';
+const ROOT = path.join(HERE, '../..');
+
+/** CI では /workspace に書けないので、書ける場所へ順に倒す */
+function resolveShotDir() {
+  const candidates = [
+    process.env.THUMB_GUARD_SHOT_DIR,
+    '/workspace/screenshots-thumb-404',
+    path.join(ROOT, 'test-results/thumb-404'),
+  ].filter(Boolean);
+  for (const dir of candidates) {
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+      fs.accessSync(dir, fs.constants.W_OK);
+      return dir;
+    } catch {
+      /* 次の候補 */
+    }
+  }
+  return path.join(ROOT, 'test-results/thumb-404');
+}
+const SHOT_DIR = resolveShotDir();
 const YT_VIDEO = 'kKl0E22tU78';
 const YT_LIVE = 'jfKfPfyJRdk';
 
@@ -38,7 +58,6 @@ function cardModel(c) {
 }
 
 test('横の欄: 他サービスは i.ytimg.com に飛ばず、YouTube だけ公式サムネを出す', async ({ page }) => {
-  fs.mkdirSync(SHOT_DIR, { recursive: true });
   const cards = CASES.map(cardModel);
 
   /** @type {{ url: string, status: number }[]} */
