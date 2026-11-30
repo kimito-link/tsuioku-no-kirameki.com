@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2280',
+    date: '2026-11-29',
+    summary: 'Twitchの録画をYouTube動画にそろえる',
+    platforms: Object.freeze(['twitch']),
+    items: Object.freeze([
+      'Twitch の録画ページで、横の欄が配信ページを見つけられず、再生チャットの人・本文・返信・ギフト（ビッツやサブスクギフト）も会場の席や計器に出ていなかったので、YouTube の通常動画と同じように、会場の席と気持ちの色と空気帯と凡例と、詳しい状況の計器を出すようにしました。',
+      'いいねは Twitch の再生チャットに無いので、計器では「このサービスのコメントに👍は無い」と出します。Twitch のライブと YouTube の動画・ライブは変えていません。新しい許可や通信、新しいタイマーは使いません。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2279',
     date: '2026-11-29',
     summary: '会場の空気の文字を読みやすくする',
