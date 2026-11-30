@@ -234,3 +234,52 @@ export function partitionThumbnailFirst(list, hasThumb) {
   }
   return [...withThumb, ...without];
 }
+
+/**
+ * 会場の席の「見える並び」を固定する(v0.1.2299・りんく「ずれとか不具合はなおして」)。
+ *
+ * 【なぜ】表示順は partitionThumbnailFirst(サムネ持ち→それ以外)で毎回作り直すため、
+ *   サムネ持ちの新しい人が来ると「サムネ持ちの最後=列の途中」に入り、後ろの人が全員1つずつずれた
+ *   (2026-11-30 実機: 上の8人は動かず、新しく来た人が途中に入って後ろがずれる)。
+ *   席番号(assignVenueSeats)は人ごとに固定でも、並べる順が毎回変わればずれて見える。
+ *
+ * 【どうする】一度並んだ人は、前回の相対順のまま動かさない。新しく来た人は列の末尾に足す。
+ *   最初の1回(記憶が空)だけは渡された順(=サムネ持ちが手前)をそのまま使う。
+ *   席から外れた人は記憶からも消す(記憶は今いる人数を超えて増えない)。
+ *   同じ入力なら同じ出力(純粋・DOM/時計を読まない)。
+ *
+ * @template T
+ * @param {T[]} list 今回見せる席(partitionThumbnailFirst 後の順)
+ * @param {{ seq: number, pos: Map<string, number> }} memory 会場ごとの記憶(配信が替わったら新しく作る)
+ * @param {(entry: T) => string} keyOf 席→人のキー
+ * @returns {T[]} 並びを固定した新しい配列
+ */
+export function stabilizeVenueDisplayOrder(list, memory, keyOf) {
+  const arr = Array.isArray(list) ? list : [];
+  if (!memory || !(memory.pos instanceof Map) || typeof keyOf !== 'function') return arr.slice();
+  const present = new Set();
+  /** @type {Array<{ entry: T, order: number, idx: number }>} */
+  const decorated = [];
+  for (let i = 0; i < arr.length; i += 1) {
+    const entry = arr[i];
+    const key = String(keyOf(entry) || '').trim();
+    if (!key || present.has(key)) {
+      // キーが無い・重複は記憶せず末尾へ(元順)。
+      decorated.push({ entry, order: Number.POSITIVE_INFINITY, idx: i });
+      continue;
+    }
+    present.add(key);
+    let order = memory.pos.get(key);
+    if (order === undefined) {
+      memory.seq += 1;
+      order = memory.seq;
+      memory.pos.set(key, order);
+    }
+    decorated.push({ entry, order, idx: i });
+  }
+  for (const key of memory.pos.keys()) {
+    if (!present.has(key)) memory.pos.delete(key);
+  }
+  decorated.sort((a, b) => (a.order - b.order) || (a.idx - b.idx));
+  return decorated.map((d) => d.entry);
+}
