@@ -15,7 +15,6 @@
 
 - 🟠 **data-nl-popup-content-painted** — 書く人だけ: extension/popup-entry.js
 - 🟠 **data-nl-score-final** — 書く人だけ: lib/broadcastScoreHtml.js
-- 🟠 **data-nl-state** — 書く人だけ: extension/popup-entry.js
 - 🟠 **data-nl-support-wired** — 書く人だけ: extension/popup-entry.js
 - 🟠 **data-nl-toolbar-only** — 書く人だけ: extension/popup-entry.js
 - 🟠 **data-nl-usage-terms-ack** — 書く人だけ: extension/popup-entry.js, lib/cloakNotForSidePanel.js
@@ -53,6 +52,7 @@
 | `data-nl-concurrent-chara-jump-bound` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-detail-hover-bound` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-foreign-wording` | lib/platform/platformMetricChrome.js | lib/platform/platformMetricChrome.js |
+| `data-nl-gauge-subject` | extension/pageCaptureGaugePaint.js | extension/pageCaptureGaugePaint.js |
 | `data-nl-gift-has` | lib/platform/platformMetricChrome.js | lib/platform/platformMetricChrome.js |
 | `data-nl-gift-rank-metric` | lib/paintTopSupportRankStyleIntoElement.js | extension/popup-entry.js<br>lib/paintTopSupportRankStyleIntoElement.js |
 | `data-nl-hoisted` | extension/popup-entry.js | extension/popup-entry.js |
@@ -79,7 +79,6 @@
 | `data-nl-set-label` | lib/platform/platformMetricChrome.js | lib/platform/platformMetricChrome.js |
 | `data-nl-set-sub` | lib/platform/platformMetricChrome.js | lib/platform/platformMetricChrome.js |
 | `data-nl-src` | — | extension/sidepanel-iframe-boot-entry.js |
-| `data-nl-state` | extension/popup-entry.js | — |
 | `data-nl-status-publisher` | extension/statusPublisherHost.js | extension/statusPublisherHost.js |
 | `data-nl-story-growth-bound` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-support-wired` | extension/popup-entry.js | — |

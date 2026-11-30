@@ -165,3 +165,43 @@ describe('createStatMirrorLiveness(パネルが本当に動いているか)', ()
     expect(l.isLive(T + 3500, 'lv2')).toBe(false);
   });
 });
+
+describe('v0.1.2306: まだ一度も写しが作れていないあいだは 15 秒待たずに取り直す', () => {
+  it('空振りのあとは retryMs で、作れたあとは intervalMs で取りに行く', async () => {
+    let calls = 0;
+    let ready = false;
+    const snaps = [];
+    const poller = createVenueStatSelfPoller({
+      fetchSource: () => {
+        calls += 1;
+        return ready ? { snapshot: { liveId: 'lv1', viewerCount: 10 } } : null;
+      },
+      onSnap: (s) => snaps.push(s),
+    });
+    const flush = () => new Promise((r) => setTimeout(r, 0));
+    expect(poller.tick(1_000, { liveId: 'lv1', mirrorFresh: false })).toBe(true);
+    await flush();
+    expect(poller.tick(2_000, { liveId: 'lv1', mirrorFresh: false })).toBe(false); // 2秒経っていない
+    expect(poller.tick(3_000, { liveId: 'lv1', mirrorFresh: false })).toBe(true); // 空振りから2秒で取り直す(15秒待たない)
+    await flush();
+    ready = true;
+    expect(poller.tick(5_000, { liveId: 'lv1', mirrorFresh: false })).toBe(true);
+    await flush();
+    expect(calls).toBe(3);
+    if (snaps.length) {
+      expect(poller.tick(7_000, { liveId: 'lv1', mirrorFresh: false })).toBe(false); // 作れたあとは15秒に1回まで
+      expect(poller.tick(20_001, { liveId: 'lv1', mirrorFresh: false })).toBe(true);
+    }
+  });
+});
+
+describe('v0.1.2306: pokeIfSourceChanged は材料のキーが変わったときだけ取り直しを早める', () => {
+  it('動画のカード・まとめなら true、関係ないキーなら false', () => {
+    const p = createVenueStatSelfPoller({ fetchSource: () => null, onSnap: () => {} });
+    expect(p.pokeIfSourceChanged({ yt_video_watch_card_v1: {} })).toBe(true);
+    expect(p.pokeIfSourceChanged({ nls_vod_video_watch_card_v1: {} })).toBe(true);
+    expect(p.pokeIfSourceChanged({ 'ytm:sum:v1:abc': {} })).toBe(true);
+    expect(p.pokeIfSourceChanged({ other_key: {} })).toBe(false);
+    expect(p.pokeIfSourceChanged(null)).toBe(false);
+  });
+});

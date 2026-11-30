@@ -24,6 +24,12 @@ import { ageMsOf } from './timeAuthority.js';
 
 /** 自分で作り直す間隔[ms]。同接・経過は分単位でしか変わらないので 15秒で足りる。 */
 export const VENUE_STAT_SELF_INTERVAL_MS = 15_000;
+/**
+ * まだ一度も写しが作れていないときの取り直し間隔[ms](v0.1.2306)。
+ * 開いた直後は材料(まとめ・動画のカード)がまだ書かれていないことが多く、空振りのあと 15 秒待っていたため
+ * 「開いた瞬間に数字が出ない」になっていた(全サービス共通)。作れるまでは 2 秒で取り直す。新しいタイマーは作らない。
+ */
+export const VENUE_STAT_SELF_RETRY_MS = 2_000;
 
 /**
  * @typedef {{ snapshot?: any, recordedCount?: number|null }} VenueStatCardsSource
@@ -120,14 +126,17 @@ export function createStatMirrorLiveness(opts = {}) {
  * @param {{
  *   fetchSource: () => (VenueStatCardsSource|null|undefined|Promise<VenueStatCardsSource|null|undefined>),
  *   onSnap: (snap: import('./statCardsMirror.js').StatCardsMirrorSnapshot) => void,
- *   intervalMs?: number
+ *   intervalMs?: number,
+ *   retryMs?: number
  * }} deps
  * @returns {{ tick: (nowMs: number, ctx: { liveId: string, mirrorFresh: boolean, recordedCount?: number|null }) => boolean,
+ *   poke: () => void, pokeIfSourceChanged: (changes: Record<string, unknown>|null|undefined) => boolean,
  *   diag: () => { runs: number, built: number, failed: number, lastAt: number } }}
  *   tick は取りに行ったら true(間隔内・鏡が新しい・取得中は false)
  */
 export function createVenueStatSelfPoller(deps) {
   const intervalMs = Number(deps?.intervalMs) > 0 ? Number(deps.intervalMs) : VENUE_STAT_SELF_INTERVAL_MS;
+  const retryMs = Math.min(intervalMs, Number(deps?.retryMs) > 0 ? Number(deps.retryMs) : VENUE_STAT_SELF_RETRY_MS);
   let lastAt = 0;
   let inflight = false;
   const d = { runs: 0, built: 0, failed: 0, lastAt: 0 };
@@ -142,20 +151,43 @@ export function createVenueStatSelfPoller(deps) {
       Promise.resolve()
         .then(() => deps.fetchSource())
         .then((source) => {
-          if (!source || typeof source !== 'object') return;
+          if (!source || typeof source !== 'object') {
+            if (!d.built) lastAt = nowMs - intervalMs + retryMs; // 材料がまだ無い: 早めに取り直す
+            return;
+          }
           const recordedCount = source.recordedCount != null ? source.recordedCount : ctx.recordedCount;
           const snap = buildStatCardsFromWatchSnapshot({ snapshot: source.snapshot, recordedCount }, { liveId: ctx.liveId, nowMs: Date.now() });
           if (snap) {
             d.built += 1;
             deps.onSnap(snap);
+          } else if (!d.built) {
+            lastAt = nowMs - intervalMs + retryMs; // まだ一度も作れていない: 15 秒待たずに次の見回りで取り直す
           }
         })
         .catch(() => {
           d.failed += 1; // 取れなくても会場は止めない(帯は「—」か前の値のまま)
+          if (!d.built) lastAt = nowMs - intervalMs + retryMs;
         })
         .then(() => {
           inflight = false;
         });
+      return true;
+    },
+    /**
+     * 材料(動画のカード・まとめ)が書き換わった合図(v0.1.2306)。次の見回りで 15 秒を待たずに取り直す。
+     * 開いた直後は再生数だけで写しができ、コメント数はあとから届くため、15 秒待ちで「コメント数が遅れて出る」になっていた。
+     */
+    poke() {
+      lastAt = 0;
+    },
+    /**
+     * storage の変化に数字の帯の材料(動画のカード・配信のまとめ)が含まれていたら poke する(全サービス共通)。
+     * @param {Record<string, unknown>|null|undefined} changes @returns {boolean} poke したら true
+     */
+    pokeIfSourceChanged(changes) {
+      if (!changes || typeof changes !== 'object') return false;
+      if (!Object.keys(changes).some((k) => /_video_watch_card_v\d+$/.test(k) || k.startsWith('ytm:sum:v1:'))) return false;
+      lastAt = 0;
       return true;
     },
     diag: () => ({ ...d })
