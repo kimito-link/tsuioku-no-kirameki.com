@@ -5,6 +5,7 @@ import { DEVICE_RESET_INTERVAL_MS, deviceTagFor, verifyLicenseToken } from '../l
 import {
   billingKeys,
   createBillingService,
+  referralGiftCoupon,
   signLicense,
   stripeForm,
   verifyStripeSignature
@@ -406,6 +407,43 @@ describe('billingApi: 紹介料', () => {
     const bare = await svc.checkout({ plan: 'yearly', ref: '壊れたコード' });
     expect(bare.status).toBe(200);
     expect(stripe.createCheckout.mock.calls[1][0].subscription_data.metadata).toEqual({ source: 'tsuioku' });
+  });
+
+  it('ギフトパス: 紹介コード付きの月額だけ初月無料クーポンを付け、プロモコード欄を外す', async () => {
+    const { svc, stripe } = await setup();
+    expect(referralGiftCoupon({ plan: 'monthly', hasRef: true, env: { STRIPE_REFERRAL_FIRST_MONTH_COUPON: 'tsuioku_gift_1m' } })).toBe('tsuioku_gift_1m');
+    expect(referralGiftCoupon({ plan: 'yearly', hasRef: true, env: { STRIPE_REFERRAL_FIRST_MONTH_COUPON: 'tsuioku_gift_1m' } })).toBeNull();
+    expect(referralGiftCoupon({ plan: 'monthly', hasRef: false, env: { STRIPE_REFERRAL_FIRST_MONTH_COUPON: 'tsuioku_gift_1m' } })).toBeNull();
+    expect(referralGiftCoupon({ plan: 'monthly', hasRef: true, env: {} })).toBeNull();
+    expect(referralGiftCoupon({ plan: 'monthly', hasRef: true, env: { STRIPE_REFERRAL_FIRST_MONTH_COUPON: 'bad id!' } })).toBeNull();
+    // 未設定の環境では今までどおり（setup の env にクーポンは無い）
+    await svc.checkout({ plan: 'monthly', ref: 'RH-1' });
+    const p0 = stripe.createCheckout.mock.calls[0][0];
+    expect(p0.discounts).toBeUndefined();
+    expect(p0.allow_promotion_codes).toBe('true');
+  });
+
+  it('ギフトパス: クーポンが設定された環境では Checkout に discounts を載せる', async () => {
+    const base = await setup();
+    const stripe = fakeStripe(base.state);
+    const svc = createBillingService({
+      upstash: base.up.fn,
+      stripe,
+      env: { STRIPE_PRICE_MONTHLY: 'price_m', STRIPE_PRICE_YEARLY: 'price_y', STRIPE_REFERRAL_FIRST_MONTH_COUPON: 'tsuioku_gift_1m' },
+      nowMs: () => NOW
+    });
+    const r = await svc.checkout({ plan: 'monthly', ref: 'RH-1' });
+    expect(r.body.gift).toBe('first_month_free');
+    const p = stripe.createCheckout.mock.calls[0][0];
+    expect(p.discounts).toEqual([{ coupon: 'tsuioku_gift_1m' }]);
+    expect(p.allow_promotion_codes).toBeUndefined();
+    expect(p.subscription_data.metadata).toEqual({ source: 'tsuioku', ref: 'RH-1', gift: 'first_month_free' });
+    expect(stripeForm(p).get('discounts[0][coupon]')).toBe('tsuioku_gift_1m');
+    const plain = await svc.checkout({ plan: 'monthly' });
+    expect(plain.body.gift).toBeNull();
+    expect(stripe.createCheckout.mock.calls[1][0].discounts).toBeUndefined();
+    const yearly = await svc.checkout({ plan: 'yearly', ref: 'RH-1' });
+    expect(yearly.body.gift).toBeNull();
   });
 
   it('支払った請求を1回送り、0円と紹介なしは送らない', async () => {
