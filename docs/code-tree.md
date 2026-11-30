@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 16 / 1434 件
+## ⚠️ 役割コメントが無いソース 16 / 1440 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -47,6 +47,34 @@
 
 ## 全ファイルツリー
 
+- 📁 **"src/** (17)
+  - 📁 **images/** (17)
+    - 📁 **\343\203\207\343\203\274\343\202\277\345\207\272\345\212\233/** (14)
+      - 📁 **black/** (3)
+        - 📁 **PNG/** (3)
+          - `logo_funlink_black_RGB_black.png"`
+          - `logo_funlink_black_RGB_link_black.png"`
+          - `logo_funlink_black_RGB_maru_black.png"`
+      - 📁 **color/** (8)
+        - 📁 **RGB_\343\203\207\343\203\274\343\202\277\347\224\250/** (8)
+          - `logo_funlink_RGB_color.png"`
+          - `logo_funlink_RGB_ginga_color.png"`
+          - `logo_funlink_RGB_hoshi.png"`
+          - `logo_funlink_RGB_link_hoshi.png"`
+          - `logo_funlink_RGB_link_orange.png"`
+          - `logo_funlink_RGB_maru_blue.png"`
+          - `logo_funlink_RGB_maru_ginga.png"`
+          - `logo_funlink_RGB_maru_orange.png"`
+      - 📁 **white/** (3)
+        - `logo_funlink_white_RGB_black.png"`
+        - `logo_funlink_white_RGB_link_black.png"`
+        - `logo_funlink_white_RGB_maru_black.png"`
+    - 📁 **logo/** (3)
+      - 📁 **\343\203\207\343\203\274\343\202\277\344\270\200\345\274\217/** (3)
+        - 📁 **RGB/** (1)
+          - `logo_kimitolink_RGB_ginga_color.jpg"`
+        - `251016_logo_guide_kimitolink_ol.ai"`
+        - `251016_logo_guide_kimitolink_ol.pdf"`
 - 📁 **.codex/** (5)
   - 📁 **agents/** (4)
     - `code-reviewer.toml`
@@ -247,7 +275,7 @@
     - `2026-10-06.md`
     - `2026-10-12.md`
     - `2026-10-14.md`
-- 📁 **docs/** (378)
+- 📁 **docs/** (376)
   - 📁 **article-assets/** (87)
     - 📁 **venue-frames/** (12)
       - `f01.png`
@@ -592,10 +620,6 @@
   - `extension-bump-checklist.md`
   - `extension-local-update.md`
   - `feature-sitemap.html`
-  - `feature-sitemap.html`
-  - `feature-sitemap.html`
-  - `feature-sitemap.md`
-  - `feature-sitemap.md`
   - `feature-sitemap.md`
   - `inline-popup-sync.md`
   - `investigation-prompt-popup-not-appearing.md`
@@ -634,6 +658,8 @@
   - `repo-tree-map.md`
   - `research-nicolive-pc-comments.md`
   - `self-improvement-loop-DESIGN.md`
+  - `site-health.md`
+  - `site-health.md`
   - `site-health.md`
   - `story-user-lane-pipeline.md`
   - `surechigai-lite-improvement-plan.md`
@@ -802,7 +828,7 @@
   - `yt-marketing-export.html`
   - `yt-sidepanel.html`
   - `yt-venue.html`
-- 📁 **extension-youtube/** (162)
+- 📁 **extension-youtube/** (164)
   - 📁 **data/** (1)
     - `ouen-banner.json`
   - 📁 **images/** (72)
@@ -926,7 +952,7 @@
     - `effect-rank-up.mp3`
     - `voice-complete.mp3`
     - `voice-watch.mp3`
-  - 📁 **src/** (33)
+  - 📁 **src/** (35)
     - `ab-content-entry.js` — ABEMA の放送ページで、ページが受け取ったコメントを記録に渡す入口。
     - `ab-main-entry.js` — ABEMA のページ自身の世界(MAIN)で動く小さな写し役。
     - `background-entry.js` — YouTube Live コメントの IndexedDB 全件記録・配信要約・Offscreen 読み上げ管理 Service Worker
@@ -950,7 +976,7 @@
     - `tt-main-entry.js` — TikTok のページ自身の世界(MAIN)で動く小さな写し役(council/tiktok-support-PLAN.md)。
     - `tw-content-entry.js` — Twitch の視聴ページ(www.twitch.tv/<チャンネル>)で、チャットを読んで記録に渡す入口。
     - `venue-inline-entry.js` — ニコ生版の視聴ページの「🏟 会場モード」(content-entry.js が呼ぶ mountVenueBarButton)を、
-    - `venue-nico-entry.js` — ニコ生版の会場モード(本物 venue-entry.js)を YouTube の記録で動かす入口。
+    - `venue-nico-entry.js` — ニコ生版の会場モード(本物 venueBar.js の mountVenueStandalone)を YouTube の記録で動かす入口。
     - `ww-content-entry.js` — ふわっちの視聴ページ(whowatch.tv/viewer/<配信の番号>)で、配信とコメントを読んで記録に渡す入口。
     - `ytDefaultIcon.js` — YouTube の「最初からの文字アイコン」(色付きの丸に1文字)を画像から見分ける。
     - `ytEventStanding.js` — global document, setTimeout, clearTimeout, fetch
@@ -960,6 +986,8 @@
     - `ytMergedIsolationBoot.js` — 本体に同梱した YouTube 版の画面・視聴ページの入口で、いちばん先に動く仕切り。
     - `ytNicoShim.js` — ニコ生版のサイドパネル(本物の popup-entry.js)を、YouTube の記録で動かすための「入口の差し替え」。
     - `ytVenueOverlayPrep.js` — 会場(venue.html)を YouTube の視聴ページの上に重ねて開くときの下ごしらえ。
+    - `ytVenueStandaloneSources.js` — 別窓の会場(yt-venue.html?lv=疑似lv)へ渡す、動画の席の材料と数字の帯の材料。
+    - `ytVenueVideoFallback.js` — 別窓の会場の真ん中(映像の枠)に置く、YouTube の埋め込みの代わり。
   - `background.js` — YouTube Live コメントのローカル記録・読み上げキュー管理バンドル
   - `cloak-failsafe.js` — ⚠️ 役割コメント無し
   - `comeview.html`
@@ -1062,7 +1090,7 @@
     - `verify-extension.mjs` — global Buffer, URL, chrome, console
     - `verify-host.mjs` — global process, Buffer, setTimeout, clearTimeout, URL, console
     - `verify-setup.ps1`
-- 📁 **scripts/** (123)
+- 📁 **scripts/** (124)
   - 📁 **audit/** (4)
     - `dead-selector-baseline.json`
     - `make-dead-selector-baseline.mjs` — 静的デッドセレクタ監査(static-dead-selectors.mjs)の基準値(dead-selector-baseline.json)を作る/更新する。
@@ -1174,6 +1202,7 @@
   - `scan-dead-lib.mjs` — scripts/scan-dead-lib.mjs — lib/ の死蔵ファイルを entry から到達性スキャンして報告
   - `scout-models.mjs` — Council Scout — 会議メンバー名簿（council-lineup.mjs）の「AI社員の日課」化。
   - `setup-claude-code.mjs` — プロジェクト用 Claude Code 設定を .claude/settings.json に展開する。
+  - `shot-atmosphere-timeline.mjs` — Playwright: マーケ分析レポートの「場の空気バランス＋時間帯ごとの空気の変化（山場ハイライト）」スクショ。
   - `site-health.mjs` — 公開ページ(LP/記事/docs)の「内部リンク健全性」を検証する(2026-06-18・COUNCIL bug-proof-map)。
   - `split-avatar-parts.mjs` — 偽市松背景の除去 + パーツ切り出し(one-off アセットパイプライン)
   - `split-changelog.mjs` — scripts/split-changelog.mjs — changelog.js を直近20版(本体)と旧版(archive)に分割
@@ -1215,7 +1244,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (2853)
+- 📁 **src/** (2840)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1406,7 +1435,7 @@
       - `niconews-15106.headers.txt`
       - `niconews-15106.html`
     - `nicolive-comment-list.html`
-  - 📁 **images/** (134)
+  - 📁 **images/** (117)
     - 📁 **brand/** (29)
       - 📁 **backgrounds/** (1)
         - `galaxy-background.PNG`
@@ -1506,7 +1535,7 @@
       - 📁 **rich-message/** (2)
         - `kimito-link-rich-message-1040x1040.png`
         - `line-rich-message-source.png`
-    - 📁 **logo/** (13)
+    - 📁 **logo/** (10)
       - 📁 **black/** (3)
         - `logo_kimito-link_black_RGB_black.png`
         - `logo_kimito-link_black_RGB_link_black.png`
@@ -1516,11 +1545,6 @@
         - `logo_kimito-link_RGB_ginga_color.png`
         - `logo_kimito-link_RGB_hoshi.png`
         - `logo_kimito-link_RGB_link_hoshi.png`
-      - 📁 **データ一式/** (3)
-        - 📁 **RGB/** (1)
-          - `logo_kimitolink_RGB_ginga_color.jpg`
-        - `251016_logo_guide_kimitolink_ol.ai`
-        - `251016_logo_guide_kimitolink_ol.pdf`
       - `creatorcrossposter.png`
       - `logo-text.png`
       - `nc321221_creatorcross.png`
@@ -1561,28 +1585,8 @@
         - `tanuki-yukkuri-normal-mouth-open.png`
         - `tanuki-yukkuri-smile-mouth-closed.png`
         - `tanuki-yukkuri-smile-mouth-open.png`
-    - 📁 **データ出力/** (14)
-      - 📁 **black/** (3)
-        - 📁 **PNG/** (3)
-          - `logo_funlink_black_RGB_black.png`
-          - `logo_funlink_black_RGB_link_black.png`
-          - `logo_funlink_black_RGB_maru_black.png`
-      - 📁 **color/** (8)
-        - 📁 **RGB_データ用/** (8)
-          - `logo_funlink_RGB_color.png`
-          - `logo_funlink_RGB_ginga_color.png`
-          - `logo_funlink_RGB_hoshi.png`
-          - `logo_funlink_RGB_link_hoshi.png`
-          - `logo_funlink_RGB_link_orange.png`
-          - `logo_funlink_RGB_maru_blue.png`
-          - `logo_funlink_RGB_maru_ginga.png`
-          - `logo_funlink_RGB_maru_orange.png`
-      - 📁 **white/** (3)
-        - `logo_funlink_white_RGB_black.png`
-        - `logo_funlink_white_RGB_link_black.png`
-        - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2511)
+  - 📁 **lib/** (2515)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1798,7 +1802,7 @@
     - 📁 **whowatch/** (2)
       - `wwParse.js` — ふわっち(whowatch.tv)の配信とコメントを、YouTube 版の記録と同じ形にする(純関数)
       - `wwParse.test.js`
-    - 📁 **youtube/** (150)
+    - 📁 **youtube/** (152)
       - 📁 **fixtures/** (9)
         - 📁 **real-dom/** (9)
           - `README.md`
@@ -1924,9 +1928,11 @@
       - `ytUserLaneTiers.test.js`
       - `ytVenueBoot.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `ytVenueBoot.test.js`
+      - `ytVenueStandaloneVideo.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `ytVenueStripPlayCount2263.test.js`
       - `ytVideoCommentThreadSnapshot.js` — YouTube 動画ページのコメント欄を、呼んだ瞬間の DOM だけから読む。
       - `ytVideoCommentThreadSnapshot.test.js`
+      - `ytVideoVenueBodies2294.test.js`
       - `ytVideoWatch2234.test.js`
       - `ytVideoWatch2235.test.js`
       - `ytVideoWatchCard.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -2170,6 +2176,8 @@
     - `censusWatch.js` — 状態速報の「拡張プロセスの忙しさ(文書別)」を、数字だけで機械的に読む純関数(2026-10-20)。
     - `censusWatch.test.js`
     - `changelog-archive.js` — 追憶のきらめき 更新履歴アーカイブ（popup のバンドル外）。
+    - `changelog.js` — 拡張の更新履歴データと semver 比較ヘルパ。
+    - `changelog.js` — 拡張の更新履歴データと semver 比較ヘルパ。
     - `changelog.js` — 拡張の更新履歴データと semver 比較ヘルパ。
     - `changelog.test.js`
     - `changelogBundleBudget.test.js`
@@ -4283,7 +4291,7 @@
   - `kouhaku_og.py`
   - `og-live-compose.py`
   - `render-og.js` — 追憶の煌めき LP 用 OG 画像（1200×630）を生成する。
-- 📁 **tsuioku-no-kirameki/** (85)
+- 📁 **tsuioku-no-kirameki/** (87)
   - 📁 **articles/** (14)
     - 📁 **role-separation-design/** (2)
       - 📁 **img/** (1)
@@ -4380,6 +4388,8 @@
   - `changelog.html`
   - `google7e3e79636d884c2.html`
   - `google7e3e79636d884c2f.html`
+  - `index.html`
+  - `index.html`
   - `index.html`
   - `privacy.html`
   - `robots.txt`

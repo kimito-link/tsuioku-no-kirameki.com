@@ -10,6 +10,39 @@ import { mergeVideoCommentLists, videoCommentsDetailHtml } from './videoWatch/vi
  */
 
 export const VIEWER_BEHAVIOR_TITLE = '視聴者の行動';
+/**
+ * v0.1.2297: 配信者のハートも返信もまだ無い人の呼び名(旧「未対応」)。責める言葉にしない。
+ *   ★決まり(会議 visitor-display・2026-11-30): ライブには出さない(声で返したかは分からない=数字を作らない)。
+ *   赤い数字・経過時間・催促の通知は付けない。要約行・切替ボタン・詳細の3か所はこの1語だけを使う。
+ */
+export const VIEWER_BEHAVIOR_PENDING_WORD = 'おへんじ待ち';
+
+/**
+ * v0.1.2297: 動画の顔の下の札に出す、各サービスでの応援の呼び名(短く)。ニコ生の「ギフト」を流用しない。
+ *   YouTube の動画で付く投げ銭はスーパーチャットではなく Super Thanks。ABEMA は札を出さない(空文字)。
+ *   表に無いサービス(ニコニコ動画を含む)は従来どおり「ギフト」。
+ */
+/** @type {Readonly<Record<string, string>>} */
+const VIDEO_GIFT_BADGE = Object.freeze({
+  youtube: 'Super Thanks',
+  twitch: 'Bits',
+  kick: 'KICKs',
+  whowatch: 'アイテム',
+  mixch: 'アイテム',
+  twitcasting: 'アイテム',
+  showroom: 'ギフト',
+  tiktok: 'ギフト',
+  abema: '',
+});
+
+/**
+ * @param {unknown} platform
+ * @returns {string} 札の文字。空なら札を出さない
+ */
+export function viewerBehaviorGiftBadge(platform) {
+  const id = String(platform || '').trim().toLowerCase();
+  return Object.prototype.hasOwnProperty.call(VIDEO_GIFT_BADGE, id) ? VIDEO_GIFT_BADGE[id] : 'ギフト';
+}
 export const VIEWER_BEHAVIOR_ROW_CAP = 20;
 export const VIEWER_BEHAVIOR_GRID_CAP = 80;
 export const VIEWER_BEHAVIOR_TIME_ZONE = 'Asia/Tokyo';
@@ -573,7 +606,9 @@ export function buildViewerBehaviorBoard(input) {
   const visibleCount = named.length + anonymousCount;
   const truncated = named.length > cap;
   const shown = [...named.slice(0, cap), ...rows.filter((r) => r.isAnonymous)];
-  const pendingCount = pendingKnown ? pendingTotal : null;
+  // v0.1.2297 決まり A: ライブには「おへんじ待ち」を出さない(声で返したかは分からない=数字を作らない)。
+  const pendingShown = pendingKnown && src.contentKind === 'video';
+  const pendingCount = pendingShown ? pendingTotal : null;
   const parts = [];
   if (historyReady) {
     parts.push(`なじみ ${regularCount.toLocaleString('ja-JP')}人`);
@@ -582,7 +617,7 @@ export function buildViewerBehaviorBoard(input) {
     parts.push(`いま見えている人 ${named.length.toLocaleString('ja-JP')}人`);
   }
   if (anonymousCount > 0) parts.push(`匿名 ${anonymousCount.toLocaleString('ja-JP')}人`);
-  if (pendingCount != null) parts.push(`未対応 ${pendingCount.toLocaleString('ja-JP')}件`);
+  if (pendingCount != null) parts.push(`${VIEWER_BEHAVIOR_PENDING_WORD} ${pendingCount.toLocaleString('ja-JP')}件`);
   let summary = parts.length ? parts.join(' / ') : 'いま見えているコメントの投稿者がまだいません。';
   if (visibleCount > 0 && !historyReady && named.length > 0) {
     summary = `${summary}。このチャンネルの配信や動画を、このPCで記録すると、なじみか初めてかを見分けられます。`;
@@ -600,7 +635,7 @@ export function buildViewerBehaviorBoard(input) {
     unknownCount,
     anonymousCount,
     pendingCount,
-    pendingKnown,
+    pendingKnown: pendingShown,
     summary,
     commentsTotal,
     giftCountTotal,
@@ -655,7 +690,7 @@ export function viewerBehaviorBoardInnerHtml(board) {
     ? `<p class="nlsb-viewer-behavior__totals">${esc(totals.join(' / '))}</p>`
     : '';
   const pendingBtn = pendingCount != null
-    ? `<button type="button" class="nlsb-viewer-behavior__pending-toggle" data-pending-toggle="1" aria-pressed="false">未対応だけ見る</button>`
+    ? `<button type="button" class="nlsb-viewer-behavior__pending-toggle" data-pending-toggle="1" aria-pressed="false">${VIEWER_BEHAVIOR_PENDING_WORD}だけ見る</button>`
     : '';
   const scope = `<p class="nlsb-viewer-behavior__scope">いまページに読み込まれているコメントだけを見ています。</p>`;
   // タイル本体は描画層が配信モードの paintStoryUserLaneDomFilled で足す。ここは器だけ。
@@ -890,7 +925,7 @@ export function viewerBehaviorPersonDetailInnerHtml(detail) {
   const open = detail.canOpenComeview
     ? `<button type="button" class="nlsb-person-detail__comeview" data-open-comeview="1" data-user-id="${esc(detail.id)}" data-user-name="${esc(detail.name)}">発言一覧を開く</button>`
     : '';
-  const pending = detail.pending ? '<p class="nlsb-person-detail__pending">未対応</p>' : '';
+  const pending = detail.pending ? `<p class="nlsb-person-detail__pending">${VIEWER_BEHAVIOR_PENDING_WORD}</p>` : '';
   // v0.1.2263: 動画で書いたことがあるときは、それを先に出す(返信・いいね・ハートは1件ごと)。
   //   来訪や最初・いちばん新しいは「詳しく」の中へ(記録が無い「—」や「なし」の行を並べない)。
   const wrote = videoCommentsDetailHtml(detail.comments);

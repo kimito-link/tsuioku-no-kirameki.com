@@ -180,6 +180,6 @@ describe('カードに渡した投稿者の順は、コメント欄に出てい�
     const buckets = viewerBehaviorRowsToLaneBuckets(card.behavior);
     expect(buckets.tanu.map((i) => i.title)).toEqual(['花子', '新しい人']);
     expect(buckets.tanu[0].meta.idLine).toContain('なじみ');
-    expect(buckets.tanu[1].meta.idLine).toContain('ギフト');
+    expect(buckets.tanu[1].meta.idLine).toContain('Super Thanks');
   });
 });

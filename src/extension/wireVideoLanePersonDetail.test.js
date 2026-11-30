@@ -75,7 +75,7 @@ describe('通常動画のサムネイルは、横の欄の詳細を開き、発�
       expect(html).toContain('来訪：');
       expect(html).toContain('視聴者の返信');
       expect(html).toContain('@viewer');
-      expect(html).toContain('未対応');
+      expect(html).toContain('おへんじ待ち');
       expect(html).toContain('発言一覧を開く');
     } finally {
       ctx.restore();

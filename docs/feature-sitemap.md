@@ -366,7 +366,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 328</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 331</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -374,10 +374,12 @@
 - `extension-youtube/comeview.js` — ニコ生版 comeview-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/src/comeview-nico-entry.js` — ニコ生版のコメビュ(本物 comeview-entry.js)を YouTube の記録で動かす入口。
 - `extension-youtube/src/venue-inline-entry.js` — ニコ生版の視聴ページの「🏟 会場モード」(content-entry.js が呼ぶ mountVenueBarButton)を、
-- `extension-youtube/src/venue-nico-entry.js` — ニコ生版の会場モード(本物 venue-entry.js)を YouTube の記録で動かす入口。
+- `extension-youtube/src/venue-nico-entry.js` — ニコ生版の会場モード(本物 venueBar.js の mountVenueStandalone)を YouTube の記録で動かす入口。
 - `extension-youtube/src/ytGiftToNico.js` — YouTube の有料の応援(スーパーチャット・スーパーステッカー・メンバー加入・メンバーシップギフト)を、
 - `extension-youtube/src/ytLocalAssetUrls.js` — YouTube の視聴ページの中の会場(content script)で、拡張の中の画像・音を
 - `extension-youtube/src/ytVenueOverlayPrep.js` — 会場(venue.html)を YouTube の視聴ページの上に重ねて開くときの下ごしらえ。
+- `extension-youtube/src/ytVenueStandaloneSources.js` — 別窓の会場(yt-venue.html?lv=疑似lv)へ渡す、動画の席の材料と数字の帯の材料。
+- `extension-youtube/src/ytVenueVideoFallback.js` — 別窓の会場の真ん中(映像の枠)に置く、YouTube の埋め込みの代わり。
 - `extension-youtube/venue-inline.js` — ニコ生版の視聴ページの会場モード(venueBar.js 本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/venue.js` — ニコ生版 venue-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension/yt-loading-boot.js` — 横の欄の最初の描画。拡張の CSP は inline script を止めるので、このファイルを <head> で読む。
@@ -690,6 +692,7 @@
 - `src/lib/youtube/ytPostedAt.js` — YouTube のチャット1件の「本当に書かれた時刻」を、チャット欄の時刻表示(#timestamp)から求める。
 - `src/lib/youtube/ytUserLaneTiers.js` — ニコ生版「アイコン列」（りんく・ギフト・広告・こん太・たぬ姉の段）を YouTube の応援者に当てはめる純粋関数
 - `src/lib/youtube/ytVenueBoot.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/youtube/ytVenueStandaloneVideo.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/youtube/ytZeroPtGiftLabel.js` — 「この番組へのギフト履歴」の送り主カードで、金額の出ない応援しかしていない人の「0pt」を
 - `src/shared/avatar/avatarUrlGuard.js` — avatar URL 比較・抽出・整合性判定の純粋関数群（shared レイヤ）。
 - `src/shared/avatar/clampAvatarUrl.js` — avatar URL の長さ上限を一元適用する純関数（H2 / D-5 / S-13 の根治）。
@@ -808,7 +811,7 @@
   - `app/supporter.html`
   - `app/referral-passthrough.js`
   - `tsuioku-no-kirameki/tokushoho.html`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 68</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 69</summary>
 
 - `extension-youtube/marketing-export-guard.js` — マーケ分析タブ(marketing-export.html)の「何があっても開く」保険。
 - `extension-youtube/marketing-export.js` — ニコ生版 marketing-export-entry.js(本物)+ YouTube の記録を読む入口のバンドル
@@ -818,6 +821,7 @@
 - `scripts/build-youtube-sidepanel-html.mjs` — YouTube 版のサイドパネル HTML = ニコ生版 popup.html の完全コピー。
 - `scripts/inspect-nicolive-watch-stats.mjs` — ニコ生 watch ページの HTML から、来場・同接まわりの数値がどう埋め込まれているかを CLI で確認する。
 - `scripts/layer-map-html.mjs` — ★`src/lib` の構成を【HTMLで見える】ようにする。
+- `scripts/shot-atmosphere-timeline.mjs` — Playwright: マーケ分析レポートの「場の空気バランス＋時間帯ごとの空気の変化（山場ハイライト）」スクショ。
 - `src/extension/popup/init/devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
 - `src/extension/popup/report/htmlReportDocument.js` — HTMLレポート(振り返り用の保存HTML)組み立てクラスタ。
 - `src/lib/adMessageLines.js` — 広告主が入れた文字を、そのままレポートに残すための整形。
@@ -1692,26 +1696,25 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (6版)
+### 💾 記録件数 (4版)
+- `v0.1.2295` 2026-11-30 — 分析レポートに時間帯ごとの空気の変化を出す
 - `v0.1.2289` 2026-11-30 — 動画レポートとニコ動入口・お茶爆を出す
 - `v0.1.2288` 2026-11-30 — タイムシフトの本文と気持ちを振り返る
 - `v0.1.2282` 2026-11-29 — ツイキャスの録画とKickの録画で、本文と返信先を読む
-- `v0.1.2276` 2026-11-29 — 計器に出ている気持ちの色を通す
-- `v0.1.2275` 2026-11-29 — 計器の取り違えと見出し人数を直す
-- `v0.1.2274` 2026-11-29 — 詳しい状況の取り込み計器を正しく
 
-### 📥 コメント取得 (6版)
+### 📥 コメント取得 (5版)
 - `v0.1.2292` 2026-11-30 — ツイキャスの録画のアイテムの数を直し、レポートを開く
 - `v0.1.2289` 2026-11-30 — 動画レポートとニコ動入口・お茶爆を出す
 - `v0.1.2288` 2026-11-30 — タイムシフトの本文と気持ちを振り返る
 - `v0.1.2285` 2026-11-30 — 録画の公式指標と入口を広げる
 - `v0.1.2277` 2026-11-29 — 計器の未取得と0件と無いを分ける
-- `v0.1.2275` 2026-11-29 — 計器の取り違えと見出し人数を直す
 
 ### 🙂 匿名(184) (1版)
 - `v0.1.2294` 2026-11-30 — 場の空気バランスをレポート・横の欄・会場に出す
 
-### 🏟 会場・席 (15版)
+### 🏟 会場・席 (14版)
+- `v0.1.2296` 2026-11-30 — YouTube の動画で本文と気持ちの色を出す
+- `v0.1.2295` 2026-11-30 — 分析レポートに時間帯ごとの空気の変化を出す
 - `v0.1.2294` 2026-11-30 — 場の空気バランスをレポート・横の欄・会場に出す
 - `v0.1.2289` 2026-11-30 — 動画レポートとニコ動入口・お茶爆を出す
 - `v0.1.2288` 2026-11-30 — タイムシフトの本文と気持ちを振り返る
@@ -1724,15 +1727,14 @@
 - `v0.1.2279` 2026-11-29 — 会場の空気の文字を読みやすくする
 - `v0.1.2278` 2026-11-29 — 気持ちの色を温度の帯で出す
 - `v0.1.2277` 2026-11-29 — 計器の未取得と0件と無いを分ける
-- `v0.1.2276` 2026-11-29 — 計器に出ている気持ちの色を通す
-- `v0.1.2275` 2026-11-29 — 計器の取り違えと見出し人数を直す
-- `v0.1.2274` 2026-11-29 — 詳しい状況の取り込み計器を正しく
 
-### 🎈 吹き出し (2版)
+### 🎈 吹き出し (3版)
+- `v0.1.2296` 2026-11-30 — YouTube の動画で本文と気持ちの色を出す
 - `v0.1.2282` 2026-11-29 — ツイキャスの録画とKickの録画で、本文と返信先を読む
 - `v0.1.2278` 2026-11-29 — 気持ちの色を温度の帯で出す
 
-### 🎁 ギフト (9版)
+### 🎁 ギフト (8版)
+- `v0.1.2297` 2026-11-30 — 来てくれた人の顔を動かさず、おへんじ待ちに
 - `v0.1.2292` 2026-11-30 — ツイキャスの録画のアイテムの数を直し、レポートを開く
 - `v0.1.2291` 2026-11-30 — 横の欄にニコニ広告・アイテム・お茶爆を出す
 - `v0.1.2289` 2026-11-30 — 動画レポートとニコ動入口・お茶爆を出す
@@ -1740,8 +1742,9 @@
 - `v0.1.2285` 2026-11-30 — 録画の公式指標と入口を広げる
 - `v0.1.2280` 2026-11-29 — Twitchの録画をYouTube動画にそろえる
 - `v0.1.2278` 2026-11-29 — 気持ちの色を温度の帯で出す
-- `v0.1.2275` 2026-11-29 — 計器の取り違えと見出し人数を直す
-- `v0.1.2274` 2026-11-29 — 詳しい状況の取り込み計器を正しく
+
+### 🪟 応援レーン・タイル (1版)
+- `v0.1.2297` 2026-11-30 — 来てくれた人の顔を動かさず、おへんじ待ちに
 
 ### 🗺 地図・ドキュメント (1版)
 - `v0.1.2294` 2026-11-30 — 場の空気バランスをレポート・横の欄・会場に出す

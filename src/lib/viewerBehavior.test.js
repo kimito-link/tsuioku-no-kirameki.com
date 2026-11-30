@@ -150,11 +150,12 @@ describe('compact index shape', () => {
   });
 });
 
-describe('匿名のまとめと未対応', () => {
-  it('184 や 匿名 は1枚にまとめ、未対応の件数を出す', () => {
+describe('匿名のまとめとおへんじ待ち', () => {
+  it('184 や 匿名 は1枚にまとめ、動画ではおへんじ待ちの件数を出す', () => {
     const board = buildViewerBehaviorBoard({
       nowMs: NOW,
       historyReady: true,
+      contentKind: 'video',
       visiblePeople: [
         { id: '123', name: '花子', commentCount: 2, pending: false },
         { id: '184', name: '匿名', commentCount: 1, pending: true },
@@ -173,7 +174,25 @@ describe('匿名のまとめと未対応', () => {
     expect(board.pendingCount).toBeGreaterThanOrEqual(1);
     expect(board.summary).toContain('なじみ');
     expect(board.summary).toContain('匿名');
-    expect(board.summary).toContain('未対応');
+    expect(board.summary).toContain('おへんじ待ち');
+    expect(board.summary).not.toContain('未対応');
     expect(board.rows.filter((r) => !r.isAnonymous)[0].name).toBe('花子');
+  });
+
+  it('ライブには、おへんじ待ちも未対応も出さない(決まり A・声で返したかは分からない)', () => {
+    const board = buildViewerBehaviorBoard({
+      nowMs: NOW,
+      historyReady: true,
+      visiblePeople: [
+        { id: '456', name: '太郎', commentCount: 1, pending: true, commentAnchor: 'c1' },
+        { id: '184', name: '匿名', commentCount: 1, pending: true },
+      ],
+      historyById: {},
+    });
+    expect(board.pendingKnown).toBe(false);
+    expect(board.pendingCount).toBeNull();
+    expect(board.summary).not.toContain('おへんじ待ち');
+    expect(board.summary).not.toContain('未対応');
+    expect(viewerBehaviorBoardInnerHtml(board)).not.toContain('だけ見る');
   });
 });

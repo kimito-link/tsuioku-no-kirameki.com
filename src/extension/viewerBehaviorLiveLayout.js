@@ -5,7 +5,7 @@
 import { paintStoryUserLaneDomFilled } from './story/renderStoryUserLaneDom.js';
 import { createVenueStatStrip } from '../lib/venueStatStrip.js';
 import { ensureAtmosphereCompactStyle, ensureAtmosphereHost, paintAtmosphereHost } from '../lib/atmosphereBalanceRender.js';
-import { VIEWER_BEHAVIOR_FALLBACK_AVATAR, compareVideoPageAge, resolveViewerBehaviorAvatarUrl, viewerRelationLabel } from '../lib/viewerBehavior.js';
+import { VIEWER_BEHAVIOR_FALLBACK_AVATAR, compareVideoPageAge, resolveViewerBehaviorAvatarUrl, viewerBehaviorGiftBadge, viewerRelationLabel } from '../lib/viewerBehavior.js';
 import { createSupportAvatarLoadGuard } from '../lib/supportGrowthAvatarLoad.js';
 import { avatarFallbackFaceForUrl, isSiteDefaultSilhouetteUrl } from '../lib/avatarFallbackFromUrl.js';
 import { anonymousIdenticonDataUrl } from '../lib/anonymousIdenticon.js';
@@ -69,7 +69,11 @@ export function viewerBehaviorRowsToLaneBuckets(board, opts = {}) {
     const badges = [];
     if (row.relation === 'regular' && relLabel) badges.push(relLabel);
     else if (relLabel && relLabel !== '初めて' && relLabel !== 'なじみ') badges.push(relLabel);
-    if ((row.giftCount || 0) > 0 || (row.knownAmountJpy || 0) > 0) badges.push('ギフト');
+    if ((row.giftCount || 0) > 0 || (row.knownAmountJpy || 0) > 0) {
+      // v0.1.2297: 札は各サービスの呼び名(viewerBehaviorGiftBadge)。空なら出さない
+      const giftBadge = viewerBehaviorGiftBadge(board?.platform);
+      if (giftBadge) badges.push(giftBadge);
+    }
     if (row.relation === 'regular' && !badges.includes(row.relationLabel || 'なじみ')) badges.unshift(row.relationLabel || 'なじみ');
     const idLine = videoOrder
       ? (badges.length ? badges.join('・') : relLabel)
@@ -99,6 +103,64 @@ export function viewerBehaviorRowsToLaneBuckets(board, opts = {}) {
   }
   return buckets;
 }
+
+/** 覚えておく顔の数の上限(超えたら古い順に忘れる)。メモリだけ・保存はしない。 */
+export const LIVE_LANE_ORDER_MEMORY_CAP = 2000;
+
+/**
+ * v0.1.2297(会議 visitor-display・決まり B): ライブのレーンの中で、一度並んだ顔を動かさない。
+ *   レーンに初めて入った顔は、そのレーンの末尾に足す。ギフトを贈って別のレーンへ移った顔は、移った先の末尾。
+ *   匿名の1枚は、いつもレーンの最後。覚えるのは呼び出し側が持つ memory(このページのメモリの中)だけ。
+ *   いま並んでいる顔が1つも覚えに無いときは、別の配信に切り替わったとみなして覚えを捨てる。
+ * @param {{ link: any[], gift: any[], ad: any[], konta: any[], tanu: any[] }} buckets
+ * @param {{ seq: number, pos: Map<string, number> }} memory
+ */
+export function stabilizeLiveLaneOrder(buckets, memory) {
+  if (!buckets || !memory || !(memory.pos instanceof Map)) return buckets;
+  /** @param {any} item */
+  const idOf = (item) => String(item?.entry?.userId || '');
+  const lanes = /** @type {const} */ (['link', 'gift', 'ad', 'konta', 'tanu']);
+  let known = 0;
+  let total = 0;
+  for (const lane of lanes) {
+    for (const item of buckets[lane] || []) {
+      const id = idOf(item);
+      if (!id) continue;
+      total += 1;
+      if (memory.pos.has(`${lane}:${id}`)) known += 1;
+    }
+  }
+  if (total > 0 && known === 0 && memory.pos.size > 0) {
+    memory.pos.clear();
+    memory.seq = 0;
+  }
+  for (const lane of lanes) {
+    const list = buckets[lane];
+    if (!Array.isArray(list) || list.length < 1) continue;
+    for (const item of list) {
+      const id = idOf(item);
+      if (!id) continue;
+      const key = `${lane}:${id}`;
+      if (!memory.pos.has(key)) memory.pos.set(key, ++memory.seq);
+    }
+    /** @param {any} item */
+    const rank = (item) => {
+      const id = idOf(item);
+      return id ? /** @type {number} */ (memory.pos.get(`${lane}:${id}`)) : Number.MAX_SAFE_INTEGER;
+    };
+    // 同じ値(匿名どうし)は元の順のまま(Array.prototype.sort は安定)
+    list.sort((a, b) => rank(a) - rank(b));
+  }
+  while (memory.pos.size > LIVE_LANE_ORDER_MEMORY_CAP) {
+    const oldest = memory.pos.keys().next().value;
+    if (oldest == null) break;
+    memory.pos.delete(oldest);
+  }
+  return buckets;
+}
+
+/** @type {WeakMap<object, { seq: number, pos: Map<string, number> }>} */
+const liveLaneOrderMemoryByHost = new WeakMap();
 
 /**
  * @param {import('../lib/viewerBehavior.js').ViewerBehaviorBoard | null | undefined} board
@@ -241,6 +303,14 @@ export function hydrateViewerBehaviorLiveLayout(host, board, opts = {}) {
   const els = createViewerBehaviorLiveLaneEls(doc);
   laneHost.replaceChildren(els.stack);
   const buckets = viewerBehaviorRowsToLaneBuckets(board, { pendingOnly: opts.pendingOnly === true });
+  if (board.contentKind !== 'video' && /** @type {any} */ (board).kind !== 'video') {
+    let memory = liveLaneOrderMemoryByHost.get(host);
+    if (!memory) {
+      memory = { seq: 0, pos: new Map() };
+      liveLaneOrderMemoryByHost.set(host, memory);
+    }
+    stabilizeLiveLaneOrder(buckets, memory);
+  }
   const n = buckets.link.length + buckets.gift.length + buckets.tanu.length + buckets.konta.length;
   paintStoryUserLaneDomFilled(els, FACES, buckets, n, LANE_IO, {
     guides: false,
