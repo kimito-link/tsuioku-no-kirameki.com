@@ -53,7 +53,8 @@ export function videoPublishedText(v) {
 /**
  * likes は動画そのもののいいね(正確な数: YouTube の player の likeCount・TikTok の diggCount だけ)。
  * v0.1.2287: 広告(ads)・アイテム(items)・お茶爆(teaBombs)も落とさずに残す(マーケHTML の動画の章まで届ける)。
- *   読めていなければ null(0 にしない)。横の欄の1行(videoFactsLineHtml)には今までどおり出さない。
+ *   読めていなければ null(0 にしない)。
+ * v0.1.2291: 横の欄の1行(videoFactsLineHtml)にも、読めた広告・アイテム・お茶爆を出す。
  * @param {{ commentTotal?: unknown, publishDate?: unknown, length?: unknown, likes?: unknown, hype?: unknown, bookmarks?: unknown, mylist?: unknown, bookmarkCount?: unknown, gifts?: unknown, giftCount?: unknown, shares?: unknown, shareCount?: unknown, supporters?: unknown, ads?: unknown, adCount?: unknown, items?: unknown, itemCount?: unknown, teaBombs?: unknown, extras?: Record<string, unknown> }} src
  * @returns {{ likes: number | null, hype: number | null, bookmarks: number | null, gifts: number | null, shares: number | null, supporters: number | null, ads: number | null, items: number | null, teaBombs: number | null, commentTotal: number | null, publishedText: string, lengthText: string }}
  */
@@ -79,7 +80,10 @@ export function normalizeVideoFacts(src) {
 
 /**
  * 「コメント 2,506 件 ・ 投稿 2026/11/13 ・ 長さ 12:34」。どれも無ければ ''。
- * @param {{ likes?: number | null, hype?: number | null, bookmarks?: number | null, gifts?: number | null, shares?: number | null, supporters?: number | null, commentTotal?: number | null, publishedText?: string, lengthText?: string } | null | undefined} facts
+ * v0.1.2291: 読めた広告・アイテム・お茶爆も同じ1行に出す。単位は公式指標(OFFICIAL_METRIC_UNITS)に合わせ、pt は付けない。
+ *   お茶爆はアイテムの内訳なので、アイテムもあるときは「うちお茶爆」、アイテムが無いときだけ「お茶爆」。
+ *   読めていない項目(null / undefined)は出さない(0 件と混ぜない)。0 は読めた数として出す。
+ * @param {{ likes?: number | null, hype?: number | null, bookmarks?: number | null, gifts?: number | null, ads?: number | null, shares?: number | null, supporters?: number | null, items?: number | null, teaBombs?: number | null, commentTotal?: number | null, publishedText?: string, lengthText?: string } | null | undefined} facts
  * @returns {string} HTML(エスケープ済み)
  */
 export function videoFactsLineHtml(facts) {
@@ -89,8 +93,13 @@ export function videoFactsLineHtml(facts) {
   if (f.hype != null) parts.push(`ハイプポイント ${Number(f.hype).toLocaleString('ja-JP')}`);
   if (f.bookmarks != null) parts.push(`マイリスト ${Number(f.bookmarks).toLocaleString('ja-JP')}`);
   if (f.gifts != null) parts.push(`ギフト ${Number(f.gifts).toLocaleString('ja-JP')}`);
+  // 表記は OFFICIAL_METRIC_UNITS.ads が空(件数)。ライブ帯の「広告 Npt」とは別(動画の公式の数)。
+  // 呼び方は抽出ラベルと同じ「ニコニ広告」(OFFICIAL_METRIC_LABELS.ads の短い「広告」より具体的)。
+  if (f.ads != null) parts.push(`ニコニ広告 ${Number(f.ads).toLocaleString('ja-JP')}`);
   if (f.shares != null) parts.push(`シェア ${Number(f.shares).toLocaleString('ja-JP')}`);
   if (f.supporters != null) parts.push(`サポーター ${Number(f.supporters).toLocaleString('ja-JP')}`);
+  if (f.items != null) parts.push(`アイテム ${Number(f.items).toLocaleString('ja-JP')}`);
+  if (f.teaBombs != null) parts.push(`${f.items != null ? 'うちお茶爆' : 'お茶爆'} ${Number(f.teaBombs).toLocaleString('ja-JP')}`);
   if (f.commentTotal != null) parts.push(`コメント ${Number(f.commentTotal).toLocaleString('ja-JP')} 件`);
   if (f.publishedText) parts.push(`投稿 ${f.publishedText}`);
   if (f.lengthText) parts.push(`長さ ${f.lengthText}`);

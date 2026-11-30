@@ -1209,7 +1209,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (2847)
+- 📁 **src/** (2848)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1576,7 +1576,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2505)
+  - 📁 **lib/** (2506)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1751,7 +1751,7 @@
       - `twIrcParse.test.js`
       - `twShim.test.js`
       - `twStreamKey.js` — Twitch の「配信キー」(YouTube 版の videoId の位置に入る文字列)の作り方と読み方(純関数)
-    - 📁 **videoWatch/** (35)
+    - 📁 **videoWatch/** (36)
       - 📁 **fixtures/** (2)
         - `twitcasting-movie-843232645-comment-items.slim.html`
         - `twitch-vod-2940252213-replay-chat.slim.html`
@@ -1770,6 +1770,7 @@
       - `videoCommentDetail.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `videoCommentRows.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `videoFacts.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+      - `videoFacts.test.js`
       - `videoFactsRegression2263.test.js`
       - `videoIdentity.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `videoIdentity2241.test.js`
