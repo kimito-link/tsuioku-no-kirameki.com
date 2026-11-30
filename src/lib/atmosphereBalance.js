@@ -3,7 +3,7 @@
  * 【この箱に入るもの】追憶のきらめき独自の「場の空気バランス」を、コメントの本文と発言者から決める。
  * 【この箱に入らないもの】fetch / storage / DOM / chrome.* / 新しい Observer / タイマー / 外部 AI / 新しい辞書
  * 【書けるstorageキー】なし
- * 【正本宣言】場の空気の帯・参加の広がり・次の一手ヒントの決まりはこのファイルだけ。
+ * 【正本宣言】場の空気の帯・参加の広がり・次の一手ヒント・時間帯ごとの空気の変化の決まりはこのファイルだけ。
  *   気持ちの種類は commentEmotionHeatmap.js の 8 種類を再利用する(新しい判定辞書は作らない)。
  *
  * 独自性:
@@ -15,6 +15,7 @@
  */
 
 import { classifyCommentEmotion } from './commentEmotionHeatmap.js';
+import { durationMsOf, toEpochMs } from './timeAuthority.js';
 import { isAnonymousViewer } from './viewerBehavior.js';
 
 /** 空気の帯の順(左から。気になる声は件数があるときだけ出す)。 */
@@ -47,6 +48,21 @@ export const ATMOSPHERE_PRIVACY_NOTE =
 /** POP・会場の再計算で見る本文の上限(低スペックでも重くしない)。レポートは呼び出し側が渡した件数を全部見る。 */
 export const ATMOSPHERE_LIVE_TEXT_CAP = 500;
 
+/** 時間帯の図に出す区間の上限。 */
+export const ATMOSPHERE_TIMELINE_MAX_BUCKETS = 6;
+
+/** まず試す区間の幅(10分)。全体が長いときは均等に広げる。 */
+export const ATMOSPHERE_TIMELINE_PREF_BUCKET_MS = 10 * 60 * 1000;
+
+/** 時間帯の図を出すための、時刻付き本文コメントの下限。 */
+export const ATMOSPHERE_TIMELINE_MIN_TIMED = 6;
+
+/** 1区間だけに潰れるような短すぎる幅では出さない。 */
+export const ATMOSPHERE_TIMELINE_MIN_SPAN_MS = 2 * 60 * 1000;
+
+/** 投稿時刻が日をまたぐとき、経過分ではなく日付で刻む。 */
+export const ATMOSPHERE_TIMELINE_CALENDAR_SPAN_MS = 18 * 60 * 60 * 1000;
+
 /**
  * @typedef {{
  *   text: string,
@@ -54,6 +70,8 @@ export const ATMOSPHERE_LIVE_TEXT_CAP = 500;
  *   name: string,
  *   isAnonymous: boolean,
  *   relation?: 'regular' | 'new' | 'unknown' | '',
+ *   atMs?: number | null,
+ *   timeAxis?: 'elapsed' | 'absolute' | '',
  * }} AtmosphereComment
  *
  * @typedef {{
@@ -173,7 +191,7 @@ export function normalizeAtmosphereComments(source) {
       }
 
       const text = commentTextOf(o);
-      if (text || userId) out.push(rowOf(text, userId, name, anon, relation));
+      if (text || userId) out.push(rowOf(text, userId, name, anon, relation, commentTimeOf(o)));
     };
     walk(source, '', '', null, '');
   } catch {
@@ -188,11 +206,14 @@ export function normalizeAtmosphereComments(source) {
  * @param {string} name
  * @param {boolean} isAnonymous
  * @param {string} relation
+ * @param {{ axis?: string, ms?: number } | null} [time]
  * @returns {AtmosphereComment}
  */
-function rowOf(text, userId, name, isAnonymous, relation) {
+function rowOf(text, userId, name, isAnonymous, relation, time = null) {
   const rel = relation === 'regular' || relation === 'new' || relation === 'unknown' ? relation : '';
-  return { text, userId, name, isAnonymous: !!isAnonymous, relation: rel };
+  const atMs = time && Number.isFinite(time.ms) && time.ms >= 0 ? time.ms : null;
+  const timeAxis = atMs != null && (time.axis === 'elapsed' || time.axis === 'absolute') ? time.axis : '';
+  return { text, userId, name, isAnonymous: !!isAnonymous, relation: rel, atMs, timeAxis };
 }
 
 /** @param {number} n */
@@ -228,15 +249,7 @@ export function computeAtmosphereBalance(source, opts = {}) {
   const textRows = comments.filter((c) => c.text);
   const start = textRows.length > maxTexts ? textRows.length - maxTexts : 0;
   for (let i = start; i < textRows.length; i += 1) {
-    let kind = 'plain';
-    try {
-      kind = classifyCommentEmotion(textRows[i].text).kind;
-    } catch {
-      kind = 'plain';
-    }
-    const band = Object.prototype.hasOwnProperty.call(EMOTION_TO_ATMOSPHERE_BAND, kind)
-      ? EMOTION_TO_ATMOSPHERE_BAND[/** @type {keyof typeof EMOTION_TO_ATMOSPHERE_BAND} */ (kind)]
-      : 'daily';
+    const band = bandIdOfText(textRows[i].text);
     bandCounts[band] += 1;
     classified += 1;
   }
@@ -431,6 +444,336 @@ function pickHint(m) {
     return '気になる声もあります。受け止めて場を整えると、安心感が出ます。';
   }
   return 'いまの空気を大切にすると、続きやすくなります。';
+}
+
+
+const YEAR_2000_MS = Date.parse('2000-01-01T00:00:00Z');
+
+/** @param {string} text */
+function bandIdOfText(text) {
+  let kind = 'plain';
+  try {
+    kind = classifyCommentEmotion(text).kind;
+  } catch {
+    kind = 'plain';
+  }
+  return Object.prototype.hasOwnProperty.call(EMOTION_TO_ATMOSPHERE_BAND, kind)
+    ? EMOTION_TO_ATMOSPHERE_BAND[/** @type {keyof typeof EMOTION_TO_ATMOSPHERE_BAND} */ (kind)]
+    : 'daily';
+}
+
+/**
+ * コメント1件から、再生位置(経過)か投稿・記録時刻かを読み取る。
+ * 時点(capturedAt / postedAt など)の解釈は timeAuthority に委ねる。
+ * 再生位置などの経過は durationMsOf で読む。分からないときは null。
+ * @param {unknown} row
+ * @returns {{ axis: 'elapsed' | 'absolute', ms: number } | null}
+ */
+export function commentTimeOf(row) {
+  if (row == null || typeof row !== 'object') return null;
+  const o = /** @type {any} */ (row);
+
+  const elapsedMs = durationMsOf(o.vposMs ?? o.offsetMs ?? o.elapsedMs ?? o.positionMs);
+  if (elapsedMs != null && elapsedMs < YEAR_2000_MS) {
+    return { axis: 'elapsed', ms: Math.floor(elapsedMs) };
+  }
+
+  const elapsedSecRaw = o.elapsedSec ?? o.offsetSec ?? o.positionSec;
+  if (elapsedSecRaw != null && elapsedSecRaw !== '') {
+    const elapsedSec = durationMsOf(elapsedSecRaw);
+    if (elapsedSec != null && elapsedSec < YEAR_2000_MS) {
+      const ms = elapsedSec >= 100_000 ? Math.floor(elapsedSec) : Math.floor(elapsedSec * 1000);
+      if (ms < YEAR_2000_MS) return { axis: 'elapsed', ms };
+    }
+  }
+
+  if (o.vpos != null && o.vpos !== '') {
+    const vpos = durationMsOf(o.vpos);
+    if (vpos != null && vpos < YEAR_2000_MS) {
+      // ニコ生の vpos は 1/100 秒。実時刻 ≒ 開始 + vpos * 10ms。
+      return { axis: 'elapsed', ms: Math.floor(vpos * 10) };
+    }
+  }
+
+  const absKeys = ['capturedAt', 'postedAtMs', 'postedAt', 'at', 'date', 'timestamp', 'createdAt'];
+  for (let i = 0; i < absKeys.length; i += 1) {
+    const raw = o[absKeys[i]];
+    if (raw == null || raw === '') continue;
+    const ms = toEpochMs(raw);
+    if (ms >= YEAR_2000_MS) return { axis: 'absolute', ms };
+  }
+  return null;
+}
+
+/**
+ * 経過時間のラベル(20:00 / 1:20:00)。ニコ動の再生位置表示と同じ形。
+ * @param {number} ms
+ */
+export function formatAtmosphereElapsedLabel(ms) {
+  const n = Number(ms);
+  if (!Number.isFinite(n) || n < 0) return '0:00';
+  const total = Math.floor(n / 1000);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+/**
+ * @param {number} ms
+ * @param {{ withTime?: boolean }} [opts]
+ */
+function formatAtmosphereJstLabel(ms, opts = {}) {
+  const d = new Date(ms + 9 * 3600 * 1000);
+  if (Number.isNaN(d.getTime())) return '';
+  const y = d.getUTCFullYear();
+  const mo = d.getUTCMonth() + 1;
+  const da = d.getUTCDate();
+  if (opts.withTime === false) return `${y}/${mo}/${da}`;
+  const hh = d.getUTCHours();
+  const mi = String(d.getUTCMinutes()).padStart(2, '0');
+  return `${y}/${mo}/${da} ${hh}:${mi}`;
+}
+
+/**
+ * @param {number} startMs
+ * @param {number} endMs
+ * @param {'elapsed' | 'elapsedFromStart' | 'calendar'} mode
+ * @param {number} originMs
+ * @param {number} [bucketMs]
+ */
+export function formatAtmosphereTimeRange(startMs, endMs, mode, originMs, bucketMs = 0) {
+  if (mode === 'elapsed') {
+    return `${formatAtmosphereElapsedLabel(startMs)}〜${formatAtmosphereElapsedLabel(endMs)}`;
+  }
+  if (mode === 'elapsedFromStart') {
+    return `${formatAtmosphereElapsedLabel(startMs - originMs)}〜${formatAtmosphereElapsedLabel(endMs - originMs)}`;
+  }
+  const withTime = !(bucketMs >= 20 * 60 * 60 * 1000);
+  return `${formatAtmosphereJstLabel(startMs, { withTime })}〜${formatAtmosphereJstLabel(endMs, { withTime })}`;
+}
+
+/** @type {Readonly<Record<string, number>>} */
+const BAND_TIEBREAK = Object.freeze({ fun: 5, cheer: 4, ask: 3, daily: 2, harsh: 1 });
+
+/** @param {string} id */
+function bandPrefer(id) {
+  return id && Object.prototype.hasOwnProperty.call(BAND_TIEBREAK, id) ? BAND_TIEBREAK[id] : 0;
+}
+
+/**
+ * @param {Array<{ id: string, count: number }>} bands
+ * @returns {string}
+ */
+function dominantBandId(bands) {
+  let bestId = '';
+  let bestCount = -1;
+  for (let i = 0; i < bands.length; i += 1) {
+    const b = bands[i];
+    const count = b.count || 0;
+    if (count > bestCount || (count === bestCount && bandPrefer(b.id) > bandPrefer(bestId))) {
+      bestCount = count;
+      bestId = b.id;
+    }
+  }
+  return bestCount > 0 ? bestId : '';
+}
+
+function emptyBandCounts() {
+  return { cheer: 0, fun: 0, daily: 0, ask: 0, harsh: 0 };
+}
+
+/**
+ * @param {Record<string, number>} counts
+ * @param {number} classified
+ * @returns {AtmosphereBand[]}
+ */
+function bandsFromCounts(counts, classified) {
+  return ATMOSPHERE_BAND_IDS.map((id) => {
+    const meta = ATMOSPHERE_BANDS[id];
+    const count = counts[id] || 0;
+    return {
+      id,
+      label: meta.label,
+      color: meta.color,
+      count,
+      ratio: classified > 0 ? count / classified : 0,
+    };
+  }).filter((b) => !ATMOSPHERE_BANDS[b.id].optional || b.count > 0);
+}
+
+/**
+ * @param {number} rangeSpan
+ * @returns {{ bucketMs: number, bucketCount: number }}
+ */
+function pickTimelineBuckets(rangeSpan) {
+  const maxB = ATMOSPHERE_TIMELINE_MAX_BUCKETS;
+  let bucketMs = ATMOSPHERE_TIMELINE_PREF_BUCKET_MS;
+  let bucketCount = Math.max(1, Math.ceil(rangeSpan / bucketMs));
+  if (bucketCount > maxB) {
+    const raw = Math.ceil(rangeSpan / maxB);
+    bucketMs = raw >= 60_000 ? Math.ceil(raw / 60_000) * 60_000 : raw;
+    bucketCount = Math.min(maxB, Math.max(2, Math.ceil(rangeSpan / bucketMs)));
+    if (bucketCount > maxB) {
+      bucketMs = Math.ceil(rangeSpan / maxB);
+      bucketCount = maxB;
+    }
+  } else if (bucketCount < 2) {
+    bucketMs = Math.max(60_000, Math.ceil(rangeSpan / 2));
+    bucketCount = Math.max(2, Math.ceil(rangeSpan / bucketMs));
+    if (bucketCount > maxB) {
+      bucketMs = Math.ceil(rangeSpan / maxB);
+      bucketCount = maxB;
+    }
+  }
+  return { bucketMs, bucketCount };
+}
+
+/**
+ * 時刻付きコメントを最大6区間に分け、山場を決める。足りないときは null(図は出さない)。
+ * @param {unknown} source
+ * @returns {AtmosphereTimeline | null}
+ *
+ * @typedef {{
+ *   index: number,
+ *   startMs: number,
+ *   endMs: number,
+ *   label: string,
+ *   count: number,
+ *   classified: number,
+ *   bands: AtmosphereBand[],
+ *   isPeak: boolean,
+ *   dominantId: string,
+ *   dominantLabel: string,
+ * }} AtmosphereTimelineBucket
+ *
+ * @typedef {{
+ *   axis: 'elapsed' | 'absolute',
+ *   labelMode: 'elapsed' | 'elapsedFromStart' | 'calendar',
+ *   bucketMs: number,
+ *   timed: number,
+ *   buckets: AtmosphereTimelineBucket[],
+ *   peakIndex: number,
+ *   summary: string,
+ * }} AtmosphereTimeline
+ */
+export function computeAtmosphereTimeline(source) {
+  try {
+    const comments = normalizeAtmosphereComments(source);
+    const timedAll = comments.filter((c) => c.text && c.atMs != null && Number.isFinite(c.atMs) && c.atMs >= 0 && c.timeAxis);
+    const elapsed = timedAll.filter((c) => c.timeAxis === 'elapsed');
+    const absolute = timedAll.filter((c) => c.timeAxis === 'absolute');
+    const axis = elapsed.length >= ATMOSPHERE_TIMELINE_MIN_TIMED
+      ? 'elapsed'
+      : (absolute.length >= ATMOSPHERE_TIMELINE_MIN_TIMED ? 'absolute' : '');
+    if (!axis) return null;
+    const rows = (axis === 'elapsed' ? elapsed : absolute).slice().sort((a, b) => (a.atMs || 0) - (b.atMs || 0));
+    if (rows.length < ATMOSPHERE_TIMELINE_MIN_TIMED) return null;
+    const min = /** @type {number} */ (rows[0].atMs);
+    const max = /** @type {number} */ (rows[rows.length - 1].atMs);
+    const span = max - min;
+    if (!(span >= ATMOSPHERE_TIMELINE_MIN_SPAN_MS)) return null;
+
+    const labelMode = axis === 'elapsed'
+      ? 'elapsed'
+      : (span >= ATMOSPHERE_TIMELINE_CALENDAR_SPAN_MS ? 'calendar' : 'elapsedFromStart');
+    const originMs = axis === 'elapsed' ? 0 : min;
+    const rangeEnd = max;
+    let rangeStart = axis === 'elapsed' && min < ATMOSPHERE_TIMELINE_PREF_BUCKET_MS ? 0 : min;
+    let rangeSpan = Math.max(span, rangeEnd - rangeStart);
+    let { bucketMs, bucketCount } = pickTimelineBuckets(rangeSpan);
+    if (axis === 'elapsed' && bucketMs > 0) {
+      rangeStart = Math.floor(rangeStart / bucketMs) * bucketMs;
+      if (rangeStart < 0) rangeStart = 0;
+      rangeSpan = Math.max(span, rangeEnd - rangeStart);
+      bucketCount = Math.min(ATMOSPHERE_TIMELINE_MAX_BUCKETS, Math.max(2, Math.ceil(rangeSpan / bucketMs)));
+      if (bucketCount > ATMOSPHERE_TIMELINE_MAX_BUCKETS || rangeSpan / bucketMs > ATMOSPHERE_TIMELINE_MAX_BUCKETS) {
+        const picked = pickTimelineBuckets(rangeSpan);
+        bucketMs = picked.bucketMs;
+        rangeStart = Math.floor((min < bucketMs ? 0 : min) / bucketMs) * bucketMs;
+        if (rangeStart < 0) rangeStart = 0;
+        bucketCount = picked.bucketCount;
+        const again = Math.min(ATMOSPHERE_TIMELINE_MAX_BUCKETS, Math.max(2, Math.ceil((rangeEnd - rangeStart) / bucketMs)));
+        bucketCount = again;
+      }
+    }
+
+    /** @type {AtmosphereTimelineBucket[]} */
+    const buckets = [];
+    for (let i = 0; i < bucketCount; i += 1) {
+      const startMs = rangeStart + i * bucketMs;
+      const endMs = startMs + bucketMs;
+      buckets.push({
+        index: i,
+        startMs,
+        endMs,
+        label: formatAtmosphereTimeRange(startMs, endMs, labelMode, originMs, bucketMs),
+        count: 0,
+        classified: 0,
+        bands: bandsFromCounts(emptyBandCounts(), 0),
+        isPeak: false,
+        dominantId: '',
+        dominantLabel: '',
+      });
+    }
+
+    /** @type {Array<ReturnType<typeof emptyBandCounts>>} */
+    const countsList = buckets.map(() => emptyBandCounts());
+    for (let i = 0; i < rows.length; i += 1) {
+      const c = rows[i];
+      let idx = Math.floor((/** @type {number} */ (c.atMs) - rangeStart) / bucketMs);
+      if (idx < 0) idx = 0;
+      if (idx >= bucketCount) idx = bucketCount - 1;
+      const band = bandIdOfText(c.text);
+      countsList[idx][band] += 1;
+      buckets[idx].count += 1;
+      buckets[idx].classified += 1;
+    }
+
+    for (let i = 0; i < buckets.length; i += 1) {
+      const b = buckets[i];
+      b.bands = bandsFromCounts(countsList[i], b.classified);
+      const dom = dominantBandId(b.bands);
+      b.dominantId = dom;
+      b.dominantLabel = dom && ATMOSPHERE_BANDS[dom] ? ATMOSPHERE_BANDS[dom].label : '';
+    }
+
+    const filled = buckets.filter((b) => b.count > 0);
+    if (filled.length < 2) return null;
+
+    let peakIndex = 0;
+    let peakCount = -1;
+    for (let i = 0; i < buckets.length; i += 1) {
+      const b = buckets[i];
+      const funCheer = (b.bands.find((x) => x.id === 'fun')?.count || 0) + (b.bands.find((x) => x.id === 'cheer')?.count || 0);
+      const peakFunCheer = (buckets[peakIndex].bands.find((x) => x.id === 'fun')?.count || 0) + (buckets[peakIndex].bands.find((x) => x.id === 'cheer')?.count || 0);
+      const better = b.count > peakCount
+        || (b.count === peakCount && funCheer > peakFunCheer)
+        || (b.count === peakCount && funCheer === peakFunCheer && bandPrefer(b.dominantId) > bandPrefer(buckets[peakIndex].dominantId));
+      if (b.count > 0 && better) {
+        peakCount = b.count;
+        peakIndex = i;
+      }
+    }
+    buckets[peakIndex].isPeak = true;
+    const peak = buckets[peakIndex];
+    const countText = `${peak.count.toLocaleString('ja-JP')}件`;
+    const mid = peak.dominantLabel ? `は『${peak.dominantLabel}』が中心でした` : 'が山場でした';
+    const summary = `一番盛り上がった時間帯（${peak.label}・${countText}）${mid}。`;
+
+    return {
+      axis,
+      labelMode,
+      bucketMs,
+      timed: rows.length,
+      buckets,
+      peakIndex,
+      summary,
+    };
+  } catch {
+    return null;
+  }
 }
 
 /**
