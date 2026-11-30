@@ -2306,6 +2306,20 @@
       ]
     },
     {
+      "file": "src/lib/laneCountOrder.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/laneMirror.js",
       "featureCount": 3,
       "features": [
@@ -3189,6 +3203,20 @@
     },
     {
       "file": "src/lib/videoWatch/videoCommentDetail.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/videoWatch/videoCommentFeedBar.js",
       "featureCount": 3,
       "features": [
         "content",
@@ -8339,16 +8367,6 @@
     },
     {
       "file": "src/lib/kiramekiAwardsSectionHtml.js",
-      "featureCount": 1,
-      "features": [
-        "popup"
-      ],
-      "labels": [
-        "ポップアップ(応援レーン)"
-      ]
-    },
-    {
-      "file": "src/lib/laneCountOrder.js",
       "featureCount": 1,
       "features": [
         "popup"

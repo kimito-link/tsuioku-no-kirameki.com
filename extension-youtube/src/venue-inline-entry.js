@@ -27,6 +27,7 @@ import { venueRootVisibilityAction } from '../../src/lib/venueWatchPageVisibilit
 import { KEY_YT_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_VIEWER_BEHAVIOR_BOARD } from '../../src/lib/storageKeys.js';
 import { videoCardWrapForKey } from '../../src/lib/youtube/ytVideoWatchCard.js';
 import { venueVideoPageFromUrl } from '../../src/lib/videoWatch/vodWatchUrl.js';
+import { createYtVenueCommentFeed } from './ytVenueCommentFeed.js';
 
 /** Twitch/Kick の視聴ページで動いているか(council/twitch-support-PLAN.md・会場は YouTube と同じくニコ生版の venueBar をそのまま使う) */
 const PAGE_PLATFORM = platformOfHostname(location.hostname);
@@ -56,6 +57,8 @@ function ensureBaseFontSize() {
 }
 
 let mountedVid = '';
+/** v0.1.2303: YouTube の動画のコメントを全部読む(会場の「コメントを全部読む」・下まで送ったら続き)。ほかのサービスでは使わない */
+const ytCommentFeed = IS_TWITCH_PAGE ? null : createYtVenueCommentFeed({ getVideoId: () => (/^[A-Za-z0-9_-]{11}$/.test(mountedVid) ? mountedVid : '') });
 /**
  * 会場の数字の帯の材料(ニコ生版 v0.1.1963・パネルを開かなくても数字が出る)。パネルが受け取るのと同じ形のスナップショットを、
  *   配信のまとめ(yt_stream_summaries)から作る(記録件数はまとめの itemCount)。15秒に1回まで(venueStatCardsSelf.js)。
@@ -189,6 +192,7 @@ function sync() {
     mountVenueBarButton({
       getStatCardsSource: statCardsSource,
       getVideoBoard: videoBoardSource,
+      ...(ytCommentFeed ? { videoCommentFeed: ytCommentFeed } : {}),
       statPlatform: STAT_PLATFORM,
       postComment: (text) => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: mountedVid, text }),
       postReasonText: ytCommentSendReasonText,

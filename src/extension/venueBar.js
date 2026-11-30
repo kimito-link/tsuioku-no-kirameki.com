@@ -2583,7 +2583,7 @@ function hasVenueExtensionContext() {
 
 /**
  * ニコ生 watch ページに独立 fixed レイヤーの会場モード UI を1個だけ追加する。
- * @param {{ standalone?: boolean, postComment?: (text: string) => Promise<any>, postReasonText?: (reason: string) => string, openGift?: () => Promise<{ ok?: boolean, reason?: string }>, giftLabel?: string, giftReasonText?: (reason: string) => string, giftItems?: { subscribe: (cb: (items: any[]) => void) => void, press: (key: string, o?: { direct?: boolean }) => any }, getStatCardsSource?: () => any, statPlatform?: string, getVideoBoard?: () => any }} options
+ * @param {{ standalone?: boolean, postComment?: (text: string) => Promise<any>, postReasonText?: (reason: string) => string, openGift?: () => Promise<{ ok?: boolean, reason?: string }>, giftLabel?: string, giftReasonText?: (reason: string) => string, giftItems?: { subscribe: (cb: (items: any[]) => void) => void, press: (key: string, o?: { direct?: boolean }) => any }, getStatCardsSource?: () => any, statPlatform?: string, getVideoBoard?: () => any, videoCommentFeed?: any }} options
  */
 export function mountVenueBarButton(options = {}) {
   const isStandalone = !!options.standalone;
@@ -5429,7 +5429,7 @@ export function mountVenueBarButton(options = {}) {
   // v0.1.2270(TNKC-50): 動画のページだけの席+吹き出し(中身は venueVideoGrid.js・ニコ生版は getVideoBoard が無いので何もしない)
   const videoGrid = createVenueVideoGrid({
     seatsHost, topBarList, getRoot: () => root, isOpen: () => open, liveKey: () => String(activeLiveId || liveIdFromPathname() || ''),
-    getVideoBoard: options.getVideoBoard, hoverDataByEl: _hoverCardDataByEl, closeHoverCard: () => closeHoverCard(),
+    getVideoBoard: options.getVideoBoard, commentFeed: options.videoCommentFeed, hoverDataByEl: _hoverCardDataByEl, closeHoverCard: () => closeHoverCard(),
     buildTile: (p) => buildVenuePersonTile(p, '視聴者'), displayName: (n, id) => venueParticipantDisplayName(n, id, options.statPlatform), platformId: String(options.statPlatform || ''),
     syncLiveHeadcount: () => { _venueTitleBaseText = _liveHeadcountText; title.textContent = _liveHeadcountText; }
   });
