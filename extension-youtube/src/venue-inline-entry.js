@@ -159,7 +159,8 @@ function isCurrentWatchLiveNow() {
 function syncVenueGiftButton() {
   const btn = document.querySelector('#nlsb-venue-root .nlsb-gift-open');
   if (!(btn instanceof HTMLElement)) return;
-  btn.hidden = !isCurrentWatchLiveNow();
+  const hide = !isCurrentWatchLiveNow();
+  if (btn.hidden !== hide) btn.hidden = hide; // v0.1.2308: 同じなら書かない
 }
 
 function sync() {

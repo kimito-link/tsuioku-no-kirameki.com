@@ -711,7 +711,7 @@ import {
   casterThumbImgHtml
 } from './popup/broadcasterCasterThumb.js';
 import { cachedAnonymousFace, getAvatarComposeStats, hydrateRecentAnonymousFaces, isAnonymousFaceShown, upgradeAnonymousAvatarImage, upgradeAnonymousAvatarImageFromFallback, upgradeAnonymousAvatarImages } from '../lib/avatarPartsComposer.js';
-import { noteHtmlWrittenElsewhere, removeAttrIfPresent, removeStylePropIfSet, setAttrFromSourceIfChanged, setAttrIfChanged, setClassFlag, setInnerHtmlIfChanged } from '../lib/domWriteIfChanged.js';
+import { noteHtmlWrittenElsewhere, removeAttrIfPresent, removeStylePropIfSet, setAttrFromSourceIfChanged, setAttrIfChanged, setClassFlag, setHiddenIfChanged, setInnerHtmlIfChanged, setTextIfChanged } from '../lib/domWriteIfChanged.js';
 import { buildHtmlReportDownloadFilename } from '../lib/exportDownloadFilename.js';
 import {
   createExportStageProfiler,
@@ -1043,15 +1043,17 @@ function syncVoiceCommentButton() {
   const voice = /** @type {HTMLButtonElement|null} */ ($('voiceCommentBtn'));
   const srCheck = /** @type {HTMLButtonElement|null} */ ($('voiceSrCheck'));
   if (!voice) return;
-  voice.title =
-    '聞き取りは watch ページ上で行います（タップで開始・もう一度で停止）';
+  // v0.1.2308: title は言い換え(ytNicoShim の fixTitleAttr)の前の値で比べる(同じなら書かない・往復をやめる)
+  setAttrFromSourceIfChanged(voice, 'title', '聞き取りは watch ページ上で行います（タップで開始・もう一度で停止）');
   const dis = !canUseCommentPostWatchTools();
-  voice.disabled = dis;
+  if (voice.disabled !== dis) voice.disabled = dis;
   if (srCheck) {
-    srCheck.disabled = dis;
-    srCheck.title = dis
-      ? 'watchページを開くと使えます'
-      : 'watchページ上で短い音声認識テストをします';
+    if (srCheck.disabled !== dis) srCheck.disabled = dis;
+    setAttrFromSourceIfChanged(
+      srCheck,
+      'title',
+      dis ? 'watchページを開くと使えます' : 'watchページ上で短い音声認識テストをします'
+    );
   }
 }
 
@@ -3803,7 +3805,7 @@ async function renderGiftQuickStatsPanel(liveId) {
   if (!mount) return;
   const lid = String(liveId || '').trim().toLowerCase();
   if (!lid) {
-    mount.innerHTML = '';
+    setInnerHtmlIfChanged(mount, '');
     return;
   }
   try {
@@ -3812,15 +3814,14 @@ async function renderGiftQuickStatsPanel(liveId) {
     const raw = bag[gk];
     const users = Array.isArray(raw) ? raw : [];
     if (!users.length) {
-      mount.innerHTML =
-        '<p class="nl-sub">まだギフト・広告ユーザーが記録されていません。</p>';
+      setInnerHtmlIfChanged(mount, '<p class="nl-sub">まだギフト・広告ユーザーが記録されていません。</p>'); // v0.1.2308: 同じなら作り直さない
       return;
     }
     // C-7 pure refactor: users→見出し+リスト HTML 組み立ては giftQuickStatsHtml.js に抽出
     //   （挙動不変・test 済）。storage read・空状態文言・innerHTML 代入は popup に残す。
-    mount.innerHTML = buildGiftQuickStatsHtml(users);
+    setInnerHtmlIfChanged(mount, buildGiftQuickStatsHtml(users));
   } catch {
-    mount.textContent = '読み込みに失敗しました。';
+    noteHtmlWrittenElsewhere(mount); mount.textContent = '読み込みに失敗しました。';
   }
 }
 
@@ -9799,23 +9800,29 @@ function renderWatchMetaCard(rawSnapshot, commentEntries = []) {
     ? snapshot.tags.filter((v) => String(v || '').trim()).slice(0, 10)
     : [];
 
-  title.textContent = titleText;
-  broadcaster.textContent = broadcasterText;
-  tags.innerHTML = '';
-  for (const tag of tagList) {
-    const chip = document.createElement('span');
-    chip.className = 'chip';
-    chip.textContent = tag;
-    tags.appendChild(chip);
+  // v0.1.2308: 1〜3秒おきの描き直しで、同じ題・配信者・タグ・サムネを毎回入れ直していた(90秒で各約400回)。
+  //   同じなら書かない(全サービス共通の横の欄)。値が違うときは必ず書く。
+  setTextIfChanged(title, titleText);
+  setTextIfChanged(broadcaster, broadcasterText);
+  const tagSig = JSON.stringify(tagList.map((v) => String(v)));
+  if (tags.dataset.nlTagSig !== tagSig || tags.childElementCount !== tagList.length) {
+    tags.innerHTML = '';
+    for (const tag of tagList) {
+      const chip = document.createElement('span');
+      chip.className = 'chip';
+      chip.textContent = tag;
+      tags.appendChild(chip);
+    }
+    tags.dataset.nlTagSig = tagSig;
   }
 
   const thumbnail = String(snapshot.thumbnailUrl || '').trim();
   if (thumbnail) {
-    thumb.src = thumbnail;
-    thumb.hidden = false;
+    setAttrIfChanged(thumb, 'src', thumbnail);
+    setHiddenIfChanged(thumb, false);
   } else {
-    thumb.hidden = true;
-    thumb.removeAttribute('src');
+    setHiddenIfChanged(thumb, true);
+    removeAttrIfPresent(thumb, 'src');
   }
 
   const casterBanner = $('casterBanner');
@@ -9828,20 +9835,20 @@ function renderWatchMetaCard(rawSnapshot, commentEntries = []) {
   const followTarget = resolveBroadcasterFollowTarget(snapshot);
   if (casterBanner && casterNameEl && followTarget.kind !== 'none') {
     const lvSuffix = followTarget.level != null ? ` LV${followTarget.level}` : '';
-    casterNameEl.textContent = followTarget.name + lvSuffix;
-    if (casterLink) casterLink.href = followTarget.pageUrl;
+    setTextIfChanged(casterNameEl, followTarget.name + lvSuffix);
+    if (casterLink) setAttrIfChanged(casterLink, 'href', followTarget.pageUrl);
     if (casterFollow) {
-      casterFollow.href = followTarget.pageUrl;
-      casterFollow.textContent = followTarget.followLabel;
+      setAttrIfChanged(casterFollow, 'href', followTarget.pageUrl);
+      setTextIfChanged(casterFollow, followTarget.followLabel);
     }
     if (casterIcon) {
       bindCasterThumbElement(casterIcon, followTarget);
-      casterIcon.alt = followTarget.name;
-      casterIcon.style.display = '';
+      setAttrIfChanged(casterIcon, 'alt', followTarget.name);
+      if (casterIcon.style.display !== '') casterIcon.style.display = '';
     }
-    casterBanner.hidden = false;
+    setHiddenIfChanged(casterBanner, false);
   } else if (casterBanner) {
-    casterBanner.hidden = true;
+    setHiddenIfChanged(casterBanner, true);
   }
 
   // 来場・同接・記録者集計の表示は buildWatchMetaCardAudienceViewModel に集約（0.1.278+）。
@@ -9863,8 +9870,8 @@ function renderWatchMetaCard(rawSnapshot, commentEntries = []) {
   );
 
   if (viewerDomEl) {
-    viewerDomEl.textContent = audienceVm.visitor.text;
-    viewerDomEl.classList.toggle('is-placeholder', audienceVm.visitor.isPlaceholder);
+    setTextIfChanged(viewerDomEl, audienceVm.visitor.text);
+    setClassFlag(viewerDomEl, 'is-placeholder', audienceVm.visitor.isPlaceholder);
   }
   if (audienceVm.visitor.charReactionDelta != null && viewerDomEl) {
     const visitorsCard = viewerDomEl.closest('.nl-live-stat-card');
@@ -9876,30 +9883,27 @@ function renderWatchMetaCard(rawSnapshot, commentEntries = []) {
     });
   }
   if (concurrentEstEl) {
-    concurrentEstEl.textContent = audienceVm.concurrent.estText;
-    concurrentEstEl.classList.toggle(
-      'is-placeholder',
-      audienceVm.concurrent.estIsPlaceholder
-    );
+    setTextIfChanged(concurrentEstEl, audienceVm.concurrent.estText);
+    setClassFlag(concurrentEstEl, 'is-placeholder', audienceVm.concurrent.estIsPlaceholder);
     if (audienceVm.concurrent.estTitle != null) {
-      concurrentEstEl.title = audienceVm.concurrent.estTitle;
+      setAttrFromSourceIfChanged(concurrentEstEl, 'title', String(audienceVm.concurrent.estTitle));
     } else {
-      concurrentEstEl.removeAttribute('title');
+      removeAttrIfPresent(concurrentEstEl, 'title');
     }
     if (concurrentSubEl) {
-      concurrentSubEl.textContent = audienceVm.concurrent.subText;
+      setTextIfChanged(concurrentSubEl, audienceVm.concurrent.subText);
     }
     if (concurrentLoadingEl) {
-      concurrentLoadingEl.hidden = audienceVm.concurrent.concurrentLoadingHidden;
+      setHiddenIfChanged(concurrentLoadingEl, audienceVm.concurrent.concurrentLoadingHidden);
     }
     if (concurrentReadyEl) {
-      concurrentReadyEl.hidden = audienceVm.concurrent.concurrentReadyHidden;
+      setHiddenIfChanged(concurrentReadyEl, audienceVm.concurrent.concurrentReadyHidden);
     }
     if (concurrentCard) {
       if (audienceVm.concurrent.ariaBusy) {
-        concurrentCard.setAttribute('aria-busy', 'true');
+        setAttrIfChanged(concurrentCard, 'aria-busy', 'true');
       } else {
-        concurrentCard.removeAttribute('aria-busy');
+        removeAttrIfPresent(concurrentCard, 'aria-busy');
       }
     }
     if (audienceVm.concurrent.charReactionDelta != null && concurrentCard) {
@@ -9915,25 +9919,25 @@ function renderWatchMetaCard(rawSnapshot, commentEntries = []) {
   _prevViewerCount = audienceVm.nextPrevForReactions.viewerCount;
 
   if (uniqueEl) {
-    uniqueEl.textContent = audienceVm.uniqueUsers.text;
+    setTextIfChanged(uniqueEl, audienceVm.uniqueUsers.text);
     if (audienceVm.uniqueUsers.title != null) {
-      uniqueEl.title = audienceVm.uniqueUsers.title;
+      setAttrFromSourceIfChanged(uniqueEl, 'title', String(audienceVm.uniqueUsers.title));
     } else {
-      uniqueEl.removeAttribute('title');
+      removeAttrIfPresent(uniqueEl, 'title');
     }
   }
   if (noIdEl) {
-    noIdEl.textContent = audienceVm.commentsNoId.text;
+    setTextIfChanged(noIdEl, audienceVm.commentsNoId.text);
   }
   if (noteEl) {
-    noteEl.textContent = audienceVm.audienceNote.text;
+    setTextIfChanged(noteEl, audienceVm.audienceNote.text);
     if (audienceVm.audienceNote.title != null) {
-      noteEl.title = audienceVm.audienceNote.title;
+      setAttrFromSourceIfChanged(noteEl, 'title', String(audienceVm.audienceNote.title));
     } else {
-      noteEl.removeAttribute('title');
+      removeAttrIfPresent(noteEl, 'title');
     }
   }
-  if (audience) audience.hidden = false;
+  if (audience) setHiddenIfChanged(audience, false);
 
   paintOfficialNdgrGiftCard(
     /** @type {Record<string, unknown>} */ (snapshot)
@@ -10187,15 +10191,13 @@ function applyGiftRankingFetchPromptLabel(enabled) {
     prompt.querySelector('#enableGiftRankingFetchBtn')
   );
   if (text) {
-    text.textContent = enabled
+    setTextIfChanged(text, enabled
       ? 'ギフトランキング取得は ON です。停止すると次の F5 から自動オープンしません（広告ランキング除外と「お困りの方はこちら」抑制も停止）。'
-      : 'ギフトランキング・累計・履歴は、配信者によっては取得に失敗してサイドバーが一瞬開く副作用が出るため、初期状態では取得しません。';
+      : 'ギフトランキング・累計・履歴は、配信者によっては取得に失敗してサイドバーが一瞬開く副作用が出るため、初期状態では取得しません。');
   }
   if (btn) {
-    btn.textContent = enabled
-      ? 'ギフトランキング取得を停止'
-      : 'ギフトランキング取得を開始（β）';
-    btn.setAttribute('data-nl-state', enabled ? 'on' : 'off');
+    setTextIfChanged(btn, enabled ? 'ギフトランキング取得を停止' : 'ギフトランキング取得を開始（β）');
+    setAttrIfChanged(btn, 'data-nl-state', enabled ? 'on' : 'off');
   }
 }
 
@@ -10250,8 +10252,8 @@ async function refreshGiftRankingFetchPrompt(liveId) {
   const lid = String(liveId || '').trim().toLowerCase();
   if (!lid) {
     // lid が無い（empty state）ときだけ非表示
-    prompt.hidden = true;
-    prompt.setAttribute('aria-hidden', 'true');
+    setHiddenIfChanged(prompt, true);
+    setAttrIfChanged(prompt, 'aria-hidden', 'true');
     return;
   }
   let enabled = false;
@@ -10262,8 +10264,8 @@ async function refreshGiftRankingFetchPrompt(liveId) {
     enabled = false;
   }
   // 常時表示（v0.1.232）: lid がある間は ON/OFF どちらの状態でも prompt を出す
-  prompt.hidden = false;
-  prompt.setAttribute('aria-hidden', 'false');
+  setHiddenIfChanged(prompt, false); // v0.1.2308: 同じなら書かない
+  setAttrIfChanged(prompt, 'aria-hidden', 'false');
   applyGiftRankingFetchPromptLabel(enabled);
 }
 
@@ -12738,9 +12740,9 @@ function syncGiftHistoryHeaderProgramPt(value) {
   const numEl = el.querySelector('.nl-north-star-lane__program-pt-num');
   const hasValue = typeof value === 'number' && Number.isFinite(value) && value >= 0;
   if (numEl) {
-    numEl.textContent = hasValue ? value.toLocaleString('en-US') : '—';
+    setTextIfChanged(numEl, hasValue ? value.toLocaleString('en-US') : '—'); // v0.1.2308: 同じなら書かない
   }
-  el.classList.toggle('is-placeholder', !hasValue);
+  setClassFlag(el, 'is-placeholder', !hasValue);
 }
 
 function refreshNorthStarProgramPointsLane() {
@@ -14779,7 +14781,7 @@ async function applyLastBroadcastReviewToEmptyState() {
     if (actionsEl) actionsEl.hidden = true;
     if (reopenBtn) {
       reopenBtn.disabled = true;
-      reopenBtn.dataset.watchUrl = '';
+      if (reopenBtn.dataset.watchUrl !== '') reopenBtn.dataset.watchUrl = '';
     }
   };
 
@@ -14823,10 +14825,10 @@ async function applyLastBroadcastReviewToEmptyState() {
       const watchUrl = view.watchUrl;
       if (watchUrl) {
         reopenBtn.disabled = false;
-        reopenBtn.dataset.watchUrl = watchUrl;
+        if (reopenBtn.dataset.watchUrl !== watchUrl) reopenBtn.dataset.watchUrl = watchUrl;
       } else {
         reopenBtn.disabled = true;
-        reopenBtn.dataset.watchUrl = '';
+        if (reopenBtn.dataset.watchUrl !== '') reopenBtn.dataset.watchUrl = '';
       }
     }
 
@@ -14909,7 +14911,7 @@ function clearLastBroadcastReviewArtifacts() {
   const reopenBtn = /** @type {HTMLButtonElement|null} */ ($('lastBroadcastReopenBtn'));
   if (reopenBtn) {
     reopenBtn.disabled = true;
-    reopenBtn.dataset.watchUrl = '';
+    if (reopenBtn.dataset.watchUrl !== '') reopenBtn.dataset.watchUrl = '';
   }
   // 0.1.71 (BA): active watch に戻ったら window 高さを 780px に戻す
   // （連続呼出しは内部 state guard で no-op になるので毎回呼んで OK）。
@@ -15303,13 +15305,13 @@ async function refresh() {
     if (liveEl) liveEl.textContent = pinnedStream ? 'この配信の記録がありません' : '（ニコ生watchを開いてください）';
     if (pinnedStream) { const trend = $('devMonitorExportTrendStatus'); if (trend) trend.textContent = 'この配信の記録がありません'; }
     setCountDisplay('（この配信は未取得）');
-    exportBtn.dataset.liveId = '';
+    if (exportBtn.dataset.liveId !== '') exportBtn.dataset.liveId = '';
     renderCommentTicker([]);
     exportBtn.disabled = true;
-    exportBtn.dataset.watchUrl = '';
+    if (exportBtn.dataset.watchUrl !== '') exportBtn.dataset.watchUrl = '';
     if (captureBtn) {
       captureBtn.disabled = true;
-      captureBtn.dataset.watchUrl = '';
+      if (captureBtn.dataset.watchUrl !== '') captureBtn.dataset.watchUrl = '';
     }
     if (thumbCountEl) thumbCountEl.textContent = '-';
     watchMetaCache.key = '';
@@ -15350,7 +15352,7 @@ async function refresh() {
     updateCommentPostUiContext(postTarget.url, postTarget.liveId, '');
     paintCommentComposeUi();
     if (postTarget.url) {
-      exportBtn.dataset.watchUrl = postTarget.url;
+      if (exportBtn.dataset.watchUrl !== postTarget.url) exportBtn.dataset.watchUrl = postTarget.url;
     }
     setReloadWatchTabUiDisabled(true);
     renderUserRooms([], '');
@@ -15418,10 +15420,10 @@ async function refresh() {
     setCountDisplay('（この配信は未取得）');
     renderCommentTicker([]);
     exportBtn.disabled = true;
-    exportBtn.dataset.watchUrl = '';
+    if (exportBtn.dataset.watchUrl !== '') exportBtn.dataset.watchUrl = '';
     if (captureBtn) {
       captureBtn.disabled = true;
-      captureBtn.dataset.watchUrl = '';
+      if (captureBtn.dataset.watchUrl !== '') captureBtn.dataset.watchUrl = '';
     }
     if (thumbCountEl) thumbCountEl.textContent = '-';
     watchMetaCache.key = '';
@@ -15502,12 +15504,12 @@ async function refresh() {
   //   すぐ押せない」体感だった。クリック時のダウンロード処理は storage をその場で読み直すため、
   //   先に押せるようにしても安全（dataset は下流の paintWatchPopupUi で再確定＝冪等）。
   exportBtn.disabled = false;
-  exportBtn.dataset.liveId = lv;
-  exportBtn.dataset.storageKey = key;
-  exportBtn.dataset.watchUrl = url;
+  if (exportBtn.dataset.liveId !== lv) exportBtn.dataset.liveId = lv;
+  if (exportBtn.dataset.storageKey !== key) exportBtn.dataset.storageKey = key;
+  if (exportBtn.dataset.watchUrl !== url) exportBtn.dataset.watchUrl = url;
   if (captureBtn) {
     captureBtn.disabled = false;
-    captureBtn.dataset.watchUrl = url;
+    if (captureBtn.dataset.watchUrl !== url) captureBtn.dataset.watchUrl = url;
   }
   {
     const mktQuickEarly = /** @type {HTMLButtonElement|null} */ ($('exportMarketingQuickBtn'));
@@ -16124,12 +16126,12 @@ async function refresh() {
       : [];
     publishCommentTimelineMirror({ liveId: lv, comments: displayEntries, giftEvents: _giftsForMirror, provisional: commentReadState === 'summary' });
     exportBtn.disabled = false;
-    exportBtn.dataset.liveId = lv;
-    exportBtn.dataset.storageKey = key;
-    exportBtn.dataset.watchUrl = url;
+    if (exportBtn.dataset.liveId !== lv) exportBtn.dataset.liveId = lv;
+    if (exportBtn.dataset.storageKey !== key) exportBtn.dataset.storageKey = key;
+    if (exportBtn.dataset.watchUrl !== url) exportBtn.dataset.watchUrl = url;
     if (captureBtn) {
       captureBtn.disabled = false;
-      captureBtn.dataset.watchUrl = url;
+      if (captureBtn.dataset.watchUrl !== url) captureBtn.dataset.watchUrl = url;
     }
     updateCommentPostUiContext(url, lv, relevantCommentPanelCode);
     paintCommentComposeUi();

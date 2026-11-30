@@ -210,7 +210,7 @@ describe('配線: 裏方はアーカイブのカードを消さず、スーパ�
     const src = readRepo('extension-youtube/src/venue-inline-entry.js');
     expect(src).toContain('function isCurrentWatchLiveNow()');
     expect(src).toContain('function syncVenueGiftButton()');
-    expect(src).toContain("btn.hidden = !isCurrentWatchLiveNow()");
+    expect(src).toContain("const hide = !isCurrentWatchLiveNow();");
     expect(src).toContain('syncVenueGiftButton()');
     expect(src).toContain("giftLabel: '💲 スーパーチャット'");
   });

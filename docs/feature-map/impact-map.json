@@ -2208,6 +2208,20 @@
       ]
     },
     {
+      "file": "src/lib/domWriteIfChanged.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/effectDirector.js",
       "featureCount": 3,
       "features": [
@@ -7377,16 +7391,6 @@
     },
     {
       "file": "src/lib/domTreeCensus.js",
-      "featureCount": 1,
-      "features": [
-        "popup"
-      ],
-      "labels": [
-        "ポップアップ(応援レーン)"
-      ]
-    },
-    {
-      "file": "src/lib/domWriteIfChanged.js",
       "featureCount": 1,
       "features": [
         "popup"
