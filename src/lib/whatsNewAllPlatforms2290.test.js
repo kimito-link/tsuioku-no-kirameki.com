@@ -7,11 +7,13 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { EXTENSION_CHANGELOG } from './changelog.js';
+import { EXTENSION_CHANGELOG_ARCHIVE } from './changelog-archive.js';
 import { PLATFORM_METRIC_IDS } from './platform/platformMetrics.js';
 import { WHATS_NEW_ALL_PLATFORMS, WHATS_NEW_GENERIC_SUMMARY, whatsNewIsOtherService, whatsNewSummaryForSite } from './whatsNewNotice.js';
 
 /** @param {string} v */
-const entryOf = (v) => /** @type {any} */ (EXTENSION_CHANGELOG.find((e) => e.version === v));
+// 古い版は split-changelog.mjs で archive へ押し出されるので、両方から探す(v0.1.2308)
+const entryOf = (v) => /** @type {any} */ ([...EXTENSION_CHANGELOG, ...EXTENSION_CHANGELOG_ARCHIVE].find((e) => e.version === v));
 
 describe('全サービス向けの印(all)', () => {
   it('本文にサービス名があっても、どのサービスの画面でも別サービス向けにしない', () => {
