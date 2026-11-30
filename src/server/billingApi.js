@@ -157,6 +157,7 @@ export function createStripeClient({ fetchImpl = fetch, env = process.env } = {}
       limit: 2
     }),
     getEvent: (id) => call('GET', `events/${encodeURIComponent(id)}`),
+    getCoupon: (id) => call('GET', `coupons/${encodeURIComponent(id)}`),
     createPortal: (params) => call('POST', 'billing_portal/sessions', params)
   };
 }
@@ -197,6 +198,51 @@ export function referralGiftCoupon({ plan, hasRef, env }) {
   if (plan !== 'monthly' || !hasRef) return null;
   const id = String(env.STRIPE_REFERRAL_FIRST_MONTH_COUPON || '').trim();
   return /^[A-Za-z0-9_-]{1,64}$/.test(id) ? id : null;
+}
+
+/**
+ * Stripe のクーポンが「1回だけ・100%引き・いま使える」ものか（形から確かめる・AGENTS.md §3.6）。
+ * どれか1つでも違えば初月無料とは言えないので false。
+ * @param {any} coupon
+ */
+export function isFirstMonthFreeCoupon(coupon) {
+  return Boolean(
+    coupon && typeof coupon === 'object' &&
+    coupon.valid === true &&
+    coupon.duration === 'once' &&
+    Number(coupon.percent_off) === 100
+  );
+}
+
+/** クーポン確認の結果を少しだけ覚える（申し込みページを開くたびに Stripe へ聞かない）。stripe クライアントごと。 */
+const GIFT_COUPON_CACHE = new WeakMap();
+const GIFT_COUPON_CACHE_MS = 5 * 60 * 1000;
+
+/**
+ * ギフトパスのクーポンを**Stripe に実在して使える**と確かめたときだけ ID を返す。
+ * 環境変数があるだけでは「初月無料」と言わない（クーポン未作成・期限切れ・割引率違いで
+ * 割引なしの決済画面になるのを防ぐ・2026-11-30）。確かめられないときは null（今までどおりの申し込み）。
+ * @param {{ plan: string, hasRef: boolean, env: Record<string, string|undefined>, stripe: any, nowMs: number }} p
+ * @returns {Promise<string | null>}
+ */
+export async function verifiedReferralGiftCoupon({ plan, hasRef, env, stripe, nowMs }) {
+  const id = referralGiftCoupon({ plan, hasRef, env });
+  if (!id || !stripe || typeof stripe.getCoupon !== 'function') return null;
+  let cache = GIFT_COUPON_CACHE.get(stripe);
+  if (!cache) {
+    cache = new Map();
+    GIFT_COUPON_CACHE.set(stripe, cache);
+  }
+  const hit = cache.get(id);
+  if (hit && nowMs - hit.atMs < GIFT_COUPON_CACHE_MS) return hit.ok ? id : null;
+  let ok = false;
+  try {
+    ok = isFirstMonthFreeCoupon(await stripe.getCoupon(id));
+  } catch {
+    ok = false;
+  }
+  cache.set(id, { ok, atMs: nowMs });
+  return ok ? id : null;
 }
 
 /**
@@ -280,7 +326,8 @@ export function createBillingService(deps) {
       const price = plan === 'monthly' ? env.STRIPE_PRICE_MONTHLY : env.STRIPE_PRICE_YEARLY;
       if (!price) return { status: 503, body: { ok: false, error: 'price_not_configured' } };
       const metadata = subscriptionMetadata(ref);
-      const gift = referralGiftCoupon({ plan, hasRef: Boolean(metadata.ref), env });
+      // ★表示（offer）と同じ確かめ方。Stripe で使えると確かめたクーポンだけ付ける。
+      const gift = await verifiedReferralGiftCoupon({ plan, hasRef: Boolean(metadata.ref), env, stripe, nowMs: now() });
       const s = await stripe.createCheckout({
         mode: 'subscription',
         line_items: [{ price, quantity: 1 }],
@@ -292,6 +339,16 @@ export function createBillingService(deps) {
         subscription_data: { metadata: gift ? { ...metadata, gift: 'first_month_free' } : metadata }
       });
       return { status: 200, body: { ok: true, url: s.url, gift: gift ? 'first_month_free' : null } };
+    },
+
+    /**
+     * 申し込みページの表示用: この紹介コードで月額の初月無料が**本当に付くか**だけ返す。
+     * checkout と同じ確かめ方なので、「無料」と出したのに割引なしの決済画面になることがない。
+     */
+    async offer({ ref }) {
+      const metadata = subscriptionMetadata(ref);
+      const gift = await verifiedReferralGiftCoupon({ plan: 'monthly', hasRef: Boolean(metadata.ref), env, stripe, nowMs: now() });
+      return { status: 200, body: { ok: true, gift: gift ? 'first_month_free' : null } };
     },
 
     /** 支払い直後: 契約を台帳に入れ、コードを返す(24時間は読み直しても同じコード・その後は出さない)。 */

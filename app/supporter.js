@@ -42,6 +42,31 @@ import { formatPriceLabel, formatTrialBillingNotice } from './supporter-pricing.
   const remembered = resolveReferralCode(storage(), params.get('ref'));
   if (remembered && $('refCode')) $('refCode').value = remembered;
 
+  // ギフトパス: 「初月無料」はサーバーが Stripe のクーポンを確かめて gift を返したときだけ出す
+  //   （出したのに割引なしの決済画面になるのを防ぐ・2026-11-30）。確かめられないときは何も言わない。
+  let giftSeq = 0;
+  function refreshGiftNote() {
+    const seq = ++giftSeq;
+    show($('giftNote'), '');
+    const raw = ($('refCode') && $('refCode').value || '').trim();
+    const code = raw ? normalizeReferralCode(raw) : null;
+    if (!code) return;
+    post('offer', { ref: code }).then(function (j) {
+      if (seq !== giftSeq) return;
+      if (j && j.gift === 'first_month_free') {
+        show($('giftNote'), 'この紹介コードで、月額プランの最初の1か月が無料になります（紹介してくれた人からのギフトです）。年額プランの料金は変わりません。');
+      }
+    }, function () { /* 確かめられないときは無料と言わない */ });
+  }
+  refreshGiftNote();
+  if ($('refCode')) {
+    let giftTimer = 0;
+    $('refCode').addEventListener('input', function () {
+      clearTimeout(giftTimer);
+      giftTimer = setTimeout(refreshGiftNote, 400);
+    });
+  }
+
   function referralForCheckout() {
     const raw = ($('refCode') && $('refCode').value || '').trim();
     if (!raw) return { ref: undefined };

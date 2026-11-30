@@ -3,6 +3,7 @@
  * サポーター(有料=マーケ HTML)の受け口(v0.1.1893・課金 第2段)。中身は src/server/billingApi.js。
  *
  *   POST /api/billing?action=checkout  { plan: 'monthly'|'yearly', ref?: string }  → { url }(Stripe の申し込み画面。ref は Subscription metadata)
+ *   POST /api/billing?action=offer     { ref }                        → { gift }(紹介コードで月額の初月無料が本当に付くか・表示用)
  *   POST /api/billing?action=claim     { sessionId }                  → { code }(支払い直後に1回・証明書は拡張がコードで取る)
  *   POST /api/billing?action=license   x-supporter-code + x-supporter-device → { active, license }(拡張が取り直す・1コード1台=ほかの PC は 409)
  *   POST /api/billing?action=devices_reset x-supporter-code          → { ok }(この PC に移す・30日に1回)
@@ -74,6 +75,7 @@ export default async function handler(req, res, deps = {}) {
       }
       const code = String(req.headers?.['x-supporter-code'] || body.code || '');
       if (action === 'checkout') r = await svc.checkout({ plan: body.plan === 'monthly' ? 'monthly' : 'yearly', ref: body.ref });
+      else if (action === 'offer') r = await svc.offer({ ref: body.ref });
       else if (action === 'claim') r = await svc.claim({ sessionId: body.sessionId });
       else if (action === 'license') r = await svc.license({ code, device: String(req.headers?.['x-supporter-device'] || '') });
       else if (action === 'devices_reset') r = await svc.devicesReset({ code });
