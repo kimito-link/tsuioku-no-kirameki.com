@@ -26,6 +26,7 @@ import { installLastStreamUrlRemember } from './pfLastStreamUrl.js';
 import { venueRootVisibilityAction } from '../../src/lib/venueWatchPageVisibility.js';
 import { KEY_YT_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_VIEWER_BEHAVIOR_BOARD } from '../../src/lib/storageKeys.js';
 import { videoCardWrapForKey } from '../../src/lib/youtube/ytVideoWatchCard.js';
+import { videoBoardFromWatchCard } from '../../src/lib/youtube/ytVenueStandaloneVideo.js';
 import { venueVideoPageFromUrl } from '../../src/lib/videoWatch/vodWatchUrl.js';
 import { createYtVenueCommentFeed } from './ytVenueCommentFeed.js';
 
@@ -85,9 +86,7 @@ async function videoBoardSource() {
   if (!vid) return null;
   const bag = await chrome.storage.local.get([KEY_YT_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD]);
   const wrap = videoCardWrapForKey([bag?.[KEY_YT_VIDEO_WATCH_CARD], bag?.[KEY_VOD_VIDEO_WATCH_CARD]], vid);
-  const card = wrap?.card;
-  if (!card || card.kind !== 'video') return null;
-  return card.behavior && card.behavior.contentKind === 'video' ? card.behavior : null;
+  return videoBoardFromWatchCard(wrap?.card);
 }
 /** 視聴キーが一瞬でも取れなくなった時刻。取れていれば 0 */
 let watchKeyMissingSince = 0;

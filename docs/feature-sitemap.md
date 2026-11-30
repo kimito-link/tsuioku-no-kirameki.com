@@ -368,7 +368,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 336</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 337</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -381,6 +381,7 @@
 - `extension-youtube/src/ytLocalAssetUrls.js` — YouTube の視聴ページの中の会場(content script)で、拡張の中の画像・音を
 - `extension-youtube/src/ytVenueCommentFeed.js` — 視聴ページの会場(venue-inline-entry.js)と、ページの世界の「コメントを全部読む」(ytCommentFeedPage.js)をつなぐ。
 - `extension-youtube/src/ytVenueOverlayPrep.js` — 会場(venue.html)を YouTube の視聴ページの上に重ねて開くときの下ごしらえ。
+- `extension-youtube/src/ytVenueStandaloneCommentFeed.js` — 別窓の会場(yt-venue.html?lv=疑似lv)の「コメントを全部読む」の行とボタン(v0.1.2304)。
 - `extension-youtube/src/ytVenueStandaloneSources.js` — 別窓の会場(yt-venue.html?lv=疑似lv)へ渡す、動画の席の材料と数字の帯の材料。
 - `extension-youtube/src/ytVenueVideoFallback.js` — 別窓の会場の真ん中(映像の枠)に置く、YouTube の埋め込みの代わり。
 - `extension-youtube/venue-inline.js` — ニコ生版の視聴ページの会場モード(venueBar.js 本物)+ YouTube の記録を読む入口のバンドル
@@ -1705,7 +1706,8 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (4版)
+### 💾 記録件数 (5版)
+- `v0.1.2305` 2026-11-30 — YouTubeのショート動画で、再生数とコメントの案内を直す
 - `v0.1.2298` 2026-11-30 — チャットのリプレイがある動画でも、コメントの席を出す
 - `v0.1.2295` 2026-11-30 — 分析レポートに時間帯ごとの空気の変化を出す
 - `v0.1.2289` 2026-11-30 — 動画レポートとニコ動入口・お茶爆を出す
@@ -1721,6 +1723,7 @@
 - `v0.1.2294` 2026-11-30 — 場の空気バランスをレポート・横の欄・会場に出す
 
 ### 🏟 会場・席 (14版)
+- `v0.1.2305` 2026-11-30 — YouTubeのショート動画で、再生数とコメントの案内を直す
 - `v0.1.2304` 2026-11-30 — 別窓の会場でも、コメントを全部読めるように
 - `v0.1.2303` 2026-11-30 — YouTube の動画のコメントを全部読めるように
 - `v0.1.2302` 2026-11-30 — Twitchの録画でも、初めて見る人の顔を出す
@@ -1734,7 +1737,6 @@
 - `v0.1.2289` 2026-11-30 — 動画レポートとニコ動入口・お茶爆を出す
 - `v0.1.2288` 2026-11-30 — タイムシフトの本文と気持ちを振り返る
 - `v0.1.2285` 2026-11-30 — 録画の公式指標と入口を広げる
-- `v0.1.2284` 2026-11-30 — ニコ動のいいねとマイリストを出す
 
 ### 🎈 吹き出し (2版)
 - `v0.1.2301` 2026-11-30 — 動画の横欄で、来てくれた人の顔を先に出す

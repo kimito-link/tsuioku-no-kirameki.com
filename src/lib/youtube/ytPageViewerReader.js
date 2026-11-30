@@ -12,6 +12,7 @@ import {
 import { parseYtVideoIdFromUrl } from './ytPageMeta.js';
 import {
   classifyYtWatchContentKind,
+  viewCountFromPlayerVideoDetails,
   viewCountInInnertube,
   ytLiveFlagsFromPlayerOrInitial,
 } from './ytVideoWatchMeta.js';
@@ -157,7 +158,7 @@ export function startYtPageViewerReader() {
   const publishVodSignals = (data, player, id) => {
     const root = document.documentElement;
     if (!root || !id) return;
-    const views = viewCountInInnertube(data, id) ?? viewCountInInnertube(player, id);
+    const views = viewCountInInnertube(data, id) ?? viewCountInInnertube(player, id) ?? viewCountFromPlayerVideoDetails(player, id);
     if (views != null) {
       root.setAttribute('data-nl-yt-view-count', String(views));
       root.setAttribute('data-nl-yt-view-count-video-id', id);

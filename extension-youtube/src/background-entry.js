@@ -176,6 +176,7 @@ function publishVideoWatchCard(parts) {
         livePeople,
         spend: formatEstimatedViewerSpendDisplay(spendModel),
         takeHome: formatStreamerTakeHomeDisplay('youtube', estimateStreamerTakeHomeJpy('youtube', { amounts })),
+        sourceUrl: parts.sourceUrl || '',
       });
       await chrome.storage.local.set({
         [KEY_YT_VIDEO_WATCH_CARD]: { videoId, at: Date.now(), card, pageSignals: parts.pageSignals || null, ...(parts.commentFeed ? { commentFeed: parts.commentFeed } : {}) },
@@ -1563,6 +1564,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           viewCount: typeof payload.slotViewCount === 'number' ? payload.slotViewCount : summaries[videoId]?.slotViewCount,
           channelId: summaries[videoId]?.broadcasterChannelId || payload.broadcasterChannelId || '',
           handle: summaries[videoId]?.broadcasterHandle || payload.broadcasterHandle || '',
+          sourceUrl: payload.sourceUrl ? String(payload.sourceUrl) : summaries[videoId]?.sourceUrl || '',
           facts: {
             commentTotal: typeof payload.slotCommentCount === 'number' ? payload.slotCommentCount : summaries[videoId]?.slotCommentCount,
             publishDate: typeof payload.slotPublishDate === 'string' ? payload.slotPublishDate : '',

@@ -17,6 +17,27 @@ export const VIDEO_GRID_MAX_SEATS = 120;
 export const VIDEO_GRID_LEGEND = '枠の色は気持ちの温度です。暖色が前向き、深い青がきつい。印は色が近くても区別するためです';
 /** コメント欄がまだ読み込まれていないときの案内(横の欄のカードと同じ言葉)。ライブ空会場の文言は使わない */
 export const VIDEO_GRID_EMPTY_HINT = 'コメント欄が読み込まれると、ここに書いた人が並びます。';
+/** Shorts（/shorts/）でコメントパネルがまだ開いていないときの案内 */
+export const VIDEO_GRID_EMPTY_HINT_SHORTS = '右のコメントボタンを押すと、ここに書いた人が並びます。';
+
+/**
+ * 空の動画会場・横の欄の案内。Shorts のページだけ Shorts 用の言葉。通常動画・ライブは従来のまま。
+ * @param {{ sourceUrl?: unknown, isShorts?: unknown, emptyHint?: unknown }} [input]
+ * @returns {string}
+ */
+export function videoGridEmptyHint(input) {
+  const src = input && typeof input === 'object' ? input : {};
+  const preset = String(src.emptyHint || '').trim();
+  if (preset === VIDEO_GRID_EMPTY_HINT_SHORTS || preset === VIDEO_GRID_EMPTY_HINT) return preset;
+  if (src.isShorts === true) return VIDEO_GRID_EMPTY_HINT_SHORTS;
+  try {
+    const u = new URL(String(src.sourceUrl || ''), 'https://www.youtube.com');
+    if (/^\/shorts\/[A-Za-z0-9_-]{11}(?:\/|$)/.test(u.pathname)) return VIDEO_GRID_EMPTY_HINT_SHORTS;
+  } catch {
+    /* URL が取れなければ通常の案内 */
+  }
+  return VIDEO_GRID_EMPTY_HINT;
+}
 
 /**
  * 動画の会場に席を出す人か。匿名や本文の無い行は、見出し人数にも取れた投稿者にも入れない。
