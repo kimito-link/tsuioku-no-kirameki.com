@@ -31,7 +31,12 @@ export function resolveCasterThumb(target) {
  */
 export function bindCasterThumbElement(img, target) {
   const { userKey, src } = resolveCasterThumb(target);
-  img.src = src;
+  // v0.1.2307: 同じ元の画像を頼まれたら src を入れ直さない(1〜3秒おきの描き直しで画像を読み直し・
+  //   読めずに代わりの画像へ切り替えた後も元へ戻してしまい、ちらついていた)。元が変わったときは必ず入れる。
+  if (img.dataset.nlCasterReq !== src || !img.getAttribute('src')) {
+    img.dataset.nlCasterReq = src;
+    img.src = src;
+  }
   img.onload = () => {
     rememberBroadcasterAvatar(userKey, img.currentSrc || img.src);
   };

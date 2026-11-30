@@ -86,3 +86,26 @@ export function setInnerHtmlIfChanged(el, html) {
 export function noteHtmlWrittenElsewhere(el) {
   if (el) lastHtml.delete(el);
 }
+
+/**
+ * 文字を、前回と同じなら書かない(v0.1.2307)。会場の件数の行・横の欄の題/配信者など、
+ * 数秒おきの見回りで同じ文字を毎回 textContent へ入れ直していた(90秒で約400回・ちらつきの元)。
+ * @param {Node|null|undefined} el @param {string} text @returns {boolean} 書いたら true
+ */
+export function setTextIfChanged(el, text) {
+  if (!el) return false;
+  if (el.textContent === text) return false;
+  el.textContent = text;
+  return true;
+}
+
+/**
+ * hidden を、同じなら触らない(v0.1.2307)。
+ * @param {HTMLElement|null|undefined} el @param {boolean} hide @returns {boolean} 変えたら true
+ */
+export function setHiddenIfChanged(el, hide) {
+  if (!el) return false;
+  if (el.hidden === Boolean(hide)) return false;
+  el.hidden = Boolean(hide);
+  return true;
+}
