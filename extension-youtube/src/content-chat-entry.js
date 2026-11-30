@@ -25,7 +25,7 @@ import {
 } from '../../src/lib/youtube/ytVideoWatchMeta.js';
 import { askPageToTagYtCommentPhotos, readYtCommentEntities } from '../../src/lib/youtube/ytCommentPhotoTag.js';
 import { createYtCommentScanGate } from '../../src/lib/youtube/ytCommentScanGate.js';
-import { createYtCommentFeedStore, mergeYtFeedAndDomComments, ytAuthorsFromCommentRows, YT_COMMENT_FEED_MAX } from '../../src/lib/youtube/ytCommentFeedStore.js';
+import { createYtCommentFeedStore, mergeYtFeedAndDomComments, ytAuthorsFromCommentRows, YT_COMMENT_FEED_MAX, YT_COMMENT_FEED_LOAD_EVENT, YT_COMMENT_FEED_TAB_MSG } from '../../src/lib/youtube/ytCommentFeedStore.js';
 import { countYtCommentPageSignals } from '../../src/lib/pageCaptureGauge.js';
 import { ytVideoIdFromChatFrameUrl } from '../../src/lib/youtube/ytChatContinuationVideoId.js';
 import { relativeStreamStartedAtMs, startMsFromTimestampBlob } from '../../src/lib/youtube/ytStreamStart.js';
@@ -656,6 +656,21 @@ function setupWatchPageMetaObserver() {
       /* 形の違う知らせは捨てる */
     }
   });
+  // v0.1.2304: 別窓の会場(ytVenueStandaloneCommentFeed.js)からの合図を、ページの世界へ同じ形で渡す(いまの動画の分だけ)
+  try {
+    chrome.runtime?.onMessage?.addListener?.((/** @type {any} */ msg) => {
+      if (!msg || msg.type !== YT_COMMENT_FEED_TAB_MSG) return;
+      const m = String(msg.detail || '').match(/^(more|all|stop):([A-Za-z0-9_-]{11})$/);
+      if (!m || m[2] !== resolveCurrentVideoId()) return;
+      try {
+        document.dispatchEvent(new CustomEvent(YT_COMMENT_FEED_LOAD_EVENT, { detail: `${m[1]}:${m[2]}` }));
+      } catch {
+        /* 合図が渡せなくてもページは止めない */
+      }
+    });
+  } catch {
+    /* 拡張の口が無いときは何もしない */
+  }
   /** 前回まるごと送った読み取り(同じなら中身を省き、裏方の控えを使ってもらう・1万件を5秒ごとに送らない) */
   /** @type {any} */
   let lastSentScan = null;
