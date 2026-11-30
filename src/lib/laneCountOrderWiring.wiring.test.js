@@ -26,3 +26,17 @@ describe('popup-entry: レーンの並びは件数の多い順', () => {
     expect(printer).toMatch(/laneCountOrder\?\.line/);
   });
 });
+
+describe('v0.1.2299: レーンと会場の席は一度並んだ順を動かさない', () => {
+  const venue = fs.readFileSync(path.resolve('src/extension/venueBar.js'), 'utf8').split('\r\n').join('\n');
+  const buckets = fs.readFileSync(path.resolve('src/lib/venueLaneBuckets.js'), 'utf8').split('\r\n').join('\n');
+  it('★popup は freezeAfterFill を付けて呼ぶ(60秒ごとに並べ直さない)', () => {
+    const at = popup.indexOf('orderLaneCandidatesByCount(_laneCountOrderState, {');
+    expect(popup.slice(at, at + 300)).toMatch(/freezeAfterFill: true/);
+  });
+  it('★会場の鏡なしの段も、同じ順位表で並びを固定する', () => {
+    const at = venue.indexOf('bucketVenueLaneSeats(visibleSeats, {');
+    expect(venue.slice(at, at + 400)).toMatch(/liveId: String\(activeLiveId \|\| liveIdFromPathname\(\) \|\| ''\)/);
+    expect(buckets).toMatch(/orderLaneCandidatesByCount\(orderState, \{[\s\S]{0,200}freezeAfterFill: true/);
+  });
+});

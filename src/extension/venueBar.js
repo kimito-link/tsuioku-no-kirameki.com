@@ -5729,7 +5729,7 @@ export function mountVenueBarButton(options = {}) {
     const fallbackLaneBuckets = bucketVenueLaneSeats(visibleSeats, {
       maxTotal: visibleSeats.length,
       // v0.1.1117 白円根治(P3): ①と同じ資産で displaySrc を導出(委譲先は venueLaneBuckets)。
-      pickCtx: venueLanePickCtx
+      pickCtx: venueLanePickCtx, liveId: String(activeLiveId || liveIdFromPathname() || '') // v0.1.2299: 鏡なしの段も並びを固定(venueLaneBuckets)
     });
     // v0.1.1138(「消す側」の計器): fallback時に段から除外された匿名の人数を黙らない。
     _anonExcludedCount = Math.max(
