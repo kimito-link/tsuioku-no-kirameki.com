@@ -54,6 +54,7 @@ import { ytFullRefreshIntervalMs } from '../../src/lib/youtube/ytFullRefreshInte
 import { dropPseudoLvCommentWrites } from '../../src/lib/youtube/ytShimCommentWrites.js';
 import { recordedRowsOrAnyVideoCardRows } from '../../src/lib/videoWatch/videoCommentRows.js';
 import { KEY_YT_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD } from '../../src/lib/storageKeys.js';
+import { buildYtVenueVideoFallback } from './ytVenueVideoFallback.js';
 import { videoCardCommentTotal, videoCardFactCount, videoCardViewCount, videoCardWrapForKey } from '../../src/lib/youtube/ytVideoWatchCard.js';
 import { shouldYieldForBigRecord, yieldToMainThread } from '../../src/lib/bigRecordYield.js';
 import {
@@ -3335,6 +3336,7 @@ if (typeof document !== 'undefined' && /\/(?:yt-)?venue\.html$/.test(String(loca
     // 疑似 lv と動画の対応は記録を読んでから決まる。まだなら少し待って試し直す
     if (!vid) {
       if (tries < 20) setTimeout(() => swapEmbed(el, tries + 1), 300);
+      else el.remove(); // v0.1.2294: 分からないまま、ニコ生の埋め込み(別のエラー画面)を残さない
       return;
     }
     // Twitch・Kick・ふわっちの配信に YouTube の埋め込みを作ると、YouTube のエラー(152-4)が映る(2026-11-08 PC 実測)。
@@ -3343,9 +3345,16 @@ if (typeof document !== 'undefined' && /\/(?:yt-)?venue\.html$/.test(String(loca
       el.remove();
       return;
     }
-    el.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen');
-    el.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
-    el.src = `https://www.youtube.com/embed/${encodeURIComponent(vid)}?autoplay=1&mute=1`;
+    // v0.1.2294: YouTube は拡張の画面からの埋め込みを、どの動画でも「再生できません(152-4)」で止める(2026-11-30 実測・3本すべて)。
+    //   エラー画面を出さず、最初から「元のタブで見る」の案内に置き換える(ytVenueVideoFallback.js)。
+    const fallback = buildYtVenueVideoFallback(document, vid);
+    const area = el.parentElement;
+    if (fallback && area) {
+      area.removeAttribute('aria-hidden'); // 押せる案内を置くので、読み上げからも見えるようにする
+      el.replaceWith(fallback);
+    } else {
+      el.remove();
+    }
   };
   const scan = (/** @type {ParentNode} */ root) => root.querySelectorAll?.('iframe').forEach((f) => swapEmbed(f));
   new MutationObserver((muts) => {

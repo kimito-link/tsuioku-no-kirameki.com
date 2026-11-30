@@ -11,14 +11,14 @@ import { mergeVideoCommentLists, videoCommentsDetailHtml } from './videoWatch/vi
 
 export const VIEWER_BEHAVIOR_TITLE = '視聴者の行動';
 /**
- * v0.1.2295: 配信者のハートも返信もまだ無い人の呼び名(旧「未対応」)。責める言葉にしない。
+ * v0.1.2297: 配信者のハートも返信もまだ無い人の呼び名(旧「未対応」)。責める言葉にしない。
  *   ★決まり(会議 visitor-display・2026-11-30): ライブには出さない(声で返したかは分からない=数字を作らない)。
  *   赤い数字・経過時間・催促の通知は付けない。要約行・切替ボタン・詳細の3か所はこの1語だけを使う。
  */
 export const VIEWER_BEHAVIOR_PENDING_WORD = 'おへんじ待ち';
 
 /**
- * v0.1.2295: 動画の顔の下の札に出す、各サービスでの応援の呼び名(短く)。ニコ生の「ギフト」を流用しない。
+ * v0.1.2297: 動画の顔の下の札に出す、各サービスでの応援の呼び名(短く)。ニコ生の「ギフト」を流用しない。
  *   YouTube の動画で付く投げ銭はスーパーチャットではなく Super Thanks。ABEMA は札を出さない(空文字)。
  *   表に無いサービス(ニコニコ動画を含む)は従来どおり「ギフト」。
  */
@@ -606,7 +606,7 @@ export function buildViewerBehaviorBoard(input) {
   const visibleCount = named.length + anonymousCount;
   const truncated = named.length > cap;
   const shown = [...named.slice(0, cap), ...rows.filter((r) => r.isAnonymous)];
-  // v0.1.2295 決まり A: ライブには「おへんじ待ち」を出さない(声で返したかは分からない=数字を作らない)。
+  // v0.1.2297 決まり A: ライブには「おへんじ待ち」を出さない(声で返したかは分からない=数字を作らない)。
   const pendingShown = pendingKnown && src.contentKind === 'video';
   const pendingCount = pendingShown ? pendingTotal : null;
   const parts = [];

@@ -70,7 +70,7 @@ export function viewerBehaviorRowsToLaneBuckets(board, opts = {}) {
     if (row.relation === 'regular' && relLabel) badges.push(relLabel);
     else if (relLabel && relLabel !== '初めて' && relLabel !== 'なじみ') badges.push(relLabel);
     if ((row.giftCount || 0) > 0 || (row.knownAmountJpy || 0) > 0) {
-      // v0.1.2295: 札は各サービスの呼び名(viewerBehaviorGiftBadge)。空なら出さない
+      // v0.1.2297: 札は各サービスの呼び名(viewerBehaviorGiftBadge)。空なら出さない
       const giftBadge = viewerBehaviorGiftBadge(board?.platform);
       if (giftBadge) badges.push(giftBadge);
     }
@@ -108,7 +108,7 @@ export function viewerBehaviorRowsToLaneBuckets(board, opts = {}) {
 export const LIVE_LANE_ORDER_MEMORY_CAP = 2000;
 
 /**
- * v0.1.2295(会議 visitor-display・決まり B): ライブのレーンの中で、一度並んだ顔を動かさない。
+ * v0.1.2297(会議 visitor-display・決まり B): ライブのレーンの中で、一度並んだ顔を動かさない。
  *   レーンに初めて入った顔は、そのレーンの末尾に足す。ギフトを贈って別のレーンへ移った顔は、移った先の末尾。
  *   匿名の1枚は、いつもレーンの最後。覚えるのは呼び出し側が持つ memory(このページのメモリの中)だけ。
  *   いま並んでいる顔が1つも覚えに無いときは、別の配信に切り替わったとみなして覚えを捨てる。

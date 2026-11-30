@@ -125,12 +125,12 @@ describe('動画のサムネイルはコメント欄の順(YouTube・v0.1.2273)'
     expect(order[0]).toBe('花子');
     expect(order[1]).toBe('新しい人');
     expect(videoBuckets.tanu[0].meta.idLine).toContain('なじみ');
-    // v0.1.2295: YouTube の動画の投げ銭は Super Thanks(札は各サービスの呼び名)
+    // v0.1.2297: YouTube の動画の投げ銭は Super Thanks(札は各サービスの呼び名)
     expect(videoBuckets.tanu[1].meta.idLine).toContain('Super Thanks');
   });
 });
 
-describe('ライブのレーンで一度並んだ顔を動かさない(決まり B・v0.1.2295)', () => {
+describe('ライブのレーンで一度並んだ顔を動かさない(決まり B・v0.1.2297)', () => {
   const hist = {
     U1: { name: 'なじみ1', commentCount: 5, liveVisits: 2, seenLive: true, firstAt: FIRST, lastAt: NOW },
     U2: { name: 'なじみ2', commentCount: 5, liveVisits: 2, seenLive: true, firstAt: FIRST, lastAt: NOW },
@@ -208,7 +208,7 @@ describe('ライブのレーンで一度並んだ顔を動かさない(決まり
   });
 });
 
-describe('動画の札の呼び名(各サービス・v0.1.2295)', () => {
+describe('動画の札の呼び名(各サービス・v0.1.2297)', () => {
   it('サービスごとの呼び名。ABEMA は札なし。表に無いものはギフト', () => {
     expect(viewerBehaviorGiftBadge('youtube')).toBe('Super Thanks');
     expect(viewerBehaviorGiftBadge('twitch')).toBe('Bits');
