@@ -9,6 +9,8 @@ export const YT_COMMENT_FEED_MAX = 20000;
 export const YT_COMMENT_FEED_MSG = 'nl-yt-comment-feed';
 /** 隔離された世界 → ページの世界の合図(CustomEvent・detail は '<mode>:<videoId>' の文字列) */
 export const YT_COMMENT_FEED_LOAD_EVENT = 'nl-yt-comment-feed-load';
+/** 別窓の会場 → 視聴タブの content script へ送る合図の型(v0.1.2304) */
+export const YT_COMMENT_FEED_TAB_MSG = 'NLS_YT_COMMENT_FEED_LOAD';
 
 /**
  * @typedef {{ loading: boolean, mode: string, done: boolean, error: string, hasMore: boolean }} YtCommentFeedState
