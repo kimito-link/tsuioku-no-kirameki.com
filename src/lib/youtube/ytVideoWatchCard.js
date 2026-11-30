@@ -6,6 +6,7 @@
  * 【正本宣言】動画モードのカードに出す言葉はこのファイル
  */
 
+import { normalizeYtRelatedVideos, ytRelatedVideosHtml } from './ytRelatedVideos.js';
 import {
   estimateYoutubeSupportSpendJpy,
   estimateStreamerTakeHomeJpy,
@@ -17,9 +18,9 @@ import { matchVideoCommentersToLive, tallyVisibleSuperThanks, ytUnreadReplyCount
 import { attachVideoCommentsToPeople } from '../videoWatch/videoCommentDetail.js';
 import { normalizeVideoFacts, videoFactsLineHtml } from '../videoWatch/videoFacts.js';
 import { videoCommentRowsForStore } from '../videoWatch/videoCommentRows.js';
-import { buildNicoVideoVenue, nicoVideoVenueInnerHtml } from '../niconico/nicoVideoVenueHtml.js';
+import { buildNicoVideoVenue, nicoVideoVenueInnerHtml, NICO_VIDEO_VENUE_SEATS_SHOWN } from '../niconico/nicoVideoVenueHtml.js';
 import { videoGridEmptyHint, VIDEO_GRID_EMPTY_HINT_SHORTS } from '../videoVenueGrid.js';
-import { videoCommentFeedLine } from '../videoWatch/videoCommentFeedBar.js';
+import { videoCommentFeedLine, videoCommentFeedMore } from '../videoWatch/videoCommentFeedBar.js';
 
 /** カードの見出し */
 export const YT_VIDEO_WATCH_CARD_TITLE = 'この動画のデータ';
@@ -39,6 +40,10 @@ export const YT_VIDEO_WATCH_CARD_TITLE = 'この動画のデータ';
  *   matchSummary: string,
  *   unreadReplies: number,
  *   feedText?: string,
+ *   related?: import("./ytRelatedVideos.js").YtRelatedVideo[],
+ *   feedAction?: string,
+ *   feedActionLabel?: string,
+ *   feedMoreLabel?: string,
  *   matchedNames: string[],
  *   superThanksCount: number,
  *   spend: ReturnType<typeof formatEstimatedViewerSpendDisplay> | null,
@@ -49,6 +54,7 @@ export const YT_VIDEO_WATCH_CARD_TITLE = 'この動画のデータ';
  *   facts?: { commentTotal: number | null, publishedText: string, lengthText: string },
  *   sourceUrl?: string,
  *   isShorts?: boolean,
+ *   head?: any,
  *   emptyHint?: string,
  * }} YtVideoWatchCardModel
  */
@@ -69,6 +75,10 @@ export const YT_VIDEO_WATCH_CARD_TITLE = 'この動画のデータ';
  *   nowMs?: number,
  *   sourceUrl?: string,
  *   isShorts?: boolean,
+ *   head?: any,
+ *   channelId?: string,
+ *   handle?: string,
+ *   related?: any[],
  * }} input
  * @returns {YtVideoWatchCardModel}
  */
@@ -157,6 +167,10 @@ export function buildYtVideoWatchCardModel(input) {
     contentKind: 'video',
   });
 
+  const feedSrc = src.commentFeed && typeof src.commentFeed === 'object' ? src.commentFeed : {};
+  const feedLine = videoCommentFeedLine(feedSrc);
+  const feedMore = videoCommentFeedMore(feedSrc);
+
   return {
     videoId: String(src.videoId || '').trim(),
     kind: 'video',
@@ -174,8 +188,11 @@ export function buildYtVideoWatchCardModel(input) {
     matchSummary,
     // v0.1.2269: たたまれた返信のうち、まだ読めていない数(0 なら行を出さない)
     unreadReplies: ytUnreadReplyCount(src.videoComments),
-    // v0.1.2303: コメントを全部読んでいるとき「全 N 件のうち M 件を読み込みました」(数は作らない・読み込んだ行の数)
-    feedText: src.commentFeed ? String(videoCommentFeedLine(src.commentFeed)?.text || '') : '',
+    // v0.1.2308: 横の欄にも会場と同じ「全部読む/続きを読む/止める」。文は会場と同じ videoCommentFeedLine
+    feedText: src.commentFeed ? String(feedLine?.text || '') : '',
+    feedAction: String(feedLine?.action || ''),
+    feedActionLabel: String(feedLine?.actionLabel || ''),
+    feedMoreLabel: String(feedMore?.label || ''),
     matchedNames,
     superThanksCount: thanks.count,
     spend,
@@ -183,10 +200,21 @@ export function buildYtVideoWatchCardModel(input) {
     behavior,
     // v0.1.2294: 横の欄に描く「動画の会場」(顔+本文の吹き出し+気持ちの色+空気の帯)。ニコ動の動画と同じ作り(videoVenueGrid.js)。
     //   前は顔とハンドルだけで本文が出ず、凡例はあるのに席に色が付かなかった。計器はここの数を「出ている数」に使う(pageCaptureGauge.js)
-    venue: buildNicoVideoVenue(behavior),
+    // v0.1.2308: 保存するのは最初の 24 人だけ。続きは描く側がボタンで 24 人ずつ足す(全員を保存しない)
+    venue: buildNicoVideoVenue(behavior, { maxShown: NICO_VIDEO_VENUE_SEATS_SHOWN }),
     // 会場モード・マーケHTML・コメビュが、この動画のコメントを記録の行と同じ形で読む(videoCommentRows.js)
     facts: normalizeVideoFacts(src.facts),
     videoRows: videoCommentRowsForStore(src.videoComments, { videoId: String(src.videoId || '').trim(), platform: 'youtube' }),
+    // v0.1.2308: 右の関連動画(ページに出ていた分)
+    related: normalizeYtRelatedVideos(src.related),
+    // v0.1.2308: 動画の頭(題・チャンネル名と住所・登録者数・概要)。ページに出ていた文字だけ
+    head: {
+      title: String(src.head?.pageTitle || src.title || '').replace(/\s+/g, ' ').trim().slice(0, 200),
+      channelName: String(src.head?.channelName || '').trim().slice(0, 100),
+      channelUrl: ytChannelUrlOf({ channelId: src.channelId, handle: src.handle }),
+      subscribersText: String(src.head?.subscribersText || '').trim().slice(0, 40),
+      description: String(src.head?.description || '').trim().slice(0, 3000),
+    },
   };
 }
 
@@ -196,6 +224,27 @@ function ytChannelUrlOf(a) {
   if (/^UC[A-Za-z0-9_-]{22}$/.test(ch)) return `https://www.youtube.com/channel/${ch}`;
   const h = String(a?.handle || (String(a?.id || '').startsWith('@') ? a.id : '')).trim();
   return /^@[^\s/?#]{1,100}$/.test(h) ? `https://www.youtube.com/${encodeURIComponent(h).replace(/^%40/, '@')}` : '';
+}
+
+/**
+ * v0.1.2308: 動画の頭(題・チャンネル・登録者数・概要)。概要は折りたたむ。
+ * @param {any} head @param {(s: unknown) => string} esc
+ */
+function videoHeadHtml(head, esc) {
+  if (!head || typeof head !== 'object') return '';
+  const title = head.title ? `<p class="nlsb-video-watch-card__video-title">${esc(head.title)}</p>` : '';
+  const ch = head.channelName
+    ? (/^https:\/\/www\.youtube\.com\//.test(String(head.channelUrl || ''))
+      ? `<a href="${esc(head.channelUrl)}" target="_blank" rel="noopener noreferrer">${esc(head.channelName)}</a>`
+      : esc(head.channelName))
+    : '';
+  const chLine = ch || head.subscribersText
+    ? `<p class="nlsb-video-watch-card__channel">${ch}${head.subscribersText ? ` ・ ${esc(head.subscribersText)}` : ''}</p>`
+    : '';
+  const desc = head.description
+    ? `<details class="nlsb-video-watch-card__desc"><summary>概要</summary><p style="white-space:pre-wrap">${esc(head.description)}</p></details>`
+    : '';
+  return title + chLine + desc;
 }
 
 /**
@@ -228,13 +277,20 @@ export function ytVideoWatchCardInnerHtml(model) {
     `<section class="nlsb-video-watch-card" data-video-id="${esc(model.videoId)}" aria-label="${esc(YT_VIDEO_WATCH_CARD_TITLE)}">` +
     // v0.1.2301: 開いた瞬間に来てくれた人の顔が見えるよう、顔一覧をコメント本文（動画の会場）より先に置く。
     viewerBehaviorBoardInnerHtml(model.behavior) +
-    nicoVideoVenueInnerHtml(model.venue || null, 'youtube') +
+    nicoVideoVenueInnerHtml(buildNicoVideoVenue(model.behavior) || model.venue || null, 'youtube') +
     `<h2 class="nlsb-video-watch-card__title">${esc(YT_VIDEO_WATCH_CARD_TITLE)}</h2>` +
+    videoHeadHtml(/** @type {any} */ (model).head, esc) +
     `<p class="nlsb-video-watch-card__views"><span class="nlsb-video-watch-card__label">再生</span> ${esc(model.viewCountText)}</p>` +
     videoFactsLineHtml(model.facts) +
+    ytRelatedVideosHtml(/** @type {any} */ (model).related) +
     (model.recordedSummary ? `<p class="nlsb-video-watch-card__recorded">${esc(model.recordedSummary)}</p>` : '') +
     (model.matchSummary ? `<p class="nlsb-video-watch-card__match">${esc(model.matchSummary)}</p>` : '') +
-    (model.feedText ? `<p class="nlsb-video-watch-card__feed">${esc(model.feedText)}</p>` : '') +
+    (model.feedText || model.feedAction || model.feedMoreLabel
+      ? `<p class="nlsb-video-watch-card__feed">${esc(model.feedText || '')}` +
+        (model.feedAction ? ` <button type="button" class="nlsb-video-watch-card__feed-btn" data-yt-feed="${esc(model.feedAction)}" data-video-id="${esc(model.videoId)}">${esc(model.feedActionLabel)}</button>` : '') +
+        (model.feedMoreLabel ? ` <button type="button" class="nlsb-video-watch-card__feed-btn" data-yt-feed="more" data-video-id="${esc(model.videoId)}">${esc(model.feedMoreLabel)}</button>` : '') +
+        `</p>`
+      : '') +
     (Number(model.unreadReplies) > 0 ? `<p class="nlsb-video-watch-card__unread" data-unread-replies="${esc(Math.floor(Number(model.unreadReplies)))}">たたまれた返信 ${esc(Math.floor(Number(model.unreadReplies)).toLocaleString('ja-JP'))} 件は未読み込み。開くと読み込みます</p>` : '') +
     names +
     thanks.join('') +

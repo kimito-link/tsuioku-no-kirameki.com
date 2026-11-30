@@ -115,11 +115,11 @@ export function ytCommentRowFromEntity(entity, nowMs = Date.now(), heartState = 
  * /youtubei/v1/next の応答 1 つを読む。
  * @param {any} data
  * @param {{ nowMs?: number }} [opts]
- * @returns {{ isComments: boolean, comments: Record<string, any>[], nextToken: string, total: number | null, isReplies: boolean }}
+ * @returns {{ isComments: boolean, comments: Record<string, any>[], nextToken: string, total: number | null, isReplies: boolean, replyTokens: string[] }}
  */
 export function parseYtCommentNextPage(data, opts = {}) {
-  /** @type {{ isComments: boolean, comments: Record<string, any>[], nextToken: string, total: number | null, isReplies: boolean }} */
-  const empty = { isComments: false, comments: [], nextToken: '', total: null, isReplies: false };
+  /** @type {{ isComments: boolean, comments: Record<string, any>[], nextToken: string, total: number | null, isReplies: boolean, replyTokens: string[] }} */
+  const empty = { isComments: false, comments: [], nextToken: '', total: null, isReplies: false, replyTokens: [] };
   if (!data || typeof data !== 'object') return empty;
   const nowMs = Number.isFinite(Number(opts.nowMs)) ? Number(opts.nowMs) : Date.now();
   const endpoints = Array.isArray(data.onResponseReceivedEndpoints) ? data.onResponseReceivedEndpoints : [];
@@ -130,6 +130,8 @@ export function parseYtCommentNextPage(data, opts = {}) {
   let total = null;
   let sawComments = false;
   let isReplies = false;
+  /** @type {string[]} */
+  const replyTokens = [];
   for (const ep of endpoints) {
     if (!ep || typeof ep !== 'object') continue;
     const cmd = ep.reloadContinuationItemsCommand || ep.appendContinuationItemsAction || null;
@@ -149,6 +151,15 @@ export function parseYtCommentNextPage(data, opts = {}) {
       }
       const key = commentKeyOfItem(item);
       if (key) order.push(key);
+      // v0.1.2308: たたまれた返信の続き。実測(2026-11-30)は subThreads、別の応答は contents
+      const replies = item?.commentThreadRenderer?.replies?.commentRepliesRenderer;
+      for (const list of [replies?.subThreads, replies?.contents]) {
+        if (!Array.isArray(list)) continue;
+        for (const c of list) {
+          const rt = tokenOfContinuationItem(c);
+          if (rt && !replyTokens.includes(rt) && replyTokens.length < 2000) replyTokens.push(rt);
+        }
+      }
       const tok = tokenOfContinuationItem(item);
       if (tok) nextToken = tok; // 最後の続きが次のページ
     }
@@ -198,7 +209,7 @@ export function parseYtCommentNextPage(data, opts = {}) {
   }
   for (const e of byKey.values()) take(e); // 並びに無い分は後ろ(形が変わっても捨てない)
   for (const e of loose) take(e);
-  return { isComments: sawComments || comments.length > 0, comments, nextToken, total, isReplies };
+  return { isComments: sawComments || comments.length > 0, comments, nextToken, total, isReplies, replyTokens };
 }
 
 /**

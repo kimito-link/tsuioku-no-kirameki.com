@@ -18,6 +18,8 @@
 - 🟠 **data-nl-support-wired** — 書く人だけ: extension/popup-entry.js
 - 🟠 **data-nl-toolbar-only** — 書く人だけ: extension/popup-entry.js
 - 🟠 **data-nl-usage-terms-ack** — 書く人だけ: extension/popup-entry.js, lib/cloakNotForSidePanel.js
+- 🟠 **data-nl-yt-comment-count-init** ★新規 — 書く人だけ: lib/youtube/ytPageViewerReader.js
+- 🟠 **data-nl-yt-comment-count-init-video-id** ★新規 — 書く人だけ: lib/youtube/ytPageViewerReader.js
 - 🟠 **data-nl-yt-content-kind** ★新規 — 書く人だけ: lib/youtube/ytPageViewerReader.js
 - 🟠 **data-nl-yt-hype-points** ★新規 — 書く人だけ: lib/youtube/ytPageViewerReader.js
 - 🟠 **data-nl-yt-is-live-content** ★新規 — 書く人だけ: lib/youtube/ytPageViewerReader.js
@@ -59,6 +61,9 @@
 | `data-nl-lane-user-detail-wired` | extension/popup/wireLaneUserDetailOpen.js | extension/popup/wireLaneUserDetailOpen.js |
 | `data-nl-metric` | extension/popup/nicoEstimatedSpendChip.js<br>lib/platform/platformMetricChrome.js | extension/popup/nicoEstimatedSpendChip.js<br>lib/platform/platformMetricChrome.js |
 | `data-nl-mkt-title` | lib/marketingExportGate.js | lib/marketingExportGate.js |
+| `data-nl-nvv-bound` | extension/hydrateNicoVideoVenueMore.js | extension/hydrateNicoVideoVenueMore.js |
+| `data-nl-nvv-more` | lib/niconico/nicoVideoVenueHtml.js | extension/hydrateNicoVideoVenueMore.js |
+| `data-nl-nvv-sig` | extension/hydrateNicoVideoVenueMore.js | extension/hydrateNicoVideoVenueMore.js |
 | `data-nl-on-error-bound` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-orig-label` | lib/platform/platformMetricChrome.js | lib/platform/platformMetricChrome.js |
 | `data-nl-orig-sub` | lib/platform/platformMetricChrome.js | lib/platform/platformMetricChrome.js |
@@ -71,6 +76,7 @@
 | `data-nl-platform-ready` | lib/platform/platformMetricChrome.js | lib/platform/platformMetricChrome.js |
 | `data-nl-popup-content-painted` | extension/popup-entry.js | — |
 | `data-nl-popup-primary-cloak` | lib/cloakNotForSidePanel.js | extension/sidepanel-entry.js |
+| `data-nl-profile-href` | extension/venueVideoGrid.js | extension/venueVideoGrid.js |
 | `data-nl-recording` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-replay-hide` | lib/platform/platformMetricChrome.js | lib/platform/platformMetricChrome.js |
 | `data-nl-replay-voice-disabled` | lib/platform/platformMetricChrome.js | lib/platform/platformMetricChrome.js |
@@ -98,6 +104,8 @@
 | `data-nl-video-watch` | extension/viewerBehaviorBoardPaint.js | extension/popup/wirePanelVoiceReadingButton.js<br>extension/viewerBehaviorBoardPaint.js<br>lib/marketingExportGate.js |
 | `data-nl-whats-new-wired` | extension/whatsNewNoticeUi.js | extension/whatsNewNoticeUi.js |
 | `data-nl-wired` | extension/popup/wireVoiceChorusToggle.js<br>extension/popup/wireVoiceGpuTip.js<br>extension/popup/wireVoiceNarrowSelect.js<br>extension/popup/wireVoiceNativeToggle.js<br>extension/popup/wireVoiceQualitySelect.js<br>extension/popup/wireVoiceVolumeSlider.js | extension/popup/wireVoiceChorusToggle.js<br>extension/popup/wireVoiceGpuTip.js<br>extension/popup/wireVoiceNarrowSelect.js<br>extension/popup/wireVoiceQualitySelect.js<br>extension/popup/wireVoiceVolumeSlider.js |
+| `data-nl-yt-comment-count-init` | lib/youtube/ytPageViewerReader.js | — |
+| `data-nl-yt-comment-count-init-video-id` | lib/youtube/ytPageViewerReader.js | — |
 | `data-nl-yt-comment-entities` | lib/youtube/ytCommentPhotoTag.js | lib/youtube/ytCommentPhotoTag.js |
 | `data-nl-yt-content-kind` | lib/youtube/ytPageViewerReader.js | — |
 | `data-nl-yt-hype-points` | lib/youtube/ytPageViewerReader.js | — |

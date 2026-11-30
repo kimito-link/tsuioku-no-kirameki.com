@@ -5,7 +5,7 @@
 //   ページの世界へ同じ合図を渡す)。通信・タイマー・Observer・権限は増やさない。
 import { KEY_YT_VIDEO_WATCH_CARD } from '../../src/lib/storageKeys.js';
 import { videoCardWrapForPseudoLv } from '../../src/lib/youtube/ytVenueStandaloneVideo.js';
-import { YT_COMMENT_FEED_TAB_MSG } from '../../src/lib/youtube/ytCommentFeedStore.js';
+import { sendYtCommentFeedSignal } from '../../src/lib/youtube/ytCommentFeedTabSignal.js';
 
 /**
  * @param {string} lv 別窓の会場の ?lv=(疑似 lv)
@@ -58,28 +58,7 @@ export function createYtVenueStandaloneCommentFeed(lv, deps = {}) {
     /** @param {'more' | 'all' | 'stop'} mode */
     async request(mode) {
       const vid = videoId();
-      if (!vid || !c?.tabs?.query || !c?.tabs?.sendMessage) return;
-      try {
-        const tabs = await c.tabs.query({});
-        for (const t of tabs || []) {
-          if (!t || typeof t.id !== 'number') continue;
-          let u;
-          try {
-            // 別窓の会場では ytNicoShim.js が tab.url をニコ生の形に写す。本当の住所は __ytUrl に残っている
-            u = new URL(String(t.__ytUrl || t.url || ''));
-          } catch {
-            continue;
-          }
-          if (u.hostname !== 'www.youtube.com' || u.pathname !== '/watch' || u.searchParams.get('v') !== vid) continue;
-          try {
-            await c.tabs.sendMessage(t.id, { type: YT_COMMENT_FEED_TAB_MSG, detail: `${mode}:${vid}` }, { frameId: 0 });
-          } catch {
-            /* そのタブに届かなくても次のタブへ */
-          }
-        }
-      } catch {
-        /* 合図が送れなくても会場は止めない */
-      }
+      if (vid) await sendYtCommentFeedSignal(c, vid, mode); // v0.1.2308: 横の欄と同じ部品で送る
     },
     /** @param {() => void} cb */
     onChange(cb) {

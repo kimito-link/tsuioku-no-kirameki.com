@@ -70,6 +70,7 @@ export function videoSeatEligibleAuthorCount(rows) {
  *   tileUserId: string,
  *   name: string,
  *   avatarUrl: string,
+ *   channelUrl?: string,
  *   text: string,
  *   timeLabel: string,
  *   timeKind: 'play' | 'relative' | '',
@@ -202,6 +203,8 @@ export function buildVideoVenueGridModel(board, opts = {}) {
       tileUserId: tileUserIdOf(r),
       name: String(r.name || '').trim(),
       avatarUrl: /^https?:/i.test(String(r.avatarUrl || '')) ? String(r.avatarUrl).trim() : '',
+      // v0.1.2308: 顔と名前から、その人のアカウントへ飛べるように(ライブの席と同じ。https だけ・描く側でサービスごとに安全か確かめる)
+      channelUrl: /^https:\/\//i.test(String(r.channelUrl || '')) ? String(r.channelUrl).trim() : '',
       text,
       timeLabel: time.label,
       timeKind: time.kind,

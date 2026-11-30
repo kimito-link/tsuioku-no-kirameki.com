@@ -13,6 +13,7 @@ import { parseYtVideoIdFromUrl } from './ytPageMeta.js';
 import {
   classifyYtWatchContentKind,
   viewCountFromPlayerVideoDetails,
+  ytCommentCountFromInitialData,
   viewCountInInnertube,
   ytLiveFlagsFromPlayerOrInitial,
 } from './ytVideoWatchMeta.js';
@@ -173,6 +174,12 @@ export function startYtPageViewerReader() {
     const hype = readYouTubeHypePoints(document, data, player);
     if (hype != null) root.setAttribute('data-nl-yt-hype-points', String(hype));
     else root.removeAttribute('data-nl-yt-hype-points');
+    // v0.1.2308: コメント件数をページの初期データ(コメント欄の見出し)から先に取る。コメント欄までスクロールしなくても出す
+    const cc = ytCommentCountFromInitialData(data);
+    if (cc != null) {
+      root.setAttribute('data-nl-yt-comment-count-init', String(cc));
+      root.setAttribute('data-nl-yt-comment-count-init-video-id', id);
+    }
     const len = String(player?.videoDetails?.lengthSeconds || '');
     if (/^\d+$/.test(len) && len !== '0') root.setAttribute('data-nl-yt-length-sec', len);
     const fromPlayer = ytLiveFlagsFromPlayerOrInitial(player);

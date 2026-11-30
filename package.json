@@ -1,6 +1,6 @@
 {
   "name": "nicolivelog",
-  "version": "0.1.2308",
+  "version": "0.1.2309",
   "private": true,
   "description": "ニコ生コメント記録プロトタイプ（拡張）",
   "type": "module",
@@ -13,6 +13,7 @@
     "verify": "npm test && npm run lint && npm run typecheck && npm run build",
     "verify:cc": "node scripts/run-verify-cc.mjs",
     "verify:bump": "node scripts/verify-bump.mjs",
+    "measure:video-coverage": "node scripts/measure-video-coverage.mjs",
     "verify:extension": "node --preserve-symlinks-main ../web-ios-android/templates/extension-verify/run.mjs .",
     "verify:extension:headed": "node --preserve-symlinks-main ../web-ios-android/templates/extension-verify/run.mjs . --headed",
     "setup:claude": "node scripts/setup-claude-code.mjs",

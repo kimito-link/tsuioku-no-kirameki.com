@@ -25,6 +25,7 @@ import {
 } from '../../src/lib/youtube/ytVideoWatchMeta.js';
 import { askPageToTagYtCommentPhotos, readYtCommentEntities } from '../../src/lib/youtube/ytCommentPhotoTag.js';
 import { createYtCommentScanGate } from '../../src/lib/youtube/ytCommentScanGate.js';
+import { ytRelatedVideosFromDom, ytWatchHeadFromDom } from '../../src/lib/youtube/ytRelatedVideos.js';
 import { createYtCommentFeedStore, mergeYtFeedAndDomComments, ytAuthorsFromCommentRows, YT_COMMENT_FEED_MAX, YT_COMMENT_FEED_LOAD_EVENT, YT_COMMENT_FEED_TAB_MSG } from '../../src/lib/youtube/ytCommentFeedStore.js';
 import { countYtCommentPageSignals } from '../../src/lib/pageCaptureGauge.js';
 import { ytVideoIdFromChatFrameUrl } from '../../src/lib/youtube/ytChatContinuationVideoId.js';
@@ -782,7 +783,9 @@ function setupWatchPageMetaObserver() {
     const videoAuthors = scan ? scan.videoAuthors : [];
     const videoComments = scan ? scan.videoComments : [];
     const pageSignals = scan ? scan.pageSignals : undefined;
-    const commentCount = collectVideoComments ? ytCommentCountFromDom(document) : null;
+    // v0.1.2308: 画面の見出しがまだ無ければ、ページの初期データの件数(ページの世界が写した印・この動画のときだけ)
+    const ccInit = root?.getAttribute('data-nl-yt-comment-count-init-video-id') === videoId ? Number(root?.getAttribute('data-nl-yt-comment-count-init')) : NaN;
+    const commentCount = collectVideoComments ? ytCommentCountFromDom(document) ?? (Number.isFinite(ccInit) && ccInit >= 0 ? ccInit : null) : null;
     const isLiveFlag = attrBool('data-nl-yt-is-live');
     const isLiveContentFlag = attrBool('data-nl-yt-is-live-content');
     // v0.1.2303: 前回と同じ読み取りなら中身を省く(1 分に 1 回はまるごと送る・裏方が控えを失っていたら次で送り直す)
@@ -822,6 +825,8 @@ function setupWatchPageMetaObserver() {
           ? (listsSame ? { videoListsSame: true, pageSignals } : { videoAuthors, videoComments, pageSignals })
           : {}),
         ...(feedState ? { videoCommentFeed: feedState } : {}),
+        // v0.1.2308: 右の関連動画(ページに出ている分を読むだけ・通信なし)
+        ...(collectVideoComments ? { related: ytRelatedVideosFromDom(document), ...ytWatchHeadFromDom(document) } : {}),
         // v0.1.2263: 動画の投稿日・長さ(ページの世界が player から写した値。いまの動画の印のときだけ)
         ...(collectVideoComments && !kindIsStale && root?.getAttribute('data-nl-yt-publish-date')
           ? { slotPublishDate: String(root.getAttribute('data-nl-yt-publish-date')) } : {}),
