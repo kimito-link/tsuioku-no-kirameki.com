@@ -135,7 +135,7 @@ function nameExcludes(name) {
   for (const p of parts) {
     const f = fold(p.replace(/^[@＠]/, ''));
     if (f.length >= 2) out.add(f);
-    const stripped = f.replace(/(さん|ちゃん|くん|様)$/u, '');
+    const stripped = f.replace(/(さん|ちゃん|くん|様|だよ|だね|だわ|だぞ|ですよ|です)$/u, '');
     if (stripped.length >= 2) out.add(stripped);
   }
   return out;
@@ -657,6 +657,8 @@ export const COMMENT_TOPICS_CSS = `
 `;
 
 registerAtmosphereTopicsAttach((rows, state) => {
-  const topics = extractCommentTopics(rows, { extraNames: [...topicNameHintsFrom(state)] });
+  const extra = new Set(topicNameHintsFrom(state));
+  harvestNamesFromSource(state, extra);
+  const topics = extractCommentTopics(rows, { extraNames: extra });
   return serializeCommentTopics(topics);
 });
