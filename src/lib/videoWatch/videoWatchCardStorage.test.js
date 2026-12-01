@@ -4,7 +4,6 @@ import {
   VIDEO_CARD_STORED_PEOPLE_CAP,
   compactVideoWatchCardForStorage,
   hydrateVideoWatchCardBehavior,
-  slimBehaviorRowForStorage,
 } from './videoWatchCardStorage.js';
 import { videoWatchCardArchiveKey } from './videoCommentArchive.js';
 import { videoArchiveKeyForYoutubeVideo } from './videoCommentArchive.js';
@@ -67,7 +66,7 @@ function fatCard(nPeople, commentsEach = 1) {
 }
 
 describe('videoWatchCardStorage: 小さくして控えから戻す', () => {
-  it('人数の上限と本文なし。記録の件数は残る', () => {
+  it('人数は上限まで。先頭の人の本文と記録の件数は残る', () => {
     const { card } = fatCard(200);
     const slim = compactVideoWatchCardForStorage(card);
     expect(slim.rosterInArchive).toBe(true);
@@ -75,10 +74,10 @@ describe('videoWatchCardStorage: 小さくして控えから戻す', () => {
     expect(slim.videoCommentReadCount).toBe(200);
     expect(slim.officialCommentCount).toBe(20031);
     expect(slim.behavior.rows.length).toBe(VIDEO_CARD_STORED_PEOPLE_CAP);
-    expect(slim.behavior.rows.every((r) => !r.comments && !r.creatorReplies && !r.viewerReplies)).toBe(true);
+    expect(slim.behavior.rows[0].comments[0].text).toContain('コメント本文');
+    expect(slim.behavior.rows.every((r) => r.id !== card.behavior.rows[80].id)).toBe(true);
     expect(slim.videoRows.length).toBe(200);
     expect(slim.venue.seats.length).toBe(24);
-    expect(slimBehaviorRowForStorage({ id: 'a', comments: [{ text: 'x' }], creatorReplies: [1] }).comments).toBeUndefined();
   });
 
   it('2 万人の札を小さくすると、保存用 JSON は 1MB より十分小さい', () => {

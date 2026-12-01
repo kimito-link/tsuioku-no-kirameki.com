@@ -7,8 +7,8 @@
  *
  * v0.1.2320: コメントを全部読んだ札をそのまま chrome.storage に書くと 2 万件で約 18MB になり、
  *   数秒ごとの書き込みで低スペック機が固まる。本文の全部は既に記録の箱(IndexedDB・鍵 vc:…)へ控えてある
- *   (videoCommentArchive.js)。カードには件数・見出し・描くのに必要な先頭の人だけを残す。
- *   「記録」= readComments（読み込んだコメントの件数）はカードに残す。詳細の本文は控えから足す。
+ *   (videoCommentArchive.js)。カードには件数・見出し・先頭 80 人（その人の本文つき）だけを残す。
+ *   「記録」= readComments（読み込んだコメントの件数）はカードに残す。81 人目以降の詳細の本文は控えから足す。
  */
 
 import { ytAuthorsFromCommentRows } from '../youtube/ytCommentFeedStore.js';
@@ -32,7 +32,7 @@ export function slimBehaviorRowForStorage(row) {
 }
 
 /**
- * 保存用に札を小さくする。件数と見出しは残す。人数が上限以下でも、本文はカードから外す。
+ * 保存用に札を小さくする。件数と見出しは残す。先頭の人の本文は詳細と検査のために残し、人数だけ上限で切る。
  * @param {any} card
  * @returns {any}
  */
@@ -40,7 +40,7 @@ export function compactVideoWatchCardForStorage(card) {
   if (!card || typeof card !== 'object') return card;
   const behavior = card.behavior && typeof card.behavior === 'object' ? card.behavior : null;
   const rows = Array.isArray(behavior?.rows) ? behavior.rows : [];
-  const slim = rows.slice(0, VIDEO_CARD_STORED_PEOPLE_CAP).map(slimBehaviorRowForStorage);
+  const slim = rows.slice(0, VIDEO_CARD_STORED_PEOPLE_CAP);
   const rosterCount = Number(behavior?.visibleCount) > 0
     ? Math.floor(Number(behavior.visibleCount))
     : rows.length;
