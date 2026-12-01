@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { ytMergedOutgoingMessage } from '../youtube/ytMergedIsolation.js';
 import {
   VIDEO_ARCHIVE_CAP,
   VIDEO_ARCHIVE_PRUNE_TO,
@@ -173,7 +174,7 @@ describe('videoCommentArchive: つなぎ(書く所・読む所)', () => {
     expect(src).toContain("kind === 'video' && lists.videoComments.length");
     expect(src).toContain('cap: VIDEO_ARCHIVE_CAP');
     expect(src).toContain('[KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_VIDEO_WATCH_CARD]');
-    expect(src).toContain("message.type === 'NLS_VIDEO_COMMENT_ARCHIVE_GET'");
+    expect(src).toContain("message.type === 'YT_VIDEO_COMMENT_ARCHIVE_GET'");
     expect(src).not.toMatch(/new MutationObserver/);
   });
   it('控えは鍵の頭 vc: の行だけを数えて消す(ライブの記録に触らない)', () => {
@@ -184,7 +185,12 @@ describe('videoCommentArchive: つなぎ(書く所・読む所)', () => {
   });
   it('マーケHTML: 控えを読んでカードの行と合わせる', () => {
     const src = read('src/extension/marketing-export-entry.js');
-    expect(src).toContain("type: 'NLS_VIDEO_COMMENT_ARCHIVE_GET'");
+    expect(src).toContain("type: 'YT_VIDEO_COMMENT_ARCHIVE_GET'");
     expect(src).toContain('mergeArchivedExportComments(');
+  });
+  it('YouTube 版のマーケ画面(yt-marketing-export.html)の仕切りを通る名前である(NLS_ だと捨てられ 200件のままになる)', () => {
+    const msg = { type: 'YT_VIDEO_COMMENT_ARCHIVE_GET', liveId: 'lv912345678901' };
+    expect(ytMergedOutgoingMessage(msg)).toEqual(msg);
+    expect(ytMergedOutgoingMessage({ type: 'NLS_VIDEO_COMMENT_ARCHIVE_GET' })).toBeNull();
   });
 });

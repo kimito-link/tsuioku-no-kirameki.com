@@ -1353,7 +1353,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 
   // v0.1.2310: マーケHTML(動画・録画)が、記録の箱に控えた全部のコメントを読む(videoCommentArchive.js)。控えが無ければ空
-  if (message.type === 'NLS_VIDEO_COMMENT_ARCHIVE_GET') {
+  if (message.type === 'YT_VIDEO_COMMENT_ARCHIVE_GET') {
     if (!sender || sender.id !== chrome.runtime.id) return false;
     readVideoCommentArchive(videoArchiveKey(String(message.liveId || '')))
       .then((items) => sendResponse({ ok: true, items }))

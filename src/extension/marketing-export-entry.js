@@ -683,7 +683,8 @@ async function readArchivedVideoExportComments(lid) {
   if (!videoArchiveKey(lid) || typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) return [];
   try {
     const res = /** @type {{ items?: unknown }} */ (await withTimeout(
-      chrome.runtime.sendMessage({ type: 'NLS_VIDEO_COMMENT_ARCHIVE_GET', liveId: lid }),
+      // 名前は YT_ で始める: yt-marketing-export.html の仕切り(ytMergedIsolation)は NLS_ の頼みを捨てる
+      chrome.runtime.sendMessage({ type: 'YT_VIDEO_COMMENT_ARCHIVE_GET', liveId: lid }),
       8_000,
       'video_archive_timeout'
     ));
