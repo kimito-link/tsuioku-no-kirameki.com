@@ -81,7 +81,8 @@ describe('サービスごとの記録の章', () => {
       { ytKind: 'membership_gift', ytGiftCount: 5, subTier: 'Tier 1', text: 'gift', userId: '3' },
     ], /** @type {NonNullable<ReturnType<typeof marketingViewFor>>} */ (marketingViewFor('twitch')), 0);
     expect(tw).toContain('連続視聴の記念');
-    expect(tw).toContain('1件（12回）');
+    // v0.1.2315: 大きい数字は「1件」だけ、回数は下の小さい行
+    expect(tw).toContain('<span class="mkt-kpi__val">1件</span><span class="mkt-kpi__label">連続視聴の記念</span><span class="mkt-kpi__sub">12回</span>');
     expect(tw).toContain('継続のサブスク');
     expect(tw).toContain('Tier 1');
     expect(tw).toContain('贈った件数（記録）');
@@ -106,7 +107,9 @@ describe('サービスごとの記録の章', () => {
     expect(mx).toContain('ファン登録');
     expect(mx).not.toContain('コインの単位は未確認です');
     // v0.1.2207: 推定のカードが先頭。推定が渡されていない(0)ときは「—」と注記
-    expect(mx.indexOf('推定（視聴者の購入額）')).toBeLessThan(mx.indexOf('ファン登録'));
+    // v0.1.2315: 値の無い「—」のカードは、数字のあるカードより後ろ(いちばん見たい数字を先に)
+    expect(mx.indexOf('推定（視聴者の購入額）')).toBeGreaterThan(mx.indexOf('ファン登録'));
+    expect(mx).toContain('mkt-kpi--empty"><span class="mkt-kpi__val">—</span><span class="mkt-kpi__label">推定（視聴者の購入額）');
     expect(mx).toContain('この記録には、値段が公式で確認できる応援がありません。');
     expect(mx).toContain('ページのレベル');
     expect(mx).toContain('ページのファン');
@@ -289,7 +292,7 @@ describe('この配信の記録: 推定・ギフトの多い順・前回との�
     expect(html).not.toContain('G10');
   });
 
-  it('前回との比較を表にし、形の無い配信は「—」', () => {
+  it('前回との比較を表にし、形の無い配信は表に並べず下に1行でまとめる (v0.1.2315)', () => {
     const html = sectionPlatformDedicatedHtml([{ ytKind: 'membership', userId: '1' }], view('twitch'), 0, null, {
       supportCompare: [
         { label: '今回', isCurrent: true, supportCount: 3, estimateText: '約¥792' },
@@ -299,7 +302,21 @@ describe('この配信の記録: 推定・ギフトの多い順・前回との�
     });
     expect(html).toContain('前回までの配信との比較');
     expect(html).toContain('<th>今回</th><td>3件</td><td>約¥792</td>');
-    expect(html).toContain('<th>2回前</th><td>—</td><td>—</td>');
+    expect(html).toContain('<th>前回</th><td>1件</td><td>—</td>');
+    expect(html).not.toContain('<th>2回前</th>');
+    expect(html).toContain('2回前の配信は、このPCに応援の記録の形が残っていないため比べていません。');
+  });
+
+  it('比べる相手が残らないときは表を出さず、1行だけ (v0.1.2315)', () => {
+    const html = sectionPlatformDedicatedHtml([{ ytKind: 'membership', userId: '1' }], view('twitch'), 0, null, {
+      supportCompare: [
+        { label: '今回', isCurrent: true, supportCount: 3, estimateText: '約¥792' },
+        { label: '前回', isCurrent: false, supportCount: null, estimateText: '—' },
+      ],
+    });
+    expect(html).toContain('前回までの配信との比較');
+    expect(html).not.toContain('<th>今回</th>');
+    expect(html).toContain('前回の配信は、このPCに応援の記録の形が残っていないため比べていません。');
   });
 });
 

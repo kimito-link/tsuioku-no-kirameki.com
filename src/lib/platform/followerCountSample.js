@@ -701,5 +701,14 @@ export function followerKpiTexts(series) {
   else if (series.delta < 0) gainedText = `${Math.abs(series.delta).toLocaleString('ja-JP')}人減`;
   else gainedText = '増減なし';
   const labels = followerKpiLabels(series.noun);
-  return { countText, gainedText, countLabel: labels.countLabel, gainLabel: labels.gainLabel };
+  // KPI の大きい数字は数字だけ。時刻・概数・始まりの人数は下の小さい行へ分ける(v0.1.2315)。章の行は countText のまま。
+  const countValue = series.end.text;
+  const countNoteBits = [];
+  if (!same && series.start.text !== series.end.text) countNoteBits.push(`はじめ ${series.start.text}`);
+  if (endAt) countNoteBits.push(`${endAt} 時点`);
+  if (series.rounded) countNoteBits.push('概数');
+  const countNote = countNoteBits.join('・');
+  const gainedValue = series.rounded ? '—' : gainedText;
+  const gainedNote = series.rounded ? '概数のため増減は出していません' : '';
+  return { countText, gainedText, countValue, countNote, gainedValue, gainedNote, countLabel: labels.countLabel, gainLabel: labels.gainLabel };
 }
