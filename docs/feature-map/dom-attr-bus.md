@@ -18,6 +18,7 @@
 - 🟠 **data-nl-support-wired** — 書く人だけ: extension/popup-entry.js
 - 🟠 **data-nl-toolbar-only** — 書く人だけ: extension/popup-entry.js
 - 🟠 **data-nl-usage-terms-ack** — 書く人だけ: extension/popup-entry.js, lib/cloakNotForSidePanel.js
+- 🟠 **data-nl-video-metric** ★新規 — 書く人だけ: lib/videoWatch/videoTopStats.js
 - 🟠 **data-nl-yt-comment-count-init** ★新規 — 書く人だけ: lib/youtube/ytPageViewerReader.js
 - 🟠 **data-nl-yt-comment-count-init-video-id** ★新規 — 書く人だけ: lib/youtube/ytPageViewerReader.js
 - 🟠 **data-nl-yt-content-kind** ★新規 — 書く人だけ: lib/youtube/ytPageViewerReader.js
@@ -38,6 +39,7 @@
 - 🔵 **data-nl-page-count-only** — 読む人だけ: extension/popup-entry.js
 - 🔵 **data-nl-src** — 読む人だけ: extension/sidepanel-iframe-boot-entry.js
 - 🔵 **data-nl-trio-slot** — 読む人だけ: extension/popup-entry.js, lib/platform/platformMetricChrome.js
+- 🔵 **data-nl-video-top-stats** ★新規 — 読む人だけ: extension/viewerBehaviorBoardPaint.js, lib/platform/platformMetricChrome.js
 - 🔵 **data-nls-busy** — 読む人だけ: lib/venueBusyCalm.js
 
 ## 全属性
@@ -79,7 +81,7 @@
 | `data-nl-profile-href` | extension/venueVideoGrid.js | extension/venueVideoGrid.js |
 | `data-nl-recording` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-replay-hide` | lib/platform/platformMetricChrome.js | lib/platform/platformMetricChrome.js |
-| `data-nl-replay-voice-disabled` | lib/platform/platformMetricChrome.js | lib/platform/platformMetricChrome.js |
+| `data-nl-replay-voice-disabled` | lib/platform/platformMetricChrome.js | lib/platform/platformMetricChrome.js<br>lib/voiceButtonLabel.js |
 | `data-nl-score-final` | lib/broadcastScoreHtml.js | — |
 | `data-nl-scroll-perf-bound` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-set-label` | lib/platform/platformMetricChrome.js | lib/platform/platformMetricChrome.js |
@@ -99,9 +101,12 @@
 | `data-nl-usage-terms-ack` | extension/popup-entry.js<br>lib/cloakNotForSidePanel.js | — |
 | `data-nl-user-detail-wired` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-video-hidden` | extension/vod-video-watch-entry.js | extension/vod-video-watch-entry.js |
+| `data-nl-video-metric` | lib/videoWatch/videoTopStats.js | — |
 | `data-nl-video-source` | extension/viewerBehaviorBoardPaint.js | extension/viewerBehaviorBoardPaint.js |
-| `data-nl-video-voice-disabled` | extension/viewerBehaviorBoardPaint.js | extension/viewerBehaviorBoardPaint.js<br>lib/platform/platformMetricChrome.js |
+| `data-nl-video-top-stats` | — | extension/viewerBehaviorBoardPaint.js<br>lib/platform/platformMetricChrome.js |
+| `data-nl-video-voice-disabled` | extension/viewerBehaviorBoardPaint.js | extension/viewerBehaviorBoardPaint.js<br>lib/platform/platformMetricChrome.js<br>lib/voiceButtonLabel.js |
 | `data-nl-video-watch` | extension/viewerBehaviorBoardPaint.js | extension/popup/wirePanelVoiceReadingButton.js<br>extension/viewerBehaviorBoardPaint.js<br>lib/marketingExportGate.js |
+| `data-nl-voice-label` | extension/popup/wirePanelVoiceReadingButton.js | lib/voiceButtonLabel.js |
 | `data-nl-whats-new-wired` | extension/whatsNewNoticeUi.js | extension/whatsNewNoticeUi.js |
 | `data-nl-wired` | extension/popup/wireVoiceChorusToggle.js<br>extension/popup/wireVoiceGpuTip.js<br>extension/popup/wireVoiceNarrowSelect.js<br>extension/popup/wireVoiceNativeToggle.js<br>extension/popup/wireVoiceQualitySelect.js<br>extension/popup/wireVoiceVolumeSlider.js | extension/popup/wireVoiceChorusToggle.js<br>extension/popup/wireVoiceGpuTip.js<br>extension/popup/wireVoiceNarrowSelect.js<br>extension/popup/wireVoiceQualitySelect.js<br>extension/popup/wireVoiceVolumeSlider.js |
 | `data-nl-yt-comment-count-init` | lib/youtube/ytPageViewerReader.js | — |

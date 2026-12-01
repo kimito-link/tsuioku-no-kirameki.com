@@ -20,7 +20,7 @@ import {
   buildHtmlReportDocument
 } from './popup/report/htmlReportDocument.js';
 import { makeInitialMilestoneEffectDiag, buildMilestoneEffectDiagSnapshot } from '../lib/milestoneEffectDiag.js';
-import { KEY_MILESTONE_EFFECT_DIAG } from '../lib/milestoneEffectDiagKey.js'; import { installPanelWakeCurtain } from '../lib/panelWakeCurtainDom.js'; import { mountOuenBanner } from '../lib/ouenBannerDom.js'; import { wirePanelVoiceReadingButton } from './popup/wirePanelVoiceReadingButton.js'; import { paintLiveStatCardsAtmosphere } from '../lib/atmosphereBalanceRender.js'; import { liveAtmosphereSnapshotFrom } from '../lib/atmosphereBalance.js';
+import { KEY_MILESTONE_EFFECT_DIAG } from '../lib/milestoneEffectDiagKey.js'; import { installPanelWakeCurtain } from '../lib/panelWakeCurtainDom.js'; import { mountOuenBanner } from '../lib/ouenBannerDom.js'; import { wirePanelVoiceReadingButton } from './popup/wirePanelVoiceReadingButton.js'; import { paintLiveStatCardsAtmosphere } from '../lib/atmosphereBalanceRender.js'; import { liveAtmosphereSnapshotFrom } from '../lib/atmosphereBalance.js'; import { CHANNEL_OFFLINE_TITLE } from '../lib/platform/platformMetrics.js';
 // v0.1.1080: マイ効果音・ボイス/BGM/操作音の計器が直接 chrome.storage.local を叩くと、
 //   拡張リロード後の古い inline iframe で「Cannot read properties of undefined (reading 'local')」の
 //   同期 TypeError が uncaught のまま chrome://extensions に残る(.catch() は非同期 reject にしか
@@ -458,7 +458,7 @@ import {
   summarizeGiftSubAppHistory,
   formatGiftSubAppHistorySummaryLabel
 } from '../lib/formatGiftSubAppHistory.js';
-import { normalizeSupportVisualExpanded } from '../lib/supportVisualExpanded.js';
+import { normalizeSupportVisualExpanded, trackSummaryUserToggle } from '../lib/supportVisualExpanded.js';
 import { computeScrollDeltaToRevealInParent } from '../lib/nlMainScrollReveal.js';
 import { commentComposeKeyAction } from '../lib/commentComposeShortcuts.js';
 import {
@@ -2881,7 +2881,7 @@ function syncLiveStatThreeCardsCharLoadingOverlays() {
   // 計測中…のときは renderWatchMetaCard が内側スピナーを出す。キャラ重ねと二重にしない。
   const concurrentAwaiting =
     concEst instanceof HTMLElement &&
-    isLiveStatValueAwaitingData(concEst.textContent) &&
+    isLiveStatValueAwaitingData(concEst.textContent) && concEst.title !== CHANNEL_OFFLINE_TITLE && // v0.1.2317: 配信していない部屋は待たない
     !concurrentLoadBusy;
 
   const visitorAwaiting =
@@ -20840,17 +20840,16 @@ async function initPopup() {
     if (supportVisualUiWired) return;
     supportVisualUiWired = true;
 
-    const supportVisualDetails = /** @type {HTMLDetailsElement|null} */ (
-      $('supportVisualDetails')
-    );
+    const supportVisualDetails = /** @type {HTMLDetailsElement|null} */ ($('supportVisualDetails'));
 
-    /* 開閉は <summary> のネイティブ挙動のみ（件数ボタン・ライブカードからの JS トグルは一旦やめる） */
+    /* 開閉は <summary> のネイティブ挙動のみ。v0.1.2317: 横の欄は、押して開いたときだけ下へスクロール(保存の戻しで 2,000px 下で開いていた) */
     if (supportVisualDetails) {
+      const byUser = trackSummaryUserToggle(supportVisualDetails);
       supportVisualDetails.ontoggle = () => {
       if (suppressSupportVisualTogglePersist) return;
       const open = Boolean(supportVisualDetails?.open);
       if (open) {
-        scheduleScrollOpenSupportVisualDetails(supportVisualDetails);
+        if (!INLINE_MODE || byUser()) scheduleScrollOpenSupportVisualDetails(supportVisualDetails);
       } else {
         cleanupSupportVisualScrollObserver();
       }

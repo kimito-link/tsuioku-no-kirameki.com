@@ -6,6 +6,7 @@ import { readYtRelatedChipSnapshot } from '../lib/youtube/ytRelatedChipSnapshot.
 import { readYtVideoCommentThreadSnapshot } from '../lib/youtube/ytVideoCommentThreadSnapshot.js';
 import { ytPageExportSnapshotReady } from '../lib/youtube/ytVideoWatchMeta.js';
 import { youtubeExportPageMatchesVideo } from '../lib/youtube/youtubeExportTabMatch.js';
+import { installWatchFrameCaptureListener } from '../lib/platform/watchFrameCapture.js';
 
 /** @param {string} [href] */
 function isYoutubeWatchPage(href) {
@@ -18,6 +19,9 @@ function isYoutubeWatchPage(href) {
     return false;
   }
 }
+
+// v0.1.2317: 横の欄の「📷 スクショ」の答え口(YouTube 以外の配信ページ。YouTube は content-chat の YT_CAPTURE_FRAME_IN_PAGE のまま)
+if (typeof location !== 'undefined' && !/(^|\.)youtube\.com$/i.test(String(location.hostname || ''))) installWatchFrameCaptureListener();
 
 // 書き出しタブからの一度きりの読み取り。新しい Observer・タイマー・通信は足さない。
 if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {

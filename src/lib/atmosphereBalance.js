@@ -271,10 +271,10 @@ export function normalizeAtmosphereComments(source) {
   /** @type {AtmosphereComment[]} */
   const out = [];
   try {
-    const walk = (/** @type {unknown} */ input, /** @type {string} */ inheritedId, /** @type {string} */ inheritedName, /** @type {boolean | null} */ inheritedAnon, /** @type {string} */ inheritedRelation) => {
+    const walk = (/** @type {unknown} */ input, /** @type {string} */ inheritedId, /** @type {string} */ inheritedName, /** @type {boolean | null} */ inheritedAnon, /** @type {string} */ inheritedRelation, laneCell = false) => {
       if (input == null) return;
       if (Array.isArray(input)) {
-        for (const item of input) walk(item, inheritedId, inheritedName, inheritedAnon, inheritedRelation);
+        for (const item of input) walk(item, inheritedId, inheritedName, inheritedAnon, inheritedRelation, laneCell);
         return;
       }
       if (typeof input === 'string') {
@@ -289,7 +289,7 @@ export function normalizeAtmosphereComments(source) {
       // レーンの鏡(5段のセル)
       if (o.link || o.gift || o.konta || o.tanu || o.ad) {
         for (const tier of ['link', 'gift', 'ad', 'konta', 'tanu']) {
-          if (Array.isArray(o[tier])) walk(o[tier], '', '', null, '');
+          if (Array.isArray(o[tier])) walk(o[tier], '', '', null, '', true);
         }
         return;
       }
@@ -322,6 +322,10 @@ export function normalizeAtmosphereComments(source) {
             for (let i = 0; i < Math.min(Math.floor(n), 40); i += 1) {
               out.push(rowOf('', userId, name, anon, relation));
             }
+          } else if (laneCell && userId) {
+            // 保存した鏡は本文が無い人も recentTexts: [] を持つ。メモリ上のセル(本文の欄が無い)と同じく、
+            // 1人分の空の行で数える(会場の帯だけ名前ありの人が消えて「匿名 100%」になっていた)。
+            out.push(rowOf('', userId, name, anon, relation));
           }
         }
         return;

@@ -8390,6 +8390,16 @@
       ]
     },
     {
+      "file": "src/lib/kpiValueSplit.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/lib/laneCrowdLimit.js",
       "featureCount": 1,
       "features": [
@@ -11310,6 +11320,16 @@
       ]
     },
     {
+      "file": "src/lib/videoWatch/videoTopStats.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/lib/videoWatch/videoWatchCard.js",
       "featureCount": 1,
       "features": [
@@ -11377,6 +11397,16 @@
       ],
       "labels": [
         "状態速報ページ"
+      ]
+    },
+    {
+      "file": "src/lib/voiceButtonLabel.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
       ]
     },
     {

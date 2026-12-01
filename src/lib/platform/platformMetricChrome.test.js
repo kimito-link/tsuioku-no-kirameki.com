@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { applyPlatformMetricChrome, buildForeignCapabilityCss, watchPlatformMetricChrome } from './platformMetricChrome.js';
-import { PLATFORM_CAPABILITIES, bootSubBoardIds, rewriteForeignWording, tallySupportItems } from './platformMetrics.js';
+import { PLATFORM_CAPABILITIES, bootSubBoardIds, rewriteForeignWording, tallySupportItems, CHANNEL_OFFLINE_TITLE } from './platformMetrics.js';
 
 function mount() {
   document.body.innerHTML = `
@@ -59,6 +59,40 @@ describe('applyPlatformMetricChrome', () => {
     root.querySelector('#watchConcurrentEst').textContent = '8,664';
     applyPlatformMetricChrome(root, { platform: 'youtube', facts: {} });
     expect(root.querySelector('#watchConcurrentEst').textContent).toBe('8,664');
+  });
+
+  // v0.1.2317: 配信していない Twitch のチャンネルで「視聴者数 読み込み中」のまま止まっていた
+  it('配信していないチャンネル(facts.offline)は「読み込み中」でなく「—」。数が来たら数', () => {
+    for (const t of ['読み込み中', '—', '（接続中…）']) {
+      const root = mount();
+      root.querySelector('#watchConcurrentEst').textContent = t;
+      applyPlatformMetricChrome(root, { platform: 'twitch', facts: { offline: true } });
+      expect(root.querySelector('#watchConcurrentEst').textContent).toBe('—');
+      applyPlatformMetricChrome(root, { platform: 'twitch', facts: { offline: true } });
+      expect(root.querySelector('#watchConcurrentEst').textContent).toBe('—');
+    }
+    const root = mount();
+    root.querySelector('#watchConcurrentEst').textContent = '1,234';
+    applyPlatformMetricChrome(root, { platform: 'twitch', facts: { offline: true } });
+    expect(root.querySelector('#watchConcurrentEst').textContent).toBe('1,234');
+    // 配信中(offline でない)の「読み込み中」は今までどおり
+    root.querySelector('#watchConcurrentEst').textContent = '読み込み中';
+    applyPlatformMetricChrome(root, { platform: 'twitch', facts: {} });
+    expect(root.querySelector('#watchConcurrentEst').textContent).toBe('読み込み中');
+  });
+  it('横の欄の描画が付けた「配信していません」の札(title)も「—」のまま残す(読み込み中に戻さない)', () => {
+    const root = mount();
+    const est = root.querySelector('#watchConcurrentEst');
+    est.textContent = '—';
+    est.setAttribute('title', 'いまは配信していません（視聴者数は配信中だけ出ます）');
+    applyPlatformMetricChrome(root, { platform: 'twitch', facts: {} });
+    expect(est.textContent).toBe('—');
+    expect(est.getAttribute('title')).toBe('いまは配信していません（視聴者数は配信中だけ出ます）');
+  });
+  it('shim: 仮のキー(記録の無いチャンネル)のときだけ offline の印を付ける', () => {
+    const src = readFileSync(join(process.cwd(), 'extension-youtube/src/ytNicoShim.js'), 'utf8');
+    expect(src).toContain('if (vid && !sum && isPlaceholderStreamKey(vid)) facts.offline = true;');
+    expect(src).toContain("...(plat && isPlaceholderStreamKey(videoId) && !(sum && Object.keys(sum).length) ? { offline: true } : {}),");
   });
 
   it('YouTube ではニコ生のチップを隠し、このPCの合計を足す', () => {
@@ -366,5 +400,14 @@ describe('開いた瞬間の CSS', () => {
     const foreignWords = new Function(`${boot.slice(start, end)}\nreturn foreignWords;`)();
     const sample = 'watch を再読み込み。開発識別子として nicolivelog。別々の生放送。';
     expect(foreignWords(sample)).toBe(rewriteForeignWording(sample, 'showroom'));
+  });
+
+  it('boot は、配信していないチャンネルの「—」(理由の title 付き)を「読み込み中」に戻さない(v0.1.2317・書き合いの輪を作らない)', () => {
+    const boot = readFileSync(join(process.cwd(), 'extension/yt-loading-boot.js'), 'utf8');
+    const head = CHANNEL_OFFLINE_TITLE.slice(0, CHANNEL_OFFLINE_TITLE.indexOf('（'));
+    expect(head).toBe('いまは配信していません');
+    const paint = boot.slice(boot.indexOf('function paint()'), boot.indexOf('paint();'));
+    expect(paint).toContain(`indexOf('${head}') === 0`);
+    expect(paint.indexOf(head)).toBeLessThan(paint.indexOf("est.textContent = '読み込み中'"));
   });
 });

@@ -31,6 +31,9 @@ import { withRevealedVenueOfficialComposer } from '../../src/lib/venueRevealOffi
 import { createPageWatchScheduler } from '../../src/lib/pageWatchScheduler.js';
 import { isVenuePageHidden } from '../../src/lib/venuePaintSchedule.js';
 import { startOrphanTabAutoReloadInPage } from '../../src/extension/orphanTabAutoReloadHost.js';
+import { installWatchFrameCaptureListener } from '../../src/lib/platform/watchFrameCapture.js';
+// v0.1.2317: 横の欄の「📷 スクショ」の答え口(ツイキャスは yt-page-boot を載せないのでここで付ける)
+installWatchFrameCaptureListener();
 
 const META_EVERY_MS = 30_000;
 const FLUSH_MS = 200;

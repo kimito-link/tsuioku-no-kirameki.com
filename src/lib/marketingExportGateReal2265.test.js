@@ -40,10 +40,20 @@ describe('動画のパネル(data-nl-video-watch=1): ページに出ているコ
     return d;
   };
   const p0 = { liveId: 'v', displayCount: 0, storageCount: 0, commentReadState: 'storage_ok' };
-  it('コメント欄をまだ読んでいないだけの動画(件数不明)は、押せるまま', () => {
+  // v0.1.2317: 横の欄にコメントの行が1件も無いうちは押せない(押すとエラーの画面だった・ショートで確認)。TikTok・ニコ動の動画と同じ文
+  it('コメント欄をまだ読んでいない動画(件数不明・行0)は、押せず「まだ横の欄に出ていません」', () => {
     const d = video('再生 590,412 回 ・ 長さ 2:55');
     applyMarketingExportGate(d, p0);
+    expect(d.getElementById('exportMarketingQuickBtn').disabled).toBe(true);
+    expect(d.getElementById('exportMarketingQuickBtn').title).toBe('この動画のコメントが、まだ横の欄に出ていません');
+    d.documentElement.removeAttribute('data-nl-video-watch');
+  });
+  it('行が出たら押せる', () => {
+    const d = video('再生 590,412 回 ・ コメント 120 件');
+    applyMarketingExportGate(d, p0);
+    applyMarketingExportGate(d, { ...p0, displayCount: 40, storageCount: 40 });
     expect(d.getElementById('exportMarketingQuickBtn').disabled).toBe(false);
+    expect(d.getElementById('exportMarketingQuickBtn').title).toBe('全部1つのHTMLで保存');
     d.documentElement.removeAttribute('data-nl-video-watch');
   });
   it('「コメント 0 件」と出ているプレミア公開前などは、押せず理由を出す', () => {
@@ -53,10 +63,11 @@ describe('動画のパネル(data-nl-video-watch=1): ページに出ているコ
     expect(d.getElementById('devMonitorExportMarketingBtn').title).toBe('コメントが0件です。');
     d.documentElement.removeAttribute('data-nl-video-watch');
   });
-  it('「コメント 120 件」と出ているのに記録が0件でも、押せるまま', () => {
+  it('「コメント 120 件」と出ていても、横の欄の行が0件なら押せない(v0.1.2317・ショートのエラー画面)', () => {
     const d = video('コメント 120 件');
     applyMarketingExportGate(d, p0);
-    expect(d.getElementById('exportMarketingQuickBtn').disabled).toBe(false);
+    expect(d.getElementById('exportMarketingQuickBtn').disabled).toBe(true);
+    expect(d.getElementById('devMonitorExportMarketingBtn').title).toBe('この動画のコメントが、まだ横の欄に出ていません');
     d.documentElement.removeAttribute('data-nl-video-watch');
   });
 });
