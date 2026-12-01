@@ -369,7 +369,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 339</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 342</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -412,6 +412,7 @@
 - `src/extension/pageCaptureGaugePaint.js` — 詳しい状況の取り込み計器を、既存の再描画の中で描く(新しいタイマーなし)。
 - `src/extension/popup/renderAcquisitionDashboard.js` — renderAcquisitionDashboard — 開発者モニタの「データ取得率」ダッシュボードを描く。
 - `src/extension/story/laneContentLod.js` — 応援レーンの【中身LOD】— 枠は残す。中身だけ空にする。
+- `src/extension/story/virtualFaceLaneDom.js` — 顔グリッド仮想化の DOM 取り付け（スクロール枠の計測・余白・聞き取り）。
 - `src/extension/venue-entry.js` — 会場モード(standalone)のエントリ。venueBar をページに mount するだけの薄い起動点。
 - `src/extension/venueBar.js` — 会場モード UI 本体。観客の席割り・群衆・吹き出し・ギフト演出・読み上げ連動を描く。
 - `src/extension/venueBubblePlacer.js` — 会場(PC)の吹き出しを DOM の実寸から置く薄い層。
@@ -461,6 +462,7 @@
 - `src/lib/commentSummary.js` — v0.1.508: コメント記録の「軽量サマリ（0 秒表示）」純関数群。
 - `src/lib/commentTickerLatestHtml.js` — コメントティッカー（最新 1 件）の表示 HTML を組み立てる純関数。
 - `src/lib/commentTickerNameLink.js` — 最新コメントティッカーの名前部分に、ニコ動ユーザーページへのリンクを張るかの判定。
+- `src/lib/compactLaneAvatarUrl.js` — 横の欄・応援レーンの顔画像を、表示サイズ（40px）に近い小さな URL にする。
 - `src/lib/contentViewerNicoadCelebration.js` — watch ページ（content）上で、自分のニコニ広告を DOM から即検知して演出する。
 - `src/lib/deriveAvatarUrlFromUid.js` — v0.1.203 Patch 1: niconico ユーザー UID から avatar URL を確定パターンで生成する純関数。
 - `src/lib/devMonitorAvatarStats.js` — 開発者向け監視: storage コメント配列からアバター／userId の集計（PII なし・件数のみ）
@@ -690,6 +692,7 @@
 - `src/lib/videoWatch/videoCommentFeedBar.js` — 動画のコメントを「全部読む」ときの1行(会場・横の欄で同じ文)。純関数。
 - `src/lib/videoWatch/videoVenueKind.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/viewerCelebrationMatch.js` — 視聴者本人のギフト／広告システムコメント判定（ニコ生の表記揺れに耐える）。
+- `src/lib/virtualFaceGrid.js` — 顔グリッドの「見える行だけ DOM に置く」計算と、既存のスクロール枠への取り付け。
 - `src/lib/watchCelebrationOverlay.js` — popup iframe から content script 経由で呼ぶ。
 - `src/lib/watchMetaCardStateGate.js` — watch メタカードの「来場者数 / 推定同時接続」表示状態を、
 - `src/lib/watchPageViewerProfile.js` — watch ページのサイトヘッダー付近からログイン中ユーザーのアイコン・表示名を推定。
@@ -1718,7 +1721,8 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (5版)
+### 💾 記録件数 (6版)
+- `v0.1.2320` 2026-12-01 — 横の欄の顔を、ライブのようにたくさん並べても固まりにくくする
 - `v0.1.2319` 2026-12-01 — 動画の横の欄の「記録」を、読み込んだコメントの件数で出す
 - `v0.1.2314` 2026-12-01 — 動画の横の欄の上に、記録と再生数をライブと同じ形で出す
 - `v0.1.2311` 2026-12-01 — ショートの再生・コメント数と、Twitchの会場ボタンの被りを直す

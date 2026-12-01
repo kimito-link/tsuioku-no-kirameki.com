@@ -98,8 +98,9 @@ export function viewerBehaviorRowsToLaneBuckets(board, opts = {}) {
   }
   if (videoOrder) {
     // v0.1.2273: YouTube はコメント欄の順(ボードの順)のまま。ほかのサービスは新しい順。
+    // v0.1.2320: リンケージ欄(本欄 .nl-main)に並べて、ライブと同じ窓描画でたくさん見せる。
     if (String(board?.platform || '').toLowerCase() !== 'youtube') videoItems.sort(compareVideoPageAge);
-    buckets.tanu.push(...videoItems);
+    buckets.link.push(...videoItems);
   }
   return buckets;
 }

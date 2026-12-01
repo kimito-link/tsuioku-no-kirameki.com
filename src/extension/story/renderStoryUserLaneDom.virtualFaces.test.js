@@ -77,11 +77,13 @@ afterEach(() => {
 });
 
 describe('顔レーンの見える行だけ描画', () => {
-  it('幅が測れないときは従来どおり全員を DOM に置く', () => {
+  it('幅が測れないときも、人数が多ければ窓の分だけ DOM に置く（全員は置かない）', () => {
     const els = makeEls();
-    const items = people(80);
-    paintStoryUserLaneDomFilled(els, FACES, { link: items, gift: [], ad: [], konta: [], tanu: [] }, 80, IO, {});
-    expect(els.laneLink.children.length).toBe(80);
+    const items = people(2000);
+    paintStoryUserLaneDomFilled(els, FACES, { link: items, gift: [], ad: [], konta: [], tanu: [] }, 2000, IO, {});
+    expect(els.laneLink.children.length).toBeGreaterThan(0);
+    expect(els.laneLink.children.length).toBeLessThan(400);
+    expect(els.laneLink.getAttribute('data-lane-count')).toBe('2000');
   });
 
   it('測れるとき、1000 人でも DOM は窓の分だけ。スクロールで後列に届く。顔 URL は s40', async () => {
@@ -188,6 +190,15 @@ describe('顔レーンの見える行だけ描画', () => {
     const n = els.laneLink.querySelectorAll('.nl-story-userlane-cell').length;
     expect(n).toBeGreaterThan(20);
     expect(n).toBeLessThan(200);
+  });
+
+  it('2 万人でも DOM は窓の分だけ。名簿の人数は段に残る', () => {
+    const els = makeEls();
+    const items = people(20000);
+    paintStoryUserLaneDomFilled(els, FACES, { link: items, gift: [], ad: [], konta: [], tanu: [] }, 20000, IO, {});
+    expect(els.laneLink.children.length).toBeGreaterThan(0);
+    expect(els.laneLink.children.length).toBeLessThan(400);
+    expect(els.laneLink.getAttribute('data-lane-count')).toBe('20000');
   });
 
 });

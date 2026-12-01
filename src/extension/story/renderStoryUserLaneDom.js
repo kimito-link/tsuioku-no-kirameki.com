@@ -31,6 +31,7 @@ import {
 } from '../../lib/virtualFaceGrid.js';
 import {
   measureVirtualLaneGeometry,
+  fallbackVirtualLaneGeometry,
   applyLaneWindowPadding,
   clearLaneWindowPadding,
   markLaneItemCount,
@@ -823,12 +824,7 @@ function fillLaneTierVirtual(el, items, io, wrapTileEl, onSettled, key) {
   const tileKeys = items.map(storyLaneTileKey);
 
   const paint = () => {
-    const geo = measureVirtualLaneGeometry(el);
-    if (!geo) {
-      destroyVirtualFaceLane(el);
-      fillLaneTier(el, items, io, wrapTileEl, onSettled);
-      return;
-    }
+    const geo = measureVirtualLaneGeometry(el) || fallbackVirtualLaneGeometry(el);
     const metrics = gridMetrics(items.length, geo.width, { rowH: geo.rowH });
     const scrollTop = geo.scrollParent ? laneScrollOffset(el, geo.scrollParent) : geo.scrollTop;
     const range = visibleRange({
@@ -877,8 +873,8 @@ function fillLaneTierVirtual(el, items, io, wrapTileEl, onSettled, key) {
 
   const prev = _laneVirtual.get(el);
   paint();
-  const geo = measureVirtualLaneGeometry(el);
-  const scrollParent = geo && geo.scrollParent;
+  const bindGeo = measureVirtualLaneGeometry(el) || fallbackVirtualLaneGeometry(el);
+  const scrollParent = bindGeo.scrollParent;
   if (prev && prev.scrollParent === scrollParent && typeof prev.unbind === 'function') {
     prev.paint = paint;
     _laneVirtual.set(el, prev);
@@ -886,12 +882,10 @@ function fillLaneTierVirtual(el, items, io, wrapTileEl, onSettled, key) {
     if (prev && typeof prev.unbind === 'function') {
       try { prev.unbind(); } catch { /* 解除失敗は握る */ }
     }
-    const unbind = geo
-      ? bindVirtualLaneListeners(scrollParent, el, () => {
-        const cur = _laneVirtual.get(el);
-        if (cur && typeof cur.paint === 'function') cur.paint();
-      })
-      : () => {};
+    const unbind = bindVirtualLaneListeners(scrollParent, el, () => {
+      const cur = _laneVirtual.get(el);
+      if (cur && typeof cur.paint === 'function') cur.paint();
+    });
     _laneVirtual.set(el, { paint, unbind, scrollParent });
   }
   _laneTierLastKey.set(el, key);
@@ -946,10 +940,8 @@ function fillLaneTier(el, items, io, wrapTileEl, onSettled, carry) {
   }
   // ★diff-skip: 前回と同一 items(見た目の body key 一致)なら DOM を一切触らない=img 温存で churn 消滅。
   const key = carry ? carry.key : storyLaneTierBodyKey(items);
-  const canVirtual = !laneItemsLookLikeVenue(items)
-    && items.length >= VIRTUAL_FACE_MIN_TILES
-    && !!measureVirtualLaneGeometry(el);
-  if (canVirtual) {
+  const allowVirtual = !laneItemsLookLikeVenue(items) && items.length >= VIRTUAL_FACE_MIN_TILES;
+  if (allowVirtual) {
     if (_laneTierLastKey.get(el) === key && _laneVirtual.get(el) && el.firstChild) {
       el.hidden = false;
       // 件数一致の in-place は仮想化では使わない（DOM は見える行だけ）。見えるマスの stats だけ追従。
@@ -963,12 +955,13 @@ function fillLaneTier(el, items, io, wrapTileEl, onSettled, carry) {
       return;
     }
     fillLaneTierVirtual(el, items, io, wrapTileEl, onSettled, key);
+    // 仮の寸法で描いたときは、測れるようになったら聞き取りを付け直す
+    if (el.isConnected && !measureVirtualLaneGeometry(el)) {
+      scheduleVirtualFaceLaneWhenMeasurable(el, items, io, wrapTileEl, onSettled);
+    }
     return;
   }
   if (_laneVirtual.get(el)) destroyVirtualFaceLane(el);
-  if (items.length >= VIRTUAL_FACE_MIN_TILES && el.isConnected) {
-    scheduleVirtualFaceLaneWhenMeasurable(el, items, io, wrapTileEl, onSettled);
-  }
   if (_laneTierLastKey.get(el) === key && el.firstChild) {
     el.hidden = false; // 温存(再描画しない)。hidden だけ念のため確実に外す(レイアウトは不変)。
     syncLaneTierStatsInPlace(el, items); // v0.1.1562: 貼り替えずに stats(data-stats)だけ追従させる

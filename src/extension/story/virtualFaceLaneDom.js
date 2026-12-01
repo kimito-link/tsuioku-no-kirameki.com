@@ -36,7 +36,7 @@ export function findScrollParent(el) {
 }
 
 /**
- * 幅と視野の高さが測れないと仮想化しない（jsdom の未レイアウトは従来どおり全員 DOM）。
+ * 幅と視野の高さが測れないときは fallbackVirtualLaneGeometry を使う（人数が多くても全員を DOM に置かない）。
  * @param {HTMLElement | null | undefined} el
  * @returns {{ width: number, viewHeight: number, scrollTop: number, scrollParent: Element | null, rowH: number } | null}
  */
@@ -82,6 +82,20 @@ export function measureVirtualLaneGeometry(el) {
     }
   } catch { /* 測れなければ既定 */ }
   return { width, viewHeight, scrollTop, scrollParent, rowH };
+}
+
+/**
+ * まだレイアウトされていないとき用の仮の寸法。2 万枚を DOM に置く代わりに、この寸法で窓を切る。
+ * @param {HTMLElement | null | undefined} el
+ * @returns {{ width: number, viewHeight: number, scrollTop: number, scrollParent: Element | null, rowH: number }}
+ */
+export function fallbackVirtualLaneGeometry(el) {
+  const rawW = el && (el.clientWidth || (el.parentElement && el.parentElement.clientWidth));
+  const width = Math.max(VIRTUAL_FACE_CELL_W, Math.floor(Number(rawW) || 360));
+  const scrollParent = (el && typeof el.closest === 'function' && el.closest('.nl-main')) || el || null;
+  const rawH = scrollParent && /** @type {any} */ (scrollParent).clientHeight;
+  const viewHeight = Math.max(VIRTUAL_FACE_ROW_H, Math.floor(Number(rawH) || 900));
+  return { width, viewHeight, scrollTop: 0, scrollParent, rowH: VIRTUAL_FACE_ROW_H };
 }
 
 /**

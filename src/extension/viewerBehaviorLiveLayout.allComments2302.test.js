@@ -29,8 +29,9 @@ describe('横の欄の顔（全員がスクロールで届く）', () => {
     const host = /** @type {HTMLElement} */ (document.body.firstElementChild);
     hydrateViewerBehaviorLiveLayout(host, board, { document });
     expect(document.querySelector('.nlsb-viewer-behavior__more-faces')).toBeNull();
-    // jsdom は幅が測れないので、仮想化せず全員 DOM（本番のパネルでは測れて見える行だけになる）
-    expect(document.querySelectorAll('.nl-story-userlane-cell').length).toBe(300);
+    expect(document.querySelector('[data-lane-count="300"]')).not.toBeNull();
+    expect(document.querySelectorAll('.nl-story-userlane-cell').length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('.nl-story-userlane-cell').length).toBeLessThan(300);
   });
 
   it('ライブもボタンなし。顔は名簿から消さない', () => {
@@ -39,6 +40,8 @@ describe('横の欄の顔（全員がスクロールで届く）', () => {
     const host = /** @type {HTMLElement} */ (document.body.firstElementChild);
     hydrateViewerBehaviorLiveLayout(host, board, { document });
     expect(document.querySelector('.nlsb-viewer-behavior__more-faces')).toBeNull();
-    expect(document.querySelectorAll('.nl-story-userlane-cell').length).toBe(150);
+    expect(document.querySelector('[data-lane-count="150"]')).not.toBeNull();
+    expect(document.querySelectorAll('.nl-story-userlane-cell').length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('.nl-story-userlane-cell').length).toBeLessThan(150);
   });
 });
