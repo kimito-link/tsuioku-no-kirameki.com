@@ -164,6 +164,8 @@ function syncVenueGiftButton() {
 }
 
 function sync() {
+  // Twitch/Kick: 既存の見回りで入力欄の位置を取り直し、スタンプ案内が出ていても被らない高さにする（新しい Observer は足さない）
+  applyVenueToggleClearance(document, PAGE_PLATFORM?.id);
   const vid = currentVideoId();
   if (vid) lastStreamRemember?.remember(false); // URL が変わったときだけ書く(同じ URL は書き直さない)
   if (!vid) {
