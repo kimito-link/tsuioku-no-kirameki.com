@@ -31,6 +31,7 @@ import {
   sectionSupportFlowHtml,
 } from './platform/marketingPlatformChapters.js';
 import { followerKpiTexts } from './platform/followerCountSample.js';
+import { splitKpiText, orderKpiCards, kpiCardHtml } from './kpiValueSplit.js';
 import { followerSeriesForPlatform } from './platform/followerSampleStore.js';
 import { buildOperatorReportModel, operatorServiceLabel, operatorPublicId, operatorDisplayName } from './marketingOperatorReport.js';
 import { VIDEO_CHAPTER_ID, sectionVideoPageChapterHtml, videoChapterTocLabel } from './platform/marketingVideoChapter.js';
@@ -1146,7 +1147,8 @@ function sectionWeekdayHourHeatmap(heat) {
       const tds = row
         .map((v, h) => {
           const intensity = heat.maxValue > 0 ? v / heat.maxValue : 0;
-          const bg = `rgba(59, 130, 246, ${intensity.toFixed(2)})`;
+          // 濃い青の上でも数字が読めるよう、濃さの上限を抑える(暖色の地・本文 4.5:1 以上。v0.1.2315)
+          const bg = `rgba(59, 130, 246, ${(intensity * HEAT_ALPHA_MAX).toFixed(2)})`;
           return `<td class="mkt-heat-cell" style="background:${bg}" title="${dayLabels[dow]}曜 ${h}時: ${v}件">${v > 0 ? v : ''}</td>`;
         })
         .join('');
@@ -2602,7 +2604,8 @@ function buildMarketingDataSummary(input) {
 
 /** @param {ReturnType<typeof buildMarketingDataSummary>} summary */
 function sectionMarketingDataSummary(summary) {
-  const cardHtml = summary.cards
+  // 「未取得」「—」のカードは後ろへ(v0.1.2315)
+  const cardHtml = orderKpiCards(summary.cards)
     .map(
       (c) => `<div class="mkt-data-card">
 <span class="mkt-data-card__label">${escapeHtml(c.label)}</span>
@@ -4210,28 +4213,32 @@ ${copyScript}
 /** @param {MarketingReport} r @param {import('./audienceEngagementGap.js').AudienceEngagementGap} [gap] @param {ReturnType<typeof followerSeriesForPlatform>} [followerSeries] @param {ReturnType<typeof formatEstimatedViewerSpendDisplays>} [estimatedSpends] */
 function sectionKpi(r, gap, followerSeries, estimatedSpends) {
   const participation = gap ? resolveCommentParticipation(r, gap) : null;
-  /** @type {{ label: string, value: string, icon: string }[]} */
+  // 大きい数字は数字だけ。時刻・概数・内訳は下の小さい行(sub)へ(v0.1.2315)
+  /** @type {{ label: string, value: string, sub?: string, icon: string }[]} */
   const cards = [];
   const spanKpi = marketingSpanDisplay(r.durationMinutes);
   if (followerSeries) {
     const texts = followerKpiTexts(followerSeries);
     cards.push(
-      { label: texts.countLabel, value: texts.countText, icon: '👤' },
-      { label: texts.gainLabel, value: texts.gainedText, icon: '📈' }
+      { label: texts.countLabel, value: texts.countValue, sub: texts.countNote, icon: '👤' },
+      { label: texts.gainLabel, value: texts.gainedValue, sub: texts.gainedNote, icon: '📈' }
     );
   }
   const spendList = Array.isArray(estimatedSpends) ? estimatedSpends : [];
   for (const sp of spendList) {
+    const split = splitKpiText(sp.text);
     cards.push({
       label: sp.label,
-      value: sp.text,
+      value: split.value,
+      sub: split.sub,
       icon: sp.key === 'estimatedViewerConsumption' ? '🎫' : sp.key === 'estimatedStreamerTakeHome' ? '🤝' : '💴'
     });
   }
   if (participation && participation.totalVisitors > 0) {
     cards.push({
       label: 'コメントした人',
-      value: `${participation.uniqueCommenters.toLocaleString()} / ${participation.totalVisitors.toLocaleString()}来場（${participation.commentParticipationPct}%）`,
+      value: `${participation.uniqueCommenters.toLocaleString()}人`,
+      sub: `来場 ${participation.totalVisitors.toLocaleString()}人のうち ${participation.commentParticipationPct}%`,
       icon: '🗣️'
     });
   } else if (participation && participation.uniqueCommenters > 0) {
@@ -4251,13 +4258,11 @@ function sectionKpi(r, gap, followerSeries, estimatedSpends) {
     spanKpi.long
       ? { label: 'コメントの期間', value: spanKpi.value, icon: '⏱️' }
       : { label: '配信時間', value: `${r.durationMinutes} 分`, icon: '⏱️' },
-    ...(spanKpi.long ? [] : [{ label: 'ピーク分', value: `${r.peakMinute} 分目（${r.peakMinuteCount} コメント）`, icon: '🔥' }])
+    ...(spanKpi.long ? [] : [{ label: 'ピーク分', value: `${r.peakMinute} 分目`, sub: `${r.peakMinuteCount} コメント`, icon: '🔥' }])
   );
-  const inner = cards
-    .map(
-      (c) =>
-        `<div class="mkt-kpi"><span class="mkt-kpi__icon">${c.icon}</span><span class="mkt-kpi__val">${escapeHtml(c.value)}</span><span class="mkt-kpi__label">${escapeHtml(c.label)}</span></div>`
-    )
+  // 値の無い「—」のカードは後ろへ(いちばん見たい数字を先に)
+  const inner = orderKpiCards(cards)
+    .map((c) => kpiCardHtml(c, escapeHtml))
     .join('');
   const spendNote = spendList
     // 出典の無い注記(受取の「—（公式の率が非公開）」)は空の「（出典: ）」を付けない(v0.1.2227)
@@ -5134,12 +5139,12 @@ function sectionSupporterPowerDiagnostic(
   // Tier 色(Codex 設計 §244 のパレット)
   /** @type {Record<'S'|'A'|'B'|'C'|'D'|'E', { badge: string, bg: string, label: string }>} */
   const TIER_STYLE = {
-    S: { badge: '#f59e0b', bg: 'rgba(245, 158, 11, 0.14)', label: '最上位' },
-    A: { badge: '#ef4444', bg: 'rgba(239, 68, 68, 0.13)', label: '強い支援' },
-    B: { badge: '#3b82f6', bg: 'rgba(59, 130, 246, 0.13)', label: '目立つ支援' },
-    C: { badge: '#22c55e', bg: 'rgba(34, 197, 94, 0.12)', label: '安定参加' },
-    D: { badge: '#94a3b8', bg: 'rgba(148, 163, 184, 0.10)', label: '軽参加' },
-    E: { badge: '#52525b', bg: 'rgba(82, 82, 91, 0.10)', label: '観測少' }
+    S: { badge: '#92400e', bg: 'rgba(245, 158, 11, 0.14)', label: '最上位' },
+    A: { badge: '#b91c1c', bg: 'rgba(239, 68, 68, 0.13)', label: '強い支援' },
+    B: { badge: '#1d4ed8', bg: 'rgba(59, 130, 246, 0.13)', label: '目立つ支援' },
+    C: { badge: '#166534', bg: 'rgba(34, 197, 94, 0.12)', label: '安定参加' },
+    D: { badge: '#475569', bg: 'rgba(148, 163, 184, 0.10)', label: '軽参加' },
+    E: { badge: '#3f3f46', bg: 'rgba(82, 82, 91, 0.10)', label: '観測少' }
   };
 
   // Tier 別人数のスタックバー
@@ -5341,7 +5346,7 @@ function sectionHourHeatmap(r) {
   const cells = r.hourDistribution
     .map((v, h) => {
       const intensity = v / max;
-      const alpha = Math.max(0.08, intensity);
+      const alpha = Math.max(0.08, intensity * HEAT_ALPHA_MAX);
       return `<div class="mkt-hour" style="background:rgba(59,130,246,${alpha.toFixed(2)})" title="${h}時: ${v}件"><span class="mkt-hour__label">${h}</span><span class="mkt-hour__val">${v}</span></div>`;
     })
     .join('');
@@ -5351,6 +5356,9 @@ function sectionHourHeatmap(r) {
 <div class="mkt-hour-grid">${cells}</div>
 </section>`;
 }
+
+/** 時間帯の色の濃さの上限。これより濃いと、上の数字(#4a3b34)が 4.5:1 を割る */
+const HEAT_ALPHA_MAX = 0.45;
 
 const CSS_BODY = `
 *,*::before,*::after{box-sizing:border-box}

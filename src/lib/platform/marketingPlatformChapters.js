@@ -16,6 +16,7 @@ import { GIFT_MOMENT_FORBIDDEN_WORDS } from '../giftMomentAnalytics.js';
 import { panelExtraChips } from './platformMetrics.js';
 import { analyzeSupportArrivals } from './supportArrival.js';
 import { followerKpiTexts } from './followerCountSample.js';
+import { splitKpiText, orderKpiCards, kpiCardHtml } from '../kpiValueSplit.js';
 import { followerSeriesForPlatform } from './followerSampleStore.js';
 
 const FLOW_CAP = 24;
@@ -319,11 +320,9 @@ export function sectionPlatformDedicatedHtml(comments, view, pageCount, pageFact
   const spendNoteHtml = spendNotes.map((t) => `<p class="mkt-note">${escapeHtml(t)}</p>`).join('');
   const videoWord = typeof extra?.programWord === 'string' ? extra.programWord.trim() : '';
   const compareHtml = supportCompareHtml(extra?.supportCompare, videoWord);
-  const inner = cards
-    .map(
-      ([label, value]) =>
-        `<div class="mkt-kpi mkt-kpi--compact"><span class="mkt-kpi__val">${escapeHtml(value)}</span><span class="mkt-kpi__label">${escapeHtml(label)}</span></div>`
-    )
+  // 大きい数字は数字だけ、末尾の（但し書き）は下の小さい行へ。値の無いカードは後ろへ(v0.1.2315)
+  const inner = orderKpiCards(cards.map(([label, value]) => ({ label, ...splitKpiText(value) })))
+    .map((c) => kpiCardHtml(c, escapeHtml, 'mkt-kpi--compact'))
     .join('');
   return `<section class="mkt-section" id="mkt-platform-dedicated">
 <h2>${videoWord ? `この${escapeHtml(videoWord)}の記録` : 'この配信の記録'}</h2>
@@ -342,20 +341,29 @@ ${spendNoteHtml}${compareHtml}
  */
 function supportCompareHtml(rows, videoWord = '') {
   if (!Array.isArray(rows) || rows.length < 2) return '';
-  const body = rows
+  // 記録の形が無い(件数も推定も「—」)行は表に並べず、表の下に1行でまとめる(v0.1.2315)。
+  //   比べる相手が1つも残らないときは表を出さず、その1行だけ。
+  const isBlank = (/** @type {SupportCompareRow} */ r) => !r.isCurrent && r.supportCount == null && (!r.estimateText || r.estimateText === '—');
+  const shown = rows.filter((r) => !isBlank(r));
+  const blank = rows.filter(isBlank);
+  const word = videoWord ? '記録' : '配信';
+  const omit = blank.length
+    ? `<p class="mkt-note mkt-compare-omit">${escapeHtml(`${blank.map((r) => r.label).join('・')}の${word}は、このPCに応援の記録の形が残っていないため比べていません。`)}</p>`
+    : '';
+  const heading = videoWord ? 'これまでの記録との比較' : '前回までの配信との比較';
+  if (shown.length < 2) return `<h3>${heading}</h3>
+${omit}`;
+  const body = shown
     .map((r) => {
       const n = r.supportCount == null ? '—' : `${r.supportCount.toLocaleString('ja-JP')}件`;
       return `<tr${r.isCurrent ? ' class="is-current"' : ''}><th>${escapeHtml(r.label)}</th><td>${escapeHtml(n)}</td><td>${escapeHtml(r.estimateText || '—')}</td></tr>`;
     })
     .join('');
-  if (videoWord) {
-    return `<h3>これまでの記録との比較</h3>
-<p class="mkt-note">同じサービスの直近の記録を、このPCの記録から同じ式で数えています。記録の形が無いものは「—」です。</p>
-<div class="mkt-table-scroll"><table class="mkt-rank"><thead><tr><th>記録</th><th>応援の件数</th><th>${escapeHtml(ESTIMATED_VIEWER_SPEND_LABEL)}</th></tr></thead><tbody>${body}</tbody></table></div>`;
-  }
-  return `<h3>前回までの配信との比較</h3>
-<p class="mkt-note">同じサービスの直近の配信を、このPCの記録から同じ式で数えています。記録の形が無い配信は「—」です。</p>
-<div class="mkt-table-scroll"><table class="mkt-rank"><thead><tr><th>配信</th><th>応援の件数</th><th>${escapeHtml(ESTIMATED_VIEWER_SPEND_LABEL)}</th></tr></thead><tbody>${body}</tbody></table></div>`;
+  const lead = `同じサービスの直近の${word}を、このPCの記録から同じ式で数えています。`;
+  return `<h3>${heading}</h3>
+<p class="mkt-note">${escapeHtml(lead)}</p>
+<div class="mkt-table-scroll"><table class="mkt-rank"><thead><tr><th>${word}</th><th>応援の件数</th><th>${escapeHtml(ESTIMATED_VIEWER_SPEND_LABEL)}</th></tr></thead><tbody>${body}</tbody></table></div>
+${omit}`;
 }
 
 const MOMENT_LIST_CAP = 6;

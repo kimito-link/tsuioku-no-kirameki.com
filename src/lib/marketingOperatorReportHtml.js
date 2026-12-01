@@ -13,11 +13,11 @@ export const OPERATOR_REPORT_CSS = `
 .mkt-shell--warm{background:#fff7ec;color:#4a3b34}
 .mkt-shell--warm .mkt-header{background:linear-gradient(180deg,#fff4e4,#fff7ec);border-bottom:1px solid #e3c9b5;padding:1.6rem 1.5rem 1rem}
 .mkt-shell--warm .mkt-header__title{color:#4a3b34;font-size:1.55rem;letter-spacing:-.02em}
-.mkt-shell--warm .mkt-header__kicker{margin:0 0 .35rem;font-size:.75rem;font-weight:700;letter-spacing:.08em;color:#e85a8a}
+.mkt-shell--warm .mkt-header__kicker{margin:0 0 .35rem;font-size:.75rem;font-weight:700;letter-spacing:.08em;color:#b83b68}
 .mkt-shell--warm .mkt-header__sub,.mkt-shell--warm .mkt-header__source{color:#7a6458;font-size:.85rem;margin:.25rem 0 0}
-.mkt-shell--warm .mkt-header__source{font-size:.75rem;color:#9c8678}
+.mkt-shell--warm .mkt-header__source{font-size:.75rem;color:#6f5a4d}
 .mkt-shell--warm .mkt-main{max-width:1120px}
-.mkt-shell--warm .mkt-footer{color:#9c8678;background:transparent;border:0;text-align:center;padding:1rem}
+.mkt-shell--warm .mkt-footer{color:#6f5a4d;background:transparent;border:0;text-align:center;padding:1rem}
 .mkt-shell--warm .mkt-section{background:#fffdf9;border:1px solid #e3c9b5;box-shadow:0 10px 30px rgba(74,59,52,.06);color:#4a3b34}
 .mkt-shell--warm .mkt-section h2{color:#4a3b34;border-left-color:#e85a8a}
 .mkt-shell--warm .mkt-note,.mkt-shell--warm .mkt-op-why{color:#7a6458;font-size:.84rem;margin:0 0 1rem}
@@ -27,38 +27,38 @@ export const OPERATOR_REPORT_CSS = `
 .mkt-op-kpi{background:#fff7ec;border:1px solid #e3c9b5;border-radius:12px;padding:.7rem .8rem}
 .mkt-op-kpi b{display:block;font-size:1.45rem;line-height:1.15;letter-spacing:-.03em}
 .mkt-op-kpi span{display:block;font-size:.72rem;color:#7a6458;margin-top:.2rem}
-.mkt-op-kpi em{display:block;font-style:normal;font-size:.68rem;color:#9c8678}
-.mkt-op-num{font-size:.72rem;font-weight:800;color:#e85a8a;letter-spacing:.08em;margin-right:.45rem}
+.mkt-op-kpi em{display:block;font-style:normal;font-size:.68rem;color:#6f5a4d}
+.mkt-op-num{font-size:.72rem;font-weight:800;color:#b83b68;letter-spacing:.08em;margin-right:.45rem}
 .mkt-op-comment{background:#fff7ec;border:1px solid #e3c9b5;border-radius:12px;padding:.75rem .9rem;margin:0 0 .65rem}
 .mkt-op-person{display:flex;gap:.7rem;align-items:flex-start}
-.mkt-op-av{flex:0 0 36px;width:36px;height:36px;border-radius:50%;object-fit:cover;background:#e3c9b5;display:grid;place-items:center;color:#fff;font-weight:800;font-size:.8rem}
+.mkt-op-av{flex:0 0 36px;width:36px;height:36px;border-radius:50%;object-fit:cover;background:#7a6458;display:grid;place-items:center;color:#fff;font-weight:800;font-size:.8rem}
 .mkt-op-name{font-weight:700}
-.mkt-op-meta{font-size:.75rem;color:#9c8678}
+.mkt-op-meta{font-size:.75rem;color:#6f5a4d}
 .mkt-op-body{margin:.3rem 0 .4rem;font-size:.92rem}
 .mkt-op-tags{display:flex;flex-wrap:wrap;gap:.35rem}
 .mkt-op-tag{font-size:.68rem;font-weight:700;border-radius:999px;padding:1px 8px;background:#fff1f4;color:#b83b68}
 .mkt-op-tag--teal{background:#e7f6f3;color:#1c6f65}
 .mkt-op-tag--gold{background:#fff4df;color:#8a5a12}
 .mkt-op-tag--blue{background:#e8f0f8;color:#3b6ea5}
-.mkt-op-tag--mute{background:#f3eee8;color:#9c8678}
+.mkt-op-tag--mute{background:#f3eee8;color:#6f5a4d}
 .mkt-op-split{display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:1rem}
 .mkt-op-who{display:flex;align-items:center;gap:.6rem;background:#fff7ec;border:1px solid #e3c9b5;border-radius:12px;padding:.45rem .6rem;margin:0 0 .45rem}
 .mkt-op-bars{display:flex;align-items:flex-end;gap:6px;height:120px;margin:.4rem 0 .3rem}
 .mkt-op-bar-col{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;min-width:0}
 .mkt-op-bar{width:100%;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#f06aa0,#e85a8a);min-height:4px}
 .mkt-op-bar.is-peak{background:linear-gradient(180deg,#2bbbad,#2a9d8f)}
-.mkt-op-bar-col span{font-size:.62rem;color:#9c8678;margin-top:4px;white-space:nowrap}
+.mkt-op-bar-col span{font-size:.62rem;color:#6f5a4d;margin-top:4px;white-space:nowrap}
 .mkt-op-table{width:100%;border-collapse:collapse;font-size:.88rem}
 .mkt-op-table th,.mkt-op-table td{text-align:left;padding:.45rem .4rem;border-bottom:1px solid #f0e2d4;vertical-align:top}
-.mkt-op-table th{font-size:.7rem;color:#9c8678;font-weight:700}
+.mkt-op-table th{font-size:.7rem;color:#6f5a4d;font-weight:700}
 .mkt-op-table .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .mkt-op-reply{margin-top:.5rem;padding-left:.75rem;border-left:3px solid #c9e8e3}
 .mkt-op-vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(11rem,1fr));gap:.65rem}
 .mkt-op-vid{background:#fff7ec;border:1px solid #e3c9b5;border-radius:12px;padding:.7rem .75rem}
 .mkt-op-vid.is-own{outline:2px solid #e85a8a;outline-offset:-2px}
 .mkt-op-vid b{display:block;font-size:.82rem;line-height:1.35;margin:0 0 .2rem}
-.mkt-op-vid span{font-size:.7rem;color:#9c8678}
-.mkt-op-own{display:inline-block;margin-top:.25rem;font-size:.65rem;font-weight:800;color:#e85a8a}
+.mkt-op-vid span{font-size:.7rem;color:#6f5a4d}
+.mkt-op-own{display:inline-block;margin-top:.25rem;font-size:.65rem;font-weight:800;color:#b83b68}
 .mkt-op-chip{display:inline-block;border:1px solid #e3c9b5;background:#fff;color:#7a6458;border-radius:999px;padding:.3rem .7rem;font-size:.8rem;font-weight:700;margin:0 .3rem .4rem 0}
 .mkt-op-chip.is-on{background:#4a3b34;color:#fff;border-color:#4a3b34}
 .mkt-appendix{background:#fffdf9;border:1px solid #e3c9b5;border-radius:16px;padding:.4rem 1rem 1rem;margin:1.5rem 0 0}
@@ -66,7 +66,7 @@ export const OPERATOR_REPORT_CSS = `
 .mkt-appendix[open]>summary{border-bottom:1px solid #f0e2d4;margin-bottom:1rem}
 .mkt-shell--warm .mkt-kpi{background:#fff7ec;border-color:#e3c9b5}
 .mkt-shell--warm .mkt-kpi__val,.mkt-shell--warm .mkt-rank td,.mkt-shell--warm .mkt-subhead{color:#4a3b34}
-.mkt-shell--warm .mkt-kpi__label,.mkt-shell--warm .mkt-rank th,.mkt-shell--warm .mkt-axis{color:#9c8678;fill:#9c8678}
+.mkt-shell--warm .mkt-kpi__label,.mkt-shell--warm .mkt-rank th,.mkt-shell--warm .mkt-axis{color:#6f5a4d;fill:#6f5a4d}
 .mkt-shell--warm .mkt-rank th{background:#fff4e4}
 .mkt-shell--warm .mkt-rank th,.mkt-shell--warm .mkt-rank td{border-bottom-color:#f0e2d4}
 .mkt-shell--warm .mkt-toc__link{background:#fff7ec;border-color:#e3c9b5;color:#3b6ea5}
@@ -78,7 +78,7 @@ export const OPERATOR_REPORT_CSS = `
 
 .mkt-shell--warm .mkt-section--bcaster{background:#fffdf9;border-color:#e3c9b5}
 .mkt-shell--warm .mkt-section--bcaster h2{border-left-color:#e85a8a;color:#4a3b34}
-.mkt-shell--warm .mkt-bcaster__avatar{background:#fff7ec;border-color:#e3c9b5;color:#e85a8a}
+.mkt-shell--warm .mkt-bcaster__avatar{background:#fff7ec;border-color:#e3c9b5;color:#b83b68}
 .mkt-shell--warm .mkt-bcaster__name{color:#4a3b34}
 .mkt-shell--warm .mkt-bcaster__name .nl-user-profile-link{color:#3b6ea5}
 .mkt-shell--warm .mkt-bcaster__metas,.mkt-shell--warm .mkt-bcaster__meta{color:#7a6458}
@@ -97,6 +97,26 @@ export const OPERATOR_REPORT_CSS = `
 .mkt-shell--warm .nl-user-thumb-link:hover{outline-color:#e85a8a}
 .mkt-shell--warm .mkt-gift-thumb{background:#fff7ec}
 .mkt-shell--warm .mkt-gift-thumb--empty{border-color:#e3c9b5}
+/* 読みやすさ(v0.1.2315): 暗い地の色のまま残っていた文字を、暖色の地で読める濃さにする(本文 4.5:1 以上) */
+.mkt-shell--warm .mkt-mini-stats,.mkt-shell--warm .mkt-mini-stats li,.mkt-shell--warm .mkt-mini-stats strong{color:#4a3b34}
+.mkt-shell--warm .mkt-mini-stats li{margin:0 0 .3rem;line-height:1.6}
+.mkt-shell--warm .mkt-hero-summary,.mkt-shell--warm .mkt-lead,.mkt-shell--warm .mkt-arrival-summary,.mkt-shell--warm .mkt-atm-legend,.mkt-shell--warm .mkt-atm-spread,.mkt-shell--warm .mkt-participation-headline,.mkt-shell--warm .mkt-supporter-summary,.mkt-shell--warm .mkt-supporter-score strong,.mkt-shell--warm .mkt-subhead,.mkt-shell--warm .mkt-hour__label,.mkt-shell--warm .mkt-participation-lead-insight,.mkt-shell--warm .mkt-cfa-seg-legend,.mkt-shell--warm .mkt-cfa-seg-legend strong,.mkt-shell--warm .mkt-thumb-grid__heading,.mkt-shell--warm .mkt-spd-user-link{color:#4a3b34}
+.mkt-shell--warm .mkt-cfa-seg-legend small,.mkt-shell--warm .mkt-spd-pct,.mkt-shell--warm .mkt-rank-n,.mkt-shell--warm .mkt-thumb-grid__heading-count{color:#6f5a4d}
+.mkt-shell--warm .mkt-insight-list{color:#4a3b34}
+.mkt-shell--warm .mkt-spec-note,.mkt-shell--warm .mkt-spd-top-heading{color:#8a5a12}
+.mkt-shell--warm .mkt-data-status--あり{color:#0f5f56;background:#e7f6f3}
+.mkt-shell--warm .mkt-section .nl-user-profile-link{color:#2f5f91}
+.mkt-shell--warm .mkt-thumb-grid__label .nl-user-profile-link,.mkt-shell--warm .mkt-sg .nl-user-profile-link{color:#93c5fd}
+.mkt-shell--warm .mkt-hero-stat__label,.mkt-shell--warm .mkt-participation-lead-card__label,.mkt-shell--warm .mkt-participation-lead-card__hint,.mkt-shell--warm .mkt-hero-note{color:#6f5a4d;opacity:1}
+.mkt-shell--warm .mkt-supporter-source{background:#f3eee8;border-color:#e3c9b5;color:#4a3b34}
+.mkt-shell--warm .mkt-pro-tag{background:#6d28d9;color:#fff}
+.mkt-shell--warm .mkt-hero-copy{background:#0369a1}
+.mkt-shell--warm .mkt-arrival-more>summary,.mkt-shell--warm #mkt-viewer-retention .mkt-vr__basis summary,.mkt-shell--warm #mkt-viewer-retention .mkt-vr__rest>summary{color:#2f5f91}
+.mkt-shell--warm .mkt-kpi__val{line-height:1.25;overflow-wrap:anywhere}
+.mkt-shell--warm .mkt-kpi__sub{display:block;margin-top:.2rem;font-size:.72rem;line-height:1.4;color:#6f5a4d}
+.mkt-shell--warm .mkt-kpi__label{display:block;margin-top:.15rem;font-size:.74rem;line-height:1.4}
+.mkt-shell--warm .mkt-kpi--empty .mkt-kpi__val{font-size:1rem;color:#6f5a4d}
+.mkt-shell--warm .mkt-note.mkt-compare-omit{margin:.6rem 0 0}
 `;
 
 /** @param {string} name */
@@ -107,7 +127,8 @@ function initialOf(name) {
 
 /** @param {string} name */
 function avColor(name) {
-  const colors = ['#e85a8a', '#2a9d8f', '#c9842a', '#3b6ea5', '#7a5cbf', '#d1664a', '#4a8f6a', '#b85c8a'];
+  // 白い頭文字が 4.5:1 以上で読める濃さ(v0.1.2315)
+  const colors = ['#b83b68', '#1f7a70', '#8f5a17', '#3b6ea5', '#7a5cbf', '#b0482f', '#3a7356', '#99406f'];
   const s = String(name || '');
   let h = 0;
   for (let i = 0; i < s.length; i += 1) h = (h + s.charCodeAt(i) * (i + 1)) % colors.length;
@@ -251,7 +272,7 @@ function renderThanks(data, ctx) {
       if (it.kind === 'first') tags.push(tag('この配信が初めて', 'teal'));
       if (it.returning) tags.push(tag('以前の配信でもコメント', 'teal'));
       return `<div class="mkt-op-comment"><div class="mkt-op-person">${avHtml(it, ctx)}<div>
-        <div class="mkt-op-name">${escapeHtml(ctx.displayName(it))}${Number(it.sameNameIndex) > 0 ? `<span class="mkt-op-same" style="font-size:.7rem;color:#9c8678">（${Number(it.sameNameIndex)}）</span>` : ''}${it.timeText ? ` <span class="mkt-op-meta">・ ${escapeHtml(it.timeText)}</span>` : ''}</div>
+        <div class="mkt-op-name">${escapeHtml(ctx.displayName(it))}${Number(it.sameNameIndex) > 0 ? `<span class="mkt-op-same" style="font-size:.7rem;color:#6f5a4d">（${Number(it.sameNameIndex)}）</span>` : ''}${it.timeText ? ` <span class="mkt-op-meta">・ ${escapeHtml(it.timeText)}</span>` : ''}</div>
         ${it.text ? `<div class="mkt-op-body">${escapeHtml(it.text)}</div>` : ''}
         ${tags.length ? `<div class="mkt-op-tags">${tags.join('')}</div>` : ''}
       </div></div></div>`;
