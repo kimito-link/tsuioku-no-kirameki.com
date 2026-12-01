@@ -62,6 +62,8 @@ import { createEmoteSaver } from './pfEmoteStore.js';
 import { platformFetchTimeoutSignal } from '../../src/lib/platform/fetchTimeout.js';
 import { withRevealedVenueOfficialComposer } from '../../src/lib/venueRevealOfficialComposer.js';
 import { insertTextIntoSlateEditable, slateEditableLooksAccepted } from '../../src/lib/chat/slateEditableInsert.js';
+import { readSlateCommentConfirmText } from '../../src/lib/chat/slateSendConfirm.js';
+import { waitUntilEditorReflectsSubmit } from '../../src/lib/commentSubmitConfirm.js';
 // 視聴者数をページに合わせるため 10 秒おき(30 秒だとページの数から遅れていた・2026-11-11 PC 計測の Twitch と同じ)
 const META_EVERY_MS = 10_000;
 const FLUSH_MS = 150;
@@ -903,9 +905,11 @@ try {
         input.dispatchEvent(new KeyboardEvent('keydown', opts));
         input.dispatchEvent(new KeyboardEvent('keyup', opts));
       }
-      await sleep(400);
-      const left = String((input instanceof HTMLTextAreaElement ? input.value : input.textContent) || '').trim();
-      const ok = left !== text;
+      // Twitch と同じ。Kick も入力欄が差し替わる・クリアが遅いことがあるので、今の欄を待ち見て判断する。
+      const ok = await waitUntilEditorReflectsSubmit({
+        expectedNormalized: text,
+        readNormalized: () => readSlateCommentConfirmText(input, document.querySelector(KK_INPUT_SEL)),
+      });
       try {
         void chrome.storage.local.set({ yt_diag_kk_send_last: { at: Date.now(), ok, len: text.length, channel: diag.channel, via: btn ? 'button' : 'enter' } });
       } catch {

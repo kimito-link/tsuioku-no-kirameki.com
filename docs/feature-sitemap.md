@@ -12,9 +12,10 @@
 - **コメント送信(確認/プロファイル)** — 拡張から watch のコメント欄へ送信し、入力欄の変化で成功を推定。送信経路の手元プロファイルも
   - `src/lib/commentSubmitConfirm.js`
   - `src/lib/commentSubmitProfiling.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 17</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 18</summary>
 
 - `scripts/measure-chat-input-widths.mjs` — 窓の幅で、各サービスの公式のコメント入力欄・送信ボタンが DOM にあるか/見えているかを測る計器。
+- `src/lib/chat/slateSendConfirm.js` — Slate(contenteditable) や textarea の送信確認で「今の公式の欄」を読む。
 - `src/lib/commentComposeShortcuts.js` — コメント欄の Enter 系キーで送信するか／既定動作に任せるか。
 - `src/lib/commentKindnessNudge.js` — 送信前コメントの攻撃的表現を検知し「やさしく一言」確認を促す純ロジック。
 - `src/lib/commentPostDeadline.js` — コメント送信(requestPostCommentToOpenTab)全体を総締切で有界化する純関数。
@@ -369,7 +370,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 339</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 340</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -661,6 +662,7 @@
 - `src/lib/venueModeCensus.js` — 会場モード専用の計器(純関数)。
 - `src/lib/venueOpenCache.js` — 「会場モードが開いているか」を安く保持する。
 - `src/lib/venueOpenLatency.js` — 会場モードの「開いてから見えるまで」を分解して観測する純関数(v0.1.1207)。
+- `src/lib/venueOverlayHost.js` — 会場の根(#nlsb-venue-root)を、ページ全体を覆える位置に保つ。
 - `src/lib/venuePaintSchedule.js` — 会場モードの描画を、どの配信サービスでも同じルールで軽くする。
 - `src/lib/venuePickupBanner.js` — 会場モードの「ピックアップ枠」(BSP風・v0.1.1230)。
 - `src/lib/venuePickupPlayback.js` — 会場の PICK UP を「声が鳴り始めたコメント」に合わせる判定(純粋)。
@@ -1733,6 +1735,7 @@
 - `v0.1.2317` 2026-12-01 — スクショを全サービスで使えるように・横の欄は上から開く
 
 ### 🏟 会場・席 (16版)
+- `v0.1.2323` 2026-12-01 — Twitchで、送れなかったという案内と会場の重なりを直す
 - `v0.1.2318` 2026-12-01 — 場の空気の帯を数字のすぐ下に出し、記録したコメントから数える
 - `v0.1.2317` 2026-12-01 — スクショを全サービスで使えるように・横の欄は上から開く
 - `v0.1.2316` 2026-12-01 — ライブ配信の横の欄に、場の空気の帯を出す
@@ -1748,7 +1751,6 @@
 - `v0.1.2302` 2026-11-30 — Twitchの録画でも、初めて見る人の顔を出す
 - `v0.1.2301` 2026-11-30 — 動画の横欄で、来てくれた人の顔を先に出す
 - `v0.1.2300` 2026-11-30 — 会場の段と応援レーンで、一度並んだ順を動かさない
-- `v0.1.2299` 2026-11-30 — 会場の席で、新しく来た人が途中に入らないように
 
 ### 🎈 吹き出し (1版)
 - `v0.1.2301` 2026-11-30 — 動画の横欄で、来てくれた人の顔を先に出す
