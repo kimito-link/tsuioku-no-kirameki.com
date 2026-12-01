@@ -6,7 +6,11 @@ import {
   keywordCategoryCommentCounts,
   tokensForTopic,
   commentTopicsInnerHtml,
+  topicsFromAtmosphereSource,
+  serializeCommentTopics,
+  peekPrecomputedTopics,
 } from './commentTopics.js';
+import { liveAtmosphereSnapshotFrom } from './atmosphereBalance.js';
 import { pickMoodVerdict } from './commentEmotionHeatmap.js';
 
 /** @param {string} text @param {string} userId @param {string} [name] */
@@ -201,5 +205,110 @@ describe('commentTopicsInnerHtml', () => {
     expect(html).toContain('まだ話題が見えません');
     expect(html).toContain('data-topics="few"');
     expect(html).not.toContain('hi');
+  });
+});
+
+
+describe('弱い語・名前・きつい語・動画IDを話題にしない', () => {
+  it('から・になってなどの機能語を除く', () => {
+    expect(isBlockedTopicWord('から')).toBe(true);
+    expect(isBlockedTopicWord('になって')).toBe(true);
+    expect(isBlockedTopicWord('なって')).toBe(true);
+    expect(isBlockedTopicWord('これから')).toBe(true);
+    const rows = [
+      c('これから始まるよ', 'a'),
+      c('これから見る', 'b'),
+      c('夜になってきた', 'c'),
+      c('本気になってきた', 'd'),
+      c('神曲だね', 'e'),
+      c('これは神曲', 'f'),
+      c('懐かしい', 'g'),
+      c('懐かしい曲', 'h'),
+    ];
+    const words = extractCommentTopics(rows).topics.map((x) => x.word);
+    expect(words).not.toContain('から');
+    expect(words).not.toContain('になって');
+    expect(words).not.toContain('これから');
+  });
+
+  it('表示名・ハンドル・チャンネル名を話題にしない', () => {
+    const rows = [
+      c('あゆたろう好き', 'u1', 'あゆたろう'),
+      c('あゆたろう来た', 'u2', '花子'),
+      c('unkochanyaa すごい', 'unkochanyaa', 'unkochanyaa'),
+      c('unkochanyaa きた', 'u4', '次郎'),
+      c('神曲だね', 'u5', '三郎'),
+      c('これは神曲', 'u6', '四郎'),
+      c('懐かしい', 'u7', '五郎'),
+      c('懐かしい曲', 'u8', '六郎'),
+    ];
+    const words = extractCommentTopics(rows, { extraNames: ['あゆたろう'] }).topics.map((x) => x.word);
+    expect(words.join(' ')).not.toMatch(/あゆたろう|unkochanyaa/i);
+    const hinted = extractCommentTopics({ comments: rows, channelName: 'あゆたろう' });
+    expect(hinted.topics.map((x) => x.word).join(' ')).not.toMatch(/あゆたろう/);
+  });
+
+  it('既存のやさしく一言辞書できつい語（しね）を除く', () => {
+    expect(isBlockedTopicWord('しね')).toBe(true);
+    expect(isBlockedTopicWord('死ね')).toBe(true);
+    const rows = [
+      c('しね', 'a'),
+      c('しねって', 'b'),
+      c('神曲だね', 'c'),
+      c('これは神曲', 'd'),
+      c('懐かしい', 'e'),
+      c('懐かしい曲', 'f'),
+    ];
+    expect(extractCommentTopics(rows).topics.map((x) => x.word).join(' ')).not.toMatch(/しね|死ね/);
+  });
+
+  it('URL や動画ID（ewrx250zhko）を出さない', () => {
+    expect(isBlockedTopicWord('ewrx250zhko')).toBe(true);
+    expect(isBlockedTopicWord('listening')).toBe(false);
+    const rows = [
+      c('https://youtu.be/ewrx250zhko みて', 'a'),
+      c('https://youtu.be/ewrx250zhko きた', 'b'),
+      c('神曲だね', 'c'),
+      c('これは神曲', 'd'),
+      c('懐かしい', 'e'),
+      c('懐かしい曲', 'f'),
+    ];
+    const words = extractCommentTopics(rows).topics.map((x) => x.word);
+    expect(words).not.toContain('ewrx250zhko');
+    expect(words.join(' ')).not.toMatch(/ewrx250zhko|youtu/i);
+  });
+});
+
+describe('横の欄と会場は同じ話題の源を使う', () => {
+  const rows = [
+    c('歌うまいですね', 'a', '花子'),
+    c('本当に歌うまい', 'b', '太郎'),
+    c('懐かしい曲', 'c', '次郎'),
+    c('懐かしい', 'd', '三郎'),
+    c('神曲すぎる', 'e', '四郎'),
+    c('これは神曲', 'f', '五郎'),
+  ];
+
+  it('スナップショットに載った話題を再計算せず使う', () => {
+    const computed = extractCommentTopics(rows);
+    expect(computed.status).toBe('ready');
+    const packed = serializeCommentTopics(computed);
+    const snap = { v: 1, total: 6, topics: packed };
+    expect(peekPrecomputedTopics({ atmosphere: snap })?.sig).toBe(computed.sig);
+    const fromSnap = topicsFromAtmosphereSource({ atmosphere: snap });
+    expect(fromSnap.sig).toBe(computed.sig);
+    expect(fromSnap.topics.map((x) => x.word)).toEqual(computed.topics.map((x) => x.word));
+  });
+
+  it('liveAtmosphereSnapshotFrom が同じ話題を載せ、欄と会場が一致する', () => {
+    const storage = rows.map((r) => ({ text: r.text, userId: r.userId, nickname: r.name }));
+    const snap = liveAtmosphereSnapshotFrom({ liveId: 'lv1', storageRowsForCurrentLive: storage }, 'lv1');
+    expect(snap && snap.topics && snap.topics.sig).toBeTruthy();
+    expect(JSON.stringify(snap.topics)).toMatch(/歌うまい|懐かしい|神曲/);
+    expect(JSON.stringify(snap)).not.toMatch(/歌うまいですね|本当に歌うまい/); // 本文は載せない
+    const panel = topicsFromAtmosphereSource({ atmosphere: snap });
+    const venue = topicsFromAtmosphereSource([ { atmosphere: snap, link: [{ userId: 'a', recentTexts: ['別の文'] }] }, null ]);
+    expect(panel.sig).toBe(venue.sig);
+    expect(panel.sig).toBe(snap.topics.sig);
   });
 });

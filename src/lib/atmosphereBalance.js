@@ -130,6 +130,19 @@ function isAnon(id, name) {
 /** v0.1.2318: 横の欄が計算した帯の結果を、レーンの鏡に載せて会場へ渡す形の版。 */
 export const ATMOSPHERE_SNAPSHOT_VERSION = 1;
 
+/** @type {null | ((rows: unknown, state: unknown) => { sig?: string } | null | undefined)} */
+let atmosphereTopicsAttach = null;
+
+/**
+ * commentTopics.js が読み込まれたときに、記録のスナップショットへ話題を載せる関数を登録する。
+ * 循環 import を避ける（このファイルは commentTopics を import しない）。
+ * @param {(rows: unknown, state: unknown) => { sig?: string } | null | undefined} fn
+ */
+export function registerAtmosphereTopicsAttach(fn) {
+  atmosphereTopicsAttach = typeof fn === 'function' ? fn : null;
+}
+
+
 /**
  * v0.1.2318: 記録したコメント(新しい順の最後 cap 件)を、帯の計算に使う軽い行にする。
  * アイコン列の数人分ではなく記録の全体から数える(横の欄と会場で同じ数字にするため)。
@@ -162,7 +175,7 @@ export function recentAtmosphereRows(rows, cap = ATMOSPHERE_LIVE_TEXT_CAP) {
  * v0.1.2318: 計算済みの帯(本文なし・数だけ)をレーンの鏡に載せる形にする。
  * @param {AtmosphereBalance} bal
  * 時刻は入れない(鏡の書き込みの「同じ内容なら書かない」を効かせるため)。
- * @param {{ liveId?: string }} [meta]
+ * @param {{ liveId?: string, topics?: { sig?: string } }} [meta]
  */
 export function atmosphereSnapshotOf(bal, meta = {}) {
   if (!bal || !(bal.total > 0)) return null;
@@ -181,6 +194,7 @@ export function atmosphereSnapshotOf(bal, meta = {}) {
     newShare: bal.newShare,
     spreadLabel: bal.spreadLabel,
     moodLabel: bal.moodLabel,
+    ...(meta.topics && meta.topics.sig ? { topics: meta.topics } : {}),
   };
 }
 
@@ -196,7 +210,16 @@ export function liveAtmosphereSnapshotFrom(state, liveId) {
     if (!lid || !state || str(state.liveId).trim().toLowerCase() !== lid) return null;
     const rows = recentAtmosphereRows(state.storageRowsForCurrentLive);
     if (!rows.length) return null;
-    return atmosphereSnapshotOf(computeAtmosphereBalance(rows, { includeHint: false }), { liveId: lid });
+    const bal = computeAtmosphereBalance(rows, { includeHint: false });
+    /** @type {{ liveId: string, topics?: unknown }} */
+    const meta = { liveId: lid };
+    if (atmosphereTopicsAttach) {
+      try {
+        const topics = atmosphereTopicsAttach(rows, state);
+        if (topics && topics.sig) meta.topics = topics;
+      } catch { /* 話題の失敗で帯を止めない */ }
+    }
+    return atmosphereSnapshotOf(bal, meta);
   } catch {
     return null;
   }

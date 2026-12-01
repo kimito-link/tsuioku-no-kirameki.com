@@ -58,7 +58,7 @@ describe('v0.1.2303 動画の会場: 全員を数え、見える分だけ描く(
     expect(t.units()).toHaveLength(VIDEO_GRID_PAGE_SEATS);
     expect(t.title.textContent).toBe('会場参加者 150人');
     expect(t.more().hidden).toBe(false);
-    expect(t.more().textContent).toBe('続きの顔を見る（あと 90 人）');
+    expect(t.more().textContent).toBe('続きを見る（あと 90 人）');
   });
 
   it('ボタン(下まで送ったときと同じ)で 60 席ずつ足す。描いた席は作り直さない', async () => {
@@ -80,7 +80,7 @@ describe('v0.1.2303 動画の会場: 全員を数え、見える分だけ描く(
     expect(t.request).toHaveBeenCalledWith('more');
   });
 
-  it('下端まで送ると続きの顔を足す(1 回だけ・上へ戻してまた下ろしたら次)', async () => {
+  it('下端まで送ると続きの席を足す(1 回だけ・上へ戻してまた下ろしたら次)', async () => {
     const t = setup({ people: 200 });
     t.grid.sync('video');
     await flush();

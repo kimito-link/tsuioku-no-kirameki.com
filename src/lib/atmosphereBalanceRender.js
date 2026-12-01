@@ -20,6 +20,7 @@ import {
   COMMENT_TOPICS_CSS,
   commentTopicsInnerHtml,
   extractCommentTopics,
+  topicsFromAtmosphereSource,
   keywordCategoryCommentCounts,
 } from './commentTopics.js';
 
@@ -189,7 +190,7 @@ export function atmosphereCompactInnerHtml(source, opts = {}) {
     maxTexts: opts.maxTexts ?? ATMOSPHERE_LIVE_TEXT_CAP,
     includeHint: false,
   });
-  const topics = opts.topics || extractCommentTopics(source, {
+  const topics = opts.topics || topicsFromAtmosphereSource(source, {
     maxTexts: opts.maxTexts ?? ATMOSPHERE_LIVE_TEXT_CAP,
     playbackVposMs: opts.playbackVposMs,
     officialTotal: opts.officialTotal,
@@ -372,7 +373,7 @@ export function paintAtmosphereHost(host, source, opts = {}) {
       maxTexts: opts.maxTexts ?? ATMOSPHERE_LIVE_TEXT_CAP,
       includeHint: false,
     });
-    const topics = extractCommentTopics(source, {
+    const topics = topicsFromAtmosphereSource(source, {
       maxTexts: opts.maxTexts ?? ATMOSPHERE_LIVE_TEXT_CAP,
       playbackVposMs: opts.playbackVposMs,
       officialTotal: opts.officialTotal,

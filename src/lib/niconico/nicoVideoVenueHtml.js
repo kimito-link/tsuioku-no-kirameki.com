@@ -109,7 +109,7 @@ export function nicoVideoVenueInnerHtml(venue, platform = 'niconico') {
     : '';
   return (
     `<section class="nlsb-nvv" aria-label="動画の会場">` +
-    `<div class="nlsb-nvv__mood">${venue.topicsHtml || ''}<div class="nlsb-nvv__strip" aria-hidden="true">${strip}</div>` +
+    `<div class="nlsb-nvv__mood"><div class="nlsb-nvv__strip" aria-hidden="true">${strip}</div>` +
     `<div class="nlsb-nvv__mood-label"><span>会場の空気（1席＝1目盛り）</span><span class="sub">${esc(venue.mood?.summaryLabel || '')}</span></div></div>` +
     `<ul class="nlsb-nvv__seats">${seats}</ul>` +
     more +
