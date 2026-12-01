@@ -4,6 +4,7 @@
  *   まだ件数が分からないあいだは、配信 id があれば押せる(読み込み中に一度消して点滅させない)。
  * v0.1.2291: ツイキャスなどの録画も同じ。動画・録画のページ(YouTube 以外)は「カードがあり、行が1件以上」のときだけ押せる。
  *   押せない見た目も disabled だけで決める(録画の印の CSS で別に押せなくしていたのをやめた・viewerBehaviorBoardPaint.js)。
+ * v0.1.2317: YouTube の動画(ショートも)も、横の欄にコメントの行が無いうちは押せない(同じ理由の文)。
  * v0.1.2290: 「押せるか」を決めるのはここだけ。前面のページがニコ動の動画なら、その動画ID を対象にする
  *   (marketingExportLidForPanel・ボタンが開くのと同じ ID)。以前は横の欄が後から押せるようにし、
  *   描画のたびにここが liveId='' で押せないに戻して取り合っていた(ニコ動の動画でボタンが押せなかった)。
@@ -54,7 +55,9 @@ export function applyMarketingExportGate(doc, p = {}) {
   const videoService = identity && identity.service && identity.service !== 'youtube' ? String(identity.service) : '';
   const word = videoService ? videoPageWordFor(videoService) : '';
   const rs = p.commentReadState;
-  let commentCount = Number(p.displayCount) || Number(p.storageCount) || 0;
+  const rowCount = Number(p.displayCount) || Number(p.storageCount) || 0;
+  let commentCount = rowCount;
+  let ytVideoNoRows = false;
   let commentsKnown = p.commentsKnown === true || rs === 'storage_ok' || rs === 'fallback_cached' || rs === 'summary';
   // 動画のパネル(YouTube・ニコ動など)は、コメント欄をまだ読んでいないだけで記録が0件のことがある。
   //   0件と言ってよいのは、ページに出ている総数(「コメント 0 件」)が0のときだけ(プレミア公開前・コメント無効など)。
@@ -63,9 +66,12 @@ export function applyMarketingExportGate(doc, p = {}) {
     const total = facts.match(/コメント\s*([\d,]+)\s*件/);
     commentsKnown = !!total;
     if (total) commentCount = Number(total[1].replace(/,/g, '')) || 0;
+    // v0.1.2317: YouTube の動画(ショートも)で、横の欄にコメントが1件も出ていないときは押せない(押すとエラーの画面になっていた)。
+    //   TikTok・ニコ動の動画と同じ「まだ横の欄に出ていません」。ページの総数が0のときは今までどおり「0件です」
+    ytVideoNoRows = !videoService && rowCount === 0 && !(commentsKnown && commentCount === 0);
   }
-  const reason = videoService && !targetId
-    ? videoMarketingNotReadyReason(word)
+  const reason = (videoService && !targetId) || ytVideoNoRows
+    ? videoMarketingNotReadyReason(word || '動画')
     : marketingExportDisabledReason({ liveId: targetId, commentCount, commentsKnown });
   for (const id of ['devMonitorExportMarketingBtn', 'exportMarketingQuickBtn']) {
     const b = /** @type {HTMLButtonElement | null} */ (doc?.getElementById?.(id) || null);

@@ -148,6 +148,25 @@ describe('buildWatchMetaCardAudienceViewModel', () => {
     expect(vm.concurrent.estText).not.toBe('推定中');
   });
 
+  // v0.1.2317: 配信していない Twitch のチャンネルで「視聴者数 読み込み中」のまま止まっていた
+  it('配信していないチャンネル(platformFacts.offline)は「読み込み中」でなく「—」と理由', () => {
+    const vm = buildWatchMetaCardAudienceViewModel(
+      {
+        liveId: 'lv1',
+        platform: 'twitch',
+        viewerCountFromDom: null,
+        recentActiveUsers: 0,
+        officialViewerCount: null,
+        officialViewersOnly: true,
+        platformFacts: { viewers: null, offline: true }
+      },
+      { nowMs, prevForReactions: { viewerCount: null, concurrentEstimated: null } }
+    );
+    expect(vm.concurrent.estText).toBe('—');
+    expect(vm.concurrent.estTitle).toBe('いまは配信していません（視聴者数は配信中だけ出ます）');
+    expect(vm.concurrent.estText).not.toBe('読み込み中');
+  });
+
   it('YouTube で一度読めた数が次に読めないときは、最後の数と何分前かを出す', () => {
     const vm = buildWatchMetaCardAudienceViewModel(
       {

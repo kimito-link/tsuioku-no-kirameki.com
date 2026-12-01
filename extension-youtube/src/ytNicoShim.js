@@ -66,6 +66,7 @@ import {
 } from '../../src/lib/youtube/ytLiveRowOrder.js';
 import { tallySupportItems } from '../../src/lib/platform/platformMetrics.js';
 import { watchPlatformMetricChrome } from '../../src/lib/platform/platformMetricChrome.js';
+import { requestWatchFrameCapture } from '../../src/lib/platform/watchFrameCapture.js';
 import { createEventStandingController } from './ytEventStanding.js';
 import { SUB_BOARD_KEY_PREFIX, subBoardToNicoadApiValue, subBoardLaneWording, subBoardCelebrationWording } from '../../src/lib/platform/platformSubBoard.js';
 // v0.1.2250: ニコ生以外の画面では、数字の ID からニコの顔 URL を組まない(Twitch・Kick の数字 ID を 404 の白丸にしない)
@@ -654,6 +655,8 @@ export function ytSummaryToNicoSnapshot(sum, videoId, tabTitle, all, videoCardWr
       itemCount: videoCardFactCount(videoCardWrap, videoId, 'items'),
       teaBombs: videoCardFactCount(videoCardWrap, videoId, 'teaBombs'),
       platform: (vod && vod.platform) || plat?.id || 'youtube',
+      // v0.1.2317: 記録の無いチャンネル(仮のキー・まとめ無し=配信していない部屋)。待っても視聴者数は来ない(「読み込み中」で止めない)
+      ...(plat && isPlaceholderStreamKey(videoId) && !(sum && Object.keys(sum).length) ? { offline: true } : {}),
       ...(sum?.contentKind === 'video' || sum?.contentKind === 'live' || sum?.contentKind === 'live_replay'
         ? { contentKind: sum.contentKind }
         : (videoCardWrapForKey([videoCardWrap], videoId)?.card?.kind === 'video' ? { contentKind: 'video' } : {})),
@@ -1857,6 +1860,8 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
       // ニコ生版の「スクショ」= 動画の今のコマを画像にする。YouTube 版はもともと持っている YT_CAPTURE_FRAME で撮る。
       return realTabsGet(tabId).then(async (tab) => {
         const vid = streamKeyForWatchUrl(String(tab?.url || ''));
+        // v0.1.2317: YouTube 以外(Twitch・Kick・ツイキャス など)は、その視聴タブへ直接たずねる(以前はいつも「キャプチャに失敗しました」)
+        if (!isYtWatchLikeUrl(String(tab?.url || ''))) return requestWatchFrameCapture(realSendMessage, tabId, pseudoLvForVideoId(vid));
         const res = await real.runtime.sendMessage({ type: 'YT_CAPTURE_FRAME', videoId: vid });
         if (res && res.ok && typeof res.dataUrl === 'string') {
           return { ok: true, dataUrl: res.dataUrl, liveId: pseudoLvForVideoId(vid) };
@@ -2494,6 +2499,8 @@ function installPlatformMetricChromeOnce() {
       const facts = sum
         ? ytSummaryToNicoSnapshot(sum, vid, '', knownSummaries).platformFacts
         : { viewers: null, support: vid ? supportTallyByVid.get(vid) || null : null };
+      // v0.1.2317: 記録の無いチャンネル(仮のキー=配信していない部屋)は、待っても視聴者数が来ない。「読み込み中」のまま止めない印
+      if (vid && !sum && isPlaceholderStreamKey(vid)) facts.offline = true;
       // ギフト貢献度の欄に公式の順位表(トップファン・Bits/Kicks ランキング)を入れているか=見出しを「公式の〜」にする
       return { platform: id, facts, officialBoard: base ? platformOfficial : kokenIsTopFans };
     });

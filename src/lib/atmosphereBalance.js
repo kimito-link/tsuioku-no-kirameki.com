@@ -126,6 +126,142 @@ function isAnon(id, name) {
   }
 }
 
+/** v0.1.2318: 横の欄が計算した帯の結果を、レーンの鏡に載せて会場へ渡す形の版。 */
+export const ATMOSPHERE_SNAPSHOT_VERSION = 1;
+
+/**
+ * v0.1.2318: 記録したコメント(新しい順の最後 cap 件)を、帯の計算に使う軽い行にする。
+ * アイコン列の数人分ではなく記録の全体から数える(横の欄と会場で同じ数字にするため)。
+ * 本文は計算にだけ使い、帯の表示には出さない。
+ * @param {unknown} rows 記録したコメント(古い→新しい)
+ * @param {number} [cap]
+ * @returns {{ text: string, userId: string, name: string, isAnonymous?: boolean }[]}
+ */
+export function recentAtmosphereRows(rows, cap = ATMOSPHERE_LIVE_TEXT_CAP) {
+  if (!Array.isArray(rows) || rows.length === 0) return [];
+  const n = Number.isFinite(Number(cap)) && Number(cap) > 0 ? Math.floor(Number(cap)) : ATMOSPHERE_LIVE_TEXT_CAP;
+  const start = rows.length > n ? rows.length - n : 0;
+  /** @type {{ text: string, userId: string, name: string, isAnonymous?: boolean }[]} */
+  const out = [];
+  for (let i = start; i < rows.length; i += 1) {
+    const r = /** @type {any} */ (rows[i]);
+    if (!r || typeof r !== 'object') continue;
+    const text = commentTextOf(r);
+    const userId = str(r.userId ?? r.uid ?? '').trim();
+    if (!text && !userId) continue;
+    /** @type {{ text: string, userId: string, name: string, isAnonymous?: boolean }} */
+    const row = { text, userId, name: str(r.nickname ?? r.name ?? r.nameLine ?? '').replace(/\s+/g, ' ').trim() };
+    if (r.isAnonymous === true || r.isAnonymous === false) row.isAnonymous = r.isAnonymous;
+    out.push(row);
+  }
+  return out;
+}
+
+/**
+ * v0.1.2318: 計算済みの帯(本文なし・数だけ)をレーンの鏡に載せる形にする。
+ * @param {AtmosphereBalance} bal
+ * 時刻は入れない(鏡の書き込みの「同じ内容なら書かない」を効かせるため)。
+ * @param {{ liveId?: string }} [meta]
+ */
+export function atmosphereSnapshotOf(bal, meta = {}) {
+  if (!bal || !(bal.total > 0)) return null;
+  return {
+    v: ATMOSPHERE_SNAPSHOT_VERSION,
+    liveId: str(meta.liveId).trim().toLowerCase(),
+    total: bal.total,
+    classified: bal.classified,
+    bands: bal.bands.map((b) => ({ id: b.id, count: b.count })),
+    top3Share: bal.top3Share,
+    perPersonAvg: bal.perPersonAvg,
+    uniquePeople: bal.uniquePeople,
+    namedPeople: bal.namedPeople,
+    anonymousComments: bal.anonymousComments,
+    anonymousRate: bal.anonymousRate,
+    newShare: bal.newShare,
+    spreadLabel: bal.spreadLabel,
+  };
+}
+
+/**
+ * v0.1.2318: 横の欄がいま持っている記録(STORY_SOURCE_STATE)から、帯の結果を作る。新しい読み込みはしない。
+ * 記録が無い・別の配信の記録なら null(呼び出し側はこれまでどおりレーンのセルから数える)。
+ * @param {{ liveId?: unknown, storageRowsForCurrentLive?: unknown } | null | undefined} state
+ * @param {unknown} liveId
+ */
+export function liveAtmosphereSnapshotFrom(state, liveId) {
+  try {
+    const lid = str(liveId).trim().toLowerCase();
+    if (!lid || !state || str(state.liveId).trim().toLowerCase() !== lid) return null;
+    const rows = recentAtmosphereRows(state.storageRowsForCurrentLive);
+    if (!rows.length) return null;
+    return atmosphereSnapshotOf(computeAtmosphereBalance(rows, { includeHint: false }), { liveId: lid });
+  } catch {
+    return null;
+  }
+}
+
+/** @param {unknown} v */
+function finiteOrNull(v) {
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
+}
+
+/**
+ * レーンの鏡(配列で渡されることもある)に載った計算済みの帯を探して、帯の形へ戻す。無ければ null。
+ * @param {unknown} source
+ * @returns {AtmosphereBalance | null}
+ */
+export function precomputedAtmosphereIn(source) {
+  try {
+    const list = Array.isArray(source) ? source.slice(0, 4) : [source];
+    for (const item of list) {
+      const o = item && typeof item === 'object' ? /** @type {any} */ (item) : null;
+      const snap = o && o.atmosphere && typeof o.atmosphere === 'object' ? o.atmosphere : null;
+      if (!snap || snap.v !== ATMOSPHERE_SNAPSHOT_VERSION || !Array.isArray(snap.bands)) continue;
+      const total = Number(snap.total);
+      const classified = Number(snap.classified);
+      if (!(total > 0) || !Number.isFinite(classified) || classified < 0) continue;
+      /** @type {Record<string, number>} */
+      const counts = {};
+      for (const b of snap.bands) {
+        if (b && typeof b.id === 'string' && Number.isFinite(Number(b.count))) counts[b.id] = Math.max(0, Number(b.count));
+      }
+      const bands = ATMOSPHERE_BAND_IDS.map((id) => {
+        const meta = ATMOSPHERE_BANDS[id];
+        const count = counts[id] || 0;
+        return { id, label: meta.label, color: meta.color, count, ratio: classified > 0 ? count / classified : 0 };
+      }).filter((b) => !ATMOSPHERE_BANDS[b.id].optional || b.count > 0);
+      const top3Share = finiteOrNull(snap.top3Share);
+      const perPersonAvg = finiteOrNull(snap.perPersonAvg);
+      const anonymousRate = finiteOrNull(snap.anonymousRate);
+      const uniquePeople = Number(snap.uniquePeople) || 0;
+      const spreadLabel = str(snap.spreadLabel);
+      const sig = [classified, total, uniquePeople, bands.map((b) => `${b.id}:${b.count}`).join(','), spreadLabel, ''].join('|');
+      return {
+        total,
+        classified,
+        bands,
+        top3Share,
+        top3ShareText: top3Share == null ? '' : `上位3人 ${pctText(top3Share)}`,
+        perPersonAvg,
+        perPersonAvgText: perPersonAvg == null ? '' : `1人あたり ${formatAvg(perPersonAvg)}件`,
+        uniquePeople,
+        namedPeople: Number(snap.namedPeople) || 0,
+        anonymousComments: Number(snap.anonymousComments) || 0,
+        anonymousRate,
+        anonymousRateText: anonymousRate == null ? '' : `匿名 ${pctText(anonymousRate)}`,
+        newShare: finiteOrNull(snap.newShare),
+        spreadLabel,
+        hint: '',
+        privacyNote: ATMOSPHERE_PRIVACY_NOTE,
+        sig,
+      };
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 /**
  * レーンの鏡・横の欄の人ごとの行・マーケHTMLのコメント列など、形の違う入力を同じ行にそろえる。
  * @param {unknown} source
@@ -135,10 +271,10 @@ export function normalizeAtmosphereComments(source) {
   /** @type {AtmosphereComment[]} */
   const out = [];
   try {
-    const walk = (/** @type {unknown} */ input, /** @type {string} */ inheritedId, /** @type {string} */ inheritedName, /** @type {boolean | null} */ inheritedAnon, /** @type {string} */ inheritedRelation) => {
+    const walk = (/** @type {unknown} */ input, /** @type {string} */ inheritedId, /** @type {string} */ inheritedName, /** @type {boolean | null} */ inheritedAnon, /** @type {string} */ inheritedRelation, laneCell = false) => {
       if (input == null) return;
       if (Array.isArray(input)) {
-        for (const item of input) walk(item, inheritedId, inheritedName, inheritedAnon, inheritedRelation);
+        for (const item of input) walk(item, inheritedId, inheritedName, inheritedAnon, inheritedRelation, laneCell);
         return;
       }
       if (typeof input === 'string') {
@@ -153,7 +289,7 @@ export function normalizeAtmosphereComments(source) {
       // レーンの鏡(5段のセル)
       if (o.link || o.gift || o.konta || o.tanu || o.ad) {
         for (const tier of ['link', 'gift', 'ad', 'konta', 'tanu']) {
-          if (Array.isArray(o[tier])) walk(o[tier], '', '', null, '');
+          if (Array.isArray(o[tier])) walk(o[tier], '', '', null, '', true);
         }
         return;
       }
@@ -164,8 +300,9 @@ export function normalizeAtmosphereComments(source) {
         return;
       }
 
-      const userId = str(o.userId ?? o.uid ?? o.id ?? inheritedId).trim();
-      const name = str(o.name ?? o.nameLine ?? o.title ?? inheritedName).replace(/\s+/g, ' ').trim();
+      // レーンの鏡のメモリ上のセルは人の ID を entry.userId・名前を meta.nameLine に持つ(横の欄の帯が読む形)。
+      const userId = str(o.userId ?? o.uid ?? o.id ?? o.entry?.userId ?? inheritedId).trim();
+      const name = str(o.name ?? o.nameLine ?? o.meta?.nameLine ?? o.title ?? inheritedName).replace(/\s+/g, ' ').trim();
       const relation = str(o.relation ?? inheritedRelation).trim();
       const anon = o.isAnonymous === true || o.isAnonymous === false
         ? o.isAnonymous === true
@@ -185,6 +322,10 @@ export function normalizeAtmosphereComments(source) {
             for (let i = 0; i < Math.min(Math.floor(n), 40); i += 1) {
               out.push(rowOf('', userId, name, anon, relation));
             }
+          } else if (laneCell && userId) {
+            // 保存した鏡は本文が無い人も recentTexts: [] を持つ。メモリ上のセル(本文の欄が無い)と同じく、
+            // 1人分の空の行で数える(会場の帯だけ名前ありの人が消えて「匿名 100%」になっていた)。
+            out.push(rowOf('', userId, name, anon, relation));
           }
         }
         return;
@@ -230,6 +371,8 @@ function pctText(n) {
  */
 export function computeAtmosphereBalance(source, opts = {}) {
   const empty = emptyBalance();
+  const pre = precomputedAtmosphereIn(source);
+  if (pre) return pre;
   let comments;
   try {
     comments = normalizeAtmosphereComments(source);

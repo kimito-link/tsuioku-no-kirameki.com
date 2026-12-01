@@ -1592,9 +1592,9 @@ function setupVideoFrameCapture() {
     chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       if (!msg || msg.type !== 'YT_CAPTURE_FRAME_IN_PAGE') return undefined;
       try {
-        const video = /** @type {HTMLVideoElement | null} */ (
-          document.querySelector('#movie_player video.html5-main-video, video.html5-main-video, #movie_player video')
-        );
+        // v0.1.2317: ショートは前後の動画の空の video(0×0)が先に見つかることがある。映っているものを選ぶ
+        const cands = /** @type {HTMLVideoElement[]} */ ([...document.querySelectorAll('#movie_player video.html5-main-video, video.html5-main-video, #movie_player video, ytd-reel-video-renderer video')]);
+        const video = cands.find((v) => v.videoWidth > 0 && !v.paused) || cands.find((v) => v.videoWidth > 0) || cands[0] || null;
         if (!video || !video.videoWidth) {
           sendResponse({ ok: false, reason: 'no-video' });
           return undefined;

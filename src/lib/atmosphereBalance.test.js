@@ -8,10 +8,13 @@ import {
   normalizeAtmosphereComments,
 } from './atmosphereBalance.js';
 import {
+  ATMOSPHERE_COMPACT_CSS,
+  ATMOSPHERE_LIVE_PANEL_LIGHT_CLASS,
   ATMOSPHERE_SECTION_ID,
   ATMOSPHERE_TIMELINE_HEADING,
   atmosphereCompactInnerHtml,
   paintAtmosphereHost,
+  paintLiveStatCardsAtmosphere,
   sectionAtmosphereBalanceHtml,
 } from './atmosphereBalanceRender.js';
 
@@ -171,6 +174,78 @@ describe('atmosphereBalanceRender', () => {
   });
 });
 
+function liveStatCardsTree() {
+  const root = document.createElement('div');
+  root.innerHTML =
+    '<div class="nl-live-stat-cards" id="liveStatCards">' +
+    '<div class="nl-live-stat-card"><div id="liveStatComments">12</div>' +
+    '<div id="liveStatCommentsBreakdown">内訳: 通常 12</div></div>' +
+    '<div class="nl-official-nico-stats__row"></div>' +
+    '<div id="topSupportRankStrip"></div>' +
+    '<section id="northStarLanes">公式の数字</section>' +
+    '</div>';
+  document.body.appendChild(root);
+  return {
+    root,
+    cards: root.querySelector('#liveStatCards'),
+    comments: root.querySelector('#liveStatComments'),
+    breakdown: root.querySelector('#liveStatCommentsBreakdown'),
+    row: root.querySelector('.nl-official-nico-stats__row'),
+    rank: root.querySelector('#topSupportRankStrip'),
+  };
+}
+
+describe('paintLiveStatCardsAtmosphere（ライブの横の欄）', () => {
+  it('#liveStatCards が無いときは何もしない', () => {
+    expect(paintLiveStatCardsAtmosphere(document, [cheer])).toBe(false);
+    expect(document.querySelector('[data-atmosphere-host]')).toBeNull();
+  });
+
+  it('公式チップ行の直後に、明るい修飾の帯を1つ置く（順位表の後ろには置かない）', () => {
+    const tree = liveStatCardsTree();
+    expect(paintLiveStatCardsAtmosphere(document, [cheer, ask])).toBe(true);
+    const host = tree.cards.querySelector('[data-atmosphere-host]');
+    expect(host).toBeTruthy();
+    expect(host.classList.contains(ATMOSPHERE_LIVE_PANEL_LIGHT_CLASS)).toBe(true);
+    expect(host.classList.contains('nlsb-atm')).toBe(true);
+    expect(host.previousElementSibling).toBe(tree.row);
+    expect(host.nextElementSibling).toBe(tree.rank);
+    expect(tree.cards.contains(host)).toBe(true);
+    expect(host.textContent).toContain('場の空気');
+    expect(host.hidden).toBe(false);
+    tree.root.remove();
+  });
+
+  it('本文が無いときは隠し、同じ内容ならカードも帯も書き直さない', () => {
+    const tree = liveStatCardsTree();
+    expect(paintLiveStatCardsAtmosphere(document, [])).toBe(true);
+    const host = tree.cards.querySelector('[data-atmosphere-host]');
+    expect(host.hidden).toBe(true);
+    const commentNode = tree.comments;
+    const breakdownNode = tree.breakdown;
+    const commentText = commentNode.textContent;
+    const breakdownText = breakdownNode.textContent;
+    expect(paintLiveStatCardsAtmosphere(document, [])).toBe(false);
+    expect(tree.comments).toBe(commentNode);
+    expect(tree.breakdown).toBe(breakdownNode);
+    expect(tree.comments.textContent).toBe(commentText);
+    expect(tree.breakdown.textContent).toBe(breakdownText);
+    expect(paintLiveStatCardsAtmosphere(document, [cheer, ask])).toBe(true);
+    expect(host.hidden).toBe(false);
+    expect(tree.comments).toBe(commentNode);
+    expect(tree.breakdown).toBe(breakdownNode);
+    tree.root.remove();
+  });
+
+  it('明るい修飾の CSS は足すが、会場用の暗色ルールは残す', () => {
+    expect(ATMOSPHERE_COMPACT_CSS).toContain('.nlsb-atm--light');
+    expect(ATMOSPHERE_COMPACT_CSS).toContain('.nl-live-stat-cards > .nlsb-atm { grid-column: 1 / -1; }');
+    const venueColor = ATMOSPHERE_COMPACT_CSS.split('.nlsb-atm--light')[0];
+    expect(venueColor).toContain('background: rgba(20, 29, 42, 0.72)');
+    expect(venueColor).toContain('color: #ffe3a3');
+  });
+});
+
 
 describe('computeAtmosphereTimeline', () => {
   const minute = 60 * 1000;
@@ -291,5 +366,22 @@ describe('atmosphere timeline in report html', () => {
     expect(plain).toContain('場の空気バランス');
     expect(plain).not.toContain('data-atmosphere-timeline');
     expect(plain).not.toContain(ATMOSPHERE_TIMELINE_HEADING);
+  });
+});
+
+describe('レーンの鏡のメモリ上のセル(entry.userId)も人として数える', () => {
+  it('横の欄の帯(publishLaneMirror の buckets)と会場の帯(保存した鏡)が同じ読みになる', () => {
+    const mem = { link: [
+      { title: '@エネ（UCa）', meta: { nameLine: '@エネ' }, entry: { userId: 'UCaaaaaaaaaaaaaaaaaaaaaa' }, recentTexts: ['こんにちは', 'すごい', 'いいね'] },
+      { title: '@ラス（UCb）', meta: { nameLine: '@ラス' }, entry: { userId: 'UCbbbbbbbbbbbbbbbbbbbbbb' }, recentTexts: ['なるほど', 'へえ'] },
+    ] };
+    const ser = { link: [
+      { title: '@エネ（UCa）', nameLine: '@エネ', userId: 'UCaaaaaaaaaaaaaaaaaaaaaa', recentTexts: ['こんにちは', 'すごい', 'いいね'] },
+      { title: '@ラス（UCb）', nameLine: '@ラス', userId: 'UCbbbbbbbbbbbbbbbbbbbbbb', recentTexts: ['なるほど', 'へえ'] },
+    ] };
+    const a = computeAtmosphereBalance(mem, {});
+    const b = computeAtmosphereBalance(ser, {});
+    expect(atmosphereSummaryLine(a)).toBe(atmosphereSummaryLine(b));
+    expect(atmosphereSummaryLine(a)).not.toContain('匿名 100%');
   });
 });
