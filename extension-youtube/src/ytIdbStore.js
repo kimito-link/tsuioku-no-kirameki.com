@@ -489,3 +489,73 @@ export async function getYtCommentsByPks(pks) {
     tx.onerror = () => reject(tx.error || new Error('idb_get_failed'));
   });
 }
+
+/**
+ * v0.1.2310: 鍵の頭(例 'vc:' = 動画・録画のマーケHTML の控え・videoCommentArchive.js)が同じ記録を、鍵ごとに数える。
+ *   withLastAt のときだけ中身を読み、鍵ごとの「最後に控えた時刻」(行の archivedAt の最大)も返す(消す順を決めるとき・上限を超えたときだけ)。
+ *   ライブの記録の鍵(動画 ID・tw: などの印)は範囲に入らない。
+ * @param {string} prefix
+ * @param {{ withLastAt?: boolean }} [opts]
+ * @returns {Promise<{ counts: Record<string, number>, lastAt: Record<string, number> }>}
+ */
+export async function scanYtCommentsByVideoIdPrefix(prefix, opts = {}) {
+  const pre = String(prefix || '');
+  /** @type {Record<string, number>} */
+  const counts = {};
+  /** @type {Record<string, number>} */
+  const lastAt = {};
+  if (!pre) return { counts, lastAt };
+  const db = await openYtCommentsDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([STORE_COMMENTS], 'readonly');
+    const idx = tx.objectStore(STORE_COMMENTS).index(INDEX_BY_VIDEO_ID);
+    const range = IDBKeyRange.bound(pre, `${pre}\uffff`);
+    const req = opts.withLastAt ? idx.openCursor(range) : idx.openKeyCursor(range);
+    req.onsuccess = () => {
+      const cur = req.result;
+      if (!cur) return;
+      const k = String(cur.key || '');
+      counts[k] = (counts[k] || 0) + 1;
+      if (opts.withLastAt) {
+        const at = Number(cur.value?.archivedAt || 0);
+        if (at > (lastAt[k] || 0)) lastAt[k] = at;
+      }
+      cur.continue();
+    };
+    req.onerror = () => reject(req.error || new Error('idb_cursor_failed'));
+    tx.oncomplete = () => resolve({ counts, lastAt });
+    tx.onerror = () => reject(tx.error || new Error('idb_cursor_failed'));
+  });
+}
+
+/**
+ * v0.1.2310: その鍵の記録を、記録の時刻の古いものから limit 件消す(limit を省くと全部)。消した件数を返す。
+ *   動画・録画のマーケHTML の控えが上限を超えたときだけ使う(ライブの記録には使わない)。
+ * @param {string} videoId
+ * @param {number} [limit]
+ * @returns {Promise<number>}
+ */
+export async function deleteOldestYtCommentsOfVideo(videoId, limit = Number.POSITIVE_INFINITY) {
+  const vid = String(videoId || '').trim();
+  const max = Number(limit);
+  if (!vid || !(max > 0)) return 0;
+  const db = await openYtCommentsDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([STORE_COMMENTS], 'readwrite');
+    const store = tx.objectStore(STORE_COMMENTS);
+    let removed = 0;
+    const req = store.indexNames.contains(INDEX_BY_VIDEO_ID_RECORDED_AT)
+      ? store.index(INDEX_BY_VIDEO_ID_RECORDED_AT).openCursor(IDBKeyRange.bound([vid, -Infinity], [vid, Infinity]))
+      : store.index(INDEX_BY_VIDEO_ID).openCursor(IDBKeyRange.only(vid));
+    req.onsuccess = () => {
+      const cur = req.result;
+      if (!cur || removed >= max) return;
+      cur.delete();
+      removed += 1;
+      cur.continue();
+    };
+    req.onerror = () => reject(req.error || new Error('idb_cursor_failed'));
+    tx.oncomplete = () => resolve(removed);
+    tx.onerror = () => reject(tx.error || new Error('idb_delete_failed'));
+  });
+}

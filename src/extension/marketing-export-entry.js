@@ -84,7 +84,8 @@ import { anonymousIdenticonDataUrl } from '../lib/anonymousIdenticon.js';
 import { exportWaitLinesForKind, resolveHtmlReportBuildTimeoutMs } from '../lib/exportWaitNarration.js';
 import { EXPORT_COMMENT_READ_TIMEOUT_MS, readCommentsForExport } from '../lib/readAllCommentsForLive.js';
 import { isYtPseudoLvShape } from '../lib/youtube/ytPseudoLv.js';
-import { readStoredExportComments } from '../lib/youtube/exportStoredComments.js';
+import { readStoredExportComments, exportCommentsFromStoredRows } from '../lib/youtube/exportStoredComments.js';
+import { videoArchiveKey, mergeArchivedExportComments } from '../lib/videoWatch/videoCommentArchive.js';
 import { mergeYtThreadsOntoComments } from '../lib/youtube/ytVideoCommentThreadSnapshot.js';
 import { youtubeTabMatchesVideo } from '../lib/youtube/youtubeExportTabMatch.js';
 import { MARKETING_EXPORT_STATE_PARAM, withMarketingExportState } from '../lib/marketingExportTabState.js';
@@ -673,6 +674,27 @@ async function readYoutubePageExportSnapshot(snapshot, liveId) {
   }
 }
 
+/**
+ * v0.1.2310: 動画・録画は、記録の箱に控えた全部のコメント(最大 20,000 件・videoCommentArchive.js)を background から読む。
+ *   動画の ID でないとき・控えが無い・届かないときは [](今までどおりカードの行で作る)。
+ * @param {string} lid
+ */
+async function readArchivedVideoExportComments(lid) {
+  if (!videoArchiveKey(lid) || typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) return [];
+  try {
+    const res = /** @type {{ items?: unknown }} */ (await withTimeout(
+      // 名前は YT_ で始める: yt-marketing-export.html の仕切り(ytMergedIsolation)は NLS_ の頼みを捨てる
+      chrome.runtime.sendMessage({ type: 'YT_VIDEO_COMMENT_ARCHIVE_GET', liveId: lid }),
+      8_000,
+      'video_archive_timeout'
+    ));
+    const items = res && Array.isArray(res.items) ? res.items : [];
+    return items.length ? await exportCommentsFromStoredRows(items, lid) : [];
+  } catch {
+    return [];
+  }
+}
+
 /** @param {string} lid */
 async function runExport(lid) {
   if (!lid) {
@@ -741,6 +763,11 @@ async function runExport(lid) {
     if (videoCardWrap && (!Array.isArray(commentsRaw) || commentsRaw.length === 0)) {
       const fromCard = videoCardExportComments(videoCardWrap, lid);
       if (fromCard.length) commentsRaw = fromCard;
+    }
+    // v0.1.2310: 動画・録画は、控えた全部のコメントを足す(カードの行は 200 件まで)。同じコメントは1つ
+    const archivedVideoComments = await readArchivedVideoExportComments(lid);
+    if (archivedVideoComments.length) {
+      commentsRaw = mergeArchivedExportComments(Array.isArray(commentsRaw) ? commentsRaw : [], archivedVideoComments);
     }
     if (!Array.isArray(commentsRaw)) {
       commentsRaw = await withTimeout(
