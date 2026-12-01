@@ -4,7 +4,7 @@
  */
 import { paintStoryUserLaneDomFilled } from './story/renderStoryUserLaneDom.js';
 import { createVenueStatStrip } from '../lib/venueStatStrip.js';
-import { ensureAtmosphereCompactStyle, ensureAtmosphereHost, paintAtmosphereHost } from '../lib/atmosphereBalanceRender.js';
+import { ATMOSPHERE_LIVE_PANEL_LIGHT_CLASS, ensureAtmosphereCompactStyle, ensureAtmosphereHost, paintAtmosphereHost } from '../lib/atmosphereBalanceRender.js';
 import { VIEWER_BEHAVIOR_FALLBACK_AVATAR, compareVideoPageAge, resolveViewerBehaviorAvatarUrl, viewerBehaviorGiftBadge, viewerRelationLabel } from '../lib/viewerBehavior.js';
 import { createSupportAvatarLoadGuard } from '../lib/supportGrowthAvatarLoad.js';
 import { avatarFallbackFaceForUrl, isSiteDefaultSilhouetteUrl } from '../lib/avatarFallbackFromUrl.js';
@@ -298,6 +298,9 @@ export function hydrateViewerBehaviorLiveLayout(host, board, opts = {}) {
   } else {
     ensureAtmosphereCompactStyle(doc);
     const atm = ensureAtmosphereHost(host, doc);
+    if (atm && !atm.classList.contains(ATMOSPHERE_LIVE_PANEL_LIGHT_CLASS)) {
+      atm.classList.add(ATMOSPHERE_LIVE_PANEL_LIGHT_CLASS);
+    }
     paintAtmosphereHost(atm, board);
   }
   const els = createViewerBehaviorLiveLaneEls(doc);

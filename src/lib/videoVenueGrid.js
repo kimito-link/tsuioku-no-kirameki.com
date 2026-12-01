@@ -4,6 +4,7 @@
 import { compareVideoRows } from './viewerBehavior.js';
 import { commentSentiment } from './commentSentiment.js';
 import { classifyCommentEmotion, summarizeVenueMood } from './commentEmotionHeatmap.js';
+import { commentTopicsInnerHtml, extractCommentTopics } from './commentTopics.js';
 import { parseLikeText } from './likeText.js';
 import { commentMetaLineOf } from './commentMetaLine.js';
 
@@ -84,7 +85,7 @@ export function videoSeatEligibleAuthorCount(rows) {
  *   recentMetas: string[],
  * }} VideoGridSeat
  * @typedef {{ band: number, hint: string, seats: VideoGridSeat[] }} VideoGridBand
- * @typedef {{ bands: VideoGridBand[], seatCount: number, legend: string, sig: string, mood: import('./commentEmotionHeatmap.js').VenueMoodSummary, moodColors: string[] }} VideoGridModel
+ * @typedef {{ bands: VideoGridBand[], seatCount: number, legend: string, sig: string, mood: import('./commentEmotionHeatmap.js').VenueMoodSummary, moodColors: string[], topicsHtml: string, topicsSig: string }} VideoGridModel
  */
 
 /**
@@ -233,8 +234,31 @@ export function buildVideoVenueGridModel(board, opts = {}) {
   const emotions = bands.flatMap((b) => b.seats.map((s) => s.emotion));
   const mood = summarizeVenueMood(emotions);
   const moodColors = emotions.map((e) => e.color);
-  const sig = JSON.stringify(bands.map((b) => ({ ...b, seats: b.seats.map((x) => ({ ...x, lastAt: Math.floor(x.lastAt / 3600000) })) })));
-  return { bands, seatCount, legend: VIDEO_GRID_LEGEND, sig, mood, moodColors };
+  const topicSource = [];
+  for (const r of all) {
+    const comments = Array.isArray(r?.comments) ? r.comments : [];
+    for (const c of comments) {
+      const text = String(c?.text || '').replace(/\s+/g, ' ').trim();
+      if (!text) continue;
+      topicSource.push({
+        text,
+        userId: String(r.id || c.userId || '').trim(),
+        name: String(r.name || c.name || '').trim(),
+        vposMs: c.vposMs,
+        postedAtMs: c.postedAtMs,
+      });
+    }
+  }
+  const topics = extractCommentTopics(topicSource, {
+    playbackVposMs: Number(board.playbackVposMs) > 0 ? Number(board.playbackVposMs) : undefined,
+  });
+  const topicsHtml = commentTopicsInnerHtml(topics, { theme: 'dark' });
+  const sig = JSON.stringify({
+    seats: bands.map((b) => ({ ...b, seats: b.seats.map((x) => ({ ...x, lastAt: Math.floor(x.lastAt / 3600000) })) })),
+    topics: topics.sig,
+    mood: mood.summaryLabel,
+  });
+  return { bands, seatCount, legend: VIDEO_GRID_LEGEND, sig, mood, moodColors, topicsHtml, topicsSig: topics.sig };
 }
 
 // id の比べ方: 大文字小文字・先頭のアットマーク・サービスの印(tw: など)の違いは同じ id とみる。名前は使わない

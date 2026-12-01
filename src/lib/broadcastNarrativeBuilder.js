@@ -53,7 +53,7 @@ const PHASE_LABELS = /** @type {const} */ ({
   whole: '全体'
 });
 
-const REACTION_TOKENS = [
+export const REACTION_TOKENS = [
   '888',
   '8888',
   '草',
@@ -79,7 +79,7 @@ const REACTION_TOKENS = [
   'えらい'
 ];
 
-const STOPWORDS = new Set([
+export const STOPWORDS = new Set([
   'これ',
   'それ',
   'あれ',
@@ -126,7 +126,7 @@ function cleanText(value) {
  * @param {string} text
  * @returns {string[]}
  */
-function tokenizeComment(text) {
+export function tokenizeComment(text) {
   const src = cleanText(text).replace(/https?:\/\/\S+/gi, ' ');
   if (!src) return [];
 

@@ -1,0 +1,205 @@
+import { describe, expect, it } from 'vitest';
+import {
+  COMMENT_TOPICS_EMPTY_TITLE,
+  extractCommentTopics,
+  isBlockedTopicWord,
+  keywordCategoryCommentCounts,
+  tokensForTopic,
+  commentTopicsInnerHtml,
+} from './commentTopics.js';
+import { pickMoodVerdict } from './commentEmotionHeatmap.js';
+
+/** @param {string} text @param {string} userId @param {string} [name] */
+function c(text, userId, name = '') {
+  return { text, userId, name: name || userId };
+}
+
+describe('pickMoodVerdict', () => {
+  it('0件はまだコメントなし', () => {
+    expect(pickMoodVerdict({ total: 0, harshCount: 0, warmCount: 0, askCount: 0, sadCount: 0 })).toBe('まだコメントなし');
+  });
+  it('4件未満は落ち着いている（1件のきついで揺らさない）', () => {
+    expect(pickMoodVerdict({ total: 3, harshCount: 1, warmCount: 0, askCount: 0, sadCount: 0 })).toBe('落ち着いている');
+  });
+  it('きつい25%以上は気になる声が多め', () => {
+    expect(pickMoodVerdict({ total: 8, harshCount: 2, warmCount: 1, askCount: 0, sadCount: 0 })).toBe('気になる声が多め');
+  });
+  it('きついが少数なら前向きが多めを優先する（きつい声ありは出さない）', () => {
+    expect(pickMoodVerdict({ total: 140, harshCount: 4, warmCount: 87, askCount: 6, sadCount: 5 })).toBe('前向きが多め');
+  });
+  it('質問が多め', () => {
+    expect(pickMoodVerdict({ total: 10, harshCount: 0, warmCount: 2, askCount: 3, sadCount: 0 })).toBe('質問が多め');
+  });
+  it('それ以外は落ち着いている', () => {
+    expect(pickMoodVerdict({ total: 10, harshCount: 0, warmCount: 3, askCount: 1, sadCount: 1 })).toBe('落ち着いている');
+  });
+});
+
+describe('isBlockedTopicWord / tokensForTopic', () => {
+  it('機能語・反応・数字・繰り返しを除く', () => {
+    expect(isBlockedTopicWord('です')).toBe(true);
+    expect(isBlockedTopicWord('これ')).toBe(true);
+    expect(isBlockedTopicWord('草')).toBe(true);
+    expect(isBlockedTopicWord('888')).toBe(true);
+    expect(isBlockedTopicWord('wwww')).toBe(true);
+    expect(isBlockedTopicWord('12')).toBe(true);
+    expect(isBlockedTopicWord('あああ')).toBe(true);
+    expect(isBlockedTopicWord('最悪')).toBe(true);
+    expect(isBlockedTopicWord('消えろ')).toBe(true);
+    expect(isBlockedTopicWord('歌うまい')).toBe(false);
+    expect(isBlockedTopicWord('懐かしい')).toBe(false);
+  });
+  it('既存の分かち書きで語を出せる', () => {
+    const toks = tokensForTopic('歌がうまい、本当に懐かしい');
+    expect(toks.some((t) => t.includes('懐かし') || t === '懐かしい')).toBe(true);
+  });
+});
+
+describe('extractCommentTopics', () => {
+  it('4件未満は出さない', () => {
+    const r = extractCommentTopics([
+      c('歌うまい', 'a'),
+      c('歌うまい', 'b'),
+      c('懐かしい', 'c'),
+    ]);
+    expect(r.status).toBe('few');
+    expect(r.topics).toEqual([]);
+    expect(r.emptyTitle).toBe(COMMENT_TOPICS_EMPTY_TITLE);
+  });
+
+  it('2人以上が使った話題を2〜3語出す', () => {
+    const rows = [
+      c('歌うまいですね', 'a', '花子'),
+      c('本当に歌うまい', 'b', '太郎'),
+      c('懐かしい曲', 'c', '次郎'),
+      c('懐かしい', 'd', '三郎'),
+      c('神曲すぎる', 'e', '四郎'),
+      c('これは神曲', 'f', '五郎'),
+      c('草', 'g', '六郎'),
+      c('888', 'h', '七郎'),
+    ];
+    const r = extractCommentTopics(rows);
+    expect(r.status).toBe('ready');
+    expect(r.topics.length).toBeGreaterThanOrEqual(2);
+    expect(r.topics.length).toBeLessThanOrEqual(3);
+    const words = r.topics.map((t) => t.word);
+    expect(words.some((w) => w.includes('歌') || w.includes('うま'))).toBe(true);
+    expect(words).not.toContain('草');
+    expect(words).not.toContain('888');
+    expect(r.honest).toContain('読み込んだ');
+    expect(r.honest).toContain('8 件');
+  });
+
+  it('1人が連投しただけの語は採用しない', () => {
+    const rows = [
+      c('特異な造語zzz', 'only'),
+      c('特異な造語zzz', 'only'),
+      c('特異な造語zzz', 'only'),
+      c('特異な造語zzz', 'only'),
+      c('歌うまい', 'a'),
+      c('歌うまい', 'b'),
+      c('懐かしい', 'c'),
+      c('懐かしい', 'd'),
+    ];
+    const r = extractCommentTopics(rows);
+    expect(r.status).toBe('ready');
+    expect(r.topics.every((t) => t.people >= 2)).toBe(true);
+    expect(r.topics.some((t) => t.word.includes('zzz'))).toBe(false);
+  });
+
+  it('表示名や @ハンドルは話題にしない', () => {
+    const rows = [
+      c('りんくさんおめでとう', '1', 'りんく'),
+      c('りんく最高', '2', '花子'),
+      c('@hanako 見て', '3', '太郎'),
+      c('hanako きた', '4', '次郎'),
+      c('歌うまい', '5', 'A'),
+      c('歌うまい', '6', 'B'),
+      c('懐かしい', '7', 'C'),
+      c('懐かしい', '8', 'D'),
+    ];
+    const r = extractCommentTopics(rows);
+    const words = r.topics.map((t) => t.word);
+    expect(words).not.toContain('りんく');
+    expect(words).not.toContain('hanako');
+  });
+
+  it('きつい言葉は見出しにしない', () => {
+    const rows = [
+      c('消えろ', 'a'),
+      c('消えろ', 'b'),
+      c('最悪だ', 'c'),
+      c('最悪だ', 'd'),
+      c('歌うまい', 'e'),
+      c('歌うまい', 'f'),
+      c('懐かしい', 'g'),
+      c('懐かしい', 'h'),
+    ];
+    const r = extractCommentTopics(rows);
+    const words = r.topics.map((t) => t.word).join(' ');
+    expect(words).not.toMatch(/消えろ|最悪/);
+  });
+
+  it('条件を満たす語が1つだけなら出さない', () => {
+    const rows = [
+      c('歌うまい', 'a'),
+      c('歌うまい', 'b'),
+      c('こんにちは', 'c'),
+      c('ありがとう', 'd'),
+    ];
+    const r = extractCommentTopics(rows);
+    expect(r.status).toBe('few');
+  });
+
+  it('同じ署名なら同じ結果（再計算しても安定）', () => {
+    const rows = [
+      c('歌うまい', 'a'), c('歌うまい', 'b'),
+      c('懐かしい', 'c'), c('懐かしい', 'd'),
+      c('神曲', 'e'), c('神曲', 'f'),
+    ];
+    const a = extractCommentTopics(rows);
+    const b = extractCommentTopics(rows);
+    expect(a.sig).toBe(b.sig);
+    expect(a.topics.map((t) => t.word)).toEqual(b.topics.map((t) => t.word));
+  });
+
+  it('再生位置の近くに十分なコメントがあれば窓を使う', () => {
+    const rows = [
+      { text: '遠い話ああ', userId: 'a', name: 'a', vposMs: 1000 },
+      { text: '遠い話ああ', userId: 'b', name: 'b', vposMs: 1000 },
+      { text: 'いまの歌', userId: 'c', name: 'c', vposMs: 300000 },
+      { text: 'いまの歌', userId: 'd', name: 'd', vposMs: 301000 },
+      { text: 'サビうまい', userId: 'e', name: 'e', vposMs: 302000 },
+      { text: 'サビうまい', userId: 'f', name: 'f', vposMs: 303000 },
+    ];
+    const r = extractCommentTopics(rows, { playbackVposMs: 300000 });
+    expect(r.usedPlaybackWindow).toBe(true);
+    expect(r.honest).toContain('再生位置');
+    const words = r.topics.map((t) => t.word).join(' ');
+    expect(words).not.toMatch(/遠い/);
+  });
+});
+
+describe('keywordCategoryCommentCounts', () => {
+  it('ヒット数ではなくコメント件数で数える', () => {
+    const rows = [
+      c('ありがとう好き推し', 'a'), // cheer, one comment
+      c('草おもしろい', 'b'),
+      c('なぜ？', 'c'),
+      c('ふつうの感想です', 'd'),
+    ];
+    const bars = keywordCategoryCommentCounts(rows);
+    const cheer = bars.find((b) => b.id === 'cheer');
+    expect(cheer && cheer.comments).toBe(1);
+    expect(bars.some((b) => b.id === 'plain')).toBe(false);
+  });
+});
+
+describe('commentTopicsInnerHtml', () => {
+  it('少ないときは案内だけ（本文は出さない）', () => {
+    const html = commentTopicsInnerHtml(extractCommentTopics([c('hi', 'a')]));
+    expect(html).toContain('まだ話題が見えません');
+    expect(html).toContain('data-topics="few"');
+    expect(html).not.toContain('hi');
+  });
+});

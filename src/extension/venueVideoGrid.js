@@ -6,6 +6,7 @@
 //   ★新しいタイマー・Observer・通信は作らない。ライブの会場(getVideoBoard を渡さない・種類が live)は何も変えない。
 import { buildVideoVenueGridModel, pickVideoGridJumpTarget, isVideoSeatEligibleAuthor, VIDEO_GRID_LEGEND, videoGridEmptyHint } from '../lib/videoVenueGrid.js';
 import { videoCommentFeedMore, videoCommentFeedBarHtml, VIDEO_COMMENT_FEED_BAR_CSS } from '../lib/videoWatch/videoCommentFeedBar.js';
+import { COMMENT_TOPICS_CSS } from '../lib/commentTopics.js';
 import { setHiddenIfChanged, setTextIfChanged, setAttrIfChanged } from '../lib/domWriteIfChanged.js';
 import { isSafeForeignProfileUrl } from '../lib/personDisplayResolver.js';
 import { isVideoVenueContentKind } from '../lib/videoWatch/videoVenueKind.js';
@@ -163,7 +164,8 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
     margin: 8px auto;
   }
   .nlsb-vgrid .nlsb-vgrid-more[hidden] { display: none; }
-` + VIDEO_COMMENT_FEED_BAR_CSS;
+  .nlsb-vgrid .nlsb-vgrid-mood .nlsb-topics{margin:0 0 4px;padding:0;border:0;background:transparent;border-radius:0}
+` + VIDEO_COMMENT_FEED_BAR_CSS + COMMENT_TOPICS_CSS;
 
 /** v0.1.2303: 動画の席は最初にこの数だけ描き、下まで送ったら同じ数ずつ足す(1万人いても一度に描かない) */
 export const VIDEO_GRID_PAGE_SEATS = 60;
@@ -460,7 +462,14 @@ export function createVenueVideoGrid(deps) {
       sub.className = 'sub';
       sub.textContent = model.mood && model.mood.summaryLabel ? String(model.mood.summaryLabel) : '';
       lab.append(main, sub);
-      videoGridMood.replaceChildren(strip, lab);
+      const kids = [];
+      if (model.topicsHtml) {
+        const wrap = document.createElement('div');
+        wrap.innerHTML = String(model.topicsHtml);
+        kids.push(...wrap.children);
+      }
+      kids.push(strip, lab);
+      videoGridMood.replaceChildren(...kids);
       videoGridMood.hidden = false;
     } else {
       videoGridMood.replaceChildren();

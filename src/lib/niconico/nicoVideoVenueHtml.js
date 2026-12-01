@@ -13,6 +13,7 @@
 import { buildVideoVenueGridModel, videoSeatEligibleAuthorCount, VIDEO_GRID_LEGEND } from '../videoVenueGrid.js';
 import { resolveViewerBehaviorAvatarUrl } from '../viewerBehavior.js';
 import { isSafeForeignProfileUrl } from '../personDisplayResolver.js';
+import { COMMENT_TOPICS_CSS } from '../commentTopics.js';
 
 /** 横の欄は狭いので、席は一度にこの数だけ描く。続きはボタンで同じ数ずつ足す(全員を一度に DOM にしない) */
 export const NICO_VIDEO_VENUE_SEATS_SHOWN = 24;
@@ -46,7 +47,7 @@ function seatProfileHref(s, platform) {
  * 動画のボードから、横の欄に出す会場の形(描く席だけ)と、計器に渡す「出ている数」。
  * @param {any} board buildViewerBehaviorBoard の結果(contentKind:'video')
  * @param {{ maxShown?: number }} [opts]
- * @returns {{ seats: any[], seatCount: number, hiddenCount: number, mood: any, moodColors: string[], sentiments: { positive: number, neutral: number, negative: number, summaryLabel: string, colors: string[] } } | null}
+ * @returns {{ seats: any[], seatCount: number, hiddenCount: number, mood: any, moodColors: string[], topicsHtml: string, sentiments: { positive: number, neutral: number, negative: number, summaryLabel: string, colors: string[] } } | null}
  */
 export function buildNicoVideoVenue(board, opts = {}) {
   // v0.1.2308: 「ほか N 人」で切らない。描く席だけ作る(開いたときに全員を DOM にしない)。残りは hiddenCount
@@ -64,6 +65,7 @@ export function buildNicoVideoVenue(board, opts = {}) {
     hiddenCount: Math.max(0, eligible - seats.length),
     mood: model.mood,
     moodColors: colors,
+    topicsHtml: model.topicsHtml || '',
     sentiments: { ...counts, summaryLabel: String(model.mood?.summaryLabel || ''), colors },
   };
 }
@@ -107,7 +109,7 @@ export function nicoVideoVenueInnerHtml(venue, platform = 'niconico') {
     : '';
   return (
     `<section class="nlsb-nvv" aria-label="動画の会場">` +
-    `<div class="nlsb-nvv__mood"><div class="nlsb-nvv__strip" aria-hidden="true">${strip}</div>` +
+    `<div class="nlsb-nvv__mood">${venue.topicsHtml || ''}<div class="nlsb-nvv__strip" aria-hidden="true">${strip}</div>` +
     `<div class="nlsb-nvv__mood-label"><span>会場の空気（1席＝1目盛り）</span><span class="sub">${esc(venue.mood?.summaryLabel || '')}</span></div></div>` +
     `<ul class="nlsb-nvv__seats">${seats}</ul>` +
     more +
@@ -120,6 +122,7 @@ export function nicoVideoVenueInnerHtml(venue, platform = 'niconico') {
 export const NICO_VIDEO_VENUE_CSS = `
 .nlsb-nvv{margin:8px 0;padding:8px;border-radius:10px;background:#141d2a;color:#f4f1ea}
 .nlsb-nvv__mood{display:flex;flex-direction:column;gap:4px;margin-bottom:6px}
+.nlsb-nvv__mood .nlsb-topics{margin:0 0 4px;padding:0;border:0;background:transparent;border-radius:0}
 .nlsb-nvv__strip{display:flex;gap:2px;height:8px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.12)}
 .nlsb-nvv__mood-label{display:flex;justify-content:space-between;gap:8px;color:#ffd88a;font-size:10px;font-weight:700}
 .nlsb-nvv__mood-label .sub{color:#ffe7b0}
@@ -143,4 +146,4 @@ export const NICO_VIDEO_VENUE_CSS = `
 .nlsb-related__thumb{flex:none;border-radius:4px;object-fit:cover}
 .nlsb-related__title{font-weight:600;line-height:1.3}
 .nlsb-related__ch,.nlsb-related__meta{opacity:.75}
-`;
+` + COMMENT_TOPICS_CSS;
