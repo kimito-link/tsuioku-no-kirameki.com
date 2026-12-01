@@ -301,7 +301,8 @@ export function hydrateViewerBehaviorLiveLayout(host, board, opts = {}) {
     if (atm && !atm.classList.contains(ATMOSPHERE_LIVE_PANEL_LIGHT_CLASS)) {
       atm.classList.add(ATMOSPHERE_LIVE_PANEL_LIGHT_CLASS);
     }
-    paintAtmosphereHost(atm, board);
+    const vpos = Number(/** @type {any} */ (board).playbackVposMs);
+    paintAtmosphereHost(atm, board, { playbackVposMs: vpos > 0 ? vpos : undefined });
   }
   const els = createViewerBehaviorLiveLaneEls(doc);
   laneHost.replaceChildren(els.stack);

@@ -301,6 +301,21 @@ export function topicNameHintsFrom(source) {
 }
 
 /**
+ * @param {unknown} source
+ * @returns {number | undefined}
+ */
+function playbackVposFromSource(source) {
+  const list = Array.isArray(source) ? source.slice(0, 6) : [source];
+  for (const item of list) {
+    if (!item || typeof item !== 'object') continue;
+    const o = /** @type {any} */ (item);
+    const v = Number(o.playbackVposMs ?? o.board?.playbackVposMs);
+    if (v > 0) return v;
+  }
+  return undefined;
+}
+
+/**
  * 話題用に読む本文を、末尾の上限までに抑える（全部を歩かない）。
  * @param {unknown} source
  * @param {number} maxTexts
@@ -322,6 +337,37 @@ function capTopicSource(source, maxTexts) {
     return { ...o, storageRowsForCurrentLive: o.storageRowsForCurrentLive.slice(-cap) };
   }
   return source;
+}
+
+/**
+ * 話題の採用窓より前に出た人の名前も除外する（本文の分かち書きはしない）。
+ * @param {unknown} source
+ * @param {Set<string>} into
+ * @param {number} [depth]
+ */
+function harvestNamesFromSource(source, into, depth = 0) {
+  if (source == null || depth > 4) return;
+  if (Array.isArray(source)) {
+    const start = source.length > 2000 ? source.length - 2000 : 0;
+    for (let i = start; i < source.length; i += 1) harvestNamesFromSource(source[i], into, depth + 1);
+    return;
+  }
+  if (typeof source !== 'object') return;
+  const o = /** @type {any} */ (source);
+  const name = str(o.name ?? o.nickname ?? o.nameLine ?? o.meta?.nameLine ?? '').replace(/\s+/g, ' ').trim();
+  if (name) {
+    for (const n of nameExcludes(name)) into.add(n);
+  }
+  const handle = str(o.userId ?? o.uid ?? o.login ?? o.entry?.userId ?? '').trim().replace(/^[a-z]{2,3}:/i, '').replace(/^[@＠]/, '');
+  if (handle.length >= 2) into.add(fold(handle));
+  if (Array.isArray(o.rows)) harvestNamesFromSource(o.rows, into, depth + 1);
+  else if (Array.isArray(o.comments)) harvestNamesFromSource(o.comments, into, depth + 1);
+  else if (Array.isArray(o.storageRowsForCurrentLive)) harvestNamesFromSource(o.storageRowsForCurrentLive, into, depth + 1);
+  else if (o.link || o.gift || o.konta || o.tanu || o.ad) {
+    for (const tier of ['link', 'gift', 'ad', 'konta', 'tanu']) {
+      if (Array.isArray(o[tier])) harvestNamesFromSource(o[tier], into, depth + 1);
+    }
+  }
 }
 
 /** @param {string} text @param {Set<string>} into */
@@ -373,8 +419,12 @@ export function extractCommentTopics(source, opts = {}) {
     rows = [];
   }
 
+  /** @type {number | undefined} */
+  const vposOpt = Number(opts.playbackVposMs) > 0
+    ? Number(opts.playbackVposMs)
+    : playbackVposFromSource(source);
   const beforeWindow = rows;
-  rows = applyPlaybackWindow(rows, opts.playbackVposMs);
+  rows = applyPlaybackWindow(rows, vposOpt);
   const usedPlaybackWindow = rows !== beforeWindow;
 
   const withTextAll = rows.filter((c) => str(c.text).trim());
@@ -387,6 +437,12 @@ export function extractCommentTopics(source, opts = {}) {
 
   /** @type {Set<string>} */
   const blockedNames = new Set(topicNameHintsFrom(source));
+  harvestNamesFromSource(source, blockedNames);
+  for (const c of rows) {
+    for (const n of nameExcludes(c.name)) blockedNames.add(n);
+    const handle = str(c.userId).trim().replace(/^[a-z]{2,3}:/i, '').replace(/^[@＠]/, '');
+    if (handle.length >= 2) blockedNames.add(fold(handle));
+  }
   const extra = opts.extraNames;
   if (typeof extra === 'string') {
     for (const n of nameExcludes(extra)) blockedNames.add(n);

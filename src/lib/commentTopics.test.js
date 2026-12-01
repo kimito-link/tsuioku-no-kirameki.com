@@ -248,6 +248,21 @@ describe('弱い語・名前・きつい語・動画IDを話題にしない', ()
     expect(hinted.topics.map((x) => x.word).join(' ')).not.toMatch(/あゆたろう/);
   });
 
+  it('採用する件数の外にいる人のハンドルも話題にしない', () => {
+    const early = [c('ただのあいさつ', 'unkochanyaa', 'unkochanyaa')];
+    const filler = Array.from({ length: 80 }, (_, i) => c(`今日の天気 ${i}`, `wx${i}`, `天気${i}`));
+    const mention = [
+      c('unkochanyaa きた', 'a', '花子'),
+      c('unkochanyaa すごい', 'b', '太郎'),
+      c('神曲だね', 'c', '次郎'),
+      c('これは神曲', 'd', '三郎'),
+      c('懐かしい', 'e', '四郎'),
+      c('懐かしい曲', 'f', '五郎'),
+    ];
+    const words = extractCommentTopics([...early, ...filler, ...mention], { maxTexts: 20 }).topics.map((x) => x.word);
+    expect(words.join(' ')).not.toMatch(/unkochanyaa/i);
+  });
+
   it('既存のやさしく一言辞書できつい語（しね）を除く', () => {
     expect(isBlockedTopicWord('しね')).toBe(true);
     expect(isBlockedTopicWord('死ね')).toBe(true);
