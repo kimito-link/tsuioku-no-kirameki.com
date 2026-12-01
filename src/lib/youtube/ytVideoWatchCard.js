@@ -20,7 +20,7 @@ import { normalizeVideoFacts, videoFactsLineHtml } from '../videoWatch/videoFact
 import { videoCommentRowsForStore, videoCommentReadCount } from '../videoWatch/videoCommentRows.js';
 import { buildNicoVideoVenue, nicoVideoVenueInnerHtml, NICO_VIDEO_VENUE_SEATS_SHOWN } from '../niconico/nicoVideoVenueHtml.js';
 import { videoGridEmptyHint, VIDEO_GRID_EMPTY_HINT_SHORTS } from '../videoVenueGrid.js';
-import { videoCommentFeedLine, videoCommentFeedMore } from '../videoWatch/videoCommentFeedBar.js';
+import { videoCommentFeedLine, videoCommentFeedMore, videoCommentFeedBarHtml } from '../videoWatch/videoCommentFeedBar.js';
 
 /** カードの見出し */
 export const YT_VIDEO_WATCH_CARD_TITLE = 'この動画のデータ';
@@ -44,6 +44,7 @@ export const YT_VIDEO_WATCH_CARD_TITLE = 'この動画のデータ';
  *   feedAction?: string,
  *   feedActionLabel?: string,
  *   feedMoreLabel?: string,
+ *   commentFeed?: Record<string, unknown> | null,
  *   matchedNames: string[],
  *   superThanksCount: number,
  *   spend: ReturnType<typeof formatEstimatedViewerSpendDisplay> | null,
@@ -194,6 +195,7 @@ export function buildYtVideoWatchCardModel(input) {
     feedAction: String(feedLine?.action || ''),
     feedActionLabel: String(feedLine?.actionLabel || ''),
     feedMoreLabel: String(feedMore?.label || ''),
+    commentFeed: src.commentFeed && typeof src.commentFeed === 'object' ? src.commentFeed : {},
     matchedNames,
     superThanksCount: thanks.count,
     spend,
@@ -288,13 +290,13 @@ export function ytVideoWatchCardInnerHtml(model) {
     ytRelatedVideosHtml(/** @type {any} */ (model).related) +
     (model.recordedSummary ? `<p class="nlsb-video-watch-card__recorded">${esc(model.recordedSummary)}</p>` : '') +
     (model.matchSummary ? `<p class="nlsb-video-watch-card__match">${esc(model.matchSummary)}</p>` : '') +
-    (model.feedText || model.feedAction || model.feedMoreLabel
-      ? `<p class="nlsb-video-watch-card__feed">${esc(model.feedText || '')}` +
-        (model.feedAction ? ` <button type="button" class="nlsb-video-watch-card__feed-btn" data-yt-feed="${esc(model.feedAction)}" data-video-id="${esc(model.videoId)}">${esc(model.feedActionLabel)}</button>` : '') +
-        (model.feedMoreLabel ? ` <button type="button" class="nlsb-video-watch-card__feed-btn" data-yt-feed="more" data-video-id="${esc(model.videoId)}">${esc(model.feedMoreLabel)}</button>` : '') +
-        `</p>`
+    (model.feedText || model.feedAction || model.feedMoreLabel || Number(model.unreadReplies) > 0
+      ? videoCommentFeedBarHtml(/** @type {any} */ (model).commentFeed, {
+        videoId: model.videoId,
+        unreadReplies: model.unreadReplies,
+        actionAttr: 'data-yt-feed',
+      })
       : '') +
-    (Number(model.unreadReplies) > 0 ? `<p class="nlsb-video-watch-card__unread" data-unread-replies="${esc(Math.floor(Number(model.unreadReplies)))}">たたまれた返信 ${esc(Math.floor(Number(model.unreadReplies)).toLocaleString('ja-JP'))} 件は未読み込み。開くと読み込みます</p>` : '') +
     names +
     thanks.join('') +
     `</section>`

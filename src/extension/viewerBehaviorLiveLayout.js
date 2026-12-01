@@ -338,7 +338,6 @@ export function hydrateViewerBehaviorLiveLayout(host, board, opts = {}) {
     more.type = 'button';
     more.className = 'nlsb-viewer-behavior__more-faces';
     more.textContent = `続きの顔を見る（あと ${restNamed.toLocaleString('ja-JP')} 人）`;
-    more.style.cssText = 'display:block;margin:6px auto 2px;padding:3px 12px;font:inherit;font-size:12px;border-radius:999px;cursor:pointer;';
     more.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();

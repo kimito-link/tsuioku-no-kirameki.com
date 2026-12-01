@@ -12,6 +12,7 @@ import { ytVideoWatchCardInnerHtml } from '../lib/youtube/ytVideoWatchCard.js';
 import { nicoVideoWatchCardInnerHtml } from '../lib/niconico/nicoVideoWatchCard.js';
 import { vodVideoWatchCardInnerHtml } from '../lib/videoWatch/videoWatchCard.js';
 import { videoTopStatsHtml } from '../lib/videoWatch/videoTopStats.js';
+import { VIDEO_COMMENT_FEED_BAR_CSS } from '../lib/videoWatch/videoCommentFeedBar.js';
 import { VENUE_STAT_STRIP_CSS } from '../lib/venueStatStrip.js';
 import { NICO_VIDEO_VENUE_CSS } from '../lib/niconico/nicoVideoVenueHtml.js';
 import { summaryStorageKey } from '../lib/youtube/ytSplitPersist.js';
@@ -69,6 +70,8 @@ export function viewerBehaviorBoardStyleText(rootSel, _placement = 'overlay') {
     rootSel + ' .nl-story-userlane-avatar,.nl-story-userlane-cell img{width:40px;height:40px;object-fit:cover;border-radius:10px;display:block;}' +
     rootSel + ' .nl-story-userlane-meta{font-size:10px;line-height:1.2;text-align:center;max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +
     rootSel + ' [data-live-lane-host]{max-height:220px;overflow:auto;}' +
+    rootSel + ' .nlsb-viewer-behavior__more-faces{display:block;width:100%;box-sizing:border-box;margin:8px 0 4px;padding:10px 12px;min-height:40px;border:1px solid rgba(80,60,20,.35);border-radius:999px;background:#fff6e4;color:#5a3a10;font:inherit;font-size:13px;font-weight:700;cursor:pointer;}' +
+    VIDEO_COMMENT_FEED_BAR_CSS +
     VENUE_STAT_STRIP_CSS +
     NICO_VIDEO_VENUE_CSS
   );
