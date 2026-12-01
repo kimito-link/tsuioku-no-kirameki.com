@@ -86,6 +86,20 @@ export const ATMOSPHERE_COMPACT_CSS = `
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  /* クリームの横の欄専用。会場の暗色(.nlsb-atm 単体)は変えない。 */
+  .nlsb-atm--light {
+    margin: 2px 0 0;
+    padding: 6px 10px 7px;
+    border: 1px solid color-mix(in srgb, var(--nl-border, #d7c4a3) 75%, #c9a227 25%);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--nl-surface, #fffaf3) 92%, #f3e0b5 8%);
+    color: var(--nl-text, #3a2a18);
+  }
+  .nlsb-atm--light .nlsb-atm__head strong { color: #8a5a00; }
+  .nlsb-atm--light .nlsb-atm__label { color: var(--nl-text, #3a2a18); }
+  .nlsb-atm--light .nlsb-atm__bar { background: rgba(40, 30, 20, 0.08); }
+  .nlsb-atm--light .nlsb-atm__sum { color: #5a4030; }
+  .nl-live-stat-cards > .nlsb-atm { grid-column: 1 / -1; }
 `;
 
 /**
@@ -282,4 +296,38 @@ export function paintAtmosphereHost(host, source, opts = {}) {
   } catch {
     return false;
   }
+}
+
+export const ATMOSPHERE_LIVE_PANEL_LIGHT_CLASS = 'nlsb-atm--light';
+
+/**
+ * ライブの横の欄で、記録・同時視聴などの数字の下に場の空気の帯を出す。
+ * #liveStatCards は順位表や公式の数字まで包むので、要素の後ろではなく、
+ * 公式チップ行（無ければ最後の数字カード）の直後へ置く。会場の帯は触らない。
+ * 新しいタイマーは使わない（呼び出し側の描画周期に乗る）。
+ *
+ * @param {{ getElementById: (id: string) => (HTMLElement|null) }|null|undefined} root
+ * @param {unknown} source
+ * @param {{ maxTexts?: number }} [opts]
+ * @returns {boolean} 描き直したら true
+ */
+export function paintLiveStatCardsAtmosphere(root, source, opts = {}) {
+  if (!root || typeof root.getElementById !== 'function') return false;
+  const cards = root.getElementById('liveStatCards');
+  if (!cards || typeof cards.querySelector !== 'function') return false;
+  const doc = cards.ownerDocument || (typeof document !== 'undefined' ? document : null);
+  if (!doc) return false;
+  ensureAtmosphereCompactStyle(doc);
+  const host = ensureAtmosphereHost(cards, doc);
+  if (!host) return false;
+  if (!host.classList.contains(ATMOSPHERE_LIVE_PANEL_LIGHT_CLASS)) {
+    host.classList.add(ATMOSPHERE_LIVE_PANEL_LIGHT_CLASS);
+  }
+  const row = cards.querySelector('.nl-official-nico-stats__row');
+  const cardEls = cards.querySelectorAll('.nl-live-stat-card');
+  const after = row || (cardEls.length ? cardEls[cardEls.length - 1] : null);
+  if (after && host.previousElementSibling !== after) {
+    after.insertAdjacentElement('afterend', host);
+  }
+  return paintAtmosphereHost(host, source, opts);
 }
