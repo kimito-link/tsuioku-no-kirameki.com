@@ -18,7 +18,7 @@ import {
   SPARSE_CONCURRENT_ESTIMATE_NOTE
 } from './watchConcurrentEstimateUiCopy.js';
 import { resolveWatchMetaCardState } from './watchMetaCardStateGate.js';
-import { platformCapability } from './platform/platformMetrics.js';
+import { platformCapability, CHANNEL_OFFLINE_TITLE } from './platform/platformMetrics.js';
 
 /**
  * @typedef {Record<string, unknown>} WatchMetaSnapshotMerged
@@ -274,11 +274,13 @@ export function buildWatchMetaCardAudienceViewModel(snapshot, opts) {
       nextConcurrentEstimated = pageCount;
     } else if (officialOnly) {
       // 最初の数が来るまでは「読み込み中」。「—」「推定中」「材料待ち」は出さない。
+      // v0.1.2317: 配信していないチャンネル(platformFacts.offline)は待っても数が来ないので「—」と理由
+      const offline = /** @type {{ offline?: unknown }|null|undefined} */ (snapshot.platformFacts)?.offline === true;
       concurrent = {
         phase: 'ready',
-        estText: '読み込み中',
+        estText: offline ? '—' : '読み込み中',
         estIsPlaceholder: true,
-        estTitle: '配信ページの数を読み込んでいます',
+        estTitle: offline ? CHANNEL_OFFLINE_TITLE : '配信ページの数を読み込んでいます',
         subText: '',
         concurrentLoadingHidden: true,
         concurrentReadyHidden: false,

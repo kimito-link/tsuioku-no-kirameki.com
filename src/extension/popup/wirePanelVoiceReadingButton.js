@@ -3,6 +3,7 @@
  * popup-entry の行数を増やさないため、ボタンの見た目と保存だけをここへ出す。
  */
 import { KEY_VOICE_READING_ENABLED } from '../../lib/voiceKeys.js';
+import { voiceButtonLabelFor, syncVoiceButtonLabel } from '../../lib/voiceButtonLabel.js';
 
 /**
  * @param {(id: string) => HTMLElement|null} $
@@ -16,9 +17,9 @@ export function wirePanelVoiceReadingButton($) {
     if (word) word.textContent = on ? '読み上げON' : '読み上げOFF';
     btn.classList.toggle('is-on', on);
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    const label = on ? '読み上げを止めます' : '読み上げを始めます。VOICEVOX が必要です。';
-    btn.title = label;
-    btn.setAttribute('aria-label', label);
+    // v0.1.2317: 押せない(動画・アーカイブ)あいだは、押せない理由を出す(voiceButtonLabel.js)
+    btn.setAttribute('data-nl-voice-label', voiceButtonLabelFor(on));
+    syncVoiceButtonLabel(btn);
   };
   /** @param {(on: boolean) => void} cb */
   const read = (cb) => {
