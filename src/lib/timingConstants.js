@@ -47,8 +47,12 @@ export const INGEST_TIMING = /** @type {const} */ ({
   hiddenLivePanelScanStride: 3,
   /** 非可視時の AI 診断ストレージ書き込み最小間隔 */
   aiShareFastDiagHiddenMinIntervalMs: 6000,
-  /** 可視時の AI 診断ストレージ書き込み最小間隔（従来 1500ms と同等） */
-  aiShareFastDiagVisibleMinIntervalMs: 1500
+  /**
+   * 可視時の AI 診断ストレージ書き込み最小間隔。0.1.2329 で 1500→3000ms。
+   * 1回ごとに診断の束(ギフト欄の形・DOM の走査)を作り直すので、会場を開いた視聴ページで重い。
+   * 診断画面(status)は2秒ごとに読むので、最大でも約3秒前の診断が出る(全文は従来どおり30秒に1回)。
+   */
+  aiShareFastDiagVisibleMinIntervalMs: 3000
 });
 
 /**
