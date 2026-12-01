@@ -11,6 +11,7 @@ import { videoIdentityFromUrl, videoCardWrapMatchesIdentity, videoPageUrlOfTab }
 import { ytVideoWatchCardInnerHtml } from '../lib/youtube/ytVideoWatchCard.js';
 import { nicoVideoWatchCardInnerHtml } from '../lib/niconico/nicoVideoWatchCard.js';
 import { vodVideoWatchCardInnerHtml } from '../lib/videoWatch/videoWatchCard.js';
+import { videoTopStatsHtml } from '../lib/videoWatch/videoTopStats.js';
 import { VENUE_STAT_STRIP_CSS } from '../lib/venueStatStrip.js';
 import { NICO_VIDEO_VENUE_CSS } from '../lib/niconico/nicoVideoVenueHtml.js';
 import { summaryStorageKey } from '../lib/youtube/ytSplitPersist.js';
@@ -35,6 +36,8 @@ export function viewerBehaviorBoardStyleText(rootSel, _placement = 'overlay') {
     '}' +
     rootSel + ' .nlsb-viewer-behavior__title,' +
     rootSel + ' .nlsb-video-watch-card__title{margin:0 0 4px;font-size:13px;font-weight:700;}' +
+    // v0.1.2313: 一番上の数字(ライブと同じ部品)と顔の一覧のあいだを少しあける
+    rootSel + ' [data-nl-video-top-stats]{margin:0 0 8px;}' +
     rootSel + ' .nlsb-video-watch-card__unread{margin:-2px 0 6px;font-size:11px;line-height:1.35;color:#8a5a00;}' +
     rootSel + ' p{margin:0 0 6px;}' +
     rootSel + ' p:last-child{margin-bottom:0;}' +
@@ -222,7 +225,9 @@ export function paintViewerBehaviorBoardEl(opts = {}) {
 function videoCardHtmlIfMatches(wrap, identity, slot) {
   if (!wrap || typeof wrap !== 'object') return '';
   if (!videoCardWrapMatchesIdentity(wrap, identity, slot)) return '';
-  return slot === 'niconico' ? nicoVideoWatchCardInnerHtml(wrap.card) : ytVideoWatchCardInnerHtml(wrap.card);
+  const html = slot === 'niconico' ? nicoVideoWatchCardInnerHtml(wrap.card) : ytVideoWatchCardInnerHtml(wrap.card);
+  // v0.1.2313: 一番上にライブと同じ形の「記録・再生数」と小さな数字の並び(横の欄だけ・ページ側のカードは変えない)
+  return html ? videoTopStatsHtml(wrap.card) + html : '';
 }
 
 /**
@@ -232,7 +237,8 @@ function videoCardHtmlIfMatches(wrap, identity, slot) {
 function vodCardHtmlIfMatches(wrap, identity) {
   if (!wrap || typeof wrap !== 'object') return '';
   if (!videoCardWrapMatchesIdentity(wrap, identity, 'vod')) return '';
-  return vodVideoWatchCardInnerHtml(wrap.card);
+  const html = vodVideoWatchCardInnerHtml(wrap.card);
+  return html ? videoTopStatsHtml(wrap.card) + html : '';
 }
 
 /** 動画ページを前に出しているとき、横の欄のライブ用の数字(同時視聴・来場・経過など)を隠す印 */
@@ -249,7 +255,7 @@ export const VIDEO_WATCH_HIDE_STYLE_ID = 'nlsb-video-watch-hide-live-stats';
  */
 export const VIDEO_WATCH_HIDE_LIVE_STATS_CSS =
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"] #watchConcurrentCard,` +
-  `html[${VIDEO_WATCH_ROOT_ATTR}="1"] .nl-official-nico-stats__row,` +
+  `html[${VIDEO_WATCH_ROOT_ATTR}="1"] #liveStatCards .nl-official-nico-stats__row,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"] #liveStatCards,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"] #nlEventStanding,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"] section.nl-stats,` +
