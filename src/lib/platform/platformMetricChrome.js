@@ -61,6 +61,18 @@ function replayVoiceOff(root, replay) {
   }
 }
 
+/**
+ * v0.1.2313: ライブの数字の並び。動画ページの一番上の並び(videoTopStats.js・同じ class)は対象にしない。
+ * @param {ParentNode} root
+ * @returns {Element|null}
+ */
+function liveStatsRow(root) {
+  for (const el of root.querySelectorAll('.nl-official-nico-stats__row')) {
+    if (!el.closest('[data-nl-video-top-stats]')) return el;
+  }
+  return null;
+}
+
 /** 同じ値の setAttribute も変化の記録になるので、違う時だけ書く。 @param {Element} el @param {string} name @param {string} value */
 function setAttrIfDiff(el, name, value) {
   if (el.getAttribute(name) !== value) el.setAttribute(name, value);
@@ -420,7 +432,7 @@ export function applyPlatformMetricChrome(root, state) {
   const rate = root.querySelector('#officialStatNicoCommentsRate');
   if (rate) hideEl(rate);
 
-  const row = root.querySelector('.nl-official-nico-stats__row');
+  const row = liveStatsRow(root);
   if (row) {
     setAttrIfDiff(row, 'aria-label', 'この配信の数字');
     const ageVal = root.querySelector('#officialStatNicoStreamAge');
@@ -574,7 +586,7 @@ export function watchPlatformMetricChrome(root, getState) {
     watchAttr(root.querySelector('#liveStatCards'));
     watchAttr(root.querySelector('#northStarLanes'));
     watchAttr(root.querySelector('#giftRankingFetchPrompt'));
-    const row = root.querySelector('.nl-official-nico-stats__row');
+    const row = liveStatsRow(root);
     if (row) obs.observe(row, { childList: true, attributes: true, attributeFilter: ['hidden', 'aria-hidden'] });
     for (const sel of [
       '#watchConcurrentEst',

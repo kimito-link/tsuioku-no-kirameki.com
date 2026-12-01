@@ -19,7 +19,8 @@ const MARK = `html[${VIDEO_WATCH_ROOT_ATTR}="1"]`;
 
 describe('動画ページでは前のライブ配信の札を隠す (0.1.2245)', () => {
   it('りんくのイベント順位の一言・記録の札・応援の欄を、印が付いたときだけ隠す', () => {
-    for (const sel of ['#watchConcurrentCard', '.nl-official-nico-stats__row', '#liveStatCards', '#nlEventStanding', 'section.nl-stats']) {
+    // v0.1.2313: 数字の並びはライブの札の中のものだけ隠す(動画の一番上の並びは同じ class で出す)
+    for (const sel of ['#watchConcurrentCard', '#liveStatCards .nl-official-nico-stats__row', '#liveStatCards', '#nlEventStanding', 'section.nl-stats']) {
       expect(VIDEO_WATCH_HIDE_LIVE_STATS_CSS).toContain(`${MARK} ${sel}`);
     }
     // 印の無い(=ライブの)ページに効く規則は無い

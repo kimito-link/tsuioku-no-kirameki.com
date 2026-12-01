@@ -1,0 +1,71 @@
+/** @vitest-environment happy-dom */
+import { describe, expect, it } from 'vitest';
+import { videoTopStatsHtml, videoTopStatsModel, VIDEO_TOP_STATS_ATTR } from './videoTopStats.js';
+import { buildYtVideoWatchCardModel } from '../youtube/ytVideoWatchCard.js';
+import { buildVodVideoWatchCardModel } from './videoWatchCard.js';
+import { applyPlatformMetricChrome } from '../platform/platformMetricChrome.js';
+import { planViewerBehaviorBoardPaint } from '../../extension/viewerBehaviorBoardPaint.js';
+
+const authors = Array.from({ length: 3 }, (_, i) => ({ channelId: `UC${String(i).padStart(22, 'a')}`, name: `人${i}`, commentCount: 1 }));
+
+describe('動画ページの一番上の数字 (v0.1.2313・ライブの横の欄と同じ形)', () => {
+  it('YouTube の通常動画: 記録(読み込んだコメント)・再生数・公式のコメント数・高評価・投稿・長さ', () => {
+    const card = buildYtVideoWatchCardModel({
+      videoId: 'qDrbNNuRuHI', viewCount: 18668, videoAuthors: authors,
+      facts: { commentTotal: 78, likes: 379, publishDate: '2026-11-30T01:00:07-08:00', length: 'PT11M42S' },
+    });
+    const m = videoTopStatsModel(card);
+    expect(m?.recorded).toBe(3);
+    expect(m?.views).toBe(18668);
+    expect(m?.officialComments).toBe(78);
+    expect(m?.chips.map((c) => c.key)).toEqual(['comments', 'likes', 'published', 'length']);
+    document.body.innerHTML = videoTopStatsHtml(card);
+    const root = document.querySelector(`[${VIDEO_TOP_STATS_ATTR}]`);
+    expect(root?.classList.contains('nl-live-stat-cards')).toBe(true);
+    const big = [...document.querySelectorAll('.nl-live-stat-card')].map((el) => el.querySelector('.nl-live-stat-label')?.textContent + ':' + el.querySelector('.nl-live-stat-value')?.textContent);
+    expect(big).toEqual(['記録:3', '再生数:18,668']);
+    expect(document.querySelector('.nl-live-stat-sub--official')?.textContent).toBe('公式 78 件');
+    const chips = [...document.querySelectorAll('.nl-official-nico-stats__chip')].map((el) => el.textContent);
+    expect(chips).toEqual(['コメント78件', '高評価379', '投稿2026/11/30', '長さ11:42']);
+    // ライブの札の id とぶつけない
+    expect(document.querySelector('[id]')).toBeNull();
+  });
+
+  it('読めていない数は「—」のまま(0 にしない)', () => {
+    const card = buildVodVideoWatchCardModel({ videoId: 'twvod:1', platform: 'twitch', viewCount: null, videoAuthors: [] });
+    const m = videoTopStatsModel(card);
+    expect(m?.recorded).toBeNull();
+    expect(m?.views).toBeNull();
+    document.body.innerHTML = videoTopStatsHtml(card);
+    const vals = [...document.querySelectorAll('.nl-live-stat-value')].map((el) => el.textContent);
+    expect(vals).toEqual(['—', '—']);
+    expect(document.querySelectorAll('.nl-live-stat-value.is-placeholder').length).toBe(2);
+    expect(document.querySelector('.nl-live-stat-sub--official')).toBeNull();
+  });
+
+  it('カードが無ければ何も出さない', () => {
+    expect(videoTopStatsHtml(null)).toBe('');
+    expect(videoTopStatsModel(undefined)).toBeNull();
+  });
+
+  it('横の欄で動画のカードを塗るときだけ一番上に付く(ライブの URL では塗らない)', () => {
+    const card = buildYtVideoWatchCardModel({ videoId: 'qDrbNNuRuHI', viewCount: 18668, videoAuthors: authors });
+    const wrap = { videoId: 'qDrbNNuRuHI', card };
+    const onVideo = planViewerBehaviorBoardPaint({ url: 'https://www.youtube.com/watch?v=qDrbNNuRuHI', ytCard: wrap });
+    expect(onVideo.html.startsWith(`<div class="nl-live-stat-cards" ${VIDEO_TOP_STATS_ATTR}="1"`)).toBe(true);
+    const onLive = planViewerBehaviorBoardPaint({ url: 'https://live.nicovideo.jp/watch/lv123456789', ytCard: wrap });
+    expect(onLive.html).toBe('');
+  });
+
+  it('ライブの数字の並びを書き換える処理は、動画の一番上の並びに触らない', () => {
+    const card = buildYtVideoWatchCardModel({ videoId: 'qDrbNNuRuHI', viewCount: 5, videoAuthors: authors, facts: { commentTotal: 9 } });
+    document.body.innerHTML =
+      `<main id="nlPopupPrimary"><div id="nlsb-viewer-behavior-board">${videoTopStatsHtml(card)}</div>` +
+      '<div id="liveStatCards"><div class="nl-live-stat-card" id="watchConcurrentCard"><div class="nl-live-stat-label">同時</div><div id="watchConcurrentEst">1</div></div>' +
+      '<div class="nl-official-nico-stats__row"><div class="nl-official-nico-stats__chip"><span class="nl-official-nico-stats__label">経過</span><span id="officialStatNicoStreamAge">1分</span></div></div></div></main>';
+    const before = document.querySelector(`[${VIDEO_TOP_STATS_ATTR}]`)?.outerHTML;
+    applyPlatformMetricChrome(document, { platform: 'youtube', facts: { contentKind: 'live', viewCount: 100 } });
+    expect(document.querySelector(`[${VIDEO_TOP_STATS_ATTR}]`)?.outerHTML).toBe(before);
+    expect(document.querySelector('#liveStatCards .nl-official-nico-stats__row')?.getAttribute('aria-label')).toBe('この配信の数字');
+  });
+});
