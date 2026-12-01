@@ -694,6 +694,11 @@ function withCompactLaneAvatars(io) {
 /** @param {HTMLElement | null | undefined} el */
 function destroyVirtualFaceLane(el) {
   if (!el) return;
+  const wait = typeof _laneVirtualWait !== 'undefined' ? _laneVirtualWait.get(el) : null;
+  if (wait && typeof wait.unbind === 'function') {
+    try { wait.unbind(); } catch { /* 解除失敗は握る */ }
+    _laneVirtualWait.delete(el);
+  }
   const st = _laneVirtual.get(el);
   if (!st) return;
   if (typeof st.unbind === 'function') {
@@ -710,6 +715,48 @@ function destroyVirtualFaceLane(el) {
 export function refreshVirtualFaceLane(el) {
   const st = el ? _laneVirtual.get(el) : null;
   if (st && typeof st.paint === 'function') st.paint();
+}
+
+/** @type {WeakMap<HTMLElement, { unbind: () => void, items: any[], io: any, wrapTileEl?: any, onSettled?: any }>} */
+const _laneVirtualWait = new WeakMap();
+
+/**
+ * 最初の描画で幅が 0（折りたたみの中など）でも、測れるようになったら窓描画へ切り替える。
+ * @param {HTMLElement} el
+ * @param {any[]} items
+ * @param {import('../../lib/personTileDom.js').PersonTileIo} io
+ * @param {(tileEl: HTMLElement, item: unknown, index: number) => HTMLElement} [wrapTileEl]
+ * @param {() => void} [onSettled]
+ */
+function scheduleVirtualFaceLaneWhenMeasurable(el, items, io, wrapTileEl, onSettled) {
+  if (!el || _laneVirtual.get(el)) return;
+  const prev = _laneVirtualWait.get(el);
+  if (prev && typeof prev.unbind === 'function') {
+    // 最新の items に付け替える
+    prev.items = items;
+    prev.io = io;
+    prev.wrapTileEl = wrapTileEl;
+    prev.onSettled = onSettled;
+    return;
+  }
+  const host = (typeof el.closest === 'function' && el.closest('.nl-main')) || el;
+  /** @type {{ unbind: () => void, items: any[], io: any, wrapTileEl?: any, onSettled?: any }} */
+  const st = { unbind: () => {}, items, io, wrapTileEl, onSettled };
+  st.unbind = bindVirtualLaneListeners(host, el, () => {
+    if (!el.isConnected) return;
+    const cur = _laneVirtualWait.get(el);
+    if (_laneVirtual.get(el)) {
+      if (cur && cur.unbind) { try { cur.unbind(); } catch { /* */ } }
+      _laneVirtualWait.delete(el);
+      return;
+    }
+    if (measureVirtualLaneGeometry(el) && cur) {
+      if (cur.unbind) { try { cur.unbind(); } catch { /* */ } }
+      _laneVirtualWait.delete(el);
+      fillLaneTierVirtual(el, cur.items, cur.io, cur.wrapTileEl, cur.onSettled, storyLaneTierBodyKey(cur.items));
+    }
+  });
+  _laneVirtualWait.set(el, st);
 }
 
 /**
@@ -913,6 +960,9 @@ function fillLaneTier(el, items, io, wrapTileEl, onSettled, carry) {
     return;
   }
   if (_laneVirtual.get(el)) destroyVirtualFaceLane(el);
+  if (items.length >= VIRTUAL_FACE_MIN_TILES && el.isConnected) {
+    scheduleVirtualFaceLaneWhenMeasurable(el, items, io, wrapTileEl, onSettled);
+  }
   if (_laneTierLastKey.get(el) === key && el.firstChild) {
     el.hidden = false; // 温存(再描画しない)。hidden だけ念のため確実に外す(レイアウトは不変)。
     syncLaneTierStatsInPlace(el, items); // v0.1.1562: 貼り替えずに stats(data-stats)だけ追従させる

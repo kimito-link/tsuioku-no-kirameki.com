@@ -13,7 +13,13 @@ import {
  * @returns {Element | null}
  */
 export function findScrollParent(el) {
-  if (!el || !el.parentElement) return null;
+  if (!el) return null;
+  // 横の欄のスクロールは .nl-main が正本（popup / yt-sidepanel）。ここを優先する。
+  if (typeof el.closest === 'function') {
+    const main = el.closest('.nl-main');
+    if (main) return main;
+  }
+  if (!el.parentElement) return null;
   let p = el.parentElement;
   const doc = el.ownerDocument;
   while (p && p !== doc.documentElement) {

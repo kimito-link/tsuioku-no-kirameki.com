@@ -160,4 +160,31 @@ describe('顔レーンの見える行だけ描画', () => {
     expect(els.laneLink.style.paddingTop).toBe('');
     expect(els.laneLink.style.paddingBottom).toBe('');
   });
+
+  it('スクロール枠が .nl-main のときも、人数が多くなれば DOM は窓の分だけ', () => {
+    const els = makeEls();
+    const main = document.createElement('div');
+    main.className = 'nl-main';
+    Object.defineProperty(main, 'clientWidth', { configurable: true, get: () => 360 });
+    Object.defineProperty(main, 'clientHeight', { configurable: true, get: () => 400 });
+    let top = 0;
+    Object.defineProperty(main, 'scrollTop', { configurable: true, get: () => top, set: (v) => { top = Number(v) || 0; } });
+    const view = main.ownerDocument.defaultView;
+    const orig = view.getComputedStyle.bind(view);
+    view.getComputedStyle = (node, pseudo) => {
+      const cs = orig(node, pseudo);
+      if (node === main) {
+        return new Proxy(cs, { get(target, prop) { if (prop === 'overflowY') return 'auto'; return Reflect.get(target, prop); } });
+      }
+      return cs;
+    };
+    main.appendChild(els.laneLink);
+    document.body.appendChild(main);
+    Object.defineProperty(els.laneLink, 'clientWidth', { configurable: true, get: () => 360 });
+    paintStoryUserLaneDomFilled(els, FACES, { link: people(200), gift: [], ad: [], konta: [], tanu: [] }, 200, IO, {});
+    const n = els.laneLink.querySelectorAll('.nl-story-userlane-cell').length;
+    expect(n).toBeGreaterThan(20);
+    expect(n).toBeLessThan(200);
+  });
+
 });
