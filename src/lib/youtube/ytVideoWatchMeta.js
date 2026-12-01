@@ -468,8 +468,16 @@ export function mergeYtVideoCommentAuthors(fromPage, fromDom, limit = 80) {
   const keys = (a) => [a.channelId, a.handle, a.name && `name:${a.name}`].filter(Boolean).map(String);
   /** @type {Map<string, YtVideoCommentAuthor>} */
   const pageBy = new Map();
-  for (const a of page) for (const k of keys(a)) if (!pageBy.has(k)) pageBy.set(k, a);
-  const used = new Set();
+  // v0.1.2319: ページ側の一覧に同じ人が2回いる(ためたコメントの投稿者 + ページのデータの投稿者)と、2人として残り、
+  //   横の欄で1人 2 件・「記録」が倍になっていた。同じ人は先の1人だけにする(件数は先の値=ためたコメントの数のまま)
+  const dup = new Set();
+  for (const a of page) {
+    const hit = keys(a).map((k) => pageBy.get(k)).find(Boolean);
+    const who = hit && hit !== a ? hit : a;
+    if (who !== a) dup.add(a);
+    for (const k of keys(a)) if (!pageBy.has(k)) pageBy.set(k, who);
+  }
+  const used = new Set(dup);
   /** @type {YtVideoCommentAuthor[]} */
   const out = [];
   for (const d of dom) {

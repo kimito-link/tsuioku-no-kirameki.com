@@ -58,7 +58,10 @@ export function videoTopStatsModel(card) {
   if (!card || typeof card !== 'object') return null;
   const f = card.facts && typeof card.facts === 'object' ? card.facts : {};
   const b = card.behavior && typeof card.behavior === 'object' ? card.behavior : {};
-  const recordedRaw = count(b.commentsTotal);
+  // v0.1.2319: 記録は「読み込んだコメントの行の数」(card.readComments)を正にする。投稿者ごとの合計は 80 人で止まり、
+  //   同じ人が二重に入ると倍になっていた(PqJNc9KVIZE 実測: 80 件で 160)。行の数が無いカード(録画・ニコ動・古いカード)は今までどおり
+  const read = count(card.readComments);
+  const recordedRaw = read != null && read > 0 ? read : count(b.commentsTotal);
   // 0 件は「まだ読めていない」ことが多い(ページの下のコメント欄が描かれる前)。公式が 0 件と分かっているときだけ 0 と出す
   const officialComments = count(f.commentTotal);
   const recorded = recordedRaw != null && (recordedRaw > 0 || officialComments === 0) ? recordedRaw : null;

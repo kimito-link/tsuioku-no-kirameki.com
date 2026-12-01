@@ -15,6 +15,30 @@
 export const VIDEO_ROWS_CAP = 200;
 
 /**
+ * v0.1.2319(りんく 12-01「記録が — のまま」): このPCに読み込んだコメントの件数(親コメントと返信・本文のある行・同じ commentId は1件)。
+ *   横の欄の「記録」の正本。投稿者ごとの合計(behavior.commentsTotal)は 80 人で止まり、同じ人が二重に入ると倍になっていた。
+ *   数え方は videoCommentRowsForStore と同じ(上限なし)。
+ * @param {readonly any[] | null | undefined} comments
+ * @returns {number}
+ */
+export function videoCommentReadCount(comments) {
+  const list = Array.isArray(comments) ? comments : [];
+  const seen = new Set();
+  let n = 0;
+  for (let i = 0; i < list.length; i += 1) {
+    const c = list[i];
+    if (!c || typeof c !== 'object' || !String(c.text || '').trim()) continue;
+    const cid = String(c.commentId || '').trim();
+    if (cid) {
+      if (seen.has(cid)) continue;
+      seen.add(cid);
+    }
+    n += 1;
+  }
+  return n;
+}
+
+/**
  * @param {readonly any[] | null | undefined} comments ページから読んだ行(親コメントと返信)
  * @param {{ videoId?: string, platform?: string, nowMs?: number, cap?: number }} [opts]
  *   cap: 渡す行の上限(既定 VIDEO_ROWS_CAP)。v0.1.2310: マーケHTML の控え(videoCommentArchive.js)は 20,000 件まで渡す

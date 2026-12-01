@@ -200,6 +200,27 @@ function publishVideoWatchCard(parts) {
   })();
 }
 
+/**
+ * v0.1.2319(りんく 12-01「記録が — のまま」): 動画のカードの置き場は1つ(yt_video_watch_card_v1)。
+ *   裏のタブ・別ウィンドウの YouTube 動画(コメント欄を開いていない)が、見ている動画のカードを上書きし、
+ *   横の欄が別の動画の「記録 —・再生数」を出したり、消えたりしていた(実測: 裏の jNQXAC9IVRw が 5 秒おきに上書き)。
+ *   書けるのは「いちばん最近前に出した通常ウィンドウの前面タブ」だけ。タブ以外から(内部・テスト)は今までどおり書く。
+ *   いつもの見回りの知らせ(YT_STREAM_META)に乗るだけ。タイマー・Observer・通信は足さない。
+ * @param {chrome.runtime.MessageSender | undefined} sender
+ * @returns {Promise<boolean>}
+ */
+async function senderIsFrontVideoTab(sender) {
+  const tab = sender?.tab;
+  if (!tab || typeof tab.id !== 'number') return true;
+  if (tab.active !== true) return false;
+  try {
+    const win = await chrome.windows.getLastFocused({ windowTypes: ['normal'] });
+    return !win || win.id == null || tab.windowId == null || win.id === tab.windowId;
+  } catch {
+    return true;
+  }
+}
+
 /** @param {string} videoId */
 function clearVideoWatchCardIfSame(videoId) {
   const vid = String(videoId || '').trim();
@@ -1608,7 +1629,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           return { ok: true, videoId, needLists: true };
         }
         const feed = payload.videoCommentFeed && typeof payload.videoCommentFeed === 'object' ? payload.videoCommentFeed : null;
-        publishVideoWatchCard({
+        // v0.1.2319: 裏のタブ・別ウィンドウの動画は、見ている動画のカードを上書きしない(控え・記録の箱は上で更新済み)
+        if (await senderIsFrontVideoTab(sender)) publishVideoWatchCard({
           videoId,
           title: summaries[videoId]?.title || payload.title || '',
           viewCount: typeof payload.slotViewCount === 'number' ? payload.slotViewCount : summaries[videoId]?.slotViewCount,
