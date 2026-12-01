@@ -44,16 +44,20 @@ export function measureVirtualLaneGeometry(el) {
   if (!el) return null;
   const width = Math.floor(el.clientWidth || (el.parentElement && el.parentElement.clientWidth) || 0);
   if (width < VIRTUAL_FACE_CELL_W) return null;
-  const selfStyle = (() => {
+  // 段に max-height 付きの CSS 窓があるときだけ、段自身をスクロール枠にする（たぬ姉段）。
+  // max-height 無しの overflow:auto だと clientHeight が中身と同じになり、全員が「見えている」と誤る。
+  const { overflowY, maxHeight } = (() => {
     try {
       const w = el.ownerDocument && el.ownerDocument.defaultView;
-      return w ? w.getComputedStyle(el).overflowY : '';
+      const cs = w ? w.getComputedStyle(el) : null;
+      return { overflowY: (cs && cs.overflowY) || '', maxHeight: (cs && cs.maxHeight) || '' };
     } catch {
-      return '';
+      return { overflowY: '', maxHeight: '' };
     }
   })();
-  const selfIsScroll = selfStyle === 'auto' || selfStyle === 'scroll' || selfStyle === 'overlay';
-  const scrollParent = selfIsScroll ? el : findScrollParent(el);
+  const laneIsCssWindow = (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay')
+    && !!maxHeight && maxHeight !== 'none' && maxHeight !== '0px';
+  const scrollParent = laneIsCssWindow ? el : findScrollParent(el);
   let viewHeight = 0;
   let scrollTop = 0;
   if (scrollParent) {

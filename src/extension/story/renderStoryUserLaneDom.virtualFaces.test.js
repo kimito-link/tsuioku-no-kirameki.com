@@ -55,6 +55,7 @@ function stubScrollGeometry(el, box) {
       return new Proxy(cs, {
         get(target, prop) {
           if (prop === 'overflowY') return 'auto';
+          if (prop === 'maxHeight') return `${box.height}px`;
           return Reflect.get(target, prop);
         },
       });
