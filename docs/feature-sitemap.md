@@ -131,11 +131,12 @@
   - `src/lib/monotonicCommentCount.js`
 - **storage キー定義** — chrome.storage のキー名の正本(nls_comments_<lv> 等)
   - `src/lib/storageKeys.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 81</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 82</summary>
 
 - `extension-youtube/sidepanel.js` — ニコ生版 popup-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/src/pfEmoteStore.js` — Twitch/Kick の視聴ページ(content)で見た絵文字の「名前 → 画像」を storage に覚える。
 - `extension-youtube/src/ytIdbStore.js` — YouTube Live コメントを配信(videoId)ごとに全件 IndexedDB へ記録・差分取得するストア
+- `extension-youtube/src/ytVideoCommentArchive.js` — 動画・録画のコメントを、マーケHTML のために記録の箱(ライブと同じ yt_kirameki_db)へ控える・読む(v0.1.2310)。
 - `scripts/dump-panel-state.mjs` — 実機の chrome.storage.local を吸い出して
 - `scripts/kouhaku-og-bake.mjs` — 保存済みの紅白順位から共有 JPEG を焼き、/api/kouhaku-og-image へ置く。
 - `scripts/migrate-ext-storage.mjs` — 拡張の記録データを「旧ID配下フォルダ」→「新ID配下フォルダ」へコピーする(一度だけ・v0.1.1529)。
@@ -1296,7 +1297,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 407</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 408</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1642,6 +1643,7 @@
 - `src/lib/videoCapture.js` — watch ページの video から PNG を取るためのユーティリティ。
 - `src/lib/videoWatch/otherPlatformsVodParser.js` — Local, on-device common normalizer for SHOWROOM / MixChannel (mixch) /
 - `src/lib/videoWatch/twVodLiveIcons.js` — v0.1.2253: Twitch の録画チャットには顔の画像が無い(実測 DOM)。ライブの Twitch でこの PC が覚えた顔
+- `src/lib/videoWatch/videoCommentArchive.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/videoCommentRows.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/videoFacts.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/videoOfficialMetrics.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1724,7 +1726,8 @@
 ### 🙂 匿名(184) (1版)
 - `v0.1.2294` 2026-11-30 — 場の空気バランスをレポート・横の欄・会場に出す
 
-### 🏟 会場・席 (15版)
+### 🏟 会場・席 (16版)
+- `v0.1.2310` 2026-12-01 — 動画・録画のマーケHTMLに、読み込んだコメントを全部入れる
 - `v0.1.2309` 2026-11-30 — 横の欄でもコメントを全部読み、顔からアカウントへ
 - `v0.1.2308` 2026-11-30 — 会場と横の欄のちらつきを減らし、数字と色を早く出す
 - `v0.1.2307` 2026-11-30 — サポーター申し込みの割引の案内を、実際の決済とそろえる
@@ -1766,6 +1769,5 @@
 - `v0.1.2303` 2026-11-30 — YouTube の動画のコメントを全部読めるように
 - `v0.1.2294` 2026-11-30 — 場の空気バランスをレポート・横の欄・会場に出す
 
-### その他 (2版)
+### その他 (1版)
 - `v0.1.2293` 2026-11-30 — 横の欄で他サービスのサムネの取り違えを直す
-- `v0.1.2290` 2026-11-30 — ニコ動の動画でマーケHTMLを押せるように直す

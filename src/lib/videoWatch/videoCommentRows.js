@@ -16,18 +16,20 @@ export const VIDEO_ROWS_CAP = 200;
 
 /**
  * @param {readonly any[] | null | undefined} comments ページから読んだ行(親コメントと返信)
- * @param {{ videoId?: string, platform?: string, nowMs?: number }} [opts]
+ * @param {{ videoId?: string, platform?: string, nowMs?: number, cap?: number }} [opts]
+ *   cap: 渡す行の上限(既定 VIDEO_ROWS_CAP)。v0.1.2310: マーケHTML の控え(videoCommentArchive.js)は 20,000 件まで渡す
  * @returns {any[]} 古い順(記録の行と同じ並び)
  */
 export function videoCommentRowsForStore(comments, opts = {}) {
   const list = Array.isArray(comments) ? comments : [];
+  const cap = Number(opts.cap) > 0 ? Math.floor(Number(opts.cap)) : VIDEO_ROWS_CAP;
   const vid = String(opts.videoId || '').trim();
   const platform = String(opts.platform || '').trim();
   const now = Number.isFinite(Number(opts.nowMs)) && Number(opts.nowMs) > 0 ? Number(opts.nowMs) : Date.now();
   /** @type {any[]} */
   const out = [];
   const seen = new Set();
-  for (let i = 0; i < list.length && out.length < VIDEO_ROWS_CAP; i += 1) {
+  for (let i = 0; i < list.length && out.length < cap; i += 1) {
     const c = list[i];
     if (!c || typeof c !== 'object') continue;
     const text = String(c.text || '').trim();

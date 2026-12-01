@@ -20,14 +20,22 @@ import { mergeYtStreamSummary, prepareYtCommentsForIdb } from '../../src/lib/you
 import { classifyYtWatchContentKind, summarizeChannelRecordedLives } from '../../src/lib/youtube/ytVideoWatchMeta.js';
 import { peopleInChannelCommenterIndex } from '../../src/lib/youtube/ytChannelCommenterIndex.js';
 import { buildYtVideoWatchCardModel } from '../../src/lib/youtube/ytVideoWatchCard.js';
-import { recordedRowsOrAnyVideoCardRows } from '../../src/lib/videoWatch/videoCommentRows.js';
+import { recordedRowsOrAnyVideoCardRows, videoCommentRowsForStore } from '../../src/lib/videoWatch/videoCommentRows.js';
+import {
+  VIDEO_ARCHIVE_CAP,
+  videoArchiveKey,
+  videoArchiveKeyForYoutubeVideo,
+  videoArchiveRowsFromRecordRows,
+  videoArchiveFromCardWrap,
+} from '../../src/lib/videoWatch/videoCommentArchive.js';
+import { queueVideoCommentArchive, readVideoCommentArchive } from './ytVideoCommentArchive.js';
 import {
   estimateYoutubeSupportSpendJpy,
   estimateStreamerTakeHomeJpy,
   formatEstimatedViewerSpendDisplay,
   formatStreamerTakeHomeDisplay,
 } from '../../src/lib/estimatedViewerSpend.js';
-import { KEY_YT_CHANNEL_COMMENTERS, KEY_YT_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD } from '../../src/lib/storageKeys.js';
+import { KEY_YT_CHANNEL_COMMENTERS, KEY_YT_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_VIDEO_WATCH_CARD } from '../../src/lib/storageKeys.js';
 import { YT_CHAT_STORAGE_FLUSH_MS } from '../../src/lib/youtube/ytLiveRowOrder.js';
 import {
   appendYtStreamCommentsIdb,
@@ -1259,6 +1267,23 @@ async function onFollowerEndTabEvent(event) {
   });
 }
 
+// v0.1.2310: 録画(Twitch・Kick・ツイキャス・TikTok など)とニコ動の動画は、ページの入口が書いた動画のカードの行を、
+//   書かれるたびに記録の箱へ足していく(カードは 200 行まで・控えは動画全体で 20,000 件まで)。マーケHTML がその全部を読む。
+//   新しい通信・タイマー・Observer なし(storage の知らせを受けるだけ)。
+try {
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local') return;
+    for (const k of [KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_VIDEO_WATCH_CARD]) {
+      const wrap = changes?.[k]?.newValue;
+      if (!wrap) continue;
+      const got = videoArchiveFromCardWrap(wrap, { nowMs: Date.now() });
+      if (got) void queueVideoCommentArchive(got.key, got.rows);
+    }
+  });
+} catch {
+  /* 控えられなくても視聴・ライブの記録は続く */
+}
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!message || typeof message.type !== 'string') return false;
 
@@ -1325,6 +1350,15 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       },
     }).catch(() => {});
     return false;
+  }
+
+  // v0.1.2310: マーケHTML(動画・録画)が、記録の箱に控えた全部のコメントを読む(videoCommentArchive.js)。控えが無ければ空
+  if (message.type === 'NLS_VIDEO_COMMENT_ARCHIVE_GET') {
+    if (!sender || sender.id !== chrome.runtime.id) return false;
+    readVideoCommentArchive(videoArchiveKey(String(message.liveId || '')))
+      .then((items) => sendResponse({ ok: true, items }))
+      .catch(() => sendResponse({ ok: false, items: [] }));
+    return true;
   }
 
   // 視聴ページの中の会場(venue-inline.js)は拡張の IndexedDB を読めないので、ここで読んで渡す
@@ -1559,6 +1593,17 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           videoListsByVideo.delete(videoId);
           videoListsByVideo.set(videoId, lists);
           while (videoListsByVideo.size > 3) videoListsByVideo.delete(videoListsByVideo.keys().next().value);
+          // v0.1.2310: 通常動画のコメントは全部(最大 20,000 件)を記録の箱に控える。マーケHTML が 200 件で止まらないように
+          //   (videoCommentArchive.js)。アーカイブ(live_replay)はチャットの記録があるので控えない
+          if (kind === 'video' && lists.videoComments.length) {
+            const archiveKey = videoArchiveKeyForYoutubeVideo(videoId);
+            const now = Date.now();
+            const rows = videoArchiveRowsFromRecordRows(
+              videoCommentRowsForStore(lists.videoComments, { videoId, platform: 'youtube', nowMs: now, cap: VIDEO_ARCHIVE_CAP }),
+              { nowMs: now },
+            );
+            void queueVideoCommentArchive(archiveKey, rows);
+          }
         } else if (payload.videoListsSame === true && !lists) {
           return { ok: true, videoId, needLists: true };
         }
