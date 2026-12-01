@@ -4,6 +4,7 @@ import { planViewerBehaviorBoardPaint } from './viewerBehaviorBoardPaint.js';
 import { buildViewerBehaviorBoard, viewerBehaviorBoardInnerHtml } from '../lib/viewerBehavior.js';
 import { buildYtVideoWatchCardModel, ytVideoWatchCardInnerHtml } from '../lib/youtube/ytVideoWatchCard.js';
 import { buildVodVideoWatchCardModel, vodVideoWatchCardInnerHtml } from '../lib/videoWatch/videoWatchCard.js';
+import { videoTopStatsHtml } from '../lib/videoWatch/videoTopStats.js';
 
 const LIVE_URL = 'https://live.nicovideo.jp/watch/lv123456789';
 const VIDEO_URL = 'https://www.youtube.com/watch?v=mlfY1WYFpEc';
@@ -51,7 +52,8 @@ describe('ライブ配信には視聴者の行動ボードを出さない (0.1.2
     });
     expect(planned.hide).toBe(false);
     expect(planned.source).toBe('youtube-video');
-    expect(planned.html).toBe(ytVideoWatchCardInnerHtml(card));
+    // v0.1.2313: 横の欄では一番上にライブと同じ形の数字(記録・再生数)を置いてからカード
+    expect(planned.html).toBe(videoTopStatsHtml(card) + ytVideoWatchCardInnerHtml(card));
     const onLive = planViewerBehaviorBoardPaint({
       url: LIVE_URL,
       sources: 'video',
@@ -82,7 +84,7 @@ describe('ライブ配信には視聴者の行動ボードを出さない (0.1.2
     });
     expect(planned.hide).toBe(false);
     expect(planned.source).toBe('vod-video');
-    expect(planned.html).toBe(vodVideoWatchCardInnerHtml(card));
+    expect(planned.html).toBe(videoTopStatsHtml(card) + vodVideoWatchCardInnerHtml(card));
     expect(planned.html).not.toContain('視聴者の行動');
     const onLive = planViewerBehaviorBoardPaint({
       url: 'https://www.twitch.tv/example_channel',
