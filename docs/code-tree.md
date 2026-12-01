@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 15 / 1457 件
+## ⚠️ 役割コメントが無いソース 15 / 1458 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1215,7 +1215,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (2903)
+- 📁 **src/** (2905)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1586,7 +1586,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2557)
+  - 📁 **lib/** (2559)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1671,7 +1671,7 @@
       - `nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchMeta.test.js`
       - `nicoVideoWatchSm9RealDom.test.js`
-    - 📁 **platform/** (61)
+    - 📁 **platform/** (62)
       - 📁 **__fixtures__/** (1)
         - `eventStanding.2026-11-21.json`
       - `diagTabShare.js` — 計器(yt_diag_*_chat)は1つの置き場を全タブで分け合う。
@@ -1732,6 +1732,7 @@
       - `supportSummaryAllPlatforms.test.js`
       - `supportWord2265.test.js`
       - `tcTeaBombChip2289.test.js`
+      - `venuePagePlatform.js` — 視聴ページの中の会場(yt-venue-inline.js)が、いまどのサービスのページで動いているか(純関数)
       - `watchFrameCapture.js` — v0.1.2317: 横の欄の「📷 スクショ」を、YouTube・ニコ生以外の配信ページでも使えるようにする。
       - `watchFrameCapture2317.test.js`
     - 📁 **showroom/** (7)
@@ -1770,7 +1771,7 @@
       - `twStreamKey.js` — Twitch の「配信キー」(YouTube 版の videoId の位置に入る文字列)の作り方と読み方(純関数)
       - `twUsersIconLookup.js` — Twitch の公開顔画像の取得（ライブと録画で同じ安全な口）。
       - `twUsersIconLookup.test.js`
-    - 📁 **videoWatch/** (45)
+    - 📁 **videoWatch/** (46)
       - 📁 **fixtures/** (2)
         - `twitcasting-movie-843232645-comment-items.slim.html`
         - `twitch-vod-2940252213-replay-chat.slim.html`
@@ -1783,6 +1784,7 @@
       - `tcVodReport2291.test.js`
       - `twVodLiveIcons.js` — v0.1.2253: Twitch の録画チャットには顔の画像が無い(実測 DOM)。ライブの Twitch でこの PC が覚えた顔
       - `twVodLiveIcons2253.test.js`
+      - `venueButtonAllPlatforms2322.test.js`
       - `venueVideoPages2263.test.js`
       - `videoBoardContract2263.test.js`
       - `videoCardMarketingSource.js` — 【層】L0 判定層(純粋関数・I/O禁止)
