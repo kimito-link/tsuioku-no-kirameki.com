@@ -100,6 +100,8 @@ export const ATMOSPHERE_COMPACT_CSS = `
   .nlsb-atm--light .nlsb-atm__bar { background: rgba(40, 30, 20, 0.08); }
   .nlsb-atm--light .nlsb-atm__sum { color: #5a4030; }
   .nl-live-stat-cards > .nlsb-atm { grid-column: 1 / -1; }
+  /* v0.1.2318: 会場用の order: 11 が横の欄にも効いて、順位表やギフト欄の下へ回っていた。横の欄は置いた場所(数字のすぐ下)のまま。 */
+  .nlsb-atm.nlsb-atm--light, .nl-live-stat-cards > .nlsb-atm { order: 0; }
 `;
 
 /**

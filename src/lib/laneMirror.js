@@ -272,7 +272,7 @@ export function laneMirrorCapFromBuckets(buckets) {
  * storage 書き込み用の鏡スナップショット。容量超過時は cap を半減して作り直す(status を重くしない)。
  * @param {{ liveId?: unknown, buckets?: Record<string, unknown[]>, pickedLength?: unknown,
  *   totalCandidates?: unknown, domSelf?: unknown }} input
- * @param {{ cap?: number, nowMs?: number, writer?: string, writerId?: string }} [opts]
+ * @param {{ cap?: number, nowMs?: number, writer?: string, writerId?: string, atmosphere?: object | null }} [opts]
  *   writer: この鏡を焼いた主体('popup' 既定)。★2026-08-08 追加。将来 content 側の
  *   書き手を足したとき「最後に書いたのは誰か」を読み手が見分けられるようにするための印。
  * @returns {LaneMirrorSnapshot}
@@ -304,6 +304,8 @@ export function buildLaneMirrorSnapshot(input, opts = {}) {
       writer: String(opts?.writer || 'popup'),
       // 2026-10-12: 同じ配信を複数パネルが書くとき「誰が焼いたか」を見分ける印(laneMirrorWriterYield.js)。contentHash には入れない。
       writerId: String(opts?.writerId || ''),
+      // v0.1.2318: 横の欄が記録から計算した場の空気(数だけ・本文なし)。会場の帯が同じ数字を描く。contentHash には入れない。
+      ...(opts?.atmosphere && typeof opts.atmosphere === 'object' ? { atmosphere: opts.atmosphere } : {}),
       // v0.1.1137(lanescene-structural-review MVP): revisionはcapturedAt(壁時計)をそのまま使う
       //   (新規カウンタを作らない)。
       // 会場一致gift/ad根治(2026-07-14 Patch 2b): contentHashは復元正準形(読み手B-1適用後)で
