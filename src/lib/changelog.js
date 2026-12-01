@@ -22,7 +22,7 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
-    version: '0.1.2323',
+    version: '0.1.2324',
     date: '2026-12-01',
     summary: 'Twitchで、送れなかったという案内と会場の重なりを直す',
     platforms: Object.freeze(['twitch', 'kick']),
