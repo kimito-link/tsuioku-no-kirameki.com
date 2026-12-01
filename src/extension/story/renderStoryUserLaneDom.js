@@ -38,6 +38,7 @@ import {
   clearLaneItemCount,
   bindVirtualLaneListeners,
   laneScrollOffset,
+  laneElLooksLikeVenue,
 } from './virtualFaceLaneDom.js';
 import { compactLaneAvatarUrl } from '../../lib/compactLaneAvatarUrl.js';
 // v0.1.1113 実DOM census(Tri-Parity): タイルへ照合キーを恒久刻印するための純関数(葉lib同士=循環なし)。
@@ -819,9 +820,9 @@ function makeOrReuseLaneTile(p, i, io, wrapTileEl, reusePool, tileKey, _el) {
  * @param {() => void} [onSettled]
  * @param {string} key
  */
-function fillLaneTierVirtual(el, items, io, wrapTileEl, onSettled, key) {
+function fillLaneTierVirtual(el, items, io, wrapTileEl, onSettled, key, tileKeys) {
   const compactIo = withCompactLaneAvatars(io);
-  const tileKeys = items.map(storyLaneTileKey);
+  const keys = Array.isArray(tileKeys) && tileKeys.length === items.length ? tileKeys : items.map(storyLaneTileKey);
 
   const paint = () => {
     const geo = measureVirtualLaneGeometry(el) || fallbackVirtualLaneGeometry(el);
@@ -834,6 +835,18 @@ function fillLaneTierVirtual(el, items, io, wrapTileEl, onSettled, key) {
       cols: metrics.cols,
       rowH: geo.rowH,
     });
+    const paintSig = `${items.length}|${geo.width}|${geo.rowH}|${range.startIndex}|${range.endIndex}|${range.padTop}|${range.padBottom}`;
+    const curVirtual = _laneVirtual.get(el);
+    if (curVirtual && curVirtual.paintSig === paintSig && el.firstChild) {
+      const nodes = _laneTileNodes.get(el) || [];
+      for (let i = 0; i < nodes.length; i += 1) {
+        const node = nodes[i];
+        const idx = node && node.dataset ? Number(node.dataset.laneIndex) : NaN;
+        if (Number.isInteger(idx) && idx >= 0 && idx < items.length) applyLaneTileStatsAttr(node, items[idx]);
+      }
+      markLaneItemCount(el, items.length);
+      return;
+    }
     /** @type {Map<string, HTMLElement[]> | null} */
     let reusePool = null;
     {
@@ -858,10 +871,10 @@ function fillLaneTierVirtual(el, items, io, wrapTileEl, onSettled, key) {
     const visibleKeys = [];
     for (let i = range.startIndex; i < range.endIndex; i += 1) {
       const p = items[i];
-      const tileEl = makeOrReuseLaneTile(p, i, compactIo, wrapTileEl, reusePool, tileKeys[i], el);
+      const tileEl = makeOrReuseLaneTile(p, i, compactIo, wrapTileEl, reusePool, keys[i], el);
       order.push(tileEl);
       tileNodes.push(/** @type {HTMLElement} */ (tileEl));
-      visibleKeys.push(tileKeys[i]);
+      visibleKeys.push(keys[i]);
     }
     applyLaneWindowPadding(el, range.padTop, range.padBottom);
     markLaneItemCount(el, items.length);
@@ -869,6 +882,8 @@ function fillLaneTierVirtual(el, items, io, wrapTileEl, onSettled, key) {
     el.hidden = false;
     _laneTileNodes.set(el, tileNodes);
     _laneTierTileKeys.set(el, visibleKeys);
+    const after = _laneVirtual.get(el);
+    if (after) after.paintSig = paintSig;
   };
 
   const prev = _laneVirtual.get(el);
@@ -939,8 +954,14 @@ function fillLaneTier(el, items, io, wrapTileEl, onSettled, carry) {
     return;
   }
   // ★diff-skip: 前回と同一 items(見た目の body key 一致)なら DOM を一切触らない=img 温存で churn 消滅。
-  const key = carry ? carry.key : storyLaneTierBodyKey(items);
-  const allowVirtual = !laneItemsLookLikeVenue(items) && items.length >= VIRTUAL_FACE_MIN_TILES;
+  const tileKeys = carry ? carry.tileKeys : items.map(storyLaneTileKey);
+  const key = carry ? carry.key : tileKeys.join('');
+  // 会場（席に包む・wrap がある段）は仮想化しない。視聴ページのコメント欄スクロールに巻き込まれない。
+  // wrapTileEl だけでは会場と見なさない。横の欄は画像の遅延読みのためだけに包みを渡す。
+  // 会場は席番号（-1 も含む）か、会場の段の器の中にあるときだけ仮想化しない。
+  const allowVirtual = !laneItemsLookLikeVenue(items)
+    && !laneElLooksLikeVenue(el)
+    && items.length >= VIRTUAL_FACE_MIN_TILES;
   if (allowVirtual) {
     if (_laneTierLastKey.get(el) === key && _laneVirtual.get(el) && el.firstChild) {
       el.hidden = false;
@@ -954,7 +975,7 @@ function fillLaneTier(el, items, io, wrapTileEl, onSettled, carry) {
       markLaneItemCount(el, items.length);
       return;
     }
-    fillLaneTierVirtual(el, items, io, wrapTileEl, onSettled, key);
+    fillLaneTierVirtual(el, items, io, wrapTileEl, onSettled, key, tileKeys);
     // 仮の寸法で描いたときは、測れるようになったら聞き取りを付け直す
     if (el.isConnected && !measureVirtualLaneGeometry(el)) {
       scheduleVirtualFaceLaneWhenMeasurable(el, items, io, wrapTileEl, onSettled);
@@ -993,7 +1014,7 @@ function fillLaneTier(el, items, io, wrapTileEl, onSettled, carry) {
   //   会場の描き直しが止まらなかった(2026-11-25 箱の実測: GPU 切りで拡張だけで CPU 約1.2コア・lane の付け直し 1,200回/8秒)。
   //   会場のタイルは席(段の直下の包み)の中に居るので、「段の直下か、段の直下の包みの中」に居るタイルだけを使い回す。
   //   包み直し(wrapTileEl)は毎回呼ぶ=席の持ち主・並びの決まりは今までどおり。
-  const tileKeys = carry ? carry.tileKeys : items.map(storyLaneTileKey);
+  // tileKeys は上で1回だけ作る（仮想化と同じ名簿の鍵を使い回す）。
   /** @type {Map<string, HTMLElement[]> | null} */
   let reusePool = null;
   {

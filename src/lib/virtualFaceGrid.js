@@ -73,15 +73,17 @@ export function visibleRange(input) {
 }
 
 /**
- * 会場の席に包むアイテムが1つでもあれば、この段は仮想化しない。
+ * 会場の名簿アイテムが1つでもあれば、この段は仮想化しない。
+ * 席番号が -1（席に結びつかない会場アイテム）でも会場の段と見る。
  * @param {unknown[]} items
  * @returns {boolean}
  */
 export function laneItemsLookLikeVenue(items) {
   if (!Array.isArray(items)) return false;
   for (const it of items) {
-    const si = Number(/** @type {any} */ (it) && /** @type {any} */ (it)._venueSeatIndex);
-    if (Number.isInteger(si) && si >= 0) return true;
+    const raw = /** @type {any} */ (it) && /** @type {any} */ (it)._venueSeatIndex;
+    if (raw == null || raw === '') continue;
+    if (Number.isInteger(Number(raw))) return true;
   }
   return false;
 }

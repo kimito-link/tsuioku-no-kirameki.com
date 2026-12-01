@@ -9,6 +9,30 @@ import {
 } from '../../lib/virtualFaceGrid.js';
 
 /**
+ * 視聴ページの document / body は、コメント欄の自動スクロールで頻繁に動く。
+ * それを顔レーンのスクロール枠にすると、配信のたびに描き直しが走る。
+ * @param {Element | null | undefined} el
+ * @returns {boolean}
+ */
+export function isPageRootScrollParent(el) {
+  if (!el) return true;
+  const doc = el.ownerDocument;
+  if (!doc) return false;
+  return el === doc.documentElement || el === doc.body || el === doc.scrollingElement;
+}
+
+/**
+ * 会場モードの段の器の中にあるか。席番号が無い名簿でも、会場の中では仮想化しない。
+ * @param {Element | null | undefined} el
+ * @returns {boolean}
+ */
+export function laneElLooksLikeVenue(el) {
+  if (!el || typeof el.closest !== 'function') return false;
+  return !!(el.closest('.nlsb-venue-lane-stack') || el.closest('#nlsb-venue-root') || el.closest('.nlsb-root'));
+}
+
+
+/**
  * @param {Element | null | undefined} el
  * @returns {Element | null}
  */
@@ -17,12 +41,13 @@ export function findScrollParent(el) {
   // 横の欄のスクロールは .nl-main が正本（popup / yt-sidepanel）。ここを優先する。
   if (typeof el.closest === 'function') {
     const main = el.closest('.nl-main');
-    if (main) return main;
+    if (main && !isPageRootScrollParent(main)) return main;
   }
   if (!el.parentElement) return null;
   let p = el.parentElement;
   const doc = el.ownerDocument;
   while (p && p !== doc.documentElement) {
+    if (isPageRootScrollParent(p)) break;
     let oy = '';
     try {
       oy = (doc.defaultView && doc.defaultView.getComputedStyle(p).overflowY) || '';
@@ -32,7 +57,8 @@ export function findScrollParent(el) {
     if (oy === 'auto' || oy === 'scroll' || oy === 'overlay') return p;
     p = p.parentElement;
   }
-  return (doc && (doc.scrollingElement || doc.documentElement)) || null;
+  // ページ根には付けない。測れなければ呼び出し側が fallback を使う。
+  return null;
 }
 
 /**
@@ -171,8 +197,9 @@ export function bindVirtualLaneListeners(scrollParent, el, onChange) {
     }
   };
   const win = el.ownerDocument && el.ownerDocument.defaultView;
-  if (scrollParent && typeof scrollParent.addEventListener === 'function') {
-    scrollParent.addEventListener('scroll', kick, { passive: true });
+  const listenParent = scrollParent && !isPageRootScrollParent(scrollParent) ? scrollParent : null;
+  if (listenParent && typeof listenParent.addEventListener === 'function') {
+    listenParent.addEventListener('scroll', kick, { passive: true });
   }
   if (win) win.addEventListener('resize', kick);
   /** @type {ResizeObserver | null} */
@@ -181,7 +208,7 @@ export function bindVirtualLaneListeners(scrollParent, el, onChange) {
     try {
       ro = new ResizeObserver(() => kick());
       ro.observe(el);
-      if (scrollParent && scrollParent !== el) ro.observe(/** @type {Element} */ (scrollParent));
+      if (listenParent && listenParent !== el) ro.observe(/** @type {Element} */ (listenParent));
     } catch {
       ro = null;
     }
@@ -189,8 +216,8 @@ export function bindVirtualLaneListeners(scrollParent, el, onChange) {
   return () => {
     if (raf && win) win.cancelAnimationFrame(raf);
     raf = 0;
-    if (scrollParent && typeof scrollParent.removeEventListener === 'function') {
-      scrollParent.removeEventListener('scroll', kick);
+    if (listenParent && typeof listenParent.removeEventListener === 'function') {
+      listenParent.removeEventListener('scroll', kick);
     }
     if (win) win.removeEventListener('resize', kick);
     if (ro) {

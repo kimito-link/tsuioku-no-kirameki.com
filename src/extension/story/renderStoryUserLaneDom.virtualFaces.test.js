@@ -154,6 +154,47 @@ describe('顔レーンの見える行だけ描画', () => {
     expect(els.laneLink.style.paddingBottom).toBe('');
   });
 
+  it('会場の包み(wrapTileEl)がある段は、席番号が無くても仮想化しない', () => {
+    const els = makeEls();
+    const stack = document.createElement('div');
+    stack.className = 'nlsb-venue-lane-stack';
+    stack.appendChild(els.laneLink);
+    document.body.appendChild(stack);
+    stubScrollGeometry(els.laneLink, { width: 360, height: 400 });
+    const items = people(80).map((p) => ({ ...p, _venueSeatIndex: -1 }));
+    paintStoryUserLaneDomFilled(
+      els,
+      FACES,
+      { link: items, gift: [], ad: [], konta: [], tanu: [] },
+      80,
+      IO,
+      {
+        wrapTileEl: (tileEl) => {
+          const wrap = document.createElement('div');
+          wrap.className = 'nlsb-seat';
+          wrap.appendChild(tileEl);
+          return wrap;
+        },
+      }
+    );
+    expect(els.laneLink.children.length).toBe(80);
+    expect(els.laneLink.style.paddingBottom).toBe('');
+  });
+
+  it('同じ窓のまま再描画しても、DOM 枚数は窓の分のまま', () => {
+    const els = makeEls();
+    document.body.appendChild(els.laneLink);
+    stubScrollGeometry(els.laneLink, { width: 360, height: 400 });
+    const items = people(80);
+    paintStoryUserLaneDomFilled(els, FACES, { link: items, gift: [], ad: [], konta: [], tanu: [] }, 80, IO, {});
+    const n1 = els.laneLink.querySelectorAll('.nl-story-userlane-cell').length;
+    paintStoryUserLaneDomFilled(els, FACES, { link: items, gift: [], ad: [], konta: [], tanu: [] }, 80, IO, {});
+    const n2 = els.laneLink.querySelectorAll('.nl-story-userlane-cell').length;
+    expect(n1).toBeGreaterThan(10);
+    expect(n1).toBeLessThan(80);
+    expect(n2).toBe(n1);
+  });
+
   it('reset で余白と聞き取りを片付ける', () => {
     const els = makeEls();
     document.body.appendChild(els.laneLink);

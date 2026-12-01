@@ -68,7 +68,7 @@ describe('virtualFaceGrid — 見える行の計算', () => {
   it('会場の席番号がある段は対象外', () => {
     expect(laneItemsLookLikeVenue([])).toBe(false);
     expect(laneItemsLookLikeVenue([{ title: 'a' }])).toBe(false);
-    expect(laneItemsLookLikeVenue([{ _venueSeatIndex: -1 }, { title: 'a' }])).toBe(false);
+    expect(laneItemsLookLikeVenue([{ _venueSeatIndex: -1 }, { title: 'a' }])).toBe(true);
     expect(laneItemsLookLikeVenue([{ _venueSeatIndex: 0 }])).toBe(true);
     expect(VIRTUAL_FACE_MIN_TILES).toBe(49);
   });
