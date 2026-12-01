@@ -3967,7 +3967,7 @@
     - `venueTileCountCensus.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `venueTileCountCensus.test.js`
     - `venueTileCountCensusWiring.wiring.test.js`
-    - `venueToggleClearance.js` — Twitch / Kick で、右下の「会場モード」ボタンが公式の送信ボタンに被らない位置へ退避する。
+    - `venueToggleClearance.js` — Twitch / Kick で、右下の「会場モード」ボタンが公式の送信ボタン・チャット入力欄に被らない位置へ退避する。
     - `venueToggleClearance.test.js`
     - `venueTuck.wiring.test.js`
     - `venueTuckState.js` — 会場の「しまう」と「送りのあいだ公式へ通す」の印を見分ける。

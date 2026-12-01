@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { Window } from 'happy-dom';
 import {
   classifyYtWatchContentKind,
+  looksLikeShortsCommentCountLabel,
+  viewCountFromPlayerResponse,
   viewCountFromPlayerVideoDetails,
   viewCountInInnertube,
   ytCommentCountFromDom,
@@ -88,7 +90,52 @@ describe('Shorts の再生数: player.videoDetails.viewCount', () => {
   });
 });
 
+describe('Shorts の再生数: videoDetails が空なら microformat を読む', () => {
+  it('player.videoDetails.viewCount が無いとき、playerMicroformatRenderer.viewCount を読む', () => {
+    const player = {
+      videoDetails: { videoId: VID, isLive: false, isLiveContent: false, lengthSeconds: '30' },
+      microformat: { playerMicroformatRenderer: { viewCount: '50264', likeCount: '1062', publishDate: '2026-11-30T05:00:00-08:00' } },
+    };
+    expect(viewCountFromPlayerVideoDetails(player, VID)).toBeNull();
+    expect(viewCountFromPlayerResponse(player, VID)).toBe(50264);
+  });
+  it('videoDetails があるときはそちらを優先する', () => {
+    const player = {
+      videoDetails: { videoId: VID, viewCount: '10' },
+      microformat: { playerMicroformatRenderer: { viewCount: '50264' } },
+    };
+    expect(viewCountFromPlayerResponse(player, VID)).toBe(10);
+  });
+  it('別の動画の player の microformat は使わない', () => {
+    const player = {
+      videoDetails: { videoId: 'ZZZZZZZZZZZ' },
+      microformat: { playerMicroformatRenderer: { viewCount: '50264' } },
+    };
+    expect(viewCountFromPlayerResponse(player, VID)).toBeNull();
+  });
+  it('ページの世界が microformat の再生回数を data-nl-yt-view-count に書く', async () => {
+    history.replaceState(null, '', `/shorts/${VID}`);
+    const root = document.documentElement;
+    root.removeAttribute('data-nl-yt-viewers-hook');
+    root.removeAttribute('data-nl-yt-view-count');
+    root.removeAttribute('data-nl-yt-view-count-video-id');
+    root.removeAttribute('data-nl-yt-like-count');
+    const w = /** @type {any} */ (window);
+    w.ytInitialData = { currentVideoEndpoint: { watchEndpoint: { videoId: VID } } };
+    w.ytInitialPlayerResponse = {
+      videoDetails: { videoId: VID, isLive: false, isLiveContent: false, lengthSeconds: '30' },
+      microformat: { playerMicroformatRenderer: { viewCount: '50264', likeCount: '1062', publishDate: '2026-11-30T05:00:00-08:00' } },
+    };
+    startYtPageViewerReader();
+    await new Promise((r) => setTimeout(r, 5));
+    expect(root.getAttribute('data-nl-yt-view-count')).toBe('50264');
+    expect(root.getAttribute('data-nl-yt-view-count-video-id')).toBe(VID);
+    expect(root.getAttribute('data-nl-yt-like-count')).toBe('1062');
+  });
+});
+
 describe('Shorts のコメント件数: 右のコメントボタン', () => {
+
   it('コメントボタンの 1,369 を読み、いいね 3.2万 / 32,653 とは取り違えない', () => {
     const doc = shortsDom();
     expect(ytShortsCommentCountFromDom(doc)).toBe(1369);
@@ -116,6 +163,47 @@ describe('Shorts のコメント件数: 右のコメントボタン', () => {
         <button id="comments-button" aria-label="コメント 1 件">1</button>
       </ytd-reel-player-overlay-renderer></ytd-shorts>`;
     expect(ytCommentCountFromDom(doc)).toBe(2506);
+  });
+  it('id が無い公式ボタンでも、日本語の「N 件のコメントを表示」を読む', () => {
+    const doc = document.implementation.createHTMLDocument('');
+    doc.body.innerHTML = `<ytd-shorts><ytd-reel-video-renderer is-active>
+      <ytd-reel-player-overlay-renderer>
+        <button aria-label="他 1,062 人もこの動画を高く評価しました">1,062</button>
+        <button class="ytSpecButtonShapeNextHost" aria-label="3 件のコメントを表示"></button>
+      </ytd-reel-player-overlay-renderer>
+    </ytd-reel-video-renderer></ytd-shorts>`;
+    expect(doc.getElementById('comments-button')).toBeNull();
+    expect(ytShortsCommentCountFromDom(doc)).toBe(3);
+    expect(ytCommentCountFromDom(doc)).toBe(3);
+  });
+  it('英語の Show N comments / N comments も読む', () => {
+    const show = document.implementation.createHTMLDocument('');
+    show.body.innerHTML = `<ytd-shorts><ytd-reel-player-overlay-renderer>
+      <button aria-label="like this video along with 1,062 other people">1,062</button>
+      <button aria-label="Show 3 comments"></button>
+    </ytd-reel-player-overlay-renderer></ytd-shorts>`;
+    expect(ytShortsCommentCountFromDom(show)).toBe(3);
+    const plain = document.implementation.createHTMLDocument('');
+    plain.body.innerHTML = `<ytd-shorts><ytd-reel-player-overlay-renderer>
+      <button aria-label="1,369 comments"></button>
+    </ytd-reel-player-overlay-renderer></ytd-shorts>`;
+    expect(ytShortsCommentCountFromDom(plain)).toBe(1369);
+    const display = document.implementation.createHTMLDocument('');
+    display.body.innerHTML = `<ytd-shorts><yt-reel-action-button-view-model>
+      <button aria-label="Display 2.5K comments"></button>
+    </yt-reel-action-button-view-model></ytd-shorts>`;
+    expect(ytShortsCommentCountFromDom(display)).toBe(2500);
+  });
+  it('コメントを並べ替える、などの件数の無い案内は読まない', () => {
+    expect(looksLikeShortsCommentCountLabel('コメントを並べ替える')).toBe(false);
+    expect(looksLikeShortsCommentCountLabel('3 件のコメントを表示')).toBe(true);
+    expect(looksLikeShortsCommentCountLabel('Show 3 comments')).toBe(true);
+    expect(looksLikeShortsCommentCountLabel('1,369 comments')).toBe(true);
+    const doc = document.implementation.createHTMLDocument('');
+    doc.body.innerHTML = `<ytd-shorts><ytd-reel-player-overlay-renderer>
+      <button id="label" aria-label="コメントを並べ替える"></button>
+    </ytd-reel-player-overlay-renderer></ytd-shorts>`;
+    expect(ytShortsCommentCountFromDom(doc)).toBeNull();
   });
 });
 
