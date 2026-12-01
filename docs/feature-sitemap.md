@@ -1297,7 +1297,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 408</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 409</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1649,6 +1649,7 @@
 - `src/lib/videoWatch/videoOfficialMetrics.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/videoOfficialMetricsExtras.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/videoPanelRoute.js` — 横の欄の外枠(sidepanel-iframe-boot-entry.js)が、録画・通常動画のページで中身を付け替えるかを決める純関数。v0.1.2244
+- `src/lib/videoWatch/videoTopStats.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/videoWatchCard.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/vodCommentsFromDom.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/vodHandle.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1714,7 +1715,8 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (5版)
+### 💾 記録件数 (6版)
+- `v0.1.2314` 2026-12-01 — 動画の横の欄の上に、記録と再生数をライブと同じ形で出す
 - `v0.1.2311` 2026-12-01 — ショートの再生・コメント数と、Twitchの会場ボタンの被りを直す
 - `v0.1.2308` 2026-11-30 — 会場と横の欄のちらつきを減らし、数字と色を早く出す
 - `v0.1.2305` 2026-11-30 — YouTubeのショート動画で、再生数とコメントの案内を直す
@@ -1766,6 +1768,5 @@
 - `v0.1.2303` 2026-11-30 — YouTube の動画のコメントを全部読めるように
 - `v0.1.2294` 2026-11-30 — 場の空気バランスをレポート・横の欄・会場に出す
 
-### その他 (2版)
+### その他 (1版)
 - `v0.1.2312` 2026-12-01 — 内部の確認テストを追加（見た目の変化なし）
-- `v0.1.2293` 2026-11-30 — 横の欄で他サービスのサムネの取り違えを直す

@@ -24,6 +24,17 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2293',
+    date: '2026-11-30',
+    summary: '横の欄で他サービスのサムネの取り違えを直す',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      'ツイキャスの録画など、YouTube 以外の動画・配信を開いたとき、横の欄が YouTube のサムネの住所を作って画像が欠けていたのを直しました。YouTube の動画・ライブ・ショートのサムネは、これまでどおり出ます。',
+      'ニコニコ動画・ニコ生・Twitch・Kick・SHOWROOM・ふわっち・ミクチャ・TikTok・ABEMA など、どのサービスでも同じです。YouTube の動画 ID と分からないものは、YouTube のサムネを作りません。',
+      'ライブのマーケ分析レポートは変えていません。新しい許可や通信、新しいタイマーは使いません。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2292',
     date: '2026-11-30',
     summary: 'ツイキャスの録画のアイテムの数を直し、レポートを開く',
