@@ -89,7 +89,19 @@ export function isBlockedTopicWord(w) {
   if (isReactionOnly(f)) return true;
   if (isHarshTopicToken(f) || isHarshTopicToken(w)) return true;
   if (isKindnessBlocked(f) || isKindnessBlocked(w)) return true;
+  if (isAsciiHandleLikeToken(f)) return true;
   return false;
+}
+
+/**
+ * 英数字のハンドルらしい語（unkochanyaa など）。短い英単語（listening, google）は残す。
+ * @param {string} w
+ */
+export function isAsciiHandleLikeToken(w) {
+  const f = fold(w);
+  if (!/^[a-z][a-z0-9_]{5,24}$/i.test(f)) return false;
+  if (/_/.test(f) || /\d/.test(f)) return true;
+  return f === f.toLowerCase() && f.length >= 11;
 }
 
 const URL_FRAGMENTS = new Set([

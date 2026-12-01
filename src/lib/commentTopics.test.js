@@ -3,6 +3,7 @@ import {
   COMMENT_TOPICS_EMPTY_TITLE,
   extractCommentTopics,
   isBlockedTopicWord,
+  isAsciiHandleLikeToken,
   keywordCategoryCommentCounts,
   tokensForTopic,
   commentTopicsInnerHtml,
@@ -280,6 +281,11 @@ describe('弱い語・名前・きつい語・動画IDを話題にしない', ()
   it('URL や動画ID（ewrx250zhko）を出さない', () => {
     expect(isBlockedTopicWord('ewrx250zhko')).toBe(true);
     expect(isBlockedTopicWord('listening')).toBe(false);
+    expect(isAsciiHandleLikeToken('unkochanyaa')).toBe(true);
+    expect(isAsciiHandleLikeToken('listening')).toBe(false);
+    expect(isAsciiHandleLikeToken('appreciate')).toBe(false);
+    expect(isAsciiHandleLikeToken('google')).toBe(false);
+    expect(isBlockedTopicWord('unkochanyaa')).toBe(true);
     const rows = [
       c('https://youtu.be/ewrx250zhko みて', 'a'),
       c('https://youtu.be/ewrx250zhko きた', 'b'),
