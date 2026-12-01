@@ -32,6 +32,7 @@ describe('Twitch / Kick の送信と会場モードボタンの被り回避', ()
     const inline = readYt('venue-inline-entry.js');
     expect(inline).toContain("from '../../src/lib/venueToggleClearance.js'");
     expect(inline).toContain('applyVenueToggleClearance(document, PAGE_PLATFORM?.id)');
+    expect(inline).toMatch(/function sync\(\) \{[\s\S]*applyVenueToggleClearance\(document, PAGE_PLATFORM\?\.id\)/);
     const venue = readRepo('src/extension/venueBar.js');
     expect(venue.endsWith('\n') ? venue.slice(0, -1).split('\n').length : venue.split('\n').length).toBe(7555);
     expect(venue).not.toContain('data-nlsb-platform');

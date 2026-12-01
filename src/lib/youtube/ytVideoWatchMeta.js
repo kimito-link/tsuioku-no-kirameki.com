@@ -164,7 +164,15 @@ export function viewCountFromPlayerVideoDetails(player, wantId) {
   const vid = String(vd.videoId || '');
   const want = isVideoId(wantId) ? wantId : '';
   if (want && vid && vid !== want) return null;
-  const raw = vd.viewCount;
+  return parsePlayerViewCountNumber(vd.viewCount);
+}
+
+/**
+ * プレーヤー応答の整数の再生回数。空や別の動画なら null（0 を作らない）。
+ * @param {unknown} raw
+ * @returns {number | null}
+ */
+function parsePlayerViewCountNumber(raw) {
   const n =
     typeof raw === 'number'
       ? raw
@@ -173,6 +181,29 @@ export function viewCountFromPlayerVideoDetails(player, wantId) {
         : NaN;
   if (!Number.isFinite(n) || n < 0 || n > 50_000_000_000) return null;
   return Math.floor(n);
+}
+
+/**
+ * プレーヤー応答から総再生数を読む。
+ * videoDetails.viewCount が無い Shorts では、同じ応答の
+ * microformat.playerMicroformatRenderer.viewCount を使う。
+ * すでに videoId が照合済みの player だけを見る。
+ * @param {any} player
+ * @param {string} wantId
+ * @returns {number | null}
+ */
+export function viewCountFromPlayerResponse(player, wantId) {
+  const fromDetails = viewCountFromPlayerVideoDetails(player, wantId);
+  if (fromDetails != null) return fromDetails;
+  if (!player || typeof player !== 'object') return null;
+  const vd = player.videoDetails;
+  const want = isVideoId(wantId) ? wantId : '';
+  const vid = vd && typeof vd === 'object' ? String(vd.videoId || '') : '';
+  if (want && vid && vid !== want) return null;
+  const micro = player.microformat && typeof player.microformat === 'object'
+    ? player.microformat.playerMicroformatRenderer
+    : null;
+  return parsePlayerViewCountNumber(micro && typeof micro === 'object' ? micro.viewCount : null);
 }
 
 /**
@@ -1211,12 +1242,29 @@ export function ytCommentCountFromDom(root) {
   return ytShortsCommentCountFromDom(root);
 }
 
+const YT_SHORTS_OVERLAY_SCOPE_SEL = [
+  'ytd-reel-player-overlay-renderer',
+  'ytd-reel-video-renderer[is-active]',
+  'ytd-shorts',
+  '#shorts-container',
+  '#shorts-inner-container',
+  'yt-reel-action-button-view-model',
+].join(', ');
+
 const YT_SHORTS_COMMENT_BUTTON_SEL = [
   'ytd-reel-player-overlay-renderer #comments-button',
   'ytd-reel-video-renderer[is-active] #comments-button',
   'ytd-shorts #comments-button',
   '#shorts-container #comments-button',
   '#shorts-inner-container #comments-button',
+  'ytd-reel-player-overlay-renderer button[aria-label]',
+  'ytd-reel-video-renderer[is-active] button[aria-label]',
+  'ytd-shorts button[aria-label]',
+  '#shorts-container button[aria-label]',
+  '#shorts-inner-container button[aria-label]',
+  'yt-reel-action-button-view-model button[aria-label]',
+  'ytd-reel-player-overlay-renderer [role="button"][aria-label]',
+  'ytd-reel-video-renderer[is-active] [role="button"][aria-label]',
 ].join(', ');
 
 /**
@@ -1234,13 +1282,14 @@ export function ytShortsCommentCountFromDom(root) {
     /** @type {ArrayLike<Element>} */
     let scopes = [];
     try {
-      scopes = root.querySelectorAll(
-        'ytd-reel-player-overlay-renderer, ytd-reel-video-renderer[is-active], ytd-shorts, #shorts-container, #shorts-inner-container',
-      );
+      scopes = root.querySelectorAll(YT_SHORTS_OVERLAY_SCOPE_SEL);
     } catch {
       scopes = [];
     }
-    for (let i = 0; i < scopes.length; i += 1) collectQueryAll(scopes[i], '#comments-button', buttons, 1);
+    for (let i = 0; i < scopes.length; i += 1) {
+      collectQueryAll(scopes[i], '#comments-button', buttons, 1);
+      collectQueryAll(scopes[i], 'button[aria-label], [role="button"][aria-label]', buttons, 8);
+    }
   }
   const seen = new Set();
   for (let i = 0; i < buttons.length; i += 1) {
@@ -1253,12 +1302,38 @@ export function ytShortsCommentCountFromDom(root) {
   return null;
 }
 
+/**
+ * Shorts 右の操作ボタンの案内が、コメント件数か（日本語・英語）。
+ * 「コメントを並べ替える」など、件数が無い案内は対象外。
+ * @param {string} text
+ * @returns {boolean}
+ */
+export function isShortsLikeActionLabel(text) {
+  const s = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!s) return false;
+  if (/コメント|comments?/i.test(s)) return false;
+  return /高評価|高く評価|いいね|(^|[^a-z])likes?\b|like this video|liked this/i.test(s);
+}
+
+/** @param {string} text @returns {boolean} */
+export function looksLikeShortsCommentCountLabel(text) {
+  const s = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!s) return false;
+  if (isShortsLikeActionLabel(s)) return false;
+  return !!(
+    s.match(/([0-9][0-9,]*(?:\.[0-9]+)?)\s*(万|億|[kmb])?\s*件のコメント/i)
+    || s.match(/コメント\s*([0-9][0-9,]*(?:\.[0-9]+)?)\s*(万|億|[kmb])?\s*件?/i)
+    || s.match(/([0-9][0-9,]*(?:\.[0-9]+)?)\s*(万|億|[kmb])?\s*comments?/i)
+    || s.match(/(?:show|display|view|open)?\s*comments?\s*([0-9][0-9,]*(?:\.[0-9]+)?)\s*(万|億|[kmb])?/i)
+  );
+}
+
 /** @param {Element} el @returns {number | null} */
 function commentCountFromShortsCommentButton(el) {
   const id = String(el.id || el.getAttribute?.('id') || '').toLowerCase();
-  if (id && id !== 'comments-button') return null;
   const aria = String(el.getAttribute?.('aria-label') || el.getAttribute?.('title') || '');
-  if (/高評価|いいね|(^|[^a-z])likes?\b/i.test(aria) && !/コメント|comments?/i.test(aria)) return null;
+  const text = String(el.textContent || '').replace(/\s+/g, ' ').trim();
+  if (isShortsLikeActionLabel(aria) || isShortsLikeActionLabel(text)) return null;
   const labeled =
     aria.match(/([0-9][0-9,]*(?:\.[0-9]+)?)\s*(万|億|[kmb])?\s*件のコメント/i)
     || aria.match(/コメント\s*([0-9][0-9,]*(?:\.[0-9]+)?)\s*(万|億|[kmb])?\s*件?/i)
@@ -1268,7 +1343,8 @@ function commentCountFromShortsCommentButton(el) {
     const n = parseCompactMetricCount(`${labeled[1]}${labeled[2] || ''}`);
     if (n != null && n <= 50_000_000) return n;
   }
-  const text = String(el.textContent || '').replace(/\s+/g, ' ').trim();
+  // id が無い／変わったボタンは、案内の文言がコメント件数のときだけ採用する（いいねの数字を取らない）。
+  if (id !== 'comments-button') return null;
   const direct = parseCompactMetricCount(text);
   if (direct != null && direct <= 50_000_000) return direct;
   const token = text.match(/([0-9][0-9,]*(?:\.[0-9]+)?\s*(?:万|億|[kmb])?)/i);
