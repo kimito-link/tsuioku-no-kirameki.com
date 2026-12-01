@@ -458,7 +458,7 @@ import {
   summarizeGiftSubAppHistory,
   formatGiftSubAppHistorySummaryLabel
 } from '../lib/formatGiftSubAppHistory.js';
-import { normalizeSupportVisualExpanded } from '../lib/supportVisualExpanded.js';
+import { normalizeSupportVisualExpanded, trackSummaryUserToggle } from '../lib/supportVisualExpanded.js';
 import { computeScrollDeltaToRevealInParent } from '../lib/nlMainScrollReveal.js';
 import { commentComposeKeyAction } from '../lib/commentComposeShortcuts.js';
 import {
@@ -20838,17 +20838,16 @@ async function initPopup() {
     if (supportVisualUiWired) return;
     supportVisualUiWired = true;
 
-    const supportVisualDetails = /** @type {HTMLDetailsElement|null} */ (
-      $('supportVisualDetails')
-    );
+    const supportVisualDetails = /** @type {HTMLDetailsElement|null} */ ($('supportVisualDetails'));
 
-    /* 開閉は <summary> のネイティブ挙動のみ（件数ボタン・ライブカードからの JS トグルは一旦やめる） */
+    /* 開閉は <summary> のネイティブ挙動のみ。v0.1.2317: 横の欄は、押して開いたときだけ下へスクロール(保存の戻しで 2,000px 下で開いていた) */
     if (supportVisualDetails) {
+      const byUser = trackSummaryUserToggle(supportVisualDetails);
       supportVisualDetails.ontoggle = () => {
       if (suppressSupportVisualTogglePersist) return;
       const open = Boolean(supportVisualDetails?.open);
       if (open) {
-        scheduleScrollOpenSupportVisualDetails(supportVisualDetails);
+        if (!INLINE_MODE || byUser()) scheduleScrollOpenSupportVisualDetails(supportVisualDetails);
       } else {
         cleanupSupportVisualScrollObserver();
       }

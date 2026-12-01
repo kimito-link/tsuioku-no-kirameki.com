@@ -6,10 +6,13 @@
  * DOM は引数の root だけを触る。src/lib 直下の純粋性検査の対象外(platform/)。
  */
 
+import { syncVoiceButtonLabel } from '../voiceButtonLabel.js';
 import { panelExtraChips, platformSectionPlan, foreignPanelCopy, rewriteForeignWording, streamAgeTitle, LOADING, PLATFORM_CAPABILITIES } from './platformMetrics.js';
 
 /** 数でない値の札。ニコ生の「（接続中…）」「（取得不可）」「推定中」「計測中…」や最初の「—」は、ほかのサービスでは「読み込み中」にする。 */
 const NOT_A_COUNT = /^(?:—|-|（接続中…）|（取得不可）|（数字非公開）|推定中|計測中…|)$/u;
+/** v0.1.2317: 配信していないチャンネルの数の札(待っても埋まらない) */
+export const OFFLINE_COUNT = '—';
 
 /** @param {Element|null|undefined} el */
 function hideEl(el) {
@@ -53,8 +56,10 @@ function replayVoiceOff(root, replay) {
     btn.disabled = true;
     btn.setAttribute('aria-disabled', 'true');
     btn.setAttribute('data-nl-replay-voice-disabled', '1');
+    syncVoiceButtonLabel(btn); // v0.1.2317: 押せない理由を説明に
   } else if (marked) {
     btn.removeAttribute('data-nl-replay-voice-disabled');
+    syncVoiceButtonLabel(btn);
     if (btn.hasAttribute('data-nl-video-voice-disabled')) return;
     btn.disabled = false;
     btn.removeAttribute('aria-disabled');
@@ -409,8 +414,10 @@ export function applyPlatformMetricChrome(root, state) {
   const sub = root.querySelector('#watchConcurrentSub');
   if (est && !replay) {
     const t = String(est.textContent || '').trim();
-    if (NOT_A_COUNT.test(t) || t.startsWith('~') || t === '推定中' || t.includes('接続中')) {
-      if (est.textContent !== LOADING) est.textContent = LOADING;
+    // v0.1.2317: 配信していないチャンネル(facts.offline)は、待っても数が来ないので「読み込み中」でなく「—」
+    const wait = facts.offline === true ? OFFLINE_COUNT : LOADING;
+    if (NOT_A_COUNT.test(t) || t.startsWith('~') || t === '推定中' || t.includes('接続中') || (wait !== LOADING && t === LOADING)) {
+      if (est.textContent !== wait) est.textContent = wait;
       if (!est.classList.contains('is-placeholder')) est.classList.add('is-placeholder');
       if (est.hasAttribute('title')) est.removeAttribute('title');
       if (sub && sub.textContent !== '') sub.textContent = '';

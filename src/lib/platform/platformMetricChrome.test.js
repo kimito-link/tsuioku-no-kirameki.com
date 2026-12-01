@@ -61,6 +61,30 @@ describe('applyPlatformMetricChrome', () => {
     expect(root.querySelector('#watchConcurrentEst').textContent).toBe('8,664');
   });
 
+  // v0.1.2317: 配信していない Twitch のチャンネルで「視聴者数 読み込み中」のまま止まっていた
+  it('配信していないチャンネル(facts.offline)は「読み込み中」でなく「—」。数が来たら数', () => {
+    for (const t of ['読み込み中', '—', '（接続中…）']) {
+      const root = mount();
+      root.querySelector('#watchConcurrentEst').textContent = t;
+      applyPlatformMetricChrome(root, { platform: 'twitch', facts: { offline: true } });
+      expect(root.querySelector('#watchConcurrentEst').textContent).toBe('—');
+      applyPlatformMetricChrome(root, { platform: 'twitch', facts: { offline: true } });
+      expect(root.querySelector('#watchConcurrentEst').textContent).toBe('—');
+    }
+    const root = mount();
+    root.querySelector('#watchConcurrentEst').textContent = '1,234';
+    applyPlatformMetricChrome(root, { platform: 'twitch', facts: { offline: true } });
+    expect(root.querySelector('#watchConcurrentEst').textContent).toBe('1,234');
+    // 配信中(offline でない)の「読み込み中」は今までどおり
+    root.querySelector('#watchConcurrentEst').textContent = '読み込み中';
+    applyPlatformMetricChrome(root, { platform: 'twitch', facts: {} });
+    expect(root.querySelector('#watchConcurrentEst').textContent).toBe('読み込み中');
+  });
+  it('shim: 仮のキー(記録の無いチャンネル)のときだけ offline の印を付ける', () => {
+    const src = readFileSync(join(process.cwd(), 'extension-youtube/src/ytNicoShim.js'), 'utf8');
+    expect(src).toContain('if (vid && !sum && isPlaceholderStreamKey(vid)) facts.offline = true;');
+  });
+
   it('YouTube ではニコ生のチップを隠し、このPCの合計を足す', () => {
     const root = mount();
     applyPlatformMetricChrome(root, {

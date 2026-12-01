@@ -16,6 +16,7 @@ import { VENUE_STAT_STRIP_CSS } from '../lib/venueStatStrip.js';
 import { NICO_VIDEO_VENUE_CSS } from '../lib/niconico/nicoVideoVenueHtml.js';
 import { summaryStorageKey } from '../lib/youtube/ytSplitPersist.js';
 import { sendYtCommentFeedSignal } from '../lib/youtube/ytCommentFeedTabSignal.js';
+import { syncVoiceButtonLabel } from '../lib/voiceButtonLabel.js';
 
 export const VIEWER_BEHAVIOR_BOARD_EL_ID = 'nlsb-viewer-behavior-board';
 export const VIEWER_BEHAVIOR_BOARD_STYLE_ID = 'nlsb-viewer-behavior-board-style';
@@ -308,6 +309,7 @@ export function applyVideoWatchRootMark(doc, on, source = '') {
       voice.removeAttribute('aria-disabled');
       voice.removeAttribute('data-nl-video-voice-disabled');
     }
+    syncVoiceButtonLabel(voice); // v0.1.2317: 押せないあいだは「読み上げを止めます」でなく押せない理由
   }
   if (cur === on) return;
   if (on) {
