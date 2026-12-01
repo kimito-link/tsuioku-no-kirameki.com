@@ -33,6 +33,8 @@ import {
   measureVirtualLaneGeometry,
   applyLaneWindowPadding,
   clearLaneWindowPadding,
+  markLaneItemCount,
+  clearLaneItemCount,
   bindVirtualLaneListeners,
   laneScrollOffset,
 } from './virtualFaceLaneDom.js';
@@ -706,6 +708,7 @@ function destroyVirtualFaceLane(el) {
   }
   _laneVirtual.delete(el);
   clearLaneWindowPadding(el);
+  clearLaneItemCount(el);
 }
 
 /**
@@ -865,6 +868,7 @@ function fillLaneTierVirtual(el, items, io, wrapTileEl, onSettled, key) {
       visibleKeys.push(tileKeys[i]);
     }
     applyLaneWindowPadding(el, range.padTop, range.padBottom);
+    markLaneItemCount(el, items.length);
     reconcileLaneChildren(el, order);
     el.hidden = false;
     _laneTileNodes.set(el, tileNodes);
@@ -932,6 +936,7 @@ function fillLaneTier(el, items, io, wrapTileEl, onSettled, carry) {
     // 空段は毎回同じ結末(key='')。既に空(前回も空)なら DOM を触らない=無駄な再描画/巻き添えを避ける。
     if (_laneTierLastKey.get(el) === '' && !el.firstChild) { el.hidden = true; return; }
     destroyVirtualFaceLane(el);
+    clearLaneItemCount(el);
     el.innerHTML = '';
     el.hidden = true;
     _laneTierLastKey.set(el, '');
@@ -954,6 +959,7 @@ function fillLaneTier(el, items, io, wrapTileEl, onSettled, carry) {
         const idx = node && node.dataset ? Number(node.dataset.laneIndex) : NaN;
         if (Number.isInteger(idx) && idx >= 0 && idx < items.length) applyLaneTileStatsAttr(node, items[idx]);
       }
+      markLaneItemCount(el, items.length);
       return;
     }
     fillLaneTierVirtual(el, items, io, wrapTileEl, onSettled, key);
@@ -966,6 +972,7 @@ function fillLaneTier(el, items, io, wrapTileEl, onSettled, carry) {
   if (_laneTierLastKey.get(el) === key && el.firstChild) {
     el.hidden = false; // 温存(再描画しない)。hidden だけ念のため確実に外す(レイアウトは不変)。
     syncLaneTierStatsInPlace(el, items); // v0.1.1562: 貼り替えずに stats(data-stats)だけ追従させる
+    markLaneItemCount(el, items.length);
     return;
   }
   // ★中身LOD: 段を貼り替える前に前回の観測を解く(IO がターゲット参照を握る=リーク防止)。
@@ -1104,6 +1111,7 @@ function fillLaneTier(el, items, io, wrapTileEl, onSettled, carry) {
   //   Kick 2万4千行・りんく段 3,700人で、描き直しのたびに全員分が外れて付き直り、21秒で 11,167個の付け直しになっていた
   //   (PC 実測・MutationObserver)。使い回したタイルは同じ場所にあれば触らない。最後の DOM の並びは前と同じ。
   reconcileLaneChildren(el, order);
+  markLaneItemCount(el, items.length);
   el.hidden = false;
   _laneTileNodes.set(el, tileNodes);
   _laneTierTileKeys.set(el, tileKeys);

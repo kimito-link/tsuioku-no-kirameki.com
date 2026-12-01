@@ -119,6 +119,23 @@ export function clearLaneWindowPadding(el) {
 }
 
 /**
+ * 名簿の人数を段に書いておく（DOM の枚数は窓の分だけでも、届く人数はここを見る）。
+ * @param {HTMLElement} el
+ * @param {number} count
+ */
+export function markLaneItemCount(el, count) {
+  if (!el || !el.setAttribute) return;
+  const n = Math.max(0, Math.floor(Number(count) || 0));
+  el.setAttribute('data-lane-count', String(n));
+}
+
+/** @param {HTMLElement} el */
+export function clearLaneItemCount(el) {
+  if (!el || !el.removeAttribute) return;
+  try { el.removeAttribute('data-lane-count'); } catch { /* 属性は必須ではない */ }
+}
+
+/**
  * スクロールとサイズ変化だけで描き直す（MutationObserver は付けない）。
  * @param {Element | null} scrollParent
  * @param {HTMLElement} el

@@ -94,6 +94,7 @@ describe('顔レーンの見える行だけ描画', () => {
     expect(cells().length).toBeGreaterThan(20);
     expect(cells().length).toBeLessThan(200);
     expect(els.laneLink.style.paddingBottom).not.toBe('');
+    expect(els.laneLink.getAttribute('data-lane-count')).toBe('1000');
     expect(cells()[0].getAttribute('data-lane-index')).toBe('0');
     const img = cells()[0].querySelector('img');
     expect(img?.getAttribute('src') || img?.src || '').toContain('=s40-');
@@ -110,6 +111,7 @@ describe('顔レーンの見える行だけ描画', () => {
     expect(Math.min(...indexes)).toBeGreaterThan(0);
     expect(Math.max(...indexes)).toBeGreaterThan(80);
     expect(Math.max(...indexes)).toBeLessThan(1000);
+    expect(els.laneLink.getAttribute('data-lane-count')).toBe('1000');
   });
 
   it('新しい人が増えても名簿から消さない（先頭に足すと先頭が見える）', () => {

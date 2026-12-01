@@ -85,3 +85,26 @@ export function laneItemsLookLikeVenue(items) {
   }
   return false;
 }
+
+
+/**
+ * 窓描画中の段で、スクロールすれば届く人数の下限（最終行は欠けていても1人と見る）。
+ * DOM の枚数は窓の分だけでもよい。
+ * @param {{ width: number, scrollHeight: number, padTop?: number, padBottom?: number, domTiles?: number }} input
+ * @returns {number}
+ */
+export function reachableCountFromLaneMetrics(input) {
+  const src = /** @type {{ width?: number, scrollHeight?: number, padTop?: number, padBottom?: number, domTiles?: number }} */ (input && typeof input === 'object' ? input : {});
+  const domTiles = Math.max(0, Math.floor(Number(src.domTiles) || 0));
+  const padTop = Math.max(0, Number(src.padTop) || 0);
+  const padBottom = Math.max(0, Number(src.padBottom) || 0);
+  const scrollHeight = Math.max(0, Number(src.scrollHeight) || 0);
+  const width = Number(src.width);
+  if (!(padTop > 0 || padBottom > 0) || !Number.isFinite(width) || width <= 0 || scrollHeight <= 0) {
+    return domTiles;
+  }
+  const cols = colsForWidth(width);
+  const rows = Math.max(0, Math.round(scrollHeight / VIRTUAL_FACE_ROW_H));
+  if (rows <= 0) return domTiles;
+  return Math.max(domTiles, (rows - 1) * cols + 1);
+}

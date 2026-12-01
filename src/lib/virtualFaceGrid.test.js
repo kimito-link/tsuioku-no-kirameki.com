@@ -4,6 +4,7 @@ import {
   gridMetrics,
   visibleRange,
   laneItemsLookLikeVenue,
+  reachableCountFromLaneMetrics,
   VIRTUAL_FACE_MIN_TILES,
   VIRTUAL_FACE_ROW_H,
 } from './virtualFaceGrid.js';
@@ -70,5 +71,21 @@ describe('virtualFaceGrid — 見える行の計算', () => {
     expect(laneItemsLookLikeVenue([{ _venueSeatIndex: -1 }, { title: 'a' }])).toBe(false);
     expect(laneItemsLookLikeVenue([{ _venueSeatIndex: 0 }])).toBe(true);
     expect(VIRTUAL_FACE_MIN_TILES).toBe(49);
+  });
+
+  it('窓描画中でも、届く人数は DOM 枚数より名簿に近い', () => {
+    expect(reachableCountFromLaneMetrics({ width: 360, scrollHeight: 0, domTiles: 40 })).toBe(40);
+    const cols = colsForWidth(360);
+    const n = 628;
+    const { rows, totalHeight } = gridMetrics(n, 360);
+    const reach = reachableCountFromLaneMetrics({
+      width: 360,
+      scrollHeight: totalHeight,
+      padTop: 0,
+      padBottom: (rows - 8) * VIRTUAL_FACE_ROW_H,
+      domTiles: 8 * cols,
+    });
+    expect(reach).toBeGreaterThanOrEqual(n - (cols - 1));
+    expect(reach).toBeLessThanOrEqual(rows * cols);
   });
 });
