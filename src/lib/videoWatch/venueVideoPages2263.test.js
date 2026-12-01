@@ -80,12 +80,12 @@ describe.each(PAGES)('%s の録画・動画のページ', (platform, url, wantKe
 });
 
 describe('ほかのページ', () => {
-  it('ABEMA の見逃し・ライブのチャンネルは、録画の鍵を使わない', () => {
-    expect(venueVideoPageFromUrl('https://abema.tv/video/episode/90-1888_s1_p1')).toBe(null);
-    expect(needsYtVenue('https://abema.tv/video/episode/90-1888_s1_p1')).toBe(false);
+  it('ライブのチャンネルは録画の鍵を使わない・ABEMA の見逃しは録画の鍵で会場を載せる(v0.1.2322)', () => {
+    expect(venueVideoPageFromUrl('https://abema.tv/video/episode/90-1888_s1_p1')?.pageKey).toBe('abep:90-1888_s1_p1');
+    expect(needsYtVenue('https://abema.tv/video/episode/90-1888_s1_p1')).toBe(true);
     expect(venueVideoPageFromUrl('https://www.twitch.tv/kimito_link')).toBe(null);
     expect(venueVideoPageFromUrl('https://kick.com/xqc')).toBe(null);
-    expect([...VENUE_VIDEO_PLATFORMS]).toEqual(['twitch', 'kick', 'twitcasting', 'tiktok']);
+    expect([...VENUE_VIDEO_PLATFORMS]).toEqual(['twitch', 'kick', 'twitcasting', 'abema', 'tiktok', 'showroom', 'mixch', 'whowatch', 'niconico']);
   });
   it('本文の並びは新しい人から・同じ人は新しい本文から', () => {
     expect(vodCommentsInPageOrder(authors).map((c) => c.text)).toEqual(['草', 'すごい', 'はじめまして']);

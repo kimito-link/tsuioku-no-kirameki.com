@@ -16,7 +16,7 @@
 //      YouTube 版の裏方の名前(YT_OPEN_…)に変える。
 
 import { SUPPORTER_SHARED_KEY_PREFIX } from '../supporterAccess.js';
-import { KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD } from '../storageKeys.js';
+import { KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS } from '../storageKeys.js';
 
 export const YT_MERGED_KEY_PREFIX = 'ytm:';
 export const YT_OWN_IDB_NAME = 'yt_kirameki_db';
@@ -61,8 +61,11 @@ export const YT_MERGED_SHARED_KEY_PREFIXES = Object.freeze([SUPPORTER_SHARED_KEY
  *   (0.1.2239 実機: Twitch 録画は最初が素のキー・後から「ytm:」付き、ツイキャス・ABEMA・TikTok は「ytm:」付き)。
  *   読む側(横の欄)も popup.html は素のキー・yt-sidepanel.html は「ytm:」付きを読むので、どの組み合わせでもずれていた。
  *   置き場を 1 つ(素のキー)に決めて、仕切りを素通しする。ライブの記録・設定のキーは今までどおり仕切る。
+ * v0.1.2322: ニコニコ動画のページにも視聴ページの中の会場(仕切りつき)が載るようになったので、同じページの
+ *   ニコ動の入口(nico-video-watch.js)が読み書きする投稿者の索引も素のキーのまま通す(仕切ると「ライブにも来た人」が消える)。
+ *   この索引を読み書きするのはニコ動の入口だけ(YouTube 版の画面は読まない)。
  */
-export const YT_MERGED_SHARED_KEYS = Object.freeze([KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD]);
+export const YT_MERGED_SHARED_KEYS = Object.freeze([KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS]);
 
 /** @param {string} s */
 function isSharedKey(s) {

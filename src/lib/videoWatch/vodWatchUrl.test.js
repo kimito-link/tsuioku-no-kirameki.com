@@ -112,7 +112,7 @@ describe('録画・動画の鍵からページ URL', () => {
     expect(parseShowroomPremiumLiveFromUrl('https://www.showroom-live.com/r/nil_room')).toBeNull();
     expect(parseShowroomPremiumLiveFromUrl('https://www.showroom-live.com/premium_live/nil_room')).toBeNull();
     expect(vodWatchPageFromUrl('https://www.showroom-live.com/premium_live/nil_room/m90251')?.pageKey).toBe('srpl:nil_room/m90251');
-    expect(venueVideoPageFromUrl('https://www.showroom-live.com/premium_live/nil_room/m90251')).toBeNull();
+    expect(venueVideoPageFromUrl('https://www.showroom-live.com/premium_live/nil_room/m90251')?.pageKey).toBe('srpl:nil_room/m90251'); // v0.1.2322: 会場のボタンも出す
     expect(vodPageHrefFromPageKey('srpl:nil_room/m90251')).toBe('https://www.showroom-live.com/premium_live/nil_room/m90251');
   });
 
@@ -129,7 +129,7 @@ describe('録画・動画の鍵からページ URL', () => {
     });
     expect(vodPageHrefFromPageKey('mxarc:17526391/987654321')).toBe('https://mixch.tv/u/17526391/live_archives/987654321');
     expect(vodPageHrefFromPageKey('mxoff:abc123')).toBe('https://mixch.tv/official/archive/abc123');
-    expect(venueVideoPageFromUrl('https://mixch.tv/u/17526391/live_archives/987654321')).toBeNull();
+    expect(venueVideoPageFromUrl('https://mixch.tv/u/17526391/live_archives/987654321')?.pageKey).toBe('mxarc:17526391/987654321'); // v0.1.2322: 会場のボタンも出す
   });
 
   it('ふわっちは /archives/<id> だけを受け皿にし、ライブ /viewer/ は対象外', () => {
@@ -138,7 +138,7 @@ describe('録画・動画の鍵からページ URL', () => {
     expect(parseWhowatchArchiveFromUrl('https://whowatch.tv/archives')).toBeNull();
     expect(parseWhowatchArchiveFromUrl('https://whowatch.tv/viewer/12345')).toBeNull();
     expect(vodWatchPageFromUrl('https://whowatch.tv/viewer/12345')).toBeNull();
-    expect(venueVideoPageFromUrl('https://whowatch.tv/archives/12345')).toBeNull();
+    expect(venueVideoPageFromUrl('https://whowatch.tv/archives/12345')?.pageKey).toBe('wwarc:12345'); // v0.1.2322: 会場のボタンも出す
     expect(vodPageHrefFromPageKey('wwarc:12345')).toBe('https://whowatch.tv/archives/12345');
   });
 });

@@ -35,7 +35,7 @@ import {
   formatEstimatedViewerSpendDisplay,
   formatStreamerTakeHomeDisplay,
 } from '../../src/lib/estimatedViewerSpend.js';
-import { KEY_YT_CHANNEL_COMMENTERS, KEY_YT_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_VIDEO_WATCH_CARD } from '../../src/lib/storageKeys.js';
+import { KEY_YT_CHANNEL_COMMENTERS, KEY_YT_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_VIDEO_WATCH_CARD, VIDEO_WATCH_CARD_KEYS } from '../../src/lib/storageKeys.js';
 import { YT_CHAT_STORAGE_FLUSH_MS } from '../../src/lib/youtube/ytLiveRowOrder.js';
 import {
   appendYtStreamCommentsIdb,
@@ -1393,8 +1393,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       const items = kind === 'video' ? [] : await getYtStreamCommentsByVideoId(vid);
       // ライブは記録の行だけ。live_replay は記録があればそれを使い、空なら下で動画カードへ落とす
       if (kind === 'live' || (items.length && kind !== 'video')) return items;
-      const bag = await chrome.storage.local.get([KEY_YT_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD]).catch(() => null);
-      return recordedRowsOrAnyVideoCardRows(items, [bag?.[KEY_YT_VIDEO_WATCH_CARD], bag?.[KEY_VOD_VIDEO_WATCH_CARD]], vid, kind);
+      // v0.1.2322: ニコ動のページの会場も同じ頼みで来るので、動画のカードの置き場は全部(VIDEO_WATCH_CARD_KEYS)を見る
+      const bag = await chrome.storage.local.get([...VIDEO_WATCH_CARD_KEYS]).catch(() => null);
+      return recordedRowsOrAnyVideoCardRows(items, VIDEO_WATCH_CARD_KEYS.map((k) => bag?.[k]), vid, kind);
     })()
       .then((items) => sendResponse({ ok: true, items: Array.isArray(items) ? items : [] }))
       .catch((err) => sendResponse({ ok: false, items: [], error: String(err && err.message || err) }));
