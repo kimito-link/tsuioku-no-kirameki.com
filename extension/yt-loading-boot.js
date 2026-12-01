@@ -227,6 +227,11 @@
           root.classList.remove('nl-count-loading');
           return;
         }
+        // v0.1.2317: 配信していないチャンネルは、横の欄が「—」と理由の title を付ける(待っても数が来ない)。上書きしない
+        if (t === '—' && String(est.getAttribute('title') || '').indexOf('いまは配信していません') === 0) {
+          root.classList.remove('nl-count-loading');
+          return;
+        }
         if (t !== '読み込み中') est.textContent = '読み込み中';
         if (sub && sub.textContent !== '') sub.textContent = '';
       }

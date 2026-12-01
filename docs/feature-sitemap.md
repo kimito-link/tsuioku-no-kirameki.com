@@ -723,7 +723,7 @@
   - `src/lib/voicePlayer.js`
   - `src/lib/voiceReadQueue.js`
   - `src/lib/voiceAgeGate.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 73</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 74</summary>
 
 - `app/live-view-native-voice.js` — v0.1.1763: iPhone アプリ(mobile/・Capacitor)の中だけで使う、iPhone 内蔵の声の読み上げ(🗣)。
 - `app/live-view-voice.js` — v0.1.1740: スマホの WEB版で、PC の VOICEVOX の声でコメントを読み上げる。
@@ -760,6 +760,7 @@
 - `src/lib/voiceAssignment.js` — コメント者ごとに読み上げ声(styleId/ピッチ/速度オフセット)を決定論的に割り当てる純ロジック。
 - `src/lib/voiceBubbleRealtimeParity.js` — 「読み上げ」と「吹き出し(画面表示)」が
 - `src/lib/voiceBusyPriority.js` — v0.1.1861: 読み上げが混んでいる時は「大事なもの」だけ読む(ニコ生版・会場とコメビュで共用)。
+- `src/lib/voiceButtonLabel.js` — v0.1.2317: 横の欄の「読み上げ」ボタンの説明(title・aria-label)を、押せるかどうかに合わせる。
 - `src/lib/voiceChorus.js` — 2026-11-12: 合唱(混雑配信の読み上げ・会議の第2段)。
 - `src/lib/voiceClipCache.js` — 2026-11-12: 声のつくり置き(混雑配信の読み上げ・会議の第1段)。
 - `src/lib/voiceComment.js` — ニコ生コメント欄の最大文字数（textarea maxlength と一致）
@@ -1298,7 +1299,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 409</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 410</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1571,6 +1572,7 @@
 - `src/lib/platform/platformStats.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/platform/streamEmotes.js` — Twitch・Kick のチャットの絵文字(エモート)を、画面で画像として出すための部品(純粋関数)。
 - `src/lib/platform/supportArrival.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/platform/watchFrameCapture.js` — v0.1.2317: 横の欄の「📷 スクショ」を、YouTube・ニコ生以外の配信ページでも使えるようにする。
 - `src/lib/pollUntil.js` — 再読み込み直後など DOM が遅れて現れるまで待つ（純粋な間隔ポーリング）
 - `src/lib/popupBooleanSettingController.js` — popup のブール設定 1 件を管理する純粋コントローラ。
 - `src/lib/popupBooleanSettingsRegistry.js` — popup のブール設定コントローラをまとめて扱うレジストリ。
@@ -1723,6 +1725,9 @@
 - `v0.1.2305` 2026-11-30 — YouTubeのショート動画で、再生数とコメントの案内を直す
 - `v0.1.2298` 2026-11-30 — チャットのリプレイがある動画でも、コメントの席を出す
 
+### 🙂 匿名(184) (1版)
+- `v0.1.2317` 2026-12-01 — スクショを全サービスで使えるように・横の欄は上から開く
+
 ### 🏟 会場・席 (16版)
 - `v0.1.2317` 2026-12-01 — スクショを全サービスで使えるように・横の欄は上から開く
 - `v0.1.2313` 2026-12-01 — 動画・録画のマーケHTMLに、読み込んだコメントを全部入れる
@@ -1745,7 +1750,8 @@
 - `v0.1.2301` 2026-11-30 — 動画の横欄で、来てくれた人の顔を先に出す
 - `v0.1.2296` 2026-11-30 — YouTube の動画で本文と気持ちの色を出す
 
-### 🎁 ギフト (2版)
+### 🎁 ギフト (3版)
+- `v0.1.2317` 2026-12-01 — スクショを全サービスで使えるように・横の欄は上から開く
 - `v0.1.2300` 2026-11-30 — 会場の段と応援レーンで、一度並んだ順を動かさない
 - `v0.1.2297` 2026-11-30 — 来てくれた人の顔を動かさず、おへんじ待ちに
 

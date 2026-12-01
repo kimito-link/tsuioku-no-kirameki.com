@@ -480,6 +480,8 @@ export function rewriteForeignWording(text, platformId) {
 const OFFICIAL = '配信ページが出している公式の数です。';
 /** ページの数がまだ来ていないときの文言(ニコ生以外)。「—」「推定中」は出さない。 */
 export const LOADING = '読み込み中';
+/** v0.1.2317: 配信していないチャンネルの視聴者数の札の説明(「—」の理由) */
+export const CHANNEL_OFFLINE_TITLE = 'いまは配信していません（視聴者数は配信中だけ出ます）';
 const RECORDED = 'このPCの記録から数えた数です。公式の累計ではありません。';
 
 /** ニコニコの画面にだけ出す欄。他のサービスでは隠す。 */
