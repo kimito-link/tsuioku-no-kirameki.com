@@ -17,6 +17,7 @@
 export const GIFT_MOMENT_FORBIDDEN_WORDS = Object.freeze(['が原因', 'すれば増える', '必ず', '確実', '間違いなく']);
 
 import { toEpochMs } from './timeAuthority.js';
+import { reusedSegmenter } from './intlReuse.js';
 
 const WINDOW_MS = 5 * 60_000;
 const CHAIN_GAP_MS = 60_000;
@@ -68,12 +69,7 @@ function nearestViewer(points, target) {
 function topWords(texts) {
   /** @type {Map<string, number>} */
   const counts = new Map();
-  let seg = null;
-  try {
-    seg = typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function' ? new Intl.Segmenter('ja', { granularity: 'word' }) : null;
-  } catch {
-    seg = null;
-  }
+  const seg = reusedSegmenter('ja', 'word');
   if (!seg) return [];
   for (const t of texts) {
     for (const part of seg.segment(String(t || ''))) {

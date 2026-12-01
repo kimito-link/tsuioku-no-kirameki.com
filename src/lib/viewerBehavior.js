@@ -1,3 +1,4 @@
+import { reusedDateTimeFormat } from './intlReuse.js';
 import { isSiteDefaultSilhouetteUrl, faceForRowKey, noAvatarFace } from './avatarFallbackFromUrl.js';
 import { pickAvatarUrlForUid } from './deriveAvatarUrlFromUid.js';
 import { mergeVideoCommentLists, videoCommentsDetailHtml } from './videoWatch/videoCommentDetail.js';
@@ -219,7 +220,8 @@ export function formatViewerBehaviorSeenAt(ms, nowMs, timeZone = VIEWER_BEHAVIOR
   if (at == null) return '';
   const tz = String(timeZone || VIEWER_BEHAVIOR_TIME_ZONE);
   const now = positiveMsOrNull(nowMs) ?? at;
-  const atParts = new Intl.DateTimeFormat('en-US', {
+  // 1人ごと・毎秒に整形器を作り直すと重い(ニコ動の横の欄で60秒に約20秒)。同じ設定は使い回す。
+  const atParts = reusedDateTimeFormat('en-US', {
     timeZone: tz,
     year: 'numeric',
     month: 'numeric',
@@ -228,7 +230,7 @@ export function formatViewerBehaviorSeenAt(ms, nowMs, timeZone = VIEWER_BEHAVIOR
     minute: '2-digit',
     hour12: false,
   }).formatToParts(new Date(at));
-  const nowParts = new Intl.DateTimeFormat('en-US', {
+  const nowParts = reusedDateTimeFormat('en-US', {
     timeZone: tz,
     year: 'numeric',
     month: 'numeric',
