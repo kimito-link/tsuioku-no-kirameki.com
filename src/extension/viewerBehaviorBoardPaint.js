@@ -68,7 +68,7 @@ export function viewerBehaviorBoardStyleText(rootSel, _placement = 'overlay') {
     rootSel + ' .nl-story-userlane-cell{display:inline-flex;flex-direction:column;align-items:center;width:52px;padding:0;border:0;background:transparent;cursor:pointer;text-decoration:none;color:inherit;}' +
     rootSel + ' .nl-story-userlane-avatar,.nl-story-userlane-cell img{width:40px;height:40px;object-fit:cover;border-radius:10px;display:block;}' +
     rootSel + ' .nl-story-userlane-meta{font-size:10px;line-height:1.2;text-align:center;max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +
-    rootSel + ' [data-live-lane-host]{max-height:220px;overflow:auto;}' +
+    rootSel + ' [data-live-lane-host]{max-height:none;overflow:visible;}' +
     VENUE_STAT_STRIP_CSS +
     NICO_VIDEO_VENUE_CSS
   );

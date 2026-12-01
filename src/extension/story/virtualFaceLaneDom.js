@@ -1,0 +1,159 @@
+/**
+ * 顔グリッド仮想化の DOM 取り付け（スクロール枠の計測・余白・聞き取り）。
+ * 計算そのものは src/lib/virtualFaceGrid.js（純粋）。MutationObserver は使わない。
+ */
+import {
+  VIRTUAL_FACE_CELL_W,
+  VIRTUAL_FACE_ROW_H,
+  VIRTUAL_FACE_GAP,
+} from '../../lib/virtualFaceGrid.js';
+
+/**
+ * @param {Element | null | undefined} el
+ * @returns {Element | null}
+ */
+export function findScrollParent(el) {
+  if (!el || !el.parentElement) return null;
+  let p = el.parentElement;
+  const doc = el.ownerDocument;
+  while (p && p !== doc.documentElement) {
+    let oy = '';
+    try {
+      oy = (doc.defaultView && doc.defaultView.getComputedStyle(p).overflowY) || '';
+    } catch {
+      oy = '';
+    }
+    if (oy === 'auto' || oy === 'scroll' || oy === 'overlay') return p;
+    p = p.parentElement;
+  }
+  return (doc && (doc.scrollingElement || doc.documentElement)) || null;
+}
+
+/**
+ * 幅と視野の高さが測れないと仮想化しない（jsdom の未レイアウトは従来どおり全員 DOM）。
+ * @param {HTMLElement | null | undefined} el
+ * @returns {{ width: number, viewHeight: number, scrollTop: number, scrollParent: Element | null, rowH: number } | null}
+ */
+export function measureVirtualLaneGeometry(el) {
+  if (!el) return null;
+  const width = Math.floor(el.clientWidth || (el.parentElement && el.parentElement.clientWidth) || 0);
+  if (width < VIRTUAL_FACE_CELL_W) return null;
+  const selfStyle = (() => {
+    try {
+      const w = el.ownerDocument && el.ownerDocument.defaultView;
+      return w ? w.getComputedStyle(el).overflowY : '';
+    } catch {
+      return '';
+    }
+  })();
+  const selfIsScroll = selfStyle === 'auto' || selfStyle === 'scroll' || selfStyle === 'overlay';
+  const scrollParent = selfIsScroll ? el : findScrollParent(el);
+  let viewHeight = 0;
+  let scrollTop = 0;
+  if (scrollParent) {
+    viewHeight = Math.floor(/** @type {any} */ (scrollParent).clientHeight || 0);
+    scrollTop = laneScrollOffset(el, scrollParent);
+  }
+  if (viewHeight < VIRTUAL_FACE_ROW_H / 2) return null;
+  let rowH = VIRTUAL_FACE_ROW_H;
+  try {
+    const cell = el.querySelector && el.querySelector('.nl-story-userlane-cell');
+    if (cell && typeof cell.getBoundingClientRect === 'function') {
+      const h = cell.getBoundingClientRect().height;
+      if (h > 0) {
+        let gap = VIRTUAL_FACE_GAP;
+        const w = el.ownerDocument && el.ownerDocument.defaultView;
+        if (w) {
+          const g = Number.parseFloat(w.getComputedStyle(el).rowGap || w.getComputedStyle(el).gap || '');
+          if (Number.isFinite(g) && g >= 0) gap = g;
+        }
+        rowH = h + gap;
+      }
+    }
+  } catch { /* 測れなければ既定 */ }
+  return { width, viewHeight, scrollTop, scrollParent, rowH };
+}
+
+/**
+ * 親が段の上にあるときの、段先頭からのスクロールオフセット。
+ * @param {HTMLElement} el
+ * @param {Element} scrollParent
+ * @returns {number}
+ */
+export function laneScrollOffset(el, scrollParent) {
+  if (!el || !scrollParent) return 0;
+  if (scrollParent === el) return el.scrollTop || 0;
+  const parentBox = typeof scrollParent.getBoundingClientRect === 'function'
+    ? scrollParent.getBoundingClientRect()
+    : { top: 0 };
+  const elBox = typeof el.getBoundingClientRect === 'function' ? el.getBoundingClientRect() : { top: 0 };
+  return Math.max(0, parentBox.top - elBox.top);
+}
+
+/**
+ * @param {HTMLElement} el
+ * @param {number} padTop
+ * @param {number} padBottom
+ */
+export function applyLaneWindowPadding(el, padTop, padBottom) {
+  if (!el || !el.style) return;
+  el.style.paddingTop = padTop ? `${padTop}px` : '';
+  el.style.paddingBottom = padBottom ? `${padBottom}px` : '';
+}
+
+/**
+ * @param {HTMLElement} el
+ */
+export function clearLaneWindowPadding(el) {
+  applyLaneWindowPadding(el, 0, 0);
+}
+
+/**
+ * スクロールとサイズ変化だけで描き直す（MutationObserver は付けない）。
+ * @param {Element | null} scrollParent
+ * @param {HTMLElement} el
+ * @param {() => void} onChange
+ * @returns {() => void} unbind
+ */
+export function bindVirtualLaneListeners(scrollParent, el, onChange) {
+  let raf = 0;
+  const kick = () => {
+    if (raf) return;
+    raf = (el.ownerDocument && el.ownerDocument.defaultView && el.ownerDocument.defaultView.requestAnimationFrame)
+      ? el.ownerDocument.defaultView.requestAnimationFrame(() => {
+        raf = 0;
+        onChange();
+      })
+      : 0;
+    if (!raf) {
+      onChange();
+    }
+  };
+  const win = el.ownerDocument && el.ownerDocument.defaultView;
+  if (scrollParent && typeof scrollParent.addEventListener === 'function') {
+    scrollParent.addEventListener('scroll', kick, { passive: true });
+  }
+  if (win) win.addEventListener('resize', kick);
+  /** @type {ResizeObserver | null} */
+  let ro = null;
+  if (typeof ResizeObserver === 'function') {
+    try {
+      ro = new ResizeObserver(() => kick());
+      ro.observe(el);
+      if (scrollParent && scrollParent !== el) ro.observe(/** @type {Element} */ (scrollParent));
+    } catch {
+      ro = null;
+    }
+  }
+  return () => {
+    if (raf && win) win.cancelAnimationFrame(raf);
+    raf = 0;
+    if (scrollParent && typeof scrollParent.removeEventListener === 'function') {
+      scrollParent.removeEventListener('scroll', kick);
+    }
+    if (win) win.removeEventListener('resize', kick);
+    if (ro) {
+      try { ro.disconnect(); } catch { /* 解除失敗は握る */ }
+    }
+  };
+}
