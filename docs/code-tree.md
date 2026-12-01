@@ -1215,7 +1215,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (2900)
+- 📁 **src/** (2902)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1586,7 +1586,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2554)
+  - 📁 **lib/** (2556)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2035,6 +2035,7 @@
     - `atmosphereBalance.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `atmosphereBalance.test.js`
     - `atmosphereBalanceRender.js` — 【層】L1 描画ヘルパ(DOM は渡された document だけ・chrome / fetch / 新規タイマー / Observer なし)
+    - `atmosphereSidePanel2318.test.js`
     - `atmosphereVenueAnon2317.test.js`
     - `audienceEngagementGap.js` — 来場者数は多いがコメントが少ない状態を検出するローカル分析コア。
     - `audienceEngagementGap.test.js`
@@ -2929,6 +2930,7 @@
     - `liveRankingView.test.js`
     - `liveRecentHoverCard.js` — `/live/` の「コメントで応援した人」にホバーしたとき出す
     - `liveRecentHoverCard.test.js`
+    - `liveStatCardsAtmosphere.wiring.test.js`
     - `liveStatValuePlaceholder.js` — `.nl-live-stat-value` 向け: 数字表示かプレースホルダー文言かを判定（0.1.68 の極太フォント切替と共通）。
     - `liveStatValuePlaceholder.test.js`
     - `liveTallyLoop.js` — コメント集計の「くり返しモード」(scripts/live-comment-tally.mjs --loop-seconds)の純ロジック。
