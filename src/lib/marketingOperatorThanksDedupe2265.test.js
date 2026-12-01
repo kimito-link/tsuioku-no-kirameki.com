@@ -42,8 +42,8 @@ describe.each(PLATFORMS)('%s: 声をかけてくれた人', (platformId) => {
   it('同じ名前の別の人には、見分ける小さな印を付ける(要るときだけ)', () => {
     const html = renderOperatorReportHtml(build(platformId, [row(1), row(2), row(3, { nickname: 'ひとり' })]));
     const thanks = (html.split('id="mkt-op-thanks"')[1] || '').split('</section>')[0];
-    expect(thanks).toContain('さくら<span class="mkt-op-same" style="font-size:.7rem;color:#9c8678">（1）</span>');
-    expect(thanks).toContain('さくら<span class="mkt-op-same" style="font-size:.7rem;color:#9c8678">（2）</span>');
+    expect(thanks).toContain('さくら<span class="mkt-op-same" style="font-size:.7rem;color:#6f5a4d">（1）</span>');
+    expect(thanks).toContain('さくら<span class="mkt-op-same" style="font-size:.7rem;color:#6f5a4d">（2）</span>');
     expect(thanks).toMatch(/ひとり(?!<span class="mkt-op-same">)/);
   });
   it('初めての人の上限8人は、贈った人との重なりを外したあとに数える', () => {

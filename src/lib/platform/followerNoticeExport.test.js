@@ -57,7 +57,9 @@ describe('人数の知らせから書き出しまで', () => {
     ]);
     const texts = followerKpiTexts(/** @type {NonNullable<typeof series>} */ (series));
     expect(html).toContain(`フォロワー ${texts.countText}（${texts.gainedText}）`);
-    expect(html).toContain(`mkt-kpi__val">${texts.countText}`);
+    // v0.1.2315: KPI の大きい数字は数字だけ。時刻は下の小さい行
+    expect(html).toContain(`mkt-kpi__val">${texts.countValue}</span>`);
+    expect(html).toContain(`mkt-kpi__sub">${texts.countNote}</span>`);
     expect(html).not.toMatch(/mkt-kpi__val">-<\/span><span class="mkt-kpi__label">フォロワー数/);
   });
 

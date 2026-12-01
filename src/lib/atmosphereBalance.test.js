@@ -368,3 +368,20 @@ describe('atmosphere timeline in report html', () => {
     expect(plain).not.toContain(ATMOSPHERE_TIMELINE_HEADING);
   });
 });
+
+describe('レーンの鏡のメモリ上のセル(entry.userId)も人として数える', () => {
+  it('横の欄の帯(publishLaneMirror の buckets)と会場の帯(保存した鏡)が同じ読みになる', () => {
+    const mem = { link: [
+      { title: '@エネ（UCa）', meta: { nameLine: '@エネ' }, entry: { userId: 'UCaaaaaaaaaaaaaaaaaaaaaa' }, recentTexts: ['こんにちは', 'すごい', 'いいね'] },
+      { title: '@ラス（UCb）', meta: { nameLine: '@ラス' }, entry: { userId: 'UCbbbbbbbbbbbbbbbbbbbbbb' }, recentTexts: ['なるほど', 'へえ'] },
+    ] };
+    const ser = { link: [
+      { title: '@エネ（UCa）', nameLine: '@エネ', userId: 'UCaaaaaaaaaaaaaaaaaaaaaa', recentTexts: ['こんにちは', 'すごい', 'いいね'] },
+      { title: '@ラス（UCb）', nameLine: '@ラス', userId: 'UCbbbbbbbbbbbbbbbbbbbbbb', recentTexts: ['なるほど', 'へえ'] },
+    ] };
+    const a = computeAtmosphereBalance(mem, {});
+    const b = computeAtmosphereBalance(ser, {});
+    expect(atmosphereSummaryLine(a)).toBe(atmosphereSummaryLine(b));
+    expect(atmosphereSummaryLine(a)).not.toContain('匿名 100%');
+  });
+});

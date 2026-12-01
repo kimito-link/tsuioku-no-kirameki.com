@@ -164,8 +164,9 @@ export function normalizeAtmosphereComments(source) {
         return;
       }
 
-      const userId = str(o.userId ?? o.uid ?? o.id ?? inheritedId).trim();
-      const name = str(o.name ?? o.nameLine ?? o.title ?? inheritedName).replace(/\s+/g, ' ').trim();
+      // レーンの鏡のメモリ上のセルは人の ID を entry.userId・名前を meta.nameLine に持つ(横の欄の帯が読む形)。
+      const userId = str(o.userId ?? o.uid ?? o.id ?? o.entry?.userId ?? inheritedId).trim();
+      const name = str(o.name ?? o.nameLine ?? o.meta?.nameLine ?? o.title ?? inheritedName).replace(/\s+/g, ' ').trim();
       const relation = str(o.relation ?? inheritedRelation).trim();
       const anon = o.isAnonymous === true || o.isAnonymous === false
         ? o.isAnonymous === true
