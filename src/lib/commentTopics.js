@@ -1,0 +1,702 @@
+/**
+ * 読み込んだコメントから「いまの話題」2〜3語を拾う純関数。
+ * 外の AI・新しい通信・新しいタイマーは使わない。このPCがすでに読んだ本文だけ。
+ * 分かち書きは既存の tokenizeComment / tokenizeSimple / segmentJapaneseWords を再利用する。
+ *
+ * @module commentTopics
+ */
+
+import { ATMOSPHERE_LIVE_TEXT_CAP, normalizeAtmosphereComments, registerAtmosphereTopicsAttach } from './atmosphereBalance.js';
+import { REACTION_TOKENS, STOPWORDS, tokenizeComment } from './broadcastNarrativeBuilder.js';
+import { STOP_WORDS, tokenizeSimple } from './commenterCulturalAnalytics.js';
+import { detectCommentKindnessNudge } from './commentKindnessNudge.js';
+import { isHarshTopicToken, KEYWORD_BAR_KINDS, cueKindsInText } from './commentEmotionHeatmap.js';
+import { segmentJapaneseWords } from './giftMomentAnalytics.js';
+
+export const COMMENT_TOPICS_MAX_TEXTS = ATMOSPHERE_LIVE_TEXT_CAP;
+export const COMMENT_TOPICS_MAX_KEYS = 400;
+export const COMMENT_TOPICS_MAX_SHOW = 3;
+export const COMMENT_TOPICS_MIN_SHOW = 2;
+export const COMMENT_TOPICS_MIN_COMMENTS = 4;
+export const COMMENT_TOPICS_MIN_PEOPLE = 2;
+export const COMMENT_TOPICS_MAX_WORD_LEN = 12;
+/** 本文→語、語→除外か、の記憶の上限（超えたら作り直す）。 */
+export const COMMENT_TOPICS_TOKEN_MEMO_MAX = 4000;
+/** @type {Map<string, readonly string[]>} */
+const _tokenMemo = new Map();
+/** @type {Map<string, boolean>} */
+const _blockedMemo = new Map();
+
+export const COMMENT_TOPICS_EMPTY_TITLE = 'まだ話題が見えません';
+export const COMMENT_TOPICS_EMPTY_WHY = 'コメントが増えると、よく出る言葉がここに並びます。';
+
+/** @type {Set<string>} */
+const STOP = new Set([
+  ...STOPWORDS,
+  ...STOP_WORDS,
+]);
+
+/** 機能語・助詞・切れ端。話題の見出しにしない。 */
+const WEAK_WORDS = new Set([
+  'から', 'これから', 'それから', 'あれから', 'まで', 'より', 'ので', 'のに', 'ながら', 'について', 'として',
+  'になって', 'になる', 'なって', 'くて', 'てる', 'ている', 'してる',
+  'して', 'した', 'しま', 'ます', 'ました', 'です', 'でした', 'だよ', 'だね',
+  'ですよ', 'ですね', 'ますよ', 'させ', 'され', 'れた', 'れば', 'なら',
+  'だから', 'それで', 'そして', 'また', 'など', 'とか', 'ほど', 'だけ',
+  'でも', 'ても', 'けど', 'けれど', 'って', 'よう', 'ため', 'かな', 'よね',
+  'には', 'では', 'とは', 'への', 'との', 'での', 'のは', 'のが', 'のを',
+  'おねがい', 'お願い', 'よろしく', 'すること', 'している',
+]);
+
+/** @type {Set<string>} */
+const REACTIONS = new Set(
+  REACTION_TOKENS.map((t) => String(t).normalize('NFKC').toLowerCase()),
+);
+
+/** @param {unknown} v */
+function str(v) {
+  return v == null ? '' : String(v);
+}
+
+/** @param {string} w */
+function fold(w) {
+  return String(w || '').normalize('NFKC').trim().toLowerCase();
+}
+
+/** @param {string} w */
+function isRepeatedChar(w) {
+  return w.length >= 2 && /^(.)\1+$/u.test(w);
+}
+
+/** @param {string} w */
+function isReactionOnly(w) {
+  const f = fold(w);
+  if (!f) return true;
+  if (REACTIONS.has(f)) return true;
+  if (/^[wｗ]{1,24}$/i.test(f)) return true;
+  if (/^8{2,24}$/.test(f)) return true;
+  if (/^(草|笑)+$/.test(f)) return true;
+  return false;
+}
+
+/**
+ * @param {string} w
+ * @returns {boolean}
+ */
+export function isBlockedTopicWord(w) {
+  const k = str(w);
+  const hit = _blockedMemo.get(k);
+  if (hit !== undefined) return hit;
+  const r = isBlockedTopicWordUncached(k);
+  if (_blockedMemo.size >= COMMENT_TOPICS_TOKEN_MEMO_MAX * 2) _blockedMemo.clear();
+  _blockedMemo.set(k, r);
+  return r;
+}
+
+/** @param {string} w */
+function isBlockedTopicWordUncached(w) {
+  const f = fold(w);
+  if (!f) return true;
+  if (f.length < 2 || f.length > COMMENT_TOPICS_MAX_WORD_LEN) return true;
+  if (STOP.has(f) || STOP.has(w) || WEAK_WORDS.has(f) || WEAK_WORDS.has(w)) return true;
+  if (/^https?:/i.test(f) || /www\./i.test(f) || /\.(com|net|jp|tv|be)\b/i.test(f)) return true;
+  if (isUrlOrVideoIdToken(f)) return true;
+  if (/^\d+$/.test(f)) return true;
+  if (isRepeatedChar(f)) return true;
+  if (isReactionOnly(f)) return true;
+  if (isHarshTopicToken(f) || isHarshTopicToken(w)) return true;
+  if (isKindnessBlocked(f) || isKindnessBlocked(w)) return true;
+  if (isAsciiHandleLikeToken(f)) return true;
+  return false;
+}
+
+/**
+ * 英数字のハンドルらしい語（unkochanyaa など）。短い英単語（listening, google）は残す。
+ * @param {string} w
+ */
+export function isAsciiHandleLikeToken(w) {
+  const f = fold(w);
+  if (!/^[a-z][a-z0-9_]{5,24}$/i.test(f)) return false;
+  if (/_/.test(f) || /\d/.test(f)) return true;
+  return f === f.toLowerCase() && f.length >= 11;
+}
+
+const URL_FRAGMENTS = new Set([
+  'http', 'https', 'www', 'com', 'net', 'org', 'co', 'jp', 'tv', 'be', 'html',
+  'youtu', 'youtube', 'youtu.be', 'twitch', 'nicovideo', 'nicolive', 'niconico',
+  'instagram', 'facebook', 'tiktok', 'twitter', 'kick',
+]);
+
+/** YouTube 動画ID（11文字・数字を含む）や URL のかけら。
+ * @param {string} w
+ */
+export function isUrlOrVideoIdToken(w) {
+  const f = fold(w).replace(/^https?:\/\//, '').replace(/\/$/, '');
+  if (!f) return true;
+  if (URL_FRAGMENTS.has(f)) return true;
+  if (/^www\./i.test(f) || /[/?&#=]/.test(f)) return true;
+  if (/^[A-Za-z0-9_-]{11}$/.test(f) && /\d/.test(f)) return true;
+  return false;
+}
+
+/** 既存の「やさしく一言」辞書（しね など）。新しい言葉リストは作らない。
+ * @param {string} w
+ */
+function isKindnessBlocked(w) {
+  try {
+    return !!detectCommentKindnessNudge(w);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * @param {string} name
+ * @returns {Set<string>}
+ */
+function nameExcludes(name) {
+  /** @type {Set<string>} */
+  const out = new Set();
+  const raw = str(name).replace(/\s+/g, ' ').trim();
+  if (!raw) return out;
+  const parts = raw.split(/[\s/@＠]+/).filter(Boolean);
+  parts.push(raw);
+  for (const p of parts) {
+    const f = fold(p.replace(/^[@＠]/, ''));
+    if (f.length >= 2) out.add(f);
+    const stripped = f.replace(/(さん|ちゃん|くん|様|だよ|だね|だわ|だぞ|ですよ|です)$/u, '');
+    if (stripped.length >= 2) out.add(stripped);
+  }
+  return out;
+}
+
+/**
+ * @param {string} text
+ * @returns {readonly string[]} 記憶を共有するので凍結済み（書き換えない）
+ */
+export function tokensForTopic(text) {
+  const raw = str(text);
+  // 同じ本文は毎秒くり返し分かち書きしない(動画は毎秒呼ばれる)。結果は本文だけで決まる。
+  const hit = _tokenMemo.get(raw);
+  if (hit) return hit;
+  const src = raw.normalize('NFKC');
+  if (!src.trim()) return [];
+  /** @type {Set<string>} */
+  const set = new Set();
+  for (const t of tokenizeComment(src)) set.add(fold(t) || t);
+  for (const t of tokenizeSimple(src)) set.add(fold(t) || t);
+  try {
+    for (const t of segmentJapaneseWords(src)) set.add(fold(t) || t);
+  } catch {
+    // Segmenter が無くても、上の2つで足りる
+  }
+  const out = Object.freeze([...set].filter(Boolean));
+  if (_tokenMemo.size >= COMMENT_TOPICS_TOKEN_MEMO_MAX) _tokenMemo.clear();
+  _tokenMemo.set(raw, out);
+  return out;
+}
+
+
+/**
+ * @param {import('./atmosphereBalance.js').AtmosphereComment[]} comments
+ * @param {number | null | undefined} playbackVposMs
+ * @returns {import('./atmosphereBalance.js').AtmosphereComment[]}
+ */
+function applyPlaybackWindow(comments, playbackVposMs) {
+  const vpos = typeof playbackVposMs === 'number' && Number.isFinite(playbackVposMs) && playbackVposMs >= 0
+    ? playbackVposMs
+    : null;
+  if (vpos == null) return comments;
+  const windowMs = 2 * 60 * 1000;
+  const near = comments.filter((c) => (
+    c.timeAxis === 'elapsed' && typeof c.atMs === 'number' && Number.isFinite(c.atMs)
+      ? Math.abs(c.atMs - vpos) <= windowMs
+      : false
+  ));
+  const withText = near.filter((c) => c.text);
+  return withText.length >= COMMENT_TOPICS_MIN_COMMENTS ? near : comments;
+}
+
+/**
+ * @typedef {{ word: string, comments: number, people: number, phrase: boolean }} CommentTopic
+ * @typedef {{
+ *   topics: CommentTopic[],
+ *   status: 'ready' | 'few',
+ *   emptyTitle: string,
+ *   emptyWhy: string,
+ *   honest: string,
+ *   loaded: number,
+ *   usedPlaybackWindow: boolean,
+ *   sig: string
+ * }} CommentTopicsResult
+ */
+
+/**
+ * 記録のスナップショットに載った話題（本文なし・語だけ）を読む。無ければ null。
+ * @param {unknown} source
+ * @returns {CommentTopicsResult | null}
+ */
+export function peekPrecomputedTopics(source) {
+  try {
+    const list = Array.isArray(source) ? source.slice(0, 6) : [source];
+    for (const item of list) {
+      const o = item && typeof item === 'object' ? /** @type {any} */ (item) : null;
+      const snap = o && o.atmosphere && typeof o.atmosphere === 'object' ? o.atmosphere : (o && o.v && o.topics ? o : null);
+      const raw = snap && snap.topics && typeof snap.topics === 'object' ? snap.topics : (o && o.topics && o.topics.sig ? o.topics : null);
+      if (!raw || typeof raw.sig !== 'string') continue;
+      const status = raw.status === 'ready' ? 'ready' : 'few';
+      const topics = Array.isArray(raw.topics)
+        ? raw.topics
+          .filter((/** @type {any} */ x) => x && typeof x.word === 'string' && x.word)
+          .map((/** @type {any} */ x) => ({
+            word: String(x.word),
+            comments: Number(x.comments) || 0,
+            people: Number(x.people) || 0,
+            phrase: x.phrase === true,
+          }))
+        : [];
+      return {
+        topics,
+        status: status === 'ready' && topics.length >= COMMENT_TOPICS_MIN_SHOW ? 'ready' : 'few',
+        emptyTitle: String(raw.emptyTitle || COMMENT_TOPICS_EMPTY_TITLE),
+        emptyWhy: String(raw.emptyWhy || COMMENT_TOPICS_EMPTY_WHY),
+        honest: String(raw.honest || ''),
+        loaded: Number(raw.loaded) || 0,
+        usedPlaybackWindow: raw.usedPlaybackWindow === true,
+        sig: raw.sig,
+      };
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+/**
+ * 横の欄と会場が同じ結果を使うための入口。スナップショットがあれば再計算しない。
+ * @param {unknown} source
+ * @param {{ maxTexts?: number, playbackVposMs?: number, officialTotal?: number, extraNames?: unknown }} [opts]
+ * @returns {CommentTopicsResult}
+ */
+export function topicsFromAtmosphereSource(source, opts = {}) {
+  return peekPrecomputedTopics(source) || extractCommentTopics(source, opts);
+}
+
+/** @param {CommentTopicsResult} result */
+export function serializeCommentTopics(result) {
+  if (!result || typeof result.sig !== 'string') return null;
+  return {
+    topics: (result.topics || []).map((t) => ({
+      word: t.word,
+      comments: t.comments,
+      people: t.people,
+      phrase: !!t.phrase,
+    })),
+    status: result.status,
+    emptyTitle: result.emptyTitle,
+    emptyWhy: result.emptyWhy,
+    honest: result.honest,
+    loaded: result.loaded,
+    usedPlaybackWindow: !!result.usedPlaybackWindow,
+    sig: result.sig,
+  };
+}
+
+/**
+ * 配信者名・チャンネル名など、コメント行以外から拾う除外語。
+ * @param {unknown} source
+ * @returns {Set<string>}
+ */
+export function topicNameHintsFrom(source) {
+  /** @type {Set<string>} */
+  const out = new Set();
+  const keys = [
+    'broadcasterName', 'streamerName', 'channelName', 'ownerName', 'channelTitle',
+    'displayName', 'handle', 'authorName', 'creatorName', 'hostName',
+    'channelLogin', 'streamerLogin', 'login',
+  ];
+  const nests = ['channel', 'live', 'facts', 'board', 'meta', 'page', 'video', 'owner', 'streamer', 'broadcaster'];
+  /** @param {unknown} v */
+  const addVal = (v) => {
+    if (typeof v !== 'string') return;
+    for (const n of nameExcludes(v)) out.add(n);
+  };
+  /** @param {any} obj @param {number} depth */
+  const scan = (obj, depth) => {
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj) || depth > 2) return;
+    for (const k of keys) addVal(/** @type {any} */ (obj)[k]);
+    if (depth < 2) {
+      for (const nest of nests) {
+        const child = /** @type {any} */ (obj)[nest];
+        if (child && typeof child === 'object' && !Array.isArray(child)) scan(child, depth + 1);
+      }
+    }
+  };
+  const list = Array.isArray(source) ? source.slice(0, 6) : [source];
+  for (const item of list) scan(item, 0);
+  return out;
+}
+
+/**
+ * @param {unknown} source
+ * @returns {number | undefined}
+ */
+function playbackVposFromSource(source) {
+  const list = Array.isArray(source) ? source.slice(0, 6) : [source];
+  for (const item of list) {
+    if (!item || typeof item !== 'object') continue;
+    const o = /** @type {any} */ (item);
+    const v = Number(o.playbackVposMs ?? o.board?.playbackVposMs);
+    if (v > 0) return v;
+  }
+  return undefined;
+}
+
+/**
+ * 話題用に読む本文を、末尾の上限までに抑える（全部を歩かない）。
+ * @param {unknown} source
+ * @param {number} maxTexts
+ * @returns {unknown}
+ */
+function capTopicSource(source, maxTexts) {
+  const cap = Math.max(4, Math.floor(Number(maxTexts) || COMMENT_TOPICS_MAX_TEXTS) * 2);
+  if (source == null) return source;
+  if (Array.isArray(source)) {
+    const mapped = source.map((item) => capTopicSource(item, maxTexts));
+    return mapped.length > cap ? mapped.slice(-cap) : mapped;
+  }
+  if (typeof source !== 'object') return source;
+  const o = /** @type {any} */ (source);
+  if (Array.isArray(o.rows) && o.rows.length > cap) return { ...o, rows: o.rows.slice(-cap) };
+  if (Array.isArray(o.comments) && o.comments.length > cap) return { ...o, comments: o.comments.slice(-cap) };
+  if (Array.isArray(o.recentTexts) && o.recentTexts.length > cap) return { ...o, recentTexts: o.recentTexts.slice(-cap) };
+  if (Array.isArray(o.storageRowsForCurrentLive) && o.storageRowsForCurrentLive.length > cap) {
+    return { ...o, storageRowsForCurrentLive: o.storageRowsForCurrentLive.slice(-cap) };
+  }
+  return source;
+}
+
+/**
+ * 話題の採用窓より前に出た人の名前も除外する（本文の分かち書きはしない）。
+ * @param {unknown} source
+ * @param {Set<string>} into
+ * @param {number} [depth]
+ */
+function harvestNamesFromSource(source, into, depth = 0) {
+  if (source == null || depth > 4) return;
+  if (Array.isArray(source)) {
+    const start = source.length > 2000 ? source.length - 2000 : 0;
+    for (let i = start; i < source.length; i += 1) harvestNamesFromSource(source[i], into, depth + 1);
+    return;
+  }
+  if (typeof source !== 'object') return;
+  const o = /** @type {any} */ (source);
+  const name = str(o.name ?? o.nickname ?? o.nameLine ?? o.meta?.nameLine ?? '').replace(/\s+/g, ' ').trim();
+  if (name) {
+    for (const n of nameExcludes(name)) into.add(n);
+  }
+  const handle = str(o.userId ?? o.uid ?? o.login ?? o.entry?.userId ?? '').trim().replace(/^[a-z]{2,3}:/i, '').replace(/^[@＠]/, '');
+  if (handle.length >= 2) into.add(fold(handle));
+  if (Array.isArray(o.rows)) harvestNamesFromSource(o.rows, into, depth + 1);
+  else if (Array.isArray(o.comments)) harvestNamesFromSource(o.comments, into, depth + 1);
+  else if (Array.isArray(o.storageRowsForCurrentLive)) harvestNamesFromSource(o.storageRowsForCurrentLive, into, depth + 1);
+  else if (o.link || o.gift || o.konta || o.tanu || o.ad) {
+    for (const tier of ['link', 'gift', 'ad', 'konta', 'tanu']) {
+      if (Array.isArray(o[tier])) harvestNamesFromSource(o[tier], into, depth + 1);
+    }
+  }
+}
+
+/** @param {string} text @param {Set<string>} into */
+function harvestUrlIds(text, into) {
+  const src = str(text);
+  if (!src) return;
+  const re = /https?:\/\/[^\s<>"']+/gi;
+  let m;
+  re.lastIndex = 0;
+  while ((m = re.exec(src)) !== null) {
+    const url = fold(m[0]);
+    into.add(url);
+    const yt = m[0].match(/(?:youtu\.be\/|v=|\/shorts\/|\/live\/|\/embed\/)([A-Za-z0-9_-]{11})/i);
+    if (yt) into.add(fold(yt[1]));
+    const tw = m[0].match(/twitch\.tv\/(?:videos|clip)\/([A-Za-z0-9_-]+)/i);
+    if (tw) into.add(fold(tw[1]));
+    const nico = m[0].match(/\b((?:sm|lv)\d{2,})\b/i);
+    if (nico) into.add(fold(nico[1]));
+  }
+}
+
+let _topicCacheSig = '';
+/** @type {CommentTopicsResult | null} */
+let _topicCache = null;
+
+/**
+ * @param {unknown} source
+ * @param {{
+ *   maxTexts?: number,
+ *   playbackVposMs?: number | null,
+ *   officialTotal?: number | null,
+ *   extraNames?: unknown,
+ * }} [opts]
+ * @returns {CommentTopicsResult}
+ */
+export function extractCommentTopics(source, opts = {}) {
+  const pre = peekPrecomputedTopics(source);
+  if (pre) return pre;
+
+  const maxTexts = Number.isFinite(Number(opts.maxTexts)) && Number(opts.maxTexts) > 0
+    ? Math.floor(Number(opts.maxTexts))
+    : COMMENT_TOPICS_MAX_TEXTS;
+
+  /** @type {import("./atmosphereBalance.js").AtmosphereComment[]} */
+  let rows = [];
+  try {
+    rows = normalizeAtmosphereComments(capTopicSource(source, maxTexts));
+  } catch {
+    rows = [];
+  }
+
+  /** @type {number | undefined} */
+  const vposOpt = Number(opts.playbackVposMs) > 0
+    ? Number(opts.playbackVposMs)
+    : playbackVposFromSource(source);
+  const beforeWindow = rows;
+  rows = applyPlaybackWindow(rows, vposOpt);
+  const usedPlaybackWindow = rows !== beforeWindow;
+
+  const withTextAll = rows.filter((c) => str(c.text).trim());
+  const start = withTextAll.length > maxTexts ? withTextAll.length - maxTexts : 0;
+  const used = withTextAll.slice(start);
+  const loaded = used.length;
+
+  // 再生位置は毎秒変わるので鍵に入れない。窓で選んだ本文(used)が同じなら結果も同じ。シークで本文が変われば鍵も変わる。
+  const cacheKey = `${maxTexts}|${usedPlaybackWindow ? 'w' : ''}|${rows.length}|${used.map((c) => `${c.userId}\t${c.name}\t${c.text}`).join('\n')}`;
+  if (_topicCache && _topicCacheSig === cacheKey) return _topicCache;
+
+  /** @type {Set<string>} */
+  const blockedNames = new Set(topicNameHintsFrom(source));
+  harvestNamesFromSource(source, blockedNames);
+  for (const c of rows) {
+    for (const n of nameExcludes(c.name)) blockedNames.add(n);
+    const handle = str(c.userId).trim().replace(/^[a-z]{2,3}:/i, '').replace(/^[@＠]/, '');
+    if (handle.length >= 2) blockedNames.add(fold(handle));
+  }
+  const extra = opts.extraNames;
+  if (typeof extra === 'string') {
+    for (const n of nameExcludes(extra)) blockedNames.add(n);
+  } else if (Array.isArray(extra) || extra instanceof Set) {
+    for (const n of extra) {
+      for (const x of nameExcludes(n)) blockedNames.add(x);
+    }
+  }
+  const handleRe = /[@＠]([A-Za-z0-9_]+|[ぁ-んァ-ヴー一-龥]{2,12})/gu;
+  for (const c of used) {
+    for (const n of nameExcludes(c.name)) blockedNames.add(n);
+    const handle = str(c.userId).trim().replace(/^[a-z]{2,3}:/i, '').replace(/^[@＠]/, '');
+    if (handle.length >= 2) blockedNames.add(fold(handle));
+    const body = str(c.text);
+    harvestUrlIds(body, blockedNames);
+    handleRe.lastIndex = 0;
+    let hm;
+    while ((hm = handleRe.exec(body)) !== null) {
+      const f = fold(hm[1]);
+      if (f.length >= 2) blockedNames.add(f);
+    }
+  }
+
+  const honest = usedPlaybackWindow
+    ? `再生位置の近くのコメントから（このPCの中だけ）`
+    : `読み込んだ ${loaded.toLocaleString('ja-JP')} 件から（このPCの中だけ。公式の全件ではありません）`;
+
+  const few = (sigExtra = '') => {
+    const r = /** @type {CommentTopicsResult} */ ({
+      topics: [],
+      status: 'few',
+      emptyTitle: COMMENT_TOPICS_EMPTY_TITLE,
+      emptyWhy: COMMENT_TOPICS_EMPTY_WHY,
+      honest: loaded > 0 ? honest : '',
+      loaded,
+      usedPlaybackWindow,
+      sig: `few|${loaded}|${sigExtra}`,
+    });
+    _topicCacheSig = cacheKey;
+    _topicCache = r;
+    return r;
+  };
+
+  if (loaded < COMMENT_TOPICS_MIN_COMMENTS) return few('short');
+
+  /**
+   * @type {Map<string, { comments: number, people: Set<string>, phrase: boolean }>}
+   */
+  const map = new Map();
+  /** @param {string} word @param {string} person @param {boolean} phrase */
+  const add = (word, person, phrase) => {
+    const key = fold(word);
+    if (!key || isBlockedTopicWord(key) || blockedNames.has(key)) return;
+    let cur = map.get(key);
+    if (!cur) {
+      if (map.size >= COMMENT_TOPICS_MAX_KEYS) return;
+      cur = { comments: 0, people: new Set(), phrase: false };
+      map.set(key, cur);
+    }
+    cur.comments += 1;
+    cur.people.add(person);
+    if (phrase) cur.phrase = true;
+  };
+
+  used.forEach((c, i) => {
+    const person = str(c.userId).trim() || `name:${fold(c.name)}` || `i:${i}`;
+    const text = str(c.text).replace(/\s+/g, ' ').trim();
+    const phrase = fold(text);
+    if (phrase.length >= 2 && phrase.length <= COMMENT_TOPICS_MAX_WORD_LEN) {
+      add(phrase, person, true);
+    }
+    /** @type {Set<string>} */
+    const seen = new Set();
+    for (const tok of tokensForTopic(text)) {
+      const f = fold(tok);
+      if (!f || seen.has(f)) continue;
+      seen.add(f);
+      add(f, person, false);
+    }
+  });
+
+  const rankedAll = [...map.entries()]
+    .map(([word, v]) => ({
+      word,
+      comments: v.comments,
+      people: v.people.size,
+      phrase: v.phrase,
+    }))
+    .filter((t) => t.people >= COMMENT_TOPICS_MIN_PEOPLE)
+    .sort((a, b) => (
+      Number(b.phrase) - Number(a.phrase)
+      || b.word.length - a.word.length
+      || b.people - a.people
+      || b.comments - a.comments
+      || a.word.localeCompare(b.word, 'ja')
+    ));
+  /** @type {typeof rankedAll} */
+  const ranked = [];
+  for (const t of rankedAll) {
+    if (ranked.some((k) => k.word.includes(t.word) || t.word.includes(k.word))) continue;
+    ranked.push(t);
+    if (ranked.length >= COMMENT_TOPICS_MAX_SHOW) break;
+  }
+
+  if (ranked.length < COMMENT_TOPICS_MIN_SHOW) return few('thin');
+
+  const sig = `ready|${loaded}|${usedPlaybackWindow ? 1 : 0}|${ranked.map((t) => `${t.word}:${t.people}:${t.comments}`).join(',')}`;
+  const ready = {
+    topics: ranked,
+    status: /** @type {const} */ ('ready'),
+    emptyTitle: COMMENT_TOPICS_EMPTY_TITLE,
+    emptyWhy: COMMENT_TOPICS_EMPTY_WHY,
+    honest,
+    loaded,
+    usedPlaybackWindow,
+    sig,
+  };
+  _topicCacheSig = cacheKey;
+  _topicCache = ready;
+  return ready;
+}
+
+/**
+ * @param {unknown} source
+ * @param {{ maxTexts?: number }} [opts]
+ * @returns {{ id: string, label: string, comments: number }[]}
+ */
+export function keywordCategoryCommentCounts(source, opts = {}) {
+  const maxTexts = Number.isFinite(Number(opts.maxTexts)) && Number(opts.maxTexts) > 0
+    ? Math.floor(Number(opts.maxTexts))
+    : COMMENT_TOPICS_MAX_TEXTS;
+  /** @type {import("./atmosphereBalance.js").AtmosphereComment[]} */
+  let rows = [];
+  try {
+    rows = normalizeAtmosphereComments(source).filter((c) => str(c.text).trim());
+  } catch {
+    rows = [];
+  }
+  const start = rows.length > maxTexts ? rows.length - maxTexts : 0;
+  const used = rows.slice(start);
+  /** @type {Record<string, number>} */
+  const counts = {};
+  for (const k of KEYWORD_BAR_KINDS) counts[k.id] = 0;
+  for (const c of used) {
+    const kinds = cueKindsInText(c.text);
+    /** @type {Set<string>} */
+    const once = new Set(kinds);
+    for (const id of once) {
+      if (counts[id] != null) counts[id] += 1;
+    }
+  }
+  return KEYWORD_BAR_KINDS.map((k) => ({ id: k.id, label: k.label, comments: counts[k.id] || 0 }));
+}
+
+/**
+ * @param {CommentTopicsResult} result
+ * @param {{ theme?: 'light' | 'dark' }} [opts]
+ * @returns {string}
+ */
+export function commentTopicsInnerHtml(result, opts = {}) {
+  const theme = opts.theme === 'dark' ? 'dark' : 'light';
+  const wrap = `nlsb-topics nlsb-topics--${theme}`;
+  const honest = result.honest
+    ? `<p class="nlsb-topics__honest">${escapeHtml(result.honest)}</p>`
+    : '';
+  if (!result || result.status !== 'ready' || result.topics.length < COMMENT_TOPICS_MIN_SHOW) {
+    const why = result && result.emptyWhy
+      ? `<p class="nlsb-topics__why">${escapeHtml(result.emptyWhy)}</p>`
+      : '';
+    return (
+      `<div class="${wrap}" data-topics="few">` +
+      `<div class="nlsb-topics__k">いまの話題</div>` +
+      `<p class="nlsb-topics__empty">${escapeHtml((result && result.emptyTitle) || COMMENT_TOPICS_EMPTY_TITLE)}</p>` +
+      why +
+      `</div>`
+    );
+  }
+  const chips = result.topics.map((t) => (
+    `<span class="nlsb-topics__chip">${escapeHtml(t.word)}</span>`
+  )).join('');
+  return (
+    `<div class="${wrap}" data-topics="ready">` +
+    `<div class="nlsb-topics__k">いまの話題</div>` +
+    `<div class="nlsb-topics__chips">${chips}</div>` +
+    honest +
+    `</div>`
+  );
+}
+
+/** @param {unknown} value */
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+export const COMMENT_TOPICS_CSS = `
+  .nlsb-topics{margin:0 0 8px;padding:8px 10px 9px;border-radius:12px;background:#fffaf3;border:1px solid #e0d0b0;color:#3a2a18}
+  .nlsb-topics__k{font-size:11px;font-weight:800;letter-spacing:.04em;color:#8a5a00;margin:0 0 6px}
+  .nlsb-topics__chips{display:flex;flex-wrap:wrap;gap:6px}
+  .nlsb-topics__chip{display:inline-flex;align-items:center;padding:5px 10px;border-radius:999px;background:#fff;border:1px solid #e4ddd2;font-size:13px;font-weight:800;color:#1d2330}
+  .nlsb-topics__empty{font-size:13px;font-weight:800;color:#3a2a18;margin:0 0 4px}
+  .nlsb-topics__why{font-size:11px;color:#5a4a32;margin:0;line-height:1.45}
+  .nlsb-topics__honest{margin:6px 0 0;font-size:10px;color:#7a6a58}
+  .nlsb-topics--dark{background:rgba(255,255,255,.06);border-color:rgba(255,216,138,.28);color:#f4f1ea}
+  .nlsb-topics--dark .nlsb-topics__k{color:#ffd88a}
+  .nlsb-topics--dark .nlsb-topics__chip{background:rgba(255,216,138,.14);border-color:rgba(255,216,138,.4);color:#ffe7b0;font-size:15px;padding:6px 14px}
+  .nlsb-topics--dark .nlsb-topics__empty{color:#ffe7b0}
+  .nlsb-topics--dark .nlsb-topics__why,.nlsb-topics--dark .nlsb-topics__honest{color:#cbb894}
+`;
+
+registerAtmosphereTopicsAttach((rows, state) => {
+  const extra = new Set(topicNameHintsFrom(state));
+  harvestNamesFromSource(state, extra);
+  const topics = extractCommentTopics(rows, { extraNames: extra });
+  return serializeCommentTopics(topics);
+});

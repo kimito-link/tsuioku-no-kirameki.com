@@ -17,6 +17,7 @@
 export const GIFT_MOMENT_FORBIDDEN_WORDS = Object.freeze(['が原因', 'すれば増える', '必ず', '確実', '間違いなく']);
 
 import { toEpochMs } from './timeAuthority.js';
+import { reusedSegmenter } from './intlReuse.js';
 
 const WINDOW_MS = 5 * 60_000;
 const CHAIN_GAP_MS = 60_000;
@@ -64,16 +65,38 @@ function nearestViewer(points, target) {
   return best && bestD <= VIEWER_NEAR_MS ? best : null;
 }
 
+
+/**
+ * 日本語の単語に分ける(Intl.Segmenter)。無い環境では空配列。話題抽出とギフト瞬間分析で共用する。
+ * @param {unknown} text
+ * @returns {string[]}
+ */
+export function segmentJapaneseWords(text) {
+  let seg = null;
+  try {
+    seg = typeof Intl !== "undefined" && typeof Intl.Segmenter === "function" ? new Intl.Segmenter("ja", { granularity: "word" }) : null;
+  } catch {
+    seg = null;
+  }
+  if (!seg) return [];
+  /** @type {string[]} */
+  const out = [];
+  for (const part of seg.segment(String(text || ""))) {
+    if (!part.isWordLike) continue;
+    const w = part.segment.trim();
+    if (w.length < 2) continue;
+    if (/^[0-9a-z_-]+$/i.test(w) && w.length < 4) continue;
+    if (/^(.)\1+$/.test(w)) continue;
+    out.push(w);
+  }
+  return out;
+}
+
 /** 窓内のコメント本文から話題語を上位3つ(2回以上出たものだけ)。Intl.Segmenter が無い環境では空。 @param {unknown[]} texts @returns {string[]} */
 function topWords(texts) {
   /** @type {Map<string, number>} */
   const counts = new Map();
-  let seg = null;
-  try {
-    seg = typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function' ? new Intl.Segmenter('ja', { granularity: 'word' }) : null;
-  } catch {
-    seg = null;
-  }
+  const seg = reusedSegmenter('ja', 'word');
   if (!seg) return [];
   for (const t of texts) {
     for (const part of seg.segment(String(t || ''))) {

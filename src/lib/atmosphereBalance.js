@@ -14,7 +14,7 @@
  * @module atmosphereBalance
  */
 
-import { classifyCommentEmotion } from './commentEmotionHeatmap.js';
+import { classifyCommentEmotion, pickMoodVerdict } from './commentEmotionHeatmap.js';
 import { durationMsOf, toEpochMs } from './timeAuthority.js';
 import { isAnonymousViewer } from './viewerBehavior.js';
 
@@ -27,7 +27,7 @@ export const ATMOSPHERE_BANDS = Object.freeze({
   fun: Object.freeze({ id: 'fun', label: '笑い・盛り上がり', color: '#f4b942' }),
   daily: Object.freeze({ id: 'daily', label: '共感・日常', color: '#c9b8a0' }),
   ask: Object.freeze({ id: 'ask', label: '質問・反応', color: '#5b7cba' }),
-  harsh: Object.freeze({ id: 'harsh', label: '気になる声', color: '#1a237e', optional: true }),
+  harsh: Object.freeze({ id: 'harsh', label: '気になる声', color: '#5c6bc0', optional: true }),
 });
 
 /** 既存 8 種類 → 空気の帯。新しい辞書は作らず、同じ判定結果を束ねるだけ。 */
@@ -97,6 +97,7 @@ export const ATMOSPHERE_TIMELINE_CALENDAR_SPAN_MS = 18 * 60 * 60 * 1000;
  *   anonymousRateText: string,
  *   newShare: number | null,
  *   spreadLabel: string,
+ *   moodLabel: string,
  *   hint: string,
  *   privacyNote: string,
  *   sig: string,
@@ -128,6 +129,19 @@ function isAnon(id, name) {
 
 /** v0.1.2318: 横の欄が計算した帯の結果を、レーンの鏡に載せて会場へ渡す形の版。 */
 export const ATMOSPHERE_SNAPSHOT_VERSION = 1;
+
+/** @type {null | ((rows: unknown, state: unknown) => { sig?: string } | null | undefined)} */
+let atmosphereTopicsAttach = null;
+
+/**
+ * commentTopics.js が読み込まれたときに、記録のスナップショットへ話題を載せる関数を登録する。
+ * 循環 import を避ける（このファイルは commentTopics を import しない）。
+ * @param {(rows: unknown, state: unknown) => { sig?: string } | null | undefined} fn
+ */
+export function registerAtmosphereTopicsAttach(fn) {
+  atmosphereTopicsAttach = typeof fn === 'function' ? fn : null;
+}
+
 
 /**
  * v0.1.2318: 記録したコメント(新しい順の最後 cap 件)を、帯の計算に使う軽い行にする。
@@ -161,7 +175,7 @@ export function recentAtmosphereRows(rows, cap = ATMOSPHERE_LIVE_TEXT_CAP) {
  * v0.1.2318: 計算済みの帯(本文なし・数だけ)をレーンの鏡に載せる形にする。
  * @param {AtmosphereBalance} bal
  * 時刻は入れない(鏡の書き込みの「同じ内容なら書かない」を効かせるため)。
- * @param {{ liveId?: string }} [meta]
+ * @param {{ liveId?: string, topics?: { sig?: string } }} [meta]
  */
 export function atmosphereSnapshotOf(bal, meta = {}) {
   if (!bal || !(bal.total > 0)) return null;
@@ -179,6 +193,8 @@ export function atmosphereSnapshotOf(bal, meta = {}) {
     anonymousRate: bal.anonymousRate,
     newShare: bal.newShare,
     spreadLabel: bal.spreadLabel,
+    moodLabel: bal.moodLabel,
+    ...(meta.topics && meta.topics.sig ? { topics: meta.topics } : {}),
   };
 }
 
@@ -194,7 +210,16 @@ export function liveAtmosphereSnapshotFrom(state, liveId) {
     if (!lid || !state || str(state.liveId).trim().toLowerCase() !== lid) return null;
     const rows = recentAtmosphereRows(state.storageRowsForCurrentLive);
     if (!rows.length) return null;
-    return atmosphereSnapshotOf(computeAtmosphereBalance(rows, { includeHint: false }), { liveId: lid });
+    const bal = computeAtmosphereBalance(rows, { includeHint: false });
+    /** @type {{ liveId: string, topics?: unknown }} */
+    const meta = { liveId: lid };
+    if (atmosphereTopicsAttach) {
+      try {
+        const topics = atmosphereTopicsAttach(rows, state);
+        if (topics && topics.sig) meta.topics = topics;
+      } catch { /* 話題の失敗で帯を止めない */ }
+    }
+    return atmosphereSnapshotOf(bal, meta);
   } catch {
     return null;
   }
@@ -235,7 +260,14 @@ export function precomputedAtmosphereIn(source) {
       const anonymousRate = finiteOrNull(snap.anonymousRate);
       const uniquePeople = Number(snap.uniquePeople) || 0;
       const spreadLabel = str(snap.spreadLabel);
-      const sig = [classified, total, uniquePeople, bands.map((b) => `${b.id}:${b.count}`).join(','), spreadLabel, ''].join('|');
+      const moodLabel = str(snap.moodLabel) || pickMoodVerdict({
+        total: classified,
+        harshCount: counts.harsh || 0,
+        warmCount: (counts.cheer || 0) + (counts.fun || 0),
+        askCount: counts.ask || 0,
+        sadCount: Number(snap.sadCount) || 0,
+      });
+      const sig = [classified, total, uniquePeople, bands.map((b) => `${b.id}:${b.count}`).join(','), spreadLabel, moodLabel, ''].join('|');
       return {
         total,
         classified,
@@ -251,6 +283,7 @@ export function precomputedAtmosphereIn(source) {
         anonymousRateText: anonymousRate == null ? '' : `匿名 ${pctText(anonymousRate)}`,
         newShare: finiteOrNull(snap.newShare),
         spreadLabel,
+        moodLabel,
         hint: '',
         privacyNote: ATMOSPHERE_PRIVACY_NOTE,
         sig,
@@ -389,12 +422,28 @@ export function computeAtmosphereBalance(source, opts = {}) {
   /** @type {Record<string, number>} */
   const bandCounts = { cheer: 0, fun: 0, daily: 0, ask: 0, harsh: 0 };
   let classified = 0;
+  let harshCount = 0;
+  let warmCount = 0;
+  let askCount = 0;
+  let sadCount = 0;
   const textRows = comments.filter((c) => c.text);
   const start = textRows.length > maxTexts ? textRows.length - maxTexts : 0;
   for (let i = start; i < textRows.length; i += 1) {
-    const band = bandIdOfText(textRows[i].text);
+    let kind = 'plain';
+    try {
+      kind = classifyCommentEmotion(textRows[i].text).kind;
+    } catch {
+      kind = 'plain';
+    }
+    const band = Object.prototype.hasOwnProperty.call(EMOTION_TO_ATMOSPHERE_BAND, kind)
+      ? EMOTION_TO_ATMOSPHERE_BAND[/** @type {keyof typeof EMOTION_TO_ATMOSPHERE_BAND} */ (kind)]
+      : 'daily';
     bandCounts[band] += 1;
     classified += 1;
+    if (kind === 'harsh') harshCount += 1;
+    else if (kind === 'cheer' || kind === 'moved' || kind === 'fun' || kind === 'wow') warmCount += 1;
+    else if (kind === 'ask') askCount += 1;
+    else if (kind === 'sad') sadCount += 1;
   }
 
   const bands = ATMOSPHERE_BAND_IDS.map((id) => {
@@ -450,6 +499,7 @@ export function computeAtmosphereBalance(source, opts = {}) {
   });
   const includeHint = opts.includeHint !== false;
   const hint = includeHint ? pickHint({ spreadLabel, bands, classified, newShare, top3Share, anonymousRate }) : '';
+  const moodLabel = pickMoodVerdict({ total: classified, harshCount, warmCount, askCount, sadCount });
 
   const sig = [
     classified,
@@ -457,6 +507,7 @@ export function computeAtmosphereBalance(source, opts = {}) {
     uniquePeople,
     bands.map((b) => `${b.id}:${b.count}`).join(','),
     spreadLabel,
+    moodLabel,
     hint,
   ].join('|');
 
@@ -475,6 +526,7 @@ export function computeAtmosphereBalance(source, opts = {}) {
     anonymousRateText: anonymousRate == null ? '' : `匿名 ${pctText(anonymousRate)}`,
     newShare,
     spreadLabel,
+    moodLabel,
     hint,
     privacyNote: ATMOSPHERE_PRIVACY_NOTE,
     sig,
@@ -515,6 +567,7 @@ function emptyBalance() {
     anonymousRateText: '',
     newShare: null,
     spreadLabel: 'まだコメントなし',
+    moodLabel: 'まだコメントなし',
     hint: '',
     privacyNote: ATMOSPHERE_PRIVACY_NOTE,
     sig: 'empty',

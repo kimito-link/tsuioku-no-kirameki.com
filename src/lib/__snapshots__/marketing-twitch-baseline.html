@@ -516,6 +516,32 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 .mkt-atm-tl__n{margin:0;text-align:right;font-variant-numeric:tabular-nums;font-size:.82rem;font-weight:700;color:#cbd5e1}
 .mkt-atm-tl__peakmark{display:block;font-size:.68rem;font-weight:800;letter-spacing:.04em;color:#f4b942}
 .mkt-atm-tl__sum{margin:.75rem 0 0;padding:.65rem .75rem;border-radius:8px;background:rgba(244,185,66,.12);border:1px solid rgba(244,185,66,.35);color:#ffe9b3;font-weight:700;line-height:1.55}
+.mkt-atm-topics{margin:0 0 1rem}
+.mkt-atm-topics .nlsb-topics{background:#0f172a;border:1px solid #334155;color:#e2e8f0}
+.mkt-atm-topics .nlsb-topics__k{color:#ffe9b3}
+.mkt-atm-topics .nlsb-topics__chip{background:rgba(244,185,66,.14);border-color:rgba(244,185,66,.45);color:#ffe9b3}
+.mkt-atm-topics .nlsb-topics__empty,.mkt-atm-topics .nlsb-topics__why,.mkt-atm-topics .nlsb-topics__honest{color:#cbd5e1}
+.mkt-atm-mood{margin:0 0 .8rem;color:#ffe9b3;font-weight:800}
+.mkt-atm-h3{margin:1rem 0 .45rem;font-size:.95rem;font-weight:800;color:#ffe9b3}
+.mkt-atm-eb{display:grid;grid-template-columns:7.2rem minmax(0,1fr) 3.6rem;gap:8px;align-items:center;margin:0 0 6px}
+.mkt-atm-eb__lab{font-size:.82rem;font-weight:700;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mkt-atm-eb__track{height:10px;border-radius:999px;background:#1e293b;overflow:hidden}
+.mkt-atm-eb__fill{display:block;height:100%;border-radius:999px;min-width:0}
+.mkt-atm-eb__n{margin:0;text-align:right;font-variant-numeric:tabular-nums;font-size:.82rem;font-weight:700;color:#cbd5e1}
+.mkt-atm-barnote{margin:.4rem 0 .8rem;color:#cbd5e1;font-size:.86rem;line-height:1.55}
+
+  .nlsb-topics{margin:0 0 8px;padding:8px 10px 9px;border-radius:12px;background:#fffaf3;border:1px solid #e0d0b0;color:#3a2a18}
+  .nlsb-topics__k{font-size:11px;font-weight:800;letter-spacing:.04em;color:#8a5a00;margin:0 0 6px}
+  .nlsb-topics__chips{display:flex;flex-wrap:wrap;gap:6px}
+  .nlsb-topics__chip{display:inline-flex;align-items:center;padding:5px 10px;border-radius:999px;background:#fff;border:1px solid #e4ddd2;font-size:13px;font-weight:800;color:#1d2330}
+  .nlsb-topics__empty{font-size:13px;font-weight:800;color:#3a2a18;margin:0 0 4px}
+  .nlsb-topics__why{font-size:11px;color:#5a4a32;margin:0;line-height:1.45}
+  .nlsb-topics__honest{margin:6px 0 0;font-size:10px;color:#7a6a58}
+  .nlsb-topics--dark{background:rgba(255,255,255,.06);border-color:rgba(255,216,138,.28);color:#f4f1ea}
+  .nlsb-topics--dark .nlsb-topics__k{color:#ffd88a}
+  .nlsb-topics--dark .nlsb-topics__chip{background:rgba(255,216,138,.14);border-color:rgba(255,216,138,.4);color:#ffe7b0;font-size:15px;padding:6px 14px}
+  .nlsb-topics--dark .nlsb-topics__empty{color:#ffe7b0}
+  .nlsb-topics--dark .nlsb-topics__why,.nlsb-topics--dark .nlsb-topics__honest{color:#cbb894}
 
 .mkt-shell--warm{background:#fff7ec;color:#4a3b34}
 .mkt-shell--warm .mkt-header{background:linear-gradient(180deg,#fff4e4,#fff7ec);border-bottom:1px solid #e3c9b5;padding:1.6rem 1.5rem 1rem}
@@ -742,10 +768,18 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 <section class="mkt-section mkt-section--atmosphere" id="mkt-atmosphere-balance">
 <h2>場の空気バランス</h2>
 <p class="mkt-note">本文のあるコメント 5 件を、会場と同じ気持ちの辞書で「応援・称賛」「笑い・盛り上がり」「共感・日常」「質問・反応」に束ねました。新しい分類は増やしていません。</p>
+<div class="mkt-atm-topics"><div class="nlsb-topics nlsb-topics--dark" data-topics="few"><div class="nlsb-topics__k">いまの話題</div><p class="nlsb-topics__empty">まだ話題が見えません</p><p class="nlsb-topics__why">コメントが増えると、よく出る言葉がここに並びます。</p></div></div>
+<p class="mkt-atm-mood">場の空気 · 落ち着いている</p>
 <div class="mkt-atm-bar" role="img" aria-label="場の空気バランスの帯"><span class="nlsb-atm__seg" style="flex-grow:1000;background:#c9b8a0" title="共感・日常 100%"></span></div>
 <ul class="mkt-atm-legend"><li><span class="mkt-atm-swatch" style="background:#e53935"></span><span>応援・称賛 0件（0%）</span></li><li><span class="mkt-atm-swatch" style="background:#f4b942"></span><span>笑い・盛り上がり 0件（0%）</span></li><li><span class="mkt-atm-swatch" style="background:#c9b8a0"></span><span>共感・日常 5件（100%）</span></li><li><span class="mkt-atm-swatch" style="background:#5b7cba"></span><span>質問・反応 0件（0%）</span></li></ul>
 <p class="mkt-atm-spread">落ち着いた空気 ・ 上位3人 100% ・ 1人あたり 1.7件</p>
-<p class="mkt-atm-hint">常連が場を支えています。名前を呼ぶと、さらに温まります。</p><p class="mkt-note">手元のブラウザ内だけでキーワードから目安を集計（外部AIへの送信なし）</p>
+<p class="mkt-atm-hint">常連が場を支えています。名前を呼ぶと、さらに温まります。</p>
+<h3 class="mkt-atm-h3">気持ち（コメント件数）</h3>
+<div class="mkt-atm-emotion-bars" data-emotion-bars="1"><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">応援・称賛</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:0%;background:#e53935"></span></div><p class="mkt-atm-eb__n">0件</p></div><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">笑い・盛り上がり</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:0%;background:#f4b942"></span></div><p class="mkt-atm-eb__n">0件</p></div><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">共感・日常</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:100%;background:#c9b8a0"></span></div><p class="mkt-atm-eb__n">5件</p></div><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">質問・反応</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:0%;background:#5b7cba"></span></div><p class="mkt-atm-eb__n">0件</p></div><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">気になる声</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:0%;background:#5c6bc0"></span></div><p class="mkt-atm-eb__n">0件</p></div></div>
+<h3 class="mkt-atm-h3">キーワード（その言葉を含むコメント件数）</h3>
+<div class="mkt-atm-keyword-bars" data-keyword-bars="1"><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">応援の言葉</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:0%;background:#e53935"></span></div><p class="mkt-atm-eb__n">0件</p></div><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">感動の言葉</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:0%;background:#94a3b8"></span></div><p class="mkt-atm-eb__n">0件</p></div><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">驚きの言葉</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:0%;background:#94a3b8"></span></div><p class="mkt-atm-eb__n">0件</p></div><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">楽しさの言葉</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:0%;background:#f4b942"></span></div><p class="mkt-atm-eb__n">0件</p></div><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">気になる言葉</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:0%;background:#94a3b8"></span></div><p class="mkt-atm-eb__n">0件</p></div><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">疑問の言葉</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:0%;background:#5b7cba"></span></div><p class="mkt-atm-eb__n">0件</p></div><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">きつい言葉</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:0%;background:#5c6bc0"></span></div><p class="mkt-atm-eb__n">0件</p></div></div>
+<p class="mkt-atm-barnote">同じコメントが複数の言葉に当たることがあるので、合計は記録より多くなることがあります。ふつうはキーワードがありません。</p>
+<p class="mkt-note">手元のブラウザ内だけでキーワードから目安を集計（外部AIへの送信なし）</p>
 </section>
 <section class="mkt-section" id="mkt-support-arrival">
 <style>

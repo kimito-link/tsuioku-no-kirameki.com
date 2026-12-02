@@ -50,11 +50,12 @@ describe('会場の帯の「再生」は動画のカードから (単一の正�
   it('会場(視聴ページ内)と横の欄の数字カードの写しは、どちらも同じカードを渡す', () => {
     const venue = readFileSync(new URL('../../../extension-youtube/src/venue-inline-entry.js', import.meta.url), 'utf8');
     const fn = venue.slice(venue.indexOf('async function statCardsSource'), venue.indexOf('let watchKeyMissingSince'));
-    expect(fn).toContain("chrome.storage.local.get(['yt_stream_summaries', KEY_YT_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD])");
-    expect(fn).toContain('videoCardWrapForKey([bag?.[KEY_YT_VIDEO_WATCH_CARD], bag?.[KEY_VOD_VIDEO_WATCH_CARD]], vid)');
+    // v0.1.2322: 置き場の並びは VIDEO_WATCH_CARD_KEYS の1つ(YouTube・ニコ動・録画)
+    expect(fn).toContain("chrome.storage.local.get(['yt_stream_summaries', ...VIDEO_WATCH_CARD_KEYS])");
+    expect(fn).toContain('videoCardWrapForKey(VIDEO_WATCH_CARD_KEYS.map((k) => bag?.[k]), vid)');
     const shim = readFileSync(new URL('../../../extension-youtube/src/ytNicoShim.js', import.meta.url), 'utf8');
     const ex = shim.slice(shim.indexOf("if (type === 'NLS_EXPORT_WATCH_SNAPSHOT')"), shim.indexOf("if (type === 'NLS_CAPTURE_SCREENSHOT')"));
-    expect(ex).toContain('videoCardWrapForKey([b?.[KEY_YT_VIDEO_WATCH_CARD], b?.[KEY_VOD_VIDEO_WATCH_CARD]], vid)');
+    expect(ex).toContain('videoCardWrapForKey(VIDEO_WATCH_CARD_KEYS.map((k) => b?.[k]), vid)');
     expect(ex).toContain(', cardWrap)');
     // ライブは読まない(今までと同じ)
     expect(ex).toContain("sum?.contentKind === 'live' || sum?.isLive === true");

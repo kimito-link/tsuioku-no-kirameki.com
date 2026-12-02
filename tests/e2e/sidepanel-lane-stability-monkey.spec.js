@@ -88,11 +88,32 @@ async function setVisibility(page, state) {
   }, state);
 }
 
-/** 実DOMのタイル件数（鏡や履歴ではなく【画面に出ている数】を数える）。 */
+/**
+ * 名簿上の人数（届く人数）。v0.1.2320: 横の欄は見える行だけ DOM に置くので、
+ * 画面のマスの枚数は幅を変えると減ってよい。減ってはいけないのは名簿の人数。
+ * 段に data-lane-count があればそれを合計し、無い段は従来どおり DOM 枚数を足す。
+ */
 async function countLaneTiles(page) {
   return page.evaluate(() => {
-    const sel = '.nl-story-userlane-cell, .nl-north-star-lane';
-    return document.querySelectorAll(sel).length;
+    const lanes = [...document.querySelectorAll('.nl-story-userlane, [data-live-lane-host]')];
+    if (lanes.length) {
+      let n = 0;
+      let marked = false;
+      for (const el of lanes) {
+        const raw = el.getAttribute('data-lane-count');
+        if (raw != null && raw !== '') {
+          const v = Number(raw);
+          if (Number.isFinite(v) && v >= 0) {
+            n += v;
+            marked = true;
+            continue;
+          }
+        }
+        n += el.querySelectorAll('.nl-story-userlane-cell, .nl-north-star-lane').length;
+      }
+      if (marked) return n;
+    }
+    return document.querySelectorAll('.nl-story-userlane-cell, .nl-north-star-lane').length;
   });
 }
 
@@ -268,11 +289,11 @@ test.describe('サイドパネル: レーンが出たり消えたりしない', 
           ? ` / probes: ticks=${probes.ticks} docHidden=${probes.docHidden} runs=${probes.runs} started=${probes.started}`
           : ' / probes: 取得できず');
 
-      // ★断言1: 一度出たタイルが消えない（単調非減少）＝「出たり消えたり」の直接検査
+      // ★断言1: 名簿の人数が減らない（単調非減少）。DOM のマスは窓描画で減ってよい。
       const worst = Math.min(...timeline.map((t) => t.tiles));
       expect(
         worst,
-        `タイルが途中で減った（出たり消えたりしている）。${detail}`
+        `名簿の人数が途中で減った（顔が届かなくなっている）。${detail}`
       ).toBeGreaterThanOrEqual(baseline);
 
       // ★断言2: 揺さぶり後に落ち着いた状態で0になっていない（消えっぱなしにしない）

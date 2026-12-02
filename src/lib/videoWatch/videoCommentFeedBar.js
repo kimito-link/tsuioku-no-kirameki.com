@@ -1,15 +1,51 @@
 // videoCommentFeedBar.js — 動画のコメントを「全部読む」ときの1行(会場・横の欄で同じ文)。純関数。
 // v0.1.2303(council/yt-all-comments-PLAN.md)。数は作らない: 全体の件数はページの見出しの数、読み込んだ数は実際にためた行の数。
+// v0.1.2321: 「全 N 件のうち M 件を読み込みました」を「M / N 件 読み込み済み」+ 細い進捗に。横の欄の「記録」と同じ数字。
+//   主ボタンは「全部読む」、副ボタンは「続きを読む」。たたまれた返信の注記は短く進捗の下へ。
 
 /**
  * @typedef {{ loaded?: unknown, total?: unknown, loading?: unknown, mode?: unknown, done?: unknown, error?: unknown, hasMore?: unknown, full?: unknown }} VideoCommentFeedState
- * @typedef {{ text: string, action: '' | 'all' | 'stop', actionLabel: string, busy: boolean }} VideoCommentFeedLine
+ * @typedef {{
+ *   text: string,
+ *   status: string,
+ *   action: '' | 'all' | 'stop',
+ *   actionLabel: string,
+ *   busy: boolean,
+ *   loaded: number | null,
+ *   total: number | null,
+ *   ratio: number | null
+ * }} VideoCommentFeedLine
  */
 
 /** @param {unknown} v */
 function count(v) {
   const n = Number(v);
   return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
+}
+
+/** @param {unknown} s */
+function esc(s) {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/** @param {number} n @param {number | null} total */
+export function videoCommentFeedProgressText(n, total) {
+  const loaded = Math.max(0, Math.floor(n) || 0);
+  if (total != null && total > 0) {
+    return `${loaded.toLocaleString('ja-JP')} / ${total.toLocaleString('ja-JP')} 件 読み込み済み`;
+  }
+  return `${loaded.toLocaleString('ja-JP')} 件 読み込み済み`;
+}
+
+/** @param {unknown} n */
+export function videoUnreadRepliesText(n) {
+  const c = count(n);
+  if (c == null || c <= 0) return '';
+  return `返信 ${c.toLocaleString('ja-JP')} 件はまだ（開くと読みます）`;
 }
 
 /**
@@ -22,35 +58,49 @@ export function videoCommentFeedLine(state, opts = {}) {
   const loaded = s ? count(s.loaded) : null;
   const total = (s ? count(s.total) : null) ?? count(opts.pageTotal);
   if (!s) return null;
+  const ratio = loaded != null && total != null && total > 0 ? Math.max(0, Math.min(1, loaded / total)) : null;
+  const base = {
+    loaded,
+    total,
+    ratio,
+    status: '',
+  };
   // まだ何も読んでいない(コメント欄を開く前): 数は出さず、ボタンだけ
-  if (loaded == null && total == null) return { text: '', action: 'all', actionLabel: 'コメントを全部読む', busy: false };
+  if (loaded == null && total == null) {
+    return { ...base, text: '', action: 'all', actionLabel: '全部読む', busy: false };
+  }
   const n = loaded || 0;
-  const head = total != null && total > 0
-    ? `全 ${total.toLocaleString('ja-JP')} 件のうち ${n.toLocaleString('ja-JP')} 件を読み込みました`
-    : `${n.toLocaleString('ja-JP')} 件を読み込みました`;
+  const text = videoCommentFeedProgressText(n, total);
   if (s && s.full === true) {
-    return { text: `${head}（1 本の動画で読み込めるのはここまでです）`, action: '', actionLabel: '', busy: false };
+    return { ...base, text, status: '1 本の動画で読み込めるのはここまでです', action: '', actionLabel: '', busy: false };
   }
   if (s && s.loading === true && s.mode === 'all') {
-    return { text: `${head}（続きを読み込み中）`, action: 'stop', actionLabel: '止める', busy: true };
+    return { ...base, text, status: '続きを読み込み中', action: 'stop', actionLabel: '止める', busy: true };
   }
   if (s && s.loading === true) {
-    return { text: `${head}（続きを読み込み中）`, action: '', actionLabel: '', busy: true };
+    return { ...base, text, status: '続きを読み込み中', action: '', actionLabel: '', busy: true };
   }
   if (s && s.error === 'busy') {
-    return { text: `${head}。YouTube が混み合っているので止めました。少し待ってからもう一度押してください`, action: 'all', actionLabel: 'もう一度読む', busy: false };
+    return {
+      ...base,
+      text,
+      status: 'YouTube が混み合っているので止めました。少し待ってからもう一度押してください',
+      action: 'all',
+      actionLabel: 'もう一度読む',
+      busy: false,
+    };
   }
   if (s && s.error) {
-    return { text: `${head}。続きを読めませんでした`, action: 'all', actionLabel: 'もう一度読む', busy: false };
+    return { ...base, text, status: '続きを読めませんでした', action: 'all', actionLabel: 'もう一度読む', busy: false };
   }
   if (s && s.done === true) {
-    return { text: `${head}。続きはもうありません`, action: '', actionLabel: '', busy: false };
+    return { ...base, text, status: '続きはもうありません', action: '', actionLabel: '', busy: false };
   }
-  return { text: head, action: 'all', actionLabel: 'コメントを全部読む', busy: false };
+  return { ...base, text, action: 'all', actionLabel: '全部読む', busy: false };
 }
 
 /**
- * 会場の一番下と同じ「コメントの続きを読む」(全部読むとは別のボタン)。
+ * 会場の一番下と同じ「続きを読む」(全部読むとは別のボタン)。
  * 上の階の続きが無いと分かったあと、読み込み中の全部読む、上限・失敗のあとは出さない。
  * まだ何も無い {} は出す(会場がコメント欄を開く前にボタンだけ出すのと同じ)。
  * @param {VideoCommentFeedState | null | undefined} state
@@ -59,9 +109,85 @@ export function videoCommentFeedLine(state, opts = {}) {
 export function videoCommentFeedMore(state) {
   if (!state || typeof state !== 'object') return null;
   if (state.done === true || state.error || state.full === true || state.mode === 'all') return null;
-  if (state.loading === true) return { action: 'more', label: 'コメントの続きを読み込み中…' };
+  if (state.loading === true) return { action: 'more', label: '続きを読み込み中…' };
   const loaded = count(state.loaded);
   // hasMore は上の階の続きだけ。false かつ一度は読んだなら、返信が残っていても「続きを読む」は出さない(返信は全部読む)
   if (state.hasMore === false && loaded != null && loaded > 0) return null;
-  return { action: 'more', label: 'コメントの続きを読む' };
+  return { action: 'more', label: '続きを読む' };
 }
+
+/**
+ * 進捗バー + 文言 + 主/副ボタン + 返信の注記。会場と横の欄で同じ HTML。
+ * @param {VideoCommentFeedState | null | undefined} state
+ * @param {{
+ *   pageTotal?: unknown,
+ *   unreadReplies?: unknown,
+ *   videoId?: string,
+ *   actionAttr?: string,
+ *   wrap?: boolean,
+ *   line?: VideoCommentFeedLine | null,
+ *   moreLabel?: string,
+ * }} [opts]
+ * @returns {string}
+ */
+export function videoCommentFeedBarHtml(state, opts = {}) {
+  const line = opts.line !== undefined ? opts.line : videoCommentFeedLine(state, opts);
+  const more = state ? videoCommentFeedMore(state) : (opts.moreLabel ? { action: 'more', label: String(opts.moreLabel) } : null);
+  const unread = videoUnreadRepliesText(opts.unreadReplies);
+  if (!line && !unread && !opts.moreLabel) return '';
+  const text = line?.text || '';
+  const status = line?.status || '';
+  const actionAttr = String(opts.actionAttr || 'data-yt-feed');
+  const videoId = String(opts.videoId || '');
+  const vidAttr = videoId ? ` data-video-id="${esc(videoId)}"` : '';
+  const ratio = line?.ratio;
+  const total = line?.total;
+  const loaded = line?.loaded;
+  const bar = total != null && total > 0 && loaded != null
+    ? `<div class="nlsb-feed-progress__bar" role="progressbar" aria-valuemin="0" aria-valuemax="${esc(total)}" aria-valuenow="${esc(loaded)}" aria-label="読み込んだコメント">` +
+      `<span style="width:${esc(Math.round((ratio || 0) * 1000) / 10)}%"></span></div>`
+    : '';
+  const textHtml = text ? `<p class="nlsb-feed-progress__text">${esc(text)}</p>` : '';
+  const statusHtml = status ? `<p class="nlsb-feed-progress__status">${esc(status)}</p>` : '';
+  const moreLabel = more && opts.moreLabel !== undefined && opts.moreLabel !== null && String(opts.moreLabel) !== ''
+    ? String(opts.moreLabel)
+    : (more?.label || '');
+  // 副ボタンは、主が「全部読む/もう一度読む」のときだけ出す。止める・読み込み中は主だけ。
+  const showMore = !!(moreLabel && line?.action !== 'stop' && line?.busy !== true);
+  const actions = (line?.action || showMore)
+    ? `<div class="nlsb-feed-progress__actions">` +
+      (line?.action
+        ? `<button type="button" class="nlsb-feed-progress__btn nlsb-feed-progress__btn--primary" ${esc(actionAttr)}="${esc(line.action)}"${vidAttr}>${esc(line.actionLabel)}</button>`
+        : '') +
+      (showMore
+        ? `<button type="button" class="nlsb-feed-progress__btn nlsb-feed-progress__btn--secondary" ${esc(actionAttr)}="more"${vidAttr}>${esc(moreLabel)}</button>`
+        : '') +
+      `</div>`
+    : '';
+  const unreadHtml = unread
+    ? `<p class="nlsb-feed-progress__unread" data-unread-replies="${esc(count(opts.unreadReplies))}">${esc(unread)}</p>`
+    : '';
+  if (!bar && !textHtml && !statusHtml && !actions && !unreadHtml) return '';
+  const inner = bar + textHtml + statusHtml + actions + unreadHtml;
+  return opts.wrap === false ? inner : `<div class="nlsb-feed-progress" role="group" aria-label="コメントの読み込み">${inner}</div>`;
+}
+
+/** 横の欄(明るい地)と会場(暗い地)で、既存の会場ボタン色を再利用する */
+export const VIDEO_COMMENT_FEED_BAR_CSS = `
+.nlsb-feed-progress{display:flex;flex-direction:column;gap:6px;margin:0 0 8px;padding:8px 10px;border-radius:8px;background:rgba(14,19,27,.06);color:#1d2330;box-sizing:border-box}
+.nlsb-feed-progress__bar{height:6px;border-radius:99px;background:rgba(15,30,50,.14);overflow:hidden}
+.nlsb-feed-progress__bar>span{display:block;height:100%;border-radius:99px;background:#3d6d9a;min-width:0}
+.nlsb-feed-progress__text{margin:0;font-size:12px;font-weight:700;line-height:1.35}
+.nlsb-feed-progress__status{margin:0;font-size:11px;font-weight:600;line-height:1.35;color:#5a4a32}
+.nlsb-feed-progress__actions{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch}
+.nlsb-feed-progress__btn{box-sizing:border-box;min-height:36px;padding:8px 14px;border-radius:999px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;line-height:1.2}
+.nlsb-feed-progress__btn--primary{border:1px solid rgba(80,60,20,.35);background:#fff6e4;color:#5a3a10}
+.nlsb-feed-progress__btn--secondary{border:1px solid rgba(80,60,20,.28);background:transparent;color:#5a4a32}
+.nlsb-feed-progress__unread{margin:0;font-size:11px;line-height:1.35;color:#6a4a10}
+.nlsb-vgrid .nlsb-feed-progress,.nlsb-vgrid-feed.nlsb-feed-progress{background:rgba(14,19,27,.55);color:#e8f1ff;margin:0}
+.nlsb-vgrid .nlsb-feed-progress__bar{background:rgba(255,255,255,.16)}
+.nlsb-vgrid .nlsb-feed-progress__bar>span{background:#ffd88a}
+.nlsb-vgrid .nlsb-feed-progress__status,.nlsb-vgrid .nlsb-feed-progress__unread{color:#ffe7b0}
+.nlsb-vgrid .nlsb-feed-progress__btn--primary{border:1px solid rgba(255,216,138,.7);background:rgba(255,216,138,.18);color:#ffd88a}
+.nlsb-vgrid .nlsb-feed-progress__btn--secondary{border:1px solid rgba(255,216,138,.45);background:transparent;color:#ffe7b0}
+`;

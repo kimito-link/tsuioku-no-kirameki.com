@@ -12,9 +12,10 @@
 - **コメント送信(確認/プロファイル)** — 拡張から watch のコメント欄へ送信し、入力欄の変化で成功を推定。送信経路の手元プロファイルも
   - `src/lib/commentSubmitConfirm.js`
   - `src/lib/commentSubmitProfiling.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 17</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 18</summary>
 
 - `scripts/measure-chat-input-widths.mjs` — 窓の幅で、各サービスの公式のコメント入力欄・送信ボタンが DOM にあるか/見えているかを測る計器。
+- `src/lib/chat/slateSendConfirm.js` — Slate(contenteditable) や textarea の送信確認で「今の公式の欄」を読む。
 - `src/lib/commentComposeShortcuts.js` — コメント欄の Enter 系キーで送信するか／既定動作に任せるか。
 - `src/lib/commentKindnessNudge.js` — 送信前コメントの攻撃的表現を検知し「やさしく一言」確認を促す純ロジック。
 - `src/lib/commentPostDeadline.js` — コメント送信(requestPostCommentToOpenTab)全体を総締切で有界化する純関数。
@@ -369,7 +370,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 339</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 344</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -412,6 +413,7 @@
 - `src/extension/pageCaptureGaugePaint.js` — 詳しい状況の取り込み計器を、既存の再描画の中で描く(新しいタイマーなし)。
 - `src/extension/popup/renderAcquisitionDashboard.js` — renderAcquisitionDashboard — 開発者モニタの「データ取得率」ダッシュボードを描く。
 - `src/extension/story/laneContentLod.js` — 応援レーンの【中身LOD】— 枠は残す。中身だけ空にする。
+- `src/extension/story/virtualFaceLaneDom.js` — 顔グリッド仮想化の DOM 取り付け（スクロール枠の計測・余白・聞き取り）。
 - `src/extension/venue-entry.js` — 会場モード(standalone)のエントリ。venueBar をページに mount するだけの薄い起動点。
 - `src/extension/venueBar.js` — 会場モード UI 本体。観客の席割り・群衆・吹き出し・ギフト演出・読み上げ連動を描く。
 - `src/extension/venueBubblePlacer.js` — 会場(PC)の吹き出しを DOM の実寸から置く薄い層。
@@ -461,6 +463,7 @@
 - `src/lib/commentSummary.js` — v0.1.508: コメント記録の「軽量サマリ（0 秒表示）」純関数群。
 - `src/lib/commentTickerLatestHtml.js` — コメントティッカー（最新 1 件）の表示 HTML を組み立てる純関数。
 - `src/lib/commentTickerNameLink.js` — 最新コメントティッカーの名前部分に、ニコ動ユーザーページへのリンクを張るかの判定。
+- `src/lib/compactLaneAvatarUrl.js` — 横の欄・応援レーンの顔画像を、表示サイズ（40px）に近い小さな URL にする。
 - `src/lib/contentViewerNicoadCelebration.js` — watch ページ（content）上で、自分のニコニ広告を DOM から即検知して演出する。
 - `src/lib/deriveAvatarUrlFromUid.js` — v0.1.203 Patch 1: niconico ユーザー UID から avatar URL を確定パターンで生成する純関数。
 - `src/lib/devMonitorAvatarStats.js` — 開発者向け監視: storage コメント配列からアバター／userId の集計（PII なし・件数のみ）
@@ -577,6 +580,7 @@
 - `src/lib/personDisplayResolver.js` — v0.1.2268: ニコ生以外のサービス(YouTube・Twitch・Kick・TwitCasting・SHOWROOM …)の人物タイルに、
 - `src/lib/phoneVenueModel.js` — v0.1.1739: スマホの「かんたん会場モード」の中身(純関数)。
 - `src/lib/pickTickerHighlight.js` — コメントティッカーに「留める1件」を選ぶ純関数(v0.1.1226)。
+- `src/lib/platform/venuePagePlatform.js` — 視聴ページの中の会場(yt-venue-inline.js)が、いまどのサービスのページで動いているか(純関数)
 - `src/lib/popupAvatarResolver.js` — v0.1.206 Phase B: popup 表示の avatar URL を統一的に解決する純関数。
 - `src/lib/popupCelebrationGate.js` — popup / watch 埋め込みパネル再描画時の応援演出ゲート（単一の開幕判定）。
 - `src/lib/popupContextBarModel.js` — popup 上部の接続コンテキスト表示・復旧バー表示・stat 表面状態の純粋ロジック。
@@ -661,6 +665,7 @@
 - `src/lib/venueModeCensus.js` — 会場モード専用の計器(純関数)。
 - `src/lib/venueOpenCache.js` — 「会場モードが開いているか」を安く保持する。
 - `src/lib/venueOpenLatency.js` — 会場モードの「開いてから見えるまで」を分解して観測する純関数(v0.1.1207)。
+- `src/lib/venueOverlayHost.js` — 会場の根(#nlsb-venue-root)を、ページ全体を覆える位置に保つ。
 - `src/lib/venuePaintSchedule.js` — 会場モードの描画を、どの配信サービスでも同じルールで軽くする。
 - `src/lib/venuePickupBanner.js` — 会場モードの「ピックアップ枠」(BSP風・v0.1.1230)。
 - `src/lib/venuePickupPlayback.js` — 会場の PICK UP を「声が鳴り始めたコメント」に合わせる判定(純粋)。
@@ -690,6 +695,7 @@
 - `src/lib/videoWatch/videoCommentFeedBar.js` — 動画のコメントを「全部読む」ときの1行(会場・横の欄で同じ文)。純関数。
 - `src/lib/videoWatch/videoVenueKind.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/viewerCelebrationMatch.js` — 視聴者本人のギフト／広告システムコメント判定（ニコ生の表記揺れに耐える）。
+- `src/lib/virtualFaceGrid.js` — 顔グリッドの「見える行だけ DOM に置く」計算と、既存のスクロール枠への取り付け。
 - `src/lib/watchCelebrationOverlay.js` — popup iframe から content script 経由で呼ぶ。
 - `src/lib/watchMetaCardStateGate.js` — watch メタカードの「来場者数 / 推定同時接続」表示状態を、
 - `src/lib/watchPageViewerProfile.js` — watch ページのサイトヘッダー付近からログイン中ユーザーのアイコン・表示名を推定。
@@ -1299,7 +1305,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 410</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 414</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1458,6 +1464,7 @@
 - `src/lib/commentMirrorPublishGate.js` — コメント鏡 publish の provisional ガード(純関数 + 状態ファクトリ・v0.1.1018)。
 - `src/lib/commentSentiment.js` — コメントの文字だけで「前向き / ふつう / 気になる点」を決める(純関数)。
 - `src/lib/commentTimelineMirror.js` — コメントタイムラインの「鏡」スナップショット純関数（council/liveview-wholesale-root-SYNTHESIS.md 第2段）。
+- `src/lib/commentTopics.js` — 読み込んだコメントから「いまの話題」2〜3語を拾う純関数。
 - `src/lib/consoleErrorBuffer.js` — v0.1.201: window.error / unhandledrejection を捕捉する ring buffer。
 - `src/lib/copyTextWithFallback.js` — テキストを「確実に」クリップボードへ入れるためのフォールバック付きコピー。
 - `src/lib/currentLiveIdOrigin.js` — 「いま視聴中の配信」を【鏡とは別の起点】から決める純関数。
@@ -1491,6 +1498,7 @@
 - `src/lib/initShadeDismissPolicy.js` — 初回ロードの幕(シェード)を【いつ畳むか】を決める純関数。
 - `src/lib/initShadeFailsafe.js` — 初回ロード幕(.nl-init-shade)の CSS フェイルセーフとクラスの乖離を断つ純関数。
 - `src/lib/instrumentSpec.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/intlReuse.js` — 重い Intl の道具（日時の整形・分かち書き）と拡張内 URL を、同じ設定なら1つだけ作って使い回す。
 - `src/lib/isInsideRecommendedLiveSection.js` — v0.1.200: ニコ生 watch ページの「おすすめ生放送」セクション内 DOM を識別する純関数。
 - `src/lib/kouhaku/board.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/kouhaku/calc.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1528,6 +1536,7 @@
 - `src/lib/nameplateToggleBoot.js` — ①POP の「なふだ」ボタンを配線する(副作用モジュール)。
 - `src/lib/nicoCommentPanelAssetLauncher.js` — ニコ生 watch のコメント欄付近から「ギフト / アイテム / スタンプ」等の起動ボタンを推定する。
 - `src/lib/nicoEngineBoot.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/niconico/nicoFiberScanGate.js` — ページの React の中からコメントした人を拾う「fiber の見回り」を、その URL で回すか。
 - `src/lib/niconico/nicoVideoComments.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/niconico/nicoVideoWatchCard.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/niconico/nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1654,6 +1663,7 @@
 - `src/lib/videoWatch/videoPanelRoute.js` — 横の欄の外枠(sidepanel-iframe-boot-entry.js)が、録画・通常動画のページで中身を付け替えるかを決める純関数。v0.1.2244
 - `src/lib/videoWatch/videoTopStats.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/videoWatchCard.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/videoWatch/videoWatchCardStorage.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/vodCommentsFromDom.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/vodHandle.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/vodWatchUrl.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1718,12 +1728,14 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (5版)
+### 💾 記録件数 (7版)
+- `v0.1.2323` 2026-12-01 — いまの話題を横の欄と会場の先頭に出す
+- `v0.1.2321` 2026-12-01 — 動画の「記録」と読み込みを分かりやすく、続きを押しやすくする
+- `v0.1.2320` 2026-12-01 — 横の欄の顔を、ライブのようにたくさん並べても固まりにくくする
 - `v0.1.2319` 2026-12-01 — 動画の横の欄の「記録」を、読み込んだコメントの件数で出す
 - `v0.1.2314` 2026-12-01 — 動画の横の欄の上に、記録と再生数をライブと同じ形で出す
 - `v0.1.2311` 2026-12-01 — ショートの再生・コメント数と、Twitchの会場ボタンの被りを直す
 - `v0.1.2308` 2026-11-30 — 会場と横の欄のちらつきを減らし、数字と色を早く出す
-- `v0.1.2305` 2026-11-30 — YouTubeのショート動画で、再生数とコメントの案内を直す
 
 ### 📥 コメント取得 (1版)
 - `v0.1.2318` 2026-12-01 — 場の空気の帯を数字のすぐ下に出し、記録したコメントから数える
@@ -1733,6 +1745,13 @@
 - `v0.1.2317` 2026-12-01 — スクショを全サービスで使えるように・横の欄は上から開く
 
 ### 🏟 会場・席 (15版)
+- `v0.1.2326` 2026-12-02 — いまの話題を出すときの計算を、同じコメントなら使い回して軽くする
+- `v0.1.2325` 2026-12-02 — ニコニコ動画などの横の欄と会場を、さらに軽くする
+- `v0.1.2324` 2026-12-01 — Twitchで、送れなかったという案内と会場の重なりを直す
+- `v0.1.2323` 2026-12-01 — いまの話題を横の欄と会場の先頭に出す
+- `v0.1.2322` 2026-12-01 — ニコニコ動画などの動画のページにも「🏟 会場モード」のボタンを出す
+- `v0.1.2321` 2026-12-01 — 動画の「記録」と読み込みを分かりやすく、続きを押しやすくする
+- `v0.1.2320` 2026-12-01 — 横の欄の顔を、ライブのようにたくさん並べても固まりにくくする
 - `v0.1.2318` 2026-12-01 — 場の空気の帯を数字のすぐ下に出し、記録したコメントから数える
 - `v0.1.2317` 2026-12-01 — スクショを全サービスで使えるように・横の欄は上から開く
 - `v0.1.2316` 2026-12-01 — ライブ配信の横の欄に、場の空気の帯を出す
@@ -1741,33 +1760,21 @@
 - `v0.1.2309` 2026-11-30 — 横の欄でもコメントを全部読み、顔からアカウントへ
 - `v0.1.2308` 2026-11-30 — 会場と横の欄のちらつきを減らし、数字と色を早く出す
 - `v0.1.2307` 2026-11-30 — サポーター申し込みの割引の案内を、実際の決済とそろえる
-- `v0.1.2306` 2026-11-30 — TwitchとKickのコメント送信とボタン被りを直す
-- `v0.1.2305` 2026-11-30 — YouTubeのショート動画で、再生数とコメントの案内を直す
-- `v0.1.2304` 2026-11-30 — 別窓の会場でも、コメントを全部読めるように
-- `v0.1.2303` 2026-11-30 — YouTube の動画のコメントを全部読めるように
-- `v0.1.2302` 2026-11-30 — Twitchの録画でも、初めて見る人の顔を出す
-- `v0.1.2301` 2026-11-30 — 動画の横欄で、来てくれた人の顔を先に出す
-- `v0.1.2300` 2026-11-30 — 会場の段と応援レーンで、一度並んだ順を動かさない
 
-### 🎈 吹き出し (1版)
-- `v0.1.2301` 2026-11-30 — 動画の横欄で、来てくれた人の顔を先に出す
-
-### 🎁 ギフト (3版)
+### 🎁 ギフト (2版)
 - `v0.1.2318` 2026-12-01 — 場の空気の帯を数字のすぐ下に出し、記録したコメントから数える
 - `v0.1.2317` 2026-12-01 — スクショを全サービスで使えるように・横の欄は上から開く
-- `v0.1.2300` 2026-11-30 — 会場の段と応援レーンで、一度並んだ順を動かさない
 
 ### 🔊 読み上げ (2版)
 - `v0.1.2317` 2026-12-01 — スクショを全サービスで使えるように・横の欄は上から開く
 - `v0.1.2307` 2026-11-30 — サポーター申し込みの割引の案内を、実際の決済とそろえる
 
-### 🪟 応援レーン・タイル (1版)
-- `v0.1.2300` 2026-11-30 — 会場の段と応援レーンで、一度並んだ順を動かさない
-
-### ⚡ 描画・性能 (3版)
+### ⚡ 描画・性能 (5版)
+- `v0.1.2323` 2026-12-01 — いまの話題を横の欄と会場の先頭に出す
+- `v0.1.2321` 2026-12-01 — 動画の「記録」と読み込みを分かりやすく、続きを押しやすくする
+- `v0.1.2320` 2026-12-01 — 横の欄の顔を、ライブのようにたくさん並べても固まりにくくする
 - `v0.1.2317` 2026-12-01 — スクショを全サービスで使えるように・横の欄は上から開く
 - `v0.1.2309` 2026-11-30 — 横の欄でもコメントを全部読み、顔からアカウントへ
-- `v0.1.2303` 2026-11-30 — YouTube の動画のコメントを全部読めるように
 
 ### その他 (3版)
 - `v0.1.2327` 2026-12-02 — ニコニコ動画の動画ページで、空振りの見回りを止めて軽くする

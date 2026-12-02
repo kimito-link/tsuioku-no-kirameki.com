@@ -399,6 +399,7 @@ import { KEY_STAT_CARDS_MIRROR } from '../lib/statCardsMirrorKey.js';
 import { createVenueVideoGrid, VENUE_VIDEO_GRID_CSS } from './venueVideoGrid.js';
 import { buildVenueStatStripModel, createVenueStatStrip, VENUE_STAT_STRIP_CSS, VENUE_STAT_STRIP_FACE_PATHS, venueVoicePageGate } from '../lib/venueStatStrip.js';
 import { createVenueStatSelfPoller, createStatMirrorLiveness, requestWatchSnapshotViaTabs } from '../lib/venueStatCardsSelf.js';
+import { reusedRuntimeUrl } from '../lib/intlReuse.js';
 
 const ROOT_ID = 'nlsb-venue-root';
 const STYLE_ID = 'nlsb-venue-style';
@@ -507,15 +508,8 @@ const STORY_GUIDE_FACE_TANU =
  * @returns {string}
  */
 function resolveVenueAssetUrl(rel) {
-  try {
-    return typeof chrome !== 'undefined' &&
-      chrome.runtime &&
-      typeof chrome.runtime.getURL === 'function'
-      ? chrome.runtime.getURL(rel)
-      : rel;
-  } catch {
-    return rel;
-  }
+  // 会場の3体は毎フレーム呼ぶ。拡張の URL は変わらないので、相対パスごとに覚えて使い回す。
+  return reusedRuntimeUrl(rel);
 }
 
 /**

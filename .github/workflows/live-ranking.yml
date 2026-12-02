@@ -35,7 +35,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # ★本番の収集はこの公開リポ kimito-link/tsuioku-no-kirameki.com だけが行う（2026-12-02）。
+  #   このファイルは複製されたリポにもそのまま入る。2026-11-10 に作った非公開の写し
+  #   tsuioku-no-kirameki-private でも5分ごとに起動し、鍵が無いので毎回 refresh が赤になりながら
+  #   1回1分ずつ課金されていた（11月: Linux 3,462分・$20.71。公開リポは無料）。
+  #   ⟹ 公開リポ以外ではジョブを起動しない（skipped は課金されない）。tally / og は needs: refresh なので一緒に止まる。
   refresh:
+    if: ${{ github.repository == 'kimito-link/tsuioku-no-kirameki.com' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -168,7 +174,7 @@ jobs:
   #     `gh variable set KICK_COLLECT --body 1` で有効化する。
   #   ★赤の意味がニコ生と違う: 0 件=緑（保存する）/ 形不正・通信失敗・token 失敗=赤 / 停止中(disabled)=緑。
   kick:
-    if: ${{ vars.KICK_COLLECT == '1' }}
+    if: ${{ github.repository == 'kimito-link/tsuioku-no-kirameki.com' && vars.KICK_COLLECT == '1' }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
