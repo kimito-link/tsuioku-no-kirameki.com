@@ -153,3 +153,24 @@ describe('Twitch 録画チャットのギフト材料と返信 (0.1.2280)', () =
     expect(countTwitchVodPageSignals(docOf(html))).toMatchObject({ faces: 2, texts: 2, replies: 1, likes: 0, gifts: 1 });
   });
 });
+
+describe('ツイキャス録画: ページ自身の一覧をたどって読めたコメントを足す(0.1.2330)', () => {
+  const p = (n) => ({ id: `u${n}`, name: `ユーザー${n}`, screenName: `u${n}`, profileImage: '' });
+  const r = (id, n) => ({ type: 'comment', id, message: `本文${id}`, createdAt: 1_700_000_000_000 + id * 1000, author: p(n) });
+  const page = { platform: 'twitcasting', ownerId: 'c:yuucho311', videoId: '843584323' };
+  it('公式のコメント欄が空でも、読めた一覧から「記録」の人と本文ができる', () => {
+    const doc = docOf('<div id="comment-list-app" data-cnum="7666"><div class="tw-comment-list-view"></div></div>');
+    const none = readVodWatchDom(doc, page);
+    expect(none.authors.length).toBe(0);
+    const got = readVodWatchDom(doc, page, { tcRows: [r(9, 1), r(8, 2), r(7, 1), r(6, 3)] });
+    expect(got.authors.length).toBe(3);
+    expect(got.commentsFound).toBe(true);
+    const u1 = got.authors.find((a) => a.id === 'tc:u1');
+    expect(u1?.commentCount).toBe(2);
+    expect(u1?.comments?.[0]?.text).toBe('本文9');
+  });
+  it('tcRows を渡さない呼び方(従来)は何も変わらない', () => {
+    const doc = docOf('<div></div>');
+    expect(readVodWatchDom(doc, page).authors).toEqual([]);
+  });
+});

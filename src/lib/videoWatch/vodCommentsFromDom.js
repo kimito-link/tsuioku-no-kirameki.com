@@ -21,6 +21,7 @@ import { videoMetricCount } from './videoFacts.js';
 import { parseTcMovieCommentDoc, parseTcSupporterDoc, readTcPageInfo } from '../twitcasting/tcPageInfo.js';
 import { safeTcImageUrl } from '../twitcasting/tcParse.js';
 import { tcItemTally } from '../twitcasting/tcItemTally.js';
+import { mergeTcVodRows } from '../twitcasting/tcVodCommentWalk.js';
 import { safeTtImageUrl } from '../tiktok/ttParse.js';
 import { kickSlugOfName } from '../kick/kickChatParse.js';
 import { vodHandleOfId } from './vodHandle.js';
@@ -570,12 +571,14 @@ function readKickVodReplayChat(doc) {
   return { authors: mergeAuthors(rows), pageSignals: pageSignalsOf(rows.slice().reverse()) };
 }
 
-/** @param {Document | null | undefined} doc @param {string} [user] */
-function readTwitcasting(doc, user) {
+/** @param {Document | null | undefined} doc @param {string} [user] @param {Record<string, any>[]} [walkedRows] */
+function readTwitcasting(doc, user, walkedRows) {
   /** @type {any} */
   const info = doc ? readTcPageInfo(doc, user || '') : { title: '', name: '', stats: {}, viewers: null };
   const parsed = doc ? parseTcMovieCommentDoc(doc) : { rows: [], empty: true };
-  const sourceRows = parsed.rows && parsed.rows.length ? parsed.rows : parseTcPlayerCommentItems(doc);
+  const domRows = parsed.rows && parsed.rows.length ? parsed.rows : parseTcPlayerCommentItems(doc);
+  // v0.1.2330: 録画ページは公式のコメント欄に数件しか描かない。ページ自身の一覧をたどって読めた分(tcVodCommentWalk.js)を重ねずに足す
+  const sourceRows = mergeTcVodRows(Array.isArray(walkedRows) ? walkedRows : [], domRows);
   const tcRows = sourceRows.map((row, i) => {
     const r = /** @type {any} */ (row);
     const screen = String(r?.author?.screenName || r?.author?.id || '').trim();
@@ -723,11 +726,12 @@ function readTiktokUnverified(doc) {
 /**
  * @param {Document | null | undefined} doc
  * @param {{ platform?: string, ownerId?: string, videoId?: string }} page
+ * @param {{ tcRows?: Record<string, any>[] }} [extra] ツイキャス録画: ページ自身の一覧をたどって読めたコメント(新しいものが先頭)
  * @returns {VodDomRead}
  */
-export function readVodWatchDom(doc, page) {
+export function readVodWatchDom(doc, page, extra) {
   const platform = String(page?.platform || '');
-  if (platform === 'twitcasting') return readTwitcasting(doc, page?.ownerId);
+  if (platform === 'twitcasting') return readTwitcasting(doc, page?.ownerId, extra?.tcRows);
   const ld = jsonLdVideos(doc)[0];
   const title = titleFromDoc(doc);
   const ownerName = text(ld?.author?.name) || '';
