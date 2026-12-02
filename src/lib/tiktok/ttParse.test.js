@@ -3,6 +3,7 @@ import {
   parseTtUniqueIdFromUrl,
   ttRoomInfoUrl,
   parseTtRoomInfo,
+  parseTtRoomInfoFromSigiState,
   parseTtPushFrame,
   parseTtResponse,
   parseTtChat,
@@ -299,5 +300,34 @@ describe('視聴数と配信中の順位', () => {
     ]);
     expect(parseTtMemberViewers(new Uint8Array([...fb(2, user(1, 'a', 'aa')), ...fv(3, 340)]))).toBe(340);
     expect(parseTtMemberViewers(new Uint8Array([]))).toBe(null);
+  });
+});
+
+describe('parseTtRoomInfoFromSigiState', () => {
+  const sigi = JSON.stringify({
+    LiveRoom: {
+      liveRoomUserInfo: {
+        user: { id: '6621496731283095554', uniqueId: 'weathernewslive', nickname: 'ウェザーニュースLiVE', roomId: '7712861622754872084' },
+        liveRoom: { status: 2, title: 'ウェザーニュースLiVE', startTime: 1795790587, liveRoomStats: { userCount: 2382 } },
+      },
+    },
+  });
+  it('SIGI_STATE から配信情報を取り出せる', () => {
+    const info = parseTtRoomInfoFromSigiState(sigi, 'weathernewslive');
+    expect(info).toMatchObject({
+      isLive: true,
+      roomId: '7712861622754872084',
+      uniqueId: 'weathernewslive',
+      name: 'ウェザーニュースLiVE',
+      viewers: 2382,
+    });
+  });
+  it('SPA 遷移後に別配信者の SIGI_STATE を誤採用しない', () => {
+    expect(parseTtRoomInfoFromSigiState(sigi, 'other_streamer')).toBeNull();
+  });
+  it('空や壊れた JSON は null', () => {
+    expect(parseTtRoomInfoFromSigiState('')).toBeNull();
+    expect(parseTtRoomInfoFromSigiState('{broken')).toBeNull();
+    expect(parseTtRoomInfoFromSigiState('{}')).toBeNull();
   });
 });

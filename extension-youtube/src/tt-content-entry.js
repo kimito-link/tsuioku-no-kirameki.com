@@ -14,6 +14,7 @@ import {
   parseTtUniqueIdFromUrl,
   ttRoomInfoUrl,
   parseTtRoomInfo,
+  parseTtRoomInfoFromSigiState,
   parseTtPushFrame,
   parseTtResponse,
   parseTtChat,
@@ -136,6 +137,39 @@ function saveDiagSoon() {
       /* no-op */
     }
   }, 2000);
+}
+
+/** @type {Map<string, (v: { ok: boolean, status: number, json: any }) => void>} */
+const pendingRoomReqs = new Map();
+let roomReqSeq = 0;
+
+/**
+ * MAIN 世界(tt-main-entry.js)経由でページの署名付き window.fetch を呼び /api-live/user/room/ を読む。
+ * ISOLATED 世界の直接 fetch は X-Dynosaur 署名が付かず 403 になるため、まず MAIN 世界を使う。
+ * @param {string} url
+ * @returns {Promise<any | null>}
+ */
+function fetchRoomViaMain(url) {
+  if (!url) return Promise.resolve(null);
+  const reqId = `r${++roomReqSeq}_${Date.now()}`;
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      pendingRoomReqs.delete(reqId);
+      resolve(null);
+    }, 4500);
+    pendingRoomReqs.set(reqId, (res) => {
+      clearTimeout(timer);
+      pendingRoomReqs.delete(reqId);
+      resolve(res && res.ok ? res.json : null);
+    });
+    try {
+      window.postMessage({ source: 'nl-tt-iso', t: 'fetchRoom', reqId, url }, location.origin);
+    } catch {
+      clearTimeout(timer);
+      pendingRoomReqs.delete(reqId);
+      resolve(null);
+    }
+  });
 }
 
 /** @param {string} url */
@@ -391,6 +425,11 @@ window.addEventListener('message', (ev) => {
   if (ev.source !== window) return;
   const d = ev.data;
   if (!d || d.source !== FROM_MAIN) return;
+  if (d.t === 'roomRes') {
+    const fn = pendingRoomReqs.get(String(d.reqId || ''));
+    if (fn) fn({ ok: Boolean(d.ok), status: Number(d.status) || 0, json: d.json || null });
+    return;
+  }
   const roomId = String(d.roomId || '');
   if (d.t === 'open') {
     openRooms.add(roomId);
@@ -454,8 +493,10 @@ async function check() {
   if (!infoGate.due(uniqueId, Date.now())) return checkLogin();
   checking = true;
   try {
-    const roomJson = await tryJson(ttRoomInfoUrl(uniqueId));
-    const info = parseTtRoomInfo(roomJson);
+    const url = ttRoomInfoUrl(uniqueId);
+    const roomJson = (await fetchRoomViaMain(url)) || (await tryJson(url));
+    const sigiText = !roomJson ? document.getElementById('SIGI_STATE')?.textContent || '' : '';
+    const info = parseTtRoomInfo(roomJson) || parseTtRoomInfoFromSigiState(sigiText, uniqueId);
     infoGate.done(uniqueId, !info ? 'fail' : info.isLive ? 'live' : 'idle', Date.now());
     diag.uniqueId = uniqueId;
     if (!info) return saveDiagSoon();

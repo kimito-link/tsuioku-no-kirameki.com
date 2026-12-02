@@ -42,7 +42,7 @@
   const roomIdOf = (url) => {
     try {
       const u = new URL(String(url || ''), location.href);
-      if (u.protocol !== 'wss:' || !/^webcast[^.]*\.(?:[a-z0-9-]+\.)*tiktok\.com$/i.test(u.hostname)) return null;
+      if (u.protocol !== 'wss:' || !/^webcast[^.]*\.(?:[a-z0-9-]+\.)*tiktokv?\.com$/i.test(u.hostname)) return null;
       const r = String(u.searchParams.get('room_id') || '');
       return /^\d{5,20}$/.test(r) ? r : '';
     } catch {
@@ -142,14 +142,55 @@
     return XO.apply(this, /** @type {any} */ (arguments));
   };
 
-  // 入口から hello が来たら、ためていた分と今の状態を渡す
+  // 入口から hello / fetchRoom が来たら応答する
   window.addEventListener('message', (ev) => {
-    if (ev.source !== window || ev.data?.source !== IN || ev.data?.t !== 'hello') return;
-    ready = true;
-    const list = backlog;
-    backlog = [];
-    post({ t: 'state', rooms: [...open.values()] });
-    if (giftList) post({ t: 'gifts', json: giftList });
-    for (const m of list) if (m.t !== 'gifts') post(m);
+    if (ev.source !== window || ev.data?.source !== IN) return;
+    if (ev.data?.t === 'hello') {
+      ready = true;
+      const list = backlog;
+      backlog = [];
+      post({ t: 'state', rooms: [...open.values()] });
+      if (giftList) post({ t: 'gifts', json: giftList });
+      for (const m of list) if (m.t !== 'gifts') post(m);
+      return;
+    }
+    if (ev.data?.t === 'fetchRoom') {
+      const reqId = String(ev.data.reqId || '');
+      const rawUrl = String(ev.data.url || '');
+      if (!reqId || !rawUrl) return;
+      let okUrl = false;
+      try {
+        const u = new URL(rawUrl, location.href);
+        okUrl = u.origin === location.origin && u.pathname.startsWith('/api-live/user/room/');
+      } catch {
+        okUrl = false;
+      }
+      const reply = (/** @type {any} */ payload) => {
+        try {
+          window.postMessage({ source: OUT, t: 'roomRes', reqId, ...payload }, location.origin);
+        } catch {
+          /* no-op */
+        }
+      };
+      if (!okUrl) {
+        reply({ ok: false, status: 0, json: null });
+        return;
+      }
+      // ページ自身の window.fetch（X-Dynosaur 等の署名付き）で読む
+      const fn = typeof window.fetch === 'function' ? window.fetch : nativeFetch;
+      if (typeof fn !== 'function') {
+        reply({ ok: false, status: 0, json: null });
+        return;
+      }
+      void fn
+        .call(window, rawUrl, { credentials: 'include', headers: { Accept: 'application/json' } })
+        .then(async (r) => {
+          const json = r.ok ? await r.json().catch(() => null) : null;
+          reply({ ok: Boolean(r.ok && json), status: r.status || 0, json });
+        })
+        .catch(() => {
+          reply({ ok: false, status: 0, json: null });
+        });
+    }
   });
 })();
