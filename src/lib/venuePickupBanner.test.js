@@ -231,3 +231,70 @@ describe('PICK UP をドラッグで動かして覚える(v0.1.1899)', () => {
     expect(venuePickupSavedPlacement(null, { width: 600, height: 300 }, box)).toBeNull();
   });
 });
+
+describe('ライブ吹き出し・PICK UP の感情色分け（applyEmotionTone / EMOTION_TONE_CSS）', () => {
+  const makeToneEl = () => {
+    const props = new Map();
+    const classes = new Set();
+    const attrs = new Map();
+    return /** @type {any} */ ({
+      dataset: {},
+      style: {
+        setProperty: (k, v) => props.set(k, v),
+        getPropertyValue: (k) => props.get(k) || '',
+        removeProperty: (k) => props.delete(k)
+      },
+      classList: {
+        toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)),
+        remove: (c) => classes.delete(c),
+        contains: (c) => classes.has(c)
+      },
+      setAttribute: (k, v) => attrs.set(k, String(v)),
+      removeAttribute: (k) => attrs.delete(k),
+      textContent: ''
+    });
+  };
+
+  it('applyEmotionTone は通常コメントに --tone と data-emotion を付け、空文字・ギフト自動文には付けない', async () => {
+    const { applyEmotionTone, EMOTION_TONE_CSS } = await import('./commentEmotionHeatmap.js');
+    const el = makeToneEl();
+    const cheer = applyEmotionTone(el, '応援してるよありがとう！');
+    expect(cheer?.kind).toBe('cheer');
+    expect(el.dataset.emotion).toBe('cheer');
+    expect(el.style.getPropertyValue('--tone')).toBe(cheer?.color);
+
+    // 空文字では属性を外す
+    expect(applyEmotionTone(el, '   ')).toBeNull();
+    expect(el.dataset.emotion).toBeUndefined();
+    expect(el.style.getPropertyValue('--tone')).toBe('');
+
+    // ギフト自動文には色を付けない
+    expect(applyEmotionTone(el, '太郎 さんがギフトを贈りました')).toBeNull();
+    expect(el.dataset.emotion).toBeUndefined();
+
+    // 共有 CSS に 18% color-mix と .nlsb-bubble / .nlsb-pickup ルールがある
+    expect(EMOTION_TONE_CSS).toContain('.nlsb-bubble[data-emotion]');
+    expect(EMOTION_TONE_CSS).toContain('.nlsb-pickup[data-emotion]');
+    expect(EMOTION_TONE_CSS).toContain('color-mix(in srgb, var(--tone) 18%, #fffdf8)');
+  });
+
+  it('applyVenuePickupView は通常コメントに感情色を付け、ギフト・空表示では色を付けずバッジはオレンジのまま', async () => {
+    const { applyVenuePickupView, VENUE_PICKUP_CSS } = await import('./venuePickupBanner.js');
+    const els = { root: makeToneEl(), body: makeToneEl(), meta: makeToneEl() };
+    applyVenuePickupView(els, { text: 'すごい神回！', meta: 'りんく', empty: false });
+    expect(els.root.dataset.emotion).toBe('wow');
+    expect(els.root.style.getPropertyValue('--tone')).not.toBe('');
+
+    // ギフトでは色を付けない
+    applyVenuePickupView(els, { text: 'りんく さんがギフトを贈りました', meta: '🎁 ギフト', empty: false });
+    expect(els.root.dataset.emotion).toBeUndefined();
+    expect(els.root.style.getPropertyValue('--tone')).toBe('');
+
+    // 空表示でも色を付けない
+    applyVenuePickupView(els, { text: 'コメントが流れると、ここに1件ずつ大きく出るよ', meta: '', empty: true });
+    expect(els.root.dataset.emotion).toBeUndefined();
+
+    // PICK UP バッジはオレンジのまま
+    expect(VENUE_PICKUP_CSS).toContain('background: rgba(255, 152, 0, 0.9);');
+  });
+});

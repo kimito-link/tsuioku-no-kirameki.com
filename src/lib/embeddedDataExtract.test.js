@@ -51,6 +51,18 @@ describe('extractEmbeddedDataProps', () => {
     document.body.innerHTML = '<script id="embedded-data" data-props=""></script>';
     expect(extractEmbeddedDataProps(document)).toBeNull();
   });
+
+  it('同一要素・同一 data-props はキャッシュを返し、属性変更で無効化する', () => {
+    document.body.innerHTML = `<script id="embedded-data" data-props='${SAMPLE_PROPS}'></script>`;
+    const first = extractEmbeddedDataProps(document);
+    const second = extractEmbeddedDataProps(document);
+    expect(second).toBe(first);
+    const el = document.getElementById('embedded-data');
+    el.setAttribute('data-props', JSON.stringify({ program: { status: 'ENDED' } }));
+    const third = extractEmbeddedDataProps(document);
+    expect(third).not.toBe(first);
+    expect(third.program.status).toBe('ENDED');
+  });
 });
 
 describe('pickViewerCountFromEmbeddedData', () => {

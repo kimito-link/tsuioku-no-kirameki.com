@@ -465,3 +465,66 @@ export function emotionHeatmapLegendInnerHtml() {
     `<p class="nl-emotion-legend__note">凡例は色の帯1本です。席の枠と薄い塗りは、その帯のどこにいるかを示します。印は色が近くても区別するためのものです。新しい通信・許可・タイマーは使いません。</p>`
   );
 }
+
+const GIFT_AUTO_TEXT_RE = /ギフトを贈りました|ギフトが届きました|広告しました|広告を投入しました|さんがギフトを/;
+
+/**
+ * ライブ会場の吹き出し（.nlsb-bubble）と PICK UP（.nlsb-pickup）で共有する感情色分け CSS。
+ * 枠の色と薄い背景（color-mix 18%）のみを付け、文字色と PICK UP のオレンジバッジは変えない。
+ */
+export const EMOTION_TONE_CSS = `
+  .nlsb-bubble[data-emotion] {
+    border-width: 2px;
+    border-color: var(--tone);
+    background: color-mix(in srgb, var(--tone) 18%, #fffdf8);
+  }
+  .nlsb-bubble[data-emotion]::after {
+    border-top-color: var(--tone);
+  }
+  html .nlsb-root .nlsb-pickup[data-emotion] {
+    border-color: var(--tone);
+    background: color-mix(in srgb, var(--tone) 18%, #fffdf8);
+  }
+  .nlsb-pickup[data-emotion]::before {
+    border-color: var(--tone) transparent transparent transparent;
+  }
+  .nlsb-pickup[data-emotion]::after {
+    border-color: color-mix(in srgb, var(--tone) 18%, #fffdf8) transparent transparent transparent;
+  }
+`;
+
+/**
+ * 本文から感情を判定（classifyCommentEmotion キャッシュ使用）し、
+ * 要素へ `--tone`・`data-emotion`・`data-tone`・`.light` を 1 回だけ設定する。
+ * 本文が空・またはギフト自動文・opts.skip のときは属性を外して色を付けない。
+ *
+ * @param {HTMLElement | null | undefined} el
+ * @param {unknown} text
+ * @param {{ emotion?: CommentEmotion | null, skip?: boolean }} [opts]
+ * @returns {CommentEmotion | null}
+ */
+export function applyEmotionTone(el, text, opts = {}) {
+  if (!el) return null;
+  /** @returns {null} */
+  const clear = () => {
+    el.style?.removeProperty?.('--tone');
+    if (el.dataset) {
+      delete el.dataset.emotion;
+      delete el.dataset.tone;
+    }
+    el.classList?.remove?.('light');
+    return null;
+  };
+  if (opts.skip) return clear();
+  const trimmed = String(text ?? '').trim();
+  if (!trimmed || GIFT_AUTO_TEXT_RE.test(trimmed)) return clear();
+  const em = opts.emotion && opts.emotion.color ? opts.emotion : classifyCommentEmotion(trimmed);
+  if (!em || !em.color) return clear();
+  el.style?.setProperty?.('--tone', em.color);
+  if (el.dataset) {
+    el.dataset.emotion = String(em.kind || '');
+    el.dataset.tone = em.color;
+  }
+  el.classList?.toggle?.('light', Boolean(em.light));
+  return em;
+}

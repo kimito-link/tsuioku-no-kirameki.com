@@ -73,46 +73,81 @@ function emptySectionCount() {
   };
 }
 
+function countVisibleTile(tile, out) {
+  if (out.visible === 0) {
+    out.tileW = nonNegativeDimension(tile.offsetWidth);
+    out.tileH = nonNegativeDimension(tile.offsetHeight);
+    out.tileKey = String((tile.dataset && tile.dataset.userKey) || '').trim();
+  }
+  out.visible += 1;
+  const key = String((tile.dataset && tile.dataset.userKey) || '').trim();
+  if (key) out.keys.push(key);
+  else out.unkeyed += 1;
+  const first = tile.firstElementChild;
+  const img = first && first.tagName === 'IMG' && first.classList?.contains('nl-story-userlane-avatar')
+    ? first
+    : (typeof tile.querySelector === 'function' ? tile.querySelector(AVATAR_IMG_SELECTOR) : null);
+  if (img && BLANK_AVATAR_RE.test(String(img.src || img.getAttribute?.('src') || ''))) {
+    out.blank += 1;
+    if (!NUMERIC_UID_KEY_RE.test(key)) out.blankAnon += 1;
+  }
+}
+
 /**
  * 1セクション(段el)の実DOMを数える(触らない)。
+ * 直下の子要素が .nlsb-seat / .nl-story-userlane-cell だけの通常形は1パスで数え、入れ子がある場合のみ querySelectorAll へフォールバック。
  * @param {Element|null|undefined} rootEl
  * @returns {{ visible:number, tileW:number, tileH:number, ghost:number, bare:number, visibleEmpty:number, unkeyed:number, keys:string[] }}
  */
 function countSection(rootEl) {
   const out = emptySectionCount();
   if (!rootEl || typeof rootEl.querySelectorAll !== 'function') return out;
-  // タイル走査: 席(.nlsb-seat)内か裸(管理外)かで分類。可視= 席が is-empty でない or 裸。
+  const kids = rootEl.children;
+  let fastOk = !!kids;
+  if (fastOk) {
+    for (let i = 0; i < kids.length; i += 1) {
+      const ch = kids[i];
+      const cl = ch.classList;
+      if (cl && cl.contains('nlsb-seat')) {
+        if (cl.contains(SEAT_EMPTY_CLASS)) {
+          if (ch.childElementCount > 0) out.ghost += 1;
+        } else {
+          const inner = ch.firstElementChild;
+          if (ch.childElementCount === 1 && inner && inner.classList?.contains('nl-story-userlane-cell')) {
+            countVisibleTile(inner, out);
+          } else {
+            const tiles = ch.querySelectorAll(TILE_SELECTOR);
+            if (!tiles.length) out.visibleEmpty += 1;
+            else for (const t of tiles) countVisibleTile(t, out);
+          }
+        }
+      } else if (cl && cl.contains('nl-story-userlane-cell')) {
+        out.bare += 1;
+        countVisibleTile(ch, out);
+      } else {
+        fastOk = false;
+        break;
+      }
+    }
+  }
+  if (fastOk) return out;
+  // 想定外の入れ子構造があるときだけ従来の全探索
+  const full = emptySectionCount();
   for (const tile of rootEl.querySelectorAll(TILE_SELECTOR)) {
     const seat = typeof tile.closest === 'function' ? tile.closest(SEAT_SELECTOR) : null;
     const inSeat = !!(seat && rootEl.contains(seat));
-    if (inSeat && seat.classList.contains(SEAT_EMPTY_CLASS)) continue; // 幽霊の中身(下で席単位に数える)
-    if (!inSeat) out.bare += 1; // .nlsb-seat 管理外の素通し=リセットループが消せない
-    if (out.visible === 0) {
-      out.tileW = nonNegativeDimension(tile.offsetWidth);
-      out.tileH = nonNegativeDimension(tile.offsetHeight);
-      // 寸法を測った当のタイルが誰かを控える(①側と突き合わせて測定対象ズレを検出する)。
-      out.tileKey = String((tile.dataset && tile.dataset.userKey) || '').trim();
-    }
-    out.visible += 1;
-    const key = String((tile.dataset && tile.dataset.userKey) || '').trim();
-    if (key) out.keys.push(key);
-    else out.unkeyed += 1;
-    // 白円(v0.1.1116): avatar img が blank.jpg を表示中。src を読むだけ(getComputedStyle不使用)。
-    const img = typeof tile.querySelector === 'function' ? tile.querySelector(AVATAR_IMG_SELECTOR) : null;
-    if (img && BLANK_AVATAR_RE.test(String(img.src || img.getAttribute?.('src') || ''))) {
-      out.blank += 1;
-      if (!NUMERIC_UID_KEY_RE.test(key)) out.blankAnon += 1;
-    }
+    if (inSeat && seat.classList.contains(SEAT_EMPTY_CLASS)) continue;
+    if (!inSeat) full.bare += 1;
+    countVisibleTile(tile, full);
   }
-  // 席単位の異常: 幽霊(不可視なのに中身あり)・空可視(可視なのにタイル無し)。
   for (const seat of rootEl.querySelectorAll(SEAT_SELECTOR)) {
     if (seat.classList.contains(SEAT_EMPTY_CLASS)) {
-      if (seat.childElementCount > 0) out.ghost += 1;
+      if (seat.childElementCount > 0) full.ghost += 1;
     } else if (!seat.querySelector(TILE_SELECTOR)) {
-      out.visibleEmpty += 1;
+      full.visibleEmpty += 1;
     }
   }
-  return out;
+  return full;
 }
 
 /**
