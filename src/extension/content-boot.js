@@ -2,6 +2,7 @@
 // トップや広告の iframe で解析すると、低スペックの PC で Chrome が固まる。
 import { needsNicoEngineFrame, shouldPollNicoEngine, needsNicoVideoWatchFrame } from '../lib/nicoEngineBoot.js';
 import { startPageStallWatch } from '../lib/stallTrace.js';
+import { needsYtVenue } from '../lib/youtube/ytVenueBoot.js';
 
 const root = /** @type {any} */ (typeof globalThis !== 'undefined' ? globalThis : window);
 if (!root.__NLS_BOOT_ASKED__) {
@@ -56,15 +57,34 @@ if (!root.__NLS_BOOT_ASKED__) {
       root.__NLS_VIDEO_WATCH_ASKED__ = false;
     }
   };
+  /*
+   * v0.1.2322(りんく 12-01「ニコニコ動画だと会場モードがでてない」): ニコニコ動画の通常動画にも「🏟 会場モード」のボタン。
+   *   会場は YouTube・録画の動画と同じ視聴ページの中の会場(yt-venue-inline.js・席はニコ動のカード)で、判定は ytVenueBoot.js の1つ。
+   *   上の枠だけ・1回だけ頼む(記録エンジン content.js は今まで通り載せない)。
+   */
+  const askVideoVenue = () => {
+    if (root.__NLS_YT_VENUE_BOOT_ASKED__ || !isTop()) return;
+    if (!needsYtVenue(String(location.href || ''))) return;
+    root.__NLS_YT_VENUE_BOOT_ASKED__ = true;
+    try {
+      chrome.runtime.sendMessage({ type: 'NLS_BOOT_ENGINE', file: 'dist/yt-venue-inline.js' }, (res) => {
+        if (!res || res.ok !== true) root.__NLS_YT_VENUE_BOOT_ASKED__ = false;
+      });
+    } catch {
+      root.__NLS_YT_VENUE_BOOT_ASKED__ = false;
+    }
+  };
   const tickVideoWatch = () => {
     try { document.dispatchEvent(new CustomEvent('nlsb-nico-video-tick')); } catch { /* 入口がまだでも落とさない */ }
   };
   ask();
   askVideoWatch();
+  askVideoVenue();
   if (!root.__NLS_BOOT_ASKED__ && shouldPollNicoEngine(String(location.href || ''), isTop())) {
     const timer = setInterval(() => {
       ask();
       askVideoWatch();
+      askVideoVenue();
       if (root.__NLS_VIDEO_WATCH_ASKED__) tickVideoWatch();
       if (root.__NLS_BOOT_ASKED__) clearInterval(timer);
     }, 1000);

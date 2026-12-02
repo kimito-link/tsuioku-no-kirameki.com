@@ -64,6 +64,8 @@ import { followerSampleFromDom } from '../../src/lib/platform/followerCountSampl
 import { createSlowFollowerFetch } from '../../src/lib/platform/slowFollowerFetch.js';
 import { withRevealedVenueOfficialComposer } from '../../src/lib/venueRevealOfficialComposer.js';
 import { insertTextIntoSlateEditable, slateEditableLooksAccepted } from '../../src/lib/chat/slateEditableInsert.js';
+import { readSlateCommentConfirmText } from '../../src/lib/chat/slateSendConfirm.js';
+import { waitUntilEditorReflectsSubmit } from '../../src/lib/commentSubmitConfirm.js';
 import { rememberLiveIcon, mergeLiveIconStore } from '../../src/lib/platform/liveIconStore.js';
 
 const IRC_URL = 'wss://irc-ws.chat.twitch.tv:443';
@@ -907,14 +909,18 @@ try {
         return { ok: false, reason: 'value-not-set' };
       }
       btn.click();
-      await sleep(400);
-      const left = String((input instanceof HTMLTextAreaElement ? input.value : input.textContent) || '').trim();
-      const ok = left !== text;
+      // SHOWROOM と同じ待ち方。Twitch は送信後に入力欄のノードが差し替わることがあるので、
+      //   書き込んだ欄だけを 400ms 見て判断しない（外れた欄に文字が残ると誤って still-in-box になる）。
+      const ok = await waitUntilEditorReflectsSubmit({
+        expectedNormalized: text,
+        readNormalized: () => readSlateCommentConfirmText(input, document.querySelector(TW_INPUT_SEL)),
+      });
       try {
         void chrome.storage.local.set({ yt_diag_tw_send_last: { at: Date.now(), ok, len: text.length, channel: diag.channel } });
       } catch {
         /* no-op */
       }
+      if (!ok) noteSendFail('still-in-box');
       return { ok, reason: ok ? '' : 'still-in-box' };
       });
     })()

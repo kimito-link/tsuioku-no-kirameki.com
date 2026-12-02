@@ -35,6 +35,7 @@ import {
   generateNlsAuthToken,
   NLS_AUTH_TOKEN_ATTR
 } from '../lib/nlsInterceptAuth.js';
+import { shouldRunNicoFiberScan } from '../lib/niconico/nicoFiberScanGate.js';
 import { isNicoVideoWatchUrl, isNicoVideoNvcommentUrl, packNicoVideoCommentersAttr, packNicoWatchCountAttr, NICO_VIDEO_COUNT_ATTR } from '../lib/niconico/nicoVideoWatchMeta.js';
 import {
   nicoVideoCommentRowsFromNvcommentJson,
@@ -1388,6 +1389,11 @@ import {
   const _bSI = window.setInterval.bind(window);
   function fiberTick() {
     try {
+      // 動画ページには探すコメント欄が無い。空振りの全体検索を毎回しない(0.1.2327)。ライブは今までどおり。
+      if (!shouldRunNicoFiberScan(String(window.location.href || ''))) {
+        if (_fb.step !== 'video-skip') { _fb.step = 'video-skip'; publishFiberDiag(); }
+        return;
+      }
       _fb.attempts++;
       _fb.step = 'tick-' + _fb.attempts;
       publishFiberDiag();

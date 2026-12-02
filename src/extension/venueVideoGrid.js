@@ -5,11 +5,11 @@
 //   読むのは会場の既存の見回り(pollSpeech → paintStatStrip)に相乗りし、5秒に1回まで。
 //   ★新しいタイマー・Observer・通信は作らない。ライブの会場(getVideoBoard を渡さない・種類が live)は何も変えない。
 import { buildVideoVenueGridModel, pickVideoGridJumpTarget, isVideoSeatEligibleAuthor, VIDEO_GRID_LEGEND, videoGridEmptyHint } from '../lib/videoVenueGrid.js';
-import { videoCommentFeedLine, videoCommentFeedMore } from '../lib/videoWatch/videoCommentFeedBar.js';
+import { videoCommentFeedMore, videoCommentFeedBarHtml, VIDEO_COMMENT_FEED_BAR_CSS } from '../lib/videoWatch/videoCommentFeedBar.js';
 import { setHiddenIfChanged, setTextIfChanged, setAttrIfChanged } from '../lib/domWriteIfChanged.js';
 import { isSafeForeignProfileUrl } from '../lib/personDisplayResolver.js';
 import { isVideoVenueContentKind } from '../lib/videoWatch/videoVenueKind.js';
-import { KEY_YT_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD } from '../lib/storageKeys.js';
+import { VIDEO_WATCH_CARD_KEYS } from '../lib/storageKeys.js';
 
 export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページだけの「席+吹き出し」。ライブの会場はこの class が付かない=見た目は変わらない。
      段・タイルは上のレーンの CSS(.nlsb-venue-lane-stack)をそのまま使い、吹き出しは席の上に小さく常に出す。 */
@@ -145,22 +145,26 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
   .nlsb-vgrid .nlsb-vgrid-feed[hidden] { display: none; }
   .nlsb-vgrid .nlsb-vgrid-feed button,
   .nlsb-vgrid .nlsb-vgrid-more {
-    padding: 3px 12px;
+    padding: 10px 14px;
+    min-height: 40px;
     border: 1px solid rgba(255, 216, 138, 0.7);
     border-radius: 999px;
     background: rgba(255, 216, 138, 0.18);
     color: #ffd88a;
     font: inherit;
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 700;
     cursor: pointer;
   }
   .nlsb-vgrid .nlsb-vgrid-more {
     display: block;
-    margin: 4px auto 8px;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 8px auto;
   }
   .nlsb-vgrid .nlsb-vgrid-more[hidden] { display: none; }
-`;
+  .nlsb-vgrid .nlsb-vgrid-mood .nlsb-topics{margin:0 0 4px;padding:0;border:0;background:transparent;border-radius:0}
+` + VIDEO_COMMENT_FEED_BAR_CSS;
 
 /** v0.1.2303: 動画の席は最初にこの数だけ描き、下まで送ったら同じ数ずつ足す(1万人いても一度に描かない) */
 export const VIDEO_GRID_PAGE_SEATS = 60;
@@ -245,27 +249,17 @@ export function createVenueVideoGrid(deps) {
   let videoGridFeedSig = '';
   const paintFeedBar = () => {
     if (!deps.commentFeed) return;
-    const line = videoGridOn ? videoCommentFeedLine(feedState()) : null;
-    const sig = line ? JSON.stringify([line.text, line.action || '', line.action ? line.actionLabel : '']) : '';
+    const st = videoGridOn ? feedState() : null;
+    const sig = st != null ? videoCommentFeedBarHtml(st, { actionAttr: 'data-vgrid-feed', wrap: false }) : '';
     if (sig === videoGridFeedSig) return;
     videoGridFeedSig = sig;
-    if (!line) {
+    if (!sig) {
       setHiddenIfChanged(videoGridFeed, true);
       videoGridFeed.replaceChildren();
       return;
     }
-    const text = document.createElement('span');
-    text.textContent = line.text;
-    /** @type {Node[]} */
-    const parts = [text];
-    if (line.action) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.dataset.vgridFeed = line.action;
-      btn.textContent = line.actionLabel;
-      parts.push(btn);
-    }
-    videoGridFeed.replaceChildren(...parts);
+    if (!videoGridFeed.classList.contains('nlsb-feed-progress')) videoGridFeed.classList.add('nlsb-feed-progress');
+    videoGridFeed.innerHTML = sig;
     setHiddenIfChanged(videoGridFeed, false);
   };
   /** 一番下のボタン: まだ描いていない顔があれば「続きの顔」、無くて続きのコメントがあれば「コメントの続きを読む」 */
@@ -279,7 +273,7 @@ export function createVenueVideoGrid(deps) {
       setHiddenIfChanged(videoGridMore, false);
     };
     if (videoGridOn && rest > 0) {
-      show(`続きの顔を見る（あと ${rest.toLocaleString('ja-JP')} 人）`, 'seats');
+      show(`続きを見る（あと ${rest.toLocaleString('ja-JP')} 人）`, 'seats');
     } else if (videoGridOn && deps.commentFeed) {
       const moreLine = videoCommentFeedMore(st);
       if (moreLine) show(moreLine.label, 'feed');
@@ -630,7 +624,7 @@ export function createVenueVideoGrid(deps) {
       e.preventDefault();
       e.stopPropagation();
       const mode = String(btn.getAttribute('data-vgrid-feed') || '');
-      if (mode === 'all' || mode === 'stop') deps.commentFeed.request(mode);
+      if (mode === 'all' || mode === 'stop' || mode === 'more') deps.commentFeed.request(mode);
     });
     // 読み込んだ数が変わったら、その1行とボタンだけ描き直す(席はカードが変わったときに読み直す)
     deps.commentFeed?.onChange?.(() => {
@@ -648,7 +642,7 @@ export function createVenueVideoGrid(deps) {
       const storageOnChanged = typeof chrome !== 'undefined' ? chrome.storage?.onChanged : null;
       storageOnChanged?.addListener?.((/** @type {any} */ changes, /** @type {string} */ area) => {
         if (area !== 'local') return;
-        if (changes?.[KEY_YT_VIDEO_WATCH_CARD] || changes?.[KEY_VOD_VIDEO_WATCH_CARD]) invalidateVideoGrid();
+        if (VIDEO_WATCH_CARD_KEYS.some((k) => changes?.[k])) invalidateVideoGrid(); // v0.1.2322: ニコ動のカードも
       });
     } catch { /* 古い DOM でも、次の定期 sync で読む */ }
   }
