@@ -1220,7 +1220,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (2964)
+- 📁 **src/** (2972)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1594,7 +1594,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2615)
+  - 📁 **lib/** (2623)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1846,7 +1846,7 @@
     - 📁 **whowatch/** (2)
       - `wwParse.js` — ふわっち(whowatch.tv)の配信とコメントを、YouTube 版の記録と同じ形にする(純関数)
       - `wwParse.test.js`
-    - 📁 **youtube/** (166)
+    - 📁 **youtube/** (168)
       - 📁 **fixtures/** (10)
         - 📁 **real-dom/** (9)
           - `README.md`
@@ -1900,6 +1900,7 @@
       - `ytCrossVideoDuplicates.test.js`
       - `ytDefaultIcon.test.js`
       - `ytExportRowsVideoBound2266.test.js`
+      - `ytFullRefreshInterval.extra.test.js`
       - `ytFullRefreshInterval.js` — YouTube 系の横の欄・会場が「記録を全件読み直す」間隔(v0.1.1969)。
       - `ytFullRefreshInterval.test.js`
       - `ytGiftOnlyRow.js` — ふわっち・SHOWROOM・ミクチャのギフトは、記録ではコメントの行(本文=ギフトの名前)としても残る。
@@ -1910,6 +1911,7 @@
       - `ytIdbStoreOwner.test.js`
       - `ytLaneAssign.js` — YouTube Live コメントの 3 レーン（りんく・こん太・たぬ姉）振り分け・集計（純関数）
       - `ytLaneAssign.test.js`
+      - `ytLeaderboardSig.extra.test.js`
       - `ytLeaderboardSig.js` — 0.1.1959: 公式ランキングの中身の指紋。中身が前回と同じなら storage に書き直さない。
       - `ytLeaderboardSig.test.js`
       - `ytLiveRowOrder.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -2423,6 +2425,7 @@
     - `commenterHistoricalAnalytics.test.js`
     - `commenterSurvivalCurve.js` — コメンター生存曲線（B6）。
     - `commenterSurvivalCurve.test.js`
+    - `compactLaneAvatarUrl.extra.test.js`
     - `compactLaneAvatarUrl.js` — 横の欄・応援レーンの顔画像を、表示サイズ（40px）に近い小さな URL にする。
     - `compactLaneAvatarUrl.test.js`
     - `completenessScore.js` — 状態速報「網羅的完全性診断(PageSpeed 型)」のスコア集計(純関数)。
@@ -3411,6 +3414,7 @@
     - `prefersReducedMotion.js` — 【層】L0 判定層(依存ゼロ・chrome.* 非依存)
     - `previewHeavyHint.js` — 「応援プレビュー(②)を開いている間は診断更新が重い」を状態速報で名指しする純関数(v0.1.1020)。
     - `previewHeavyHint.test.js`
+    - `previewRenderAckKey.extra.test.js`
     - `previewRenderAckKey.js` — ②応援プレビュー(INLINE_PASSIVE)が「自分が描画できた」を status へ伝えるための専用 ack キー。
     - `previewRenderAckKey.test.js`
     - `prewarmCoordinator.js` — 複数 watch タブで popup.html の prewarm が同時に走るのを防ぐ
@@ -3768,6 +3772,7 @@
     - `supportGrowthInsights.test.js`
     - `supportGrowthTileSrc.js` — 応援グリッド用タイル画像 URL の優先解決（純関数）
     - `supportGrowthTileSrc.test.js`
+    - `supportTimelineGuard.extra.test.js`
     - `supportTimelineGuard.js` — 応援タイムラインの重い全件読み込みを実行してよいか判定する。
     - `supportTimelineGuard.test.js`
     - `supportTimelineHtml.js` — 応援タイムラインの行 HTML を純粋に組み立てる（v0.1.340）。
@@ -3808,6 +3813,7 @@
     - `swCrawlSlots.test.js`
     - `swScriptStamp.js` — service worker の本体(extension/background.js)に、束ねた中身の指紋を1行で刻む(v0.1.1971)。
     - `swScriptStamp.test.js`
+    - `swStaleCheck.extra.test.js`
     - `swStaleCheck.js` — service worker が古い中身のまま動いていないかを確かめ、古ければ1回だけ拡張を読み込み直す(v0.1.1972)。
     - `swStaleCheck.test.js`
     - `symptomVerdicts.js` — 「症状名でそのまま引ける」特化判定を**複数**出す純関数。
@@ -3818,6 +3824,7 @@
     - `tabsQuerySlowPipeline.test.js`
     - `tailRowsMergeWiring.wiring.test.js`
     - `thumbDb.js` — サムネイル用 IndexedDB（コンテンツスクリプトのみで使用）
+    - `thumbFifo.extra.test.js`
     - `thumbFifo.js` — サムネ IndexedDB の FIFO トリム用純関数（古い capturedAt 順＝先頭が最古）
     - `thumbFifo.test.js`
     - `thumbSettings.js` — 定期サムネイル設定（ストレージ値の正規化）
@@ -3851,6 +3858,7 @@
     - `trackedImports.test.js`
     - `trailingPublisher.js` — 「先に1回・間引いた分は最後に1回」書く小さな仕組み(DOM も chrome API も触らない)。
     - `trailingPublisher.test.js`
+    - `trimMap.extra.test.js`
     - `trimMap.js` — Map のサイズを max 以下に制限し、先頭（最古挿入順）から削除する。
     - `trimMap.test.js`
     - `twitchVodReplayParser.js` — 【層】L0 判定層(純粋関数・I/O禁止)
