@@ -161,7 +161,8 @@ describe('mix の曲送りの直後(りんく PC 実測)', () => {
   it('前の曲の印・画面のときは、画面に残った数を同時視聴者数にしない', async () => {
     const { readFileSync } = await import('node:fs');
     const cs = readFileSync(`${process.cwd()}/extension-youtube/src/content-chat-entry.js`, 'utf8');
-    expect(cs).toContain('if (kindIsStale || domIsOther || (!kindVid && !ytWatchDomIsFor(document, videoId))) viewersForKind = null;');
+    expect(cs).toContain('if (kindIsStale || domIsOther) viewersForKind = null;');
+    expect(cs).not.toContain('!kindVid && !ytWatchDomIsFor');
   });
 
   it('同じタブがカードを書き続けられる(別の窓が前でも)・横の欄は同じタブの動画の形を保つ', async () => {
