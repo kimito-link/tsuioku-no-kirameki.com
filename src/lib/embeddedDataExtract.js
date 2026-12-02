@@ -5,6 +5,8 @@
  * site.relive.webSocketUrl / program.statistics.watchCount 等が格納されている。
  */
 
+const _embeddedDataCache = new WeakMap();
+
 /**
  * Document から `#embedded-data[data-props]` の JSON をパースして返す。
  * @param {Document} doc
@@ -15,12 +17,16 @@ export function extractEmbeddedDataProps(doc) {
   try {
     const el = doc.getElementById('embedded-data') || doc.querySelector('#embedded-data');
     if (!el) return null;
-    let raw = el.getAttribute('data-props') || '';
-    if (!raw) return null;
+    const attr = el.getAttribute('data-props') || '';
+    if (!attr) return null;
+    const cached = _embeddedDataCache.get(el);
+    if (cached && cached.attr === attr) return cached.obj;
+    let raw = attr;
     if (raw.includes('&quot;')) raw = raw.replace(/&quot;/g, '"');
     if (raw.includes('&amp;')) raw = raw.replace(/&amp;/g, '&');
     const obj = JSON.parse(raw);
     if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return null;
+    _embeddedDataCache.set(el, { attr, obj });
     return obj;
   } catch {
     return null;

@@ -71,6 +71,28 @@ describe('collectVenueLaneDomCensus', () => {
     expect(c.perSection.link.visible).toBe(0);
   });
 
+  it('入れ子ラッパー配下の席でも直下パスと同じ結果を返す', () => {
+    const { stack, laneEls } = makeVenueDom();
+    const wrap = document.createElement('div');
+    wrap.className = 'nested-wrap';
+    wrap.appendChild(makeSeat({ tile: makeTile('u:10', BLANK_URL, { width: 52, height: 68 }) }));
+    wrap.appendChild(makeSeat({ empty: true, tile: makeTile('u:ghost') }));
+    wrap.appendChild(makeSeat({}));
+    wrap.appendChild(makeTile('u:bare'));
+    laneEls.konta.appendChild(wrap);
+    const c = collectVenueLaneDomCensus({ laneEls, stackEl: stack });
+    expect(c.perSection.konta).toMatchObject({
+      visible: 2,
+      ghost: 1,
+      visibleEmpty: 1,
+      bare: 1,
+      blank: 1,
+      tileW: 52,
+      tileH: 68,
+      keys: ['u:10', 'u:bare']
+    });
+  });
+
   it('各セクションの最初の可視タイル寸法と DPR を実DOM指紋として返す', () => {
     const { stack, laneEls } = makeVenueDom();
     laneEls.tanu.appendChild(makeSeat({ tile: makeTile('u:1', undefined, { width: 64, height: 84 }) }));
