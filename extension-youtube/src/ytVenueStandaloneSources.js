@@ -7,7 +7,8 @@
 import { ytSummaryToNicoSnapshot } from './ytNicoShim.js';
 import { VIDEO_WATCH_CARD_KEYS } from '../../src/lib/storageKeys.js';
 import { requestWatchSnapshotViaTabs } from '../../src/lib/venueStatCardsSelf.js';
-import { videoCardWrapForPseudoLv, videoBoardOfCardWrap } from '../../src/lib/youtube/ytVenueStandaloneVideo.js';
+import { videoCardWrapForPseudoLv, videoBoardFromWatchCard } from '../../src/lib/youtube/ytVenueStandaloneVideo.js';
+import { createVideoBoardArchiveHydrator, readVideoArchiveViaRuntime } from '../../src/lib/videoWatch/videoBoardArchiveHydrate.js';
 import { createYtVenueStandaloneCommentFeed } from './ytVenueStandaloneCommentFeed.js';
 
 /**
@@ -21,13 +22,15 @@ export function ytVenueStandaloneOptions(lv) {
   //   覚えるのはこの窓のこの動画の分だけ(別の動画の席は出さない)。
   /** @type {any} */
   let lastBoard = null;
+  const hydrate = createVideoBoardArchiveHydrator({ readArchive: readVideoArchiveViaRuntime(chrome) });
   return {
     // v0.1.2304: 別窓でも「全 N 件のうち M 件」と「コメントを全部読む」を出す(視聴ページの中の会場と同じ行)
     videoCommentFeed: createYtVenueStandaloneCommentFeed(want),
     // 会場は種類が 'video' のときだけ呼ぶ(venueVideoGrid.js)。一度も合うカードが無ければ null=席は出さない
     getVideoBoard: async () => {
       const bag = await chrome.storage.local.get([...VIDEO_WATCH_CARD_KEYS]); // v0.1.2322: ニコ動のカードも
-      const board = videoBoardOfCardWrap(videoCardWrapForPseudoLv(VIDEO_WATCH_CARD_KEYS.map((k) => bag?.[k]), want));
+      // v0.1.2329: 81 人目からは記録の箱にある(横の欄と同じ箱から戻す・80 人で止めない)
+      const board = await hydrate(videoCardWrapForPseudoLv(VIDEO_WATCH_CARD_KEYS.map((k) => bag?.[k]), want), videoBoardFromWatchCard);
       if (board) lastBoard = board;
       return board || lastBoard;
     },

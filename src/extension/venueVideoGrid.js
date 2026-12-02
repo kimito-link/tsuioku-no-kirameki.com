@@ -161,6 +161,13 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
     width: 100%;
     box-sizing: border-box;
     margin: 8px auto;
+    /* v0.1.2329: スクロールで続きが出るので、押すボタンではなく小さな一言に見せる(押しても同じ動き) */
+    min-height: 32px;
+    border-color: transparent;
+    background: transparent;
+    font-size: 12px;
+    font-weight: 600;
+    opacity: 0.8;
   }
   .nlsb-vgrid .nlsb-vgrid-more[hidden] { display: none; }
   .nlsb-vgrid .nlsb-vgrid-mood .nlsb-topics{margin:0 0 4px;padding:0;border:0;background:transparent;border-radius:0}
@@ -168,6 +175,10 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
 
 /** v0.1.2303: 動画の席は最初にこの数だけ描き、下まで送ったら同じ数ずつ足す(1万人いても一度に描かない) */
 export const VIDEO_GRID_PAGE_SEATS = 60;
+/** v0.1.2329: 会場の下端の一言(スクロールで続きが出る・押しても同じ) */
+export const VIDEO_GRID_MORE_SEATS_PREFIX = '↓ スクロールで続きが出ます';
+export const VIDEO_GRID_MORE_FEED = '↓ スクロールで続きを読み込みます';
+export const VIDEO_GRID_MORE_LOADING = '読み込み中…';
 /** 下端からこの距離まで来たら、続きの顔を足す */
 const VIDEO_GRID_NEAR_BOTTOM_PX = 240;
 
@@ -244,6 +255,8 @@ export function createVenueVideoGrid(deps) {
       return null;
     }
   };
+  /** v0.1.2329: 描き終わったあとに呼ぶ(スクロールで続きを足す仕組みが、目印がまだ見えているか確かめる) */
+  let afterVideoGridPaint = () => {};
   /** 読み込んだ数とボタン(コメントの続きはページの世界が取りに行く・ここは合図を送るだけ) */
   // v0.1.2308: 中身が同じなら DOM を触らない(約5秒おきの見回りで毎回作り直して、ちらついていた)
   let videoGridFeedSig = '';
@@ -272,11 +285,12 @@ export function createVenueVideoGrid(deps) {
       if (videoGridMore.dataset.vgridMore !== kind) videoGridMore.dataset.vgridMore = kind;
       setHiddenIfChanged(videoGridMore, false);
     };
+    // v0.1.2329(りんく「ボタンを押さなくてもスクロールで増えるように」): 何をすれば続きが出るかを一言で
     if (videoGridOn && rest > 0) {
-      show(`続きを見る（あと ${rest.toLocaleString('ja-JP')} 人）`, 'seats');
+      show(`${VIDEO_GRID_MORE_SEATS_PREFIX}（あと ${rest.toLocaleString('ja-JP')} 人）`, 'seats');
     } else if (videoGridOn && deps.commentFeed) {
       const moreLine = videoCommentFeedMore(st);
-      if (moreLine) show(moreLine.label, 'feed');
+      if (moreLine) show(st && st.loading === true ? VIDEO_GRID_MORE_LOADING : VIDEO_GRID_MORE_FEED, 'feed');
       else setHiddenIfChanged(videoGridMore, true);
     } else {
       setHiddenIfChanged(videoGridMore, true);
@@ -294,7 +308,7 @@ export function createVenueVideoGrid(deps) {
     const st = feedState();
     if (deps.commentFeed && st && !st.loading && !st.done && !st.error && !st.full) deps.commentFeed.request('more');
   };
-  const paintEmptyVideoGrid = (/** @type {{ emptyHint?: unknown, sourceUrl?: unknown, isShorts?: unknown } | null | undefined} */ board) => {
+  const paintEmptyVideoGrid = (/** @type {{ emptyHint?: unknown, sourceUrl?: unknown, isShorts?: unknown, platform?: unknown } | null | undefined} */ board) => {
     videoGridSig = 'empty';
     videoGridSeatCount = 0;
     videoGridPainted = [];
@@ -308,6 +322,7 @@ export function createVenueVideoGrid(deps) {
       emptyHint: board && board.emptyHint,
       sourceUrl: (board && board.sourceUrl) || (typeof location !== 'undefined' ? location.href : ''),
       isShorts: board && board.isShorts,
+      platform: board && board.platform,
     });
     videoGridCaption.replaceChildren(document.createTextNode(hint));
     if (!videoGridOn) setVideoGridOn(true);
@@ -329,6 +344,7 @@ export function createVenueVideoGrid(deps) {
     if (videoGridOn) setTextIfChanged(/** @type {HTMLElement} */ (el), `会場参加者 ${Math.max(videoGridSeatCount, videoGridTotal).toLocaleString('ja-JP')}人`);
     paintFeedBar();
     paintMoreButton();
+    afterVideoGridPaint();
   };
   /** @param {boolean} on */
   const setVideoGridOn = (on) => {
@@ -603,16 +619,60 @@ export function createVenueVideoGrid(deps) {
   if (typeof deps.getVideoBoard === 'function') deps.topBarList.addEventListener('click', onTopBarVideoJump, true);
   // v0.1.2303: 下まで送ったら続きの顔を足す(遅延ロード)・ボタンでも同じ。「全部読む」「止める」は合図を送るだけ
   if (typeof deps.getVideoBoard === 'function') {
-    let nearBottomArmed = true;
+    // v0.1.2329: 下端の「続き」ボタン自体を目印にして、見えたら自動で続きを足す(新しい DOM・DOM の変化の見張りは無し)。
+    //   席を足すのは手元の DOM だけなので自動。コメントの続き(通信)は、人が会場をスクロールした回数の枠内だけ(開いただけでは送らない)。
+    const AUTO_GAP_MS = 1200;          // 低スペック機: 1.2 秒に 1 回まで
+    const FEED_PAGES_PER_GESTURE = 3;  // 1 回スクロールするたびに、通信は最大 3 ページ(60 件)まで
+    const FEED_GAP_MS = 2000;          // 通信は 2 秒に 1 回まで(YouTube に叱られない間隔・全部読むと同じ)
+    let sentinelVisible = false;
+    let feedBudget = 0;
+    /** @type {any} */
+    let autoTimer = 0;
+    let lastAutoAt = 0;
+    const autoStep = () => {
+      autoTimer = 0;
+      if (!videoGridOn || !sentinelVisible || !deps.isOpen()) return;
+      const now = Date.now();
+      const seatsLeft = videoGridTotal > videoGridShown;
+      // 通信(コメントの続き)は「全部読む」と同じ 2 秒あける。席を足すだけなら 1.2 秒
+      const gap = seatsLeft ? AUTO_GAP_MS : FEED_GAP_MS;
+      if (now - lastAutoAt < gap) { autoTimer = setTimeout(autoStep, gap - (now - lastAutoAt)); return; }
+      const st = feedState();
+      const feedOk = !!deps.commentFeed && st && !st.loading && !st.done && !st.error && !st.full && feedBudget > 0
+        && videoGridPainted.length >= Math.min(videoGridShown, videoGridTotal);
+      if (!seatsLeft && !feedOk) return;
+      lastAutoAt = now;
+      if (!seatsLeft) feedBudget -= 1;
+      showMoreSeats();
+    };
+    const kickAuto = () => { if (!autoTimer) autoTimer = setTimeout(autoStep, 50); };
+    const io = typeof IntersectionObserver === 'function'
+      ? new IntersectionObserver((entries) => {
+        for (const en of entries) sentinelVisible = en.isIntersecting;
+        if (sentinelVisible) kickAuto();
+      }, { root: deps.seatsHost, rootMargin: `0px 0px ${VIDEO_GRID_NEAR_BOTTOM_PX}px 0px` })
+      : null;
+    io?.observe(videoGridMore);
+    // スクロールの意思(ホイール・指・キー・つまみ)で通信の枠を足す。スクロールバーが無いほど短い会場でも届く
+    const addBudget = () => { feedBudget = FEED_PAGES_PER_GESTURE; if (sentinelVisible) kickAuto(); };
+    for (const ev of ['wheel', 'touchmove']) deps.seatsHost.addEventListener(ev, addBudget, { passive: true });
+    // つまみを引いたスクロールも人の操作。描き足しで位置がずれただけ(描いた直後)は数えない
+    let lastPaintAt = 0;
+    let lastTop = 0;
     deps.seatsHost.addEventListener('scroll', () => {
-      if (!videoGridOn) return;
       const el = deps.seatsHost;
-      const near = el.scrollTop + el.clientHeight >= el.scrollHeight - VIDEO_GRID_NEAR_BOTTOM_PX;
-      if (near && nearBottomArmed) {
-        nearBottomArmed = false; // 下端に居続けても1回だけ(上へ戻してまた下ろしたら次)
-        showMoreSeats();
-      } else if (!near) nearBottomArmed = true;
+      const top = el.scrollTop;
+      if (!io) sentinelVisible = el.scrollTop + el.clientHeight >= el.scrollHeight - VIDEO_GRID_NEAR_BOTTOM_PX; // 目印が使えない古い環境
+      if (top > lastTop + 40 && Date.now() - lastPaintAt > 400) addBudget();
+      lastTop = top;
     }, { passive: true });
+    deps.seatsHost.addEventListener('keydown', (e) => { if (['PageDown', 'End', 'ArrowDown', ' '].includes(e.key)) addBudget(); });
+    // 描き終わった・コメントが届いたら、目印がまだ見えていれば次へ(IntersectionObserver は変化のときしか知らせないため)
+    deps.commentFeed?.onChange?.(() => { if (sentinelVisible) kickAuto(); });
+    afterVideoGridPaint = () => {
+      lastPaintAt = Date.now();
+      if (sentinelVisible) kickAuto();
+    };
     videoGridMore.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();

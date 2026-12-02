@@ -3136,7 +3136,7 @@ function renderCommentTickerImpl(comments) {
   recordTickerPick(_tickerPickDiag, _picked);
   const latest = /** @type {PopupCommentEntry|null} */ (_picked.entry);
   const placeholder =
-    '<span class="nl-ticker-item nl-ticker-latest">まだ応援コメントがないのだ… 記録ONでたまるよ</span>';
+    `<span class="nl-ticker-item nl-ticker-latest">${document.documentElement.dataset.nlVideoPage === '1' ? 'コメント欄まで下へスクロールしてね' : 'まだ応援コメントがないのだ… 記録ONでたまるよ'}</span>`;
 
   // 0.1.2132: 同じ値の classList.add/innerHTML='' も変化の記録になるので、変わる時だけ書く。
   setClassFlag(scroll, 'is-paused', true); setClassFlag(scroll, 'is-latest-only', true);

@@ -21,11 +21,13 @@ afterEach(() => {
 });
 
 describe('venueToggleClearance', () => {
-  it('Twitch と Kick だけ退避し、YouTube やニコ生では何もしない', () => {
+  it('Twitch・Kick・SHOWROOM を退避し、YouTube やニコ生では何もしない', () => {
     expect(shouldClearVenueToggle('twitch')).toBe(true);
     expect(shouldClearVenueToggle('kick')).toBe(true);
+    expect(shouldClearVenueToggle('showroom')).toBe(true);
     expect(shouldClearVenueToggle('youtube')).toBe(false);
     expect(shouldClearVenueToggle('niconico')).toBe(false);
+    expect(shouldClearVenueToggle('twitcasting')).toBe(false);
     expect(applyVenueToggleClearance(document, 'youtube')).toBe(false);
     expect(document.documentElement.hasAttribute('data-nlsb-platform')).toBe(false);
     expect(document.getElementById(VENUE_TOGGLE_CLEARANCE_STYLE_ID)).toBeNull();
@@ -116,6 +118,29 @@ describe('applyVenueToggleClearance の実測', () => {
     // 900-780+8=128 は下限 132 を下回るので、送信ボタン用の下限を維持する
     expect(measureVenueToggleBottomPx(document, 'kick')).toBe(132);
     expect(document.documentElement.style.getPropertyValue(VENUE_TOGGLE_CLEARANCE_CSS_VAR)).toBe('132px');
+  });
+
+  it('SHOWROOM では右下のギフト・コメント・送信ボタン群より上へ上げる', () => {
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 950 });
+    const btn = document.createElement('button');
+    btn.className = 'active st-activate__button';
+    btn.textContent = 'ギフト';
+    const send = document.createElement('button');
+    send.className = 'st-comment__button';
+    send.textContent = '送信';
+    const rec = document.createElement('button');
+    rec.className = 'comment-recommend-label';
+    rec.textContent = 'こんにちは！';
+    document.body.append(btn, send, rec);
+    stubRect(btn, { top: 863, left: 1308, right: 1385, bottom: 940, width: 77, height: 77 });
+    stubRect(send, { top: 774, left: 1300, right: 1360, bottom: 806, width: 60, height: 32 });
+    stubRect(rec, { top: 733, left: 1180, right: 1300, bottom: 759, width: 120, height: 26 });
+    expect(applyVenueToggleClearance(document, 'showroom')).toBe(true);
+    expect(document.documentElement.getAttribute('data-nlsb-platform')).toBe('showroom');
+    expect(VENUE_TOGGLE_CLEARANCE_CSS).toContain('html[data-nlsb-platform="showroom"] .nlsb-toggle');
+    // 950 - 733 + 8 = 225px（おすすめコメント・送信・ギフトの全てより上）
+    expect(measureVenueToggleBottomPx(document, 'showroom')).toBe(225);
+    expect(document.documentElement.style.getPropertyValue(VENUE_TOGGLE_CLEARANCE_CSS_VAR)).toBe('225px');
   });
 });
 
