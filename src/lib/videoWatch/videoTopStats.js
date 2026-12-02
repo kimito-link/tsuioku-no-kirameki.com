@@ -88,25 +88,50 @@ export function videoTopStatsModel(card) {
   return { recorded, officialComments, views, chips };
 }
 
+/** 記録の札の中の、公式件数つきの一言(新しい行は足さない)
+ * @param {{ recorded: number | null, officialComments: number | null }} m
+ */
+function recordedSubHtml(m) {
+  if (m.officialComments != null && m.recorded != null) {
+    return `${esc(fmt(m.officialComments))} 件中<br>スクロールで増える`;
+  }
+  if (m.officialComments != null) {
+    return `公式 ${esc(fmt(m.officialComments))} 件<br>スクロールで増える`;
+  }
+  return 'スクロールで増える';
+}
+
+/** @param {{ recorded: number | null, officialComments: number | null }} m */
+function recordedProgress(m) {
+  if (m.officialComments == null || m.officialComments <= 0 || m.recorded == null) return '';
+  const pct = Math.max(0, Math.min(100, (m.recorded / m.officialComments) * 100));
+  return (
+    `<div class="nl-video-stat-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${esc(m.officialComments)}" aria-valuenow="${esc(m.recorded)}" aria-label="読み込んだコメント" ` +
+    `style="width:100%;height:4px;margin-top:6px;border-radius:99px;background:rgba(15,30,50,.12);overflow:hidden">` +
+    `<span style="display:block;height:100%;width:${esc(Math.round(pct * 10) / 10)}%;min-width:${m.recorded > 0 ? '6px' : '0'};border-radius:99px;background:#3d6d9a"></span>` +
+    `</div>`
+  );
+}
+
 /**
  * ライブの横の欄の上と同じ形の HTML。カードが無ければ ''。
+ * v0.1.2321: 「記録」が、いま読んだ件数であることと、スクロールで増えることを札の中で分かるようにする。
  * @param {any} card
  * @returns {string}
  */
 export function videoTopStatsHtml(card) {
   const m = videoTopStatsModel(card);
   if (!m) return '';
-  const official = m.officialComments != null
-    ? `<div class="nl-live-stat-sub nl-live-stat-sub--official">公式 ${esc(fmt(m.officialComments))} 件</div>`
-    : '';
+  const official = `<div class="nl-live-stat-sub nl-live-stat-sub--official">${recordedSubHtml(m)}</div>`;
   return (
     `<div class="nl-live-stat-cards" ${VIDEO_TOP_STATS_ATTR}="1" role="group" aria-label="この動画の数字">` +
-    `<div class="nl-live-stat-card nl-live-stat-card--comments" title="この動画のページから、このPCに読み込んだコメントの件数です。下へ読み進めるか「全部読む」で増えます。">` +
+    `<div class="nl-live-stat-card nl-live-stat-card--comments" title="この動画のページから、いま読み込んだコメントの件数です。コメント欄や会場をスクロールすると増えます。">` +
     `<img class="nl-live-stat-icon" src="images/yukkuri-charactore-english/link/link-yukkuri-smile-mouth-open.png" alt="" decoding="async" />` +
     `<div class="nl-live-stat-label">記録</div>` +
     `<div class="nl-live-stat-value${m.recorded == null ? ' is-placeholder' : ''}">${esc(fmt(m.recorded))}</div>` +
-    `<div class="nl-live-stat-unit">コメント</div>` +
+    `<div class="nl-live-stat-unit">件読んだ</div>` +
     official +
+    recordedProgress(m) +
     `</div>` +
     `<div class="nl-live-stat-card nl-live-stat-card--concurrent" title="動画のページが出している公式の再生回数です。">` +
     `<img class="nl-live-stat-icon" src="images/yukkuri-charactore-english/konta/kitsune-yukkuri-smile-mouth-open.png" alt="" decoding="async" />` +

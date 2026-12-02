@@ -131,8 +131,9 @@ export const NICO_VIDEO_VENUE_CSS = `
 .nlsb-nvv__name{display:block;font-size:10px;color:#5b6475;font-weight:700}
 .nlsb-nvv__text{display:block}
 .nlsb-nvv__meta{display:block;font-size:10px;color:#7a8191}
-.nlsb-nvv__more,.nlsb-nvv__legend{margin:6px 0 0;font-size:10px;color:#c9cfda}
-.nlsb-nvv__more button{background:none;border:0;padding:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
+.nlsb-nvv__legend{margin:6px 0 0;font-size:10px;color:#c9cfda}
+.nlsb-nvv__more{margin:8px 0 0}
+.nlsb-nvv__more button{display:block;width:100%;box-sizing:border-box;margin:0;padding:10px 12px;min-height:40px;border:1px solid rgba(255,216,138,.7);border-radius:999px;background:rgba(255,216,138,.18);color:#ffd88a;font:inherit;font-size:13px;font-weight:700;text-decoration:none;cursor:pointer}
 .nlsb-nvv__face-link{display:inline-flex;flex:none}
 .nlsb-nvv__rest>summary{cursor:pointer;margin:6px 0;font-size:12px;opacity:.85}
 .nlsb-related{margin:8px 0}.nlsb-related>summary{cursor:pointer;font-weight:600}

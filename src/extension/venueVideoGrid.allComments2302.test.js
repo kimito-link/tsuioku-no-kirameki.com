@@ -74,7 +74,7 @@ describe('v0.1.2303 動画の会場: 全員を数え、見える分だけ描く(
     await flush();
     expect(t.units()).toHaveLength(150);
     // 全部描いたら、コメントの続きを読むボタンに変わる
-    expect(t.more().textContent).toBe('コメントの続きを読む');
+    expect(t.more().textContent).toBe('続きを読む');
     expect(t.request).not.toHaveBeenCalled();
     t.more().click();
     expect(t.request).toHaveBeenCalledWith('more');
@@ -104,12 +104,15 @@ describe('v0.1.2303 動画の会場: 全員を数え、見える分だけ描く(
     t.grid.sync('video');
     await flush();
     expect(t.feedBar().hidden).toBe(false);
-    expect(t.feedBar().textContent).toContain('全 7,496 件のうち 20 件を読み込みました');
+    expect(t.feedBar().textContent).toContain('20 / 7,496 件 読み込み済み');
+    expect(t.feedBar().querySelector('.nlsb-feed-progress__bar')).toBeTruthy();
+    expect(t.feedBar().querySelector('[data-vgrid-feed="all"]')?.textContent).toBe('全部読む');
     /** @type {HTMLButtonElement} */ (t.feedBar().querySelector('button')).click();
     expect(t.request).toHaveBeenLastCalledWith('all');
     t.cur.feed = { loaded: 240, total: 7496, loading: true, mode: 'all', hasMore: true };
     for (const cb of t.feedListeners) cb();
-    expect(t.feedBar().textContent).toContain('全 7,496 件のうち 240 件を読み込みました（続きを読み込み中）');
+    expect(t.feedBar().textContent).toContain('240 / 7,496 件 読み込み済み');
+    expect(t.feedBar().textContent).toContain('続きを読み込み中');
     /** @type {HTMLButtonElement} */ (t.feedBar().querySelector('button')).click();
     expect(t.request).toHaveBeenLastCalledWith('stop');
   });
@@ -118,10 +121,10 @@ describe('v0.1.2303 動画の会場: 全員を数え、見える分だけ描く(
 describe('videoCommentFeedLine(数は作らない・正直に)', () => {
   it('状態ごとの文とボタン', () => {
     expect(videoCommentFeedLine(null)).toBeNull();
-    expect(videoCommentFeedLine({})).toMatchObject({ text: '', action: 'all', actionLabel: 'コメントを全部読む' });
-    expect(videoCommentFeedLine({ loaded: 20 })).toMatchObject({ text: '20 件を読み込みました', action: 'all' });
-    expect(videoCommentFeedLine({ loaded: 7496, total: 7496, done: true })).toMatchObject({ text: '全 7,496 件のうち 7,496 件を読み込みました。続きはもうありません', action: '' });
-    expect(videoCommentFeedLine({ loaded: 300, total: 7496, error: 'busy' }).text).toContain('混み合っている');
+    expect(videoCommentFeedLine({})).toMatchObject({ text: '', action: 'all', actionLabel: '全部読む' });
+    expect(videoCommentFeedLine({ loaded: 20 })).toMatchObject({ text: '20 件 読み込み済み', action: 'all' });
+    expect(videoCommentFeedLine({ loaded: 7496, total: 7496, done: true })).toMatchObject({ text: '7,496 / 7,496 件 読み込み済み', status: '続きはもうありません', action: '' });
+    expect(videoCommentFeedLine({ loaded: 300, total: 7496, error: 'busy' }).status).toContain('混み合っている');
     expect(videoCommentFeedLine({ loaded: 300, total: 7496, error: 'failed' })).toMatchObject({ action: 'all', actionLabel: 'もう一度読む' });
     expect(videoCommentFeedLine({ loaded: 20000, total: 90000, full: true }).action).toBe('');
     expect(videoCommentFeedLine({ loaded: 40, loading: true, mode: 'more' })).toMatchObject({ action: '', busy: true });

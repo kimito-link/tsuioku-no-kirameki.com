@@ -23,19 +23,19 @@ describe('v0.1.2308 横の欄: 全部読む・続きを読む・件数は同じ�
   it('まだ何も無いときは全部読むと続きを読むの両方', () => {
     const html = ytVideoWatchCardInnerHtml(buildYtVideoWatchCardModel({ videoId: 'abcdefghijk' }));
     expect(html).toContain('data-yt-feed="all"');
-    expect(html).toContain('コメントを全部読む');
+    expect(html).toContain('全部読む');
     expect(html).toContain('data-yt-feed="more"');
-    expect(html).toContain('コメントの続きを読む');
+    expect(html).toContain('続きを読む');
   });
 
   it('件数の文は会場と同じ videoCommentFeedLine', () => {
     const state = { loaded: 40, total: 491, hasMore: true };
     const model = buildYtVideoWatchCardModel({ videoId: 'abcdefghijk', commentFeed: state });
     expect(model.feedText).toBe(videoCommentFeedLine(state).text);
-    expect(model.feedText).toBe('全 491 件のうち 40 件を読み込みました');
+    expect(model.feedText).toBe('40 / 491 件 読み込み済み');
     const html = ytVideoWatchCardInnerHtml(model);
-    expect(html).toContain('全 491 件のうち 40 件を読み込みました');
-    expect(html).toContain('コメントの続きを読む');
+    expect(html).toContain('40 / 491 件 読み込み済み');
+    expect(html).toContain('続きを読む');
   });
 
   it('全部読んでいるあいだは止めるだけで、続きを読むは出さない', () => {
@@ -43,13 +43,13 @@ describe('v0.1.2308 横の欄: 全部読む・続きを読む・件数は同じ�
     expect(videoCommentFeedMore(state)).toBeNull();
     const html = ytVideoWatchCardInnerHtml(buildYtVideoWatchCardModel({ videoId: 'abcdefghijk', commentFeed: state }));
     expect(html).toContain('止める');
-    expect(html).not.toContain('コメントの続きを読む');
+    expect(html).not.toContain('続きを読む');
   });
 
   it('上の階の続きが無いと分かったあとは続きを読むを出さない', () => {
     expect(videoCommentFeedMore({ loaded: 20, hasMore: false, done: false })).toBeNull();
     expect(videoCommentFeedMore({ loaded: 0, hasMore: false })).toMatchObject({ action: 'more' });
-    expect(videoCommentFeedMore({})).toMatchObject({ label: 'コメントの続きを読む' });
+    expect(videoCommentFeedMore({})).toMatchObject({ label: '続きを読む' });
   });
 });
 
