@@ -30,7 +30,9 @@ export function ytVenueStandaloneOptions(lv) {
     getVideoBoard: async () => {
       const bag = await chrome.storage.local.get([...VIDEO_WATCH_CARD_KEYS]); // v0.1.2322: ニコ動のカードも
       // v0.1.2329: 81 人目からは記録の箱にある(横の欄と同じ箱から戻す・80 人で止めない)
-      const board = await hydrate(videoCardWrapForPseudoLv(VIDEO_WATCH_CARD_KEYS.map((k) => bag?.[k]), want), videoBoardFromWatchCard);
+      let wrap = videoCardWrapForPseudoLv(VIDEO_WATCH_CARD_KEYS.map((k) => bag?.[k]), want);
+      if (!wrap) { try { const res = await chrome.runtime.sendMessage({ type: 'YT_READ_VIDEO_RECORDED_CARD', key: `vrec:${want}` }); if (res?.ok) wrap = videoCardWrapForPseudoLv([res.wrap], want); } catch { /* 前の席を残す */ } }
+      const board = await hydrate(wrap, videoBoardFromWatchCard);
       if (board) lastBoard = board;
       return board || lastBoard;
     },

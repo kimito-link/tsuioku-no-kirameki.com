@@ -70,6 +70,7 @@ export function videoCommentRowsForStore(comments, opts = {}) {
     const handle = String(c.handle || '').trim();
     out.push({
       pk,
+      replayTimeText: String(c.replayTimeText || ''),
       id: cid || pk,
       videoId: vid,
       text: text.slice(0, 600),

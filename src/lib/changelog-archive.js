@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2312',
+    date: '2026-12-01',
+    summary: '内部の確認テストを追加（見た目の変化なし）',
+    items: Object.freeze([
+      '確認のためのテストを足しました。画面の見た目や動きは変わっていません。',
+      '新しい許可や通信は使いません。新しく保存するものもありません。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2311',
     date: '2026-12-01',
     summary: 'ショートの再生・コメント数と、Twitchの会場ボタンの被りを直す',

@@ -1,3 +1,4 @@
+import { storeVideoRecordedCard, readVideoRecordedCard } from './videoRecordedCardStore.js';
 // background-entry.js — YouTube Live コメントの IndexedDB 全件記録・配信要約・Offscreen 読み上げ管理 Service Worker
 /* global chrome, setTimeout, clearTimeout */
 
@@ -1301,7 +1302,7 @@ try {
     if (area !== 'local') return;
     for (const k of [KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_VIDEO_WATCH_CARD]) {
       const wrap = changes?.[k]?.newValue;
-      if (!wrap) continue;
+      if (!wrap || wrap.card?.recordKey) continue;
       const got = videoArchiveFromCardWrap(wrap, { nowMs: Date.now() });
       if (got) void queueVideoCommentArchive(got.key, got.rows);
     }
@@ -1318,6 +1319,18 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     ensureSummaryMem()
       .then((summaries) => sendResponse({ ok: true, summaries }))
       .catch(() => sendResponse({ ok: false, summaries: {} }));
+    return true;
+  }
+
+  if (message.type === 'YT_READ_VIDEO_RECORDED_CARD') {
+    if (!sender || sender.id !== chrome.runtime.id) return false;
+    readVideoRecordedCard(String(message.key || '')).then(wrap => sendResponse({ ok: true, wrap })).catch(() => sendResponse({ ok: false }));
+    return true;
+  }
+
+  if (message.type === 'YT_STORE_VIDEO_WATCH_CARD') {
+    if (!sender || sender.id !== chrome.runtime.id) return false;
+    storeVideoRecordedCard(message, sender).then(result => sendResponse({ ok: true, ...result })).catch(() => sendResponse({ ok: false }));
     return true;
   }
 
