@@ -20,6 +20,12 @@ export const COMMENT_TOPICS_MIN_SHOW = 2;
 export const COMMENT_TOPICS_MIN_COMMENTS = 4;
 export const COMMENT_TOPICS_MIN_PEOPLE = 2;
 export const COMMENT_TOPICS_MAX_WORD_LEN = 12;
+/** 本文→語、語→除外か、の記憶の上限（超えたら作り直す）。 */
+export const COMMENT_TOPICS_TOKEN_MEMO_MAX = 4000;
+/** @type {Map<string, readonly string[]>} */
+const _tokenMemo = new Map();
+/** @type {Map<string, boolean>} */
+const _blockedMemo = new Map();
 
 export const COMMENT_TOPICS_EMPTY_TITLE = 'まだ話題が見えません';
 export const COMMENT_TOPICS_EMPTY_WHY = 'コメントが増えると、よく出る言葉がここに並びます。';
@@ -78,6 +84,17 @@ function isReactionOnly(w) {
  * @returns {boolean}
  */
 export function isBlockedTopicWord(w) {
+  const k = str(w);
+  const hit = _blockedMemo.get(k);
+  if (hit !== undefined) return hit;
+  const r = isBlockedTopicWordUncached(k);
+  if (_blockedMemo.size >= COMMENT_TOPICS_TOKEN_MEMO_MAX * 2) _blockedMemo.clear();
+  _blockedMemo.set(k, r);
+  return r;
+}
+
+/** @param {string} w */
+function isBlockedTopicWordUncached(w) {
   const f = fold(w);
   if (!f) return true;
   if (f.length < 2 || f.length > COMMENT_TOPICS_MAX_WORD_LEN) return true;
@@ -155,10 +172,14 @@ function nameExcludes(name) {
 
 /**
  * @param {string} text
- * @returns {string[]}
+ * @returns {readonly string[]} 記憶を共有するので凍結済み（書き換えない）
  */
 export function tokensForTopic(text) {
-  const src = str(text).normalize('NFKC');
+  const raw = str(text);
+  // 同じ本文は毎秒くり返し分かち書きしない(動画は毎秒呼ばれる)。結果は本文だけで決まる。
+  const hit = _tokenMemo.get(raw);
+  if (hit) return hit;
+  const src = raw.normalize('NFKC');
   if (!src.trim()) return [];
   /** @type {Set<string>} */
   const set = new Set();
@@ -169,8 +190,12 @@ export function tokensForTopic(text) {
   } catch {
     // Segmenter が無くても、上の2つで足りる
   }
-  return [...set].filter(Boolean);
+  const out = Object.freeze([...set].filter(Boolean));
+  if (_tokenMemo.size >= COMMENT_TOPICS_TOKEN_MEMO_MAX) _tokenMemo.clear();
+  _tokenMemo.set(raw, out);
+  return out;
 }
+
 
 /**
  * @param {import('./atmosphereBalance.js').AtmosphereComment[]} comments
@@ -444,7 +469,8 @@ export function extractCommentTopics(source, opts = {}) {
   const used = withTextAll.slice(start);
   const loaded = used.length;
 
-  const cacheKey = `${maxTexts}|${opts.playbackVposMs || ''}|${used.map((c) => `${c.userId}\t${c.text}`).join('\n')}`;
+  // 再生位置は毎秒変わるので鍵に入れない。窓で選んだ本文(used)が同じなら結果も同じ。シークで本文が変われば鍵も変わる。
+  const cacheKey = `${maxTexts}|${usedPlaybackWindow ? 'w' : ''}|${rows.length}|${used.map((c) => `${c.userId}\t${c.name}\t${c.text}`).join('\n')}`;
   if (_topicCache && _topicCacheSig === cacheKey) return _topicCache;
 
   /** @type {Set<string>} */
