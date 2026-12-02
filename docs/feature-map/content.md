@@ -24,6 +24,7 @@ graph LR
   n_content --> n_src_extension_orphanTabAutoReloadHost_js["extension/orphanTabAutoReloadHost.js"]
   n_content --> n_src_extension_story_laneContentLod_js["extension/story/laneContentLod.js"]:::shared
   n_content --> n_src_extension_story_renderStoryUserLaneDom_js["extension/story/renderStoryUserLaneDom.js"]:::shared
+  n_content --> n_src_extension_story_virtualFaceLaneDom_js["extension/story/virtualFaceLaneDom.js"]:::shared
   n_content --> n_src_extension_venueBar_js["extension/venueBar.js"]:::shared
   n_content --> n_src_extension_venueBubblePlacer_js["extension/venueBubblePlacer.js"]:::shared
   n_content --> n_src_extension_venuePickupDrag_js["extension/venuePickupDrag.js"]:::shared
@@ -52,8 +53,7 @@ graph LR
   n_content --> n_src_lib_avatarUrlCompare_js["lib/avatarUrlCompare.js"]:::shared
   n_content --> n_src_lib_backfillCapturedAt_js["lib/backfillCapturedAt.js"]:::shared
   n_content --> n_src_lib_backfillFlushThreshold_js["lib/backfillFlushThreshold.js"]
-  n_content --> n_src_lib_backfillHeartbeat_js["lib/backfillHeartbeat.js"]
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 432 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 441 ファイル省略（全件は storage-bus.md / metafile 参照）。

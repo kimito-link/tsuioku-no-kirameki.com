@@ -8,11 +8,12 @@
 import { KEY_VOD_VIDEO_WATCH_CARD } from '../lib/storageKeys.js';
 import { isVodVideoWatchUrl, vodWatchPageFromUrl, venueVideoPageFromUrl } from '../lib/videoWatch/vodWatchUrl.js';
 import { readVodWatchDom, countTwitchVodPageSignals } from '../lib/videoWatch/vodCommentsFromDom.js';
-import { buildVodVideoWatchCardModel } from '../lib/videoWatch/videoWatchCard.js';
+import { buildVodVideoWatchCardModel, vodCommentsInPageOrder } from '../lib/videoWatch/videoWatchCard.js';
 import { videoIdentityFromUrl } from '../lib/videoWatch/videoIdentity.js';
 import { vodLiveIconsKeyForPlatform, fillVodAvatarsFromLiveIcons } from '../lib/videoWatch/twVodLiveIcons.js';
 import { createTwVodIconLookup, TW_LIVE_ICONS_KEY } from '../lib/twitch/twUsersIconLookup.js';
-import { compactVideoWatchCardForStorage } from '../lib/videoWatch/videoWatchCardStorage.js';
+import { videoCommentRowsForStore } from '../lib/videoWatch/videoCommentRows.js';
+import { videoRecordedCommentId } from '../lib/videoWatch/videoRecordedCard.js';
 
 /** 横の欄(viewerBehaviorBoardPaint.js)が既存の見回りで送る「読み直して」の合図 */
 const VIDEO_WATCH_REREAD_MESSAGE = 'NLS_VIDEO_WATCH_REREAD';
@@ -105,16 +106,16 @@ function refresh() {
   // v0.1.2263: 読めた本文の数と先頭の人も見る(本文が後から描かれたときにカードを書き直す)
   const textN = read.authors.reduce((n, a) => n + (Array.isArray(/** @type {any} */ (a).comments) ? /** @type {any} */ (a).comments.length : 0), 0);
   const ps = read.pageSignals;
-  const sig = `${ps ? `${ps.faces}/${ps.texts}/${ps.replies}:` : ''}${key}:${card ? (card.videoAuthorCount || 0) : 0}:${card?.title || ''}:${card?.viewCountText || ''}:${tw ? tw.filled : 0}:${textN}:${read.authors[0]?.id || ''}`;
+  const observed = videoCommentRowsForStore(vodCommentsInPageOrder(read.authors), { videoId: key, platform: page.platform, cap: Number.MAX_SAFE_INTEGER }).map(r => ({ ...r, id: videoRecordedCommentId({ author: r.channelId, time: r.replayTimeText, text: r.text, officialId: r.id }) }));
+  const sig = `${observed.map(r => r.id).join(',')}:${ps ? `${ps.faces}/${ps.texts}/${ps.replies}:` : ''}${key}:${card ? (card.videoAuthorCount || 0) : 0}:${card?.title || ''}:${card?.viewCountText || ''}:${tw ? tw.filled : 0}:${textN}:${read.authors[0]?.id || ''}`;
   if (sig === lastSig) return;
   lastSig = sig;
   const pageSignals = page.platform === 'twitch' ? countTwitchVodPageSignals(document) : read.pageSignals;
   try {
-    void chrome.storage.local.set({
-      [KEY_VOD_VIDEO_WATCH_CARD]: { videoId: key, at: Date.now(), card: compactVideoWatchCardForStorage(card), ...(pageSignals ? { pageSignals } : {}) },
-    });
+    void chrome.runtime.sendMessage({ type: 'YT_STORE_VIDEO_WATCH_CARD', wrap: { videoId: key, at: Date.now(), card, ...(pageSignals ? { pageSignals } : {}) }, rows: observed }).then(res => { if (!res?.ok && lastSig === sig) lastSig = ''; }, () => { if (lastSig === sig) lastSig = ''; });
   } catch {
-    /* 横の欄が読めなくても会場は隠す */
+    if (lastSig === sig) lastSig = '';
+    /* 保存失敗では既存カードを残し、次の走査で再試行する */
   }
 }
 

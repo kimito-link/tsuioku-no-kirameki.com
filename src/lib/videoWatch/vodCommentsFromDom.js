@@ -1,3 +1,4 @@
+import { videoRecordedCommentId } from './videoRecordedCard.js';
 /**
  * 【層】L0 判定層(純粋関数・I/O禁止)
  * 【この箱に入るもの】通常動画ページの DOM / JSON-LD / 既に載っている script から、題とコメント投稿者を読むこと
@@ -152,11 +153,12 @@ function mergeAuthors(rows) {
     const cur = byId.get(id);
     const at = Number(row.postedAtMs) > 0 ? Math.floor(Number(row.postedAtMs)) : 0;
     const seq = Number.isFinite(Number(row.seq)) ? Number(row.seq) : -1;
-    const body = text(row.text).slice(0, 600);
+    const fullBody = text(row.text);
+    const body = fullBody.slice(0, 600);
     const replyToName = text(row.replyToName || row.replyToAuthor || row.replyTo).slice(0, 80);
     const cid = String(row.commentId || '').trim();
     const comment = body ? {
-      id: cid ? `${id}#c${cid}` : `${id}#${seq}`,
+      id: cid ? `${id}#c${cid}` : videoRecordedCommentId({ author: id, time: text(row.timeText) || (at > 0 ? String(at) : ''), text: fullBody }),
       text: body,
       timeText: text(row.timeText).slice(0, 20),
       ...(replyToName ? { replyToName } : {}),
@@ -187,7 +189,7 @@ function mergeAuthors(rows) {
     if (seq > cur.seq) cur.seq = seq;
     if (off > cur.off) cur.off = off;
     // 新しい順(DOM の下ほど新しいので先頭に足す)
-    if (comment) cur.comments = [comment, ...(cur.comments || [])].slice(0, 8);
+    if (comment) cur.comments = [comment, ...(cur.comments || [])];
     if (at >= cur.postedAtMs) {
       cur.postedAtMs = at;
       if (row.name) cur.name = text(row.name).slice(0, 80);
@@ -412,9 +414,9 @@ function twitchVodExplicitReplyFromEl(el) {
 /**
  * 1行の材料を Muse の正規化に渡す。
  * @param {Element} el
- * @param {number} seq
+ * @param {number} _seq
  */
-function twitchVodRawFromEl(el, seq) {
+function twitchVodRawFromEl(el, _seq) {
   const userEl = el.querySelector('.chat-author__display-name, [data-a-target="chat-message-username"]');
   const login = String(userEl?.getAttribute?.('data-a-user') || '').trim();
   const name = text(userEl?.textContent);
@@ -423,7 +425,7 @@ function twitchVodRawFromEl(el, seq) {
   const hints = twitchVodSupportHintsFromText(body);
   const replyToAuthor = twitchVodExplicitReplyFromEl(el);
   return {
-    id: `${login || name || 'anon'}#${seq}`,
+    id: videoRecordedCommentId({ author: login || name || 'anon', time: timeText, text: body, officialId: el.getAttribute('data-message-id') || '' }),
     author: name || login,
     authorLogin: login,
     text: body,

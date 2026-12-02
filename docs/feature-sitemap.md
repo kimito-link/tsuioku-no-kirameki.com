@@ -132,10 +132,11 @@
   - `src/lib/monotonicCommentCount.js`
 - **storage キー定義** — chrome.storage のキー名の正本(nls_comments_<lv> 等)
   - `src/lib/storageKeys.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 82</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 85</summary>
 
 - `extension-youtube/sidepanel.js` — ニコ生版 popup-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/src/pfEmoteStore.js` — Twitch/Kick の視聴ページ(content)で見た絵文字の「名前 → 画像」を storage に覚える。
+- `extension-youtube/src/videoRecordedCardStore.js` — 録画・動画共通の永続記録ホスト。既存IDBに動画別で足す。ライブ・上限付きvc控えとは別の名前空間。
 - `extension-youtube/src/ytIdbStore.js` — YouTube Live コメントを配信(videoId)ごとに全件 IndexedDB へ記録・差分取得するストア
 - `extension-youtube/src/ytVideoCommentArchive.js` — 動画・録画のコメントを、マーケHTML のために記録の箱(ライブと同じ yt_kirameki_db)へ控える・読む(v0.1.2310)。
 - `scripts/dump-panel-state.mjs` — 実機の chrome.storage.local を吸い出して
@@ -206,7 +207,9 @@
 - `src/lib/userCommentProfileMerge.js` — 横の欄(popup)の描き直しごとに、記録の行から名前・顔の控えを学び、行を補い、控えを刈る1回分。
 - `src/lib/userProfileLinkHtml.js` — 応援コメントの各種 HTML 出力（マーケティング HTML・HTML 保存レポート等）で、
 - `src/lib/userRooms.js` — 保存済みコメントを「ユーザー＝ルーム」に集計（純関数）
+- `src/lib/videoWatch/readSavedVideoCard.js` — 動画別の保存済みカードを読む。共有の最新カードが別タブの動画でも件数を混ぜない。
 - `src/lib/videoWatch/videoCommentDetail.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/videoWatch/videoRecordedCard.js` — 動画・録画共通の累積記録。DOM の位置・表示人数上限を記録の身元や件数にしない。I/Oなし。
 - `src/lib/youtube/fixtures/ytNextComments2026-11-30.js` — 2026-11-30 PC 実測(REOL ヒビカセ・ログインなし)の /youtubei/v1/next 応答を、記録用の値を消して縮めたもの。
 - `src/lib/youtube/ytChunkedRead.js` — 配信の記録を「少しずつ」読む(v0.1.1977)。
 - `src/lib/youtube/ytCrossVideoDuplicates.js` — 別の配信の記録に紛れ込んだコメントを見分ける純関数(片付け用)。
@@ -370,7 +373,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 344</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 345</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -692,6 +695,7 @@
 - `src/lib/venueYukkuriNamedCensus.js` — 「名前ありゆっくり顔」実害確定計器(診断先行アプローチ)。
 - `src/lib/verifiedAvatarRegistry.js` — 「推測URLだが**実際に画像が出た**」を覚えて、次から本物として扱う純関数群。
 - `src/lib/videoVenueGrid.js` — 会場モードの「動画のページ」だけに出す、席+吹き出しの並び(純関数・DOM なし・通信なし)。
+- `src/lib/videoWatch/videoBoardArchiveHydrate.js` — 会場(視聴ページの中・別窓)の動画の席を、横の欄と同じ記録の箱から戻す。
 - `src/lib/videoWatch/videoCommentFeedBar.js` — 動画のコメントを「全部読む」ときの1行(会場・横の欄で同じ文)。純関数。
 - `src/lib/videoWatch/videoVenueKind.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/viewerCelebrationMatch.js` — 視聴者本人のギフト／広告システムコメント判定（ニコ生の表記揺れに耐える）。
@@ -932,8 +936,9 @@
 - **影響範囲ゲート(規律を自動化)** — 星野ロミ式「規律を自動ゲートに」。diff から影響大(複数機能波及)の変更ファイルを検出し波及先機能を列挙。警告のみ(摩擦ゼロ)・--strict で exit1。AGENTS.md §10 のルールを diff 発火に
   - `scripts/impact-check.mjs`
   - `docs/feature-map/impact-map.json`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 96</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 97</summary>
 
+- `app/changelog-web-stub.js` — 純Web版 応援ライブビュー(app/dist/live-view.js)用の changelog 差し替え。
 - `extension/status-guard.js` — 状態速報ページ(status.html)の「何があっても開く」保険。
 - `mobile/scripts/verify-android-signing-config.mjs` — Android「未署名 AAB 出荷事故」防止ゲート。
 - `mobile/scripts/verify-android-splash-not-default.mjs` — Android スプラッシュ「Capacitor デフォルト出荷事故」防止ゲート（直接証拠方式）。
@@ -1730,13 +1735,13 @@
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
 ### 💾 記録件数 (7版)
+- `v0.1.2330` 2026-12-02 — 録画の記録件数が途中で減らないように修正
 - `v0.1.2323` 2026-12-01 — いまの話題を横の欄と会場の先頭に出す
 - `v0.1.2321` 2026-12-01 — 動画の「記録」と読み込みを分かりやすく、続きを押しやすくする
 - `v0.1.2320` 2026-12-01 — 横の欄の顔を、ライブのようにたくさん並べても固まりにくくする
 - `v0.1.2319` 2026-12-01 — 動画の横の欄の「記録」を、読み込んだコメントの件数で出す
 - `v0.1.2314` 2026-12-01 — 動画の横の欄の上に、記録と再生数をライブと同じ形で出す
 - `v0.1.2311` 2026-12-01 — ショートの再生・コメント数と、Twitchの会場ボタンの被りを直す
-- `v0.1.2308` 2026-11-30 — 会場と横の欄のちらつきを減らし、数字と色を早く出す
 
 ### 📥 コメント取得 (1版)
 - `v0.1.2318` 2026-12-01 — 場の空気の帯を数字のすぐ下に出し、記録したコメントから数える
@@ -1746,6 +1751,8 @@
 - `v0.1.2317` 2026-12-01 — スクショを全サービスで使えるように・横の欄は上から開く
 
 ### 🏟 会場・席 (15版)
+- `v0.1.2330` 2026-12-02 — 録画の記録件数が途中で減らないように修正
+- `v0.1.2329` 2026-12-02 — 動画の会場を、ボタンを押さずにスクロールだけで最後まで見られるように
 - `v0.1.2328` 2026-12-02 — 見ているタブの診断の書き込みを間引いて、視聴ページを軽くする
 - `v0.1.2326` 2026-12-02 — いまの話題を出すときの計算を、同じコメントなら使い回して軽くする
 - `v0.1.2325` 2026-12-02 — ニコニコ動画などの横の欄と会場を、さらに軽くする
@@ -1759,8 +1766,6 @@
 - `v0.1.2316` 2026-12-01 — ライブ配信の横の欄に、場の空気の帯を出す
 - `v0.1.2313` 2026-12-01 — 動画・録画のマーケHTMLに、読み込んだコメントを全部入れる
 - `v0.1.2311` 2026-12-01 — ショートの再生・コメント数と、Twitchの会場ボタンの被りを直す
-- `v0.1.2309` 2026-11-30 — 横の欄でもコメントを全部読み、顔からアカウントへ
-- `v0.1.2308` 2026-11-30 — 会場と横の欄のちらつきを減らし、数字と色を早く出す
 
 ### 🎁 ギフト (2版)
 - `v0.1.2318` 2026-12-01 — 場の空気の帯を数字のすぐ下に出し、記録したコメントから数える
@@ -1773,11 +1778,11 @@
 - `v0.1.2328` 2026-12-02 — 見ているタブの診断の書き込みを間引いて、視聴ページを軽くする
 
 ### ⚡ 描画・性能 (5版)
+- `v0.1.2329` 2026-12-02 — 動画の会場を、ボタンを押さずにスクロールだけで最後まで見られるように
 - `v0.1.2323` 2026-12-01 — いまの話題を横の欄と会場の先頭に出す
 - `v0.1.2321` 2026-12-01 — 動画の「記録」と読み込みを分かりやすく、続きを押しやすくする
 - `v0.1.2320` 2026-12-01 — 横の欄の顔を、ライブのようにたくさん並べても固まりにくくする
 - `v0.1.2317` 2026-12-01 — スクショを全サービスで使えるように・横の欄は上から開く
-- `v0.1.2309` 2026-11-30 — 横の欄でもコメントを全部読み、顔からアカウントへ
 
 ### その他 (3版)
 - `v0.1.2327` 2026-12-02 — ニコニコ動画の動画ページで、空振りの見回りを止めて軽くする

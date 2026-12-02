@@ -32,6 +32,8 @@ export const YT_MERGED_PAGES = Object.freeze({
 
 /** 別の拡張だったときに YouTube 版の裏方が答えていた頼み(ニコ生版と同じ受け口の写し) */
 const PASS_MESSAGE_TYPES = new Set([
+  'YT_STORE_VIDEO_WATCH_CARD',
+  'YT_READ_VIDEO_RECORDED_CARD',
   'NLS_VOICE_ENGINE_ACTIVITY',
   'NLS_VOICE_ENGINE_QUIET',
   'NLS_VOICE_READER_CLAIM',

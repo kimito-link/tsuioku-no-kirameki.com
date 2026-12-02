@@ -80,7 +80,7 @@ export function buildVodVideoWatchCardModel(input) {
     viewerReplies: a?.viewerReplies,
     replies: a?.replies,
     // v0.1.2263: 再生チャットで読めた本文(タップで「何を書いたか」)。読めなければ無い
-    ...(Array.isArray(a?.comments) && a.comments.length ? { comments: a.comments } : {}),
+    ...(Array.isArray(a?.comments) && a.comments.length ? { comments: a.comments.slice(0, 8) } : {}),
   })), src.videoComments);
   const behavior = buildViewerBehaviorBoard({
     visiblePeople,
@@ -142,6 +142,7 @@ export function vodCommentsInPageOrder(authors) {
       out.push({
         commentId: String(c?.id || ''),
         text,
+        replayTimeText: String(c?.timeText || ''),
         channelId: id,
         name: String(a?.name || '').trim(),
         avatarUrl: String(a?.avatarUrl || '').trim(),

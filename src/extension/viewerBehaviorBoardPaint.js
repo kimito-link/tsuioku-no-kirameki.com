@@ -1,3 +1,4 @@
+import { readSavedVideoCard } from '../lib/videoWatch/readSavedVideoCard.js';
 /**
  * 視聴者の行動ボードを、既にある storage の変化だけを見て塗る。
  * 新しいタイマー・Observer・通信は使わない。会場の数字は触らない。
@@ -404,8 +405,13 @@ export function installViewerBehaviorBoardFromStorage(opts) {
       }
       // v0.1.2263: YouTube はページ側が決めた種別(まとめの contentKind)も読む。カードを塗れたかどうかと切り離す
       const ytSumKey = pageTabService === 'youtube' && pageTabKey ? summaryStorageKey(pageTabKey) : '';
-      void storage.local.get([KEY_VIEWER_BEHAVIOR_BOARD, KEY_YT_VIDEO_WATCH_CARD, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_LAST_WATCH_URL, ...(ytSumKey ? [ytSumKey] : [])]).then((/** @type {any} */ bag) => {
+      void storage.local.get([KEY_VIEWER_BEHAVIOR_BOARD, KEY_YT_VIDEO_WATCH_CARD, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_LAST_WATCH_URL, ...(ytSumKey ? [ytSumKey] : [])]).then(async (/** @type {any} */ bag) => {
         if (sequence !== refreshSequence) return;
+        if (pageTabKey && pageTabService !== 'youtube' && pageTabService !== 'niconico' && bag?.[KEY_VOD_VIDEO_WATCH_CARD]?.videoId !== pageTabKey) {
+          const saved = await readSavedVideoCard(pageTabKey, pageTabService, typeof chrome !== 'undefined' ? chrome.runtime : null) || (pageCardWrap?.videoId === pageTabKey ? pageCardWrap : null);
+          if (sequence !== refreshSequence) return;
+          if (saved) bag[KEY_VOD_VIDEO_WATCH_CARD] = saved;
+        }
         try {
           if (opts.skipIfVideoCardId && doc.getElementById(opts.skipIfVideoCardId)) {
             paintViewerBehaviorBoardEl({ document: doc, hide: true });
