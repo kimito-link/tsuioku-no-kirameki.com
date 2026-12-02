@@ -36,7 +36,7 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     summary: '内部テストを強化しました',
     platforms: Object.freeze(['all']),
     items: Object.freeze([
-      '記録・件数・時刻・URL判定まわりで、境界値や未取得、不正な入力、大きな値を使った自動テストを追加しました。',
+      '境界値や空の値、不正な入力、大きな値を使った自動テストを追加しました。',
     ]),
   }),
   Object.freeze({

@@ -1220,7 +1220,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (2947)
+- 📁 **src/** (2954)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1594,7 +1594,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2598)
+  - 📁 **lib/** (2605)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2400,6 +2400,7 @@
     - `commentTopicsCache2326.test.js`
     - `commentVelocityTimeline.js` — コメントの時系列粒度集計と「笑い密度（L4 笑いの瞬間検出）」を純粋関数で計算する。
     - `commentVelocityTimeline.test.js`
+    - `commentVelocityWindow.extra.test.js`
     - `commentVelocityWindow.js` — 直近ウィンドウ内のコメント件数と「件/分」換算（純関数）
     - `commentVelocityWindow.test.js`
     - `commentWriteModeDiag.js` — コメント記録の「書き込みモード」を1行に要約する純関数。
@@ -2602,6 +2603,7 @@
     - `formatGiftSubAppHistory.js` — v0.1.198: gift sub-app DOM 由来の history / totalCounts を popup 表示用に
     - `formatGiftSubAppHistory.test.js`
     - `formatNumberJaCached.test.js`
+    - `formatOfficialStreamAgeMinutes.extra.test.js`
     - `formatOfficialStreamAgeMinutes.js` — 視聴ページ由来の「放送開始からの経過（分）」を短い日本語にする。
     - `formatOfficialStreamAgeMinutes.test.js`
     - `forwardReactivation.js` — v0.1.765「最終系(a): 入口が死んだ時だけ forward crawl を起動して再接続」の判定(純ロジック)。
@@ -2830,6 +2832,7 @@
     - `kokenGiftHistoryApi.js` — koken 公式「ギフト履歴（個別イベント）」無認証 JSON API の URL 組立 & 正規化（純関数）。
     - `kokenGiftHistoryApi.test.js`
     - `kokenGiftHistoryFetchClient.js` — popup / content から service-worker 経由で koken ギフト履歴 API を叩く薄いクライアント。
+    - `kpiValueSplit.extra.test.js`
     - `kpiValueSplit.js` — マーケHTMLの KPI カード(v0.1.2315)。
     - `laneAggregatesMemo.js` — 応援マスの元(人ごとの集計)を、同じ記録に対して何度も数え直さないための控え(v0.1.2007)。
     - `laneAggregatesMemo.test.js`
@@ -2928,6 +2931,7 @@
     - `lightSupplyOverwriteGuard.js` — 軽い供給(summary+tail)が完全描画を上書きするのを止める判定(純関数)。
     - `lightSupplyOverwriteGuard.test.js`
     - `lightSupplyRecheckAfterAwait.wiring.test.js`
+    - `likeText.extra.test.js`
     - `likeText.js` — コメントの「高評価」の表示(「4」「1.2万」「1.5K」など)を数にする(純関数・通信なし)。
     - `likeText.test.js`
     - `liveAudienceDom.js` — watch ページ DOM から「同時接続（ページ表示）」に近い視聴者数を読む（純関数・ベストエフォート）
@@ -3004,6 +3008,7 @@
     - `loadLastBroadcastSummary.test.js`
     - `longTaskTracker.js` — メインスレッドを長時間ブロックした「Long Task」を有界に記録する純関数群。
     - `longTaskTracker.test.js`
+    - `lpChangelogLink.extra.test.js`
     - `lpChangelogLink.js` — 拡張の版番号から、紹介ページの「その版の説明」への URL を作る（純関数）。
     - `lpChangelogLink.test.js`
     - `lpChangelogPage.js` — 紹介ページの「更新履歴（全版）」HTML を作る（純関数・副作用なし）。
@@ -3138,6 +3143,7 @@
     - `ndgrViewBasePick.test.js`
     - `networkErrorProbe.js` — v0.1.201: 拡張の network 層異常を診断 JSON 用に集約する純関数。
     - `networkErrorProbe.test.js`
+    - `newVsRepeatBasis.extra.test.js`
     - `newVsRepeatBasis.js` — マーケレポートの「新規 vs 常連」を出してよいか判定する純関数(2026-10-20)。
     - `newVsRepeatBasis.test.js`
     - `nicoAnonymousDisplay.js` — ニコ生の匿名ユーザーID（a: で始まる内部ID）向けの表示補完。
@@ -3650,6 +3656,7 @@
     - `statusReadPolicy.wiring.test.js`
     - `statusRefreshBackoff.js` — v0.1.1010: 状態速報(status.html)の自動更新を「直近 refresh の所要に比例して間引く」純関数。
     - `statusRefreshBackoff.test.js`
+    - `statusRefreshInterval.extra.test.js`
     - `statusRefreshInterval.js` — 状態画面(status.html)の自動更新の間隔を決める(純関数)。v0.1.1698
     - `statusRefreshInterval.test.js`
     - `statusShareFormDraft.wiring.test.js`
