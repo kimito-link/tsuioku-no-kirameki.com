@@ -92,7 +92,7 @@ import {
   recordCommentSubmitTotal } from '../lib/commentSubmitProfiling.js';
 import { commentPostErrorWarrantsFrameDiscovery } from '../lib/commentPostRetriable.js';
 import { orderRankedRooms } from '../lib/rankedRoomsOrder.js';
-import { pickCountToShow } from '../lib/pickCountToShow.js';
+import { pickCountToShow, recordedCountPaintValue } from '../lib/pickCountToShow.js';
 import { setOverlayShown } from '../lib/overlayShown.js';
 import { noteRankOrder } from '../lib/rankOrderMeterBoot.js';
 import { pickCommentsForExport } from '../lib/pickCommentsForExport.js';
@@ -14762,7 +14762,7 @@ async function resizePopupWindowForState(input) {
  *
  * @returns {Promise<void>}
  */
-async function applyLastBroadcastReviewToEmptyState() {
+async function applyLastBroadcastReviewToEmptyState(reviewGeneration = watchPopupRefreshGeneration) { if (reviewGeneration !== watchPopupRefreshGeneration) return;
   const root = document.documentElement;
   const indicator = $('lastBroadcastIndicator');
   const indicatorTitleEl = $('lastBroadcastIndicatorTitle');
@@ -14797,8 +14797,8 @@ async function applyLastBroadcastReviewToEmptyState() {
   /** @type {IDBDatabase|undefined} */
   let db;
   try {
-    db = await openBroadcastSessionSummaryDb();
-    const row = await loadLastBroadcastSummary(db);
+    db = await openBroadcastSessionSummaryDb(); if (reviewGeneration !== watchPopupRefreshGeneration) return;
+    const row = await loadLastBroadcastSummary(db); if (reviewGeneration !== watchPopupRefreshGeneration) return;
     const view = buildLastBroadcastReviewView(row);
     if (!view) {
       hideReview();
@@ -14878,7 +14878,7 @@ async function applyLastBroadcastReviewToEmptyState() {
 
     // 配信者 banner（既存 #casterBanner は display:none で固定なので、
     // ここでは動かさない。タイトルは indicator に出してユーザーに伝わる）
-  } catch (err) {
+  } catch (err) { if (reviewGeneration !== watchPopupRefreshGeneration) return;
     if (typeof console !== 'undefined' && console?.warn) {
       console.warn('[applyLastBroadcastReview] failed:', err);
     }
@@ -15395,7 +15395,7 @@ async function refresh() {
     if (!INLINE_MODE) {
       // v0.1.437: 内部で IDB.open が裸 await。stall ハング根治。
       await refreshTaskGuarded(
-        applyLastBroadcastReviewToEmptyState(),
+        applyLastBroadcastReviewToEmptyState(refreshGen),
         2500,
         'refresh_apply_last_broadcast_timeout_a',
         undefined
@@ -15480,7 +15480,7 @@ async function refresh() {
     if (!INLINE_MODE) {
       // v0.1.437: IDB stall ハング根治。
       await refreshTaskGuarded(
-        applyLastBroadcastReviewToEmptyState(),
+        applyLastBroadcastReviewToEmptyState(refreshGen),
         2500,
         'refresh_apply_last_broadcast_timeout_b',
         undefined
@@ -16114,7 +16114,8 @@ async function refresh() {
     //   丸ごと引き 0 に潰した(council/recorded-count-zero-bug.md)。
     // v0.1.2256: 内訳は表示用の配列(displayEntries)でなく、記録と同じ行(arr=保存した行+テール)を保存と同じ重複キーで数える(lib/recordBreakdownInStep.js)。
     const recordedRows = { rows: arr, broadcasterUid: String(_displayEntriesMemo?.broadcasterUid || '') };
-    setCountDisplay(countToShow, snapForCards, recordedRows);
+    const countPaint = recordedCountPaintValue(countToShow, { summaryRecordedCount, commentReadState, heavySettled: watchPopupHeavyCommentsSettled });
+    setCountDisplay(countPaint, snapForCards, countPaint === '読み込み中' ? undefined : recordedRows);
     markWatchPopupLoadPhase('count_card', {
       countToShow,
       heavySettled: watchPopupHeavyCommentsSettled
@@ -16515,7 +16516,7 @@ async function refresh() {
       // 無ければ nl-empty-no-history で畳む）。全部「—」のまま居座らせない。
       // この lv には流すべきデータが無いので、以降の遅延ハイドレート/intercept は
       // 走らせず return＝復元した「前回の配信」表示が後段の再描画で潰れないようにする。
-      await applyLastBroadcastReviewToEmptyState();
+      await applyLastBroadcastReviewToEmptyState(refreshGen);
       if (!isFreshRefresh()) return;
       markPopupRefreshContentPainted();
       revealPopupPrimaryOnce();

@@ -12,7 +12,7 @@ const src = readFileSync(path.join(repoRoot, 'src/extension/popup-entry.js'), 'u
 
 describe('★popup の見出し件数: サマリが正本', () => {
   it('countToShow は pickCountToShow(summaryRecordedCount, displayEntriesBase.length) で決める', () => {
-    expect(src).toMatch(/import \{ pickCountToShow \} from '\.\.\/lib\/pickCountToShow\.js';/);
+    expect(src).toMatch(/import \{ pickCountToShow, recordedCountPaintValue \} from '\.\.\/lib\/pickCountToShow\.js';/);
     expect(src).toContain('const countToShow = pickCountToShow(summaryRecordedCount, displayEntriesBase.length);');
   });
 

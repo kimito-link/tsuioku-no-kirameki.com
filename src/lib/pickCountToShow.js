@@ -17,3 +17,17 @@ export function pickCountToShow(summaryRecordedCount, displayLength) {
   const len = Number(displayLength);
   return Number.isFinite(len) && len > 0 ? Math.floor(len) : 0;
 }
+
+/**
+ * 全件の読み取り前に作った空配列は「0件」の証拠ではない。
+ * 読み取り失敗時も未取得のまま。取得済みの0件や正の件数はそのまま出す。
+ * @param {number} count
+ * @param {{ summaryRecordedCount: number|null, commentReadState: string, heavySettled: boolean }} state
+ * @returns {number|string}
+ */
+export function recordedCountPaintValue(count, state) {
+  return count === 0 && state.summaryRecordedCount == null &&
+    state.commentReadState === 'missing' && !state.heavySettled
+    ? '読み込み中'
+    : count;
+}
