@@ -9,7 +9,7 @@ import { videoCommentFeedMore, videoCommentFeedBarHtml, VIDEO_COMMENT_FEED_BAR_C
 import { setHiddenIfChanged, setTextIfChanged, setAttrIfChanged } from '../lib/domWriteIfChanged.js';
 import { isSafeForeignProfileUrl } from '../lib/personDisplayResolver.js';
 import { isVideoVenueContentKind } from '../lib/videoWatch/videoVenueKind.js';
-import { KEY_YT_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD } from '../lib/storageKeys.js';
+import { VIDEO_WATCH_CARD_KEYS } from '../lib/storageKeys.js';
 
 export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページだけの「席+吹き出し」。ライブの会場はこの class が付かない=見た目は変わらない。
      段・タイルは上のレーンの CSS(.nlsb-venue-lane-stack)をそのまま使い、吹き出しは席の上に小さく常に出す。 */
@@ -641,7 +641,7 @@ export function createVenueVideoGrid(deps) {
       const storageOnChanged = typeof chrome !== 'undefined' ? chrome.storage?.onChanged : null;
       storageOnChanged?.addListener?.((/** @type {any} */ changes, /** @type {string} */ area) => {
         if (area !== 'local') return;
-        if (changes?.[KEY_YT_VIDEO_WATCH_CARD] || changes?.[KEY_VOD_VIDEO_WATCH_CARD]) invalidateVideoGrid();
+        if (VIDEO_WATCH_CARD_KEYS.some((k) => changes?.[k])) invalidateVideoGrid(); // v0.1.2322: ニコ動のカードも
       });
     } catch { /* 古い DOM でも、次の定期 sync で読む */ }
   }
