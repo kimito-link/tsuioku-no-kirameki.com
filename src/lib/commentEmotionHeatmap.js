@@ -139,21 +139,42 @@ function makeResult(kind, score) {
   };
 }
 
+/** @type {Map<string, CommentEmotion>} */
+const _emotionClassifyCache = new Map();
+const _EMOTION_CACHE_MAX = 4000;
+
+/** @type {Map<string, readonly string[]>} */
+const _cueKindsCache = new Map();
+
 /**
  * @param {unknown} text
  * @returns {CommentEmotion}
  */
 export function classifyCommentEmotion(text) {
   try {
-    const normalized = String(text ?? '').normalize('NFKC').trim();
-    if (!normalized) return makeResult('plain', 0);
+    const rawKey = String(text ?? '');
+    const cached = _emotionClassifyCache.get(rawKey);
+    if (cached) return cached;
+
+    const normalized = rawKey.normalize('NFKC').trim();
+    if (!normalized) {
+      const res = Object.freeze(makeResult('plain', 0));
+      if (_emotionClassifyCache.size >= _EMOTION_CACHE_MAX) _emotionClassifyCache.clear();
+      _emotionClassifyCache.set(rawKey, res);
+      return res;
+    }
 
     const stripped = normalized
       .replace(/悪くな[いかく]/g, '')
       .replace(/わるくな[いかく]/g, '')
       .replace(/ひどくな[いかく]/g, '');
 
-    if (!stripped.trim()) return makeResult('plain', 0);
+    if (!stripped.trim()) {
+      const res = Object.freeze(makeResult('plain', 0));
+      if (_emotionClassifyCache.size >= _EMOTION_CACHE_MAX) _emotionClassifyCache.clear();
+      _emotionClassifyCache.set(rawKey, res);
+      return res;
+    }
 
     /** @type {Record<string, number>} */
     const hits = {
@@ -210,7 +231,12 @@ export function classifyCommentEmotion(text) {
       kind = 'sad';
     }
 
-    if (kind === 'plain') return makeResult('plain', 0);
+    if (kind === 'plain') {
+      const res = Object.freeze(makeResult('plain', 0));
+      if (_emotionClassifyCache.size >= _EMOTION_CACHE_MAX) _emotionClassifyCache.clear();
+      _emotionClassifyCache.set(rawKey, res);
+      return res;
+    }
 
     let score = META[kind].baseScore;
     if (kind === 'cheer' || kind === 'moved' || kind === 'wow' || kind === 'fun') {
@@ -221,7 +247,10 @@ export function classifyCommentEmotion(text) {
     score = Math.max(-1, Math.min(1, score));
     score = Math.round(score * 100) / 100;
     if (score === 0) score = 0; // avoid -0
-    return makeResult(kind, score);
+    const res = Object.freeze(makeResult(kind, score));
+    if (_emotionClassifyCache.size >= _EMOTION_CACHE_MAX) _emotionClassifyCache.clear();
+    _emotionClassifyCache.set(rawKey, res);
+    return res;
   } catch {
     return makeResult('plain', 0);
   }
@@ -274,8 +303,15 @@ export const KEYWORD_BAR_KINDS = Object.freeze([
  * @returns {string[]}
  */
 export function cueKindsInText(text) {
-  const src = String(text ?? '').normalize('NFKC');
-  if (!src.trim()) return [];
+  const rawKey = String(text ?? '');
+  const cached = _cueKindsCache.get(rawKey);
+  if (cached) return [...cached];
+  const src = rawKey.normalize('NFKC');
+  if (!src.trim()) {
+    if (_cueKindsCache.size >= _EMOTION_CACHE_MAX) _cueKindsCache.clear();
+    _cueKindsCache.set(rawKey, Object.freeze([]));
+    return [];
+  }
   /** @type {string[]} */
   const out = [];
   for (const id of KEYWORD_BAR_KINDS) {
@@ -288,6 +324,8 @@ export function cueKindsInText(text) {
       }
     }
   }
+  if (_cueKindsCache.size >= _EMOTION_CACHE_MAX) _cueKindsCache.clear();
+  _cueKindsCache.set(rawKey, Object.freeze([...out]));
   return out;
 }
 
@@ -306,6 +344,9 @@ export function isHarshTopicToken(token) {
   return false;
 }
 
+/** @type {WeakMap<unknown[], { len: number, first: unknown, last: unknown, counts: { cheer: number, moved: number, wow: number, fun: number, plain: number, sad: number, ask: number, harsh: number }, total: number, scoreSum: number }>} */
+const _moodSummaryArrCache = new WeakMap();
+
 /**
  * @param {Array<{ kind?: string, score?: number }> | unknown} items
  */
@@ -315,7 +356,27 @@ export function summarizeVenueMood(items) {
     const list = Array.isArray(items) ? items : [];
     let total = 0;
     let scoreSum = 0;
-    for (const item of list) {
+    let startIdx = 0;
+    const prev = Array.isArray(items) ? _moodSummaryArrCache.get(items) : undefined;
+    if (
+      prev &&
+      list.length >= prev.len &&
+      (prev.len === 0 || (list[0] === prev.first && list[prev.len - 1] === prev.last))
+    ) {
+      counts.cheer = prev.counts.cheer;
+      counts.moved = prev.counts.moved;
+      counts.wow = prev.counts.wow;
+      counts.fun = prev.counts.fun;
+      counts.plain = prev.counts.plain;
+      counts.sad = prev.counts.sad;
+      counts.ask = prev.counts.ask;
+      counts.harsh = prev.counts.harsh;
+      total = prev.total;
+      scoreSum = prev.scoreSum;
+      startIdx = prev.len;
+    }
+    for (let i = startIdx; i < list.length; i += 1) {
+      const item = list[i];
       if (!item || typeof item !== 'object') continue;
       const kindKey = String(/** @type {any} */ (item).kind || '');
       if (!Object.prototype.hasOwnProperty.call(counts, kindKey)) continue;
@@ -324,6 +385,16 @@ export function summarizeVenueMood(items) {
       if (typeof item.score === 'number' && Number.isFinite(item.score)) {
         scoreSum += item.score;
       }
+    }
+    if (Array.isArray(items)) {
+      _moodSummaryArrCache.set(items, {
+        len: list.length,
+        first: list.length ? list[0] : undefined,
+        last: list.length ? list[list.length - 1] : undefined,
+        counts: { ...counts },
+        total,
+        scoreSum,
+      });
     }
     const warmCount = counts.cheer + counts.moved + counts.wow + counts.fun;
     const coolCount = counts.sad + counts.ask + counts.harsh;
