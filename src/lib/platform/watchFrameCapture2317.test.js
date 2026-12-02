@@ -80,10 +80,12 @@ describe('配線(どのサービスでも答え口がある)', () => {
 
 describe('YouTube のスクショ(ショート)', () => {
   it('空の video(0×0)でなく、映っている video を選ぶ', () => {
+    const lib = read('src/lib/platform/ytFrameCapture.js');
+    expect(lib).toContain('ytd-reel-video-renderer video');
+    expect(lib).toContain('v.videoWidth > 0');
+    expect(lib).toContain('!v.paused');
     const src = read('extension-youtube/src/content-chat-entry.js');
-    const body = src.slice(src.indexOf("msg.type !== 'YT_CAPTURE_FRAME_IN_PAGE'"), src.indexOf("canvas.toDataURL('image/png')"));
-    expect(body).toContain('querySelectorAll(');
-    expect(body).toContain('ytd-reel-video-renderer video');
-    expect(body).toContain('v.videoWidth > 0 && !v.paused');
+    const body = src.slice(src.indexOf("msg.type !== 'YT_CAPTURE_FRAME_IN_PAGE'"), src.indexOf('function setupLeaderboardReader'));
+    expect(body).toContain('captureYtFrameInPage(');
   });
 });

@@ -1307,7 +1307,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 415</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 418</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1454,6 +1454,7 @@
 - `src/lib/buildWatchMetaCardAudienceViewModel.js` — Watch メタカード「観客」ブロック用 ViewModel（DOM 非依存）。
 - `src/lib/bundleBuildId.js` — dist バンドル本文から NL_BUILD_ID(JST, MMDD-HHmmss)の焼き込み値を
 - `src/lib/buriedInstrumentCells.js` — 速報の文章に埋もれていた判定を【セル】として掘り起こす(純関数)。
+- `src/lib/captureErrors.js` — 「📷 スクショ」が撮れなかったときの理由コードの決まりと、利用者に出す日本語。
 - `src/lib/catchingUpVerdict.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/charaLiveCensus.js` — 「キャラライブが本当に画面に出ているか」を **実測** して1行にする計器。
 - `src/lib/charaLiveState.js` — 「キャラライブ」= 画面に常駐する 3 キャラ(りんく/こん太/たぬ姉)が、ふわふわ浮遊しながら
@@ -1585,6 +1586,7 @@
 - `src/lib/platform/streamEmotes.js` — Twitch・Kick のチャットの絵文字(エモート)を、画面で画像として出すための部品(純粋関数)。
 - `src/lib/platform/supportArrival.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/platform/watchFrameCapture.js` — v0.1.2317: 横の欄の「📷 スクショ」を、YouTube・ニコ生以外の配信ページでも使えるようにする。
+- `src/lib/platform/ytFrameCapture.js` — YouTube 視聴ページの「📷 スクショ」の、動画の選び方・待ち方・タブ画面の切り出しの決まり。
 - `src/lib/pollUntil.js` — 再読み込み直後など DOM が遅れて現れるまで待つ（純粋な間隔ポーリング）
 - `src/lib/popupBooleanSettingController.js` — popup のブール設定 1 件を管理する純粋コントローラ。
 - `src/lib/popupBooleanSettingsRegistry.js` — popup のブール設定コントローラをまとめて扱うレジストリ。
@@ -1651,6 +1653,7 @@
 - `src/lib/trailingPublisher.js` — 「先に1回・間引いた分は最後に1回」書く小さな仕組み(DOM も chrome API も触らない)。
 - `src/lib/trimMap.js` — Map のサイズを max 以下に制限し、先頭（最古挿入順）から削除する。
 - `src/lib/twitcasting/tcItemTally.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/twitcasting/tcVodCommentWalk.js` — ツイキャス録画ページで、ページ自身が出すコメント一覧を最後までたどる(v0.1.2331)。
 - `src/lib/twitch/twHermes.js` — twitch.tv のページ自身が使う通知の口(Hermes)の1通を読む(純関数)
 - `src/lib/twitchVodReplayParser.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/unknownVsAbsent.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1731,13 +1734,12 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (6版)
+### 💾 記録件数 (5版)
 - `v0.1.2323` 2026-12-01 — いまの話題を横の欄と会場の先頭に出す
 - `v0.1.2321` 2026-12-01 — 動画の「記録」と読み込みを分かりやすく、続きを押しやすくする
 - `v0.1.2320` 2026-12-01 — 横の欄の顔を、ライブのようにたくさん並べても固まりにくくする
 - `v0.1.2319` 2026-12-01 — 動画の横の欄の「記録」を、読み込んだコメントの件数で出す
 - `v0.1.2314` 2026-12-01 — 動画の横の欄の上に、記録と再生数をライブと同じ形で出す
-- `v0.1.2311` 2026-12-01 — ショートの再生・コメント数と、Twitchの会場ボタンの被りを直す
 
 ### 📥 コメント取得 (1版)
 - `v0.1.2318` 2026-12-01 — 場の空気の帯を数字のすぐ下に出し、記録したコメントから数える
@@ -1747,6 +1749,7 @@
 - `v0.1.2317` 2026-12-01 — スクショを全サービスで使えるように・横の欄は上から開く
 
 ### 🏟 会場・席 (15版)
+- `v0.1.2331` 2026-12-02 — YouTube のスクショと、ツイキャス録画の「記録」を直す
 - `v0.1.2330` 2026-12-02 — 会場の顔タップで詳細を開きやすくし、SHOWROOMの重なりを直す
 - `v0.1.2329` 2026-12-02 — 動画の会場を、ボタンを押さずにスクロールだけで最後まで見られるように
 - `v0.1.2328` 2026-12-02 — 見ているタブの診断の書き込みを間引いて、視聴ページを軽くする
@@ -1761,7 +1764,6 @@
 - `v0.1.2317` 2026-12-01 — スクショを全サービスで使えるように・横の欄は上から開く
 - `v0.1.2316` 2026-12-01 — ライブ配信の横の欄に、場の空気の帯を出す
 - `v0.1.2313` 2026-12-01 — 動画・録画のマーケHTMLに、読み込んだコメントを全部入れる
-- `v0.1.2311` 2026-12-01 — ショートの再生・コメント数と、Twitchの会場ボタンの被りを直す
 
 ### 🎁 ギフト (3版)
 - `v0.1.2330` 2026-12-02 — 会場の顔タップで詳細を開きやすくし、SHOWROOMの重なりを直す

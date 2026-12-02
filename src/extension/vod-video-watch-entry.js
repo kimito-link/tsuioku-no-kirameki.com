@@ -2,6 +2,7 @@
  * Twitch VOD・Kick VOD・ツイキャス録画・ABEMA エピソード・TikTok 通常動画向けの小さい入口。
  * ライブ配信の記録エンジンは載せない。新しい Observer・タイマーは使わない。
  * 会場モードは隠し、同時視聴は出さない。コメントはページに既にある DOM だけを読む。
+ * v0.1.2331: ツイキャス録画は公式のコメント欄が数件しか描かないので、ページ自身の一覧(userajax c=list)を tcVodCommentWalk.js が最後まで読み足す。
  * v0.1.2302: Twitch 録画で未キャッシュの顔だけ、ライブと同じ公開の顔取得（twUsersIconLookup.js）を
  *   既存の走査に乗せる。入口自身に fetch / タイマー / Observer は書かない。
  */
@@ -13,6 +14,7 @@ import { videoIdentityFromUrl } from '../lib/videoWatch/videoIdentity.js';
 import { vodLiveIconsKeyForPlatform, fillVodAvatarsFromLiveIcons } from '../lib/videoWatch/twVodLiveIcons.js';
 import { createTwVodIconLookup, TW_LIVE_ICONS_KEY } from '../lib/twitch/twUsersIconLookup.js';
 import { compactVideoWatchCardForStorage } from '../lib/videoWatch/videoWatchCardStorage.js';
+import { createTcVodCommentWalk } from '../lib/twitcasting/tcVodCommentWalk.js';
 
 /** 横の欄(viewerBehaviorBoardPaint.js)が既存の見回りで送る「読み直して」の合図 */
 const VIDEO_WATCH_REREAD_MESSAGE = 'NLS_VIDEO_WATCH_REREAD';
@@ -67,6 +69,9 @@ const twVodIconLookup = createTwVodIconLookup({
   },
 });
 
+/** v0.1.2331: ツイキャス録画は、ページ自身のコメント一覧を最後まで読み足す(読めるたびに refresh で記録を書き直す) */
+const tcVodWalk = createTcVodCommentWalk({ onProgress: () => refresh() });
+
 function refresh() {
   const href = String(location.href || '');
   const page = vodWatchPageFromUrl(href);
@@ -81,7 +86,9 @@ function refresh() {
   // 横の欄と同じ関数で作った身元の鍵で書く(書く鍵と探す鍵を 1 つにする・v0.1.2241)
   const identity = videoIdentityFromUrl(href);
   const key = identity ? identity.key : page.pageKey;
-  const read = readVodWatchDom(document, page);
+  const isTcMovie = page.platform === 'twitcasting' && !!page.ownerId;
+  if (isTcMovie) void tcVodWalk.ensure(page.ownerId, page.videoId); // 1録画につき1回だけ・同じ口をゆっくり
+  const read = readVodWatchDom(document, page, isTcMovie ? { tcRows: tcVodWalk.rows(page.ownerId, page.videoId) } : undefined);
   const tw = fillVodAvatarsFromLiveIcons(page.platform, read.authors, liveIcons);
   if (tw) read.authors = tw.authors;
   // キャッシュを読んだあと、未取得の login だけを既存の走査に乗せて一度まとめて取る（新しいタイマーは無い）

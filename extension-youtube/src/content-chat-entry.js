@@ -32,6 +32,7 @@ import { ytVideoIdFromChatFrameUrl } from '../../src/lib/youtube/ytChatContinuat
 import { relativeStreamStartedAtMs, startMsFromTimestampBlob } from '../../src/lib/youtube/ytStreamStart.js';
 import { followerSampleFromDom } from '../../src/lib/platform/followerCountSample.js';
 import { startPageStallWatch } from '../../src/lib/stallTrace.js';
+import { captureYtFrameInPage } from '../../src/lib/platform/ytFrameCapture.js';
 import { withRevealedVenueOfficialComposer } from '../../src/lib/venueRevealOfficialComposer.js';
 import { createMutationObserverHub } from '../../src/lib/mutationObserverHub.js';
 import { createPageWatchScheduler } from '../../src/lib/pageWatchScheduler.js';
@@ -1593,33 +1594,19 @@ function setupSuperChatOpenBridge() {
 
 /**
  * 視聴ページの動画を1枚の PNG にする（📷 スクショ）。広告中や DRM 動画では失敗することがある。
+ * v0.1.2331: 映像がまだ 0×0 のとき(開いた直後・広告の切り替わり・配信の開始待ち)はすぐ失敗にせず、短く待つ。
+ *   それでも取れないときは理由コード(not_ready など)を返す(日本語の理由は captureErrors.js)。
+ *   動画の選び方・待ち方は src/lib/platform/ytFrameCapture.js(ショートの空の video を避ける v0.1.2317 の決まりもそこ)。
  */
 function setupVideoFrameCapture() {
   try {
     chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       if (!msg || msg.type !== 'YT_CAPTURE_FRAME_IN_PAGE') return undefined;
-      try {
-        // v0.1.2317: ショートは前後の動画の空の video(0×0)が先に見つかることがある。映っているものを選ぶ
-        const cands = /** @type {HTMLVideoElement[]} */ ([...document.querySelectorAll('#movie_player video.html5-main-video, video.html5-main-video, #movie_player video, ytd-reel-video-renderer video')]);
-        const video = cands.find((v) => v.videoWidth > 0 && !v.paused) || cands.find((v) => v.videoWidth > 0) || cands[0] || null;
-        if (!video || !video.videoWidth) {
-          sendResponse({ ok: false, reason: 'no-video' });
-          return undefined;
-        }
-        const canvas = document.createElement('canvas');
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          sendResponse({ ok: false, reason: 'no-canvas' });
-          return undefined;
-        }
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-        sendResponse({ ok: true, dataUrl: canvas.toDataURL('image/png'), currentTime: video.currentTime });
-      } catch (e) {
-        sendResponse({ ok: false, reason: String(e) });
-      }
-      return undefined;
+      captureYtFrameInPage({ doc: document }).then(
+        (res) => sendResponse(res),
+        (e) => sendResponse({ ok: false, reason: 'capture_failed', errorCode: 'capture_failed', detail: String(e) }),
+      );
+      return true;
     });
   } catch {
     // context invalidated
