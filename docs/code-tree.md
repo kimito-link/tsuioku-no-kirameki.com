@@ -1225,7 +1225,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (2929)
+- 📁 **src/** (2930)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1599,7 +1599,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2580)
+  - 📁 **lib/** (2581)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3802,6 +3802,7 @@
     - `timelineMirrorWriteGate.test.js`
     - `timingConstants.js` — content-entry.js に散在していたマジックナンバーを集約した定数テーブル。
     - `timingConstants.test.js`
+    - `timingFastDiagThin.test.js`
     - `tokenBucket.js` — PR5（feat/multitab-scale-ultraC）: トークンバケットによるグローバル流量制御の純ロジック。
     - `tokenBucket.test.js`
     - `topSupportRankAnonymousFold.js` — userKey: string,
