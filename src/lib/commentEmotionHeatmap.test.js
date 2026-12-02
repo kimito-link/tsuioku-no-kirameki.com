@@ -229,25 +229,25 @@ it('summarize: counts, warm/cool/harsh and average', () => {
   expect(r.warmCount).toBe(2); expect(r.coolCount).toBe(1); expect(r.harshCount).toBe(0);
   // (0.82 + 0.34 + -0.32 + 0)/4 = 0.21
   expect(r.averageScore).toBe(0.21);
-  expect(r.summaryLabel).toBe('暖色が多い');
+  expect(r.summaryLabel).toBe('前向きが多め');
 });
-it('summarize: harsh >=25% -> きつい声が多め', () => {
+it('summarize: harsh >=25% -> 気になる声が多め', () => {
   const r = summarizeVenueMood([byKind('harsh'), byKind('plain'), byKind('plain'), byKind('plain')]);
-  expect(r.summaryLabel).toBe('きつい声が多め');
+  expect(r.summaryLabel).toBe('気になる声が多め');
 });
-it('summarize: harsh >0 but <25% -> きつい声あり', () => {
+it('summarize: harsh >0 but <25% (and 4+件) does not say きつい声あり', () => {
   const items = [byKind('harsh'), ...Array.from({ length: 5 }, () => byKind('plain'))];
   const r = summarizeVenueMood(items);
   expect(r.harshCount).toBe(1);
-  expect(r.summaryLabel).toBe('きつい声あり');
+  expect(r.summaryLabel).toBe('落ち着いている');
 });
-it('summarize: warm >=50% -> 暖色が多い', () => {
+it('summarize: warm >=50% -> 前向きが多め', () => {
   const r = summarizeVenueMood([byKind('cheer'), byKind('fun'), byKind('plain'), byKind('sad')]);
-  expect(r.summaryLabel).toBe('暖色が多い');
+  expect(r.summaryLabel).toBe('前向きが多め');
 });
-it('summarize: cool >=40% (no harsh, warm <50%) -> 疑問・気になるが多め', () => {
+it('summarize: cool >=40% (no harsh, warm <50%) -> 質問が多め', () => {
   const r = summarizeVenueMood([byKind('ask'), byKind('sad'), byKind('plain'), byKind('plain'), byKind('plain')]);
-  expect(r.summaryLabel).toBe('疑問・気になるが多め');
+  expect(r.summaryLabel).toBe('質問が多め');
 });
 it('summarize: otherwise -> 落ち着いている', () => {
   const r = summarizeVenueMood([byKind('plain'), byKind('plain'), byKind('plain'), byKind('sad')]);

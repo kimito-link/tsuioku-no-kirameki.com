@@ -1,6 +1,7 @@
 /** @vitest-environment happy-dom */
 import { describe, expect, it } from 'vitest';
 import {
+  ATMOSPHERE_BANDS,
   ATMOSPHERE_PRIVACY_NOTE,
   atmosphereSummaryLine,
   computeAtmosphereBalance,
@@ -383,5 +384,54 @@ describe('レーンの鏡のメモリ上のセル(entry.userId)も人として�
     const b = computeAtmosphereBalance(ser, {});
     expect(atmosphereSummaryLine(a)).toBe(atmosphereSummaryLine(b));
     expect(atmosphereSummaryLine(a)).not.toContain('匿名 100%');
+  });
+});
+
+
+describe('話題が先・判決の言葉・共有時の隠匿', () => {
+  it('コンパクトは話題を先に出し、場の空気は判決（広く参加中は下の行）', () => {
+    const rows = [
+      { text: '歌うまい', userId: 'a', name: '花子' },
+      { text: '歌うまい', userId: 'b', name: '太郎' },
+      { text: '懐かしい', userId: 'c', name: '次郎' },
+      { text: '懐かしい', userId: 'd', name: '三郎' },
+      { text: 'ありがとう好き', userId: 'e', name: '四郎' },
+      { text: '最高だね', userId: 'f', name: '五郎' },
+    ];
+    const html = atmosphereCompactInnerHtml(rows);
+    const topicAt = html.indexOf('いまの話題');
+    const airAt = html.indexOf('場の空気');
+    expect(topicAt).toBeGreaterThanOrEqual(0);
+    expect(airAt).toBeGreaterThan(topicAt);
+    expect(html).toContain('落ち着いている');
+    expect(html).toContain('広く参加中');
+    expect(html.indexOf('落ち着いている')).toBeLessThan(html.indexOf('広く参加中'));
+    expect(html).toContain('nlsb-atm__sum');
+    expect(html).not.toContain('きつい声あり');
+    expect(html).not.toContain('暖色が多い');
+  });
+
+  it('レポートは話題・5本の気持ち・キーワード棒を含み、共有では話題の語を隠す', () => {
+    const rows = [
+      { text: '歌うまい', userId: 'a', name: '花子' },
+      { text: '歌うまい', userId: 'b', name: '太郎' },
+      { text: '懐かしい', userId: 'c', name: '次郎' },
+      { text: '懐かしい', userId: 'd', name: '三郎' },
+    ];
+    const html = sectionAtmosphereBalanceHtml(rows);
+    expect(html).toContain('いまの話題');
+    expect(html).toContain('data-emotion-bars="1"');
+    expect(html).toContain('data-keyword-bars="1"');
+    expect(html).toContain('気持ち（コメント件数）');
+    expect(html).toContain('キーワード（その言葉を含むコメント件数）');
+    expect(html).toContain('#5c6bc0');
+    const masked = sectionAtmosphereBalanceHtml(rows, { maskShare: true });
+    expect(masked).toContain('data-topics-masked="1"');
+    expect(masked).not.toContain('歌うまい');
+    expect(masked).not.toContain('懐かしい');
+  });
+
+  it('帯のきつい色は暗い会場でも見える #5c6bc0', () => {
+    expect(ATMOSPHERE_BANDS.harsh.color).toBe('#5c6bc0');
   });
 });

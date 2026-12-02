@@ -16,6 +16,7 @@ import { isTtUniqueId } from '../tiktok/ttParse.js';
 import { isSrRoomKey } from '../showroom/srParse.js';
 import { isMxUserId } from '../mixch/mxParse.js';
 import { isWwLiveId } from '../whowatch/wwParse.js';
+import { nicoVideoIdFromUrl } from '../niconico/nicoVideoWatchMeta.js';
 
 /**
  * @typedef {{
@@ -207,18 +208,31 @@ export function isVodVideoWatchUrl(raw) {
 /**
  * v0.1.2263(りんく 11-28「会場モードは全部のサービスで」): 録画・動画のページで会場を出すサービス。
  *   会場はページの中の会場(yt-venue-inline.js)で、鍵は録画・動画の鍵(pageKey・チャンネルの鍵ではない)。
- *   ABEMA の見逃しは、会場の入口(ytVenueBoot.js)が今も載せないので入れない(番組ページの会場は変えない)。
+ * v0.1.2322(りんく 12-01「ニコニコ動画だと会場モードがでてない」「すべてのぷらっとふぉーむぬけもれなく」):
+ *   0.1.2319 までは Twitch・Kick・ツイキャス・TikTok の4つだけで、ニコ動・ABEMA の見逃し・SHOWROOM のプレミアム・
+ *   ミクチャのアーカイブ・ふわっちの配信履歴は「🏟 会場モード」のボタンが出なかった(横の欄の会場は出る)。
+ *   ★録画・動画のページとして読めるサービス(vodWatchPageFromUrl)は、全部ここに入る(VOD_WATCH_PLATFORMS と同じ並び)。
+ *     サービスを足すときは vodWatchPageFromUrl に足すだけで、会場のボタンも自動で出る(足し忘れが起きない形)。
+ *   ★ニコニコ動画(sm/so/nm)は録画ではないので vodWatchPageFromUrl には入れず、ここでだけ足す(鍵は横の欄と同じ sm9 など)。
  */
-export const VENUE_VIDEO_PLATFORMS = Object.freeze(/** @type {const} */ (['twitch', 'kick', 'twitcasting', 'tiktok']));
+export const VOD_WATCH_PLATFORMS = Object.freeze(/** @type {const} */ (['twitch', 'kick', 'twitcasting', 'abema', 'tiktok', 'showroom', 'mixch', 'whowatch']));
+export const VENUE_VIDEO_PLATFORMS = Object.freeze(/** @type {const} */ ([...VOD_WATCH_PLATFORMS, 'niconico']));
+
+/**
+ * @typedef {{ platform: 'niconico', videoId: string, pageKey: string, ownerId: string, href: string }} NicoVenueVideoPage
+ */
 
 /**
  * 会場を出す録画・動画のページならその情報(鍵は pageKey)。ほかは null。
+ *   ニコニコ動画の通常動画は platform 'niconico'・鍵は動画 id(sm9 など・videoIdentityFromUrl と同じ)。
  * @param {unknown} raw
- * @returns {VodWatchPage | null}
+ * @returns {VodWatchPage | NicoVenueVideoPage | null}
  */
 export function venueVideoPageFromUrl(raw) {
   const p = vodWatchPageFromUrl(raw);
-  return p && /** @type {readonly string[]} */ (VENUE_VIDEO_PLATFORMS).includes(p.platform) ? p : null;
+  if (p) return /** @type {readonly string[]} */ (VENUE_VIDEO_PLATFORMS).includes(p.platform) ? p : null;
+  const nico = nicoVideoIdFromUrl(String(raw || ''));
+  return nico ? { platform: 'niconico', videoId: nico, pageKey: nico, ownerId: '', href: String(raw || '') } : null;
 }
 
 /**

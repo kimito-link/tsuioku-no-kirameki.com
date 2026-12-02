@@ -1,8 +1,9 @@
 /** @vitest-environment happy-dom */
-// v0.1.2303: 横の欄の動画の顔は、最初 VIDEO_LANE_PAGE 人だけ描き「続きの顔を見る」で足す(コメントを全部読むと数千人になる)
-import { describe, expect, it } from 'vitest';
+// @ts-check
+// v0.1.2320: 横の欄の動画の顔は、ボタンで切らず全員を名簿に残し、スクロールで届く（見える行だけ DOM）
+import { describe, it, expect, afterEach } from 'vitest';
 import { buildViewerBehaviorBoard, viewerBehaviorBoardInnerHtml } from '../lib/viewerBehavior.js';
-import { hydrateViewerBehaviorLiveLayout, VIDEO_LANE_PAGE } from './viewerBehaviorLiveLayout.js';
+import { hydrateViewerBehaviorLiveLayout } from './viewerBehaviorLiveLayout.js';
 
 /** @param {number} n @param {string} kind */
 function boardOf(n, kind) {
@@ -17,27 +18,30 @@ function boardOf(n, kind) {
   });
 }
 
-describe('横の欄の顔の遅延ロード', () => {
-  it('動画: 最初は 120 人・ボタンで 120 人ずつ足す・残りが無ければボタンは出ない', () => {
+afterEach(() => {
+  document.body.innerHTML = '';
+});
+
+describe('横の欄の顔（全員がスクロールで届く）', () => {
+  it('動画: 「続きの顔を見る」は出さず、名簿の全員が段に渡る', () => {
     const board = boardOf(300, 'video');
     document.body.innerHTML = viewerBehaviorBoardInnerHtml(board);
     const host = /** @type {HTMLElement} */ (document.body.firstElementChild);
     hydrateViewerBehaviorLiveLayout(host, board, { document });
-    expect(document.querySelectorAll('.nl-story-userlane-cell').length).toBe(VIDEO_LANE_PAGE);
-    const btn = () => /** @type {HTMLButtonElement | null} */ (document.querySelector('.nlsb-viewer-behavior__more-faces'));
-    expect(btn()?.textContent).toBe('続きの顔を見る（あと 180 人）');
-    btn()?.click();
-    expect(document.querySelectorAll('.nl-story-userlane-cell').length).toBe(240);
-    btn()?.click();
-    expect(document.querySelectorAll('.nl-story-userlane-cell').length).toBe(300);
-    expect(btn()).toBeNull();
+    expect(document.querySelector('.nlsb-viewer-behavior__more-faces')).toBeNull();
+    expect(document.querySelector('[data-lane-count="300"]')).not.toBeNull();
+    expect(document.querySelectorAll('.nl-story-userlane-cell').length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('.nl-story-userlane-cell').length).toBeLessThan(300);
   });
 
-  it('ライブは今までどおり全部描く(ボタンなし)', () => {
+  it('ライブもボタンなし。顔は名簿から消さない', () => {
     const board = boardOf(150, 'live');
     document.body.innerHTML = viewerBehaviorBoardInnerHtml(board);
     const host = /** @type {HTMLElement} */ (document.body.firstElementChild);
     hydrateViewerBehaviorLiveLayout(host, board, { document });
     expect(document.querySelector('.nlsb-viewer-behavior__more-faces')).toBeNull();
+    expect(document.querySelector('[data-lane-count="150"]')).not.toBeNull();
+    expect(document.querySelectorAll('.nl-story-userlane-cell').length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('.nl-story-userlane-cell').length).toBeLessThan(150);
   });
 });

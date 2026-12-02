@@ -7,7 +7,9 @@
  */
 
 import { normalizeVideoFacts, videoFactsLineHtml } from '../videoWatch/videoFacts.js';
-import { attachRepliesToPeople, buildViewerBehaviorBoard, viewerBehaviorBoardInnerHtml } from '../viewerBehavior.js';
+import { attachRepliesToPeople, buildViewerBehaviorBoard, viewerBehaviorBoardInnerHtml, VIEWER_BEHAVIOR_GRID_CAP } from '../viewerBehavior.js';
+import { videoCommentRowsForStore, videoCommentReadCount } from '../videoWatch/videoCommentRows.js';
+import { NICO_VIDEO_COMMENT_ROWS_CAP } from './nicoVideoComments.js';
 import { isNicoNumericUserId } from './nicoVideoWatchMeta.js';
 import { attachVideoCommentsToPeople } from '../videoWatch/videoCommentDetail.js';
 import { buildNicoVideoVenue, nicoVideoVenueInnerHtml } from './nicoVideoVenueHtml.js';
@@ -64,8 +66,11 @@ export function buildNicoVideoWatchCardModel(input) {
       viewerReplies: a?.viewerReplies,
       replies: a?.replies,
     })), src.videoComments);
+  // v0.1.2320: YouTube 動画と同じく、読めた人は 80 人で切らず全員を札に載せる。横の欄は見える行だけ描く。
+  const peopleWithComments = attachVideoCommentsToPeople(visiblePeople, src.videoComments);
   const behavior = buildViewerBehaviorBoard({
-    visiblePeople: attachVideoCommentsToPeople(visiblePeople, src.videoComments),
+    ...(peopleWithComments.length > VIEWER_BEHAVIOR_GRID_CAP ? { cap: peopleWithComments.length } : {}),
+    visiblePeople: peopleWithComments,
     historyById: rawHist || {},
     historyReady,
     nowMs: src.nowMs,
@@ -105,6 +110,20 @@ export function buildNicoVideoWatchCardModel(input) {
     behavior,
     // v0.1.2280: 横の欄に描く「動画の会場」(席+吹き出し+空気の帯)。計器はここの数を「出ている数」に使う
     venue: buildNicoVideoVenue(behavior),
+    // v0.1.2320: 控えと「記録」用。ページがすでに読んだコメントの分だけ(新しい通信はしない)。保存時は札だけ 80 人に小さくする
+    videoRows: videoCommentRowsForStore(
+      (Array.isArray(src.videoComments) ? src.videoComments : []).map((c) => {
+        if (!c || typeof c !== 'object') return c;
+        const userId = String(c.userId || '').trim();
+        return userId && !String(c.channelId || '').trim() ? { ...c, channelId: userId } : c;
+      }),
+      {
+        videoId: String(src.videoId || '').trim(),
+        platform: 'niconico',
+        cap: NICO_VIDEO_COMMENT_ROWS_CAP,
+      },
+    ),
+    readComments: videoCommentReadCount(src.videoComments),
     // v0.1.2280: ページに出ている「この動画へのギフトの合計」(ページが読んだ totalGiftPoint)。読めなければ出さない
     totalGiftPoint: src.totalGiftPoint != null && Number.isFinite(Number(src.totalGiftPoint)) && Number(src.totalGiftPoint) >= 0 ? Math.floor(Number(src.totalGiftPoint)) : null,
   };

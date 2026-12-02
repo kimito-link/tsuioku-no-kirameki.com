@@ -119,14 +119,14 @@ describe('動画のサムネイルはコメント欄の順(YouTube・v0.1.2273)'
       nowMs: NOW, historyReady: true, contentKind: 'video', platform: 'youtube', visiblePeople: people, historyById: hist,
     });
     const videoBuckets = viewerBehaviorRowsToLaneBuckets(video);
-    expect(videoBuckets.link).toHaveLength(0);
+    expect(videoBuckets.tanu).toHaveLength(0);
     expect(videoBuckets.gift).toHaveLength(0);
-    const order = videoBuckets.tanu.map((i) => i.title);
+    const order = videoBuckets.link.map((i) => i.title);
     expect(order[0]).toBe('花子');
     expect(order[1]).toBe('新しい人');
-    expect(videoBuckets.tanu[0].meta.idLine).toContain('なじみ');
+    expect(videoBuckets.link[0].meta.idLine).toContain('なじみ');
     // v0.1.2297: YouTube の動画の投げ銭は Super Thanks(札は各サービスの呼び名)
-    expect(videoBuckets.tanu[1].meta.idLine).toContain('Super Thanks');
+    expect(videoBuckets.link[1].meta.idLine).toContain('Super Thanks');
   });
 });
 
@@ -229,6 +229,6 @@ describe('動画の札の呼び名(各サービス・v0.1.2297)', () => {
       visiblePeople: [{ id: 'A', name: 'Aさん', commentCount: 1, giftCount: 1, at: NOW }],
     });
     const buckets = viewerBehaviorRowsToLaneBuckets(video);
-    expect(buckets.tanu[0].meta.idLine).not.toContain('ギフト');
+    expect(buckets.link[0].meta.idLine).not.toContain('ギフト');
   });
 });

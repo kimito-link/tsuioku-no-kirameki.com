@@ -313,6 +313,13 @@ export const KEY_NICO_VIDEO_WATCH_CARD = 'nls_nico_video_watch_card_v1';
 /** いま見ている Twitch/Kick/ツイキャス/ABEMA/TikTok の通常動画カード（ライブのコメント正本ではない） */
 export const KEY_VOD_VIDEO_WATCH_CARD = 'nls_vod_video_watch_card_v1';
 
+/**
+ * v0.1.2322: 動画のカードの置き場(YouTube・ニコニコ動画・録画/動画のサービス)の全部。
+ *   会場(視聴ページの中・別窓)・会場の席・background の会場の頼みは、この並びだけを読む
+ *   (0.1.2319 までは場所ごとに [YouTube, 録画] と書き分けていて、ニコ動のカードを読む所が抜けていた)。
+ */
+export const VIDEO_WATCH_CARD_KEYS = Object.freeze([KEY_YT_VIDEO_WATCH_CARD, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD]);
+
 /** いま見えている人の「視聴者の行動」ボード（動画・配信で共通。記録の正本ではない） */
 export const KEY_VIEWER_BEHAVIOR_BOARD = 'nls_viewer_behavior_board_v1';
 
