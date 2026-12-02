@@ -18,6 +18,7 @@ import { applyNicoCommentsToChannelIndex, peopleInNicoChannelCommenterIndex } fr
 import { buildNicoVideoWatchCardModel, nicoVideoWatchCardInnerHtml } from '../lib/niconico/nicoVideoWatchCard.js';
 import { videoIdentityFromUrl } from '../lib/videoWatch/videoIdentity.js';
 import { unpackNicoVideoCommentRows, unpackNicoVideoSupport, nicoVideoPeopleAndComments } from '../lib/niconico/nicoVideoComments.js';
+import { compactVideoWatchCardForStorage } from '../lib/videoWatch/videoWatchCardStorage.js';
 
 /** 横の欄(viewerBehaviorBoardPaint.js)が既存の見回りで送る「読み直して」の合図 */
 const VIDEO_WATCH_REREAD_MESSAGE = 'NLS_VIDEO_WATCH_REREAD';
@@ -218,7 +219,7 @@ function refresh() {
         lastPaintSig = sig;
         try {
           await chrome.storage.local.set({
-            [KEY_NICO_VIDEO_WATCH_CARD]: { videoId, at: Date.now(), card },
+            [KEY_NICO_VIDEO_WATCH_CARD]: { videoId, at: Date.now(), card: compactVideoWatchCardForStorage(card) },
           });
         } catch {
           lastPaintSig = '';

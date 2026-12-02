@@ -1148,6 +1148,22 @@
       ]
     },
     {
+      "file": "src/lib/niconico/nicoVideoWatchMeta.js",
+      "featureCount": 4,
+      "features": [
+        "content",
+        "page-intercept",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ページ傍受",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/panelLiveSummary.js",
       "featureCount": 4,
       "features": [
@@ -4429,18 +4445,6 @@
       "labels": [
         "記録エンジン(watchページ常駐)",
         "ページ傍受"
-      ]
-    },
-    {
-      "file": "src/lib/niconico/nicoVideoWatchMeta.js",
-      "featureCount": 2,
-      "features": [
-        "page-intercept",
-        "popup"
-      ],
-      "labels": [
-        "ページ傍受",
-        "ポップアップ(応援レーン)"
       ]
     },
     {

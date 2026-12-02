@@ -215,7 +215,7 @@ export function scoreSentimentTimeline(comments, opts = {}) {
 
 /* ═══ L14: 視聴者発の人気語 TOP ═══ */
 
-const STOP_WORDS = new Set([
+export const STOP_WORDS = new Set([
   'です', 'ます', 'する', 'いる', 'ある', 'なる', 'こと', 'もの', 'よう',
   'って', 'けど', 'けれど', 'でも', 'これ', 'それ', 'あれ', 'どれ',
   'てる', 'たい', 'ない', 'ます', 'まし', 'みたい'
@@ -225,7 +225,7 @@ const STOP_WORDS = new Set([
  * @param {string} text
  * @returns {string[]}
  */
-function tokenizeSimple(text) {
+export function tokenizeSimple(text) {
   // ASCII / 漢字・ひらがな・カタカナ単位の超簡易トークナイザ
   // "草" "おつ" "8888" などのコメ頻出語は短い token として扱う
   const s = String(text || '').replace(/[\s!?！？。、,．]+/g, ' ').trim();

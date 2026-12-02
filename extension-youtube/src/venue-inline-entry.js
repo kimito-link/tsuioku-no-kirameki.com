@@ -18,13 +18,14 @@ import { mountVenueBarButton, __ytSetVenueLiveId } from '../../src/extension/ven
 // ニコ生版の放送ページと同じ見回り: 拡張が入れ替わったあと古い版のまま止まったページを、自分で読み込み直す
 //   (content-entry.js の startOrphanTabAutoReloadInPage。2026-11-04 実機: 更新後も古い会場が動き続け、キャラ画像が読めない)。
 import { platformOfHostname } from '../../src/lib/platform/streamPlatform.js';
+import { venuePagePlatformId } from '../../src/lib/platform/venuePagePlatform.js';
 import { startOrphanTabAutoReloadInPage } from '../../src/extension/orphanTabAutoReloadHost.js';
 import { isExtensionContextAlive } from '../../src/lib/reportSilentError.js';
 import { createPageWatchScheduler } from '../../src/lib/pageWatchScheduler.js';
 import { isVenuePageHidden } from '../../src/lib/venuePaintSchedule.js';
 import { installLastStreamUrlRemember } from './pfLastStreamUrl.js';
 import { venueRootVisibilityAction } from '../../src/lib/venueWatchPageVisibility.js';
-import { KEY_YT_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_VIEWER_BEHAVIOR_BOARD } from '../../src/lib/storageKeys.js';
+import { VIDEO_WATCH_CARD_KEYS, KEY_VIEWER_BEHAVIOR_BOARD } from '../../src/lib/storageKeys.js';
 import { videoCardWrapForKey } from '../../src/lib/youtube/ytVideoWatchCard.js';
 import { videoBoardFromWatchCard } from '../../src/lib/youtube/ytVenueStandaloneVideo.js';
 import { venueVideoPageFromUrl } from '../../src/lib/videoWatch/vodWatchUrl.js';
@@ -34,9 +35,12 @@ import { createYtVenueCommentFeed } from './ytVenueCommentFeed.js';
 
 /** Twitch/Kick の視聴ページで動いているか(council/twitch-support-PLAN.md・会場は YouTube と同じくニコ生版の venueBar をそのまま使う) */
 const PAGE_PLATFORM = platformOfHostname(location.hostname);
-const IS_TWITCH_PAGE = !!PAGE_PLATFORM;
-/** 会場の数字の帯を、このページのサービスに合わせる(YouTube のホストは表に無いので youtube)。 */
-const STAT_PLATFORM = PAGE_PLATFORM?.id || 'youtube';
+/** 会場の数字の帯を、このページのサービスに合わせる(youtube / niconico / twitch など・ytVenueBoot.js の1つで決める)。 */
+const STAT_PLATFORM = venuePagePlatformId(location.hostname);
+/** YouTube 以外のページか(v0.1.2322: ニコニコ動画も。YouTube のコメントの読み込み・スーパーチャットを出さない) */
+const IS_TWITCH_PAGE = STAT_PLATFORM !== 'youtube';
+/** ニコニコ動画の通常動画のページ(会場から発言する口は無い=入力欄を出さない) */
+const IS_NICO_VIDEO_PAGE = STAT_PLATFORM === 'niconico';
 applyVenueToggleClearance(document, PAGE_PLATFORM?.id);
 
 /** @returns {string} 視聴ページの配信キー(YouTube は動画 id・Twitch は記録のある配信キー)。視聴ページでなければ '' */
@@ -72,9 +76,9 @@ async function statCardsSource() {
   if (!vid) return null;
   // v0.1.2263: 再生数は動画のカード(横の欄と同じ正本)から。同じ1回の読みで一緒に取る(通常動画で帯に「再生」が出なかった)
   //   YouTube もほかのサービスの録画・動画も、同じ読み口(videoCardWrapForKey)で鍵の合うカードだけ使う
-  const bag = await chrome.storage.local.get(['yt_stream_summaries', KEY_YT_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD]);
+  const bag = await chrome.storage.local.get(['yt_stream_summaries', ...VIDEO_WATCH_CARD_KEYS]);
   const all = (bag && bag.yt_stream_summaries) || {};
-  const card = videoCardWrapForKey([bag?.[KEY_YT_VIDEO_WATCH_CARD], bag?.[KEY_VOD_VIDEO_WATCH_CARD]], vid);
+  const card = videoCardWrapForKey(VIDEO_WATCH_CARD_KEYS.map((k) => bag?.[k]), vid);
   // 録画・動画のページはまとめが無い(記録していない)ことが多い。動画のカードがあれば、それだけで帯を作る(再生・コメント)
   const sum = all[vid] || (card?.card?.kind === 'video' ? { contentKind: 'video', isLive: false } : null);
   if (!sum) return null;
@@ -87,8 +91,8 @@ async function statCardsSource() {
 async function videoBoardSource() {
   const vid = mountedVid;
   if (!vid) return null;
-  const bag = await chrome.storage.local.get([KEY_YT_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD]);
-  const wrap = videoCardWrapForKey([bag?.[KEY_YT_VIDEO_WATCH_CARD], bag?.[KEY_VOD_VIDEO_WATCH_CARD]], vid);
+  const bag = await chrome.storage.local.get([...VIDEO_WATCH_CARD_KEYS]);
+  const wrap = videoCardWrapForKey(VIDEO_WATCH_CARD_KEYS.map((k) => bag?.[k]), vid);
   return videoBoardFromWatchCard(wrap?.card);
 }
 /** 視聴キーが一瞬でも取れなくなった時刻。取れていれば 0 */
@@ -192,7 +196,8 @@ function sync() {
       getStatCardsSource: statCardsSource,
       getVideoBoard: videoBoardSource,
       statPlatform: STAT_PLATFORM,
-      postComment: (text) => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: mountedVid, text }),
+      // ニコニコ動画は会場から発言する口が無いので入力欄を出さない(押しても送れない欄を置かない)
+      ...(IS_NICO_VIDEO_PAGE ? {} : { postComment: (/** @type {string} */ text) => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: mountedVid, text }) }),
       postReasonText: (reason) => ytCommentSendReasonText(reason, '', PAGE_PLATFORM?.id || ''),
     });
   if (!document.getElementById('nlsb-venue-root'))
@@ -285,7 +290,7 @@ try {
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
     const vid = currentVideoId();
-    if (changes?.[KEY_YT_VIDEO_WATCH_CARD] || changes?.[KEY_VOD_VIDEO_WATCH_CARD]) {
+    if (VIDEO_WATCH_CARD_KEYS.some((k) => changes?.[k])) {
       paintVideoWatchCard(vid);
       // 再生チャットが増えたら、5秒待ちせず会場の席を取り直す
       try { document.dispatchEvent(new CustomEvent('nlsb-video-board-changed')); } catch { /* 古い DOM でも継続 */ }

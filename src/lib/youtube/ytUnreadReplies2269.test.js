@@ -24,19 +24,19 @@ describe('ytUnreadReplyCount(たたまれた返信のうち未読の数)', () =>
   });
 });
 
-describe('動画カードの「たたまれた返信 N 件は未読み込み」の1行', () => {
+describe('動画カードの「返信 N 件はまだ」の1行', () => {
   const authors = [{ channelId: 'UCabcdefghijklmnopqrstuv', name: '花子' }];
   const html = (comments) => ytVideoWatchCardInnerHtml(buildYtVideoWatchCardModel({ videoId: 'abcdefghijk', videoAuthors: authors, videoComments: comments }));
   it('N>0 のとき、承認された文言どおりに「いま見えているコメントの投稿者は…」の直後に1行出す', () => {
     const h = html([top('a', 4), top('b', 1), top('c', 1)]);
-    expect(h).toContain('たたまれた返信 6 件は未読み込み。開くと読み込みます');
-    expect(h.indexOf('いま見えているコメントの投稿者は')).toBeLessThan(h.indexOf('たたまれた返信'));
-    expect(h.match(/たたまれた返信/g)).toHaveLength(1);
+    expect(h).toContain('返信 6 件はまだ（開くと読みます）');
+    expect(h.indexOf('いま見えているコメントの投稿者は')).toBeLessThan(h.indexOf('返信 6 件はまだ'));
+    expect(h.match(/返信 6 件はまだ/g)).toHaveLength(1);
   });
   it('N=0(返信が無い・全部読めた)なら行を出さない', () => {
-    expect(html([top('a'), top('b')])).not.toContain('たたまれた返信');
-    expect(html([top('a', 1), rep('a1', 'a')])).not.toContain('たたまれた返信');
-    expect(html(undefined)).not.toContain('たたまれた返信');
+    expect(html([top('a'), top('b')])).not.toContain('件はまだ');
+    expect(html([top('a', 1), rep('a1', 'a')])).not.toContain('件はまだ');
+    expect(html(undefined)).not.toContain('件はまだ');
   });
   it('開く前 6 → 一部開くと減る', () => {
     const before = buildYtVideoWatchCardModel({ videoId: 'abcdefghijk', videoAuthors: authors, videoComments: [top('a', 4), top('b', 2)] });
