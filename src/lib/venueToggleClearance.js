@@ -5,17 +5,18 @@
 // @layer L2
 
 export const VENUE_TOGGLE_CLEARANCE_STYLE_ID = 'nlsb-venue-toggle-clearance';
-export const VENUE_TOGGLE_CLEARANCE_PLATFORMS = Object.freeze(['twitch', 'kick']);
+export const VENUE_TOGGLE_CLEARANCE_PLATFORMS = Object.freeze(['twitch', 'kick', 'showroom']);
 export const VENUE_TOGGLE_CLEARANCE_CSS_VAR = '--nlsb-venue-toggle-bottom';
 /** 送信ボタンより上へ上げた従来の下限。入力欄がまだ無いときはこの値。 */
 export const VENUE_TOGGLE_CLEARANCE_MIN_BOTTOM_PX = 132;
 /** 入力欄の上端との隙間。 */
 export const VENUE_TOGGLE_CLEARANCE_GAP_PX = 8;
 
-/** チャット入力欄とスタンプ案内バナーより上へ上げる(画面右下の公式送信ボタンと重ならない高さ)。実測値は CSS 変数。 */
+/** チャット入力欄とスタンプ案内バナーより上へ上げる(画面右下の公式ボタンと重ならない高さ)。実測値は CSS 変数。 */
 export const VENUE_TOGGLE_CLEARANCE_CSS = [
   'html[data-nlsb-platform="twitch"] .nlsb-toggle,',
-  'html[data-nlsb-platform="kick"] .nlsb-toggle {',
+  'html[data-nlsb-platform="kick"] .nlsb-toggle,',
+  'html[data-nlsb-platform="showroom"] .nlsb-toggle {',
   `  bottom: var(${VENUE_TOGGLE_CLEARANCE_CSS_VAR}, ${VENUE_TOGGLE_CLEARANCE_MIN_BOTTOM_PX}px);`,
   '  right: 20px;',
   '}',
@@ -34,6 +35,11 @@ export const VENUE_TOGGLE_CHAT_INPUT_SELECTORS = Object.freeze({
     '#chatroom-footer [contenteditable="true"]',
     '[data-lexical-editor="true"]',
   ]),
+  showroom: Object.freeze([
+    '#js-chat-input-comment',
+    'input.st-comment__input',
+    '.comment-recommend-label',
+  ]),
 });
 
 export const VENUE_TOGGLE_CHAT_SEND_SELECTORS = Object.freeze({
@@ -42,6 +48,12 @@ export const VENUE_TOGGLE_CHAT_SEND_SELECTORS = Object.freeze({
     '#send-message-button',
     '[data-testid="send-message-button"]',
     '#chatroom-footer button[aria-label*="send" i]',
+  ]),
+  showroom: Object.freeze([
+    'button.st-comment__button',
+    'button.comment-recommend-label',
+    'button.st-activate__button',
+    '.st-activate__button',
   ]),
 });
 
@@ -171,8 +183,9 @@ export function measureVenueToggleChatRects(doc, platformId) {
     if (r.width <= 0 && r.height <= 0) return;
     rects.push({ top: r.top, height: r.height });
   };
-  const sels = id === 'twitch' || id === 'kick' ? id : '';
-  const input = sels ? firstMatch(doc, VENUE_TOGGLE_CHAT_INPUT_SELECTORS[sels]) : null;
+  const inputSels = id === 'twitch' || id === 'kick' || id === 'showroom' ? VENUE_TOGGLE_CHAT_INPUT_SELECTORS[id] : undefined;
+  const sendSels = id === 'twitch' || id === 'kick' || id === 'showroom' ? VENUE_TOGGLE_CHAT_SEND_SELECTORS[id] : undefined;
+  const input = inputSels ? firstMatch(doc, inputSels) : null;
   const container = input ? pickChatInputContainer(input, vh) : null;
   push(container);
   if (input) {
@@ -181,7 +194,11 @@ export function measureVenueToggleChatRects(doc, platformId) {
       for (const r of collectAdjacentUpperRects(container, vh)) rects.push(r);
     }
   }
-  push(sels ? firstMatch(doc, VENUE_TOGGLE_CHAT_SEND_SELECTORS[sels]) : null);
+  if (sendSels) {
+    for (const sel of sendSels) {
+      try { push(doc.querySelector(sel)); } catch { /* セレクタが古くても次を試す */ }
+    }
+  }
   return rects;
 }
 

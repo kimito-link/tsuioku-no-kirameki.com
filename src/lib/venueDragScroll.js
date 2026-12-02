@@ -10,13 +10,16 @@
 
 /** ドラッグ開始とみなす最小移動量(px)。これ未満はクリック扱い(リンクを潰さない)。 */
 export const VENUE_DRAG_THRESHOLD_PX = 6;
+/** タッチ操作でドラッグ開始とみなす最小移動量(px)。短いタップ時の指ブレで詳細タップを潰さない。 */
+export const VENUE_TOUCH_DRAG_THRESHOLD_PX = 14;
 
 /**
  * @typedef {{
  *   active: boolean,
  *   moved: boolean,
  *   startY: number,
- *   startScrollTop: number
+ *   startScrollTop: number,
+ *   thresholdPx?: number
  * }} VenueDragState
  */
 
@@ -29,14 +32,16 @@ export function initVenueDragState() {
  * pointerdown: ドラッグ開始の基準を記録する純関数(新しい state を返す)。
  * @param {number} pointerY 押した Y 座標(clientY)
  * @param {number} scrollTop その時点の scrollTop
+ * @param {string} [pointerType] PointerEvent.pointerType ('mouse' | 'touch' | 'pen')
  * @returns {VenueDragState}
  */
-export function beginVenueDrag(pointerY, scrollTop) {
+export function beginVenueDrag(pointerY, scrollTop, pointerType = 'mouse') {
   return {
     active: true,
     moved: false,
     startY: Number(pointerY) || 0,
-    startScrollTop: Math.max(0, Number(scrollTop) || 0)
+    startScrollTop: Math.max(0, Number(scrollTop) || 0),
+    thresholdPx: pointerType === 'touch' ? VENUE_TOUCH_DRAG_THRESHOLD_PX : VENUE_DRAG_THRESHOLD_PX
   };
 }
 
@@ -60,7 +65,10 @@ export function updateVenueDrag(state, pointerY, maxScrollTop) {
   const max = Math.max(0, Number(maxScrollTop) || 0);
   const raw = state.startScrollTop - delta;
   const scrollTop = Math.min(max, Math.max(0, raw));
-  const moved = state.moved || Math.abs(delta) >= VENUE_DRAG_THRESHOLD_PX;
+  const threshold = Number.isFinite(Number(state.thresholdPx)) && Number(state.thresholdPx) > 0
+    ? Number(state.thresholdPx)
+    : VENUE_DRAG_THRESHOLD_PX;
+  const moved = state.moved || Math.abs(delta) >= threshold;
   return { state: { ...state, moved }, scrollTop };
 }
 
@@ -73,4 +81,47 @@ export function updateVenueDrag(state, pointerY, maxScrollTop) {
 export function endVenueDrag(state) {
   const wasDrag = !!(state && state.active && state.moved);
   return { state: initVenueDragState(), wasDrag };
+}
+
+/**
+ * 会場の顔タップ時に詳細パネルへ渡す情報(uid が空でも名前・コメントで開く)を解決する。
+ * @param {Element | null | undefined} anchorEl
+ * @param {Record<string, any> | null | undefined} data
+ * @param {{ uid?: string, name?: string } | null | undefined} fromTile
+ * @returns {{ uid: string, displayName: string, fallbackTexts: string[], fallbackMetas: any[] | undefined } | null}
+ */
+export function resolveVenueTapTarget(anchorEl, data, fromTile) {
+  const uid = String(data?.uid || fromTile?.uid || '').trim();
+  const domName = anchorEl && typeof anchorEl.querySelector === 'function'
+    ? String(
+        anchorEl.querySelector('.nl-story-userlane-meta__name')?.textContent ||
+        anchorEl.getAttribute?.('title')?.split(' | ')[0] ||
+        ''
+      ).trim()
+    : '';
+  const displayName = String(data?.displayName || fromTile?.name || domName || '').trim();
+  const fromRecent = Array.isArray(data?.recentTexts) && data.recentTexts.length > 0;
+  /** @type {string[]} */
+  let fallbackTexts = fromRecent
+    ? data.recentTexts.map((/** @type {unknown} */ t) => String(t || '').trim()).filter(Boolean)
+    : (String(data?.lastText || '').trim() ? [String(data.lastText).trim()] : []);
+  if (!fallbackTexts.length && anchorEl && typeof anchorEl.closest === 'function') {
+    const bubbleText = String(anchorEl.closest('.nlsb-vgrid-unit')?.querySelector?.('.nlsb-vgrid-text')?.textContent || '').trim();
+    if (bubbleText) fallbackTexts = [bubbleText];
+  }
+  const fallbackMetas = fromRecent && Array.isArray(data?.recentMetas) ? data.recentMetas : undefined;
+  if (!uid && !displayName && !fallbackTexts.length) return null;
+  return { uid, displayName, fallbackTexts, fallbackMetas };
+}
+
+/**
+ * 詳細パネルを開いてよいか(uid・名前・コメントのいずれかがあれば開く)。
+ * @param {{ uid?: unknown, displayName?: unknown, fallbackTexts?: unknown } | null | undefined} who
+ * @returns {boolean}
+ */
+export function canOpenVenueSpeechPanel(who) {
+  if (!who || typeof who !== 'object') return false;
+  if (String(who.uid || '').trim()) return true;
+  if (String(who.displayName || '').trim()) return true;
+  return Array.isArray(who.fallbackTexts) && who.fallbackTexts.some((t) => Boolean(String(t || '').trim()));
 }
