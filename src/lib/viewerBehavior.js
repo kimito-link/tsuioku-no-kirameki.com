@@ -312,6 +312,12 @@ export function viewerRelationLabel(relation) {
   return '記録がまだない';
 }
 
+const JA_INT_FMT = typeof Intl !== 'undefined' && Intl.NumberFormat ? new Intl.NumberFormat('ja-JP') : null;
+/** @param {number} n */
+function fmtJaInt(n) {
+  return n >= 0 && n < 1000 && Number.isInteger(n) ? String(n) : (JA_INT_FMT ? JA_INT_FMT.format(n) : n.toLocaleString('ja-JP'));
+}
+
 /**
  * @param {ViewerBehaviorVisiblePerson} person
  * @param {ViewerBehaviorHistory | null | undefined} history
@@ -347,17 +353,17 @@ export function buildViewerBehaviorRow(person, history, opts = {}) {
   const firstSeenText = formatViewerBehaviorSeenAt(firstSeenAt, nowMs);
   const lastSeenText = formatViewerBehaviorSeenAt(lastSeenAt, nowMs);
   const facts = [];
-  if (liveVisits != null && liveVisits > 0) facts.push(`配信 ${liveVisits.toLocaleString('ja-JP')} 回`);
+  if (liveVisits != null && liveVisits > 0) facts.push(`配信 ${fmtJaInt(liveVisits)} 回`);
   else if (hist?.seenLive) facts.push('配信に来たことがある');
-  if (videoVisits != null && videoVisits > 0) facts.push(`動画 ${videoVisits.toLocaleString('ja-JP')} 回`);
+  if (videoVisits != null && videoVisits > 0) facts.push(`動画 ${fmtJaInt(videoVisits)} 回`);
   else if (hist?.seenVideo) facts.push('動画に来たことがある');
-  if (commentCount != null) facts.push(`コメント ${commentCount.toLocaleString('ja-JP')}`);
+  if (commentCount != null) facts.push(`コメント ${fmtJaInt(commentCount)}`);
   if (giftCount != null && giftCount > 0) {
     facts.push(knownAmountJpy != null && knownAmountJpy > 0
-      ? `ギフト ${giftCount.toLocaleString('ja-JP')} 件 約¥${knownAmountJpy.toLocaleString('ja-JP')}`
-      : `ギフト ${giftCount.toLocaleString('ja-JP')} 件`);
+      ? `ギフト ${fmtJaInt(giftCount)} 件 約¥${fmtJaInt(knownAmountJpy)}`
+      : `ギフト ${fmtJaInt(giftCount)} 件`);
   } else if (knownAmountJpy != null && knownAmountJpy > 0) {
-    facts.push(`ギフト 約¥${knownAmountJpy.toLocaleString('ja-JP')}`);
+    facts.push(`ギフト 約¥${fmtJaInt(knownAmountJpy)}`);
   }
   if (firstSeenText) facts.push(`最初 ${firstSeenText}`);
   if (lastSeenText && lastSeenText !== firstSeenText) facts.push(`いちばん新しい ${lastSeenText}`);

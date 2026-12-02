@@ -22,6 +22,17 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2331',
+    date: '2026-12-02',
+    summary: 'コメントが多い配信や動画でも、会場と読み取りが固まりにくくする',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      'コメントや視聴者が多い配信・動画で会場を開いたままにしても、低スペックのノートPCで画面が固まりにくくなるよう、全サービス共通の会場描画と読み取りを軽くしました。',
+      'キャラの動きや吹き出し配置の無駄な描き直し・寸法の読み直しを減らし、席の数え方や行動まとめの計算、ページ埋め込みデータの読み取りを効率化しました。見た目・並び順・数字は変わりません。',
+      '新しい許可や通信、新しい監視（MutationObserver）やタイマーは使いません。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2330',
     date: '2026-12-02',
     summary: '会場の顔タップで詳細を開きやすくし、SHOWROOMの重なりを直す',
@@ -240,18 +251,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     items: Object.freeze([
       '確認のためのテストを足しました。画面の見た目や動きは変わっていません。',
       '新しい許可や通信は使いません。新しく保存するものもありません。',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2311',
-    date: '2026-12-01',
-    summary: 'ショートの再生・コメント数と、Twitchの会場ボタンの被りを直す',
-    platforms: Object.freeze(['youtube', 'twitch', 'kick']),
-    items: Object.freeze([
-      'YouTube のショート動画で、再生回数が「—」のままになることがありました。ページのプレーヤー応答に入っている再生回数（videoDetails が空でも、同じ応答の microformat など）を読むようにしました。',
-      'ショート動画の右のコメント件数が、ボタンの id が変わると読めなくなっていました。「○件のコメント」など、公式ボタンの案内の文言から件数を読むようにしました（日本語と英語）。',
-      'Twitch と Kick の画面で、スタンプなどの案内が出ているときも、右下の「会場モード」ボタンがチャット入力欄に被らない位置へ上げます。入力欄の位置を測って決め、新しい監視は足しません。',
-      'いま配信中の会場の席の並びは変えていません。新しい許可や通信、新しいタイマーは使いません。',
     ]),
   })
 ]);
