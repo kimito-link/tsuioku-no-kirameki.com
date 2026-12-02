@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { VIEWER_BEHAVIOR_TITLE } from '../viewerBehavior.js';
 import { buildNicoVideoWatchCardModel, nicoVideoWatchCardInnerHtml } from './nicoVideoWatchCard.js';
+import { compactVideoWatchCardForStorage, hydrateVideoWatchCardBehavior, VIDEO_CARD_STORED_PEOPLE_CAP } from '../videoWatch/videoWatchCardStorage.js';
+import { videoArchiveFromCardWrap } from '../videoWatch/videoCommentArchive.js';
 
 describe('buildNicoVideoWatchCardModel', () => {
   it('視聴者の行動を先に出し、再生数と記録を取り違えない', () => {
@@ -31,5 +33,41 @@ describe('buildNicoVideoWatchCardModel', () => {
 
   it('モデルが無ければ空', () => {
     expect(nicoVideoWatchCardInnerHtml(null)).toBe('');
+  });
+
+  it('読めたコメントが多いときは 80 人で切らず、記録とその控えを残す。保存の札だけ 80 人', () => {
+    const videoAuthors = [];
+    const videoComments = [];
+    for (let i = 1; i <= 120; i += 1) {
+      const userId = `u${i}`;
+      videoAuthors.push({ userId, name: `人${i}`, commentCount: 1, postedAtMs: 1_700_000_000_000 + i });
+      videoComments.push({
+        commentId: `no${i}`,
+        userId,
+        channelId: userId,
+        name: `人${i}`,
+        text: `本文${i}`,
+        at: 1_700_000_000_000 + i,
+        postedAtMs: 1_700_000_000_000 + i,
+      });
+    }
+    const model = buildNicoVideoWatchCardModel({
+      videoId: 'sm9',
+      viewCount: 10,
+      videoAuthors,
+      videoComments,
+      nowMs: 1_700_000_100_000,
+    });
+    expect(model.behavior.rows.length).toBe(120);
+    expect(model.readComments).toBe(120);
+    expect(model.videoRows.length).toBe(120);
+    const slim = compactVideoWatchCardForStorage(model);
+    expect(slim.behavior.rows.length).toBe(VIDEO_CARD_STORED_PEOPLE_CAP);
+    expect(slim.readComments).toBe(120);
+    expect(slim.videoRows.length).toBe(120);
+    const archived = videoArchiveFromCardWrap({ videoId: 'sm9', at: 1_700_000_100_000, card: slim });
+    expect(archived && archived.rows.length).toBe(120);
+    const hydrated = hydrateVideoWatchCardBehavior(slim, archived.rows);
+    expect(hydrated.rows.length).toBe(120);
   });
 });

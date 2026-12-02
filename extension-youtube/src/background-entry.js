@@ -20,6 +20,7 @@ import { mergeYtStreamSummary, prepareYtCommentsForIdb } from '../../src/lib/you
 import { classifyYtWatchContentKind, summarizeChannelRecordedLives } from '../../src/lib/youtube/ytVideoWatchMeta.js';
 import { peopleInChannelCommenterIndex } from '../../src/lib/youtube/ytChannelCommenterIndex.js';
 import { buildYtVideoWatchCardModel } from '../../src/lib/youtube/ytVideoWatchCard.js';
+import { compactVideoWatchCardForStorage } from '../../src/lib/videoWatch/videoWatchCardStorage.js';
 import { recordedRowsOrAnyVideoCardRows, videoCommentRowsForStore } from '../../src/lib/videoWatch/videoCommentRows.js';
 import {
   VIDEO_ARCHIVE_CAP,
@@ -191,8 +192,9 @@ function publishVideoWatchCard(parts) {
         channelId: parts.channelId || '',
         handle: parts.handle || '',
       });
+      const stored = compactVideoWatchCardForStorage(card);
       await chrome.storage.local.set({
-        [KEY_YT_VIDEO_WATCH_CARD]: { videoId, at: Date.now(), card, pageSignals: parts.pageSignals || null, ...(parts.commentFeed ? { commentFeed: parts.commentFeed } : {}) },
+        [KEY_YT_VIDEO_WATCH_CARD]: { videoId, at: Date.now(), card: stored, pageSignals: parts.pageSignals || null, ...(parts.commentFeed ? { commentFeed: parts.commentFeed } : {}) },
       });
     } catch {
       /* カードが書けなくても視聴は続く */
@@ -1313,6 +1315,15 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     ensureSummaryMem()
       .then((summaries) => sendResponse({ ok: true, summaries }))
       .catch(() => sendResponse({ ok: false, summaries: {} }));
+    return true;
+  }
+
+  if (message.type === 'YT_READ_VIDEO_COMMENT_ARCHIVE') {
+    if (!sender || sender.id !== chrome.runtime.id) return false;
+    const key = String(message.key || '');
+    readVideoCommentArchive(key)
+      .then((rows) => sendResponse({ ok: true, rows }))
+      .catch(() => sendResponse({ ok: false, rows: [] }));
     return true;
   }
 
