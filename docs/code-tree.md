@@ -1220,7 +1220,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (2939)
+- 📁 **src/** (2946)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1594,7 +1594,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2590)
+  - 📁 **lib/** (2597)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2086,6 +2086,7 @@
     - `avatarComposeDiagLine.test.js`
     - `avatarComposeDiagWiring.wiring.test.js`
     - `avatarComposeGate.test.js`
+    - `avatarEntryCounts.extra.test.js`
     - `avatarEntryCounts.js` — コメントエントリ配列から avatar の数を数える純関数。
     - `avatarEntryCounts.test.js`
     - `avatarFaceHydrate.test.js`
@@ -2108,6 +2109,7 @@
     - `avatarPartsComposer.test.js`
     - `avatarRetrySweepThrottle.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `avatarRetrySweepThrottle.test.js`
+    - `avatarUrlCompare.extra.test.js`
     - `avatarUrlCompare.js` — アバター URL の比較用ヘルパ（純粋関数）。
     - `avatarUrlCompare.test.js`
     - `backfillBgKickSwMirror.test.js`
@@ -2127,6 +2129,7 @@
     - `backfillRemoveGiftSystemMessages.test.js`
     - `backfillRemoveRecommendedLivePollution.js` — v0.1.200: v0.1.199 以前の間に「おすすめ生放送」セクションの DOM が
     - `backfillRemoveRecommendedLivePollution.test.js`
+    - `backfillRetryBackoff.extra.test.js`
     - `backfillRetryBackoff.js` — v0.1.442: 過去ログバックフィルの一過性 stop 自動リトライの遅延計算（純関数）。
     - `backfillRetryBackoff.test.js`
     - `backfillRinkuNarration.js` — v0.1.410: 過去ログ取り込み（backfill）の進捗に合わせた「りんくのセリフ」を返す純関数。
@@ -2185,12 +2188,15 @@
     - `broadcastSessionSummaryFlush.js` — サマリ IndexedDB への間欠フラッシュ（ポップアップから呼ぶ）
     - `broadcastSessionSummaryFlush.test.js`
     - `broadcastUrl.dom.test.js`
+    - `broadcastUrl.extra.test.js`
     - `broadcastUrl.js` — ニコニコ生放送 URL / パスから lv ID を取り出す（純関数・DOM非依存）
     - `broadcastUrl.test.js`
+    - `broadcastWaveformFingerprint.extra.test.js`
     - `broadcastWaveformFingerprint.js` — L3: コメ波形フィンガープリント。
     - `broadcastWaveformFingerprint.test.js`
     - `broadcasterAvatarDisplay.js` — 【層】L0 判定層(純粋関数。記憶は任意のメモリ Map のみ・storage もネットワークも禁止)
     - `broadcasterAvatarDisplay.test.js`
+    - `broadcasterCommentCount.extra.test.js`
     - `broadcasterCommentCount.js` — 「配信者本人のコメント数」を正しく算出する純関数(v0.1.838)。
     - `broadcasterCommentCount.test.js`
     - `broadcasterFollowTarget.js` — 配信者タイル / casterBanner で出す「配信者の page URL とアイコン」を、
@@ -2308,6 +2314,7 @@
     - `commentChunkStore.test.js`
     - `commentComposeShortcuts.js` — コメント欄の Enter 系キーで送信するか／既定動作に任せるか。
     - `commentComposeShortcuts.test.js`
+    - `commentCountProvenance.extra.test.js`
     - `commentCountProvenance.js` — 「数字の出どころ（何を数えているか）」を状態速報に事実として出す（council/comment-count-provenance-question.txt）。
     - `commentCountProvenance.test.js`
     - `commentDb.js` — v0.1.514: コメント本体の保存先を `chrome.storage.local`（値まるごと structured clone・
