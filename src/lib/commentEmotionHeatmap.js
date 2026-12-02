@@ -466,7 +466,7 @@ export function emotionHeatmapLegendInnerHtml() {
   );
 }
 
-const GIFT_AUTO_TEXT_RE = /ギフトを贈りました|ギフトが届きました|広告しました|広告を投入しました|さんがギフトを/;
+const GIFT_AUTO_TEXT_RE = /ギフト(?:「[^」]*」)?を贈りました|ギフトが届きました|広告しました|広告を投入しました|さんがギフト|スーパーチャット|スーパーステッカー|メンバーになりました|サブスクを贈りました|^\s*Cheer\d+\s*$/i;
 
 /**
  * ライブ会場の吹き出し（.nlsb-bubble）と PICK UP（.nlsb-pickup）で共有する感情色分け CSS。
