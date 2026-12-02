@@ -28,6 +28,17 @@ describe('Twitch / Kick の送信と会場モードボタンの被り回避', ()
     );
   });
 
+  it('Twitch も Kick も、送信後は今の公式の欄を waitUntilEditorReflectsSubmit で確認する', () => {
+    for (const file of ['tw-content-entry.js', 'kick-content-entry.js']) {
+      const src = readYt(file);
+      expect(src).toContain("from '../../src/lib/chat/slateSendConfirm.js'");
+      expect(src).toContain("from '../../src/lib/commentSubmitConfirm.js'");
+      expect(src).toContain('waitUntilEditorReflectsSubmit({');
+      expect(src).toContain('readSlateCommentConfirmText(');
+      expect(src).not.toMatch(/await sleep\(400\);\s*const left =/);
+    }
+  });
+
   it('Twitch / Kick の視聴ページで会場トグル退避を入れ、venueBar.js は増やさない', () => {
     const inline = readYt('venue-inline-entry.js');
     expect(inline).toContain("from '../../src/lib/venueToggleClearance.js'");
@@ -37,5 +48,13 @@ describe('Twitch / Kick の送信と会場モードボタンの被り回避', ()
     expect(venue.endsWith('\n') ? venue.slice(0, -1).split('\n').length : venue.split('\n').length).toBe(7555);
     expect(venue).not.toContain('data-nlsb-platform');
     expect(venue).not.toContain('nlsb-venue-toggle-clearance');
+  });
+
+  it('会場の根が消えたら同じ配信でも載せ直し、映像列へ移ったら html 直下へ戻す', () => {
+    const inline = readYt('venue-inline-entry.js');
+    expect(inline).toContain("from '../../src/lib/venueOverlayHost.js'");
+    expect(inline).toContain('reattachVenueOverlayHost(document.getElementById(');
+    // マウントは vid 変更の中だけに置かない（根が消えて同じ配信だと戻らないため）
+    expect(inline).toMatch(/if \(vid !== mountedVid\) \{[\s\S]*ensureBaseFontSize\(\);\s*\}\s*[\s\S]*if \(!document\.getElementById\('nlsb-venue-root'\)/);
   });
 });

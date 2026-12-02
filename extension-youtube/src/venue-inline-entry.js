@@ -30,6 +30,7 @@ import { videoCardWrapForKey } from '../../src/lib/youtube/ytVideoWatchCard.js';
 import { videoBoardFromWatchCard } from '../../src/lib/youtube/ytVenueStandaloneVideo.js';
 import { venueVideoPageFromUrl } from '../../src/lib/videoWatch/vodWatchUrl.js';
 import { applyVenueToggleClearance } from '../../src/lib/venueToggleClearance.js';
+import { reattachVenueOverlayHost } from '../../src/lib/venueOverlayHost.js';
 import { createYtVenueCommentFeed } from './ytVenueCommentFeed.js';
 
 /** Twitch/Kick の視聴ページで動いているか(council/twitch-support-PLAN.md・会場は YouTube と同じくニコ生版の venueBar をそのまま使う) */
@@ -186,7 +187,9 @@ function sync() {
   __ytSetVenueLiveId(pseudoLvForVideoId(vid));
   mountedVid = vid;
   ensureBaseFontSize();
+  }
   // 会場から発言(ニコ生版 v0.1.1867 と同じ入力欄)。送り方はサイドパネルの「コメント送信」と同じ YT_SEND_COMMENT。
+  // 根が SPA で消えても、同じ配信なら載せ直す（vid 変更の中だけだと戻らない）。
   if (!document.getElementById('nlsb-venue-root') && IS_TWITCH_PAGE)
     // Twitch/Kick: 公式のギフト(Bits/Kicks)の窓を開く口はまだ無いので、ギフトのボタンは出さない(押しても何も起きないボタンを置かない)
     mountVenueBarButton({
@@ -223,7 +226,8 @@ function sync() {
         );
       },
     });
-  }
+  // 映像列などへ移っていたら html 直下へ戻す（既存の見回りから。新しい監視は足さない）。
+  reattachVenueOverlayHost(document.getElementById('nlsb-venue-root'), document);
   syncVenueGiftButton();
 }
 
