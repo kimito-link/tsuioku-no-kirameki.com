@@ -22,12 +22,21 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
-    version: '0.1.2346',
+    version: '0.1.2344',
     date: '2026-12-03',
-    summary: '最新版への更新内容をそろえました',
+    summary: '内部テストを強化しました',
     platforms: Object.freeze(['all']),
     items: Object.freeze([
-      '安全な更新の仕組みを含む最新版に、版番号と更新内容をそろえました。',
+      '境界値や空の値、不正な入力、大きな値を使った自動テストを追加しました。',
+    ]),
+  }),
+  Object.freeze({
+    version: '0.1.2343',
+    date: '2026-12-03',
+    summary: 'URL判定や統計表示など6件の不具合を修正しました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '公式ホスト判定の厳密化や、統計時刻の未取得表示（「—」）、異常値入力時の計算保護など6件の不具合を修正しました。',
     ]),
   }),
   Object.freeze({
@@ -220,17 +229,7 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       '新しい許可や通信、新しい監視やタイマーは使いません。',
     ]),
   }),
-  Object.freeze({
-    version: '0.1.2324',
-    date: '2026-12-01',
-    summary: 'Twitchで、送れなかったという案内と会場の重なりを直す',
-    platforms: Object.freeze(['twitch', 'kick']),
-    items: Object.freeze([
-      'Twitch の会場や横の欄からコメントを送ったとき、「送信ボタンを押しましたが、文字が入力欄に残っています」と出ることがありました。公式の入力欄が差し替わったり、文字が消えるのが少し遅いだけなのに、送れなかったと見えていたためです。今見えている入力欄を、ニコ生や SHOWROOM と同じ待ち方で見るようにしました。Kick も同じです。',
-      'Twitch の画面で、会場のひな壇や操作が映像の下や公式チャットの左に重なって出ることがありました。会場の箱が映像の列の中へ移ったり、いったん消えたあと同じ配信では戻らなかったためです。箱はいつも画面全体を覆える位置に戻し、消えたら載せ直します。',
-      '会場モード・横の欄・ポップアップ・内訳の見た目は変えていません。新しい許可や通信、新しい監視やタイマーは使いません。',
-    ]),
-  })
+
 ]);
 
 

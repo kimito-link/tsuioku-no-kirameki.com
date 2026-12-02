@@ -19,8 +19,9 @@ import { avatarCompareKey } from './avatarUrlCompare.js';
  * @returns {number} 一意なアバター数
  */
 export function countUniqueAvatarEntries(entries) {
+  if (!Array.isArray(entries)) return 0;
   const set = new Set();
-  for (const e of entries || []) {
+  for (const e of entries) {
     const k = avatarCompareKey(String(e?.avatarUrl || '').trim());
     if (k) set.add(k);
   }
