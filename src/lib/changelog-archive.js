@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2304',
+    date: '2026-11-30',
+    summary: '別窓の会場でも、コメントを全部読めるように',
+    platforms: Object.freeze(['youtube']),
+    items: Object.freeze([
+      'YouTube の通常動画で、別の窓で開いた会場には「全 N 件のうち M 件を読み込みました」の行と「コメントを全部読む」ボタンが出ていませんでした（視聴ページの中の会場には出ていました）。別の窓の会場にも同じ行とボタンを出しました。',
+      'ボタンを押すと、その動画を開いている YouTube のタブに合図を送り、そこで続きを読みます。読んだ数は別の窓にも少し遅れて届きます。新しい許可やタイマーは使いません。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2303',
     date: '2026-11-30',
     summary: 'YouTube の動画のコメントを全部読めるように',
