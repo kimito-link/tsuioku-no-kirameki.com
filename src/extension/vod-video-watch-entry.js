@@ -2,17 +2,20 @@
  * Twitch VOD・Kick VOD・ツイキャス録画・ABEMA エピソード・TikTok 通常動画向けの小さい入口。
  * ライブ配信の記録エンジンは載せない。新しい Observer・タイマーは使わない。
  * 会場モードは隠し、同時視聴は出さない。コメントはページに既にある DOM だけを読む。
+ * v0.1.2331: ツイキャス録画は公式のコメント欄が数件しか描かないので、ページ自身の一覧(userajax c=list)を tcVodCommentWalk.js が最後まで読み足す。
  * v0.1.2302: Twitch 録画で未キャッシュの顔だけ、ライブと同じ公開の顔取得（twUsersIconLookup.js）を
  *   既存の走査に乗せる。入口自身に fetch / タイマー / Observer は書かない。
  */
 import { KEY_VOD_VIDEO_WATCH_CARD } from '../lib/storageKeys.js';
 import { isVodVideoWatchUrl, vodWatchPageFromUrl, venueVideoPageFromUrl } from '../lib/videoWatch/vodWatchUrl.js';
 import { readVodWatchDom, countTwitchVodPageSignals } from '../lib/videoWatch/vodCommentsFromDom.js';
-import { buildVodVideoWatchCardModel } from '../lib/videoWatch/videoWatchCard.js';
+import { buildVodVideoWatchCardModel, vodCommentsInPageOrder } from '../lib/videoWatch/videoWatchCard.js';
 import { videoIdentityFromUrl } from '../lib/videoWatch/videoIdentity.js';
 import { vodLiveIconsKeyForPlatform, fillVodAvatarsFromLiveIcons } from '../lib/videoWatch/twVodLiveIcons.js';
 import { createTwVodIconLookup, TW_LIVE_ICONS_KEY } from '../lib/twitch/twUsersIconLookup.js';
-import { compactVideoWatchCardForStorage } from '../lib/videoWatch/videoWatchCardStorage.js';
+import { videoCommentRowsForStore } from '../lib/videoWatch/videoCommentRows.js';
+import { videoRecordedCommentId } from '../lib/videoWatch/videoRecordedCard.js';
+import { createTcVodCommentWalk } from '../lib/twitcasting/tcVodCommentWalk.js';
 
 /** 横の欄(viewerBehaviorBoardPaint.js)が既存の見回りで送る「読み直して」の合図 */
 const VIDEO_WATCH_REREAD_MESSAGE = 'NLS_VIDEO_WATCH_REREAD';
@@ -67,6 +70,9 @@ const twVodIconLookup = createTwVodIconLookup({
   },
 });
 
+/** v0.1.2331: ツイキャス録画は、ページ自身のコメント一覧を最後まで読み足す(読めるたびに refresh で記録を書き直す) */
+const tcVodWalk = createTcVodCommentWalk({ onProgress: () => refresh() });
+
 function refresh() {
   const href = String(location.href || '');
   const page = vodWatchPageFromUrl(href);
@@ -81,7 +87,9 @@ function refresh() {
   // 横の欄と同じ関数で作った身元の鍵で書く(書く鍵と探す鍵を 1 つにする・v0.1.2241)
   const identity = videoIdentityFromUrl(href);
   const key = identity ? identity.key : page.pageKey;
-  const read = readVodWatchDom(document, page);
+  const isTcMovie = page.platform === 'twitcasting' && !!page.ownerId;
+  if (isTcMovie) void tcVodWalk.ensure(page.ownerId, page.videoId); // 1録画につき1回だけ・同じ口をゆっくり
+  const read = readVodWatchDom(document, page, isTcMovie ? { tcRows: tcVodWalk.rows(page.ownerId, page.videoId) } : undefined);
   const tw = fillVodAvatarsFromLiveIcons(page.platform, read.authors, liveIcons);
   if (tw) read.authors = tw.authors;
   // キャッシュを読んだあと、未取得の login だけを既存の走査に乗せて一度まとめて取る（新しいタイマーは無い）
@@ -105,16 +113,16 @@ function refresh() {
   // v0.1.2263: 読めた本文の数と先頭の人も見る(本文が後から描かれたときにカードを書き直す)
   const textN = read.authors.reduce((n, a) => n + (Array.isArray(/** @type {any} */ (a).comments) ? /** @type {any} */ (a).comments.length : 0), 0);
   const ps = read.pageSignals;
-  const sig = `${ps ? `${ps.faces}/${ps.texts}/${ps.replies}:` : ''}${key}:${card ? (card.videoAuthorCount || 0) : 0}:${card?.title || ''}:${card?.viewCountText || ''}:${tw ? tw.filled : 0}:${textN}:${read.authors[0]?.id || ''}`;
+  const observed = videoCommentRowsForStore(vodCommentsInPageOrder(read.authors), { videoId: key, platform: page.platform, cap: Number.MAX_SAFE_INTEGER }).map(r => ({ ...r, id: videoRecordedCommentId({ author: r.channelId, time: r.replayTimeText, text: r.text, officialId: r.id }) }));
+  const sig = `${observed.map(r => r.id).join(',')}:${ps ? `${ps.faces}/${ps.texts}/${ps.replies}:` : ''}${key}:${card ? (card.videoAuthorCount || 0) : 0}:${card?.title || ''}:${card?.viewCountText || ''}:${tw ? tw.filled : 0}:${textN}:${read.authors[0]?.id || ''}`;
   if (sig === lastSig) return;
   lastSig = sig;
   const pageSignals = page.platform === 'twitch' ? countTwitchVodPageSignals(document) : read.pageSignals;
   try {
-    void chrome.storage.local.set({
-      [KEY_VOD_VIDEO_WATCH_CARD]: { videoId: key, at: Date.now(), card: compactVideoWatchCardForStorage(card), ...(pageSignals ? { pageSignals } : {}) },
-    });
+    void chrome.runtime.sendMessage({ type: 'YT_STORE_VIDEO_WATCH_CARD', wrap: { videoId: key, at: Date.now(), card, ...(pageSignals ? { pageSignals } : {}) }, rows: observed }).then(res => { if (!res?.ok && lastSig === sig) lastSig = ''; }, () => { if (lastSig === sig) lastSig = ''; });
   } catch {
-    /* 横の欄が読めなくても会場は隠す */
+    if (lastSig === sig) lastSig = '';
+    /* 保存失敗では既存カードを残し、次の走査で再試行する */
   }
 }
 

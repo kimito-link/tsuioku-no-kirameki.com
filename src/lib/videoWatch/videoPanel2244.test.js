@@ -253,6 +253,7 @@ describe('④ サイトの中のリンクで録画へ移っても(SPA・文書�
     const onMessage = [];
     const onChanged = [];
     const set = vi.fn(async () => {});
+    const sendMessage = vi.fn(async () => ({ ok: true }));
     const saved = { window: globalThis.window, document: globalThis.document, location: globalThis.location, chrome: globalThis.chrome };
     Object.assign(globalThis, {
       window: win,
@@ -260,13 +261,13 @@ describe('④ サイトの中のリンクで録画へ移っても(SPA・文書�
       location: win.location,
       chrome: {
         storage: { local: { set }, onChanged: { addListener: (fn) => onChanged.push(fn) } },
-        runtime: { onMessage: { addListener: (fn) => onMessage.push(fn) } },
+        runtime: { sendMessage, onMessage: { addListener: (fn) => onMessage.push(fn) } },
       },
     });
     vi.resetModules();
     await import('../../extension/vod-video-watch-entry.js');
     const restore = () => Object.assign(globalThis, saved);
-    return { win, set, onMessage, onChanged, restore };
+    return { win, set, sendMessage, onMessage, onChanged, restore };
   }
 
   it('ライブのページで読み込まれても、何も書かず会場も隠さない。別タブの録画カードが書かれても隠さない', async () => {
@@ -287,8 +288,12 @@ describe('④ サイトの中のリンクで録画へ移っても(SPA・文書�
       e.win.history.pushState({}, '', '/videos/2940252213?t=0h15m0s');
       e.win.document.body.insertAdjacentHTML('beforeend', readFileSync(FIXTURE, 'utf8'));
       for (const fn of e.onMessage) fn({ type: VIDEO_WATCH_REREAD_MESSAGE, key: 'twvod:2940252213' });
-      expect(e.set).toHaveBeenCalledTimes(1);
-      const wrap = e.set.mock.calls[0][0].nls_vod_video_watch_card_v1;
+      expect(e.set).not.toHaveBeenCalled(); // 観測窓でカードを上書きしない
+      expect(e.sendMessage).toHaveBeenCalledTimes(1);
+      const request = e.sendMessage.mock.calls[0][0];
+      expect(request.type).toBe('YT_STORE_VIDEO_WATCH_CARD');
+      expect(request.rows.length).toBeGreaterThan(0);
+      const wrap = request.wrap;
       expect(wrap.videoId).toBe('twvod:2940252213');
       expect(wrap.card.videoAuthorCount).toBeGreaterThan(0);
       // v0.1.2263(りんく 11-28「会場モードは全部のサービスで」): Twitch の録画でも会場を隠さない(YouTube の動画と同じ会場)

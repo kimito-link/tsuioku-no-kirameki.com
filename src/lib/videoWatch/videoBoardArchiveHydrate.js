@@ -29,7 +29,7 @@ export function createVideoBoardArchiveHydrator(deps) {
     if (!key) return base;
     const baseRows = Array.isArray(card.behavior?.rows) ? card.behavior.rows.length : 0;
     const want = Number(card.rosterCount) > 0 ? Math.floor(Number(card.rosterCount)) : 0;
-    const memo = `${key}|${want}|${baseRows}`;
+    const memo = `${key}|${want}|${baseRows}|${card.recordRevision || 0}`;
     const t = now();
     // 同じ中身なら読み直さない。箱の方が少なかったとき(書き込みがカードより遅れた)だけ、4 秒あけて 1 回だけ読み直す
     const fresh = last && last.memo === memo && (last.rows >= want || last.retried || t - last.at < VIDEO_BOARD_ARCHIVE_REREAD_MS);

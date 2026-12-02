@@ -1,3 +1,4 @@
+import { readSavedVideoCard } from '../../src/lib/videoWatch/readSavedVideoCard.js';
 // venue-inline-entry.js — ニコ生版の視聴ページの「🏟 会場モード」(content-entry.js が呼ぶ mountVenueBarButton)を、
 //   YouTube の視聴ページでそのまま動かす入口(content script・上の枠だけ)。
 //   ニコ生版は視聴ページの URL(/watch/lv…)で配信を決める。YouTube の視聴ページは /watch?v=… なので、
@@ -93,7 +94,7 @@ async function videoBoardSource() {
   const vid = mountedVid;
   if (!vid) return null;
   const bag = await chrome.storage.local.get([...VIDEO_WATCH_CARD_KEYS]);
-  const wrap = videoCardWrapForKey(VIDEO_WATCH_CARD_KEYS.map((k) => bag?.[k]), vid);
+  const wrap = videoCardWrapForKey(VIDEO_WATCH_CARD_KEYS.map((k) => bag?.[k]), vid) || await readSavedVideoCard(vid, '', chrome.runtime);
   // v0.1.2329: 81 人目からは記録の箱にある(横の欄と同じ箱から戻す・80 人で止めない)
   return hydrateVideoBoard(wrap, videoBoardFromWatchCard);
 }
