@@ -92,7 +92,7 @@ import {
   recordCommentSubmitTotal } from '../lib/commentSubmitProfiling.js';
 import { commentPostErrorWarrantsFrameDiscovery } from '../lib/commentPostRetriable.js';
 import { orderRankedRooms } from '../lib/rankedRoomsOrder.js';
-import { pickCountToShow } from '../lib/pickCountToShow.js';
+import { pickCountToShow, recordedCountPaintValue, INITIAL_ZERO_SETTLE_GRACE_MS } from '../lib/pickCountToShow.js';
 import { setOverlayShown } from '../lib/overlayShown.js';
 import { noteRankOrder } from '../lib/rankOrderMeterBoot.js';
 import { pickCommentsForExport } from '../lib/pickCommentsForExport.js';
@@ -1276,6 +1276,10 @@ let _prevSupportCount = /** @type {number|null} */ (null);
 //   4 経路(panel即時 / panel軽量 / 公式統計 / メイン全件)が別タイミングの生値で
 //   setCountDisplay を呼び合うため数値がズレ・前後していた。最大値=正本で収束させる。
 const _monotonicCommentCountState = createMonotonicCommentCountState();
+/** @type {Map<string, number>} 配信ごとの既知の正の記録件数（タブ/窓切替で 0 に戻さない） */
+const _knownRecordedCountByLv = new Map();
+/** @type {Map<string, number>} 配信を最初に観測した時刻（移動直後の空 0 フラッシュ抑止） */
+const _lvFirstSeenAtMs = new Map();
 // v0.1.2242: 「内訳」を記録と同じ数字を土台に動かす覚え(lib/recordBreakdownInStep.js)。記録の単調ゲートと同じ lv で切り替わる。
 //   まとめ読み込み中に内訳だけ止まる・同じ配信の途中で内訳が減る、を防ぐ。
 const _recordBreakdownInStepState = createRecordBreakdownInStepState();
@@ -2935,6 +2939,10 @@ function setCountDisplay(value, watchSnapshot = null, breakdown = undefined, cou
     if (gated != null) {
       recordedNum = gated;
       text = gated.toLocaleString('ja-JP');
+    }
+    if (recordedNum > 0 && watchPopupLastPaintedLiveId) {
+      const prevKnown = _knownRecordedCountByLv.get(watchPopupLastPaintedLiveId) || 0;
+      if (recordedNum > prevKnown) _knownRecordedCountByLv.set(watchPopupLastPaintedLiveId, recordedNum);
     }
   }
 
@@ -6474,7 +6482,7 @@ function renderStoryUserLane() {
     _lanePublishSkipDiag.lastSkipAt = Date.now();
     _lanePublishSkipDiag.lastSkipReason = 'entriesEmpty';
     // ★v1041: 同一配信 backfill 谷間の一瞬空では既存タイルを畳まない(タイル出入り根治・判定は lib 集約)。
-    if (shouldKeepStoryUserLaneTilesOnEmpty(els, STORY_SOURCE_STATE.liveId, _storyUserLaneLastTiledLid)) { recordStoryUserLaneStep(_storyUserLaneRenderProbe, STORY_USER_LANE_STEPS.DONE, { domTilesPainted: countStoryUserLaneDomTiles(els) }); return; }
+    if (shouldKeepStoryUserLaneTilesOnEmpty(els, STORY_SOURCE_STATE.liveId, _storyUserLaneLastTiledLid, STORY_SOURCE_STATE.entriesProvisional)) { recordStoryUserLaneStep(_storyUserLaneRenderProbe, STORY_USER_LANE_STEPS.DONE, { domTilesPainted: countStoryUserLaneDomTiles(els) }); return; }
     recordStoryUserLaneStep(_storyUserLaneRenderProbe, STORY_USER_LANE_STEPS.ENTRIES_EMPTY_RETURN, {
       entriesLen: 0,
       domTilesPainted: 0
@@ -6762,7 +6770,7 @@ function renderStoryUserLane() {
 
   if (!picked.length) {
     // ★v0.1.1041: 同一配信 backfill 谷間で picked が一瞬空でも既存タイルを畳まない(判定は lib に集約)。
-    if (shouldKeepStoryUserLaneTilesOnEmpty(els, liveId, _storyUserLaneLastTiledLid)) { recordStoryUserLaneStep(_storyUserLaneRenderProbe, STORY_USER_LANE_STEPS.DONE, { domTilesPainted: countStoryUserLaneDomTiles(els) }); return; }
+    if (shouldKeepStoryUserLaneTilesOnEmpty(els, liveId, _storyUserLaneLastTiledLid, STORY_SOURCE_STATE.entriesProvisional)) { recordStoryUserLaneStep(_storyUserLaneRenderProbe, STORY_USER_LANE_STEPS.DONE, { domTilesPainted: countStoryUserLaneDomTiles(els) }); return; }
     paintStoryUserLaneDomEmptyGuides(els, faces);
     // 自己診断: りんく/こん太/たぬ姉の候補が無く空ガイド＝完了（描画ロジックは不変・観測のみ）。
     recordStoryUserLaneStep(_storyUserLaneRenderProbe, STORY_USER_LANE_STEPS.DONE, {
@@ -9719,7 +9727,7 @@ function applyPanelMetricsFromContent(summary, lv) {
   } else {
     watchMetaCache.snapshot = snapForCards;
   }
-  setCountDisplay(recorded, snapForCards, undefined, { breakdownFollowsRecord: true });
+  if (recorded > 0) setCountDisplay(recorded, snapForCards, undefined, { breakdownFollowsRecord: true });
   const arrForMeta =
     watchMetaCache.lastCommentsArr &&
     watchMetaCache.lastCommentsArr.lv === lv &&
@@ -9741,6 +9749,7 @@ async function applyLightweightPanelSummaryCards(resolvedLid = '') {
   if (!/^lv\d{1,15}$/.test(lid)) return;
   if (!hasExtensionContext()) return;
   const pKey = panelSummaryStorageKey(lid);
+  const reqGen = watchPopupRefreshGeneration;
   let raw = null;
   try {
     const bag = await readStorageBagWithRetry(
@@ -9751,13 +9760,15 @@ async function applyLightweightPanelSummaryCards(resolvedLid = '') {
   } catch {
     return;
   }
+  if (reqGen !== watchPopupRefreshGeneration) return;
+  if (watchPopupLastPaintedLiveId && watchPopupLastPaintedLiveId !== lid) return;
   if (!isPanelLiveSummary(raw, lid)) return;
   const recorded = Math.max(0, Number(raw.recordedCount) || 0);
   const snapForCards = mergeWatchSnapshotWithPanelSummary(
     watchMetaCache.snapshot,
     raw
   );
-  setCountDisplay(recorded, snapForCards, undefined, { breakdownFollowsRecord: true });
+  if (recorded > 0) setCountDisplay(recorded, snapForCards, undefined, { breakdownFollowsRecord: true });
   const arrForMeta =
     watchMetaCache.lastCommentsArr &&
     watchMetaCache.lastCommentsArr.lv === lid &&
@@ -14747,7 +14758,7 @@ async function resizePopupWindowForState(input) {
  *
  * @returns {Promise<void>}
  */
-async function applyLastBroadcastReviewToEmptyState() {
+async function applyLastBroadcastReviewToEmptyState(reviewGeneration = watchPopupRefreshGeneration) { if (reviewGeneration !== watchPopupRefreshGeneration) return;
   const root = document.documentElement;
   const indicator = $('lastBroadcastIndicator');
   const indicatorTitleEl = $('lastBroadcastIndicatorTitle');
@@ -14782,8 +14793,8 @@ async function applyLastBroadcastReviewToEmptyState() {
   /** @type {IDBDatabase|undefined} */
   let db;
   try {
-    db = await openBroadcastSessionSummaryDb();
-    const row = await loadLastBroadcastSummary(db);
+    db = await openBroadcastSessionSummaryDb(); if (reviewGeneration !== watchPopupRefreshGeneration) return;
+    const row = await loadLastBroadcastSummary(db); if (reviewGeneration !== watchPopupRefreshGeneration) return;
     const view = buildLastBroadcastReviewView(row);
     if (!view) {
       hideReview();
@@ -14863,7 +14874,7 @@ async function applyLastBroadcastReviewToEmptyState() {
 
     // 配信者 banner（既存 #casterBanner は display:none で固定なので、
     // ここでは動かさない。タイトルは indicator に出してユーザーに伝わる）
-  } catch (err) {
+  } catch (err) { if (reviewGeneration !== watchPopupRefreshGeneration) return;
     if (typeof console !== 'undefined' && console?.warn) {
       console.warn('[applyLastBroadcastReview] failed:', err);
     }
@@ -15380,7 +15391,7 @@ async function refresh() {
     if (!INLINE_MODE) {
       // v0.1.437: 内部で IDB.open が裸 await。stall ハング根治。
       await refreshTaskGuarded(
-        applyLastBroadcastReviewToEmptyState(),
+        applyLastBroadcastReviewToEmptyState(refreshGen),
         2500,
         'refresh_apply_last_broadcast_timeout_a',
         undefined
@@ -15465,7 +15476,7 @@ async function refresh() {
     if (!INLINE_MODE) {
       // v0.1.437: IDB stall ハング根治。
       await refreshTaskGuarded(
-        applyLastBroadcastReviewToEmptyState(),
+        applyLastBroadcastReviewToEmptyState(refreshGen),
         2500,
         'refresh_apply_last_broadcast_timeout_b',
         undefined
@@ -15568,6 +15579,7 @@ async function refresh() {
   // 以降の処理(従来どおり lightData[KEY] を読む)へ、記憶している値を渡す。
   if (_profileCacheMemo.isLoaded()) /** @type {Record<string, unknown>} */ (lightData)[KEY_USER_COMMENT_PROFILE_CACHE] = _profileCacheMemo.get();
   void metricsFromContentPromise.then((metricsFromContent) => {
+    if (refreshGen !== watchPopupRefreshGeneration) return;
     if (!metricsFromContent || !isPanelLiveSummary(metricsFromContent, lv)) return;
     const paintedLv = String(watchPopupLastPaintedLiveId || '').trim().toLowerCase();
     if (paintedLv && paintedLv !== lv) return;
@@ -16099,7 +16111,11 @@ async function refresh() {
     //   丸ごと引き 0 に潰した(council/recorded-count-zero-bug.md)。
     // v0.1.2256: 内訳は表示用の配列(displayEntries)でなく、記録と同じ行(arr=保存した行+テール)を保存と同じ重複キーで数える(lib/recordBreakdownInStep.js)。
     const recordedRows = { rows: arr, broadcasterUid: String(_displayEntriesMemo?.broadcasterUid || '') };
-    setCountDisplay(countToShow, snapForCards, recordedRows);
+    const _lvNormForZero = String(lv || '').trim().toLowerCase();
+    if (_lvNormForZero && !_lvFirstSeenAtMs.has(_lvNormForZero)) _lvFirstSeenAtMs.set(_lvNormForZero, Date.now());
+    const _zeroSettling = Boolean(_lvNormForZero && (Date.now() - (_lvFirstSeenAtMs.get(_lvNormForZero) || 0)) < INITIAL_ZERO_SETTLE_GRACE_MS);
+    const countPaint = recordedCountPaintValue(countToShow, { summaryRecordedCount, commentReadState, heavySettled: watchPopupHeavyCommentsSettled, knownRecordedCount: _knownRecordedCountByLv.get(_lvNormForZero) ?? null, fetchInflight: watchMetaCache.fetchInflight, settlingGraceActive: _zeroSettling });
+    setCountDisplay(countPaint, snapForCards, countPaint === '読み込み中' ? undefined : recordedRows);
     markWatchPopupLoadPhase('count_card', {
       countToShow,
       heavySettled: watchPopupHeavyCommentsSettled
@@ -16150,7 +16166,7 @@ async function refresh() {
     //   laneFeedPick.provisional 単独では穴(provisionalLaneCommentRows.js: merged≦primary で heavy未settleでも false)
     //   →!watchPopupHeavyCommentsSettled を OR で必ず併記。settled なら false=完全描画として単調性ガードを通す。
     syncStorySourceEntries(lv, displayEntries, laneFeedPick.entries, {
-      provisional: laneFeedPick.provisional === true || !watchPopupHeavyCommentsSettled,
+      provisional: laneFeedPick.provisional === true || !watchPopupHeavyCommentsSettled || (laneFeedPick.entries.length === 0 && (_zeroSettling || watchMetaCache.fetchInflight)),
       origin: LANE_SUPPLY_ORIGIN.HEAVY
     });
     markWatchPopupLoadPhase(
@@ -16500,7 +16516,7 @@ async function refresh() {
       // 無ければ nl-empty-no-history で畳む）。全部「—」のまま居座らせない。
       // この lv には流すべきデータが無いので、以降の遅延ハイドレート/intercept は
       // 走らせず return＝復元した「前回の配信」表示が後段の再描画で潰れないようにする。
-      await applyLastBroadcastReviewToEmptyState();
+      await applyLastBroadcastReviewToEmptyState(refreshGen);
       if (!isFreshRefresh()) return;
       markPopupRefreshContentPainted();
       revealPopupPrimaryOnce();
@@ -21124,7 +21140,7 @@ async function initPopup() {
   wirePanelVoiceReadingButton($);
 
   // 0.1.69 (AY): empty state「前回の配信」cards から、その配信を新タブで開く。
-  // dataset.watchUrl は applyLastBroadcastReviewToEmptyState() で設定される。
+  // dataset.watchUrl は applyLastBroadcastReviewToEmptyState(refreshGen) で設定される。
   // hasExtensionContext() が偽ならボタン自体が disabled なので、ここでは
   // 単純に new tab を開くだけ。
   $('lastBroadcastReopenBtn')?.addEventListener('click', () => {

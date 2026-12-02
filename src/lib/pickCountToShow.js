@@ -17,3 +17,38 @@ export function pickCountToShow(summaryRecordedCount, displayLength) {
   const len = Number(displayLength);
   return Number.isFinite(len) && len > 0 ? Math.floor(len) : 0;
 }
+
+/** 新しい動画・配信へ移った直後、content script が初回コメントを読み終えるまでの 0 確定猶予（ms） */
+export const INITIAL_ZERO_SETTLE_GRACE_MS = 4000;
+
+/**
+ * 読み込みが完了する前の 0 は「0件」の確定ではないため、同一配信の既知件数（前の値）または「読み込み中」を返す。
+ * 読み込み済み（storage_ok かつ heavySettled、かつ fetchInflight/初回猶予でない）の 0 や正の件数はそのまま返す。
+ *
+ * @param {number} count
+ * @param {{
+ *   summaryRecordedCount: number|null,
+ *   commentReadState: string,
+ *   heavySettled: boolean,
+ *   knownRecordedCount?: number|null,
+ *   fetchInflight?: boolean,
+ *   settlingGraceActive?: boolean
+ * }} state
+ * @returns {number|string}
+ */
+export function recordedCountPaintValue(count, state) {
+  const n = Number(count);
+  if (Number.isFinite(n) && n > 0) return Math.floor(n);
+  const known = Number(state?.knownRecordedCount);
+  if (Number.isFinite(known) && known > 0) return Math.floor(known);
+  const summary = state?.summaryRecordedCount;
+  if (summary != null && Number.isFinite(Number(summary)) && Number(summary) > 0) {
+    return Math.floor(Number(summary));
+  }
+  const settledEmpty =
+    state?.heavySettled === true &&
+    state?.commentReadState === 'storage_ok' &&
+    !state?.fetchInflight &&
+    !state?.settlingGraceActive;
+  return settledEmpty ? 0 : '読み込み中';
+}
