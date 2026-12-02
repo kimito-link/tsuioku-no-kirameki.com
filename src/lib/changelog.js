@@ -22,7 +22,7 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
-    version: '0.1.2329',
+    version: '0.1.2330',
     date: '2026-12-02',
     summary: '会場の顔タップで詳細を開きやすくし、SHOWROOMの重なりを直す',
     platforms: Object.freeze(['all']),
