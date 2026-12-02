@@ -1,9 +1,10 @@
 {
   "schema": 1,
   "mode": "default",
-  "fingerprint": "225d2377c65454eb1009ac0a422af6ff6ae471a1b5e317f7466549b5bdd8cf26",
+  "fingerprint": "978bf6d9cd393da47a5c4a04309b83d831f78578cd9f115434811536cfa996ed",
   "inputs": [
     "app/app.js",
+    "app/changelog-web-stub.js",
     "app/live-view-block.js",
     "app/live-view-demo-feed.js",
     "app/live-view-demo.js",
@@ -1224,7 +1225,7 @@
     "extension/dist/avatar-face-worker.js": "7d17a9a9d2f53cf8c90373ccb940ee2e458b0b9f04ed5bb83b349ab394945af9",
     "extension/dist/cloak-failsafe.js": "8baabc8a7ee4ab9f0e6fd66c6b917c4832bade10efa9917cf50bf40ca2588207",
     "app/dist/app.js": "92625ae889f4bae9de70b2f3d8a8acd9d144eb1a5f92c71807f6eb6d496e8b41",
-    "app/dist/live-view.js": "1f3e3e78562874f6826edf0506f02a00c3fad5854470c947d34a82c4d34f2d20",
+    "app/dist/live-view.js": "057e9fc0520966436a40727167b405944af15d86466d8efa16bdcba6732bfeda",
     "app/dist/phone.js": "b8584722ba772174b0b0e344546de1692c1f8022a6a87105986247a07665b684",
     "app/dist/live-ranking.js": "dc0f7dea8148910f62dba65b79c560bba8ed1635b2e24c588ddd78f3a37cf514",
     "extension/dist/yt-content-chat.js": "15de6f328e4621e8d8cd78c8f8395186a8ad9cea43148362f525fee74df83257",

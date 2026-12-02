@@ -261,7 +261,20 @@ const targets = [
     outfile: 'app/dist/live-view.js',
     target: 'es2020',
     format: 'esm',
-    define: popupDefine
+    define: popupDefine,
+    // 拡張の更新履歴(changelog.js)は束に入れない。拡張だけの版上げで live-view が変わり Vercel が再ビルドするのを防ぐ。
+    plugins: [
+      {
+        name: 'live-view-changelog-stub',
+        setup(b) {
+          b.onResolve({ filter: /(^|\/)changelog\.js$/ }, (args) =>
+            /\/lib\/|^\.\/changelog\.js$/.test(args.path) && !args.path.includes('archive')
+              ? { path: resolve(__dirname, '../app/changelog-web-stub.js') }
+              : undefined
+          );
+        }
+      }
+    ]
   },
   {
     // iPhone アプリ(mobile/)が最初に開く開始画面(app.tsuioku-no-kirameki.com/phone)。リンクを貼る・デモを見る。
