@@ -32,6 +32,16 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     ]),
   }),
   Object.freeze({
+    version: '0.1.2335',
+    date: '2026-12-02',
+    summary: '会場の表示が軽くなりました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      'コメントや視聴者が多い配信・動画でも、会場の表示と読み取りが固まりにくくなりました（見た目・並び順・数字はこれまでと同じです）。',
+      '新しい許可・外部通信・監視（MutationObserver）は追加していません。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2334',
     date: '2026-12-02',
     summary: 'タブや動画の切り替えで「記録」や会場が一瞬 0 や空にならないように',
@@ -244,16 +254,7 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       'ライブの会場モードや横の欄の見た目は変えていません。新しい許可や通信は使いません。',
     ]),
   }),
-  Object.freeze({
-    version: '0.1.2316',
-    date: '2026-12-01',
-    summary: 'ライブ配信の横の欄に、場の空気の帯を出す',
-    platforms: Object.freeze(['all']),
-    items: Object.freeze([
-      'ライブ配信の横の欄（ポップアップ／サイドパネル）で、記録や同時視聴者数などの数字の下に、会場と同じ「場の空気」の細い帯を出します。新しいコメントが入ると、いまある数字の更新に乗せて、帯の内訳も変わります。',
-      'ライブ配信の視聴者の行動ボードは、これまでどおり出さないままです。会場の帯と照明、いまある数字のカードや内訳の動きは変えていません。新しい許可や通信、新しいタイマーは使いません。',
-    ]),
-  })
+
 ]);
 
 

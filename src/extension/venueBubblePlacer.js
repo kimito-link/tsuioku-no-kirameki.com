@@ -8,6 +8,27 @@ import { chooseBubblePlacement, resolveVisibleAnchor } from '../lib/bubblePlacem
 /** 被せたくない物の重み。数字が大きいほど避ける。 */
 export const VENUE_BUBBLE_OBSTACLE_WEIGHTS = { bubble: 5, pickup: 3, header: 3, guide: 2 };
 
+/** @type {WeakMap<Element, { clip: boolean, scroll: boolean }>} */
+const _overflowKindCache = new WeakMap();
+/** 短時間(100ms)の連続吹き出し配置で getBoundingClientRect を共有する */
+let _rectBurstAt = 0;
+/** @type {WeakMap<Element, DOMRect>} */
+let _rectBurstMap = new WeakMap();
+
+/** @param {Element} el @returns {DOMRect} */
+function cachedRect(el) {
+  const now = Date.now();
+  if (now - _rectBurstAt > 100) {
+    _rectBurstAt = now;
+    _rectBurstMap = new WeakMap();
+  }
+  const hit = _rectBurstMap.get(el);
+  if (hit) return hit;
+  const r = el.getBoundingClientRect();
+  _rectBurstMap.set(el, r);
+  return r;
+}
+
 /**
  * 席を切り取っている枠(overflow が visible でない祖先)の見えている範囲。無ければ null。
  * @param {Element} el @param {Element} stopAt
@@ -19,10 +40,18 @@ function visibleClipRect(el, stopAt) {
   /** @type {DOMRect|null} 一番外側のスクロール枠(会場の一覧) */
   let outerScroll = null;
   for (let p = el.parentElement; p && p !== stopAt; p = p.parentElement) {
-    const cs = getComputedStyle(p);
-    if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
-    const r = p.getBoundingClientRect();
-    if (/auto|scroll/.test(cs.overflowY)) outerScroll = r;
+    let kind = _overflowKindCache.get(p);
+    if (!kind) {
+      const cs = getComputedStyle(p);
+      kind = {
+        clip: !(cs.overflowX === 'visible' && cs.overflowY === 'visible'),
+        scroll: /auto|scroll/.test(cs.overflowY),
+      };
+      _overflowKindCache.set(p, kind);
+    }
+    if (!kind.clip) continue;
+    const r = cachedRect(p);
+    if (kind.scroll) outerScroll = r;
     clip = clip
       ? { left: Math.max(clip.left, r.left), top: Math.max(clip.top, r.top), right: Math.min(clip.right, r.right), bottom: Math.min(clip.bottom, r.bottom) }
       : { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
@@ -55,7 +84,7 @@ const rel = (r, o) => ({ left: r.left - o.left, top: r.top - o.top, right: r.rig
  */
 export function placeVenueBubble(p) {
   const { layer, bubbleEl, anchorEl } = p;
-  const L = layer.getBoundingClientRect();
+  const L = cachedRect(layer);
   /** @type {{left:number,top:number,right:number,bottom:number}} */
   let anchor;
   let away = false;
@@ -69,15 +98,11 @@ export function placeVenueBubble(p) {
     away = !v.visible;
     edge = v.edge;
   } else if (p.fallback && p.viewport) {
-    // ★v0.1.1828: 席が無い人(会場が満席・会場に居ない人)の吹き出し。以前は会場の下端から決めた座標に出し、
-    //   診断の行に被ったり PICK UP より下(会場の外)に出たりしていた(実機)。一覧の見えている下の縁に、名前付きで出す。
-    const v = rel(p.viewport.getBoundingClientRect(), L);
+    const v = rel(cachedRect(p.viewport), L);
     const x = Math.min(Math.max(p.fallback.x, v.left + 24), v.right - 24);
-    // ★v0.1.1832: 一覧の最後に「①の診断」の行がある。縁をそのまま使うと、席が無い人の吹き出しが
-    //   ほぼ全部その行の上に出ていた(実配信 15件中14件が 78〜100% 重なり)。見えている診断の行の上端を縁にする。
     let floor = v.bottom;
     if (p.viewportFloor && p.viewportFloor.isConnected) {
-      const f = rel(p.viewportFloor.getBoundingClientRect(), L);
+      const f = rel(cachedRect(p.viewportFloor), L);
       if (f.bottom > f.top && f.top > v.top + 40 && f.top < floor) floor = f.top;
     }
     anchor = { left: x - 1, top: floor - 2, right: x + 1, bottom: floor - 2 };
@@ -88,19 +113,17 @@ export function placeVenueBubble(p) {
   } else {
     return null;
   }
-  bubbleEl.classList.toggle('nlsb-bubble--away', away);
-  bubbleEl.classList.toggle('nlsb-bubble--seatless', !anchorEl && !!p.viewport);
+  if (bubbleEl.classList.contains('nlsb-bubble--away') !== away) bubbleEl.classList.toggle('nlsb-bubble--away', away);
+  const seatless = !anchorEl && !!p.viewport;
+  if (bubbleEl.classList.contains('nlsb-bubble--seatless') !== seatless) bubbleEl.classList.toggle('nlsb-bubble--seatless', seatless);
   const w = bubbleEl.offsetWidth || 160;
   const h = bubbleEl.offsetHeight || 40;
   const obstacles = [];
   for (const o of p.obstacleEls) {
     if (!o.el || !o.el.isConnected) continue;
-    let r = rel(o.el.getBoundingClientRect(), L);
+    let r = rel(cachedRect(o.el), L);
     if (o.clipTo) {
-      // 一覧の中の案内文は、一覧のスクロールで見えている部分だけを避ける。
-      // ★v0.1.1761: 以前は「話した人の席を切り取る枠」で切っていた。その枠には段(.nl-story-userlane・overflow:auto)
-      //   自身が入るため、段の外にある案内文は面積0になって避ける物から消え、たぬ姉段の真上の案内文に被っていた(実機)。
-      const c = rel(o.clipTo.getBoundingClientRect(), L);
+      const c = rel(cachedRect(o.clipTo), L);
       r = { left: Math.max(r.left, c.left), top: Math.max(r.top, c.top), right: Math.min(r.right, c.right), bottom: Math.min(r.bottom, c.bottom) };
     }
     if (r.right > r.left && r.bottom > r.top) obstacles.push({ ...r, weight: o.weight });
@@ -112,7 +135,7 @@ export function placeVenueBubble(p) {
     size: { w, h },
     bounds: { left: 8, top: 8, right: Math.max(16, vw - 8), bottom: Math.max(16, L.height - 8) },
     obstacles,
-    home: p.seating ? rel(p.seating.getBoundingClientRect(), L) : null,
+    home: p.seating ? rel(cachedRect(p.seating), L) : null,
     outsideWeight: 0.5,
     gap: away ? 4 : 10,
     sides: edge === 'bottom' ? ['top'] : edge === 'top' ? ['bottom'] : undefined,

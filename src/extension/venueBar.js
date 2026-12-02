@@ -4512,9 +4512,11 @@ export function mountVenueBarButton(options = {}) {
 
     const streak = updateSpeechStreak(speechStreaks, speech.speakerKey, Date.now());
     if (seatUsable) {
-      // v0.1.742 co-presence: 発言した席を一度だけふわっと反応させる(会場が発言に気づく演出)。
-      node.seat.classList.remove('nlsb-seat-speaking');
-      void node.seat.offsetWidth; // reflow を強制してアニメーションを再起動
+      // v0.1.742 co-presence: 発言した席を一度だけふわっと反応させる(既に反応中のときだけ reflow で再起動)。
+      if (node.seat.classList.contains('nlsb-seat-speaking')) {
+        node.seat.classList.remove('nlsb-seat-speaking');
+        void node.seat.offsetWidth;
+      }
       node.seat.classList.add('nlsb-seat-speaking');
       window.setTimeout(() => node.seat.classList.remove('nlsb-seat-speaking'), 650);
 
@@ -5590,8 +5592,11 @@ export function mountVenueBarButton(options = {}) {
     }
     // 応援者トップNバー(ひな壇上部)。席と同じ seating 結果から描く=二重集計しない(drift なし)。
     renderTopBar(seating.topSupporters);
-    seatsHost.classList.remove(...VENUE_LAYOUT_CLASSES);
-    seatsHost.classList.add(`nlsb-mode-${seating.layoutMode}`);
+    const nextLayoutClass = `nlsb-mode-${seating.layoutMode}`;
+    if (!seatsHost.classList.contains(nextLayoutClass)) {
+      seatsHost.classList.remove(...VENUE_LAYOUT_CLASSES);
+      seatsHost.classList.add(nextLayoutClass);
+    }
     // ★2026-08-11: 人数連動を撤回し 48vh 固定を注入する(関数側で固定)。
     //   旧: 少人数は低く映像を広く、満員は高く客席を奥まで(人数↑→会場↑)。
     //   撤回理由: 2,769人の実機で 72vh となり配信映像が実質ゼロ=ユーザー不満の直接原因。
@@ -5600,10 +5605,8 @@ export function mountVenueBarButton(options = {}) {
     //   ここは呼び出し署名を変えずに残す(参加者数は将来の密度表現で使う余地がある)。
     // v0.1.1653: 注入先を seating から stage へ。カスタムプロパティは継承するので seating の max-height(var(--nlsb-venue-max-h,48vh))は
     //   そのまま効き、stage の子であるパネル(.nlsb-roster-panel)の max-height からも同じ値が見える(会場の箱の上端と同じ基準)。
-    stage.style.setProperty(
-      '--nlsb-venue-max-h',
-      `${resolveVenueMaxHeightVh(seating.participantCount)}vh`
-    );
+    const nextMaxH = `${resolveVenueMaxHeightVh(seating.participantCount)}vh`;
+    if (stage.style.getPropertyValue('--nlsb-venue-max-h') !== nextMaxH) stage.style.setProperty('--nlsb-venue-max-h', nextMaxH);
     // 会議確定B(横スクロール根絶+映像セーフエリア): 論理席は維持しつつ、同時表示は
     //   行に収まる数に絞る。縮小でなく表示人数を減らす(名前/ID/サムネを潰さない)。
     //   直近発言者は selectStableVisibleMembers で必ず表示に含め、席順は安定(ちらつかない)。
