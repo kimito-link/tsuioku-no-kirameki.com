@@ -30,6 +30,8 @@ export const VENUE_PICKUP_VW_GUTTER = 32;
  * これより細い video はコメント欄や小さい要素。幅も位置もそれに合わせない。
  * ニコ生・YouTube の本編映像（おおよそ 600px 以上）だけ、映像の幅に合わせる。
  */
+import { applyEmotionTone, EMOTION_TONE_CSS } from './commentEmotionHeatmap.js';
+
 export const VENUE_PICKUP_MAIN_VIDEO_MIN_PX = 480;
 
 /**
@@ -142,6 +144,7 @@ export const VENUE_PICKUP_CSS = `
   }
   .nlsb-pickup__meta:empty { display: none; }
   a.nlsb-pickup__meta[href] { text-decoration: underline; text-underline-offset: 2px; }
+${EMOTION_TONE_CSS}
 `;
 
 /**
@@ -239,6 +242,7 @@ export function applyVenuePickupView(els, view) {
   const key = `${view?.empty ? 'e' : 'f'}|${view?.text || ''}|${view?.meta || ''}|${sp ? `${sp.avatar || ''}|${sp.href || ''}` : ''}`;
   if (els.root.dataset.nlPickupKey === key) return false;
   els.root.dataset.nlPickupKey = key;
+  applyEmotionTone(els.root, view?.text, { skip: Boolean(view?.empty || String(view?.meta || '').includes('ギフト')) });
   els.body.textContent = String(view?.text || '');
   if (els.meta) {
     els.meta.textContent = String(view?.meta || '');
