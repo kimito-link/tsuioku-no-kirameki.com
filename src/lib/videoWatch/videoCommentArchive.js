@@ -1,3 +1,4 @@
+import { videoRecordedCardKey } from './videoRecordedCard.js';
 /**
  * 【層】L0 判定層(純粋関数・I/O禁止)
  * 【この箱に入るもの】動画・録画のページで読んだコメントを、マーケHTML のために「記録の箱」(ライブと同じ IndexedDB・yt_kirameki_db)へ
@@ -53,6 +54,8 @@ export function videoArchiveKeyForYoutubeVideo(videoId) {
  * @param {any} [wrap]
  */
 export function videoWatchCardArchiveKey(card, wrap) {
+  const recorded = videoRecordedCardKey(wrap || { videoId: card?.videoId, card });
+  if (recorded && card?.recordKey === recorded) return recorded;
   const mid = videoCardMarketingId(wrap || (card ? { card, host: card.platform } : null));
   const fromMid = mid ? videoArchiveKey(mid) : '';
   if (fromMid) return fromMid;

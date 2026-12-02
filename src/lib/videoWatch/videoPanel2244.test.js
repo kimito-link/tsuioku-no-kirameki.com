@@ -3,6 +3,7 @@
 //   ① 横の欄の定期の見回りが refresh() まで進まず(描き直しの間引き)、前面タブが照合に渡らない → タブの既存の知らせで受け取る
 //   ② 外枠は配信キーが変わるときだけ中身を付け替える → 録画・ニコ動では前のサービスの中身が残る(TikTok で「ABEMA の放送…」)
 //   ③ YouTube のライブも /watch?v= なので、URL だけで「動画」の印を付けるとライブの同時視聴者数まで隠していた
+import { summaryStorageKey } from '../youtube/ytSplitPersist.js';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -180,6 +181,10 @@ describe('③ YouTube のライブ(/watch?v=)では、横の欄の同時視聴�
     expect(doc.documentElement.getAttribute(VIDEO_WATCH_ROOT_ATTR)).toBe('1');
     t.navigate({ id: 5, windowId: 1, active: true, url: 'x', __ytUrl: 'https://www.youtube.com/watch?v=zMoUaCkot9w' });
     await flush();
+    // v0.1.2329: 同じタブで移った直後は、ページが「ライブ」と決めるまで動画の形のまま(mix の曲送りで記録 0・同時視聴者数 2 億人を出さない)
+    expect(doc.documentElement.getAttribute(VIDEO_WATCH_ROOT_ATTR)).toBe('1');
+    s.set(summaryStorageKey('zMoUaCkot9w'), { videoId: 'zMoUaCkot9w', contentKind: 'live', isLive: true });
+    await flush();
     expect(doc.documentElement.hasAttribute(VIDEO_WATCH_ROOT_ATTR)).toBe(false);
   });
 });
@@ -248,6 +253,7 @@ describe('④ サイトの中のリンクで録画へ移っても(SPA・文書�
     const onMessage = [];
     const onChanged = [];
     const set = vi.fn(async () => {});
+    const sendMessage = vi.fn(async () => ({ ok: true }));
     const saved = { window: globalThis.window, document: globalThis.document, location: globalThis.location, chrome: globalThis.chrome };
     Object.assign(globalThis, {
       window: win,
@@ -255,13 +261,13 @@ describe('④ サイトの中のリンクで録画へ移っても(SPA・文書�
       location: win.location,
       chrome: {
         storage: { local: { set }, onChanged: { addListener: (fn) => onChanged.push(fn) } },
-        runtime: { onMessage: { addListener: (fn) => onMessage.push(fn) } },
+        runtime: { sendMessage, onMessage: { addListener: (fn) => onMessage.push(fn) } },
       },
     });
     vi.resetModules();
     await import('../../extension/vod-video-watch-entry.js');
     const restore = () => Object.assign(globalThis, saved);
-    return { win, set, onMessage, onChanged, restore };
+    return { win, set, sendMessage, onMessage, onChanged, restore };
   }
 
   it('ライブのページで読み込まれても、何も書かず会場も隠さない。別タブの録画カードが書かれても隠さない', async () => {
@@ -282,8 +288,12 @@ describe('④ サイトの中のリンクで録画へ移っても(SPA・文書�
       e.win.history.pushState({}, '', '/videos/2940252213?t=0h15m0s');
       e.win.document.body.insertAdjacentHTML('beforeend', readFileSync(FIXTURE, 'utf8'));
       for (const fn of e.onMessage) fn({ type: VIDEO_WATCH_REREAD_MESSAGE, key: 'twvod:2940252213' });
-      expect(e.set).toHaveBeenCalledTimes(1);
-      const wrap = e.set.mock.calls[0][0].nls_vod_video_watch_card_v1;
+      expect(e.set).not.toHaveBeenCalled(); // 観測窓でカードを上書きしない
+      expect(e.sendMessage).toHaveBeenCalledTimes(1);
+      const request = e.sendMessage.mock.calls[0][0];
+      expect(request.type).toBe('YT_STORE_VIDEO_WATCH_CARD');
+      expect(request.rows.length).toBeGreaterThan(0);
+      const wrap = request.wrap;
       expect(wrap.videoId).toBe('twvod:2940252213');
       expect(wrap.card.videoAuthorCount).toBeGreaterThan(0);
       // v0.1.2263(りんく 11-28「会場モードは全部のサービスで」): Twitch の録画でも会場を隠さない(YouTube の動画と同じ会場)

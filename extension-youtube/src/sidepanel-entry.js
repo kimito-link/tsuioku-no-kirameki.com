@@ -25,6 +25,7 @@ import {
 import { formatRelativeTimeJa } from '../../src/lib/supportActivityTimeline.js';
 import { VOICE_GPU_TIP_TEXT, VOICE_LIGHT_ACTIVE_TEXT } from '../../src/lib/voiceLagNotice.js';
 import { getYtStreamCommentsByVideoId, getYtStreamCommentsSince } from './ytIdbStore.js';
+import { screenshotErrorMessage } from '../../src/lib/captureErrors.js';
 import {
   paintStatCards,
   paintTopSupportRankStrip,
@@ -1190,12 +1191,7 @@ function bindComposeAndExportEvents() {
       res = { ok: false, reason: String(e) };
     }
     if (!res?.ok || typeof res.dataUrl !== 'string' || !res.dataUrl.startsWith('data:image/png')) {
-      setComposeStatus(
-        res?.reason === 'no-video' || res?.reason === 'no-tab'
-          ? '視聴ページの動画が見つかりません。配信を開いて再生してください。'
-          : `スクショを保存できませんでした（${String(res?.reason || '理由不明')}）`,
-        'error',
-      );
+      setComposeStatus(screenshotErrorMessage(res?.errorCode || res?.reason), 'error');
       return;
     }
     const blob = await (await fetch(res.dataUrl)).blob();

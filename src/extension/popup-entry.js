@@ -478,6 +478,7 @@ import {
   probeMicrophoneLevel
 } from '../lib/voiceInputDevices.js';
 import { buildScreenshotFilename } from '../lib/videoCapture.js';
+import { screenshotErrorMessage } from '../lib/captureErrors.js';
 import { isThumbAutoEnabled, normalizeThumbIntervalMs } from '../lib/thumbSettings.js';
 import {
   buildDedupeKey,
@@ -3135,7 +3136,7 @@ function renderCommentTickerImpl(comments) {
   recordTickerPick(_tickerPickDiag, _picked);
   const latest = /** @type {PopupCommentEntry|null} */ (_picked.entry);
   const placeholder =
-    '<span class="nl-ticker-item nl-ticker-latest">まだ応援コメントがないのだ… 記録ONでたまるよ</span>';
+    `<span class="nl-ticker-item nl-ticker-latest">${document.documentElement.dataset.nlVideoPage === '1' ? 'コメント欄まで下へスクロールしてね' : 'まだ応援コメントがないのだ… 記録ONでたまるよ'}</span>`;
 
   // 0.1.2132: 同じ値の classList.add/innerHTML='' も変化の記録になるので、変わる時だけ書く。
   setClassFlag(scroll, 'is-paused', true); setClassFlag(scroll, 'is-latest-only', true);
@@ -13817,22 +13818,6 @@ function setCaptureStatus(statusEl, message, kind = 'idle') {
   statusEl.classList.remove('error', 'success');
   if (kind === 'error') statusEl.classList.add('error');
   if (kind === 'success') statusEl.classList.add('success');
-}
-
-/** @param {string|undefined} code */
-function screenshotErrorMessage(code) {
-  switch (code) {
-    case 'not_watch':
-      return 'watchページのタブを開いた状態で試してください。';
-    case 'no_video':
-      return '動画プレイヤーが見つかりません。';
-    case 'not_ready':
-      return '動画の準備ができていません。しばらくしてから再試行してください。';
-    case 'tainted_canvas':
-      return 'ブラウザの制限でこの配信は直接キャプチャできません。';
-    default:
-      return 'キャプチャに失敗しました。';
-  }
 }
 
 async function applyThumbSelectFromStorage() {

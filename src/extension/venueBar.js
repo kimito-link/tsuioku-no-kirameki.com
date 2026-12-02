@@ -307,7 +307,9 @@ import {
   initVenueDragState,
   beginVenueDrag,
   updateVenueDrag,
-  endVenueDrag
+  endVenueDrag,
+  resolveVenueTapTarget,
+  canOpenVenueSpeechPanel
 } from '../lib/venueDragScroll.js';
 import { buildVenueRoster, formatVenueRosterSummary } from '../lib/venueRoster.js';
 import { placeVenueBubble, VENUE_BUBBLE_OBSTACLE_WEIGHTS } from './venueBubblePlacer.js';
@@ -2878,7 +2880,7 @@ export function mountVenueBarButton(options = {}) {
     // 左ボタンのみ。スクロールバー上のドラッグは OS に任せる(配信操作を邪魔しない)。
     if (e.button !== 0) return;
     clearVenueSwallow(); // 前のドラッグの飲み込みが残っていても、新しい操作の click は通す
-    venueDrag = beginVenueDrag(e.clientY, seatsHost.scrollTop);
+    venueDrag = beginVenueDrag(e.clientY, seatsHost.scrollTop, e.pointerType);
     seatsHost.classList.add('nlsb-is-grabbing');
   });
   seatsHost.addEventListener('pointermove', (e) => {
@@ -3267,8 +3269,8 @@ export function mountVenueBarButton(options = {}) {
       if (!(anchorEl instanceof HTMLElement)) return;
       const data = _hoverCardDataByEl.get(anchorEl) || resolveSeatlessHoverData(anchorEl);
       const fromTile = data?.uid ? { uid: '', name: '' } : tileIdentityFromAnchor(anchorEl);
-      const uid = String(data?.uid || fromTile.uid || '').trim();
-      if (!uid) return; // uid が無い(匿名・リンク無し)は発言記録に紐づかない=何も開かない
+      const tap = resolveVenueTapTarget(anchorEl, data, { uid: fromTile.uid, name: fromTile.name });
+      if (!tap) return; // uid も名前もコメントも無い空席は何も開かない
       /*
        * ★v0.1.1642(ユーザー決定 2026-10-17「発言パネルだけ開く」): タイルは新規タブで開くリンク(<a target=_blank>)なので、
        *   何もしないと発言パネルとプロフィールが【同時に】開いていた。通常のクリックはリンクを止めて発言パネルだけ開く。
@@ -3297,9 +3299,7 @@ export function mountVenueBarButton(options = {}) {
         statsText = String(anchorEl.querySelector('[data-stats]')?.getAttribute('data-stats') || '');
       } catch { /* 取れなくてもパネルは開く */ }
       // v0.1.1855: ホバーと同じ手元の発言も渡す(保存した記録が読めないときの代わり・新しい取得ゼロ)。
-      const fromRecent = Array.isArray(data?.recentTexts) && data.recentTexts.length > 0; const fallbackTexts = fromRecent ? data.recentTexts : (data?.lastText ? [data.lastText] : []);
-      const fallbackMetas = fromRecent && Array.isArray(data?.recentMetas) ? data.recentMetas : undefined; // v0.1.2272: 動画の席だけ持つ(返信先・👍)
-      void openSpeechPanelFor({ uid, displayName: String(data?.displayName || fromTile.name || ''), avatarSrc, statsText, fallbackTexts, fallbackMetas });
+      void openSpeechPanelFor({ uid: tap.uid, displayName: tap.displayName, avatarSrc, statsText, fallbackTexts: tap.fallbackTexts, fallbackMetas: tap.fallbackMetas });
     });
   };
   wireSpeechPanelDelegation(seatsHost);
@@ -4225,7 +4225,7 @@ export function mountVenueBarButton(options = {}) {
       String(who?.displayName || '').trim() ||
       (uid ? anonymousDisplayLabel(uid) : '') ||
       '(名前なし)';
-    if (!uid) return; // uid が無い人(広告主等)は発言記録に紐づかない
+    if (!canOpenVenueSpeechPanel(who)) return; // uid も名前もコメントも無い空席は開かない
     const avatarSrc = String(who?.avatarSrc || '').trim();
     const statsText = String(who?.statsText || '');
     const gen = (speechOpenGen += 1);
@@ -4255,7 +4255,7 @@ export function mountVenueBarButton(options = {}) {
       //   データも liveId も正しく、キーの書式だけが違う。正しい呼び出し側は
       //   comeview-entry.js:1052(comeviewUserKeyForRow を経由してから渡す)。
       const userKey = comeviewUserKeyForRow({ userId: uid });
-      const picked = extractUserCommentRows(raw, userKey, VENUE_SPEECH_PANEL_MAX);
+      const picked = extractUserCommentRows(raw, userKey && uid ? userKey : comeviewUserKeyForRow({ name }), VENUE_SPEECH_PANEL_MAX);
       rows = picked.rows;
       total = picked.total;
     } catch {
@@ -4319,7 +4319,7 @@ export function mountVenueBarButton(options = {}) {
     const closeBtn2 = speechPanel.querySelector('.nlsb-roster-close');
     if (closeBtn2) closeBtn2.addEventListener('click', () => closeSpeechPanel());
     // v0.1.1659: ギフトの明細は発言一覧とは別に後から差し込む(パネルを待たせない・取れなくても発言一覧はそのまま)。
-    void readGiftHtmlForSpeech(uid, statsText).then((html) => {
+    if (uid) void readGiftHtmlForSpeech(uid, statsText).then((html) => {
       if (!html || speechPanel.hidden || gen !== speechOpenGen) return;
       speechPanel.querySelector('.nlsb-roster-list')?.insertAdjacentHTML('beforebegin', html);
     });

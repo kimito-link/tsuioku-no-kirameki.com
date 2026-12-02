@@ -1,3 +1,4 @@
+import { readSavedVideoCard } from '../../src/lib/videoWatch/readSavedVideoCard.js';
 // venue-inline-entry.js — ニコ生版の視聴ページの「🏟 会場モード」(content-entry.js が呼ぶ mountVenueBarButton)を、
 //   YouTube の視聴ページでそのまま動かす入口(content script・上の枠だけ)。
 //   ニコ生版は視聴ページの URL(/watch/lv…)で配信を決める。YouTube の視聴ページは /watch?v=… なので、
@@ -28,6 +29,7 @@ import { venueRootVisibilityAction } from '../../src/lib/venueWatchPageVisibilit
 import { VIDEO_WATCH_CARD_KEYS, KEY_VIEWER_BEHAVIOR_BOARD } from '../../src/lib/storageKeys.js';
 import { videoCardWrapForKey } from '../../src/lib/youtube/ytVideoWatchCard.js';
 import { videoBoardFromWatchCard } from '../../src/lib/youtube/ytVenueStandaloneVideo.js';
+import { createVideoBoardArchiveHydrator, readVideoArchiveViaRuntime } from '../../src/lib/videoWatch/videoBoardArchiveHydrate.js';
 import { venueVideoPageFromUrl } from '../../src/lib/videoWatch/vodWatchUrl.js';
 import { applyVenueToggleClearance } from '../../src/lib/venueToggleClearance.js';
 import { reattachVenueOverlayHost } from '../../src/lib/venueOverlayHost.js';
@@ -92,9 +94,11 @@ async function videoBoardSource() {
   const vid = mountedVid;
   if (!vid) return null;
   const bag = await chrome.storage.local.get([...VIDEO_WATCH_CARD_KEYS]);
-  const wrap = videoCardWrapForKey(VIDEO_WATCH_CARD_KEYS.map((k) => bag?.[k]), vid);
-  return videoBoardFromWatchCard(wrap?.card);
+  const wrap = videoCardWrapForKey(VIDEO_WATCH_CARD_KEYS.map((k) => bag?.[k]), vid) || await readSavedVideoCard(vid, '', chrome.runtime);
+  // v0.1.2329: 81 人目からは記録の箱にある(横の欄と同じ箱から戻す・80 人で止めない)
+  return hydrateVideoBoard(wrap, videoBoardFromWatchCard);
 }
+const hydrateVideoBoard = createVideoBoardArchiveHydrator({ readArchive: readVideoArchiveViaRuntime(chrome) });
 /** 視聴キーが一瞬でも取れなくなった時刻。取れていれば 0 */
 let watchKeyMissingSince = 0;
 /** 視聴ページ以外(ホーム・検索など)へ移ったら、会場の根を隠す。

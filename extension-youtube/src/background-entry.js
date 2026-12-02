@@ -1,3 +1,4 @@
+import { storeVideoRecordedCard, readVideoRecordedCard } from './videoRecordedCardStore.js';
 // background-entry.js — YouTube Live コメントの IndexedDB 全件記録・配信要約・Offscreen 読み上げ管理 Service Worker
 /* global chrome, setTimeout, clearTimeout */
 
@@ -70,6 +71,7 @@ globalThis.__nlsMcpDiagServices = {
 /** 最後に「記録できた」を残した時刻(書きすぎないよう30秒に1回) */
 let lastIngestDiagAt = 0;
 import { parseYtVideoIdFromUrl } from '../../src/lib/youtube/ytPageMeta.js';
+import { normalizeCaptureErrorCode } from '../../src/lib/captureErrors.js';
 import { platformOfStreamKey, isStreamTabToReload, STREAM_PLATFORM_TAB_URLS } from '../../src/lib/platform/streamPlatform.js';
 import { isWwApiUrl } from '../../src/lib/whowatch/wwParse.js';
 import { createMxGiftImageResolver } from '../../src/lib/mixch/mxGiftImages.js';
@@ -133,6 +135,8 @@ const ytViewerSampler = createYtViewerSampler({ merged: YT_MERGED });
 /** @type {Map<string, { videoAuthors: any[], videoComments: any[], version: number }>} */
 const videoListsByVideo = new Map();
 let lastVideoCardSig = '';
+/** v0.1.2329: いまの動画のカードを書いたタブ(同じタブで曲送りしたら、別の窓が前に出ていても書き続ける) @type {number | null} */
+let videoCardOwnerTabId = null;
 
 /**
  * 通常動画のカードを書いて会場へ渡す。ライブのコメント保存とは別経路。
@@ -1298,7 +1302,7 @@ try {
     if (area !== 'local') return;
     for (const k of [KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_VIDEO_WATCH_CARD]) {
       const wrap = changes?.[k]?.newValue;
-      if (!wrap) continue;
+      if (!wrap || wrap.card?.recordKey) continue;
       const got = videoArchiveFromCardWrap(wrap, { nowMs: Date.now() });
       if (got) void queueVideoCommentArchive(got.key, got.rows);
     }
@@ -1315,6 +1319,18 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     ensureSummaryMem()
       .then((summaries) => sendResponse({ ok: true, summaries }))
       .catch(() => sendResponse({ ok: false, summaries: {} }));
+    return true;
+  }
+
+  if (message.type === 'YT_READ_VIDEO_RECORDED_CARD') {
+    if (!sender || sender.id !== chrome.runtime.id) return false;
+    readVideoRecordedCard(String(message.key || '')).then(wrap => sendResponse({ ok: true, wrap })).catch(() => sendResponse({ ok: false }));
+    return true;
+  }
+
+  if (message.type === 'YT_STORE_VIDEO_WATCH_CARD') {
+    if (!sender || sender.id !== chrome.runtime.id) return false;
+    storeVideoRecordedCard(message, sender).then(result => sendResponse({ ok: true, ...result })).catch(() => sendResponse({ ok: false }));
     return true;
   }
 
@@ -1446,19 +1462,27 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           const sb = (parseYtVideoIdFromUrl(String(b.url || '')) === want ? 10 : 0) + (b.active ? 1 : 0);
           return sb - sa;
         });
+      /** @type {any} */
+      let lastFail = null;
       for (const t of sorted) {
         if (typeof t.id !== 'number') continue;
         try {
           const res = await chrome.tabs.sendMessage(t.id, { type: 'YT_CAPTURE_FRAME_IN_PAGE' }, { frameId: 0 });
-          if (res) return res;
+          if (!res) continue;
+          if (res.ok) return res;
+          lastFail = res;
         } catch {
           // そのタブに content script が無い
         }
       }
-      return { ok: false, reason: 'no-tab' };
+      const code = normalizeCaptureErrorCode(lastFail ? lastFail.errorCode || lastFail.reason : 'no_tab');
+      return { ok: false, reason: code, errorCode: code };
     })()
       .then((res) => sendResponse(res))
-      .catch((err) => sendResponse({ ok: false, reason: String(err) }));
+      .catch((err) => {
+        const code = normalizeCaptureErrorCode(err);
+        sendResponse({ ok: false, reason: code, errorCode: code });
+      });
     return true;
   }
 
@@ -1642,33 +1666,40 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         }
         const feed = payload.videoCommentFeed && typeof payload.videoCommentFeed === 'object' ? payload.videoCommentFeed : null;
         // v0.1.2319: 裏のタブ・別ウィンドウの動画は、見ている動画のカードを上書きしない(控え・記録の箱は上で更新済み)
-        if (await senderIsFrontVideoTab(sender)) publishVideoWatchCard({
-          videoId,
-          title: summaries[videoId]?.title || payload.title || '',
-          viewCount: typeof payload.slotViewCount === 'number' ? payload.slotViewCount : summaries[videoId]?.slotViewCount,
-          channelId: summaries[videoId]?.broadcasterChannelId || payload.broadcasterChannelId || '',
-          handle: summaries[videoId]?.broadcasterHandle || payload.broadcasterHandle || '',
-          sourceUrl: payload.sourceUrl ? String(payload.sourceUrl) : summaries[videoId]?.sourceUrl || '',
-          facts: {
-            commentTotal: typeof payload.slotCommentCount === 'number' ? payload.slotCommentCount : summaries[videoId]?.slotCommentCount,
-            publishDate: typeof payload.slotPublishDate === 'string' ? payload.slotPublishDate : '',
-            length: typeof payload.slotLengthSec === 'number' ? payload.slotLengthSec : null,
-            likes: typeof payload.slotLikeCount === 'number' ? payload.slotLikeCount : null,
-            hype: typeof payload.slotHypeCount === 'number' ? payload.slotHypeCount : null,
-          },
-          videoAuthors: lists ? lists.videoAuthors : [],
-          videoComments: lists ? lists.videoComments : [],
-          listsVersion: lists ? lists.version : 0,
-          commentFeed: feed,
-          pageSignals: payload.pageSignals && typeof payload.pageSignals === 'object' ? payload.pageSignals : null,
-          related: Array.isArray(payload.related) ? payload.related.slice(0, 40) : [],
-          head: {
-            pageTitle: String(payload.pageTitle || '').slice(0, 200),
-            channelName: String(summaries[videoId]?.broadcasterName || payload.channelName || '').slice(0, 100),
-            subscribersText: String(payload.subscribersText || '').slice(0, 40),
-            description: String(payload.description || '').slice(0, 3000),
-          },
-        });
+        // v0.1.2329(りんく PC 実測): mix の曲送りの直後に別の窓を前に出すと、新しい曲のカードが書けず、横の欄がライブの形(記録 0)のままだった。
+        //   カードを書いていた同じタブ(そのタブの中で前面)なら、続けて書く。別のタブ・裏のタブは今までどおり書かない
+        const senderTabId = typeof sender?.tab?.id === 'number' ? sender.tab.id : null;
+        const ownsCard = senderTabId != null && senderTabId === videoCardOwnerTabId && sender?.tab?.active === true;
+        if (ownsCard || await senderIsFrontVideoTab(sender)) {
+          if (senderTabId != null) videoCardOwnerTabId = senderTabId;
+          publishVideoWatchCard({
+            videoId,
+            title: summaries[videoId]?.title || payload.title || '',
+            viewCount: typeof payload.slotViewCount === 'number' ? payload.slotViewCount : summaries[videoId]?.slotViewCount,
+            channelId: summaries[videoId]?.broadcasterChannelId || payload.broadcasterChannelId || '',
+            handle: summaries[videoId]?.broadcasterHandle || payload.broadcasterHandle || '',
+            sourceUrl: payload.sourceUrl ? String(payload.sourceUrl) : summaries[videoId]?.sourceUrl || '',
+            facts: {
+              commentTotal: typeof payload.slotCommentCount === 'number' ? payload.slotCommentCount : summaries[videoId]?.slotCommentCount,
+              publishDate: typeof payload.slotPublishDate === 'string' ? payload.slotPublishDate : '',
+              length: typeof payload.slotLengthSec === 'number' ? payload.slotLengthSec : null,
+              likes: typeof payload.slotLikeCount === 'number' ? payload.slotLikeCount : null,
+              hype: typeof payload.slotHypeCount === 'number' ? payload.slotHypeCount : null,
+            },
+            videoAuthors: lists ? lists.videoAuthors : [],
+            videoComments: lists ? lists.videoComments : [],
+            listsVersion: lists ? lists.version : 0,
+            commentFeed: feed,
+            pageSignals: payload.pageSignals && typeof payload.pageSignals === 'object' ? payload.pageSignals : null,
+            related: Array.isArray(payload.related) ? payload.related.slice(0, 40) : [],
+            head: {
+              pageTitle: String(payload.pageTitle || '').slice(0, 200),
+              channelName: String(summaries[videoId]?.broadcasterName || payload.channelName || '').slice(0, 100),
+              subscribersText: String(payload.subscribersText || '').slice(0, 40),
+              description: String(payload.description || '').slice(0, 3000),
+            },
+          });
+        }
       } else if (kind === 'live') {
         clearVideoWatchCardIfSame(videoId);
       }

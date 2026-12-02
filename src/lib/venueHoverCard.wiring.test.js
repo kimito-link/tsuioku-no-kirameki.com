@@ -204,7 +204,7 @@ describe('会場ホバープレビューカードの配線(配線忘れ=CI赤)',
       const end = venueBarSrc.indexOf('wireSpeechPanelDelegation(seatsHost)', wireAt);
       const block = venueBarSrc.slice(wireAt, end);
       // uid が無い人(広告主等)の早期 return より【後ろ】で preventDefault する=広告主のリンクは従来どおり動く。
-      const uidAt = block.indexOf('if (!uid) return');
+      const uidAt = block.indexOf('if (!tap) return');
       const modAt = block.indexOf('e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;');
       const pdAt = block.indexOf('e.preventDefault()');
       const openAt = block.indexOf('openSpeechPanelFor(');
@@ -251,7 +251,7 @@ describe('会場ホバープレビューカードの配線(配線忘れ=CI赤)',
     it('uid が無い人(広告主等)ではパネルを開かない(発言記録に紐づかない)', () => {
       const wireAt = venueBarSrc.indexOf('const wireSpeechPanelDelegation');
       const block = venueBarSrc.slice(wireAt, wireAt + 900);
-      expect(block).toMatch(/if \(!uid\) return/);
+      expect(block).toMatch(/if \(!tap\) return/);
     });
 
     it('表示上限があり、全件数を併記する(黙って切らない)', () => {

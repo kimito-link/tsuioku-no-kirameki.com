@@ -24,6 +24,7 @@ import { exportCommentsFromStoredRows, setStoredExportCommentReader } from '../.
 import { buildCommentSummary, summaryStorageKey } from '../../src/lib/commentSummary.js';
 import { summaryStorageKey as ytSummaryStorageKey, videoIdFromSummaryStorageKey } from '../../src/lib/youtube/ytSplitPersist.js';
 import { startPageStallWatch } from '../../src/lib/stallTrace.js';
+import { normalizeCaptureErrorCode } from '../../src/lib/captureErrors.js';
 import { ytPostedAtFromClock, ytReplayPostedAt } from '../../src/lib/youtube/ytPostedAt.js';
 import { buildGiftThrowLedgerTableSectionHtml, buildGiftThrowLedgerTableRowHtml } from '../../src/lib/giftThrowLedgerTableHtml.js';
 import { ytWording, ytWordingTopFanToSuperChatRank, ytWordingSuperChatRankToTopFan, ytWordingForPlatform, ytWordingPlatformFixed, ytWordingPlatformOfficial, ytGiftUnitWording } from '../../src/lib/youtube/ytWording.js';
@@ -1866,7 +1867,7 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
         if (res && res.ok && typeof res.dataUrl === 'string') {
           return { ok: true, dataUrl: res.dataUrl, liveId: pseudoLvForVideoId(vid) };
         }
-        return { ok: false, errorCode: String(res?.reason || 'capture_failed') };
+        return { ok: false, errorCode: normalizeCaptureErrorCode(res?.errorCode || res?.reason) };
       });
     }
     if (type === 'NLS_EXPORT_INTERCEPT_CACHE') {
