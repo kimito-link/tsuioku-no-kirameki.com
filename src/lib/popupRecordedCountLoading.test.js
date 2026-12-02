@@ -23,10 +23,17 @@ describe('読み込みがまだのときに 0 を出さない（全サービス�
     expect(shown).toEqual(['読み込み中', 3]);
   });
 
-  it('サマリが 0 のまま・または fetchInflight / 初回猶予中の空配列でも 0 を出さない（#805 の穴を塞ぐ）', () => {
+  it('サマリが 0 のまま・または fetchInflight / 初回猶予 / スナップショット未着 / 公式件数ありの空配列でも 0 を出さない', () => {
     expect(paint([], { ...missing, summaryRecordedCount: 0, commentReadState: 'summary', heavySettled: false })).toBe('読み込み中');
     expect(paint([], { ...missing, summaryRecordedCount: 0, commentReadState: 'storage_ok', heavySettled: true, fetchInflight: true })).toBe('読み込み中');
     expect(paint([], { ...missing, summaryRecordedCount: 0, commentReadState: 'storage_ok', heavySettled: true, settlingGraceActive: true })).toBe('読み込み中');
+    expect(paint([], { ...missing, commentReadState: 'storage_ok', heavySettled: true, hasSnapshot: false })).toBe('読み込み中');
+    expect(paint([], { ...missing, commentReadState: 'storage_ok', heavySettled: true, hasSnapshot: true, officialCommentCount: 120 })).toBe('読み込み中');
+  });
+
+  it('本当に 0 件の動画（スナップショットあり・公式件数なし/0・猶予経過後）は正しく 0 を出す', () => {
+    expect(paint([], { ...missing, commentReadState: 'storage_ok', heavySettled: true, hasSnapshot: true, officialCommentCount: 0, settlingGraceActive: false })).toBe(0);
+    expect(paint([], { ...missing, commentReadState: 'storage_ok', heavySettled: true, hasSnapshot: true, officialCommentCount: null, settlingGraceActive: false })).toBe(0);
   });
 
   it('タブ/窓切替で同じ配信に戻ったときは、既知件数（前の値）を維持して 0 にも読み込み中にも落とさない', () => {
