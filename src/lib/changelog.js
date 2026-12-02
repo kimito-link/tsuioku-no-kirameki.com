@@ -22,6 +22,16 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2336',
+    date: '2026-12-02',
+    summary: 'ライブ会場の吹き出しとPICK UPも気持ちの色で分かりやすく',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      'ライブ配信の会場モードで流れる席の吹き出しと PICK UP 枠に、動画モードと同じ感情の色分け（枠と薄い背景色）を全サービス共通で付けました。',
+      '文字の読みやすさと PICK UP のオレンジバッジはこれまでと同じです。本文が空のコメントやギフトの自動文には色を付けません。新しい許可・通信・監視は使いません。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2335',
     date: '2026-12-02',
     summary: '会場の表示が軽くなりました',
@@ -244,16 +254,7 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       'ライブの会場モードや横の欄の見た目は変えていません。新しい許可や通信は使いません。',
     ]),
   }),
-  Object.freeze({
-    version: '0.1.2316',
-    date: '2026-12-01',
-    summary: 'ライブ配信の横の欄に、場の空気の帯を出す',
-    platforms: Object.freeze(['all']),
-    items: Object.freeze([
-      'ライブ配信の横の欄（ポップアップ／サイドパネル）で、記録や同時視聴者数などの数字の下に、会場と同じ「場の空気」の細い帯を出します。新しいコメントが入ると、いまある数字の更新に乗せて、帯の内訳も変わります。',
-      'ライブ配信の視聴者の行動ボードは、これまでどおり出さないままです。会場の帯と照明、いまある数字のカードや内訳の動きは変えていません。新しい許可や通信、新しいタイマーは使いません。',
-    ]),
-  })
+
 ]);
 
 

@@ -2,6 +2,7 @@
 // v0.1.1287: combineCanonicalComeviewRows = チャンクとテールを commentNo で重複排除して合流する
 //   純関数(comeview と同じ正本)。会場の発言パネルがテールを読むために使う。
 import { createNicoTimeshiftSurface } from './nico-timeshift-surface.js';
+import { applyEmotionTone } from '../lib/commentEmotionHeatmap.js';
 import { isGenericComeviewName, combineCanonicalComeviewRows } from '../lib/comeviewRows.js';
 import {
   applyVenuePickupView,
@@ -4546,7 +4547,7 @@ export function mountVenueBarButton(options = {}) {
     }
 
     const element = document.createElement('div');
-    element.className = 'nlsb-bubble';
+    element.className = 'nlsb-bubble'; applyEmotionTone(element, text);
 
     // v0.1.1760: 席が一覧の外にいるとき(.nlsb-bubble--away)だけ見える発言者名(誰の吹き出しか分かるように)。
     const whoSpan = document.createElement('span');

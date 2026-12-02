@@ -5,6 +5,7 @@
 //   読むのは会場の既存の見回り(pollSpeech → paintStatStrip)に相乗りし、5秒に1回まで。
 //   ★新しいタイマー・Observer・通信は作らない。ライブの会場(getVideoBoard を渡さない・種類が live)は何も変えない。
 import { buildVideoVenueGridModel, pickVideoGridJumpTarget, isVideoSeatEligibleAuthor, VIDEO_GRID_LEGEND, videoGridEmptyHint } from '../lib/videoVenueGrid.js';
+import { applyEmotionTone } from '../lib/commentEmotionHeatmap.js';
 import { videoCommentFeedMore, videoCommentFeedBarHtml, VIDEO_COMMENT_FEED_BAR_CSS } from '../lib/videoWatch/videoCommentFeedBar.js';
 import { setHiddenIfChanged, setTextIfChanged, setAttrIfChanged } from '../lib/domWriteIfChanged.js';
 import { isSafeForeignProfileUrl } from '../lib/personDisplayResolver.js';
@@ -385,12 +386,7 @@ export function createVenueVideoGrid(deps) {
     bubble.className = 'nlsb-vgrid-bubble';
     bubble.dataset.sentiment = seat.sentiment;
     if (seat.likeBand) bubble.dataset.likes = seat.likeBand;
-    if (seat.emotion && seat.emotion.color) {
-      bubble.style.setProperty('--tone', seat.emotion.color);
-      bubble.dataset.emotion = String(seat.emotion.kind || '');
-      bubble.dataset.tone = seat.emotion.color;
-      if (seat.emotion.light) bubble.classList.add('light');
-    }
+    applyEmotionTone(bubble, seat.text, { emotion: seat.emotion });
     const text = document.createElement('div');
     text.className = 'nlsb-vgrid-text';
     text.textContent = seat.text;
