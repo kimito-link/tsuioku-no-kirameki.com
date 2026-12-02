@@ -1220,7 +1220,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (2953)
+- 📁 **src/** (2957)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1594,7 +1594,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2604)
+  - 📁 **lib/** (2608)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2146,6 +2146,7 @@
     - `backfillVisibilityRearm.test.js`
     - `backgroundWatchTab.js` — 「Alt+Tab に出てこない裏 watch タブ(active:false)」の判定。
     - `backgroundWatchTab.test.js`
+    - `bandScale.extra.test.js`
     - `bandScale.js` — 「大きく見せる枠(PICK UP 帯)」の倍率(純関数)。
     - `bandScale.test.js`
     - `bandScale.wiring.test.js`
@@ -2171,6 +2172,7 @@
     - `broadcastContext.test.js`
     - `broadcastCrossCompare.js` — 0.1.24 (Y): 横断比較系の純粋関数群。
     - `broadcastCrossCompare.test.js`
+    - `broadcastDurationLabel.extra.test.js`
     - `broadcastDurationLabel.js` — HTML レポートの「配信時間」表示ラベルを純粋に整形する。
     - `broadcastDurationLabel.test.js`
     - `broadcastNarrativeBuilder.js` — コメント本文だけから「配信内容の流れ」を再構成する純粋関数。
@@ -2230,6 +2232,7 @@
     - `captureErrors.test.js`
     - `cardFreshnessNote.js` — カードの「鮮度」表示（最終更新からの経過）を作る純関数。
     - `cardFreshnessNote.test.js`
+    - `catchingUpVerdict.extra.test.js`
     - `catchingUpVerdict.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `catchingUpVerdict.test.js`
     - `celebrationCharaAssets.js` — お祝い演出で使う3キャラ(りんく/こんた/混在)の画像パス定義。
@@ -2319,6 +2322,7 @@
     - `commentCountProvenance.test.js`
     - `commentDb.js` — v0.1.514: コメント本体の保存先を `chrome.storage.local`（値まるごと structured clone・
     - `commentDb.test.js`
+    - `commentDeltaTier.extra.test.js`
     - `commentDeltaTier.js` — コメント増分(件)の段階(葉モジュール・依存ゼロ)。
     - `commentDeltaTier.test.js`
     - `commentEchoDetector.js` — L1 コメ伝染 + L5 コメ被り瞬間検出。
