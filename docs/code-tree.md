@@ -1220,7 +1220,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (2957)
+- 📁 **src/** (2964)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1594,7 +1594,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2608)
+  - 📁 **lib/** (2615)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2221,6 +2221,7 @@
     - `buildNorthStarAdRankingStatsHtml.test.js`
     - `buildWatchMetaCardAudienceViewModel.js` — Watch メタカード「観客」ブロック用 ViewModel（DOM 非依存）。
     - `buildWatchMetaCardAudienceViewModel.test.js`
+    - `bundleBuildId.extra.test.js`
     - `bundleBuildId.js` — dist バンドル本文から NL_BUILD_ID(JST, MMDD-HHmmss)の焼き込み値を
     - `bundleBuildId.test.js`
     - `bundleFixesPresent.test.js`
@@ -2461,6 +2462,7 @@
     - `deadSelectorRatchet.test.js`
     - `deepExportPolicy.js` — popup からの deep export 要求時に、仮想リスト走査を行うかを判定する。
     - `deepExportPolicy.test.js`
+    - `deepHarvestReason.extra.test.js`
     - `deepHarvestReason.js` — 深掘り収穫(deep harvest)の発動理由(起動/記録ON/配信切替/タブ可視)の定義と判定。
     - `deepHarvestReason.test.js`
     - `deriveAvatarUrlFromUid.equivalence.test.js`
@@ -2602,6 +2604,7 @@
     - `flickerMeterWiring.wiring.test.js`
     - `flickerSameValue2308.wiring.test.js`
     - `followingListReadsChunks.wiring.test.js`
+    - `formatDateTime.extra.test.js`
     - `formatDateTime.js` — 日時の数値（epoch ms）を日本語ロケールで `YYYY/MM/DD HH:MM:SS` 形式に整形する
     - `formatDateTime.test.js`
     - `formatGiftSubAppHistory.js` — v0.1.198: gift sub-app DOM 由来の history / totalCounts を popup 表示用に
@@ -2846,6 +2849,7 @@
     - `laneCountOrder.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `laneCountOrder.test.js`
     - `laneCountOrderWiring.wiring.test.js`
+    - `laneCrowdLimit.extra.test.js`
     - `laneCrowdLimit.js` — 人数がとても多い配信だけ、応援レーンに並べる人数を絞る(v0.1.1975・りんく決定 2026-11-10)。
     - `laneCrowdLimit.test.js`
     - `laneCssSync.parity.test.js`
@@ -2982,6 +2986,7 @@
     - `liveRecentHoverCard.js` — `/live/` の「コメントで応援した人」にホバーしたとき出す
     - `liveRecentHoverCard.test.js`
     - `liveStatCardsAtmosphere.wiring.test.js`
+    - `liveStatValuePlaceholder.extra.test.js`
     - `liveStatValuePlaceholder.js` — `.nl-live-stat-value` 向け: 数字表示かプレースホルダー文言かを判定（0.1.68 の極太フォント切替と共通）。
     - `liveStatValuePlaceholder.test.js`
     - `liveTallyLoop.js` — コメント集計の「くり返しモード」(scripts/live-comment-tally.mjs --loop-seconds)の純ロジック。
@@ -3230,6 +3235,7 @@
     - `officialEventBannerDom.test.js`
     - `officialEventDomBundle.js` — watch ページの DOM から「配信者の番組周辺の正本値」を 1 関数で総取りするオーケストレータ。
     - `officialEventDomBundle.test.js`
+    - `officialEventRankChange.extra.test.js`
     - `officialEventRankChange.js` — 配信者が参加しているニコニコイベント(audition)の現在順位(scrapeOfficialEventBannerFromDom の rank)を
     - `officialEventRankChange.test.js`
     - `officialEventRankSoundEffect.js` — v0.1.1053: 配信者が参加中のニコニコイベント順位が上下したら効果音(rank_up/rank_down)を鳴らす。
@@ -3409,6 +3415,7 @@
     - `previewRenderAckKey.test.js`
     - `prewarmCoordinator.js` — 複数 watch タブで popup.html の prewarm が同時に走るのを防ぐ
     - `prewarmCoordinator.test.js`
+    - `privacyDisplay.extra.test.js`
     - `privacyDisplay.js` — 共有・掲載向けに表示ラベルを短く伏せる（完全一致検索を難しくする程度。暗号化や匿名化ではない）。
     - `privacyDisplay.test.js`
     - `probeRecommendedLiveSection.js` — v0.1.200: ニコ生 watch ページ内「おすすめ生放送」セクションの観測純関数。
