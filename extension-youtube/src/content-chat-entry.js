@@ -20,7 +20,7 @@ import {
   ytVideoCommentAuthorsFromInnertube,
   mergeYtVideoCommentAuthors,
   ytVideoCommentsFromDom,
-  readYtWatchIndicators, ytWatchDomIsFor, ytCommentCountFromDom,
+  readYtWatchIndicators, ytWatchDomIsFor, ytWatchDomVideoIds, ytCommentCountFromDom,
   concurrentViewersIsViewCountLeak,
 } from '../../src/lib/youtube/ytVideoWatchMeta.js';
 import { askPageToTagYtCommentPhotos, readYtCommentEntities } from '../../src/lib/youtube/ytCommentPhotoTag.js';
@@ -739,6 +739,12 @@ function setupWatchPageMetaObserver() {
     };
     const { viewCount, hasLiveChat, hasLiveChatReplay } = readYtWatchIndicators(document, videoId);
     let viewersForKind = viewers;
+    // v0.1.2329(りんく PC 実測・mix の曲送りの直後に別の窓/タブへ移って戻す): ページの世界の印か画面の枠がまだ前の曲のときは、
+    //   画面に残った数(前の曲の「256,441,179 回視聴」)を同時視聴者数にしない。live と取り違えて動画のカードを消していた
+    const viewTag = String(root?.getAttribute('data-nl-yt-view-count-video-id') || '');
+    const domIds = ytWatchDomVideoIds(document);
+    const domIsOther = (!!viewTag && viewTag !== videoId) || (domIds.length > 0 && !domIds.includes(videoId));
+    if (kindIsStale || domIsOther || (!kindVid && !ytWatchDomIsFor(document, videoId))) viewersForKind = null;
     // v0.1.2241: 丸めた再生回数(474万)と概要欄の再生回数(4,740,759)も同じ数とみなす(ytVideoWatchMeta.js)
     if (viewCount != null && concurrentViewersIsViewCountLeak(viewersForKind, viewCount)) viewersForKind = null;
     const contentKind = classifyYtWatchContentKind({

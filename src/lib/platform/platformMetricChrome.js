@@ -398,20 +398,31 @@ export function applyPlatformMetricChrome(root, state) {
   const vis = root.querySelector('.nl-live-stat-card--visitors');
   if (vis) hideEl(vis);
 
+  // v0.1.2329(りんく「動画なのに同時視聴者数に再生数が出ていた」): 動画のページ、または出ている数が動画の再生数そのものなら、
+  //   見出しを「再生数」・単位を「回」にする(数は作らない・ライブはそのまま)
+  const est = root.querySelector('#watchConcurrentEst');
+  const sub = root.querySelector('#watchConcurrentSub');
+  const vc = Number(facts.viewCount);
+  const estNum = est ? Number(String(est.textContent || '').replace(/[,，\s]/g, '')) : NaN;
+  const videoPage = facts.contentKind === 'video' || (plan.id === 'youtube' && vc > 0 && estNum === vc);
+  const concText = videoPage ? '再生数' : plan.concurrentLabel;
+  const docEl = root.nodeType === 9 ? /** @type {Document} */ (root).documentElement : root.ownerDocument?.documentElement;
+  if (docEl && (docEl.dataset.nlVideoPage === '1') !== videoPage) {
+    if (videoPage) docEl.dataset.nlVideoPage = '1';
+    else delete docEl.dataset.nlVideoPage;
+  }
   const concLabel = root.querySelector('#watchConcurrentCard .nl-live-stat-label');
-  if (concLabel && concLabel.textContent !== plan.concurrentLabel) concLabel.textContent = plan.concurrentLabel;
+  if (concLabel && concLabel.textContent !== concText) concLabel.textContent = concText;
   const concCard = root.querySelector('#watchConcurrentCard');
-  if (concCard) setAttrIfDiff(concCard, 'title', '配信ページが出している公式の数です。');
+  if (concCard) setAttrIfDiff(concCard, 'title', videoPage ? '動画のページが出している公式の再生回数です。' : '配信ページが出している公式の数です。');
   replayHide(concCard, replay);
   replayVoiceOff(root, replay);
   const concIcon = root.querySelector('#watchConcurrentCard .nl-live-stat-icon');
   if (concIcon) {
-    setAttrIfDiff(concIcon, 'title', plan.concurrentLabel);
-    setAttrIfDiff(concIcon, 'aria-label', plan.concurrentLabel);
+    setAttrIfDiff(concIcon, 'title', concText);
+    setAttrIfDiff(concIcon, 'aria-label', concText);
   }
   // 数が来る前の札(開いた直後の「—」・ニコ生の「（接続中…）」等)を「読み込み中」に。数そのものと「N分前」は触らない。
-  const est = root.querySelector('#watchConcurrentEst');
-  const sub = root.querySelector('#watchConcurrentSub');
   if (est && !replay) {
     const t = String(est.textContent || '').trim();
     // v0.1.2317: 配信していないチャンネル(facts.offline・横の欄の描画が付けた理由の title)は、待っても数が来ないので「読み込み中」でなく「—」
@@ -429,6 +440,7 @@ export function applyPlatformMetricChrome(root, state) {
     const st = String(sub.textContent || '').trim();
     // ニコ生の同接の説明（直接値・推定）を、他のサービスの人数の横に残さない
     if (st === '直接値' || st === '材料待ち' || st.includes('推定')) sub.textContent = '';
+    else if (videoPage && estNum > 0 && st !== '回') sub.textContent = '回';
   }
   const loading = root.querySelector('#watchConcurrentLoading');
   if (loading) setAttrIfDiff(loading, 'aria-label', `${plan.concurrentLabel}を読み込み中`);
