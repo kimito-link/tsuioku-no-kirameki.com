@@ -359,16 +359,17 @@ export function getStoryUserLaneYukkuriNamedCensusState() {
  * @param {StoryUserLaneDomElements} els
  * @param {unknown} currentLiveId
  * @param {unknown} lastTiledLid 最後に実タイルを描いた liveId
+ * @param {boolean} [provisional=false] 読み込み中（heavy 未完了）なら別配信への切替直後でも既存タイルを保持
  * @returns {boolean}
  */
-export function shouldKeepStoryUserLaneTilesOnEmpty(els, currentLiveId, lastTiledLid) {
+export function shouldKeepStoryUserLaneTilesOnEmpty(els, currentLiveId, lastTiledLid, provisional = false) {
   const cur = String(currentLiveId || '').trim().toLowerCase();
   const last = String(lastTiledLid || '').trim().toLowerCase();
   // ★v0.1.1233(穴3): cur が空('')は「配信切替」ではなく「URL不明」。
   //   popup-entry.js の `if (!hasWatch) syncStorySourceEntries('', [])` で空になる窓が実在し、
   //   ここで畳むと同一配信なのにタイルが消える(lane-tiles-vanish-MAP.md §1.4)。
   if (!last) return false; // 一度も描いていない=守るものが無い
-  if (cur && cur !== last) return false; // 本物の配信切替=畳んでよい
+  if (cur && cur !== last && !provisional) return false; // 本物の配信切替かつ読み込み済み=畳んでよい
   const lanes = els ? [els.laneLink, els.laneGift, els.laneAd, els.laneKonta, els.laneTanu] : [];
   for (const lane of lanes) {
     if (lane && typeof lane.childElementCount === 'number' && lane.childElementCount > 0) return true;

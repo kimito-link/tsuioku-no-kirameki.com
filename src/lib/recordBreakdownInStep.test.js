@@ -241,7 +241,7 @@ describe('popup-entry の配線(内訳が記録と同じ行から数える)', ()
 
   it('全件読み直しは、表示用の配列でなく記録の行(arr)と配信者の userId を渡す', () => {
     expect(src).toContain("const recordedRows = { rows: arr, broadcasterUid: String(_displayEntriesMemo?.broadcasterUid || '') };");
-    expect(src).toContain('setCountDisplay(countToShow, snapForCards, recordedRows);');
+    expect(src).toContain("setCountDisplay(countPaint, snapForCards, countPaint === '読み込み中' ? undefined : recordedRows);");
     expect(src).not.toContain('summarizeCommentRecordBreakdown(displayEntries)');
   });
 });
