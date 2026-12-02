@@ -376,8 +376,44 @@ function capTopicSource(source, maxTexts) {
   return source;
 }
 
+/** @type {Map<string, Set<string>>} */
+const _nameExcludesCache = new Map();
+const _NAME_EXCLUDES_CACHE_MAX = 2000;
+
+/** @param {string} raw @returns {Set<string>} */
+function cachedNameExcludes(raw) {
+  const hit = _nameExcludesCache.get(raw);
+  if (hit) return hit;
+  const res = nameExcludes(raw);
+  if (_nameExcludesCache.size >= _NAME_EXCLUDES_CACHE_MAX) _nameExcludesCache.clear();
+  _nameExcludesCache.set(raw, res);
+  return res;
+}
+
+/** @type {WeakMap<object, readonly string[]>} */
+const _harvestRowTokenCache = new WeakMap();
+/** @type {WeakMap<unknown[], { len: number, start: number, first: unknown, last: unknown, tokens: Set<string> }>} */
+const _harvestArrCache = new WeakMap();
+
+/** @param {Record<string, any>} o @returns {readonly string[]} */
+function harvestRowTokens(o) {
+  const cached = _harvestRowTokenCache.get(o);
+  if (cached) return cached;
+  /** @type {string[]} */
+  const out = [];
+  const name = str(o.name ?? o.nickname ?? o.nameLine ?? o.meta?.nameLine ?? '').replace(/\s+/g, ' ').trim();
+  if (name) {
+    for (const n of cachedNameExcludes(name)) out.push(n);
+  }
+  const handle = str(o.userId ?? o.uid ?? o.login ?? o.entry?.userId ?? '').trim().replace(/^[a-z]{2,3}:/i, '').replace(/^[@＠]/, '');
+  if (handle.length >= 2) out.push(fold(handle));
+  _harvestRowTokenCache.set(o, out);
+  return out;
+}
+
 /**
  * 話題の採用窓より前に出た人の名前も除外する（本文の分かち書きはしない）。
+ * 行オブジェクト単位のキャッシュと追記配列の差分走査で、結果を変えずに再走査を省く。
  * @param {unknown} source
  * @param {Set<string>} into
  * @param {number} [depth]
@@ -386,17 +422,38 @@ function harvestNamesFromSource(source, into, depth = 0) {
   if (source == null || depth > 4) return;
   if (Array.isArray(source)) {
     const start = source.length > 2000 ? source.length - 2000 : 0;
-    for (let i = start; i < source.length; i += 1) harvestNamesFromSource(source[i], into, depth + 1);
+    const prev = _harvestArrCache.get(source);
+    if (
+      prev &&
+      start === prev.start &&
+      source.length >= prev.len &&
+      (prev.len === start || (source[start] === prev.first && source[prev.len - 1] === prev.last))
+    ) {
+      for (let i = prev.len; i < source.length; i += 1) harvestNamesFromSource(source[i], prev.tokens, depth + 1);
+      prev.len = source.length;
+      if (source.length > start) {
+        prev.first = source[start];
+        prev.last = source[source.length - 1];
+      }
+      for (const tok of prev.tokens) into.add(tok);
+      return;
+    }
+    /** @type {Set<string>} */
+    const fresh = new Set();
+    for (let i = start; i < source.length; i += 1) harvestNamesFromSource(source[i], fresh, depth + 1);
+    _harvestArrCache.set(source, {
+      len: source.length,
+      start,
+      first: source.length > start ? source[start] : undefined,
+      last: source.length > start ? source[source.length - 1] : undefined,
+      tokens: fresh,
+    });
+    for (const tok of fresh) into.add(tok);
     return;
   }
   if (typeof source !== 'object') return;
   const o = /** @type {any} */ (source);
-  const name = str(o.name ?? o.nickname ?? o.nameLine ?? o.meta?.nameLine ?? '').replace(/\s+/g, ' ').trim();
-  if (name) {
-    for (const n of nameExcludes(name)) into.add(n);
-  }
-  const handle = str(o.userId ?? o.uid ?? o.login ?? o.entry?.userId ?? '').trim().replace(/^[a-z]{2,3}:/i, '').replace(/^[@＠]/, '');
-  if (handle.length >= 2) into.add(fold(handle));
+  for (const tok of harvestRowTokens(o)) into.add(tok);
   if (Array.isArray(o.rows)) harvestNamesFromSource(o.rows, into, depth + 1);
   else if (Array.isArray(o.comments)) harvestNamesFromSource(o.comments, into, depth + 1);
   else if (Array.isArray(o.storageRowsForCurrentLive)) harvestNamesFromSource(o.storageRowsForCurrentLive, into, depth + 1);
@@ -477,21 +534,21 @@ export function extractCommentTopics(source, opts = {}) {
   const blockedNames = new Set(topicNameHintsFrom(source));
   harvestNamesFromSource(source, blockedNames);
   for (const c of rows) {
-    for (const n of nameExcludes(c.name)) blockedNames.add(n);
+    for (const n of cachedNameExcludes(c.name)) blockedNames.add(n);
     const handle = str(c.userId).trim().replace(/^[a-z]{2,3}:/i, '').replace(/^[@＠]/, '');
     if (handle.length >= 2) blockedNames.add(fold(handle));
   }
   const extra = opts.extraNames;
   if (typeof extra === 'string') {
-    for (const n of nameExcludes(extra)) blockedNames.add(n);
+    for (const n of cachedNameExcludes(extra)) blockedNames.add(n);
   } else if (Array.isArray(extra) || extra instanceof Set) {
     for (const n of extra) {
-      for (const x of nameExcludes(n)) blockedNames.add(x);
+      for (const x of cachedNameExcludes(n)) blockedNames.add(x);
     }
   }
   const handleRe = /[@＠]([A-Za-z0-9_]+|[ぁ-んァ-ヴー一-龥]{2,12})/gu;
   for (const c of used) {
-    for (const n of nameExcludes(c.name)) blockedNames.add(n);
+    for (const n of cachedNameExcludes(c.name)) blockedNames.add(n);
     const handle = str(c.userId).trim().replace(/^[a-z]{2,3}:/i, '').replace(/^[@＠]/, '');
     if (handle.length >= 2) blockedNames.add(fold(handle));
     const body = str(c.text);

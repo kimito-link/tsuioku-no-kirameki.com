@@ -61,8 +61,22 @@ export function findScrollParent(el) {
   return null;
 }
 
+/** @type {WeakMap<HTMLElement, { width: number, viewHeight: number, scrollParent: Element | null, rowH: number, dirty: boolean }>} */
+const _virtualLaneGeoCache = new WeakMap();
+
+/**
+ * 寸法が変わったときだけ再計測させるためにキャッシュを無効化する。
+ * @param {HTMLElement | null | undefined} el
+ */
+export function invalidateVirtualLaneGeometry(el) {
+  if (!el) return;
+  const cached = _virtualLaneGeoCache.get(el);
+  if (cached) cached.dirty = true;
+}
+
 /**
  * 幅と視野の高さが測れないときは fallbackVirtualLaneGeometry を使う（人数が多くても全員を DOM に置かない）。
+ * 寸法が変わっていないときは getComputedStyle / セル高の再計測を省き、スクロール位置だけ更新する。
  * @param {HTMLElement | null | undefined} el
  * @returns {{ width: number, viewHeight: number, scrollTop: number, scrollParent: Element | null, rowH: number } | null}
  */
@@ -70,6 +84,20 @@ export function measureVirtualLaneGeometry(el) {
   if (!el) return null;
   const width = Math.floor(el.clientWidth || (el.parentElement && el.parentElement.clientWidth) || 0);
   if (width < VIRTUAL_FACE_CELL_W) return null;
+  const cached = _virtualLaneGeoCache.get(el);
+  if (
+    cached &&
+    !cached.dirty &&
+    cached.width === width &&
+    cached.scrollParent &&
+    cached.scrollParent.isConnected !== false
+  ) {
+    const vh = Math.floor(/** @type {any} */ (cached.scrollParent).clientHeight || 0);
+    if (vh === cached.viewHeight && vh >= VIRTUAL_FACE_ROW_H / 2) {
+      const scrollTop = laneScrollOffset(el, cached.scrollParent);
+      return { width, viewHeight: vh, scrollTop, scrollParent: cached.scrollParent, rowH: cached.rowH };
+    }
+  }
   // 段に max-height 付きの CSS 窓があるときだけ、段自身をスクロール枠にする（たぬ姉段）。
   // max-height 無しの overflow:auto だと clientHeight が中身と同じになり、全員が「見えている」と誤る。
   const { overflowY, maxHeight } = (() => {
@@ -100,13 +128,15 @@ export function measureVirtualLaneGeometry(el) {
         let gap = VIRTUAL_FACE_GAP;
         const w = el.ownerDocument && el.ownerDocument.defaultView;
         if (w) {
-          const g = Number.parseFloat(w.getComputedStyle(el).rowGap || w.getComputedStyle(el).gap || '');
+          const cs = w.getComputedStyle(el);
+          const g = Number.parseFloat(cs.rowGap || cs.gap || '');
           if (Number.isFinite(g) && g >= 0) gap = g;
         }
         rowH = h + gap;
       }
     }
   } catch { /* 測れなければ既定 */ }
+  _virtualLaneGeoCache.set(el, { width, viewHeight, scrollParent, rowH, dirty: false });
   return { width, viewHeight, scrollTop, scrollParent, rowH };
 }
 
@@ -147,8 +177,10 @@ export function laneScrollOffset(el, scrollParent) {
  */
 export function applyLaneWindowPadding(el, padTop, padBottom) {
   if (!el || !el.style) return;
-  el.style.paddingTop = padTop ? `${padTop}px` : '';
-  el.style.paddingBottom = padBottom ? `${padBottom}px` : '';
+  const nextTop = padTop ? `${padTop}px` : '';
+  const nextBottom = padBottom ? `${padBottom}px` : '';
+  if (el.style.paddingTop !== nextTop) el.style.paddingTop = nextTop;
+  if (el.style.paddingBottom !== nextBottom) el.style.paddingBottom = nextBottom;
 }
 
 /**
@@ -166,7 +198,9 @@ export function clearLaneWindowPadding(el) {
 export function markLaneItemCount(el, count) {
   if (!el || !el.setAttribute) return;
   const n = Math.max(0, Math.floor(Number(count) || 0));
-  el.setAttribute('data-lane-count', String(n));
+  const next = String(n);
+  if (el.getAttribute && el.getAttribute('data-lane-count') === next) return;
+  el.setAttribute('data-lane-count', next);
 }
 
 /** @param {HTMLElement} el */
@@ -201,12 +235,16 @@ export function bindVirtualLaneListeners(scrollParent, el, onChange) {
   if (listenParent && typeof listenParent.addEventListener === 'function') {
     listenParent.addEventListener('scroll', kick, { passive: true });
   }
-  if (win) win.addEventListener('resize', kick);
+  const onResize = () => {
+    invalidateVirtualLaneGeometry(el);
+    kick();
+  };
+  if (win) win.addEventListener('resize', onResize);
   /** @type {ResizeObserver | null} */
   let ro = null;
   if (typeof ResizeObserver === 'function') {
     try {
-      ro = new ResizeObserver(() => kick());
+      ro = new ResizeObserver(() => onResize());
       ro.observe(el);
       if (listenParent && listenParent !== el) ro.observe(/** @type {Element} */ (listenParent));
     } catch {
@@ -219,7 +257,7 @@ export function bindVirtualLaneListeners(scrollParent, el, onChange) {
     if (listenParent && typeof listenParent.removeEventListener === 'function') {
       listenParent.removeEventListener('scroll', kick);
     }
-    if (win) win.removeEventListener('resize', kick);
+    if (win) win.removeEventListener('resize', onResize);
     if (ro) {
       try { ro.disconnect(); } catch { /* 解除失敗は握る */ }
     }

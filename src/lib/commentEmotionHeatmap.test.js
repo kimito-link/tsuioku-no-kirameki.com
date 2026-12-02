@@ -277,4 +277,14 @@ it('summarize: never throws on junk input', () => {
     expect(html).toContain('きつい');
     expect(html).toContain('linear-gradient');
   });
+
+  it('キャッシュ付き分類・追記集計の結果が最初から全件数え直した結果と完全に一致する', () => {
+    const texts = ['ありがとう🔥🔥', '初見です', '最高♪', 'なぜ？', '悲しい😢', '最悪😡', '初見です', 'ありがとう🔥🔥'];
+    const arr = texts.slice(0, 4).map((t) => classifyCommentEmotion(t));
+    summarizeVenueMood(arr);
+    for (const t of texts.slice(4)) arr.push(classifyCommentEmotion(t));
+    const incremental = summarizeVenueMood(arr);
+    const fresh = summarizeVenueMood(arr.map((x) => ({ ...x })));
+    expect(incremental).toEqual(fresh);
+  });
 });
