@@ -23,7 +23,8 @@ export const INITIAL_ZERO_SETTLE_GRACE_MS = 4000;
 
 /**
  * 読み込みが完了する前の 0 は「0件」の確定ではないため、同一配信の既知件数（前の値）または「読み込み中」を返す。
- * 読み込み済み（storage_ok かつ heavySettled、かつ fetchInflight/初回猶予でない）の 0 や正の件数はそのまま返す。
+ * スナップショット未着や公式コメント数が正（読み込み待ち）のときも 0 にしない。
+ * 本当に 0 件の動画・配信は、読み込み完了かつ約 1 秒の猶予後に 0 を返す。
  *
  * @param {number} count
  * @param {{
@@ -32,7 +33,9 @@ export const INITIAL_ZERO_SETTLE_GRACE_MS = 4000;
  *   heavySettled: boolean,
  *   knownRecordedCount?: number|null,
  *   fetchInflight?: boolean,
- *   settlingGraceActive?: boolean
+ *   settlingGraceActive?: boolean,
+ *   hasSnapshot?: boolean,
+ *   officialCommentCount?: number|null
  * }} state
  * @returns {number|string}
  */
@@ -45,6 +48,9 @@ export function recordedCountPaintValue(count, state) {
   if (summary != null && Number.isFinite(Number(summary)) && Number(summary) > 0) {
     return Math.floor(Number(summary));
   }
+  if (state?.hasSnapshot === false) return '読み込み中';
+  const official = Number(state?.officialCommentCount);
+  if (Number.isFinite(official) && official > 0) return '読み込み中';
   const settledEmpty =
     state?.heavySettled === true &&
     state?.commentReadState === 'storage_ok' &&

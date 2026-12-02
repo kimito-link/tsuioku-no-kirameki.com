@@ -1689,7 +1689,7 @@ function resetPerBroadcastPopupCachesIfLiveIdChanged(nextLiveId) {
   if (norm === watchPopupLastPaintedLiveId) return;
   // 2026-07-14: 本当の配信切替でだけ診断カウンタの単調ゲートを破棄(recording OFF/ONでは保持)。
   forgetStoryDiagMonotonicForLive(_storyDiagMonotonicState, watchPopupLastPaintedLiveId);
-  watchPopupLastPaintedLiveId = norm;
+  watchPopupLastPaintedLiveId = norm; if (norm) _lvFirstSeenAtMs.set(norm, Date.now());
   _panelMetricsAppliedForLv = '';
   _giftHistoryNorthStarPaintKey = '';
   _giftHistoryThrowsPanelHtmlKey = '';
@@ -16114,7 +16114,7 @@ async function refresh() {
     const _lvNormForZero = String(lv || '').trim().toLowerCase();
     if (_lvNormForZero && !_lvFirstSeenAtMs.has(_lvNormForZero)) _lvFirstSeenAtMs.set(_lvNormForZero, Date.now());
     const _zeroSettling = Boolean(_lvNormForZero && (Date.now() - (_lvFirstSeenAtMs.get(_lvNormForZero) || 0)) < INITIAL_ZERO_SETTLE_GRACE_MS);
-    const countPaint = recordedCountPaintValue(countToShow, { summaryRecordedCount, commentReadState, heavySettled: watchPopupHeavyCommentsSettled, knownRecordedCount: _knownRecordedCountByLv.get(_lvNormForZero) ?? null, fetchInflight: watchMetaCache.fetchInflight, settlingGraceActive: _zeroSettling });
+    const countPaint = recordedCountPaintValue(countToShow, { summaryRecordedCount, commentReadState, heavySettled: watchPopupHeavyCommentsSettled, knownRecordedCount: _knownRecordedCountByLv.get(_lvNormForZero) ?? null, fetchInflight: watchMetaCache.fetchInflight, settlingGraceActive: _zeroSettling, hasSnapshot: Boolean(snapForCards), officialCommentCount: snapForCards?.officialCommentCount ?? null });
     setCountDisplay(countPaint, snapForCards, countPaint === '読み込み中' ? undefined : recordedRows);
     markWatchPopupLoadPhase('count_card', {
       countToShow,
