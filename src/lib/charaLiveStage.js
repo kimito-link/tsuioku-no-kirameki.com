@@ -390,6 +390,9 @@ export function buildCharaLiveStageDom(doc, resolveUrl) {
   return { root, badge, nodes };
 }
 
+/** @type {WeakMap<object, { imagePath: string, transform: string, speaking: boolean, showBubble: boolean, text: string, showThink: boolean }>} */
+const _charaFrameMemo = new WeakMap();
+
 /**
  * 1 フレームぶんを DOM に反映する。
  *
@@ -405,11 +408,14 @@ export function applyCharaLiveFrame(nodes, model, resolveUrl) {
   for (const item of model) {
     const node = nodes?.[item.charaId];
     if (!node) continue;
+    let memo = _charaFrameMemo.get(node);
 
-    // ① 立ち絵(表情+口)。src は変化時のみ差し替える。
-    const nextSrc = resolveUrl(toThumbPath(item.imagePath));
-    if (node.img.getAttribute('src') !== nextSrc) {
-      node.img.setAttribute('src', nextSrc);
+    // ① 立ち絵(表情+口)。imagePath が同じなら URL 解決・属性読みを丸ごと省く。
+    if (!memo || memo.imagePath !== item.imagePath) {
+      const nextSrc = resolveUrl(toThumbPath(item.imagePath));
+      if (node.img.getAttribute('src') !== nextSrc) {
+        node.img.setAttribute('src', nextSrc);
+      }
     }
 
     // ② 位置と姿勢。1 本の transform にまとめる(個別指定の上書き事故を防ぐ)。
@@ -418,37 +424,58 @@ export function applyCharaLiveFrame(nodes, model, resolveUrl) {
     // 喋っている子はほんの少し大きく前に出す。
     const emphasise = speaking ? 1.06 : 1;
     const transform =
-      `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) ` +
-      `rotate(${(rotateDeg + item.tiltDeg).toFixed(2)}deg) ` +
-      `scale(${(scale * emphasise).toFixed(4)})`;
-    if (node.el.style.transform !== transform) {
-      node.el.style.transform = transform;
+      `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) ` +
+      `rotate(${(rotateDeg + item.tiltDeg).toFixed(1)}deg) ` +
+      `scale(${(scale * emphasise).toFixed(3)})`;
+    if (!memo || memo.transform !== transform) {
+      if (node.el.style.transform !== transform) {
+        node.el.style.transform = transform;
+      }
     }
-    if (node.el.classList.contains('is-speaking') !== speaking) {
-      node.el.classList.toggle('is-speaking', speaking);
+    if (!memo || memo.speaking !== speaking) {
+      if (node.el.classList.contains('is-speaking') !== speaking) {
+        node.el.classList.toggle('is-speaking', speaking);
+      }
     }
 
     // ③ 吹き出し(相槌/返事の本文があるときだけ)。
     const showBubble = speaking && !!item.text;
-    if (showBubble) {
-      // 名前 + 本文。textContent 経由なので HTML 混入の余地は無い。
-      if (node.bubble.dataset.text !== item.text) {
-        node.bubble.textContent = '';
-        const name = node.bubble.ownerDocument.createElement('b');
-        name.className = 'nlcl-chara__name';
-        name.textContent = item.displayName;
-        node.bubble.append(name, node.bubble.ownerDocument.createTextNode(item.text));
-        node.bubble.dataset.text = item.text;
+    const nextText = showBubble ? String(item.text) : '';
+    if (!memo || memo.showBubble !== showBubble || memo.text !== nextText) {
+      if (showBubble) {
+        // 名前 + 本文。textContent 経由なので HTML 混入の余地は無い。
+        if (node.bubble.dataset.text !== nextText) {
+          node.bubble.textContent = '';
+          const name = node.bubble.ownerDocument.createElement('b');
+          name.className = 'nlcl-chara__name';
+          name.textContent = item.displayName;
+          node.bubble.append(name, node.bubble.ownerDocument.createTextNode(nextText));
+          node.bubble.dataset.text = nextText;
+        }
+        if (node.bubble.hidden) node.bubble.hidden = false;
+      } else if (!node.bubble.hidden) {
+        node.bubble.hidden = true;
+        delete node.bubble.dataset.text;
       }
-      if (node.bubble.hidden) node.bubble.hidden = false;
-    } else if (!node.bubble.hidden) {
-      node.bubble.hidden = true;
-      delete node.bubble.dataset.text;
     }
 
     // ④ シンキングの「…」。
     const showThink = item.mode === 'thinking';
-    if (node.think.hidden === showThink) node.think.hidden = !showThink;
+    if (!memo || memo.showThink !== showThink) {
+      if (node.think.hidden === showThink) node.think.hidden = !showThink;
+    }
+
+    if (!memo) {
+      memo = { imagePath: item.imagePath, transform, speaking, showBubble, text: nextText, showThink };
+      _charaFrameMemo.set(node, memo);
+    } else {
+      memo.imagePath = item.imagePath;
+      memo.transform = transform;
+      memo.speaking = speaking;
+      memo.showBubble = showBubble;
+      memo.text = nextText;
+      memo.showThink = showThink;
+    }
   }
 }
 

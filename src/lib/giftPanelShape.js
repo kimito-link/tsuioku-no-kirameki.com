@@ -119,14 +119,24 @@ export function frameCensus(doc) {
   if (!root) return { bodyText: 0, els: 0, imgs: 0, shadowHosts: 0, iframes: 0 };
   const all = root.querySelectorAll('*');
   let shadowHosts = 0;
-  for (const el of all) if (/** @type {any} */ (el).shadowRoot) shadowHosts += 1;
+  let imgs = 0;
+  let canvases = 0;
+  let iframes = 0;
+  for (let i = 0; i < all.length; i += 1) {
+    const el = all[i];
+    if (/** @type {any} */ (el).shadowRoot) shadowHosts += 1;
+    const tag = el.tagName;
+    if (tag === 'IMG') imgs += 1;
+    else if (tag === 'CANVAS') canvases += 1;
+    else if (tag === 'IFRAME') iframes += 1;
+  }
   return {
     bodyText: String(root.textContent || '').length,
     els: all.length,
-    imgs: root.querySelectorAll('img').length,
-    canvases: root.querySelectorAll('canvas').length,
+    imgs,
+    canvases,
     shadowHosts,
-    iframes: root.querySelectorAll('iframe').length,
+    iframes,
   };
 }
 

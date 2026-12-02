@@ -4,6 +4,7 @@ import {
   CHARA_LIVE_COMPACT_SIZE_PX,
   CHARA_LIVE_PLACEMENT,
   CHARA_LIVE_SIZE_PX,
+  applyCharaLiveFrame,
   buildCharaLiveStageDom,
   charaLiveStageCss
 } from './charaLiveStage.js';
@@ -34,5 +35,46 @@ describe('3人の居場所(placement)', () => {
   it('従来の右下配置(ベースの .nlcl-stage {})は変えていない・pointer-events:none も維持', () => {
     expect(css).toMatch(/\.nlcl-stage \{[\s\S]*?right: 12px;\s*bottom: 12px;[\s\S]*?pointer-events: none;/);
     expect(css).toContain(`width: ${CHARA_LIVE_SIZE_PX}px;`);
+  });
+
+  it('applyCharaLiveFrame は同一フレームの再適用をスキップし、変化時のみ DOM を更新する', () => {
+    const { nodes } = buildCharaLiveStageDom(document, (p) => `ext://${p}`);
+    const frame = [
+      {
+        charaId: 'rinku',
+        displayName: 'りんく',
+        imagePath: 'images/chara/rinku_normal.png',
+        mode: 'react',
+        tiltDeg: 0,
+        float: { x: 1.24, y: -2.51, rotateDeg: 0.44, scale: 1.0 },
+        text: 'こんにちは'
+      }
+    ];
+    applyCharaLiveFrame(nodes, /** @type {any} */ (frame), (p) => `ext://${p}`);
+    expect(nodes.rinku.el.style.transform).toBe('translate(1.2px, -2.5px) rotate(0.4deg) scale(1.060)');
+    expect(nodes.rinku.el.classList.contains('is-speaking')).toBe(true);
+    expect(nodes.rinku.bubble.hidden).toBe(false);
+    expect(nodes.rinku.bubble.dataset.text).toBe('こんにちは');
+
+    // 同一フレーム再適用で不要な書き換えが起きないこと（値を維持）
+    applyCharaLiveFrame(nodes, /** @type {any} */ (frame), (p) => `ext://${p}`);
+    expect(nodes.rinku.bubble.dataset.text).toBe('こんにちは');
+
+    // 状態変化時は正しく反映されること
+    const next = [
+      {
+        charaId: 'rinku',
+        displayName: 'りんく',
+        imagePath: 'images/chara/rinku_happy.png',
+        mode: 'thinking',
+        tiltDeg: 0,
+        float: { x: 3, y: 0, rotateDeg: 0, scale: 1 },
+        text: ''
+      }
+    ];
+    applyCharaLiveFrame(nodes, /** @type {any} */ (next), (p) => `ext://${p}`);
+    expect(nodes.rinku.el.classList.contains('is-speaking')).toBe(false);
+    expect(nodes.rinku.bubble.hidden).toBe(true);
+    expect(nodes.rinku.think.hidden).toBe(false);
   });
 });
