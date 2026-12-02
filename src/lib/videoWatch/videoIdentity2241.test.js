@@ -283,7 +283,8 @@ describe('原因3/6: 動画ページでは横の欄の同時視聴・来場・�
     expect(html).not.toMatch(/0 回/);
     expect(html).not.toMatch(/読み込み中/);
     expect(html).not.toMatch(/同時視聴/);
-    expect(html).toMatch(/コメント欄が読み込まれると、ここに書いた人が並びます/);
+    // v0.1.2329: 何をすれば並ぶかをサービスごとに(Kick は再生すると読める・ABEMA / TikTok はまだ読めない)
+    expect(html).toContain(platform === 'kick' ? '再生すると、チャットを書いた人がここに並びます。' : 'この動画のコメントは、まだ読めません。');
   });
 });
 

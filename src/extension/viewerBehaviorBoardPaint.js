@@ -392,6 +392,8 @@ export function installViewerBehaviorBoardFromStorage(opts) {
   /** @type {number|null} */
   let pageTabId = null;
   let refreshSequence = 0;
+  /** v0.1.2329: 直前に YouTube の動画の形にしたタブと時刻(同じタブで次の曲へ移った直後も、ライブの形に倒さない) */
+  let ytVideoHold = { tabId: /** @type {number|null} */ (null), at: 0 };
 
   const refresh = () => {
     const sequence = ++refreshSequence;
@@ -429,7 +431,17 @@ export function installViewerBehaviorBoardFromStorage(opts) {
           const urlIsVideoOnly = !!pageTabKey && planned.identityKey === pageTabKey && pageTabService !== 'youtube' && pageTabService !== '';
           const ytSum = ytSumKey ? bag?.[ytSumKey] : null;
           const ytKindVideo = !!ytSum && String(ytSum.videoId || '') === pageTabKey && ytSum.contentKind === 'video';
-          applyVideoWatchRootMark(doc, (!!html && !!pageTabKey) || urlIsVideoOnly || ytKindVideo, planned.source !== 'none' ? planned.source : (urlIsVideoOnly ? (pageTabService === 'niconico' ? 'niconico-video' : 'vod-video') : (ytKindVideo ? 'youtube-video' : '')));
+          // v0.1.2329(りんく PC 実測・mix の曲送りの直後に別の窓/タブへ移って戻す): 新しい曲のカードと種別が届くまでの数秒、
+          //   横の欄がライブの形(記録 0・同時視聴者数に再生数)になっていた。同じタブで直前まで動画だったなら、
+          //   ページが「ライブ」と決めるまで(最大 20 秒)動画の形のままにする(ライブの数は出さない)
+          const now = Date.now();
+          const ytLiveNow = !!ytSum && String(ytSum.videoId || '') === pageTabKey
+            && (ytSum.isLive === true || ytSum.contentKind === 'live' || ytSum.contentKind === 'live_replay');
+          const ytHold = pageTabService === 'youtube' && pageTabId != null && ytVideoHold.tabId === pageTabId
+            && now - ytVideoHold.at < 20_000 && !ytLiveNow;
+          if (pageTabService === 'youtube' && pageTabId != null && ((!!html && !!pageTabKey) || ytKindVideo)) ytVideoHold = { tabId: pageTabId, at: now };
+          else if (ytLiveNow) ytVideoHold = { tabId: null, at: 0 };
+          applyVideoWatchRootMark(doc, (!!html && !!pageTabKey) || urlIsVideoOnly || ytKindVideo || ytHold, planned.source !== 'none' ? planned.source : (urlIsVideoOnly ? (pageTabService === 'niconico' ? 'niconico-video' : 'vod-video') : (ytKindVideo || ytHold ? 'youtube-video' : '')));
           const paintOpts = {
             document: doc,
             html,
