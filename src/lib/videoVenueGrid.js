@@ -84,7 +84,7 @@ export function videoSeatEligibleAuthorCount(rows) {
  *   recentMetas: string[],
  * }} VideoGridSeat
  * @typedef {{ band: number, hint: string, seats: VideoGridSeat[] }} VideoGridBand
- * @typedef {{ bands: VideoGridBand[], seatCount: number, legend: string, sig: string, mood: import('./commentEmotionHeatmap.js').VenueMoodSummary, moodColors: string[] }} VideoGridModel
+ * @typedef {{ bands: VideoGridBand[], seatCount: number, legend: string, sig: string, mood: import('./commentEmotionHeatmap.js').VenueMoodSummary, moodColors: string[], topicsHtml?: string, topicsSig?: string }} VideoGridModel
  */
 
 /**
@@ -233,7 +233,11 @@ export function buildVideoVenueGridModel(board, opts = {}) {
   const emotions = bands.flatMap((b) => b.seats.map((s) => s.emotion));
   const mood = summarizeVenueMood(emotions);
   const moodColors = emotions.map((e) => e.color);
-  const sig = JSON.stringify(bands.map((b) => ({ ...b, seats: b.seats.map((x) => ({ ...x, lastAt: Math.floor(x.lastAt / 3600000) })) })));
+  // いまの話題は場の空気の帯（atmosphere compact）だけに出す。ここでは出さない（二重表示を防ぐ）。
+  const sig = JSON.stringify({
+    seats: bands.map((b) => ({ ...b, seats: b.seats.map((x) => ({ ...x, lastAt: Math.floor(x.lastAt / 3600000) })) })),
+    mood: mood.summaryLabel,
+  });
   return { bands, seatCount, legend: VIDEO_GRID_LEGEND, sig, mood, moodColors };
 }
 

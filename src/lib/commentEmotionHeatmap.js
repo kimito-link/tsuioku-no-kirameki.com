@@ -237,6 +237,78 @@ export function classifyCommentEmotion(text) {
  * @param {unknown} items
  * @returns {VenueMoodSummary}
  */
+/**
+ * 気持ちの一言（恐れの言葉を使わない・既存の件数閾値）。
+ * 1件のきついコメントでは上書きしない。4件未満では揺らさない。
+ * @param {{ total: number, harshCount: number, warmCount: number, askCount: number, sadCount: number }} s
+ * @returns {string}
+ */
+export function pickMoodVerdict(s) {
+  const total = Number(s?.total) || 0;
+  if (total <= 0) return 'まだコメントなし';
+  if (total < 4) return '落ち着いている';
+  const harsh = Number(s.harshCount) || 0;
+  const warm = Number(s.warmCount) || 0;
+  const ask = Number(s.askCount) || 0;
+  const sad = Number(s.sadCount) || 0;
+  if (harsh / total >= 0.25) return '気になる声が多め';
+  if (warm / total >= 0.5) return '前向きが多め';
+  if (ask / total >= 0.25 || (ask + sad) / total >= 0.4) return '質問が多め';
+  return '落ち着いている';
+}
+
+/** マーケのキーワード棒（ふつうは言葉ヒットなしなので含めない）。 */
+export const KEYWORD_BAR_KINDS = Object.freeze([
+  Object.freeze({ id: 'cheer', label: '応援の言葉' }),
+  Object.freeze({ id: 'moved', label: '感動の言葉' }),
+  Object.freeze({ id: 'wow', label: '驚きの言葉' }),
+  Object.freeze({ id: 'fun', label: '楽しさの言葉' }),
+  Object.freeze({ id: 'sad', label: '気になる言葉' }),
+  Object.freeze({ id: 'ask', label: '疑問の言葉' }),
+  Object.freeze({ id: 'harsh', label: 'きつい言葉' }),
+]);
+
+/**
+ * 本文が当たった既存辞書の種類（ヒット数ではなく、種類の有無）。
+ * @param {unknown} text
+ * @returns {string[]}
+ */
+export function cueKindsInText(text) {
+  const src = String(text ?? '').normalize('NFKC');
+  if (!src.trim()) return [];
+  /** @type {string[]} */
+  const out = [];
+  for (const id of KEYWORD_BAR_KINDS) {
+    const pats = CUES[id.id];
+    if (!pats) continue;
+    for (const re of pats) {
+      if (re.test(src)) {
+        out.push(id.id);
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * 話題の見出しに使ってはいけないきつい辞書の語か。
+ * @param {unknown} token
+ * @returns {boolean}
+ */
+export function isHarshTopicToken(token) {
+  const w = String(token ?? '').normalize('NFKC').trim();
+  if (!w) return false;
+  const pats = CUES.harsh;
+  for (const re of pats) {
+    if (re.test(w)) return true;
+  }
+  return false;
+}
+
+/**
+ * @param {Array<{ kind?: string, score?: number }> | unknown} items
+ */
 export function summarizeVenueMood(items) {
   const counts = { cheer: 0, moved: 0, wow: 0, fun: 0, plain: 0, sad: 0, ask: 0, harsh: 0 };
   try {
@@ -258,13 +330,9 @@ export function summarizeVenueMood(items) {
     const harshCount = counts.harsh;
     const averageScore = total === 0 ? 0 : Math.round((scoreSum / total) * 100) / 100;
 
-    let summaryLabel;
-    if (total === 0) summaryLabel = 'まだコメントなし';
-    else if (harshCount > 0 && harshCount / total >= 0.25) summaryLabel = 'きつい声が多め';
-    else if (harshCount > 0) summaryLabel = 'きつい声あり';
-    else if (warmCount / total >= 0.5) summaryLabel = '暖色が多い';
-    else if (coolCount / total >= 0.4) summaryLabel = '疑問・気になるが多め';
-    else summaryLabel = '落ち着いている';
+    const askCount = counts.ask;
+    const sadCount = counts.sad;
+    const summaryLabel = pickMoodVerdict({ total, harshCount, warmCount, askCount, sadCount });
 
     return { total, counts, warmCount, coolCount, harshCount, averageScore, summaryLabel };
   } catch {

@@ -16,6 +16,13 @@ import {
   computeAtmosphereBalance,
   computeAtmosphereTimeline,
 } from './atmosphereBalance.js';
+import {
+  COMMENT_TOPICS_CSS,
+  commentTopicsInnerHtml,
+  extractCommentTopics,
+  topicsFromAtmosphereSource,
+  keywordCategoryCommentCounts,
+} from './commentTopics.js';
 
 export const ATMOSPHERE_SECTION_ID = 'mkt-atmosphere-balance';
 export const ATMOSPHERE_SECTION_LABEL = '場の空気バランス';
@@ -102,7 +109,18 @@ export const ATMOSPHERE_COMPACT_CSS = `
   .nl-live-stat-cards > .nlsb-atm { grid-column: 1 / -1; }
   /* v0.1.2318: 会場用の order: 11 が横の欄にも効いて、順位表やギフト欄の下へ回っていた。横の欄は置いた場所(数字のすぐ下)のまま。 */
   .nlsb-atm.nlsb-atm--light, .nl-live-stat-cards > .nlsb-atm { order: 0; }
-`;
+  .nlsb-atm .nlsb-topics{margin:0 0 6px;padding:0 0 6px;border:0;background:transparent;border-radius:0;border-bottom:1px solid rgba(255,216,138,.22)}
+  .nlsb-atm--light .nlsb-topics{border-bottom-color:rgba(40,30,20,.12)}
+  .nlsb-atm--light .nlsb-topics__k{color:#8a5a00}
+  .nlsb-atm--light .nlsb-topics__chip{background:#fff;border-color:#e4ddd2;color:#1d2330;font-size:13px;padding:4px 10px}
+  .nlsb-atm--light .nlsb-topics__empty{color:#3a2a18}
+  .nlsb-atm--light .nlsb-topics__why,.nlsb-atm--light .nlsb-topics__honest{color:#5a4a32}
+  .nlsb-atm:not(.nlsb-atm--light) .nlsb-topics__k{color:#ffd88a}
+  .nlsb-atm:not(.nlsb-atm--light) .nlsb-topics__chip{background:rgba(255,216,138,.14);border-color:rgba(255,216,138,.4);color:#ffe7b0}
+  .nlsb-atm:not(.nlsb-atm--light) .nlsb-topics__empty{color:#ffe7b0}
+  .nlsb-atm:not(.nlsb-atm--light) .nlsb-topics__why,
+  .nlsb-atm:not(.nlsb-atm--light) .nlsb-topics__honest{color:#cbb894}
+` + COMMENT_TOPICS_CSS;
 
 /**
  * マーケ分析レポートの章用 CSS。
@@ -128,7 +146,20 @@ export const ATMOSPHERE_REPORT_CSS = `
 .mkt-atm-tl__n{margin:0;text-align:right;font-variant-numeric:tabular-nums;font-size:.82rem;font-weight:700;color:#cbd5e1}
 .mkt-atm-tl__peakmark{display:block;font-size:.68rem;font-weight:800;letter-spacing:.04em;color:#f4b942}
 .mkt-atm-tl__sum{margin:.75rem 0 0;padding:.65rem .75rem;border-radius:8px;background:rgba(244,185,66,.12);border:1px solid rgba(244,185,66,.35);color:#ffe9b3;font-weight:700;line-height:1.55}
-`;
+.mkt-atm-topics{margin:0 0 1rem}
+.mkt-atm-topics .nlsb-topics{background:#0f172a;border:1px solid #334155;color:#e2e8f0}
+.mkt-atm-topics .nlsb-topics__k{color:#ffe9b3}
+.mkt-atm-topics .nlsb-topics__chip{background:rgba(244,185,66,.14);border-color:rgba(244,185,66,.45);color:#ffe9b3}
+.mkt-atm-topics .nlsb-topics__empty,.mkt-atm-topics .nlsb-topics__why,.mkt-atm-topics .nlsb-topics__honest{color:#cbd5e1}
+.mkt-atm-mood{margin:0 0 .8rem;color:#ffe9b3;font-weight:800}
+.mkt-atm-h3{margin:1rem 0 .45rem;font-size:.95rem;font-weight:800;color:#ffe9b3}
+.mkt-atm-eb{display:grid;grid-template-columns:7.2rem minmax(0,1fr) 3.6rem;gap:8px;align-items:center;margin:0 0 6px}
+.mkt-atm-eb__lab{font-size:.82rem;font-weight:700;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mkt-atm-eb__track{height:10px;border-radius:999px;background:#1e293b;overflow:hidden}
+.mkt-atm-eb__fill{display:block;height:100%;border-radius:999px;min-width:0}
+.mkt-atm-eb__n{margin:0;text-align:right;font-variant-numeric:tabular-nums;font-size:.82rem;font-weight:700;color:#cbd5e1}
+.mkt-atm-barnote{margin:.4rem 0 .8rem;color:#cbd5e1;font-size:.86rem;line-height:1.55}
+` + COMMENT_TOPICS_CSS;
 
 /**
  * @param {{ bands?: import('./atmosphereBalance.js').AtmosphereBand[] } | null | undefined} bal
@@ -151,7 +182,7 @@ function barSegments(bal, opts = {}) {
 /**
  * 横の欄・会場向けの細い帯+1行(ユーザーのコメント本文は入れない)。
  * @param {unknown} source
- * @param {{ maxTexts?: number }} [opts]
+ * @param {{ maxTexts?: number, playbackVposMs?: number, officialTotal?: number, theme?: 'light'|'dark', topics?: import('./commentTopics.js').CommentTopicsResult }} [opts]
  * @returns {string}
  */
 export function atmosphereCompactInnerHtml(source, opts = {}) {
@@ -159,14 +190,46 @@ export function atmosphereCompactInnerHtml(source, opts = {}) {
     maxTexts: opts.maxTexts ?? ATMOSPHERE_LIVE_TEXT_CAP,
     includeHint: false,
   });
-  const label = escapeHtml(bal.spreadLabel);
+  const topics = opts.topics || topicsFromAtmosphereSource(source, {
+    maxTexts: opts.maxTexts ?? ATMOSPHERE_LIVE_TEXT_CAP,
+    playbackVposMs: opts.playbackVposMs,
+    officialTotal: opts.officialTotal,
+  });
+  const theme = opts.theme === 'dark' ? 'dark' : 'light';
+  const topicsHtml = commentTopicsInnerHtml(topics, { theme });
+  const mood = bal.moodLabel || 'まだコメントなし';
+  const label = escapeHtml(mood);
   const sum = escapeHtml(atmosphereSummaryLine(bal));
-  const aria = escapeHtml(`場の空気バランス、${bal.spreadLabel}`);
+  const aria = escapeHtml(`場の空気、${mood}`);
   return (
+    topicsHtml +
     `<div class="nlsb-atm__head"><strong>場の空気</strong><span class="nlsb-atm__label">${label}</span></div>` +
     `<div class="nlsb-atm__bar" role="img" aria-label="${aria}">${barSegments(bal)}</div>` +
     `<p class="nlsb-atm__sum">${sum}</p>`
   );
+}
+
+/**
+ * マーケ用の横棒（件数 / 分母）。
+ * @param {{ label: string, comments: number, color?: string }[]} items
+ * @param {number} denom
+ * @param {string} [cls]
+ */
+function countBarsHtml(items, denom, cls = 'mkt-atm-eb') {
+  const den = Math.max(1, Number(denom) || 0);
+  return (items || []).map((it) => {
+    const n = Math.max(0, Number(it.comments) || 0);
+    const pct = Math.round((n / den) * 1000) / 10;
+    const width = Math.max(0, Math.min(100, pct));
+    const color = it.color || '#94a3b8';
+    return (
+      `<div class="${cls}">` +
+      `<span class="mkt-atm-eb__lab">${escapeHtml(it.label)}</span>` +
+      `<div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:${width}%;background:${color}"></span></div>` +
+      `<p class="mkt-atm-eb__n">${n.toLocaleString('ja-JP')}件</p>` +
+      `</div>`
+    );
+  }).join('');
 }
 
 export const ATMOSPHERE_TIMELINE_HEADING = '時間帯ごとの空気の変化';
@@ -202,12 +265,17 @@ export function atmosphereTimelineInnerHtml(tl) {
 /**
  * マーケ分析レポートの章。コメントが 0 件でも、章は出して「まだない」と書く(未取得と混ぜない)。
  * @param {unknown} source
- * @param {{ heading?: string }} [opts]
+ * @param {{ heading?: string, maskShare?: boolean }} [opts]
  * @returns {string}
  */
 export function sectionAtmosphereBalanceHtml(source, opts = {}) {
   const bal = computeAtmosphereBalance(source, { includeHint: true });
   const heading = escapeHtml(opts.heading || ATMOSPHERE_SECTION_LABEL);
+  const maskShare = opts.maskShare === true;
+  const topics = extractCommentTopics(source);
+  const topicsBlock = maskShare
+    ? `<div class="mkt-atm-topics" data-topics-masked="1"><div class="nlsb-topics nlsb-topics--dark" data-topics="masked"><div class="nlsb-topics__k">いまの話題</div><p class="nlsb-topics__empty">共有用のため、話題の語は隠しています。</p></div></div>`
+    : `<div class="mkt-atm-topics">${commentTopicsInnerHtml(topics, { theme: 'dark' })}</div>`;
   const legend = bal.bands.map((b) => {
     const count = b.count.toLocaleString('ja-JP');
     const pct = bal.classified > 0 ? `${Math.round(b.ratio * 1000) / 10}%` : '—';
@@ -215,6 +283,7 @@ export function sectionAtmosphereBalanceHtml(source, opts = {}) {
   }).join('');
   const barInner = barSegments(bal);
   const spread = escapeHtml(atmosphereSummaryLine(bal));
+  const mood = escapeHtml(bal.moodLabel || 'まだコメントなし');
   const hint = bal.hint
     ? `<p class="mkt-atm-hint">${escapeHtml(bal.hint)}</p>`
     : '';
@@ -222,13 +291,33 @@ export function sectionAtmosphereBalanceHtml(source, opts = {}) {
     ? `本文のあるコメント ${bal.classified.toLocaleString('ja-JP')} 件を、会場と同じ気持ちの辞書で「応援・称賛」「笑い・盛り上がり」「共感・日常」「質問・反応」に束ねました。新しい分類は増やしていません。`
     : '本文のあるコメントが、まだ記録にありません。';
   const timelineHtml = atmosphereTimelineInnerHtml(computeAtmosphereTimeline(source));
+  const emotionItems = ['cheer', 'fun', 'daily', 'ask', 'harsh'].map((id) => {
+    const meta = ATMOSPHERE_BANDS[id];
+    const b = bal.bands.find((x) => x.id === id);
+    return { label: meta.label, comments: b ? b.count : 0, color: meta.color };
+  });
+  const emotionBars = countBarsHtml(emotionItems, bal.classified || 0);
+  const kw = keywordCategoryCommentCounts(source).map((k) => ({
+    label: k.label,
+    comments: k.comments,
+    color: k.id === 'harsh' ? ATMOSPHERE_BANDS.harsh.color : (ATMOSPHERE_BANDS[k.id] ? ATMOSPHERE_BANDS[k.id].color : '#94a3b8'),
+  }));
+  const keywordBars = countBarsHtml(kw, bal.classified || 0);
   return `<section class="mkt-section mkt-section--atmosphere" id="${ATMOSPHERE_SECTION_ID}">
 <h2>${heading}</h2>
 <p class="mkt-note">${escapeHtml(intro)}</p>
+${topicsBlock}
+<p class="mkt-atm-mood">場の空気 · ${mood}</p>
 <div class="mkt-atm-bar" role="img" aria-label="${escapeHtml('場の空気バランスの帯')}">${barInner}</div>
 <ul class="mkt-atm-legend">${legend}</ul>
 <p class="mkt-atm-spread">${spread}</p>
-${hint}${timelineHtml}<p class="mkt-note">${escapeHtml(ATMOSPHERE_PRIVACY_NOTE)}</p>
+${hint}
+<h3 class="mkt-atm-h3">気持ち（コメント件数）</h3>
+<div class="mkt-atm-emotion-bars" data-emotion-bars="1">${emotionBars}</div>
+<h3 class="mkt-atm-h3">キーワード（その言葉を含むコメント件数）</h3>
+<div class="mkt-atm-keyword-bars" data-keyword-bars="1">${keywordBars}</div>
+<p class="mkt-atm-barnote">同じコメントが複数の言葉に当たることがあるので、合計は記録より多くなることがあります。ふつうはキーワードがありません。</p>
+${timelineHtml}<p class="mkt-note">${escapeHtml(ATMOSPHERE_PRIVACY_NOTE)}</p>
 </section>`;
 }
 
@@ -274,7 +363,7 @@ export function ensureAtmosphereHost(parent, doc) {
  * 署名が同じなら DOM を触らない。新しいタイマーは使わない(呼び出し側の描画周期に乗る)。
  * @param {HTMLElement | null | undefined} host
  * @param {unknown} source
- * @param {{ maxTexts?: number }} [opts]
+ * @param {{ maxTexts?: number, playbackVposMs?: number, officialTotal?: number, theme?: 'light'|'dark' }} [opts]
  * @returns {boolean} 描き直したら true
  */
 export function paintAtmosphereHost(host, source, opts = {}) {
@@ -284,16 +373,21 @@ export function paintAtmosphereHost(host, source, opts = {}) {
       maxTexts: opts.maxTexts ?? ATMOSPHERE_LIVE_TEXT_CAP,
       includeHint: false,
     });
-    const sig = bal.sig;
+    const topics = topicsFromAtmosphereSource(source, {
+      maxTexts: opts.maxTexts ?? ATMOSPHERE_LIVE_TEXT_CAP,
+      playbackVposMs: opts.playbackVposMs,
+      officialTotal: opts.officialTotal,
+    });
+    const sig = `${bal.sig}|t:${topics.sig}`;
     if (host.getAttribute('data-sig') === sig) return false;
     host.setAttribute('data-sig', sig);
     if (bal.total <= 0) {
       host.hidden = true;
-      host.innerHTML = atmosphereCompactInnerHtml(source, opts);
+      host.innerHTML = atmosphereCompactInnerHtml(source, { ...opts, topics });
       return true;
     }
     host.hidden = false;
-    host.innerHTML = atmosphereCompactInnerHtml(source, opts);
+    host.innerHTML = atmosphereCompactInnerHtml(source, { ...opts, topics });
     return true;
   } catch {
     return false;
