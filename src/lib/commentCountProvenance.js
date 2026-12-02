@@ -31,10 +31,11 @@ function ja(n) {
   return Number(n).toLocaleString('ja-JP');
 }
 
-/** 経過 ms を「N秒前/N分前」に(取れなければ '')。 */
+/** 経過 ms を「N秒前/N分前」に(取れなければ '—')。 */
 function agoLabel(ms) {
+  if (ms == null || ms === '') return '—';
   const m = Number(ms);
-  if (!Number.isFinite(m) || m < 0) return '';
+  if (!Number.isFinite(m) || m < 0) return '—';
   const sec = Math.round(m / 1000);
   return sec < 90 ? `${sec}秒前` : `${Math.round(sec / 60)}分前`;
 }
@@ -59,21 +60,26 @@ export function buildCommentCountProvenance(lv) {
   const official = num(o.officialCommentCount);
   if (recorded == null && official == null) return null;
 
-  const ratePct =
+  const rawRatePct =
     recorded != null && official != null && official > 0
       ? Math.round((recorded / official) * 100)
       : null;
+  const ratePct = rawRatePct != null && Number.isFinite(rawRatePct) ? rawRatePct : null;
   const recordedExceedsOfficial = recorded != null && official != null && recorded > official;
   // ★v0.1.1003 誤検知根治: 「本家コメが新鮮か」は公式統計(statistics.comments)が最後に更新された
   //   時刻で測る(officialCommentStatsAgeMs)。これが無い旧経路だけ lastIngestAgoMs(コメント取り込み
   //   時刻)にフォールバック。両者は別クロックで、コメントは毎秒来る(lastIngest=0秒前)が公式統計は
   //   遅延更新で数分古いことがあり、従来は「0秒前=新鮮」と誤認して『遅延では説明できない』要確認を
   //   誤発火していた(実機 lv350859008 102→106% が公式遅延だった疑い)。
-  const officialStatsAge = Number(o.officialCommentStatsAgeMs);
-  const officialAgeMs = Number.isFinite(officialStatsAge) && officialStatsAge >= 0
-    ? officialStatsAge
-    : Number(o.lastIngestAgoMs);
-  const officialIsFresh = Number.isFinite(officialAgeMs) && officialAgeMs >= 0 && officialAgeMs <= OFFICIAL_FRESH_MS;
+  const officialStatsAge = num(o.officialCommentStatsAgeMs);
+  const lastIngestAge = num(o.lastIngestAgoMs);
+  const officialAgeMs =
+    officialStatsAge != null && officialStatsAge >= 0
+      ? officialStatsAge
+      : lastIngestAge != null && lastIngestAge >= 0
+        ? lastIngestAge
+        : null;
+  const officialIsFresh = officialAgeMs != null && officialAgeMs <= OFFICIAL_FRESH_MS;
 
   // ★v0.1.1008 誤検知根治: 時系列で「記録の過剰増(二重計上)が起きていない」なら、本家が新鮮でも
   //   要確認にしない。直近窓の 本家Δ/記録Δ を比べ、記録Δが本家Δを有意に上回らなければ、101% 等の
@@ -126,9 +132,7 @@ export function buildCommentCountProvenance(lv) {
       what: 'ニコ生公式のコメント総数',
       source: 'NDGR 公式統計（遅延して届く）',
       // v0.1.1007: 本家コメ齢は公式統計の更新時刻(officialCommentStatsAgeMs)を優先(v0.1.1003 と同じ正しいクロック)。
-      ageLabel: agoLabel(
-        Number.isFinite(officialStatsAge) && officialStatsAge >= 0 ? officialStatsAge : o.lastIngestAgoMs
-      )
+      ageLabel: agoLabel(officialAgeMs)
     },
     ratePct,
     recordedExceedsOfficial,
@@ -238,7 +242,10 @@ export function formatCommentCountProvenanceLines(livesData, fastDiag = null) {
       lines.push(`- 記録 ${ja(p.recorded.value)} = ${p.recorded.what}｜出どころ: ${p.recorded.source}`);
     }
     if (p.official.value != null) {
-      const age = p.official.ageLabel ? `（${p.official.ageLabel}の値）` : '';
+      const age =
+        p.official.ageLabel && p.official.ageLabel !== '—'
+          ? `（${p.official.ageLabel}の値）`
+          : '（—）';
       lines.push(`- 本家コメ ${ja(p.official.value)} = ${p.official.what}${age}｜出どころ: ${p.official.source}`);
     }
     if (p.ratePct != null) {

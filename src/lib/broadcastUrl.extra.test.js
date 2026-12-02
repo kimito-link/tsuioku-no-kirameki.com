@@ -14,6 +14,19 @@ describe('isNicoLiveWatchUrl: 壊れたURL・文字表記・長いID', () => {
   it.each(['https://live.nicovideo.jp@evil.invalid/watch/lv1', 'https://example.invalid/?url=https://live.nicovideo.jp/watch/lv1'])('ユーザー名やqueryに含む公式URLをホストと誤認しない (%#)', input => {
     expect(isNicoLiveWatchUrl(input)).toBe(false);
   });
+  it.each([
+    'https://nicovideo.jp.evil.invalid/watch/lv1',
+    'https://live.nicovideo.jp.evil.invalid/watch/lv1',
+    'https://evil-nicovideo.jp/watch/lv1',
+    'https://notnicovideo.jp/watch/lv1',
+  ])('偽装ホストを公式 nicovideo.jp と誤認しない (%#)', input => {
+    expect(isNicoLiveWatchUrl(input)).toBe(false);
+  });
+  it('完全一致または正規サブドメインの公式ホストはtrue', () => {
+    expect(isNicoLiveWatchUrl('https://nicovideo.jp/watch/lv1')).toBe(true);
+    expect(isNicoLiveWatchUrl('https://live.nicovideo.jp/watch/lv1')).toBe(true);
+    expect(isNicoLiveWatchUrl('https://sp.live.nicovideo.jp/watch/lv1')).toBe(true);
+  });
   it('ローカルモックのポート境界を守る', () => {
     expect(isNicoLiveWatchUrl('http://localhost:3456/watch/lv1')).toBe(true);
     expect(isNicoLiveWatchUrl('http://localhost:3457/watch/lv1')).toBe(false);

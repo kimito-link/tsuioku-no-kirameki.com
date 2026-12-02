@@ -49,7 +49,7 @@ export function isNicoLiveWatchUrl(url) {
     const hasWatchOrEmbed =
       /\/watch\//.test(u.pathname) || /\/embed\//.test(u.pathname);
     if (isLocalE2EWatchHost(u)) return hasWatchOrEmbed;
-    if (!host.includes('nicovideo.jp')) return false;
+    if (host !== 'nicovideo.jp' && !host.endsWith('.nicovideo.jp')) return false;
     if (host === 'live.nicovideo.jp' || host === 'sp.live.nicovideo.jp') {
       return hasWatchOrEmbed;
     }

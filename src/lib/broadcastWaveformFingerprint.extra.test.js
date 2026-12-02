@@ -20,6 +20,14 @@ describe('buildBroadcastWaveformFingerprint: 時刻の欠損・区間端・大�
     expect(buildBroadcastWaveformFingerprint([{ capturedAt: 1 }], /** @type {any} */ (null))).toEqual({ vector: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], totalCount: 1 });
     expect(buildBroadcastWaveformFingerprint([{ capturedAt: 1 }, { capturedAt: 2 }], { dimensions: 2.9 })).toEqual({ vector: [1, 1], totalCount: 2 });
   });
+  it.each([0, -1, -16, NaN, 0.5, Infinity, -Infinity])('不正な次元数(%s)は例外やNaNにならず既定16次元へフォールバックする', dimensions => {
+    const res = buildBroadcastWaveformFingerprint([{ capturedAt: 1 }, { capturedAt: 10 }], { dimensions });
+    expect(res).not.toBeNull();
+    expect(res?.vector).toHaveLength(16);
+    expect(res?.vector.every(v => Number.isFinite(v))).toBe(true);
+    expect(res?.vector[0]).toBe(1);
+    expect(res?.vector[15]).toBe(1);
+  });
   it('巨大な有限時刻の両端を保持する', () => {
     expect(buildBroadcastWaveformFingerprint([{ capturedAt: 1 }, { capturedAt: Number.MAX_VALUE }], { dimensions: 2 })).toEqual({ vector: [1, 1], totalCount: 2 });
   });
@@ -42,5 +50,16 @@ describe('cosineSimilarity: 欠損・文字列要素・長いベクトル', () =
   });
   it('2万次元でも同じベクトルの類似度を保つ', () => {
     expect(cosineSimilarity(Array(20_000).fill(1), Array(20_000).fill(1))).toBe(1);
+  });
+  it('巨大な値でもオーバーフローでNaNや0にならず正確な類似度を返す', () => {
+    expect(cosineSimilarity([1e200, 1e200], [1e200, 1e200])).toBe(1);
+    expect(cosineSimilarity([Number.MAX_VALUE, 0], [Number.MAX_VALUE, 0])).toBe(1);
+    expect(cosineSimilarity([1, 2], [1e200, 2e200])).toBe(1);
+    expect(cosineSimilarity([-1e200, 0], [1e200, 0])).toBe(-1);
+    expect(cosineSimilarity([1e-200, 1e-200], [1e-200, 1e-200])).toBe(1);
+  });
+  it('非有限要素が混ざってもNaNを返さない', () => {
+    expect(cosineSimilarity([Infinity, 1], [1, 1])).toBeCloseTo(0.707, 3);
+    expect(cosineSimilarity([Infinity], [1])).toBeNull();
   });
 });
