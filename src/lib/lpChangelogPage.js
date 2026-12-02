@@ -12,7 +12,7 @@
  *     「有料」「LINE」「紹介」などの言葉を含む文は載せない（whatsNewNotice の決まりと同じ）。
  */
 
-import { compareSemver } from './changelog.js';
+import { compareSemver } from './semverCompare.js';
 import { CHANGELOG_NOTE_FORBIDDEN } from './whatsNewNotice.js';
 import { lpChangelogAnchorId, LP_CHANGELOG_PAGE_URL } from './lpChangelogLink.js';
 

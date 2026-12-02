@@ -9,7 +9,7 @@
  *   ・ユーザー向け説明に入れてはいけない言葉（有料・LINE・紹介、恐れを煽る表現、GPU案内）
  */
 
-import { compareSemver } from './changelog.js';
+import { compareSemver } from './semverCompare.js';
 import { bootPlatformId } from './platform/platformMetrics.js';
 
 /** chrome.storage.local に残す「利用者が確認済みの版」。 */

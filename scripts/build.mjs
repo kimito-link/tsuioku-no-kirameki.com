@@ -52,6 +52,18 @@ const PKG_VERSION = JSON.parse(readFileSync(resolve(__dirname, '..', 'package.js
 // ストア提出ZIP(AGENTS.md: NL_STORE_BUILD=1 npm run build && python scripts/stage-submission.py)。
 const IS_STORE_BUILD = process.env.NL_STORE_BUILD === '1' || process.env.NL_STORE_BUILD === 'true';
 
+/** live-view の束だけ src/lib/changelog.js を app/changelog-stub.js に差し替える esbuild プラグイン。 */
+const CHANGELOG_REAL = resolve(__dirname, '..', 'src', 'lib', 'changelog.js');
+const liveViewChangelogStub = {
+  name: 'live-view-changelog-stub',
+  setup(b) {
+    b.onResolve({ filter: /(^|\/)changelog\.js$/ }, (args) => {
+      if (resolve(args.resolveDir, args.path) !== CHANGELOG_REAL) return null;
+      return { path: resolve(__dirname, '..', 'app', 'changelog-stub.js') };
+    });
+  }
+};
+
 const common = {
   bundle: true,
   format: 'iife',
@@ -261,7 +273,9 @@ const targets = [
     outfile: 'app/dist/live-view.js',
     target: 'es2020',
     format: 'esm',
-    define: popupDefine
+    define: popupDefine,
+    // 拡張の更新履歴を束に入れない(拡張だけの版上げで live-view の束が変わらないように)。
+    plugins: [liveViewChangelogStub]
   },
   {
     // iPhone アプリ(mobile/)が最初に開く開始画面(app.tsuioku-no-kirameki.com/phone)。リンクを貼る・デモを見る。
