@@ -59,6 +59,22 @@ describe('nicoVideoComments(ニコ動のコメント・ギフト・ニコニ広�
     expect(unpackNicoVideoCommentRows('{壊れ')).toEqual([]);
   });
 
+  it('ページがすでに受け取ったコメントは 240 件で切らず、2000 件まで残す', () => {
+    const comments = [];
+    for (let i = 1; i <= 300; i += 1) {
+      comments.push({ no: i, userId: `u${i}`, body: `本文${i}`, vposMs: i * 100, postedAt: `2026-01-01T00:00:00+09:00`, nicoruCount: 0 });
+    }
+    const rows = nicoVideoCommentRowsFromNvcommentJson({ data: { threads: [{ fork: 'main', comments }] } });
+    expect(rows).toHaveLength(300);
+    const many = [];
+    for (let i = 1; i <= 2500; i += 1) {
+      many.push({ no: i, userId: `u${i}`, body: `本文${i}`, vposMs: 0, postedAt: `2026-01-01T00:00:00+09:00`, nicoruCount: 0 });
+    }
+    const capped = nicoVideoCommentRowsFromNvcommentJson({ data: { threads: [{ fork: 'main', comments: many }] } });
+    expect(capped).toHaveLength(2000);
+    expect(capped[0].no).toBe(2500); // 新しい順
+  });
+
   it('ギフト・ニコニ広告・合計を、ページが読んだ応答の形から読む', () => {
     const gifts = nicoVideoGiftsFromEffectsJson({ data: { effects: [
       { itemName: 'ニコ動アワード無料投票ギフト', supporterName: '7728F', supporterThumbnailUrl: 'https://img.nicoprofile.nimg.jp/usericon/14372/143729831.jpg?1778998628?updatedAt=1', point: 0 },

@@ -4,6 +4,8 @@
  */
 import { KEY_VIEWER_BEHAVIOR_BOARD, KEY_YT_VIDEO_WATCH_CARD, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_LAST_WATCH_URL } from '../lib/storageKeys.js';
 import { hydrateViewerBehaviorLiveLayout } from './viewerBehaviorLiveLayout.js';
+import { hydrateVideoWatchCardBehavior } from '../lib/videoWatch/videoWatchCardStorage.js';
+import { videoWatchCardArchiveKey } from '../lib/videoWatch/videoCommentArchive.js';
 import { hydrateNicoVideoVenueMore } from './hydrateNicoVideoVenueMore.js';
 import { VIEWER_BEHAVIOR_PENDING_WORD } from '../lib/viewerBehavior.js';
 import { wireVideoLanePersonDetail } from './wireVideoLanePersonDetail.js';
@@ -69,8 +71,7 @@ export function viewerBehaviorBoardStyleText(rootSel, _placement = 'overlay') {
     rootSel + ' .nl-story-userlane-cell{display:inline-flex;flex-direction:column;align-items:center;width:52px;padding:0;border:0;background:transparent;cursor:pointer;text-decoration:none;color:inherit;}' +
     rootSel + ' .nl-story-userlane-avatar,.nl-story-userlane-cell img{width:40px;height:40px;object-fit:cover;border-radius:10px;display:block;}' +
     rootSel + ' .nl-story-userlane-meta{font-size:10px;line-height:1.2;text-align:center;max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +
-    rootSel + ' [data-live-lane-host]{max-height:220px;overflow:auto;}' +
-    rootSel + ' .nlsb-viewer-behavior__more-faces{display:block;width:100%;box-sizing:border-box;margin:8px 0 4px;padding:10px 12px;min-height:40px;border:1px solid rgba(80,60,20,.35);border-radius:999px;background:#fff6e4;color:#5a3a10;font:inherit;font-size:13px;font-weight:700;cursor:pointer;}' +
+    rootSel + ' [data-live-lane-host]{max-height:none;overflow:visible;}' +
     VIDEO_COMMENT_FEED_BAR_CSS +
     VENUE_STAT_STRIP_CSS +
     NICO_VIDEO_VENUE_CSS
@@ -429,7 +430,7 @@ export function installViewerBehaviorBoardFromStorage(opts) {
           const ytSum = ytSumKey ? bag?.[ytSumKey] : null;
           const ytKindVideo = !!ytSum && String(ytSum.videoId || '') === pageTabKey && ytSum.contentKind === 'video';
           applyVideoWatchRootMark(doc, (!!html && !!pageTabKey) || urlIsVideoOnly || ytKindVideo, planned.source !== 'none' ? planned.source : (urlIsVideoOnly ? (pageTabService === 'niconico' ? 'niconico-video' : 'vod-video') : (ytKindVideo ? 'youtube-video' : '')));
-          paintViewerBehaviorBoardEl({
+          const paintOpts = {
             document: doc,
             html,
             placement: opts.placement || 'flow',
@@ -437,6 +438,15 @@ export function installViewerBehaviorBoardFromStorage(opts) {
             hide: !html,
             board,
             collapsed: opts.collapsed === true,
+          };
+          paintViewerBehaviorBoardEl(paintOpts);
+          maybeHydrateVideoRosterFromArchive({
+            wrap: planned.wrap,
+            sequence,
+            currentSequence: () => refreshSequence,
+            paint: (/** @type {any} */ hydrated) => {
+              paintViewerBehaviorBoardEl({ ...paintOpts, board: hydrated });
+            },
           });
         } catch {
           /* ボードが出せなくても会場の数字は出す */
@@ -578,4 +588,31 @@ export function noteVideoPageTabForSidePanel(tab) {
   } catch {
     /* 動画カードが出せなくても横の欄は続ける */
   }
+}
+
+/**
+ * v0.1.2320: 小さくしたカードのとき、記録の箱から名簿と本文を戻して横の欄を描き直す。
+ *   新しい入口や popup-entry は増やさない。既存の控えの読み口(YT_READ_VIDEO_COMMENT_ARCHIVE)を使う。
+ * @param {{ wrap: any, sequence: number, currentSequence: () => number, paint: (board: any) => void }} args
+ */
+function maybeHydrateVideoRosterFromArchive(args) {
+  const wrap = args && args.wrap;
+  const card = wrap && wrap.card;
+  if (!card || !card.rosterInArchive) return;
+  const key = videoWatchCardArchiveKey(card, wrap);
+  if (!key) return;
+  const runtime = typeof chrome !== 'undefined' && chrome.runtime && typeof chrome.runtime.sendMessage === 'function'
+    ? chrome.runtime
+    : null;
+  if (!runtime) return;
+  try {
+    runtime.sendMessage({ type: 'YT_READ_VIDEO_COMMENT_ARCHIVE', key }, (res) => {
+      if (args.currentSequence() !== args.sequence) return;
+      const rows = res && res.ok && Array.isArray(res.rows) ? res.rows : [];
+      if (!rows.length) return;
+      const hydrated = hydrateVideoWatchCardBehavior(card, rows);
+      if (!hydrated || !Array.isArray(hydrated.rows) || !hydrated.rows.length) return;
+      try { args.paint(hydrated); } catch { /* 控えの描き直し失敗は小さくしたカードのまま */ }
+    });
+  } catch { /* メッセージが送れなくてもカードの描画は残す */ }
 }

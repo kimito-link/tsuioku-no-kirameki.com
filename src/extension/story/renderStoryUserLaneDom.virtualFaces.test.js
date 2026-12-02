@@ -1,0 +1,245 @@
+/** @vitest-environment happy-dom */
+import { describe, it, expect, afterEach } from 'vitest';
+import { paintStoryUserLaneDomFilled, resetStoryUserLaneDom } from './renderStoryUserLaneDom.js';
+
+const IO = {
+  storyAvatarLoadGuard: { pickDisplaySrc: (s) => s, noteRemoteAttempt: () => {} },
+  isHttpOrHttpsUrl: (u) => /^https?:/.test(String(u || '')),
+  storyTileUsesYukkuriTvStyle: () => false,
+  upgradeAnonymousAvatarImage: () => {},
+};
+const FACES = { faceLink: 'l.png', faceGift: 'g.png', faceAd: 'a.png', faceKonta: 'k.png', faceTanu: 't.png' };
+
+function makeEls() {
+  const mk = () => document.createElement('div');
+  const els = {
+    stack: mk(), laneLink: mk(), laneGift: mk(), laneAd: mk(), laneKonta: mk(), laneTanu: mk(),
+    hintLink: mk(), linkWrap: mk(), giftWrap: mk(), adWrap: mk(),
+    guideTop: mk(), guideLinesTop: mk(), guideMidGift: mk(), guideLinesMidGift: mk(),
+    guideMidAd: mk(), guideLinesMidAd: mk(), guideMidKonta: mk(), guideLinesMidKonta: mk(),
+    guideMidTanu: mk(), guideLinesMidTanu: mk(), guideBottom: mk(), guideLinesBottom: mk(),
+  };
+  els.laneLink.id = 'sceneStoryUserLaneLink';
+  els.laneLink.className = 'nl-story-userlane';
+  return els;
+}
+
+function cell(i) {
+  return {
+    displaySrc: `https://yt3.ggpht.com/u${i}=s88-c-k-c0x00ffffff-no-rj`,
+    title: `人${i}`,
+    meta: { idLine: `id${i}`, nameLine: `人${i}` },
+    entry: { userId: `u${i}` },
+  };
+}
+
+function people(n) {
+  return Array.from({ length: n }, (_, i) => cell(i));
+}
+
+/** @param {HTMLElement} el @param {{ width: number, height: number }} box */
+function stubScrollGeometry(el, box) {
+  Object.defineProperty(el, 'clientWidth', { configurable: true, get: () => box.width });
+  Object.defineProperty(el, 'clientHeight', { configurable: true, get: () => box.height });
+  let top = 0;
+  Object.defineProperty(el, 'scrollTop', {
+    configurable: true,
+    get: () => top,
+    set: (v) => { top = Number(v) || 0; },
+  });
+  const view = el.ownerDocument.defaultView;
+  const orig = view.getComputedStyle.bind(view);
+  view.getComputedStyle = (node, pseudo) => {
+    const cs = orig(node, pseudo);
+    if (node === el) {
+      return new Proxy(cs, {
+        get(target, prop) {
+          if (prop === 'overflowY') return 'auto';
+          if (prop === 'maxHeight') return `${box.height}px`;
+          return Reflect.get(target, prop);
+        },
+      });
+    }
+    return cs;
+  };
+}
+
+function flushFrames() {
+  return new Promise((resolve) => {
+    const w = window;
+    if (typeof w.requestAnimationFrame === 'function') w.requestAnimationFrame(() => w.requestAnimationFrame(() => resolve()));
+    else resolve();
+  });
+}
+
+afterEach(() => {
+  document.body.innerHTML = '';
+});
+
+describe('顔レーンの見える行だけ描画', () => {
+  it('幅が測れないときも、人数が多ければ窓の分だけ DOM に置く（全員は置かない）', () => {
+    const els = makeEls();
+    const items = people(2000);
+    paintStoryUserLaneDomFilled(els, FACES, { link: items, gift: [], ad: [], konta: [], tanu: [] }, 2000, IO, {});
+    expect(els.laneLink.children.length).toBeGreaterThan(0);
+    expect(els.laneLink.children.length).toBeLessThan(400);
+    expect(els.laneLink.getAttribute('data-lane-count')).toBe('2000');
+  });
+
+  it('測れるとき、1000 人でも DOM は窓の分だけ。スクロールで後列に届く。顔 URL は s40', async () => {
+    const els = makeEls();
+    document.body.appendChild(els.laneLink);
+    stubScrollGeometry(els.laneLink, { width: 360, height: 400 });
+    const items = people(1000);
+    paintStoryUserLaneDomFilled(els, FACES, { link: items, gift: [], ad: [], konta: [], tanu: [] }, 1000, IO, {});
+    const cells = () => [...els.laneLink.querySelectorAll('.nl-story-userlane-cell')];
+    expect(cells().length).toBeGreaterThan(20);
+    expect(cells().length).toBeLessThan(200);
+    expect(els.laneLink.style.paddingBottom).not.toBe('');
+    expect(els.laneLink.getAttribute('data-lane-count')).toBe('1000');
+    expect(cells()[0].getAttribute('data-lane-index')).toBe('0');
+    const img = cells()[0].querySelector('img');
+    expect(img?.getAttribute('src') || img?.src || '').toContain('=s40-');
+    expect(img?.getAttribute('loading')).toBe('lazy');
+    expect(cells().some((c) => (c.getAttribute('title') || c.textContent || '').includes('人0'))).toBe(true);
+
+    els.laneLink.scrollTop = 58 * 20;
+    els.laneLink.dispatchEvent(new Event('scroll'));
+    await flushFrames();
+    const later = cells();
+    expect(later.length).toBeGreaterThan(20);
+    expect(later.length).toBeLessThan(200);
+    const indexes = later.map((c) => Number(c.getAttribute('data-lane-index')));
+    expect(Math.min(...indexes)).toBeGreaterThan(0);
+    expect(Math.max(...indexes)).toBeGreaterThan(80);
+    expect(Math.max(...indexes)).toBeLessThan(1000);
+    expect(els.laneLink.getAttribute('data-lane-count')).toBe('1000');
+  });
+
+  it('新しい人が増えても名簿から消さない（先頭に足すと先頭が見える）', () => {
+    const els = makeEls();
+    document.body.appendChild(els.laneLink);
+    stubScrollGeometry(els.laneLink, { width: 360, height: 400 });
+    paintStoryUserLaneDomFilled(els, FACES, { link: people(80), gift: [], ad: [], konta: [], tanu: [] }, 80, IO, {});
+    const newer = [cell('new'), ...people(80)];
+    newer[0].title = '新人';
+    newer[0].meta.nameLine = '新人';
+    paintStoryUserLaneDomFilled(els, FACES, { link: newer, gift: [], ad: [], konta: [], tanu: [] }, 81, IO, {});
+    const first = els.laneLink.querySelector('.nl-story-userlane-cell');
+    expect(first && (first.getAttribute('title') || first.textContent || '')).toMatch(/新人/);
+  });
+
+  it('会場の席番号がある段は仮想化しない（全員 DOM のまま）', () => {
+    const els = makeEls();
+    document.body.appendChild(els.laneLink);
+    stubScrollGeometry(els.laneLink, { width: 360, height: 400 });
+    const items = people(80).map((p, i) => ({ ...p, _venueSeatIndex: i }));
+    paintStoryUserLaneDomFilled(
+      els,
+      FACES,
+      { link: items, gift: [], ad: [], konta: [], tanu: [] },
+      80,
+      IO,
+      {
+        wrapTileEl: (tileEl, item, index) => {
+          const wrap = document.createElement('div');
+          wrap.className = 'nlsb-seat';
+          wrap.dataset.seatIndex = String(index);
+          wrap.appendChild(tileEl);
+          return wrap;
+        },
+      }
+    );
+    expect(els.laneLink.children.length).toBe(80);
+    expect(els.laneLink.style.paddingBottom).toBe('');
+  });
+
+  it('会場の包み(wrapTileEl)がある段は、席番号が無くても仮想化しない', () => {
+    const els = makeEls();
+    const stack = document.createElement('div');
+    stack.className = 'nlsb-venue-lane-stack';
+    stack.appendChild(els.laneLink);
+    document.body.appendChild(stack);
+    stubScrollGeometry(els.laneLink, { width: 360, height: 400 });
+    const items = people(80).map((p) => ({ ...p, _venueSeatIndex: -1 }));
+    paintStoryUserLaneDomFilled(
+      els,
+      FACES,
+      { link: items, gift: [], ad: [], konta: [], tanu: [] },
+      80,
+      IO,
+      {
+        wrapTileEl: (tileEl) => {
+          const wrap = document.createElement('div');
+          wrap.className = 'nlsb-seat';
+          wrap.appendChild(tileEl);
+          return wrap;
+        },
+      }
+    );
+    expect(els.laneLink.children.length).toBe(80);
+    expect(els.laneLink.style.paddingBottom).toBe('');
+  });
+
+  it('同じ窓のまま再描画しても、DOM 枚数は窓の分のまま', () => {
+    const els = makeEls();
+    document.body.appendChild(els.laneLink);
+    stubScrollGeometry(els.laneLink, { width: 360, height: 400 });
+    const items = people(80);
+    paintStoryUserLaneDomFilled(els, FACES, { link: items, gift: [], ad: [], konta: [], tanu: [] }, 80, IO, {});
+    const n1 = els.laneLink.querySelectorAll('.nl-story-userlane-cell').length;
+    paintStoryUserLaneDomFilled(els, FACES, { link: items, gift: [], ad: [], konta: [], tanu: [] }, 80, IO, {});
+    const n2 = els.laneLink.querySelectorAll('.nl-story-userlane-cell').length;
+    expect(n1).toBeGreaterThan(10);
+    expect(n1).toBeLessThan(80);
+    expect(n2).toBe(n1);
+  });
+
+  it('reset で余白と聞き取りを片付ける', () => {
+    const els = makeEls();
+    document.body.appendChild(els.laneLink);
+    stubScrollGeometry(els.laneLink, { width: 360, height: 400 });
+    paintStoryUserLaneDomFilled(els, FACES, { link: people(80), gift: [], ad: [], konta: [], tanu: [] }, 80, IO, {});
+    expect(els.laneLink.children.length).toBeLessThan(80);
+    resetStoryUserLaneDom(els);
+    expect(els.laneLink.children.length).toBe(0);
+    expect(els.laneLink.style.paddingTop).toBe('');
+    expect(els.laneLink.style.paddingBottom).toBe('');
+  });
+
+  it('スクロール枠が .nl-main のときも、人数が多くなれば DOM は窓の分だけ', () => {
+    const els = makeEls();
+    const main = document.createElement('div');
+    main.className = 'nl-main';
+    Object.defineProperty(main, 'clientWidth', { configurable: true, get: () => 360 });
+    Object.defineProperty(main, 'clientHeight', { configurable: true, get: () => 400 });
+    let top = 0;
+    Object.defineProperty(main, 'scrollTop', { configurable: true, get: () => top, set: (v) => { top = Number(v) || 0; } });
+    const view = main.ownerDocument.defaultView;
+    const orig = view.getComputedStyle.bind(view);
+    view.getComputedStyle = (node, pseudo) => {
+      const cs = orig(node, pseudo);
+      if (node === main) {
+        return new Proxy(cs, { get(target, prop) { if (prop === 'overflowY') return 'auto'; return Reflect.get(target, prop); } });
+      }
+      return cs;
+    };
+    main.appendChild(els.laneLink);
+    document.body.appendChild(main);
+    Object.defineProperty(els.laneLink, 'clientWidth', { configurable: true, get: () => 360 });
+    paintStoryUserLaneDomFilled(els, FACES, { link: people(200), gift: [], ad: [], konta: [], tanu: [] }, 200, IO, {});
+    const n = els.laneLink.querySelectorAll('.nl-story-userlane-cell').length;
+    expect(n).toBeGreaterThan(20);
+    expect(n).toBeLessThan(200);
+  });
+
+  it('2 万人でも DOM は窓の分だけ。名簿の人数は段に残る', () => {
+    const els = makeEls();
+    const items = people(20000);
+    paintStoryUserLaneDomFilled(els, FACES, { link: items, gift: [], ad: [], konta: [], tanu: [] }, 20000, IO, {});
+    expect(els.laneLink.children.length).toBeGreaterThan(0);
+    expect(els.laneLink.children.length).toBeLessThan(400);
+    expect(els.laneLink.getAttribute('data-lane-count')).toBe('20000');
+  });
+
+});

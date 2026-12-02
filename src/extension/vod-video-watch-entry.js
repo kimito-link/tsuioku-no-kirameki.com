@@ -12,6 +12,7 @@ import { buildVodVideoWatchCardModel } from '../lib/videoWatch/videoWatchCard.js
 import { videoIdentityFromUrl } from '../lib/videoWatch/videoIdentity.js';
 import { vodLiveIconsKeyForPlatform, fillVodAvatarsFromLiveIcons } from '../lib/videoWatch/twVodLiveIcons.js';
 import { createTwVodIconLookup, TW_LIVE_ICONS_KEY } from '../lib/twitch/twUsersIconLookup.js';
+import { compactVideoWatchCardForStorage } from '../lib/videoWatch/videoWatchCardStorage.js';
 
 /** 横の欄(viewerBehaviorBoardPaint.js)が既存の見回りで送る「読み直して」の合図 */
 const VIDEO_WATCH_REREAD_MESSAGE = 'NLS_VIDEO_WATCH_REREAD';
@@ -110,7 +111,7 @@ function refresh() {
   const pageSignals = page.platform === 'twitch' ? countTwitchVodPageSignals(document) : read.pageSignals;
   try {
     void chrome.storage.local.set({
-      [KEY_VOD_VIDEO_WATCH_CARD]: { videoId: key, at: Date.now(), card, ...(pageSignals ? { pageSignals } : {}) },
+      [KEY_VOD_VIDEO_WATCH_CARD]: { videoId: key, at: Date.now(), card: compactVideoWatchCardForStorage(card), ...(pageSignals ? { pageSignals } : {}) },
     });
   } catch {
     /* 横の欄が読めなくても会場は隠す */

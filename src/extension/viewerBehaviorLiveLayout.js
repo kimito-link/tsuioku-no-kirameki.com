@@ -98,8 +98,9 @@ export function viewerBehaviorRowsToLaneBuckets(board, opts = {}) {
   }
   if (videoOrder) {
     // v0.1.2273: YouTube はコメント欄の順(ボードの順)のまま。ほかのサービスは新しい順。
+    // v0.1.2320: リンケージ欄(本欄 .nl-main)に並べて、ライブと同じ窓描画でたくさん見せる。
     if (String(board?.platform || '').toLowerCase() !== 'youtube') videoItems.sort(compareVideoPageAge);
-    buckets.tanu.push(...videoItems);
+    buckets.link.push(...videoItems);
   }
   return buckets;
 }
@@ -302,17 +303,9 @@ export function hydrateViewerBehaviorLiveLayout(host, board, opts = {}) {
   }
   const els = createViewerBehaviorLiveLaneEls(doc);
   laneHost.replaceChildren(els.stack);
-  // v0.1.2303: 動画のコメントを全部読むと、顔が数千人になる。最初は VIDEO_LANE_PAGE 人だけ描き、
-  //   「続きの顔を見る」で同じ数ずつ足す(低スペック機で一度に描かない・遅延ロード)。ライブは今までどおり全部。
-  const isVideo = board.contentKind === 'video' || /** @type {any} */ (board).kind === 'video';
-  const allRows = Array.isArray(board.rows) ? board.rows : [];
-  const namedRows = isVideo ? allRows.filter((r) => !r?.isAnonymous) : [];
-  const shownLimit = isVideo ? (videoLaneShownByHost.get(host) || VIDEO_LANE_PAGE) : Infinity;
-  const restNamed = isVideo ? Math.max(0, namedRows.length - shownLimit) : 0;
-  const laneBoard = restNamed > 0
-    ? { ...board, rows: [...namedRows.slice(0, shownLimit), ...allRows.filter((r) => r?.isAnonymous)] }
-    : board;
-  const buckets = viewerBehaviorRowsToLaneBuckets(laneBoard, { pendingOnly: opts.pendingOnly === true });
+  // v0.1.2320: 動画もライブも名簿は全員渡す。見える行だけ DOM に置く（fillLaneTier の仮想化）。
+  //   「続きの顔を見る」は出さない。スクロールすれば全員に届く。顔は名簿から消さない。
+  const buckets = viewerBehaviorRowsToLaneBuckets(board, { pendingOnly: opts.pendingOnly === true });
   if (board.contentKind !== 'video' && /** @type {any} */ (board).kind !== 'video') {
     let memory = liveLaneOrderMemoryByHost.get(host);
     if (!memory) {
@@ -333,22 +326,5 @@ export function hydrateViewerBehaviorLiveLayout(host, board, opts = {}) {
       return tileEl;
     },
   });
-  if (restNamed > 0) {
-    const more = doc.createElement('button');
-    more.type = 'button';
-    more.className = 'nlsb-viewer-behavior__more-faces';
-    more.textContent = `続きの顔を見る（あと ${restNamed.toLocaleString('ja-JP')} 人）`;
-    more.addEventListener('click', (ev) => {
-      ev.preventDefault();
-      ev.stopPropagation();
-      videoLaneShownByHost.set(host, shownLimit + VIDEO_LANE_PAGE);
-      hydrateViewerBehaviorLiveLayout(host, board, opts);
-    });
-    laneHost.appendChild(more);
-  }
 }
 
-/** v0.1.2303: 横の欄の動画の顔を、一度に描く数 */
-export const VIDEO_LANE_PAGE = 120;
-/** @type {WeakMap<object, number>} 欄ごとの「いま描いてよい顔の数」(メモリだけ・保存しない) */
-const videoLaneShownByHost = new WeakMap();
