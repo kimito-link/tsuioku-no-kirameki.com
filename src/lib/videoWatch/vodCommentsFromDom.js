@@ -577,7 +577,7 @@ function readTwitcasting(doc, user, walkedRows) {
   const info = doc ? readTcPageInfo(doc, user || '') : { title: '', name: '', stats: {}, viewers: null };
   const parsed = doc ? parseTcMovieCommentDoc(doc) : { rows: [], empty: true };
   const domRows = parsed.rows && parsed.rows.length ? parsed.rows : parseTcPlayerCommentItems(doc);
-  // v0.1.2330: 録画ページは公式のコメント欄に数件しか描かない。ページ自身の一覧をたどって読めた分(tcVodCommentWalk.js)を重ねずに足す
+  // v0.1.2331: 録画ページは公式のコメント欄に数件しか描かない。ページ自身の一覧をたどって読めた分(tcVodCommentWalk.js)を重ねずに足す
   const sourceRows = mergeTcVodRows(Array.isArray(walkedRows) ? walkedRows : [], domRows);
   const tcRows = sourceRows.map((row, i) => {
     const r = /** @type {any} */ (row);

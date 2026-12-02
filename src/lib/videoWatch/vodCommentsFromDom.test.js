@@ -154,7 +154,7 @@ describe('Twitch 録画チャットのギフト材料と返信 (0.1.2280)', () =
   });
 });
 
-describe('ツイキャス録画: ページ自身の一覧をたどって読めたコメントを足す(0.1.2330)', () => {
+describe('ツイキャス録画: ページ自身の一覧をたどって読めたコメントを足す(0.1.2331)', () => {
   const p = (n) => ({ id: `u${n}`, name: `ユーザー${n}`, screenName: `u${n}`, profileImage: '' });
   const r = (id, n) => ({ type: 'comment', id, message: `本文${id}`, createdAt: 1_700_000_000_000 + id * 1000, author: p(n) });
   const page = { platform: 'twitcasting', ownerId: 'c:yuucho311', videoId: '843584323' };

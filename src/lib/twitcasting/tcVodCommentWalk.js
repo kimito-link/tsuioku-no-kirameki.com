@@ -1,5 +1,5 @@
 /**
- * tcVodCommentWalk.js — ツイキャス録画ページで、ページ自身が出すコメント一覧を最後までたどる(v0.1.2330)。
+ * tcVodCommentWalk.js — ツイキャス録画ページで、ページ自身が出すコメント一覧を最後までたどる(v0.1.2331)。
  *
  *   録画ページ(/<user>/movie/<id>)は、開いた直後は公式のコメント欄(.tw-comment-item)に数件しか描かない
  *   (ページ自身が GET /<user>/userajax.php?c=list&m=<id>&n=10&f=0 を1回だけ読む・2026-12-02 実測)。

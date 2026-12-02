@@ -22,7 +22,7 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
-    version: '0.1.2330',
+    version: '0.1.2331',
     date: '2026-12-02',
     summary: 'YouTube のスクショと、ツイキャス録画の「記録」を直す',
     platforms: Object.freeze(['youtube', 'twitcasting']),

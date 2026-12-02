@@ -2,7 +2,7 @@
  * Twitch VOD・Kick VOD・ツイキャス録画・ABEMA エピソード・TikTok 通常動画向けの小さい入口。
  * ライブ配信の記録エンジンは載せない。新しい Observer・タイマーは使わない。
  * 会場モードは隠し、同時視聴は出さない。コメントはページに既にある DOM だけを読む。
- * v0.1.2330: ツイキャス録画は公式のコメント欄が数件しか描かないので、ページ自身の一覧(userajax c=list)を tcVodCommentWalk.js が最後まで読み足す。
+ * v0.1.2331: ツイキャス録画は公式のコメント欄が数件しか描かないので、ページ自身の一覧(userajax c=list)を tcVodCommentWalk.js が最後まで読み足す。
  * v0.1.2302: Twitch 録画で未キャッシュの顔だけ、ライブと同じ公開の顔取得（twUsersIconLookup.js）を
  *   既存の走査に乗せる。入口自身に fetch / タイマー / Observer は書かない。
  */
@@ -69,7 +69,7 @@ const twVodIconLookup = createTwVodIconLookup({
   },
 });
 
-/** v0.1.2330: ツイキャス録画は、ページ自身のコメント一覧を最後まで読み足す(読めるたびに refresh で記録を書き直す) */
+/** v0.1.2331: ツイキャス録画は、ページ自身のコメント一覧を最後まで読み足す(読めるたびに refresh で記録を書き直す) */
 const tcVodWalk = createTcVodCommentWalk({ onProgress: () => refresh() });
 
 function refresh() {
