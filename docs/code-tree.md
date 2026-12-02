@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 15 / 1470 件
+## ⚠️ 役割コメントが無いソース 15 / 1467 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -246,7 +246,7 @@
     - `2026-10-06.md`
     - `2026-10-12.md`
     - `2026-10-14.md`
-- 📁 **docs/** (376)
+- 📁 **docs/** (386)
   - 📁 **article-assets/** (87)
     - 📁 **venue-frames/** (12)
       - `f01.png`
@@ -568,6 +568,10 @@
   - `backfill-complete-loading-flow.html`
   - `bug-investigation-loading-scroll-2026-07-10.html`
   - `code-tree.html`
+  - `code-tree.html`
+  - `code-tree.html`
+  - `code-tree.md`
+  - `code-tree.md`
   - `code-tree.md`
   - `codex-commenter-follow-analytics-v0535.md`
   - `codex-event-lane-stuck-fix-v0613.md`
@@ -591,14 +595,16 @@
   - `extension-bump-checklist.md`
   - `extension-local-update.md`
   - `feature-sitemap.html`
+  - `feature-sitemap.html`
+  - `feature-sitemap.html`
+  - `feature-sitemap.md`
+  - `feature-sitemap.md`
   - `feature-sitemap.md`
   - `inline-popup-sync.md`
   - `investigation-prompt-popup-not-appearing.md`
   - `kb-web-perf-diagnosis.md`
   - `koken-contrib-hidden-tab-stuck-fix-v0616.md`
   - `lane-architecture-redesign.md`
-  - `layer-map.html`
-  - `layer-map.html`
   - `layer-map.html`
   - `live-comment-heat-chips-DESIGN.md`
   - `live-comment-heat-chips-IMPLEMENTATION-HANDOFF.md`
@@ -628,6 +634,10 @@
   - `referral-commission.md`
   - `reliability-backlog-phase-b.md`
   - `repo-tree-map.html`
+  - `repo-tree-map.html`
+  - `repo-tree-map.html`
+  - `repo-tree-map.md`
+  - `repo-tree-map.md`
   - `repo-tree-map.md`
   - `research-nicolive-pc-comments.md`
   - `self-improvement-loop-DESIGN.md`
@@ -1221,7 +1231,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (2922)
+- 📁 **src/** (2918)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1258,7 +1268,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (157)
+  - 📁 **extension/** (151)
     - 📁 **popup/** (25)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1393,18 +1403,12 @@
     - `venueSpeechPanelUserKey.wiring.test.js`
     - `venueVideoGrid.allComments2302.test.js`
     - `venueVideoGrid.js` — 会場モードの「動画のページ」だけに出す、席+吹き出し(DOM の配線)。
-    - `venueVideoGrid.js` — 会場モードの「動画のページ」だけに出す、席+吹き出し(DOM の配線)。
-    - `venueVideoGrid.js` — 会場モードの「動画のページ」だけに出す、席+吹き出し(DOM の配線)。
     - `venueVideoGrid.review2271.test.js`
     - `venueVideoGrid.review2275.test.js`
     - `videoBoardSafety2263.test.js`
     - `viewerBehaviorBoardPaint.js` — 視聴者の行動ボードを、既にある storage の変化だけを見て塗る。
     - `viewerBehaviorLiveGate.test.js`
     - `viewerBehaviorLiveLayout.allComments2302.test.js`
-    - `viewerBehaviorLiveLayout.allComments2302.test.js`
-    - `viewerBehaviorLiveLayout.allComments2302.test.js`
-    - `viewerBehaviorLiveLayout.js` — 視聴者の行動を、配信モードと同じ数字の帯と、同じ応援アイコン列で描く。
-    - `viewerBehaviorLiveLayout.js` — 視聴者の行動を、配信モードと同じ数字の帯と、同じ応援アイコン列で描く。
     - `viewerBehaviorLiveLayout.js` — 視聴者の行動を、配信モードと同じ数字の帯と、同じ応援アイコン列で描く。
     - `viewerBehaviorLiveLayout.test.js`
     - `viewerBehaviorRelationLabel2246.test.js`
@@ -1601,7 +1605,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2567)
+  - 📁 **lib/** (2569)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1686,7 +1690,7 @@
       - `nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchMeta.test.js`
       - `nicoVideoWatchSm9RealDom.test.js`
-    - 📁 **platform/** (61)
+    - 📁 **platform/** (62)
       - 📁 **__fixtures__/** (1)
         - `eventStanding.2026-11-21.json`
       - `diagTabShare.js` — 計器(yt_diag_*_chat)は1つの置き場を全タブで分け合う。
@@ -1747,6 +1751,7 @@
       - `supportSummaryAllPlatforms.test.js`
       - `supportWord2265.test.js`
       - `tcTeaBombChip2289.test.js`
+      - `venuePagePlatform.js` — 視聴ページの中の会場(yt-venue-inline.js)が、いまどのサービスのページで動いているか(純関数)
       - `watchFrameCapture.js` — v0.1.2317: 横の欄の「📷 スクショ」を、YouTube・ニコ生以外の配信ページでも使えるようにする。
       - `watchFrameCapture2317.test.js`
     - 📁 **showroom/** (7)
@@ -1785,7 +1790,7 @@
       - `twStreamKey.js` — Twitch の「配信キー」(YouTube 版の videoId の位置に入る文字列)の作り方と読み方(純関数)
       - `twUsersIconLookup.js` — Twitch の公開顔画像の取得（ライブと録画で同じ安全な口）。
       - `twUsersIconLookup.test.js`
-    - 📁 **videoWatch/** (47)
+    - 📁 **videoWatch/** (48)
       - 📁 **fixtures/** (2)
         - `twitcasting-movie-843232645-comment-items.slim.html`
         - `twitch-vod-2940252213-replay-chat.slim.html`
@@ -1798,6 +1803,7 @@
       - `tcVodReport2291.test.js`
       - `twVodLiveIcons.js` — v0.1.2253: Twitch の録画チャットには顔の画像が無い(実測 DOM)。ライブの Twitch でこの PC が覚えた顔
       - `twVodLiveIcons2253.test.js`
+      - `venueButtonAllPlatforms2322.test.js`
       - `venueVideoPages2263.test.js`
       - `videoBoardContract2263.test.js`
       - `videoCardMarketingSource.js` — 【層】L0 判定層(純粋関数・I/O禁止)

@@ -10,7 +10,7 @@
  */
 
 import { parseAbLoginFromUrl } from '../abema/abParse.js';
-import { parseKickVodFromUrl, parseAbemaEpisodeFromUrl, venueVideoPageFromUrl } from '../videoWatch/vodWatchUrl.js';
+import { parseKickVodFromUrl, venueVideoPageFromUrl } from '../videoWatch/vodWatchUrl.js';
 
 /**
  * @param {string} href
@@ -27,6 +27,8 @@ export function needsYtVenue(href) {
   const path = url.pathname || '';
   if (host === 'www.youtube.com') return /^\/(watch|live|shorts)(\/|$)/.test(path);
   // v0.1.2263: Twitch・Kick・ツイキャスの録画、TikTok の動画のページにも会場を載せる(YouTube の動画と同じ会場)
+  // v0.1.2322: 録画・動画のページは全サービス(ABEMA の見逃し・SHOWROOM のプレミアム・ミクチャ・ふわっちのアーカイブ)と
+  //   ニコニコ動画も(venueVideoPageFromUrl が正本)。下のライブの判定より先に見る(ミクチャの /live_archives を配信と取り違えない)
   if (venueVideoPageFromUrl(url.href)) return true;
   if (host === 'www.twitch.tv') {
     if (path === '/' || path === '') return false;
@@ -45,11 +47,8 @@ export function needsYtVenue(href) {
   if (host === 'www.showroom-live.com') return /\/r\//.test(path);
   if (host === 'mixch.tv') return /\/live/.test(path);
   if (host === 'www.tiktok.com' || host === 'tiktok.com') return /\/live(\/|$)/.test(path);
-  // ABEMA(#608): 放送中のチャンネル・ライブイベントの視聴ページだけ。見逃し（/video/episode）は会場を載せない。
-  if (host === 'abema.tv' || host === 'www.abema.tv') {
-    if (parseAbemaEpisodeFromUrl(url.href)) return false;
-    return !!parseAbLoginFromUrl(url.href);
-  }
+  // ABEMA(#608): 放送中のチャンネル・ライブイベントの視聴ページ。見逃し（/video/episode）は上の録画・動画の判定で載る(v0.1.2322)。
+  if (host === 'abema.tv' || host === 'www.abema.tv') return !!parseAbLoginFromUrl(url.href);
   return false;
 }
 

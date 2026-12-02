@@ -10,7 +10,7 @@ describe('ytVenueBoot: 会場は配信の視聴ページだけに載せる', () 
   it('ABEMA は放送・イベント・番組のページだけ(0.1.2082・#608 の取り込み)', () => {
     expect(needsYtVenue('https://abema.tv/now-on-air/shogi')).toBe(true);
     expect(needsYtVenue('https://abema.tv/live-event/abc-123')).toBe(true);
-    expect(needsYtVenue('https://abema.tv/video/episode/194-25_s2_p1')).toBe(false);
+    expect(needsYtVenue('https://abema.tv/video/episode/194-25_s2_p1')).toBe(true); // v0.1.2322: 見逃しにも会場のボタン
     expect(needsYtVenue('https://abema.tv/')).toBe(false);
     expect(needsYtVenue('https://abema.tv/timetable')).toBe(false);
     expect(shouldPollYtVenue('https://abema.tv/')).toBe(true);
