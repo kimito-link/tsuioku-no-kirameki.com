@@ -268,8 +268,12 @@ describe('ライブ吹き出し・PICK UP の感情色分け（applyEmotionTone 
     expect(el.dataset.emotion).toBeUndefined();
     expect(el.style.getPropertyValue('--tone')).toBe('');
 
-    // ギフト自動文には色を付けない
+    // ギフト自動文には色を付けない（ニコ生の実ギフト形式・YouTube スパチャ/メンバー・Twitch Bits も除外）
     expect(applyEmotionTone(el, '太郎 さんがギフトを贈りました')).toBeNull();
+    expect(applyEmotionTone(el, '太郎さんがギフト「応援メガホン（100pt）」を贈りました')).toBeNull();
+    expect(applyEmotionTone(el, 'スーパーチャット ¥500')).toBeNull();
+    expect(applyEmotionTone(el, 'メンバーになりました')).toBeNull();
+    expect(applyEmotionTone(el, 'Cheer100')).toBeNull();
     expect(el.dataset.emotion).toBeUndefined();
 
     // 共有 CSS に 18% color-mix と .nlsb-bubble / .nlsb-pickup ルールがある
