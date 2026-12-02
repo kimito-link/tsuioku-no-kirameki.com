@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "mode": "default",
-  "fingerprint": "3829af4d4eccc34f38a5c2d23cdb993a8e756fce7e184ee9184a55df82751f33",
+  "fingerprint": "aa8ab71eaef77782755a80162d562cd49b75b83cb682219bba50fe2150370b2f",
   "inputs": [
     "app/app.js",
     "app/live-view-block.js",

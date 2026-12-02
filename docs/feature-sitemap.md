@@ -1305,7 +1305,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 414</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 415</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1416,6 +1416,7 @@
 - `scripts/sync-lp-twitter-icon.mjs` — LP 右端コラボ用: src/images/icon/twitter-icon.png → extension/images/lp/twitter-icon.png
 - `scripts/vendor-visual-explainer.mjs` — Vendors nicobailon/visual-explainer (MIT) into .cursor/skills/visual-explainer/
 - `scripts/vercel-ignore-build.mjs` — 役割: Vercel の「Ignored Build Step」(vercel.json の ignoreCommand)から呼ばれ、ビルドが要るかを決める。
+- `scripts/vercel-site-filter.mjs` — Vercel のビルド判定(scripts/vercel-ignore-build.mjs --filter=)が呼ぶ、追憶だけの決まり。
 - `scripts/write-extension-placeholder-icons.mjs` — リポジトリに 256px アイコンしか無い環境向け: manifest 用の小さめ PNG を生成する。
 - `scripts/youtube-build.mjs` — YouTube 版の束ね方(esbuild の書き換えと入口の一覧)。2 か所から使う:
 - `src/build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
