@@ -54,6 +54,11 @@ export function createYtCommentFeedPage(deps) {
   let replyQueue = [];
   /** @type {Set<string>} */
   let replySeen = new Set();
+  // v0.1.2329: 読んだコメントの番号。ページのスクロールで YouTube 自身が同じページを読み直しても、読んだ数を二重に数えない
+  /** @type {Set<string>} */
+  let seenIds = new Set();
+  let lastPageAllKnown = false;
+  let autoAt = 0;
   const queueReply = (/** @type {string} */ tok) => {
     if (!tok || replySeen.has(tok) || replySeen.size >= 5000) return;
     replySeen.add(tok);
@@ -79,6 +84,9 @@ export function createYtCommentFeedPage(deps) {
     mainDone = false;
     replyQueue = [];
     replySeen = new Set();
+    seenIds = new Set();
+    lastPageAllKnown = false;
+    autoAt = 0;
     gen += 1;
   };
   const sync = () => {
@@ -101,7 +109,10 @@ export function createYtCommentFeedPage(deps) {
   const takePage = (page, own) => {
     if (page.total != null) total = page.total;
     const room = Math.max(0, max - loaded);
-    const comments = page.comments.slice(0, room);
+    const fresh = page.comments.filter((c) => !(c && typeof c.commentId === 'string' && c.commentId && seenIds.has(c.commentId)));
+    lastPageAllKnown = page.comments.length > 0 && fresh.length === 0;
+    const comments = fresh.slice(0, room);
+    for (const c of comments) if (c && typeof c.commentId === 'string' && c.commentId) seenIds.add(c.commentId);
     loaded += comments.length;
     for (const rt of page.replyTokens || []) queueReply(rt);
     if (page.isReplies) {
@@ -230,6 +241,14 @@ export function createYtCommentFeedPage(deps) {
         if (!page.isComments) return;
         const comments = takePage(page, false);
         post(comments);
+        // v0.1.2329(りんく「会場で読んだあと、ページをスクロールしても記録が増えない」): 会場が先に読んだ分を、
+        //   ページが読み直しただけ(全部読んだことのあるコメント)なら、ページの1回のスクロールにつき続きを1ページだけ読む
+        const t = now();
+        if (!page.isReplies && lastPageAllKnown && ownStarted && token && !done && !inFlight && !mode && timer == null && t - autoAt >= YT_COMMENT_FEED_GAP_MS) {
+          autoAt = t;
+          mode = 'more';
+          timer = setT(step, 0);
+        }
       } catch {
         /* 読めない応答は捨てる(ページは止めない) */
       }

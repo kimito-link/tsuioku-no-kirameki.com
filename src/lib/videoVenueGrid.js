@@ -16,13 +16,22 @@ export const VIDEO_GRID_MAX_SEATS = 120;
 
 export const VIDEO_GRID_LEGEND = '枠の色は気持ちの温度です。暖色が前向き、深い青がきつい。印は色が近くても区別するためです';
 /** コメント欄がまだ読み込まれていないときの案内(横の欄のカードと同じ言葉)。ライブ空会場の文言は使わない */
-export const VIDEO_GRID_EMPTY_HINT = 'コメント欄が読み込まれると、ここに書いた人が並びます。';
+// v0.1.2329(りんく「何をすれば並ぶのか分からない」): 何をすれば並ぶかを先に言う
+export const VIDEO_GRID_EMPTY_HINT = '下へスクロールすると、コメントを書いた人がここに並びます。';
+/** v0.1.2329: 録画のチャットを読むサービス(Twitch・Kick) */
+export const VIDEO_GRID_EMPTY_HINT_REPLAY = '再生すると、チャットを書いた人がここに並びます。';
+/** v0.1.2329: まだコメントを読めない録画・動画 */
+export const VIDEO_GRID_EMPTY_HINT_UNREAD = 'この動画のコメントは、まだ読めません。';
+/** v0.1.2329: ニコニコ動画(ページを開いた時点で読める分は読み込み済み) */
+export const VIDEO_GRID_EMPTY_HINT_NICO = 'この動画には、まだコメントがありません。';
+const REPLAY_PLATFORMS = new Set(['twitch', 'kick']);
+const UNREAD_PLATFORMS = new Set(['twitcasting', 'abema', 'tiktok', 'showroom', 'mixch', 'whowatch']);
 /** Shorts（/shorts/）でコメントパネルがまだ開いていないときの案内 */
 export const VIDEO_GRID_EMPTY_HINT_SHORTS = '右のコメントボタンを押すと、ここに書いた人が並びます。';
 
 /**
  * 空の動画会場・横の欄の案内。Shorts のページだけ Shorts 用の言葉。通常動画・ライブは従来のまま。
- * @param {{ sourceUrl?: unknown, isShorts?: unknown, emptyHint?: unknown }} [input]
+ * @param {{ sourceUrl?: unknown, isShorts?: unknown, emptyHint?: unknown, platform?: unknown }} [input]
  * @returns {string}
  */
 export function videoGridEmptyHint(input) {
@@ -30,6 +39,10 @@ export function videoGridEmptyHint(input) {
   const preset = String(src.emptyHint || '').trim();
   if (preset === VIDEO_GRID_EMPTY_HINT_SHORTS || preset === VIDEO_GRID_EMPTY_HINT) return preset;
   if (src.isShorts === true) return VIDEO_GRID_EMPTY_HINT_SHORTS;
+  const platform = String(src.platform || '').trim().toLowerCase();
+  if (platform === 'niconico') return VIDEO_GRID_EMPTY_HINT_NICO;
+  if (REPLAY_PLATFORMS.has(platform)) return VIDEO_GRID_EMPTY_HINT_REPLAY;
+  if (UNREAD_PLATFORMS.has(platform)) return VIDEO_GRID_EMPTY_HINT_UNREAD;
   try {
     const u = new URL(String(src.sourceUrl || ''), 'https://www.youtube.com');
     if (/^\/shorts\/[A-Za-z0-9_-]{11}(?:\/|$)/.test(u.pathname)) return VIDEO_GRID_EMPTY_HINT_SHORTS;
