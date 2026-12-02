@@ -102,7 +102,6 @@
 | `data-nl-user-detail-wired` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-video-hidden` | extension/vod-video-watch-entry.js | extension/vod-video-watch-entry.js |
 | `data-nl-video-metric` | lib/videoWatch/videoTopStats.js | — |
-| `data-nl-video-page` | extension/popup-entry.js<br>lib/platform/platformMetricChrome.js | extension/popup-entry.js<br>lib/platform/platformMetricChrome.js |
 | `data-nl-video-source` | extension/viewerBehaviorBoardPaint.js | extension/viewerBehaviorBoardPaint.js |
 | `data-nl-video-top-stats` | — | extension/viewerBehaviorBoardPaint.js<br>lib/platform/platformMetricChrome.js |
 | `data-nl-video-voice-disabled` | extension/viewerBehaviorBoardPaint.js | extension/viewerBehaviorBoardPaint.js<br>lib/platform/platformMetricChrome.js<br>lib/voiceButtonLabel.js |

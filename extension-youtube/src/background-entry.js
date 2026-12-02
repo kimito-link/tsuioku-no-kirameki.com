@@ -71,6 +71,7 @@ globalThis.__nlsMcpDiagServices = {
 /** 最後に「記録できた」を残した時刻(書きすぎないよう30秒に1回) */
 let lastIngestDiagAt = 0;
 import { parseYtVideoIdFromUrl } from '../../src/lib/youtube/ytPageMeta.js';
+import { normalizeCaptureErrorCode } from '../../src/lib/captureErrors.js';
 import { platformOfStreamKey, isStreamTabToReload, STREAM_PLATFORM_TAB_URLS } from '../../src/lib/platform/streamPlatform.js';
 import { isWwApiUrl } from '../../src/lib/whowatch/wwParse.js';
 import { createMxGiftImageResolver } from '../../src/lib/mixch/mxGiftImages.js';
@@ -1461,19 +1462,27 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           const sb = (parseYtVideoIdFromUrl(String(b.url || '')) === want ? 10 : 0) + (b.active ? 1 : 0);
           return sb - sa;
         });
+      /** @type {any} */
+      let lastFail = null;
       for (const t of sorted) {
         if (typeof t.id !== 'number') continue;
         try {
           const res = await chrome.tabs.sendMessage(t.id, { type: 'YT_CAPTURE_FRAME_IN_PAGE' }, { frameId: 0 });
-          if (res) return res;
+          if (!res) continue;
+          if (res.ok) return res;
+          lastFail = res;
         } catch {
           // そのタブに content script が無い
         }
       }
-      return { ok: false, reason: 'no-tab' };
+      const code = normalizeCaptureErrorCode(lastFail ? lastFail.errorCode || lastFail.reason : 'no_tab');
+      return { ok: false, reason: code, errorCode: code };
     })()
       .then((res) => sendResponse(res))
-      .catch((err) => sendResponse({ ok: false, reason: String(err) }));
+      .catch((err) => {
+        const code = normalizeCaptureErrorCode(err);
+        sendResponse({ ok: false, reason: code, errorCode: code });
+      });
     return true;
   }
 

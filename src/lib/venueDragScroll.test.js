@@ -1,10 +1,14 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
 import {
   VENUE_DRAG_THRESHOLD_PX,
+  VENUE_TOUCH_DRAG_THRESHOLD_PX,
   initVenueDragState,
   beginVenueDrag,
   updateVenueDrag,
-  endVenueDrag
+  endVenueDrag,
+  resolveVenueTapTarget,
+  canOpenVenueSpeechPanel
 } from './venueDragScroll.js';
 
 describe('venueDragScroll', () => {
@@ -81,5 +85,39 @@ describe('venueDragScroll', () => {
   it('非アクティブ state への update は安全', () => {
     const r = updateVenueDrag(initVenueDragState(), 300, 500);
     expect(r.scrollTop).toBe(0);
+  });
+
+  it('タッチ操作は短い指ブレ(10px)ではドラッグ扱いせずタップを通し、しきい値以上(16px)でドラッグ判定する', () => {
+    expect(VENUE_TOUCH_DRAG_THRESHOLD_PX).toBeGreaterThan(VENUE_DRAG_THRESHOLD_PX);
+    let s = beginVenueDrag(300, 100, 'touch');
+    s = updateVenueDrag(s, 310, 500).state; // 10px 指ブレ
+    expect(s.moved).toBe(false);
+    expect(endVenueDrag(s).wasDrag).toBe(false);
+
+    let s2 = beginVenueDrag(300, 100, 'touch');
+    s2 = updateVenueDrag(s2, 316, 500).state; // 16px スクロール
+    expect(s2.moved).toBe(true);
+    expect(endVenueDrag(s2).wasDrag).toBe(true);
+  });
+
+  it('resolveVenueTapTarget: uid が空でも名前やコメントがあれば解決し、すべて空なら null', () => {
+    const tap = resolveVenueTapTarget(null, { uid: '', displayName: '匿名ゲスト', lastText: 'こんにちは' }, { uid: '', name: '' });
+    expect(tap).toEqual({
+      uid: '',
+      displayName: '匿名ゲスト',
+      fallbackTexts: ['こんにちは'],
+      fallbackMetas: undefined
+    });
+    expect(canOpenVenueSpeechPanel(tap)).toBe(true);
+    expect(resolveVenueTapTarget(null, null, { uid: '', name: '' })).toBeNull();
+    expect(canOpenVenueSpeechPanel({ uid: '', displayName: '', fallbackTexts: [] })).toBe(false);
+  });
+
+  it('venueBar.js がタッチ判定と空 uid フォールバックを配線し 7555 行以内に収まっている', () => {
+    const src = readFileSync(new URL('../extension/venueBar.js', import.meta.url), 'utf8');
+    expect(src.split('\n').length).toBeLessThanOrEqual(7555);
+    expect(src).toContain('beginVenueDrag(e.clientY, seatsHost.scrollTop, e.pointerType)');
+    expect(src).toContain('resolveVenueTapTarget(anchorEl, data,');
+    expect(src).toContain('canOpenVenueSpeechPanel(who)');
   });
 });
