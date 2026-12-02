@@ -88,17 +88,40 @@ export function videoTopStatsModel(card) {
   return { recorded, officialComments, views, chips };
 }
 
+/** v0.1.2329: 録画のチャットが読めるサービス(再生すると増える) */
+const REPLAY_CHAT_PLATFORMS = new Set(['twitch', 'kick']);
+/** v0.1.2329: まだコメントを読めない録画・動画のサービス */
+const UNREAD_VIDEO_PLATFORMS = new Set(['twitcasting', 'abema', 'tiktok', 'showroom', 'mixch', 'whowatch']);
+
+/**
+ * v0.1.2329(りんく「動画は全部スクロールで増える、になっているけど、実際はサービスで違う」):
+ *   記録を増やすには何をすればよいかを、サービスごとに本当のことだけ言う。
+ * @param {any} card
+ * @param {number | null} recorded
+ */
+export function videoRecordedHowTo(card, recorded) {
+  const c = card && typeof card === 'object' ? card : {};
+  const platform = String(c.platform || c.behavior?.platform || 'youtube');
+  if (platform === 'niconico') return '読める分は読み込み済み';
+  if (REPLAY_CHAT_PLATFORMS.has(platform)) return '再生すると増える';
+  if (UNREAD_VIDEO_PLATFORMS.has(platform)) return recorded != null && recorded > 0 ? '読めた分だけ' : 'この動画はまだ読めません';
+  if (c.isShorts === true) return '💬を開くと増える';
+  return '下へスクロールで増える';
+}
+
 /** 記録の札の中の、公式件数つきの一言(新しい行は足さない)
  * @param {{ recorded: number | null, officialComments: number | null }} m
+ * @param {string} howTo
  */
-function recordedSubHtml(m) {
+function recordedSubHtml(m, howTo) {
+  const tail = esc(howTo);
   if (m.officialComments != null && m.recorded != null) {
-    return `${esc(fmt(m.officialComments))} 件中<br>スクロールで増える`;
+    return `${esc(fmt(m.officialComments))} 件中<br>${tail}`;
   }
   if (m.officialComments != null) {
-    return `公式 ${esc(fmt(m.officialComments))} 件<br>スクロールで増える`;
+    return `公式 ${esc(fmt(m.officialComments))} 件<br>${tail}`;
   }
-  return 'スクロールで増える';
+  return tail;
 }
 
 /** @param {{ recorded: number | null, officialComments: number | null }} m */
@@ -122,10 +145,10 @@ function recordedProgress(m) {
 export function videoTopStatsHtml(card) {
   const m = videoTopStatsModel(card);
   if (!m) return '';
-  const official = `<div class="nl-live-stat-sub nl-live-stat-sub--official">${recordedSubHtml(m)}</div>`;
+  const official = `<div class="nl-live-stat-sub nl-live-stat-sub--official">${recordedSubHtml(m, videoRecordedHowTo(card, m.recorded))}</div>`;
   return (
     `<div class="nl-live-stat-cards" ${VIDEO_TOP_STATS_ATTR}="1" role="group" aria-label="この動画の数字">` +
-    `<div class="nl-live-stat-card nl-live-stat-card--comments" title="この動画のページから、いま読み込んだコメントの件数です。コメント欄や会場をスクロールすると増えます。">` +
+    `<div class="nl-live-stat-card nl-live-stat-card--comments" title="この動画のページから、いま読み込んだコメントの件数です。">` +
     `<img class="nl-live-stat-icon" src="images/yukkuri-charactore-english/link/link-yukkuri-smile-mouth-open.png" alt="" decoding="async" />` +
     `<div class="nl-live-stat-label">記録</div>` +
     `<div class="nl-live-stat-value${m.recorded == null ? ' is-placeholder' : ''}">${esc(fmt(m.recorded))}</div>` +

@@ -12,6 +12,7 @@ import { videoCommentRowsForStore } from './videoCommentRows.js';
 import { attachRepliesToPeople, buildViewerBehaviorBoard, viewerBehaviorBoardInnerHtml } from '../viewerBehavior.js';
 import { videoPageWordFor } from '../platform/marketingPlatformPlan.js';
 import { vodHandleOfId } from './vodHandle.js';
+import { videoGridEmptyHint } from '../videoVenueGrid.js';
 
 export const VOD_VIDEO_WATCH_CARD_TITLE = 'この動画のデータ';
 
@@ -93,7 +94,7 @@ export function buildVodVideoWatchCardModel(input) {
   // v0.1.2263(りんく 11-27「…まだ記録していません。…」は動画ページで否定から入って読める): 否定の言い方をやめる
   let recordedSummary = `いま見えているコメントの投稿者は ${authors.length.toLocaleString('ja-JP')} 人です。`;
   if (authors.length === 0) {
-    recordedSummary = 'コメント欄が読み込まれると、ここに書いた人が並びます。';
+    recordedSummary = videoGridEmptyHint({ platform });
   }
   return {
     videoId: String(src.pageKey || src.videoId || '').trim(),

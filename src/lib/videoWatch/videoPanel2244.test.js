@@ -3,6 +3,7 @@
 //   ① 横の欄の定期の見回りが refresh() まで進まず(描き直しの間引き)、前面タブが照合に渡らない → タブの既存の知らせで受け取る
 //   ② 外枠は配信キーが変わるときだけ中身を付け替える → 録画・ニコ動では前のサービスの中身が残る(TikTok で「ABEMA の放送…」)
 //   ③ YouTube のライブも /watch?v= なので、URL だけで「動画」の印を付けるとライブの同時視聴者数まで隠していた
+import { summaryStorageKey } from '../youtube/ytSplitPersist.js';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -179,6 +180,10 @@ describe('③ YouTube のライブ(/watch?v=)では、横の欄の同時視聴�
     await flush();
     expect(doc.documentElement.getAttribute(VIDEO_WATCH_ROOT_ATTR)).toBe('1');
     t.navigate({ id: 5, windowId: 1, active: true, url: 'x', __ytUrl: 'https://www.youtube.com/watch?v=zMoUaCkot9w' });
+    await flush();
+    // v0.1.2329: 同じタブで移った直後は、ページが「ライブ」と決めるまで動画の形のまま(mix の曲送りで記録 0・同時視聴者数 2 億人を出さない)
+    expect(doc.documentElement.getAttribute(VIDEO_WATCH_ROOT_ATTR)).toBe('1');
+    s.set(summaryStorageKey('zMoUaCkot9w'), { videoId: 'zMoUaCkot9w', contentKind: 'live', isLive: true });
     await flush();
     expect(doc.documentElement.hasAttribute(VIDEO_WATCH_ROOT_ATTR)).toBe(false);
   });

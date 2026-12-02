@@ -43,7 +43,7 @@ describe('動画ページの一番上の数字 (v0.1.2313・ライブの横の�
     const vals = [...document.querySelectorAll('.nl-live-stat-value')].map((el) => el.textContent);
     expect(vals).toEqual(['—', '—']);
     expect(document.querySelectorAll('.nl-live-stat-value.is-placeholder').length).toBe(2);
-    expect(document.querySelector('.nl-live-stat-sub--official')?.textContent).toBe('スクロールで増える');
+    expect(document.querySelector('.nl-live-stat-sub--official')?.textContent).toBe('再生すると増える');
     expect(document.querySelector('.nl-video-stat-progress')).toBeNull();
   });
 

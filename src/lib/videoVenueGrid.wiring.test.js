@@ -39,6 +39,9 @@ describe('video venue grid wiring (v0.1.2270・ライブの会場は変えない
     const end = venue.length;
     const block = venue.slice(start, end);
     expect(start).toBeGreaterThan(0);
-    expect(block).not.toMatch(/setTimeout|setInterval|requestAnimationFrame|MutationObserver|IntersectionObserver|ResizeObserver|fetch\(/);
+    expect(block).not.toMatch(/setInterval|requestAnimationFrame|MutationObserver|ResizeObserver|fetch\(/);
+    // v0.1.2329(りんく承認「スクロールだけで続きが出る」): 下端の一言を見張る IntersectionObserver 1 つと、間引きの一回きりのタイマーだけ
+    expect(block.match(/new IntersectionObserver\(/g)?.length).toBe(1);
+    expect(block.match(/setTimeout\(/g)?.length).toBe(2);
   });
 });

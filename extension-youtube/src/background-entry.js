@@ -133,6 +133,8 @@ const ytViewerSampler = createYtViewerSampler({ merged: YT_MERGED });
 /** @type {Map<string, { videoAuthors: any[], videoComments: any[], version: number }>} */
 const videoListsByVideo = new Map();
 let lastVideoCardSig = '';
+/** v0.1.2329: いまの動画のカードを書いたタブ(同じタブで曲送りしたら、別の窓が前に出ていても書き続ける) @type {number | null} */
+let videoCardOwnerTabId = null;
 
 /**
  * 通常動画のカードを書いて会場へ渡す。ライブのコメント保存とは別経路。
@@ -1642,33 +1644,40 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         }
         const feed = payload.videoCommentFeed && typeof payload.videoCommentFeed === 'object' ? payload.videoCommentFeed : null;
         // v0.1.2319: 裏のタブ・別ウィンドウの動画は、見ている動画のカードを上書きしない(控え・記録の箱は上で更新済み)
-        if (await senderIsFrontVideoTab(sender)) publishVideoWatchCard({
-          videoId,
-          title: summaries[videoId]?.title || payload.title || '',
-          viewCount: typeof payload.slotViewCount === 'number' ? payload.slotViewCount : summaries[videoId]?.slotViewCount,
-          channelId: summaries[videoId]?.broadcasterChannelId || payload.broadcasterChannelId || '',
-          handle: summaries[videoId]?.broadcasterHandle || payload.broadcasterHandle || '',
-          sourceUrl: payload.sourceUrl ? String(payload.sourceUrl) : summaries[videoId]?.sourceUrl || '',
-          facts: {
-            commentTotal: typeof payload.slotCommentCount === 'number' ? payload.slotCommentCount : summaries[videoId]?.slotCommentCount,
-            publishDate: typeof payload.slotPublishDate === 'string' ? payload.slotPublishDate : '',
-            length: typeof payload.slotLengthSec === 'number' ? payload.slotLengthSec : null,
-            likes: typeof payload.slotLikeCount === 'number' ? payload.slotLikeCount : null,
-            hype: typeof payload.slotHypeCount === 'number' ? payload.slotHypeCount : null,
-          },
-          videoAuthors: lists ? lists.videoAuthors : [],
-          videoComments: lists ? lists.videoComments : [],
-          listsVersion: lists ? lists.version : 0,
-          commentFeed: feed,
-          pageSignals: payload.pageSignals && typeof payload.pageSignals === 'object' ? payload.pageSignals : null,
-          related: Array.isArray(payload.related) ? payload.related.slice(0, 40) : [],
-          head: {
-            pageTitle: String(payload.pageTitle || '').slice(0, 200),
-            channelName: String(summaries[videoId]?.broadcasterName || payload.channelName || '').slice(0, 100),
-            subscribersText: String(payload.subscribersText || '').slice(0, 40),
-            description: String(payload.description || '').slice(0, 3000),
-          },
-        });
+        // v0.1.2329(りんく PC 実測): mix の曲送りの直後に別の窓を前に出すと、新しい曲のカードが書けず、横の欄がライブの形(記録 0)のままだった。
+        //   カードを書いていた同じタブ(そのタブの中で前面)なら、続けて書く。別のタブ・裏のタブは今までどおり書かない
+        const senderTabId = typeof sender?.tab?.id === 'number' ? sender.tab.id : null;
+        const ownsCard = senderTabId != null && senderTabId === videoCardOwnerTabId && sender?.tab?.active === true;
+        if (ownsCard || await senderIsFrontVideoTab(sender)) {
+          if (senderTabId != null) videoCardOwnerTabId = senderTabId;
+          publishVideoWatchCard({
+            videoId,
+            title: summaries[videoId]?.title || payload.title || '',
+            viewCount: typeof payload.slotViewCount === 'number' ? payload.slotViewCount : summaries[videoId]?.slotViewCount,
+            channelId: summaries[videoId]?.broadcasterChannelId || payload.broadcasterChannelId || '',
+            handle: summaries[videoId]?.broadcasterHandle || payload.broadcasterHandle || '',
+            sourceUrl: payload.sourceUrl ? String(payload.sourceUrl) : summaries[videoId]?.sourceUrl || '',
+            facts: {
+              commentTotal: typeof payload.slotCommentCount === 'number' ? payload.slotCommentCount : summaries[videoId]?.slotCommentCount,
+              publishDate: typeof payload.slotPublishDate === 'string' ? payload.slotPublishDate : '',
+              length: typeof payload.slotLengthSec === 'number' ? payload.slotLengthSec : null,
+              likes: typeof payload.slotLikeCount === 'number' ? payload.slotLikeCount : null,
+              hype: typeof payload.slotHypeCount === 'number' ? payload.slotHypeCount : null,
+            },
+            videoAuthors: lists ? lists.videoAuthors : [],
+            videoComments: lists ? lists.videoComments : [],
+            listsVersion: lists ? lists.version : 0,
+            commentFeed: feed,
+            pageSignals: payload.pageSignals && typeof payload.pageSignals === 'object' ? payload.pageSignals : null,
+            related: Array.isArray(payload.related) ? payload.related.slice(0, 40) : [],
+            head: {
+              pageTitle: String(payload.pageTitle || '').slice(0, 200),
+              channelName: String(summaries[videoId]?.broadcasterName || payload.channelName || '').slice(0, 100),
+              subscribersText: String(payload.subscribersText || '').slice(0, 40),
+              description: String(payload.description || '').slice(0, 3000),
+            },
+          });
+        }
       } else if (kind === 'live') {
         clearVideoWatchCardIfSame(videoId);
       }

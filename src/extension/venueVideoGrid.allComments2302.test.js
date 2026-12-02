@@ -58,7 +58,7 @@ describe('v0.1.2303 動画の会場: 全員を数え、見える分だけ描く(
     expect(t.units()).toHaveLength(VIDEO_GRID_PAGE_SEATS);
     expect(t.title.textContent).toBe('会場参加者 150人');
     expect(t.more().hidden).toBe(false);
-    expect(t.more().textContent).toBe('続きを見る（あと 90 人）');
+    expect(t.more().textContent).toBe('↓ スクロールで続きが出ます（あと 90 人）');
   });
 
   it('ボタン(下まで送ったときと同じ)で 60 席ずつ足す。描いた席は作り直さない', async () => {
@@ -73,30 +73,61 @@ describe('v0.1.2303 動画の会場: 全員を数え、見える分だけ描く(
     t.more().click();
     await flush();
     expect(t.units()).toHaveLength(150);
-    // 全部描いたら、コメントの続きを読むボタンに変わる
-    expect(t.more().textContent).toBe('続きを読む');
+    // 全部描いたら、コメントの続きを読む一言に変わる(押しても同じ)
+    expect(t.more().textContent).toBe('↓ スクロールで続きを読み込みます');
     expect(t.request).not.toHaveBeenCalled();
     t.more().click();
     expect(t.request).toHaveBeenCalledWith('more');
   });
 
-  it('下端まで送ると続きの席を足す(1 回だけ・上へ戻してまた下ろしたら次)', async () => {
-    const t = setup({ people: 200 });
-    t.grid.sync('video');
-    await flush();
-    Object.defineProperty(t.seatsHost, 'scrollHeight', { configurable: true, value: 2000 });
-    Object.defineProperty(t.seatsHost, 'clientHeight', { configurable: true, value: 400 });
-    t.seatsHost.scrollTop = 1500;
-    t.seatsHost.dispatchEvent(new Event('scroll'));
-    t.seatsHost.dispatchEvent(new Event('scroll'));
-    await flush();
-    expect(t.units()).toHaveLength(120);
-    t.seatsHost.scrollTop = 0;
-    t.seatsHost.dispatchEvent(new Event('scroll'));
-    t.seatsHost.scrollTop = 1500;
-    t.seatsHost.dispatchEvent(new Event('scroll'));
-    await flush();
-    expect(t.units()).toHaveLength(180);
+  it('v0.1.2329: 下端の一言が見えたら、押さなくても続きの席を足す。通信は人がスクロールした回数の枠だけ', async () => {
+    vi.useFakeTimers();
+    /** @type {any[]} */
+    const ios = [];
+    vi.stubGlobal('IntersectionObserver', class {
+      /** @param {any} cb */
+      constructor(cb) { this.cb = cb; ios.push(this); }
+      observe() {}
+      disconnect() {}
+    });
+    try {
+      const t = setup({ people: 200, feedState: { loaded: 20, total: 7496, hasMore: true } });
+      t.grid.sync('video');
+      await vi.advanceTimersByTimeAsync(10);
+      expect(t.units()).toHaveLength(60);
+      expect(ios).toHaveLength(1);
+      // 目印が見えた(下まで送った): 押さなくても 60 席ずつ足す。低スペック機のため 1.2 秒に 1 回まで
+      ios[0].cb([{ isIntersecting: true }]);
+      await vi.advanceTimersByTimeAsync(100);
+      expect(t.units()).toHaveLength(120);
+      await vi.advanceTimersByTimeAsync(300);
+      expect(t.units()).toHaveLength(120);
+      await vi.advanceTimersByTimeAsync(1300);
+      expect(t.units()).toHaveLength(180);
+      await vi.advanceTimersByTimeAsync(1300);
+      expect(t.units()).toHaveLength(200);
+      // 全部描いても、開いて見ているだけでは通信しない
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(t.request).not.toHaveBeenCalled();
+      // 人が会場をスクロールしたら、続きを読む(1 回のスクロールにつき最大 3 ページ)
+      t.seatsHost.dispatchEvent(new Event('wheel'));
+      await vi.advanceTimersByTimeAsync(100);
+      expect(t.request).toHaveBeenCalledTimes(1);
+      expect(t.request).toHaveBeenLastCalledWith('more');
+      for (let i = 0; i < 6; i += 1) {
+        for (const cb of t.feedListeners) cb();
+        await vi.advanceTimersByTimeAsync(1300);
+      }
+      expect(t.request).toHaveBeenCalledTimes(3);
+      // 目印が見えなくなったら止まる
+      ios[0].cb([{ isIntersecting: false }]);
+      t.seatsHost.dispatchEvent(new Event('wheel'));
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(t.request).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
   });
 
   it('「コメントを全部読む」と「止める」は合図だけ。読んだ数が変わったら1行だけ描き直す', async () => {
