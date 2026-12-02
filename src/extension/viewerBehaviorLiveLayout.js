@@ -98,8 +98,9 @@ export function viewerBehaviorRowsToLaneBuckets(board, opts = {}) {
   }
   if (videoOrder) {
     // v0.1.2273: YouTube はコメント欄の順(ボードの順)のまま。ほかのサービスは新しい順。
+    // v0.1.2320: リンケージ欄(本欄 .nl-main)に並べて、ライブと同じ窓描画でたくさん見せる。
     if (String(board?.platform || '').toLowerCase() !== 'youtube') videoItems.sort(compareVideoPageAge);
-    buckets.tanu.push(...videoItems);
+    buckets.link.push(...videoItems);
   }
   return buckets;
 }
@@ -306,8 +307,8 @@ export function hydrateViewerBehaviorLiveLayout(host, board, opts = {}) {
   }
   const els = createViewerBehaviorLiveLaneEls(doc);
   laneHost.replaceChildren(els.stack);
-  // v0.1.2323: 横の欄の顔は全員渡す（#788 の窓付き一覧と重ねても「続きの顔を見る」が要らない）。
-  //   コメントの「続きを見る」は、読み込みバー側に残す。
+  // v0.1.2320: 動画もライブも名簿は全員渡す。見える行だけ DOM に置く（fillLaneTier の仮想化）。
+  //   「続きの顔を見る」は出さない。スクロールすれば全員に届く。顔は名簿から消さない。
   const buckets = viewerBehaviorRowsToLaneBuckets(board, { pendingOnly: opts.pendingOnly === true });
   if (board.contentKind !== 'video' && /** @type {any} */ (board).kind !== 'video') {
     let memory = liveLaneOrderMemoryByHost.get(host);

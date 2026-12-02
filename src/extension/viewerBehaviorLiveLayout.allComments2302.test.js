@@ -1,6 +1,7 @@
 /** @vitest-environment happy-dom */
-// v0.1.2323: 横の欄の顔は全員描く（#788 の窓付き一覧と重ねるため「続きの顔を見る」は出さない）。コメントの「続きを見る」は残す。
-import { describe, expect, it } from 'vitest';
+// @ts-check
+// v0.1.2320: 横の欄の動画の顔は、ボタンで切らず全員を名簿に残し、スクロールで届く（見える行だけ DOM）
+import { describe, it, expect, afterEach } from 'vitest';
 import { buildViewerBehaviorBoard, viewerBehaviorBoardInnerHtml } from '../lib/viewerBehavior.js';
 import { hydrateViewerBehaviorLiveLayout } from './viewerBehaviorLiveLayout.js';
 
@@ -17,22 +18,30 @@ function boardOf(n, kind) {
   });
 }
 
-describe('横の欄の顔', () => {
-  it('動画でも顔は全員描き、「続きの顔を見る」は出さない', () => {
+afterEach(() => {
+  document.body.innerHTML = '';
+});
+
+describe('横の欄の顔（全員がスクロールで届く）', () => {
+  it('動画: 「続きの顔を見る」は出さず、名簿の全員が段に渡る', () => {
     const board = boardOf(300, 'video');
     document.body.innerHTML = viewerBehaviorBoardInnerHtml(board);
     const host = /** @type {HTMLElement} */ (document.body.firstElementChild);
     hydrateViewerBehaviorLiveLayout(host, board, { document });
-    expect(document.querySelectorAll('.nl-story-userlane-cell').length).toBe(300);
     expect(document.querySelector('.nlsb-viewer-behavior__more-faces')).toBeNull();
+    expect(document.querySelector('[data-lane-count="300"]')).not.toBeNull();
+    expect(document.querySelectorAll('.nl-story-userlane-cell').length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('.nl-story-userlane-cell').length).toBeLessThan(300);
   });
 
-  it('ライブも全員描く(ボタンなし)', () => {
+  it('ライブもボタンなし。顔は名簿から消さない', () => {
     const board = boardOf(150, 'live');
     document.body.innerHTML = viewerBehaviorBoardInnerHtml(board);
     const host = /** @type {HTMLElement} */ (document.body.firstElementChild);
     hydrateViewerBehaviorLiveLayout(host, board, { document });
-    expect(document.querySelectorAll('.nl-story-userlane-cell').length).toBe(150);
     expect(document.querySelector('.nlsb-viewer-behavior__more-faces')).toBeNull();
+    expect(document.querySelector('[data-lane-count="150"]')).not.toBeNull();
+    expect(document.querySelectorAll('.nl-story-userlane-cell').length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('.nl-story-userlane-cell').length).toBeLessThan(150);
   });
 });

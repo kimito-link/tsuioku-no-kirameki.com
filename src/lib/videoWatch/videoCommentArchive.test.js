@@ -7,6 +7,7 @@ import {
   VIDEO_ARCHIVE_KEY_PREFIX,
   videoArchiveKey,
   videoArchiveKeyForYoutubeVideo,
+  videoWatchCardArchiveKey,
   isVideoArchiveKey,
   videoArchiveRowsFromRecordRows,
   videoArchiveFromCardWrap,
@@ -32,6 +33,8 @@ describe('videoCommentArchive: 鍵', () => {
   it('YouTube の動画はマーケHTML と同じ仮の lv の鍵', () => {
     expect(videoArchiveKeyForYoutubeVideo('dQw4w9WgXcQ')).toBe(`vc:${computePseudoLvForVideoId('dQw4w9WgXcQ')}`);
     expect(videoArchiveKeyForYoutubeVideo('bad')).toBe('');
+    expect(videoWatchCardArchiveKey({ videoId: 'dQw4w9WgXcQ', platform: 'youtube' }))
+      .toBe(videoArchiveKeyForYoutubeVideo('dQw4w9WgXcQ'));
   });
   it('控えの鍵はライブの記録の鍵(動画 ID・tw: などの印)と重ならない', () => {
     expect(VIDEO_ARCHIVE_KEY_PREFIX).toBe('vc:');

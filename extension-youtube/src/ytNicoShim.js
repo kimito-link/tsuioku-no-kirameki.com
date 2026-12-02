@@ -53,7 +53,7 @@ import { createStaleFrameHold } from '../../src/lib/youtube/ytStaleFrameHold.js'
 import { ytFullRefreshIntervalMs } from '../../src/lib/youtube/ytFullRefreshInterval.js';
 import { dropPseudoLvCommentWrites } from '../../src/lib/youtube/ytShimCommentWrites.js';
 import { recordedRowsOrAnyVideoCardRows } from '../../src/lib/videoWatch/videoCommentRows.js';
-import { KEY_YT_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD } from '../../src/lib/storageKeys.js';
+import { VIDEO_WATCH_CARD_KEYS } from '../../src/lib/storageKeys.js';
 import { buildYtVenueVideoFallback } from './ytVenueVideoFallback.js';
 import { videoCardCommentTotal, videoCardFactCount, videoCardViewCount, videoCardWrapForKey } from '../../src/lib/youtube/ytVideoWatchCard.js';
 import { shouldYieldForBigRecord, yieldToMainThread } from '../../src/lib/bigRecordYield.js';
@@ -1171,8 +1171,8 @@ async function getCommentsViaBackground(vid) {
 async function withVideoRows(rows, vid) {
   try {
     const key = ytSummaryStorageKey(vid);
-    const bag = await real?.storage?.local?.get?.([KEY_YT_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, key]);
-    return recordedRowsOrAnyVideoCardRows(rows, [bag?.[KEY_YT_VIDEO_WATCH_CARD], bag?.[KEY_VOD_VIDEO_WATCH_CARD]], vid, String(bag?.[key]?.contentKind || ''));
+    const bag = await real?.storage?.local?.get?.([...VIDEO_WATCH_CARD_KEYS, key]);
+    return recordedRowsOrAnyVideoCardRows(rows, VIDEO_WATCH_CARD_KEYS.map((k) => bag?.[k]), vid, String(bag?.[key]?.contentKind || ''));
   } catch {
     return Array.isArray(rows) ? rows : [];
   }
@@ -1843,8 +1843,8 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
         // v0.1.2263: 動画(ライブでない)だけ、再生数の正本の動画のカードを読む(ライブは読まない=今までと同じ)
         const cardWrap = sum?.contentKind === 'live' || sum?.isLive === true
           ? null
-          : await Promise.resolve(real?.storage?.local?.get?.([KEY_YT_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD]))
-              .then((/** @type {any} */ b) => videoCardWrapForKey([b?.[KEY_YT_VIDEO_WATCH_CARD], b?.[KEY_VOD_VIDEO_WATCH_CARD]], vid))
+          : await Promise.resolve(real?.storage?.local?.get?.([...VIDEO_WATCH_CARD_KEYS]))
+              .then((/** @type {any} */ b) => videoCardWrapForKey(VIDEO_WATCH_CARD_KEYS.map((k) => b?.[k]), vid))
               .catch(() => null);
         // 先に記録を読む(アーカイブかどうか・配信者の UC… が記録から分かるため)
         const gifts = await buildGiftBagsForLv(pseudoLvForVideoId(vid), sum).catch(() => undefined);
