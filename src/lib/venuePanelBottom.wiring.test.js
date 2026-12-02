@@ -45,7 +45,7 @@ describe('パネルの最大の高さは、会場の箱の上端より上に収�
 
 describe('--nlsb-venue-max-h の注入先は stage(パネルから見える)', () => {
   it('★stage に注入し、seating の inline には書かない(正本1つ)', () => {
-    expect(src).toContain("stage.style.setProperty(\n      '--nlsb-venue-max-h',");
+    expect(src).toContain("stage.style.setProperty('--nlsb-venue-max-h', nextMaxH)"); // v0.1.2335: 値が変わったときだけ書く
     expect(src).not.toContain('seatingHostEl');
     expect(src.split("'--nlsb-venue-max-h',").length - 1).toBe(1);
   });
