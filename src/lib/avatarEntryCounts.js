@@ -13,12 +13,13 @@ import { avatarCompareKey } from './avatarUrlCompare.js';
  * entries の中で、avatar URL が指す「実体として一意な」アバターの数を数える。
  *
  * 同じ人物を指す URL の表記ゆれ(クエリ違い等)は avatarCompareKey で正規化して 1 つに畳む。
- * 空 URL は数えない。元の popup-entry.js#countUniqueAvatarEntries と完全同一。
+ * 空 URL は数えない。配列入力は元の popup-entry.js#countUniqueAvatarEntries と同じ。
  *
- * @param {Array<{avatarUrl?: string}>|null|undefined} entries
+ * @param {unknown} entries
  * @returns {number} 一意なアバター数
  */
 export function countUniqueAvatarEntries(entries) {
+  if (!Array.isArray(entries)) return 0;
   const set = new Set();
   for (const e of entries || []) {
     const k = avatarCompareKey(String(e?.avatarUrl || '').trim());

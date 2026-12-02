@@ -22,8 +22,10 @@
  * @returns {{ vector: number[], totalCount: number } | null}
  */
 export function buildBroadcastWaveformFingerprint(comments, opts = {}) {
+  // 通常は16次元。破損した設定で巨大配列を確保しないよう1,024次元までに制限する。
   const dim =
-    typeof opts?.dimensions === 'number' && opts.dimensions > 0
+    typeof opts?.dimensions === 'number' && Number.isFinite(opts.dimensions) &&
+    opts.dimensions >= 1 && opts.dimensions <= 1024
       ? Math.floor(opts.dimensions)
       : 16;
   const list = Array.isArray(comments) ? comments : [];
@@ -71,8 +73,30 @@ export function cosineSimilarity(a, b) {
     na += av * av;
     nb += bv * bv;
   }
-  if (na === 0 || nb === 0) return null;
-  return Math.round((dot / Math.sqrt(na * nb)) * 1000) / 1000;
+  const normProduct = na * nb;
+  // 通常値は従来の演算順・丸めを維持。桁あふれ/桁落ちのときだけスケールして計算する。
+  if (Number.isFinite(dot) && Number.isFinite(normProduct) && normProduct > 0) {
+    return Math.round((dot / Math.sqrt(normProduct)) * 1000) / 1000;
+  }
+  let scaleA = 0;
+  let scaleB = 0;
+  for (let i = 0; i < a.length; i++) {
+    const av = Number(a[i]) || 0;
+    const bv = Number(b[i]) || 0;
+    if (!Number.isFinite(av) || !Number.isFinite(bv)) return null;
+    scaleA = Math.max(scaleA, Math.abs(av));
+    scaleB = Math.max(scaleB, Math.abs(bv));
+  }
+  if (!scaleA || !scaleB) return null;
+  dot = 0; na = 0; nb = 0;
+  for (let i = 0; i < a.length; i++) {
+    const av = (Number(a[i]) || 0) / scaleA;
+    const bv = (Number(b[i]) || 0) / scaleB;
+    dot += av * bv; na += av * av; nb += bv * bv;
+  }
+  const similarity = dot / Math.sqrt(na * nb);
+  return Number.isFinite(similarity)
+    ? Math.round(Math.max(-1, Math.min(1, similarity)) * 1000) / 1000 : null;
 }
 
 /**

@@ -5,6 +5,11 @@
 /** 生放送の watch / embed パスに現れる `lv123` / `ch456`（チャンネル枠） */
 const BROADCAST_ID_RE = /\b(lv|ch)\d+/i;
 
+/** @param {string} host */
+function isNicoVideoJpHostname(host) {
+  return host === 'nicovideo.jp' || host.endsWith('.nicovideo.jp');
+}
+
 /**
  * @param {string | null | undefined} url
  * @returns {string | null}
@@ -49,7 +54,7 @@ export function isNicoLiveWatchUrl(url) {
     const hasWatchOrEmbed =
       /\/watch\//.test(u.pathname) || /\/embed\//.test(u.pathname);
     if (isLocalE2EWatchHost(u)) return hasWatchOrEmbed;
-    if (!host.includes('nicovideo.jp')) return false;
+    if (!isNicoVideoJpHostname(host)) return false;
     if (host === 'live.nicovideo.jp' || host === 'sp.live.nicovideo.jp') {
       return hasWatchOrEmbed;
     }
@@ -67,7 +72,7 @@ export function isNicoLiveWatchUrl(url) {
 export function isNicoVideoJpHost(url) {
   try {
     const h = new URL(String(url || '')).hostname.toLowerCase();
-    return h === 'nicovideo.jp' || h.endsWith('.nicovideo.jp');
+    return isNicoVideoJpHostname(h);
   } catch {
     return false;
   }

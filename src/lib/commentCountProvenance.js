@@ -21,9 +21,11 @@
 /** 数値化(取れなければ null)。 */
 function num(v) {
   // v0.1.1727: null/undefined/'' は Number() で 0 になるが「未観測」なので null(0 件と混同しない・§3.6)。
-  if (v == null || v === '') return null;
-  const n = Number(v);
-  return Number.isFinite(n) ? n : null;
+  if (v == null || (typeof v === 'string' && !v.trim())) return null;
+  try {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  } catch { return null; }
 }
 
 /** 日本語整形。 */
@@ -33,8 +35,8 @@ function ja(n) {
 
 /** 経過 ms を「N秒前/N分前」に(取れなければ '')。 */
 function agoLabel(ms) {
-  const m = Number(ms);
-  if (!Number.isFinite(m) || m < 0) return '';
+  const m = num(ms);
+  if (m == null || m < 0) return '';
   const sec = Math.round(m / 1000);
   return sec < 90 ? `${sec}秒前` : `${Math.round(sec / 60)}分前`;
 }
@@ -59,20 +61,21 @@ export function buildCommentCountProvenance(lv) {
   const official = num(o.officialCommentCount);
   if (recorded == null && official == null) return null;
 
-  const ratePct =
+  const rawRatePct =
     recorded != null && official != null && official > 0
       ? Math.round((recorded / official) * 100)
       : null;
+  const ratePct = Number.isFinite(rawRatePct) ? rawRatePct : null;
   const recordedExceedsOfficial = recorded != null && official != null && recorded > official;
   // ★v0.1.1003 誤検知根治: 「本家コメが新鮮か」は公式統計(statistics.comments)が最後に更新された
   //   時刻で測る(officialCommentStatsAgeMs)。これが無い旧経路だけ lastIngestAgoMs(コメント取り込み
   //   時刻)にフォールバック。両者は別クロックで、コメントは毎秒来る(lastIngest=0秒前)が公式統計は
   //   遅延更新で数分古いことがあり、従来は「0秒前=新鮮」と誤認して『遅延では説明できない』要確認を
   //   誤発火していた(実機 lv350859008 102→106% が公式遅延だった疑い)。
-  const officialStatsAge = Number(o.officialCommentStatsAgeMs);
+  const officialStatsAge = num(o.officialCommentStatsAgeMs);
   const officialAgeMs = Number.isFinite(officialStatsAge) && officialStatsAge >= 0
     ? officialStatsAge
-    : Number(o.lastIngestAgoMs);
+    : num(o.lastIngestAgoMs);
   const officialIsFresh = Number.isFinite(officialAgeMs) && officialAgeMs >= 0 && officialAgeMs <= OFFICIAL_FRESH_MS;
 
   // ★v0.1.1008 誤検知根治: 時系列で「記録の過剰増(二重計上)が起きていない」なら、本家が新鮮でも
