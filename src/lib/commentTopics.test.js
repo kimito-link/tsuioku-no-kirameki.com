@@ -332,4 +332,24 @@ describe('横の欄と会場は同じ話題の源を使う', () => {
     expect(panel.sig).toBe(venue.sig);
     expect(panel.sig).toBe(snap.topics.sig);
   });
+
+  it('コメントを追記しながら毎回集計しても、全件を最初から集計した結果と完全に一致する', () => {
+    const stream = [
+      c('歌うまいですね', 'u1', 'アリス'),
+      c('本当に歌うまい', 'u2', 'ボブ'),
+      c('アリスかわいい', 'u3', 'キャロル'),
+      c('アリスありがとう', 'u4', 'デイブ'),
+    ];
+    extractCommentTopics(stream);
+    stream.push(
+      c('懐かしい曲だ', 'u5', 'エレン'),
+      c('懐かしいね', 'u6', 'フランク'),
+      c('神曲すぎる', 'u7', 'グレース'),
+      c('これは神曲', 'u8', 'ヘンリー'),
+    );
+    const incremental = extractCommentTopics(stream);
+    const freshCopy = stream.map((x) => ({ ...x }));
+    const fromScratch = extractCommentTopics(freshCopy);
+    expect(incremental).toEqual(fromScratch);
+  });
 });

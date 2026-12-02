@@ -800,15 +800,18 @@ function makeOrReuseLaneTile(p, i, io, wrapTileEl, reusePool, tileKey, _el) {
       tileEl.dataset.userKey = venueLaneParityKey(p);
     } catch { /* io 未注入等でも描画は止めない */ }
     applyLaneTileStatsAttr(tileEl, p);
+    const img = tileEl.querySelector && tileEl.querySelector('img');
+    if (img) {
+      try {
+        if (!img.getAttribute('decoding')) img.setAttribute('decoding', 'async');
+        img.setAttribute('loading', 'lazy');
+      } catch { /* 属性は必須ではない */ }
+    }
   }
-  try { tileEl.dataset.laneIndex = String(i); } catch { /* 属性が書けなくても描画は続ける */ }
-  const img = tileEl.querySelector && tileEl.querySelector('img');
-  if (img) {
-    try {
-      if (!img.getAttribute('decoding')) img.setAttribute('decoding', 'async');
-      img.setAttribute('loading', 'lazy');
-    } catch { /* 属性は必須ではない */ }
-  }
+  try {
+    const idxStr = String(i);
+    if (tileEl.dataset.laneIndex !== idxStr) tileEl.dataset.laneIndex = idxStr;
+  } catch { /* 属性が書けなくても描画は続ける */ }
   return typeof wrapTileEl === 'function' ? wrapTileEl(tileEl, p, i) : tileEl;
 }
 
@@ -821,12 +824,49 @@ function makeOrReuseLaneTile(p, i, io, wrapTileEl, reusePool, tileKey, _el) {
  * @param {() => void} [onSettled]
  * @param {string} key
  */
+/** @type {WeakMap<HTMLElement, { raf: number, pending: (() => void) | null, inFrame: boolean }>} */
+const _laneFrameGate = new WeakMap();
+
+/**
+ * 連続で来た更新を 1 フレームに 1 回へまとめる（そのフレームの初回は即実行し、2回目以降を次フレームへ束ねる）。
+ * @param {HTMLElement} el
+ * @param {() => void} fn
+ */
+function runOrCoalesceLanePaint(el, fn) {
+  const win = el && el.ownerDocument && el.ownerDocument.defaultView;
+  const rAF = win && typeof win.requestAnimationFrame === 'function' ? win.requestAnimationFrame.bind(win) : null;
+  if (!rAF) { fn(); return; }
+  let gate = _laneFrameGate.get(el);
+  if (!gate) {
+    gate = { raf: 0, pending: null, inFrame: false };
+    _laneFrameGate.set(el, gate);
+  }
+  if (gate.inFrame) {
+    gate.pending = fn;
+    return;
+  }
+  gate.inFrame = true;
+  gate.pending = null;
+  fn();
+  gate.raf = rAF(() => {
+    const g = _laneFrameGate.get(el);
+    if (!g) return;
+    g.raf = 0;
+    g.inFrame = false;
+    const next = g.pending;
+    g.pending = null;
+    if (next) next();
+  });
+}
+
 function fillLaneTierVirtual(el, items, io, wrapTileEl, onSettled, key, tileKeys) {
   const compactIo = withCompactLaneAvatars(io);
   const keys = Array.isArray(tileKeys) && tileKeys.length === items.length ? tileKeys : items.map(storyLaneTileKey);
 
+  let lastGeo = null;
   const paint = () => {
     const geo = measureVirtualLaneGeometry(el) || fallbackVirtualLaneGeometry(el);
+    lastGeo = geo;
     const metrics = gridMetrics(items.length, geo.width, { rowH: geo.rowH });
     const scrollTop = geo.scrollParent ? laneScrollOffset(el, geo.scrollParent) : geo.scrollTop;
     const range = visibleRange({
@@ -847,6 +887,42 @@ function fillLaneTierVirtual(el, items, io, wrapTileEl, onSettled, key, tileKeys
       }
       markLaneItemCount(el, items.length);
       return;
+    }
+    // 末尾に人が増えただけで見えている窓の顔ぶれが全く同じなら、DOM 並べ替えとタイル再構成を丸ごと省く
+    const prevNodesCheck = _laneTileNodes.get(el);
+    const prevKeysCheck = _laneTierTileKeys.get(el);
+    const visLen = range.endIndex - range.startIndex;
+    if (
+      el.firstChild &&
+      prevNodesCheck &&
+      prevKeysCheck &&
+      prevNodesCheck.length === visLen &&
+      prevKeysCheck.length === visLen
+    ) {
+      let sameSlice = true;
+      for (let j = 0; j < visLen; j += 1) {
+        if (prevKeysCheck[j] !== keys[range.startIndex + j] || !isReusableLaneTile(prevNodesCheck[j], el)) {
+          sameSlice = false;
+          break;
+        }
+      }
+      if (sameSlice) {
+        for (let j = 0; j < visLen; j += 1) {
+          const idx = range.startIndex + j;
+          const node = prevNodesCheck[j];
+          if (node) {
+            applyLaneTileStatsAttr(node, items[idx]);
+            try {
+              const idxStr = String(idx);
+              if (node.dataset.laneIndex !== idxStr) node.dataset.laneIndex = idxStr;
+            } catch { /* ignore */ }
+          }
+        }
+        applyLaneWindowPadding(el, range.padTop, range.padBottom);
+        markLaneItemCount(el, items.length);
+        if (curVirtual) curVirtual.paintSig = paintSig;
+        return;
+      }
     }
     /** @type {Map<string, HTMLElement[]> | null} */
     let reusePool = null;
@@ -888,8 +964,8 @@ function fillLaneTierVirtual(el, items, io, wrapTileEl, onSettled, key, tileKeys
   };
 
   const prev = _laneVirtual.get(el);
-  paint();
-  const bindGeo = measureVirtualLaneGeometry(el) || fallbackVirtualLaneGeometry(el);
+  runOrCoalesceLanePaint(el, paint);
+  const bindGeo = lastGeo || measureVirtualLaneGeometry(el) || fallbackVirtualLaneGeometry(el);
   const scrollParent = bindGeo.scrollParent;
   if (prev && prev.scrollParent === scrollParent && typeof prev.unbind === 'function') {
     prev.paint = paint;
