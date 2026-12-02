@@ -897,71 +897,68 @@ describe('fillLaneTier — 1人変わっても、同じ見た目の人のタイ�
   });
 });
 
-describe('大きな段を分けて足す(v0.1.2008)', () => {
+describe('大きな段は窓の分だけ描く(v0.1.2320)', () => {
   const many = (n, prefix = 'u') => Array.from({ length: n }, (_, i) => cell(`${prefix}${100000 + i}`, `https://cdn/${prefix}${i}.jpg`, `人${i}`));
   const keysOf = (el) => Array.from(el.children).map((c) => c.dataset.userKey);
   const flush = async () => { for (let i = 0; i < 40; i += 1) await new Promise((r) => setTimeout(r, 0)); };
 
-  it('1,000人の段は1回で全部作らず、足し終えると1回で作ったときと同じ並びになる', async () => {
+  it('1,000人の段は全員を DOM に置かず、名簿の人数は段に残る', async () => {
     const els = makeEls();
     document.body.appendChild(els.laneLink);
     const items = many(1000);
     let settled = 0;
     paintStoryUserLaneDomFilled(els, FACES, { link: items, gift: [], ad: [], konta: [], tanu: [] }, 1000, IO, { onTiersSettled: () => { settled += 1; } });
     expect(els.laneLink.children.length).toBeGreaterThan(0);
-    expect(els.laneLink.children.length).toBeLessThan(1000);
-    expect(settled).toBe(0);
+    expect(els.laneLink.children.length).toBeLessThan(400);
+    expect(els.laneLink.getAttribute('data-lane-count')).toBe('1000');
     await flush();
-    expect(els.laneLink.children.length).toBe(1000);
-    expect(settled).toBe(1);
-    // 1回で作ったとき(小さく分けない会場と同じ作り方)と同じ並び
+    expect(els.laneLink.children.length).toBeLessThan(400);
+    expect(els.laneLink.getAttribute('data-lane-count')).toBe('1000');
+    expect(settled).toBeGreaterThanOrEqual(1);
     const ref = makeEls();
     paintStoryUserLaneDomFilled(ref, FACES, { link: items, gift: [], ad: [], konta: [], tanu: [] }, 1000, IO, { wrapTileEl: (t) => t });
     expect(keysOf(els.laneLink)).toEqual(keysOf(ref.laneLink));
     els.laneLink.remove();
   });
 
-  it('既に出ているマスは外さず、新しい人だけを分けて足す', async () => {
+  it('人数が増えても DOM は窓のままで、名簿の人数だけが増える', async () => {
     const els = makeEls();
     document.body.appendChild(els.laneLink);
     const base = many(700);
     paintStoryUserLaneDomFilled(els, FACES, { link: base, gift: [], ad: [], konta: [], tanu: [] }, 700, IO, {});
     await flush();
-    expect(els.laneLink.children.length).toBe(700);
-    const firstNode = els.laneLink.children[0];
+    expect(els.laneLink.children.length).toBeLessThan(400);
+    expect(els.laneLink.getAttribute('data-lane-count')).toBe('700');
     const next = [...many(400, 'n'), ...base];
     paintStoryUserLaneDomFilled(els, FACES, { link: next, gift: [], ad: [], konta: [], tanu: [] }, 1100, IO, {});
-    // 途中でも、前から出ていた 700人は残っている
-    expect(els.laneLink.children.length).toBeGreaterThanOrEqual(700);
-    expect(firstNode.isConnected).toBe(true);
     await flush();
-    expect(els.laneLink.children.length).toBe(1100);
-    expect(els.laneLink.children[400]).toBe(firstNode); // 前から居た人は、新しい 400人のうしろの同じ並びに居る
+    expect(els.laneLink.children.length).toBeLessThan(400);
+    expect(els.laneLink.getAttribute('data-lane-count')).toBe('1100');
     els.laneLink.remove();
   });
 
-  it('足している途中で別の並びが来たら、古い続きは足さない', async () => {
+  it('描いている途中で別の並びが来たら、新しい名簿の人数になる', async () => {
     const els = makeEls();
     document.body.appendChild(els.laneLink);
     paintStoryUserLaneDomFilled(els, FACES, { link: many(1000, 'a'), gift: [], ad: [], konta: [], tanu: [] }, 1000, IO, {});
     const b = many(650, 'b');
     paintStoryUserLaneDomFilled(els, FACES, { link: b, gift: [], ad: [], konta: [], tanu: [] }, 650, IO, {});
     await flush();
-    expect(els.laneLink.children.length).toBe(650);
+    expect(els.laneLink.children.length).toBeLessThan(400);
+    expect(els.laneLink.getAttribute('data-lane-count')).toBe('650');
+    expect(keysOf(els.laneLink).every((k) => String(k).startsWith('u:b'))).toBe(true);
     els.laneLink.remove();
   });
 
-  it('ふつうの大きさの段は今までどおり1回で作る', () => {
+  it('ふつうの大きさの段でも、下限以上なら窓の分だけ描く', () => {
     const els = makeEls();
     paintStoryUserLaneDomFilled(els, FACES, { link: many(500), gift: [], ad: [], konta: [], tanu: [] }, 500, IO, {});
-    expect(els.laneLink.children.length).toBe(500);
+    expect(els.laneLink.children.length).toBeGreaterThan(0);
+    expect(els.laneLink.children.length).toBeLessThan(400);
+    expect(els.laneLink.getAttribute('data-lane-count')).toBe('500');
   });
 });
 
-/**
- * v0.1.2226 LANE_TILE_WRITE_MEMO: 描かない経路(sig-same)は描き直しのたびに全タイルへ来る。
- *   元の値(stats 3つ・pulse 4つ)が前回書いたときと同じタイルは、属性を読むことも整形もしない。戻すと失敗する。
- */
 describe('タイル stats/pulse — 同じ値のタイルは読みも書きもしない(v0.1.2226)', () => {
   const withSP = (c, stats, pulse) => ({ ...c, stats, pulse });
   const S = { commentCount: 12, giftPt: 1200, adPt: null };

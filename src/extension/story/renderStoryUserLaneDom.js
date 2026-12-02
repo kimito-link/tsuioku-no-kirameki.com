@@ -23,6 +23,24 @@ import { buildStoryUserLaneStackAriaLabel } from '../../lib/supportVisualStoryCo
 import { buildPersonTileEl } from '../../lib/personTileDom.js';
 import { createViewportGate } from '../../lib/avatarPartsComposer.js';
 import { judgeLaneWindow } from '../../lib/laneWindowVerdict.js';
+import {
+  VIRTUAL_FACE_MIN_TILES,
+  visibleRange,
+  gridMetrics,
+  laneItemsLookLikeVenue,
+} from '../../lib/virtualFaceGrid.js';
+import {
+  measureVirtualLaneGeometry,
+  fallbackVirtualLaneGeometry,
+  applyLaneWindowPadding,
+  clearLaneWindowPadding,
+  markLaneItemCount,
+  clearLaneItemCount,
+  bindVirtualLaneListeners,
+  laneScrollOffset,
+  laneElLooksLikeVenue,
+} from './virtualFaceLaneDom.js';
+import { compactLaneAvatarUrl } from '../../lib/compactLaneAvatarUrl.js';
 // v0.1.1113 実DOM census(Tri-Parity): タイルへ照合キーを恒久刻印するための純関数(葉lib同士=循環なし)。
 import { venueLaneParityKey } from '../../lib/venueLaneParity.js';
 // 2026-07-20 診断先行(①POP「クリック不能な手カーソル」実害確定): タイル実体(span)なのに
@@ -579,7 +597,7 @@ export function resetStoryUserLaneDom(els) {
   for (const laneEl of [laneLink, laneGift, laneAd, laneKonta, laneTanu]) {
     // ★中身LOD: DOM を消す前に観測を解く(IO がターゲット参照を握る=リーク防止)。
     if (laneEl) forgetLaneContentLod(laneEl);
-    if (laneEl) { laneEl.innerHTML = ''; _laneTierLastKey.delete(laneEl); _laneTileNodes.delete(laneEl); _laneTierTileKeys.delete(laneEl); }
+    if (laneEl) { destroyVirtualFaceLane(laneEl); laneEl.innerHTML = ''; _laneTierLastKey.delete(laneEl); _laneTileNodes.delete(laneEl); _laneTierTileKeys.delete(laneEl); }
   }
   laneLink.hidden = true;
   laneGift.hidden = true;
@@ -656,6 +674,243 @@ try { /** @type {any} */ (globalThis).__laneFarImageDiag = { pending: () => _lan
  * @param {any} io
  * @returns {any} deferFarImages と whenNearViewport を足した io(元の io は書き換えない)
  */
+
+/** @type {WeakMap<HTMLElement, { unbind?: () => void, paint: () => void, scrollParent?: Element | null }>} */
+const _laneVirtual = new WeakMap();
+
+/**
+ * @param {import('../../lib/personTileDom.js').PersonTileIo} io
+ * @returns {import('../../lib/personTileDom.js').PersonTileIo}
+ */
+function withCompactLaneAvatars(io) {
+  if (!io) return io;
+  const guard = io.storyAvatarLoadGuard;
+  if (!guard || typeof guard.pickDisplaySrc !== 'function') return io;
+  return {
+    ...io,
+    storyAvatarLoadGuard: {
+      ...guard,
+      pickDisplaySrc: (/** @type {string} */ s) => guard.pickDisplaySrc(compactLaneAvatarUrl(s)),
+    },
+  };
+}
+
+/** @param {HTMLElement | null | undefined} el */
+function destroyVirtualFaceLane(el) {
+  if (!el) return;
+  const wait = typeof _laneVirtualWait !== 'undefined' ? _laneVirtualWait.get(el) : null;
+  if (wait && typeof wait.unbind === 'function') {
+    try { wait.unbind(); } catch { /* 解除失敗は握る */ }
+    _laneVirtualWait.delete(el);
+  }
+  const st = _laneVirtual.get(el);
+  if (!st) return;
+  if (typeof st.unbind === 'function') {
+    try { st.unbind(); } catch { /* 解除失敗は握る */ }
+  }
+  _laneVirtual.delete(el);
+  clearLaneWindowPadding(el);
+  clearLaneItemCount(el);
+}
+
+/**
+ * CSS 窓を付けたあとなど、スクロール枠が変わったときに見える行を測り直す。
+ * @param {HTMLElement | null | undefined} el
+ */
+export function refreshVirtualFaceLane(el) {
+  const st = el ? _laneVirtual.get(el) : null;
+  if (st && typeof st.paint === 'function') st.paint();
+}
+
+/** @type {WeakMap<HTMLElement, { unbind: () => void, items: any[], io: any, wrapTileEl?: any, onSettled?: any }>} */
+const _laneVirtualWait = new WeakMap();
+
+/**
+ * 最初の描画で幅が 0（折りたたみの中など）でも、測れるようになったら窓描画へ切り替える。
+ * @param {HTMLElement} el
+ * @param {any[]} items
+ * @param {import('../../lib/personTileDom.js').PersonTileIo} io
+ * @param {(tileEl: HTMLElement, item: unknown, index: number) => HTMLElement} [wrapTileEl]
+ * @param {() => void} [onSettled]
+ */
+function scheduleVirtualFaceLaneWhenMeasurable(el, items, io, wrapTileEl, onSettled) {
+  if (!el || _laneVirtual.get(el)) return;
+  const prev = _laneVirtualWait.get(el);
+  if (prev && typeof prev.unbind === 'function') {
+    // 最新の items に付け替える
+    prev.items = items;
+    prev.io = io;
+    prev.wrapTileEl = wrapTileEl;
+    prev.onSettled = onSettled;
+    return;
+  }
+  const host = (typeof el.closest === 'function' && el.closest('.nl-main')) || el;
+  /** @type {{ unbind: () => void, items: any[], io: any, wrapTileEl?: any, onSettled?: any }} */
+  const st = { unbind: () => {}, items, io, wrapTileEl, onSettled };
+  st.unbind = bindVirtualLaneListeners(host, el, () => {
+    if (!el.isConnected) return;
+    const cur = _laneVirtualWait.get(el);
+    if (_laneVirtual.get(el)) {
+      if (cur && cur.unbind) { try { cur.unbind(); } catch { /* */ } }
+      _laneVirtualWait.delete(el);
+      return;
+    }
+    if (measureVirtualLaneGeometry(el) && cur) {
+      if (cur.unbind) { try { cur.unbind(); } catch { /* */ } }
+      _laneVirtualWait.delete(el);
+      fillLaneTierVirtual(el, cur.items, cur.io, cur.wrapTileEl, cur.onSettled, storyLaneTierBodyKey(cur.items));
+    }
+  });
+  _laneVirtualWait.set(el, st);
+}
+
+/**
+ * @param {any} p
+ * @param {number} i
+ * @param {import('../../lib/personTileDom.js').PersonTileIo} io
+ * @param {(tileEl: HTMLElement, item: unknown, index: number) => HTMLElement} [wrapTileEl]
+ * @param {Map<string, HTMLElement[]> | null} reusePool
+ * @param {string} tileKey
+ * @param {HTMLElement} el
+ * @returns {HTMLElement}
+ */
+function makeOrReuseLaneTile(p, i, io, wrapTileEl, reusePool, tileKey, _el) {
+  const reuseList = reusePool ? reusePool.get(tileKey) : undefined;
+  const reused = reuseList && reuseList.length ? reuseList.shift() : null;
+  /** @type {HTMLElement} */
+  let tileEl;
+  if (reused) {
+    applyLaneTileStatsAttr(reused, p);
+    tileEl = reused;
+  } else {
+    tileEl = buildPersonTileEl(p, io);
+    try {
+      observeStoryUserLaneClickAffordance(_clickAffordanceParity, { tileEl, title: p && p.title });
+    } catch { /* 計器失敗は描画を止めない */ }
+    try {
+      observeVenueYukkuriNamedTile(_yukkuriNamedCensus, {
+        uid: p && p.entry && p.entry.userId,
+        rawName: p && p.title,
+        displaySrc: p && p.displaySrc
+      });
+    } catch { /* 計器失敗は描画を止めない */ }
+    try {
+      tileEl.dataset.thumb = io.isHttpOrHttpsUrl(String((p && p.displaySrc) || '')) ? '1' : '0';
+      tileEl.dataset.userKey = venueLaneParityKey(p);
+    } catch { /* io 未注入等でも描画は止めない */ }
+    applyLaneTileStatsAttr(tileEl, p);
+  }
+  try { tileEl.dataset.laneIndex = String(i); } catch { /* 属性が書けなくても描画は続ける */ }
+  const img = tileEl.querySelector && tileEl.querySelector('img');
+  if (img) {
+    try {
+      if (!img.getAttribute('decoding')) img.setAttribute('decoding', 'async');
+      img.setAttribute('loading', 'lazy');
+    } catch { /* 属性は必須ではない */ }
+  }
+  return typeof wrapTileEl === 'function' ? wrapTileEl(tileEl, p, i) : tileEl;
+}
+
+/**
+ * 見える行だけを段に置く。名簿は items に全員残る。
+ * @param {HTMLElement} el
+ * @param {any[]} items
+ * @param {import('../../lib/personTileDom.js').PersonTileIo} io
+ * @param {(tileEl: HTMLElement, item: unknown, index: number) => HTMLElement} [wrapTileEl]
+ * @param {() => void} [onSettled]
+ * @param {string} key
+ */
+function fillLaneTierVirtual(el, items, io, wrapTileEl, onSettled, key, tileKeys) {
+  const compactIo = withCompactLaneAvatars(io);
+  const keys = Array.isArray(tileKeys) && tileKeys.length === items.length ? tileKeys : items.map(storyLaneTileKey);
+
+  const paint = () => {
+    const geo = measureVirtualLaneGeometry(el) || fallbackVirtualLaneGeometry(el);
+    const metrics = gridMetrics(items.length, geo.width, { rowH: geo.rowH });
+    const scrollTop = geo.scrollParent ? laneScrollOffset(el, geo.scrollParent) : geo.scrollTop;
+    const range = visibleRange({
+      scrollTop,
+      viewHeight: geo.viewHeight,
+      itemCount: items.length,
+      cols: metrics.cols,
+      rowH: geo.rowH,
+    });
+    const paintSig = `${items.length}|${geo.width}|${geo.rowH}|${range.startIndex}|${range.endIndex}|${range.padTop}|${range.padBottom}`;
+    const curVirtual = _laneVirtual.get(el);
+    if (curVirtual && curVirtual.paintSig === paintSig && el.firstChild) {
+      const nodes = _laneTileNodes.get(el) || [];
+      for (let i = 0; i < nodes.length; i += 1) {
+        const node = nodes[i];
+        const idx = node && node.dataset ? Number(node.dataset.laneIndex) : NaN;
+        if (Number.isInteger(idx) && idx >= 0 && idx < items.length) applyLaneTileStatsAttr(node, items[idx]);
+      }
+      markLaneItemCount(el, items.length);
+      return;
+    }
+    /** @type {Map<string, HTMLElement[]> | null} */
+    let reusePool = null;
+    {
+      const prevNodes = _laneTileNodes.get(el);
+      const prevKeys = _laneTierTileKeys.get(el);
+      if (prevNodes && prevKeys && prevNodes.length === prevKeys.length) {
+        reusePool = new Map();
+        for (let j = 0; j < prevNodes.length; j += 1) {
+          const n = prevNodes[j];
+          if (!isReusableLaneTile(n, el)) continue;
+          const list = reusePool.get(prevKeys[j]);
+          if (list) list.push(n);
+          else reusePool.set(prevKeys[j], [n]);
+        }
+      }
+    }
+    /** @type {Node[]} */
+    const order = [];
+    /** @type {Array<HTMLElement|null>} */
+    const tileNodes = [];
+    /** @type {string[]} */
+    const visibleKeys = [];
+    for (let i = range.startIndex; i < range.endIndex; i += 1) {
+      const p = items[i];
+      const tileEl = makeOrReuseLaneTile(p, i, compactIo, wrapTileEl, reusePool, keys[i], el);
+      order.push(tileEl);
+      tileNodes.push(/** @type {HTMLElement} */ (tileEl));
+      visibleKeys.push(keys[i]);
+    }
+    applyLaneWindowPadding(el, range.padTop, range.padBottom);
+    markLaneItemCount(el, items.length);
+    reconcileLaneChildren(el, order);
+    el.hidden = false;
+    _laneTileNodes.set(el, tileNodes);
+    _laneTierTileKeys.set(el, visibleKeys);
+    const after = _laneVirtual.get(el);
+    if (after) after.paintSig = paintSig;
+  };
+
+  const prev = _laneVirtual.get(el);
+  paint();
+  const bindGeo = measureVirtualLaneGeometry(el) || fallbackVirtualLaneGeometry(el);
+  const scrollParent = bindGeo.scrollParent;
+  if (prev && prev.scrollParent === scrollParent && typeof prev.unbind === 'function') {
+    prev.paint = paint;
+    _laneVirtual.set(el, prev);
+  } else {
+    if (prev && typeof prev.unbind === 'function') {
+      try { prev.unbind(); } catch { /* 解除失敗は握る */ }
+    }
+    const unbind = bindVirtualLaneListeners(scrollParent, el, () => {
+      const cur = _laneVirtual.get(el);
+      if (cur && typeof cur.paint === 'function') cur.paint();
+    });
+    _laneVirtual.set(el, { paint, unbind, scrollParent });
+  }
+  _laneTierLastKey.set(el, key);
+  if (typeof onSettled === 'function') {
+    try { onSettled(); } catch { /* 知らせの失敗で描画を止めない */ }
+  }
+  const laneName = laneNameOfEl(el);
+  _laneTierRepaintCount[laneName] = (_laneTierRepaintCount[laneName] || 0) + 1;
+}
+
 function laneFarImageIo(io) {
   if (!io || typeof io !== 'object') return io;
   return { ...io, deferFarImages: true, whenNearViewport: (/** @type {any} */ img) => _laneFarImageGate.whenNear(img) };
@@ -689,6 +944,8 @@ function fillLaneTier(el, items, io, wrapTileEl, onSettled, carry) {
   if (!items.length) {
     // 空段は毎回同じ結末(key='')。既に空(前回も空)なら DOM を触らない=無駄な再描画/巻き添えを避ける。
     if (_laneTierLastKey.get(el) === '' && !el.firstChild) { el.hidden = true; return; }
+    destroyVirtualFaceLane(el);
+    clearLaneItemCount(el);
     el.innerHTML = '';
     el.hidden = true;
     _laneTierLastKey.set(el, '');
@@ -697,10 +954,39 @@ function fillLaneTier(el, items, io, wrapTileEl, onSettled, carry) {
     return;
   }
   // ★diff-skip: 前回と同一 items(見た目の body key 一致)なら DOM を一切触らない=img 温存で churn 消滅。
-  const key = carry ? carry.key : storyLaneTierBodyKey(items);
+  const tileKeys = carry ? carry.tileKeys : items.map(storyLaneTileKey);
+  const key = carry ? carry.key : tileKeys.join('');
+  // 会場（席に包む・wrap がある段）は仮想化しない。視聴ページのコメント欄スクロールに巻き込まれない。
+  // wrapTileEl だけでは会場と見なさない。横の欄は画像の遅延読みのためだけに包みを渡す。
+  // 会場は席番号（-1 も含む）か、会場の段の器の中にあるときだけ仮想化しない。
+  const allowVirtual = !laneItemsLookLikeVenue(items)
+    && !laneElLooksLikeVenue(el)
+    && items.length >= VIRTUAL_FACE_MIN_TILES;
+  if (allowVirtual) {
+    if (_laneTierLastKey.get(el) === key && _laneVirtual.get(el) && el.firstChild) {
+      el.hidden = false;
+      // 件数一致の in-place は仮想化では使わない（DOM は見える行だけ）。見えるマスの stats だけ追従。
+      const nodes = _laneTileNodes.get(el) || [];
+      for (let i = 0; i < nodes.length; i += 1) {
+        const node = nodes[i];
+        const idx = node && node.dataset ? Number(node.dataset.laneIndex) : NaN;
+        if (Number.isInteger(idx) && idx >= 0 && idx < items.length) applyLaneTileStatsAttr(node, items[idx]);
+      }
+      markLaneItemCount(el, items.length);
+      return;
+    }
+    fillLaneTierVirtual(el, items, io, wrapTileEl, onSettled, key, tileKeys);
+    // 仮の寸法で描いたときは、測れるようになったら聞き取りを付け直す
+    if (el.isConnected && !measureVirtualLaneGeometry(el)) {
+      scheduleVirtualFaceLaneWhenMeasurable(el, items, io, wrapTileEl, onSettled);
+    }
+    return;
+  }
+  if (_laneVirtual.get(el)) destroyVirtualFaceLane(el);
   if (_laneTierLastKey.get(el) === key && el.firstChild) {
     el.hidden = false; // 温存(再描画しない)。hidden だけ念のため確実に外す(レイアウトは不変)。
     syncLaneTierStatsInPlace(el, items); // v0.1.1562: 貼り替えずに stats(data-stats)だけ追従させる
+    markLaneItemCount(el, items.length);
     return;
   }
   // ★中身LOD: 段を貼り替える前に前回の観測を解く(IO がターゲット参照を握る=リーク防止)。
@@ -728,7 +1014,7 @@ function fillLaneTier(el, items, io, wrapTileEl, onSettled, carry) {
   //   会場の描き直しが止まらなかった(2026-11-25 箱の実測: GPU 切りで拡張だけで CPU 約1.2コア・lane の付け直し 1,200回/8秒)。
   //   会場のタイルは席(段の直下の包み)の中に居るので、「段の直下か、段の直下の包みの中」に居るタイルだけを使い回す。
   //   包み直し(wrapTileEl)は毎回呼ぶ=席の持ち主・並びの決まりは今までどおり。
-  const tileKeys = carry ? carry.tileKeys : items.map(storyLaneTileKey);
+  // tileKeys は上で1回だけ作る（仮想化と同じ名簿の鍵を使い回す）。
   /** @type {Map<string, HTMLElement[]> | null} */
   let reusePool = null;
   {
@@ -839,6 +1125,7 @@ function fillLaneTier(el, items, io, wrapTileEl, onSettled, carry) {
   //   Kick 2万4千行・りんく段 3,700人で、描き直しのたびに全員分が外れて付き直り、21秒で 11,167個の付け直しになっていた
   //   (PC 実測・MutationObserver)。使い回したタイルは同じ場所にあれば触らない。最後の DOM の並びは前と同じ。
   reconcileLaneChildren(el, order);
+  markLaneItemCount(el, items.length);
   el.hidden = false;
   _laneTileNodes.set(el, tileNodes);
   _laneTierTileKeys.set(el, tileKeys);
@@ -930,6 +1217,12 @@ export function paintStoryUserLaneDomFilled(
    *   ★会場(wrapTileEl あり)は対象外。会場は元々スクロールする器を持っている。
    */
   applyStoryUserLaneWindow(laneTanu, buckets.tanu.length, wrapTileEl);
+  // 窓 class を付けたあと、たぬ姉段のスクロール枠が段自身になることがあるので測り直す
+  refreshVirtualFaceLane(laneTanu);
+  refreshVirtualFaceLane(laneLink);
+  refreshVirtualFaceLane(laneGift);
+  if (laneAd) refreshVirtualFaceLane(laneAd);
+  refreshVirtualFaceLane(laneKonta);
 
   // 空段ノートは lane el 直付け(:188-198)のため、非表示は必ずこの関数の show=false 経由で
   //   【能動的に除去】する(guide 要素の null 化では消えない=設計正本の地雷#5)。
@@ -1091,7 +1384,7 @@ export function paintStoryUserLaneDomEmptyGuides(els, faces, opts) {
   for (const laneEl of [laneLink, laneGift, laneAd, laneKonta, laneTanu]) {
     // ★中身LOD: DOM を消す前に観測を解く(IO がターゲット参照を握る=リーク防止)。
     if (laneEl) forgetLaneContentLod(laneEl);
-    if (laneEl) { laneEl.innerHTML = ''; _laneTierLastKey.delete(laneEl); _laneTileNodes.delete(laneEl); _laneTierTileKeys.delete(laneEl); }
+    if (laneEl) { destroyVirtualFaceLane(laneEl); laneEl.innerHTML = ''; _laneTierLastKey.delete(laneEl); _laneTileNodes.delete(laneEl); _laneTierTileKeys.delete(laneEl); }
   }
   laneLink.hidden = true;
   laneGift.hidden = true;

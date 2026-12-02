@@ -11,6 +11,10 @@
  *   全部の行は、ライブのコメントと同じ記録の箱に、動画ごとの鍵 `vc:<マーケHTML を開く ID>` で控える。
  *   ライブの記録の鍵(YouTube の動画 ID・tw: などの印)と混ざらない。ライブの読み口はこの鍵を読まない。
  *   控え全体で 20,000 件(約 8MB)まで。超えたら、いちばん前に控えた動画から消して 18,000 件まで戻す(いま書いた動画は最後)。
+ *
+ * v0.1.2320: カードの behavior.rows も、人数ぶん全部(本文つき)を chrome.storage に書かない。
+ *   カードには件数(記録 = readComments)・見出し・先頭 80 人(本文なし)だけを残す。名簿と本文の正本は控え(この記録の箱)。
+ *   横の欄を描くとき、控えを読んで人数を戻す。詳細の本文も控えから足す。決まりの実装は videoWatchCardStorage.js。
  */
 
 import { computePseudoLvForVideoId, isYtPseudoLvShape } from '../youtube/ytPseudoLv.js';
@@ -41,6 +45,19 @@ export function videoArchiveKeyForYoutubeVideo(videoId) {
   const vid = String(videoId || '').trim();
   if (!/^[A-Za-z0-9_-]{11}$/.test(vid)) return '';
   return videoArchiveKey(computePseudoLvForVideoId(vid));
+}
+
+/**
+ * 保存したカード(と包み)から控えの鍵を探す。マーケHTML の ID が取れればそれ、YouTube なら動画 ID から。
+ * @param {any} card
+ * @param {any} [wrap]
+ */
+export function videoWatchCardArchiveKey(card, wrap) {
+  const mid = videoCardMarketingId(wrap || (card ? { card, host: card.platform } : null));
+  const fromMid = mid ? videoArchiveKey(mid) : '';
+  if (fromMid) return fromMid;
+  const vid = String((card && card.videoId) || (wrap && wrap.videoId) || '').trim();
+  return vid ? videoArchiveKeyForYoutubeVideo(vid) : '';
 }
 
 /** @param {unknown} key */
