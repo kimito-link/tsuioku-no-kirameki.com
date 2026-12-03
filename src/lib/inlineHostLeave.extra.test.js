@@ -123,9 +123,30 @@ describe('createInlineHostLeaveClock / due - 異常な now', () => {
     expect(clock.due('😀')).toBe(false);
   });
 
-  // 実装は if (!since) since = now のまま。全角や絵文字は truthy なので since に残り、
-  // Number(since) が NaN のため、その後の数値 now でも hide にならない。実装は変えない。
-  it.todo('due の最初の now が全角数字や絵文字だと、その後の正常な時刻でも hide にならない');
+  it('最初の now が全角数字や絵文字でも、その後の正常な時刻で due になる', () => {
+    for (const invalid of ['１０００', '😀']) {
+      const { clock } = makeClock({ waitMs: 100 });
+      expect(clock.due(invalid)).toBe(false);
+      expect(clock.due(1000)).toBe(false);
+      expect(clock.due(1099)).toBe(false);
+      expect(clock.due(1100)).toBe(true);
+    }
+  });
+
+  it.each([NaN, Infinity, -Infinity, 'abc', 'Infinity', 'NaN', {}, [], true, Symbol('clock'), 1000n])(
+    '不正な now=%s は開始前も開始後も無視する', (invalid) => {
+      const { clock, deps } = makeClock({ waitMs: 100 });
+      expect(clock.due(invalid)).toBe(false);
+      expect(clock.due(1000)).toBe(false);
+      expect(clock.due(invalid)).toBe(false);
+      expect(clock.due(1099)).toBe(false);
+      expect(clock.due(1100)).toBe(true);
+      expect(clock.due(invalid)).toBe(false);
+      expect(clock.due(1101)).toBe(true);
+      expect(deps.hide).not.toHaveBeenCalled();
+      expect(deps.onFirstCommit).not.toHaveBeenCalled();
+    },
+  );
 
   it('now=Infinity では now が有限でないため false', () => {
     const { clock } = makeClock({ waitMs: 0 });
