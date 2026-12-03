@@ -52,6 +52,18 @@ describe('parseYtCommentNextPage(2026-11-30 実測の形)', () => {
     expect(p.nextToken).toBe('');
   });
 
+  it('v0.1.2359 ショート: パネルの targetId でもコメントとして読む(失敗にして 0 件で止めない)', () => {
+    const page = structuredClone(YT_NEXT_FIRST);
+    for (const ep of page.onResponseReceivedEndpoints) {
+      const cmd = ep.reloadContinuationItemsCommand || ep.appendContinuationItemsAction;
+      if (cmd) cmd.targetId = 'shorts-engagement-panel-comments-section';
+    }
+    const p = parseYtCommentNextPage(page, { nowMs: NOW });
+    expect(p.isComments).toBe(true);
+    expect(p.comments.length).toBeGreaterThan(0);
+    expect(p.nextToken).toBe('TOKEN-PAGE-2');
+  });
+
   it('最後のページは続きのトークンが空', () => {
     const p = parseYtCommentNextPage(YT_NEXT_LAST, { nowMs: NOW });
     expect(p.isComments).toBe(true);
@@ -231,6 +243,62 @@ describe('createYtCommentFeedPage(ページの世界・続きを読む)', () => 
     expect(ytFirstCommentContinuationFromInitialData(shorts)).toEqual({ token: 'SHORTS-FIRST-TOKEN', api: 'browse' });
   });
 
+  it('v0.1.2359 ショート: /next と /browse の両方があるときは、ページ送りのある /next を使う', async () => {
+    const both = {
+      engagementPanels: [{ engagementPanelSectionListRenderer: { content: { sectionListRenderer: { contents: [
+        { itemSectionRenderer: {
+          sectionIdentifier: 'comment-item-section',
+          targetId: 'shorts-engagement-panel-comments-section',
+          contents: [{ continuationItemRenderer: { continuationEndpoint: {
+            commandMetadata: { webCommandMetadata: { apiUrl: '/youtubei/v1/browse' } },
+            continuationCommand: { token: 'SHORTS-BROWSE-TOKEN' },
+          } } }],
+        } },
+        { itemSectionRenderer: {
+          sectionIdentifier: 'comment-item-section',
+          targetId: 'comments-section',
+          contents: [{ continuationItemRenderer: { continuationEndpoint: {
+            commandMetadata: { webCommandMetadata: { apiUrl: '/youtubei/v1/next' } },
+            continuationCommand: { token: 'SHORTS-NEXT-TOKEN' },
+          } } }],
+        } },
+      ] } } } }],
+    };
+    const { feed, calls, flush } = rig([YT_NEXT_APPEND], { getInitialData: () => both });
+    feed.onSignal(`more:${VID}`);
+    await flush();
+    expect(calls[0].url).toBe('/youtubei/v1/next?prettyPrint=false');
+    expect(JSON.parse(calls[0].init.body).continuation).toBe('SHORTS-NEXT-TOKEN');
+    expect(feed.snapshot().error).toBe('');
+    expect(feed.snapshot().loaded).toBeGreaterThan(0);
+  });
+
+  it('v0.1.2359 ショート: パネル応答を自分で読んでも失敗にしない', async () => {
+    const page = structuredClone(YT_NEXT_FIRST);
+    for (const ep of page.onResponseReceivedEndpoints) {
+      const cmd = ep.reloadContinuationItemsCommand || ep.appendContinuationItemsAction;
+      if (cmd) cmd.targetId = 'shorts-engagement-panel-comments-section';
+    }
+    const panelOnly = {
+      engagementPanels: [{ engagementPanelSectionListRenderer: { content: { sectionListRenderer: { contents: [{ itemSectionRenderer: {
+        sectionIdentifier: 'comment-item-section',
+        targetId: 'shorts-engagement-panel-comments-section',
+        contents: [{ continuationItemRenderer: { continuationEndpoint: {
+          commandMetadata: { webCommandMetadata: { apiUrl: '/youtubei/v1/browse' } },
+          continuationCommand: { token: 'SHORTS-PANEL-TOKEN' },
+        } } }],
+      } }] } } } }],
+    };
+    const { feed, calls, posts, flush } = rig([page], { getInitialData: () => panelOnly });
+    feed.onSignal(`more:${VID}`);
+    await flush();
+    expect(calls[0].url).toBe('/youtubei/v1/browse?prettyPrint=false');
+    expect(feed.snapshot().error).toBe('');
+    expect(feed.snapshot().loaded).toBeGreaterThan(0);
+    expect(posts.at(-1).state.error).toBe('');
+    expect(posts.at(-1).comments.length).toBeGreaterThan(0);
+  });
+
   it('v0.1.2354: 最初の続きが見つからない(別のショートの応答しか無い)ときは送らず「これ以上ありません」', async () => {
     const { feed, calls, posts, flush } = rig([], { getInitialData: () => null });
     feed.onSignal(`more:${VID}`);
@@ -378,6 +446,16 @@ describe('v0.1.2308: 実測の形の返信トークンを読む', () => {
     timers.at(-1).fn();
     await flush();
     expect(JSON.parse(calls.at(-1).init.body).continuation).toBe(failed);
+  });
+});
+
+describe('v0.1.2359 ショートの画面読みは 200 件で切らない', () => {
+  it('横の欄と書き出しは、画面に既にある分を続きと同じ上限まで読む', () => {
+    const chat = readFileSync(new URL('../../../extension-youtube/src/content-chat-entry.js', import.meta.url), 'utf8');
+    const boot = readFileSync(new URL('../../../src/extension/yt-page-boot.js', import.meta.url), 'utf8');
+    expect(chat).toContain('ytVideoCommentsFromDom(document, { videoId, nowMs, limit: YT_COMMENT_FEED_MAX })');
+    expect(chat).toContain('ytVideoCommentAuthorsFromDom(document, { videoId, nowMs, limit: YT_COMMENT_FEED_MAX })');
+    expect(boot).toContain('limit: YT_COMMENT_FEED_MAX');
   });
 });
 

@@ -775,14 +775,15 @@ function setupWatchPageMetaObserver() {
         const nowMs = Date.now();
         // v0.1.2252: ページのデータ(UC… ID・顔)を正に、DOM で補う(ytCommentPhotoTag.js が同じ合図で写す)
         const fromPage = ytVideoCommentAuthorsFromInnertube(readYtCommentEntities(document) || [], { nowMs });
-        const domComments = ytVideoCommentsFromDom(document, { videoId, nowMs });
-        // v0.1.2303: ためたコメントがあれば、それを正にして画面の分を足す(上限 80 人・200 件をここで外す)
+        // v0.1.2359: ショートは画面のコメントが 700 件まで増えても、既定の 200 件・80 人で切れていた。
+        //   画面に既にある分は続きの通信と同じ上限まで読む(新しい見張りは足さない。印が同じ回は従来どおり省く)。
+        const domComments = ytVideoCommentsFromDom(document, { videoId, nowMs, limit: YT_COMMENT_FEED_MAX });
         const videoComments = feedRows.length ? mergeYtFeedAndDomComments(feedRows, domComments) : domComments;
         const pageAuthors = feedRows.length ? [...ytAuthorsFromCommentRows(videoComments), ...fromPage] : fromPage;
         const videoAuthors = mergeYtVideoCommentAuthors(
           pageAuthors,
-          ytVideoCommentAuthorsFromDom(document, { videoId, nowMs }),
-          feedRows.length ? YT_COMMENT_FEED_MAX : undefined,
+          ytVideoCommentAuthorsFromDom(document, { videoId, nowMs, limit: YT_COMMENT_FEED_MAX }),
+          YT_COMMENT_FEED_MAX,
         );
         // v0.1.2275: 画面件数も同じ読み取りの結果に含め、省いた回は前回の pageSignals を使う(低スペック機で二重に歩かない)
         return { videoAuthors, videoComments, pageSignals: countYtCommentPageSignals(document) };

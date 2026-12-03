@@ -17,7 +17,12 @@ const PAGE_ROW_MAX = 500;
 /** @param {unknown} targetId */
 function isCommentTarget(targetId) {
   const t = String(targetId || '');
-  return t === 'comments-section' || t.startsWith('comment-replies-item') || t.startsWith('engagement-panel-comments');
+  // ショートの続きは targetId が shorts-engagement-panel-comments-section（2026-12 実測）。
+  // comments-section を含まないので、ここを外すと応答を失敗にして「0 件・続きを読めませんでした」で止まる。
+  return t === 'comments-section'
+    || t.startsWith('comment-replies-item')
+    || t.startsWith('engagement-panel-comments')
+    || t.includes('comments-section');
 }
 
 /** @param {any} item @returns {string} */
@@ -232,21 +237,26 @@ export function isYtCommentResponseUrl(url, pathname = '') {
  * @returns {{ token: string, api: 'next' | 'browse' }}
  */
 export function ytFirstCommentContinuationFromInitialData(data) {
-  let found = '';
-  let api = /** @type {'next' | 'browse'} */ ('next');
+  /** @type {{ token: string, api: 'next' | 'browse', target: string }[]} */
+  const found = [];
   let budget = 0;
+  let stop = false;
   const walk = (/** @type {any} */ node, /** @type {number} */ depth) => {
-    if (found || !node || typeof node !== 'object' || depth > 30 || budget > 60000) return;
+    if (stop || !node || typeof node !== 'object' || depth > 30 || budget > 60000) return;
     budget += 1;
     const sec = node.itemSectionRenderer;
     if (sec && typeof sec === 'object' && String(sec.sectionIdentifier || '') === 'comment-item-section') {
       const contents = Array.isArray(sec.contents) ? sec.contents : [];
+      const target = String(sec.targetId || '');
       for (const c of contents) {
         const t = tokenOfContinuationItem(c);
-        if (t) {
-          found = t;
-          const url = String(c?.continuationItemRenderer?.continuationEndpoint?.commandMetadata?.webCommandMetadata?.apiUrl || '');
-          if (url.includes('/youtubei/v1/browse')) api = 'browse';
+        if (!t || found.some((f) => f.token === t)) continue;
+        const url = String(c?.continuationItemRenderer?.continuationEndpoint?.commandMetadata?.webCommandMetadata?.apiUrl || '');
+        const api = /** @type {'next' | 'browse'} */ (url.includes('/youtubei/v1/browse') ? 'browse' : 'next');
+        found.push({ token: t, api, target });
+        // 通常動画と同じ、ページ送りのある comments-section(/next)が見つかったらそこで打つ切る
+        if (target === 'comments-section' && api === 'next') {
+          stop = true;
           return;
         }
       }
@@ -254,11 +264,14 @@ export function ytFirstCommentContinuationFromInitialData(data) {
     const vals = Array.isArray(node) ? node : Object.values(node);
     for (const v of vals) {
       if (v && typeof v === 'object') walk(v, depth + 1);
-      if (found) return;
+      if (stop) return;
     }
   };
   walk(data, 0);
-  return { token: found, api };
+  const best = found.find((f) => f.target === 'comments-section' && f.api === 'next')
+    || found.find((f) => f.api === 'next')
+    || found[0];
+  return best ? { token: best.token, api: best.api } : { token: '', api: 'next' };
 }
 
 /**

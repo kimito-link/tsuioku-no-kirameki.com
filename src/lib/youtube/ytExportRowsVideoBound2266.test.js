@@ -34,8 +34,15 @@ describe('マーケHTMLの読み取り: 行ごとに動画を確かめる', () =
     const d = docOf(thread(A, 'UgA1', 'oldA') + thread(B, 'UgB1', 'newB'));
     expect(readYtVideoCommentThreadSnapshot(d).length).toBe(2);
   });
+  it('既定は 200 件で止まり、続きの上限を渡すと画面にある分を残す', () => {
+    let html = '';
+    for (let i = 0; i < 230; i += 1) html += thread(B, `UgB${String(i).padStart(8, '0')}`, `n${i}`);
+    const d = docOf(html);
+    expect(readYtVideoCommentThreadSnapshot(d, { videoId: B }).length).toBe(200);
+    expect(readYtVideoCommentThreadSnapshot(d, { videoId: B, limit: 20000 }).length).toBe(230);
+  });
   it('配線: yt-page-boot は読む動画の id を渡す', () => {
     const src = readFileSync(`${process.cwd()}/src/extension/yt-page-boot.js`, 'utf8');
-    expect(src).toContain('readYtVideoCommentThreadSnapshot(document, { videoId: wantedVideoId })');
+    expect(src).toContain('readYtVideoCommentThreadSnapshot(document, { videoId: wantedVideoId, limit: YT_COMMENT_FEED_MAX })');
   });
 });

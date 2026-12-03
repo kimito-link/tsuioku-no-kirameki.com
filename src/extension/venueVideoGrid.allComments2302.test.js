@@ -56,6 +56,9 @@ describe('v0.1.2303 動画の会場: 全員を数え、見える分だけ描く(
     t.grid.sync('video');
     await flush();
     expect(t.units()).toHaveLength(VIDEO_GRID_PAGE_SEATS);
+    expect(t.grid.seatCount()).toBe(VIDEO_GRID_PAGE_SEATS);
+    expect(t.grid.headCount()).toBe(150);
+    expect(t.grid.titleText()).toBe('会場参加者 150人');
     expect(t.title.textContent).toBe('会場参加者 150人');
     expect(t.more().hidden).toBe(false);
     expect(t.more().textContent).toBe('▼ 続きを見る（あと 90 人）');
@@ -405,7 +408,7 @@ describe('v0.1.2354 動画の会場: 開いただけで最初の 1 ページを�
     expect(sendMessage).not.toHaveBeenCalled();
   });
 
-  it('commentFeed が無い動画ページは、5 秒に 1 回の読み取りに相乗りして横の欄と同じ合図を送る', async () => {
+  it('commentFeed が無い動画ページは、人が居ないあいだ 1.5 秒の読み取りに相乗りして合図を送る', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const sendMessage = vi.fn(() => Promise.resolve());
     vi.stubGlobal('chrome', { runtime: { sendMessage } });
@@ -414,10 +417,33 @@ describe('v0.1.2354 動画の会場: 開いただけで最初の 1 ページを�
     await flush();
     expect(sendMessage).toHaveBeenCalledTimes(1);
     expect(sendMessage).toHaveBeenCalledWith({ type: 'NLS_VIDEO_WATCH_REREAD', key: 'lv1' });
-    t.grid.sync('video'); // 5 秒以内はもう送らない
+    t.grid.sync('video'); // 1.5 秒以内はもう送らない
     await flush();
     expect(sendMessage).toHaveBeenCalledTimes(1);
+    later(1500);
+    t.grid.sync('video');
+    await flush();
+    expect(sendMessage).toHaveBeenCalledTimes(2);
     later(6000);
+    t.grid.sync('video');
+    await flush();
+    expect(sendMessage).toHaveBeenCalledTimes(3);
+  });
+
+  it('人が出たあとは 1.5 秒では読み直さない（キャッシュ済みの開きを遅くしない）', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const sendMessage = vi.fn(() => Promise.resolve());
+    vi.stubGlobal('chrome', { runtime: { sendMessage } });
+    const t = setup({ people: 3, withFeed: false });
+    t.grid.sync('video');
+    await flush();
+    expect(t.grid.headCount()).toBe(3);
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+    later(1500);
+    t.grid.sync('video');
+    await flush();
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+    later(5000);
     t.grid.sync('video');
     await flush();
     expect(sendMessage).toHaveBeenCalledTimes(2);

@@ -4,6 +4,7 @@ import { needsYtVenue, shouldPollYtVenue } from '../lib/youtube/ytVenueBoot.js';
 import { startPageStallWatch } from '../lib/stallTrace.js';
 import { readYtRelatedChipSnapshot } from '../lib/youtube/ytRelatedChipSnapshot.js';
 import { readYtVideoCommentThreadSnapshot } from '../lib/youtube/ytVideoCommentThreadSnapshot.js';
+import { YT_COMMENT_FEED_MAX } from '../lib/youtube/ytCommentFeedStore.js';
 import { ytPageExportSnapshotReady } from '../lib/youtube/ytVideoWatchMeta.js';
 import { youtubeExportPageMatchesVideo } from '../lib/youtube/youtubeExportTabMatch.js';
 import { installWatchFrameCaptureListener } from '../lib/platform/watchFrameCapture.js';
@@ -54,7 +55,7 @@ if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage)
         operatorHandle: String(msg.operatorHandle || ''),
         videoId: wantedVideoId,
       });
-      const commentThreads = readYtVideoCommentThreadSnapshot(document, { videoId: wantedVideoId });
+      const commentThreads = readYtVideoCommentThreadSnapshot(document, { videoId: wantedVideoId, limit: YT_COMMENT_FEED_MAX });
       sendResponse({ ok: true, relatedChip, commentThreads, videoId: wantedVideoId });
     } catch (err) {
       try { sendResponse({ ok: false, reason: String(err && err.message || err) }); } catch { /* 閉じたタブ */ }

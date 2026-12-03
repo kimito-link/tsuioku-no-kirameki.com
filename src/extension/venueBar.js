@@ -5671,7 +5671,8 @@ export function mountVenueBarButton(options = {}) {
     _liveHeadcountText = totalAnonymous > 0
       ? `会場参加者 ${seating.participantCount}人 ・ ほか ${totalAnonymous}人`
       : `会場参加者 ${seating.participantCount}人`;
-    _venueTitleBaseText = videoGrid.isOn() ? `会場参加者 ${videoGrid.seatCount()}人` : _liveHeadcountText;
+    const videoTitle = videoGrid.isOn() && typeof videoGrid.titleText === 'function' ? videoGrid.titleText() : '';
+    _venueTitleBaseText = videoTitle || (videoGrid.isOn() ? `会場参加者 ${videoGrid.seatCount()}人` : _liveHeadcountText);
     title.textContent = _venueTitleBaseText;
     // PR-C1: 人数ラスタライザ Canvas (Antigravity Enhanced)
     if (totalAnonymous > 0) {
@@ -6221,7 +6222,7 @@ export function mountVenueBarButton(options = {}) {
       //   残骸(古いスナップショット)を現配信と突き合わせて嘘の🔴を出さないためのガード(観測のみ)。
       liveId: String(activeLiveId || liveIdFromPathname() || ''),
       seatsShown: videoGrid.isOn() ? videoGrid.seatCount() : visibleSeats.length,
-      participantCount: videoGrid.isOn() ? videoGrid.seatCount() : seating.participantCount,
+      participantCount: videoGrid.isOn() ? (typeof videoGrid.headCount === 'function' ? videoGrid.headCount() : videoGrid.seatCount()) : seating.participantCount,
       contentKind: videoGrid.isOn() ? 'video' : 'live',
       videoSentiments: videoGrid.isOn() ? videoGrid.sentimentCounts() : null,
       otherCount: totalAnonymous,

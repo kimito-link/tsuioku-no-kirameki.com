@@ -10,6 +10,7 @@ import { buildVodVideoWatchCardModel, vodCommentsInPageOrder } from './videoWatc
 import { recordedRowsOrAnyVideoCardRows } from './videoCommentRows.js';
 import { venueItemsForPlatform } from '../platform/platformMetrics.js';
 import { ytSummaryToNicoSnapshot } from '../../../extension-youtube/src/ytNicoShim.js';
+import { buildYtVideoWatchCardModel } from '../youtube/ytVideoWatchCard.js';
 
 const PAGES = /** @type {const} */ ([
   ['twitch', 'https://www.twitch.tv/videos/2940553066', 'twvod:2940553066'],
@@ -85,6 +86,41 @@ describe.each(PAGES)('%s の録画・動画のページ', (platform, url, wantKe
     const items = venueItemsForPlatform(platform, bag({ viewers: 120 })) || [];
     expect(items.some((it) => it.key === 'records')).toBe(true);
     expect(items.some((it) => it.key === 'streamAge')).toBe(true);
+  });
+});
+
+describe('v0.1.2359 記録と公式のコメント数', () => {
+  it('YouTube の通常動画: 記録は読み込んだ件数、公式 176,463 では埋めない', () => {
+    const vid = 'ZRtdQ81jPUQ';
+    const card = buildYtVideoWatchCardModel({
+      videoId: vid,
+      viewCount: 1000,
+      videoComments: [{ commentId: 'c1', channelId: 'UC0000000000000000000001', name: 'a', text: 'hi' }],
+      facts: { commentTotal: 176463 },
+    });
+    const wrap = { videoId: vid, card: { ...card, readComments: 660, commentFeed: { loaded: 660, total: 176463 } } };
+    const snap = ytSummaryToNicoSnapshot(
+      { contentKind: 'video', isLive: false, slotCommentCount: 176463, itemCount: 176463 },
+      vid,
+      '',
+      {},
+      wrap,
+    );
+    expect(snap.recordedCountHint).toBe(660);
+    expect(snap.platformFacts.readComments).toBe(660);
+    expect(snap.platformFacts.commentCount).toBe(176463);
+    const labels = venueItemsForPlatform('youtube', bag(snap.platformFacts))?.map((it) => `${it.key} ${it.label} ${it.text}`);
+    expect(labels).toContain('records 記録 660');
+    expect(labels).toContain('comments コメント 176,463');
+    const officialOnly = ytSummaryToNicoSnapshot(
+      { contentKind: 'video', isLive: false, slotCommentCount: 176463, itemCount: 176463 },
+      vid,
+      '',
+      {},
+      null,
+    );
+    expect(officialOnly.recordedCountHint).toBeNull();
+    expect(venueItemsForPlatform('youtube', bag(officialOnly.platformFacts))?.some((it) => it.key === 'records')).toBe(false);
   });
 });
 

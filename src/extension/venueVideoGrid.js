@@ -277,6 +277,9 @@ export function createVenueVideoGrid(deps) {
   let videoGridPainted = [];
   let videoGridTotal = 0;
   const VIDEO_GRID_READ_GAP_MS = 5000;
+  // 人がまだ居ない冷開きだけ短くする。人が出たあとは 5 秒のまま。
+  // 既存の見回り（pollSpeech → paintStatStrip）に相乗りする。新しいタイマーは作らない。
+  const VIDEO_GRID_COLD_GAP_MS = 1500;
   /**
    * v0.1.2354: 開いただけで最初の 1 ページ(more・約20件)を読んだ動画の鍵。動画 1 本につき 1 回だけ。
    *   全部読む(all)は自動で始めない(低スペック機で数千件を続けて読まない)。reset・別の動画で消す。
@@ -468,12 +471,16 @@ export function createVenueVideoGrid(deps) {
       document.createTextNode(VIDEO_GRID_LEGEND)
     );
   };
+  /** 描いた席の上限ではなく、読み込んだ人の数。 */
+  const videoGridHeadCount = () => Math.max(videoGridSeatCount, videoGridTotal);
+  /** 動画の席が出ているときの見出し。出ていなければ空（ライブの見出しは会場側が書く）。 */
+  const videoGridTitleText = () => (videoGridOn ? `会場参加者 ${videoGridHeadCount().toLocaleString('ja-JP')}人` : '');
   /** 動画の席が出ているあいだ、見出しの人数をライブ席の 0 人ではなく席の数にする(v0.1.2273)。ライブでは呼ばない。 */
   const syncVenueTitle = () => {
     const el = deps.getRoot()?.querySelector?.('.nlsb-title');
     if (!el) return;
     // v0.1.2303: 人数は描いた席の数ではなく、読み込んだコメントの人の数(遅延ロードで描いていない人も数える)
-    if (videoGridOn) setTextIfChanged(/** @type {HTMLElement} */ (el), `会場参加者 ${Math.max(videoGridSeatCount, videoGridTotal).toLocaleString('ja-JP')}人`);
+    if (videoGridOn) setTextIfChanged(/** @type {HTMLElement} */ (el), videoGridTitleText());
     paintFeedBar();
     paintMoreButton();
     afterVideoGridPaint();
@@ -662,9 +669,11 @@ export function createVenueVideoGrid(deps) {
     }
     if (!isVideoVenueContentKind(kind)) return; // 種類がまだ分からない間は、いまの見た目のまま(行き来させない)
     const now = Date.now();
-    // v0.1.2271(TNKC-52 #4): 間隔は「最後に読みに行った時刻」だけで決める(空・失敗でも 5 秒に 1 回まで)
+    // v0.1.2271(TNKC-52 #4): 間隔は「最後に読みに行った時刻」だけで決める。
+    // v0.1.2359: 人が居るあとは 5 秒に 1 回。まだ 0 人の冷開きだけ 1.5 秒（キャッシュ済みは最初の読みで人が居るので 5 秒のまま）。
     if (videoGridInFlight) { videoGridPending = true; return; }
-    if (videoGridReadAt && now - videoGridReadAt < VIDEO_GRID_READ_GAP_MS) return;
+    const readGap = videoGridTotal > 0 ? VIDEO_GRID_READ_GAP_MS : VIDEO_GRID_COLD_GAP_MS;
+    if (videoGridReadAt && now - videoGridReadAt < readGap) return;
     videoGridPending = false;
     videoGridReadSeq += 1;
     const seq = videoGridReadSeq;
@@ -691,7 +700,7 @@ export function createVenueVideoGrid(deps) {
             primeVideoCommentFeed(); // v0.1.2354: 開いただけで最初の 1 ページを読む(動画 1 本につき 1 回・ショートも同じ)
             paintEmptyVideoGrid(board); // 読んでいるあいだは「読み込み中」、読めなかったときだけ案内
           }
-          videoGridReadAt = now; // 空でも、次に読むのは 5 秒後
+          videoGridReadAt = now; // 空でも、次に読むのは冷開きの間隔のあと
           return;
         }
         paintVideoGrid(model);
@@ -877,7 +886,12 @@ export function createVenueVideoGrid(deps) {
     },
     /** テスト・診断用 */
     isOn: () => videoGridOn,
+    /** いま描いている席の数（最初は 60）。見出しの人数には使わない。 */
     seatCount: () => videoGridSeatCount,
+    /** 読み込んだ人の数。描いた席が 60 でも、見出しはこちらを出す。 */
+    headCount: () => videoGridHeadCount(),
+    /** 動画の席が出ているときの見出し。出ていなければ空。 */
+    titleText: () => videoGridTitleText(),
     /** 出ている吹き出しの色の件数(計器の「出ている」用。保存データの見積もりではない) */
     sentimentCounts: () => {
       const counts = { positive: 0, negative: 0, neutral: 0, summaryLabel: '', colors: /** @type {string[]} */ ([]) };
