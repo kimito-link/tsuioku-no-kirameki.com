@@ -27,12 +27,15 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 15 / 1478 件
+## ⚠️ 役割コメントが無いソース 18 / 1481 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
 - `native/voice-bridge/fixture-sources.mjs`
 - `scripts/build.mjs`
+- `scripts/check-absolute-paths.mjs`
+- `scripts/lib/absolute-path-policy.mjs`
+- `scripts/lib/e2e-flake-policy.mjs`
 - `src/extension/native-voice-sw-entry.js`
 - `src/extension/statusOtherServicesDump.js`
 - `src/extension/voice-native-guide-entry.js`
@@ -247,7 +250,7 @@
     - `2026-10-06.md`
     - `2026-10-12.md`
     - `2026-10-14.md`
-- 📁 **docs/** (375)
+- 📁 **docs/** (376)
   - 📁 **article-assets/** (87)
     - 📁 **venue-frames/** (12)
       - `f01.png`
@@ -568,6 +571,7 @@
   - `agents-session-history-archive.md`
   - `backfill-complete-loading-flow.html`
   - `bug-investigation-loading-scroll-2026-07-10.html`
+  - `ci-safety-guards.md`
   - `code-tree.html`
   - `code-tree.md`
   - `codex-commenter-follow-analytics-v0535.md`
@@ -1063,15 +1067,17 @@
     - `verify-extension.mjs` — global Buffer, URL, chrome, console
     - `verify-host.mjs` — global process, Buffer, setTimeout, clearTimeout, URL, console
     - `verify-setup.ps1`
-- 📁 **scripts/** (127)
+- 📁 **scripts/** (133)
   - 📁 **audit/** (4)
     - `dead-selector-baseline.json`
     - `make-dead-selector-baseline.mjs` — 静的デッドセレクタ監査(static-dead-selectors.mjs)の基準値(dead-selector-baseline.json)を作る/更新する。
     - `runtime-venue-audit.mjs` — 会場モード(src/extension/venueBar.js)の【実ブラウザ・ランタイム監査】。
     - `static-dead-selectors.mjs` — 「CSSはあるのに対応するクラス/ID/属性を作るコードが無い(デッドな規則)」と
-  - 📁 **lib/** (4)
+  - 📁 **lib/** (6)
+    - `absolute-path-policy.mjs` — ⚠️ 役割コメント無し
     - `council-scout-dir.mjs` — council-scout/ の置き場所を返す唯一の正本。
     - `council-scout-dir.test.js`
+    - `e2e-flake-policy.mjs` — ⚠️ 役割コメント無し
     - `instrument-core.mjs` — ★検査・計器の共通土台（キット同梱・依存ゼロ・純Node）。
     - `today-jst.mjs` — 運用日（JST）を返す唯一の正本。
   - 📁 **perf-ab/** (13)
@@ -1100,6 +1106,7 @@
   - `_run-romi-gemma.ps1`
   - `_run-romi-local.ps1`
   - `_summarize-council.ps1`
+  - `absolute-path-policy.test.js`
   - `audit-gates.mjs` — ★**計器を計器で測る**(メタ検査)。
   - `avatar-face-parity.mjs` — scripts/avatar-face-parity.mjs — 匿名の顔の Worker 合成が、メインスレッド合成と【画素まで同じ】であることを確かめる(v0.1.1681)。
   - `build-phone-demo-snapshot.mjs` — スマホ版のデモ(/live-view?v=demo)の土台 app/demo/snapshot.json を作る。
@@ -1111,6 +1118,7 @@
   - `build.mjs` — ⚠️ 役割コメント無し
   - `capture-store-screenshots.mjs` — Chrome ウェブストア用スクショ自動撮影
   - `census-watch.mjs` — 配置後の「更新→F5→溜まるまで待つ→速報を読む→基準線と比べる」を機械にする(2026-10-20)。
+  - `check-absolute-paths.mjs` — ⚠️ 役割コメント無し
   - `check-agent-bootstrap.mjs` — CLAUDE.md の1行目が `@AGENTS.md` の import であることを機械で守る。
   - `check-chrome-load-path.mjs` — Chrome が拡張を「同期フォルダ配下から」読み込んでいないか検査する(リロード固着の再発防止・v0.1.1529)。
   - `check-dist-fresh.mjs` — 「その tree の dist は、その tree のソースから build されたものか」。
@@ -1120,6 +1128,7 @@
   - `check-no-secrets-in-dist.mjs` — ビルド成果物に秘密情報が焼き込まれていないか検査する(fail-closed)。
   - `check-root-cause-claim.mjs` — コミットメッセージの「根治」語を検査する。
   - `check-tracked-imports.mjs` — 「コミットし忘れた新規ファイルを import している」ことを機械的に検出するリリース工程ガード(2026-07-06)。
+  - `ci-safety.integration.test.js`
   - `copy-ext.mjs` — Chrome終了中だけ、検証した拡張を配布する。自己更新キットは無改変。
   - `copy-ext.test.js`
   - `council-cleanup.mjs` — 会議ハーネス(meeting.mjs)の後始末。
@@ -1135,6 +1144,7 @@
   - `cws-publish.mjs` — Chrome Web Store Publish API で ZIP をアップロード(+任意で公開申請)する。
   - `delete-dead-lib.mjs` — scripts/delete-dead-lib.mjs — 死蔵lib実装ファイルとそのテストを削除
   - `dump-panel-state.mjs` — 実機の chrome.storage.local を吸い出して
+  - `e2e-flake-policy.test.js`
   - `encode-marketing-html-avatars.mjs` — extension/images/marketing-html-avatars/*.png を data URI にし、
   - `feature-map.mjs` — コードベースの「機能ごとマインドマップ」を自動生成する(2026-06-17 会議結論)。
   - `fix-src-images-mojibake.mjs` — Normalizes known mojibake paths under src/images (mirrored from kimito-link).
@@ -4345,13 +4355,13 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (107)
+- 📁 **tests/** (108)
   - 📁 **contract/** (4)
     - `contentEntryFunctionBudget.test.js`
     - `layer-dependency.test.js`
     - `popupEntryFunctionBudget.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (100)
+  - 📁 **e2e/** (101)
     - 📁 **fixtures/** (3)
       - 📁 **thumb-guard/** (1)
         - `youtube-hq.jpg`
@@ -4394,6 +4404,7 @@
     - `inline-panel-realtime-refresh.spec.js`
     - `inline-panel-visibility-recover.spec.js`
     - `kick-recording.spec.js`
+    - `known-flakes.json`
     - `lane-wait-honest.spec.js`
     - `live-chat-check.spec.js`
     - `live-kouhaku-teams.spec.js`

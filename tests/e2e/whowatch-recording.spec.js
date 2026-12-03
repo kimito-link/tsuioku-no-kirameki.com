@@ -1,3 +1,4 @@
+import { knownFlakeRetries } from '../../scripts/lib/e2e-flake-policy.mjs';
 // whowatch-recording.spec.js — ふわっちの視聴ページを開くと、配信とコメント(ページ自身が使う API)を記録し、
 //   サイドパネル側からコメントを送れるか(council/whowatch-support-PLAN.md・計器で確かめる: りんくに見え方を聞かない)。
 //
@@ -106,144 +107,152 @@ const readRows = (sw) =>
     KEY,
   );
 
-test('ふわっちの配信とコメントを記録し、送信も届く', async ({ context }) => {
-  /** @type {string[]} */
-  const asked = [];
-  let ended = false;
-  await context.route('https://whowatch.tv/**', (route) => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: PAGE_HTML }));
-  await context.route('https://img.whowatch.tv/**', (route) => route.fulfill({ status: 404, body: '' }));
-  await context.route('https://api.whowatch.tv/**', async (route) => {
-    const req = route.request();
-    const cors = { 'Access-Control-Allow-Origin': 'https://whowatch.tv' };
-    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors, body: '' });
-    const u = new URL(req.url());
-    // イベントの順位(ログイン不要・2026-11-11 PC 実測の形・値は作り物)。1つの配信が複数のイベントに出ている
-    if (u.pathname === '/events/event_info' && u.searchParams.get('live_id') === LIVE_ID) {
-      const ev = [
-        { event_key: 'b', event_name: 'テストイベントB', group_name: '', rank: 12 },
-        { event_key: 'a', event_name: 'テストイベントA', group_name: '新人部門', rank: 2 },
-      ];
-      return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify(ev) });
-    }
-    if (u.pathname !== `/lives/${LIVE_ID}`) return route.fulfill({ status: 404, headers: cors, body: '' });
-    const since = Number(u.searchParams.get('last_updated_at') || 0);
-    asked.push(String(since));
-    const comments = since === 0 ? FIRST : since === 1000 ? LATER : [];
-    const body = { live: LIVE(ended ? 'FINISHED' : 'PUBLISHING'), comments, updated_at: since === 0 ? 1000 : 2000 };
-    return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify(body) });
-  });
-
-  const sw = await extWorker(context);
-  const page = await context.newPage();
-  await page.goto(`https://whowatch.tv/viewer/${LIVE_ID}`);
-
-  // 記録(IndexedDB yt_kirameki_db)に入る。形の違う1件は捨てる。アイテムは pt(個数×値段)で数える
-  await expect.poll(() => readRows(sw), { timeout: 30_000 }).toEqual(WANT_ROWS);
-  // 前回の updated_at を渡して続きだけ聞いている
-  expect(asked.slice(0, 2)).toEqual(['0', '1000']);
-
-  // 計器: 読めた道・捨てた数・届いた項目の名前・新しい順か
-  await expect
-    .poll(async () => {
-      const d = (await sw.evaluate(async () => chrome.storage.local.get('yt_diag_ww_chat'))).yt_diag_ww_chat || {};
-      return { via: d.via, streamKey: d.streamKey, dropped: d.dropped, paid: d.paid, paidItems: d.paidItems, newestFirst: d.newestFirst, isLive: d.isLive, hasItemShape: (d.shapes?.['comment.play_item_pattern'] || []).includes('name') };
-    }, { timeout: 15_000 })
-    .toEqual({ via: 'page', streamKey: KEY, dropped: 2, paid: 1, paidItems: 2, newestFirst: true, isLive: true, hasItemShape: true });
-
-  // 配信のまとめ(配信者・同接・開始時刻)
-  const sum = await readStreamSummary(sw, KEY);
-  // 0.1.1948: 配信ページが「最後に見た配信」を自分で記録する(pfLastStreamUrl.js・SPEC §4-C1)。キーはこのチャンネルのもの
-  await expect
-    .poll(async () => String((await sw.evaluate(async () => (await chrome.storage.local.get('yt_last_stream_url')).yt_last_stream_url))?.key || ''), { timeout: 10_000 })
-    .toContain(KEY.slice(0, KEY.lastIndexOf('.') + 1));
-  expect(sum).toMatchObject({ title: 'テストざつだん', broadcasterName: 'テストはいしん', broadcasterHandle: 'w:u42', concurrentViewers: 33 });
-  expect(Number(sum.startedAt)).toBe(Date.parse('2026-11-08T09:00:00Z'));
-
-  // サイドパネル・会場と同じ口(YT_SEND_COMMENT)から送ると、ふわっちの入力欄に書かれて送られる
-  const ext = await context.newPage();
-  await ext.goto(`${sw.url().replace(/\/[^/]*$/, '')}/yt-sidepanel.html`);
-  const res = await ext.evaluate((key) => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: key, text: 'こんにちは ふわっち' }), KEY);
-  expect(res).toMatchObject({ ok: true });
-  expect(await page.evaluate(() => /** @type {any} */ (window).__sent)).toEqual(['こんにちは ふわっち']);
-
-  // 未ログイン(本物: 入力欄が disabled・placeholder「コメントを送るにはログインが必要です」)なら、打たずに理由を返す
-  await page.evaluate(() => {
-    const t = /** @type {HTMLTextAreaElement} */ (document.querySelector('textarea'));
-    t.disabled = true;
-    t.placeholder = 'コメントを送るにはログインが必要です';
-  });
-  const res2 = await ext.evaluate((key) => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: key, text: 'みえないはず' }), KEY);
-  expect(res2).toMatchObject({ ok: false, reason: 'not-signed-in' });
-  await page.evaluate(() => {
-    const t = /** @type {HTMLTextAreaElement} */ (document.querySelector('textarea'));
-    t.disabled = false;
-    t.placeholder = 'コメントを入力';
-  });
-
-  // ニコ生版の画面(yt-sidepanel.html)に、ふわっちのコメントと配信者が出る・言葉はふわっちの言葉
-  await page.bringToFront();
-  await ext.reload();
-  await page.bringToFront();
-  const bodyText = () => ext.evaluate(() => document.body.innerText);
-  for (const want of ['ファンA', 'テストはいしん', 'ハート']) {
-    await expect.poll(bodyText, { timeout: 30_000 }).toContain(want);
-  }
-  const text = await bodyText();
-  expect(text).not.toMatch(/ww:\d|ww:n:|<b>|&lt;/);
-  expect(text).not.toMatch(/スパチャ|スーパーチャット|トップファン|ギフトサブ/);
-
-  // ふわっち特有: イベント順位(いちばん良い順位・ほかは title)と累計視聴を、値のまま
-  await expect
-    .poll(async () => (await readStreamSummary(sw, KEY))?.platformStats || null, { timeout: 45_000 })
-    .toEqual({
-      totalViews: 4567,
-      eventRank: 2,
-      eventName: 'テストイベントA',
-      events: [{ name: 'テストイベントA', group: '新人部門', rank: 2 }, { name: 'テストイベントB', group: '', rank: 12 }],
+test.describe(() => {
+  const title = 'ふわっちの配信とコメントを記録し、送信も届く';
+  test.describe.configure({ retries: knownFlakeRetries(import.meta.url, title) });
+  test(title, async ({ context }) => {
+    /** @type {string[]} */
+    const asked = [];
+    let ended = false;
+    await context.route('https://whowatch.tv/**', (route) => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: PAGE_HTML }));
+    await context.route('https://img.whowatch.tv/**', (route) => route.fulfill({ status: 404, body: '' }));
+    await context.route('https://api.whowatch.tv/**', async (route) => {
+      const req = route.request();
+      const cors = { 'Access-Control-Allow-Origin': 'https://whowatch.tv' };
+      if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors, body: '' });
+      const u = new URL(req.url());
+      // イベントの順位(ログイン不要・2026-11-11 PC 実測の形・値は作り物)。1つの配信が複数のイベントに出ている
+      if (u.pathname === '/events/event_info' && u.searchParams.get('live_id') === LIVE_ID) {
+        const ev = [
+          { event_key: 'b', event_name: 'テストイベントB', group_name: '', rank: 12 },
+          { event_key: 'a', event_name: 'テストイベントA', group_name: '新人部門', rank: 2 },
+        ];
+        return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify(ev) });
+      }
+      if (u.pathname !== `/lives/${LIVE_ID}`) return route.fulfill({ status: 404, headers: cors, body: '' });
+      const since = Number(u.searchParams.get('last_updated_at') || 0);
+      asked.push(String(since));
+      const comments = since === 0 ? FIRST : since === 1000 ? LATER : [];
+      const body = { live: LIVE(ended ? 'FINISHED' : 'PUBLISHING'), comments, updated_at: since === 0 ? 1000 : 2000 };
+      return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify(body) });
     });
-  const chip = (/** @type {string} */ k) => ext.evaluate((key) => {
-    const el = document.querySelector(`[data-nl-metric="${key}"]`);
-    return el ? `${el.textContent}|${el.getAttribute('title') || ''}` : '';
-  }, k);
-  await expect.poll(() => chip('eventRank'), { timeout: 30_000 }).toContain('2位');
-  expect(await chip('eventRank')).toContain('テストイベントB 12位');
-  expect(await chip('totalViews')).toContain('4,567');
-  // v0.1.2227(2026-11-25 りんくさん決定): 受取（推定）の欄はどのサービスも同じ場所。ふわっちは値段も取り分も非公開なので
-  //   「—（公式の率が非公開）」だけ。金額(約¥)や視聴者の購入額の推定は作らない
-  expect(await chip('estimatedStreamerTakeHome')).toMatch(/^推定（配信者の受取）—（公式の率が非公開）\|/);
-  expect((await bodyText()).replaceAll('推定（配信者の受取）', '')).not.toMatch(/推定|約¥|広告pt|来場者数/);
 
-  // 配信が終わったと分かったら、終わった時刻を送って読むのをやめる
-  ended = true;
-  await expect
-    .poll(async () => Number((await readStreamSummary(sw, KEY))?.endedAt || 0), { timeout: 20_000 })
-    .toBeGreaterThan(0);
-  const n = asked.length;
-  await page.waitForTimeout(4000);
-  expect(asked.length).toBe(n);
-  await captureSupportEvidence(ext, 'whowatch');
+    const sw = await extWorker(context);
+    const page = await context.newPage();
+    await page.goto(`https://whowatch.tv/viewer/${LIVE_ID}`);
+
+    // 記録(IndexedDB yt_kirameki_db)に入る。形の違う1件は捨てる。アイテムは pt(個数×値段)で数える
+    await expect.poll(() => readRows(sw), { timeout: 30_000 }).toEqual(WANT_ROWS);
+    // 前回の updated_at を渡して続きだけ聞いている
+    expect(asked.slice(0, 2)).toEqual(['0', '1000']);
+
+    // 計器: 読めた道・捨てた数・届いた項目の名前・新しい順か
+    await expect
+      .poll(async () => {
+        const d = (await sw.evaluate(async () => chrome.storage.local.get('yt_diag_ww_chat'))).yt_diag_ww_chat || {};
+        return { via: d.via, streamKey: d.streamKey, dropped: d.dropped, paid: d.paid, paidItems: d.paidItems, newestFirst: d.newestFirst, isLive: d.isLive, hasItemShape: (d.shapes?.['comment.play_item_pattern'] || []).includes('name') };
+      }, { timeout: 15_000 })
+      .toEqual({ via: 'page', streamKey: KEY, dropped: 2, paid: 1, paidItems: 2, newestFirst: true, isLive: true, hasItemShape: true });
+
+    // 配信のまとめ(配信者・同接・開始時刻)
+    const sum = await readStreamSummary(sw, KEY);
+    // 0.1.1948: 配信ページが「最後に見た配信」を自分で記録する(pfLastStreamUrl.js・SPEC §4-C1)。キーはこのチャンネルのもの
+    await expect
+      .poll(async () => String((await sw.evaluate(async () => (await chrome.storage.local.get('yt_last_stream_url')).yt_last_stream_url))?.key || ''), { timeout: 10_000 })
+      .toContain(KEY.slice(0, KEY.lastIndexOf('.') + 1));
+    expect(sum).toMatchObject({ title: 'テストざつだん', broadcasterName: 'テストはいしん', broadcasterHandle: 'w:u42', concurrentViewers: 33 });
+    expect(Number(sum.startedAt)).toBe(Date.parse('2026-11-08T09:00:00Z'));
+
+    // サイドパネル・会場と同じ口(YT_SEND_COMMENT)から送ると、ふわっちの入力欄に書かれて送られる
+    const ext = await context.newPage();
+    await ext.goto(`${sw.url().replace(/\/[^/]*$/, '')}/yt-sidepanel.html`);
+    const res = await ext.evaluate((key) => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: key, text: 'こんにちは ふわっち' }), KEY);
+    expect(res).toMatchObject({ ok: true });
+    expect(await page.evaluate(() => /** @type {any} */ (window).__sent)).toEqual(['こんにちは ふわっち']);
+
+    // 未ログイン(本物: 入力欄が disabled・placeholder「コメントを送るにはログインが必要です」)なら、打たずに理由を返す
+    await page.evaluate(() => {
+      const t = /** @type {HTMLTextAreaElement} */ (document.querySelector('textarea'));
+      t.disabled = true;
+      t.placeholder = 'コメントを送るにはログインが必要です';
+    });
+    const res2 = await ext.evaluate((key) => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: key, text: 'みえないはず' }), KEY);
+    expect(res2).toMatchObject({ ok: false, reason: 'not-signed-in' });
+    await page.evaluate(() => {
+      const t = /** @type {HTMLTextAreaElement} */ (document.querySelector('textarea'));
+      t.disabled = false;
+      t.placeholder = 'コメントを入力';
+    });
+
+    // ニコ生版の画面(yt-sidepanel.html)に、ふわっちのコメントと配信者が出る・言葉はふわっちの言葉
+    await page.bringToFront();
+    await ext.reload();
+    await page.bringToFront();
+    const bodyText = () => ext.evaluate(() => document.body.innerText);
+    for (const want of ['ファンA', 'テストはいしん', 'ハート']) {
+      await expect.poll(bodyText, { timeout: 30_000 }).toContain(want);
+    }
+    const text = await bodyText();
+    expect(text).not.toMatch(/ww:\d|ww:n:|<b>|&lt;/);
+    expect(text).not.toMatch(/スパチャ|スーパーチャット|トップファン|ギフトサブ/);
+
+    // ふわっち特有: イベント順位(いちばん良い順位・ほかは title)と累計視聴を、値のまま
+    await expect
+      .poll(async () => (await readStreamSummary(sw, KEY))?.platformStats || null, { timeout: 45_000 })
+      .toEqual({
+        totalViews: 4567,
+        eventRank: 2,
+        eventName: 'テストイベントA',
+        events: [{ name: 'テストイベントA', group: '新人部門', rank: 2 }, { name: 'テストイベントB', group: '', rank: 12 }],
+      });
+    const chip = (/** @type {string} */ k) => ext.evaluate((key) => {
+      const el = document.querySelector(`[data-nl-metric="${key}"]`);
+      return el ? `${el.textContent}|${el.getAttribute('title') || ''}` : '';
+    }, k);
+    await expect.poll(() => chip('eventRank'), { timeout: 30_000 }).toContain('2位');
+    expect(await chip('eventRank')).toContain('テストイベントB 12位');
+    expect(await chip('totalViews')).toContain('4,567');
+    // v0.1.2227(2026-11-25 りんくさん決定): 受取（推定）の欄はどのサービスも同じ場所。ふわっちは値段も取り分も非公開なので
+    //   「—（公式の率が非公開）」だけ。金額(約¥)や視聴者の購入額の推定は作らない
+    expect(await chip('estimatedStreamerTakeHome')).toMatch(/^推定（配信者の受取）—（公式の率が非公開）\|/);
+    expect((await bodyText()).replaceAll('推定（配信者の受取）', '')).not.toMatch(/推定|約¥|広告pt|来場者数/);
+
+    // 配信が終わったと分かったら、終わった時刻を送って読むのをやめる
+    ended = true;
+    await expect
+      .poll(async () => Number((await readStreamSummary(sw, KEY))?.endedAt || 0), { timeout: 20_000 })
+      .toBeGreaterThan(0);
+    const n = asked.length;
+    await page.waitForTimeout(4000);
+    expect(asked.length).toBe(n);
+    await captureSupportEvidence(ext, 'whowatch');
+  });
 });
 
-test('ページから API を読めない(CORS・拒否)ときは、バックグラウンドが代わりに読む', async ({ context }) => {
-  await context.route('https://whowatch.tv/**', (route) => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: PAGE_HTML }));
-  await context.route('https://img.whowatch.tv/**', (route) => route.fulfill({ status: 404, body: '' }));
-  // ページ(whowatch.tv の出どころ)からの読み取りは断る=バックグラウンド(拡張の出どころ)からだけ読める
-  await context.route('https://api.whowatch.tv/**', async (route) => {
-    const origin = String(route.request().headers().origin || '');
-    if (origin.startsWith('https://whowatch.tv')) return route.fulfill({ status: 403, body: '' });
-    const u = new URL(route.request().url());
-    const since = Number(u.searchParams.get('last_updated_at') || 0);
-    const body = { live: LIVE('PUBLISHING'), comments: since === 0 ? FIRST : [], updated_at: 1000 };
-    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+test.describe(() => {
+  const title = 'ページから API を読めない(CORS・拒否)ときは、バックグラウンドが代わりに読む';
+  test.describe.configure({ retries: knownFlakeRetries(import.meta.url, title) });
+  test(title, async ({ context }) => {
+    await context.route('https://whowatch.tv/**', (route) => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: PAGE_HTML }));
+    await context.route('https://img.whowatch.tv/**', (route) => route.fulfill({ status: 404, body: '' }));
+    // ページ(whowatch.tv の出どころ)からの読み取りは断る=バックグラウンド(拡張の出どころ)からだけ読める
+    await context.route('https://api.whowatch.tv/**', async (route) => {
+      const origin = String(route.request().headers().origin || '');
+      if (origin.startsWith('https://whowatch.tv')) return route.fulfill({ status: 403, body: '' });
+      const u = new URL(route.request().url());
+      const since = Number(u.searchParams.get('last_updated_at') || 0);
+      const body = { live: LIVE('PUBLISHING'), comments: since === 0 ? FIRST : [], updated_at: 1000 };
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+    });
+    const sw = await extWorker(context);
+    const page = await context.newPage();
+    await page.goto(`https://whowatch.tv/viewer/${LIVE_ID}`);
+    await expect.poll(async () => (await readRows(sw)).length, { timeout: 30_000 }).toBe(5);
+    await expect
+      .poll(async () => {
+        const d = (await sw.evaluate(async () => chrome.storage.local.get('yt_diag_ww_chat'))).yt_diag_ww_chat || {};
+        return `${d.via}|${d.streamKey}`;
+      }, { timeout: 15_000 })
+      .toBe(`bg|${KEY}`);
   });
-  const sw = await extWorker(context);
-  const page = await context.newPage();
-  await page.goto(`https://whowatch.tv/viewer/${LIVE_ID}`);
-  await expect.poll(async () => (await readRows(sw)).length, { timeout: 30_000 }).toBe(5);
-  await expect
-    .poll(async () => {
-      const d = (await sw.evaluate(async () => chrome.storage.local.get('yt_diag_ww_chat'))).yt_diag_ww_chat || {};
-      return `${d.via}|${d.streamKey}`;
-    }, { timeout: 15_000 })
-    .toBe(`bg|${KEY}`);
 });
