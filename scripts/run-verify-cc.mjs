@@ -93,6 +93,8 @@ const steps = [
   ['layer', 'check:layer'],
   // ★HTML版(docs/layer-map.html)が最新か。手で編集させない
   ['layer-map', 'layer-map:check'],
+  ['forbidden-wording', 'check:forbidden-wording'],
+  ['css-contrast', 'check:css-contrast'],
   ['verify:bump', 'verify:bump']
 ];
 

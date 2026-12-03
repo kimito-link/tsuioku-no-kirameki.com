@@ -22,6 +22,16 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2358',
+    date: '2026-12-03',
+    summary: '品質の自動確認を足しました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '対応している配信のライブと動画のページを、ネットに出さずに見本で確かめるようにしました。画面や動きは変わりません。',
+      '画面の文言と、文字の読みやすさを自動で確かめるようにしました。いまの文面と見た目はそのままです。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2357',
     date: '2026-12-03',
     summary: '内部テストの追加のみ。動作の変更はありません',
@@ -193,15 +203,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     items: Object.freeze([
       'YouTube のミックスや再生リストで次の動画へ移るとき、スナップショット未着やコメント読み込み待ちのあいだに「記録」が一瞬 0 と点滅することがありました。全サービス共通の判定で、読み込み完了までは「読み込み中」または前の値を維持するようにしました。',
       '本当に 0 件の動画は、読み込みが終わって数秒たつと 0 と表示されます。新しい許可・通信・監視（MutationObserver）は追加していません。',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2337',
-    date: '2026-12-03',
-    summary: '内部テストを強化しました',
-    platforms: Object.freeze(['all']),
-    items: Object.freeze([
-      '境界値や空の値、不正な入力、大きな値を使った自動テストを追加しました。',
     ]),
   })
 ]);
