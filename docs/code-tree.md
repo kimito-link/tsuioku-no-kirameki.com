@@ -247,7 +247,7 @@
     - `2026-10-06.md`
     - `2026-10-12.md`
     - `2026-10-14.md`
-- 📁 **docs/** (375)
+- 📁 **docs/** (376)
   - 📁 **article-assets/** (87)
     - 📁 **venue-frames/** (12)
       - `f01.png`
@@ -585,6 +585,7 @@
   - `comment-number-rescue-flow.html`
   - `component-factoring-zero-error-flow.html`
   - `cursor-handoff-direct-concurrent-viewers.md`
+  - `cws-privacy-ledger.md`
   - `dev-sound-preview.html`
   - `diagnostics-strengthening-log.md`
   - `dist-fingerprint-gate-DESIGN.md`
