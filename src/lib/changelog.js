@@ -22,6 +22,15 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2352',
+    date: '2026-12-03',
+    summary: '内部テストを強化しました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '境界値や空の値、不正な入力、大きな値を使った自動テストを追加しました。画面や動きは変わりません（v0.1.2352）。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2351',
     date: '2026-12-03',
     summary: 'マーケ分析レポートの割合と記録時刻の計算を改善しました',
@@ -201,17 +210,7 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       '見た目・並び順・表示する項目はこれまでと完全に同じです。新しい許可や通信、新しい監視やタイマーは使いません。',
     ]),
   }),
-  Object.freeze({
-    version: '0.1.2332',
-    date: '2026-12-02',
-    summary: '録画の記録件数が途中で減らないように修正',
-    platforms: Object.freeze(['all']),
-    items: Object.freeze([
-      'Twitchなどの録画・動画で、チャットの古い行が画面から消えると「記録」の数字が減っていました。読み込んだコメントを動画ごとに貯め、同じコメントを重複して数えないようにしました。',
-      'タブやページを開き直しても保存済みのコメントへ足します。会場の参加者は保存した記録から戻し、人数の上限を設けません。',
-      'コメントはこのPC内に記録します。新しい許可・外部通信・監視は追加していません。',
-    ]),
-  }),
+  
   
   
   
