@@ -658,9 +658,12 @@ export function ytSummaryToNicoSnapshot(sum, videoId, tabTitle, all, videoCardWr
       platform: (vod && vod.platform) || plat?.id || 'youtube',
       // v0.1.2317: 記録の無いチャンネル(仮のキー・まとめ無し=配信していない部屋)。待っても視聴者数は来ない(「読み込み中」で止めない)
       ...(plat && isPlaceholderStreamKey(videoId) && !(sum && Object.keys(sum).length) ? { offline: true } : {}),
-      ...(sum?.contentKind === 'video' || sum?.contentKind === 'live' || sum?.contentKind === 'live_replay'
-        ? { contentKind: sum.contentKind }
-        : (videoCardWrapForKey([videoCardWrap], videoId)?.card?.kind === 'video' ? { contentKind: 'video' } : {})),
+      // 録画の鍵(twvod: など)は、カードもまとめも無い冷開きでも動画。ライブのまとめを動画のページに被せない
+      ...(vod
+        ? { contentKind: 'video' }
+        : (sum?.contentKind === 'video' || sum?.contentKind === 'live' || sum?.contentKind === 'live_replay'
+          ? { contentKind: sum.contentKind }
+          : (videoCardWrapForKey([videoCardWrap], videoId)?.card?.kind === 'video' ? { contentKind: 'video' } : {}))),
       // そのサービス特有の公式の数字(SHOWROOM のイベント順位・ミクチャのレベル等・src/lib/platform/platformStats.js)
       official: sum?.platformStats && typeof sum.platformStats === 'object' ? sum.platformStats : null,
     },

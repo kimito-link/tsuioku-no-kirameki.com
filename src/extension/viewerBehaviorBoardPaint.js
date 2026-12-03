@@ -165,30 +165,50 @@ export function bindViewerBehaviorBoardEvents(box) {
 }
 
 /**
- * v0.1.2354: 横の欄の動画の会場を一番下まで送ったら、コメントの続きを 1 ページだけ頼む('all' は使わない)。
- *   YouTube: 画面にある「続きを読む」と同じ合図(more)。出ていない(読み込み中・続きが無い)ときは頼まない。
- *   ほかの動画(ニコ動・録画): 既存の「ページを読み直して」の合図(横の欄の見回りと同じ)。
+ * 進捗バーに、まだ読んでいない件数があるか(20 / 338 のように続きボタンが消えていても)。
  * @param {Element} el
- * @returns {boolean | 'busy'}
+ */
+function videoFeedRemaining(el) {
+  const bar = el.querySelector('[role="progressbar"]');
+  const nowN = Number(bar?.getAttribute('aria-valuenow'));
+  const maxN = Number(bar?.getAttribute('aria-valuemax'));
+  return Number.isFinite(nowN) && Number.isFinite(maxN) && maxN > nowN && nowN >= 0;
+}
+
+/**
+ * v0.1.2354: 横の欄の動画の会場を一番下まで送ったら、コメントの続きを 1 ページだけ頼む('all' は使わない)。
+ *   結果は3つ。'started'(今頼んだ) / 'inflight'(読み込み中・頼まない) / 'done'(もう続きは無い) / 'failed'(失敗が確定)。
+ *   YouTube: 「続きを読む」か、読み込み済みがページの件数より少ないときだけ more。読み込み中は inflight(終わりにしない)。
+ *   ほかの動画(ニコ動・録画): 既存の「ページを読み直して」を1回。ページが持つ分は既に出ているので繰り返さない。
+ * @param {Element} el
+ * @returns {'started' | 'inflight' | 'failed' | 'done'}
  */
 export function askVideoCommentsMore(el) {
-  // v0.1.2359(再レビューA): 読み込み中(ボタンが消えている)は「終わり」ではなく「途中」。頼まず、数えもしない
-  if (el.querySelector('.nlsb-feed-progress[aria-busy="true"]')) return 'busy';
-  const yt = el.querySelector('[data-yt-feed]');
+  const status = String(el.querySelector('.nlsb-feed-progress__status')?.textContent || '');
+  // 読み込み中(ボタンが消えている)は「終わり」ではなく「途中」。頼まず、数えもしない
+  if (el.querySelector('.nlsb-feed-progress[aria-busy="true"]') || status.includes('読み込み中')) return 'inflight';
+  const yt = el.querySelector('[data-yt-feed], .nlsb-feed-progress');
   if (yt) {
+    if (/読めません|混み合/.test(status)) return 'failed';
+    if (/もうありません|ここまでです/.test(status)) return 'done';
     const btn = el.querySelector('[data-yt-feed="more"][data-video-id]');
-    if (!btn) return false; // 読み込み中・全部読んだ(続きのボタンが無い)
-    void sendYtCommentFeedSignal(typeof chrome !== 'undefined' ? chrome : null, String(btn.getAttribute('data-video-id') || ''), 'more');
-    return true;
+    const vid = String(btn?.getAttribute('data-video-id') || el.querySelector('[data-video-id]')?.getAttribute('data-video-id') || '');
+    const remain = videoFeedRemaining(el);
+    if ((btn || remain) && /^[A-Za-z0-9_-]{11}$/.test(vid)) {
+      void sendYtCommentFeedSignal(typeof chrome !== 'undefined' ? chrome : null, vid, 'more');
+      return 'started';
+    }
+    if (remain) return 'inflight';
+    return 'done';
   }
   // コメントの続きを読む仕組みが無いページ(ニコ動・録画): ページに読み直してもらうだけ。ページが持つ分は既に出ているので繰り返さない
   try { lastInstalledBoard?.askPageToReread(); } catch { /* 頼めなくても一覧は残す */ }
-  return false;
+  return 'done';
 }
 
-/** v0.1.2354: YouTube のコメントの続きがまだあるか(読み込み中も「ある」) @param {Element} el */
+/** v0.1.2354: YouTube のコメントの続きがまだあるか(読み込み中・進捗が残っているあいだも「ある」) @param {Element} el */
 export function hasMoreVideoComments(el) {
-  return !!el.querySelector('[data-yt-feed="more"][data-video-id], [data-yt-feed="stop"]');
+  return !!el.querySelector('[data-yt-feed="more"][data-video-id], [data-yt-feed="stop"]') || videoFeedRemaining(el);
 }
 
 /**

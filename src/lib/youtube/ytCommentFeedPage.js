@@ -120,9 +120,12 @@ export function createYtCommentFeedPage(deps) {
     for (const rt of page.replyTokens || []) queueReply(rt);
     if (page.isReplies) {
       if (page.nextToken) queueReply(page.nextToken); // 「返信をさらに表示」の続き
-    } else {
-      if (own || !ownStarted) token = page.nextToken || '';
-      if (own && !page.nextToken) mainDone = true;
+    } else if (own) {
+      token = page.nextToken || '';
+      if (!page.nextToken) mainDone = true;
+    } else if (!ownStarted && page.nextToken) {
+      // 横読みに続きの印が無いときは、既に持っているトークンを消さない(最初の20件で止まらない)
+      token = page.nextToken;
     }
     if (own && mainDone && !token && replyQueue.length === 0) {
       done = true;
@@ -139,10 +142,13 @@ export function createYtCommentFeedPage(deps) {
     timer = null;
     const v = sync();
     if (!v || !mode || inFlight || done) return;
-    if (!token && !ownStarted && loaded === 0) {
+    // 横読みで件数が付いていても、続きのトークンを取りこぼしていたら最初の続きから読む(20件で止まらない)
+    if (!token && !ownStarted) {
       const first = ytFirstCommentContinuationFromInitialData(deps.getInitialData());
-      token = first.token;
-      api = first.api;
+      if (first.token) {
+        token = first.token;
+        api = first.api;
+      }
     }
     let useTok = token;
     let fromReply = false;

@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { venueVideoPageFromUrl, VENUE_VIDEO_PLATFORMS } from './vodWatchUrl.js';
+import { venueVideoPageFromUrl, venueVideoSummarySeed, VENUE_VIDEO_PLATFORMS } from './vodWatchUrl.js';
 import { needsYtVenue } from '../youtube/ytVenueBoot.js';
 import { buildVodVideoWatchCardModel, vodCommentsInPageOrder } from './videoWatchCard.js';
 import { recordedRowsOrAnyVideoCardRows } from './videoCommentRows.js';
@@ -49,6 +49,15 @@ describe.each(PAGES)('%s の録画・動画のページ', (platform, url, wantKe
     expect(recordedRowsOrAnyVideoCardRows([{ text: 'live' }], [wrap], key)).toEqual([{ text: 'live' }]);
     // 別の録画のカードは使わない
     expect(recordedRowsOrAnyVideoCardRows([], [wrap], `${key}x`)).toEqual([]);
+  });
+
+  it('v0.1.2359: カードもまとめも無い冷開きでも、録画の鍵なら会場の種類は video', () => {
+    const snap = ytSummaryToNicoSnapshot(undefined, key, '', {});
+    expect(snap.contentKind).toBe('video');
+    expect(snap.platformFacts.contentKind).toBe('video');
+    expect(snap.platform).toBe(platform);
+    expect(venueVideoSummarySeed(key, {}, null)).toMatchObject({ contentKind: 'video', isLive: false });
+    expect(venueVideoSummarySeed('tw.examplelogin.12345', {}, null)).toBeNull();
   });
 
   it('帯は 再生・コメント だけ(動画のカードの数・記録や経過は出さない)', () => {

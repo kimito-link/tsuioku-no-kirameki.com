@@ -757,6 +757,8 @@ export function createVenueVideoGrid(deps) {
     const AUTO_GAP_MS = 1200;          // 低スペック機: 1.2 秒に 1 回まで
     const FEED_GAP_MS = 2000;          // 通信は 2 秒に 1 回まで(YouTube に叱られない間隔・全部読むと同じ)
     let sentinelVisible = false;
+    let ioVisible = false;
+    let geomNear = false;
     /** @type {any} */
     let autoTimer = 0;
     let lastAutoAt = 0;
@@ -768,9 +770,13 @@ export function createVenueVideoGrid(deps) {
         if (now - lastAutoAt < AUTO_GAP_MS) { kickAuto(AUTO_GAP_MS - (now - lastAutoAt)); return; }
         lastAutoAt = now;
         showMoreSeats(); // 手元の DOM だけ
+        kickAuto(AUTO_GAP_MS); // 描き直しを待たずに、下端が見えていれば次の席も見る
         return;
       }
-      if (videoGridPainted.length < Math.min(videoGridShown, videoGridTotal)) return; // 描き終わったら afterVideoGridPaint が呼ぶ
+      if (videoGridPainted.length < Math.min(videoGridShown, videoGridTotal)) {
+        kickAuto(AUTO_GAP_MS); // 描き終わっていないあいだは止めない(あと N 人が残ったままにしない)
+        return;
+      }
       if (!deps.commentFeed || !videoGridUserScrolled) return; // 開いただけでは続けて読まない(最初の 1 ページは prime)
       const wait = nextFeedWaitMs(now);
       if (wait > 0) { kickAuto(wait); return; }
@@ -793,7 +799,8 @@ export function createVenueVideoGrid(deps) {
     };
     const io = typeof IntersectionObserver === 'function'
       ? new IntersectionObserver((entries) => {
-        for (const en of entries) sentinelVisible = en.isIntersecting;
+        for (const en of entries) ioVisible = en.isIntersecting;
+        sentinelVisible = ioVisible || geomNear;
         if (sentinelVisible) kickAuto();
       }, { root: deps.seatsHost, rootMargin: `0px 0px ${VIDEO_GRID_NEAR_BOTTOM_PX}px 0px` })
       : null;
@@ -801,13 +808,15 @@ export function createVenueVideoGrid(deps) {
     // スクロールの意思(ホイール・指・キー・つまみ)。一度あれば、一番下が見えているあいだは続きを読む
     const userScrolled = () => { videoGridUserScrolled = true; if (sentinelVisible) kickAuto(); };
     for (const ev of ['wheel', 'touchmove']) deps.seatsHost.addEventListener(ev, userScrolled, { passive: true });
-    // つまみを引いたスクロールも人の操作。描き足しで位置がずれただけ(描いた直後)は数えない
+    // つまみを引いたスクロールも人の操作。描き足しで位置がずれただけ(描いた直後)は数えない。
+    // 目印(IntersectionObserver)が「見えていない」のままでも、スクロール位置が下端なら続きを出す(あと N 人で止まらない)。
     let lastPaintAt = 0;
     let lastTop = 0;
     deps.seatsHost.addEventListener('scroll', () => {
       const el = deps.seatsHost;
       const top = el.scrollTop;
-      if (!io) sentinelVisible = el.scrollTop + el.clientHeight >= el.scrollHeight - VIDEO_GRID_NEAR_BOTTOM_PX; // 目印が使えない古い環境
+      geomNear = el.scrollHeight > 0 && top + el.clientHeight >= el.scrollHeight - VIDEO_GRID_NEAR_BOTTOM_PX;
+      sentinelVisible = io ? (ioVisible || geomNear) : geomNear;
       if (top > lastTop + 40 && Date.now() - lastPaintAt > 400) userScrolled();
       else if (sentinelVisible) kickAuto();
       lastTop = top;

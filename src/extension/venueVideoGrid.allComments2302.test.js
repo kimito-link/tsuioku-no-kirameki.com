@@ -133,6 +133,33 @@ describe('v0.1.2303 動画の会場: 全員を数え、見える分だけ描く(
     }
   });
 
+  it('v0.1.2359: 目印が「見えていない」ままでも、下まで送っていれば「あと N 人」の席を足す', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('IntersectionObserver', class {
+      /** @param {any} cb */
+      constructor(cb) { this.cb = cb; }
+      observe() {}
+      disconnect() {}
+    });
+    try {
+      const t = setup({ people: 79, feedState: { loaded: 20, total: 338, hasMore: true } });
+      t.grid.sync('video');
+      await vi.advanceTimersByTimeAsync(10);
+      expect(t.units()).toHaveLength(60);
+      expect(t.more().textContent).toContain('あと 19 人');
+      Object.defineProperty(t.seatsHost, 'scrollTop', { configurable: true, get: () => 500 });
+      Object.defineProperty(t.seatsHost, 'clientHeight', { configurable: true, get: () => 400 });
+      Object.defineProperty(t.seatsHost, 'scrollHeight', { configurable: true, get: () => 860 });
+      t.seatsHost.dispatchEvent(new Event('scroll'));
+      await vi.advanceTimersByTimeAsync(100);
+      expect(t.units().length).toBeGreaterThan(60);
+      expect(t.more().textContent).not.toContain('あと 19 人');
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
   it('v0.1.2354: 読み込み中は重ねない・失敗/0 件は間をあけて再試行・全部読んだら止まる', async () => {
     vi.useFakeTimers();
     /** @type {any[]} */

@@ -239,6 +239,24 @@ describe('createYtCommentFeedPage(ページの世界・続きを読む)', () => 
     expect(posts.at(-1).state.done).toBe(true);
   });
 
+  it('v0.1.2359: 横読みが 20 件だけで続きトークンを落としても、more は ytInitialData の続きを使う', async () => {
+    const first = JSON.parse(JSON.stringify(YT_NEXT_FIRST));
+    const dropTok = (/** @type {any} */ node) => {
+      if (!node || typeof node !== 'object') return;
+      if (node.continuationItemRenderer) delete node.continuationItemRenderer;
+      for (const v of Object.values(node)) dropTok(v);
+    };
+    dropTok(first);
+    const { feed, calls, flush } = rig([YT_NEXT_APPEND]);
+    feed.onNextResponse(first);
+    expect(feed.snapshot().loaded).toBeGreaterThan(0);
+    expect(feed.snapshot().token).toBe('');
+    feed.onSignal(`more:${VID}`);
+    await flush();
+    expect(calls).toHaveLength(1);
+    expect(JSON.parse(calls[0].init.body).continuation).toBe('FIRST-COMMENT-TOKEN');
+  });
+
   it('all: 2 秒あけて続け、上の階が尽きたら返信を1件ずつ読む', async () => {
     const replyPage = JSON.parse(JSON.stringify(YT_NEXT_LAST));
     replyPage.onResponseReceivedEndpoints[0].appendContinuationItemsAction.targetId = 'comment-replies-item-UgyMols1Mm0W4gQjL594AaABAg';

@@ -30,7 +30,7 @@ import { VIDEO_WATCH_CARD_KEYS, KEY_VIEWER_BEHAVIOR_BOARD } from '../../src/lib/
 import { videoCardWrapForKey } from '../../src/lib/youtube/ytVideoWatchCard.js';
 import { videoBoardFromWatchCard } from '../../src/lib/youtube/ytVenueStandaloneVideo.js';
 import { createVideoBoardArchiveHydrator, readVideoArchiveViaRuntime } from '../../src/lib/videoWatch/videoBoardArchiveHydrate.js';
-import { venueVideoPageFromUrl } from '../../src/lib/videoWatch/vodWatchUrl.js';
+import { venueVideoPageFromUrl, venueVideoSummarySeed } from '../../src/lib/videoWatch/vodWatchUrl.js';
 import { applyVenueToggleClearance } from '../../src/lib/venueToggleClearance.js';
 import { reattachVenueOverlayHost } from '../../src/lib/venueOverlayHost.js';
 import { createYtVenueCommentFeed } from './ytVenueCommentFeed.js';
@@ -82,7 +82,8 @@ async function statCardsSource() {
   const all = (bag && bag.yt_stream_summaries) || {};
   const card = videoCardWrapForKey(VIDEO_WATCH_CARD_KEYS.map((k) => bag?.[k]), vid);
   // 録画・動画のページはまとめが無い(記録していない)ことが多い。動画のカードがあれば、それだけで帯を作る(再生・コメント)
-  const sum = all[vid] || (card?.card?.kind === 'video' ? { contentKind: 'video', isLive: false } : null);
+  // 録画の鍵は、カードがまだ無くても動画(冷開きで会場がライブの 0 人のまま止まらない)。読み直しは会場の既存の見回り
+  const sum = venueVideoSummarySeed(vid, all, card);
   if (!sum) return null;
   return { snapshot: ytSummaryToNicoSnapshot(sum, vid, '', all, card) };
 }

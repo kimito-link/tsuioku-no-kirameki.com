@@ -701,6 +701,7 @@
     "src/lib/xIntentUrl.js",
     "src/lib/yieldToBrowserPaint.js",
     "src/lib/youtube/exportStoredComments.js",
+    "src/lib/youtube/youtubeExportTabMatch.js",
     "src/lib/youtube/ytCommentFeedStore.js",
     "src/lib/youtube/ytCommentFeedTabSignal.js",
     "src/lib/youtube/ytGiftOnlyRow.js",

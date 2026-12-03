@@ -5,7 +5,7 @@ import { buildYtVideoWatchCardModel, ytVideoWatchCardInnerHtml } from './ytVideo
 import { buildNicoVideoVenue, nicoVideoVenueInnerHtml, NICO_VIDEO_VENUE_SEATS_SHOWN } from '../niconico/nicoVideoVenueHtml.js';
 import { buildViewerBehaviorBoard } from '../viewerBehavior.js';
 import { hydrateNicoVideoVenueMore, NICO_VIDEO_VENUE_RETRY_LIMIT } from '../../extension/hydrateNicoVideoVenueMore.js';
-import { askVideoCommentsMore } from '../../extension/viewerBehaviorBoardPaint.js';
+import { askVideoCommentsMore, hasMoreVideoComments } from '../../extension/viewerBehaviorBoardPaint.js';
 
 const NOW = Date.UTC(2026, 10, 28, 3, 0, 0);
 
@@ -225,7 +225,129 @@ describe('v0.1.2354 横の欄の動画の会場: 下まで送ると続きを出�
       commentFeed: { loaded: 40, total: 491, loading: true, mode: 'more', hasMore: true },
     }));
     expect(el.querySelector('[data-yt-feed]')).toBeNull(); // ボタンは消えている
-    expect(askVideoCommentsMore(/** @type {any} */ (el))).toBe('busy');
+    expect(askVideoCommentsMore(/** @type {any} */ (el))).toBe('inflight');
+  });
+
+  it('v0.1.2359: 遅い 0 件のあいだコールバックが false（ボタンが無い）でも、予算を戻さず送り続けない', async () => {
+    vi.useFakeTimers();
+    try {
+      const board = buildViewerBehaviorBoard({ visiblePeople: people(24), nowMs: NOW, contentKind: 'video', platform: 'youtube' });
+      const w = new Window();
+      const host = w.document.createElement('div');
+      host.innerHTML = nicoVideoVenueInnerHtml(buildNicoVideoVenue(board), 'youtube');
+      host.__nlsbBoard = board;
+      w.document.body.appendChild(host);
+      let loading = false;
+      let sent = 0;
+      const onReachEnd = vi.fn(() => {
+        if (loading) return false; // 旧バグ: 読み込み中を「もう無い」と返す
+        sent += 1;
+        loading = true;
+        setTimeout(() => {
+          loading = false;
+          hydrateNicoVideoVenueMore(host, { onReachEnd, hasMoreFeed: () => true });
+        }, 8000);
+        return 'started';
+      });
+      hydrateNicoVideoVenueMore(host, { onReachEnd, hasMoreFeed: () => true });
+      w.document.dispatchEvent(new w.Event('scroll'));
+      await vi.advanceTimersByTimeAsync(7000);
+      expect(sent).toBe(1); // 8 秒かかる応答の途中では次を送らない
+      await vi.advanceTimersByTimeAsync(600000);
+      expect(sent).toBe(1 + NICO_VIDEO_VENUE_RETRY_LIMIT); // 10 分で 75 回にはならない
+      await vi.advanceTimersByTimeAsync(600000);
+      expect(sent).toBe(1 + NICO_VIDEO_VENUE_RETRY_LIMIT);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('v0.1.2359: commentsTotal が無くても、同じ人のコメントが増えれば失敗に数えない', async () => {
+    vi.useFakeTimers();
+    try {
+      let extra = 0;
+      const make = () => {
+        const ps = people(24);
+        ps[0] = { ...ps[0], commentCount: 1 + extra, comments: Array.from({ length: 1 + extra }, (_, i) => ({ text: `本文0-${i}` })) };
+        const board = buildViewerBehaviorBoard({ visiblePeople: ps, nowMs: NOW, contentKind: 'video', platform: 'youtube' });
+        delete board.commentsTotal;
+        return board;
+      };
+      const board = make();
+      const w = new Window();
+      const host = w.document.createElement('div');
+      host.innerHTML = nicoVideoVenueInnerHtml(buildNicoVideoVenue(board), 'youtube');
+      host.__nlsbBoard = board;
+      w.document.body.appendChild(host);
+      let loading = false;
+      let sent = 0;
+      const onReachEnd = vi.fn(() => {
+        if (loading) return 'inflight';
+        sent += 1;
+        loading = true;
+        setTimeout(() => {
+          loading = false;
+          extra += 1;
+          host.__nlsbBoard = make();
+          hydrateNicoVideoVenueMore(host, { onReachEnd, hasMoreFeed: () => true });
+        }, 1000);
+        return 'started';
+      });
+      hydrateNicoVideoVenueMore(host, { onReachEnd, hasMoreFeed: () => true });
+      w.document.dispatchEvent(new w.Event('scroll'));
+      await vi.advanceTimersByTimeAsync(600000);
+      expect(host.__nlsbBoard.rows).toHaveLength(24);
+      expect(host.__nlsbBoard.commentsTotal).toBeUndefined();
+      expect(sent).toBeGreaterThan(1 + NICO_VIDEO_VENUE_RETRY_LIMIT + 10);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('v0.1.2359: 20/338 で続きボタンが無くても、進捗が残っていれば more を 1 回頼む', async () => {
+    const sendMessage = vi.fn(() => Promise.resolve());
+    vi.stubGlobal('chrome', { tabs: { query: vi.fn(async () => []), sendMessage } });
+    try {
+      const w = new Window();
+      const el = w.document.createElement('div');
+      el.innerHTML = ytVideoWatchCardInnerHtml(buildYtVideoWatchCardModel({
+        videoId: 'abcdefghijk',
+        commentFeed: { loaded: 20, total: 338, hasMore: false },
+      }));
+      expect(el.querySelector('[data-yt-feed="more"]')).toBeNull();
+      expect(el.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('20');
+      expect(el.querySelector('[role="progressbar"]')?.getAttribute('aria-valuemax')).toBe('338');
+      expect(hasMoreVideoComments(el)).toBe(true);
+      expect(askVideoCommentsMore(/** @type {any} */ (el))).toBe('started');
+      expect(sendMessage).not.toHaveBeenCalled(); // タブが無いので届かない。頼んだこと自体は started
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('v0.1.2359: 行が窓の外でも、中のスクロールが下端なら続きを頼む', async () => {
+    vi.useFakeTimers();
+    try {
+      const board = buildViewerBehaviorBoard({ visiblePeople: people(10), nowMs: NOW, contentKind: 'video', platform: 'youtube' });
+      const w = new Window();
+      const host = w.document.createElement('div');
+      host.innerHTML = nicoVideoVenueInnerHtml(buildNicoVideoVenue(board), 'youtube');
+      host.__nlsbBoard = board;
+      w.document.body.appendChild(host);
+      const line = host.querySelector('.nlsb-nvv__more');
+      if (!line) throw new Error('more line');
+      line.getBoundingClientRect = () => ({ top: 4000, bottom: 4040, left: 0, right: 10, width: 10, height: 40, x: 0, y: 4000, toJSON() { return {}; } });
+      Object.defineProperty(host, 'scrollHeight', { configurable: true, value: 900 });
+      Object.defineProperty(host, 'clientHeight', { configurable: true, value: 400 });
+      Object.defineProperty(host, 'scrollTop', { configurable: true, value: 500 });
+      const onReachEnd = vi.fn(() => 'done');
+      hydrateNicoVideoVenueMore(host, { onReachEnd, hasMoreFeed: () => true });
+      w.document.dispatchEvent(new w.Event('scroll'));
+      await vi.advanceTimersByTimeAsync(80);
+      expect(onReachEnd).toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('v0.1.2359(再レビューB): 同じ人の新しいコメントが増えれば「届いた」として数え、6 ページで止まらない', async () => {
