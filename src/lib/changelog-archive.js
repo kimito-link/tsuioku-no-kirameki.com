@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2342',
+    date: '2026-12-03',
+    summary: 'ギフトやスパチャの自動文には感情の色を付けないように調整',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      'ライブ会場の吹き出しで、ニコ生のアイテム名付きギフト自動文や YouTube のスーパーチャット・メンバー加入、Twitch の Bits 自動文に感情の色が付かないよう判定を広げました。',
+      '通常コメントの色分けと PICK UP のオレンジバッジはそのままです。新しい許可・通信・監視は使いません。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2341',
     date: '2026-12-03',
     summary: '内部テストを強化しました',

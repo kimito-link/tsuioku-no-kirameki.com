@@ -22,6 +22,17 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2365',
+    date: '2026-12-04',
+    summary: 'Twitch の録画で会場にすぐ人が並び、動画の会場にも話題の1行バー',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      'Twitch の録画を開いたとき、再生がコメントの場所まで進むのを待たずに、最初にコメントした人たちがすぐ会場と横の欄に並ぶようにしました（これまでは 7〜12 秒ほどかかっていました）。',
+      '動画・録画の会場（YouTube・ショート・ニコニコ動画・Twitch／Kick の録画など）にも、ライブと同じ「場の空気」の1行バーを出し、いまの話題と雰囲気がひと目で分かるようにしました。',
+      '話題と空気の判定はこのPCの中だけで行い、コメント本文を外へ送ることはありません。会場の帯が記録を何度も読み直さないようにしたので、低スペックの PC でも重くなりにくいままです。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2364',
     date: '2026-12-03',
     summary: '失敗のあと続きを読み直し、画面の読み取りを小分けに',
@@ -200,16 +211,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     platforms: Object.freeze(['all']),
     items: Object.freeze([
       '公式ホスト判定の厳密化や、統計時刻の未取得表示（「—」）、異常値入力時の計算保護など6件の不具合を修正しました。',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2342',
-    date: '2026-12-03',
-    summary: 'ギフトやスパチャの自動文には感情の色を付けないように調整',
-    platforms: Object.freeze(['all']),
-    items: Object.freeze([
-      'ライブ会場の吹き出しで、ニコ生のアイテム名付きギフト自動文や YouTube のスーパーチャット・メンバー加入、Twitch の Bits 自動文に感情の色が付かないよう判定を広げました。',
-      '通常コメントの色分けと PICK UP のオレンジバッジはそのままです。新しい許可・通信・監視は使いません。',
     ]),
   }),
 ]);
