@@ -2,12 +2,12 @@
 
 # Handoff — ライブ会場の感情色分け完成＋口コミ1行空気バー (v0.1.2363)
 
-STATUS: 作業ブランチ `feat/live-venue-emotion-2363`（worktree: `C:\tmp\tsuioku-live-color-wt`）にローカル commit 済み。グローバルルールに従い `git push`・draft PR 作成は Claude Code 検品待ちで停止。
+STATUS: 作業ブランチ `feat/live-venue-emotion-2363`（worktree: tsuioku-live-color-wt）にローカル commit 済み。グローバルルールに従い `git push`・draft PR 作成は Claude Code 検品待ちで停止。
 FILES_CHANGED: src/lib/commentEmotionHeatmap.js, src/lib/atmosphereBalance.js, src/lib/atmosphereBalanceRender.js, src/lib/venueStatStrip.js, src/lib/venuePickupBanner.js, src/extension/venueBar.js, app/live-view-venue.js, src/lib/venuePickupBanner.test.js, src/lib/atmosphereBalance.test.js, src/lib/voicePlayerPageGate2265.test.js, extension/manifest.json, package.json, src/lib/changelog.js, src/lib/changelog-archive.js, tsuioku-no-kirameki/index.html, tsuioku-no-kirameki/changelog.html, extension/dist/*, app/dist/live-view.js, extension/background.js, .dist-fingerprint.json, docs/repo-tree-map.*, docs/code-tree.*, docs/feature-sitemap.*, handoff.md
-TESTS_RUN: npm run build / npm run verify:bump / npm run check:dist-fresh / npm run lint / npm run typecheck / npm run check:layer / npm run check:forbidden-wording / npm run check:css-contrast / npm run tree-map:check / npm run layer-map:check / 全 vitest スイート / 実ページ比較撮影（C:\tmp\tsuioku-tt-profile・Twitch / YouTube ライブ / ニコ生）
-TEST_RESULT: build OK (fingerprint=ff622b397aca), verify:bump 全9ステップ OK (0.1.2363), check:dist-fresh OK, lint 0 errors, typecheck 0 errors, check:layer 合格, check:forbidden-wording OK, check:css-contrast OK (26/26), tree-map:check & layer-map:check OK, vitest 全 1,722 files / 25,511 passed (0 failed)。実ページ比較レポート・スクショは `C:\tmp\tsuioku-live-color-plan\REPORT.md` および `compare-twitch.png` / `compare-youtube.png` / `compare-niconico.png`。
+TESTS_RUN: npm run build / npm run verify:bump / npm run check:dist-fresh / npm run lint / npm run typecheck / npm run check:layer / npm run check:forbidden-wording / npm run check:css-contrast / npm run tree-map:check / npm run layer-map:check / 全 vitest スイート / 実ページ比較撮影（ローカル確認用プロファイル・Twitch / YouTube ライブ / ニコ生）
+TEST_RESULT: build OK (fingerprint=ff622b397aca), verify:bump 全9ステップ OK (0.1.2363), check:dist-fresh OK, lint 0 errors, typecheck 0 errors, check:layer 合格, check:forbidden-wording OK, check:css-contrast OK (26/26), tree-map:check & layer-map:check OK, vitest 全 1,722 files / 25,511 passed (0 failed)。実ページ比較レポート・スクショは tsuioku-live-color-plan/REPORT.md および `compare-twitch.png` / `compare-youtube.png` / `compare-niconico.png`。
 REMAINING_RISKS: 新規 MutationObserver・タイマー・通信・外部 AI 送信は 0。スマホ Web 会場（`app/live-view-venue.js`）は単体ビルド・コード検証済み（実スマホ実機画面は未撮影）。
-NEXT_ACTION: Claude Code が `git -C C:\tmp\tsuioku-live-color-wt diff origin/master..HEAD` を検品し、`git push -u origin feat/live-venue-emotion-2363` および `gh pr create --draft` を実行する。
+NEXT_ACTION: Claude Code が `git diff origin/master..HEAD` を検品し、`git push -u origin feat/live-venue-emotion-2363` および `gh pr create --draft` を実行する。
 WORKED_BY: antigravity / Gemini 4 Neon (Medium)
 
 ---
