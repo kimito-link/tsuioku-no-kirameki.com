@@ -15,6 +15,7 @@ import {
   atmosphereSummaryLine,
   computeAtmosphereBalance,
   computeAtmosphereTimeline,
+  formatAtmosphereVoiceLine,
 } from './atmosphereBalance.js';
 import {
   COMMENT_TOPICS_CSS,
@@ -120,6 +121,52 @@ export const ATMOSPHERE_COMPACT_CSS = `
   .nlsb-atm:not(.nlsb-atm--light) .nlsb-topics__empty{color:#ffe7b0}
   .nlsb-atm:not(.nlsb-atm--light) .nlsb-topics__why,
   .nlsb-atm:not(.nlsb-atm--light) .nlsb-topics__honest{color:#cbb894}
+  .nlsb-atm.nlsb-atm--slim {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 9px;
+    min-height: 28px;
+  }
+  .nlsb-atm--slim .nlsb-atm-slim__tag {
+    flex: 0 0 auto;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: rgba(255, 216, 138, 0.14);
+    color: #ffd88a;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+  }
+  .nlsb-atm--slim .nlsb-atm-slim__voice {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #fff6e0;
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .nlsb-atm--slim .nlsb-atm-slim__chips {
+    flex: 0 0 auto;
+    display: inline-flex;
+    gap: 4px;
+  }
+  .nlsb-atm--slim .nlsb-atm-slim__chip {
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(255, 216, 138, 0.14);
+    border: 1px solid rgba(255, 216, 138, 0.4);
+    color: #ffe7b0;
+    font-size: 10px;
+    font-weight: 800;
+  }
+  .nlsb-atm--slim .nlsb-atm__bar {
+    flex: 0 0 116px;
+    width: 116px;
+    height: 7px;
+  }
 ` + COMMENT_TOPICS_CSS;
 
 /**
@@ -182,7 +229,7 @@ function barSegments(bal, opts = {}) {
 /**
  * 横の欄・会場向けの細い帯+1行(ユーザーのコメント本文は入れない)。
  * @param {unknown} source
- * @param {{ maxTexts?: number, playbackVposMs?: number, officialTotal?: number, theme?: 'light'|'dark', topics?: import('./commentTopics.js').CommentTopicsResult }} [opts]
+ * @param {{ maxTexts?: number, playbackVposMs?: number, officialTotal?: number, theme?: 'light'|'dark', slim?: boolean, topics?: import('./commentTopics.js').CommentTopicsResult }} [opts]
  * @returns {string}
  */
 export function atmosphereCompactInnerHtml(source, opts = {}) {
@@ -195,12 +242,25 @@ export function atmosphereCompactInnerHtml(source, opts = {}) {
     playbackVposMs: opts.playbackVposMs,
     officialTotal: opts.officialTotal,
   });
+  const mood = bal.moodLabel || 'まだコメントなし';
+  const aria = escapeHtml(`場の空気、${mood}`);
+  if (opts.slim) {
+    const voice = escapeHtml(formatAtmosphereVoiceLine(bal, topics));
+    const chips = topics && topics.status === 'ready' && Array.isArray(topics.topics) && topics.topics.length >= 2
+      ? `<span class="nlsb-atm-slim__chips">${topics.topics.slice(0, 3).map((t) => `<span class="nlsb-atm-slim__chip">${escapeHtml(t.word)}</span>`).join('')}</span>`
+      : '';
+    const sumTitle = escapeHtml(atmosphereSummaryLine(bal));
+    return (
+      `<span class="nlsb-atm-slim__tag">場の空気</span>` +
+      `<span class="nlsb-atm-slim__voice" title="${sumTitle}">${voice}</span>` +
+      chips +
+      `<div class="nlsb-atm__bar" role="img" aria-label="${aria}" title="${sumTitle}">${barSegments(bal)}</div>`
+    );
+  }
   const theme = opts.theme === 'dark' ? 'dark' : 'light';
   const topicsHtml = commentTopicsInnerHtml(topics, { theme });
-  const mood = bal.moodLabel || 'まだコメントなし';
   const label = escapeHtml(mood);
   const sum = escapeHtml(atmosphereSummaryLine(bal));
-  const aria = escapeHtml(`場の空気、${mood}`);
   return (
     topicsHtml +
     `<div class="nlsb-atm__head"><strong>場の空気</strong><span class="nlsb-atm__label">${label}</span></div>` +
@@ -363,7 +423,7 @@ export function ensureAtmosphereHost(parent, doc) {
  * 署名が同じなら DOM を触らない。新しいタイマーは使わない(呼び出し側の描画周期に乗る)。
  * @param {HTMLElement | null | undefined} host
  * @param {unknown} source
- * @param {{ maxTexts?: number, playbackVposMs?: number, officialTotal?: number, theme?: 'light'|'dark' }} [opts]
+ * @param {{ maxTexts?: number, playbackVposMs?: number, officialTotal?: number, theme?: 'light'|'dark', slim?: boolean }} [opts]
  * @returns {boolean} 描き直したら true
  */
 export function paintAtmosphereHost(host, source, opts = {}) {
@@ -378,9 +438,11 @@ export function paintAtmosphereHost(host, source, opts = {}) {
       playbackVposMs: opts.playbackVposMs,
       officialTotal: opts.officialTotal,
     });
-    const sig = `${bal.sig}|t:${topics.sig}`;
+    const slim = Boolean(opts.slim);
+    const sig = `${bal.sig}|t:${topics.sig}|s:${slim ? 1 : 0}`;
     if (host.getAttribute('data-sig') === sig) return false;
     host.setAttribute('data-sig', sig);
+    host.classList?.toggle?.('nlsb-atm--slim', slim);
     if (bal.total <= 0) {
       host.hidden = true;
       host.innerHTML = atmosphereCompactInnerHtml(source, { ...opts, topics });

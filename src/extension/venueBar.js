@@ -2,7 +2,7 @@
 // v0.1.1287: combineCanonicalComeviewRows = チャンクとテールを commentNo で重複排除して合流する
 //   純関数(comeview と同じ正本)。会場の発言パネルがテールを読むために使う。
 import { createNicoTimeshiftSurface } from './nico-timeshift-surface.js';
-import { applyEmotionTone } from '../lib/commentEmotionHeatmap.js';
+import { attachBubbleEmotionTone } from '../lib/commentEmotionHeatmap.js';
 import { isGenericComeviewName, combineCanonicalComeviewRows } from '../lib/comeviewRows.js';
 import {
   applyVenuePickupView,
@@ -3707,7 +3707,7 @@ export function mountVenueBarButton(options = {}) {
       const recordedCount = panelSummarySnap ? selectDisplayRecordedCount(panelSummarySnap) : null;
       statMirrorLiveness.observe(statCardsMirrorSnap); // 隠れた欄が1回書いたきりの鏡を「動いている」と扱わない
       const model = buildVenueStatStripModel(statCardsMirrorSnap, { liveId, nowMs: Date.now(), recordedCount, selfSnap: statCardsSelfSnap, mirrorLive: statMirrorLiveness.isLive(Date.now(), liveId), platform: options.statPlatform });
-      statStrip.paint(model, [laneMirrorSnap, typeof options.getVideoBoard === 'function' ? options.getVideoBoard() : null]);
+      statStrip.paint(model, [laneMirrorSnap, typeof options.getVideoBoard === 'function' ? options.getVideoBoard() : null, (/** @type {any} */ (laneMirrorSnap))?.atmosphere ? null : (pickupRing.length ? pickupRing : null)]);
       { const gate = venueVoicePageGate(model.contentKind, options.statPlatform, location.href); if (gate !== null) voicePlayer.setPageAllowed(gate); } // v0.1.2265: 種類が分かるまで前の許可を使わない(ニコ生は種類なしでも許可)
       videoGrid?.sync(model.contentKind); // v0.1.2270(TNKC-50): 動画のページだけ席+吹き出し(ニコ生版は options が無いので何もしない)
       if (open) statSelfPoller.tick(Date.now(), { liveId, mirrorFresh: model.source === 'mirror' && statMirrorLiveness.isLive(Date.now(), liveId), recordedCount }); if (open && model.source === 'mirror') timeshift.source({ snapshot: (/** @type {any} */ (statCardsMirrorSnap))?.nicoTimeshiftSnapshot || null });
@@ -4547,7 +4547,7 @@ export function mountVenueBarButton(options = {}) {
     }
 
     const element = document.createElement('div');
-    element.className = 'nlsb-bubble'; applyEmotionTone(element, text);
+    element.className = 'nlsb-bubble'; attachBubbleEmotionTone(element, text, seatUsable && node ? node.seat : null);
 
     // v0.1.1760: 席が一覧の外にいるとき(.nlsb-bubble--away)だけ見える発言者名(誰の吹き出しか分かるように)。
     const whoSpan = document.createElement('span');

@@ -333,27 +333,37 @@ describe('ライブ吹き出し・PICK UP の感情色分け（applyEmotionTone 
       expect(el.style.getPropertyValue('--tone'), txt).toBe(res?.color);
     }
 
-    // 共有 CSS に 18% color-mix と .nlsb-bubble / .nlsb-pickup ルールがある
+    // 共有 CSS に 18% color-mix と .nlsb-bubble / .nlsb-pickup / 4方向尻尾 / 色覚補助印 / 席の左色線ルールがある
     expect(EMOTION_TONE_CSS).toContain('.nlsb-bubble[data-emotion]');
     expect(EMOTION_TONE_CSS).toContain('.nlsb-pickup[data-emotion]');
     expect(EMOTION_TONE_CSS).toContain('color-mix(in srgb, var(--tone) 18%, #fffdf8)');
+    expect(EMOTION_TONE_CSS).toContain(".nlsb-bubble[data-emotion][data-side='bottom']::after");
+    expect(EMOTION_TONE_CSS).toContain(".nlsb-bubble[data-emotion][data-side='right']::after");
+    expect(EMOTION_TONE_CSS).toContain(".nlsb-bubble[data-emotion][data-side='left']::after");
+    expect(EMOTION_TONE_CSS).toContain('.nlsb-bubble__ico');
+    expect(EMOTION_TONE_CSS).toContain('.nlsb-pickup__ico');
+    expect(EMOTION_TONE_CSS).toContain('.nlsb-seat[data-emotion] > .nl-story-userlane-cell');
   });
 
-  it('applyVenuePickupView は通常コメントに感情色を付け、ギフト・空表示では色を付けずバッジはオレンジのまま', async () => {
+  it('applyVenuePickupView は通常コメントに感情色と色覚補助印を付け、ギフト・空表示では色を付けず印を隠しバッジはオレンジのまま', async () => {
     const { applyVenuePickupView, VENUE_PICKUP_CSS } = await import('./venuePickupBanner.js');
-    const els = { root: makeToneEl(), body: makeToneEl(), meta: makeToneEl() };
+    const ico = makeToneEl();
+    const els = { root: makeToneEl(), body: makeToneEl(), meta: makeToneEl(), ico };
     applyVenuePickupView(els, { text: 'すごい神回！', meta: 'りんく', empty: false });
     expect(els.root.dataset.emotion).toBe('wow');
     expect(els.root.style.getPropertyValue('--tone')).not.toBe('');
+    expect(ico.textContent).toBe('✦');
 
-    // ギフトでは色を付けない
+    // ギフトでは色を付けず印を隠す
     applyVenuePickupView(els, { text: 'りんく さんがギフトを贈りました', meta: '🎁 ギフト', empty: false });
     expect(els.root.dataset.emotion).toBeUndefined();
     expect(els.root.style.getPropertyValue('--tone')).toBe('');
+    expect(ico.textContent).toBe('');
 
     // 空表示でも色を付けない
     applyVenuePickupView(els, { text: 'コメントが流れると、ここに1件ずつ大きく出るよ', meta: '', empty: true });
     expect(els.root.dataset.emotion).toBeUndefined();
+    expect(ico.textContent).toBe('');
 
     // PICK UP バッジはオレンジのまま
     expect(VENUE_PICKUP_CSS).toContain('background: rgba(255, 152, 0, 0.9);');

@@ -6,6 +6,7 @@ import {
   atmosphereSummaryLine,
   computeAtmosphereBalance,
   computeAtmosphereTimeline,
+  formatAtmosphereVoiceLine,
   normalizeAtmosphereComments,
 } from './atmosphereBalance.js';
 import {
@@ -433,5 +434,45 @@ describe('話題が先・判決の言葉・共有時の隠匿', () => {
 
   it('帯のきつい色は暗い会場でも見える #5c6bc0', () => {
     expect(ATMOSPHERE_BANDS.harsh.color).toBe('#5c6bc0');
+  });
+
+  it('formatAtmosphereVoiceLine が話題と空気を口コミ風の1行にまとめ、コメント本文は出さない', () => {
+    expect(formatAtmosphereVoiceLine(null, null)).toBe('まだコメントなし');
+    const bal = computeAtmosphereBalance([cheer, fun, cheer, fun]);
+    const lineReady = formatAtmosphereVoiceLine(
+      { ...bal, spreadLabel: '盛り上がり中', moodLabel: '前向きが多め' },
+      { status: 'ready', topics: [{ word: '新曲' }, { word: 'ギター' }] },
+    );
+    expect(lineReady).toBe('「新曲」「ギター」で盛り上がり中 — 前向きが多め');
+    const lineAsk = formatAtmosphereVoiceLine(
+      { ...bal, spreadLabel: '質問が多め', moodLabel: '質問が多め' },
+      { status: 'ready', topics: [{ word: 'マイク' }, { word: '設定' }] },
+    );
+    expect(lineAsk).toContain('「マイク」「設定」まわりの質問が多め');
+    const lineNoTopic = formatAtmosphereVoiceLine(
+      { ...bal, total: 5, spreadLabel: '広く参加中', moodLabel: '落ち着いている' },
+      { status: 'few', topics: [] },
+    );
+    expect(lineNoTopic).toBe('広く参加中 — 落ち着いている');
+  });
+
+  it('atmosphereCompactInnerHtml(slim:true) と paintAtmosphereHost(slim:true) は1行スリム帯を描き、通常モードを壊さない', () => {
+    const rows = [
+      { text: '新曲のギターすごい！', userId: 'u1', name: 'A' },
+      { text: '新曲ありがとう、ギター最高', userId: 'u2', name: 'B' },
+      { text: '新曲すごくいい！', userId: 'u3', name: 'C' },
+      { text: 'ギターの音好き', userId: 'u4', name: 'D' },
+    ];
+    const slimHtml = atmosphereCompactInnerHtml(rows, { slim: true, theme: 'dark' });
+    expect(slimHtml).toContain('nlsb-atm-slim__tag');
+    expect(slimHtml).toContain('nlsb-atm-slim__voice');
+    expect(slimHtml).toContain('nlsb-atm__bar');
+    expect(slimHtml).not.toContain('nlsb-atm__sum');
+
+    const host = document.createElement('div');
+    host.className = 'nlsb-atm';
+    expect(paintAtmosphereHost(host, rows, { slim: true, theme: 'dark' })).toBe(true);
+    expect(host.classList.contains('nlsb-atm--slim')).toBe(true);
+    expect(paintAtmosphereHost(host, rows, { slim: true, theme: 'dark' })).toBe(false);
   });
 });
