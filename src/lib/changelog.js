@@ -22,6 +22,15 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2350',
+    date: '2026-12-03',
+    summary: 'TikTok LIVE で配信情報やコメントが取れない不具合を修正',
+    platforms: Object.freeze(['tiktok']),
+    items: Object.freeze([
+      'TikTok LIVE で配信情報の取得が 403 になり、コメント記録・横の欄・マーケHTML が動かない不具合を修正しました。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2349',
     date: '2026-12-03',
     summary: '視聴ページを離れたときの欄の終了判定を改善しました',
@@ -207,17 +216,7 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       '会場・横の欄・ポップアップ・内訳の動きは変えていません。新しい監視や常駐のタイマーは使いません。',
     ]),
   }),
-  Object.freeze({
-    version: '0.1.2330',
-    date: '2026-12-02',
-    summary: '会場の顔タップで詳細を開きやすくし、SHOWROOMの重なりを直す',
-    platforms: Object.freeze(['all']),
-    items: Object.freeze([
-      '会場モードで顔をタッチでタップしたとき、指が少し動いただけでスクロール扱いになって詳細が開かないことがありました。短いタップは詳細が開くようにし、IDが無い席でも名前とコメントから詳細を開けるようにしました（どのサービスでも同じです）。',
-      'SHOWROOMの視聴ページで、右下の「🏟 会場モード」ボタンが公式のギフト・コメントボタンに重なっていました。重ならない位置へ少し上にずらしました（ほかのサービスの位置は変えていません）。',
-      '新しい許可や通信、新しい監視やタイマーは使いません。',
-    ]),
-  }),
+  
   
   
   

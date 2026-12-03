@@ -128,6 +128,29 @@ export function parseTtRoomInfo(json) {
   };
 }
 
+/**
+ * ページ埋込の `<script id="SIGI_STATE">` から配信情報を取り出す（`/api-live/user/room/` が 403 のときのフォールバック）。
+ * SPA 遷移直後に前配信の SIGI_STATE を誤採用しないよう、`expectedUniqueId` が指定されたときは一致を確認する。
+ * @param {unknown} rawJson
+ * @param {string} [expectedUniqueId]
+ */
+export function parseTtRoomInfoFromSigiState(rawJson, expectedUniqueId = '') {
+  if (typeof rawJson !== 'string' || !rawJson.trim()) return null;
+  let parsed;
+  try {
+    parsed = JSON.parse(rawJson);
+  } catch {
+    return null;
+  }
+  const lr = obj(obj(parsed)?.LiveRoom)?.liveRoomUserInfo;
+  if (!lr) return null;
+  const info = parseTtRoomInfo({ data: lr });
+  if (!info) return null;
+  const want = String(expectedUniqueId || '').trim().toLowerCase();
+  if (want && info.uniqueId && info.uniqueId !== want) return null;
+  return info;
+}
+
 // ---- ソケット ----
 
 /**
