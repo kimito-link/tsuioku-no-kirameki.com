@@ -5,6 +5,7 @@ import { buildYtVideoWatchCardModel, ytVideoWatchCardInnerHtml } from './ytVideo
 import { buildNicoVideoVenue, nicoVideoVenueInnerHtml, NICO_VIDEO_VENUE_SEATS_SHOWN } from '../niconico/nicoVideoVenueHtml.js';
 import { buildViewerBehaviorBoard } from '../viewerBehavior.js';
 import { hydrateNicoVideoVenueMore, NICO_VIDEO_VENUE_RETRY_LIMIT } from '../../extension/hydrateNicoVideoVenueMore.js';
+import { askVideoCommentsMore } from '../../extension/viewerBehaviorBoardPaint.js';
 
 const NOW = Date.UTC(2026, 10, 28, 3, 0, 0);
 
@@ -177,6 +178,90 @@ describe('v0.1.2354 横の欄の動画の会場: 下まで送ると続きを出�
       /** @type {any} */ (host.querySelector('[data-nl-nvv-feed]')).click();
       await vi.advanceTimersByTimeAsync(100);
       expect(onReachEnd).toHaveBeenCalledTimes(2 + NICO_VIDEO_VENUE_RETRY_LIMIT);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('v0.1.2359(再レビューA): 読み込みがバックオフより遅くても、読み込み中は数えず予算も戻さない(0 件が確定した分だけ数えて上限で止まる)', async () => {
+    vi.useFakeTimers();
+    try {
+      const board = buildViewerBehaviorBoard({ visiblePeople: people(24), nowMs: NOW, contentKind: 'video', platform: 'youtube' });
+      const w = new Window();
+      const host = w.document.createElement('div');
+      host.innerHTML = nicoVideoVenueInnerHtml(buildNicoVideoVenue(board), 'youtube');
+      host.__nlsbBoard = board;
+      w.document.body.appendChild(host);
+      let loading = false;
+      let sent = 0;
+      const onReachEnd = vi.fn(() => {
+        if (loading) return 'busy';
+        sent += 1;
+        loading = true;
+        // 1 回の読み込みに 8 秒(最初の再試行の 4 秒より遅い)。0 件で終わり、描き直す
+        setTimeout(() => {
+          loading = false;
+          hydrateNicoVideoVenueMore(host, { onReachEnd, hasMoreFeed: () => true });
+        }, 8000);
+        return true;
+      });
+      hydrateNicoVideoVenueMore(host, { onReachEnd, hasMoreFeed: () => true });
+      w.document.dispatchEvent(new w.Event('scroll'));
+      await vi.advanceTimersByTimeAsync(600000);
+      expect(onReachEnd.mock.results.some((r) => r.value === 'busy')).toBe(true); // 途中を見に来ている
+      expect(sent).toBe(1 + NICO_VIDEO_VENUE_RETRY_LIMIT);
+      await vi.advanceTimersByTimeAsync(600000);
+      expect(sent).toBe(1 + NICO_VIDEO_VENUE_RETRY_LIMIT);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('v0.1.2359(再レビューA): 横の欄の進捗が読み込み中なら、続きの合図は「途中」を返す(終わり扱いにしない)', () => {
+    const w = new Window();
+    const el = w.document.createElement('div');
+    el.innerHTML = ytVideoWatchCardInnerHtml(buildYtVideoWatchCardModel({
+      videoId: 'abcdefghijk',
+      commentFeed: { loaded: 40, total: 491, loading: true, mode: 'more', hasMore: true },
+    }));
+    expect(el.querySelector('[data-yt-feed]')).toBeNull(); // ボタンは消えている
+    expect(askVideoCommentsMore(/** @type {any} */ (el))).toBe('busy');
+  });
+
+  it('v0.1.2359(再レビューB): 同じ人の新しいコメントが増えれば「届いた」として数え、6 ページで止まらない', async () => {
+    vi.useFakeTimers();
+    try {
+      let extra = 0;
+      const make = () => {
+        const ps = people(24);
+        ps[0] = { ...ps[0], commentCount: 1 + extra, comments: Array.from({ length: 1 + extra }, (_, i) => ({ text: `本文0-${i}` })) };
+        return buildViewerBehaviorBoard({ visiblePeople: ps, nowMs: NOW, contentKind: 'video', platform: 'youtube' });
+      };
+      const board = make();
+      const w = new Window();
+      const host = w.document.createElement('div');
+      host.innerHTML = nicoVideoVenueInnerHtml(buildNicoVideoVenue(board), 'youtube');
+      host.__nlsbBoard = board;
+      w.document.body.appendChild(host);
+      let loading = false;
+      let sent = 0;
+      const onReachEnd = vi.fn(() => {
+        if (loading) return 'busy';
+        sent += 1;
+        loading = true;
+        setTimeout(() => {
+          loading = false;
+          extra += 1; // 投稿者は 24 人のまま、コメントだけ 1 件増える
+          host.__nlsbBoard = make();
+          hydrateNicoVideoVenueMore(host, { onReachEnd, hasMoreFeed: () => true });
+        }, 1000);
+        return true;
+      });
+      hydrateNicoVideoVenueMore(host, { onReachEnd, hasMoreFeed: () => true });
+      w.document.dispatchEvent(new w.Event('scroll'));
+      await vi.advanceTimersByTimeAsync(600000);
+      expect(host.__nlsbBoard.rows).toHaveLength(24);
+      expect(sent).toBeGreaterThan(1 + NICO_VIDEO_VENUE_RETRY_LIMIT + 10);
     } finally {
       vi.useRealTimers();
     }

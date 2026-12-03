@@ -56,18 +56,27 @@ export const NICO_VIDEO_VENUE_RETRY_LIMIT = 5;
 export const NICO_VIDEO_VENUE_MORE_FEED = '▼ 続きを見る（コメントの続きを読み込みます）';
 
 /**
- * @typedef {{ lastSeatsAt: number, lastFeedAt: number, askedRows: number, streak: number, timer: any, dueAt: number, scrolled: boolean, onScroll: (() => void) | null }} PagingState
+ * @typedef {{ lastSeatsAt: number, lastFeedAt: number, askedCount: number, streak: number, timer: any, dueAt: number, scrolled: boolean, onScroll: (() => void) | null }} PagingState
  */
 /** @type {WeakMap<Element, PagingState>} */
 const pagingByHost = new WeakMap();
 
-/** @param {any} b */
-const rowCount = (b) => (Array.isArray(b?.rows) ? b.rows.length : 0);
+/**
+ * v0.1.2359(再レビューB): 続きが届いたかは、人数ではなく読み込んだコメントの数で見る(同じ人の新しいコメントも「届いた」)。
+ *   commentsTotal が無い一覧だけ人数で見る。
+ * @param {any} b
+ */
+const loadedCount = (b) => {
+  const n = Number(b?.commentsTotal);
+  if (Number.isFinite(n) && n > 0) return n;
+  return Array.isArray(b?.rows) ? b.rows.length : 0;
+};
 
 /**
  * @param {HTMLElement & { __nlsbBoard?: any }} host
- * @param {{ onReachEnd?: () => (boolean | void), hasMoreFeed?: () => boolean }} [opts]
- *   onReachEnd: 全員を描いたあと一番下まで送ったとき(コメントの続きを 1 ページ頼む。'all' は使わない)。false を返したら「もう続きは無い」
+ * @param {{ onReachEnd?: () => (boolean | 'busy' | void), hasMoreFeed?: () => boolean }} [opts]
+ *   onReachEnd: 全員を描いたあと一番下まで送ったとき(コメントの続きを 1 ページ頼む。'all' は使わない)。
+ *     true(頼んだ) / 'busy'(前の読み込みがまだ途中なので頼まなかった) / false(もう続きは無い=終わり)
  *   hasMoreFeed: コメントの続きがまだあるか(あれば全員描いても「すべて表示しました」にしない)
  */
 export function hydrateNicoVideoVenueMore(host, opts = {}) {
@@ -87,7 +96,7 @@ export function hydrateNicoVideoVenueMore(host, opts = {}) {
   }
   host.setAttribute('data-nl-nvv-bound', '1');
   /** @type {PagingState} */
-  const ps = { lastSeatsAt: 0, lastFeedAt: 0, askedRows: -1, streak: 0, timer: 0, dueAt: 0, scrolled: false, onScroll: null };
+  const ps = { lastSeatsAt: 0, lastFeedAt: 0, askedCount: -1, streak: 0, timer: 0, dueAt: 0, scrolled: false, onScroll: null };
   pagingByHost.set(host, ps);
   host.addEventListener('click', (ev) => {
     const t = /** @type {any} */ (ev.target);
@@ -96,7 +105,7 @@ export function hydrateNicoVideoVenueMore(host, opts = {}) {
     ev.preventDefault();
     ps.scrolled = true;
     if (btn.hasAttribute('data-nl-nvv-more')) showMore(host);
-    else { ps.lastFeedAt = 0; ps.streak = 0; ps.askedRows = -1; kick(host, ps, 50); }
+    else { ps.lastFeedAt = 0; ps.streak = 0; ps.askedCount = -1; kick(host, ps, 50); } // 手動: 数え直す
   });
   // v0.1.2354(りんく 12-03): 一番下まで送ったら、押さなくても続きを出す。全員出したあとはコメントの続きを 1 ページずつ頼む。
   //   既存のスクロールの知らせを読むだけ(新しい Observer は作らない)。人が一度スクロールしてから動く。
@@ -187,21 +196,26 @@ function step(host, ps) {
   }
   const reachEnd = /** @type {any} */ (host).__nlsbNvvReachEnd;
   if (typeof reachEnd !== 'function') return;
-  const rows = rowCount(host.__nlsbBoard);
-  // 前に頼んだ分の結果: 増えていれば間隔を戻す。増えていなければ(失敗・0 件)倍々で間をあける
-  let gap = FEED_GAP_MS;
-  if (ps.askedRows >= 0) {
-    if (rows > ps.askedRows) ps.streak = 0;
-    else if (ps.streak >= NICO_VIDEO_VENUE_RETRY_LIMIT) return; // v0.1.2359(レビュー③): 空振りが上限まで続いた。押すまで自動では頼まない
-    else gap = Math.max(gap, Math.min(NICO_VIDEO_VENUE_RETRY_MAX_MS, NICO_VIDEO_VENUE_RETRY_BASE_MS * 2 ** ps.streak));
-  }
+  const got = loadedCount(host.__nlsbBoard);
+  // 前に頼んだ分(ps.askedCount>=0 のあいだ未判定)の結果: 増えていれば間隔を戻す。増えていなければ(失敗・0 件)倍々で間をあける
+  const emptySoFar = ps.askedCount >= 0 && got <= ps.askedCount;
+  if (ps.askedCount >= 0 && !emptySoFar) ps.streak = 0;
+  // v0.1.2359(レビュー③): 空振りが上限まで確定した。押すまで(または終わりまで)自動では頼まない
+  if (ps.streak >= NICO_VIDEO_VENUE_RETRY_LIMIT) return;
+  const gap = emptySoFar ? Math.max(FEED_GAP_MS, Math.min(NICO_VIDEO_VENUE_RETRY_MAX_MS, NICO_VIDEO_VENUE_RETRY_BASE_MS * 2 ** ps.streak)) : FEED_GAP_MS;
   const since = Math.min(now - ps.lastFeedAt, now - ps.lastSeatsAt);
   if (since < gap) { kick(host, ps, gap - since); return; }
-  if (ps.askedRows >= 0 && rows <= ps.askedRows) ps.streak += 1;
-  ps.lastFeedAt = now;
-  ps.askedRows = rows;
   let asked;
   try { asked = reachEnd(); } catch { asked = true; /* 頼めなくても一覧は残す(間をあけて再試行) */ }
-  if (asked === false) { ps.askedRows = -1; ps.streak = 0; return; } // 本当に続きが無い: 止める
+  if (asked === false) { ps.askedCount = -1; ps.streak = 0; return; } // 終わり(本当に続きが無い): 止めて数え直す
+  if (asked === 'busy') {
+    // v0.1.2359(再レビューA): 前の読み込みがまだ途中。結果は未確定なので数えず、予算も戻さず、少しあとに見直す
+    kick(host, ps, Math.min(NICO_VIDEO_VENUE_RETRY_MAX_MS, NICO_VIDEO_VENUE_RETRY_BASE_MS * 2 ** ps.streak));
+    return;
+  }
+  // 頼めた = 前の読み込みは終わっている。前の分が増えずに終わっていたら、ここで 1 回だけ数える
+  if (emptySoFar) ps.streak += 1;
+  ps.lastFeedAt = now;
+  ps.askedCount = got;
   kick(host, ps, Math.min(NICO_VIDEO_VENUE_RETRY_MAX_MS, NICO_VIDEO_VENUE_RETRY_BASE_MS * 2 ** ps.streak)); // 何も届かなくても見直す
 }

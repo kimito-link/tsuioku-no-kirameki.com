@@ -169,8 +169,11 @@ export function bindViewerBehaviorBoardEvents(box) {
  *   YouTube: 画面にある「続きを読む」と同じ合図(more)。出ていない(読み込み中・続きが無い)ときは頼まない。
  *   ほかの動画(ニコ動・録画): 既存の「ページを読み直して」の合図(横の欄の見回りと同じ)。
  * @param {Element} el
+ * @returns {boolean | 'busy'}
  */
 export function askVideoCommentsMore(el) {
+  // v0.1.2359(再レビューA): 読み込み中(ボタンが消えている)は「終わり」ではなく「途中」。頼まず、数えもしない
+  if (el.querySelector('.nlsb-feed-progress[aria-busy="true"]')) return 'busy';
   const yt = el.querySelector('[data-yt-feed]');
   if (yt) {
     const btn = el.querySelector('[data-yt-feed="more"][data-video-id]');
