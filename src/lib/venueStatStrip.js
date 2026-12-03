@@ -301,7 +301,7 @@ export function createVenueStatStrip(doc, opts = {}) {
     if (el.parentNode && atmEl.parentNode !== el.parentNode) {
       el.insertAdjacentElement('afterend', atmEl);
     }
-    return paintAtmosphereHost(atmEl, atmosphereSource);
+    return paintAtmosphereHost(atmEl, atmosphereSource, { slim: true, theme: 'dark' });
   };
   return {
     el,

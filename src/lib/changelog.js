@@ -22,6 +22,17 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2363',
+    date: '2026-12-03',
+    summary: 'ライブ会場の気持ちの色分けと、口コミのような1行の空気バーを整えました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      'ライブ会場の吹き出し（全方向）と PICK UP に、色が近くても見分けやすい小さな印を添え、吹き出しが消えたあとも席の左端に控えめな色線を残すようにしました。',
+      '会場のヘッダー下の「場の空気」を、いまの話題と雰囲気を一言で読める1行のスリムな帯にまとめました。横の欄を閉じているときも直近のコメントから更新されます。',
+      'スマホの会場画面の吹き出しにも同じ気持ちの色分けを入れました。判定はこのPC・端末の中だけで行い、コメント本文を外へ送ることはありません。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2358',
     date: '2026-12-03',
     summary: '品質の自動確認を足しました',
@@ -193,16 +204,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     platforms: Object.freeze(['all']),
     items: Object.freeze([
       '境界値や空の値、不正な入力、大きな値を使った自動テストを追加しました。',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2338',
-    date: '2026-12-03',
-    summary: 'ミックスや再生リストの曲送りでも「記録」が一瞬 0 にならないように',
-    platforms: Object.freeze(['all']),
-    items: Object.freeze([
-      'YouTube のミックスや再生リストで次の動画へ移るとき、スナップショット未着やコメント読み込み待ちのあいだに「記録」が一瞬 0 と点滅することがありました。全サービス共通の判定で、読み込み完了までは「読み込み中」または前の値を維持するようにしました。',
-      '本当に 0 件の動画は、読み込みが終わって数秒たつと 0 と表示されます。新しい許可・通信・監視（MutationObserver）は追加していません。',
     ]),
   })
 ]);
