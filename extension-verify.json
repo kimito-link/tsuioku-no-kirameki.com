@@ -3,6 +3,10 @@
   "extensionDir": "extension",
   "pages": [
     {
+      "path": "sidepanel.html",
+      "expect": "(() => { const read = (el) => { if (!el) return null; const m = (getComputedStyle(el).backgroundColor || '').match(/rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)(?:,\\s*([\\d.]+))?\\)/); if (!m) return null; return { r: +m[1], g: +m[2], b: +m[3], a: m[4] == null ? 1 : +m[4] }; }; const body = read(document.body); const html = read(document.documentElement); const c = body && body.a > 0.5 ? body : html; if (!c || !(c.a > 0.5)) return '地の色が読めない'; const lum = (c.r + c.g + c.b) / 3; if (lum < 28) return '真っ黒 ' + Math.round(lum); if (!document.body || document.body.querySelectorAll('iframe, [id], main, p').length === 0) return '中身が無い'; return true; })()"
+    },
+    {
       "path": "popup.html"
     },
     {
@@ -44,6 +48,106 @@
       "url": "https://live.nicovideo.jp/watch/lv888888888",
       "fixture": "tests/e2e/fixtures/watch/lv888888888/index.html",
       "expect": "(() => document.documentElement.hasAttribute('data-nls-page-token') || 'page-intercept(MAIN) が動いていない')()"
+    },
+    {
+      "url": "https://www.nicovideo.jp/watch/sm90000001",
+      "fixture": "tests/e2e/fixtures/platforms/synthetic-shell.html",
+      "expect": "(() => document.documentElement.hasAttribute('data-nls-page-token') || 'ニコ動の差し込みが動いていない')()"
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=aaaaaaaaaaa",
+      "fixture": "tests/e2e/fixtures/platforms/synthetic-shell.html",
+      "expect": "(() => !!(globalThis.__nlStallWatch || globalThis.__NLS_YT_VENUE_BOOT_ASKED__) || 'YouTube 動画の差し込みが動いていない')()"
+    },
+    {
+      "url": "https://www.youtube.com/live/bbbbbbbbbbb",
+      "fixture": "tests/e2e/fixtures/platforms/synthetic-shell.html",
+      "expect": "(() => !!(globalThis.__nlStallWatch || globalThis.__NLS_YT_VENUE_BOOT_ASKED__) || 'YouTube ライブの差し込みが動いていない')()"
+    },
+    {
+      "url": "https://www.youtube.com/shorts/ccccccccccc",
+      "fixture": "tests/e2e/fixtures/platforms/synthetic-shell.html",
+      "expect": "(() => !!(globalThis.__nlStallWatch || globalThis.__NLS_YT_VENUE_BOOT_ASKED__) || 'YouTube ショートの差し込みが動いていない')()"
+    },
+    {
+      "url": "https://www.twitch.tv/samplechannel",
+      "fixture": "tests/e2e/fixtures/platforms/synthetic-shell.html",
+      "expect": "(() => !!globalThis.__nlStallWatch || 'Twitch ライブの差し込みが動いていない')()"
+    },
+    {
+      "url": "https://www.twitch.tv/videos/123456789",
+      "fixture": "tests/e2e/fixtures/platforms/synthetic-shell.html",
+      "expect": "(() => !!globalThis.__nlStallWatch || 'Twitch 録画の差し込みが動いていない')()"
+    },
+    {
+      "url": "https://kick.com/samplechannel",
+      "fixture": "tests/e2e/fixtures/platforms/synthetic-shell.html",
+      "expect": "(() => !!globalThis.__nlStallWatch || 'Kick ライブの差し込みが動いていない')()"
+    },
+    {
+      "url": "https://kick.com/samplechannel/videos/01aaa0000",
+      "fixture": "tests/e2e/fixtures/platforms/synthetic-shell.html",
+      "expect": "(() => !!globalThis.__nlStallWatch || 'Kick 録画の差し込みが動いていない')()"
+    },
+    {
+      "url": "https://whowatch.tv/viewer/123456",
+      "fixture": "tests/e2e/fixtures/platforms/synthetic-shell.html",
+      "expect": "(() => !!globalThis.__nlStallWatch || 'ふわっちの差し込みが動いていない')()"
+    },
+    {
+      "url": "https://whowatch.tv/archives/123456",
+      "fixture": "tests/e2e/fixtures/platforms/synthetic-shell.html",
+      "expect": "(() => !!globalThis.__nlStallWatch || 'ふわっちの配信履歴の差し込みが動いていない')()"
+    },
+    {
+      "url": "https://www.showroom-live.com/r/sampleroom",
+      "fixture": "tests/e2e/fixtures/platforms/synthetic-shell.html",
+      "expect": "(() => !!globalThis.__nlStallWatch || 'SHOWROOM の差し込みが動いていない')()"
+    },
+    {
+      "url": "https://www.showroom-live.com/premium_live/sampleroom/abc123",
+      "fixture": "tests/e2e/fixtures/platforms/synthetic-shell.html",
+      "expect": "(() => !!globalThis.__nlStallWatch || 'SHOWROOM タイムシフトの差し込みが動いていない')()"
+    },
+    {
+      "url": "https://mixch.tv/u/12345/live",
+      "fixture": "tests/e2e/fixtures/platforms/synthetic-shell.html",
+      "expect": "(() => !!globalThis.__nlStallWatch || 'ミクチャの差し込みが動いていない')()"
+    },
+    {
+      "url": "https://mixch.tv/u/12345/live_archives/abc123",
+      "fixture": "tests/e2e/fixtures/platforms/synthetic-shell.html",
+      "expect": "(() => !!globalThis.__nlStallWatch || 'ミクチャのアーカイブの差し込みが動いていない')()"
+    },
+    {
+      "url": "https://twitcasting.tv/sample_user",
+      "fixture": "tests/e2e/fixtures/platforms/synthetic-shell.html",
+      "expect": "(() => !!(globalThis.__nlStallWatch || document.getElementById('nlsb-venue-root')) || 'ツイキャスの差し込みが動いていない')()"
+    },
+    {
+      "url": "https://twitcasting.tv/sample_user/movie/12345",
+      "fixture": "tests/e2e/fixtures/platforms/synthetic-shell.html",
+      "expect": "(() => !!(globalThis.__nlStallWatch || document.getElementById('nlsb-venue-root')) || 'ツイキャス録画の差し込みが動いていない')()"
+    },
+    {
+      "url": "https://www.tiktok.com/@sample_user/live",
+      "fixture": "tests/e2e/fixtures/platforms/synthetic-shell.html",
+      "expect": "(() => !!globalThis.__nlStallWatch || 'TikTok LIVE の差し込みが動いていない')()"
+    },
+    {
+      "url": "https://www.tiktok.com/@sample_user/video/1234567890",
+      "fixture": "tests/e2e/fixtures/platforms/synthetic-shell.html",
+      "expect": "(() => !!globalThis.__nlStallWatch || 'TikTok 動画の差し込みが動いていない')()"
+    },
+    {
+      "url": "https://abema.tv/now-on-air/samplech",
+      "fixture": "tests/e2e/fixtures/platforms/synthetic-shell.html",
+      "expect": "(() => !!(globalThis.__nlStallWatch || globalThis.__NLS_YT_VENUE_BOOT_ASKED__) || 'ABEMA 放送の差し込みが動いていない')()"
+    },
+    {
+      "url": "https://abema.tv/video/episode/sampleep",
+      "fixture": "tests/e2e/fixtures/platforms/synthetic-shell.html",
+      "expect": "(() => !!(globalThis.__nlStallWatch || globalThis.__NLS_YT_VENUE_BOOT_ASKED__) || 'ABEMA 見逃しの差し込みが動いていない')()"
     }
   ],
   "allowErrors": [

@@ -1,0 +1,281 @@
+{
+  "todo": "既存の違反。UI文言は変えない。直したら該当行を消す。",
+  "entries": [
+    {
+      "file": "src/extension/popup-entry.js",
+      "label": "LINE",
+      "excerpt": "own Enter NLS_FOCUS_INLINE_PANEL_FROM_POPUP suppor",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/index.html",
+      "label": "「有料」",
+      "excerpt": "OBS 透過）・読み上げ・スマホ表示は無料です。有料なのは、配信のあとに開く「マーケ分析レポート」だ",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/index.html",
+      "label": "「有料」",
+      "excerpt": "「マーケ分析レポート（マーケ HTML）」だけを有料（サポーター・14 日お試しあり）で提供していま",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/index.html",
+      "label": "「有料」",
+      "excerpt": "ケ分析：興味タグ・ギフトの瞬間・メディアキット 有料 興味タグ別来場、広告・来場→コメント変換、ギフ",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/index.html",
+      "label": "「有料」",
+      "excerpt": "ーパーチャットとメンバーの時刻・円換算（推定） 有料 課金とメンバー加入の時刻、通貨の円換算（推定）",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/index.html",
+      "label": "「有料」",
+      "excerpt": "its・サブスク・レイドの時刻、ハイプトレイン 有料 課金とレイドのタイミング、フォロワー推移・直前",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/index.html",
+      "label": "「有料」",
+      "excerpt": "応。 マーケ分析：Kicks とサブスクの時刻 有料 Kicks とサブスクが届いた時刻、フォロワー",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/index.html",
+      "label": "「有料」",
+      "excerpt": "ケ分析：ギフト pt の多い時刻・イベント順位 有料 ギフトが集まった時間帯とイベント順位、直前60",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/index.html",
+      "label": "「有料」",
+      "excerpt": "析：アイテムの多い時刻・累計視聴・イベント順位 有料 アイテムが集まった時間とページの累計視聴数、イ",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/index.html",
+      "label": "「有料」",
+      "excerpt": "ケ分析：ファン登録とコインの時刻・イベント順位 有料 ファン登録と課金のタイミング、イベント順位を単",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/index.html",
+      "label": "「有料」",
+      "excerpt": "読み上げに対応。 マーケ分析：コインの多い時刻 有料 LIVE でギフトが集まった時間帯やフォロワー",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/index.html",
+      "label": "「有料」",
+      "excerpt": "分析：スコアとギフトの時刻・累計（ページの数） 有料 ギフトが集まった時間とページの累計数、フォロワ",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/index.html",
+      "label": "「有料」",
+      "excerpt": "マーケ分析：コメントの多い時刻・視聴数の推移 有料 盛り上がりの時間と視聴数（ページの数）の推移を",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/index.html",
+      "label": "「有料」",
+      "excerpt": "来場者・本家コメ・広告pt・ギフトpt・なふだ 有料（専用章含む） 可（初期OFF） YouTube",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/index.html",
+      "label": "「有料」",
+      "excerpt": "パチャ・メンバー・トップファン・円換算(推定) 有料 送らない Twitch 無料 視聴者数・Bit",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/index.html",
+      "label": "「有料」",
+      "excerpt": "ブスク・ギフトサブ・レイド・Bitsランキング 有料 送らない Kick 無料 視聴者数・Kicks",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/index.html",
+      "label": "「有料」",
+      "excerpt": "s・サブスク・ギフトサブ・Kicksランキング 有料 送らない SHOWROOM 無料 視聴者数・ギ",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/index.html",
+      "label": "「有料」",
+      "excerpt": "・貢献ランキング・イベント順位/pt/目標Lv 有料 送らない ふわっち 無料 視聴者数・アイテム・",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/index.html",
+      "label": "「有料」",
+      "excerpt": "料 視聴者数・アイテム・累計視聴・イベント順位 有料 送らない ミクチャ 無料 視聴者数・ギフト(コ",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/index.html",
+      "label": "「有料」",
+      "excerpt": ")・ファン・ガチファン・今月のファンランキング 有料 送らない TikTok LIVE 無料 視聴者",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/index.html",
+      "label": "「有料」",
+      "excerpt": "(コイン)・LIVE・配信中の視聴者ランキング 有料 送らない ツイキャス 無料 視聴者数(現在/累",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/index.html",
+      "label": "「有料」",
+      "excerpt": "ギフト(🍡スコア)・公式サポーターランキング 有料 送らない ABEMA 無料 視聴数・コメント・",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/index.html",
+      "label": "「有料」",
+      "excerpt": "・コメント・番組（ギフト欄・フォロワー欄なし） 有料（ギフト章なし） 送らない 近日公開 以下は v",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/index.html",
+      "label": "「有料」",
+      "excerpt": "サポーター（マーケ分析）を見る 料金プラン — 有料なのはマーケ分析レポートだけ 配信中の記録・振り",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/index.html",
+      "label": "「有料」",
+      "excerpt": "（マーケ HTML／メディアキット含む）」だけを有料プラン「サポーター」として提供しています。 無料",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/index.html",
+      "label": "「有料」",
+      "excerpt": "返り・読み上げは無料で、マーケ HTML だけが有料の「サポーター」（月額 980円 / 年額 9,",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/index.html",
+      "label": "「有料」",
+      "excerpt": "気を思い出しやすいのだ。 こん太 たぬ姉 将来の有料化を考えるなら、 HTML保存で来てくれた人が分",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/index.html",
+      "label": "「有料」",
+      "excerpt": "· マーケ分析（手元用） — 見本フッタ いま有料なのはマーケ分析レポートだけ（ほかは無料） コメ",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/index.html",
+      "label": "「有料」",
+      "excerpt": "ーケ分析レポート（マーケ HTML）全体 だけを有料の 「サポーター」（月額 980 円 / 年額",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/index.html",
+      "label": "「有料」",
+      "excerpt": "n、会場モード、コメビュ、読み上げ、状態速報。 有料の範囲（サポーター：マーケ HTML） 複数配信",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/index.html",
+      "label": "「有料」",
+      "excerpt": "や専門家の助言をあたってください。 基本は無料。有料はマーケ分析レポートだけ 記録・振り返り・会場モ",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/index.html",
+      "label": "「有料」",
+      "excerpt": "マーケ分析レポート（マーケ HTML）全体だけを有料の 「サポーター」（月額 980 円 / 年額",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/index.html",
+      "label": "「有料」",
+      "excerpt": "ものを選んでもらえれば十分 だと考えています。 有料化する場合の還元（案） Kimito-Link",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/index.html",
+      "label": "「有料」",
+      "excerpt": "を後押しする 一本の線 として積み上げています。有料化を検討する背景にも、「使ってくださった分を、そ",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/index.html",
+      "label": "「有料」",
+      "excerpt": "の支援の輪へ戻したい」という考え方があります。 有料プランを実際に始める 場合 、その 収益の 1%",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/index.html",
+      "label": "LINE",
+      "excerpt": "請求があれば遅滞なく開示）。お問い合わせは公式 LINE「Kimito-Link Project」（ @",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "「有料」",
+      "excerpt": "ーバーへ追加で送るものはありません サポーター（有料プラン） ：マーケ HTML を使うための有料プ",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "「有料」",
+      "excerpt": "（有料プラン） ：マーケ HTML を使うための有料プランです。お支払いは決済代行の Stripe",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "LINE",
+      "excerpt": "る台帳へ送ります。メールアドレスそのもの・名前・LINEのIDは送りません。メールがある支払いだけ、本人",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "LINE",
+      "excerpt": "3. お問い合わせ 質問や削除の相談は、 公式 LINE にどうぞ。返信までちょっと時間かかることもある",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "LINE",
+      "excerpt": "リシーおよび本拡張に関するお問い合わせは、公式 LINE までご連絡ください。公開ページではメールアドレ",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "LINE",
+      "excerpt": "株式会社ベストトラスト お問い合わせ： 公式 LINE「Kimito-Link Project」（ @",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "紹介・リファラル",
+      "excerpt": "に記録したコメントは消えません。紹介リンクまたは紹介コードを付けて新しく申し込んだとき、そのコードはブラウ",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "紹介・リファラル",
+      "excerpt": "0円より大きい支払いと返金のときは、請求の番号・紹介コード・金額（円）・時刻と、出所が追憶のきらめきである",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "紹介・リファラル",
+      "excerpt": "IDは送りません。メールがある支払いだけ、本人の紹介コードかどうかを台帳が確かめるための照合値（共有の秘密",
+      "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "紹介・リファラル",
+      "excerpt": "この仕組みより前から続いている契約には、あとから紹介コードを付けません 4-4. サジェスト（ sugge",
+      "todo": "既存の文言。UIは変えない"
+    }
+  ]
+}
