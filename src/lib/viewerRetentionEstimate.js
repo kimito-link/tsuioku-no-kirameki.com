@@ -7,7 +7,9 @@
  *   コメントしなかった人（見ているだけの人）は数えられない。
  *
  * ■ 推定のルール（レポートにも同じ文を出す＝計算と説明を食い違わせない）
- *   - 配信の始まり = 番組の開始時刻（分かれば）。無ければ最初の記録コメントの時刻。
+ *   - 配信の始まり = 番組の開始時刻（分かれば）。ただし記録が番組の途中からしか無いときは、
+ *     最初の記録コメントの時刻を始まりにする（途中からの短い記録で「全体 100%・平均 1%」と
+ *     食い違わないようにする）。番組開始が取れなければ最初の記録コメントの時刻。
  *   - 配信の終わり = 最後の記録コメントの時刻（配信中に保存したときは、その時点まで）。
  *   - 終盤 = 配信の終わりから「配信の長さの10%（3分〜10分）」さかのぼった区間。
  *   - 最後まで見た = その人の最後のコメントが終盤にある。
@@ -27,6 +29,29 @@ export const VIEWER_RETENTION_MIN_DURATION_MS = 6 * 60_000;
 const EDGE_WINDOW_RATIO = 0.1;
 const EDGE_WINDOW_MIN_MS = 3 * 60_000;
 const EDGE_WINDOW_MAX_MS = 10 * 60_000;
+
+/** @param {number} ms */
+function spanLabel(ms) {
+  const m = Math.max(0, Math.round(Number(ms) / 60_000));
+  if (m < 60) return `${m}分`;
+  const h = Math.floor(m / 60);
+  const r = m % 60;
+  return r ? `${h}時間${r}分` : `${h}時間`;
+}
+
+/**
+ * 途中からの記録であることを一文で書く。例: 「記録は5時間53分〜の約7分です」
+ * @param {number} programStartMs
+ * @param {number} startMs
+ * @param {number} endMs
+ * @returns {string}
+ */
+export function formatRecordingWindowNote(programStartMs, startMs, endMs) {
+  if (!(programStartMs > 0) || !(startMs > 0) || !(endMs >= startMs)) return '';
+  const offset = Math.max(0, startMs - programStartMs);
+  const dur = Math.max(0, endMs - startMs);
+  return `記録は${spanLabel(offset)}〜の約${spanLabel(dur)}です`;
+}
 
 /**
  * @typedef {{
@@ -52,7 +77,10 @@ const EDGE_WINDOW_MAX_MS = 10 * 60_000;
  *   endMs: number,
  *   durationMs: number,
  *   edgeWindowMs: number,
- *   startSource: 'program' | 'first_comment',
+ *   startSource: 'program' | 'first_comment' | 'recording',
+ *   partialRecording: boolean,
+ *   programStartMs: number,
+ *   recordingNote: string,
  *   totalUsers: number,
  *   stayedCount: number,
  *   stayedPct: number,
@@ -118,11 +146,22 @@ export function estimateViewerRetention(comments, opts = {}) {
   }
 
   const programStart = Number(opts?.programStartAtMs);
-  const useProgram = Number.isFinite(programStart) && programStart > 0 && firstAll > 0 && programStart <= firstAll;
+  const programKnown = Number.isFinite(programStart) && programStart > 0 && firstAll > 0 && programStart <= firstAll;
+  const recordedMs = firstAll > 0 && lastAll >= firstAll ? lastAll - firstAll : 0;
+  const prefixMs = programKnown ? Math.max(0, firstAll - programStart) : 0;
+  // 記録開始が番組開始より6分以上遅れ、かつその遅れが記録できた長さ以上なら「途中からの記録」。
+  // 序盤が静かなだけの配信（遅れ < 記録長）は、従来どおり番組開始を始まりにする。
+  const partialRecording = programKnown && prefixMs >= VIEWER_RETENTION_MIN_DURATION_MS && prefixMs >= recordedMs;
+  const useProgram = programKnown && !partialRecording;
   const startMs = useProgram ? programStart : firstAll;
   const endMs = lastAll;
   const durationMs = Math.max(0, endMs - startMs);
+  const programDurationMs = programKnown ? Math.max(0, lastAll - programStart) : 0;
   const edgeWindowMs = Math.min(EDGE_WINDOW_MAX_MS, Math.max(EDGE_WINDOW_MIN_MS, durationMs * EDGE_WINDOW_RATIO));
+  const startSource = useProgram ? 'program' : (partialRecording ? 'recording' : 'first_comment');
+  const recordingNote = partialRecording ? formatRecordingWindowNote(programStart, firstAll, lastAll) : '';
+  const tooShortVsProgram = partialRecording && programDurationMs > 0
+    && recordedMs < Math.max(VIEWER_RETENTION_MIN_DURATION_MS, programDurationMs * EDGE_WINDOW_RATIO);
 
   /** @type {ViewerRetentionEstimate} */
   const empty = {
@@ -132,7 +171,10 @@ export function estimateViewerRetention(comments, opts = {}) {
     endMs,
     durationMs,
     edgeWindowMs,
-    startSource: useProgram ? 'program' : 'first_comment',
+    startSource,
+    partialRecording,
+    programStartMs: programKnown ? programStart : 0,
+    recordingNote,
     totalUsers: byUser.size,
     stayedCount: 0,
     stayedPct: 0,
@@ -143,8 +185,11 @@ export function estimateViewerRetention(comments, opts = {}) {
     users: []
   };
   if (byUser.size === 0) return { ...empty, reason: 'コメントした人が記録されていません。' };
-  if (durationMs < VIEWER_RETENTION_MIN_DURATION_MS) {
-    return { ...empty, reason: '記録できた配信が6分より短いため、最後まで見たかを判定できません。' };
+  if (tooShortVsProgram || durationMs < VIEWER_RETENTION_MIN_DURATION_MS) {
+    const reason = partialRecording || tooShortVsProgram
+      ? '記録が短いため判定できません。'
+      : '記録できた配信が6分より短いため、最後まで見たかを判定できません。';
+    return { ...empty, reason };
   }
 
   const users = [...byUser.values()];
