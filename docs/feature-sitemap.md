@@ -1310,7 +1310,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 418</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 420</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1663,6 +1663,7 @@
 - `src/lib/versionMismatch.js` — 「本体とページで版がズレている」を検知する純関数(2026-07-06)。
 - `src/lib/videoCapture.js` — watch ページの video から PNG を取るためのユーティリティ。
 - `src/lib/videoWatch/otherPlatformsVodParser.js` — Local, on-device common normalizer for SHOWROOM / MixChannel (mixch) /
+- `src/lib/videoWatch/primeVideoGridFirstPage.js` — open?: boolean,
 - `src/lib/videoWatch/twVodLiveIcons.js` — v0.1.2253: Twitch の録画チャットには顔の画像が無い(実測 DOM)。ライブの Twitch でこの PC が覚えた顔
 - `src/lib/videoWatch/videoCommentArchive.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/videoCommentRows.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1679,6 +1680,7 @@
 - `src/lib/viewerBehavior.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/viewerBehaviorMatch.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/viewerCountProbeMerge.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/waitAndSendExtensionMessage.js` — Wait for the extension messaging endpoint to become ready, then send
 - `src/lib/watchAudienceCopy.js` — watch パネル「観客メモ」用の短文・ツールチップ文言（DOM 非依存）。
 - `src/lib/watchContext.js` — watch ページ URL と直前の lv から、コンテンツスクリプト用の文脈を純関数で求める
 - `src/lib/watchFrameCommentPostGate.js` — watch 上の各フレームが `NLS_POST_COMMENT` / コメント欄系操作を受けてよいかの判定。
@@ -1735,7 +1737,7 @@
 
 ## 🧬 修正系譜マップ(この系統のバグを過去にどう直したか)
 
-> changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
+> changelog 全 21 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
 ### 📥 コメント取得 (4版)
 - `v0.1.2353` 2026-12-03 — 紹介ページの本文を更新しました
@@ -1764,7 +1766,8 @@
 - `v0.1.2342` 2026-12-03 — ギフトやスパチャの自動文には感情の色を付けないように調整
 - `v0.1.2336` 2026-12-02 — ライブ会場の吹き出しとPICK UPも気持ちの色で分かりやすく
 
-### その他 (10版)
+### その他 (11版)
+- `v0.1.2355` 2026-12-03 — テストの追加
 - `v0.1.2352` 2026-12-03 — 内部テストを強化しました
 - `v0.1.2349` 2026-12-03 — 視聴ページを離れたときの欄の終了判定を改善しました
 - `v0.1.2347` 2026-12-03 — 内部テストを強化しました
