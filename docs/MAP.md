@@ -75,3 +75,7 @@
 ## 📰 5. 対外的な記事（防御的公開）
 
 公開技術記事の一覧: [../tsuioku-no-kirameki/articles/index.html](../tsuioku-no-kirameki/articles/index.html)
+
+## CWSのプライバシー記入
+
+権限ごとの実装根拠、保存と送信の境界、提出前の未確認事項は [プライバシー記入台帳](cws-privacy-ledger.md) を参照。提出文面・公開ポリシーを変更する場合の照合に使う。
