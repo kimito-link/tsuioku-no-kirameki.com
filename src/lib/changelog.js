@@ -22,6 +22,15 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2347',
+    date: '2026-12-03',
+    summary: '内部テストを強化しました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '境界値や空の値、不正な入力、大きな値を使った自動テストを追加しました。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2346',
     date: '2026-12-03',
     summary: '最新版への更新内容をそろえました',
@@ -216,17 +225,7 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       '見た目や数字、コメントの記録は変えていません。新しい許可や通信、新しい監視やタイマーは使いません。',
     ]),
   }),
-  Object.freeze({
-    version: '0.1.2327',
-    date: '2026-12-02',
-    summary: 'ニコニコ動画の動画ページで、空振りの見回りを止めて軽くする',
-    platforms: Object.freeze(['niconico']),
-    items: Object.freeze([
-      'ニコニコ動画の動画のページで、ライブ配信用のコメント欄を探す見回りが、見つからないまま1.5秒ごとにページ全体を探し続けていて、ページが重くなっていました。動画のページではこの見回りをしないようにしました。',
-      '動画のコメントは、これまでどおりページが読み込んだコメントから拾います。ニコニコ生放送のコメントの拾い方は変えていません。',
-      '見た目や数字は変えていません。新しい許可や通信、新しい監視やタイマーは使いません。',
-    ]),
-  }),
+  
 
 ]);
 
