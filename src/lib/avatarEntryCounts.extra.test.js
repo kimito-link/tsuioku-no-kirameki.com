@@ -5,6 +5,10 @@ describe('countUniqueAvatarEntries: 欠損行・表記ゆれ・大量入力', ()
   it.each([null, undefined, []].map(value => [value]))('未取得と空配列は0件 (%#)', entries => {
     expect(countUniqueAvatarEntries(entries)).toBe(0);
   });
+  it.each([{}, 123, true, 'https://example.invalid/a.png'])('配列以外(%j)を渡してもTypeErrorにならず0件を返す', entries => {
+    expect(() => countUniqueAvatarEntries(/** @type {any} */ (entries))).not.toThrow();
+    expect(countUniqueAvatarEntries(/** @type {any} */ (entries))).toBe(0);
+  });
   it('配列内の壊れた行や空白だけのURLを数えない', () => {
     expect(countUniqueAvatarEntries(/** @type {any} */ ([null, undefined, {}, false, { avatarUrl: '' }, { avatarUrl: '　' }]))).toBe(0);
   });

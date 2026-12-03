@@ -22,9 +22,10 @@
  * @returns {{ vector: number[], totalCount: number } | null}
  */
 export function buildBroadcastWaveformFingerprint(comments, opts = {}) {
+  const rawDim = opts?.dimensions;
   const dim =
-    typeof opts?.dimensions === 'number' && opts.dimensions > 0
-      ? Math.floor(opts.dimensions)
+    typeof rawDim === 'number' && Number.isFinite(rawDim) && Math.floor(rawDim) >= 1
+      ? Math.floor(rawDim)
       : 16;
   const list = Array.isArray(comments) ? comments : [];
   /** @type {number[]} */
@@ -61,18 +62,35 @@ export function buildBroadcastWaveformFingerprint(comments, opts = {}) {
 export function cosineSimilarity(a, b) {
   if (!Array.isArray(a) || !Array.isArray(b)) return null;
   if (a.length !== b.length || a.length === 0) return null;
+  let maxA = 0;
+  let maxB = 0;
+  for (let i = 0; i < a.length; i++) {
+    const rawA = Number(a[i]);
+    const rawB = Number(b[i]);
+    const absA = Number.isFinite(rawA) ? Math.abs(rawA) : 0;
+    const absB = Number.isFinite(rawB) ? Math.abs(rawB) : 0;
+    if (absA > maxA) maxA = absA;
+    if (absB > maxB) maxB = absB;
+  }
+  if (maxA === 0 || maxB === 0) return null;
   let dot = 0;
   let na = 0;
   let nb = 0;
   for (let i = 0; i < a.length; i++) {
-    const av = Number(a[i]) || 0;
-    const bv = Number(b[i]) || 0;
+    const rawA = Number(a[i]);
+    const rawB = Number(b[i]);
+    const av = Number.isFinite(rawA) ? rawA / maxA : 0;
+    const bv = Number.isFinite(rawB) ? rawB / maxB : 0;
     dot += av * bv;
     na += av * av;
     nb += bv * bv;
   }
   if (na === 0 || nb === 0) return null;
-  return Math.round((dot / Math.sqrt(na * nb)) * 1000) / 1000;
+  const denom = Math.sqrt(na) * Math.sqrt(nb);
+  if (!Number.isFinite(denom) || denom === 0) return null;
+  const sim = dot / denom;
+  if (!Number.isFinite(sim)) return null;
+  return Math.round(sim * 1000) / 1000;
 }
 
 /**
@@ -84,8 +102,11 @@ export function cosineSimilarity(a, b) {
 export function findSimilarBroadcasts(current, pastFingerprints, opts = {}) {
   if (!current || !current.vector) return [];
   const past = Array.isArray(pastFingerprints) ? pastFingerprints : [];
+  const rawTopN = opts?.topN;
   const topN =
-    typeof opts?.topN === 'number' && opts.topN > 0 ? Math.floor(opts.topN) : 5;
+    typeof rawTopN === 'number' && Number.isFinite(rawTopN) && Math.floor(rawTopN) >= 1
+      ? Math.floor(rawTopN)
+      : 5;
   /** @type {{ liveId: string, similarity: number, totalCount: number }[]} */
   const out = [];
   for (const p of past) {

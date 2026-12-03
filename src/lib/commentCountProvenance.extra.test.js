@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildCommentCountProvenance } from './commentCountProvenance.js';
+import { buildCommentCountProvenance, formatCommentCountProvenanceLines } from './commentCountProvenance.js';
 
 describe('buildCommentCountProvenance: 未取得・判定境界・巨大件数', () => {
   it.each([null, undefined, {}, { recordedCount: '', officialCommentCount: null }, { recordedCount: '１２', officialCommentCount: '😀' }])('数値が取得できなければ出どころを作らない (%#)', input => {
@@ -21,5 +21,49 @@ describe('buildCommentCountProvenance: 未取得・判定境界・巨大件数',
   it('巨大な同数の記録と公式値から100%を返し、入力を書き換えない', () => {
     const input = Object.freeze({ recordedCount: Number.MAX_SAFE_INTEGER, officialCommentCount: Number.MAX_SAFE_INTEGER });
     expect(buildCommentCountProvenance(input)).toMatchObject({ ratePct: 100, verdict: 'ok' });
+  });
+  it('比率がInfinityに溢れる巨大比や分母0以下ではratePctを安全なnullにする', () => {
+    expect(buildCommentCountProvenance({ recordedCount: Number.MAX_VALUE, officialCommentCount: 1 })).toMatchObject({ ratePct: null, verdict: 'unknown' });
+    expect(buildCommentCountProvenance({ recordedCount: 1e308, officialCommentCount: 1e-10 })).toMatchObject({ ratePct: null, verdict: 'unknown' });
+    expect(buildCommentCountProvenance({ recordedCount: 10, officialCommentCount: 0 })).toMatchObject({ ratePct: null, verdict: 'unknown' });
+    expect(buildCommentCountProvenance({ recordedCount: 10, officialCommentCount: -5 })).toMatchObject({ ratePct: null, verdict: 'unknown' });
+  });
+  it.each([null, '', undefined])('統計の時刻が %j のとき「0秒前」にせず「—」とし、新鮮誤判定しない', missingAge => {
+    const p = buildCommentCountProvenance({
+      lv: 'lv1',
+      recordedCount: 105,
+      officialCommentCount: 100,
+      officialCommentStatsAgeMs: missingAge,
+      lastIngestAgoMs: missingAge,
+    });
+    expect(p?.official.ageLabel).toBe('—');
+    expect(p?.verdict).toBe('normal');
+    const lines = formatCommentCountProvenanceLines([{
+      lv: 'lv1',
+      recordedCount: 105,
+      officialCommentCount: 100,
+      officialCommentStatsAgeMs: missingAge,
+      lastIngestAgoMs: missingAge,
+    }]).join('\n');
+    expect(lines).toContain('（—）');
+    expect(lines).not.toContain('0秒前');
+  });
+  it.each([null, ''])('公式統計の時刻が %j でも取り込み時刻へ正しくフォールバックする', missingAge => {
+    const p = buildCommentCountProvenance({
+      recordedCount: 101,
+      officialCommentCount: 100,
+      officialCommentStatsAgeMs: missingAge,
+      lastIngestAgoMs: 120000,
+    });
+    expect(p?.official.ageLabel).toBe('2分前');
+    expect(p?.verdict).toBe('normal');
+  });
+  it('明示的な0msは従来どおり「0秒前」を返す', () => {
+    const p = buildCommentCountProvenance({
+      recordedCount: 100,
+      officialCommentCount: 100,
+      officialCommentStatsAgeMs: 0,
+    });
+    expect(p?.official.ageLabel).toBe('0秒前');
   });
 });
