@@ -19,6 +19,11 @@ import {
   STREAMER_TAKE_HOME_PLATFORMS,
 } from './estimatedViewerSpend.js';
 import { marketingViewFor, videoPageWordFor } from './platform/marketingPlatformPlan.js';
+import {
+  formatAudienceShareSubtext,
+  formatParticipationPct,
+  resolveAudienceWholeSize,
+} from './audienceEngagementGap.js';
 import { isTwLogin } from './twitch/twIrcParse.js';
 import { isKickSlug } from './kick/kickChatParse.js';
 
@@ -638,18 +643,28 @@ export function buildOperatorReportModel(input) {
   const concurrentPeak = measuredPositiveCount(input?.concurrentPeak);
   const loadedCommentCount = measuredPositiveCount(input?.pageFacts?.loadedCommentCount ?? input?.loadedCommentCount);
   const viewsLabel = isVideo ? '再生数' : String(view?.pageCountLabel || '').trim();
+  const audienceWhole = resolveAudienceWholeSize({
+    visitorCount: visitors,
+    pageViews,
+    viewsLabel,
+    concurrentPeak,
+    concurrentLabel: String(view?.concurrentLabel || (platformId === 'niconico' || !view ? '視聴者数' : '視聴者数')).trim() || '視聴者数',
+  });
+  const commentShareSub = formatAudienceShareSubtext(speechPeople.length, audienceWhole);
+  const giftPeopleCount = speechPeople.filter((p) => p.giftRows.length > 0).length;
 
   /** @type {Array<{ key: string, value: string, label: string, hint: string }>} */
   const kpis = [];
   const commenterCount = speechPeople.length;
   if (commenterCount > 0) {
+    const sourceHint = isVideo && loadedCommentCount != null
+      ? `画面に出ていた ${loadedCommentCount.toLocaleString('ja-JP')}件から`
+      : `このPCの記録 ${speech.length.toLocaleString('ja-JP')}件から`;
     kpis.push({
       key: 'commenters',
       value: `${commenterCount.toLocaleString('ja-JP')}人`,
       label: 'コメントした人',
-      hint: isVideo && loadedCommentCount != null
-        ? `画面に出ていた ${loadedCommentCount.toLocaleString('ja-JP')}件から`
-        : `このPCの記録 ${speech.length.toLocaleString('ja-JP')}件から`,
+      hint: commentShareSub !== '—' ? `${commentShareSub} · ${sourceHint}` : sourceHint,
     });
   }
   if (basis.ok && returningPeople.length > 0) {
@@ -669,11 +684,15 @@ export function buildOperatorReportModel(input) {
     });
   } else if (support.length > 0 && giftWord) {
     const pts = numOrNull(input?.officialGiftPts);
+    const giftShare = formatParticipationPct(giftPeopleCount, commenterCount);
+    const giftHintBase = pts != null ? '公式の履歴で確認できた範囲' : 'このPCの記録';
     kpis.push({
       key: 'gifts',
       value: pts != null ? `${pts.toLocaleString('ja-JP')}pt` : `${support.length.toLocaleString('ja-JP')}件`,
       label: giftWord,
-      hint: pts != null ? '公式の履歴で確認できた範囲' : 'このPCの記録',
+      hint: giftShare !== '—'
+        ? `コメントした人の ${giftShare}（${giftPeopleCount.toLocaleString('ja-JP')}人） · ${giftHintBase}`
+        : giftHintBase,
     });
   }
   if (visitors != null) {
@@ -711,6 +730,7 @@ export function buildOperatorReportModel(input) {
     });
   }
 
+  const giftSharePct = formatParticipationPct(giftPeopleCount, commenterCount);
   const leadSentence = buildLeadSentence({
     isVideo,
     commenterCount,
@@ -721,6 +741,10 @@ export function buildOperatorReportModel(input) {
     officialGiftPts: numOrNull(input?.officialGiftPts),
     peakNote,
     basisOk: basis.ok,
+    wholeLabel: audienceWhole.label,
+    commentSharePct: commentShareSub !== '—' ? formatParticipationPct(commenterCount, audienceWhole.count) : '—',
+    giftSharePct,
+    giftPeopleCount,
   });
 
   /** @type {Array<{ id: string, key: string, title: string, why: string, data: any }>} */
@@ -773,6 +797,7 @@ export function buildOperatorReportModel(input) {
       incomparableCount: incomparable,
       commenterCount,
       visitorCount: visitors,
+      commentSharePct: visitors != null ? formatParticipationPct(commenterCount, audienceWhole.count) : '—',
       pageCommentCount,
       loadedCommentCount,
       basisOk: basis.ok,
@@ -847,6 +872,8 @@ export function buildOperatorReportModel(input) {
     sectionKeys: ordered.map((s) => s.key),
     basisOk: basis.ok,
     commenterCount,
+    audienceWhole,
+    commentShareSub,
     returningCount: basis.ok ? returningPeople.length : null,
     unmatchedCount: basis.ok ? unmatchedPeople.length : null,
     incomparableCount: incomparable,
@@ -1012,6 +1039,9 @@ function buildLeadSentence(p) {
   const parts = [];
   if (p.commenterCount > 0) {
     let s = `この${p.isVideo ? '動画' : '配信'}にコメントした ${p.commenterCount.toLocaleString('ja-JP')}人`;
+    if (p.commentSharePct && p.commentSharePct !== '—' && p.wholeLabel) {
+      s += `（${p.wholeLabel}の ${p.commentSharePct}）`;
+    }
     if (p.basisOk && p.returningCount != null) {
       s += `のうち、${p.returningCount.toLocaleString('ja-JP')}人は以前の配信でも書いてくれていました`;
     }
@@ -1021,10 +1051,13 @@ function buildLeadSentence(p) {
   if (p.pendingCount != null && p.pendingCount > 0) {
     parts.push(`投稿者のおへんじやハートがまだついていないコメントが ${p.pendingCount.toLocaleString('ja-JP')}件あります。`);
   } else if (p.giftCount > 0 && p.giftWord) {
+    const giftShare = p.giftSharePct && p.giftSharePct !== '—'
+      ? `（コメントした人の ${p.giftSharePct}）`
+      : '';
     if (p.officialGiftPts != null) {
-      parts.push(`${p.giftWord}は ${p.giftCount.toLocaleString('ja-JP')}件・${p.officialGiftPts.toLocaleString('ja-JP')}pt。`);
+      parts.push(`${p.giftWord}は ${p.giftCount.toLocaleString('ja-JP')}件・${p.officialGiftPts.toLocaleString('ja-JP')}pt${giftShare}。`);
     } else {
-      parts.push(`${p.giftWord}は ${p.giftCount.toLocaleString('ja-JP')}件あります。`);
+      parts.push(`${p.giftWord}は ${p.giftCount.toLocaleString('ja-JP')}件あります${giftShare}。`);
     }
   }
   if (p.peakNote) parts.push(p.peakNote);

@@ -25,6 +25,8 @@ export function createInlineHostLeaveClock(deps) {
 
   /** @param {number} [now] */
   function due(now = Date.now()) {
+    // 数値文字列の既存互換性を保ち、不正な時刻で開始時刻を固定しない。
+    if (!Number.isFinite(typeof now === 'string' ? Number(now) : now)) return false;
     if (!since) since = now;
     return shouldHideAfterWatchLeave({ sinceMs: since, nowMs: now, waitMs }).hide;
   }

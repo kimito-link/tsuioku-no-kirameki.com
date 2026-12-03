@@ -1220,7 +1220,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (2987)
+- 📁 **src/** (2983)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1594,7 +1594,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2638)
+  - 📁 **lib/** (2634)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1613,8 +1613,7 @@
       - `slateSendAndFab.wiring.test.js`
       - `slateSendConfirm.js` — Slate(contenteditable) や textarea の送信確認で「今の公式の欄」を読む。
       - `slateSendConfirm.test.js`
-    - 📁 **eventRanking/** (3)
-      - `registry.extra.test.js`
+    - 📁 **eventRanking/** (2)
       - `registry.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `registry.test.js`
     - 📁 **fixtures/** (2)
@@ -1627,22 +1626,20 @@
       - `kickChatParse.test.js`
       - `kickRealtime.js` — Kick のチャットの「つなぎ先」を決めて、届いた1通を読む(純関数)
       - `kickRealtime.test.js`
-    - 📁 **kouhaku/** (19)
+    - 📁 **kouhaku/** (17)
       - `appCta.test.js`
       - `board.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `calc.js` — 【層】L0 判定層(純粋関数・I/O禁止)
-      - `constants.extra.test.js`
       - `constants.js` — 【層】L0 判定層(純粋関数・I/O禁止)
-      - `format.extra.test.js`
       - `format.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `icon.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `icon.test.js`
       - `job.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `model.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `ogHtml.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+      - `ogSpec.extra.test.js`
       - `ogSpec.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `parse.js` — 【層】L0 判定層(純粋関数・I/O禁止)
-      - `policy.extra.test.js`
       - `policy.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `ranking.test.js`
       - `share.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1687,7 +1684,7 @@
       - `nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchMeta.test.js`
       - `nicoVideoWatchSm9RealDom.test.js`
-    - 📁 **platform/** (65)
+    - 📁 **platform/** (64)
       - 📁 **__fixtures__/** (1)
         - `eventStanding.2026-11-21.json`
       - `diagTabShare.js` — 計器(yt_diag_*_chat)は1つの置き場を全タブで分け合う。
@@ -1733,7 +1730,6 @@
       - `platformMetrics.test.js`
       - `platformStats.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `platformStats.test.js`
-      - `platformSubBoard.extra.test.js`
       - `platformSubBoard.js` — 各サービスの「2つめの公式ランキング」(Twitch・Kick のギフトサブの順位など)を、
       - `platformSubBoard.test.js`
       - `slowFollowerFetch.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1851,7 +1847,7 @@
     - 📁 **whowatch/** (2)
       - `wwParse.js` — ふわっち(whowatch.tv)の配信とコメントを、YouTube 版の記録と同じ形にする(純関数)
       - `wwParse.test.js`
-    - 📁 **youtube/** (168)
+    - 📁 **youtube/** (170)
       - 📁 **fixtures/** (10)
         - 📁 **real-dom/** (9)
           - `README.md`
@@ -1923,6 +1919,7 @@
       - `ytLiveRowOrder.test.js`
       - `ytLiveRowsAccept.js` — 視聴ページの会場へ、保存より先に届く新着行(YT_LIVE_ROWS)を受け取ってよいか。
       - `ytLiveRowsAccept.test.js`
+      - `ytLvKeyBridge.extra.test.js`
       - `ytLvKeyBridge.js` — 疑似 lv → 配信キー。マーケの過去比較が他サービスの配信を混ぜないために使う。
       - `ytMergedIsolation.js` — 本体の拡張に同梱した YouTube 版を、ニコ生版から切り離す仕切り(2026-11-05 本体統合)。
       - `ytMergedIsolation.test.js`
@@ -1944,6 +1941,7 @@
       - `ytPanelStreamDiag.test.js`
       - `ytPostedAt.js` — YouTube のチャット1件の「本当に書かれた時刻」を、チャット欄の時刻表示(#timestamp)から求める。
       - `ytPostedAt.test.js`
+      - `ytPseudoLv.extra.test.js`
       - `ytPseudoLv.js` — YouTube の videoId から決まった疑似 lv(lv9 + 11桁)を作る純粋関数。
       - `ytRankLinesHtml.js` — 応援ユーザーの順位カード(`.nl-top-support-rank__line`)の HTML を YouTube 用に組む純関数。
       - `ytRankLinesHtml.test.js`
@@ -2071,6 +2069,7 @@
     - `atmosphereBalanceRender.js` — 【層】L1 描画ヘルパ(DOM は渡された document だけ・chrome / fetch / 新規タイマー / Observer なし)
     - `atmosphereSidePanel2318.test.js`
     - `atmosphereVenueAnon2317.test.js`
+    - `audienceEngagementGap.extra.test.js`
     - `audienceEngagementGap.js` — 来場者数は多いがコメントが少ない状態を検出するローカル分析コア。
     - `audienceEngagementGap.test.js`
     - `auditionEventRankingApi.js` — audition 公式「イベント💎ランキング」無認証 JSON API の URL 組立 & 正規化（純関数）。
@@ -2243,6 +2242,7 @@
     - `catchingUpVerdict.extra.test.js`
     - `catchingUpVerdict.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `catchingUpVerdict.test.js`
+    - `celebrationCharaAssets.extra.test.js`
     - `celebrationCharaAssets.js` — お祝い演出で使う3キャラ(りんく/こんた/混在)の画像パス定義。
     - `celebrationCommentIncrementalScan.js` — コメント配列のギフト／広告演出: 配信ごとに初回は全件 prime のみ、以降は追加分だけ process。
     - `celebrationCommentIncrementalScan.test.js`
@@ -2250,7 +2250,6 @@
     - `celebrationCommentScanSeed.test.js`
     - `celebrationFlyText.js` — ニコニコ／ボカロ MV 風 — 文字が飛び交う演出の文言生成（純関数）。
     - `celebrationFlyText.test.js`
-    - `celebrationPika.extra.test.js`
     - `celebrationPika.js` — パチンコ／ボカロ MV 風 — 画面全体「ぴかっ」フラッシュ spec（純関数）。
     - `celebrationPika.test.js`
     - `censusWatch.js` — 状態速報の「拡張プロセスの忙しさ(文書別)」を、数字だけで機械的に読む純関数(2026-10-20)。
@@ -2599,6 +2598,7 @@
     - `externalLinksSectionHtml.js` — v0.1.812(星野ロミ式コンポーネント化・第5弾): buildHtmlReportDocument 内の
     - `externalLinksSectionHtml.test.js`
     - `failOpenGuardCensus.test.js`
+    - `fanLink.extra.test.js`
     - `fanLink.js` — 【層】L0 判定層(純粋関数)
     - `fastDiagFullGate.js` — AI共有用の診断(fastDiag)の【全文】を、storage へ書くかどうかの判定(純関数・I/O禁止)。v0.1.1694
     - `fastDiagFullGate.test.js`
@@ -2633,7 +2633,6 @@
     - `giftAdPicksCarryWiring.wiring.test.js`
     - `giftAdPipelineCensus.js` — ギフト/広告が「取れて→出て→鳴る」まで通っているかを
     - `giftAdPipelineCensus.test.js`
-    - `giftBahamutCelebration.extra.test.js`
     - `giftBahamutCelebration.js` — ギフト到着時の「画面ズームイン」演出 spec（純関数）。
     - `giftBahamutCelebration.test.js`
     - `giftDeltaFallback.js` — 「ギフト個別イベント欠落配信」のフォールバック検知(2026-07-06)。
@@ -2673,7 +2672,6 @@
     - `giftRankStripConfig.js` — ギフト貢献／応援ストリップに並べる行の上限。
     - `giftRankingLaneOptIn.js` — v0.1.228: ギフトランキングレーンの opt-in 判定 純関数群。
     - `giftRankingLaneOptIn.test.js`
-    - `giftRecord.extra.test.js`
     - `giftRecord.js` — ギフト/広告ユーザーの永続化（純関数）
     - `giftRecord.test.js`
     - `giftRelayStorageLiveId.js` — ギフト sub-app iframe からの postMessage を storage に書くときの liveId 解決。
@@ -2777,6 +2775,7 @@
     - `inlineHostHiddenAttr.wiring.test.js`
     - `inlineHostLayoutReset.js` — インラインパネルの placement（below / beside / floating / dock_bottom）を切り替える際に、
     - `inlineHostLayoutReset.test.js`
+    - `inlineHostLeave.extra.test.js`
     - `inlineHostLeave.js` — 視聴ページを離れた時刻と、欄を閉じる操作。
     - `inlineHostMoveProbe.js` — ①POPインラインパネルの host(#nls-inline-popup-host)DOM移設を観測する
     - `inlineHostMoveProbe.test.js`
@@ -3031,7 +3030,6 @@
     - `lpChangelogLink.extra.test.js`
     - `lpChangelogLink.js` — 拡張の版番号から、紹介ページの「その版の説明」への URL を作る（純関数）。
     - `lpChangelogLink.test.js`
-    - `lpChangelogPage.extra.test.js`
     - `lpChangelogPage.js` — 紹介ページの「更新履歴（全版）」HTML を作る（純関数・副作用なし）。
     - `lpChangelogPage.test.js`
     - `lpContentStaleness.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -3078,6 +3076,7 @@
     - `marketingGiftThrowLedger.test.js`
     - `marketingHtmlAdvisorAvatars.js` — マーケ分析HTML内のキャラアイコン（単体HTMLで表示するため data URI）。
     - `marketingOperatorDashboard.test.js`
+    - `marketingOperatorReport.extra.test.js`
     - `marketingOperatorReport.js` — 運営者向けマーケHTMLの章立て（純関数）。
     - `marketingOperatorReport.test.js`
     - `marketingOperatorReportHtml.js` — 運営者向けマーケHTMLの見た目（暖色）。章の中身は buildOperatorReportModel の結果だけを描く。
@@ -3087,7 +3086,6 @@
     - `marketingReportReadability.test.js`
     - `marketingSupportParticipationCounts.js` — マーケ分析・HTMLレポート先頭 KPI: ギフト投げ主・広告した人の人数。
     - `marketingSupportParticipationCounts.test.js`
-    - `marketingTimeSpan.extra.test.js`
     - `marketingTimeSpan.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `marketingWordingConsistency.test.js`
     - `mcpDiagDumpServices.js` — ニコ生以外のサービス計器・タブを軽量ダンプするための純粋ロジック（L0）。
@@ -3336,10 +3334,10 @@
     - `personTileDom.test.js`
     - `phoneBlocklist.js` — スマホで「この人を隠す」(純関数)。iPhone アプリの審査(ほかの人の書き込みを見せるアプリは、
     - `phoneBlocklist.test.js`
+    - `phoneNativeCues.extra.test.js`
     - `phoneNativeCues.js` — iPhone アプリ(mobile/)だけの「ギフトが届いたら通知・振動」の判定(純関数)。
     - `phonePost.js` — 【層】L0 判定層(純粋関数)
     - `phonePost.test.js`
-    - `phoneSoundCues.extra.test.js`
     - `phoneSoundCues.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす「どれが新しく来たか」の判定(純関数)。
     - `phoneSoundCues.test.js`
     - `phoneStartLink.js` — スマホの開始画面(app/phone.html)で貼られた「PC の拡張のスマホ用リンク」を読む(純関数)。
@@ -3422,6 +3420,7 @@
     - `popupWatchUrlResolveMultiTab.test.js`
     - `popupWindowEmptyHeight.js` — 0.1.71 (BA): popup window の高さを「state（active watch / empty+history /
     - `popupWindowEmptyHeight.test.js`
+    - `prefersReducedMotion.extra.test.js`
     - `prefersReducedMotion.js` — 【層】L0 判定層(依存ゼロ・chrome.* 非依存)
     - `previewHeavyHint.js` — 「応援プレビュー(②)を開いている間は診断更新が重い」を状態速報で名指しする純関数(v0.1.1020)。
     - `previewHeavyHint.test.js`
@@ -3631,7 +3630,6 @@
     - `singleFlightByKey.js` — key 単位の single-flight 実行器(純関数コア)。
     - `singleFlightByKey.test.js`
     - `siteDefaultSilhouette2259.test.js`
-    - `siteLinkHealth.extra.test.js`
     - `siteLinkHealth.js` — 公開ページ(LP/記事/docs)の「内部リンク健全性」を検証する純ロジック(2026-06-18)。
     - `siteLinkHealth.test.js`
     - `sourceProvenance.js` — 値を「**どの経路で取れたか**」で記録し、経路の劣化を検出する(純関数)。
@@ -3802,7 +3800,6 @@
     - `supporterPowerScoring.js` — 応援者パワー診断スコアリング（OSINT Phase 2-A・v0.1.609）。
     - `supporterPowerScoring.test.js`
     - `supporterPricingDisplay.test.js`
-    - `supporterRanking.extra.test.js`
     - `supporterRanking.js` — 「この配信の応援者ランキング(ちくらん風)」の純ロジック(v0.1.865)。
     - `supporterRanking.test.js`
     - `supporterRankingDom.js` — 応援者ランキングの行リスト DOM ビルダー(本物の人物タイルでそっくり)。
@@ -4097,11 +4094,11 @@
     - `viewerBehaviorMatch.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `viewerBehaviorMatch.test.js`
     - `viewerBehaviorPersonDetail.test.js`
-    - `viewerCelebrationMatch.extra.test.js`
     - `viewerCelebrationMatch.js` — 視聴者本人のギフト／広告システムコメント判定（ニコ生の表記揺れに耐える）。
     - `viewerCelebrationMatch.test.js`
     - `viewerCountProbeMerge.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `viewerCountProbeMerge.test.js`
+    - `viewerRetentionEstimate.extra.test.js`
     - `viewerRetentionEstimate.js` — 視聴維持率（推定）: 「最後まで配信を見ていたか」を、コメントした人ひとりずつ推定する。
     - `viewerRetentionEstimate.test.js`
     - `viewerRetentionSectionHtml.js` — マーケ分析レポートの章「視聴維持率（最後まで見たか・推定）」。
@@ -4157,7 +4154,6 @@
     - `voiceNativeBroker.test.js`
     - `voiceNativeClient.js` — 【層】L2 実行層
     - `voiceNativeClient.test.js`
-    - `voiceNativeProtocol.extra.test.js`
     - `voiceNativeProtocol.js` — 【層】L0 判定層
     - `voiceNativeProtocol.test.js`
     - `voiceNativeRouting.test.js`

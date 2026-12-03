@@ -119,7 +119,10 @@ function ratioPer100(numerator, denominator) {
   if (!Number.isFinite(numerator) || !Number.isFinite(denominator) || denominator <= 0) {
     return 0;
   }
-  return Math.round((numerator / denominator) * 10000) / 100;
+  const ratio = numerator / denominator;
+  const scaled = ratio * 10000;
+  // 割合そのものが有限なら、丸め用の中間乗算だけのオーバーフローを避ける。
+  return Number.isFinite(scaled) ? Math.round(scaled) / 100 : ratio * 100;
 }
 
 /**
@@ -130,6 +133,83 @@ function ratioPer100(numerator, denominator) {
  */
 export function computeCommentParticipationPct(uniqueCommenters, totalVisitors) {
   return ratioPer100(uniqueCommenters, totalVisitors);
+}
+
+/**
+ * 分母が不明・0・非数のときは「—」。0%（本当に0人）と未計測を混ぜない。
+ * @param {unknown} numerator
+ * @param {unknown} denominator
+ * @returns {string}
+ */
+export function formatParticipationPct(numerator, denominator) {
+  const n = participationCount(numerator);
+  const d = participationCount(denominator);
+  if (!Number.isFinite(n) || n < 0 || !Number.isFinite(d) || d <= 0) return '—';
+  const pct = computeCommentParticipationPct(n, d);
+  if (!Number.isFinite(pct)) return '—';
+  return `${pct}%`;
+}
+
+/** 空・非数値を「既知の0件」に変換しない。 @param {unknown} value */
+function participationCount(value) {
+  if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return NaN;
+  return Number(value);
+}
+
+/**
+ * @param {unknown} value
+ * @returns {number|null}
+ */
+function positiveWholeCount(value) {
+  const n = participationCount(value);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/**
+ * サマリーの「全体」の人数。コメント参加率の分母として、サマリーと視聴維持率の章で同じ定義を使う。
+ * 来場が取れていれば来場（旧「来場 X人のうち Y%」）。無ければ再生数などのページの数、それも無ければ視聴者数の山。
+ *
+ * @param {{
+ *   visitorCount?: unknown,
+ *   pageViews?: unknown,
+ *   viewsLabel?: unknown,
+ *   concurrentPeak?: unknown,
+ *   concurrentLabel?: unknown,
+ * }} [input]
+ * @returns {{ count: number, key: string, label: string, unit: string }}
+ */
+export function resolveAudienceWholeSize(input = {}) {
+  const visitors = positiveWholeCount(input?.visitorCount);
+  if (visitors != null) {
+    return { count: visitors, key: 'visitors', label: '来場', unit: '人' };
+  }
+  const viewsLabel = String(input?.viewsLabel || '').trim();
+  const views = positiveWholeCount(input?.pageViews);
+  if (views != null && viewsLabel) {
+    return { count: views, key: 'views', label: viewsLabel, unit: '' };
+  }
+  const peak = positiveWholeCount(input?.concurrentPeak);
+  if (peak != null) {
+    const base = String(input?.concurrentLabel || '視聴者数').trim() || '視聴者数';
+    const label = /の山$/.test(base) ? base : `${base}の山`;
+    return { count: peak, key: 'concurrent', label, unit: '人' };
+  }
+  return { count: 0, key: '', label: '', unit: '' };
+}
+
+/**
+ * 例: 「来場 6,052人のうち 2.97%」「視聴者数の山 67,112人のうち 0.85%」。分母が無ければ「—」。
+ * @param {unknown} numerator
+ * @param {{ count?: number, label?: string, unit?: string }|null|undefined} whole
+ * @returns {string}
+ */
+export function formatAudienceShareSubtext(numerator, whole) {
+  const count = positiveWholeCount(whole?.count);
+  if (!whole || count == null || !String(whole.label || '').trim()) return '—';
+  const pct = formatParticipationPct(numerator, count);
+  if (pct === '—') return '—';
+  const unit = whole.unit == null ? '人' : String(whole.unit);
+  return `${whole.label} ${count.toLocaleString('ja-JP')}${unit}のうち ${pct}`;
 }
 
 /**
