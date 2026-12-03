@@ -510,9 +510,65 @@ export const EMOTION_TONE_CSS = `
   .nlsb-bubble[data-emotion]::after {
     border-top-color: var(--tone);
   }
+  .nlsb-bubble[data-emotion][data-side='bottom']::after {
+    border-top-color: transparent;
+    border-bottom-color: var(--tone);
+  }
+  .nlsb-bubble[data-emotion][data-side='right']::after {
+    border-top-color: transparent;
+    border-right-color: var(--tone);
+  }
+  .nlsb-bubble[data-emotion][data-side='left']::after {
+    border-top-color: transparent;
+    border-left-color: var(--tone);
+  }
+  .nlsb-bubble[data-emotion].nlsb-bubble--has-ico {
+    padding-left: 30px;
+  }
+  .nlsb-bubble__ico {
+    position: absolute;
+    left: 8px;
+    top: 10px;
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 900;
+    line-height: 16px;
+    text-align: center;
+    color: #fff;
+    background: var(--tone);
+  }
+  .nlsb-bubble.light .nlsb-bubble__ico {
+    color: #3a2a10;
+  }
+  .nlsb-seat[data-emotion] > .nl-story-userlane-cell {
+    border-left: 3.5px solid var(--tone);
+    background: color-mix(in srgb, var(--tone) 10%, transparent);
+  }
   html .nlsb-root .nlsb-pickup[data-emotion] {
     border-color: var(--tone);
     background: color-mix(in srgb, var(--tone) 18%, #fffdf8);
+  }
+  .nlsb-pickup__ico {
+    flex: 0 0 auto;
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 900;
+    line-height: 1;
+    color: #fff;
+    background: var(--tone);
+  }
+  .nlsb-pickup__ico[hidden] {
+    display: none;
+  }
+  .nlsb-pickup.light .nlsb-pickup__ico {
+    color: #3a2a10;
   }
   .nlsb-pickup[data-emotion]::before {
     border-color: var(--tone) transparent transparent transparent;
@@ -555,5 +611,26 @@ export function applyEmotionTone(el, text, opts = {}) {
     el.dataset.tone = em.color;
   }
   el.classList?.toggle?.('light', Boolean(em.light));
+  return em;
+}
+
+/**
+ * ライブ会場の吹き出し要素へ感情色分け＋色覚補助の印を付け、席要素があれば同じ判定結果をそのまま流用する。
+ * @param {HTMLElement | null | undefined} bubbleEl
+ * @param {unknown} text
+ * @param {HTMLElement | null | undefined} [seatEl]
+ * @returns {CommentEmotion | null}
+ */
+export function attachBubbleEmotionTone(bubbleEl, text, seatEl) {
+  const em = applyEmotionTone(bubbleEl, text);
+  if (seatEl) applyEmotionTone(seatEl, text, { emotion: em });
+  if (bubbleEl && em && em.icon && bubbleEl.ownerDocument?.createElement) {
+    bubbleEl.classList?.add?.('nlsb-bubble--has-ico');
+    const ico = bubbleEl.ownerDocument.createElement('span');
+    ico.className = 'nlsb-bubble__ico';
+    ico.setAttribute('aria-hidden', 'true');
+    ico.textContent = em.icon;
+    bubbleEl.appendChild(ico);
+  }
   return em;
 }

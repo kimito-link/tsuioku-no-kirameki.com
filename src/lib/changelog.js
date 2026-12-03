@@ -22,6 +22,17 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2363',
+    date: '2026-12-03',
+    summary: 'ライブ会場の気持ちの色分けと、口コミのような1行の空気バーを整えました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      'ライブ会場の吹き出し（全方向）と PICK UP に、色が近くても見分けやすい小さな印を添え、吹き出しが消えたあとも席の左端に控えめな色線を残すようにしました。',
+      '会場のヘッダー下の「場の空気」を、いまの話題と雰囲気を一言で読める1行のスリムな帯にまとめました。横の欄を閉じているときも直近のコメントから更新されます。',
+      'スマホの会場画面の吹き出しにも同じ気持ちの色分けを入れました。判定はこのPC・端末の中だけで行い、コメント本文を外へ送ることはありません。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2360',
     date: '2026-12-03',
     summary: '内部の検査を強化しました',
@@ -188,15 +199,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
   }),
   Object.freeze({
     version: '0.1.2340',
-    date: '2026-12-03',
-    summary: '内部テストを強化しました',
-    platforms: Object.freeze(['all']),
-    items: Object.freeze([
-      '境界値や空の値、不正な入力、大きな値を使った自動テストを追加しました。',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2339',
     date: '2026-12-03',
     summary: '内部テストを強化しました',
     platforms: Object.freeze(['all']),

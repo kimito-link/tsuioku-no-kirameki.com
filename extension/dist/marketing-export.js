@@ -176,6 +176,52 @@ ${samplesHtml}
   .nlsb-atm:not(.nlsb-atm--light) .nlsb-topics__empty{color:#ffe7b0}
   .nlsb-atm:not(.nlsb-atm--light) .nlsb-topics__why,
   .nlsb-atm:not(.nlsb-atm--light) .nlsb-topics__honest{color:#cbb894}
+  .nlsb-atm.nlsb-atm--slim {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 9px;
+    min-height: 28px;
+  }
+  .nlsb-atm--slim .nlsb-atm-slim__tag {
+    flex: 0 0 auto;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: rgba(255, 216, 138, 0.14);
+    color: #ffd88a;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+  }
+  .nlsb-atm--slim .nlsb-atm-slim__voice {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #fff6e0;
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .nlsb-atm--slim .nlsb-atm-slim__chips {
+    flex: 0 0 auto;
+    display: inline-flex;
+    gap: 4px;
+  }
+  .nlsb-atm--slim .nlsb-atm-slim__chip {
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(255, 216, 138, 0.14);
+    border: 1px solid rgba(255, 216, 138, 0.4);
+    color: #ffe7b0;
+    font-size: 10px;
+    font-weight: 800;
+  }
+  .nlsb-atm--slim .nlsb-atm__bar {
+    flex: 0 0 116px;
+    width: 116px;
+    height: 7px;
+  }
 `+COMMENT_TOPICS_CSS,ATMOSPHERE_REPORT_CSS=`
 .mkt-section--atmosphere h2{border-left-color:#f4b942}
 .mkt-atm-bar{display:flex;width:100%;height:16px;overflow:hidden;border-radius:999px;background:#0f172a;margin:.4rem 0 .7rem;border:1px solid #334155}

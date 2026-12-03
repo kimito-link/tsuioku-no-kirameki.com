@@ -151,7 +151,7 @@ ${EMOTION_TONE_CSS}
  * ピックアップ枠のDOMを作る(1回だけ呼ぶ)。
  *
  * @param {Document} doc
- * @returns {{ root: HTMLElement, body: HTMLElement, meta: HTMLElement, face: HTMLElement, main: HTMLElement }}
+ * @returns {{ root: HTMLElement, body: HTMLElement, meta: HTMLElement, face: HTMLElement, main: HTMLElement, ico: HTMLElement }}
  */
 export function createVenuePickupBanner(doc) {
   const root = doc.createElement('div');
@@ -163,6 +163,11 @@ export function createVenuePickupBanner(doc) {
   const badge = doc.createElement('span');
   badge.className = 'nlsb-pickup__badge';
   badge.textContent = 'PICK UP';
+
+  const ico = doc.createElement('span');
+  ico.className = 'nlsb-pickup__ico';
+  ico.setAttribute('aria-hidden', 'true');
+  ico.setAttribute('hidden', '');
 
   // 発言者のサムネ(2026-10-17・§3.5 サムネ+ハンドル名+ID+リンクをセットで出す)。無いときは隠す(空の枠を作らない)。
   const face = doc.createElement('img');
@@ -179,8 +184,8 @@ export function createVenuePickupBanner(doc) {
   meta.className = 'nlsb-pickup__meta';
   main.append(meta, body);
 
-  root.append(badge, face, main);
-  return { root, body, meta, face, main };
+  root.append(badge, ico, face, main);
+  return { root, body, meta, face, main, ico };
 }
 
 /**
@@ -232,7 +237,7 @@ export function buildVenuePickupView(picked, opts = {}) {
  * ★「消す側」も同じ経路を通す(消す/空にする側に計器も diff-skip も無いのが
  *   ちらつき7版の真犯人だった、という既存の教訓に倣う)。
  *
- * @param {{ root: HTMLElement, body: HTMLElement, meta: HTMLElement, face?: HTMLElement|any }|null|undefined} els
+ * @param {{ root: HTMLElement, body: HTMLElement, meta: HTMLElement, face?: HTMLElement|any, ico?: HTMLElement|any }|null|undefined} els
  * @param {{ text: string, meta: string, empty: boolean, speaker?: any }} view
  * @returns {boolean} DOM を書き換えたら true
  */
@@ -242,7 +247,16 @@ export function applyVenuePickupView(els, view) {
   const key = `${view?.empty ? 'e' : 'f'}|${view?.text || ''}|${view?.meta || ''}|${sp ? `${sp.avatar || ''}|${sp.href || ''}` : ''}`;
   if (els.root.dataset.nlPickupKey === key) return false;
   els.root.dataset.nlPickupKey = key;
-  applyEmotionTone(els.root, view?.text, { skip: Boolean(view?.empty || String(view?.meta || '').includes('ギフト')) });
+  const em = applyEmotionTone(els.root, view?.text, { skip: Boolean(view?.empty || String(view?.meta || '').includes('ギフト')) });
+  if (els.ico) {
+    if (em && em.icon) {
+      els.ico.textContent = em.icon;
+      els.ico.removeAttribute('hidden');
+    } else {
+      els.ico.textContent = '';
+      els.ico.setAttribute('hidden', '');
+    }
+  }
   els.body.textContent = String(view?.text || '');
   if (els.meta) {
     els.meta.textContent = String(view?.meta || '');

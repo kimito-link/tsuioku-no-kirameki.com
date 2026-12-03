@@ -981,3 +981,28 @@ export function atmosphereSummaryLine(bal) {
   const parts = [bal.spreadLabel, bal.top3ShareText, bal.perPersonAvgText, bal.anonymousRateText].filter(Boolean);
   return parts.join(' ・ ');
 }
+
+/**
+ * 場の空気といまの話題を「口コミのような一言」にまとめる純関数(ライブ・動画共通・外部 AI なし)。
+ * コメント本文そのものは出さず、抽出済みの話題語(2〜3語)と空気ラベルだけを使う。
+ * @param {AtmosphereBalance | null | undefined} bal
+ * @param {{ status?: string, topics?: ReadonlyArray<{ word?: string }> } | null | undefined} [topics]
+ * @returns {string}
+ */
+export function formatAtmosphereVoiceLine(bal, topics) {
+  if (!bal || !(bal.total > 0)) return 'まだコメントなし';
+  const mood = str(bal.moodLabel || '落ち着いている');
+  const spread = str(bal.spreadLabel || '落ち着いた空気');
+  const list = topics && topics.status === 'ready' && Array.isArray(topics.topics)
+    ? topics.topics.map((t) => str(t?.word).trim()).filter(Boolean).slice(0, 3)
+    : [];
+  if (list.length >= 2) {
+    const words = list.map((w) => `「${w}」`).join('');
+    if (spread === '質問が多め') return `${words}まわりの質問が多め — 拾って返すと伸びやすい空気`;
+    if (spread === '盛り上がり中') return `${words}で盛り上がり中 — ${mood}`;
+    if (spread === '応援の空気') return `${words}に応援が集まっています — ${mood}`;
+    return `${words}が話題 — ${mood}・${spread}`;
+  }
+  if (bal.total >= 4) return `${spread} — ${mood}`;
+  return `${mood} — コメントが増えると話題が見えてきます`;
+}

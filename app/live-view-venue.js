@@ -11,6 +11,7 @@
 import { buildPhoneVenueSeats, diffPhoneVenueEvents, phoneVenueFallbackFace } from '../src/lib/phoneVenueModel.js';
 import { tierFromPoints } from '../src/lib/giftThrowProjectile.js';
 import { chooseBubblePlacement, coveredBubbleIndexes } from '../src/lib/bubblePlacement.js';
+import { applyEmotionTone } from '../src/lib/commentEmotionHeatmap.js';
 
 const DEFAULT_FACE = '/app/images/yukkuri-charactore-english/link/link-yukkuri-half-eyes-mouth-closed.thumb128.png';
 const BUBBLE_MS = 4500;
@@ -60,6 +61,14 @@ const STYLE = `
 #lvWebVenue .v-bubble[data-side="right"]::after,#lvWebVenue .v-bubble[data-side="left"]::after{left:auto;top:var(--tail,50%);margin:-6px 0 0;border-top-color:transparent}
 #lvWebVenue .v-bubble[data-side="right"]::after{right:100%;border-right-color:#fff}
 #lvWebVenue .v-bubble[data-side="left"]::after{left:100%;border-left-color:#fff}
+#lvWebVenue .v-bubble[data-emotion]{border:2px solid var(--tone);background:color-mix(in srgb,var(--tone) 18%,#fffdf8)}
+#lvWebVenue .v-bubble[data-emotion].v-bubble--has-ico{padding-left:26px}
+#lvWebVenue .v-bubble__ico{position:absolute;left:6px;top:7px;width:15px;height:15px;border-radius:4px;font-size:9px;font-weight:900;line-height:15px;text-align:center;color:#fff;background:var(--tone)}
+#lvWebVenue .v-bubble.light .v-bubble__ico{color:#3a2a10}
+#lvWebVenue .v-bubble[data-emotion]::after{border-top-color:var(--tone)}
+#lvWebVenue .v-bubble[data-emotion][data-side="bottom"]::after{border-top-color:transparent;border-bottom-color:var(--tone)}
+#lvWebVenue .v-bubble[data-emotion][data-side="right"]::after{border-top-color:transparent;border-right-color:var(--tone)}
+#lvWebVenue .v-bubble[data-emotion][data-side="left"]::after{border-top-color:transparent;border-left-color:var(--tone)}
 @keyframes lvVenuePop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 `;
 
@@ -172,7 +181,17 @@ export function createPhoneVenue() {
     seat.querySelector('.v-bubble')?.remove();
     const b = document.createElement('div');
     b.className = 'v-bubble';
-    b.textContent = text;
+    const emotion = applyEmotionTone(b, text);
+    if (emotion && emotion.icon) {
+      b.classList.add('v-bubble--has-ico');
+      const ico = document.createElement('span');
+      ico.className = 'v-bubble__ico';
+      ico.setAttribute('aria-hidden', 'true');
+      ico.textContent = emotion.icon;
+      b.append(ico, document.createTextNode(text));
+    } else {
+      b.textContent = text;
+    }
     b.dataset.born = String(Date.now());
     seat.appendChild(b);
     const others = liveBubbles().filter((x) => x !== b);
