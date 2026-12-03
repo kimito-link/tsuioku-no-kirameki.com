@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "approvedSourceCommit": "a7dab9af38f537b1a524b410c3664f4b2178f76f",
+  "approvedSourceCommit": "98cfcfae8c314d1105fb7d33fd896a8acd2d6899",
   "policy": "Only approved existing file/path hashes and exact occurrence counts. No automatic expansion.",
   "entries": [
     {
@@ -2509,6 +2509,12 @@
       "file": "src/lib/youtube/fixtures/real-dom/README.md",
       "kind": "unix-root",
       "pathHash": "875dfd11d5f63c1558874e5077fa5ab990a11e9b335faec013b86b590a616db4",
+      "count": 1
+    },
+    {
+      "file": "src/lib/youtube/ytReplyCount.extra.test.js",
+      "kind": "unc",
+      "pathHash": "fbd3946d16769eb253d021683eb65f8adcca95983954d49c1f50e40e14bdcf94",
       "count": 1
     },
     {
