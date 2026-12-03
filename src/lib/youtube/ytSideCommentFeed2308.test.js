@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { Window } from 'happy-dom';
 import { videoCommentFeedLine, videoCommentFeedMore } from '../videoWatch/videoCommentFeedBar.js';
 import { buildYtVideoWatchCardModel, ytVideoWatchCardInnerHtml } from './ytVideoWatchCard.js';
@@ -73,6 +73,105 @@ describe('v0.1.2308 気持ちの色の一覧はほか N 人で切らない', () 
     host.querySelector('[data-nl-nvv-more]').click();
     expect(host.querySelectorAll('.nlsb-nvv__seat')).toHaveLength(30);
     expect(host.querySelector('[data-nl-nvv-more]')).toBeNull();
+    expect(host.querySelector('.nlsb-nvv__more')?.textContent).toBe('すべて表示しました'); // v0.1.2354: 同じ行で
     expect(host.textContent).not.toContain('ほか');
+  });
+});
+
+// v0.1.2354 りんく 12-03: 一番下まで送ったら押さなくても続きが出る。全員出したらコメントの続きを 1 ページ頼む('all' は使わない)
+describe('v0.1.2354 横の欄の動画の会場: 下まで送ると続きを出す', () => {
+  /** @param {number} n */
+  function mount(n) {
+    const board = buildViewerBehaviorBoard({ visiblePeople: people(n), nowMs: NOW, contentKind: 'video', platform: 'youtube' });
+    const w = new Window();
+    const host = w.document.createElement('div');
+    host.innerHTML = nicoVideoVenueInnerHtml(buildNicoVideoVenue(board), 'youtube');
+    host.__nlsbBoard = board;
+    w.document.body.appendChild(host);
+    const onReachEnd = vi.fn();
+    hydrateNicoVideoVenueMore(host, { onReachEnd });
+    const scroll = () => w.document.dispatchEvent(new w.Event('scroll'));
+    return { host, onReachEnd, scroll };
+  }
+
+  it('ボタンは色付きの「▼ 続きを見る（あと N 人）」', () => {
+    const { host } = mount(30);
+    expect(host.querySelector('[data-nl-nvv-more]')?.textContent).toBe('▼ 続きを見る（あと 6 人）');
+  });
+
+  it('下まで送ると席を足し、全員出したあとはコメントの続きを頼む(2 秒に 1 回まで・重ねない)', async () => {
+    vi.useFakeTimers();
+    try {
+      const t = mount(30);
+      t.onReachEnd.mockReturnValue(true);
+      t.scroll();
+      await vi.advanceTimersByTimeAsync(10);
+      expect(t.host.querySelectorAll('.nlsb-nvv__seat')).toHaveLength(30);
+      expect(t.onReachEnd).not.toHaveBeenCalled();
+      t.scroll(); // 席を足した直後(2 秒以内)は通信しない
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(t.onReachEnd).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1200);
+      expect(t.onReachEnd).toHaveBeenCalledTimes(1);
+      t.scroll(); // 2 秒以内はもう頼まない
+      await vi.advanceTimersByTimeAsync(500);
+      expect(t.onReachEnd).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('v0.1.2354: 増えなければ間をあけて再試行し、届いたら描き直しのたびに続ける。続きが無いと言われたら止まる', async () => {
+    vi.useFakeTimers();
+    try {
+      const t = mount(24);
+      t.onReachEnd.mockReturnValue(true);
+      t.scroll();
+      await vi.advanceTimersByTimeAsync(100);
+      expect(t.onReachEnd).toHaveBeenCalledTimes(1);
+      // 何も届かない(失敗・0 件): 4 秒あけて再試行、次は 8 秒
+      await vi.advanceTimersByTimeAsync(4100);
+      expect(t.onReachEnd).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(7000);
+      expect(t.onReachEnd).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(1200);
+      expect(t.onReachEnd).toHaveBeenCalledTimes(3);
+      // 届いた(人が増えた)→ 描き直しで、スクロールを待たずに席を足し、そのあとまた続きを頼む
+      const bigger = buildViewerBehaviorBoard({ visiblePeople: people(40), nowMs: NOW, contentKind: 'video', platform: 'youtube' });
+      t.host.__nlsbBoard = bigger;
+      hydrateNicoVideoVenueMore(t.host, { onReachEnd: t.onReachEnd });
+      await vi.advanceTimersByTimeAsync(100);
+      expect(t.host.querySelectorAll('.nlsb-nvv__seat').length).toBeGreaterThan(24);
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(t.onReachEnd.mock.calls.length).toBeGreaterThanOrEqual(4);
+      // 続きが無い(false): それ以上は頼まない
+      t.onReachEnd.mockReturnValue(false);
+      await vi.advanceTimersByTimeAsync(40000);
+      const n = t.onReachEnd.mock.calls.length;
+      await vi.advanceTimersByTimeAsync(120000);
+      expect(t.onReachEnd.mock.calls.length).toBe(n);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('v0.1.2354: 全員描いてもコメントの続きがあれば「すべて表示しました」ではなく「▼ 続きを見る」', () => {
+    const board = buildViewerBehaviorBoard({ visiblePeople: people(10), nowMs: NOW, contentKind: 'video', platform: 'youtube' });
+    const w = new Window();
+    const host = w.document.createElement('div');
+    host.innerHTML = nicoVideoVenueInnerHtml(buildNicoVideoVenue(board), 'youtube');
+    host.__nlsbBoard = board;
+    w.document.body.appendChild(host);
+    let more = true;
+    hydrateNicoVideoVenueMore(host, { onReachEnd: () => true, hasMoreFeed: () => more });
+    expect(host.querySelector('.nlsb-nvv__more')?.textContent).toBe('▼ 続きを見る（コメントの続きを読み込みます）');
+    more = false;
+    hydrateNicoVideoVenueMore(host, { onReachEnd: () => true, hasMoreFeed: () => more });
+    expect(host.querySelector('.nlsb-nvv__more')?.textContent).toBe('すべて表示しました');
+  });
+
+  it('人がいないときは「すべて表示しました」も出さない', () => {
+    const { host } = mount(0);
+    expect(host.querySelector('.nlsb-nvv__more')).toBeNull();
   });
 });

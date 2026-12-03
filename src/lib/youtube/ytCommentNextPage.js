@@ -213,13 +213,14 @@ export function parseYtCommentNextPage(data, opts = {}) {
 }
 
 /**
- * ページの最初のデータ(ytInitialData)から、コメント欄の最初の続きのトークンを探す。
- *   コメント欄まで下に送る前でも「全部読む」を始められるようにする。読めなければ ''。
- * @param {any} data
- * @returns {string}
+ * 最初のページの続き(コメント欄の先頭)を探す。通常の動画は /next、ショートは /browse で取りに行く(v0.1.2354 実測:
+ *   ショートの ytInitialData の engagementPanels にある comment-item-section の続きは apiUrl が /youtubei/v1/browse)。
+ * @param {any} data ytInitialData か、移動後の応答
+ * @returns {{ token: string, api: 'next' | 'browse' }}
  */
-export function ytFirstCommentTokenFromInitialData(data) {
+export function ytFirstCommentContinuationFromInitialData(data) {
   let found = '';
+  let api = /** @type {'next' | 'browse'} */ ('next');
   let budget = 0;
   const walk = (/** @type {any} */ node, /** @type {number} */ depth) => {
     if (found || !node || typeof node !== 'object' || depth > 30 || budget > 60000) return;
@@ -231,6 +232,8 @@ export function ytFirstCommentTokenFromInitialData(data) {
         const t = tokenOfContinuationItem(c);
         if (t) {
           found = t;
+          const url = String(c?.continuationItemRenderer?.continuationEndpoint?.commandMetadata?.webCommandMetadata?.apiUrl || '');
+          if (url.includes('/youtubei/v1/browse')) api = 'browse';
           return;
         }
       }
@@ -242,5 +245,13 @@ export function ytFirstCommentTokenFromInitialData(data) {
     }
   };
   walk(data, 0);
-  return found;
+  return { token: found, api };
+}
+
+/**
+ * @param {any} data
+ * @returns {string}
+ */
+export function ytFirstCommentTokenFromInitialData(data) {
+  return ytFirstCommentContinuationFromInitialData(data).token;
 }

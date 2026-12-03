@@ -234,6 +234,23 @@ export function startYtPageViewerReader() {
     }, 15000);
   };
 
+  /**
+   * v0.1.2354: コメントの最初の続きを探す元。いまの動画のものだけ使う(ショートは縦に送ると URL が先に変わり、
+   *   前のショートの応答が残っていると、別のショートのコメントを読んでしまうため)。動画の番号が書かれていない応答は今までどおり使う。
+   * @param {string} vid
+   */
+  const commentInitialDataFor = (vid) => {
+    const reelId = (/** @type {any} */ d) => String(d?.replacementEndpoint?.reelWatchEndpoint?.videoId || '');
+    if (navResponse && navResponse.data) {
+      const id = String(navResponse.player?.videoDetails?.videoId || '') || videoIdFromYtInitialData(navResponse.data) || reelId(navResponse.data);
+      return !id || !vid || id === vid ? navResponse.data : null;
+    }
+    const d = /** @type {any} */ (window).ytInitialData || null;
+    if (!d) return null;
+    const id = videoIdFromYtInitialData(d) || reelId(d);
+    return !id || !vid || id === vid ? d : null;
+  };
+
   const origFetch = window.fetch;
   // v0.1.2303: 動画のコメントを全部読む(council/yt-all-comments-PLAN.md)。YouTube 自身の /next の応答を横から読み、
   //   人が会場を下まで送った・「全部読む」を押したときだけ続きを 1 ページずつ取りに行く(ytCommentFeedPage.js)。
@@ -241,7 +258,7 @@ export function startYtPageViewerReader() {
     ? createYtCommentFeedPage({
       fetchFn: (url, init) => origFetch.call(window, url, init),
       getVideoId: () => pageVideoId(),
-      getInitialData: () => (navResponse && navResponse.data) || /** @type {any} */ (window).ytInitialData || null,
+      getInitialData: () => commentInitialDataFor(pageVideoId()),
       getContext: () => {
         try {
           const cfg = /** @type {any} */ (window).ytcfg;

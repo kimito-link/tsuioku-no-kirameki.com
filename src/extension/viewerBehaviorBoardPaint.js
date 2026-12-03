@@ -165,6 +165,30 @@ export function bindViewerBehaviorBoardEvents(box) {
 }
 
 /**
+ * v0.1.2354: 横の欄の動画の会場を一番下まで送ったら、コメントの続きを 1 ページだけ頼む('all' は使わない)。
+ *   YouTube: 画面にある「続きを読む」と同じ合図(more)。出ていない(読み込み中・続きが無い)ときは頼まない。
+ *   ほかの動画(ニコ動・録画): 既存の「ページを読み直して」の合図(横の欄の見回りと同じ)。
+ * @param {Element} el
+ */
+export function askVideoCommentsMore(el) {
+  const yt = el.querySelector('[data-yt-feed]');
+  if (yt) {
+    const btn = el.querySelector('[data-yt-feed="more"][data-video-id]');
+    if (!btn) return false; // 読み込み中・全部読んだ(続きのボタンが無い)
+    void sendYtCommentFeedSignal(typeof chrome !== 'undefined' ? chrome : null, String(btn.getAttribute('data-video-id') || ''), 'more');
+    return true;
+  }
+  // コメントの続きを読む仕組みが無いページ(ニコ動・録画): ページに読み直してもらうだけ。ページが持つ分は既に出ているので繰り返さない
+  try { lastInstalledBoard?.askPageToReread(); } catch { /* 頼めなくても一覧は残す */ }
+  return false;
+}
+
+/** v0.1.2354: YouTube のコメントの続きがまだあるか(読み込み中も「ある」) @param {Element} el */
+export function hasMoreVideoComments(el) {
+  return !!el.querySelector('[data-yt-feed="more"][data-video-id], [data-yt-feed="stop"]');
+}
+
+/**
  * @param {{ document?: Document | null, html?: string, hide?: boolean, placement?: 'overlay' | 'flow', board?: any, collapsed?: boolean, mountParent?: Element | null }} [opts]
  */
 export function paintViewerBehaviorBoardEl(opts = {}) {
@@ -189,7 +213,7 @@ export function paintViewerBehaviorBoardEl(opts = {}) {
       try {
         el.__nlsbBoard = opts.board;
         hydrateViewerBehaviorLiveLayout(el, opts.board, { document: doc });
-        hydrateNicoVideoVenueMore(el);
+        hydrateNicoVideoVenueMore(el, { onReachEnd: () => askVideoCommentsMore(el), hasMoreFeed: () => hasMoreVideoComments(el) });
       } catch { /* 帯とレーンが出せなくても要約は残す */ }
     }
     try { wireVideoLanePersonDetail(el, { board: opts.board, document: doc }); } catch { /* 詳細が出なくてもカードは残す */ }

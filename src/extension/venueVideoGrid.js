@@ -12,6 +12,9 @@ import { isSafeForeignProfileUrl } from '../lib/personDisplayResolver.js';
 import { isVideoVenueContentKind } from '../lib/videoWatch/videoVenueKind.js';
 import { VIDEO_WATCH_CARD_KEYS } from '../lib/storageKeys.js';
 
+/** 横の欄と同じ合図(viewerBehaviorBoardPaint.js / nico-video-watch-entry.js / vod-video-watch-entry.js と同じ文字列) */
+const VIDEO_WATCH_REREAD_MESSAGE = 'NLS_VIDEO_WATCH_REREAD';
+
 export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページだけの「席+吹き出し」。ライブの会場はこの class が付かない=見た目は変わらない。
      段・タイルは上のレーンの CSS(.nlsb-venue-lane-stack)をそのまま使い、吹き出しは席の上に小さく常に出す。 */
   .nlsb-vgrid-on .nlsb-seats > .nlsb-venue-lane-stack:not(.nlsb-vgrid),
@@ -162,13 +165,22 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
     width: 100%;
     box-sizing: border-box;
     margin: 8px auto;
-    /* v0.1.2329: スクロールで続きが出るので、押すボタンではなく小さな一言に見せる(押しても同じ動き) */
-    min-height: 32px;
+    /* v0.1.2354(りんく 12-03): 小さな一言だと気づかれないので、色付きの押しやすいボタンに戻す(下まで来たら自動でも続きが出る) */
+    border-color: rgba(255, 216, 138, 0.85);
+    background: linear-gradient(180deg, rgba(255, 196, 77, 0.95), rgba(240, 160, 40, 0.95));
+    color: #2a1a00;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  }
+  .nlsb-vgrid .nlsb-vgrid-more:hover { filter: brightness(1.06); }
+  .nlsb-vgrid .nlsb-vgrid-more[data-vgrid-more="done"] {
     border-color: transparent;
     background: transparent;
+    box-shadow: none;
+    color: #ffd88a;
     font-size: 12px;
     font-weight: 600;
     opacity: 0.8;
+    cursor: default;
   }
   .nlsb-vgrid .nlsb-vgrid-more[hidden] { display: none; }
   .nlsb-vgrid .nlsb-vgrid-mood .nlsb-topics{margin:0 0 4px;padding:0;border:0;background:transparent;border-radius:0}
@@ -176,12 +188,20 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
 
 /** v0.1.2303: 動画の席は最初にこの数だけ描き、下まで送ったら同じ数ずつ足す(1万人いても一度に描かない) */
 export const VIDEO_GRID_PAGE_SEATS = 60;
-/** v0.1.2329: 会場の下端の一言(スクロールで続きが出る・押しても同じ) */
-export const VIDEO_GRID_MORE_SEATS_PREFIX = '↓ スクロールで続きが出ます';
-export const VIDEO_GRID_MORE_FEED = '↓ スクロールで続きを読み込みます';
+/** v0.1.2354: 会場の下端のボタン(押しても・下まで送っても同じ)。全部出したら「すべて表示しました」 */
+export const VIDEO_GRID_MORE_SEATS_PREFIX = '▼ 続きを見る';
+export const VIDEO_GRID_MORE_FEED = '▼ 続きを見る（コメントの続きを読み込みます）';
+export const VIDEO_GRID_MORE_DONE = 'すべて表示しました';
 export const VIDEO_GRID_MORE_LOADING = '読み込み中…';
+/** v0.1.2354: 会場を開いて最初のコメントを読んでいるあいだの一言 */
+export const VIDEO_GRID_LOADING_CAPTION = 'コメントを読み込んでいます…';
 /** 下端からこの距離まで来たら、続きの顔を足す */
 const VIDEO_GRID_NEAR_BOTTOM_PX = 240;
+/** v0.1.2354: 頼んだのに知らせが来ないとき、0 件として扱うまでの待ち */
+export const VIDEO_GRID_FEED_WAIT_MS = 15000;
+/** v0.1.2354: 失敗・0 件のあとの再試行の間(4 秒から倍々・最大 30 秒) */
+export const VIDEO_GRID_RETRY_BASE_MS = 4000;
+export const VIDEO_GRID_RETRY_MAX_MS = 30000;
 
 /**
  * @param {{
@@ -244,6 +264,11 @@ export function createVenueVideoGrid(deps) {
   let videoGridPainted = [];
   let videoGridTotal = 0;
   const VIDEO_GRID_READ_GAP_MS = 5000;
+  /**
+   * v0.1.2354: 開いただけで最初の 1 ページ(more・約20件)を読んだ動画の鍵。動画 1 本につき 1 回だけ。
+   *   全部読む(all)は自動で始めない(低スペック機で数千件を続けて読まない)。reset・別の動画で消す。
+   */
+  let videoGridPrimedKey = '';
   /** リプレイを手動で開いてライブ席に名前が並んでいるときは、空の動画グリッドで隠さない */
   const liveLaneHasNamedSeats = () => {
     const tiles = deps.seatsHost?.querySelectorAll?.('.nlsb-venue-lane-stack:not(.nlsb-vgrid) .nl-story-userlane-cell');
@@ -292,7 +317,10 @@ export function createVenueVideoGrid(deps) {
     } else if (videoGridOn && deps.commentFeed) {
       const moreLine = videoCommentFeedMore(st);
       if (moreLine) show(st && st.loading === true ? VIDEO_GRID_MORE_LOADING : VIDEO_GRID_MORE_FEED, 'feed');
+      else if (videoGridPainted.length > 0) show(VIDEO_GRID_MORE_DONE, 'done'); // v0.1.2354: 同じ行で「すべて表示しました」
       else setHiddenIfChanged(videoGridMore, true);
+    } else if (videoGridOn && videoGridPainted.length > 0) {
+      show(VIDEO_GRID_MORE_DONE, 'done'); // commentFeed が無い動画(ニコ動・録画)も全部出したら同じ一言
     } else {
       setHiddenIfChanged(videoGridMore, true);
     }
@@ -307,7 +335,87 @@ export function createVenueVideoGrid(deps) {
     }
     if (videoGridPainted.length < Math.min(videoGridShown, videoGridTotal)) return; // まだ描き終わっていない
     const st = feedState();
-    if (deps.commentFeed && st && !st.loading && !st.done && !st.error && !st.full) deps.commentFeed.request('more');
+    // v0.1.2354: 押したときは失敗のあとでもすぐ読み直す(request が失敗の印を消す)。読み込み中・全部読んだら何もしない
+    if (deps.commentFeed && st && !st.loading && !st.done && !st.full) askFeedMore(Date.now());
+  };
+  /**
+   * v0.1.2354: 会場を開いた・席が 0・まだ 1 件も読んでいない → 「コメントの続きを読む」と同じ 1 ページを 1 回だけ頼む。
+   *   これまでは POP(横の欄)を動かさないと最初のコメント読みが始まらず、会場が 0 人のままだった。
+   *   読み込み中・完了・失敗・満杯・既に読んだ件数があるときは何もしない(2 ページ目以降はスクロールの既存の仕組み)。
+   */
+  const primeVideoCommentFeed = () => {
+    if (!deps.commentFeed || !deps.isOpen() || videoGridSeatCount > 0) return;
+    const key = String(deps.liveKey() || '') || '-'; // 鍵が分からなくても 1 回(空文字は「まだ」と区別できないため '-')
+    if (videoGridPrimedKey === key) return;
+    const st = feedState();
+    if (!st || st.loading || st.done || st.error || st.full) return;
+    if (Number(st.loaded) > 0) return;
+    videoGridPrimedKey = key;
+    try { deps.commentFeed.request('more'); } catch { /* 読めなくても会場は止めない */ }
+  };
+  /**
+   * v0.1.2354: スクロールで続きを読む「1 ページずつ」の見張り(タイマー・Observer は増やさない。状態だけ)。
+   *   頼んだ時点の読み込み済み件数を覚え、届いた件数で「増えた / 0 件 / 失敗」を判断する。
+   */
+  let videoGridUserScrolled = false;
+  let feedAskLoaded = -1;   // 頼んだときの件数(-1 = 頼んでいない)
+  let feedAskAt = 0;
+  let feedSawLoading = false;
+  let feedRetryStreak = 0;
+  let feedRetryAt = 0;
+  const resetFeedPaging = () => {
+    videoGridUserScrolled = false;
+    feedAskLoaded = -1;
+    feedAskAt = 0;
+    feedSawLoading = false;
+    feedRetryStreak = 0;
+    feedRetryAt = 0;
+  };
+  /** 知らせが届くたび: 読み込み中を見たら覚える(頼んだ直後の「まだ始まっていない」と「0 件で終わった」を分ける) */
+  const noteFeedChange = () => {
+    if (feedAskLoaded < 0) return;
+    const st = feedState();
+    if (st && st.loading) feedSawLoading = true;
+  };
+  /**
+   * 次の 1 ページまでの待ち(ms)。0 = 今頼んでよい、正 = その分あとで、負 = 頼まない(読み込み中・全部読んだ)。
+   * @param {number} now
+   */
+  const nextFeedWaitMs = (now) => {
+    const st = feedState();
+    if (!st) return -1;
+    if (st.done || st.full) { feedAskLoaded = -1; return -1; } // 本当に全部読んだ(満杯も上限)ときだけ止める
+    if (st.loading) { feedSawLoading = feedAskLoaded >= 0 || feedSawLoading; return -1; }
+    const loaded = Number(st.loaded) || 0;
+    if (feedAskLoaded >= 0) {
+      if (loaded > feedAskLoaded) {
+        feedRetryStreak = 0;
+        feedRetryAt = 0;
+      } else {
+        // まだ始まっていない(知らせ待ち)なら少し待つ。始まって終わった・失敗した・待ちすぎたら 0 件として間をあける
+        if (!feedSawLoading && !st.error && now - feedAskAt < VIDEO_GRID_FEED_WAIT_MS) return VIDEO_GRID_FEED_WAIT_MS - (now - feedAskAt);
+        feedRetryStreak += 1;
+        feedRetryAt = now + Math.min(VIDEO_GRID_RETRY_MAX_MS, VIDEO_GRID_RETRY_BASE_MS * 2 ** (feedRetryStreak - 1));
+      }
+      feedAskLoaded = -1;
+    }
+    return feedRetryAt > now ? feedRetryAt - now : 0;
+  };
+  /** @param {number} now */
+  const askFeedMore = (now) => {
+    const st = feedState();
+    feedAskLoaded = Number(st && st.loaded) || 0;
+    feedAskAt = now;
+    feedSawLoading = false;
+    try { deps.commentFeed?.request('more'); } catch { /* 読めなくても会場は止めない(次は間をあけて再試行) */ }
+  };
+  /** v0.1.2354: commentFeed が無い動画ページ(ニコ動・Twitch/Kick 録画など)は、横の欄と同じ合図でページの DOM を読み直してもらう */
+  const askPageToReread = () => {
+    try {
+      const rt = typeof chrome !== 'undefined' ? chrome.runtime : null;
+      const p = rt && typeof rt.sendMessage === 'function' ? rt.sendMessage({ type: VIDEO_WATCH_REREAD_MESSAGE, key: String(deps.liveKey() || '') }) : null;
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } catch { /* 合図が届かなくても、ページ側はクリック・可視復帰で読む */ }
   };
   const paintEmptyVideoGrid = (/** @type {{ emptyHint?: unknown, sourceUrl?: unknown, isShorts?: unknown, platform?: unknown } | null | undefined} */ board) => {
     videoGridSig = 'empty';
@@ -325,7 +433,10 @@ export function createVenueVideoGrid(deps) {
       isShorts: board && board.isShorts,
       platform: board && board.platform,
     });
-    videoGridCaption.replaceChildren(document.createTextNode(hint));
+    // v0.1.2354: 開いた直後に最初の 1 ページを読んでいるあいだは「読み込み中」。読めなかったときだけ今までの案内(ショートの「コメントボタンを押す」等)
+    const st = feedState();
+    const loading = !!(st && st.loading) || (!!videoGridPrimedKey && !!st && !st.done && !st.error && !(Number(st.loaded) > 0) && !st.full);
+    videoGridCaption.replaceChildren(document.createTextNode(loading ? VIDEO_GRID_LOADING_CAPTION : hint));
     if (!videoGridOn) setVideoGridOn(true);
     else syncVenueTitle();
   };
@@ -540,6 +651,8 @@ export function createVenueVideoGrid(deps) {
     const gen = videoGridGen;
     videoGridInFlight = seq;
     videoGridReadAt = now;
+    // v0.1.2354: commentFeed が無い動画ページは、会場が開いているこの 5 秒に 1 回の読み取りに相乗りして読み直しを頼む(新しいタイマーなし)
+    if (!deps.commentFeed) askPageToReread();
     const forLive = deps.liveKey();
     const stillCurrent = () => gen === videoGridGen && isVideoVenueContentKind(videoGridLastKind) && deps.isOpen() && forLive === deps.liveKey();
     Promise.resolve()
@@ -555,7 +668,8 @@ export function createVenueVideoGrid(deps) {
           if (liveLaneHasNamedSeats()) {
             if (videoGridOn) setVideoGridOn(false);
           } else {
-            paintEmptyVideoGrid(board);
+            primeVideoCommentFeed(); // v0.1.2354: 開いただけで最初の 1 ページを読む(動画 1 本につき 1 回・ショートも同じ)
+            paintEmptyVideoGrid(board); // 読んでいるあいだは「読み込み中」、読めなかったときだけ案内
           }
           videoGridReadAt = now; // 空でも、次に読むのは 5 秒後
           return;
@@ -616,12 +730,13 @@ export function createVenueVideoGrid(deps) {
   // v0.1.2303: 下まで送ったら続きの顔を足す(遅延ロード)・ボタンでも同じ。「全部読む」「止める」は合図を送るだけ
   if (typeof deps.getVideoBoard === 'function') {
     // v0.1.2329: 下端の「続き」ボタン自体を目印にして、見えたら自動で続きを足す(新しい DOM・DOM の変化の見張りは無し)。
-    //   席を足すのは手元の DOM だけなので自動。コメントの続き(通信)は、人が会場をスクロールした回数の枠内だけ(開いただけでは送らない)。
+    // v0.1.2354(りんく「スクロールで途中で止まる」): 旧版は通信を「1 回のスクロールにつき 3 ページ」に絞っていたため、
+    //   読んだページに新しい人がいない・失敗した・0 件だったときに、一番下にいても止まったままになっていた。
+    //   今は「人が一度でも会場をスクロールしたあと、一番下が見えているあいだ」は 1 ページずつ続ける。
+    //   読み込み中は重ねない・失敗/0 件は間をあけて再試行・本当に読み終わった(done/満杯)ときだけ止める。'all' は使わない。
     const AUTO_GAP_MS = 1200;          // 低スペック機: 1.2 秒に 1 回まで
-    const FEED_PAGES_PER_GESTURE = 3;  // 1 回スクロールするたびに、通信は最大 3 ページ(60 件)まで
     const FEED_GAP_MS = 2000;          // 通信は 2 秒に 1 回まで(YouTube に叱られない間隔・全部読むと同じ)
     let sentinelVisible = false;
-    let feedBudget = 0;
     /** @type {any} */
     let autoTimer = 0;
     let lastAutoAt = 0;
@@ -629,19 +744,33 @@ export function createVenueVideoGrid(deps) {
       autoTimer = 0;
       if (!videoGridOn || !sentinelVisible || !deps.isOpen()) return;
       const now = Date.now();
-      const seatsLeft = videoGridTotal > videoGridShown;
-      // 通信(コメントの続き)は「全部読む」と同じ 2 秒あける。席を足すだけなら 1.2 秒
-      const gap = seatsLeft ? AUTO_GAP_MS : FEED_GAP_MS;
-      if (now - lastAutoAt < gap) { autoTimer = setTimeout(autoStep, gap - (now - lastAutoAt)); return; }
-      const st = feedState();
-      const feedOk = !!deps.commentFeed && st && !st.loading && !st.done && !st.error && !st.full && feedBudget > 0
-        && videoGridPainted.length >= Math.min(videoGridShown, videoGridTotal);
-      if (!seatsLeft && !feedOk) return;
+      if (videoGridTotal > videoGridShown) {
+        if (now - lastAutoAt < AUTO_GAP_MS) { kickAuto(AUTO_GAP_MS - (now - lastAutoAt)); return; }
+        lastAutoAt = now;
+        showMoreSeats(); // 手元の DOM だけ
+        return;
+      }
+      if (videoGridPainted.length < Math.min(videoGridShown, videoGridTotal)) return; // 描き終わったら afterVideoGridPaint が呼ぶ
+      if (!deps.commentFeed || !videoGridUserScrolled) return; // 開いただけでは続けて読まない(最初の 1 ページは prime)
+      const wait = nextFeedWaitMs(now);
+      if (wait > 0) { kickAuto(wait); return; }
+      if (wait < 0) return; // 読み込み中(届いたら onChange が呼ぶ)・本当に全部読んだ
+      if (now - lastAutoAt < FEED_GAP_MS) { kickAuto(FEED_GAP_MS - (now - lastAutoAt)); return; }
       lastAutoAt = now;
-      if (!seatsLeft) feedBudget -= 1;
-      showMoreSeats();
+      askFeedMore(now);
+      kickAuto(VIDEO_GRID_FEED_WAIT_MS); // 知らせが 1 つも来なくても、待ちすぎたら 0 件として再試行する
     };
-    const kickAuto = () => { if (!autoTimer) autoTimer = setTimeout(autoStep, 50); };
+    let autoDueAt = 0;
+    /** 1 本のタイマーだけ使う。もっと早く見直したいときは早い方へ付け替える(遅い方を残さない) */
+    const kickAuto = (/** @type {number} */ ms = 50) => {
+      const due = Date.now() + Math.max(50, ms);
+      if (autoTimer) {
+        if (due >= autoDueAt) return;
+        clearTimeout(autoTimer);
+      }
+      autoDueAt = due;
+      autoTimer = setTimeout(autoStep, due - Date.now());
+    };
     const io = typeof IntersectionObserver === 'function'
       ? new IntersectionObserver((entries) => {
         for (const en of entries) sentinelVisible = en.isIntersecting;
@@ -649,9 +778,9 @@ export function createVenueVideoGrid(deps) {
       }, { root: deps.seatsHost, rootMargin: `0px 0px ${VIDEO_GRID_NEAR_BOTTOM_PX}px 0px` })
       : null;
     io?.observe(videoGridMore);
-    // スクロールの意思(ホイール・指・キー・つまみ)で通信の枠を足す。スクロールバーが無いほど短い会場でも届く
-    const addBudget = () => { feedBudget = FEED_PAGES_PER_GESTURE; if (sentinelVisible) kickAuto(); };
-    for (const ev of ['wheel', 'touchmove']) deps.seatsHost.addEventListener(ev, addBudget, { passive: true });
+    // スクロールの意思(ホイール・指・キー・つまみ)。一度あれば、一番下が見えているあいだは続きを読む
+    const userScrolled = () => { videoGridUserScrolled = true; if (sentinelVisible) kickAuto(); };
+    for (const ev of ['wheel', 'touchmove']) deps.seatsHost.addEventListener(ev, userScrolled, { passive: true });
     // つまみを引いたスクロールも人の操作。描き足しで位置がずれただけ(描いた直後)は数えない
     let lastPaintAt = 0;
     let lastTop = 0;
@@ -659,12 +788,16 @@ export function createVenueVideoGrid(deps) {
       const el = deps.seatsHost;
       const top = el.scrollTop;
       if (!io) sentinelVisible = el.scrollTop + el.clientHeight >= el.scrollHeight - VIDEO_GRID_NEAR_BOTTOM_PX; // 目印が使えない古い環境
-      if (top > lastTop + 40 && Date.now() - lastPaintAt > 400) addBudget();
+      if (top > lastTop + 40 && Date.now() - lastPaintAt > 400) userScrolled();
+      else if (sentinelVisible) kickAuto();
       lastTop = top;
     }, { passive: true });
-    deps.seatsHost.addEventListener('keydown', (e) => { if (['PageDown', 'End', 'ArrowDown', ' '].includes(e.key)) addBudget(); });
+    deps.seatsHost.addEventListener('keydown', (e) => { if (['PageDown', 'End', 'ArrowDown', ' '].includes(e.key)) userScrolled(); });
     // 描き終わった・コメントが届いたら、目印がまだ見えていれば次へ(IntersectionObserver は変化のときしか知らせないため)
-    deps.commentFeed?.onChange?.(() => { if (sentinelVisible) kickAuto(); });
+    deps.commentFeed?.onChange?.(() => {
+      noteFeedChange();
+      if (sentinelVisible) kickAuto();
+    });
     afterVideoGridPaint = () => {
       lastPaintAt = Date.now();
       if (sentinelVisible) kickAuto();
@@ -708,6 +841,8 @@ export function createVenueVideoGrid(deps) {
     sync: syncVideoGrid,
     /** 動画を移った・会場を閉じた */
     reset: () => {
+      videoGridPrimedKey = ''; // v0.1.2354: 別の動画・閉じたあとは、また 1 回だけ読んでよい
+      resetFeedPaging();
       if (videoGridOn || videoGridSig) setVideoGridOn(false);
       else { videoGridGen += 1; videoGridReadAt = 0; } // v0.1.2271: まだ出ていなくても、処理中の読み取りは捨てる
     },

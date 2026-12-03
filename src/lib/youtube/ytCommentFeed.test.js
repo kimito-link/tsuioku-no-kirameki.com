@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseYtCommentNextPage, ytFirstCommentTokenFromInitialData } from './ytCommentNextPage.js';
+import { parseYtCommentNextPage, ytFirstCommentTokenFromInitialData, ytFirstCommentContinuationFromInitialData } from './ytCommentNextPage.js';
 import { createYtCommentFeedStore, ytAuthorsFromCommentRows, mergeYtFeedAndDomComments, orderYtCommentThreads, YT_COMMENT_FEED_MSG } from './ytCommentFeedStore.js';
 import { createYtCommentFeedPage } from './ytCommentFeedPage.js';
 import { YT_NEXT_FIRST, YT_NEXT_APPEND, YT_NEXT_RELATED, YT_NEXT_LAST, YT_INITIAL_DATA_WITH_COMMENTS } from './fixtures/ytNextComments2026-11-30.js';
@@ -204,6 +204,38 @@ describe('createYtCommentFeedPage(ページの世界・続きを読む)', () => 
     feed.onSignal(`more:${VID}`);
     await flush();
     expect(JSON.parse(calls[0].init.body).continuation).toBe('FIRST-COMMENT-TOKEN');
+  });
+
+  it('v0.1.2354 ショート: 最初の続きが /browse なら /browse で取りに行き、2 ページ目以降も同じ先へ', async () => {
+    const shorts = {
+      engagementPanels: [{ engagementPanelSectionListRenderer: { content: { sectionListRenderer: { contents: [{ itemSectionRenderer: {
+        sectionIdentifier: 'comment-item-section',
+        contents: [{ continuationItemRenderer: { continuationEndpoint: {
+          commandMetadata: { webCommandMetadata: { sendPost: true, apiUrl: '/youtubei/v1/browse' } },
+          continuationCommand: { token: 'SHORTS-FIRST-TOKEN', request: 'CONTINUATION_REQUEST_TYPE_BROWSE' },
+        } } }],
+      } }] } } } }],
+    };
+    const { feed, calls, flush } = rig([YT_NEXT_FIRST, YT_NEXT_APPEND], { getInitialData: () => shorts });
+    feed.onSignal(`more:${VID}`);
+    await flush();
+    expect(calls[0].url).toBe('/youtubei/v1/browse?prettyPrint=false');
+    expect(JSON.parse(calls[0].init.body).continuation).toBe('SHORTS-FIRST-TOKEN');
+    feed.onSignal(`more:${VID}`);
+    await flush();
+    expect(calls[1].url).toBe('/youtubei/v1/browse?prettyPrint=false');
+    // 別の動画へ移ったら、通常の /next に戻る
+    feed.onNavigate();
+    expect(ytFirstCommentContinuationFromInitialData(YT_INITIAL_DATA_WITH_COMMENTS)).toEqual({ token: 'FIRST-COMMENT-TOKEN', api: 'next' });
+    expect(ytFirstCommentContinuationFromInitialData(shorts)).toEqual({ token: 'SHORTS-FIRST-TOKEN', api: 'browse' });
+  });
+
+  it('v0.1.2354: 最初の続きが見つからない(別のショートの応答しか無い)ときは送らず「これ以上ありません」', async () => {
+    const { feed, calls, posts, flush } = rig([], { getInitialData: () => null });
+    feed.onSignal(`more:${VID}`);
+    await flush();
+    expect(calls).toHaveLength(0);
+    expect(posts.at(-1).state.done).toBe(true);
   });
 
   it('all: 2 秒あけて続け、上の階が尽きたら返信を1件ずつ読む', async () => {

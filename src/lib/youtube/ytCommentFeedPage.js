@@ -10,7 +10,7 @@
 //     決まり: ログインなし扱い(credentials:'omit'・アカウントに結びつけない)/前の要求が終わるまで次を送らない/
 //     all は 2 秒あける/429 か 2 回続けて失敗で止める/別の動画へ移ったら止める/続きが無くなれば終わり/1 動画 20,000 件まで。
 //     ★開いただけでは何も送らない(合図が来たときだけ)。
-import { parseYtCommentNextPage, ytFirstCommentTokenFromInitialData } from './ytCommentNextPage.js';
+import { parseYtCommentNextPage, ytFirstCommentContinuationFromInitialData } from './ytCommentNextPage.js';
 import { YT_COMMENT_FEED_MAX, YT_COMMENT_FEED_MSG } from './ytCommentFeedStore.js';
 
 /** all のときの間隔(人が下へ送る速さより遅い) */
@@ -39,6 +39,8 @@ export function createYtCommentFeedPage(deps) {
 
   let vid = '';
   let token = '';
+  /** v0.1.2354: 続きを取りに行く先。ショートは /browse(通常の動画は /next) */
+  let api = /** @type {'next' | 'browse'} */ ('next');
   let ownStarted = false;
   let inFlight = false;
   let mode = '';
@@ -73,6 +75,7 @@ export function createYtCommentFeedPage(deps) {
     timer = null;
     vid = v;
     token = '';
+    api = 'next';
     ownStarted = false;
     inFlight = false;
     mode = '';
@@ -136,7 +139,11 @@ export function createYtCommentFeedPage(deps) {
     timer = null;
     const v = sync();
     if (!v || !mode || inFlight || done) return;
-    if (!token && !ownStarted && loaded === 0) token = ytFirstCommentTokenFromInitialData(deps.getInitialData());
+    if (!token && !ownStarted && loaded === 0) {
+      const first = ytFirstCommentContinuationFromInitialData(deps.getInitialData());
+      token = first.token;
+      api = first.api;
+    }
     let useTok = token;
     let fromReply = false;
     // 返信は全部読むのときだけ。失敗したら同じトークンを残す(成功するまで列から外さない)
@@ -184,7 +191,7 @@ export function createYtCommentFeedPage(deps) {
     };
     let p;
     try {
-      p = Promise.resolve(deps.fetchFn('/youtubei/v1/next?prettyPrint=false', {
+      p = Promise.resolve(deps.fetchFn(api === 'browse' ? '/youtubei/v1/browse?prettyPrint=false' : '/youtubei/v1/next?prettyPrint=false', {
         method: 'POST',
         credentials: 'omit',
         headers: { 'content-type': 'application/json' },
