@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2334',
+    date: '2026-12-02',
+    summary: 'タブや動画の切り替えで「記録」や会場が一瞬 0 や空にならないように',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '横の欄でタブや窓を切り替えたときや別の動画・配信へ移ったときに、読み込みが終わる前のあいだ「記録」の数字や会場の顔が一瞬 0 や空に見えていました。全サービス共通で、読み込み前は前の値または「読み込み中」を出し、古い読み取り結果が新しい表示を上書きしないようにしました。',
+      '見た目・並び順はこれまでと同じです。新しい許可・外部通信・監視（MutationObserver）は追加していません。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2333',
     date: '2026-12-02',
     summary: '混んでいる配信でも横の欄が固まりにくくする',
