@@ -205,15 +205,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     items: Object.freeze([
       '境界値や空の値、不正な入力、大きな値を使った自動テストを追加しました。',
     ]),
-  }),
-  Object.freeze({
-    version: '0.1.2339',
-    date: '2026-12-03',
-    summary: '内部テストを強化しました',
-    platforms: Object.freeze(['all']),
-    items: Object.freeze([
-      '境界値や空の値、不正な入力、大きな値を使った自動テストを追加しました。',
-    ]),
   })
 ]);
 
