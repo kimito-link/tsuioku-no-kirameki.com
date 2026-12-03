@@ -318,6 +318,21 @@ describe('ライブ吹き出し・PICK UP の感情色分け（applyEmotionTone 
       expect(el.style.getPropertyValue('--tone'), txt).toBe(res?.color);
     }
 
+    // 文の形が自動文と似ていても、視聴者の通常コメントは色を残す
+    const keepColorComments = [
+      '誕生日に花を贈りました',
+      '100 Bits 欲しいな',
+      'ギフトサブもらった！嬉しい',
+      'メンバーシップギフトありがとう！',
+    ];
+    for (const txt of keepColorComments) {
+      const res = applyEmotionTone(el, txt);
+      expect(res, txt).not.toBeNull();
+      expect(res?.color, txt).toBeTruthy();
+      expect(el.dataset.emotion, txt).toBeTruthy();
+      expect(el.style.getPropertyValue('--tone'), txt).toBe(res?.color);
+    }
+
     // 共有 CSS に 18% color-mix と .nlsb-bubble / .nlsb-pickup ルールがある
     expect(EMOTION_TONE_CSS).toContain('.nlsb-bubble[data-emotion]');
     expect(EMOTION_TONE_CSS).toContain('.nlsb-pickup[data-emotion]');
