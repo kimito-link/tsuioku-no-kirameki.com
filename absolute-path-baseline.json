@@ -1,0 +1,2641 @@
+{
+  "schemaVersion": 1,
+  "approvedSourceCommit": "98cfcfae8c314d1105fb7d33fd896a8acd2d6899",
+  "policy": "Only approved existing file/path hashes and exact occurrence counts. No automatic expansion.",
+  "entries": [
+    {
+      "file": ".codex/agents/cursor-impl.toml",
+      "kind": "unix-root",
+      "pathHash": "d5af40973ec2273aa88e840e1d7ea4365fd0c6e4948c47918138e5f6cfecfa33",
+      "count": 2
+    },
+    {
+      "file": ".codex/agents/opencode-local.toml",
+      "kind": "unix-root",
+      "pathHash": "d105d40d21259df737291fbbda6f930b14425dac32dcda4ee4b48205b0e06fed",
+      "count": 1
+    },
+    {
+      "file": ".cursor/skills/visual-explainer/commands/share.md",
+      "kind": "unix-root",
+      "pathHash": "8e623424d1e7fc712e76a5e15dd529d3df61425ea1e981dbf227eec7ed1d0f8d",
+      "count": 1
+    },
+    {
+      "file": ".cursor/skills/visual-explainer/README.nicolivelog.md",
+      "kind": "unc",
+      "pathHash": "046484c886b9f99116b73ec48e088790a97ba4657b4c997d6fc50e6d70200b14",
+      "count": 1
+    },
+    {
+      "file": ".cursor/skills/visual-explainer/references/slide-patterns.md",
+      "kind": "unix-root",
+      "pathHash": "943f57bc1e53e616d87b2c5c1c08c43f054afb3d2052c87566d924694210163b",
+      "count": 4
+    },
+    {
+      "file": ".cursor/skills/visual-explainer/scripts/share.sh",
+      "kind": "unix-root",
+      "pathHash": "b1fd29aea4dad2af84fad34e1f3c7fc8e2b7844731f14944381baeb581c333b6",
+      "count": 1
+    },
+    {
+      "file": ".cursor/skills/visual-explainer/scripts/share.sh",
+      "kind": "unix-root",
+      "pathHash": "be2024f4b3752285c13998d9d4ba7f2db2a6e8db5287fb715b78a20ceabb2f7a",
+      "count": 1
+    },
+    {
+      "file": ".cursor/skills/visual-explainer/SKILL.md",
+      "kind": "unix-root",
+      "pathHash": "7aeca58944edc058312856c9f649f0b884a041e0c09b43012e23d8b5a08dbdc2",
+      "count": 4
+    },
+    {
+      "file": ".github/workflows/event-ranking-snapshot.yml",
+      "kind": "unix-root",
+      "pathHash": "43b96b08288cb03482e7847a3c21c0753c268661ff80216097898933526ad343",
+      "count": 2
+    },
+    {
+      "file": ".github/workflows/ios-appstore-release.yml",
+      "kind": "unix-root",
+      "pathHash": "074cf12a9e2c41ed053d3a04563c9b177d7bc8d5de5239ac5395099a270f92d6",
+      "count": 3
+    },
+    {
+      "file": ".github/workflows/ios-appstore-release.yml",
+      "kind": "unix-root",
+      "pathHash": "0b56a6094d15761d293837e1158022c8e158ef8db9d2bf3f4d3515f72bb3a07d",
+      "count": 1
+    },
+    {
+      "file": ".github/workflows/ios-appstore-release.yml",
+      "kind": "unix-root",
+      "pathHash": "13eb852aab6212dea7f910d3428f41b866e528f1a6a2f7beab9d70164903d3d5",
+      "count": 9
+    },
+    {
+      "file": ".github/workflows/ios-appstore-release.yml",
+      "kind": "unix-root",
+      "pathHash": "3ae9de5860fe33966617055149645dfc0db62a4e0084b20df427a3365b3fdf27",
+      "count": 1
+    },
+    {
+      "file": ".github/workflows/ios-appstore-release.yml",
+      "kind": "unix-root",
+      "pathHash": "48d533175189618ed9dd1d9b0bea3a0aa7ed0c0a6fb57809fe26138b378ca34c",
+      "count": 1
+    },
+    {
+      "file": ".github/workflows/ios-appstore-release.yml",
+      "kind": "unix-root",
+      "pathHash": "7fc0fc5fded3847b30f62fadf86f8c35381d191582cd03db924590cf0e299bac",
+      "count": 17
+    },
+    {
+      "file": ".github/workflows/ios-appstore-release.yml",
+      "kind": "unix-root",
+      "pathHash": "84ecf1869280ecde75946859b29753c32a2f57795e4830de2325cb50dd2e9f78",
+      "count": 1
+    },
+    {
+      "file": ".github/workflows/ios-appstore-release.yml",
+      "kind": "unix-root",
+      "pathHash": "918ec8e841d246a5ae65331a1666a6eb71c6c4026c54c510c846a40a7193162a",
+      "count": 2
+    },
+    {
+      "file": ".github/workflows/ios-appstore-release.yml",
+      "kind": "unix-root",
+      "pathHash": "c6edb66ca1e2178189682f99138456258f5c5dd7e3cbc859bca63e1c8162aca5",
+      "count": 1
+    },
+    {
+      "file": ".github/workflows/ios-appstore-release.yml",
+      "kind": "unix-root",
+      "pathHash": "fd5d32feb2d3562582258990ecfca9b88376957e512d5caac72ad89fc78d2df4",
+      "count": 11
+    },
+    {
+      "file": ".github/workflows/kouhaku-ranking.yml",
+      "kind": "unix-root",
+      "pathHash": "b514cbc5f8ae6981ae65cc4807e146c22c3749421587a5c038199d217434974a",
+      "count": 2
+    },
+    {
+      "file": ".github/workflows/kouhaku-ranking.yml",
+      "kind": "unix-root",
+      "pathHash": "c61e2f868d5b73fab43d6acb63c69167cbba7e5afdc3f72fdf5897355853107e",
+      "count": 4
+    },
+    {
+      "file": ".github/workflows/live-ranking.yml",
+      "kind": "unix-root",
+      "pathHash": "133115a5ff6fe4c1909db54722bea9893d105c84fb4b1046caefaea9c80ae306",
+      "count": 1
+    },
+    {
+      "file": ".github/workflows/live-ranking.yml",
+      "kind": "unix-root",
+      "pathHash": "43b96b08288cb03482e7847a3c21c0753c268661ff80216097898933526ad343",
+      "count": 2
+    },
+    {
+      "file": ".github/workflows/live-ranking.yml",
+      "kind": "unix-root",
+      "pathHash": "a066954dcf3e92406224295dcb615f28e6eff95aa46ef0ae232d9e5ba9c2fc65",
+      "count": 1
+    },
+    {
+      "file": ".github/workflows/live-ranking.yml",
+      "kind": "unix-root",
+      "pathHash": "e210366d8e29967574b8829e0891a7fc4043745eb7baf77988a1d1c8828658a5",
+      "count": 2
+    },
+    {
+      "file": ".husky/commit-msg",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": ".husky/pre-commit",
+      "kind": "unix-root",
+      "pathHash": "13eb852aab6212dea7f910d3428f41b866e528f1a6a2f7beab9d70164903d3d5",
+      "count": 1
+    },
+    {
+      "file": ".husky/pre-commit",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": ".husky/pre-commit",
+      "kind": "unix-root",
+      "pathHash": "fd5d32feb2d3562582258990ecfca9b88376957e512d5caac72ad89fc78d2df4",
+      "count": 2
+    },
+    {
+      "file": ".husky/pre-push",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": ".mcp.json",
+      "kind": "windows-drive",
+      "pathHash": "1a185e98e2bec4ce6d382d6d0738680fc360d34e76ad2adf64ad84b4c765062f",
+      "count": 1
+    },
+    {
+      "file": ".mcp.json",
+      "kind": "windows-drive",
+      "pathHash": "8bcf5b45cf71b26133c06c504938993c0ffc13cdc96499a1e4f0dab31954970d",
+      "count": 1
+    },
+    {
+      "file": "a2270-vgrid.out",
+      "kind": "file-uri",
+      "pathHash": "2d5c1e651c77342724a1e055f914541c60a7f6399fb2ac03499473dd6b9d5eea",
+      "count": 1
+    },
+    {
+      "file": "a2270-vgrid.out",
+      "kind": "unix-root",
+      "pathHash": "a8d6c2d6a253b971ca4e3eb93ff4537f114f68e61e98566aea6360bbcddd97e6",
+      "count": 1
+    },
+    {
+      "file": "a2270-vgrid.out",
+      "kind": "unix-root",
+      "pathHash": "f81915c57eac44d789617ace02cce4857077d9614779f961b11efa381386baaa",
+      "count": 1
+    },
+    {
+      "file": "AGENTS.md",
+      "kind": "unix-root",
+      "pathHash": "d5af40973ec2273aa88e840e1d7ea4365fd0c6e4948c47918138e5f6cfecfa33",
+      "count": 1
+    },
+    {
+      "file": "AGENTS.md",
+      "kind": "windows-drive",
+      "pathHash": "6b4e6c495c520d49b1ea066a2362af305a7b94f2e949f6593fea265a8a748b1e",
+      "count": 1
+    },
+    {
+      "file": "api/device.js",
+      "kind": "unix-root",
+      "pathHash": "d80173c0cb5294aff16dc8b8f34572f76b3254148c4f00988967e765dc668986",
+      "count": 1
+    },
+    {
+      "file": "app/dist/live-view.js",
+      "kind": "unc",
+      "pathHash": "d5575b526f180a1db6bb580b075b5ef2bdb6409d8642da9272a793abc2d42a4e",
+      "count": 1
+    },
+    {
+      "file": "app/dist/live-view.js",
+      "kind": "windows-drive",
+      "pathHash": "c3dd67d10ad102782b807085ce59dad22937b854292a762fd884028a22a5b0fa",
+      "count": 1
+    },
+    {
+      "file": "bug-investigation-handoff-DESIGN.md",
+      "kind": "windows-drive",
+      "pathHash": "5825146c0f00ed70d7f2d5b5b6ad91c8e7a7d188e4936f6e23a0a2076f4d40c5",
+      "count": 1
+    },
+    {
+      "file": "bug-investigation-handoff-IMPLEMENTATION-HANDOFF.md",
+      "kind": "unix-root",
+      "pathHash": "fd5d32feb2d3562582258990ecfca9b88376957e512d5caac72ad89fc78d2df4",
+      "count": 1
+    },
+    {
+      "file": "CLAUDE.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 1
+    },
+    {
+      "file": "CLAUDE.md",
+      "kind": "windows-drive",
+      "pathHash": "4c519c3fc6b7ad0def36ee2d6078d4f7b852588b8135074faf5515d22135ec90",
+      "count": 1
+    },
+    {
+      "file": "council/_run-pop-foundation.ps1",
+      "kind": "windows-drive",
+      "pathHash": "41182d5f44dbfbeafd9a7d46c49262c932aa82c7e63b4060b0a4c2c437ea7fd3",
+      "count": 1
+    },
+    {
+      "file": "council/_run-refactor.ps1",
+      "kind": "windows-drive",
+      "pathHash": "41182d5f44dbfbeafd9a7d46c49262c932aa82c7e63b4060b0a4c2c437ea7fd3",
+      "count": 1
+    },
+    {
+      "file": "council/_run-status-self-diag.ps1",
+      "kind": "windows-drive",
+      "pathHash": "41182d5f44dbfbeafd9a7d46c49262c932aa82c7e63b4060b0a4c2c437ea7fd3",
+      "count": 1
+    },
+    {
+      "file": "council/_run-tanu-lane-heavy-stall.ps1",
+      "kind": "windows-drive",
+      "pathHash": "41182d5f44dbfbeafd9a7d46c49262c932aa82c7e63b4060b0a4c2c437ea7fd3",
+      "count": 1
+    },
+    {
+      "file": "council/_run-venue-diag.ps1",
+      "kind": "windows-drive",
+      "pathHash": "41182d5f44dbfbeafd9a7d46c49262c932aa82c7e63b4060b0a4c2c437ea7fd3",
+      "count": 1
+    },
+    {
+      "file": "council/_run-venue-grid-diag.ps1",
+      "kind": "windows-drive",
+      "pathHash": "41182d5f44dbfbeafd9a7d46c49262c932aa82c7e63b4060b0a4c2c437ea7fd3",
+      "count": 1
+    },
+    {
+      "file": "council/_run-venue-role-separation.ps1",
+      "kind": "windows-drive",
+      "pathHash": "41182d5f44dbfbeafd9a7d46c49262c932aa82c7e63b4060b0a4c2c437ea7fd3",
+      "count": 1
+    },
+    {
+      "file": "council/_run-voice-coldsynth.ps1",
+      "kind": "windows-drive",
+      "pathHash": "41182d5f44dbfbeafd9a7d46c49262c932aa82c7e63b4060b0a4c2c437ea7fd3",
+      "count": 1
+    },
+    {
+      "file": "council/_run-voicevox-any-pc.ps1",
+      "kind": "windows-drive",
+      "pathHash": "41182d5f44dbfbeafd9a7d46c49262c932aa82c7e63b4060b0a4c2c437ea7fd3",
+      "count": 1
+    },
+    {
+      "file": "council/_run-why-fixes.ps1",
+      "kind": "windows-drive",
+      "pathHash": "41182d5f44dbfbeafd9a7d46c49262c932aa82c7e63b4060b0a4c2c437ea7fd3",
+      "count": 1
+    },
+    {
+      "file": "council/broadcast-scoring-SYNTHESIS.md",
+      "kind": "file-uri",
+      "pathHash": "bc5cfda2b353de29c478c70a51b358c240d42707318154e96a0e1c0bc514a26a",
+      "count": 1
+    },
+    {
+      "file": "council/broadcast-scoring-SYNTHESIS.md",
+      "kind": "windows-drive",
+      "pathHash": "d4b3d3eeaedb1f68ace5b6f11e018b478549b23a1efabcd4d726a0c59b61adc4",
+      "count": 1
+    },
+    {
+      "file": "council/codex-prompt-voice-quality-review.md",
+      "kind": "windows-drive",
+      "pathHash": "4f1fd7617d9b67a8ec48d469816939e078df27aa1a56f5884f771f9e62fa37ef",
+      "count": 1
+    },
+    {
+      "file": "council/codex-prompt-voice-silent-busy.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 1
+    },
+    {
+      "file": "council/codex-report-voice-silent-busy.md",
+      "kind": "windows-drive",
+      "pathHash": "69a52e79b6c964b17a1aeb3004b83f76fb4f38c187ea1741b75e3446030ab9f0",
+      "count": 1
+    },
+    {
+      "file": "council/codex-report-voice-silent-busy.md",
+      "kind": "windows-drive",
+      "pathHash": "71c3b143f87144e06d3fedaf43512432169fc6a14bae82d0bbe42d3dcbb3736d",
+      "count": 1
+    },
+    {
+      "file": "council/codex-report-voice-silent-busy.md",
+      "kind": "windows-drive",
+      "pathHash": "83a187447f562bf344afaab65f72eb3e3f1e23884705035db8de34ce32dd3043",
+      "count": 1
+    },
+    {
+      "file": "council/codex-report-voice-silent-busy.md",
+      "kind": "windows-drive",
+      "pathHash": "e62e53ad636a24e4cd6645f120d7679da8a6e4dcb5b69e8901d2e78324289b9f",
+      "count": 1
+    },
+    {
+      "file": "council/comment-number-missing-dom-rescue-SYNTHESIS.md",
+      "kind": "windows-drive",
+      "pathHash": "e909c1ef27734cd8f4b0bad224fe312a179d8ab363d1700563bd961898b2290d",
+      "count": 1
+    },
+    {
+      "file": "council/history-backfill-REPORT.md",
+      "kind": "windows-drive",
+      "pathHash": "e565b8b1cec87e3a4ac57a4f782e3ef115cea36206a8a29681e9b750c40ae610",
+      "count": 1
+    },
+    {
+      "file": "council/impl-prompt-yt-all-info-part3.md",
+      "kind": "windows-drive",
+      "pathHash": "d033800348a18f45a3bc08ff7017a736a0682fc1c55b9e50bf7463c921f24a52",
+      "count": 1
+    },
+    {
+      "file": "council/live-ranking-share-meeting.log",
+      "kind": "windows-drive",
+      "pathHash": "8aea6e943dab5208a0bef296eaa545c87bfaf3a965d292e4b186dec48d95815c",
+      "count": 1
+    },
+    {
+      "file": "council/live-ranking-share-SYNTHESIS.md",
+      "kind": "windows-drive",
+      "pathHash": "81ff0cfd85afe41431a6a7280b33fd7d81be134161c7b3c238785660157d5bf7",
+      "count": 1
+    },
+    {
+      "file": "council/liveview-web-public-SYNTHESIS.md",
+      "kind": "file-uri",
+      "pathHash": "71205e4480342d973ab4611d557e812dc8f38731d6f407a7d43eda7a5af5b562",
+      "count": 1
+    },
+    {
+      "file": "council/map-coverage-answers.json",
+      "kind": "unc",
+      "pathHash": "948c5f57e7c57c617f4c611974d4af20fd7ce4bef07a99ca34902846aba09a73",
+      "count": 1
+    },
+    {
+      "file": "council/pachinko-mv-typo-answers.json",
+      "kind": "windows-drive",
+      "pathHash": "b3c09850eedc9f81412d0adba5a2f5e0c5e54943890be3867424d6ba6555df79",
+      "count": 1
+    },
+    {
+      "file": "council/pachinko-mv-typo-question.txt",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 1
+    },
+    {
+      "file": "council/pachinko-ultimate-answers.json",
+      "kind": "windows-drive",
+      "pathHash": "857a637eacccea553381696f9ef2a9bfb939ac24a20ec4d339c158d35c92ead5",
+      "count": 1
+    },
+    {
+      "file": "council/pachinko-ultimate-question.txt",
+      "kind": "windows-drive",
+      "pathHash": "d4b3d3eeaedb1f68ace5b6f11e018b478549b23a1efabcd4d726a0c59b61adc4",
+      "count": 1
+    },
+    {
+      "file": "council/pachinko-ultimate-SYNTHESIS.md",
+      "kind": "windows-drive",
+      "pathHash": "0171dbfdf468efb278c157ded5a943320dc2a4dfa5d70c1ebb80776988fc9f08",
+      "count": 1
+    },
+    {
+      "file": "council/pachinko-ultimate-SYNTHESIS.md",
+      "kind": "windows-drive",
+      "pathHash": "367af96521a1867ba83ef659b2c901bad18b2062f6f1cd3e73f8b0d4feacb097",
+      "count": 1
+    },
+    {
+      "file": "council/pachinko-ultimate-SYNTHESIS.md",
+      "kind": "windows-drive",
+      "pathHash": "d4b3d3eeaedb1f68ace5b6f11e018b478549b23a1efabcd4d726a0c59b61adc4",
+      "count": 3
+    },
+    {
+      "file": "council/panel-stream-selection-MAP.md",
+      "kind": "unix-root",
+      "pathHash": "2728a7a1667dd4dc366cc6ba0d147e43d0a29320430018fed553c801bef6d14c",
+      "count": 1
+    },
+    {
+      "file": "council/panel-stream-selection-SPEC.md",
+      "kind": "unix-root",
+      "pathHash": "2728a7a1667dd4dc366cc6ba0d147e43d0a29320430018fed553c801bef6d14c",
+      "count": 1
+    },
+    {
+      "file": "council/panel-target-DESIGN-pc.md",
+      "kind": "windows-drive",
+      "pathHash": "e3967049ecb68b2f14408081a03c8139ca8c63b6971b99922a502084105330c6",
+      "count": 1
+    },
+    {
+      "file": "council/pop-foundation-then-parity-log.txt",
+      "kind": "windows-drive",
+      "pathHash": "fc7b6de2cd402ddef1ac229c0f2a21e7fa0c03eca9df8e7e43d284c7101f15bd",
+      "count": 1
+    },
+    {
+      "file": "council/popup-entry-refactor-log.txt",
+      "kind": "windows-drive",
+      "pathHash": "25e1e41ab6c1a8ce1b755bc29d656e1e967e400d94d67f33706a5818fa5561cc",
+      "count": 1
+    },
+    {
+      "file": "council/root-spine-map-SYNTHESIS.md",
+      "kind": "unix-root",
+      "pathHash": "e9671acd244849c57167c658fa2f969752048f7ab184a3dcf5c46cb4d56ae124",
+      "count": 1
+    },
+    {
+      "file": "council/run-ghost-tab.ps1",
+      "kind": "windows-drive",
+      "pathHash": "41182d5f44dbfbeafd9a7d46c49262c932aa82c7e63b4060b0a4c2c437ea7fd3",
+      "count": 1
+    },
+    {
+      "file": "council/run-orphan-tab-survivor.ps1",
+      "kind": "windows-drive",
+      "pathHash": "41182d5f44dbfbeafd9a7d46c49262c932aa82c7e63b4060b0a4c2c437ea7fd3",
+      "count": 1
+    },
+    {
+      "file": "council/run-romi-council.ps1",
+      "kind": "windows-drive",
+      "pathHash": "41182d5f44dbfbeafd9a7d46c49262c932aa82c7e63b4060b0a4c2c437ea7fd3",
+      "count": 1
+    },
+    {
+      "file": "council/status-self-diagnoses-run.log",
+      "kind": "windows-drive",
+      "pathHash": "31a5c1b93aaa75d12609c9bb7c6264b6a52d758919d5009d5b59331301610a6e",
+      "count": 1
+    },
+    {
+      "file": "council/status-self-diagnoses-run.log",
+      "kind": "windows-drive",
+      "pathHash": "711930f24ce793ea8c971b2f0ca2c8fe1295520122d00daeed33177df7662c1b",
+      "count": 1
+    },
+    {
+      "file": "council/status-self-diagnoses-run.log",
+      "kind": "windows-drive",
+      "pathHash": "ed7c045e95fdfd997a9c1968ac2251f039fc3f557e5cdc4f46743714ad96abde",
+      "count": 1
+    },
+    {
+      "file": "council/venue-lane-mirror-SYNTHESIS.md",
+      "kind": "windows-drive",
+      "pathHash": "32c71c34386df901af85dbbf322290a33798e722d9eb89b6afa0fe0b889dae0e",
+      "count": 1
+    },
+    {
+      "file": "council/voice-coldsynth-log.txt",
+      "kind": "windows-drive",
+      "pathHash": "fc912c5e0b97e0df536d80a5b3391f2aea42ac1c78e4d00047fc9d6f29467984",
+      "count": 1
+    },
+    {
+      "file": "council/voice-quality-native-bridge-DESIGN.md",
+      "kind": "windows-drive",
+      "pathHash": "1978c318b7551dd1dd542d0a81b490c7d9f3b099be9525a7b9fb71378a135397",
+      "count": 1
+    },
+    {
+      "file": "council/voicevox-any-pc-log.txt",
+      "kind": "windows-drive",
+      "pathHash": "2af2427f7a726d9bba1d42b5a3027f2aeb4b2e031115558cb2235a208bbe8010",
+      "count": 1
+    },
+    {
+      "file": "council/web-mirror-parity-answers.json",
+      "kind": "windows-drive",
+      "pathHash": "b3c09850eedc9f81412d0adba5a2f5e0c5e54943890be3867424d6ba6555df79",
+      "count": 1
+    },
+    {
+      "file": "council/web-mirror-parity-question.txt",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 1
+    },
+    {
+      "file": "council/web-mirror-parity-SYNTHESIS.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 1
+    },
+    {
+      "file": "council/why-fixes-dont-stick-log.txt",
+      "kind": "windows-drive",
+      "pathHash": "c213bf546c5a905ad898163ff897d9f13ff035a0e2b1dd24afd84305fdd87112",
+      "count": 1
+    },
+    {
+      "file": "docs/codex-commenter-follow-analytics-v0535.md",
+      "kind": "windows-drive",
+      "pathHash": "41182d5f44dbfbeafd9a7d46c49262c932aa82c7e63b4060b0a4c2c437ea7fd3",
+      "count": 1
+    },
+    {
+      "file": "docs/codex-interest-arrival-analytics-v0563.md",
+      "kind": "windows-drive",
+      "pathHash": "41182d5f44dbfbeafd9a7d46c49262c932aa82c7e63b4060b0a4c2c437ea7fd3",
+      "count": 1
+    },
+    {
+      "file": "docs/cursor-handoff-direct-concurrent-viewers.md",
+      "kind": "windows-drive",
+      "pathHash": "6029bfb152aeccb626b7a3bd7bd1fe15dfc888e5c5e62dd5c95c28c356a97afe",
+      "count": 1
+    },
+    {
+      "file": "docs/dist-fingerprint-gate-DESIGN.md",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 2
+    },
+    {
+      "file": "docs/dist-fingerprint-gate-DESIGN.md",
+      "kind": "unix-root",
+      "pathHash": "7fbbdf7240ea60d046786c433f403984d2d4bf42ba2a02c7247d98a83b21ac5f",
+      "count": 2
+    },
+    {
+      "file": "docs/dist-fingerprint-gate-DESIGN.md",
+      "kind": "windows-drive",
+      "pathHash": "41182d5f44dbfbeafd9a7d46c49262c932aa82c7e63b4060b0a4c2c437ea7fd3",
+      "count": 2
+    },
+    {
+      "file": "docs/dist-fingerprint-gate-IMPLEMENTATION-HANDOFF.md",
+      "kind": "unix-root",
+      "pathHash": "7fbbdf7240ea60d046786c433f403984d2d4bf42ba2a02c7247d98a83b21ac5f",
+      "count": 2
+    },
+    {
+      "file": "docs/dist-fingerprint-gate-IMPLEMENTATION-HANDOFF.md",
+      "kind": "windows-drive",
+      "pathHash": "0c52c6b77ba8e542f01cbd5ed95b719ce6fc36e08a675dac2ef08abfbd927aaa",
+      "count": 1
+    },
+    {
+      "file": "docs/dist-fingerprint-gate-IMPLEMENTATION-HANDOFF.md",
+      "kind": "windows-drive",
+      "pathHash": "0dfa09a63aaa777f867c7d1388bf2069c044599b73613e0de73bff225ecbc40f",
+      "count": 1
+    },
+    {
+      "file": "docs/dist-fingerprint-gate-IMPLEMENTATION-HANDOFF.md",
+      "kind": "windows-drive",
+      "pathHash": "1ccbb2abf6305710966a2c44aa0ad8ef900fdd37aaa23fa4da19173d7ec42e37",
+      "count": 1
+    },
+    {
+      "file": "docs/dist-fingerprint-gate-IMPLEMENTATION-HANDOFF.md",
+      "kind": "windows-drive",
+      "pathHash": "6eb0fcaadc659f771afbbf72fea6b4aa088df86c5eb77ea3cf9adb15fa7862ef",
+      "count": 1
+    },
+    {
+      "file": "docs/dist-fingerprint-gate-IMPLEMENTATION-HANDOFF.md",
+      "kind": "windows-drive",
+      "pathHash": "8be8c5c39d7a005d64cec564e0c5b0ab20186494c27e84e648d02e3fbbae2f70",
+      "count": 1
+    },
+    {
+      "file": "docs/dist-fingerprint-gate-IMPLEMENTATION-HANDOFF.md",
+      "kind": "windows-drive",
+      "pathHash": "c27a96c779dbdd2c0de3ea17f764e4d8a1539f859d7549895b54534cab1e798e",
+      "count": 1
+    },
+    {
+      "file": "docs/dist-fingerprint-gate-IMPLEMENTATION-HANDOFF.md",
+      "kind": "windows-drive",
+      "pathHash": "d2fbd24c494b1307b6665f5068d92a271b2e9e6c0fc9574a95ddada3c09518b9",
+      "count": 1
+    },
+    {
+      "file": "docs/dist-fingerprint-gate-IMPLEMENTATION-HANDOFF.md",
+      "kind": "windows-drive",
+      "pathHash": "d69915968169b9f230f6f0b893bc87e624909612cd9a7371c7fe4a4c7eb07a57",
+      "count": 1
+    },
+    {
+      "file": "docs/extension-local-update.md",
+      "kind": "windows-drive",
+      "pathHash": "6f49b62687182df0370c84a305def06f138888ca8779c0104b8d72404a704d4a",
+      "count": 1
+    },
+    {
+      "file": "docs/extension-local-update.md",
+      "kind": "windows-drive",
+      "pathHash": "9fcef46869847270feca3aeb20cf7dd010d3470d37da19c161fc51e825611af7",
+      "count": 2
+    },
+    {
+      "file": "docs/handoff/asset-import-IMPLEMENTATION-HANDOFF.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 1
+    },
+    {
+      "file": "docs/handoff/diagnostic-instrument-strengthen-2-DESIGN.md",
+      "kind": "windows-drive",
+      "pathHash": "2caa4a15e8636dc070fbf1b8d9dbf8b5a3905757eb90dcfb7540fc8b1f5bec2e",
+      "count": 1
+    },
+    {
+      "file": "docs/handoff/HANDOFF-2026-08-14-deploy-path-and-status-hang.md",
+      "kind": "unix-root",
+      "pathHash": "968d3ddf1580673765a5d08e71f898f5fe3dad11e0631f75d10153ab7de3e98f",
+      "count": 2
+    },
+    {
+      "file": "docs/handoff/HANDOFF-2026-08-14-deploy-path-and-status-hang.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 1
+    },
+    {
+      "file": "docs/handoff/HANDOFF-2026-08-14c-v1388-1395.md",
+      "kind": "unix-root",
+      "pathHash": "968d3ddf1580673765a5d08e71f898f5fe3dad11e0631f75d10153ab7de3e98f",
+      "count": 1
+    },
+    {
+      "file": "docs/handoff/HANDOFF-2026-08-15-instruments-and-black.md",
+      "kind": "unix-root",
+      "pathHash": "968d3ddf1580673765a5d08e71f898f5fe3dad11e0631f75d10153ab7de3e98f",
+      "count": 1
+    },
+    {
+      "file": "docs/handoff/HANDOFF-backfill-instant-restore.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 1
+    },
+    {
+      "file": "docs/handoff/HANDOFF-broadcast-score-panel.md",
+      "kind": "unix-root",
+      "pathHash": "9f70f980fe6913606e2c7793233e2294206d35fce7f5ed9349bcd1190c0b3d56",
+      "count": 1
+    },
+    {
+      "file": "docs/handoff/HANDOFF-liveview-copy.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 1
+    },
+    {
+      "file": "docs/handoff/HANDOFF-resume-0627.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 1
+    },
+    {
+      "file": "docs/handoff/HANDOFF-resume-0628.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 2
+    },
+    {
+      "file": "docs/handoff/HANDOFF-resume-0628.md",
+      "kind": "windows-drive",
+      "pathHash": "e196b5addba2adda84238347b7e44d0022cf96877decde59b2b1cc52ac660756",
+      "count": 1
+    },
+    {
+      "file": "docs/handoff/HANDOFF-resume-0629.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 2
+    },
+    {
+      "file": "docs/handoff/HANDOFF-resume-0629.md",
+      "kind": "windows-drive",
+      "pathHash": "bd3e5ce633c546a53039039d4538b804e83a47224c5de3a1001bb9e76eec00d9",
+      "count": 1
+    },
+    {
+      "file": "docs/handoff/HANDOFF-resume-0629.md",
+      "kind": "windows-drive",
+      "pathHash": "e196b5addba2adda84238347b7e44d0022cf96877decde59b2b1cc52ac660756",
+      "count": 1
+    },
+    {
+      "file": "docs/handoff/HANDOFF-resume-0630.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 2
+    },
+    {
+      "file": "docs/handoff/HANDOFF-resume-0630.md",
+      "kind": "windows-drive",
+      "pathHash": "e4203002a0011156fbe1eff967defe47ecf884c561a7b4e211e26c5e73d8215c",
+      "count": 1
+    },
+    {
+      "file": "docs/handoff/HANDOFF-resume-0702-venue.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 2
+    },
+    {
+      "file": "docs/handoff/HANDOFF-resume-0703.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 1
+    },
+    {
+      "file": "docs/handoff/HANDOFF-resume-0707-cc0-sound-swap.md",
+      "kind": "windows-drive",
+      "pathHash": "11048acf138466d0539ff87674d2d19bf363a4ca80c3b3279e7bbdc7b1805d18",
+      "count": 1
+    },
+    {
+      "file": "docs/handoff/HANDOFF-resume-0707-cc0-sound-swap.md",
+      "kind": "windows-drive",
+      "pathHash": "11d8af2ab880cb8359e6b2a49ac6522424f07a3667ac814840f0971c0e6f9ace",
+      "count": 1
+    },
+    {
+      "file": "docs/handoff/HANDOFF-resume-0707-cc0-sound-swap.md",
+      "kind": "windows-drive",
+      "pathHash": "d4b3d3eeaedb1f68ace5b6f11e018b478549b23a1efabcd4d726a0c59b61adc4",
+      "count": 1
+    },
+    {
+      "file": "docs/handoff/HANDOFF-resume-0711.md",
+      "kind": "windows-drive",
+      "pathHash": "277351bfec76f984d75c4591e694ee47606eff4808811b9593944886319afed3",
+      "count": 1
+    },
+    {
+      "file": "docs/handoff/HANDOFF-resume-0718-avatar-stability.md",
+      "kind": "windows-drive",
+      "pathHash": "031052e38d6c400f631dcc41c45dbb96c785ad266a758f4f3605852c6ab471ec",
+      "count": 1
+    },
+    {
+      "file": "docs/handoff/HANDOFF-resume-0718-avatar-stability.md",
+      "kind": "windows-drive",
+      "pathHash": "e62c8829007d83be5a84711c79b93070936b0cd8ea3d7492ef1ee1e0e0e6e73e",
+      "count": 1
+    },
+    {
+      "file": "docs/handoff/HANDOFF-resume-0801-hover.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 2
+    },
+    {
+      "file": "docs/handoff/HANDOFF-resume-0801-instruments.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 2
+    },
+    {
+      "file": "docs/handoff/HANDOFF-resume-0801.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 2
+    },
+    {
+      "file": "docs/handoff/HANDOFF-resume-0802.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 1
+    },
+    {
+      "file": "docs/handoff/HANDOFF-resume-0802.md",
+      "kind": "windows-drive",
+      "pathHash": "cc0edfd95bd3824e9f2b33e3776c8f688f98bc9221dba7ed52a757ce9841a61a",
+      "count": 1
+    },
+    {
+      "file": "docs/handoff/HANDOFF-resume-0803.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 1
+    },
+    {
+      "file": "docs/handoff/HANDOFF-resume-0803.md",
+      "kind": "windows-drive",
+      "pathHash": "41182d5f44dbfbeafd9a7d46c49262c932aa82c7e63b4060b0a4c2c437ea7fd3",
+      "count": 1
+    },
+    {
+      "file": "docs/handoff/HANDOFF-resume-0807-e2e-and-verify.md",
+      "kind": "unix-root",
+      "pathHash": "7530cf397de3333d171506e7d54eeab78d626aa3552dbbabaeb0cd6f6dd26857",
+      "count": 2
+    },
+    {
+      "file": "docs/handoff/HANDOFF-resume-0811-voice-and-panel.md",
+      "kind": "unix-root",
+      "pathHash": "fd5d32feb2d3562582258990ecfca9b88376957e512d5caac72ad89fc78d2df4",
+      "count": 1
+    },
+    {
+      "file": "docs/handoff/live-multiplatform-kick-youtube-SPEC.md",
+      "kind": "unix-root",
+      "pathHash": "133115a5ff6fe4c1909db54722bea9893d105c84fb4b1046caefaea9c80ae306",
+      "count": 1
+    },
+    {
+      "file": "docs/handoff/live-multiplatform-kick-youtube-SPEC.md",
+      "kind": "unix-root",
+      "pathHash": "e210366d8e29967574b8829e0891a7fc4043745eb7baf77988a1d1c8828658a5",
+      "count": 2
+    },
+    {
+      "file": "docs/handoff/live-ranking-dynamic-og-DESIGN.md",
+      "kind": "unix-root",
+      "pathHash": "fd5d32feb2d3562582258990ecfca9b88376957e512d5caac72ad89fc78d2df4",
+      "count": 1
+    },
+    {
+      "file": "docs/handoff/live-ranking-og-stats-DESIGN.md",
+      "kind": "windows-drive",
+      "pathHash": "affa59aa754ad1037a2b0f5f206e9a64972804b5f3a0dd2fe2a5c41461e7efdc",
+      "count": 1
+    },
+    {
+      "file": "docs/handoff/live-ranking-share-DESIGN.md",
+      "kind": "unix-root",
+      "pathHash": "fd5d32feb2d3562582258990ecfca9b88376957e512d5caac72ad89fc78d2df4",
+      "count": 1
+    },
+    {
+      "file": "docs/handoff/live-ranking-share-DESIGN.md",
+      "kind": "windows-drive",
+      "pathHash": "aff8b502e14f826e71efca09ad048f0e35bc59fb65762906ee6420bfd7f577fb",
+      "count": 1
+    },
+    {
+      "file": "docs/handoff/marketing-export-tab-IMPLEMENTATION-HANDOFF.md",
+      "kind": "windows-drive",
+      "pathHash": "c98dec552b978614e7d5499a845a78b508063f07e14139ea0c404f4ce1608b67",
+      "count": 1
+    },
+    {
+      "file": "docs/handoff/stable-update-model-IMPLEMENTATION-HANDOFF.md",
+      "kind": "windows-drive",
+      "pathHash": "7eee77cc6b5257b19912da61c5c0a9b28cd26ecf78b8e6810f203c9fc1ff6a3e",
+      "count": 1
+    },
+    {
+      "file": "docs/handoff/timeshift-sidepanel-symptoms-MAP.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 1
+    },
+    {
+      "file": "docs/handoff/VOICE-BASELINE-2026-08-11.md",
+      "kind": "file-uri",
+      "pathHash": "93a10d08d4949c6ab342836f56c15eac4f5fb1d8bcfd38aae57d894a070ca086",
+      "count": 1
+    },
+    {
+      "file": "docs/handoff/VOICE-BASELINE-2026-08-11.md",
+      "kind": "file-uri",
+      "pathHash": "a179a17b0c4a2d1b784a10a5e045308ff6bbd4f2baf0cb033d5cee2371826ab9",
+      "count": 1
+    },
+    {
+      "file": "docs/handoff/VOICE-BASELINE-2026-08-11.md",
+      "kind": "unix-root",
+      "pathHash": "fd5d32feb2d3562582258990ecfca9b88376957e512d5caac72ad89fc78d2df4",
+      "count": 2
+    },
+    {
+      "file": "docs/llm-handoff-inline-panel-current-state.md",
+      "kind": "windows-drive",
+      "pathHash": "6029bfb152aeccb626b7a3bd7bd1fe15dfc888e5c5e62dd5c95c28c356a97afe",
+      "count": 1
+    },
+    {
+      "file": "docs/llm-handoff-questions.md",
+      "kind": "windows-drive",
+      "pathHash": "9646357fb2bdbe5e00507ed333fe4adbbe7d61fe1d16fe49e5162d437a51edfa",
+      "count": 1
+    },
+    {
+      "file": "docs/policies/STATS_FAILURE_MODES.md",
+      "kind": "windows-drive",
+      "pathHash": "bd141e3b0fd3d1040cb21a57284403c5299b5ae2e457494496fa084d41e7d9c9",
+      "count": 1
+    },
+    {
+      "file": "docs/reference_deterministic_backfill.md",
+      "kind": "unix-root",
+      "pathHash": "a5151a02fc31c4ddd796ce896e7449f2f336f86533760b866c5aa998ddbae103",
+      "count": 2
+    },
+    {
+      "file": "extension-verify.json",
+      "kind": "unc",
+      "pathHash": "18759c826a76540e22d4966b0c2cb3a41121fba05ba18b64ace1447dd1afef05",
+      "count": 1
+    },
+    {
+      "file": "extension-youtube/marketing-export.js",
+      "kind": "unc",
+      "pathHash": "6cf508901e042daa9876d6b4bf405f62ad25eed2474d18973bb62f79283ef3ba",
+      "count": 2
+    },
+    {
+      "file": "extension-youtube/marketing-export.js",
+      "kind": "unc",
+      "pathHash": "d5575b526f180a1db6bb580b075b5ef2bdb6409d8642da9272a793abc2d42a4e",
+      "count": 1
+    },
+    {
+      "file": "extension-youtube/sidepanel.js",
+      "kind": "unc",
+      "pathHash": "6cf508901e042daa9876d6b4bf405f62ad25eed2474d18973bb62f79283ef3ba",
+      "count": 2
+    },
+    {
+      "file": "extension-youtube/sidepanel.js",
+      "kind": "unc",
+      "pathHash": "d5575b526f180a1db6bb580b075b5ef2bdb6409d8642da9272a793abc2d42a4e",
+      "count": 1
+    },
+    {
+      "file": "extension-youtube/sound/CREDITS.md",
+      "kind": "windows-drive",
+      "pathHash": "d03413748a5a3f5f3634dbf642317c3575df173d09e58b6ff206d17f4034b75f",
+      "count": 1
+    },
+    {
+      "file": "extension-youtube/src/kick-content-entry.js",
+      "kind": "unc",
+      "pathHash": "7e4220523f6e68b142d67d35d708f8ebb62bbf58280ef2b05ff3a010708e190c",
+      "count": 1
+    },
+    {
+      "file": "extension-youtube/src/ww-content-entry.js",
+      "kind": "unix-root",
+      "pathHash": "3e44fb009899c0f900c1e74cd803b171d70a5d799d2cc933898d78e8d5fc17ca",
+      "count": 1
+    },
+    {
+      "file": "extension-youtube/venue-inline.js",
+      "kind": "windows-drive",
+      "pathHash": "a14785056cca94cc809a5124013a116c895fe26105f27f6d5990d8020080fad5",
+      "count": 1
+    },
+    {
+      "file": "extension-youtube/venue.js",
+      "kind": "windows-drive",
+      "pathHash": "a14785056cca94cc809a5124013a116c895fe26105f27f6d5990d8020080fad5",
+      "count": 1
+    },
+    {
+      "file": "extension/dist/content.js",
+      "kind": "windows-drive",
+      "pathHash": "2159fb59a76766df0552ffe120132e6beb7940de1fe307104e0fafcac8f4d88d",
+      "count": 1
+    },
+    {
+      "file": "extension/dist/marketing-export.js",
+      "kind": "unc",
+      "pathHash": "d5575b526f180a1db6bb580b075b5ef2bdb6409d8642da9272a793abc2d42a4e",
+      "count": 1
+    },
+    {
+      "file": "extension/dist/marketing-export.js",
+      "kind": "windows-drive",
+      "pathHash": "c3dd67d10ad102782b807085ce59dad22937b854292a762fd884028a22a5b0fa",
+      "count": 1
+    },
+    {
+      "file": "extension/dist/popup.js",
+      "kind": "unc",
+      "pathHash": "d5575b526f180a1db6bb580b075b5ef2bdb6409d8642da9272a793abc2d42a4e",
+      "count": 1
+    },
+    {
+      "file": "extension/dist/popup.js",
+      "kind": "windows-drive",
+      "pathHash": "c3dd67d10ad102782b807085ce59dad22937b854292a762fd884028a22a5b0fa",
+      "count": 1
+    },
+    {
+      "file": "extension/dist/venue.js",
+      "kind": "windows-drive",
+      "pathHash": "2159fb59a76766df0552ffe120132e6beb7940de1fe307104e0fafcac8f4d88d",
+      "count": 1
+    },
+    {
+      "file": "extension/dist/yt-background.js",
+      "kind": "unix-root",
+      "pathHash": "2840d0d2a8f227dd256e723464d9515383896ed581a3c3c9d2302c136e7d9993",
+      "count": 1
+    },
+    {
+      "file": "extension/dist/yt-comeview.js",
+      "kind": "unix-root",
+      "pathHash": "2d5782b38879b68d97aeb7fd3d44eba1e54235a99396a5e612a531d1496e48aa",
+      "count": 1
+    },
+    {
+      "file": "extension/dist/yt-kick-content.js",
+      "kind": "unc",
+      "pathHash": "7e4220523f6e68b142d67d35d708f8ebb62bbf58280ef2b05ff3a010708e190c",
+      "count": 4
+    },
+    {
+      "file": "extension/dist/yt-marketing-export.js",
+      "kind": "unc",
+      "pathHash": "d5575b526f180a1db6bb580b075b5ef2bdb6409d8642da9272a793abc2d42a4e",
+      "count": 1
+    },
+    {
+      "file": "extension/dist/yt-marketing-export.js",
+      "kind": "unix-root",
+      "pathHash": "2d5782b38879b68d97aeb7fd3d44eba1e54235a99396a5e612a531d1496e48aa",
+      "count": 1
+    },
+    {
+      "file": "extension/dist/yt-marketing-export.js",
+      "kind": "windows-drive",
+      "pathHash": "c3dd67d10ad102782b807085ce59dad22937b854292a762fd884028a22a5b0fa",
+      "count": 1
+    },
+    {
+      "file": "extension/dist/yt-mx-content.js",
+      "kind": "windows-drive",
+      "pathHash": "2b5692df3fc0338588e2c544dcd6de461bcb371547276cdbd40dbdf1a1cd0198",
+      "count": 2
+    },
+    {
+      "file": "extension/dist/yt-sidepanel.js",
+      "kind": "unc",
+      "pathHash": "d5575b526f180a1db6bb580b075b5ef2bdb6409d8642da9272a793abc2d42a4e",
+      "count": 1
+    },
+    {
+      "file": "extension/dist/yt-sidepanel.js",
+      "kind": "unix-root",
+      "pathHash": "2d5782b38879b68d97aeb7fd3d44eba1e54235a99396a5e612a531d1496e48aa",
+      "count": 1
+    },
+    {
+      "file": "extension/dist/yt-sidepanel.js",
+      "kind": "windows-drive",
+      "pathHash": "c3dd67d10ad102782b807085ce59dad22937b854292a762fd884028a22a5b0fa",
+      "count": 1
+    },
+    {
+      "file": "extension/dist/yt-tc-content.js",
+      "kind": "windows-drive",
+      "pathHash": "19898b9a4aff22641079c78f6762f437935c5ea0faa57c9aabe9764887af8680",
+      "count": 1
+    },
+    {
+      "file": "extension/dist/yt-tc-content.js",
+      "kind": "windows-drive",
+      "pathHash": "2b5692df3fc0338588e2c544dcd6de461bcb371547276cdbd40dbdf1a1cd0198",
+      "count": 2
+    },
+    {
+      "file": "extension/dist/yt-venue-inline.js",
+      "kind": "unix-root",
+      "pathHash": "2d5782b38879b68d97aeb7fd3d44eba1e54235a99396a5e612a531d1496e48aa",
+      "count": 1
+    },
+    {
+      "file": "extension/dist/yt-venue-inline.js",
+      "kind": "windows-drive",
+      "pathHash": "2159fb59a76766df0552ffe120132e6beb7940de1fe307104e0fafcac8f4d88d",
+      "count": 1
+    },
+    {
+      "file": "extension/dist/yt-venue.js",
+      "kind": "unix-root",
+      "pathHash": "2d5782b38879b68d97aeb7fd3d44eba1e54235a99396a5e612a531d1496e48aa",
+      "count": 1
+    },
+    {
+      "file": "extension/dist/yt-venue.js",
+      "kind": "windows-drive",
+      "pathHash": "2159fb59a76766df0552ffe120132e6beb7940de1fe307104e0fafcac8f4d88d",
+      "count": 1
+    },
+    {
+      "file": "extension/dist/yt-ww-content.js",
+      "kind": "unix-root",
+      "pathHash": "2840d0d2a8f227dd256e723464d9515383896ed581a3c3c9d2302c136e7d9993",
+      "count": 1
+    },
+    {
+      "file": "extension/sound/CREDITS.md",
+      "kind": "windows-drive",
+      "pathHash": "d03413748a5a3f5f3634dbf642317c3575df173d09e58b6ff206d17f4034b75f",
+      "count": 1
+    },
+    {
+      "file": "HANDOFF-council-scout-design.md",
+      "kind": "windows-drive",
+      "pathHash": "41182d5f44dbfbeafd9a7d46c49262c932aa82c7e63b4060b0a4c2c437ea7fd3",
+      "count": 1
+    },
+    {
+      "file": "memory/archive/HANDOFF-2026-05-27-backfill-100-and-ux.md",
+      "kind": "windows-drive",
+      "pathHash": "41182d5f44dbfbeafd9a7d46c49262c932aa82c7e63b4060b0a4c2c437ea7fd3",
+      "count": 1
+    },
+    {
+      "file": "memory/archive/HANDOFF-2026-05-29-night-session-cleanup-complete.md",
+      "kind": "unix-root",
+      "pathHash": "525320c8c7f0aadd4b748c0b2c753c30867c1da29b0317245c03497034b80766",
+      "count": 2
+    },
+    {
+      "file": "memory/archive/HANDOFF-event-ranking.md",
+      "kind": "windows-drive",
+      "pathHash": "377e03e49caf897d1a19f3d379a93ca1b90ea7a4130fbbb0303185940df041d4",
+      "count": 1
+    },
+    {
+      "file": "memory/archive/HANDOFF-event-ranking.md",
+      "kind": "windows-drive",
+      "pathHash": "41182d5f44dbfbeafd9a7d46c49262c932aa82c7e63b4060b0a4c2c437ea7fd3",
+      "count": 1
+    },
+    {
+      "file": "memory/archive/HANDOFF-event-ranking.md",
+      "kind": "windows-drive",
+      "pathHash": "a9525e5b677b030a2f03f7bb96df72c7cfceb57c18b0bd9ca6ea01e8a8b3af32",
+      "count": 1
+    },
+    {
+      "file": "memory/archive/HANDOFF-ndgr-backfill-headful-test.md",
+      "kind": "windows-drive",
+      "pathHash": "41182d5f44dbfbeafd9a7d46c49262c932aa82c7e63b4060b0a4c2c437ea7fd3",
+      "count": 1
+    },
+    {
+      "file": "memory/archive/HANDOFF-ndgr-backfill-pr2.md",
+      "kind": "windows-drive",
+      "pathHash": "41182d5f44dbfbeafd9a7d46c49262c932aa82c7e63b4060b0a4c2c437ea7fd3",
+      "count": 1
+    },
+    {
+      "file": "memory/archive/HANDOFF-PROMPT-claude-code-conductor-2026-05-30.md",
+      "kind": "unix-root",
+      "pathHash": "ac351c7174c8f47a9a9056bd96bcd71cfb980c906daee74ab9bce8308c68b811",
+      "count": 1
+    },
+    {
+      "file": "memory/archive/HANDOFF-PROMPT-claude-code-conductor-2026-05-30.md",
+      "kind": "unix-root",
+      "pathHash": "d5af40973ec2273aa88e840e1d7ea4365fd0c6e4948c47918138e5f6cfecfa33",
+      "count": 2
+    },
+    {
+      "file": "memory/archive/HANDOFF-PROMPT-claude-code-conductor-2026-05-30.md",
+      "kind": "windows-drive",
+      "pathHash": "6b4e6c495c520d49b1ea066a2362af305a7b94f2e949f6593fea265a8a748b1e",
+      "count": 1
+    },
+    {
+      "file": "memory/archive/HANDOFF-PROMPT-claude-code-conductor-2026-05-30.md",
+      "kind": "windows-drive",
+      "pathHash": "bc0ec3f4c5c9fc3bb85345a2f69f272b5c402fa36cecb42aa55ecaedc0044e4f",
+      "count": 1
+    },
+    {
+      "file": "memory/archive/HANDOFF-to-codex-opencode.md",
+      "kind": "windows-drive",
+      "pathHash": "24660c8ccf5d575ac1dbb319077009ee7c84b3edb02eda6f522332467ccf9e9b",
+      "count": 1
+    },
+    {
+      "file": "memory/archive/HANDOFF-to-codex-opencode.md",
+      "kind": "windows-drive",
+      "pathHash": "4c8a0c54973a9b0b502b4cdc9bfd640bb0cbeed128d08a7beb70d203fe44b8dd",
+      "count": 2
+    },
+    {
+      "file": "memory/archive/HANDOFF-to-codex-opencode.md",
+      "kind": "windows-drive",
+      "pathHash": "88f4723069873626d4745dbd5202c24889956b48974d346ce2bba98416183528",
+      "count": 1
+    },
+    {
+      "file": "memory/archive/HANDOFF-to-codex-opencode.md",
+      "kind": "windows-drive",
+      "pathHash": "a0a6fe86ca3c592180ca583e1ff26342a0b95508faf5fa3678ac17dc96ee50ac",
+      "count": 2
+    },
+    {
+      "file": "memory/archive/HANDOFF-to-codex-opencode.md",
+      "kind": "windows-drive",
+      "pathHash": "b1a1c5d536998175193acda930969296620b165f8d10548fbd4c32bddd6b2e29",
+      "count": 3
+    },
+    {
+      "file": "memory/handoff_2026-06-04_v0631_session_complete.md",
+      "kind": "windows-drive",
+      "pathHash": "41182d5f44dbfbeafd9a7d46c49262c932aa82c7e63b4060b0a4c2c437ea7fd3",
+      "count": 1
+    },
+    {
+      "file": "memory/handoff_2026-06-06_v0662_session.md",
+      "kind": "windows-drive",
+      "pathHash": "a157d6b1345a268cf3d7aa9ead96568e0780afa62b48fa7659a1e23a63de5444",
+      "count": 1
+    },
+    {
+      "file": "memory/handoff_2026-06-16_backfill_2pct_regression.md",
+      "kind": "windows-drive",
+      "pathHash": "fd2ff5df38aded27fbfdfb6e40f7eccff8f80718ff642e31e427182baa30ae2c",
+      "count": 1
+    },
+    {
+      "file": "memory/handoff_2026-06-16_gift_throw_and_voice.md",
+      "kind": "windows-drive",
+      "pathHash": "d6aeb9519eea32ec2f5b2a5003c322ed3c643c1d32a110c4ac99b8b24011f164",
+      "count": 1
+    },
+    {
+      "file": "memory/handoff_2026-06-22_backfill-100pct-and-full-clone.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 4
+    },
+    {
+      "file": "memory/handoff_2026-06-29_backfill_throughput_instrument.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 1
+    },
+    {
+      "file": "memory/handoff_2026-06-29_contrib_mirror_false_mismatch.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 1
+    },
+    {
+      "file": "memory/handoff_2026-06-29_record_over_official_101_fix.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 1
+    },
+    {
+      "file": "memory/handoff_2026-06-30_chunk_partial_read_double_count_fix.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 1
+    },
+    {
+      "file": "memory/handoff_2026-06-30_lane_anonymous_false_red.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 1
+    },
+    {
+      "file": "memory/handoff_2026-06-30_multistream_contention_and_double_count_v1013.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 1
+    },
+    {
+      "file": "memory/handoff_2026-06-30_record_over_official_102_lite_fix.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 1
+    },
+    {
+      "file": "memory/handoff_2026-06-30_record_over_official_104_instrument.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 1
+    },
+    {
+      "file": "memory/handoff_2026-06-30_record_over_official_freshness_clock_fix.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 1
+    },
+    {
+      "file": "memory/handoff_2026-06-30_record_over_official_timeseries_guard.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 1
+    },
+    {
+      "file": "memory/handoff_2026-06-30_record_over_official_timeseries_instrument.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 1
+    },
+    {
+      "file": "memory/handoff_2026-06-30_status_backfill_contention_relief.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 1
+    },
+    {
+      "file": "memory/handoff_2026-06-30_status_heavy_perf_instrument.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 1
+    },
+    {
+      "file": "memory/handoff_2026-06-30_status_proportional_backoff.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 1
+    },
+    {
+      "file": "memory/handoff_2026-06-30_uid_stats_chunkmode_totalsaved0_fix.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 1
+    },
+    {
+      "file": "memory/handoff_2026-06-30_voice_await_prefetch_stall_fix.md",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 1
+    },
+    {
+      "file": "memory/reference_broadcaster_reputation_check_from_dns_osint.md",
+      "kind": "windows-drive",
+      "pathHash": "26b28a335c280f9ee9062f99a979b292045468c67e82b095aa1aa4ab3de68ab5",
+      "count": 1
+    },
+    {
+      "file": "memory/reference_watch_page_frozen_long_stream_investigation.md",
+      "kind": "windows-drive",
+      "pathHash": "bf29d63a1d2210eca509d045f6e6d6b492160cf29c062367d4684c604c5595ec",
+      "count": 1
+    },
+    {
+      "file": "mobile/scripts/android-patch-signing.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "mobile/scripts/appstore-submit.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "mobile/scripts/asc-create-app.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "mobile/scripts/asc-create-profile.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "mobile/scripts/asc-review-check.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "mobile/scripts/asc-set-content-rights.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "mobile/scripts/build-android-debug.mjs",
+      "kind": "windows-drive",
+      "pathHash": "02ca803f8a881f879f210a54ebe84ee3f55aaf3d2e714e1bcb8e82c967d077cb",
+      "count": 1
+    },
+    {
+      "file": "mobile/scripts/build-android-debug.mjs",
+      "kind": "windows-drive",
+      "pathHash": "0c987b639bb9fd597a313a3998ea164f1ce19c46f1b2a60b50219c3377caf91f",
+      "count": 1
+    },
+    {
+      "file": "mobile/scripts/build-android-debug.mjs",
+      "kind": "windows-drive",
+      "pathHash": "e24605435e7d3d9a07ec429414d81bcbab882d55279e30675eaa44689058e4cc",
+      "count": 1
+    },
+    {
+      "file": "mobile/scripts/build-live-icon.py",
+      "kind": "unix-root",
+      "pathHash": "13a4557086f833be0eb434c678be98980a845b4a1353c3a05abd17c87972c2da",
+      "count": 1
+    },
+    {
+      "file": "mobile/scripts/capture-appstore-screenshots.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "mobile/scripts/check-splash-config.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "mobile/scripts/check-tracked-imports.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "mobile/scripts/generate-release-notes.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "mobile/scripts/lint-pre-submission.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "mobile/scripts/patch-ios-launch-dark.mjs",
+      "kind": "unix-root",
+      "pathHash": "b5aa675638b4c9c8a6aff1d8fb5d43d4a9b3c5a12667f2776c551422424d5a4a",
+      "count": 1
+    },
+    {
+      "file": "mobile/scripts/play-fill-data-safety.mjs",
+      "kind": "unc",
+      "pathHash": "e37eb52c3c57cfe450cd5def444428d6f58eb75906a1d7aa4380a440f8884b7b",
+      "count": 1
+    },
+    {
+      "file": "mobile/scripts/play-fill-data-safety.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "mobile/scripts/play-fill-listing.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "mobile/scripts/play-generate-data-safety-csv.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "mobile/scripts/play-publish.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "mobile/scripts/verify-android-signing-config.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "mobile/scripts/verify-android-splash-not-default.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "mobile/scripts/verify-ios-splash-not-default.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "mobile/scripts/verify-signing-material-path.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "mobile/scripts/verify-team-distinction.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "mobile/scripts/verify-webdir-consistency.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/audit-gates.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/audit/make-dead-selector-baseline.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/audit/static-dead-selectors.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/build-phone-demo-snapshot.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/capture-store-screenshots.mjs",
+      "kind": "windows-drive",
+      "pathHash": "a857c66ed0f0268bc291403f7cc413eda1b2c25901f306be85e68ef347e9f3a1",
+      "count": 1
+    },
+    {
+      "file": "scripts/census-watch.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/check-agent-bootstrap.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/check-chrome-load-path.mjs",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 2
+    },
+    {
+      "file": "scripts/check-chrome-load-path.mjs",
+      "kind": "windows-drive",
+      "pathHash": "79aa5496883c96ff677a16eff555ae8fb7a495bc8e9b122bae493fdb2d01ec37",
+      "count": 2
+    },
+    {
+      "file": "scripts/check-chrome-load-path.mjs",
+      "kind": "windows-drive",
+      "pathHash": "7b4428bfeafb19430027804434320d345405963b7a04d2f1d0295bafc9f34275",
+      "count": 1
+    },
+    {
+      "file": "scripts/check-chrome-load-path.mjs",
+      "kind": "windows-drive",
+      "pathHash": "b3c09850eedc9f81412d0adba5a2f5e0c5e54943890be3867424d6ba6555df79",
+      "count": 4
+    },
+    {
+      "file": "scripts/check-css-contrast.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/check-dist-fresh.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/check-forbidden-wording.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/check-improvement.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/check-layer.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/check-no-personal-contact.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/check-no-secrets-in-dist.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/check-root-cause-claim.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/copy-ext.mjs",
+      "kind": "windows-drive",
+      "pathHash": "77a21ec4f7934cdbc4269ff2ab4f278e14019f4accb244e3afcc6452684a9592",
+      "count": 1
+    },
+    {
+      "file": "scripts/copy-ext.mjs",
+      "kind": "windows-drive",
+      "pathHash": "f8b8c46522bf23b12725415538c5dab2bc7bda491658fb79ba512bf810c24877",
+      "count": 1
+    },
+    {
+      "file": "scripts/copy-ext.test.js",
+      "kind": "unix-root",
+      "pathHash": "356b007e370bdef08e5c27e1467e5cf6a6b54e08c9f274b1c201d0995fceafc3",
+      "count": 1
+    },
+    {
+      "file": "scripts/council-cleanup.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/council-daily.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/council-env.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/council-trial.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/cws-publish.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/dump-panel-state.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/dump-panel-state.mjs",
+      "kind": "unix-root",
+      "pathHash": "fbe7e11faf2151360be3869ce05219dbfe7ea5b9d5e18d932d05560c8b451480",
+      "count": 2
+    },
+    {
+      "file": "scripts/gen-loading-thumbs.py",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/inspect-nicolive-watch-stats.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/install-local-sounds.mjs",
+      "kind": "windows-drive",
+      "pathHash": "0277534f3a2ae01f69fed829854430d6de22253417ad7817c876f92ac8a3e648",
+      "count": 1
+    },
+    {
+      "file": "scripts/install-local-sounds.mjs",
+      "kind": "windows-drive",
+      "pathHash": "04e85f30e669951ff27e1557cad124b55eec839ac4a1a23b674d38e12748c92d",
+      "count": 1
+    },
+    {
+      "file": "scripts/install-local-sounds.mjs",
+      "kind": "windows-drive",
+      "pathHash": "2183e4888e513f7f38cade3e7dc3b62b2a8c14aa45ede65eae516bb493d862bf",
+      "count": 1
+    },
+    {
+      "file": "scripts/install-local-sounds.mjs",
+      "kind": "windows-drive",
+      "pathHash": "857a637eacccea553381696f9ef2a9bfb939ac24a20ec4d339c158d35c92ead5",
+      "count": 1
+    },
+    {
+      "file": "scripts/install-local-sounds.mjs",
+      "kind": "windows-drive",
+      "pathHash": "8a90504dfa1e83a2b9ec3e401258b57cd61e93a3da962b72f5982fa03a62f064",
+      "count": 1
+    },
+    {
+      "file": "scripts/install-local-sounds.mjs",
+      "kind": "windows-drive",
+      "pathHash": "a9ba858c502a81882d80bbc958f96244e48167f98af580a668bb52331d6ec772",
+      "count": 1
+    },
+    {
+      "file": "scripts/install-local-sounds.mjs",
+      "kind": "windows-drive",
+      "pathHash": "b3c09850eedc9f81412d0adba5a2f5e0c5e54943890be3867424d6ba6555df79",
+      "count": 1
+    },
+    {
+      "file": "scripts/install-local-sounds.mjs",
+      "kind": "windows-drive",
+      "pathHash": "fc8ba91270e92aba70cd6b0a6507750c830fcc52e649fb3f4d1b1e8e9152a561",
+      "count": 1
+    },
+    {
+      "file": "scripts/install-local-sounds.test.js",
+      "kind": "windows-drive",
+      "pathHash": "857a637eacccea553381696f9ef2a9bfb939ac24a20ec4d339c158d35c92ead5",
+      "count": 1
+    },
+    {
+      "file": "scripts/kouhaku-og-bake.mjs",
+      "kind": "unix-root",
+      "pathHash": "43b96b08288cb03482e7847a3c21c0753c268661ff80216097898933526ad343",
+      "count": 1
+    },
+    {
+      "file": "scripts/layer-map-html.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/live-comment-tally.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/live-og-bake.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/loop-adapter-status-live.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/loop-glossary-status-live.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/lp-changelog-page.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/measure-chat-input-widths.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/measure-chat-input-widths.mjs",
+      "kind": "windows-drive",
+      "pathHash": "640bca71b4264e7ac84ce7d4db6d57f0a781f64b7f40d40d97c5af25079f82d3",
+      "count": 1
+    },
+    {
+      "file": "scripts/measure-flash-frames.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/measure-ndgr-crawls.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/measure-phone-direct.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/measure-phone-direct.mjs",
+      "kind": "unix-root",
+      "pathHash": "9ca21c3790acf2ec0a5c8736cfa4f17cfd0c614a66ae54f784e0f89033c23752",
+      "count": 1
+    },
+    {
+      "file": "scripts/measure-video-coverage.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/meeting-roles.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/meeting.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/migrate-ext-storage.mjs",
+      "kind": "windows-drive",
+      "pathHash": "7b4428bfeafb19430027804434320d345405963b7a04d2f1d0295bafc9f34275",
+      "count": 1
+    },
+    {
+      "file": "scripts/migrate-ext-storage.mjs",
+      "kind": "windows-drive",
+      "pathHash": "b3c09850eedc9f81412d0adba5a2f5e0c5e54943890be3867424d6ba6555df79",
+      "count": 1
+    },
+    {
+      "file": "scripts/perf-ab/lane-import-diff.mjs",
+      "kind": "windows-drive",
+      "pathHash": "a4a61c56686709d0ba5390410569b30166393b4af6ef8f8793aa6993dbfb0ed5",
+      "count": 1
+    },
+    {
+      "file": "scripts/perf-ab/make-before.mjs",
+      "kind": "windows-drive",
+      "pathHash": "cafd9264f725f8b132a9575a413e562ac336f3c18b3f523c183f514a05c61993",
+      "count": 2
+    },
+    {
+      "file": "scripts/perf-ab/README.md",
+      "kind": "windows-drive",
+      "pathHash": "a4a61c56686709d0ba5390410569b30166393b4af6ef8f8793aa6993dbfb0ed5",
+      "count": 2
+    },
+    {
+      "file": "scripts/perf-ab/README.md",
+      "kind": "windows-drive",
+      "pathHash": "cafd9264f725f8b132a9575a413e562ac336f3c18b3f523c183f514a05c61993",
+      "count": 2
+    },
+    {
+      "file": "scripts/pick-live-for-check.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/record-improvement.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/repo-tree-map.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/run-verify-cc.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/scout-models.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/setup-claude-code.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/shot-atmosphere-timeline.mjs",
+      "kind": "unix-root",
+      "pathHash": "cebb7c25acd5f4f9fc42448ef01a81264855fa6dae484c54e1a13cbe9970dc62",
+      "count": 1
+    },
+    {
+      "file": "scripts/shot-atmosphere-timeline.mjs",
+      "kind": "unix-root",
+      "pathHash": "ee42202785510b34fc05325337a2558449a9d73c5496a9e085577f5bdff8c70f",
+      "count": 1
+    },
+    {
+      "file": "scripts/vendor-visual-explainer.mjs",
+      "kind": "unc",
+      "pathHash": "749ce47ab08be9799882d48ac1b6450c467f5ffaa77ed94b104d12f480c0c16f",
+      "count": 1
+    },
+    {
+      "file": "scripts/vercel-ignore-build.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/verify-bump.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "scripts/xserver/github-webhook-pull.php.example",
+      "kind": "unix-root",
+      "pathHash": "106aa88494971ea56c867f371d12746ef6ce5f5bd4f73b857235642caeb88363",
+      "count": 1
+    },
+    {
+      "file": "scripts/xserver/github-webhook-pull.php.example",
+      "kind": "unix-root",
+      "pathHash": "6d53483b26937534c538fe745fc9bb4eb2761cff52870a826f3c073980ff80a3",
+      "count": 1
+    },
+    {
+      "file": "scripts/xserver/github-webhook-pull.php.example",
+      "kind": "unix-root",
+      "pathHash": "b56bc9f76498e07e9dea268c85b0130adf25b29dec793b1908102bb58ce98925",
+      "count": 1
+    },
+    {
+      "file": "scripts/xserver/github-webhook-pull.php.example",
+      "kind": "unix-root",
+      "pathHash": "e66a317559fdb89aabbbd6b140e8e347eb109fed89d71ccdfe378cb5a7a489af",
+      "count": 2
+    },
+    {
+      "file": "scripts/xserver/webhook-git-pull-for-upload.php",
+      "kind": "unix-root",
+      "pathHash": "106aa88494971ea56c867f371d12746ef6ce5f5bd4f73b857235642caeb88363",
+      "count": 1
+    },
+    {
+      "file": "scripts/xserver/webhook-git-pull-for-upload.php",
+      "kind": "unix-root",
+      "pathHash": "6e590e1fc7143dad58bffbd359c996ecbce4e0ccbd8662e6ba5bdeab4563fb79",
+      "count": 1
+    },
+    {
+      "file": "scripts/xserver/webhook-git-pull-for-upload.php",
+      "kind": "unix-root",
+      "pathHash": "de5262bbd78ecfc2c1cb751c835a6ed057bf960e6f62d59cf13021bb6fc9eb2e",
+      "count": 1
+    },
+    {
+      "file": "scripts/xserver/webhook-git-pull-for-upload.php",
+      "kind": "unix-root",
+      "pathHash": "e66a317559fdb89aabbbd6b140e8e347eb109fed89d71ccdfe378cb5a7a489af",
+      "count": 1
+    },
+    {
+      "file": "src/images/logo/データ一式/251016_logo_guide_kimitolink_ol.ai",
+      "kind": "unix-root",
+      "pathHash": "6fb045ff9dc02db85126b77062072d4afbdb22f3ba3cdb2d858e62c6d63472e3",
+      "count": 1
+    },
+    {
+      "file": "src/images/logo/データ一式/251016_logo_guide_kimitolink_ol.ai",
+      "kind": "windows-drive",
+      "pathHash": "006f4c9aac7cd3215e23b3784dbbd9b52e84dec8f7858f018694fe4c72ebbe06",
+      "count": 1
+    },
+    {
+      "file": "src/images/logo/データ一式/251016_logo_guide_kimitolink_ol.ai",
+      "kind": "windows-drive",
+      "pathHash": "11113db0301be7ee566c8bd9aede0735f8e57d1974ca44dd70bb12e786413712",
+      "count": 1
+    },
+    {
+      "file": "src/images/logo/データ一式/251016_logo_guide_kimitolink_ol.ai",
+      "kind": "windows-drive",
+      "pathHash": "2539548b7f813de7373304ed1f73a133b88a28a5d448287cb0f2d7da5a10d155",
+      "count": 1
+    },
+    {
+      "file": "src/images/logo/データ一式/251016_logo_guide_kimitolink_ol.ai",
+      "kind": "windows-drive",
+      "pathHash": "274e42b91a89c8e47168df41785d64fecedb69bc6b53a7db6c3b56563322eac2",
+      "count": 1
+    },
+    {
+      "file": "src/images/logo/データ一式/251016_logo_guide_kimitolink_ol.ai",
+      "kind": "windows-drive",
+      "pathHash": "337ae4499a330e53191b7c5ddcbb04d32b0dd45e640062c3fe4f7d5b03001489",
+      "count": 1
+    },
+    {
+      "file": "src/images/logo/データ一式/251016_logo_guide_kimitolink_ol.ai",
+      "kind": "windows-drive",
+      "pathHash": "3c08889a653db9b758dd5404955fe37b8c68db942063fd65cbd7173ba1e97451",
+      "count": 1
+    },
+    {
+      "file": "src/images/logo/データ一式/251016_logo_guide_kimitolink_ol.ai",
+      "kind": "windows-drive",
+      "pathHash": "705ab8cc0b06bd333733b5a2d305ca72cf0fb0ab8ef9afbee806d7229c849825",
+      "count": 1
+    },
+    {
+      "file": "src/images/logo/データ一式/251016_logo_guide_kimitolink_ol.ai",
+      "kind": "windows-drive",
+      "pathHash": "9c252f014b73cb51a03a5c00176bbf5cb69347f7aefefbbc70e00e420fb266d8",
+      "count": 1
+    },
+    {
+      "file": "src/images/logo/データ一式/251016_logo_guide_kimitolink_ol.ai",
+      "kind": "windows-drive",
+      "pathHash": "ac320201b9e9dfdc79b0e0dc2e65668f42285a5848b6104b6e0f8e176eb3e7fb",
+      "count": 1
+    },
+    {
+      "file": "src/images/logo/データ一式/251016_logo_guide_kimitolink_ol.ai",
+      "kind": "windows-drive",
+      "pathHash": "c895945deace71bb9b12d86c7140271744d778a5ac2fc68d257f181507b24541",
+      "count": 1
+    },
+    {
+      "file": "src/images/logo/データ一式/251016_logo_guide_kimitolink_ol.pdf",
+      "kind": "windows-drive",
+      "pathHash": "9c252f014b73cb51a03a5c00176bbf5cb69347f7aefefbbc70e00e420fb266d8",
+      "count": 1
+    },
+    {
+      "file": "src/lib/auditionEventRankingApi.test.js",
+      "kind": "unix-root",
+      "pathHash": "2824684de3d1a19390ca88cf826e77c6f750657e552edb83d466666c37521a08",
+      "count": 1
+    },
+    {
+      "file": "src/lib/cloakRevealNotBehindLoad.wiring.test.js",
+      "kind": "unc",
+      "pathHash": "1d7627e1a9bc3205b08645cbda26114617c4d993520f3947876e8633444e2a0f",
+      "count": 1
+    },
+    {
+      "file": "src/lib/cloakRevealNotBehindLoad.wiring.test.js",
+      "kind": "unc",
+      "pathHash": "4aa6d30d03c2fd0551e1629e46c94e748f173b1ad1927ddb8b5e1ddebc2606d3",
+      "count": 1
+    },
+    {
+      "file": "src/lib/cloakRevealNotBehindLoad.wiring.test.js",
+      "kind": "unc",
+      "pathHash": "98dad17f943c4a3356f97325bb6e02e0357aac0085be2b75f82dc5ca846e1ff0",
+      "count": 1
+    },
+    {
+      "file": "src/lib/cloakRevealNotBehindLoad.wiring.test.js",
+      "kind": "unc",
+      "pathHash": "bd9f9cc1f06b23492b5fed1f2fc43efbb2606fc0cb4573419fef4f622a453bd5",
+      "count": 1
+    },
+    {
+      "file": "src/lib/cloakRevealNotBehindLoad.wiring.test.js",
+      "kind": "unc",
+      "pathHash": "fb09a1584bae5f6b2e328dae88bfe36f4f4513290bebc624e79a6bbc29d89686",
+      "count": 1
+    },
+    {
+      "file": "src/lib/crossSupporterRanking.test.js",
+      "kind": "windows-drive",
+      "pathHash": "aa1fb6a219cac8d2dec3d2f69e1947fa8dfa1ac1f578d281bb060f0b3be4db0b",
+      "count": 1
+    },
+    {
+      "file": "src/lib/customSoundPreset.js",
+      "kind": "windows-drive",
+      "pathHash": "a79ef2d19f1fadce0c5db63fcc0f958b3bea4da2ce672a8fac821afe5699d9a4",
+      "count": 1
+    },
+    {
+      "file": "src/lib/customSoundPreset.test.js",
+      "kind": "windows-drive",
+      "pathHash": "48d53e4a46d2c4b751a64baf2e7404ed32b3d19039d68e4c62c77f59b6e89a35",
+      "count": 1
+    },
+    {
+      "file": "src/lib/customSoundStore.js",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 2
+    },
+    {
+      "file": "src/lib/customSoundStore.js",
+      "kind": "windows-drive",
+      "pathHash": "d4b3d3eeaedb1f68ace5b6f11e018b478549b23a1efabcd4d726a0c59b61adc4",
+      "count": 1
+    },
+    {
+      "file": "src/lib/deviceAuth.js",
+      "kind": "unix-root",
+      "pathHash": "d80173c0cb5294aff16dc8b8f34572f76b3254148c4f00988967e765dc668986",
+      "count": 1
+    },
+    {
+      "file": "src/lib/diagnosticRedact.extra.test.js",
+      "kind": "file-uri",
+      "pathHash": "5ff70e15f3916646289caad85852471c089b5ba0f1a0153545921fdc256d06a8",
+      "count": 1
+    },
+    {
+      "file": "src/lib/distFingerprint.test.js",
+      "kind": "unc",
+      "pathHash": "bce83c071ecdff07a4319ed3e70a3c5366cfb47cf6e8e8ed716a5ab303d7c4c1",
+      "count": 1
+    },
+    {
+      "file": "src/lib/estimatedViewerSpend.js",
+      "kind": "unix-root",
+      "pathHash": "6436995509cb06deb6883cfa184cd5ad683092c71b076b8afc7fe47a123468e8",
+      "count": 1
+    },
+    {
+      "file": "src/lib/fanLink.js",
+      "kind": "unix-root",
+      "pathHash": "9ca21c3790acf2ec0a5c8736cfa4f17cfd0c614a66ae54f784e0f89033c23752",
+      "count": 1
+    },
+    {
+      "file": "src/lib/kick/kickChatParse.js",
+      "kind": "unc",
+      "pathHash": "7e4220523f6e68b142d67d35d708f8ebb62bbf58280ef2b05ff3a010708e190c",
+      "count": 2
+    },
+    {
+      "file": "src/lib/kick/kickChatParse.test.js",
+      "kind": "unc",
+      "pathHash": "11606d5ddafe95084aa3dedd22ff4fd07db1db4185b47cd6abea3ff45397aaba",
+      "count": 1
+    },
+    {
+      "file": "src/lib/kick/kickChatParse.test.js",
+      "kind": "unc",
+      "pathHash": "2633d651796915ee95e0cefbd70cb56cec87422dc394641c1fcc48466823d486",
+      "count": 3
+    },
+    {
+      "file": "src/lib/kick/kickChatParse.test.js",
+      "kind": "unc",
+      "pathHash": "6b6d72a23e85a05e71b6d37bc71b333e22e8845860145bf82c2299fec712cdc4",
+      "count": 1
+    },
+    {
+      "file": "src/lib/kick/kickChatParse.test.js",
+      "kind": "unc",
+      "pathHash": "7861652dedbeab53d725792897f5eac992efb4911ef068018159e0e2f95d5e37",
+      "count": 1
+    },
+    {
+      "file": "src/lib/kick/kickChatParse.test.js",
+      "kind": "unc",
+      "pathHash": "b14d23c6819ac7c15dc6662082edbb495a2195efe8ffc5ca61051b1f06b56b04",
+      "count": 1
+    },
+    {
+      "file": "src/lib/kick/kickRealtime.test.js",
+      "kind": "unc",
+      "pathHash": "2633d651796915ee95e0cefbd70cb56cec87422dc394641c1fcc48466823d486",
+      "count": 3
+    },
+    {
+      "file": "src/lib/kick/kickRealtime.test.js",
+      "kind": "unc",
+      "pathHash": "7861652dedbeab53d725792897f5eac992efb4911ef068018159e0e2f95d5e37",
+      "count": 1
+    },
+    {
+      "file": "src/lib/liveEventBatch.js",
+      "kind": "unix-root",
+      "pathHash": "56aeea2a66ae784078cbe3f3ccffcf1ddcc92d924bfe42dff9a486977363de1c",
+      "count": 1
+    },
+    {
+      "file": "src/lib/liveEvents.js",
+      "kind": "unix-root",
+      "pathHash": "56aeea2a66ae784078cbe3f3ccffcf1ddcc92d924bfe42dff9a486977363de1c",
+      "count": 1
+    },
+    {
+      "file": "src/lib/marketingChartsHtml.js",
+      "kind": "unc",
+      "pathHash": "d5575b526f180a1db6bb580b075b5ef2bdb6409d8642da9272a793abc2d42a4e",
+      "count": 1
+    },
+    {
+      "file": "src/lib/ndgrBackfillCrawl.js",
+      "kind": "unix-root",
+      "pathHash": "a5151a02fc31c4ddd796ce896e7449f2f336f86533760b866c5aa998ddbae103",
+      "count": 1
+    },
+    {
+      "file": "src/lib/ndgrBackfillCrawl.js",
+      "kind": "unix-root",
+      "pathHash": "cf620d22357756c4630980c3e73b780b0609f7c91fcd056b532a721fbe83717b",
+      "count": 5
+    },
+    {
+      "file": "src/lib/ndgrBackfillCrawl.test.js",
+      "kind": "unix-root",
+      "pathHash": "a5151a02fc31c4ddd796ce896e7449f2f336f86533760b866c5aa998ddbae103",
+      "count": 2
+    },
+    {
+      "file": "src/lib/ndgrBackfillCrawl.test.js",
+      "kind": "unix-root",
+      "pathHash": "cf620d22357756c4630980c3e73b780b0609f7c91fcd056b532a721fbe83717b",
+      "count": 3
+    },
+    {
+      "file": "src/lib/ndgrFlushDedupKey.test.js",
+      "kind": "unc",
+      "pathHash": "4b2baa0db92bf170254c98bdf7ddd78936169008a2bff3c39b9f42759865aae2",
+      "count": 1
+    },
+    {
+      "file": "src/lib/ndgrFlushDedupKey.test.js",
+      "kind": "unc",
+      "pathHash": "bd40b5c2981f8469094fed1eb79c0393df9f0ca44f0335f80f0d2e2488ac8249",
+      "count": 1
+    },
+    {
+      "file": "src/lib/ndgrLiveFollow.js",
+      "kind": "unix-root",
+      "pathHash": "9ca21c3790acf2ec0a5c8736cfa4f17cfd0c614a66ae54f784e0f89033c23752",
+      "count": 1
+    },
+    {
+      "file": "src/lib/niconico/fixtures/real-dom/README.md",
+      "kind": "unix-root",
+      "pathHash": "cd2ffe223b2d6ea3e5c0c2030f6dc7b4db54ff5d787ab7cba85b8c0766b22c57",
+      "count": 1
+    },
+    {
+      "file": "src/lib/nicoUserProfileApi.test.js",
+      "kind": "unix-root",
+      "pathHash": "2824684de3d1a19390ca88cf826e77c6f750657e552edb83d466666c37521a08",
+      "count": 1
+    },
+    {
+      "file": "src/lib/nicoUserProfilePage.js",
+      "kind": "unc",
+      "pathHash": "c927139233327659ae5d910612a4e72b1ec9ebfbd09f8eb59670f387ca6a451b",
+      "count": 1
+    },
+    {
+      "file": "src/lib/parseInterestArrivalComment.js",
+      "kind": "unc",
+      "pathHash": "6cf508901e042daa9876d6b4bf405f62ad25eed2474d18973bb62f79283ef3ba",
+      "count": 2
+    },
+    {
+      "file": "src/lib/phoneVoice.js",
+      "kind": "unix-root",
+      "pathHash": "4a9ff2a8fba96c63613a326adc6dd4649261a327a802143a1372870ce131aa3b",
+      "count": 1
+    },
+    {
+      "file": "src/lib/platform/eventStandingParsers.js",
+      "kind": "unix-root",
+      "pathHash": "2d5782b38879b68d97aeb7fd3d44eba1e54235a99396a5e612a531d1496e48aa",
+      "count": 1
+    },
+    {
+      "file": "src/lib/platform/eventStandingParsers.js",
+      "kind": "unix-root",
+      "pathHash": "50dc4ebabd0a8c8c040ab7d3844058047892276b53b7eef98591f97da7c3be03",
+      "count": 1
+    },
+    {
+      "file": "src/lib/platform/eventStandingParsers.js",
+      "kind": "unix-root",
+      "pathHash": "c6f293366185bf94486c5f1772362aacdac005672f13b931a8efb20169815677",
+      "count": 1
+    },
+    {
+      "file": "src/lib/platform/followerCountSample.js",
+      "kind": "unc",
+      "pathHash": "7e4220523f6e68b142d67d35d708f8ebb62bbf58280ef2b05ff3a010708e190c",
+      "count": 1
+    },
+    {
+      "file": "src/lib/platform/followerCountSample.js",
+      "kind": "unix-root",
+      "pathHash": "3e44fb009899c0f900c1e74cd803b171d70a5d799d2cc933898d78e8d5fc17ca",
+      "count": 1
+    },
+    {
+      "file": "src/lib/platform/followerCountSample.test.js",
+      "kind": "unc",
+      "pathHash": "b1e323968cd49ee16ca0954d7cad926b66821972be40160149c2a712db8d4b6b",
+      "count": 1
+    },
+    {
+      "file": "src/lib/platform/streamEmotes.test.js",
+      "kind": "unc",
+      "pathHash": "2633d651796915ee95e0cefbd70cb56cec87422dc394641c1fcc48466823d486",
+      "count": 1
+    },
+    {
+      "file": "src/lib/platform/supportSummaryAllPlatforms.test.js",
+      "kind": "unc",
+      "pathHash": "11606d5ddafe95084aa3dedd22ff4fd07db1db4185b47cd6abea3ff45397aaba",
+      "count": 1
+    },
+    {
+      "file": "src/lib/platform/supportSummaryAllPlatforms.test.js",
+      "kind": "unc",
+      "pathHash": "7861652dedbeab53d725792897f5eac992efb4911ef068018159e0e2f95d5e37",
+      "count": 1
+    },
+    {
+      "file": "src/lib/platform/watchFrameCapture2317.test.js",
+      "kind": "unc",
+      "pathHash": "8d7ca802d4caf19417d6364e02822f6544b1302695a5805aa40ddd14ed803a8d",
+      "count": 1
+    },
+    {
+      "file": "src/lib/shouldRearmBackfillForOfficialGap.js",
+      "kind": "unix-root",
+      "pathHash": "a5151a02fc31c4ddd796ce896e7449f2f336f86533760b866c5aa998ddbae103",
+      "count": 1
+    },
+    {
+      "file": "src/lib/sidepanelFlashSurvives.behavior.test.js",
+      "kind": "file-uri",
+      "pathHash": "1f64ca99485a46cff531da9728206fadf8a0f8cb00407d138a39ae04d7ba93dd",
+      "count": 1
+    },
+    {
+      "file": "src/lib/twitch/twIrcParse.test.js",
+      "kind": "unc",
+      "pathHash": "44409e6f8cedd6c4ae1247a4b819e732b9dcfe3156672d01726d9fce85af6c70",
+      "count": 1
+    },
+    {
+      "file": "src/lib/twitch/twIrcParse.test.js",
+      "kind": "unc",
+      "pathHash": "7c4eaaf2bcd9b824ce2b30ca6a6e8fb316fe5ddb4a89df0c7ec56e9e02dfba82",
+      "count": 1
+    },
+    {
+      "file": "src/lib/twitch/twIrcParse.test.js",
+      "kind": "unc",
+      "pathHash": "a5060c7b507b11610d8ffaa620a50c4d2fec99fb5b74234ee430c4f57ee53ec8",
+      "count": 1
+    },
+    {
+      "file": "src/lib/twitch/twIrcParse.test.js",
+      "kind": "unc",
+      "pathHash": "b8cad34920272f3e4825be9a9a8b0c9d5b73e39d30ea961446061596a34e6e3a",
+      "count": 1
+    },
+    {
+      "file": "src/lib/twitch/twIrcParse.test.js",
+      "kind": "unc",
+      "pathHash": "c3d4a6bb46a4aa568f1476e53a407918baa89c0d2939b02a0170758b184a03a7",
+      "count": 1
+    },
+    {
+      "file": "src/lib/venueDomCensus.js",
+      "kind": "windows-drive",
+      "pathHash": "a14785056cca94cc809a5124013a116c895fe26105f27f6d5990d8020080fad5",
+      "count": 1
+    },
+    {
+      "file": "src/lib/voiceChorus.js",
+      "kind": "unix-root",
+      "pathHash": "a4f375f6c5b0cd4997e4be6785aaf3af92b84ca8020352b93a019113c8b7b2e1",
+      "count": 1
+    },
+    {
+      "file": "src/lib/voiceClipCache.js",
+      "kind": "unix-root",
+      "pathHash": "a4f375f6c5b0cd4997e4be6785aaf3af92b84ca8020352b93a019113c8b7b2e1",
+      "count": 1
+    },
+    {
+      "file": "src/lib/voiceStageTiming.js",
+      "kind": "unix-root",
+      "pathHash": "f688605755f5efd6c4b0f5cc9131bedb48fd2d1e8aeb186496f3c3477afd60d3",
+      "count": 1
+    },
+    {
+      "file": "src/lib/whowatch/wwParse.js",
+      "kind": "unix-root",
+      "pathHash": "2840d0d2a8f227dd256e723464d9515383896ed581a3c3c9d2302c136e7d9993",
+      "count": 1
+    },
+    {
+      "file": "src/lib/whowatch/wwParse.js",
+      "kind": "unix-root",
+      "pathHash": "3e44fb009899c0f900c1e74cd803b171d70a5d799d2cc933898d78e8d5fc17ca",
+      "count": 1
+    },
+    {
+      "file": "src/lib/youtube/fixtures/real-dom/README.md",
+      "kind": "unix-root",
+      "pathHash": "875dfd11d5f63c1558874e5077fa5ab990a11e9b335faec013b86b590a616db4",
+      "count": 1
+    },
+    {
+      "file": "src/lib/youtube/ytReplyCount.extra.test.js",
+      "kind": "unc",
+      "pathHash": "fbd3946d16769eb253d021683eb65f8adcca95983954d49c1f50e40e14bdcf94",
+      "count": 1
+    },
+    {
+      "file": "tests/e2e/kick-recording.spec.js",
+      "kind": "unc",
+      "pathHash": "2633d651796915ee95e0cefbd70cb56cec87422dc394641c1fcc48466823d486",
+      "count": 1
+    },
+    {
+      "file": "tests/e2e/kick-recording.spec.js",
+      "kind": "unc",
+      "pathHash": "6b6d72a23e85a05e71b6d37bc71b333e22e8845860145bf82c2299fec712cdc4",
+      "count": 1
+    },
+    {
+      "file": "tests/e2e/kick-recording.spec.js",
+      "kind": "unc",
+      "pathHash": "7861652dedbeab53d725792897f5eac992efb4911ef068018159e0e2f95d5e37",
+      "count": 1
+    },
+    {
+      "file": "tests/e2e/lp-preview.spec.js",
+      "kind": "file-uri",
+      "pathHash": "85b70b1dc7a33df1e331eeb10fe9a36502b44c733f9c73e2744d24428d53df91",
+      "count": 1
+    },
+    {
+      "file": "tests/e2e/sidepanel-thumbnail-platform-guard.spec.js",
+      "kind": "unc",
+      "pathHash": "3e6bfde0157e6bc840316032150560fd6b424498c1013e3df27ca6a351d7551a",
+      "count": 1
+    },
+    {
+      "file": "tests/e2e/sidepanel-thumbnail-platform-guard.spec.js",
+      "kind": "unix-root",
+      "pathHash": "6b9863fb8ab50eb578ae43d185c33c053d81e59707271310dc3985157d7a2306",
+      "count": 1
+    },
+    {
+      "file": "tests/e2e/sidepanel-thumbnail-platform-guard.spec.js",
+      "kind": "unix-root",
+      "pathHash": "c52ddf65534b7b46035084358ab7902be4bfef220bdb503ac7039cc861905b05",
+      "count": 1
+    },
+    {
+      "file": "tools/gen-og-live-ranking.py",
+      "kind": "windows-drive",
+      "pathHash": "96c2604bef3b267181155ea6e78ce294fae05c94f141c94efc01bb19694f3bcb",
+      "count": 1
+    },
+    {
+      "file": "tools/gen-og-live-ranking.py",
+      "kind": "windows-drive",
+      "pathHash": "affa59aa754ad1037a2b0f5f206e9a64972804b5f3a0dd2fe2a5c41461e7efdc",
+      "count": 1
+    },
+    {
+      "file": "tools/kouhaku_og.py",
+      "kind": "unix-root",
+      "pathHash": "201dc6b05cc235f2a61af9dfb47a68b6c3299a06a1595253b7fea07346176671",
+      "count": 1
+    },
+    {
+      "file": "tools/kouhaku_og.py",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "tools/kouhaku_og.py",
+      "kind": "unix-root",
+      "pathHash": "2e97558bd0a4ffd63ec6cdaf69bb142ceed9c27d9835e8566205d959098aa010",
+      "count": 1
+    },
+    {
+      "file": "tools/kouhaku_og.py",
+      "kind": "unix-root",
+      "pathHash": "32569668005f672f4e4f0eaae2e2b0f8176c363e3ac197752486c00e0481516f",
+      "count": 1
+    },
+    {
+      "file": "tools/kouhaku_og.py",
+      "kind": "unix-root",
+      "pathHash": "b8f19c77c680bafa02c12eb76b7b419b2a1e3b4bd9017aece9629f3e7ce26523",
+      "count": 1
+    },
+    {
+      "file": "tools/kouhaku_og.py",
+      "kind": "unix-root",
+      "pathHash": "b9f4dc062977cf9e62943128f74be4055983d5d121cf994dde549fe1f630f9dd",
+      "count": 1
+    },
+    {
+      "file": "tools/mcp-nicolive/README.md",
+      "kind": "windows-drive",
+      "pathHash": "a13191516a47b019f5c600f0f7bbfac5063fedff80745993f7bd9ddcc345b871",
+      "count": 1
+    },
+    {
+      "file": "tools/mcp-nicolive/server.mjs",
+      "kind": "unix-root",
+      "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
+      "count": 1
+    },
+    {
+      "file": "tools/og-live-compose.py",
+      "kind": "windows-drive",
+      "pathHash": "affa59aa754ad1037a2b0f5f206e9a64972804b5f3a0dd2fe2a5c41461e7efdc",
+      "count": 1
+    }
+  ]
+}

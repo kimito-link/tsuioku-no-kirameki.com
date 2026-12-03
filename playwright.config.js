@@ -29,7 +29,8 @@ export default defineConfig({
   globalTeardown: path.join(__dirname, 'tests', 'e2e', 'global-teardown.js'),
   fullyParallel: false,
   workers: 1,
-  retries: process.env.CI === 'true' ? 1 : 0,
+  // 再試行はknown-flakes.jsonの個別テストだけが許可する。
+  retries: 0,
   timeout: 120_000,
   expect: { timeout: 15_000 },
   use: {

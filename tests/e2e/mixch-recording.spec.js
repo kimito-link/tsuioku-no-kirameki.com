@@ -1,3 +1,4 @@
+import { knownFlakeRetries } from '../../scripts/lib/e2e-flake-policy.mjs';
 // mixch-recording.spec.js — ミクチャの配信ページを開くと、コメント・ギフト・公式の順位を記録し、
 //   サイドパネル側からコメントを送れるか(council/mixch-support-PLAN.md・計器で確かめる: りんくに見え方を聞かない)。
 //
@@ -158,165 +159,169 @@ const readRows = (sw) =>
     KEY,
   );
 
-test('ミクチャのコメント・ギフト・公式の順位を記録し、送信も届く', async ({ context, sock }) => {
-  let signedIn = true;
-  let live = true;
-  await context.route('https://d2jtsb989t238a.cloudfront.net/**', (route) => route.fulfill({ status: 404, body: '' }));
-  await context.route('https://d2uqarpmf42qy0.cloudfront.net/**', (route) => {
-    const u = route.request().url();
-    const json = (/** @type {any} */ body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
-    // 本物と同じく CORS のヘッダは付けない(ページからは読めない=バックグラウンドが読む)
-    if (u === `${RES}/index.json`) return json({ resources: [{ id: 376, file: '/m/m.json' }, { id: 12, file: '/n/n.json' }] });
-    if (u === `${RES}/m/m.json`) return json({ type: 1, preview: '/m/thumb.png' });
-    if (u === `${RES}/n/n.json`) return json({ type: 1 });
-    return route.fulfill({ status: 404, body: '' });
+test.describe(() => {
+  const title = 'ミクチャのコメント・ギフト・公式の順位を記録し、送信も届く';
+  test.describe.configure({ retries: knownFlakeRetries(import.meta.url, title) });
+  test(title, async ({ context, sock }) => {
+    let signedIn = true;
+    let live = true;
+    await context.route('https://d2jtsb989t238a.cloudfront.net/**', (route) => route.fulfill({ status: 404, body: '' }));
+    await context.route('https://d2uqarpmf42qy0.cloudfront.net/**', (route) => {
+      const u = route.request().url();
+      const json = (/** @type {any} */ body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+      // 本物と同じく CORS のヘッダは付けない(ページからは読めない=バックグラウンドが読む)
+      if (u === `${RES}/index.json`) return json({ resources: [{ id: 376, file: '/m/m.json' }, { id: 12, file: '/n/n.json' }] });
+      if (u === `${RES}/m/m.json`) return json({ type: 1, preview: '/m/thumb.png' });
+      if (u === `${RES}/n/n.json`) return json({ type: 1 });
+      return route.fulfill({ status: 404, body: '' });
+    });
+    await context.route('https://mixch.tv/**', async (route) => {
+      const u = new URL(route.request().url());
+      const json = (/** @type {any} */ body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+      if (u.pathname === `/api-web/users/${A}/live`) return json(live ? LIVE : { broadcasterInfo: { ...LIVE.broadcasterInfo, live_status: 0 }, liveInfo: null });
+      if (u.pathname === `/api-web/lives/${A}/messages`) return json(MESSAGES);
+      if (u.pathname === '/items/available' || u.pathname === '/api-web/items/available') return u.searchParams.get('live_session_id') === String(SESSION) ? json(ITEMS) : route.fulfill({ status: 400, body: '' });
+      if (u.pathname === `/api-web/users/${A}/fans/ranking/monthly`) return json({ month: 11, superfans: [{ id: 15, name: 'おおもの', score: 90000, profile_image_url: ICON }, { id: 13, name: 'ギフトさん', score: 500 }] });
+      if (u.pathname === '/api-web/login-status') return route.fulfill({ status: 200, contentType: 'application/json', body: signedIn ? JSON.stringify({ user_id: 500 }) : 'null' });
+      if (u.pathname.startsWith('/api-web/') || u.pathname.startsWith('/items/')) return route.fulfill({ status: 404, body: '' });
+      return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: PAGE_HTML });
+    });
+
+    const sw = await extWorker(context);
+    const page = await context.newPage();
+    await page.goto(`https://mixch.tv/u/${A}/live`);
+
+    // 記録: 開いた時点の分とソケットの同じコメントは1件。入室・状態は記録しない。ギフトは price × 個数(一覧に無ければ item_price)
+    await expect.poll(() => readRows(sw), { timeout: 30_000 }).toEqual(WANT_ROWS);
+    expect(/** @type {any} */ (sock).paths).toContain(`/torte/room/${A}`);
+
+    await expect
+      .poll(async () => {
+        const d = (await sw.evaluate(async () => chrome.storage.local.get('yt_diag_mx_chat'))).yt_diag_mx_chat || {};
+        return { wsState: d.wsState, giftCoin: d.giftCoin, itemList: d.itemList, itemsVia: d.itemsVia, boardRows: d.boardRows, k10: d.kinds?.['10'], giftImages: d.giftImages, tab: /^[a-z0-9]{4,}$/.test(String(d.tab || '')) };
+      }, { timeout: 15_000 })
+      .toEqual({ wsState: 'open', giftCoin: 3450, itemList: 2, itemsVia: 'root', boardRows: 2, k10: 1, giftImages: 1, tab: true });
+
+    // ギフトの絵: 資源の preview が分かったギフト(item 501)だけ絵つき。preview の無いもの・一覧に無いものは絵なし
+    const giftImages = await sw.evaluate(
+      (/** @type {string} */ key) =>
+        new Promise((resolve) => {
+          const req = indexedDB.open('yt_kirameki_db');
+          req.onsuccess = () => {
+            const all = req.result.transaction('comments').objectStore('comments').index('by_videoId').getAll(IDBKeyRange.only(key));
+            all.onsuccess = () => resolve(all.result.filter((/** @type {any} */ r) => r.kind === 'superchat').map((/** @type {any} */ r) => `${r.name}:${r.giftImageUrl || '-'}`).sort());
+          };
+        }),
+      KEY,
+    );
+    expect(giftImages).toEqual([`ギフトさん:${RES}/m/thumb.png`, 'ふしぎ:-', 'おおもの:-', `匿名:${RES}/m/thumb.png`].sort());
+
+    // 公式の今月のファンランキング(score つき)が YouTube のトップファンと同じ置き場に入る
+    const board = await sw.evaluate(async (key) => (await chrome.storage.local.get(`yt_leaderboard_${key}`))[`yt_leaderboard_${key}`], KEY);
+    expect(board.rows.slice(0, 2)).toEqual([
+      { rank: 1, name: 'おおもの', xp: 90000, iconUrl: ICON },
+      { rank: 2, name: 'ギフトさん', xp: 500, iconUrl: '' },
+    ]);
+
+    // 配信のまとめ(題・配信者・開始時刻)
+    const sum = await readStreamSummary(sw, KEY);
+    // 0.1.1948: 配信ページが「最後に見た配信」を自分で記録する(pfLastStreamUrl.js・SPEC §4-C1)。キーはこのチャンネルのもの
+    await expect
+      .poll(async () => String((await sw.evaluate(async () => (await chrome.storage.local.get('yt_last_stream_url')).yt_last_stream_url))?.key || ''), { timeout: 10_000 })
+      .toContain(KEY.slice(0, KEY.lastIndexOf('.') + 1));
+    expect(sum).toMatchObject({ title: 'ざつだん配信', broadcasterName: 'はいしんしゃ', broadcasterHandle: String(A) });
+    expect(Number(sum.startedAt)).toBe(T0 * 1000);
+
+    // 送信: 入力欄に書いて「送信する」。未ログイン(/api-web/login-status が null)なら打たずに理由を返す
+    const ext = await context.newPage();
+    await ext.goto(`${sw.url().replace(/\/[^/]*$/, '')}/yt-sidepanel.html`);
+    const res = await ext.evaluate((key) => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: key, text: 'こんにちは ミクチャ' }), KEY);
+    expect(res).toMatchObject({ ok: true });
+    expect(await page.evaluate(() => /** @type {any} */ (window).__sent)).toEqual(['こんにちは ミクチャ']);
+    signedIn = false;
+    const res2 = await ext.evaluate((key) => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: key, text: 'みえないはず' }), KEY);
+    expect(res2).toMatchObject({ ok: false, reason: 'not-signed-in' });
+    signedIn = true;
+
+    // ニコ生版の画面にミクチャのコメント・配信・ギフトが出る・言葉はミクチャの言葉
+    await page.bringToFront();
+    await ext.reload();
+    await page.bringToFront();
+    const bodyText = () => ext.evaluate(() => document.body.innerText);
+    for (const want of ['ファンA', 'はいしんしゃ', 'おおもの']) {
+      await expect.poll(bodyText, { timeout: 30_000 }).toContain(want);
+    }
+    const text = await bodyText();
+    expect(text).not.toMatch(/mx:\d|mx\.\d|スパチャ|スーパーチャット|トップファン|ギフトサブ/);
+
+    // ミクチャ特有: レベル・ファン・スーパーファン・ライバーランク・イベント順位を、値のまま
+    const chip = (/** @type {string} */ k) => ext.evaluate((key) => {
+      const el = document.querySelector(`[data-nl-metric="${key}"]`);
+      return el ? `${el.textContent}|${el.getAttribute('title') || ''}` : '';
+    }, k);
+    await expect.poll(() => chip('level'), { timeout: 45_000 }).toContain('Lv27');
+    expect(await chip('fans')).toContain('123,456人');
+    expect(await chip('superfans')).toContain('ガチファン');
+    expect(await chip('superfans')).toContain('321人');
+    expect(await chip('liverRank')).toContain('45,678');
+    expect(await chip('liverRank')).toContain('12%');
+    expect(await chip('eventRank')).toContain('7位');
+    expect(await chip('liverRank')).toContain('ライバーランクpt');
+    expect(await chip('eventPoint')).toBe('');
+    expect(await chip('estimatedViewerSpend')).toContain('推定（視聴者の購入額）約¥4,140');
+    // v0.1.2207: 推定が先頭、続けてコイン(記録)・ギフト件数。公式の数(レベル等)はその後ろ
+    expect(await ext.evaluate(() => document.querySelector('[data-nl-metric]')?.getAttribute('data-nl-metric') || '')).toBe('estimatedViewerSpend');
+    expect(await chip('nativeTotal')).toMatch(/コイン（記録）3,450コイン/);
+    expect(await chip('paidGifts')).toMatch(/ギフト\d+件/);
+    expect(await bodyText()).not.toMatch(/推定同時接続|広告pt|来場者数/);
+    await ext.locator('[data-nl-metric="level"]').locator('xpath=..').screenshot({ path: 'test-results/mixch-official-chips.png' });
+
+    // コメビュ: ギフトはカードだけ(「ギフト」だけの行とカードの2行にしない・2026-11-08 PC 実測)
+    const cv = await context.newPage();
+    await cv.goto(`${sw.url().replace(/\/[^/]*$/, '')}/yt-comeview.html`);
+    const cvCount = () =>
+      cv.evaluate(() => ({
+        rows: [...document.querySelectorAll('.nl-tl-row')].filter((e) => /おおもの/.test(e.textContent || '')).length,
+        cards: [...document.querySelectorAll('.nl-tl-gift')].filter((e) => /おおもの/.test(e.textContent || '')).length,
+        comment: [...document.querySelectorAll('.nl-tl-row')].some((e) => /ファンA/.test(e.textContent || '')),
+      }));
+    await expect.poll(cvCount, { timeout: 30_000 }).toEqual({ rows: 0, cards: 1, comment: true });
+    await cv.close();
+    await page.bringToFront();
+
+    // 未ログインだとミクチャは約5分でページを読み直さずに /login へ移す(2026-11-08 PC 実測)。
+    //   0.1.2094〜: 記録中の配信は止めずに続ける(ソケットは追憶自身のもの・ログインなしで読める)
+    await page.evaluate(() => history.pushState(null, '', '/login'));
+    const mxDiag = async () => (await sw.evaluate(async () => chrome.storage.local.get('yt_diag_mx_chat'))).yt_diag_mx_chat || {};
+    await expect.poll(async () => (await mxDiag()).loginPageKept, { timeout: 15_000 }).toBe(1);
+    /** @type {any} */ (sock).broadcast({ kind: 0, message_id: 'm-c-after-login', user_id: 18, name: 'ファンD', body: 'ログイン画面のあと', created: T0 + 400 });
+    await expect.poll(async () => (await readRows(sw)).includes('text:mx:18:ファンD:ログイン画面のあと:0::-'), { timeout: 15_000 }).toBe(true);
+    await page.waitForTimeout(3000);
+    expect(await mxDiag()).toMatchObject({ streamKey: KEY, stopReason: '', wsState: 'open', live: true, loginPageKept: 1 });
+    // ログインして配信ページへ戻ると、同じ配信の記録がそのまま続く(ソケットをつなぎ直さない)
+    const connectsBefore = (await mxDiag()).wsConnects;
+    await page.evaluate((a) => history.pushState(null, '', `/u/${a}/live`), A);
+    await page.waitForTimeout(3000);
+    expect(await mxDiag()).toMatchObject({ streamKey: KEY, stopReason: '', wsConnects: connectsBefore });
+    // ログイン画面以外へ移ったら、これまでどおり止める
+    await page.evaluate(() => history.pushState(null, '', '/'));
+    await expect.poll(async () => (await mxDiag()).wsState, { timeout: 15_000 }).not.toBe('open');
+    /** @type {any} */ (sock).broadcast({ kind: 0, message_id: 'm-c-after-leave', user_id: 19, name: 'ファンE', body: '別のページのあと', created: T0 + 500 });
+    await page.waitForTimeout(3000);
+    expect((await readRows(sw)).some((r) => r.includes('ファンE'))).toBe(false);
+    // 開き直すと記録が戻る
+    //   (前のページの計器にも streamKey が残っているので、新しいページの印に替わってソケットが開くまで待つ)
+    const oldTab = (await mxDiag()).tab;
+    await page.goto(`https://mixch.tv/u/${A}/live`);
+    await expect
+      .poll(async () => { const d = await mxDiag(); return `${d.tab !== oldTab}|${d.streamKey}|${d.stopReason}|${d.wsState}`; }, { timeout: 30_000 })
+      .toBe(`true|${KEY}||open`);
+
+    // 配信が終わったら(配信の情報が消えたら)終わった時刻を送る
+    live = false;
+    await expect
+      .poll(async () => Number((await readStreamSummary(sw, KEY))?.endedAt || 0), { timeout: 45_000 })
+      .toBeGreaterThan(0);
+    await captureSupportEvidence(ext, 'mixch');
   });
-  await context.route('https://mixch.tv/**', async (route) => {
-    const u = new URL(route.request().url());
-    const json = (/** @type {any} */ body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
-    if (u.pathname === `/api-web/users/${A}/live`) return json(live ? LIVE : { broadcasterInfo: { ...LIVE.broadcasterInfo, live_status: 0 }, liveInfo: null });
-    if (u.pathname === `/api-web/lives/${A}/messages`) return json(MESSAGES);
-    if (u.pathname === '/items/available' || u.pathname === '/api-web/items/available') return u.searchParams.get('live_session_id') === String(SESSION) ? json(ITEMS) : route.fulfill({ status: 400, body: '' });
-    if (u.pathname === `/api-web/users/${A}/fans/ranking/monthly`) return json({ month: 11, superfans: [{ id: 15, name: 'おおもの', score: 90000, profile_image_url: ICON }, { id: 13, name: 'ギフトさん', score: 500 }] });
-    if (u.pathname === '/api-web/login-status') return route.fulfill({ status: 200, contentType: 'application/json', body: signedIn ? JSON.stringify({ user_id: 500 }) : 'null' });
-    if (u.pathname.startsWith('/api-web/') || u.pathname.startsWith('/items/')) return route.fulfill({ status: 404, body: '' });
-    return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: PAGE_HTML });
-  });
-
-  const sw = await extWorker(context);
-  const page = await context.newPage();
-  await page.goto(`https://mixch.tv/u/${A}/live`);
-
-  // 記録: 開いた時点の分とソケットの同じコメントは1件。入室・状態は記録しない。ギフトは price × 個数(一覧に無ければ item_price)
-  await expect.poll(() => readRows(sw), { timeout: 30_000 }).toEqual(WANT_ROWS);
-  expect(/** @type {any} */ (sock).paths).toContain(`/torte/room/${A}`);
-
-  await expect
-    .poll(async () => {
-      const d = (await sw.evaluate(async () => chrome.storage.local.get('yt_diag_mx_chat'))).yt_diag_mx_chat || {};
-      return { wsState: d.wsState, giftCoin: d.giftCoin, itemList: d.itemList, itemsVia: d.itemsVia, boardRows: d.boardRows, k10: d.kinds?.['10'], giftImages: d.giftImages, tab: /^[a-z0-9]{4,}$/.test(String(d.tab || '')) };
-    }, { timeout: 15_000 })
-    .toEqual({ wsState: 'open', giftCoin: 3450, itemList: 2, itemsVia: 'root', boardRows: 2, k10: 1, giftImages: 1, tab: true });
-
-  // ギフトの絵: 資源の preview が分かったギフト(item 501)だけ絵つき。preview の無いもの・一覧に無いものは絵なし
-  const giftImages = await sw.evaluate(
-    (/** @type {string} */ key) =>
-      new Promise((resolve) => {
-        const req = indexedDB.open('yt_kirameki_db');
-        req.onsuccess = () => {
-          const all = req.result.transaction('comments').objectStore('comments').index('by_videoId').getAll(IDBKeyRange.only(key));
-          all.onsuccess = () => resolve(all.result.filter((/** @type {any} */ r) => r.kind === 'superchat').map((/** @type {any} */ r) => `${r.name}:${r.giftImageUrl || '-'}`).sort());
-        };
-      }),
-    KEY,
-  );
-  expect(giftImages).toEqual([`ギフトさん:${RES}/m/thumb.png`, 'ふしぎ:-', 'おおもの:-', `匿名:${RES}/m/thumb.png`].sort());
-
-  // 公式の今月のファンランキング(score つき)が YouTube のトップファンと同じ置き場に入る
-  const board = await sw.evaluate(async (key) => (await chrome.storage.local.get(`yt_leaderboard_${key}`))[`yt_leaderboard_${key}`], KEY);
-  expect(board.rows.slice(0, 2)).toEqual([
-    { rank: 1, name: 'おおもの', xp: 90000, iconUrl: ICON },
-    { rank: 2, name: 'ギフトさん', xp: 500, iconUrl: '' },
-  ]);
-
-  // 配信のまとめ(題・配信者・開始時刻)
-  const sum = await readStreamSummary(sw, KEY);
-  // 0.1.1948: 配信ページが「最後に見た配信」を自分で記録する(pfLastStreamUrl.js・SPEC §4-C1)。キーはこのチャンネルのもの
-  await expect
-    .poll(async () => String((await sw.evaluate(async () => (await chrome.storage.local.get('yt_last_stream_url')).yt_last_stream_url))?.key || ''), { timeout: 10_000 })
-    .toContain(KEY.slice(0, KEY.lastIndexOf('.') + 1));
-  expect(sum).toMatchObject({ title: 'ざつだん配信', broadcasterName: 'はいしんしゃ', broadcasterHandle: String(A) });
-  expect(Number(sum.startedAt)).toBe(T0 * 1000);
-
-  // 送信: 入力欄に書いて「送信する」。未ログイン(/api-web/login-status が null)なら打たずに理由を返す
-  const ext = await context.newPage();
-  await ext.goto(`${sw.url().replace(/\/[^/]*$/, '')}/yt-sidepanel.html`);
-  const res = await ext.evaluate((key) => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: key, text: 'こんにちは ミクチャ' }), KEY);
-  expect(res).toMatchObject({ ok: true });
-  expect(await page.evaluate(() => /** @type {any} */ (window).__sent)).toEqual(['こんにちは ミクチャ']);
-  signedIn = false;
-  const res2 = await ext.evaluate((key) => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: key, text: 'みえないはず' }), KEY);
-  expect(res2).toMatchObject({ ok: false, reason: 'not-signed-in' });
-  signedIn = true;
-
-  // ニコ生版の画面にミクチャのコメント・配信・ギフトが出る・言葉はミクチャの言葉
-  await page.bringToFront();
-  await ext.reload();
-  await page.bringToFront();
-  const bodyText = () => ext.evaluate(() => document.body.innerText);
-  for (const want of ['ファンA', 'はいしんしゃ', 'おおもの']) {
-    await expect.poll(bodyText, { timeout: 30_000 }).toContain(want);
-  }
-  const text = await bodyText();
-  expect(text).not.toMatch(/mx:\d|mx\.\d|スパチャ|スーパーチャット|トップファン|ギフトサブ/);
-
-  // ミクチャ特有: レベル・ファン・スーパーファン・ライバーランク・イベント順位を、値のまま
-  const chip = (/** @type {string} */ k) => ext.evaluate((key) => {
-    const el = document.querySelector(`[data-nl-metric="${key}"]`);
-    return el ? `${el.textContent}|${el.getAttribute('title') || ''}` : '';
-  }, k);
-  await expect.poll(() => chip('level'), { timeout: 45_000 }).toContain('Lv27');
-  expect(await chip('fans')).toContain('123,456人');
-  expect(await chip('superfans')).toContain('ガチファン');
-  expect(await chip('superfans')).toContain('321人');
-  expect(await chip('liverRank')).toContain('45,678');
-  expect(await chip('liverRank')).toContain('12%');
-  expect(await chip('eventRank')).toContain('7位');
-  expect(await chip('liverRank')).toContain('ライバーランクpt');
-  expect(await chip('eventPoint')).toBe('');
-  expect(await chip('estimatedViewerSpend')).toContain('推定（視聴者の購入額）約¥4,140');
-  // v0.1.2207: 推定が先頭、続けてコイン(記録)・ギフト件数。公式の数(レベル等)はその後ろ
-  expect(await ext.evaluate(() => document.querySelector('[data-nl-metric]')?.getAttribute('data-nl-metric') || '')).toBe('estimatedViewerSpend');
-  expect(await chip('nativeTotal')).toMatch(/コイン（記録）3,450コイン/);
-  expect(await chip('paidGifts')).toMatch(/ギフト\d+件/);
-  expect(await bodyText()).not.toMatch(/推定同時接続|広告pt|来場者数/);
-  await ext.locator('[data-nl-metric="level"]').locator('xpath=..').screenshot({ path: 'test-results/mixch-official-chips.png' });
-
-  // コメビュ: ギフトはカードだけ(「ギフト」だけの行とカードの2行にしない・2026-11-08 PC 実測)
-  const cv = await context.newPage();
-  await cv.goto(`${sw.url().replace(/\/[^/]*$/, '')}/yt-comeview.html`);
-  const cvCount = () =>
-    cv.evaluate(() => ({
-      rows: [...document.querySelectorAll('.nl-tl-row')].filter((e) => /おおもの/.test(e.textContent || '')).length,
-      cards: [...document.querySelectorAll('.nl-tl-gift')].filter((e) => /おおもの/.test(e.textContent || '')).length,
-      comment: [...document.querySelectorAll('.nl-tl-row')].some((e) => /ファンA/.test(e.textContent || '')),
-    }));
-  await expect.poll(cvCount, { timeout: 30_000 }).toEqual({ rows: 0, cards: 1, comment: true });
-  await cv.close();
-  await page.bringToFront();
-
-  // 未ログインだとミクチャは約5分でページを読み直さずに /login へ移す(2026-11-08 PC 実測)。
-  //   0.1.2094〜: 記録中の配信は止めずに続ける(ソケットは追憶自身のもの・ログインなしで読める)
-  await page.evaluate(() => history.pushState(null, '', '/login'));
-  const mxDiag = async () => (await sw.evaluate(async () => chrome.storage.local.get('yt_diag_mx_chat'))).yt_diag_mx_chat || {};
-  await expect.poll(async () => (await mxDiag()).loginPageKept, { timeout: 15_000 }).toBe(1);
-  /** @type {any} */ (sock).broadcast({ kind: 0, message_id: 'm-c-after-login', user_id: 18, name: 'ファンD', body: 'ログイン画面のあと', created: T0 + 400 });
-  await expect.poll(async () => (await readRows(sw)).includes('text:mx:18:ファンD:ログイン画面のあと:0::-'), { timeout: 15_000 }).toBe(true);
-  await page.waitForTimeout(3000);
-  expect(await mxDiag()).toMatchObject({ streamKey: KEY, stopReason: '', wsState: 'open', live: true, loginPageKept: 1 });
-  // ログインして配信ページへ戻ると、同じ配信の記録がそのまま続く(ソケットをつなぎ直さない)
-  const connectsBefore = (await mxDiag()).wsConnects;
-  await page.evaluate((a) => history.pushState(null, '', `/u/${a}/live`), A);
-  await page.waitForTimeout(3000);
-  expect(await mxDiag()).toMatchObject({ streamKey: KEY, stopReason: '', wsConnects: connectsBefore });
-  // ログイン画面以外へ移ったら、これまでどおり止める
-  await page.evaluate(() => history.pushState(null, '', '/'));
-  await expect.poll(async () => (await mxDiag()).wsState, { timeout: 15_000 }).not.toBe('open');
-  /** @type {any} */ (sock).broadcast({ kind: 0, message_id: 'm-c-after-leave', user_id: 19, name: 'ファンE', body: '別のページのあと', created: T0 + 500 });
-  await page.waitForTimeout(3000);
-  expect((await readRows(sw)).some((r) => r.includes('ファンE'))).toBe(false);
-  // 開き直すと記録が戻る
-  //   (前のページの計器にも streamKey が残っているので、新しいページの印に替わってソケットが開くまで待つ)
-  const oldTab = (await mxDiag()).tab;
-  await page.goto(`https://mixch.tv/u/${A}/live`);
-  await expect
-    .poll(async () => { const d = await mxDiag(); return `${d.tab !== oldTab}|${d.streamKey}|${d.stopReason}|${d.wsState}`; }, { timeout: 30_000 })
-    .toBe(`true|${KEY}||open`);
-
-  // 配信が終わったら(配信の情報が消えたら)終わった時刻を送る
-  live = false;
-  await expect
-    .poll(async () => Number((await readStreamSummary(sw, KEY))?.endedAt || 0), { timeout: 45_000 })
-    .toBeGreaterThan(0);
-  await captureSupportEvidence(ext, 'mixch');
 });
