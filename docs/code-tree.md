@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1485 件
+## ⚠️ 役割コメントが無いソース 18 / 1486 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1234,7 +1234,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3102)
+- 📁 **src/** (3106)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1271,7 +1271,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (151)
+  - 📁 **extension/** (152)
     - 📁 **popup/** (25)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1408,6 +1408,7 @@
     - `venueVideoGrid.js` — 会場モードの「動画のページ」だけに出す、席+吹き出し(DOM の配線)。
     - `venueVideoGrid.review2271.test.js`
     - `venueVideoGrid.review2275.test.js`
+    - `venueVideoTopicBar2365.test.js`
     - `videoBoardSafety2263.test.js`
     - `viewerBehaviorBoardPaint.js` — 視聴者の行動ボードを、既にある storage の変化だけを見て塗る。
     - `viewerBehaviorLiveGate.test.js`
@@ -1608,7 +1609,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2753)
+  - 📁 **lib/** (2756)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1802,7 +1803,7 @@
       - `tcParse.test.js`
       - `tcVodCommentWalk.js` — ツイキャス録画ページで、ページ自身が出すコメント一覧を最後までたどる(v0.1.2331)。
       - `tcVodCommentWalk.test.js`
-    - 📁 **twitch/** (11)
+    - 📁 **twitch/** (13)
       - `twGql.js` — twitch.tv の画面自身が使っている GQL の応答を「形から検証して」読む(純関数)
       - `twGql.test.js`
       - `twHermes.js` — twitch.tv のページ自身が使う通知の口(Hermes)の1通を読む(純関数)
@@ -1814,7 +1815,9 @@
       - `twStreamKey.js` — Twitch の「配信キー」(YouTube 版の videoId の位置に入る文字列)の作り方と読み方(純関数)
       - `twUsersIconLookup.js` — Twitch の公開顔画像の取得（ライブと録画で同じ安全な口）。
       - `twUsersIconLookup.test.js`
-    - 📁 **videoWatch/** (60)
+      - `twVodCommentSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
+      - `twVodCommentSeed2365.test.js`
+    - 📁 **videoWatch/** (61)
       - 📁 **fixtures/** (2)
         - `twitcasting-movie-843232645-comment-items.slim.html`
         - `twitch-vod-2940252213-replay-chat.slim.html`
@@ -1831,6 +1834,7 @@
       - `tcVodReport2291.test.js`
       - `twVodLiveIcons.js` — v0.1.2253: Twitch の録画チャットには顔の画像が無い(実測 DOM)。ライブの Twitch でこの PC が覚えた顔
       - `twVodLiveIcons2253.test.js`
+      - `twVodSeedMerge2365.test.js`
       - `venueButtonAllPlatforms2322.test.js`
       - `venueVideoPages2263.test.js`
       - `videoBoardArchiveHydrate.js` — 会場(視聴ページの中・別窓)の動画の席を、横の欄と同じ記録の箱から戻す。

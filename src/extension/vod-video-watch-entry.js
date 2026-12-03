@@ -3,6 +3,7 @@
  * ライブ配信の記録エンジンは載せない。新しい Observer・タイマーは使わない。
  * 会場モードは隠し、同時視聴は出さない。コメントはページに既にある DOM だけを読む。
  * v0.1.2331: ツイキャス録画は公式のコメント欄が数件しか描かないので、ページ自身の一覧(userajax c=list)を tcVodCommentWalk.js が最後まで読み足す。
+ * v0.1.2366: ふわっちの配信履歴は開いた直後にコメントを 1 回だけ公開の API から読む(wwArchiveSeed.js)。
  * v0.1.2365: Twitch 録画は開いた直後にコメントの最初の 1 ページを 1 回だけ読む(twVodCommentSeed.js・再生チャットを待たない)。
  * v0.1.2302: Twitch 録画で未キャッシュの顔だけ、ライブと同じ公開の顔取得（twUsersIconLookup.js）を
  *   既存の走査に乗せる。入口自身に fetch / タイマー / Observer は書かない。
@@ -15,6 +16,7 @@ import { videoIdentityFromUrl } from '../lib/videoWatch/videoIdentity.js';
 import { vodLiveIconsKeyForPlatform, fillVodAvatarsFromLiveIcons } from '../lib/videoWatch/twVodLiveIcons.js';
 import { createTwVodIconLookup, TW_LIVE_ICONS_KEY, postTwGql } from '../lib/twitch/twUsersIconLookup.js';
 import { createTwVodCommentSeed } from '../lib/twitch/twVodCommentSeed.js';
+import { createWwArchiveCommentSeed } from '../lib/whowatch/wwArchiveSeed.js';
 import { videoCommentRowsForStore } from '../lib/videoWatch/videoCommentRows.js';
 import { videoRecordedCommentId } from '../lib/videoWatch/videoRecordedCard.js';
 import { createTcVodCommentWalk } from '../lib/twitcasting/tcVodCommentWalk.js';
@@ -81,6 +83,14 @@ const twVodSeed = createTwVodCommentSeed({
   onLoaded: () => { if (isVodVideoWatchUrl(String(location.href || ''))) refresh(); },
 });
 
+/**
+ * v0.1.2366: ふわっちの配信履歴(/archives/<番号>)のコメント。ライブと同じ公開の API を、録画 1 本につき 1 回だけ読む。
+ *   ページから直接読む(ライブの入口と同じ・資格情報なし)。タイマー・Observer は使わない。
+ */
+const wwArchiveSeed = createWwArchiveCommentSeed({
+  onLoaded: () => { if (isVodVideoWatchUrl(String(location.href || ''))) refresh(); },
+});
+
 /** URL の ?t=1h2m3s(再生位置) を秒に。無ければ 0 @param {string} href */
 function twitchVodStartSec(href) {
   try {
@@ -114,7 +124,9 @@ function refresh() {
   if (isTcMovie) void tcVodWalk.ensure(page.ownerId, page.videoId); // 1録画につき1回だけ・同じ口をゆっくり
   const isTwVod = page.platform === 'twitch';
   if (isTwVod) void twVodSeed.ensure(page.videoId, twitchVodStartSec(href)); // 1録画につき1回(失敗のあと1回だけ読み直す)
-  const read = readVodWatchDom(document, page, isTcMovie ? { tcRows: tcVodWalk.rows(page.ownerId, page.videoId) } : isTwVod ? { twSeedRows: twVodSeed.rows(page.videoId) } : undefined);
+  const isWwArchive = page.platform === 'whowatch';
+  if (isWwArchive) void wwArchiveSeed.ensure(page.videoId); // 1録画につき1回(失敗のあと1回だけ読み直す)
+  const read = readVodWatchDom(document, page, isTcMovie ? { tcRows: tcVodWalk.rows(page.ownerId, page.videoId) } : isTwVod ? { twSeedRows: twVodSeed.rows(page.videoId) } : isWwArchive ? { wwSeedRows: wwArchiveSeed.rows(page.videoId) } : undefined);
   const tw = fillVodAvatarsFromLiveIcons(page.platform, read.authors, liveIcons);
   if (tw) read.authors = tw.authors;
   // キャッシュを読んだあと、未取得の login だけを既存の走査に乗せて一度まとめて取る（新しいタイマーは無い）

@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2343',
+    date: '2026-12-03',
+    summary: 'URL判定や統計表示など6件の不具合を修正しました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '公式ホスト判定の厳密化や、統計時刻の未取得表示（「—」）、異常値入力時の計算保護など6件の不具合を修正しました。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2342',
     date: '2026-12-03',
     summary: 'ギフトやスパチャの自動文には感情の色を付けないように調整',

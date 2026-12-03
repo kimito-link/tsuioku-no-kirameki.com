@@ -132,7 +132,7 @@
   - `src/lib/monotonicCommentCount.js`
 - **storage キー定義** — chrome.storage のキー名の正本(nls_comments_<lv> 等)
   - `src/lib/storageKeys.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 85</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 86</summary>
 
 - `extension-youtube/sidepanel.js` — ニコ生版 popup-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/src/pfEmoteStore.js` — Twitch/Kick の視聴ページ(content)で見た絵文字の「名前 → 画像」を storage に覚える。
@@ -204,6 +204,7 @@
 - `src/lib/storyDetailRelatedEntries.js` — ストーリー詳細／プレビュー脇の「同一ユーザーの直近」リスト用。
 - `src/lib/storyDiagMonotonic.js` — 診断カウンタchurn(内訳・用語の顔一覧が増減して見える)の根治。
 - `src/lib/supportVisualExpanded.js` — 応援ビジュアル（アイコン列・グリッド・診断）の開閉を storage に保存するときの正規化。
+- `src/lib/twitch/twVodCommentSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
 - `src/lib/userCommentProfileMerge.js` — 横の欄(popup)の描き直しごとに、記録の行から名前・顔の控えを学び、行を補い、控えを刈る1回分。
 - `src/lib/userProfileLinkHtml.js` — 応援コメントの各種 HTML 出力（マーケティング HTML・HTML 保存レポート等）で、
 - `src/lib/userRooms.js` — 保存済みコメントを「ユーザー＝ルーム」に集計（純関数）
@@ -1755,13 +1756,13 @@
 ### 💾 記録件数 (1版)
 - `v0.1.2359` 2026-12-03 — 動画の会場が開いてすぐ並び、最後まで増えるように
 
-### 📥 コメント取得 (4版)
+### 📥 コメント取得 (3版)
 - `v0.1.2353` 2026-12-03 — 紹介ページの本文を更新しました
 - `v0.1.2351` 2026-12-03 — マーケ分析レポートの割合と記録時刻の計算を改善しました
 - `v0.1.2350` 2026-12-03 — TikTok LIVE で配信情報やコメントが取れない不具合を修正
-- `v0.1.2343` 2026-12-03 — URL判定や統計表示など6件の不具合を修正しました
 
-### 🏟 会場・席 (6版)
+### 🏟 会場・席 (7版)
+- `v0.1.2366` 2026-12-04 — ふわっちの配信履歴でも、会場にコメントした人が並ぶように
 - `v0.1.2365` 2026-12-04 — Twitch の録画で会場にすぐ人が並び、動画の会場にも話題の1行バー
 - `v0.1.2363` 2026-12-03 — ライブ会場の気持ちの色分けと、口コミのような1行の空気バーを整えました
 - `v0.1.2359` 2026-12-03 — 動画の会場が開いてすぐ並び、最後まで増えるように

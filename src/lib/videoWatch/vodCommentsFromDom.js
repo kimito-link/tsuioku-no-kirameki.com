@@ -454,6 +454,29 @@ function twitchVodNormalizedFromDoc(doc) {
 }
 
 /**
+ * v0.1.2366: ふわっちの配信履歴を開いたときに読めたコメント(wwArchiveSeed.js・新しい順)を、人ごとの形にする。
+ *   本文は 1 件ずつ comments に載せる(会場の吹き出し・話題の 1 行バーが使う)。ふわっちのアイテム(ギフト)は個数で数える。
+ * @param {readonly Record<string, any>[] | undefined} seedRows
+ */
+function readWhowatchArchiveSeed(seedRows) {
+  if (!Array.isArray(seedRows) || !seedRows.length) return [];
+  const rows = seedRows.map((r, i) => ({
+    id: String(r.channelId || ''),
+    name: String(r.name || ''),
+    avatarUrl: String(r.iconUrl || ''),
+    postedAtMs: Number(r.postedAtMs) || 0,
+    commentId: String(r.id || ''),
+    seq: seedRows.length - i, // 新しい順で届くので、後ろほど古い
+    text: String(r.text || ''),
+    hasGift: r.kind === 'superchat',
+    giftName: String(r.giftName || ''),
+    giftAmount: Number(r.amount) || 0,
+  }));
+  // mergeAuthors は DOM の並び(下ほど新しい)を前提にするので、古い順にして渡す
+  return mergeAuthors(rows.reverse());
+}
+
+/**
  * 再生位置の秒を、Twitch の再生チャットの行の頭と同じ書き方(0:37・1:02:03)にする。
  * @param {number} sec
  */
@@ -785,7 +808,7 @@ function readTiktokUnverified(doc) {
 /**
  * @param {Document | null | undefined} doc
  * @param {{ platform?: string, ownerId?: string, videoId?: string }} page
- * @param {{ tcRows?: Record<string, any>[], twSeedRows?: { commentId?: string, login: string, displayName?: string, offsetSec: number, text: string }[] }} [extra] ツイキャス録画: ページ自身の一覧をたどって読めたコメント(新しいものが先頭)
+ * @param {{ tcRows?: Record<string, any>[], twSeedRows?: { commentId?: string, login: string, displayName?: string, offsetSec: number, text: string }[], wwSeedRows?: Record<string, any>[] }} [extra] ツイキャス録画: ページ自身の一覧をたどって読めたコメント(新しいものが先頭)
  *   twSeedRows: v0.1.2365 Twitch 録画を開いた直後に読めた最初の 1 ページ(twVodCommentSeed.js)
  * @returns {VodDomRead}
  */
@@ -808,7 +831,11 @@ export function readVodWatchDom(doc, page, extra) {
     const st = tiktokVideoStatsFromDoc(doc, String(page?.videoId || ''));
     if (Object.keys(st).length) facts = st;
     if (st.views != null && viewCount == null) viewCount = st.views;
-  } else if (platform === 'showroom' || platform === 'mixch' || platform === 'whowatch') {
+  } else if (platform === 'whowatch') {
+    // v0.1.2366: 配信履歴は、開いたときに公開の API で 1 回読んだコメント(wwArchiveSeed.js)から。ログイン不要
+    authors = readWhowatchArchiveSeed(extra?.wwSeedRows);
+    commentsVerified = authors.length > 0;
+  } else if (platform === 'showroom' || platform === 'mixch') {
     // 録画入口の受け皿。ライブ部品は動かさない。ページ上会場は出さない。既読の題・再生だけ。
     authors = [];
   } else if (platform === 'twitch') {

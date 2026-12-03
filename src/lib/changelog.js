@@ -22,6 +22,16 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2366',
+    date: '2026-12-04',
+    summary: 'ふわっちの配信履歴でも、会場にコメントした人が並ぶように',
+    platforms: Object.freeze(['whowatch']),
+    items: Object.freeze([
+      'ふわっちの配信履歴（過去の配信）を開いたとき、会場と横の欄が「0人・この動画のコメントは、まだ読めません」のままになっていたのを直しました。ライブのときと同じ公開の情報から、コメントした人と本文を読んで並べます。ログインは要りません。',
+      '読むのは配信履歴1本につき1回だけで、新しい見張りや定期的な読み直しは足していません。話題の1行バーも出ます。コメント本文は外へ送りません。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2365',
     date: '2026-12-04',
     summary: 'Twitch の録画で会場にすぐ人が並び、動画の会場にも話題の1行バー',
@@ -202,15 +212,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     platforms: Object.freeze(['all']),
     items: Object.freeze([
       '境界値や空の値、不正な入力、大きな値を使った自動テストを追加しました。',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2343',
-    date: '2026-12-03',
-    summary: 'URL判定や統計表示など6件の不具合を修正しました',
-    platforms: Object.freeze(['all']),
-    items: Object.freeze([
-      '公式ホスト判定の厳密化や、統計時刻の未取得表示（「—」）、異常値入力時の計算保護など6件の不具合を修正しました。',
     ]),
   }),
 ]);
