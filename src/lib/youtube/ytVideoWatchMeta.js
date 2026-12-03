@@ -12,6 +12,30 @@ import { countUnreadReplies, parseYtReplyCountLabel } from './ytReplyCount.js';
 import { parseCompactMetricCount } from '../videoWatch/videoOfficialMetricsExtras.js';
 
 const VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
+
+/** 画面のコメントを一度に読む件数。これを超える分は呼び出し側が手を返してから続きを読む。 */
+export const YT_DOM_SCAN_CHUNK = 80;
+
+/**
+ * @param {any} opts
+ * @param {number} next
+ * @param {boolean} done
+ */
+export function noteYtDomScanProgress(opts, next, done) {
+  const p = opts && opts.progress;
+  if (p && typeof p === 'object') {
+    p.next = next;
+    p.done = done;
+  }
+}
+
+/** @param {any} opts */
+export function ytDomScanWindow(opts) {
+  const start = Math.max(0, Math.floor(Number(opts?.start) || 0));
+  const raw = Number(opts?.budget);
+  const budget = Number.isFinite(raw) ? Math.max(1, Math.floor(raw)) : Infinity;
+  return { start, budget };
+}
 const UC_RE = /^UC[A-Za-z0-9_-]{22}$/;
 const MAX_NODES = 80_000;
 
@@ -880,17 +904,25 @@ function ytCommentRowIsOtherVideo(el, videoId) {
 
 /**
  * @param {any} root
- * @param {{ limit?: number, nowMs?: number, videoId?: string }} [opts]
+ * @param {{ limit?: number, nowMs?: number, videoId?: string, start?: number, budget?: number, progress?: { next?: number, done?: boolean }, into?: Map<string, any> }} [opts]
+ *   start/budget を渡すと、その範囲のスレッドだけ読む。into を渡すと、続きの回でも同じ人の件数を足す。
  */
 export function ytVideoCommentAuthorsFromDom(root, opts = {}) {
   const limit = Number.isFinite(Number(opts.limit)) ? Math.max(1, Math.floor(Number(opts.limit))) : 80;
-  if (!root || typeof root.querySelectorAll !== 'function') return [];
+  if (!root || typeof root.querySelectorAll !== 'function') {
+    noteYtDomScanProgress(opts, 0, true);
+    return [];
+  }
   // v0.1.2269: 1回の読み取りの全行で「いま」を1つにそろえる(行ごとに Date.now() を読むと、単位の境目をまたいだ行だけ時刻がずれる)
   const nowMs = Number.isFinite(Number(opts.nowMs)) && Number(opts.nowMs) > 0 ? Number(opts.nowMs) : Date.now();
   /** @type {Map<string, YtVideoCommentAuthor>} */
-  const byKey = new Map();
+  const byKey = opts.into instanceof Map ? opts.into : new Map();
   const threads = ytCommentHostElements(root);
-  for (let i = 0; i < threads.length; i += 1) {
+  const { start, budget } = ytDomScanWindow(opts);
+  let visited = 0;
+  for (let i = start; i < threads.length; i += 1) {
+    if (visited >= budget) break;
+    visited += 1;
     const el = threads[i];
     if (!el) continue;
     if (ytCommentRowIsOtherVideo(el, opts.videoId)) continue;
@@ -974,6 +1006,8 @@ export function ytVideoCommentAuthorsFromDom(root, opts = {}) {
     }
     if (byKey.size >= limit && !prev) break;
   }
+  const next = Math.min(threads.length, start + visited);
+  noteYtDomScanProgress(opts, next, next >= threads.length || byKey.size >= limit);
   const rows = [...byKey.values()];
   // v0.1.2273: 画面に出ている順(Map に入れた順)のまま。新しい順には並べない。
   return rows;
@@ -986,13 +1020,17 @@ export function ytVideoCommentAuthorsFromDom(root, opts = {}) {
  * 投稿者の印は .channel-owner か、ytd-author-comment-badge-renderer の creator 属性。
  * アーティストなどのバッジだけでは投稿者にしない。
  * @param {ParentNode | null | undefined} root
- * @param {{ nowMs?: number, limit?: number, videoId?: string }} [opts]
+ * @param {{ nowMs?: number, limit?: number, videoId?: string, start?: number, budget?: number, progress?: { next?: number, done?: boolean } }} [opts]
+ *   start/budget を渡すと、その範囲のスレッドだけ読む。progress.done が偽のあいだ、次の start から続きを読める。
  * @returns {{ commentId: string, parentId: string, channelId: string, name: string, handle: string, avatarUrl: string, isCreator: boolean, replyLevel: number, postedAtMs: number | null }[]}
  */
 export function ytVideoCommentsFromDom(root, opts = {}) {
   const limit = Number.isFinite(Number(opts.limit)) ? Math.max(1, Math.floor(Number(opts.limit))) : 200;
   const nowMs = Number.isFinite(Number(opts.nowMs)) ? Number(opts.nowMs) : Date.now();
-  if (!root || typeof root.querySelectorAll !== 'function') return [];
+  if (!root || typeof root.querySelectorAll !== 'function') {
+    noteYtDomScanProgress(opts, 0, true);
+    return [];
+  }
   /** @type {{ commentId: string, parentId: string, channelId: string, name: string, handle: string, avatarUrl: string, isCreator: boolean, replyLevel: number, postedAtMs: number | null }[]} */
   const out = [];
   const threads = ytCommentThreadRoots(root);
@@ -1003,7 +1041,11 @@ export function ytVideoCommentsFromDom(root, opts = {}) {
     const loose = ytCommentHostElements(root);
     for (let i = 0; i < loose.length; i += 1) hosts.push(loose[i]);
   }
-  for (let i = 0; i < hosts.length; i += 1) {
+  const { start, budget } = ytDomScanWindow(opts);
+  let visited = 0;
+  for (let i = start; i < hosts.length; i += 1) {
+    if (visited >= budget) break;
+    visited += 1;
     const th = hosts[i];
     const rawVms = th.querySelectorAll
       ? th.querySelectorAll('ytd-comment-view-model, ytd-comment-renderer, yt-comment-view-model')
@@ -1033,9 +1075,14 @@ export function ytVideoCommentsFromDom(root, opts = {}) {
       if (!inReplies && rec.commentId) topId = rec.commentId;
       if (inReplies && !rec.parentId && topId) rec.parentId = topId;
       out.push(rec);
-      if (out.length >= limit) return out;
+      if (out.length >= limit) {
+        noteYtDomScanProgress(opts, i + 1, true);
+        return out;
+      }
     }
   }
+  const next = Math.min(hosts.length, start + visited);
+  noteYtDomScanProgress(opts, next, next >= hosts.length);
   return out;
 }
 

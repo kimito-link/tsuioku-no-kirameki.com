@@ -3,7 +3,7 @@
  * 新しい通信・Observer・タイマーは使わない。折りたたまれて見えていない返信は含めない。
  */
 
-import { parseYtCommentPublishedAtMs, parentYtCommentId } from './ytVideoWatchMeta.js';
+import { noteYtDomScanProgress, parseYtCommentPublishedAtMs, parentYtCommentId, ytDomScanWindow } from './ytVideoWatchMeta.js';
 
 /**
  * @typedef {{
@@ -249,11 +249,15 @@ function rowVideoIdFromLinks(el) {
 
 /**
  * @param {ParentNode | null | undefined} root
- * @param {{ nowMs?: number, limit?: number, videoId?: string }} [opts]
+ * @param {{ nowMs?: number, limit?: number, videoId?: string, start?: number, budget?: number, progress?: { next?: number, done?: boolean } }} [opts]
+ *   start/budget を渡すと、その範囲のスレッドだけ読む。progress.done が偽のあいだ、次の start から続きを読める。
  * @returns {YtVideoCommentThreadRow[]}
  */
 export function readYtVideoCommentThreadSnapshot(root, opts = {}) {
-  if (!root) return [];
+  if (!root) {
+    noteYtDomScanProgress(opts, 0, true);
+    return [];
+  }
   const limit = Number.isFinite(Number(opts.limit)) ? Math.max(1, Math.floor(Number(opts.limit))) : 200;
   const nowMs = Number.isFinite(Number(opts.nowMs)) ? Number(opts.nowMs) : Date.now();
   const wantVideo = text(opts.videoId);
@@ -261,7 +265,12 @@ export function readYtVideoCommentThreadSnapshot(root, opts = {}) {
   /** @type {YtVideoCommentThreadRow[]} */
   const out = [];
   const hosts = threads.length ? threads : qa(root, 'ytd-comment-view-model, ytd-comment-renderer, yt-comment-view-model');
-  for (const th of hosts) {
+  const { start, budget } = ytDomScanWindow(opts);
+  let visited = 0;
+  for (let i = start; i < hosts.length; i += 1) {
+    if (visited >= budget) break;
+    visited += 1;
+    const th = hosts[i];
     const vms = qa(th, 'ytd-comment-view-model, ytd-comment-renderer, yt-comment-view-model');
     const list = vms.length ? vms : [th];
     let topId = '';
@@ -278,9 +287,14 @@ export function readYtVideoCommentThreadSnapshot(root, opts = {}) {
       if (!inReplies && rec.commentId) topId = rec.commentId;
       if (inReplies && !rec.parentId && topId) rec.parentId = topId;
       out.push(rec);
-      if (out.length >= limit) return out;
+      if (out.length >= limit) {
+        noteYtDomScanProgress(opts, i + 1, true);
+        return out;
+      }
     }
   }
+  const next = Math.min(hosts.length, start + visited);
+  noteYtDomScanProgress(opts, next, next >= hosts.length);
   return out;
 }
 

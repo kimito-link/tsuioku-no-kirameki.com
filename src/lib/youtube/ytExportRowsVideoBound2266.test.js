@@ -40,9 +40,21 @@ describe('マーケHTMLの読み取り: 行ごとに動画を確かめる', () =
     const d = docOf(html);
     expect(readYtVideoCommentThreadSnapshot(d, { videoId: B }).length).toBe(200);
     expect(readYtVideoCommentThreadSnapshot(d, { videoId: B, limit: 20000 }).length).toBe(230);
+    const progress = { next: 0, done: false };
+    const first = readYtVideoCommentThreadSnapshot(d, { videoId: B, limit: 20000, start: 0, budget: 80, progress });
+    expect(first).toHaveLength(80);
+    expect(progress).toEqual({ next: 80, done: false });
+    const second = readYtVideoCommentThreadSnapshot(d, { videoId: B, limit: 20000, start: progress.next, budget: 80, progress });
+    expect(second).toHaveLength(80);
+    expect(progress.next).toBe(160);
+    const rest = readYtVideoCommentThreadSnapshot(d, { videoId: B, limit: 20000, start: progress.next, budget: 80, progress });
+    expect(rest).toHaveLength(70);
+    expect(progress).toEqual({ next: 230, done: true });
   });
   it('配線: yt-page-boot は読む動画の id を渡す', () => {
     const src = readFileSync(`${process.cwd()}/src/extension/yt-page-boot.js`, 'utf8');
-    expect(src).toContain('readYtVideoCommentThreadSnapshot(document, { videoId: wantedVideoId, limit: YT_COMMENT_FEED_MAX })');
+    expect(src).toContain('videoId: wantedVideoId');
+    expect(src).toContain('budget: YT_DOM_SCAN_CHUNK');
+    expect(src).toContain('yieldToMainThread');
   });
 });

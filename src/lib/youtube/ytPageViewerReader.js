@@ -292,7 +292,7 @@ export function startYtPageViewerReader() {
           Promise.resolve(ret)
             .then((res) => {
               if (!res || typeof res.clone !== 'function' || !res.ok) return;
-              res.clone().json().then((/** @type {any} */ data) => commentFeed.onNextResponse(data)).catch(() => {});
+              res.clone().json().then((/** @type {any} */ data) => commentFeed.onNextResponse(data, url.includes('/youtubei/v1/browse') ? 'browse' : 'next')).catch(() => {});
             })
             .catch(() => {});
         }
@@ -327,7 +327,10 @@ export function startYtPageViewerReader() {
       if (commentFeed && isNextUrl(String(/** @type {any} */ (this).__nlUrl || ''))) {
         this.addEventListener('load', () => {
           try {
-            if (this.status === 200) commentFeed.onNextResponse(JSON.parse(String(this.responseText || '')));
+            if (this.status === 200) {
+              const reqUrl = String(/** @type {any} */ (this).__nlUrl || '');
+              commentFeed.onNextResponse(JSON.parse(String(this.responseText || '')), reqUrl.includes('/youtubei/v1/browse') ? 'browse' : 'next');
+            }
           } catch {
             /* 応答が JSON でなければ捨てる */
           }

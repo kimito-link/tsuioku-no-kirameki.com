@@ -179,22 +179,27 @@ function videoFeedRemaining(el) {
  * v0.1.2354: 横の欄の動画の会場を一番下まで送ったら、コメントの続きを 1 ページだけ頼む('all' は使わない)。
  *   結果は3つ。'started'(今頼んだ) / 'inflight'(読み込み中・頼まない) / 'done'(もう続きは無い) / 'failed'(失敗が確定)。
  *   YouTube: 「続きを読む」か、読み込み済みがページの件数より少ないときだけ more。読み込み中は inflight(終わりにしない)。
+ *   失敗の表示(読めません・混み合)を見ているだけは 'failed' で、ここでは送らない。待ちのあとや手動は opts.issue で新しい more を出す。
  *   ほかの動画(ニコ動・録画): 既存の「ページを読み直して」を1回。ページが持つ分は既に出ているので繰り返さない。
  * @param {Element} el
+ * @param {{ issue?: boolean }} [opts] issue=true のときだけ、失敗の表示が残っていても新しい more を送る
  * @returns {'started' | 'inflight' | 'failed' | 'done'}
  */
-export function askVideoCommentsMore(el) {
+export function askVideoCommentsMore(el, opts = {}) {
+  const issue = !!(opts && typeof opts === 'object' && opts.issue === true);
   const status = String(el.querySelector('.nlsb-feed-progress__status')?.textContent || '');
   // 読み込み中(ボタンが消えている)は「終わり」ではなく「途中」。頼まず、数えもしない
   if (el.querySelector('.nlsb-feed-progress[aria-busy="true"]') || status.includes('読み込み中')) return 'inflight';
   const yt = el.querySelector('[data-yt-feed], .nlsb-feed-progress');
   if (yt) {
-    if (/読めません|混み合/.test(status)) return 'failed';
+    const failed = /読めません|混み合/.test(status);
+    // 前の結果を見ているだけ(issue なし)は送らない。同じ失敗表示を読み直して回数だけ増やす、にはしない
+    if (failed && !issue) return 'failed';
     if (/もうありません|ここまでです/.test(status)) return 'done';
     const btn = el.querySelector('[data-yt-feed="more"][data-video-id]');
     const vid = String(btn?.getAttribute('data-video-id') || el.querySelector('[data-video-id]')?.getAttribute('data-video-id') || '');
     const remain = videoFeedRemaining(el);
-    if ((btn || remain) && /^[A-Za-z0-9_-]{11}$/.test(vid)) {
+    if ((btn || remain || (issue && failed)) && /^[A-Za-z0-9_-]{11}$/.test(vid)) {
       void sendYtCommentFeedSignal(typeof chrome !== 'undefined' ? chrome : null, vid, 'more');
       return 'started';
     }
@@ -236,7 +241,7 @@ export function paintViewerBehaviorBoardEl(opts = {}) {
       try {
         el.__nlsbBoard = opts.board;
         hydrateViewerBehaviorLiveLayout(el, opts.board, { document: doc });
-        hydrateNicoVideoVenueMore(el, { onReachEnd: () => askVideoCommentsMore(el), hasMoreFeed: () => hasMoreVideoComments(el) });
+        hydrateNicoVideoVenueMore(el, { onReachEnd: (intent) => askVideoCommentsMore(el, intent), hasMoreFeed: () => hasMoreVideoComments(el) });
       } catch { /* 帯とレーンが出せなくても要約は残す */ }
     }
     try { wireVideoLanePersonDetail(el, { board: opts.board, document: doc }); } catch { /* 詳細が出なくてもカードは残す */ }

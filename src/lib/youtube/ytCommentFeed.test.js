@@ -453,9 +453,12 @@ describe('v0.1.2359 ショートの画面読みは 200 件で切らない', () =
   it('横の欄と書き出しは、画面に既にある分を続きと同じ上限まで読む', () => {
     const chat = readFileSync(new URL('../../../extension-youtube/src/content-chat-entry.js', import.meta.url), 'utf8');
     const boot = readFileSync(new URL('../../../src/extension/yt-page-boot.js', import.meta.url), 'utf8');
-    expect(chat).toContain('ytVideoCommentsFromDom(document, { videoId, nowMs, limit: YT_COMMENT_FEED_MAX })');
-    expect(chat).toContain('ytVideoCommentAuthorsFromDom(document, { videoId, nowMs, limit: YT_COMMENT_FEED_MAX })');
-    expect(boot).toContain('limit: YT_COMMENT_FEED_MAX');
+    expect(chat).toContain('ytVideoCommentsFromDom(document, { videoId, nowMs, limit: room, start: hold.cNext, budget: YT_DOM_SCAN_CHUNK, progress })');
+    expect(chat).toContain('ytVideoCommentAuthorsFromDom(document, { videoId, nowMs, limit: YT_COMMENT_FEED_MAX, start: hold.aNext, budget: YT_DOM_SCAN_CHUNK, progress, into: hold.authorMap })');
+    expect(chat).toContain('yieldToMainThread');
+    expect(chat).not.toContain('${commentFeed.version()}');
+    expect(boot).toContain('budget: YT_DOM_SCAN_CHUNK');
+    expect(boot).toContain('yieldToMainThread');
   });
 });
 
@@ -474,5 +477,42 @@ describe('v0.1.2359(レビュー⑤) YouTube 本体の通信の横読み: ショ
     const src = readFileSync(new URL('./ytPageViewerReader.js', import.meta.url), 'utf8');
     expect(src).toContain('const isNextUrl = (url) => isYtCommentResponseUrl(url, location.pathname);');
     expect(src).not.toContain("const isNextUrl = (url) => url.includes('/youtubei/v1/next');");
+    expect(src).toContain("commentFeed.onNextResponse(data, url.includes('/youtubei/v1/browse') ? 'browse' : 'next')");
+  });
+});
+
+describe('v0.1.2364 ショートの続きは、拾ったトークンの送り先へ出す', () => {
+  /** @param {any} page @param {string} token @param {string} apiUrl */
+  function withCont(page, token, apiUrl) {
+    const copy = JSON.parse(JSON.stringify(page));
+    const items = copy.onResponseReceivedEndpoints[1].reloadContinuationItemsCommand.continuationItems;
+    const item = items[items.length - 1].continuationItemRenderer;
+    item.continuationEndpoint.continuationCommand.token = token;
+    item.continuationEndpoint.commandMetadata = { webCommandMetadata: { apiUrl } };
+    return copy;
+  }
+
+  it('応答の apiUrl が /browse なら、続きは /browse へそのトークンを送る', async () => {
+    const page = withCont(YT_NEXT_FIRST, 'BROWSE-TOKEN-0123456789', '/youtubei/v1/browse');
+    const parsed = parseYtCommentNextPage(page, { nowMs: NOW });
+    expect(parsed.nextApi).toBe('browse');
+    expect(parsed.nextToken).toBe('BROWSE-TOKEN-0123456789');
+    const { feed, calls, flush } = rig([YT_NEXT_LAST]);
+    feed.onNextResponse(page, 'browse');
+    expect(feed.snapshot()).toMatchObject({ api: 'browse', token: 'BROWSE-TOKEN-0123456789' });
+    feed.onSignal(`more:${VID}`);
+    await flush();
+    expect(calls[0].url).toBe('/youtubei/v1/browse?prettyPrint=false');
+    expect(JSON.parse(calls[0].init.body).continuation).toBe('BROWSE-TOKEN-0123456789');
+  });
+
+  it('トークンに apiUrl が無くても、横読みした /browse 応答なら /browse へ送る', async () => {
+    const { feed, calls, flush } = rig([YT_NEXT_LAST]);
+    feed.onNextResponse(YT_NEXT_FIRST, 'browse');
+    expect(feed.snapshot().api).toBe('browse');
+    feed.onSignal(`more:${VID}`);
+    await flush();
+    expect(calls[0].url).toBe('/youtubei/v1/browse?prettyPrint=false');
+    expect(JSON.parse(calls[0].init.body).continuation).toBe('TOKEN-PAGE-2');
   });
 });

@@ -25,14 +25,25 @@ function isCommentTarget(targetId) {
     || t.includes('comments-section');
 }
 
+/**
+ * 続きのトークンと、そのトークンを送る先。apiUrl が /browse なら browse、/next なら next。無ければ ''。
+ * @param {any} item
+ * @returns {{ token: string, api: '' | 'next' | 'browse' }}
+ */
+function continuationOfItem(item) {
+  const r = item && typeof item === 'object' ? item.continuationItemRenderer : null;
+  if (!r || typeof r !== 'object') return { token: '', api: '' };
+  const ep = r.continuationEndpoint || r.button?.buttonRenderer?.command || null;
+  const t = ep?.continuationCommand?.token || '';
+  if (!(typeof t === 'string' && t.length > 8 && t.length < 8000)) return { token: '', api: '' };
+  const url = String(ep?.commandMetadata?.webCommandMetadata?.apiUrl || '');
+  const api = url.includes('/youtubei/v1/browse') ? 'browse' : (url.includes('/youtubei/v1/next') ? 'next' : '');
+  return { token: t, api };
+}
+
 /** @param {any} item @returns {string} */
 function tokenOfContinuationItem(item) {
-  const r = item && typeof item === 'object' ? item.continuationItemRenderer : null;
-  if (!r || typeof r !== 'object') return '';
-  const t = r.continuationEndpoint?.continuationCommand?.token
-    || r.button?.buttonRenderer?.command?.continuationCommand?.token
-    || '';
-  return typeof t === 'string' && t.length > 8 && t.length < 8000 ? t : '';
+  return continuationOfItem(item).token;
 }
 
 /** @param {any} item @returns {string} */
@@ -120,17 +131,19 @@ export function ytCommentRowFromEntity(entity, nowMs = Date.now(), heartState = 
  * /youtubei/v1/next の応答 1 つを読む。
  * @param {any} data
  * @param {{ nowMs?: number }} [opts]
- * @returns {{ isComments: boolean, comments: Record<string, any>[], nextToken: string, total: number | null, isReplies: boolean, replyTokens: string[] }}
+ * @returns {{ isComments: boolean, comments: Record<string, any>[], nextToken: string, nextApi: '' | 'next' | 'browse', total: number | null, isReplies: boolean, replyTokens: string[] }}
  */
 export function parseYtCommentNextPage(data, opts = {}) {
-  /** @type {{ isComments: boolean, comments: Record<string, any>[], nextToken: string, total: number | null, isReplies: boolean, replyTokens: string[] }} */
-  const empty = { isComments: false, comments: [], nextToken: '', total: null, isReplies: false, replyTokens: [] };
+  /** @type {{ isComments: boolean, comments: Record<string, any>[], nextToken: string, nextApi: '' | 'next' | 'browse', total: number | null, isReplies: boolean, replyTokens: string[] }} */
+  const empty = { isComments: false, comments: [], nextToken: '', nextApi: '', total: null, isReplies: false, replyTokens: [] };
   if (!data || typeof data !== 'object') return empty;
   const nowMs = Number.isFinite(Number(opts.nowMs)) ? Number(opts.nowMs) : Date.now();
   const endpoints = Array.isArray(data.onResponseReceivedEndpoints) ? data.onResponseReceivedEndpoints : [];
   /** @type {string[]} */
   const order = [];
   let nextToken = '';
+  /** @type {'' | 'next' | 'browse'} */
+  let nextApi = '';
   /** @type {number | null} */
   let total = null;
   let sawComments = false;
@@ -165,8 +178,8 @@ export function parseYtCommentNextPage(data, opts = {}) {
           if (rt && !replyTokens.includes(rt) && replyTokens.length < 2000) replyTokens.push(rt);
         }
       }
-      const tok = tokenOfContinuationItem(item);
-      if (tok) nextToken = tok; // 最後の続きが次のページ
+      const cont = continuationOfItem(item);
+      if (cont.token) { nextToken = cont.token; nextApi = cont.api; } // 最後の続きが次のページ。送り先もトークンと一緒に覚える
     }
   }
   const mutations = data.frameworkUpdates?.entityBatchUpdate?.mutations;
@@ -214,7 +227,7 @@ export function parseYtCommentNextPage(data, opts = {}) {
   }
   for (const e of byKey.values()) take(e); // 並びに無い分は後ろ(形が変わっても捨てない)
   for (const e of loose) take(e);
-  return { isComments: sawComments || comments.length > 0, comments, nextToken, total, isReplies, replyTokens };
+  return { isComments: sawComments || comments.length > 0, comments, nextToken, nextApi, total, isReplies, replyTokens };
 }
 
 /**

@@ -91,7 +91,7 @@ const loadedCount = (b, host) => {
 
 /**
  * @param {HTMLElement & { __nlsbBoard?: any }} host
- * @param {{ onReachEnd?: () => (boolean | 'busy' | 'inflight' | 'started' | 'failed' | 'empty' | 'done' | void), hasMoreFeed?: () => boolean }} [opts]
+ * @param {{ onReachEnd?: (intent?: { issue?: boolean }) => (boolean | 'busy' | 'inflight' | 'started' | 'failed' | 'empty' | 'done' | void), hasMoreFeed?: () => boolean }} [opts]
  *   onReachEnd: 全員を描いたあと一番下まで送ったとき(コメントの続きを 1 ページ頼む。'all' は使わない)。
  *     'started'/true = 今頼んだ。'inflight'/'busy' = 前の読み込みが途中(頼まない・数えない・予算は戻さない)。
  *     'failed'/'empty' = 0 件か失敗で確定(1 回だけ数える)。'done'/false = もう続きは無い(ここでだけ予算を戻して止める)。
@@ -253,7 +253,7 @@ function step(host, ps) {
     if (held < FEED_GAP_MS) { kick(host, ps, FEED_GAP_MS - held); return; }
     /** @type {boolean | string | void} */
     let asked;
-    try { asked = reachEnd(); } catch { asked = 'inflight'; }
+    try { asked = reachEnd(); } catch { asked = 'inflight'; } // 前の結果を見るだけ。失敗表示では送らない
     // 前の依頼がまだ途中。結果は未確定なので数えず、予算も戻さず、もう送らない
     if (feedInflight(asked)) {
       kick(host, ps, NICO_VIDEO_VENUE_RETRY_BASE_MS);
@@ -301,7 +301,7 @@ function step(host, ps) {
   if (wait > 0) { kick(host, ps, wait); return; }
   /** @type {boolean | string | void} */
   let asked;
-  try { asked = reachEnd(); } catch { asked = 'started'; }
+  try { asked = reachEnd({ issue: true }); } catch { asked = 'started'; } // 待ちのあと・手動。失敗表示が残っていても新しい more を出す
   if (feedInflight(asked)) {
     kick(host, ps, NICO_VIDEO_VENUE_RETRY_BASE_MS);
     return;

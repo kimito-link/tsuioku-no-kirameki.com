@@ -439,4 +439,63 @@ describe('v0.1.2354 横の欄の動画の会場: 下まで送ると続きを出�
     const { host } = mount(0);
     expect(host.querySelector('.nlsb-nvv__more')).toBeNull();
   });
+
+  it('v0.1.2364: 失敗の表示を見ているだけでは送らず、待ちのあとと手動で新しい more を出す', async () => {
+    const sendMessage = vi.fn(() => Promise.resolve());
+    vi.stubGlobal('chrome', {
+      tabs: {
+        query: vi.fn(async () => [{ id: 7, url: 'https://www.youtube.com/watch?v=abcdefghijk' }]),
+        sendMessage,
+      },
+    });
+    try {
+      const w = new Window();
+      const card = w.document.createElement('div');
+      card.innerHTML = ytVideoWatchCardInnerHtml(buildYtVideoWatchCardModel({
+        videoId: 'abcdefghijk',
+        commentFeed: { loaded: 0, total: 1120, error: 'failed', hasMore: true },
+      }));
+      expect(card.textContent).toContain('続きを読めませんでした');
+      expect(askVideoCommentsMore(/** @type {any} */ (card))).toBe('failed');
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(sendMessage).not.toHaveBeenCalled();
+      expect(askVideoCommentsMore(/** @type {any} */ (card), { issue: true })).toBe('started');
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(sendMessage).toHaveBeenCalled();
+      const sent = sendMessage.mock.calls[0][1];
+      expect(sent.detail).toBe('more:abcdefghijk');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    vi.useFakeTimers();
+    try {
+      const board = buildViewerBehaviorBoard({ visiblePeople: people(24), nowMs: NOW, contentKind: 'video', platform: 'youtube' });
+      const w = new Window();
+      const host = w.document.createElement('div');
+      host.innerHTML = nicoVideoVenueInnerHtml(buildNicoVideoVenue(board), 'youtube');
+      host.__nlsbBoard = board;
+      w.document.body.appendChild(host);
+      /** @type {boolean[]} */
+      const seen = [];
+      const onReachEnd = vi.fn((/** @type {any} */ opts) => {
+        const issue = !!(opts && opts.issue === true);
+        seen.push(issue);
+        return issue ? 'started' : 'failed';
+      });
+      hydrateNicoVideoVenueMore(host, { onReachEnd, hasMoreFeed: () => true });
+      w.document.dispatchEvent(new w.Event('scroll'));
+      await vi.advanceTimersByTimeAsync(100);
+      expect(seen).toEqual([true]);
+      await vi.advanceTimersByTimeAsync(4000);
+      expect(seen).toEqual([true, false]);
+      /** @type {any} */ (host.querySelector('[data-nl-nvv-feed]')).click();
+      await vi.advanceTimersByTimeAsync(100);
+      expect(seen[2]).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

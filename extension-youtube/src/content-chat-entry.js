@@ -20,11 +20,13 @@ import {
   ytVideoCommentAuthorsFromInnertube,
   mergeYtVideoCommentAuthors,
   ytVideoCommentsFromDom,
+  YT_DOM_SCAN_CHUNK,
   readYtWatchIndicators, ytWatchDomIsFor, ytWatchDomVideoIds, ytCommentCountFromDom,
   concurrentViewersIsViewCountLeak,
 } from '../../src/lib/youtube/ytVideoWatchMeta.js';
 import { askPageToTagYtCommentPhotos, readYtCommentEntities } from '../../src/lib/youtube/ytCommentPhotoTag.js';
-import { createYtCommentScanGate } from '../../src/lib/youtube/ytCommentScanGate.js';
+import { createYtCommentScanGate, ytCommentScanSignature } from '../../src/lib/youtube/ytCommentScanGate.js';
+import { yieldToMainThread } from '../../src/lib/bigRecordYield.js';
 import { ytRelatedVideosFromDom, ytWatchHeadFromDom } from '../../src/lib/youtube/ytRelatedVideos.js';
 import { createYtCommentFeedStore, mergeYtFeedAndDomComments, ytAuthorsFromCommentRows, YT_COMMENT_FEED_MAX, YT_COMMENT_FEED_LOAD_EVENT, YT_COMMENT_FEED_TAB_MSG } from '../../src/lib/youtube/ytCommentFeedStore.js';
 import { countYtCommentPageSignals } from '../../src/lib/pageCaptureGauge.js';
@@ -685,8 +687,81 @@ function setupWatchPageMetaObserver() {
   /** 前回まるごと送った読み取り(同じなら中身を省き、裏方の控えを使ってもらう・1万件を5秒ごとに送らない) */
   /** @type {any} */
   let lastSentScan = null;
+  let lastSentFeedVersion = -1;
   let sameSends = 0;
+  /** @type {any} */
+  let activeHold = null;
+  /**
+   * 画面のコメントを 80 件ずつ読む。続きが残るときだけ既存の yieldToMainThread で手を返す。
+   * 画面の並びが変わったら、この読みは捨てて次の sendMeta が最初から読む。
+   * @param {any} hold
+   * @param {string} videoId
+   * @param {number} nowMs
+   */
+  const fillDomHold = async (hold, videoId, nowMs) => {
+    try {
+    while (hold === activeHold && !hold.cDone) {
+      const progress = { next: hold.cNext, done: false };
+      const room = YT_COMMENT_FEED_MAX - hold.comments.length;
+      if (room <= 0) { hold.cDone = true; break; }
+      const before = hold.cNext;
+      const part = ytVideoCommentsFromDom(document, { videoId, nowMs, limit: room, start: hold.cNext, budget: YT_DOM_SCAN_CHUNK, progress });
+      if (part.length) hold.comments.push(...part);
+      hold.cNext = Number.isFinite(Number(progress.next)) ? Number(progress.next) : hold.cNext;
+      hold.cDone = progress.done === true;
+      if (hold.cDone) break;
+      if (hold.cNext === before && part.length === 0) { hold.cDone = true; break; }
+      await yieldToMainThread();
+      if (hold !== activeHold || resolveCurrentVideoId() !== videoId) {
+        hold.abandoned = true;
+        return;
+      }
+    }
+    while (hold === activeHold && !hold.aDone) {
+      const progress = { next: hold.aNext, done: false };
+      const before = hold.aNext;
+      hold.authors = ytVideoCommentAuthorsFromDom(document, { videoId, nowMs, limit: YT_COMMENT_FEED_MAX, start: hold.aNext, budget: YT_DOM_SCAN_CHUNK, progress, into: hold.authorMap });
+      hold.aNext = Number.isFinite(Number(progress.next)) ? Number(progress.next) : hold.aNext;
+      hold.aDone = progress.done === true;
+      if (hold.aDone) break;
+      if (hold.aNext === before) { hold.aDone = true; break; }
+      await yieldToMainThread();
+      if (hold !== activeHold || resolveCurrentVideoId() !== videoId) {
+        hold.abandoned = true;
+        return;
+      }
+    }
+    if (hold !== activeHold) { hold.abandoned = true; return; }
+    hold.pageSignals = countYtCommentPageSignals(document);
+    // 印が同じでも本文が空のときは、既存の見送り(ytCommentScanGate)が 5 秒後に読み直す
+    hold.videoAuthors = hold.authors.length ? hold.authors : (hold.pageAuthors || []);
+    hold.videoComments = hold.comments;
+    hold.ready = true;
+    } catch {
+      hold.videoAuthors = hold.authors || [];
+      hold.videoComments = hold.comments || [];
+      hold.ready = true;
+    }
+  };
+  let metaQueued = false;
+  let metaRunning = false;
   const sendMeta = () => {
+    metaQueued = true;
+    if (metaRunning) return;
+    metaRunning = true;
+    void (async () => {
+      try {
+        while (metaQueued) {
+          metaQueued = false;
+          await sendMetaOnce();
+        }
+      } finally {
+        metaRunning = false;
+        if (metaQueued) sendMeta();
+      }
+    })();
+  };
+  const sendMetaOnce = async () => {
     if (!isYtWatchLikeUrl(String(window.location.href || ''))) return;
     const videoId = resolveCurrentVideoId();
     if (!videoId) return;
@@ -765,32 +840,51 @@ function setupWatchPageMetaObserver() {
     // いま配信中でなく、通常動画またはチャットリプレイ付きアーカイブなら、コメント欄をカードの正本にする(既存の sendMeta に相乗り)
     const collectVideoComments = ytShouldCollectWatchPageComments(contentKind, attrBool('data-nl-yt-is-live')) && domIsThisVideo;
     if (collectVideoComments) commentFeed.forVideo(videoId);
-    const feedRows = collectVideoComments && commentFeed.videoId() === videoId ? commentFeed.list() : [];
-    // ためた分が増えたら読み直す(画面のコメント欄が変わっていなくても)
-    const videoIdForScan = feedRows.length ? `${videoId}~${commentFeed.version()}` : videoId;
+    // v0.1.2364: 画面の読みはコメント欄の印が同じなら使い回す。ためた続き(feed.version)だけでは読み直さない。
+    //   画面に既にある分は 80 件ずつ読み、続きがあるときだけ手を返す(新しい見張りは足さない)。
     const scan = collectVideoComments
-      ? ytCommentScanGate.read(document, videoIdForScan, () => {
+      ? ytCommentScanGate.read(document, videoId, () => {
         askPageToTagYtCommentPhotos(document);
         // v0.1.2269: 1回の読み取りの「いま」を1つにして、ページのデータ・画面の投稿者・画面のコメントで同じ「◯週間前」が同じ時刻になるようにする
         const nowMs = Date.now();
         // v0.1.2252: ページのデータ(UC… ID・顔)を正に、DOM で補う(ytCommentPhotoTag.js が同じ合図で写す)
-        const fromPage = ytVideoCommentAuthorsFromInnertube(readYtCommentEntities(document) || [], { nowMs });
-        // v0.1.2359: ショートは画面のコメントが 700 件まで増えても、既定の 200 件・80 人で切れていた。
-        //   画面に既にある分は続きの通信と同じ上限まで読む(新しい見張りは足さない。印が同じ回は従来どおり省く)。
-        const domComments = ytVideoCommentsFromDom(document, { videoId, nowMs, limit: YT_COMMENT_FEED_MAX });
-        const videoComments = feedRows.length ? mergeYtFeedAndDomComments(feedRows, domComments) : domComments;
-        const pageAuthors = feedRows.length ? [...ytAuthorsFromCommentRows(videoComments), ...fromPage] : fromPage;
-        const videoAuthors = mergeYtVideoCommentAuthors(
-          pageAuthors,
-          ytVideoCommentAuthorsFromDom(document, { videoId, nowMs, limit: YT_COMMENT_FEED_MAX }),
-          YT_COMMENT_FEED_MAX,
-        );
-        // v0.1.2275: 画面件数も同じ読み取りの結果に含め、省いた回は前回の pageSignals を使う(低スペック機で二重に歩かない)
-        return { videoAuthors, videoComments, pageSignals: countYtCommentPageSignals(document) };
+        const hold = {
+          sig: ytCommentScanSignature(document),
+          comments: /** @type {any[]} */ ([]),
+          authors: /** @type {any[]} */ ([]),
+          authorMap: new Map(),
+          cNext: 0,
+          aNext: 0,
+          cDone: false,
+          aDone: false,
+          pageAuthors: ytVideoCommentAuthorsFromInnertube(readYtCommentEntities(document) || [], { nowMs }),
+          pageSignals: undefined,
+          ready: false,
+          abandoned: false,
+          nowMs,
+        };
+        activeHold = hold;
+        void fillDomHold(hold, videoId, nowMs);
+        return hold;
       })
       : null;
-    const videoAuthors = scan ? scan.videoAuthors : [];
-    const videoComments = scan ? scan.videoComments : [];
+    if (scan && !scan.ready && !scan.abandoned) {
+      while (scan === activeHold && !scan.ready && !scan.abandoned) {
+        await yieldToMainThread();
+      }
+    }
+    if (scan?.abandoned) {
+      metaQueued = true;
+      return;
+    }
+    const feedRows = collectVideoComments && commentFeed.videoId() === videoId ? commentFeed.list() : [];
+    const domComments = scan ? scan.comments : [];
+    const videoComments = feedRows.length ? mergeYtFeedAndDomComments(feedRows, domComments) : domComments;
+    const fromPage = scan ? scan.pageAuthors : [];
+    const pageAuthors = feedRows.length ? [...ytAuthorsFromCommentRows(videoComments), ...fromPage] : fromPage;
+    const videoAuthors = scan
+      ? mergeYtVideoCommentAuthors(pageAuthors, scan.authors, YT_COMMENT_FEED_MAX)
+      : [];
     const pageSignals = scan ? scan.pageSignals : undefined;
     // v0.1.2308: 画面の見出しがまだ無ければ、ページの初期データの件数(ページの世界が写した印・この動画のときだけ)
     const ccInit = root?.getAttribute('data-nl-yt-comment-count-init-video-id') === videoId ? Number(root?.getAttribute('data-nl-yt-comment-count-init')) : NaN;
@@ -798,11 +892,14 @@ function setupWatchPageMetaObserver() {
     const isLiveFlag = attrBool('data-nl-yt-is-live');
     const isLiveContentFlag = attrBool('data-nl-yt-is-live-content');
     // v0.1.2303: 前回と同じ読み取りなら中身を省く(1 分に 1 回はまるごと送る・裏方が控えを失っていたら次で送り直す)
-    const listsSame = !!scan && scan === lastSentScan && sameSends < 12;
+    const feedVersion = collectVideoComments ? commentFeed.version() : 0;
+    // 画面の読みが同じでも、ためた続きが増えていればコメントの中身は送り直す
+    const listsSame = !!scan && scan === lastSentScan && feedVersion === lastSentFeedVersion && sameSends < 12;
     if (scan) {
       if (listsSame) sameSends += 1;
       else {
         lastSentScan = scan;
+        lastSentFeedVersion = feedVersion;
         sameSends = 0;
       }
     }
