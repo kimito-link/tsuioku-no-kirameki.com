@@ -33,8 +33,11 @@ function minLabel(ms) {
  * @returns {string}
  */
 export function viewerRetentionBasisHtml(est, opts = {}) {
-  const startText =
-    est.startSource === 'program' ? '番組の開始時刻' : '最初に記録したコメントの時刻（番組の開始時刻が取れなかったため）';
+  const startText = est.startSource === 'program'
+    ? '番組の開始時刻'
+    : est.startSource === 'recording'
+      ? '最初に記録したコメントの時刻（番組の途中からの記録のため）'
+      : '最初に記録したコメントの時刻（番組の開始時刻が取れなかったため）';
   const edge = minLabel(est.edgeWindowMs);
   const platformNote = String(opts.retentionExcludeNote || '').trim();
   const excludeNote = platformNote
@@ -44,7 +47,7 @@ export function viewerRetentionBasisHtml(est, opts = {}) {
 <summary>この数字の出し方（推定の根拠）</summary>
 <ul>
 <li>${who}は「誰がいつ入って、いつ出たか」を公開していません。そこで<strong>コメントした時刻</strong>から在席を推し量っています。見ているだけでコメントしなかった人は数に入りません。</li>
-<li>配信の始まり = ${escapeHtml(startText)}。配信の終わり = 最後に記録したコメントの時刻（配信中に保存したときは、その時点まで）。</li>
+<li>配信の始まり = ${escapeHtml(startText)}。配信の終わり = 最後に記録したコメントの時刻（配信中に保存したときは、その時点まで）。${est.recordingNote ? `${escapeHtml(est.recordingNote)}。` : ''}</li>
 <li><strong>最後まで見た</strong> = その人の最後のコメントが、終わりの${escapeHtml(edge)}以内にある。${escapeHtml(edge)}は配信の長さの10%（3分〜10分）です。</li>
 <li><strong>一人ずつの視聴維持率</strong> = 推定視聴時間 ÷ 配信の長さ。最初のコメントから最後のコメントまではずっと見ていたとみなします。始まりから${escapeHtml(edge)}以内にコメントした人は始まりから、最後まで見た人は終わりまで見たとみなします。</li>
 <li><strong>全体の視聴維持率</strong> = 最後まで見た人 ÷ コメントした人。</li>
@@ -54,8 +57,24 @@ export function viewerRetentionBasisHtml(est, opts = {}) {
 }
 
 /**
+ * @param {{ audienceParticipation?: { shareText?: string } }} [opts]
+ * @returns {string}
+ */
+function participationLeadHtml(opts = {}) {
+  const share = String(opts?.audienceParticipation?.shareText || '').trim();
+  if (!share || share === '—') return '';
+  return `<p class="mkt-note">コメントした人は${escapeHtml(share)}です。</p>`;
+}
+
+/**
  * @param {import('./viewerRetentionEstimate.js').ViewerRetentionEstimate} est
- * @param {{ maskShare?: boolean, identiconResolver?: (uid: string, size?: number) => string, retentionExcludeNote?: string, platformId?: string }} [opts]
+ * @param {{
+ *   maskShare?: boolean,
+ *   identiconResolver?: (uid: string, size?: number) => string,
+ *   retentionExcludeNote?: string,
+ *   platformId?: string,
+ *   audienceParticipation?: { shareText?: string, commenterCount?: number, whole?: { count?: number, label?: string, unit?: string } },
+ * }} [opts]
  * @returns {string}
  */
 export function buildViewerRetentionSectionHtml(est, opts = {}) {
@@ -63,9 +82,27 @@ export function buildViewerRetentionSectionHtml(est, opts = {}) {
   const maskShare = opts.maskShare === true;
   const head = `<section class="mkt-section" id="${VIEWER_RETENTION_SECTION_ID}">
 <h2>視聴維持率（最後まで見たか・推定）</h2>`;
+  const participationLead = participationLeadHtml(opts);
+  const recordingNote = est.recordingNote
+    ? `<p class="mkt-note">${escapeHtml(est.recordingNote)}</p>`
+    : '';
   if (!est.ok) {
+    const dash = '—（記録が短いため判定できません）';
+    const cards = [
+      ['全体の視聴維持率', dash, est.reason || '判定できませんでした。'],
+      ['始まりから最後まで', dash, ''],
+      ['一人あたりの平均', dash, '']
+    ]
+      .map(
+        ([k, v, sub]) =>
+          `<div class="mkt-vr__card"><div class="mkt-vr__k">${escapeHtml(k)}</div><div class="mkt-vr__v">${escapeHtml(v)}</div>${sub ? `<div class="mkt-vr__sub">${escapeHtml(sub)}</div>` : ''}</div>`
+      )
+      .join('');
     return `${head}
+${participationLead}
+${recordingNote}
 <p class="mkt-note">${escapeHtml(est.reason || '判定できませんでした。')}</p>
+<div class="mkt-vr__cards">${cards}</div>
 </section>`;
   }
   const cards = [
@@ -133,6 +170,8 @@ export function buildViewerRetentionSectionHtml(est, opts = {}) {
       : '';
   const maskNote = maskShare ? '<p class="mkt-note">共有向け: 表示名は伏せ字です。</p>' : '';
   return `${head}
+${participationLead}
+${recordingNote}
 <style>
 #${VIEWER_RETENTION_SECTION_ID} .mkt-vr__cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.6rem;margin:.6rem 0}
 #${VIEWER_RETENTION_SECTION_ID} .mkt-vr__card{background:#111c31;border:1px solid #26364f;border-radius:10px;padding:.7rem .8rem}

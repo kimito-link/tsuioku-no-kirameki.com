@@ -268,13 +268,70 @@ describe('ライブ吹き出し・PICK UP の感情色分け（applyEmotionTone 
     expect(el.dataset.emotion).toBeUndefined();
     expect(el.style.getPropertyValue('--tone')).toBe('');
 
-    // ギフト自動文には色を付けない（ニコ生の実ギフト形式・YouTube スパチャ/メンバー・Twitch Bits も除外）
-    expect(applyEmotionTone(el, '太郎 さんがギフトを贈りました')).toBeNull();
-    expect(applyEmotionTone(el, '太郎さんがギフト「応援メガホン（100pt）」を贈りました')).toBeNull();
-    expect(applyEmotionTone(el, 'スーパーチャット ¥500')).toBeNull();
-    expect(applyEmotionTone(el, 'メンバーになりました')).toBeNull();
-    expect(applyEmotionTone(el, 'Cheer100')).toBeNull();
-    expect(el.dataset.emotion).toBeUndefined();
+    // ギフト自動文には色を付けない（ニコ生の実ギフト形式・YouTube スパチャ/メンバー・Twitch Bits/サブスク・Kick KICKs/サブスクも除外）
+    const giftAutoTexts = [
+      // ニコ生
+      '太郎 さんがギフトを贈りました',
+      '太郎さんがギフト「応援メガホン（100pt）」を贈りました',
+      '応援ペンライトを贈りました',
+      '草を贈りました',
+      '花束を贈りました',
+      // YouTube Live
+      'スーパーチャット ¥500',
+      'メンバーになりました',
+      'メンバーシップに加入しました',
+      'メンバーシップギフトを5件贈りました',
+      'メンバーシップギフト（応援）を贈りました',
+      // Twitch
+      'サブスク Tier 1',
+      'サブスク Prime',
+      '500 Bits',
+      'Cheer100',
+      'Cheer100 すごい！',
+      'ギフトサブ 5 件',
+      'ギフトサブ（応援）を贈りました',
+      // Kick
+      '100 KICKs',
+      '100 Kicks',
+      '500 KICKs を贈りました',
+      'サブスク（1か月）',
+      'ギフトサブ 1件',
+    ];
+    for (const txt of giftAutoTexts) {
+      expect(applyEmotionTone(el, txt), txt).toBeNull();
+      expect(el.dataset.emotion, txt).toBeUndefined();
+      expect(el.style.getPropertyValue('--tone'), txt).toBe('');
+    }
+
+    // 通常コメントは誤除外せず、従来どおり感情色が付く
+    const normalCases = [
+      ['草', 'fun'],
+      ['すごい', 'wow'],
+      ['応援してるよありがとう！', 'cheer'],
+      ['めっちゃリラックスしてて草', 'fun'],
+      ['サブスク入ろうかな？', 'ask'],
+    ];
+    for (const [txt, expectedKind] of normalCases) {
+      const res = applyEmotionTone(el, txt);
+      expect(res?.kind, txt).toBe(expectedKind);
+      expect(el.dataset.emotion, txt).toBe(expectedKind);
+      expect(el.style.getPropertyValue('--tone'), txt).toBe(res?.color);
+    }
+
+    // 文の形が自動文と似ていても、視聴者の通常コメントは色を残す
+    const keepColorComments = [
+      '誕生日に花を贈りました',
+      '100 Bits 欲しいな',
+      'ギフトサブもらった！嬉しい',
+      'メンバーシップギフトありがとう！',
+    ];
+    for (const txt of keepColorComments) {
+      const res = applyEmotionTone(el, txt);
+      expect(res, txt).not.toBeNull();
+      expect(res?.color, txt).toBeTruthy();
+      expect(el.dataset.emotion, txt).toBeTruthy();
+      expect(el.style.getPropertyValue('--tone'), txt).toBe(res?.color);
+    }
 
     // 共有 CSS に 18% color-mix と .nlsb-bubble / .nlsb-pickup ルールがある
     expect(EMOTION_TONE_CSS).toContain('.nlsb-bubble[data-emotion]');

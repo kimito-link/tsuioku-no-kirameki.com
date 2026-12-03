@@ -1220,7 +1220,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (2973)
+- 📁 **src/** (2980)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1594,7 +1594,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2624)
+  - 📁 **lib/** (2631)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1626,7 +1626,7 @@
       - `kickChatParse.test.js`
       - `kickRealtime.js` — Kick のチャットの「つなぎ先」を決めて、届いた1通を読む(純関数)
       - `kickRealtime.test.js`
-    - 📁 **kouhaku/** (16)
+    - 📁 **kouhaku/** (17)
       - `appCta.test.js`
       - `board.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `calc.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1637,6 +1637,7 @@
       - `job.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `model.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `ogHtml.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+      - `ogSpec.extra.test.js`
       - `ogSpec.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `parse.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `policy.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1846,7 +1847,7 @@
     - 📁 **whowatch/** (2)
       - `wwParse.js` — ふわっち(whowatch.tv)の配信とコメントを、YouTube 版の記録と同じ形にする(純関数)
       - `wwParse.test.js`
-    - 📁 **youtube/** (168)
+    - 📁 **youtube/** (170)
       - 📁 **fixtures/** (10)
         - 📁 **real-dom/** (9)
           - `README.md`
@@ -1918,6 +1919,7 @@
       - `ytLiveRowOrder.test.js`
       - `ytLiveRowsAccept.js` — 視聴ページの会場へ、保存より先に届く新着行(YT_LIVE_ROWS)を受け取ってよいか。
       - `ytLiveRowsAccept.test.js`
+      - `ytLvKeyBridge.extra.test.js`
       - `ytLvKeyBridge.js` — 疑似 lv → 配信キー。マーケの過去比較が他サービスの配信を混ぜないために使う。
       - `ytMergedIsolation.js` — 本体の拡張に同梱した YouTube 版を、ニコ生版から切り離す仕切り(2026-11-05 本体統合)。
       - `ytMergedIsolation.test.js`
@@ -1939,6 +1941,7 @@
       - `ytPanelStreamDiag.test.js`
       - `ytPostedAt.js` — YouTube のチャット1件の「本当に書かれた時刻」を、チャット欄の時刻表示(#timestamp)から求める。
       - `ytPostedAt.test.js`
+      - `ytPseudoLv.extra.test.js`
       - `ytPseudoLv.js` — YouTube の videoId から決まった疑似 lv(lv9 + 11桁)を作る純粋関数。
       - `ytRankLinesHtml.js` — 応援ユーザーの順位カード(`.nl-top-support-rank__line`)の HTML を YouTube 用に組む純関数。
       - `ytRankLinesHtml.test.js`
@@ -2238,6 +2241,7 @@
     - `catchingUpVerdict.extra.test.js`
     - `catchingUpVerdict.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `catchingUpVerdict.test.js`
+    - `celebrationCharaAssets.extra.test.js`
     - `celebrationCharaAssets.js` — お祝い演出で使う3キャラ(りんく/こんた/混在)の画像パス定義。
     - `celebrationCommentIncrementalScan.js` — コメント配列のギフト／広告演出: 配信ごとに初回は全件 prime のみ、以降は追加分だけ process。
     - `celebrationCommentIncrementalScan.test.js`
@@ -2593,6 +2597,7 @@
     - `externalLinksSectionHtml.js` — v0.1.812(星野ロミ式コンポーネント化・第5弾): buildHtmlReportDocument 内の
     - `externalLinksSectionHtml.test.js`
     - `failOpenGuardCensus.test.js`
+    - `fanLink.extra.test.js`
     - `fanLink.js` — 【層】L0 判定層(純粋関数)
     - `fastDiagFullGate.js` — AI共有用の診断(fastDiag)の【全文】を、storage へ書くかどうかの判定(純関数・I/O禁止)。v0.1.1694
     - `fastDiagFullGate.test.js`
@@ -3327,6 +3332,7 @@
     - `personTileDom.test.js`
     - `phoneBlocklist.js` — スマホで「この人を隠す」(純関数)。iPhone アプリの審査(ほかの人の書き込みを見せるアプリは、
     - `phoneBlocklist.test.js`
+    - `phoneNativeCues.extra.test.js`
     - `phoneNativeCues.js` — iPhone アプリ(mobile/)だけの「ギフトが届いたら通知・振動」の判定(純関数)。
     - `phonePost.js` — 【層】L0 判定層(純粋関数)
     - `phonePost.test.js`
@@ -3412,6 +3418,7 @@
     - `popupWatchUrlResolveMultiTab.test.js`
     - `popupWindowEmptyHeight.js` — 0.1.71 (BA): popup window の高さを「state（active watch / empty+history /
     - `popupWindowEmptyHeight.test.js`
+    - `prefersReducedMotion.extra.test.js`
     - `prefersReducedMotion.js` — 【層】L0 判定層(依存ゼロ・chrome.* 非依存)
     - `previewHeavyHint.js` — 「応援プレビュー(②)を開いている間は診断更新が重い」を状態速報で名指しする純関数(v0.1.1020)。
     - `previewHeavyHint.test.js`
