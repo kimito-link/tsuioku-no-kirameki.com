@@ -1046,6 +1046,15 @@
 > 🦊こん太: 見つけたら分類してあげるのだ。
 > 🦝たぬ姉: FEATURE_CATEGORY に1行足すだけなのだ。
 
+- **CIで絶対パスの新規混入を防ぐ** — 追跡対象のテキストを走査し、承認済みの既存ファイル・パス値・出現数だけを許可する。読めない時や名簿破損は失敗
+  - `scripts/check-absolute-paths.mjs`
+  - `scripts/lib/absolute-path-policy.mjs`
+  - `absolute-path-baseline.json`
+  - `.github/workflows/ci.yml`
+- **既知のE2Eフレークだけを再実行する** — ファイル名とテスト名の完全一致だけ最大3回再試行。名簿外と同じファイルの新規テストは再試行しない
+  - `tests/e2e/known-flakes.json`
+  - `scripts/lib/e2e-flake-policy.mjs`
+  - `playwright.config.js`
 - **任意のローカル音声補助** — 明示同意・任意権限の下で指定声を同一PC内で合成。完了不明時の二重投入を防ぐ
   - `src/lib/voiceNativeProtocol.js`
   - `src/lib/voiceNativeBroker.js`
