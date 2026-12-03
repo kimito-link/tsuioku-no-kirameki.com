@@ -581,3 +581,88 @@ describe('顔の控えはサービスごとに分ける', () => {
   });
 });
 
+
+describe('サマリーに全体の割合を出す', () => {
+  it('Kick ではコメントした人を視聴者数の山の割合で出し、ギフトはコメントした人の割合で出す', () => {
+    const comments = [];
+    for (let i = 0; i < 10; i += 1) {
+      comments.push(comment({
+        liveId: 'lv900000000001',
+        userId: `u${i}`,
+        nickname: `n${i}`,
+        ytPlatform: 'kick',
+        capturedAt: T0 + i * 1000,
+      }));
+    }
+    comments.push(comment({
+      liveId: 'lv900000000001',
+      userId: 'u0',
+      nickname: 'n0',
+      ytPlatform: 'kick',
+      ytKind: 'superchat',
+      text: 'KICKs',
+      capturedAt: T0 + 11_000,
+    }));
+    comments.push(comment({
+      liveId: 'lv900000000001',
+      userId: 'u1',
+      nickname: 'n1',
+      ytPlatform: 'kick',
+      ytKind: 'membership',
+      text: 'サブスク',
+      capturedAt: T0 + 12_000,
+    }));
+    const model = buildOperatorReportModel({
+      liveId: 'lv900000000001',
+      platformId: 'kick',
+      contentKind: 'live',
+      comments,
+      concurrentPeak: 67112,
+    });
+    const people = model.kpis.find((k) => k.key === 'commenters');
+    expect(people?.hint).toContain('視聴者数の山 67,112人のうち 0.01%');
+    expect(model.leadSentence).toContain('視聴者数の山の 0.01%');
+    const gifts = model.kpis.find((k) => k.key === 'gifts');
+    expect(gifts).toBeTruthy();
+    expect(gifts.hint).toContain('コメントした人の 20%');
+    expect(model.leadSentence).toContain('コメントした人の 20%');
+    const html = renderOperatorReportHtml(model);
+    expect(html).toContain('視聴者数の山 67,112人のうち 0.01%');
+    expect(html).toContain('コメントした人の 20%');
+  });
+
+  it('ニコ生では旧来どおり来場を分母にする', () => {
+    const model = buildOperatorReportModel({
+      liveId: 'lv123',
+      platformId: 'niconico',
+      comments: [
+        comment({ userId: 'u1', nickname: '灯台' }),
+        comment({ userId: 'u2', nickname: '月見' }),
+      ],
+      visitorCount: 6052,
+    });
+    const people = model.kpis.find((k) => k.key === 'commenters');
+    expect(people?.hint).toContain('来場 6,052人のうち 0.03%');
+    expect(model.leadSentence).toContain('来場の 0.03%');
+    const html = renderOperatorReportHtml(model);
+    expect(html).toContain('来場 6,052人のうち 0.03%');
+    expect(html).toContain('来場の 0.03%');
+  });
+
+  it('分母が無い・0 のときは割合を — にし、NaN や Infinity は出さない', () => {
+    const model = buildOperatorReportModel({
+      liveId: 'lv900000000001',
+      platformId: 'kick',
+      comments: [comment({ userId: 'u1', nickname: '灯台', ytPlatform: 'kick' })],
+      visitorCount: 0,
+      concurrentPeak: 0,
+      pageCount: 0,
+    });
+    const people = model.kpis.find((k) => k.key === 'commenters');
+    expect(people?.hint).not.toMatch(/%/);
+    expect(people?.hint).not.toContain('—');
+    expect(model.leadSentence).not.toMatch(/NaN|Infinity|の —）/);
+    const html = renderOperatorReportHtml(model);
+    expect(html).not.toMatch(/NaN|Infinity/);
+  });
+});

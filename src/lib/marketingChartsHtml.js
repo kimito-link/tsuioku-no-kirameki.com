@@ -3684,13 +3684,36 @@ export function buildMarketingDashboardHtml(r, opts = {}) {
     ...(Array.isArray(opts.followerSamples) && opts.followerSamples.length ? { followerSamples: opts.followerSamples } : {}),
   });
   const atmosphereHtml = sectionAtmosphereBalanceHtml(commentsForSeries, { maskShare });
+  const contentKind = String(opts.contentKind || /** @type {{ contentKind?: string }|null} */ (pageFacts)?.contentKind || '').trim();
+  const officialGiftPtsRaw = !view
+    ? (positiveMarketingNumber(opts.officialEventDomBundle?.programStats?.giftPoints) ||
+      positiveMarketingNumber(opts.officialGiftPts))
+    : positiveMarketingNumber(opts.officialGiftPts);
+  const operatorModel = buildOperatorReportModel({
+    liveId: r.liveId,
+    platformId: view ? view.id : 'niconico',
+    contentKind,
+    comments: commentsRaw,
+    pastBroadcasts,
+    pageFacts,
+    pageCount,
+    visitorCount: view ? undefined : (audienceGap && audienceGap.totalVisitors > 0 ? audienceGap.totalVisitors : opts.visitorCount),
+    concurrentPeak: concurrentPeak && Number(concurrentPeak.peakValue) > 0 ? concurrentPeak.peakValue : undefined,
+    officialGiftPts: officialGiftPtsRaw || undefined,
+    relatedChip: opts.relatedChip || null,
+    videoThreads: Array.isArray(opts.videoThreads) ? opts.videoThreads : [],
+    broadcastTitle: String(opts.broadcastTitle || ''),
+    broadcasterUserId,
+    broadcasterName: String(opts.broadcasterName || ''),
+    liveIcons: opts.liveIcons && typeof opts.liveIcons === 'object' ? opts.liveIcons : undefined,
+  });
   const bodyHtml = `${atmosphereHtml}\n${supportArrivalHtml ? `${supportArrivalHtml}\n` : ''}__NL_TOC_PLACEHOLDER__
 ${sectionHeroCard(r, broadcastNarrative?.summaryLine || '', maskShare, view ? null : audienceGap) + (view ? sectionPlatformDedicatedHtml(commentsRaw, view, pageCount, pageFacts, { estimatedSpends: estimatedViewerSpendDisps, supportCompare, ...(videoChapterWord ? { programWord: videoChapterWord } : {}) }) + sectionSupportFlowHtml(commentsRaw, view) + sectionStreamerMomentsHtml(commentsRaw, view, sessionSummaryRows, pageCount) : '')}
 ${idWrap('mkt-kpi', sectionKpi(r, view ? null : audienceGap, followerSeries, view ? [] : estimatedViewerSpendDisps))}
 ${view ? sectionPlatformSummaryHtml(r, view, concurrentSeries, concurrentPeak, pageCount) : sectionMarketingDataSummary(marketingDataSummary)}
 ${view ? sectionParticipationForPlatform(r, view, pageCount) : sectionAudienceParticipationLead(audienceGap, r, supportParticipation)}
 ${view && view.hide.has('mkt-audience-gap') ? '' : sectionAudienceEngagementGap(audienceGap, r)}
-${buildViewerRetentionSectionHtml(viewerRetention, { maskShare, identiconResolver, retentionExcludeNote: view ? view.retentionExcludeNote : '', platformId: marketingRenderCtx.platformId })}
+${buildViewerRetentionSectionHtml(viewerRetention, { maskShare, identiconResolver, retentionExcludeNote: view ? view.retentionExcludeNote : '', platformId: marketingRenderCtx.platformId, audienceParticipation: { shareText: operatorModel.commentShareSub, commenterCount: operatorModel.commenterCount, whole: operatorModel.audienceWhole } })}
 ${sectionSurvivalCurve(survivalCurve)}
 ${idWrap('mkt-quarter', sectionQuarterEngagement(r))}
 ${newVsRepeatBasis.ok ? sectionNewVsRepeat(newVsRepeat) : sectionNewVsRepeatUnavailable(newVsRepeatBasis.note)}
@@ -3751,29 +3774,6 @@ ${typeof opts.htmlReportHtml === 'string' ? sectionHtmlReportChapter(opts.htmlRe
     opts?.broadcasterProfile ?? null
   );
 
-  const contentKind = String(opts.contentKind || /** @type {{ contentKind?: string }|null} */ (pageFacts)?.contentKind || '').trim();
-  const officialGiftPtsRaw = !view
-    ? (positiveMarketingNumber(opts.officialEventDomBundle?.programStats?.giftPoints) ||
-      positiveMarketingNumber(opts.officialGiftPts))
-    : positiveMarketingNumber(opts.officialGiftPts);
-  const operatorModel = buildOperatorReportModel({
-    liveId: r.liveId,
-    platformId: view ? view.id : 'niconico',
-    contentKind,
-    comments: commentsRaw,
-    pastBroadcasts,
-    pageFacts,
-    pageCount,
-    visitorCount: view ? undefined : (audienceGap && audienceGap.totalVisitors > 0 ? audienceGap.totalVisitors : opts.visitorCount),
-    concurrentPeak: concurrentPeak && Number(concurrentPeak.peakValue) > 0 ? concurrentPeak.peakValue : undefined,
-    officialGiftPts: officialGiftPtsRaw || undefined,
-    relatedChip: opts.relatedChip || null,
-    videoThreads: Array.isArray(opts.videoThreads) ? opts.videoThreads : [],
-    broadcastTitle: String(opts.broadcastTitle || ''),
-    broadcasterUserId,
-    broadcasterName: String(opts.broadcasterName || ''),
-    liveIcons: opts.liveIcons && typeof opts.liveIcons === 'object' ? opts.liveIcons : undefined,
-  });
   const operatorHtml = renderOperatorReportHtml(operatorModel, { maskShare, identiconResolver });
   const appendixHtml = wrapLegacyAnalysisAppendix(
     `${finalBody}\n${idWrap('mkt-json', sectionMachineReadableJson(embedJson, maskShare))}`
