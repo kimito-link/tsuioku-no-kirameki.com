@@ -24,6 +24,17 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2332',
+    date: '2026-12-02',
+    summary: '録画の記録件数が途中で減らないように修正',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      'Twitchなどの録画・動画で、チャットの古い行が画面から消えると「記録」の数字が減っていました。読み込んだコメントを動画ごとに貯め、同じコメントを重複して数えないようにしました。',
+      'タブやページを開き直しても保存済みのコメントへ足します。会場の参加者は保存した記録から戻し、人数の上限を設けません。',
+      'コメントはこのPC内に記録します。新しい許可・外部通信・監視は追加していません。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2331',
     date: '2026-12-02',
     summary: 'YouTube のスクショと、ツイキャス録画の「記録」を直す',
