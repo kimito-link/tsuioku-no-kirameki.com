@@ -299,7 +299,9 @@ function renderWho(data, ctx) {
     : `<div><h3 class="mkt-subhead">過去との照合</h3><p class="mkt-note">過去の配信を読み込んでいないため、また来てくれた人の数は出していません。</p></div>`;
   const rightBits = [];
   if (data.visitorCount != null) {
-    rightBits.push(`来場 ${Number(data.visitorCount).toLocaleString('ja-JP')}人のうち、コメントしたのは ${Number(data.commenterCount || 0).toLocaleString('ja-JP')}人です。`);
+    const pct = String(data.commentSharePct || '').trim();
+    const shareBit = pct && pct !== '—' ? `（${pct}）` : '';
+    rightBits.push(`来場 ${Number(data.visitorCount).toLocaleString('ja-JP')}人のうち、コメントしたのは ${Number(data.commenterCount || 0).toLocaleString('ja-JP')}人です${shareBit}。`);
   }
   if (data.basisOk) {
     rightBits.push(
