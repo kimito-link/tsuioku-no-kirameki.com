@@ -373,7 +373,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 345</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 347</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -394,6 +394,8 @@
 - `extension/yt-loading-boot.js` — 横の欄の最初の描画。拡張の CSP は inline script を止めるので、このファイルを <head> で読む。
 - `scripts/audit/runtime-venue-audit.mjs` — 会場モード(src/extension/venueBar.js)の【実ブラウザ・ランタイム監査】。
 - `scripts/avatar-face-parity.mjs` — scripts/avatar-face-parity.mjs — 匿名の顔の Worker 合成が、メインスレッド合成と【画素まで同じ】であることを確かめる(v0.1.1681)。
+- `scripts/check-css-contrast.mjs` — ポップアップ・横の欄・会場の CSS で、同じ規則に文字色と背景がある組の WCAG AA。
+- `scripts/check-forbidden-wording.mjs` — ポップアップ・横の欄・会場・紹介LPの文言に、更新履歴と同じ禁止語
 - `scripts/encode-marketing-html-avatars.mjs` — extension/images/marketing-html-avatars/*.png を data URI にし、
 - `scripts/perf-ab/lane-import-diff.mjs` — lane-import-diff — 「/live/ の集計を拡張へ輸入したら、いまの応援レーンと何が違うか」を数字にする(読み取り専用)。
 - `scripts/perf-ab/parity.mjs` — 会場(venue.html)が「POP(popup.html)の鏡の投影」になっているかを、時系列で測る。
@@ -1310,7 +1312,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 418</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 422</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1474,6 +1476,7 @@
 - `src/lib/commentTopics.js` — 読み込んだコメントから「いまの話題」2〜3語を拾う純関数。
 - `src/lib/consoleErrorBuffer.js` — v0.1.201: window.error / unhandledrejection を捕捉する ring buffer。
 - `src/lib/copyTextWithFallback.js` — テキストを「確実に」クリップボードへ入れるためのフォールバック付きコピー。
+- `src/lib/cssContrastRatchet.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/currentLiveIdOrigin.js` — 「いま視聴中の配信」を【鏡とは別の起点】から決める純関数。
 - `src/lib/customSoundPreset.js` — 対応する効果音・操作音・結果発表音の No.→音種キー割り当てを JSON 化した
 - `src/lib/customSoundStore.js` — council/pachinko-ultimate-SYNTHESIS.md §1.2/§1.4/§1.5(Phase A)の実装。
@@ -1490,6 +1493,7 @@
 - `src/lib/extDocBusyCensusBoot.js` — 【層】L2 配線層(副作用あり・各拡張文書から1行 import で起動する)
 - `src/lib/externalLinksSectionHtml.js` — v0.1.812(星野ロミ式コンポーネント化・第5弾): buildHtmlReportDocument 内の
 - `src/lib/flickerMeterBoot.js` — 【層】L2 配線層(副作用あり・サイドパネルの popup から import するだけで起動する)
+- `src/lib/forbiddenWordingScan.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/formatDateTime.js` — 日時の数値（epoch ms）を日本語ロケールで `YYYY/MM/DD HH:MM:SS` 形式に整形する
 - `src/lib/formatOfficialStreamAgeMinutes.js` — 視聴ページ由来の「放送開始からの経過（分）」を短い日本語にする。
 - `src/lib/forwardReactivation.js` — v0.1.765「最終系(a): 入口が死んだ時だけ forward crawl を起動して再接続」の判定(純ロジック)。
@@ -1663,6 +1667,7 @@
 - `src/lib/versionMismatch.js` — 「本体とページで版がズレている」を検知する純関数(2026-07-06)。
 - `src/lib/videoCapture.js` — watch ページの video から PNG を取るためのユーティリティ。
 - `src/lib/videoWatch/otherPlatformsVodParser.js` — Local, on-device common normalizer for SHOWROOM / MixChannel (mixch) /
+- `src/lib/videoWatch/primeVideoGridFirstPage.js` — open?: boolean,
 - `src/lib/videoWatch/twVodLiveIcons.js` — v0.1.2253: Twitch の録画チャットには顔の画像が無い(実測 DOM)。ライブの Twitch でこの PC が覚えた顔
 - `src/lib/videoWatch/videoCommentArchive.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/videoCommentRows.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1679,6 +1684,7 @@
 - `src/lib/viewerBehavior.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/viewerBehaviorMatch.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/viewerCountProbeMerge.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/waitAndSendExtensionMessage.js` — Wait for the extension messaging endpoint to become ready, then send
 - `src/lib/watchAudienceCopy.js` — watch パネル「観客メモ」用の短文・ツールチップ文言（DOM 非依存）。
 - `src/lib/watchContext.js` — watch ページ URL と直前の lv から、コンテンツスクリプト用の文脈を純関数で求める
 - `src/lib/watchFrameCommentPostGate.js` — watch 上の各フレームが `NLS_POST_COMMENT` / コメント欄系操作を受けてよいかの判定。
@@ -1743,13 +1749,12 @@
 - `v0.1.2350` 2026-12-03 — TikTok LIVE で配信情報やコメントが取れない不具合を修正
 - `v0.1.2343` 2026-12-03 — URL判定や統計表示など6件の不具合を修正しました
 
-### 🏟 会場・席 (6版)
+### 🏟 会場・席 (5版)
 - `v0.1.2353` 2026-12-03 — 紹介ページの本文を更新しました
 - `v0.1.2348` 2026-12-03 — 全サービスのギフト・メンバー・サブスク自動文の色分け除外を拡張
 - `v0.1.2345` 2026-12-03 — マーケ分析レポートに、全体の何%とギフトの割合を戻す
 - `v0.1.2342` 2026-12-03 — ギフトやスパチャの自動文には感情の色を付けないように調整
 - `v0.1.2336` 2026-12-02 — ライブ会場の吹き出しとPICK UPも気持ちの色で分かりやすく
-- `v0.1.2335` 2026-12-02 — 会場の表示が軽くなりました
 
 ### 🎈 吹き出し (4版)
 - `v0.1.2353` 2026-12-03 — 紹介ページの本文を更新しました
@@ -1763,8 +1768,9 @@
 - `v0.1.2342` 2026-12-03 — ギフトやスパチャの自動文には感情の色を付けないように調整
 - `v0.1.2336` 2026-12-02 — ライブ会場の吹き出しとPICK UPも気持ちの色で分かりやすく
 
-### その他 (11版)
+### その他 (12版)
 - `v0.1.2358` 2026-12-03 — 品質の自動確認を足しました
+- `v0.1.2355` 2026-12-03 — テストの追加
 - `v0.1.2352` 2026-12-03 — 内部テストを強化しました
 - `v0.1.2349` 2026-12-03 — 視聴ページを離れたときの欄の終了判定を改善しました
 - `v0.1.2347` 2026-12-03 — 内部テストを強化しました

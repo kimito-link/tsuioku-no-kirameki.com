@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2335',
+    date: '2026-12-02',
+    summary: '会場の表示が軽くなりました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      'コメントや視聴者が多い配信・動画でも、会場の表示と読み取りが固まりにくくなりました（見た目・並び順・数字はこれまでと同じです）。',
+      '新しい許可・外部通信・監視（MutationObserver）は追加していません。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2334',
     date: '2026-12-02',
     summary: 'タブや動画の切り替えで「記録」や会場が一瞬 0 や空にならないように',

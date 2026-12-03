@@ -32,6 +32,14 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     ]),
   }),
   Object.freeze({
+    version: '0.1.2355',
+    date: '2026-12-03',
+    summary: 'テストの追加',
+    items: Object.freeze([
+      'テストの追加のみで、拡張の動きは変わりません。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2353',
     date: '2026-12-03',
     summary: '紹介ページの本文を更新しました',
@@ -196,16 +204,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     items: Object.freeze([
       'ライブ配信の会場モードで流れる席の吹き出しと PICK UP 枠に、動画モードと同じ感情の色分け（枠と薄い背景色）を全サービス共通で付けました。',
       '文字の読みやすさと PICK UP のオレンジバッジはこれまでと同じです。本文が空のコメントやギフトの自動文には色を付けません。新しい許可・通信・監視は使いません。',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2335',
-    date: '2026-12-02',
-    summary: '会場の表示が軽くなりました',
-    platforms: Object.freeze(['all']),
-    items: Object.freeze([
-      'コメントや視聴者が多い配信・動画でも、会場の表示と読み取りが固まりにくくなりました（見た目・並び順・数字はこれまでと同じです）。',
-      '新しい許可・外部通信・監視（MutationObserver）は追加していません。',
     ]),
   })
 ]);
