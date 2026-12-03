@@ -22,7 +22,7 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
-    version: '0.1.2356',
+    version: '0.1.2359',
     date: '2026-12-03',
     summary: '動画の会場が開いてすぐ並び、最後まで増えるように',
     platforms: Object.freeze(['all']),
