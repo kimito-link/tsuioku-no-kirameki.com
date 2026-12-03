@@ -22,6 +22,15 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2353',
+    date: '2026-12-03',
+    summary: '紹介ページの本文を更新しました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '紹介ページの本文に、動画・録画の会場と「記録」、場の空気、タブ切り替え時の表示、会場の吹き出しの色、マーケ分析の割合、TikTok LIVE の配信情報の取得についての説明を追記しました。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2352',
     date: '2026-12-03',
     summary: '内部テストを強化しました',
@@ -199,24 +208,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       '見た目・並び順はこれまでと同じです。新しい許可・外部通信・監視（MutationObserver）は追加していません。',
     ]),
   }),
-  Object.freeze({
-    version: '0.1.2333',
-    date: '2026-12-02',
-    summary: '混んでいる配信でも横の欄が固まりにくくする',
-    platforms: Object.freeze(['all']),
-    items: Object.freeze([
-      'コメントが多い配信で、横の欄の顔の並びを毎回作り直し・寸法の再計測をしていて重くなっていました。変わった顔だけ更新し、寸法が変わったときだけ測るようにして、連続更新は1フレームに1回へまとめました。',
-      '話題の集計と場の空気（気持ちの色）も、毎回全件を数え直さず新しく来たコメントの分だけ足すようにしました。',
-      '見た目・並び順・表示する項目はこれまでと完全に同じです。新しい許可や通信、新しい監視やタイマーは使いません。',
-    ]),
-  }),
-  
-  
-  
-  
-  
-  
-
 ]);
 
 
