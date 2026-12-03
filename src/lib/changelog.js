@@ -32,6 +32,24 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     ]),
   }),
   Object.freeze({
+    version: '0.1.2357',
+    date: '2026-12-03',
+    summary: '内部テストの追加のみ。動作の変更はありません',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '内部テストの追加のみです。動作の変更はありません。',
+    ]),
+  }),
+  Object.freeze({
+    version: '0.1.2356',
+    date: '2026-12-03',
+    summary: '内部テストを追加しました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      'テストの追加のみで、拡張の動きは変わりません。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2355',
     date: '2026-12-03',
     summary: 'テストの追加',
@@ -185,25 +203,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     items: Object.freeze([
       'YouTube のミックスや再生リストで次の動画へ移るとき、スナップショット未着やコメント読み込み待ちのあいだに「記録」が一瞬 0 と点滅することがありました。全サービス共通の判定で、読み込み完了までは「読み込み中」または前の値を維持するようにしました。',
       '本当に 0 件の動画は、読み込みが終わって数秒たつと 0 と表示されます。新しい許可・通信・監視（MutationObserver）は追加していません。',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2337',
-    date: '2026-12-03',
-    summary: '内部テストを強化しました',
-    platforms: Object.freeze(['all']),
-    items: Object.freeze([
-      '境界値や空の値、不正な入力、大きな値を使った自動テストを追加しました。',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2336',
-    date: '2026-12-02',
-    summary: 'ライブ会場の吹き出しとPICK UPも気持ちの色で分かりやすく',
-    platforms: Object.freeze(['all']),
-    items: Object.freeze([
-      'ライブ配信の会場モードで流れる席の吹き出しと PICK UP 枠に、動画モードと同じ感情の色分け（枠と薄い背景色）を全サービス共通で付けました。',
-      '文字の読みやすさと PICK UP のオレンジバッジはこれまでと同じです。本文が空のコメントやギフトの自動文には色を付けません。新しい許可・通信・監視は使いません。',
     ]),
   })
 ]);
