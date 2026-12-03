@@ -651,7 +651,7 @@ export function buildOperatorReportModel(input) {
     concurrentLabel: String(view?.concurrentLabel || (platformId === 'niconico' || !view ? '視聴者数' : '視聴者数')).trim() || '視聴者数',
   });
   const commentShareSub = formatAudienceShareSubtext(speechPeople.length, audienceWhole);
-  const giftPeopleCount = [...people.values()].filter((p) => p.giftRows.length > 0).length;
+  const giftPeopleCount = speechPeople.filter((p) => p.giftRows.length > 0).length;
 
   /** @type {Array<{ key: string, value: string, label: string, hint: string }>} */
   const kpis = [];

@@ -119,7 +119,10 @@ function ratioPer100(numerator, denominator) {
   if (!Number.isFinite(numerator) || !Number.isFinite(denominator) || denominator <= 0) {
     return 0;
   }
-  return Math.round((numerator / denominator) * 10000) / 100;
+  const ratio = numerator / denominator;
+  const scaled = ratio * 10000;
+  // 割合そのものが有限なら、丸め用の中間乗算だけのオーバーフローを避ける。
+  return Number.isFinite(scaled) ? Math.round(scaled) / 100 : ratio * 100;
 }
 
 /**
@@ -139,12 +142,18 @@ export function computeCommentParticipationPct(uniqueCommenters, totalVisitors) 
  * @returns {string}
  */
 export function formatParticipationPct(numerator, denominator) {
-  const n = Number(numerator);
-  const d = Number(denominator);
-  if (!Number.isFinite(n) || !Number.isFinite(d) || d <= 0) return '—';
+  const n = participationCount(numerator);
+  const d = participationCount(denominator);
+  if (!Number.isFinite(n) || n < 0 || !Number.isFinite(d) || d <= 0) return '—';
   const pct = computeCommentParticipationPct(n, d);
   if (!Number.isFinite(pct)) return '—';
   return `${pct}%`;
+}
+
+/** 空・非数値を「既知の0件」に変換しない。 @param {unknown} value */
+function participationCount(value) {
+  if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return NaN;
+  return Number(value);
 }
 
 /**
@@ -152,7 +161,7 @@ export function formatParticipationPct(numerator, denominator) {
  * @returns {number|null}
  */
 function positiveWholeCount(value) {
-  const n = Number(value);
+  const n = participationCount(value);
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
@@ -195,11 +204,12 @@ export function resolveAudienceWholeSize(input = {}) {
  * @returns {string}
  */
 export function formatAudienceShareSubtext(numerator, whole) {
-  if (!whole || !(Number(whole.count) > 0) || !String(whole.label || '').trim()) return '—';
-  const pct = formatParticipationPct(numerator, whole.count);
+  const count = positiveWholeCount(whole?.count);
+  if (!whole || count == null || !String(whole.label || '').trim()) return '—';
+  const pct = formatParticipationPct(numerator, count);
   if (pct === '—') return '—';
   const unit = whole.unit == null ? '人' : String(whole.unit);
-  return `${whole.label} ${Number(whole.count).toLocaleString('ja-JP')}${unit}のうち ${pct}`;
+  return `${whole.label} ${count.toLocaleString('ja-JP')}${unit}のうち ${pct}`;
 }
 
 /**

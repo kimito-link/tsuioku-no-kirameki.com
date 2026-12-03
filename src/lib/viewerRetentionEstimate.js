@@ -47,6 +47,7 @@ function spanLabel(ms) {
  * @returns {string}
  */
 export function formatRecordingWindowNote(programStartMs, startMs, endMs) {
+  if (![programStartMs, startMs, endMs].every(Number.isFinite)) return '';
   if (!(programStartMs > 0) || !(startMs > 0) || !(endMs >= startMs)) return '';
   const offset = Math.max(0, startMs - programStartMs);
   const dur = Math.max(0, endMs - startMs);
