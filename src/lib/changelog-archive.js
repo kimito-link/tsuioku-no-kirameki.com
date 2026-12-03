@@ -24,6 +24,35 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2338',
+    date: '2026-12-03',
+    summary: 'ミックスや再生リストの曲送りでも「記録」が一瞬 0 にならないように',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      'YouTube のミックスや再生リストで次の動画へ移るとき、スナップショット未着やコメント読み込み待ちのあいだに「記録」が一瞬 0 と点滅することがありました。全サービス共通の判定で、読み込み完了までは「読み込み中」または前の値を維持するようにしました。',
+      '本当に 0 件の動画は、読み込みが終わって数秒たつと 0 と表示されます。新しい許可・通信・監視（MutationObserver）は追加していません。',
+    ]),
+  }),
+  Object.freeze({
+    version: '0.1.2337',
+    date: '2026-12-03',
+    summary: '内部テストを強化しました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '境界値や空の値、不正な入力、大きな値を使った自動テストを追加しました。',
+    ]),
+  }),
+  Object.freeze({
+    version: '0.1.2336',
+    date: '2026-12-02',
+    summary: 'ライブ会場の吹き出しとPICK UPも気持ちの色で分かりやすく',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      'ライブ配信の会場モードで流れる席の吹き出しと PICK UP 枠に、動画モードと同じ感情の色分け（枠と薄い背景色）を全サービス共通で付けました。',
+      '文字の読みやすさと PICK UP のオレンジバッジはこれまでと同じです。本文が空のコメントやギフトの自動文には色を付けません。新しい許可・通信・監視は使いません。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2335',
     date: '2026-12-02',
     summary: '会場の表示が軽くなりました',
