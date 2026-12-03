@@ -50,11 +50,13 @@ const FEED_GAP_MS = 2000;
 /** v0.1.2354: 頼んでも増えなかった(失敗・0 件)ときの再試行の間。4 秒から倍々・最大 30 秒 */
 export const NICO_VIDEO_VENUE_RETRY_BASE_MS = 4000;
 export const NICO_VIDEO_VENUE_RETRY_MAX_MS = 30000;
+/** v0.1.2359(レビュー③): 頼んでも増えない空振りがこの回数続いたら、自動では頼まない(押す・増えたら数え直す) */
+export const NICO_VIDEO_VENUE_RETRY_LIMIT = 5;
 /** 続きのコメントがあるのに全員描き終えたとき、下端の一行に出す文 */
 export const NICO_VIDEO_VENUE_MORE_FEED = '▼ 続きを見る（コメントの続きを読み込みます）';
 
 /**
- * @typedef {{ lastSeatsAt: number, lastFeedAt: number, askedRows: number, streak: number, timer: any, dueAt: number, scrolled: boolean }} PagingState
+ * @typedef {{ lastSeatsAt: number, lastFeedAt: number, askedRows: number, streak: number, timer: any, dueAt: number, scrolled: boolean, onScroll: (() => void) | null }} PagingState
  */
 /** @type {WeakMap<Element, PagingState>} */
 const pagingByHost = new WeakMap();
@@ -85,7 +87,7 @@ export function hydrateNicoVideoVenueMore(host, opts = {}) {
   }
   host.setAttribute('data-nl-nvv-bound', '1');
   /** @type {PagingState} */
-  const ps = { lastSeatsAt: 0, lastFeedAt: 0, askedRows: -1, streak: 0, timer: 0, dueAt: 0, scrolled: false };
+  const ps = { lastSeatsAt: 0, lastFeedAt: 0, askedRows: -1, streak: 0, timer: 0, dueAt: 0, scrolled: false, onScroll: null };
   pagingByHost.set(host, ps);
   host.addEventListener('click', (ev) => {
     const t = /** @type {any} */ (ev.target);
@@ -94,17 +96,29 @@ export function hydrateNicoVideoVenueMore(host, opts = {}) {
     ev.preventDefault();
     ps.scrolled = true;
     if (btn.hasAttribute('data-nl-nvv-more')) showMore(host);
-    else { ps.lastFeedAt = 0; ps.streak = 0; kick(host, ps, 50); }
+    else { ps.lastFeedAt = 0; ps.streak = 0; ps.askedRows = -1; kick(host, ps, 50); }
   });
   // v0.1.2354(りんく 12-03): 一番下まで送ったら、押さなくても続きを出す。全員出したあとはコメントの続きを 1 ページずつ頼む。
   //   既存のスクロールの知らせを読むだけ(新しい Observer は作らない)。人が一度スクロールしてから動く。
   const doc = host.ownerDocument;
   if (!doc) return;
-  doc.addEventListener('scroll', () => {
-    if (!host.isConnected) return;
+  // v0.1.2359(レビュー④): リスナーは host ごとに 1 つ(印 data-nl-nvv-bound で二重に付けない)。host が捨てられたら外す
+  const onScroll = () => {
+    if (!host.isConnected) { unbindScroll(host, ps); return; }
     ps.scrolled = true;
     kick(host, ps, 0);
-  }, { capture: true, passive: true });
+  };
+  ps.onScroll = onScroll;
+  doc.addEventListener('scroll', onScroll, { capture: true, passive: true });
+}
+
+/** host が DOM から外れた: document の scroll リスナーとタイマーを外す(捨てた host を握り続けない) @param {HTMLElement} host @param {PagingState} ps */
+function unbindScroll(host, ps) {
+  if (ps.timer) { clearTimeout(ps.timer); ps.timer = 0; }
+  const fn = ps.onScroll;
+  if (!fn) return;
+  ps.onScroll = null;
+  try { host.ownerDocument?.removeEventListener('scroll', fn, { capture: true }); } catch { /* 外せなくても止めない */ }
 }
 
 /** @param {HTMLElement & { __nlsbBoard?: any }} host */
@@ -161,7 +175,8 @@ function kick(host, ps, ms) {
 /** @param {HTMLElement & { __nlsbBoard?: any }} host @param {PagingState} ps */
 function step(host, ps) {
   ps.timer = 0;
-  if (!host.isConnected || !nearEnd(host)) return;
+  if (!host.isConnected) { unbindScroll(host, ps); return; }
+  if (!nearEnd(host)) return;
   const now = Date.now();
   if (host.querySelector('[data-nl-nvv-more]')) {
     if (now - ps.lastSeatsAt < SEATS_GAP_MS) { kick(host, ps, SEATS_GAP_MS - (now - ps.lastSeatsAt)); return; }
@@ -177,6 +192,7 @@ function step(host, ps) {
   let gap = FEED_GAP_MS;
   if (ps.askedRows >= 0) {
     if (rows > ps.askedRows) ps.streak = 0;
+    else if (ps.streak >= NICO_VIDEO_VENUE_RETRY_LIMIT) return; // v0.1.2359(レビュー③): 空振りが上限まで続いた。押すまで自動では頼まない
     else gap = Math.max(gap, Math.min(NICO_VIDEO_VENUE_RETRY_MAX_MS, NICO_VIDEO_VENUE_RETRY_BASE_MS * 2 ** ps.streak));
   }
   const since = Math.min(now - ps.lastFeedAt, now - ps.lastSeatsAt);

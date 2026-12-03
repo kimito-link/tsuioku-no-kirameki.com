@@ -4,7 +4,7 @@ import { videoCommentFeedLine, videoCommentFeedMore } from '../videoWatch/videoC
 import { buildYtVideoWatchCardModel, ytVideoWatchCardInnerHtml } from './ytVideoWatchCard.js';
 import { buildNicoVideoVenue, nicoVideoVenueInnerHtml, NICO_VIDEO_VENUE_SEATS_SHOWN } from '../niconico/nicoVideoVenueHtml.js';
 import { buildViewerBehaviorBoard } from '../viewerBehavior.js';
-import { hydrateNicoVideoVenueMore } from '../../extension/hydrateNicoVideoVenueMore.js';
+import { hydrateNicoVideoVenueMore, NICO_VIDEO_VENUE_RETRY_LIMIT } from '../../extension/hydrateNicoVideoVenueMore.js';
 
 const NOW = Date.UTC(2026, 10, 28, 3, 0, 0);
 
@@ -153,6 +153,64 @@ describe('v0.1.2354 横の欄の動画の会場: 下まで送ると続きを出�
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('v0.1.2359(レビュー③): 増えない空振りが上限まで続いたら自動では頼まない。押したらまた読む', async () => {
+    vi.useFakeTimers();
+    try {
+      const board = buildViewerBehaviorBoard({ visiblePeople: people(24), nowMs: NOW, contentKind: 'video', platform: 'youtube' });
+      const w = new Window();
+      const host = w.document.createElement('div');
+      host.innerHTML = nicoVideoVenueInnerHtml(buildNicoVideoVenue(board), 'youtube');
+      host.__nlsbBoard = board;
+      w.document.body.appendChild(host);
+      const onReachEnd = vi.fn(() => true);
+      hydrateNicoVideoVenueMore(host, { onReachEnd, hasMoreFeed: () => true });
+      w.document.dispatchEvent(new w.Event('scroll'));
+      await vi.advanceTimersByTimeAsync(600000);
+      // 1 回目 + 再試行 5 回で止まる(4→8→16→30→30 秒)
+      expect(onReachEnd).toHaveBeenCalledTimes(1 + NICO_VIDEO_VENUE_RETRY_LIMIT);
+      w.document.dispatchEvent(new w.Event('scroll'));
+      await vi.advanceTimersByTimeAsync(600000);
+      expect(onReachEnd).toHaveBeenCalledTimes(1 + NICO_VIDEO_VENUE_RETRY_LIMIT);
+      // 人が「▼ 続きを見る」を押したら数え直して読む
+      /** @type {any} */ (host.querySelector('[data-nl-nvv-feed]')).click();
+      await vi.advanceTimersByTimeAsync(100);
+      expect(onReachEnd).toHaveBeenCalledTimes(2 + NICO_VIDEO_VENUE_RETRY_LIMIT);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('v0.1.2359(レビュー④): document の scroll リスナーは host ごとに 1 つ。host を捨てたら外す', () => {
+    const board = buildViewerBehaviorBoard({ visiblePeople: people(30), nowMs: NOW, contentKind: 'video', platform: 'youtube' });
+    const w = new Window();
+    const add = vi.spyOn(w.document, 'addEventListener');
+    const remove = vi.spyOn(w.document, 'removeEventListener');
+    const host = w.document.createElement('div');
+    host.innerHTML = nicoVideoVenueInnerHtml(buildNicoVideoVenue(board), 'youtube');
+    host.__nlsbBoard = board;
+    w.document.body.appendChild(host);
+    const onReachEnd = vi.fn(() => true);
+    hydrateNicoVideoVenueMore(host, { onReachEnd });
+    hydrateNicoVideoVenueMore(host, { onReachEnd }); // 描き直し: 付け足さない
+    hydrateNicoVideoVenueMore(host, { onReachEnd });
+    const scrolls = () => add.mock.calls.filter((c) => c[0] === 'scroll');
+    expect(scrolls()).toHaveLength(1);
+    const fn = scrolls()[0][1];
+    // 横の欄が描き直されて host が捨てられた: 次のスクロールで自分を外す
+    host.remove();
+    w.document.dispatchEvent(new w.Event('scroll'));
+    expect(remove.mock.calls.some((c) => c[0] === 'scroll' && c[1] === fn)).toBe(true);
+    // 新しい host にはまた 1 つだけ
+    const host2 = w.document.createElement('div');
+    host2.innerHTML = nicoVideoVenueInnerHtml(buildNicoVideoVenue(board), 'youtube');
+    host2.__nlsbBoard = board;
+    w.document.body.appendChild(host2);
+    hydrateNicoVideoVenueMore(host2, { onReachEnd });
+    expect(scrolls()).toHaveLength(2);
+    w.document.dispatchEvent(new w.Event('scroll'));
+    expect(remove.mock.calls.filter((c) => c[0] === 'scroll')).toHaveLength(1);
   });
 
   it('v0.1.2354: 全員描いてもコメントの続きがあれば「すべて表示しました」ではなく「▼ 続きを見る」', () => {

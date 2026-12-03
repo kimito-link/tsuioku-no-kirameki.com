@@ -3,7 +3,7 @@
 //   動画の会場は最初に VIDEO_GRID_PAGE_SEATS 席だけ描き、下まで送る(またはボタン)と同じ数ずつ足す。
 //   全部描いたら、コメントの続きを 1 ページ読む合図(more)を送る。「コメントを全部読む」「止める」は合図を送るだけ。
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { createVenueVideoGrid, VIDEO_GRID_PAGE_SEATS } from './venueVideoGrid.js';
+import { createVenueVideoGrid, VIDEO_GRID_PAGE_SEATS, VIDEO_GRID_RETRY_LIMIT, videoGridFeedExhausted } from './venueVideoGrid.js';
 import { videoCommentFeedLine } from '../lib/videoWatch/videoCommentFeedBar.js';
 
 /** @param {number} n */
@@ -189,6 +189,76 @@ describe('v0.1.2303 動画の会場: 全員を数え、見える分だけ描く(
       await vi.advanceTimersByTimeAsync(120000);
       expect(t.request).toHaveBeenCalledTimes(5);
       expect(t.request.mock.calls.every((c) => c[0] === 'more')).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
+  it('v0.1.2359(レビュー①): 429(busy)・失敗が続いたら上限で自動の再試行をやめ、押したらまた読む', async () => {
+    vi.useFakeTimers();
+    /** @type {any[]} */
+    const ios = [];
+    vi.stubGlobal('IntersectionObserver', class {
+      /** @param {any} cb */
+      constructor(cb) { this.cb = cb; ios.push(this); }
+      observe() {}
+      disconnect() {}
+    });
+    try {
+      const t = setup({ people: 10, feedState: { loaded: 20, total: 7496, hasMore: true } });
+      const tell = () => { for (const cb of t.feedListeners) cb(); };
+      t.grid.sync('video');
+      await vi.advanceTimersByTimeAsync(10);
+      ios[0].cb([{ isIntersecting: true }]);
+      t.seatsHost.dispatchEvent(new Event('wheel'));
+      await vi.advanceTimersByTimeAsync(100);
+      expect(t.request).toHaveBeenCalledTimes(1);
+      // 頼むたびに 429(busy)で返る。4→8→16→30→30 秒と間をあけ、5 回空振りしたら自動ではもう頼まない
+      for (let i = 0; i < 12; i += 1) {
+        t.cur.feed = { ...t.cur.feed, loading: true, error: '' };
+        tell();
+        t.cur.feed = { ...t.cur.feed, loading: false, error: 'busy' };
+        tell();
+        await vi.advanceTimersByTimeAsync(31000);
+      }
+      expect(t.request).toHaveBeenCalledTimes(1 + VIDEO_GRID_RETRY_LIMIT - 1);
+      await vi.advanceTimersByTimeAsync(600000);
+      expect(t.request).toHaveBeenCalledTimes(VIDEO_GRID_RETRY_LIMIT);
+      // 人が押したら数え直してすぐ読む
+      t.more().click();
+      expect(t.request).toHaveBeenCalledTimes(VIDEO_GRID_RETRY_LIMIT + 1);
+      expect(t.request.mock.calls.every((c) => c[0] === 'more')).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
+  it('v0.1.2359(レビュー②): 上の階を読み終えた(hasMore=false・返信だけ残る)ら、done でなくても頼まない', async () => {
+    vi.useFakeTimers();
+    /** @type {any[]} */
+    const ios = [];
+    vi.stubGlobal('IntersectionObserver', class {
+      /** @param {any} cb */
+      constructor(cb) { this.cb = cb; ios.push(this); }
+      observe() {}
+      disconnect() {}
+    });
+    try {
+      const t = setup({ people: 10, feedState: { loaded: 40, total: 60, hasMore: false, done: false } });
+      t.grid.sync('video');
+      await vi.advanceTimersByTimeAsync(10);
+      expect(t.more().textContent).toBe('すべて表示しました');
+      ios[0].cb([{ isIntersecting: true }]);
+      t.seatsHost.dispatchEvent(new Event('wheel'));
+      for (const cb of t.feedListeners) cb();
+      await vi.advanceTimersByTimeAsync(120000);
+      t.more().click();
+      expect(t.request).not.toHaveBeenCalled();
+      expect(videoGridFeedExhausted({ loaded: 40, hasMore: false })).toBe(true);
+      expect(videoGridFeedExhausted({ loaded: 0, hasMore: false })).toBe(false); // まだ 1 件も読んでいないときは読む
+      expect(videoGridFeedExhausted({ loaded: 40, hasMore: true })).toBe(false);
     } finally {
       vi.unstubAllGlobals();
       vi.useRealTimers();

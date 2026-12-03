@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
-import { parseYtCommentNextPage, ytFirstCommentTokenFromInitialData, ytFirstCommentContinuationFromInitialData } from './ytCommentNextPage.js';
+import { parseYtCommentNextPage, ytFirstCommentTokenFromInitialData, ytFirstCommentContinuationFromInitialData, isYtCommentResponseUrl } from './ytCommentNextPage.js';
 import { createYtCommentFeedStore, ytAuthorsFromCommentRows, mergeYtFeedAndDomComments, orderYtCommentThreads, YT_COMMENT_FEED_MSG } from './ytCommentFeedStore.js';
 import { createYtCommentFeedPage } from './ytCommentFeedPage.js';
 import { YT_NEXT_FIRST, YT_NEXT_APPEND, YT_NEXT_RELATED, YT_NEXT_LAST, YT_INITIAL_DATA_WITH_COMMENTS } from './fixtures/ytNextComments2026-11-30.js';
@@ -359,5 +360,23 @@ describe('v0.1.2308: 実測の形の返信トークンを読む', () => {
     timers.at(-1).fn();
     await flush();
     expect(JSON.parse(calls.at(-1).init.body).continuation).toBe(failed);
+  });
+});
+
+describe('v0.1.2359(レビュー⑤) YouTube 本体の通信の横読み: ショートは /browse も拾う', () => {
+  it('通常動画は /next だけ。ショートのページでは /browse も見る。ほかのページの /browse は見ない', () => {
+    expect(isYtCommentResponseUrl('https://www.youtube.com/youtubei/v1/next?prettyPrint=false', '/watch')).toBe(true);
+    expect(isYtCommentResponseUrl('/youtubei/v1/browse?prettyPrint=false', '/shorts/abcDEF12345')).toBe(true);
+    expect(isYtCommentResponseUrl('/youtubei/v1/next', '/shorts/abcDEF12345')).toBe(true);
+    expect(isYtCommentResponseUrl('/youtubei/v1/browse?prettyPrint=false', '/watch')).toBe(false);
+    expect(isYtCommentResponseUrl('/youtubei/v1/browse', '/')).toBe(false);
+    expect(isYtCommentResponseUrl('/youtubei/v1/player', '/shorts/x')).toBe(false);
+    expect(isYtCommentResponseUrl('', '/shorts/x')).toBe(false);
+  });
+
+  it('ページの世界の fetch/XHR フックは、この判定に今のパスを渡している', () => {
+    const src = readFileSync(new URL('./ytPageViewerReader.js', import.meta.url), 'utf8');
+    expect(src).toContain('const isNextUrl = (url) => isYtCommentResponseUrl(url, location.pathname);');
+    expect(src).not.toContain("const isNextUrl = (url) => url.includes('/youtubei/v1/next');");
   });
 });

@@ -202,6 +202,19 @@ export const VIDEO_GRID_FEED_WAIT_MS = 15000;
 /** v0.1.2354: 失敗・0 件のあとの再試行の間(4 秒から倍々・最大 30 秒) */
 export const VIDEO_GRID_RETRY_BASE_MS = 4000;
 export const VIDEO_GRID_RETRY_MAX_MS = 30000;
+/** v0.1.2359(レビュー①): 失敗(429 の busy を含む)・0 件が続いたら、この回数で自動の再試行をやめる(押せばまた読む) */
+export const VIDEO_GRID_RETRY_LIMIT = 5;
+
+/**
+ * v0.1.2359(レビュー②): もう続きを頼まない状態か。「すべて表示しました」(videoCommentFeedMore が null)と同じ判定。
+ *   上の階を読み終えた(hasMore=false で 1 件以上読んだ)なら、たたまれた返信が残っていても続きは頼まない。
+ * @param {any} st
+ */
+export function videoGridFeedExhausted(st) {
+  if (!st) return true;
+  if (st.done === true || st.full === true) return true;
+  return st.hasMore === false && (Number(st.loaded) || 0) > 0;
+}
 
 /**
  * @param {{
@@ -336,7 +349,12 @@ export function createVenueVideoGrid(deps) {
     if (videoGridPainted.length < Math.min(videoGridShown, videoGridTotal)) return; // まだ描き終わっていない
     const st = feedState();
     // v0.1.2354: 押したときは失敗のあとでもすぐ読み直す(request が失敗の印を消す)。読み込み中・全部読んだら何もしない
-    if (deps.commentFeed && st && !st.loading && !st.done && !st.full) askFeedMore(Date.now());
+    // v0.1.2359: 上の階を読み終えた(返信だけ残る)ときも頼まない。人が押したら再試行の回数は数え直す
+    if (deps.commentFeed && st && !st.loading && !videoGridFeedExhausted(st)) {
+      feedRetryStreak = 0;
+      feedRetryAt = 0;
+      askFeedMore(Date.now());
+    }
   };
   /**
    * v0.1.2354: 会場を開いた・席が 0・まだ 1 件も読んでいない → 「コメントの続きを読む」と同じ 1 ページを 1 回だけ頼む。
@@ -384,7 +402,7 @@ export function createVenueVideoGrid(deps) {
   const nextFeedWaitMs = (now) => {
     const st = feedState();
     if (!st) return -1;
-    if (st.done || st.full) { feedAskLoaded = -1; return -1; } // 本当に全部読んだ(満杯も上限)ときだけ止める
+    if (videoGridFeedExhausted(st)) { feedAskLoaded = -1; return -1; } // 本当に全部読んだ(満杯・上の階の読み終わりも)ときだけ止める
     if (st.loading) { feedSawLoading = feedAskLoaded >= 0 || feedSawLoading; return -1; }
     const loaded = Number(st.loaded) || 0;
     if (feedAskLoaded >= 0) {
@@ -399,6 +417,8 @@ export function createVenueVideoGrid(deps) {
       }
       feedAskLoaded = -1;
     }
+    // v0.1.2359(レビュー①): 失敗・0 件が上限まで続いたら自動では頼まない(429 で叱られ続けない)。押せば数え直す
+    if (feedRetryStreak >= VIDEO_GRID_RETRY_LIMIT) return -1;
     return feedRetryAt > now ? feedRetryAt - now : 0;
   };
   /** @param {number} now */

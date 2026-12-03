@@ -19,6 +19,7 @@ import {
 } from './ytVideoWatchMeta.js';
 import { readYouTubeHypePoints } from '../videoWatch/videoOfficialMetrics.js';
 import { createYtCommentFeedPage } from './ytCommentFeedPage.js';
+import { isYtCommentResponseUrl } from './ytCommentNextPage.js';
 import { YT_COMMENT_FEED_LOAD_EVENT } from './ytCommentFeedStore.js';
 
 const VID_RE = /^[A-Za-z0-9_-]{11}$/;
@@ -280,7 +281,8 @@ export function startYtPageViewerReader() {
     });
   }
   /** @param {string} url */
-  const isNextUrl = (url) => url.includes('/youtubei/v1/next');
+  // v0.1.2359(レビュー⑤): ショートはコメントの続きが /youtubei/v1/browse で届くので、ショートのページでは browse も横読みする
+  const isNextUrl = (url) => isYtCommentResponseUrl(url, location.pathname);
   if (typeof origFetch === 'function') {
     window.fetch = function (input, init) {
       const ret = origFetch.apply(this, /** @type {any} */ (arguments));

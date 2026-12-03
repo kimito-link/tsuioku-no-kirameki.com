@@ -213,6 +213,19 @@ export function parseYtCommentNextPage(data, opts = {}) {
 }
 
 /**
+ * v0.1.2359(レビュー⑤): YouTube 本体の通信のうち、コメントの続きが入りうる応答か。
+ *   通常動画は /youtubei/v1/next。ショートはコメントの続きが /youtubei/v1/browse で届くので、ショートのページだけ browse も見る
+ *   (ほかのページの browse はホームやチャンネルの一覧で大きいため読まない)。
+ * @param {string} url
+ * @param {string} [pathname] いまのページのパス(location.pathname)
+ */
+export function isYtCommentResponseUrl(url, pathname = '') {
+  const u = String(url || '');
+  if (u.includes('/youtubei/v1/next')) return true;
+  return u.includes('/youtubei/v1/browse') && String(pathname || '').startsWith('/shorts/');
+}
+
+/**
  * 最初のページの続き(コメント欄の先頭)を探す。通常の動画は /next、ショートは /browse で取りに行く(v0.1.2354 実測:
  *   ショートの ytInitialData の engagementPanels にある comment-item-section の続きは apiUrl が /youtubei/v1/browse)。
  * @param {any} data ytInitialData か、移動後の応答
