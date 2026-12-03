@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { estimateViewerRetention } from './viewerRetentionEstimate.js';
+import { estimateViewerRetention, formatRecordingWindowNote, VIEWER_RETENTION_MIN_DURATION_MS } from './viewerRetentionEstimate.js';
 import { buildViewerRetentionSectionHtml, VIEWER_RETENTION_OPEN_ROWS } from './viewerRetentionSectionHtml.js';
 
 const T0 = Date.parse('2026-11-03T12:00:00.000Z');
@@ -119,5 +119,70 @@ describe('視聴維持率の表はどのサービスでも表示名と identicon
         .filter((t) => t && !/^\d+$/.test(t) && !/分|始まり|最後|途中/.test(t));
       expect(visibleNames.some((n) => /a:|（tw:|login:/.test(n)), `${platform} names=${visibleNames.join('|')}`).toBe(false);
     }
+  });
+});
+
+describe('途中からの短い記録では視聴維持率を判定しない', () => {
+  it('終盤だけの記録は番組開始を分母にせず、100% と 1.2% の食い違いを出さない', () => {
+    // 6時間の番組のうち、記録は 5時間53分〜の約7分
+    const comments = [];
+    for (let i = 0; i < 8; i += 1) {
+      comments.push(c(String(i + 1), 353 + i, '終盤'));
+    }
+    const est = estimateViewerRetention(comments, { programStartAtMs: T0 });
+    expect(est.partialRecording).toBe(true);
+    expect(est.startSource).toBe('recording');
+    expect(est.ok).toBe(false);
+    expect(est.reason).toContain('記録が短いため判定できません');
+    expect(est.recordingNote).toBe('記録は5時間53分〜の約7分です');
+    expect(est.stayedPct).toBe(0);
+    expect(est.avgRetentionPct).toBe(0);
+    expect(formatRecordingWindowNote(T0, T0 + 353 * MIN, T0 + 360 * MIN)).toBe('記録は5時間53分〜の約7分です');
+
+    const html = buildViewerRetentionSectionHtml(est, {
+      audienceParticipation: { shareText: '視聴者数の山 67,112人のうち 0.85%' },
+    });
+    expect(html.indexOf('視聴者数の山 67,112人のうち 0.85%')).toBeGreaterThan(-1);
+    expect(html.indexOf('視聴者数の山 67,112人のうち 0.85%')).toBeLessThan(html.indexOf('全体の視聴維持率'));
+    expect(html).toContain('—（記録が短いため判定できません）');
+    expect(html).toContain('記録は5時間53分〜の約7分です');
+    expect(html).not.toMatch(/>100%</);
+    expect(html).not.toContain('1.2%');
+    expect(html).not.toMatch(/NaN|Infinity/);
+  });
+
+  it('途中からでも記録が十分に長ければ、記録窓を始まりにして判定する', () => {
+    // 4時間の番組のうち、後半2時間を記録
+    const comments = [
+      c('1', 120), c('1', 240),
+      c('2', 180), c('2', 239),
+    ];
+    const est = estimateViewerRetention(comments, { programStartAtMs: T0 });
+    expect(est.partialRecording).toBe(true);
+    expect(est.startSource).toBe('recording');
+    expect(est.ok).toBe(true);
+    expect(est.durationMs).toBe(120 * MIN);
+    expect(est.startMs).toBe(T0 + 120 * MIN);
+    const by = Object.fromEntries(est.users.map((u) => [u.userId, u]));
+    expect(by['1'].fromStart).toBe(true);
+    expect(by['1'].stayedToEnd).toBe(true);
+    expect(by['1'].retentionPct).toBe(100);
+  });
+
+  it('序盤が静かなだけの配信は、従来どおり番組開始を始まりにする', () => {
+    const e2 = estimateViewerRetention([c('1', 10), c('1', 70)], { programStartAtMs: T0 });
+    expect(e2.partialRecording).toBe(false);
+    expect(e2.startSource).toBe('program');
+    expect(e2.ok).toBe(true);
+    expect(e2.durationMs).toBe(70 * MIN);
+  });
+
+  it('6分より短い記録は従来どおり判定しない', () => {
+    const est = estimateViewerRetention([c('1', 0), c('2', 3)]);
+    expect(est.ok).toBe(false);
+    expect(est.reason).toContain('6分より短い');
+    const html = buildViewerRetentionSectionHtml(est);
+    expect(html).toContain('—（記録が短いため判定できません）');
+    expect(VIEWER_RETENTION_MIN_DURATION_MS).toBe(6 * 60_000);
   });
 });
