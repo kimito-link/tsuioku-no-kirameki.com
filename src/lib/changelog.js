@@ -22,6 +22,15 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2348',
+    date: '2026-12-03',
+    summary: '全サービスのギフト・メンバー・サブスク自動文の色分け除外を拡張',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      'ライブ会場の吹き出しで、ニコ生のアイテム贈呈、YouTube のメンバーシップ加入・ギフト、Twitch の Bits・サブスク・ギフトサブ、Kick の KICKs・サブスク自動文に感情の色が付かないようにしました。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2347',
     date: '2026-12-03',
     summary: '内部テストを強化しました',
@@ -214,17 +223,7 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       '新しい許可は使いません。会場の下端が見えたかどうかを見る仕組みを1つだけ使い、通信は2秒に1回までです。',
     ]),
   }),
-  Object.freeze({
-    version: '0.1.2328',
-    date: '2026-12-02',
-    summary: '見ているタブの診断の書き込みを間引いて、視聴ページを軽くする',
-    platforms: Object.freeze(['all']),
-    items: Object.freeze([
-      '見ている配信のタブで、うまく動いているかを調べる診断の記録を1.5秒ごとに作り直していて、会場を開いたページが少し重くなっていました。3秒に1回にしました。',
-      '診断の画面には、これまでどおり新しい診断が出ます（いちばん古くても3秒ほど前）。詳しい診断の記録は、これまでどおり30秒に1回です。',
-      '見た目や数字、コメントの記録は変えていません。新しい許可や通信、新しい監視やタイマーは使いません。',
-    ]),
-  }),
+  
   
 
 ]);
