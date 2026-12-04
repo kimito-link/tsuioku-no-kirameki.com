@@ -11,6 +11,16 @@
 
 import { safeTcImageUrl } from './tcParse.js';
 
+/**
+ * 録画ページがメンバーシップ限定の鍵で閉じているか(入会していない人には動画もコメントも出ない)。
+ *   形は 2026-12-04 の PC 実測(本物・ログインなし): main の .tw-player-page-lock-membership-gate(中に「メンバーシップ限定」)。
+ *   このときページ自身のコメント一覧(userajax.php?c=list)は {"comments":[]} を返す。見られる録画には無い。
+ * @param {ParentNode | null | undefined} doc
+ */
+export function tcMovieMembersOnly(doc) {
+  return !!doc?.querySelector?.('.tw-player-page-lock-membership-gate');
+}
+
 /** 「3,485」→ 3485(数でなければ null) @param {unknown} s */
 export function tcIntOf(s) {
   const t = String(s ?? '').replace(/[,，\s]/g, '');
