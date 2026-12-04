@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "mode": "default",
-  "fingerprint": "6a1dcc26f4e3303f303727d5b1d2f0291da4dfcb93bf98a33befa8eb5a196cd0",
+  "fingerprint": "219e302ec4250086af20286e3c12dcc9e23f5b014e218088aceace4ec790431d",
   "inputs": [
     "app/app.js",
     "app/changelog-web-stub.js",
@@ -1219,7 +1219,7 @@
     "extension/dist/nico-video-watch.js": "850faac98ce1eaad5f35f25ad633587ff0de9cf154356b0ebe6345feab3319d1",
     "extension/dist/vod-video-watch.js": "6c1abfc11f33a0bdea72e5ca022135aed2189a007693ed90e4f0337ee7a679be",
     "extension/dist/yt-page-boot.js": "14804d73f8fe6b0f9a24553eb395d6738faa7ea2b0ef19c28c7056d6b5e78ad2",
-    "extension/dist/popup.js": "0a00d26af9e6cfc71b398d5432a77b64dc4142bf9bb1d47fd7a513af245d5cdd",
+    "extension/dist/popup.js": "456086998963fbf3a34812d10b6088364dc3783e95f21992ff9c82c82b62a697",
     "extension/dist/offscreen.js": "a2dc1d3f123a76f67274d9181d6dfd77b3289e2d6a75dd0a6838d95ad724393b",
     "extension/dist/status.js": "30afc5ea172b35f0f4e96693b4c2601731d8a8af02996b5fab4091bce10b7ad3",
     "extension/dist/live-view.js": "debb3c19d4a26ad22e0cea12c65be95e59efd566fc31579135737e0a1354ac5e",
@@ -1236,7 +1236,7 @@
     "app/dist/live-ranking.js": "dc0f7dea8148910f62dba65b79c560bba8ed1635b2e24c588ddd78f3a37cf514",
     "extension/dist/yt-content-chat.js": "1ab50c27fd8c22538cbaa6ed171600f61345c7fa47b468482ab7fd56f1b50ac1",
     "extension/dist/yt-background.js": "5e01f0ec629bee7de50676e81d0480733cc13b1750a57385041ac2107777f5cf",
-    "extension/dist/yt-sidepanel.js": "10470cc3818517057bbf9959282f0af069cf584a3ed358765190e4f9fdc52066",
+    "extension/dist/yt-sidepanel.js": "1d9da05c00d4023cb5fd498fa4e976ff999b20fdb4ae4db0767ee051fab01616",
     "extension/dist/yt-marketing-export.js": "012e97d724ea12001fe4e6aa3e3966e044588ff1a532bb2ed31006230abcb8e2",
     "extension/dist/yt-comeview.js": "f4736ca3586fa6494cf264fb9a62aebadd6e12af39149f6521aa954975a73bb4",
     "extension/dist/yt-venue.js": "3b5a3fda976103f411522c93c6deef4b1230311c3ded6e1c8f1b5fb1d737686f",
