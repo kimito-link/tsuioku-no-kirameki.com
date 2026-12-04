@@ -208,6 +208,7 @@ function refresh() {
     videoAuthors: read.authors,
     facts: read.facts,
     pageSignals: read.pageSignals,
+    ...(read.access ? { access: read.access } : {}),
     nowMs: Date.now(),
   });
   // v0.1.2263: 読めた本文の数と先頭の人も見る(本文が後から描かれたときにカードを書き直す)
