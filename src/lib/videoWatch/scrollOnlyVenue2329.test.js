@@ -190,3 +190,24 @@ describe('記録の箱の読み直しは控えめに(低スペック機)', () =>
     expect((await hydrate(wrap, videoBoardFromWatchCard)).rows.length).toBe(100);
   });
 });
+
+describe('v0.1.2376: 横の欄は、次の描き直しが始まった後に届いた箱の返事も捨てない', () => {
+  const rowsOf = (n) => ({ rows: Array.from({ length: n }, (_, i) => ({ id: `u${i}` })) });
+  it('古い描き直しの返事(300 人)は描かないが控えに入り、次の描き直しはそれを塗る', async () => {
+    const { createVideoRosterKeeper, videoRosterArchiveReply } = await import('./videoBoardArchiveHydrate.js');
+    const keeper = createVideoRosterKeeper();
+    expect(videoRosterArchiveReply({ keeper, key: 'vc:sm1', hydrated: rowsOf(230), held: null, stale: false })?.rows.length).toBe(230);
+    expect(videoRosterArchiveReply({ keeper, key: 'vc:sm1', hydrated: rowsOf(300), held: null, stale: true })).toBe(null);
+    const held = keeper.peek('vc:sm1');
+    expect(held?.rows).toBe(300);
+    // 次の描き直しの返事が少なくても(書き途中)、減らさない・同じ控えなので塗り直さない
+    expect(videoRosterArchiveReply({ keeper, key: 'vc:sm1', hydrated: rowsOf(120), held, stale: false })).toBe(null);
+    expect(keeper.peek('vc:sm1')?.rows).toBe(300);
+  });
+  it('横の欄の読み口は、描き直しが変わっても返事を捨てずに控えへ渡す', async () => {
+    const { readFileSync } = await import('node:fs');
+    const paint = readFileSync(`${process.cwd()}/src/extension/viewerBehaviorBoardPaint.js`, 'utf8');
+    expect(paint).not.toMatch(/currentSequence\(\) !== args\.sequence\) return;/);
+    expect(paint).toMatch(/videoRosterArchiveReply\(\{/);
+  });
+});

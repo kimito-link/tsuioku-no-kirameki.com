@@ -7,7 +7,7 @@ import { KEY_VIEWER_BEHAVIOR_BOARD, KEY_YT_VIDEO_WATCH_CARD, KEY_NICO_VIDEO_WATC
 import { hydrateViewerBehaviorLiveLayout } from './viewerBehaviorLiveLayout.js';
 import { hydrateVideoWatchCardBehavior } from '../lib/videoWatch/videoWatchCardStorage.js';
 import { videoWatchCardArchiveKey } from '../lib/videoWatch/videoCommentArchive.js';
-import { createVideoRosterKeeper } from '../lib/videoWatch/videoBoardArchiveHydrate.js';
+import { createVideoRosterKeeper, videoRosterArchiveReply } from '../lib/videoWatch/videoBoardArchiveHydrate.js';
 import { hydrateNicoVideoVenueMore } from './hydrateNicoVideoVenueMore.js';
 import { VIEWER_BEHAVIOR_PENDING_WORD } from '../lib/viewerBehavior.js';
 import { wireVideoLanePersonDetail } from './wireVideoLanePersonDetail.js';
@@ -686,13 +686,14 @@ function maybeHydrateVideoRosterFromArchive(args) {
   }
   try {
     runtime.sendMessage({ type: 'YT_READ_VIDEO_COMMENT_ARCHIVE', key }, (res) => {
-      if (args.currentSequence() !== args.sequence) return;
       const rows = res && res.ok && Array.isArray(res.rows) ? res.rows : [];
       const hydrated = rows.length ? hydrateVideoWatchCardBehavior(card, rows) : null;
-      const kept = popVideoRosterKeeper.take(key, hydrated && Array.isArray(hydrated.rows) && hydrated.rows.length ? hydrated : null);
-      if (!kept || kept.rows <= 0) return;
-      if (kept === held) return; // もう塗った
-      try { args.paint(kept.behavior); } catch { /* 控えの描き直し失敗は小さくしたカードのまま */ }
+      // v0.1.2376: 次の描き直しが始まった後の返事も控えには入れる(捨てると横の欄だけ名簿が古いまま残る)
+      const next = videoRosterArchiveReply({
+        keeper: popVideoRosterKeeper, key, hydrated, held, stale: args.currentSequence() !== args.sequence,
+      });
+      if (!next) return;
+      try { args.paint(next); } catch { /* 控えの描き直し失敗は小さくしたカードのまま */ }
     });
   } catch { /* メッセージが送れなくてもカードの描画は残す */ }
 }

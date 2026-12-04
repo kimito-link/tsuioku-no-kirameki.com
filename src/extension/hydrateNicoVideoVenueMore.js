@@ -1,7 +1,7 @@
 // hydrateNicoVideoVenueMore.js — 横の欄の気持ちの色の一覧を、押した分だけ足して描く(v0.1.2308)。
 // 最初の 24 人はカードの HTML。続きは「続きを見る」で 24 人ずつ。全員を一度に DOM へ入れない。
 // 新しい Observer・タイマー・通信は使わない。覚えておく人数は、消えない枠(ホスト)に置く。
-import { buildNicoVideoVenue, nicoVideoVenueInnerHtml, NICO_VIDEO_VENUE_SEATS_SHOWN } from '../lib/niconico/nicoVideoVenueHtml.js';
+import { buildNicoVideoVenue, nicoVideoVenueInnerHtml, nicoVideoVenueMoreLabel, NICO_VIDEO_VENUE_SEATS_SHOWN } from '../lib/niconico/nicoVideoVenueHtml.js';
 
 /** @type {WeakMap<Element, number>} */
 const shownByHost = new WeakMap();
@@ -29,6 +29,11 @@ function paintShown(host, board, shown) {
   const hasMore = !!sec.querySelector('[data-nl-nvv-more]');
   if (sec.getAttribute('data-nl-nvv-sig') === sig && seats === venue.seats.length) return;
   if (seats === venue.seats.length && hasMore === venue.hiddenCount > 0) {
+    // v0.1.2376(りんく 12-04「ニコ動の横の欄が会場より少ない」): 席の数が同じでも、残りの人数は箱から戻した名簿で変わる。
+    //   以前はここで何もしなかったので、カードの「あと 214 人」(238 人)が、箱から戻した 313 人の後も残っていた。文字だけ直す
+    const btn = sec.querySelector('[data-nl-nvv-more]');
+    const label = nicoVideoVenueMoreLabel(venue.hiddenCount);
+    if (btn && btn.textContent !== label) btn.textContent = label;
     sec.setAttribute('data-nl-nvv-sig', sig);
     return;
   }
@@ -185,7 +190,10 @@ function nearEnd(host) {
   const win = host.ownerDocument?.defaultView;
   if (!line || !win) return false;
   const r = line.getBoundingClientRect();
-  if (!(r.top > (win.innerHeight || 0) + NICO_VIDEO_VENUE_NEAR_BOTTOM_PX || r.bottom < 0)) return true;
+  // v0.1.2376(りんく 12-04): 行より下まで送り過ぎた(行が画面の上へ抜けた)ときも「下端に来た」と数える。
+  //   以前は r.bottom < 0 を「遠い」扱いにしたので、長い POP を一気に下まで送ると 60 人で止まっていた。
+  //   足すたびに行は下へ動くので、行が画面の下へ出たところで自然に止まる(読み続けにはならない)。
+  if (r.top <= (win.innerHeight || 0) + NICO_VIDEO_VENUE_NEAR_BOTTOM_PX) return true;
   // 横の欄は窓ではなく中のスクロールで動くことがある。下端まで来ていれば、行が窓の外でも続きを読む
   let el = line.parentElement;
   while (el) {

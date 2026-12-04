@@ -95,6 +95,36 @@ describe('v0.1.2354 横の欄の動画の会場: 下まで送ると続きを出�
     return { host, onReachEnd, scroll };
   }
 
+  it('v0.1.2376: 行を通り過ぎて下まで送っても(行が画面の上)、席を足し続ける。行が画面のずっと下なら足さない', async () => {
+    vi.useFakeTimers();
+    try {
+      const t = mount(200);
+      const line = () => t.host.querySelector('.nlsb-nvv__more');
+      const at = (top) => { line().getBoundingClientRect = () => ({ top, bottom: top + 20, left: 0, right: 0, width: 0, height: 20 }); };
+      at(-5000); // 通り過ぎた
+      t.onReachEnd.mockReturnValue('inflight');
+      t.scroll();
+      await vi.advanceTimersByTimeAsync(10);
+      expect(t.host.querySelectorAll('.nlsb-nvv__seat').length).toBeGreaterThan(24);
+      const t2 = mount(200);
+      t2.host.querySelector('.nlsb-nvv__more').getBoundingClientRect = () => ({ top: 99999, bottom: 99999, left: 0, right: 0, width: 0, height: 20 });
+      t2.scroll();
+      await vi.advanceTimersByTimeAsync(10);
+      expect(t2.host.querySelectorAll('.nlsb-nvv__seat')).toHaveLength(24);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('v0.1.2376: カードの HTML(30 人)の後に箱から戻した名簿(50 人)が来たら、残りの人数を直す(席の数は同じでも)', () => {
+    const { host } = mount(30);
+    expect(host.querySelector('[data-nl-nvv-more]')?.textContent).toBe('▼ 続きを見る（あと 6 人）');
+    host.__nlsbBoard = buildViewerBehaviorBoard({ visiblePeople: people(50), nowMs: NOW, contentKind: 'video', platform: 'youtube' });
+    hydrateNicoVideoVenueMore(host, { onReachEnd: vi.fn() });
+    expect(host.querySelectorAll('.nlsb-nvv__seat')).toHaveLength(24);
+    expect(host.querySelector('[data-nl-nvv-more]')?.textContent).toBe('▼ 続きを見る（あと 26 人）');
+  });
+
   it('ボタンは色付きの「▼ 続きを見る（あと N 人）」', () => {
     const { host } = mount(30);
     expect(host.querySelector('[data-nl-nvv-more]')?.textContent).toBe('▼ 続きを見る（あと 6 人）');
