@@ -649,6 +649,9 @@ export function ytSummaryToNicoSnapshot(sum, videoId, tabTitle, all, videoCardWr
         ?? (typeof sum?.slotLikeCount === 'number' && sum.slotLikeCount >= 0 ? sum.slotLikeCount : null),
       hypeCount: videoCardFactCount(videoCardWrap, videoId, 'hype')
         ?? (typeof sum?.slotHypeCount === 'number' && sum.slotHypeCount >= 0 ? sum.slotHypeCount : null),
+      // v0.1.2375: 公式のハイプ ランク(順位があるときだけ。会場の帯はポイントの代わりに順位を出す)
+      hypeRank: videoCardFactCount(videoCardWrap, videoId, 'hypeRank')
+        ?? (typeof sum?.slotHypeRank === 'number' && sum.slotHypeRank >= 1 ? sum.slotHypeRank : null),
       relatedLiveCount: (typeof sum?.relatedLiveCount === 'number' && sum.relatedLiveCount > 0 ? Math.floor(sum.relatedLiveCount) : null)
         ?? (() => {
           const rel = videoCardWrapForKey([videoCardWrap], videoId)?.card?.related;

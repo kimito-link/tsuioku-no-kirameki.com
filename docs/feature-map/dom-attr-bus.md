@@ -117,6 +117,8 @@
 | `data-nl-yt-comment-entities` | lib/youtube/ytCommentPhotoTag.js | lib/youtube/ytCommentPhotoTag.js |
 | `data-nl-yt-content-kind` | lib/youtube/ytPageViewerReader.js | — |
 | `data-nl-yt-hype-points` | lib/youtube/ytPageViewerReader.js | — |
+| `data-nl-yt-hype-rank` | lib/youtube/ytPageViewerReader.js | lib/videoWatch/videoOfficialMetrics.js |
+| `data-nl-yt-hype-rank-video-id` | lib/youtube/ytPageViewerReader.js | lib/videoWatch/videoOfficialMetrics.js |
 | `data-nl-yt-is-live` | lib/youtube/ytPageViewerReader.js | lib/youtube/ytPageViewerReader.js |
 | `data-nl-yt-is-live-content` | lib/youtube/ytPageViewerReader.js | — |
 | `data-nl-yt-kind-video-id` | lib/youtube/ytPageViewerReader.js | lib/youtube/ytVideoWatchMeta.js |

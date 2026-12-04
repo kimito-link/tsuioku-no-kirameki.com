@@ -10,6 +10,28 @@ import { hydrateVideoWatchCardBehavior } from './videoWatchCardStorage.js';
 export const VIDEO_BOARD_ARCHIVE_REREAD_MS = 4000;
 
 /**
+ * v0.1.2375: 同じ動画(記録の鍵)の席は減らさない。箱の読みが失敗した・空だった・前より少なかったときは、
+ *   前に戻せた一番多い結果を使い続ける(Twitch 録画の会場が約 60 人へ落ちた報告。落ちる瞬間の再現はできていない)。
+ *   鍵(動画)が変わったときだけ捨てる。持つのは 1 件だけ(メモリを増やさない)。
+ * @returns {{ take: (key: string, behavior: any) => { key: string, behavior: any, rows: number } | null, peek: (key: string) => { key: string, behavior: any, rows: number } | null }}
+ */
+export function createVideoRosterKeeper() {
+  /** @type {{ key: string, behavior: any, rows: number } | null} */
+  let best = null;
+  return {
+    take(key, behavior) {
+      if (best && best.key !== key) best = null;
+      const n = behavior && Array.isArray(behavior.rows) ? behavior.rows.length : 0;
+      if (n > 0 && (!best || n >= best.rows)) best = { key, behavior, rows: n };
+      return best;
+    },
+    peek(key) {
+      return best && best.key === key ? best : null;
+    },
+  };
+}
+
+/**
  * @param {{
  *   readArchive: (key: string) => Promise<any[] | null>,
  *   now?: () => number,
@@ -21,6 +43,7 @@ export function createVideoBoardArchiveHydrator(deps) {
   const now = typeof deps?.now === 'function' ? deps.now : () => Date.now();
   /** @type {{ memo: string, at: number, behavior: any, rows: number, retried: boolean } | null} */
   let last = null;
+  const keeper = createVideoRosterKeeper();
   return async (wrap, toBoard) => {
     const card = wrap && typeof wrap === 'object' ? wrap.card : null;
     const base = toBoard(card);
@@ -40,8 +63,10 @@ export function createVideoBoardArchiveHydrator(deps) {
       const hydrated = Array.isArray(rows) && rows.length ? hydrateVideoWatchCardBehavior(card, rows) : null;
       const n = hydrated && Array.isArray(hydrated.rows) ? hydrated.rows.length : 0;
       // 箱の方が少ない(まだ書き終わっていない)ときはカードのまま。人数を減らさない
-      const keep = retried && last && last.behavior && (!hydrated || n <= (last.rows || 0)) ? last.behavior : null;
-      last = { memo, at: t, behavior: keep || (n > baseRows ? hydrated : null), rows: Math.max(n, keep ? last.rows : 0), retried };
+      // v0.1.2375: 読めなかった・少なかったときは、同じ動画で前に戻せた一番多い結果を使い続ける
+      const kept = keeper.take(key, n > 0 ? hydrated : null);
+      const keptRows = kept ? kept.rows : 0;
+      last = { memo, at: t, behavior: kept && keptRows > baseRows ? kept.behavior : null, rows: Math.max(n, keptRows), retried };
     }
     if (!last || !last.behavior) return base;
     return toBoard({ ...card, behavior: { ...card.behavior, ...last.behavior } }) || base;

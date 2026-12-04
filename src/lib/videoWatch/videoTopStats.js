@@ -12,6 +12,7 @@
  */
 
 import { FOLLOWER_NOUN } from '../platform/followerCountSample.js';
+import { youtubeHypeRankChip } from './videoOfficialMetrics.js';
 
 export const VIDEO_TOP_STATS_ATTR = 'data-nl-video-top-stats';
 
@@ -37,13 +38,13 @@ function fmt(n) {
 }
 
 /**
- * @param {string} key @param {string} label @param {number | string | null} value @param {string} [unit]
+ * @param {string} key @param {string} label @param {number | string | null} value @param {string} [unit] @param {string} [title]
  */
-function chip(key, label, value, unit = '') {
+function chip(key, label, value, unit = '', title = '') {
   const text = typeof value === 'number' ? fmt(value) : (value ? String(value) : '—');
   const ph = text === '—';
   return (
-    `<div class="nl-official-nico-stats__chip" data-nl-video-metric="${esc(key)}">` +
+    `<div class="nl-official-nico-stats__chip" data-nl-video-metric="${esc(key)}"${title ? ` title="${esc(title)}"` : ''}>` +
     `<span class="nl-official-nico-stats__label">${esc(label)}</span>` +
     `<span class="nl-official-nico-stats__val${ph ? ' is-placeholder' : ''}">${esc(text)}</span>` +
     (unit && !ph ? `<span class="nl-official-nico-stats__unit">${esc(unit)}</span>` : '') +
@@ -54,7 +55,7 @@ function chip(key, label, value, unit = '') {
 /**
  * 動画のカード(YouTube・ニコ動・録画のどれでも)から、一番上の数字を決める。
  * @param {any} card
- * @returns {{ recorded: number | null, officialComments: number | null, views: number | null, chips: { key: string, label: string, value: number | string | null, unit?: string }[] } | null}
+ * @returns {{ recorded: number | null, officialComments: number | null, views: number | null, chips: { key: string, label: string, value: number | string | null, unit?: string, title?: string }[] } | null}
  */
 export function videoTopStatsModel(card) {
   if (!card || typeof card !== 'object') return null;
@@ -78,7 +79,7 @@ export function videoTopStatsModel(card) {
   const platform = String(card.platform || b.platform || 'youtube').trim().toLowerCase();
   const bookmarkLabel = platform === 'tiktok' ? '保存' : 'マイリスト';
   const followerLabel = /** @type {Record<string, string>} */ (FOLLOWER_NOUN)[platform] || 'フォロワー';
-  /** @type {{ key: string, label: string, value: number | string | null, unit?: string }[]} */
+  /** @type {{ key: string, label: string, value: number | string | null, unit?: string, title?: string }[]} */
   const chips = [{ key: 'comments', label: 'コメント', value: officialComments, unit: '件' }];
   const extra = [
     ['likes', '高評価'],
@@ -93,8 +94,14 @@ export function videoTopStatsModel(card) {
     ['mp', 'MP'],
     ['followers', followerLabel],
   ];
+  // v0.1.2375: 公式のハイプ ランクがあるときは、ハイプのポイントの代わりに順位を出す
+  const rankChip = youtubeHypeRankChip(f.hypeRank);
   for (const [key, label] of extra) {
     if (key === 'followers' && count(f.supporters) != null) continue;
+    if (key === 'hype' && rankChip) {
+      chips.push({ key: rankChip.key, label: rankChip.label, value: rankChip.text, title: rankChip.title });
+      continue;
+    }
     const n = count(f[key]);
     if (n != null) {
       const unit = key === 'ads' ? 'pt' : (key === 'followers' ? '人' : '');
@@ -184,7 +191,7 @@ export function videoTopStatsHtml(card) {
     `<div class="nl-live-stat-unit">回</div>` +
     `</div>` +
     `<div class="nl-official-nico-stats__row" role="group" aria-label="この動画の公式の数字">` +
-    m.chips.map((c) => chip(c.key, c.label, c.value, c.unit)).join('') +
+    m.chips.map((c) => chip(c.key, c.label, c.value, c.unit, c.title)).join('') +
     `</div>` +
     `</div>`
   );

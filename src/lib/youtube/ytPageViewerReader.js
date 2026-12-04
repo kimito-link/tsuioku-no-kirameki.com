@@ -17,7 +17,7 @@ import {
   viewCountInInnertube,
   ytLiveFlagsFromPlayerOrInitial,
 } from './ytVideoWatchMeta.js';
-import { readYouTubeHypePoints } from '../videoWatch/videoOfficialMetrics.js';
+import { readYouTubeHypePoints, readYouTubeHypeRank } from '../videoWatch/videoOfficialMetrics.js';
 import { createYtCommentFeedPage } from './ytCommentFeedPage.js';
 import { isYtCommentResponseUrl } from './ytCommentNextPage.js';
 import { YT_COMMENT_FEED_LOAD_EVENT } from './ytCommentFeedStore.js';
@@ -175,6 +175,15 @@ export function startYtPageViewerReader() {
     const hype = readYouTubeHypePoints(document, data, player);
     if (hype != null) root.setAttribute('data-nl-yt-hype-points', String(hype));
     else root.removeAttribute('data-nl-yt-hype-points');
+    // v0.1.2375: 公式のハイプ ランク(タイトル上の帯)。この動画の id を一緒に書き、別の動画の値を使わせない
+    const hypeRank = readYouTubeHypeRank(document, data);
+    if (hypeRank != null) {
+      root.setAttribute('data-nl-yt-hype-rank', String(hypeRank));
+      root.setAttribute('data-nl-yt-hype-rank-video-id', id);
+    } else {
+      root.removeAttribute('data-nl-yt-hype-rank');
+      root.removeAttribute('data-nl-yt-hype-rank-video-id');
+    }
     // v0.1.2308: コメント件数をページの初期データ(コメント欄の見出し)から先に取る。コメント欄までスクロールしなくても出す
     const cc = ytCommentCountFromInitialData(data);
     if (cc != null) {
@@ -377,6 +386,8 @@ export function startYtPageViewerReader() {
     root?.removeAttribute('data-nl-yt-length-sec');
     root?.removeAttribute('data-nl-yt-like-count');
     root?.removeAttribute('data-nl-yt-hype-points');
+    root?.removeAttribute('data-nl-yt-hype-rank');
+    root?.removeAttribute('data-nl-yt-hype-rank-video-id');
     setTimeout(arm, 0);
   });
 }
