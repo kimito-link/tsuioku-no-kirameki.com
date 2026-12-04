@@ -82,8 +82,14 @@ async function statCardsSource() {
   const all = (bag && bag.yt_stream_summaries) || {};
   const card = videoCardWrapForKey(VIDEO_WATCH_CARD_KEYS.map((k) => bag?.[k]), vid);
   // 録画・動画のページはまとめが無い(記録していない)ことが多い。動画のカードがあれば、それだけで帯を作る(再生・コメント)
-  const sum = all[vid] || (card?.card?.kind === 'video' ? { contentKind: 'video', isLive: false } : null);
+  let sum = all[vid] || (card?.card?.kind === 'video' ? { contentKind: 'video', isLive: false } : null);
   if (!sum) return null;
+  if (/^[A-Za-z0-9_-]{11}$/.test(vid) && sum.slotLikeCount == null) {
+    const rootEl = document.documentElement;
+    const kindVid = String(rootEl?.getAttribute('data-nl-yt-kind-video-id') || '');
+    const rawLike = (!kindVid || kindVid === vid) ? String(rootEl?.getAttribute('data-nl-yt-like-count') || '') : '';
+    if (/^\d+$/.test(rawLike)) sum = { ...sum, slotLikeCount: Number(rawLike) };
+  }
   return { snapshot: ytSummaryToNicoSnapshot(sum, vid, '', all, card) };
 }
 /**

@@ -123,7 +123,11 @@ export function slimSummaryForStorage(summary) {
  */
 export function summaryFactsSignature(slim) {
   const o = slim && typeof slim === 'object' ? slim : {};
-  return `${o.slotViewCount ?? ''}|${o.slotCommentCount ?? ''}|${o.slotLikeCount ?? ''}|${o.contentKind ?? ''}`;
+  const ps = o.platformStats && typeof o.platformStats === 'object' ? /** @type {Record<string, unknown>} */ (o.platformStats) : null;
+  const psSig = ps ? `${ps.eventRank ?? ''}:${ps.eventGap ?? ''}:${ps.eventRemainingDays ?? ''}:${ps.likes ?? ''}:${ps.moviePoint ?? ''}` : '';
+  const fs = Array.isArray(o.followerSamples) && o.followerSamples.length ? o.followerSamples[o.followerSamples.length - 1] : null;
+  const fSig = fs && typeof fs === 'object' ? `${/** @type {any} */ (fs).count ?? ''}` : '';
+  return `${o.slotViewCount ?? ''}|${o.slotCommentCount ?? ''}|${o.slotLikeCount ?? ''}|${o.contentKind ?? ''}|${psSig}|${fSig}`;
 }
 
 /**

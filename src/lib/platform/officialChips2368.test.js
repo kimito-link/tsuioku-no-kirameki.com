@@ -12,7 +12,8 @@ import { buildVenueStatStripModel } from '../venueStatStrip.js';
 import { parseTtLikeTotal } from '../tiktok/ttParse.js';
 import { tcMpFromDoc } from '../twitcasting/tcPageInfo.js';
 import { mergeYtStreamSummary } from '../youtube/ytStreamStorePolicy.js';
-import { slimSummaryForStorage } from '../youtube/ytSplitPersist.js';
+import { slimSummaryForStorage, summaryFactsSignature } from '../youtube/ytSplitPersist.js';
+import { createVenueStatSelfPoller } from '../venueStatCardsSelf.js';
 
 describe('officialChips2368: items (a)-(f)', () => {
   it('(a) shows follower/subscriber/supporter chip in live POP and Venue when available, omits when absent', () => {
@@ -181,5 +182,22 @@ describe('officialChips2368: items (a)-(f)', () => {
     expect(st?.eventRemainingDays).toBe(2);
     const chips = panelExtraChips('showroom', { official: st });
     expect(chips.find((c) => c.key === 'eventRank')?.text).toBe('5位（上+50pt・残2日）');
+  });
+
+  it('summaryFactsSignature reacts to platformStats.eventRemainingDays and followerSamples so 1s throttle never drops them', () => {
+    const base = { contentKind: 'live', platformStats: { eventRank: 1, eventGap: 400000 } };
+    const withRem = { contentKind: 'live', platformStats: { eventRank: 1, eventGap: 400000, eventRemainingDays: 3 } };
+    expect(summaryFactsSignature(withRem)).not.toBe(summaryFactsSignature(base));
+
+    const withFol = { contentKind: 'live', slotLikeCount: 100, followerSamples: [{ count: 9460000 }] };
+    const withoutFol = { contentKind: 'live', slotLikeCount: 100 };
+    expect(summaryFactsSignature(withFol)).not.toBe(summaryFactsSignature(withoutFol));
+  });
+
+  it('venueStatCardsSelf.pokeIfSourceChanged pokes on both ytm:sum:v1: and sum:v1: keys', () => {
+    const poller = createVenueStatSelfPoller({ fetchSource: () => null, onSnap: () => {} });
+    expect(poller.pokeIfSourceChanged({ 'sum:v1:Dxi1CRQMQZo': { newValue: {} } })).toBe(true);
+    expect(poller.pokeIfSourceChanged({ 'ytm:sum:v1:sr.circle2025_0984.23766967': { newValue: {} } })).toBe(true);
+    expect(poller.pokeIfSourceChanged({ unrelated_key: { newValue: 1 } })).toBe(false);
   });
 });
