@@ -17,15 +17,15 @@
     ],
     "nicolive": [
       746353,
-      "fc668921105f6ebb"
+      "5f1920f99b58baa0"
     ],
     "youtube": [
       747117,
-      "99efcec86371e3e2"
+      "7066480d42b6caad"
     ],
     "twitch": [
       747018,
-      "b03fabcb8bb52bb5"
+      "5ad98b1fa795e3e0"
     ],
     "kick": [
       727170,
@@ -37,15 +37,15 @@
     ],
     "tiktok": [
       747075,
-      "688aa4ec61f9ef71"
+      "e431e988172eae64"
     ],
     "abema": [
       518893,
-      "0f3ec25c155823da"
+      "f95bad9d6c434459"
     ],
     "showroom": [
       746876,
-      "81a883f19703231d"
+      "91e9342a0be67859"
     ]
   },
   "720": {
@@ -66,15 +66,15 @@
     ],
     "nicolive": [
       949049,
-      "b80663c9036f5a24"
+      "d3a47fbb482e848a"
     ],
     "youtube": [
       949813,
-      "57f10365809a09b4"
+      "e4a11e9c29963c03"
     ],
     "twitch": [
       949714,
-      "41fd80d2fc61c432"
+      "282629f1719b3bbd"
     ],
     "kick": [
       900147,
@@ -86,15 +86,15 @@
     ],
     "tiktok": [
       949771,
-      "b82c5b2b39ece8a5"
+      "0f9e9852e3c778fc"
     ],
     "abema": [
       721589,
-      "585fe2b6a22195db"
+      "2f9285bf16e8a575"
     ],
     "showroom": [
       949572,
-      "0ed50e4588b0a697"
+      "cef29c9b7a674e88"
     ]
   },
   "1440": {
@@ -115,15 +115,15 @@
     ],
     "nicolive": [
       1093188,
-      "b79ff0cc6342bae5"
+      "41f852254c1e4844"
     ],
     "youtube": [
       1093952,
-      "b0b846aa58bc7a2f"
+      "3977daeecb7659b6"
     ],
     "twitch": [
       1093853,
-      "1f7078c021ebb924"
+      "05bfadb1bae49d7d"
     ],
     "kick": [
       1042617,
@@ -135,15 +135,15 @@
     ],
     "tiktok": [
       1093910,
-      "b3204fea1242f640"
+      "e66acb41582a8974"
     ],
     "abema": [
       865728,
-      "50a2e22dcbc811a4"
+      "d4e4f7dfe58c2776"
     ],
     "showroom": [
       1093711,
-      "402ff0324520a416"
+      "b3cde5b4eb62b213"
     ]
   },
   "10080": {
@@ -164,15 +164,15 @@
     ],
     "nicolive": [
       2855213,
-      "5777a6a310e18729"
+      "60343ad03f64044e"
     ],
     "youtube": [
       2855977,
-      "49962b93cd181961"
+      "aed56729cb5210cb"
     ],
     "twitch": [
       2855878,
-      "258f5179850d664c"
+      "aa6014b5a82ed26e"
     ],
     "kick": [
       2773784,
@@ -184,15 +184,15 @@
     ],
     "tiktok": [
       2855935,
-      "655d64ffd36fc271"
+      "2827a49d26deecf0"
     ],
     "abema": [
       2627753,
-      "131ca5b14482cb01"
+      "d01ce274e9616fed"
     ],
     "showroom": [
       2855736,
-      "4a0aece019543168"
+      "2dad889fa4fac41e"
     ]
   },
   "_meta": {
@@ -201,6 +201,6 @@
     "now": "2026-12-04T12:00:00+09:00",
     "source": "master aeefb7ab1",
     "html": "0.1.2286: マーケHTMLの画面の言い回しを揃えた（コメ→コメント・顔の列の呼び方・製品名など）ので、nicolive〜showroom の HTML の値だけ作り直した。列の作り(v/l/s)と kick/twitcasting は aeefb7ab1 のまま。言い回しの置き換え以外は master と1文字も変わらないことを確かめてから作り直した。",
-    "updatedFor": "marketing emotion colors: shared venue palette and neutral curve outline (v/l/s unchanged; kick/twitcasting HTML hashes left as previously recorded)"
+    "updatedFor": "marketing emotion colors in thermography order (blue -> light blue -> green -> yellow -> orange -> red); v/l/s unchanged; kick/twitcasting HTML hashes left as previously recorded"
   }
 }

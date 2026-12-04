@@ -1,16 +1,22 @@
 // commentEmotionHeatmap.js — コメントの文字だけで気持ちの温度と種類を決める(純関数)。
 // v0.1.2278: 会場の吹き出し・空気帯・横の欄の凡例に使う。
 //   ★外の AI にも通信にも出さない。決まった言葉と絵文字を数えるだけ。分からなければ「ふつう」。
-//   スコアは -1.0(きつい・深い青)〜 +1.0(応援・赤)。前向きときついの両方があるときは「ふつう」。
+//   スコアは -1.0(きつい・青)〜 +1.0(応援・赤)。前向きときついの両方があるときは「ふつう」。
 
-const STOPS = [
-  { pos: 0.0, hex: '#e53935' },
-  { pos: 0.18, hex: '#fb8c00' },
-  { pos: 0.34, hex: '#fdd835' },
-  { pos: 0.5, hex: '#f3efe6' },
-  { pos: 0.72, hex: '#9c6bb5' },
-  { pos: 1.0, hex: '#1a237e' },
-];
+/**
+ * 気持ちの温度表(サーモグラフィーの順)。冷たい→熱い: 青 → 水色 → 緑 → 黄 → 橙 → 赤。
+ * ネガティブ(きつい)が青、ポジティブ(応援)が赤。色を変えるときはこの表だけを直す。
+ * kind の行は、その種類の基準スコア(META.baseScore)の位置にちょうどその色が来るよう置く
+ * (pos = (1 - score) / 2。0 が赤の端、1 が青の端)。どの色も暗い背景で見える明るさにしている。
+ */
+const TEMPERATURE_TABLE = Object.freeze([
+  Object.freeze({ kind: 'harsh', name: '青', hex: '#4c8dff' }),
+  Object.freeze({ kind: 'ask', name: '水色', hex: '#38cff0' }),
+  Object.freeze({ kind: 'plain', name: '緑', hex: '#4ade80' }),
+  Object.freeze({ kind: 'fun', name: '黄', hex: '#facc15' }),
+  Object.freeze({ kind: 'wow', name: '橙', hex: '#fb923c' }),
+  Object.freeze({ kind: 'cheer', name: '赤', hex: '#f2545b' }),
+]);
 
 /** @param {string} hex @returns {[number, number, number]} */
 function hexToRgb(hex) {
@@ -27,6 +33,19 @@ function rgbToHex(r, g, b) {
   const to = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
   return `#${to(r)}${to(g)}${to(b)}`;
 }
+
+/** WCAG の相対輝度。 @param {number} r @param {number} g @param {number} b */
+function relativeLuminance(r, g, b) {
+  /** @param {number} v */
+  const ch = (v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b);
+}
+
+/** 明るい色の上に置く印の文字色 #3a2a10 の相対輝度。 */
+const INK_LUMINANCE = relativeLuminance(0x3a, 0x2a, 0x10);
 
 /**
  * @param {unknown} score
@@ -54,8 +73,11 @@ export function scoreToHeatColor(score) {
   const g = Math.round(ag + (bg - ag) * t);
   const bl = Math.round(ab + (bb - ab) * t);
   const color = rgbToHex(r, g, bl);
-  const luminance = 0.299 * r + 0.587 * g + 0.114 * bl;
-  return { color, light: luminance >= 170 };
+  // light = 印の文字を白でなく濃い茶(#3a2a10)にする色。WCAG のコントラスト比が高い方を選ぶ。
+  const lum = relativeLuminance(r, g, bl);
+  const vsWhite = 1.05 / (lum + 0.05);
+  const vsInk = (lum + 0.05) / (INK_LUMINANCE + 0.05);
+  return { color, light: vsInk >= vsWhite };
 }
 
 export const EMOTION_KINDS = Object.freeze([
@@ -73,6 +95,17 @@ const META = {
   ask: { icon: '?', label: '疑問', baseScore: -0.46, legacySentiment: 'negative' },
   harsh: { icon: '!', label: 'きつい', baseScore: -0.88, legacySentiment: 'negative' },
 };
+
+/** 温度表を、スコア→色の連続した目盛りに直したもの(赤の端 0 → 青の端 1)。両端は端の色のまま伸ばす。 */
+const STOPS = (() => {
+  const warmFirst = [...TEMPERATURE_TABLE].reverse()
+    .map((row) => ({ pos: Math.round(((1 - META[row.kind].baseScore) / 2) * 1000) / 1000, hex: row.hex }));
+  return [
+    { pos: 0, hex: warmFirst[0].hex },
+    ...warmFirst,
+    { pos: 1, hex: warmFirst[warmFirst.length - 1].hex },
+  ];
+})();
 
 const CUES = {
   cheer: [
@@ -472,8 +505,8 @@ export function emotionHeatmapLegendInnerHtml() {
   }).join('');
   return (
     `<div class="nl-emotion-legend__head"><strong>気持ちの色</strong><span>このPCの中だけ</span></div>` +
-    `<div class="nl-emotion-legend__bar" style="background:${EMOTION_SCALE_CSS}" role="img" aria-label="前向きの暖色から、きつい深い青までの帯"></div>` +
-    `<div class="nl-emotion-legend__ends"><span>前向き（暖色）</span><span>きつい（深い青）</span></div>` +
+    `<div class="nl-emotion-legend__bar" style="background:${EMOTION_SCALE_CSS}" role="img" aria-label="前向きの赤から、橙・黄・緑・水色を通って、きつい青までの帯"></div>` +
+    `<div class="nl-emotion-legend__ends"><span>前向き（赤）</span><span>きつい（青）</span></div>` +
     `<div class="nl-emotion-legend__anchors">${anchors}</div>` +
     `<p class="nl-emotion-legend__note">凡例は色の帯1本です。席の枠と薄い塗りは、その帯のどこにいるかを示します。印は色が近くても区別するためのものです。新しい通信・許可・タイマーは使いません。</p>`
   );

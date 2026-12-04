@@ -1386,7 +1386,7 @@ function sectionSentimentCurve(sentiment) {
    *  @param {string} color */
   const lineFor = (key, color) => {
     const line = pts.map((b, i) => `${xOf(i).toFixed(1)},${yOf(b[key]).toFixed(1)}`).join(' ');
-    // 深い青も暗い背景で見失わないよう、感情色を変えず共通の細い縁を置く。
+    // 明るい温度色も白い背景(印刷)で見失わないよう、感情色を変えず本文色の細い縁を置く。
     return `<g><polyline points="${line}" fill="none" stroke="currentColor" stroke-opacity="0.45" stroke-width="4"/><polyline data-sentiment="${key}" points="${line}" fill="none" stroke="${color}" stroke-width="2"/></g>`;
   };
   /** @type {{ key: keyof typeof SENTIMENT_EMOTION_KIND, label: string, color: string }[]} */
