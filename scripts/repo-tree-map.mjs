@@ -41,6 +41,7 @@ const MAX_DEPTH = 2; // トップ + 2 階層まで(src/lib/... は src/lib で�
  * @type {Record<string, { role: string, tags?: string[] }>}
  */
 const ROLES = {
+  '.pending-changelog': { role: 'master への取り込み後に版を付けるための利用者向け変更メモ', tags: ['リリース', '変更履歴'] },
   'native': { role: '任意のローカル補助アプリ。拡張とは別配布', tags: ['音声', 'ローカル'] },
   'native/voice-bridge': { role: 'Native音声ホスト・ユーザー単位setup・専用環境検証', tags: ['読み上げ', 'Native Messaging', '検証'] },
   'extension': { role: '拡張本体の配布版ソース(ここを編集)。manifest/background/各 html', tags: ['配布', 'manifest'] },
