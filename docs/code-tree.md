@@ -253,7 +253,7 @@
     - `2026-10-06.md`
     - `2026-10-12.md`
     - `2026-10-14.md`
-- 📁 **docs/** (382)
+- 📁 **docs/** (384)
   - 📁 **article-assets/** (87)
     - 📁 **venue-frames/** (12)
       - `f01.png`
@@ -548,11 +548,13 @@
     - `voicevox-any-pc-DESIGN.md`
     - `winv-clipboard-freeze-synthesis.md`
     - `youtube-ext-prototype-HANDOFF.md`
-  - 📁 **marketing/** (7)
+  - 📁 **marketing/** (9)
     - `emotion-colors-after-desktop.png`
     - `emotion-colors-after-mobile.png`
     - `emotion-colors-before-desktop.png`
     - `emotion-colors-before-mobile.png`
+    - `emotion-colors-real-after.png`
+    - `emotion-colors-real-before.png`
     - `emotion-colors-verification.json`
     - `emotion-colors.md`
     - `x-article-live-ranking-2026-09-14.md`
