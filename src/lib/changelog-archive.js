@@ -24,6 +24,34 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2344',
+    date: '2026-12-03',
+    summary: '内部テストを強化しました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '境界値や空の値、不正な入力、大きな値を使った自動テストを追加しました。',
+    ]),
+  }),
+  Object.freeze({
+    version: '0.1.2343',
+    date: '2026-12-03',
+    summary: 'URL判定や統計表示など6件の不具合を修正しました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '公式ホスト判定の厳密化や、統計時刻の未取得表示（「—」）、異常値入力時の計算保護など6件の不具合を修正しました。',
+    ]),
+  }),
+  Object.freeze({
+    version: '0.1.2342',
+    date: '2026-12-03',
+    summary: 'ギフトやスパチャの自動文には感情の色を付けないように調整',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      'ライブ会場の吹き出しで、ニコ生のアイテム名付きギフト自動文や YouTube のスーパーチャット・メンバー加入、Twitch の Bits 自動文に感情の色が付かないよう判定を広げました。',
+      '通常コメントの色分けと PICK UP のオレンジバッジはそのままです。新しい許可・通信・監視は使いません。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2341',
     date: '2026-12-03',
     summary: '内部テストを強化しました',

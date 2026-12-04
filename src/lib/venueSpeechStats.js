@@ -11,6 +11,7 @@
  *   (保存済みの投げ明細は送り主名ベースで uid に結びつかない)。無いものを作らない。
  * ■ 不明は null(0 を捏造しない)。
  */
+import { commentTopicTagHtml } from './commentTopicTag.js';
 
 /** @typedef {{ gift: number|null, ad: number|null, comments: number|null }} TileStatsParsed */
 
@@ -105,9 +106,10 @@ export function speechFallbackNote(shown, read = {}) {
  * @param {(s: string) => string} esc
  * @param {number} [max]
  * @param {unknown} [metas] texts と同じ並びの小さな 1 行(返信先・👍 など・commentMetaLine.js)。無い・空の行は出さない
+ * @param {(text: string) => string} [topicOf] v0.1.2369: コメントごとの話題(commentTopicLabel.js)。無い・空なら印を出さない
  * @returns {string}
  */
-export function speechFallbackListHtml(texts, read, esc, max = 1000, metas) {
+export function speechFallbackListHtml(texts, read, esc, max = 1000, metas, topicOf) {
   const metaList = Array.isArray(metas) && Array.isArray(texts) && metas.length === texts.length ? metas : [];
   const rows = (Array.isArray(texts) ? texts : [])
     .map((t, i) => ({ t: String(t ?? '').trim(), m: String(metaList[i] ?? '').trim() }))
@@ -116,7 +118,10 @@ export function speechFallbackListHtml(texts, read, esc, max = 1000, metas) {
   if (!rows.length) return '';
   return (
     `<div class="nlsb-speech-support">${esc(speechFallbackNote(rows.length, read))}</div>` +
-    rows.map((r) => `<div class="nlsb-roster-row"><span class="nlsb-roster-who">${esc(r.t)}${speechMetaHtml(r.m, esc)}</span></div>`).join('')
+    rows.map((r) => {
+      const tp = typeof topicOf === 'function' ? String(topicOf(r.t) || '') : '';
+      return `<div class="nlsb-roster-row"><span class="nlsb-roster-who">${commentTopicTagHtml(tp)}${esc(r.t)}${speechMetaHtml(r.m, esc)}</span></div>`;
+    }).join('')
   );
 }
 

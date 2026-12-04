@@ -2,7 +2,7 @@
 // v0.1.1287: combineCanonicalComeviewRows = チャンクとテールを commentNo で重複排除して合流する
 //   純関数(comeview と同じ正本)。会場の発言パネルがテールを読むために使う。
 import { createNicoTimeshiftSurface } from './nico-timeshift-surface.js';
-import { attachBubbleEmotionTone } from '../lib/commentEmotionHeatmap.js';
+import { attachBubbleEmotionTone } from '../lib/commentEmotionHeatmap.js'; import { buildCommentTopicLabeler, boardCommentTexts, commentTopicTagHtml, COMMENT_TOPIC_TAG_CSS } from '../lib/commentTopicLabel.js';
 import { isGenericComeviewName, combineCanonicalComeviewRows } from '../lib/comeviewRows.js';
 import {
   applyVenuePickupView,
@@ -1722,7 +1722,7 @@ const VENUE_CSS = `
   .nlsb-speech-panel .nlsb-roster-who {
     overflow-wrap: anywhere;
   }
-  .nlsb-speech-panel .nlsb-speech-meta { /* v0.1.2272(TNKC-49): 本文の下の小さな灰色の 1 行。時刻と同じ薄さ */ display: block; margin-top: 1px; font-size: 10.5px; line-height: 1.3; opacity: 0.7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nlsb-speech-panel .nlsb-speech-meta { /* v0.1.2272(TNKC-49): 本文の下の小さな灰色の 1 行。時刻と同じ薄さ */ display: block; margin-top: 1px; font-size: 10.5px; line-height: 1.3; opacity: 0.7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } ${COMMENT_TOPIC_TAG_CSS}
   /*
    * v0.1.1656: 見出しの注記(「ここまで422回」・flex:1 1 100%・order:9)が1行目に居座り、タイトルを 160px・3行へ押しつぶしていた。
    *   折り返し可にして注記を次の行へ送り、タイトルは残りの幅を使う。
@@ -3701,13 +3701,13 @@ export function mountVenueBarButton(options = {}) {
     onSnap: (snap) => { statCardsSelfSnap = snap; paintStatStrip(); }
   });
   const statMirrorLiveness = createStatMirrorLiveness();
-  const paintStatStrip = () => {
+  const paintStatStrip = () => { // v0.1.2365: 動画の話題1行バーは席が読んだボード(videoBoardForStrip)を同期で使う。旧版は Promise を渡して出ず、0.8秒ごとに storage も読んでいた
     try {
-      const liveId = String(activeLiveId || liveIdFromPathname() || '');
+      const liveId = String(activeLiveId || liveIdFromPathname() || ''); const videoBoardForStrip = () => { try { return typeof options.getVideoBoard === 'function' && videoGrid ? videoGrid.lastBoard() : null; } catch { return null; } };
       const recordedCount = panelSummarySnap ? selectDisplayRecordedCount(panelSummarySnap) : null;
       statMirrorLiveness.observe(statCardsMirrorSnap); // 隠れた欄が1回書いたきりの鏡を「動いている」と扱わない
       const model = buildVenueStatStripModel(statCardsMirrorSnap, { liveId, nowMs: Date.now(), recordedCount, selfSnap: statCardsSelfSnap, mirrorLive: statMirrorLiveness.isLive(Date.now(), liveId), platform: options.statPlatform });
-      statStrip.paint(model, [laneMirrorSnap, typeof options.getVideoBoard === 'function' ? options.getVideoBoard() : null, (/** @type {any} */ (laneMirrorSnap))?.atmosphere ? null : (pickupRing.length ? pickupRing : null)]);
+      statStrip.paint(model, [laneMirrorSnap, videoBoardForStrip(), (/** @type {any} */ (laneMirrorSnap))?.atmosphere ? null : (pickupRing.length ? pickupRing : null)]);
       { const gate = venueVoicePageGate(model.contentKind, options.statPlatform, location.href); if (gate !== null) voicePlayer.setPageAllowed(gate); } // v0.1.2265: 種類が分かるまで前の許可を使わない(ニコ生は種類なしでも許可)
       videoGrid?.sync(model.contentKind); // v0.1.2270(TNKC-50): 動画のページだけ席+吹き出し(ニコ生版は options が無いので何もしない)
       if (open) statSelfPoller.tick(Date.now(), { liveId, mirrorFresh: model.source === 'mirror' && statMirrorLiveness.isLive(Date.now(), liveId), recordedCount }); if (open && model.source === 'mirror') timeshift.source({ snapshot: (/** @type {any} */ (statCardsMirrorSnap))?.nicoTimeshiftSnapshot || null });
@@ -4242,11 +4242,11 @@ export function mountVenueBarButton(options = {}) {
     /** @type {Array<{ text?: unknown, capturedAt?: unknown }>} */
     let rows = [];
     let total = 0;
-    let readState = { readFailed: false, contextLost: false };
+    let readState = { readFailed: false, contextLost: false }; let rawTexts = /** @type {string[]} */ ([]);
     try {
       const lid = String(activeLiveId || liveIdFromPathname() || '');
       const { rows: raw, ...st } = await readVenueCommentRowsForSpeech(lid);
-      readState = st;
+      readState = st; rawTexts = (Array.isArray(raw) ? raw : []).map((r) => String(/** @type {any} */ (r)?.text || ''));
       // v0.1.1248(2026-08-04 真因確定): extractUserCommentRows が期待するのは
       //   comeviewUserKeyForRow が返す【接頭辞つきキー】('u:<userId>' / 'n:<name>')であり、
       //   生の uid ではない(comeviewActions.js:226 は完全一致で照合する)。
@@ -4265,7 +4265,7 @@ export function mountVenueBarButton(options = {}) {
       readState = { readFailed: true, contextLost: !hasVenueExtensionContext() };
     }
     if (speechPanel.hidden || gen !== speechOpenGen) return; // 読み込み中に閉じられた/別の人のパネルに替わった
-
+    let topicOf = (/** @type {unknown} */ _t) => ''; try { topicOf = buildCommentTopicLabeler(rawTexts.length > 1 ? rawTexts : boardCommentTexts(videoGrid ? videoGrid.lastBoard() : null)); } catch { /* v0.1.2369: コメントごとの話題(読んだ全員の本文から・このPCの中だけ)。出せなくても一覧は出す */ }
     const listHtml = rows.length
       ? rows
           .slice()
@@ -4277,14 +4277,14 @@ export function mountVenueBarButton(options = {}) {
             const rel = at > 0 ? formatVenueHoverRelativeTime(at, Date.now()) : '';
             return (
               `<div class="nlsb-roster-row">` +
-              `<span class="nlsb-roster-who">${escapeHtml(t)}${speechMetaHtml(commentMetaLineOf(r), escapeHtml)}</span>` + // v0.1.2272: 返信先・👍・一言つきのギフト(ある行だけ)
+              `<span class="nlsb-roster-who">${commentTopicTagHtml(topicOf(t))}${escapeHtml(t)}${speechMetaHtml(commentMetaLineOf(r), escapeHtml)}</span>` + // v0.1.2272: 返信先・👍・一言つきのギフト(ある行だけ)
               `<span class="nlsb-roster-badges">${escapeHtml(rel)}</span>` +
               `</div>`
             );
           })
           .join('')
       // v0.1.1855: 記録から1件も取れなければ、ホバーと同じ手元の直近の発言で代わりに出す(2026-11-03 実機: ホバーは発言2・パネルは「記録なし」)。
-      : speechFallbackListHtml(total ? [] : who?.fallbackTexts, readState, escapeHtml, VENUE_SPEECH_PANEL_MAX, who?.fallbackMetas);
+      : speechFallbackListHtml(total ? [] : who?.fallbackTexts, readState, escapeHtml, VENUE_SPEECH_PANEL_MAX, who?.fallbackMetas, topicOf);
     const note = total > rows.length ? `（新しい ${rows.length} 件を表示 / 全 ${total} 件）` : `（全 ${total} 件）`;
     /*
      * ★「この人がここでどうしていたか」の一言を見出しにも出す（2026-08-30）。

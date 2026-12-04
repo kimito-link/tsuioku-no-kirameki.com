@@ -230,7 +230,7 @@ export function videoGridFeedExhausted(st) {
  *   displayName: (name: string, id: string) => string,
  *   platformId: string,
  *   syncLiveHeadcount?: () => void,
- *   commentFeed?: { getState: () => any, request: (mode: 'more' | 'all' | 'stop') => void, onChange?: (cb: () => void) => void },
+ *   commentFeed?: { getState: () => any, request: (mode: 'more' | 'all' | 'stop') => void, onChange?: (cb: () => void) => void, alsoReread?: boolean },
  * }} deps
  */
 export function createVenueVideoGrid(deps) {
@@ -285,6 +285,12 @@ export function createVenueVideoGrid(deps) {
    *   全部読む(all)は自動で始めない(低スペック機で数千件を続けて読まない)。reset・別の動画で消す。
    */
   let videoGridPrimedKey = '';
+  /**
+   * v0.1.2365: 最後に読めた動画のボード(会場の「場の空気・話題」1行バーが使う)。
+   *   会場の帯は約 0.8 秒ごとに描くので、そのたびに storage を読まず、この 5 秒(冷開き 1.5 秒)に 1 回の読み取りの結果を使い回す。
+   * @type {any}
+   */
+  let videoGridLastBoard = null;
   /** リプレイを手動で開いてライブ席に名前が並んでいるときは、空の動画グリッドで隠さない */
   const liveLaneHasNamedSeats = () => {
     const tiles = deps.seatsHost?.querySelectorAll?.('.nlsb-venue-lane-stack:not(.nlsb-vgrid) .nl-story-userlane-cell');
@@ -499,6 +505,7 @@ export function createVenueVideoGrid(deps) {
       videoGridFeedSig = '';
       videoGridMore.hidden = true;
       videoGridGen += 1; // 処理中の読み取りは捨てる
+      videoGridLastBoard = null; // v0.1.2365: ライブへ戻った・閉じたら、前の動画の話題を出さない
       videoGridReadAt = 0; // 次に動画になったら待たずに読む
       videoGridSig = '';
       videoGridJumpKey = '';
@@ -681,13 +688,14 @@ export function createVenueVideoGrid(deps) {
     videoGridInFlight = seq;
     videoGridReadAt = now;
     // v0.1.2354: commentFeed が無い動画ページは、会場が開いているこの 5 秒に 1 回の読み取りに相乗りして読み直しを頼む(新しいタイマーなし)
-    if (!deps.commentFeed) askPageToReread();
+    if (!deps.commentFeed || deps.commentFeed.alsoReread === true) askPageToReread(); // v0.1.2369: Twitch 録画は続きの読み込みと DOM の読み直しの両方
     const forLive = deps.liveKey();
     const stillCurrent = () => gen === videoGridGen && isVideoVenueContentKind(videoGridLastKind) && deps.isOpen() && forLive === deps.liveKey();
     Promise.resolve()
       .then(() => deps.getVideoBoard())
       .then((board) => {
         if (!stillCurrent()) return;
+        videoGridLastBoard = board && typeof board === 'object' ? board : null;
         // v0.1.2303: 描くのは videoGridShown 席まで(遅延ロード)。人数は全部の席で数える
         const allRows = board && typeof board === 'object' && Array.isArray(board.rows) ? board.rows : [];
         videoGridTotal = allRows.reduce((/** @type {number} */ n, /** @type {any} */ r) => n + (isVideoSeatEligibleAuthor(r) ? 1 : 0), 0);
@@ -880,10 +888,16 @@ export function createVenueVideoGrid(deps) {
     /** 動画を移った・会場を閉じた */
     reset: () => {
       videoGridPrimedKey = ''; // v0.1.2354: 別の動画・閉じたあとは、また 1 回だけ読んでよい
+      videoGridLastBoard = null; // v0.1.2365: 別の動画の話題を引きずらない
       resetFeedPaging();
       if (videoGridOn || videoGridSig) setVideoGridOn(false);
       else { videoGridGen += 1; videoGridReadAt = 0; } // v0.1.2271: まだ出ていなくても、処理中の読み取りは捨てる
     },
+    /**
+     * v0.1.2365: 会場の「場の空気・話題」1行バーに渡す、最後に読めた動画のボード(同期・新しい読み取りなし)。
+     *   ライブ(種類が video / live_replay 以外)では null を返し、ライブの帯は今までどおりレーンの鏡で描く。
+     */
+    lastBoard: () => (isVideoVenueContentKind(videoGridLastKind) ? videoGridLastBoard : null),
     /** テスト・診断用 */
     isOn: () => videoGridOn,
     /** いま描いている席の数（最初は 60）。見出しの人数には使わない。 */

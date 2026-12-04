@@ -324,3 +324,58 @@ export function shouldStopTwVodBackfill(ctx) {
   if (ctx.nextOffsetSeconds <= ctx.prevOffsetSeconds) return 'loop';
   return '';
 }
+
+/**
+ * v0.1.2365: Twitch 録画のコメント(再生チャット)の最初の 1 ページ。録画ページ自身が開いた直後に読むのと同じ
+ *   `video.comments(contentOffsetSeconds)` を、項目を絞った本文で 1 回だけ送る(ログイン情報は使わない)。
+ *   画面の再生チャットは再生位置に届いたコメントしか描かないため、DOM だけ読むと最初の人が出るまで 7〜12 秒かかっていた。
+ * @param {unknown} videoId 数字だけの録画 id
+ * @param {unknown} [offsetSec] 読み始める再生位置(秒)
+ */
+export function buildTwVideoCommentsQuery(videoId, offsetSec = 0) {
+  const id = String(videoId || '').trim();
+  if (!/^\d{1,20}$/.test(id)) return null;
+  const off = Math.max(0, Math.floor(Number(offsetSec) || 0));
+  return {
+    query: `query{video(id:"${id}"){id comments(contentOffsetSeconds:${off}){edges{node{id contentOffsetSeconds commenter{login displayName} message{fragments{text}}}} pageInfo{hasNextPage}}}}`,
+  };
+}
+
+/**
+ * v0.1.2369: 応答に「この先にもまだコメントがある」か(形が違えば false=続きを頼まない)。
+ * @param {unknown} json
+ * @returns {boolean}
+ */
+export function parseTwVideoCommentsHasNext(json) {
+  const one = Array.isArray(json) ? json[0] : json;
+  const row = one && typeof one === 'object' ? /** @type {Record<string, any>} */ (one) : null;
+  return row?.data?.video?.comments?.pageInfo?.hasNextPage === true;
+}
+
+/**
+ * 上の問い合わせの応答を形から確かめて、1 コメント 1 行にする。形が違えば [] (記録は DOM だけで続く)。
+ * @param {unknown} json
+ * @returns {{ commentId: string, login: string, displayName: string, offsetSec: number, text: string }[]}
+ */
+export function parseTwVideoComments(json) {
+  const one = Array.isArray(json) ? json[0] : json;
+  if (!one || typeof one !== 'object') return [];
+  const row = /** @type {Record<string, any>} */ (one);
+  const edges = row.data?.video?.comments?.edges;
+  if (!Array.isArray(edges)) return [];
+  /** @type {{ commentId: string, login: string, displayName: string, offsetSec: number, text: string }[]} */
+  const out = [];
+  for (const e of edges.slice(0, 200)) {
+    const n = e && typeof e === 'object' ? e.node : null;
+    if (!n || typeof n !== 'object') continue;
+    const login = String(n.commenter?.login || '').trim().toLowerCase();
+    if (!/^[a-z0-9_]{1,25}$/.test(login)) continue; // 退会などで commenter が無い行は数えない(DOM でも名前が無い)
+    const off = Number(n.contentOffsetSeconds);
+    if (!Number.isFinite(off) || off < 0) continue;
+    const frags = Array.isArray(n.message?.fragments) ? n.message.fragments : [];
+    const text = frags.map((/** @type {any} */ f) => (f && typeof f.text === 'string' ? f.text : '')).join('').replace(/\s+/g, ' ').trim().slice(0, 600);
+    const displayName = String(n.commenter?.displayName || '').trim().slice(0, 80) || login;
+    out.push({ commentId: String(n.id || '').slice(0, 80), login, displayName, offsetSec: Math.floor(off), text });
+  }
+  return out;
+}
