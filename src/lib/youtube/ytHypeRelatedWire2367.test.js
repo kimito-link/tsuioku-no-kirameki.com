@@ -132,3 +132,28 @@ describe('ytHypeRelatedWire2367: YouTube hype & related live wiring', () => {
     expect(bootSrc).toContain('countYtRelatedLiveVideos(ytRelatedVideosFromDom(document))');
   });
 });
+
+describe('2374: master と WIRE の公式指標を同時に維持する', () => {
+  it('高評価・ハイプ・関連ライブ・登録者を同じ要約で保存し、それぞれの変化を検知する', () => {
+    const merged = mergeYtStreamSummary(null, {
+      videoId: 'ZRtdQ81jPUQ', contentKind: 'video',
+      slotLikeCount: 345, slotHypeCount: 1234, relatedLiveCount: 2,
+      followerSample: { count: 120000, at: 1000, noun: 'チャンネル登録者' },
+    }, 1000);
+    const slim = slimSummaryForStorage(merged);
+    expect(slim).toMatchObject({ slotLikeCount: 345, slotHypeCount: 1234, relatedLiveCount: 2 });
+    expect(slim?.followerSamples).toMatchObject([{ count: 120000 }]);
+    const signature = summaryFactsSignature(slim);
+    for (const key of ['slotLikeCount', 'slotHypeCount', 'relatedLiveCount']) {
+      expect(summaryFactsSignature({ ...slim, [key]: 9999 })).not.toBe(signature);
+    }
+    expect(summaryFactsSignature({ ...slim, followerSamples: [{ count: 120001 }] })).not.toBe(signature);
+  });
+
+  it('動画会場でハイプ・登録者数・関連ライブ件数が共存する', () => {
+    const items = videoVenueItems({ platform: 'youtube', viewCount: 1000, hypeCount: 1234, followers: 120000, relatedLiveCount: 2 });
+    expect(items.find(i => i.key === 'hype')).toMatchObject({ text: '1,234' });
+    expect(items.find(i => i.key === 'followers')).toMatchObject({ text: '120,000', unit: '人' });
+    expect(items.find(i => i.key === 'relatedLive')).toMatchObject({ text: '2', unit: '件' });
+  });
+});

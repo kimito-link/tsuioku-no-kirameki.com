@@ -55,8 +55,8 @@ export function videoPublishedText(v) {
  * v0.1.2287: 広告(ads)・アイテム(items)・お茶爆(teaBombs)も落とさずに残す(マーケHTML の動画の章まで届ける)。
  *   読めていなければ null(0 にしない)。
  * v0.1.2291: 横の欄の1行(videoFactsLineHtml)にも、読めた広告・アイテム・お茶爆を出す。
- * @param {{ commentTotal?: unknown, publishDate?: unknown, length?: unknown, likes?: unknown, hype?: unknown, bookmarks?: unknown, mylist?: unknown, bookmarkCount?: unknown, gifts?: unknown, giftCount?: unknown, shares?: unknown, shareCount?: unknown, supporters?: unknown, ads?: unknown, adCount?: unknown, items?: unknown, itemCount?: unknown, teaBombs?: unknown, extras?: Record<string, unknown> }} src
- * @returns {{ likes: number | null, hype: number | null, bookmarks: number | null, gifts: number | null, shares: number | null, supporters: number | null, ads: number | null, items: number | null, teaBombs: number | null, commentTotal: number | null, publishedText: string, lengthText: string }}
+ * @param {{ commentTotal?: unknown, publishDate?: unknown, length?: unknown, likes?: unknown, hype?: unknown, bookmarks?: unknown, mylist?: unknown, bookmarkCount?: unknown, gifts?: unknown, giftCount?: unknown, shares?: unknown, shareCount?: unknown, supporters?: unknown, ads?: unknown, adCount?: unknown, items?: unknown, itemCount?: unknown, teaBombs?: unknown, mp?: unknown, moviePoint?: unknown, followers?: unknown, followerCount?: unknown, extras?: Record<string, unknown> }} src
+ * @returns {{ likes: number | null, hype: number | null, bookmarks: number | null, gifts: number | null, shares: number | null, supporters: number | null, ads: number | null, items: number | null, teaBombs: number | null, mp: number | null, followers: number | null, commentTotal: number | null, publishedText: string, lengthText: string }}
  */
 export function normalizeVideoFacts(src) {
   const s = src && typeof src === 'object' ? src : {};
@@ -72,6 +72,8 @@ export function normalizeVideoFacts(src) {
     ads: videoMetricCount(s.ads ?? s.adCount ?? extras.ads),
     items: videoMetricCount(s.items ?? s.itemCount ?? extras.items),
     teaBombs: videoMetricCount(s.teaBombs ?? extras.teaBombs ?? extras.ochabaku),
+    mp: videoMetricCount(s.mp ?? s.moviePoint ?? extras.mp),
+    followers: videoMetricCount(s.followers ?? s.followerCount ?? extras.followers),
     commentTotal: videoMetricCount(s.commentTotal),
     publishedText: videoPublishedText(s.publishDate),
     lengthText: sec != null ? lengthText(sec) : '',

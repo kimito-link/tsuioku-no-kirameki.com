@@ -6379,6 +6379,7 @@ function buildGiftDiagnosticsBundle() {
           ? {
               watchCount: b.programStats.watchCount ?? null,
               commentCount: b.programStats.commentCount ?? null,
+              timeshiftReservationCount: b.programStats.timeshiftReservationCount ?? null,
               adPoints: b.programStats.adPoints ?? null,
               giftPoints: b.programStats.giftPoints ?? null
             }
@@ -9621,6 +9622,7 @@ function collectWatchPageSnapshot() {
       officialNicoEventTitleNdgr,
       officialNdgrStatsUpdatedAt
     }),
+    ...(typeof lastOfficialEventDomBundle?.programStats?.timeshiftReservationCount === 'number' && Number.isFinite(lastOfficialEventDomBundle.programStats.timeshiftReservationCount) ? { officialTimeshiftReserves: lastOfficialEventDomBundle.programStats.timeshiftReservationCount } : null),
     ...nicoTimeshiftSnapshotFields(embeddedProps, url, { commentCount: officialCommentCount, updatedAt: officialCommentStatsUpdatedAt }),
     totalComments: wsCommentCount,
     programStartAtMs: (programBeginAtMs > 0 ? programBeginAtMs : null) || ((() => { const b = embeddedProps ? pickProgramBeginAt(embeddedProps) : null; return b > 0 ? b : null; })()),

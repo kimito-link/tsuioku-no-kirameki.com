@@ -945,7 +945,7 @@ function setupWatchPageMetaObserver() {
           ? { slotPublishDate: String(root.getAttribute('data-nl-yt-publish-date')) } : {}),
         ...(collectVideoComments && !kindIsStale && /^\d+$/.test(String(root?.getAttribute('data-nl-yt-length-sec') || ''))
           ? { slotLengthSec: Number(root?.getAttribute('data-nl-yt-length-sec')) } : {}),
-        ...(collectVideoComments && !kindIsStale && /^\d+$/.test(String(root?.getAttribute('data-nl-yt-like-count') || ''))
+        ...(!kindIsStale && /^\d+$/.test(String(root?.getAttribute('data-nl-yt-like-count') || ''))
           ? { slotLikeCount: Number(root?.getAttribute('data-nl-yt-like-count')) } : {}),
         // v0.1.2287 / v0.1.2367: payload の中に置く(data-nl-yt-hype-points または DOM の hypePointsFromDom)
         ...(hypeCount != null ? { slotHypeCount: hypeCount } : {}),

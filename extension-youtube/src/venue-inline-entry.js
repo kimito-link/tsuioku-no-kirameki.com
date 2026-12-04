@@ -94,6 +94,10 @@ async function statCardsSource() {
     const rootEl = document.documentElement;
     const kindVid = String(rootEl?.getAttribute('data-nl-yt-kind-video-id') || '');
     const kindOk = !kindVid || kindVid === vid;
+    if (sum.slotLikeCount == null && kindOk) {
+      const rawLike = String(rootEl?.getAttribute('data-nl-yt-like-count') || '');
+      if (/^\d+$/.test(rawLike)) sum = { ...sum, slotLikeCount: Number(rawLike) };
+    }
     if (sum.slotHypeCount == null && kindOk) {
       const rawHype = String(rootEl?.getAttribute('data-nl-yt-hype-points') || '');
       const domHype = /^\d+$/.test(rawHype) ? Number(rawHype) : (sum.contentKind === 'video' ? hypePointsFromDom(document) : null);

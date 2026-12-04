@@ -43,6 +43,7 @@ export function buildYtCommentPrimaryKey(videoId, commentId) {
  *   slotCommentCount?: number | null,
  *   slotHypeCount?: number | null,
  *   relatedLiveCount?: number | null,
+ *   slotLikeCount?: number | null,
  *   viewersRead?: boolean,
  *   sourceUrl?: string,
  *   chatFilterLabel?: string,
@@ -224,6 +225,12 @@ export function mergeYtStreamSummary(existing, patch, nowMs = Date.now()) {
       : typeof prev.relatedLiveCount === 'number' && Number.isFinite(prev.relatedLiveCount) && prev.relatedLiveCount > 0
         ? Math.floor(prev.relatedLiveCount)
         : undefined;
+  const slotLikeCount =
+    typeof patch?.slotLikeCount === 'number' && Number.isFinite(patch.slotLikeCount) && patch.slotLikeCount >= 0
+      ? Math.floor(patch.slotLikeCount)
+      : typeof prev.slotLikeCount === 'number' && Number.isFinite(prev.slotLikeCount) && prev.slotLikeCount >= 0
+        ? Math.floor(prev.slotLikeCount)
+        : null;
 
   return {
     videoId,
@@ -241,6 +248,7 @@ export function mergeYtStreamSummary(existing, patch, nowMs = Date.now()) {
     ...(slotCommentCount != null ? { slotCommentCount } : {}),
     ...(slotHypeCount != null ? { slotHypeCount } : {}),
     ...(relatedLiveCount != null ? { relatedLiveCount } : {}),
+    ...(slotLikeCount != null ? { slotLikeCount } : {}),
     ...(platformStats ? { platformStats } : {}),
     chatFilterLabel,
     itemCount,
