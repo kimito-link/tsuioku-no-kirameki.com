@@ -41,6 +41,7 @@ export function buildYtCommentPrimaryKey(videoId, commentId) {
  *   concurrentViewers?: number | null,
  *   slotViewCount?: number | null,
  *   slotCommentCount?: number | null,
+ *   slotLikeCount?: number | null,
  *   viewersRead?: boolean,
  *   sourceUrl?: string,
  *   chatFilterLabel?: string,
@@ -210,6 +211,13 @@ export function mergeYtStreamSummary(existing, patch, nowMs = Date.now()) {
     if (patch?.isLive !== true && patchKind !== 'live') contentKind = officialVideo || patch?.isLiveContent === true ? (patch?.isLiveContent === true ? 'live_replay' : 'video') : 'video';
   }
 
+  const slotLikeCount =
+    typeof patch?.slotLikeCount === 'number' && Number.isFinite(patch.slotLikeCount) && patch.slotLikeCount >= 0
+      ? Math.floor(patch.slotLikeCount)
+      : typeof prev.slotLikeCount === 'number' && Number.isFinite(prev.slotLikeCount) && prev.slotLikeCount >= 0
+        ? Math.floor(prev.slotLikeCount)
+        : null;
+
   return {
     videoId,
     title,
@@ -224,6 +232,7 @@ export function mergeYtStreamSummary(existing, patch, nowMs = Date.now()) {
     peakConcurrentViewers,
     ...(slotViewCount != null ? { slotViewCount } : {}),
     ...(slotCommentCount != null ? { slotCommentCount } : {}),
+    ...(slotLikeCount != null ? { slotLikeCount } : {}),
     ...(platformStats ? { platformStats } : {}),
     chatFilterLabel,
     itemCount,

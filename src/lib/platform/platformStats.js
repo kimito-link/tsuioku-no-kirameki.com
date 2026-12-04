@@ -112,10 +112,13 @@ export function parseSrEventStats(json, nowMs = Date.now()) {
   const r = obj(ev.ranking);
   const sup = obj(obj(ev.quest)?.support);
   const endedAtSec = count(ev.ended_at);
+  const remainSec = count(ev.remain_time);
   let eventRemainingDays = null;
   if (endedAtSec != null && endedAtSec > 1e9 && endedAtSec < 1e12 && Number.isFinite(nowMs)) {
     const diffMs = endedAtSec * 1000 - nowMs;
     if (diffMs >= 0) eventRemainingDays = Math.ceil(diffMs / 86_400_000);
+  } else if (remainSec != null && remainSec >= 0) {
+    eventRemainingDays = Math.ceil(remainSec / 86_400);
   }
   return normalizePlatformStats({
     eventName: ev.event_name,

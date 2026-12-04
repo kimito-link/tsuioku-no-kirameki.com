@@ -1108,12 +1108,10 @@ function buildInlineOwnWatchUrlFromLv(lv) {
  *   (NLS_LIVE_CHANNEL_SWITCH)受信時に updateInlineOwnWatchUrlFromLv で in-place 更新する。
  */
 let INLINE_OWN_WATCH_URL = (() => {
-  if (!INLINE_EMBED_WATCH) return '';
   try {
-    const lv = (new URLSearchParams(window.location.search).get('lv') || '')
-      .trim()
-      .toLowerCase();
-    return buildInlineOwnWatchUrlFromLv(lv);
+    const sp = new URLSearchParams(window.location.search);
+    const lv = (INLINE_EMBED_WATCH ? (sp.get('lv') || sp.get('liveId') || '') : (sp.get('liveId') || '')).trim().toLowerCase();
+    return lv ? buildInlineOwnWatchUrlFromLv(lv) : '';
   } catch {
     return '';
   }

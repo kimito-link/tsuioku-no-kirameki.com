@@ -11,6 +11,8 @@ import { buildStatCardsMirrorSnapshot } from '../statCardsMirror.js';
 import { buildVenueStatStripModel } from '../venueStatStrip.js';
 import { parseTtLikeTotal } from '../tiktok/ttParse.js';
 import { tcMpFromDoc } from '../twitcasting/tcPageInfo.js';
+import { mergeYtStreamSummary } from '../youtube/ytStreamStorePolicy.js';
+import { slimSummaryForStorage } from '../youtube/ytSplitPersist.js';
 
 describe('officialChips2368: items (a)-(f)', () => {
   it('(a) shows follower/subscriber/supporter chip in live POP and Venue when available, omits when absent', () => {
@@ -152,5 +154,32 @@ describe('officialChips2368: items (a)-(f)', () => {
     const modelEmpty = buildVenueStatStripModel(snapEmpty, { liveId: 'lv351895348', nowMs: 2000 });
     expect(modelEmpty.items.find((i) => i.key === 'timeshiftReserves')).toBeUndefined();
     expect(modelEmpty.items.find((i) => i.key === 'followers')).toBeUndefined();
+  });
+
+  it('persists YouTube Live slotLikeCount & followerSamples through mergeYtStreamSummary and slimSummaryForStorage', () => {
+    const merged = mergeYtStreamSummary(
+      null,
+      {
+        videoId: 'Dxi1CRQMQZo',
+        contentKind: 'live',
+        slotLikeCount: 1227908,
+        followerSample: { count: 9460000, rounded: true, raw: '946万', noun: 'チャンネル登録者', source: 'rounded', at: 1000 },
+      },
+      1000,
+    );
+    expect(merged.slotLikeCount).toBe(1227908);
+    expect(merged.followerSamples?.length).toBe(1);
+
+    const slim = slimSummaryForStorage(merged);
+    expect(slim?.slotLikeCount).toBe(1227908);
+    expect(Array.isArray(slim?.followerSamples)).toBe(true);
+    expect(slim?.followerSamples?.[0]?.count).toBe(9460000);
+  });
+
+  it('computes SHOWROOM eventRemainingDays from remain_time when ended_at is absent', () => {
+    const st = parseSrEventStats({ event: { event_name: 'テスト', remain_time: 172800, ranking: { rank: 5, point: 100, gap: 50 } } });
+    expect(st?.eventRemainingDays).toBe(2);
+    const chips = panelExtraChips('showroom', { official: st });
+    expect(chips.find((c) => c.key === 'eventRank')?.text).toBe('5位（上+50pt・残2日）');
   });
 });
