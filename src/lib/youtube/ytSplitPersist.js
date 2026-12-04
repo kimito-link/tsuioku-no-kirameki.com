@@ -105,6 +105,10 @@ export function slimSummaryForStorage(summary) {
   if (svc != null) slim.slotViewCount = svc;
   const scc = num(summary.slotCommentCount);
   if (scc != null) slim.slotCommentCount = scc;
+  const shc = num(summary.slotHypeCount);
+  if (shc != null) slim.slotHypeCount = shc;
+  const rlc = num(summary.relatedLiveCount);
+  if (rlc != null && rlc > 0) slim.relatedLiveCount = Math.floor(rlc);
   if (summary.platformStats && typeof summary.platformStats === 'object') slim.platformStats = summary.platformStats;
   if (summary.contentKind === 'video' || summary.contentKind === 'live' || summary.contentKind === 'live_replay') slim.contentKind = summary.contentKind;
   if (storageJsonBytes(slim) > YT_STORAGE_WRITE_MAX_BYTES) return null;
@@ -118,7 +122,7 @@ export function slimSummaryForStorage(summary) {
  */
 export function summaryFactsSignature(slim) {
   const o = slim && typeof slim === 'object' ? slim : {};
-  return `${o.slotViewCount ?? ''}|${o.slotCommentCount ?? ''}|${o.contentKind ?? ''}`;
+  return `${o.slotViewCount ?? ''}|${o.slotCommentCount ?? ''}|${o.slotHypeCount ?? ''}|${o.relatedLiveCount ?? ''}|${o.contentKind ?? ''}`;
 }
 
 /**

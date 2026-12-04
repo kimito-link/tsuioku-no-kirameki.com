@@ -647,6 +647,13 @@ export function ytSummaryToNicoSnapshot(sum, videoId, tabTitle, all, videoCardWr
         ?? (typeof sum?.slotLikeCount === 'number' && sum.slotLikeCount >= 0 ? sum.slotLikeCount : null),
       hypeCount: videoCardFactCount(videoCardWrap, videoId, 'hype')
         ?? (typeof sum?.slotHypeCount === 'number' && sum.slotHypeCount >= 0 ? sum.slotHypeCount : null),
+      relatedLiveCount: (typeof sum?.relatedLiveCount === 'number' && sum.relatedLiveCount > 0 ? Math.floor(sum.relatedLiveCount) : null)
+        ?? (() => {
+          const rel = videoCardWrapForKey([videoCardWrap], videoId)?.card?.related;
+          if (!Array.isArray(rel) || !rel.length) return null;
+          const n = rel.filter((/** @type {any} */ r) => r && r.isLive === true).length;
+          return n > 0 ? n : null;
+        })(),
       bookmarkCount: videoCardFactCount(videoCardWrap, videoId, 'bookmarks'),
       giftCount: videoCardFactCount(videoCardWrap, videoId, 'gifts'),
       shares: videoCardFactCount(videoCardWrap, videoId, 'shares'),

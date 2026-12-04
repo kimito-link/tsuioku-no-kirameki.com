@@ -85,6 +85,9 @@ export function videoTopStatsModel(card) {
   }
   chips.push({ key: 'published', label: '投稿', value: String(f.publishedText || '') || null });
   if (f.lengthText) chips.push({ key: 'length', label: '長さ', value: String(f.lengthText) });
+  const relLiveFromCard = Array.isArray(card.related) ? card.related.filter((/** @type {any} */ r) => r && r.isLive === true).length : 0;
+  const relLive = count(f.relatedLiveCount) ?? (relLiveFromCard > 0 ? relLiveFromCard : null);
+  if (relLive != null && relLive > 0) chips.push({ key: 'relatedLive', label: '関連でライブ中', value: relLive, unit: '件' });
   return { recorded, officialComments, views, chips };
 }
 

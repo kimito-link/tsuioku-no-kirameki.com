@@ -3,6 +3,7 @@
 import { needsYtVenue, shouldPollYtVenue } from '../lib/youtube/ytVenueBoot.js';
 import { startPageStallWatch } from '../lib/stallTrace.js';
 import { readYtRelatedChipSnapshot } from '../lib/youtube/ytRelatedChipSnapshot.js';
+import { ytRelatedVideosFromDom, countYtRelatedLiveVideos } from '../lib/youtube/ytRelatedVideos.js';
 import { readYtVideoCommentThreadSnapshot } from '../lib/youtube/ytVideoCommentThreadSnapshot.js';
 import { ytPageExportSnapshotReady } from '../lib/youtube/ytVideoWatchMeta.js';
 import { youtubeExportPageMatchesVideo } from '../lib/youtube/youtubeExportTabMatch.js';
@@ -48,12 +49,16 @@ if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage)
         try { sendResponse({ ok: false, reason: ready.reason }); } catch { /* 閉じたタブ */ }
         return false;
       }
-      const relatedChip = readYtRelatedChipSnapshot(document, {
+      const relatedChipRaw = readYtRelatedChipSnapshot(document, {
         operatorChannelId: String(msg.operatorChannelId || ''),
         operatorChannelName: String(msg.operatorChannelName || ''),
         operatorHandle: String(msg.operatorHandle || ''),
         videoId: wantedVideoId,
       });
+      const relatedLiveCount = countYtRelatedLiveVideos(ytRelatedVideosFromDom(document));
+      const relatedChip = relatedChipRaw
+        ? (relatedLiveCount > 0 ? { ...relatedChipRaw, liveCount: relatedLiveCount } : relatedChipRaw)
+        : null;
       const commentThreads = readYtVideoCommentThreadSnapshot(document, { videoId: wantedVideoId });
       sendResponse({ ok: true, relatedChip, commentThreads, videoId: wantedVideoId });
     } catch (err) {
