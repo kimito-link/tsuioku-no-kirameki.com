@@ -18,15 +18,15 @@
 - 🟠 **data-nl-support-wired** — 書く人だけ: extension/popup-entry.js
 - 🟠 **data-nl-toolbar-only** — 書く人だけ: extension/popup-entry.js
 - 🟠 **data-nl-usage-terms-ack** — 書く人だけ: extension/popup-entry.js, lib/cloakNotForSidePanel.js
-- 🟠 **data-nl-video-metric** ★新規 — 書く人だけ: lib/videoWatch/videoTopStats.js
-- 🟠 **data-nl-yt-comment-count-init** ★新規 — 書く人だけ: lib/youtube/ytPageViewerReader.js
-- 🟠 **data-nl-yt-comment-count-init-video-id** ★新規 — 書く人だけ: lib/youtube/ytPageViewerReader.js
-- 🟠 **data-nl-yt-content-kind** ★新規 — 書く人だけ: lib/youtube/ytPageViewerReader.js
-- 🟠 **data-nl-yt-hype-points** ★新規 — 書く人だけ: lib/youtube/ytPageViewerReader.js
-- 🟠 **data-nl-yt-is-live-content** ★新規 — 書く人だけ: lib/youtube/ytPageViewerReader.js
-- 🟠 **data-nl-yt-length-sec** ★新規 — 書く人だけ: lib/youtube/ytPageViewerReader.js
-- 🟠 **data-nl-yt-like-count** ★新規 — 書く人だけ: lib/youtube/ytPageViewerReader.js
-- 🟠 **data-nl-yt-publish-date** ★新規 — 書く人だけ: lib/youtube/ytPageViewerReader.js
+- 🟠 **data-nl-video-metric** — 書く人だけ: lib/videoWatch/videoTopStats.js
+- 🟠 **data-nl-yt-comment-count-init** — 書く人だけ: lib/youtube/ytPageViewerReader.js
+- 🟠 **data-nl-yt-comment-count-init-video-id** — 書く人だけ: lib/youtube/ytPageViewerReader.js
+- 🟠 **data-nl-yt-content-kind** — 書く人だけ: lib/youtube/ytPageViewerReader.js
+- 🟠 **data-nl-yt-hype-points** — 書く人だけ: lib/youtube/ytPageViewerReader.js
+- 🟠 **data-nl-yt-is-live-content** — 書く人だけ: lib/youtube/ytPageViewerReader.js
+- 🟠 **data-nl-yt-length-sec** — 書く人だけ: lib/youtube/ytPageViewerReader.js
+- 🟠 **data-nl-yt-like-count** — 書く人だけ: lib/youtube/ytPageViewerReader.js
+- 🟠 **data-nl-yt-publish-date** — 書く人だけ: lib/youtube/ytPageViewerReader.js
 - 🟠 **data-nls-backfill** — 書く人だけ: extension/content-entry.js
 - 🟠 **data-nls-backfill-diag** — 書く人だけ: extension/content-entry.js
 - 🟠 **data-nls-hidden-injected** — 書く人だけ: extension/content-entry.js
@@ -39,7 +39,7 @@
 - 🔵 **data-nl-page-count-only** — 読む人だけ: extension/popup-entry.js
 - 🔵 **data-nl-src** — 読む人だけ: extension/sidepanel-iframe-boot-entry.js
 - 🔵 **data-nl-trio-slot** — 読む人だけ: extension/popup-entry.js, lib/platform/platformMetricChrome.js
-- 🔵 **data-nl-video-top-stats** ★新規 — 読む人だけ: extension/viewerBehaviorBoardPaint.js, lib/platform/platformMetricChrome.js
+- 🔵 **data-nl-video-top-stats** — 読む人だけ: extension/viewerBehaviorBoardPaint.js, lib/platform/platformMetricChrome.js
 - 🔵 **data-nls-busy** — 読む人だけ: lib/venueBusyCalm.js
 
 ## 全属性
@@ -108,6 +108,7 @@
 | `data-nl-video-top-stats` | — | extension/viewerBehaviorBoardPaint.js<br>lib/platform/platformMetricChrome.js |
 | `data-nl-video-voice-disabled` | extension/viewerBehaviorBoardPaint.js | extension/viewerBehaviorBoardPaint.js<br>lib/platform/platformMetricChrome.js<br>lib/voiceButtonLabel.js |
 | `data-nl-video-watch` | extension/viewerBehaviorBoardPaint.js | extension/popup/wirePanelVoiceReadingButton.js<br>extension/viewerBehaviorBoardPaint.js<br>lib/marketingExportGate.js |
+| `data-nl-vod-feed` | lib/videoWatch/vodVenueCommentFeed.js | lib/videoWatch/vodVenueCommentFeed.js |
 | `data-nl-voice-label` | extension/popup/wirePanelVoiceReadingButton.js | lib/voiceButtonLabel.js |
 | `data-nl-whats-new-wired` | extension/whatsNewNoticeUi.js | extension/whatsNewNoticeUi.js |
 | `data-nl-wired` | extension/popup/wireVoiceChorusToggle.js<br>extension/popup/wireVoiceGpuTip.js<br>extension/popup/wireVoiceNarrowSelect.js<br>extension/popup/wireVoiceNativeToggle.js<br>extension/popup/wireVoiceQualitySelect.js<br>extension/popup/wireVoiceVolumeSlider.js | extension/popup/wireVoiceChorusToggle.js<br>extension/popup/wireVoiceGpuTip.js<br>extension/popup/wireVoiceNarrowSelect.js<br>extension/popup/wireVoiceQualitySelect.js<br>extension/popup/wireVoiceVolumeSlider.js |

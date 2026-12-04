@@ -375,7 +375,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 347</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 348</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -702,6 +702,7 @@
 - `src/lib/videoWatch/videoBoardArchiveHydrate.js` — 会場(視聴ページの中・別窓)の動画の席を、横の欄と同じ記録の箱から戻す。
 - `src/lib/videoWatch/videoCommentFeedBar.js` — 動画のコメントを「全部読む」ときの1行(会場・横の欄で同じ文)。純関数。
 - `src/lib/videoWatch/videoVenueKind.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/videoWatch/vodVenueCommentFeed.js` — 【層】L1 小さな橋(DOM の属性とイベントだけ・通信/タイマー/Observer/storage は持たない)
 - `src/lib/viewerCelebrationMatch.js` — 視聴者本人のギフト／広告システムコメント判定（ニコ生の表記揺れに耐える）。
 - `src/lib/virtualFaceGrid.js` — 顔グリッドの「見える行だけ DOM に置く」計算と、既存のスクロール枠への取り付け。
 - `src/lib/watchCelebrationOverlay.js` — popup iframe から content script 経由で呼ぶ。
@@ -1323,7 +1324,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 422</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 424</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1484,7 +1485,9 @@
 - `src/lib/commentMirrorPublishGate.js` — コメント鏡 publish の provisional ガード(純関数 + 状態ファクトリ・v0.1.1018)。
 - `src/lib/commentSentiment.js` — コメントの文字だけで「前向き / ふつう / 気になる点」を決める(純関数)。
 - `src/lib/commentTimelineMirror.js` — コメントタイムラインの「鏡」スナップショット純関数（council/liveview-wholesale-root-SYNTHESIS.md 第2段）。
+- `src/lib/commentTopicLabel.js` — コメント1件ごとに「何の話題か」を小さな1語で返す純関数(v0.1.2369)。
 - `src/lib/commentTopics.js` — 読み込んだコメントから「いまの話題」2〜3語を拾う純関数。
+- `src/lib/commentTopicTag.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/consoleErrorBuffer.js` — v0.1.201: window.error / unhandledrejection を捕捉する ring buffer。
 - `src/lib/copyTextWithFallback.js` — テキストを「確実に」クリップボードへ入れるためのフォールバック付きコピー。
 - `src/lib/cssContrastRatchet.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1764,6 +1767,7 @@
 - `v0.1.2350` 2026-12-03 — TikTok LIVE で配信情報やコメントが取れない不具合を修正
 
 ### 🏟 会場・席 (8版)
+- `v0.1.2372` 2026-12-04 — YouTube など大人数の会場が固まりにくくなりました
 - `v0.1.2369` 2026-12-04 — Twitch録画の続き読み込みと、コメントごとの話題の印
 - `v0.1.2366` 2026-12-04 — ふわっちの配信履歴でも、会場にコメントした人が並ぶように
 - `v0.1.2365` 2026-12-04 — Twitch の録画で会場にすぐ人が並び、動画の会場にも話題の1行バー
@@ -1771,16 +1775,18 @@
 - `v0.1.2359` 2026-12-03 — 動画の会場が開いてすぐ並び、最後まで増えるように
 - `v0.1.2353` 2026-12-03 — 紹介ページの本文を更新しました
 - `v0.1.2348` 2026-12-03 — 全サービスのギフト・メンバー・サブスク自動文の色分け除外を拡張
-- `v0.1.2345` 2026-12-03 — マーケ分析レポートに、全体の何%とギフトの割合を戻す
 
-### 🎈 吹き出し (3版)
+### 🎈 吹き出し (4版)
+- `v0.1.2372` 2026-12-04 — YouTube など大人数の会場が固まりにくくなりました
 - `v0.1.2363` 2026-12-03 — ライブ会場の気持ちの色分けと、口コミのような1行の空気バーを整えました
 - `v0.1.2353` 2026-12-03 — 紹介ページの本文を更新しました
 - `v0.1.2348` 2026-12-03 — 全サービスのギフト・メンバー・サブスク自動文の色分け除外を拡張
 
-### 🎁 ギフト (2版)
+### 🎁 ギフト (1版)
 - `v0.1.2348` 2026-12-03 — 全サービスのギフト・メンバー・サブスク自動文の色分け除外を拡張
-- `v0.1.2345` 2026-12-03 — マーケ分析レポートに、全体の何%とギフトの割合を戻す
+
+### 🔊 読み上げ (1版)
+- `v0.1.2372` 2026-12-04 — YouTube など大人数の会場が固まりにくくなりました
 
 ### ⚡ 描画・性能 (1版)
 - `v0.1.2359` 2026-12-03 — 動画の会場が開いてすぐ並び、最後まで増えるように

@@ -154,6 +154,9 @@ export function pickNewVenueSpeech(rows, state = {}, opts = {}) {
     if (!text) continue;
     const key = venueSpeechKey(r);
     if (!key) continue;
+    // v0.1.2372: 2回目以降は既読の行の絵文字解析を省く(後段の fresh 抽出で必ず捨てられるため結果は同じ)。
+    //   毎回の取り込みで束の全行(数百件)に emotesForSpeech(辞書全体×includes)を回し、YouTube 会場の固まりに効いていた。
+    if (wasPrimed && seen.has(key)) continue;
     const plan = bubbleEmotePlan(text, emotesForSpeech(r.emotes, text, opts.emoteDict));
     if (plan.drop) {
       seen.add(key);
