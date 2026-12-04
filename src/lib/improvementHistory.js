@@ -5237,5 +5237,19 @@ export const IMPROVEMENT_HISTORY = Object.freeze([
     version: '0.1.2305', metric: 'cross-checked-claims', value: 20,
     source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
     note: 'コミット本文の言い回しを直近30日で数える値(0.1.2120 の注記と同じ理由)で性能は表さない。この版の単体テストは Shorts の再生数・コメントボタン件数・空案内と、通常動画・ライブの回帰を vitest で確かめた'
+  }),
+  Object.freeze({
+    version: '0.1.2370', metric: 'bundle-kb', value: 1876,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '取り込み元の #836(0.1.2369)と同じ 1876KB。この版は盛り上がりと関連ライブの数を横の欄に送るだけで、popup.js は膨らませていない。大きさは 0.1.2306〜2369 の間に積み上がったもの'
+  }),
+  Object.freeze({
+    version: '0.1.2370', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）'
+  }),
+  Object.freeze({
+    version: '0.1.2370', metric: 'cross-checked-claims', value: 1,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: 'コミット本文の言い回しを直近30日で数える値(0.1.2120 の注記と同じ理由)で性能は表さない。この版は #836 の取り込みと版の振り直しで、全テスト・lint・型検査・生成物の照合で確かめた'
   })
 ]);

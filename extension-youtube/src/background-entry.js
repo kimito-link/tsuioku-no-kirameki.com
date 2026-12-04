@@ -1322,6 +1322,19 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
+  // v0.1.2354: 会場(ページの中の content script)からの「DOM を読み直して」を、同じタブの動画ページの入口へ返す。
+  //   content script どうしは runtime.sendMessage で直接届かないため。横の欄が送るのと同じ合図・同じタブだけ。
+  if (message.type === 'NLS_VIDEO_WATCH_REREAD') {
+    if (!sender || sender.id !== chrome.runtime.id) return false;
+    const tabId = sender.tab?.id;
+    if (typeof tabId !== 'number') return false;
+    try {
+      const p = chrome.tabs.sendMessage(tabId, { type: 'NLS_VIDEO_WATCH_REREAD', key: String(message.key || ''), ...(message.more === true ? { more: true } : {}) });
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } catch { /* 入口がまだ無いタブ */ }
+    return false;
+  }
+
   if (message.type === 'YT_READ_VIDEO_RECORDED_CARD') {
     if (!sender || sender.id !== chrome.runtime.id) return false;
     readVideoRecordedCard(String(message.key || '')).then(wrap => sendResponse({ ok: true, wrap })).catch(() => sendResponse({ ok: false }));

@@ -141,7 +141,14 @@ const DOM_ATTR_DISCONNECT_BASELINE = new Set([
    * extension/popup.html に data-nl-trio-slot='rink' 等が直書きされている(6箇所)。
    * ★.html を読まない解析の構造的な偽陽性。
    */
-  'data-nl-trio-slot'
+  'data-nl-trio-slot',
+  /* v0.1.2370: YouTube の通常動画の数字(ページの世界が書く data-nl-yt-*)。書き手は src/lib/youtube/ytPageViewerReader.js、
+   * 読み手は extension-youtube/src/content-chat-entry.js・venue-inline-entry.js。この解析は src だけを読むので片側に見える偽陽性。 */
+  'data-nl-yt-comment-count-init', 'data-nl-yt-comment-count-init-video-id', 'data-nl-yt-content-kind',
+  'data-nl-yt-hype-points', 'data-nl-yt-is-live-content', 'data-nl-yt-length-sec', 'data-nl-yt-like-count',
+  'data-nl-yt-publish-date',
+  // v0.1.2370: 動画の上の数字の印(videoTopStats.js が付け、CSS 文字列と querySelector 文字列で読む)。この解析が拾えない形の偽陽性。
+  'data-nl-video-metric', 'data-nl-video-top-stats',
 ]);
 
 const STORAGE_DISCONNECT_BASELINE = new Set([
@@ -281,7 +288,11 @@ const STORAGE_DISCONNECT_BASELINE = new Set([
   //   consumer=src/extension/liveEventsPublisher.js が get ではなく storage.onChanged の changes[KEY] で受け取る
   //   (変わった瞬間だけ読めばよい)ため、静的解析が consumer を取りこぼす偽陽性。
   //   ★経路は実在し、liveEvents.wiring.test.js が書き手と読み手の両方を照合している。
-  'KEY_LIVE_EVENTS_TAIL'
+  'KEY_LIVE_EVENTS_TAIL',
+  // v0.1.2370: 書き手は src/extension/vod-video-watch-entry.js、読み手は extension-youtube/src/background-entry.js・videoRecordedCardStore.js(src の外)。偽陽性。
+  'KEY_VOD_VIDEO_WATCH_CARD',
+  // v0.1.2370: 関数でキーを作る(followerSampleStore.js が書き、marketing-export-entry.js が同じ関数で読む)。この解析は関数経由の対を結べない。
+  'fn:followerSamplesStorageKey',
 ]);
 
 /**

@@ -42,6 +42,7 @@ describe('video venue grid wiring (v0.1.2270・ライブの会場は変えない
     expect(block).not.toMatch(/setInterval|requestAnimationFrame|MutationObserver|ResizeObserver|fetch\(/);
     // v0.1.2329(りんく承認「スクロールだけで続きが出る」): 下端の一言を見張る IntersectionObserver 1 つと、間引きの一回きりのタイマーだけ
     expect(block.match(/new IntersectionObserver\(/g)?.length).toBe(1);
-    expect(block.match(/setTimeout\(/g)?.length).toBe(2);
+    // v0.1.2359: 席の追加と続きの読み込みを、期限の早い方へ張り直す一回きりのタイマー 1 つにまとめた
+    expect(block.match(/setTimeout\(/g)?.length).toBe(1);
   });
 });

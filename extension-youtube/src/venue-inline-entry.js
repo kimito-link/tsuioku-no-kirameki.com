@@ -32,10 +32,11 @@ import { ytRelatedVideosFromDom, countYtRelatedLiveVideos } from '../../src/lib/
 import { hypePointsFromDom } from '../../src/lib/videoWatch/videoOfficialMetrics.js';
 import { videoBoardFromWatchCard } from '../../src/lib/youtube/ytVenueStandaloneVideo.js';
 import { createVideoBoardArchiveHydrator, readVideoArchiveViaRuntime } from '../../src/lib/videoWatch/videoBoardArchiveHydrate.js';
-import { venueVideoPageFromUrl } from '../../src/lib/videoWatch/vodWatchUrl.js';
+import { venueVideoPageFromUrl, venueVideoSummarySeed } from '../../src/lib/videoWatch/vodWatchUrl.js';
 import { applyVenueToggleClearance } from '../../src/lib/venueToggleClearance.js';
 import { reattachVenueOverlayHost } from '../../src/lib/venueOverlayHost.js';
 import { createYtVenueCommentFeed } from './ytVenueCommentFeed.js';
+import { createVodVenueCommentFeed } from '../../src/lib/videoWatch/vodVenueCommentFeed.js';
 
 /** Twitch/Kick の視聴ページで動いているか(council/twitch-support-PLAN.md・会場は YouTube と同じくニコ生版の venueBar をそのまま使う) */
 const PAGE_PLATFORM = platformOfHostname(location.hostname);
@@ -71,6 +72,8 @@ function ensureBaseFontSize() {
 let mountedVid = '';
 /** v0.1.2303: YouTube の動画のコメントを全部読む(会場の「コメントを全部読む」・下まで送ったら続き)。ほかのサービスでは使わない */
 const ytCommentFeed = IS_TWITCH_PAGE ? null : createYtVenueCommentFeed({ getVideoId: () => (/^[A-Za-z0-9_-]{11}$/.test(mountedVid) ? mountedVid : '') });
+/** v0.1.2369: Twitch 録画のコメントの続き(下まで送ると録画の入口が次の 1 ページを足す)。ほかのサービスでは使わない */
+const twVodFeed = STAT_PLATFORM === 'twitch' ? createVodVenueCommentFeed(document, { getVideoId: () => (String(location.pathname || '').match(/^\/videos\/(\d+)/) || [])[1] || '' }) : null;
 /**
  * 会場の数字の帯の材料(ニコ生版 v0.1.1963・パネルを開かなくても数字が出る)。パネルが受け取るのと同じ形のスナップショットを、
  *   配信のまとめ(yt_stream_summaries)から作る(記録件数はまとめの itemCount)。15秒に1回まで(venueStatCardsSelf.js)。
@@ -84,7 +87,8 @@ async function statCardsSource() {
   const all = (bag && bag.yt_stream_summaries) || {};
   const card = videoCardWrapForKey(VIDEO_WATCH_CARD_KEYS.map((k) => bag?.[k]), vid);
   // 録画・動画のページはまとめが無い(記録していない)ことが多い。動画のカードがあれば、それだけで帯を作る(再生・コメント)
-  let sum = all[vid] || (card?.card?.kind === 'video' ? { contentKind: 'video', isLive: false } : null);
+  // 録画の鍵は、カードがまだ無くても動画(冷開きで会場がライブの 0 人のまま止まらない)。読み直しは会場の既存の見回り
+  let sum = venueVideoSummarySeed(vid, all, card);
   if (!sum) return null;
   if (/^[A-Za-z0-9_-]{11}$/.test(vid)) {
     const rootEl = document.documentElement;
@@ -215,6 +219,7 @@ function sync() {
     mountVenueBarButton({
       getStatCardsSource: statCardsSource,
       getVideoBoard: videoBoardSource,
+      ...(twVodFeed ? { videoCommentFeed: twVodFeed } : {}),
       statPlatform: STAT_PLATFORM,
       // ニコニコ動画は会場から発言する口が無いので入力欄を出さない(押しても送れない欄を置かない)
       ...(IS_NICO_VIDEO_PAGE ? {} : { postComment: (/** @type {string} */ text) => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: mountedVid, text }) }),

@@ -16,6 +16,7 @@ import { nicoVideoWatchCardInnerHtml } from '../lib/niconico/nicoVideoWatchCard.
 import { vodVideoWatchCardInnerHtml } from '../lib/videoWatch/videoWatchCard.js';
 import { videoTopStatsHtml } from '../lib/videoWatch/videoTopStats.js';
 import { VIDEO_COMMENT_FEED_BAR_CSS } from '../lib/videoWatch/videoCommentFeedBar.js';
+import { COMMENT_TOPIC_TAG_CSS } from '../lib/commentTopicLabel.js';
 import { VENUE_STAT_STRIP_CSS } from '../lib/venueStatStrip.js';
 import { NICO_VIDEO_VENUE_CSS } from '../lib/niconico/nicoVideoVenueHtml.js';
 import { summaryStorageKey } from '../lib/youtube/ytSplitPersist.js';
@@ -74,6 +75,7 @@ export function viewerBehaviorBoardStyleText(rootSel, _placement = 'overlay') {
     rootSel + ' .nl-story-userlane-meta{font-size:10px;line-height:1.2;text-align:center;max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +
     rootSel + ' [data-live-lane-host]{max-height:none;overflow:visible;}' +
     VIDEO_COMMENT_FEED_BAR_CSS +
+    COMMENT_TOPIC_TAG_CSS +
     VENUE_STAT_STRIP_CSS +
     NICO_VIDEO_VENUE_CSS
   );
@@ -165,6 +167,58 @@ export function bindViewerBehaviorBoardEvents(box) {
 }
 
 /**
+ * 進捗バーに、まだ読んでいない件数があるか(20 / 338 のように続きボタンが消えていても)。
+ * @param {Element} el
+ */
+function videoFeedRemaining(el) {
+  const bar = el.querySelector('[role="progressbar"]');
+  const nowN = Number(bar?.getAttribute('aria-valuenow'));
+  const maxN = Number(bar?.getAttribute('aria-valuemax'));
+  return Number.isFinite(nowN) && Number.isFinite(maxN) && maxN > nowN && nowN >= 0;
+}
+
+/**
+ * v0.1.2354: 横の欄の動画の会場を一番下まで送ったら、コメントの続きを 1 ページだけ頼む('all' は使わない)。
+ *   結果は3つ。'started'(今頼んだ) / 'inflight'(読み込み中・頼まない) / 'done'(もう続きは無い) / 'failed'(失敗が確定)。
+ *   YouTube: 「続きを読む」か、読み込み済みがページの件数より少ないときだけ more。読み込み中は inflight(終わりにしない)。
+ *   失敗の表示(読めません・混み合)を見ているだけは 'failed' で、ここでは送らない。待ちのあとや手動は opts.issue で新しい more を出す。
+ *   ほかの動画(ニコ動・録画): 既存の「ページを読み直して」を1回。ページが持つ分は既に出ているので繰り返さない。
+ * @param {Element} el
+ * @param {{ issue?: boolean }} [opts] issue=true のときだけ、失敗の表示が残っていても新しい more を送る
+ * @returns {'started' | 'inflight' | 'failed' | 'done'}
+ */
+export function askVideoCommentsMore(el, opts = {}) {
+  const issue = !!(opts && typeof opts === 'object' && opts.issue === true);
+  const status = String(el.querySelector('.nlsb-feed-progress__status')?.textContent || '');
+  // 読み込み中(ボタンが消えている)は「終わり」ではなく「途中」。頼まず、数えもしない
+  if (el.querySelector('.nlsb-feed-progress[aria-busy="true"]') || status.includes('読み込み中')) return 'inflight';
+  const yt = el.querySelector('[data-yt-feed], .nlsb-feed-progress');
+  if (yt) {
+    const failed = /読めません|混み合/.test(status);
+    // 前の結果を見ているだけ(issue なし)は送らない。同じ失敗表示を読み直して回数だけ増やす、にはしない
+    if (failed && !issue) return 'failed';
+    if (/もうありません|ここまでです/.test(status)) return 'done';
+    const btn = el.querySelector('[data-yt-feed="more"][data-video-id]');
+    const vid = String(btn?.getAttribute('data-video-id') || el.querySelector('[data-video-id]')?.getAttribute('data-video-id') || '');
+    const remain = videoFeedRemaining(el);
+    if ((btn || remain || (issue && failed)) && /^[A-Za-z0-9_-]{11}$/.test(vid)) {
+      void sendYtCommentFeedSignal(typeof chrome !== 'undefined' ? chrome : null, vid, 'more');
+      return 'started';
+    }
+    if (remain) return 'inflight';
+    return 'done';
+  }
+  // コメントの続きを読む仕組みが無いページ(ニコ動・録画): ページに読み直してもらうだけ。ページが持つ分は既に出ているので繰り返さない
+  try { lastInstalledBoard?.askPageToReread(true); } catch { /* 頼めなくても一覧は残す */ } // v0.1.2369: 下まで送ったので、続きがあるサービス(Twitch 録画)は次の 1 ページも足す
+  return 'done';
+}
+
+/** v0.1.2354: YouTube のコメントの続きがまだあるか(読み込み中・進捗が残っているあいだも「ある」) @param {Element} el */
+export function hasMoreVideoComments(el) {
+  return !!el.querySelector('[data-yt-feed="more"][data-video-id], [data-yt-feed="stop"]') || videoFeedRemaining(el);
+}
+
+/**
  * @param {{ document?: Document | null, html?: string, hide?: boolean, placement?: 'overlay' | 'flow', board?: any, collapsed?: boolean, mountParent?: Element | null }} [opts]
  */
 export function paintViewerBehaviorBoardEl(opts = {}) {
@@ -189,7 +243,7 @@ export function paintViewerBehaviorBoardEl(opts = {}) {
       try {
         el.__nlsbBoard = opts.board;
         hydrateViewerBehaviorLiveLayout(el, opts.board, { document: doc });
-        hydrateNicoVideoVenueMore(el);
+        hydrateNicoVideoVenueMore(el, { onReachEnd: (intent) => askVideoCommentsMore(el, intent), hasMoreFeed: () => hasMoreVideoComments(el) });
       } catch { /* 帯とレーンが出せなくても要約は残す */ }
     }
     try { wireVideoLanePersonDetail(el, { board: opts.board, document: doc }); } catch { /* 詳細が出なくてもカードは残す */ }
@@ -506,10 +560,10 @@ export function installViewerBehaviorBoardFromStorage(opts) {
   };
 
   /** 動画ページの入口に「いまの DOM を読み直して」と頼む(動画ページのときだけ・変化が無ければページ側は書かない) */
-  const askPageToReread = () => {
+  const askPageToReread = (/** @type {boolean} */ more = false) => {
     if (!pageTabKey || pageTabId == null || typeof opts.sendToTab !== 'function') return;
     try {
-      const p = opts.sendToTab(pageTabId, { type: VIDEO_WATCH_REREAD_MESSAGE, key: pageTabKey });
+      const p = opts.sendToTab(pageTabId, { type: VIDEO_WATCH_REREAD_MESSAGE, key: pageTabKey, ...(more === true ? { more: true } : {}) });
       if (p && typeof p.catch === 'function') p.catch(() => {});
     } catch {
       /* 入口がまだ無いタブでも塗りは続く */
@@ -566,7 +620,7 @@ export function installViewerBehaviorBoardFromStorage(opts) {
   return lastInstalledBoard;
 }
 
-/** @type {{ refresh: () => void, notePageTab: (tab: any) => void, askPageToReread: () => void, pageIdentity?: () => ({ service: string, key: string, card?: any } | null) } | null} */
+/** @type {{ refresh: () => void, notePageTab: (tab: any) => void, askPageToReread: (more?: boolean) => void, pageIdentity?: () => ({ service: string, key: string, card?: any } | null) } | null} */
 let lastInstalledBoard = null;
 
 /**

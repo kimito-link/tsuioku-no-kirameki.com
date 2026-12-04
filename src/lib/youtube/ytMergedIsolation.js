@@ -45,6 +45,9 @@ const PASS_MESSAGE_TYPES = new Set([
   'NLS_BOOT_ENGINE',
   // 長い処理の計器(stallTrace.js)。同じく仕切りで捨てられていた
   'NLS_STALL_SUMMARY',
+  // v0.1.2359: 会場・横の欄から録画ページの入口への「DOM を読み直して」(venueVideoGrid.js / viewerBehaviorBoardPaint.js → 裏方が同じタブへ返す)。
+  //   通さないと Twitch・Kick 等の録画で会場の合図が黙って捨てられ、開いた時点で 0 人のまま増えなかった(実測 2026-12-03)
+  'NLS_VIDEO_WATCH_REREAD',
 ]);
 /** 名前を変えて YouTube 版の裏方へ */
 export const YT_MERGED_RENAMED_MESSAGES = Object.freeze({

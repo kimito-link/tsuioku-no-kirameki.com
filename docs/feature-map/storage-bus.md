@@ -66,6 +66,7 @@
 - 🔵 **KEY_THUMB_INTERVAL_MS** — 読む人だけ（書く経路が無い疑い）: src/extension/content-entry.js, src/extension/popup-entry.js
 - 🔵 **KEY_TOP_SUPPORTERS_MIRROR** — 読む人だけ（書く経路が無い疑い）: src/extension/popup-entry.js
 - 🔵 **KEY_VENUE_BUTTON_VISIBLE** — 読む人だけ（書く経路が無い疑い）: src/extension/content-entry.js, src/extension/popup-entry.js
+- 🔵 **KEY_VOD_VIDEO_WATCH_CARD** — 読む人だけ（書く経路が無い疑い）: src/extension/marketing-export-entry.js
 - 🔵 **KEY_VOICE_ASSIGNMENTS** — 読む人だけ（書く経路が無い疑い）: src/extension/phoneVoicePublisher.js
 - 🔵 **KEY_VOICE_NARROW_MODE** — 読む人だけ（書く経路が無い疑い）: src/extension/comeview-entry.js, src/extension/phoneVoicePublisher.js
 - 🔵 **KEY_VOICE_NATIVE_ENABLED** — 読む人だけ（書く経路が無い疑い）: src/extension/native-voice-sw-entry.js
@@ -174,7 +175,7 @@
 | `KEY_VENUE_EFFECT_SOUND_PRESENCE` | extension/venueBar.js | — |
 | `KEY_VENUE_PICKUP_POS` | extension/venuePickupDrag.js | extension/venuePickupDrag.js |
 | `KEY_VENUE_SEATS_DIAG` | extension/venueBar.js | extension/status-entry.js |
-| `KEY_VOD_VIDEO_WATCH_CARD` | extension/vod-video-watch-entry.js | extension/marketing-export-entry.js |
+| `KEY_VOD_VIDEO_WATCH_CARD` | — | extension/marketing-export-entry.js |
 | `KEY_VOICE_ASSIGNMENTS` | — | extension/phoneVoicePublisher.js |
 | `KEY_VOICE_DIAG` | extension/comeview-entry.js<br>extension/venueBar.js | extension/popup-entry.js<br>extension/status-entry.js |
 | `KEY_VOICE_INPUT_DEVICE` | extension/popup-entry.js | extension/popup-entry.js |

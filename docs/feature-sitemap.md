@@ -132,7 +132,7 @@
   - `src/lib/monotonicCommentCount.js`
 - **storage キー定義** — chrome.storage のキー名の正本(nls_comments_<lv> 等)
   - `src/lib/storageKeys.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 85</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 87</summary>
 
 - `extension-youtube/sidepanel.js` — ニコ生版 popup-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/src/pfEmoteStore.js` — Twitch/Kick の視聴ページ(content)で見た絵文字の「名前 → 画像」を storage に覚える。
@@ -204,12 +204,14 @@
 - `src/lib/storyDetailRelatedEntries.js` — ストーリー詳細／プレビュー脇の「同一ユーザーの直近」リスト用。
 - `src/lib/storyDiagMonotonic.js` — 診断カウンタchurn(内訳・用語の顔一覧が増減して見える)の根治。
 - `src/lib/supportVisualExpanded.js` — 応援ビジュアル（アイコン列・グリッド・診断）の開閉を storage に保存するときの正規化。
+- `src/lib/twitch/twVodCommentSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
 - `src/lib/userCommentProfileMerge.js` — 横の欄(popup)の描き直しごとに、記録の行から名前・顔の控えを学び、行を補い、控えを刈る1回分。
 - `src/lib/userProfileLinkHtml.js` — 応援コメントの各種 HTML 出力（マーケティング HTML・HTML 保存レポート等）で、
 - `src/lib/userRooms.js` — 保存済みコメントを「ユーザー＝ルーム」に集計（純関数）
 - `src/lib/videoWatch/readSavedVideoCard.js` — 動画別の保存済みカードを読む。共有の最新カードが別タブの動画でも件数を混ぜない。
 - `src/lib/videoWatch/videoCommentDetail.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/videoRecordedCard.js` — 動画・録画共通の累積記録。DOM の位置・表示人数上限を記録の身元や件数にしない。I/Oなし。
+- `src/lib/whowatch/wwArchiveSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
 - `src/lib/youtube/fixtures/ytNextComments2026-11-30.js` — 2026-11-30 PC 実測(REOL ヒビカセ・ログインなし)の /youtubei/v1/next 応答を、記録用の値を消して縮めたもの。
 - `src/lib/youtube/ytChunkedRead.js` — 配信の記録を「少しずつ」読む(v0.1.1977)。
 - `src/lib/youtube/ytCrossVideoDuplicates.js` — 別の配信の記録に紛れ込んだコメントを見分ける純関数(片付け用)。
@@ -373,7 +375,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 347</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 348</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -700,6 +702,7 @@
 - `src/lib/videoWatch/videoBoardArchiveHydrate.js` — 会場(視聴ページの中・別窓)の動画の席を、横の欄と同じ記録の箱から戻す。
 - `src/lib/videoWatch/videoCommentFeedBar.js` — 動画のコメントを「全部読む」ときの1行(会場・横の欄で同じ文)。純関数。
 - `src/lib/videoWatch/videoVenueKind.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/videoWatch/vodVenueCommentFeed.js` — 【層】L1 小さな橋(DOM の属性とイベントだけ・通信/タイマー/Observer/storage は持たない)
 - `src/lib/viewerCelebrationMatch.js` — 視聴者本人のギフト／広告システムコメント判定（ニコ生の表記揺れに耐える）。
 - `src/lib/virtualFaceGrid.js` — 顔グリッドの「見える行だけ DOM に置く」計算と、既存のスクロール枠への取り付け。
 - `src/lib/watchCelebrationOverlay.js` — popup iframe から content script 経由で呼ぶ。
@@ -1321,7 +1324,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 422</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 424</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1482,7 +1485,9 @@
 - `src/lib/commentMirrorPublishGate.js` — コメント鏡 publish の provisional ガード(純関数 + 状態ファクトリ・v0.1.1018)。
 - `src/lib/commentSentiment.js` — コメントの文字だけで「前向き / ふつう / 気になる点」を決める(純関数)。
 - `src/lib/commentTimelineMirror.js` — コメントタイムラインの「鏡」スナップショット純関数（council/liveview-wholesale-root-SYNTHESIS.md 第2段）。
+- `src/lib/commentTopicLabel.js` — コメント1件ごとに「何の話題か」を小さな1語で返す純関数(v0.1.2369)。
 - `src/lib/commentTopics.js` — 読み込んだコメントから「いまの話題」2〜3語を拾う純関数。
+- `src/lib/commentTopicTag.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/consoleErrorBuffer.js` — v0.1.201: window.error / unhandledrejection を捕捉する ring buffer。
 - `src/lib/copyTextWithFallback.js` — テキストを「確実に」クリップボードへ入れるためのフォールバック付きコピー。
 - `src/lib/cssContrastRatchet.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1750,37 +1755,41 @@
 
 ## 🧬 修正系譜マップ(この系統のバグを過去にどう直したか)
 
-> changelog 全 21 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
+> changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (1版)
-- `v0.1.2367` 2026-12-04 — YouTube のハイプと関連欄のライブ件数を出せるようにしました
+### 💾 記録件数 (3版)
+- `v0.1.2370` 2026-12-04 — YouTube のハイプと関連欄のライブ件数を出せるようにしました
+- `v0.1.2369` 2026-12-04 — Twitch録画の続き読み込みと、コメントごとの話題の印
+- `v0.1.2359` 2026-12-03 — 動画の会場が開いてすぐ並び、最後まで増えるように
 
-### 📥 コメント取得 (4版)
+### 📥 コメント取得 (3版)
 - `v0.1.2353` 2026-12-03 — 紹介ページの本文を更新しました
 - `v0.1.2351` 2026-12-03 — マーケ分析レポートの割合と記録時刻の計算を改善しました
 - `v0.1.2350` 2026-12-03 — TikTok LIVE で配信情報やコメントが取れない不具合を修正
-- `v0.1.2343` 2026-12-03 — URL判定や統計表示など6件の不具合を修正しました
 
-### 🏟 会場・席 (6版)
-- `v0.1.2367` 2026-12-04 — YouTube のハイプと関連欄のライブ件数を出せるようにしました
+### 🏟 会場・席 (8版)
+- `v0.1.2370` 2026-12-04 — YouTube のハイプと関連欄のライブ件数を出せるようにしました
+- `v0.1.2369` 2026-12-04 — Twitch録画の続き読み込みと、コメントごとの話題の印
+- `v0.1.2366` 2026-12-04 — ふわっちの配信履歴でも、会場にコメントした人が並ぶように
+- `v0.1.2365` 2026-12-04 — Twitch の録画で会場にすぐ人が並び、動画の会場にも話題の1行バー
+- `v0.1.2363` 2026-12-03 — ライブ会場の気持ちの色分けと、口コミのような1行の空気バーを整えました
+- `v0.1.2359` 2026-12-03 — 動画の会場が開いてすぐ並び、最後まで増えるように
+- `v0.1.2353` 2026-12-03 — 紹介ページの本文を更新しました
+- `v0.1.2348` 2026-12-03 — 全サービスのギフト・メンバー・サブスク自動文の色分け除外を拡張
+
+### 🎈 吹き出し (3版)
 - `v0.1.2363` 2026-12-03 — ライブ会場の気持ちの色分けと、口コミのような1行の空気バーを整えました
 - `v0.1.2353` 2026-12-03 — 紹介ページの本文を更新しました
 - `v0.1.2348` 2026-12-03 — 全サービスのギフト・メンバー・サブスク自動文の色分け除外を拡張
-- `v0.1.2345` 2026-12-03 — マーケ分析レポートに、全体の何%とギフトの割合を戻す
-- `v0.1.2342` 2026-12-03 — ギフトやスパチャの自動文には感情の色を付けないように調整
 
-### 🎈 吹き出し (4版)
-- `v0.1.2363` 2026-12-03 — ライブ会場の気持ちの色分けと、口コミのような1行の空気バーを整えました
-- `v0.1.2353` 2026-12-03 — 紹介ページの本文を更新しました
+### 🎁 ギフト (1版)
 - `v0.1.2348` 2026-12-03 — 全サービスのギフト・メンバー・サブスク自動文の色分け除外を拡張
-- `v0.1.2342` 2026-12-03 — ギフトやスパチャの自動文には感情の色を付けないように調整
 
-### 🎁 ギフト (3版)
-- `v0.1.2348` 2026-12-03 — 全サービスのギフト・メンバー・サブスク自動文の色分け除外を拡張
-- `v0.1.2345` 2026-12-03 — マーケ分析レポートに、全体の何%とギフトの割合を戻す
-- `v0.1.2342` 2026-12-03 — ギフトやスパチャの自動文には感情の色を付けないように調整
+### ⚡ 描画・性能 (1版)
+- `v0.1.2359` 2026-12-03 — 動画の会場が開いてすぐ並び、最後まで増えるように
 
-### その他 (12版)
+### その他 (10版)
+- `v0.1.2364` 2026-12-03 — 失敗のあと続きを読み直し、画面の読み取りを小分けに
 - `v0.1.2360` 2026-12-03 — 内部の検査を強化しました
 - `v0.1.2358` 2026-12-03 — 品質の自動確認を足しました
 - `v0.1.2357` 2026-12-03 — 内部テストの追加のみ。動作の変更はありません
@@ -1790,6 +1799,3 @@
 - `v0.1.2349` 2026-12-03 — 視聴ページを離れたときの欄の終了判定を改善しました
 - `v0.1.2347` 2026-12-03 — 内部テストを強化しました
 - `v0.1.2346` 2026-12-03 — 最新版への更新内容をそろえました
-- `v0.1.2344` 2026-12-03 — 内部テストを強化しました
-- `v0.1.2341` 2026-12-03 — 内部テストを強化しました
-- `v0.1.2340` 2026-12-03 — 内部テストを強化しました

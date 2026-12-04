@@ -912,9 +912,10 @@ export function buildViewerBehaviorPersonDetail(row) {
 
 /**
  * @param {ReturnType<typeof buildViewerBehaviorPersonDetail> | null | undefined} detail
+ * @param {{ topicOf?: (text: string) => string }} [opts]
  * @returns {string}
  */
-export function viewerBehaviorPersonDetailInnerHtml(detail) {
+export function viewerBehaviorPersonDetailInnerHtml(detail, opts = {}) {
   if (!detail || typeof detail !== 'object') return '';
   const esc = escapeViewerBehaviorHtml;
   const replyList = (/** @type {string} */ title, /** @type {any[]} */ rows) => {
@@ -936,7 +937,7 @@ export function viewerBehaviorPersonDetailInnerHtml(detail) {
   const pending = detail.pending ? `<p class="nlsb-person-detail__pending">${VIEWER_BEHAVIOR_PENDING_WORD}</p>` : '';
   // v0.1.2263: 動画で書いたことがあるときは、それを先に出す(返信・いいね・ハートは1件ごと)。
   //   来訪や最初・いちばん新しいは「詳しく」の中へ(記録が無い「—」や「なし」の行を並べない)。
-  const wrote = videoCommentsDetailHtml(detail.comments);
+  const wrote = videoCommentsDetailHtml(detail.comments, opts);
   if (wrote) {
     const facts = [];
     if (detail.hasHistory && !/記録がまだない/.test(detail.visitsText)) facts.push(detail.visitsText);
