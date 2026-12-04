@@ -420,7 +420,7 @@ export function summarizeVenueMood(items) {
 }
 
 /** 凡例・空気帯で使う 1 本のグラデーション(承認モック v2 と同じ停止位置)。 */
-export const EMOTION_SCALE_CSS = 'linear-gradient(90deg, #e53935 0%, #fb8c00 18%, #fdd835 34%, #f3efe6 50%, #9c6bb5 72%, #1a237e 100%)';
+export const EMOTION_SCALE_CSS = `linear-gradient(90deg, ${STOPS.map((s) => `${s.hex} ${s.pos * 100}%`).join(', ')})`;
 
 /** 横の欄の凡例バーに出す 5 つの目印。 */
 export const EMOTION_LEGEND_ANCHORS = Object.freeze([
@@ -446,6 +446,19 @@ export function emotionMetaOf(kind) {
   return { kind: k, ...META[k] };
 }
 
+/** 種類ごとの代表色。本文の強弱を持たない図・凡例も、吹き出しと同じ温度表を使う。
+ * @param {unknown} kind
+ * @returns {{ color: string, light: boolean }}
+ */
+export function emotionColorOf(kind) {
+  return scoreToHeatColor(emotionMetaOf(kind).baseScore);
+}
+
+/** 4系列の感情曲線を、既存の8種類へ対応付ける（判定・集計は変えない）。 */
+export const SENTIMENT_EMOTION_KIND = Object.freeze({
+  positive: 'cheer', negative: 'harsh', surprise: 'wow', confusion: 'ask',
+});
+
 /**
  * 横の欄に出す凡例の内側 HTML(呼び出し側が枠に入れる。ユーザーの文字は入れない)。
  * @returns {string}
@@ -453,7 +466,7 @@ export function emotionMetaOf(kind) {
 export function emotionHeatmapLegendInnerHtml() {
   const anchors = EMOTION_LEGEND_ANCHORS.map((a) => {
     const m = emotionMetaOf(a.kind);
-    const { color, light } = scoreToHeatColor(m.baseScore);
+    const { color, light } = emotionColorOf(a.kind);
     const ink = light ? ' color:#3a2a10;' : '';
     return `<span class="nl-emotion-legend__anch"><span class="nl-emotion-legend__ico" style="background:${color};${ink}">${m.icon}</span>${m.label}</span>`;
   }).join('');

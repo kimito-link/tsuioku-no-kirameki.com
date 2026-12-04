@@ -14,7 +14,7 @@
  * @module atmosphereBalance
  */
 
-import { classifyCommentEmotion, pickMoodVerdict } from './commentEmotionHeatmap.js';
+import { classifyCommentEmotion, emotionColorOf, pickMoodVerdict } from './commentEmotionHeatmap.js';
 import { durationMsOf, toEpochMs } from './timeAuthority.js';
 import { isAnonymousViewer } from './viewerBehavior.js';
 
@@ -23,11 +23,11 @@ export const ATMOSPHERE_BAND_IDS = Object.freeze(['cheer', 'fun', 'daily', 'ask'
 
 /** @type {Readonly<Record<string, { id: string, label: string, color: string, optional?: boolean }>>} */
 export const ATMOSPHERE_BANDS = Object.freeze({
-  cheer: Object.freeze({ id: 'cheer', label: '応援・称賛', color: '#e53935' }),
-  fun: Object.freeze({ id: 'fun', label: '笑い・盛り上がり', color: '#f4b942' }),
-  daily: Object.freeze({ id: 'daily', label: '共感・日常', color: '#c9b8a0' }),
-  ask: Object.freeze({ id: 'ask', label: '質問・反応', color: '#5b7cba' }),
-  harsh: Object.freeze({ id: 'harsh', label: '気になる声', color: '#5c6bc0', optional: true }),
+  cheer: Object.freeze({ id: 'cheer', label: '応援・称賛', color: emotionColorOf('cheer').color }),
+  fun: Object.freeze({ id: 'fun', label: '笑い・盛り上がり', color: emotionColorOf('fun').color }),
+  daily: Object.freeze({ id: 'daily', label: '共感・日常', color: emotionColorOf('plain').color }),
+  ask: Object.freeze({ id: 'ask', label: '質問・反応', color: emotionColorOf('ask').color }),
+  harsh: Object.freeze({ id: 'harsh', label: '気になる声', color: emotionColorOf('harsh').color, optional: true }),
 });
 
 /** 既存 8 種類 → 空気の帯。新しい辞書は作らず、同じ判定結果を束ねるだけ。 */
