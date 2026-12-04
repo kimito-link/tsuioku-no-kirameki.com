@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1493 件
+## ⚠️ 役割コメントが無いソース 18 / 1494 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -59,9 +59,10 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.pending-changelog/** (2)
+- 📁 **.pending-changelog/** (3)
   - `README.md`
   - `marketing-emotion-colors.md`
+  - `vod-scroll-hype-rank.md`
 - 📁 **_docs/** (5)
   - `CONCEPT-aibou-3nin-2026-09-04.md`
   - `FROM-web-ios-android-ledger-shipped-2026-08-22.md`
@@ -1248,7 +1249,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3118)
+- 📁 **src/** (3121)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1623,7 +1624,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2768)
+  - 📁 **lib/** (2771)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1649,13 +1650,15 @@
     - 📁 **fixtures/** (2)
       - `interceptLearn.sample.json`
       - `nicoliveVisitorJoinSignal.placeholder.json`
-    - 📁 **kick/** (6)
+    - 📁 **kick/** (8)
       - `kickApi.js` — kick.com のページ自身が使う API(/api/v2/channels/<slug>)の応答を、形を確かめて読む(純関数)
       - `kickChatHistory.test.js`
       - `kickChatParse.js` — Kick のチャット(ページ自身が使う Pusher)の1件を、YouTube 版の記録と同じ形にする(純関数)
       - `kickChatParse.test.js`
       - `kickRealtime.js` — Kick のチャットの「つなぎ先」を決めて、届いた1通を読む(純関数)
       - `kickRealtime.test.js`
+      - `kkVodCommentSeed.js` — 【層】L1 小さな状態(通信は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
+      - `kkVodCommentSeed.test.js`
     - 📁 **kouhaku/** (24)
       - `appCta.test.js`
       - `board.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1833,7 +1836,7 @@
       - `twVodCommentSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
       - `twVodCommentSeed2365.test.js`
       - `twVodMore2369.test.js`
-    - 📁 **videoWatch/** (62)
+    - 📁 **videoWatch/** (63)
       - 📁 **fixtures/** (2)
         - `twitcasting-movie-843232645-comment-items.slim.html`
         - `twitch-vod-2940252213-replay-chat.slim.html`
@@ -1897,6 +1900,7 @@
       - `vodVenueCommentFeed.js` — 【層】L1 小さな橋(DOM の属性とイベントだけ・通信/タイマー/Observer/storage は持たない)
       - `vodWatchUrl.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `vodWatchUrl.test.js`
+      - `ytHypeRank2375.test.js`
     - 📁 **whowatch/** (4)
       - `wwArchiveSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
       - `wwArchiveSeed2366.test.js`

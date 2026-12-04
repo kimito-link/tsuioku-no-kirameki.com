@@ -29,10 +29,10 @@ import { venueRootVisibilityAction } from '../../src/lib/venueWatchPageVisibilit
 import { VIDEO_WATCH_CARD_KEYS, KEY_VIEWER_BEHAVIOR_BOARD } from '../../src/lib/storageKeys.js';
 import { videoCardWrapForKey } from '../../src/lib/youtube/ytVideoWatchCard.js';
 import { ytRelatedVideosFromDom, countYtRelatedLiveVideos } from '../../src/lib/youtube/ytRelatedVideos.js';
-import { hypePointsFromDom } from '../../src/lib/videoWatch/videoOfficialMetrics.js';
+import { hypePointsFromDom, hypeRankFromRootAttr } from '../../src/lib/videoWatch/videoOfficialMetrics.js';
 import { videoBoardFromWatchCard } from '../../src/lib/youtube/ytVenueStandaloneVideo.js';
 import { createVideoBoardArchiveHydrator, readVideoArchiveViaRuntime } from '../../src/lib/videoWatch/videoBoardArchiveHydrate.js';
-import { venueVideoPageFromUrl, venueVideoSummarySeed } from '../../src/lib/videoWatch/vodWatchUrl.js';
+import { venueVideoPageFromUrl, venueVideoSummarySeed, vodWatchPageFromUrl } from '../../src/lib/videoWatch/vodWatchUrl.js';
 import { applyVenueToggleClearance } from '../../src/lib/venueToggleClearance.js';
 import { reattachVenueOverlayHost } from '../../src/lib/venueOverlayHost.js';
 import { createYtVenueCommentFeed } from './ytVenueCommentFeed.js';
@@ -70,10 +70,13 @@ function ensureBaseFontSize() {
 }
 
 let mountedVid = '';
+/** v0.1.2375: 録画のコメントの続きを読めるサービス(録画の入口 vod-video-watch-entry.js の vodFeedReaders と同じ並び) */
+const VOD_FEED_PLATFORMS = new Set(['twitch', 'kick', 'twitcasting']);
 /** v0.1.2303: YouTube の動画のコメントを全部読む(会場の「コメントを全部読む」・下まで送ったら続き)。ほかのサービスでは使わない */
 const ytCommentFeed = IS_TWITCH_PAGE ? null : createYtVenueCommentFeed({ getVideoId: () => (/^[A-Za-z0-9_-]{11}$/.test(mountedVid) ? mountedVid : '') });
-/** v0.1.2369: Twitch 録画のコメントの続き(下まで送ると録画の入口が次の 1 ページを足す)。ほかのサービスでは使わない */
-const twVodFeed = STAT_PLATFORM === 'twitch' ? createVodVenueCommentFeed(document, { getVideoId: () => (String(location.pathname || '').match(/^\/videos\/(\d+)/) || [])[1] || '' }) : null;
+/** v0.1.2369: Twitch 録画のコメントの続き(下まで送ると録画の入口が次の 1 ページを足す)。
+ *  v0.1.2375: Kick・ツイキャスの録画も同じ形(動画の id は録画の入口が書くのと同じ vodWatchPageFromUrl から)。ほかのサービスでは使わない */
+const twVodFeed = VOD_FEED_PLATFORMS.has(STAT_PLATFORM) ? createVodVenueCommentFeed(document, { getVideoId: () => vodWatchPageFromUrl(location.href)?.videoId || '' }) : null;
 /**
  * 会場の数字の帯の材料(ニコ生版 v0.1.1963・パネルを開かなくても数字が出る)。パネルが受け取るのと同じ形のスナップショットを、
  *   配信のまとめ(yt_stream_summaries)から作る(記録件数はまとめの itemCount)。15秒に1回まで(venueStatCardsSelf.js)。
@@ -102,6 +105,10 @@ async function statCardsSource() {
       const rawHype = String(rootEl?.getAttribute('data-nl-yt-hype-points') || '');
       const domHype = /^\d+$/.test(rawHype) ? Number(rawHype) : (sum.contentKind === 'video' ? hypePointsFromDom(document) : null);
       if (domHype != null) sum = { ...sum, slotHypeCount: domHype };
+    }
+    if (sum.slotHypeRank == null) {
+      const rank = hypeRankFromRootAttr(rootEl, vid);
+      if (rank != null) sum = { ...sum, slotHypeRank: rank };
     }
     if (sum.relatedLiveCount == null) {
       const relLive = countYtRelatedLiveVideos(ytRelatedVideosFromDom(document));

@@ -1235,6 +1235,7 @@
 | `src/lib/venueOpenCache.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/verifiedAvatarRegistry.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/videoWatch/readSavedVideoCard.js` | 1 | ポップアップ(応援レーン) |
+| `src/lib/videoWatch/videoBoardArchiveHydrate.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/videoWatch/videoCardMarketingSource.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/videoWatch/videoCommentArchive.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/videoWatch/videoCommentRows.js` | 1 | ポップアップ(応援レーン) |

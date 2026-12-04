@@ -55,8 +55,8 @@ export function videoPublishedText(v) {
  * v0.1.2287: 広告(ads)・アイテム(items)・お茶爆(teaBombs)も落とさずに残す(マーケHTML の動画の章まで届ける)。
  *   読めていなければ null(0 にしない)。
  * v0.1.2291: 横の欄の1行(videoFactsLineHtml)にも、読めた広告・アイテム・お茶爆を出す。
- * @param {{ commentTotal?: unknown, publishDate?: unknown, length?: unknown, likes?: unknown, hype?: unknown, bookmarks?: unknown, mylist?: unknown, bookmarkCount?: unknown, gifts?: unknown, giftCount?: unknown, shares?: unknown, shareCount?: unknown, supporters?: unknown, ads?: unknown, adCount?: unknown, items?: unknown, itemCount?: unknown, teaBombs?: unknown, mp?: unknown, moviePoint?: unknown, followers?: unknown, followerCount?: unknown, extras?: Record<string, unknown> }} src
- * @returns {{ likes: number | null, hype: number | null, bookmarks: number | null, gifts: number | null, shares: number | null, supporters: number | null, ads: number | null, items: number | null, teaBombs: number | null, mp: number | null, followers: number | null, commentTotal: number | null, publishedText: string, lengthText: string }}
+ * @param {{ commentTotal?: unknown, publishDate?: unknown, length?: unknown, likes?: unknown, hype?: unknown, hypeRank?: unknown, bookmarks?: unknown, mylist?: unknown, bookmarkCount?: unknown, gifts?: unknown, giftCount?: unknown, shares?: unknown, shareCount?: unknown, supporters?: unknown, ads?: unknown, adCount?: unknown, items?: unknown, itemCount?: unknown, teaBombs?: unknown, mp?: unknown, moviePoint?: unknown, followers?: unknown, followerCount?: unknown, extras?: Record<string, unknown> }} src
+ * @returns {{ likes: number | null, hype: number | null, hypeRank: number | null, bookmarks: number | null, gifts: number | null, shares: number | null, supporters: number | null, ads: number | null, items: number | null, teaBombs: number | null, mp: number | null, followers: number | null, commentTotal: number | null, publishedText: string, lengthText: string }}
  */
 export function normalizeVideoFacts(src) {
   const s = src && typeof src === 'object' ? src : {};
@@ -65,6 +65,8 @@ export function normalizeVideoFacts(src) {
   return {
     likes: videoMetricCount(s.likes),
     hype: videoMetricCount(s.hype),
+    // v0.1.2375: 公式のハイプ ランク(1 以上の順位だけ。0 や読めないときは null)
+    hypeRank: (() => { const r = videoMetricCount(s.hypeRank); return r != null && r >= 1 ? r : null; })(),
     bookmarks: videoMetricCount(s.bookmarks ?? s.bookmarkCount ?? s.mylist),
     gifts: videoMetricCount(s.gifts ?? s.giftCount),
     shares: videoMetricCount(s.shares ?? s.shareCount ?? extras.shares),

@@ -652,6 +652,7 @@
     "src/lib/videoCapture.js",
     "src/lib/videoVenueGrid.js",
     "src/lib/videoWatch/readSavedVideoCard.js",
+    "src/lib/videoWatch/videoBoardArchiveHydrate.js",
     "src/lib/videoWatch/videoCardMarketingSource.js",
     "src/lib/videoWatch/videoCommentArchive.js",
     "src/lib/videoWatch/videoCommentDetail.js",

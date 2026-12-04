@@ -11472,6 +11472,16 @@
       ]
     },
     {
+      "file": "src/lib/videoWatch/videoBoardArchiveHydrate.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/lib/videoWatch/videoCardMarketingSource.js",
       "featureCount": 1,
       "features": [

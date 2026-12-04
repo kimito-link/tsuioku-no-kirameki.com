@@ -9,7 +9,7 @@
  * 無い数字は作らない。公式の数と、このPCの記録の数をラベルで分ける。
  */
 
-import { officialMetricsFromFacts, officialMetricValue, OFFICIAL_METRIC_LABELS, OFFICIAL_METRIC_UNITS } from '../videoWatch/videoOfficialMetrics.js';
+import { officialMetricsFromFacts, officialMetricValue, OFFICIAL_METRIC_LABELS, OFFICIAL_METRIC_UNITS, youtubeHypeRankChip } from '../videoWatch/videoOfficialMetrics.js';
 import { isVideoVenueContentKind } from '../videoWatch/videoVenueKind.js';
 import { platformOfStreamKey, STREAM_PLATFORMS } from './streamPlatform.js';
 import { isTcTeaBombRow } from '../twitcasting/tcItemTally.js';
@@ -1170,6 +1170,11 @@ export function panelExtraChips(platformId, facts) {
       });
     }
   }
+  // v0.1.2375: YouTube の公式ハイプ ランク(順位が出ている動画だけ。無ければチップを作らない)
+  if (id === 'youtube') {
+    const rankChip = youtubeHypeRankChip(facts?.hypeRank);
+    if (rankChip) chips.push({ ...rankChip, placeholder: false });
+  }
   // v0.1.2367: YouTube 右の関連動画欄でライブ中（N人が視聴中）の件数。取れない・0件のときは出さない
   if (id === 'youtube') {
     const relLive = num(facts?.relatedLiveCount);
@@ -1341,7 +1346,10 @@ export function videoVenueItems(facts) {
       title: 'ページに出ている公式の高評価です（このPCの記録ではありません）。',
     });
   }
-  const hypeN = officialMetricValue(official.hype);
+  // v0.1.2375: 公式のハイプ ランクがあるときは、ポイントの代わりに順位を出す(無ければ今までどおりポイント)
+  const hypeRankChip = youtubeHypeRankChip(facts?.hypeRank);
+  if (hypeRankChip) items.push({ ...hypeRankChip, isPlaceholder: false, face: '' });
+  const hypeN = hypeRankChip ? null : officialMetricValue(official.hype);
   if (hypeN != null) {
     items.push({
       key: 'hype',
