@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * release-from-pending.mjs — .pending-changelog/ のメモを集めて、次の 0.1.N を 1 回だけ付ける。
  *

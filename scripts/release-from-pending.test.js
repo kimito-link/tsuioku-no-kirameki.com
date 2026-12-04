@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { readVersions } from '../src/lib/pendingChangelog.js';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SCRIPT = join(REPO, 'scripts/release-from-pending.mjs');
@@ -53,7 +54,7 @@ describe('release-from-pending.mjs', () => {
     expect(JSON.parse(read('package.json')).version).toBe(next);
     expect(JSON.parse(read('extension/manifest.json')).version).toBe(next);
     const cl = read('src/lib/changelog.js');
-    expect(cl).toMatch(new RegExp(`EXTENSION_CHANGELOG = Object\\.freeze\\(\\[\\s*Object\\.freeze\\(\\{\\s*version: '${next.replace(/\./g, '\\.')}'`));
+    expect(readVersions({ changelogJs: cl }).changelog).toBe(next);
     expect((cl.match(/^ {2}Object\.freeze\(\{/gm) || []).length).toBe(20);
     expect(read('src/lib/changelog-archive.js')).not.toBe(archiveBefore);
     expect(read('src/lib/changelog-archive.js')).toContain(`'${oldest}'`);

@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * check-pr-version-policy.mjs — PR が「版はマージ後に付ける」決まりを守っているかを見る。
  *
