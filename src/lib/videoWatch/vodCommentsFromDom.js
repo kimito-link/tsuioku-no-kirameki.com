@@ -455,12 +455,92 @@ function twitchVodNormalizedFromDoc(doc) {
 }
 
 /**
+ * v0.1.2366: ふわっちの配信履歴を開いたときに読めたコメント(wwArchiveSeed.js・新しい順)を、人ごとの形にする。
+ *   本文は 1 件ずつ comments に載せる(会場の吹き出し・話題の 1 行バーが使う)。ふわっちのアイテム(ギフト)は個数で数える。
+ * @param {readonly Record<string, any>[] | undefined} seedRows
+ */
+function readWhowatchArchiveSeed(seedRows) {
+  if (!Array.isArray(seedRows) || !seedRows.length) return [];
+  const rows = seedRows.map((r, i) => ({
+    id: String(r.channelId || ''),
+    name: String(r.name || ''),
+    avatarUrl: String(r.iconUrl || ''),
+    postedAtMs: Number(r.postedAtMs) || 0,
+    commentId: String(r.id || ''),
+    seq: seedRows.length - i, // 新しい順で届くので、後ろほど古い
+    text: String(r.text || ''),
+    hasGift: r.kind === 'superchat',
+    giftName: String(r.giftName || ''),
+    giftAmount: Number(r.amount) || 0,
+  }));
+  // mergeAuthors は DOM の並び(下ほど新しい)を前提にするので、古い順にして渡す
+  return mergeAuthors(rows.reverse());
+}
+
+/**
+ * 再生位置の秒を、Twitch の再生チャットの行の頭と同じ書き方(0:37・1:02:03)にする。
+ * @param {number} sec
+ */
+export function twitchVodOffsetText(sec) {
+  const n = Math.max(0, Math.floor(Number(sec) || 0));
+  const h = Math.floor(n / 3600);
+  const m = Math.floor((n % 3600) / 60);
+  const ss = String(n % 60).padStart(2, '0');
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+}
+
+/** 同じコメントかの見比べ(login・再生位置の秒・空白を除いた本文) @param {string} login @param {number | null} off @param {string} body */
+function twitchVodSameKey(login, off, body) {
+  return `${String(login || '').toLowerCase()}|${off == null ? '' : off}|${String(body || '').replace(/\s+/g, '')}`;
+}
+
+/**
+ * v0.1.2365: 開いた直後に公開の問い合わせで読めた最初の 1 ページ(twVodCommentSeed.js)を、DOM の行と同じ形にする。
+ *   id は DOM の行と同じ作り方(login・再生位置の文字・本文)なので、後から同じコメントが描かれても 1 件のまま。
+ * @param {readonly { commentId?: string, login: string, displayName?: string, offsetSec: number, text: string }[] | undefined} seedRows
+ */
+export function twitchVodNormalizedFromSeed(seedRows) {
+  /** @type {ReturnType<typeof normalizeTwitchVodComment>[]} */
+  const out = [];
+  if (!Array.isArray(seedRows)) return out;
+  for (const r of seedRows) {
+    const login = String(r?.login || '').trim().toLowerCase();
+    if (!login) continue;
+    const body = text(r.text);
+    const timeText = twitchVodOffsetText(r.offsetSec);
+    const hints = twitchVodSupportHintsFromText(body);
+    out.push(normalizeTwitchVodComment({
+      id: videoRecordedCommentId({ author: login, time: timeText, text: body }),
+      author: text(r.displayName) || login,
+      authorLogin: login,
+      text: body,
+      offsetText: timeText,
+      ...hints,
+    }));
+  }
+  return out;
+}
+
+/**
+ * DOM の行と開いた直後の種を合わせる。同じコメント(login・秒・本文が同じ)は種の方を残す(id を 1 つにする)。
+ * @param {ReturnType<typeof normalizeTwitchVodComment>[]} fromDom
+ * @param {ReturnType<typeof normalizeTwitchVodComment>[]} fromSeed
+ */
+function mergeTwitchVodSeed(fromDom, fromSeed) {
+  if (!fromSeed.length) return fromDom;
+  const seen = new Set(fromSeed.map((it) => twitchVodSameKey(String(it.authorKey || '').replace(/^tw:/, ''), it.offsetSec, it.bodyText || it.text)));
+  const rest = fromDom.filter((it) => !seen.has(twitchVodSameKey(String(it.authorKey || '').replace(/^tw:/, ''), it.offsetSec, it.bodyText || it.text)));
+  return [...fromSeed, ...rest];
+}
+
+/**
  * Twitch 録画の再生チャット。顔画像は実測 DOM に無く、バッジ画像だけがある。
  *   時刻・返信・ギフトの形は twitchVodReplayParser.js(Muse 純関数)に任せる。
  * @param {Document | null | undefined} doc
+ * @param {readonly { commentId?: string, login: string, displayName?: string, offsetSec: number, text: string }[]} [seedRows] v0.1.2365: 開いた直後に読めた最初の 1 ページ
  */
-function readTwitchVodReplayChat(doc) {
-  const normalized = twitchVodNormalizedFromDoc(doc);
+function readTwitchVodReplayChat(doc, seedRows) {
+  const normalized = mergeTwitchVodSeed(twitchVodNormalizedFromDoc(doc), twitchVodNormalizedFromSeed(seedRows));
   /** @type {{ id: string, name: string, avatarUrl?: string, postedAtMs?: number, commentId?: string, seq?: number, text?: string, timeText?: string, replyToAuthor?: string, hasGift?: boolean, giftLabel?: string, giftAmount?: number | null }[]} */
   const rows = normalized.map((it, i) => ({
     id: it.authorKey || `tw:${it.author || i}`,
@@ -736,7 +816,8 @@ function readTiktokUnverified(doc) {
 /**
  * @param {Document | null | undefined} doc
  * @param {{ platform?: string, ownerId?: string, videoId?: string }} page
- * @param {{ tcRows?: Record<string, any>[] }} [extra] ツイキャス録画: ページ自身の一覧をたどって読めたコメント(新しいものが先頭)
+ * @param {{ tcRows?: Record<string, any>[], twSeedRows?: { commentId?: string, login: string, displayName?: string, offsetSec: number, text: string }[], wwSeedRows?: Record<string, any>[] }} [extra] ツイキャス録画: ページ自身の一覧をたどって読めたコメント(新しいものが先頭)
+ *   twSeedRows: v0.1.2365 Twitch 録画を開いた直後に読めた最初の 1 ページ(twVodCommentSeed.js)
  * @returns {VodDomRead}
  */
 export function readVodWatchDom(doc, page, extra) {
@@ -758,11 +839,15 @@ export function readVodWatchDom(doc, page, extra) {
     const st = tiktokVideoStatsFromDoc(doc, String(page?.videoId || ''));
     if (Object.keys(st).length) facts = st;
     if (st.views != null && viewCount == null) viewCount = st.views;
-  } else if (platform === 'showroom' || platform === 'mixch' || platform === 'whowatch') {
+  } else if (platform === 'whowatch') {
+    // v0.1.2366: 配信履歴は、開いたときに公開の API で 1 回読んだコメント(wwArchiveSeed.js)から。ログイン不要
+    authors = readWhowatchArchiveSeed(extra?.wwSeedRows);
+    commentsVerified = authors.length > 0;
+  } else if (platform === 'showroom' || platform === 'mixch') {
     // 録画入口の受け皿。ライブ部品は動かさない。ページ上会場は出さない。既読の題・再生だけ。
     authors = [];
   } else if (platform === 'twitch') {
-    authors = readTwitchVodReplayChat(doc);
+    authors = readTwitchVodReplayChat(doc, extra?.twSeedRows);
     commentsVerified = true;
     const f = doc ? followerSampleFromDom(doc, 'twitch') : null;
     if (f && Number.isFinite(f.count)) facts = { ...(facts || {}), followers: f.count };

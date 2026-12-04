@@ -1277,7 +1277,8 @@ export function venueItemsForPlatform(platformId, bag) {
 
 /**
  * v0.1.2263(りんく 11-27「会場モードでもコメント確認できるようにしたい」・11-28「全部のサービスで」): 動画・録画のページの会場の帯。
- *   ライブだけの数(経過・推定・受取・数え始め・このPCの記録)は出さない。再生とページのコメント数だけ(動画のカードの数)。
+ *   ライブだけの数(経過・推定・受取・数え始め)は出さない。再生と、読み込んだ記録と、ページのコメント数(動画のカードの数)。
+ *   記録が無いときは記録の欄を出さない（公式のコメント数で埋めない）。
  *   読めない数は出さない(「再生 読み込み中」のまま止めない・動画の再生数は1回読めば変わらないので、待っても埋まらないことがある)。
  * @param {any} facts
  */
@@ -1287,6 +1288,19 @@ export function videoVenueItems(facts) {
   const views = num(facts?.viewCount);
   if (views != null) {
     items.push({ key: 'concurrent', label: '再生', text: formatInt(views), unit: '回', isPlaceholder: false, face: 'konta', title: OFFICIAL });
+  }
+  // 記録は読み込んだ件数だけ。公式のコメント数（commentCount）では埋めない。
+  const loaded = num(facts?.readComments);
+  if (loaded != null && loaded > 0) {
+    items.push({
+      key: 'records',
+      label: '記録',
+      text: formatInt(loaded),
+      unit: '件',
+      isPlaceholder: false,
+      face: 'link',
+      title: 'このPCに読み込んだコメントの件数です（ページの公式の件数ではありません）。',
+    });
   }
   const n = num(facts?.commentCount ?? facts?.slotCommentCount);
   if (n != null) {

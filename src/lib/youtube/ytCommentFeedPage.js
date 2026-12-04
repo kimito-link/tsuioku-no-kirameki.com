@@ -10,7 +10,7 @@
 //     決まり: ログインなし扱い(credentials:'omit'・アカウントに結びつけない)/前の要求が終わるまで次を送らない/
 //     all は 2 秒あける/429 か 2 回続けて失敗で止める/別の動画へ移ったら止める/続きが無くなれば終わり/1 動画 20,000 件まで。
 //     ★開いただけでは何も送らない(合図が来たときだけ)。
-import { parseYtCommentNextPage, ytFirstCommentTokenFromInitialData } from './ytCommentNextPage.js';
+import { parseYtCommentNextPage, ytFirstCommentContinuationFromInitialData } from './ytCommentNextPage.js';
 import { YT_COMMENT_FEED_MAX, YT_COMMENT_FEED_MSG } from './ytCommentFeedStore.js';
 
 /** all のときの間隔(人が下へ送る速さより遅い) */
@@ -39,6 +39,8 @@ export function createYtCommentFeedPage(deps) {
 
   let vid = '';
   let token = '';
+  /** v0.1.2354: 続きを取りに行く先。ショートは /browse(通常の動画は /next) */
+  let api = /** @type {'next' | 'browse'} */ ('next');
   let ownStarted = false;
   let inFlight = false;
   let mode = '';
@@ -73,6 +75,7 @@ export function createYtCommentFeedPage(deps) {
     timer = null;
     vid = v;
     token = '';
+    api = 'next';
     ownStarted = false;
     inFlight = false;
     mode = '';
@@ -105,8 +108,12 @@ export function createYtCommentFeedPage(deps) {
     }
   };
 
-  /** @param {{ isComments: boolean, comments: any[], nextToken: string, total: number | null, isReplies: boolean, replyTokens?: string[] }} page @param {boolean} own */
-  const takePage = (page, own) => {
+  /**
+   * @param {{ isComments: boolean, comments: any[], nextToken: string, nextApi?: '' | 'next' | 'browse', total: number | null, isReplies: boolean, replyTokens?: string[] }} page
+   * @param {boolean} own
+   * @param {'' | 'next' | 'browse'} [sourceApi] 横読みした応答の送り先。トークン自身に apiUrl が無いとき使う
+   */
+  const takePage = (page, own, sourceApi = '') => {
     if (page.total != null) total = page.total;
     const room = Math.max(0, max - loaded);
     const fresh = page.comments.filter((c) => !(c && typeof c.commentId === 'string' && c.commentId && seenIds.has(c.commentId)));
@@ -115,11 +122,20 @@ export function createYtCommentFeedPage(deps) {
     for (const c of comments) if (c && typeof c.commentId === 'string' && c.commentId) seenIds.add(c.commentId);
     loaded += comments.length;
     for (const rt of page.replyTokens || []) queueReply(rt);
+    const adopt = (/** @type {string} */ tok) => {
+      token = tok;
+      // トークンの apiUrl を先にし、無ければ横読みした応答の送り先。browse の印を next の既定で送らない
+      const kind = page.nextApi === 'browse' || page.nextApi === 'next' ? page.nextApi : (sourceApi === 'browse' || sourceApi === 'next' ? sourceApi : '');
+      if (kind) api = kind;
+    };
     if (page.isReplies) {
       if (page.nextToken) queueReply(page.nextToken); // 「返信をさらに表示」の続き
-    } else {
-      if (own || !ownStarted) token = page.nextToken || '';
-      if (own && !page.nextToken) mainDone = true;
+    } else if (own) {
+      adopt(page.nextToken || '');
+      if (!page.nextToken) mainDone = true;
+    } else if (!ownStarted && page.nextToken) {
+      // 横読みに続きの印が無いときは、既に持っているトークンを消さない(最初の20件で止まらない)
+      adopt(page.nextToken);
     }
     if (own && mainDone && !token && replyQueue.length === 0) {
       done = true;
@@ -136,7 +152,14 @@ export function createYtCommentFeedPage(deps) {
     timer = null;
     const v = sync();
     if (!v || !mode || inFlight || done) return;
-    if (!token && !ownStarted && loaded === 0) token = ytFirstCommentTokenFromInitialData(deps.getInitialData());
+    // 横読みで件数が付いていても、続きのトークンを取りこぼしていたら最初の続きから読む(20件で止まらない)
+    if (!token && !ownStarted) {
+      const first = ytFirstCommentContinuationFromInitialData(deps.getInitialData());
+      if (first.token) {
+        token = first.token;
+        api = first.api;
+      }
+    }
     let useTok = token;
     let fromReply = false;
     // 返信は全部読むのときだけ。失敗したら同じトークンを残す(成功するまで列から外さない)
@@ -184,7 +207,7 @@ export function createYtCommentFeedPage(deps) {
     };
     let p;
     try {
-      p = Promise.resolve(deps.fetchFn('/youtubei/v1/next?prettyPrint=false', {
+      p = Promise.resolve(deps.fetchFn(api === 'browse' ? '/youtubei/v1/browse?prettyPrint=false' : '/youtubei/v1/next?prettyPrint=false', {
         method: 'POST',
         credentials: 'omit',
         headers: { 'content-type': 'application/json' },
@@ -233,13 +256,18 @@ export function createYtCommentFeedPage(deps) {
   };
 
   return {
-    /** YouTube 自身の /next の応答(横読み)。コメントでなければ何もしない。 @param {any} data */
-    onNextResponse(data) {
+    /**
+     * YouTube 自身の続きの応答(横読み)。コメントでなければ何もしない。
+     * @param {any} data
+     * @param {'' | 'next' | 'browse'} [sourceApi] この応答が来た送り先。トークンに apiUrl が無い browse 応答を next へ送らない
+     */
+    onNextResponse(data, sourceApi = '') {
       try {
         if (!sync()) return;
         const page = parseYtCommentNextPage(data, { nowMs: now() });
         if (!page.isComments) return;
-        const comments = takePage(page, false);
+        const kind = sourceApi === 'browse' || sourceApi === 'next' ? sourceApi : '';
+        const comments = takePage(page, false, kind);
         post(comments);
         // v0.1.2329(りんく「会場で読んだあと、ページをスクロールしても記録が増えない」): 会場が先に読んだ分を、
         //   ページが読み直しただけ(全部読んだことのあるコメント)なら、ページの1回のスクロールにつき続きを1ページだけ読む
@@ -281,6 +309,6 @@ export function createYtCommentFeedPage(deps) {
       resetFor('');
     },
     /** 計器・テスト用 */
-    snapshot: () => ({ vid, token, ownStarted, inFlight, mode, errors, loaded, total, done, error, replyQueued: replyQueue.length }),
+    snapshot: () => ({ vid, token, api, ownStarted, inFlight, mode, errors, loaded, total, done, error, replyQueued: replyQueue.length }),
   };
 }

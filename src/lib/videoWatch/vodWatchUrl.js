@@ -264,6 +264,19 @@ export function vodIdentityFromPageKey(key) {
 }
 
 /**
+ * 会場の帯の材料。録画の鍵は、まとめもカードも無い冷開きでも動画として始める(ライブの鍵は null のまま)。
+ * @param {string} vid
+ * @param {Record<string, any> | null | undefined} all
+ * @param {any} card
+ */
+export function venueVideoSummarySeed(vid, all, card) {
+  const direct = all && typeof all === 'object' ? all[String(vid || '')] : null;
+  if (direct) return direct;
+  if (card?.card?.kind === 'video' || vodIdentityFromPageKey(vid)) return { contentKind: 'video', isLive: false };
+  return null;
+}
+
+/**
  * 録画・動画の鍵(pageKey)から、その動画のページの URL。分からなければ ''。
  * @param {unknown} key
  * @returns {string}

@@ -78,6 +78,16 @@ describe('ytMergedIsolation の決まり', () => {
     expect(ytMergedOutgoingMessage({ type: 'NLS_OPEN_SIDE_PANEL' })).toBe(null);
     expect(ytMergedOutgoingMessage(null)).toBe(null);
   });
+  it('v0.1.2359: 録画ページの入口への「読み直して」は仕切りを通す(Twitch 録画で会場が 0 人のままだった)', async () => {
+    expect(ytMergedOutgoingMessage({ type: 'NLS_VIDEO_WATCH_REREAD', key: 'lv1' })).toEqual({ type: 'NLS_VIDEO_WATCH_REREAD', key: 'lv1' });
+    // 送る側(会場・横の欄)と受ける側(録画・ニコ動の入口・裏方)が同じ名前を使っている
+    const { readFileSync } = await import('node:fs');
+    const read = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8');
+    for (const rel of ['../../extension/venueVideoGrid.js', '../../extension/viewerBehaviorBoardPaint.js', '../../extension/vod-video-watch-entry.js', '../../extension/nico-video-watch-entry.js']) {
+      expect(read(rel)).toMatch(/VIDEO_WATCH_REREAD_MESSAGE = 'NLS_VIDEO_WATCH_REREAD'/);
+    }
+    expect(read('../../../extension-youtube/src/background-entry.js')).toMatch(/message\.type === 'NLS_VIDEO_WATCH_REREAD'/);
+  });
   it('IndexedDB は YouTube の記録以外 ytm: 付き', () => {
     expect(ytMergedIdbName('yt_kirameki_db')).toBe('yt_kirameki_db');
     expect(ytMergedIdbName('nls_comment_db')).toBe('ytm:nls_comment_db');
