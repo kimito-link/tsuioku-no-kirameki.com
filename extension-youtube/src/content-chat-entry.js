@@ -28,7 +28,7 @@ import { askPageToTagYtCommentPhotos, readYtCommentEntities } from '../../src/li
 import { createYtCommentScanGate, ytCommentScanSignature } from '../../src/lib/youtube/ytCommentScanGate.js';
 import { yieldToMainThread } from '../../src/lib/bigRecordYield.js';
 import { ytRelatedVideosFromDom, ytWatchHeadFromDom, countYtRelatedLiveVideos } from '../../src/lib/youtube/ytRelatedVideos.js';
-import { hypePointsFromDom } from '../../src/lib/videoWatch/videoOfficialMetrics.js';
+import { hypePointsFromDom, hypeRankFromRootAttr } from '../../src/lib/videoWatch/videoOfficialMetrics.js';
 import { createYtCommentFeedStore, mergeYtFeedAndDomComments, ytAuthorsFromCommentRows, YT_COMMENT_FEED_MAX, YT_COMMENT_FEED_LOAD_EVENT, YT_COMMENT_FEED_TAB_MSG } from '../../src/lib/youtube/ytCommentFeedStore.js';
 import { countYtCommentPageSignals } from '../../src/lib/pageCaptureGauge.js';
 import { ytVideoIdFromChatFrameUrl } from '../../src/lib/youtube/ytChatContinuationVideoId.js';
@@ -912,6 +912,7 @@ function setupWatchPageMetaObserver() {
     const relatedLiveCount = relatedVideos.length ? countYtRelatedLiveVideos(relatedVideos) : null;
     const hypeAttrRaw = !kindIsStale ? String(root?.getAttribute('data-nl-yt-hype-points') || '') : '';
     const hypeCount = /^\d+$/.test(hypeAttrRaw) ? Number(hypeAttrRaw) : (collectVideoComments && !kindIsStale ? hypePointsFromDom(document) : null);
+    const hypeRank = !kindIsStale ? hypeRankFromRootAttr(root, videoId) : null;
     safeSendMessage({
       type: 'YT_STREAM_META',
       payload: {
@@ -949,6 +950,8 @@ function setupWatchPageMetaObserver() {
           ? { slotLikeCount: Number(root?.getAttribute('data-nl-yt-like-count')) } : {}),
         // v0.1.2287 / v0.1.2367: payload の中に置く(data-nl-yt-hype-points または DOM の hypePointsFromDom)
         ...(hypeCount != null ? { slotHypeCount: hypeCount } : {}),
+        // v0.1.2375: 公式のハイプ ランク(順位があるときだけ)
+        ...(hypeRank != null ? { slotHypeRank: hypeRank } : {}),
       },
     }, (/** @type {any} */ res) => {
       // 裏方が控えを持っていなかった(入れ替わった直後など): 次の回にまるごと送る

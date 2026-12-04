@@ -42,6 +42,7 @@ export function buildYtCommentPrimaryKey(videoId, commentId) {
  *   slotViewCount?: number | null,
  *   slotCommentCount?: number | null,
  *   slotHypeCount?: number | null,
+ *   slotHypeRank?: number | null,
  *   relatedLiveCount?: number | null,
  *   slotLikeCount?: number | null,
  *   viewersRead?: boolean,
@@ -219,6 +220,13 @@ export function mergeYtStreamSummary(existing, patch, nowMs = Date.now()) {
       : typeof prev.slotHypeCount === 'number' && Number.isFinite(prev.slotHypeCount) && prev.slotHypeCount >= 0
         ? Math.floor(prev.slotHypeCount)
         : undefined;
+  // v0.1.2375: 公式のハイプ ランク(1 以上)。読めなかった回は前の値のまま(ハイプ ポイントと同じ扱い)
+  const slotHypeRank =
+    typeof patch?.slotHypeRank === 'number' && Number.isFinite(patch.slotHypeRank) && patch.slotHypeRank >= 1
+      ? Math.floor(patch.slotHypeRank)
+      : typeof prev.slotHypeRank === 'number' && Number.isFinite(prev.slotHypeRank) && prev.slotHypeRank >= 1
+        ? Math.floor(prev.slotHypeRank)
+        : undefined;
   const relatedLiveCount =
     typeof patch?.relatedLiveCount === 'number' && Number.isFinite(patch.relatedLiveCount) && patch.relatedLiveCount >= 0
       ? (Math.floor(patch.relatedLiveCount) > 0 ? Math.floor(patch.relatedLiveCount) : undefined)
@@ -247,6 +255,7 @@ export function mergeYtStreamSummary(existing, patch, nowMs = Date.now()) {
     ...(slotViewCount != null ? { slotViewCount } : {}),
     ...(slotCommentCount != null ? { slotCommentCount } : {}),
     ...(slotHypeCount != null ? { slotHypeCount } : {}),
+    ...(slotHypeRank != null ? { slotHypeRank } : {}),
     ...(relatedLiveCount != null ? { relatedLiveCount } : {}),
     ...(slotLikeCount != null ? { slotLikeCount } : {}),
     ...(platformStats ? { platformStats } : {}),

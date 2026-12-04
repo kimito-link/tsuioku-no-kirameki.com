@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { createTwVodCommentSeed, TW_VOD_SEED_MAX_STALLS } from './twVodCommentSeed.js';
 import { parseTwVideoCommentsHasNext } from './twGql.js';
 import { createVodVenueCommentFeed, publishVodFeedState, onVodFeedRequest } from '../videoWatch/vodVenueCommentFeed.js';
+import { vodWatchPageFromUrl } from '../videoWatch/vodWatchUrl.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 /** @param {{ id: string, off: number }[]} rows @param {boolean} hasNext */
@@ -79,5 +80,26 @@ describe('Twitch 録画のコメントを下まで送ると足される (0.1.236
     expect(r('../../extension/vod-video-watch-entry.js')).toMatch(/msg\.more === true/);
     expect(r('../../../extension-youtube/src/venue-inline-entry.js')).toMatch(/videoCommentFeed: twVodFeed/);
     expect(r('../../extension/viewerBehaviorBoardPaint.js')).toMatch(/askPageToReread\(true\)/);
+  });
+  it('v0.1.2375: Kick・ツイキャス録画も同じ振り分けで続きを読む(新しい Observer・定期の見回りは足さない)', () => {
+    const r = (p) => readFileSync(path.join(here, p), 'utf8');
+    const entry = r('../../extension/vod-video-watch-entry.js');
+    expect(entry).toMatch(/const vodFeedReaders = \{[\s\S]*twitch:[\s\S]*kick:[\s\S]*twitcasting:/);
+    expect(entry).toMatch(/await reader\.more\(page\)/);
+    expect(entry).toMatch(/kkSeedRows: kkVodSeed\.rows\(page\.videoId\)/);
+    expect(entry).toMatch(/initialPages: TC_VOD_INITIAL_PAGES/);
+    expect(entry).not.toMatch(/MutationObserver|setInterval/);
+    const venue = r('../../../extension-youtube/src/venue-inline-entry.js');
+    expect(venue).toMatch(/new Set\(\['twitch', 'kick', 'twitcasting'\]\)/);
+    expect(venue).toMatch(/getVideoId: \(\) => vodWatchPageFromUrl\(location\.href\)\?\.videoId/);
+    expect(r('../kick/kkVodCommentSeed.js')).not.toMatch(/MutationObserver|setInterval/);
+    expect(r('../twitcasting/tcVodCommentWalk.js')).not.toMatch(/MutationObserver|setInterval/);
+  });
+  it('v0.1.2375: 会場の動画の id は、Twitch では録画の入口が書くのと同じ(Twitch を後戻りさせない)', () => {
+    for (const u of ['https://www.twitch.tv/videos/2942148710', 'https://www.twitch.tv/videos/2942148710?t=1h2m3s', 'https://www.twitch.tv/videos/2942148710/']) {
+      expect(vodWatchPageFromUrl(u)?.videoId).toBe('2942148710');
+    }
+    expect(vodWatchPageFromUrl('https://kick.com/someone/videos/01a20f53-1234-4abc-8def-0123456789ab')?.videoId).toBe('01a20f53-1234-4abc-8def-0123456789ab');
+    expect(vodWatchPageFromUrl('https://twitcasting.tv/c:yuucho311/movie/843584323')?.videoId).toBe('843584323');
   });
 });

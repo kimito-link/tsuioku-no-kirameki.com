@@ -7,6 +7,7 @@ import { KEY_VIEWER_BEHAVIOR_BOARD, KEY_YT_VIDEO_WATCH_CARD, KEY_NICO_VIDEO_WATC
 import { hydrateViewerBehaviorLiveLayout } from './viewerBehaviorLiveLayout.js';
 import { hydrateVideoWatchCardBehavior } from '../lib/videoWatch/videoWatchCardStorage.js';
 import { videoWatchCardArchiveKey } from '../lib/videoWatch/videoCommentArchive.js';
+import { createVideoRosterKeeper } from '../lib/videoWatch/videoBoardArchiveHydrate.js';
 import { hydrateNicoVideoVenueMore } from './hydrateNicoVideoVenueMore.js';
 import { VIEWER_BEHAVIOR_PENDING_WORD } from '../lib/viewerBehavior.js';
 import { wireVideoLanePersonDetail } from './wireVideoLanePersonDetail.js';
@@ -677,14 +678,24 @@ function maybeHydrateVideoRosterFromArchive(args) {
     ? chrome.runtime
     : null;
   if (!runtime) return;
+  // v0.1.2375: 同じ動画で前に戻せた名簿の方が多ければ、読みが終わる(最大 45 秒かかった実測)のを待たずにそれを塗る。人数を減らさない
+  const baseRows = Array.isArray(card.behavior?.rows) ? card.behavior.rows.length : 0;
+  const held = popVideoRosterKeeper.peek(key);
+  if (held && held.rows > baseRows) {
+    try { args.paint(held.behavior); } catch { /* 描き直し失敗は小さくしたカードのまま */ }
+  }
   try {
     runtime.sendMessage({ type: 'YT_READ_VIDEO_COMMENT_ARCHIVE', key }, (res) => {
       if (args.currentSequence() !== args.sequence) return;
       const rows = res && res.ok && Array.isArray(res.rows) ? res.rows : [];
-      if (!rows.length) return;
-      const hydrated = hydrateVideoWatchCardBehavior(card, rows);
-      if (!hydrated || !Array.isArray(hydrated.rows) || !hydrated.rows.length) return;
-      try { args.paint(hydrated); } catch { /* 控えの描き直し失敗は小さくしたカードのまま */ }
+      const hydrated = rows.length ? hydrateVideoWatchCardBehavior(card, rows) : null;
+      const kept = popVideoRosterKeeper.take(key, hydrated && Array.isArray(hydrated.rows) && hydrated.rows.length ? hydrated : null);
+      if (!kept || kept.rows <= 0) return;
+      if (kept === held) return; // もう塗った
+      try { args.paint(kept.behavior); } catch { /* 控えの描き直し失敗は小さくしたカードのまま */ }
     });
   } catch { /* メッセージが送れなくてもカードの描画は残す */ }
 }
+
+/** v0.1.2375: 横の欄で同じ動画の名簿を減らさないための控え(1 件だけ) */
+const popVideoRosterKeeper = createVideoRosterKeeper();

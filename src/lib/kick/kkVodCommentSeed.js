@@ -1,0 +1,301 @@
+/**
+ * 【層】L1 小さな状態(通信は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
+ * 【この箱に入るもの】Kick 録画のコメントを、ページ自身の再生チャットと同じ口から 5 秒の窓ずつ読み足す
+ * 【この箱に入らないもの】DOM の読み取り(vodCommentsFromDom.js)・保存(入口の refresh)・外部 AI
+ * 【書けるstorageキー】なし
+ *
+ * v0.1.2375(りんく「動画の会場も横の欄も、スクロールするほど人数もコメント数も増え続けて」・Twitch 録画と同じ形に):
+ *   Kick 録画の再生チャットは、再生位置の分しか描かないので、会場・横の欄はいつまでも数人のままだった。
+ *   2026-12-04 実ページで測った口: GET https://web.kick.com/api/v1/chat/<id>/history?start_time=<ISO8601>
+ *   (accept: application/json・x-app-platform: web・kick.com のページの中から credentials:'omit' で 200。ブラウザの外の curl は 403)。
+ *   1 回の応答は start_time から 5 秒の窓の分(プレイヤーも再生の 5 秒ごとに同じ口を呼ぶ)。start_time があると cursor は無視される。
+ *   ここでは「続きを読んで」の合図 1 回につき、続く 5 秒の窓を 24 個(2 分ぶん)順番に読む(1 回ごとに 200ms 以上あける)。
+ *   録画の終わり・行の上限(20,000)で止める。別の録画へ移ったら読みかけを捨てる(メモリを増やし続けない)。
+ *   ★<id> は親セッションの実測では chatroom の id。ライブの過去ログ(kickApi.js kickChatHistoryUrl)は 2026-11-12 実測で
+ *     チャンネルの id だったので、候補を順に試し、最初に通った方を使い続ける(どちらかを決め打ちしない)。
+ */
+import { parseKickTime, isKickSlug, safeKickImageUrl } from './kickChatParse.js';
+
+/** 1 回の応答の窓(秒) */
+export const KK_VOD_WINDOW_SEC = 5;
+/** 合図 1 回で読む窓の数(24 × 5 秒 = 2 分ぶん) */
+export const KK_VOD_WINDOWS_PER_MORE = 24;
+/** 窓ごとにあける間(ミリ秒) */
+export const KK_VOD_GAP_MS = 200;
+/** 1 本の録画で持つ行の上限(重くならない上限) */
+export const KK_VOD_MAX_ROWS = 20_000;
+/** 長さが分からない録画で、空の回がこれだけ続いたら終わりとみなす */
+export const KK_VOD_MAX_EMPTY_BATCHES = 5;
+/** 準備(録画の情報)の読み損ねのあと、次に試してよいまでの間(タイマーではなく次の合図の時刻で見る) */
+export const KK_VOD_RETRY_GAP_MS = 10_000;
+
+/** @param {unknown} v */
+function obj(v) {
+  return v && typeof v === 'object' ? /** @type {Record<string, any>} */ (v) : null;
+}
+
+/**
+ * 録画の窓 1 つ分の URL。id が数字でない・時刻が無いなら ''。
+ * @param {string | number} chatId @param {number} startMs
+ */
+export function kickVodHistoryUrl(chatId, startMs) {
+  const id = String(chatId ?? '').trim();
+  const t = Number(startMs);
+  if (!/^\d{1,20}$/.test(id) || !Number.isFinite(t) || t <= 0) return '';
+  return `https://web.kick.com/api/v1/chat/${id}/history?start_time=${encodeURIComponent(new Date(t).toISOString())}`;
+}
+
+/**
+ * Kick の録画の情報(https://kick.com/api/v1/video/<uuid>)→ 開始時刻・長さ・チャンネル。形が違えば null。
+ *   ★この応答の形は、このファイルを書いた時点ではコードからしか確かめていない(実測は親セッションに頼む)。
+ *     livestream.start_time(UTC "YYYY-MM-DD HH:MM:SS")・livestream.duration(ミリ秒)・livestream.channel を読む。
+ * @param {unknown} json
+ * @returns {{ startMs: number, durationSec: number, channelSlug: string, channelId: string, chatroomId: string } | null}
+ */
+export function parseKickVideo(json) {
+  const o = obj(json);
+  if (!o) return null;
+  const ls = obj(o.livestream) || o;
+  const startMs = parseKickTime(ls.start_time || ls.created_at || o.start_time || o.created_at);
+  if (!(startMs > 0)) return null;
+  const rawDur = Number(ls.duration ?? o.duration);
+  // 長さはミリ秒で来る(数時間で数百万)。小さい値は秒とみなす
+  const durationSec = Number.isFinite(rawDur) && rawDur > 0 ? Math.floor(rawDur > 200_000 ? rawDur / 1000 : rawDur) : 0;
+  const ch = obj(ls.channel) || obj(o.channel);
+  const slug = String(ch?.slug || '').trim().toLowerCase();
+  const channelId = String(ch?.id ?? ls.channel_id ?? '').trim();
+  const chatroomId = String(obj(ch?.chatroom)?.id ?? ch?.chatroom_id ?? '').trim();
+  return {
+    startMs,
+    durationSec,
+    channelSlug: isKickSlug(slug) ? slug : '',
+    channelId: /^\d{1,20}$/.test(channelId) ? channelId : '',
+    chatroomId: /^\d{1,20}$/.test(chatroomId) ? chatroomId : '',
+  };
+}
+
+/**
+ * @typedef {{ commentId: string, slug: string, name: string, avatarUrl: string, text: string, offsetSec: number, createdAtMs: number, timeText?: string }} KkVodSeedRow
+ */
+
+/**
+ * 窓 1 つ分の応答 → コメントの行(録画の頭からの秒つき)。形が違う 1 件は捨てる。
+ * @param {unknown} json @param {number} vodStartMs
+ * @returns {KkVodSeedRow[]}
+ */
+export function kickVodRowsFromHistory(json, vodStartMs) {
+  const o = obj(json);
+  const d = obj(o?.data) || o;
+  const list = Array.isArray(d?.messages) ? d.messages : [];
+  /** @type {KkVodSeedRow[]} */
+  const out = [];
+  for (const m0 of list.slice(0, 500)) {
+    const m = obj(m0);
+    if (!m) continue;
+    const id = String(m.id ?? '').trim();
+    const sender = obj(m.sender);
+    const text = String(m.content ?? '').replace(/\s+/g, ' ').trim();
+    if (!id || !sender || !text) continue;
+    if (m.type != null && m.type !== 'message' && m.type !== 'reply') continue;
+    const slug = String(sender.slug || '').trim().toLowerCase().replace(/_/g, '-');
+    const name = String(sender.username || slug).trim();
+    if (!isKickSlug(slug) || !name) continue;
+    const createdAtMs = parseKickTime(m.created_at);
+    if (!(createdAtMs > 0)) continue;
+    out.push({
+      commentId: id.slice(0, 80),
+      slug,
+      name: name.slice(0, 80),
+      avatarUrl: safeKickImageUrl(sender.profile_pic ?? sender.profilepic),
+      text: text.slice(0, 600),
+      offsetSec: Math.max(0, Math.floor((createdAtMs - vodStartMs) / 1000)),
+      createdAtMs,
+    });
+  }
+  return out;
+}
+
+/** kick.com のページの中から、資格情報なしで読む(実測の形) @param {string} url */
+export async function kickVodFetchJson(url) {
+  const signal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(10_000) : undefined;
+  const res = await fetch(url, { credentials: 'omit', headers: { accept: 'application/json', 'x-app-platform': 'web' }, ...(signal ? { signal } : {}) });
+  if (!res.ok) throw new Error(`kk_vod_${res.status}`);
+  return await res.json();
+}
+
+/**
+ * kick.com のページの中から録画・チャンネルの情報を読む(ライブの入口と同じ形・同じ origin)。
+ *   入口(vod-video-watch-entry.js)は通信を直接書かない決まりなので、ここに置く。
+ * @param {string} url
+ * @returns {Promise<any>}
+ */
+export async function kickPageJson(url) {
+  const res = await fetch(url, { credentials: 'include', headers: { Accept: 'application/json' } });
+  if (!res.ok) throw new Error(`kk_${res.status}`);
+  return await res.json();
+}
+
+/**
+ * @typedef {{ startMs: number, durationSec: number, chatIds: string[] }} KkVodMeta
+ * @typedef {{
+ *   resolve: (videoId: string, channelSlug: string) => Promise<KkVodMeta | null>,
+ *   fetchJson?: (url: string) => Promise<unknown>,
+ *   sleep?: (ms: number) => Promise<void>,
+ *   now?: () => number,
+ *   gapMs?: number,
+ *   windowsPerMore?: number,
+ *   maxRows?: number,
+ *   onLoaded?: (videoId: string) => void,
+ *   onState?: (videoId: string) => void,
+ * }} KkVodSeedDeps
+ */
+
+/** @param {KkVodSeedDeps} deps */
+export function createKkVodCommentSeed(deps) {
+  const fetchJson = deps.fetchJson || kickVodFetchJson;
+  const sleep = deps.sleep || ((/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms)));
+  const now = typeof deps.now === 'function' ? deps.now : () => Date.now();
+  const gapMs = Math.max(KK_VOD_GAP_MS, Number(deps.gapMs) || 0);
+  const perMore = Number(deps.windowsPerMore) > 0 ? Math.floor(Number(deps.windowsPerMore)) : KK_VOD_WINDOWS_PER_MORE;
+  const maxRows = Number(deps.maxRows) > 0 ? Math.floor(Number(deps.maxRows)) : KK_VOD_MAX_ROWS;
+  /**
+   * @typedef {{ meta: KkVodMeta | null, metaFailedAt: number, metaInFlight: boolean, chatIdx: number, chatFixed: boolean,
+   *   cursorSec: number, rows: KkVodSeedRow[], ids: Set<string>, inFlight: boolean, exhausted: boolean, moreError: boolean, failedAt: number, emptyBatches: number }} KkSlot
+   */
+  /** @type {Map<string, KkSlot>} */
+  const byVideo = new Map();
+
+  /** @param {string} id */
+  const slotOf = (id) => {
+    let st = byVideo.get(id);
+    if (!st) {
+      byVideo.clear(); // 別の録画へ移ったら前の録画の行は捨てる(読みかけもここで止まる)
+      st = { meta: null, metaFailedAt: 0, metaInFlight: false, chatIdx: 0, chatFixed: false, cursorSec: 0, rows: [], ids: new Set(), inFlight: false, exhausted: false, moreError: false, failedAt: 0, emptyBatches: 0 };
+      byVideo.set(id, st);
+    }
+    return st;
+  };
+  /** @param {((id: string) => void) | undefined} cb @param {string} id */
+  const tell = (cb, id) => { try { cb?.(id); } catch { /* 知らせの失敗で行は捨てない */ } };
+
+  /** @param {string} id @param {KkSlot} st */
+  const ensureMeta = async (id, st, /** @type {string} */ channelSlug) => {
+    if (st.meta || st.metaInFlight) return !!st.meta;
+    if (st.metaFailedAt && now() - st.metaFailedAt < KK_VOD_RETRY_GAP_MS) return false;
+    st.metaInFlight = true;
+    try {
+      const meta = await deps.resolve(id, channelSlug);
+      const chatIds = Array.isArray(meta?.chatIds) ? [...new Set(meta.chatIds.filter((x) => /^\d{1,20}$/.test(String(x))).map(String))] : [];
+      if (meta && meta.startMs > 0 && chatIds.length) { st.meta = { startMs: meta.startMs, durationSec: Math.max(0, Number(meta.durationSec) || 0), chatIds }; st.metaFailedAt = 0; }
+      else st.metaFailedAt = now();
+    } catch {
+      st.metaFailedAt = now();
+    } finally {
+      st.metaInFlight = false;
+    }
+    return !!st.meta;
+  };
+
+  /**
+   * 続く窓を最大 perMore 個読む。読んでいる最中・終わり・上限・別の録画へ移ったときは止める。
+   * @param {string} id @param {KkSlot} st
+   * @returns {Promise<number>} 足せた行の数
+   */
+  const readBatch = async (id, st) => {
+    const meta = st.meta;
+    if (!meta || st.inFlight || st.exhausted) return 0;
+    st.inFlight = true;
+    st.moreError = false;
+    tell(deps.onState, id);
+    let added = 0;
+    try {
+      for (let w = 0; w < perMore; w += 1) {
+        if (byVideo.get(id) !== st) return added; // 別の録画へ移った
+        if (meta.durationSec > 0 && st.cursorSec >= meta.durationSec) { st.exhausted = true; break; }
+        if (st.rows.length >= maxRows) { st.exhausted = true; break; }
+        const url = kickVodHistoryUrl(meta.chatIds[st.chatIdx], meta.startMs + st.cursorSec * 1000);
+        if (!url) { st.exhausted = true; break; }
+        let json;
+        try {
+          json = await fetchJson(url);
+        } catch (e) {
+          // まだ 1 回も通っていない id なら、次の候補で同じ窓を読み直す
+          if (!st.chatFixed && st.chatIdx + 1 < meta.chatIds.length) { st.chatIdx += 1; w -= 1; continue; }
+          throw e;
+        }
+        if (byVideo.get(id) !== st) return added;
+        st.chatFixed = true;
+        for (const r of kickVodRowsFromHistory(json, meta.startMs)) {
+          if (st.ids.has(r.commentId)) continue;
+          if (st.rows.length >= maxRows) break;
+          st.ids.add(r.commentId);
+          st.rows.push(r);
+          added += 1;
+        }
+        st.cursorSec += KK_VOD_WINDOW_SEC;
+        if (w + 1 < perMore) await sleep(gapMs);
+      }
+      if (added === 0 && !(meta.durationSec > 0)) {
+        st.emptyBatches += 1;
+        if (st.emptyBatches >= KK_VOD_MAX_EMPTY_BATCHES) st.exhausted = true;
+      } else if (added > 0) st.emptyBatches = 0;
+      if (meta.durationSec > 0 && st.cursorSec >= meta.durationSec) st.exhausted = true;
+      if (st.rows.length >= maxRows) st.exhausted = true;
+    } catch {
+      st.moreError = true; // 同じ窓から、次の合図で読み直す
+      st.failedAt = now();
+    } finally {
+      st.inFlight = false;
+    }
+    if (byVideo.get(id) === st) {
+      if (added > 0) tell(deps.onLoaded, id);
+      tell(deps.onState, id);
+    }
+    return added;
+  };
+
+  return {
+    /**
+     * 録画の情報を読み、最初の 1 回分(2 分ぶん)を読む。読み終えた・読んでいる最中・失敗の直後は何もしない。
+     * @param {string} videoId @param {string} [channelSlug]
+     */
+    async ensure(videoId, channelSlug = '') {
+      const id = String(videoId || '').trim();
+      if (!id) return;
+      const st = slotOf(id);
+      if (st.cursorSec > 0 || st.inFlight || st.exhausted) return;
+      if (st.moreError && now() - st.failedAt < KK_VOD_RETRY_GAP_MS) return; // 開いた直後の読み損ねは 10 秒あけてから
+      if (!(await ensureMeta(id, st, String(channelSlug || '')))) return;
+      if (byVideo.get(id) !== st || st.cursorSec > 0) return;
+      await readBatch(id, st);
+    },
+    /**
+     * 会場・横の欄を下まで送ったとき、次の 1 回分を足す。
+     * @param {string} videoId
+     * @returns {Promise<boolean>} 新しい行が足されたか
+     */
+    async more(videoId) {
+      const id = String(videoId || '').trim();
+      const st = byVideo.get(id);
+      if (!st || !st.meta) return false;
+      return (await readBatch(id, st)) > 0;
+    },
+    /** 会場・横の欄の「続きを読む」に渡す状態(Twitch 録画と同じ形) @param {string} videoId */
+    feedState(videoId) {
+      const st = byVideo.get(String(videoId || '').trim());
+      if (!st) return { loaded: 0, loading: false, hasMore: true };
+      return {
+        loaded: st.rows.length,
+        loading: st.inFlight || st.metaInFlight,
+        hasMore: !st.exhausted,
+        done: st.exhausted,
+        full: st.rows.length >= maxRows,
+        ...(st.moreError || (!st.meta && st.metaFailedAt) ? { error: 'failed' } : {}),
+      };
+    },
+    /** @param {string} videoId @returns {KkVodSeedRow[]} */
+    rows(videoId) {
+      return byVideo.get(String(videoId || '').trim())?.rows || [];
+    },
+  };
+}

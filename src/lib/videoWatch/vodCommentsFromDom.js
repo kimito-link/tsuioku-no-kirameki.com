@@ -621,14 +621,61 @@ export function kickVodSupportHintsFromText(raw) {
 }
 
 /**
+ * v0.1.2375: Kick 録画の種(kkVodCommentSeed.js・5 秒の窓ずつ読んだコメント)と DOM の行を、同じコメントを 2 回数えずに合わせる。
+ *   同じコメント = 同じ人(slug)・同じ本文(空白を除く)・再生位置の秒の差が 2 秒以内。
+ *   重なったら DOM の行を捨て、種の行に DOM の時刻の文字を覚えさせる(コメントの id = 人・時刻の文字・本文を DOM と同じにし、
+ *   DOM が流れて消えたあとも同じ id のまま)。DOM の行に公式のコメント id は無い(実測)。
+ * @param {{ id: string, name: string, text?: string, timeText?: string }[]} domRows
+ * @param {readonly { commentId: string, slug: string, name: string, avatarUrl?: string, text: string, offsetSec: number, createdAtMs?: number, timeText?: string }[] | undefined} seedRows
+ */
+export function mergeKickVodSeedRows(domRows, seedRows) {
+  if (!Array.isArray(seedRows) || !seedRows.length) return domRows;
+  const norm = (/** @type {unknown} */ t) => String(t || '').replace(/\s+/g, '');
+  /** @type {Map<string, any[]>} */
+  const bySlugText = new Map();
+  for (const r of seedRows) {
+    if (!r || !r.slug) continue;
+    const k = `${r.slug}|${norm(r.text)}`;
+    const list = bySlugText.get(k);
+    if (list) list.push(r); else bySlugText.set(k, [r]);
+  }
+  const rest = [];
+  for (const d of domRows) {
+    const slug = String(d.id || '').replace(/^kk:@/, '');
+    const sec = replayOffsetSec(d.timeText);
+    const cands = bySlugText.get(`${slug}|${norm(d.text)}`) || [];
+    const hit = sec >= 0 ? cands.find((c) => Math.abs(Number(c.offsetSec) - sec) <= 2) : null;
+    if (!hit) { rest.push(d); continue; }
+    if (!hit.timeText && d.timeText) hit.timeText = d.timeText; // 種の行の id を DOM と同じ時刻の文字で固定する
+  }
+  const seed = seedRows.filter((r) => r && r.slug).map((r) => ({
+    id: `kk:@${r.slug}`,
+    name: r.name,
+    avatarUrl: String(r.avatarUrl || ''),
+    postedAtMs: 0,
+    text: r.text,
+    timeText: r.timeText || twitchVodOffsetText(r.offsetSec),
+    ...kickVodSupportHintsFromText(r.text),
+  }));
+  const all = [...seed, ...rest];
+  const secOf = (/** @type {any} */ r) => { const v = replayOffsetSec(r.timeText); return v >= 0 ? v : Number.MAX_SAFE_INTEGER; };
+  return all
+    .map((r, i) => ({ r, i, sec: secOf(r) }))
+    .sort((a, b) => a.sec - b.sec || a.i - b.i)
+    .map((x, i) => ({ ...x.r, seq: i }));
+}
+
+/**
  * Kick 録画の Chat Replay(描かれた DOM)。人の区別はライブの Kick と同じ kk:@slug。
  * v0.1.2280: 計器の「画面」の数も一緒に返す。
+ * v0.1.2375: 種(kkVodCommentSeed.js)の行も重ねずに足す(計器の「画面」の数は DOM の分だけ)。
  * @param {Document | null | undefined} doc
+ * @param {Parameters<typeof mergeKickVodSeedRows>[1]} [seedRows]
  */
-function readKickVodReplayChat(doc) {
+function readKickVodReplayChat(doc, seedRows) {
   /** @type {{ id: string, name: string, avatarUrl?: string, postedAtMs?: number, commentId?: string, seq?: number, text?: string, timeText?: string, replyTo?: string }[]} */
   const rows = [];
-  if (!doc || typeof doc.querySelectorAll !== 'function') return { authors: mergeAuthors(rows), pageSignals: pageSignalsOf(rows) };
+  if (!doc || typeof doc.querySelectorAll !== 'function') return { authors: mergeAuthors(mergeKickVodSeedRows(rows, seedRows)), pageSignals: pageSignalsOf(rows) };
   const items = doc.querySelectorAll('#chatroom-messages [data-index]');
   for (let i = 0; i < items.length; i += 1) {
     const userEl = items[i].querySelector('button[data-prevent-expand][title]');
@@ -651,7 +698,7 @@ function readKickVodReplayChat(doc) {
     });
   }
   // Kick の再生チャットは下ほど新しい(実測)。計器は新しい順で数える
-  return { authors: mergeAuthors(rows), pageSignals: pageSignalsOf(rows.slice().reverse()) };
+  return { authors: mergeAuthors(mergeKickVodSeedRows(rows, seedRows)), pageSignals: pageSignalsOf(rows.slice().reverse()) };
 }
 
 /** @param {Document | null | undefined} doc @param {string} [user] @param {Record<string, any>[]} [walkedRows] */
@@ -816,7 +863,7 @@ function readTiktokUnverified(doc) {
 /**
  * @param {Document | null | undefined} doc
  * @param {{ platform?: string, ownerId?: string, videoId?: string }} page
- * @param {{ tcRows?: Record<string, any>[], twSeedRows?: { commentId?: string, login: string, displayName?: string, offsetSec: number, text: string }[], wwSeedRows?: Record<string, any>[] }} [extra] ツイキャス録画: ページ自身の一覧をたどって読めたコメント(新しいものが先頭)
+ * @param {{ tcRows?: Record<string, any>[], twSeedRows?: { commentId?: string, login: string, displayName?: string, offsetSec: number, text: string }[], wwSeedRows?: Record<string, any>[], kkSeedRows?: Parameters<typeof mergeKickVodSeedRows>[1] }} [extra] ツイキャス録画: ページ自身の一覧をたどって読めたコメント(新しいものが先頭)
  *   twSeedRows: v0.1.2365 Twitch 録画を開いた直後に読めた最初の 1 ページ(twVodCommentSeed.js)
  * @returns {VodDomRead}
  */
@@ -852,7 +899,7 @@ export function readVodWatchDom(doc, page, extra) {
     const f = doc ? followerSampleFromDom(doc, 'twitch') : null;
     if (f && Number.isFinite(f.count)) facts = { ...(facts || {}), followers: f.count };
   } else if (platform === 'kick') {
-    const kick = readKickVodReplayChat(doc);
+    const kick = readKickVodReplayChat(doc, extra?.kkSeedRows);
     authors = kick.authors;
     pageSignals = kick.pageSignals;
     commentsVerified = authors.length > 0;
