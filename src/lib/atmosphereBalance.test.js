@@ -1,8 +1,11 @@
 /** @vitest-environment happy-dom */
 import { describe, expect, it } from 'vitest';
-import { emotionColorOf } from './commentEmotionHeatmap.js';
+import { emotionColorOf, TEMPERATURE_TABLE } from './commentEmotionHeatmap.js';
 import {
   ATMOSPHERE_BANDS,
+  ATMOSPHERE_BAND_IDS,
+  atmosphereSnapshotOf,
+  precomputedAtmosphereIn,
   ATMOSPHERE_PRIVACY_NOTE,
   atmosphereSummaryLine,
   computeAtmosphereBalance,
@@ -66,6 +69,87 @@ describe('normalizeAtmosphereComments', () => {
 });
 
 describe('computeAtmosphereBalance', () => {
+  it('既存の温度表と同じ6色を冷たい順に並べる(空・コンパクト・レポート・時系列も共通)', () => {
+    expect(ATMOSPHERE_BAND_IDS).toEqual(['harsh', 'ask', 'daily', 'fun', 'wow', 'cheer']);
+    const colors = ['#4c8dff', '#38cff0', '#4ade80', '#facc15', '#fb923c', '#f2545b'];
+    expect(TEMPERATURE_TABLE.map((row) => row.hex)).toEqual(colors);
+    expect(ATMOSPHERE_BAND_IDS.map((id) => ATMOSPHERE_BANDS[id].color)).toEqual(colors);
+    for (const { kind, hex } of TEMPERATURE_TABLE) expect(emotionColorOf(kind).color).toBe(hex);
+    expect(computeAtmosphereBalance([]).bands.map((b) => b.color)).toEqual(colors);
+    const rows = ['うざい', 'どうして？', 'こんにちは', '楽しい', 'びっくり', 'ありがとう']
+      .map((text, i) => ({ text, userId: `u${i}`, vposMs: i * 60000 }));
+    const bal = computeAtmosphereBalance(rows);
+    expect(bal.bands.map((b) => b.color)).toEqual(colors);
+    expect(bal.bands.map((b) => b.count)).toEqual([1, 1, 1, 1, 1, 1]);
+    expect(bal.bands.reduce((sum, b) => sum + b.ratio, 0)).toBeCloseTo(1);
+    for (const html of [atmosphereCompactInnerHtml(rows), sectionAtmosphereBalanceHtml(rows)]) {
+      let pos = -1;
+      for (const color of colors) {
+        const next = html.indexOf(color, pos + 1);
+        expect(next).toBeGreaterThan(pos);
+        pos = next;
+      }
+    }
+    const timeline = computeAtmosphereTimeline(rows);
+    expect(timeline).not.toBeNull();
+    // 区間の帯も同じ定義から描く。
+    expect(JSON.stringify(timeline)).toContain('#fb923c');
+    const combined = Object.fromEntries(ATMOSPHERE_BAND_IDS.map((id) => [id, 0]));
+    for (const bucket of timeline.buckets) {
+      expect(bucket.bands.map((b) => b.color)).toEqual(colors);
+      for (const band of bucket.bands) {
+        expect(Number.isFinite(band.count)).toBe(true);
+        combined[band.id] += band.count;
+      }
+    }
+    expect(Object.values(combined)).toEqual([1, 1, 1, 1, 1, 1]);
+  });
+
+  it('驚きを橙へ独立させ、悲しみを緑へ合算しない', () => {
+    const bal = computeAtmosphereBalance(['びっくり', '悲しい', 'こんにちは', '感動した']);
+    const byId = Object.fromEntries(bal.bands.map((b) => [b.id, b]));
+    expect(byId.wow).toMatchObject({ count: 1, color: '#fb923c' });
+    expect(byId.fun.count).toBe(0);
+    expect(byId.ask.count).toBe(1);
+    expect(byId.daily.count).toBe(1);
+    expect(byId.cheer.count).toBe(1);
+    expect(bal.classified).toBe(4);
+  });
+
+  it('新形式の鏡は6色と件数を維持し、旧5区分の鏡は本文から再計算する', () => {
+    const rows = ['びっくり', '悲しい', 'こんにちは'];
+    const bal = computeAtmosphereBalance(rows, { includeHint: false });
+    const snapshot = atmosphereSnapshotOf(bal);
+    expect(snapshot.v).toBe(2);
+    const mirror = { atmosphere: JSON.parse(JSON.stringify(snapshot)) };
+    expect(precomputedAtmosphereIn(mirror).bands).toEqual(bal.bands);
+    expect(computeAtmosphereBalance(mirror).bands).toEqual(bal.bands);
+    const old = { atmosphere: { ...snapshot, v: 1, bands: [{ id: 'fun', count: 3 }] },
+      rows: rows.map((text) => ({ text, userId: 'u1' })) };
+    expect(precomputedAtmosphereIn(old)).toBeNull();
+    expect(computeAtmosphereBalance(old).bands.map((b) => b.count)).toEqual(bal.bands.map((b) => b.count));
+  });
+
+  it('悲しみの色を水色にまとめても、質問がないときに質問向けの案内は出さない', () => {
+    const bal = computeAtmosphereBalance(['悲しい', 'ありがとう', 'ありがとう', 'ありがとう']
+      .map((text) => ({ text, userId: 'u1' })));
+    expect(bal.bands.find((b) => b.id === 'ask').count).toBe(1);
+    expect(bal.spreadLabel).toBe('応援の空気');
+    expect(bal.hint).not.toContain('質問');
+  });
+
+  it('橙へ分けた驚きも、従来どおり盛り上がりと同数区間の山場に数える', () => {
+    const bal = computeAtmosphereBalance(['びっくり', 'びっくり', 'こんにちは', 'こんにちは']
+      .map((text) => ({ text, userId: '184', isAnonymous: true })));
+    expect(bal.spreadLabel).toBe('盛り上がり中');
+    expect(bal.hint).toContain('山場');
+    const rows = ['びっくり', 'びっくり', 'びっくり', 'ありがとう', 'こんにちは', 'こんにちは']
+      .map((text, i) => ({ text, userId: 'u1', vposMs: (i < 3 ? i : 10 + i) * 60000 }));
+    const timeline = computeAtmosphereTimeline(rows);
+    expect(timeline.peakIndex).toBe(0);
+    expect(timeline.buckets[0].dominantId).toBe('wow');
+  });
+
   it('応援・質問・笑い・日常を既存の気持ち辞書で束ねる', () => {
     const bal = computeAtmosphereBalance([cheer, ask, fun, daily, cheer]);
     expect(bal.classified).toBe(5);

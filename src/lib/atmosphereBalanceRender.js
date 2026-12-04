@@ -11,6 +11,7 @@ import { emotionColorOf } from './commentEmotionHeatmap.js';
 import { escapeHtml } from './htmlEscape.js';
 import {
   ATMOSPHERE_BANDS,
+  ATMOSPHERE_BAND_IDS,
   ATMOSPHERE_LIVE_TEXT_CAP,
   ATMOSPHERE_PRIVACY_NOTE,
   atmosphereSummaryLine,
@@ -349,10 +350,10 @@ export function sectionAtmosphereBalanceHtml(source, opts = {}) {
     ? `<p class="mkt-atm-hint">${escapeHtml(bal.hint)}</p>`
     : '';
   const intro = bal.classified > 0
-    ? `本文のあるコメント ${bal.classified.toLocaleString('ja-JP')} 件を、会場と同じ気持ちの辞書で「応援・称賛」「笑い・盛り上がり」「共感・日常」「質問・反応」に束ねました。新しい分類は増やしていません。`
+    ? `本文のあるコメント ${bal.classified.toLocaleString('ja-JP')} 件を、会場と同じ気持ちの辞書で6色に束ねました。青・水色・緑・黄・橙・赤の温度順です。`
     : '本文のあるコメントが、まだ記録にありません。';
   const timelineHtml = atmosphereTimelineInnerHtml(computeAtmosphereTimeline(source));
-  const emotionItems = ['cheer', 'fun', 'daily', 'ask', 'harsh'].map((id) => {
+  const emotionItems = ATMOSPHERE_BAND_IDS.map((id) => {
     const meta = ATMOSPHERE_BANDS[id];
     const b = bal.bands.find((x) => x.id === id);
     return { label: meta.label, comments: b ? b.count : 0, color: meta.color };
