@@ -22,7 +22,7 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
-    version: '0.1.2370',
+    version: '0.1.2374',
     date: '2026-12-04',
     summary: 'YouTube のハイプと関連欄のライブ件数を出せるようにしました',
     platforms: Object.freeze(['youtube']),
@@ -30,6 +30,16 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       'YouTube の通常動画でハイプポイントが出ているとき、横の欄・会場・マーケ分析レポートの「ハイプ」に自動で反映されるようにしました。',
       'YouTube の関連欄でライブ配信中の動画があるとき、横の欄と会場の統計チップに「関連でライブ中 N件」、マーケ分析レポートの関連欄にも1行で出るようにしました。',
       '新しい監視やタイマーは増やさず、値が取れないときは表示しないようにしています。',
+    ]),
+  }),
+  Object.freeze({
+    version: '0.1.2372',
+    date: '2026-12-04',
+    summary: 'YouTube など大人数の会場が固まりにくくなりました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '会場に人が千人以上並んでいるとき、新しいコメントが届くたびに、すでに表示したコメントまで絵文字を調べ直していた無駄を省きました。YouTube の大人数の配信で、画面が一瞬止まる原因の一つでした。',
+      '吹き出しや読み上げに出るコメントは今までと変わりません。',
     ]),
   }),
   Object.freeze({
@@ -205,15 +215,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     platforms: Object.freeze(['all']),
     items: Object.freeze([
       '境界値や空の値、不正な入力、大きな値を使った自動テストを追加しました。',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2346',
-    date: '2026-12-03',
-    summary: '最新版への更新内容をそろえました',
-    platforms: Object.freeze(['all']),
-    items: Object.freeze([
-      '安全な更新の仕組みを含む最新版に、版番号と更新内容をそろえました。',
     ]),
   })
 ]);
