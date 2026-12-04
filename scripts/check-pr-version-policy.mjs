@@ -17,7 +17,7 @@
  * 使い方（手元）: PR_BASE_REF=master PR_BASE_SHA=origin/master PR_HEAD_SHA=HEAD node scripts/check-pr-version-policy.mjs
  */
 import { execFileSync } from 'node:child_process';
-import { PENDING_DIR, judgePrVersionPolicy, readVersions } from '../src/lib/pendingChangelog.js';
+import { PENDING_DIR, isPendingNoteFileName, judgePrVersionPolicy, readVersions } from '../src/lib/pendingChangelog.js';
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 const show = (sha, path) => {
@@ -54,7 +54,7 @@ const mergeBase = git('merge-base', baseSha, headSha).trim();
 const changedFiles = git('diff', '--name-only', '--no-renames', `${mergeBase}...${headSha}`).split('\n').filter(Boolean);
 const addedNoteNames = git('diff', '--name-only', '--diff-filter=AM', `${mergeBase}...${headSha}`, '--', `${PENDING_DIR}/`)
   .split('\n')
-  .filter(Boolean);
+  .filter((n) => n && isPendingNoteFileName(n));
 
 const result = judgePrVersionPolicy({
   baseRef,
