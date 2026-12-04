@@ -1326,7 +1326,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 426</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 427</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1669,6 +1669,7 @@
 - `src/lib/swStaleCheck.js` — service worker が古い中身のまま動いていないかを確かめ、古ければ1回だけ拡張を読み込み直す(v0.1.1972)。
 - `src/lib/symptomVerdicts.js` — 「症状名でそのまま引ける」特化判定を**複数**出す純関数。
 - `src/lib/tabLeaderLock.js` — PR1-b/PR2（feat/multitab-scale-ultraC）: 同一 origin の複数タブのうち「1タブだけ」が
+- `src/lib/tiktok/ttVodCommentFeed.js` — 【責務】TikTok の動画(録画)のコメントを、ページと同じ一覧の口(/api/comment/list/)から 20 件ずつ読む。
 - `src/lib/timeAuthority.js` — timeAuthority — 「その値がいつ真だったか」と「その値は判定に使えるか」の【唯一の正本】。
 - `src/lib/timeAuthorityRegistry.js` — timeAuthorityRegistry — 「独自に時点フィールドを持つファイル」の凍結リスト(祖父条項)。
 - `src/lib/timelineMirrorWriteGate.js` — 【層】L0 判定層(純粋関数・I/O禁止)

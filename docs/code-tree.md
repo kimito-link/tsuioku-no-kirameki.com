@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1494 件
+## ⚠️ 役割コメントが無いソース 18 / 1495 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -59,8 +59,9 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.pending-changelog/** (3)
+- 📁 **.pending-changelog/** (4)
   - `README.md`
+  - `allplat-vod-scroll.md`
   - `tc-vod-zero.md`
   - `vod-scroll-hype-rank.md`
 - 📁 **_docs/** (5)
@@ -1241,7 +1242,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3121)
+- 📁 **src/** (3123)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1616,7 +1617,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2771)
+  - 📁 **lib/** (2773)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1794,12 +1795,14 @@
       - `srSendConfirm.js` — SHOWROOM の送信確認で「今の公式の欄」を読む。
       - `srSendConfirm.test.js`
       - `srSendPath.wiring.test.js`
-    - 📁 **tiktok/** (5)
+    - 📁 **tiktok/** (7)
       - `ttParse.js` — TikTok LIVE の配信・コメント・ギフトを、YouTube 版の記録と同じ形にする(純関数)
       - `ttParse.real.test.js`
       - `ttParse.test.js`
       - `ttProto.js` — TikTok LIVE のソケットの中身(protobuf)を読む、小さな自前の読み取り(council/tiktok-support-PLAN.md)。
       - `ttProto.test.js`
+      - `ttVodCommentFeed.js` — 【責務】TikTok の動画(録画)のコメントを、ページと同じ一覧の口(/api/comment/list/)から 20 件ずつ読む。
+      - `ttVodCommentFeed.test.js`
     - 📁 **twitcasting/** (12)
       - 📁 **__fixtures__/** (3)
         - `anon-comments-5.html`

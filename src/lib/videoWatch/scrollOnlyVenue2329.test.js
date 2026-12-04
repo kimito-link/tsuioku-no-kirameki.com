@@ -16,11 +16,11 @@ describe('記録の札の一言(サービスごと)', () => {
   it.each([
     [{ platform: 'youtube' }, null, '下へスクロールで増える'],
     [{ behavior: { platform: 'youtube' }, isShorts: true }, 3, '💬を開くと増える'],
-    [{ platform: 'niconico' }, 10, '読める分は読み込み済み'],
+    [{ platform: 'niconico' }, 10, 'ニコニコ動画が返すのはここまでです'],
     [{ platform: 'twitch' }, null, '再生すると増える'],
     [{ platform: 'kick' }, 4, '再生すると増える'],
     [{ platform: 'twitcasting' }, null, 'この動画はまだ読めません'],
-    [{ platform: 'tiktok' }, 0, 'この動画はまだ読めません'],
+    [{ platform: 'tiktok' }, 0, '下へスクロールで増える'], // v0.1.2375: 一覧の口で読める
     [{ platform: 'abema' }, 5, '読めた分だけ'],
   ])('%j (記録 %s) → %s', (card, rec, want) => {
     expect(videoRecordedHowTo(card, rec)).toBe(want);

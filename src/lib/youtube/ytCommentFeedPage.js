@@ -97,8 +97,8 @@ export function createYtCommentFeedPage(deps) {
     if (v !== vid) resetFor(v);
     return v;
   };
-  // hasMore は上の階の続きだけ。返信が残っていても false(続きを読むは返信を取りに行かない。全部読むは done が false のあいだ押せる)
-  const stateOf = () => ({ loading: inFlight || (mode === 'all' && !done && !error), mode, done, error, hasMore: !!token && !done });
+  // v0.1.2375: hasMore は上の階の続きか、まだ読んでいない返信の列があるあいだ true(done は両方尽きたときだけ)
+  const stateOf = () => ({ loading: inFlight || (mode === 'all' && !done && !error), mode, done, error, hasMore: (!!token || replyQueue.length > 0) && !done });
   const post = (/** @type {any[]} */ comments) => {
     if (!vid) return;
     try {
@@ -162,17 +162,14 @@ export function createYtCommentFeedPage(deps) {
     }
     let useTok = token;
     let fromReply = false;
-    // 返信は全部読むのときだけ。失敗したら同じトークンを残す(成功するまで列から外さない)
-    if (!useTok && mode === 'all' && replyQueue.length) {
+    // v0.1.2375(りんく 12-04): 上の階の続きを読み終えたら、続きを読むでも返信の列を 1 ページずつ読む(全部読むと同じ道)。
+    //   以前は全部読むのときだけで、続きを読むは上の階が尽きると止まり「返信 N 件はまだ」のままだった。
+    //   失敗したら同じトークンを残す(成功するまで列から外さない)
+    if (!useTok && replyQueue.length) {
       useTok = replyQueue[0];
       fromReply = true;
     }
     if (!useTok) {
-      if (replyQueue.length && mode !== 'all') {
-        mode = '';
-        post([]);
-        return;
-      }
       // 続きが無い(コメントが無い・閉じている・形が変わって探せない)。正直に「これ以上ありません」
       done = true;
       mode = '';

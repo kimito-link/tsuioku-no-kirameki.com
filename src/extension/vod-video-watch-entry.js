@@ -22,6 +22,7 @@ import { createWwArchiveCommentSeed } from '../lib/whowatch/wwArchiveSeed.js';
 import { videoCommentRowsForStore } from '../lib/videoWatch/videoCommentRows.js';
 import { videoRecordedCommentId } from '../lib/videoWatch/videoRecordedCard.js';
 import { createTcVodCommentWalk, TC_VOD_INITIAL_PAGES } from '../lib/twitcasting/tcVodCommentWalk.js';
+import { createTtVodCommentFeed } from '../lib/tiktok/ttVodCommentFeed.js';
 import { createKkVodCommentSeed, parseKickChannelVideo, kickChannelVideosUrl, kickVodFetchJson, kickPageJson } from '../lib/kick/kkVodCommentSeed.js';
 import { kickChannelApiUrl, parseKickChannel } from '../lib/kick/kickApi.js';
 import { publishVodFeedState, onVodFeedRequest } from '../lib/videoWatch/vodVenueCommentFeed.js';
@@ -144,6 +145,8 @@ const tcVodWalk = createTcVodCommentWalk({ onProgress: () => refresh(), onState:
  *   録画の開始時刻・長さはチャンネルの録画一覧(web.kick.com/api/v1/channels/<id>/videos)の同じ id の 1 件から。
  *   (kick.com/api/v1/video/<uuid> は GET が 405・2026-12-04 実測)。コメントの口の候補はチャンネルの id → chatroom の id の順。
  */
+/** v0.1.2375: TikTok の動画のコメント(一覧の口・最初の 1 ページ+続きを読むとき) */
+const ttVodFeed = createTtVodCommentFeed({ onProgress: () => refresh(), onState: () => publishTwFeedState() });
 const kkVodSeed = createKkVodCommentSeed({
   resolve: async (videoId, channelSlug) => {
     const url = kickChannelApiUrl(channelSlug);
@@ -165,6 +168,7 @@ const vodFeedReaders = {
   twitch: { more: (p) => twVodSeed.more(p.videoId), feedState: (p) => twVodSeed.feedState(p.videoId) },
   kick: { more: (p) => kkVodSeed.more(p.videoId), feedState: (p) => kkVodSeed.feedState(p.videoId) },
   twitcasting: { more: (p) => tcVodWalk.more(p.ownerId, p.videoId), feedState: (p) => tcVodWalk.feedState(p.ownerId, p.videoId) },
+  tiktok: { more: (p) => ttVodFeed.more(p.videoId), feedState: (p) => ttVodFeed.feedState(p.videoId) },
 };
 
 function refresh() {
@@ -187,9 +191,11 @@ function refresh() {
   if (isTwVod) void twVodSeed.ensure(page.videoId, twitchVodStartSec(href)).then(publishTwFeedState); // 1録画につき1回(失敗のあと1回だけ読み直す)
   const isKkVod = page.platform === 'kick';
   if (isKkVod) void kkVodSeed.ensure(page.videoId, page.ownerId).then(publishTwFeedState); // 1録画につき1回(最初の 2 分ぶん)・続きは下まで送ったとき
+  const isTtVideo = page.platform === 'tiktok';
+  if (isTtVideo) void ttVodFeed.ensure(page.videoId).then(publishTwFeedState); // 1動画につき1回(最初の 1 ページ)・続きは下まで送ったとき
   const isWwArchive = page.platform === 'whowatch';
   if (isWwArchive) void wwArchiveSeed.ensure(page.videoId); // 1録画につき1回(失敗のあと1回だけ読み直す)
-  const read = readVodWatchDom(document, page, isTcMovie ? { tcRows: tcVodWalk.rows(page.ownerId, page.videoId) } : isTwVod ? { twSeedRows: twVodSeed.rows(page.videoId) } : isWwArchive ? { wwSeedRows: wwArchiveSeed.rows(page.videoId) } : isKkVod ? { kkSeedRows: kkVodSeed.rows(page.videoId) } : undefined);
+  const read = readVodWatchDom(document, page, isTcMovie ? { tcRows: tcVodWalk.rows(page.ownerId, page.videoId) } : isTwVod ? { twSeedRows: twVodSeed.rows(page.videoId) } : isWwArchive ? { wwSeedRows: wwArchiveSeed.rows(page.videoId) } : isKkVod ? { kkSeedRows: kkVodSeed.rows(page.videoId) } : isTtVideo ? { ttSeedRows: ttVodFeed.rows(page.videoId) } : undefined);
   const tw = fillVodAvatarsFromLiveIcons(page.platform, read.authors, liveIcons);
   if (tw) read.authors = tw.authors;
   // キャッシュを読んだあと、未取得の login だけを既存の走査に乗せて一度まとめて取る（新しいタイマーは無い）
