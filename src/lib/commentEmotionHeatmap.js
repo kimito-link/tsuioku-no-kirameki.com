@@ -9,7 +9,7 @@
  * kind の行は、その種類の基準スコア(META.baseScore)の位置にちょうどその色が来るよう置く
  * (pos = (1 - score) / 2。0 が赤の端、1 が青の端)。どの色も暗い背景で見える明るさにしている。
  */
-const TEMPERATURE_TABLE = Object.freeze([
+export const TEMPERATURE_TABLE = Object.freeze([
   Object.freeze({ kind: 'harsh', name: '青', hex: '#4c8dff' }),
   Object.freeze({ kind: 'ask', name: '水色', hex: '#38cff0' }),
   Object.freeze({ kind: 'plain', name: '緑', hex: '#4ade80' }),

@@ -1,6 +1,6 @@
 /** @vitest-environment happy-dom */
 import { describe, expect, it } from 'vitest';
-import { applyEmotionTone, EMOTION_KINDS, emotionColorOf, emotionMetaOf, scoreToHeatColor, SENTIMENT_EMOTION_KIND } from './commentEmotionHeatmap.js';
+import { applyEmotionTone, EMOTION_KINDS, emotionColorOf, emotionMetaOf, scoreToHeatColor, SENTIMENT_EMOTION_KIND, TEMPERATURE_TABLE } from './commentEmotionHeatmap.js';
 import { ATMOSPHERE_BANDS } from './atmosphereBalance.js';
 import { atmosphereCompactInnerHtml } from './atmosphereBalanceRender.js';
 import { buildMarketingDashboardHtml } from './marketingChartsHtml.js';
@@ -26,7 +26,7 @@ describe('吹き出し・POP・会場・マーケレポートの感情色の一�
   });
 
   it('POP・会場の帯も、集約先の気持ちと同じ代表色になる', () => {
-    const kinds = { cheer: 'cheer', fun: 'fun', daily: 'plain', ask: 'ask', harsh: 'harsh' };
+    const kinds = { harsh: 'harsh', ask: 'ask', daily: 'plain', fun: 'fun', wow: 'wow', cheer: 'cheer' };
     for (const [band, kind] of Object.entries(kinds)) expect(ATMOSPHERE_BANDS[band].color).toBe(emotionColorOf(kind).color);
     for (const theme of ['light', 'dark']) {
       const root = rootOf(atmosphereCompactInnerHtml(comments, { theme }));
@@ -49,7 +49,10 @@ describe('吹き出し・POP・会場・マーケレポートの感情色の一�
         expect(legends[index].getAttribute('style')).toContain(emotionColorOf(kind).color);
       }
       const atmosphere = root.querySelector('#mkt-atmosphere-balance');
-      expect(atmosphere?.querySelectorAll('.mkt-atm-eb__fill').length).toBe(12);
+      expect(atmosphere?.querySelectorAll('.mkt-atm-eb__fill').length).toBe(13);
+      const emotionBars = [...atmosphere.querySelectorAll('[data-emotion-bars] .mkt-atm-eb__fill')];
+      expect(emotionBars).toHaveLength(6);
+      for (const [i, { hex }] of TEMPERATURE_TABLE.entries()) expect(emotionBars[i].getAttribute('style')).toContain(hex);
       const keywordBars = [...atmosphere.querySelectorAll('[data-keyword-bars] .mkt-atm-eb__fill')];
       for (const [i, kind] of ['cheer', 'moved', 'wow', 'fun', 'sad', 'ask', 'harsh'].entries()) expect(keywordBars[i].getAttribute('style')).toContain(emotionColorOf(kind).color);
       for (const segment of atmosphere.querySelectorAll('.nlsb-atm__seg')) expect(Object.values(ATMOSPHERE_BANDS).some(b => segment.getAttribute('style')?.includes(b.color))).toBe(true);
