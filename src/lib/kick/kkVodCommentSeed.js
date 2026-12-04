@@ -11,8 +11,11 @@
  *   1 回の応答は start_time から 5 秒の窓の分(プレイヤーも再生の 5 秒ごとに同じ口を呼ぶ)。start_time があると cursor は無視される。
  *   ここでは「続きを読んで」の合図 1 回につき、続く 5 秒の窓を 24 個(2 分ぶん)順番に読む(1 回ごとに 200ms 以上あける)。
  *   録画の終わり・行の上限(20,000)で止める。別の録画へ移ったら読みかけを捨てる(メモリを増やし続けない)。
- *   ★<id> は親セッションの実測では chatroom の id。ライブの過去ログ(kickApi.js kickChatHistoryUrl)は 2026-11-12 実測で
- *     チャンネルの id だったので、候補を順に試し、最初に通った方を使い続ける(どちらかを決め打ちしない)。
+ *   ★<id> はチャンネルの id(2026-12-04 実測: adinross はチャンネル 875396・chatroom 875062 で、再生チャットは chat/875396/history を呼んだ。
+ *     xqc は両方 668 で区別できなかった)。ライブの過去ログ(kickApi.js kickChatHistoryUrl)もチャンネルの id。
+ *     候補はチャンネルの id → chatroom の id の順に試し、最初に通った方を使い続ける。
+ *   ★録画の開始時刻・長さ: kick.com/api/v1/video/<uuid> は GET が 405(2026-12-04 実測「Supported methods: DELETE」)。
+ *     ページ自身が呼ぶ web.kick.com/api/v1/channels/<チャンネルの id>/videos(資格情報なしで 200)の data[] から同じ id の 1 件を使う。
  */
 import { parseKickTime, isKickSlug, safeKickImageUrl } from './kickChatParse.js';
 
@@ -46,9 +49,32 @@ export function kickVodHistoryUrl(chatId, startMs) {
 }
 
 /**
- * Kick の録画の情報(https://kick.com/api/v1/video/<uuid>)→ 開始時刻・長さ・チャンネル。形が違えば null。
- *   ★この応答の形は、このファイルを書いた時点ではコードからしか確かめていない(実測は親セッションに頼む)。
- *     livestream.start_time(UTC "YYYY-MM-DD HH:MM:SS")・livestream.duration(ミリ秒)・livestream.channel を読む。
+ * チャンネルの録画一覧の URL(2026-12-04 実測: GET・accept: application/json・x-app-platform: web・資格情報なしで 200)。
+ *   data[] の 1 件 = { id(uuid), start_time("2026-12-03T22:00:46Z"), duration(秒), end_time, channel: { id, slug } }。
+ *   ページ送りの引数(page / cursor / limit)は効かず、毎回同じ一覧(adinross 11 件・3 か月ぶん)が返った。
+ * @param {string | number} channelId
+ */
+export function kickChannelVideosUrl(channelId) {
+  const id = String(channelId ?? '').trim();
+  return /^\d{1,20}$/.test(id) ? `https://web.kick.com/api/v1/channels/${id}/videos` : '';
+}
+
+/**
+ * チャンネルの録画一覧 → 指定の録画 1 件の情報(parseKickVideo の形)。見つからない・形が違えば null。
+ * @param {unknown} json @param {string} videoId
+ */
+export function parseKickChannelVideo(json, videoId) {
+  const want = String(videoId || '').trim().toLowerCase();
+  const list = obj(json)?.data;
+  if (!want || !Array.isArray(list)) return null;
+  const hit = list.find((v) => String(obj(v)?.id ?? '').trim().toLowerCase() === want);
+  return hit ? parseKickVideo(hit) : null;
+}
+
+/**
+ * Kick の録画 1 件の情報 → 開始時刻・長さ・チャンネル。形が違えば null。
+ *   実測の形はチャンネルの録画一覧の 1 件(start_time ISO・duration 秒・channel.id)。
+ *   古い形(livestream.start_time "YYYY-MM-DD HH:MM:SS"・duration ミリ秒)も読める。
  * @param {unknown} json
  * @returns {{ startMs: number, durationSec: number, channelSlug: string, channelId: string, chatroomId: string } | null}
  */

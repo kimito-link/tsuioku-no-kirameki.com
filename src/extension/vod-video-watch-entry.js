@@ -22,7 +22,7 @@ import { createWwArchiveCommentSeed } from '../lib/whowatch/wwArchiveSeed.js';
 import { videoCommentRowsForStore } from '../lib/videoWatch/videoCommentRows.js';
 import { videoRecordedCommentId } from '../lib/videoWatch/videoRecordedCard.js';
 import { createTcVodCommentWalk, TC_VOD_INITIAL_PAGES } from '../lib/twitcasting/tcVodCommentWalk.js';
-import { createKkVodCommentSeed, parseKickVideo, kickPageJson } from '../lib/kick/kkVodCommentSeed.js';
+import { createKkVodCommentSeed, parseKickChannelVideo, kickChannelVideosUrl, kickVodFetchJson, kickPageJson } from '../lib/kick/kkVodCommentSeed.js';
 import { kickChannelApiUrl, parseKickChannel } from '../lib/kick/kickApi.js';
 import { publishVodFeedState, onVodFeedRequest } from '../lib/videoWatch/vodVenueCommentFeed.js';
 
@@ -140,21 +140,18 @@ function twitchVodStartSec(href) {
 const tcVodWalk = createTcVodCommentWalk({ onProgress: () => refresh(), onState: () => publishTwFeedState(), initialPages: TC_VOD_INITIAL_PAGES });
 
 /**
- * v0.1.2375: Kick 録画のコメント(5 秒の窓ずつ・kkVodCommentSeed.js)。録画の開始時刻・長さは録画の情報(api/v1/video)、
- *   コメントの口の id は録画の情報かチャンネルの情報(api/v2/channels・ライブの入口と同じ)から。候補は chatroom の id → チャンネルの id の順。
+ * v0.1.2375: Kick 録画のコメント(5 秒の窓ずつ・kkVodCommentSeed.js)。チャンネルの id は api/v2/channels(ライブの入口と同じ)、
+ *   録画の開始時刻・長さはチャンネルの録画一覧(web.kick.com/api/v1/channels/<id>/videos)の同じ id の 1 件から。
+ *   (kick.com/api/v1/video/<uuid> は GET が 405・2026-12-04 実測)。コメントの口の候補はチャンネルの id → chatroom の id の順。
  */
 const kkVodSeed = createKkVodCommentSeed({
   resolve: async (videoId, channelSlug) => {
-    const v = parseKickVideo(await kickPageJson(`https://kick.com/api/v1/video/${encodeURIComponent(videoId)}`));
+    const url = kickChannelApiUrl(channelSlug);
+    const ch = url ? parseKickChannel(await kickPageJson(url).catch(/** @returns {null} */ () => null)) : null;
+    if (!ch || !/^\d{1,20}$/.test(ch.channelId)) return null;
+    const v = parseKickChannelVideo(await kickVodFetchJson(kickChannelVideosUrl(ch.channelId)), videoId);
     if (!v) return null;
-    let chatroomId = v.chatroomId;
-    let channelId = v.channelId;
-    const slug = v.channelSlug || channelSlug;
-    if (!chatroomId && slug) {
-      const ch = parseKickChannel(await kickPageJson(kickChannelApiUrl(slug)).catch(/** @returns {null} */ () => null));
-      if (ch) { chatroomId = ch.chatroomId; channelId = channelId || ch.channelId; }
-    }
-    return { startMs: v.startMs, durationSec: v.durationSec, chatIds: [chatroomId, channelId].filter(Boolean) };
+    return { startMs: v.startMs, durationSec: v.durationSec, chatIds: [ch.channelId, ch.chatroomId].filter(Boolean) };
   },
   onLoaded: () => { if (isVodVideoWatchUrl(String(location.href || ''))) refresh(); },
   onState: () => publishTwFeedState(),

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   createKkVodCommentSeed, kickVodHistoryUrl, parseKickVideo, kickVodRowsFromHistory,
+  kickChannelVideosUrl, parseKickChannelVideo,
   KK_VOD_WINDOW_SEC, KK_VOD_GAP_MS,
 } from './kkVodCommentSeed.js';
 
@@ -35,6 +36,20 @@ describe('Kick 録画のコメントの口(v0.1.2375)', () => {
     expect(v).toEqual({ startMs: START, durationSec: 3600, channelSlug: 'someone', channelId: '55', chatroomId: '66' });
     expect(parseKickVideo({ livestream: {} })).toBeNull();
     expect(parseKickVideo(null)).toBeNull();
+  });
+  it('チャンネルの録画一覧(2026-12-04 実測の形: start_time ISO・duration 秒・channel.id)から同じ id の 1 件を読む', () => {
+    expect(kickChannelVideosUrl(668)).toBe('https://web.kick.com/api/v1/channels/668/videos');
+    expect(kickChannelVideosUrl('xqc')).toBe('');
+    const list = { message: 'Success', data: [
+      { id: '01a233fe-0840-76cf-9492-50c3ae1dc676', start_time: '2026-12-01T22:00:00Z', duration: 39601, channel: { id: 668, slug: 'xqc', username: 'xQc' } },
+      { id: '01a23dec-9ab0-7c76-8848-3eebb6d3ec5f', start_time: '2026-12-03T22:00:46Z', duration: 35446, end_time: '2026-12-04T07:53:07Z', channel: { id: 668, slug: 'xqc', username: 'xQc' } },
+    ] };
+    expect(parseKickChannelVideo(list, '01A23DEC-9ab0-7c76-8848-3eebb6d3ec5f')).toEqual({
+      startMs: Date.parse('2026-12-03T22:00:46Z'), durationSec: 35446, channelSlug: 'xqc', channelId: '668', chatroomId: '',
+    });
+    expect(parseKickChannelVideo(list, 'nope')).toBeNull();
+    expect(parseKickChannelVideo({ data: 'x' }, '01a23dec-9ab0-7c76-8848-3eebb6d3ec5f')).toBeNull();
+    expect(parseKickChannelVideo(null, 'a')).toBeNull();
   });
   it('応答 → 行(録画の頭からの秒)。形が違う・本文なしは捨てる', () => {
     const rows = kickVodRowsFromHistory({ data: { messages: [msg('a', 12), { id: 'b' }, { ...msg('c', 3), content: '  ' }, { ...msg('d', 4), type: 'celebration' }] } }, START);
