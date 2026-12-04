@@ -649,6 +649,13 @@ export function ytSummaryToNicoSnapshot(sum, videoId, tabTitle, all, videoCardWr
         ?? (typeof sum?.slotLikeCount === 'number' && sum.slotLikeCount >= 0 ? sum.slotLikeCount : null),
       hypeCount: videoCardFactCount(videoCardWrap, videoId, 'hype')
         ?? (typeof sum?.slotHypeCount === 'number' && sum.slotHypeCount >= 0 ? sum.slotHypeCount : null),
+      relatedLiveCount: (typeof sum?.relatedLiveCount === 'number' && sum.relatedLiveCount > 0 ? Math.floor(sum.relatedLiveCount) : null)
+        ?? (() => {
+          const rel = videoCardWrapForKey([videoCardWrap], videoId)?.card?.related;
+          if (!Array.isArray(rel) || !rel.length) return null;
+          const n = rel.filter((/** @type {any} */ r) => r && r.isLive === true).length;
+          return n > 0 ? n : null;
+        })(),
       bookmarkCount: videoCardFactCount(videoCardWrap, videoId, 'bookmarks'),
       giftCount: videoCardFactCount(videoCardWrap, videoId, 'gifts'),
       shares: videoCardFactCount(videoCardWrap, videoId, 'shares'),
@@ -657,6 +664,15 @@ export function ytSummaryToNicoSnapshot(sum, videoId, tabTitle, all, videoCardWr
       adCount: videoCardFactCount(videoCardWrap, videoId, 'ads'),
       itemCount: videoCardFactCount(videoCardWrap, videoId, 'items'),
       teaBombs: videoCardFactCount(videoCardWrap, videoId, 'teaBombs'),
+      mp: videoCardFactCount(videoCardWrap, videoId, 'mp'),
+      ...(() => {
+        const samples = Array.isArray(sum?.followerSamples) ? sum.followerSamples : [];
+        const latest = samples.length ? samples[samples.length - 1] : null;
+        const fromCard = videoCardFactCount(videoCardWrap, videoId, 'followers');
+        const count = fromCard ?? (typeof latest?.count === 'number' && Number.isFinite(latest.count) ? Math.floor(latest.count) : null);
+        const raw = fromCard == null && typeof latest?.raw === 'string' ? latest.raw : '';
+        return count != null ? { followerCount: count, ...(raw ? { followerRaw: raw } : {}) } : {};
+      })(),
       platform: (vod && vod.platform) || plat?.id || 'youtube',
       // v0.1.2317: 記録の無いチャンネル(仮のキー・まとめ無し=配信していない部屋)。待っても視聴者数は来ない(「読み込み中」で止めない)
       ...(plat && isPlaceholderStreamKey(videoId) && !(sum && Object.keys(sum).length) ? { offline: true } : {}),

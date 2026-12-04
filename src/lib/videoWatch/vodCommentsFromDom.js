@@ -27,6 +27,7 @@ import { safeTtImageUrl } from '../tiktok/ttParse.js';
 import { kickSlugOfName } from '../kick/kickChatParse.js';
 import { vodHandleOfId } from './vodHandle.js';
 import { normalizeTwitchVodComment, summarizeTwitchVodCapture } from '../twitchVodReplayParser.js';
+import { followerSampleFromDom, followerSampleFromTcDocument } from '../platform/followerCountSample.js';
 
 /**
  * @typedef {{
@@ -36,7 +37,7 @@ import { normalizeTwitchVodComment, summarizeTwitchVodCapture } from '../twitchV
  *   authors: { id: string, name: string, avatarUrl: string, postedAtMs: number, commentCount: number, commentId?: string }[],
  *   commentsFound: boolean,
  *   commentsVerified: boolean,
- *   facts?: { commentTotal?: unknown, publishDate?: unknown, length?: unknown, likes?: unknown },
+ *   facts?: { commentTotal?: unknown, publishDate?: unknown, length?: unknown, likes?: unknown, shares?: unknown, bookmarks?: unknown, followers?: unknown, mp?: unknown },
  *   pageSignals?: VodPageSignals,
  * }} VodDomRead
  *
@@ -696,12 +697,15 @@ function readTwitcasting(doc, user, walkedRows) {
   // v0.1.2288: 数え方の決まり(お茶爆はアイテムの内訳・画面の一覧は一部なので 0 は「未取得」)は tcItemTally.js
   const tally = tcItemTally(tcRows, { complete: false });
   const supporterDoc = doc ? parseTcSupporterDoc(doc) : { rows: /** @type {any[]} */ ([]) };
-  const supporters = Array.isArray(supporterDoc?.rows) ? supporterDoc.rows.length : 0;
+  const supportersFromRank = Array.isArray(supporterDoc?.rows) ? supporterDoc.rows.length : 0;
+  const tcFollow = !supportersFromRank && doc ? followerSampleFromTcDocument(doc) : null;
+  const supporters = supportersFromRank || (tcFollow && Number.isFinite(tcFollow.count) ? tcFollow.count : 0);
   /** @type {Record<string, unknown>} */
   const extras = {};
   if (tally.items.state === 'ok') extras.items = tally.items.value;
   if (tally.teaBombs.state === 'ok') extras.teaBombs = tally.teaBombs.value;
   if (supporters) extras.supporters = supporters;
+  if (info.stats && Number.isFinite(Number(info.stats.moviePoint))) extras.mp = Number(info.stats.moviePoint);
   if (Object.keys(extras).length) facts.extras = extras;
   return {
     title,
@@ -733,7 +737,7 @@ export function tiktokVideoStatsFromDoc(doc, videoId) {
     const item = data?.__DEFAULT_SCOPE__?.['webapp.video-detail']?.itemInfo?.itemStruct;
     if (!item || !videoId || String(item.id || '') !== String(videoId)) return {};
     const st = item.stats && typeof item.stats === 'object' ? item.stats : {};
-    /** @type {{ views?: number, likes?: number, commentTotal?: number, shares?: number }} */
+    /** @type {{ views?: number, likes?: number, commentTotal?: number, shares?: number, bookmarks?: number, followers?: number }} */
     const out = {};
     const views = videoMetricCount(st.playCount);
     if (views !== null) out.views = views;
@@ -743,6 +747,10 @@ export function tiktokVideoStatsFromDoc(doc, videoId) {
     if (comments !== null) out.commentTotal = comments;
     const shares = videoMetricCount(st.shareCount);
     if (shares !== null) out.shares = shares;
+    const bookmarks = videoMetricCount(st.collectCount);
+    if (bookmarks !== null) out.bookmarks = bookmarks;
+    const followers = videoMetricCount(item.authorStats?.followerCount);
+    if (followers !== null) out.followers = followers;
     return out;
   } catch {
     return {};
@@ -841,11 +849,15 @@ export function readVodWatchDom(doc, page, extra) {
   } else if (platform === 'twitch') {
     authors = readTwitchVodReplayChat(doc, extra?.twSeedRows);
     commentsVerified = true;
+    const f = doc ? followerSampleFromDom(doc, 'twitch') : null;
+    if (f && Number.isFinite(f.count)) facts = { ...(facts || {}), followers: f.count };
   } else if (platform === 'kick') {
     const kick = readKickVodReplayChat(doc);
     authors = kick.authors;
     pageSignals = kick.pageSignals;
     commentsVerified = authors.length > 0;
+    const f = doc ? followerSampleFromDom(doc, 'kick') : null;
+    if (f && Number.isFinite(f.count)) facts = { ...(facts || {}), followers: f.count };
   }
   // ABEMA の実測 HTML（2026-11-26・未ログイン）にはコメント投稿者が無かった。
   return {

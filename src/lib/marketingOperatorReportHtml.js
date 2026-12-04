@@ -424,12 +424,16 @@ function renderRelated(data) {
     .join('');
   const own = Number(snap.ownCount) || 0;
   const total = Array.isArray(snap.videos) ? snap.videos.length : 0;
+  const liveCount = Number(snap.liveCount) > 0 ? Math.floor(Number(snap.liveCount)) : 0;
   const line = snap.chipLabel
     ? `<p class="mkt-note">書き出したとき選ばれていたチップは「${escapeHtml(snap.chipLabel)}」。${
         total ? `見えていた ${total.toLocaleString('ja-JP')}本のうち、自分のチャンネルの動画は <b>${own.toLocaleString('ja-JP')}本</b> でした。` : '関連動画のカードは画面に出ていませんでした。'
       }</p>`
     : '';
-  return `${line}${chips ? `<div>${chips}</div>` : ''}${videos ? `<div class="mkt-op-vids">${videos}</div>` : ''}<p class="mkt-note">他のチップの中身は、開くと新しい通信が走ることがあるため、自動では開いていません。</p>`;
+  const liveLine = liveCount > 0
+    ? `<p class="mkt-note">関連欄でいまライブ配信中（視聴中表示）は <b>${liveCount.toLocaleString('ja-JP')}件</b> でした。</p>`
+    : '';
+  return `${line}${liveLine}${chips ? `<div>${chips}</div>` : ''}${videos ? `<div class="mkt-op-vids">${videos}</div>` : ''}<p class="mkt-note">他のチップの中身は、開くと新しい通信が走ることがあるため、自動では開いていません。</p>`;
 }
 
 /**

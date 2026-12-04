@@ -34,6 +34,7 @@ import {
 import { describeCaptureDrop } from '../pageCaptureGauge.js';
 import { resolveOperatorContentKind } from '../marketingOperatorReport.js';
 import { videoPageWordFor } from './marketingPlatformPlan.js';
+import { FOLLOWER_NOUN } from './followerCountSample.js';
 
 /** 章の id(目次と同じ)。 */
 export const VIDEO_CHAPTER_ID = 'mkt-video-page';
@@ -83,14 +84,15 @@ export function videoOfficialMetricRows(platformId, facts) {
     const m = /** @type {any} */ (official)[key];
     if (!m || m.state === 'missingConcept') continue;
     if (concepts ? concepts[key] !== true : m.state !== 'ok') continue;
-    rows.push(metricRow(key, m.state === 'ok' ? m.value : null));
+    rows.push(metricRow(key, m.state === 'ok' ? m.value : null, platform));
   }
   const extras = official.extras && typeof official.extras === 'object' ? official.extras : {};
   const extraConcepts = VIDEO_OFFICIAL_EXTRA_CONCEPTS[platform] || null;
   for (const key of OFFICIAL_METRIC_EXTRA_KEYS) {
+    if (key === 'followers' && videoMetricCount(extras.supporters ?? f.supporters) != null) continue;
     const n = videoMetricCount(/** @type {any} */ (extras)[key] ?? f[key]);
     // 項目のあるサービス(ツイキャスのアイテム・お茶爆)は、読めなくても「未取得」で出す。ほかは読めたときだけ
-    if (n != null || (extraConcepts && extraConcepts[key] === true)) rows.push(metricRow(key, n));
+    if (n != null || (extraConcepts && extraConcepts[key] === true)) rows.push(metricRow(key, n, platform));
   }
   return rows;
 }
@@ -98,10 +100,12 @@ export function videoOfficialMetricRows(platformId, facts) {
 /**
  * @param {string} key
  * @param {number | null} value
+ * @param {string} [platform]
  * @returns {{ key: string, label: string, value: number | null, state: 'ok' | 'unread', text: string }}
  */
-function metricRow(key, value) {
-  const label = String(/** @type {any} */ (OFFICIAL_METRIC_LABELS)[key] || key);
+function metricRow(key, value, platform = '') {
+  let label = String(/** @type {any} */ (OFFICIAL_METRIC_LABELS)[key] || key);
+  if (key === 'followers') label = /** @type {Record<string, string>} */ (FOLLOWER_NOUN)[platform] || label;
   if (value == null) {
     // 取り込み計器(pageCaptureGauge.js)と同じ言い方(ページの数も取れた数も無い=「未取得」)
     return { key, label, value: null, state: /** @type {const} */ ('unread'), text: describeCaptureDrop(label, null, 0, null).drop };

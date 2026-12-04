@@ -11,6 +11,8 @@
  *   id は付けない(ライブの札 #liveStatCards とぶつけない)。印は data-nl-video-top-stats。
  */
 
+import { FOLLOWER_NOUN } from '../platform/followerCountSample.js';
+
 export const VIDEO_TOP_STATS_ATTR = 'data-nl-video-top-stats';
 
 /** @param {unknown} s */
@@ -73,25 +75,37 @@ export function videoTopStatsModel(card) {
   const recordedRaw = fromRows != null ? fromRows : peopleCount;
   const recorded = recordedRaw != null && (recordedRaw > 0 || officialComments === 0) ? recordedRaw : null;
   const views = count(card.viewCount);
+  const platform = String(card.platform || b.platform || 'youtube').trim().toLowerCase();
+  const bookmarkLabel = platform === 'tiktok' ? '保存' : 'マイリスト';
+  const followerLabel = /** @type {Record<string, string>} */ (FOLLOWER_NOUN)[platform] || 'フォロワー';
   /** @type {{ key: string, label: string, value: number | string | null, unit?: string }[]} */
   const chips = [{ key: 'comments', label: 'コメント', value: officialComments, unit: '件' }];
   const extra = [
     ['likes', '高評価'],
     ['hype', 'ハイプ'],
-    ['bookmarks', 'マイリスト'],
+    ['bookmarks', bookmarkLabel],
     ['gifts', 'ギフト'],
     ['ads', 'ニコニ広告'],
     ['shares', 'シェア'],
     ['supporters', 'サポーター'],
     ['items', 'アイテム'],
     ['teaBombs', 'お茶爆'],
+    ['mp', 'MP'],
+    ['followers', followerLabel],
   ];
   for (const [key, label] of extra) {
+    if (key === 'followers' && count(f.supporters) != null) continue;
     const n = count(f[key]);
-    if (n != null) chips.push({ key, label, value: n });
+    if (n != null) {
+      const unit = key === 'ads' ? 'pt' : (key === 'followers' ? '人' : '');
+      chips.push({ key, label, value: n, ...(unit ? { unit } : {}) });
+    }
   }
   chips.push({ key: 'published', label: '投稿', value: String(f.publishedText || '') || null });
   if (f.lengthText) chips.push({ key: 'length', label: '長さ', value: String(f.lengthText) });
+  const relLiveFromCard = Array.isArray(card.related) ? card.related.filter((/** @type {any} */ r) => r && r.isLive === true).length : 0;
+  const relLive = count(f.relatedLiveCount) ?? (relLiveFromCard > 0 ? relLiveFromCard : null);
+  if (relLive != null && relLive > 0) chips.push({ key: 'relatedLive', label: '関連でライブ中', value: relLive, unit: '件' });
   return { recorded, officialComments, views, chips };
 }
 

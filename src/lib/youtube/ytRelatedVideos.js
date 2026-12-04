@@ -125,6 +125,15 @@ export function ytRelatedVideosFromDom(doc) {
   return normalizeYtRelatedVideos(raw);
 }
 
+/**
+ * 関連動画のうち「いまライブ中（N人が視聴中）」の件数を数える。
+ * @param {readonly YtRelatedVideo[] | null | undefined} list
+ * @returns {number}
+ */
+export function countYtRelatedLiveVideos(list) {
+  return normalizeYtRelatedVideos(list).filter((r) => r.isLive === true).length;
+}
+
 /** @param {unknown} s */
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 

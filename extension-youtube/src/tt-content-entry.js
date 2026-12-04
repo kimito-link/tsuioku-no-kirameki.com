@@ -26,6 +26,7 @@ import {
   createTtComboTracker,
   parseTtRoomUserSeq,
   parseTtMemberViewers,
+  parseTtLikeTotal,
   buildTtStreamKey,
   ttMessageRoomId,
 } from '../../src/lib/tiktok/ttParse.js';
@@ -213,6 +214,8 @@ let current = /** @type {null | Reader} */ (null);
 let lastTtFollow = null;
 /** ソケットから来た視聴数(次の配信情報の送信で使う) */
 let latestViewers = /** @type {number | null} */ (null);
+/** ソケット・部屋情報から来た累計いいね数 */
+let latestLikes = /** @type {number | null} */ (null);
 
 /**
  * @param {string} uniqueId
@@ -294,6 +297,9 @@ function startReader(uniqueId, roomId, key) {
     } else if (m.type === 'WebcastMemberMessage') {
       const v = parseTtMemberViewers(m.payload);
       if (v != null) latestViewers = v;
+    } else if (m.type === 'WebcastLikeMessage') {
+      const lk = parseTtLikeTotal(m.payload);
+      if (lk != null && (latestLikes == null || lk > latestLikes)) latestLikes = lk;
     } else if (/Chat|Emote|Barrage|Comment/i.test(m.type)) {
       // コメント欄に出るのに読んでいない型があるかもしれない(画面と記録の差の手がかり)
       diag.chatLikeSkipped[m.type] = (diag.chatLikeSkipped[m.type] || 0) + 1;
@@ -532,6 +538,9 @@ async function check() {
       for (const e of list) current.onFrame(e.buf, e.roomId);
     }
     const viewers = latestViewers ?? info.viewers;
+    const roomLikesRaw = Number(/** @type {any} */ (roomJson)?.data?.like_count ?? /** @type {any} */ (roomJson)?.data?.stats?.like_count);
+    const roomLikes = Number.isFinite(roomLikesRaw) && roomLikesRaw >= 0 ? Math.floor(roomLikesRaw) : null;
+    const likes = latestLikes != null ? (roomLikes != null ? Math.max(latestLikes, roomLikes) : latestLikes) : roomLikes;
     const ttFollow = followerSampleFromTikTokRoom(roomJson) || followerSampleFromDom(document, 'tiktok');
     if (ttFollow) lastTtFollow = ttFollow;
     safeSendMessage({
@@ -546,6 +555,7 @@ async function check() {
         broadcasterIconUrl: info.iconUrl || '',
         concurrentViewers: viewers != null && viewers >= 0 ? viewers : undefined,
         ...(info.startedAtMs ? { startedAt: info.startedAtMs, startedAtApprox: false } : {}),
+        ...(likes != null ? { platformStats: { likes } } : {}),
         ...(ttFollow ? { followerSample: { ...ttFollow, at: Date.now() } } : {}),
       },
     });

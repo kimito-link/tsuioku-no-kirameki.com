@@ -27,7 +27,8 @@ import {
 import { askPageToTagYtCommentPhotos, readYtCommentEntities } from '../../src/lib/youtube/ytCommentPhotoTag.js';
 import { createYtCommentScanGate, ytCommentScanSignature } from '../../src/lib/youtube/ytCommentScanGate.js';
 import { yieldToMainThread } from '../../src/lib/bigRecordYield.js';
-import { ytRelatedVideosFromDom, ytWatchHeadFromDom } from '../../src/lib/youtube/ytRelatedVideos.js';
+import { ytRelatedVideosFromDom, ytWatchHeadFromDom, countYtRelatedLiveVideos } from '../../src/lib/youtube/ytRelatedVideos.js';
+import { hypePointsFromDom } from '../../src/lib/videoWatch/videoOfficialMetrics.js';
 import { createYtCommentFeedStore, mergeYtFeedAndDomComments, ytAuthorsFromCommentRows, YT_COMMENT_FEED_MAX, YT_COMMENT_FEED_LOAD_EVENT, YT_COMMENT_FEED_TAB_MSG } from '../../src/lib/youtube/ytCommentFeedStore.js';
 import { countYtCommentPageSignals } from '../../src/lib/pageCaptureGauge.js';
 import { ytVideoIdFromChatFrameUrl } from '../../src/lib/youtube/ytChatContinuationVideoId.js';
@@ -906,6 +907,11 @@ function setupWatchPageMetaObserver() {
     const feedState = collectVideoComments && commentFeed.videoId() === videoId && commentFeed.size() > 0
       ? { loaded: commentFeed.size(), total: commentFeed.total(), ...commentFeed.state(), full: commentFeed.full() }
       : null;
+    // v0.1.2367: 右の関連動画の「N人が視聴中」はライブ・動画の両方で数える(既存の送付周期のみ・新しいタイマーなし)
+    const relatedVideos = ytRelatedVideosFromDom(document);
+    const relatedLiveCount = relatedVideos.length ? countYtRelatedLiveVideos(relatedVideos) : null;
+    const hypeAttrRaw = !kindIsStale ? String(root?.getAttribute('data-nl-yt-hype-points') || '') : '';
+    const hypeCount = /^\d+$/.test(hypeAttrRaw) ? Number(hypeAttrRaw) : (collectVideoComments && !kindIsStale ? hypePointsFromDom(document) : null);
     safeSendMessage({
       type: 'YT_STREAM_META',
       payload: {
@@ -932,17 +938,17 @@ function setupWatchPageMetaObserver() {
           : {}),
         ...(feedState ? { videoCommentFeed: feedState } : {}),
         // v0.1.2308: 右の関連動画(ページに出ている分を読むだけ・通信なし)
-        ...(collectVideoComments ? { related: ytRelatedVideosFromDom(document), ...ytWatchHeadFromDom(document) } : {}),
+        ...(collectVideoComments ? { related: relatedVideos, ...ytWatchHeadFromDom(document) } : {}),
+        ...(relatedLiveCount != null ? { relatedLiveCount } : {}),
         // v0.1.2263: 動画の投稿日・長さ(ページの世界が player から写した値。いまの動画の印のときだけ)
         ...(collectVideoComments && !kindIsStale && root?.getAttribute('data-nl-yt-publish-date')
           ? { slotPublishDate: String(root.getAttribute('data-nl-yt-publish-date')) } : {}),
         ...(collectVideoComments && !kindIsStale && /^\d+$/.test(String(root?.getAttribute('data-nl-yt-length-sec') || ''))
           ? { slotLengthSec: Number(root?.getAttribute('data-nl-yt-length-sec')) } : {}),
-        ...(collectVideoComments && !kindIsStale && /^\d+$/.test(String(root?.getAttribute('data-nl-yt-like-count') || ''))
+        ...(!kindIsStale && /^\d+$/.test(String(root?.getAttribute('data-nl-yt-like-count') || ''))
           ? { slotLikeCount: Number(root?.getAttribute('data-nl-yt-like-count')) } : {}),
-        // v0.1.2287: payload の中に置く(外に置いていたので裏方が読めず、ハイプポイントが要約・カード・マーケHTML に届いていなかった)
-        ...(collectVideoComments && !kindIsStale && /^\d+$/.test(String(root?.getAttribute('data-nl-yt-hype-points') || ''))
-          ? { slotHypeCount: Number(root?.getAttribute('data-nl-yt-hype-points')) } : {}),
+        // v0.1.2287 / v0.1.2367: payload の中に置く(data-nl-yt-hype-points または DOM の hypePointsFromDom)
+        ...(hypeCount != null ? { slotHypeCount: hypeCount } : {}),
       },
     }, (/** @type {any} */ res) => {
       // 裏方が控えを持っていなかった(入れ替わった直後など): 次の回にまるごと送る

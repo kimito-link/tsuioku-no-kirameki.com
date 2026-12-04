@@ -28,6 +28,8 @@ import { installLastStreamUrlRemember } from './pfLastStreamUrl.js';
 import { venueRootVisibilityAction } from '../../src/lib/venueWatchPageVisibility.js';
 import { VIDEO_WATCH_CARD_KEYS, KEY_VIEWER_BEHAVIOR_BOARD } from '../../src/lib/storageKeys.js';
 import { videoCardWrapForKey } from '../../src/lib/youtube/ytVideoWatchCard.js';
+import { ytRelatedVideosFromDom, countYtRelatedLiveVideos } from '../../src/lib/youtube/ytRelatedVideos.js';
+import { hypePointsFromDom } from '../../src/lib/videoWatch/videoOfficialMetrics.js';
 import { videoBoardFromWatchCard } from '../../src/lib/youtube/ytVenueStandaloneVideo.js';
 import { createVideoBoardArchiveHydrator, readVideoArchiveViaRuntime } from '../../src/lib/videoWatch/videoBoardArchiveHydrate.js';
 import { venueVideoPageFromUrl, venueVideoSummarySeed } from '../../src/lib/videoWatch/vodWatchUrl.js';
@@ -86,8 +88,26 @@ async function statCardsSource() {
   const card = videoCardWrapForKey(VIDEO_WATCH_CARD_KEYS.map((k) => bag?.[k]), vid);
   // 録画・動画のページはまとめが無い(記録していない)ことが多い。動画のカードがあれば、それだけで帯を作る(再生・コメント)
   // 録画の鍵は、カードがまだ無くても動画(冷開きで会場がライブの 0 人のまま止まらない)。読み直しは会場の既存の見回り
-  const sum = venueVideoSummarySeed(vid, all, card);
+  let sum = venueVideoSummarySeed(vid, all, card);
   if (!sum) return null;
+  if (/^[A-Za-z0-9_-]{11}$/.test(vid)) {
+    const rootEl = document.documentElement;
+    const kindVid = String(rootEl?.getAttribute('data-nl-yt-kind-video-id') || '');
+    const kindOk = !kindVid || kindVid === vid;
+    if (sum.slotLikeCount == null && kindOk) {
+      const rawLike = String(rootEl?.getAttribute('data-nl-yt-like-count') || '');
+      if (/^\d+$/.test(rawLike)) sum = { ...sum, slotLikeCount: Number(rawLike) };
+    }
+    if (sum.slotHypeCount == null && kindOk) {
+      const rawHype = String(rootEl?.getAttribute('data-nl-yt-hype-points') || '');
+      const domHype = /^\d+$/.test(rawHype) ? Number(rawHype) : (sum.contentKind === 'video' ? hypePointsFromDom(document) : null);
+      if (domHype != null) sum = { ...sum, slotHypeCount: domHype };
+    }
+    if (sum.relatedLiveCount == null) {
+      const relLive = countYtRelatedLiveVideos(ytRelatedVideosFromDom(document));
+      if (relLive > 0) sum = { ...sum, relatedLiveCount: relLive };
+    }
+  }
   return { snapshot: ytSummaryToNicoSnapshot(sum, vid, '', all, card) };
 }
 /**

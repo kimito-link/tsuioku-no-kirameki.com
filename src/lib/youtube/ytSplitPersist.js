@@ -105,6 +105,15 @@ export function slimSummaryForStorage(summary) {
   if (svc != null) slim.slotViewCount = svc;
   const scc = num(summary.slotCommentCount);
   if (scc != null) slim.slotCommentCount = scc;
+  const shc = num(summary.slotHypeCount);
+  if (shc != null) slim.slotHypeCount = shc;
+  const rlc = num(summary.relatedLiveCount);
+  if (rlc != null && rlc > 0) slim.relatedLiveCount = Math.floor(rlc);
+  const slc = num(summary.slotLikeCount);
+  if (slc != null) slim.slotLikeCount = slc;
+  if (Array.isArray(summary.followerSamples) && summary.followerSamples.length) {
+    slim.followerSamples = summary.followerSamples.slice(-2);
+  }
   if (summary.platformStats && typeof summary.platformStats === 'object') slim.platformStats = summary.platformStats;
   if (summary.contentKind === 'video' || summary.contentKind === 'live' || summary.contentKind === 'live_replay') slim.contentKind = summary.contentKind;
   if (storageJsonBytes(slim) > YT_STORAGE_WRITE_MAX_BYTES) return null;
@@ -118,7 +127,11 @@ export function slimSummaryForStorage(summary) {
  */
 export function summaryFactsSignature(slim) {
   const o = slim && typeof slim === 'object' ? slim : {};
-  return `${o.slotViewCount ?? ''}|${o.slotCommentCount ?? ''}|${o.contentKind ?? ''}`;
+  const ps = o.platformStats && typeof o.platformStats === 'object' ? /** @type {Record<string, unknown>} */ (o.platformStats) : null;
+  const psSig = ps ? `${ps.eventRank ?? ''}:${ps.eventGap ?? ''}:${ps.eventRemainingDays ?? ''}:${ps.likes ?? ''}:${ps.moviePoint ?? ''}` : '';
+  const fs = Array.isArray(o.followerSamples) && o.followerSamples.length ? o.followerSamples[o.followerSamples.length - 1] : null;
+  const fSig = fs && typeof fs === 'object' ? `${/** @type {any} */ (fs).count ?? ''}` : '';
+  return `${o.slotViewCount ?? ''}|${o.slotCommentCount ?? ''}|${o.slotLikeCount ?? ''}|${o.slotHypeCount ?? ''}|${o.relatedLiveCount ?? ''}|${o.contentKind ?? ''}|${psSig}|${fSig}`;
 }
 
 /**

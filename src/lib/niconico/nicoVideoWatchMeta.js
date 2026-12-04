@@ -108,9 +108,18 @@ export function nicoWatchCountSnapshot(root) {
   const data = findWatchV4Data(root);
   const c = data?.video?.count;
   if (!c || typeof c !== 'object') return null;
+  const nicoadPoint = data?.nicoad?.totalPoint ?? data?.video?.count?.nicoad;
+  const followerCount = data?.owner?.followerCount;
   return {
     videoId: String(data?.video?.id || '').trim().toLowerCase(),
-    count: { view: c.view, comment: c.comment, mylist: c.mylist, like: c.like },
+    count: {
+      view: c.view,
+      comment: c.comment,
+      mylist: c.mylist,
+      like: c.like,
+      ...(nicoadPoint != null ? { nicoadPoint } : {}),
+      ...(followerCount != null ? { followerCount } : {}),
+    },
   };
 }
 
@@ -167,7 +176,7 @@ export function viewCountFromNicoWatchData(root) {
  *   viewCount: number | null,
  *   ownerId: string,
  *   ownerName: string,
- *   facts?: { commentTotal?: unknown, publishDate?: unknown, length?: unknown, likes?: unknown, bookmarks?: unknown },
+ *   facts?: { commentTotal?: unknown, publishDate?: unknown, length?: unknown, likes?: unknown, bookmarks?: unknown, ads?: unknown, followers?: unknown },
  * }}
  */
 export function parseNicoVideoWatchMeta(root, jsonLd) {
@@ -189,7 +198,7 @@ export function parseNicoVideoWatchMeta(root, jsonLd) {
     // v0.1.2284: 既読の video.count からいいね・マイリスト(と、JSON-LD に無いときのコメント数)を公式指標として足す。新しい通信はしない。
     ...(() => {
       const official = officialMetricsFromNicoWatchCount(data?.video?.count);
-      /** @type {{ commentTotal?: unknown, publishDate?: unknown, length?: unknown, likes?: unknown, bookmarks?: unknown }} */
+      /** @type {{ commentTotal?: unknown, publishDate?: unknown, length?: unknown, likes?: unknown, bookmarks?: unknown, ads?: unknown, followers?: unknown }} */
       const f = { ...nicoVideoFactsFromJsonLd(jsonLd) };
       const likes = officialMetricValue(official.likes);
       const bookmarks = officialMetricValue(official.bookmarks);
@@ -197,6 +206,10 @@ export function parseNicoVideoWatchMeta(root, jsonLd) {
       if (likes != null) f.likes = likes;
       if (bookmarks != null) f.bookmarks = bookmarks;
       if (f.commentTotal == null && comments != null) f.commentTotal = comments;
+      const adPtRaw = Number(data?.nicoad?.totalPoint ?? data?.video?.count?.nicoadPoint);
+      if (Number.isFinite(adPtRaw) && adPtRaw >= 0) f.ads = Math.floor(adPtRaw);
+      const folRaw = Number(data?.owner?.followerCount ?? data?.video?.count?.followerCount);
+      if (Number.isFinite(folRaw) && folRaw >= 0) f.followers = Math.floor(folRaw);
       return Object.keys(f).length ? { facts: f } : {};
     })(),
   };
