@@ -13,6 +13,7 @@
 
 import { FOLLOWER_NOUN } from '../platform/followerCountSample.js';
 import { youtubeHypeRankChip } from './videoOfficialMetrics.js';
+import { VIDEO_GRID_EMPTY_HINT_MEMBERS } from '../videoVenueGrid.js';
 
 export const VIDEO_TOP_STATS_ATTR = 'data-nl-video-top-stats';
 
@@ -132,7 +133,11 @@ export function videoRecordedHowTo(card, recorded) {
   const platform = String(c.platform || c.behavior?.platform || 'youtube');
   if (platform === 'niconico') return '読める分は読み込み済み';
   if (REPLAY_CHAT_PLATFORMS.has(platform)) return '再生すると増える';
-  if (UNREAD_VIDEO_PLATFORMS.has(platform)) return recorded != null && recorded > 0 ? '読めた分だけ' : 'この動画はまだ読めません';
+  if (UNREAD_VIDEO_PLATFORMS.has(platform)) {
+    if (recorded != null && recorded > 0) return '読めた分だけ';
+    // ツイキャスのメンバーシップ限定の録画(カードの emptyHint・videoWatchCard.js)。待っても読めないので理由を言う
+    return c.emptyHint === VIDEO_GRID_EMPTY_HINT_MEMBERS ? 'メンバー限定で読めません' : 'この動画はまだ読めません';
+  }
   if (c.isShorts === true) return '💬を開くと増える';
   return '下へスクロールで増える';
 }

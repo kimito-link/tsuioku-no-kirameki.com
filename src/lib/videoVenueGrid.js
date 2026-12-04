@@ -22,6 +22,11 @@ export const VIDEO_GRID_EMPTY_HINT = '下へスクロールすると、コメン
 export const VIDEO_GRID_EMPTY_HINT_REPLAY = '再生すると、チャットを書いた人がここに並びます。';
 /** v0.1.2329: まだコメントを読めない録画・動画 */
 export const VIDEO_GRID_EMPTY_HINT_UNREAD = 'この動画のコメントは、まだ読めません。';
+/**
+ * ツイキャスのメンバーシップ限定の録画(ページに「メンバーシップ限定」の鍵が出ていて、入会していないと動画もコメントも見えない)。
+ *   「まだ読めません」だと、待てば読めるように聞こえるので、本当の理由を言う(2026-12-04 実測: 824111653・843382496)。
+ */
+export const VIDEO_GRID_EMPTY_HINT_MEMBERS = 'メンバーシップ限定の録画なので、入会していないとコメントは読めません。';
 /** v0.1.2329: ニコニコ動画(ページを開いた時点で読める分は読み込み済み) */
 export const VIDEO_GRID_EMPTY_HINT_NICO = 'この動画には、まだコメントがありません。';
 const REPLAY_PLATFORMS = new Set(['twitch', 'kick']);
@@ -37,7 +42,7 @@ export const VIDEO_GRID_EMPTY_HINT_SHORTS = '右のコメントボタンを押�
 export function videoGridEmptyHint(input) {
   const src = input && typeof input === 'object' ? input : {};
   const preset = String(src.emptyHint || '').trim();
-  if (preset === VIDEO_GRID_EMPTY_HINT_SHORTS || preset === VIDEO_GRID_EMPTY_HINT) return preset;
+  if (preset === VIDEO_GRID_EMPTY_HINT_SHORTS || preset === VIDEO_GRID_EMPTY_HINT || preset === VIDEO_GRID_EMPTY_HINT_MEMBERS) return preset;
   if (src.isShorts === true) return VIDEO_GRID_EMPTY_HINT_SHORTS;
   const platform = String(src.platform || '').trim().toLowerCase();
   if (platform === 'niconico') return VIDEO_GRID_EMPTY_HINT_NICO;

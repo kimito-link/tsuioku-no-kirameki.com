@@ -19,7 +19,7 @@ import { videoRecordedCommentId } from './videoRecordedCard.js';
  */
 
 import { videoMetricCount } from './videoFacts.js';
-import { parseTcMovieCommentDoc, parseTcSupporterDoc, readTcPageInfo } from '../twitcasting/tcPageInfo.js';
+import { parseTcMovieCommentDoc, parseTcSupporterDoc, readTcPageInfo, tcMovieMembersOnly } from '../twitcasting/tcPageInfo.js';
 import { safeTcImageUrl } from '../twitcasting/tcParse.js';
 import { tcItemTally } from '../twitcasting/tcItemTally.js';
 import { mergeTcVodRows } from '../twitcasting/tcVodCommentWalk.js';
@@ -39,6 +39,7 @@ import { followerSampleFromDom, followerSampleFromTcDocument } from '../platform
  *   commentsVerified: boolean,
  *   facts?: { commentTotal?: unknown, publishDate?: unknown, length?: unknown, likes?: unknown, shares?: unknown, bookmarks?: unknown, followers?: unknown, mp?: unknown },
  *   pageSignals?: VodPageSignals,
+ *   access?: 'members',
  * }} VodDomRead
  *
  * v0.1.2280: 詳しい状況の計器(pageCaptureGauge.js)の「画面」の列。ページに描かれている件数だけ(名前は持たない)。
@@ -765,6 +766,8 @@ function readTwitcasting(doc, user, walkedRows) {
     commentsVerified: true,
     // ツイキャスの一覧は上ほど新しい(実測)。その順のまま数える
     pageSignals,
+    // メンバーシップ限定の録画(入会していないと一覧は空)。空の案内で本当の理由を言うため
+    ...(tcMovieMembersOnly(doc) ? { access: /** @type {'members'} */ ('members') } : {}),
   };
 }
 
