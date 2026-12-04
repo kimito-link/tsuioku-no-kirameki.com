@@ -342,6 +342,17 @@ export function buildTwVideoCommentsQuery(videoId, offsetSec = 0) {
 }
 
 /**
+ * v0.1.2369: 応答に「この先にもまだコメントがある」か(形が違えば false=続きを頼まない)。
+ * @param {unknown} json
+ * @returns {boolean}
+ */
+export function parseTwVideoCommentsHasNext(json) {
+  const one = Array.isArray(json) ? json[0] : json;
+  const row = one && typeof one === 'object' ? /** @type {Record<string, any>} */ (one) : null;
+  return row?.data?.video?.comments?.pageInfo?.hasNextPage === true;
+}
+
+/**
  * 上の問い合わせの応答を形から確かめて、1 コメント 1 行にする。形が違えば [] (記録は DOM だけで続く)。
  * @param {unknown} json
  * @returns {{ commentId: string, login: string, displayName: string, offsetSec: number, text: string }[]}

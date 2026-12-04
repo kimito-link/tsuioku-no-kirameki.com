@@ -46,6 +46,7 @@ import {
 import { combineCanonicalComeviewRows } from '../lib/comeviewRows.js';
 import { buildSupportActivityTimeline } from '../lib/supportActivityTimeline.js';
 import { buildTimelineRowHtml } from '../lib/supportTimelineHtml.js';
+import { buildCommentTopicLabeler } from '../lib/commentTopicLabel.js';
 import {
   normalizeUserCommentProfileMap,
   applyUserCommentProfileMapToEntries
@@ -1840,11 +1841,26 @@ function buildAllComeviewTimeline(comments, gifts) {
   });
 }
 
+/** v0.1.2369: コメントごとの話題(いま並んでいる本文から・このPCの中だけ)。件数が変わったときだけ作り直す */
+let _topicOfSize = -1;
+/** @type {(text: string) => string} */
+let _topicOf = () => '';
+function comeviewTopicOf() {
+  try {
+    if (_timelineItemsByKey.size !== _topicOfSize) {
+      _topicOfSize = _timelineItemsByKey.size;
+      _topicOf = buildCommentTopicLabeler([..._timelineItemsByKey.values()].filter((it) => it && it.kind !== 'gift').map((it) => String(it.text || '')));
+    }
+  } catch { _topicOf = () => ''; }
+  return _topicOf;
+}
+
 function timelineRowHtml(item) {
   return buildTimelineRowHtml(item, {
     defaultAvatar: DEFAULT_TILE_IMG,
     now: Date.now(),
-    showMeta: true
+    showMeta: true,
+    topicOf: comeviewTopicOf()
   });
 }
 

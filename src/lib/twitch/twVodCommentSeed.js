@@ -10,22 +10,27 @@
  *   ここでは同じ公開の問い合わせを録画 1 本につき 1 回だけ送り、読めた行を入口の次の refresh で DOM の行と合わせる。
  *   失敗したら、次の refresh(合図・クリック・可視復帰)で 1 回だけ読み直す(新しいタイマーは使わない)。
  */
-import { buildTwVideoCommentsQuery, parseTwVideoComments } from './twGql.js';
+import { buildTwVideoCommentsQuery, parseTwVideoComments, parseTwVideoCommentsHasNext } from './twGql.js';
 
 /** 失敗のあと、次に読み直してよいまでの間(タイマーではなく、次の refresh の時刻で見る) */
 export const TW_VOD_SEED_RETRY_GAP_MS = 10_000;
 /** 録画 1 本で送るのはここまで(成功 1 回 + 失敗のあとの読み直し) */
 export const TW_VOD_SEED_MAX_ATTEMPTS = 2;
+/** v0.1.2369: スクロールで続きを読み足すのは 1 本の録画でここまで(重くならない上限) */
+export const TW_VOD_SEED_MAX_ROWS = 4000;
+/** v0.1.2369: 新しい行が 0 件のまま続けて頼むのはここまで(同じ秒に集まったコメントで止まらないよう 1 秒ずつ進める) */
+export const TW_VOD_SEED_MAX_STALLS = 3;
 
 /**
  * @param {{
  *   gql: (body: any) => Promise<any>,
  *   onLoaded?: (videoId: string) => void,
+ *   onState?: (videoId: string) => void,
  *   now?: () => number,
  * }} deps
  */
 export function createTwVodCommentSeed(deps) {
-  /** @type {Map<string, { rows: ReturnType<typeof parseTwVideoComments>, attempts: number, inFlight: boolean, failedAt: number, done: boolean }>} */
+  /** @type {Map<string, { rows: ReturnType<typeof parseTwVideoComments>, attempts: number, inFlight: boolean, failedAt: number, done: boolean, ids: Set<string>, exhausted: boolean, stalls: number, skipSec: number, moreError: boolean }>} */
   const byVideo = new Map();
   const now = typeof deps.now === 'function' ? deps.now : () => Date.now();
   return {
@@ -43,7 +48,7 @@ export function createTwVodCommentSeed(deps) {
       if (!st) {
         // 別の録画へ移ったら前の録画の種は捨てる(メモリを増やし続けない)
         byVideo.clear();
-        st = { rows: [], attempts: 0, inFlight: false, failedAt: 0, done: false };
+        st = { rows: [], attempts: 0, inFlight: false, failedAt: 0, done: false, ids: new Set(), exhausted: false, stalls: 0, skipSec: 0, moreError: false };
         byVideo.set(id, st);
       }
       if (st.done || st.inFlight || st.attempts >= TW_VOD_SEED_MAX_ATTEMPTS) return;
@@ -53,6 +58,8 @@ export function createTwVodCommentSeed(deps) {
       try {
         const json = await deps.gql(q);
         st.rows = parseTwVideoComments(json);
+        st.ids = new Set(st.rows.map((r) => r.commentId).filter(Boolean));
+        st.exhausted = !parseTwVideoCommentsHasNext(json);
         st.done = true;
         st.failedAt = 0;
       } catch {
@@ -63,6 +70,66 @@ export function createTwVodCommentSeed(deps) {
       if (st.done && st.rows.length && byVideo.get(id) === st) {
         try { deps.onLoaded?.(id); } catch { /* 描き直しの失敗で種を捨てない */ }
       }
+    },
+    /**
+     * v0.1.2369: 会場・横の欄を下まで送ったとき、いま読んだ最後の位置から次の 1 ページを足す(同じコメントは足さない)。
+     *   読み込み中・全部読んだ・上限・最初の 1 ページがまだのときは何もしない。通信は渡された gql だけ・タイマーなし。
+     * @param {string} videoId
+     * @returns {Promise<boolean>} 新しい行が足されたか
+     */
+    async more(videoId) {
+      const id = String(videoId || '').trim();
+      const st = byVideo.get(id);
+      if (!st || !st.done || st.inFlight || st.exhausted) return false;
+      if (st.rows.length >= TW_VOD_SEED_MAX_ROWS) { st.exhausted = true; return false; }
+      let last = st.skipSec;
+      for (const r of st.rows) if (r.offsetSec > last) last = r.offsetSec;
+      const q = buildTwVideoCommentsQuery(id, last);
+      if (!q) return false;
+      st.inFlight = true;
+      st.moreError = false;
+      try { deps.onState?.(id); } catch { /* 読み込み中の知らせが出せなくても読む */ }
+      let added = 0;
+      try {
+        const json = await deps.gql(q);
+        const page = parseTwVideoComments(json);
+        const hasNext = parseTwVideoCommentsHasNext(json);
+        for (const r of page) {
+          if (!r.commentId || st.ids.has(r.commentId)) continue;
+          st.ids.add(r.commentId);
+          st.rows.push(r);
+          added += 1;
+        }
+        if (added > 0) { st.stalls = 0; st.skipSec = 0; }
+        else if (hasNext && st.stalls + 1 < TW_VOD_SEED_MAX_STALLS) { st.stalls += 1; st.skipSec = last + 1; }
+        else st.exhausted = true;
+        if (!hasNext && added === 0) st.exhausted = true;
+        if (page.length > 0 && !hasNext && added > 0) st.exhausted = true;
+      } catch {
+        st.moreError = true;
+      } finally {
+        st.inFlight = false;
+      }
+      if (byVideo.get(id) === st) {
+        try { deps.onLoaded?.(id); } catch { /* 描き直しの失敗で行を捨てない */ }
+      }
+      return added > 0;
+    },
+    /**
+     * 会場・横の欄の「続きを読む」に渡す状態(YouTube の commentFeed と同じ形の一部)。
+     * @param {string} videoId
+     */
+    feedState(videoId) {
+      const st = byVideo.get(String(videoId || '').trim());
+      if (!st) return { loaded: 0, loading: false, hasMore: true };
+      return {
+        loaded: st.rows.length,
+        loading: st.inFlight,
+        hasMore: !st.exhausted,
+        done: st.exhausted,
+        full: st.rows.length >= TW_VOD_SEED_MAX_ROWS,
+        ...(st.moreError ? { error: 'failed' } : {}),
+      };
     },
     /** @param {string} videoId */
     rows(videoId) {

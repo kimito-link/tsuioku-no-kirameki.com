@@ -34,6 +34,7 @@ import { venueVideoPageFromUrl, venueVideoSummarySeed } from '../../src/lib/vide
 import { applyVenueToggleClearance } from '../../src/lib/venueToggleClearance.js';
 import { reattachVenueOverlayHost } from '../../src/lib/venueOverlayHost.js';
 import { createYtVenueCommentFeed } from './ytVenueCommentFeed.js';
+import { createVodVenueCommentFeed } from '../../src/lib/videoWatch/vodVenueCommentFeed.js';
 
 /** Twitch/Kick の視聴ページで動いているか(council/twitch-support-PLAN.md・会場は YouTube と同じくニコ生版の venueBar をそのまま使う) */
 const PAGE_PLATFORM = platformOfHostname(location.hostname);
@@ -69,6 +70,8 @@ function ensureBaseFontSize() {
 let mountedVid = '';
 /** v0.1.2303: YouTube の動画のコメントを全部読む(会場の「コメントを全部読む」・下まで送ったら続き)。ほかのサービスでは使わない */
 const ytCommentFeed = IS_TWITCH_PAGE ? null : createYtVenueCommentFeed({ getVideoId: () => (/^[A-Za-z0-9_-]{11}$/.test(mountedVid) ? mountedVid : '') });
+/** v0.1.2369: Twitch 録画のコメントの続き(下まで送ると録画の入口が次の 1 ページを足す)。ほかのサービスでは使わない */
+const twVodFeed = STAT_PLATFORM === 'twitch' ? createVodVenueCommentFeed(document, { getVideoId: () => (String(location.pathname || '').match(/^\/videos\/(\d+)/) || [])[1] || '' }) : null;
 /**
  * 会場の数字の帯の材料(ニコ生版 v0.1.1963・パネルを開かなくても数字が出る)。パネルが受け取るのと同じ形のスナップショットを、
  *   配信のまとめ(yt_stream_summaries)から作る(記録件数はまとめの itemCount)。15秒に1回まで(venueStatCardsSelf.js)。
@@ -200,6 +203,7 @@ function sync() {
     mountVenueBarButton({
       getStatCardsSource: statCardsSource,
       getVideoBoard: videoBoardSource,
+      ...(twVodFeed ? { videoCommentFeed: twVodFeed } : {}),
       statPlatform: STAT_PLATFORM,
       // ニコニコ動画は会場から発言する口が無いので入力欄を出さない(押しても送れない欄を置かない)
       ...(IS_NICO_VIDEO_PAGE ? {} : { postComment: (/** @type {string} */ text) => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: mountedVid, text }) }),

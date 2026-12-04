@@ -20,6 +20,7 @@ import { createWwArchiveCommentSeed } from '../lib/whowatch/wwArchiveSeed.js';
 import { videoCommentRowsForStore } from '../lib/videoWatch/videoCommentRows.js';
 import { videoRecordedCommentId } from '../lib/videoWatch/videoRecordedCard.js';
 import { createTcVodCommentWalk } from '../lib/twitcasting/tcVodCommentWalk.js';
+import { publishVodFeedState, onVodFeedRequest } from '../lib/videoWatch/vodVenueCommentFeed.js';
 
 /** 横の欄(viewerBehaviorBoardPaint.js)が既存の見回りで送る「読み直して」の合図 */
 const VIDEO_WATCH_REREAD_MESSAGE = 'NLS_VIDEO_WATCH_REREAD';
@@ -81,7 +82,32 @@ const twVodIconLookup = createTwVodIconLookup({
 const twVodSeed = createTwVodCommentSeed({
   gql: (body) => postTwGql(body),
   onLoaded: () => { if (isVodVideoWatchUrl(String(location.href || ''))) refresh(); },
+  onState: () => publishTwFeedState(),
 });
+
+/** v0.1.2369: いまの Twitch 録画の「続きを読む」状態を会場へ知らせる(属性とイベントだけ) */
+function publishTwFeedState() {
+  const page = vodWatchPageFromUrl(String(location.href || ''));
+  if (!page || page.platform !== 'twitch') return;
+  publishVodFeedState(document, page.videoId, twVodSeed.feedState(page.videoId));
+}
+
+/** v0.1.2369: 会場・横の欄を下まで送ったときの続きの読み込み。'all' は終わり・止めるまで 1 ページずつ(1 本につき 1 走) */
+let twMoreAll = false;
+async function twVodReadMore(/** @type {'more' | 'all' | 'stop'} */ mode) {
+  const page = vodWatchPageFromUrl(String(location.href || ''));
+  if (!page || page.platform !== 'twitch') return;
+  if (mode === 'stop') { twMoreAll = false; return; }
+  if (mode === 'more') { await twVodSeed.more(page.videoId); publishTwFeedState(); return; }
+  if (twMoreAll) return;
+  twMoreAll = true;
+  for (let i = 0; i < 80 && twMoreAll; i += 1) {
+    if (!(await twVodSeed.more(page.videoId))) break;
+  }
+  twMoreAll = false;
+  publishTwFeedState();
+}
+onVodFeedRequest(document, (mode) => { void twVodReadMore(mode); });
 
 /**
  * v0.1.2366: ふわっちの配信履歴(/archives/<番号>)のコメント。ライブと同じ公開の API を、録画 1 本につき 1 回だけ読む。
@@ -123,7 +149,7 @@ function refresh() {
   const isTcMovie = page.platform === 'twitcasting' && !!page.ownerId;
   if (isTcMovie) void tcVodWalk.ensure(page.ownerId, page.videoId); // 1録画につき1回だけ・同じ口をゆっくり
   const isTwVod = page.platform === 'twitch';
-  if (isTwVod) void twVodSeed.ensure(page.videoId, twitchVodStartSec(href)); // 1録画につき1回(失敗のあと1回だけ読み直す)
+  if (isTwVod) void twVodSeed.ensure(page.videoId, twitchVodStartSec(href)).then(publishTwFeedState); // 1録画につき1回(失敗のあと1回だけ読み直す)
   const isWwArchive = page.platform === 'whowatch';
   if (isWwArchive) void wwArchiveSeed.ensure(page.videoId); // 1録画につき1回(失敗のあと1回だけ読み直す)
   const read = readVodWatchDom(document, page, isTcMovie ? { tcRows: tcVodWalk.rows(page.ownerId, page.videoId) } : isTwVod ? { twSeedRows: twVodSeed.rows(page.videoId) } : isWwArchive ? { wwSeedRows: wwArchiveSeed.rows(page.videoId) } : undefined);
@@ -201,6 +227,7 @@ function refresh() {
     //   DOM を読むだけで、変化が無ければ書かない(上の sig)。新しいタイマー・Observer は使わない。
     chrome.runtime.onMessage.addListener((msg) => {
       if (!msg || msg.type !== VIDEO_WATCH_REREAD_MESSAGE) return;
+      if (msg.more === true) void twVodReadMore('more'); // v0.1.2369: 横の欄を下まで送った(Twitch 録画のコメントの続き)
       refresh();
     });
   } catch {

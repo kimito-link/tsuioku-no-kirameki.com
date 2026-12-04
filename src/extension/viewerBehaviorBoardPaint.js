@@ -16,6 +16,7 @@ import { nicoVideoWatchCardInnerHtml } from '../lib/niconico/nicoVideoWatchCard.
 import { vodVideoWatchCardInnerHtml } from '../lib/videoWatch/videoWatchCard.js';
 import { videoTopStatsHtml } from '../lib/videoWatch/videoTopStats.js';
 import { VIDEO_COMMENT_FEED_BAR_CSS } from '../lib/videoWatch/videoCommentFeedBar.js';
+import { COMMENT_TOPIC_TAG_CSS } from '../lib/commentTopicLabel.js';
 import { VENUE_STAT_STRIP_CSS } from '../lib/venueStatStrip.js';
 import { NICO_VIDEO_VENUE_CSS } from '../lib/niconico/nicoVideoVenueHtml.js';
 import { summaryStorageKey } from '../lib/youtube/ytSplitPersist.js';
@@ -74,6 +75,7 @@ export function viewerBehaviorBoardStyleText(rootSel, _placement = 'overlay') {
     rootSel + ' .nl-story-userlane-meta{font-size:10px;line-height:1.2;text-align:center;max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +
     rootSel + ' [data-live-lane-host]{max-height:none;overflow:visible;}' +
     VIDEO_COMMENT_FEED_BAR_CSS +
+    COMMENT_TOPIC_TAG_CSS +
     VENUE_STAT_STRIP_CSS +
     NICO_VIDEO_VENUE_CSS
   );
@@ -207,7 +209,7 @@ export function askVideoCommentsMore(el, opts = {}) {
     return 'done';
   }
   // コメントの続きを読む仕組みが無いページ(ニコ動・録画): ページに読み直してもらうだけ。ページが持つ分は既に出ているので繰り返さない
-  try { lastInstalledBoard?.askPageToReread(); } catch { /* 頼めなくても一覧は残す */ }
+  try { lastInstalledBoard?.askPageToReread(true); } catch { /* 頼めなくても一覧は残す */ } // v0.1.2369: 下まで送ったので、続きがあるサービス(Twitch 録画)は次の 1 ページも足す
   return 'done';
 }
 
@@ -558,10 +560,10 @@ export function installViewerBehaviorBoardFromStorage(opts) {
   };
 
   /** 動画ページの入口に「いまの DOM を読み直して」と頼む(動画ページのときだけ・変化が無ければページ側は書かない) */
-  const askPageToReread = () => {
+  const askPageToReread = (/** @type {boolean} */ more = false) => {
     if (!pageTabKey || pageTabId == null || typeof opts.sendToTab !== 'function') return;
     try {
-      const p = opts.sendToTab(pageTabId, { type: VIDEO_WATCH_REREAD_MESSAGE, key: pageTabKey });
+      const p = opts.sendToTab(pageTabId, { type: VIDEO_WATCH_REREAD_MESSAGE, key: pageTabKey, ...(more === true ? { more: true } : {}) });
       if (p && typeof p.catch === 'function') p.catch(() => {});
     } catch {
       /* 入口がまだ無いタブでも塗りは続く */
@@ -618,7 +620,7 @@ export function installViewerBehaviorBoardFromStorage(opts) {
   return lastInstalledBoard;
 }
 
-/** @type {{ refresh: () => void, notePageTab: (tab: any) => void, askPageToReread: () => void, pageIdentity?: () => ({ service: string, key: string, card?: any } | null) } | null} */
+/** @type {{ refresh: () => void, notePageTab: (tab: any) => void, askPageToReread: (more?: boolean) => void, pageIdentity?: () => ({ service: string, key: string, card?: any } | null) } | null} */
 let lastInstalledBoard = null;
 
 /**

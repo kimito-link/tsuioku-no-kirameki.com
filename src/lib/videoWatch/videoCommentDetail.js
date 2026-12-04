@@ -1,4 +1,5 @@
 import { isSiteDefaultSilhouetteUrl } from '../avatarFallbackFromUrl.js';
+import { commentTopicTagHtml } from '../commentTopicTag.js';
 
 /**
  * 【層】L0 判定層(純粋関数・I/O禁止)
@@ -285,13 +286,17 @@ export function videoCommentRepliesHtml(c) {
 /**
  * 「書いたこと」の一覧。先頭の数件はそのまま、残りは「詳しく」の中。1件ずつの細かい項目(返信の本文・時刻の印・正確ないいね数)も「詳しく」。
  * @param {readonly any[] | null | undefined} comments
+ * @param {{ topicOf?: (text: string) => string }} [opts]
  * @returns {string} HTML(コメントが無ければ '')
  */
-export function videoCommentsDetailHtml(comments) {
+export function videoCommentsDetailHtml(comments, opts = {}) {
+  const topicOf = opts && typeof opts.topicOf === 'function' ? opts.topicOf : null; // v0.1.2369: コメントごとの話題(小さな印・無ければ出さない)
   const list = (Array.isArray(comments) ? comments : []).map(normalizeVideoComment).filter((c) => c.text || c.id);
   if (!list.length) return '';
   const item = (/** @type {VideoCommentDetail} */ c) => {
     const meta = videoCommentMetaParts(c);
+    let topic = '';
+    try { topic = topicOf && c.text ? String(topicOf(c.text) || '') : ''; } catch { topic = ''; }
     const extra = [];
     if (c.likeCount != null && c.likes && String(c.likeCount) !== c.likes.replace(/,/g, '')) extra.push(`いいね ${c.likeCount.toLocaleString('ja-JP')}`);
     if (c.member) extra.push(`メンバー ${c.member}`);
@@ -305,7 +310,7 @@ export function videoCommentsDetailHtml(comments) {
     return (
       `<li class="nlsb-person-detail__comment"${c.id ? ` data-comment-id="${esc(c.id)}"` : ''}>` +
       (c.text ? `<p class="nlsb-person-detail__comment-text">${esc(c.text)}</p>` : '') +
-      (meta.length ? `<p class="nlsb-person-detail__comment-meta">${esc(meta.join(' ・ '))}</p>` : '') +
+      (meta.length || topic ? `<p class="nlsb-person-detail__comment-meta">${commentTopicTagHtml(topic)}${esc(meta.join(' ・ '))}</p>` : '') +
       videoCommentRepliesHtml(c) +
       more +
       `</li>`

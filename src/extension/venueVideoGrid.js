@@ -230,7 +230,7 @@ export function videoGridFeedExhausted(st) {
  *   displayName: (name: string, id: string) => string,
  *   platformId: string,
  *   syncLiveHeadcount?: () => void,
- *   commentFeed?: { getState: () => any, request: (mode: 'more' | 'all' | 'stop') => void, onChange?: (cb: () => void) => void },
+ *   commentFeed?: { getState: () => any, request: (mode: 'more' | 'all' | 'stop') => void, onChange?: (cb: () => void) => void, alsoReread?: boolean },
  * }} deps
  */
 export function createVenueVideoGrid(deps) {
@@ -688,7 +688,7 @@ export function createVenueVideoGrid(deps) {
     videoGridInFlight = seq;
     videoGridReadAt = now;
     // v0.1.2354: commentFeed が無い動画ページは、会場が開いているこの 5 秒に 1 回の読み取りに相乗りして読み直しを頼む(新しいタイマーなし)
-    if (!deps.commentFeed) askPageToReread();
+    if (!deps.commentFeed || deps.commentFeed.alsoReread === true) askPageToReread(); // v0.1.2369: Twitch 録画は続きの読み込みと DOM の読み直しの両方
     const forLive = deps.liveKey();
     const stillCurrent = () => gen === videoGridGen && isVideoVenueContentKind(videoGridLastKind) && deps.isOpen() && forLive === deps.liveKey();
     Promise.resolve()
