@@ -192,6 +192,14 @@ export function buildVenueStatStripModel(snap, opts = {}) {
       { key: 'adPts', label: '広告pt', ...adPts, unit: '', face: '' },
       { key: 'giftPts', label: 'ギフトpt', ...giftPts, unit: '', face: '' }
     ];
+    const tsRes = chipOf(off?.timeshiftReserves);
+    if (!tsRes.isPlaceholder) {
+      items.push({ key: 'timeshiftReserves', label: 'TS予約', ...tsRes, unit: '', face: '', title: '配信ページが出している公式のタイムシフト予約数です。' });
+    }
+    const nicoFol = chipOf(off?.followers);
+    if (!nicoFol.isPlaceholder) {
+      items.push({ key: 'followers', label: 'フォロワー', text: `${nicoFol.text}人`, unit: '', isPlaceholder: false, face: '', title: '配信ページが出している公式のフォロワー数です。' });
+    }
     if (!giftPts.isPlaceholder) {
       const estDisp = formatEstimatedViewerSpendDisplay(estimateNiconicoGiftSpendJpy(giftPts.text));
       if (estDisp) {

@@ -186,7 +186,7 @@ export function createVenueStatSelfPoller(deps) {
      */
     pokeIfSourceChanged(changes) {
       if (!changes || typeof changes !== 'object') return false;
-      if (!Object.keys(changes).some((k) => /_video_watch_card_v\d+$/.test(k) || k.startsWith('ytm:sum:v1:'))) return false;
+      if (!Object.keys(changes).some((k) => /_video_watch_card_v\d+$/.test(k) || k.startsWith('ytm:sum:v1:') || k.startsWith('sum:v1:'))) return false;
       lastAt = 0;
       return true;
     },

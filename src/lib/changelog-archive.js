@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2346',
+    date: '2026-12-03',
+    summary: '最新版への更新内容をそろえました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '安全な更新の仕組みを含む最新版に、版番号と更新内容をそろえました。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2345',
     date: '2026-12-03',
     summary: 'マーケ分析レポートに、全体の何%とギフトの割合を戻す',

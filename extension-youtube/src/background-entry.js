@@ -1698,6 +1698,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
               length: typeof payload.slotLengthSec === 'number' ? payload.slotLengthSec : null,
               likes: typeof payload.slotLikeCount === 'number' ? payload.slotLikeCount : null,
               hype: typeof payload.slotHypeCount === 'number' ? payload.slotHypeCount : null,
+              followers: typeof payload.followerSample?.count === 'number'
+                ? payload.followerSample.count
+                : (Array.isArray(summaries[videoId]?.followerSamples) && summaries[videoId].followerSamples.length
+                  ? summaries[videoId].followerSamples[summaries[videoId].followerSamples.length - 1]?.count ?? null
+                  : null),
             },
             videoAuthors: lists ? lists.videoAuthors : [],
             videoComments: lists ? lists.videoComments : [],

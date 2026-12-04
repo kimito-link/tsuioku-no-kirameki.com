@@ -297,7 +297,7 @@ describe('venueItemsForPlatform', () => {
     const items = venueItemsForPlatform('showroom', bag({ viewers: 4, official }));
     expect(items.map((i) => i.label)).toEqual(['記録', '視聴者数', '経過', 'イベント順位', 'イベントpt', '目標']);
     const rank = items.find((i) => i.key === 'eventRank');
-    expect(rank.text).toBe('3位');
+    expect(rank.text).toBe('3位（上+5,000pt）');
     expect(rank.title).toContain('春のイベント');
     expect(rank.title).toContain('5,000');
     expect(items.find((i) => i.key === 'eventPoint').text).toBe('123,456pt');

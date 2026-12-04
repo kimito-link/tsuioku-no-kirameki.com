@@ -73,6 +73,24 @@ function readJsonLd() {
   return out;
 }
 
+/** ページ DOM に描かれているニコニ広告 pt を読む(無いときは null)。 */
+function readNicoVideoAdPointFromDom() {
+  try {
+    const nodes = document.querySelectorAll('a[href*="nicoad.nicovideo.jp"], button, [class*="Nicoad" i]');
+    for (let i = 0; i < Math.min(nodes.length, 80); i += 1) {
+      const t = String(nodes[i]?.textContent || '').replace(/\s+/g, ' ').trim();
+      if (!t || t.length > 48) continue;
+      if (!/ニコニ広告|広告/.test(t) && !/nicoad/i.test(String(nodes[i]?.getAttribute?.('href') || ''))) continue;
+      const m = /([\d,]{1,12})\s*(?:pt|ポイント)/i.exec(t);
+      if (m) {
+        const n = Number(m[1].replace(/,/g, ''));
+        if (Number.isFinite(n) && n >= 0) return Math.floor(n);
+      }
+    }
+  } catch { /* 読めなければ null */ }
+  return null;
+}
+
 /** @param {string} videoId */
 function readPageMeta(videoId) {
   const server = readServerResponse();
@@ -81,6 +99,10 @@ function readPageMeta(videoId) {
   if (!meta.viewCount) {
     const fromLd = viewCountFromNicoJsonLd(jsonLd);
     if (fromLd != null) meta.viewCount = fromLd;
+  }
+  if (!meta.facts || meta.facts.ads == null) {
+    const adPt = readNicoVideoAdPointFromDom();
+    if (adPt != null) meta.facts = { ...(meta.facts || {}), ads: adPt };
   }
   if (!meta.videoId) meta.videoId = videoId;
   return meta;
