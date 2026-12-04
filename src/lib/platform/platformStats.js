@@ -44,6 +44,7 @@ function text(s, max) {
 const COUNT_KEYS = Object.freeze([
   'eventPoint',
   'eventGap',
+  'eventRemainingDays',
   'questLevel',
   'questPoint',
   'questGoal',
@@ -55,6 +56,10 @@ const COUNT_KEYS = Object.freeze([
   'totalViews',
   // ツイキャスの画面のコメント数(#comment-count・配信全体の公式の数)
   'commentTotal',
+  // ツイキャスの MP（ムービーポイント）
+  'moviePoint',
+  // ライブ中の公式いいね・高評価数（TikTok LIVE 等）
+  'likes',
 ]);
 /** 順位の欄 */
 const RANK_KEYS = Object.freeze(['eventRank']);
@@ -101,17 +106,23 @@ export function srEventAndSupportUrl(roomId) {
  *   イベントに出ていない部屋は null。
  * @param {unknown} json
  */
-export function parseSrEventStats(json) {
+export function parseSrEventStats(json, nowMs = Date.now()) {
   const ev = obj(obj(json)?.event);
   if (!ev) return null;
   const r = obj(ev.ranking);
   const sup = obj(obj(ev.quest)?.support);
+  const endedAtSec = count(ev.ended_at);
+  let eventRemainingDays = null;
+  if (endedAtSec != null && endedAtSec > 1e9 && endedAtSec < 1e12 && Number.isFinite(nowMs)) {
+    const diffMs = endedAtSec * 1000 - nowMs;
+    if (diffMs >= 0) eventRemainingDays = Math.ceil(diffMs / 86_400_000);
+  }
   return normalizePlatformStats({
     eventName: ev.event_name,
     eventRank: r?.rank,
     eventPoint: r?.point,
-    // 画面の「-◯pt」が gap と lower_gap のどちらかは確かめられていないので、出すのは gap(上との差)を title にだけ
     eventGap: r?.gap,
+    eventRemainingDays,
     questLevel: sup?.next_level,
     questPoint: sup?.current_point,
     questGoal: sup?.goal_point,

@@ -22,6 +22,17 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2368',
+    date: '2026-12-04',
+    summary: '公式の数字を横の欄・会場・レポートの既存チップにそろえました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '登録者・フォロワー・サポーター数を、横の欄と会場のいつもの数字の並びに出すようにしました（ライブと動画の両方・値が取れたときだけ表示）。',
+      'YouTube ライブの高評価数、TikTok ライブのいいね数、ツイキャスの MP、ニコ生のタイムシフト予約数、TikTok 動画の保存数、ニコニコ動画のニコニ広告を同じ並びで読めるようにしました。',
+      'SHOWROOM のイベント順位チップの中に、上の順位との差と残り日数を合わせて表示するようにしました。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2363',
     date: '2026-12-03',
     summary: 'ライブ会場の気持ちの色分けと、口コミのような1行の空気バーを整えました',

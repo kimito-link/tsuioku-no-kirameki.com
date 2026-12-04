@@ -46,7 +46,7 @@ export const OFFICIAL_METRIC_KEYS = Object.freeze(
 
 /** extras に入る、ページの公式の数(読めたときだけ出す。項目のあるサービスは下の VIDEO_OFFICIAL_EXTRA_CONCEPTS)。 */
 export const OFFICIAL_METRIC_EXTRA_KEYS = Object.freeze(
-  /** @type {const} */ (['shares', 'supporters', 'items', 'teaBombs']),
+  /** @type {const} */ (['shares', 'supporters', 'items', 'teaBombs', 'mp', 'followers']),
 );
 
 /**
@@ -72,6 +72,8 @@ export const OFFICIAL_METRIC_LABELS = Object.freeze({
   supporters: 'サポーター',
   items: 'アイテム',
   teaBombs: 'お茶爆',
+  mp: 'MP',
+  followers: 'フォロワー',
 });
 
 export const OFFICIAL_METRIC_UNITS = Object.freeze({
@@ -86,6 +88,8 @@ export const OFFICIAL_METRIC_UNITS = Object.freeze({
   supporters: '',
   items: '',
   teaBombs: '',
+  mp: '',
+  followers: '人',
 });
 
 /**
@@ -95,11 +99,11 @@ export const OFFICIAL_METRIC_UNITS = Object.freeze({
  */
 export const VIDEO_OFFICIAL_CONCEPTS = Object.freeze({
   youtube: Object.freeze({ views: true, comments: true, likes: true, hype: true, bookmarks: false, gifts: false, ads: false }),
-  niconico: Object.freeze({ views: true, comments: true, likes: true, hype: false, bookmarks: true, gifts: false, ads: false }),
+  niconico: Object.freeze({ views: true, comments: true, likes: true, hype: false, bookmarks: true, gifts: false, ads: true }),
   twitch: Object.freeze({ views: true, comments: true, likes: false, hype: false, bookmarks: false, gifts: false, ads: false }),
   kick: Object.freeze({ views: true, comments: true, likes: false, hype: false, bookmarks: false, gifts: false, ads: false }),
   twitcasting: Object.freeze({ views: true, comments: true, likes: false, hype: false, bookmarks: false, gifts: true, ads: false }),
-  tiktok: Object.freeze({ views: true, comments: true, likes: true, hype: false, bookmarks: false, gifts: false, ads: false }),
+  tiktok: Object.freeze({ views: true, comments: true, likes: true, hype: false, bookmarks: true, gifts: false, ads: false }),
   abema: Object.freeze({ views: true, comments: true, likes: false, hype: false, bookmarks: false, gifts: false, ads: false }),
   // SHOWROOM タイムシフトにはコメント・ギフトが出ない(公式案内)。再生は項目として受け皿だけ。
   showroom: Object.freeze({ views: true, comments: false, likes: false, hype: false, bookmarks: false, gifts: false, ads: false }),
@@ -176,6 +180,10 @@ function extrasFromFacts(f) {
   if (teaBombs != null) extras.teaBombs = teaBombs;
   const supporters = videoMetricCount(src.supporters ?? extras.supporters);
   if (supporters != null) extras.supporters = supporters;
+  const mp = videoMetricCount(src.mp ?? src.moviePoint ?? extras.mp);
+  if (mp != null) extras.mp = mp;
+  const followers = videoMetricCount(src.followers ?? src.followerCount ?? extras.followers);
+  if (followers != null) extras.followers = followers;
   return extras;
 }
 

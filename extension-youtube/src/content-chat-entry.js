@@ -840,7 +840,7 @@ function setupWatchPageMetaObserver() {
           ? { slotPublishDate: String(root.getAttribute('data-nl-yt-publish-date')) } : {}),
         ...(collectVideoComments && !kindIsStale && /^\d+$/.test(String(root?.getAttribute('data-nl-yt-length-sec') || ''))
           ? { slotLengthSec: Number(root?.getAttribute('data-nl-yt-length-sec')) } : {}),
-        ...(collectVideoComments && !kindIsStale && /^\d+$/.test(String(root?.getAttribute('data-nl-yt-like-count') || ''))
+        ...(!kindIsStale && /^\d+$/.test(String(root?.getAttribute('data-nl-yt-like-count') || ''))
           ? { slotLikeCount: Number(root?.getAttribute('data-nl-yt-like-count')) } : {}),
         // v0.1.2287: payload の中に置く(外に置いていたので裏方が読めず、ハイプポイントが要約・カード・マーケHTML に届いていなかった)
         ...(collectVideoComments && !kindIsStale && /^\d+$/.test(String(root?.getAttribute('data-nl-yt-hype-points') || ''))

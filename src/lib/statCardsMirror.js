@@ -24,6 +24,7 @@
  *     summaryText: string,
  *     viewers: StatChip, comments: StatChip, streamAge: StatChip,
  *     adPts: StatChip, giftPts: StatChip, eventGiftPts: StatChip,
+ *     timeshiftReserves?: StatChip, followers?: StatChip,
  *     eventRank: StatChip, eventTitle: StatChip
  *   }
  * }} StatCardsMirrorSnapshot
@@ -68,6 +69,12 @@ export function buildStatCardsMirrorSnapshot(input, opts = {}) {
       streamAge: chip(digest.streamAge),
       adPts: chip(digest.adPts),
       giftPts: chip(digest.giftPts),
+      ...(digest.timeshiftReserves && !digest.timeshiftReserves.isPlaceholder
+        ? { timeshiftReserves: chip(digest.timeshiftReserves) }
+        : null),
+      ...(digest.followers && !digest.followers.isPlaceholder
+        ? { followers: chip(digest.followers) }
+        : null),
       eventGiftPts: chip(digest.eventGiftPts),
       eventRank: chip(digest.eventRank),
       eventTitle: chip(digest.eventTitle)

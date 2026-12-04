@@ -126,7 +126,7 @@ export const PLATFORM_CAPABILITIES = Object.freeze({
     pageNoun: '配信ページ',
     concurrentLabel: '同時視聴者数',
     visitorCard: false,
-    chips: Object.freeze(['streamAge', 'superchat']),
+    chips: Object.freeze(['streamAge', 'likes', 'followers', 'superchat']),
     superchatWhenPositive: true,
     paidLabel: 'スーパーチャット',
     timelineLabel: '応援タイムライン（コメント＋スーパーチャット）',
@@ -142,7 +142,7 @@ export const PLATFORM_CAPABILITIES = Object.freeze({
     pageNoun: '配信ページ',
     concurrentLabel: '視聴者数',
     visitorCard: false,
-    chips: Object.freeze(['streamAge', 'bits', 'subs', 'gifts', 'raids']),
+    chips: Object.freeze(['streamAge', 'followers', 'bits', 'subs', 'gifts', 'raids']),
     officialSubBoard: true,
     paidLabel: 'Bits',
     timelineLabel: '応援タイムライン（コメント＋Bits・ギフトサブ）',
@@ -160,7 +160,7 @@ export const PLATFORM_CAPABILITIES = Object.freeze({
     pageNoun: '配信ページ',
     concurrentLabel: '視聴者数',
     visitorCard: false,
-    chips: Object.freeze(['streamAge', 'kicks', 'subs', 'gifts']),
+    chips: Object.freeze(['streamAge', 'followers', 'kicks', 'subs', 'gifts']),
     officialSubBoard: true,
     paidLabel: 'KICKs',
     timelineLabel: '応援タイムライン（コメント＋KICKs・ギフトサブ）',
@@ -177,7 +177,7 @@ export const PLATFORM_CAPABILITIES = Object.freeze({
     pageNoun: '配信ページ',
     concurrentLabel: '視聴者数',
     visitorCard: false,
-    chips: Object.freeze(['streamAge', 'eventRank', 'eventPoint', 'quest']),
+    chips: Object.freeze(['streamAge', 'eventRank', 'eventPoint', 'quest', 'followers']),
     officialSubBoard: true,
     paidLabel: 'ギフト',
     timelineLabel: '応援タイムライン（コメント＋ギフト）',
@@ -209,7 +209,7 @@ export const PLATFORM_CAPABILITIES = Object.freeze({
     pageNoun: '配信ページ',
     concurrentLabel: '視聴者数',
     visitorCard: false,
-    chips: Object.freeze(['streamAge', 'eventRank', 'totalViews']),
+    chips: Object.freeze(['streamAge', 'eventRank', 'totalViews', 'followers']),
     paidLabel: 'アイテム',
     timelineLabel: '応援タイムライン（コメント＋アイテム）',
     giftUsersLabel: 'アイテムユーザー（簡易）',
@@ -218,13 +218,13 @@ export const PLATFORM_CAPABILITIES = Object.freeze({
     ]),
   }),
   // TikTok LIVE: 同時視聴は WebcastRoomUserSeqMessage（tt-content-entry.js の parseTtRoomUserSeq）。
-  //   配信中の視聴者ランキングはギフト欄の見出し側。いいね数などはページから取っていないので出さない。
+  //   いいね数は WebcastLikeMessage / roomInfo の値があるときだけ出す。
   tiktok: Object.freeze({
     native: false,
     pageNoun: '配信ページ',
     concurrentLabel: '視聴者数',
     visitorCard: false,
-    chips: Object.freeze(['streamAge']),
+    chips: Object.freeze(['streamAge', 'likes', 'followers']),
     paidLabel: 'ギフト',
     timelineLabel: '応援タイムライン（コメント＋ギフト）',
     giftUsersLabel: 'ギフトユーザー（簡易）',
@@ -240,7 +240,7 @@ export const PLATFORM_CAPABILITIES = Object.freeze({
     pageNoun: '配信ページ',
     concurrentLabel: '視聴者数',
     visitorCard: false,
-    chips: Object.freeze(['streamAge', 'totalViews', 'commentTotal']),
+    chips: Object.freeze(['streamAge', 'totalViews', 'commentTotal', 'moviePoint', 'followers']),
     paidLabel: 'アイテム',
     timelineLabel: '応援タイムライン（コメント＋アイテム）',
     giftUsersLabel: 'アイテムユーザー（簡易）',
@@ -1081,7 +1081,13 @@ function officialChips(id, official) {
     ? `出ているイベント: ${events.map((/** @type {any} */ e) => `${e.name}${e.group ? `(${e.group})` : ''} ${formatInt(Number(e.rank))}位`).join(' / ')}`
     : (eventName ? `イベント: ${eventName}` : '');
   const gap = num(o.eventGap);
-  add('eventRank', 'イベント順位', num(o.eventRank), '位', `${eventsTitle}${gap != null && id === 'showroom' ? ` 上の順位まで ${formatInt(gap)} pt。` : ''}`);
+  const remDays = num(o.eventRemainingDays);
+  const rankN = num(o.eventRank);
+  const srRankParts = [];
+  if (id === 'showroom' && gap != null) srRankParts.push(`上+${formatInt(gap)}pt`);
+  if (id === 'showroom' && remDays != null) srRankParts.push(`残${formatInt(remDays)}日`);
+  const rankTextOverride = rankN != null && srRankParts.length ? `${formatInt(rankN)}位（${srRankParts.join('・')}）` : '';
+  add('eventRank', 'イベント順位', rankN, '位', `${eventsTitle}${gap != null && id === 'showroom' ? ` 上の順位まで ${formatInt(gap)} pt。` : ''}${remDays != null && id === 'showroom' ? ` 残り ${formatInt(remDays)} 日。` : ''}`, rankTextOverride);
   add('eventPoint', 'イベントpt', num(o.eventPoint), 'pt', eventName ? `イベント: ${eventName}` : '');
   const qLv = num(o.questLevel);
   if (qLv != null) {
@@ -1097,6 +1103,8 @@ function officialChips(id, official) {
   add('liverRank', 'ライバーランクpt', num(o.liverRankScore), '', `ランクの記号(B1 など)の横に出ているポイントです。${bonus != null ? `ガチファンボーナス ${formatInt(bonus)}%。` : ''}`);
   add('totalViews', '累計視聴', num(o.totalViews), '');
   add('commentTotal', 'コメント', num(o.commentTotal), '');
+  add('moviePoint', 'MP', num(o.moviePoint), '');
+  add('likes', id === 'tiktok' ? 'いいね' : '高評価', num(o.likes), '');
   // 並びは能力表の順(そのサービスの画面で目に入る順)
   const order = [...want];
   return out.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
@@ -1113,7 +1121,24 @@ export function panelExtraChips(platformId, facts) {
   // 並び(v0.1.2207): 推定・合計・件数・反応(記録) → 公式の数 → 数え始め。いちばん知りたい応援の数を先頭に。
   const support = supportChips(id, facts?.support);
   const since = support.filter((c) => c.key === 'countSince');
-  const chips = [...support.filter((c) => c.key !== 'countSince'), ...officialChips(id, facts?.official), ...since];
+  const officialList = officialChips(id, facts?.official);
+  const capWant = new Set(platformCapability(id).chips || []);
+  // YouTube ライブの高評価数(slotLikeCount → facts.likeCount)。値が無いときは出さない
+  if (id === 'youtube' && capWant.has('likes') && facts?.contentKind !== 'video' && !officialList.some((c) => c.key === 'likes')) {
+    const lk = num(facts?.likeCount);
+    if (lk != null) officialList.push({ key: 'likes', label: '高評価', text: formatInt(lk), unit: '', placeholder: false, title: OFFICIAL });
+  }
+  // 全サービスの登録者・フォロワー・サポーター数(followerCountSample.js で取得済みの値。無ければ出さない)
+  if (capWant.has('followers') && !officialList.some((c) => c.key === 'followers')) {
+    const fc = num(facts?.followerCount);
+    if (fc != null) {
+      const noun = /** @type {Record<string, string>} */ (FOLLOWER_NOUN)[id] || 'フォロワー';
+      const raw = typeof facts?.followerRaw === 'string' && facts.followerRaw.trim() ? facts.followerRaw.trim() : '';
+      const valText = followerNotationOf(id) === 'ja-compact' && raw ? `${raw}人` : `${formatInt(fc)}人`;
+      officialList.push({ key: 'followers', label: noun, text: valText, unit: '', placeholder: false, title: OFFICIAL });
+    }
+  }
+  const chips = [...support.filter((c) => c.key !== 'countSince'), ...officialList, ...since];
   if (id === 'abema') {
     const n = num(facts?.commentCount);
     chips.push({
@@ -1300,16 +1325,30 @@ export function videoVenueItems(facts) {
       title: 'ページに出ている公式のハイプポイントです（このPCの記録ではありません）。',
     });
   }
+  const plat = String(facts?.platform || '').trim().toLowerCase();
   const bookmarkN = officialMetricValue(official.bookmarks);
   if (bookmarkN != null) {
+    const bmLabel = plat === 'tiktok' ? '保存' : OFFICIAL_METRIC_LABELS.bookmarks;
     items.push({
       key: 'bookmarks',
-      label: OFFICIAL_METRIC_LABELS.bookmarks,
+      label: bmLabel,
       text: formatInt(bookmarkN),
       unit: OFFICIAL_METRIC_UNITS.bookmarks,
       isPlaceholder: false,
       face: '',
-      title: 'ページに出ている公式のマイリストです（このPCの記録ではありません）。',
+      title: `ページに出ている公式の${bmLabel}です（このPCの記録ではありません）。`,
+    });
+  }
+  const adN = officialMetricValue(official.ads);
+  if (adN != null) {
+    items.push({
+      key: 'ads',
+      label: 'ニコニ広告',
+      text: formatInt(adN),
+      unit: 'pt',
+      isPlaceholder: false,
+      face: '',
+      title: 'ページに出ている公式のニコニ広告ポイントです（このPCの記録ではありません）。',
     });
   }
   const giftN = officialMetricValue(official.gifts);
@@ -1336,6 +1375,18 @@ export function videoVenueItems(facts) {
       title: 'ページに出ている公式のシェアです（このPCの記録ではありません）。',
     });
   }
+  const mpN = num(official.extras && official.extras.mp);
+  if (mpN != null) {
+    items.push({
+      key: 'mp',
+      label: 'MP',
+      text: formatInt(mpN),
+      unit: '',
+      isPlaceholder: false,
+      face: '',
+      title: 'ページに出ている公式のMPです（このPCの記録ではありません）。',
+    });
+  }
   const supporterN = num(official.extras && official.extras.supporters);
   if (supporterN != null) {
     items.push({
@@ -1346,6 +1397,19 @@ export function videoVenueItems(facts) {
       isPlaceholder: false,
       face: '',
       title: 'いまページに出ているサポーターの件数です（このPCの記録ではありません）。',
+    });
+  }
+  const followerN = supporterN == null ? num(official.extras && official.extras.followers) : null;
+  if (followerN != null) {
+    const noun = /** @type {Record<string, string>} */ (FOLLOWER_NOUN)[plat] || 'フォロワー';
+    items.push({
+      key: 'followers',
+      label: noun,
+      text: formatInt(followerN),
+      unit: '人',
+      isPlaceholder: false,
+      face: '',
+      title: `ページに出ている公式の${noun}数です（このPCの記録ではありません）。`,
     });
   }
   return items;

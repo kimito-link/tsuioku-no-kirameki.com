@@ -16,6 +16,8 @@ import { formatOfficialStreamAgeMinutes } from './formatOfficialStreamAgeMinutes
  *   streamAge: OfficialNicoStatChip,
  *   adPts: OfficialNicoStatChip,
  *   giftPts: OfficialNicoStatChip,
+ *   timeshiftReserves: OfficialNicoStatChip,
+ *   followers: OfficialNicoStatChip,
  *   eventGiftPts: OfficialNicoStatChip,
  *   eventRank: OfficialNicoStatChip,
  *   eventTitle: OfficialNicoStatChip
@@ -105,6 +107,8 @@ function pickViewerCountForOfficialStrip(snap) {
  *   officialAdPointsNdgr?: number|null,
  *   officialGiftPoints?: number|null,
  *   officialGiftPointsNdgr?: number|null,
+ *   officialTimeshiftReserves?: number|null,
+ *   broadcasterFollowerCount?: number|null,
  *   officialEventGiftScore?: number|null,
  *   officialEventGiftScoreNdgr?: number|null,
  *   officialNicoEventRank?: number|null,
@@ -137,6 +141,8 @@ export function buildOfficialNicoStatsStripDigest(snap) {
   const streamAge = chipStreamAge(snap?.streamAgeMin);
   const adPts = chipNumber(pickNum(snap?.officialAdPointsNdgr, snap?.officialAdPoints));
   const giftPts = chipNumber(pickNum(snap?.officialGiftPointsNdgr, snap?.officialGiftPoints));
+  const timeshiftReserves = chipNumber(snap?.officialTimeshiftReserves);
+  const followers = chipNumber(snap?.broadcasterFollowerCount);
   const eventGiftPts = chipNumber(
     pickNum(snap?.officialEventGiftScoreNdgr, snap?.officialEventGiftScore)
   );
@@ -153,6 +159,8 @@ export function buildOfficialNicoStatsStripDigest(snap) {
     streamAge.text,
     adPts.text,
     giftPts.text,
+    timeshiftReserves.text,
+    followers.text,
     eventGiftPts.text,
     eventRank.text,
     eventTitle.text
@@ -197,6 +205,8 @@ export function buildOfficialNicoStatsStripDigest(snap) {
     streamAge,
     adPts,
     giftPts,
+    timeshiftReserves,
+    followers,
     eventGiftPts,
     eventRank,
     eventTitle
