@@ -17,17 +17,33 @@ const PAGE_ROW_MAX = 500;
 /** @param {unknown} targetId */
 function isCommentTarget(targetId) {
   const t = String(targetId || '');
-  return t === 'comments-section' || t.startsWith('comment-replies-item') || t.startsWith('engagement-panel-comments');
+  // ショートの続きは targetId が shorts-engagement-panel-comments-section（2026-12 実測）。
+  // comments-section を含まないので、ここを外すと応答を失敗にして「0 件・続きを読めませんでした」で止まる。
+  return t === 'comments-section'
+    || t.startsWith('comment-replies-item')
+    || t.startsWith('engagement-panel-comments')
+    || t.includes('comments-section');
+}
+
+/**
+ * 続きのトークンと、そのトークンを送る先。apiUrl が /browse なら browse、/next なら next。無ければ ''。
+ * @param {any} item
+ * @returns {{ token: string, api: '' | 'next' | 'browse' }}
+ */
+function continuationOfItem(item) {
+  const r = item && typeof item === 'object' ? item.continuationItemRenderer : null;
+  if (!r || typeof r !== 'object') return { token: '', api: '' };
+  const ep = r.continuationEndpoint || r.button?.buttonRenderer?.command || null;
+  const t = ep?.continuationCommand?.token || '';
+  if (!(typeof t === 'string' && t.length > 8 && t.length < 8000)) return { token: '', api: '' };
+  const url = String(ep?.commandMetadata?.webCommandMetadata?.apiUrl || '');
+  const api = url.includes('/youtubei/v1/browse') ? 'browse' : (url.includes('/youtubei/v1/next') ? 'next' : '');
+  return { token: t, api };
 }
 
 /** @param {any} item @returns {string} */
 function tokenOfContinuationItem(item) {
-  const r = item && typeof item === 'object' ? item.continuationItemRenderer : null;
-  if (!r || typeof r !== 'object') return '';
-  const t = r.continuationEndpoint?.continuationCommand?.token
-    || r.button?.buttonRenderer?.command?.continuationCommand?.token
-    || '';
-  return typeof t === 'string' && t.length > 8 && t.length < 8000 ? t : '';
+  return continuationOfItem(item).token;
 }
 
 /** @param {any} item @returns {string} */
@@ -115,17 +131,19 @@ export function ytCommentRowFromEntity(entity, nowMs = Date.now(), heartState = 
  * /youtubei/v1/next の応答 1 つを読む。
  * @param {any} data
  * @param {{ nowMs?: number }} [opts]
- * @returns {{ isComments: boolean, comments: Record<string, any>[], nextToken: string, total: number | null, isReplies: boolean, replyTokens: string[] }}
+ * @returns {{ isComments: boolean, comments: Record<string, any>[], nextToken: string, nextApi: '' | 'next' | 'browse', total: number | null, isReplies: boolean, replyTokens: string[] }}
  */
 export function parseYtCommentNextPage(data, opts = {}) {
-  /** @type {{ isComments: boolean, comments: Record<string, any>[], nextToken: string, total: number | null, isReplies: boolean, replyTokens: string[] }} */
-  const empty = { isComments: false, comments: [], nextToken: '', total: null, isReplies: false, replyTokens: [] };
+  /** @type {{ isComments: boolean, comments: Record<string, any>[], nextToken: string, nextApi: '' | 'next' | 'browse', total: number | null, isReplies: boolean, replyTokens: string[] }} */
+  const empty = { isComments: false, comments: [], nextToken: '', nextApi: '', total: null, isReplies: false, replyTokens: [] };
   if (!data || typeof data !== 'object') return empty;
   const nowMs = Number.isFinite(Number(opts.nowMs)) ? Number(opts.nowMs) : Date.now();
   const endpoints = Array.isArray(data.onResponseReceivedEndpoints) ? data.onResponseReceivedEndpoints : [];
   /** @type {string[]} */
   const order = [];
   let nextToken = '';
+  /** @type {'' | 'next' | 'browse'} */
+  let nextApi = '';
   /** @type {number | null} */
   let total = null;
   let sawComments = false;
@@ -160,8 +178,8 @@ export function parseYtCommentNextPage(data, opts = {}) {
           if (rt && !replyTokens.includes(rt) && replyTokens.length < 2000) replyTokens.push(rt);
         }
       }
-      const tok = tokenOfContinuationItem(item);
-      if (tok) nextToken = tok; // 最後の続きが次のページ
+      const cont = continuationOfItem(item);
+      if (cont.token) { nextToken = cont.token; nextApi = cont.api; } // 最後の続きが次のページ。送り先もトークンと一緒に覚える
     }
   }
   const mutations = data.frameworkUpdates?.entityBatchUpdate?.mutations;
@@ -209,28 +227,49 @@ export function parseYtCommentNextPage(data, opts = {}) {
   }
   for (const e of byKey.values()) take(e); // 並びに無い分は後ろ(形が変わっても捨てない)
   for (const e of loose) take(e);
-  return { isComments: sawComments || comments.length > 0, comments, nextToken, total, isReplies, replyTokens };
+  return { isComments: sawComments || comments.length > 0, comments, nextToken, nextApi, total, isReplies, replyTokens };
 }
 
 /**
- * ページの最初のデータ(ytInitialData)から、コメント欄の最初の続きのトークンを探す。
- *   コメント欄まで下に送る前でも「全部読む」を始められるようにする。読めなければ ''。
- * @param {any} data
- * @returns {string}
+ * v0.1.2359(レビュー⑤): YouTube 本体の通信のうち、コメントの続きが入りうる応答か。
+ *   通常動画は /youtubei/v1/next。ショートはコメントの続きが /youtubei/v1/browse で届くので、ショートのページだけ browse も見る
+ *   (ほかのページの browse はホームやチャンネルの一覧で大きいため読まない)。
+ * @param {string} url
+ * @param {string} [pathname] いまのページのパス(location.pathname)
  */
-export function ytFirstCommentTokenFromInitialData(data) {
-  let found = '';
+export function isYtCommentResponseUrl(url, pathname = '') {
+  const u = String(url || '');
+  if (u.includes('/youtubei/v1/next')) return true;
+  return u.includes('/youtubei/v1/browse') && String(pathname || '').startsWith('/shorts/');
+}
+
+/**
+ * 最初のページの続き(コメント欄の先頭)を探す。通常の動画は /next、ショートは /browse で取りに行く(v0.1.2354 実測:
+ *   ショートの ytInitialData の engagementPanels にある comment-item-section の続きは apiUrl が /youtubei/v1/browse)。
+ * @param {any} data ytInitialData か、移動後の応答
+ * @returns {{ token: string, api: 'next' | 'browse' }}
+ */
+export function ytFirstCommentContinuationFromInitialData(data) {
+  /** @type {{ token: string, api: 'next' | 'browse', target: string }[]} */
+  const found = [];
   let budget = 0;
+  let stop = false;
   const walk = (/** @type {any} */ node, /** @type {number} */ depth) => {
-    if (found || !node || typeof node !== 'object' || depth > 30 || budget > 60000) return;
+    if (stop || !node || typeof node !== 'object' || depth > 30 || budget > 60000) return;
     budget += 1;
     const sec = node.itemSectionRenderer;
     if (sec && typeof sec === 'object' && String(sec.sectionIdentifier || '') === 'comment-item-section') {
       const contents = Array.isArray(sec.contents) ? sec.contents : [];
+      const target = String(sec.targetId || '');
       for (const c of contents) {
         const t = tokenOfContinuationItem(c);
-        if (t) {
-          found = t;
+        if (!t || found.some((f) => f.token === t)) continue;
+        const url = String(c?.continuationItemRenderer?.continuationEndpoint?.commandMetadata?.webCommandMetadata?.apiUrl || '');
+        const api = /** @type {'next' | 'browse'} */ (url.includes('/youtubei/v1/browse') ? 'browse' : 'next');
+        found.push({ token: t, api, target });
+        // 通常動画と同じ、ページ送りのある comments-section(/next)が見つかったらそこで打つ切る
+        if (target === 'comments-section' && api === 'next') {
+          stop = true;
           return;
         }
       }
@@ -238,9 +277,20 @@ export function ytFirstCommentTokenFromInitialData(data) {
     const vals = Array.isArray(node) ? node : Object.values(node);
     for (const v of vals) {
       if (v && typeof v === 'object') walk(v, depth + 1);
-      if (found) return;
+      if (stop) return;
     }
   };
   walk(data, 0);
-  return found;
+  const best = found.find((f) => f.target === 'comments-section' && f.api === 'next')
+    || found.find((f) => f.api === 'next')
+    || found[0];
+  return best ? { token: best.token, api: best.api } : { token: '', api: 'next' };
+}
+
+/**
+ * @param {any} data
+ * @returns {string}
+ */
+export function ytFirstCommentTokenFromInitialData(data) {
+  return ytFirstCommentContinuationFromInitialData(data).token;
 }

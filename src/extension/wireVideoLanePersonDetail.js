@@ -5,6 +5,7 @@
  */
 import { buildComeviewUserDetailPath, laneTileUserDetailTarget } from '../lib/comeviewUserDetailLink.js';
 import { buildViewerBehaviorPersonDetail, viewerBehaviorPersonDetailInnerHtml } from '../lib/viewerBehavior.js';
+import { buildCommentTopicLabeler } from '../lib/commentTopicLabel.js';
 
 /**
  * @param {any} box 動画カード（.nlsb-video-watch-card またはその器）
@@ -76,7 +77,15 @@ function showVideoLanePersonDetail(box, tile, id, board) {
   const platform = String(board?.platform || '').trim();
   if (platform && platform !== 'youtube') detail.repliesUnknown = true;
   detailEl.hidden = false;
-  const html = viewerBehaviorPersonDetailInnerHtml(detail);
+  // v0.1.2369: コメントごとの話題(動画で読んだ全員の本文から・このPCの中だけ)。出せなくても詳細は出す
+  /** @type {(t: string) => string} */
+  let topicOf = () => '';
+  try {
+    const texts = [];
+    for (const r of Array.isArray(board?.rows) ? board.rows : []) for (const c of Array.isArray(r?.comments) ? r.comments : []) if (c && c.text) texts.push(String(c.text));
+    topicOf = buildCommentTopicLabeler(texts);
+  } catch { /* 話題が無いだけ */ }
+  const html = viewerBehaviorPersonDetailInnerHtml(detail, { topicOf });
   if (detailEl.innerHTML !== html) detailEl.innerHTML = html;
   box.__nlsbOpenDetailId = id;
   const selected = box.querySelectorAll('.nl-story-userlane-cell[aria-expanded="true"]');

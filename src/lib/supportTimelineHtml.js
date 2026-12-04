@@ -13,6 +13,8 @@ import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
 import { isGenericComeviewName } from './comeviewRows.js';
 import { comeviewAnonLabel } from './comeviewUserNotes.js';
 import { escapeHtml } from './htmlText.js';
+import { commentTopicTagHtml } from './commentTopicTag.js';
+import { buildCommentTopicLabeler } from './commentTopicLabel.js';
 
 /**
  * v0.1.671: タイムラインの表示名。コメビュと同じルールに統一する
@@ -84,7 +86,7 @@ function commentTextShown(text, commentNo) {
 /**
  * TimelineItem 1 件を行 HTML に。
  * @param {import('./supportActivityTimeline.js').TimelineItem} item
- * @param {{ defaultAvatar?: string, now?: number, showMeta?: boolean }} [opts]  showMeta: コメビュだけ(コメントの下の小さな 1 行)
+ * @param {{ defaultAvatar?: string, now?: number, showMeta?: boolean, topicOf?: (text: string) => string }} [opts]  showMeta: コメビュだけ(コメントの下の小さな 1 行)
  * @returns {string}
  */
 export function buildTimelineRowHtml(item, opts) {
@@ -156,7 +158,7 @@ export function buildTimelineRowHtml(item, opts) {
   const inner =
     avBlock +
     `<span class="nl-tl-row__name">${name}</span>` +
-    `<span class="nl-tl-row__text">${text}</span>` +
+    `<span class="nl-tl-row__text">${commentTopicTagHtml(typeof opts?.topicOf === 'function' ? opts.topicOf(item.text) : '')}${text}</span>` +
     (metaText ? `<span class="nl-tl-row__meta">${escapeHtml(metaText)}</span>` : '') +
     agoBlock;
   const title = escapeAttr(
@@ -172,7 +174,7 @@ export function buildTimelineRowHtml(item, opts) {
 /**
  * タイムライン全体の body HTML（行を連結）。空なら案内文。
  * @param {readonly import('./supportActivityTimeline.js').TimelineItem[]} timeline
- * @param {{ defaultAvatar?: string, now?: number }} [opts]
+ * @param {{ defaultAvatar?: string, now?: number, topicOf?: (text: string) => string }} [opts]
  * @returns {string}
  */
 export function buildSupportTimelineBodyHtml(timeline, opts) {
@@ -180,5 +182,9 @@ export function buildSupportTimelineBodyHtml(timeline, opts) {
   if (list.length === 0) {
     return '<p class="nl-support-timeline__empty">まだコメントもギフトもありません（記録ONで時系列にたまります）</p>';
   }
-  return list.map((it) => buildTimelineRowHtml(it, opts)).join('');
+  // v0.1.2369: コメントごとの話題(この一覧の本文から・このPCの中だけ)。呼び出し側が topicOf を渡していればそれを使う
+  let topicOf = opts && typeof opts.topicOf === 'function' ? opts.topicOf : null;
+  if (!topicOf) { try { topicOf = buildCommentTopicLabeler(list.filter((it) => it && it.kind !== 'gift').map((it) => String(it.text || ''))); } catch { topicOf = null; } }
+  const rowOpts = topicOf ? { ...(opts || {}), topicOf } : opts;
+  return list.map((it) => buildTimelineRowHtml(it, rowOpts)).join('');
 }

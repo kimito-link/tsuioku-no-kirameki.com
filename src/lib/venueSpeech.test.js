@@ -311,3 +311,22 @@ describe('pickNewVenueSpeech: さかのぼって読み足した過去分(skipVoi
     expect(r2.speeches.map((s) => s.text)).toEqual(['新着']);
   });
 });
+
+describe('pickNewVenueSpeech 既読行の絵文字解析を省く(v0.1.2372)', () => {
+  it('2回目以降は既読の行で絵文字辞書を引かない・新着だけ引く', () => {
+    let lookups = 0;
+    const dict = new Proxy({ wave: 'https://e/w.png' }, {
+      ownKeys(t) { lookups += 1; return Reflect.ownKeys(t); }
+    });
+    const rows = [1, 2, 3].map((n) => ({ commentNo: n, userId: String(n), name: 'N' + n, text: 'hi wave ' + n }));
+    const r1 = pickNewVenueSpeech(rows, {}, { maxEmit: 24, primeEmit: 0, emoteDict: dict });
+    expect(lookups).toBe(3);
+    lookups = 0;
+    const more = [...rows, { commentNo: 4, userId: '4', name: 'N4', text: 'new wave' }];
+    const r2 = pickNewVenueSpeech(more, { seenKeys: r1.seenKeys, primed: r1.primed, hiNo: r1.hiNo }, { maxEmit: 24, emoteDict: dict });
+    expect(lookups).toBe(1);
+
+    expect(r2.speeches).toHaveLength(1);
+    expect(r2.speeches[0].userId).toBe('4');
+  });
+});

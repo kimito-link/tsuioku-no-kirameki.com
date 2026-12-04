@@ -61,9 +61,16 @@ export function videoTopStatsModel(card) {
   // v0.1.2319: 記録は「読み込んだコメントの行の数」(card.readComments)を正にする。投稿者ごとの合計は 80 人で止まり、
   //   同じ人が二重に入ると倍になっていた(PqJNc9KVIZE 実測: 80 件で 160)。行の数が無いカード(録画・ニコ動・古いカード)は今までどおり
   const read = count(card.readComments);
-  const recordedRaw = read != null && read > 0 ? read : count(b.commentsTotal);
+  const feed = card.commentFeed && typeof card.commentFeed === 'object' ? card.commentFeed : {};
+  // ためた行の数。commentFeed.total はページの見出し（公式）なので記録に使わない。
+  const feedLoaded = count(feed.loaded);
+  const fromRows = read != null && read > 0 ? read : (feedLoaded != null && feedLoaded > 0 ? feedLoaded : null);
+  const fromPeople = count(b.commentsTotal);
   // 0 件は「まだ読めていない」ことが多い(ページの下のコメント欄が描かれる前)。公式が 0 件と分かっているときだけ 0 と出す
   const officialComments = count(f.commentTotal);
+  // 行の数が無い古いカードは投稿者の合計。それが公式の見出しと同じときは、公式を記録として出さない。
+  const peopleCount = fromRows == null && officialComments != null && fromPeople === officialComments ? null : fromPeople;
+  const recordedRaw = fromRows != null ? fromRows : peopleCount;
   const recorded = recordedRaw != null && (recordedRaw > 0 || officialComments === 0) ? recordedRaw : null;
   const views = count(card.viewCount);
   /** @type {{ key: string, label: string, value: number | string | null, unit?: string }[]} */

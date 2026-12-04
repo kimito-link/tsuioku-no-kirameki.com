@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
-import { parseYtCommentNextPage, ytFirstCommentTokenFromInitialData } from './ytCommentNextPage.js';
+import { parseYtCommentNextPage, ytFirstCommentTokenFromInitialData, ytFirstCommentContinuationFromInitialData, isYtCommentResponseUrl } from './ytCommentNextPage.js';
 import { createYtCommentFeedStore, ytAuthorsFromCommentRows, mergeYtFeedAndDomComments, orderYtCommentThreads, YT_COMMENT_FEED_MSG } from './ytCommentFeedStore.js';
 import { createYtCommentFeedPage } from './ytCommentFeedPage.js';
 import { YT_NEXT_FIRST, YT_NEXT_APPEND, YT_NEXT_RELATED, YT_NEXT_LAST, YT_INITIAL_DATA_WITH_COMMENTS } from './fixtures/ytNextComments2026-11-30.js';
@@ -49,6 +50,18 @@ describe('parseYtCommentNextPage(2026-11-30 実測の形)', () => {
     const p = parseYtCommentNextPage(YT_NEXT_RELATED, { nowMs: NOW });
     expect(p.isComments).toBe(false);
     expect(p.nextToken).toBe('');
+  });
+
+  it('v0.1.2359 ショート: パネルの targetId でもコメントとして読む(失敗にして 0 件で止めない)', () => {
+    const page = structuredClone(YT_NEXT_FIRST);
+    for (const ep of page.onResponseReceivedEndpoints) {
+      const cmd = ep.reloadContinuationItemsCommand || ep.appendContinuationItemsAction;
+      if (cmd) cmd.targetId = 'shorts-engagement-panel-comments-section';
+    }
+    const p = parseYtCommentNextPage(page, { nowMs: NOW });
+    expect(p.isComments).toBe(true);
+    expect(p.comments.length).toBeGreaterThan(0);
+    expect(p.nextToken).toBe('TOKEN-PAGE-2');
   });
 
   it('最後のページは続きのトークンが空', () => {
@@ -206,6 +219,112 @@ describe('createYtCommentFeedPage(ページの世界・続きを読む)', () => 
     expect(JSON.parse(calls[0].init.body).continuation).toBe('FIRST-COMMENT-TOKEN');
   });
 
+  it('v0.1.2354 ショート: 最初の続きが /browse なら /browse で取りに行き、2 ページ目以降も同じ先へ', async () => {
+    const shorts = {
+      engagementPanels: [{ engagementPanelSectionListRenderer: { content: { sectionListRenderer: { contents: [{ itemSectionRenderer: {
+        sectionIdentifier: 'comment-item-section',
+        contents: [{ continuationItemRenderer: { continuationEndpoint: {
+          commandMetadata: { webCommandMetadata: { sendPost: true, apiUrl: '/youtubei/v1/browse' } },
+          continuationCommand: { token: 'SHORTS-FIRST-TOKEN', request: 'CONTINUATION_REQUEST_TYPE_BROWSE' },
+        } } }],
+      } }] } } } }],
+    };
+    const { feed, calls, flush } = rig([YT_NEXT_FIRST, YT_NEXT_APPEND], { getInitialData: () => shorts });
+    feed.onSignal(`more:${VID}`);
+    await flush();
+    expect(calls[0].url).toBe('/youtubei/v1/browse?prettyPrint=false');
+    expect(JSON.parse(calls[0].init.body).continuation).toBe('SHORTS-FIRST-TOKEN');
+    feed.onSignal(`more:${VID}`);
+    await flush();
+    expect(calls[1].url).toBe('/youtubei/v1/browse?prettyPrint=false');
+    // 別の動画へ移ったら、通常の /next に戻る
+    feed.onNavigate();
+    expect(ytFirstCommentContinuationFromInitialData(YT_INITIAL_DATA_WITH_COMMENTS)).toEqual({ token: 'FIRST-COMMENT-TOKEN', api: 'next' });
+    expect(ytFirstCommentContinuationFromInitialData(shorts)).toEqual({ token: 'SHORTS-FIRST-TOKEN', api: 'browse' });
+  });
+
+  it('v0.1.2359 ショート: /next と /browse の両方があるときは、ページ送りのある /next を使う', async () => {
+    const both = {
+      engagementPanels: [{ engagementPanelSectionListRenderer: { content: { sectionListRenderer: { contents: [
+        { itemSectionRenderer: {
+          sectionIdentifier: 'comment-item-section',
+          targetId: 'shorts-engagement-panel-comments-section',
+          contents: [{ continuationItemRenderer: { continuationEndpoint: {
+            commandMetadata: { webCommandMetadata: { apiUrl: '/youtubei/v1/browse' } },
+            continuationCommand: { token: 'SHORTS-BROWSE-TOKEN' },
+          } } }],
+        } },
+        { itemSectionRenderer: {
+          sectionIdentifier: 'comment-item-section',
+          targetId: 'comments-section',
+          contents: [{ continuationItemRenderer: { continuationEndpoint: {
+            commandMetadata: { webCommandMetadata: { apiUrl: '/youtubei/v1/next' } },
+            continuationCommand: { token: 'SHORTS-NEXT-TOKEN' },
+          } } }],
+        } },
+      ] } } } }],
+    };
+    const { feed, calls, flush } = rig([YT_NEXT_APPEND], { getInitialData: () => both });
+    feed.onSignal(`more:${VID}`);
+    await flush();
+    expect(calls[0].url).toBe('/youtubei/v1/next?prettyPrint=false');
+    expect(JSON.parse(calls[0].init.body).continuation).toBe('SHORTS-NEXT-TOKEN');
+    expect(feed.snapshot().error).toBe('');
+    expect(feed.snapshot().loaded).toBeGreaterThan(0);
+  });
+
+  it('v0.1.2359 ショート: パネル応答を自分で読んでも失敗にしない', async () => {
+    const page = structuredClone(YT_NEXT_FIRST);
+    for (const ep of page.onResponseReceivedEndpoints) {
+      const cmd = ep.reloadContinuationItemsCommand || ep.appendContinuationItemsAction;
+      if (cmd) cmd.targetId = 'shorts-engagement-panel-comments-section';
+    }
+    const panelOnly = {
+      engagementPanels: [{ engagementPanelSectionListRenderer: { content: { sectionListRenderer: { contents: [{ itemSectionRenderer: {
+        sectionIdentifier: 'comment-item-section',
+        targetId: 'shorts-engagement-panel-comments-section',
+        contents: [{ continuationItemRenderer: { continuationEndpoint: {
+          commandMetadata: { webCommandMetadata: { apiUrl: '/youtubei/v1/browse' } },
+          continuationCommand: { token: 'SHORTS-PANEL-TOKEN' },
+        } } }],
+      } }] } } } }],
+    };
+    const { feed, calls, posts, flush } = rig([page], { getInitialData: () => panelOnly });
+    feed.onSignal(`more:${VID}`);
+    await flush();
+    expect(calls[0].url).toBe('/youtubei/v1/browse?prettyPrint=false');
+    expect(feed.snapshot().error).toBe('');
+    expect(feed.snapshot().loaded).toBeGreaterThan(0);
+    expect(posts.at(-1).state.error).toBe('');
+    expect(posts.at(-1).comments.length).toBeGreaterThan(0);
+  });
+
+  it('v0.1.2354: 最初の続きが見つからない(別のショートの応答しか無い)ときは送らず「これ以上ありません」', async () => {
+    const { feed, calls, posts, flush } = rig([], { getInitialData: () => null });
+    feed.onSignal(`more:${VID}`);
+    await flush();
+    expect(calls).toHaveLength(0);
+    expect(posts.at(-1).state.done).toBe(true);
+  });
+
+  it('v0.1.2359: 横読みが 20 件だけで続きトークンを落としても、more は ytInitialData の続きを使う', async () => {
+    const first = JSON.parse(JSON.stringify(YT_NEXT_FIRST));
+    const dropTok = (/** @type {any} */ node) => {
+      if (!node || typeof node !== 'object') return;
+      if (node.continuationItemRenderer) delete node.continuationItemRenderer;
+      for (const v of Object.values(node)) dropTok(v);
+    };
+    dropTok(first);
+    const { feed, calls, flush } = rig([YT_NEXT_APPEND]);
+    feed.onNextResponse(first);
+    expect(feed.snapshot().loaded).toBeGreaterThan(0);
+    expect(feed.snapshot().token).toBe('');
+    feed.onSignal(`more:${VID}`);
+    await flush();
+    expect(calls).toHaveLength(1);
+    expect(JSON.parse(calls[0].init.body).continuation).toBe('FIRST-COMMENT-TOKEN');
+  });
+
   it('all: 2 秒あけて続け、上の階が尽きたら返信を1件ずつ読む', async () => {
     const replyPage = JSON.parse(JSON.stringify(YT_NEXT_LAST));
     replyPage.onResponseReceivedEndpoints[0].appendContinuationItemsAction.targetId = 'comment-replies-item-UgyMols1Mm0W4gQjL594AaABAg';
@@ -327,5 +446,73 @@ describe('v0.1.2308: 実測の形の返信トークンを読む', () => {
     timers.at(-1).fn();
     await flush();
     expect(JSON.parse(calls.at(-1).init.body).continuation).toBe(failed);
+  });
+});
+
+describe('v0.1.2359 ショートの画面読みは 200 件で切らない', () => {
+  it('横の欄と書き出しは、画面に既にある分を続きと同じ上限まで読む', () => {
+    const chat = readFileSync(new URL('../../../extension-youtube/src/content-chat-entry.js', import.meta.url), 'utf8');
+    const boot = readFileSync(new URL('../../../src/extension/yt-page-boot.js', import.meta.url), 'utf8');
+    expect(chat).toContain('ytVideoCommentsFromDom(document, { videoId, nowMs, limit: room, start: hold.cNext, budget: YT_DOM_SCAN_CHUNK, progress })');
+    expect(chat).toContain('ytVideoCommentAuthorsFromDom(document, { videoId, nowMs, limit: YT_COMMENT_FEED_MAX, start: hold.aNext, budget: YT_DOM_SCAN_CHUNK, progress, into: hold.authorMap })');
+    expect(chat).toContain('yieldToMainThread');
+    expect(chat).not.toContain('${commentFeed.version()}');
+    expect(boot).toContain('budget: YT_DOM_SCAN_CHUNK');
+    expect(boot).toContain('yieldToMainThread');
+  });
+});
+
+describe('v0.1.2359(レビュー⑤) YouTube 本体の通信の横読み: ショートは /browse も拾う', () => {
+  it('通常動画は /next だけ。ショートのページでは /browse も見る。ほかのページの /browse は見ない', () => {
+    expect(isYtCommentResponseUrl('https://www.youtube.com/youtubei/v1/next?prettyPrint=false', '/watch')).toBe(true);
+    expect(isYtCommentResponseUrl('/youtubei/v1/browse?prettyPrint=false', '/shorts/abcDEF12345')).toBe(true);
+    expect(isYtCommentResponseUrl('/youtubei/v1/next', '/shorts/abcDEF12345')).toBe(true);
+    expect(isYtCommentResponseUrl('/youtubei/v1/browse?prettyPrint=false', '/watch')).toBe(false);
+    expect(isYtCommentResponseUrl('/youtubei/v1/browse', '/')).toBe(false);
+    expect(isYtCommentResponseUrl('/youtubei/v1/player', '/shorts/x')).toBe(false);
+    expect(isYtCommentResponseUrl('', '/shorts/x')).toBe(false);
+  });
+
+  it('ページの世界の fetch/XHR フックは、この判定に今のパスを渡している', () => {
+    const src = readFileSync(new URL('./ytPageViewerReader.js', import.meta.url), 'utf8');
+    expect(src).toContain('const isNextUrl = (url) => isYtCommentResponseUrl(url, location.pathname);');
+    expect(src).not.toContain("const isNextUrl = (url) => url.includes('/youtubei/v1/next');");
+    expect(src).toContain("commentFeed.onNextResponse(data, url.includes('/youtubei/v1/browse') ? 'browse' : 'next')");
+  });
+});
+
+describe('v0.1.2364 ショートの続きは、拾ったトークンの送り先へ出す', () => {
+  /** @param {any} page @param {string} token @param {string} apiUrl */
+  function withCont(page, token, apiUrl) {
+    const copy = JSON.parse(JSON.stringify(page));
+    const items = copy.onResponseReceivedEndpoints[1].reloadContinuationItemsCommand.continuationItems;
+    const item = items[items.length - 1].continuationItemRenderer;
+    item.continuationEndpoint.continuationCommand.token = token;
+    item.continuationEndpoint.commandMetadata = { webCommandMetadata: { apiUrl } };
+    return copy;
+  }
+
+  it('応答の apiUrl が /browse なら、続きは /browse へそのトークンを送る', async () => {
+    const page = withCont(YT_NEXT_FIRST, 'BROWSE-TOKEN-0123456789', '/youtubei/v1/browse');
+    const parsed = parseYtCommentNextPage(page, { nowMs: NOW });
+    expect(parsed.nextApi).toBe('browse');
+    expect(parsed.nextToken).toBe('BROWSE-TOKEN-0123456789');
+    const { feed, calls, flush } = rig([YT_NEXT_LAST]);
+    feed.onNextResponse(page, 'browse');
+    expect(feed.snapshot()).toMatchObject({ api: 'browse', token: 'BROWSE-TOKEN-0123456789' });
+    feed.onSignal(`more:${VID}`);
+    await flush();
+    expect(calls[0].url).toBe('/youtubei/v1/browse?prettyPrint=false');
+    expect(JSON.parse(calls[0].init.body).continuation).toBe('BROWSE-TOKEN-0123456789');
+  });
+
+  it('トークンに apiUrl が無くても、横読みした /browse 応答なら /browse へ送る', async () => {
+    const { feed, calls, flush } = rig([YT_NEXT_LAST]);
+    feed.onNextResponse(YT_NEXT_FIRST, 'browse');
+    expect(feed.snapshot().api).toBe('browse');
+    feed.onSignal(`more:${VID}`);
+    await flush();
+    expect(calls[0].url).toBe('/youtubei/v1/browse?prettyPrint=false');
+    expect(JSON.parse(calls[0].init.body).continuation).toBe('TOKEN-PAGE-2');
   });
 });

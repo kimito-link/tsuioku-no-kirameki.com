@@ -47,4 +47,28 @@ describe('v0.1.2319 横の欄の「記録」= 読み込んだコメントの件�
     expect(videoTopStatsModel({ behavior: { commentsTotal: 7 }, facts: {} })?.recorded).toBe(7);
     expect(videoTopStatsModel({ readComments: 0, behavior: { commentsTotal: 0 }, facts: { commentTotal: 5 } })?.recorded).toBeNull();
   });
+
+  it('公式のコメント数は記録にしない。読み込んだ件数があればそちらを出す', () => {
+    expect(videoTopStatsModel({
+      readComments: 0,
+      behavior: { commentsTotal: 176463 },
+      facts: { commentTotal: 176463 },
+    })?.recorded).toBeNull();
+    expect(videoTopStatsModel({
+      readComments: 0,
+      behavior: { commentsTotal: 176463 },
+      facts: { commentTotal: 176463 },
+      commentFeed: { loaded: 660, total: 176463 },
+    })?.recorded).toBe(660);
+    expect(videoTopStatsModel({
+      readComments: 660,
+      behavior: { commentsTotal: 80 },
+      facts: { commentTotal: 176463 },
+      commentFeed: { loaded: 660, total: 176463 },
+    })?.recorded).toBe(660);
+    expect(videoTopStatsModel({
+      readComments: 660,
+      facts: { commentTotal: 176463 },
+    })?.officialComments).toBe(176463);
+  });
 });

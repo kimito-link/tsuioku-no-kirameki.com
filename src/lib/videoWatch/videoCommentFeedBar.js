@@ -169,7 +169,7 @@ export function videoCommentFeedBarHtml(state, opts = {}) {
     : '';
   if (!bar && !textHtml && !statusHtml && !actions && !unreadHtml) return '';
   const inner = bar + textHtml + statusHtml + actions + unreadHtml;
-  return opts.wrap === false ? inner : `<div class="nlsb-feed-progress" role="group" aria-label="コメントの読み込み">${inner}</div>`;
+  return opts.wrap === false ? inner : `<div class="nlsb-feed-progress" role="group" aria-label="コメントの読み込み"${line?.busy === true ? ' aria-busy="true"' : ''}>${inner}</div>`;
 }
 
 /** 横の欄(明るい地)と会場(暗い地)で、既存の会場ボタン色を再利用する */
