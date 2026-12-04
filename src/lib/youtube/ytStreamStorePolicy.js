@@ -41,6 +41,8 @@ export function buildYtCommentPrimaryKey(videoId, commentId) {
  *   concurrentViewers?: number | null,
  *   slotViewCount?: number | null,
  *   slotCommentCount?: number | null,
+ *   slotHypeCount?: number | null,
+ *   relatedLiveCount?: number | null,
  *   slotLikeCount?: number | null,
  *   viewersRead?: boolean,
  *   sourceUrl?: string,
@@ -211,6 +213,18 @@ export function mergeYtStreamSummary(existing, patch, nowMs = Date.now()) {
     if (patch?.isLive !== true && patchKind !== 'live') contentKind = officialVideo || patch?.isLiveContent === true ? (patch?.isLiveContent === true ? 'live_replay' : 'video') : 'video';
   }
 
+  const slotHypeCount =
+    typeof patch?.slotHypeCount === 'number' && Number.isFinite(patch.slotHypeCount) && patch.slotHypeCount >= 0
+      ? Math.floor(patch.slotHypeCount)
+      : typeof prev.slotHypeCount === 'number' && Number.isFinite(prev.slotHypeCount) && prev.slotHypeCount >= 0
+        ? Math.floor(prev.slotHypeCount)
+        : undefined;
+  const relatedLiveCount =
+    typeof patch?.relatedLiveCount === 'number' && Number.isFinite(patch.relatedLiveCount) && patch.relatedLiveCount >= 0
+      ? (Math.floor(patch.relatedLiveCount) > 0 ? Math.floor(patch.relatedLiveCount) : undefined)
+      : typeof prev.relatedLiveCount === 'number' && Number.isFinite(prev.relatedLiveCount) && prev.relatedLiveCount > 0
+        ? Math.floor(prev.relatedLiveCount)
+        : undefined;
   const slotLikeCount =
     typeof patch?.slotLikeCount === 'number' && Number.isFinite(patch.slotLikeCount) && patch.slotLikeCount >= 0
       ? Math.floor(patch.slotLikeCount)
@@ -232,6 +246,8 @@ export function mergeYtStreamSummary(existing, patch, nowMs = Date.now()) {
     peakConcurrentViewers,
     ...(slotViewCount != null ? { slotViewCount } : {}),
     ...(slotCommentCount != null ? { slotCommentCount } : {}),
+    ...(slotHypeCount != null ? { slotHypeCount } : {}),
+    ...(relatedLiveCount != null ? { relatedLiveCount } : {}),
     ...(slotLikeCount != null ? { slotLikeCount } : {}),
     ...(platformStats ? { platformStats } : {}),
     chatFilterLabel,

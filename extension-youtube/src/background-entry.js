@@ -1600,6 +1600,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           slotCommentCount: typeof payload.slotCommentCount === 'number' ? payload.slotCommentCount : undefined,
           slotLikeCount: typeof payload.slotLikeCount === 'number' ? payload.slotLikeCount : undefined,
           slotHypeCount: typeof payload.slotHypeCount === 'number' ? payload.slotHypeCount : undefined,
+          relatedLiveCount: typeof payload.relatedLiveCount === 'number' ? payload.relatedLiveCount : undefined,
           isLive: payload.isLive === true ? true : payload.isLive === false ? false : undefined,
           isLiveContent: payload.isLiveContent === true ? true : payload.isLiveContent === false ? false : undefined,
           // そのサービス特有の公式の数字(イベント順位など)。付いていないときは前のまま(src/lib/platform/platformStats.js)

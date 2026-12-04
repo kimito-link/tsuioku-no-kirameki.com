@@ -1170,6 +1170,20 @@ export function panelExtraChips(platformId, facts) {
       });
     }
   }
+  // v0.1.2367: YouTube 右の関連動画欄でライブ中（N人が視聴中）の件数。取れない・0件のときは出さない
+  if (id === 'youtube') {
+    const relLive = num(facts?.relatedLiveCount);
+    if (relLive != null && relLive > 0) {
+      chips.push({
+        key: 'relatedLive',
+        label: '関連でライブ中',
+        text: formatInt(relLive),
+        unit: '件',
+        placeholder: false,
+        title: '右の関連動画欄でいまライブ配信中の本数です（ページに出ている分だけ）。',
+      });
+    }
+  }
   return chips;
 }
 
@@ -1424,6 +1438,18 @@ export function videoVenueItems(facts) {
       isPlaceholder: false,
       face: '',
       title: `ページに出ている公式の${noun}数です（このPCの記録ではありません）。`,
+    });
+  }
+  const relLiveN = num(facts?.relatedLiveCount);
+  if (relLiveN != null && relLiveN > 0) {
+    items.push({
+      key: 'relatedLive',
+      label: '関連でライブ中',
+      text: formatInt(relLiveN),
+      unit: '件',
+      isPlaceholder: false,
+      face: '',
+      title: '右の関連動画欄でいまライブ配信中の本数です（ページに出ている分だけ）。',
     });
   }
   return items;

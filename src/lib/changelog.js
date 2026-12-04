@@ -22,6 +22,17 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2374',
+    date: '2026-12-04',
+    summary: 'YouTube のハイプと関連欄のライブ件数を出せるようにしました',
+    platforms: Object.freeze(['youtube']),
+    items: Object.freeze([
+      'YouTube の通常動画でハイプポイントが出ているとき、横の欄・会場・マーケ分析レポートの「ハイプ」に自動で反映されるようにしました。',
+      'YouTube の関連欄でライブ配信中の動画があるとき、横の欄と会場の統計チップに「関連でライブ中 N件」、マーケ分析レポートの関連欄にも1行で出るようにしました。',
+      '新しい監視やタイマーは増やさず、値が取れないときは表示しないようにしています。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2373',
     date: '2026-12-04',
     summary: '公式の数字を横の欄・会場・レポートの既存チップにそろえました',
@@ -206,15 +217,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     platforms: Object.freeze(['all']),
     items: Object.freeze([
       'ライブ会場の吹き出しで、ニコ生のアイテム贈呈、YouTube のメンバーシップ加入・ギフト、Twitch の Bits・サブスク・ギフトサブ、Kick の KICKs・サブスク自動文に感情の色が付かないようにしました。',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2347',
-    date: '2026-12-03',
-    summary: '内部テストを強化しました',
-    platforms: Object.freeze(['all']),
-    items: Object.freeze([
-      '境界値や空の値、不正な入力、大きな値を使った自動テストを追加しました。',
     ]),
   })
 ]);
