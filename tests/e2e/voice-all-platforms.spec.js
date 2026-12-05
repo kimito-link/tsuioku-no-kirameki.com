@@ -139,6 +139,13 @@ test('ニコ生: 会場(venue.html)が新しいコメントを読み上げる', 
   await expect.poll(async () => (await engineOf(page, NEEDLE)) !== 'none', { timeout: 30_000, message: `ニコ生: 「${NEEDLE}」が読み上げに来ない` }).toBe(true);
   console.log('[voice-all] niconico engine=', await engineOf(page, NEEDLE));
 
+  // 2026-12-05: ニコ生の会場もギフトのお知らせを声で読む(コメビュと同じ)。開く前の古いギフトは読まない。
+  const gift = (/** @type {string} */ itemName, /** @type {number} */ at) => ({ userId: '10000001', nickname: 'なまえ1', itemId: '', itemName, point: 30, message: '', contributionRank: null, capturedAt: at });
+  await sw.evaluate(async ({ lv, evs }) => { await chrome.storage.local.set({ [`nls_gift_events_${lv}`]: evs }); }, { lv: LV, evs: [gift('ふるいハート', Date.now() - 120_000), gift('しんせんハート', Date.now())] });
+  await expect.poll(() => voicevoxGot('しんせんハート'), { timeout: 30_000, message: 'ニコ生: 会場でギフトが読まれない' }).toBe(true);
+  expect(audioQueries.find((t) => t.includes('しんせんハート'))).toContain('ギフト');
+  expect(voicevoxGot('ふるいハート')).toBe(false);
+
   // 対照: 会場を閉じたあとのテールは誰も読まない
   await page.close();
   await sw.evaluate(async ({ lv, rows }) => { await chrome.storage.local.set({ [`nls_ctail_${lv}`]: rows }); }, { lv: LV, rows: [...rows, mk(9, '会場なしniconico')] });
