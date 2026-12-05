@@ -14,7 +14,6 @@ function fakeSynth() {
     cancel() {}
   };
 }
-class FakeAudio { constructor() { this.loop = false; } play() { return Promise.resolve(); } pause() {} }
 const row = (no, text, userId = 'u' + no) => ({ no: String(no), text, userId, kind: 'comment', at: Date.now() });
 
 describe('デモの読み上げ(この端末の声)', () => {
