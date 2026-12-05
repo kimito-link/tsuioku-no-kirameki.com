@@ -21,7 +21,7 @@ describe('ライブ横欄の場の空気の配線', () => {
     const publish = popup.split('function publishLaneMirror(input)')[1] || '';
     const publishHead = publish.slice(0, 600);
     expect(publishHead).toContain('paintLiveStatCardsAtmosphere(document, atmSnap ? { atmosphere: atmSnap } : (input && input.buckets))');
-    expect(publishHead).toContain('if (INLINE_SIDE_PANEL) {'); // v0.1.2318: ポップアップには出さない
+    expect(publishHead).not.toContain('if (INLINE_SIDE_PANEL) {'); // ニコ生の POP にも出す(画面で分けない)
     expect(publishHead.indexOf('paintLiveStatCardsAtmosphere')).toBeLessThan(publishHead.indexOf('_laneMirrorPacer.gate'));
     const passive = popup.split('async function applyLaneMirrorForPassive()')[1] || '';
     expect(passive.slice(0, 2500)).toContain('paintLiveStatCardsAtmosphere(document, snap)');
