@@ -4,6 +4,8 @@ import { resolve, dirname, relative, isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { decideBrowserBusy, listBrowserProcesses, readProfileHasExtension, recordBusyStop } from './browser-guard.mjs';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -91,30 +93,44 @@ function defaultDestination() {
   return process.env.NL_EXT_DEST || 'C:/nicolive-ext';
 }
 
-/** 判定不能も停止する。ブラウザに接続せず、プロセスとプロファイルの設定ファイルだけを調べる。 */
-export function browserIsRunning(destination = defaultDestination()) {
-  if (process.platform === 'win32') {
-    const command = "$ErrorActionPreference='Stop'; $names=@('" + BROWSER_EXE.join("','") + "'); @(Get-CimInstance Win32_Process -ErrorAction Stop | Where-Object { $_.Name -in $names } | Select-Object Name,CommandLine) | ConvertTo-Json -Compress";
-    const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', command], { encoding: 'utf8', windowsHide: true, maxBuffer: 64 * 1024 * 1024 });
-    if (r.status !== 0) throw new Error('ブラウザの終了を確認できません。配布しません。');
-    const out = r.stdout?.trim() || '';
-    let procs;
-    try { procs = out ? JSON.parse(out) : []; } catch { throw new Error('ブラウザの終了を確認できません。配布しません。'); }
-    if (!Array.isArray(procs)) procs = [procs];
-    return blockingBrowsers(procs, { destination, localAppData: process.env.LOCALAPPDATA }).length > 0;
-  }
-  const names = ['chrome', 'chromium', 'msedge', 'brave', 'vivaldi', 'opera', 'headless_shell'];
-  const r = spawnSync('ps', ['-A', '-o', 'comm='], { encoding: 'utf8' });
-  if (r.status !== 0) throw new Error('ブラウザの終了を確認できません。配布しません。');
-  return r.stdout.split('\n').some((line) => names.some((name) => line.trim().toLowerCase().includes(name)));
+/**
+ * 判定不能も停止する。ブラウザに接続せず、プロセスとプロファイルの設定ファイルだけを調べる。
+ * 判定の本体は browser-guard.mjs(web-ios-android の正本の意図的な複製・Issue #867 / web-ios-android#344)。
+ * 止めるのは配布先を読み込んでいるプロファイルのブラウザだけ。一時フォルダ・AI の作業フォルダ(ai-scratch)・puppeteer/Playwright・
+ * 拡張の入っていないブラウザ(Brave など)は数えない。常駐だけの普段の Chrome はまだ止める側。
+ * 戻り値は { busy, blocking, ignored }(assertBrowserClosed は busy を見る)。一覧が取れなければ例外=止める。
+ */
+export function browserIsRunning(destination = defaultDestination(), { list = listBrowserProcesses, hasExtension = readProfileHasExtension, env = process.env } = {}) {
+  const decision = decideBrowserBusy(list(), {
+    extensionDir: destination,
+    localAppData: env.LOCALAPPDATA || '',
+    tempDirs: [tmpdir(), env.TEMP, env.TMP].filter(Boolean),
+    profileHasExtension: (dir) => hasExtension(dir, destination),
+  });
+  for (const b of decision.blocking) console.error(`止める: ${b.name}(${b.pid ?? '?'}) ${b.reason}`);
+  return decision;
 }
 
 export function assertBrowserClosed(check = browserIsRunning) {
-  if (check()) {
-    const e = new Error('ブラウザ使用中: 視聴・記録中の版混在を防ぐため配布を保留します。Chrome等を完全終了してから再試行してください。');
+  const result = check();
+  // check は真偽値か { busy, blocking } を返す(browserIsRunning は後者)。
+  const busy = result && typeof result === 'object' ? Boolean(result.busy) : Boolean(result);
+  if (busy) {
+    const e = new Error('ブラウザ使用中: 視聴・記録中の版混在を防ぐため配布を保留します。配布先の拡張を読み込んでいる Chrome 等を完全終了してから再試行してください。');
     e.code = 'BROWSER_BUSY';
+    e.blocking = result && typeof result === 'object' && Array.isArray(result.blocking) ? result.blocking : [];
     throw e;
   }
+}
+
+/** copy:ext が「ブラウザ使用中」で止まった回数の記録先(gitignore 済み・Issue #867 の週次集計に使う)。 */
+export const BUSY_STOP_STATE = join(repoRoot, '.agent', 'copy-ext-stops.json');
+
+/** BROWSER_BUSY で止まった1回を記録する。記録の失敗で本来のエラーを隠さない。 */
+export function recordCopyExtBusyStop(error, { stateFile = BUSY_STOP_STATE, now = () => new Date(), record = recordBusyStop } = {}) {
+  if (error?.code !== 'BROWSER_BUSY') return null;
+  try { return record(stateFile, { at: now().toISOString(), blocking: error.blocking || [] }); }
+  catch (e) { console.warn(`止まった回数を記録できません: ${e?.message || e}`); return null; }
 }
 
 function inside(parent, child) {
@@ -251,11 +267,15 @@ export function checkSourceFresh(root = repoRoot) {
 }
 
 async function main() {
-  assertBrowserClosed();
-  if (process.argv.includes('--check-idle')) return;
+  const checkOnly = process.argv.includes('--check-idle');
+  try { assertBrowserClosed(); }
+  catch (e) { if (!checkOnly) recordCopyExtBusyStop(e); throw e; }
+  if (checkOnly) return;
   checkSourceFresh();
   const destination = defaultDestination();
-  const result = copyExtension({ source: join(repoRoot, 'extension'), destination });
+  let result;
+  try { result = copyExtension({ source: join(repoRoot, 'extension'), destination }); }
+  catch (e) { recordCopyExtBusyStop(e); throw e; }
   console.log(JSON.stringify({ ...result, destination: resolve(destination), runtime: '未確認(次回Chrome起動時に読み込み)' }));
 }
 
