@@ -14,6 +14,7 @@
 //   MEASURE_TRACE     1 なら描画スレッドの内訳(スタイル・配置・塗り・JS)も取る
 //   MEASURE_PROFILE   1 なら CPU プロファイル(関数ごとの自分時間)も取る(関数の比較は CPU_THROTTLE=1 で)
 //   MEASURE_OUT       結果 JSON の置き場(既定 .artifacts/comeview-load-<target>.json)
+//   MEASURE_EXTRA_CSS 試しに足す CSS(見た目を変えない直しの候補を、拡張を書き換えずに比べる)
 // 読み上げ: 偽の VOICEVOX をこのスクリプトが立てる(本物の 50021 には触らない)。拡張は一時フォルダへ写し、
 //   接続先のポートだけ書き換える。声は無音の短い WAV。読み上げは ?voice=1 で ON にして開く。
 // 出るもの: 長い仕事(50ms 超)の数・合計・最長(1分ごとも)、rAF の途切れ、ヒープ・DOM ノード・listener 数の推移、
@@ -295,6 +296,15 @@ try {
 
   // 2) コメビュを開く(遅い PC の条件で・読み上げ ON)
   const page = await context.newPage();
+  if (process.env.MEASURE_EXTRA_CSS) {
+    await page.addInitScript((css) => {
+      document.addEventListener('DOMContentLoaded', () => {
+        const st = document.createElement('style');
+        st.textContent = css;
+        document.head.appendChild(st);
+      });
+    }, process.env.MEASURE_EXTRA_CSS);
+  }
   await page.addInitScript(() => {
     const w = /** @type {any} */ (window);
     w.__lt = [];
@@ -374,6 +384,10 @@ try {
           shownLive: w.__shownLive.size,
           longTasks: w.__lt.length,
           count: document.getElementById('cvCount')?.textContent || '',
+          // 画面に付いている要素の数(Nodes との差=外れたのにまだ残っている要素)・動いている演出・画像
+          liveEls: document.getElementsByTagName('*').length,
+          anims: document.getAnimations().length,
+          imgs: document.images.length,
         };
       }), 20000, 'sample');
       samples.push({
