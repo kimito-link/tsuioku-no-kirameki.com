@@ -521,7 +521,8 @@ export function extractCommentTopics(source, opts = {}) {
   rows = applyPlaybackWindow(rows, vposOpt);
   const usedPlaybackWindow = rows !== beforeWindow;
 
-  const withTextAll = rows.filter((c) => str(c.text).trim());
+  // ギフト等の行(本文はギフトの名前・hammer など)は話題にしない(2026-12-05 TikTok 実ページ)
+  const withTextAll = rows.filter((c) => str(c.text).trim() && c.paid !== true);
   const start = withTextAll.length > maxTexts ? withTextAll.length - maxTexts : 0;
   const used = withTextAll.slice(start);
   const loaded = used.length;

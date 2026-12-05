@@ -59,12 +59,13 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.pending-changelog/** (9)
+- 📁 **.pending-changelog/** (10)
   - `README.md`
   - `allplat-vod-scroll.md`
   - `emotion-band-member-colors.md`
   - `marketing-emotion-colors.md`
   - `tc-vod-zero.md`
+  - `tiktok-live-check-1205.md`
   - `twitch-live-venue-initial.md`
   - `vod-scroll-hype-rank.md`
   - `voice-listen-per-person.md`

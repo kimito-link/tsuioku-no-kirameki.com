@@ -169,6 +169,17 @@ describe('resolveRecordBreakdownInStep(内訳を記録と同じ行・同じ重�
     expect(line).toBe('内訳: 通常 90 / フォロー通知 1 / システム 1 / 配信者 8');
   });
 
+  it('ニコ生以外のギフト等(kind superchat)は通常に入れず「ギフト等」に分ける(2026-12-05 TikTok 実ページ)', () => {
+    const st = createRecordBreakdownInStepState();
+    const rows = [
+      ...Array.from({ length: 4 }, (_, i) => ({ commentNo: String(i + 1), text: `c${i}`, ytKind: 'text' })),
+      ...Array.from({ length: 37 }, (_, i) => ({ commentNo: String(i + 5), text: `gift${i}`, ytKind: 'superchat' }))
+    ];
+    const b = resolveRecordBreakdownInStep(st, 'lv1', 41, { rows });
+    expect(b).toMatchObject({ total: 41, normal: 4, paid: 37 });
+    expect(formatCommentRecordBreakdownLine(/** @type {any} */ (b))).toBe('内訳: 通常 4 / ギフト等 37');
+  });
+
   it('一度も行を数えていない配信では、軽い見回りから内訳を作らない(最初の全件読み直しを待つ)', () => {
     const st = createRecordBreakdownInStepState();
     expect(resolveRecordBreakdownInStep(st, 'lv1', 300, undefined, { followRecord: true })).toBeUndefined();
