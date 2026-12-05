@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1503 件
+## ⚠️ 役割コメントが無いソース 18 / 1504 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -59,12 +59,13 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.pending-changelog/** (14)
+- 📁 **.pending-changelog/** (15)
   - `README.md`
   - `allplat-vod-scroll.md`
   - `emotion-band-member-colors.md`
   - `four-services-page-check.md`
   - `marketing-emotion-colors.md`
+  - `marketing-supporter-value.md`
   - `niconico-anon-number.md`
   - `panel-same-value-rewrites.md`
   - `tc-vod-zero.md`
@@ -1262,7 +1263,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3144)
+- 📁 **src/** (3148)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1641,7 +1642,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2788)
+  - 📁 **lib/** (2792)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3214,6 +3215,7 @@
     - `marketingGiftThrowLedger.test.js`
     - `marketingHtmlAdvisorAvatars.js` — マーケ分析HTML内のキャラアイコン（単体HTMLで表示するため data URI）。
     - `marketingOperatorDashboard.test.js`
+    - `marketingOperatorMissedRegulars.test.js`
     - `marketingOperatorReport.extra.test.js`
     - `marketingOperatorReport.js` — 運営者向けマーケHTMLの章立て（純関数）。
     - `marketingOperatorReport.test.js`
@@ -3984,6 +3986,9 @@
     - `supporterRowToPersonTile.integration.test.js`
     - `supporterRowToPersonTile.js` — 応援者ランキングの行(SupporterRow)を、本物の人物タイル(buildPersonTileEl)が要求する
     - `supporterRowToPersonTile.test.js`
+    - `supporterUpsell.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `supporterUpsell.test.js`
+    - `supporterUpsell.wiring.test.js`
     - `supportersGiftsSearch.dom.test.js`
     - `supportersGiftsSection.js` — マーケレポートの章「応援者とギフト(誰がどんなコメントをして・どんなギフトを出したか)」(2026-10-20)。
     - `supportersGiftsSection.test.js`
