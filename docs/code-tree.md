@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1506 件
+## ⚠️ 役割コメントが無いソース 18 / 1508 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -4504,14 +4504,14 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (111)
+- 📁 **tests/** (113)
   - 📁 **contract/** (5)
     - `contentEntryFunctionBudget.test.js`
     - `layer-dependency.test.js`
     - `popupEntryFunctionBudget.test.js`
     - `releaseWorkflow.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (103)
+  - 📁 **e2e/** (105)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -4570,6 +4570,7 @@
     - `nicoad-ad-ranking-display.spec.js`
     - `open-comment-asset-picker.spec.js`
     - `page-frame.spec.js`
+    - `paintedText.js` — 拡張の画面(横の欄など)に「描かれた姿」の文字を読む(e2e の共通部品・2026-12-05)。
     - `panel-metrics-cold-open.spec.js`
     - `panel-vanish-debounce.spec.js`
     - `popup-comment-compose.spec.js`
@@ -4588,6 +4589,7 @@
     - `popup-window-empty-history-real.spec.js`
     - `popup-window-empty-history-whitespace.spec.js`
     - `readStreamSummary.js` — 配信のまとめは配信ごとの小さい鍵(ytm:sum:v1:)に書く。
+    - `recordingDiag.js` — 配信サービスの記録の e2e で「記録が来ない」まま時間切れになったとき、原因の手がかりを失敗の文に足す計器(2026-12-05)。
     - `refresh-storage-hang-resilient.spec.js`
     - `save-ctx-invalidated-recovery.spec.js`
     - `showroom-recording.spec.js`
