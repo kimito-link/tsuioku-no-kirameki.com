@@ -53,10 +53,15 @@ function fakeStripe(state) {
       status: 'complete',
       payment_status: 'paid',
       subscription: state.sub,
-      customer_details: { email: 'fan@example.com' }
+      customer_details: { email: state.email || 'fan@example.com' }
     })),
     getSubscription: vi.fn(async () => state.sub),
     getEvent: vi.fn(async (id) => (state.events || {})[id] || null),
+    getPaymentMethod: vi.fn(async (id) => {
+      const pm = (state.pms || {})[id];
+      if (!pm) throw new Error('stripe_404');
+      return pm;
+    }),
     getCoupon: vi.fn(async (id) => {
       const c = (state.coupons || {})[id];
       if (!c) throw new Error('stripe_404');
@@ -665,5 +670,111 @@ describe('billingApi: 紹介料', () => {
     log.mockRestore();
     expect(res.code).toBe(500);
     expect(JSON.stringify(res.body)).not.toContain('stripe_401');
+  });
+});
+
+describe('billingApi: ギフトパス(初月無料)は1人1回(2026-12-05)', () => {
+  const giftSub = (id, customer, pm, over = {}) => sub('active', {
+    id,
+    customer,
+    default_payment_method: pm,
+    items: { data: [{ price: { id: 'price_m' } }] },
+    metadata: { source: 'tsuioku', ref: 'RH-1', gift: 'first_month_free' },
+    ...over
+  });
+  const pms = { pm_cardA1: { card: { fingerprint: 'Fp1aBcDeFgHiJkLm' } }, pm_cardA2: { card: { fingerprint: 'Fp1aBcDeFgHiJkLm' } }, pm_cardB: { card: { fingerprint: 'Fp2zYxWvUtSrQpOn' } } };
+  async function giftSetup() {
+    const base = await setup();
+    base.state.pms = pms;
+    return base;
+  }
+  const paidInvoice = (subId, yen) => JSON.stringify({
+    id: `evt_paid_${subId}_${yen}`,
+    type: 'invoice.paid',
+    data: { object: { id: `in_${subId}_${yen}`, subscription: subId, amount_paid: yen } }
+  });
+
+  it('★1回目はそのままサポーター(手間ゼロ)・台帳にはカードとメールのハッシュだけ残る', async () => {
+    const { svc, state, up } = await giftSetup();
+    state.sub = giftSub('sub_g1', 'cus_g1', 'pm_cardA1');
+    const a = await svc.claim({ sessionId: 'cs_test_gift0001' });
+    expect(a.status).toBe(200);
+    expect(a.body.giftHold).toBeUndefined();
+    expect((await svc.license({ code: a.body.code, device: DEV1 })).body.active).toBe(true);
+    const keys = [...up.store.keys()].filter((k) => k.startsWith('billing:giftuse:'));
+    expect(keys.map((k) => k.split(':')[2]).sort()).toEqual(['card', 'email']);
+    expect(keys.some((k) => k.includes('Fp1aBcDeFgHiJkLm') || k.includes('fan@example.com'))).toBe(false);
+  });
+
+  it('★同じカードで解約→申し込み直し: コードは出すが、サポーターは最初の有料の支払いから(追加の請求はしない)', async () => {
+    const { svc, state, stripe } = await giftSetup();
+    state.sub = giftSub('sub_g1', 'cus_g1', 'pm_cardA1');
+    await svc.claim({ sessionId: 'cs_test_gift0001' });
+    state.sub = giftSub('sub_g2', 'cus_g2', 'pm_cardA2');
+    state.email = 'other@example.com';
+    const b = await svc.claim({ sessionId: 'cs_test_gift0002' });
+    expect(b.status).toBe(200);
+    expect(b.body.giftHold).toBe(true);
+    expect(b.body.startsAtMs).toBe(state.sub.current_period_end * 1000);
+    const held = await svc.license({ code: b.body.code, device: DEV1 });
+    expect(held.body).toMatchObject({ active: false, license: null, giftHold: true });
+    // 0円の請求(初月)では解けない
+    let raw = paidInvoice('sub_g2', 0);
+    expect((await svc.webhook({ rawBody: raw, signature: signed(raw) })).status).toBe(200);
+    expect((await svc.license({ code: b.body.code, device: DEV1 })).body.active).toBe(false);
+    // 最初の有料の支払いで使えるようになる
+    raw = paidInvoice('sub_g2', 980);
+    expect((await svc.webhook({ rawBody: raw, signature: signed(raw) })).status).toBe(200);
+    const ok = await svc.license({ code: b.body.code, device: DEV1 });
+    expect(ok.body.active).toBe(true);
+    expect(ok.body.giftHold).toBeUndefined();
+    // その後に契約の通知が来ても保留に戻らない
+    raw = JSON.stringify({ id: 'evt_sub_g2_upd', type: 'customer.subscription.updated', data: { object: { id: 'sub_g2' } } });
+    await svc.webhook({ rawBody: raw, signature: signed(raw) });
+    expect((await svc.license({ code: b.body.code, device: DEV1 })).body.active).toBe(true);
+    // ★勝手に請求を作らない
+    expect(Object.keys(stripe).filter((k) => /invoice|charge|payment_intent/i.test(k) && k !== 'getInvoice')).toEqual([]);
+  });
+
+  it('★カードを替えても同じメール(大文字・空白の違いも同じ)なら2回目', async () => {
+    const { svc, state } = await giftSetup();
+    state.sub = giftSub('sub_g1', 'cus_g1', 'pm_cardA1');
+    await svc.claim({ sessionId: 'cs_test_gift0001' });
+    state.sub = giftSub('sub_g3', 'cus_g3', 'pm_cardB');
+    state.email = '  FAN@Example.com ';
+    expect((await svc.claim({ sessionId: 'cs_test_gift0003' })).body.giftHold).toBe(true);
+  });
+
+  it('カードもメールも違う人は1回目として扱う・同じ人でもギフトなしの申し込みは止めない', async () => {
+    const { svc, state } = await giftSetup();
+    state.sub = giftSub('sub_g1', 'cus_g1', 'pm_cardA1');
+    await svc.claim({ sessionId: 'cs_test_gift0001' });
+    state.sub = giftSub('sub_g4', 'cus_g4', 'pm_cardB');
+    state.email = 'new@example.com';
+    expect((await svc.claim({ sessionId: 'cs_test_gift0004' })).body.giftHold).toBeUndefined();
+    state.sub = sub('active', { id: 'sub_g5', customer: 'cus_g5', default_payment_method: 'pm_cardA2', items: { data: [{ price: { id: 'price_m' } }] }, metadata: { source: 'tsuioku' } });
+    state.email = 'fan@example.com';
+    const plain = await svc.claim({ sessionId: 'cs_test_gift0005' });
+    expect(plain.body.giftHold).toBeUndefined();
+    expect((await svc.license({ code: plain.body.code, device: DEV1 })).body.active).toBe(true);
+  });
+
+  it('同じ契約の通知が何度来ても自分自身を「2回目」と数えない(webhook が先・claim が後でも)', async () => {
+    const { svc, state } = await giftSetup();
+    state.sub = giftSub('sub_g1', 'cus_g1', 'pm_cardA1');
+    const raw = JSON.stringify({ id: 'evt_g1_created', type: 'customer.subscription.created', data: { object: { id: 'sub_g1' } } });
+    await svc.webhook({ rawBody: raw, signature: signed(raw) });
+    const a = await svc.claim({ sessionId: 'cs_test_gift0001' });
+    expect(a.body.giftHold).toBeUndefined();
+    expect((await svc.license({ code: a.body.code, device: DEV1 })).body.active).toBe(true);
+  });
+
+  it('カードが読めないときは止めない側に倒す(正当な人を止めない)', async () => {
+    const { svc, state } = await giftSetup();
+    state.sub = giftSub('sub_g1', 'cus_g1', 'pm_cardA1');
+    await svc.claim({ sessionId: 'cs_test_gift0001' });
+    state.sub = giftSub('sub_g6', 'cus_g6', 'pm_missing');
+    state.email = 'someone@example.com';
+    expect((await svc.claim({ sessionId: 'cs_test_gift0006' })).body.giftHold).toBeUndefined();
   });
 });
