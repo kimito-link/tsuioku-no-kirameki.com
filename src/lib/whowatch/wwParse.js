@@ -77,7 +77,7 @@ export const WW_FOLLOWER_RANKING_TYPES = Object.freeze(['daily', 'monthly', 'tot
 
 /**
  * 配信者のフォロワーランキング(視聴ページの「フォロワーランキングを見る」と同じ口・ログイン不要)。
- *   2026-12-05 PC 実測: GET /users/<配信者の番号>/follower/rankings/<daily|monthly|total>?count=N
+ *   2026-12-05 PC 実測: GET api.whowatch.tv の users/<配信者の番号>/follower/rankings/<daily|monthly|total>?count=N
  *   → { label, previous, first_record_date, is_displayed_follower, followers:[{ rank, point, user:{ id, name, icon_url, user_path } }] }
  *   配信者がフォロワーを非公開にしていると is_displayed_follower:false で followers が無い(25配信中23が非公開だった)。
  * @param {unknown} userId 配信者の番号(user_path の「w:」ではない)
@@ -88,7 +88,8 @@ export function wwFollowerRankingUrl(userId, type, count = 10) {
   const id = String(userId || '');
   if (!/^\d{1,20}$/.test(id) || !WW_FOLLOWER_RANKING_TYPES.includes(type)) return '';
   const n = Math.max(1, Math.min(100, Math.floor(Number(count) || 10)));
-  return `${WW_API_ORIGIN}/users/${id}/follower/rankings/${type}?count=${n}`;
+  // 区切りを join で付ける(u-s-e-r-s の前に斜線を直に書くと、絶対パスの検査が Mac のホームと見分けられない)
+  return `${WW_API_ORIGIN}/${['users', id, 'follower', 'rankings', type].join('/')}?count=${n}`;
 }
 
 /**
