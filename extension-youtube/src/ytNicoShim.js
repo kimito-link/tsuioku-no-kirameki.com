@@ -199,6 +199,8 @@ const IS_MARKETING_PAGE = typeof location !== 'undefined' && /marketing-export\.
 const replayVideoIds = new Set();
 /** @type {Map<string, string>} videoId → lv */
 const lvByVideoId = new Map();
+/** 疑似 lv を新しく覚えた回数(画面に先に出た lv9… の文字を、分かってから直し直すため・2026-12-05) */
+let lvRegVersion = 0;
 
 /**
  * videoId から決まった疑似 lv(lv + 12桁)を作る。同じ videoId はいつも同じ lv。
@@ -213,6 +215,7 @@ export function pseudoLvForVideoId(videoId) {
   const lv = computePseudoLvForVideoId(id);
   lvByVideoId.set(id, lv);
   videoIdByLv.set(lv, id);
+  lvRegVersion += 1;
   return lv;
 }
 
@@ -3314,6 +3317,25 @@ function startDomFixerOn(target, isVenue) {
         /* no-op */
       }
     }, 2000);
+  }
+  // 2026-12-05: コメビュを ?lv=疑似lv で開いた別窓・OBS 窓は、記録のまとめを読む前に見出しへ lv9… を出すので、
+  //   あとで配信が分かっても「lv981429131583」のまま残っていた。lv を新しく覚えたときだけ、lv9… を含む文字を直し直す。
+  {
+    let lvFixedAt = lvRegVersion;
+    const refixLv = () => {
+      if (lvFixedAt === lvRegVersion) return;
+      lvFixedAt = lvRegVersion;
+      try {
+        const w = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
+        for (let n = w.nextNode(); n; n = w.nextNode()) {
+          if (/lv9\d{11}/.test(String(n.nodeValue || ''))) fixTextNode(/** @type {Text} */ (n));
+        }
+      } catch {
+        /* no-op */
+      }
+    };
+    setTimeout(refixLv, 300);
+    setInterval(() => { if (!document.hidden) refixLv(); }, 2000);
   }
   new MutationObserver((muts) => {
     if ((topFanRestRows.length || zeroPtGifts.length) && muts.some((m) => m.type === 'childList' && !(m.target instanceof Element && m.target.closest('#yt-topfan-rest, [data-yt-all]')))) scheduleTopFanRest();
