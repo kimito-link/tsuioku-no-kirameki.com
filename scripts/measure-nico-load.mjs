@@ -6,6 +6,8 @@
 //   会場も一緒に開く: MEASURE_VENUE=1 ...
 //   関数ごとの重さを見る(1倍で比べる): CPU_THROTTLE=1 MEASURE_PROFILE=watch|venue ...
 //   描画の内訳(スタイル・レイアウト・強制レイアウトの呼び出し元): MEASURE_TRACE=watch|venue ...
+//   顔画像を実環境に近づける: MEASURE_FAKE_AVATAR=1 (クラウドからは顔画像の CDN に届かず全員が代わりの絵になるため、
+//     *.nimg.jp と www.nicovideo.jp/user のアイコン要求に小さな本物の JPEG(64x64)を返す。返した数は report.fakeAvatarServed)
 //
 // 流し込み方: 偽の watch ページ(tests/e2e/fixtures/watch/lv888888888・127.0.0.1:3456)を開き、
 //   ページ側(MAIN world)から page-intercept と同じ形の NLS_INTERCEPT_CHAT_ROWS を postMessage する
@@ -67,6 +69,16 @@ const context = await chromium.launchPersistentContext('', {
     '--no-default-browser-check',
   ],
 });
+
+const fakeAvatar = String(process.env.MEASURE_FAKE_AVATAR || '') === '1';
+let fakeAvatarServed = 0;
+if (fakeAvatar) {
+  const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCABAAEADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDVoooriO8KKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooA//9k=', 'base64');
+  await context.route(/^https:\/\/[^/]*(nimg\.jp|nicovideo\.jp)\/.*(usericon|\.jpe?g|\.png)/i, (route) => {
+    fakeAvatarServed += 1;
+    return route.fulfill({ status: 200, contentType: 'image/jpeg', body: jpeg, headers: { 'access-control-allow-origin': '*', 'cache-control': 'max-age=3600' } });
+  });
+}
 
 /** service worker は Playwright から CDP を開けないので、デバッグ用の口から直接つなぐ */
 async function swCdp(extId) {
@@ -303,6 +315,13 @@ try {
       // 開く所だけを調べる: ページに問い合わせず(固まっていても)決めた秒数だけ待って、プロファイルと記録を取って終える
       await new Promise((r) => setTimeout(r, Number(process.env.MEASURE_OPEN_ONLY) || 60000));
       if (prof) report.profile = summarizeProfile((await prof.send('Profiler.stop')).profile);
+      // 調べもの用: 会場で任意の式を評価して結果を report.venueEval に残す(MEASURE_VENUE_EVAL=式の入ったファイル)
+      if (process.env.MEASURE_VENUE_EVAL) {
+        const { readFileSync } = await import('node:fs');
+        report.venueEval = await venue.evaluate(readFileSync(resolve(process.env.MEASURE_VENUE_EVAL), 'utf8')).catch((e) => String(e));
+      }
+      // 前後の見た目比べ用: 同じ記録・同じ経過秒で会場を撮る(MEASURE_SHOT=保存先 png)
+      if (process.env.MEASURE_SHOT) await venue.screenshot({ path: resolve(process.env.MEASURE_SHOT), timeout: 60000 }).catch((e) => { report.shotErr = String(e); });
       if (tcdp) {
         const done = new Promise((r) => tcdp.once('Tracing.tracingComplete', r));
         await tcdp.send('Tracing.end');
@@ -405,6 +424,7 @@ try {
   }
   if (scdp) scdp.close();
 } finally {
+  if (fakeAvatar) report.fakeAvatarServed = fakeAvatarServed;
   mkdirSync(dirname(outPath), { recursive: true });
   writeFileSync(outPath, JSON.stringify(report, null, 2));
   const rest = { ...report };
