@@ -44,7 +44,7 @@
 | 確かめられないとき | **開ける側に倒す**(払った人を締め出さない) | `decideFeatureAccess()` の `unverifiable` |
 | 関所のスイッチ | `SUPPORTER_GATE_ENFORCED = true`(v0.1.1897〜閉めている) | `supporterLicense.js` |
 | 返金 | 支払い後の返金なし。解約しても期間の終わりまで使える | `tokushoho.html` |
-| 紹介のギフトパス | 紹介コード付きの**月額**の申し込みだけ、**最初の1か月が無料**（Stripe のクーポン・1回だけ）。年額は対象外。クーポン ID は環境変数 `STRIPE_REFERRAL_FIRST_MONTH_COUPON`（未設定なら付かない）。★Stripe でそのクーポンが「使える・1回だけ・100%引き」と確かめられたときだけ付け、申し込みページの「初月無料」もそのときだけ出す（`action=offer`・確かめられなければ割引なしの申し込みに戻り、無料とは言わない） | `src/server/billingApi.js` `verifiedReferralGiftCoupon()`・`app/supporter.js` |
+| 紹介のギフトパス | **実在する紹介者の**紹介コード付きの**月額**の申し込みだけ、**最初の1か月が無料**（Stripe のクーポン・1回だけ）。★紹介コードは形だけでなく、partnership の台帳（`POST /api/referrals/commission-events/check`）に実在する紹介者のコードか確かめる。いない・自社コード・確かめられないときは割引なし（申し込みは通す・2026-12-05）。年額は対象外。クーポン ID は環境変数 `STRIPE_REFERRAL_FIRST_MONTH_COUPON`（未設定なら付かない）。★Stripe でそのクーポンが「使える・1回だけ・100%引き」と確かめられたときだけ付け、申し込みページの「初月無料」もそのときだけ出す（`action=offer`・確かめられなければ割引なしの申し込みに戻り、無料とは言わない） | `src/server/billingApi.js` `giftFor()`・`verifiedReferralGiftCoupon()`・`src/server/partnershipCommission.js` `isRealReferrerCode()`・`app/supporter.js` |
 | 今までの利用者 | 自動の無料枠は作らない。**申請があれば** Stripe のクーポン(3 か月無料)を 1 人ずつ発行 | Stripe 側の運用 |
 | 無料の人の印 | OBS コメビュ右下に「💬 追憶のきらめき」。サポーターには出ない | `shouldShowCreditBadge()`・`src/extension/comeview-entry.js` |
 | 申し込みページ | `https://app.tsuioku-no-kirameki.com/supporter` | `app/supporter.html`・`src/lib/supporterAccess.js` |
