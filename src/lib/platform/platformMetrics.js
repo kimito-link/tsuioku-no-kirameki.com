@@ -838,6 +838,8 @@ export function platformSectionPlan(platformId, opts) {
     commentPost: known && (!('commentPost' in cap) || cap.commentPost === true),
     concurrentLabel,
     subBoard,
+    // 欄全体の見出し(ニコ生版は「公式の数字」)。公式の順位表が無く記録の合計順だけのときは「公式」と書かない(2026-12-05 PC 実配信・ふわっち)
+    lanesTitle: official || id === 'abema' ? '公式の数字' : '応援の順位と記録',
     hide,
     note,
     trio,

@@ -400,7 +400,7 @@ import { createVenueBubbleVoiceSyncState, startVenueSpeechBubbleVoice, summarize
 // 2026-11-09 りんく「これを会場モードでもいれたほうが利便性たかい」: パネルの数字カード(記録・推定同時接続ほか)を会場のヘッダーにも出す。
 import { KEY_STAT_CARDS_MIRROR } from '../lib/statCardsMirrorKey.js';
 import { createVenueVideoGrid, VENUE_VIDEO_GRID_CSS } from './venueVideoGrid.js';
-import { buildVenueStatStripModel, createVenueStatStrip, VENUE_STAT_STRIP_CSS, VENUE_STAT_STRIP_FACE_PATHS, venueVoicePageGate } from '../lib/venueStatStrip.js';
+import { buildVenueStatStripModel, createVenueStatStrip, VENUE_STAT_STRIP_CSS, VENUE_STAT_STRIP_FACE_PATHS, venueVoicePageGate } from '../lib/venueStatStrip.js'; import { venuePlatformOfLiveId } from '../lib/platform/venuePagePlatform.js';
 import { createVenueStatSelfPoller, createStatMirrorLiveness, requestWatchSnapshotViaTabs } from '../lib/venueStatCardsSelf.js';
 import { reusedRuntimeUrl } from '../lib/intlReuse.js';
 
@@ -3706,7 +3706,7 @@ export function mountVenueBarButton(options = {}) {
       const liveId = String(activeLiveId || liveIdFromPathname() || ''); const videoBoardForStrip = () => { try { return typeof options.getVideoBoard === 'function' && videoGrid ? videoGrid.lastBoard() : null; } catch { return null; } };
       const recordedCount = panelSummarySnap ? selectDisplayRecordedCount(panelSummarySnap) : null;
       statMirrorLiveness.observe(statCardsMirrorSnap); // 隠れた欄が1回書いたきりの鏡を「動いている」と扱わない
-      const model = buildVenueStatStripModel(statCardsMirrorSnap, { liveId, nowMs: Date.now(), recordedCount, selfSnap: statCardsSelfSnap, mirrorLive: statMirrorLiveness.isLive(Date.now(), liveId), platform: options.statPlatform });
+      const model = buildVenueStatStripModel(statCardsMirrorSnap, { liveId, nowMs: Date.now(), recordedCount, selfSnap: statCardsSelfSnap, mirrorLive: statMirrorLiveness.isLive(Date.now(), liveId), platform: options.statPlatform || venuePlatformOfLiveId(liveId) });
       statStrip.paint(model, [laneMirrorSnap, videoBoardForStrip(), (/** @type {any} */ (laneMirrorSnap))?.atmosphere ? null : (pickupRing.length ? pickupRing : null)]);
       { const gate = venueVoicePageGate(model.contentKind, options.statPlatform, location.href); if (gate !== null) voicePlayer.setPageAllowed(gate); } // v0.1.2265: 種類が分かるまで前の許可を使わない(ニコ生は種類なしでも許可)
       videoGrid?.sync(model.contentKind); // v0.1.2270(TNKC-50): 動画のページだけ席+吹き出し(ニコ生版は options が無いので何もしない)

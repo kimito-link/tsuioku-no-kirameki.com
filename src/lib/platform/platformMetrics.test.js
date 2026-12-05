@@ -461,3 +461,11 @@ describe('公式の順位表を入れた欄の下の文(2026-12-05 PC 実配信)
     expect(platformSectionPlan('showroom', { officialBoard: true }).note).not.toMatch(/^公式の数は、配信ページが出しているものだけです。合計は/);
   });
 });
+
+describe('欄全体の見出し(2026-12-05 PC 実配信・ふわっちの非公開ランキング)', () => {
+  it('公式の順位表が無く合計順のときは「公式の数字」と書かない', () => {
+    expect(platformSectionPlan('whowatch', { officialBoard: false }).lanesTitle).toBe('応援の順位と記録');
+    expect(platformSectionPlan('whowatch', { officialBoard: true }).lanesTitle).toBe('公式の数字');
+    expect(platformSectionPlan('abema').lanesTitle).toBe('公式の数字');
+  });
+});

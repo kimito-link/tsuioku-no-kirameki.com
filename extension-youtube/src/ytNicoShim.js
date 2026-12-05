@@ -1515,6 +1515,16 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
       knownSummariesLoaded = true;
       schedulePlatformChrome();
     });
+  // 会場(yt-venue.html の別タブ)は開いたページのサービスを知らない。帯の形は鏡のサービス名で決めるが、
+  //   終わった配信・前の番組を開くと鏡は今の配信のものなので使えず、ニコ生の形(広告pt・本家コメ)に落ちていた
+  //   (2026-12-05 PC 実配信: ABEMA の前の番組・終わった SHOWROOM)。疑似 lv からサービスを引く口。
+  try {
+    /** @type {any} */ (globalThis).__nlPlatformOfLv = (/** @type {string} */ lv) => {
+      const vid = videoIdForPseudoLv(lv);
+      if (!vid) return '';
+      return vodIdentityFromPageKey(vid)?.platform || platformOfStreamKey(vid)?.id || 'youtube';
+    };
+  } catch { /* 分からなければ鏡のサービス名のまま */ }
   // コメビュの見出しは配信の番号(lv)を出す。ニコ生以外は疑似 lv(lv9…)で意味が無いので、配信の題に置き換える口
   //   (comeview-entry.js の paintCvLiveMeta・2026-12-05 PC 実配信: SHOWROOM・ふわっち・ABEMA で「lv9…」が出ていた)。
   try {
