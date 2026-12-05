@@ -641,10 +641,15 @@ function showLockStage(lid) {
   const join = document.getElementById('mktLockJoinBtn');
   if (join) join.onclick = openSupporterPage;
   void paintLockPitch(lid);
-  const codeBtn = document.getElementById('mktLockCodeBtn');
+  const codeBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('mktLockCodeBtn'));
   if (codeBtn) {
     codeBtn.onclick = async () => {
+      // 確かめている間は二度押しを止め、進んでいることを見せる(サーバーの返事に数秒かかることがある)。
+      if (codeBtn.disabled) return;
+      codeBtn.disabled = true;
+      if (msg) msg.textContent = 'コードを確かめています…';
       const r = await saveSupporterCode({ storage: chrome.storage.local, code: input?.value || '' }).catch(() => 'offline');
+      codeBtn.disabled = false;
       if (msg) msg.textContent = SUPPORTER_CODE_MESSAGES[/** @type {keyof typeof SUPPORTER_CODE_MESSAGES} */ (r)] || '';
       if (r === 'ok') {
         lock?.classList.remove('is-visible');
