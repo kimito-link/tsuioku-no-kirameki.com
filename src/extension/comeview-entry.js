@@ -477,12 +477,34 @@ let _explicitLiveId = false;
  *   星野メソッド(摩擦ゼロ・自動追従)に従い、nls_last_watch_url の変化で自動的に新配信へ切替える。
  * @param {string} nextLiveId
  */
+/**
+ * 見出しの配信の札。ニコ生は lv、ほかのサービスは配信の題(疑似 lv の番号は出さない・2026-12-05 PC 実配信)。
+ *   題は YouTube 系の入口(ytNicoShim の __nlLiveTitleOf)が分かるときだけ。分かるまでは番号のまま。
+ */
+function paintCvLiveMeta() {
+  const meta = document.getElementById('cvLiveMeta');
+  if (!meta) return;
+  const lv = _liveId;
+  meta.textContent = lv ? lv : '配信を探しています…';
+  const titleOf = /** @type {any} */ (globalThis).__nlLiveTitleOf;
+  if (!lv || typeof titleOf !== 'function') return;
+  Promise.resolve()
+    .then(() => titleOf(lv))
+    .then((t) => {
+      const title = String(t || '').trim();
+      if (title && _liveId === lv && meta.textContent !== title) {
+        meta.textContent = title;
+        meta.setAttribute('title', title);
+      }
+    })
+    .catch(() => { /* 番号のまま */ });
+}
+
 async function switchToLiveId(nextLiveId) {
   const lv = String(nextLiveId || '').trim().toLowerCase();
   if (!/^lv\d{1,15}$/.test(lv) || lv === _liveId) return;
   _liveId = lv;
-  const meta = document.getElementById('cvLiveMeta');
-  if (meta) meta.textContent = _liveId;
+  paintCvLiveMeta();
   // 前配信の表示・既読・読み上げキューをリセットして新配信を一から読む。
   _renderedKeys.clear();
   _seenCommentNos.clear();
@@ -2766,12 +2788,9 @@ async function main() {
   wireButtons();
   wireStorageChanges();
   _liveId = urlLiveId || (await resolveLiveIdFromStorage());
-  const meta = document.getElementById('cvLiveMeta');
-  if (meta) {
-    // ★liveId が取れないのは「無い」ではなく「まだ来ていない」ことがある(storage混雑)。
-    //   断定せず、待てば来ると伝える(onChanged が拾ったら switchToLiveId が上書きする)。
-    meta.textContent = _liveId ? _liveId : '配信を探しています…';
-  }
+  // ★liveId が取れないのは「無い」ではなく「まだ来ていない」ことがある(storage混雑)。
+  //   断定せず、待てば来ると伝える(onChanged が拾ったら switchToLiveId が上書きする)。
+  paintCvLiveMeta();
   // 設定系は画面表示をブロックしない(失敗しても既定で動く)。
   void initializeVoiceReading();
   void loadBroadcasterCtxForVoice();

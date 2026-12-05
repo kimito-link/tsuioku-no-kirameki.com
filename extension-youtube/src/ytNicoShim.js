@@ -1515,6 +1515,17 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
       knownSummariesLoaded = true;
       schedulePlatformChrome();
     });
+  // コメビュの見出しは配信の番号(lv)を出す。ニコ生以外は疑似 lv(lv9…)で意味が無いので、配信の題に置き換える口
+  //   (comeview-entry.js の paintCvLiveMeta・2026-12-05 PC 実配信: SHOWROOM・ふわっち・ABEMA で「lv9…」が出ていた)。
+  try {
+    /** @type {any} */ (globalThis).__nlLiveTitleOf = async (/** @type {string} */ lv) => {
+      await knownVideosReady;
+      const vid = videoIdForPseudoLv(lv);
+      if (!vid) return '';
+      const sum = knownSummaries && knownSummaries[vid];
+      return String(sum?.title || sum?.broadcasterName || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+    };
+  } catch { /* 見出しが番号のままでも動く */ }
   // 書き出しは、視聴タブが開いていても画面用の組み立て(人物・アイコン)を待たない。
   // 保存した行をそのまま写す。組み立てはコメントが多いと30秒で打ち切られ、報告が出なかった。
   setStoredExportCommentReader(async (lv) => {
