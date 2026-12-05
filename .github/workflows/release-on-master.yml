@@ -23,6 +23,8 @@ concurrency:
 
 permissions:
   contents: write
+  pull-requests: write
+  actions: write
 
 jobs:
   release:
@@ -101,11 +103,52 @@ jobs:
           git commit -m "chore(release): ${{ steps.bump.outputs.version }} [release-bot]"
           node scripts/check-dist-fresh.mjs --ref HEAD
 
-      - name: push（master が先に進んでいたら、次の回に任せる）
+      # master は保護されていて「PR 経由でしか変えられない」ので、直接 push はできない
+      # (2026-12-05 まで毎回 "protected branch hook declined" で止まっていた)。
+      # 版上げのコミットを release/<版> へ送り、PR を作ってすぐマージする。
+      # GITHUB_TOKEN で作った PR とマージは他の workflow を起こさない(二重の版上げにならない)。
+      # 送ったあと、PR を作る直前に master が先に進んでいないか確かめる(古い dist を混ぜない)。
+      - name: PR を作ってマージ（master が先に進んでいたら、次の回に任せる）
         if: steps.pending.outputs.has == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VER: ${{ steps.bump.outputs.version }}
         run: |
-          if git push origin HEAD:master; then
-            echo "pushed ${{ steps.bump.outputs.version }}"
-          else
-            echo "::warning::master が先に進んでいたので push しなかった。待っている次の回がメモを集め直して版を付ける"
+          br="release/$VER"
+          git push origin "HEAD:refs/heads/$br"
+          base="$(git rev-parse HEAD~1)"
+          now="$(git ls-remote origin refs/heads/master | cut -f1)"
+          if [ "$base" != "$now" ]; then
+            echo "::warning::master が先に進んでいた（$base → $now）。待っている次の回がメモを集め直して版を付ける"
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$br" || true
+            exit 0
           fi
+          if ! pr="$(gh api "repos/$GITHUB_REPOSITORY/pulls" \
+            -f title="chore(release): $VER [release-bot]" \
+            -f head="$br" -f base=master \
+            -f body="master に入ったメモ（.pending-changelog/）から自動で版を付けた。release-on-master.yml が作り、すぐマージする。" \
+            --jq .number)"; then
+            echo "::error::PR を作れなかった。Settings → Actions → General の「Allow GitHub Actions to create and approve pull requests」を ON にする"
+            exit 1
+          fi
+          # master は必須の検査（no-regression）が緑でないとマージできない。GITHUB_TOKEN の PR では
+          # pull_request の検査が起きないので、同じ workflow を release/<版> の枝で手動起動して待つ
+          # (workflow_dispatch は GITHUB_TOKEN からでも起こせる。検査は同じ commit に付く)。
+          sha="$(git rev-parse HEAD)"
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/no-regression.yml/dispatches" -f ref="$br"
+          verdict=""
+          for _ in $(seq 1 60); do
+            sleep 15
+            verdict="$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?check_name=no-regression" \
+              --jq '[.check_runs[] | select(.status == "completed") | .conclusion] | first // ""')"
+            [ -n "$verdict" ] && break
+          done
+          if [ "$verdict" != "success" ]; then
+            echo "::error::release/$VER の no-regression が緑にならなかった（${verdict:-時間切れ}）。PR #$pr を見る"
+            exit 1
+          fi
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$pr/merge" \
+            -f merge_method=merge -f sha="$(git rev-parse HEAD)" \
+            -f commit_title="chore(release): $VER [release-bot]" --jq .merged
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$br" || true
+          echo "released $VER (PR #$pr)"
