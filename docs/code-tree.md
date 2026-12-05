@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1509 件
+## ⚠️ 役割コメントが無いソース 18 / 1510 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -59,8 +59,10 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.pending-changelog/** (1)
+- 📁 **.pending-changelog/** (3)
   - `README.md`
+  - `voice-engine-missing-pc-voice.md`
+  - `ww-item-points-seat-colors.md`
 - 📁 **_docs/** (5)
   - `CONCEPT-aibou-3nin-2026-09-04.md`
   - `FROM-web-ios-android-ledger-shipped-2026-08-22.md`
@@ -1254,7 +1256,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3152)
+- 📁 **src/** (3156)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1637,7 +1639,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2792)
+  - 📁 **lib/** (2796)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1737,7 +1739,7 @@
       - `nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchMeta.test.js`
       - `nicoVideoWatchSm9RealDom.test.js`
-    - 📁 **platform/** (69)
+    - 📁 **platform/** (71)
       - 📁 **__fixtures__/** (1)
         - `eventStanding.2026-11-21.json`
       - `diagTabShare.extra.test.js`
@@ -1774,6 +1776,8 @@
       - `marketingVideoChapter2309.test.js`
       - `marketingViewWord2265.test.js`
       - `mediaKitServiceCopy.test.js`
+      - `nativeCurrencyUnits.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+      - `nativeCurrencyUnits.test.js`
       - `noWatchHint.js` — 配信ページが開いていないときにパネルへ出す「配信を探す」案内を、そのサービスの言葉と行き先にする。
       - `noWatchHint.test.js`
       - `officialChips2368.test.js`
@@ -4320,6 +4324,7 @@
     - `voiceDiagVenuePollSkip.test.js`
     - `voiceEngineActivity.js` — 会場とコメビュで「VOICEVOX がいま使われているか」を分け合う(v0.1.1781)。
     - `voiceEngineActivity.test.js`
+    - `voiceEngineMissingParity.wiring.test.js`
     - `voiceEngineOverload.js` — VOICEVOX が混みすぎて合成が時間切れを続けるときの切り替え(純関数)。
     - `voiceEngineOverload.test.js`
     - `voiceFailureTaxonomy.contract.test.js`
@@ -4361,6 +4366,7 @@
     - `voicePlayerBusyPriority.test.js`
     - `voicePlayerChorus.test.js`
     - `voicePlayerClipCache.test.js`
+    - `voicePlayerEngineMissingLight.test.js`
     - `voicePlayerMaxCharsCap.wiring.test.js`
     - `voicePlayerOverloadFeedPause.test.js`
     - `voicePlayerOverloadKeep.test.js`
