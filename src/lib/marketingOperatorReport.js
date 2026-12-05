@@ -1042,6 +1042,7 @@ function currencyUnit(cur) {
   if (cur === 'MXCOIN' || cur === 'TTCOIN') return 'コイン';
   if (cur === 'TCSCORE') return 'スコア';
   if (cur === 'WWITEM') return '個';
+  if (cur === 'WWPT') return '点';
   return cur ? ` ${cur}` : '';
 }
 

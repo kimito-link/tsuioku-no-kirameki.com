@@ -9,6 +9,7 @@
  * 無い数字は作らない。公式の数と、このPCの記録の数をラベルで分ける。
  */
 
+import { NATIVE_TOTAL_CURRENCY_CODES, nativeCurrencyUnitWord } from './nativeCurrencyUnits.js';
 import { officialMetricsFromFacts, officialMetricValue, OFFICIAL_METRIC_LABELS, OFFICIAL_METRIC_UNITS, youtubeHypeRankChip } from '../videoWatch/videoOfficialMetrics.js';
 import { isVideoVenueContentKind } from '../videoWatch/videoVenueKind.js';
 import { platformOfStreamKey, STREAM_PLATFORMS } from './streamPlatform.js';
@@ -216,7 +217,8 @@ export const PLATFORM_CAPABILITIES = Object.freeze({
     timelineLabel: '応援タイムライン（コメント＋アイテム）',
     giftUsersLabel: 'アイテムユーザー（簡易）',
     supportArrival: Object.freeze([
-      arrivalSpec('item', ['superchat'], 'アイテム', 'count', { currency: 'WWITEM' }),
+      // 有料のアイテム = 本文の「(N点)」の点(wwParse.js)。点の出ないアイテムは kind=text(名前だけの応援・件数にだけ入る)
+      arrivalSpec('item', ['superchat'], 'アイテム', 'money', { currency: 'WWPT' }),
     ]),
   }),
   // TikTok LIVE: 同時視聴は WebcastRoomUserSeqMessage（tt-content-entry.js の parseTtRoomUserSeq）。
@@ -529,11 +531,14 @@ function formatMoney(amount, currency) {
   if (code === 'JPY') return { text: `¥${text}`, unit: '' };
   if (code === 'BITS') return { text, unit: 'Bits' };
   if (code === 'KICKS') return { text, unit: 'KICKs' };
+  const word = nativeCurrencyUnitWord(code);
+  if (word) return { text, unit: word };
   return { text: code ? `${code} ${text}` : text, unit: '' };
 }
 
 /** そのサービスの単位のまま合計する通貨(円にしない) */
-const NATIVE_UNIT_CURRENCIES = new Set(['SRPT', 'WWITEM', 'MXCOIN', 'TTCOIN']);
+//   正本は nativeCurrencyUnits.js の nativeTotal(SHOWROOM の pt・ふわっちの点・ミクチャ/TikTok のコイン)
+const NATIVE_UNIT_CURRENCIES = new Set(NATIVE_TOTAL_CURRENCY_CODES);
 
 /** 応援の集計の入れ物(空)。tallySupportItems / addSupportTallyRow が足していく。 */
 export function createSupportTally() {
@@ -623,7 +628,8 @@ export function addSupportTallyRow(t, item) {
   // SHOWROOM の pt・ふわっちの個数は、そのサービスの単位のまま合計する(値段は公式に無いので円にしない)
   if (kind === 'superchat' && Number.isFinite(amount) && amount > 0 && NATIVE_UNIT_CURRENCIES.has(currency)) {
     nativeTotals[currency] = Math.round(((nativeTotals[currency] || 0) + amount) * 100) / 100;
-    if (currency === 'SRPT' || currency === 'WWITEM') {
+    if (currency === 'SRPT' || currency === 'WWPT' || currency === 'WWITEM') {
+      // 件数は1行=1件・個数は giftCount。以前の版のふわっち(WWITEM)は amount が個数だった
       const gc = Number(rec.giftCount);
       addTallyPaid(t, currency === 'WWITEM' ? Math.floor(amount) : (Number.isFinite(gc) && gc > 0 ? Math.floor(gc) : 1));
     }
@@ -1080,7 +1086,7 @@ function supportChipsBase(id, support) {
   }
   if (id === 'whowatch') {
     return [
-      chip('nativeTotal', 'アイテム（記録）', `${nativeTotal('WWITEM')}個`, '', `${RECORDED}ふわっちのアイテムの個数です。値段は出ていないので円にはしていません。`),
+      chip('nativeTotal', 'アイテム（記録）', `${nativeTotal('WWPT')}点`, '', `${RECORDED}ふわっちのアイテムの点（コメントの「(500点)」の数）の合計です。円にはしていません。点の出ないアイテム（表彰状など）は点に入らず、件数にだけ入ります。`),
       chip('paidGifts', 'アイテム', `${formatInt(paidRows)}件`, '', RECORDED),
     ];
   }

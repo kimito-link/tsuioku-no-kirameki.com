@@ -195,3 +195,28 @@ export function coveredBubbleIndexes(box, others, ratio = 0.35) {
   });
   return out;
 }
+
+/** seatObstacles の重み(名前は文字=隠すと誰か分からないので重く、顔は少し被っても分かるので軽く)。 */
+export const SEAT_OBSTACLE_WEIGHTS = Object.freeze({ name: 3, face: 2 });
+
+/**
+ * 2026-12-05: 席の並ぶ会場で、吹き出しが「ほかの人の名前・顔」に被らないための邪魔物の一覧。
+ * ユーザー報告(スマホ会場): 2段目の人の吹き出しが頭上に出ると、1段目の人の名前を隠していた
+ *   (置き場の判定は他の吹き出し・見出し・ギフトしか避けておらず、席は見ていなかった)。
+ * 話した本人の席は渡さない(本人の顔と名前は anchor として chooseBubblePlacement が守る)。
+ * @param {Array<{ face?: unknown, name?: unknown }>} seats ほかの席の顔・名前の矩形(同じ原点の px)
+ * @returns {Obstacle[]}
+ */
+export function seatObstacles(seats) {
+  /** @type {Obstacle[]} */
+  const out = [];
+  if (!Array.isArray(seats)) return out;
+  for (const s of seats) {
+    if (!s || typeof s !== 'object') continue;
+    for (const [key, weight] of /** @type {const} */ ([['name', SEAT_OBSTACLE_WEIGHTS.name], ['face', SEAT_OBSTACLE_WEIGHTS.face]])) {
+      const box = toBox(/** @type {any} */ (s)[key]);
+      if (box && box.right > box.left && box.bottom > box.top) out.push({ ...box, weight });
+    }
+  }
+  return out;
+}

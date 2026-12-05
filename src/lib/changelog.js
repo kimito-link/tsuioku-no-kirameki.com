@@ -22,6 +22,19 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2377',
+    date: '2026-12-05',
+    summary: 'VOICEVOX が無くても PC の声で読み上げます',
+    items: Object.freeze([
+      'VOICEVOX を起動していない・入れていないときも、会場とコメビュの読み上げが PC に入っている声で読むようになりました',
+      'あとから VOICEVOX を起動すると、押し直さなくても自動で VOICEVOX の声に切り替わります',
+      'PC の声で読んでいる間は「VOICEVOX が見つからないので PC の声で読んでいます」と一言で知らせます',
+      'ふわっちのアイテムを、コメントに出る「(500点)」の点数のまま記録と応援ランキングに数えるようにしました',
+      'ふわっちで点数の出ないアイテムは点数を作らず、件数と名前だけ残すようにしました',
+      '会場の席の気持ちの色が、最後に話した内容から全員の席に付くようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2376',
     date: '2026-12-05',
     summary: '入れた直後に使い方が分かるようにしました',
@@ -259,15 +272,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     platforms: Object.freeze(['all']),
     items: Object.freeze([
       '応援した人の割合や、未取得・極端な値があるときの計算を正しく扱うようにしました。',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2350',
-    date: '2026-12-03',
-    summary: 'TikTok LIVE で配信情報やコメントが取れない不具合を修正',
-    platforms: Object.freeze(['tiktok']),
-    items: Object.freeze([
-      'TikTok LIVE で配信情報の取得が 403 になり、コメント記録・横の欄・マーケHTML が動かない不具合を修正しました。',
     ]),
   })
 ]);

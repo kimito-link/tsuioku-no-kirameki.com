@@ -107,13 +107,13 @@ export const STREAM_PLATFORMS = Object.freeze({
     keyHead: 'ww.',
     personHead: 'ww:',
     paid: 'アイテム',
-    paidCurrency: 'WWITEM',
+    paidCurrency: 'WWPT',
     tabUrl: 'https://whowatch.tv/*',
     sendType: 'WW_SEND_COMMENT',
     lateIconsKey: 'yt_ww_icons',
     // ふわっちの絵文字は画像の名前が無い(本文はそのまま)ので覚えない
     emotesKey: '',
-    rankSentence: 'アイテムの個数の合計の順位（上位）を表示します。このPCの記録から数えます。',
+    rankSentence: 'アイテムの点（コメントの「(500点)」）の合計の順位（上位）を表示します。このPCの記録から数えます。',
     // 配信者が公開しているときだけ、公式の「フォロワーランキング」(今月)を出す(ww-content-entry.js・2026-12-05 PC 実測)
     officialBoard: '「フォロワーランキング」',
     boardName: 'フォロワーランキング',

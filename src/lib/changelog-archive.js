@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2350',
+    date: '2026-12-03',
+    summary: 'TikTok LIVE で配信情報やコメントが取れない不具合を修正',
+    platforms: Object.freeze(['tiktok']),
+    items: Object.freeze([
+      'TikTok LIVE で配信情報の取得が 403 になり、コメント記録・横の欄・マーケHTML が動かない不具合を修正しました。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2349',
     date: '2026-12-03',
     summary: '視聴ページを離れたときの欄の終了判定を改善しました',

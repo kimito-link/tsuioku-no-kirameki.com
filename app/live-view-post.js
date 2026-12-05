@@ -14,6 +14,7 @@
  *     (画面を見せたりスクショを共有しても鍵が漏れない・#以降はサーバーに送られない)。
  *   判定・文言は src/lib/phonePost.js(純関数)。
  */
+import { addToPhoneDock, PHONE_DOCK_ORDER } from './live-view-dock.js';
 
 import {
   PHONE_POST_MIN_GAP_MS,
@@ -250,8 +251,7 @@ function injectStyleOnce() {
     '#lvWebMyPosts .t{flex:1 1 auto;word-break:break-word;}' +
     '#lvWebMyPosts .s{flex:0 0 auto;color:#77778a;font-size:11.5px;}' +
     '#lvWebMyPosts .r{display:block;color:#9a2c2c;font-size:11.5px;}' +
-    '#lvWebPostFab{position:fixed;right:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:99996;' +
-    'padding:12px 16px;border-radius:999px;border:0;background:#3a7bd5;color:#fff;font:600 15px/1 system-ui,sans-serif;' +
+    '#lvWebPostFab{padding:12px 16px;border-radius:999px;border:0;background:#3a7bd5;color:#fff;font:600 15px/1 system-ui,sans-serif;' +
     'box-shadow:0 6px 18px rgba(0,0,0,.18);}';
   document.head.appendChild(st);
 }
@@ -335,7 +335,7 @@ export function mountPhonePostUi(client) {
     section.scrollIntoView({ behavior: 'smooth', block: 'center' });
     try { input.focus({ preventScroll: true }); } catch { input.focus(); }
   });
-  document.body.appendChild(fab);
+  addToPhoneDock(fab, PHONE_DOCK_ORDER.post);
   try {
     // 入力欄そのものが半分以上見えていれば出さない(画面は .nl-main の中で縦に流れる)。
     new IntersectionObserver(
