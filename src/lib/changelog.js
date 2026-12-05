@@ -22,6 +22,18 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2379',
+    date: '2026-12-05',
+    summary: '配信コメントの読み間違いを減らしました',
+    items: Object.freeze([
+      '顔文字を「オメガ」「エム、エム」のように読まず、飛ばすようにしました',
+      'lol・KEKW・(笑) は「わら」、ktkr は「キタコレ」、kwsk は「くわしく」など、よく出る略語を自然に読みます',
+      '1000000円のような大きい数が短く縮められて、違う金額に聞こえていたのを直しました',
+      '「かわいいかわいいかわいい…」のような言葉の繰り返しは2回までにして、次のコメントを待たせません',
+      '@から始まる宛先や youtu.be のような URL、3:00・24h・¥500 も聞きやすい言い方で読みます',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2378',
     date: '2026-12-05',
     summary: 'ミクチャ・SHOWROOM等の表示を実際の配信に合わせました',
@@ -269,15 +281,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     platforms: Object.freeze(['all']),
     items: Object.freeze([
       '紹介ページの本文に、動画・録画の会場と「記録」、場の空気、タブ切り替え時の表示、会場の吹き出しの色、マーケ分析の割合、TikTok LIVE の配信情報の取得についての説明を追記しました。',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2352',
-    date: '2026-12-03',
-    summary: '内部テストを強化しました',
-    platforms: Object.freeze(['all']),
-    items: Object.freeze([
-      '境界値や空の値、不正な入力、大きな値を使った自動テストを追加しました。画面や動きは変わりません（v0.1.2352）。',
     ]),
   })
 ]);
