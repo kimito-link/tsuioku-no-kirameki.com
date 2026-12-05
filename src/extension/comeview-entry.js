@@ -93,7 +93,7 @@ import {
 import { takeUnreadVoiceItems } from '../lib/comeviewLivePush.js';
 import { wireVoiceQualitySetting } from './voiceQualitySetting.js';
 import { createComeviewLivePushClient } from './comeviewLivePushClient.js';
-import { resolveVoiceForUser } from '../lib/voiceAssignment.js';
+import { resolveVoiceForUser, voiceSpeakerKeyForItem } from '../lib/voiceAssignment.js';
 import {
   buildMergedVoiceText,
   buildVoiceReadingText,
@@ -164,7 +164,11 @@ import { KEY_LIVE_BROADCASTER_CTX, normalizeBroadcasterCtx } from '../lib/broadc
 import {
   classifyVoiceImportance,
   createVoiceFirstSpeakerState,
+  createVoiceVoicedState,
+  isVoiceNeverVoiced,
   noteVoiceSpeakerInLive,
+  noteVoiceVoiced,
+  scoreVoiceWhenBusy,
   shouldSkipVoiceWhenBusy,
   VOICE_BUSY_QUEUE_MIN,
   voicePriorityForImportance,
@@ -222,6 +226,8 @@ let _liveId = '';
 let _broadcasterCtx = normalizeBroadcasterCtx(null);
 /** v0.1.1861: 「その配信で初めてのコメント」を覚える(会場 VoicePlayer と同じ部品)。 */
 const _voiceFirstSpeakerState = createVoiceFirstSpeakerState();
+/** 2026-12-05: この配信で声で読まれた人(会場と同じ・混雑中の「まだ一度も読まれていない人」を拾う)。 */
+const _voiceVoicedState = createVoiceVoicedState();
 /** 今の配信の配信者 uid(別の配信の記録なら空)。 */
 function broadcasterUidForVoice() {
   const own = String(_broadcasterCtx.liveId || '').trim().toLowerCase();
@@ -323,7 +329,10 @@ function setVoiceEngineMissing(on) {
 const _voiceReaderLease = startVoiceReaderLease(() => _voiceReadingEnabled && !isObsMode() && !!_liveId, () => _liveId, {
   onPageHide: (fn) => window.addEventListener('pagehide', fn),
   // 2026-11-25: コメビュは見えている読み手(閉じた会場=声だけから引き継ぐ・見えている会場とは先着のまま)。
-  priority: () => VOICE_READER_PRIO_VISIBLE
+  priority: () => VOICE_READER_PRIO_VISIBLE,
+  // 2026-12-05: 読む役を会場へ譲ったら、待っている声は捨てる(会場と同じ・今の1本は最後まで)。
+  //   捨てないと、譲った後もしばらくコメビュが読み続け、会場の声と重なっていた。
+  onLost: () => { try { dropPendingVoiceQueue(); } catch { /* 片付けの失敗で読み上げは止めない */ } }
 });
 let _voiceToggleBusy = false;
 /** v0.1.699: 名前読み(既定OFF=本文だけ)。 */
@@ -639,6 +648,22 @@ function abortVoiceSynths() {
   _voiceSynthAborts.clear();
 }
 
+/** 待っている声だけ捨てる(鳴っている1本はそのまま)。読む役を譲ったとき用。 */
+function dropPendingVoiceQueue() {
+  const dropped = _voiceQueue;
+  if (!dropped.length) return;
+  _voiceQueue = [];
+  for (const item of dropped) {
+    const entry = _voicePrefetches.get(item);
+    if (entry) {
+      try { entry.abort?.abort(); } catch { /* no-op */ }
+      _voicePrefetches.delete(item);
+    }
+    notifyVoiceItemDropped(item);
+  }
+  updateVoiceLagNotice();
+}
+
 function stopVoicePlayback() {
   abortVoiceSynths();
   _voiceQueue = [];
@@ -861,17 +886,10 @@ async function connectVoiceReading(serial, persist) {
   }
 }
 
+// 2026-12-05: 声を決める人のキーは会場と同じ正本(voiceSpeakerKeyForItem)。以前は「u:uid」で、会場(uid そのまま)と
+//   同じ人でも別の声になり、読む役が会場⇔コメビュで入れ替わると途中で声が変わっていた。
 function voiceUserKeyForItem(item) {
-  const row = {
-    userId: String(item?.userId || '').trim(),
-    name: String(item?.nickname || '').trim()
-  };
-  return (
-    comeviewUserKeyForRow(row) ||
-    row.userId ||
-    row.name ||
-    'anon'
-  );
+  return voiceSpeakerKeyForItem({ userId: item?.userId, nickname: item?.nickname });
 }
 
 /** 2026-10-22(P2): 読み上げ音量(%)。ポップアップのスライダーが storage へ書き、onChanged で追従する。 */
@@ -1293,6 +1311,7 @@ async function drainVoiceQueue() {
           try {
             const playResult = audio.play();
             if (typeof item.onAudioStart === 'function') { try { item.onAudioStart(); } catch { /* no-op */ } }
+            try { noteVoiceVoiced(_voiceVoicedState, _liveId, item.userKey); } catch { /* no-op */ }
             _playStartAt = Date.now();
             // 2026-10-22計器(P1): 体感遅延(キュー投入→再生開始)。会場と同じ物差し(コメビュは未計測だった)。
             const _e2eMs = measureVoiceGapMs(item.enqueuedAt, Date.now());
@@ -1453,7 +1472,12 @@ function enqueueVoiceTimelineItems(items) {
       broadcasterUid: broadcasterUidForVoice(),
       firstInLive: noteVoiceSpeakerInLive(_voiceFirstSpeakerState, _liveId, userKey)
     }), personMode);
-    if (shouldSkipVoiceWhenBusy({ queueLength: _voiceQueue.length, importance })) {
+    // 2026-12-05: 会場と同じく、配信者への質問・この配信でまだ一度も読まれていない人は混雑中でも読む(点数)。
+    const busyScore = scoreVoiceWhenBusy({
+      text: item.kind === 'gift' ? '' : body,
+      neverVoiced: isVoiceNeverVoiced(_voiceVoicedState, _liveId, userKey)
+    });
+    if (shouldSkipVoiceWhenBusy({ queueLength: _voiceQueue.length, importance, score: busyScore })) {
       _voiceDiag.busySkipTotal = (Number(_voiceDiag.busySkipTotal) || 0) + 1;
       notifyVoiceItemDropped(item);
       continue;
