@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2351',
+    date: '2026-12-03',
+    summary: 'マーケ分析レポートの割合と記録時刻の計算を改善しました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '応援した人の割合や、未取得・極端な値があるときの計算を正しく扱うようにしました。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2350',
     date: '2026-12-03',
     summary: 'TikTok LIVE で配信情報やコメントが取れない不具合を修正',

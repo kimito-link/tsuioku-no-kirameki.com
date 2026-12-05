@@ -35,3 +35,18 @@ export function venueStandalonePlatform(sp) {
   const p = platformOfStreamKey(vid);
   return p ? p.id : 'youtube';
 }
+
+/**
+ * 別タブの会場(yt-venue.html)で、配信の番号からサービスを引く(ytNicoShim の __nlPlatformOfLv・ニコ生版では無い=空)。
+ *   終わった配信・前の番組では鏡が使えず、帯がニコ生の形に落ちていた(2026-12-05 PC 実配信)。
+ * @param {string} liveId
+ * @returns {string}
+ */
+export function venuePlatformOfLiveId(liveId) {
+  try {
+    const f = /** @type {any} */ (globalThis).__nlPlatformOfLv;
+    return typeof f === 'function' ? String(f(liveId) || '') : '';
+  } catch {
+    return '';
+  }
+}

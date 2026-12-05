@@ -17,6 +17,7 @@
 import { classifyCommentEmotion, emotionColorOf, emotionMetaOf, pickMoodVerdict, EMOTION_WARM_FIRST as ATMOSPHERE_MEMBER_ORDER } from './commentEmotionHeatmap.js';
 import { durationMsOf, toEpochMs } from './timeAuthority.js';
 import { isAnonymousViewer } from './viewerBehavior.js';
+import { isYtGiftOnlyCommentRow } from './youtube/ytGiftOnlyRow.js';
 import { isPaidRecordKind } from './commentRecordBreakdown.js';
 
 /** 空気の帯の順(左から。気になる声は件数があるときだけ出す)。 */
@@ -185,7 +186,9 @@ export function recentAtmosphereRows(rows, cap = ATMOSPHERE_LIVE_TEXT_CAP) {
   for (let i = start; i < rows.length; i += 1) {
     const r = /** @type {any} */ (rows[i]);
     if (!r || typeof r !== 'object') continue;
-    const text = commentTextOf(r);
+    // ギフトの名前だけの行(「音符(アニメ) ×10」「ギフト」)は言葉ではないので、気持ちの分類にも入れない(人の広がりには数える)。
+    //   話題からは paid の印で外れる(下)。2026-12-05 PC 実配信: SHOWROOM で分類の9割が「ふだん」になっていた。
+    const text = isYtGiftOnlyCommentRow(r) ? '' : commentTextOf(r);
     const userId = str(r.userId ?? r.uid ?? '').trim();
     if (!text && !userId) continue;
     /** @type {{ text: string, userId: string, name: string, isAnonymous?: boolean, paid?: boolean }} */

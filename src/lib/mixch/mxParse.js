@@ -33,7 +33,26 @@ export function parseMxUserIdFromUrl(url) {
   }
   if (!/^(?:www\.)?mixch\.tv$/i.test(u.hostname)) return '';
   const m = /^\/u\/(\d{1,15})(?:\/live)?\/?$/.exec(u.pathname);
-  return m ? m[1] : '';
+  if (m) return m[1];
+  // 未ログインで見ていると約5分でミクチャが /login?redirect_to=<元の配信ページ> へ移す(ページは読み直さない)。
+  //   記録は続けている(mx-content-entry.js)ので、横の欄・会場もこのタブを同じ配信のページとして扱う。
+  //   移す前の URL が分からないと「配信ページが見つかりません」・会場の帯がニコ生の形・視聴者数が読み込み中のままになった
+  //   (2026-12-05 PC 実配信)。
+  if (/^\/login\/?$/.test(u.pathname)) {
+    const back = u.searchParams.get('redirect_to') || '';
+    if (!back) return '';
+    let path = '';
+    try {
+      const b = new URL(back, `${u.protocol}//${u.host}`);
+      if (!/^(?:www\.)?mixch\.tv$/i.test(b.hostname)) return '';
+      path = b.pathname;
+    } catch {
+      return '';
+    }
+    const m2 = /^\/u\/(\d{1,15})(?:\/live)?\/?$/.exec(path);
+    return m2 ? m2[1] : '';
+  }
+  return '';
 }
 
 /** @param {string} a */
