@@ -24,9 +24,11 @@ describe('session への全件配列の複製は判定を通る(配線)', () => 
     expect(body.indexOf('shouldPersistSessionCommentCache(')).toBeLessThan(body.indexOf('chrome.storage.session'));
   });
 
-  it('書く直前に記録し、書けなかったら記録を捨てる(次の機会に書き直す)', () => {
+  it('書く直前に記録し、書けなかったら記録を捨てる(次の機会に書き直す)。容量超えだけは覚えて書き直さない', () => {
     expect(body).toContain('_sessionCommentPersisted = { lv: String(lv || \'\').trim().toLowerCase(), len: heavyArr.length, at: Date.now() };');
-    expect(body).toContain('.catch(() => { _sessionCommentPersisted = null; });');
+    expect(body).toContain('_sessionCommentPersisted = isSessionQuotaError(err)');
+    expect(body).toContain('quotaFull: true }');
+    expect(body).toContain(': null;');
   });
 
   it('記録の宣言がある(モジュール先頭側)', () => {
@@ -35,6 +37,6 @@ describe('session への全件配列の複製は判定を通る(配線)', () => 
   });
 
   it('import している', () => {
-    expect(src).toMatch(/buildSessionCommentCache,\n\s+shouldPersistSessionCommentCache\n\} from '\.\.\/lib\/sessionCommentCache\.js';/);
+    expect(src).toMatch(/buildSessionCommentCache,\n\s+isSessionQuotaError,\n\s+shouldPersistSessionCommentCache\n\} from '\.\.\/lib\/sessionCommentCache\.js';/);
   });
 });

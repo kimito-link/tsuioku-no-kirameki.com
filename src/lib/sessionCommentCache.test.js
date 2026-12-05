@@ -129,3 +129,25 @@ describe('shouldPersistSessionCommentCache(全件配列の複製は「必要な�
     expect(writes).toBeLessThan(40); // 1時間で毎回(数千回)→数十回
   });
 });
+
+import { isSessionQuotaError } from './sessionCommentCache.js';
+
+describe('容量が足りずに断られたら、同じ配信では書き直さない(2026-12-05)', () => {
+  const at = 1_000_000;
+  const full = { lv: 'lv1', len: 40000, at, quotaFull: true };
+
+  it('同じ配信で件数が減っていなければ、時間が経っても・件数が増えても書かない', () => {
+    expect(shouldPersistSessionCommentCache(full, 'lv1', 40000, at + 1)).toBe(false);
+    expect(shouldPersistSessionCommentCache(full, 'lv1', 80000, at + 3_600_000)).toBe(false);
+  });
+
+  it('別の配信なら書く', () => {
+    expect(shouldPersistSessionCommentCache(full, 'lv2', 100, at + 1)).toBe(true);
+  });
+
+  it('Chrome の容量超えの文言を見分ける', () => {
+    expect(isSessionQuotaError(new Error('Session storage quota bytes exceeded. Values were not stored.'))).toBe(true);
+    expect(isSessionQuotaError(new Error('Extension context invalidated.'))).toBe(false);
+    expect(isSessionQuotaError(null)).toBe(false);
+  });
+});

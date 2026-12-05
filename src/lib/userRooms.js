@@ -5,7 +5,7 @@
 import { isHttpOrHttpsUrl } from './supportGrowthTileSrc.js';
 import { anonymousNumberedDisplayName } from './nicoAnonymousDisplay.js';
 import { isRecommendedUserChipPollutionRow } from './backfillRemoveRecommendedLivePollution.js';
-import { commentRowsAppendIndex } from './laneAggregatesMemo.js';
+import { commentRowsAppendIndex, commentRowsSameIds } from './laneAggregatesMemo.js';
 
 /** 横の欄(popup-entry)の import 行を増やさないための再公開(巨大ファイルの行数上限)。 */
 export { anonymousNumberedDisplayName };
@@ -154,12 +154,19 @@ export function createLiveAggregateComments(options) {
   let meta = null;
   /** @type {ReturnType<ReturnType<typeof createAggregateCommentsFolder>['add']>} */
   let out = [];
-  const diag = { folded: 0, rebuilt: 0 };
+  const diag = { folded: 0, rebuilt: 0, reused: 0 };
   /**
    * @param {readonly { userId?: string|null, nickname?: string, text?: string, capturedAt?: number, avatarUrl?: string|null, id?: unknown, commentNo?: unknown, pk?: unknown }[]} entries
    */
   const live = (entries) => {
     const rows = Array.isArray(entries) ? entries : [];
+    // 行が前回と同じ(同じ数・同じ id)なら、前回の集計をそのまま返す(2026-12-05)。
+    //   横の欄は記録が増えない間も描き直すたびに全件(4万行)を数え直していた(実測: 1分で約100回)。
+    //   同じ id なら同じ行とみなすのは、うしろに足す分だけ数える経路・レーンの集計(laneAggregatesMemo)と同じ決まり。
+    if (folder && meta && commentRowsSameIds(meta.rows, rows)) {
+      diag.reused += 1;
+      return out;
+    }
     const appendAt = folder && meta ? commentRowsAppendIndex(meta.rows, rows) : -1;
     if (folder && appendAt >= 0) {
       out = folder.add(rows.slice(appendAt));

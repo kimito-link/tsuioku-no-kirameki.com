@@ -124,11 +124,14 @@ const YUKKURI_REPORT_IMAGES = {
 /** @param {ArrayBuffer} buffer */
 function arrayBufferToBase64(buffer) {
   const bytes = new Uint8Array(buffer);
-  let binary = '';
-  for (let i = 0; i < bytes.length; i++) {
-    binary += String.fromCharCode(bytes[i]);
+  // 1 文字ずつ足すと画像1枚で数十万回の継ぎ足しになり、遅い PC で固まる。まとまりごとに文字へ変える(結果は同じ)。
+  const CHUNK = 0x8000;
+  /** @type {string[]} */
+  const parts = [];
+  for (let i = 0; i < bytes.length; i += CHUNK) {
+    parts.push(String.fromCharCode.apply(null, /** @type {any} */ (bytes.subarray(i, i + CHUNK))));
   }
-  return btoa(binary);
+  return btoa(parts.join(''));
 }
 
 /** @param {string} relativePath extension ルートからのパス */

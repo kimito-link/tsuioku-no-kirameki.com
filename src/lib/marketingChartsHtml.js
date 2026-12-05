@@ -3774,7 +3774,11 @@ ${view && view.hide.has('mkt-ext-links') ? '' : idWrap('mkt-ext-links', sectionB
 ${typeof opts.mediaKitHtml === 'string' ? sectionMediaKitHtml(opts.mediaKitHtml) : ''}
 ${typeof opts.htmlReportHtml === 'string' ? sectionHtmlReportChapter(opts.htmlReportHtml) : ''}`;
   // 動画・録画の章は折りたたみ(詳しい分析)の外、運営者向けのまとめの直後に置く。目次からも飛べるようにする
-  const tocItems = allTocItems.filter((t) => bodyHtml.includes(`id="${t.id}"`) || (videoChapterHtml !== '' && t.id === VIDEO_CHAPTER_ID));
+  // 本文は数 MB になる。目次の章ごとに本文を頭から探し直さず、id="…" を1回の走査で集めてから引く(結果は includes と同じ)。
+  const bodyIds = collectIdAttrValues(bodyHtml);
+  const tocItems = allTocItems.filter(
+    (t) => (t.id.includes('"') ? bodyHtml.includes(`id="${t.id}"`) : bodyIds.has(t.id)) || (videoChapterHtml !== '' && t.id === VIDEO_CHAPTER_ID)
+  );
   const finalBody = bodyHtml.replace('__NL_TOC_PLACEHOLDER__', sectionToc(tocItems));
 
 
@@ -3836,6 +3840,24 @@ ${MARKETING_RENDER_IDLE_SCRIPT_HTML}
  * 一度に全部切り替えると約0.5秒固まるので、1章ずつ requestIdleCallback で進める。
  */
 export const MARKETING_RENDER_IDLE_SCRIPT_HTML = `<script>(function(){var q=[].slice.call(document.querySelectorAll('.mkt-section'));var idle=window.requestIdleCallback||function(cb){return setTimeout(function(){cb({timeRemaining:function(){return 8}})},50)};function step(d){while(q.length&&d.timeRemaining()>4){q.shift().style.contentVisibility='visible'}if(q.length)idle(step)}function go(){idle(step)}if(document.readyState==='complete')go();else window.addEventListener('load',go)})();</script>`;
+
+/**
+ * 文字列の中の `id="…"` の値を全部集める。`html.includes(\`id="${x}"\`)` と同じ答えを、何度引いても1回の走査で出す
+ * (x に `"` が無いとき。`data-uid="…"` のように前に文字が付いた所も includes と同じく数える)。
+ * @param {string} html
+ * @returns {Set<string>}
+ */
+export function collectIdAttrValues(html) {
+  const s = String(html);
+  /** @type {Set<string>} */
+  const ids = new Set();
+  for (let p = s.indexOf('id="'); p !== -1; p = s.indexOf('id="', p + 1)) {
+    const end = s.indexOf('"', p + 4);
+    if (end === -1) break;
+    ids.add(s.slice(p + 4, end));
+  }
+  return ids;
+}
 
 /**
  * v0.1.1856: HTML の中に埋め込んだ画像(data: の identicon 等)は遅延読み込みをやめる。

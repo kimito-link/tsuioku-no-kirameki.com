@@ -4970,7 +4970,9 @@ export function mountVenueBarButton(options = {}) {
     el.style.setProperty('--nlsb-entry-my', `${dy * 0.55 - 46}px`);
     el.style.setProperty('--nlsb-entry-dur', `${VENUE_ENTRY_FLIGHT_MS}ms`);
 
+    let recycled = false; // 2026-12-05 遅い PC: 着地と保険タイマーの2回呼ばれ、同じ箱を2度プールへ戻して次の飛行を消していた=1回だけ
     const recycle = () => {
+      if (recycled) return; recycled = true;
       el.removeEventListener('animationend', recycle);
       el.classList.remove('is-flying');
       el.style.cssText = '';
@@ -4978,12 +4980,12 @@ export function mountVenueBarButton(options = {}) {
       entryQueue.onFlightDone(key);
       if (entryProjPool.length < ENTRY_PROJ_POOL_SIZE) entryProjPool.push(el);
       else el.remove();
-      // 着弾: 席を一度ふくらませて「確定」を示す。
-      const landed = entrySeatPoint(key);
-      if (landed && landed.node && landed.node.seat) {
-        const seatEl = landed.node.seat;
-        seatEl.classList.remove('nlsb-seat-entered');
-        void seatEl.offsetWidth; // reflow でアニメ再起動を確実に
+      // 着弾: 席を一度ふくらませて「確定」を示す。2026-12-05: 座標は測らない(会場全体のレイアウトをその場でやらせていた・4倍遅くで1回約40ms)。再起動の読み直しもふくらみ中だけ
+      const node = seatNodes[/** @type {number} */ (seatByKey.get(key))] || null;
+      const anchorEl = node ? seatAnchorEl(node) : null;
+      if (node && node.seat && anchorEl && anchorEl.isConnected) {
+        const seatEl = node.seat;
+        if (seatEl.classList.contains('nlsb-seat-entered')) { seatEl.classList.remove('nlsb-seat-entered'); void seatEl.offsetWidth; } // reflow でアニメ再起動を確実に
         seatEl.classList.add('nlsb-seat-entered');
         window.setTimeout(() => seatEl.classList.remove('nlsb-seat-entered'), 700);
       }

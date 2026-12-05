@@ -853,6 +853,7 @@ import {
   SESSION_COMMENT_CACHE_KEY,
   isSessionCommentCacheFresh,
   buildSessionCommentCache,
+  isSessionQuotaError,
   shouldPersistSessionCommentCache
 } from '../lib/sessionCommentCache.js';
 import { KEY_AI_SHARE_FAST_DIAG } from '../lib/aiShareFastDiagKey.js';
@@ -5155,6 +5156,9 @@ function countOwnPostedEntries(entries, liveId) {
   const lid = String(liveId || '').trim().toLowerCase();
   if (!lid || !list.length) return 0;
   const matchedIds = getOwnPostedMatchedIdSet(list, lid);
+  // 照合済みが無いとき(自分で送っていない配信がほとんど)は、全件の安定IDを作らずに selfPosted だけ数える。
+  //   結果は同じ(空の集合には何も入っていない)。4万行で refresh のたびに全件の文字列を作っていた(2026-12-05 実測)。
+  if (!matchedIds.size) return countSavedOwnPostedEntries(list);
   let n = 0;
   for (const entry of list) {
     if (Boolean(entry?.selfPosted) || matchedIds.has(popupEntryStableId(entry, lid))) {
@@ -15716,7 +15720,13 @@ async function refresh() {
                 heavyArr
               )
             })
-            .catch(() => { _sessionCommentPersisted = null; }); // 書けなかったら次の機会に書き直す
+            .catch((err) => {
+              // 容量が足りないときは、同じ配信で件数が減るまで書かない(何度書いても断られ、全件の複製だけが走る)。
+              //   それ以外の失敗は次の機会に書き直す。
+              _sessionCommentPersisted = isSessionQuotaError(err)
+                ? { lv: String(lv || '').trim().toLowerCase(), len: heavyArr.length, at: Date.now(), quotaFull: true }
+                : null;
+            });
         } catch {
           /* session 不可環境(古いChrome等)は無視=従来動作 */
         }

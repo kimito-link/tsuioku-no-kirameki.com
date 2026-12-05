@@ -37,7 +37,7 @@ import {
   buildComeviewWindowOptions,
   pickComeviewGeometryToSave
 } from '../lib/comeviewWindowGeometry.js';
-import { tailStorageKey } from '../lib/commentTailBuffer.js';
+import { tailStorageKey, TAIL_MAX_ROWS } from '../lib/commentTailBuffer.js';
 import { checkCreditBadge } from '../lib/supporterAccess.js';
 import { readChunkedComments } from '../lib/commentChunkStore.js';
 import {
@@ -1962,8 +1962,9 @@ function renderFullTimeline(timeline, forceBottom = false) {
         rememberTimelineElement(element, item, false);
         fragment.appendChild(element);
       }
+      // ★足した行だけ・画面に入れる前に顔を差し替える(appendTimelineItems と同じ理由)。
+      upgradeAnonymousAvatarImages(fragment);
       listEl.appendChild(fragment);
-      upgradeAnonymousAvatarImages(listEl);
     }
     if (wasNearBottomD) {
       listEl.scrollTop = listEl.scrollHeight;
@@ -2030,7 +2031,9 @@ function appendTimelineItems(items) {
   if (empty) empty.remove();
 
   const fragment = document.createDocumentFragment();
-  for (const item of items) {
+  // 一度に TIMELINE_LIMIT 件より多く届いても、画面に残るのは新しい TIMELINE_LIMIT 件だけ(下で古い行を削る)。
+  //   作ってすぐ削る行は作らない(読み上げには全件を回す=下の enqueueLiveVoiceItems(items))。
+  for (const item of items.length > TIMELINE_LIMIT ? items.slice(items.length - TIMELINE_LIMIT) : items) {
     const template = document.createElement('template');
     template.innerHTML = timelineRowHtml(item).trim();
     const element = template.content.firstElementChild;
@@ -2038,16 +2041,20 @@ function appendTimelineItems(items) {
     rememberTimelineElement(element, item, true);
     fragment.appendChild(element);
   }
+  // ★顔の差し替えは【足した行だけ】・【画面に入れる前】に行う(2026-12-05 遅い PC 計測)。
+  //   以前は足すたびに一覧の全行(最大120)の画像を回り、1枚ごとに画像の幅を読んでいた。画面に入った直後に
+  //   幅を読むと配置の計算をその場でやり直させるため、毎秒30件の流れで CPU 4倍遅くするとコメビュが常に
+  //   固まっていた(計測: CPU 1倍・30秒でこの回り道だけ 3.2秒)。既に並んでいる行は足したときに済んでいる。
+  //   顔の大きさは max(画像の元の幅, 表示幅, 64) で、コメビュの表示幅(36px)は 64 未満=画面に入れる前でも同じ大きさになる。
+  upgradeAnonymousAvatarImages(fragment);
   listEl.appendChild(fragment);
-  upgradeAnonymousAvatarImages(listEl);
   enqueueLiveVoiceItems(items);
 
-  let rows = listEl.querySelectorAll('[data-cv-key]');
-  while (rows.length > TIMELINE_LIMIT) {
-    const oldest = rows[0];
+  const rows = listEl.querySelectorAll('[data-cv-key]');
+  for (let i = 0; i < rows.length - TIMELINE_LIMIT; i += 1) {
+    const oldest = rows[i];
     forgetTimelineElement(oldest);
     oldest.remove();
-    rows = listEl.querySelectorAll('[data-cv-key]');
   }
   if (shouldFollow) listEl.scrollTop = listEl.scrollHeight;
 }
@@ -2248,8 +2255,23 @@ function requestFullRefresh(forceBottom = false) {
   return _fullRefreshPromise;
 }
 
+/**
+ * 新着を探すテールは最新 TAIL_MAX_ROWS 件まで(2026-12-05 遅い PC 計測)。
+ *   ニコ生のテールは元からこの件数以下。YouTube 系は記録の更新の知らせが【全件】をテールとして渡してくるため、
+ *   知らせのたびに全件(数万行)を前回と突き合わせ、全件から一覧を組み直していた。しかも開いた直後の全件読みの
+ *   テール(最新 TAIL_MAX_ROWS 件)と食い違い、古い数千行を「新着」と数えて件数が実際より数千多く出て、
+ *   数千行を一度に描いてから120行へ削っていた(1万行の記録で 1回 18秒止まった)。
+ *   新着は必ず末尾に来るので、両方を末尾から同じ件数に揃えれば、本当に増えた行だけが新着になる。
+ * @param {unknown} rows
+ * @returns {any[]}
+ */
+function capComeviewHotTail(rows) {
+  const list = Array.isArray(rows) ? rows : [];
+  return list.length > TAIL_MAX_ROWS ? list.slice(list.length - TAIL_MAX_ROWS) : list;
+}
+
 function processHotSnapshots(nextTail, nextGifts) {
-  const tail = Array.isArray(nextTail) ? nextTail : [];
+  const tail = capComeviewHotTail(nextTail);
   const gifts = Array.isArray(nextGifts) ? nextGifts : [];
   if (_paused || document.hidden || _fullRefreshRunning) {
     _deferredTailRows = tail;
