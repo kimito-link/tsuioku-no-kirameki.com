@@ -17,6 +17,7 @@
 import { classifyCommentEmotion, emotionColorOf, emotionMetaOf, pickMoodVerdict, EMOTION_WARM_FIRST as ATMOSPHERE_MEMBER_ORDER } from './commentEmotionHeatmap.js';
 import { durationMsOf, toEpochMs } from './timeAuthority.js';
 import { isAnonymousViewer } from './viewerBehavior.js';
+import { isPaidRecordKind } from './commentRecordBreakdown.js';
 
 /** 空気の帯の順(左から。気になる声は件数があるときだけ出す)。 */
 export const ATMOSPHERE_BAND_IDS = Object.freeze(['cheer', 'fun', 'daily', 'ask', 'harsh']);
@@ -83,6 +84,7 @@ export const ATMOSPHERE_TIMELINE_CALENDAR_SPAN_MS = 18 * 60 * 60 * 1000;
  *   relation?: 'regular' | 'new' | 'unknown' | '',
  *   atMs?: number | null,
  *   timeAxis?: 'elapsed' | 'absolute' | '',
+ *   paid?: boolean,
  * }} AtmosphereComment
  *
  * @typedef {{
@@ -159,6 +161,14 @@ export function registerAtmosphereTopicsAttach(fn) {
 
 
 /**
+ * 記録の行がギフト等(有料の応援)か。本文はギフトの名前なので、話題の言葉には使わない。
+ * @param {any} r
+ */
+function isRowPaid(r) {
+  return !!r && (r.paid === true || isPaidRecordKind(r.ytKind || r.kind));
+}
+
+/**
  * v0.1.2318: 記録したコメント(新しい順の最後 cap 件)を、帯の計算に使う軽い行にする。
  * アイコン列の数人分ではなく記録の全体から数える(横の欄と会場で同じ数字にするため)。
  * 本文は計算にだけ使い、帯の表示には出さない。
@@ -178,9 +188,11 @@ export function recentAtmosphereRows(rows, cap = ATMOSPHERE_LIVE_TEXT_CAP) {
     const text = commentTextOf(r);
     const userId = str(r.userId ?? r.uid ?? '').trim();
     if (!text && !userId) continue;
-    /** @type {{ text: string, userId: string, name: string, isAnonymous?: boolean }} */
+    /** @type {{ text: string, userId: string, name: string, isAnonymous?: boolean, paid?: boolean }} */
     const row = { text, userId, name: str(r.nickname ?? r.name ?? r.nameLine ?? '').replace(/\s+/g, ' ').trim() };
     if (r.isAnonymous === true || r.isAnonymous === false) row.isAnonymous = r.isAnonymous;
+    // ギフト等の行(本文はギフトの名前)は話題の言葉に使わない印(2026-12-05 TikTok 実ページで話題がギフト名だった)
+    if (isRowPaid(r)) /** @type {any} */ (row).paid = true;
     out.push(row);
   }
   return out;
@@ -388,7 +400,11 @@ export function normalizeAtmosphereComments(source) {
       }
 
       const text = commentTextOf(o);
-      if (text || userId) out.push(rowOf(text, userId, name, anon, relation, commentTimeOf(o)));
+      if (text || userId) {
+        const row = rowOf(text, userId, name, anon, relation, commentTimeOf(o));
+        if (isRowPaid(o)) row.paid = true;
+        out.push(row);
+      }
     };
     walk(source, '', '', null, '');
   } catch {

@@ -39,10 +39,10 @@ import { buildDedupeKey } from './commentRecord.js';
 import { classifyRecordRow } from './commentRecordBreakdown.js';
 
 /** 通常以外の分類(足す順番もこの順。数の少ない分類から先に追いつかせる)。 */
-const OTHER_KINDS = /** @type {const} */ (['broadcaster', 'followNotice', 'otherSystem', 'interestArrival']);
+const OTHER_KINDS = /** @type {const} */ (['broadcaster', 'followNotice', 'otherSystem', 'interestArrival', 'paid']);
 
 /**
- * @typedef {{ normal: number, interestArrival: number, followNotice: number, otherSystem: number, broadcaster: number }} KindCounts
+ * @typedef {{ normal: number, interestArrival: number, followNotice: number, otherSystem: number, broadcaster: number, paid: number }} KindCounts
  * @typedef {KindCounts & { record: number }} LockedBreakdown
  * @typedef {{
  *   lv: string,
@@ -61,13 +61,14 @@ const OTHER_KINDS = /** @type {const} */ (['broadcaster', 'followNotice', 'other
  *   interestArrival: number,
  *   followNotice: number,
  *   otherSystem: number,
+ *   paid: number,
  *   _broadcasterCount?: number
  * }} InStepBreakdown
  */
 
 /** @returns {KindCounts} */
 function zeroCounts() {
-  return { normal: 0, interestArrival: 0, followNotice: 0, otherSystem: 0, broadcaster: 0 };
+  return { normal: 0, interestArrival: 0, followNotice: 0, otherSystem: 0, broadcaster: 0, paid: 0 };
 }
 
 /** @returns {RecordBreakdownInStepState} */
@@ -152,7 +153,8 @@ function toBreakdown(c, total) {
     normal: c.normal,
     interestArrival: c.interestArrival,
     followNotice: c.followNotice,
-    otherSystem: c.otherSystem
+    otherSystem: c.otherSystem,
+    paid: c.paid
   };
   if (c.broadcaster > 0) out._broadcasterCount = c.broadcaster;
   return out;
@@ -199,7 +201,7 @@ export function resolveRecordBreakdownInStep(state, lv, recorded, seen, opts = {
   }
 
   const K = state.known;
-  const knownTotal = K.normal + K.interestArrival + K.followNotice + K.otherSystem + K.broadcaster;
+  const knownTotal = K.normal + K.interestArrival + K.followNotice + K.otherSystem + K.broadcaster + K.paid;
   const L = state.locked;
   // 記録が数字でないときは、読んだ行の数を記録とみなす。記録は同じ配信で減らない(単調ゲートの後)が、念のため前の値を下回らせない。
   const record = Math.max(recordOrNull(recorded) ?? knownTotal, L.record);
