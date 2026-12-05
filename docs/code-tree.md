@@ -64,7 +64,7 @@
   - `allplat-vod-scroll.md`
   - `emotion-band-member-colors.md`
   - `marketing-emotion-colors.md`
-  - `nico-pop-atmosphere-band.md`
+  - `niconico-anon-number.md`
   - `panel-same-value-rewrites.md`
   - `tc-vod-zero.md`
   - `twitch-live-venue-initial.md`
@@ -1259,7 +1259,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3138)
+- 📁 **src/** (3137)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1638,7 +1638,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2782)
+  - 📁 **lib/** (2781)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2157,7 +2157,6 @@
     - `atmosphereBalance.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `atmosphereBalance.test.js`
     - `atmosphereBalanceRender.js` — 【層】L1 描画ヘルパ(DOM は渡された document だけ・chrome / fetch / 新規タイマー / Observer なし)
-    - `atmosphereEverySurface.test.js`
     - `atmosphereMemberColors.test.js`
     - `atmosphereSidePanel2318.test.js`
     - `atmosphereVenueAnon2317.test.js`

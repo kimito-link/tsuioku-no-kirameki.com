@@ -578,7 +578,7 @@ import {
 } from '../lib/pickTickerHighlight.js';
 import {
   createLiveAggregateComments,
-  displayUserLabel,
+  displayUserLabel, anonymousNumberedDisplayName,
   UNKNOWN_USER_KEY
 } from '../lib/userRooms.js';
 import {
@@ -3110,7 +3110,7 @@ async function updateIngestHeartbeatDisplay(liveId) {
 function commentTickerDisplayLabel(entry, liveId, entries) {
   if (!entry) return '';
   const nickname = String(entry.nickname || '').trim();
-  if (nickname) return nickname;
+  if (nickname) return anonymousNumberedDisplayName(entry.userId, nickname) || nickname; // 匿名は匿名NNN(2026-12-05)
   const ownPosted = isOwnPostedSupportComment(entry, liveId, entries);
   const viewerNick = String(watchMetaCache.snapshot?.viewerNickname || '').trim();
   if (ownPosted && viewerNick) return viewerNick;
