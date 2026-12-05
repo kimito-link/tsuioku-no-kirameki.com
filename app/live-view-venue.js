@@ -12,6 +12,7 @@ import { buildPhoneVenueSeats, diffPhoneVenueEvents, phoneVenueFallbackFace } fr
 import { tierFromPoints } from '../src/lib/giftThrowProjectile.js';
 import { chooseBubblePlacement, coveredBubbleIndexes } from '../src/lib/bubblePlacement.js';
 import { applyEmotionTone } from '../src/lib/commentEmotionHeatmap.js';
+import { ATMOSPHERE_HOST_ATTR, ensureAtmosphereCompactStyle, paintAtmosphereHost } from '../src/lib/atmosphereBalanceRender.js';
 
 const DEFAULT_FACE = '/app/images/yukkuri-charactore-english/link/link-yukkuri-half-eyes-mouth-closed.thumb128.png';
 const BUBBLE_MS = 4500;
@@ -32,6 +33,12 @@ const STYLE = `
   font:14px/1.4 system-ui,-apple-system,"Hiragino Sans",sans-serif;overflow:hidden}
 #lvWebVenue[hidden]{display:none}
 #lvWebVenue .v-head{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px}
+#lvWebVenue .v-head{flex-wrap:wrap}
+#lvWebVenue .v-head>.nlsb-atm{flex:1 0 100%;min-width:0;margin:0}
+#lvWebVenue .v-head>.nlsb-atm--slim{flex-wrap:wrap;row-gap:5px}
+#lvWebVenue .v-head>.nlsb-atm--slim .nlsb-atm-slim__chips{display:none}
+#lvWebVenue .v-head>.nlsb-atm--slim .nlsb-atm-slim__voice{flex:1 1 0;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#lvWebVenue .v-head>.nlsb-atm--slim .nlsb-atm__bar{flex:1 0 100%;width:100%}
 #lvWebVenue .v-title{flex:1;font-weight:700;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #lvWebVenue .v-close{width:40px;height:40px;border-radius:20px;border:0;background:rgba(255,255,255,.15);color:#fff;font-size:18px}
 #lvWebVenue .v-stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;padding:8px}
@@ -115,6 +122,11 @@ export function createPhoneVenue() {
   const giftQueue = [];
   let giftBusy = false;
   let seatsSig = '';
+  /** 2026-12-05: 場の空気の帯(PC の会場と同じ部品)。見出しの中に置く=吹き出しが帯を避ける(placeBubble の .v-head)。 */
+  /** @type {HTMLElement|null} */
+  let atmEl = null;
+  /** @type {unknown} */
+  let lastAtmosphere = null;
   /** v0.1.1742: 読み上げ(🗣)が鳴っているか。鳴っている間はコメントの吹き出しを声に合わせる。 */
   /** @type {() => boolean} */
   let voiceActive = () => false;
@@ -298,6 +310,13 @@ export function createPhoneVenue() {
     }
   }
 
+  /** 署名が同じなら触らない(paintAtmosphereHost)。元が無いときは隠す。 */
+  function paintAtmosphere() {
+    if (!atmEl) return;
+    if (!lastAtmosphere) { atmEl.hidden = true; return; }
+    try { paintAtmosphereHost(atmEl, lastAtmosphere, { slim: true, theme: 'dark' }); } catch { atmEl.hidden = true; }
+  }
+
   function build() {
     ensureStyle();
     root = document.createElement('div');
@@ -317,6 +336,14 @@ export function createPhoneVenue() {
     close.setAttribute('aria-label', '会場を閉じる');
     close.addEventListener('click', () => api.close());
     head.append(title, close);
+    ensureAtmosphereCompactStyle(document);
+    atmEl = document.createElement('div');
+    atmEl.className = 'nlsb-atm';
+    atmEl.hidden = true;
+    atmEl.setAttribute(ATMOSPHERE_HOST_ATTR, '1');
+    atmEl.setAttribute('role', 'group');
+    atmEl.setAttribute('aria-label', '場の空気バランス');
+    head.appendChild(atmEl);
     const stage = document.createElement('div');
     stage.className = 'v-stage';
     giftEl = document.createElement('div');
@@ -337,6 +364,7 @@ export function createPhoneVenue() {
       if (!root) build();
       if (!root) return;
       root.hidden = false;
+      paintAtmosphere();
       paintSeats();
       void holdScreen(true);
     },
@@ -368,6 +396,14 @@ export function createPhoneVenue() {
       clearTimeout(w.timer);
       waitingVoice.delete(String(no));
       if (isOpen()) bubble(w.personKey, w.text, Math.max(BUBBLE_MS, (Number(durationMs) || 0) + VOICE_TAIL_MS));
+    },
+    /**
+     * 場の空気の帯の元(レーンの鏡=計算済みの数、無ければ鏡のセルの最近の発言)。閉じている間は覚えるだけ。
+     * @param {unknown} source
+     */
+    onAtmosphere(source) {
+      lastAtmosphere = source && typeof source === 'object' ? source : null;
+      if (isOpen()) paintAtmosphere();
     },
     /** 鏡の行(古→新)が届くたびに呼ぶ。閉じている間も「見た」ことは覚える(開いた瞬間に一斉に出さない)。 @param {any[]} rows */
     onRows(rows) {
