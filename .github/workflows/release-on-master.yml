@@ -24,6 +24,7 @@ concurrency:
 permissions:
   contents: write
   pull-requests: write
+  actions: write
 
 jobs:
   release:
@@ -128,6 +129,22 @@ jobs:
             -f body="master に入ったメモ（.pending-changelog/）から自動で版を付けた。release-on-master.yml が作り、すぐマージする。" \
             --jq .number)"; then
             echo "::error::PR を作れなかった。Settings → Actions → General の「Allow GitHub Actions to create and approve pull requests」を ON にする"
+            exit 1
+          fi
+          # master は必須の検査（no-regression）が緑でないとマージできない。GITHUB_TOKEN の PR では
+          # pull_request の検査が起きないので、同じ workflow を release/<版> の枝で手動起動して待つ
+          # (workflow_dispatch は GITHUB_TOKEN からでも起こせる。検査は同じ commit に付く)。
+          sha="$(git rev-parse HEAD)"
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/no-regression.yml/dispatches" -f ref="$br"
+          verdict=""
+          for _ in $(seq 1 60); do
+            sleep 15
+            verdict="$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?check_name=no-regression" \
+              --jq '[.check_runs[] | select(.status == "completed") | .conclusion] | first // ""')"
+            [ -n "$verdict" ] && break
+          done
+          if [ "$verdict" != "success" ]; then
+            echo "::error::release/$VER の no-regression が緑にならなかった（${verdict:-時間切れ}）。PR #$pr を見る"
             exit 1
           fi
           gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$pr/merge" \
