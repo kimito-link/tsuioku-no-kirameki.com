@@ -10,6 +10,8 @@ export default defineConfig({
     pool: 'forks',
     maxWorkers,
     fileParallelism: maxWorkers > 1,
+    // git フックの中で回しても、テストの git が本物のリポを書き換えないように（tests/setup/isolateGitEnv.js）
+    setupFiles: ['tests/setup/isolateGitEnv.js'],
     include: [
       'src/**/*.test.js',
       // アーキテクチャレベルの不変条件（レイヤ依存など）は

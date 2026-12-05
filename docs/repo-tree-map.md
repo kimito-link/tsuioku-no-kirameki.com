@@ -84,6 +84,7 @@ graph LR
   d17 --> d17_0["contract/ 〔テスト/契約〕"]
   d17 --> d17_1["e2e/ 〔テスト/E2E/描画〕"]
   d17 --> d17_2["helpers/ 〔テスト/共有〕"]
+  d17 --> d17_3["setup/"]
   ROOT --> d18["tools/ 〔ツール〕"]
   d18 --> d18_0["mcp-nicolive/ 〔MCP/診断〕"]
   ROOT --> d19["tsuioku-no-kirameki/ 〔LP/公開〕"]
@@ -562,11 +563,12 @@ graph LR
 - `sound/`（1 件） — 音声素材(src 側)  〔音声〕
 
 ## `tests/` — E2E / contract テスト(layer 依存・描画 spec 等)  〔テスト〕
-<sub>ファイル 111 件</sub>
+<sub>ファイル 113 件</sub>
 
-- `contract/`（5 件） — レイヤ依存などアーキテクチャ契約のテスト  〔テスト / 契約〕
+- `contract/`（6 件） — レイヤ依存などアーキテクチャ契約のテスト  〔テスト / 契約〕
 - `e2e/`（103 件） — Playwright の E2E(描画 spec・クリップ崩れ検出等)  〔テスト / E2E / 描画〕
 - `helpers/`（3 件） — テスト共有ヘルパ(配線テストのソース走査等)  〔テスト / 共有〕
+- `setup/`（1 件） — ⚠️ 未記入（ROLES に追記）
 
 ## `tools/` — 補助ツール(LP overflow 監査・MCP サーバ・OG カード画像合成 等)  〔ツール〕
 <sub>ファイル 8 件</sub>
@@ -1151,4 +1153,8 @@ pre-pushのbuild再実行でbuildIdタイムスタンプが毎回変わりdist�
 
 ---
 
-✅ すべてのディレクトリに役割が記入済み。
+## ⚠️ 役割が未記入のディレクトリ（1）
+
+以下は `ROLES` 辞書に説明が無い。`scripts/repo-tree-map.mjs` の `ROLES` に1行足してから再生成すること。
+
+- `tests/setup/`
