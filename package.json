@@ -44,7 +44,6 @@
     "copy:ext": "node scripts/copy-ext.mjs",
     "update:ext": "node scripts/update-ext.mjs",
     "sounds:install": "node scripts/install-local-sounds.mjs",
-    "demo:check": "node scripts/record-demo-check.mjs --ext extension",
     "status:live": "node scripts/status-live.mjs",
     "census:watch": "node scripts/census-watch.mjs",
     "sound:build": "node scripts/build-sounds.mjs",
