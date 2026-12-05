@@ -3,8 +3,11 @@
 //   大事なもの = スーパーチャット・ステッカー・メンバー加入/ギフト・YouTube のギフト・配信者/モデレーター・その配信で初めてのコメント。
 //   ほかのコメントは、混んでいるときは吹き出しだけにする(読み上げの列には入れない)。
 
+import { isSupportEventRow } from '../estimatedViewerSpend.js';
+
 const IMPORTANT_KINDS = new Set(['superchat', 'sticker', 'membership', 'membership_gift', 'yt_gift']);
-const IMPORTANT_BADGES = new Set(['owner', 'moderator']);
+// 'broadcaster' は Twitch・Kick の配信者の印(YouTube は 'owner')
+const IMPORTANT_BADGES = new Set(['owner', 'broadcaster', 'moderator']);
 
 /** 読み上げの列にこの件数以上たまっていたら「混んでいる」。静かな配信は今までどおり全部読む。 */
 export const YT_VOICE_CROWD_QUEUE = 2;
@@ -28,6 +31,8 @@ export function ytIsImportantVoiceRow(row, firstOfUser) {
 export function ytImportantVoiceReason(row, firstOfUser) {
   if (row && typeof row === 'object') {
     if (IMPORTANT_KINDS.has(String(row.kind || ''))) return 'kind';
+    // 2026-12-05: 値段の分からない名前つきギフト(SHOWROOM の無料ギフト・ミクチャ・TikTok 等・kind=text)も応援(数え方の正本と同じ)
+    if (isSupportEventRow(row)) return 'kind';
     const badges = Array.isArray(row.badges) ? row.badges.map((b) => String(b || '').toLowerCase()) : [];
     if (badges.some((b) => IMPORTANT_BADGES.has(b))) return 'badge';
   }

@@ -51,6 +51,7 @@ function metaLineOrEmpty(c) {
  *   nickname: string,
  *   itemName: string,
  *   point: number,
+ *   amountLabel?: string,
  *   message: string,
  *   avatarUrl: string
  * }} TimelineGiftItem
@@ -134,6 +135,8 @@ function normalizeGifts(gifts) {
       nickname: safeStr(g.nickname, 200),
       itemName: safeStr(g.itemName, 120),
       point,
+      // ニコ生以外: そのサービス本来の単位の額(空なら額を出さない)。ニコ生のギフトには無い=今までどおり pt
+      ...(typeof g.amountLabel === 'string' ? { amountLabel: safeStr(g.amountLabel, 40) } : {}),
       message: safeStr(g.message, 300),
       // v0.1.342: 送信者アバター（呼出側が rememberedAvatarUrlForUserId で enrich して渡す）。
       avatarUrl: safeStr(g.avatarUrl, 400)

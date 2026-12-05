@@ -323,6 +323,7 @@ import {
 import { shouldSkipVenueSpeechPollRead, VENUE_SPEECH_POLL_INTERVAL_MS } from '../lib/venueSpeechPollGate.js'; import { applyVenueBusyCalm, isVenueBusyForCalm, VENUE_BUSY_CALM_CSS } from '../lib/venueBusyCalm.js'; import { resolveListRenderGapMs, resolveDecorFrameMs } from '../lib/renderCadence.js';
 import { readExtDocRecentLagMs } from '../lib/extDocBusyCensus.js';
 import { VoicePlayer } from '../lib/voicePlayer.js';
+import { buildVenueGiftVoiceItem } from '../lib/venueGiftVoiceItem.js';
 import { KEY_VOICE_DIAG } from '../lib/voiceDiagKey.js';
 import { buildVoiceDiagSnapshot } from '../lib/voiceDiag.js';
 import { createTrailingPublisher } from '../lib/trailingPublisher.js';
@@ -5169,9 +5170,9 @@ export function mountVenueBarButton(options = {}) {
         }
       }
       publishGiftEffectDiag();
+      if (voicePlayer.enabled) { const gv = buildVenueGiftVoiceItem(ev, { key, liveId: String(activeLiveId || liveIdFromPathname() || ''), now: Date.now() }); if (gv) { if (!venueReaderLease) voicePlayer.enqueue([gv]); else venueReaderLease.whenMine(gv.liveId, () => voicePlayer.enqueue([gv])); } } // 2026-12-05 ニコ生の会場もギフトを声で(コメビュと同じ・venueGiftVoiceItem.js)
     }
   };
-
   /**
    * v0.1.1090: 「ギフト個別イベント欠落配信」のフォールバック検知。
    *   個別ギフトイベント(コメント本文/NDGR構造化event)が一切来ない配信でも、NDGR statistics

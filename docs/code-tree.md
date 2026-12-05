@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1515 件
+## ⚠️ 役割コメントが無いソース 18 / 1514 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -59,15 +59,9 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.pending-changelog/** (8)
+- 📁 **.pending-changelog/** (2)
   - `README.md`
-  - `comeview-slow-pc-2.md`
-  - `comeview-slow-pc.md`
-  - `marketing-slow-pc-2.md`
-  - `marketing-slow-pc.md`
-  - `nico-slow-pc.md`
-  - `panel-slow-pc-2.md`
-  - `panel-slow-pc.md`
+  - `comeview-all-platforms-check.md`
 - 📁 **_docs/** (5)
   - `CONCEPT-aibou-3nin-2026-09-04.md`
   - `FROM-web-ios-android-ledger-shipped-2026-08-22.md`
@@ -1086,7 +1080,7 @@
     - `verify-extension.mjs` — global Buffer, URL, chrome, console
     - `verify-host.mjs` — global process, Buffer, setTimeout, clearTimeout, URL, console
     - `verify-setup.ps1`
-- 📁 **scripts/** (150)
+- 📁 **scripts/** (148)
   - 📁 **audit/** (4)
     - `dead-selector-baseline.json`
     - `make-dead-selector-baseline.mjs` — 静的デッドセレクタ監査(static-dead-selectors.mjs)の基準値(dead-selector-baseline.json)を作る/更新する。
@@ -1192,18 +1186,15 @@
   - `lp-changelog-page.mjs` — 紹介ページの「更新履歴（全版）」tsuioku-no-kirameki/changelog.html を changelog から書き直す。
   - `lp-optimize-images.mjs` — LP(tsuioku-no-kirameki/index.html)用に、拡張の元画像(1500x1500 の PNG・1枚 400〜520KB)を、
   - `measure-chat-input-widths.mjs` — 窓の幅で、各サービスの公式のコメント入力欄・送信ボタンが DOM にあるか/見えているかを測る計器。
-  - `measure-comeview-load.mjs` — コメビュ(comeview.html / yt-comeview.html)を、にぎわう配信の記録+流れ続けるコメントの中で
   - `measure-comment-flood.mjs` — コメントが続くときに、画面のメインスレッドがどれだけ止まるかを測る。
   - `measure-flash-frames.mjs` — 「一瞬の黒」を【画面に出たピクセル】で測る。
   - `measure-flash-frames.test.js`
-  - `measure-marketing-load.mjs` — マーケ分析レポート(marketing-export.html=ニコ生 / yt-marketing-export.html=YouTube ほか)を、
   - `measure-ndgr-crawls.mjs` — 拡張の NDGR 巡回(前方向の立て直し・過去埋め)を本物の配信に当てて数える。
-  - `measure-nico-load.mjs` — ニコ生の記録経路(watch ページの content script → 保存)と、ニコ生会場(venue.html)を、
-  - `measure-panel-load.mjs` — 横の欄(ニコ生 sidepanel.html / 他サービス yt-sidepanel.html / popup.html)を、大きな記録+流れ続けるコメントの中で開き、
   - `measure-panel-rewrites.mjs` — 横の欄(yt-sidepanel.html)で、配信のコメントが流れている間の DOM の書き換えを数える計器(0.1.2375)。
   - `measure-phone-direct.mjs` — 「iPhone アプリが自分でニコ生のコメントを取る」(拡張なし 第3段)の前に測る。
   - `measure-venue-load.mjs` — 会場(別窓 yt-venue.html)を、にぎわう配信の記録+流れ続けるコメントの中で開き、
   - `measure-video-coverage.mjs` — 「動画ページの網羅」計器(v0.1.2308)。
+  - `measure-voice-reading.mjs` — 読み上げの「読み間違い」を計器で洗い出す(全プラットフォーム共通の正規化が対象)。
   - `measure-voice-silent-busy.mjs` — 混雑した会場の「読み上げONなのに無音」を、偽VOICEVOX(50121)と新しいPlaywright contextで実測する。
   - `measure-yt-voice-repeat.mjs` — YouTube の会場の読み上げが「最新を読まず、過去の発言を何度も読む」かを計器で確かめる。
   - `meeting-roles.mjs` — meeting.mjs の役割注入版。
@@ -1239,6 +1230,7 @@
   - `verify-bump.mjs` — extension bump 後の整合性チェッカー
   - `verify-deploy.mjs` — 明示した配布先のファイルだけを照合する。実行中の版は断定しない。
   - `verify-voice-isolated-extension.mjs` — 偽エンジンだけを向く拡張の一時コピーで、既存のverify:extensionを実行する。
+  - `voice-reading-corpus.mjs` — 配信コメントでよく出る書き方の見本(読み上げの読み間違いを洗い出す計器の入力)。
   - `write-extension-placeholder-icons.mjs` — リポジトリに 256px アイコンしか無い環境向け: manifest 用の小さめ PNG を生成する。
   - `youtube-build.mjs` — YouTube 版の束ね方(esbuild の書き換えと入口の一覧)。2 か所から使う:
 - 📁 **sound-src/** (23)
@@ -1266,7 +1258,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3160)
+- 📁 **src/** (3162)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1649,7 +1641,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2800)
+  - 📁 **lib/** (2802)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2420,7 +2412,6 @@
     - `comeviewActions.js` — v0.1.666: コメビュのコメント単位アクション(わんコメ同等+追憶独自)の純ロジック。
     - `comeviewActions.test.js`
     - `comeviewBootNotBlocked.wiring.test.js`
-    - `comeviewHotPathLight.wiring.test.js`
     - `comeviewInstantRender.js` — コメビュ別窓で行を即時描画する純ロジック(本文の切り詰め・行の隠し判定など)。
     - `comeviewInstantRender.test.js`
     - `comeviewLivePush.js` — コメビュ(別窓)の読み上げへ、届いたコメントを storage を待たずに渡す(P5b・2026-10-29)。
@@ -3210,7 +3201,6 @@
     - `marketingChartsHtml.snapshot.test.js`
     - `marketingChartsHtml.test.js`
     - `marketingChartsHtmlAnalyticsDedup.test.js`
-    - `marketingChartsHtmlAsync.test.js`
     - `marketingDynamicAdvice.js` — 0.1.33 (AH): マーケ分析の各セクションに「内容に応じて変わる」キャラ解説を出す
     - `marketingEmotionColors.test.js`
     - `marketingExportAdObsWiring.test.js`
@@ -3812,6 +3802,7 @@
     - `siteLinkHealth.extra.test.js`
     - `siteLinkHealth.js` — 公開ページ(LP/記事/docs)の「内部リンク健全性」を検証する純ロジック(2026-06-18)。
     - `siteLinkHealth.test.js`
+    - `siteMobileOverflow.wiring.test.js`
     - `slicedImageSrc.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `slicedImageSrc.test.js`
     - `sourceProvenance.js` — 値を「**どの経路で取れたか**」で記録し、経路の劣化を検出する(純関数)。
@@ -4154,6 +4145,8 @@
     - `venueGiftThrowsForUser.js` — 会場の発言パネルに出す「この人のギフトの1回ごとの明細」を、別人のものを貼らないよう安全に作る(純関数)。v0.1.1659。
     - `venueGiftThrowsForUser.test.js`
     - `venueGiftThrowsWiring.test.js`
+    - `venueGiftVoiceItem.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `venueGiftVoiceItem.test.js`
     - `venueHeaderWrap.wiring.test.js`
     - `venueHeadlessVoice.wiring.test.js`
     - `venueHeadlessVoiceItem.js` — 【層】L0 判定層(ブラウザI/Oは呼び出し側へ委譲)
@@ -4314,6 +4307,7 @@
     - `virtualFaceGrid.test.js`
     - `voiceAgeGate.js` — 読み上げアイテムが鮮度切れかどうか判定する純関数。
     - `voiceAgeGate.test.js`
+    - `voiceAllPlatformsParity.wiring.test.js`
     - `voiceAssignment.js` — コメント者ごとに読み上げ声(styleId/ピッチ/速度オフセット)を決定論的に割り当てる純ロジック。
     - `voiceAssignment.test.js`
     - `voiceBubbleRealtimeParity.js` — 「読み上げ」と「吹き出し(画面表示)」が
@@ -4517,14 +4511,14 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (111)
+- 📁 **tests/** (113)
   - 📁 **contract/** (5)
     - `contentEntryFunctionBudget.test.js`
     - `layer-dependency.test.js`
     - `popupEntryFunctionBudget.test.js`
     - `releaseWorkflow.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (103)
+  - 📁 **e2e/** (105)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -4544,6 +4538,7 @@
     - `backfill-rinku-honest-completion.spec.js`
     - `card-count-no-overflow.spec.js`
     - `card-freshness-note.spec.js`
+    - `comeview-all-platforms.spec.js`
     - `comment-post.spec.js`
     - `comment-send-ctx-invalidated-recovery.spec.js`
     - `comment-ticker-render.spec.js`
@@ -4629,6 +4624,7 @@
     - `venue-pickup-width.spec.js`
     - `venue-stat-strip.spec.js`
     - `venue-voice-person.spec.js`
+    - `voice-all-platforms.spec.js`
     - `watch-messaging.spec.js`
     - `whowatch-recording.spec.js`
     - `youtube-concurrent-viewers.spec.js`

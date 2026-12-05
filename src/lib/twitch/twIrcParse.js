@@ -185,7 +185,8 @@ export function parseTwChatLine(line) {
     const text = stripAction(m.params.length >= 2 ? m.params[m.params.length - 1] : '');
     const bits = Number.parseInt(String(tags.bits || ''), 10);
     if (Number.isFinite(bits) && bits > 0) {
-      return { ...base, text: stripCheermotes(text), kind: 'superchat', amount: bits, currency: 'BITS' };
+      // 2026-12-05: チアだけの行は本文が空になり、吹き出しも読み上げも出なかった=何ビッツかを本文にする(Kick の Kicks と同じ)
+      return { ...base, text: stripCheermotes(text) || `${bits}ビッツ`, kind: 'superchat', amount: bits, currency: 'BITS' };
     }
     if (!text.trim()) return null;
     // チャンネルポイントで本文つきの交換をした行(交換の名前は IRC に乗らない=本文だけ残す)
