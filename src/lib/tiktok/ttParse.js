@@ -231,6 +231,9 @@ function baseRow(u, postedAtMs, uniqueIdOfStream) {
 /** スタンプ1個の表し方(TikTok のスタンプには名前が来ない・2026-11-09 PC 実測) */
 export const TT_STAMP_TEXT = '[スタンプ]';
 
+/** 本文の中のスタンプの記号(英字で始まる英数字と _ を [ ] で囲んだもの・例 [sagemoney] [smile]) */
+const TT_INLINE_STAMP_RE = /\[[A-Za-z][A-Za-z0-9_]{0,39}\]/g;
+
 /**
  * コメントについたスタンプの数。field 13 の繰り返し1つ=スタンプ1個
  * (13.2.1 = 数字の ID・13.2.2.1 = tiktokcdn の絵。2026-11-09 PC 実測で、本文が空の行も本文つきの行も同じ道筋)
@@ -251,9 +254,18 @@ export function ttStampCount(m) {
  * @param {number} stamps
  */
 export function withTtStamps(text, stamps) {
-  if (!stamps) return text;
-  const tail = TT_STAMP_TEXT.repeat(stamps);
-  return text ? `${text} ${tail}` : tail;
+  // 本文の中のスタンプの記号([sagemoney] などサブスクのスタンプ・[smile] など TikTok の絵文字)は
+  //   TikTok の画面では絵になる。記号のまま吹き出しに出さず [スタンプ] にする(2026-12-05 PC 実ページ)。
+  //   field 13 で数えた分は、本文で置き換えた分を引いて後ろに足す(二重にしない)。
+  let replaced = 0;
+  const body = String(text || '').replace(TT_INLINE_STAMP_RE, () => {
+    replaced += 1;
+    return TT_STAMP_TEXT;
+  });
+  const rest = Math.max(0, (Number(stamps) || 0) - replaced);
+  if (!rest) return body;
+  const tail = TT_STAMP_TEXT.repeat(rest);
+  return body ? `${body} ${tail}` : tail;
 }
 
 const TT_FOLLOW_PHRASE = 'フォローしました';
