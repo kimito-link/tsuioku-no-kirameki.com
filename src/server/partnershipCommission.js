@@ -8,8 +8,10 @@
  */
 
 import {
+  COMMISSION_CHECK_PATH,
   COMMISSION_EVENTS_PATH,
   COMMISSION_REFUND_PATH,
+  COMMISSION_SOURCE,
   commissionPlan,
   invoiceCustomerEmail,
   invoiceMetadata,
@@ -210,4 +212,33 @@ export async function reportRefundedCharge(charge, deps) {
   if (sent.skipped || sent.selfReferral || !plan.refund) return sent;
   await postCommission(COMMISSION_REFUND_PATH, plan.refund, deps);
   return sent;
+}
+
+/**
+ * 紹介コードが台帳に**実在する紹介者**のものか（ギフトパスを付けてよいか）を確かめる。
+ * partnership の POST /api/referrals/commission-events/check に聞く（記録はしない）。
+ * 確かめられないとき（未設定・通信失敗・5xx・形の違う応答）は false＝特典を付けない側に倒す
+ * （適当なコードで初月無料を取られないため・2026-12-05）。申し込み自体は止めない。
+ * @param {string} referralCode
+ * @param {{ env?: Record<string, string | undefined>, fetchImpl?: typeof fetch }} deps
+ * @returns {Promise<boolean>}
+ */
+export async function isRealReferrerCode(referralCode, deps) {
+  const { base, secret } = partnershipConfig(deps.env);
+  if (!base || !secret || typeof referralCode !== 'string' || !referralCode) return false;
+  const fetchImpl = deps.fetchImpl || fetch;
+  try {
+    const res = await fetchImpl(`${base}${COMMISSION_CHECK_PATH}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${secret}` },
+      body: JSON.stringify({ source: COMMISSION_SOURCE, referralCode }),
+      signal: AbortSignal.timeout(5000)
+    });
+    if (!res || !res.ok) return false;
+    /** @type {any} */
+    const json = await res.json();
+    return Boolean(json && json.ok === true && json.valid === true);
+  } catch {
+    return false;
+  }
 }

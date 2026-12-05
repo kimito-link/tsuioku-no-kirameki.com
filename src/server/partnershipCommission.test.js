@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { COMMISSION_EVENTS_PATH, COMMISSION_REFUND_PATH } from '../lib/referralAttribution.js';
-import { buyerEmailHmac, reportPaidInvoice, reportRefundedCharge } from './partnershipCommission.js';
+import { buyerEmailHmac, isRealReferrerCode, reportPaidInvoice, reportRefundedCharge } from './partnershipCommission.js';
 
 const ENV = {
   PARTNERSHIP_COMMISSION_URL: 'https://partner.example.test/',
@@ -158,5 +158,33 @@ describe('partnershipCommission', () => {
       { payment_intent: 'pi_2', amount_refunded: 500 },
       { stripe, env: ENV, fetchImpl }
     )).rejects.toThrow('commission_ambiguous_refund');
+  });
+});
+
+describe('isRealReferrerCode（ギフトパスの紹介者確認）', () => {
+  it('台帳の check に source=tsuioku と秘密で聞き、valid:true のときだけ true', async () => {
+    const { fetchImpl, calls } = fetchOk({ ok: true, valid: true });
+    expect(await isRealReferrerCode('RH-1234', { env: ENV, fetchImpl })).toBe(true);
+    expect(calls[0].url).toBe('https://partner.example.test/api/referrals/commission-events/check');
+    expect(calls[0].init.headers.authorization).toBe('Bearer secret-tsuioku');
+    expect(calls[0].body).toEqual({ source: 'tsuioku', referralCode: 'RH-1234' });
+    const ng = fetchOk({ ok: true, valid: false });
+    expect(await isRealReferrerCode('nobody', { env: ENV, fetchImpl: ng.fetchImpl })).toBe(false);
+  });
+
+  it('確かめられないときは false（未設定・通信失敗・5xx・401・変な応答）', async () => {
+    const never = vi.fn();
+    expect(await isRealReferrerCode('RH-1', { env: {}, fetchImpl: never })).toBe(false);
+    expect(never).not.toHaveBeenCalled();
+    const throws = vi.fn(async () => { throw new Error('net'); });
+    expect(await isRealReferrerCode('RH-1', { env: ENV, fetchImpl: throws })).toBe(false);
+    for (const status of [401, 404, 500]) {
+      const f = vi.fn(async () => ({ ok: false, status, json: async () => ({ ok: true, valid: true }) }));
+      expect(await isRealReferrerCode('RH-1', { env: ENV, fetchImpl: f })).toBe(false);
+    }
+    const odd = fetchOk({ ok: true, valid: 'yes' });
+    expect(await isRealReferrerCode('RH-1', { env: ENV, fetchImpl: odd.fetchImpl })).toBe(false);
+    const badJson = vi.fn(async () => ({ ok: true, status: 200, json: async () => { throw new Error('html'); } }));
+    expect(await isRealReferrerCode('RH-1', { env: ENV, fetchImpl: badJson })).toBe(false);
   });
 });

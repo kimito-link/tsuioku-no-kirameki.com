@@ -24,8 +24,9 @@ const ROOT = resolve(process.cwd());
 
 /** git 追跡ファイル一覧(リポジトリ相対・/ 区切り)を返す。 @returns {string[]} */
 function trackedFiles() {
-  const out = execSync('git ls-files', { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-  return out.split('\n').map((s) => s.trim()).filter(Boolean);
+  // -z: 日本語などのパスを "\343\203…" のように引用・8進エスケープさせない(core.quotepath の設定に左右されない)。
+  const out = execSync('git ls-files -z', { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  return out.split('\0').filter(Boolean);
 }
 
 /** esbuild バンドル対象になりうる .js のうちテスト・dist を除いたもの。 @param {string[]} all */
