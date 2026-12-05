@@ -743,8 +743,9 @@
   - `src/lib/voicePlayer.js`
   - `src/lib/voiceReadQueue.js`
   - `src/lib/voiceAgeGate.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 77</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 80</summary>
 
+- `app/live-view-dock.js` — 2026-12-05: スマホ WEB版の丸ボタン(🗣 読み上げ・🎪 会場・🔇 音・🚫 非表示・🔔 通知・📤 共有・✍ コメント)を
 - `app/live-view-native-voice.js` — v0.1.1763: iPhone アプリ(mobile/・Capacitor)の中だけで使う、iPhone 内蔵の声の読み上げ(🗣)。
 - `app/live-view-voice.js` — v0.1.1740: スマホの WEB版で、PC の VOICEVOX の声でコメントを読み上げる。
 - `extension-youtube/background.js` — YouTube Live コメントのローカル記録・読み上げキュー管理バンドル
@@ -754,10 +755,12 @@
 - `native/voice-bridge/measure-comparison.mjs` — global process, Buffer, setTimeout, clearTimeout, fetch, AbortSignal, WebSocket, URL, window, chrome, speech…
 - `native/voice-bridge/verify-extension.mjs` — global Buffer, URL, chrome, console
 - `native/voice-bridge/verify-host.mjs` — global process, Buffer, setTimeout, clearTimeout, URL, console
+- `scripts/measure-voice-reading.mjs` — 読み上げの「読み間違い」を計器で洗い出す(全プラットフォーム共通の正規化が対象)。
 - `scripts/measure-voice-silent-busy.mjs` — 混雑した会場の「読み上げONなのに無音」を、偽VOICEVOX(50121)と新しいPlaywright contextで実測する。
 - `scripts/measure-yt-voice-repeat.mjs` — YouTube の会場の読み上げが「最新を読まず、過去の発言を何度も読む」かを計器で確かめる。
 - `scripts/probe-browser-voice-audio.mjs` — 新規Playwrightプロファイルで非ゼロWAVの実再生とPC音声の開始/終了を確認する。
 - `scripts/verify-voice-isolated-extension.mjs` — 偽エンジンだけを向く拡張の一時コピーで、既存のverify:extensionを実行する。
+- `scripts/voice-reading-corpus.mjs` — 配信コメントでよく出る書き方の見本(読み上げの読み間違いを洗い出す計器の入力)。
 - `src/extension/phoneVoicePublisher.js` — v0.1.1740: status.html?publisher=1 の「スマホへ声を送る係」の配線(本物の VOICEVOX・WebCodecs・chrome.storage・fetch)。
 - `src/extension/popup/wirePanelVoiceReadingButton.js` — パネルの「読み上げ」を会場と同じ ON/OFF にする。
 - `src/extension/popup/wireVoiceChorusToggle.js` — ポップアップの「合唱」の配線(2026-11-12)。
@@ -1777,22 +1780,23 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (4版)
+### 💾 記録件数 (5版)
+- `v0.1.2377` 2026-12-05 — VOICEVOX が無くても PC の声で読み上げます
 - `v0.1.2375` 2026-12-05 — 動画のコメントを下まで送ると続きも読みます
 - `v0.1.2374` 2026-12-04 — YouTube のハイプと関連欄のライブ件数を出せるようにしました
 - `v0.1.2369` 2026-12-04 — Twitch録画の続き読み込みと、コメントごとの話題の印
 - `v0.1.2359` 2026-12-03 — 動画の会場が開いてすぐ並び、最後まで増えるように
 
-### 📥 コメント取得 (4版)
+### 📥 コメント取得 (2版)
 - `v0.1.2375` 2026-12-05 — 動画のコメントを下まで送ると続きも読みます
 - `v0.1.2353` 2026-12-03 — 紹介ページの本文を更新しました
-- `v0.1.2351` 2026-12-03 — マーケ分析レポートの割合と記録時刻の計算を改善しました
-- `v0.1.2350` 2026-12-03 — TikTok LIVE で配信情報やコメントが取れない不具合を修正
 
 ### 🙂 匿名(184) (1版)
 - `v0.1.2375` 2026-12-05 — 動画のコメントを下まで送ると続きも読みます
 
-### 🏟 会場・席 (11版)
+### 🏟 会場・席 (13版)
+- `v0.1.2378` 2026-12-05 — ミクチャ・SHOWROOM等の表示を実際の配信に合わせました
+- `v0.1.2377` 2026-12-05 — VOICEVOX が無くても PC の声で読み上げます
 - `v0.1.2376` 2026-12-05 — 入れた直後に使い方が分かるようにしました
 - `v0.1.2375` 2026-12-05 — 動画のコメントを下まで送ると続きも読みます
 - `v0.1.2374` 2026-12-04 — YouTube のハイプと関連欄のライブ件数を出せるようにしました
@@ -1811,10 +1815,12 @@
 - `v0.1.2363` 2026-12-03 — ライブ会場の気持ちの色分けと、口コミのような1行の空気バーを整えました
 - `v0.1.2353` 2026-12-03 — 紹介ページの本文を更新しました
 
-### 🎁 ギフト (1版)
+### 🎁 ギフト (2版)
+- `v0.1.2378` 2026-12-05 — ミクチャ・SHOWROOM等の表示を実際の配信に合わせました
 - `v0.1.2375` 2026-12-05 — 動画のコメントを下まで送ると続きも読みます
 
-### 🔊 読み上げ (3版)
+### 🔊 読み上げ (4版)
+- `v0.1.2377` 2026-12-05 — VOICEVOX が無くても PC の声で読み上げます
 - `v0.1.2376` 2026-12-05 — 入れた直後に使い方が分かるようにしました
 - `v0.1.2375` 2026-12-05 — 動画のコメントを下まで送ると続きも読みます
 - `v0.1.2372` 2026-12-04 — YouTube など大人数の会場が固まりにくくなりました
@@ -1827,10 +1833,10 @@
 - `v0.1.2359` 2026-12-03 — 動画の会場が開いてすぐ並び、最後まで増えるように
 
 ### その他 (7版)
+- `v0.1.2379` 2026-12-05 — 配信コメントの読み間違いを減らしました
 - `v0.1.2364` 2026-12-03 — 失敗のあと続きを読み直し、画面の読み取りを小分けに
 - `v0.1.2360` 2026-12-03 — 内部の検査を強化しました
 - `v0.1.2358` 2026-12-03 — 品質の自動確認を足しました
 - `v0.1.2357` 2026-12-03 — 内部テストの追加のみ。動作の変更はありません
 - `v0.1.2356` 2026-12-03 — 内部テストを追加しました
 - `v0.1.2355` 2026-12-03 — テストの追加
-- `v0.1.2352` 2026-12-03 — 内部テストを強化しました

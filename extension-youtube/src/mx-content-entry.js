@@ -561,7 +561,10 @@ function noteLoginKept() {
 async function check() {
   if (checking) return;
   let userId = parseMxUserIdFromUrl(location.href);
-  if (!userId && current && onLoginPage()) {
+  // /login?redirect_to=<配信ページ> は URL から番号が読める(mxParse.parseMxUserIdFromUrl)。読めないときは記録中の配信を続ける。
+  if (userId && current && onLoginPage() && userId === current.userId) {
+    noteLoginKept();
+  } else if (!userId && current && onLoginPage()) {
     userId = current.userId;
     noteLoginKept();
   } else if (userId) loginKeptNoted = false;
