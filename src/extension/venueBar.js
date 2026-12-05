@@ -103,7 +103,7 @@ const VENUE_ROSTER_ENABLED = false;
  * 全件数は見出しに併記するので「切られた」ことは読み手に伝わる(黙って切らない)。
  */
 const VENUE_SPEECH_PANEL_MAX = 1000;
-import { resolveDisplayRows } from '../lib/venueDisplayRows.js';
+import { resolveDisplayRowsKeepingPeople as resolveDisplayRows } from '../lib/venueDisplayRows.js';
 import { createVenueEntryQueue, VENUE_ENTRY_FLIGHT_MS } from '../lib/venueEntryQueue.js';
 import { runStorageOpWithTimeout, STORAGE_OP_TIMED_OUT } from '../lib/storageOpTimeout.js';
 import { buildVenueResidents } from '../lib/venueResidents.js';
@@ -291,7 +291,7 @@ import {
 // v0.1.902: 会場座席の健全度を健全度パネルに載せる(配信者混入・固着を AI/人間が一目で発見)。
 import { KEY_VENUE_SEATS_DIAG } from '../lib/venueSeatsDiagKey.js';
 import { buildVenueSeatsDiagSnapshot } from '../lib/venueSeatsDiag.js';
-import { renderVenueStoryDiagMirrorPanel, storyDiagMirrorStatus } from '../lib/venueStoryDiagMirrorPanel.js';
+import { renderAgreedVenueStoryDiagMirrorPanel as renderVenueStoryDiagMirrorPanel, storyDiagMirrorStatus, agreeVenueStatStripModel } from '../lib/venueStoryDiagMirrorPanel.js';
 import {
   computeVenueParticipantAvatarCounts,
   venueDiagSig,
@@ -3706,7 +3706,7 @@ export function mountVenueBarButton(options = {}) {
       const liveId = String(activeLiveId || liveIdFromPathname() || ''); const videoBoardForStrip = () => { try { return typeof options.getVideoBoard === 'function' && videoGrid ? videoGrid.lastBoard() : null; } catch { return null; } };
       const recordedCount = panelSummarySnap ? selectDisplayRecordedCount(panelSummarySnap) : null;
       statMirrorLiveness.observe(statCardsMirrorSnap); // 隠れた欄が1回書いたきりの鏡を「動いている」と扱わない
-      const model = buildVenueStatStripModel(statCardsMirrorSnap, { liveId, nowMs: Date.now(), recordedCount, selfSnap: statCardsSelfSnap, mirrorLive: statMirrorLiveness.isLive(Date.now(), liveId), platform: options.statPlatform });
+      const model = agreeVenueStatStripModel(buildVenueStatStripModel(statCardsMirrorSnap, { liveId, nowMs: Date.now(), recordedCount, selfSnap: statCardsSelfSnap, mirrorLive: statMirrorLiveness.isLive(Date.now(), liveId), platform: options.statPlatform }), liveId, recordedCount, statCardsMirrorSnap, statCardsSelfSnap);
       statStrip.paint(model, [laneMirrorSnap, videoBoardForStrip(), (/** @type {any} */ (laneMirrorSnap))?.atmosphere ? null : (pickupRing.length ? pickupRing : null)]);
       { const gate = venueVoicePageGate(model.contentKind, options.statPlatform, location.href); if (gate !== null) voicePlayer.setPageAllowed(gate); } // v0.1.2265: 種類が分かるまで前の許可を使わない(ニコ生は種類なしでも許可)
       videoGrid?.sync(model.contentKind); // v0.1.2270(TNKC-50): 動画のページだけ席+吹き出し(ニコ生版は options が無いので何もしない)

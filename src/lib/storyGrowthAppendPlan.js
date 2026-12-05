@@ -52,3 +52,20 @@ export function canTrimStoryGrowthCells(s) {
   if (offset !== 0) return false;
   return true;
 }
+
+/**
+ * 同じ配信のあいだ、応援マスの目標が今描いている枚数より小さくならないようにする。
+ * 配信IDが空、または目標が 0 のときは持ち上げない(別配信と、本当に 0 件のとき)。
+ * @param {{ liveId?: string, renderedCount?: number }|null|undefined} state
+ * @param {unknown} nextLiveId
+ * @param {unknown} target
+ * @returns {number}
+ */
+export function holdStoryGrowthTarget(state, nextLiveId, target) {
+  const next = String(nextLiveId || '');
+  const t = Math.max(0, Math.floor(Number(target) || 0));
+  const rendered = Number(state && state.renderedCount);
+  const same = Boolean(state && state.liveId === next);
+  if (same && next && t > 0 && Number.isFinite(rendered) && t < rendered) return rendered;
+  return t;
+}
