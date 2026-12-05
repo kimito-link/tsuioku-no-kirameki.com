@@ -15,6 +15,7 @@ graph LR
   n_page_intercept["ページ傍受"]
   n_page_intercept --> n_src_lib_anonymousIdenticon_js["lib/anonymousIdenticon.js"]:::shared
   n_page_intercept --> n_src_lib_avatarFallbackFromUrl_js["lib/avatarFallbackFromUrl.js"]:::shared
+  n_page_intercept --> n_src_lib_comeviewRows_js["lib/comeviewRows.js"]:::shared
   n_page_intercept --> n_src_lib_commentRecord_js["lib/commentRecord.js"]:::shared
   n_page_intercept --> n_src_lib_deriveAvatarUrlFromUid_js["lib/deriveAvatarUrlFromUid.js"]:::shared
   n_page_intercept --> n_src_lib_interceptBinaryTextExtract_js["lib/interceptBinaryTextExtract.js"]
@@ -27,6 +28,7 @@ graph LR
   n_page_intercept --> n_src_lib_ndgrUnknownSamplesBudget_js["lib/ndgrUnknownSamplesBudget.js"]
   n_page_intercept --> n_src_lib_ndgrViewBasePick_js["lib/ndgrViewBasePick.js"]:::shared
   n_page_intercept --> n_src_lib_nicoAnonymousDisplay_js["lib/nicoAnonymousDisplay.js"]:::shared
+  n_page_intercept --> n_src_lib_nicoUserPage_js["lib/nicoUserPage.js"]:::shared
   n_page_intercept --> n_src_lib_niconico_nicoFiberScanGate_js["lib/niconico/nicoFiberScanGate.js"]
   n_page_intercept --> n_src_lib_niconico_nicoVideoComments_js["lib/niconico/nicoVideoComments.js"]:::shared
   n_page_intercept --> n_src_lib_niconico_nicoVideoWatchMeta_js["lib/niconico/nicoVideoWatchMeta.js"]:::shared

@@ -1055,7 +1055,10 @@ const NAMED_GIFT_PLATFORM_PREFIX = Object.freeze({ showroom: 'sr:', mixch: 'mx:'
 export function isSupportEventRow(row) {
   if (!row || typeof row !== 'object') return false;
   const r = /** @type {Record<string, unknown>} */ (row);
-  const kind = String(r.ytKind ?? r.kind ?? '').trim().toLowerCase();
+  // 2026-12-05: ふつうのコメント(kind が text か無い・ギフト名なし)は文字列を作らずに答える(下と同じ答え・会場で行ごとに呼ばれる)
+  const rawKind = r.ytKind ?? r.kind;
+  if ((rawKind === 'text' || rawKind === undefined || rawKind === '') && !(r.ytGiftName ?? r.giftName)) return false;
+  const kind = String(rawKind ?? '').trim().toLowerCase();
   if (SUPPORT_EVENT_KINDS.includes(kind)) return true;
   if (kind && kind !== 'text') return false;
   // 一覧に無いギフト(SHOWROOM)・コイン数の分からないギフト(ミクチャ/TikTok)は kind=text で記録される。名前があれば投げられた応援

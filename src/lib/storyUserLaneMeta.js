@@ -11,7 +11,7 @@
 
 import { isAnonymousStyleNicoUserId } from './supportGrowthTileSrc.js';
 import { isHttpOrHttpsUrl } from './supportGrowthTileSrc.js';
-import { compactNicoLaneUserId, anonymousNicknameFallback } from './nicoAnonymousDisplay.js';
+import { compactNicoLaneUserId, anonymousNumberedDisplayName } from './nicoAnonymousDisplay.js';
 import { shortUserKeyDisplay } from './userRooms.js';
 import { formatNicknameWithUidFallback } from './giftDisplayNickname.js';
 
@@ -52,7 +52,8 @@ export function storyUserLaneMetaLines(entry, httpCandidate, userLaneDedupeKey =
 
   if (isAnonymousStyleNicoUserId(uid)) {
     const idLine = compactNicoLaneUserId(uid);
-    const nameLine = anonymousNicknameFallback(uid, nick);
+    // 2026-12-05: 名前の無い匿名は応援マスでも「匿名NNN」(会場・コメビュと同じ番号)。
+    const nameLine = anonymousNumberedDisplayName(uid, nick);
     return {
       idLine: idLine || '—',
       nameLine: nameLine || '—'

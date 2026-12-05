@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { anonymousDisplayLabel } from './nicoUserPage.js';
 import {
   UNKNOWN_USER_KEY,
   displayUserLabel,
@@ -52,7 +53,9 @@ describe('displayUserLabel', () => {
   it('ニックネーム空ならIDのみ', () => {
   expect(displayUserLabel('12345', '')).toBe('12345');
   expect(displayUserLabel('12345', undefined)).toBe('12345');
-  expect(displayUserLabel('a:ab', '')).toBe('匿名（a:ab）');
+  expect(displayUserLabel('a:ab', '')).toBe(`${anonymousDisplayLabel('a:ab')}（a:ab）`);
+  expect(displayUserLabel('a:ab', '匿名')).toBe(`${anonymousDisplayLabel('a:ab')}（a:ab）`);
+  expect(displayUserLabel('a:ab', 'たぬ')).toBe('たぬ（a:ab）');
   });
 });
 
