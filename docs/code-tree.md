@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1507 件
+## ⚠️ 役割コメントが無いソース 18 / 1505 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -265,7 +265,7 @@
     - `2026-10-06.md`
     - `2026-10-12.md`
     - `2026-10-14.md`
-- 📁 **docs/** (398)
+- 📁 **docs/** (384)
   - 📁 **article-assets/** (87)
     - 📁 **venue-frames/** (12)
       - `f01.png`
@@ -361,11 +361,9 @@
   - 📁 **article-drafts/** (2)
     - `hasanmap-osint-20260611-copy.txt`
     - `hasanmap-osint-20260611.md`
-  - 📁 **feature-map/** (21)
+  - 📁 **feature-map/** (17)
     - `backfill-sw.md`
     - `comeview.md`
-    - `content.md`
-    - `content.md`
     - `content.md`
     - `dom-attr-bus.md`
     - `impact-map.json`
@@ -378,8 +376,6 @@
     - `popup.md`
     - `status.md`
     - `storage-bus.md`
-    - `venue.md`
-    - `venue.md`
     - `venue.md`
     - `voice-native-guide.md`
     - `web-status.md`
@@ -600,10 +596,6 @@
   - `bug-investigation-loading-scroll-2026-07-10.html`
   - `ci-safety-guards.md`
   - `code-tree.html`
-  - `code-tree.html`
-  - `code-tree.html`
-  - `code-tree.md`
-  - `code-tree.md`
   - `code-tree.md`
   - `codex-commenter-follow-analytics-v0535.md`
   - `codex-event-lane-stuck-fix-v0613.md`
@@ -626,8 +618,6 @@
   - `dist-fingerprint-gate-IMPLEMENTATION-HANDOFF.md`
   - `extension-bump-checklist.md`
   - `extension-local-update.md`
-  - `feature-sitemap.html`
-  - `feature-sitemap.html`
   - `feature-sitemap.html`
   - `feature-sitemap.md`
   - `inline-popup-sync.md`
@@ -664,10 +654,6 @@
   - `referral-commission.md`
   - `reliability-backlog-phase-b.md`
   - `repo-tree-map.html`
-  - `repo-tree-map.html`
-  - `repo-tree-map.html`
-  - `repo-tree-map.md`
-  - `repo-tree-map.md`
   - `repo-tree-map.md`
   - `research-nicolive-pc-comments.md`
   - `self-improvement-loop-DESIGN.md`
@@ -679,7 +665,7 @@
   - `video-recorded-card.md`
   - `visual-explainer.md`
   - `voice-quality-pipeline-flow.html`
-- 📁 **extension/** (148)
+- 📁 **extension/** (146)
   - 📁 **data/** (1)
     - `ouen-banner.json`
   - 📁 **images/** (87)
@@ -820,8 +806,6 @@
     - `effect-rank-up.mp3`
     - `voice-complete.mp3`
     - `voice-watch.mp3`
-  - `background.js` — MV3 Service Worker
-  - `background.js` — MV3 Service Worker
   - `background.js` — MV3 Service Worker
   - `comeview.html`
   - `live-view.html`
