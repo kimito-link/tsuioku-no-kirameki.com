@@ -233,7 +233,7 @@
 
 - **応援レーン集約(誰が候補か)** — 保存コメント行を userId 単位に畳み込みレーン候補を作る唯一の集約正本(popup/venue 共通)
   - `src/lib/userLaneCandidatesFromStorage.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 118</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 119</summary>
 
 - `api/event-ranking.js` — イベント💎ランキングの「公式更新以降 +X」「推定イベントpt」用のサーバ側スナップショット（2026-11-21）。
 - `scripts/council-trial.mjs` — 会議メンバー候補を「本番と同じ条件」で一斉に試す使い捨て計器。
@@ -330,6 +330,7 @@
 - `src/lib/recentBroadcastLiveIds.js` — 最近の放送 liveId を `broadcastSessionSummary_v1` IDB から取得する純粋関数群。
 - `src/lib/sameOriginContribRankingDomShape.js` — watch ページ（live.nicovideo.jp＝content script と同一 origin）の gift
 - `src/lib/scrapeEventScoreRankingFromRichviewDom.js` — audition richview（イベント💎順位リスト想定）の DOM から順位つきスコア行を掬う純関数（PR2）。
+- `src/lib/srcKeyFingerprint.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/summarizeDevMonitorGiftRanking.js` — v0.1.202 A-0: popup「詳しい状況（開発・切り分け用・折りたたみ）」の
 - `src/lib/supporterChikuranScore.js` — 「応援者ちくらん β」用のローカル集計コア。
 - `src/lib/supporterPowerScoring.js` — 応援者パワー診断スコアリング（OSINT Phase 2-A・v0.1.609）。
@@ -376,7 +377,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 348</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 349</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -400,6 +401,7 @@
 - `scripts/check-css-contrast.mjs` — ポップアップ・横の欄・会場の CSS で、同じ規則に文字色と背景がある組の WCAG AA。
 - `scripts/check-forbidden-wording.mjs` — ポップアップ・横の欄・会場・紹介LPの文言に、更新履歴と同じ禁止語
 - `scripts/encode-marketing-html-avatars.mjs` — extension/images/marketing-html-avatars/*.png を data URI にし、
+- `scripts/measure-venue-load.mjs` — 会場(別窓 yt-venue.html)を、にぎわう配信の記録+流れ続けるコメントの中で開き、
 - `scripts/perf-ab/lane-import-diff.mjs` — lane-import-diff — 「/live/ の集計を拡張へ輸入したら、いまの応援レーンと何が違うか」を数字にする(読み取り専用)。
 - `scripts/perf-ab/parity.mjs` — 会場(venue.html)が「POP(popup.html)の鏡の投影」になっているかを、時系列で測る。
 - `scripts/split-avatar-parts.mjs` — 偽市松背景の除去 + パーツ切り出し(one-off アセットパイプライン)
@@ -1329,7 +1331,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 429</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 430</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1656,6 +1658,7 @@
 - `src/lib/sidePanelPrearm.js` — サイドパネルを【押される前に】用意しておく純関数。
 - `src/lib/silentFailureCells.js` — 【無音で死ぬ】故障を画面に出すセル(純関数)。
 - `src/lib/singleFlightByKey.js` — key 単位の single-flight 実行器(純関数コア)。
+- `src/lib/slicedImageSrc.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/speechEvidence.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/standalonePopupClose.js` — v0.1.433: 別ウィンドウ POP（standalone popup window）を「配信に飛ばしたら閉じる」判定（純ロジック）。
 - `src/lib/storageErrorState.js` — ストレージ書き込みエラーをポップアップ向けにシリアライズする純関数

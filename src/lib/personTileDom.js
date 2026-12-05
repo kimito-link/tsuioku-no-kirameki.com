@@ -43,7 +43,8 @@ import { resolvePersonDisplay } from './personDisplayResolver.js';
  *   upgradeAnonymousAvatarImage?: (img: HTMLImageElement, userKey: string, sizePx?: number) => unknown,
  *   cachedAnonymousFace?: (userKey: string) => string,
  *   deferFarImages?: boolean,
- *   whenNearViewport?: (img: HTMLImageElement) => Promise<boolean>
+ *   whenNearViewport?: (img: HTMLImageElement) => Promise<boolean>,
+ *   scheduleImageSrc?: (img: HTMLImageElement, src: string) => void
  * }} PersonTileIo
  */
 
@@ -106,7 +107,14 @@ export function buildPersonTileEl(p, io) {
       img.classList.toggle('nl-avatar--tv-fallback', io.storyTileUsesYukkuriTvStyle(requestedLane, displayLane));
     }, { once: true });
   }
-  img.src = cachedFace || displayLane;
+  // 2026-12-05 遅い PC で会場が開いた瞬間に固まる件: SVG の顔は1枚ごとに小さな文書を組み立てて重い。
+  //   io.scheduleImageSrc があれば(会場)、SVG の顔だけ少しずつ入れる(slicedImageSrc.js)。それ以外は今までどおりその場で。
+  const firstSrc = cachedFace || displayLane;
+  if (!directFar && typeof io.scheduleImageSrc === 'function' && firstSrc.startsWith('data:image/svg+xml')) {
+    io.scheduleImageSrc(img, firstSrc);
+  } else {
+    img.src = firstSrc;
+  }
   if (deferFar && displayLane !== requestedLane && io.isHttpOrHttpsUrl(requestedLane)) {
     // 本物の顔の確かめ(隠し画像での読み込み試験)は、マスが画面の近くに来てから始める。
     void Promise.resolve(io.whenNearViewport(img)).then((near) => {

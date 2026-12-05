@@ -65,7 +65,7 @@ import {
   YT_BUILD_YIELD_ROWS,
   YT_NOTIFY_MIN_GAP_MS,
 } from '../../src/lib/youtube/ytLiveRowOrder.js';
-import { tallySupportItems } from '../../src/lib/platform/platformMetrics.js';
+import { tallySupportItems, addSupportTallyRow } from '../../src/lib/platform/platformMetrics.js';
 import { watchPlatformMetricChrome } from '../../src/lib/platform/platformMetricChrome.js';
 import { requestWatchFrameCapture } from '../../src/lib/platform/watchFrameCapture.js';
 import { createEventStandingController } from './ytEventStanding.js';
@@ -699,14 +699,31 @@ let schedulePlatformChrome = () => {};
 /** 配信のまとめ(knownSummaries)を読み終えたか。読む前は「どのサービスの配信か」が分からない(0.1.2083) */
 let knownSummariesLoaded = false;
 /** 記録の控えが変わったときだけ数え直す。まだ読んでいなければチップ自体を出さない。 */
+// ★2026-12-05(遅い PC で会場が重い件): 記録が届くたびに全行を数え直していた(2万行で1回 3〜5ms・4倍遅くで 15〜20ms)。
+//   控えが同じ物で、中身の差し替え(replaceSeq)が無く、行が増えただけなら、増えた分だけ足す(足す順は全部数えるときと同じ=答えも同じ)。
+/** @type {WeakMap<object, { cache: any, n: number, replaceSeq: number }>} */
+const supportTallyProgress = new WeakMap();
 function noteSupportTally(vid) {
   const cache = inPageCommentCache.get(vid);
   const ver = cache ? Number(cache.ver) || 0 : -1;
   const prev = supportTallyByVid.get(vid);
   if (prev && prev.ready === true && prev.ver === ver) return;
-  const rows = cache?.byPk ? [...cache.byPk.values()] : [];
-  const t = tallySupportItems(rows);
+  const byPk = cache?.byPk instanceof Map ? cache.byPk : null;
+  const prog = prev ? supportTallyProgress.get(prev) : undefined;
+  const replaceSeq = Number(cache?.replaceSeq) || 0;
+  let t;
+  if (prev && prog && byPk && prog.cache === cache && prog.replaceSeq === replaceSeq && byPk.size >= prog.n) {
+    t = prev;
+    let i = 0;
+    for (const row of byPk.values()) {
+      if (i >= prog.n) addSupportTallyRow(t, row);
+      i += 1;
+    }
+  } else {
+    t = tallySupportItems(byPk ? [...byPk.values()] : []);
+  }
   t.ver = ver;
+  supportTallyProgress.set(t, { cache, n: byPk ? byPk.size : 0, replaceSeq });
   supportTallyByVid.set(vid, t);
   schedulePlatformChrome();
 }
@@ -1175,6 +1192,7 @@ async function getCommentsViaBackground(vid) {
       next.pending = (next.pending || []).concat(pendingAdd);
       next.replaced = !!next.replaced || replaced;
     }
+    if (replaced) next.replaceSeq = (Number(next.replaceSeq) || 0) + 1; // 中身が差し替わった=応援の集計は数え直す(noteSupportTally)
     inPageCommentCache.set(vid, next);
   } catch {
     // 受け取れなかったときは空にせず、前の控えをそのまま使う(誰もいない会場にしない)
