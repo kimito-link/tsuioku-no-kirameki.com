@@ -45,6 +45,8 @@
  *   flowLabel: string,
  *   topWords: string[],
  *   sampleGiftLabel: string,
+ *   sampleGiftSender?: string,
+ *   sampleGiftItem?: string,
  *   source: 'exact'|'approx'
  * }} GiftMomentumTimingWindow
  */
@@ -643,9 +645,8 @@ function buildTimingWindows(opts) {
     const totalPoints = sorted.reduce((sum, ev) => sum + nonNegativeNumber(ev.point), 0);
     const minute = Math.max(0, Math.round((firstAt - opts.streamStart) / 60_000));
     const senders = new Set(sorted.map((ev) => ev.key));
-    const sample = sorted
-      .map((ev) => [ev.label, ev.itemName].filter(Boolean).join(' / '))
-      .filter(Boolean)[0] || 'ギフト';
+    const sampleEv = sorted.find((ev) => ev.label || ev.itemName) || null;
+    const sample = sampleEv ? [sampleEv.label, sampleEv.itemName].filter(Boolean).join(' / ') : 'ギフト';
     windows.push({
       label: formatMinuteLabel(minute),
       minute,
@@ -658,6 +659,9 @@ function buildTimingWindows(opts) {
       flowLabel: classifyFlow(before, after),
       topWords: topWords(wordCounts, 5),
       sampleGiftLabel: sample,
+      // 共有用に伏せるとき、名前だけ伏せて出すため(sampleGiftLabel は「名前 / ギフト名」)
+      sampleGiftSender: sampleEv ? String(sampleEv.label || '') : '',
+      sampleGiftItem: sampleEv ? String(sampleEv.itemName || '') : '',
       source: sorted.some((ev) => ev.source === 'exact') ? 'exact' : 'approx'
     });
   }
