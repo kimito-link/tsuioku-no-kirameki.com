@@ -1,0 +1,884 @@
+{
+  "browser": "153.0.8010.12",
+  "headless": true,
+  "gpuDisabled": true,
+  "realSiteVisits": false,
+  "expected": [
+    "#f2545b",
+    "#4c8dff",
+    "#fb923c",
+    "#38cff0"
+  ],
+  "fixtureCases": [
+    {
+      "platform": "niconico",
+      "contentKind": "live",
+      "curves": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "legend": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "computedStroke": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "computedLegend": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "pass": true
+    },
+    {
+      "platform": "niconico",
+      "contentKind": "video",
+      "curves": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "legend": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "computedStroke": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "computedLegend": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "pass": true
+    },
+    {
+      "platform": "niconico",
+      "contentKind": "live_replay",
+      "curves": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "legend": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "computedStroke": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "computedLegend": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "pass": true
+    },
+    {
+      "platform": "youtube",
+      "contentKind": "live",
+      "curves": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "legend": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "computedStroke": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "computedLegend": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "pass": true
+    },
+    {
+      "platform": "youtube",
+      "contentKind": "video",
+      "curves": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "legend": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "computedStroke": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "computedLegend": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "pass": true
+    },
+    {
+      "platform": "youtube",
+      "contentKind": "live_replay",
+      "curves": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "legend": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "computedStroke": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "computedLegend": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "pass": true
+    },
+    {
+      "platform": "twitch",
+      "contentKind": "live",
+      "curves": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "legend": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "computedStroke": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "computedLegend": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "pass": true
+    },
+    {
+      "platform": "twitch",
+      "contentKind": "video",
+      "curves": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "legend": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "computedStroke": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "computedLegend": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "pass": true
+    },
+    {
+      "platform": "twitch",
+      "contentKind": "live_replay",
+      "curves": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "legend": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "computedStroke": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "computedLegend": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "pass": true
+    },
+    {
+      "platform": "kick",
+      "contentKind": "live",
+      "curves": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "legend": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "computedStroke": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "computedLegend": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "pass": true
+    },
+    {
+      "platform": "kick",
+      "contentKind": "video",
+      "curves": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "legend": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "computedStroke": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "computedLegend": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "pass": true
+    },
+    {
+      "platform": "kick",
+      "contentKind": "live_replay",
+      "curves": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "legend": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "computedStroke": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "computedLegend": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "pass": true
+    },
+    {
+      "platform": "whowatch",
+      "contentKind": "live",
+      "curves": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "legend": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "computedStroke": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "computedLegend": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "pass": true
+    },
+    {
+      "platform": "whowatch",
+      "contentKind": "video",
+      "curves": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "legend": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "computedStroke": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "computedLegend": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "pass": true
+    },
+    {
+      "platform": "whowatch",
+      "contentKind": "live_replay",
+      "curves": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "legend": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "computedStroke": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "computedLegend": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "pass": true
+    },
+    {
+      "platform": "showroom",
+      "contentKind": "live",
+      "curves": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "legend": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "computedStroke": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "computedLegend": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "pass": true
+    },
+    {
+      "platform": "showroom",
+      "contentKind": "video",
+      "curves": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "legend": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "computedStroke": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "computedLegend": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "pass": true
+    },
+    {
+      "platform": "showroom",
+      "contentKind": "live_replay",
+      "curves": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "legend": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "computedStroke": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "computedLegend": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "pass": true
+    },
+    {
+      "platform": "mixch",
+      "contentKind": "live",
+      "curves": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "legend": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "computedStroke": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "computedLegend": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "pass": true
+    },
+    {
+      "platform": "mixch",
+      "contentKind": "video",
+      "curves": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "legend": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "computedStroke": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "computedLegend": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "pass": true
+    },
+    {
+      "platform": "mixch",
+      "contentKind": "live_replay",
+      "curves": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "legend": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "computedStroke": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "computedLegend": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "pass": true
+    },
+    {
+      "platform": "tiktok",
+      "contentKind": "live",
+      "curves": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "legend": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "computedStroke": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "computedLegend": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "pass": true
+    },
+    {
+      "platform": "tiktok",
+      "contentKind": "video",
+      "curves": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "legend": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "computedStroke": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "computedLegend": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "pass": true
+    },
+    {
+      "platform": "tiktok",
+      "contentKind": "live_replay",
+      "curves": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "legend": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "computedStroke": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "computedLegend": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "pass": true
+    },
+    {
+      "platform": "twitcasting",
+      "contentKind": "live",
+      "curves": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "legend": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "computedStroke": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "computedLegend": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "pass": true
+    },
+    {
+      "platform": "twitcasting",
+      "contentKind": "video",
+      "curves": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "legend": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "computedStroke": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "computedLegend": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "pass": true
+    },
+    {
+      "platform": "twitcasting",
+      "contentKind": "live_replay",
+      "curves": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "legend": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "computedStroke": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "computedLegend": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "pass": true
+    },
+    {
+      "platform": "abema",
+      "contentKind": "live",
+      "curves": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "legend": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "computedStroke": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "computedLegend": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "pass": true
+    },
+    {
+      "platform": "abema",
+      "contentKind": "video",
+      "curves": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "legend": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "computedStroke": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "computedLegend": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "pass": true
+    },
+    {
+      "platform": "abema",
+      "contentKind": "live_replay",
+      "curves": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "legend": [
+        "#f2545b",
+        "#4c8dff",
+        "#fb923c",
+        "#38cff0"
+      ],
+      "computedStroke": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "computedLegend": [
+        "rgb(242, 84, 91)",
+        "rgb(76, 141, 255)",
+        "rgb(251, 146, 60)",
+        "rgb(56, 207, 240)"
+      ],
+      "pass": true
+    }
+  ]
+}

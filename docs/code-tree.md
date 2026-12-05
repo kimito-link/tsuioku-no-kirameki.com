@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1495 件
+## ⚠️ 役割コメントが無いソース 18 / 1498 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -59,11 +59,13 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.pending-changelog/** (4)
+- 📁 **.pending-changelog/** (6)
   - `README.md`
   - `allplat-vod-scroll.md`
+  - `marketing-emotion-colors.md`
   - `tc-vod-zero.md`
   - `vod-scroll-hype-rank.md`
+  - `voice-listen-per-person.md`
 - 📁 **_docs/** (5)
   - `CONCEPT-aibou-3nin-2026-09-04.md`
   - `FROM-web-ios-android-ledger-shipped-2026-08-22.md`
@@ -255,7 +257,7 @@
     - `2026-10-06.md`
     - `2026-10-12.md`
     - `2026-10-14.md`
-- 📁 **docs/** (376)
+- 📁 **docs/** (384)
   - 📁 **article-assets/** (87)
     - 📁 **venue-frames/** (12)
       - `f01.png`
@@ -550,7 +552,15 @@
     - `voicevox-any-pc-DESIGN.md`
     - `winv-clipboard-freeze-synthesis.md`
     - `youtube-ext-prototype-HANDOFF.md`
-  - 📁 **marketing/** (1)
+  - 📁 **marketing/** (9)
+    - `emotion-colors-after-desktop.png`
+    - `emotion-colors-after-mobile.png`
+    - `emotion-colors-before-desktop.png`
+    - `emotion-colors-before-mobile.png`
+    - `emotion-colors-real-after.png`
+    - `emotion-colors-real-before.png`
+    - `emotion-colors-verification.json`
+    - `emotion-colors.md`
     - `x-article-live-ranking-2026-09-14.md`
   - 📁 **patent-unique-voice-reading-filing-final/** (1)
     - `MOVED.md`
@@ -1242,7 +1252,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3123)
+- 📁 **src/** (3129)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1279,8 +1289,8 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (152)
-    - 📁 **popup/** (25)
+  - 📁 **extension/** (155)
+    - 📁 **popup/** (26)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
         - `devMonitorExport.test.js`
@@ -1307,6 +1317,7 @@
       - `wireVoiceNativeToggle.js` — 任意の補助アプリは利用者のクリック時だけ許可を求める。
       - `wireVoiceNativeToggle.test.js`
       - `wireVoiceQualitySelect.js` — ポップアップの「読み上げの音質」の配線(2026-10-29)。
+      - `wireVoiceSkipSymbolsToggle.js` — ポップアップの「記号・絵文字は読まない」の配線(2026-12-05 聞き分け)。
       - `wireVoiceVolumeSlider.js` — ポップアップの「読み上げ音量」スライダーの配線(2026-10-22 P2・りんく要望「ボリューム調整を POP から」)。
     - 📁 **story/** (10)
       - `laneContentLod.js` — 応援レーンの【中身LOD】— 枠は残す。中身だけ空にする。
@@ -1417,6 +1428,8 @@
     - `venueVideoGrid.review2271.test.js`
     - `venueVideoGrid.review2275.test.js`
     - `venueVideoTopicBar2365.test.js`
+    - `venueVoicePerson.js` — 会場の発言パネル(席のアイコンを押すと開く)の「この人の読み上げ ふつう/読まない/先に読む」。
+    - `venueVoicePerson.test.js`
     - `videoBoardSafety2263.test.js`
     - `viewerBehaviorBoardPaint.js` — 視聴者の行動ボードを、既にある storage の変化だけを見て塗る。
     - `viewerBehaviorLiveGate.test.js`
@@ -1617,7 +1630,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2773)
+  - 📁 **lib/** (2776)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3169,6 +3182,7 @@
     - `marketingChartsHtml.test.js`
     - `marketingChartsHtmlAnalyticsDedup.test.js`
     - `marketingDynamicAdvice.js` — 0.1.33 (AH): マーケ分析の各セクションに「内容に応じて変わる」キャラ解説を出す
+    - `marketingEmotionColors.test.js`
     - `marketingExportAdObsWiring.test.js`
     - `marketingExportGate.js` — マーケHTMLのボタンを押せるかの理由。v0.1.2265
     - `marketingExportGate2265.test.js`
@@ -4314,6 +4328,8 @@
     - `voiceNativeRouting.test.js`
     - `voiceNgMute.js` — v0.1.1812: コメビュで NG にした人のコメントは、会場の読み上げとスマホへ送る声でも読まない。
     - `voiceNgMute.test.js`
+    - `voicePersonMode.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `voicePersonMode.test.js`
     - `voicePlaybackQuality.js` — 読み上げの「聞こえ方」を数える計器(2026-10-26・印字専用・再生には介入しない)。
     - `voicePlaybackQuality.test.js`
     - `voicePlayer.js` — comeview-entry.js と同じ方針(@ts-nocheck)。ロジックは変更しない。
@@ -4456,14 +4472,14 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (110)
+- 📁 **tests/** (111)
   - 📁 **contract/** (5)
     - `contentEntryFunctionBudget.test.js`
     - `layer-dependency.test.js`
     - `popupEntryFunctionBudget.test.js`
     - `releaseWorkflow.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (102)
+  - 📁 **e2e/** (103)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -4567,6 +4583,7 @@
     - `venue-pickup-resize.spec.js`
     - `venue-pickup-width.spec.js`
     - `venue-stat-strip.spec.js`
+    - `venue-voice-person.spec.js`
     - `watch-messaging.spec.js`
     - `whowatch-recording.spec.js`
     - `youtube-concurrent-viewers.spec.js`

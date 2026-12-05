@@ -28,8 +28,11 @@ import {
 import {
   KEY_VOICE_ASSIGNMENTS,
   KEY_VOICE_READ_NAME_ENABLED,
-  KEY_VOICE_READING_ENABLED
+  KEY_VOICE_READING_ENABLED,
+  KEY_VOICE_SKIP_SYMBOLS
 } from '../lib/voiceKeys.js';
+import { KEY_VOICE_PERSON_MODES, voicePersonModeForItem, voicePersonModeMap } from '../lib/voicePersonMode.js';
+import { setVoiceSymbolSkip } from '../lib/voiceReadingNormalize.js';
 import {
   buildComeviewWindowOptions,
   pickComeviewGeometryToSave
@@ -162,7 +165,8 @@ import {
   noteVoiceSpeakerInLive,
   shouldSkipVoiceWhenBusy,
   VOICE_BUSY_QUEUE_MIN,
-  voicePriorityForImportance
+  voicePriorityForImportance,
+  applyVoicePersonModeImportance
 } from '../lib/voiceBusyPriority.js';
 import { diffComeviewTimeline } from '../lib/comeviewTimelineDiff.js';
 import {
@@ -310,6 +314,8 @@ const _voiceReaderLease = startVoiceReaderLease(() => _voiceReadingEnabled && !i
 let _voiceToggleBusy = false;
 /** v0.1.699: 名前読み(既定OFF=本文だけ)。 */
 let _voiceReadNameEnabled = false;
+/** 2026-12-05 聞き分け: 人ごとの読み上げ(読まない/先に読む)。会場の VoicePlayer と同じ部品(voicePersonMode.js)。 */
+let _voicePersonModes = voicePersonModeMap(null);
 let _voiceStyleIds = [];
 let _voiceAssignments = {};
 let _voiceQueue = [];
@@ -1288,6 +1294,9 @@ function enqueueVoiceTimelineItems(items) {
   let droppedCount = 0;
   for (const item of items) {
     if (!item || (item.kind !== 'comment' && item.kind !== 'gift')) continue;
+    // 2026-12-05 聞き分け: 「読まない」にした人は声にしない(一覧はそのまま・会場 VoicePlayer と同じ部品)。
+    const personMode = voicePersonModeForItem(item, _voicePersonModes);
+    if (personMode === 'mute') { notifyVoiceItemDropped(item); continue; }
     // v0.1.699: 名前読みは既定OFF(本文だけ)。ONのときだけ「名前、本文」。
     const name = _voiceReadNameEnabled
       ? String(item.nickname || '').trim()
@@ -1313,14 +1322,14 @@ function enqueueVoiceTimelineItems(items) {
     // v0.1.1861: 混雑(読み上げ待ち2件以上)のときは大事なもの(ギフト・広告・配信者・その配信で
     //   初めてのコメント)だけ読む。吹き出し・一覧はそのまま(会場 VoicePlayer と同じ部品)。
     const userKey = voiceUserKeyForItem(item);
-    const importance = classifyVoiceImportance({
+    const importance = applyVoicePersonModeImportance(classifyVoiceImportance({
       kind: item.kind,
       text: item.kind === 'gift' ? '' : body,
       userId: item.userId,
       isModerator: item.isModerator,
       broadcasterUid: broadcasterUidForVoice(),
       firstInLive: noteVoiceSpeakerInLive(_voiceFirstSpeakerState, _liveId, userKey)
-    });
+    }), personMode);
     if (shouldSkipVoiceWhenBusy({ queueLength: _voiceQueue.length, importance })) {
       _voiceDiag.busySkipTotal = (Number(_voiceDiag.busySkipTotal) || 0) + 1;
       notifyVoiceItemDropped(item);
@@ -1392,7 +1401,9 @@ async function initializeVoiceReading() {
           VOICE_READING_ENABLED_KEY,
           VOICE_ASSIGNMENTS_KEY,
           VOICE_READ_NAME_KEY,
-          KEY_VOICE_VOLUME_PERCENT
+          KEY_VOICE_VOLUME_PERCENT,
+          KEY_VOICE_PERSON_MODES,
+          KEY_VOICE_SKIP_SYMBOLS
         ]),
       COMEVIEW_BOOT_READ_TIMEOUT_MS
     );
@@ -1403,6 +1414,8 @@ async function initializeVoiceReading() {
   _voiceAssignments = normalizeVoiceAssignments(bag[VOICE_ASSIGNMENTS_KEY]);
   _voiceReadNameEnabled = bag[VOICE_READ_NAME_KEY] === true;
   _voiceVolumePercent = normalizeVoiceVolumePercent(bag[KEY_VOICE_VOLUME_PERCENT]);
+  _voicePersonModes = voicePersonModeMap(bag[KEY_VOICE_PERSON_MODES]);
+  setVoiceSymbolSkip(bag[KEY_VOICE_SKIP_SYMBOLS]);
   updateVoiceToggle();
   // ?voice=1 で起動された(パネルの「読み上げ」ボタン経由)場合は、保存状態に関わらず読み上げON。
   let forceVoiceOn = false;
@@ -2525,6 +2538,8 @@ function wireStorageChanges() {
         void requestFullRefresh();
       }
     }
+    if (changes[KEY_VOICE_PERSON_MODES]) _voicePersonModes = voicePersonModeMap(changes[KEY_VOICE_PERSON_MODES].newValue);
+    if (changes[KEY_VOICE_SKIP_SYMBOLS]) setVoiceSymbolSkip(changes[KEY_VOICE_SKIP_SYMBOLS].newValue);
     if (changes[KEY_VOICE_VOLUME_PERCENT]) {
       _voiceVolumePercent = normalizeVoiceVolumePercent(changes[KEY_VOICE_VOLUME_PERCENT].newValue);
     }

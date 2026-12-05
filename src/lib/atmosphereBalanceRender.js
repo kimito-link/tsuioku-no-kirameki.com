@@ -7,6 +7,7 @@
  * @module atmosphereBalanceRender
  */
 
+import { emotionColorOf } from './commentEmotionHeatmap.js';
 import { escapeHtml } from './htmlEscape.js';
 import {
   ATMOSPHERE_BANDS,
@@ -281,7 +282,7 @@ function countBarsHtml(items, denom, cls = 'mkt-atm-eb') {
     const n = Math.max(0, Number(it.comments) || 0);
     const pct = Math.round((n / den) * 1000) / 10;
     const width = Math.max(0, Math.min(100, pct));
-    const color = it.color || '#94a3b8';
+    const color = it.color || emotionColorOf('plain').color;
     return (
       `<div class="${cls}">` +
       `<span class="mkt-atm-eb__lab">${escapeHtml(it.label)}</span>` +
@@ -360,7 +361,7 @@ export function sectionAtmosphereBalanceHtml(source, opts = {}) {
   const kw = keywordCategoryCommentCounts(source).map((k) => ({
     label: k.label,
     comments: k.comments,
-    color: k.id === 'harsh' ? ATMOSPHERE_BANDS.harsh.color : (ATMOSPHERE_BANDS[k.id] ? ATMOSPHERE_BANDS[k.id].color : '#94a3b8'),
+    color: emotionColorOf(k.id).color,
   }));
   const keywordBars = countBarsHtml(kw, bal.classified || 0);
   return `<section class="mkt-section mkt-section--atmosphere" id="${ATMOSPHERE_SECTION_ID}">

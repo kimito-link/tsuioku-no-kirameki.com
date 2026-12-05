@@ -111,7 +111,7 @@
 | `data-nl-vod-feed` | lib/videoWatch/vodVenueCommentFeed.js | lib/videoWatch/vodVenueCommentFeed.js |
 | `data-nl-voice-label` | extension/popup/wirePanelVoiceReadingButton.js | lib/voiceButtonLabel.js |
 | `data-nl-whats-new-wired` | extension/whatsNewNoticeUi.js | extension/whatsNewNoticeUi.js |
-| `data-nl-wired` | extension/popup/wireVoiceChorusToggle.js<br>extension/popup/wireVoiceGpuTip.js<br>extension/popup/wireVoiceNarrowSelect.js<br>extension/popup/wireVoiceNativeToggle.js<br>extension/popup/wireVoiceQualitySelect.js<br>extension/popup/wireVoiceVolumeSlider.js | extension/popup/wireVoiceChorusToggle.js<br>extension/popup/wireVoiceGpuTip.js<br>extension/popup/wireVoiceNarrowSelect.js<br>extension/popup/wireVoiceQualitySelect.js<br>extension/popup/wireVoiceVolumeSlider.js |
+| `data-nl-wired` | extension/popup/wireVoiceChorusToggle.js<br>extension/popup/wireVoiceGpuTip.js<br>extension/popup/wireVoiceNarrowSelect.js<br>extension/popup/wireVoiceNativeToggle.js<br>extension/popup/wireVoiceQualitySelect.js<br>extension/popup/wireVoiceSkipSymbolsToggle.js<br>extension/popup/wireVoiceVolumeSlider.js | extension/popup/wireVoiceChorusToggle.js<br>extension/popup/wireVoiceGpuTip.js<br>extension/popup/wireVoiceNarrowSelect.js<br>extension/popup/wireVoiceQualitySelect.js<br>extension/popup/wireVoiceSkipSymbolsToggle.js<br>extension/popup/wireVoiceVolumeSlider.js |
 | `data-nl-yt-comment-count-init` | lib/youtube/ytPageViewerReader.js | — |
 | `data-nl-yt-comment-count-init-video-id` | lib/youtube/ytPageViewerReader.js | — |
 | `data-nl-yt-comment-entities` | lib/youtube/ytCommentPhotoTag.js | lib/youtube/ytCommentPhotoTag.js |
@@ -183,3 +183,4 @@
 | `data-nlsb-nico-video-support` | extension/page-intercept-entry.js | extension/nico-video-watch-entry.js<br>extension/page-intercept-entry.js |
 | `data-nlsb-platform` | lib/venueToggleClearance.js | lib/venueToggleClearance.js |
 | `data-nlsb-video-detail-wired` | extension/wireVideoLanePersonDetail.js | extension/wireVideoLanePersonDetail.js |
+| `data-nlsb-voice-person` | extension/venueVoicePerson.js | extension/venueVoicePerson.js |

@@ -40,6 +40,15 @@ describe('createPhoneVoiceSender', () => {
     expect(d.synth).toHaveBeenCalledTimes(1);
     expect(d.synth.mock.calls[0][0]).toBe('c3');
   });
+  it('2026-12-05 聞き分け: 「読まない」にした人は声にしない・記号の設定も同じに', async () => {
+    const d = deps({ loadSettings: async () => ({ personModes: new Map([['u:u2', 'mute']]), skipSymbols: true }) });
+    const s = createPhoneVoiceSender(d);
+    await s.tick({ wanted: true, liveId: 'lv1', rows: rows(1) });
+    const r = [...rows(1, 2), { no: '3', text: 'いくよ→', userId: 'u3', name: 'N3' }];
+    expect(await s.tick({ wanted: true, liveId: 'lv1', rows: r })).toBe(1);
+    expect(d.synth).toHaveBeenCalledTimes(1);
+    expect(d.synth.mock.calls[0][0]).toBe('いくよ');
+  });
   it('名前読みが ON なら名前も読む', async () => {
     const d = deps({ loadSettings: async () => ({ readName: true }) });
     const s = createPhoneVoiceSender(d);
