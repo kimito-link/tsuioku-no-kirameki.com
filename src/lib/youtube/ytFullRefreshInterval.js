@@ -18,3 +18,24 @@ export function ytFullRefreshIntervalMs(rows) {
   if (!Number.isFinite(n) || n <= YT_FULL_REFRESH_ROWS_PER_STEP) return YT_FULL_REFRESH_BASE_MS;
   return Math.min(YT_FULL_REFRESH_MAX_MS, Math.round((YT_FULL_REFRESH_BASE_MS * n) / YT_FULL_REFRESH_ROWS_PER_STEP));
 }
+
+/**
+ * 視聴ページの中の控え(会場が読む行)を、今回どう読むか。
+ *   'cached' = 直接届いた行(YT_LIVE_ROWS)で作り直すだけ(background に聞かない)
+ *   'full'   = 記録を全件読む
+ *   'since'  = 新しく記録された分だけ読む
+ * ★記録を一度も全件読んでいない控え(直接届いた行で作られた・同じチャンネルの仮キーの控えを引き継いだ)は、必ず全件を読む。
+ *   新着が1秒に何度も届く配信では「cached」が途切れず、開く前に記録済みのコメントが会場に入らなかった
+ *   (Twitch ライブ: 会場を開いて約90秒 0 件のまま・チャットが途切れた瞬間に 1,282 件へ跳ねた)。
+ * @param {{ fullAt?: number, fullFor?: string, byPk?: Map<string, any> } | undefined | null} cache
+ * @param {string} vid
+ * @param {number} now
+ * @param {number | undefined} skipUntil
+ * @returns {'cached' | 'full' | 'since'}
+ */
+export function ytInPageReadPlan(cache, vid, now, skipUntil) {
+  const readOnce = !!cache && cache.fullFor === vid && Number(cache.fullAt) > 0;
+  if (!readOnce) return 'full';
+  if (Number(skipUntil) > now) return 'cached';
+  return now - Number(cache.fullAt) > ytFullRefreshIntervalMs(cache.byPk ? cache.byPk.size : 0) ? 'full' : 'since';
+}

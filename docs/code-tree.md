@@ -87,12 +87,13 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.pending-changelog/** (8)
+- 📁 **.pending-changelog/** (9)
   - `README.md`
   - `allplat-vod-scroll.md`
   - `marketing-emotion-colors.md`
   - `niconico-anon-number.md`
   - `tc-vod-zero.md`
+  - `twitch-live-venue-initial.md`
   - `vod-scroll-hype-rank.md`
   - `voice-listen-per-person.md`
   - `yt-video-marketing-head.md`
