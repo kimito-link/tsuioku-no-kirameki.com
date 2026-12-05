@@ -32,6 +32,22 @@ export function createVideoRosterKeeper() {
 }
 
 /**
+ * v0.1.2376(りんく 12-04「ニコ動の横の欄が会場より少ない」): 横の欄が箱を読んだ返事の扱い。
+ *   箱の読みは長いと 45 秒かかり、その間に横の欄の見回りが次の描き直しを始めると、以前は返事を丸ごと捨てていた。
+ *   そのため横の欄だけ名簿が古いまま(会場 309 人に対し横の欄 約 230 人)になっていた。
+ *   返事が古い描き直しの分でも、同じ動画(鍵)なら控えには入れる。描くのは今の描き直しの分だけ
+ *   (古い分は、次の描き直しが控えから多い方を塗る)。
+ * @param {{ keeper: ReturnType<typeof createVideoRosterKeeper>, key: string, hydrated: any, held: any, stale: boolean }} a
+ * @returns {any | null} 今描く behavior。描かなくてよいときは null
+ */
+export function videoRosterArchiveReply(a) {
+  const h = a && a.hydrated;
+  const kept = a.keeper.take(a.key, h && Array.isArray(h.rows) && h.rows.length ? h : null);
+  if (a.stale || !kept || kept.rows <= 0 || kept === a.held) return null;
+  return kept.behavior;
+}
+
+/**
  * @param {{
  *   readArchive: (key: string) => Promise<any[] | null>,
  *   now?: () => number,

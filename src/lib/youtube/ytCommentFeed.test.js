@@ -367,6 +367,27 @@ describe('createYtCommentFeedPage(ページの世界・続きを読む)', () => 
     expect(feed.snapshot().replyQueued).toBe(3);
   });
 
+  it('v0.1.2375: 上の階が尽きたあとの more は返信の列を 1 ページずつ読み、返信も尽きたら done', async () => {
+    const replyLast = JSON.parse(JSON.stringify(YT_NEXT_LAST));
+    replyLast.onResponseReceivedEndpoints[0].appendContinuationItemsAction.targetId = 'comment-replies-item-UgyMols1Mm0W4gQjL594AaABAg';
+    // 返信のページには返信トークン(subThreads)を持たせない
+    const strip = (/** @type {any} */ o) => JSON.parse(JSON.stringify(o, (k, v) => (k === 'subThreads' || k === 'replies' ? undefined : v)));
+    const { feed, calls, posts, flush } = rig([YT_NEXT_LAST, strip(replyLast), strip(replyLast), strip(replyLast)]);
+    feed.onNextResponse(YT_NEXT_FIRST);
+    feed.onSignal(`more:${VID}`);
+    await flush();
+    expect(feed.snapshot().replyQueued).toBe(3);
+    expect(posts.at(-1).state.hasMore).toBe(true); // 上の階は尽きても返信が残っていれば「続きがある」
+    for (let i = 0; i < 3; i++) {
+      feed.onSignal(`more:${VID}`);
+      await flush();
+      expect(JSON.parse(calls[1 + i].init.body).continuation).toMatch(/^REPLYTOKEN-/);
+    }
+    expect(calls).toHaveLength(4);
+    expect(feed.snapshot()).toMatchObject({ done: true, replyQueued: 0 });
+    expect(posts.at(-1).state.hasMore).toBe(false);
+  });
+
   it('自分で読み始めたあとは、YouTube 自身の古い続きでトークンを巻き戻さない', async () => {
     const { feed, flush } = rig([YT_NEXT_APPEND]);
     feed.onNextResponse(YT_NEXT_FIRST);
