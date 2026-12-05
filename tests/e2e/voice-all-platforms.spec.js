@@ -10,7 +10,6 @@
  *   speechSynthesis(PC の声)も init script で記録だけする=どちらの声の道を通っても分かる。
  */
 import http from 'node:http';
-import fs from 'node:fs';
 import { test, expect } from './fixtures.js';
 import { computePseudoLvForVideoId } from '../../src/lib/youtube/ytPseudoLv.js';
 import { readStreamSummary } from './readStreamSummary.js';
@@ -279,7 +278,6 @@ for (const paid of PAID) {
     } finally {
       const crowd = await sw.evaluate(async () => (await chrome.storage.local.get(null)) ).catch(() => ({}));
       console.log(`[voice-all] busy ${p.id} queries=${JSON.stringify(audioQueries.slice(-16))} crowd=${JSON.stringify(crowd.yt_diag_voice_crowd)} busySkip=${crowd['ytm:nls_voice_diag_v1']?.busySkipTotal} busyImp=${crowd['ytm:nls_voice_diag_v1']?.busyImportantTotal} stale=${crowd['ytm:nls_voice_diag_v1']?.staleDropTotal}`);
-      if (process.env.VOICE_E2E_DUMP) fs.writeFileSync(`/tmp/diag-${p.id}.json`, JSON.stringify(crowd, null, 1));
       synthDelayMs = 0;
       await page.close().catch(() => {});
     }
