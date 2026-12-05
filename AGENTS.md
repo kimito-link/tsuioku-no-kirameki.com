@@ -543,12 +543,12 @@ per-live 単調化済み)の1本だけ**。取り出しは `src/lib/displayRecor
 - **設計時レビューと実装後検証はセット**: 仕様書の3視点批判(実装者/テスター/利用者)だけで
   満足せず、実装後は必ずreality-checkerに検証を委任する。どちらか一方では品質を担保できない。
 
-### 12.11 作業用コピーは `C:\tmp` に clone せず `_worktrees` の worktree にする(2026-12-02・会社PC容量事故)
+### 12.11 作業用コピーは C ドライブの tmp に clone せず `_worktrees` の worktree にする(2026-12-02・会社PC容量事故)
 
-> 背景: 2026-12-02〜03 の1日で `C:\tmp` にこのリポの clone が約40件(1件0.35〜2GB)作られ、
+> 背景: 2026-12-02〜03 の1日で C ドライブの tmp にこのリポの clone が約40件(1件0.35〜2GB)作られ、
 > C ドライブの空きが 29GB→7GB に減った。正本は `../web-ios-android/CLAUDE.md`(作業用コピーの置き場の決まり)。
 
-- **禁止**: `C:\tmp` などへの `git clone`(1件ごとに .git 全体と `npm install` が増える)。
+- **禁止**: C ドライブの tmp などへの `git clone`(1件ごとに .git 全体と `npm install` が増える)。
 - **置き場**: `github\_worktrees\tsuioku-no-kirameki.com\<作業名>`(本体チェックアウトの隣)。
 - **作り方**(.git を共有するので clone より軽い):
   ```bash
@@ -559,7 +559,7 @@ per-live 単調化済み)の1本だけ**。取り出しは `src/lib/displayRecor
   - Unix: `ln -s <本体>/node_modules <worktree>/node_modules`
   - 依存(package.json / lockfile)を変える作業だけは、本体側で `npm install` してから worktree に反映する。
 - **後片付け**: 終わったら `git worktree remove <path>`(ジャンクションは先に外す。`node_modules` の中身を消さないよう `rmdir` を使う)。push 済みで3時間さわっていないコピーは、空き30GB未満で自動掃除される(web-ios-android #289/#290)。書きかけ・未 push は残る。
-- `docs/extension-local-update.md` の `C:/tmp/kirameki-local` は**配布先**(拡張の読み込み元)であって作業用コピーではない。ここは対象外。
+- `docs/extension-local-update.md` の C ドライブ tmp 配下の kirameki-local は**配布先**(拡張の読み込み元)であって作業用コピーではない。ここは対象外。
 
 ---
 
