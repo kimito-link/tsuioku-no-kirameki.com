@@ -353,3 +353,17 @@ describe('横の欄と会場は同じ話題の源を使う', () => {
     expect(incremental).toEqual(fromScratch);
   });
 });
+
+describe('ギフト等の行は話題にしない(2026-12-05 TikTok 実ページ)', () => {
+  it('本文がギフトの名前の行(ytKind superchat)は話題の言葉に使わない', () => {
+    const gift = (/** @type {string} */ text, /** @type {string} */ id) => ({ text, userId: id, nickname: `n${id}`, ytKind: 'superchat' });
+    const rows = [
+      gift('ハンマー', 'g1'), gift('ハンマー ×3', 'g2'), gift('ハンマー', 'g3'),
+      gift('誓いの仕草', 'g4'), gift('誓いの仕草', 'g5'),
+      { text: '歌うまいですね', userId: 'a', nickname: '花子' },
+      { text: '本当に歌うまい', userId: 'b', nickname: '太郎' },
+    ];
+    const words = extractCommentTopics(rows).topics.map((t) => t.word);
+    expect(words.some((w) => w.includes('ハンマー') || w.includes('誓い'))).toBe(false);
+  });
+});
