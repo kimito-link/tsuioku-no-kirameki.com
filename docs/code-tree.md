@@ -59,10 +59,11 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.pending-changelog/** (16)
+- 📁 **.pending-changelog/** (17)
   - `README.md`
   - `allplat-vod-scroll.md`
   - `emotion-band-member-colors.md`
+  - `live-count-flicker.md`
   - `marketing-emotion-colors.md`
   - `marketing-supporter-value.md`
   - `nico-pop-atmosphere-band.md`

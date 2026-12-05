@@ -13,8 +13,6 @@
  * このファイルは純関数(DOM/chrome 非依存・テスト可能)。
  */
 
-import { retainVenuePeople } from './liveCountAgreement.js';
-
 /**
  * 表示行を「新鮮データ優先・空なら前回保持」で決める。
  *
@@ -37,17 +35,4 @@ export function resolveDisplayRows(incoming, lastGood) {
   }
   // 本当に誰も居ない(初回など)。
   return { rows: [], nextLastGood: [], usedFallback: false };
-}
-
-/**
- * 空なら前回の席を残し、短い並びに入れ替わっても前の人を消さない。
- * resolveDisplayRows の「非空なら丸ごと採用」はそのまま(テストの正本)。ここは渡す前に人を足す。
- * @param {unknown} incoming
- * @param {unknown} lastGood
- * @param {number} [cap]
- * @returns {{ rows: any[], nextLastGood: any[], usedFallback: boolean }}
- */
-export function resolveDisplayRowsKeepingPeople(incoming, lastGood, cap) {
-  const kept = retainVenuePeople(lastGood, incoming, cap);
-  return resolveDisplayRows(kept, lastGood);
 }

@@ -78,7 +78,7 @@ import { createCoalescedRefreshScheduler } from '../lib/popupStorageRefreshCoale
 import { createRefreshCoalescer } from '../lib/refreshCoalescer.js';
 import { shouldSkipLaneSecondRender } from '../lib/laneSecondRenderPolicy.js';
 import { shouldDeferLanePaintForBigRecord, shouldYieldForBigRecord, yieldToMainThread } from '../lib/bigRecordYield.js';
-import { canAppendStoryGrowthCells, canTrimStoryGrowthCells, holdStoryGrowthTarget } from '../lib/storyGrowthAppendPlan.js';
+import { canAppendStoryGrowthCells, canTrimStoryGrowthCells } from '../lib/storyGrowthAppendPlan.js';
 // v0.1.1248: refresh() の自己フィードバックループ(ちらつきの真因)を断つ判定と理由別内訳。
 import { isAllSelfWrittenRenderArtifacts, stripSelfWrittenRenderArtifacts } from '../lib/selfWrittenStorageKeys.js';
 import { isSlowStorageKey, isThrottledExtraStorageKey } from '../lib/storageTriggerPolicy.js';
@@ -840,7 +840,6 @@ import {
   createMonotonicCommentCountState,
   resolveMonotonicCommentCount
 } from '../lib/monotonicCommentCount.js';
-import { agreeShownLiveCount } from '../lib/liveCountAgreement.js';
 // 2026-07-14 診断カウンタchurn根治(diagnostic-architecture-strengthen-DESIGN.md C-3): arr の非同期
 //   再構築途中を paint が観測するとtotal/withUid/selfSavedが一時的に減って見える。単調化して防ぐ。
 import {
@@ -2913,7 +2912,7 @@ function setCountDisplay(value, watchSnapshot = null, breakdown = undefined, cou
   let recordedNum = null;
   let text = '';
   if (typeof value === 'number' && Number.isFinite(value)) {
-    recordedNum = agreeShownLiveCount(watchPopupLastPaintedLiveId, value, null, _monotonicCommentCountState, _storyDiagMonotonicState);
+    recordedNum = value;
     text = value.toLocaleString('ja-JP');
   } else {
     const s = String(value ?? '');
@@ -8931,7 +8930,7 @@ function syncStoryGrowth(liveId, count, root) {
   const targetFull = Math.max(0, Math.floor(Number(count) || 0));
   // 上限を超える分は描画しない（直近 STORY_GROWTH_MAX_CELLS 件だけをウィンドウ表示）。
   // 通常配信は上限未満なので target===targetFull で従来挙動。
-  const target = holdStoryGrowthTarget(STORY_GROWTH_STATE, nextLiveId, Math.min(targetFull, STORY_GROWTH_MAX_CELLS));
+  const target = Math.min(targetFull, STORY_GROWTH_MAX_CELLS);
   const changedLive = STORY_GROWTH_STATE.liveId !== nextLiveId;
   const changedRoot = STORY_GROWTH_STATE.root !== root;
 
@@ -15885,7 +15884,7 @@ async function refresh() {
     fallbackTotal: arr.length,
     nowMs: Date.now()
   });
-  STORY_AVATAR_DIAG_STATE.total = agreeShownLiveCount(lv, _totalResolved.total, arr, _monotonicCommentCountState, _storyDiagMonotonicState);
+  STORY_AVATAR_DIAG_STATE.total = _totalResolved.total;
   STORY_AVATAR_DIAG_STATE.totalSource = _totalResolved.source;
   STORY_AVATAR_DIAG_STATE.panelAgeSec = _totalResolved.panelAgeSec;
   // ★v0.1.1982: 診断用の数え上げは、大きな記録(5,000行以上)で行数が同じあいだは60秒に1回(src/lib/storyDiagCountsPace.js)。
@@ -15969,7 +15968,6 @@ async function refresh() {
       fallbackTotal: arr.length,
       nowMs: Date.now()
     });
-    _paintTotal.total = agreeShownLiveCount(lv, _paintTotal.total, arr, _monotonicCommentCountState, _storyDiagMonotonicState);
     STORY_AVATAR_DIAG_STATE.total = applyStoryDiagMonotonic(_storyDiagMonotonicState, lv, { total: _paintTotal.total }).total;
     STORY_AVATAR_DIAG_STATE.totalSource = _paintTotal.source;
     STORY_AVATAR_DIAG_STATE.panelAgeSec = _paintTotal.panelAgeSec;
@@ -16045,7 +16043,6 @@ async function refresh() {
       commentReadState === 'storage_ok' && !commentsChunked && !idbMode;
     // v0.1.1704: 見出し件数の正本はサマリ。表示用配列の長さは混ぜない(count-simplify 第2・過大値の居座り防止)。
     const countToShow = pickCountToShow(summaryRecordedCount, displayEntriesBase.length);
-    const agreedShow = agreeShownLiveCount(lv, countToShow, arr, _monotonicCommentCountState, _storyDiagMonotonicState);
     const officialChunkTotalForGate =
       currentChunkTotal != null
         ? currentChunkTotal
@@ -16098,7 +16095,7 @@ async function refresh() {
     const _lvNormForZero = String(lv || '').trim().toLowerCase();
     if (_lvNormForZero && !_lvFirstSeenAtMs.has(_lvNormForZero)) _lvFirstSeenAtMs.set(_lvNormForZero, Date.now());
     const _zeroSettling = Boolean(_lvNormForZero && (Date.now() - (_lvFirstSeenAtMs.get(_lvNormForZero) || 0)) < INITIAL_ZERO_SETTLE_GRACE_MS);
-    const countPaint = recordedCountPaintValue(agreedShow, { summaryRecordedCount, commentReadState, heavySettled: watchPopupHeavyCommentsSettled, knownRecordedCount: _knownRecordedCountByLv.get(_lvNormForZero) ?? null, fetchInflight: watchMetaCache.fetchInflight, settlingGraceActive: _zeroSettling, hasSnapshot: Boolean(snapForCards), officialCommentCount: snapForCards?.officialCommentCount ?? null });
+    const countPaint = recordedCountPaintValue(countToShow, { summaryRecordedCount, commentReadState, heavySettled: watchPopupHeavyCommentsSettled, knownRecordedCount: _knownRecordedCountByLv.get(_lvNormForZero) ?? null, fetchInflight: watchMetaCache.fetchInflight, settlingGraceActive: _zeroSettling, hasSnapshot: Boolean(snapForCards), officialCommentCount: snapForCards?.officialCommentCount ?? null });
     setCountDisplay(countPaint, snapForCards, countPaint === '読み込み中' ? undefined : recordedRows);
     markWatchPopupLoadPhase('count_card', {
       countToShow,

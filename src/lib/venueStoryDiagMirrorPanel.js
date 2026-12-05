@@ -4,9 +4,6 @@ import {
 } from './storyAvatarDiagLine.js';
 import { resolveStoryDiagTotal } from './storyDiagTotalSource.js';
 import { includeNiconicoUserAliasNote } from './platform/platformMetrics.js';
-import { agreeVenueStoryDiagInputs } from './liveCountAgreement.js';
-
-export { agreeVenueStatStripModel } from './liveCountAgreement.js';
 
 /** @param {unknown} value @returns {string} */
 function normalizeLiveId(value) {
@@ -113,21 +110,6 @@ function tryBuildPanelOnlyFallback(opts) {
   });
   if (resolved.source !== 'panel') return null;
   return buildVenueStoryDiagPanelOnlyHtml(resolved);
-}
-
-/**
- * 純関数の描画の前に、同じ集まりの件数だけ揃える。描画関数の中身は変えない。
- * @param {HTMLElement|null|undefined} host
- * @param {unknown} snap
- * @param {{ liveId?: unknown, nowMs?: unknown, lastSig?: string, panelSummary?: unknown }} opts
- * @returns {{ sig: string, changed: boolean }}
- */
-export function renderAgreedVenueStoryDiagMirrorPanel(host, snap, opts = {}) {
-  const agreed = agreeVenueStoryDiagInputs(snap, opts.panelSummary, opts.liveId);
-  return renderVenueStoryDiagMirrorPanel(host, agreed.snap, {
-    ...opts,
-    panelSummary: agreed.panel
-  });
 }
 
 /**
