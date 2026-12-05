@@ -81,7 +81,7 @@ const ITEM_NAME = /** @type {Record<string, string>} */ ({
 /** Twitch/Kick の記録の名前(サブスク・ギフトサブ・Bits/Kicks)。kind は YouTube と同じ形にそろえてある(twIrcParse.js・kickChatParse.js) */
 const PLATFORM_ITEM_NAME = /** @type {Record<string, Record<string, string>>} */ ({
   twitch: { superchat: 'Bits', membership: 'サブスク', membership_gift: 'ギフトサブ' },
-  kick: { superchat: 'Kicks', membership: 'サブスク', membership_gift: 'ギフトサブ' },
+  kick: { superchat: 'KICKs', membership: 'サブスク', membership_gift: 'ギフトサブ' },
   whowatch: { superchat: 'アイテム' },
   showroom: { superchat: 'ギフト' },
   mixch: { superchat: 'ギフト' },
@@ -92,7 +92,7 @@ const PLATFORM_ITEM_NAME = /** @type {Record<string, Record<string, string>>} */
 //   単位の正本は src/lib/platform/nativeCurrencyUnits.js。Kick だけは以前からの書き方「Kicks」のまま
 const COUNT_CURRENCY = /** @type {Record<string, string>} */ ({
   ...Object.fromEntries(Object.values(NATIVE_CURRENCY_UNITS).map((u) => [u.code, u.unit])),
-  KICKS: 'Kicks',
+  KICKS: 'KICKs',
 });
 
 /**
