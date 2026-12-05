@@ -129,6 +129,15 @@ test.describe(() => {
         ];
         return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify(ev) });
       }
+      // 公式のフォロワーランキング(ログイン不要・2026-12-05 PC 実測の形・値は作り物)。今月 → ギフト貢献度の欄、今日 → 2つめの欄
+      const fr = /^\/users\/(\d+)\/follower\/rankings\/(daily|monthly)$/.exec(u.pathname);
+      if (fr && fr[1] === String(HOST_ID)) {
+        const rows = fr[2] === 'monthly'
+          ? [{ rank: 1, point: 12345, user: user(7, 'げっかんいちい') }, { rank: 2, point: 678, user: user(8, 'げっかんにい') }]
+          : [{ rank: 1, point: 229, user: user(9, 'きょうのいちい') }];
+        const body = { label: '2026年12月', previous: '202611', is_displayed_follower: true, followers: rows };
+        return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify(body) });
+      }
       if (u.pathname !== `/lives/${LIVE_ID}`) return route.fulfill({ status: 404, headers: cors, body: '' });
       const since = Number(u.searchParams.get('last_updated_at') || 0);
       asked.push(String(since));
@@ -212,6 +221,18 @@ test.describe(() => {
     await expect.poll(() => chip('eventRank'), { timeout: 30_000 }).toContain('2位');
     expect(await chip('eventRank')).toContain('テストイベントB 12位');
     expect(await chip('totalViews')).toContain('4,567');
+
+    // ふわっち公式のフォロワーランキング: 今月 → ギフト貢献度の欄(見出しもふわっちの名前)、今日 → 2つめの欄。数はページの pt そのまま
+    const boards = await sw.evaluate(async (key) => {
+      const k = [`yt_leaderboard_${key}`, `yt_board_sub_${key}`];
+      const got = await chrome.storage.local.get(k);
+      return { main: got[k[0]] || null, sub: got[k[1]] || null };
+    }, KEY);
+    expect(boards.main).toMatchObject({ period: 'MONTH', rows: [{ rank: 1, name: 'げっかんいちい', xp: 12345 }, { rank: 2, name: 'げっかんにい', xp: 678 }] });
+    expect(boards.sub).toMatchObject({ title: '今日のフォロワーランキング', unit: 'pt', period: 'DAY', rows: [{ rank: 1, name: 'きょうのいちい', xp: 229 }] });
+    for (const want of ['今月のフォロワーランキング', 'げっかんいちい', '12,345 pt', '今日のフォロワーランキング', 'きょうのいちい', '229 pt']) {
+      await expect.poll(bodyText, { timeout: 30_000 }).toContain(want);
+    }
     // v0.1.2227(2026-11-25 りんくさん決定): 受取（推定）の欄はどのサービスも同じ場所。ふわっちは値段も取り分も非公開なので
     //   「—（公式の率が非公開）」だけ。金額(約¥)や視聴者の購入額の推定は作らない
     expect(await chip('estimatedStreamerTakeHome')).toMatch(/^推定（配信者の受取）—（公式の率が非公開）\|/);

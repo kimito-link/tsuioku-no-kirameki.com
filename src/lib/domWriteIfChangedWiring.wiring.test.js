@@ -48,7 +48,11 @@ describe('ギフト履歴は同じ HTML を入れ直さない', () => {
     expect(body).toContain('setInnerHtmlIfChanged(mount, buildGiftSubAppHistoryBlocksHtml(');
     expect(body).not.toMatch(/mount\.innerHTML\s*=\s*buildGiftSubAppHistoryBlocksHtml/);
   });
-  it('★ほかの書き込み(空・失敗・案内)の後は覚えを捨てる(古い覚えで書き漏らさない)', () => {
-    expect((body.match(/noteHtmlWrittenElsewhere\(mount\)/g) || []).length).toBeGreaterThanOrEqual(3);
+  it('★ほかの書き込み(空・失敗)の後は覚えを捨てる(古い覚えで書き漏らさない)', () => {
+    expect((body.match(/noteHtmlWrittenElsewhere\(mount\)/g) || []).length).toBeGreaterThanOrEqual(2);
+  });
+  it('★取得中の案内も同じ部品で書く(0.1.2375・ニコ生以外ではずっと案内のまま=毎回入れ直していた)', () => {
+    expect(body).toMatch(/setInnerHtmlIfChanged\(mount,\s*'<p class="nl-sub">koken/);
+    expect(body).not.toMatch(/mount\.innerHTML\s*=\s*\n?\s*'<p class="nl-sub">koken/);
   });
 });
