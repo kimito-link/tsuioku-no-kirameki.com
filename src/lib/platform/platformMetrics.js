@@ -751,8 +751,12 @@ const OFFICIAL_MAIN_LABEL = Object.freeze({
  * （SHOWROOM 貢献ランキング、ミクチャ今月のファンランキング、TikTok 視聴者ランキング、ツイキャス サポーターランキング、
  * ふわっち今月のフォロワーランキング）。ふわっちのギフトはアイテム（streamPlatform.js の paid）。
  */
+/** 公式の順位表を入れた欄の下の小さな文 */
+const OFFICIAL_RANK_SUB = '配信ページの公式の値です。';
+
 const FOREIGN_LANES = Object.freeze({
-  showroom: Object.freeze({ rank: 'ギフトの合計順', rankOfficial: '貢献ランキング', gift: 'ギフト' }),
+  // SHOWROOM の上の欄は summary_ranking(部屋の通算の pt)。部屋の画面の「貢献ユーザー」(イベントの分)は2つめの欄(2026-12-05 PC 実配信で別物と確認)。
+  showroom: Object.freeze({ rank: 'ギフトの合計順', rankOfficial: '累計のギフトランキング', gift: 'ギフト' }),
   mixch: Object.freeze({ rank: 'ギフトの合計順', rankOfficial: '今月のファンランキング', gift: 'ギフト' }),
   tiktok: Object.freeze({ rank: 'ギフトの合計順', rankOfficial: '視聴者ランキング', gift: 'ギフト' }),
   twitcasting: Object.freeze({ rank: 'ギフトの合計順', rankOfficial: 'サポーターランキング', gift: 'ギフト' }),
@@ -790,8 +794,11 @@ export function platformSectionPlan(platformId, opts) {
   /** @type {{ rink: string, konta: string, tanu: string }|null} */
   let trio = { rink: 'りんく', konta: 'こん太', tanu: 'たぬ姉' };
   const concurrentLabel = cap.concurrentLabel || '視聴者数';
-  let note = '公式の数は、配信ページが出しているものだけです。合計は、このPCの記録から数えています。';
   const subBoard = 'officialSubBoard' in cap && cap.officialSubBoard === true;
+  // 公式の順位表の合計は公式の行を足した数(このPCの記録ではない)。どちらも出ているときは分けて書く(2026-12-05 PC 実配信・SHOWROOM)。
+  let note = official || subBoard
+    ? '公式の数と公式の順位表は、配信ページが出している値です。それ以外の合計は、このPCの記録から数えています。'
+    : '公式の数は、配信ページが出しているものだけです。合計は、このPCの記録から数えています。';
   const hide = NICONICO_ONLY_SECTIONS.filter((s) => !(subBoard && s === 'adRanking'));
   // 2つめの公式ランキングの欄: 前の配信で隠した印だけ外す(中身の有無で出すかはニコ生版の部品が決める)
   if (subBoard) sections.adRanking = { show: true };
@@ -840,7 +847,9 @@ export function platformSectionPlan(platformId, opts) {
     const lane = FOREIGN_LANES[/** @type {keyof typeof FOREIGN_LANES} */ (id)];
     const rankOfficial = 'rankOfficial' in lane ? lane.rankOfficial : '';
     const rankLabel = official && rankOfficial ? rankOfficial : lane.rank;
-    sections.contributionRanking = { show: true, label: rankLabel };
+    // 下の小さな文は欄の出どころに合わせる。最初の描画(extension/yt-loading-boot.js)は「このPCの記録です。」なので、
+    //   公式の順位表を入れたら書き換える(見出しは「公式の…」なのに「このPCの記録です。」が残っていた・2026-12-05 PC 実配信)。
+    sections.contributionRanking = { show: true, label: rankLabel, sub: official ? OFFICIAL_RANK_SUB : 'このPCの記録です。' };
     sections.giftHistory = { show: true, label: lane.gift, sub: 'このPCの記録です。' };
   }
   const known = Object.prototype.hasOwnProperty.call(PLATFORM_CAPABILITIES, id);
@@ -853,6 +862,8 @@ export function platformSectionPlan(platformId, opts) {
     commentPost: known && (!('commentPost' in cap) || cap.commentPost === true),
     concurrentLabel,
     subBoard,
+    // 欄全体の見出し(ニコ生版は「公式の数字」)。公式の順位表が無く記録の合計順だけのときは「公式」と書かない(2026-12-05 PC 実配信・ふわっち)
+    lanesTitle: official || id === 'abema' ? '公式の数字' : '応援の順位と記録',
     hide,
     note,
     trio,

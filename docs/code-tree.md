@@ -1256,7 +1256,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3156)
+- 📁 **src/** (3158)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1639,7 +1639,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2796)
+  - 📁 **lib/** (2798)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1739,7 +1739,7 @@
       - `nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchMeta.test.js`
       - `nicoVideoWatchSm9RealDom.test.js`
-    - 📁 **platform/** (71)
+    - 📁 **platform/** (72)
       - 📁 **__fixtures__/** (1)
         - `eventStanding.2026-11-21.json`
       - `diagTabShare.extra.test.js`
@@ -1808,6 +1808,7 @@
       - `supportWord2265.test.js`
       - `tcTeaBombChip2289.test.js`
       - `venuePagePlatform.js` — 視聴ページの中の会場(yt-venue-inline.js)が、いまどのサービスのページで動いているか(純関数)
+      - `venuePlatformOfLiveId2376.test.js`
       - `watchFrameCapture.js` — v0.1.2317: 横の欄の「📷 スクショ」を、YouTube・ニコ生以外の配信ページでも使えるようにする。
       - `watchFrameCapture2317.test.js`
       - `ytFrameCapture.js` — YouTube 視聴ページの「📷 スクショ」の、動画の選び方・待ち方・タブ画面の切り出しの決まり。
@@ -2162,6 +2163,7 @@
     - `atmosphereBalance.test.js`
     - `atmosphereBalanceRender.js` — 【層】L1 描画ヘルパ(DOM は渡された document だけ・chrome / fetch / 新規タイマー / Observer なし)
     - `atmosphereEverySurface.test.js`
+    - `atmosphereGiftRows2376.test.js`
     - `atmosphereMemberColors.test.js`
     - `atmosphereSidePanel2318.test.js`
     - `atmosphereVenueAnon2317.test.js`

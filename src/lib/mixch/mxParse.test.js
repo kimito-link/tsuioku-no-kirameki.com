@@ -32,6 +32,14 @@ describe('ミクチャの URL', () => {
     expect(parseMxUserIdFromUrl('https://evil.example/u/1/live')).toBe('');
     expect(parseMxUserIdFromUrl('nope')).toBe('');
   });
+  it('未ログインで移されたログイン画面(redirect_to に元の配信ページ)も同じ配信者のページとして読む(2026-12-05 PC)', () => {
+    expect(parseMxUserIdFromUrl('https://mixch.tv/login?redirect_to=%2Fu%2F19024913%2Flive')).toBe('19024913');
+    expect(parseMxUserIdFromUrl('https://mixch.tv/login?redirect_to=https%3A%2F%2Fmixch.tv%2Fu%2F19024913%2Flive')).toBe('19024913');
+    expect(parseMxUserIdFromUrl('https://mixch.tv/login')).toBe('');
+    expect(parseMxUserIdFromUrl('https://mixch.tv/login?redirect_to=%2Fmypage')).toBe('');
+    expect(parseMxUserIdFromUrl('https://mixch.tv/login?redirect_to=https%3A%2F%2Fevil.example%2Fu%2F1%2Flive')).toBe('');
+    expect(platformChannelOfUrl('https://mixch.tv/login?redirect_to=%2Fu%2F19024913%2Flive')?.login).toBe('19024913');
+  });
   it('API とソケットの URL', () => {
     expect(mxLiveInfoUrl('12')).toBe('https://mixch.tv/api-web/users/12/live');
     expect(mxMessagesUrl('12')).toBe('https://mixch.tv/api-web/lives/12/messages');
