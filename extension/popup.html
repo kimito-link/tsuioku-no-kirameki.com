@@ -10563,6 +10563,25 @@
         line-height: 1.4;
       }
 
+      .nl-no-watch-hint__sub {
+        margin: 0 0 10px;
+        font-size: 12px;
+        line-height: 1.6;
+        font-weight: 500;
+        color: #374151;
+      }
+      .nl-no-watch-hint__guide {
+        display: inline-block;
+        margin-top: 4px;
+        font-weight: 700;
+        color: #0b5cad;
+      }
+      .nl-no-watch-hint__group {
+        margin: 0 0 4px;
+        font-size: 11px;
+        font-weight: 700;
+        color: #4b5563;
+      }
       .nl-no-watch-hint__links {
         list-style: none;
         margin: 0;
@@ -11249,8 +11268,15 @@
       <!-- 既定 hidden: JS が走る・またはモジュール読込が遅い間にランキング枠だけが先に見える FOUC を防ぐ -->
       <section id="noWatchRankingHint" class="nl-no-watch-hint" aria-label="ニコ生 ランキング" hidden>
         <p class="nl-no-watch-hint__lead">
-          🔎 watch ページが見つかりません。気になる放送を探してみますか？
+          📺 配信のページを開くと、ここに記録が出ます
         </p>
+        <!-- 2026-12-05 初回体験: 「watch ページが見つかりません」はエラーに見えて、何をすればよいか分からなかった。
+             記録は自動で始まること・会場の入口・はじめにページを先に言う(サービス名は並べない)。 -->
+        <p class="nl-no-watch-hint__sub">
+          ボタンを押さなくても、配信を開けば応援コメントの記録が自動で始まります。配信ページ右下の「🏟 会場モード」で、吹き出しと読み上げも使えます。
+          <a href="welcome.html" target="_blank" rel="noopener" class="nl-no-watch-hint__guide">はじめての方へ（使い方）</a>
+        </p>
+        <p class="nl-no-watch-hint__group">ニコ生の放送を探す</p>
         <ul class="nl-no-watch-hint__links">
           <li>
             <a href="https://live.nicovideo.jp/" target="_blank" rel="noopener noreferrer">
@@ -13510,6 +13536,11 @@
             </span>
           </summary>
           <div class="nl-frame-theme-details__body nl-project-concept-body">
+            <p>
+              使い方に迷ったら
+              <a href="welcome.html" target="_blank" rel="noopener">はじめての方へ（使い方）</a>
+              を開いてください。
+            </p>
             <p>
               この拡張の呼び名は<strong>君斗りんくの追憶のきらめき</strong>です。ダウンロードする
               HTML のファイル名などには、開発識別子として <strong>nicolivelog</strong>

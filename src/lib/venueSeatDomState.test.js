@@ -100,3 +100,42 @@ describe('配線: renderSeats は席へ直接書かず、最終状態を1回だ�
     expect(body).toMatch(/node\.next = createEmptySeatState\(\);/);
   });
 });
+
+describe('席の気持ちの色(2026-12-05: 吹き出しが出た4〜8席にしか色が無かった)', () => {
+  /** @param {ReturnType<typeof fakeSeat>} seat */
+  const withStyle = (seat) => {
+    const props = new Map();
+    return Object.assign(seat, {
+      props,
+      style: {
+        setProperty: (n, v) => { seat.w.n += 1; props.set(n, v); },
+        removeProperty: (n) => { seat.w.n += 1; props.delete(n); },
+      },
+    });
+  };
+
+  it('種類を渡すと色(emotionColorOf の正本)を書き、同じ種類なら2回目は0件', async () => {
+    const { emotionColorOf } = await import('./commentEmotionHeatmap.js');
+    const seat = withStyle(fakeSeat());
+    const next = { ...createEmptySeatState(), empty: false, aria: 'false', emotion: 'cheer' };
+    flushVenueSeatState(seat, next);
+    expect(seat.dataset.emotion).toBe('cheer');
+    expect(seat.props.get('--tone')).toBe(emotionColorOf('cheer').color);
+    const before = seat.w.n;
+    flushVenueSeatState(seat, next);
+    expect(seat.w.n).toBe(before);
+  });
+
+  it('空の席・持ち主が替わって色なしになった席は、前の人の色を消す', () => {
+    const seat = withStyle(fakeSeat());
+    flushVenueSeatState(seat, { ...createEmptySeatState(), empty: false, aria: 'false', emotion: 'harsh' });
+    flushVenueSeatState(seat, createEmptySeatState());
+    expect(seat.dataset.emotion).toBeUndefined();
+    expect(seat.props.has('--tone')).toBe(false);
+  });
+
+  it('会場の席の飾りは、最後の発言から毎回種類を引く(吹き出しの有無に依らない)', () => {
+    const src = fs.readFileSync(path.resolve(__dirname, '../extension/venueBar.js'), 'utf8');
+    expect(src).toMatch(/node\.next\.emotion = seatEmotionKindFor\(participant\.lastText/);
+  });
+});

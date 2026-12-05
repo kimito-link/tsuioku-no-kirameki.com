@@ -561,6 +561,8 @@ const GIFT_AUTO_TEXT_RE = new RegExp(
     '^\\d[\\d,]*\\s*Bits\\s*$',
     '^\\d[\\d,]*\\s*KICKs\\s*$',
     '^\\d[\\d,]*\\s*KICKs\\s*を贈りました\\s*$',
+    // ふわっちのアイテムの決まり文(一言なし)。「表彰状を3個プレゼントしました」「…をプレゼントしました (25点)」
+    '^\\S+を(?:[\\d,]+個)?プレゼントしました(?:\\s*[(（][\\d,]+点[)）])?$',
   ].join('|'),
   'i',
 );
@@ -685,6 +687,23 @@ export function applyEmotionTone(el, text, opts = {}) {
   }
   el.classList?.toggle?.('light', Boolean(em.light));
   return em;
+}
+
+/**
+ * 席に付ける気持ちの種類(applyEmotionTone と同じ決まり)。色を付けない本文(空・ギフトの決まり文)は ''。
+ *   ★2026-12-05: 席の色は吹き出しが出た瞬間にしか付けていなかったため、会場を開いてから話した数人(4〜8席)
+ *   にしか色が無かった。席を描くたびに、その人の最後の発言からここで種類を引く(venueSeatDomState.js が書く)。
+ * @param {unknown} lastText その人の最後の発言
+ * @param {unknown} [recentTexts] 最後の発言が無いときに使う、直近の発言(古い順)
+ * @returns {string}
+ */
+export function seatEmotionKindFor(lastText, recentTexts) {
+  let t = String(lastText ?? '').trim();
+  if (!t && Array.isArray(recentTexts)) {
+    for (let i = recentTexts.length - 1; i >= 0 && !t; i -= 1) t = String(recentTexts[i] ?? '').trim();
+  }
+  if (!t || GIFT_AUTO_TEXT_RE.test(t)) return '';
+  return classifyCommentEmotion(t).kind || '';
 }
 
 /**
