@@ -1411,6 +1411,7 @@ function generate() {
 }
 
 const isCheck = process.argv.includes('--check');
+const strictDrift = process.argv.includes('--strict-drift');
 const { md, html, missing, dead, codeTreeHtml, codeTreeMd, featureSitemapHtml, featureSitemapMd, indexCoverage } = generate();
 
 if (isCheck) {
@@ -1418,8 +1419,10 @@ if (isCheck) {
   for (const [path, content] of [[OUT_MD, md], [OUT_HTML, html], [OUT_CODE_TREE_HTML, codeTreeHtml], [OUT_CODE_TREE_MD, codeTreeMd], [OUT_FEATURE_SITEMAP_HTML, featureSitemapHtml], [OUT_FEATURE_SITEMAP_MD, featureSitemapMd]]) {
     const cur = existsSync(path) ? readFileSync(path, 'utf8') : '';
     if (cur !== content) {
-      fail = true;
-      console.error(`[repo-tree-map] drift: ${path} は最新ではありません。\`npm run tree-map\` を実行してコミットしてください。`);
+      // 2026-12-05: 地図は master に入ったあと版上げ bot が作り直す(scripts/lib/bot-generated-files.mjs)。
+      //   PR・手元で古いのは正常なので止めない。--strict-drift(bot 用)のときだけ赤。
+      if (strictDrift) fail = true;
+      console.warn(`[repo-tree-map] 注意: ${path} は master に入ったあと版上げ bot が作り直します(PR には入れない)。`);
     }
   }
   // FEATURES の担当ファイルが消失/リネームしていたら失敗(逆引き索引の腐り検知)
