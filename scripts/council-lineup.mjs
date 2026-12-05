@@ -345,7 +345,19 @@ export const LINEUP = [
   //     次も同じ3区間（全記録／09-17以降／直近3日）で測ること。
   //  ★数え方: `council/**/*.json` の `rounds` は **dict(`{routed:[...]}`)** であって配列ではない。
   //   配列として回すと key 文字列 'routed' を拾って**全件0件に見える**（2026-09-23に実際に踏んだ）。
-  { label: 'nvidia/nemotron-3-ultra-550b', provider: 'nvidia', rawId: 'nvidia/nemotron-3-ultra-550b-a55b', apiModel: 'nvidia/nemotron-3-ultra-550b-a55b', opts: {}, requires: ['N'] },
+  // ★★2026-12-05 推論オフにした（chat_template_kwargs.enable_thinking=false）。本文空の FAILED の根本対策。
+  //  症状: 実会議 11/29〜12/04 の16回中4回が「reasoning-only (finish=length)」＝推論5052〜5683字で上限1600を使い切り、本文0字。
+  //  原因: 入力の長さではない（落ちた問いは1786〜4035字、通った問いにも4353字がある）。推論の量が毎回ぶれるのが原因。
+  //   実会議と同じ system（buildSystem）・同じ問い（落ちた3会議）・同じ本文（max_tokens 1600 / temperature 0.6）で9回測ると
+  //   推論は95〜888トークン（今日は9/9 OK）。上限を4000にすると推論が最大2810トークンまで伸び、76〜132秒（150秒切れの手前）。
+  //   ＝推論が上限を越える回が一定の割合で必ず来る。待っても上限を上げても無くならない。
+  //  確かめた直し方（同じ3会議の問い・各3回）:
+  //   - 推論オフ・上限1600のまま: 9/9 OK・推論0・本文1940〜2073字・26〜45秒（今までと同じ速さ）← 採用
+  //   - 推論オフ・上限2400: 9/9 OK だが 37〜73秒に遅くなり、本文が長くなるだけ（6/9 は 2400 でも length）
+  //   - 推論あり・上限4000: 5/5 OK だが 76〜132秒＝lead が会議全体の律速になる。不採用
+  //  生データ: りんくのPC github/_scratch/council-1205/ultra-*.log（コミットしない）。
+  //  戻す条件: 推論オフで本文が浅くなったと統合で分かったとき（そのときは上限を上げるのでなく、推論の量を指定できる設定を探す）。
+  { label: 'nvidia/nemotron-3-ultra-550b', provider: 'nvidia', rawId: 'nvidia/nemotron-3-ultra-550b-a55b', apiModel: 'nvidia/nemotron-3-ultra-550b-a55b', opts: { chat_template_kwargs: { enable_thinking: false } }, requires: ['N'] },
   // 2026-08-21 撤去（nvidia/deepseek-v4-pro・criticの予備weight3）:
   //   実疎通で HTTP 410 Gone。原文 "The model 'deepseek-ai/deepseek-v4-pro' has reached its
   //   end of life on 2026-08-07T09:00:00Z and is no longer available."
