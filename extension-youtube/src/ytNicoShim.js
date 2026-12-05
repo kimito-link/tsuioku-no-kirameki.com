@@ -1241,6 +1241,10 @@ const ytVoiceImportantKeys = new Map();
 export function ytImportantVoiceReasonOfKey(key) {
   return ytVoiceImportantKeys.get(String(key || '')) || '';
 }
+// 2026-12-05: 会場の読み上げ(VoicePlayer.externalImportance)へ「この番号のコメントは大事」を教える。視聴ページの中の会場にも
+//   別窓の会場(yt-venue.html)にも同じ口で届く(以前は中の会場の外側の選び方だけが知っていて、別窓の会場はスパチャ・ギフトも
+//   ふつうのコメント扱いだった=混むと吹き出しが声を待たずに出て、声は読まれなかった)。
+try { /** @type {any} */ (globalThis).__ytVoiceImportanceOfKey = ytImportantVoiceReasonOfKey; } catch { /* no-op */ }
 /** @param {string} key */
 export function ytIsImportantVoiceKey(key) {
   return ytVoiceImportantKeys.has(String(key || ''));
