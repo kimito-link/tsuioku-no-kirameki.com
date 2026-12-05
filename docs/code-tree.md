@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1512 件
+## ⚠️ 役割コメントが無いソース 18 / 1515 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -59,14 +59,13 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.pending-changelog/** (7)
+- 📁 **.pending-changelog/** (6)
   - `README.md`
   - `fullcheck-marketing-service-words.md`
   - `fullcheck-marketing-share-mask.md`
   - `fullcheck-popup-nico-only-settings.md`
   - `fullcheck-popup-recording-off.md`
   - `fullcheck-popup-venue-button.md`
-  - `ww-item-points-seat-colors.md`
 - 📁 **_docs/** (5)
   - `CONCEPT-aibou-3nin-2026-09-04.md`
   - `FROM-web-ios-android-ledger-shipped-2026-08-22.md`
@@ -87,7 +86,7 @@
   - `live-recent-comments.js` — /api/live-recent-comments — `/live/` の「コメントで応援した人」にホバーしたとき、
   - `post.js` — スマホからのコメントの受け渡し口(v0.1.1734・スマホからコメントを届ける)。
   - `status.js` — status 受け口 Vercel Serverless Function。
-- 📁 **app/** (128)
+- 📁 **app/** (129)
   - 📁 **audio-test/** (7)
     - `t-opus.mp4`
     - `t.caf`
@@ -214,6 +213,7 @@
   - `live-view-demo-feed.js` — スマホ版(app/live-view)の「デモ」= PC が無くても動く作り物の配信(純関数)。
   - `live-view-demo-voice.js` — スマホ版デモ(/live-view?v=demo)の読み上げ。この端末のブラウザの声(speechSynthesis)で、デモのコメントを読む。
   - `live-view-demo.js` — スマホ版のデモ(/live-view?v=demo)の配線。PC が無くても動く作り物の配信を、端末の中だけで流す。
+  - `live-view-dock.js` — 2026-12-05: スマホ WEB版の丸ボタン(🗣 読み上げ・🎪 会場・🔇 音・🚫 非表示・🔔 通知・📤 共有・✍ コメント)を
   - `live-view-native-voice.js` — v0.1.1763: iPhone アプリ(mobile/・Capacitor)の中だけで使う、iPhone 内蔵の声の読み上げ(🗣)。
   - `live-view-native.js` — iPhone アプリ(mobile/・Capacitor の server.url 型)の中でだけ動く「アプリだけの機能」。
   - `live-view-phone-fit.js` — v0.1.1741: スマホの WEB版で「押しても黙って何も起きない」拡張専用のボタンを片付ける。
@@ -1086,7 +1086,7 @@
     - `verify-extension.mjs` — global Buffer, URL, chrome, console
     - `verify-host.mjs` — global process, Buffer, setTimeout, clearTimeout, URL, console
     - `verify-setup.ps1`
-- 📁 **scripts/** (146)
+- 📁 **scripts/** (148)
   - 📁 **audit/** (4)
     - `dead-selector-baseline.json`
     - `make-dead-selector-baseline.mjs` — 静的デッドセレクタ監査(static-dead-selectors.mjs)の基準値(dead-selector-baseline.json)を作る/更新する。
@@ -1200,6 +1200,7 @@
   - `measure-phone-direct.mjs` — 「iPhone アプリが自分でニコ生のコメントを取る」(拡張なし 第3段)の前に測る。
   - `measure-venue-load.mjs` — 会場(別窓 yt-venue.html)を、にぎわう配信の記録+流れ続けるコメントの中で開き、
   - `measure-video-coverage.mjs` — 「動画ページの網羅」計器(v0.1.2308)。
+  - `measure-voice-reading.mjs` — 読み上げの「読み間違い」を計器で洗い出す(全プラットフォーム共通の正規化が対象)。
   - `measure-voice-silent-busy.mjs` — 混雑した会場の「読み上げONなのに無音」を、偽VOICEVOX(50121)と新しいPlaywright contextで実測する。
   - `measure-yt-voice-repeat.mjs` — YouTube の会場の読み上げが「最新を読まず、過去の発言を何度も読む」かを計器で確かめる。
   - `meeting-roles.mjs` — meeting.mjs の役割注入版。
@@ -1235,6 +1236,7 @@
   - `verify-bump.mjs` — extension bump 後の整合性チェッカー
   - `verify-deploy.mjs` — 明示した配布先のファイルだけを照合する。実行中の版は断定しない。
   - `verify-voice-isolated-extension.mjs` — 偽エンジンだけを向く拡張の一時コピーで、既存のverify:extensionを実行する。
+  - `voice-reading-corpus.mjs` — 配信コメントでよく出る書き方の見本(読み上げの読み間違いを洗い出す計器の入力)。
   - `write-extension-placeholder-icons.mjs` — リポジトリに 256px アイコンしか無い環境向け: manifest 用の小さめ PNG を生成する。
   - `youtube-build.mjs` — YouTube 版の束ね方(esbuild の書き換えと入口の一覧)。2 か所から使う:
 - 📁 **sound-src/** (23)
@@ -1262,7 +1264,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3159)
+- 📁 **src/** (3163)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1645,7 +1647,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2799)
+  - 📁 **lib/** (2803)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1745,7 +1747,7 @@
       - `nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchMeta.test.js`
       - `nicoVideoWatchSm9RealDom.test.js`
-    - 📁 **platform/** (72)
+    - 📁 **platform/** (73)
       - 📁 **__fixtures__/** (1)
         - `eventStanding.2026-11-21.json`
       - `diagTabShare.extra.test.js`
@@ -1815,6 +1817,7 @@
       - `supportWord2265.test.js`
       - `tcTeaBombChip2289.test.js`
       - `venuePagePlatform.js` — 視聴ページの中の会場(yt-venue-inline.js)が、いまどのサービスのページで動いているか(純関数)
+      - `venuePlatformOfLiveId2376.test.js`
       - `watchFrameCapture.js` — v0.1.2317: 横の欄の「📷 スクショ」を、YouTube・ニコ生以外の配信ページでも使えるようにする。
       - `watchFrameCapture2317.test.js`
       - `ytFrameCapture.js` — YouTube 視聴ページの「📷 スクショ」の、動画の選び方・待ち方・タブ画面の切り出しの決まり。
@@ -2172,6 +2175,7 @@
     - `atmosphereBalance.test.js`
     - `atmosphereBalanceRender.js` — 【層】L1 描画ヘルパ(DOM は渡された document だけ・chrome / fetch / 新規タイマー / Observer なし)
     - `atmosphereEverySurface.test.js`
+    - `atmosphereGiftRows2376.test.js`
     - `atmosphereMemberColors.test.js`
     - `atmosphereSidePanel2318.test.js`
     - `atmosphereVenueAnon2317.test.js`
@@ -4335,6 +4339,7 @@
     - `voiceDiagVenuePollSkip.test.js`
     - `voiceEngineActivity.js` — 会場とコメビュで「VOICEVOX がいま使われているか」を分け合う(v0.1.1781)。
     - `voiceEngineActivity.test.js`
+    - `voiceEngineMissingParity.wiring.test.js`
     - `voiceEngineOverload.js` — VOICEVOX が混みすぎて合成が時間切れを続けるときの切り替え(純関数)。
     - `voiceEngineOverload.test.js`
     - `voiceFailureTaxonomy.contract.test.js`
@@ -4376,6 +4381,7 @@
     - `voicePlayerBusyPriority.test.js`
     - `voicePlayerChorus.test.js`
     - `voicePlayerClipCache.test.js`
+    - `voicePlayerEngineMissingLight.test.js`
     - `voicePlayerMaxCharsCap.wiring.test.js`
     - `voicePlayerOverloadFeedPause.test.js`
     - `voicePlayerOverloadKeep.test.js`

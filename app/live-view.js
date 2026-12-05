@@ -766,7 +766,7 @@ function ensureStatusReportPanel() {
     el = document.createElement('details');
     el.id = 'lvWebStatusReport';
     el.style.cssText =
-      'position:fixed;left:8px;right:8px;bottom:8px;z-index:99997;max-width:920px;margin:0 auto;' +
+      'position:fixed;left:8px;right:8px;bottom:calc(var(--lv-dock-h,0px) + 8px);z-index:99997;max-width:920px;margin:0 auto;' +
       'border-radius:10px;background:#fbfbfe;color:#2a2a33;border:1px solid #d8d8e4;' +
       'font:12px/1.6 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.10);overflow:hidden;';
     const sum = document.createElement('summary');

@@ -560,6 +560,10 @@ export function applyPlatformMetricChrome(root, state) {
   if (pt) hideEl(pt);
   const summaryNote = root.querySelector('#northStarLaneGadgetSummary-giftHistory .nl-north-star-lane__summary-note');
   if (summaryNote && summaryNote.textContent !== 'このPCの記録の合計です。') summaryNote.textContent = 'このPCの記録の合計です。';
+  const lanesTitle = root.querySelector('.nl-north-star-lanes__title');
+  if (lanesTitle && plan.lanesTitle && lanesTitle.textContent !== plan.lanesTitle) lanesTitle.textContent = plan.lanesTitle;
+  const lanesBox = root.querySelector('#northStarLanes');
+  if (lanesBox && plan.lanesTitle && lanesBox.getAttribute('aria-label') !== plan.lanesTitle) lanesBox.setAttribute('aria-label', plan.lanesTitle);
   const note = root.querySelector('.nl-north-star-lanes__note');
   if (note && plan.note && note.textContent !== plan.note) note.textContent = plan.note;
   if (plan.trio) {
