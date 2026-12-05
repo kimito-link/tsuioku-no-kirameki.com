@@ -17,7 +17,8 @@ export const VOICE_BUSY_QUEUE_MIN = 2;
 export const VOICE_FIRST_SPEAKER_CAP = 20000;
 
 /**
- * @typedef {'gift'|'ad'|'broadcaster'|'moderator'|'first'|''} VoiceImportance
+ * @typedef {'gift'|'ad'|'broadcaster'|'moderator'|'first'|'favorite'|''} VoiceImportance
+ *   favorite = 2026-12-05 聞き分けで「先に読む」にした人(voicePersonMode.js)
  */
 
 /**
@@ -149,12 +150,24 @@ function syncVoicedLive(state, liveId) {
 }
 
 /**
- * ギフト・広告は待ち行列の前に入れる(従来の kind:'gift' と同じ扱い)。配信者・初コメは順番を変えない。
+ * ギフト・広告・「先に読む」の人は待ち行列の前に入れる(従来の kind:'gift' と同じ扱い)。配信者・初コメは順番を変えない。
  * @param {VoiceImportance} importance
  * @returns {'high'|'normal'}
  */
 export function voicePriorityForImportance(importance) {
-  return importance === 'gift' || importance === 'ad' ? 'high' : 'normal';
+  return importance === 'gift' || importance === 'ad' || importance === 'favorite' ? 'high' : 'normal';
+}
+
+/**
+ * 2026-12-05 聞き分け: 人ごとの読み上げを大事さに重ねる。「先に読む」の人はギフト・広告と同じく前に入れる
+ *   (ギフト・広告はそのまま=理由の数え方を変えない)。ほかはそのまま。
+ * @param {VoiceImportance} importance
+ * @param {unknown} personMode 'normal'|'mute'|'first'
+ * @returns {VoiceImportance}
+ */
+export function applyVoicePersonModeImportance(importance, personMode) {
+  if (personMode !== 'first') return importance;
+  return importance === 'gift' || importance === 'ad' ? importance : 'favorite';
 }
 
 /** @returns {{ liveId: string, seen: Set<string> }} */

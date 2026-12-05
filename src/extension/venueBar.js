@@ -13,7 +13,7 @@ import {
   venuePickupPlacement
 } from '../lib/venuePickupBanner.js';
 import { attachVenuePickupDrag } from './venuePickupDrag.js';
-import { createVenuePickupVoiceLink } from './venuePickupVoice.js';
+import { createVenuePickupVoiceLink, venueVoicePersonHtml } from './venuePickupVoice.js';
 import { pickTickerHighlightEntry } from '../lib/pickTickerHighlight.js';
 import {
   buildVenueSeating,
@@ -4231,7 +4231,7 @@ export function mountVenueBarButton(options = {}) {
     const statsText = String(who?.statsText || '');
     const gen = (speechOpenGen += 1);
     const head = buildSpeechPanelHeadHtml(uid, name, avatarSrc, '', '');
-    speechPanel.innerHTML = `${head}<div class="nlsb-roster-list"><div class="nlsb-roster-empty">読み込み中…</div></div>`;
+    speechPanel.innerHTML = `${head}${venueVoicePersonHtml(speechPanel, uid, String(who?.displayName || ''), () => voicePlayer)}<div class="nlsb-roster-list"><div class="nlsb-roster-empty">読み込み中…</div></div>`;
     speechPanel.hidden = false;
     const closeBtnEl = speechPanel.querySelector('.nlsb-roster-close');
     if (closeBtnEl) closeBtnEl.addEventListener('click', () => closeSpeechPanel());
@@ -4311,7 +4311,7 @@ export function mountVenueBarButton(options = {}) {
       presenceNote = ''; // 一言の失敗で発言一覧を落とさない
     }
     speechPanel.innerHTML =
-      buildSpeechPanelHeadHtml(uid, name, avatarSrc, presenceNote, total ? note : '') +
+      buildSpeechPanelHeadHtml(uid, name, avatarSrc, presenceNote, total ? note : '') + venueVoicePersonHtml(speechPanel, uid, String(who?.displayName || ''), () => voicePlayer) +
       // v0.1.1658: ギフト・広告の応援の一行(タイルと同じ値)。
       (speechSupportLine(statsText)
         ? `<div class="nlsb-speech-support">${escapeHtml(speechSupportLine(statsText))}</div>`
