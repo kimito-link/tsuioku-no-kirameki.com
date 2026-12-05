@@ -1606,6 +1606,54 @@
       "count": 1
     },
     {
+      "file": "scripts/browser-guard.mjs",
+      "kind": "windows-drive",
+      "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
+      "count": 1
+    },
+    {
+      "file": "scripts/browser-guard.mjs",
+      "kind": "windows-drive",
+      "pathHash": "15ea2f88a56380a3e4f5fc0e2c24801ffae1dfffbcb65f0caf4e4777d9e024c0",
+      "count": 1
+    },
+    {
+      "file": "scripts/browser-guard.mjs",
+      "kind": "unc",
+      "pathHash": "bc4796962b31770e1991710a487fb9338648036f9de23ad3860c2add5514bd01",
+      "count": 1
+    },
+    {
+      "file": "scripts/browser-guard.mjs",
+      "kind": "unc",
+      "pathHash": "d8749645990f39348a3352d99c780ed978355621dfc2436c185fff473adbde24",
+      "count": 1
+    },
+    {
+      "file": "scripts/browser-guard.mjs",
+      "kind": "unc",
+      "pathHash": "099f2c5b3edea14c21cf76618d28619776b75c19bb828651f45fd48106a8ae8d",
+      "count": 1
+    },
+    {
+      "file": "scripts/browser-guard.mjs",
+      "kind": "windows-drive",
+      "pathHash": "b2749e54cae7bdbaba49bc7f92cdde75e469d8bb1beef4894462671118c3d6f3",
+      "count": 1
+    },
+    {
+      "file": "scripts/browser-guard.mjs",
+      "kind": "windows-drive",
+      "pathHash": "877a14b6296089dae8f30bc9161ccdf1dfe44faf269b90c34b6a0219862b21a7",
+      "count": 1
+    },
+    {
+      "file": "scripts/browser-guard.mjs",
+      "kind": "windows-drive",
+      "pathHash": "f8b8c46522bf23b12725415538c5dab2bc7bda491658fb79ba512bf810c24877",
+      "count": 1
+    },
+    {
       "file": "scripts/build-phone-demo-snapshot.mjs",
       "kind": "unix-root",
       "pathHash": "21cc473fde0050ab4e993a0078a14935a8f56a0d8208ebaf38730b19449ca4a9",
