@@ -20,6 +20,7 @@ graph LR
   n_backfill_sw --> n_src_lib_backfillRetryBackoff_js["lib/backfillRetryBackoff.js"]:::shared
   n_backfill_sw --> n_src_lib_backfillSlotPool_js["lib/backfillSlotPool.js"]:::shared
   n_backfill_sw --> n_src_lib_backfillTransientRetry_js["lib/backfillTransientRetry.js"]:::shared
+  n_backfill_sw --> n_src_lib_comeviewRows_js["lib/comeviewRows.js"]:::shared
   n_backfill_sw --> n_src_lib_commentRecord_js["lib/commentRecord.js"]:::shared
   n_backfill_sw --> n_src_lib_deriveAvatarUrlFromUid_js["lib/deriveAvatarUrlFromUid.js"]:::shared
   n_backfill_sw --> n_src_lib_extDocBusyCensus_js["lib/extDocBusyCensus.js"]:::shared
@@ -29,6 +30,7 @@ graph LR
   n_backfill_sw --> n_src_lib_ndgrChatRows_js["lib/ndgrChatRows.js"]:::shared
   n_backfill_sw --> n_src_lib_ndgrDecode_js["lib/ndgrDecode.js"]:::shared
   n_backfill_sw --> n_src_lib_nicoAnonymousDisplay_js["lib/nicoAnonymousDisplay.js"]:::shared
+  n_backfill_sw --> n_src_lib_nicoUserPage_js["lib/nicoUserPage.js"]:::shared
   n_backfill_sw --> n_src_lib_parseArrivalComment_js["lib/parseArrivalComment.js"]:::shared
   n_backfill_sw --> n_src_lib_parseGiftComment_js["lib/parseGiftComment.js"]:::shared
   n_backfill_sw --> n_src_lib_protobufVarint_js["lib/protobufVarint.js"]:::shared

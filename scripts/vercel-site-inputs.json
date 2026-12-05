@@ -558,6 +558,7 @@
     "src/lib/shortLivedMemo.js",
     "src/lib/showroom/srParse.js",
     "src/lib/singleFlightByKey.js",
+    "src/lib/srcKeyFingerprint.js",
     "src/lib/standalonePopupClose.js",
     "src/lib/statCardsMirror.js",
     "src/lib/statCardsMirrorDom.js",

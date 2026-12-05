@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { anonymousDisplayLabel } from './nicoUserPage.js';
 import {
   accentColorForSlot,
   accentSlotFromUserKey
@@ -245,12 +246,13 @@ describe('topSupportRankLineModels', () => {
     expect(row.nameLine).toBe('u/99999999');
   });
 
-  it('匿名IDでニック空は名前行が匿名', () => {
+  it('匿名IDでニック空は名前行が匿名NNN(会場・コメビュと同じ番号・2026-12-05)', () => {
     const [row] = topSupportRankLineModels(
       [{ userKey: 'a:AXaKZ_4ShxQHJVsX', nickname: '', count: 3 }],
       { defaultThumbSrc: DEF_THUMB }
     );
-    expect(row.nameLine).toBe('匿名');
+    expect(row.nameLine).toBe(anonymousDisplayLabel('a:AXaKZ_4ShxQHJVsX'));
+    expect(row.nameLine).toMatch(/^匿名\d+$/);
   });
 
   it('数値 uid + ニック空は u/<uid> 形式（ペチパー 507563 ケース）', () => {

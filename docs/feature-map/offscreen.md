@@ -15,6 +15,7 @@ graph LR
   n_offscreen["コメント IDB 書き手"]
   n_offscreen --> n_src_lib_anonymousIdenticon_js["lib/anonymousIdenticon.js"]:::shared
   n_offscreen --> n_src_lib_avatarFallbackFromUrl_js["lib/avatarFallbackFromUrl.js"]:::shared
+  n_offscreen --> n_src_lib_comeviewRows_js["lib/comeviewRows.js"]:::shared
   n_offscreen --> n_src_lib_commentDb_js["lib/commentDb.js"]:::shared
   n_offscreen --> n_src_lib_commentRecord_js["lib/commentRecord.js"]:::shared
   n_offscreen --> n_src_lib_deriveAvatarUrlFromUid_js["lib/deriveAvatarUrlFromUid.js"]:::shared
@@ -22,6 +23,7 @@ graph LR
   n_offscreen --> n_src_lib_extDocBusyCensusBoot_js["lib/extDocBusyCensusBoot.js"]:::shared
   n_offscreen --> n_src_lib_extProcessCensusKey_js["lib/extProcessCensusKey.js"]:::shared
   n_offscreen --> n_src_lib_nicoAnonymousDisplay_js["lib/nicoAnonymousDisplay.js"]:::shared
+  n_offscreen --> n_src_lib_nicoUserPage_js["lib/nicoUserPage.js"]:::shared
   n_offscreen --> n_src_lib_storageKeys_js["lib/storageKeys.js"]:::shared
   n_offscreen --> n_src_lib_storageRefreshTriggerKey_js["lib/storageRefreshTriggerKey.js"]:::shared
   n_offscreen --> n_src_lib_supportGrowthTileSrc_js["lib/supportGrowthTileSrc.js"]:::shared
