@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * record-demo-check.mjs — 申請前の「実物デモ動画」兼「動作チェック」を1本で撮る。
  *
@@ -10,7 +9,7 @@
  *   手本は line-bot の scripts/record-affiliate-demo.mjs(上に「いま何をしているか」の帯を出して録る)。
  *
  * ■ 安全(普段の環境に触らない)
- *   - 拡張は --ext に渡したフォルダ(一時 checkout の extension/)から読む。C:\nicolive-ext は使わない
+ *   - 拡張は --ext に渡したフォルダ(一時 checkout の extension/)から読む。普段使いの読み込み先フォルダは使わない
  *   - プロファイルは毎回新しい一時フォルダ(普段の Chrome のログイン・記録に触らない)
  *   - 見るだけ。コメント送信・ギフト・課金など書き込む操作はしない
  *
