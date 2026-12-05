@@ -226,18 +226,6 @@
       "count": 1
     },
     {
-      "file": "AGENTS.md",
-      "kind": "windows-drive",
-      "pathHash": "69a52e79b6c964b17a1aeb3004b83f76fb4f38c187ea1741b75e3446030ab9f0",
-      "count": 3
-    },
-    {
-      "file": "AGENTS.md",
-      "kind": "windows-drive",
-      "pathHash": "9fcef46869847270feca3aeb20cf7dd010d3470d37da19c161fc51e825611af7",
-      "count": 1
-    },
-    {
       "file": "api/device.js",
       "kind": "unix-root",
       "pathHash": "d80173c0cb5294aff16dc8b8f34572f76b3254148c4f00988967e765dc668986",
