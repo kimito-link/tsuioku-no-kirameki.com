@@ -178,8 +178,10 @@ describe('createVenueCrowdMotion', () => {
       draw: () => { drew += 1; },
     });
     expect(motion.start()).toBe(false);
+    expect(motion.running()).toBe(false);
     allowed = true;
     expect(motion.start()).toBe(true);
+    expect(motion.running()).toBe(true);
     expect(queue).toHaveLength(1);
     queue.shift()();
     expect(drew).toBe(1);
@@ -191,6 +193,7 @@ describe('createVenueCrowdMotion', () => {
     expect(drew).toBe(2);
     motion.stop();
     expect(queue).toHaveLength(0);
+    expect(motion.running()).toBe(false);
   });
 });
 
