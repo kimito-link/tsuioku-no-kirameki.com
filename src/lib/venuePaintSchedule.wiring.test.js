@@ -32,6 +32,15 @@ describe('会場の軽い描画とミクチャの発言の配線', () => {
     expect(venueBar).not.toMatch(/for \(let i = 0; i < VENUE_FULLSCREEN_MAX_SEATS; i \+= 1\)/);
   });
 
+  it('2026-12-05: 発言者の席の作り直しは次の枠へまとめ、席の無い人の吹き出しを今出すときだけその場で作り直す', () => {
+    expect(venueBar).toContain('showBubble: showBubbleSeated,');
+    expect(venueBar).toMatch(/const showBubbleSeated = \(sp\) => \{\n\s+if \(seatCommitOwed && shouldSyncVenueSeatCommit\(\{[^\n]*hasSeat: \(k\) => seatByKey\.has\(k\)[^\n]*\}\)\) commitDisplay\(baseRows\);\n\s+return showSpeechBubble\(sp\);/);
+    expect(venueBar).toMatch(/const commitDisplay = \(incoming\) => \{\n\s+seatCommitOwed = false;/);
+    expect(venueBar).toContain('seatCommitOwed = true;\n      venuePaint.schedule(() => { if (open && !tucked && seatCommitOwed) commitDisplay(baseRows); });');
+    // 群衆は動きのループが回っている間、席の作り直しでは描かない(二重描き防止)
+    expect(venueBar).toContain('if (crowdMotion.running() && !crowdReducedMotion && seed === lastCrowdSeed && lastCrowdCount > 0) lastCrowdCount = totalAnonymous;');
+  });
+
   it('ミクチャのコメント送信は公式欄の探し方と、会場を一時的にしまう処理を使う', () => {
     expect(mxSend).toContain("from '../../src/lib/mixch/mxCommentInput.js'");
     expect(mxSend).toContain('findMxCommentInput');

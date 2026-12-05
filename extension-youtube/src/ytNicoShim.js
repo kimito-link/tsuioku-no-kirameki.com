@@ -397,17 +397,29 @@ export function ytChannelUrlForNumericUid(uid) {
 //   ニコニコのユーザーページ URL も、人物タイル・会場の席・上のバーに出さない。
 //   登録は 1 回だけ(ニコ生の画面にはこの入口は読み込まれない=ニコ生の出力は変わらない)。
 //   分からない人(名前だけの人・SHOWROOM など)はリンク無しの span・公開されている名前だけ。
+// 2026-12-05(遅い PC): 会場は席の作り直しのたびに全席(最大500)ぶん呼ぶ=同じ答えを何度も作っていた。
+//   答えは「uid と渡された文字」と、その人の鍵・ログイン名だけで決まるので、控えに鍵とログイン名も持ち、
+//   引くときに今の値と同じかを確かめる(新しい人が増えても、ほかの人の控えは捨てない)。返す物は読むだけ。
+/** @type {Map<string, { d: import('../../src/lib/personDisplayResolver.js').PersonDisplay, key: string, login: string }>} */
+const personDisplayMemo = new Map();
 setPersonDisplayResolver((uid, ctx) => {
   if (!/^8\d{9}$/.test(uid)) return null; // 内部IDでなければ今までどおり
   const key = ytKeyForNumericUid(uid).replace(/^topfan:/, '');
+  const login = key ? loginByPersonKey.get(key) || '' : '';
+  const memoKey = `${uid}\u0001${ctx.title}\u0001${ctx.idLine}\u0001${ctx.nameLine}`;
+  const hit = personDisplayMemo.get(memoKey);
+  if (hit && hit.key === key && hit.login === login) return hit.d;
   const pp = key ? platformOfPersonKey(key) : null;
-  return foreignPersonDisplay({
+  const d = foreignPersonDisplay({
     uid,
     ...ctx,
     url: key ? ytChannelUrlForNumericUid(uid) : '',
     publicLabel: key ? ytLabelForUid(uid) : '',
     platformId: pp ? pp.id : 'youtube'
   });
+  if (personDisplayMemo.size >= 20000) personDisplayMemo.clear();
+  personDisplayMemo.set(memoKey, { d, key, login });
+  return d;
 });
 
 /** @type {Map<string, string>} 数字ID → その人の YouTube のアイコン(分かっている人だけ) */
