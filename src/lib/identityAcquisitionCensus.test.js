@@ -40,6 +40,8 @@ describe('hasRealNickname — 代替表記を「取れた」と数えない', ()
    */
   it('「匿名」「(未取得)」「u/<uid>」は未取得として扱う', () => {
     expect(hasRealNickname('匿名', '12345')).toBe(false);
+    // 2026-12-05: 応援マスの表示名は匿名に番号が付く(匿名555)。これも名前ではない。
+    expect(hasRealNickname('匿名555', 'a:fp55xyz555')).toBe(false);
     expect(hasRealNickname('（未取得）', '12345')).toBe(false);
     expect(hasRealNickname('未取得', '12345')).toBe(false);
     expect(hasRealNickname('u/12345', '12345')).toBe(false);

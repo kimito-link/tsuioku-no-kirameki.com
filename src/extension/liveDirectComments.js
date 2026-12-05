@@ -28,6 +28,7 @@ import { fetchViewUri } from '../server/nicoliveGuest.js';
 import { createNativeSpeechVoice } from '../../app/live-view-native-voice.js';
 import { deriveAvatarUrlFromUid } from '../lib/deriveAvatarUrlFromUid.js';
 import { anonymousIdenticonDataUrl } from '../lib/anonymousIdenticon.js';
+import { anonymousNumberedDisplayName } from '../lib/nicoAnonymousDisplay.js';
 import { dropBlockedRows } from '../lib/phoneBlocklist.js';
 import { openPhoneBlockSheet, readBlocklist } from '../../app/live-view-block.js';
 
@@ -251,7 +252,8 @@ export function commentItem(row) {
   const numeric = /^[0-9]+$/.test(uid);
   const face = anonymousIdenticonDataUrl(uid, 64);
   const src = (numeric && deriveAvatarUrlFromUid(uid)) || face;
-  const label = row.name || (uid && !numeric ? '匿名' : uid) || '匿名';
+  // 2026-12-05: 名前の無い匿名(184)は会場・コメビュと同じ「匿名NNN」(同じ人は同じ番号)。
+  const label = anonymousNumberedDisplayName(uid, row.name) || row.name || (uid && !numeric ? '匿名' : uid) || '匿名';
   const nameHtml = numeric
     ? `<a class="direct-name" href="https://www.nicovideo.jp/user/${uid}" target="_blank" rel="noopener">${esc(label)}</a>`
     : `<span class="direct-name">${esc(label)}</span>`;

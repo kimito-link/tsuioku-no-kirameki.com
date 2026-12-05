@@ -62,7 +62,8 @@ export function hasNumericUserId(userId) {
 export function hasRealNickname(nickname, userId) {
   const n = String(nickname ?? '').trim();
   if (!n) return false;
-  if (/^匿名$/.test(n)) return false;
+  // 2026-12-05: 表示層の「匿名NNN」(anonymousDisplayLabel の番号)も名前ではない。
+  if (/^匿名\d*$/.test(n)) return false;
   if (/^[（(]?未取得[)）]?$/.test(n)) return false;
   // 'u/12345' 形式は ID のフォールバック表示であって名前ではない。
   const uid = String(userId ?? '').trim();
