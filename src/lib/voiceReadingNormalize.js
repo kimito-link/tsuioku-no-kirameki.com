@@ -110,7 +110,10 @@ export function stripKaomoji(s) {
   });
 }
 
-/** 半角カナ(ｶﾜｲｲ)は全角に、全角の英数字(ＧＧ・１００)は半角にする(読みと下の言い換えをそろえる)。 */
+/**
+ * 半角カナ(ｶﾜｲｲ)は全角に、全角の英数字(ＧＧ・１００)は半角にする(読みと下の言い換えをそろえる)。
+ * @param {string} s
+ */
 export function normalizeVoiceWidth(s) {
   return String(s ?? '')
     .replace(/[ｦ-ﾟ]+/g, (m) => m.normalize('NFKC'))

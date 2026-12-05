@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "mode": "default",
-  "fingerprint": "d544bf0b2e6034a7d488192d55f529c8f64842729e3cdd6ad08ee255cfe8b6a6",
+  "fingerprint": "90903a0f3847b5e1ebb5e55273b475daa81e0a802edf064a3e699d8908185939",
   "inputs": [
     "app/app.js",
     "app/changelog-web-stub.js",
