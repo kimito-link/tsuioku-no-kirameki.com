@@ -17,7 +17,7 @@
     twitcasting: '視聴者数',
     abema: '視聴数'
     };
-    var SUB = { twitch: 1, kick: 1, showroom: 1 };
+    var SUB = { twitch: 1, kick: 1, showroom: 1, whowatch: 1 };
     // 数が来る前の見出し。公式の順位表が載るまでは合計順（platformSectionPlan の official 無しと同じ）。
     var LANES = {
       youtube: { rank: 'スパチャの合計順', gift: 'スーパーチャット・ギフト' },
