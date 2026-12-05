@@ -34,8 +34,10 @@ function clock(ms) {
 /**
  * @param {Array<Record<string, unknown>>} comments
  * @param {{ giftWord: string }} view
+ * @param {{ maskShare?: boolean }} [opts] maskShare: 共有用に表示名を伏せる(ほかの章と同じ伏せ字)
  */
-export function sectionSupportFlowHtml(comments, view) {
+export function sectionSupportFlowHtml(comments, view, opts = {}) {
+  const mask = opts?.maskShare === true;
   if (!view) return '';
   const rows = Array.isArray(comments) ? comments : [];
   /** @type {Array<Record<string, unknown>>} */
@@ -67,7 +69,8 @@ export function sectionSupportFlowHtml(comments, view) {
   }
   const items = events.map((ev) => {
     const uid = String(ev.userId || '').trim();
-    const name = String(ev.nickname || ev.name || '').trim() || '名前なし';
+    const rawName = String(ev.nickname || ev.name || '').trim();
+    const name = rawName ? (mask ? maskLabelForShare(rawName) : rawName) : '名前なし';
     const when = clock(Number(ev.capturedAt) || 0);
     const what = String(ev.text || ev.ytGiftName || view.giftWord || '').trim();
     const first = uid ? firstByUser.get(uid) : null;
