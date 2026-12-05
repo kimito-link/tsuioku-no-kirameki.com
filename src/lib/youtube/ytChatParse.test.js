@@ -218,6 +218,12 @@ describe('ytChatParse', () => {
     });
   });
 
+  it('2026-12-05: メッセージなしのスーパーチャットは金額を本文にする(吹き出し・読み上げが無音にならない)', () => {
+    const el = htmlToElement(FIXTURE_PAID_MESSAGE.replace(/<div id="message"[^>]*>[^<]*<\/div>/, ''));
+    const parsed = parseYtChatElement(el);
+    expect(parsed).toMatchObject({ kind: 'superchat', amount: 1500, currency: 'JPY', text: '￥1,500のスーパーチャット', id: 'ChwKGkNNYVEwTVRhNnBjREZUOGRyUVlkYkY0QUdn' });
+  });
+
   it('parses paid sticker with USD amount and sticker alt text', () => {
     const el = htmlToElement(FIXTURE_PAID_STICKER);
     const parsed = parseYtChatElement(el);
