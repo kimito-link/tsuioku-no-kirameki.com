@@ -113,3 +113,5 @@ council-trial*.json
 
 # YouTube 単体版の読み込み用 manifest(正本は extension-youtube/manifest.standalone.json・scripts/build-youtube-ext.mjs が写す)
 extension-youtube/manifest.json
+# copy:ext が「ブラウザ使用中」で止まった回数(scripts/copy-ext.mjs の recordCopyExtBusyStop・Issue #867)。PC ごとの記録なのでコミットしない。
+.agent/copy-ext-stops.json

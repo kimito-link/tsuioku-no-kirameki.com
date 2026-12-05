@@ -2,7 +2,7 @@
 // v0.1.1287: combineCanonicalComeviewRows = チャンクとテールを commentNo で重複排除して合流する
 //   純関数(comeview と同じ正本)。会場の発言パネルがテールを読むために使う。
 import { createNicoTimeshiftSurface } from './nico-timeshift-surface.js';
-import { attachBubbleEmotionTone } from '../lib/commentEmotionHeatmap.js'; import { buildCommentTopicLabeler, boardCommentTexts, commentTopicTagHtml, COMMENT_TOPIC_TAG_CSS } from '../lib/commentTopicLabel.js';
+import { attachBubbleEmotionTone, seatEmotionKindFor } from '../lib/commentEmotionHeatmap.js'; import { buildCommentTopicLabeler, boardCommentTexts, commentTopicTagHtml, COMMENT_TOPIC_TAG_CSS } from '../lib/commentTopicLabel.js';
 import { isGenericComeviewName, combineCanonicalComeviewRows } from '../lib/comeviewRows.js';
 import {
   applyVenuePickupView,
@@ -402,7 +402,7 @@ import { KEY_STAT_CARDS_MIRROR } from '../lib/statCardsMirrorKey.js';
 import { createVenueVideoGrid, VENUE_VIDEO_GRID_CSS } from './venueVideoGrid.js';
 import { buildVenueStatStripModel, createVenueStatStrip, VENUE_STAT_STRIP_CSS, VENUE_STAT_STRIP_FACE_PATHS, venueVoicePageGate } from '../lib/venueStatStrip.js';
 import { createVenueStatSelfPoller, createStatMirrorLiveness, requestWatchSnapshotViaTabs } from '../lib/venueStatCardsSelf.js';
-import { reusedRuntimeUrl } from '../lib/intlReuse.js';
+import { reusedRuntimeUrl } from '../lib/intlReuse.js'; import { mountVenueFirstHint } from './venueFirstHint.js'; // 初回だけ「記録しています」の吹き出し
 
 const ROOT_ID = 'nlsb-venue-root';
 const STYLE_ID = 'nlsb-venue-style';
@@ -3311,7 +3311,7 @@ export function mountVenueBarButton(options = {}) {
   seatsHost.addEventListener('scroll', closeHoverCard);
 
   root.append(toggle, stage);
-  parent.appendChild(root);
+  parent.appendChild(root); mountVenueFirstHint(toggle); // 2026-12-05 初めての人に一度だけ「記録しています・ここが会場」
 
   let open = false;
   let tucked = false;
@@ -3428,10 +3428,10 @@ export function mountVenueBarButton(options = {}) {
       voicePlayer.enable();
     }
   });
-  // 会場モードは開いたら「いきなり読み上げ上がる」のがユーザー期待(comeview の ?voice=1 相当)。
-  //   保存状態に関わらず自動 ON。OBS 透過モードは VoicePlayer 内で isObsMode により enable を
-  //   スキップするので forceOn を渡しても安全(無音オーバーレイのまま)。
-  void voicePlayer.initialize({ forceOn: true });
+  // 2026-12-05: ページを開いただけでは読み上げを ON にしない(保存してある ON/OFF を戻すだけ)。以前は会場ボタンを付けた時点で
+  //   forceOn が ON を保存し、会場を開かない人も「読み上げON」になっていた(初めての人が驚く)。会場を開いたら ON にするのは
+  //   setOpen(true) の側(comeview の ?voice=1 相当・保存状態に関わらず)。OBS 透過は enable が isObsMode でスキップする。
+  void voicePlayer.initialize();
   let aggregateTimer = 0;
   let aggregateInFlight = false;
   /** 走っている集計の終わり(配信を移った直後の取り直しが、前の配信の集計に弾かれないよう待つ) */
@@ -5394,12 +5394,19 @@ export function mountVenueBarButton(options = {}) {
     storyDiagMirrorRenderSig = result.sig;
   };
 
+  let seatCommitOwed = false; // 2026-12-05 遅い PC: 発言者の席の作り直しを次の枠へ借りている
+  /** 席の無い発言者の吹き出しを今出すときだけ、借りている作り直しをその場で返してから出す(吹き出しと席の約束) @param {any} sp */
+  const showBubbleSeated = (sp) => {
+    if (seatCommitOwed && shouldSyncVenueSeatCommit({ open, tucked, hidden: isPageHidden(), speakerIds: [sp?.speakerKey], hasSeat: (k) => seatByKey.has(k) })) commitDisplay(baseRows);
+    return showSpeechBubble(sp);
+  };
   /**
    * 表示行を「新鮮優先・空なら前回保持」で確定してから席を描く(空っぽ・消える根治の入口)。
    * 集計/poll はここを通すことで、一瞬0件や storage 失敗でも会場が空で再描画されない。
    * @param {VenueRow[]} incoming 今回の集計/マージ結果(空になりうる)
    */
   const commitDisplay = (incoming) => {
+    seatCommitOwed = false; // 2026-12-05: 作り直しの借りを返した(どの経路の作り直しでも)
     // v0.1.1110 白円根治: どの供給経路(storage集計/在席roster/発言マージ)でも描画直前に必ず
     //   プロファイルキャッシュ補強を通す(補強済み行は素通り=冪等)。経路ごとの enrich 配線忘れを
     //   関所1箇所で構造的に不可能にする(v0.1.754 で在席経路が補強を素通りした退行の再発防止)。
@@ -5431,7 +5438,7 @@ export function mountVenueBarButton(options = {}) {
     syncLiveHeadcount: () => { _venueTitleBaseText = _liveHeadcountText; title.textContent = _liveHeadcountText; }
   });
   const clearDisplay = () => {
-    lastGoodRows = [];
+    lastGoodRows = []; seatCommitOwed = false;
     hasRenderedNonEmpty = false;
     videoGrid.reset(); // v0.1.2270: 動画の席も前の動画を持ち越さない
     // 配信切替は意図的クリア=トップNバーも畳んで前配信の応援者を持ち越さない。
@@ -5683,7 +5690,8 @@ export function mountVenueBarButton(options = {}) {
       crowdAnimSeed = seed;
       // 退避強化: 同じ人数+同じ seed なら静止描画は同一(純粋)→再描画を省く。ただし動きを付ける
       //   場合はアニメループ側が毎フレーム描くので、ここでは「初回/人数変化時の即時1枚」を担う。
-      if (totalAnonymous !== lastCrowdCount || seed !== lastCrowdSeed) {
+      if (crowdMotion.running() && !crowdReducedMotion && seed === lastCrowdSeed && lastCrowdCount > 0) lastCrowdCount = totalAnonymous; // 2026-12-05 遅い PC: 動きのループが回っている間はループが次の枠で今の人数を描く(二重描きしない)
+      else if (totalAnonymous !== lastCrowdCount || seed !== lastCrowdSeed) {
         // ★v0.1.1239: この経路は startCrowdMotion を通らずに直接描くため、
         //   閉じたとき 0 に落とした寸法をここでも戻す(復元漏れ=群衆が出ない)。
         ensureCrowdCanvasSize();
@@ -5962,7 +5970,7 @@ export function mountVenueBarButton(options = {}) {
         node.next.title = displayName;
         node.next.empty = false;
         node.next.aria = 'false';
-        node.next.vip = item?._venueIsVip === true;
+        node.next.vip = item?._venueIsVip === true; node.next.emotion = seatEmotionKindFor(participant.lastText, Array.isArray(participant.recentTexts) && participant.recentTexts.length ? participant.recentTexts : item?.recentTexts); // 2026-12-05: 席の色は最後の発言から毎回(吹き出しが出た席だけ=4〜8席だった)
       }
       const venueRank = Math.max(0, Math.floor(Number(entry.venueRank || item?._venueRank) || 0));
       // 2026-07-24(局所diff-skip): この席(node.seat)へ最後に書き込んだ順位と同じなら何もしない。
@@ -6882,27 +6890,15 @@ export function mountVenueBarButton(options = {}) {
         const uid = String(speech.userId || '').trim();
         if (uid) spokenUserIds.add(uid);
       }
-      // v0.1.757「読み飛ばし/音声だけ出て吹き出し出ない」根治(会議7体): showSpeechBubble は
-      //   発言者の席(seatByKey)が無いと黙って return する。一方 voicePlayer は席非依存で必ず鳴る
-      //   =非対称。v0.1.754 で rosterDriven 時に発言者の即着席を skip し席更新を rAF に分離したため、
-      //   この同 tick の showSpeechBubble 時に新発言者の席が未作成→吹き出しドロップ(回帰)。
-      //   対策: rosterDriven でも【発言者だけは showSpeechBubble の前に同期で在席へ touch し、席を
-      //   同期 commit】して必ず座らせる(発言→即着席→吹き出し)。rAF コミットは通常更新用に残す。
+      // v0.1.757: 吹き出しの前に発言者を必ず座らせる(声は席に関係なく鳴るので、席が無いと吹き出しだけ落ちる)。
+      // 2026-12-05(遅い PC): 席の作り直しは束ごとに同期でせず「借り」にして次の枠でまとめて1回。
+      //   席の無い人の吹き出しを今出すときだけ、その場で作り直してから出す(showBubble の包み)=声を待つ吹き出しは枠の作り直しに乗る。
       const nowMs = Date.now();
       if (rosterDriven) {
-        const needSync = shouldSyncVenueSeatCommit({
-          open: true,
-          tucked,
-          hidden: pageHidden,
-          speakerIds: result.speeches.map((s) => s.userId),
-          hasSeat: (uid) => liveRoster.has(uid),
-        });
         for (const speech of result.speeches) {
           touchRoster(liveRoster, { userId: speech.userId, name: speech.name, text: speech.text }, nowMs);
         }
         baseRows = rosterToVenueRows(liveRoster);
-        if (needSync) commitDisplay(baseRows); // 新しい発言者だけ同期で座らせ、吹き出しが席を見つけられる
-        else venuePaint.schedule(() => { if (open && !tucked) commitDisplay(baseRows); });
       } else {
         // 非ストリーム(standalone/rollback)は従来どおり発言者マージで席を即更新。
         // v0.1.1111(X層): 鏡使用中は「鏡にまだ居ない発言者」を暫定として初見時刻を記録。
@@ -6918,8 +6914,9 @@ export function mountVenueBarButton(options = {}) {
           }
         }
         baseRows = mergeSpeakersIntoVenueRows(baseRows, result.speeches, nowMs);
-        commitDisplay(baseRows);
       }
+      seatCommitOwed = true;
+      venuePaint.schedule(() => { if (open && !tucked && seatCommitOwed) commitDisplay(baseRows); });
     }
     let _burstShown = 0;
     for (const speech of result.speeches) {
@@ -6930,7 +6927,7 @@ export function mountVenueBarButton(options = {}) {
         voicePlayer, primeBurst, arrivedAt: speechReceivedAt,
         busyChat: isVenueBusyForCalm(crowdHeatLevel), // 2026-11-25: 速い間は声を待たせるのを6秒まで(テンポ優先)
         isOpen: () => open,
-        showBubble: showSpeechBubble,
+        showBubble: showBubbleSeated,
         onSpeaking: markBubbleSpeaking,
         onDone: markBubbleDone,
         onResolved: markBubbleResolved,
@@ -7394,7 +7391,7 @@ export function mountVenueBarButton(options = {}) {
     // キャラライブは会場と同じ寿命。閉じている間は描画も止める(CPU を食わせない)。
     try { charaLive.setVisible(open); } catch { /* キャラの失敗で会場を止めない */ }
     if (open) {
-      try { noteVenueOpened(_openLatency, Date.now()); } catch { /* 計器失敗は会場を止めない */ }
+      try { noteVenueOpened(_openLatency, Date.now()); if (!voicePlayer.readingWanted) void voicePlayer.enable(); } catch { /* 計器失敗は会場を止めない */ } // 会場を開いたら読み上げ ON(開いた時だけ)
       addEscapeListener();
       addBubbleReflowListener();
       // 3キャラ常駐: 集計を待たず先に描く=開いた瞬間から必ず誰かが居る(無人に見せない)。
