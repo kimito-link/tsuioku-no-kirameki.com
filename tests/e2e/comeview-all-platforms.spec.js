@@ -120,8 +120,9 @@ async function exerciseComeview({ page, sw, service, nico, addComment }) {
   // 3. 人の詳細(ひと1)
   await page.locator('#cvList .nl-tl-row', { hasText: 'ゲーム楽しい' }).locator('.nl-tl-row__name').click();
   await expect(page.locator('#cvPanelTitle')).toContainText('ひと1');
+  // 発言一覧は本体アーカイブを非同期で読んでから出る=出るまで待つ
+  await expect(page.locator('#cvPanelBody'), `${tag} 発言一覧`).toContainText('この配信での発言 全 2 件', { timeout: 10_000 });
   const panelText = await page.locator('#cvPanelBody').innerText();
-  expect(panelText, `${tag} 発言一覧`).toContain('この配信での発言 全 2 件');
   if (!nico) {
     expect(panelText, `${tag} 内部の数字IDを出さない`).not.toMatch(/(?<!\d)8\d{9}(?!\d)/);
     const titles = await page.locator('#cvPanelBody button').evaluateAll((bs) => bs.map((b) => b.getAttribute('title') || ''));
