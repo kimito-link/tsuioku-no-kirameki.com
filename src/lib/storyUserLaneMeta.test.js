@@ -3,6 +3,7 @@
 //   1バイトも変えずに lib へ抽出したもの。文言・分岐を固定して退化を防ぐ。
 
 import { describe, it, expect } from 'vitest';
+import { anonymousDisplayLabel } from './nicoUserPage.js';
 import { storyUserLaneMetaLines } from './storyUserLaneMeta.js';
 
 describe('storyUserLaneMetaLines', () => {
@@ -67,10 +68,19 @@ describe('storyUserLaneMetaLines', () => {
 
 // v0.1.1558: タイムシフトの a: 無し hashed 匿名は名前行が「匿名」（a: と同じ）。
 describe('storyUserLaneMetaLines: hashed 匿名 (v0.1.1558)', () => {
-  it('hashed 匿名 uid + nickname 空 → nameLine「匿名」・idLine は汎用短縮（sIEHq…Bv8）', () => {
+  it('hashed 匿名 uid + nickname 空 → nameLine「匿名NNN」(会場と同じ番号)・idLine は汎用短縮（sIEHq…Bv8）', () => {
     const r = storyUserLaneMetaLines({ userId: 'sIEHqCaHKR_Pe1v1ZU61TnVABv8', nickname: '' }, '', '');
-    expect(r.nameLine).toBe('匿名');
+    expect(r.nameLine).toBe(anonymousDisplayLabel('sIEHqCaHKR_Pe1v1ZU61TnVABv8'));
+    expect(r.nameLine).toMatch(/^匿名\d+$/);
     expect(r.idLine).toBe('sIEHq…Bv8');
     expect(r.nameLine).not.toMatch(/^u\//);
+  });
+});
+
+describe('応援マスの匿名に番号(2026-12-05)', () => {
+  it('a: 匿名 + 名前「匿名」/空 → 会場と同じ匿名NNN・名前のある匿名はそのまま', () => {
+    expect(storyUserLaneMetaLines({ userId: 'a:fp55xyz555', nickname: '匿名' }, '', '').nameLine).toBe('匿名555');
+    expect(storyUserLaneMetaLines({ userId: 'a:fp55xyz555', nickname: '' }, '', '').nameLine).toBe('匿名555');
+    expect(storyUserLaneMetaLines({ userId: 'a:fp55xyz555', nickname: 'たぬ' }, '', '').nameLine).toBe('たぬ');
   });
 });

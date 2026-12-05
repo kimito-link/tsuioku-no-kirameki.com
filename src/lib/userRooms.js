@@ -3,9 +3,12 @@
  */
 
 import { isHttpOrHttpsUrl } from './supportGrowthTileSrc.js';
-import { anonymousNicknameFallback } from './nicoAnonymousDisplay.js';
+import { anonymousNumberedDisplayName } from './nicoAnonymousDisplay.js';
 import { isRecommendedUserChipPollutionRow } from './backfillRemoveRecommendedLivePollution.js';
 import { commentRowsAppendIndex } from './laneAggregatesMemo.js';
+
+/** 横の欄(popup-entry)の import 行を増やさないための再公開(巨大ファイルの行数上限)。 */
+export { anonymousNumberedDisplayName };
 
 export const UNKNOWN_USER_KEY = '__unknown__';
 
@@ -28,7 +31,8 @@ export function displayUserLabel(userKey, nickname) {
   if (!userKey || userKey === UNKNOWN_USER_KEY) {
     return 'ID未取得（DOMに投稿者情報なし）';
   }
-  const name = anonymousNicknameFallback(userKey, nickname);
+  // 2026-12-05: 名前の無い匿名は「匿名」ではなく会場・コメビュと同じ「匿名NNN」。
+  const name = anonymousNumberedDisplayName(userKey, nickname);
   const shortId = shortUserKeyDisplay(userKey);
   if (name) return `${name}（${shortId}）`;
   return shortId;
