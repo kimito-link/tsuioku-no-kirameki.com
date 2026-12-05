@@ -117,8 +117,14 @@ export function buildTimelineRowHtml(item, opts) {
     const name = escapeHtml(shownName);
     const itemName = escapeHtml(item.itemName || 'ギフト');
     const pt = escapeHtml(formatPoint(item.point));
+    // 2026-12-05: ニコ生以外のギフト(amountLabel あり)は、そのサービス本来の単位だけを出す(pt を重ねない)
+    const nativeAmount = typeof item.amountLabel === 'string' ? item.amountLabel.trim() : null;
     const ptBlock =
-      Number(item.point) > 0
+      nativeAmount !== null
+        ? nativeAmount
+          ? `<span class="nl-tl-gift__pt">${escapeHtml(nativeAmount)}</span>`
+          : ''
+        : Number(item.point) > 0
         ? `<span class="nl-tl-gift__pt">${pt}pt</span>`
         : '';
     // v0.1.342: 送信者アバター（あれば）に🎁バッジを重ねて「誰が」を視覚化。
@@ -141,7 +147,7 @@ export function buildTimelineRowHtml(item, opts) {
       ptBlock +
       agoBlock;
     const title = escapeAttr(
-      `${shownName} が ${item.itemName || 'ギフト'}${Number(item.point) > 0 ? `（${formatPoint(item.point)}pt）` : ''} を贈りました${agoLabel ? `（${agoLabel}）` : ''}`
+      `${shownName} が ${item.itemName || 'ギフト'}${nativeAmount !== null ? (nativeAmount ? `（${nativeAmount}）` : '') : Number(item.point) > 0 ? `（${formatPoint(item.point)}pt）` : ''} を贈りました${agoLabel ? `（${agoLabel}）` : ''}`
     );
     if (isNumericUid(item.userId)) {
       const href = `https://www.nicovideo.jp/user/${escapeAttr(item.userId)}`;

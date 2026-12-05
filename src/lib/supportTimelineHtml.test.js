@@ -25,7 +25,8 @@ const gItem = (over = {}) => ({
   itemName: over.itemName ?? 'スパチャ',
   point: over.point ?? 500,
   message: over.message ?? '',
-  avatarUrl: over.avatarUrl ?? ''
+  avatarUrl: over.avatarUrl ?? '',
+  ...('amountLabel' in over ? { amountLabel: over.amountLabel } : {})
 });
 
 describe('buildTimelineRowHtml', () => {
@@ -231,5 +232,21 @@ describe('コメビュのニックネームとラベル(noteOf・2026-12-05)', (
     expect(buildTimelineRowHtml(/** @type {any} */ (row), { noteOf: () => null })).toBe(plain);
     expect(buildTimelineRowHtml(/** @type {any} */ (row), { noteOf: () => { throw new Error('x'); } })).toBe(plain);
     expect(plain).not.toContain('nl-tl-note-label');
+  });
+});
+
+describe('ニコ生以外のギフトのカードはそのサービス本来の単位だけ(2026-12-05)', () => {
+  it('amountLabel があれば pt を出さずその額を出す', () => {
+    const html = buildTimelineRowHtml(/** @type {any} */ (gItem({ itemName: 'バラ', point: 50, amountLabel: '50 コイン' })));
+    expect(html).toContain('<span class="nl-tl-gift__pt">50 コイン</span>');
+    expect(html).not.toContain('50pt');
+  });
+  it('品名に額が入っている(amountLabel が空)なら額を重ねない', () => {
+    const html = buildTimelineRowHtml(/** @type {any} */ (gItem({ itemName: 'スーパーチャット ￥500', point: 500, amountLabel: '' })));
+    expect(html).not.toContain('nl-tl-gift__pt');
+    expect(html).not.toContain('500pt');
+  });
+  it('ニコ生のギフト(amountLabel なし)は今までどおり pt', () => {
+    expect(buildTimelineRowHtml(/** @type {any} */ (gItem({ point: 1200 })))).toContain('1,200pt');
   });
 });

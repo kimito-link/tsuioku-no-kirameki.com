@@ -105,6 +105,10 @@ async function exerciseComeview({ page, sw, service, nico, addComment }) {
   // 1. 表示
   await expect.poll(async () => (await rowsOf(page)).filter((r) => !r.gift).length, { timeout: 30_000, message: `${tag} コメント3件` }).toBe(3);
   expect((await rowsOf(page)).filter((r) => r.gift).length, `${tag} ギフトのカード`).toBeGreaterThanOrEqual(1);
+  // ギフトのカード: ニコ生は pt、ほかはそのサービス本来の単位だけ(pt を重ねない)
+  const giftText = await page.locator('#cvList .nl-tl-gift').first().innerText();
+  if (nico) expect(giftText, `${tag} ギフトの pt`).toContain('1,200pt');
+  else expect(giftText, `${tag} ニコ生の pt を出さない`).not.toMatch(/\d\s*pt\b/);
   const meta = await page.locator('#cvLiveMeta').textContent();
   expect(meta, `${tag} 見出しに内部の番号を出さない`).not.toMatch(/lv9\d{11}/);
 

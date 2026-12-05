@@ -2443,7 +2443,11 @@ function actionDataForTimelineRow(element, item) {
   if (item?.kind === 'gift') {
     const itemName = String(item.itemName || 'ギフト').trim();
     const point = Number(item.point) || 0;
-    text = point > 0 ? `${itemName}（${point.toLocaleString('ja-JP')}pt）` : itemName;
+    // ニコ生以外はそのサービス本来の単位(amountLabel)。pt は出さない
+    const native = typeof item.amountLabel === 'string' ? item.amountLabel.trim() : null;
+    text = native !== null
+      ? native ? `${itemName}（${native}）` : itemName
+      : point > 0 ? `${itemName}（${point.toLocaleString('ja-JP')}pt）` : itemName;
   } else {
     text =
       element.querySelector('.nl-tl-row__text')?.textContent?.trim() ||
