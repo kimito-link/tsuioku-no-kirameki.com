@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1499 件
+## ⚠️ 役割コメントが無いソース 18 / 1500 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -59,11 +59,12 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.pending-changelog/** (11)
+- 📁 **.pending-changelog/** (12)
   - `README.md`
   - `allplat-vod-scroll.md`
   - `emotion-band-member-colors.md`
   - `marketing-emotion-colors.md`
+  - `niconico-anon-number.md`
   - `panel-same-value-rewrites.md`
   - `tc-vod-zero.md`
   - `twitch-live-venue-initial.md`
@@ -1258,7 +1259,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3135)
+- 📁 **src/** (3137)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -4444,7 +4445,9 @@
     - `yieldToBrowserPaint.js` — 【層】L0 判定層(依存ゼロ・chrome.* 非依存)
     - `yukkuriBroadcastSummary.js` — 放送終了後の HTML レポート / マーケ分析の頭にくる「ゆっくり解説風」要約セクション。
     - `yukkuriBroadcastSummary.test.js`
-  - 📁 **server/** (24)
+  - 📁 **server/** (26)
+    - `apiGuard.js` — global process -- サーバー(Vercel 関数)専用の部品。api/ と同じく env を読む
+    - `apiGuard.test.js`
     - `billingApi.js` — global process, Buffer -- サーバー(Vercel 関数)専用の部品。api/ と同じく env を読む
     - `billingApi.test.js`
     - `deviceApi.test.js`

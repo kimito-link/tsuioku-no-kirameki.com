@@ -3,6 +3,9 @@
  * API・NDGR・DOM のいずれでも表示名が空のときが多いため、公式UIに合わせ「匿名」を補う。
  */
 
+import { anonymousDisplayLabel } from './nicoUserPage.js';
+import { GENERIC_ANON_NAMES } from './comeviewRows.js';
+
 /**
  * タイムシフト等で `a:` 接頭辞を持たない NDGR 匿名 hashedUserId の形（v0.1.1558）。
  *
@@ -89,6 +92,35 @@ export function anonymousNicknameFallback(userId, nickname) {
     isNiconicoAutoUserPlaceholderNickname(nick);
   if (nick && !isPlaceholder) return nick;
   return isNiconicoAnonymousUserId(userId) ? '匿名' : '';
+}
+
+/**
+ * ★画面に出す名前の解決（匿名コメントに番号を出す・2026-12-05）。
+ *   名前のある人 → その名前のまま。
+ *   名前の無い匿名（ニコ生 184 の `a:…`・タイムシフトの hashed 形）→ 「匿名NNN」。
+ *     番号は会場・コメビュと同じ正本 nicoUserPage.js#anonymousDisplayLabel（同じ人は同じ番号）。
+ *   それ以外 → 従来の anonymousNicknameFallback と同じ（数値 ID の「ゲスト」等は ''）。
+ *
+ * ★記録の時点では使わない（記録の nickname は従来どおり「匿名」。番号は画面に出す時だけ付ける）。
+ *   人ごとの名前の色分けはしない（りんくの指示 2026-12-05）。
+ *
+ * @param {unknown} userId
+ * @param {unknown} nickname
+ * @returns {string}
+ */
+export function anonymousNumberedDisplayName(userId, nickname) {
+  const uid = String(userId ?? '').trim();
+  const nick = String(nickname ?? '').trim();
+  if (isNiconicoAnonymousUserId(uid)) {
+    const generic =
+      !nick ||
+      GENERIC_ANON_NAMES.has(nick) ||
+      isNiconicoGuestPlaceholderNickname(nick) ||
+      isNiconicoAutoUserPlaceholderNickname(nick);
+    if (generic) return anonymousDisplayLabel(uid);
+  }
+  // 匿名でない人・名前のある匿名は従来どおり（ゲスト等の既定名は ''）。
+  return anonymousNicknameFallback(uid, nick);
 }
 
 /**

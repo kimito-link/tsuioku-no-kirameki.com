@@ -1,6 +1,7 @@
 /** @vitest-environment happy-dom */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { anonymousDisplayLabel } from '../lib/nicoUserPage.js';
 import {
   nativeHttpOf,
   bytesFromNativeData,
@@ -212,7 +213,11 @@ describe('commentItem(サムネ・ID・名前・リンクをそろえる)', () =
     expect(a.querySelector('img')?.getAttribute('src')).toMatch(/^data:image\/svg/);
     expect(a.querySelector('img')?.getAttribute('src')).not.toBe(b.querySelector('img')?.getAttribute('src'));
     expect(a.querySelector('a')).toBeNull();
-    expect(a.querySelector('.direct-name')?.textContent).toBe('匿名');
+    // 2026-12-05: 名前の無い匿名は会場・コメビュと同じ「匿名NNN」(人ごとに一定の番号)。
+    expect(a.querySelector('.direct-name')?.textContent).toBe(anonymousDisplayLabel('a:abcdefgh'));
+    expect(a.querySelector('.direct-name')?.textContent).toMatch(/^匿名\d+$/);
+    expect(commentItem({ text: 'y', name: '', userId: 'a:abcdefgh' }).querySelector('.direct-name')?.textContent)
+      .toBe(a.querySelector('.direct-name')?.textContent);
   });
 });
 
