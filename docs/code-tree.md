@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1498 件
+## ⚠️ 役割コメントが無いソース 18 / 1500 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -59,7 +59,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.pending-changelog/** (10)
+- 📁 **.pending-changelog/** (11)
   - `README.md`
   - `allplat-vod-scroll.md`
   - `emotion-band-member-colors.md`
@@ -68,6 +68,7 @@
   - `twitch-live-venue-initial.md`
   - `vod-scroll-hype-rank.md`
   - `voice-listen-per-person.md`
+  - `voice-reading-slang.md`
   - `ww-follower-ranking.md`
   - `yt-video-marketing-head.md`
 - 📁 **_docs/** (5)
@@ -1086,7 +1087,7 @@
     - `verify-extension.mjs` — global Buffer, URL, chrome, console
     - `verify-host.mjs` — global process, Buffer, setTimeout, clearTimeout, URL, console
     - `verify-setup.ps1`
-- 📁 **scripts/** (140)
+- 📁 **scripts/** (142)
   - 📁 **audit/** (4)
     - `dead-selector-baseline.json`
     - `make-dead-selector-baseline.mjs` — 静的デッドセレクタ監査(static-dead-selectors.mjs)の基準値(dead-selector-baseline.json)を作る/更新する。
@@ -1195,6 +1196,7 @@
   - `measure-ndgr-crawls.mjs` — 拡張の NDGR 巡回(前方向の立て直し・過去埋め)を本物の配信に当てて数える。
   - `measure-phone-direct.mjs` — 「iPhone アプリが自分でニコ生のコメントを取る」(拡張なし 第3段)の前に測る。
   - `measure-video-coverage.mjs` — 「動画ページの網羅」計器(v0.1.2308)。
+  - `measure-voice-reading.mjs` — 読み上げの「読み間違い」を計器で洗い出す(全プラットフォーム共通の正規化が対象)。
   - `measure-voice-silent-busy.mjs` — 混雑した会場の「読み上げONなのに無音」を、偽VOICEVOX(50121)と新しいPlaywright contextで実測する。
   - `measure-yt-voice-repeat.mjs` — YouTube の会場の読み上げが「最新を読まず、過去の発言を何度も読む」かを計器で確かめる。
   - `meeting-roles.mjs` — meeting.mjs の役割注入版。
@@ -1229,6 +1231,7 @@
   - `verify-bump.mjs` — extension bump 後の整合性チェッカー
   - `verify-deploy.mjs` — 明示した配布先のファイルだけを照合する。実行中の版は断定しない。
   - `verify-voice-isolated-extension.mjs` — 偽エンジンだけを向く拡張の一時コピーで、既存のverify:extensionを実行する。
+  - `voice-reading-corpus.mjs` — 配信コメントでよく出る書き方の見本(読み上げの読み間違いを洗い出す計器の入力)。
   - `write-extension-placeholder-icons.mjs` — リポジトリに 256px アイコンしか無い環境向け: manifest 用の小さめ PNG を生成する。
   - `youtube-build.mjs` — YouTube 版の束ね方(esbuild の書き換えと入口の一覧)。2 か所から使う:
 - 📁 **sound-src/** (23)
