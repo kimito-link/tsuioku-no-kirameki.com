@@ -139,8 +139,8 @@ describe('応援が届いた瞬間', () => {
     })?.rows.map((r) => r.kindLabel)).toEqual(['アイテム', 'ファン登録']);
     expect(analyzeSupportArrivals({
       platformId: 'whowatch',
-      comments: [{ capturedAt: at, ytKind: 'superchat', ytCurrency: 'WWITEM', ytAmount: 2, nickname: 'W' }],
-    })?.rows[0].amountText).toBe('2個');
+      comments: [{ capturedAt: at, ytKind: 'superchat', ytCurrency: 'WWPT', ytAmount: 2500, nickname: 'W' }],
+    })?.rows[0].amountText).toBe('2,500 点');
     expect(analyzeSupportArrivals({
       platformId: 'tiktok',
       comments: [

@@ -73,7 +73,7 @@ const FIRST = [
   { id: 106, comment_type: 'BY_PUBLIC', user: user(1, '匿名たぬきB', { is_tanuki: true }), message: 'たぬB', posted_at: Date.parse('2026-11-08T09:00:05Z') },
   { id: 105, comment_type: 'BY_PUBLIC', user: user(1, '匿名たぬきA', { anonymized: true }), message: 'たぬA', posted_at: Date.parse('2026-11-08T09:00:04Z') },
   { id: 107, comment_type: 'BY_SYSTEM', not_escaped: true, user: user(2, 'ふわっち運営'), message: '<b>お知らせ</b>', posted_at: Date.parse('2026-11-08T09:00:06Z') },
-  { id: 103, comment_type: 'BY_PLAYITEM', not_escaped: true, user: user(9, 'アイテムさん', { icon_url: 'https://img.whowatch.tv/u/9.jpg' }), message: '<b>アイテムさん</b>が<br>ハートを2個贈りました', item_count: 2, play_item_pattern: { id: 5, name: 'ハート', image_url: 'https://img.whowatch.tv/items/h.png', quantity: 1 }, posted_at: Date.parse('2026-11-08T09:00:03Z') },
+  { id: 103, comment_type: 'BY_PLAYITEM', not_escaped: true, user: user(9, 'アイテムさん', { icon_url: 'https://img.whowatch.tv/u/9.jpg' }), message: 'ハートを2個プレゼントしました (50点)', item_count: 2, play_item_pattern: { id: 5, name: 'ハート', image_url: 'https://img.whowatch.tv/items/h.png', quantity: 1 }, posted_at: Date.parse('2026-11-08T09:00:03Z') },
   { id: 102, user: user(8, 'ファンB'), message: 'こんばんは', posted_at: Date.parse('2026-11-08T09:00:02Z'), comment_type: 'BY_PUBLIC' },
   { id: 101, user: user(7, 'ファンA', { icon_url: 'https://img.whowatch.tv/u/7.jpg' }), message: 'わこつ', posted_at: Date.parse('2026-11-08T09:00:01Z') },
   { id: 100, message: '形がちがう' },
@@ -81,7 +81,7 @@ const FIRST = [
 const LATER = [{ id: 104, user: user(7, 'ファンA', { icon_url: 'https://img.whowatch.tv/u/7.jpg' }), message: 'おかえり', posted_at: Date.parse('2026-11-08T09:00:09Z') }];
 
 const WANT_ROWS = [
-  'superchat:ww:9:アイテムさん:アイテムさんが ハートを2個贈りました:2:WWITEM:face',
+  'superchat:ww:9:アイテムさん:ハートを2個プレゼントしました (50点):50:WWPT:face',
   'text:ww:7:ファンA:おかえり:0::face',
   'text:ww:7:ファンA:わこつ:0::face',
   'text:ww:8:ファンB:こんばんは:0::-',
@@ -150,7 +150,7 @@ test.describe(() => {
     const page = await context.newPage();
     await page.goto(`https://whowatch.tv/viewer/${LIVE_ID}`);
 
-    // 記録(IndexedDB yt_kirameki_db)に入る。形の違う1件は捨てる。アイテムは pt(個数×値段)で数える
+    // 記録(IndexedDB yt_kirameki_db)に入る。形の違う1件は捨てる。アイテムは本文の「(N点)」の点で数える(個数ぶんの合計)
     await expect.poll(() => readRows(sw), { timeout: 30_000 }).toEqual(WANT_ROWS);
     // 前回の updated_at を渡して続きだけ聞いている
     expect(asked.slice(0, 2)).toEqual(['0', '1000']);
@@ -159,9 +159,9 @@ test.describe(() => {
     await expect
       .poll(async () => {
         const d = (await sw.evaluate(async () => chrome.storage.local.get('yt_diag_ww_chat'))).yt_diag_ww_chat || {};
-        return { via: d.via, streamKey: d.streamKey, dropped: d.dropped, paid: d.paid, paidItems: d.paidItems, newestFirst: d.newestFirst, isLive: d.isLive, hasItemShape: (d.shapes?.['comment.play_item_pattern'] || []).includes('name') };
+        return { via: d.via, streamKey: d.streamKey, dropped: d.dropped, paid: d.paid, paidItems: d.paidItems, paidPoints: d.paidPoints, newestFirst: d.newestFirst, isLive: d.isLive, hasItemShape: (d.shapes?.['comment.play_item_pattern'] || []).includes('name') };
       }, { timeout: 15_000 })
-      .toEqual({ via: 'page', streamKey: KEY, dropped: 2, paid: 1, paidItems: 2, newestFirst: true, isLive: true, hasItemShape: true });
+      .toEqual({ via: 'page', streamKey: KEY, dropped: 2, paid: 1, paidItems: 2, paidPoints: 50, newestFirst: true, isLive: true, hasItemShape: true });
 
     // 配信のまとめ(配信者・同接・開始時刻)
     const sum = await readStreamSummary(sw, KEY);
