@@ -5,6 +5,7 @@
  * @module live-view-block
  */
 import { PHONE_BLOCKLIST_KEY, PHONE_BLOCKLIST_MAX, parseBlocklist, recentPeopleForBlock } from '../src/lib/phoneBlocklist.js';
+import { addToPhoneDock, PHONE_DOCK_ORDER } from './live-view-dock.js';
 
 const NICONICO_REPORT_URL = 'https://qa.nicovideo.jp/';
 const CONTACT_MAIL = 'mailto:admin@kimito-link.com?subject=%E8%BF%BD%E6%86%B6%E3%81%AE%E3%81%8D%E3%82%89%E3%82%81%E3%81%8D%20%E5%A0%B1%E5%91%8A';
@@ -18,8 +19,7 @@ function writeBlocklist(list) {
 }
 
 const STYLE = `
-#lvWebBlockBtn{position:fixed;right:12px;bottom:calc(332px + env(safe-area-inset-bottom,0px));z-index:99995;
-  min-width:44px;height:44px;padding:0 12px;border-radius:22px;border:1px solid rgba(0,0,0,.15);
+#lvWebBlockBtn{min-width:44px;height:44px;padding:0 12px;border-radius:22px;border:1px solid rgba(0,0,0,.15);
   background:#fff;color:#333;font:600 15px/1 system-ui,-apple-system,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 #lvWebBlockSheet{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center}
 #lvWebBlockSheet .p{background:#fffdf9;color:#4a3b34;width:100%;max-width:520px;max-height:80vh;overflow:auto;border-radius:16px 16px 0 0;
@@ -54,7 +54,7 @@ export function mountPhoneBlockUi(a) {
   btn.textContent = '🚩';
   btn.setAttribute('aria-label', '見たくない人を隠す・報告する');
   btn.addEventListener('click', (ev) => { ev.stopPropagation(); openPhoneBlockSheet(a); });
-  document.body.appendChild(btn);
+  addToPhoneDock(btn, PHONE_DOCK_ORDER.block);
 }
 
 /**

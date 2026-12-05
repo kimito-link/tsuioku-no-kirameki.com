@@ -2,7 +2,7 @@
 // v0.1.1287: combineCanonicalComeviewRows = チャンクとテールを commentNo で重複排除して合流する
 //   純関数(comeview と同じ正本)。会場の発言パネルがテールを読むために使う。
 import { createNicoTimeshiftSurface } from './nico-timeshift-surface.js';
-import { attachBubbleEmotionTone } from '../lib/commentEmotionHeatmap.js'; import { buildCommentTopicLabeler, boardCommentTexts, commentTopicTagHtml, COMMENT_TOPIC_TAG_CSS } from '../lib/commentTopicLabel.js';
+import { attachBubbleEmotionTone, seatEmotionKindFor } from '../lib/commentEmotionHeatmap.js'; import { buildCommentTopicLabeler, boardCommentTexts, commentTopicTagHtml, COMMENT_TOPIC_TAG_CSS } from '../lib/commentTopicLabel.js';
 import { isGenericComeviewName, combineCanonicalComeviewRows } from '../lib/comeviewRows.js';
 import {
   applyVenuePickupView,
@@ -400,9 +400,9 @@ import { createVenueBubbleVoiceSyncState, startVenueSpeechBubbleVoice, summarize
 // 2026-11-09 りんく「これを会場モードでもいれたほうが利便性たかい」: パネルの数字カード(記録・推定同時接続ほか)を会場のヘッダーにも出す。
 import { KEY_STAT_CARDS_MIRROR } from '../lib/statCardsMirrorKey.js';
 import { createVenueVideoGrid, VENUE_VIDEO_GRID_CSS } from './venueVideoGrid.js';
-import { buildVenueStatStripModel, createVenueStatStrip, VENUE_STAT_STRIP_CSS, VENUE_STAT_STRIP_FACE_PATHS, venueVoicePageGate } from '../lib/venueStatStrip.js';
+import { buildVenueStatStripModel, createVenueStatStrip, VENUE_STAT_STRIP_CSS, VENUE_STAT_STRIP_FACE_PATHS, venueVoicePageGate } from '../lib/venueStatStrip.js'; import { venuePlatformOfLiveId } from '../lib/platform/venuePagePlatform.js';
 import { createVenueStatSelfPoller, createStatMirrorLiveness, requestWatchSnapshotViaTabs } from '../lib/venueStatCardsSelf.js';
-import { reusedRuntimeUrl } from '../lib/intlReuse.js';
+import { reusedRuntimeUrl } from '../lib/intlReuse.js'; import { mountVenueFirstHint } from './venueFirstHint.js'; // 初回だけ「記録しています」の吹き出し
 
 const ROOT_ID = 'nlsb-venue-root';
 const STYLE_ID = 'nlsb-venue-style';
@@ -3311,7 +3311,7 @@ export function mountVenueBarButton(options = {}) {
   seatsHost.addEventListener('scroll', closeHoverCard);
 
   root.append(toggle, stage);
-  parent.appendChild(root);
+  parent.appendChild(root); mountVenueFirstHint(toggle); // 2026-12-05 初めての人に一度だけ「記録しています・ここが会場」
 
   let open = false;
   let tucked = false;
@@ -3428,10 +3428,10 @@ export function mountVenueBarButton(options = {}) {
       voicePlayer.enable();
     }
   });
-  // 会場モードは開いたら「いきなり読み上げ上がる」のがユーザー期待(comeview の ?voice=1 相当)。
-  //   保存状態に関わらず自動 ON。OBS 透過モードは VoicePlayer 内で isObsMode により enable を
-  //   スキップするので forceOn を渡しても安全(無音オーバーレイのまま)。
-  void voicePlayer.initialize({ forceOn: true });
+  // 2026-12-05: ページを開いただけでは読み上げを ON にしない(保存してある ON/OFF を戻すだけ)。以前は会場ボタンを付けた時点で
+  //   forceOn が ON を保存し、会場を開かない人も「読み上げON」になっていた(初めての人が驚く)。会場を開いたら ON にするのは
+  //   setOpen(true) の側(comeview の ?voice=1 相当・保存状態に関わらず)。OBS 透過は enable が isObsMode でスキップする。
+  void voicePlayer.initialize();
   let aggregateTimer = 0;
   let aggregateInFlight = false;
   /** 走っている集計の終わり(配信を移った直後の取り直しが、前の配信の集計に弾かれないよう待つ) */
@@ -3707,7 +3707,7 @@ export function mountVenueBarButton(options = {}) {
       const liveId = String(activeLiveId || liveIdFromPathname() || ''); const videoBoardForStrip = () => { try { return typeof options.getVideoBoard === 'function' && videoGrid ? videoGrid.lastBoard() : null; } catch { return null; } };
       const recordedCount = panelSummarySnap ? selectDisplayRecordedCount(panelSummarySnap) : null;
       statMirrorLiveness.observe(statCardsMirrorSnap); // 隠れた欄が1回書いたきりの鏡を「動いている」と扱わない
-      const model = buildVenueStatStripModel(statCardsMirrorSnap, { liveId, nowMs: Date.now(), recordedCount, selfSnap: statCardsSelfSnap, mirrorLive: statMirrorLiveness.isLive(Date.now(), liveId), platform: options.statPlatform });
+      const model = buildVenueStatStripModel(statCardsMirrorSnap, { liveId, nowMs: Date.now(), recordedCount, selfSnap: statCardsSelfSnap, mirrorLive: statMirrorLiveness.isLive(Date.now(), liveId), platform: options.statPlatform || venuePlatformOfLiveId(liveId) });
       statStrip.paint(model, [laneMirrorSnap, videoBoardForStrip(), (/** @type {any} */ (laneMirrorSnap))?.atmosphere ? null : (pickupRing.length ? pickupRing : null)]);
       { const gate = venueVoicePageGate(model.contentKind, options.statPlatform, location.href); if (gate !== null) voicePlayer.setPageAllowed(gate); } // v0.1.2265: 種類が分かるまで前の許可を使わない(ニコ生は種類なしでも許可)
       videoGrid?.sync(model.contentKind); // v0.1.2270(TNKC-50): 動画のページだけ席+吹き出し(ニコ生版は options が無いので何もしない)
@@ -5970,7 +5970,7 @@ export function mountVenueBarButton(options = {}) {
         node.next.title = displayName;
         node.next.empty = false;
         node.next.aria = 'false';
-        node.next.vip = item?._venueIsVip === true;
+        node.next.vip = item?._venueIsVip === true; node.next.emotion = seatEmotionKindFor(participant.lastText, Array.isArray(participant.recentTexts) && participant.recentTexts.length ? participant.recentTexts : item?.recentTexts); // 2026-12-05: 席の色は最後の発言から毎回(吹き出しが出た席だけ=4〜8席だった)
       }
       const venueRank = Math.max(0, Math.floor(Number(entry.venueRank || item?._venueRank) || 0));
       // 2026-07-24(局所diff-skip): この席(node.seat)へ最後に書き込んだ順位と同じなら何もしない。
@@ -7391,7 +7391,7 @@ export function mountVenueBarButton(options = {}) {
     // キャラライブは会場と同じ寿命。閉じている間は描画も止める(CPU を食わせない)。
     try { charaLive.setVisible(open); } catch { /* キャラの失敗で会場を止めない */ }
     if (open) {
-      try { noteVenueOpened(_openLatency, Date.now()); } catch { /* 計器失敗は会場を止めない */ }
+      try { noteVenueOpened(_openLatency, Date.now()); if (!voicePlayer.readingWanted) void voicePlayer.enable(); } catch { /* 計器失敗は会場を止めない */ } // 会場を開いたら読み上げ ON(開いた時だけ)
       addEscapeListener();
       addBubbleReflowListener();
       // 3キャラ常駐: 集計を待たず先に描く=開いた瞬間から必ず誰かが居る(無人に見せない)。

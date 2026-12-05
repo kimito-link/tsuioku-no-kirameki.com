@@ -51,12 +51,12 @@ describe('anonymousDisplayLabel', () => {
   });
 
   it('「匿名」+数字 の形になる', () => {
-    expect(anonymousDisplayLabel('a:00000123')).toMatch(/^匿名\d{1,3}$/);
-    expect(anonymousDisplayLabel('名無しさん')).toMatch(/^匿名\d{1,3}$/);
-    expect(anonymousDisplayLabel('')).toMatch(/^匿名\d{1,3}$/);
+    expect(anonymousDisplayLabel('a:00000123')).toMatch(/^匿名\d{1,4}$/);
+    expect(anonymousDisplayLabel('名無しさん')).toMatch(/^匿名\d{1,4}$/);
+    expect(anonymousDisplayLabel('')).toMatch(/^匿名\d{1,4}$/);
   });
 
-  it('数字を含むキーは末尾3桁ベースで番号化する', () => {
-    expect(anonymousDisplayLabel('a:99999456')).toBe('匿名456');
+  it('キー全体のハッシュで番号化する(2026-12-05 作り直し・決定的)', () => {
+    expect(anonymousDisplayLabel('a:99999456')).toBe('匿名3086');
   });
 });
