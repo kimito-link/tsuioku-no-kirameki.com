@@ -210,6 +210,8 @@ export const PLATFORM_CAPABILITIES = Object.freeze({
     concurrentLabel: '視聴者数',
     visitorCard: false,
     chips: Object.freeze(['streamAge', 'eventRank', 'totalViews', 'followers']),
+    // 2つめの欄 = 今日のフォロワーランキング(配信者が公開しているときだけ・ww-content-entry.js)
+    officialSubBoard: true,
     paidLabel: 'アイテム',
     timelineLabel: '応援タイムライン（コメント＋アイテム）',
     giftUsersLabel: 'アイテムユーザー（簡易）',
@@ -740,15 +742,15 @@ const OFFICIAL_MAIN_LABEL = Object.freeze({
 /**
  * ニコ生以外で、ギフト欄の見出し。rankOfficial は公式の順位表を入れているときだけ。
  * 出典: extension-youtube/src の sr/mx/tt/tc-content-entry.js が YT_LEADERBOARD に渡す名前
- * （SHOWROOM 貢献ランキング、ミクチャ今月のファンランキング、TikTok 視聴者ランキング、ツイキャス サポーターランキング）。
- * ふわっちのギフトはアイテム（streamPlatform.js の paid）。
+ * （SHOWROOM 貢献ランキング、ミクチャ今月のファンランキング、TikTok 視聴者ランキング、ツイキャス サポーターランキング、
+ * ふわっち今月のフォロワーランキング）。ふわっちのギフトはアイテム（streamPlatform.js の paid）。
  */
 const FOREIGN_LANES = Object.freeze({
   showroom: Object.freeze({ rank: 'ギフトの合計順', rankOfficial: '貢献ランキング', gift: 'ギフト' }),
   mixch: Object.freeze({ rank: 'ギフトの合計順', rankOfficial: '今月のファンランキング', gift: 'ギフト' }),
   tiktok: Object.freeze({ rank: 'ギフトの合計順', rankOfficial: '視聴者ランキング', gift: 'ギフト' }),
   twitcasting: Object.freeze({ rank: 'ギフトの合計順', rankOfficial: 'サポーターランキング', gift: 'ギフト' }),
-  whowatch: Object.freeze({ rank: 'アイテムの合計順', gift: 'アイテム' }),
+  whowatch: Object.freeze({ rank: 'アイテムの合計順', rankOfficial: '今月のフォロワーランキング', gift: 'アイテム' }),
 });
 
 /**

@@ -16,7 +16,10 @@ import {
   isWwStreamKey,
   wwLiveIdOfStreamKey,
   wwPageUrl,
+  wwFollowerRankingUrl,
+  parseWwFollowerRanking,
 } from './wwParse.js';
+import { officialWords } from '../youtube/ytWording.js';
 import { platformOfStreamKey, platformOfPersonKey, platformChannelOfUrl, platformOfHostname, STREAM_PLATFORMS } from '../platform/streamPlatform.js';
 
 describe('ふわっちの URL', () => {
@@ -189,5 +192,59 @@ describe('配信キーとサービスの表', () => {
     // ほかのサービスの鍵と取り違えない
     expect(platformOfStreamKey('kk.foo.1')).toBe(STREAM_PLATFORMS.kick);
     expect(platformOfPersonKey('kk:1')).toBe(STREAM_PLATFORMS.kick);
+  });
+});
+
+// 2026-12-05 PC 実測の形(名前・番号は作りもの)。視聴ページの「フォロワーランキングを見る」と同じ口。
+describe('ふわっち公式のフォロワーランキング', () => {
+  const pub = {
+    label: '2026年12月',
+    previous: '202611',
+    first_record_date: '202301',
+    is_displayed_follower: true,
+    followers: [
+      { rank: 1, point: 229, user: { id: 1, name: 'いちばんさん', icon_url: 'https://img.whowatch.tv/user_files/1/a.jpg', user_path: 'w:one', user_profile: {} }, is_follow: false },
+      { rank: 2, point: 1200000, user: { id: 2, name: 'にばんさん', icon_url: 'https://evil.example/x.jpg', user_path: 'w:two' } },
+      { rank: 3, point: 0, user: { id: 3, name: 'ゼロさん' } },
+      { rank: 4, point: 5, user: { id: 4, name: '' } },
+      null,
+      { rank: 6, point: 'abc', user: { id: 6, name: '数じゃない' } },
+    ],
+  };
+
+  it('URL は期間3つだけ・配信者の番号だけ。バックグラウンドが代わりに読める形', () => {
+    expect(wwFollowerRankingUrl('29503300', 'monthly')).toBe('https://api.whowatch.tv/users/29503300/follower/rankings/monthly?count=10');
+    expect(wwFollowerRankingUrl(29503300, 'daily', 30)).toBe('https://api.whowatch.tv/users/29503300/follower/rankings/daily?count=30');
+    expect(wwFollowerRankingUrl('29503300', 'total', 999)).toBe('https://api.whowatch.tv/users/29503300/follower/rankings/total?count=100');
+    expect(wwFollowerRankingUrl('w:abc', 'monthly')).toBe('');
+    expect(wwFollowerRankingUrl('1', /** @type {any} */ ('weekly'))).toBe('');
+    for (const t of /** @type {const} */ (['daily', 'monthly', 'total'])) expect(isWwApiUrl(wwFollowerRankingUrl('1', t))).toBe(true);
+    expect(isWwApiUrl('https://api.whowatch.tv/users/1/follower/list?count=10')).toBe(false);
+    expect(isWwApiUrl('https://api.whowatch.tv/users/1/follower/rankings/monthly/202611?count=10')).toBe(false);
+  });
+
+  it('公開ならページの順位と pt そのまま。0pt・名前なし・壊れた行だけ捨てる。よその画像は使わない', () => {
+    expect(parseWwFollowerRanking(pub)).toEqual([
+      { rank: 1, name: 'いちばんさん', xp: 229, iconUrl: 'https://img.whowatch.tv/user_files/1/a.jpg' },
+      { rank: 2, name: 'にばんさん', xp: 1200000, iconUrl: '' },
+    ]);
+  });
+
+  it('非公開・エラー・形違いは null(公式の表を置かず、記録から数えた合計順のまま)', () => {
+    expect(parseWwFollowerRanking({ label: '2026年12月', previous: '202611', is_displayed_follower: false })).toBeNull();
+    expect(parseWwFollowerRanking({ error_code: 'F-999', error_message: 'フォロワーリストが非公開です' })).toBeNull();
+    expect(parseWwFollowerRanking({ ...pub, is_displayed_follower: undefined })).toBeNull();
+    expect(parseWwFollowerRanking({ is_displayed_follower: true })).toBeNull();
+    expect(parseWwFollowerRanking(null)).toBeNull();
+    expect(parseWwFollowerRanking([])).toBeNull();
+    // 公開で誰もいない → 空(合計順のまま)
+    expect(parseWwFollowerRanking({ is_displayed_follower: true, followers: [] })).toEqual([]);
+  });
+
+  it('欄の言葉はふわっちの画面の名前(フォロワーランキング・今月・pt)', () => {
+    const w = officialWords({ ...STREAM_PLATFORMS.whowatch, boardPeriod: 'MONTH' });
+    expect(w.heading).toBe('ふわっち 公式のフォロワーランキング（今月）');
+    expect(w.sentence).toBe('ふわっち 公式のフォロワーランキング（今月・上位）を表示します。ふわっち の視聴ページの「フォロワーランキング」と同じ値です。');
+    expect(STREAM_PLATFORMS.whowatch.boardUnit).toBe('pt');
   });
 });
