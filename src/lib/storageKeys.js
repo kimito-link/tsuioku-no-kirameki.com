@@ -23,6 +23,8 @@ export const KEY_STORAGE_WRITE_ERROR = 'nls_storage_write_error';
  * 値: `{ at, liveId?, reason, attempt, recorded, official, actions }`。
  */
 export const KEY_RECORDING_WATCHDOG = 'nls_recording_watchdog_v1';
+/** 2026-12-05 初めて配信ページを開いた人への「記録しています」吹き出しを一度出したか(src/extension/venueFirstHint.js) */
+export const KEY_VENUE_FIRST_HINT_SEEN = 'nls_venue_first_hint_seen_v1';
 
 /** v0.1.693: 左下の記録監視オーバーレイを表示するか（既定 OFF=非表示・診断は status.html が正） */
 export const KEY_DEV_MONITOR_OVERLAY = 'nls_dev_monitor_overlay_v1';
