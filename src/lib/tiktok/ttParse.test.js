@@ -305,6 +305,19 @@ describe('WebcastSocialMessage のフォロー', () => {
     const chat = new Uint8Array([...common(now), ...fb(2, user(6900000000000000001n, 'ふぉろわ', 'fan.1')), ...fb(3, 'フォローしました')]);
     expect(parseTtChat(chat, { msgId: '7571000000000000005', nowMs: now })?.kind).toBe('text');
   });
+  it('実際の形(2026-12-05 PC 実測): action=1 と表示文のキーで見分ける。受信に日本語の文は無い', () => {
+    const real = (/** @type {number} */ action, /** @type {string} */ key, /** @type {string} */ pattern) => new Uint8Array([
+      ...fb(1, [...fb(1, 'WebcastSocialMessage'), ...fv(4, now), ...fb(8, [...fb(1, key), ...fb(2, pattern)])]),
+      ...fb(2, user(7048648055964419073n, 'あきら', 'akira.i8600')),
+      ...fv(4, action),
+    ]);
+    const follow = parseTtSocialFollow(real(1, 'pm_main_follow_message_viewer_2', '{0:user} followed the LIVE creator'), { msgId: '7571000000000000007', nowMs: now });
+    expect(follow).toMatchObject({ kind: 'follow', channelId: 'tt:7048648055964419073', text: 'フォローしました' });
+    // キーが無くても action=1 ならフォロー
+    expect(parseTtSocialFollow(real(1, '', ''), { msgId: '7571000000000000008', nowMs: now })?.kind).toBe('follow');
+    // シェア(action=3・pm_mt_guidance_share)はフォローにしない
+    expect(parseTtSocialFollow(real(3, 'pm_mt_guidance_share', '{0:user} shared the LIVE'), { msgId: '7571000000000000009', nowMs: now })).toBe(null);
+  });
   it('共通フィールドだけの文言ではフォローにしない', () => {
     const onlyCommon = new Uint8Array([
       ...fb(1, [...fv(4, now), ...fb(8, 'フォローしました')]),

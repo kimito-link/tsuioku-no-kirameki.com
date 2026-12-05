@@ -91,6 +91,8 @@ describe('各サービスの応答', () => {
     const withCount = { data: { user: { id: '1', roomId: '123456', followInfo: { followerCount: 99 } }, liveRoom: { status: 2, liveRoomStats: { userCount: 3 } } } };
     expect(followerSampleFromTikTokRoom(withCount)).toMatchObject({ count: 99, noun: 'フォロワー' });
     expect(followerSampleFromTikTokRoom({ data: { user: { id: '1', roomId: '123456' }, liveRoom: { status: 2, liveRoomStats: { userCount: 3 } } } })).toBeNull();
+    // 実際の部屋情報 API はフォロワー数を data.stats に置く(2026-12-05 PC 実測)
+    expect(followerSampleFromTikTokRoom({ data: { user: { id: '1', roomId: '123456' }, stats: { followingCount: 10, followerCount: 50920 } } })).toMatchObject({ count: 50920, noun: 'フォロワー' });
   });
   it('ふわっちは配信者の follower_count があるときだけ', () => {
     expect(followerSampleFromWhowatch({ live: { id: '1', user: { id: '2', name: 'a', follower_count: 40 } } })).toMatchObject({ count: 40, noun: 'フォロワー' });

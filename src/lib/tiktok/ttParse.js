@@ -302,7 +302,13 @@ export function parseTtSocialFollow(payload, ctx = {}) {
   if (!u) return null;
   const mid = String(ctx.msgId || '');
   if (!/^\d{1,20}$/.test(mid) || mid === '0') return null;
-  if (!bytesHaveFollowPhrase(payload, 0, true)) return null;
+  // 2026-12-05 PC 実測: フォローは field 4(action)=1・表示文のキー(common 8.1)が pm_main_follow_message_viewer_2、
+  //   シェアは action=3・キー pm_mt_guidance_share。画面の日本語「フォローしました」はキーから引いた文で、
+  //   受信の中には英語の雛形しか無い=日本語の文だけを探していたのでフォローを1件も数えていなかった(follows 0)。
+  const action = m.has(4) ? m.num(4) : null;
+  const key = m.msg(1).msg(8).str(1);
+  const isFollow = action === 1 || /(?:^|_)follow(?:_|$)/.test(key) || bytesHaveFollowPhrase(payload, 0, true);
+  if (!isFollow || action === 3 || /share/.test(key)) return null;
   const postedAtMs = commonTimeMs(m, Number(ctx.nowMs) || Date.now());
   return {
     id: `tt-f-${mid}`,
