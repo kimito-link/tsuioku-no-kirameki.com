@@ -9,6 +9,8 @@
  *   - YouTube 等の会場はギフトがコメントの行として届いて読まれるので、そちらでは作らない(二重に読まない)
  */
 
+import { ageMsOf, toEpochMs } from './timeAuthority.js';
+
 /** 届いてからこの時間までのギフトだけ読む(開いた瞬間に過去のギフトをまとめて読まない)。 */
 export const VENUE_GIFT_VOICE_FRESH_MS = 20_000;
 
@@ -23,8 +25,10 @@ export function buildVenueGiftVoiceItem(ev, ctx) {
   // @ts-ignore
   const otherBuild = typeof ctx?.otherPlatformBuild === 'boolean' ? ctx.otherPlatformBuild : typeof NL_YT_MERGED !== 'undefined';
   if (!ev || typeof ev !== 'object' || otherBuild) return null;
-  const at = Number(ev.capturedAt) || 0;
-  if (!(at > 0) || Number(ctx.now) - at > VENUE_GIFT_VOICE_FRESH_MS) return null;
+  // 時点の読み方は timeAuthority に任せる(独自に解釈しない・timeAuthorityRegistry.test.js)
+  const age = ageMsOf(ev.capturedAt, ctx.now);
+  if (age == null || age > VENUE_GIFT_VOICE_FRESH_MS) return null;
+  const at = toEpochMs(ev.capturedAt) || 0;
   const name = String(ev.itemName ?? '').trim();
   if (!name) return null;
   return {
