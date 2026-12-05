@@ -279,7 +279,7 @@ function startReader(uniqueId, roomId, key) {
       const r = parseTtSocialFollow(m.payload, { msgId: m.msgId, uniqueId, nowMs: now });
       if (r) add(r);
     } else if (m.type === 'WebcastGiftMessage') {
-      const g = parseTtGift(m.payload, { gifts: giftInfo, nowMs: now });
+      const g = parseTtGift(m.payload, { gifts: giftInfo, nowMs: now, msgId: m.msgId });
       if (g) addGifts(combo.push(g, now));
       else {
         diag.dropped += 1;
@@ -501,8 +501,9 @@ async function check() {
   try {
     const url = ttRoomInfoUrl(uniqueId);
     const roomJson = (await fetchRoomViaMain(url)) || (await tryJson(url));
-    const sigiText = !roomJson ? document.getElementById('SIGI_STATE')?.textContent || '' : '';
-    const info = parseTtRoomInfo(roomJson) || parseTtRoomInfoFromSigiState(sigiText, uniqueId);
+    // API が 200 でエラー入りの JSON({statusCode, data:null})を返すこともあるので、読めなければページの初期データへ
+    const apiInfo = parseTtRoomInfo(roomJson);
+    const info = apiInfo || parseTtRoomInfoFromSigiState(document.getElementById('SIGI_STATE')?.textContent || '', uniqueId);
     infoGate.done(uniqueId, !info ? 'fail' : info.isLive ? 'live' : 'idle', Date.now());
     diag.uniqueId = uniqueId;
     if (!info) return saveDiagSoon();
@@ -526,7 +527,10 @@ async function check() {
     if (!key) return saveDiagSoon();
     if (!current || current.key !== key) {
       current?.stop();
+      // 前の配信の数を新しい配信に持ち越さない(いいねは「大きい方」で上書きする作りなので特に)
       latestViewers = null;
+      latestLikes = null;
+      lastTtFollow = null;
       current = startReader(uniqueId, info.roomId, key);
       diag.streamKey = key;
       diag.roomId = info.roomId;

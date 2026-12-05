@@ -381,7 +381,7 @@ export function parseTtGiftList(json) {
 /**
  * WebcastGiftMessage → ギフトの1件(連打のまとめ前)
  * @param {Uint8Array} payload
- * @param {{ gifts?: Map<string, TtGiftInfo>, nowMs?: number }} [ctx]
+ * @param {{ gifts?: Map<string, TtGiftInfo>, nowMs?: number, msgId?: string }} [ctx]
  */
 export function parseTtGift(payload, ctx = {}) {
   const m = new PbMsg(payload);
@@ -405,6 +405,8 @@ export function parseTtGift(payload, ctx = {}) {
     user: u,
     giftId,
     groupId: m.idStr(11),
+    // 連打の番号(groupId)が無いギフトは、受信の番号で1件ずつ見分ける(同じ人が同じギフトを2回贈っても2件)
+    msgId: /^\d{1,20}$/.test(String(ctx.msgId || '')) ? String(ctx.msgId) : '',
     count: Math.min(100000, Math.max(1, m.num(5) || 1)),
     repeatEnd: m.num(9) === 1,
     // 連打できるギフト = 一覧の combo か type 1(TikTok の連打ギフト)
@@ -417,6 +419,16 @@ export function parseTtGift(payload, ctx = {}) {
 }
 
 /**
+ * 同じギフトかどうかの見分けの番号。連打は groupId(途中の枠を1回にまとめる)。
+ * 連打できないギフトで groupId が無いときだけ受信の番号を使う(連打の枠ごとに番号が変わるので連打には使わない)。
+ * @param {{ groupId: string, combo: boolean, msgId?: string }} g
+ */
+function ttGiftSeq(g) {
+  if (g.groupId) return g.groupId;
+  return !g.combo && g.msgId ? `m${g.msgId}` : '';
+}
+
+/**
  * ギフト1件(数えると決まったもの)→ 記録の1行
  * @param {NonNullable<ReturnType<typeof parseTtGift>>} g
  * @param {string} uniqueIdOfStream
@@ -424,7 +436,7 @@ export function parseTtGift(payload, ctx = {}) {
 export function ttGiftRow(g, uniqueIdOfStream) {
   const amount = g.diamond * g.count;
   return {
-    id: `tt-g-${g.user.userId}-${g.groupId || '0'}-${g.giftId}`,
+    id: `tt-g-${g.user.userId}-${ttGiftSeq(g) || '0'}-${g.giftId}`,
     ...baseRow(g.user, g.postedAtMs, uniqueIdOfStream),
     text: `${g.name}${g.count > 1 ? ` ×${g.count}` : ''}`,
     kind: amount > 0 ? 'superchat' : 'text',
@@ -459,7 +471,7 @@ export function createTtComboTracker(opts = {}) {
      * @returns {NonNullable<ReturnType<typeof parseTtGift>>[]} いま数えるもの
      */
     push(g, now) {
-      const k = `${g.user.userId}|${g.groupId}|${g.giftId}`;
+      const k = `${g.user.userId}|${ttGiftSeq(g)}|${g.giftId}`;
       if (done.has(k)) return [];
       if (g.repeatEnd || !g.combo) {
         const prev = pending.get(k);

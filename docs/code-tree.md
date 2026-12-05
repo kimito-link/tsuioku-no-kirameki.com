@@ -59,7 +59,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.pending-changelog/** (18)
+- 📁 **.pending-changelog/** (19)
   - `README.md`
   - `allplat-vod-scroll.md`
   - `emotion-band-member-colors.md`
@@ -70,6 +70,7 @@
   - `niconico-anon-number.md`
   - `panel-same-value-rewrites.md`
   - `tc-vod-zero.md`
+  - `tiktok-allcheck-1205.md`
   - `tiktok-live-check-1205.md`
   - `twitch-live-venue-initial.md`
   - `venue-light-slow-pc.md`
