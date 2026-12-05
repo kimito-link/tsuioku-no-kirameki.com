@@ -15,7 +15,7 @@ import {
   displayUserLabel
 } from './userRooms.js';
 import { isSiteDefaultSilhouetteUrl, faceInsteadOfSilhouette, faceForRowKey } from './avatarFallbackFromUrl.js';
-import { anonymousNicknameFallback } from './nicoAnonymousDisplay.js';
+import { anonymousNumberedDisplayName } from './nicoAnonymousDisplay.js';
 import {
   formatNicknameWithUidFallback,
   scrubGiftRankingNickname
@@ -284,7 +284,7 @@ export function topSupportRankLineModels(stripRooms, opts) {
       ? nickRaw
       : isAnonOfficialDomRank
         ? OFFICIAL_RANK_ANON_LABEL
-        : anonymousNicknameFallback(userKey, nickRaw);
+        : anonymousNumberedDisplayName(userKey, nickRaw);
 
     // 合成キー（公式ランク／ギフト履歴）は id 行・id title に内部キーを出さない。
     // 名前は nickname で出るので id 行は抑制する（v0.1.318: ギフト合成キーも追加）。
