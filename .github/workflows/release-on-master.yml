@@ -115,6 +115,9 @@ jobs:
           VER: ${{ steps.bump.outputs.version }}
         run: |
           br="release/$VER"
+          # release/<版> は使い捨ての枝。前の回が失敗して同じ名前の枝が残っていると押し返され、
+          # 以後ずっと版が付かなくなる(2026-12-05 実例)。force-push はしないので、先に消してから送る。
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$br" >/dev/null 2>&1 || true
           git push origin "HEAD:refs/heads/$br"
           base="$(git rev-parse HEAD~1)"
           now="$(git ls-remote origin refs/heads/master | cut -f1)"
