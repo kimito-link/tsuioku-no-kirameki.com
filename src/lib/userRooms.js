@@ -7,6 +7,9 @@ import { anonymousNumberedDisplayName } from './nicoAnonymousDisplay.js';
 import { isRecommendedUserChipPollutionRow } from './backfillRemoveRecommendedLivePollution.js';
 import { commentRowsAppendIndex } from './laneAggregatesMemo.js';
 
+/** 横の欄(popup-entry)の import 行を増やさないための再公開(巨大ファイルの行数上限)。 */
+export { anonymousNumberedDisplayName };
+
 export const UNKNOWN_USER_KEY = '__unknown__';
 
 /**

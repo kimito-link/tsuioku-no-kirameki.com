@@ -578,10 +578,9 @@ import {
 } from '../lib/pickTickerHighlight.js';
 import {
   createLiveAggregateComments,
-  displayUserLabel,
+  displayUserLabel, anonymousNumberedDisplayName,
   UNKNOWN_USER_KEY
 } from '../lib/userRooms.js';
-import { anonymousNumberedDisplayName } from '../lib/nicoAnonymousDisplay.js';
 import {
   buildSupportAccentIndex,
   supportOrdinalForIndex,
@@ -3111,9 +3110,7 @@ async function updateIngestHeartbeatDisplay(liveId) {
 function commentTickerDisplayLabel(entry, liveId, entries) {
   if (!entry) return '';
   const nickname = String(entry.nickname || '').trim();
-  // 2026-12-05: 名前の無い匿名(184)は「匿名」ではなく会場・コメビュと同じ「匿名NNN」。
-  //   名前が空の行は従来どおり下(自分の送信判定→displayUserLabel=匿名NNN（a:…）)に任せる。
-  if (nickname) return anonymousNumberedDisplayName(entry.userId, nickname) || nickname;
+  if (nickname) return anonymousNumberedDisplayName(entry.userId, nickname) || nickname; // 匿名は匿名NNN(2026-12-05)
   const ownPosted = isOwnPostedSupportComment(entry, liveId, entries);
   const viewerNick = String(watchMetaCache.snapshot?.viewerNickname || '').trim();
   if (ownPosted && viewerNick) return viewerNick;
