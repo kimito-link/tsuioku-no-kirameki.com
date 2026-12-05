@@ -855,7 +855,7 @@ import {
   SESSION_COMMENT_CACHE_KEY,
   isSessionCommentCacheFresh,
   buildSessionCommentCache,
-  isSessionQuotaError,
+  sessionPersistFailureMemo,
   shouldPersistSessionCommentCache
 } from '../lib/sessionCommentCache.js';
 import { KEY_AI_SHARE_FAST_DIAG } from '../lib/aiShareFastDiagKey.js';
@@ -15722,13 +15722,7 @@ async function refresh() {
                 heavyArr
               )
             })
-            .catch((err) => {
-              // 容量が足りないときは、同じ配信で件数が減るまで書かない(何度書いても断られ、全件の複製だけが走る)。
-              //   それ以外の失敗は次の機会に書き直す。
-              _sessionCommentPersisted = isSessionQuotaError(err)
-                ? { lv: String(lv || '').trim().toLowerCase(), len: heavyArr.length, at: Date.now(), quotaFull: true }
-                : null;
-            });
+            .catch((err) => { _sessionCommentPersisted = sessionPersistFailureMemo(err, lv, heavyArr.length, Date.now()); }); // 容量超えは覚える・他は次の機会に書き直す
         } catch {
           /* session 不可環境(古いChrome等)は無視=従来動作 */
         }

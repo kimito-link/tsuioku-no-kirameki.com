@@ -132,3 +132,18 @@ export function isSessionQuotaError(err) {
   const msg = String((err && typeof err === 'object' && 'message' in err ? /** @type {any} */ (err).message : err) || '');
   return /quota/i.test(msg);
 }
+
+/**
+ * session への書き込みに失敗したあとの「最後に書いた記録」(2026-12-05)。
+ *   容量が足りないときは、同じ配信で件数が減るまで書かない印を残す(何度書いても断られ、全件の複製だけが走る)。
+ *   それ以外の失敗は null=次の機会に書き直す。
+ * @param {unknown} err
+ * @param {unknown} lv
+ * @param {number} len
+ * @param {number} nowMs
+ * @returns {{ lv: string, len: number, at: number, quotaFull: true }|null}
+ */
+export function sessionPersistFailureMemo(err, lv, len, nowMs) {
+  if (!isSessionQuotaError(err)) return null;
+  return { lv: String(lv || '').trim().toLowerCase(), len, at: nowMs, quotaFull: true };
+}

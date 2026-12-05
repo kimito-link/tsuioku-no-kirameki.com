@@ -151,3 +151,12 @@ describe('容量が足りずに断られたら、同じ配信では書き直さ�
     expect(isSessionQuotaError(null)).toBe(false);
   });
 });
+
+import { sessionPersistFailureMemo } from './sessionCommentCache.js';
+describe('sessionPersistFailureMemo', () => {
+  it('容量超えだけ印を残し、それ以外は null', () => {
+    expect(sessionPersistFailureMemo(new Error('Session storage quota bytes exceeded.'), 'LV1', 40000, 5))
+      .toEqual({ lv: 'lv1', len: 40000, at: 5, quotaFull: true });
+    expect(sessionPersistFailureMemo(new Error('other'), 'lv1', 1, 5)).toBeNull();
+  });
+});
