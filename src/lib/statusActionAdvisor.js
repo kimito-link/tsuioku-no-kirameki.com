@@ -26,9 +26,25 @@ function num(v) {
   return Number.isFinite(n) ? n : null;
 }
 
+/** 他サービスのタブの名前(重複なし・最大3つ) @param {Array<{ service?: string }>} tabs */
+export function otherServiceNames(tabs) {
+  const names = [];
+  for (const t of tabs) {
+    const n = OTHER_SERVICE_LABEL[String(t?.service || '')] || '';
+    if (n && !names.includes(n)) names.push(n);
+    if (names.length >= 3) break;
+  }
+  return names.length ? names.join('・') : 'ほかのサービス';
+}
+
+const OTHER_SERVICE_LABEL = Object.freeze({
+  youtube: 'YouTube', twitch: 'Twitch', kick: 'Kick', whowatch: 'ふわっち', showroom: 'SHOWROOM',
+  mixch: 'ミクチャ', twitcasting: 'ツイキャス', tiktok: 'TikTok', abema: 'ABEMA',
+});
+
 /**
  * 既知パターン辞書から、現在の診断に該当する解決カードを重大度順に返す。
- * @param {{ livesData?: any[], fastDiag?: any, popupDiag?: any, reportPreview?: any, trendFindings?: any[] }} data
+ * @param {{ livesData?: any[], fastDiag?: any, popupDiag?: any, reportPreview?: any, trendFindings?: any[], otherServiceTabs?: Array<{ service?: string }> }} data
  * @returns {ActionCard[]}
  */
 export function buildStatusActions(data) {
@@ -83,13 +99,25 @@ export function buildStatusActions(data) {
   }
 
   // --- 視聴中の配信なし(最優先で分かりやすい) ---
-  if (!livesData.length) {
+  //   2026-12-05: この画面の配信ごとの数字はニコ生の分だけ。ほかのサービス(TikTok など)のページを開いているときに
+  //   「ニコ生 watch が開かれていない」と警告すると、記録できているのに壊れているように見えた(PC 実測)。
+  const otherTabs = Array.isArray(data?.otherServiceTabs) ? data.otherServiceTabs : [];
+  if (!livesData.length && otherTabs.length) {
+    add({
+      id: 'no-live-other-service',
+      severity: 'info',
+      symptom: `${otherServiceNames(otherTabs)}の配信を開いています`,
+      cause: 'この画面の配信ごとの数字はニコ生の分だけです(ほかのサービスの記録には影響しません)',
+      action: 'その配信の数字や記録は、配信ページの横の欄で見られます',
+      fixableHere: 'no'
+    });
+  } else if (!livesData.length) {
     add({
       id: 'no-live',
       severity: 'warn',
       symptom: '視聴中の配信が見つかりません',
-      cause: 'ニコ生 watch ページが開かれていない',
-      action: 'ニコ生の watch ページを開いてから、この画面に戻ってください',
+      cause: '記録する配信のページが開かれていない',
+      action: '配信のページを開いてから、この画面に戻ってください',
       fixableHere: 'yes'
     });
   }
