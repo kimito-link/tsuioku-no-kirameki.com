@@ -162,6 +162,18 @@ describe('コメント', () => {
     const mixed = new Uint8Array([...common(1762640001234), ...fb(2, user(5, 'a', 'aa')), ...fb(3, 'わこつ'), ...stamp('7300000000000000001')]);
     expect(parseTtChat(mixed, { msgId: '10', nowMs: 1762640005000 })?.text).toBe('わこつ [スタンプ]');
   });
+  // 2026-12-05 PC 実ページ: サブスクのスタンプは本文に [sagemoney] の記号で来て、吹き出しにそのまま出ていた
+  it('本文の中のスタンプの記号は [スタンプ] にし、field 13 の数と二重にしない', () => {
+    const three = new Uint8Array([...common(1762640001234), ...fb(2, user(5, 'a', 'aa')), ...fb(3, '[sagemoney][sagemoney][sagemoney]'),
+      ...stamp('7300000000000000001'), ...stamp('7300000000000000001'), ...stamp('7300000000000000001')]);
+    expect(parseTtChat(three, { msgId: '12', nowMs: 1762640005000 })?.text).toBe('[スタンプ][スタンプ][スタンプ]');
+    // field 13 が来なくても、TikTok の絵文字の記号([smile])は記号のまま出さない
+    const emoji = new Uint8Array([...common(1762640001234), ...fb(2, user(5, 'a', 'aa')), ...fb(3, 'かわいい[smile]')]);
+    expect(parseTtChat(emoji, { msgId: '13', nowMs: 1762640005000 })?.text).toBe('かわいい[スタンプ]');
+    // 日本語の [ ] や数字だけは記号ではない
+    const plain = new Uint8Array([...common(1762640001234), ...fb(2, user(5, 'a', 'aa')), ...fb(3, '[速報] 1位 [2]')]);
+    expect(parseTtChat(plain, { msgId: '14', nowMs: 1762640005000 })?.text).toBe('[速報] 1位 [2]');
+  });
   it('ID も TikTok の絵もない field 13 はスタンプと数えない', () => {
     const bad = new Uint8Array([...fb(2, user(5, 'a', 'aa')), ...fb(13, fb(2, [...fb(1, 'abc'), ...fb(2, fb(1, 'https://example.com/x.png'))]))]);
     expect(parseTtChat(bad, { msgId: '11', nowMs: 1762640005000 })).toBe(null);
