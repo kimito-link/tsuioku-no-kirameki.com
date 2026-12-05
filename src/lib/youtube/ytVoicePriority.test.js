@@ -10,6 +10,15 @@ describe('ytVoicePriority(混んだら大事なものだけ読む)', () => {
     expect(ytIsImportantVoiceRow({ kind: 'text', badges: ['member'] }, false)).toBe(false);
     expect(ytIsImportantVoiceRow({ kind: 'text' }, false)).toBe(false);
   });
+
+  it('2026-12-05: Twitch・Kick の配信者の印(broadcaster)と、値段の分からない名前つきギフトも大事', () => {
+    expect(ytIsImportantVoiceRow({ kind: 'text', badges: ['broadcaster'] }, false)).toBe(true);
+    expect(ytIsImportantVoiceRow({ kind: 'text', channelId: 'sr:123', giftName: '星' }, false)).toBe(true);
+    expect(ytIsImportantVoiceRow({ kind: 'text', channelId: 'mx:9', giftName: 'ハート' }, false)).toBe(true);
+    expect(ytIsImportantVoiceRow({ kind: 'text', channelId: 'tt:abc', giftName: 'Rose' }, false)).toBe(true);
+    // ギフト名の無いふつうのコメントは今までどおり大事ではない
+    expect(ytIsImportantVoiceRow({ kind: 'text', channelId: 'sr:123' }, false)).toBe(false);
+  });
   it('その配信で初めてのコメントは大事・2回目からはふつう', () => {
     const rows = [{ ch: 'A' }, { ch: 'B' }, { ch: 'A' }, { ch: 'A', kind: 'superchat' }, { ch: '' }];
     expect(ytMarkImportantVoiceRows(rows, (r) => r.ch)).toEqual([true, true, false, true, false]);

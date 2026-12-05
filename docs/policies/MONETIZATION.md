@@ -41,7 +41,7 @@
 | お試し | **14 日**。数え始めは「初めてマーケ HTML を開いた日」 | `src/lib/supporterLicense.js` `TRIAL_MS` |
 | 台数 | **1 コード 1 台**(PC を移すときはサポーターのページの「この PC に移す」・30 日に 1 回) | `supporterLicense.js`・`src/server/billingApi.js` |
 | 期限切れ | 期限後 **7 日は使える**(猶予) | `supporterLicense.js` `GRACE_MS` |
-| 確かめられないとき | **開ける側に倒す**(払った人を締め出さない) | `decideFeatureAccess()` の `unverifiable` |
+| 確かめられないとき | **開ける側に倒す**(払った人を締め出さない)。コードを入れたのにサーバーに届かないときも、届かなくなってから **7 日** は開ける(届いて答えが返ったら数え直し・2026-12-05 りんく) | `decideFeatureAccess()` の `unverifiable`・`checkMarketingAccess()` の `KEY_SUPPORTER_OFFLINE_SINCE` |
 | 関所のスイッチ | `SUPPORTER_GATE_ENFORCED = true`(v0.1.1897〜閉めている) | `supporterLicense.js` |
 | 返金 | 支払い後の返金なし。解約しても期間の終わりまで使える | `tokushoho.html` |
 | 紹介のギフトパス | **実在する紹介者の**紹介コード付きの**月額**の申し込みだけ、**最初の1か月が無料**（Stripe のクーポン・1回だけ）。★紹介コードは形だけでなく、partnership の台帳（`POST /api/referrals/commission-events/check`）に実在する紹介者のコードか確かめる。いない・自社コード・確かめられないときは割引なし（申し込みは通す・2026-12-05）。年額は対象外。★**1人1回**（2026-12-05 りんく「100年後安心できる設計で CVR・LTV・CPA 最大化」）: 支払いの後、カードの指紋とメール（どちらもハッシュだけ・TTL なし）で前に使ったかを見て、2回目なら台帳の `giftHold` でサポーターを**最初の有料の支払いから**有効にする（追加の請求はしない・解約すれば0円。申し込みの前に本人確認を足さない＝1回目の人の手間は増やさない）。クーポン ID は環境変数 `STRIPE_REFERRAL_FIRST_MONTH_COUPON`（未設定なら付かない）。★Stripe でそのクーポンが「使える・1回だけ・100%引き」と確かめられたときだけ付け、申し込みページの「初月無料」もそのときだけ出す（`action=offer`・確かめられなければ割引なしの申し込みに戻り、無料とは言わない） | `src/server/billingApi.js` `giftFor()`・`checkGiftUse()`・`verifiedReferralGiftCoupon()`・`src/server/partnershipCommission.js` `isRealReferrerCode()`・`app/supporter.js` |
