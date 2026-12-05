@@ -69,6 +69,7 @@
   - `twitch-live-venue-initial.md`
   - `vod-scroll-hype-rank.md`
   - `voice-listen-per-person.md`
+  - `ww-follower-ranking.md`
   - `yt-video-marketing-head.md`
 - 📁 **_docs/** (5)
   - `CONCEPT-aibou-3nin-2026-09-04.md`
@@ -3595,6 +3596,7 @@
     - `pruneStaleEventDomLvs.js` — v0.1.203 Patch 4: 古い event-dom snapshot 残骸を cleanup 対象として識別する純関数。
     - `pruneStaleEventDomLvs.test.js`
     - `qualityGates.test.js`
+    - `rankCardCssParity.test.js`
     - `rankOrderMeter.js` — 応援ランキング(上位10人)の【並びが変わった回数】を数える計器(2026-10-20)。
     - `rankOrderMeter.test.js`
     - `rankOrderMeter.wiring.test.js`

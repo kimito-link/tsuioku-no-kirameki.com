@@ -72,11 +72,12 @@ describe('platformSectionPlan', () => {
       expect(p.hide).toEqual(expect.arrayContaining(['programPoints', 'eventRank', 'giftRankingFetch']));
     }
     // 広告ランキングの欄は、2つめの公式ランキング(ギフトサブの順位)があるサービスだけ使う(platformSubBoard.js)
-    for (const id of ['youtube', 'abema', 'mixch', 'whowatch']) {
+    for (const id of ['youtube', 'abema', 'mixch']) {
       expect(platformSectionPlan(id).hide).toContain('adRanking');
       expect(platformSectionPlan(id).subBoard).toBe(false);
     }
-    for (const id of ['twitch', 'kick', 'showroom']) {
+    // ふわっちは今日のフォロワーランキング(配信者が公開しているときだけ届く)
+    for (const id of ['twitch', 'kick', 'showroom', 'whowatch']) {
       expect(platformSectionPlan(id).hide).not.toContain('adRanking');
       expect(platformSectionPlan(id).subBoard).toBe(true);
       expect(platformSectionPlan(id).sections.adRanking).toEqual({ show: true });
@@ -361,7 +362,7 @@ describe('bootPlatformId', () => {
     expect(bootPlatformId('', 'tiktok')).toBe('tiktok');
     expect(bootPlatformId('', 'abema')).toBe('abema');
     expect(bootPlatformId('', '')).toBe('');
-    expect(bootSubBoardIds()).toEqual(['twitch', 'kick', 'showroom']);
+    expect(bootSubBoardIds()).toEqual(['twitch', 'kick', 'showroom', 'whowatch']);
   });
 });
 
@@ -373,6 +374,8 @@ describe('他サービスの欄の見出し', () => {
     expect(platformSectionPlan('tiktok', { officialBoard: true }).sections.contributionRanking.label).toBe('視聴者ランキング');
     expect(platformSectionPlan('twitcasting', { officialBoard: true }).sections.contributionRanking.label).toBe('サポーターランキング');
     expect(platformSectionPlan('whowatch').sections.giftHistory.label).toBe('アイテム');
+    expect(platformSectionPlan('whowatch').sections.contributionRanking.label).toBe('アイテムの合計順');
+    expect(platformSectionPlan('whowatch', { officialBoard: true }).sections.contributionRanking.label).toBe('今月のフォロワーランキング');
     expect(platformSectionPlan('niconico').sections).toEqual({});
   });
 

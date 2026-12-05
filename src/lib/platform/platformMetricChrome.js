@@ -116,7 +116,7 @@ function setLaneLabel(root, lane, text) {
     return;
   }
   if (el.dataset && el.dataset.nlOrigLabel == null) el.dataset.nlOrigLabel = textNode ? String(textNode.nodeValue || '') : '';
-  if (el.dataset) el.dataset.nlSetLabel = text;
+  if (el.dataset && el.dataset.nlSetLabel !== text) el.dataset.nlSetLabel = text;
   if (!textNode) {
     p.insertBefore(p.ownerDocument.createTextNode(text), p.firstChild);
     return;
@@ -135,7 +135,7 @@ function setLaneSub(root, lane, text) {
     return;
   }
   if (el.dataset && el.dataset.nlOrigSub == null) el.dataset.nlOrigSub = String(p.textContent || '');
-  if (el.dataset) el.dataset.nlSetSub = text;
+  if (el.dataset && el.dataset.nlSetSub !== text) el.dataset.nlSetSub = text;
   if (p.textContent !== text) p.textContent = text;
 }
 
