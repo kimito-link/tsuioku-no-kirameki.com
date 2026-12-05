@@ -3428,10 +3428,10 @@ export function mountVenueBarButton(options = {}) {
       voicePlayer.enable();
     }
   });
-  // 会場モードは開いたら「いきなり読み上げ上がる」のがユーザー期待(comeview の ?voice=1 相当)。
-  //   保存状態に関わらず自動 ON。OBS 透過モードは VoicePlayer 内で isObsMode により enable を
-  //   スキップするので forceOn を渡しても安全(無音オーバーレイのまま)。
-  void voicePlayer.initialize({ forceOn: true });
+  // 2026-12-05: ページを開いただけでは読み上げを ON にしない(保存してある ON/OFF を戻すだけ)。以前は会場ボタンを付けた時点で
+  //   forceOn が ON を保存し、会場を開かない人も「読み上げON」になっていた(初めての人が驚く)。会場を開いたら ON にするのは
+  //   setOpen(true) の側(comeview の ?voice=1 相当・保存状態に関わらず)。OBS 透過は enable が isObsMode でスキップする。
+  void voicePlayer.initialize();
   let aggregateTimer = 0;
   let aggregateInFlight = false;
   /** 走っている集計の終わり(配信を移った直後の取り直しが、前の配信の集計に弾かれないよう待つ) */
@@ -7394,7 +7394,7 @@ export function mountVenueBarButton(options = {}) {
     // キャラライブは会場と同じ寿命。閉じている間は描画も止める(CPU を食わせない)。
     try { charaLive.setVisible(open); } catch { /* キャラの失敗で会場を止めない */ }
     if (open) {
-      try { noteVenueOpened(_openLatency, Date.now()); } catch { /* 計器失敗は会場を止めない */ }
+      try { noteVenueOpened(_openLatency, Date.now()); if (!voicePlayer.readingWanted) void voicePlayer.enable(); } catch { /* 計器失敗は会場を止めない */ } // 会場を開いたら読み上げ ON(開いた時だけ)
       addEscapeListener();
       addBubbleReflowListener();
       // 3キャラ常駐: 集計を待たず先に描く=開いた瞬間から必ず誰かが居る(無人に見せない)。
