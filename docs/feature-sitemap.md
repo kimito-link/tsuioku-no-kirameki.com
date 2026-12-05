@@ -1331,7 +1331,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 428</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 429</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1423,6 +1423,7 @@
 - `scripts/lp-optimize-images.mjs` — LP(tsuioku-no-kirameki/index.html)用に、拡張の元画像(1500x1500 の PNG・1枚 400〜520KB)を、
 - `scripts/measure-comment-flood.mjs` — コメントが続くときに、画面のメインスレッドがどれだけ止まるかを測る。
 - `scripts/measure-flash-frames.mjs` — 「一瞬の黒」を【画面に出たピクセル】で測る。
+- `scripts/measure-panel-rewrites.mjs` — 横の欄(yt-sidepanel.html)で、配信のコメントが流れている間の DOM の書き換えを数える計器(0.1.2375)。
 - `scripts/measure-phone-direct.mjs` — 「iPhone アプリが自分でニコ生のコメントを取る」(拡張なし 第3段)の前に測る。
 - `scripts/measure-video-coverage.mjs` — 「動画ページの網羅」計器(v0.1.2308)。
 - `scripts/meeting-roles.mjs` — meeting.mjs の役割注入版。

@@ -466,7 +466,7 @@ export function upgradeAnonymousAvatarImage(img, userKey, sizePx = 64) {
   // ★合成は画面の近くに来てから・同時3つまで(上の説明)。最終的な画像は従来と同じ。
   const upgrade = { immediate, promise: composeWhenNear(img, key, immediate) };
 
-  img.dataset.nlAnonymousAvatarKey = key;
+  if (img.dataset.nlAnonymousAvatarKey !== key) img.dataset.nlAnonymousAvatarKey = key;
   if (!img.getAttribute('src')) img.src = upgrade.immediate;
   const expectedSrc = img.getAttribute('src') || upgrade.immediate;
   void upgrade.promise.then((dataUrl) => {

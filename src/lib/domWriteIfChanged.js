@@ -94,8 +94,44 @@ export function noteHtmlWrittenElsewhere(el) {
  */
 export function setTextIfChanged(el, text) {
   if (!el) return false;
-  if (el.textContent === text) return false;
-  el.textContent = text;
+  // textContent と同じく null/undefined は空・数は文字にしてから比べる(数を渡すと毎回書いていた・0.1.2375)
+  const t = text == null ? '' : String(text);
+  // ★中身が「文字1つだけ」(または空)のときだけ同じとみなす。<b>12</b> のように形が違えば従来どおり書く
+  //   (textContent だけで比べると、別の経路が入れた子要素が残ってしまう)。
+  const kids = el.childNodes;
+  if (t === '' ? kids.length === 0 : (kids.length === 1 && kids[0].nodeType === 3 && /** @type {Text} */ (kids[0]).data === t)) return false;
+  el.textContent = t;
+  return true;
+}
+
+/** @type {WeakMap<Node, string>} */
+const lastSourceText = new WeakMap();
+
+/**
+ * 文字を「こちらが渡した元の文」が前回と同じなら書かない(0.1.2375・setAttrFromSourceIfChanged の文字版)。
+ * ★ニコ生以外の横の欄では、書いた後に言い換え(各サービスの言葉へ直す)が文字を変える。今の文と比べると
+ *   言い換えのたびに元の文を書き戻し→また言い換え…が描き直しのたびに起きる。元の文で比べれば言い換え後の文は残る。
+ *   中身が空になっていたら(ほかの経路が消した)書き直す。
+ * @param {Node|null|undefined} el @param {string} text @returns {boolean} 書いたら true
+ */
+export function setTextFromSourceIfChanged(el, text) {
+  if (!el) return false;
+  const t = text == null ? '' : String(text);
+  if (lastSourceText.get(el) === t && (t === '' || el.childNodes.length > 0)) return false;
+  lastSourceText.set(el, t);
+  return setTextIfChanged(el, t);
+}
+
+/**
+ * 要素のプロパティ(disabled・checked など、書くと属性も書き直すもの)を、同じなら書かない(0.1.2375)。
+ * ★disabled = true を毎回入れると、値が同じでも属性の変更記録が出る(横の欄で1秒に2〜3回×数十か所)。
+ * @param {Element|null|undefined} el @param {string} prop @param {unknown} value @returns {boolean} 書いたら true
+ */
+export function setPropIfChanged(el, prop, value) {
+  if (!el) return false;
+  const anyEl = /** @type {any} */ (el);
+  if (anyEl[prop] === value) return false;
+  anyEl[prop] = value;
   return true;
 }
 
