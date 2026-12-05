@@ -66,11 +66,27 @@ export function lightVoiceToneFor(userKey, voiceCount) {
 
 /**
  * 今このコメントを軽い声で読むか。
- * @param {{ overloaded: boolean, available: boolean, setting?: string }} s
+ * @param {{ overloaded: boolean, available: boolean, setting?: string, engineMissing?: boolean }} s
+ *   engineMissing: VOICEVOX が見つからない(2026-12-05)。
  *   setting: 'off' なら使わない(VOICEVOX だけで読みたい人向け)。既定は自動。
  */
 export function shouldUseLightVoice(s) {
-  return !!s && s.setting !== 'off' && s.available === true && s.overloaded === true;
+  return !!s && s.setting !== 'off' && s.available === true && (s.overloaded === true || s.engineMissing === true);
+}
+
+/**
+ * 2026-12-05: VOICEVOX が見つからない(起動していない・入っていない)とき、PC の声で読み始めるか。
+ *
+ * ■ なぜ要るか: 初めて入れた人の多くは VOICEVOX を持っていない。読み上げを ON にしても無音のままだと
+ *   「壊れている」と思われて離れてしまう(りんく「100年後安心できる設計で CVR・LTV・CPA 最大化」)。
+ * ■ 戻り道: 見つからない間も既存の再接続(voicePlayer の VOICE_ENGINE_RETRY_MS ごと)は続け、
+ *   VOICEVOX がつながったらその場で VOICEVOX の声に戻る。新しいタイマーは足さない。
+ * ■ 使わないとき: PC の声を切っている(設定 off)・PC に日本語の声が無いときは今までどおり「つながっていません」を出す。
+ * @param {{ available: boolean, setting?: string }} s
+ * @returns {boolean}
+ */
+export function shouldFallbackToLightWhenEngineMissing(s) {
+  return !!s && s.setting !== 'off' && s.available === true;
 }
 
 /**
@@ -93,9 +109,9 @@ export function shouldProbeVoicevox(s) {
  *   - retryVoiceEngineAfterLongOverload: 混雑のまま2分経ったら一度 VOICEVOX に戻して試す。
  * ■ ふつうのノート PC: 混雑の判定は「時間切れ(15〜20秒)が2回続いた」ときだけなので、ふだんは止まらない。
  * ■ PC の声を切っている(設定 off)・使えない(声が無い・3回失敗)ときは止めない=今までどおり VOICEVOX だけで読む。
- * @param {{ overloaded: boolean, lightActive: boolean }} s lightActive = shouldUseLightVoice の結果
+ * @param {{ overloaded: boolean, lightActive: boolean, engineMissing?: boolean }} s lightActive = shouldUseLightVoice の結果
  * @returns {boolean}
  */
 export function shouldPauseVoicevoxFeed(s) {
-  return !!s && s.overloaded === true && s.lightActive === true;
+  return !!s && (s.overloaded === true || s.engineMissing === true) && s.lightActive === true;
 }

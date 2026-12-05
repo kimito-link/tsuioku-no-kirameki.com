@@ -42,6 +42,7 @@
  * @module estimatedViewerSpend
  */
 
+import { NON_FIAT_CURRENCY_CODES } from './platform/nativeCurrencyUnits.js';
 export const ESTIMATED_VIEWER_SPEND_LABEL = '推定（視聴者の購入額）';
 export const ESTIMATED_VIEWER_CONSUMPTION_LABEL = '推定（視聴者の消費）';
 export const ESTIMATED_TICKET_BASIS_LABEL = 'チケット基準の推定';
@@ -192,7 +193,8 @@ export const ESTIMATED_VIEWER_SPEND_RATES = Object.freeze({
  * YouTube のスパチャ・ステッカー以外は法定通貨換算の対象外。
  * （Bits / Kicks / ふわっち / SHOWROOM / ミクチャ / TikTok / ツイキャスお団子スコアを明示除外）
  */
-const NON_FIAT_UNITS = new Set(['BITS', 'KICKS', 'WWITEM', 'SRPT', 'MXCOIN', 'TTCOIN', 'TCSCORE']);
+// 円ではない単位の正本は platform/nativeCurrencyUnits.js(ふわっちの点 WWPT 等・新しい単位はそこにだけ足す)
+const NON_FIAT_UNITS = new Set(NON_FIAT_CURRENCY_CODES);
 
 /**
  * 1 通貨単位あたりの円レート（ECB 2026-11-20 基準）を返す。未掲載通貨は null。

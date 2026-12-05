@@ -25,12 +25,12 @@ import { observeVoicePlayback } from './voicePlaybackQuality.js';
 import {
   LIGHT_VOICE_MAX_CHARS,
   LIGHT_VOICE_PROBE_TEXT,
-  lightVoiceToneFor,
   shouldProbeVoicevox,
   shouldUseLightVoice,
-  shouldPauseVoicevoxFeed
+  shouldPauseVoicevoxFeed,
+  shouldFallbackToLightWhenEngineMissing
 } from './voiceLightFallback.js';
-import { createLightSpeaker } from './voiceLightSpeaker.js';
+import { createLightSpeaker, speakLightVoiceLine } from './voiceLightSpeaker.js';
 import { createVoiceClipCache, voiceClipKey } from './voiceClipCache.js';
 import {
   findVoiceChorusHost,
@@ -198,6 +198,13 @@ export class VoicePlayer {
      *   この間は「配信ページを1回クリックして」と画面に出し、クリックされたら数え直して再び試す。
      */
     this._lightBlocked = false;
+    /**
+     * 2026-12-05: VOICEVOX が見つからないので PC の声だけで読んでいる(shouldFallbackToLightWhenEngineMissing)。
+     *   この間も enabled=true(コメントを受け取る)。再接続(_scheduleEngineRetry)は続け、つながったら false に戻す。
+     */
+    this._engineMissing = false;
+    /** @type {(() => void) | null} 今の PC の声を止める手段(speakLightVoiceLine から受け取る)。 */
+    this._lightStop = null;
     this._activationListening = false;
     /** クリックを待つ相手(既定はこのページ・試験では差し替える)。 */
     this._activationTarget = deps.activationTarget || globalThis;
@@ -696,6 +703,7 @@ export class VoicePlayer {
     this._intentSerial += 1;
     this.readingWanted = false;
     this.enabled = false;
+    this._setEngineMissing(false);
     this.toggleBusy = false;
     if (this._engineRetryTimer) {
       clearTimeout(this._engineRetryTimer);
@@ -719,7 +727,7 @@ export class VoicePlayer {
     if (this._engineRetryTimer || !(this.engineRetryMs > 0)) return;
     this._engineRetryTimer = setTimeout(() => {
       this._engineRetryTimer = 0;
-      if (serial !== this._intentSerial || !this.readingWanted || this.enabled) return;
+      if (serial !== this._intentSerial || !this.readingWanted || (this.enabled && !this._engineMissing)) return;
       void this._connect(serial);
     }, this.engineRetryMs);
     try { this._engineRetryTimer.unref?.(); } catch { /* ブラウザの timer には unref が無い */ }
@@ -819,6 +827,7 @@ export class VoicePlayer {
     this._pageGeneration += 1;
     if (!next) {
       this.enabled = false;
+      this._setEngineMissing(false);
       this.toggleBusy = false;
       if (this._engineRetryTimer) {
         clearTimeout(this._engineRetryTimer);
@@ -839,14 +848,18 @@ export class VoicePlayer {
    */
   async _connect(serial) {
     if (serial !== this._intentSerial || !this.readingWanted || !this.pageAllowed) return;
-    if (this.enabled) return;
+    if (this.enabled && !this._engineMissing) return;
     if (this._connectInFlight) {
       await new Promise((resolve) => { this._connectWaiters.push(resolve); });
-      if (serial !== this._intentSerial || !this.readingWanted || this.enabled) return;
+      if (serial !== this._intentSerial || !this.readingWanted || (this.enabled && !this._engineMissing)) return;
     }
+    // 2026-12-05: PC の声で読んでいる間の再接続は静かに確かめる(ボタンの「準備中」や起動待ちの演出を何度も出さない)。
+    const quiet = this._engineMissing && this.enabled;
     this._connectInFlight = true;
-    this.toggleBusy = true;
-    this._emitToggle();
+    if (!quiet) {
+      this.toggleBusy = true;
+      this._emitToggle();
+    }
     const pageGeneration = this._pageGeneration;
     const aborted = () => serial !== this._intentSerial || !this.readingWanted
       || pageGeneration !== this._pageGeneration || !this.pageAllowed;
@@ -854,7 +867,7 @@ export class VoicePlayer {
       // ★v0.1.1327: 非同期処理に入る【前】に解錠する。ここが唯一「クリックの延長」に居られる瞬間。
       await this.primeAudioUnlock();
       if (aborted()) return;
-      this.onLoadingState('checking');
+      if (!quiet) this.onLoadingState('checking');
       const probeAlive = async () => {
         try {
           const result = await this.probeVoicevoxAlive();
@@ -862,7 +875,7 @@ export class VoicePlayer {
         } catch { return { ok: false, reason: 'network' }; }
       };
       let probe = await probeAlive();
-      if (!probe.ok && !aborted()) {
+      if (!probe.ok && !aborted() && !quiet) {
         this.onLoadingState('connecting');
         for (const waitMs of VOICE_ALIVE_RETRY_BACKOFF_MS) {
           if (aborted()) return;
@@ -875,9 +888,28 @@ export class VoicePlayer {
       if (aborted()) return;
       if (!probe.ok) {
         this.diag.lastEnableFailReason = String(probe.reason || 'unknown');
+        if (quiet) {
+          // PC の声で読み続けたまま、また少ししてから確かめる。
+          this._scheduleEngineRetry(serial);
+          return;
+        }
         this.diag.enableFailTotal = (Number(this.diag.enableFailTotal) || 0) + 1;
         this._emitDiag();
-        // ボタンは ON のまま。OFF は保存しない。つながるまで声は出さない。
+        // ボタンは ON のまま。OFF は保存しない。
+        // 2026-12-05: PC の声が使えるなら、VOICEVOX が来るまで PC の声で読む(無音にしない)。
+        if (shouldFallbackToLightWhenEngineMissing({ available: this._lightAvailable(), setting: this.lightVoiceSetting })) {
+          this._setEngineMissing(true);
+          this.diag.engineMissingLightTotal = (Number(this.diag.engineMissingLightTotal) || 0) + 1;
+          this.generation += 1;
+          this.enabled = true;
+          this._emitDiag();
+          this.onLoadingState('idle');
+          this._updateLagNotice();
+          this._emitToggle();
+          this._scheduleEngineRetry(serial);
+          return;
+        }
+        // PC の声も使えない: つながるまで声は出さない(今までどおり起動案内)。
         this.enabled = false;
         this.onLoadingState('notfound', probe.reason);
         this._scheduleEngineRetry(serial);
@@ -916,6 +948,10 @@ export class VoicePlayer {
       if (aborted()) return;
       this.styleIds = prepared.styleIds;
       this.diag.voiceNarrowed = prepared.narrowed;
+      // 2026-12-05: PC の声で読んでいた間に VOICEVOX がつながった=ここから VOICEVOX の声に戻る(待ちのコメントはそのまま)。
+      const wasMissing = this._engineMissing;
+      this._setEngineMissing(false);
+      if (wasMissing) this.diag.engineMissingRecoverTotal = (Number(this.diag.engineMissingRecoverTotal) || 0) + 1;
       this.generation += 1;
       this.enabled = true;
       this.diag.lastEnableFailReason = '';
@@ -926,7 +962,7 @@ export class VoicePlayer {
     } finally {
       this._connectInFlight = false;
       const same = serial === this._intentSerial;
-      if (same) {
+      if (same && !quiet) {
         this.toggleBusy = false;
         this._emitToggle();
       }
@@ -935,6 +971,21 @@ export class VoicePlayer {
       for (const wake of waiters) {
         try { wake(); } catch { /* no-op */ }
       }
+    }
+  }
+
+  /**
+   * 2026-12-05: 「VOICEVOX が見つからないので PC の声で読んでいる」の印を変える(計器も一緒に)。
+   * @param {boolean} on
+   */
+  _setEngineMissing(on) {
+    const next = on === true;
+    if (this._engineMissing === next) return;
+    this._engineMissing = next;
+    this.diag.engineMissingLight = next;
+    if (!next) {
+      this.diag.lightVoiceActive = false;
+      this._updateLagNotice();
     }
   }
 
@@ -1453,7 +1504,11 @@ export class VoicePlayer {
     }
     // v0.1.2213: VOICEVOX が混雑中で PC の声が代わりに読める間は実コメントを VOICEVOX に頼まない(理由と戻り道は
     //   voiceLightFallback.shouldPauseVoicevoxFeed)。短い「てすと」で速さだけ確かめる。頼み済みの件・覚えた声はそのまま使う。
-    if (shouldPauseVoicevoxFeed({ overloaded: this._overload.overloaded, lightActive: this._useLightVoice() })) {
+    const lightActive = this._useLightVoice();
+    // 2026-12-05: VOICEVOX が見つからない間は合成を一切頼まない(居ない相手に頼んでも時間切れを待つだけ)。
+    //   戻れるかは「てすと」ではなく再接続(_scheduleEngineRetry)が確かめる。
+    if (this._engineMissing) return;
+    if (shouldPauseVoicevoxFeed({ overloaded: this._overload.overloaded, lightActive })) {
       this.diag.voicevoxFeedPausedTotal = (Number(this.diag.voicevoxFeedPausedTotal) || 0) + 1;
       this._maybeProbeVoicevox();
       return;
@@ -1554,8 +1609,9 @@ export class VoicePlayer {
     } catch { /* 計器・切り替えの失敗は読み上げを止めない */ }
     let available = false;
     try { available = !!this.lightSpeaker && this._lightFailStreak < 3 && this.lightSpeaker.available(); } catch { available = false; }
-    const on = shouldUseLightVoice({ overloaded: this._overload.overloaded, available, setting: this.lightVoiceSetting });
-    this.diag.lightVoiceActive = on;
+    const on = shouldUseLightVoice({ overloaded: this._overload.overloaded, available, setting: this.lightVoiceSetting, engineMissing: this._engineMissing });
+    // 2026-12-05: VOICEVOX が居ないだけの PC の声は「混雑」ではない(会場の動きを軽くする判定 venueCrowdFramePolicy に混ぜない)。
+    this.diag.lightVoiceActive = on && !this._engineMissing;
     return on;
   }
 
@@ -1592,31 +1648,21 @@ export class VoicePlayer {
     const speaker = this.lightSpeaker;
     let started = false;
     if (text && speaker) {
-      const tone = lightVoiceToneFor(String(item.userKey || ''), speaker.voices().length);
-      let active = true;
-      let release = /** @type {(value: boolean) => void} */ (() => {});
-      const cancelled = new Promise((resolve) => { release = resolve; });
-      const stopLight = () => {
-        active = false;
-        try { speaker.cancel(); } catch { /* cancel 自体の失敗でも待ちを解放する */ }
-        release(false);
-      };
-      const watchdog = setTimeout(stopLight, 20000);
-      this.stopCurrent = stopLight;
-      try {
-        started = await Promise.race([Promise.resolve(speaker.speak(text, tone, {
-          onStart: () => {
-            if (!active || generation !== this.generation) return;
-            this._noteAudibleNow();
-            if (this._current && this._current.item === item) this._current.audioStarted = true;
-            if (typeof item.onAudioStart === 'function') item.onAudioStart();
-            try { if (typeof item.onAudible === 'function') item.onAudible(); } catch { /* 枠の失敗で再生を止めない */ }
-          }
-        })), cancelled]);
-      } catch { started = false; }
-      active = false;
-      clearTimeout(watchdog);
-      if (this.stopCurrent === stopLight) this.stopCurrent = null;
+      // 2026-12-05: 1行読む口はコメビュと共通(voiceLightSpeaker.speakLightVoiceLine)。
+      started = await speakLightVoiceLine(speaker, text, String(item.userKey || ''), {
+        isLive: () => generation === this.generation,
+        onStart: () => {
+          this._noteAudibleNow();
+          if (this._current && this._current.item === item) this._current.audioStarted = true;
+          if (typeof item.onAudioStart === 'function') item.onAudioStart();
+          try { if (typeof item.onAudible === 'function') item.onAudible(); } catch { /* 枠の失敗で再生を止めない */ }
+        },
+        setStop: (stop) => {
+          if (stop) this.stopCurrent = stop;
+          else if (this.stopCurrent && this._lightStop && this.stopCurrent === this._lightStop) this.stopCurrent = null;
+          this._lightStop = stop;
+        }
+      });
     }
     if (started && typeof item.onAudioEnd === 'function') item.onAudioEnd();
     if (typeof item.onPlayStart === 'function') item.onPlayStart();
@@ -1750,6 +1796,16 @@ export class VoicePlayer {
           readyIndex = this._readyVoiceIndex();
         }
         const forceLight = readyIndex < 0 && canUseLight;
+        if (readyIndex < 0 && !canUseLight && this._engineMissing) {
+          // 2026-12-05: VOICEVOX が無く PC の声も今は鳴らせない(クリック待ち等)。待っても作られないので鳴らさず捨てる。
+          const [gone] = this.queue.splice(0, 1);
+          if (gone) {
+            if (typeof gone.onPlayStart === 'function') gone.onPlayStart();
+            this._notifyDropped(gone);
+            this.diag.engineMissingDropTotal = (Number(this.diag.engineMissingDropTotal) || 0) + 1;
+          }
+          continue;
+        }
         if (readyIndex < 0 && !canUseLight) {
           readyIndex = this.queue.findIndex(q => this.prefetches.has(q));
           if (readyIndex < 0) { await this._waitPipeline(250); continue; }
@@ -1787,7 +1843,7 @@ export class VoicePlayer {
 
         // 2026-11-03: VOICEVOX が追いつかない間は軽い声で読む(すでに合成を頼んだ件はそれを待つ)。
         if (forceLight) {
-          this.diag.lightVoiceActive = true;
+          this.diag.lightVoiceActive = !this._engineMissing;
           await this._playLight(item, generation);
           continue;
         }

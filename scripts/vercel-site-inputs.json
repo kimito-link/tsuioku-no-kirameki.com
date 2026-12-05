@@ -471,6 +471,7 @@
     "src/lib/platform/marketingPlatformChapters.js",
     "src/lib/platform/marketingPlatformPlan.js",
     "src/lib/platform/marketingVideoChapter.js",
+    "src/lib/platform/nativeCurrencyUnits.js",
     "src/lib/platform/platformMetrics.js",
     "src/lib/platform/streamEmotes.js",
     "src/lib/platform/streamPlatform.js",

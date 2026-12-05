@@ -229,10 +229,10 @@ describe('配信の山', () => {
 
   it('ふわっち・Kick・mixch・TikTok・ツイキャスは記録の山だけ', () => {
     const ww = sectionStreamerMomentsHtml([
-      { ytKind: 'superchat', ytCurrency: 'WWITEM', ytAmount: 1, capturedAt: T0 },
-      { ytKind: 'superchat', ytCurrency: 'WWITEM', ytAmount: 4, capturedAt: T0 + 60_000 },
+      { ytKind: 'superchat', ytCurrency: 'WWPT', ytAmount: 25, capturedAt: T0 },
+      { ytKind: 'superchat', ytCurrency: 'WWPT', ytAmount: 500, capturedAt: T0 + 60_000 },
     ], /** @type {NonNullable<ReturnType<typeof marketingViewFor>>} */ (marketingViewFor('whowatch')), [], 0);
-    expect(ww).toContain('アイテム 4（この分の記録）');
+    expect(ww).toContain('アイテムの点 500（この分の記録）');
     const kick = sectionStreamerMomentsHtml([
       { ytKind: 'superchat', ytCurrency: 'KICKS', ytAmount: 20, capturedAt: T0 },
       { ytKind: 'membership_gift', capturedAt: T0 + 60_000 },
