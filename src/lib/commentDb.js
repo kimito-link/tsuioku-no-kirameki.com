@@ -302,6 +302,54 @@ export function readRecentCommentsForLive(db, liveId, n) {
 }
 
 /**
+ * liveId の件数と直近 n 件を【同じ読み取りの中で】返す(件数と行が食い違わない)。
+ *   全件を読まずに「件数は数えるだけ・行は新しい側だけ」にしたいとき用(コメビュの整合など)。
+ *   件数が n 以下なら全件を返す(=readAllCommentsForLive と同じ行)。行は古い→新しいの昇順。
+ * @param {IDBDatabase} db
+ * @param {string} liveId
+ * @param {number} n
+ * @returns {Promise<{ total: number, rows: Array<Record<string, unknown>> }>}
+ */
+export function readRecentCommentsWithCountForLive(db, liveId, n) {
+  const lid = String(liveId || '').trim().toLowerCase();
+  const want = Math.max(0, Math.floor(Number(n) || 0));
+  return new Promise((resolve, reject) => {
+    if (!lid) {
+      resolve({ total: 0, rows: [] });
+      return;
+    }
+    const tx = db.transaction(COMMENT_DB_STORE, 'readonly');
+    const idx = tx.objectStore(COMMENT_DB_STORE).index(COMMENT_DB_INDEX_BY_LIVE);
+    const range = IDBKeyRange.only(lid);
+    let total = 0;
+    /** @type {Array<Record<string, unknown>>} */
+    const out = [];
+    const countReq = idx.count(range);
+    countReq.onsuccess = () => {
+      const c = Number(countReq.result);
+      total = Number.isFinite(c) && c >= 0 ? c : 0;
+    };
+    countReq.onerror = () => reject(countReq.error);
+    if (want > 0) {
+      const curReq = idx.openCursor(range, 'prev');
+      curReq.onsuccess = () => {
+        const cursor = curReq.result;
+        if (!cursor || out.length >= want) return;
+        out.push(/** @type {Record<string, unknown>} */ (cursor.value));
+        cursor.continue();
+      };
+      curReq.onerror = () => reject(curReq.error);
+    }
+    tx.oncomplete = () => {
+      out.reverse();
+      resolve({ total: Math.max(total, out.length), rows: out });
+    };
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  });
+}
+
+/**
  * liveId の全レコードを削除する（再移行のやり直しなど・通常運用では使わない）。
  * @param {IDBDatabase} db
  * @param {string} liveId
