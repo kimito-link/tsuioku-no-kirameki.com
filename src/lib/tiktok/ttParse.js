@@ -529,10 +529,15 @@ export function parseTtMemberViewers(payload) {
   return m.has(3) ? m.num(3) : null;
 }
 
-/** WebcastLikeMessage → 累計いいね数(field 4 total。無ければ null) @param {Uint8Array} payload */
+/**
+ * WebcastLikeMessage → 累計いいね数(無ければ null)。
+ *   2026-12-05 PC 実測: field 2 = 今回押された数(15 や 1)、field 3 = 累計(16025→16040→…・画面の 16.0K と一致)。
+ *   field 4 は届いていなかった(以前は 4 を読んでいて、いいねの数が一度も出ていなかった)。
+ * @param {Uint8Array} payload
+ */
 export function parseTtLikeTotal(payload) {
   const m = new PbMsg(payload);
-  return m.has(4) ? m.num(4) : null;
+  return m.has(3) ? m.num(3) : null;
 }
 
 // ---- 配信キー ----

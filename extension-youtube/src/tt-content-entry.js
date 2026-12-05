@@ -503,7 +503,8 @@ async function check() {
     const roomJson = (await fetchRoomViaMain(url)) || (await tryJson(url));
     // API が 200 でエラー入りの JSON({statusCode, data:null})を返すこともあるので、読めなければページの初期データへ
     const apiInfo = parseTtRoomInfo(roomJson);
-    const info = apiInfo || parseTtRoomInfoFromSigiState(document.getElementById('SIGI_STATE')?.textContent || '', uniqueId);
+    const sigiInfo = parseTtRoomInfoFromSigiState(document.getElementById('SIGI_STATE')?.textContent || '', uniqueId);
+    const info = apiInfo || sigiInfo;
     infoGate.done(uniqueId, !info ? 'fail' : info.isLive ? 'live' : 'idle', Date.now());
     diag.uniqueId = uniqueId;
     if (!info) return saveDiagSoon();
@@ -541,7 +542,10 @@ async function check() {
       early = [];
       for (const e of list) current.onFrame(e.buf, e.roomId);
     }
-    const viewers = latestViewers ?? info.viewers;
+    // 部屋情報 API の視聴者数は実際より小さいことがある(2026-12-05 PC 実測: API 15・ページの初期データ 161・画面 約140)。
+    //   ソケットの数が来るまでは、同じ配信のページ初期データ(SIGI_STATE)と比べて大きい方を出す
+    const sigiViewers = sigiInfo && sigiInfo.roomId === info.roomId ? sigiInfo.viewers : null;
+    const viewers = latestViewers ?? (info.viewers != null && sigiViewers != null ? Math.max(info.viewers, sigiViewers) : info.viewers ?? sigiViewers);
     const roomLikesRaw = Number(/** @type {any} */ (roomJson)?.data?.like_count ?? /** @type {any} */ (roomJson)?.data?.stats?.like_count);
     const roomLikes = Number.isFinite(roomLikesRaw) && roomLikesRaw >= 0 ? Math.floor(roomLikesRaw) : null;
     const likes = latestLikes != null ? (roomLikes != null ? Math.max(latestLikes, roomLikes) : latestLikes) : roomLikes;
