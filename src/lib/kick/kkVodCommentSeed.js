@@ -31,6 +31,12 @@ export const KK_VOD_MAX_ROWS = 20_000;
 export const KK_VOD_MAX_EMPTY_BATCHES = 5;
 /** 準備(録画の情報)の読み損ねのあと、次に試してよいまでの間(タイマーではなく次の合図の時刻で見る) */
 export const KK_VOD_RETRY_GAP_MS = 10_000;
+/**
+ * 最初の回の途中(1 窓は読めた後)で読み損ねたとき、自分から続きを読み直す回数の上限。
+ * 2026-12-05 PC 実測: 2 回目の窓が 1 回失敗しただけで「1 件 読み込み済み/続きを読めませんでした」のまま、
+ * 「もう一度読む」を押すまで止まっていた(ensure が cursorSec>0 で戻るため)。押せば読めるので、間をあけて数回だけ自分で続ける。
+ */
+export const KK_VOD_AUTO_RETRY_MAX = 3;
 
 /** @param {unknown} v */
 function obj(v) {
@@ -168,6 +174,7 @@ export async function kickPageJson(url) {
  *   fetchJson?: (url: string) => Promise<unknown>,
  *   sleep?: (ms: number) => Promise<void>,
  *   now?: () => number,
+ *   later?: (fn: () => void, ms: number) => void,
  *   gapMs?: number,
  *   windowsPerMore?: number,
  *   maxRows?: number,
@@ -181,12 +188,15 @@ export function createKkVodCommentSeed(deps) {
   const fetchJson = deps.fetchJson || kickVodFetchJson;
   const sleep = deps.sleep || ((/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms)));
   const now = typeof deps.now === 'function' ? deps.now : () => Date.now();
+  // 読み損ねのあとの読み直しの合図。ページ側の合図(クリック・横の欄の見回り)が来ないと会場だけ開いている間は止まったままなので、
+  //   読み損ねたときだけ 1 回分の合図を自分で置く(続けて回るタイマーではない・上限 KK_VOD_AUTO_RETRY_MAX 回)。
+  const later = typeof deps.later === 'function' ? deps.later : (/** @type {() => void} */ fn, /** @type {number} */ ms) => { setTimeout(fn, ms); };
   const gapMs = Math.max(KK_VOD_GAP_MS, Number(deps.gapMs) || 0);
   const perMore = Number(deps.windowsPerMore) > 0 ? Math.floor(Number(deps.windowsPerMore)) : KK_VOD_WINDOWS_PER_MORE;
   const maxRows = Number(deps.maxRows) > 0 ? Math.floor(Number(deps.maxRows)) : KK_VOD_MAX_ROWS;
   /**
    * @typedef {{ meta: KkVodMeta | null, metaFailedAt: number, metaInFlight: boolean, chatIdx: number, chatFixed: boolean,
-   *   cursorSec: number, rows: KkVodSeedRow[], ids: Set<string>, inFlight: boolean, exhausted: boolean, moreError: boolean, failedAt: number, emptyBatches: number }} KkSlot
+   *   cursorSec: number, rows: KkVodSeedRow[], ids: Set<string>, inFlight: boolean, exhausted: boolean, moreError: boolean, failedAt: number, emptyBatches: number, autoRetries: number }} KkSlot
    */
   /** @type {Map<string, KkSlot>} */
   const byVideo = new Map();
@@ -196,7 +206,7 @@ export function createKkVodCommentSeed(deps) {
     let st = byVideo.get(id);
     if (!st) {
       byVideo.clear(); // 別の録画へ移ったら前の録画の行は捨てる(読みかけもここで止まる)
-      st = { meta: null, metaFailedAt: 0, metaInFlight: false, chatIdx: 0, chatFixed: false, cursorSec: 0, rows: [], ids: new Set(), inFlight: false, exhausted: false, moreError: false, failedAt: 0, emptyBatches: 0 };
+      st = { meta: null, metaFailedAt: 0, metaInFlight: false, chatIdx: 0, chatFixed: false, cursorSec: 0, rows: [], ids: new Set(), inFlight: false, exhausted: false, moreError: false, failedAt: 0, emptyBatches: 0, autoRetries: 0 };
       byVideo.set(id, st);
     }
     return st;
@@ -280,7 +290,15 @@ export function createKkVodCommentSeed(deps) {
     return added;
   };
 
-  return {
+  /** @type {any} */
+  let api = null;
+  /** 読み損ねたあと、10 秒後に 1 回だけ ensure を呼ぶ(上限まで) @param {string} id @param {KkSlot} st */
+  const retryLater = (id, st) => {
+    if (st.autoRetries >= KK_VOD_AUTO_RETRY_MAX) return;
+    try { later(() => { if (byVideo.get(id) === st) void api?.ensure(id); }, KK_VOD_RETRY_GAP_MS); } catch { /* 合図が置けなければ「もう一度読む」で */ }
+  };
+
+  api = {
     /**
      * 録画の情報を読み、最初の 1 回分(2 分ぶん)を読む。読み終えた・読んでいる最中・失敗の直後は何もしない。
      * @param {string} videoId @param {string} [channelSlug]
@@ -289,11 +307,20 @@ export function createKkVodCommentSeed(deps) {
       const id = String(videoId || '').trim();
       if (!id) return;
       const st = slotOf(id);
-      if (st.cursorSec > 0 || st.inFlight || st.exhausted) return;
+      if (st.inFlight || st.exhausted) return;
+      if (st.cursorSec > 0) {
+        // 最初の回の途中で読み損ねた: 10 秒あけて、上限の回数だけ続き(失敗した窓)から自分で読み直す
+        if (!st.moreError || st.autoRetries >= KK_VOD_AUTO_RETRY_MAX || now() - st.failedAt < KK_VOD_RETRY_GAP_MS) return;
+        st.autoRetries += 1;
+        await readBatch(id, st);
+        if (st.moreError) retryLater(id, st);
+        return;
+      }
       if (st.moreError && now() - st.failedAt < KK_VOD_RETRY_GAP_MS) return; // 開いた直後の読み損ねは 10 秒あけてから
       if (!(await ensureMeta(id, st, String(channelSlug || '')))) return;
       if (byVideo.get(id) !== st || st.cursorSec > 0) return;
       await readBatch(id, st);
+      if (st.moreError && st.cursorSec > 0) retryLater(id, st);
     },
     /**
      * 会場・横の欄を下まで送ったとき、次の 1 回分を足す。
@@ -324,4 +351,5 @@ export function createKkVodCommentSeed(deps) {
       return byVideo.get(String(videoId || '').trim())?.rows || [];
     },
   };
+  return api;
 }

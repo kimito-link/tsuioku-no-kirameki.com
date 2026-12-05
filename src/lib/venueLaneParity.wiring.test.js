@@ -144,7 +144,7 @@ describe('会場=①レーン鏡映の配線(配線忘れ=CI赤)', () => {
     expect(venueBarSrc).toMatch(/const VENUE_LANE_GUIDES_EXACT_COPY = true;/);
     expect(venueBarSrc).toMatch(/const isLaneMirrorPaintMode = Boolean\(lanePaintSnap\);/);
     expect(venueBarSrc).toMatch(
-      /recordedCommentRowsTotal: isLaneMirrorPaintMode\s*\?\s*lanePaintSnap\.pickedLength\s*:\s*seating\.participantCount/
+      /recordedCommentRowsTotal: isLaneMirrorPaintMode\s*\?\s*lanePaintSnap\.pickedLength\s*:\s*selectDisplayRecordedCount\(panelSummarySnap\)/
     );
     expect(venueBarSrc).toMatch(
       /totalCandidates: isLaneMirrorPaintMode\s*\?\s*lanePaintSnap\.totalCandidates\s*:\s*seating\.participantCount/
@@ -152,9 +152,11 @@ describe('会場=①レーン鏡映の配線(配線忘れ=CI赤)', () => {
     expect(venueBarSrc).toMatch(/guides:\s*VENUE_LANE_GUIDES_EXACT_COPY/);
   });
 
-  it('fallback mode の paint は件数だけ seating.participantCount にし、guides:false には戻さない', () => {
+  // 2026-12-05 PC 実測(Twitch 会場): fallback で人数を「記録している応援コメントは N 件」に入れていた(帯 258 件のとき 98 件)。
+  //   コメント件数は帯と同じ正本(panel_summary の recordedCount)。人数(totalCandidates)は今まで通り。
+  it('fallback mode の paint は人数を seating.participantCount・コメント件数を panel_summary にし、guides:false には戻さない', () => {
     expect(venueBarSrc).toMatch(
-      /recordedCommentRowsTotal: isLaneMirrorPaintMode\s*\?\s*lanePaintSnap\.pickedLength\s*:\s*seating\.participantCount/
+      /recordedCommentRowsTotal: isLaneMirrorPaintMode\s*\?\s*lanePaintSnap\.pickedLength\s*:\s*selectDisplayRecordedCount\(panelSummarySnap\)/
     );
     expect(venueBarSrc).toMatch(
       /totalCandidates: isLaneMirrorPaintMode\s*\?\s*lanePaintSnap\.totalCandidates\s*:\s*seating\.participantCount/
