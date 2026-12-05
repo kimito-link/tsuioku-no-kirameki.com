@@ -5770,6 +5770,11 @@
       .lp-sb-card p{margin:0;font-size:.88rem;line-height:1.75;color:var(--text-secondary)}
       .lp-sb-card img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid rgba(0,0,0,.1);background:#111}
       .lp-sb-card a{color:#2f6688}
+      .lp-sb-new-strong{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px;grid-template-columns:1fr}
+      @media (min-width:760px){.lp-sb-new-strong{grid-template-columns:repeat(3,minmax(0,1fr))}}
+      .lp-sb-new-strong li{background:#fff6e4;border:1px solid rgba(138,90,10,.2);border-radius:14px;padding:12px 14px;font-size:.9rem;line-height:1.65;color:#5b4320}
+      .lp-sb-new-strong strong{display:block;color:var(--ink);font-size:.98rem}
+      .lp-sb-new-note{margin:14px 0 0;font-size:.84rem;line-height:1.7;color:var(--text-secondary)}
       .lp-sb-steps{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:1fr;counter-reset:sbstep}
       @media (min-width:760px){.lp-sb-steps{grid-template-columns:repeat(3,minmax(0,1fr))}}
       .lp-sb-steps li{counter-increment:sbstep;background:rgba(255,252,247,.94);border:1px solid var(--line);border-radius:16px;padding:16px 16px 16px 58px;position:relative;line-height:1.7;font-size:.92rem;color:var(--text-secondary)}
@@ -5885,6 +5890,43 @@
               <a class="lp-sb-btn lp-sb-btn--main" href="https://chromewebstore.google.com/detail/cjbabignmmodaickpeckiojjabnlogdb" rel="noopener" data-lp-cta="sb-benefits">Chrome に追加する（無料）</a>
               <a class="lp-sb-btn lp-sb-btn--sub" href="#difference">ほかのコメントツールとの違い</a>
             </div>
+          </section>
+
+          <section class="lp-sb-sec" id="lp-sb-new" aria-labelledby="lp-sb-new-heading" data-lp-feature="sb-new">
+            <h2 id="lp-sb-new-heading">最近できるようになったこと</h2>
+            <p class="lp-sb-sub">配信しているその場で効くものを中心に、毎日少しずつ良くしています。土台になっている強みはこの 3 つです。</p>
+            <ul class="lp-sb-new-strong" aria-label="追憶のきらめきの強み">
+              <li><strong>配信中に、応援の順位が見える</strong>配信が終わってから集計を開くのではなく、その場で順番に並びます。</li>
+              <li><strong>人ごとに違う声で読み上げ</strong>同じ人はいつ来ても同じ声。声だけでだれか分かります（特許出願中）。</li>
+              <li><strong>配信が「会場」になる</strong>来てくれた人がアイコンで並び、しゃべると吹き出しが出ます。</li>
+            </ul>
+            <div class="lp-sb-benefits">
+              <article class="lp-sb-card">
+                <h3><span>読み上げ</span>この人は先に読む、この人は読まない、を選べる</h3>
+                <p>会場で席のアイコンを押すと、その人の読み上げを「ふつう・読まない・先に読む」から選べます。「先に読む」にした人は、コメントが混んでいても飛ばさずに前へ入れて読みます。「読まない」にしても吹き出しや一覧には出たままで、声だけが止まります。</p>
+                <p>「→」「※」「♪」などの記号や絵文字を、「やじるし」のように言葉で読まず、飛ばすようにしました。1️⃣ や ① は数字として読みます（設定で元に戻せます）。<a href="#voice-reading">読み上げをくわしく見る</a></p>
+              </article>
+              <article class="lp-sb-card">
+                <h3><span>気持ちの色</span>吹き出しも、場の空気の帯も、同じ色で</h3>
+                <p>コメントの気持ちを、応援の赤から、楽しいの黄、ふつうの緑、疑問の水色、きつい声の青まで、温度の順の色で出します。会場の吹き出し・横の欄・場の空気の帯・あとで開くレポートのどこを見ても、同じ気持ちは同じ色です。</p>
+                <p>場の空気の帯は、ひとまとまりの中も気持ちごとに塗り分けるので、「盛り上がりの中身は驚きが多い」といったことまで一目で分かります。</p>
+              </article>
+              <article class="lp-sb-card">
+                <h3><span>応援ランキング</span>そのサービスの公式ランキングを、そのままの言葉と数字で</h3>
+                <p>配信サービスごとに公式の応援ランキングの形は違います。追憶では、それぞれのページに出ている順位と数字を、そのままの呼び方で出します。新しく、ふわっちで配信者がフォロワーランキングを公開しているとき、今月と今日の順位が並ぶようになりました。</p>
+                <p>公式の順位が出ていないときは、記録したギフトの合計の順で並べます。数字を作ることはしません。</p>
+              </article>
+              <article class="lp-sb-card">
+                <h3><span>マーケ分析レポート（サポーター）</span>YouTube の動画も、1 ファイルで振り返れる</h3>
+                <p>YouTube の動画でも、マーケ分析レポートを開けるようになりました。動画の題・チャンネル・登録者数・概要に加えて、見ていたときに右に出ていた関連動画も、題とリンクつきの表で入ります。</p>
+                <p>レポートはサポーター（月額 980 円／年額 9,800 円・税込）の機能で、初めて開いた日から 14 日間は無料で試せます。記録・読み上げ・会場は今までどおり無料です。<a href="#supporter-pricing">料金を見る</a></p>
+              </article>
+            </div>
+            <div class="lp-sb-cta">
+              <a class="lp-sb-btn lp-sb-btn--main" href="https://chromewebstore.google.com/detail/cjbabignmmodaickpeckiojjabnlogdb" rel="noopener" data-lp-cta="sb-new">Chrome に追加する（無料）</a>
+              <a class="lp-sb-btn lp-sb-btn--sub" href="/changelog.html">更新の記録をすべて見る</a>
+            </div>
+            <p class="lp-sb-new-note">ここに書いた機能は新しい版に入ったものです。Chrome ウェブストアの版には審査が済みしだい届き、入れてある拡張は Chrome が自動で新しくします。</p>
           </section>
 
           <section class="lp-sb-sec" id="lp-sb-start" aria-labelledby="lp-sb-start-heading">

@@ -11,6 +11,7 @@ function mockUpstash(store, ttl) {
       store.set(key, rest[0]);
       if (rest[1] === 'EX') ttl.set(key, Number(rest[2]));
     } else if (op === 'GET') result = store.get(key) ?? null;
+    else if (op === 'EXISTS') result = [key, ...rest].filter((k) => store.has(k)).length;
     else if (op === 'INCR') {
       result = Number(store.get(key) || 0) + 1;
       store.set(key, String(result));
@@ -50,6 +51,14 @@ describe('api/status ?action=voice: スマホの読み上げ(v0.1.1740)', () => 
     vi.unstubAllGlobals(); logSpy.mockRestore();
     delete process.env.KV_REST_API_URL; delete process.env.KV_REST_API_TOKEN;
     delete process.env.STATUS_INGEST_KEY; delete process.env.PHONE_VOICE_DAILY_LIMIT;
+  });
+
+  it('★2026-12-05: 中身の無いトークンでは「声がほしい」「見ている」の目印を書かない(鍵なしで Redis に書かせない)', async () => {
+    const bogus = 'z'.repeat(32);
+    await getVoice(bogus);
+    expect(store.has(`voice:want:${bogus}`)).toBe(false);
+    expect((await call(statusHandler, { method: 'GET', query: { v: bogus } })).code).toBe(404);
+    expect(store.has(`status:viewing:${bogus}`)).toBe(false);
   });
 
   it('★スマホが声を取りに来ると、PC への返事が voiceWanted:true になる(目印は30秒)・ふつうの取得では立たない', async () => {

@@ -15,6 +15,7 @@ function mockFetch(store, ably) {
     let result = 'OK';
     if (op === 'SET') store.set(key, rest[0]);
     else if (op === 'GET') result = store.get(key) ?? null;
+    else if (op === 'EXISTS') result = [key, ...rest].filter((k) => store.has(k)).length;
     else if (op === 'DEL') { result = 0; for (const k of [key, ...rest]) if (store.delete(k)) result++; }
     else if (op === 'INCR') { result = Number(store.get(key) || 0) + 1; store.set(key, String(result)); }
     return { ok: true, json: async () => ({ result }) };

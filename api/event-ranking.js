@@ -28,6 +28,7 @@ import {
   mergeBaselines,
   buildPublicPayload
 } from '../src/server/eventRankingSnapshot.js';
+import { sendServerError } from '../src/server/apiGuard.js';
 
 const UA = 'tsuioku-no-kirameki-event-snapshot/1.0 (+https://app.tsuioku-no-kirameki.com/)';
 const CAPI = 'https://audition.nicovideo.jp/capi/v1';
@@ -299,6 +300,6 @@ export default async function handler(req, res) {
       watched
     });
   } catch (e) {
-    res.status(500).json({ ok: false, error: String(e && e.message ? e.message : e).slice(0, 120) });
+    sendServerError(res, 'event-ranking', e);
   }
 }

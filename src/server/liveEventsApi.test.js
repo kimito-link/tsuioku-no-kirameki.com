@@ -15,6 +15,7 @@ function mockFetch(store, ably) {
     let result = 'OK';
     if (op === 'SET') store.set(key, rest[0]);
     else if (op === 'GET') result = store.get(key) ?? null;
+    else if (op === 'EXISTS') result = [key, ...rest].filter((k) => store.has(k)).length;
     else if (op === 'INCR') { result = Number(store.get(key) || 0) + 1; store.set(key, String(result)); }
     return { ok: true, json: async () => ({ result }) };
   });
@@ -84,6 +85,7 @@ describe('api/status ?action=events / realtime(v0.1.1756 Ably)', () => {
 
   it('★スマホへの許可は「このチャンネルの購読だけ」・1時間・接続先の URL つき', async () => {
     process.env.ABLY_API_KEY = 'app1.key1:secret';
+    await call(statusHandler, { method: 'POST', headers: auth(c), body: { a: 1 } }); // PC が概要を送った後
     const r = await call(statusHandler, { method: 'GET', query: { v: c.viewToken, action: 'realtime' } });
     expect(r.body).toMatchObject({ ok: true, realtime: true, expires: 99 });
     const req = ably.find((x) => x.url.includes('/requestToken'));
@@ -93,6 +95,13 @@ describe('api/status ?action=events / realtime(v0.1.1756 Ably)', () => {
     expect(req.body.nonce.length).toBeGreaterThanOrEqual(16);
     expect(r.body.sseUrl).toBe(`https://main.realtime.ably.net/sse?v=1.2&channels=${encodeURIComponent(liveChannelName(c.viewToken))}&accessToken=tok.abc`);
     expect(r.body.sseUrl).not.toContain('secret');
+  });
+
+  it('★2026-12-05: 中身の無い(でたらめ・期限切れの)トークンには受信券を出さない=Ably を呼ばない', async () => {
+    process.env.ABLY_API_KEY = 'app1.key1:secret';
+    const r = await call(statusHandler, { method: 'GET', query: { v: 'x'.repeat(32), action: 'realtime' } });
+    expect(r.code).toBe(404);
+    expect(ably.find((x) => x.url.includes('/requestToken'))).toBeUndefined();
   });
 
   it('共有キー経路でも送れる(送り先は本文の v)', async () => {
