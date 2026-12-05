@@ -19,12 +19,12 @@ function collect(report) {
   return rows;
 }
 
-it('native Playwright file selection still collects exactly the five registered cases at their spec locations', () => {
+it('native Playwright file selection still collects exactly the three registered cases at their spec locations', () => {
   const files = [...new Set(knownFlakeRegistry.tests.map((e) => e.file))];
   const result = spawnSync(process.execPath, [cli, 'test', ...files, '--list', '--reporter=json'], { cwd: root, env: isolatedGitEnvironment(), encoding: 'utf8', timeout: 30000, maxBuffer: 4 * 1024 * 1024 });
   expect(result.status, result.stderr).toBe(0);
   const rows = collect(JSON.parse(result.stdout));
-  expect(rows).toHaveLength(5);
+  expect(rows).toHaveLength(3);
   for (const entry of knownFlakeRegistry.tests) {
     expect(rows.some((r) => r.title === entry.title && r.file.split(path.sep).join('/').endsWith(entry.file.slice('tests/e2e/'.length)))).toBe(true);
   }

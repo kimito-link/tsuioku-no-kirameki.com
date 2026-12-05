@@ -9,7 +9,7 @@
  *   2. メモを検査してまとめる（1 件でも不合格なら何も書かずに exit 1）
  *   3. package / manifest / changelog / LP を書き換える
  *   4. split-changelog.mjs で 20 版を超えた分を changelog-archive.js へ移す（LP の changelog.html は build が全履歴で作り直す）
- *   5. 使ったメモを片づける（中身は changelog に移ったので、git の履歴にも残る）
+ *   5. 使ったメモを片づける（中身は changelog に移ったので、git の履歴にも残る）。git の索引からも外す（tree-map が索引を見るため）
  *
  * 使い方:
  *   node scripts/release-from-pending.mjs            書き換える。最後の行に RELEASED=<版> を出す
@@ -84,4 +84,19 @@ if (split.status !== 0) {
 }
 
 for (const name of used) unlinkSync(join(P.pending, name));
+
+// ★片づけた削除を git の索引にも載せる（2026-12-05・自動リリースが 12/4 から 8 回連続で止まった真因）。
+//   tree-map は `git ls-files`（索引）からつくるので、ファイルを消しただけだと地図にメモが残ったまま。
+//   後の `git add -A` で索引から消えた瞬間に地図が古くなり、pre-commit の tree-map ゲートが止める。
+//   ここで索引も消しておけば、この後の build / tree-map / verify がコミットと同じ中身を見る。
+//   ROOT が git のトップのときだけ（--root のテスト用写しなど、git でない場所では何もしない）。
+const top = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd: ROOT, encoding: 'utf8' });
+if (top.status === 0 && resolve(top.stdout.trim()) === ROOT) {
+  const rels = used.map((name) => `${PENDING_DIR}/${name}`);
+  const rm = spawnSync('git', ['rm', '--cached', '--quiet', '--ignore-unmatch', '--', ...rels], { cwd: ROOT, stdio: 'inherit' });
+  if (rm.status !== 0) {
+    console.error('[release] 片づけたメモを git の索引から外せなかった');
+    process.exit(1);
+  }
+}
 console.log(`RELEASED=${version}`);
