@@ -176,7 +176,7 @@ export async function checkMarketingAccess(deps) {
     firstSeenAtMs,
     nowMs
   });
-  return { ...decision, hasCode, deviceLimit };
+  return { ...decision, hasCode, deviceLimit, firstSeenAtMs };
 }
 
 /**

@@ -3155,6 +3155,7 @@ function buildSectionRevealScriptHtml() {
  *   sessionSummaryRows?: import('./concurrentTimelineSeries.js').ConcurrentTimelineRow[],
  *   commentsForAnalytics?: import('./commentVelocityTimeline.js').VelocityCommentInput[],
  *   pastBroadcasts?: import('./commenterHistoricalAnalytics.js').BroadcastBundle[],
+ *   pastSameBroadcasterLiveIds?: string[],
  *   giftUsers?: import('./giftRecord.js').StoredGiftUser[],
  *   giftEvents?: import('./giftEventStore.js').StoredGiftEvent[],
  *   giftHistoryThrows?: Array<{ userId?: string, nickname?: string, throwCount?: number, totalPoints?: number, capturedAt?: number }>,
@@ -3702,6 +3703,8 @@ export function buildMarketingDashboardHtml(r, opts = {}) {
     contentKind,
     comments: commentsRaw,
     pastBroadcasts,
+    // 同じ配信者の配信だと確かめられた過去の配信(「今回は見かけなかった人」はこれだけで数える)。
+    pastSameBroadcasterLiveIds: Array.isArray(opts.pastSameBroadcasterLiveIds) ? opts.pastSameBroadcasterLiveIds : undefined,
     pageFacts,
     pageCount,
     visitorCount: view ? undefined : (audienceGap && audienceGap.totalVisitors > 0 ? audienceGap.totalVisitors : opts.visitorCount),
