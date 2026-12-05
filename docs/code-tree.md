@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1509 件
+## ⚠️ 役割コメントが無いソース 18 / 1511 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -59,9 +59,8 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.pending-changelog/** (2)
+- 📁 **.pending-changelog/** (1)
   - `README.md`
-  - `first-run-guide.md`
 - 📁 **_docs/** (5)
   - `CONCEPT-aibou-3nin-2026-09-04.md`
   - `FROM-web-ios-android-ledger-shipped-2026-08-22.md`
@@ -82,7 +81,7 @@
   - `live-recent-comments.js` — /api/live-recent-comments — `/live/` の「コメントで応援した人」にホバーしたとき、
   - `post.js` — スマホからのコメントの受け渡し口(v0.1.1734・スマホからコメントを届ける)。
   - `status.js` — status 受け口 Vercel Serverless Function。
-- 📁 **app/** (126)
+- 📁 **app/** (127)
   - 📁 **audio-test/** (7)
     - `t-opus.mp4`
     - `t.caf`
@@ -207,6 +206,7 @@
   - `live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
   - `live-view-demo-feed.js` — スマホ版(app/live-view)の「デモ」= PC が無くても動く作り物の配信(純関数)。
   - `live-view-demo.js` — スマホ版のデモ(/live-view?v=demo)の配線。PC が無くても動く作り物の配信を、端末の中だけで流す。
+  - `live-view-dock.js` — 2026-12-05: スマホ WEB版の丸ボタン(🗣 読み上げ・🎪 会場・🔇 音・🚫 非表示・🔔 通知・📤 共有・✍ コメント)を
   - `live-view-native-voice.js` — v0.1.1763: iPhone アプリ(mobile/・Capacitor)の中だけで使う、iPhone 内蔵の声の読み上げ(🗣)。
   - `live-view-native.js` — iPhone アプリ(mobile/・Capacitor の server.url 型)の中でだけ動く「アプリだけの機能」。
   - `live-view-phone-fit.js` — v0.1.1741: スマホの WEB版で「押しても黙って何も起きない」拡張専用のボタンを片付ける。
@@ -1255,7 +1255,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3152)
+- 📁 **src/** (3158)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1638,7 +1638,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2792)
+  - 📁 **lib/** (2798)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1738,7 +1738,7 @@
       - `nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchMeta.test.js`
       - `nicoVideoWatchSm9RealDom.test.js`
-    - 📁 **platform/** (69)
+    - 📁 **platform/** (72)
       - 📁 **__fixtures__/** (1)
         - `eventStanding.2026-11-21.json`
       - `diagTabShare.extra.test.js`
@@ -1775,6 +1775,8 @@
       - `marketingVideoChapter2309.test.js`
       - `marketingViewWord2265.test.js`
       - `mediaKitServiceCopy.test.js`
+      - `nativeCurrencyUnits.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+      - `nativeCurrencyUnits.test.js`
       - `noWatchHint.js` — 配信ページが開いていないときにパネルへ出す「配信を探す」案内を、そのサービスの言葉と行き先にする。
       - `noWatchHint.test.js`
       - `officialChips2368.test.js`
@@ -1805,6 +1807,7 @@
       - `supportWord2265.test.js`
       - `tcTeaBombChip2289.test.js`
       - `venuePagePlatform.js` — 視聴ページの中の会場(yt-venue-inline.js)が、いまどのサービスのページで動いているか(純関数)
+      - `venuePlatformOfLiveId2376.test.js`
       - `watchFrameCapture.js` — v0.1.2317: 横の欄の「📷 スクショ」を、YouTube・ニコ生以外の配信ページでも使えるようにする。
       - `watchFrameCapture2317.test.js`
       - `ytFrameCapture.js` — YouTube 視聴ページの「📷 スクショ」の、動画の選び方・待ち方・タブ画面の切り出しの決まり。
@@ -2159,6 +2162,7 @@
     - `atmosphereBalance.test.js`
     - `atmosphereBalanceRender.js` — 【層】L1 描画ヘルパ(DOM は渡された document だけ・chrome / fetch / 新規タイマー / Observer なし)
     - `atmosphereEverySurface.test.js`
+    - `atmosphereGiftRows2376.test.js`
     - `atmosphereMemberColors.test.js`
     - `atmosphereSidePanel2318.test.js`
     - `atmosphereVenueAnon2317.test.js`
@@ -4321,6 +4325,7 @@
     - `voiceDiagVenuePollSkip.test.js`
     - `voiceEngineActivity.js` — 会場とコメビュで「VOICEVOX がいま使われているか」を分け合う(v0.1.1781)。
     - `voiceEngineActivity.test.js`
+    - `voiceEngineMissingParity.wiring.test.js`
     - `voiceEngineOverload.js` — VOICEVOX が混みすぎて合成が時間切れを続けるときの切り替え(純関数)。
     - `voiceEngineOverload.test.js`
     - `voiceFailureTaxonomy.contract.test.js`
@@ -4362,6 +4367,7 @@
     - `voicePlayerBusyPriority.test.js`
     - `voicePlayerChorus.test.js`
     - `voicePlayerClipCache.test.js`
+    - `voicePlayerEngineMissingLight.test.js`
     - `voicePlayerMaxCharsCap.wiring.test.js`
     - `voicePlayerOverloadFeedPause.test.js`
     - `voicePlayerOverloadKeep.test.js`

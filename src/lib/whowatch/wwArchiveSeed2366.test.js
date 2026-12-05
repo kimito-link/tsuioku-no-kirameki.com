@@ -15,7 +15,7 @@ const RESP = {
     { id: 6470277444, user: user(22, 't:hana', 'はな'), comment_type: 'BY_PUBLIC', message: 'なんだろ', posted_at: 1791536434000 },
     { id: 6470277354, user: user(11, 'w:taro', 'たろう'), comment_type: 'BY_PUBLIC', message: '何？', posted_at: 1791536431000 },
     { id: 6612768816, user: { id: 1004, user_path: 'w:ふわっち運営', name: 'ふわっち運営', user_profile: {} }, comment_type: 'BY_SYSTEM', message: 'コメントで盛り上げましょう', posted_at: 1791523902000 },
-    { id: 6470000001, user: user(33, 'w:gift', 'ギフトさん'), comment_type: 'BY_PLAYITEM', message: '<b>ポンボン</b>を3個プレゼント', not_escaped: true, posted_at: 1791530000000, item_count: 3, play_item_pattern: { name: 'ポンボン' } },
+    { id: 6470000001, user: user(33, 'w:gift', 'ギフトさん'), comment_type: 'BY_PLAYITEM', message: '<b>ポンボン</b>を3個プレゼントしました (30点)', not_escaped: true, posted_at: 1791530000000, item_count: 3, play_item_pattern: { name: 'ポンボン' } },
   ],
 };
 const page = { platform: 'whowatch', videoId: '76720919' };
@@ -28,10 +28,10 @@ describe('ふわっち配信履歴のコメントを開いたとき 1 回読む(
     expect(isWwApiUrl(url)).toBe(true);
   });
 
-  it('運営のお知らせは除き、アイテムは個数つきの記録にする', () => {
+  it('運営のお知らせは除き、アイテムは点(本文の「(N点)」)と個数つきの記録にする', () => {
     const rows = parseWwArchiveComments(RESP, '76720919');
     expect(rows.map((r) => r.id)).toEqual(['ww-6470278078', 'ww-6470277444', 'ww-6470277354', 'ww-6470000001']);
-    expect(rows[3]).toMatchObject({ kind: 'superchat', amount: 3, giftName: 'ポンボン' });
+    expect(rows[3]).toMatchObject({ kind: 'superchat', amount: 30, currency: 'WWPT', giftCount: 3, giftName: 'ポンボン' });
     expect(parseWwArchiveComments({ comments: 'x' }, '1')).toEqual([]);
     expect(parseWwArchiveComments(null, '1')).toEqual([]);
   });

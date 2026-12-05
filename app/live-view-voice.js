@@ -11,6 +11,7 @@
  * @module live-view-voice
  */
 import { PHONE_VOICE_QUEUE_MAX, enqueuePhoneVoice } from '../src/lib/phoneVoice.js';
+import { addToPhoneDock, PHONE_DOCK_ORDER } from './live-view-dock.js';
 
 const STORE_KEY = 'nls_phone_voice_v1';
 /** 声を取りに行く間隔。読み上げは遅れると意味が薄いので、画面の更新(5秒)より短く。 */
@@ -172,8 +173,7 @@ export function createPhoneVoice(a) {
 }
 
 const STYLE = `
-#lvWebVoiceBtn{position:fixed;right:12px;bottom:calc(176px + env(safe-area-inset-bottom,0px));z-index:99995;
-  min-width:44px;height:44px;padding:0 12px;border-radius:22px;border:1px solid rgba(0,0,0,.15);
+#lvWebVoiceBtn{min-width:44px;height:44px;padding:0 12px;border-radius:22px;border:1px solid rgba(0,0,0,.15);
   background:#fff;color:#333;font:600 15px/1 system-ui,-apple-system,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 #lvWebVoiceBtn[data-on="1"]{background:#3a8fd8;color:#fff;border-color:#3a8fd8}
 #lvWebVoiceBtn[data-warn="1"]{background:#f3b23a;color:#3a2a00;border-color:#f3b23a}
@@ -242,5 +242,5 @@ export function mountPhoneVoiceUi(voice) {
   document.addEventListener('pointerdown', wakeOnce, { once: true, capture: true });
   voice.onChange(paint);
   paint();
-  document.body.appendChild(btn);
+  addToPhoneDock(btn, PHONE_DOCK_ORDER.voice);
 }
