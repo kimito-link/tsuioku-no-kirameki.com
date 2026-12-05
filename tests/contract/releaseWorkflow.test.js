@@ -26,7 +26,7 @@ describe('release-on-master.yml', () => {
 
   it('master の先頭を取り直し、既存スクリプトとゲートを順に通してから release/<版> へ送り、PR でマージする（master は PR 経由しか受け付けない）', () => {
     expect(y).toMatch(/ref:\s*master/);
-    const order = ['release-from-pending.mjs --dry-run', 'node scripts/release-from-pending.mjs |', 'npm run build', 'npm run improvement:record', 'npm run check:improvement', 'npm run verify\n', 'npm run verify:bump', 'check-dist-fresh.mjs --ref HEAD', 'git/refs/heads/$br" >/dev/null', 'git push origin "HEAD:refs/heads/$br"', 'git ls-remote origin refs/heads/master', 'workflows/no-regression.yml/dispatches', '/pulls/$pr/merge'];
+    const order = ['release-from-pending.mjs --dry-run', 'node scripts/release-from-pending.mjs |', 'npm run build', 'npm run improvement:record', 'npm run check:improvement', 'npm run verify\n', 'npm run verify:bump', 'check-dist-fresh.mjs --ref HEAD', 'git/refs/heads/$br" --silent', 'git push origin "HEAD:refs/heads/$br"', 'git ls-remote origin refs/heads/master', 'workflows/no-regression.yml/dispatches', '/pulls/$pr/merge'];
     let at = -1;
     for (const s of order) {
       const i = y.indexOf(s, at + 1);
