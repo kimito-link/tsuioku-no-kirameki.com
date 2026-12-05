@@ -25,13 +25,12 @@ import { observeVoicePlayback } from './voicePlaybackQuality.js';
 import {
   LIGHT_VOICE_MAX_CHARS,
   LIGHT_VOICE_PROBE_TEXT,
-  lightVoiceToneFor,
   shouldProbeVoicevox,
   shouldUseLightVoice,
   shouldPauseVoicevoxFeed,
   shouldFallbackToLightWhenEngineMissing
 } from './voiceLightFallback.js';
-import { createLightSpeaker } from './voiceLightSpeaker.js';
+import { createLightSpeaker, speakLightVoiceLine } from './voiceLightSpeaker.js';
 import { createVoiceClipCache, voiceClipKey } from './voiceClipCache.js';
 import {
   findVoiceChorusHost,
@@ -204,6 +203,8 @@ export class VoicePlayer {
      *   この間も enabled=true(コメントを受け取る)。再接続(_scheduleEngineRetry)は続け、つながったら false に戻す。
      */
     this._engineMissing = false;
+    /** @type {(() => void) | null} 今の PC の声を止める手段(speakLightVoiceLine から受け取る)。 */
+    this._lightStop = null;
     this._activationListening = false;
     /** クリックを待つ相手(既定はこのページ・試験では差し替える)。 */
     this._activationTarget = deps.activationTarget || globalThis;
@@ -1647,31 +1648,21 @@ export class VoicePlayer {
     const speaker = this.lightSpeaker;
     let started = false;
     if (text && speaker) {
-      const tone = lightVoiceToneFor(String(item.userKey || ''), speaker.voices().length);
-      let active = true;
-      let release = /** @type {(value: boolean) => void} */ (() => {});
-      const cancelled = new Promise((resolve) => { release = resolve; });
-      const stopLight = () => {
-        active = false;
-        try { speaker.cancel(); } catch { /* cancel 自体の失敗でも待ちを解放する */ }
-        release(false);
-      };
-      const watchdog = setTimeout(stopLight, 20000);
-      this.stopCurrent = stopLight;
-      try {
-        started = await Promise.race([Promise.resolve(speaker.speak(text, tone, {
-          onStart: () => {
-            if (!active || generation !== this.generation) return;
-            this._noteAudibleNow();
-            if (this._current && this._current.item === item) this._current.audioStarted = true;
-            if (typeof item.onAudioStart === 'function') item.onAudioStart();
-            try { if (typeof item.onAudible === 'function') item.onAudible(); } catch { /* 枠の失敗で再生を止めない */ }
-          }
-        })), cancelled]);
-      } catch { started = false; }
-      active = false;
-      clearTimeout(watchdog);
-      if (this.stopCurrent === stopLight) this.stopCurrent = null;
+      // 2026-12-05: 1行読む口はコメビュと共通(voiceLightSpeaker.speakLightVoiceLine)。
+      started = await speakLightVoiceLine(speaker, text, String(item.userKey || ''), {
+        isLive: () => generation === this.generation,
+        onStart: () => {
+          this._noteAudibleNow();
+          if (this._current && this._current.item === item) this._current.audioStarted = true;
+          if (typeof item.onAudioStart === 'function') item.onAudioStart();
+          try { if (typeof item.onAudible === 'function') item.onAudible(); } catch { /* 枠の失敗で再生を止めない */ }
+        },
+        setStop: (stop) => {
+          if (stop) this.stopCurrent = stop;
+          else if (this.stopCurrent && this._lightStop && this.stopCurrent === this._lightStop) this.stopCurrent = null;
+          this._lightStop = stop;
+        }
+      });
     }
     if (started && typeof item.onAudioEnd === 'function') item.onAudioEnd();
     if (typeof item.onPlayStart === 'function') item.onPlayStart();

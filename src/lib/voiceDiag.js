@@ -66,6 +66,7 @@ export const VOICE_DIAG_FRESH_MS = 60_000;
  *   dropSweepStaleTotal: number, // 2026-07-28計器: 全stale時の先頭群破棄の累計
  *   lightSpokenTotal: number,  // 2026-11-03計器: VOICEVOX が追いつかず軽い声(Windows の声)で読んだ件数
  *   lightVoiceActive: boolean, // 2026-11-03計器: 今、軽い声で読んでいるか
+ *   lightVoiceBlocked?: boolean,     // 2026-11-09: PC の声が Chrome に止められている(クリック待ち)
  *   engineMissingLight: boolean,     // 2026-12-05計器: VOICEVOX が見つからないので PC の声で読んでいるか
  *   engineMissingLightTotal: number, // 2026-12-05計器: VOICEVOX が見つからず PC の声に切り替えた回数
  *   engineMissingRecoverTotal: number, // 2026-12-05計器: PC の声の間に VOICEVOX がつながって戻った回数
