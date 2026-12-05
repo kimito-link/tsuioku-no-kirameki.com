@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "mode": "default",
-  "fingerprint": "69353257234e8d71adf137abf9732d9be2fc9393ef12fa74453bdcfb947a93ba",
+  "fingerprint": "46c79e59a2949218afbf3bf3fb0d9c7182b334393ca263d4d6fd24d0e95f87ea",
   "inputs": [
     "app/app.js",
     "app/changelog-web-stub.js",
@@ -1226,7 +1226,7 @@
     "extension/dist/content.js": "66c4c6717798c0db1ee5ce73ee5b3ea85396c6dd2bbdc34e20ad75f9d267e801",
     "extension/dist/content-boot.js": "340dcac3ea2dfb0680afec2a620e300c9b52b7c27608184b039e2268735d100f",
     "extension/dist/nico-video-watch.js": "79c6b2792c3eaab84755de5f602cea9f0daabe56b6dc0c56475ab92cc0e21b8e",
-    "extension/dist/vod-video-watch.js": "1e7b2d596f5c95f032b717db81130df8364e9a45f722d0a7ec8e200a5b504e21",
+    "extension/dist/vod-video-watch.js": "349d1bce9668c55a47a5365d839e52e030185744449dbb7adba40aab239b1a6d",
     "extension/dist/yt-page-boot.js": "33fda3faea1aa141b9f3c5cd5e375ed9fcb84873e95c76dd0f9bcd29056ee3f8",
     "extension/dist/popup.js": "ce032d707ad7c3e982062e27271165aa5f58c7da4d59e767a081e30c36bfc753",
     "extension/dist/offscreen.js": "a2dc1d3f123a76f67274d9181d6dfd77b3289e2d6a75dd0a6838d95ad724393b",
