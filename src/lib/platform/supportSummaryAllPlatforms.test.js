@@ -107,12 +107,12 @@ describe('パーサの行 → 横欄・会場のチップ(全サービス)', () 
     expect(chips.some((c) => c.key === 'estimatedViewerSpend')).toBe(false);
   });
 
-  it('ふわっち: アイテム(記録)の個数 → 件数。推定は出さず、受取は「—（公式の率が非公開）」', () => {
-    const c = { id: 3, comment_type: 'BY_PLAYITEM', user: { id: 9, name: 'ファンC' }, message: 'ハート', item_count: 3, play_item_pattern: { id: 5, name: 'ハート', image_url: '', quantity: 1 } };
+  it('ふわっち: アイテム(記録)の点(本文の「(N点)」)→ 件数。推定は出さず、受取は「—（公式の率が非公開）」', () => {
+    const c = { id: 3, comment_type: 'BY_PLAYITEM', user: { id: 9, name: 'ファンC' }, message: 'ハートを3個プレゼントしました (75点)', item_count: 3, play_item_pattern: { id: 5, name: 'ハート', image_url: '', quantity: 1 } };
     const chips = chipsOf('whowatch', [parseWwComment(c, { liveId: '1' })]);
     expect(chips.map((c2) => c2.key)).toEqual(['estimatedStreamerTakeHome', 'nativeTotal', 'paidGifts']);
     expect(textOf(chips, 'estimatedStreamerTakeHome')).toBe('—（公式の率が非公開）'); // 値段も取り分も非公開なので金額を作らない
-    expect(textOf(chips, 'nativeTotal')).toBe('3個');
+    expect(textOf(chips, 'nativeTotal')).toBe('75点');
     expect(textOf(chips, 'paidGifts')).toBe('1件');
   });
 

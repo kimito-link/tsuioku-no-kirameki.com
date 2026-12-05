@@ -2,7 +2,7 @@
 // v0.1.1287: combineCanonicalComeviewRows = チャンクとテールを commentNo で重複排除して合流する
 //   純関数(comeview と同じ正本)。会場の発言パネルがテールを読むために使う。
 import { createNicoTimeshiftSurface } from './nico-timeshift-surface.js';
-import { attachBubbleEmotionTone } from '../lib/commentEmotionHeatmap.js'; import { buildCommentTopicLabeler, boardCommentTexts, commentTopicTagHtml, COMMENT_TOPIC_TAG_CSS } from '../lib/commentTopicLabel.js';
+import { attachBubbleEmotionTone, seatEmotionKindFor } from '../lib/commentEmotionHeatmap.js'; import { buildCommentTopicLabeler, boardCommentTexts, commentTopicTagHtml, COMMENT_TOPIC_TAG_CSS } from '../lib/commentTopicLabel.js';
 import { isGenericComeviewName, combineCanonicalComeviewRows } from '../lib/comeviewRows.js';
 import {
   applyVenuePickupView,
@@ -5970,7 +5970,7 @@ export function mountVenueBarButton(options = {}) {
         node.next.title = displayName;
         node.next.empty = false;
         node.next.aria = 'false';
-        node.next.vip = item?._venueIsVip === true;
+        node.next.vip = item?._venueIsVip === true; node.next.emotion = seatEmotionKindFor(participant.lastText, Array.isArray(participant.recentTexts) && participant.recentTexts.length ? participant.recentTexts : item?.recentTexts); // 2026-12-05: 席の色は最後の発言から毎回(吹き出しが出た席だけ=4〜8席だった)
       }
       const venueRank = Math.max(0, Math.floor(Number(entry.venueRank || item?._venueRank) || 0));
       // 2026-07-24(局所diff-skip): この席(node.seat)へ最後に書き込んだ順位と同じなら何もしない。
