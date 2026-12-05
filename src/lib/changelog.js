@@ -22,6 +22,17 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2376',
+    date: '2026-12-05',
+    summary: '入れた直後に使い方が分かるようにしました',
+    items: Object.freeze([
+      '拡張を入れた直後に「はじめに」のページが開き、アイコンの留め方・記録が自動で始まること・会場モードの入口が分かるようになりました',
+      '配信ページを初めて開いたとき、会場モードのボタンの上に一度だけ「応援コメントを記録しています」と出るようにしました',
+      '配信を開いていないときの横の欄の案内を、次に何をすればよいかが分かる言い方に変え、使い方のページへのリンクを置きました',
+      '配信ページを開いただけでは読み上げが始まらないようにしました。会場モードを開いたときに読み上げが始まります（自分で入れた設定はそのまま残ります）',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2375',
     date: '2026-12-05',
     summary: '動画のコメントを下まで送ると続きも読みます',
@@ -257,15 +268,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     platforms: Object.freeze(['tiktok']),
     items: Object.freeze([
       'TikTok LIVE で配信情報の取得が 403 になり、コメント記録・横の欄・マーケHTML が動かない不具合を修正しました。',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2349',
-    date: '2026-12-03',
-    summary: '視聴ページを離れたときの欄の終了判定を改善しました',
-    platforms: Object.freeze(['all']),
-    items: Object.freeze([
-      '時刻に不正な値が混ざっても、正常な時刻で欄を閉じる判定を続けるようにしました。',
     ]),
   })
 ]);

@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2349',
+    date: '2026-12-03',
+    summary: '視聴ページを離れたときの欄の終了判定を改善しました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '時刻に不正な値が混ざっても、正常な時刻で欄を閉じる判定を続けるようにしました。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2348',
     date: '2026-12-03',
     summary: '全サービスのギフト・メンバー・サブスク自動文の色分け除外を拡張',
