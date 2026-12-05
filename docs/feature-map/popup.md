@@ -42,6 +42,7 @@ graph LR
   n_popup --> n_src_extension_popup_wireVoiceGpuTip_js["extension/popup/wireVoiceGpuTip.js"]
   n_popup --> n_src_extension_popup_wireVoiceNarrowSelect_js["extension/popup/wireVoiceNarrowSelect.js"]
   n_popup --> n_src_extension_popup_wireVoiceQualitySelect_js["extension/popup/wireVoiceQualitySelect.js"]
+  n_popup --> n_src_extension_popup_wireVoiceSkipSymbolsToggle_js["extension/popup/wireVoiceSkipSymbolsToggle.js"]
   n_popup --> n_src_extension_popup_wireVoiceVolumeSlider_js["extension/popup/wireVoiceVolumeSlider.js"]
   n_popup --> n_src_extension_statusPublisherHost_js["extension/statusPublisherHost.js"]
   n_popup --> n_src_extension_story_laneContentLod_js["extension/story/laneContentLod.js"]:::shared
@@ -52,8 +53,7 @@ graph LR
   n_popup --> n_src_extension_whatsNewNoticeUi_js["extension/whatsNewNoticeUi.js"]
   n_popup --> n_src_extension_wireVideoLanePersonDetail_js["extension/wireVideoLanePersonDetail.js"]
   n_popup --> n_src_lib_abema_abParse_js["lib/abema/abParse.js"]:::shared
-  n_popup --> n_src_lib_acquisitionDashboardChart_js["lib/acquisitionDashboardChart.js"]
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 599 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 601 ファイル省略（全件は storage-bus.md / metafile 参照）。

@@ -464,7 +464,9 @@ try {
         keep.push(it);
         continue;
       }
-      const reason = ytImportantVoiceReasonOfKey(it.key);
+      // 2026-12-05 聞き分け: 席のパネルで「先に読む」にした人も大事なもの(混んでいても読む・VoicePlayer.personModeOf)。
+      const favorite = typeof this.personModeOf === 'function' && this.personModeOf(it) === 'first';
+      const reason = ytImportantVoiceReasonOfKey(it.key) || (favorite ? 'favorite' : '');
       const important = reason !== '';
       const queueLength = (Array.isArray(this.queue) ? this.queue.length : 0) + keep.length;
       // 計器(0.1.90): 読み上げに来たコメントの数・混んでいた回数・大事な理由ごとの数(絞り込みが効いているかを見る)

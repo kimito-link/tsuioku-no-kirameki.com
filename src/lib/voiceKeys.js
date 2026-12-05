@@ -43,3 +43,9 @@ export const KEY_VOICE_NOW_PLAYING = 'nls_voice_now_playing_v1';
 
 /** ローカル補助アプリの明示同意。未保存はOFF。 */
 export const KEY_VOICE_NATIVE_ENABLED = 'nls_voice_native_enabled_v1';
+
+/** 2026-12-05 聞き分け: 人ごとの読み上げ(読まない/先に読む)。決め方は voicePersonMode.js。 */
+export const KEY_VOICE_PERSON_MODES = 'nls_voice_person_modes_v1';
+
+/** 2026-12-05 聞き分け: 記号・絵文字を読まない(既定 ON=明示的に false の時だけ読む)。決め方は voiceReadingNormalize.js。 */
+export const KEY_VOICE_SKIP_SYMBOLS = 'nls_voice_skip_symbols_v1';
