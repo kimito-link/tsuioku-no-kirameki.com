@@ -1,7 +1,6 @@
 // @ts-nocheck — content script; DOM/Chrome API が広く any 相当
 // content-entry.js — watch ページ常駐の記録エンジン本体。コメント取得(NDGR+DOM)・記録・バックフィル・パネル描画の中枢。
-// 匿名の「匿名N」番号の台帳(放送ごと・登場順)を読む。import するだけで起動。
-import './anonNumberClientBoot.js';
+import './anonNumberClientBoot.js'; // 匿名の番号の台帳(放送ごと・登場順)を読む
 import { noteAnonIdsForNumbering } from './anonNumberClient.js';
 import { nicoTimeshiftSnapshotFields } from '../lib/niconico/nicoTimeshift.js';
 import {
@@ -12283,10 +12282,7 @@ function persistCommentRows(rows, opts = {}) {
   }
   stampArrivalCapture(filtered, sourceKey);
   persistCoalescer.enqueue(/** @type {ParsedCommentRow[]} */ (filtered));
-  // 2026-12-05 匿名の番号を登場順に振る: 初めて見た匿名 ID を SW(台帳の唯一の書き手)へ送る。
-  //   storage への保存(persistCoalescer ~1.5秒)より先に台帳が書けるので、画面は保存の知らせの時点で番号を引ける。
-  //   失敗してもコメント記録に影響させない(予備のハッシュ番号で出る)。
-  try { noteAnonIdsForNumbering(liveId || '', filtered); } catch { /* no-op: 記録に影響させない */ }
+  try { noteAnonIdsForNumbering(liveId || '', filtered); } catch { /* 匿名の番号を登場順に振る台帳へ(anonNumberClient.js)。記録に影響させない */ }
   // v0.1.752 会場リアルタイム化: 会場(同一 content script)へ新着を in-memory で即流す。
   //   storage 往復(persistCoalescer ~1.5秒)を待たず吹き出す。会場側が commentNo 持ち行に絞り、
   //   後から storage 経路で来る同じコメントとは seenKeys で dedup される(二重吹き出し無し)。
