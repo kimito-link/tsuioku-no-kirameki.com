@@ -2772,7 +2772,7 @@ export function mountVenueBarButton(options = {}) {
     venueWindowBtn.style.marginLeft = '8px';
     venueWindowBtn.addEventListener('click', () => {
       try {
-        chrome.runtime.sendMessage({ type: 'NLS_OPEN_VENUE', liveId: liveIdFromPathname() });
+        chrome.runtime.sendMessage({ type: 'NLS_OPEN_VENUE', liveId: liveIdFromPathname(), ...(options.statPlatform ? { platform: String(options.statPlatform) } : {}) }); // 2026-12-05: 別窓にもサービスを渡す(最初からそのサービスの数字の帯)
         // 別窓化したらインライン版は一旦閉じる
         userChangedOpen = true;
         setOpen(false, true);
@@ -5860,9 +5860,11 @@ export function mountVenueBarButton(options = {}) {
         visibleLaneItems.length,
         venuePersonTileIo,
         {
+          // 2026-12-05 PC 実測(Twitch 会場): 席から組むときに人数(参加者数)を「記録している応援コメントは N 件」に入れていた
+          //   (帯の記録 258 件のとき 98 件と出た)。コメント件数は帯と同じ正本(panel_summary)を使う。
           recordedCommentRowsTotal: isLaneMirrorPaintMode
             ? lanePaintSnap.pickedLength
-            : seating.participantCount,
+            : selectDisplayRecordedCount(panelSummarySnap), // 無いときは 0 = 文を出さない
           totalCandidates: isLaneMirrorPaintMode
             ? lanePaintSnap.totalCandidates
             : seating.participantCount,

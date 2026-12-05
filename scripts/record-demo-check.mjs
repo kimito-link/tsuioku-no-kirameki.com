@@ -28,7 +28,8 @@
  *
  * ■ ○ × の決め方(画面に出ているもので判定する=利用者が見るものと同じ)
  *   差し込み   : 拡張がページに入った印(data-nls-page-token / 横の欄の枠 / 会場ボタン)がある
- *   横の欄     : ページの中に拡張の画面(chrome-extension:// の枠)が出ている
+ *   横の欄     : ページの中に拡張の画面(chrome-extension:// の枠)が出ている。YouTube 系(Twitch・Kick・ツイキャス等)の横の欄は
+ *                Chrome のサイドパネルでページの中に無いので、外枠と同じ決まり(ytPanelRoute.js)の中身を別タブで開いて見る
  *   記録       : 横の欄の「応援 N コメント」が待ち時間のあいだに 1 件以上ある
  *   会場       : 会場ボタンで会場が開き、席に人が座っている
  *   マーケ分析 : 横の欄のボタンでレポートのタブが開き、中身が出る
@@ -40,6 +41,7 @@ import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { TARGETS } from './demo-check-targets.mjs';
+import { isYtPanelTabUrl, ytPanelStreamKeyOfUrl, ytPanelSiteOfUrl, buildYtPanelSrc } from '../src/lib/youtube/ytPanelRoute.js';
 
 // ───────────────────────── 引数 ─────────────────────────
 const argv = process.argv.slice(2);
@@ -62,7 +64,7 @@ const W = 1440, H = 900;
 
 const targets = TARGETS.filter((t) => only.length === 0 || only.includes(t.id));
 if (argv.includes('--list')) {
-  for (const t of targets) console.log(`${t.id.padEnd(18)} ${t.label}  ${urlOverrides[t.id] || t.url || t.listUrl}`);
+  for (const t of targets) console.log(`${t.id.padEnd(18)} ${t.label}  ${urlOverrides[t.id] || t.url || t.listUrl || (t.fromLive ? `(${t.fromLive} のチャンネルの録画)` : '(自動で選ぶ)')}`);
   process.exit(0);
 }
 if (!existsSync(join(extDir, 'manifest.json'))) {
@@ -124,8 +126,13 @@ async function verdictToast(page, mark, name, detail) {
 }
 
 // ───────────────────────── 調べる道具 ─────────────────────────
-/** 拡張の画面(chrome-extension:// の枠)のうち、応援数 #count を持つもの */
+/** @type {Map<import('playwright').Page, import('playwright').Page>} 視聴ページ → 別タブで開いたサイドパネルの中身 */
+const sidePanels = new Map();
+
+/** 拡張の画面(chrome-extension:// の枠)のうち、応援数 #count を持つもの。サイドパネルの中身を開いていればそれ */
 async function panelFrame(page) {
+  const side = sidePanels.get(page);
+  if (side && await side.locator('#count').count().catch(() => 0)) return side.mainFrame();
   for (const f of page.frames()) {
     if (!f.url().startsWith('chrome-extension://')) continue;
     const has = await f.locator('#count').count().catch(() => 0);
@@ -147,19 +154,49 @@ async function discoverUrl(ctx, t) {
   if (urlOverrides[t.id]) return { url: urlOverrides[t.id], how: '指定' };
   if (t.url) return { url: t.url, how: '固定' };
   if (t.pick) return t.pick();
+  let listUrl = t.listUrl;
+  if (t.fromLive) {
+    const live = foundUrls.get(t.fromLive);
+    if (!live) return { url: null, how: `先に ${t.fromLive} のライブが選べなかった` };
+    listUrl = t.listFromLive(live);
+  }
   const p = await ctx.newPage();
   try {
-    await p.goto(t.listUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await p.goto(listUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
     await p.waitForTimeout(t.listWaitMs ?? 5000);
     const re = new RegExp(t.linkPattern);
     const hrefs = await p.$$eval('a[href]', (as) => as.map((a) => a.href));
     const hit = hrefs.find((h) => re.test(h) && !(t.linkExclude && new RegExp(t.linkExclude).test(h)));
-    return hit ? { url: hit, how: '一覧から自動' } : { url: null, how: `一覧に配信が見つからない(${t.listUrl})` };
+    return hit ? { url: hit, how: '一覧から自動' } : { url: null, how: `一覧に配信が見つからない(${listUrl})` };
   } catch (e) {
     return { url: null, how: `一覧が開けない: ${String(e.message || e).slice(0, 80)}` };
   } finally {
     await p.close().catch(() => {});
   }
+}
+
+/** 選べたページ(録画の対象がライブのチャンネルを使う) @type {Map<string, string>} */
+const foundUrls = new Map();
+
+/** サービスワーカーの URL から拡張の id */
+function extensionId(ctx) {
+  const sw = ctx.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://'));
+  return sw ? new URL(sw.url()).host : '';
+}
+
+/**
+ * YouTube 系のページは、サイドパネルの外枠(sidepanel-iframe-boot-entry.js)が付ける中身(yt-sidepanel.html?stream=…)を別タブで開く。
+ * 本物のサイドパネルは Playwright から開けないため。配信キーが無い録画ページは外枠と同じく &site= だけになる。
+ */
+async function openSidePanelLike(ctx, page) {
+  const id = extensionId(ctx);
+  const url = page.url();
+  if (!id || !isYtPanelTabUrl(url)) return null;
+  const side = await ctx.newPage();
+  await side.goto(`chrome-extension://${id}/${buildYtPanelSrc(ytPanelStreamKeyOfUrl(url), ytPanelSiteOfUrl(url))}`, { waitUntil: 'domcontentloaded', timeout: 30_000 }).catch(() => {});
+  await page.bringToFront().catch(() => {});
+  sidePanels.set(page, side);
+  return side;
 }
 
 // ───────────────────────── 1サービス分 ─────────────────────────
@@ -176,6 +213,7 @@ async function runTarget(ctx, t, index, segments) {
   };
 
   const found = await discoverUrl(ctx, t);
+  if (found.url) foundUrls.set(t.id, found.url);
   if (!found.url) {
     for (const n of ['差し込み', '横の欄', '記録', '会場', 'マーケ分析']) checks.push({ name: n, mark: '—', detail: found.how });
     console.log(`  — ${found.how}`);
@@ -202,8 +240,13 @@ async function runTarget(ctx, t, index, segments) {
     // 横の欄
     await banner(page, step, `${t.label}:横の欄(応援の記録)`);
     let frame = null;
-    for (let i = 0; i < 20 && !frame; i++) { frame = await panelFrame(page); if (!frame) await page.waitForTimeout(1000); }
-    await add(page, '横の欄', frame ? '○' : '×', frame ? '' : '拡張の画面が出ない');
+    const sideLike = isYtPanelTabUrl(page.url());
+    // YouTube 系はページの中に横の欄が無い(サイドパネル)。少しだけ待ってから中身を別タブで開く
+    for (let i = 0; i < (sideLike ? 5 : 20) && !frame; i++) { frame = await panelFrame(page); if (!frame) await page.waitForTimeout(1000); }
+    if (!frame && sideLike && await openSidePanelLike(ctx, page)) {
+      for (let i = 0; i < 20 && !frame; i++) { frame = await panelFrame(page); if (!frame) await page.waitForTimeout(1000); }
+    }
+    await add(page, '横の欄', frame ? '○' : '×', frame ? (sideLike ? 'サイドパネルの中身' : '') : '拡張の画面が出ない');
 
     // 記録(待ち時間のあいだに増えるか)
     const c0 = await readCount(page);
@@ -246,13 +289,24 @@ async function runTarget(ctx, t, index, segments) {
         ctx.waitForEvent('page', { timeout: 15_000 }).catch(() => null),
         btn.click({ timeout: 5000 }).catch(() => {}),
       ]);
+      // マーケ分析はダウンロードで終わり、タブには「ダウンロードを開始しました N件 / M人」だけが出ることがある(2026-12-05 PC)
       if (rep) {
         const r0 = Date.now();
         await rep.waitForLoadState('domcontentloaded').catch(() => {});
         await banner(rep, step, `${t.label}:マーケ分析レポート`);
         await rep.waitForTimeout(8000);
-        const len = await rep.evaluate(() => (document.body?.innerText || '').trim().length).catch(() => 0);
-        await add(rep, 'マーケ分析', len > 200 ? '○' : '×', len > 200 ? '' : '中身が出ない');
+        // 組み立てに1分ほどかかる(2026-12-05 PC: Twitch・Kick 約1分、ツイキャスはもう少し)。最大2分、中身かダウンロード完了を待つ
+        let len = 0;
+        let downloaded = false;
+        for (let w = 0; w < 24; w++) {
+          const st = await rep.evaluate(() => { const t = (document.body?.innerText || '').trim(); return { len: t.length, dl: /ダウンロードを開始しました/.test(t) }; }).catch(() => ({ len: 0, dl: false }));
+          len = st.len;
+          downloaded = st.dl;
+          if (len > 200 || downloaded) break;
+          await rep.waitForTimeout(5000);
+        }
+        const ok = len > 200 || downloaded;
+        await add(rep, 'マーケ分析', ok ? '○' : '×', ok ? (downloaded ? 'ファイルで保存' : '') : '中身が出ない');
         await rep.mouse.wheel(0, 900).catch(() => {});
         await rep.waitForTimeout(3000);
         await rep.close();
@@ -269,6 +323,12 @@ async function runTarget(ctx, t, index, segments) {
     await add(page, 'エラー', '×', String(e.message || e).slice(0, 100));
   } finally {
     await page.screenshot({ path: join(outDir, `${String(index).padStart(2, '0')}-${t.id}.png`) }).catch(() => {});
+    const side = sidePanels.get(page);
+    if (side) {
+      await side.screenshot({ path: join(outDir, `${String(index).padStart(2, '0')}-${t.id}-sidepanel.png`) }).catch(() => {});
+      await side.close().catch(() => {});
+      sidePanels.delete(page);
+    }
     await page.close().catch(() => {});
     const v = page.video();
     // 本ページ(マーケ分析を開いた所で切る)→ マーケ分析のタブ の順

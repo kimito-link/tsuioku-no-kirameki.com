@@ -8,6 +8,11 @@ import './ytVenueOverlayPrep.js';
 import '../../src/lib/extDocBusyCensusBoot.js';
 import { mountVenueStandalone } from '../../src/extension/venueBar.js';
 import { ytVenueStandaloneOptions } from './ytVenueStandaloneSources.js';
+import { venueStandalonePlatform } from '../../src/lib/platform/venuePagePlatform.js';
 
-const liveId = new URLSearchParams(location.search).get('lv');
-if (liveId) mountVenueStandalone(liveId, ytVenueStandaloneOptions(liveId));
+const sp = new URLSearchParams(location.search);
+const liveId = sp.get('lv');
+if (liveId) {
+  const statPlatform = venueStandalonePlatform(sp);
+  mountVenueStandalone(liveId, { ...ytVenueStandaloneOptions(liveId), ...(statPlatform ? { statPlatform } : {}) });
+}
