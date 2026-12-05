@@ -21,6 +21,7 @@ graph LR
   n_comeview --> n_src_extension_voiceTestHook_js["extension/voiceTestHook.js"]:::shared
   n_comeview --> n_src_lib_anomalyVerdict_js["lib/anomalyVerdict.js"]:::shared
   n_comeview --> n_src_lib_anonymousIdenticon_js["lib/anonymousIdenticon.js"]:::shared
+  n_comeview --> n_src_lib_arrivalNoticeRows_js["lib/arrivalNoticeRows.js"]:::shared
   n_comeview --> n_src_lib_atmosphereBalance_js["lib/atmosphereBalance.js"]:::shared
   n_comeview --> n_src_lib_avatarBroadcasterGuard_js["lib/avatarBroadcasterGuard.js"]:::shared
   n_comeview --> n_src_lib_avatarComposeDiagLine_js["lib/avatarComposeDiagLine.js"]:::shared
@@ -45,15 +46,14 @@ graph LR
   n_comeview --> n_src_lib_commentKindnessNudge_js["lib/commentKindnessNudge.js"]:::shared
   n_comeview --> n_src_lib_commentMetaLine_js["lib/commentMetaLine.js"]:::shared
   n_comeview --> n_src_lib_commentRecord_js["lib/commentRecord.js"]:::shared
+  n_comeview --> n_src_lib_commentRecordBreakdown_js["lib/commentRecordBreakdown.js"]:::shared
   n_comeview --> n_src_lib_commentTailBuffer_js["lib/commentTailBuffer.js"]:::shared
   n_comeview --> n_src_lib_commentTopicLabel_js["lib/commentTopicLabel.js"]:::shared
   n_comeview --> n_src_lib_commentTopicTag_js["lib/commentTopicTag.js"]:::shared
   n_comeview --> n_src_lib_commentTopics_js["lib/commentTopics.js"]:::shared
   n_comeview --> n_src_lib_commenterCulturalAnalytics_js["lib/commenterCulturalAnalytics.js"]:::shared
   n_comeview --> n_src_lib_deriveAvatarUrlFromUid_js["lib/deriveAvatarUrlFromUid.js"]:::shared
-  n_comeview --> n_src_lib_devMarketingUnlock_js["lib/devMarketingUnlock.js"]
-  n_comeview --> n_src_lib_extDocBusyCensus_js["lib/extDocBusyCensus.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 72 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 74 ファイル省略（全件は storage-bus.md / metafile 参照）。
