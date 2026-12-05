@@ -61,6 +61,7 @@
     "src/extension/popup/wireVoiceGpuTip.js",
     "src/extension/popup/wireVoiceNarrowSelect.js",
     "src/extension/popup/wireVoiceQualitySelect.js",
+    "src/extension/popup/wireVoiceSkipSymbolsToggle.js",
     "src/extension/popup/wireVoiceVolumeSlider.js",
     "src/extension/statusPublisherHost.js",
     "src/extension/story/laneContentLod.js",

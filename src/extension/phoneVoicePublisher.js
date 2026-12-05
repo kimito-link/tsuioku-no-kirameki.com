@@ -5,7 +5,8 @@
 import { createPhoneVoiceSender } from '../lib/phoneVoiceSender.js';
 import { encodeWavToOggOpus } from '../lib/phoneVoiceEncode.js';
 import { listVoicevoxStyleIds, probeVoicevoxStreaming, synthesizeVoice } from '../lib/voicevoxClient.js';
-import { KEY_VOICE_ASSIGNMENTS, KEY_VOICE_NARROW_MODE, KEY_VOICE_READ_NAME_ENABLED, KEY_VOICE_WEAK_PC } from '../lib/voiceKeys.js';
+import { KEY_VOICE_ASSIGNMENTS, KEY_VOICE_NARROW_MODE, KEY_VOICE_READ_NAME_ENABLED, KEY_VOICE_SKIP_SYMBOLS, KEY_VOICE_WEAK_PC } from '../lib/voiceKeys.js';
+import { KEY_VOICE_PERSON_MODES, voicePersonModeMap } from '../lib/voicePersonMode.js';
 import { prepareVoiceStyleIds } from '../lib/voiceNarrowing.js';
 import { COMEVIEW_NG_STORAGE_KEY, voiceNgKeySet } from '../lib/voiceNgMute.js';
 import { wireVoiceQualitySetting } from './voiceQualitySetting.js';
@@ -31,11 +32,13 @@ export function createPcPhoneVoice(getTarget) {
       })).styleIds;
     },
     loadSettings: async () => {
-      const bag = await chrome.storage.local.get([KEY_VOICE_ASSIGNMENTS, KEY_VOICE_READ_NAME_ENABLED, COMEVIEW_NG_STORAGE_KEY]);
+      const bag = await chrome.storage.local.get([KEY_VOICE_ASSIGNMENTS, KEY_VOICE_READ_NAME_ENABLED, COMEVIEW_NG_STORAGE_KEY, KEY_VOICE_PERSON_MODES, KEY_VOICE_SKIP_SYMBOLS]);
       return {
         assignments: bag?.[KEY_VOICE_ASSIGNMENTS],
         readName: bag?.[KEY_VOICE_READ_NAME_ENABLED] === true,
-        ngKeys: voiceNgKeySet(bag?.[COMEVIEW_NG_STORAGE_KEY])
+        ngKeys: voiceNgKeySet(bag?.[COMEVIEW_NG_STORAGE_KEY]),
+        personModes: voicePersonModeMap(bag?.[KEY_VOICE_PERSON_MODES]),
+        skipSymbols: bag?.[KEY_VOICE_SKIP_SYMBOLS]
       };
     },
     // stream を渡さないので必ず丸ごとの WAV(または null)が返る。

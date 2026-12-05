@@ -42,6 +42,9 @@ import {
   voiceChorusMatchKey
 } from './voiceChorus.js';
 import { COMEVIEW_NG_STORAGE_KEY, isVoiceItemNgMuted, voiceNgKeySet } from './voiceNgMute.js';
+import { KEY_VOICE_PERSON_MODES, voicePersonModeForItem, voicePersonModeMap } from './voicePersonMode.js';
+import { KEY_VOICE_SKIP_SYMBOLS } from './voiceKeys.js';
+import { setVoiceSymbolSkip } from './voiceReadingNormalize.js';
 import {
   capVoiceMaxCharsByBoost,
   computeVoiceCongestion,
@@ -83,7 +86,8 @@ import {
   scoreVoiceWhenBusy,
   shouldSkipVoiceWhenBusy,
   VOICE_BUSY_QUEUE_MIN,
-  voicePriorityForImportance
+  voicePriorityForImportance,
+  applyVoicePersonModeImportance
 } from './voiceBusyPriority.js';
 import {
   KEY_VOICE_NARROW_MODE, KEY_VOICE_WEAK_PC, prepareVoiceStyleIds, rememberWeakVoicePc, forgetWeakVoicePcIfFast
@@ -221,6 +225,8 @@ export class VoicePlayer {
     this.readNameEnabled = false;
     /** v0.1.1812: コメビュで NG にした人(読まない)。 */
     this.ngKeys = new Set();
+    /** 2026-12-05 聞き分け: 人ごとの読み上げ(読まない/先に読む)。 */
+    this.personModes = new Map();
     this.toggleBusy = false;
     this.styleIds = [];
     this.assignments = {};
@@ -469,7 +475,9 @@ export class VoicePlayer {
           this.VOICE_READ_NAME_KEY,
           KEY_VOICE_VOLUME_PERCENT,
           COMEVIEW_NG_STORAGE_KEY,
-          KEY_VOICE_CHORUS_ENABLED
+          KEY_VOICE_CHORUS_ENABLED,
+          KEY_VOICE_PERSON_MODES,
+          KEY_VOICE_SKIP_SYMBOLS
         ]);
       }
     } catch {
@@ -480,6 +488,8 @@ export class VoicePlayer {
     this.readNameEnabled = bag[this.VOICE_READ_NAME_KEY] === true;
     this.volumePercent = normalizeVoiceVolumePercent(bag[KEY_VOICE_VOLUME_PERCENT]);
     this.ngKeys = voiceNgKeySet(bag[COMEVIEW_NG_STORAGE_KEY]);
+    this.personModes = voicePersonModeMap(bag[KEY_VOICE_PERSON_MODES]);
+    setVoiceSymbolSkip(bag[KEY_VOICE_SKIP_SYMBOLS]);
     this.chorusEnabled = isVoiceChorusEnabled(bag[KEY_VOICE_CHORUS_ENABLED]);
     this._watchVolumeSetting();
 
@@ -504,6 +514,10 @@ export class VoicePlayer {
         if (c) this.volumePercent = normalizeVoiceVolumePercent(c.newValue);
         const ng = changes && changes[COMEVIEW_NG_STORAGE_KEY];
         if (ng) this.ngKeys = voiceNgKeySet(ng.newValue);
+        const pm = changes && changes[KEY_VOICE_PERSON_MODES];
+        if (pm) this.personModes = voicePersonModeMap(pm.newValue);
+        const sy = changes && changes[KEY_VOICE_SKIP_SYMBOLS];
+        if (sy) setVoiceSymbolSkip(sy.newValue);
         const ch = changes && changes[KEY_VOICE_CHORUS_ENABLED];
         if (ch) this.chorusEnabled = isVoiceChorusEnabled(ch.newValue);
         const en = changes && changes[KEY_VOICE_READING_ENABLED];
@@ -931,6 +945,15 @@ export class VoicePlayer {
     return userId || key || name || 'anon';
   }
 
+  /**
+   * 2026-12-05 聞き分け: この1件の人の読み上げ(ふつう/読まない/先に読む)。YouTube 等の会場の混雑の絞り込みも使う。
+   * @param {any} item
+   * @returns {'normal'|'mute'|'first'}
+   */
+  personModeOf(item) {
+    return voicePersonModeForItem(item, this.personModes);
+  }
+
   /** 会場が failStreak 中でも大事な1件を10秒probe待ちに巻き込まないための副作用なし判定。 */
   previewImportant(item) {
     const userKey = this._voiceUserKeyForItem(item);
@@ -945,7 +968,7 @@ export class VoicePlayer {
       isModerator: item?.isModerator,
       broadcasterUid: item?.broadcasterUid,
       firstInLive
-    }) || isVoiceQuestionText(item?.text);
+    }) || isVoiceQuestionText(item?.text) || this.personModeOf(item) === 'first';
   }
 
   /**
@@ -2115,6 +2138,13 @@ export class VoicePlayer {
         this._notifyDropped(item);
         continue;
       }
+      // 2026-12-05 聞き分け: 「読まない」にした人は声にしない(吹き出し・記録はそのまま=NG と違って画面から消さない)。
+      const personMode = this.personModeOf(item);
+      if (personMode === 'mute') {
+        this.diag.personMutedTotal = (Number(this.diag.personMutedTotal) || 0) + 1;
+        this._notifyDropped(item);
+        continue;
+      }
 
       const name = this.readNameEnabled ? String(item.nickname || '').trim() : '';
       let body = '';
@@ -2148,14 +2178,16 @@ export class VoicePlayer {
       //   初めてのコメント)だけ読む。吹き出しは出す(onDropped で声なしの寿命へ)。初めてかどうかは
       //   読まなかった件でも覚える(次のコメントは「2回目」)。
       const userKey = this._voiceUserKeyForItem(item);
-      const importance = classifyVoiceImportance({
+      // 2026-12-05 聞き分け: 「先に読む」にした人は大事なもの(ギフトと同じく前に入れ・混んでいても読む)。
+      const importance = applyVoicePersonModeImportance(classifyVoiceImportance({
         kind: item.kind,
         text: item.kind === 'gift' ? '' : body,
         userId: item.userId,
         isModerator: item.isModerator,
         broadcasterUid: item.broadcasterUid,
         firstInLive: noteVoiceSpeakerInLive(this._firstSpeakerState, item.liveId, userKey)
-      });
+      }), personMode);
+      if (personMode === 'first') this.diag.personFirstTotal = (Number(this.diag.personFirstTotal) || 0) + 1;
       // 2026-11-12(合唱): 待っている件と同じ言葉を別の人が書いたら、その件の合唱に加える
       //   (別の1件として読まない=読み上げの待ちを増やさない)。大事なものは合唱にせず1件で読む。
       if (this.chorusEnabled) {

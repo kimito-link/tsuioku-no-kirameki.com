@@ -46,6 +46,7 @@ import {
   KEY_MARKETING_EXPORT_MASK_LABELS,
   KEY_NICO_VIDEO_WATCH_CARD,
   KEY_VOD_VIDEO_WATCH_CARD,
+  KEY_YT_VIDEO_WATCH_CARD,
   normalizeMarketingExportMaskLabels
 } from '../lib/storageKeys.js';
 import { giftHistoryThrowsStorageKey } from '../lib/kokenGiftHistoryApi.js';
@@ -731,8 +732,8 @@ async function runExport(lid) {
   let videoCardWrap = null;
   if (isNicoVideoMarketingId(lid) || isYtPseudoLvShape(lid)) {
     try {
-      const bag = /** @type {Record<string, any>} */ (await chrome.storage.local.get([KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD]));
-      videoCardWrap = videoCardForMarketingId([bag?.[KEY_NICO_VIDEO_WATCH_CARD], bag?.[KEY_VOD_VIDEO_WATCH_CARD]], lid);
+      const bag = /** @type {Record<string, any>} */ (await chrome.storage.local.get([KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_YT_VIDEO_WATCH_CARD]));
+      videoCardWrap = videoCardForMarketingId([bag?.[KEY_NICO_VIDEO_WATCH_CARD], bag?.[KEY_VOD_VIDEO_WATCH_CARD], bag?.[KEY_YT_VIDEO_WATCH_CARD]], lid);
     } catch {
       videoCardWrap = null;
     }
@@ -831,7 +832,15 @@ async function runExport(lid) {
     // v0.1.2287: 動画・録画のときだけ、ページの公式の数(高評価・ハイプ・マイリスト・ギフト・シェア・サポーター 等)を
     //   捨てずに動画の章(marketingVideoChapter.js)へ渡す。ライブでは null(ライブのマーケHTML は変えない)。
     const videoReportForMkt = facts && typeof facts === 'object' && isVideoReportKind(facts.contentKind)
-      ? { platformId: platformHint || String(/** @type {{ platform?: string }} */ (facts).platform || '').trim() || 'niconico', contentKind: String(facts.contentKind), facts: { ...facts } }
+      ? {
+        platformId: platformHint || String(/** @type {{ platform?: string }} */ (facts).platform || '').trim() || 'niconico',
+        contentKind: String(facts.contentKind),
+        facts: { ...facts },
+        // v0.1.2309: 動画の頭と関連動画(動画のカードから・ライブでは無い)
+        title: String(/** @type {any} */ (snapshot)?.title || ''),
+        head: /** @type {any} */ (snapshot)?.videoHead || null,
+        related: /** @type {any} */ (snapshot)?.relatedVideos || null,
+      }
       : null;
     setWaitStageText('分析中… (2/3) 集計・画像準備', 35);
     await yieldToBrowserPaint();

@@ -3179,7 +3179,7 @@ function buildSectionRevealScriptHtml() {
  *   pageCount?: number,
  *   pageFacts?: object | null,
  *   contentKind?: string,
- *   videoReport?: { platformId?: string, contentKind?: string, facts?: object | null } | null,
+ *   videoReport?: { platformId?: string, contentKind?: string, facts?: object | null, title?: string, head?: any, related?: any[] | null } | null,
  *   relatedChip?: object | null,
  *   videoThreads?: readonly object[],
  *   visitorCount?: number,
@@ -3563,6 +3563,8 @@ export function buildMarketingDashboardHtml(r, opts = {}) {
       facts: videoReportIn.facts,
       // v0.1.2288: 7日の幅で切らない全部の発言(動画のコメントは何年にもわたる。気持ちの分布は件数そのもの)
       comments: commentsForSeries,
+      // v0.1.2309: 動画の頭(題・チャンネル・登録者・概要)と関連動画
+      title: videoReportIn.title, head: videoReportIn.head, related: videoReportIn.related,
     })
     : '';
   const videoChapterWord = videoChapterHtml ? videoPageWordFor(videoReportIn?.platformId || (view ? view.id : 'niconico')) : '';

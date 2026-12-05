@@ -29,12 +29,65 @@ const CLAP_8_RE = /(?<![0-9０-９.,，．])[8８]{3,}(?![0-9０-９.,，．円�
 const YT_EMOJI_SHORTCUT_RE = /:[A-Za-z_][A-Za-z0-9_-]*:/g;
 const YT_EMOJI_NAME_RE = /(?:face|hand|hands|eyes|person|text|body|heart|cat|dog|ghost|fish)(?:-[a-z]+){2,}-?/g;
 
+
+/**
+ * 2026-12-05 聞き分け: 記号・絵文字の読み方。
+ *   読み上げの声は「→」「※」「◎」「□」を「やじるし」「こめじるし」…と言葉にして読み、PC の声(Windows)は絵文字を
+ *   「泣き笑いの顔」のように名前で読む。画面では飾りなので、耳で聞くと邪魔になる。
+ *   - 数字の絵文字(1️⃣・🔟)と丸数字(①・⑳)・㊗ 等は中の数字・文字として読む(意味がある)。
+ *   - ‼ ⁉ は「!!」「!?」にする(文の調子として残す)。
+ *   - それ以外の絵文字・矢印・図形(◎○●□■◇◆△▲▽▼☆★♪♥ 等)・※・罫線は読まない(区切りの空白にする)。
+ *   既定は「読まない」。設定で OFF にした人は今までどおり(エンジン任せ)。
+ */
+const KEYCAP_RE = /([0-9#*])\uFE0F?\u20E3/gu;
+const KEYCAP_TEN_RE = /\u{1F51F}/gu;
+/** 丸数字・括弧数字・㊀〜㊿・㊗ 等(NFKC で中の数字・文字になる)。 */
+const ENCLOSED_RE = /[\u2460-\u24FF\u3251-\u325F\u3280-\u32BF\u3220-\u3243\u203C\u2049]/gu;
+/**
+ * 読まない記号: 矢印・数学の矢印・図形・その他の記号・装飾記号・罫線・※・絵文字(肌色・国旗・つなぎ文字も)。
+ *   \p{Extended_Pictographic} は使わない: esbuild が new RegExp("\\u…") の文字列に直し、配布物の検査
+ *   (check:absolute-paths)が「\\」の並びを Windows の共有パスと見なして止めた。絵文字の範囲(U+1F000〜1FAFF ほか)を直接書く。
+ */
+const DECOR_SYMBOL_RE = /[\u2190-\u21FF\u2500-\u25FF\u2600-\u27BF\u27F0-\u27FF\u2900-\u297F\u2B00-\u2BFF\u203B\u3030\u303D\u2122\u00A9\u00AE]|[\u2300-\u23FF\u2139\u3297\u3299]|[\u{1F000}-\u{1FAFF}]|[\u{E0020}-\u{E007F}]|\uFE0F|\uFE0E|\u200D|\u20E3/gu;
+
+let symbolSkipDefault = true;
+
+/**
+ * この画面での既定(設定の保存値を読んだ側が呼ぶ)。明示的に false の時だけ記号を読む。
+ * @param {unknown} raw 保存値(KEY_VOICE_SKIP_SYMBOLS)
+ */
+export function setVoiceSymbolSkip(raw) {
+  symbolSkipDefault = isVoiceSymbolSkipEnabled(raw);
+}
+
+/** @param {unknown} raw @returns {boolean} 既定 ON */
+export function isVoiceSymbolSkipEnabled(raw) {
+  return raw !== false;
+}
+
+/**
+ * 記号・絵文字を耳で聞きやすい形にする(既定の設定の時だけ呼ぶ)。
+ * @param {string} s
+ * @returns {string}
+ */
+export function normalizeVoiceSymbols(s) {
+  // 並んだ数字の絵文字(①②③・1️⃣2️⃣)は「ひゃくにじゅうさん」でなく「1、2、3」と1つずつ読む(目印 \uE000=私用の文字 で囲んでから)。
+  return String(s ?? '')
+    .replace(KEYCAP_TEN_RE, '\uE00010\uE000')
+    .replace(KEYCAP_RE, '\uE000$1\uE000')
+    .replace(ENCLOSED_RE, (c) => (c === '\u203C' || c === '\u2049' ? c.normalize('NFKC') : `\uE000${c.normalize('NFKC')}\uE000`))
+    .replace(/\uE000\uE000/g, '、')
+    .replace(/\uE000/g, '')
+    .replace(DECOR_SYMBOL_RE, ' ');
+}
+
 /** スマホの読み上げ(live-view-native-voice.js)と同じ言い方: 3つ以上は「わらわら」・1〜2つは「わら」。 */
 const laughWord = (/** @type {string} */ m) => (Array.from(m).length >= 3 ? 'わらわら' : 'わら');
 
 /**
  * @param {unknown} text
- * @param {{ urlWord?: string }} [opts] URL の読み方(会場・コメビュは「URL省略」、スマホは「リンク」)
+ * @param {{ urlWord?: string, skipSymbols?: boolean }} [opts] URL の読み方(会場・コメビュは「URL省略」、スマホは「リンク」)。
+ *   skipSymbols: 記号・絵文字を読まないか(省略時はこの画面の設定=setVoiceSymbolSkip・既定 ON)
  * @returns {string}
  */
 export function normalizeVoiceReadingBody(text, opts = {}) {
@@ -42,6 +95,7 @@ export function normalizeVoiceReadingBody(text, opts = {}) {
   if (!s) return '';
   s = s.replace(/(?:https?:\/\/|www\.)[^\s]+/gi, typeof opts.urlWord === 'string' ? opts.urlWord : 'URL省略');
   s = s.replace(YT_EMOJI_SHORTCUT_RE, ' ').replace(YT_EMOJI_NAME_RE, ' ');
+  if (typeof opts.skipSymbols === 'boolean' ? opts.skipSymbols : symbolSkipDefault) s = normalizeVoiceSymbols(s);
   s = s.replace(LAUGH_W_RE, laughWord).replace(LAUGH_W_TAIL_RE, 'わら');
   // 2026-10-28: コメント全体が w 1文字なら笑い(VOICEVOX は全角「ｗ」を「ダブリュウ」と読む・PC 実測)。
   if (/^\s*[wWｗＷ]\s*$/.test(s)) s = 'わら';

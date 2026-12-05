@@ -44,6 +44,14 @@ function seatProfileHref(s, platform) {
 }
 
 /**
+ * v0.1.2376: 「続きを見る」の文字。HTML と、名簿が変わったときに文字だけ直す側(hydrateNicoVideoVenueMore.js)で同じ 1 つを使う
+ * @param {number} hidden
+ */
+export function nicoVideoVenueMoreLabel(hidden) {
+  return `▼ 続きを見る（あと ${Math.max(0, Math.floor(Number(hidden) || 0)).toLocaleString('ja-JP')} 人）`;
+}
+
+/**
  * 動画のボードから、横の欄に出す会場の形(描く席だけ)と、計器に渡す「出ている数」。
  * @param {any} board buildViewerBehaviorBoard の結果(contentKind:'video')
  * @param {{ maxShown?: number }} [opts]
@@ -106,7 +114,7 @@ export function nicoVideoVenueInnerHtml(venue, platform = 'niconico') {
   const seats = venue.seats.map(seatHtml).join('');
   // v0.1.2354: 会場と同じ「▼ 続きを見る（あと N 人）」。全部出したら同じ行で「すべて表示しました」(行は増やさない)
   const more = venue.hiddenCount > 0
-    ? `<p class="nlsb-nvv__more"><button type="button" data-nl-nvv-more="1">▼ 続きを見る（あと ${venue.hiddenCount.toLocaleString('ja-JP')} 人）</button></p>`
+    ? `<p class="nlsb-nvv__more"><button type="button" data-nl-nvv-more="1">${nicoVideoVenueMoreLabel(venue.hiddenCount)}</button></p>`
     : (venue.seats.length > 0 ? `<p class="nlsb-nvv__more nlsb-nvv__more--done">すべて表示しました</p>` : '');
   return (
     `<section class="nlsb-nvv" aria-label="動画の会場">` +

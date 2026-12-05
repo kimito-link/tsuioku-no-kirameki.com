@@ -414,6 +414,45 @@ describe('VoicePlayer', () => {
     expect(player.fetchSynthesizeVoice).toHaveBeenCalledTimes(1);
   });
 
+  it('2026-12-05 聞き分け: 「読まない」の人は声にせず onDropped(変更も追従する)', async () => {
+    let listener = null;
+    player.storageOnChanged = { addListener: (fn) => { listener = fn; } };
+    mockStorage.get.mockResolvedValue({ nls_voice_person_modes_v1: { 'u:m1': { mode: 'mute', name: 'M', at: 1 } } });
+    await player.initialize();
+    await player.enable({ persist: false });
+    player.fetchSynthesizeVoice.mockClear();
+    const onDropped = vi.fn();
+    player.enqueue([{ kind: 'comment', userId: 'm1', nickname: 'M', text: 'こんにちは', onDropped }]);
+    await new Promise(r => setTimeout(r, 50));
+    expect(onDropped).toHaveBeenCalledTimes(1);
+    expect(player.fetchSynthesizeVoice).not.toHaveBeenCalled();
+    expect(player.diag.personMutedTotal).toBe(1);
+    listener({ nls_voice_person_modes_v1: { newValue: {} } }, 'local');
+    player.enqueue([{ kind: 'comment', userId: 'm1', nickname: 'M', text: 'こんにちは' }]);
+    await new Promise(r => setTimeout(r, 50));
+    expect(player.fetchSynthesizeVoice).toHaveBeenCalledTimes(1);
+  });
+
+  it('2026-12-05 聞き分け: 「先に読む」の人は前に入れ、混んでいても飛ばさない', async () => {
+    mockStorage.get.mockResolvedValue({ nls_voice_person_modes_v1: { 'u:f1': { mode: 'first', name: 'F', at: 1 } } });
+    await player.initialize();
+    player.enabled = true;
+    player.playing = true; // 再生中(列が消費されない)にして並びだけを見る
+    player._drainQueue = async () => {};
+    player._startPrefetch = () => {};
+    // 同じ人の2回目以降(初コメ扱いにならない)で混ませる
+    player.enqueue([{ kind: 'comment', userId: 'a', nickname: 'A', text: 'いち', liveId: 'lv1' }]);
+    player.enqueue([{ kind: 'comment', userId: 'b', nickname: 'B', text: 'に', liveId: 'lv1' }]);
+    player.enqueue([{ kind: 'comment', userId: 'f1', nickname: 'F', text: 'おはよう', liveId: 'lv1' }]);
+    player.enqueue([{ kind: 'comment', userId: 'f1', nickname: 'F', text: 'もう一回', liveId: 'lv1' }]);
+    const f = player.queue.filter((q) => q.userKey === 'f1');
+    expect(f.map((q) => q.body)).toEqual(['おはよう', 'もう一回']);
+    expect(f.every((q) => q.priority === 'high' && q.importance === 'favorite')).toBe(true);
+    expect(player.diag.personFirstTotal).toBe(2);
+    expect(player.personModeOf({ userId: 'f1' })).toBe('first');
+    expect(player.previewImportant({ userId: 'f1', text: 'x', liveId: 'lv1' })).toBe(true);
+  });
+
   it('v0.1.799: 実再生時は onDropped を【呼ばない】(speaking を壊さない=ずれ再発防止)', async () => {
     await player.enable({ persist: false });
     const onAudioStart = vi.fn();

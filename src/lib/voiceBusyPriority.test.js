@@ -11,7 +11,8 @@ import {
   shouldSkipVoiceWhenBusy,
   VOICE_BUSY_QUEUE_MIN,
   VOICE_FIRST_SPEAKER_CAP,
-  voicePriorityForImportance
+  voicePriorityForImportance,
+  applyVoicePersonModeImportance
 } from './voiceBusyPriority.js';
 
 describe('classifyVoiceImportance', () => {
@@ -127,5 +128,21 @@ describe('noteVoiceVoiced / isVoiceNeverVoiced', () => {
     expect(isVoiceNeverVoiced(st, 'lv1', 'b')).toBe(true);
     expect(isVoiceNeverVoiced(st, 'lv2', 'a')).toBe(true);
     expect(isVoiceNeverVoiced(st, 'lv2', '')).toBe(false);
+  });
+});
+
+describe('applyVoicePersonModeImportance(2026-12-05 聞き分け)', () => {
+  const apply = applyVoicePersonModeImportance;
+  const prio = voicePriorityForImportance;
+  const skip = shouldSkipVoiceWhenBusy;
+  it('「先に読む」は favorite=前に入れる・混んでも読む。ギフト・広告の理由は変えない', () => {
+    expect(apply('', 'first')).toBe('favorite');
+    expect(apply('first', 'first')).toBe('favorite');
+    expect(apply('gift', 'first')).toBe('gift');
+    expect(apply('ad', 'first')).toBe('ad');
+    expect(apply('', 'normal')).toBe('');
+    expect(apply('broadcaster', 'mute')).toBe('broadcaster');
+    expect(prio('favorite')).toBe('high');
+    expect(skip({ queueLength: 9, importance: 'favorite' })).toBe(false);
   });
 });

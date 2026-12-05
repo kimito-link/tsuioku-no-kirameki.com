@@ -51,7 +51,7 @@ import { noWatchHintFor } from '../../src/lib/platform/noWatchHint.js';
 import { mediaKitWordingPlatformId, rewriteForeignWording } from '../../src/lib/platform/platformMetrics.js';
 import { callerNameFromStack, createPanelStreamDiag, panelStreamDiagContext, serviceOfStreamKey, YT_PANEL_STREAM_DIAG_KEY_PREFIX } from '../../src/lib/youtube/ytPanelStreamDiag.js';
 import { createStaleFrameHold } from '../../src/lib/youtube/ytStaleFrameHold.js';
-import { ytFullRefreshIntervalMs } from '../../src/lib/youtube/ytFullRefreshInterval.js';
+import { ytInPageReadPlan } from '../../src/lib/youtube/ytFullRefreshInterval.js';
 import { dropPseudoLvCommentWrites } from '../../src/lib/youtube/ytShimCommentWrites.js';
 import { recordedRowsOrAnyVideoCardRows } from '../../src/lib/videoWatch/videoCommentRows.js';
 import { VIDEO_WATCH_CARD_KEYS } from '../../src/lib/storageKeys.js';
@@ -1082,7 +1082,7 @@ export function ytOwnerRowsLast(list, sum) {
 /**
  * 視聴ページの中の会場の記録の控え(配信ごと)。初回とときどき(行数に応じて30秒〜5分ごと・v0.1.1969)は全件、あいだは新しく記録された分だけを background にもらう
  * (3秒ごとに全件を受け取り直すと、長い配信でメッセージが大きくなり、失敗すると空の会場になる・Grok の点検 2026-11-04)。
- * @type {Map<string, { byPk: Map<string, any>, lastRecordedAt: number, fullAt: number, ver?: number, sorted?: any[], sortedVer?: number, pending?: any[], replaced?: boolean }>}
+ * @type {Map<string, { byPk: Map<string, any>, lastRecordedAt: number, fullAt: number, fullFor?: string, ver?: number, sorted?: any[], sortedVer?: number, pending?: any[], replaced?: boolean }>}
  */
 const inPageCommentCache = new Map();
 /**
@@ -1135,18 +1135,19 @@ async function fetchStreamRows(vid, afterRecordedAt) {
 async function getCommentsViaBackground(vid) {
   const cur = inPageCommentCache.get(vid);
   const now = Date.now();
-  // 直接届いた行で作り直すときは、background へ聞きに行かない(往復の分だけ吹き出しが遅れる)
-  if (cur && inPageSkipFetchUntil.get(vid) > now) {
+  // 直接届いた行で作り直すときは background へ聞きに行かない。ただし記録を一度も全件読んでいない控えは必ず全件読む(ytInPageReadPlan)
+  // ★v0.1.1969: 全件の読み直し間隔を行数に比例(5,000行まで30秒・上限5分)。5万行で30秒ごとに約28MBを受け取っていた
+  const plan = ytInPageReadPlan(cur, vid, now, inPageSkipFetchUntil.get(vid));
+  if (cur && plan === 'cached') {
     inPageSkipFetchUntil.delete(vid);
     return sortedRowsOfCache(cur);
   }
-  // ★v0.1.1969: 全件の読み直し間隔を行数に比例(5,000行まで30秒・上限5分)。5万行で30秒ごとに約28MBを受け取っていた
-  const full = !cur || now - cur.fullAt > ytFullRefreshIntervalMs(cur.byPk.size);
+  const full = plan === 'full';
   try {
     const items = await fetchStreamRows(vid, full ? undefined : /** @type {NonNullable<typeof cur>} */ (cur).lastRecordedAt);
     // ★v0.1.2227: 全件の読み直しでも番号を 0 に戻さない(前の控えの続きから)。数字の数え直し(noteSupportTally)は番号だけを見るので、
     //   戻すと前の控えと同じ番号になったときに古い合計のまま止まる
-    const next = full ? { byPk: new Map(), lastRecordedAt: 0, fullAt: now, ver: cur ? Number(cur.ver) || 0 : 0 } : /** @type {NonNullable<typeof cur>} */ (cur);
+    const next = full ? { byPk: new Map(), lastRecordedAt: 0, fullAt: now, fullFor: vid, ver: cur ? Number(cur.ver) || 0 : 0 } : /** @type {NonNullable<typeof cur>} */ (cur);
     // ★v0.1.1981: 控えが本当に変わったときだけ番号を進める。「新しい分だけ」の読み出しは最後の1行をもう一度返すので、
     //   受け取った行があるだけでは変わったことにならない(中身が同じ行は数えない)。
     let changed = false;
@@ -1180,7 +1181,7 @@ async function getCommentsViaBackground(vid) {
     if (!cur) return null;
     // 全件の受け取りに失敗したら、次は新しい分だけを受け取る(全件は30秒後に試し直す)。
     //   そうしないと3秒ごとに全件を頼み続けて、新しいコメントが会場に入らないまま止まる(Grok の点検 2026-11-04)。
-    if (full) cur.fullAt = now;
+    if (full) Object.assign(cur, { fullAt: now, fullFor: vid });
   }
   const c = inPageCommentCache.get(vid);
   if (!c) return null;
