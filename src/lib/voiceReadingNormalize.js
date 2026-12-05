@@ -43,8 +43,12 @@ const KEYCAP_RE = /([0-9#*])\uFE0F?\u20E3/gu;
 const KEYCAP_TEN_RE = /\u{1F51F}/gu;
 /** 丸数字・括弧数字・㊀〜㊿・㊗ 等(NFKC で中の数字・文字になる)。 */
 const ENCLOSED_RE = /[\u2460-\u24FF\u3251-\u325F\u3280-\u32BF\u3220-\u3243\u203C\u2049]/gu;
-/** 読まない記号: 矢印・数学の矢印・図形・その他の記号・装飾記号・罫線・※・絵文字(肌色・国旗・つなぎ文字も)。 */
-const DECOR_SYMBOL_RE = /[\u2190-\u21FF\u2500-\u25FF\u2600-\u27BF\u27F0-\u27FF\u2900-\u297F\u2B00-\u2BFF\u203B\u3030\u303D\u2122\u00A9\u00AE]|\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}]|\p{Emoji_Modifier}|[\u{E0020}-\u{E007F}]|\uFE0F|\uFE0E|\u200D|\u20E3/gu;
+/**
+ * 読まない記号: 矢印・数学の矢印・図形・その他の記号・装飾記号・罫線・※・絵文字(肌色・国旗・つなぎ文字も)。
+ *   \p{Extended_Pictographic} は使わない: esbuild が new RegExp("\\u…") の文字列に直し、配布物の検査
+ *   (check:absolute-paths)が「\\」の並びを Windows の共有パスと見なして止めた。絵文字の範囲(U+1F000〜1FAFF ほか)を直接書く。
+ */
+const DECOR_SYMBOL_RE = /[\u2190-\u21FF\u2500-\u25FF\u2600-\u27BF\u27F0-\u27FF\u2900-\u297F\u2B00-\u2BFF\u203B\u3030\u303D\u2122\u00A9\u00AE]|[\u2300-\u23FF\u2139\u3297\u3299]|[\u{1F000}-\u{1FAFF}]|[\u{E0020}-\u{E007F}]|\uFE0F|\uFE0E|\u200D|\u20E3/gu;
 
 let symbolSkipDefault = true;
 
