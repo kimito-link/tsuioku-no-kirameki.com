@@ -134,22 +134,39 @@ jobs:
             echo "::error::PR を作れなかった。Settings → Actions → General の「Allow GitHub Actions to create and approve pull requests」を ON にする"
             exit 1
           fi
-          # master は必須の検査（no-regression）が緑でないとマージできない。GITHUB_TOKEN の PR では
-          # pull_request の検査が起きないので、同じ workflow を release/<版> の枝で手動起動して待つ
-          # (workflow_dispatch は GITHUB_TOKEN からでも起こせる。検査は同じ commit に付く)。
+          # master は必須の検査（no-regression）が緑でないとマージできない。
+          # bot が作った PR の pull_request 検査は「承認待ち（action_required）」で止まり、
+          # 手動起動（workflow_dispatch）の緑では必須の検査を満たせなかった（2026-12-05 PR #894 で実測）。
+          # そこで、この PR の no-regression の実行だけを承認して走らせ、マージできる状態になるまで待つ
+          # （りんく判断 2026-12-05「版上げが自分で承認する」）。
           sha="$(git rev-parse HEAD)"
-          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/no-regression.yml/dispatches" -f ref="$br"
-          verdict=""
-          for _ in $(seq 1 60); do
-            sleep 15
-            verdict="$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?check_name=no-regression" \
-              --jq '[.check_runs[] | select(.status == "completed") | .conclusion] | first // ""')"
-            [ -n "$verdict" ] && break
+          ids=""
+          for _ in $(seq 1 12); do
+            sleep 5
+            ids="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$sha&event=pull_request&status=action_required" \
+              --jq '.workflow_runs[] | select(.path == ".github/workflows/no-regression.yml") | .id')"
+            [ -n "$ids" ] && break
           done
-          if [ "$verdict" != "success" ]; then
-            echo "::error::release/$VER の no-regression が緑にならなかった（${verdict:-時間切れ}）。PR #$pr を見る"
-            exit 1
-          fi
+          for id in $ids; do
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$id/approve" --silent \
+              || echo "::warning::no-regression の実行 $id を承認できなかった"
+          done
+          state=""
+          for _ in $(seq 1 80); do
+            sleep 15
+            bad="$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?check_name=no-regression" \
+              --jq '[.check_runs[] | select(.status == "completed" and .conclusion != "success")] | length')"
+            if [ "$bad" != "0" ]; then
+              echo "::error::release/$VER の no-regression が赤になった。PR #$pr を見る"
+              exit 1
+            fi
+            state="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" --jq .mergeable_state)"
+            case "$state" in clean|unstable|has_hooks) break ;; esac
+          done
+          case "$state" in
+            clean|unstable|has_hooks) ;;
+            *) echo "::error::PR #$pr がマージできる状態にならなかった（$state）。必須の検査の承認待ちが残っていないか見る"; exit 1 ;;
+          esac
           gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$pr/merge" \
             -f merge_method=merge -f sha="$(git rev-parse HEAD)" \
             -f commit_title="chore(release): $VER [release-bot]" --jq .merged
