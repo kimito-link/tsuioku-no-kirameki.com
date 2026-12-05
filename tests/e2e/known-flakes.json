@@ -3,16 +3,6 @@
   "maxRetries": 3,
   "tests": [
     {
-      "file": "tests/e2e/watch-messaging.spec.js",
-      "title": "NLS_EXPORT_WATCH_SNAPSHOT が ok と liveId を返す",
-      "reason": "service workerとwatch contentのmessaging初期化競合"
-    },
-    {
-      "file": "tests/e2e/watch-messaging.spec.js",
-      "title": "NLS_EXPORT_PANEL_METRICS が ok と recordedCount を返す",
-      "reason": "service workerとwatch contentのmessaging初期化競合"
-    },
-    {
       "file": "tests/e2e/mixch-recording.spec.js",
       "title": "ミクチャのコメント・ギフト・公式の順位を記録し、送信も届く",
       "reason": "ローカルTLSソケットとcontent初期化の競合"
