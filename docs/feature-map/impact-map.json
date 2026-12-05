@@ -2,6 +2,58 @@
   "generatedBy": "scripts/feature-map.mjs",
   "files": [
     {
+      "file": "src/lib/anonNumberLedger.js",
+      "featureCount": 9,
+      "features": [
+        "backfill-sw",
+        "comeview",
+        "content",
+        "live-ranking",
+        "offscreen",
+        "page-intercept",
+        "popup",
+        "status",
+        "venue"
+      ],
+      "labels": [
+        "バックフィル SW",
+        "コメビュ(別窓)",
+        "記録エンジン(watchページ常駐)",
+        "Web版 追憶のきらめき ランキング(/live/)",
+        "コメント IDB 書き手",
+        "ページ傍受",
+        "ポップアップ(応援レーン)",
+        "状態速報ページ",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/anonNumberRegistry.js",
+      "featureCount": 9,
+      "features": [
+        "backfill-sw",
+        "comeview",
+        "content",
+        "live-ranking",
+        "offscreen",
+        "page-intercept",
+        "popup",
+        "status",
+        "venue"
+      ],
+      "labels": [
+        "バックフィル SW",
+        "コメビュ(別窓)",
+        "記録エンジン(watchページ常駐)",
+        "Web版 追憶のきらめき ランキング(/live/)",
+        "コメント IDB 書き手",
+        "ページ傍受",
+        "ポップアップ(応援レーン)",
+        "状態速報ページ",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/anonymousIdenticon.js",
       "featureCount": 9,
       "features": [
@@ -801,6 +853,38 @@
       "labels": [
         "記録エンジン(watchページ常駐)",
         "Web版 追憶のきらめき ランキング(/live/)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/extension/anonNumberClient.js",
+      "featureCount": 4,
+      "features": [
+        "comeview",
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "コメビュ(別窓)",
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/extension/anonNumberClientBoot.js",
+      "featureCount": 4,
+      "features": [
+        "comeview",
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "コメビュ(別窓)",
+        "記録エンジン(watchページ常駐)",
         "ポップアップ(応援レーン)",
         "会場モード(standalone)"
       ]
@@ -6027,6 +6111,16 @@
       ],
       "labels": [
         "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/extension/anon-number-sw.js",
+      "featureCount": 1,
+      "features": [
+        "backfill-sw"
+      ],
+      "labels": [
+        "バックフィル SW"
       ]
     },
     {

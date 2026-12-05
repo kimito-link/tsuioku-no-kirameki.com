@@ -27,6 +27,9 @@
 
 // v0.1.1580: 拡張プロセスの忙しさ台帳(文書別・ページを開かなくても犯人を名指しする)。import するだけで起動。
 import '../lib/extDocBusyCensusBoot.js';
+// 匿名の「匿名N」番号の台帳(放送ごと・登場順)を開いたときに1回だけ読む(配信後のレポートなので変化は受け取らない=onChanged を足さない)。
+import { startAnonNumberClient } from './anonNumberClient.js';
+void startAnonNumberClient();
 import { aggregateMarketingReport } from '../lib/marketingAggregate.js';
 import { buildMarketingDashboardHtml } from '../lib/marketingChartsHtml.js';
 import { buildMediaKitDocument, pickLivesForBroadcaster } from '../lib/mediaKitExport.js';

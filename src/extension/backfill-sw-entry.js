@@ -2,6 +2,7 @@
 // backfill-sw-entry.js — Service Worker 側の過去ログ取得(バックフィル)エンジン。NDGR を遡って取り込む。
 // v0.1.1580: 拡張プロセスの忙しさ台帳の受け口(各文書の報告を storage の台帳へ足す・SW 起動時に onMessage を登録)。
 import './ext-census-sw.js';
+import './anon-number-sw.js';
 import {
   crawlNdgrBackward,
   crawlNdgrBackwardDeterministic
