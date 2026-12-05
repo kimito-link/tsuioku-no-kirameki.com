@@ -29,7 +29,7 @@
 import '../lib/extDocBusyCensusBoot.js';
 import { aggregateMarketingReport } from '../lib/marketingAggregate.js';
 import { buildMarketingDashboardHtml } from '../lib/marketingChartsHtml.js';
-import { buildMediaKitDocument } from '../lib/mediaKitExport.js';
+import { buildMediaKitDocument, pickLivesForBroadcaster } from '../lib/mediaKitExport.js';
 import {
   attachCommenterFollowToReport,
   buildHtmlReportDocument,
@@ -78,6 +78,7 @@ import { triggerAnchorBlobDownload } from '../lib/blobDownload.js';
 import { createObjectUrlRevokeQueue } from '../lib/objectUrlRevokeQueue.js';
 import { pickCommentsForExport } from '../lib/pickCommentsForExport.js';
 import { SUPPORTER_PAGE_URL, checkMarketingAccess, saveSupporterCode } from '../lib/supporterAccess.js';
+import { supporterLockPitch, supporterStatusNotice } from '../lib/supporterUpsell.js';
 import { isCommentDbAvailable, openCommentDb, countCommentsForLive, readAllCommentsForLive as readAllCommentsFromDb } from '../lib/commentDb.js';
 import { readStorageBagWithRetry, normalizeUserCommentProfileMap } from '../lib/userCommentProfileCache.js';
 import { isAnonymousStyleNicoUserId } from '../lib/supportGrowthTileSrc.js';
@@ -503,6 +504,7 @@ function showDoneStage(text) {
   const doneText = document.getElementById('mktDoneText');
   if (wait) wait.style.display = 'none';
   if (doneText) doneText.textContent = text;
+  paintSupporterStatusNotice();
   if (done) done.classList.add('is-visible');
 }
 
@@ -544,14 +546,88 @@ const SUPPORTER_CODE_MESSAGES = Object.freeze({
     'このコードは別の PC で使われています(1つのコードで使えるのは1台です)。PC を移すときは、サポーターのページの「この PC に移す」を押してから、もう一度貼り付けてください。'
 });
 
+/** ニコ生で同じ配信者の過去の配信を探すとき、新しい順に見る配信の数(配信者の判定は1配信5行だけ読む)。 */
+const PAST_SAME_BROADCASTER_SCAN_LIMIT = 40;
+
+/**
+ * 関所の判定(書き出しが終わった画面の「お試し あと N 日」に使う)。判定に失敗したときは null=何も出さない。
+ * @type {{ reason?: string, trialDaysLeft?: number, firstSeenAtMs?: number | null } | null}
+ */
+let lastSupporterDecision = null;
+
 /** @returns {Promise<boolean>} 開けてよいか */
 async function passSupporterGate() {
   try {
     const r = await checkMarketingAccess({ storage: chrome.storage.local });
+    lastSupporterDecision = r;
     return r.allowed;
   } catch {
+    lastSupporterDecision = null;
     return true;
   }
+}
+
+/** サポーターの申し込みページを開く(お試し中のお知らせ・関所の両方から)。 */
+function openSupporterPage() {
+  void chrome.tabs.create({ url: SUPPORTER_PAGE_URL });
+}
+
+/**
+ * 書き出しが終わった画面に「お試し中(あと N 日)」「期限切れの猶予中」を出す。
+ *   これまではお試し中でも何も出ず、15日目に突然鍵がかかっていた。サポーター・開発用には出さない。
+ *   ダウンロードしたレポートのファイル自体には入れない(スポンサーに渡す資料に案内が混ざらないように)。
+ */
+function paintSupporterStatusNotice() {
+  const box = document.getElementById('mktDoneSupporter');
+  if (!box) return;
+  const notice = supporterStatusNotice(lastSupporterDecision);
+  if (!notice) {
+    box.hidden = true;
+    return;
+  }
+  const title = document.getElementById('mktDoneSupporterTitle');
+  const text = document.getElementById('mktDoneSupporterText');
+  const btn = document.getElementById('mktDoneSupporterBtn');
+  if (title) title.textContent = notice.title;
+  if (text) text.textContent = notice.text;
+  if (btn) btn.onclick = openSupporterPage;
+  box.classList.toggle('is-urgent', notice.tone === 'urgent');
+  box.hidden = false;
+}
+
+/**
+ * 関所の案内を、そのサービスのレポートに本当にある章の言葉で埋める(ギフトの呼び方はサービスごと)。
+ * @param {string} lid
+ */
+async function paintLockPitch(lid) {
+  /** @type {string} */
+  let platformId = '';
+  try {
+    const key = watchSnapshotStorageKey(lid);
+    const bag = /** @type {Record<string, any>} */ (await chrome.storage.local.get(key));
+    platformId = String(bag?.[key]?.platform || '').trim();
+  } catch {
+    platformId = '';
+  }
+  if (!platformId && /^lv\d+$/i.test(lid)) platformId = 'niconico';
+  const pitch = supporterLockPitch(platformId);
+  const title = document.getElementById('mktLockTitle');
+  const text = document.getElementById('mktLockText');
+  const list = document.getElementById('mktLockList');
+  const price = document.getElementById('mktLockPrice');
+  if (title) title.textContent = pitch.title;
+  if (text) text.textContent = pitch.lead;
+  if (list) {
+    list.replaceChildren(
+      ...pitch.items.map((t) => {
+        const li = document.createElement('li');
+        li.textContent = t;
+        return li;
+      })
+    );
+    list.hidden = false;
+  }
+  if (price) price.textContent = `${pitch.price}\n${pitch.free}`;
 }
 
 /** @param {string} lid */
@@ -563,7 +639,8 @@ function showLockStage(lid) {
   const input = /** @type {HTMLInputElement|null} */ (document.getElementById('mktLockCodeInput'));
   if (wait) wait.style.display = 'none';
   const join = document.getElementById('mktLockJoinBtn');
-  if (join) join.onclick = () => void chrome.tabs.create({ url: SUPPORTER_PAGE_URL });
+  if (join) join.onclick = openSupporterPage;
+  void paintLockPitch(lid);
   const codeBtn = document.getElementById('mktLockCodeBtn');
   if (codeBtn) {
     codeBtn.onclick = async () => {
@@ -850,6 +927,8 @@ async function runExport(lid) {
     const report = aggregateMarketingReport(comments, lid, { broadcasterUserId: reportBroadcasterUid, contentKind });
     mktProf.mark('aggregate');
 
+    /** 同じ配信者の配信だと確かめられた過去の配信(分からなければ undefined=「今回は見かけなかった人」を出さない)。 @type {string[] | undefined} */
+    let pastSameBroadcasterLiveIds;
     const [
       ,
       sessionSummaryRows,
@@ -875,8 +954,10 @@ async function runExport(lid) {
           const sumDb = await openBroadcastSessionSummaryDb();
           const pastLimit = comments.length > 8000 ? 4 : 8;
           const currentMeta = marketingView ? ytLvMetaForLv(lid) : null;
-          const recentLiveIds = await listRecentUniqueBroadcastLiveIds(sumDb, {
-            limit: pastLimit,
+          // ニコ生で配信者が分かるときは、多めに遡って同じ配信者の配信を探す(他の人の配信の常連を混ぜない)。
+          const nicoByBroadcaster = !marketingView && Boolean(reportBroadcasterUid);
+          let recentLiveIds = await listRecentUniqueBroadcastLiveIds(sumDb, {
+            limit: nicoByBroadcaster ? PAST_SAME_BROADCASTER_SCAN_LIMIT : pastLimit,
             excludeLiveId: lid,
             // ニコ生は絞らない。他サービスは、配信キーが分かって同じサービスのときだけ混ぜる。
             ...(marketingView
@@ -890,6 +971,23 @@ async function runExport(lid) {
                 }
               : {}),
           });
+          if (nicoByBroadcaster && recentLiveIds.length) {
+            // 配信者の判定は数行で足りる(メディアキットと同じ pickLivesForBroadcaster)。
+            const probeRows = await Promise.all(
+              recentLiveIds.map((id) => listBroadcastSessionSummaryForLive(sumDb, id, 5).catch(() => /** @type {unknown[]} */ ([])))
+            );
+            const probe = new Map(recentLiveIds.map((id, i) => [id, probeRows[i] || []]));
+            const same = pickLivesForBroadcaster(recentLiveIds, probe, {
+              broadcasterUserId: reportBroadcasterUid,
+              currentLiveId: lid,
+              limit: pastLimit,
+            }).filter((id) => String(id).toLowerCase() !== String(lid).toLowerCase());
+            pastSameBroadcasterLiveIds = same;
+            // 同じ配信者の配信が1つも無いときは、今までどおり直近の配信で突き合わせる。
+            recentLiveIds = same.length ? same : recentLiveIds.slice(0, pastLimit);
+          } else if (marketingView && currentMeta?.channelId) {
+            pastSameBroadcasterLiveIds = recentLiveIds.filter((id) => ytLvMetaForLv(id)?.channelId === currentMeta.channelId);
+          }
           if (!recentLiveIds.length) return [];
           const pastArrays = await Promise.all(recentLiveIds.map((id) => readAllCommentsForLive(id)));
           /** @type {{ liveId: string, comments: import('../lib/commentRecord.js').StoredComment[] }[]} */
@@ -1025,6 +1123,7 @@ async function runExport(lid) {
       // v0.1.1708: 分析の入力は全件(旧: heavy のとき2,500件の均等サンプル=速度・沈黙・笑い・疲労・離脱・出席などが無注記で縮んだ)。
       commentsForAnalytics: comments,
       pastBroadcasts,
+      ...(pastSameBroadcasterLiveIds ? { pastSameBroadcasterLiveIds } : {}),
       giftUsers: giftUsersForMarketing,
       giftEvents: giftEventsForMarketing,
       giftHistoryThrows: giftHistoryThrowsForMarketing,
