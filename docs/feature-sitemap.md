@@ -697,7 +697,7 @@
 - `src/lib/venueSpeechStreak.js` — 「会話の連鎖」(2026-06-15 会議の最大多数決の本命・弱点A/C):
 - `src/lib/venueStatCardsSelf.js` — 会場が自分で作る「数字カードの写し」(2026-11-10 りんく「POPをひらかなくても数字がつくようにしてほしい」)。
 - `src/lib/venueTileCountCensus.js` — 【層】L0 判定層(純粋関数・I/O禁止)
-- `src/lib/venueToggleClearance.js` — Twitch / Kick で、右下の「会場モード」ボタンが公式の送信ボタン・チャット入力欄に被らない位置へ退避する。
+- `src/lib/venueToggleClearance.js` — Twitch / Kick / SHOWROOM / TikTok で、右下の「会場モード」ボタンが公式の送信ボタン・チャット入力欄に被らない位置へ退避する。
 - `src/lib/venueTuckState.js` — 会場の「しまう」と「送りのあいだ公式へ通す」の印を見分ける。
 - `src/lib/venueViewport.js` — v0.1.715: 会場モードの「映像セーフエリア」と「同時表示人数」を決める純関数。
 - `src/lib/venueWatchPageVisibility.js` — 視聴ページ判定が一瞬でも外れると会場を閉じていたのを防ぐ。

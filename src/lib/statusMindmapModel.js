@@ -1,4 +1,6 @@
 // @ts-nocheck — 任意の診断 JSON を歩く動的整形(statusFormat.js と同系。厳密型は付けない)
+import { otherServiceNames } from './statusActionAdvisor.js';
+
 /**
  * status.html「全体マインドマップ」のツリーモデルを組み立てる純関数(2026-06-18 ユーザー要望)。
  *
@@ -27,7 +29,7 @@ function str(v, max = 200) {
 }
 
 /**
- * @param {{ overviewText?: string, livesData?: any[], fastDiag?: any, popupDiag?: any }} data
+ * @param {{ overviewText?: string, livesData?: any[], fastDiag?: any, popupDiag?: any, otherServiceTabs?: Array<{ service?: string }> }} data
  * @returns {MindNode}
  */
 export function buildStatusMindmapModel(data) {
@@ -49,7 +51,7 @@ export function buildStatusMindmapModel(data) {
   };
 
   root.children.push(buildOverviewBranch(livesData));
-  root.children.push(buildLivesBranch(livesData));
+  root.children.push(buildLivesBranch(livesData, data?.otherServiceTabs));
   root.children.push(buildCommentIngestBranch(gift));
   root.children.push(buildNorthStarBranch(gift));
   root.children.push(buildBackfillBranch(fast));
@@ -80,11 +82,15 @@ function buildOverviewBranch(livesData) {
 }
 
 /** 視聴中の配信(per-live) */
-function buildLivesBranch(livesData) {
+function buildLivesBranch(livesData, otherServiceTabs = []) {
+  const others = Array.isArray(otherServiceTabs) ? otherServiceTabs : [];
   /** @type {MindNode} */
-  const node = { label: '視聴中の配信', badge: livesData.length ? 'info' : 'warn', open: true, children: [] };
+  const node = { label: '視聴中の配信', badge: livesData.length || others.length ? 'info' : 'warn', open: true, children: [] };
   if (!livesData.length) {
-    node.children.push({ label: '視聴中の配信なし', value: 'ニコ生 watch を開くと出ます', badge: 'warn' });
+    // ニコ生以外の配信を開いているときは警告にしない(数字はその配信ページの横の欄に出る)
+    node.children.push(others.length
+      ? { label: `${otherServiceNames(others)}の配信`, value: '数字は配信ページの横の欄に出ます', badge: 'info' }
+      : { label: '視聴中の配信なし', value: '配信のページを開くと出ます', badge: 'warn' });
     return node;
   }
   for (const lv of livesData) {

@@ -59,8 +59,9 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.pending-changelog/** (1)
+- 📁 **.pending-changelog/** (2)
   - `README.md`
+  - `tiktok-allcheck-1205.md`
 - 📁 **_docs/** (5)
   - `CONCEPT-aibou-3nin-2026-09-04.md`
   - `FROM-web-ios-android-ledger-shipped-2026-08-22.md`
@@ -4252,7 +4253,7 @@
     - `venueTileCountCensus.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `venueTileCountCensus.test.js`
     - `venueTileCountCensusWiring.wiring.test.js`
-    - `venueToggleClearance.js` — Twitch / Kick で、右下の「会場モード」ボタンが公式の送信ボタン・チャット入力欄に被らない位置へ退避する。
+    - `venueToggleClearance.js` — Twitch / Kick / SHOWROOM / TikTok で、右下の「会場モード」ボタンが公式の送信ボタン・チャット入力欄に被らない位置へ退避する。
     - `venueToggleClearance.test.js`
     - `venueTuck.wiring.test.js`
     - `venueTuckState.extra.test.js`

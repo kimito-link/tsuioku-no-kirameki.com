@@ -3757,7 +3757,9 @@ ${view && view.hide.has('mkt-gift-deep') ? '' : sectionGiftMomentum(giftMomentum
 ${view && view.hide.has('mkt-gift-ledger') ? '' : sectionGiftThrowLedger(giftThrowLedger, maskShare, identiconResolver, view)}
 ${view && view.hide.has('mkt-supporters-gifts') ? '' : sectionSupportersGiftsHtml(supportersGiftsRows, {
   maskShare,
-  renderIdentity: (row) => giftLedgerUserIdentityCells({ userId: row.userId, senderLabel: row.label, senderAvatarUrl: row.avatarUrl }, maskShare, identiconResolver)
+  renderIdentity: (row) => giftLedgerUserIdentityCells({ userId: row.userId, senderLabel: row.label, senderAvatarUrl: row.avatarUrl }, maskShare, identiconResolver),
+  // ギフトの単位はサービスに合わせる(ギフトの記録の章と同じ pointColumn。YouTube の「円換算（推定）」は単位ではないので pt のまま)
+  unit: view && view.pointColumn && !/円/.test(view.pointColumn) ? view.pointColumn : 'pt'
 })}
 ${view && view.hide.has('mkt-ad-observed') ? '' : idWrap('mkt-ad-observed', adObservedHtml)}
 ${view && view.hide.has('mkt-event-ranking') ? '' : idWrap('mkt-event-ranking', sectionEventRanking(opts.eventRanking, maskShare, opts.broadcasterProfile ?? null))}

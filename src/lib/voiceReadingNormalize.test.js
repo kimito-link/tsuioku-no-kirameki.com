@@ -112,3 +112,10 @@ describe('記号・絵文字の読み方(2026-12-05 聞き分け)', () => {
     expect(n('A→B')).toBe('A B');
   });
 });
+
+describe('TikTok のスタンプ(2026-12-05)', () => {
+  it('記録の「[スタンプ]」は読まない・スタンプだけなら読む文字なし', () => {
+    expect(normalizeVoiceReadingBody('かわいい[スタンプ][スタンプ]')).toBe('かわいい');
+    expect(normalizeVoiceReadingBody('[スタンプ][スタンプ][スタンプ][スタンプ]')).toBe('');
+  });
+});
