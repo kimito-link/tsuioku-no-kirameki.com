@@ -6888,7 +6888,7 @@ async function applyLaneMirrorForPassive() {
   if (!snap || typeof snap !== 'object') return;
   // ★別配信の古い鏡は貼らない(①POP の applyLaneMirrorForMainPopupFallback と同じ判定・passive は素通しだった)。
   if (shouldSkipMirrorForLiveId(snap.liveId, currentPassiveSurfaceLiveId())) return;
-  if (INLINE_SIDE_PANEL) { try { paintLiveStatCardsAtmosphere(document, snap); } catch { /* 帯の失敗で欄を止めない */ } } // v0.1.2318: 帯はサイドパネルだけ
+  try { paintLiveStatCardsAtmosphere(document, snap); } catch { /* 帯の失敗で欄を止めない */ } // 帯はどの画面でも出す(画面の種類で分けない・atmosphereEverySurface.test.js)
   const buckets = restoreLaneMirrorBuckets(snap);
   const totalCells =
     buckets.link.length + buckets.gift.length + buckets.ad.length + buckets.konta.length + buckets.tanu.length;
@@ -7362,7 +7362,7 @@ const _laneMirrorPacer = createLaneMirrorPacer({ onFlush: (input) => publishLane
  *   pickedLength: number, totalCandidates: number }} input */
 function publishLaneMirror(input) {
   if (INLINE_PASSIVE) return; // 受動ビュー: 鏡を上書きしない
-  const atmSnap = liveAtmosphereSnapshotFrom(STORY_SOURCE_STATE, input && input.liveId); if (INLINE_SIDE_PANEL) { try { paintLiveStatCardsAtmosphere(document, atmSnap ? { atmosphere: atmSnap } : (input && input.buckets)); } catch { /* 帯の失敗で欄を止めない */ } } // v0.1.2318: 帯は記録したコメント(最後の500件)から・結果を鏡に載せて会場とそろえる・出すのはサイドパネルだけ
+  const atmSnap = liveAtmosphereSnapshotFrom(STORY_SOURCE_STATE, input && input.liveId); try { paintLiveStatCardsAtmosphere(document, atmSnap ? { atmosphere: atmSnap } : (input && input.buckets)); } catch { /* 帯の失敗で欄を止めない */ } // v0.1.2318: 帯は記録したコメント(最後の500件)から・結果を鏡に載せて会場とそろえる。ニコ生の POP も他サービスと同じく出す(画面の種類で分けない)
   try {
     const now = Date.now();
     if (!_laneMirrorPacer.gate(input)) return; // ★v0.1.1973: 人が多い配信は間隔を空ける

@@ -87,10 +87,11 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.pending-changelog/** (7)
+- 📁 **.pending-changelog/** (8)
   - `README.md`
   - `allplat-vod-scroll.md`
   - `marketing-emotion-colors.md`
+  - `nico-pop-atmosphere-band.md`
   - `tc-vod-zero.md`
   - `vod-scroll-hype-rank.md`
   - `voice-listen-per-person.md`
@@ -1281,7 +1282,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3113)
+- 📁 **src/** (3114)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1634,7 +1635,7 @@
         - `tanuki-yukkuri-smile-mouth-closed.png`
         - `tanuki-yukkuri-smile-mouth-open.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2777)
+  - 📁 **lib/** (2778)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2153,6 +2154,7 @@
     - `atmosphereBalance.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `atmosphereBalance.test.js`
     - `atmosphereBalanceRender.js` — 【層】L1 描画ヘルパ(DOM は渡された document だけ・chrome / fetch / 新規タイマー / Observer なし)
+    - `atmosphereEverySurface.test.js`
     - `atmosphereSidePanel2318.test.js`
     - `atmosphereVenueAnon2317.test.js`
     - `audienceEngagementGap.extra.test.js`
