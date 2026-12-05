@@ -279,3 +279,35 @@ export function marketingViewFor(platformId) {
     moments: MOMENTS[id] || null,
   };
 }
+
+/** 記録の行(ytPlatform)から決めてよいサービス。ニコ生・YouTube の行は ytPlatform が空なので入らない。 */
+const ROW_PLATFORM_IDS = Object.freeze(new Set(['twitch', 'kick', 'whowatch', 'showroom', 'mixch', 'tiktok', 'twitcasting', 'abema']));
+
+/**
+ * 疑似 lv(YouTube 以外のサービスも同じ形)のマーケHTML で、配信のスナップショット(横の欄が保存する nls_watch_snapshot_*)が
+ * 無いときに、記録の行の ytPlatform からサービスを決める。決められなければ ''(呼び出し側は今までどおり youtube)。
+ *   スナップショットは、配信中に横の欄を開いていないと残らない。無いと Twitch 等のレポートが
+ *   「スーパーチャット・メンバー」など YouTube の言葉で出ていた。
+ * @param {unknown} rows
+ * @returns {string}
+ */
+export function platformIdFromExportRows(rows) {
+  if (!Array.isArray(rows) || rows.length === 0) return '';
+  /** @type {Map<string, number>} */
+  const counts = new Map();
+  const n = Math.min(rows.length, 5000);
+  for (let i = 0; i < n; i += 1) {
+    const id = String(/** @type {{ ytPlatform?: unknown } | null} */ (rows[i])?.ytPlatform || '').trim().toLowerCase();
+    if (!ROW_PLATFORM_IDS.has(id)) continue;
+    counts.set(id, (counts.get(id) || 0) + 1);
+  }
+  let best = '';
+  let bestN = 0;
+  for (const [id, c] of counts) {
+    if (c > bestN) {
+      best = id;
+      bestN = c;
+    }
+  }
+  return best;
+}
