@@ -48,7 +48,9 @@ export function videoCardMarketingId(wrap) {
   if (!card) return '';
   const platform = String(card.platform || '').trim();
   const key = wrapKeyOf(wrap);
-  if (!key || platform === 'youtube') return '';
+  if (!key) return '';
+  // v0.1.2309: YouTube の動画のカード(platform なし・kind video)も、会場と同じ仮の lv で開く(マーケHTML にも動画の全項目を入れる)
+  if (platform === 'youtube' || (!platform && card.kind === 'video')) return /^[A-Za-z0-9_-]{11}$/.test(key) ? computePseudoLvForVideoId(key) : '';
   if (platform === 'niconico') {
     const id = key.toLowerCase();
     return NICO_VIDEO_ID_RE.test(id) ? id : '';
@@ -124,13 +126,17 @@ export function videoCardExportSnapshot(wrap) {
   const card = cardOf(wrap);
   if (!card) return null;
   const f = card.facts && typeof card.facts === 'object' ? card.facts : {};
-  const platform = String(card.platform || '').trim();
-  const title = String(card.title || '').trim();
+  const platform = String(card.platform || '').trim() || (card.kind === 'video' ? 'youtube' : '');
+  const head = card.head && typeof card.head === 'object' ? card.head : null;
+  const title = String(head?.title || card.title || '').trim();
   return {
     platform,
     title,
     broadcastTitle: title,
-    broadcasterName: String(card.ownerName || '').trim(),
+    broadcasterName: String(head?.channelName || card.ownerName || '').trim(),
+    // v0.1.2309: 動画の頭(チャンネル・登録者数・概要)と関連動画。ライブの章と同じ「配信の情報」に並べる(marketingVideoChapter.js)
+    ...(head ? { videoHead: { channelName: String(head.channelName || ''), channelUrl: String(head.channelUrl || ''), subscribersText: String(head.subscribersText || ''), description: String(head.description || '') } } : {}),
+    ...(Array.isArray(card.related) && card.related.length ? { relatedVideos: card.related } : {}),
     broadcasterUserId: String(card.ownerId || '').trim(),
     platformFacts: {
       platform,

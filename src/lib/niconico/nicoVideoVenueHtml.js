@@ -44,6 +44,14 @@ function seatProfileHref(s, platform) {
 }
 
 /**
+ * v0.1.2376: 「続きを見る」の文字。HTML と、名簿が変わったときに文字だけ直す側(hydrateNicoVideoVenueMore.js)で同じ 1 つを使う
+ * @param {number} hidden
+ */
+export function nicoVideoVenueMoreLabel(hidden) {
+  return `▼ 続きを見る（あと ${Math.max(0, Math.floor(Number(hidden) || 0)).toLocaleString('ja-JP')} 人）`;
+}
+
+/**
  * 動画のボードから、横の欄に出す会場の形(描く席だけ)と、計器に渡す「出ている数」。
  * @param {any} board buildViewerBehaviorBoard の結果(contentKind:'video')
  * @param {{ maxShown?: number }} [opts]
@@ -58,7 +66,7 @@ export function buildNicoVideoVenue(board, opts = {}) {
   const eligible = videoSeatEligibleAuthorCount(board?.rows);
   const counts = { positive: 0, neutral: 0, negative: 0 };
   for (const s of seats) counts[s.sentiment] = (counts[s.sentiment] || 0) + 1;
-  const colors = seats.map((s) => s.emotion.color);
+  const colors = model.moodColors;
   return {
     seats,
     seatCount: seats.length,
@@ -104,9 +112,10 @@ export function nicoVideoVenueInnerHtml(venue, platform = 'niconico') {
     );
   };
   const seats = venue.seats.map(seatHtml).join('');
+  // v0.1.2354: 会場と同じ「▼ 続きを見る（あと N 人）」。全部出したら同じ行で「すべて表示しました」(行は増やさない)
   const more = venue.hiddenCount > 0
-    ? `<p class="nlsb-nvv__more"><button type="button" data-nl-nvv-more="1">続きを見る（あと ${venue.hiddenCount.toLocaleString('ja-JP')} 人）</button></p>`
-    : '';
+    ? `<p class="nlsb-nvv__more"><button type="button" data-nl-nvv-more="1">${nicoVideoVenueMoreLabel(venue.hiddenCount)}</button></p>`
+    : (venue.seats.length > 0 ? `<p class="nlsb-nvv__more nlsb-nvv__more--done">すべて表示しました</p>` : '');
   return (
     `<section class="nlsb-nvv" aria-label="動画の会場">` +
     `<div class="nlsb-nvv__mood"><div class="nlsb-nvv__strip" aria-hidden="true">${strip}</div>` +
@@ -136,7 +145,9 @@ export const NICO_VIDEO_VENUE_CSS = `
 .nlsb-nvv__meta{display:block;font-size:10px;color:#7a8191}
 .nlsb-nvv__legend{margin:6px 0 0;font-size:10px;color:#c9cfda}
 .nlsb-nvv__more{margin:8px 0 0}
-.nlsb-nvv__more button{display:block;width:100%;box-sizing:border-box;margin:0;padding:10px 12px;min-height:40px;border:1px solid rgba(255,216,138,.7);border-radius:999px;background:rgba(255,216,138,.18);color:#ffd88a;font:inherit;font-size:13px;font-weight:700;text-decoration:none;cursor:pointer}
+.nlsb-nvv__more button{display:block;width:100%;box-sizing:border-box;margin:0;padding:10px 12px;min-height:40px;border:1px solid rgba(255,216,138,.85);border-radius:999px;background:linear-gradient(180deg,rgba(255,196,77,.95),rgba(240,160,40,.95));color:#2a1a00;box-shadow:0 2px 6px rgba(0,0,0,.25);font:inherit;font-size:13px;font-weight:700;text-decoration:none;cursor:pointer}
+.nlsb-nvv__more button:hover{filter:brightness(1.06)}
+.nlsb-nvv__more--done{text-align:center;color:#ffd88a;font-size:12px;font-weight:600;opacity:.8}
 .nlsb-nvv__face-link{display:inline-flex;flex:none}
 .nlsb-nvv__rest>summary{cursor:pointer;margin:6px 0;font-size:12px;opacity:.85}
 .nlsb-related{margin:8px 0}.nlsb-related>summary{cursor:pointer;font-weight:600}

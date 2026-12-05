@@ -46,7 +46,7 @@ export const OFFICIAL_METRIC_KEYS = Object.freeze(
 
 /** extras に入る、ページの公式の数(読めたときだけ出す。項目のあるサービスは下の VIDEO_OFFICIAL_EXTRA_CONCEPTS)。 */
 export const OFFICIAL_METRIC_EXTRA_KEYS = Object.freeze(
-  /** @type {const} */ (['shares', 'supporters', 'items', 'teaBombs']),
+  /** @type {const} */ (['shares', 'supporters', 'items', 'teaBombs', 'mp', 'followers']),
 );
 
 /**
@@ -72,6 +72,8 @@ export const OFFICIAL_METRIC_LABELS = Object.freeze({
   supporters: 'サポーター',
   items: 'アイテム',
   teaBombs: 'お茶爆',
+  mp: 'MP',
+  followers: 'フォロワー',
 });
 
 export const OFFICIAL_METRIC_UNITS = Object.freeze({
@@ -86,6 +88,8 @@ export const OFFICIAL_METRIC_UNITS = Object.freeze({
   supporters: '',
   items: '',
   teaBombs: '',
+  mp: '',
+  followers: '人',
 });
 
 /**
@@ -95,11 +99,11 @@ export const OFFICIAL_METRIC_UNITS = Object.freeze({
  */
 export const VIDEO_OFFICIAL_CONCEPTS = Object.freeze({
   youtube: Object.freeze({ views: true, comments: true, likes: true, hype: true, bookmarks: false, gifts: false, ads: false }),
-  niconico: Object.freeze({ views: true, comments: true, likes: true, hype: false, bookmarks: true, gifts: false, ads: false }),
+  niconico: Object.freeze({ views: true, comments: true, likes: true, hype: false, bookmarks: true, gifts: false, ads: true }),
   twitch: Object.freeze({ views: true, comments: true, likes: false, hype: false, bookmarks: false, gifts: false, ads: false }),
   kick: Object.freeze({ views: true, comments: true, likes: false, hype: false, bookmarks: false, gifts: false, ads: false }),
   twitcasting: Object.freeze({ views: true, comments: true, likes: false, hype: false, bookmarks: false, gifts: true, ads: false }),
-  tiktok: Object.freeze({ views: true, comments: true, likes: true, hype: false, bookmarks: false, gifts: false, ads: false }),
+  tiktok: Object.freeze({ views: true, comments: true, likes: true, hype: false, bookmarks: true, gifts: false, ads: false }),
   abema: Object.freeze({ views: true, comments: true, likes: false, hype: false, bookmarks: false, gifts: false, ads: false }),
   // SHOWROOM タイムシフトにはコメント・ギフトが出ない(公式案内)。再生は項目として受け皿だけ。
   showroom: Object.freeze({ views: true, comments: false, likes: false, hype: false, bookmarks: false, gifts: false, ads: false }),
@@ -176,6 +180,10 @@ function extrasFromFacts(f) {
   if (teaBombs != null) extras.teaBombs = teaBombs;
   const supporters = videoMetricCount(src.supporters ?? extras.supporters);
   if (supporters != null) extras.supporters = supporters;
+  const mp = videoMetricCount(src.mp ?? src.moviePoint ?? extras.mp);
+  if (mp != null) extras.mp = mp;
+  const followers = videoMetricCount(src.followers ?? src.followerCount ?? extras.followers);
+  if (followers != null) extras.followers = followers;
   return extras;
 }
 
@@ -314,6 +322,68 @@ export function hypePointsFromYtPayload(root) {
  */
 export function readYouTubeHypePoints(doc, ytData, player) {
   return hypePointsFromDom(doc) ?? hypePointsFromYtPayload(ytData) ?? hypePointsFromYtPayload(player);
+}
+
+const HYPE_RANK_RE = /ハイプ\s*ランク\s*第\s*(\d+)\s*位|hype\s*rank\s*#?\s*(\d+)/i;
+
+/**
+ * 「ハイプ ランク 第 1 位」「Hype rank #3」から順位(1 以上の整数)を取る。ポイントの数は拾わない。
+ * @param {unknown} text
+ * @returns {number | null}
+ */
+export function parseHypeRankText(text) {
+  const m = typeof text === 'string' ? HYPE_RANK_RE.exec(text) : null;
+  if (!m) return null;
+  const n = Number(m[1] || m[2]);
+  return Number.isInteger(n) && n >= 1 ? n : null;
+}
+
+/**
+ * v0.1.2375: YouTube の公式ハイプ ランク。ytInitialData のタイトル上の帯(superTitleLink)を先に見て、
+ *   無ければタイトル上の帯の DOM 2 か所だけを見る。body 全体の文字は読まない(別の動画の帯を拾わないため)。
+ * @param {any} doc
+ * @param {any} [ytData]
+ * @returns {number | null}
+ */
+export function readYouTubeHypeRank(doc, ytData) {
+  const runs = ytData?.contents?.twoColumnWatchNextResults?.results?.results?.contents?.[0]
+    ?.videoPrimaryInfoRenderer?.superTitleLink?.runs;
+  const fromData = parseHypeRankText(Array.isArray(runs) ? runs[0]?.text : null);
+  if (fromData != null) return fromData;
+  if (!doc || typeof doc.querySelector !== 'function') return null;
+  for (const sel of [
+    'ytd-video-primary-info-renderer yt-formatted-string.super-title > a',
+    'ytd-watch-metadata ytd-watch-info-text #info-container yt-formatted-string#info a',
+  ]) {
+    const n = parseHypeRankText(doc.querySelector(sel)?.textContent);
+    if (n != null) return n;
+  }
+  return null;
+}
+
+/**
+ * ページの世界が書いた data-nl-yt-hype-rank を読む。書いた動画の id が今の動画と違えば null(前の動画の順位を使わない)。
+ * @param {any} root document.documentElement
+ * @param {string} videoId
+ * @returns {number | null}
+ */
+export function hypeRankFromRootAttr(root, videoId) {
+  if (!root || typeof root.getAttribute !== 'function' || !videoId) return null;
+  if (String(root.getAttribute('data-nl-yt-hype-rank-video-id') || '') !== videoId) return null;
+  const raw = String(root.getAttribute('data-nl-yt-hype-rank') || '');
+  const n = /^\d+$/.test(raw) ? Number(raw) : 0;
+  return n >= 1 ? n : null;
+}
+
+/**
+ * v0.1.2375: YouTube の公式ハイプ ランクのチップ(会場の帯・横の欄の上の数字・YouTube 横の欄で同じ形)。順位が無ければ null。
+ * @param {unknown} rank
+ * @returns {{ key: 'hypeRank', label: string, text: string, unit: string, title: string } | null}
+ */
+export function youtubeHypeRankChip(rank) {
+  const n = typeof rank === 'number' ? rank : (typeof rank === 'string' && /^\d+$/.test(rank) ? Number(rank) : NaN);
+  if (!Number.isInteger(n) || n < 1) return null;
+  return { key: 'hypeRank', label: 'ハイプ', text: `第${n}位`, unit: '', title: 'ページに出ている公式のハイプ ランクです' };
 }
 
 /**

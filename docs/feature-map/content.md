@@ -24,11 +24,13 @@ graph LR
   n_content --> n_src_extension_orphanTabAutoReloadHost_js["extension/orphanTabAutoReloadHost.js"]
   n_content --> n_src_extension_story_laneContentLod_js["extension/story/laneContentLod.js"]:::shared
   n_content --> n_src_extension_story_renderStoryUserLaneDom_js["extension/story/renderStoryUserLaneDom.js"]:::shared
+  n_content --> n_src_extension_story_virtualFaceLaneDom_js["extension/story/virtualFaceLaneDom.js"]:::shared
   n_content --> n_src_extension_venueBar_js["extension/venueBar.js"]:::shared
   n_content --> n_src_extension_venueBubblePlacer_js["extension/venueBubblePlacer.js"]:::shared
   n_content --> n_src_extension_venuePickupDrag_js["extension/venuePickupDrag.js"]:::shared
   n_content --> n_src_extension_venuePickupVoice_js["extension/venuePickupVoice.js"]:::shared
   n_content --> n_src_extension_venueVideoGrid_js["extension/venueVideoGrid.js"]:::shared
+  n_content --> n_src_extension_venueVoicePerson_js["extension/venueVoicePerson.js"]:::shared
   n_content --> n_src_extension_voiceQualitySetting_js["extension/voiceQualitySetting.js"]:::shared
   n_content --> n_src_extension_voiceStreamAudio_js["extension/voiceStreamAudio.js"]:::shared
   n_content --> n_src_extension_voiceTestHook_js["extension/voiceTestHook.js"]:::shared
@@ -40,6 +42,7 @@ graph LR
   n_content --> n_src_lib_arrivalNoticeRows_js["lib/arrivalNoticeRows.js"]:::shared
   n_content --> n_src_lib_atmosphereBalance_js["lib/atmosphereBalance.js"]:::shared
   n_content --> n_src_lib_atmosphereBalanceRender_js["lib/atmosphereBalanceRender.js"]:::shared
+  n_content --> n_src_lib_audienceEngagementGap_js["lib/audienceEngagementGap.js"]:::shared
   n_content --> n_src_lib_auditionEventRankingApi_js["lib/auditionEventRankingApi.js"]:::shared
   n_content --> n_src_lib_autoBackupState_js["lib/autoBackupState.js"]
   n_content --> n_src_lib_avatarBroadcasterGuard_js["lib/avatarBroadcasterGuard.js"]:::shared
@@ -50,10 +53,7 @@ graph LR
   n_content --> n_src_lib_avatarPartAnchors_js["lib/avatarPartAnchors.js"]:::shared
   n_content --> n_src_lib_avatarPartsComposer_js["lib/avatarPartsComposer.js"]:::shared
   n_content --> n_src_lib_avatarUrlCompare_js["lib/avatarUrlCompare.js"]:::shared
-  n_content --> n_src_lib_backfillCapturedAt_js["lib/backfillCapturedAt.js"]:::shared
-  n_content --> n_src_lib_backfillFlushThreshold_js["lib/backfillFlushThreshold.js"]
-  n_content --> n_src_lib_backfillHeartbeat_js["lib/backfillHeartbeat.js"]
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 432 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 446 ファイル省略（全件は storage-bus.md / metafile 参照）。

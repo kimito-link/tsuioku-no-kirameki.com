@@ -17,8 +17,9 @@ import {
   viewCountInInnertube,
   ytLiveFlagsFromPlayerOrInitial,
 } from './ytVideoWatchMeta.js';
-import { readYouTubeHypePoints } from '../videoWatch/videoOfficialMetrics.js';
+import { readYouTubeHypePoints, readYouTubeHypeRank } from '../videoWatch/videoOfficialMetrics.js';
 import { createYtCommentFeedPage } from './ytCommentFeedPage.js';
+import { isYtCommentResponseUrl } from './ytCommentNextPage.js';
 import { YT_COMMENT_FEED_LOAD_EVENT } from './ytCommentFeedStore.js';
 
 const VID_RE = /^[A-Za-z0-9_-]{11}$/;
@@ -174,6 +175,15 @@ export function startYtPageViewerReader() {
     const hype = readYouTubeHypePoints(document, data, player);
     if (hype != null) root.setAttribute('data-nl-yt-hype-points', String(hype));
     else root.removeAttribute('data-nl-yt-hype-points');
+    // v0.1.2375: 公式のハイプ ランク(タイトル上の帯)。この動画の id を一緒に書き、別の動画の値を使わせない
+    const hypeRank = readYouTubeHypeRank(document, data);
+    if (hypeRank != null) {
+      root.setAttribute('data-nl-yt-hype-rank', String(hypeRank));
+      root.setAttribute('data-nl-yt-hype-rank-video-id', id);
+    } else {
+      root.removeAttribute('data-nl-yt-hype-rank');
+      root.removeAttribute('data-nl-yt-hype-rank-video-id');
+    }
     // v0.1.2308: コメント件数をページの初期データ(コメント欄の見出し)から先に取る。コメント欄までスクロールしなくても出す
     const cc = ytCommentCountFromInitialData(data);
     if (cc != null) {
@@ -234,6 +244,23 @@ export function startYtPageViewerReader() {
     }, 15000);
   };
 
+  /**
+   * v0.1.2354: コメントの最初の続きを探す元。いまの動画のものだけ使う(ショートは縦に送ると URL が先に変わり、
+   *   前のショートの応答が残っていると、別のショートのコメントを読んでしまうため)。動画の番号が書かれていない応答は今までどおり使う。
+   * @param {string} vid
+   */
+  const commentInitialDataFor = (vid) => {
+    const reelId = (/** @type {any} */ d) => String(d?.replacementEndpoint?.reelWatchEndpoint?.videoId || '');
+    if (navResponse && navResponse.data) {
+      const id = String(navResponse.player?.videoDetails?.videoId || '') || videoIdFromYtInitialData(navResponse.data) || reelId(navResponse.data);
+      return !id || !vid || id === vid ? navResponse.data : null;
+    }
+    const d = /** @type {any} */ (window).ytInitialData || null;
+    if (!d) return null;
+    const id = videoIdFromYtInitialData(d) || reelId(d);
+    return !id || !vid || id === vid ? d : null;
+  };
+
   const origFetch = window.fetch;
   // v0.1.2303: 動画のコメントを全部読む(council/yt-all-comments-PLAN.md)。YouTube 自身の /next の応答を横から読み、
   //   人が会場を下まで送った・「全部読む」を押したときだけ続きを 1 ページずつ取りに行く(ytCommentFeedPage.js)。
@@ -241,7 +268,7 @@ export function startYtPageViewerReader() {
     ? createYtCommentFeedPage({
       fetchFn: (url, init) => origFetch.call(window, url, init),
       getVideoId: () => pageVideoId(),
-      getInitialData: () => (navResponse && navResponse.data) || /** @type {any} */ (window).ytInitialData || null,
+      getInitialData: () => commentInitialDataFor(pageVideoId()),
       getContext: () => {
         try {
           const cfg = /** @type {any} */ (window).ytcfg;
@@ -263,7 +290,8 @@ export function startYtPageViewerReader() {
     });
   }
   /** @param {string} url */
-  const isNextUrl = (url) => url.includes('/youtubei/v1/next');
+  // v0.1.2359(レビュー⑤): ショートはコメントの続きが /youtubei/v1/browse で届くので、ショートのページでは browse も横読みする
+  const isNextUrl = (url) => isYtCommentResponseUrl(url, location.pathname);
   if (typeof origFetch === 'function') {
     window.fetch = function (input, init) {
       const ret = origFetch.apply(this, /** @type {any} */ (arguments));
@@ -273,7 +301,7 @@ export function startYtPageViewerReader() {
           Promise.resolve(ret)
             .then((res) => {
               if (!res || typeof res.clone !== 'function' || !res.ok) return;
-              res.clone().json().then((/** @type {any} */ data) => commentFeed.onNextResponse(data)).catch(() => {});
+              res.clone().json().then((/** @type {any} */ data) => commentFeed.onNextResponse(data, url.includes('/youtubei/v1/browse') ? 'browse' : 'next')).catch(() => {});
             })
             .catch(() => {});
         }
@@ -308,7 +336,10 @@ export function startYtPageViewerReader() {
       if (commentFeed && isNextUrl(String(/** @type {any} */ (this).__nlUrl || ''))) {
         this.addEventListener('load', () => {
           try {
-            if (this.status === 200) commentFeed.onNextResponse(JSON.parse(String(this.responseText || '')));
+            if (this.status === 200) {
+              const reqUrl = String(/** @type {any} */ (this).__nlUrl || '');
+              commentFeed.onNextResponse(JSON.parse(String(this.responseText || '')), reqUrl.includes('/youtubei/v1/browse') ? 'browse' : 'next');
+            }
           } catch {
             /* 応答が JSON でなければ捨てる */
           }
@@ -355,6 +386,8 @@ export function startYtPageViewerReader() {
     root?.removeAttribute('data-nl-yt-length-sec');
     root?.removeAttribute('data-nl-yt-like-count');
     root?.removeAttribute('data-nl-yt-hype-points');
+    root?.removeAttribute('data-nl-yt-hype-rank');
+    root?.removeAttribute('data-nl-yt-hype-rank-video-id');
     setTimeout(arm, 0);
   });
 }

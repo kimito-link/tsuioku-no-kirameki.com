@@ -51,12 +51,12 @@ import { noWatchHintFor } from '../../src/lib/platform/noWatchHint.js';
 import { mediaKitWordingPlatformId, rewriteForeignWording } from '../../src/lib/platform/platformMetrics.js';
 import { callerNameFromStack, createPanelStreamDiag, panelStreamDiagContext, serviceOfStreamKey, YT_PANEL_STREAM_DIAG_KEY_PREFIX } from '../../src/lib/youtube/ytPanelStreamDiag.js';
 import { createStaleFrameHold } from '../../src/lib/youtube/ytStaleFrameHold.js';
-import { ytFullRefreshIntervalMs } from '../../src/lib/youtube/ytFullRefreshInterval.js';
+import { ytInPageReadPlan } from '../../src/lib/youtube/ytFullRefreshInterval.js';
 import { dropPseudoLvCommentWrites } from '../../src/lib/youtube/ytShimCommentWrites.js';
 import { recordedRowsOrAnyVideoCardRows } from '../../src/lib/videoWatch/videoCommentRows.js';
 import { VIDEO_WATCH_CARD_KEYS } from '../../src/lib/storageKeys.js';
 import { buildYtVenueVideoFallback } from './ytVenueVideoFallback.js';
-import { videoCardCommentTotal, videoCardFactCount, videoCardViewCount, videoCardWrapForKey } from '../../src/lib/youtube/ytVideoWatchCard.js';
+import { videoCardCommentTotal, videoCardFactCount, videoCardReadComments, videoCardViewCount, videoCardWrapForKey, videoRecordedCountHint } from '../../src/lib/youtube/ytVideoWatchCard.js';
 import { shouldYieldForBigRecord, yieldToMainThread } from '../../src/lib/bigRecordYield.js';
 import {
   mergeLiveRowsByRecordedAt,
@@ -604,7 +604,7 @@ export function ytSummaryToNicoSnapshot(sum, videoId, tabTitle, all, videoCardWr
     // YouTube には延べの来場者数が無いので、来場は空のまま(ニコ生版は「(取得不可)」と出す)。
     viewerCountFromDom: null,
     noVisitorTotal: true, // 会場が自分で数字の帯を作るとき、同接を「来場」として出さない印(src/lib/venueStatCardsSelf.js)
-    recordedCountHint: typeof sum?.itemCount === 'number' ? sum.itemCount : null, // 同じく、記録件数(まとめの itemCount)
+    recordedCountHint: videoRecordedCountHint(sum, videoCardWrap, videoId), // 読み込んだ件数。公式のコメント数では埋めない
     viewerCountSource: 'dom',
     officialViewerCount: Number.isFinite(viewers) && viewers > 0 ? viewers : null, // 0 は「まだ読めていない」(開始時の0人で平均が下がっていた)
     // ABEMA の番組詳細の視聴数。同時接続の欄には入れない（見出しは「公式の視聴数」）。
@@ -643,10 +643,22 @@ export function ytSummaryToNicoSnapshot(sum, videoId, tabTitle, all, videoCardWr
       // v0.1.2263: コメント数も、同じ動画のカードの「ページのコメント数」を先に(横の欄と同じ正本)
       commentCount: videoCardCommentTotal(videoCardWrap, videoId)
         ?? (typeof sum?.slotCommentCount === 'number' && sum.slotCommentCount >= 0 ? sum.slotCommentCount : null),
+      // このPCが読み込んだ件数。commentCount（公式）とは別。無いときは帯の「記録」を出さない。
+      readComments: videoCardReadComments(videoCardWrap, videoId),
       likeCount: videoCardFactCount(videoCardWrap, videoId, 'likes')
         ?? (typeof sum?.slotLikeCount === 'number' && sum.slotLikeCount >= 0 ? sum.slotLikeCount : null),
       hypeCount: videoCardFactCount(videoCardWrap, videoId, 'hype')
         ?? (typeof sum?.slotHypeCount === 'number' && sum.slotHypeCount >= 0 ? sum.slotHypeCount : null),
+      // v0.1.2375: 公式のハイプ ランク(順位があるときだけ。会場の帯はポイントの代わりに順位を出す)
+      hypeRank: videoCardFactCount(videoCardWrap, videoId, 'hypeRank')
+        ?? (typeof sum?.slotHypeRank === 'number' && sum.slotHypeRank >= 1 ? sum.slotHypeRank : null),
+      relatedLiveCount: (typeof sum?.relatedLiveCount === 'number' && sum.relatedLiveCount > 0 ? Math.floor(sum.relatedLiveCount) : null)
+        ?? (() => {
+          const rel = videoCardWrapForKey([videoCardWrap], videoId)?.card?.related;
+          if (!Array.isArray(rel) || !rel.length) return null;
+          const n = rel.filter((/** @type {any} */ r) => r && r.isLive === true).length;
+          return n > 0 ? n : null;
+        })(),
       bookmarkCount: videoCardFactCount(videoCardWrap, videoId, 'bookmarks'),
       giftCount: videoCardFactCount(videoCardWrap, videoId, 'gifts'),
       shares: videoCardFactCount(videoCardWrap, videoId, 'shares'),
@@ -655,12 +667,24 @@ export function ytSummaryToNicoSnapshot(sum, videoId, tabTitle, all, videoCardWr
       adCount: videoCardFactCount(videoCardWrap, videoId, 'ads'),
       itemCount: videoCardFactCount(videoCardWrap, videoId, 'items'),
       teaBombs: videoCardFactCount(videoCardWrap, videoId, 'teaBombs'),
+      mp: videoCardFactCount(videoCardWrap, videoId, 'mp'),
+      ...(() => {
+        const samples = Array.isArray(sum?.followerSamples) ? sum.followerSamples : [];
+        const latest = samples.length ? samples[samples.length - 1] : null;
+        const fromCard = videoCardFactCount(videoCardWrap, videoId, 'followers');
+        const count = fromCard ?? (typeof latest?.count === 'number' && Number.isFinite(latest.count) ? Math.floor(latest.count) : null);
+        const raw = fromCard == null && typeof latest?.raw === 'string' ? latest.raw : '';
+        return count != null ? { followerCount: count, ...(raw ? { followerRaw: raw } : {}) } : {};
+      })(),
       platform: (vod && vod.platform) || plat?.id || 'youtube',
       // v0.1.2317: 記録の無いチャンネル(仮のキー・まとめ無し=配信していない部屋)。待っても視聴者数は来ない(「読み込み中」で止めない)
       ...(plat && isPlaceholderStreamKey(videoId) && !(sum && Object.keys(sum).length) ? { offline: true } : {}),
-      ...(sum?.contentKind === 'video' || sum?.contentKind === 'live' || sum?.contentKind === 'live_replay'
-        ? { contentKind: sum.contentKind }
-        : (videoCardWrapForKey([videoCardWrap], videoId)?.card?.kind === 'video' ? { contentKind: 'video' } : {})),
+      // 録画の鍵(twvod: など)は、カードもまとめも無い冷開きでも動画。ライブのまとめを動画のページに被せない
+      ...(vod
+        ? { contentKind: 'video' }
+        : (sum?.contentKind === 'video' || sum?.contentKind === 'live' || sum?.contentKind === 'live_replay'
+          ? { contentKind: sum.contentKind }
+          : (videoCardWrapForKey([videoCardWrap], videoId)?.card?.kind === 'video' ? { contentKind: 'video' } : {}))),
       // そのサービス特有の公式の数字(SHOWROOM のイベント順位・ミクチャのレベル等・src/lib/platform/platformStats.js)
       official: sum?.platformStats && typeof sum.platformStats === 'object' ? sum.platformStats : null,
     },
@@ -1058,7 +1082,7 @@ export function ytOwnerRowsLast(list, sum) {
 /**
  * 視聴ページの中の会場の記録の控え(配信ごと)。初回とときどき(行数に応じて30秒〜5分ごと・v0.1.1969)は全件、あいだは新しく記録された分だけを background にもらう
  * (3秒ごとに全件を受け取り直すと、長い配信でメッセージが大きくなり、失敗すると空の会場になる・Grok の点検 2026-11-04)。
- * @type {Map<string, { byPk: Map<string, any>, lastRecordedAt: number, fullAt: number, ver?: number, sorted?: any[], sortedVer?: number, pending?: any[], replaced?: boolean }>}
+ * @type {Map<string, { byPk: Map<string, any>, lastRecordedAt: number, fullAt: number, fullFor?: string, ver?: number, sorted?: any[], sortedVer?: number, pending?: any[], replaced?: boolean }>}
  */
 const inPageCommentCache = new Map();
 /**
@@ -1111,18 +1135,19 @@ async function fetchStreamRows(vid, afterRecordedAt) {
 async function getCommentsViaBackground(vid) {
   const cur = inPageCommentCache.get(vid);
   const now = Date.now();
-  // 直接届いた行で作り直すときは、background へ聞きに行かない(往復の分だけ吹き出しが遅れる)
-  if (cur && inPageSkipFetchUntil.get(vid) > now) {
+  // 直接届いた行で作り直すときは background へ聞きに行かない。ただし記録を一度も全件読んでいない控えは必ず全件読む(ytInPageReadPlan)
+  // ★v0.1.1969: 全件の読み直し間隔を行数に比例(5,000行まで30秒・上限5分)。5万行で30秒ごとに約28MBを受け取っていた
+  const plan = ytInPageReadPlan(cur, vid, now, inPageSkipFetchUntil.get(vid));
+  if (cur && plan === 'cached') {
     inPageSkipFetchUntil.delete(vid);
     return sortedRowsOfCache(cur);
   }
-  // ★v0.1.1969: 全件の読み直し間隔を行数に比例(5,000行まで30秒・上限5分)。5万行で30秒ごとに約28MBを受け取っていた
-  const full = !cur || now - cur.fullAt > ytFullRefreshIntervalMs(cur.byPk.size);
+  const full = plan === 'full';
   try {
     const items = await fetchStreamRows(vid, full ? undefined : /** @type {NonNullable<typeof cur>} */ (cur).lastRecordedAt);
     // ★v0.1.2227: 全件の読み直しでも番号を 0 に戻さない(前の控えの続きから)。数字の数え直し(noteSupportTally)は番号だけを見るので、
     //   戻すと前の控えと同じ番号になったときに古い合計のまま止まる
-    const next = full ? { byPk: new Map(), lastRecordedAt: 0, fullAt: now, ver: cur ? Number(cur.ver) || 0 : 0 } : /** @type {NonNullable<typeof cur>} */ (cur);
+    const next = full ? { byPk: new Map(), lastRecordedAt: 0, fullAt: now, fullFor: vid, ver: cur ? Number(cur.ver) || 0 : 0 } : /** @type {NonNullable<typeof cur>} */ (cur);
     // ★v0.1.1981: 控えが本当に変わったときだけ番号を進める。「新しい分だけ」の読み出しは最後の1行をもう一度返すので、
     //   受け取った行があるだけでは変わったことにならない(中身が同じ行は数えない)。
     let changed = false;
@@ -1156,7 +1181,7 @@ async function getCommentsViaBackground(vid) {
     if (!cur) return null;
     // 全件の受け取りに失敗したら、次は新しい分だけを受け取る(全件は30秒後に試し直す)。
     //   そうしないと3秒ごとに全件を頼み続けて、新しいコメントが会場に入らないまま止まる(Grok の点検 2026-11-04)。
-    if (full) cur.fullAt = now;
+    if (full) Object.assign(cur, { fullAt: now, fullFor: vid });
   }
   const c = inPageCommentCache.get(vid);
   if (!c) return null;

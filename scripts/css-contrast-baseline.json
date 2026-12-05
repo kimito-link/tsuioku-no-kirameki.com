@@ -1,0 +1,30 @@
+{
+  "keys": [
+    "extension/popup.html|#captureScreenshot|#0f8fd8|var(--nl-surface)|3.53<4.5",
+    "extension/popup.html|#exportJson:disabled, #exportMarketingQuickBtn:disabled|#64748b|#cbd5e1|3.21<4.5",
+    "extension/popup.html|#postCommentBtn|#fff|#0f9f6f|3.38<4.5",
+    "extension/popup.html|.nl-caster-banner__follow|#fff|var(--nl-accent, #3b82f6)|3.53<4.5",
+    "extension/popup.html|.nl-dev-monitor__btn--accent|#fff|var(--nl-accent)|3.53<4.5",
+    "extension/popup.html|.nl-last-broadcast-actions__reopen|#fff|var(--nl-accent)|3.53<4.5",
+    "extension/popup.html|.nl-official-event-banner-card__owner|#1e7c44|#c8eed3|4.13<4.5",
+    "extension/popup.html|.nl-open-hint__gift-btn|#6fd0c8|var(--nl-bg, #fff)|1.75<4.5",
+    "extension/popup.html|.nl-open-hint__num|#fff|var(--nl-lane-accent-event-broadcasters, #056dff)|1.82<4.5",
+    "extension/popup.html|.nl-open-hint__tab--active|#fff|var(--nl-lane-accent-event-broadcasters, #056dff)|1.82<4.5",
+    "extension/popup.html|.nl-story-userlane-cell.is-hot[data-pulse]::after|#fff|var(--nl-lane-pulse-hot)|3.57<4.5",
+    "extension/popup.html|.nl-story-userlane-cell[data-pulse]::after|#fff|var(--nl-lane-pulse-gift)|3.57<4.5",
+    "extension/popup.html|.nl-top-support-rank__caster-follow|#fff|var(--nl-accent, #3b82f6)|3.53<4.5",
+    "extension/yt-sidepanel.html|#captureScreenshot|#0f8fd8|var(--nl-surface)|3.53<4.5",
+    "extension/yt-sidepanel.html|#exportJson:disabled, #exportMarketingQuickBtn:disabled|#64748b|#cbd5e1|3.21<4.5",
+    "extension/yt-sidepanel.html|#postCommentBtn|#fff|#0f9f6f|3.38<4.5",
+    "extension/yt-sidepanel.html|.nl-caster-banner__follow|#fff|var(--nl-accent, #3b82f6)|3.53<4.5",
+    "extension/yt-sidepanel.html|.nl-dev-monitor__btn--accent|#fff|var(--nl-accent)|3.53<4.5",
+    "extension/yt-sidepanel.html|.nl-last-broadcast-actions__reopen|#fff|var(--nl-accent)|3.53<4.5",
+    "extension/yt-sidepanel.html|.nl-official-event-banner-card__owner|#1e7c44|#c8eed3|4.13<4.5",
+    "extension/yt-sidepanel.html|.nl-open-hint__gift-btn|#6fd0c8|var(--nl-bg, #fff)|1.75<4.5",
+    "extension/yt-sidepanel.html|.nl-open-hint__num|#fff|var(--nl-lane-accent-event-broadcasters, #056dff)|1.82<4.5",
+    "extension/yt-sidepanel.html|.nl-open-hint__tab--active|#fff|var(--nl-lane-accent-event-broadcasters, #056dff)|1.82<4.5",
+    "extension/yt-sidepanel.html|.nl-story-userlane-cell.is-hot[data-pulse]::after|#fff|var(--nl-lane-pulse-hot)|3.57<4.5",
+    "extension/yt-sidepanel.html|.nl-story-userlane-cell[data-pulse]::after|#fff|var(--nl-lane-pulse-gift)|3.57<4.5",
+    "extension/yt-sidepanel.html|.nl-top-support-rank__caster-follow|#fff|var(--nl-accent, #3b82f6)|3.53<4.5"
+  ]
+}

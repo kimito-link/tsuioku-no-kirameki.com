@@ -77,3 +77,44 @@ function syncNicoStreamerTakeHomeChip(row, giftChip) {
   if (val && val.textContent !== d.text) val.textContent = d.text;
   if (chipEl.getAttribute('title') !== d.title) chipEl.setAttribute('title', d.title);
 }
+
+/**
+ * ニコ生横欄（.nl-official-nico-stats__row）へ追加の公式チップ（TS予約・フォロワー）を同期する。
+ * 値が無いときは要素を削除して出さない。
+ * @param {HTMLElement|null} giftValEl #officialStatNicoGiftPts 要素
+ * @param {{ timeshiftReserves?: { text: string, isPlaceholder: boolean }|null, followers?: { text: string, isPlaceholder: boolean }|null }|null} extra
+ */
+export function syncNicoExtraOfficialChips(giftValEl, extra) {
+  const row = giftValEl?.closest?.('.nl-official-nico-stats__row');
+  if (!row) return;
+  const defs = [
+    ['nicoTimeshiftReserves', 'TS予約', extra?.timeshiftReserves, '', '配信ページが出している公式のタイムシフト予約数です。'],
+    ['nicoFollowers', 'フォロワー', extra?.followers, '人', '配信ページが出している公式のフォロワー数です。'],
+  ];
+  for (const [metric, label, chip, unit, title] of defs) {
+    const existing = row.querySelector(`[data-nl-metric="${metric}"]`);
+    if (!chip || chip.isPlaceholder) {
+      if (existing) existing.remove();
+      continue;
+    }
+    let chipEl = existing;
+    if (!chipEl) {
+      chipEl = row.ownerDocument.createElement('div');
+      chipEl.className = 'nl-official-nico-stats__chip';
+      chipEl.setAttribute('data-nl-metric', metric);
+      const lbl = row.ownerDocument.createElement('span');
+      lbl.className = 'nl-official-nico-stats__label';
+      const val = row.ownerDocument.createElement('span');
+      val.className = 'nl-official-nico-stats__val';
+      chipEl.append(lbl, val);
+      row.appendChild(chipEl);
+    }
+    const lbl = chipEl.querySelector('.nl-official-nico-stats__label');
+    const val = chipEl.querySelector('.nl-official-nico-stats__val');
+    const txt = `${chip.text}${unit}`;
+    if (lbl && lbl.textContent !== label) lbl.textContent = label;
+    if (val && val.textContent !== txt) val.textContent = txt;
+    if (chipEl.getAttribute('title') !== title) chipEl.setAttribute('title', title);
+  }
+  keepTakeHomeLast(row);
+}

@@ -12,7 +12,7 @@
     <link rel="icon" type="image/png" sizes="192x192" href="images/favicon-192.png">
 
 
-    <meta name="description" content="ニコ生・YouTube・Twitch・Kick・SHOWROOM・ふわっち・ミクチャ・TikTok LIVE・ツイキャス・ABEMA の10サービスに対応。応援コメントを取りこぼしにくく、あとから育つコメント記録へ。会場モード・OBS 透過のコメビュ・人ごとに違う声の読み上げ（VOICEVOX 連携）・マーケ分析レポートまで備えた Chrome 拡張（v0.1.2362）。">    <meta name="theme-color" content="#0a1228">
+    <meta name="description" content="ニコ生・YouTube・Twitch・Kick・SHOWROOM・ふわっち・ミクチャ・TikTok LIVE・ツイキャス・ABEMA の10サービスに対応。応援コメントを取りこぼしにくく、あとから育つコメント記録へ。会場モード・OBS 透過のコメビュ・人ごとに違う声の読み上げ（VOICEVOX 連携）・マーケ分析レポートまで備えた Chrome 拡張（v0.1.2374）。">    <meta name="theme-color" content="#0a1228">
 
     <link rel="manifest" href="site.webmanifest">
     <meta name="mobile-web-app-capable" content="yes">
@@ -27,7 +27,7 @@
     </script>
     <script type="application/ld+json">
 
-      {"@context":"https://schema.org","@type":"SoftwareApplication","name":"君斗りんくの追憶のきらめき","alternateName":"追憶のきらめき","operatingSystem":"Google Chrome","applicationCategory":"BrowserApplication","softwareVersion":"0.1.2362","url":"https://tsuioku-no-kirameki.com/","inLanguage":"ja-JP","description":"ニコ生・YouTube・Twitch・Kick・SHOWROOM・ふわっち・ミクチャ・TikTok LIVE・ツイキャス・ABEMA の10サービスで応援コメントを取りこぼしにくく記録する Chrome 拡張。会場モード・コメビュ（OBS 透過）・人ごとに違う声の読み上げ（VOICEVOX 連携）まで無料、配信後のマーケ分析レポート（サポーター）も搭載。","publisher":{"@type":"Organization","name":"Kimito-Link Project","url":"https://kimito-link.com/"},"offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"},"license":"https://opensource.org/licenses/MIT"}    </script>
+      {"@context":"https://schema.org","@type":"SoftwareApplication","name":"君斗りんくの追憶のきらめき","alternateName":"追憶のきらめき","operatingSystem":"Google Chrome","applicationCategory":"BrowserApplication","softwareVersion":"0.1.2374","url":"https://tsuioku-no-kirameki.com/","inLanguage":"ja-JP","description":"ニコ生・YouTube・Twitch・Kick・SHOWROOM・ふわっち・ミクチャ・TikTok LIVE・ツイキャス・ABEMA の10サービスで応援コメントを取りこぼしにくく記録する Chrome 拡張。会場モード・コメビュ（OBS 透過）・人ごとに違う声の読み上げ（VOICEVOX 連携）まで無料、配信後のマーケ分析レポート（サポーター）も搭載。","publisher":{"@type":"Organization","name":"Kimito-Link Project","url":"https://kimito-link.com/"},"offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"},"license":"https://opensource.org/licenses/MIT"}    </script>
 
 
     <meta property="og:type" content="website">
@@ -45,7 +45,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="君斗りんくの追憶のきらめき ― 取りこぼしにくく、あとから育つコメント記録へ">
 
-    <meta name="twitter:description" content="10の配信サービスに対応。応援コメントを取りこぼしにくく、あとから育つ記録へ。ライブ会場モード + OBS 透過コメビュ + VOICEVOX 読み上げ + マーケ分析（v0.1.2362）。">
+    <meta name="twitter:description" content="10の配信サービスに対応。応援コメントを取りこぼしにくく、あとから育つ記録へ。ライブ会場モード + OBS 透過コメビュ + VOICEVOX 読み上げ + マーケ分析（v0.1.2374）。">
 
     <meta name="twitter:image" content="https://tsuioku-no-kirameki.com/images/og-image.png">
     <meta name="twitter:image:alt" content="追憶のきらめき ― 流れ星みたいに消えていくコメントを、星座みたいに、つながりが残る世界へ。">
@@ -5770,6 +5770,11 @@
       .lp-sb-card p{margin:0;font-size:.88rem;line-height:1.75;color:var(--text-secondary)}
       .lp-sb-card img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid rgba(0,0,0,.1);background:#111}
       .lp-sb-card a{color:#2f6688}
+      .lp-sb-new-strong{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px;grid-template-columns:1fr}
+      @media (min-width:760px){.lp-sb-new-strong{grid-template-columns:repeat(3,minmax(0,1fr))}}
+      .lp-sb-new-strong li{background:#fff6e4;border:1px solid rgba(138,90,10,.2);border-radius:14px;padding:12px 14px;font-size:.9rem;line-height:1.65;color:#5b4320}
+      .lp-sb-new-strong strong{display:block;color:var(--ink);font-size:.98rem}
+      .lp-sb-new-note{margin:14px 0 0;font-size:.84rem;line-height:1.7;color:var(--text-secondary)}
       .lp-sb-steps{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:1fr;counter-reset:sbstep}
       @media (min-width:760px){.lp-sb-steps{grid-template-columns:repeat(3,minmax(0,1fr))}}
       .lp-sb-steps li{counter-increment:sbstep;background:rgba(255,252,247,.94);border:1px solid var(--line);border-radius:16px;padding:16px 16px 16px 58px;position:relative;line-height:1.7;font-size:.92rem;color:var(--text-secondary)}
@@ -5885,6 +5890,43 @@
               <a class="lp-sb-btn lp-sb-btn--main" href="https://chromewebstore.google.com/detail/cjbabignmmodaickpeckiojjabnlogdb" rel="noopener" data-lp-cta="sb-benefits">Chrome に追加する（無料）</a>
               <a class="lp-sb-btn lp-sb-btn--sub" href="#difference">ほかのコメントツールとの違い</a>
             </div>
+          </section>
+
+          <section class="lp-sb-sec" id="lp-sb-new" aria-labelledby="lp-sb-new-heading" data-lp-feature="sb-new">
+            <h2 id="lp-sb-new-heading">最近できるようになったこと</h2>
+            <p class="lp-sb-sub">配信しているその場で効くものを中心に、毎日少しずつ良くしています。土台になっている強みはこの 3 つです。</p>
+            <ul class="lp-sb-new-strong" aria-label="追憶のきらめきの強み">
+              <li><strong>配信中に、応援の順位が見える</strong>配信が終わってから集計を開くのではなく、その場で順番に並びます。</li>
+              <li><strong>人ごとに違う声で読み上げ</strong>同じ人はいつ来ても同じ声。声だけでだれか分かります（特許出願中）。</li>
+              <li><strong>配信が「会場」になる</strong>来てくれた人がアイコンで並び、しゃべると吹き出しが出ます。</li>
+            </ul>
+            <div class="lp-sb-benefits">
+              <article class="lp-sb-card">
+                <h3><span>読み上げ</span>この人は先に読む、この人は読まない、を選べる</h3>
+                <p>会場で席のアイコンを押すと、その人の読み上げを「ふつう・読まない・先に読む」から選べます。「先に読む」にした人は、コメントが混んでいても飛ばさずに前へ入れて読みます。「読まない」にしても吹き出しや一覧には出たままで、声だけが止まります。</p>
+                <p>「→」「※」「♪」などの記号や絵文字を、「やじるし」のように言葉で読まず、飛ばすようにしました。1️⃣ や ① は数字として読みます（設定で元に戻せます）。<a href="#voice-reading">読み上げをくわしく見る</a></p>
+              </article>
+              <article class="lp-sb-card">
+                <h3><span>気持ちの色</span>吹き出しも、場の空気の帯も、同じ色で</h3>
+                <p>コメントの気持ちを、応援の赤から、楽しいの黄、ふつうの緑、疑問の水色、きつい声の青まで、温度の順の色で出します。会場の吹き出し・横の欄・場の空気の帯・あとで開くレポートのどこを見ても、同じ気持ちは同じ色です。</p>
+                <p>場の空気の帯は、ひとまとまりの中も気持ちごとに塗り分けるので、「盛り上がりの中身は驚きが多い」といったことまで一目で分かります。</p>
+              </article>
+              <article class="lp-sb-card">
+                <h3><span>応援ランキング</span>そのサービスの公式ランキングを、そのままの言葉と数字で</h3>
+                <p>配信サービスごとに公式の応援ランキングの形は違います。追憶では、それぞれのページに出ている順位と数字を、そのままの呼び方で出します。新しく、ふわっちで配信者がフォロワーランキングを公開しているとき、今月と今日の順位が並ぶようになりました。</p>
+                <p>公式の順位が出ていないときは、記録したギフトの合計の順で並べます。数字を作ることはしません。</p>
+              </article>
+              <article class="lp-sb-card">
+                <h3><span>マーケ分析レポート（サポーター）</span>YouTube の動画も、1 ファイルで振り返れる</h3>
+                <p>YouTube の動画でも、マーケ分析レポートを開けるようになりました。動画の題・チャンネル・登録者数・概要に加えて、見ていたときに右に出ていた関連動画も、題とリンクつきの表で入ります。</p>
+                <p>レポートはサポーター（月額 980 円／年額 9,800 円・税込）の機能で、初めて開いた日から 14 日間は無料で試せます。記録・読み上げ・会場は今までどおり無料です。<a href="#supporter-pricing">料金を見る</a></p>
+              </article>
+            </div>
+            <div class="lp-sb-cta">
+              <a class="lp-sb-btn lp-sb-btn--main" href="https://chromewebstore.google.com/detail/cjbabignmmodaickpeckiojjabnlogdb" rel="noopener" data-lp-cta="sb-new">Chrome に追加する（無料）</a>
+              <a class="lp-sb-btn lp-sb-btn--sub" href="/changelog.html">更新の記録をすべて見る</a>
+            </div>
+            <p class="lp-sb-new-note">ここに書いた機能は新しい版に入ったものです。Chrome ウェブストアの版には審査が済みしだい届き、入れてある拡張は Chrome が自動で新しくします。</p>
           </section>
 
           <section class="lp-sb-sec" id="lp-sb-start" aria-labelledby="lp-sb-start-heading">
@@ -6658,7 +6700,7 @@
 
 
 
-      <section class="section" id="lp-whats-new" aria-labelledby="lp-whats-new-heading" data-whats-new-version="0.1.2362">
+      <section class="section" id="lp-whats-new" aria-labelledby="lp-whats-new-heading" data-whats-new-version="0.1.2374">
 
         <div class="shell">
           <div class="board lp-whats-new-box">
@@ -6666,21 +6708,32 @@
               <h2 id="lp-whats-new-heading">この版で変わったこと</h2>
               <p class="lp-whats-new-box__lead">
 
-                <a class="lp-whats-new-box__ver" href="/changelog.html#v0.1.2362"><strong>v0.1.2362</strong></a>
-                <span data-whats-new-summary>内部テストの追加のみ。動作の変更はありません</span>
+                <a class="lp-whats-new-box__ver" href="/changelog.html#v0.1.2374"><strong>v0.1.2374</strong></a>
+                <span data-whats-new-summary>YouTube のハイプと関連欄のライブ件数を出せるようにしました</span>
               </p>
             </div>
                                     <ul class="lp-whats-new-box__items" data-whats-new-items>
-              <li>内部テストの追加のみ。動作の変更はありません。</li>
+              <li>YouTube の通常動画でハイプポイントが出ているとき、横の欄・会場・マーケ分析レポートの「ハイプ」に自動で反映されるようにしました。</li>
+              <li>YouTube の関連欄でライブ配信中の動画があるとき、横の欄と会場の統計チップに「関連でライブ中 N件」、マーケ分析レポートの関連欄にも1行で出るようにしました。</li>
+              <li>新しい監視やタイマーは増やさず、値が取れないときは表示しないようにしています。</li>
             </ul>
             <p class="lp-whats-new-recent-lead">直近の版</p>
             <ul class="lp-whats-new-recent">
+              <li data-whats-new-recent="0.1.2372"><a href="/changelog.html#v0.1.2372"><strong>v0.1.2372</strong></a> YouTube など大人数の会場が固まりにくくなりました</li>
+              <li data-whats-new-recent="0.1.2369"><a href="/changelog.html#v0.1.2369"><strong>v0.1.2369</strong></a> Twitch録画の続き読み込みと、コメントごとの話題の印</li>
+              <li data-whats-new-recent="0.1.2366"><a href="/changelog.html#v0.1.2366"><strong>v0.1.2366</strong></a> ふわっちの配信履歴でも、会場にコメントした人が並ぶように</li>
+              <li data-whats-new-recent="0.1.2365"><a href="/changelog.html#v0.1.2365"><strong>v0.1.2365</strong></a> Twitch の録画で会場にすぐ人が並び、動画の会場にも話題の1行バー</li>
+              <li data-whats-new-recent="0.1.2364"><a href="/changelog.html#v0.1.2364"><strong>v0.1.2364</strong></a> 失敗のあと続きを読み直し、画面の読み取りを小分けに</li>
+              <li data-whats-new-recent="0.1.2363"><a href="/changelog.html#v0.1.2363"><strong>v0.1.2363</strong></a> ライブ会場の気持ちの色分けと、口コミのような1行の空気バーを整えました</li>
+              <li data-whats-new-recent="0.1.2360"><a href="/changelog.html#v0.1.2360"><strong>v0.1.2360</strong></a> 内部の検査を強化しました</li>
+              <li data-whats-new-recent="0.1.2359"><a href="/changelog.html#v0.1.2359"><strong>v0.1.2359</strong></a> 動画の会場が開いてすぐ並び、最後まで増えるように</li>
+              <li data-whats-new-recent="0.1.2358"><a href="/changelog.html#v0.1.2358"><strong>v0.1.2358</strong></a> 品質の自動確認を足しました</li>
+              <li data-whats-new-recent="0.1.2357"><a href="/changelog.html#v0.1.2357"><strong>v0.1.2357</strong></a> 内部テストの追加のみ。動作の変更はありません</li>
               <li data-whats-new-recent="0.1.2356"><a href="/changelog.html#v0.1.2356"><strong>v0.1.2356</strong></a> 内部テストを追加しました</li>
               <li data-whats-new-recent="0.1.2355"><a href="/changelog.html#v0.1.2355"><strong>v0.1.2355</strong></a> テストの追加</li>
               <li data-whats-new-recent="0.1.2353"><a href="/changelog.html#v0.1.2353"><strong>v0.1.2353</strong></a> 紹介ページの本文を更新しました</li>
               <li data-whats-new-recent="0.1.2352"><a href="/changelog.html#v0.1.2352"><strong>v0.1.2352</strong></a> 内部テストを強化しました</li>
               <li data-whats-new-recent="0.1.2351"><a href="/changelog.html#v0.1.2351"><strong>v0.1.2351</strong></a> マーケ分析レポートの割合と記録時刻の計算を改善しました</li>
-              <li data-whats-new-recent="0.1.2349"><a href="/changelog.html#v0.1.2349"><strong>v0.1.2349</strong></a> 視聴ページを離れたときの欄の終了判定を改善しました</li>
               <li data-whats-new-recent="0.1.2348"><a href="/changelog.html#v0.1.2348"><strong>v0.1.2348</strong></a> 全サービスのギフト・メンバー・サブスク自動文の色分け除外を拡張</li>
               <li data-whats-new-recent="0.1.2347"><a href="/changelog.html#v0.1.2347"><strong>v0.1.2347</strong></a> 内部テストを強化しました</li>
               <li data-whats-new-recent="0.1.2346"><a href="/changelog.html#v0.1.2346"><strong>v0.1.2346</strong></a> 最新版への更新内容をそろえました</li>
@@ -6788,8 +6841,6 @@
               <li data-whats-new-recent="0.1.2233"><a href="/changelog.html#v0.1.2233"><strong>v0.1.2233</strong></a> 視聴者の行動を、対応している配信サービスでも同じ見方で出す。</li>
               <li data-whats-new-recent="0.1.2232"><a href="/changelog.html#v0.1.2232"><strong>v0.1.2232</strong></a> 視聴者の行動を、動画でも配信でも最初に見られる。</li>
               <li data-whats-new-recent="0.1.2231"><a href="/changelog.html#v0.1.2231"><strong>v0.1.2231</strong></a> 動画を見ているときも、再生数と配信で会った人が分かる。</li>
-              <li data-whats-new-recent="0.1.2229"><a href="/changelog.html#v0.1.2229"><strong>v0.1.2229</strong></a> この版で変わったことを短く・版番号から説明へ。</li>
-              <li data-whats-new-recent="0.1.2228"><a href="/changelog.html#v0.1.2228"><strong>v0.1.2228</strong></a> 遅いPCでも横の欄がコメントで詰まりにくくしました。</li>
             </ul>
             <p class="lp-whats-new-all"><a href="/changelog.html">すべての版の更新履歴を見る</a>（版番号ごとに決まった場所があります）</p>
           </div>
@@ -11252,7 +11303,7 @@
 
     <script src="assets/js/app-store-badges.js"></script>
 
-    <script src="assets/js/site-chrome-lp.js" data-part="footer" data-base="" data-version="0.1.2362"></script>
+    <script src="assets/js/site-chrome-lp.js" data-part="footer" data-base="" data-version="0.1.2374"></script>
 
     <button type="button" id="lp-bgm-toggle" aria-label="音を再生">&#9835;</button>
 

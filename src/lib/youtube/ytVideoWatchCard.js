@@ -351,6 +351,41 @@ export function videoCardCommentTotal(wrap, videoId) {
 }
 
 /**
+ * このPCが読み込んだコメントの件数。ページの公式の件数（facts.commentTotal / commentFeed.total）は使わない。
+ * @param {any} wrap
+ * @param {string} videoId
+ * @returns {number | null}
+ */
+export function videoCardReadComments(wrap, videoId) {
+  const vid = String(videoId || '').trim();
+  if (!vid || !wrap || typeof wrap !== 'object' || String(wrap.videoId || '') !== vid) return null;
+  const card = wrap.card && typeof wrap.card === 'object' ? wrap.card : null;
+  const read = Number(card?.readComments);
+  if (Number.isFinite(read) && read > 0) return Math.floor(read);
+  const loaded = Number(card?.commentFeed?.loaded);
+  if (Number.isFinite(loaded) && loaded > 0) return Math.floor(loaded);
+  return null;
+}
+
+/**
+ * 会場の帯の「記録」に使う数。読み込んだ件数を先にし、動画でまとめの件数が公式のコメント数と同じときは使わない。
+ * @param {any} sum
+ * @param {any} wrap
+ * @param {string} videoId
+ * @returns {number | null}
+ */
+export function videoRecordedCountHint(sum, wrap, videoId) {
+  const read = videoCardReadComments(wrap, videoId);
+  if (read != null) return read;
+  const item = Number(sum?.itemCount);
+  if (!Number.isFinite(item) || item < 0) return null;
+  const official = Number(sum?.slotCommentCount);
+  const video = sum?.contentKind === 'video' || wrap?.card?.kind === 'video';
+  if (video && Number.isFinite(official) && Math.floor(item) === Math.floor(official)) return null;
+  return Math.floor(item);
+}
+
+/**
  * 動画のカードの facts にある公式の数(likes / hype / commentTotal など)。別の動画・読めていないなら null。
  * @param {any} wrap
  * @param {string} videoId

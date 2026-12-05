@@ -135,3 +135,74 @@ describe('mergeTcVodRows', () => {
     expect(merged.map((r) => Number(r.id))).toEqual([7, 5, 4, 3]);
   });
 });
+
+describe('v0.1.2375: 開いたときは最初の数ページだけ・続きは下まで送ったとき(Twitch 録画と同じ形)', () => {
+  const serverOf = (total) => {
+    const calls = [];
+    const fetchJson = async (url) => {
+      calls.push(url);
+      const f = Number(new URL(url).searchParams.get('f'));
+      const n = Math.max(0, Math.min(TC_VOD_WALK_PAGE, total - f));
+      const out = [];
+      for (let k = n - 1; k >= 0; k -= 1) out.push(row(total - f - k));
+      return { comments: out };
+    };
+    return { calls, fetchJson };
+  };
+  it('initialPages=2 なら開いたとき 48 件で止まり、more() で覚えた位置から 2 ページずつ足して最後で止まる', async () => {
+    const s = serverOf(130);
+    let states = 0;
+    const w = createTcVodCommentWalk({ fetchJson: s.fetchJson, sleep: async () => {}, initialPages: 2, morePages: 2, onState: () => { states += 1; } });
+    await w.ensure('abc', '9');
+    expect(s.calls.map((u) => new URL(u).searchParams.get('f'))).toEqual(['0', '24']);
+    expect(w.rows('abc', '9').length).toBe(48);
+    expect(w.feedState('abc', '9')).toMatchObject({ loaded: 48, loading: false, hasMore: true, done: false });
+    expect(w.ensure('abc', '9')).toBeNull(); // 開き直しで頭から読み直さない
+    expect(await w.more('abc', '9')).toBe(true);
+    expect(s.calls.map((u) => new URL(u).searchParams.get('f')).slice(2)).toEqual(['48', '72']);
+    expect(w.rows('abc', '9').length).toBe(96);
+    expect(await w.more('abc', '9')).toBe(true);
+    expect(w.rows('abc', '9').length).toBe(130);
+    expect(w.feedState('abc', '9')).toMatchObject({ loaded: 130, hasMore: false, done: true });
+    const n = s.calls.length;
+    expect(await w.more('abc', '9')).toBe(false);
+    expect(s.calls.length).toBe(n);
+    expect(states).toBeGreaterThan(0);
+  });
+  it('45 ページ(約 1,000 件)の上限は more() でも守る', async () => {
+    const s = serverOf(5000);
+    const w = createTcVodCommentWalk({ fetchJson: s.fetchJson, sleep: async () => {}, initialPages: 2, morePages: 10 });
+    await w.ensure('abc', '9');
+    for (let i = 0; i < 20; i += 1) await w.more('abc', '9');
+    expect(s.calls.length).toBe(45);
+    expect(w.rows('abc', '9').length).toBe(45 * 24);
+    expect(w.feedState('abc', '9')).toMatchObject({ hasMore: false, full: true });
+  });
+  it('ログインが要る録画(空)は 1 回で終わり、more() は読まない', async () => {
+    const s = serverOf(0);
+    const w = createTcVodCommentWalk({ fetchJson: s.fetchJson, sleep: async () => {}, initialPages: 2 });
+    await w.ensure('abc', '9');
+    expect(await w.more('abc', '9')).toBe(false);
+    expect(s.calls.length).toBe(1);
+    expect(w.feedState('abc', '9')).toMatchObject({ loaded: 0, hasMore: false });
+  });
+  it('続きの読み損ねは error を出し、次の more() で同じ位置から読み直す。読んでいる最中は二重に頼まない', async () => {
+    const s = serverOf(200);
+    let fail = false;
+    const w = createTcVodCommentWalk({ fetchJson: async (u) => { if (fail) { fail = false; throw new Error('x'); } return s.fetchJson(u); }, sleep: async () => {}, initialPages: 1, morePages: 1 });
+    await w.ensure('abc', '9');
+    fail = true;
+    expect(await w.more('abc', '9')).toBe(false);
+    expect(w.feedState('abc', '9')).toMatchObject({ error: 'failed', hasMore: true });
+    expect(await w.more('abc', '9')).toBe(true);
+    expect(new URL(s.calls[s.calls.length - 1]).searchParams.get('f')).toBe('24');
+    let release;
+    const slow = createTcVodCommentWalk({ fetchJson: (u) => (s.calls.length > 3 ? new Promise((r) => { release = () => r(s.fetchJson(u)); }) : s.fetchJson(u)), sleep: async () => {}, initialPages: 1, morePages: 1 });
+    await slow.ensure('abc', '9');
+    const p = slow.more('abc', '9');
+    expect(slow.feedState('abc', '9').loading).toBe(true);
+    expect(await slow.more('abc', '9')).toBe(false);
+    release?.();
+    await p;
+  });
+});

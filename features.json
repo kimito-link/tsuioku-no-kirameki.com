@@ -1,0 +1,55 @@
+{
+  "$comment": "今動いていて、消えたら困る機能の一覧（正本: https://github.com/kimito-link/web-ios-android/blob/main/docs/ai-rules/11_NO_REGRESSION.md）。修正のたびに check-features-alive.mjs が全部そろっているか確かめる。新しい機能を作ったらここに足す。消すときは外して PR 本文に「消してよい: 機能名（理由）」を書く。",
+  "features": [
+    {
+      "name": "サイトのトップページ（紹介ページ）",
+      "anchors": [
+        { "file": "tsuioku-no-kirameki/index.html", "contains": "id=\"lp-sb-heading\"" },
+        { "file": "vercel.json", "contains": "\"destination\": \"/tsuioku-no-kirameki/index.html\"" }
+      ],
+      "smoke": [{ "path": "/", "contains": "君斗りんくの追憶のきらめき" }]
+    },
+    {
+      "name": "応援ランキング（いま支えている人）",
+      "anchors": [
+        { "file": "tsuioku-no-kirameki/live/index.html", "contains": "追憶のきらめき ランキング" },
+        { "file": "api/live-ranking.js", "contains": "export async function collect()" }
+      ],
+      "smoke": [{ "path": "/live/", "contains": "追憶のきらめき ランキング" }]
+    },
+    {
+      "name": "紅白イベントのランキングページ",
+      "anchors": [
+        { "file": "vercel.json", "contains": "/live/event/:eventId/" },
+        { "file": "api/kouhaku-og.js", "contains": "export default async function handler" }
+      ],
+      "smoke": [{ "path": "/live/event/kouhaku-2026/", "contains": "イベントpt応援ランキング" }]
+    },
+    {
+      "name": "サポーターの申し込み（Stripe 決済）",
+      "anchors": [
+        { "file": "app/supporter.html", "contains": "<h1>追憶のきらめき サポーター</h1>" },
+        { "file": "api/billing.js", "contains": "createBillingService" },
+        { "file": "vercel.json", "contains": "\"destination\": \"/app/supporter.html\"" }
+      ]
+    },
+    {
+      "name": "Chrome 拡張（コメント記録・サイドパネル）",
+      "anchors": [
+        { "file": "extension/manifest.json", "contains": "\"default_path\": \"sidepanel.html\"" },
+        { "file": "extension/manifest.json", "contains": "\"content_scripts\"" }
+      ]
+    },
+    {
+      "name": "プライバシーポリシーと更新履歴",
+      "anchors": [
+        { "file": "tsuioku-no-kirameki/privacy.html", "contains": "プライバシーポリシー" },
+        { "file": "tsuioku-no-kirameki/changelog.html", "contains": "更新履歴" }
+      ],
+      "smoke": [
+        { "path": "/privacy.html", "contains": "プライバシーポリシー" },
+        { "path": "/changelog.html", "contains": "更新履歴" }
+      ]
+    }
+  ]
+}

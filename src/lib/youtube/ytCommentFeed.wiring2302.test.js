@@ -28,7 +28,7 @@ describe('v0.1.2303 コメントを全部読む: 配線', () => {
   it('content: いまの動画の知らせだけためる・同じ読み取りは中身を省く・裏方が控えを失ったら送り直す', () => {
     const src = read('extension-youtube/src/content-chat-entry.js');
     expect(src).toContain('if (d.videoId !== resolveCurrentVideoId()) return;');
-    expect(src).toContain('const listsSame = !!scan && scan === lastSentScan && sameSends < 12;');
+    expect(src).toContain('const listsSame = !!scan && scan === lastSentScan && feedVersion === lastSentFeedVersion && sameSends < 12;');
     expect(src).toContain('if (res && res.needLists === true) lastSentScan = null;');
   });
 

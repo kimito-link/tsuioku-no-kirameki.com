@@ -505,6 +505,12 @@ export function parseTtMemberViewers(payload) {
   return m.has(3) ? m.num(3) : null;
 }
 
+/** WebcastLikeMessage → 累計いいね数(field 4 total。無ければ null) @param {Uint8Array} payload */
+export function parseTtLikeTotal(payload) {
+  const m = new PbMsg(payload);
+  return m.has(4) ? m.num(4) : null;
+}
+
 // ---- 配信キー ----
 
 /** 配信キー: tt.<名前(小文字)>.<roomId> @param {string} uniqueId @param {{ roomId?: string | null }} [opts] */

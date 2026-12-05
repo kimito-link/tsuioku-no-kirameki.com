@@ -3,6 +3,10 @@
  * ライブ配信の記録エンジンは載せない。新しい Observer・タイマーは使わない。
  * 会場モードは隠し、同時視聴は出さない。コメントはページに既にある DOM だけを読む。
  * v0.1.2331: ツイキャス録画は公式のコメント欄が数件しか描かないので、ページ自身の一覧(userajax c=list)を tcVodCommentWalk.js が最後まで読み足す。
+ * v0.1.2366: ふわっちの配信履歴は開いた直後にコメントを 1 回だけ公開の API から読む(wwArchiveSeed.js)。
+ * v0.1.2365: Twitch 録画は開いた直後にコメントの最初の 1 ページを 1 回だけ読む(twVodCommentSeed.js・再生チャットを待たない)。
+ * v0.1.2375: 「下まで送ったら続きを読む」を Twitch だけでなく Kick 録画(kkVodCommentSeed.js)・ツイキャス録画(tcVodCommentWalk.js)にも。
+ *   サービスごとの読み手(more / feedState)を vodFeedReaders 1 つで振り分ける。
  * v0.1.2302: Twitch 録画で未キャッシュの顔だけ、ライブと同じ公開の顔取得（twUsersIconLookup.js）を
  *   既存の走査に乗せる。入口自身に fetch / タイマー / Observer は書かない。
  */
@@ -12,10 +16,16 @@ import { readVodWatchDom, countTwitchVodPageSignals } from '../lib/videoWatch/vo
 import { buildVodVideoWatchCardModel, vodCommentsInPageOrder } from '../lib/videoWatch/videoWatchCard.js';
 import { videoIdentityFromUrl } from '../lib/videoWatch/videoIdentity.js';
 import { vodLiveIconsKeyForPlatform, fillVodAvatarsFromLiveIcons } from '../lib/videoWatch/twVodLiveIcons.js';
-import { createTwVodIconLookup, TW_LIVE_ICONS_KEY } from '../lib/twitch/twUsersIconLookup.js';
+import { createTwVodIconLookup, TW_LIVE_ICONS_KEY, postTwGql } from '../lib/twitch/twUsersIconLookup.js';
+import { createTwVodCommentSeed } from '../lib/twitch/twVodCommentSeed.js';
+import { createWwArchiveCommentSeed } from '../lib/whowatch/wwArchiveSeed.js';
 import { videoCommentRowsForStore } from '../lib/videoWatch/videoCommentRows.js';
 import { videoRecordedCommentId } from '../lib/videoWatch/videoRecordedCard.js';
-import { createTcVodCommentWalk } from '../lib/twitcasting/tcVodCommentWalk.js';
+import { createTcVodCommentWalk, TC_VOD_INITIAL_PAGES } from '../lib/twitcasting/tcVodCommentWalk.js';
+import { createTtVodCommentFeed } from '../lib/tiktok/ttVodCommentFeed.js';
+import { createKkVodCommentSeed, parseKickChannelVideo, kickChannelVideosUrl, kickVodFetchJson, kickPageJson } from '../lib/kick/kkVodCommentSeed.js';
+import { kickChannelApiUrl, parseKickChannel } from '../lib/kick/kickApi.js';
+import { publishVodFeedState, onVodFeedRequest } from '../lib/videoWatch/vodVenueCommentFeed.js';
 
 /** 横の欄(viewerBehaviorBoardPaint.js)が既存の見回りで送る「読み直して」の合図 */
 const VIDEO_WATCH_REREAD_MESSAGE = 'NLS_VIDEO_WATCH_REREAD';
@@ -70,8 +80,98 @@ const twVodIconLookup = createTwVodIconLookup({
   },
 });
 
-/** v0.1.2331: ツイキャス録画は、ページ自身のコメント一覧を最後まで読み足す(読めるたびに refresh で記録を書き直す) */
-const tcVodWalk = createTcVodCommentWalk({ onProgress: () => refresh() });
+/**
+ * v0.1.2365: Twitch 録画は、開いた直後にコメントの最初の 1 ページを 1 回だけ読む(再生チャットが描かれるのを待たない)。
+ *   読めたら refresh で会場・横の欄の記録を書き直す。タイマー・Observer は使わない(twVodCommentSeed.js)。
+ */
+const twVodSeed = createTwVodCommentSeed({
+  gql: (body) => postTwGql(body),
+  onLoaded: () => { if (isVodVideoWatchUrl(String(location.href || ''))) refresh(); },
+  onState: () => publishTwFeedState(),
+});
+
+/** v0.1.2369: いまの録画の「続きを読む」状態を会場へ知らせる(属性とイベントだけ)。v0.1.2375: Kick・ツイキャスも */
+function publishTwFeedState() {
+  // 2026-12-05: 読み込み(ensure)が終わる前にページ(試験の環境)が片づくと location が無い=何もしない(未処理の失敗を出さない)。
+  if (typeof location === 'undefined' || typeof document === 'undefined') return;
+  const page = vodWatchPageFromUrl(String(location.href || ''));
+  const reader = page ? vodFeedReaders[page.platform] : null;
+  if (!page || !reader) return;
+  publishVodFeedState(document, page.videoId, reader.feedState(page));
+}
+
+/** v0.1.2369: 会場・横の欄を下まで送ったときの続きの読み込み。'all' は終わり・止めるまで 1 回分ずつ(1 本につき 1 走) */
+let twMoreAll = false;
+async function twVodReadMore(/** @type {'more' | 'all' | 'stop'} */ mode) {
+  const page = vodWatchPageFromUrl(String(location.href || ''));
+  const reader = page ? vodFeedReaders[page.platform] : null;
+  if (!page || !reader) return;
+  if (mode === 'stop') { twMoreAll = false; return; }
+  if (mode === 'more') { await reader.more(page); publishTwFeedState(); return; }
+  if (twMoreAll) return;
+  twMoreAll = true;
+  for (let i = 0; i < 80 && twMoreAll; i += 1) {
+    if (!(await reader.more(page))) break;
+  }
+  twMoreAll = false;
+  publishTwFeedState();
+}
+onVodFeedRequest(document, (mode) => { void twVodReadMore(mode); });
+
+/**
+ * v0.1.2366: ふわっちの配信履歴(/archives/<番号>)のコメント。ライブと同じ公開の API を、録画 1 本につき 1 回だけ読む。
+ *   ページから直接読む(ライブの入口と同じ・資格情報なし)。タイマー・Observer は使わない。
+ */
+const wwArchiveSeed = createWwArchiveCommentSeed({
+  onLoaded: () => { if (isVodVideoWatchUrl(String(location.href || ''))) refresh(); },
+});
+
+/** URL の ?t=1h2m3s(再生位置) を秒に。無ければ 0 @param {string} href */
+function twitchVodStartSec(href) {
+  try {
+    const t = String(new URL(href).searchParams.get('t') || '').trim();
+    const m = t.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/);
+    if (!m || !t) return 0;
+    return (Number(m[1] || 0) * 3600) + (Number(m[2] || 0) * 60) + Number(m[3] || 0);
+  } catch {
+    return 0;
+  }
+}
+
+/** v0.1.2331: ツイキャス録画は、ページ自身のコメント一覧を読み足す(読めるたびに refresh で記録を書き直す)
+ *  v0.1.2375: 開いたときは最初の 2 ページだけ。続きは下まで送ったとき(Twitch 録画と同じ) */
+const tcVodWalk = createTcVodCommentWalk({ onProgress: () => refresh(), onState: () => publishTwFeedState(), initialPages: TC_VOD_INITIAL_PAGES });
+
+/**
+ * v0.1.2375: Kick 録画のコメント(5 秒の窓ずつ・kkVodCommentSeed.js)。チャンネルの id は api/v2/channels(ライブの入口と同じ)、
+ *   録画の開始時刻・長さはチャンネルの録画一覧(web.kick.com/api/v1/channels/<id>/videos)の同じ id の 1 件から。
+ *   (kick.com/api/v1/video/<uuid> は GET が 405・2026-12-04 実測)。コメントの口の候補はチャンネルの id → chatroom の id の順。
+ */
+/** v0.1.2375: TikTok の動画のコメント(一覧の口・最初の 1 ページ+続きを読むとき) */
+const ttVodFeed = createTtVodCommentFeed({ onProgress: () => refresh(), onState: () => publishTwFeedState() });
+const kkVodSeed = createKkVodCommentSeed({
+  resolve: async (videoId, channelSlug) => {
+    const url = kickChannelApiUrl(channelSlug);
+    const ch = url ? parseKickChannel(await kickPageJson(url).catch(/** @returns {null} */ () => null)) : null;
+    if (!ch || !/^\d{1,20}$/.test(ch.channelId)) return null;
+    const v = parseKickChannelVideo(await kickVodFetchJson(kickChannelVideosUrl(ch.channelId)), videoId);
+    if (!v) return null;
+    return { startMs: v.startMs, durationSec: v.durationSec, chatIds: [ch.channelId, ch.chatroomId].filter(Boolean) };
+  },
+  onLoaded: () => { if (isVodVideoWatchUrl(String(location.href || ''))) refresh(); },
+  onState: () => publishTwFeedState(),
+});
+
+/**
+ * v0.1.2375: 「続きを読む」の読み手をサービスごとに 1 つ(more は新しい行が足されたら true)。ここに無いサービスは続きを読まない。
+ * @type {Record<string, { more: (page: { videoId: string, ownerId: string }) => Promise<boolean>, feedState: (page: { videoId: string, ownerId: string }) => { loaded?: number, loading?: boolean, hasMore?: boolean, done?: boolean, full?: boolean, error?: string } }>}
+ */
+const vodFeedReaders = {
+  twitch: { more: (p) => twVodSeed.more(p.videoId), feedState: (p) => twVodSeed.feedState(p.videoId) },
+  kick: { more: (p) => kkVodSeed.more(p.videoId), feedState: (p) => kkVodSeed.feedState(p.videoId) },
+  twitcasting: { more: (p) => tcVodWalk.more(p.ownerId, p.videoId), feedState: (p) => tcVodWalk.feedState(p.ownerId, p.videoId) },
+  tiktok: { more: (p) => ttVodFeed.more(p.videoId), feedState: (p) => ttVodFeed.feedState(p.videoId) },
+};
 
 function refresh() {
   const href = String(location.href || '');
@@ -88,8 +188,16 @@ function refresh() {
   const identity = videoIdentityFromUrl(href);
   const key = identity ? identity.key : page.pageKey;
   const isTcMovie = page.platform === 'twitcasting' && !!page.ownerId;
-  if (isTcMovie) void tcVodWalk.ensure(page.ownerId, page.videoId); // 1録画につき1回だけ・同じ口をゆっくり
-  const read = readVodWatchDom(document, page, isTcMovie ? { tcRows: tcVodWalk.rows(page.ownerId, page.videoId) } : undefined);
+  if (isTcMovie) void tcVodWalk.ensure(page.ownerId, page.videoId)?.then(publishTwFeedState); // 1録画につき1回だけ(最初の 2 ページ)・続きは下まで送ったとき
+  const isTwVod = page.platform === 'twitch';
+  if (isTwVod) void twVodSeed.ensure(page.videoId, twitchVodStartSec(href)).then(publishTwFeedState); // 1録画につき1回(失敗のあと1回だけ読み直す)
+  const isKkVod = page.platform === 'kick';
+  if (isKkVod) void kkVodSeed.ensure(page.videoId, page.ownerId).then(publishTwFeedState); // 1録画につき1回(最初の 2 分ぶん)・続きは下まで送ったとき
+  const isTtVideo = page.platform === 'tiktok';
+  if (isTtVideo) void ttVodFeed.ensure(page.videoId).then(publishTwFeedState); // 1動画につき1回(最初の 1 ページ)・続きは下まで送ったとき
+  const isWwArchive = page.platform === 'whowatch';
+  if (isWwArchive) void wwArchiveSeed.ensure(page.videoId); // 1録画につき1回(失敗のあと1回だけ読み直す)
+  const read = readVodWatchDom(document, page, isTcMovie ? { tcRows: tcVodWalk.rows(page.ownerId, page.videoId) } : isTwVod ? { twSeedRows: twVodSeed.rows(page.videoId) } : isWwArchive ? { wwSeedRows: wwArchiveSeed.rows(page.videoId) } : isKkVod ? { kkSeedRows: kkVodSeed.rows(page.videoId) } : isTtVideo ? { ttSeedRows: ttVodFeed.rows(page.videoId) } : undefined);
   const tw = fillVodAvatarsFromLiveIcons(page.platform, read.authors, liveIcons);
   if (tw) read.authors = tw.authors;
   // キャッシュを読んだあと、未取得の login だけを既存の走査に乗せて一度まとめて取る（新しいタイマーは無い）
@@ -108,6 +216,7 @@ function refresh() {
     videoAuthors: read.authors,
     facts: read.facts,
     pageSignals: read.pageSignals,
+    ...(read.access ? { access: read.access } : {}),
     nowMs: Date.now(),
   });
   // v0.1.2263: 読めた本文の数と先頭の人も見る(本文が後から描かれたときにカードを書き直す)
@@ -164,6 +273,7 @@ function refresh() {
     //   DOM を読むだけで、変化が無ければ書かない(上の sig)。新しいタイマー・Observer は使わない。
     chrome.runtime.onMessage.addListener((msg) => {
       if (!msg || msg.type !== VIDEO_WATCH_REREAD_MESSAGE) return;
+      if (msg.more === true) void twVodReadMore('more'); // v0.1.2369: 横の欄を下まで送った(Twitch 録画のコメントの続き)。v0.1.2375: Kick・ツイキャスも同じ振り分けで
       refresh();
     });
   } catch {

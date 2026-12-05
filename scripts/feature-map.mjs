@@ -141,10 +141,23 @@ const DOM_ATTR_DISCONNECT_BASELINE = new Set([
    * extension/popup.html に data-nl-trio-slot='rink' 等が直書きされている(6箇所)。
    * ★.html を読まない解析の構造的な偽陽性。
    */
-  'data-nl-trio-slot'
+  'data-nl-trio-slot',
+  /* v0.1.2370: YouTube の通常動画の数字(ページの世界が書く data-nl-yt-*)。書き手は src/lib/youtube/ytPageViewerReader.js、
+   * 読み手は extension-youtube/src/content-chat-entry.js・venue-inline-entry.js。この解析は src だけを読むので片側に見える偽陽性。 */
+  'data-nl-yt-comment-count-init', 'data-nl-yt-comment-count-init-video-id', 'data-nl-yt-content-kind',
+  'data-nl-yt-hype-points', 'data-nl-yt-is-live-content', 'data-nl-yt-length-sec', 'data-nl-yt-like-count',
+  'data-nl-yt-publish-date',
+  // v0.1.2370: 動画の上の数字の印(videoTopStats.js が付け、CSS 文字列と querySelector 文字列で読む)。この解析が拾えない形の偽陽性。
+  'data-nl-video-metric', 'data-nl-video-top-stats',
 ]);
 
 const STORAGE_DISCONNECT_BASELINE = new Set([
+  // 2026-12-05 動画のマーケHTML: 書き手は extension-youtube の background(この解析の範囲外)、読み手は marketing-export-entry.js。片側に見える偽陽性。
+  'KEY_YT_VIDEO_WATCH_CARD',
+  // 2026-12-05 読み上げの聞き分け: 書き手は src/extension/popup/wireVoiceSkipSymbolsToggle.js(記号)と
+  //   src/extension/venueVoicePerson.js(人ごと・storageSet を引数で受ける)、読み手は comeview-entry.js・phoneVoicePublisher.js・
+  //   lib の voicePlayer.js。この解析は entry の直書きの set しか拾わないので片側に見える偽陽性(KEY_VOICE_VOLUME_PERCENT と同型)。
+  'KEY_VOICE_SKIP_SYMBOLS', 'KEY_VOICE_PERSON_MODES',
   // 0.1.2057: 書き手は background-entry.js の set({ nls_stall_summary_v1: ... })(連想配列の鍵なので走査が拾えない)・読み手は status-entry.js
   'nls_stall_summary_v1',
   'KEY_ANONYMOUS_IDENTICON_ENABLED', 'KEY_AUTOPATROL_ENABLED', 'KEY_AUTOPATROL_STATE',
@@ -281,7 +294,11 @@ const STORAGE_DISCONNECT_BASELINE = new Set([
   //   consumer=src/extension/liveEventsPublisher.js が get ではなく storage.onChanged の changes[KEY] で受け取る
   //   (変わった瞬間だけ読めばよい)ため、静的解析が consumer を取りこぼす偽陽性。
   //   ★経路は実在し、liveEvents.wiring.test.js が書き手と読み手の両方を照合している。
-  'KEY_LIVE_EVENTS_TAIL'
+  'KEY_LIVE_EVENTS_TAIL',
+  // v0.1.2370: 書き手は src/extension/vod-video-watch-entry.js、読み手は extension-youtube/src/background-entry.js・videoRecordedCardStore.js(src の外)。偽陽性。
+  'KEY_VOD_VIDEO_WATCH_CARD',
+  // v0.1.2370: 関数でキーを作る(followerSampleStore.js が書き、marketing-export-entry.js が同じ関数で読む)。この解析は関数経由の対を結べない。
+  'fn:followerSamplesStorageKey',
 ]);
 
 /**

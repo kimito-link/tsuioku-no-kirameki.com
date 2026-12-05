@@ -3,7 +3,7 @@
 //   並びは横の欄と同じ、コメント欄に出ている順(compareVideoRows・v0.1.2273)。1段。ライブの会場は使わない。
 import { compareVideoRows } from './viewerBehavior.js';
 import { commentSentiment } from './commentSentiment.js';
-import { classifyCommentEmotion, summarizeVenueMood } from './commentEmotionHeatmap.js';
+import { classifyCommentEmotion, summarizeVenueMood, compareEmotionWarmFirst } from './commentEmotionHeatmap.js';
 import { parseLikeText } from './likeText.js';
 import { commentMetaLineOf } from './commentMetaLine.js';
 
@@ -14,7 +14,7 @@ export const VIDEO_GRID_RECENT_MAX_AGE_MS = 60 * 24 * 60 * 60 * 1000;
 /** 一度に出す席の上限(会場の重さを増やしすぎない) */
 export const VIDEO_GRID_MAX_SEATS = 120;
 
-export const VIDEO_GRID_LEGEND = '枠の色は気持ちの温度です。暖色が前向き、深い青がきつい。印は色が近くても区別するためです';
+export const VIDEO_GRID_LEGEND = '枠の色は気持ちの温度です。赤が前向き、青がきつい（冷たい順に 青→水色→緑→黄→橙→赤）。印は色が近くても区別するためです';
 /** コメント欄がまだ読み込まれていないときの案内(横の欄のカードと同じ言葉)。ライブ空会場の文言は使わない */
 // v0.1.2329(りんく「何をすれば並ぶのか分からない」): 何をすれば並ぶかを先に言う
 export const VIDEO_GRID_EMPTY_HINT = '下へスクロールすると、コメントを書いた人がここに並びます。';
@@ -22,6 +22,11 @@ export const VIDEO_GRID_EMPTY_HINT = '下へスクロールすると、コメン
 export const VIDEO_GRID_EMPTY_HINT_REPLAY = '再生すると、チャットを書いた人がここに並びます。';
 /** v0.1.2329: まだコメントを読めない録画・動画 */
 export const VIDEO_GRID_EMPTY_HINT_UNREAD = 'この動画のコメントは、まだ読めません。';
+/**
+ * ツイキャスのメンバーシップ限定の録画(ページに「メンバーシップ限定」の鍵が出ていて、入会していないと動画もコメントも見えない)。
+ *   「まだ読めません」だと、待てば読めるように聞こえるので、本当の理由を言う(2026-12-04 実測: 824111653・843382496)。
+ */
+export const VIDEO_GRID_EMPTY_HINT_MEMBERS = 'メンバーシップ限定の録画なので、入会していないとコメントは読めません。';
 /** v0.1.2329: ニコニコ動画(ページを開いた時点で読める分は読み込み済み) */
 export const VIDEO_GRID_EMPTY_HINT_NICO = 'この動画には、まだコメントがありません。';
 const REPLAY_PLATFORMS = new Set(['twitch', 'kick']);
@@ -37,7 +42,7 @@ export const VIDEO_GRID_EMPTY_HINT_SHORTS = '右のコメントボタンを押�
 export function videoGridEmptyHint(input) {
   const src = input && typeof input === 'object' ? input : {};
   const preset = String(src.emptyHint || '').trim();
-  if (preset === VIDEO_GRID_EMPTY_HINT_SHORTS || preset === VIDEO_GRID_EMPTY_HINT) return preset;
+  if (preset === VIDEO_GRID_EMPTY_HINT_SHORTS || preset === VIDEO_GRID_EMPTY_HINT || preset === VIDEO_GRID_EMPTY_HINT_MEMBERS) return preset;
   if (src.isShorts === true) return VIDEO_GRID_EMPTY_HINT_SHORTS;
   const platform = String(src.platform || '').trim().toLowerCase();
   if (platform === 'niconico') return VIDEO_GRID_EMPTY_HINT_NICO;
@@ -245,7 +250,8 @@ export function buildVideoVenueGridModel(board, opts = {}) {
   //   lastAt は読み直しのたびに ms で動くことがあるので、1 時間単位で比べる(ホバーの「N日前」には十分)
   const emotions = bands.flatMap((b) => b.seats.map((s) => s.emotion));
   const mood = summarizeVenueMood(emotions);
-  const moodColors = emotions.map((e) => e.color);
+  // 席・吹き出しの順は維持し、帯だけ新しい空気帯と同じ温度順にする。
+  const moodColors = [...emotions].sort((a, b) => compareEmotionWarmFirst(a, b)).map((e) => e.color);
   // いまの話題は場の空気の帯（atmosphere compact）だけに出す。ここでは出さない（二重表示を防ぐ）。
   const sig = JSON.stringify({
     seats: bands.map((b) => ({ ...b, seats: b.seats.map((x) => ({ ...x, lastAt: Math.floor(x.lastAt / 3600000) })) })),

@@ -15,6 +15,7 @@ import {
   marketingSpanDisplay,
   maxOfList
 } from './marketingTimeSpan.js';
+import { emotionColorOf, SENTIMENT_EMOTION_KIND, compareEmotionWarmFirst } from './commentEmotionHeatmap.js';
 import { escapeAttr, escapeHtml } from './htmlEscape.js';
 import { maskLabelForShare } from './privacyDisplay.js';
 import { yukkuriBroadcastSummaryEmbeddedCss } from './yukkuriBroadcastSummary.js';
@@ -1385,25 +1386,29 @@ function sectionSentimentCurve(sentiment) {
    *  @param {string} color */
   const lineFor = (key, color) => {
     const line = pts.map((b, i) => `${xOf(i).toFixed(1)},${yOf(b[key]).toFixed(1)}`).join(' ');
-    return `<polyline points="${line}" fill="none" stroke="${color}" stroke-width="2"/>`;
+    // 明るい温度色も白い背景(印刷)で見失わないよう、感情色を変えず本文色の細い縁を置く。
+    return `<g><polyline points="${line}" fill="none" stroke="currentColor" stroke-opacity="0.45" stroke-width="4"/><polyline data-sentiment="${key}" points="${line}" fill="none" stroke="${color}" stroke-width="2"/></g>`;
   };
+  /** @type {{ key: keyof typeof SENTIMENT_EMOTION_KIND, label: string, color: string }[]} */
+  const series = [
+    { key: /** @type {const} */ ('positive'), label: 'ポジティブ' },
+    { key: /** @type {const} */ ('negative'), label: 'ネガティブ' },
+    { key: /** @type {const} */ ('surprise'), label: '驚き' },
+    { key: /** @type {const} */ ('confusion'), label: '困惑' },
+  ]
+    .sort((a, b) => compareEmotionWarmFirst(SENTIMENT_EMOTION_KIND[a.key], SENTIMENT_EMOTION_KIND[b.key]))
+    .map((s) => ({ ...s, color: emotionColorOf(SENTIMENT_EMOTION_KIND[s.key]).color }));
   return `<section class="mkt-section" id="mkt-sentiment">
 <h2>感情曲線 <span class="mkt-pro-tag">PRO</span></h2>
 <p class="mkt-note">語彙辞書ベースで「ポジ／ネガ／驚き／困惑」を ${(sentiment.bucketMs || 60_000) === 60_000 ? '1 分粒度で' : `${formatBucketMsJa(sentiment.bucketMs)}ごとに`}時系列表示（ラテラル分析 L11）。総計：ポジ ${sentiment.totals.positive} / ネガ ${sentiment.totals.negative} / 驚き ${sentiment.totals.surprise} / 困惑 ${sentiment.totals.confusion}。</p>
 <div class="mkt-chart-wrap">
 <svg viewBox="0 0 ${W} ${H}" class="mkt-svg">
 <rect x="${pad}" y="${pad}" width="${innerW}" height="${innerH}" fill="none" stroke="#334155" stroke-width="0.5"/>
-${lineFor('positive', '#22c55e')}
-${lineFor('negative', '#ef4444')}
-${lineFor('surprise', '#fbbf24')}
-${lineFor('confusion', '#94a3b8')}
+${series.map((s) => lineFor(s.key, s.color)).join('\n')}
 </svg>
 </div>
 <div class="mkt-seg-legend">
-<span class="mkt-leg"><span class="mkt-leg__dot" style="background:#22c55e"></span>ポジティブ</span>
-<span class="mkt-leg"><span class="mkt-leg__dot" style="background:#ef4444"></span>ネガティブ</span>
-<span class="mkt-leg"><span class="mkt-leg__dot" style="background:#fbbf24"></span>驚き</span>
-<span class="mkt-leg"><span class="mkt-leg__dot" style="background:#94a3b8"></span>困惑</span>
+${series.map((s) => `<span class="mkt-leg"><span class="mkt-leg__dot" style="background:${s.color}"></span>${s.label}</span>`).join('\n')}
 </div></section>`;
 }
 
@@ -3174,7 +3179,7 @@ function buildSectionRevealScriptHtml() {
  *   pageCount?: number,
  *   pageFacts?: object | null,
  *   contentKind?: string,
- *   videoReport?: { platformId?: string, contentKind?: string, facts?: object | null } | null,
+ *   videoReport?: { platformId?: string, contentKind?: string, facts?: object | null, title?: string, head?: any, related?: any[] | null } | null,
  *   relatedChip?: object | null,
  *   videoThreads?: readonly object[],
  *   visitorCount?: number,
@@ -3558,6 +3563,8 @@ export function buildMarketingDashboardHtml(r, opts = {}) {
       facts: videoReportIn.facts,
       // v0.1.2288: 7日の幅で切らない全部の発言(動画のコメントは何年にもわたる。気持ちの分布は件数そのもの)
       comments: commentsForSeries,
+      // v0.1.2309: 動画の頭(題・チャンネル・登録者・概要)と関連動画
+      title: videoReportIn.title, head: videoReportIn.head, related: videoReportIn.related,
     })
     : '';
   const videoChapterWord = videoChapterHtml ? videoPageWordFor(videoReportIn?.platformId || (view ? view.id : 'niconico')) : '';

@@ -5237,5 +5237,47 @@ export const IMPROVEMENT_HISTORY = Object.freeze([
     version: '0.1.2305', metric: 'cross-checked-claims', value: 20,
     source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
     note: 'コミット本文の言い回しを直近30日で数える値(0.1.2120 の注記と同じ理由)で性能は表さない。この版の単体テストは Shorts の再生数・コメントボタン件数・空案内と、通常動画・ライブの回帰を vitest で確かめた'
+  }),
+  Object.freeze({
+    version: '0.1.2372', metric: 'bundle-kb', value: 1875,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '0.1.2372: 会場の固まりの修正は数行で、大きさはほぼ前の版のまま。過去最良(0.1.1454)以降の機能追加の積み重ねで、この版で増やしたものではない。'
+  }),
+  Object.freeze({
+    version: '0.1.2372', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）'
+  }),
+  Object.freeze({
+    version: '0.1.2372', metric: 'cross-checked-claims', value: 1,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '0.1.2372: この版は性能の直しで、別の手段の確かめは同じ条件の実測(perf の測り直し)で行った。台帳の数え方に乗る確かめはこの版では増やしていない。'
+  }),
+  Object.freeze({
+    version: '0.1.2373', metric: 'bundle-kb', value: 1883,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '0.1.2373: #836(0.1.2372)を master から取り込んで版を振り直しただけで、大きさはこの版で増やしたものではない(過去最良 0.1.1454 以降の機能追加の積み重ね)。'
+  }),
+  Object.freeze({
+    version: '0.1.2373', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）'
+  }),
+  Object.freeze({
+    version: '0.1.2373', metric: 'cross-checked-claims', value: 1,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '0.1.2373: 取り込みと版の振り直しで、全テスト・lint・型検査・生成物の照合で確かめた。台帳の数え方に乗る確かめはこの版では増やしていない。'
+  }),
+  Object.freeze({
+    version: '0.1.2374', metric: 'bundle-kb', value: 1877,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '0.1.2374: #836(0.1.2372)を master から取り込んで版を振り直しただけで、大きさはこの版で増やしたものではない(過去最良 0.1.1454 以降の機能追加の積み重ね)。'
+  }),
+  Object.freeze({
+    version: '0.1.2374', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）'
+  }),
+  Object.freeze({
+    version: '0.1.2374', metric: 'cross-checked-claims', value: 1,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '0.1.2374: 取り込みと版の振り直しで、全テスト・lint・型検査・生成物の照合で確かめた。台帳の数え方に乗る確かめはこの版では増やしていない。'
   })
 ]);

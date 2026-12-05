@@ -446,6 +446,9 @@ export function weightOf(label) {
     // そちらは2026-07-23にEOLし撤去済み・詳細はcouncil-lineup.mjsのコメント参照）。
     // ★2026-11-03: Nemotron 3.5 Super は新顔なので予備(3)から（恒久ルール3）。下の "nvidia"→2 より前に置くこと（if は先勝ち）。
     //  昇格条件: 7日以上空けた実会議2回で FAILED ゼロ（council-lineup.mjs の同エントリ参照）。
+    // ★2026-12-05: Nemotron 3.5 Super を予備(3)→常連(2)へ昇格。実会議 11/05(3回)・11/30(1回) で FAILED ゼロ
+    //  （7日以上空けた2回の条件を満たす）。12/05 の試験も 1/1 OK（3.8秒・750字）。Lightning は予備のまま。
+    if (n.includes("nemotron-3.5-super")) return 2;
     if (n.includes("nemotron-3.5")) return 3;
     // ★2026-11-11: DiffusionGemma（NVIDIA 経由の新顔）も予備(3)から。label が "nvidia/..." なので下の "nvidia"→2 より前に置く。
     if (n.includes("diffusiongemma")) return 3;

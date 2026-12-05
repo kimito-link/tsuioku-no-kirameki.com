@@ -3,6 +3,7 @@
 // 【この箱に入らないもの】件数・状態(保存済みの動画のカードの commentFeed が正本)・通信(合図を受けた視聴ページが YouTube 自身の応答の続きを読む)。
 // 別窓の会場・横の欄では ytNicoShim.js が tab.url をニコ生の形に写す。本当の住所は __ytUrl に残っている。
 import { YT_COMMENT_FEED_TAB_MSG } from './ytCommentFeedStore.js';
+import { youtubeVideoIdFromUrl } from './youtubeExportTabMatch.js';
 
 /**
  * @param {any} c chrome
@@ -25,7 +26,10 @@ export async function sendYtCommentFeedSignal(c, videoId, mode) {
       } catch {
         continue;
       }
-      if (u.hostname !== 'www.youtube.com' || u.pathname !== '/watch' || u.searchParams.get('v') !== vid) continue;
+      // /watch に加え /shorts/ と /live/、m.youtube.com も同じ動画 id のときだけ。別の動画や YouTube 以外には送らない
+      const host = u.hostname.toLowerCase();
+      if (host !== 'www.youtube.com' && host !== 'm.youtube.com') continue;
+      if (youtubeVideoIdFromUrl(u.href) !== vid) continue;
       try {
         await c.tabs.sendMessage(t.id, { type: YT_COMMENT_FEED_TAB_MSG, detail: `${mode}:${vid}` }, { frameId: 0 });
         sent += 1;

@@ -11,6 +11,10 @@
  *   id は付けない(ライブの札 #liveStatCards とぶつけない)。印は data-nl-video-top-stats。
  */
 
+import { FOLLOWER_NOUN } from '../platform/followerCountSample.js';
+import { youtubeHypeRankChip } from './videoOfficialMetrics.js';
+import { VIDEO_GRID_EMPTY_HINT_MEMBERS } from '../videoVenueGrid.js';
+
 export const VIDEO_TOP_STATS_ATTR = 'data-nl-video-top-stats';
 
 /** @param {unknown} s */
@@ -35,13 +39,13 @@ function fmt(n) {
 }
 
 /**
- * @param {string} key @param {string} label @param {number | string | null} value @param {string} [unit]
+ * @param {string} key @param {string} label @param {number | string | null} value @param {string} [unit] @param {string} [title]
  */
-function chip(key, label, value, unit = '') {
+function chip(key, label, value, unit = '', title = '') {
   const text = typeof value === 'number' ? fmt(value) : (value ? String(value) : '—');
   const ph = text === '—';
   return (
-    `<div class="nl-official-nico-stats__chip" data-nl-video-metric="${esc(key)}">` +
+    `<div class="nl-official-nico-stats__chip" data-nl-video-metric="${esc(key)}"${title ? ` title="${esc(title)}"` : ''}>` +
     `<span class="nl-official-nico-stats__label">${esc(label)}</span>` +
     `<span class="nl-official-nico-stats__val${ph ? ' is-placeholder' : ''}">${esc(text)}</span>` +
     (unit && !ph ? `<span class="nl-official-nico-stats__unit">${esc(unit)}</span>` : '') +
@@ -52,7 +56,7 @@ function chip(key, label, value, unit = '') {
 /**
  * 動画のカード(YouTube・ニコ動・録画のどれでも)から、一番上の数字を決める。
  * @param {any} card
- * @returns {{ recorded: number | null, officialComments: number | null, views: number | null, chips: { key: string, label: string, value: number | string | null, unit?: string }[] } | null}
+ * @returns {{ recorded: number | null, officialComments: number | null, views: number | null, chips: { key: string, label: string, value: number | string | null, unit?: string, title?: string }[] } | null}
  */
 export function videoTopStatsModel(card) {
   if (!card || typeof card !== 'object') return null;
@@ -61,37 +65,63 @@ export function videoTopStatsModel(card) {
   // v0.1.2319: 記録は「読み込んだコメントの行の数」(card.readComments)を正にする。投稿者ごとの合計は 80 人で止まり、
   //   同じ人が二重に入ると倍になっていた(PqJNc9KVIZE 実測: 80 件で 160)。行の数が無いカード(録画・ニコ動・古いカード)は今までどおり
   const read = count(card.readComments);
-  const recordedRaw = read != null && read > 0 ? read : count(b.commentsTotal);
+  const feed = card.commentFeed && typeof card.commentFeed === 'object' ? card.commentFeed : {};
+  // ためた行の数。commentFeed.total はページの見出し（公式）なので記録に使わない。
+  const feedLoaded = count(feed.loaded);
+  const fromRows = read != null && read > 0 ? read : (feedLoaded != null && feedLoaded > 0 ? feedLoaded : null);
+  const fromPeople = count(b.commentsTotal);
   // 0 件は「まだ読めていない」ことが多い(ページの下のコメント欄が描かれる前)。公式が 0 件と分かっているときだけ 0 と出す
   const officialComments = count(f.commentTotal);
+  // 行の数が無い古いカードは投稿者の合計。それが公式の見出しと同じときは、公式を記録として出さない。
+  const peopleCount = fromRows == null && officialComments != null && fromPeople === officialComments ? null : fromPeople;
+  const recordedRaw = fromRows != null ? fromRows : peopleCount;
   const recorded = recordedRaw != null && (recordedRaw > 0 || officialComments === 0) ? recordedRaw : null;
   const views = count(card.viewCount);
-  /** @type {{ key: string, label: string, value: number | string | null, unit?: string }[]} */
+  const platform = String(card.platform || b.platform || 'youtube').trim().toLowerCase();
+  const bookmarkLabel = platform === 'tiktok' ? '保存' : 'マイリスト';
+  const followerLabel = /** @type {Record<string, string>} */ (FOLLOWER_NOUN)[platform] || 'フォロワー';
+  /** @type {{ key: string, label: string, value: number | string | null, unit?: string, title?: string }[]} */
   const chips = [{ key: 'comments', label: 'コメント', value: officialComments, unit: '件' }];
   const extra = [
     ['likes', '高評価'],
     ['hype', 'ハイプ'],
-    ['bookmarks', 'マイリスト'],
+    ['bookmarks', bookmarkLabel],
     ['gifts', 'ギフト'],
     ['ads', 'ニコニ広告'],
     ['shares', 'シェア'],
     ['supporters', 'サポーター'],
     ['items', 'アイテム'],
     ['teaBombs', 'お茶爆'],
+    ['mp', 'MP'],
+    ['followers', followerLabel],
   ];
+  // v0.1.2375: 公式のハイプ ランクがあるときは、ハイプのポイントの代わりに順位を出す
+  const rankChip = youtubeHypeRankChip(f.hypeRank);
   for (const [key, label] of extra) {
+    if (key === 'followers' && count(f.supporters) != null) continue;
+    if (key === 'hype' && rankChip) {
+      chips.push({ key: rankChip.key, label: rankChip.label, value: rankChip.text, title: rankChip.title });
+      continue;
+    }
     const n = count(f[key]);
-    if (n != null) chips.push({ key, label, value: n });
+    if (n != null) {
+      const unit = key === 'ads' ? 'pt' : (key === 'followers' ? '人' : '');
+      chips.push({ key, label, value: n, ...(unit ? { unit } : {}) });
+    }
   }
   chips.push({ key: 'published', label: '投稿', value: String(f.publishedText || '') || null });
   if (f.lengthText) chips.push({ key: 'length', label: '長さ', value: String(f.lengthText) });
+  const relLiveFromCard = Array.isArray(card.related) ? card.related.filter((/** @type {any} */ r) => r && r.isLive === true).length : 0;
+  const relLive = count(f.relatedLiveCount) ?? (relLiveFromCard > 0 ? relLiveFromCard : null);
+  if (relLive != null && relLive > 0) chips.push({ key: 'relatedLive', label: '関連でライブ中', value: relLive, unit: '件' });
   return { recorded, officialComments, views, chips };
 }
 
 /** v0.1.2329: 録画のチャットが読めるサービス(再生すると増える) */
 const REPLAY_CHAT_PLATFORMS = new Set(['twitch', 'kick']);
 /** v0.1.2329: まだコメントを読めない録画・動画のサービス */
-const UNREAD_VIDEO_PLATFORMS = new Set(['twitcasting', 'abema', 'tiktok', 'showroom', 'mixch', 'whowatch']);
+// v0.1.2375: TikTok は一覧の口で下まで送ると増える(ttVodCommentFeed.js)ので外した
+const UNREAD_VIDEO_PLATFORMS = new Set(['twitcasting', 'abema', 'showroom', 'mixch', 'whowatch']);
 
 /**
  * v0.1.2329(りんく「動画は全部スクロールで増える、になっているけど、実際はサービスで違う」):
@@ -102,9 +132,14 @@ const UNREAD_VIDEO_PLATFORMS = new Set(['twitcasting', 'abema', 'tiktok', 'showr
 export function videoRecordedHowTo(card, recorded) {
   const c = card && typeof card === 'object' ? card : {};
   const platform = String(c.platform || c.behavior?.platform || 'youtube');
-  if (platform === 'niconico') return '読める分は読み込み済み';
+  // v0.1.2375: ログインしていないと、ニコニコ動画は古いコメント(過去ログ)を返さない(実測: when 付きは 400 INVALID_TOKEN)。待っても増えないので正直に
+  if (platform === 'niconico') return 'ニコニコ動画が返すのはここまでです';
   if (REPLAY_CHAT_PLATFORMS.has(platform)) return '再生すると増える';
-  if (UNREAD_VIDEO_PLATFORMS.has(platform)) return recorded != null && recorded > 0 ? '読めた分だけ' : 'この動画はまだ読めません';
+  if (UNREAD_VIDEO_PLATFORMS.has(platform)) {
+    if (recorded != null && recorded > 0) return '読めた分だけ';
+    // ツイキャスのメンバーシップ限定の録画(カードの emptyHint・videoWatchCard.js)。待っても読めないので理由を言う
+    return c.emptyHint === VIDEO_GRID_EMPTY_HINT_MEMBERS ? 'メンバー限定で読めません' : 'この動画はまだ読めません';
+  }
   if (c.isShorts === true) return '💬を開くと増える';
   return '下へスクロールで増える';
 }
@@ -163,7 +198,7 @@ export function videoTopStatsHtml(card) {
     `<div class="nl-live-stat-unit">回</div>` +
     `</div>` +
     `<div class="nl-official-nico-stats__row" role="group" aria-label="この動画の公式の数字">` +
-    m.chips.map((c) => chip(c.key, c.label, c.value, c.unit)).join('') +
+    m.chips.map((c) => chip(c.key, c.label, c.value, c.unit, c.title)).join('') +
     `</div>` +
     `</div>`
   );

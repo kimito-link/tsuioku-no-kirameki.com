@@ -1,16 +1,22 @@
 // commentEmotionHeatmap.js — コメントの文字だけで気持ちの温度と種類を決める(純関数)。
 // v0.1.2278: 会場の吹き出し・空気帯・横の欄の凡例に使う。
 //   ★外の AI にも通信にも出さない。決まった言葉と絵文字を数えるだけ。分からなければ「ふつう」。
-//   スコアは -1.0(きつい・深い青)〜 +1.0(応援・赤)。前向きときついの両方があるときは「ふつう」。
+//   スコアは -1.0(きつい・青)〜 +1.0(応援・赤)。前向きときついの両方があるときは「ふつう」。
 
-const STOPS = [
-  { pos: 0.0, hex: '#e53935' },
-  { pos: 0.18, hex: '#fb8c00' },
-  { pos: 0.34, hex: '#fdd835' },
-  { pos: 0.5, hex: '#f3efe6' },
-  { pos: 0.72, hex: '#9c6bb5' },
-  { pos: 1.0, hex: '#1a237e' },
-];
+/**
+ * 気持ちの温度表(サーモグラフィーの順)。冷たい→熱い: 青 → 水色 → 緑 → 黄 → 橙 → 赤。
+ * ネガティブ(きつい)が青、ポジティブ(応援)が赤。色を変えるときはこの表だけを直す。
+ * kind の行は、その種類の基準スコア(META.baseScore)の位置にちょうどその色が来るよう置く
+ * (pos = (1 - score) / 2。0 が赤の端、1 が青の端)。どの色も暗い背景で見える明るさにしている。
+ */
+const TEMPERATURE_TABLE = Object.freeze([
+  Object.freeze({ kind: 'harsh', name: '青', hex: '#4c8dff' }),
+  Object.freeze({ kind: 'ask', name: '水色', hex: '#38cff0' }),
+  Object.freeze({ kind: 'plain', name: '緑', hex: '#4ade80' }),
+  Object.freeze({ kind: 'fun', name: '黄', hex: '#facc15' }),
+  Object.freeze({ kind: 'wow', name: '橙', hex: '#fb923c' }),
+  Object.freeze({ kind: 'cheer', name: '赤', hex: '#f2545b' }),
+]);
 
 /** @param {string} hex @returns {[number, number, number]} */
 function hexToRgb(hex) {
@@ -27,6 +33,19 @@ function rgbToHex(r, g, b) {
   const to = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
   return `#${to(r)}${to(g)}${to(b)}`;
 }
+
+/** WCAG の相対輝度。 @param {number} r @param {number} g @param {number} b */
+function relativeLuminance(r, g, b) {
+  /** @param {number} v */
+  const ch = (v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b);
+}
+
+/** 明るい色の上に置く印の文字色 #3a2a10 の相対輝度。 */
+const INK_LUMINANCE = relativeLuminance(0x3a, 0x2a, 0x10);
 
 /**
  * @param {unknown} score
@@ -54,8 +73,11 @@ export function scoreToHeatColor(score) {
   const g = Math.round(ag + (bg - ag) * t);
   const bl = Math.round(ab + (bb - ab) * t);
   const color = rgbToHex(r, g, bl);
-  const luminance = 0.299 * r + 0.587 * g + 0.114 * bl;
-  return { color, light: luminance >= 170 };
+  // light = 印の文字を白でなく濃い茶(#3a2a10)にする色。WCAG のコントラスト比が高い方を選ぶ。
+  const lum = relativeLuminance(r, g, bl);
+  const vsWhite = 1.05 / (lum + 0.05);
+  const vsInk = (lum + 0.05) / (INK_LUMINANCE + 0.05);
+  return { color, light: vsInk >= vsWhite };
 }
 
 export const EMOTION_KINDS = Object.freeze([
@@ -73,6 +95,33 @@ const META = {
   ask: { icon: '?', label: '疑問', baseScore: -0.46, legacySentiment: 'negative' },
   harsh: { icon: '!', label: 'きつい', baseScore: -0.88, legacySentiment: 'negative' },
 };
+
+/** 温度順の比較は全画面で共用。未知の種類は従来どおり「ふつう」。
+ * @param {unknown} a @param {unknown} b @returns {number}
+ */
+export function compareEmotionWarmFirst(a, b) {
+  // 本文の強弱がある吹き出しは実スコア、集計・凡例は種類の基準温度を使う。
+  const score = (/** @type {unknown} */ value) => {
+    const emotion = /** @type {{ kind?: unknown, score?: unknown } | null} */ (value);
+    return emotion && typeof emotion === 'object' && typeof emotion.score === 'number' && Number.isFinite(emotion.score)
+      ? emotion.score : emotionMetaOf(emotion && typeof emotion === 'object' ? emotion.kind : value).baseScore;
+  };
+  return score(b) - score(a);
+}
+
+/** 帯・凡例の左→右（熱い→冷たい）。種類や基準温度の変更も温度表から反映する。 */
+export const EMOTION_WARM_FIRST = Object.freeze([...EMOTION_KINDS].sort(compareEmotionWarmFirst));
+
+/** 温度表を、スコア→色の連続した目盛りに直したもの(赤の端 0 → 青の端 1)。両端は端の色のまま伸ばす。 */
+const STOPS = (() => {
+  const warmFirst = [...TEMPERATURE_TABLE].reverse()
+    .map((row) => ({ pos: Math.round(((1 - META[row.kind].baseScore) / 2) * 1000) / 1000, hex: row.hex }));
+  return [
+    { pos: 0, hex: warmFirst[0].hex },
+    ...warmFirst,
+    { pos: 1, hex: warmFirst[warmFirst.length - 1].hex },
+  ];
+})();
 
 const CUES = {
   cheer: [
@@ -127,7 +176,10 @@ function countHits(text, patterns) {
  */
 function makeResult(kind, score) {
   const meta = META[kind];
-  const { color, light } = scoreToHeatColor(score);
+  // ★色は「気持ちの種類」だけで決める(正本は emotionColorOf)。score は並び順・平均にだけ使う。
+  //   以前は score から色を作っていたため、「えっ すごい」(驚き・点数高め)が感動の色になり、
+  //   帯・凡例(種類の色)と吹き出しの色がずれた(2026-12-05 ツイキャス実ページで確認)。
+  const { color, light } = emotionColorOf(kind);
   return {
     kind,
     score,
@@ -420,7 +472,7 @@ export function summarizeVenueMood(items) {
 }
 
 /** 凡例・空気帯で使う 1 本のグラデーション(承認モック v2 と同じ停止位置)。 */
-export const EMOTION_SCALE_CSS = 'linear-gradient(90deg, #e53935 0%, #fb8c00 18%, #fdd835 34%, #f3efe6 50%, #9c6bb5 72%, #1a237e 100%)';
+export const EMOTION_SCALE_CSS = `linear-gradient(90deg, ${STOPS.map((s) => `${s.hex} ${s.pos * 100}%`).join(', ')})`;
 
 /** 横の欄の凡例バーに出す 5 つの目印。 */
 export const EMOTION_LEGEND_ANCHORS = Object.freeze([
@@ -446,6 +498,21 @@ export function emotionMetaOf(kind) {
   return { kind: k, ...META[k] };
 }
 
+/** 気持ちの色の唯一の正本。吹き出し・席・帯・凡例・マーケの図はすべてここを通す。
+ * 同じ種類なら本文の強弱に関係なく同じ色(色で種類が読めることを保証する)。
+ * 色そのものを変えるときは TEMPERATURE_TABLE だけを直す。
+ * @param {unknown} kind
+ * @returns {{ color: string, light: boolean }}
+ */
+export function emotionColorOf(kind) {
+  return scoreToHeatColor(emotionMetaOf(kind).baseScore);
+}
+
+/** 4系列の感情曲線を、既存の8種類へ対応付ける（判定・集計は変えない）。 */
+export const SENTIMENT_EMOTION_KIND = Object.freeze({
+  positive: 'cheer', negative: 'harsh', surprise: 'wow', confusion: 'ask',
+});
+
 /**
  * 横の欄に出す凡例の内側 HTML(呼び出し側が枠に入れる。ユーザーの文字は入れない)。
  * @returns {string}
@@ -453,14 +520,14 @@ export function emotionMetaOf(kind) {
 export function emotionHeatmapLegendInnerHtml() {
   const anchors = EMOTION_LEGEND_ANCHORS.map((a) => {
     const m = emotionMetaOf(a.kind);
-    const { color, light } = scoreToHeatColor(m.baseScore);
+    const { color, light } = emotionColorOf(a.kind);
     const ink = light ? ' color:#3a2a10;' : '';
     return `<span class="nl-emotion-legend__anch"><span class="nl-emotion-legend__ico" style="background:${color};${ink}">${m.icon}</span>${m.label}</span>`;
   }).join('');
   return (
     `<div class="nl-emotion-legend__head"><strong>気持ちの色</strong><span>このPCの中だけ</span></div>` +
-    `<div class="nl-emotion-legend__bar" style="background:${EMOTION_SCALE_CSS}" role="img" aria-label="前向きの暖色から、きつい深い青までの帯"></div>` +
-    `<div class="nl-emotion-legend__ends"><span>前向き（暖色）</span><span>きつい（深い青）</span></div>` +
+    `<div class="nl-emotion-legend__bar" style="background:${EMOTION_SCALE_CSS}" role="img" aria-label="前向きの赤から、橙・黄・緑・水色を通って、きつい青までの帯"></div>` +
+    `<div class="nl-emotion-legend__ends"><span>前向き（赤）</span><span>きつい（青）</span></div>` +
     `<div class="nl-emotion-legend__anchors">${anchors}</div>` +
     `<p class="nl-emotion-legend__note">凡例は色の帯1本です。席の枠と薄い塗りは、その帯のどこにいるかを示します。印は色が近くても区別するためのものです。新しい通信・許可・タイマーは使いません。</p>`
   );
@@ -510,9 +577,65 @@ export const EMOTION_TONE_CSS = `
   .nlsb-bubble[data-emotion]::after {
     border-top-color: var(--tone);
   }
+  .nlsb-bubble[data-emotion][data-side='bottom']::after {
+    border-top-color: transparent;
+    border-bottom-color: var(--tone);
+  }
+  .nlsb-bubble[data-emotion][data-side='right']::after {
+    border-top-color: transparent;
+    border-right-color: var(--tone);
+  }
+  .nlsb-bubble[data-emotion][data-side='left']::after {
+    border-top-color: transparent;
+    border-left-color: var(--tone);
+  }
+  .nlsb-bubble[data-emotion].nlsb-bubble--has-ico {
+    padding-left: 30px;
+  }
+  .nlsb-bubble__ico {
+    position: absolute;
+    left: 8px;
+    top: 10px;
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 900;
+    line-height: 16px;
+    text-align: center;
+    color: #fff;
+    background: var(--tone);
+  }
+  .nlsb-bubble.light .nlsb-bubble__ico {
+    color: #3a2a10;
+  }
+  .nlsb-seat[data-emotion] > .nl-story-userlane-cell {
+    border-left: 3.5px solid var(--tone);
+    background: color-mix(in srgb, var(--tone) 10%, transparent);
+  }
   html .nlsb-root .nlsb-pickup[data-emotion] {
     border-color: var(--tone);
     background: color-mix(in srgb, var(--tone) 18%, #fffdf8);
+  }
+  .nlsb-pickup__ico {
+    flex: 0 0 auto;
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 900;
+    line-height: 1;
+    color: #fff;
+    background: var(--tone);
+  }
+  .nlsb-pickup__ico[hidden] {
+    display: none;
+  }
+  .nlsb-pickup.light .nlsb-pickup__ico {
+    color: #3a2a10;
   }
   .nlsb-pickup[data-emotion]::before {
     border-color: var(--tone) transparent transparent transparent;
@@ -547,7 +670,12 @@ export function applyEmotionTone(el, text, opts = {}) {
   if (opts.skip) return clear();
   const trimmed = String(text ?? '').trim();
   if (!trimmed || GIFT_AUTO_TEXT_RE.test(trimmed)) return clear();
-  const em = opts.emotion && opts.emotion.color ? opts.emotion : classifyCommentEmotion(trimmed);
+  const given = opts.emotion && typeof opts.emotion === 'object' && typeof opts.emotion.kind === 'string'
+    ? opts.emotion : null;
+  // 渡された判定結果に古い形の色(保存済み・以前の版の score 由来)が入っていても、色は種類から引き直す。
+  const em = given
+    ? (() => { const tone = emotionColorOf(given.kind); return { ...given, color: tone.color, light: tone.light }; })()
+    : classifyCommentEmotion(trimmed);
   if (!em || !em.color) return clear();
   el.style?.setProperty?.('--tone', em.color);
   if (el.dataset) {
@@ -555,5 +683,26 @@ export function applyEmotionTone(el, text, opts = {}) {
     el.dataset.tone = em.color;
   }
   el.classList?.toggle?.('light', Boolean(em.light));
+  return em;
+}
+
+/**
+ * ライブ会場の吹き出し要素へ感情色分け＋色覚補助の印を付け、席要素があれば同じ判定結果をそのまま流用する。
+ * @param {HTMLElement | null | undefined} bubbleEl
+ * @param {unknown} text
+ * @param {HTMLElement | null | undefined} [seatEl]
+ * @returns {CommentEmotion | null}
+ */
+export function attachBubbleEmotionTone(bubbleEl, text, seatEl) {
+  const em = applyEmotionTone(bubbleEl, text);
+  if (seatEl) applyEmotionTone(seatEl, text, { emotion: em });
+  if (bubbleEl && em && em.icon && bubbleEl.ownerDocument?.createElement) {
+    bubbleEl.classList?.add?.('nlsb-bubble--has-ico');
+    const ico = bubbleEl.ownerDocument.createElement('span');
+    ico.className = 'nlsb-bubble__ico';
+    ico.setAttribute('aria-hidden', 'true');
+    ico.textContent = em.icon;
+    bubbleEl.appendChild(ico);
+  }
   return em;
 }

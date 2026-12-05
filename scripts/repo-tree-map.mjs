@@ -41,6 +41,7 @@ const MAX_DEPTH = 2; // トップ + 2 階層まで(src/lib/... は src/lib で�
  * @type {Record<string, { role: string, tags?: string[] }>}
  */
 const ROLES = {
+  '.pending-changelog': { role: 'master への取り込み後に版を付けるための利用者向け変更メモ', tags: ['リリース', '変更履歴'] },
   'native': { role: '任意のローカル補助アプリ。拡張とは別配布', tags: ['音声', 'ローカル'] },
   'native/voice-bridge': { role: 'Native音声ホスト・ユーザー単位setup・専用環境検証', tags: ['読み上げ', 'Native Messaging', '検証'] },
   'extension': { role: '拡張本体の配布版ソース(ここを編集)。manifest/background/各 html', tags: ['配布', 'manifest'] },
@@ -140,6 +141,8 @@ const ROLES = {
  * @type {{ feature: string, desc: string, paths: string[], tags?: string[] }[]}
  */
 const FEATURES = [
+  { feature: 'CIで絶対パスの新規混入を防ぐ', desc: '追跡対象のテキストを走査し、承認済みの既存ファイル・パス値・出現数だけを許可する。読めない時や名簿破損は失敗', paths: ['scripts/check-absolute-paths.mjs', 'scripts/lib/absolute-path-policy.mjs', 'absolute-path-baseline.json', '.github/workflows/ci.yml'], tags: ['CI', '検査'] },
+  { feature: '既知のE2Eフレークだけを再実行する', desc: 'ファイル名とテスト名の完全一致だけ最大3回再試行。名簿外と同じファイルの新規テストは再試行しない', paths: ['tests/e2e/known-flakes.json', 'scripts/lib/e2e-flake-policy.mjs', 'playwright.config.js'], tags: ['CI', 'E2E', '検査'] },
   { feature: '任意のローカル音声補助', desc: '明示同意・任意権限の下で指定声を同一PC内で合成。完了不明時の二重投入を防ぐ', paths: ['src/lib/voiceNativeProtocol.js', 'src/lib/voiceNativeBroker.js', 'src/lib/voiceNativeClient.js', 'src/extension/native-voice-sw-entry.js', 'src/extension/popup/wireVoiceNativeToggle.js', 'native/voice-bridge/VoiceBridge.cs'], tags: ['読み上げ', 'ローカル', '検証'] },
   { feature: 'Twitch の配信を記録(本体に同梱)', desc: 'Twitch の視聴ページで公式の読み取り専用 IRC を読み、YouTube 版と同じ記録(yt_kirameki_db・配信キー tw.<login>.<配信番号>)へ渡す。画面は YouTube 版(=ニコ生版の完全コピー)をそのまま使い、リンク・言葉・送信先だけ Twitch にする。計器 yt_diag_tw_chat', paths: ['extension-youtube/src/tw-content-entry.js', 'src/lib/twitch/twIrcParse.js', 'src/lib/twitch/twStreamKey.js', 'src/lib/twitch/twGql.js', 'extension-youtube/src/ytNicoShim.js', 'tests/e2e/twitch-recording.spec.js', 'council/twitch-support-PLAN.md'], tags: ['Twitch', '記録', '他プラットフォーム'] },
   { feature: 'Kick の配信を記録(本体に同梱)', desc: 'Kick の視聴ページで、ページ自身が使うリアルタイムの接続(つなぎ先は毎回 Kick の API に聞く・第一候補 Centrifugo・予備は API が返す Pusher の鍵・ログイン不要)を読み、Twitch と同じ口で YouTube 版の記録(配信キー kk.<slug>.<配信番号>)へ渡す。Twitch・Kick の違い(リンク・言葉・送信先・顔の置き場)は streamPlatform.js の表で引く。計器 yt_diag_kk_chat', paths: ['extension-youtube/src/kick-content-entry.js', 'src/lib/kick/kickChatParse.js', 'src/lib/kick/kickApi.js', 'src/lib/kick/kickRealtime.js', 'src/lib/platform/streamPlatform.js', 'tests/e2e/kick-recording.spec.js', 'council/kick-support-PLAN.md'], tags: ['Kick', '記録', '他プラットフォーム'] },
@@ -306,8 +309,9 @@ const SKIP_TOP = new Set(['.git', '.github', '.husky', '.cursor', '.takt', 'node
 
 /** git 追跡ファイル一覧 */
 function trackedFiles() {
-  const out = execSync('git ls-files', { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-  return out.split('\n').map((s) => s.trim()).filter(Boolean);
+  // -z: 日本語などのパスを "\343\203…" のように引用・8進エスケープさせない(core.quotepath の設定に左右されない)。
+  const out = execSync('git ls-files -z', { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  return out.split('\0').filter(Boolean);
 }
 
 /**

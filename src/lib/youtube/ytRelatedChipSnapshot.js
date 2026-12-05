@@ -19,6 +19,7 @@
  *   chipLabels: string[],
  *   videos: YtRelatedChipVideo[],
  *   ownCount: number,
+ *   liveCount?: number,
  *   capturedAt: number
  * }} YtRelatedChipSnapshot
  */

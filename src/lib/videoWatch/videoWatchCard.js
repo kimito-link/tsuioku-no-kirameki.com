@@ -12,7 +12,7 @@ import { videoCommentRowsForStore } from './videoCommentRows.js';
 import { attachRepliesToPeople, buildViewerBehaviorBoard, viewerBehaviorBoardInnerHtml } from '../viewerBehavior.js';
 import { videoPageWordFor } from '../platform/marketingPlatformPlan.js';
 import { vodHandleOfId } from './vodHandle.js';
-import { videoGridEmptyHint } from '../videoVenueGrid.js';
+import { VIDEO_GRID_EMPTY_HINT_MEMBERS, videoGridEmptyHint } from '../videoVenueGrid.js';
 
 export const VOD_VIDEO_WATCH_CARD_TITLE = 'この動画のデータ';
 
@@ -51,6 +51,7 @@ function vodHandleOf(id) {
  *   videoComments?: readonly any[],
  *   facts?: { commentTotal?: unknown, publishDate?: unknown, length?: unknown },
  *   pageSignals?: any,
+ *   access?: string,
  *   nowMs?: number,
  * }} input
  */
@@ -93,8 +94,10 @@ export function buildVodVideoWatchCardModel(input) {
   });
   // v0.1.2263(りんく 11-27「…まだ記録していません。…」は動画ページで否定から入って読める): 否定の言い方をやめる
   let recordedSummary = `いま見えているコメントの投稿者は ${authors.length.toLocaleString('ja-JP')} 人です。`;
+  // メンバーシップ限定の録画は「まだ読めません」でなく本当の理由(会場の空の案内も同じ言葉・videoBoardFromWatchCard が渡す)
+  const emptyHint = authors.length === 0 && src.access === 'members' ? VIDEO_GRID_EMPTY_HINT_MEMBERS : '';
   if (authors.length === 0) {
-    recordedSummary = videoGridEmptyHint({ platform });
+    recordedSummary = videoGridEmptyHint({ platform, emptyHint });
   }
   return {
     videoId: String(src.pageKey || src.videoId || '').trim(),
@@ -108,6 +111,7 @@ export function buildVodVideoWatchCardModel(input) {
     ownerName: String(src.ownerName || '').replace(/\s+/g, ' ').trim(),
     videoAuthorCount: authors.length,
     recordedSummary,
+    ...(emptyHint ? { emptyHint } : {}),
     facts: normalizeVideoFacts(src.facts),
     behavior,
     // v0.1.2280: 計器(pageCaptureGauge.js)の「画面」の列と、このサービスに無い項目

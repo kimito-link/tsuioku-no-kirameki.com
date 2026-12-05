@@ -14,7 +14,7 @@
  * @module atmosphereBalance
  */
 
-import { classifyCommentEmotion, pickMoodVerdict } from './commentEmotionHeatmap.js';
+import { classifyCommentEmotion, emotionColorOf, emotionMetaOf, pickMoodVerdict, EMOTION_WARM_FIRST as ATMOSPHERE_MEMBER_ORDER } from './commentEmotionHeatmap.js';
 import { durationMsOf, toEpochMs } from './timeAuthority.js';
 import { isAnonymousViewer } from './viewerBehavior.js';
 
@@ -23,11 +23,11 @@ export const ATMOSPHERE_BAND_IDS = Object.freeze(['cheer', 'fun', 'daily', 'ask'
 
 /** @type {Readonly<Record<string, { id: string, label: string, color: string, optional?: boolean }>>} */
 export const ATMOSPHERE_BANDS = Object.freeze({
-  cheer: Object.freeze({ id: 'cheer', label: '応援・称賛', color: '#e53935' }),
-  fun: Object.freeze({ id: 'fun', label: '笑い・盛り上がり', color: '#f4b942' }),
-  daily: Object.freeze({ id: 'daily', label: '共感・日常', color: '#c9b8a0' }),
-  ask: Object.freeze({ id: 'ask', label: '質問・反応', color: '#5b7cba' }),
-  harsh: Object.freeze({ id: 'harsh', label: '気になる声', color: '#5c6bc0', optional: true }),
+  cheer: Object.freeze({ id: 'cheer', label: '応援・称賛', color: emotionColorOf('cheer').color }),
+  fun: Object.freeze({ id: 'fun', label: '笑い・盛り上がり', color: emotionColorOf('fun').color }),
+  daily: Object.freeze({ id: 'daily', label: '共感・日常', color: emotionColorOf('plain').color }),
+  ask: Object.freeze({ id: 'ask', label: '質問・反応', color: emotionColorOf('ask').color }),
+  harsh: Object.freeze({ id: 'harsh', label: '気になる声', color: emotionColorOf('harsh').color, optional: true }),
 });
 
 /** 既存 8 種類 → 空気の帯。新しい辞書は作らず、同じ判定結果を束ねるだけ。 */
@@ -41,6 +41,17 @@ export const EMOTION_TO_ATMOSPHERE_BAND = Object.freeze({
   ask: 'ask',
   harsh: 'harsh',
 });
+
+/** 帯ごとの中身の気持ち(凡例・帯の塗り分けに使う)。EMOTION_TO_ATMOSPHERE_BAND から導く。 */
+export const ATMOSPHERE_BAND_MEMBERS = Object.freeze(Object.fromEntries(
+  ['cheer', 'fun', 'daily', 'ask', 'harsh'].map((id) => [
+    id,
+    Object.freeze(ATMOSPHERE_MEMBER_ORDER.filter((k) => EMOTION_TO_ATMOSPHERE_BAND[/** @type {keyof typeof EMOTION_TO_ATMOSPHERE_BAND} */ (k)] === id)),
+  ]),
+));
+
+/** 内訳の無い古い計算済みの帯を読むときの、帯の代表の気持ち。 */
+const ATMOSPHERE_BAND_PRIMARY_KIND = Object.freeze({ cheer: 'cheer', fun: 'fun', daily: 'plain', ask: 'ask', harsh: 'harsh' });
 
 export const ATMOSPHERE_PRIVACY_NOTE =
   '手元のブラウザ内だけでキーワードから目安を集計（外部AIへの送信なし）';
@@ -80,7 +91,11 @@ export const ATMOSPHERE_TIMELINE_CALENDAR_SPAN_MS = 18 * 60 * 60 * 1000;
  *   color: string,
  *   count: number,
  *   ratio: number,
+ *   members: AtmosphereBandMember[],
  * }} AtmosphereBand
+ *
+ * 帯の中身(件数のある気持ちだけ・熱い順)。色は吹き出しと同じ emotionColorOf。
+ * @typedef {{ kind: string, label: string, color: string, count: number }} AtmosphereBandMember
  *
  * @typedef {{
  *   total: number,
@@ -185,6 +200,7 @@ export function atmosphereSnapshotOf(bal, meta = {}) {
     total: bal.total,
     classified: bal.classified,
     bands: bal.bands.map((b) => ({ id: b.id, count: b.count })),
+    kinds: kindCountsOfBands(bal.bands),
     top3Share: bal.top3Share,
     perPersonAvg: bal.perPersonAvg,
     uniquePeople: bal.uniquePeople,
@@ -250,11 +266,18 @@ export function precomputedAtmosphereIn(source) {
       for (const b of snap.bands) {
         if (b && typeof b.id === 'string' && Number.isFinite(Number(b.count))) counts[b.id] = Math.max(0, Number(b.count));
       }
-      const bands = ATMOSPHERE_BAND_IDS.map((id) => {
-        const meta = ATMOSPHERE_BANDS[id];
-        const count = counts[id] || 0;
-        return { id, label: meta.label, color: meta.color, count, ratio: classified > 0 ? count / classified : 0 };
-      }).filter((b) => !ATMOSPHERE_BANDS[b.id].optional || b.count > 0);
+      const kindCounts = emptyKindCounts();
+      const kinds = snap.kinds && typeof snap.kinds === 'object' ? snap.kinds : null;
+      for (const id of ATMOSPHERE_BAND_IDS) {
+        const members = ATMOSPHERE_BAND_MEMBERS[id];
+        const fromKinds = kinds ? members.reduce((s, k) => s + Math.max(0, Number(kinds[k]) || 0), 0) : 0;
+        if (kinds && fromKinds === (counts[id] || 0)) {
+          for (const k of members) kindCounts[k] = Math.max(0, Number(kinds[k]) || 0);
+        } else {
+          kindCounts[ATMOSPHERE_BAND_PRIMARY_KIND[/** @type {keyof typeof ATMOSPHERE_BAND_PRIMARY_KIND} */ (id)]] = counts[id] || 0;
+        }
+      }
+      const bands = bandsFromKindCounts(kindCounts, classified);
       const top3Share = finiteOrNull(snap.top3Share);
       const perPersonAvg = finiteOrNull(snap.perPersonAvg);
       const anonymousRate = finiteOrNull(snap.anonymousRate);
@@ -267,7 +290,7 @@ export function precomputedAtmosphereIn(source) {
         askCount: counts.ask || 0,
         sadCount: Number(snap.sadCount) || 0,
       });
-      const sig = [classified, total, uniquePeople, bands.map((b) => `${b.id}:${b.count}`).join(','), spreadLabel, moodLabel, ''].join('|');
+      const sig = [classified, total, uniquePeople, bandsSig(bands), spreadLabel, moodLabel, ''].join('|');
       return {
         total,
         classified,
@@ -419,8 +442,7 @@ export function computeAtmosphereBalance(source, opts = {}) {
     ? Math.floor(Number(opts.maxTexts))
     : Infinity;
 
-  /** @type {Record<string, number>} */
-  const bandCounts = { cheer: 0, fun: 0, daily: 0, ask: 0, harsh: 0 };
+  const kindCounts = emptyKindCounts();
   let classified = 0;
   let harshCount = 0;
   let warmCount = 0;
@@ -435,10 +457,8 @@ export function computeAtmosphereBalance(source, opts = {}) {
     } catch {
       kind = 'plain';
     }
-    const band = Object.prototype.hasOwnProperty.call(EMOTION_TO_ATMOSPHERE_BAND, kind)
-      ? EMOTION_TO_ATMOSPHERE_BAND[/** @type {keyof typeof EMOTION_TO_ATMOSPHERE_BAND} */ (kind)]
-      : 'daily';
-    bandCounts[band] += 1;
+    if (!Object.prototype.hasOwnProperty.call(kindCounts, kind)) kind = 'plain';
+    kindCounts[kind] += 1;
     classified += 1;
     if (kind === 'harsh') harshCount += 1;
     else if (kind === 'cheer' || kind === 'moved' || kind === 'fun' || kind === 'wow') warmCount += 1;
@@ -446,17 +466,7 @@ export function computeAtmosphereBalance(source, opts = {}) {
     else if (kind === 'sad') sadCount += 1;
   }
 
-  const bands = ATMOSPHERE_BAND_IDS.map((id) => {
-    const meta = ATMOSPHERE_BANDS[id];
-    const count = bandCounts[id] || 0;
-    return {
-      id,
-      label: meta.label,
-      color: meta.color,
-      count,
-      ratio: classified > 0 ? count / classified : 0,
-    };
-  }).filter((b) => !ATMOSPHERE_BANDS[b.id].optional || b.count > 0);
+  const bands = bandsFromKindCounts(kindCounts, classified);
 
   /** @type {Map<string, { count: number, named: boolean, isAnonymous: boolean, relation: string }>} */
   const people = new Map();
@@ -505,7 +515,7 @@ export function computeAtmosphereBalance(source, opts = {}) {
     classified,
     total,
     uniquePeople,
-    bands.map((b) => `${b.id}:${b.count}`).join(','),
+    bandsSig(bands),
     spreadLabel,
     moodLabel,
     hint,
@@ -555,6 +565,7 @@ function emptyBalance() {
       color: ATMOSPHERE_BANDS[id].color,
       count: 0,
       ratio: 0,
+      members: /** @type {AtmosphereBandMember[]} */ ([]),
     })),
     top3Share: null,
     top3ShareText: '',
@@ -645,17 +656,15 @@ function pickHint(m) {
 
 const YEAR_2000_MS = Date.parse('2000-01-01T00:00:00Z');
 
-/** @param {string} text */
-function bandIdOfText(text) {
+/** @param {string} text @returns {string} 8種類のどれか(分からなければ plain) */
+function kindOfText(text) {
   let kind = 'plain';
   try {
     kind = classifyCommentEmotion(text).kind;
   } catch {
     kind = 'plain';
   }
-  return Object.prototype.hasOwnProperty.call(EMOTION_TO_ATMOSPHERE_BAND, kind)
-    ? EMOTION_TO_ATMOSPHERE_BAND[/** @type {keyof typeof EMOTION_TO_ATMOSPHERE_BAND} */ (kind)]
-    : 'daily';
+  return Object.prototype.hasOwnProperty.call(EMOTION_TO_ATMOSPHERE_BAND, kind) ? kind : 'plain';
 }
 
 /**
@@ -776,27 +785,49 @@ function dominantBandId(bands) {
   return bestCount > 0 ? bestId : '';
 }
 
-function emptyBandCounts() {
-  return { cheer: 0, fun: 0, daily: 0, ask: 0, harsh: 0 };
+/** @returns {Record<string, number>} 8種類の気持ちごとの件数 */
+function emptyKindCounts() {
+  /** @type {Record<string, number>} */
+  const out = {};
+  for (const k of ATMOSPHERE_MEMBER_ORDER) out[k] = 0;
+  return out;
 }
 
 /**
- * @param {Record<string, number>} counts
+ * 気持ちごとの件数 → 5帯(件数・割合・ラベルは帯のまま。中身の色は members に持つ)。
+ * @param {Record<string, number>} kindCounts
  * @param {number} classified
  * @returns {AtmosphereBand[]}
  */
-function bandsFromCounts(counts, classified) {
+function bandsFromKindCounts(kindCounts, classified) {
   return ATMOSPHERE_BAND_IDS.map((id) => {
     const meta = ATMOSPHERE_BANDS[id];
-    const count = counts[id] || 0;
+    const members = ATMOSPHERE_BAND_MEMBERS[id]
+      .filter((k) => (kindCounts[k] || 0) > 0)
+      .map((k) => ({ kind: k, label: emotionMetaOf(k).label, color: emotionColorOf(k).color, count: kindCounts[k] }));
+    const count = members.reduce((s, m) => s + m.count, 0);
     return {
       id,
       label: meta.label,
       color: meta.color,
       count,
       ratio: classified > 0 ? count / classified : 0,
+      members,
     };
   }).filter((b) => !ATMOSPHERE_BANDS[b.id].optional || b.count > 0);
+}
+
+/** @param {AtmosphereBand[]} bands */
+function kindCountsOfBands(bands) {
+  /** @type {Record<string, number>} */
+  const out = {};
+  for (const b of bands) for (const m of b.members || []) out[m.kind] = m.count;
+  return out;
+}
+
+/** 署名: 帯の件数に加え、中身の内訳が入れ替わっても描き直す。 @param {AtmosphereBand[]} bands */
+function bandsSig(bands) {
+  return bands.map((b) => `${b.id}:${b.count}${(b.members || []).map((m) => `/${m.kind}${m.count}`).join('')}`).join(',');
 }
 
 /**
@@ -907,29 +938,27 @@ export function computeAtmosphereTimeline(source) {
         label: formatAtmosphereTimeRange(startMs, endMs, labelMode, originMs, bucketMs),
         count: 0,
         classified: 0,
-        bands: bandsFromCounts(emptyBandCounts(), 0),
+        bands: bandsFromKindCounts(emptyKindCounts(), 0),
         isPeak: false,
         dominantId: '',
         dominantLabel: '',
       });
     }
 
-    /** @type {Array<ReturnType<typeof emptyBandCounts>>} */
-    const countsList = buckets.map(() => emptyBandCounts());
+    const countsList = buckets.map(() => emptyKindCounts());
     for (let i = 0; i < rows.length; i += 1) {
       const c = rows[i];
       let idx = Math.floor((/** @type {number} */ (c.atMs) - rangeStart) / bucketMs);
       if (idx < 0) idx = 0;
       if (idx >= bucketCount) idx = bucketCount - 1;
-      const band = bandIdOfText(c.text);
-      countsList[idx][band] += 1;
+      countsList[idx][kindOfText(c.text)] += 1;
       buckets[idx].count += 1;
       buckets[idx].classified += 1;
     }
 
     for (let i = 0; i < buckets.length; i += 1) {
       const b = buckets[i];
-      b.bands = bandsFromCounts(countsList[i], b.classified);
+      b.bands = bandsFromKindCounts(countsList[i], b.classified);
       const dom = dominantBandId(b.bands);
       b.dominantId = dom;
       b.dominantLabel = dom && ATMOSPHERE_BANDS[dom] ? ATMOSPHERE_BANDS[dom].label : '';
@@ -980,4 +1009,29 @@ export function atmosphereSummaryLine(bal) {
   if (!bal || bal.total <= 0) return bal?.spreadLabel || 'まだコメントなし';
   const parts = [bal.spreadLabel, bal.top3ShareText, bal.perPersonAvgText, bal.anonymousRateText].filter(Boolean);
   return parts.join(' ・ ');
+}
+
+/**
+ * 場の空気といまの話題を「口コミのような一言」にまとめる純関数(ライブ・動画共通・外部 AI なし)。
+ * コメント本文そのものは出さず、抽出済みの話題語(2〜3語)と空気ラベルだけを使う。
+ * @param {AtmosphereBalance | null | undefined} bal
+ * @param {{ status?: string, topics?: ReadonlyArray<{ word?: string }> } | null | undefined} [topics]
+ * @returns {string}
+ */
+export function formatAtmosphereVoiceLine(bal, topics) {
+  if (!bal || !(bal.total > 0)) return 'まだコメントなし';
+  const mood = str(bal.moodLabel || '落ち着いている');
+  const spread = str(bal.spreadLabel || '落ち着いた空気');
+  const list = topics && topics.status === 'ready' && Array.isArray(topics.topics)
+    ? topics.topics.map((t) => str(t?.word).trim()).filter(Boolean).slice(0, 3)
+    : [];
+  if (list.length >= 2) {
+    const words = list.map((w) => `「${w}」`).join('');
+    if (spread === '質問が多め') return `${words}まわりの質問が多め — 拾って返すと伸びやすい空気`;
+    if (spread === '盛り上がり中') return `${words}で盛り上がり中 — ${mood}`;
+    if (spread === '応援の空気') return `${words}に応援が集まっています — ${mood}`;
+    return `${words}が話題 — ${mood}・${spread}`;
+  }
+  if (bal.total >= 4) return `${spread} — ${mood}`;
+  return `${mood} — コメントが増えると話題が見えてきます`;
 }

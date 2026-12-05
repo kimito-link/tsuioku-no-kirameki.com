@@ -91,4 +91,32 @@ describe('動画共通の永続書込み（実IDBアダプタ）',()=>{
     expect((await readVideoRecordedCard(videoRecordedCardKey(w))).card.readComments).toBe(55);
   });
 
+  it('v0.1.2375: 174人まで戻した後、次の版の読みが失敗/空でも会場は174人のまま。別の動画では捨てる',async()=>{
+    const {store}=await import('../../../extension-youtube/src/videoRecordedCardStore.js');
+    const p=vodWatchPageFromUrl(url);const w={videoId:p.pageKey,card:{videoId:p.pageKey,kind:'video',platform:p.platform}};
+    await store(w,rows(0,174));
+    const card=bag.nls_vod_video_watch_card_v1.card;
+    expect(card.behavior.rows).toHaveLength(80);
+    const {createVideoBoardArchiveHydrator}=await import('./videoBoardArchiveHydrate.js');
+    const {readVideoCommentArchive}=await import('../../../extension-youtube/src/ytVideoCommentArchive.js');
+    /** @type {'ok'|'fail'|'null'|'few'} */ let mode='ok';
+    const readArchive=async(/** @type {string} */ k)=>{
+      if(mode==='fail')throw new Error('read failed');
+      if(mode==='null')return null;
+      const all=await readVideoCommentArchive(k);
+      return mode==='few'?(all||[]).slice(0,30):all;
+    };
+    const hydrate=createVideoBoardArchiveHydrator({readArchive});
+    expect((await hydrate({card},c=>c.behavior)).rows).toHaveLength(174);
+    let rev=Number(card.recordRevision)||0;
+    for(const m of /** @type {const} */(['fail','null','few'])){
+      mode=m;rev+=1;
+      const next={...card,recordRevision:rev};
+      expect((await hydrate({card:next},c=>c.behavior)).rows).toHaveLength(174);
+    }
+    // 別の動画(記録の鍵が違う)では前の動画の名簿を持ち越さない
+    mode='null';
+    const other={...card,videoId:'other',recordKey:'vrec:other',recordRevision:rev+1};
+    expect((await hydrate({card:other},c=>c.behavior)).rows).toHaveLength(80);
+  });
 });

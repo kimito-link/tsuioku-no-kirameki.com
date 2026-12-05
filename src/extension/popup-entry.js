@@ -712,7 +712,7 @@ import {
   casterThumbImgHtml
 } from './popup/broadcasterCasterThumb.js';
 import { cachedAnonymousFace, getAvatarComposeStats, hydrateRecentAnonymousFaces, isAnonymousFaceShown, upgradeAnonymousAvatarImage, upgradeAnonymousAvatarImageFromFallback, upgradeAnonymousAvatarImages } from '../lib/avatarPartsComposer.js';
-import { noteHtmlWrittenElsewhere, removeAttrIfPresent, removeStylePropIfSet, setAttrFromSourceIfChanged, setAttrIfChanged, setClassFlag, setHiddenIfChanged, setInnerHtmlIfChanged, setTextIfChanged } from '../lib/domWriteIfChanged.js';
+import { noteHtmlWrittenElsewhere, removeAttrIfPresent, removeStylePropIfSet, setAttrFromSourceIfChanged, setAttrIfChanged, setClassFlag, setHiddenIfChanged, setInnerHtmlIfChanged, setPropIfChanged, setTextFromSourceIfChanged, setTextIfChanged } from '../lib/domWriteIfChanged.js';
 import { buildHtmlReportDownloadFilename } from '../lib/exportDownloadFilename.js';
 import {
   createExportStageProfiler,
@@ -792,7 +792,7 @@ import { measureLaneDomSelf, perTierKeysOf } from '../lib/laneDomSelfMeasure.js'
 import { laneDomFingerprint } from '../lib/laneSceneEnvelope.js';
 import { createMirrorBundleFlushScheduler } from '../lib/mirrorBundleFlushScheduler.js';
 import { KEY_STAT_CARDS_MIRROR } from '../lib/statCardsMirrorKey.js';
-import { syncNicoEstimatedViewerSpendChip } from './popup/nicoEstimatedSpendChip.js';
+import { syncNicoEstimatedViewerSpendChip, syncNicoExtraOfficialChips } from './popup/nicoEstimatedSpendChip.js';
 import { buildStatCardsMirrorSnapshot } from '../lib/statCardsMirror.js';
 import { createStatCardsMirrorPassivePainter } from '../lib/statCardsMirrorDom.js';
 // 北極星レーン鏡(公式値レーン)を status→純Web へ送るための publish(laneMirror/statCardsMirror と同じ轍)。
@@ -953,6 +953,7 @@ import { wireVoiceGpuTip } from './popup/wireVoiceGpuTip.js';
 import { wireVoiceNarrowSelect } from './popup/wireVoiceNarrowSelect.js';
 import { wireVoiceQualitySelect } from './popup/wireVoiceQualitySelect.js';
 import { wireVoiceChorusToggle } from './popup/wireVoiceChorusToggle.js';
+import { wireVoiceSkipSymbolsToggle } from './popup/wireVoiceSkipSymbolsToggle.js';
 import {
   applyPopupFrameFallback,
   loadPopupFrameSettings,
@@ -1108,12 +1109,10 @@ function buildInlineOwnWatchUrlFromLv(lv) {
  *   (NLS_LIVE_CHANNEL_SWITCH)受信時に updateInlineOwnWatchUrlFromLv で in-place 更新する。
  */
 let INLINE_OWN_WATCH_URL = (() => {
-  if (!INLINE_EMBED_WATCH) return '';
   try {
-    const lv = (new URLSearchParams(window.location.search).get('lv') || '')
-      .trim()
-      .toLowerCase();
-    return buildInlineOwnWatchUrlFromLv(lv);
+    const sp = new URLSearchParams(window.location.search);
+    const lv = (INLINE_EMBED_WATCH ? (sp.get('lv') || sp.get('liveId') || '') : (sp.get('liveId') || '')).trim().toLowerCase();
+    return lv ? buildInlineOwnWatchUrlFromLv(lv) : '';
   } catch {
     return '';
   }
@@ -2859,8 +2858,8 @@ function syncLiveStatThreeCardsCharLoadingOverlays() {
     !isLiveStatValueAwaitingData(visitorChip.textContent) &&
     isLiveStatValueAwaitingData(visitorEl.textContent)
   ) {
-    visitorEl.textContent = visitorChip.textContent;
-    visitorEl.classList.remove('is-placeholder');
+    setTextIfChanged(visitorEl, visitorChip.textContent);
+    setClassFlag(visitorEl, 'is-placeholder', false);
   }
 
   // `is-placeholder` と text の判定が一瞬ズレる・片系統だけ class が残ることがある。
@@ -2948,7 +2947,7 @@ function setCountDisplay(value, watchSnapshot = null, breakdown = undefined, cou
 
   const countEl = $('count');
   if (countEl) {
-    countEl.textContent = text;
+    setTextIfChanged(countEl, text);
     countEl.classList.toggle(
       'is-placeholder',
       text === '-' || text === '' || text === '—'
@@ -2956,7 +2955,7 @@ function setCountDisplay(value, watchSnapshot = null, breakdown = undefined, cou
   }
   const liveStatEl = $('liveStatComments');
   if (liveStatEl) {
-    liveStatEl.textContent = text;
+    setTextIfChanged(liveStatEl, text);
     liveStatEl.classList.toggle(
       'is-placeholder',
       isStatValuePlaceholderText(text)
@@ -2967,7 +2966,7 @@ function setCountDisplay(value, watchSnapshot = null, breakdown = undefined, cou
   if (officialEl) {
     const oc = watchSnapshot?.officialCommentCount;
     if (typeof oc === 'number' && Number.isFinite(oc) && oc >= 0) {
-      officialEl.hidden = false;
+      setHiddenIfChanged(officialEl, false);
       // v0.1.842(B): 公式 commentCount は配信者コメントを含むので、見出しと同じ【記録した全件】で比較する
       //   (旧 v0.1.684 は breakdown.normal=配信者除外で比較していたが、引き算をやめた今は全件が同基準)。
       const recorded = (recordedNum != null && Number.isFinite(recordedNum))
@@ -2985,13 +2984,13 @@ function setCountDisplay(value, watchSnapshot = null, breakdown = undefined, cou
           if (disp.mode !== 'hidden' && disp.text) line += ` · ${disp.text}`;
         }
       }
-      officialEl.textContent = line;
+      setTextIfChanged(officialEl, line);
       officialEl.title =
         'この「公式」は視聴用WebSocket等の statistics メッセージ（commentCount）の累計です。記録の数字は配信者ぶんも含めた「記録した全件」で、公式と同じ基準なのでほぼ一致します（配信者ぶんは内訳に「うち配信者」で示します）。同じタブで見続け、NDGR（ページ内インターセプト）が効いていれば記録は公式に近づきます。途中入室・記録OFF・非表示タブ・サイト改修・ストレージ上限のときだけ差が出ることがあります。';
     } else {
-      officialEl.hidden = true;
-      officialEl.textContent = '';
-      officialEl.removeAttribute('title');
+      setHiddenIfChanged(officialEl, true);
+      setTextIfChanged(officialEl, '');
+      removeAttrIfPresent(officialEl, 'title');
     }
   }
 
@@ -3011,11 +3010,11 @@ function setCountDisplay(value, watchSnapshot = null, breakdown = undefined, cou
       const bc = breakdownToPaint ? /** @type {any} */ (breakdownToPaint)._broadcasterCount : undefined;
       const line = breakdownToPaint ? formatCommentRecordBreakdownLine(breakdownToPaint, { broadcasterCount: bc }) : '';
       if (line) {
-        breakdownEl.hidden = false;
-        breakdownEl.textContent = line;
+        setHiddenIfChanged(breakdownEl, false);
+        setTextIfChanged(breakdownEl, line);
       } else {
-        breakdownEl.hidden = true;
-        breakdownEl.textContent = '';
+        setHiddenIfChanged(breakdownEl, true);
+        setTextIfChanged(breakdownEl, '');
       }
     }
   }
@@ -3046,9 +3045,9 @@ async function updateIngestHeartbeatDisplay(liveId) {
   if (!el) return;
   const lid = String(liveId || '').trim().toLowerCase();
   if (!lid) {
-    el.hidden = true;
-    el.textContent = '';
-    el.classList.remove('is-stale');
+    setHiddenIfChanged(el, true);
+    setTextIfChanged(el, '');
+    setClassFlag(el, 'is-stale', false);
     return;
   }
   try {
@@ -3064,14 +3063,14 @@ async function updateIngestHeartbeatDisplay(liveId) {
       }
     }
     if (!latest) {
-      el.hidden = true;
-      el.textContent = '';
-      el.classList.remove('is-stale');
+      setHiddenIfChanged(el, true);
+      setTextIfChanged(el, '');
+      setClassFlag(el, 'is-stale', false);
       return;
     }
     const ageSec = Math.max(0, Math.round((Date.now() - latest.t) / 1000));
     const stale = ageSec > 5 * 60;
-    el.hidden = false;
+    setHiddenIfChanged(el, false);
     el.classList.toggle('is-stale', stale);
     const ageLabel =
       ageSec < 60
@@ -3096,9 +3095,9 @@ async function updateIngestHeartbeatDisplay(liveId) {
       ? '直近5分で新しい取り込みがありません。watch タブを前面にする・再読み込みで回復することがあります。'
       : '拡張が直近取り込んだ経路と経過時間。ここが動いていれば取り込みは生きています。';
   } catch {
-    el.hidden = true;
-    el.textContent = '';
-    el.classList.remove('is-stale');
+    setHiddenIfChanged(el, true);
+    setTextIfChanged(el, '');
+    setClassFlag(el, 'is-stale', false);
   }
 }
 
@@ -3284,30 +3283,30 @@ function paintCommentKindnessUi(rawText) {
   });
 
   if (!model.visible) {
-    wrap.hidden = true;
-    wrap.setAttribute('aria-hidden', 'true');
-    wrap.dataset.level = model.level;
-    body.textContent = '';
-    confirm.textContent = '';
+    setHiddenIfChanged(wrap, true);
+    setAttrIfChanged(wrap, 'aria-hidden', 'true');
+    if (wrap.dataset.level !== String(model.level)) wrap.dataset.level = model.level;
+    setTextIfChanged(body, '');
+    setTextIfChanged(confirm, '');
     COMMENT_KINDNESS_UI_STATE.lastVisibleKey = '';
     COMMENT_KINDNESS_UI_STATE.forceHop = false;
     return view;
   }
 
-  wrap.hidden = false;
-  wrap.setAttribute('aria-hidden', 'false');
-  wrap.dataset.level = model.level;
-  title.textContent = model.title;
-  body.textContent = model.body;
-  confirm.textContent = model.confirmText;
+  setHiddenIfChanged(wrap, false);
+  setAttrIfChanged(wrap, 'aria-hidden', 'false');
+  if (wrap.dataset.level !== String(model.level)) wrap.dataset.level = model.level;
+  setTextIfChanged(title, model.title);
+  setTextIfChanged(body, model.body);
+  setTextIfChanged(confirm, model.confirmText);
   face.src = COMMENT_KINDNESS_FACE_SRC[model.faceLevel] || COMMENT_KINDNESS_FACE_SRC.mild;
 
   if (model.shouldHop) {
-    face.classList.remove('is-hop');
+    setClassFlag(face, 'is-hop', false);
     void face.offsetWidth;
-    face.classList.add('is-hop');
+    setClassFlag(face, 'is-hop', true);
     globalThis.setTimeout(() => {
-      face.classList.remove('is-hop');
+      setClassFlag(face, 'is-hop', false);
     }, 520);
   }
   COMMENT_KINDNESS_UI_STATE.lastVisibleKey = model.visibleKey;
@@ -3385,29 +3384,17 @@ function paintCommentComposeUi() {
   }
 
   if (commentInput) {
-    commentInput.placeholder = baseState.placeholder;
-    commentInput.readOnly = COMMENT_POST_UI_STATE.submitting;
-    commentInput.setAttribute(
-      'aria-busy',
-      COMMENT_POST_UI_STATE.submitting ? 'true' : 'false'
-    );
-    commentInput.setAttribute(
-      'aria-describedby',
-      commentComposeAriaDescribedBy('input', Boolean(kindnessView.warning))
-    );
+    setAttrIfChanged(commentInput, 'placeholder', String(baseState.placeholder));
+    setPropIfChanged(commentInput, 'readOnly', Boolean(COMMENT_POST_UI_STATE.submitting));
+    setAttrIfChanged(commentInput, 'aria-busy', COMMENT_POST_UI_STATE.submitting ? 'true' : 'false');
+    setAttrIfChanged(commentInput, 'aria-describedby', String(commentComposeAriaDescribedBy('input', Boolean(kindnessView.warning))));
   }
 
   if (postBtn) {
-    postBtn.disabled = baseState.buttonDisabled;
-    postBtn.textContent = baseState.buttonLabel;
-    postBtn.setAttribute(
-      'aria-busy',
-      COMMENT_POST_UI_STATE.submitting ? 'true' : 'false'
-    );
-    postBtn.setAttribute(
-      'aria-describedby',
-      commentComposeAriaDescribedBy('button', Boolean(kindnessView.warning))
-    );
+    setPropIfChanged(postBtn, 'disabled', baseState.buttonDisabled);
+    setTextIfChanged(postBtn, baseState.buttonLabel);
+    setAttrIfChanged(postBtn, 'aria-busy', COMMENT_POST_UI_STATE.submitting ? 'true' : 'false');
+    setAttrIfChanged(postBtn, 'aria-describedby', String(commentComposeAriaDescribedBy('button', Boolean(kindnessView.warning))));
   }
 
   // base の status に一時 notice をかぶせるか（DOM 非依存）は純関数に委譲。
@@ -3538,7 +3525,7 @@ function initOfflineBannerOnce() {
 function renderExtensionContextBanner(visible) {
   const el = $('extensionContextBanner');
   if (!el) return;
-  if (visible) el.removeAttribute('hidden');
+  if (visible) removeAttrIfPresent(el, 'hidden');
   else el.setAttribute('hidden', '');
   // 「このパネルを再読み込み」ボタン: context invalidated 直後はバナー以外の操作が
   // すべて停止するため、popup ドキュメント自身を reload する単純な復帰経路を提供する。
@@ -3742,8 +3729,8 @@ function schedulePopupPrimaryRevealFallback(delayMs) {
 function hideCommentVelocityLine() {
   const el = $('commentVelocityLine');
   if (!el) return;
-  el.setAttribute('hidden', '');
-  el.textContent = '';
+  setAttrIfChanged(el, 'hidden', '');
+  setTextIfChanged(el, '');
 }
 
 /**
@@ -3757,13 +3744,13 @@ function updateCommentVelocityLine(displayEntries) {
   const list = Array.isArray(displayEntries) ? displayEntries : [];
   const n = countCommentsInWindowMs(list, now, windowMs);
   if (n <= 0) {
-    el.setAttribute('hidden', '');
-    el.textContent = '';
+    setAttrIfChanged(el, 'hidden', '');
+    setTextIfChanged(el, '');
     return;
   }
-  el.removeAttribute('hidden');
+  removeAttrIfPresent(el, 'hidden');
   const perMin = commentsPerMinuteFromWindow(n, windowMs);
-  el.textContent = `直近1分: 約 ${perMin.toFixed(1)} 件/分（${n}件）`;
+  setTextIfChanged(el, `直近1分: 約 ${perMin.toFixed(1)} 件/分（${n}件）`);
 }
 
 /**
@@ -4106,7 +4093,7 @@ async function renderGiftSubAppHistoryPanel(liveId) {
   if (!lid) {
     mount.innerHTML = '';
     noteHtmlWrittenElsewhere(mount);
-    if (summaryEl) summaryEl.textContent = 'ギフトサイドバー履歴（未取得）';
+    setTextFromSourceIfChanged(summaryEl, 'ギフトサイドバー履歴（未取得）');
     return;
   }
   /** @type {{ history?: any[], totalCounts?: any[] }|null} */
@@ -4124,14 +4111,12 @@ async function renderGiftSubAppHistoryPanel(liveId) {
     return;
   }
   const summary = summarizeGiftSubAppHistory(payload);
-  if (summaryEl) {
-    summaryEl.textContent =
-      'ギフトサイドバー履歴（' + formatGiftSubAppHistorySummaryLabel(summary) + '）';
-  }
+  // ★0.1.2375〜: ニコ生以外ではこの見出しを各サービスの言葉へ言い換える。今の文と比べると言い換えのたびに書き戻していたので、渡した元の文で比べる
+  setTextFromSourceIfChanged(summaryEl, 'ギフトサイドバー履歴（' + formatGiftSubAppHistorySummaryLabel(summary) + '）');
   if (!summary.hasData) {
-    mount.innerHTML =
-      '<p class="nl-sub">koken 公式 API からギフト履歴を自動取得中です（記録開始後、数十秒以内に表示されます）。公式サイドバーの「履歴」タブを開くと、一覧の追記が速くなる場合があります。</p>';
-    noteHtmlWrittenElsewhere(mount);
+    // ★0.1.2375〜: 同じ案内文を毎回入れ直さない(ニコ生以外ではずっとこの状態)
+    setInnerHtmlIfChanged(mount,
+      '<p class="nl-sub">koken 公式 API からギフト履歴を自動取得中です（記録開始後、数十秒以内に表示されます）。公式サイドバーの「履歴」タブを開くと、一覧の追記が速くなる場合があります。</p>');
     return;
   }
   // C-7 pure refactor: history/totalCounts→ブロック HTML 組み立ては giftSubAppHistoryBlocksHtml.js に
@@ -5430,32 +5415,29 @@ function setSceneStory(lead, sub, opts = {}) {
   const liveId = String(opts.liveId || '');
   const count = Math.max(0, Number(opts.count || 0));
   const facePick = String(opts.faceSrc || '').trim();
-  if (img) img.src = facePick || STORY_RINK_FACE_IMG;
-  if (leadEl) leadEl.textContent = lead;
-  if (subEl) subEl.textContent = sub;
+  if (img) setAttrIfChanged(img, 'src', facePick || STORY_RINK_FACE_IMG);
+  if (leadEl) setTextIfChanged(leadEl, lead);
+  if (subEl) setTextIfChanged(subEl, sub);
   if (deltaEl) {
     if (delta > 0) {
-      deltaEl.hidden = false;
-      deltaEl.textContent = `+${delta}`;
+      setHiddenIfChanged(deltaEl, false);
+      setTextIfChanged(deltaEl, `+${delta}`);
     } else {
-      deltaEl.hidden = true;
-      deltaEl.textContent = '';
+      setHiddenIfChanged(deltaEl, true);
+      setTextIfChanged(deltaEl, '');
     }
   }
   syncStoryGrowth(liveId, count, growthEl);
   if (gaugeEl) {
     gaugeEl.classList.toggle('is-hot', delta > 0);
-    gaugeEl.setAttribute(
-      'aria-label',
-      `応援コメントアイコン: 累計 ${count.toLocaleString('ja-JP')} コメント`
-    );
+    setAttrIfChanged(gaugeEl, 'aria-label', `応援コメントアイコン: 累計 ${count.toLocaleString('ja-JP')} コメント`);
   }
   if (gaugeLabel) {
     // v0.1.1202: グリッドは直近360件だけを描くウィンドウ表示。全件数だけを出すと
     //   「2,716人ぶん並んでいる=探している人も居るはず」と誤読され、実際には窓の外に
     //   落ちていた人を「居ない」と誤解させる(2026-07-31 ユーザー報告の真因)。
     //   応援レーンと同じく「黙って切らない」で、表示中の件数と枠外の件数を併記する。
-    gaugeLabel.textContent = buildStoryGrowthGaugeLabel(count, STORY_GROWTH_MAX_CELLS);
+    setTextIfChanged(gaugeLabel, buildStoryGrowthGaugeLabel(count, STORY_GROWTH_MAX_CELLS));
   }
   if (!story) return;
   const reaction = String(opts.reaction || 'idle');
@@ -5466,20 +5448,21 @@ function setSceneStory(lead, sub, opts = {}) {
   if (delta > 0 && !STORY_REACTION_STATE.reducedMotion && avatars) {
     triggerStoryFaceHop(avatars);
   }
-  story.classList.remove('is-pulse', 'is-burst', 'is-sparkle');
-  if (STORY_REACTION_STATE.reducedMotion) return;
+  // ★0.1.2375〜: 外してから付け直す(remove→add)だと、同じ状態でも描き直しのたびに変更記録が2回出ていた。
+  //   最後に残るクラスは従来と同じ(動きを控える設定なら全部外す)。
+  const motion = !STORY_REACTION_STATE.reducedMotion;
+  setClassFlag(story, 'is-pulse', motion && reaction === 'pulse');
+  setClassFlag(story, 'is-burst', motion && (reaction === 'burst' || reaction === 'sparkle'));
+  setClassFlag(story, 'is-sparkle', motion && reaction === 'sparkle');
+  if (!motion) return;
   if (STORY_REACTION_STATE.clearTimer) {
     clearTimeout(STORY_REACTION_STATE.clearTimer);
     STORY_REACTION_STATE.clearTimer = null;
   }
-  if (reaction === 'pulse') story.classList.add('is-pulse');
-  if (reaction === 'burst') story.classList.add('is-burst');
-  if (reaction === 'sparkle') {
-    story.classList.add('is-burst');
-    story.classList.add('is-sparkle');
-  }
   STORY_REACTION_STATE.clearTimer = window.setTimeout(() => {
-    story.classList.remove('is-pulse', 'is-burst', 'is-sparkle');
+    setClassFlag(story, 'is-pulse', false);
+    setClassFlag(story, 'is-burst', false);
+    setClassFlag(story, 'is-sparkle', false);
     STORY_REACTION_STATE.clearTimer = null;
   }, 920);
 }
@@ -8076,14 +8059,15 @@ function renderStoryCommentDetailPanelImpl() {
   wrap.classList.toggle('is-preview', Boolean(!pinned && hover));
   wrap.classList.toggle('is-pinned-detail', Boolean(pinned));
   wrap.classList.toggle('is-hover-bubble', isHoverBubble);
-  wrap.classList.remove('is-hover-below');
+  setClassFlag(wrap, 'is-hover-below', false);
 
   if (!effectiveId) {
-    wrap.hidden = true;
-    listEl.innerHTML = '';
-    wrap.style.removeProperty('left');
-    wrap.style.removeProperty('top');
-    wrap.style.removeProperty('--nl-story-detail-arrow-left');
+    // ★0.1.2375〜: 吹き出しを出していないあいだ、同じ「隠す」を毎回書かない(描き直しのたびに変更記録が出ていた)
+    setHiddenIfChanged(wrap, true);
+    if (listEl.childNodes.length) listEl.innerHTML = '';
+    removeStylePropIfSet(wrap, 'left');
+    removeStylePropIfSet(wrap, 'top');
+    removeStylePropIfSet(wrap, '--nl-story-detail-arrow-left');
     return;
   }
 
@@ -9185,18 +9169,19 @@ function clearWatchMetaCard(opts = {}) {
     syncLiveStatThreeCardsCharLoadingOverlays();
     return;
   }
-  if (concurrentLoadingEl) concurrentLoadingEl.hidden = true;
-  if (concurrentReadyEl) concurrentReadyEl.hidden = false;
-  if (concurrentCard) concurrentCard.removeAttribute('aria-busy');
-  const casterBanner = $('casterBanner');
-  if (casterBanner) casterBanner.hidden = true;
-  wrap.hidden = true;
-  title.textContent = '-';
-  broadcaster.textContent = '-';
-  thumb.hidden = true;
-  thumb.removeAttribute('src');
-  tags.innerHTML = '';
-  if (audience) audience.hidden = true;
+  // ★0.1.2375〜: 配信が無いあいだ(ニコ生以外は毎回ここを通る)同じ値を毎回書かない=DOM の変更記録を出さない
+  setHiddenIfChanged(concurrentLoadingEl, true);
+  setHiddenIfChanged(concurrentReadyEl, false);
+  removeAttrIfPresent(concurrentCard, 'aria-busy');
+  setHiddenIfChanged($('casterBanner'), true);
+  setHiddenIfChanged(wrap, true);
+  setTextIfChanged(title, '-');
+  setTextIfChanged(broadcaster, '-');
+  setHiddenIfChanged(thumb, true);
+  removeAttrIfPresent(thumb, 'src');
+  if (tags.childNodes.length) tags.innerHTML = '';
+  noteHtmlWrittenElsewhere(tags);
+  setHiddenIfChanged(audience, true);
   const inflight =
     typeof opts.inflight === 'boolean'
       ? opts.inflight
@@ -9208,34 +9193,26 @@ function clearWatchMetaCard(opts = {}) {
   const gate = document.documentElement?.getAttribute('data-nl-page-count-only') === '1'
     ? { ...gate0, viewerLabel: '読み込み中', concurrentLabel: '読み込み中' } : gate0;
   if (viewerDomEl) {
-    viewerDomEl.textContent = gate.viewerLabel;
-    viewerDomEl.classList.toggle(
-      'is-placeholder',
-      isStatValuePlaceholderText(gate.viewerLabel)
-    );
+    setTextIfChanged(viewerDomEl, gate.viewerLabel);
+    setClassFlag(viewerDomEl, 'is-placeholder', isStatValuePlaceholderText(gate.viewerLabel));
   }
   if (concurrentEstEl) {
-    concurrentEstEl.textContent = gate.concurrentLabel;
-    concurrentEstEl.classList.toggle(
-      'is-placeholder',
-      isStatValuePlaceholderText(gate.concurrentLabel)
-    );
-    concurrentEstEl.removeAttribute('title');
+    setTextIfChanged(concurrentEstEl, gate.concurrentLabel);
+    setClassFlag(concurrentEstEl, 'is-placeholder', isStatValuePlaceholderText(gate.concurrentLabel));
+    removeAttrIfPresent(concurrentEstEl, 'title');
   }
-  if (concurrentSubEl) concurrentSubEl.textContent = '人';
+  setTextIfChanged(concurrentSubEl, '人');
   if (uniqueEl) {
-    uniqueEl.textContent = '—';
-    uniqueEl.removeAttribute('title');
+    setTextIfChanged(uniqueEl, '—');
+    removeAttrIfPresent(uniqueEl, 'title');
   }
-  if (noIdEl) noIdEl.textContent = '0';
+  setTextIfChanged(noIdEl, '0');
   if (noteEl) {
-    noteEl.textContent = '';
-    noteEl.removeAttribute('title');
+    setTextIfChanged(noteEl, '');
+    removeAttrIfPresent(noteEl, 'title');
   }
   const officialNdgrCard = $('watchOfficialNdgrCard');
-  if (officialNdgrCard instanceof HTMLElement) {
-    officialNdgrCard.hidden = true;
-  }
+  if (officialNdgrCard instanceof HTMLElement) setHiddenIfChanged(officialNdgrCard, true);
   paintOfficialNicoStatsStrip(null);
   paintOfficialEventBannerCard(null);
   syncLiveStatThreeCardsCharLoadingOverlays();
@@ -9328,17 +9305,17 @@ function paintOfficialEventBannerCard(snapshot) {
   );
 
   const hide = () => {
-    card.hidden = true;
-    card.setAttribute('aria-hidden', 'true');
-    card.removeAttribute('href');
-    if (ownerEl) ownerEl.textContent = '';
-    if (titleEl) titleEl.textContent = '';
-    if (rankEl) rankEl.textContent = '';
-    if (scoreEl) scoreEl.textContent = '';
+    setHiddenIfChanged(card, true);
+    setAttrIfChanged(card, 'aria-hidden', 'true');
+    removeAttrIfPresent(card, 'href');
+    setTextIfChanged(ownerEl, '');
+    setTextIfChanged(titleEl, '');
+    setTextIfChanged(rankEl, '');
+    setTextIfChanged(scoreEl, '');
     if (thumbEl) {
-      thumbEl.hidden = true;
-      thumbEl.removeAttribute('src');
-      thumbEl.removeAttribute('alt');
+      setHiddenIfChanged(thumbEl, true);
+      removeAttrIfPresent(thumbEl, 'src');
+      removeAttrIfPresent(thumbEl, 'alt');
     }
   };
 
@@ -9571,7 +9548,7 @@ function paintOfficialNicoStatsStrip(snapshot) {
   const RATE_PH = { text: '', isPlaceholder: true };
   if (!snapshot || !String(snapshot.liveId || '').trim()) {
     for (const id of ids) applyChip(id, PH);
-    applyChip(RATE_ID, RATE_PH); syncNicoEstimatedViewerSpendChip($('officialStatNicoGiftPts'), null);
+    applyChip(RATE_ID, RATE_PH); syncNicoEstimatedViewerSpendChip($('officialStatNicoGiftPts'), null); syncNicoExtraOfficialChips($('officialStatNicoGiftPts'), null);
     _officialCommentRate.reset();
     _officialCommentRateLid = '';
     return;
@@ -9598,15 +9575,14 @@ function paintOfficialNicoStatsStrip(snapshot) {
         ...(typeof ps.adPoints === 'number' && Number.isFinite(ps.adPoints) && ps.adPoints > 0
           ? { officialAdPointsNdgr: ps.adPoints }
           : null),
-        ...(typeof ps.giftPoints === 'number' && Number.isFinite(ps.giftPoints) && ps.giftPoints > 0
-          ? { officialGiftPointsNdgr: ps.giftPoints }
-          : null)
+        ...(typeof ps.giftPoints === 'number' && Number.isFinite(ps.giftPoints) && ps.giftPoints > 0 ? { officialGiftPointsNdgr: ps.giftPoints } : null),
+        ...(typeof ps.timeshiftReservationCount === 'number' && Number.isFinite(ps.timeshiftReservationCount) && ps.timeshiftReservationCount >= 0 ? { officialTimeshiftReserves: ps.timeshiftReservationCount } : null)
       }
     : snapshot;
   const digest = buildOfficialNicoStatsStripDigest(augmented);
   if (!digest) {
     for (const id of ids) applyChip(id, PH);
-    applyChip(RATE_ID, RATE_PH); syncNicoEstimatedViewerSpendChip($('officialStatNicoGiftPts'), null);
+    applyChip(RATE_ID, RATE_PH); syncNicoEstimatedViewerSpendChip($('officialStatNicoGiftPts'), null); syncNicoExtraOfficialChips($('officialStatNicoGiftPts'), null);
     return;
   }
   const foreignPlatform = String(snapshot?.platform || '').trim().toLowerCase();
@@ -9618,7 +9594,7 @@ function paintOfficialNicoStatsStrip(snapshot) {
     applyChip('officialStatNicoComments', PH);
     applyChip(RATE_ID, RATE_PH);
     applyChip('officialStatNicoAdPts', PH);
-    applyChip('officialStatNicoGiftPts', PH); syncNicoEstimatedViewerSpendChip($('officialStatNicoGiftPts'), null);
+    applyChip('officialStatNicoGiftPts', PH); syncNicoEstimatedViewerSpendChip($('officialStatNicoGiftPts'), null); syncNicoExtraOfficialChips($('officialStatNicoGiftPts'), null);
     return;
   }
   applyChip('officialStatNicoViewers', digest.viewers);
@@ -9630,7 +9606,7 @@ function paintOfficialNicoStatsStrip(snapshot) {
   const rateText = digest.comments.isPlaceholder ? '' : formatCommentRate(_officialCommentRate.ratePerMin(Date.now()));
   applyChip(RATE_ID, { text: rateText, isPlaceholder: rateText === '' });
   applyChip('officialStatNicoAdPts', digest.adPts);
-  applyChip('officialStatNicoGiftPts', digest.giftPts); syncNicoEstimatedViewerSpendChip($('officialStatNicoGiftPts'), digest.giftPts);
+  applyChip('officialStatNicoGiftPts', digest.giftPts); syncNicoEstimatedViewerSpendChip($('officialStatNicoGiftPts'), digest.giftPts); syncNicoExtraOfficialChips($('officialStatNicoGiftPts'), { timeshiftReserves: digest.timeshiftReserves, followers: digest.followers });
 
   // v0.1.1720: pt 優先順位は resolveOfficialPoints.js に集約(DOM 優先・status と共有)。
   const adPtsNum = resolveOfficialPoints({
@@ -9823,8 +9799,8 @@ function renderWatchMetaCard(rawSnapshot, commentEntries = []) {
     tags.innerHTML = '';
     for (const tag of tagList) {
       const chip = document.createElement('span');
-      chip.className = 'chip';
-      chip.textContent = tag;
+      setAttrIfChanged(chip, 'class', 'chip');
+      setTextIfChanged(chip, tag);
       tags.appendChild(chip);
     }
     tags.dataset.nlTagSig = tagSig;
@@ -9988,7 +9964,7 @@ function renderWatchMetaCard(rawSnapshot, commentEntries = []) {
     /* no-op: 鏡は best-effort・popup を止めない */
   }
 
-  wrap.hidden = false;
+  setHiddenIfChanged(wrap, false);
   syncLiveStatThreeCardsCharLoadingOverlays();
 }
 
@@ -10033,14 +10009,14 @@ function applyCommentHarvestBannerFromBag(bag, viewerLiveId = '') {
     payload &&
     commentPanelStatusRelevantToLiveId(payload, viewerLiveId)
   ) {
-    banner.removeAttribute('hidden');
+    removeAttrIfPresent(banner, 'hidden');
     const parts = [];
     if (payload.liveId) parts.push(`放送: ${String(payload.liveId)}`);
     if (payload.code) parts.push(String(payload.code));
-    detail.textContent = parts.length ? `（${parts.join(' / ')}）` : '';
+    setTextIfChanged(detail, parts.length ? `（${parts.join(' / ')}）` : '');
   } else {
-    banner.setAttribute('hidden', '');
-    detail.textContent = '';
+    setAttrIfChanged(banner, 'hidden', '');
+    setTextIfChanged(detail, '');
   }
 }
 
@@ -10056,10 +10032,10 @@ function renderRoomHeatSummary(totalRecent, activeUsers, heatPercent, heatText) 
   const fill = /** @type {HTMLElement|null} */ ($('roomHeatFill'));
   const note = $('roomHeatNote');
   if (!summary || !meta || !fill || !note) return;
-  summary.hidden = false;
-  meta.textContent = `直近5分 +${totalRecent}件 / ${activeUsers}人`;
+  setHiddenIfChanged(summary, false);
+  setTextIfChanged(meta, `直近5分 +${totalRecent}件 / ${activeUsers}人`);
   fill.style.width = `${Math.max(0, Math.min(100, Number(heatPercent) || 0)).toFixed(2)}%`;
-  note.textContent = `${heatText}（この5分で増えた件数）`;
+  setTextIfChanged(note, `${heatText}（この5分で増えた件数）`);
 }
 
 /**
@@ -10278,8 +10254,13 @@ async function refreshGiftRankingFetchPrompt(liveId) {
     enabled = false;
   }
   // 常時表示（v0.1.232）: lid がある間は ON/OFF どちらの状態でも prompt を出す
-  setHiddenIfChanged(prompt, false); // v0.1.2308: 同じなら書かない
-  setAttrIfChanged(prompt, 'aria-hidden', 'false');
+  // ★0.1.2375〜: ニコ生以外ではサービスごとの見た目(platformMetricChrome の hideEl・印 data-nl-platform-hide)が
+  //   この案内を隠している。ここで出す→向こうが隠す→見張りがまた動く、の取り合いが描き直しのたびに起きていたので、
+  //   向こうの印があるあいだは出し入れに触らない(隠すのは向こうの役目)。
+  if (prompt.dataset.nlPlatformHide !== '1') {
+    setHiddenIfChanged(prompt, false); // v0.1.2308: 同じなら書かない
+    setAttrIfChanged(prompt, 'aria-hidden', 'false');
+  }
   applyGiftRankingFetchPromptLabel(enabled);
 }
 
@@ -10429,7 +10410,7 @@ async function applyBackfillRecordCardHint(progress) {
           }
         );
   // 外側の wrapper（既存 #liveStatCommentsBackfillHint）の hidden を切替
-  el.hidden = state.hidden;
+  setHiddenIfChanged(el, state.hidden);
   // 内側のこん太吹き出しを更新（v0.1.438 で追加された DOM）
   const rinku = /** @type {HTMLElement|null} */ (document.getElementById('recordCardBackfillRinku'));
   const lead = /** @type {HTMLElement|null} */ (document.getElementById('recordCardBackfillRinkuLead'));
@@ -10437,11 +10418,11 @@ async function applyBackfillRecordCardHint(progress) {
     if (state.dataPhase) {
       rinku.setAttribute('data-phase', state.dataPhase);
     } else {
-      rinku.removeAttribute('data-phase');
+      removeAttrIfPresent(rinku, 'data-phase');
     }
   }
   if (lead) {
-    lead.textContent = state.lead;
+    setTextIfChanged(lead, state.lead);
   }
   // v0.1.450 (PR3): A 内「もう一度ためす」ボタンを必要なら挿入（一度きり）。
   //   visible になっているとき(=no_entry/partial/paused/retry_started/caught_up 等)に
@@ -10644,8 +10625,8 @@ function applyRecordingRecoveryHint(snap, currentLid) {
     !currentLid ||
     String(snap.liveId).toLowerCase() === String(currentLid).toLowerCase();
   if (!snap || !fresh || !lidOk) {
-    el.hidden = true;
-    el.textContent = '';
+    setHiddenIfChanged(el, true);
+    setTextIfChanged(el, '');
     return;
   }
   const acts = snap.actions || {};
@@ -10668,7 +10649,7 @@ function applyRecordingRecoveryHint(snap, currentLid) {
     snap.recovered && steps
       ? `記録の停止を検知 → 自動で復旧中（${attempt}回目: ${steps}）${countNote}`
       : `記録の停止を検知（監視中）${countNote}`;
-  el.hidden = false;
+  setHiddenIfChanged(el, false);
 }
 
 /**
@@ -12484,8 +12465,8 @@ function clearNorthStarGiftThrowsPanel() {
   const panel = document.getElementById('northStarLaneThrows-giftHistory');
   if (!(panel instanceof HTMLElement)) return;
   panel.innerHTML = '';
-  panel.hidden = true;
-  panel.setAttribute('aria-hidden', 'true');
+  setHiddenIfChanged(panel, true);
+  setAttrIfChanged(panel, 'aria-hidden', 'true');
 }
 
 /**
@@ -13211,9 +13192,9 @@ async function refreshGiftRankStrip(liveId) {
   if (!strip) return;
   const lid = String(liveId || '').trim().toLowerCase();
   const hide = () => {
-    strip.hidden = true;
+    setHiddenIfChanged(strip, true);
     strip.innerHTML = '';
-    strip.setAttribute('aria-hidden', 'true');
+    setAttrIfChanged(strip, 'aria-hidden', 'true');
   };
   if (!lid) {
     hide();
@@ -14900,15 +14881,15 @@ async function applyLastBroadcastReviewToEmptyState(reviewGeneration = watchPopu
  */
 function clearLastBroadcastReviewArtifacts() {
   const root = document.documentElement;
-  root.classList.remove('nl-empty-state');
-  root.classList.remove('nl-empty-no-history');
+  setClassFlag(root, 'nl-empty-state', false);
+  setClassFlag(root, 'nl-empty-no-history', false);
   const indicator = $('lastBroadcastIndicator');
-  if (indicator) indicator.hidden = true;
+  if (indicator) setHiddenIfChanged(indicator, true);
   const actionsEl = $('lastBroadcastActions');
-  if (actionsEl) actionsEl.hidden = true;
+  if (actionsEl) setHiddenIfChanged(actionsEl, true);
   const reopenBtn = /** @type {HTMLButtonElement|null} */ ($('lastBroadcastReopenBtn'));
   if (reopenBtn) {
-    reopenBtn.disabled = true;
+    setPropIfChanged(reopenBtn, 'disabled', true);
     if (reopenBtn.dataset.watchUrl !== '') reopenBtn.dataset.watchUrl = '';
   }
   // 0.1.71 (BA): active watch に戻ったら window 高さを 780px に戻す
@@ -19979,6 +19960,7 @@ async function initPopup() {
   wireVoiceNarrowSelect(document, { get: safeStorageLocalGet, set: safeStorageLocalSet }); // P3: 声の絞り込み
   wireVoiceQualitySelect(document, { get: safeStorageLocalGet, set: safeStorageLocalSet }); // 声の音質(既定16kHz)
   wireVoiceChorusToggle(document, { get: safeStorageLocalGet, set: safeStorageLocalSet }); // 合唱(既定 ON)
+  wireVoiceSkipSymbolsToggle(document, { get: safeStorageLocalGet, set: safeStorageLocalSet }); // 記号・絵文字は読まない(既定 ON・2026-12-05 聞き分け)
   const effectSoundToggle = /** @type {HTMLInputElement|null} */ ($('effectSoundToggle'));
   effectSoundToggle?.addEventListener('change', async () => {
     try {

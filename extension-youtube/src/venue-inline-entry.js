@@ -28,12 +28,15 @@ import { installLastStreamUrlRemember } from './pfLastStreamUrl.js';
 import { venueRootVisibilityAction } from '../../src/lib/venueWatchPageVisibility.js';
 import { VIDEO_WATCH_CARD_KEYS, KEY_VIEWER_BEHAVIOR_BOARD } from '../../src/lib/storageKeys.js';
 import { videoCardWrapForKey } from '../../src/lib/youtube/ytVideoWatchCard.js';
+import { ytRelatedVideosFromDom, countYtRelatedLiveVideos } from '../../src/lib/youtube/ytRelatedVideos.js';
+import { hypePointsFromDom, hypeRankFromRootAttr } from '../../src/lib/videoWatch/videoOfficialMetrics.js';
 import { videoBoardFromWatchCard } from '../../src/lib/youtube/ytVenueStandaloneVideo.js';
 import { createVideoBoardArchiveHydrator, readVideoArchiveViaRuntime } from '../../src/lib/videoWatch/videoBoardArchiveHydrate.js';
-import { venueVideoPageFromUrl } from '../../src/lib/videoWatch/vodWatchUrl.js';
+import { venueVideoPageFromUrl, venueVideoSummarySeed, vodWatchPageFromUrl } from '../../src/lib/videoWatch/vodWatchUrl.js';
 import { applyVenueToggleClearance } from '../../src/lib/venueToggleClearance.js';
 import { reattachVenueOverlayHost } from '../../src/lib/venueOverlayHost.js';
 import { createYtVenueCommentFeed } from './ytVenueCommentFeed.js';
+import { createVodVenueCommentFeed } from '../../src/lib/videoWatch/vodVenueCommentFeed.js';
 
 /** Twitch/Kick の視聴ページで動いているか(council/twitch-support-PLAN.md・会場は YouTube と同じくニコ生版の venueBar をそのまま使う) */
 const PAGE_PLATFORM = platformOfHostname(location.hostname);
@@ -67,8 +70,13 @@ function ensureBaseFontSize() {
 }
 
 let mountedVid = '';
+/** v0.1.2375: 録画のコメントの続きを読めるサービス(録画の入口 vod-video-watch-entry.js の vodFeedReaders と同じ並び) */
+const VOD_FEED_PLATFORMS = new Set(['twitch', 'kick', 'twitcasting', 'tiktok']); // v0.1.2375: TikTok の動画も(ttVodCommentFeed.js)
 /** v0.1.2303: YouTube の動画のコメントを全部読む(会場の「コメントを全部読む」・下まで送ったら続き)。ほかのサービスでは使わない */
 const ytCommentFeed = IS_TWITCH_PAGE ? null : createYtVenueCommentFeed({ getVideoId: () => (/^[A-Za-z0-9_-]{11}$/.test(mountedVid) ? mountedVid : '') });
+/** v0.1.2369: Twitch 録画のコメントの続き(下まで送ると録画の入口が次の 1 ページを足す)。
+ *  v0.1.2375: Kick・ツイキャスの録画も同じ形(動画の id は録画の入口が書くのと同じ vodWatchPageFromUrl から)。ほかのサービスでは使わない */
+const twVodFeed = VOD_FEED_PLATFORMS.has(STAT_PLATFORM) ? createVodVenueCommentFeed(document, { getVideoId: () => vodWatchPageFromUrl(location.href)?.videoId || '' }) : null;
 /**
  * 会場の数字の帯の材料(ニコ生版 v0.1.1963・パネルを開かなくても数字が出る)。パネルが受け取るのと同じ形のスナップショットを、
  *   配信のまとめ(yt_stream_summaries)から作る(記録件数はまとめの itemCount)。15秒に1回まで(venueStatCardsSelf.js)。
@@ -82,8 +90,31 @@ async function statCardsSource() {
   const all = (bag && bag.yt_stream_summaries) || {};
   const card = videoCardWrapForKey(VIDEO_WATCH_CARD_KEYS.map((k) => bag?.[k]), vid);
   // 録画・動画のページはまとめが無い(記録していない)ことが多い。動画のカードがあれば、それだけで帯を作る(再生・コメント)
-  const sum = all[vid] || (card?.card?.kind === 'video' ? { contentKind: 'video', isLive: false } : null);
+  // 録画の鍵は、カードがまだ無くても動画(冷開きで会場がライブの 0 人のまま止まらない)。読み直しは会場の既存の見回り
+  let sum = venueVideoSummarySeed(vid, all, card);
   if (!sum) return null;
+  if (/^[A-Za-z0-9_-]{11}$/.test(vid)) {
+    const rootEl = document.documentElement;
+    const kindVid = String(rootEl?.getAttribute('data-nl-yt-kind-video-id') || '');
+    const kindOk = !kindVid || kindVid === vid;
+    if (sum.slotLikeCount == null && kindOk) {
+      const rawLike = String(rootEl?.getAttribute('data-nl-yt-like-count') || '');
+      if (/^\d+$/.test(rawLike)) sum = { ...sum, slotLikeCount: Number(rawLike) };
+    }
+    if (sum.slotHypeCount == null && kindOk) {
+      const rawHype = String(rootEl?.getAttribute('data-nl-yt-hype-points') || '');
+      const domHype = /^\d+$/.test(rawHype) ? Number(rawHype) : (sum.contentKind === 'video' ? hypePointsFromDom(document) : null);
+      if (domHype != null) sum = { ...sum, slotHypeCount: domHype };
+    }
+    if (sum.slotHypeRank == null) {
+      const rank = hypeRankFromRootAttr(rootEl, vid);
+      if (rank != null) sum = { ...sum, slotHypeRank: rank };
+    }
+    if (sum.relatedLiveCount == null) {
+      const relLive = countYtRelatedLiveVideos(ytRelatedVideosFromDom(document));
+      if (relLive > 0) sum = { ...sum, relatedLiveCount: relLive };
+    }
+  }
   return { snapshot: ytSummaryToNicoSnapshot(sum, vid, '', all, card) };
 }
 /**
@@ -199,6 +230,7 @@ function sync() {
     mountVenueBarButton({
       getStatCardsSource: statCardsSource,
       getVideoBoard: videoBoardSource,
+      ...(twVodFeed ? { videoCommentFeed: twVodFeed } : {}),
       statPlatform: STAT_PLATFORM,
       // ニコニコ動画は会場から発言する口が無いので入力欄を出さない(押しても送れない欄を置かない)
       ...(IS_NICO_VIDEO_PAGE ? {} : { postComment: (/** @type {string} */ text) => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: mountedVid, text }) }),
@@ -432,7 +464,9 @@ try {
         keep.push(it);
         continue;
       }
-      const reason = ytImportantVoiceReasonOfKey(it.key);
+      // 2026-12-05 聞き分け: 席のパネルで「先に読む」にした人も大事なもの(混んでいても読む・VoicePlayer.personModeOf)。
+      const favorite = typeof this.personModeOf === 'function' && this.personModeOf(it) === 'first';
+      const reason = ytImportantVoiceReasonOfKey(it.key) || (favorite ? 'favorite' : '');
       const important = reason !== '';
       const queueLength = (Array.isArray(this.queue) ? this.queue.length : 0) + keep.length;
       // 計器(0.1.90): 読み上げに来たコメントの数・混んでいた回数・大事な理由ごとの数(絞り込みが効いているかを見る)

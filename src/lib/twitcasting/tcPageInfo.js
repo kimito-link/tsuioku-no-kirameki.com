@@ -11,6 +11,16 @@
 
 import { safeTcImageUrl } from './tcParse.js';
 
+/**
+ * 録画ページがメンバーシップ限定の鍵で閉じているか(入会していない人には動画もコメントも出ない)。
+ *   形は 2026-12-04 の PC 実測(本物・ログインなし): main の .tw-player-page-lock-membership-gate(中に「メンバーシップ限定」)。
+ *   このときページ自身のコメント一覧(userajax.php?c=list)は {"comments":[]} を返す。見られる録画には無い。
+ * @param {ParentNode | null | undefined} doc
+ */
+export function tcMovieMembersOnly(doc) {
+  return !!doc?.querySelector?.('.tw-player-page-lock-membership-gate');
+}
+
 /** 「3,485」→ 3485(数でなければ null) @param {unknown} s */
 export function tcIntOf(s) {
   const t = String(s ?? '').replace(/[,，\s]/g, '');
@@ -25,6 +35,51 @@ export function tcFractionOf(s) {
   const current = tcIntOf(m[1]);
   const total = tcIntOf(m[2]);
   return current == null || total == null ? null : { current, total };
+}
+
+/**
+ * ツイキャスの配信・録画ページに表示されている MP（ムービーポイント）を DOM から読む。
+ * 読めないときは null（推定しない）。
+ * @param {ParentNode | null | undefined} doc
+ * @returns {number | null}
+ */
+export function tcMpFromDoc(doc) {
+  if (!doc || typeof doc.querySelector !== 'function') return null;
+  const directSels = [
+    '[data-mp]',
+    '.tw-movie-mp',
+    '.tw-player-mp',
+    '[class*="movie-point" i]',
+    '[class*="mp-count" i]',
+    '[class*="mp-value" i]',
+  ];
+  for (const sel of directSels) {
+    try {
+      const el = doc.querySelector(sel);
+      if (!el) continue;
+      const attr = tcIntOf(el.getAttribute?.('data-mp'));
+      if (attr != null) return attr;
+      const m = /(?:^|\bMP\s*)([\d,]{1,12})\b/i.exec(String(el.textContent || '').replace(/\s+/g, ' ').trim());
+      if (m) {
+        const n = tcIntOf(m[1]);
+        if (n != null) return n;
+      }
+    } catch { /* 次の候補 */ }
+  }
+  try {
+    const scope = doc.querySelector('.tw-player-meta, .tw-movie-info, .tw-player-footer, main') || doc;
+    const nodes = scope.querySelectorAll('a, button, span, div');
+    for (let i = 0; i < Math.min(nodes.length, 250); i += 1) {
+      const t = String(nodes[i]?.textContent || '').replace(/\s+/g, ' ').trim();
+      if (t.length > 24) continue;
+      const m = /^MP\s*[:：]?\s*([\d,]{1,12})$/i.exec(t);
+      if (m) {
+        const n = tcIntOf(m[1]);
+        if (n != null) return n;
+      }
+    }
+  } catch { /* 読めなければ null */ }
+  return null;
 }
 
 /**
@@ -46,11 +101,13 @@ export function readTcPageInfo(doc, user) {
   const timer = q('#updatetimer');
   const frac = tcFractionOf(q('#viewer-counter .tw-fraction')?.textContent);
   const comments = tcIntOf(q('#comment-count a > span')?.textContent);
+  const mp = tcMpFromDoc(doc);
   const started = Number(timer?.getAttribute('data-started-at'));
   /** @type {Record<string, number>} */
   const stats = {};
   if (frac) stats.totalViews = frac.total;
   if (comments != null) stats.commentTotal = comments;
+  if (mp != null) stats.moviePoint = mp;
   // 配信者の名前は comment-list-app の印が確か(同じページの題に「(@id) さんのライブ」が付く)
   const sameUser = String(app?.getAttribute('data-broadcaster-screen-name') || app?.getAttribute('data-broadcaster-id') || '').toLowerCase();
   const own = !sameUser || sameUser === String(user || '').toLowerCase();

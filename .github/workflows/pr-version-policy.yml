@@ -1,0 +1,33 @@
+name: PR version policy
+
+# 版番号は「master にマージした直後」に release-on-master.yml が付ける。
+# PR では版を上げず、.pending-changelog/ にユーザー向けのメモだけを置く（決まりは .pending-changelog/README.md）。
+# 判定の本体: scripts/check-pr-version-policy.mjs → src/lib/pendingChangelog.js judgePrVersionPolicy
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  version-policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+
+      - name: 版を上げていないか・メモがあるか・向き先は master か
+        env:
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: node scripts/check-pr-version-policy.mjs

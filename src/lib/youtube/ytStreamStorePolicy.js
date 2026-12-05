@@ -41,6 +41,10 @@ export function buildYtCommentPrimaryKey(videoId, commentId) {
  *   concurrentViewers?: number | null,
  *   slotViewCount?: number | null,
  *   slotCommentCount?: number | null,
+ *   slotHypeCount?: number | null,
+ *   slotHypeRank?: number | null,
+ *   relatedLiveCount?: number | null,
+ *   slotLikeCount?: number | null,
  *   viewersRead?: boolean,
  *   sourceUrl?: string,
  *   chatFilterLabel?: string,
@@ -210,6 +214,32 @@ export function mergeYtStreamSummary(existing, patch, nowMs = Date.now()) {
     if (patch?.isLive !== true && patchKind !== 'live') contentKind = officialVideo || patch?.isLiveContent === true ? (patch?.isLiveContent === true ? 'live_replay' : 'video') : 'video';
   }
 
+  const slotHypeCount =
+    typeof patch?.slotHypeCount === 'number' && Number.isFinite(patch.slotHypeCount) && patch.slotHypeCount >= 0
+      ? Math.floor(patch.slotHypeCount)
+      : typeof prev.slotHypeCount === 'number' && Number.isFinite(prev.slotHypeCount) && prev.slotHypeCount >= 0
+        ? Math.floor(prev.slotHypeCount)
+        : undefined;
+  // v0.1.2375: 公式のハイプ ランク(1 以上)。読めなかった回は前の値のまま(ハイプ ポイントと同じ扱い)
+  const slotHypeRank =
+    typeof patch?.slotHypeRank === 'number' && Number.isFinite(patch.slotHypeRank) && patch.slotHypeRank >= 1
+      ? Math.floor(patch.slotHypeRank)
+      : typeof prev.slotHypeRank === 'number' && Number.isFinite(prev.slotHypeRank) && prev.slotHypeRank >= 1
+        ? Math.floor(prev.slotHypeRank)
+        : undefined;
+  const relatedLiveCount =
+    typeof patch?.relatedLiveCount === 'number' && Number.isFinite(patch.relatedLiveCount) && patch.relatedLiveCount >= 0
+      ? (Math.floor(patch.relatedLiveCount) > 0 ? Math.floor(patch.relatedLiveCount) : undefined)
+      : typeof prev.relatedLiveCount === 'number' && Number.isFinite(prev.relatedLiveCount) && prev.relatedLiveCount > 0
+        ? Math.floor(prev.relatedLiveCount)
+        : undefined;
+  const slotLikeCount =
+    typeof patch?.slotLikeCount === 'number' && Number.isFinite(patch.slotLikeCount) && patch.slotLikeCount >= 0
+      ? Math.floor(patch.slotLikeCount)
+      : typeof prev.slotLikeCount === 'number' && Number.isFinite(prev.slotLikeCount) && prev.slotLikeCount >= 0
+        ? Math.floor(prev.slotLikeCount)
+        : null;
+
   return {
     videoId,
     title,
@@ -224,6 +254,10 @@ export function mergeYtStreamSummary(existing, patch, nowMs = Date.now()) {
     peakConcurrentViewers,
     ...(slotViewCount != null ? { slotViewCount } : {}),
     ...(slotCommentCount != null ? { slotCommentCount } : {}),
+    ...(slotHypeCount != null ? { slotHypeCount } : {}),
+    ...(slotHypeRank != null ? { slotHypeRank } : {}),
+    ...(relatedLiveCount != null ? { relatedLiveCount } : {}),
+    ...(slotLikeCount != null ? { slotLikeCount } : {}),
     ...(platformStats ? { platformStats } : {}),
     chatFilterLabel,
     itemCount,

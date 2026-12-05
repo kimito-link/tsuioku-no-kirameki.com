@@ -3,6 +3,10 @@
 Cursor / Claude Code / その他エージェントが共通で参照する前提ファイル。
 **過去の詳細セッション履歴は [docs/agents-session-history-archive.md](docs/agents-session-history-archive.md) に分離。** ここは現役の設計判断・運用ルールのみ残す。
 
+### ★指示の当てはめる範囲(全 AI 共通・2026-12-04 りんく)
+
+- **指示は、断りがない限り全プラットフォーム（YouTube・ニコニコ・Twitch・ツイキャス・Kick・TikTok など対応している全部）のライブと動画（録画）すべてに当てはめる。確認の ○× 表は全プラットフォーム分を出す。**
+
 ### ★課金の方針(全 AI 共通・作業の前に必ず守る)
 
 - **有料は「マーケ分析レポート(マーケ HTML)」だけ**(レポート全体に関所1つ・メディアキット章も含む・全サービス共通)。
@@ -538,6 +542,24 @@ per-live 単調化済み)の1本だけ**。取り出しは `src/lib/displayRecor
   (venueLiveRoster.js)の実装を読んで確認し仕様に追記した。
 - **設計時レビューと実装後検証はセット**: 仕様書の3視点批判(実装者/テスター/利用者)だけで
   満足せず、実装後は必ずreality-checkerに検証を委任する。どちらか一方では品質を担保できない。
+
+### 12.11 作業用コピーは `C:\tmp` に clone せず `_worktrees` の worktree にする(2026-12-02・会社PC容量事故)
+
+> 背景: 2026-12-02〜03 の1日で `C:\tmp` にこのリポの clone が約40件(1件0.35〜2GB)作られ、
+> C ドライブの空きが 29GB→7GB に減った。正本は `../web-ios-android/CLAUDE.md`(作業用コピーの置き場の決まり)。
+
+- **禁止**: `C:\tmp` などへの `git clone`(1件ごとに .git 全体と `npm install` が増える)。
+- **置き場**: `github\_worktrees\tsuioku-no-kirameki.com\<作業名>`(本体チェックアウトの隣)。
+- **作り方**(.git を共有するので clone より軽い):
+  ```bash
+  git worktree add ../_worktrees/tsuioku-no-kirameki.com/<作業名> -b <ブランチ名> origin/master
+  ```
+- **node_modules は使い回す**(worktree ごとに `npm install` しない)。本体の `node_modules` へのジャンクション/シンボリックリンクを張る:
+  - Windows(管理者権限不要): `cmd /c mklink /J <worktree>\node_modules <本体>\node_modules`
+  - Unix: `ln -s <本体>/node_modules <worktree>/node_modules`
+  - 依存(package.json / lockfile)を変える作業だけは、本体側で `npm install` してから worktree に反映する。
+- **後片付け**: 終わったら `git worktree remove <path>`(ジャンクションは先に外す。`node_modules` の中身を消さないよう `rmdir` を使う)。push 済みで3時間さわっていないコピーは、空き30GB未満で自動掃除される(web-ios-android #289/#290)。書きかけ・未 push は残る。
+- `docs/extension-local-update.md` の `C:/tmp/kirameki-local` は**配布先**(拡張の読み込み元)であって作業用コピーではない。ここは対象外。
 
 ---
 

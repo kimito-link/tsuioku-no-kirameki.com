@@ -11,6 +11,10 @@
  *   ・ログインが要る録画は、ログインしていないと空(「視聴にはログインが必要です」)。空なら何もしない。
  *   ・新しい Observer は足さない。通信はこの1本の順番待ちだけで、ページを離れる・同じ録画を二度は読まない。
  *   DOM は触らない。fetch・待つ関数は差し替えられる(テスト用)。
+ * v0.1.2375(りんく「スクロールするほど人数もコメント数も増え続けて」・Twitch 録画と同じ形に):
+ *   開いたときに全部(最大45回)たどるのをやめ、最初の数ページ(initialPages・入口は 2)だけ読む。
+ *   続きは会場・横の欄を下まで送ったときの more() で、覚えておいた位置(from)から 1 回分(TC_VOD_MORE_PAGES)ずつ足す。
+ *   上限(45ページ・約1,000件)とログインが要る録画(空)の扱いは今までどおり。新しいタイマー・Observer は無い。
  */
 import { isTcUser, parseTcCommentList } from './tcParse.js';
 
@@ -21,6 +25,10 @@ export const TC_VOD_WALK_MAX_PAGES = 45;
 export const TC_VOD_WALK_GAP_MS = 350;
 /** 読み損ねたあと、次に試すまでの間(ミリ秒) */
 export const TC_VOD_WALK_RETRY_MS = 60_000;
+/** v0.1.2375: 開いたときに読むページ数(入口の値。0 以下・未指定なら今までどおり上限まで) */
+export const TC_VOD_INITIAL_PAGES = 2;
+/** v0.1.2375: 下まで送ったとき 1 回に足すページ数(24件×2) */
+export const TC_VOD_MORE_PAGES = 2;
 
 /**
  * ページ自身と同じコメント一覧の URL。
@@ -53,7 +61,7 @@ export function readTcVodListPage(json) {
 
 /**
  * @typedef {{ fetchJson?: (url: string) => Promise<unknown>, sleep?: (ms: number) => Promise<void>, now?: () => number,
- *   gapMs?: number, maxPages?: number, onProgress?: () => void }} TcVodWalkDeps
+ *   gapMs?: number, maxPages?: number, initialPages?: number, morePages?: number, onProgress?: () => void, onState?: () => void }} TcVodWalkDeps
  */
 
 /** @param {string} url */
@@ -74,31 +82,43 @@ export function createTcVodCommentWalk(deps = {}) {
   const now = deps.now || (() => Date.now());
   const gapMs = deps.gapMs ?? TC_VOD_WALK_GAP_MS;
   const maxPages = deps.maxPages ?? TC_VOD_WALK_MAX_PAGES;
-  /** @type {Map<string, { rows: Map<string, Record<string, any>>, state: 'idle'|'running'|'done'|'failed', retryAt: number, pages: number }>} */
+  const initialPages = Number(deps.initialPages) > 0 ? Math.floor(Number(deps.initialPages)) : maxPages;
+  const morePages = Number(deps.morePages) > 0 ? Math.floor(Number(deps.morePages)) : TC_VOD_MORE_PAGES;
+  /** @type {Map<string, { rows: Map<string, Record<string, any>>, state: 'idle'|'running'|'done'|'failed', retryAt: number, pages: number, from: number, exhausted: boolean, moreError: boolean }>} */
   const byMovie = new Map();
 
   /** @param {string} key */
   const slot = (key) => {
     let s = byMovie.get(key);
     if (!s) {
-      s = { rows: new Map(), state: 'idle', retryAt: 0, pages: 0 };
+      s = { rows: new Map(), state: 'idle', retryAt: 0, pages: 0, from: 0, exhausted: false, moreError: false };
       byMovie.set(key, s);
     }
     return s;
   };
 
-  /** @param {string} user @param {string} movieId */
-  const run = async (user, movieId) => {
+  /** @param {() => void} [cb] */
+  const notify = (cb) => { try { cb?.(); } catch { /* 知らせの失敗で読み取りは止めない */ } };
+
+  /**
+   * 覚えておいた位置(from)から、最大 budget ページ読む。v0.1.2375: 開いたとき・下まで送ったときの両方で使う。
+   * @param {string} user @param {string} movieId @param {number} budget @param {boolean} isMore
+   * @returns {Promise<number>} 新しく足せた件数
+   */
+  const run = async (user, movieId, budget, isMore) => {
     const s = slot(`${user}/${movieId}`);
     s.state = 'running';
-    let from = 0;
+    s.moreError = false;
+    notify(deps.onState);
+    let added = 0;
     try {
-      for (let page = 0; page < maxPages; page += 1) {
-        const url = tcVodListUrl(user, movieId, from, now());
-        if (!url) break;
+      for (let page = 0; page < budget; page += 1) {
+        if (s.pages >= maxPages) { s.exhausted = true; break; }
+        const url = tcVodListUrl(user, movieId, s.from, now());
+        if (!url) { s.exhausted = true; break; }
         const { raw, rows } = readTcVodListPage(await fetchJson(url));
         s.pages += 1;
-        if (!raw) break; // ここから先は空(ページにも出ていない)
+        if (!raw) { s.exhausted = true; break; } // ここから先は空(ページにも出ていない)
         let fresh = 0;
         for (const r of rows) {
           const id = String(r.id);
@@ -107,16 +127,23 @@ export function createTcVodCommentWalk(deps = {}) {
             fresh += 1;
           }
         }
+        added += fresh;
         if (fresh && deps.onProgress) deps.onProgress();
-        from += raw;
-        if (raw < TC_VOD_WALK_PAGE) break; // 最後のページ
-        await sleep(gapMs);
+        s.from += raw;
+        if (raw < TC_VOD_WALK_PAGE) { s.exhausted = true; break; } // 最後のページ
+        if (s.pages >= maxPages) { s.exhausted = true; break; }
+        if (page + 1 < budget) await sleep(gapMs);
       }
       s.state = 'done';
     } catch {
-      s.state = 'failed';
-      s.retryAt = now() + TC_VOD_WALK_RETRY_MS;
+      if (isMore) { s.state = 'done'; s.moreError = true; } // 続きの失敗は、次に下まで送ったとき同じ位置から読み直す
+      else {
+        s.state = 'failed';
+        s.retryAt = now() + TC_VOD_WALK_RETRY_MS;
+      }
     }
+    notify(deps.onState);
+    return added;
   };
 
   return {
@@ -131,7 +158,36 @@ export function createTcVodCommentWalk(deps = {}) {
       const s = slot(`${u}/${movieId}`);
       if (s.state === 'running' || s.state === 'done') return null;
       if (s.state === 'failed' && now() < s.retryAt) return null;
-      return run(u, String(movieId));
+      return run(u, String(movieId), initialPages, false).then(() => {});
+    },
+    /**
+     * v0.1.2375: 会場・横の欄を下まで送ったとき、覚えておいた位置から次の 1 回分(morePages)を足す。
+     *   読んでいる最中・最初の読み取りがまだ・全部読んだ・上限のときは何もしない。
+     * @param {string} user @param {string} movieId
+     * @returns {Promise<boolean>} 新しい行が足されたか
+     */
+    async more(user, movieId) {
+      const u = String(user || '').toLowerCase();
+      if (!isTcUser(u) || !/^\d{1,20}$/.test(String(movieId || ''))) return false;
+      const s = byMovie.get(`${u}/${movieId}`);
+      if (!s || s.state !== 'done' || s.exhausted) return false;
+      return (await run(u, String(movieId), morePages, true)) > 0;
+    },
+    /**
+     * v0.1.2375: 会場・横の欄の「続きを読む」に渡す状態(Twitch 録画と同じ形)。
+     * @param {string} user @param {string} movieId
+     */
+    feedState(user, movieId) {
+      const s = byMovie.get(`${String(user || '').toLowerCase()}/${movieId}`);
+      if (!s) return { loaded: 0, loading: false, hasMore: true };
+      return {
+        loaded: s.rows.size,
+        loading: s.state === 'running',
+        hasMore: !s.exhausted,
+        done: s.exhausted,
+        full: s.pages >= maxPages,
+        ...(s.moreError || s.state === 'failed' ? { error: 'failed' } : {}),
+      };
     },
     /**
      * これまでに読めたコメント(新しいものが先頭)。

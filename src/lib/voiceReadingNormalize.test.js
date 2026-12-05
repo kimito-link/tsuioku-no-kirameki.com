@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeVoiceReadingBody } from './voiceReadingNormalize.js';
+import { isVoiceSymbolSkipEnabled, normalizeVoiceReadingBody, setVoiceSymbolSkip } from './voiceReadingNormalize.js';
 
 describe('normalizeVoiceReadingBody', () => {
   it('笑いの w を「わら」にする(半角・全角・文末の1文字)', () => {
@@ -25,7 +25,9 @@ describe('normalizeVoiceReadingBody', () => {
   it('同じ文字の連打を4文字に縮める', () => {
     expect(normalizeVoiceReadingBody('ああああああああ')).toBe('ああああ');
     expect(normalizeVoiceReadingBody('すごーーーーーーい！！！！！！')).toBe('すごーーーーい！！！！');
-    expect(normalizeVoiceReadingBody('すごい😂😂😂😂😂😂')).toBe('すごい😂😂😂😂');
+    // 2026-12-05: 記号・絵文字を読まない設定(既定)では絵文字ごと消える。OFF なら今までどおり連打を縮める。
+    expect(normalizeVoiceReadingBody('すごい😂😂😂😂😂😂', { skipSymbols: false })).toBe('すごい😂😂😂😂');
+    expect(normalizeVoiceReadingBody('すごい😂😂😂😂😂😂')).toBe('すごい');
     expect(normalizeVoiceReadingBody('ああああ')).toBe('ああああ');
   });
   it('URL の読み方を変えられる(スマホは「リンク」)', () => {
@@ -37,7 +39,8 @@ describe('normalizeVoiceReadingBody', () => {
   });
   it('絵文字・記号・顔文字だけなら読まない(VOICEVOX は無音を返すだけ)', () => {
     for (const t of ['😂😂', '👏', '！？', '…', '♪♪', '(^^)', '✨✨']) expect(normalizeVoiceReadingBody(t)).toBe('');
-    expect(normalizeVoiceReadingBody('✨おめでとう✨')).toBe('✨おめでとう✨');
+    expect(normalizeVoiceReadingBody('✨おめでとう✨', { skipSymbols: false })).toBe('✨おめでとう✨');
+    expect(normalizeVoiceReadingBody('✨おめでとう✨')).toBe('おめでとう'); // 2026-12-05: 既定は絵文字を読まない
     expect(normalizeVoiceReadingBody('ﾜﾛﾀ')).toBe('ﾜﾛﾀ');
     expect(normalizeVoiceReadingBody('100')).toBe('100');
   });
@@ -67,3 +70,45 @@ describe('YouTube のスタンプの名前は読まない(2026-11-13)', () => {
   });
 });
 
+
+describe('記号・絵文字の読み方(2026-12-05 聞き分け)', () => {
+  const m = { isVoiceSymbolSkipEnabled, setVoiceSymbolSkip };
+  const n = (/** @type {string} */ t, /** @type {any} */ o) => normalizeVoiceReadingBody(t, o);
+
+  it('矢印・※・図形は読まない(区切りにする)', () => {
+    expect(n('◎今日は1️⃣番→2⃣番※注意□', { skipSymbols: true })).toBe('今日は1番 2番 注意');
+    expect(n('A→B', { skipSymbols: true })).toBe('A B');
+    expect(n('★☆5つ', { skipSymbols: true })).toBe('5つ');
+    expect(n('♪♪', { skipSymbols: true })).toBe('');
+  });
+
+  it('数字の絵文字・丸数字は数字として、並んだら1つずつ読む', () => {
+    expect(n('①②③', { skipSymbols: true })).toBe('1、2、3');
+    expect(n('1️⃣2️⃣3️⃣', { skipSymbols: true })).toBe('1、2、3');
+    expect(n('🔟位', { skipSymbols: true })).toBe('10位');
+    expect(n('㊗100万人', { skipSymbols: true })).toBe('祝100万人');
+  });
+
+  it('絵文字(肌色・国旗・つなぎ文字つき)は読まない。‼ ⁉ は調子として残す', () => {
+    expect(n('今日も配信ありがとう😂👍🏻', { skipSymbols: true })).toBe('今日も配信ありがとう');
+    expect(n('🇯🇵がんばれ', { skipSymbols: true })).toBe('がんばれ');
+    expect(n('家族👨‍👩‍👧でみてる', { skipSymbols: true })).toBe('家族 でみてる');
+    expect(n('‼すごい⁉', { skipSymbols: true })).toBe('!!すごい!?');
+  });
+
+  it('意味のある記号・文字は変えない', () => {
+    expect(n('3×3=9', { skipSymbols: true })).toBe('3×3=9');
+    expect(n('〇〇さん〜', { skipSymbols: true })).toBe('〇〇さん〜');
+    expect(n('50%オフ!?', { skipSymbols: true })).toBe('50%オフ!?');
+  });
+
+  it('設定を OFF にしたら今までどおり(エンジン任せ)・既定は ON', () => {
+    expect(n('A→B※', { skipSymbols: false })).toBe('A→B※');
+    expect(m.isVoiceSymbolSkipEnabled(undefined)).toBe(true);
+    expect(m.isVoiceSymbolSkipEnabled(false)).toBe(false);
+    m.setVoiceSymbolSkip(false);
+    expect(n('A→B')).toBe('A→B');
+    m.setVoiceSymbolSkip(undefined);
+    expect(n('A→B')).toBe('A B');
+  });
+});

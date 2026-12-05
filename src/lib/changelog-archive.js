@@ -24,6 +24,109 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2347',
+    date: '2026-12-03',
+    summary: '内部テストを強化しました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '境界値や空の値、不正な入力、大きな値を使った自動テストを追加しました。',
+    ]),
+  }),
+  Object.freeze({
+    version: '0.1.2346',
+    date: '2026-12-03',
+    summary: '最新版への更新内容をそろえました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '安全な更新の仕組みを含む最新版に、版番号と更新内容をそろえました。',
+    ]),
+  }),
+  Object.freeze({
+    version: '0.1.2345',
+    date: '2026-12-03',
+    summary: 'マーケ分析レポートに、全体の何%とギフトの割合を戻す',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      'マーケ分析レポートの先頭のまとめに、コメントした人が全体の何%かを戻しました。ニコ生では来場者数のうちの割合、来場が取れないサービスでは視聴者数の山（または再生数）のうちの割合です。分母が分からないときは「—」と出し、計算できない数字は出しません。',
+      'ギフトやスパチャなどの応援は、コメントした人のうち何%が贈ったかを、同じまとめのカードと文に小さく出します。',
+      '途中からしか記録できていない配信では、視聴維持率を番組の始まりではなく記録できた区間で見ます。記録が短いときは「—（記録が短いため判定できません）」とし、全部見たように見える100%と、ごく短い平均が同時に出ないようにしました。ライブでも動画でも、対応しているどのサービスでも同じです。',
+    ]),
+  }),
+  Object.freeze({
+    version: '0.1.2344',
+    date: '2026-12-03',
+    summary: '内部テストを強化しました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '境界値や空の値、不正な入力、大きな値を使った自動テストを追加しました。',
+    ]),
+  }),
+  Object.freeze({
+    version: '0.1.2343',
+    date: '2026-12-03',
+    summary: 'URL判定や統計表示など6件の不具合を修正しました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '公式ホスト判定の厳密化や、統計時刻の未取得表示（「—」）、異常値入力時の計算保護など6件の不具合を修正しました。',
+    ]),
+  }),
+  Object.freeze({
+    version: '0.1.2342',
+    date: '2026-12-03',
+    summary: 'ギフトやスパチャの自動文には感情の色を付けないように調整',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      'ライブ会場の吹き出しで、ニコ生のアイテム名付きギフト自動文や YouTube のスーパーチャット・メンバー加入、Twitch の Bits 自動文に感情の色が付かないよう判定を広げました。',
+      '通常コメントの色分けと PICK UP のオレンジバッジはそのままです。新しい許可・通信・監視は使いません。',
+    ]),
+  }),
+  Object.freeze({
+    version: '0.1.2341',
+    date: '2026-12-03',
+    summary: '内部テストを強化しました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '境界値や空の値、不正な入力、大きな値を使った自動テストを追加しました。',
+    ]),
+  }),
+  Object.freeze({
+    version: '0.1.2340',
+    date: '2026-12-03',
+    summary: '内部テストを強化しました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '境界値や空の値、不正な入力、大きな値を使った自動テストを追加しました。',
+    ]),
+  }),
+  Object.freeze({
+    version: '0.1.2339',
+    date: '2026-12-03',
+    summary: '内部テストを強化しました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '境界値や空の値、不正な入力、大きな値を使った自動テストを追加しました。',
+    ]),
+  }),
+  Object.freeze({
+    version: '0.1.2338',
+    date: '2026-12-03',
+    summary: 'ミックスや再生リストの曲送りでも「記録」が一瞬 0 にならないように',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      'YouTube のミックスや再生リストで次の動画へ移るとき、スナップショット未着やコメント読み込み待ちのあいだに「記録」が一瞬 0 と点滅することがありました。全サービス共通の判定で、読み込み完了までは「読み込み中」または前の値を維持するようにしました。',
+      '本当に 0 件の動画は、読み込みが終わって数秒たつと 0 と表示されます。新しい許可・通信・監視（MutationObserver）は追加していません。',
+    ]),
+  }),
+  Object.freeze({
+    version: '0.1.2337',
+    date: '2026-12-03',
+    summary: '内部テストを強化しました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '境界値や空の値、不正な入力、大きな値を使った自動テストを追加しました。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2336',
     date: '2026-12-02',
     summary: 'ライブ会場の吹き出しとPICK UPも気持ちの色で分かりやすく',
