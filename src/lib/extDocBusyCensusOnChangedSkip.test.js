@@ -25,8 +25,8 @@ describe('計器の onChanged を数えない文書', () => {
   afterEach(() => { vi.useRealTimers(); });
 
   it('offscreen・横の欄の外枠・案内・マーケ保存では聞かない', () => {
-    expect([...EXT_CENSUS_ONCHANGED_SKIP_SURFACES].sort()).toEqual(['marketing-export', 'offscreen', 'sidepanel', 'voice-native-guide']);
-    for (const p of ['/offscreen.html', '/sidepanel.html', '/voice-native-guide.html', '/marketing-export.html']) {
+    expect([...EXT_CENSUS_ONCHANGED_SKIP_SURFACES].sort()).toEqual(['marketing-export', 'offscreen', 'sidepanel', 'voice-native-guide', 'welcome']);
+    for (const p of ['/offscreen.html', '/sidepanel.html', '/voice-native-guide.html', '/marketing-export.html', '/welcome.html']) {
       const e = env(p);
       const h = startExtDocBusyCensus(e);
       expect(e.listeners.length).toBe(0);
@@ -53,7 +53,7 @@ describe('計器の onChanged を数えない文書', () => {
   });
 
   it('dist: 外した文書の bundle には計器以外の onChanged が無い(使い始めたら外す一覧を直す)', () => {
-    for (const f of ['offscreen', 'sidepanel', 'voice-native-guide', 'marketing-export']) {
+    for (const f of ['offscreen', 'sidepanel', 'voice-native-guide', 'marketing-export', 'welcome']) {
       const src = fs.readFileSync(path.resolve(`extension/dist/${f}.js`), 'utf8');
       expect((src.match(/onChanged/g) || []).length, f).toBe(1);
       expect(src).toContain('shouldCensusCountOnChanged');

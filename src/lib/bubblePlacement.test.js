@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { chooseBubblePlacement, resolveVisibleAnchor, coveredBubbleIndexes } from './bubblePlacement.js';
+import { chooseBubblePlacement, resolveVisibleAnchor, coveredBubbleIndexes, seatObstacles, SEAT_OBSTACLE_WEIGHTS } from './bubblePlacement.js';
 
 /** @param {{left:number,top:number}} p @param {{w:number,h:number}} s */
 const boxOf = (p, s) => ({ left: p.left, top: p.top, right: p.left + s.w, bottom: p.top + s.h });
@@ -96,5 +96,34 @@ describe('coveredBubbleIndexes', () => {
       null
     ];
     expect(coveredBubbleIndexes(me, others)).toEqual([0]);
+  });
+});
+
+describe('seatObstacles(ほかの人の名前・顔を避ける)', () => {
+  it('名前は顔より重く避ける・壊れた矩形は捨てる', () => {
+    const out = seatObstacles([
+      { face: { left: 0, top: 0, width: 52, height: 52 }, name: { left: 0, top: 54, right: 60, bottom: 70 } },
+      { face: null, name: { left: 'x' } },
+      null
+    ]);
+    expect(out).toHaveLength(2);
+    expect(out.find((o) => o.top === 54)?.weight).toBe(SEAT_OBSTACLE_WEIGHTS.name);
+    expect(SEAT_OBSTACLE_WEIGHTS.name).toBeGreaterThan(SEAT_OBSTACLE_WEIGHTS.face);
+    expect(seatObstacles(/** @type {any} */ (undefined))).toEqual([]);
+  });
+
+  it('2段目の人の吹き出しは、1段目の人の名前に被せない(スマホ会場の報告)', () => {
+    // 1段目: 顔 (100..152, 100..152)・名前 (96..156, 154..170)。2段目の人の席(顔+名前)はそのすぐ下。
+    const above = { face: { left: 100, top: 100, right: 152, bottom: 152 }, name: { left: 96, top: 154, right: 156, bottom: 170 } };
+    const pl = chooseBubblePlacement({
+      anchor: { left: 96, top: 184, right: 156, bottom: 254 }, // 段の間が詰まっていても
+      size: { w: 120, h: 34 },
+      bounds: { left: 0, top: 0, right: 400, bottom: 800 },
+      obstacles: seatObstacles([above]),
+      gap: 8
+    });
+    const box = { left: pl.left, top: pl.top, right: pl.left + 120, bottom: pl.top + 34 };
+    const hit = Math.max(0, Math.min(box.right, 156) - Math.max(box.left, 96)) * Math.max(0, Math.min(box.bottom, 170) - Math.max(box.top, 154));
+    expect(hit).toBe(0);
   });
 });

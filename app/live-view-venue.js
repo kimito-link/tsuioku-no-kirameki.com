@@ -10,9 +10,10 @@
  */
 import { buildPhoneVenueSeats, diffPhoneVenueEvents, phoneVenueFallbackFace } from '../src/lib/phoneVenueModel.js';
 import { tierFromPoints } from '../src/lib/giftThrowProjectile.js';
-import { chooseBubblePlacement, coveredBubbleIndexes } from '../src/lib/bubblePlacement.js';
+import { chooseBubblePlacement, coveredBubbleIndexes, seatObstacles } from '../src/lib/bubblePlacement.js';
 import { applyEmotionTone } from '../src/lib/commentEmotionHeatmap.js';
 import { ATMOSPHERE_HOST_ATTR, ensureAtmosphereCompactStyle, paintAtmosphereHost } from '../src/lib/atmosphereBalanceRender.js';
+import { addToPhoneDock, PHONE_DOCK_ORDER } from './live-view-dock.js';
 
 const DEFAULT_FACE = '/app/images/yukkuri-charactore-english/link/link-yukkuri-half-eyes-mouth-closed.thumb128.png';
 const BUBBLE_MS = 4500;
@@ -24,8 +25,7 @@ const VOICE_WAIT_MAX_MS = 15_000;
 const GIFT_MS = { small: 2500, medium: 3500, large: 5000, mega: 7000 };
 
 const STYLE = `
-#lvWebVenueBtn{position:fixed;right:12px;bottom:calc(124px + env(safe-area-inset-bottom,0px));z-index:99995;
-  width:44px;height:44px;border-radius:22px;border:1px solid rgba(0,0,0,.15);background:#fff;
+#lvWebVenueBtn{width:44px;height:44px;border-radius:22px;border:1px solid rgba(0,0,0,.15);background:#fff;
   font:20px/1 system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 @media (prefers-color-scheme: dark){#lvWebVenueBtn{background:#2a2a30;border-color:#444}}
 #lvWebVenue{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;
@@ -44,14 +44,14 @@ const STYLE = `
 #lvWebVenue .v-stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;padding:8px}
 #lvWebVenue .v-empty{opacity:.6;text-align:center}
 #lvWebVenue .v-gift{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%) scale(.6);opacity:0;
-  max-width:90%;text-align:center;padding:14px 20px;border-radius:18px;background:rgba(232,97,140,.92);
+  width:max-content;max-width:90%;box-sizing:border-box;text-align:center;padding:14px 20px;border-radius:18px;background:rgba(232,97,140,.92);
   box-shadow:0 0 40px rgba(255,180,210,.6);transition:transform .35s cubic-bezier(.2,1.4,.4,1),opacity .35s;pointer-events:none}
 #lvWebVenue .v-gift.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
 #lvWebVenue .v-gift .g-item{font-size:22px;font-weight:800}
 #lvWebVenue .v-gift[data-tier="large"] .g-item{font-size:28px}
 #lvWebVenue .v-gift[data-tier="mega"]{background:linear-gradient(135deg,#f6c343,#e8618c);}
 #lvWebVenue .v-gift[data-tier="mega"] .g-item{font-size:34px}
-#lvWebVenue .v-seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:14px 8px;
+#lvWebVenue .v-seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:46px 8px;
   padding:52px 10px calc(14px + env(safe-area-inset-bottom,0px));max-height:62vh;overflow:visible}
 #lvWebVenue .v-seat{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0}
 #lvWebVenue .v-seat img{width:52px;height:52px;border-radius:50%;object-fit:cover;background:#2a2238;border:2px solid rgba(255,255,255,.25)}
@@ -222,12 +222,19 @@ export function createPhoneVenue() {
    */
   function placeBubble(b, others) {
     const seat = /** @type {HTMLElement} */ (b.parentElement);
-    const face = seat.querySelector('img') || seat;
+    // 2026-12-05: 席(顔+名前)ごとを基準にする=下に出すときは自分の名前の下へ(顔の直下だと自分と隣の名前を隠していた)。
     const s = seat.getBoundingClientRect();
     const obstacles = others.map((x) => {
       const r = x.getBoundingClientRect();
       return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, weight: 5 };
     });
+    // 2026-12-05: ほかの人の名前・顔も避ける(2段目の吹き出しが1段目の名前を隠していた)。
+    const seatRects = [];
+    for (const el of seatByKey.values()) {
+      if (el === seat) continue;
+      seatRects.push({ face: el.querySelector('img')?.getBoundingClientRect(), name: el.querySelector('.s-name')?.getBoundingClientRect() });
+    }
+    obstacles.push(...seatObstacles(seatRects));
     const head = root?.querySelector('.v-head')?.getBoundingClientRect();
     if (head) obstacles.push({ left: head.left, top: head.top, right: head.right, bottom: head.bottom, weight: 3 });
     if (giftEl?.classList.contains('show')) {
@@ -239,7 +246,7 @@ export function createPhoneVenue() {
     const w = b.offsetWidth || 120;
     const h = b.offsetHeight || 30;
     const pl = chooseBubblePlacement({
-      anchor: face.getBoundingClientRect(),
+      anchor: s,
       size: { w, h },
       bounds: { left: 6, top: 6, right: Math.max(12, vw - 6), bottom: Math.max(12, vh - 6) },
       obstacles,
@@ -453,5 +460,5 @@ export function mountPhoneVenueUi(venue) {
     ev.stopPropagation();
     venue.open();
   });
-  document.body.appendChild(btn);
+  addToPhoneDock(btn, PHONE_DOCK_ORDER.venue);
 }

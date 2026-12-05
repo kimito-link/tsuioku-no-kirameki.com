@@ -95,7 +95,7 @@ import {
 import { takeUnreadVoiceItems } from '../lib/comeviewLivePush.js';
 import { wireVoiceQualitySetting } from './voiceQualitySetting.js';
 import { createComeviewLivePushClient } from './comeviewLivePushClient.js';
-import { resolveVoiceForUser } from '../lib/voiceAssignment.js';
+import { resolveVoiceForUser, voiceSpeakerKeyForItem } from '../lib/voiceAssignment.js';
 import {
   buildMergedVoiceText,
   buildVoiceReadingText,
@@ -138,6 +138,8 @@ import {
   resetVoiceWarmMeasure
 } from '../lib/voiceStageTiming.js';
 import { decideVoiceGpuTip, decideVoiceLagNotice } from '../lib/voiceLagNotice.js';
+import { LIGHT_VOICE_MAX_CHARS, shouldFallbackToLightWhenEngineMissing } from '../lib/voiceLightFallback.js';
+import { createLightSpeaker, speakLightVoiceLine } from '../lib/voiceLightSpeaker.js';
 import {
   KEY_VOICE_NARROW_MODE, KEY_VOICE_WEAK_PC, prepareVoiceStyleIds, rememberWeakVoicePc, isWeakVoicePc,
   forgetWeakVoicePcIfFast
@@ -164,7 +166,11 @@ import { KEY_LIVE_BROADCASTER_CTX, normalizeBroadcasterCtx } from '../lib/broadc
 import {
   classifyVoiceImportance,
   createVoiceFirstSpeakerState,
+  createVoiceVoicedState,
+  isVoiceNeverVoiced,
   noteVoiceSpeakerInLive,
+  noteVoiceVoiced,
+  scoreVoiceWhenBusy,
   shouldSkipVoiceWhenBusy,
   VOICE_BUSY_QUEUE_MIN,
   voicePriorityForImportance,
@@ -222,6 +228,8 @@ let _liveId = '';
 let _broadcasterCtx = normalizeBroadcasterCtx(null);
 /** v0.1.1861: 「その配信で初めてのコメント」を覚える(会場 VoicePlayer と同じ部品)。 */
 const _voiceFirstSpeakerState = createVoiceFirstSpeakerState();
+/** 2026-12-05: この配信で声で読まれた人(会場と同じ・混雑中の「まだ一度も読まれていない人」を拾う)。 */
+const _voiceVoicedState = createVoiceVoicedState();
 /** 今の配信の配信者 uid(別の配信の記録なら空)。 */
 function broadcasterUidForVoice() {
   const own = String(_broadcasterCtx.liveId || '').trim().toLowerCase();
@@ -306,12 +314,27 @@ let _voiceConnectWaiters = [];
 const _voiceSynthAborts = new Set();
 let _voiceEngineRetryTimer = 0;
 let _voiceSynthInFlight = 0;
+/**
+ * 2026-12-05: VOICEVOX が見つからないので PC の声(Windows の声)で読んでいる(会場の VoicePlayer._engineMissing と同じ)。
+ *   判定・一言・1行読む口は会場と共通(voiceLightFallback / voiceLagNotice / voiceLightSpeaker)。
+ */
+let _voiceEngineMissing = false;
+const _voiceLightSpeaker = createLightSpeaker();
+/** @param {boolean} on */
+function setVoiceEngineMissing(on) {
+  _voiceEngineMissing = on === true;
+  _voiceDiag.engineMissingLight = _voiceEngineMissing;
+  if (!_voiceEngineMissing) _voiceDiag.lightVoiceBlocked = false;
+}
 // v0.1.1794: 同じ配信を会場でも読んでいる時は、先に読み始めた方だけが読む(声の二重・VOICEVOX の取り合いを防ぐ)。
 //   試験(voiceTestRun)は enqueueVoiceTimelineItems を直接呼ぶのでこの関門を通らない。
 const _voiceReaderLease = startVoiceReaderLease(() => _voiceReadingEnabled && !isObsMode() && !!_liveId, () => _liveId, {
   onPageHide: (fn) => window.addEventListener('pagehide', fn),
   // 2026-11-25: コメビュは見えている読み手(閉じた会場=声だけから引き継ぐ・見えている会場とは先着のまま)。
-  priority: () => VOICE_READER_PRIO_VISIBLE
+  priority: () => VOICE_READER_PRIO_VISIBLE,
+  // 2026-12-05: 読む役を会場へ譲ったら、待っている声は捨てる(会場と同じ・今の1本は最後まで)。
+  //   捨てないと、譲った後もしばらくコメビュが読み続け、会場の声と重なっていた。
+  onLost: () => { try { dropPendingVoiceQueue(); } catch { /* 片付けの失敗で読み上げは止めない */ } }
 });
 let _voiceToggleBusy = false;
 /** v0.1.699: 名前読み(既定OFF=本文だけ)。 */
@@ -479,12 +502,34 @@ let _explicitLiveId = false;
  *   星野メソッド(摩擦ゼロ・自動追従)に従い、nls_last_watch_url の変化で自動的に新配信へ切替える。
  * @param {string} nextLiveId
  */
+/**
+ * 見出しの配信の札。ニコ生は lv、ほかのサービスは配信の題(疑似 lv の番号は出さない・2026-12-05 PC 実配信)。
+ *   題は YouTube 系の入口(ytNicoShim の __nlLiveTitleOf)が分かるときだけ。分かるまでは番号のまま。
+ */
+function paintCvLiveMeta() {
+  const meta = document.getElementById('cvLiveMeta');
+  if (!meta) return;
+  const lv = _liveId;
+  meta.textContent = lv ? lv : '配信を探しています…';
+  const titleOf = /** @type {any} */ (globalThis).__nlLiveTitleOf;
+  if (!lv || typeof titleOf !== 'function') return;
+  Promise.resolve()
+    .then(() => titleOf(lv))
+    .then((t) => {
+      const title = String(t || '').trim();
+      if (title && _liveId === lv && meta.textContent !== title) {
+        meta.textContent = title;
+        meta.setAttribute('title', title);
+      }
+    })
+    .catch(() => { /* 番号のまま */ });
+}
+
 async function switchToLiveId(nextLiveId) {
   const lv = String(nextLiveId || '').trim().toLowerCase();
   if (!/^lv\d{1,15}$/.test(lv) || lv === _liveId) return;
   _liveId = lv;
-  const meta = document.getElementById('cvLiveMeta');
-  if (meta) meta.textContent = _liveId;
+  paintCvLiveMeta();
   // 前配信の表示・既読・読み上げキューをリセットして新配信を一から読む。
   _renderedKeys.clear();
   _seenCommentNos.clear();
@@ -605,6 +650,22 @@ function abortVoiceSynths() {
   _voiceSynthAborts.clear();
 }
 
+/** 待っている声だけ捨てる(鳴っている1本はそのまま)。読む役を譲ったとき用。 */
+function dropPendingVoiceQueue() {
+  const dropped = _voiceQueue;
+  if (!dropped.length) return;
+  _voiceQueue = [];
+  for (const item of dropped) {
+    const entry = _voicePrefetches.get(item);
+    if (entry) {
+      try { entry.abort?.abort(); } catch { /* no-op */ }
+      _voicePrefetches.delete(item);
+    }
+    notifyVoiceItemDropped(item);
+  }
+  updateVoiceLagNotice();
+}
+
 function stopVoicePlayback() {
   abortVoiceSynths();
   _voiceQueue = [];
@@ -644,6 +705,7 @@ function disableVoiceReading({ persist = true } = {}) {
   _voiceEnableSerial += 1;
   _voiceReadingWanted = false;
   _voiceReadingEnabled = false;
+  setVoiceEngineMissing(false);
   if (_voiceEngineRetryTimer) {
     clearTimeout(_voiceEngineRetryTimer);
     _voiceEngineRetryTimer = 0;
@@ -660,7 +722,7 @@ function scheduleVoiceEngineRetry(serial) {
   if (_voiceEngineRetryTimer) return;
   _voiceEngineRetryTimer = window.setTimeout(() => {
     _voiceEngineRetryTimer = 0;
-    if (serial !== _voiceEnableSerial || !_voiceReadingWanted || _voiceReadingEnabled) return;
+    if (serial !== _voiceEnableSerial || !_voiceReadingWanted || (_voiceReadingEnabled && !_voiceEngineMissing)) return;
     void connectVoiceReading(serial);
   }, VOICE_ENGINE_RETRY_MS);
 }
@@ -707,22 +769,26 @@ async function enableVoiceReading({ persist = true } = {}) {
 
 async function connectVoiceReading(serial, persist) {
   if (serial !== _voiceEnableSerial || !_voiceReadingWanted) return;
-  if (_voiceReadingEnabled) return;
+  if (_voiceReadingEnabled && !_voiceEngineMissing) return;
   if (_voiceConnectInFlight) {
     await new Promise((resolve) => { _voiceConnectWaiters.push(resolve); });
-    if (serial !== _voiceEnableSerial || !_voiceReadingWanted || _voiceReadingEnabled) return;
+    if (serial !== _voiceEnableSerial || !_voiceReadingWanted || (_voiceReadingEnabled && !_voiceEngineMissing)) return;
   }
+  // 2026-12-05: PC の声で読んでいる間の再接続は静かに確かめる(会場と同じ)。
+  const quiet = _voiceEngineMissing && _voiceReadingEnabled;
   _voiceConnectInFlight = true;
-  _voiceToggleBusy = true;
-  updateVoiceToggle();
+  if (!quiet) {
+    _voiceToggleBusy = true;
+    updateVoiceToggle();
+  }
   const aborted = () => serial !== _voiceEnableSerial || !_voiceReadingWanted;
   try {
     // 解錠はクリックの延長でいられる唯一の瞬間。失敗しても OFF は永続保存しない。
     await primeCvAudioUnlock();
     if (aborted()) return;
-    driveCvVoiceLoading('checking');
+    if (!quiet) driveCvVoiceLoading('checking');
     let probe = await probeVoicevoxAlive();
-    if (!probe.ok && !aborted()) {
+    if (!probe.ok && !aborted() && !quiet) {
       driveCvVoiceLoading('connecting');
       for (const waitMs of VOICE_ALIVE_RETRY_BACKOFF_MS) {
         if (aborted()) return;
@@ -736,9 +802,34 @@ async function connectVoiceReading(serial, persist) {
     if (!probe.ok) {
       // ★v0.1.1333: 会場と同じ失敗理由を既存計器へ残す(新しいstorage書き手は増やさない)。
       _voiceDiag.lastEnableFailReason = String(probe.reason || 'unknown');
+      if (quiet) {
+        scheduleVoiceEngineRetry(serial);
+        return;
+      }
       _voiceDiag.enableFailTotal = (Number(_voiceDiag.enableFailTotal) || 0) + 1;
+      // ボタンは ON のまま。OFF は保存しない。
+      // 2026-12-05: PC の声が使えるなら VOICEVOX が来るまで PC の声で読む(会場と同じ判定)。
+      let lightOk = false;
+      try { lightOk = !!_voiceLightSpeaker && _voiceLightSpeaker.available(); } catch { lightOk = false; }
+      const useLight = shouldFallbackToLightWhenEngineMissing({ available: lightOk });
+      if (useLight) {
+        setVoiceEngineMissing(true);
+        _voiceDiag.engineMissingLightTotal = (Number(_voiceDiag.engineMissingLightTotal) || 0) + 1;
+      }
       publishVoiceDiag();
-      // ボタンは ON のまま。OFF は保存しない。つながるまで声は出さない。
+      if (useLight) {
+        _voiceGeneration += 1;
+        _voiceReadingEnabled = true;
+        if (_liveId) void _voiceReaderLease?.beat(_liveId);
+        driveCvVoiceLoading('idle');
+        updateVoiceLagNotice();
+        updateVoiceToggle();
+        if (persist) persistVoiceReadingEnabled(true);
+        void _livePush.ensure();
+        scheduleVoiceEngineRetry(serial);
+        return;
+      }
+      // PC の声も使えない: つながるまで声は出さない(今までどおり起動案内)。
       _voiceReadingEnabled = false;
       driveCvVoiceLoading('notfound', probe.reason);
       scheduleVoiceEngineRetry(serial);
@@ -766,8 +857,15 @@ async function connectVoiceReading(serial, persist) {
       initSpeaker: (id) => _voiceWarmup.ensureWhenIdle(id)
     })).styleIds;
     if (aborted()) return;
+    // 2026-12-05: PC の声で読んでいた間に VOICEVOX がつながった=ここから VOICEVOX の声に戻る(待ちはそのまま)。
+    if (_voiceEngineMissing) {
+      _voiceDiag.engineMissingRecoverTotal = (Number(_voiceDiag.engineMissingRecoverTotal) || 0) + 1;
+      if (typeof _voiceStopCurrent === 'function') { try { _voiceStopCurrent(); } catch { /* no-op */ } }
+    }
+    setVoiceEngineMissing(false);
     _voiceGeneration += 1;
     _voiceReadingEnabled = true;
+    updateVoiceLagNotice();
     if (_liveId) void _voiceReaderLease?.beat(_liveId);
     _voiceDiag.lastEnableFailReason = '';
     publishVoiceDiag();
@@ -778,7 +876,7 @@ async function connectVoiceReading(serial, persist) {
     void _livePush.ensure();
   } finally {
     _voiceConnectInFlight = false;
-    if (serial === _voiceEnableSerial) {
+    if (serial === _voiceEnableSerial && !quiet) {
       _voiceToggleBusy = false;
       updateVoiceToggle();
     }
@@ -790,17 +888,10 @@ async function connectVoiceReading(serial, persist) {
   }
 }
 
+// 2026-12-05: 声を決める人のキーは会場と同じ正本(voiceSpeakerKeyForItem)。以前は「u:uid」で、会場(uid そのまま)と
+//   同じ人でも別の声になり、読む役が会場⇔コメビュで入れ替わると途中で声が変わっていた。
 function voiceUserKeyForItem(item) {
-  const row = {
-    userId: String(item?.userId || '').trim(),
-    name: String(item?.nickname || '').trim()
-  };
-  return (
-    comeviewUserKeyForRow(row) ||
-    row.userId ||
-    row.name ||
-    'anon'
-  );
+  return voiceSpeakerKeyForItem({ userId: item?.userId, nickname: item?.nickname });
 }
 
 /** 2026-10-22(P2): 読み上げ音量(%)。ポップアップのスライダーが storage へ書き、onChanged で追従する。 */
@@ -940,6 +1031,8 @@ function startVoicePrefetch(generation) {
     _voicePrefetches.clear();
     return;
   }
+  // 2026-12-05: VOICEVOX が見つからない間は合成を頼まない(PC の声で読む・戻れるかは再接続が確かめる)。
+  if (_voiceEngineMissing) return;
   // 同時に頼むのは1件。遅い CPU では並行の合成が全部を遅くする。
   const depth = Math.min(1, resolveVoiceSynthDepth(_voiceQueue.length, {
     pending: _voiceQueue.length
@@ -959,6 +1052,48 @@ function startVoicePrefetch(generation) {
       _voicePrefetches.delete(key);
     }
   }
+}
+
+/**
+ * 2026-12-05: 1件を PC の声で読む(VOICEVOX が見つからない間・会場 VoicePlayer._playLight と同じ口)。
+ *   鳴らせなかった件は捨てる(待っても VOICEVOX は作らないので、溜めずに次へ)。
+ * @param {any} item
+ * @param {number} generation
+ */
+async function playComeviewLightVoice(item, generation) {
+  const text = buildMergedVoiceText(item, { maxChars: LIGHT_VOICE_MAX_CHARS });
+  markVoicePhase('await_light');
+  const started = await speakLightVoiceLine(_voiceLightSpeaker, text, String(item.userKey || ''), {
+    isLive: () => _voiceReadingEnabled && generation === _voiceGeneration,
+    onStart: () => {
+      if (typeof item.onAudioStart === 'function') { try { item.onAudioStart(); } catch { /* no-op */ } }
+      try { if (typeof item.onAudible === 'function') item.onAudible(); } catch { /* 枠の失敗で読みを止めない */ }
+    },
+    setStop: (stop) => { _voiceStopCurrent = stop; }
+  });
+  let err = '';
+  try { err = String(_voiceLightSpeaker?.lastError?.() || ''); } catch { err = ''; }
+  if (!started || generation !== _voiceGeneration) {
+    notifyVoiceItemDropped(item);
+    _voiceDiag.engineMissingDropTotal = (Number(_voiceDiag.engineMissingDropTotal) || 0) + 1;
+    if (err === 'not-allowed' && !_voiceDiag.lightVoiceBlocked) {
+      // Chrome がクリック前の声を止めている。どこかをクリックしたら次の件からまた試す。
+      _voiceDiag.lightVoiceBlocked = true;
+      const clear = () => { _voiceDiag.lightVoiceBlocked = false; updateVoiceLagNotice(); };
+      document.addEventListener('pointerdown', clear, { once: true, capture: true });
+      updateVoiceLagNotice();
+    }
+    publishVoiceDiag();
+    return;
+  }
+  if (typeof item.onAudioEnd === 'function') { try { item.onAudioEnd(); } catch { /* no-op */ } }
+  if (_voiceDiag.lightVoiceBlocked) { _voiceDiag.lightVoiceBlocked = false; updateVoiceLagNotice(); }
+  _voiceDiag.spokenTotal += 1;
+  _voiceDiag.lightSpokenTotal = (Number(_voiceDiag.lightSpokenTotal) || 0) + 1;
+  _voiceDiag.lastSpokenBase = Date.now();
+  _voiceDiag.queueNow = _voiceQueue.length;
+  markVoicePhase('spoke_done');
+  publishVoiceDiag();
 }
 
 async function drainVoiceQueue() {
@@ -1034,6 +1169,12 @@ async function drainVoiceQueue() {
         try { stalePf?.abort?.abort(); } catch { /* no-op */ }
         _voicePrefetches.delete(item); // prefetch が stale 向けなら破棄
         continue; // 読まずに捨てる
+      }
+      // 2026-12-05: VOICEVOX が見つからない間は PC の声で読む(会場と同じ口 speakLightVoiceLine)。
+      if (_voiceEngineMissing) {
+        await playComeviewLightVoice(item, generation);
+        armDrainWatchdog();
+        continue;
       }
       const congestion = computeVoiceCongestion(queueLength);
       // v0.1.852 観測: 直近の混雑対応(速度ブースト・先読み深さ)を記録。
@@ -1172,6 +1313,7 @@ async function drainVoiceQueue() {
           try {
             const playResult = audio.play();
             if (typeof item.onAudioStart === 'function') { try { item.onAudioStart(); } catch { /* no-op */ } }
+            try { noteVoiceVoiced(_voiceVoicedState, _liveId, item.userKey); } catch { /* no-op */ }
             _playStartAt = Date.now();
             // 2026-10-22計器(P1): 体感遅延(キュー投入→再生開始)。会場と同じ物差し(コメビュは未計測だった)。
             const _e2eMs = measureVoiceGapMs(item.enqueuedAt, Date.now());
@@ -1332,7 +1474,12 @@ function enqueueVoiceTimelineItems(items) {
       broadcasterUid: broadcasterUidForVoice(),
       firstInLive: noteVoiceSpeakerInLive(_voiceFirstSpeakerState, _liveId, userKey)
     }), personMode);
-    if (shouldSkipVoiceWhenBusy({ queueLength: _voiceQueue.length, importance })) {
+    // 2026-12-05: 会場と同じく、配信者への質問・この配信でまだ一度も読まれていない人は混雑中でも読む(点数)。
+    const busyScore = scoreVoiceWhenBusy({
+      text: item.kind === 'gift' ? '' : body,
+      neverVoiced: isVoiceNeverVoiced(_voiceVoicedState, _liveId, userKey)
+    });
+    if (shouldSkipVoiceWhenBusy({ queueLength: _voiceQueue.length, importance, score: busyScore })) {
       _voiceDiag.busySkipTotal = (Number(_voiceDiag.busySkipTotal) || 0) + 1;
       notifyVoiceItemDropped(item);
       continue;
@@ -2768,12 +2915,9 @@ async function main() {
   wireButtons();
   wireStorageChanges();
   _liveId = urlLiveId || (await resolveLiveIdFromStorage());
-  const meta = document.getElementById('cvLiveMeta');
-  if (meta) {
-    // ★liveId が取れないのは「無い」ではなく「まだ来ていない」ことがある(storage混雑)。
-    //   断定せず、待てば来ると伝える(onChanged が拾ったら switchToLiveId が上書きする)。
-    meta.textContent = _liveId ? _liveId : '配信を探しています…';
-  }
+  // ★liveId が取れないのは「無い」ではなく「まだ来ていない」ことがある(storage混雑)。
+  //   断定せず、待てば来ると伝える(onChanged が拾ったら switchToLiveId が上書きする)。
+  paintCvLiveMeta();
   // 設定系は画面表示をブロックしない(失敗しても既定で動く)。
   void initializeVoiceReading();
   void loadBroadcasterCtxForVoice();

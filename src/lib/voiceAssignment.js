@@ -57,6 +57,24 @@ export function assignVoiceForUser(userKey, styleIds) {
 }
 
 /**
+ * 2026-12-05: 声を決める「人のキー」の正本(会場・コメビュ・スマホへ送る声で同じ人=同じ声にする)。
+ *   以前は会場が uid そのまま、コメビュとスマホが「u:uid」で、同じ人でも開く画面で声が変わっていた
+ *   (読む役が会場⇔コメビュで入れ替わると途中で声が変わる)。uid → 呼び名 → コメント番号 の順。
+ * @param {{ userId?: unknown, userKey?: unknown, nickname?: unknown, name?: unknown, key?: unknown }|null|undefined} item
+ * @returns {string}
+ */
+export function voiceSpeakerKeyForItem(item) {
+  const o = item && typeof item === 'object' ? item : {};
+  const userId = String(o.userId ?? '').trim();
+  if (userId) return userId;
+  const userKey = String(o.userKey ?? '').trim();
+  if (userKey) return userKey;
+  const name = String(o.nickname ?? o.name ?? '').trim();
+  if (name) return name;
+  return String(o.key ?? '').trim() || 'anon';
+}
+
+/**
  * 保存済みの手動上書きを優先し、無ければ決定論割り当てを返す。
  * @param {unknown} userKey
  * @param {unknown} overrides

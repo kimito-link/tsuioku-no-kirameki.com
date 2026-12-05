@@ -1241,6 +1241,10 @@ const ytVoiceImportantKeys = new Map();
 export function ytImportantVoiceReasonOfKey(key) {
   return ytVoiceImportantKeys.get(String(key || '')) || '';
 }
+// 2026-12-05: 会場の読み上げ(VoicePlayer.externalImportance)へ「この番号のコメントは大事」を教える。視聴ページの中の会場にも
+//   別窓の会場(yt-venue.html)にも同じ口で届く(以前は中の会場の外側の選び方だけが知っていて、別窓の会場はスパチャ・ギフトも
+//   ふつうのコメント扱いだった=混むと吹き出しが声を待たずに出て、声は読まれなかった)。
+try { /** @type {any} */ (globalThis).__ytVoiceImportanceOfKey = ytImportantVoiceReasonOfKey; } catch { /* no-op */ }
 /** @param {string} key */
 export function ytIsImportantVoiceKey(key) {
   return ytVoiceImportantKeys.has(String(key || ''));
@@ -1545,6 +1549,27 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
       knownSummariesLoaded = true;
       schedulePlatformChrome();
     });
+  // 会場(yt-venue.html の別タブ)は開いたページのサービスを知らない。帯の形は鏡のサービス名で決めるが、
+  //   終わった配信・前の番組を開くと鏡は今の配信のものなので使えず、ニコ生の形(広告pt・本家コメ)に落ちていた
+  //   (2026-12-05 PC 実配信: ABEMA の前の番組・終わった SHOWROOM)。疑似 lv からサービスを引く口。
+  try {
+    /** @type {any} */ (globalThis).__nlPlatformOfLv = (/** @type {string} */ lv) => {
+      const vid = videoIdForPseudoLv(lv);
+      if (!vid) return '';
+      return vodIdentityFromPageKey(vid)?.platform || platformOfStreamKey(vid)?.id || 'youtube';
+    };
+  } catch { /* 分からなければ鏡のサービス名のまま */ }
+  // コメビュの見出しは配信の番号(lv)を出す。ニコ生以外は疑似 lv(lv9…)で意味が無いので、配信の題に置き換える口
+  //   (comeview-entry.js の paintCvLiveMeta・2026-12-05 PC 実配信: SHOWROOM・ふわっち・ABEMA で「lv9…」が出ていた)。
+  try {
+    /** @type {any} */ (globalThis).__nlLiveTitleOf = async (/** @type {string} */ lv) => {
+      await knownVideosReady;
+      const vid = videoIdForPseudoLv(lv);
+      if (!vid) return '';
+      const sum = knownSummaries && knownSummaries[vid];
+      return String(sum?.title || sum?.broadcasterName || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+    };
+  } catch { /* 見出しが番号のままでも動く */ }
   // 書き出しは、視聴タブが開いていても画面用の組み立て(人物・アイコン)を待たない。
   // 保存した行をそのまま写す。組み立てはコメントが多いと30秒で打ち切られ、報告が出なかった。
   setStoredExportCommentReader(async (lv) => {

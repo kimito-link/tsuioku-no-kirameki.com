@@ -16,6 +16,7 @@
  * @module live-view-native
  */
 import { giftNoticeText, pickNewGiftsForNotice } from '../src/lib/phoneNativeCues.js';
+import { addToPhoneDock, PHONE_DOCK_ORDER } from './live-view-dock.js';
 
 const NOTIFY_KEY = 'nls_phone_native_notify_v1';
 
@@ -117,11 +118,8 @@ export function createPhoneNative(a = {}) {
 }
 
 const STYLE = `
-#lvWebNotifyBtn,#lvWebShareBtn{position:fixed;right:12px;z-index:99995;
-  min-width:44px;height:44px;padding:0 12px;border-radius:22px;border:1px solid rgba(0,0,0,.15);
+#lvWebNotifyBtn,#lvWebShareBtn{min-width:44px;height:44px;padding:0 12px;border-radius:22px;border:1px solid rgba(0,0,0,.15);
   background:#fff;color:#333;font:600 15px/1 system-ui,-apple-system,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.18)}
-#lvWebNotifyBtn{bottom:calc(228px + env(safe-area-inset-bottom,0px))}
-#lvWebShareBtn{bottom:calc(280px + env(safe-area-inset-bottom,0px))}
 #lvWebNotifyBtn[data-on="1"]{background:#f0a020;color:#fff;border-color:#f0a020}
 @media (prefers-color-scheme: dark){#lvWebNotifyBtn,#lvWebShareBtn{background:#2a2a30;color:#eee;border-color:#444}}
 `;
@@ -153,6 +151,6 @@ export function mountPhoneNativeUi(n, shareTarget) {
   share.textContent = '📤';
   share.setAttribute('aria-label', 'この配信を共有する');
   share.addEventListener('click', (ev) => { ev.stopPropagation(); void n.share(shareTarget()); });
-  document.body.appendChild(bell);
-  document.body.appendChild(share);
+  addToPhoneDock(share, PHONE_DOCK_ORDER.share);
+  addToPhoneDock(bell, PHONE_DOCK_ORDER.notify);
 }

@@ -14,6 +14,7 @@
 graph LR
   n_live_ranking["Web版 追憶のきらめき ランキング(/live/)"]
   n_live_ranking --> n_app_live_view_block_js["app/live-view-block.js"]
+  n_live_ranking --> n_app_live_view_dock_js["app/live-view-dock.js"]
   n_live_ranking --> n_app_live_view_native_voice_js["app/live-view-native-voice.js"]
   n_live_ranking --> n_src_domain_user_identity_js["domain/user/identity.js"]:::shared
   n_live_ranking --> n_src_domain_user_nickname_js["domain/user/nickname.js"]:::shared
@@ -52,6 +53,7 @@ graph LR
   n_live_ranking --> n_src_lib_voiceAssignment_js["lib/voiceAssignment.js"]:::shared
   n_live_ranking --> n_src_lib_voiceReadingNormalize_js["lib/voiceReadingNormalize.js"]:::shared
   n_live_ranking --> n_src_lib_xIntentUrl_js["lib/xIntentUrl.js"]
-  n_live_ranking --> n_src_server_nicoliveGuest_js["server/nicoliveGuest.js"]
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
+
+> ほか 1 ファイル省略（全件は storage-bus.md / metafile 参照）。
