@@ -16,6 +16,8 @@ export const REFERRAL_TTL_MS = 90 * 24 * 60 * 60 * 1000;
 export const COMMISSION_SOURCE = 'tsuioku';
 export const COMMISSION_EVENTS_PATH = '/api/referrals/commission-events';
 export const COMMISSION_REFUND_PATH = '/api/referrals/commission-events/refund';
+/** 申し込み前に「実在する紹介者のコードか」だけ聞く（記録しない）。 */
+export const COMMISSION_CHECK_PATH = '/api/referrals/commission-events/check';
 
 /** partnership の commission-events と同じ（英数字・ハイフン・アンダースコア、32文字まで）。 */
 const REFERRAL_CODE_PATTERN = /^[A-Za-z0-9_-]{1,32}$/;

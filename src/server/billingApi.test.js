@@ -436,7 +436,8 @@ describe('billingApi: 紹介料', () => {
       upstash: base.up.fn,
       stripe,
       env: { STRIPE_PRICE_MONTHLY: 'price_m', STRIPE_PRICE_YEARLY: 'price_y', STRIPE_REFERRAL_FIRST_MONTH_COUPON: 'tsuioku_gift_1m' },
-      nowMs: () => NOW
+      nowMs: () => NOW,
+      verifyReferrer: async () => true
     });
     expect((await svc.offer({ ref: 'RH-1' })).body.gift).toBe('first_month_free');
     expect((await svc.offer({})).body.gift).toBeNull();
@@ -466,7 +467,7 @@ describe('billingApi: 紹介料', () => {
     for (const coupon of cases) {
       const base = await setup();
       const stripe = fakeStripe({ ...base.state, coupons: coupon ? { tsuioku_gift_1m: coupon } : {} });
-      const svc = createBillingService({ upstash: base.up.fn, stripe, env, nowMs: () => NOW });
+      const svc = createBillingService({ upstash: base.up.fn, stripe, env, nowMs: () => NOW, verifyReferrer: async () => true });
       expect((await svc.offer({ ref: 'RH-1' })).body.gift).toBeNull();
       const r = await svc.checkout({ plan: 'monthly', ref: 'RH-1' });
       expect(r.status).toBe(200);
@@ -486,7 +487,8 @@ describe('billingApi: 紹介料', () => {
       upstash: base.up.fn,
       stripe,
       env: { STRIPE_PRICE_MONTHLY: 'price_m', STRIPE_PRICE_YEARLY: 'price_y', STRIPE_REFERRAL_FIRST_MONTH_COUPON: 'g1' },
-      nowMs: () => t
+      nowMs: () => t,
+      verifyReferrer: async () => true
     });
     await svc.offer({ ref: 'RH-1' });
     await svc.offer({ ref: 'RH-2' });
@@ -495,6 +497,69 @@ describe('billingApi: 紹介料', () => {
     t += 5 * 60 * 1000 + 1;
     await svc.offer({ ref: 'RH-1' });
     expect(stripe.getCoupon).toHaveBeenCalledTimes(2);
+  });
+
+  it('ギフトパス: 台帳に実在する紹介者のコードだけ初月無料（適当なコードは割引なし・申し込みは通す）', async () => {
+    const base = await setup();
+    const stripe = fakeStripe({ ...base.state, coupons: { tsuioku_gift_1m: { id: 'tsuioku_gift_1m', valid: true, duration: 'once', percent_off: 100 } } });
+    const verifyReferrer = vi.fn(async (ref) => ref.toUpperCase() === 'RH-REAL');
+    const svc = createBillingService({
+      upstash: base.up.fn,
+      stripe,
+      env: { STRIPE_PRICE_MONTHLY: 'price_m', STRIPE_PRICE_YEARLY: 'price_y', STRIPE_REFERRAL_FIRST_MONTH_COUPON: 'tsuioku_gift_1m' },
+      nowMs: () => NOW,
+      verifyReferrer
+    });
+    expect((await svc.offer({ ref: 'RH-REAL' })).body.gift).toBe('first_month_free');
+    expect((await svc.offer({ ref: 'abc' })).body.gift).toBeNull();
+    const fake = await svc.checkout({ plan: 'monthly', ref: 'abc' });
+    expect(fake.status).toBe(200);
+    expect(fake.body.gift).toBeNull();
+    const p = stripe.createCheckout.mock.calls[0][0];
+    expect(p.discounts).toBeUndefined();
+    expect(p.allow_promotion_codes).toBe('true');
+    // コードは metadata に残す（紹介料は台帳が判断する）
+    expect(p.subscription_data.metadata).toEqual({ source: 'tsuioku', ref: 'abc' });
+    const real = await svc.checkout({ plan: 'monthly', ref: 'RH-REAL' });
+    expect(real.body.gift).toBe('first_month_free');
+    // 年額・コードなしは台帳に聞かない
+    verifyReferrer.mockClear();
+    await svc.checkout({ plan: 'yearly', ref: 'RH-REAL' });
+    await svc.offer({});
+    expect(verifyReferrer).not.toHaveBeenCalled();
+  });
+
+  it('ギフトパス: 紹介者の確認は実在10分・いない1分覚える。確認で例外なら付けない', async () => {
+    const base = await setup();
+    let t = NOW;
+    const stripe = fakeStripe({ ...base.state, coupons: { g1: { valid: true, duration: 'once', percent_off: 100 } } });
+    let realNow = false;
+    const verifyReferrer = vi.fn(async () => realNow);
+    const svc = createBillingService({
+      upstash: base.up.fn,
+      stripe,
+      env: { STRIPE_PRICE_MONTHLY: 'price_m', STRIPE_PRICE_YEARLY: 'price_y', STRIPE_REFERRAL_FIRST_MONTH_COUPON: 'g1' },
+      nowMs: () => t,
+      verifyReferrer
+    });
+    expect((await svc.offer({ ref: 'RH-NEW' })).body.gift).toBeNull();
+    realNow = true;
+    expect((await svc.offer({ ref: 'rh-new' })).body.gift).toBeNull(); // 1分は覚えている
+    expect(verifyReferrer).toHaveBeenCalledTimes(1);
+    t += 60 * 1000 + 1;
+    expect((await svc.offer({ ref: 'RH-NEW' })).body.gift).toBe('first_month_free');
+    t += 9 * 60 * 1000;
+    realNow = false;
+    expect((await svc.offer({ ref: 'RH-NEW' })).body.gift).toBe('first_month_free'); // 10分以内
+    expect(verifyReferrer).toHaveBeenCalledTimes(2);
+    const boom = createBillingService({
+      upstash: base.up.fn,
+      stripe,
+      env: { STRIPE_PRICE_MONTHLY: 'price_m', STRIPE_PRICE_YEARLY: 'price_y', STRIPE_REFERRAL_FIRST_MONTH_COUPON: 'g1' },
+      nowMs: () => t,
+      verifyReferrer: async () => { throw new Error('down'); }
+    });
+    expect((await boom.offer({ ref: 'RH-NEW' })).body.gift).toBeNull();
   });
 
   it('ギフトパス: クーポンの形の判定', () => {
