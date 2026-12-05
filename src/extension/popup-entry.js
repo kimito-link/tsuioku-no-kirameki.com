@@ -512,7 +512,9 @@ import {
   isCommentDbAvailable,
   openCommentDb,
   countCommentsForLive as countCommentsForLiveDb,
-  readAllCommentsForLive as readAllCommentsFromDb
+  readAllCommentsForLive as readAllCommentsFromDb,
+  extendRowsWithNewerCommentDbRows,
+  readNewerCommentDbRowsForLive
 } from '../lib/commentDb.js';
 import { mergeProgramStatsWatchIntoWatchMetaSnapshot } from '../lib/mergeProgramStatsWatchIntoWatchMetaSnapshot.js';
 import { buildWatchMetaCardAudienceViewModel } from '../lib/buildWatchMetaCardAudienceViewModel.js';
@@ -15686,8 +15688,8 @@ async function refresh() {
     });
   const heavyDataPromise = INLINE_PASSIVE
     ? Promise.resolve(/** @type {unknown[]|null} */ (null))
-    : canReuseHeavyChunkRead
-    ? Promise.resolve(/** @type {unknown[]} */ (cachedHeavy.arr))
+    : canReuseHeavyChunkRead // IndexedDB の記録は、使い回す全件の続き(新しい行)だけ読んで足す(lib/commentDb.js)
+    ? (idbMode ? extendRowsWithNewerCommentDbRows({ rows: cachedHeavy.arr, total: currentChunkTotal, readAfter: (id) => readNewerCommentDbRowsForLive(lv, id) }) : Promise.resolve(/** @type {unknown[]} */ (cachedHeavy.arr)))
     : sessionCachePromise.then((sessArr) => (Array.isArray(sessArr) && sessArr.length > 0 ? sessArr : readHeavyFromStoreGuarded()));
   // v0.1.650: heavy 全件配列を chrome.storage.session に mirror して popup 再オープンを
   //   跨がせる(「開いた瞬間に全部」の本体)。paint の世代チェック(refreshGen)や再描画の

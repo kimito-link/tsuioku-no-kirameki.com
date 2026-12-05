@@ -193,6 +193,79 @@ export function readAllCommentsForLive(db, liveId) {
 }
 
 /**
+ * 主キー(id)が afterId より大きい行のうち、liveId の行だけを挿入順(id 昇順)で返す。
+ * 全件を読まずに「前に読んだ所から先」だけを読む(id は自動採番で増えるだけ)。
+ * @param {IDBDatabase} db
+ * @param {string} liveId
+ * @param {number} afterId
+ * @returns {Promise<Array<Record<string, unknown>>>}
+ */
+export function readCommentsForLiveAfterId(db, liveId, afterId) {
+  const lid = String(liveId || '').trim().toLowerCase();
+  return new Promise((resolve, reject) => {
+    if (!lid || !Number.isFinite(afterId)) {
+      resolve([]);
+      return;
+    }
+    const tx = db.transaction(COMMENT_DB_STORE, 'readonly');
+    const req = tx.objectStore(COMMENT_DB_STORE).getAll(IDBKeyRange.lowerBound(afterId, true));
+    req.onsuccess = () => {
+      const all = Array.isArray(req.result) ? req.result : [];
+      resolve(all.filter((r) => r && String(r.liveId || '') === lid));
+    };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+/**
+ * readCommentsForLiveAfterId を、つないで読んで閉じるまで1回で(横の欄の呼び出しを1行にするため)。
+ * @param {string} liveId
+ * @param {number} afterId
+ * @returns {Promise<Array<Record<string, unknown>>>}
+ */
+export async function readNewerCommentDbRowsForLive(liveId, afterId) {
+  const db = await openCommentDb();
+  try {
+    return await readCommentsForLiveAfterId(db, liveId, afterId);
+  } finally {
+    try {
+      db.close();
+    } catch {
+      /* no-op */
+    }
+  }
+}
+
+/**
+ * ★2026-12-05(遅い PC 計測・scripts/measure-panel-load.mjs PANEL=nico): 横の欄は大きな記録(IndexedDB)を
+ *   「前に読んだ全件が今の記録の8割以上なら使い回す」(heavyChunkReadReuse.js)。IndexedDB の記録ではテールが無いので、
+ *   使い回している間は新しいコメントが流れ・応援マス・人の一覧に入らなかった(4万行で、記録が5万行になるまで=
+ *   毎秒30件で約5分。計測: 60秒の流し込みで記録 40,000→41,816 なのに描く行は 40,000 のまま)。
+ *   使い回す全件の続き(id がその先の行)だけを読んで後ろに足す。全件の読み直しと同じ行・同じ順になる。
+ * @param {{ rows: readonly unknown[], total: number|null|undefined, readAfter: (afterId: number) => Promise<readonly unknown[]> }} args
+ *   rows: 使い回す全件(読んだ順=id 昇順) / total: 今の記録の件数 / readAfter: id がそれより先の行を読む
+ * @returns {Promise<readonly unknown[]>} 足す行が無い・読めない・id が分からないときは rows をそのまま返す
+ */
+export async function extendRowsWithNewerCommentDbRows(args) {
+  const rows = Array.isArray(args?.rows) ? args.rows : [];
+  const total = Number(args?.total);
+  if (!rows.length || !Number.isFinite(total) || rows.length >= total) return rows;
+  let maxId = -1;
+  for (const r of rows) {
+    const id = /** @type {{ id?: unknown }} */ (r)?.id;
+    if (typeof id === 'number' && id > maxId) maxId = id;
+  }
+  if (maxId < 0) return rows;
+  try {
+    const more = await args.readAfter(maxId);
+    if (!Array.isArray(more) || !more.length) return rows;
+    return rows.concat(more);
+  } catch {
+    return rows;
+  }
+}
+
+/**
  * liveId の直近 n 件（capturedAt の新しい順に集めて、返却は古い→新しいの昇順）を返す。
  * パネルの ticker / サマリ初期表示用（全件読まない）。
  * @param {IDBDatabase} db
