@@ -35,3 +35,42 @@ export async function collectOtherServicesDump(opts) {
   }
   return { otherServiceTabs, otherServiceDiags };
 }
+
+/** ニコ生以外の配信のタブ(前回の問い合わせ結果)。状態画面の配信ごとの数字はニコ生の分だけなので、
+ *  ほかのサービスを開いているときに「ニコ生を開いて」と警告しないために使う(2026-12-05 TikTok PC 実測)。 */
+let otherServiceTabsCache = [];
+let otherServiceTabsSig = '';
+
+/** @returns {Array<{ service: string, target: string }>} */
+export function otherServiceTabsNow() {
+  return otherServiceTabsCache;
+}
+
+/**
+ * タブを問い合わせ直し、前回と変わったときだけ onChange を呼ぶ(非同期・失敗したら前回のまま)。
+ * @param {(tabs: Array<{ service: string, target: string }>) => void} onChange
+ */
+export function refreshOtherServiceTabs(onChange) {
+  try {
+    if (typeof chrome === 'undefined' || !chrome.tabs || typeof chrome.tabs.query !== 'function') return;
+    chrome.tabs.query({ url: [...OTHER_SERVICE_WATCH_TAB_PATTERNS] }).then((tabs) => {
+      const list = summarizeOtherServiceTabs(tabs);
+      const sig = list.map((t) => `${t.service}:${t.target}`).join('|');
+      if (sig === otherServiceTabsSig) return;
+      otherServiceTabsSig = sig;
+      otherServiceTabsCache = list;
+      onChange(list);
+    }).catch(() => { /* no-op */ });
+  } catch {
+    /* no-op */
+  }
+}
+
+/**
+ * 前回のタブで今すぐ描き、タブが変わったら同じ描き方でもう一度描く。
+ * @param {(tabs: Array<{ service: string, target: string }>) => void} render
+ */
+export function withOtherServiceTabs(render) {
+  render(otherServiceTabsNow());
+  refreshOtherServiceTabs(render);
+}

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "mode": "default",
-  "fingerprint": "9a26685ed12f61e4f0463236cc66e5b10646cc96c6e478875c181c639e45003a",
+  "fingerprint": "e7d02324b1948e5e4d9de8b029c8c9cf5b6002f5123eea3df0f5b304905c1b5c",
   "inputs": [
     "app/app.js",
     "app/changelog-web-stub.js",
@@ -1235,7 +1235,7 @@
     "extension/dist/yt-page-boot.js": "7bfdf669f4feefeb7efd6c273c7bb66a19a4f91cdc95690cec261330006cc234",
     "extension/dist/popup.js": "3a3073078dbd7428f8fa9188292922f349e6bc22197ac268a368606517390edf",
     "extension/dist/offscreen.js": "a2dc1d3f123a76f67274d9181d6dfd77b3289e2d6a75dd0a6838d95ad724393b",
-    "extension/dist/status.js": "fcf5c89b93025e91fc1677d20a239f5ce12536f7a688c6edc53a045554a776a3",
+    "extension/dist/status.js": "8b6a66ffad3ee5704c9e183d24fc449d7f701e3af208014a958d77cedfd81639",
     "extension/dist/live-view.js": "debb3c19d4a26ad22e0cea12c65be95e59efd566fc31579135737e0a1354ac5e",
     "extension/dist/marketing-export.js": "35d57dffe97bdb4bd02cfe968408f1e633e8bea785d67ccf9434b724fc6bbc6d",
     "extension/dist/comeview.js": "2f2ede25b15bb16763da5694338db31586bbd0fa3a023bfdc0ac72d6097d2854",

@@ -224,8 +224,7 @@ import { LIVE_ENDED_PREFIX, isLiveEndedFlag, liveEndedStorageKey } from '../lib/
 import { resolveDisplayElapsedSec } from '../lib/frozenElapsedOnEnd.js';
 import { buildLiveHealth, scoreToDots } from '../lib/liveHealthScore.js';
 import { runStorageOpWithTimeout, STORAGE_OP_TIMED_OUT } from '../lib/storageOpTimeout.js';
-import { collectOtherServicesDump } from './statusOtherServicesDump.js';
-import { OTHER_SERVICE_WATCH_TAB_PATTERNS, summarizeOtherServiceTabs } from '../lib/mcpDiagDumpServices.js';
+import { collectOtherServicesDump, withOtherServiceTabs } from './statusOtherServicesDump.js';
 import { disablePhonePost, enablePhonePost, forgetPhonePostKey, readPhonePostKey, startPhonePostRelay } from './phonePostRelay.js';
 import { buildPublishBody, deleteDeviceOnServer, forgetDeviceCred, getPublishCredentials, maybeRegisterDevice, refreshDeviceCredCache, rotateDeviceViewToken, shouldForgetDeviceCred } from './statusDeviceCred.js';
 import { buildSmartphoneCard } from './statusSmartphoneCard.js';
@@ -1722,26 +1721,6 @@ async function loadBackfillLiveMetricSafe() {
 // v0.1.861: レポートプレビューの信頼度注釈の文脈は純関数 reportPreviewCtxFromFastDiag(src/lib)に抽出済み
 //   (NDGR 接続/userId 付き率/backfill 進行 → 注釈ctx・挙動同値・テストで固定)。import は冒頭。
 
-/** ニコ生以外の配信のタブ(前回の問い合わせ結果) @type {Array<{ service: string, target: string }>} */
-let _otherServiceTabsCache = [];
-let _otherServiceTabsSig = '';
-/** @param {() => void} onChange 結果が前回と変わったときだけ呼ぶ */
-function refreshOtherServiceTabs(onChange) {
-  try {
-    if (typeof chrome === 'undefined' || !chrome.tabs || typeof chrome.tabs.query !== 'function') return;
-    chrome.tabs.query({ url: [...OTHER_SERVICE_WATCH_TAB_PATTERNS] }).then((tabs) => {
-      const list = summarizeOtherServiceTabs(tabs);
-      const sig = list.map((t) => `${t.service}:${t.target}`).join('|');
-      if (sig === _otherServiceTabsSig) return;
-      _otherServiceTabsSig = sig;
-      _otherServiceTabsCache = list;
-      onChange();
-    }).catch(() => { /* タブが読めなければ前回のまま */ });
-  } catch {
-    /* no-op */
-  }
-}
-
 function renderAll({ extrasAgeMs, lvList, summaries, fastDiag, popupDiag, backfillProgress, backfillLiveMetric, voiceDiag, venueSeatsDiag, laneDiag, laneMirror, statCardsMirror, northStarMirror, reportPreview, trendFindings, watchTabMap, publishOutcomeRec, commentTimelineMirror, giftHistoryMirror, roomHeatMirror, sessionSummaryMirror, previewRenderAck, refreshPerf, renderSectionMs, giftEffectDiag, milestoneEffectDiag, customSoundDiag, opSoundEffectDiag, commentPostDiag, instantPushDiag, channelSwitchDiag, highlightLedger, scoreAnnounceDiag, sidepanelSelfDiag, processCensus, topSupportersMirror }) {
   // v0.1.847: 各描画セクションを独立 try/catch で隔離するヘルパ。1つが throw しても他のセクションと
   //   最終更新メタを巻き込まない=「セルが全部消える/最終更新—のまま固まる」を根治。落ちた場所は
@@ -2121,16 +2100,10 @@ function renderAll({ extrasAgeMs, lvList, summaries, fastDiag, popupDiag, backfi
   });
 
   // 🩹 いま気になる点と対処(症状→原因→次の一手・最上部)
-  // 2026-12-05: ニコ生以外の配信(TikTok など)のタブを開いているかを、対処候補とマインドマップに渡す
-  //   (この画面の配信ごとの数字はニコ生の分だけ=開いていないと警告すると壊れているように見えた)。
-  //   タブの問い合わせは非同期なので前回の結果を使い、変わったらこの2つだけ描き直す。
-  const _actionArgs = { livesData, fastDiag, popupDiag, reportPreview, trendFindings, giftEffectDiag, milestoneEffectDiag, otherServiceTabs: _otherServiceTabsCache };
-  const _mindmapArgs = { overviewText, livesData, fastDiag, popupDiag, otherServiceTabs: _otherServiceTabsCache };
-  refreshOtherServiceTabs(() => {
-    safeSection('対処候補', () => renderActionCards({ ..._actionArgs, otherServiceTabs: _otherServiceTabsCache }));
-    safeSection('マインドマップ', () => renderMindmap({ ..._mindmapArgs, otherServiceTabs: _otherServiceTabsCache }));
+  withOtherServiceTabs((otherServiceTabs) => { // ニコ生以外の配信のタブも渡す(変わったら描き直す・2026-12-05)
+    safeSection('対処候補', () => renderActionCards({ livesData, fastDiag, popupDiag, reportPreview, trendFindings, giftEffectDiag, milestoneEffectDiag, otherServiceTabs }));
+    safeSection('マインドマップ', () => renderMindmap({ overviewText, livesData, fastDiag, popupDiag, otherServiceTabs }));
   });
-  safeSection('対処候補', () => renderActionCards(_actionArgs));
 
   // 健全度パネル(ファーストビュー・正常100/異常だけ色・対象外は—)
   //   v0.1.894: 会場モード読み上げセル(タイミング・抜け漏れ)を出すため voiceDiag も渡す。
@@ -2234,9 +2207,6 @@ function renderAll({ extrasAgeMs, lvList, summaries, fastDiag, popupDiag, backfi
   // 数字カード鏡: v0.1.948 で status 描画を撤去。
   //   データ(statCardsMirror)は loadStatCardsMirrorSafe→jsonBlob 経由で純Web /live-view に継続送信。
   //   閲覧は配信カードの「🔥 応援ライブビューを開く」(buildLiveViewButton→live-view.html?lv=)から。
-
-  // 全体マインドマップ(折りたたみツリー・ここを見れば全部わかる)
-  safeSection('マインドマップ', () => renderMindmap(_mindmapArgs));
 
   // 純Web公開ペイロード(jsonBlob)を先に組み立てる=自己診断(buildAiShareFullText)が「純Webに送る当の
   //   データ」を読めるようにする。従来は buildAiShareFullText の後に組んでいたため自己診断ができなかった。
