@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1500 件
+## ⚠️ 役割コメントが無いソース 18 / 1506 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -59,13 +59,17 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.pending-changelog/** (11)
+- 📁 **.pending-changelog/** (15)
   - `README.md`
   - `allplat-vod-scroll.md`
   - `emotion-band-member-colors.md`
   - `marketing-emotion-colors.md`
+  - `marketing-supporter-value.md`
+  - `niconico-anon-number.md`
+  - `panel-same-value-rewrites.md`
   - `tc-vod-zero.md`
   - `twitch-live-venue-initial.md`
+  - `venue-light-slow-pc.md`
   - `vod-scroll-hype-rank.md`
   - `voice-listen-per-person.md`
   - `voice-reading-slang.md`
@@ -1087,7 +1091,7 @@
     - `verify-extension.mjs` — global Buffer, URL, chrome, console
     - `verify-host.mjs` — global process, Buffer, setTimeout, clearTimeout, URL, console
     - `verify-setup.ps1`
-- 📁 **scripts/** (142)
+- 📁 **scripts/** (144)
   - 📁 **audit/** (4)
     - `dead-selector-baseline.json`
     - `make-dead-selector-baseline.mjs` — 静的デッドセレクタ監査(static-dead-selectors.mjs)の基準値(dead-selector-baseline.json)を作る/更新する。
@@ -1194,7 +1198,9 @@
   - `measure-flash-frames.mjs` — 「一瞬の黒」を【画面に出たピクセル】で測る。
   - `measure-flash-frames.test.js`
   - `measure-ndgr-crawls.mjs` — 拡張の NDGR 巡回(前方向の立て直し・過去埋め)を本物の配信に当てて数える。
+  - `measure-panel-rewrites.mjs` — 横の欄(yt-sidepanel.html)で、配信のコメントが流れている間の DOM の書き換えを数える計器(0.1.2375)。
   - `measure-phone-direct.mjs` — 「iPhone アプリが自分でニコ生のコメントを取る」(拡張なし 第3段)の前に測る。
+  - `measure-venue-load.mjs` — 会場(別窓 yt-venue.html)を、にぎわう配信の記録+流れ続けるコメントの中で開き、
   - `measure-video-coverage.mjs` — 「動画ページの網羅」計器(v0.1.2308)。
   - `measure-voice-reading.mjs` — 読み上げの「読み間違い」を計器で洗い出す(全プラットフォーム共通の正規化が対象)。
   - `measure-voice-silent-busy.mjs` — 混雑した会場の「読み上げONなのに無音」を、偽VOICEVOX(50121)と新しいPlaywright contextで実測する。
@@ -1259,7 +1265,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3133)
+- 📁 **src/** (3146)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1296,7 +1302,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (155)
+  - 📁 **extension/** (156)
     - 📁 **popup/** (26)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1378,6 +1384,7 @@
     - `pageCaptureGaugePaint.js` — 詳しい状況の取り込み計器を、既存の再描画の中で描く(新しいタイマーなし)。
     - `pageCaptureGaugePaint.test.js`
     - `pageInterceptFetchHookCatch.wiring.test.js`
+    - `phoneAtmosphere.test.js`
     - `phoneDemoFeed.test.js`
     - `phoneFit.wiring.test.js`
     - `phoneLiveRanking.test.js`
@@ -1637,7 +1644,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2780)
+  - 📁 **lib/** (2790)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1737,7 +1744,7 @@
       - `nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchMeta.test.js`
       - `nicoVideoWatchSm9RealDom.test.js`
-    - 📁 **platform/** (68)
+    - 📁 **platform/** (69)
       - 📁 **__fixtures__/** (1)
         - `eventStanding.2026-11-21.json`
       - `diagTabShare.extra.test.js`
@@ -1800,6 +1807,7 @@
       - `supportArrival.test.js`
       - `supportEventParity.test.js`
       - `supportSummaryAllPlatforms.test.js`
+      - `supportTallyIncremental.test.js`
       - `supportWord2265.test.js`
       - `tcTeaBombChip2289.test.js`
       - `venuePagePlatform.js` — 視聴ページの中の会場(yt-venue-inline.js)が、いまどのサービスのページで動いているか(純関数)
@@ -3207,6 +3215,7 @@
     - `marketingGiftThrowLedger.test.js`
     - `marketingHtmlAdvisorAvatars.js` — マーケ分析HTML内のキャラアイコン（単体HTMLで表示するため data URI）。
     - `marketingOperatorDashboard.test.js`
+    - `marketingOperatorMissedRegulars.test.js`
     - `marketingOperatorReport.extra.test.js`
     - `marketingOperatorReport.js` — 運営者向けマーケHTMLの章立て（純関数）。
     - `marketingOperatorReport.test.js`
@@ -3440,6 +3449,7 @@
     - `panelMetricsRequestPolicy.test.js`
     - `panelMetricsRequestWiring.test.js`
     - `panelNoForcedReflowWiring.wiring.test.js`
+    - `panelSameValue2375.wiring.test.js`
     - `panelWakeCurtain.js` — 「黒いまま」を見せないための、いつでも出せる幕。
     - `panelWakeCurtain.test.js`
     - `panelWakeCurtain.wiring.test.js`
@@ -3789,12 +3799,16 @@
     - `siteLinkHealth.extra.test.js`
     - `siteLinkHealth.js` — 公開ページ(LP/記事/docs)の「内部リンク健全性」を検証する純ロジック(2026-06-18)。
     - `siteLinkHealth.test.js`
+    - `slicedImageSrc.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `slicedImageSrc.test.js`
     - `sourceProvenance.js` — 値を「**どの経路で取れたか**」で記録し、経路の劣化を検出する(純関数)。
     - `sourceProvenance.test.js`
     - `specializedCells.wiring.test.js`
     - `specializedCellsInputs.wiring.test.js`
     - `speechEvidence.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `speechEvidence.test.js`
+    - `srcKeyFingerprint.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `srcKeyFingerprint.test.js`
     - `stallTrace.js` — 画面が止まったときの記録。時刻・長さ・拡張のファイル名とドメインだけ。
     - `stallTrace.test.js`
     - `stallTrace.wiring.test.js`
@@ -3972,6 +3986,9 @@
     - `supporterRowToPersonTile.integration.test.js`
     - `supporterRowToPersonTile.js` — 応援者ランキングの行(SupporterRow)を、本物の人物タイル(buildPersonTileEl)が要求する
     - `supporterRowToPersonTile.test.js`
+    - `supporterUpsell.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `supporterUpsell.test.js`
+    - `supporterUpsell.wiring.test.js`
     - `supportersGiftsSearch.dom.test.js`
     - `supportersGiftsSection.js` — マーケレポートの章「応援者とギフト(誰がどんなコメントをして・どんなギフトを出したか)」(2026-10-20)。
     - `supportersGiftsSection.test.js`
@@ -4443,7 +4460,9 @@
     - `yieldToBrowserPaint.js` — 【層】L0 判定層(依存ゼロ・chrome.* 非依存)
     - `yukkuriBroadcastSummary.js` — 放送終了後の HTML レポート / マーケ分析の頭にくる「ゆっくり解説風」要約セクション。
     - `yukkuriBroadcastSummary.test.js`
-  - 📁 **server/** (24)
+  - 📁 **server/** (26)
+    - `apiGuard.js` — global process -- サーバー(Vercel 関数)専用の部品。api/ と同じく env を読む
+    - `apiGuard.test.js`
     - `billingApi.js` — global process, Buffer -- サーバー(Vercel 関数)専用の部品。api/ と同じく env を読む
     - `billingApi.test.js`
     - `deviceApi.test.js`

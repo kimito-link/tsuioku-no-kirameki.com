@@ -19,6 +19,7 @@ graph LR
   n_live_ranking --> n_src_domain_user_nickname_js["domain/user/nickname.js"]:::shared
   n_live_ranking --> n_src_extension_liveDirectComments_js["extension/liveDirectComments.js"]
   n_live_ranking --> n_src_lib_anonymousIdenticon_js["lib/anonymousIdenticon.js"]:::shared
+  n_live_ranking --> n_src_lib_comeviewRows_js["lib/comeviewRows.js"]:::shared
   n_live_ranking --> n_src_lib_commentDeltaTier_js["lib/commentDeltaTier.js"]:::shared
   n_live_ranking --> n_src_lib_concurrentEstimate_js["lib/concurrentEstimate.js"]:::shared
   n_live_ranking --> n_src_lib_deriveAvatarUrlFromUid_js["lib/deriveAvatarUrlFromUid.js"]:::shared
@@ -37,6 +38,7 @@ graph LR
   n_live_ranking --> n_src_lib_liveRecentHoverCard_js["lib/liveRecentHoverCard.js"]
   n_live_ranking --> n_src_lib_ndgrDecode_js["lib/ndgrDecode.js"]:::shared
   n_live_ranking --> n_src_lib_ndgrLiveFollow_js["lib/ndgrLiveFollow.js"]:::shared
+  n_live_ranking --> n_src_lib_nicoAnonymousDisplay_js["lib/nicoAnonymousDisplay.js"]:::shared
   n_live_ranking --> n_src_lib_nicoUserPage_js["lib/nicoUserPage.js"]:::shared
   n_live_ranking --> n_src_lib_nicoadContributionRankingApi_js["lib/nicoadContributionRankingApi.js"]:::shared
   n_live_ranking --> n_src_lib_nicoliveRankingPick_js["lib/nicoliveRankingPick.js"]

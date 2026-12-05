@@ -3,6 +3,7 @@
  * 応援ユーザーレーン DOM の同期（popup-entry から切り出し・状態は引数で受け取る）。
  */
 
+import { srcCompareKey } from '../../lib/srcKeyFingerprint.js';
 import { mayBuildNewLaneTileNow, shouldFillLaneProgressively } from '../../lib/laneProgressiveFill.js';
 import {
   buildStoryUserLaneEmptyNoteGiftHtml,
@@ -21,6 +22,7 @@ import {
 import { formatLaneTilePulse, formatLaneTileStats } from '../../lib/laneTileStats.js';
 import { buildStoryUserLaneStackAriaLabel } from '../../lib/supportVisualStoryCopy.js';
 import { buildPersonTileEl } from '../../lib/personTileDom.js';
+import { setHiddenIfChanged } from '../../lib/domWriteIfChanged.js';
 import { createViewportGate } from '../../lib/avatarPartsComposer.js';
 import { judgeLaneWindow } from '../../lib/laneWindowVerdict.js';
 import {
@@ -490,7 +492,7 @@ function storyLaneTileKey(p) {
   const it = p && typeof p === 'object' ? p : {};
   return [
     String(it.entry?.userId || ''),
-    String(it.displaySrc || ''),
+    srcCompareKey(it.displaySrc || ''), // 2026-12-05: 長い data: の顔は短い鍵に(500席で1回 約1.5MB の捨て文字列を作らない)
     String(it.meta?.idLine || ''),
     String(it.meta?.nameLine || ''),
     String(it.title || '')
@@ -598,30 +600,30 @@ export function resetStoryUserLaneDom(els) {
   for (const laneEl of [laneLink, laneGift, laneAd, laneKonta, laneTanu]) {
     // ★中身LOD: DOM を消す前に観測を解く(IO がターゲット参照を握る=リーク防止)。
     if (laneEl) forgetLaneContentLod(laneEl);
-    if (laneEl) { destroyVirtualFaceLane(laneEl); laneEl.innerHTML = ''; _laneTierLastKey.delete(laneEl); _laneTileNodes.delete(laneEl); _laneTierTileKeys.delete(laneEl); }
+    if (laneEl) { destroyVirtualFaceLane(laneEl); if (laneEl.childNodes.length) laneEl.innerHTML = ''; _laneTierLastKey.delete(laneEl); _laneTileNodes.delete(laneEl); _laneTierTileKeys.delete(laneEl); }
   }
-  laneLink.hidden = true;
-  laneGift.hidden = true;
-  if (laneAd) laneAd.hidden = true;
-  laneKonta.hidden = true;
-  laneTanu.hidden = true;
-  if (hintLink) hintLink.hidden = true;
-  if (linkWrap) linkWrap.hidden = true;
-  if (giftWrap) giftWrap.hidden = true;
-  if (adWrap) adWrap.hidden = true;
-  if (guideMidGift) guideMidGift.hidden = true;
-  if (guideLinesMidGift) guideLinesMidGift.innerHTML = '';
-  if (guideMidAd) guideMidAd.hidden = true;
-  if (guideLinesMidAd) guideLinesMidAd.innerHTML = '';
-  if (guideMidKonta) guideMidKonta.hidden = true;
-  if (guideLinesMidKonta) guideLinesMidKonta.innerHTML = '';
-  if (guideMidTanu) guideMidTanu.hidden = true;
-  if (guideLinesMidTanu) guideLinesMidTanu.innerHTML = '';
-  stack.hidden = true;
-  if (guideTop) guideTop.hidden = true;
-  if (guideLinesTop) guideLinesTop.innerHTML = '';
-  if (guideBottom) guideBottom.hidden = true;
-  if (guideLinesBottom) guideLinesBottom.innerHTML = '';
+  setHiddenIfChanged(laneLink, true);
+  setHiddenIfChanged(laneGift, true);
+  if (laneAd) setHiddenIfChanged(laneAd, true);
+  setHiddenIfChanged(laneKonta, true);
+  setHiddenIfChanged(laneTanu, true);
+  if (hintLink) setHiddenIfChanged(hintLink, true);
+  if (linkWrap) setHiddenIfChanged(linkWrap, true);
+  if (giftWrap) setHiddenIfChanged(giftWrap, true);
+  if (adWrap) setHiddenIfChanged(adWrap, true);
+  if (guideMidGift) setHiddenIfChanged(guideMidGift, true);
+  if (guideLinesMidGift && guideLinesMidGift.childNodes.length) guideLinesMidGift.innerHTML = '';
+  if (guideMidAd) setHiddenIfChanged(guideMidAd, true);
+  if (guideLinesMidAd && guideLinesMidAd.childNodes.length) guideLinesMidAd.innerHTML = '';
+  if (guideMidKonta) setHiddenIfChanged(guideMidKonta, true);
+  if (guideLinesMidKonta && guideLinesMidKonta.childNodes.length) guideLinesMidKonta.innerHTML = '';
+  if (guideMidTanu) setHiddenIfChanged(guideMidTanu, true);
+  if (guideLinesMidTanu && guideLinesMidTanu.childNodes.length) guideLinesMidTanu.innerHTML = '';
+  setHiddenIfChanged(stack, true);
+  if (guideTop) setHiddenIfChanged(guideTop, true);
+  if (guideLinesTop && guideLinesTop.childNodes.length) guideLinesTop.innerHTML = '';
+  if (guideBottom) setHiddenIfChanged(guideBottom, true);
+  if (guideLinesBottom && guideLinesBottom.childNodes.length) guideLinesBottom.innerHTML = '';
 }
 
 /**
@@ -956,7 +958,7 @@ function fillLaneTierVirtual(el, items, io, wrapTileEl, onSettled, key, tileKeys
     applyLaneWindowPadding(el, range.padTop, range.padBottom);
     markLaneItemCount(el, items.length);
     reconcileLaneChildren(el, order);
-    el.hidden = false;
+    setHiddenIfChanged(el, false);
     _laneTileNodes.set(el, tileNodes);
     _laneTierTileKeys.set(el, visibleKeys);
     const after = _laneVirtual.get(el);
@@ -1024,7 +1026,7 @@ function fillLaneTier(el, items, io, wrapTileEl, onSettled, carry) {
     destroyVirtualFaceLane(el);
     clearLaneItemCount(el);
     el.innerHTML = '';
-    el.hidden = true;
+    setHiddenIfChanged(el, true);
     _laneTierLastKey.set(el, '');
     _laneTileNodes.delete(el);
     _laneTierTileKeys.delete(el);
@@ -1041,7 +1043,7 @@ function fillLaneTier(el, items, io, wrapTileEl, onSettled, carry) {
     && items.length >= VIRTUAL_FACE_MIN_TILES;
   if (allowVirtual) {
     if (_laneTierLastKey.get(el) === key && _laneVirtual.get(el) && el.firstChild) {
-      el.hidden = false;
+      setHiddenIfChanged(el, false);
       // 件数一致の in-place は仮想化では使わない（DOM は見える行だけ）。見えるマスの stats だけ追従。
       const nodes = _laneTileNodes.get(el) || [];
       for (let i = 0; i < nodes.length; i += 1) {
@@ -1203,7 +1205,7 @@ function fillLaneTier(el, items, io, wrapTileEl, onSettled, carry) {
   //   (PC 実測・MutationObserver)。使い回したタイルは同じ場所にあれば触らない。最後の DOM の並びは前と同じ。
   reconcileLaneChildren(el, order);
   markLaneItemCount(el, items.length);
-  el.hidden = false;
+  setHiddenIfChanged(el, false);
   _laneTileNodes.set(el, tileNodes);
   _laneTierTileKeys.set(el, tileKeys);
   if (deferred > 0) {
@@ -1343,11 +1345,11 @@ export function paintStoryUserLaneDomFilled(
       showGuides &&
       buckets.link.length === 0 &&
       (buckets.konta.length > 0 || buckets.tanu.length > 0);
-    hintLink.hidden = !showLinkHint;
+    setHiddenIfChanged(hintLink, !showLinkHint);
   }
   if (linkWrap) {
     const showLinkWrap = !laneLink.hidden || (hintLink && !hintLink.hidden);
-    linkWrap.hidden = !showLinkWrap;
+    setHiddenIfChanged(linkWrap, !showLinkWrap);
   }
   if (giftWrap) {
     const showGiftWrap =
@@ -1356,13 +1358,13 @@ export function paintStoryUserLaneDomFilled(
       Boolean(
         laneGift.nextElementSibling?.classList?.contains('nl-story-userlane__empty-note')
       );
-    giftWrap.hidden = !showGiftWrap;
+    setHiddenIfChanged(giftWrap, !showGiftWrap);
   }
   // 広告段: 広告投稿者がいるときだけ出す(いなければ wrap ごと隠す=空段で場所を取らない)。
   if (laneAd && adWrap) {
     const hasAd = (buckets.ad || []).length > 0;
-    if (hasAd) laneAd.hidden = false;
-    adWrap.hidden = !hasAd;
+    if (hasAd) setHiddenIfChanged(laneAd, false);
+    setHiddenIfChanged(adWrap, !hasAd);
     if (guideMidAd) guideMidAd.hidden = !(showGuides && hasAd);
     if (guideLinesMidAd) {
       setGuideHtmlIfChanged(
@@ -1373,7 +1375,7 @@ export function paintStoryUserLaneDomFilled(
   }
 
   stack.setAttribute('aria-label', buildStoryUserLaneStackAriaLabel(pickedLength));
-  stack.hidden = false;
+  setHiddenIfChanged(stack, false);
 
   // ガイド帯: 非表示側も hidden=true + innerHTML='' を【能動的に】書く(モード遷移で残骸ゼロ)。
   //   showGuides=true 側は従来と同文=①③の diff ゼロ。
@@ -1384,28 +1386,28 @@ export function paintStoryUserLaneDomFilled(
       showGuides ? buildStoryUserLaneGuideTopHtml(faces.faceLink, buckets.link.length) : ''
     );
   }
-  if (guideTop) guideTop.hidden = !showGuides;
+  if (guideTop) setHiddenIfChanged(guideTop, !showGuides);
   if (guideLinesMidGift) {
     setGuideHtmlIfChanged(
       guideLinesMidGift,
       showGuides ? buildStoryUserLaneGuideGiftHtml(faces.faceGift, buckets.gift.length) : ''
     );
   }
-  if (guideMidGift) guideMidGift.hidden = !showGuides;
+  if (guideMidGift) setHiddenIfChanged(guideMidGift, !showGuides);
   if (guideLinesMidKonta) {
     setGuideHtmlIfChanged(
       guideLinesMidKonta,
       showGuides ? buildStoryUserLaneGuideKontaHtml(faces.faceKonta, buckets.konta.length) : ''
     );
   }
-  if (guideMidKonta) guideMidKonta.hidden = !showGuides;
+  if (guideMidKonta) setHiddenIfChanged(guideMidKonta, !showGuides);
   if (guideLinesMidTanu) {
     setGuideHtmlIfChanged(
       guideLinesMidTanu,
       showGuides ? buildStoryUserLaneGuideTanuHtml(faces.faceTanu, buckets.tanu.length) : ''
     );
   }
-  if (guideMidTanu) guideMidTanu.hidden = !showGuides;
+  if (guideMidTanu) setHiddenIfChanged(guideMidTanu, !showGuides);
   if (guideLinesBottom) {
     setGuideHtmlIfChanged(
       guideLinesBottom,
@@ -1423,7 +1425,7 @@ export function paintStoryUserLaneDomFilled(
         : ''
     );
   }
-  if (guideBottom) guideBottom.hidden = !showGuides;
+  if (guideBottom) setHiddenIfChanged(guideBottom, !showGuides);
 }
 
 /**
@@ -1461,35 +1463,35 @@ export function paintStoryUserLaneDomEmptyGuides(els, faces, opts) {
   for (const laneEl of [laneLink, laneGift, laneAd, laneKonta, laneTanu]) {
     // ★中身LOD: DOM を消す前に観測を解く(IO がターゲット参照を握る=リーク防止)。
     if (laneEl) forgetLaneContentLod(laneEl);
-    if (laneEl) { destroyVirtualFaceLane(laneEl); laneEl.innerHTML = ''; _laneTierLastKey.delete(laneEl); _laneTileNodes.delete(laneEl); _laneTierTileKeys.delete(laneEl); }
+    if (laneEl) { destroyVirtualFaceLane(laneEl); if (laneEl.childNodes.length) laneEl.innerHTML = ''; _laneTierLastKey.delete(laneEl); _laneTileNodes.delete(laneEl); _laneTierTileKeys.delete(laneEl); }
   }
-  laneLink.hidden = true;
-  laneGift.hidden = true;
-  if (laneAd) laneAd.hidden = true;
-  laneKonta.hidden = true;
-  laneTanu.hidden = true;
-  if (hintLink) hintLink.hidden = true;
-  if (linkWrap) linkWrap.hidden = true;
-  if (giftWrap) giftWrap.hidden = false;
+  setHiddenIfChanged(laneLink, true);
+  setHiddenIfChanged(laneGift, true);
+  if (laneAd) setHiddenIfChanged(laneAd, true);
+  setHiddenIfChanged(laneKonta, true);
+  setHiddenIfChanged(laneTanu, true);
+  if (hintLink) setHiddenIfChanged(hintLink, true);
+  if (linkWrap) setHiddenIfChanged(linkWrap, true);
+  if (giftWrap) setHiddenIfChanged(giftWrap, false);
   // 広告段: picked が空のガイド状態では出さない(広告主がいないので段ごと畳む)。
-  if (adWrap) adWrap.hidden = true;
-  stack.hidden = false;
+  if (adWrap) setHiddenIfChanged(adWrap, true);
+  setHiddenIfChanged(stack, false);
   if (guideLinesTop) {
     setGuideHtmlIfChanged(guideLinesTop, buildStoryUserLaneGuideTopHtml(faces.faceLink));
   }
-  if (guideTop) guideTop.hidden = false;
+  if (guideTop) setHiddenIfChanged(guideTop, false);
   if (guideLinesMidGift) {
     setGuideHtmlIfChanged(guideLinesMidGift, buildStoryUserLaneGuideGiftHtml(faces.faceGift));
   }
-  if (guideMidGift) guideMidGift.hidden = false;
+  if (guideMidGift) setHiddenIfChanged(guideMidGift, false);
   if (guideLinesMidKonta) {
     setGuideHtmlIfChanged(guideLinesMidKonta, buildStoryUserLaneGuideKontaHtml(faces.faceKonta));
   }
-  if (guideMidKonta) guideMidKonta.hidden = false;
+  if (guideMidKonta) setHiddenIfChanged(guideMidKonta, false);
   if (guideLinesMidTanu) {
     setGuideHtmlIfChanged(guideLinesMidTanu, buildStoryUserLaneGuideTanuHtml(faces.faceTanu));
   }
-  if (guideMidTanu) guideMidTanu.hidden = false;
+  if (guideMidTanu) setHiddenIfChanged(guideMidTanu, false);
   if (guideLinesBottom) {
     setGuideHtmlIfChanged(
       guideLinesBottom,
@@ -1501,5 +1503,5 @@ export function paintStoryUserLaneDomEmptyGuides(els, faces, opts) {
       )
     );
   }
-  if (guideBottom) guideBottom.hidden = false;
+  if (guideBottom) setHiddenIfChanged(guideBottom, false);
 }

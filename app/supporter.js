@@ -54,7 +54,7 @@ import { formatPriceLabel, formatTrialBillingNotice } from './supporter-pricing.
     post('offer', { ref: code }).then(function (j) {
       if (seq !== giftSeq) return;
       if (j && j.gift === 'first_month_free') {
-        show($('giftNote'), 'この紹介コードで、月額プランの最初の1か月が無料になります（紹介してくれた人からのギフトです）。年額プランの料金は変わりません。');
+        show($('giftNote'), 'この紹介コードで、月額プランの最初の1か月が無料になります（紹介してくれた人からのギフトです・お一人さま1回まで）。年額プランの料金は変わりません。');
       }
     }, function () { /* 確かめられないときは無料と言わない */ });
   }
@@ -100,6 +100,12 @@ import { formatPriceLabel, formatTrialBillingNotice } from './supporter-pricing.
         $('code').textContent = j.code;
         $('portalCode').value = j.code;
         $('moveCode').value = j.code;
+        if (j.giftHold) {
+          // ★2回目のギフトパス(同じカード・メール): 追加の請求はしない。使えるのは最初の有料の支払いから。
+          const d = Number(j.startsAtMs) > 0 ? new Date(Number(j.startsAtMs)) : null;
+          const when = d ? (d.getMonth() + 1) + '月' + d.getDate() + '日ごろの' : '次の';
+          show($('giftHoldNote'), '初月無料のギフトは以前に使われているため、サポーターは' + when + 'お支払いから使えるようになります（それまでの請求はありません）。不要なときは下の「契約の画面を開く」から解約すれば、料金はかかりません。');
+        }
       } else if (j && j.error === 'code_already_issued') {
         $('code').textContent = 'コードをこのページで表示できるのは、お支払いから24時間です。控えたコードをお使いください。分からなくなったときはお問い合わせください。';
       } else {

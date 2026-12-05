@@ -32,6 +32,7 @@ describe('OPERATOR_SECTION_ORDER', () => {
     expect([...OPERATOR_SECTION_ORDER]).toEqual([
       'thanks',
       'who',
+      'missed',
       'top',
       'threads',
       'gifts',

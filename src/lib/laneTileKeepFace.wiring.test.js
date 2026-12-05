@@ -23,7 +23,9 @@ describe('レーンのタイルは出せる顔を最初から出す', () => {
 
   it('★personTileDom: 匿名の仮の顔(SVG)が要求されたときだけ、キャッシュの顔を最初の src にする', () => {
     expect(tile).toMatch(/requestedLane\.startsWith\('data:image\/svg\+xml'\)\s*&&\s*typeof io\.cachedAnonymousFace === 'function'/);
-    expect(tile).toMatch(/img\.src = cachedFace \|\| displayLane;/); // v0.1.2265: 遠いマスも最初は代わりの顔
+    // v0.1.2265: 遠いマスも最初は代わりの顔。2026-12-05: その最初の src を、会場だけ少しずつ入れる(io.scheduleImageSrc)
+    expect(tile).toMatch(/const firstSrc = cachedFace \|\| displayLane;/);
+    expect(tile).toMatch(/img\.src = firstSrc;/);
   });
 
   it('★会場は顔を注入しない(SVG のまま=従来どおり)', () => {

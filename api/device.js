@@ -27,6 +27,7 @@ import {
   upstash
 } from '../src/server/deviceStore.js';
 import { moveFanLink, revokeFanLink } from '../src/server/fanLinkApi.js';
+import { sendServerError } from '../src/server/apiGuard.js';
 
 /** 鍵・閲覧トークンは書かない。結果だけ。 */
 export function logDevice(outcome) {
@@ -106,6 +107,6 @@ export default async function handler(req, res) {
 
     res.status(405).json({ ok: false, error: 'method not allowed' });
   } catch (err) {
-    res.status(500).json({ ok: false, error: String(err?.message || err) });
+    sendServerError(res, 'device', err);
   }
 }
