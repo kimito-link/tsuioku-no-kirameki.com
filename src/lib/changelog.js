@@ -22,6 +22,20 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2381',
+    date: '2026-12-06',
+    summary: 'コメビュで付けたニックネームとラベルが一覧に出るように',
+    items: Object.freeze([
+      'コメビュで付けたニックネームとラベルが、コメントの一覧の名前の所にも出るようになりました',
+      'コメビュの人の詳細から「この人の読み上げ ふつう/読まない/先に読む」を選べるようになりました',
+      'ニコ生以外のサービスの人の詳細で、そのサービスの ID とページだけを出すようにしました',
+      'コメビュを別窓や OBS 用に開いたとき、見出しに配信の名前が出るようになりました',
+      '一言の無いスーパーチャットなどが「本文なし」の行として重ねて出ないようにしました',
+      '同じ話題のコメントすべてに話題の札が付くようにしました(先に出た行だけ抜けていました)',
+      'ニコ生以外のギフトのカードは、そのサービスの単位（円・Bits・コインなど）だけを出すようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2380',
     date: '2026-12-06',
     summary: 'サポーターのコードを入れたとき確認中と分かるように',
@@ -277,14 +291,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     date: '2026-12-03',
     summary: '内部テストを追加しました',
     platforms: Object.freeze(['all']),
-    items: Object.freeze([
-      'テストの追加のみで、拡張の動きは変わりません。',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2355',
-    date: '2026-12-03',
-    summary: 'テストの追加',
     items: Object.freeze([
       'テストの追加のみで、拡張の動きは変わりません。',
     ]),
