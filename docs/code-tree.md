@@ -59,9 +59,10 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.pending-changelog/** (18)
+- 📁 **.pending-changelog/** (19)
   - `README.md`
   - `allplat-vod-scroll.md`
+  - `comeview-all-platforms-check.md`
   - `emotion-band-member-colors.md`
   - `marketing-emotion-colors.md`
   - `marketing-supporter-value.md`
@@ -4509,14 +4510,14 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (111)
+- 📁 **tests/** (112)
   - 📁 **contract/** (5)
     - `contentEntryFunctionBudget.test.js`
     - `layer-dependency.test.js`
     - `popupEntryFunctionBudget.test.js`
     - `releaseWorkflow.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (103)
+  - 📁 **e2e/** (104)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -4536,6 +4537,7 @@
     - `backfill-rinku-honest-completion.spec.js`
     - `card-count-no-overflow.spec.js`
     - `card-freshness-note.spec.js`
+    - `comeview-all-platforms.spec.js`
     - `comment-post.spec.js`
     - `comment-send-ctx-invalidated-recovery.spec.js`
     - `comment-ticker-render.spec.js`

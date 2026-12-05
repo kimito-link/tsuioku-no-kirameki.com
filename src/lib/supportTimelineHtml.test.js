@@ -213,3 +213,23 @@ describe('v0.1.674: 行クリック用のユーザー詳細データ属性', () 
     expect(html).toContain('data-nl-uid="a:g"');
   });
 });
+
+describe('コメビュのニックネームとラベル(noteOf・2026-12-05)', () => {
+  const row = { kind: 'comment', key: 'c1', at: 1, userId: '123', nickname: 'たろう', text: 'こんにちは', commentNo: '1' };
+  it('ニックネームで名前を上書きし、ラベルを名前の横の札で出す(元の名前はデータ属性に残す)', () => {
+    const html = buildTimelineRowHtml(/** @type {any} */ (row), { noteOf: () => ({ nickname: 'じょうれん', label: '常連<b>' }) });
+    expect(html).toContain('<span class="nl-tl-row__name">じょうれん<span class="nl-tl-note-label">常連&lt;b&gt;</span></span>');
+    expect(html).toContain('data-nl-uname="たろう"');
+  });
+  it('ギフトのカードにも出す', () => {
+    const gift = { kind: 'gift', key: 'g1', at: 1, userId: '123', nickname: 'たろう', itemName: 'かしわもち', point: 10 };
+    const html = buildTimelineRowHtml(/** @type {any} */ (gift), { noteOf: () => ({ nickname: '', label: '初見' }) });
+    expect(html).toContain('<span class="nl-tl-gift__name">たろう<span class="nl-tl-note-label">初見</span></span>');
+  });
+  it('noteOf が無い・空・例外のときは今までと同じ', () => {
+    const plain = buildTimelineRowHtml(/** @type {any} */ (row));
+    expect(buildTimelineRowHtml(/** @type {any} */ (row), { noteOf: () => null })).toBe(plain);
+    expect(buildTimelineRowHtml(/** @type {any} */ (row), { noteOf: () => { throw new Error('x'); } })).toBe(plain);
+    expect(plain).not.toContain('nl-tl-note-label');
+  });
+});

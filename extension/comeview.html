@@ -485,6 +485,41 @@
         overflow: visible;
         text-overflow: clip;
       }
+      /* 2026-12-05: 配信者が付けたラベル(常連/初見など)を名前の横に小さな札で出す。 */
+      .nl-tl-note-label {
+        display: inline-block;
+        margin-left: 6px;
+        padding: 0 7px;
+        border-radius: 999px;
+        border: 1px solid color-mix(in srgb, #f59e0b 55%, var(--nl-border));
+        background: color-mix(in srgb, #fbbf24 22%, var(--nl-surface));
+        color: var(--nl-text);
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 1.6;
+        vertical-align: 1px;
+      }
+      /* 2026-12-05: 人の詳細の「この人の読み上げ ふつう/読まない/先に読む」(会場の発言パネルと同じ部品)。 */
+      .cv-detail-voice .nlsb-voice-person {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin: 4px 0 10px;
+        font-size: 12.5px;
+      }
+      .cv-detail-voice .nlsb-voice-person__label { color: var(--nl-muted); margin-right: 2px; }
+      .cv-detail-voice .nlsb-voice-person__btn {
+        border: 1px solid var(--cv-border);
+        background: transparent;
+        color: inherit;
+        border-radius: 999px;
+        padding: 3px 12px;
+        font: inherit;
+        cursor: pointer;
+      }
+      .cv-detail-voice .nlsb-voice-person__btn.is-on { background: #fbbf24; border-color: #fbbf24; color: #1f2937; font-weight: 700; }
+      .cv-detail-voice .nlsb-voice-person__btn[data-voice-person-mode="mute"].is-on { background: #9ca3af; border-color: #9ca3af; }
       .nl-tl-row--self .nl-tl-row__name {
         color: var(--cv-self);
       }

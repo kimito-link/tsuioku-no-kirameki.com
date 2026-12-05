@@ -31,7 +31,9 @@ import {
   KEY_VOICE_READING_ENABLED,
   KEY_VOICE_SKIP_SYMBOLS
 } from '../lib/voiceKeys.js';
-import { KEY_VOICE_PERSON_MODES, voicePersonModeForItem, voicePersonModeMap } from '../lib/voicePersonMode.js';
+import { KEY_VOICE_PERSON_MODES, setVoicePersonMode, voicePersonModeControlHtml, voicePersonModeForItem, voicePersonModeMap } from '../lib/voicePersonMode.js';
+import { resolvePersonDisplay } from '../lib/personDisplayResolver.js';
+import { escapeHtml } from '../lib/htmlText.js';
 import { setVoiceSymbolSkip } from '../lib/voiceReadingNormalize.js';
 import {
   buildComeviewWindowOptions,
@@ -48,7 +50,7 @@ import {
 } from '../lib/commentDb.js';
 import { combineCanonicalComeviewRows } from '../lib/comeviewRows.js';
 import { buildSupportActivityTimeline } from '../lib/supportActivityTimeline.js';
-import { buildTimelineRowHtml } from '../lib/supportTimelineHtml.js';
+import { buildTimelineRowHtml, timelineDisplayName } from '../lib/supportTimelineHtml.js';
 import { buildCommentTopicLabeler } from '../lib/commentTopicLabel.js';
 import {
   normalizeUserCommentProfileMap,
@@ -1546,10 +1548,41 @@ async function loadNgList() {
 function saveUserNotePatch(ukey, patch) {
   if (!ukey) return;
   _userNotes = upsertComeviewUserNote(_userNotes, ukey, patch, Date.now());
+  refreshRenderedRowNotes();
   try {
     void chrome.storage.local.set({ [COMEVIEW_USER_NOTES_KEY]: _userNotes });
   } catch {
     /* no-op */
+  }
+}
+
+/** 行の人を見分けるキー(NG・ニックネーム・人ごとの読み上げと同じ決まり)。名前は画面の文字でなく元の表示名から作る。 */
+function userKeyForTimelineItem(item) {
+  if (!item) return '';
+  return comeviewUserKeyForRow({ userId: String(item.userId || '').trim(), name: timelineDisplayName(item) });
+}
+
+/** 2026-12-05: ニックネーム(名前の上書き)・ラベル(名前の横の札)を一覧の行にも出す(元の設計 v0.1.667)。 */
+function noteForTimelineItem(item) {
+  const key = userKeyForTimelineItem(item);
+  return key ? _userNotes[key] || null : null;
+}
+
+/**
+ * ニックネーム・ラベルが変わったとき、出ている行の名前の所だけ書き直す(行を作り直さない=顔の画像がちらつかない)。
+ */
+function refreshRenderedRowNotes() {
+  const listEl = document.getElementById('cvList');
+  if (!listEl) return;
+  for (const element of listEl.querySelectorAll('[data-cv-key]')) {
+    const item = _timelineItemsByKey.get(element.getAttribute('data-cv-key') || '');
+    if (!item) continue;
+    const nameEl = element.querySelector('.nl-tl-row__name, .nl-tl-gift__name');
+    if (!nameEl) continue;
+    const template = document.createElement('template');
+    template.innerHTML = timelineRowHtml(item).trim();
+    const fresh = template.content.querySelector('.nl-tl-row__name, .nl-tl-gift__name');
+    if (fresh && fresh.innerHTML !== nameEl.innerHTML) nameEl.innerHTML = fresh.innerHTML;
   }
 }
 
@@ -1620,23 +1653,32 @@ async function showUserDetail(row) {
   const idLine = document.createElement('div');
   idLine.className = 'cv-detail-id';
   const idText = document.createElement('span');
-  idText.textContent = row.userId ? `ID: ${row.userId}` : '(名前のみ・ID なし)';
+  // 2026-12-05: ニコ生以外の人は、画面に合わせるための内部の数字(8…)をそのまま出さない・写さない・ニコニコへ飛ばさない。
+  //   その人の公開の呼び名(@ハンドル等)とそのサービスの人のページだけを使う(人物タイル・会場の席と同じ決め手)。
+  const foreign = row.userId
+    ? resolvePersonDisplay(row.userId, { title: '', idLine: `ID: ${row.userId}`, nameLine: '' })
+    : null;
+  const shownId = foreign ? String(foreign.idLine || '').trim() : String(row.userId || '');
+  idText.textContent = shownId ? `ID: ${shownId}` : foreign ? '(ID は公開されていません)' : '(名前のみ・ID なし)';
   idLine.appendChild(idText);
-  if (row.userId) {
+  // 省略した長い ID(UCaaaa…aaaa)は写しても使えないので、そのときは人のページの URL を写す
+  const copyValue = shownId && !shownId.includes('…') ? shownId : foreign ? String(foreign.href || '') : '';
+  if (copyValue) {
     const cp = document.createElement('button');
     cp.type = 'button';
     cp.className = 'cv-panel-unng';
     cp.textContent = 'コピー';
-    cp.addEventListener('click', () => copyTextToClipboard(row.userId));
+    cp.title = copyValue === shownId ? 'ID を写す' : 'この人のページの URL を写す';
+    cp.addEventListener('click', () => copyTextToClipboard(copyValue));
     idLine.appendChild(cp);
   }
-  const pageUrl = comeviewUserPageUrl(row.userId);
+  const pageUrl = foreign ? String(foreign.href || '') : comeviewUserPageUrl(row.userId);
   if (pageUrl) {
     const lk = document.createElement('button');
     lk.type = 'button';
     lk.className = 'cv-panel-unng';
     lk.textContent = '↗ ユーザーページ';
-    lk.title = 'ニコニコのユーザーページを開く';
+    lk.title = foreign ? 'この人のページを開く' : 'ニコニコのユーザーページを開く';
     lk.addEventListener('click', () => {
       try {
         void chrome.tabs.create({ url: pageUrl });
@@ -1691,6 +1733,29 @@ async function showUserDetail(row) {
   mkField('ラベル', '例: 常連 / 初見', note.label, 'label', false);
   mkField('メモ(自分用・画面には出ません)', '', note.memo, 'memo', true);
   bodyEl.appendChild(form);
+
+  // --- この人の読み上げ ふつう/読まない/先に読む(2026-12-05・会場の発言パネルと同じ部品・同じ保存先) ---
+  const voiceWho = { userId: String(row.userId || '').trim(), nickname: String(row.name || '').trim() };
+  const voiceBox = document.createElement('div');
+  voiceBox.className = 'cv-detail-voice';
+  const paintVoice = () => {
+    voiceBox.innerHTML = voicePersonModeControlHtml(voicePersonModeForItem(voiceWho, _voicePersonModes), escapeHtml);
+  };
+  paintVoice();
+  voiceBox.addEventListener('click', (e) => {
+    const btn = e.target instanceof Element ? e.target.closest('[data-voice-person-mode]') : null;
+    if (!btn) return;
+    e.preventDefault();
+    const mode = String(btn.getAttribute('data-voice-person-mode') || 'normal');
+    void chrome.storage.local.get(KEY_VOICE_PERSON_MODES).then((bag) => {
+      const next = setVoicePersonMode(bag?.[KEY_VOICE_PERSON_MODES], { userId: voiceWho.userId, name: voiceWho.nickname }, mode);
+      if (!next.key) return;
+      _voicePersonModes = voicePersonModeMap(next.value);
+      paintVoice();
+      if (next.changed) void chrome.storage.local.set({ [KEY_VOICE_PERSON_MODES]: next.value }).catch(() => {});
+    }).catch(() => {});
+  });
+  if (comeviewUserKeyForRow({ userId: voiceWho.userId, name: voiceWho.nickname })) bodyEl.appendChild(voiceBox);
 
   const loading = document.createElement('div');
   loading.className = 'cv-panel-note';
@@ -1846,7 +1911,8 @@ function updateCommentCount() {
  */
 function buildAllComeviewTimeline(comments, gifts) {
   // 他サービスのギフトはコメントの行にも残るので、カードと重なるだけの行は外す(ニコ生の行には当たらない)
-  const commentList = (Array.isArray(comments) ? comments : []).filter((c) => !isYtGiftOnlyCommentRow(c));
+  //   2026-12-05: 一言の無いスーパーチャット等(本文が空・金額あり)も、カードがあるので「（本文なし・No.N）」の行を出さない
+  const commentList = (Array.isArray(comments) ? comments : []).filter((c) => !isYtGiftOnlyCommentRow(c) && !isEmptyPaidCommentRow(c));
   const giftList = Array.isArray(gifts) ? gifts : [];
   return buildSupportActivityTimeline(commentList, giftList, {
     order: 'asc',
@@ -1854,17 +1920,35 @@ function buildAllComeviewTimeline(comments, gifts) {
   });
 }
 
-/** v0.1.2369: コメントごとの話題(いま並んでいる本文から・このPCの中だけ)。件数が変わったときだけ作り直す */
-let _topicOfSize = -1;
+/**
+ * ニコ生以外のサービスで、本文の無い有料の行(一言なしのスーパーチャット・Bits 等)。金額はギフトのカードに出るので行は要らない。
+ * ニコ生の行(ytKind なし)には当たらない。
+ * @param {any} c
+ */
+function isEmptyPaidCommentRow(c) {
+  if (!c || typeof c !== 'object') return false;
+  if (String(c.ytKind || '') !== 'superchat') return false;
+  if (String(c.text || '').trim()) return false;
+  return Number(c.ytAmount) > 0 || !!String(c.ytGiftName || '').trim();
+}
+
+/** v0.1.2369: コメントごとの話題(いま並んでいる本文から・このPCの中だけ)。 */
 /** @type {(text: string) => string} */
 let _topicOf = () => '';
-function comeviewTopicOf() {
+/**
+ * 2026-12-05: これから描く行も含めた本文で、話題の決め手を作り直す(描く前に1回)。
+ *   以前は1行描くたびに「描き終えた行だけ」で作り直していたので、同じ話題でも先に描いた行には札が付かず、
+ *   最後の行にだけ付いた(全サービスのコメビュで確認)。
+ * @param {readonly any[]} [extraItems] まだ一覧に無い、これから描く行
+ * @param {boolean} [replace] true なら extraItems だけで作る(全部作り直すとき)
+ */
+function primeComeviewTopics(extraItems = [], replace = false) {
   try {
-    if (_timelineItemsByKey.size !== _topicOfSize) {
-      _topicOfSize = _timelineItemsByKey.size;
-      _topicOf = buildCommentTopicLabeler([..._timelineItemsByKey.values()].filter((it) => it && it.kind !== 'gift').map((it) => String(it.text || '')));
-    }
+    const items = replace ? [...extraItems] : [..._timelineItemsByKey.values(), ...extraItems];
+    _topicOf = buildCommentTopicLabeler(items.filter((it) => it && it.kind !== 'gift').map((it) => String(it.text || '')));
   } catch { _topicOf = () => ''; }
+}
+function comeviewTopicOf() {
   return _topicOf;
 }
 
@@ -1873,7 +1957,8 @@ function timelineRowHtml(item) {
     defaultAvatar: DEFAULT_TILE_IMG,
     now: Date.now(),
     showMeta: true,
-    topicOf: comeviewTopicOf()
+    topicOf: comeviewTopicOf(),
+    noteOf: noteForTimelineItem
   });
 }
 
@@ -1954,6 +2039,7 @@ function renderFullTimeline(timeline, forceBottom = false) {
       if (empty) empty.remove();
       // ★追加は appendTimelineItems と同一手順(新しい描画パスを作らない)。
       const fragment = document.createDocumentFragment();
+      primeComeviewTopics(diff.appendItems);
       for (const item of diff.appendItems) {
         const template = document.createElement('template');
         template.innerHTML = timelineRowHtml(item).trim();
@@ -1996,6 +2082,7 @@ function rebuildFullTimeline(listEl, timeline, forceBottom) {
   hideHoverBar();
   _renderedKeys.clear();
   _timelineItemsByKey.clear();
+  primeComeviewTopics(timeline, true);
   listEl.innerHTML = timeline.length
     ? timeline.map((item) => timelineRowHtml(item)).join('')
     : '<p class="nl-support-timeline__empty">まだコメントもギフトもありません（記録ONで時系列にたまります）</p>';
@@ -2030,6 +2117,7 @@ function appendTimelineItems(items) {
   if (empty) empty.remove();
 
   const fragment = document.createDocumentFragment();
+  primeComeviewTopics(items);
   for (const item of items) {
     const template = document.createElement('template');
     template.innerHTML = timelineRowHtml(item).trim();
@@ -2344,9 +2432,11 @@ function hideHoverBar() {
 }
 
 function actionDataForTimelineRow(element, item) {
+  // 画面の名前はニックネームとラベルで上書きされることがあるので、元の表示名を使う(人のキーがずれない)
   const name =
+    (item ? timelineDisplayName(item) : '') ||
     element.querySelector('.nl-tl-row__name, .nl-tl-gift__name')?.textContent?.trim() ||
-    String(item?.nickname || '').trim();
+    '';
   const userId =
     element.getAttribute('data-nl-uid') || String(item?.userId || '').trim();
   let text = '';
@@ -2521,6 +2611,7 @@ function wireStorageChanges() {
       _userNotes = normalizeComeviewUserNotes(
         changes[COMEVIEW_USER_NOTES_KEY].newValue
       );
+      refreshRenderedRowNotes();
     }
     if (changes[KEY_USER_COMMENT_PROFILE_CACHE]) {
       _profileCache = normalizeUserCommentProfileMap(
