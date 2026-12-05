@@ -18,6 +18,8 @@ graph LR
   n_live_ranking --> n_src_domain_user_identity_js["domain/user/identity.js"]:::shared
   n_live_ranking --> n_src_domain_user_nickname_js["domain/user/nickname.js"]:::shared
   n_live_ranking --> n_src_extension_liveDirectComments_js["extension/liveDirectComments.js"]
+  n_live_ranking --> n_src_lib_anonNumberLedger_js["lib/anonNumberLedger.js"]:::shared
+  n_live_ranking --> n_src_lib_anonNumberRegistry_js["lib/anonNumberRegistry.js"]:::shared
   n_live_ranking --> n_src_lib_anonymousIdenticon_js["lib/anonymousIdenticon.js"]:::shared
   n_live_ranking --> n_src_lib_comeviewRows_js["lib/comeviewRows.js"]:::shared
   n_live_ranking --> n_src_lib_commentDeltaTier_js["lib/commentDeltaTier.js"]:::shared

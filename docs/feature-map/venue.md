@@ -19,6 +19,8 @@ graph LR
   n_venue --> n_src_domain_lane_tier_js["domain/lane/tier.js"]:::shared
   n_venue --> n_src_domain_user_identity_js["domain/user/identity.js"]:::shared
   n_venue --> n_src_domain_user_nickname_js["domain/user/nickname.js"]:::shared
+  n_venue --> n_src_extension_anonNumberClient_js["extension/anonNumberClient.js"]:::shared
+  n_venue --> n_src_extension_anonNumberClientBoot_js["extension/anonNumberClientBoot.js"]:::shared
   n_venue --> n_src_extension_nico_timeshift_surface_js["extension/nico-timeshift-surface.js"]:::shared
   n_venue --> n_src_extension_story_laneContentLod_js["extension/story/laneContentLod.js"]:::shared
   n_venue --> n_src_extension_story_renderStoryUserLaneDom_js["extension/story/renderStoryUserLaneDom.js"]:::shared
@@ -35,6 +37,8 @@ graph LR
   n_venue --> n_src_lib_abema_abParse_js["lib/abema/abParse.js"]:::shared
   n_venue --> n_src_lib_adObservationLog_js["lib/adObservationLog.js"]:::shared
   n_venue --> n_src_lib_anomalyVerdict_js["lib/anomalyVerdict.js"]:::shared
+  n_venue --> n_src_lib_anonNumberLedger_js["lib/anonNumberLedger.js"]:::shared
+  n_venue --> n_src_lib_anonNumberRegistry_js["lib/anonNumberRegistry.js"]:::shared
   n_venue --> n_src_lib_anonymousIdenticon_js["lib/anonymousIdenticon.js"]:::shared
   n_venue --> n_src_lib_arrivalEffect_js["lib/arrivalEffect.js"]:::shared
   n_venue --> n_src_lib_arrivalNoticeRows_js["lib/arrivalNoticeRows.js"]:::shared
@@ -49,11 +53,7 @@ graph LR
   n_venue --> n_src_lib_avatarPartAnchors_js["lib/avatarPartAnchors.js"]:::shared
   n_venue --> n_src_lib_avatarPartsComposer_js["lib/avatarPartsComposer.js"]:::shared
   n_venue --> n_src_lib_avatarUrlCompare_js["lib/avatarUrlCompare.js"]:::shared
-  n_venue --> n_src_lib_backfillRemoveRecommendedLivePollution_js["lib/backfillRemoveRecommendedLivePollution.js"]:::shared
-  n_venue --> n_src_lib_broadcastContext_js["lib/broadcastContext.js"]:::shared
-  n_venue --> n_src_lib_broadcastNarrativeBuilder_js["lib/broadcastNarrativeBuilder.js"]:::shared
-  n_venue --> n_src_lib_bubblePlacement_js["lib/bubblePlacement.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 254 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 258 ファイル省略（全件は storage-bus.md / metafile 参照）。

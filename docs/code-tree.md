@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1507 件
+## ⚠️ 役割コメントが無いソース 18 / 1512 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -59,13 +59,14 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.pending-changelog/** (18)
+- 📁 **.pending-changelog/** (19)
   - `README.md`
   - `allplat-vod-scroll.md`
   - `emotion-band-member-colors.md`
   - `marketing-emotion-colors.md`
   - `marketing-supporter-value.md`
   - `nico-pop-atmosphere-band.md`
+  - `niconico-anon-number-per-live.md`
   - `niconico-anon-number-unique.md`
   - `niconico-anon-number.md`
   - `panel-same-value-rewrites.md`
@@ -1270,7 +1271,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3148)
+- 📁 **src/** (3156)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1307,7 +1308,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (156)
+  - 📁 **extension/** (160)
     - 📁 **popup/** (26)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1348,6 +1349,10 @@
       - `renderStoryUserLaneDom.virtualFaces.test.js`
       - `virtualFaceLaneDom.js` — 顔グリッド仮想化の DOM 取り付け（スクロール枠の計測・余白・聞き取り）。
       - `virtualFaceLaneDom.test.js`
+    - `anon-number-sw.js` — Service Worker 側: 匿名の「匿名N」番号の台帳(放送ごと・登場順)の唯一の書き手。
+    - `anonNumber.wiring.test.js`
+    - `anonNumberClient.js` — 各画面(横の欄・会場・コメビュ・watch ページ等)で、匿名番号の台帳を読んで
+    - `anonNumberClientBoot.js` — 匿名番号の台帳を読む係(anonNumberClient.js)を、各拡張文書で1行 import するだけで起動する。
     - `avatar-face-worker-entry.js` — 匿名の顔を合成する専用 Worker(v0.1.1681)。
     - `backfill-sw-entry.js` — Service Worker 側の過去ログ取得(バックフィル)エンジン。NDGR を遡って取り込む。
     - `cloak-failsafe-entry.js` — 幕(cloak)を外す【最速の保険】だけを担う極小エントリ。
@@ -1649,7 +1654,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2792)
+  - 📁 **lib/** (2796)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2154,6 +2159,10 @@
     - `anomalyVerdict.js` — 計器の値に「正常域」を持たせ、異常を【名指し】する純関数群。
     - `anomalyVerdict.test.js`
     - `anonLabelSingleSource.test.js`
+    - `anonNumberLedger.js` — 匿名の「匿名N」番号の台帳(放送ごと・登場順)の純関数。
+    - `anonNumberLedger.test.js`
+    - `anonNumberRegistry.js` — 匿名番号の台帳を「この画面の中で」引ける形に持つ置き場(I/O なし)。
+    - `anonNumberRegistry.test.js`
     - `anonymousIdenticon.js` — 匿名 userId 向けの決定論的アバター（SVG data URL）。
     - `anonymousIdenticon.test.js`
     - `appStoreBadges.test.js`
