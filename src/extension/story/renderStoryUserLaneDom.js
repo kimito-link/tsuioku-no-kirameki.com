@@ -3,6 +3,7 @@
  * 応援ユーザーレーン DOM の同期（popup-entry から切り出し・状態は引数で受け取る）。
  */
 
+import { srcCompareKey } from '../../lib/srcKeyFingerprint.js';
 import { mayBuildNewLaneTileNow, shouldFillLaneProgressively } from '../../lib/laneProgressiveFill.js';
 import {
   buildStoryUserLaneEmptyNoteGiftHtml,
@@ -490,7 +491,7 @@ function storyLaneTileKey(p) {
   const it = p && typeof p === 'object' ? p : {};
   return [
     String(it.entry?.userId || ''),
-    String(it.displaySrc || ''),
+    srcCompareKey(it.displaySrc || ''), // 2026-12-05: 長い data: の顔は短い鍵に(500席で1回 約1.5MB の捨て文字列を作らない)
     String(it.meta?.idLine || ''),
     String(it.meta?.nameLine || ''),
     String(it.title || '')
