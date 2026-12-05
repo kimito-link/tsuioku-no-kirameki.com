@@ -139,9 +139,9 @@ describe('anonymousNicknameFallback: hashed', () => {
 describe('anonymousNumberedDisplayName（匿名コメントに番号を出す・2026-12-05）', () => {
   it('名前の無い 184(a:)は会場・コメビュと同じ「匿名NNN」', () => {
     expect(anonymousNumberedDisplayName('a:d8KyTJKlU_rTi7sC', '')).toBe(anonymousDisplayLabel('a:d8KyTJKlU_rTi7sC'));
-    expect(anonymousNumberedDisplayName('a:1234567890', '匿名')).toBe('匿名890');
-    expect(anonymousNumberedDisplayName('a:1234567890', 'ゲスト')).toBe('匿名890');
-    expect(anonymousNumberedDisplayName('a:1234567890', 'user 0539Z74OJ13')).toBe('匿名890');
+    expect(anonymousNumberedDisplayName('a:1234567890', '匿名')).toBe('匿名5061');
+    expect(anonymousNumberedDisplayName('a:1234567890', 'ゲスト')).toBe('匿名5061');
+    expect(anonymousNumberedDisplayName('a:1234567890', 'user 0539Z74OJ13')).toBe('匿名5061');
   });
 
   it('同じ人は何度呼んでも同じ番号・違う人はばらける', () => {

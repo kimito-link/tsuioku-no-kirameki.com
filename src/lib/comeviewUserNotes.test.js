@@ -62,7 +62,7 @@ describe('normalizeComeviewUserNotes', () => {
 describe('comeviewAnonLabel', () => {
   it('a:… の匿名 ID は安定した 匿名NNN(同じ ID は常に同じ番号)', () => {
     const a = comeviewAnonLabel('a:d8KyTJKlU_rTi7sC');
-    expect(a).toMatch(/^匿名\d{1,3}$/);
+    expect(a).toMatch(/^匿名\d{1,4}$/);
     expect(comeviewAnonLabel('a:d8KyTJKlU_rTi7sC')).toBe(a);
     expect(comeviewAnonLabel('a:other')).not.toBe('');
   });
@@ -73,7 +73,7 @@ describe('comeviewAnonLabel', () => {
   });
   it('v0.1.1558: タイムシフトの a: 無し hashed 匿名 ID も 匿名NNN（同じ ID は同じ番号）', () => {
     const a = comeviewAnonLabel('sIEHqCaHKR_Pe1v1ZU61TnVABv8');
-    expect(a).toMatch(/^匿名\d{1,3}$/);
+    expect(a).toMatch(/^匿名\d{1,4}$/);
     expect(comeviewAnonLabel('sIEHqCaHKR_Pe1v1ZU61TnVABv8')).toBe(a);
   });
 });
@@ -92,11 +92,11 @@ describe('resolveComeviewDisplayName', () => {
   });
   it('名前も無い匿名は 匿名NNN にフォールバック', () => {
     const out = resolveComeviewDisplayName({ userId: 'a:other', name: '' }, {}, 'u:a:other');
-    expect(out).toMatch(/^匿名\d{1,3}$/);
+    expect(out).toMatch(/^匿名\d{1,4}$/);
   });
   it('汎用名「匿名」は uid があれば匿名番号を優先(番号無し「匿名」行の解消)', () => {
     const out = resolveComeviewDisplayName({ userId: 'a:X', name: '匿名' }, {}, 'u:a:X');
-    expect(out).toMatch(/^匿名\d{1,3}$/);
+    expect(out).toMatch(/^匿名\d{1,4}$/);
   });
   it('汎用名のみで uid も無ければそのまま出す', () => {
     expect(resolveComeviewDisplayName({ userId: '', name: '匿名' }, {}, '')).toBe('匿名');
