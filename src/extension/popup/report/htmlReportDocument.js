@@ -941,6 +941,8 @@ export async function buildHtmlReportDocument(
       : aggregateMarketingReport(comments, lidKey, {
           broadcasterUserId: reportBroadcasterUserId || undefined
         });
+    // 全件集計と次回メモ(どちらも数万件で重い)を別の固まりにする(遅い PC で固まり続けないように)。
+    await deps.yieldToBrowserPaint();
     const memo = buildReportMemoPayload({
       report: mr,
       comments,
@@ -957,6 +959,7 @@ export async function buildHtmlReportDocument(
   } catch {
     nextMemoSectionHtml = '';
   }
+  await deps.yieldToBrowserPaint();
 
   // イベント順位セクション（Phase B・会議 2026-05-26）。eventRankingModel が無ければ空＝
   //   イベント不参加/未取得はセクションごと省略（fail-soft・誤値ゼロ）。
