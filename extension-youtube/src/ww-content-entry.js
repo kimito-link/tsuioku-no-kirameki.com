@@ -69,6 +69,8 @@ const diag = {
   historyStopReason: '',
   paid: 0,
   paidItems: 0,
+  /** 有料のアイテムの点の合計(本文の「(N点)」・wwParse.js の parseWwItemPoints) */
+  paidPoints: 0,
   withIcon: 0,
   /** @type {Record<string, string[]>} 届いた項目の名前(形の確かめ用) */
   shapes: {},
@@ -394,7 +396,8 @@ function startReader(liveId) {
       if (seen.size > MAX_SEEN) seen.delete(/** @type {string} */ (seen.values().next().value));
       if (r.kind === 'superchat') {
         diag.paid += 1;
-        diag.paidItems += r.amount;
+        diag.paidItems += Number(r.giftCount) > 0 ? Number(r.giftCount) : 1;
+        diag.paidPoints += r.amount;
       }
       if (r.iconUrl) diag.withIcon += 1;
       items.push(isInitialHistory ? { ...r, skipVoice: true } : r);
