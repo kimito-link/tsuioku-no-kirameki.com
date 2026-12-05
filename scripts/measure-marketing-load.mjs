@@ -12,6 +12,7 @@
 //   MEASURE_PEOPLE    書いた人数(既定 3000)
 //   MEASURE_GIFTS     ギフトの件数(ニコ生のみ・既定 1500)
 //   MEASURE_PROFILE   1 で CPU プロファイル(関数ごとの自分時間・含み時間)を取る(関数比較は CPU_THROTTLE=1 で)
+//   MEASURE_HEAP_SAMPLING 1 で割り当てのサンプリング(捨てられた分も含む=GC を増やしている関数の上位)
 //   MEASURE_REPORT    0 で出来上がった HTML を開く測定を飛ばす
 //   MEASURE_OUT       結果 JSON の置き場(既定 .artifacts/marketing-load-<kind>.json)
 // 関所(サポーター/お試し): 未パックの開発ビルドは supporterAccess.checkMarketingAccess が
@@ -29,6 +30,7 @@ const rows = Number(process.env.MEASURE_ROWS || 40000);
 const people = Number(process.env.MEASURE_PEOPLE || 3000);
 const gifts = Number(process.env.MEASURE_GIFTS || 1500);
 const wantProfile = String(process.env.MEASURE_PROFILE || '') === '1';
+const wantHeapSampling = String(process.env.MEASURE_HEAP_SAMPLING || '') === '1';
 const wantReport = String(process.env.MEASURE_REPORT || '1') === '1';
 const outPath = resolve(process.env.MEASURE_OUT || `.artifacts/marketing-load-${kind}.json`);
 const reportHtmlPath = resolve(dirname(outPath), `marketing-report-${kind}-${process.pid}.html`);
@@ -86,6 +88,52 @@ function summarizeProfile(profile) {
   return { topSelf: top(self, 40), topInclusive: top(incl, 50) };
 }
 
+/**
+ * 固まり(idle を挟まずに続いた区間)ごとに、どの関数が時間を使ったかを出す。
+ * 「最長の固まりの中身」を知るため(関数の合計だけでは、どの固まりに居たか分からない)。
+ */
+function longSpans(profile, minMs = 150) {
+  const nodes = new Map();
+  for (const n of profile.nodes) nodes.set(n.id, n);
+  const parent = new Map();
+  for (const n of profile.nodes) for (const c of n.children || []) parent.set(c, n.id);
+  const dt = profile.timeDeltas || [];
+  const samples = profile.samples || [];
+  const spans = [];
+  let cur = null;
+  let t = 0;
+  for (let i = 0; i < samples.length; i += 1) {
+    t += (dt[i] || 0) / 1000;
+    const n = nodes.get(samples[i]);
+    const idle = !n || n.callFrame.functionName === '(idle)';
+    if (idle) {
+      if (cur && cur.ms >= minMs) spans.push(cur);
+      cur = null;
+      continue;
+    }
+    if (!cur) cur = { at: Math.round(t), ms: 0, incl: new Map() };
+    const d = (dt[i + 1] || dt[i] || 0) / 1000;
+    cur.ms += d;
+    const seen = new Set();
+    let id = samples[i];
+    while (id !== undefined) {
+      const m = nodes.get(id);
+      if (!m) break;
+      const nm = m.callFrame.functionName || '(anon)';
+      if (!seen.has(nm)) {
+        seen.add(nm);
+        cur.incl.set(nm, (cur.incl.get(nm) || 0) + d);
+      }
+      id = parent.get(id);
+    }
+  }
+  if (cur && cur.ms >= minMs) spans.push(cur);
+  return spans
+    .sort((a, b) => b.ms - a.ms)
+    .slice(0, 6)
+    .map((s) => ({ at: s.at, ms: Math.round(s.ms), top: [...s.incl.entries()].sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, v]) => `${k} ${Math.round(v)}`) }));
+}
+
 const OBSERVE = () => {
   const w = /** @type {any} */ (window);
   w.__lt = [];
@@ -102,6 +150,21 @@ const OBSERVE = () => {
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
+  // どの段階で固まったかを見るため、待ち画面の段階の文字が変わった時刻を控える
+  w.__stages = [];
+  const watchStage = () => {
+    const el = document.getElementById('mktWaitStageText');
+    if (!el) return false;
+    let last = '';
+    const note = () => {
+      const t = String(el.textContent || '').trim();
+      if (t && t !== last) { last = t; w.__stages.push([Math.round(performance.now()), t.slice(0, 24)]); }
+    };
+    new MutationObserver(note).observe(el, { childList: true, characterData: true, subtree: true });
+    note();
+    return true;
+  };
+  if (!watchStage()) document.addEventListener('DOMContentLoaded', watchStage, { once: true });
 };
 
 const pageStats = () => {
@@ -264,6 +327,10 @@ try {
     await cdp.send('Profiler.setSamplingInterval', { interval: 1000 });
     await cdp.send('Profiler.start');
   }
+  if (wantHeapSampling) {
+    await cdp.send('HeapProfiler.enable');
+    await cdp.send('HeapProfiler.startSampling', { samplingInterval: 65536, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
+  }
   const stopHeap = startHeapPoll(cdp);
   const dl = page.waitForEvent('download', { timeout: 600000 }).catch(() => null);
   const htmlName = kind === 'yt' ? 'yt-marketing-export.html' : 'marketing-export.html';
@@ -285,8 +352,51 @@ try {
   if (wantProfile) {
     const { profile } = await cdp.send('Profiler.stop');
     report.profile = summarizeProfile(profile);
+    report.profile.spans = longSpans(profile);
+  }
+  if (wantHeapSampling) {
+    const { profile } = await cdp.send('HeapProfiler.stopSampling');
+    const self = new Map();
+    const incl = new Map();
+    const walk = (n, stack) => {
+      const cf = n.callFrame;
+      const file = String(cf.url || '').split('/').pop() || '(native)';
+      const key = `${cf.functionName || '(anon)'} ${file}:${cf.lineNumber + 1}`;
+      self.set(key, (self.get(key) || 0) + n.selfSize);
+      const nm = cf.functionName || '(anon)';
+      const st = stack.includes(nm) ? stack : [...stack, nm];
+      for (const x of st) incl.set(x, (incl.get(x) || 0));
+      let sub = n.selfSize;
+      for (const c of n.children || []) sub += walk(c, st);
+      if (!stack.includes(nm)) incl.set(nm, (incl.get(nm) || 0) + sub);
+      return sub;
+    };
+    walk(profile.head, []);
+    const top = (m, k) => [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, k).map(([x, v]) => [x, Math.round(v / 1048576)]);
+    report.allocMB = { topSelf: top(self, 30), topInclusive: top(incl, 40) };
   }
   report.exportPage = await page.evaluate(pageStats);
+  // 長い仕事を段階ごとに(長い順に上位10件・始まった時刻と、その時に出ていた段階)
+  report.longByStage = await page.evaluate(() => {
+    const w = /** @type {any} */ (window);
+    // 一時的に performance.mark('mkt:…') を足したビルドなら、その印でも分ける
+    const marks = performance.getEntriesByType('mark').filter((m) => m.name.startsWith('mkt:')).map((m) => [Math.round(m.startTime), m.name.slice(4, 40)]);
+    const st = [...(w.__stages || []), ...marks].sort((a, b) => a[0] - b[0]);
+    // 印は仕事の中で打たれるので、仕事の中にある最初の印を名前にする(無ければ直前の段階)
+    const stageAt = (t, d) => {
+      const inside = st.find(([at]) => at >= t && at <= t + d);
+      if (inside) return inside[1];
+      let s = '';
+      for (const [at, name] of st) if (at <= t) s = name;
+      return s;
+    };
+    return (w.__lt || []).slice().sort((a, b) => b.dur - a.dur).slice(0, 10).map((e) => [Math.round(e.dur), Math.round(e.at), stageAt(e.at, e.dur)]);
+  });
+  // 捨てられた分を片付けたあとの残り(山や終わりの値は、まだ片付けていないごみを含む)
+  try {
+    await cdp.send('HeapProfiler.collectGarbage');
+    report.exportPage.heapAfterGcMB = Math.round((await cdp.send('Runtime.getHeapUsage')).usedSize / 1048576);
+  } catch { /* 測れない */ }
   report.doneText = await page.evaluate(() => document.getElementById('mktDoneText')?.textContent || '');
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   if (download) {
@@ -348,9 +458,9 @@ try {
   mkdirSync(dirname(outPath), { recursive: true });
   writeFileSync(outPath, JSON.stringify(report, null, 2));
   const brief = {
-    kind, extDir, outcome: report.outcome, wallMs: report.exportWallMs, long: report.exportPage, heapPeakMB: report.heap?.peakMB,
+    kind, extDir, outcome: report.outcome, wallMs: report.exportWallMs, long: report.exportPage, heapPeakMB: report.heap?.peakMB, heapAfterGcMB: report.exportPage?.heapAfterGcMB,
     htmlKB: report.html ? Math.round(report.html.bytes / 1024) : null, fp: report.html?.fingerprint,
-    reportOpen: report.reportOpen, chapters: report.chapters?.slice(0, 5), err: report.error,
+    longByStage: report.longByStage?.slice(0, 5), reportOpen: report.reportOpen, chapters: report.chapters?.slice(0, 5), err: report.error,
   };
   console.log(JSON.stringify(brief));
   await context.close();
