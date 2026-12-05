@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   assignVoiceForUser,
-  resolveVoiceForUser
+  resolveVoiceForUser,
+  voiceSpeakerKeyForItem
 } from './voiceAssignment.js';
 
 const styles = [1, 3, 8, 10, 14, 20];
@@ -100,5 +101,24 @@ describe('resolveVoiceForUser', () => {
     expect(
       resolveVoiceForUser('u:123', { 'u:123': { styleId: 7 } }, styles)
     ).toEqual({ styleId: 7, pitchOffset: 0, speedOffset: 0 });
+  });
+});
+
+describe('voiceSpeakerKeyForItem(会場・コメビュ・スマホで同じ人=同じ声)', () => {
+  it('会場の1件・コメビュの1件・スマホへ送る1件で、同じ人は同じキー=同じ声', () => {
+    const venue = { kind: 'comment', key: 'no:12', userId: '12345', nickname: 'たろう', text: 'こんにちは' };
+    const comeview = { userId: '12345', nickname: 'たろう' };
+    const phone = { no: '12', userId: '12345', name: 'たろう', text: 'こんにちは' };
+    const keys = [venue, comeview, phone].map(voiceSpeakerKeyForItem);
+    expect(new Set(keys).size).toBe(1);
+    const voices = keys.map((k) => JSON.stringify(resolveVoiceForUser(k, {}, styles)));
+    expect(new Set(voices).size).toBe(1);
+  });
+
+  it('uid が無い人は、コメントごとの番号ではなく呼び名で決める(1件ごとに声が変わらない)', () => {
+    expect(voiceSpeakerKeyForItem({ key: 'no:1', nickname: 'はなこ' })).toBe('はなこ');
+    expect(voiceSpeakerKeyForItem({ key: 'no:2', nickname: 'はなこ' })).toBe('はなこ');
+    expect(voiceSpeakerKeyForItem({ key: 'no:3' })).toBe('no:3');
+    expect(voiceSpeakerKeyForItem(null)).toBe('anon');
   });
 });

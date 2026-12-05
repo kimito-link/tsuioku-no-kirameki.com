@@ -6,9 +6,8 @@
  * @module phoneVoiceSender
  */
 import { pickNewVoiceRows } from './phoneVoice.js';
-import { resolveVoiceForUser } from './voiceAssignment.js';
+import { resolveVoiceForUser, voiceSpeakerKeyForItem } from './voiceAssignment.js';
 import { buildVoiceReadingText } from './voicevoxClient.js';
-import { comeviewUserKeyForRow } from './comeviewActions.js';
 import { isVoiceItemNgMuted } from './voiceNgMute.js';
 import { voicePersonModeForItem } from './voicePersonMode.js';
 import { setVoiceSymbolSkip } from './voiceReadingNormalize.js';
@@ -146,7 +145,7 @@ export function createPhoneVoiceSender(deps) {
         if (isVoiceItemNgMuted(p, settings.ngKeys)) continue;
         // 2026-12-05 聞き分け: 「読まない」にした人も声にしない(PC の会場・コメビュと同じ)。
         if (voicePersonModeForItem(p, settings.personModes) === 'mute') continue;
-        const voice = resolveVoiceForUser(comeviewUserKeyForRow(p) || 'anon', settings.assignments, styleIds);
+        const voice = resolveVoiceForUser(voiceSpeakerKeyForItem(p), settings.assignments, styleIds) // 会場・コメビュと同じ人=同じ声;
         const text = buildVoiceReadingText({ name: settings.readName ? p.name : '', text: p.text });
         // v0.1.1810: 絵文字・記号だけのコメントは読む文字が無い('')。合成に失敗した扱い(=VOICEVOX 停止)にしない。
         if (!text) continue;
