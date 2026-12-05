@@ -120,7 +120,8 @@ export function videoTopStatsModel(card) {
 /** v0.1.2329: 録画のチャットが読めるサービス(再生すると増える) */
 const REPLAY_CHAT_PLATFORMS = new Set(['twitch', 'kick']);
 /** v0.1.2329: まだコメントを読めない録画・動画のサービス */
-const UNREAD_VIDEO_PLATFORMS = new Set(['twitcasting', 'abema', 'tiktok', 'showroom', 'mixch', 'whowatch']);
+// v0.1.2375: TikTok は一覧の口で下まで送ると増える(ttVodCommentFeed.js)ので外した
+const UNREAD_VIDEO_PLATFORMS = new Set(['twitcasting', 'abema', 'showroom', 'mixch', 'whowatch']);
 
 /**
  * v0.1.2329(りんく「動画は全部スクロールで増える、になっているけど、実際はサービスで違う」):
@@ -131,7 +132,8 @@ const UNREAD_VIDEO_PLATFORMS = new Set(['twitcasting', 'abema', 'tiktok', 'showr
 export function videoRecordedHowTo(card, recorded) {
   const c = card && typeof card === 'object' ? card : {};
   const platform = String(c.platform || c.behavior?.platform || 'youtube');
-  if (platform === 'niconico') return '読める分は読み込み済み';
+  // v0.1.2375: ログインしていないと、ニコニコ動画は古いコメント(過去ログ)を返さない(実測: when 付きは 400 INVALID_TOKEN)。待っても増えないので正直に
+  if (platform === 'niconico') return 'ニコニコ動画が返すのはここまでです';
   if (REPLAY_CHAT_PLATFORMS.has(platform)) return '再生すると増える';
   if (UNREAD_VIDEO_PLATFORMS.has(platform)) {
     if (recorded != null && recorded > 0) return '読めた分だけ';
