@@ -59,12 +59,11 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.pending-changelog/** (12)
+- 📁 **.pending-changelog/** (11)
   - `README.md`
   - `allplat-vod-scroll.md`
   - `emotion-band-member-colors.md`
   - `marketing-emotion-colors.md`
-  - `nico-pop-atmosphere-band.md`
   - `panel-same-value-rewrites.md`
   - `tc-vod-zero.md`
   - `twitch-live-venue-initial.md`
@@ -1296,7 +1295,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (155)
+  - 📁 **extension/** (156)
     - 📁 **popup/** (26)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1378,6 +1377,7 @@
     - `pageCaptureGaugePaint.js` — 詳しい状況の取り込み計器を、既存の再描画の中で描く(新しいタイマーなし)。
     - `pageCaptureGaugePaint.test.js`
     - `pageInterceptFetchHookCatch.wiring.test.js`
+    - `phoneAtmosphere.test.js`
     - `phoneDemoFeed.test.js`
     - `phoneFit.wiring.test.js`
     - `phoneLiveRanking.test.js`
@@ -1637,7 +1637,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2782)
+  - 📁 **lib/** (2781)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2156,7 +2156,6 @@
     - `atmosphereBalance.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `atmosphereBalance.test.js`
     - `atmosphereBalanceRender.js` — 【層】L1 描画ヘルパ(DOM は渡された document だけ・chrome / fetch / 新規タイマー / Observer なし)
-    - `atmosphereEverySurface.test.js`
     - `atmosphereMemberColors.test.js`
     - `atmosphereSidePanel2318.test.js`
     - `atmosphereVenueAnon2317.test.js`

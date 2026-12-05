@@ -22,6 +22,7 @@ import {
   normalizeKickLivestreams, sortByViewers, decideKickStore, isTruncated,
   KICK_MAX_LIVES, KICK_PAGE_LIMIT, KICK_LANGUAGE_CODE
 } from '../src/lib/kickLivestreams.js';
+import { isSharedKey, sendServerError } from '../src/server/apiGuard.js';
 
 export const KICK_STORE_KEY = 'live:kick:latest';
 export const KICK_TOKEN_KEY = 'live:kick:token';
@@ -37,9 +38,7 @@ const PLATFORMS = /** @type {const} */ (['kick', 'youtube']);
 
 /** @param {any} req */
 function trustedKey(req) {
-  const want = process.env.STATUS_INGEST_KEY;
-  const sent = String((req.headers && req.headers['x-share-key']) || '');
-  return !!want && sent === want;
+  return isSharedKey(req && req.headers);
 }
 
 /** @returns {Promise<Record<string, boolean>>} */
@@ -218,6 +217,6 @@ export default async function handler(req, res) {
     const capturedAt = Math.max(Number(kick.capturedAt) || 0, 0);
     res.status(200).json({ ok: true, capturedAt, platforms: { kick, youtube } });
   } catch (e) {
-    res.status(500).json({ ok: false, error: String(e && e.message ? e.message : e) });
+    sendServerError(res, 'live-platforms', e);
   }
 }
