@@ -148,3 +148,49 @@ export function placeVenueBubble(p) {
   bubbleEl.style.top = `${pl.top + h}px`;
   return { box: { left: pl.left, top: pl.top, right: pl.left + w, bottom: pl.top + h }, side: pl.side };
 }
+
+/** @type {WeakMap<Element, { width: number, height: number }>} */
+const _layerSizeCache = new WeakMap();
+/** @type {ResizeObserver | null} */
+let _layerSizeObserver = null;
+/** @type {WeakSet<Element>} 見張り始めた層(observe を2回呼ぶと最初の知らせがまた来るので1回だけ) */
+const _layerSizeObserved = new WeakSet();
+/** @type {WeakMap<Element, boolean>} 見張りの最初の知らせ(今の大きさを伝えるだけ)は捨てない */
+const _layerSizeFirstSeen = new WeakMap();
+
+/**
+ * 吹き出しの層の幅・高さ(位置は要らない所用)。2026-12-05 遅い PC で会場が重い件:
+ *   席の無い人の吹き出しのたびに層の getBoundingClientRect を読み、直前の DOM 変更のレイアウトを
+ *   その場でやらせていた(1x で30秒 約0.35秒)。大きさは変わったときだけ測り直す(ResizeObserver で捨てる)。
+ * @param {Element} el
+ * @returns {{ width: number, height: number }}
+ */
+export function layerSizeCached(el) {
+  const hit = _layerSizeCache.get(el);
+  if (hit) return hit;
+  const r = el.getBoundingClientRect();
+  const v = { width: r.width, height: r.height };
+  if (v.width > 0 && v.height > 0 && typeof ResizeObserver === 'function') {
+    try {
+      if (!_layerSizeObserver) {
+        _layerSizeObserver = new ResizeObserver((entries) => {
+          for (const e of entries) {
+            if (!_layerSizeFirstSeen.get(e.target)) {
+              _layerSizeFirstSeen.set(e.target, true);
+              continue;
+            }
+            _layerSizeCache.delete(e.target);
+          }
+        });
+      }
+      if (!_layerSizeObserved.has(el)) {
+        _layerSizeObserved.add(el);
+        _layerSizeObserver.observe(el);
+      }
+      _layerSizeCache.set(el, v);
+    } catch {
+      /* 見張れなければ毎回測る(今までどおり) */
+    }
+  }
+  return v;
+}
