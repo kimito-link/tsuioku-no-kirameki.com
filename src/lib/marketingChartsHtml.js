@@ -15,7 +15,7 @@ import {
   marketingSpanDisplay,
   maxOfList
 } from './marketingTimeSpan.js';
-import { emotionColorOf, SENTIMENT_EMOTION_KIND } from './commentEmotionHeatmap.js';
+import { emotionColorOf, SENTIMENT_EMOTION_KIND, compareEmotionWarmFirst } from './commentEmotionHeatmap.js';
 import { escapeAttr, escapeHtml } from './htmlEscape.js';
 import { maskLabelForShare } from './privacyDisplay.js';
 import { yukkuriBroadcastSummaryEmbeddedCss } from './yukkuriBroadcastSummary.js';
@@ -1395,7 +1395,9 @@ function sectionSentimentCurve(sentiment) {
     { key: /** @type {const} */ ('negative'), label: 'ネガティブ' },
     { key: /** @type {const} */ ('surprise'), label: '驚き' },
     { key: /** @type {const} */ ('confusion'), label: '困惑' },
-  ].map((s) => ({ ...s, color: emotionColorOf(SENTIMENT_EMOTION_KIND[s.key]).color }));
+  ]
+    .sort((a, b) => compareEmotionWarmFirst(SENTIMENT_EMOTION_KIND[a.key], SENTIMENT_EMOTION_KIND[b.key]))
+    .map((s) => ({ ...s, color: emotionColorOf(SENTIMENT_EMOTION_KIND[s.key]).color }));
   return `<section class="mkt-section" id="mkt-sentiment">
 <h2>感情曲線 <span class="mkt-pro-tag">PRO</span></h2>
 <p class="mkt-note">語彙辞書ベースで「ポジ／ネガ／驚き／困惑」を ${(sentiment.bucketMs || 60_000) === 60_000 ? '1 分粒度で' : `${formatBucketMsJa(sentiment.bucketMs)}ごとに`}時系列表示（ラテラル分析 L11）。総計：ポジ ${sentiment.totals.positive} / ネガ ${sentiment.totals.negative} / 驚き ${sentiment.totals.surprise} / 困惑 ${sentiment.totals.confusion}。</p>

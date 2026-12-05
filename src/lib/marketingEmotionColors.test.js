@@ -1,6 +1,6 @@
 /** @vitest-environment happy-dom */
 import { describe, expect, it } from 'vitest';
-import { applyEmotionTone, EMOTION_KINDS, emotionColorOf, emotionMetaOf, scoreToHeatColor, SENTIMENT_EMOTION_KIND } from './commentEmotionHeatmap.js';
+import { applyEmotionTone, EMOTION_KINDS, emotionColorOf, emotionMetaOf, scoreToHeatColor, SENTIMENT_EMOTION_KIND, compareEmotionWarmFirst } from './commentEmotionHeatmap.js';
 import { ATMOSPHERE_BANDS } from './atmosphereBalance.js';
 import { atmosphereCompactInnerHtml } from './atmosphereBalanceRender.js';
 import { buildMarketingDashboardHtml } from './marketingChartsHtml.js';
@@ -43,7 +43,7 @@ describe('吹き出し・POP・会場・マーケレポートの感情色の一�
       const curve = root.querySelector('#mkt-sentiment');
       expect(curve).not.toBeNull();
       const legends = [...curve.querySelectorAll('.mkt-leg__dot')];
-      for (const [index, [key, kind]] of Object.entries(SENTIMENT_EMOTION_KIND).entries()) {
+      for (const [index, [key, kind]] of Object.entries(SENTIMENT_EMOTION_KIND).sort((a, b) => compareEmotionWarmFirst(a[1], b[1])).entries()) {
         const line = curve.querySelector(`[data-sentiment="${key}"]`);
         expect(line?.getAttribute('stroke')).toBe(emotionColorOf(kind).color);
         expect(legends[index].getAttribute('style')).toContain(emotionColorOf(kind).color);

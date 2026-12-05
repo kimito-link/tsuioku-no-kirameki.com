@@ -87,3 +87,63 @@ describe('空気の帯の中身の色（吹き出しと同じ気持ちは同じ�
     expect(a.sig).not.toBe(b.sig);
   });
 });
+
+
+// 旧帯と感情曲線も、同じ温度表に従う（席順は変えない）。
+describe('旧帯・凡例の温度順の共通化', () => {
+  it('8種類の順は温度表から導き、未知の種類はふつう・入力は変更しない', async () => {
+    const { EMOTION_KINDS, EMOTION_WARM_FIRST, emotionMetaOf, compareEmotionWarmFirst } = await import('./commentEmotionHeatmap.js');
+    expect([...EMOTION_WARM_FIRST].sort()).toEqual([...EMOTION_KINDS].sort());
+    expect(EMOTION_WARM_FIRST).toEqual(Object.keys(texts));
+    for (let i = 1; i < EMOTION_WARM_FIRST.length; i++) {
+      expect(emotionMetaOf(EMOTION_WARM_FIRST[i - 1]).baseScore).toBeGreaterThanOrEqual(emotionMetaOf(EMOTION_WARM_FIRST[i]).baseScore);
+    }
+    expect(compareEmotionWarmFirst('unknown', 'plain')).toBe(0);
+    expect(compareEmotionWarmFirst({ kind: 'fun', score: 0.52 }, { kind: 'fun', score: 0.34 })).toBeLessThan(0);
+  });
+
+  for (const platform of ['youtube', 'niconico', 'twitch', 'kick', 'twitcasting', 'tiktok']) {
+    it(`${platform}: 旧会場・POP・横の欄は帯だけを温度順にし、重複・席数・吹き出し色を維持`, async () => {
+      const { buildVideoVenueGridModel } = await import('./videoVenueGrid.js');
+      const { buildNicoVideoVenue, nicoVideoVenueInnerHtml } = await import('./niconico/nicoVideoVenueHtml.js');
+      const { compareEmotionWarmFirst } = await import('./commentEmotionHeatmap.js');
+      const shuffled = ['最悪', '楽しい', 'ありがとう', 'えっ', '悲しい', '感動', 'なんで？', 'ふむ', 'ありがとう', '楽しい 最高'];
+      const board = { contentKind: 'video', platform, rows: shuffled.map((text, i) => ({
+        id: String(100 + i), name: `テスト${i}`, pageOrder: i, comments: [{ text }],
+      })) };
+      const original = JSON.stringify(board);
+      const model = buildVideoVenueGridModel(board);
+      const seats = model.bands.flatMap((b) => b.seats);
+      const expected = seats.map((s) => s.emotion).sort(compareEmotionWarmFirst).map((e) => e.color);
+      expect(model.moodColors).toEqual(expected);
+      expect(model.moodColors).toHaveLength(shuffled.length);
+      expect(model.moodColors).not.toEqual(seats.map((s) => s.emotion.color));
+      const venue = buildNicoVideoVenue(board);
+      expect(venue.moodColors).toEqual(expected);
+      expect(venue.sentiments.colors).toBe(venue.moodColors);
+      expect(venue.seats.map((s) => s.key)).toEqual(seats.map((s) => s.key));
+      for (const seat of seats) expect(seat.emotion).toEqual(classifyCommentEmotion(seat.text));
+      const dom = rootOf(nicoVideoVenueInnerHtml(venue, platform));
+      expect([...dom.querySelectorAll('.nlsb-nvv__bubble')].map((e) => e.getAttribute('style'))).toEqual(seats.map((s) => `border-color:${s.emotion.color}`));
+      expect([...dom.querySelectorAll('.nlsb-nvv__strip > span')].map((e) => e.getAttribute('style'))).toEqual(expected.map((c) => `flex:1;min-width:0;background:${c}`));
+      const limited = buildNicoVideoVenue(board, { maxShown: 3 });
+      expect(limited.moodColors).toHaveLength(3);
+      expect(limited.hiddenCount).toBe(7);
+      expect(buildVideoVenueGridModel({ ...board, rows: [] }).moodColors).toEqual([]);
+      expect(buildNicoVideoVenue({ ...board, rows: [] })).toBeNull();
+      expect(JSON.stringify(board)).toBe(original);
+    });
+
+    it(`${platform}: マーケ感情曲線の線と凡例は赤→橙→水色→青、色は温度表のまま`, async () => {
+      const { aggregateMarketingReport } = await import('./marketingAggregate.js');
+      const { buildMarketingDashboardHtml } = await import('./marketingChartsHtml.js');
+      const rows = comments.map((c, i) => ({ ...c, id: `c${i}`, liveId: 'lv123', capturedAt: 1780000000000 + i * 60000, ytPlatform: platform }));
+      const html = buildMarketingDashboardHtml(aggregateMarketingReport(rows, 'lv123'), { platform, commentsForAnalytics: rows });
+      const curve = rootOf(html).querySelector('#mkt-sentiment');
+      expect(curve).not.toBeNull();
+      expect([...curve.querySelectorAll('[data-sentiment]')].map((e) => e.getAttribute('data-sentiment'))).toEqual(['positive', 'surprise', 'confusion', 'negative']);
+      const styles = [...curve.querySelectorAll('.mkt-leg__dot')].map((e) => e.getAttribute('style'));
+      expect(styles).toEqual(['cheer', 'wow', 'ask', 'harsh'].map((kind) => `background:${emotionColorOf(kind).color}`));
+    });
+  }
+});

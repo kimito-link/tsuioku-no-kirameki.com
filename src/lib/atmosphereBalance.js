@@ -14,7 +14,7 @@
  * @module atmosphereBalance
  */
 
-import { classifyCommentEmotion, emotionColorOf, emotionMetaOf, pickMoodVerdict } from './commentEmotionHeatmap.js';
+import { classifyCommentEmotion, emotionColorOf, emotionMetaOf, pickMoodVerdict, EMOTION_WARM_FIRST as ATMOSPHERE_MEMBER_ORDER } from './commentEmotionHeatmap.js';
 import { durationMsOf, toEpochMs } from './timeAuthority.js';
 import { isAnonymousViewer } from './viewerBehavior.js';
 
@@ -41,9 +41,6 @@ export const EMOTION_TO_ATMOSPHERE_BAND = Object.freeze({
   ask: 'ask',
   harsh: 'harsh',
 });
-
-/** 帯の中の並び(熱い→冷たい。吹き出しの温度表と同じ向き)。 */
-const ATMOSPHERE_MEMBER_ORDER = Object.freeze(['cheer', 'moved', 'wow', 'fun', 'plain', 'sad', 'ask', 'harsh']);
 
 /** 帯ごとの中身の気持ち(凡例・帯の塗り分けに使う)。EMOTION_TO_ATMOSPHERE_BAND から導く。 */
 export const ATMOSPHERE_BAND_MEMBERS = Object.freeze(Object.fromEntries(

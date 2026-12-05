@@ -96,6 +96,22 @@ const META = {
   harsh: { icon: '!', label: 'きつい', baseScore: -0.88, legacySentiment: 'negative' },
 };
 
+/** 温度順の比較は全画面で共用。未知の種類は従来どおり「ふつう」。
+ * @param {unknown} a @param {unknown} b @returns {number}
+ */
+export function compareEmotionWarmFirst(a, b) {
+  // 本文の強弱がある吹き出しは実スコア、集計・凡例は種類の基準温度を使う。
+  const score = (/** @type {unknown} */ value) => {
+    const emotion = /** @type {{ kind?: unknown, score?: unknown } | null} */ (value);
+    return emotion && typeof emotion === 'object' && typeof emotion.score === 'number' && Number.isFinite(emotion.score)
+      ? emotion.score : emotionMetaOf(emotion && typeof emotion === 'object' ? emotion.kind : value).baseScore;
+  };
+  return score(b) - score(a);
+}
+
+/** 帯・凡例の左→右（熱い→冷たい）。種類や基準温度の変更も温度表から反映する。 */
+export const EMOTION_WARM_FIRST = Object.freeze([...EMOTION_KINDS].sort(compareEmotionWarmFirst));
+
 /** 温度表を、スコア→色の連続した目盛りに直したもの(赤の端 0 → 青の端 1)。両端は端の色のまま伸ばす。 */
 const STOPS = (() => {
   const warmFirst = [...TEMPERATURE_TABLE].reverse()
