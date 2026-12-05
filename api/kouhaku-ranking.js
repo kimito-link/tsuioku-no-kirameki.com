@@ -14,11 +14,10 @@ import { buildUserAgent, PUBLIC_SITE_URL } from '../src/lib/kouhaku/constants.js
 import { runScheduledFetch } from '../src/lib/kouhaku/job.js';
 import { fetchRankingPage } from '../src/server/kouhakuOfficialPage.js';
 import { createRedisStore, readBoard, readProfile } from '../src/server/kouhakuRead.js';
+import { isSharedKey } from '../src/server/apiGuard.js';
 
 function authorized(req) {
-  const want = process.env.STATUS_INGEST_KEY;
-  const sent = String((req.headers && req.headers['x-share-key']) || '');
-  return Boolean(want) && sent === want;
+  return isSharedKey(req && req.headers);
 }
 
 function kvConfigured() {

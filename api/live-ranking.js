@@ -27,6 +27,8 @@
  *   MAX_LIVES は実測(30本OK)の範囲内に収める。★実測していない数字へ広げない。
  */
 
+import { clientRateLimit, isSharedKey, sendServerError } from '../src/server/apiGuard.js';
+
 export const STORE_KEY = 'live:ranking:latest';
 /**
  * ★2026-09-14 追加: 3 枠目「コメントで応援した人」の集計。
@@ -328,6 +330,8 @@ const ONE_TTL_SECONDS = 60;
 /** ★同じ配信を同時に何人が開いても、ニコ生へ取りに行くのは 1 本だけ(収集は 1〜3 秒)。 */
 const ONE_LOCK_PREFIX = 'live:one-lock:';
 const ONE_LOCK_TTL_SECONDS = 15;
+/** ★置き場に無い配信をニコ生へ取りに行く回数の上限(送信元ごと・1時間)。1配信を1分おきに見続けても60回。 */
+export const ONE_UNCACHED_HOURLY_LIMIT = 120;
 
 /** GET /api/live-ranking?lv=lvNNN */
 async function handleOne(req, res) {
@@ -346,6 +350,15 @@ async function handleOne(req, res) {
       res.status(200).json({ ok: true, capturedAt: cached.capturedAt, live: withComment.lives[0], cached: true });
       return;
     }
+  }
+  // ★2026-12-05 API 安全点検: 置き場に無い配信を取りに行くのは、送信元ごとに1時間 ONE_UNCACHED_HOURLY_LIMIT 回まで。
+  //   鍵なしで lv を変えながら叩き続けると、このサーバーからニコ生へのアクセスが増え続ける
+  //   (ニコ生に止められると全員の収集が止まる)。置き場から返す分は数えない。
+  const rl = await clientRateLimit({ req, bucket: 'live-one', limit: ONE_UNCACHED_HOURLY_LIMIT, windowSec: 3600, upstash });
+  if (!rl.allow) {
+    res.setHeader('Retry-After', String(rl.retryAfterSec));
+    res.status(429).json({ ok: false, error: 'too many requests', retryAfterSec: rl.retryAfterSec });
+    return;
   }
   const locked = await upstash(['SET', ONE_LOCK_PREFIX + lv, String(Date.now()), 'NX', 'EX', String(ONE_LOCK_TTL_SECONDS)]);
   if (locked !== 'OK') {
@@ -594,9 +607,7 @@ export default async function handler(req, res) {
     // ★コメント集計の投入(GitHub Actions の scripts/live-comment-tally.mjs だけが叩く)。
     //   ★これ以外の POST は従来どおり 405。
     if (req.method === 'POST' && String(req.query?.ingest || '') === 'comments') {
-      const want = process.env.STATUS_INGEST_KEY;
-      const sent = String(req.headers['x-share-key'] || '');
-      if (!want || sent !== want) {
+      if (!isSharedKey(req.headers)) {
         res.status(401).json({ ok: false, error: 'unauthorized' });
         return;
       }
@@ -663,9 +674,7 @@ export default async function handler(req, res) {
     //   ★body の各 lv を検疫し、通ったものだけを OG_IMAGE_KEY へ【丸ごと原子的に】差し替える
     //     (HSET tmp → EXPIRE → RENAME・設計 §6/§7)。前回の配信も半端な状態も残さない。
     if (req.method === 'POST' && String(req.query?.ingest || '') === 'og-image') {
-      const want = process.env.STATUS_INGEST_KEY;
-      const sent = String(req.headers['x-share-key'] || '');
-      if (!want || sent !== want) {
+      if (!isSharedKey(req.headers)) {
         res.status(401).json({ ok: false, error: 'unauthorized' });
         return;
       }
@@ -714,9 +723,7 @@ export default async function handler(req, res) {
     // ★増分集計の状態を返す(tally スクリプトだけが x-share-key で読む・閲覧者には出さない)。
     //   ★これは「次 run の続きの起点」であって表示用ではない。閲覧者向け GET(下)とは別。
     if (String(req.query?.state || '') === 'comments') {
-      const want = process.env.STATUS_INGEST_KEY;
-      const sent = String(req.headers['x-share-key'] || '');
-      if (!want || sent !== want) {
+      if (!isSharedKey(req.headers)) {
         res.status(401).json({ ok: false, error: 'unauthorized' });
         return;
       }
@@ -733,9 +740,7 @@ export default async function handler(req, res) {
 
     // ★収集は書き込み。cron は x-share-key で無条件に、閲覧者は鍵なしで【1 分に 1 回まで】(上の定数)。
     if (String(req.query?.refresh || '') === '1') {
-      const key = String(req.headers['x-share-key'] || '');
-      const want = process.env.STATUS_INGEST_KEY;
-      const trusted = !!want && key === want;
+      const trusted = isSharedKey(req.headers);
       if (!trusted) {
         // 閲覧者からの更新要求: 新鮮なら保存済みをそのまま返す(ニコ生を叩かない)。
         const rawNow = await upstash(['GET', STORE_KEY]);
@@ -804,6 +809,6 @@ export default async function handler(req, res) {
     }
     res.status(200).json(await attachComments(data));
   } catch (e) {
-    res.status(500).json({ ok: false, error: String(e && e.message ? e.message : e) });
+    sendServerError(res, 'live-ranking', e);
   }
 }
