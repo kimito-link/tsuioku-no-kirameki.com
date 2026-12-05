@@ -16,11 +16,11 @@ describe('記録の札の一言(サービスごと)', () => {
   it.each([
     [{ platform: 'youtube' }, null, '下へスクロールで増える'],
     [{ behavior: { platform: 'youtube' }, isShorts: true }, 3, '💬を開くと増える'],
-    [{ platform: 'niconico' }, 10, '読める分は読み込み済み'],
+    [{ platform: 'niconico' }, 10, 'ニコニコ動画が返すのはここまでです'],
     [{ platform: 'twitch' }, null, '再生すると増える'],
     [{ platform: 'kick' }, 4, '再生すると増える'],
     [{ platform: 'twitcasting' }, null, 'この動画はまだ読めません'],
-    [{ platform: 'tiktok' }, 0, 'この動画はまだ読めません'],
+    [{ platform: 'tiktok' }, 0, '下へスクロールで増える'], // v0.1.2375: 一覧の口で読める
     [{ platform: 'abema' }, 5, '読めた分だけ'],
   ])('%j (記録 %s) → %s', (card, rec, want) => {
     expect(videoRecordedHowTo(card, rec)).toBe(want);
@@ -188,5 +188,26 @@ describe('記録の箱の読み直しは控えめに(低スペック機)', () =>
     for (let i = 0; i < 10; i += 1) { await hydrate(wrap, videoBoardFromWatchCard); t += 5000; }
     expect(readArchive).toHaveBeenCalledTimes(2);
     expect((await hydrate(wrap, videoBoardFromWatchCard)).rows.length).toBe(100);
+  });
+});
+
+describe('v0.1.2376: 横の欄は、次の描き直しが始まった後に届いた箱の返事も捨てない', () => {
+  const rowsOf = (n) => ({ rows: Array.from({ length: n }, (_, i) => ({ id: `u${i}` })) });
+  it('古い描き直しの返事(300 人)は描かないが控えに入り、次の描き直しはそれを塗る', async () => {
+    const { createVideoRosterKeeper, videoRosterArchiveReply } = await import('./videoBoardArchiveHydrate.js');
+    const keeper = createVideoRosterKeeper();
+    expect(videoRosterArchiveReply({ keeper, key: 'vc:sm1', hydrated: rowsOf(230), held: null, stale: false })?.rows.length).toBe(230);
+    expect(videoRosterArchiveReply({ keeper, key: 'vc:sm1', hydrated: rowsOf(300), held: null, stale: true })).toBe(null);
+    const held = keeper.peek('vc:sm1');
+    expect(held?.rows).toBe(300);
+    // 次の描き直しの返事が少なくても(書き途中)、減らさない・同じ控えなので塗り直さない
+    expect(videoRosterArchiveReply({ keeper, key: 'vc:sm1', hydrated: rowsOf(120), held, stale: false })).toBe(null);
+    expect(keeper.peek('vc:sm1')?.rows).toBe(300);
+  });
+  it('横の欄の読み口は、描き直しが変わっても返事を捨てずに控えへ渡す', async () => {
+    const { readFileSync } = await import('node:fs');
+    const paint = readFileSync(`${process.cwd()}/src/extension/viewerBehaviorBoardPaint.js`, 'utf8');
+    expect(paint).not.toMatch(/currentSequence\(\) !== args\.sequence\) return;/);
+    expect(paint).toMatch(/videoRosterArchiveReply\(\{/);
   });
 });
