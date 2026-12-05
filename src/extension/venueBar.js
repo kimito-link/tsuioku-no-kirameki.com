@@ -237,7 +237,7 @@ import { isNumericNicoUserId } from '../domain/user/identity.js';
 // person-tile-unify 第3コミット(2026-06-22): 会場の席タイルを popup の本物ビルダーで描く。
 //   独自DOM生成をやめ、popup「アイコン列・グリッド・診断」と同じ顔ぶれ・見た目にする。
 //   依存(io)も popup と同じ本物を会場が生成・import する(スタブ化しない)。
-import { buildPersonTileEl } from '../lib/personTileDom.js';
+import { buildPersonTileEl } from '../lib/personTileDom.js'; import { createSlicedImageSrcQueue } from '../lib/slicedImageSrc.js'; // 席の顔を少しずつ(2026-12-05)
 import { seatTitleFor, seatLinkFor } from '../lib/personDisplayResolver.js';
 import { createSupportAvatarLoadGuard } from '../lib/supportGrowthAvatarLoad.js';
 import {
@@ -313,7 +313,7 @@ import {
   canOpenVenueSpeechPanel
 } from '../lib/venueDragScroll.js';
 import { buildVenueRoster, formatVenueRosterSummary } from '../lib/venueRoster.js';
-import { placeVenueBubble, VENUE_BUBBLE_OBSTACLE_WEIGHTS } from './venueBubblePlacer.js';
+import { placeVenueBubble, VENUE_BUBBLE_OBSTACLE_WEIGHTS, layerSizeCached } from './venueBubblePlacer.js';
 import { coveredBubbleIndexes } from '../lib/bubblePlacement.js';
 import { drawCrowdOnCanvas } from '../lib/crowdRasterizer.js';
 import {
@@ -492,11 +492,11 @@ const venueAvatarLoadGuard = createSupportAvatarLoadGuard({
  *   personTileDom.js は凍結ファイルなので触らず、io の有無で制御する
  *   (:95 の `typeof io.upgradeAnonymousAvatarImage === 'function'` が分岐点)。
  */
+const venueFaceSrcQueue = createSlicedImageSrcQueue({ budgetMs: 30, immediatePerTask: 40 }); // ★2026-12-05 SVG の顔は1枚ごとに小さな文書を作る=500席一度で4倍遅く約3.3秒止まった
 const venuePersonTileIo = {
   storyAvatarLoadGuard: venueAvatarLoadGuard,
   isHttpOrHttpsUrl,
-  storyTileUsesYukkuriTvStyle
-};
+  storyTileUsesYukkuriTvStyle, scheduleImageSrc: (/** @type {HTMLImageElement} */ img, /** @type {string} */ src) => venueFaceSrcQueue.set(img, src) };
 
 const STORY_GUIDE_FACE_LINK =
   'images/yukkuri-charactore-english/link/link-yukkuri-half-eyes-mouth-closed.png';
@@ -3149,6 +3149,7 @@ export function mountVenueBarButton(options = {}) {
     if (cellEl instanceof HTMLElement) cellEl.title = '';
     if (imgEl instanceof HTMLElement) imgEl.title = '';
 
+    if (imgEl instanceof HTMLImageElement) venueFaceSrcQueue.flush(imgEl); // 顔がまだ列で待っていれば今入れる(カードを空にしない)
     const thumb = readVenueTileThumbState(/** @type {HTMLElement|null} */ (cellEl));
     // 2026-07-30(council-fable設計・venue-hover-card-content-DESIGN.md 必答2/必答4):
     //   diagModeは既存の🩺状態パネルの開閉状態に連動(新規UI・新規storageを追加しない)。
@@ -4476,7 +4477,7 @@ export function mountVenueBarButton(options = {}) {
     let w = 800;
     let bottom = 560;
     try {
-      const r = bubbleLayer.getBoundingClientRect();
+      const r = layerSizeCached(bubbleLayer); // 2026-12-05: 大きさだけ要る=毎回レイアウトをやらせない
       if (r && r.width > 0) w = r.width;
       if (r && r.height > 0) bottom = r.height - 80; // 下端の客席帯
     } catch { /* no-op */ }
@@ -4890,7 +4891,7 @@ export function mountVenueBarButton(options = {}) {
    */
   const entryOriginPoint = (seatY) => {
     try {
-      const lr = bubbleLayer.getBoundingClientRect();
+      const lr = layerSizeCached(bubbleLayer);
       return { x: lr.width + 40, y: Number.isFinite(seatY) ? seatY : lr.height * 0.5 };
     } catch {
       return { x: 900, y: 300 };
@@ -4928,9 +4929,9 @@ export function mountVenueBarButton(options = {}) {
    * @param {string} key 席 key
    * @returns {boolean} true=飛ばした / false=席が無い等で飛ばせなかった(着席はしている)
    */
-  const launchEntryFlight = (key) => {
+  const launchEntryFlight = (key, /** @type {ReturnType<typeof entrySeatPoint>} */ pre = null) => {
     if (!open) return false;
-    const seat = entrySeatPoint(key);
+    const seat = pre || entrySeatPoint(key); // 2026-12-05: 先にまとめて測った席(下の runEntryEffects)
     if (!seat) {
       _entryEffectDiag.noSeat += 1;
       return false; // 席が見つからない=演出だけ諦める(その人は席に居る)
@@ -5008,9 +5009,8 @@ export function mountVenueBarButton(options = {}) {
       if (r.suppressedReason === 'first_paint') _entryEffectDiag.suppressedFirst += r.seat.length;
       else if (r.suppressedReason === 'live_changed') _entryEffectDiag.suppressedLiveChange += r.seat.length;
       else _entryEffectDiag.seatedDirect += r.seat.length;
-      for (const key of r.fly) {
-        if (!launchEntryFlight(key)) entryQueue.onFlightDone(key); // 飛ばせなくても枠は返す
-      }
+      const pts = open ? r.fly.map((k) => entrySeatPoint(k)) : []; // 2026-12-05: 席の位置は飛ばす前にまとめて読む(1人ごとにレイアウトをやらせない)
+      r.fly.forEach((key, i) => { if (!launchEntryFlight(key, pts[i] || null)) entryQueue.onFlightDone(key); }); // 飛ばせなくても枠は返す
     } catch { /* 演出の失敗は会場の描画を止めない */ }
   };
 

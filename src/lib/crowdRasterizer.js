@@ -63,6 +63,19 @@ const LIGHTSTICK_COLORS = [
   '#ffffff'  // ホワイト
 ];
 
+/** 奥行きごとのシルエットの色(明るさは 10〜35 の 26 通りしか無い)。毎コマ1,000人ぶん文字列を作らない(2026-12-05)。 */
+const SILHOUETTE_FILLS = /** @type {string[]} */ ([]);
+/** @param {number} depth */
+function silhouetteFill(depth) {
+  const lightness = Math.floor(10 + depth * 25);
+  let v = SILHOUETTE_FILLS[lightness];
+  if (v === undefined) {
+    v = `rgb(${lightness}, ${lightness + 5}, ${lightness + 15})`;
+    SILHOUETTE_FILLS[lightness] = v;
+  }
+  return v;
+}
+
 /**
  * サイリウムを持った観客を描画
  * @param {CanvasRenderingContext2D} ctx
@@ -85,10 +98,8 @@ function drawAudience(ctx, x, y, size, depth, spriteType, lightColor, detail = {
   // 空気遠近法：奥 (depth ~ 0) ほど暗闇 (背景) に溶け込む
   // 手前 (depth ~ 1) は元の明るさを維持
   const alpha = 0.2 + depth * 0.8;
-  const lightness = Math.floor(10 + depth * 25);
-
   ctx.globalAlpha = alpha;
-  ctx.fillStyle = `rgb(${lightness}, ${lightness + 5}, ${lightness + 15})`;
+  ctx.fillStyle = silhouetteFill(depth);
 
   // 1. シルエットの描画
   ctx.beginPath();
@@ -154,38 +165,19 @@ function drawAudience(ctx, x, y, size, depth, spriteType, lightColor, detail = {
   ctx.globalCompositeOperation = 'source-over'; // リセット
 }
 
+/** 直前に作った並び(同じ count・seed・寸法なら使い回す)。会場は1つの画面に群衆 canvas が1枚なので1件で足りる。 */
+let _crowdPositionsMemo = { key: '', positions: /** @type {any[]} */ ([]) };
+
 /**
- * キャンバスに群衆（光の海）を描画する
- * @param {HTMLCanvasElement} canvas
- * @param {number} count 描画する人数
- * @param {number} seed シード値（liveIdのハッシュなどを想定）
- * @param {{ timeMs?: number, heatLevel?: number }} [anim] アニメーション(同期した揺れ・呼吸)。
- *   省略時は静止=従来挙動(描画結果は count+seed だけで決まり再描画を省略できる)。
- *   timeMs=単調増加時刻 / heatLevel=盛り上がり0..1(揺れの速さ・大きさを決める)。
+ * 群衆の並び(座標・大きさ・形・ペンライト色・揺れの位相)を、奥から手前の順で返す。
+ * 入力が同じなら前の配列をそのまま返す(呼び手は中身を書き換えない)。
+ * @param {number} w @param {number} h @param {number} maxDraw @param {number} startState
  */
-export function drawCrowdOnCanvas(canvas, count, seed = 12345, anim = null) {
-  const ctx = canvas.getContext('2d', { alpha: true });
-  if (!ctx) return;
-
-  const w = canvas.width;
-  const h = canvas.height;
-  ctx.clearRect(0, 0, w, h);
-
-  if (count <= 0) return;
-
-  // 2026-06-14「1000人超で退避強化」: 人数帯で描画予算を決め、重い演出パスと体数を抑える。
-  const plan = resolveCrowdRenderPlan(count);
-  const maxDraw = Math.max(0, Math.min(count, plan.spriteCap));
-  if (maxDraw <= 0) return;
-  const detail = { glow: plan.glow, lightStick: plan.lightStick };
-  let rngState = (seed + count) >>> 0;
-
-  // アニメーション(同期した揺れ・呼吸)。anim 省略時は静止=従来挙動。
-  const motionProfile = anim ? resolveCrowdMotionProfile(anim.heatLevel ?? 0) : null;
-  const timeMs = anim ? (Number(anim.timeMs) || 0) : 0;
-
+function crowdPositionsFor(w, h, maxDraw, startState) {
+  const key = `${w}|${h}|${maxDraw}|${startState}`;
+  if (_crowdPositionsMemo.key === key) return _crowdPositionsMemo.positions;
+  let rngState = startState;
   const positions = [];
-  
   // 1. 全員の座標とプロパティを決定（曲面ドーム状のアリーナ配置）
   for (let i = 0; i < maxDraw; i++) {
     rngState = xorshift32(rngState);
@@ -226,6 +218,41 @@ export function drawCrowdOnCanvas(canvas, count, seed = 12345, anim = null) {
 
   // 2. Y座標（奥から手前）でソートして描画順を決定（Z-ソート）
   positions.sort((a, b) => a.y - b.y);
+  _crowdPositionsMemo = { key, positions };
+  return positions;
+}
+
+/**
+ * キャンバスに群衆（光の海）を描画する
+ * @param {HTMLCanvasElement} canvas
+ * @param {number} count 描画する人数
+ * @param {number} seed シード値（liveIdのハッシュなどを想定）
+ * @param {{ timeMs?: number, heatLevel?: number }} [anim] アニメーション(同期した揺れ・呼吸)。
+ *   省略時は静止=従来挙動(描画結果は count+seed だけで決まり再描画を省略できる)。
+ *   timeMs=単調増加時刻 / heatLevel=盛り上がり0..1(揺れの速さ・大きさを決める)。
+ */
+export function drawCrowdOnCanvas(canvas, count, seed = 12345, anim = null) {
+  const ctx = canvas.getContext('2d', { alpha: true });
+  if (!ctx) return;
+
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  if (count <= 0) return;
+
+  // 2026-06-14「1000人超で退避強化」: 人数帯で描画予算を決め、重い演出パスと体数を抑える。
+  const plan = resolveCrowdRenderPlan(count);
+  const maxDraw = Math.max(0, Math.min(count, plan.spriteCap));
+  if (maxDraw <= 0) return;
+  const detail = { glow: plan.glow, lightStick: plan.lightStick };
+  // アニメーション(同期した揺れ・呼吸)。anim 省略時は静止=従来挙動。
+  const motionProfile = anim ? resolveCrowdMotionProfile(anim.heatLevel ?? 0) : null;
+  const timeMs = anim ? (Number(anim.timeMs) || 0) : 0;
+
+  // 2026-12-05: 並び(座標・色・形)は count・seed・寸法だけで決まる。動き中は1秒に十数回呼ばれるので、
+  //   毎回 1,000人ぶんの物を作って並べ替えない(遅い PC で会場が重い件・ごみ集めの元)。
+  const positions = crowdPositionsFor(w, h, maxDraw, (seed + count) >>> 0);
 
   // 3. 描画実行
   for (const p of positions) {
