@@ -141,7 +141,9 @@ export const STREAM_PLATFORMS = Object.freeze({
     lateIconsKey: 'yt_sr_icons',
     emotesKey: '',
     rankSentence: 'ギフトの pt の合計の順位（上位）を表示します。このPCの記録から数えます。',
-    officialBoard: '「貢献ランキング」',
+    // summary_ranking は部屋の通算(イベントの「貢献ユーザー」とは別・2026-12-05 PC 実配信)。画面のどの表と同じかは書かない
+    officialBoard: '',
+    boardPlace: '公式の集計（部屋の通算）',
     boardUnit: 'pt',
     noSubs: true,
     isStreamKey: isSrStreamKey,
