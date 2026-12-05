@@ -24,9 +24,9 @@ describe('release-on-master.yml', () => {
     expect(y).toContain(`chore(release): \${{ steps.bump.outputs.version }} ${RELEASE_COMMIT_MARK}`);
   });
 
-  it('master の先頭を取り直し、既存スクリプトとゲートを順に通してから push する', () => {
+  it('master の先頭を取り直し、既存スクリプトとゲートを順に通してから release/<版> へ送り、PR でマージする（master は PR 経由しか受け付けない）', () => {
     expect(y).toMatch(/ref:\s*master/);
-    const order = ['release-from-pending.mjs --dry-run', 'node scripts/release-from-pending.mjs |', 'npm run build', 'npm run improvement:record', 'npm run check:improvement', 'npm run verify\n', 'npm run verify:bump', 'check-dist-fresh.mjs --ref HEAD', 'git push origin HEAD:master'];
+    const order = ['release-from-pending.mjs --dry-run', 'node scripts/release-from-pending.mjs |', 'npm run build', 'npm run improvement:record', 'npm run check:improvement', 'npm run verify\n', 'npm run verify:bump', 'check-dist-fresh.mjs --ref HEAD', 'git push origin "HEAD:refs/heads/$br"', 'git ls-remote origin refs/heads/master', '/pulls/$pr/merge'];
     let at = -1;
     for (const s of order) {
       const i = y.indexOf(s, at + 1);
@@ -39,8 +39,8 @@ describe('release-on-master.yml', () => {
     expect(y).not.toMatch(/--force|-f\s+origin|--no-verify|\brebase\b/);
   });
 
-  it('書き込み権限は contents だけ', () => {
-    expect(y).toMatch(/permissions:\s*\n\s+contents:\s*write\s*\n\s*\n/);
+  it('書き込み権限は contents と pull-requests だけ', () => {
+    expect(y).toMatch(/permissions:\s*\n\s+contents:\s*write\s*\n\s+pull-requests:\s*write\s*\n\s*\n/);
   });
 });
 
