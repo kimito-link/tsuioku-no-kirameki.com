@@ -182,6 +182,9 @@ export function videoChapterTocLabel(input) {
  *   contentKind?: unknown,
  *   facts?: any,
  *   comments?: readonly any[],
+ *   title?: unknown,
+ *   head?: any,
+ *   related?: readonly any[] | null,
  * }} input
  * @returns {string}
  */
@@ -220,14 +223,39 @@ export function sectionVideoPageChapterHtml(input) {
 <ul class="mkt-list">${samples.map((k) => `<li><strong>${escapeHtml(k.label)}</strong>：${escapeHtml(clip(k.sample))}</li>`).join('')}</ul>`
     : '';
 
+  // v0.1.2309: 動画の頭(題・チャンネル・登録者数・概要)と関連動画。横の欄と同じ中身(動画のカード)。無ければ出さない
+  const head = src.head && typeof src.head === 'object' ? src.head : null;
+  const safeYt = (/** @type {unknown} */ u) => (/^https:\/\/www\.youtube\.com\//.test(String(u || '')) ? String(u) : '');
+  const headRows = [];
+  if (String(src.title || '').trim()) headRows.push(['題', escapeHtml(String(src.title).trim())]);
+  if (head?.channelName) {
+    const url = safeYt(head.channelUrl);
+    headRows.push(['チャンネル', url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(head.channelName)}</a>` : escapeHtml(head.channelName)]);
+  }
+  if (head?.subscribersText) headRows.push(['登録者', escapeHtml(head.subscribersText)]);
+  const headHtml = headRows.length || head?.description
+    ? `<h3>${escapeHtml(`${word}の情報`)}</h3>` +
+      (headRows.length ? `<div class="mkt-table-scroll"><table class="mkt-rank"><tbody>${headRows.map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${v}</td></tr>`).join('')}</tbody></table></div>` : '') +
+      (head?.description ? `<details><summary>概要</summary><p class="mkt-note" style="white-space:pre-wrap">${escapeHtml(String(head.description))}</p></details>` : '')
+    : '';
+  const related = Array.isArray(src.related) ? src.related.filter((r) => r && typeof r === 'object' && safeYt(r.url) && String(r.title || '').trim()) : [];
+  const relatedHtml = related.length
+    ? `<h3>関連動画（ページの右に出ていた ${related.length} 本）</h3>
+<div class="mkt-table-scroll"><table class="mkt-rank"><thead><tr><th>題</th><th>チャンネル</th><th>再生数</th><th>投稿</th></tr></thead><tbody>${related
+      .map((r) => `<tr><td><a href="${escapeHtml(safeYt(r.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(String(r.title))}</a>${r.isLive ? '（ライブ中）' : ''}</td><td>${escapeHtml(String(r.channel || ''))}</td><td>${escapeHtml(String(r.viewsText || ''))}</td><td>${escapeHtml(String(r.whenText || ''))}</td></tr>`)
+      .join('')}</tbody></table></div>`
+    : '';
+
   return `<section class="mkt-section" id="${VIDEO_CHAPTER_ID}">
 <h2>${escapeHtml(`この${word}の公式の数字と気持ち`)}</h2>
 <p class="mkt-note">${escapeHtml(`${word}のページに出ていた公式の数と、このPCの記録にあるコメントの本文だけです。読めていない項目は「未取得」と書いています。`)}</p>
+${headHtml}
 <h3>ページの公式の数</h3>
 ${metricsHtml}
 ${teaNote}<h3>コメントの気持ちの分布</h3>
 ${emotionHtml}
 ${samplesHtml}
+${relatedHtml}
 <p class="mkt-note">${escapeHtml(`${word}のページから残るコメントの本文は、直近 ${VIDEO_ROWS_STORED_MAX} 件までです。`)}</p>
 </section>`;
 }

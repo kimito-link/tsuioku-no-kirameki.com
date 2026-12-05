@@ -152,6 +152,8 @@ const DOM_ATTR_DISCONNECT_BASELINE = new Set([
 ]);
 
 const STORAGE_DISCONNECT_BASELINE = new Set([
+  // 2026-12-05 動画のマーケHTML: 書き手は extension-youtube の background(この解析の範囲外)、読み手は marketing-export-entry.js。片側に見える偽陽性。
+  'KEY_YT_VIDEO_WATCH_CARD',
   // 2026-12-05 読み上げの聞き分け: 書き手は src/extension/popup/wireVoiceSkipSymbolsToggle.js(記号)と
   //   src/extension/venueVoicePerson.js(人ごと・storageSet を引数で受ける)、読み手は comeview-entry.js・phoneVoicePublisher.js・
   //   lib の voicePlayer.js。この解析は entry の直書きの set しか拾わないので片側に見える偽陽性(KEY_VOICE_VOLUME_PERCENT と同型)。

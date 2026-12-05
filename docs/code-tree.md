@@ -87,7 +87,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.pending-changelog/** (7)
+- 📁 **.pending-changelog/** (8)
   - `README.md`
   - `allplat-vod-scroll.md`
   - `marketing-emotion-colors.md`
@@ -95,6 +95,7 @@
   - `tc-vod-zero.md`
   - `vod-scroll-hype-rank.md`
   - `voice-listen-per-person.md`
+  - `yt-video-marketing-head.md`
 - 📁 **_docs/** (5)
   - `CONCEPT-aibou-3nin-2026-09-04.md`
   - `FROM-web-ios-android-ledger-shipped-2026-08-22.md`
@@ -1281,7 +1282,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3112)
+- 📁 **src/** (3113)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1634,7 +1635,7 @@
         - `tanuki-yukkuri-smile-mouth-closed.png`
         - `tanuki-yukkuri-smile-mouth-open.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2776)
+  - 📁 **lib/** (2777)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1734,7 +1735,7 @@
       - `nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchMeta.test.js`
       - `nicoVideoWatchSm9RealDom.test.js`
-    - 📁 **platform/** (67)
+    - 📁 **platform/** (68)
       - 📁 **__fixtures__/** (1)
         - `eventStanding.2026-11-21.json`
       - `diagTabShare.extra.test.js`
@@ -1768,6 +1769,7 @@
       - `marketingPlatformPlan.test.js`
       - `marketingVideoChapter.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `marketingVideoChapter.test.js`
+      - `marketingVideoChapter2309.test.js`
       - `marketingViewWord2265.test.js`
       - `mediaKitServiceCopy.test.js`
       - `noWatchHint.js` — 配信ページが開いていないときにパネルへ出す「配信を探す」案内を、そのサービスの言葉と行き先にする。

@@ -170,6 +170,9 @@ function nicoPeopleRecordRows(card, vid, now) {
 export function videoArchiveFromCardWrap(wrap, opts = {}) {
   const card = wrap && typeof wrap === 'object' && wrap.card && typeof wrap.card === 'object' ? wrap.card : null;
   if (!card) return null;
+  // YouTube の動画のカードは控えない(background が全部の行を直接控える)。v0.1.2309 で YouTube のカードにもマーケHTML の ID が付くので明示して外す
+  const plat = String(card.platform || '').trim();
+  if (plat === 'youtube' || (!plat && card.kind === 'video')) return null;
   const key = videoArchiveKey(videoCardMarketingId(wrap));
   if (!key) return null;
   const now = Number(opts.nowMs) > 0 ? Math.floor(Number(opts.nowMs)) : 0;
