@@ -18,6 +18,7 @@
     "app/changelog-web-stub.js",
     "app/live-view-block.js",
     "app/live-view-demo-feed.js",
+    "app/live-view-demo-voice.js",
     "app/live-view-demo.js",
     "app/live-view-native-voice.js",
     "app/live-view-native.js",

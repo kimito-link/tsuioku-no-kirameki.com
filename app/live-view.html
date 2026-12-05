@@ -8,6 +8,11 @@
     <!-- 純Web: ニコ生アバター(secure-dcdn)を出すため referrer を送らない(hotlink 保護回避)。 -->
     <meta name="referrer" content="no-referrer" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- ホーム画面に追加したときの名前とアイコン(app/app.webmanifest)。start_url は書かない=追加したページ(?v=… 付き)のまま開く。 -->
+    <link rel="manifest" href="/app/app.webmanifest" />
+    <link rel="apple-touch-icon" href="/app/images/logo/kimito-rinku-app-icon-256.png" />
+    <meta name="apple-mobile-web-app-title" content="追憶ライブ" />
+    <meta name="theme-color" content="#fff7ec" />
     <title>応援ライブビュー（Web版）— 君斗りんくの追憶のきらめき</title>
     <!-- ローディング幕で最初に出る3キャラ（通常顔）のサムネだけ最優先で先読み（空丸を防ぐ）。
          笑顔は喋る瞬間に差し替えるので preload しない（preload 未使用警告を避けるため）。 -->
