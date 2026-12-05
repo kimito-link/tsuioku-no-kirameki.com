@@ -12,6 +12,7 @@ function mockUpstash(store, ttl) {
       store.set(key, rest[0]);
       if (rest[1] === 'EX') ttl.set(key, Number(rest[2]));
     } else if (op === 'GET') result = store.get(key) ?? null;
+    else if (op === 'EXISTS') result = [key, ...rest].filter((k) => store.has(k)).length;
     else if (op === 'DEL') {
       result = 0;
       for (const k of [key, ...rest]) if (store.delete(k)) result++;

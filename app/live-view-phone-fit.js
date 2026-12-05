@@ -25,6 +25,7 @@ export const PHONE_HIDDEN_SELECTORS = Object.freeze([
   '#nlPlacementQuickbar', // パネル位置(PC の放送ページ上のパネル)
   '#nlPlacementQuickHint',
   '#nlPopupSettings', // 詳細設定(PC の拡張の設定=スマホで変えても届かない)
+  '.nl-record-nav-hint', // 「記録の ON/OFF は下の詳細設定に」の案内(詳細設定を隠すので、指す先が無い)
   '#devMonitorDetails', // 詳しい状況(開発・切り分け用)
   '#supportVisualCountToggle', // 応援数の切り替え(PC の画面の設定)
   '#storyGrowthCollapseBtn' // アイコン列を隠す(PC の画面の設定)

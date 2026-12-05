@@ -719,6 +719,7 @@
     "src/lib/youtube/ytVideoWatchCard.js",
     "src/lib/youtube/ytVideoWatchMeta.js",
     "src/lib/yukkuriBroadcastSummary.js",
+    "src/server/apiGuard.js",
     "src/server/billingApi.js",
     "src/server/deviceStore.js",
     "src/server/eventRankingSnapshot.js",

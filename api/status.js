@@ -44,6 +44,21 @@ import { isRealtimeEnabled, issueRealtimeToken, publishLiveEvents } from '../src
 import { LIVE_EVENTS_MAX_BODY_BYTES } from '../src/lib/liveEvents.js';
 import { FAN_SNAPSHOT_CDN_SECONDS, isFanToken } from '../src/lib/fanLink.js';
 import { allowFanRealtime, enableFanLink, resolveFanLink, revokeFanLink } from '../src/server/fanLinkApi.js';
+import { isSharedKey, sendServerError } from '../src/server/apiGuard.js';
+
+/**
+ * 2026-12-05 API 安全点検: その閲覧トークンに今、中身(概要)があるか。
+ *   無いトークン(でたらめ・期限切れ)では「見ている」「声がほしい」の目印を書かず、
+ *   Ably の受信券も出さない(鍵なしで Redis・Ably を好きなだけ使わせない)。
+ *   読めないときは false(=書かない・出さない側に倒す)。
+ */
+async function hasSnapshot(token) {
+  try {
+    return Number(await upstash(['EXISTS', deviceKeys.latest(token)])) > 0;
+  } catch {
+    return false;
+  }
+}
 
 /** ★v0.1.1730: 保存期間 7日→24時間(2026-10-21 りんく了承)。共有キー経路も利用者経路も同じ。 */
 const TTL_SECONDS = STATUS_TTL_SECONDS;
@@ -194,8 +209,7 @@ async function resolveSideWriter(req, body) {
       quotaId = auth.deviceId;
     }
   } else {
-    const ingestKey = process.env.STATUS_INGEST_KEY;
-    if (ingestKey && req.headers?.['x-share-key'] === ingestKey) quotaId = 'shared';
+    if (isSharedKey(req.headers)) quotaId = 'shared';
   }
   if (!quotaId) return null;
   if (quotaId === 'shared') token = String(body?.v || '');
@@ -289,9 +303,7 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'POST') {
-      const ingestKey = process.env.STATUS_INGEST_KEY;
-      const sent = req.headers['x-share-key'];
-      if (!ingestKey || sent !== ingestKey) {
+      if (!isSharedKey(req.headers)) {
         logIngest(req, 'unauthorized');
         res.status(401).json({ ok: false, error: 'unauthorized' });
         return;
@@ -351,19 +363,24 @@ export default async function handler(req, res) {
             return;
           }
         }
+        if (!fan && isRealtimeEnabled() && !(await hasSnapshot(token))) {
+          res.status(404).json({ ok: false, error: 'not found' });
+          return;
+        }
         const r = await issueRealtimeToken(token, Date.now());
         res.status(r.code).json(r.json);
         return;
       }
       if (req.query?.action === 'voice') {
-        if (!fan) await markVoiceWanted(token);
+        if (!fan && (await hasSnapshot(token))) await markVoiceWanted(token);
         res.status(200).json({ ok: true, clips: await loadVoiceClips(token, req.query?.after) });
         return;
       }
       // ★v0.1.1736: 「いまスマホで開いている」目印を置く(30秒で消える・中身は '1' だけ)。
       //   拡張はこれを見て、開いている間だけ約5秒間隔で送る(誰も見ていないときは今までどおり)。最適化なので失敗は無視。
       //   ★await する(返事を返した後の通信は、関数が止められて届かないことがある)。
-      if (!fan) await upstash(['SET', deviceKeys.viewing(token), '1', 'EX', String(VIEWER_ACTIVE_TTL_SEC)]).catch(() => {});
+      //   ★2026-12-05: 目印は中身があると分かってから置く(でたらめなトークンで Redis に書かせない)。
+      const markViewing = () => (fan ? null : upstash(['SET', deviceKeys.viewing(token), '1', 'EX', String(VIEWER_ACTIVE_TTL_SEC)]).catch(() => {}));
       // ★ファンは同じ配信を大勢で見る=CDN で数秒まとめる(サーバーの読み取りは人数に比例しない)。
       if (fan) res.setHeader('Cache-Control', `public, max-age=0, s-maxage=${FAN_SNAPSHOT_CDN_SECONDS}`);
       // ★v0.1.1729: スマホが持っている版と同じなら本文なしの 304(本体は読まない=Redis も通信も軽い)。
@@ -376,6 +393,7 @@ export default async function handler(req, res) {
           savedEtag = null; // 照合できなければ本文を返す側に倒す
         }
         if (isEtagMatch(ifNoneMatch, savedEtag)) {
+          await markViewing();
           res.setHeader('ETag', savedEtag);
           res.status(304).end();
           return;
@@ -386,6 +404,7 @@ export default async function handler(req, res) {
         res.status(404).json({ ok: false, error: 'not found' });
         return;
       }
+      await markViewing();
       let data;
       try {
         data = JSON.parse(raw);
@@ -400,6 +419,6 @@ export default async function handler(req, res) {
 
     res.status(405).json({ ok: false, error: 'method not allowed' });
   } catch (err) {
-    res.status(500).json({ ok: false, error: String(err?.message || err) });
+    sendServerError(res, 'status', err);
   }
 }
