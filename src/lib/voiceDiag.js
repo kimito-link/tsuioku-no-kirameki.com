@@ -66,6 +66,10 @@ export const VOICE_DIAG_FRESH_MS = 60_000;
  *   dropSweepStaleTotal: number, // 2026-07-28計器: 全stale時の先頭群破棄の累計
  *   lightSpokenTotal: number,  // 2026-11-03計器: VOICEVOX が追いつかず軽い声(Windows の声)で読んだ件数
  *   lightVoiceActive: boolean, // 2026-11-03計器: 今、軽い声で読んでいるか
+ *   engineMissingLight: boolean,     // 2026-12-05計器: VOICEVOX が見つからないので PC の声で読んでいるか
+ *   engineMissingLightTotal: number, // 2026-12-05計器: VOICEVOX が見つからず PC の声に切り替えた回数
+ *   engineMissingRecoverTotal: number, // 2026-12-05計器: PC の声の間に VOICEVOX がつながって戻った回数
+ *   engineMissingDropTotal: number,  // 2026-12-05計器: VOICEVOX が無く PC の声も鳴らせず捨てた件数
  *   synthNullTotal: number,      // 2026-08-01計器: 合成がnullで返り読まれずに消えた累計
  *   synthNullNearTimeout: number,// 同上のうち時間切れ(8000ms上限付近)由来の件数
  *   audioBlockedTotal: number,   // v0.1.1327計器: ブラウザの自動再生ブロック(NotAllowedError)で鳴らせなかった累計
@@ -201,6 +205,10 @@ export function makeInitialVoiceDiag() {
     dropSweepStaleTotal: 0,
     lightSpokenTotal: 0,
     lightVoiceActive: false,
+    engineMissingLight: false,
+    engineMissingLightTotal: 0,
+    engineMissingRecoverTotal: 0,
+    engineMissingDropTotal: 0,
     // v0.1.1213: 合成が null で返って消えた件(時間切れ内訳つき)。
     synthNullTotal: 0,
     synthNullNearTimeout: 0,
@@ -397,6 +405,10 @@ export function buildVoiceDiagSnapshot(diag, nowMs, liveId) {
     dropSweepStaleTotal: num(d.dropSweepStaleTotal, base.dropSweepStaleTotal),
     lightSpokenTotal: num(d.lightSpokenTotal, base.lightSpokenTotal),
     lightVoiceActive: d.lightVoiceActive === true,
+    engineMissingLight: d.engineMissingLight === true,
+    engineMissingLightTotal: num(d.engineMissingLightTotal, base.engineMissingLightTotal),
+    engineMissingRecoverTotal: num(d.engineMissingRecoverTotal, base.engineMissingRecoverTotal),
+    engineMissingDropTotal: num(d.engineMissingDropTotal, base.engineMissingDropTotal),
     upstreamEmaMs: num(d.upstreamEmaMs, base.upstreamEmaMs),
     lastUpstreamMs: num(d.lastUpstreamMs, base.lastUpstreamMs),
     queueWaitEmaMs: num(d.queueWaitEmaMs, base.queueWaitEmaMs),
