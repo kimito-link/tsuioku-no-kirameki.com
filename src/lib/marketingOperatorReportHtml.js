@@ -253,6 +253,7 @@ export function renderOperatorReportHtml(model, opts = {}) {
 function renderSectionBody(s, ctx) {
   if (s.key === 'thanks') return renderThanks(s.data, ctx);
   if (s.key === 'who') return renderWho(s.data, ctx);
+  if (s.key === 'missed') return renderMissed(s.data, ctx);
   if (s.key === 'top') return renderTop(s.data, ctx);
   if (s.key === 'threads') return renderThreads(s.data, ctx);
   if (s.key === 'gifts') return renderGifts(s.data, ctx);
@@ -320,6 +321,19 @@ function renderWho(data, ctx) {
   }
   const right = `<div><h3 class="mkt-subhead">数の読み方</h3>${rightBits.map((t) => `<p class="mkt-note">${t}</p>`).join('')}</div>`;
   return `<div class="mkt-op-split">${left}${right}</div>`;
+}
+
+function renderMissed(data, ctx) {
+  const rows = Array.isArray(data?.rows) ? data.rows : [];
+  const total = Number(data?.total || 0);
+  const cards = rows
+    .map(
+      (p) =>
+        `<div class="mkt-op-who">${avHtml(p, ctx)}<div><div class="mkt-op-name">${escapeHtml(ctx.displayName(p))}</div><div class="mkt-op-meta">過去 ${Number(p.pastBroadcasts || 0).toLocaleString('ja-JP')}配信で ${Number(p.pastComments || 0).toLocaleString('ja-JP')}件${p.lastSeenText ? `・最後は ${escapeHtml(p.lastSeenText)}` : ''}</div></div></div>`,
+    )
+    .join('');
+  const more = total > rows.length ? `<p class="mkt-note">ほか ${(total - rows.length).toLocaleString('ja-JP')}人。</p>` : '';
+  return `<div class="mkt-op-split">${cards}</div>${more}`;
 }
 
 function renderTop(data, ctx) {
