@@ -75,11 +75,11 @@ describe('v0.1.2318 場の空気: 記録したコメントから数え、横の�
     expect(ATMOSPHERE_COMPACT_CSS).toMatch(/\.nlsb-atm \{[^}]*order: 11;/); // 会場はそのまま
   });
 
-  it('popup-entry: 帯はサイドパネルだけ・記録から作った結果を鏡にも載せる', () => {
+  it('popup-entry: 帯は記録から作った結果を鏡にも載せる(画面で分けない=atmosphereEverySurface.test.js)', () => {
     const src = readFileSync(new URL('../extension/popup-entry.js', import.meta.url), 'utf8');
     const calls = src.split('\n').filter((l) => l.includes('paintLiveStatCardsAtmosphere(document'));
     expect(calls.length).toBeGreaterThanOrEqual(2);
-    for (const l of calls) expect(l).toContain('INLINE_SIDE_PANEL');
+    for (const l of calls) expect(l).not.toContain('INLINE_SIDE_PANEL');
   });
 
   it('レーンの鏡は渡された場の空気をそのまま載せる', async () => {
@@ -89,7 +89,7 @@ describe('v0.1.2318 場の空気: 記録したコメントから数え、横の�
     expect(snap.atmosphere).toEqual(atm);
     expect(buildLaneMirrorSnapshot({ liveId: 'lv9', buckets: {} }, { nowMs: 1 })).not.toHaveProperty('atmosphere');
     const src = readFileSync(new URL('../extension/popup-entry.js', import.meta.url), 'utf8');
-    expect(src).toContain('if (INLINE_SIDE_PANEL) { try { paintLiveStatCardsAtmosphere(document, atmSnap');
+    expect(src).toContain('try { paintLiveStatCardsAtmosphere(document, atmSnap');
     expect(src).toContain('cap: laneMirrorCapFromBuckets(input?.buckets), atmosphere: atmSnap');
     expect(src).toContain('liveAtmosphereSnapshotFrom(STORY_SOURCE_STATE, input && input.liveId)');
   });
