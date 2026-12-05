@@ -254,7 +254,7 @@ async function main() {
   assertBrowserClosed();
   if (process.argv.includes('--check-idle')) return;
   checkSourceFresh();
-  const destination = process.env.NL_EXT_DEST || 'C:/nicolive-ext';
+  const destination = defaultDestination();
   const result = copyExtension({ source: join(repoRoot, 'extension'), destination });
   console.log(JSON.stringify({ ...result, destination: resolve(destination), runtime: '未確認(次回Chrome起動時に読み込み)' }));
 }
