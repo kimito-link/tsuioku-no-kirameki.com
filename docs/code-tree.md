@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1498 件
+## ⚠️ 役割コメントが無いソース 18 / 1500 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -87,12 +87,13 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.pending-changelog/** (8)
+- 📁 **.pending-changelog/** (9)
   - `README.md`
   - `allplat-vod-scroll.md`
   - `marketing-emotion-colors.md`
   - `nico-pop-atmosphere-band.md`
   - `tc-vod-zero.md`
+  - `twitch-live-venue-initial.md`
   - `vod-scroll-hype-rank.md`
   - `voice-listen-per-person.md`
   - `yt-video-marketing-head.md`
@@ -287,7 +288,7 @@
     - `2026-10-06.md`
     - `2026-10-12.md`
     - `2026-10-14.md`
-- 📁 **docs/** (384)
+- 📁 **docs/** (392)
   - 📁 **article-assets/** (87)
     - 📁 **venue-frames/** (12)
       - `f01.png`
@@ -618,6 +619,10 @@
   - `bug-investigation-loading-scroll-2026-07-10.html`
   - `ci-safety-guards.md`
   - `code-tree.html`
+  - `code-tree.html`
+  - `code-tree.html`
+  - `code-tree.md`
+  - `code-tree.md`
   - `code-tree.md`
   - `codex-commenter-follow-analytics-v0535.md`
   - `codex-event-lane-stuck-fix-v0613.md`
@@ -676,6 +681,10 @@
   - `referral-commission.md`
   - `reliability-backlog-phase-b.md`
   - `repo-tree-map.html`
+  - `repo-tree-map.html`
+  - `repo-tree-map.html`
+  - `repo-tree-map.md`
+  - `repo-tree-map.md`
   - `repo-tree-map.md`
   - `research-nicolive-pc-comments.md`
   - `self-improvement-loop-DESIGN.md`
@@ -687,7 +696,7 @@
   - `video-recorded-card.md`
   - `visual-explainer.md`
   - `voice-quality-pipeline-flow.html`
-- 📁 **extension/** (145)
+- 📁 **extension/** (147)
   - 📁 **data/** (1)
     - `ouen-banner.json`
   - 📁 **images/** (87)
@@ -828,6 +837,8 @@
     - `effect-rank-up.mp3`
     - `voice-complete.mp3`
     - `voice-watch.mp3`
+  - `background.js` — MV3 Service Worker
+  - `background.js` — MV3 Service Worker
   - `background.js` — MV3 Service Worker
   - `comeview.html`
   - `live-view.html`
