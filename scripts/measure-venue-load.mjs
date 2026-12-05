@@ -91,7 +91,28 @@ function summarizeProfile(profile) {
       id = parent.get(id);
     }
   }
-  return { topSelf: top(self, 40), topByName: top(byName, 25), layoutReadCallers: top(callers, 15), topInclusive: top(incl, 40) };
+  // MEASURE_FOCUS=関数名: その関数の下で使われた時間を、直下の子ごと・一番上(自分時間)ごとに分ける
+  const focus = process.env.MEASURE_FOCUS || '';
+  const focusChild = new Map();
+  const focusLeaf = new Map();
+  if (focus) {
+    for (let i = 0; i < samples.length; i += 1) {
+      const chain = [];
+      let id = samples[i];
+      while (id !== undefined) {
+        const n = nodes.get(id);
+        if (!n) break;
+        chain.push(n.callFrame.functionName || '(anon)');
+        id = parent.get(id);
+      }
+      const at = chain.indexOf(focus);
+      if (at < 0) continue;
+      const child = at > 0 ? chain[at - 1] : '(self)';
+      focusChild.set(child, (focusChild.get(child) || 0) + (dt[i] || 0) / 1000);
+      focusLeaf.set(chain[0], (focusLeaf.get(chain[0]) || 0) + (dt[i] || 0) / 1000);
+    }
+  }
+  return { topSelf: top(self, 40), topByName: top(byName, 25), layoutReadCallers: top(callers, 15), topInclusive: top(incl, 40), focusChild: top(focusChild, 25), focusLeaf: top(focusLeaf, 25) };
 }
 
 /** ページの描画スレッドで、描画系(スタイル・レイアウト・塗り・合成)と JS の時間を名前ごとに合計する */

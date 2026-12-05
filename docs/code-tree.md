@@ -59,7 +59,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.pending-changelog/** (16)
+- 📁 **.pending-changelog/** (17)
   - `README.md`
   - `allplat-vod-scroll.md`
   - `emotion-band-member-colors.md`
@@ -72,6 +72,7 @@
   - `tiktok-live-check-1205.md`
   - `twitch-live-venue-initial.md`
   - `venue-light-slow-pc.md`
+  - `venue-seat-commit-light.md`
   - `vod-scroll-hype-rank.md`
   - `voice-listen-per-person.md`
   - `ww-follower-ranking.md`
@@ -1266,7 +1267,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3147)
+- 📁 **src/** (3148)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1645,7 +1646,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2791)
+  - 📁 **lib/** (2792)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3477,6 +3478,7 @@
     - `persistThrottle.test.js`
     - `persistableCommentRow.js` — v0.1.362: DOM ハーベスト経路で拾ったコメント行を `nls_comments_<lv>` に保存して
     - `persistableCommentRow.test.js`
+    - `personDisplayMemo.test.js`
     - `personDisplayResolver.extra.test.js`
     - `personDisplayResolver.js` — v0.1.2268: ニコ生以外のサービス(YouTube・Twitch・Kick・TwitCasting・SHOWROOM …)の人物タイルに、
     - `personProfiles.js` — 人物プロファイル畳み込み（person-tile-unify 第1コミット・2026-06-17）。
