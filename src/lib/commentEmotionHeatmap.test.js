@@ -315,3 +315,21 @@ it('summarize: never throws on junk input', () => {
     expect(incremental).toEqual(fresh);
   });
 });
+
+describe('seatEmotionKindFor(席の色の種類)', async () => {
+  const { seatEmotionKindFor, classifyCommentEmotion } = await import('./commentEmotionHeatmap.js');
+  it('最後の発言の種類。無ければ直近の発言の一番新しいもの', () => {
+    expect(seatEmotionKindFor('最高！すごい！')).toBe(classifyCommentEmotion('最高！すごい！').kind);
+    expect(seatEmotionKindFor('', ['こんばんは', 'かわいい'])).toBe(classifyCommentEmotion('かわいい').kind);
+    expect(seatEmotionKindFor('こんにちは')).toBe('plain');
+  });
+  it('空・ギフトの決まり文には色を付けない(ふわっちのアイテム文も)', () => {
+    expect(seatEmotionKindFor('')).toBe('');
+    expect(seatEmotionKindFor(null, null)).toBe('');
+    expect(seatEmotionKindFor('表彰状を3個プレゼントしました')).toBe('');
+    expect(seatEmotionKindFor('ネオンふわっちくんをプレゼントしました (25点)')).toBe('');
+    expect(seatEmotionKindFor('500 Bits')).toBe('');
+    // 一言つきのアイテムは本人の言葉なので色を付ける
+    expect(seatEmotionKindFor('暖かくして頑張ってねイェーイ (2,500点)')).not.toBe('');
+  });
+});
