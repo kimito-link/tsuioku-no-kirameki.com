@@ -12244,6 +12244,24 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
               </span>
             </label>
           </div>
+          <!-- 2026-12-05 聞き分け: 記号・絵文字(→ ※ ◎ □ ♪ 😂 等)を読まない。既定 ON。数字の絵文字(1️⃣・①)は数字として読む。
+               配線は popup/wireVoiceSkipSymbolsToggle.js、決め方は lib の voiceReadingNormalize.js。
+               人ごとの「ふつう/読まない/先に読む」は会場の席(アイコン)を押して開く発言パネルで選ぶ(voicePersonMode.js)。 -->
+          <div class="nl-record-sub">
+            <label for="voiceSkipSymbolsToggle" class="nl-record-sub__label">
+              <input
+                type="checkbox"
+                id="voiceSkipSymbolsToggle"
+                checked
+                aria-label="記号・絵文字は読まない"
+              />
+              <span>
+                記号・絵文字は読まない
+                <span class="nl-record-sub__hint"
+                  >→ ※ ◎ □ ♪ や絵文字を「やじるし」「泣き笑いの顔」のように言葉で読まず、飛ばします。1️⃣・① は数字として読みます。人ごとに「読まない・先に読む」を選ぶときは、会場で席のアイコンを押してください。</span>
+              </span>
+            </label>
+          </div>
           <!-- v0.1.1271(ユーザー要望): 視聴ページに「🏟 会場モード」ボタンを出すか（既定 ON＝出す）。
                「開いた瞬間つねに会場モードが有効になっている」という指摘の実体は、会場の画面ではなく
                ボタンが常時表示されていることだった。会場を使わない人は隠せるようにする。 -->
