@@ -10,6 +10,7 @@
  * テストごとに env を渡す書き方（isolatedGitEnvironment()）は付け忘れが起きるので、ここで一度だけ消す。
  * 消し方の正本は scripts/copy-ext.mjs の isolatedGitEnvironment（同じ一覧を二重に持たない）。
  */
+import process from 'node:process';
 import { isolatedGitEnvironment } from '../../scripts/copy-ext.mjs';
 
 const clean = isolatedGitEnvironment(process.env);
