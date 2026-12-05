@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2348',
+    date: '2026-12-03',
+    summary: '全サービスのギフト・メンバー・サブスク自動文の色分け除外を拡張',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      'ライブ会場の吹き出しで、ニコ生のアイテム贈呈、YouTube のメンバーシップ加入・ギフト、Twitch の Bits・サブスク・ギフトサブ、Kick の KICKs・サブスク自動文に感情の色が付かないようにしました。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2347',
     date: '2026-12-03',
     summary: '内部テストを強化しました',
