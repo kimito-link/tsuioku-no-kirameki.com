@@ -77,8 +77,10 @@ export function applyMarketingExportGate(doc, p = {}) {
     const b = /** @type {HTMLButtonElement | null} */ (doc?.getElementById?.(id) || null);
     if (!b) continue;
     if (b.dataset.nlMktTitle == null) b.dataset.nlMktTitle = b.title || '';
-    b.disabled = !!reason;
-    b.title = reason || (videoService ? videoMarketingTitle(word) : b.dataset.nlMktTitle);
+    // 同じ値なら書かない(横の欄の見回りのたびに title を書き直していた・0.1.2375)
+    if (b.disabled !== !!reason) b.disabled = !!reason;
+    const title = reason || (videoService ? videoMarketingTitle(word) : b.dataset.nlMktTitle);
+    if (b.title !== title) b.title = title;
   }
   return targetId;
 }
