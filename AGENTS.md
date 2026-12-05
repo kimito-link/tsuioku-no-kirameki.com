@@ -539,6 +539,21 @@ per-live 単調化済み)の1本だけ**。取り出しは `src/lib/displayRecor
 - **設計時レビューと実装後検証はセット**: 仕様書の3視点批判(実装者/テスター/利用者)だけで
   満足せず、実装後は必ずreality-checkerに検証を委任する。どちらか一方では品質を担保できない。
 
+### 12.11 作業用コピーは `_worktrees` の worktree にする(`C:\tmp` へ clone しない・2026-12-03)
+
+> 背景: 会社PCの `C:\tmp` に本リポの clone が1日で約40件(1件0.35〜2GB)作られ、C ドライブの空きが
+> 29GB→7GB に減った。1件ずつ `npm install` するのが重さの元。正本は `../web-ios-android/CLAUDE.md`。
+
+- **置き場所**: `github\_worktrees\tsuioku-no-kirameki.com\<作業名>`。`C:\tmp` や他の場所へ `git clone` しない。
+- **作り方**: 主リポで `git worktree add ../_worktrees/tsuioku-no-kirameki.com/<作業名> -b <ブランチ> origin/master`。
+  .git を共有するので clone より軽い。
+- **node_modules は使い回す**: worktree ごとに `npm install` しない。主リポの `node_modules` へ
+  junction(Windows: `mklink /J node_modules <主リポ>\node_modules`)/symlink を張る。
+  依存(package.json / lockfile)を変える作業のときだけ、その worktree で個別に `npm ci`。
+- **片付け**: 終わったら `git worktree remove <パス>`。push 済みで3時間さわっていないコピーは、
+  空きが30GBを切ると自動掃除される(書きかけ・未 push は残る)。
+- 過去の記録(council/・memory/ 内の `C:\tmp\...`)は当時の事実なので書き換えない。
+
 ---
 
 ## 13. 横断キット(web-ios-android)との接続(2026-09-14 導入・v0.1.1508)
