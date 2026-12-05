@@ -5,8 +5,10 @@ import {
   anonymousNicknameFallback,
   compactNicoLaneUserId,
   isNiconicoAutoUserPlaceholderNickname,
-  isNiconicoGuestPlaceholderNickname
+  isNiconicoGuestPlaceholderNickname,
+  anonymousNumberedDisplayName
 } from './nicoAnonymousDisplay.js';
+import { anonymousDisplayLabel } from './nicoUserPage.js';
 
 describe('nicoAnonymousDisplay', () => {
   it('isNiconicoAnonymousUserId', () => {
@@ -131,5 +133,34 @@ describe('anonymousNicknameFallback: hashed', () => {
   });
   it('数値 uid + nickname 空 → 空文字（0.1.181 の u/ 経路へ・不変）', () => {
     expect(anonymousNicknameFallback('14014777', '')).toBe('');
+  });
+});
+
+describe('anonymousNumberedDisplayName（匿名コメントに番号を出す・2026-12-05）', () => {
+  it('名前の無い 184(a:)は会場・コメビュと同じ「匿名NNN」', () => {
+    expect(anonymousNumberedDisplayName('a:d8KyTJKlU_rTi7sC', '')).toBe(anonymousDisplayLabel('a:d8KyTJKlU_rTi7sC'));
+    expect(anonymousNumberedDisplayName('a:1234567890', '匿名')).toBe('匿名890');
+    expect(anonymousNumberedDisplayName('a:1234567890', 'ゲスト')).toBe('匿名890');
+    expect(anonymousNumberedDisplayName('a:1234567890', 'user 0539Z74OJ13')).toBe('匿名890');
+  });
+
+  it('同じ人は何度呼んでも同じ番号・違う人はばらける', () => {
+    const ids = ['a:1234567890', 'a:9876543210', 'a:abcdef', 'sIEHqCaHKR_Pe1v1ZU61TnVABv8'];
+    const first = ids.map((u) => anonymousNumberedDisplayName(u, '匿名'));
+    expect(ids.map((u) => anonymousNumberedDisplayName(u, ''))).toEqual(first);
+    expect(new Set(first).size).toBe(ids.length);
+    for (const l of first) expect(l).toMatch(/^匿名\d+$/);
+  });
+
+  it('タイムシフトの a: 無し匿名にも番号を出す', () => {
+    expect(anonymousNumberedDisplayName('sIEHqCaHKR_Pe1v1ZU61TnVABv8', '')).toMatch(/^匿名\d+$/);
+  });
+
+  it('名前のある人・匿名でない人は従来どおり(番号を付けない)', () => {
+    expect(anonymousNumberedDisplayName('a:1234567890', 'たぬき')).toBe('たぬき');
+    expect(anonymousNumberedDisplayName('12345', 'りんく')).toBe('りんく');
+    expect(anonymousNumberedDisplayName('12345', '')).toBe('');
+    expect(anonymousNumberedDisplayName('12345', 'ゲスト')).toBe('');
+    expect(anonymousNumberedDisplayName('', '')).toBe('');
   });
 });
