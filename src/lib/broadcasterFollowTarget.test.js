@@ -202,6 +202,16 @@ describe('resolveBroadcasterFollowTarget - 他サービスの画像', () => {
     expect(r.followLabel).toBe('チャンネルを見る');
   });
 
+  it('TikTok の配信者は「プロフィールを見る」(チャンネルではない)', () => {
+    const r = resolveBroadcasterFollowTarget({
+      broadcasterName: 'かえる',
+      broadcasterUserId: '8123456789',
+      broadcasterPageUrl: 'https://www.tiktok.com/@kaeru'
+    });
+    expect(r.pageUrl).toBe('https://www.tiktok.com/@kaeru');
+    expect(r.followLabel).toBe('プロフィールを見る');
+  });
+
   it('数値 uid のニコニコ画像は差し替えない', () => {
     const r = resolveBroadcasterFollowTarget({
       broadcasterName: 'foo',

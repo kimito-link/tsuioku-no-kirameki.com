@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
   summarizeCommentRecordBreakdown,
-  formatCommentRecordBreakdownLine
+  formatCommentRecordBreakdownLine,
+  classifyRecordRow
 } from './commentRecordBreakdown.js';
 
 describe('summarizeCommentRecordBreakdown', () => {
@@ -12,7 +13,8 @@ describe('summarizeCommentRecordBreakdown', () => {
       normal: 0,
       interestArrival: 0,
       followNotice: 0,
-      otherSystem: 0
+      otherSystem: 0,
+      paid: 0
     });
   });
 
@@ -34,7 +36,8 @@ describe('summarizeCommentRecordBreakdown', () => {
       normal: 3,
       interestArrival: 0,
       followNotice: 0,
-      otherSystem: 0
+      otherSystem: 0,
+      paid: 0
     });
   });
 
@@ -152,7 +155,8 @@ describe('formatCommentRecordBreakdownLine', () => {
       normal: 1450,
       interestArrival: 50,
       followNotice: 0,
-      otherSystem: 0
+      otherSystem: 0,
+      paid: 0
     });
     expect(line).toContain('1,450');
   });
@@ -178,6 +182,7 @@ describe('formatCommentRecordBreakdownLine', () => {
       interestArrival: 0,
       followNotice: 1,
       otherSystem: 1,
+      paid: 0,
     });
     expect(formatCommentRecordBreakdownLine(r)).toBe('内訳: 通常 1 / フォロー通知 1 / システム 1');
   });
@@ -189,5 +194,20 @@ describe('formatCommentRecordBreakdownLine', () => {
         { broadcasterCount: 0 }
       )
     ).toBe('内訳: 通常 100');
+  });
+});
+
+describe('有料の応援(ギフト等)は通常に数えない(2026-12-05 TikTok 実ページ)', () => {
+  it('ギフト・スパチャ・メンバーは「ギフト等」に分ける', () => {
+    const rows = [
+      { text: 'わこつ', ytKind: 'text' },
+      { text: 'バラ×1', ytKind: 'superchat' },
+      { text: 'ハート×3', ytKind: 'superchat' },
+      { text: 'ようこそ', ytKind: 'membership' },
+    ];
+    const r = summarizeCommentRecordBreakdown(rows);
+    expect(r).toMatchObject({ total: 4, normal: 1, paid: 3 });
+    expect(rows.map(classifyRecordRow)).toEqual(['normal', 'paid', 'paid', 'paid']);
+    expect(formatCommentRecordBreakdownLine(r)).toBe('内訳: 通常 1 / ギフト等 3');
   });
 });
