@@ -198,6 +198,12 @@ export function buildForeignCapabilityCss() {
     'html.nl-cap-foreign .nl-anonymous-identicon-opt,html.nl-cap-foreign #anonymousIdenticonHint,html.nl-cap-foreign #foldAnonymousInRankStripHint{display:none!important;}',
     'html.nl-cap-foreign #sceneStoryUserLaneAdWrap{display:none!important;}',
     'html.nl-cap-foreign #devMonitorForceRefetchCommenterFollowBtn{display:none!important;}',
+    // ニコ生の視聴ページだけで効く設定(読むのはニコ生の content-entry.js・巡回だけ)。他のサービスでは押しても何も変わらないので出さない。
+    //   視聴ページ内パネルの位置・幅/パネル自動表示/一覧の取り込み/途中からの自動取り込み/自動巡回と較正データ。
+    'html.nl-cap-foreign #nlPlacementQuickbar,html.nl-cap-foreign #inlinePanelWidthLegend,',
+    'html.nl-cap-foreign .nl-settings-panel-layout>.nl-panel-width-radios,html.nl-cap-foreign .nl-settings-panel-layout>.nl-floating-anchor-wrap,',
+    'html.nl-cap-foreign .nl-record-sub:has(#deepHarvestQuietUiToggle),html.nl-cap-foreign .nl-record-sub:has(#backfillAutoStartToggle),',
+    'html.nl-cap-foreign .nl-record-sub:has(#inlinePanelAutoshowToggle),html.nl-cap-foreign .nl-record-sub:has(#autopatrolEnabled){display:none!important;}',
     // ギフトが無いサービス（ABEMA）は、ギフトのユーザー欄とギフトの段を出さない。
     'html.nl-cap-no-paid details:has(#giftQuickStatsMount){display:none!important;}',
     'html.nl-cap-no-paid #sceneStoryUserLaneGiftWrap{display:none!important;}',
