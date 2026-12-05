@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // PR が版上げ bot の生成物(地図)を変えていないか確かめる。変えていたら赤。
 // 正本と理由: scripts/lib/bot-generated-files.mjs
 //
