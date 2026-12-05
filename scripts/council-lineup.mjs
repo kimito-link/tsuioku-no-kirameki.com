@@ -1004,7 +1004,7 @@ export const LINEUP = [
   //   - nvidia/moonshotai/kimi-k3.1-pro: 1/6（120秒切れ1・503 キュー待ち上限×4・200 59.6秒1回）。不安定。
   //   - nvidia/mistralai/mistral-large-4-1t-a52b: 0/3（本文0 108秒・120秒切れ×2）。
   //   - nvidia/z-ai/glm-5.3-flash: 0/6（既定は本文0×3・推論オフは途中切れ×3 217〜419字）。
-  //   - nvidia/stepfun-ai/step-5-preview: 一斉では 32.4秒 749字 OK だが、3回試験の1回目が本文0（52.8秒）＝3/3 に届かない。
+  //   - nvidia/stepfun-ai/step-5-preview: 一斉では 32.4秒 749字 OK だが、3回試験は 0/6（既定は本文0×3 52〜56秒・推論オフは本文0×2と途中切れ358字）。
   //   - nvidia/thinkingmachines/inkling-2-small（NVIDIA 一覧に新しく出た）: 0/6（途中切れ×4 59〜117秒・120秒切れ×2）。
   //   - nvidia/nemotron-3-nano-omni-reasoning: 推論オフ 10.5秒 OK・既定は本文0、generalist は足りている。
   //   - gemini-3.8-flash（旧メンバー）43.7秒・3.5-flash 12.9秒・3.6-flash 23.9秒・3.7-flash 20.7秒 は OK だが 3-flash-preview より遅い。
