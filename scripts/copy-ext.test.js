@@ -1,8 +1,8 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, cpSync, renameSync, symlinkSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { compareVersions, copyExtension, snapshot, assertBrowserClosed, isolatedGitEnvironment, ensureParentDir } from './copy-ext.mjs';
+import { compareVersions, copyExtension, snapshot, assertBrowserClosed, isolatedGitEnvironment, ensureParentDir, userDataDirOf, profilesLoadExtension, blockingBrowsers } from './copy-ext.mjs';
 import { inspectDeployment } from './verify-deploy.mjs';
 
 const roots = [];
@@ -196,5 +196,55 @@ describe('ensureParentDir(ドライブ直下で EPERM にならない)', () => {
       expect(existsSync(join(root, 'a', 'b'))).toBe(true);
       expect(existsSync(dest)).toBe(false);
     } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+});
+
+describe('copy-ext: 拡張を読み込んでいるブラウザだけで止める(Issue #867)', () => {
+  const lad = resolve('C:/Users/u/AppData/Local');
+  const chromeRoot = resolve(lad, 'Google/Chrome/User Data');
+  const loads = (roots) => (root) => roots.map((r) => resolve(r).toLowerCase()).includes(root.toLowerCase());
+
+  it('--user-data-dir があればそこ、無ければ既定の場所をプロファイルの親とみなす', () => {
+    expect(userDataDirOf({ Name: 'chrome.exe', CommandLine: '"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"' }, lad)).toBe(chromeRoot);
+    expect(userDataDirOf({ Name: 'chrome.exe', CommandLine: 'chrome.exe --user-data-dir=D:\\ai-scratch\\cap2 --no-first-run' }, lad)).toBe(resolve('D:/ai-scratch/cap2'));
+    expect(userDataDirOf({ Name: 'chrome.exe', CommandLine: 'chrome.exe --user-data-dir="C:\\tmp\\a b" --x' }, lad)).toBe(resolve('C:/tmp/a b'));
+    expect(userDataDirOf({ Name: 'chrome.exe', CommandLine: null }, lad)).toBeNull();
+    expect(userDataDirOf({ Name: 'opera.exe', CommandLine: 'opera.exe' }, lad)).toBeNull();
+  });
+
+  it('AI の試験用ブラウザと拡張の無いブラウザは数えず、常駐の普段の Chrome は数える', () => {
+    const procs = [
+      { Name: 'chrome.exe', CommandLine: 'C:\\pw\\chrome.exe --user-data-dir=D:\\ai-scratch\\cap2' },
+      { Name: 'chrome.exe', CommandLine: 'chrome.exe --user-data-dir=C:\\Temp\\puppeteer_dev_chrome_profile-x' },
+      { Name: 'brave.exe', CommandLine: 'brave.exe' },
+    ];
+    const opts = { destination: 'C:/nicolive-ext', localAppData: lad, loadsExtension: loads([chromeRoot]) };
+    expect(blockingBrowsers(procs, opts)).toEqual([]);
+    const bg = { Name: 'chrome.exe', CommandLine: '"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"' };
+    expect(blockingBrowsers([...procs, bg], opts)).toEqual([bg]);
+  });
+
+  it('試験用でも配布先を読み込んでいるプロファイルなら止める', () => {
+    const p = { Name: 'chrome.exe', CommandLine: 'chrome.exe --user-data-dir=C:\\tmp\\tsuioku-tt-profile' };
+    expect(blockingBrowsers([p], { destination: 'C:/nicolive-ext', localAppData: lad, loadsExtension: loads(['C:/tmp/tsuioku-tt-profile']) })).toEqual([p]);
+  });
+
+  it('判定できないものは止める側に倒す(コマンドラインが読めない・場所が分からない・読み取り失敗)', () => {
+    const opts = { destination: 'C:/nicolive-ext', localAppData: lad, loadsExtension: () => false };
+    expect(blockingBrowsers([{ Name: 'chrome.exe', CommandLine: null }], opts)).toHaveLength(1);
+    expect(blockingBrowsers([{ Name: 'opera.exe', CommandLine: 'opera.exe' }], opts)).toHaveLength(1);
+    expect(() => blockingBrowsers([{ Name: 'chrome.exe', CommandLine: 'chrome.exe' }], { ...opts, loadsExtension: () => { throw new Error('EACCES'); } })).toThrow('EACCES');
+  });
+
+  it('Preferences に配布先のパスがあるプロファイルを見つける', () => {
+    const root = mkdtempSync(join(tmpdir(), 'ud-'));
+    mkdirSync(join(root, 'Default'));
+    mkdirSync(join(root, 'Profile 45'));
+    writeFileSync(join(root, 'Default', 'Preferences'), '{"a":1}');
+    expect(profilesLoadExtension(root, 'C:/nicolive-ext')).toBe(false);
+    writeFileSync(join(root, 'Profile 45', 'Secure Preferences'), JSON.stringify({ path: resolve('C:/nicolive-ext') }));
+    expect(profilesLoadExtension(root, 'C:/nicolive-ext')).toBe(true);
+    expect(profilesLoadExtension(join(root, 'none'), 'C:/nicolive-ext')).toBe(true);
+    rmSync(root, { recursive: true, force: true });
   });
 });
