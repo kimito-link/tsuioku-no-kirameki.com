@@ -372,21 +372,21 @@ describe('liveRankingView', () => {
       expect(r.name).toMatch(/^匿名\d+$/);
     });
 
-    // ★anonymousDisplayLabel は「キー中の数字の末尾3桁」で番号を作る(nicoUserPage.js:38-44)。
-    //   末尾 3 桁を揃えれば同じ「匿名NNN」を決定的に作れる。ここでは 001 で「匿名1」に揃える。
-    const COLL_A = 'a:d8KyTJ001'; // 匿名1・断片 d8Ky
-    const COLL_B = 'a:Qw9xVb001'; // 匿名1・断片 Qw9x
+    // ★anonymousDisplayLabel はキー全体のハッシュで 1〜9999(2026-12-05 作り直し)。
+    //   総当たりで見つけた「同じ番号になる」組を使う(どちらも 匿名3160)。
+    const COLL_A = 'a:d8KyTJj59'; // 匿名3160・断片 d8Ky
+    const COLL_B = 'a:Qw9xVbAAA'; // 匿名3160・断片 Qw9x
     // 先頭 4 文字(a: を除く)まで同じで 8 文字目以降が違う衝突ペア(4→8 桁伸長の検証用)。
-    const PFX_A = 'a:d8Ky0A001'; // 匿名1・先頭4 d8Ky・8文字 d8Ky0A00
-    const PFX_B = 'a:d8KyZZ001'; // 匿名1・先頭4 d8Ky・8文字 d8KyZZ00
+    const PFX_A = 'a:d8Ky0AYBA'; // 匿名2266・先頭4 d8Ky・8文字 d8Ky0AYB
+    const PFX_B = 'a:d8KyZZbAA'; // 匿名2266・先頭4 d8Ky・8文字 d8KyZZbA
 
     it('同じ「匿名NNN」の匿名 2 人 → 両方に uid 先頭 4 文字のサフィックス', () => {
       const rows = commentRows(live([
         { rank: 1, uid: COLL_A, name: '', count: 9, anon: true },
         { rank: 2, uid: COLL_B, name: '', count: 8, anon: true }
       ]));
-      expect(rows[0].name).toMatch(/^匿名\d{1,3} ·[A-Za-z0-9_-]{4}$/);
-      expect(rows[1].name).toMatch(/^匿名\d{1,3} ·[A-Za-z0-9_-]{4}$/);
+      expect(rows[0].name).toMatch(/^匿名\d{1,4} ·[A-Za-z0-9_-]{4}$/);
+      expect(rows[1].name).toMatch(/^匿名\d{1,4} ·[A-Za-z0-9_-]{4}$/);
       expect(rows[0].name).not.toBe(rows[1].name);
       // 断片は「a:」を除いた uid の先頭 4 文字。
       expect(rows[0].name.split(' ·')[1]).toBe('d8Ky');
@@ -400,8 +400,8 @@ describe('liveRankingView', () => {
 
     it('匿名 2 人で番号が違う → サフィックス無し', () => {
       const rows = commentRows(live([
-        { rank: 1, uid: 'a:AbCd012', name: '', count: 9, anon: true }, // 匿名12
-        { rank: 2, uid: 'a:ZzYy099', name: '', count: 8, anon: true } // 匿名99
+        { rank: 1, uid: 'a:AbCd012', name: '', count: 9, anon: true }, // 匿名1236
+        { rank: 2, uid: 'a:ZzYy099', name: '', count: 8, anon: true } // 匿名8159
       ]));
       expect(rows[0].name).toMatch(/^匿名\d+$/);
       expect(rows[1].name).toMatch(/^匿名\d+$/);
@@ -409,7 +409,7 @@ describe('liveRankingView', () => {
     });
 
     it('数値 uid の本名が「匿名1」・匿名の「匿名1」→ 匿名側だけサフィックス・本名側不変', () => {
-      const numName = anonymousDisplayLabel(COLL_A); // 「匿名1」
+      const numName = anonymousDisplayLabel(COLL_A); // 「匿名3160」
       const rows = commentRows(live([
         { rank: 1, uid: '143172392', name: numName, count: 10, anon: false },
         { rank: 2, uid: COLL_A, name: '', count: 9, anon: true },
@@ -419,8 +419,8 @@ describe('liveRankingView', () => {
       expect(rows[0].name).toBe(numName);
       expect(rows[0].anon).toBe(false);
       // 匿名 2 人はサフィックス付きで区別される。
-      expect(rows[1].name).toMatch(/^匿名\d{1,3} ·[A-Za-z0-9_-]{4}$/);
-      expect(rows[2].name).toMatch(/^匿名\d{1,3} ·[A-Za-z0-9_-]{4}$/);
+      expect(rows[1].name).toMatch(/^匿名\d{1,4} ·[A-Za-z0-9_-]{4}$/);
+      expect(rows[2].name).toMatch(/^匿名\d{1,4} ·[A-Za-z0-9_-]{4}$/);
       expect(rows[1].name).not.toBe(rows[2].name);
     });
 
@@ -429,10 +429,10 @@ describe('liveRankingView', () => {
         { rank: 1, uid: PFX_A, name: '', count: 9, anon: true },
         { rank: 2, uid: PFX_B, name: '', count: 8, anon: true }
       ]));
-      expect(rows[0].name).toMatch(/^匿名\d{1,3} ·[A-Za-z0-9_-]{8}$/);
-      expect(rows[1].name).toMatch(/^匿名\d{1,3} ·[A-Za-z0-9_-]{8}$/);
+      expect(rows[0].name).toMatch(/^匿名\d{1,4} ·[A-Za-z0-9_-]{8}$/);
+      expect(rows[1].name).toMatch(/^匿名\d{1,4} ·[A-Za-z0-9_-]{8}$/);
       expect(rows[0].name).not.toBe(rows[1].name);
-      expect(rows[0].name.split(' ·')[1]).toBe('d8Ky0A00');
+      expect(rows[0].name.split(' ·')[1]).toBe('d8Ky0AYB');
     });
 
     it('★既存の supporterRows / identifiedSupporters は comment を足しても変わらない', () => {
