@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "mode": "default",
-  "fingerprint": "3596a158016a39410c5cabe42ace36a6d340137ab357ca4f77f1174e764fcbc8",
+  "fingerprint": "10ddf6d88420c4168fcaa4753b46881eeacbd2a24076c678a5d8d5cfc50a5129",
   "inputs": [
     "app/app.js",
     "app/changelog-web-stub.js",
@@ -1237,7 +1237,7 @@
     "extension/dist/offscreen.js": "a2dc1d3f123a76f67274d9181d6dfd77b3289e2d6a75dd0a6838d95ad724393b",
     "extension/dist/status.js": "315b4eeb3d39c684ad95860a3049f49879566c7df1ed908ee7a4a6d9fa34f64f",
     "extension/dist/live-view.js": "debb3c19d4a26ad22e0cea12c65be95e59efd566fc31579135737e0a1354ac5e",
-    "extension/dist/marketing-export.js": "bd50441c37cdb097fe075321b138787f30b151e07e40dca26eac766f196086df",
+    "extension/dist/marketing-export.js": "9f48a3f9bde02713558ece3536046e4986ee962162dedbd475156f71892c804b",
     "extension/dist/comeview.js": "5833f050a93d446527f780c9d8f287094b6c35148404106b7e432f37c329664e",
     "extension/dist/venue.js": "15623f405ff2edbef71caaf8772bae01adda5d7f2916dd9080dabf40c30e4301",
     "extension/dist/sidepanel.js": "27278e09541949bbef7e388616810518d497fd127090e9d74c823c9f2266fb5e",
@@ -1251,8 +1251,8 @@
     "extension/dist/yt-content-chat.js": "e83032db700da5c5dd0f010e16a3fb8fa78a589f5b41e1f038cac24d9326eee6",
     "extension/dist/yt-background.js": "2524775bdcadf71dd3c5afe875ae33172060913874dcc789d53d54c1e97f0fad",
     "extension/dist/yt-sidepanel.js": "9643133dc58b698835bfcc7a4c6e9e763c01946f8f0d3ca8f2a0a6af7a04ad25",
-    "extension/dist/yt-marketing-export.js": "956db1f0f96253266b960235b98b3c8fc092eb44106ac25ec3b859f894203a5e",
-    "extension/dist/yt-comeview.js": "85bd51cae1e89fc8d29499f0a2b90266102254c2818c21cd08aea1f5e2fc65ab",
+    "extension/dist/yt-marketing-export.js": "3b0d87682d1b979f813836b6538b5d9add8f53f269ab9e35051fc147141996ee",
+    "extension/dist/yt-comeview.js": "d9b386a67cfbd05bb6c124bcb6df949c6f4c6785e10db14a5c8ca565b1a47f07",
     "extension/dist/yt-venue.js": "f9e954fdaa6135bc9ae57719532955f5924e4c048758649c4376331245ca402e",
     "extension/dist/yt-venue-inline.js": "c8f2708ca039b094d689f74e1d89643ecfd5ed59b0a1756dbb4de163f37e1499",
     "extension/dist/yt-tw-content.js": "34b4b94a0a469de2fd68b33beed1490826d3eda6eea6166cb6705cdb2f94671e",
