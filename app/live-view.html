@@ -2371,6 +2371,13 @@
         display: none !important;
       }
 
+      /* スマホ: 配信者カード(buildChikuranHeaderDom の head)は flex の子。min-width:auto のままだと
+         タイトルの nowrap 幅まで広がり、右端(タイトル・🎁の数字)が画面の外で切れる。縮めて省略記号に任せる。 */
+      #casterBanner > div {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+
       .nl-caster-banner__link {
         display: flex;
         align-items: center;
@@ -6364,6 +6371,12 @@
         min-width: 0;
         width: 100%;
         max-width: 100%;
+      }
+
+      /* 応援タイムラインは行いっぱい(popup.html と同じ)。無いと max-content の1列目に入り、
+         行の幅まで列が広がって狭い画面で右端(時刻・ギフト集計)が切れる。 */
+      .nl-stats-bar .nl-support-timeline {
+        grid-column: 1 / -1;
       }
 
       /* 応援ビジュアル折りたたみ: 開閉・storage は popup-entry（wireSupportVisualUi）。白フラッシュ緩和は __body の背景と keyframes。 */
