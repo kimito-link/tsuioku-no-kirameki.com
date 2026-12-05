@@ -59,9 +59,8 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.pending-changelog/** (3)
+- 📁 **.pending-changelog/** (2)
   - `README.md`
-  - `four-services-page-check.md`
   - `voice-reading-slang.md`
 - 📁 **_docs/** (5)
   - `CONCEPT-aibou-3nin-2026-09-04.md`

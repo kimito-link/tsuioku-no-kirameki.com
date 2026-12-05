@@ -22,6 +22,21 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2378',
+    date: '2026-12-05',
+    summary: 'ミクチャ・SHOWROOM等の表示を実際の配信に合わせました',
+    platforms: Object.freeze(['showroom', 'mixch', 'whowatch', 'abema']),
+    items: Object.freeze([
+      'ミクチャで見ていてログイン画面に移されても、横の欄と会場が同じ配信のまま視聴者数と数字の帯を出し続けるようにしました',
+      '場の空気の帯と話題に、ギフトの名前だけの行（「音符 ×10」「ギフト」など）が混ざらないようにしました',
+      'SHOWROOM の上の順位表を「累計のギフトランキング」と呼ぶようにしました（イベントの貢献ランキングは下の欄のままです）',
+      '公式の順位表を出している欄に「このPCの記録です」と書かれて食い違っていたのを、出どころに合わせた文にしました',
+      'コメビュの見出しに番号でなく配信の題を出すようにしました（ニコ生以外のサービス）',
+      '終わった配信や前の番組の会場を開いても、数字の帯がそのサービスの形のまま出るようにしました',
+      'ふわっちなどで公式の順位が非公開のときは、欄の見出しを「応援の順位と記録」にしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2377',
     date: '2026-12-05',
     summary: 'VOICEVOX が無くても PC の声で読み上げます',
@@ -263,15 +278,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     platforms: Object.freeze(['all']),
     items: Object.freeze([
       '境界値や空の値、不正な入力、大きな値を使った自動テストを追加しました。画面や動きは変わりません（v0.1.2352）。',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2351',
-    date: '2026-12-03',
-    summary: 'マーケ分析レポートの割合と記録時刻の計算を改善しました',
-    platforms: Object.freeze(['all']),
-    items: Object.freeze([
-      '応援した人の割合や、未取得・極端な値があるときの計算を正しく扱うようにしました。',
     ]),
   })
 ]);
