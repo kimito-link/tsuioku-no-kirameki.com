@@ -78,7 +78,14 @@ function readVenue(page) {
       seatNames: seats.map((s) => txt(s)).filter(Boolean),
       seatAt: seats.map((s) => [txt(s), s.dataset.seatIndex || '']).filter((x) => x[0]),
       seatToned: seats.filter((s) => s.dataset.emotion && s.dataset.emotion !== 'plain').length,
-      broken: imgs.filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.src.slice(0, 100)),
+      seatTagged: seats.filter((s) => s.dataset.emotion).length,
+      // 壊れ画像: 3秒後の次の見回りでもまだ壊れているものだけ数える(代わりの顔へ差し替わる途中を数えない)
+      broken: imgs.filter((i) => i.complete && i.naturalWidth === 0).map((i) => {
+        const was = i.dataset.nlVcBroken === '1';
+        i.dataset.nlVcBroken = '1';
+        const cls = (e) => (e && typeof e.className === 'string' ? e.className.trim().split(/\s+/)[0] : '');
+        return was ? `${cls(i)}<${cls(i.parentElement)}<${cls(i.parentElement?.parentElement)} ${String(i.getAttribute('src') || i.src).slice(0, 60)}` : '';
+      }).filter(Boolean),
       bubbles: q('.nlsb-bubble').map((b) => ({ text: txt(b.querySelector('.nlsb-bubble-text')).slice(0, 40), emotion: b.dataset.emotion || '' })),
       pickup: pickup ? { empty: pickup.hasAttribute('data-empty'), body: txt(pickup.querySelector('.nlsb-pickup__body')).slice(0, 60), visible: pickup.getBoundingClientRect().width > 0 } : null,
       strip: strip ? { source: strip.getAttribute('data-source'), stale: strip.getAttribute('data-stale'), stats } : null,
@@ -209,6 +216,8 @@ async function runTarget(ctx, t, index) {
 
     const bubbleTexts = new Set();
     let toned = 0;
+    let tagged = 0;
+    let untagged = 0;
     let pickupSeen = '';
     let swaps = 0;
     let prevSeats = first.seatAt;
@@ -220,7 +229,11 @@ async function runTarget(ctx, t, index) {
       const v = await readVenue(page).catch(() => null);
       if (!v) continue;
       raw.samples.push({ at: s + 3, seats: v.seatNames.length, bubbles: v.bubbles.length, pickup: v.pickup, toned: v.seatToned });
-      for (const b of v.bubbles) { if (b.text) bubbleTexts.add(b.text); if (b.emotion && b.emotion !== 'plain') toned++; }
+      for (const b of v.bubbles) {
+        if (b.text) bubbleTexts.add(b.text);
+        if (b.emotion && b.emotion !== 'plain') toned++;
+        if (b.emotion) tagged++; else if (b.text) untagged++;
+      }
       toned += v.seatToned;
       if (v.pickup && !v.pickup.empty && v.pickup.body) pickupSeen = v.pickup.body;
       swaps += orderSwaps(prevSeats, v.seatAt);
@@ -234,7 +247,10 @@ async function runTarget(ctx, t, index) {
     set('席', maxSeats > 0 ? '○' : (t.quietOk ? '—' : '×'), `${maxSeats} 席`);
     set('席の顔', brokenAll.size === 0 ? '○' : '×', brokenAll.size ? `壊れ画像 ${brokenAll.size}: ${[...brokenAll][0]}` : '');
     set('吹き出し', bubbleTexts.size > 0 ? '○' : '—', bubbleTexts.size ? `${bubbleTexts.size} 件` : 'コメントが来なかった');
-    set('気持ちの色', toned > 0 ? '○' : (bubbleTexts.size ? '×' : '—'), toned ? `${toned} 回` : '');
+    // 色が付いた(plain 以外)か、少なくとも判定が付いた(plain=色の無い普通の発言)なら仕組みは動いている。
+    //   判定そのものが付かない吹き出しだけなら ×
+    set('気持ちの色', toned > 0 ? '○' : tagged > 0 ? '○' : (bubbleTexts.size ? '×' : '—'),
+      toned ? `${toned} 回` : tagged ? `判定は付いた(${tagged} 回)が全部「ふつう」` : untagged ? `判定の付かない吹き出し ${untagged}` : '');
     set('PICK UP', pickupSeen ? '○' : (bubbleTexts.size ? '×' : '—'), pickupSeen.slice(0, 30));
     const nonDash = strip ? Object.values(strip.stats).filter((x) => x && !/^—/.test(x)).length : 0;
     set('数字の帯', strip && nonDash > 0 ? '○' : '×', strip ? `${nonDash}/${Object.keys(strip.stats).length} 個に数字(${strip.source})` : '帯が無い');
@@ -268,14 +284,15 @@ async function runTarget(ctx, t, index) {
     // 席を押すと発言パネル(画面に見えている席の顔を押す。押した点に何があったかも残す)
     const seatPick = await page.evaluate(() => {
       const vw = innerWidth; const vh = innerHeight;
-      for (const s of document.querySelectorAll('.nlsb-seat:not(.nlsb-is-empty)')) {
+      const cands = [...document.querySelectorAll('.nlsb-seat:not(.nlsb-is-empty)'), ...document.querySelectorAll('.nlsb-root a.nl-story-userlane-cell')];
+      for (const s of cands) {
         const target = s.querySelector('img') || s;
         const r = target.getBoundingClientRect();
         const x = r.left + r.width / 2; const y = r.top + r.height / 2;
         if (r.width < 4 || x < 0 || y < 0 || x > vw || y > vh) continue;
         const hit = document.elementFromPoint(x, y);
         const d = (e) => e ? `${e.tagName.toLowerCase()}${typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : ''}` : 'null';
-        return { x, y, inSeat: !!hit && s.contains(hit), hit: d(hit) };
+        return { x, y, inSeat: !!hit && s.contains(hit), hit: d(hit), kind: s.classList.contains('nlsb-seat') ? 'seat' : 'tile' };
       }
       return null;
     }).catch(() => null);
@@ -289,7 +306,12 @@ async function runTarget(ctx, t, index) {
       set('発言パネル', opened ? '○' : '×', opened ? '' : `席の顔を押しても開かない(押した点: ${seatPick.inSeat ? '席の中' : seatPick.hit})`);
       await page.keyboard.press('Escape').catch(() => {});
     } else {
-      set('発言パネル', '—', '画面に見えている席が無い');
+      const seen = await page.evaluate(() => {
+        const vis = (s) => [...document.querySelectorAll(s)].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight; }).length;
+        return { seats: vis('.nlsb-seat:not(.nlsb-is-empty)'), tiles: vis('.nlsb-root a.nl-story-userlane-cell'), anyTile: document.querySelectorAll('.nlsb-root .nl-story-userlane-cell').length };
+      }).catch(() => null);
+      raw.seatSeen = seen;
+      set('発言パネル', '—', `画面に見えている席・顔が無い(${JSON.stringify(seen)})`);
     }
     await page.screenshot({ path: join(outDir, `${String(index).padStart(2, '0')}-${t.id}.png`) }).catch(() => {});
   } catch (e) {
