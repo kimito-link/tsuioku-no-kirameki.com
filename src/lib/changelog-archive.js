@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2352',
+    date: '2026-12-03',
+    summary: '内部テストを強化しました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '境界値や空の値、不正な入力、大きな値を使った自動テストを追加しました。画面や動きは変わりません（v0.1.2352）。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2351',
     date: '2026-12-03',
     summary: 'マーケ分析レポートの割合と記録時刻の計算を改善しました',
