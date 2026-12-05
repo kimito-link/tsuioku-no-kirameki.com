@@ -91,7 +91,8 @@ const twVodSeed = createTwVodCommentSeed({
 
 /** v0.1.2369: いまの録画の「続きを読む」状態を会場へ知らせる(属性とイベントだけ)。v0.1.2375: Kick・ツイキャスも */
 function publishTwFeedState() {
-  const page = vodWatchPageFromUrl(String(location.href || ''));
+  // 読み込みの後から呼ばれる(onState)。ページが既に無い(試験の後片付け後など)ときは何もしない。
+  const page = vodWatchPageFromUrl(String(globalThis.location?.href || ''));
   const reader = page ? vodFeedReaders[page.platform] : null;
   if (!page || !reader) return;
   publishVodFeedState(document, page.videoId, reader.feedState(page));
