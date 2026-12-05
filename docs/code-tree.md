@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1503 件
+## ⚠️ 役割コメントが無いソース 18 / 1505 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1089,7 +1089,7 @@
     - `verify-extension.mjs` — global Buffer, URL, chrome, console
     - `verify-host.mjs` — global process, Buffer, setTimeout, clearTimeout, URL, console
     - `verify-setup.ps1`
-- 📁 **scripts/** (142)
+- 📁 **scripts/** (144)
   - 📁 **audit/** (4)
     - `dead-selector-baseline.json`
     - `make-dead-selector-baseline.mjs` — 静的デッドセレクタ監査(static-dead-selectors.mjs)の基準値(dead-selector-baseline.json)を作る/更新する。
@@ -1169,6 +1169,7 @@
   - `css-contrast-baseline.json`
   - `cws-publish.mjs` — Chrome Web Store Publish API で ZIP をアップロード(+任意で公開申請)する。
   - `delete-dead-lib.mjs` — scripts/delete-dead-lib.mjs — 死蔵lib実装ファイルとそのテストを削除
+  - `demo-check-targets.mjs` — record-demo-check.mjs が順に開く対象(全サービスのライブと動画)。
   - `dump-panel-state.mjs` — 実機の chrome.storage.local を吸い出して
   - `e2e-flake-policy.test.js`
   - `encode-marketing-html-avatars.mjs` — extension/images/marketing-html-avatars/*.png を data URI にし、
@@ -1207,6 +1208,7 @@
   - `migrate-ext-storage.mjs` — 拡張の記録データを「旧ID配下フォルダ」→「新ID配下フォルダ」へコピーする(一度だけ・v0.1.1529)。
   - `pick-live-for-check.mjs` — 検証に使う実配信を【自動で1つ選ぶ】。
   - `probe-browser-voice-audio.mjs` — 新規Playwrightプロファイルで非ゼロWAVの実再生とPC音声の開始/終了を確認する。
+  - `record-demo-check.mjs` — 申請前の「実物デモ動画」兼「動作チェック」を1本で撮る。
   - `record-improvement.mjs` — ★実測値を台帳に書き足す【1本の口】。
   - `release-from-pending.mjs` — .pending-changelog/ のメモを集めて、次の 0.1.N を 1 回だけ付ける。
   - `release-from-pending.test.js`
