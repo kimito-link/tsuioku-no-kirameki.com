@@ -459,7 +459,7 @@ graph LR
 <sub>ファイル 2 件</sub>
 
 ## `.pending-changelog/` — master への取り込み後に版を付けるための利用者向け変更メモ  〔リリース / 変更履歴〕
-<sub>ファイル 18 件</sub>
+<sub>ファイル 1 件</sub>
 
 ## `_docs/` — 横断キット(web-ios-android)との手紙・KB・コンセプトメモ  〔横断 / KB〕
 <sub>ファイル 5 件</sub>
