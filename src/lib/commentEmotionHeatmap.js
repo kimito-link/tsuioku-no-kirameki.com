@@ -96,6 +96,22 @@ const META = {
   harsh: { icon: '!', label: 'きつい', baseScore: -0.88, legacySentiment: 'negative' },
 };
 
+/** 温度順の比較は全画面で共用。未知の種類は従来どおり「ふつう」。
+ * @param {unknown} a @param {unknown} b @returns {number}
+ */
+export function compareEmotionWarmFirst(a, b) {
+  // 本文の強弱がある吹き出しは実スコア、集計・凡例は種類の基準温度を使う。
+  const score = (/** @type {unknown} */ value) => {
+    const emotion = /** @type {{ kind?: unknown, score?: unknown } | null} */ (value);
+    return emotion && typeof emotion === 'object' && typeof emotion.score === 'number' && Number.isFinite(emotion.score)
+      ? emotion.score : emotionMetaOf(emotion && typeof emotion === 'object' ? emotion.kind : value).baseScore;
+  };
+  return score(b) - score(a);
+}
+
+/** 帯・凡例の左→右（熱い→冷たい）。種類や基準温度の変更も温度表から反映する。 */
+export const EMOTION_WARM_FIRST = Object.freeze([...EMOTION_KINDS].sort(compareEmotionWarmFirst));
+
 /** 温度表を、スコア→色の連続した目盛りに直したもの(赤の端 0 → 青の端 1)。両端は端の色のまま伸ばす。 */
 const STOPS = (() => {
   const warmFirst = [...TEMPERATURE_TABLE].reverse()
@@ -160,7 +176,10 @@ function countHits(text, patterns) {
  */
 function makeResult(kind, score) {
   const meta = META[kind];
-  const { color, light } = scoreToHeatColor(score);
+  // ★色は「気持ちの種類」だけで決める(正本は emotionColorOf)。score は並び順・平均にだけ使う。
+  //   以前は score から色を作っていたため、「えっ すごい」(驚き・点数高め)が感動の色になり、
+  //   帯・凡例(種類の色)と吹き出しの色がずれた(2026-12-05 ツイキャス実ページで確認)。
+  const { color, light } = emotionColorOf(kind);
   return {
     kind,
     score,
@@ -479,7 +498,9 @@ export function emotionMetaOf(kind) {
   return { kind: k, ...META[k] };
 }
 
-/** 種類ごとの代表色。本文の強弱を持たない図・凡例も、吹き出しと同じ温度表を使う。
+/** 気持ちの色の唯一の正本。吹き出し・席・帯・凡例・マーケの図はすべてここを通す。
+ * 同じ種類なら本文の強弱に関係なく同じ色(色で種類が読めることを保証する)。
+ * 色そのものを変えるときは TEMPERATURE_TABLE だけを直す。
  * @param {unknown} kind
  * @returns {{ color: string, light: boolean }}
  */
@@ -649,7 +670,12 @@ export function applyEmotionTone(el, text, opts = {}) {
   if (opts.skip) return clear();
   const trimmed = String(text ?? '').trim();
   if (!trimmed || GIFT_AUTO_TEXT_RE.test(trimmed)) return clear();
-  const em = opts.emotion && opts.emotion.color ? opts.emotion : classifyCommentEmotion(trimmed);
+  const given = opts.emotion && typeof opts.emotion === 'object' && typeof opts.emotion.kind === 'string'
+    ? opts.emotion : null;
+  // 渡された判定結果に古い形の色(保存済み・以前の版の score 由来)が入っていても、色は種類から引き直す。
+  const em = given
+    ? (() => { const tone = emotionColorOf(given.kind); return { ...given, color: tone.color, light: tone.light }; })()
+    : classifyCommentEmotion(trimmed);
   if (!em || !em.color) return clear();
   el.style?.setProperty?.('--tone', em.color);
   if (el.dataset) {

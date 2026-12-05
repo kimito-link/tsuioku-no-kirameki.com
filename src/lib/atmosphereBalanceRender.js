@@ -7,9 +7,10 @@
  * @module atmosphereBalanceRender
  */
 
-import { emotionColorOf } from './commentEmotionHeatmap.js';
+import { emotionColorOf, emotionMetaOf } from './commentEmotionHeatmap.js';
 import { escapeHtml } from './htmlEscape.js';
 import {
+  ATMOSPHERE_BAND_MEMBERS,
   ATMOSPHERE_BANDS,
   ATMOSPHERE_LIVE_TEXT_CAP,
   ATMOSPHERE_PRIVACY_NOTE,
@@ -180,6 +181,8 @@ export const ATMOSPHERE_REPORT_CSS = `
 .mkt-atm-legend{display:flex;flex-wrap:wrap;gap:.35rem .8rem;margin:0 0 .8rem;padding:0;list-style:none;font-size:.85rem;color:#e2e8f0}
 .mkt-atm-legend li{display:inline-flex;align-items:center;gap:.35rem}
 .mkt-atm-swatch{display:inline-block;width:.7rem;height:.7rem;border-radius:2px;flex:0 0 auto}
+.mkt-atm-swatch+.mkt-atm-swatch{margin-left:-.25rem}
+.mkt-atm-legend__kinds{color:#94a3b8;font-size:.78rem}
 .mkt-atm-hint{margin:.2rem 0 .6rem;padding:.7rem .85rem;border-radius:10px;background:#0f172a;border:1px solid rgba(244,185,66,.35);color:#ffe9b3;font-weight:700;line-height:1.55}
 .mkt-atm-spread{margin:0 0 .5rem;color:#e2e8f0}
 .mkt-atm-tl{margin:1rem 0 .2rem;padding:.85rem .9rem .7rem;border-radius:10px;background:#0f172a;border:1px solid #334155}
@@ -219,12 +222,41 @@ function barSegments(bal, opts = {}) {
   if (!visible.length) {
     return `<span class="nlsb-atm__seg is-empty" style="flex-grow:1;background:${ATMOSPHERE_BANDS.daily.color};opacity:.35" title="${esc('まだコメントなし')}"></span>`;
   }
-  return visible.map((b) => {
-    const pct = Math.max(0, Math.round(b.ratio * 1000) / 10);
-    const title = `${b.label} ${pct}%`;
-    const grow = Math.max(1, Math.round(b.ratio * 1000));
-    return `<span class="nlsb-atm__seg" style="flex-grow:${grow};background:${b.color}" title="${esc(title)}"></span>`;
-  }).join('');
+  // 帯は5つに束ねたまま、帯の中は中身の気持ちの色で塗り分ける(吹き出しと同じ色)。
+  return visible.flatMap((b) => bandPartsOf(b).map((m) => {
+    const ratio = b.count > 0 ? b.ratio * (m.count / b.count) : 0;
+    const pct = Math.max(0, Math.round(ratio * 1000) / 10);
+    const title = m.label ? `${b.label}（${m.label}） ${pct}%` : `${b.label} ${pct}%`;
+    const grow = Math.max(1, Math.round(ratio * 1000));
+    return `<span class="nlsb-atm__seg" data-band="${esc(b.id)}" style="flex-grow:${grow};background:${m.color}" title="${esc(title)}"></span>`;
+  })).join('');
+}
+
+/**
+ * 帯の中身(件数のある気持ち)。内訳の無い帯は帯の色1つ。
+ * @param {import('./atmosphereBalance.js').AtmosphereBand} b
+ * @returns {{ label: string, color: string, count: number }[]}
+ */
+function bandPartsOf(b) {
+  const members = Array.isArray(b?.members) ? b.members.filter((m) => m && m.count > 0) : [];
+  return members.length ? members : [{ label: '', color: b.color, count: b.count }];
+}
+
+/**
+ * 横棒の塗り(中身が複数なら件数の比で区切った横グラデーション)。
+ * @param {import('./atmosphereBalance.js').AtmosphereBand} b
+ */
+function bandFillCss(b) {
+  const parts = bandPartsOf(b);
+  if (parts.length < 2 || !(b.count > 0)) return parts[0].color;
+  let at = 0;
+  const stops = parts.map((m) => {
+    const from = Math.round(at * 10) / 10;
+    at += (m.count / b.count) * 100;
+    const to = Math.round(at * 10) / 10;
+    return `${m.color} ${from}% ${to}%`;
+  });
+  return `linear-gradient(90deg,${stops.join(',')})`;
 }
 
 /**
@@ -272,7 +304,7 @@ export function atmosphereCompactInnerHtml(source, opts = {}) {
 
 /**
  * マーケ用の横棒（件数 / 分母）。
- * @param {{ label: string, comments: number, color?: string }[]} items
+ * @param {{ label: string, comments: number, color?: string, fill?: string }[]} items
  * @param {number} denom
  * @param {string} [cls]
  */
@@ -282,7 +314,7 @@ function countBarsHtml(items, denom, cls = 'mkt-atm-eb') {
     const n = Math.max(0, Number(it.comments) || 0);
     const pct = Math.round((n / den) * 1000) / 10;
     const width = Math.max(0, Math.min(100, pct));
-    const color = it.color || emotionColorOf('plain').color;
+    const color = it.fill || it.color || emotionColorOf('plain').color;
     return (
       `<div class="${cls}">` +
       `<span class="mkt-atm-eb__lab">${escapeHtml(it.label)}</span>` +
@@ -340,7 +372,17 @@ export function sectionAtmosphereBalanceHtml(source, opts = {}) {
   const legend = bal.bands.map((b) => {
     const count = b.count.toLocaleString('ja-JP');
     const pct = bal.classified > 0 ? `${Math.round(b.ratio * 1000) / 10}%` : '—';
-    return `<li><span class="mkt-atm-swatch" style="background:${b.color}"></span><span>${escapeHtml(b.label)} ${count}件（${escapeHtml(pct)}）</span></li>`;
+    // 凡例: 帯に入る気持ちの色をすべて並べ、件数のある中身は内訳も書く。
+    const kinds = ATMOSPHERE_BAND_MEMBERS[b.id] || [];
+    const swatches = kinds.map((k) => `<span class="mkt-atm-swatch" style="background:${emotionColorOf(k).color}" title="${escapeHtml(emotionMetaOf(k).label)}"></span>`).join('');
+    const parts = (b.members || []).filter((m) => m.count > 0);
+    const detail = kinds.length > 1
+      ? `<span class="mkt-atm-legend__kinds">${escapeHtml(kinds.map((k) => {
+        const m = parts.find((x) => x.kind === k);
+        return `${emotionMetaOf(k).label} ${(m ? m.count : 0).toLocaleString('ja-JP')}`;
+      }).join('・'))}</span>`
+      : '';
+    return `<li>${swatches}<span>${escapeHtml(b.label)} ${count}件（${escapeHtml(pct)}）</span>${detail}</li>`;
   }).join('');
   const barInner = barSegments(bal);
   const spread = escapeHtml(atmosphereSummaryLine(bal));
@@ -355,7 +397,7 @@ export function sectionAtmosphereBalanceHtml(source, opts = {}) {
   const emotionItems = ['cheer', 'fun', 'daily', 'ask', 'harsh'].map((id) => {
     const meta = ATMOSPHERE_BANDS[id];
     const b = bal.bands.find((x) => x.id === id);
-    return { label: meta.label, comments: b ? b.count : 0, color: meta.color };
+    return { label: meta.label, comments: b ? b.count : 0, color: meta.color, fill: b ? bandFillCss(b) : meta.color };
   });
   const emotionBars = countBarsHtml(emotionItems, bal.classified || 0);
   const kw = keywordCategoryCommentCounts(source).map((k) => ({
