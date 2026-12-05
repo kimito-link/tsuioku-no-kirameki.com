@@ -12,6 +12,7 @@
  */
 import { EFFECT_SOUND_VARIANT_PATHS, defaultVolumeForEffectSoundKind, resolveEffectSoundPath } from '../src/lib/effectSoundPlayer.js';
 import { pickPhoneGiftSound } from '../src/lib/phoneSoundCues.js';
+import { addToPhoneDock, PHONE_DOCK_ORDER } from './live-view-dock.js';
 
 const STORE_KEY = 'nls_phone_sound_v1';
 
@@ -113,8 +114,7 @@ export function createPhoneSoundPlayer(deps = {}) {
 }
 
 const STYLE = `
-#lvWebSoundBtn{position:fixed;right:12px;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:99995;
-  min-width:44px;height:44px;padding:0 12px;border-radius:22px;border:1px solid rgba(0,0,0,.15);
+#lvWebSoundBtn{min-width:44px;height:44px;padding:0 12px;border-radius:22px;border:1px solid rgba(0,0,0,.15);
   background:#fff;color:#333;font:600 15px/1 system-ui,-apple-system,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 #lvWebSoundBtn[data-on="1"]{background:#e8618c;color:#fff;border-color:#e8618c}
 @media (prefers-color-scheme: dark){#lvWebSoundBtn{background:#2a2a30;color:#eee;border-color:#444}}
@@ -146,5 +146,5 @@ export function mountPhoneSoundUi(player) {
   document.addEventListener('pointerdown', wakeOnce, { once: true, capture: true });
   player.onChange(paint);
   paint();
-  document.body.appendChild(btn);
+  addToPhoneDock(btn, PHONE_DOCK_ORDER.sound);
 }

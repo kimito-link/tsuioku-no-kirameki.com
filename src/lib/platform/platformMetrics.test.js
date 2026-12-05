@@ -369,7 +369,7 @@ describe('bootPlatformId', () => {
 describe('他サービスの欄の見出し', () => {
   it('公式の順位表があるときはその名前、無いときは合計順', () => {
     expect(platformSectionPlan('showroom').sections.contributionRanking.label).toBe('ギフトの合計順');
-    expect(platformSectionPlan('showroom', { officialBoard: true }).sections.contributionRanking.label).toBe('貢献ランキング');
+    expect(platformSectionPlan('showroom', { officialBoard: true }).sections.contributionRanking.label).toBe('累計のギフトランキング');
     expect(platformSectionPlan('mixch', { officialBoard: true }).sections.contributionRanking.label).toBe('今月のファンランキング');
     expect(platformSectionPlan('tiktok', { officialBoard: true }).sections.contributionRanking.label).toBe('視聴者ランキング');
     expect(platformSectionPlan('twitcasting', { officialBoard: true }).sections.contributionRanking.label).toBe('サポーターランキング');
@@ -447,5 +447,25 @@ describe('rewriteForeignWording', () => {
     expect(rewriteForeignWording('プレミアム会員（184）', 'abema')).toBe('プレミアム会員（184）');
     expect(rewriteForeignWording('watchConcurrent', 'twitch')).toBe('watchConcurrent');
     expect(rewriteForeignWording('本家コメ', 'showroom')).toBe('本家コメ');
+  });
+});
+
+describe('公式の順位表を入れた欄の下の文(2026-12-05 PC 実配信)', () => {
+  it('公式なら「このPCの記録です。」と書かない・合計順なら書く', () => {
+    for (const id of ['showroom', 'mixch', 'whowatch', 'tiktok', 'twitcasting']) {
+      expect(platformSectionPlan(id, { officialBoard: true }).sections.contributionRanking.sub).toBe('配信ページの公式の値です。');
+      expect(platformSectionPlan(id, { officialBoard: false }).sections.contributionRanking.sub).toBe('このPCの記録です。');
+    }
+  });
+  it('公式の順位表があるサービスの注記は、公式の順位表の合計を「このPCの記録から」と書かない', () => {
+    expect(platformSectionPlan('showroom', { officialBoard: true }).note).not.toMatch(/^公式の数は、配信ページが出しているものだけです。合計は/);
+  });
+});
+
+describe('欄全体の見出し(2026-12-05 PC 実配信・ふわっちの非公開ランキング)', () => {
+  it('公式の順位表が無く合計順のときは「公式の数字」と書かない', () => {
+    expect(platformSectionPlan('whowatch', { officialBoard: false }).lanesTitle).toBe('応援の順位と記録');
+    expect(platformSectionPlan('whowatch', { officialBoard: true }).lanesTitle).toBe('公式の数字');
+    expect(platformSectionPlan('abema').lanesTitle).toBe('公式の数字');
   });
 });

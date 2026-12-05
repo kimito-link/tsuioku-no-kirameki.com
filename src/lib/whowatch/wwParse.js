@@ -11,10 +11,29 @@
 
 export const WW_API_ORIGIN = 'https://api.whowatch.tv';
 /**
- * ふわっちのアイテムの数え方。値段はコメントにも公開の API にも無い(2026-11-08 PC 実測)ので、個数で数える(1個 = 1)。
- *   画面では「3 個」と出る(ytGiftToNico.js の COUNT_CURRENCY)。
+ * ふわっちのアイテムの点。点の出るアイテムはコメントの本文の終わりに「(500点)」「(2,500点)」と、個数ぶんの合計の点が出る
+ *   (2026-12-05 api.whowatch.tv/lives/<番号> の comments で確認・スロット4個 → 40点)。その数をそのまま使う(数字を作らない)。
+ *   単位の正本は src/lib/platform/nativeCurrencyUnits.js。
+ *   ★0.1.2374 までは点を読まず個数(WWITEM・1個 = 1)で数えていたため、500点のアイテムが 1pt と出ていた。
  */
-export const WW_CURRENCY = 'WWITEM';
+export const WW_CURRENCY = 'WWPT';
+/** 以前の版の記録(アイテムの個数)。新しい記録では作らない */
+export const WW_LEGACY_ITEM_CURRENCY = 'WWITEM';
+
+/** 本文の終わりの「(500点)」「（2,500点）」 */
+const WW_ITEM_POINTS_RE = /[(（]\s*([0-9][0-9,]{0,12})\s*点\s*[)）]\s*$/;
+
+/**
+ * アイテムのコメントの本文(タグを除いた文字)→ 点。点が出ていない・読めないときは 0。
+ * @param {unknown} plainText
+ * @returns {number}
+ */
+export function parseWwItemPoints(plainText) {
+  const m = WW_ITEM_POINTS_RE.exec(String(plainText ?? ''));
+  if (!m) return 0;
+  const n = Number(m[1].replace(/,/g, ''));
+  return Number.isFinite(n) && n > 0 && n <= 1e9 ? Math.floor(n) : 0;
+}
 
 /** 配信の番号として正しいか @param {unknown} s */
 export function isWwLiveId(s) {
@@ -230,7 +249,7 @@ export function parseWwLive(json, liveIdHint = '') {
 /**
  * コメントに付いたアイテム(投げ銭)→ { name, imageUrl, count }。アイテムでなければ null。
  *   本物の形(2026-11-08 PC 実測): comment_type "BY_PLAYITEM" と play_item_pattern{ id, name, image_url, quantity(いつも1) }・
- *   個数は comment.item_count(1〜100)。値段はどこにも無い。
+ *   個数は comment.item_count(1〜100)。点はここには無く、本文の終わりの「(N点)」にだけ出る(parseWwItemPoints)。
  * @param {Record<string, any>} c
  */
 export function parseWwItem(c) {
@@ -305,16 +324,19 @@ export function parseWwComment(raw, ctx) {
     color: '',
   };
   if (item) {
-    return {
-      ...base,
-      text: text || `${item.name}${item.count > 1 ? ` ×${item.count}` : ''}`,
-      kind: 'superchat',
-      amount: item.count,
-      currency: WW_CURRENCY,
+    const giftFields = {
       giftName: item.name,
       ...(item.imageUrl ? { giftImageUrl: item.imageUrl } : {}),
       ...(item.count > 1 ? { giftCount: item.count } : {}),
     };
+    const itemText = text || `${item.name}${item.count > 1 ? ` ×${item.count}` : ''}`;
+    const points = parseWwItemPoints(text);
+    // 本文に点が出るアイテム。点をそのまま金額にする(個数ぶんの合計がもう出ている)
+    if (points > 0) return { ...base, text: itemText, kind: 'superchat', amount: points, currency: WW_CURRENCY, ...giftFields };
+    // 点の出ないアイテム(表彰状・ガラスの靴など。2026-12-05 実配信80本で 1,190件中 1,024件)は点を作らない。
+    //   SHOWROOM の値段の分からないギフトと同じく、名前だけの応援(kind=text・金額0)にする
+    //   =演出・一覧・件数には出るが、点の合計・順位の点には足さない(個数の「1」を点と混ぜない)
+    return { ...base, text: itemText, kind: 'text', amount: 0, currency: '', ...giftFields };
   }
   if (!text) return null;
   return { ...base, text, kind: 'text', amount: 0, currency: '' };
