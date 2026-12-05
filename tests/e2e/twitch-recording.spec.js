@@ -16,6 +16,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { captureSupportEvidence } from './supportEvidence.js';
+import { expectVenueBasics } from './venueProbe.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const extensionPath = path.resolve(__dirname, '../../extension');
@@ -367,4 +368,6 @@ test('Twitch のチャットを記録し、送信も届く', async ({ context, i
     }), { timeout: 20_000 })
     .toBe('|true|true|わこつ');
   await captureSupportEvidence(ext, 'twitch');
+  // 2026-12-05: 視聴ページの会場も、このサービスの記録で動く(席・気持ちの判定・数字の帯・顔・発言パネル)
+  await expectVenueBasics(page, expect, { label: 'twitch', minSeats: 5 });
 });

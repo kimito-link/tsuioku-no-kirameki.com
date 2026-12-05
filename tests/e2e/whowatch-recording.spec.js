@@ -10,6 +10,7 @@ import { readStreamSummary } from './readStreamSummary.js';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { captureSupportEvidence } from './supportEvidence.js';
+import { expectVenueBasics } from './venueProbe.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const extensionPath = path.resolve(__dirname, '../../extension');
@@ -247,6 +248,8 @@ test.describe(() => {
     await page.waitForTimeout(4000);
     expect(asked.length).toBe(n);
     await captureSupportEvidence(ext, 'whowatch');
+    // 2026-12-05: 視聴ページの会場も、このサービスの記録で動く(席・気持ちの判定・数字の帯・顔・発言パネル)
+    await expectVenueBasics(page, expect, { label: 'whowatch', minSeats: 5 });
   });
 });
 

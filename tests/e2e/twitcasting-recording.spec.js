@@ -15,6 +15,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { captureSupportEvidence } from './supportEvidence.js';
+import { expectVenueBasics } from './venueProbe.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const extensionPath = path.resolve(__dirname, '../../extension');
@@ -305,4 +306,6 @@ test('ツイキャスのコメント・ギフト(🍡)・ページの数を記�
     .poll(async () => Number((await readStreamSummary(sw, KEY))?.endedAt || 0), { timeout: 70_000 })
     .toBeGreaterThan(0);
   await captureSupportEvidence(ext, 'twitcasting');
+  // 2026-12-05: 視聴ページの会場も、このサービスの記録で動く(席・気持ちの判定・数字の帯・顔・発言パネル)
+  await expectVenueBasics(page, expect, { label: 'twitcasting', minSeats: 5 });
 });

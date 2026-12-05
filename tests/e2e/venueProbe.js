@@ -56,3 +56,28 @@ export async function readGiftEffectDiag(sw) {
     return out;
   });
 }
+
+/**
+ * 記録の試験(各サービス)の最後に、視聴ページの会場を開いて基本の機能を確かめる。
+ * 席・吹き出しの気持ちの判定・数字の帯の記録件数・壊れ画像なし・席を押すと発言パネル。
+ * @param {import('@playwright/test').Page} page
+ * @param {import('@playwright/test').Expect} expect
+ * @param {{ label: string, minSeats: number }} opts
+ */
+export async function expectVenueBasics(page, expect, { label, minSeats }) {
+  await openInlineVenue(page);
+  await expect.poll(async () => (await readVenueState(page)).seatCount, { timeout: 15_000, message: `${label}: 席に人が座る` }).toBeGreaterThanOrEqual(minSeats);
+  // 帯の記録件数は会場が視聴ページから15秒に1回まで作り直す(venueStatCardsSelf.js)。移った直後は前の値のことがある
+  const recordsOf = (/** @type {any} */ s) => Number(String(s?.strip?.stats.records || '').replace(/[^\d]/g, ''));
+  await expect.poll(async () => recordsOf(await readVenueState(page)), { timeout: 30_000, message: `${label}: 帯の記録件数` }).toBeGreaterThan(0);
+  const st = await readVenueState(page);
+  console.log(`[venue ${label}]`, JSON.stringify({ seats: st.seatCount, bubbles: st.bubbles, strip: st.strip }));
+  expect(st.brokenImgs, `${label}: 会場に壊れ画像が無い`).toEqual([]);
+  expect(st.strip, `${label}: 数字の帯が出る`).toBeTruthy();
+  // 開いた瞬間に出る吹き出しには、気持ちの判定(data-emotion)が付く
+  for (const b of st.bubbles) expect(b.emotion, `${label}: 吹き出し「${b.text}」の気持ちの判定`).not.toBe('');
+  // 席の顔を押すと、その人の発言パネルが開く
+  const seatImg = page.locator('.nlsb-seat:not(.nlsb-is-empty) img').first();
+  await seatImg.click({ timeout: 5000 });
+  await expect(page.locator('.nlsb-speech-panel'), `${label}: 席を押すと発言パネル`).toBeVisible({ timeout: 5000 });
+}
