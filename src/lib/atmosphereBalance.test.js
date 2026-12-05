@@ -1,5 +1,6 @@
 /** @vitest-environment happy-dom */
 import { describe, expect, it } from 'vitest';
+import { emotionColorOf } from './commentEmotionHeatmap.js';
 import {
   ATMOSPHERE_BANDS,
   ATMOSPHERE_PRIVACY_NOTE,
@@ -425,15 +426,15 @@ describe('話題が先・判決の言葉・共有時の隠匿', () => {
     expect(html).toContain('data-keyword-bars="1"');
     expect(html).toContain('気持ち（コメント件数）');
     expect(html).toContain('キーワード（その言葉を含むコメント件数）');
-    expect(html).toContain('#5c6bc0');
+    expect(html).toContain(emotionColorOf('harsh').color);
     const masked = sectionAtmosphereBalanceHtml(rows, { maskShare: true });
     expect(masked).toContain('data-topics-masked="1"');
     expect(masked).not.toContain('歌うまい');
     expect(masked).not.toContain('懐かしい');
   });
 
-  it('帯のきつい色は暗い会場でも見える #5c6bc0', () => {
-    expect(ATMOSPHERE_BANDS.harsh.color).toBe('#5c6bc0');
+  it('帯のきつい色は吹き出しの代表色と同じ', () => {
+    expect(ATMOSPHERE_BANDS.harsh.color).toBe(emotionColorOf('harsh').color);
   });
 
   it('formatAtmosphereVoiceLine が話題と空気を口コミ風の1行にまとめ、コメント本文は出さない', () => {

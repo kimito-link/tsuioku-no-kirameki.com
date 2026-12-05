@@ -1,7 +1,7 @@
 // hydrateNicoVideoVenueMore.js — 横の欄の気持ちの色の一覧を、押した分だけ足して描く(v0.1.2308)。
 // 最初の 24 人はカードの HTML。続きは「続きを見る」で 24 人ずつ。全員を一度に DOM へ入れない。
 // 新しい Observer・タイマー・通信は使わない。覚えておく人数は、消えない枠(ホスト)に置く。
-import { buildNicoVideoVenue, nicoVideoVenueInnerHtml, NICO_VIDEO_VENUE_SEATS_SHOWN } from '../lib/niconico/nicoVideoVenueHtml.js';
+import { buildNicoVideoVenue, nicoVideoVenueInnerHtml, nicoVideoVenueMoreLabel, NICO_VIDEO_VENUE_SEATS_SHOWN } from '../lib/niconico/nicoVideoVenueHtml.js';
 
 /** @type {WeakMap<Element, number>} */
 const shownByHost = new WeakMap();
@@ -29,6 +29,11 @@ function paintShown(host, board, shown) {
   const hasMore = !!sec.querySelector('[data-nl-nvv-more]');
   if (sec.getAttribute('data-nl-nvv-sig') === sig && seats === venue.seats.length) return;
   if (seats === venue.seats.length && hasMore === venue.hiddenCount > 0) {
+    // v0.1.2376(りんく 12-04「ニコ動の横の欄が会場より少ない」): 席の数が同じでも、残りの人数は箱から戻した名簿で変わる。
+    //   以前はここで何もしなかったので、カードの「あと 214 人」(238 人)が、箱から戻した 313 人の後も残っていた。文字だけ直す
+    const btn = sec.querySelector('[data-nl-nvv-more]');
+    const label = nicoVideoVenueMoreLabel(venue.hiddenCount);
+    if (btn && btn.textContent !== label) btn.textContent = label;
     sec.setAttribute('data-nl-nvv-sig', sig);
     return;
   }
@@ -185,7 +190,10 @@ function nearEnd(host) {
   const win = host.ownerDocument?.defaultView;
   if (!line || !win) return false;
   const r = line.getBoundingClientRect();
-  if (!(r.top > (win.innerHeight || 0) + NICO_VIDEO_VENUE_NEAR_BOTTOM_PX || r.bottom < 0)) return true;
+  // v0.1.2376(りんく 12-04): 行より下まで送り過ぎた(行が画面の上へ抜けた)ときも「下端に来た」と数える。
+  //   以前は r.bottom < 0 を「遠い」扱いにしたので、長い POP を一気に下まで送ると 60 人で止まっていた。
+  //   足すたびに行は下へ動くので、行が画面の下へ出たところで自然に止まる(読み続けにはならない)。
+  if (r.top <= (win.innerHeight || 0) + NICO_VIDEO_VENUE_NEAR_BOTTOM_PX) return true;
   // 横の欄は窓ではなく中のスクロールで動くことがある。下端まで来ていれば、行が窓の外でも続きを読む
   let el = line.parentElement;
   while (el) {
@@ -234,12 +242,16 @@ function step(host, ps) {
   if (!host.isConnected) { unbindScroll(host, ps); return; }
   if (!nearEnd(host)) return;
   const now = Date.now();
-  if (host.querySelector('[data-nl-nvv-more]')) {
-    if (now - ps.lastSeatsAt < SEATS_GAP_MS) { kick(host, ps, SEATS_GAP_MS - (now - ps.lastSeatsAt)); return; }
-    ps.lastSeatsAt = now;
-    showMore(host);
-    kick(host, ps, SEATS_GAP_MS); // 足してもまだ下端が見えていれば続ける
-    return;
+  // v0.1.2375(りんく 12-04): 隠れた人が残っていても、同じ回でコメントの続きも頼む。
+  //   以前は全員を出し切るまで頼まなかったので、名簿が多い横の欄(YouTube)は 20 件のまま止まっていた(実測: 隠れた人 757→589 の間 1 回も頼まず)。
+  const hiddenLeft = !!host.querySelector('[data-nl-nvv-more]');
+  if (hiddenLeft) {
+    if (now - ps.lastSeatsAt < SEATS_GAP_MS) kick(host, ps, SEATS_GAP_MS - (now - ps.lastSeatsAt));
+    else {
+      ps.lastSeatsAt = now;
+      showMore(host);
+      kick(host, ps, SEATS_GAP_MS); // 足してもまだ下端が見えていれば続ける
+    }
   }
   const reachEnd = /** @type {any} */ (host).__nlsbNvvReachEnd;
   if (typeof reachEnd !== 'function') return;
@@ -294,7 +306,8 @@ function step(host, ps) {
   }
 
   // 席を足した直後と、成功した続きの直後は 2 秒あける。失敗のあとは倍々(ここではまだ送らない)
-  const seatWait = ps.lastSeatsAt ? FEED_GAP_MS - (now - ps.lastSeatsAt) : 0;
+  // 席を足しただけの直後は待たない(隠れた人が残っている間も続きを頼む)。全員出したあとは従来どおり 2 秒あける
+  const seatWait = ps.lastSeatsAt && !hiddenLeft ? FEED_GAP_MS - (now - ps.lastSeatsAt) : 0;
   const feedWait = ps.lastFeedAt && ps.streak === 0 ? FEED_GAP_MS - (now - ps.lastFeedAt) : 0;
   const failWait = ps.streak > 0 ? failWaitMs(ps.streak) - (ps.lastFeedAt ? now - ps.lastFeedAt : NICO_VIDEO_VENUE_RETRY_MAX_MS) : 0;
   const wait = Math.max(seatWait, feedWait, failWait, 0);
@@ -309,6 +322,7 @@ function step(host, ps) {
   if (feedDone(asked)) {
     ps.streak = 0;
     ps.askedCount = -1;
+    ps.lastFeedAt = now; // 「読み直して」を下端のたびに連打しない(2 秒に 1 回まで)
     return;
   }
   if (feedFailed(asked)) {

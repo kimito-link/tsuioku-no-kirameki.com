@@ -67,3 +67,7 @@ export function publishVoiceNowPlaying(storage, speech, liveId, now = () => Date
     if (r && typeof r.catch === 'function') r.catch(() => {});
   } catch { /* 保存できなくても、鳴っているページの枠は別途変わる */ }
 }
+
+// 2026-12-05 聞き分け: 会場の読み上げの部品の入口をここにまとめる(venueBar.js は行数の上限があり、import 行を増やさない)。
+//   発言パネルの「この人の読み上げ ふつう/読まない/先に読む」。本体は venueVoicePerson.js。
+export { venueVoicePersonHtml } from './venueVoicePerson.js';

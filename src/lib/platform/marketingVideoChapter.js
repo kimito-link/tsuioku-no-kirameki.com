@@ -28,7 +28,7 @@ import {
   EMOTION_KINDS,
   classifyCommentEmotion,
   emotionMetaOf,
-  scoreToHeatColor,
+  emotionColorOf,
   summarizeVenueMood,
 } from '../commentEmotionHeatmap.js';
 import { describeCaptureDrop } from '../pageCaptureGauge.js';
@@ -207,7 +207,7 @@ export function sectionVideoPageChapterHtml(input) {
     ? `<p class="mkt-note">本文のあるコメント ${dist.total.toLocaleString('ja-JP')} 件を、決まった言葉と絵文字だけで8種類に分けました（${escapeHtml(dist.summaryLabel)}）。</p>
 <div class="mkt-table-scroll"><table class="mkt-rank"><thead><tr><th>気持ち</th><th>件数</th><th>割合</th></tr></thead><tbody>${dist.kinds
       .map((k) => {
-        const { color, light } = scoreToHeatColor(emotionMetaOf(k.kind).baseScore);
+        const { color, light } = emotionColorOf(k.kind);
         const ink = light ? '#3a2a10' : '#fff';
         return `<tr><th><span style="display:inline-block;min-width:1.4em;padding:0 .3em;border-radius:.4em;text-align:center;background:${color};color:${ink}">${escapeHtml(emotionMetaOf(k.kind).icon)}</span> ${escapeHtml(k.label)}</th><td>${k.count.toLocaleString('ja-JP')} 件</td><td>${escapeHtml(percentText(k.ratio))}</td></tr>`;
       })

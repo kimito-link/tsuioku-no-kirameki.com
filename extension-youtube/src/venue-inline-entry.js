@@ -71,7 +71,7 @@ function ensureBaseFontSize() {
 
 let mountedVid = '';
 /** v0.1.2375: 録画のコメントの続きを読めるサービス(録画の入口 vod-video-watch-entry.js の vodFeedReaders と同じ並び) */
-const VOD_FEED_PLATFORMS = new Set(['twitch', 'kick', 'twitcasting']);
+const VOD_FEED_PLATFORMS = new Set(['twitch', 'kick', 'twitcasting', 'tiktok']); // v0.1.2375: TikTok の動画も(ttVodCommentFeed.js)
 /** v0.1.2303: YouTube の動画のコメントを全部読む(会場の「コメントを全部読む」・下まで送ったら続き)。ほかのサービスでは使わない */
 const ytCommentFeed = IS_TWITCH_PAGE ? null : createYtVenueCommentFeed({ getVideoId: () => (/^[A-Za-z0-9_-]{11}$/.test(mountedVid) ? mountedVid : '') });
 /** v0.1.2369: Twitch 録画のコメントの続き(下まで送ると録画の入口が次の 1 ページを足す)。
@@ -464,7 +464,9 @@ try {
         keep.push(it);
         continue;
       }
-      const reason = ytImportantVoiceReasonOfKey(it.key);
+      // 2026-12-05 聞き分け: 席のパネルで「先に読む」にした人も大事なもの(混んでいても読む・VoicePlayer.personModeOf)。
+      const favorite = typeof this.personModeOf === 'function' && this.personModeOf(it) === 'first';
+      const reason = ytImportantVoiceReasonOfKey(it.key) || (favorite ? 'favorite' : '');
       const important = reason !== '';
       const queueLength = (Array.isArray(this.queue) ? this.queue.length : 0) + keep.length;
       // 計器(0.1.90): 読み上げに来たコメントの数・混んでいた回数・大事な理由ごとの数(絞り込みが効いているかを見る)

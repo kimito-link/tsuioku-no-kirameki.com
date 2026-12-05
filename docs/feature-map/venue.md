@@ -28,6 +28,7 @@ graph LR
   n_venue --> n_src_extension_venuePickupDrag_js["extension/venuePickupDrag.js"]:::shared
   n_venue --> n_src_extension_venuePickupVoice_js["extension/venuePickupVoice.js"]:::shared
   n_venue --> n_src_extension_venueVideoGrid_js["extension/venueVideoGrid.js"]:::shared
+  n_venue --> n_src_extension_venueVoicePerson_js["extension/venueVoicePerson.js"]:::shared
   n_venue --> n_src_extension_voiceQualitySetting_js["extension/voiceQualitySetting.js"]:::shared
   n_venue --> n_src_extension_voiceStreamAudio_js["extension/voiceStreamAudio.js"]:::shared
   n_venue --> n_src_extension_voiceTestHook_js["extension/voiceTestHook.js"]:::shared
@@ -52,8 +53,7 @@ graph LR
   n_venue --> n_src_lib_broadcastContext_js["lib/broadcastContext.js"]:::shared
   n_venue --> n_src_lib_broadcastNarrativeBuilder_js["lib/broadcastNarrativeBuilder.js"]:::shared
   n_venue --> n_src_lib_bubblePlacement_js["lib/bubblePlacement.js"]:::shared
-  n_venue --> n_src_lib_buildWatchMetaCardAudienceViewModel_js["lib/buildWatchMetaCardAudienceViewModel.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 249 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 251 ファイル省略（全件は storage-bus.md / metafile 参照）。

@@ -14,7 +14,7 @@ export const VIDEO_GRID_RECENT_MAX_AGE_MS = 60 * 24 * 60 * 60 * 1000;
 /** 一度に出す席の上限(会場の重さを増やしすぎない) */
 export const VIDEO_GRID_MAX_SEATS = 120;
 
-export const VIDEO_GRID_LEGEND = '枠の色は気持ちの温度です。暖色が前向き、深い青がきつい。印は色が近くても区別するためです';
+export const VIDEO_GRID_LEGEND = '枠の色は気持ちの温度です。赤が前向き、青がきつい（冷たい順に 青→水色→緑→黄→橙→赤）。印は色が近くても区別するためです';
 /** コメント欄がまだ読み込まれていないときの案内(横の欄のカードと同じ言葉)。ライブ空会場の文言は使わない */
 // v0.1.2329(りんく「何をすれば並ぶのか分からない」): 何をすれば並ぶかを先に言う
 export const VIDEO_GRID_EMPTY_HINT = '下へスクロールすると、コメントを書いた人がここに並びます。';

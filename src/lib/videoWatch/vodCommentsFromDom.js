@@ -817,8 +817,9 @@ function titleFromDoc(doc) {
  * TikTok のコメント。curl は WAF に阻まれ、公開 HTML でのセレクタは未確認。
  * ページに既にある UNIVERSAL_DATA の comment 配列だけを、形が明らかなとき読む。
  * @param {Document | null | undefined} doc
+ * @param {import('../tiktok/ttVodCommentFeed.js').TtVodRow[] | undefined} [seedRows] v0.1.2375: 一覧の口から読めたコメント
  */
-function readTiktokUnverified(doc) {
+function readTiktokUnverified(doc, seedRows) {
   /** @type {any} */
   let data = null;
   try {
@@ -860,13 +861,28 @@ function readTiktokUnverified(doc) {
     }
   };
   if (data) walk(data, 0);
+  // v0.1.2375: 一覧の口から読めたコメント(ttVodCommentFeed.js)。ページの HTML には 0 件のことが多い
+  if (Array.isArray(seedRows)) {
+    for (const r of seedRows) {
+      const unique = String(r?.uniqueId || r?.uid || '').trim();
+      if (!unique) continue;
+      rows.push({
+        id: `tt:${unique}`,
+        name: String(r.nickname || unique),
+        avatarUrl: String(r.avatarUrl || ''),
+        postedAtMs: Number(r.postedAtMs) > 0 ? Math.floor(Number(r.postedAtMs)) : 0,
+        commentId: String(r.commentId || ''),
+        text: String(r.text || ''),
+      });
+    }
+  }
   return mergeAuthors(rows);
 }
 
 /**
  * @param {Document | null | undefined} doc
  * @param {{ platform?: string, ownerId?: string, videoId?: string }} page
- * @param {{ tcRows?: Record<string, any>[], twSeedRows?: { commentId?: string, login: string, displayName?: string, offsetSec: number, text: string }[], wwSeedRows?: Record<string, any>[], kkSeedRows?: Parameters<typeof mergeKickVodSeedRows>[1] }} [extra] ツイキャス録画: ページ自身の一覧をたどって読めたコメント(新しいものが先頭)
+ * @param {{ tcRows?: Record<string, any>[], twSeedRows?: { commentId?: string, login: string, displayName?: string, offsetSec: number, text: string }[], wwSeedRows?: Record<string, any>[], kkSeedRows?: Parameters<typeof mergeKickVodSeedRows>[1], ttSeedRows?: import('../tiktok/ttVodCommentFeed.js').TtVodRow[] }} [extra] ツイキャス録画: ページ自身の一覧をたどって読めたコメント(新しいものが先頭)
  *   twSeedRows: v0.1.2365 Twitch 録画を開いた直後に読めた最初の 1 ページ(twVodCommentSeed.js)
  * @returns {VodDomRead}
  */
@@ -885,7 +901,8 @@ export function readVodWatchDom(doc, page, extra) {
   /** @type {VodPageSignals | undefined} */
   let pageSignals;
   if (platform === 'tiktok') {
-    authors = readTiktokUnverified(doc);
+    authors = readTiktokUnverified(doc, extra?.ttSeedRows);
+    commentsVerified = authors.length > 0;
     const st = tiktokVideoStatsFromDoc(doc, String(page?.videoId || ''));
     if (Object.keys(st).length) facts = st;
     if (st.views != null && viewCount == null) viewCount = st.views;
