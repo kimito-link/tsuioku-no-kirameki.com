@@ -66,7 +66,7 @@ export function buildNicoVideoVenue(board, opts = {}) {
   const eligible = videoSeatEligibleAuthorCount(board?.rows);
   const counts = { positive: 0, neutral: 0, negative: 0 };
   for (const s of seats) counts[s.sentiment] = (counts[s.sentiment] || 0) + 1;
-  const colors = seats.map((s) => s.emotion.color);
+  const colors = model.moodColors;
   return {
     seats,
     seatCount: seats.length,

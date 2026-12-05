@@ -3,7 +3,7 @@
 //   並びは横の欄と同じ、コメント欄に出ている順(compareVideoRows・v0.1.2273)。1段。ライブの会場は使わない。
 import { compareVideoRows } from './viewerBehavior.js';
 import { commentSentiment } from './commentSentiment.js';
-import { classifyCommentEmotion, summarizeVenueMood } from './commentEmotionHeatmap.js';
+import { classifyCommentEmotion, summarizeVenueMood, compareEmotionWarmFirst } from './commentEmotionHeatmap.js';
 import { parseLikeText } from './likeText.js';
 import { commentMetaLineOf } from './commentMetaLine.js';
 
@@ -250,7 +250,8 @@ export function buildVideoVenueGridModel(board, opts = {}) {
   //   lastAt は読み直しのたびに ms で動くことがあるので、1 時間単位で比べる(ホバーの「N日前」には十分)
   const emotions = bands.flatMap((b) => b.seats.map((s) => s.emotion));
   const mood = summarizeVenueMood(emotions);
-  const moodColors = emotions.map((e) => e.color);
+  // 席・吹き出しの順は維持し、帯だけ新しい空気帯と同じ温度順にする。
+  const moodColors = [...emotions].sort((a, b) => compareEmotionWarmFirst(a, b)).map((e) => e.color);
   // いまの話題は場の空気の帯（atmosphere compact）だけに出す。ここでは出さない（二重表示を防ぐ）。
   const sig = JSON.stringify({
     seats: bands.map((b) => ({ ...b, seats: b.seats.map((x) => ({ ...x, lastAt: Math.floor(x.lastAt / 3600000) })) })),
