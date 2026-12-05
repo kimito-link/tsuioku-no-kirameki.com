@@ -96,6 +96,16 @@ async function readGiftDiag(ctx) {
   }).catch(() => null);
 }
 
+async function clearGiftDiag(ctx) {
+  const sw = ctx.serviceWorkers()[0];
+  if (!sw) return;
+  await sw.evaluate(async () => {
+    const all = await chrome.storage.local.get(null);
+    const keys = Object.keys(all).filter((k) => /gift_effect_diag/.test(k));
+    if (keys.length) await chrome.storage.local.remove(keys);
+  }).catch(() => {});
+}
+
 async function discoverUrl(ctx, t) {
   if (urlOverrides[t.id]) return { url: urlOverrides[t.id], how: '指定' };
   if (t.url) return { url: t.url, how: '固定' };
@@ -148,21 +158,54 @@ async function runTarget(ctx, t, index) {
     const loc = m.location()?.url || '';
     if (loc.startsWith('chrome-extension://')) extErrors.push(`${m.text().slice(0, 160)} @${loc.split('/').pop()}:${m.location()?.lineNumber}`);
   });
-  const raw = { samples: [], giftBefore: null, giftAfter: null };
+  const raw = { samples: [], giftAfter: null };
   try {
     await page.goto(found.url, { waitUntil: 'domcontentloaded', timeout: 60_000 });
     await page.waitForTimeout(warmSec * 1000);
+    // 会場ボタンは会場スクリプト(約800KB)を後から載せて出る。最大 90 秒待ち、出るまでの秒数を残す
+    const tb = Date.now();
     const toggle = page.locator('.nlsb-toggle').first();
+    while (!(await toggle.count()) && Date.now() - tb < 90_000) await page.waitForTimeout(1000);
+    raw.page = await page.evaluate(() => ({
+      href: location.href,
+      inlineHost: !!document.getElementById('nls-inline-popup-host'),
+      pageToken: document.documentElement.hasAttribute('data-nls-page-token'),
+      nlsbRoot: document.querySelectorAll('.nlsb-root').length,
+      toggles: document.querySelectorAll('.nlsb-toggle').length,
+      video: document.querySelectorAll('video').length,
+    })).catch(() => null);
     if (!(await toggle.count())) {
-      set('会場が開く', t.venue === false ? '—' : '×', '会場ボタンが無い');
+      set('会場が開く', t.venue === false ? '—' : '×', `会場ボタンが無い(${warmSec + 90} 秒待った・${JSON.stringify(raw.page)})`);
+      await page.screenshot({ path: join(outDir, `${String(index).padStart(2, '0')}-${t.id}-nobutton.png`) }).catch(() => {});
       return { id: t.id, label: t.label, url: found.url, how: found.how, checks, raw };
     }
-    raw.giftBefore = await readGiftDiag(ctx);
-    await toggle.click({ timeout: 5000 }).catch(() => {});
+    raw.toggleAfterSec = Math.round((Date.now() - tb) / 1000) + warmSec;
+    // ギフト音の計器はプロファイル全体で1つ。前のサービスの値を読まないよう、開く前に消す(PC 1回目の偽の○)
+    await clearGiftDiag(ctx);
+    // ボタンの上に何かが被さっていないか(ページの同意ダイアログ・ログイン窓など)
+    raw.toggleCover = await toggle.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      const vis = getComputedStyle(el);
+      const d = (e) => e ? `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/).slice(0, 3).join('.') : ''}` : 'null';
+      return { rect: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)], display: vis.display, visibility: vis.visibility, opacity: vis.opacity, hit: hit === el || el.contains(hit) ? 'self' : d(hit), hitParents: hit && hit !== el && !el.contains(hit) ? [hit.parentElement, hit.parentElement?.parentElement].map(d) : [] };
+    }).catch((e) => ({ error: String(e).slice(0, 100) }));
+    let clickErr = '';
+    await toggle.click({ timeout: 5000 }).catch((e) => { clickErr = String(e.message || e).split('\n')[0].slice(0, 160); });
     await page.waitForTimeout(3000);
-    const first = await readVenue(page);
-    set('会場が開く', first.open ? '○' : '×', first.open ? '' : '開かない');
-    if (!first.open) return { id: t.id, label: t.label, url: found.url, how: found.how, checks, raw };
+    let first = await readVenue(page);
+    if (!first.open && clickErr) {
+      // 人の手なら被さった物を閉じてから押す。ここでは被さりを記録したうえで、ボタンを直接押して会場自体は確かめる
+      await toggle.evaluate((el) => el.click()).catch(() => {});
+      await page.waitForTimeout(3000);
+      first = await readVenue(page);
+    }
+    const coverNote = raw.toggleCover && raw.toggleCover.hit && raw.toggleCover.hit !== 'self' ? `ボタンの上に ${raw.toggleCover.hit} が被さっている` : '';
+    set('会場が開く', first.open ? (coverNote ? '×' : '○') : '×', [first.open ? '' : '開かない', coverNote, clickErr && !first.open ? clickErr : '', `ボタンが出るまで ${raw.toggleAfterSec} 秒`].filter(Boolean).join('・'));
+    if (!first.open) {
+      await page.screenshot({ path: join(outDir, `${String(index).padStart(2, '0')}-${t.id}-noopen.png`) }).catch(() => {});
+      return { id: t.id, label: t.label, url: found.url, how: found.how, checks, raw };
+    }
 
     const bubbleTexts = new Set();
     let toned = 0;
@@ -222,16 +265,31 @@ async function runTarget(ctx, t, index) {
       set('ドラッグ', '—', 'PICK UP が出ていない');
     }
 
-    // 席を押すと発言パネル
-    const seat = page.locator('.nlsb-seat:not(.nlsb-is-empty)').first();
-    if (await seat.count()) {
-      await seat.click({ timeout: 3000 }).catch(() => {});
+    // 席を押すと発言パネル(画面に見えている席の顔を押す。押した点に何があったかも残す)
+    const seatPick = await page.evaluate(() => {
+      const vw = innerWidth; const vh = innerHeight;
+      for (const s of document.querySelectorAll('.nlsb-seat:not(.nlsb-is-empty)')) {
+        const target = s.querySelector('img') || s;
+        const r = target.getBoundingClientRect();
+        const x = r.left + r.width / 2; const y = r.top + r.height / 2;
+        if (r.width < 4 || x < 0 || y < 0 || x > vw || y > vh) continue;
+        const hit = document.elementFromPoint(x, y);
+        const d = (e) => e ? `${e.tagName.toLowerCase()}${typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : ''}` : 'null';
+        return { x, y, inSeat: !!hit && s.contains(hit), hit: d(hit) };
+      }
+      return null;
+    }).catch(() => null);
+    raw.seatPick = seatPick;
+    if (seatPick) {
+      await page.mouse.click(seatPick.x, seatPick.y);
       const opened = await page.waitForFunction(() => {
         const p = document.querySelector('.nlsb-speech-panel');
         return !!p && !p.hidden && p.getBoundingClientRect().height > 0;
       }, null, { timeout: 4000 }).then(() => true).catch(() => false);
-      set('発言パネル', opened ? '○' : '×', opened ? '' : '席を押しても開かない');
+      set('発言パネル', opened ? '○' : '×', opened ? '' : `席の顔を押しても開かない(押した点: ${seatPick.inSeat ? '席の中' : seatPick.hit})`);
       await page.keyboard.press('Escape').catch(() => {});
+    } else {
+      set('発言パネル', '—', '画面に見えている席が無い');
     }
     await page.screenshot({ path: join(outDir, `${String(index).padStart(2, '0')}-${t.id}.png`) }).catch(() => {});
   } catch (e) {
