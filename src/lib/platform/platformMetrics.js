@@ -535,13 +535,8 @@ function formatMoney(amount, currency) {
 /** そのサービスの単位のまま合計する通貨(円にしない) */
 const NATIVE_UNIT_CURRENCIES = new Set(['SRPT', 'WWITEM', 'MXCOIN', 'TTCOIN']);
 
-/**
- * 記録の行から、画面に出してよい合計だけを数える。
- * membership_gift の giftCount が 0 の行は、まとめて贈った内訳なので足さない。
- * giftCount が無い行は 1 件。
- * @param {unknown} items
- */
-export function tallySupportItems(items) {
+/** 応援の集計の入れ物(空)。tallySupportItems / addSupportTallyRow が足していく。 */
+export function createSupportTally() {
   /** @type {Record<string, number>} */
   const amounts = {};
   const subTierCounts = { tier1: 0, tier2: 0, tier3: 0, prime: 0 };
@@ -587,105 +582,128 @@ export function tallySupportItems(items) {
     ttConsumption,
     nativeTotals,
   };
-  if (!Array.isArray(items)) return t;
-  /** @param {number} units */
-  const addPaid = (units) => {
-    if (!(units > 0)) return;
-    t.paidGiftCount += 1;
-    t.paidGiftUnits += units;
-  };
-  /** @param {unknown} rawTier @param {number} n */
-  const addSubTier = (rawTier, n) => {
-    if (n <= 0) return;
-    const tier = normalizeTwitchSubTier(rawTier);
-    if (tier === 'Prime') subTierCounts.prime += n;
-    else if (tier === 'Tier 2') subTierCounts.tier2 += n;
-    else if (tier === 'Tier 3') subTierCounts.tier3 += n;
-    else subTierCounts.tier1 += n;
-  };
-  for (const item of items) {
-    if (!item || typeof item !== 'object') continue;
-    const rec = /** @type {Record<string, unknown>} */ (item);
-    const at = Number(rec.recordedAt);
-    if (Number.isFinite(at) && at > 0 && (t.firstRecordedAt === 0 || at < t.firstRecordedAt)) t.firstRecordedAt = at;
-    const kind = String(rec.kind || '');
-    const amount = Number(rec.amount);
-    const currency = String(rec.currency || '').trim().toUpperCase();
-    if ((kind === 'superchat' || kind === 'sticker') && Number.isFinite(amount) && amount > 0 && currency) {
-      amounts[currency] = Math.round(((amounts[currency] || 0) + amount) * 100) / 100;
-    }
-    // SHOWROOM の pt・ふわっちの個数は、そのサービスの単位のまま合計する(値段は公式に無いので円にしない)
-    if (kind === 'superchat' && Number.isFinite(amount) && amount > 0 && NATIVE_UNIT_CURRENCIES.has(currency)) {
-      nativeTotals[currency] = Math.round(((nativeTotals[currency] || 0) + amount) * 100) / 100;
-      if (currency === 'SRPT' || currency === 'WWITEM') {
-        const gc = Number(rec.giftCount);
-        addPaid(currency === 'WWITEM' ? Math.floor(amount) : (Number.isFinite(gc) && gc > 0 ? Math.floor(gc) : 1));
-      }
-    }
-    if (
-      currency === 'TCSCORE' ||
-      String(rec.channelId || '').startsWith('tc:') ||
-      String(rec.ytPlatform || '').toLowerCase() === 'twitcasting'
-    ) {
-      // 有料の個数は、推定の累積が数えた分(公式表のアイテム・有料の印のあるアイテム)の差で見る。無料のお茶は増えない
-      const before = (tcConsumption.ticketCount || 0) + tcConsumption.unknownPaidCount;
-      accumulateTwitcastingGiftItem(tcConsumption, rec);
-      addPaid((tcConsumption.ticketCount || 0) + tcConsumption.unknownPaidCount - before);
-      if (isTcTeaBombRow(rec)) t.tcTeaBombCount += 1;
-    }
-    const recPlat = String(rec.ytPlatform || rec.platform || '').trim().toLowerCase();
-    const recCh = String(rec.channelId || '').trim();
-    const isOtherServiceRow =
-      (recPlat && recPlat !== 'mixch') ||
-      (recCh && /^(?:tc|tw|kk|sr|tt|ww|ab):/i.test(recCh)) ||
-      (currency && currency !== 'MXCOIN');
-    if (
-      !isOtherServiceRow &&
-      (currency === 'MXCOIN' || recCh.startsWith('mx:') || recPlat === 'mixch' || Boolean(rec.giftName || rec.ytGiftName))
-    ) {
-      const before = mxConsumption.giftCount + mxConsumption.unknownGiftCount;
-      accumulateMixchGiftItem(mxConsumption, rec);
-      addPaid(mxConsumption.giftCount + mxConsumption.unknownGiftCount - before);
-    }
-    const isNonTiktokRow =
-      (recPlat && recPlat !== 'tiktok') ||
-      (recCh && /^(?:tc|tw|kk|sr|mx|ww|ab):/i.test(recCh)) ||
-      (currency && currency !== 'TTCOIN');
-    if (
-      !isNonTiktokRow &&
-      (currency === 'TTCOIN' || recCh.startsWith('tt:') || recPlat === 'tiktok' || Boolean(rec.giftName || rec.ytGiftName))
-    ) {
-      const before = ttConsumption.giftCount + ttConsumption.unknownGiftCount;
-      accumulateTiktokGiftItem(ttConsumption, rec);
-      addPaid(ttConsumption.giftCount + ttConsumption.unknownGiftCount - before);
-    }
-    if (isSupportEventRow(rec)) {
-      t.supportEventCount += 1;
-      if (kind !== 'membership' && kind !== 'membership_gift') t.giftEventCount += 1;
-    }
-    if (kind === 'superchat') t.superchatCount += 1;
-    else if (kind === 'sticker') t.stickerCount += 1;
-    else if (kind === 'yt_gift') t.ytGiftCount += 1;
-    else if (kind === 'membership') {
-      t.membershipCount += 1;
-      addSubTier(rec.subTier, 1);
-    } else if (kind === 'membership_gift') {
-      const gc = rec.giftPartOf ? 0 : Number(rec.giftCount);
-      const count = Number.isFinite(gc) ? Math.max(0, Math.floor(gc)) : 1;
-      t.membershipGiftCount += count;
-      addSubTier(rec.subTier, count);
-    } else if (kind === 'tw_raid') {
-      t.raidCount += 1;
-      if (Number.isFinite(amount) && amount > 0) t.raidViewers += Math.floor(amount);
-    } else if (kind === 'kk_host') {
-      t.hostCount += 1;
-      if (Number.isFinite(amount) && amount > 0) t.hostViewers += Math.floor(amount);
-    } else if (kind === 'mx_fan') {
-      t.fanCount += 1;
-    } else if (kind === 'follow') {
-      t.followCount += 1;
+  return t;
+}
+
+/** @param {any} t @param {number} units */
+function addTallyPaid(t, units) {
+  if (!(units > 0)) return;
+  t.paidGiftCount += 1;
+  t.paidGiftUnits += units;
+}
+
+/** @param {any} subTierCounts @param {unknown} rawTier @param {number} n */
+function addTallySubTier(subTierCounts, rawTier, n) {
+  if (n <= 0) return;
+  const tier = normalizeTwitchSubTier(rawTier);
+  if (tier === 'Prime') subTierCounts.prime += n;
+  else if (tier === 'Tier 2') subTierCounts.tier2 += n;
+  else if (tier === 'Tier 3') subTierCounts.tier3 += n;
+  else subTierCounts.tier1 += n;
+}
+
+/**
+ * 集計に1行足す(tallySupportItems と同じ決まり・同じ順に足せば同じ答え)。2026-12-05: 会場は記録が届くたびに
+ *   全行を数え直していた(2万行で1回 3〜5ms・4倍遅い PC で 15〜20ms と、捨てる文字列)。届いた分だけ足せるようにする。
+ * @param {ReturnType<typeof createSupportTally>} t
+ * @param {unknown} item
+ */
+export function addSupportTallyRow(t, item) {
+  const { amounts, subTierCounts, tcConsumption, mxConsumption, ttConsumption, nativeTotals } = t;
+  if (!item || typeof item !== 'object') return t;
+  const rec = /** @type {Record<string, unknown>} */ (item);
+  const at = Number(rec.recordedAt);
+  if (Number.isFinite(at) && at > 0 && (t.firstRecordedAt === 0 || at < t.firstRecordedAt)) t.firstRecordedAt = at;
+  const kind = String(rec.kind || '');
+  const amount = Number(rec.amount);
+  const currency = String(rec.currency || '').trim().toUpperCase();
+  if ((kind === 'superchat' || kind === 'sticker') && Number.isFinite(amount) && amount > 0 && currency) {
+    amounts[currency] = Math.round(((amounts[currency] || 0) + amount) * 100) / 100;
+  }
+  // SHOWROOM の pt・ふわっちの個数は、そのサービスの単位のまま合計する(値段は公式に無いので円にしない)
+  if (kind === 'superchat' && Number.isFinite(amount) && amount > 0 && NATIVE_UNIT_CURRENCIES.has(currency)) {
+    nativeTotals[currency] = Math.round(((nativeTotals[currency] || 0) + amount) * 100) / 100;
+    if (currency === 'SRPT' || currency === 'WWITEM') {
+      const gc = Number(rec.giftCount);
+      addTallyPaid(t, currency === 'WWITEM' ? Math.floor(amount) : (Number.isFinite(gc) && gc > 0 ? Math.floor(gc) : 1));
     }
   }
+  if (
+    currency === 'TCSCORE' ||
+    String(rec.channelId || '').startsWith('tc:') ||
+    String(rec.ytPlatform || '').toLowerCase() === 'twitcasting'
+  ) {
+    // 有料の個数は、推定の累積が数えた分(公式表のアイテム・有料の印のあるアイテム)の差で見る。無料のお茶は増えない
+    const before = (tcConsumption.ticketCount || 0) + tcConsumption.unknownPaidCount;
+    accumulateTwitcastingGiftItem(tcConsumption, rec);
+    addTallyPaid(t, (tcConsumption.ticketCount || 0) + tcConsumption.unknownPaidCount - before);
+    if (isTcTeaBombRow(rec)) t.tcTeaBombCount += 1;
+  }
+  const recPlat = String(rec.ytPlatform || rec.platform || '').trim().toLowerCase();
+  const recCh = String(rec.channelId || '').trim();
+  const isOtherServiceRow =
+    (recPlat && recPlat !== 'mixch') ||
+    (recCh && /^(?:tc|tw|kk|sr|tt|ww|ab):/i.test(recCh)) ||
+    (currency && currency !== 'MXCOIN');
+  if (
+    !isOtherServiceRow &&
+    (currency === 'MXCOIN' || recCh.startsWith('mx:') || recPlat === 'mixch' || Boolean(rec.giftName || rec.ytGiftName))
+  ) {
+    const before = mxConsumption.giftCount + mxConsumption.unknownGiftCount;
+    accumulateMixchGiftItem(mxConsumption, rec);
+    addTallyPaid(t, mxConsumption.giftCount + mxConsumption.unknownGiftCount - before);
+  }
+  const isNonTiktokRow =
+    (recPlat && recPlat !== 'tiktok') ||
+    (recCh && /^(?:tc|tw|kk|sr|mx|ww|ab):/i.test(recCh)) ||
+    (currency && currency !== 'TTCOIN');
+  if (
+    !isNonTiktokRow &&
+    (currency === 'TTCOIN' || recCh.startsWith('tt:') || recPlat === 'tiktok' || Boolean(rec.giftName || rec.ytGiftName))
+  ) {
+    const before = ttConsumption.giftCount + ttConsumption.unknownGiftCount;
+    accumulateTiktokGiftItem(ttConsumption, rec);
+    addTallyPaid(t, ttConsumption.giftCount + ttConsumption.unknownGiftCount - before);
+  }
+  if (isSupportEventRow(rec)) {
+    t.supportEventCount += 1;
+    if (kind !== 'membership' && kind !== 'membership_gift') t.giftEventCount += 1;
+  }
+  if (kind === 'superchat') t.superchatCount += 1;
+  else if (kind === 'sticker') t.stickerCount += 1;
+  else if (kind === 'yt_gift') t.ytGiftCount += 1;
+  else if (kind === 'membership') {
+    t.membershipCount += 1;
+    addTallySubTier(subTierCounts, rec.subTier, 1);
+  } else if (kind === 'membership_gift') {
+    const gc = rec.giftPartOf ? 0 : Number(rec.giftCount);
+    const count = Number.isFinite(gc) ? Math.max(0, Math.floor(gc)) : 1;
+    t.membershipGiftCount += count;
+    addTallySubTier(subTierCounts, rec.subTier, count);
+  } else if (kind === 'tw_raid') {
+    t.raidCount += 1;
+    if (Number.isFinite(amount) && amount > 0) t.raidViewers += Math.floor(amount);
+  } else if (kind === 'kk_host') {
+    t.hostCount += 1;
+    if (Number.isFinite(amount) && amount > 0) t.hostViewers += Math.floor(amount);
+  } else if (kind === 'mx_fan') {
+    t.fanCount += 1;
+  } else if (kind === 'follow') {
+    t.followCount += 1;
+  }
+  return t;
+}
+
+/**
+ * 記録の行から、画面に出してよい合計だけを数える。
+ * membership_gift の giftCount が 0 の行は、まとめて贈った内訳なので足さない。
+ * giftCount が無い行は 1 件。
+ * @param {unknown} items
+ */
+export function tallySupportItems(items) {
+  const t = createSupportTally();
+  if (!Array.isArray(items)) return t;
+  for (const item of items) addSupportTallyRow(t, item);
   return t;
 }
 

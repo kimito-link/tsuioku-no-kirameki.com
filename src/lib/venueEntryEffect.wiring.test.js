@@ -48,7 +48,7 @@ describe('入場演出の配線', () => {
 
   it('飛ばせなかったときも枠を返す(キューが詰まらない)', () => {
     expect(venueBarSrc).toMatch(
-      /if \(!launchEntryFlight\(key\)\) entryQueue\.onFlightDone\(key\);/
+      /if \(!launchEntryFlight\(key(?:, pts\[i\] \|\| null)?\)\) entryQueue\.onFlightDone\(key\);/
     );
   });
 
