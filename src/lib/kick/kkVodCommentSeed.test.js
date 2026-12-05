@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   createKkVodCommentSeed, kickVodHistoryUrl, parseKickVideo, kickVodRowsFromHistory,
   kickChannelVideosUrl, parseKickChannelVideo,
-  KK_VOD_WINDOW_SEC, KK_VOD_GAP_MS,
+  KK_VOD_WINDOW_SEC, KK_VOD_GAP_MS, KK_VOD_RETRY_GAP_MS, KK_VOD_AUTO_RETRY_MAX,
 } from './kkVodCommentSeed.js';
 
 const START = Date.parse('2026-12-01T10:00:00Z');
@@ -147,4 +147,72 @@ describe('createKkVodCommentSeed(v0.1.2375)', () => {
     expect(s.calls.length).toBe(0);
     expect(seed.feedState('vid')).toMatchObject({ error: 'failed', loaded: 0 });
   });
+});
+
+describe('最初の回の途中で読み損ねたら、自分で続きを読み直す(2026-12-05 PC 実測)', () => {
+  it('2 回目の窓が 1 回失敗 → 10 秒あけた次の ensure で失敗した窓から続け、エラーが消える', async () => {
+    const all = [msg('1', 1), msg('2', 6), msg('3', 30)];
+    const s = server(all);
+    let t = 0;
+    let failOnce = true;
+    const fetchJson = async (url) => {
+      if (failOnce && s.calls.length === 1) { failOnce = false; s.calls.push(url); throw new Error('kk_vod_timeout'); }
+      return s.fetchJson(url);
+    };
+    const timers = [];
+    const seed = createKkVodCommentSeed({ resolve: meta(600), fetchJson, sleep: async () => {}, now: () => t, later: (fn, ms) => timers.push({ fn, ms }) });
+    await seed.ensure('vid');
+    expect(seed.rows('vid').map((r) => r.commentId)).toEqual(['1']);
+    // ページ側の合図が来なくても、10 秒後に 1 回だけ読み直しの合図を自分で置く
+    expect(timers.map((x) => x.ms)).toEqual([KK_VOD_RETRY_GAP_MS]);
+    expect(seed.feedState('vid').error).toBe('failed');
+    t += KK_VOD_RETRY_GAP_MS - 1;
+    await seed.ensure('vid'); // まだ 10 秒たっていない
+    expect(seed.rows('vid').length).toBe(1);
+    t += 1;
+    await seed.ensure('vid');
+    expect(seed.rows('vid').map((r) => r.commentId)).toEqual(['1', '2', '3']);
+    expect(seed.feedState('vid').error).toBeUndefined();
+  });
+  it('ずっと失敗するなら上限回数で止め、あとは「もう一度読む」に任せる', async () => {
+    let t = 0;
+    let calls = 0;
+    const ok = server([msg('1', 1)]);
+    const fetchJson = async (url) => { calls += 1; if (calls === 1) return ok.fetchJson(url); throw new Error('kk_vod_500'); };
+    const timers = [];
+    const seed = createKkVodCommentSeed({ resolve: meta(600), fetchJson, sleep: async () => {}, now: () => t, later: (fn) => timers.push(fn) });
+    await seed.ensure('vid');
+    const after1 = calls;
+    for (let i = 0; i < KK_VOD_AUTO_RETRY_MAX + 3; i += 1) { t += KK_VOD_RETRY_GAP_MS; await seed.ensure('vid'); }
+    expect(calls - after1).toBe(KK_VOD_AUTO_RETRY_MAX);
+    expect(seed.feedState('vid').error).toBe('failed');
+    expect(timers.length).toBe(KK_VOD_AUTO_RETRY_MAX); // 合図も上限まで(続けて回らない)
+  });
+  it('失敗していなければ 2 回目の ensure は何もしない(続きは下まで送ったとき)', async () => {
+    const s = server([msg('1', 1), msg('2', 200)]);
+    let t = 0;
+    const timers = [];
+    const seed = createKkVodCommentSeed({ resolve: meta(600), fetchJson: s.fetchJson, sleep: async () => {}, now: () => t, later: (fn) => timers.push(fn) });
+    await seed.ensure('vid');
+    const n = s.calls.length;
+    expect(timers.length).toBe(0);
+    t += KK_VOD_RETRY_GAP_MS * 2;
+    await seed.ensure('vid');
+    expect(s.calls.length).toBe(n);
+  });
+});
+
+it('置いた合図が来れば、ページ側の合図が無くても続きを読む', async () => {
+  const s = server([msg('1', 1), msg('2', 6)]);
+  let t = 0;
+  let failOnce = true;
+  const fetchJson = async (url) => { if (failOnce && s.calls.length === 1) { failOnce = false; s.calls.push(url); throw new Error('x'); } return s.fetchJson(url); };
+  const timers = [];
+  const seed = createKkVodCommentSeed({ resolve: meta(600), fetchJson, sleep: async () => {}, now: () => t, later: (fn) => timers.push(fn) });
+  await seed.ensure('vid');
+  t += KK_VOD_RETRY_GAP_MS;
+  timers.shift()();
+  await new Promise((r) => setTimeout(r, 0));
+  await new Promise((r) => setTimeout(r, 0));
+  expect(seed.rows('vid').map((r) => r.commentId)).toEqual(['1', '2']);
 });
