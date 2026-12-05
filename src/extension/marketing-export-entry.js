@@ -542,6 +542,8 @@ const SUPPORTER_CODE_MESSAGES = Object.freeze({
   unknown: 'このコードは見つかりませんでした。支払い後の画面に出たコードを貼り付けてください。',
   bad_format: 'コードの形が違います。支払い後の画面に出たコードをそのまま貼り付けてください。',
   offline: 'コードを保存しました。サーバーに届かなかったので、つながったときに確認します。',
+  offline_open:
+    'コードを保存しました。サーバーに届かなかったので、今回はこのまま開きます(つながったときにもう一度確かめます)。',
   device_limit:
     'このコードは別の PC で使われています(1つのコードで使えるのは1台です)。PC を移すときは、サポーターのページの「この PC に移す」を押してから、もう一度貼り付けてください。'
 });
@@ -641,12 +643,20 @@ function showLockStage(lid) {
   const join = document.getElementById('mktLockJoinBtn');
   if (join) join.onclick = openSupporterPage;
   void paintLockPitch(lid);
-  const codeBtn = document.getElementById('mktLockCodeBtn');
+  const codeBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('mktLockCodeBtn'));
   if (codeBtn) {
     codeBtn.onclick = async () => {
-      const r = await saveSupporterCode({ storage: chrome.storage.local, code: input?.value || '' }).catch(() => 'offline');
+      // 確かめている間は二度押しを止め、進んでいることを見せる(サーバーの返事に数秒かかることがある)。
+      if (codeBtn.disabled) return;
+      codeBtn.disabled = true;
+      if (msg) msg.textContent = 'コードを確かめています…';
+      /** @type {string} */
+      let r = await saveSupporterCode({ storage: chrome.storage.local, code: input?.value || '' }).catch(() => 'offline');
+      // 確かめられないときは開ける側(払った人を通信の不調で締め出さない・期限は supporterAccess の7日)。
+      if (r === 'offline' && (await passSupporterGate())) r = 'offline_open';
+      codeBtn.disabled = false;
       if (msg) msg.textContent = SUPPORTER_CODE_MESSAGES[/** @type {keyof typeof SUPPORTER_CODE_MESSAGES} */ (r)] || '';
-      if (r === 'ok') {
+      if (r === 'ok' || r === 'offline_open') {
         lock?.classList.remove('is-visible');
         if (wait) wait.style.display = 'flex';
         startWaitCharCycle();
