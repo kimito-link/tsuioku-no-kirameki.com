@@ -15,6 +15,23 @@
 
 import { createBillingService, createStripeClient } from '../src/server/billingApi.js';
 import { upstash } from '../src/server/deviceStore.js';
+import { clientRateLimit, sendServerError } from '../src/server/apiGuard.js';
+
+/**
+ * 送信元(IP)ごとの1時間あたりの上限(2026-12-05 API 安全点検)。
+ *   鍵の要らない受け口を叩き続けて Stripe の申し込み画面を大量に作らせる・紹介者の台帳へ
+ *   問い合わせを増やす使い方を止める(同じ Stripe アカウントには別サービスもある=
+ *   Stripe 側の回数制限に当たると、ほかのサービスの決済まで止まる)。
+ *   ふつうの利用(申し込み数回・拡張の証明書の取り直し)では届かない値にしてある。webhook は Stripe からなので対象外。
+ */
+export const BILLING_HOURLY_LIMITS = Object.freeze({
+  checkout: 30,
+  offer: 120,
+  claim: 60,
+  license: 240,
+  devices_reset: 20,
+  portal: 30
+});
 
 /** webhook の署名は生の本文で確かめる(Vercel の自動 JSON 解析を止める)。 */
 export const config = { api: { bodyParser: false } };
@@ -61,6 +78,17 @@ export default async function handler(req, res, deps = {}) {
       res.status(503).json({ ok: false, error: 'billing_not_configured' });
       return;
     }
+    const store = deps.upstash || deps.service?.upstash || upstash;
+    const limit = BILLING_HOURLY_LIMITS[action];
+    if (limit) {
+      const rl = await clientRateLimit({ req, bucket: `bill:${action}`, limit, windowSec: 3600, upstash: store });
+      if (!rl.allow) {
+        logBilling(action, 429);
+        res.setHeader('Retry-After', String(rl.retryAfterSec));
+        res.status(429).json({ ok: false, error: 'too_many_requests', retryAfterSec: rl.retryAfterSec });
+        return;
+      }
+    }
     const svc = createBillingService({ upstash: deps.upstash || upstash, stripe, ...deps.service });
     const raw = await readRawBody(req);
     let r;
@@ -86,6 +114,7 @@ export default async function handler(req, res, deps = {}) {
     res.status(r.status).json(r.body);
   } catch (e) {
     logBilling(action, 500);
-    res.status(500).json({ ok: false, error: String(e?.message || 'error').slice(0, 60) });
+    // ★例外の文言(Stripe の応答番号・設定の有無)は外に出さない。記録にだけ残す。
+    sendServerError(res, `billing:${action}`, e);
   }
 }
