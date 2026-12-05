@@ -180,6 +180,9 @@ export function buildYtGiftBags(entries, lv, opts = {}) {
       itemId: '', // ニコ生版は itemId からニコニコのアイテム画像 URL を作る。YouTube の種類名を入れると無い画像を探す
       itemName,
       point,
+      // 2026-12-05: カードに出す、そのサービス本来の単位の額(￥500・100 Bits・50 コイン 等)。
+      //   pt(円にしたおよその額・アプリの中の共通のものさし)はカードに出さない。品名に額が入っていれば重ねない('')
+      amountLabel: amountLabel && !itemName.includes(amountLabel) ? amountLabel : '',
       message: String(e.text || ''),
       contributionRank: null,
       capturedAt: at,
