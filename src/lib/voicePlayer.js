@@ -89,6 +89,7 @@ import {
   voicePriorityForImportance,
   applyVoicePersonModeImportance
 } from './voiceBusyPriority.js';
+import { voiceSpeakerKeyForItem } from './voiceAssignment.js';
 import {
   KEY_VOICE_NARROW_MODE, KEY_VOICE_WEAK_PC, prepareVoiceStyleIds, rememberWeakVoicePc, forgetWeakVoicePcIfFast
 } from './voiceNarrowing.js';
@@ -990,10 +991,7 @@ export class VoicePlayer {
   }
 
   _voiceUserKeyForItem(item) {
-    const userId = String(item?.userId || '').trim();
-    const name = String(item?.nickname || '').trim();
-    const key = String(item?.userKey || item?.key || '').trim();
-    return userId || key || name || 'anon';
+    return voiceSpeakerKeyForItem(item); // 会場・コメビュ・スマホで同じ人=同じ声(voiceAssignment.js)
   }
 
   /**
@@ -1005,8 +1003,28 @@ export class VoicePlayer {
     return voicePersonModeForItem(item, this.personModes);
   }
 
+  /**
+   * 2026-12-05: 記録の種類から分かる「大事さ」(YouTube・Twitch・Kick 等。ニコ生は本文で分かるので無し)。
+   *   スパチャ・ビッツ・ギフト・配信者の発言は本文に「ギフト」と書かれないので、本文だけの判定では
+   *   大事と分からず、混雑時に読まずに捨てていた(会場の外側で大事と分かっていても中で捨てていた)。
+   * @param {any} item
+   * @returns {import('./voiceBusyPriority.js').VoiceImportance}
+   */
+  externalImportance(item) {
+    // 他サービス版の記録の入口(ytNicoShim)が「この番号のコメントは大事」を教える口。ニコ生版には無い=常に ''。
+    //   視聴ページの中の会場と別窓の会場(yt-venue.html)の両方が同じ口を通る(片方だけにしない)。
+    const of = /** @type {any} */ (globalThis).__ytVoiceImportanceOfKey;
+    if (typeof of !== 'function' || !item || item.kind !== 'comment' || !item.key) return '';
+    let reason = '';
+    try { reason = String(of(String(item.key)) || ''); } catch { return ''; }
+    if (reason === 'kind') return 'gift';
+    if (reason === 'badge') return 'moderator';
+    return '';
+  }
+
   /** 会場が failStreak 中でも大事な1件を10秒probe待ちに巻き込まないための副作用なし判定。 */
   previewImportant(item) {
+    if (this.externalImportance(item)) return true;
     const userKey = this._voiceUserKeyForItem(item);
     const liveId = String(item?.liveId || '').trim().toLowerCase();
     const firstInLive = !!userKey && (
@@ -2235,14 +2253,15 @@ export class VoicePlayer {
       //   読まなかった件でも覚える(次のコメントは「2回目」)。
       const userKey = this._voiceUserKeyForItem(item);
       // 2026-12-05 聞き分け: 「先に読む」にした人は大事なもの(ギフトと同じく前に入れ・混んでいても読む)。
-      const importance = applyVoicePersonModeImportance(classifyVoiceImportance({
+      const baseImportance = classifyVoiceImportance({
         kind: item.kind,
         text: item.kind === 'gift' ? '' : body,
         userId: item.userId,
         isModerator: item.isModerator,
         broadcasterUid: item.broadcasterUid,
         firstInLive: noteVoiceSpeakerInLive(this._firstSpeakerState, item.liveId, userKey)
-      }), personMode);
+      });
+      const importance = applyVoicePersonModeImportance(this.externalImportance(item) || baseImportance, personMode);
       if (personMode === 'first') this.diag.personFirstTotal = (Number(this.diag.personFirstTotal) || 0) + 1;
       // 2026-11-12(合唱): 待っている件と同じ言葉を別の人が書いたら、その件の合唱に加える
       //   (別の1件として読まない=読み上げの待ちを増やさない)。大事なものは合唱にせず1件で読む。
