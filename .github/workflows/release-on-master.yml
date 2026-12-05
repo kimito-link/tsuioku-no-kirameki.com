@@ -35,6 +35,11 @@ jobs:
           ref: master
           fetch-depth: 0
 
+      # 日本語のパスを引用符・8進エスケープにしない（ubuntu の git は既定 quotepath=true で、
+      # git ls-files から作る地図が壊れたままリリースのコミットに入るため）
+      - name: git で日本語のパスをそのまま読む
+        run: git config --global core.quotepath false
+
       - uses: actions/setup-node@v7
         with:
           node-version: "20"
@@ -86,6 +91,12 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          # 地図は git ls-files から作るので、メモを消した分が索引に入った【あと】に作り直す。
+          # 先に作ると、消したメモが地図に残ったまま pre-commit の tree-map 門で止まる
+          # (2026-12-05 まで毎回これで失敗し、0.1.2374 から版が付かなかった)。
+          npm run tree-map
+          npm run feature-map
           git add -A
           git commit -m "chore(release): ${{ steps.bump.outputs.version }} [release-bot]"
           node scripts/check-dist-fresh.mjs --ref HEAD
