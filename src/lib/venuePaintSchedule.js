@@ -247,6 +247,10 @@ export function createVenueCrowdMotion(opts = {}) {
       if (id && caf) caf(id);
       id = 0;
     },
+    /** 動きのループが回っているか(回っていれば次の枠で今の人数を描く) */
+    running() {
+      return id !== 0;
+    },
   };
 }
 

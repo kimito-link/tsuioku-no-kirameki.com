@@ -397,17 +397,29 @@ export function ytChannelUrlForNumericUid(uid) {
 //   ニコニコのユーザーページ URL も、人物タイル・会場の席・上のバーに出さない。
 //   登録は 1 回だけ(ニコ生の画面にはこの入口は読み込まれない=ニコ生の出力は変わらない)。
 //   分からない人(名前だけの人・SHOWROOM など)はリンク無しの span・公開されている名前だけ。
+// 2026-12-05(遅い PC): 会場は席の作り直しのたびに全席(最大500)ぶん呼ぶ=同じ答えを何度も作っていた。
+//   答えは「uid と渡された文字」と、その人の鍵・ログイン名だけで決まるので、控えに鍵とログイン名も持ち、
+//   引くときに今の値と同じかを確かめる(新しい人が増えても、ほかの人の控えは捨てない)。返す物は読むだけ。
+/** @type {Map<string, { d: import('../../src/lib/personDisplayResolver.js').PersonDisplay, key: string, login: string }>} */
+const personDisplayMemo = new Map();
 setPersonDisplayResolver((uid, ctx) => {
   if (!/^8\d{9}$/.test(uid)) return null; // 内部IDでなければ今までどおり
   const key = ytKeyForNumericUid(uid).replace(/^topfan:/, '');
+  const login = key ? loginByPersonKey.get(key) || '' : '';
+  const memoKey = `${uid}\u0001${ctx.title}\u0001${ctx.idLine}\u0001${ctx.nameLine}`;
+  const hit = personDisplayMemo.get(memoKey);
+  if (hit && hit.key === key && hit.login === login) return hit.d;
   const pp = key ? platformOfPersonKey(key) : null;
-  return foreignPersonDisplay({
+  const d = foreignPersonDisplay({
     uid,
     ...ctx,
     url: key ? ytChannelUrlForNumericUid(uid) : '',
     publicLabel: key ? ytLabelForUid(uid) : '',
     platformId: pp ? pp.id : 'youtube'
   });
+  if (personDisplayMemo.size >= 20000) personDisplayMemo.clear();
+  personDisplayMemo.set(memoKey, { d, key, login });
+  return d;
 });
 
 /** @type {Map<string, string>} 数字ID → その人の YouTube のアイコン(分かっている人だけ) */
@@ -1533,6 +1545,27 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
       knownSummariesLoaded = true;
       schedulePlatformChrome();
     });
+  // 会場(yt-venue.html の別タブ)は開いたページのサービスを知らない。帯の形は鏡のサービス名で決めるが、
+  //   終わった配信・前の番組を開くと鏡は今の配信のものなので使えず、ニコ生の形(広告pt・本家コメ)に落ちていた
+  //   (2026-12-05 PC 実配信: ABEMA の前の番組・終わった SHOWROOM)。疑似 lv からサービスを引く口。
+  try {
+    /** @type {any} */ (globalThis).__nlPlatformOfLv = (/** @type {string} */ lv) => {
+      const vid = videoIdForPseudoLv(lv);
+      if (!vid) return '';
+      return vodIdentityFromPageKey(vid)?.platform || platformOfStreamKey(vid)?.id || 'youtube';
+    };
+  } catch { /* 分からなければ鏡のサービス名のまま */ }
+  // コメビュの見出しは配信の番号(lv)を出す。ニコ生以外は疑似 lv(lv9…)で意味が無いので、配信の題に置き換える口
+  //   (comeview-entry.js の paintCvLiveMeta・2026-12-05 PC 実配信: SHOWROOM・ふわっち・ABEMA で「lv9…」が出ていた)。
+  try {
+    /** @type {any} */ (globalThis).__nlLiveTitleOf = async (/** @type {string} */ lv) => {
+      await knownVideosReady;
+      const vid = videoIdForPseudoLv(lv);
+      if (!vid) return '';
+      const sum = knownSummaries && knownSummaries[vid];
+      return String(sum?.title || sum?.broadcasterName || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+    };
+  } catch { /* 見出しが番号のままでも動く */ }
   // 書き出しは、視聴タブが開いていても画面用の組み立て(人物・アイコン)を待たない。
   // 保存した行をそのまま写す。組み立てはコメントが多いと30秒で打ち切られ、報告が出なかった。
   setStoredExportCommentReader(async (lv) => {

@@ -79,8 +79,8 @@ describe('storyUserLaneMetaLines: hashed 匿名 (v0.1.1558)', () => {
 
 describe('応援マスの匿名に番号(2026-12-05)', () => {
   it('a: 匿名 + 名前「匿名」/空 → 会場と同じ匿名NNN・名前のある匿名はそのまま', () => {
-    expect(storyUserLaneMetaLines({ userId: 'a:fp55xyz555', nickname: '匿名' }, '', '').nameLine).toBe('匿名555');
-    expect(storyUserLaneMetaLines({ userId: 'a:fp55xyz555', nickname: '' }, '', '').nameLine).toBe('匿名555');
+    expect(storyUserLaneMetaLines({ userId: 'a:fp55xyz555', nickname: '匿名' }, '', '').nameLine).toBe('匿名3430');
+    expect(storyUserLaneMetaLines({ userId: 'a:fp55xyz555', nickname: '' }, '', '').nameLine).toBe('匿名3430');
     expect(storyUserLaneMetaLines({ userId: 'a:fp55xyz555', nickname: 'たぬ' }, '', '').nameLine).toBe('たぬ');
   });
 });

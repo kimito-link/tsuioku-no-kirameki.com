@@ -380,10 +380,10 @@ export function readExtDocRecentLagMs() {
  *   次の文書は自分では onChanged を聞いておらず、この計器だけが聞いていた=計器のためだけに、記録が書かれるたびに
  *   全文を受け取っていた。とくに offscreen は IndexedDB の書き手で、記録の通り道そのもの。
  *   - offscreen(IndexedDB の書き手) / sidepanel(横の欄の外枠。中身の popup は別文書で自分で聞く)
- *   - voice-native-guide / marketing-export(開いている間だけの画面)
+ *   - voice-native-guide / marketing-export / welcome(開いている間だけの画面)
  * ■ この文書で onChanged を使い始めたら、ここから外すこと(extDocBusyCensusOnChangedSkip.test.js が dist で見張る)。
  */
-export const EXT_CENSUS_ONCHANGED_SKIP_SURFACES = Object.freeze(['offscreen', 'sidepanel', 'voice-native-guide', 'marketing-export']);
+export const EXT_CENSUS_ONCHANGED_SKIP_SURFACES = Object.freeze(['offscreen', 'sidepanel', 'voice-native-guide', 'marketing-export', 'welcome']);
 
 /**
  * この文書で storage.onChanged を数えるか。

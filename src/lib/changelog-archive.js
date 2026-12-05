@@ -24,6 +24,51 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2352',
+    date: '2026-12-03',
+    summary: '内部テストを強化しました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '境界値や空の値、不正な入力、大きな値を使った自動テストを追加しました。画面や動きは変わりません（v0.1.2352）。',
+    ]),
+  }),
+  Object.freeze({
+    version: '0.1.2351',
+    date: '2026-12-03',
+    summary: 'マーケ分析レポートの割合と記録時刻の計算を改善しました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '応援した人の割合や、未取得・極端な値があるときの計算を正しく扱うようにしました。',
+    ]),
+  }),
+  Object.freeze({
+    version: '0.1.2350',
+    date: '2026-12-03',
+    summary: 'TikTok LIVE で配信情報やコメントが取れない不具合を修正',
+    platforms: Object.freeze(['tiktok']),
+    items: Object.freeze([
+      'TikTok LIVE で配信情報の取得が 403 になり、コメント記録・横の欄・マーケHTML が動かない不具合を修正しました。',
+    ]),
+  }),
+  Object.freeze({
+    version: '0.1.2349',
+    date: '2026-12-03',
+    summary: '視聴ページを離れたときの欄の終了判定を改善しました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '時刻に不正な値が混ざっても、正常な時刻で欄を閉じる判定を続けるようにしました。',
+    ]),
+  }),
+  Object.freeze({
+    version: '0.1.2348',
+    date: '2026-12-03',
+    summary: '全サービスのギフト・メンバー・サブスク自動文の色分け除外を拡張',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      'ライブ会場の吹き出しで、ニコ生のアイテム贈呈、YouTube のメンバーシップ加入・ギフト、Twitch の Bits・サブスク・ギフトサブ、Kick の KICKs・サブスク自動文に感情の色が付かないようにしました。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2347',
     date: '2026-12-03',
     summary: '内部テストを強化しました',

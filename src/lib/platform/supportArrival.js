@@ -8,6 +8,7 @@
  * supportArrival.js — 記録にある応援を時刻順に並べ、直前60秒を両端の添字で見る。
  */
 
+import { nativeCurrencyUnitWord } from './nativeCurrencyUnits.js';
 import { niconicoArrivalSentence } from '../arrivalNoticeRows.js';
 import { platformCapability } from './platformMetrics.js';
 
@@ -121,6 +122,8 @@ function amountText(row, spec) {
     if (cur === 'KICKS') return `${text} KICKs`;
     if (cur === 'TTCOIN' || cur === 'MXCOIN') return `${text} コイン`;
     if (cur === 'USD') return `USD ${text}`;
+    const word = nativeCurrencyUnitWord(cur);
+    if (word) return `${text} ${word}`;
     return cur ? `${cur} ${text}` : text;
   }
   return '';

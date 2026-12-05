@@ -15,13 +15,10 @@ import { comeviewAnonLabel } from './comeviewUserNotes.js';
  *   ■ これは今日直した「発言1と発言70で揺れる」と★同じ型
  *     表示の正本が2本あると、人は同期し続けられない（AGENTS.md §12.8）。
  *
- *   ■ なぜ「どちらかに寄せる」ではなく合成なのか（★node で実測して決めた）
- *     両者は【逆の場面で強い】。200人中のかぶり:
- *       英数字ID(a:d8KyTJKlU_rTi7sC ＝実機の形) … 末尾3桁 39 / ハッシュ ★21
- *       数字だけのID(a:1000007)              … 末尾3桁 ★0 / ハッシュ 11
- *     ⟹ 単純にどちらかへ寄せると、一部の利用者が必ず悪化する。
- *       「数字があれば末尾3桁・無ければハッシュ」＝両方の強みを残す形が正本。
- *       これは nicoUserPage.js の現行ロジックと同じ骨格なので、そちらを正本とする。
+ *   ■ 番号の決め方（2026-12-05 作り直し・りんく選択）
+ *     旧「数字があれば末尾3桁・無ければハッシュ(1〜999)」は、実機の匿名 ID(英数字16字・数字まばら)で
+ *     番号が偏り、実配信で 40人中2組が同じ番号になった。今はキー全体の FNV-1a で 1〜9999
+ *     （状態を持たない＝どの画面でも同じ人は同じ番号）。下の「かぶり」試験が退化を見張る。
  *
  *   ★このテストが無いと、片方だけ直されて再び割れる。
  */
@@ -60,16 +57,45 @@ describe('既存契約は維持する（統合で壊さない）', () => {
 
   it('anonymousDisplayLabel は匿名形式でなくても番号を出す（席の名前に使うため）', () => {
     // nicoUserPage.test.js:55-57 の契約。空キーでも「匿名N」を返す。
-    expect(anonymousDisplayLabel('名無しさん')).toMatch(/^匿名\d{1,3}$/);
-    expect(anonymousDisplayLabel('')).toMatch(/^匿名\d{1,3}$/);
+    expect(anonymousDisplayLabel('名無しさん')).toMatch(/^匿名\d{1,4}$/);
+    expect(anonymousDisplayLabel('')).toMatch(/^匿名\d{1,4}$/);
   });
 
-  it('数字を含むキーは末尾3桁ベース（nicoUserPage.test.js:59 の既存契約）', () => {
-    expect(anonymousDisplayLabel('a:99999456')).toBe('匿名456');
-    expect(comeviewAnonLabel('a:99999456')).toBe('匿名456');
+  it('キー全体のハッシュで番号化する(nicoUserPage.test.js と同じ・2026-12-05 作り直し)', () => {
+    expect(anonymousDisplayLabel('a:99999456')).toBe('匿名3086');
+    expect(comeviewAnonLabel('a:99999456')).toBe('匿名3086');
   });
 
   it('同じ ID は常に同じ番号（描画ごとに変わらない）', () => {
     expect(comeviewAnonLabel('a:abcdef')).toBe(comeviewAnonLabel('a:abcdef'));
+  });
+});
+
+describe('★番号のかぶりが少ない（2026-12-05 作り直し・退化を見張る）', () => {
+  // 決まった並びの疑似乱数(試験ごとに同じ ID 群になる)。
+  const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-';
+  function ids(n, len, seed) {
+    let x = seed >>> 0;
+    const next = () => ((x = (Math.imul(x, 1103515245) + 12345) >>> 0) >>> 8);
+    return Array.from({ length: n }, () => 'a:' + Array.from({ length: len }, () => ALPHA[next() % 64]).join(''));
+  }
+  const dupCount = (list) => list.length - new Set(list.map(anonymousDisplayLabel)).size;
+
+  it('実機の形(a: + 英数字16字) 100人で、同じ番号になる人は 3 人以下', () => {
+    // 旧方式はこの形で平均 18 人がかぶっていた(乱数 2000 回の平均)。新方式の平均は 0.5 人。
+    expect(dupCount(ids(100, 16, 20261205))).toBeLessThanOrEqual(3);
+  });
+
+  it('数字だけの連番 ID(a:1000000〜) 100人でも、同じ番号になる人は 3 人以下', () => {
+    const seq = Array.from({ length: 100 }, (_, i) => `a:${1000000 + i}`);
+    expect(dupCount(seq)).toBeLessThanOrEqual(3);
+  });
+
+  it('番号は 1〜9999', () => {
+    for (const k of ids(500, 16, 7)) {
+      const n = Number(anonymousDisplayLabel(k).replace('匿名', ''));
+      expect(n).toBeGreaterThanOrEqual(1);
+      expect(n).toBeLessThanOrEqual(9999);
+    }
   });
 });
