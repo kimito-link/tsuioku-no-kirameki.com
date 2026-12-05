@@ -71,3 +71,46 @@ export function normalizeStoredCommentEntries(entries) {
 
   return { next: out, changed: changed || out.length !== list.length };
 }
+
+/**
+ * normalizeStoredCommentEntries を「うしろに足された行だけ」続けて畳む形にしたもの(2026-12-05)。
+ *   1回で全件を渡したときと、同じ行を何回かに分けて順に渡したときの結果(next の中身・changed)は
+ *   normalizeStoredCommentEntries(全件) と同じ。next は毎回の写し(あとで足しても前に返した配列は変わらない)。
+ *   背景: 横の欄は記録が増えるたびに4万行の重複潰しをやり直していた(遅い PC 計測・scripts/measure-panel-load.mjs)。
+ */
+export function createStoredCommentEntriesFolder() {
+  /** @type {PopupCommentEntry[]} */
+  const out = [];
+  /** @type {Map<string, number>} */
+  const indexByKey = new Map();
+  let changed = false;
+  let seen = 0;
+  return {
+    /**
+     * @param {readonly PopupCommentEntry[]} rows 前回までに渡した行の続きだけ
+     * @returns {{ next: PopupCommentEntry[], changed: boolean }}
+     */
+    add(rows) {
+      const list = Array.isArray(rows) ? rows : [];
+      for (const entry of list) {
+        const key = storedCommentDedupeKey(entry);
+        const existingIndex = indexByKey.get(key);
+        if (existingIndex == null) {
+          indexByKey.set(key, out.length);
+          out.push(entry);
+          continue;
+        }
+        const merged = /** @type {PopupCommentEntry} */ (
+          mergeStoredCommentDedupeVariants(
+            /** @type {Record<string, unknown>} */ (out[existingIndex]),
+            /** @type {Record<string, unknown>} */ (entry)
+          )
+        );
+        changed = true;
+        if (merged !== out[existingIndex]) out[existingIndex] = merged;
+      }
+      seen += list.length;
+      return { next: out.slice(), changed: changed || out.length !== seen };
+    }
+  };
+}
