@@ -59,15 +59,14 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.pending-changelog/** (8)
+- 📁 **.pending-changelog/** (7)
   - `README.md`
+  - `comeview-all-platforms-check.md`
   - `fullcheck-marketing-service-words.md`
   - `fullcheck-marketing-share-mask.md`
   - `fullcheck-popup-nico-only-settings.md`
   - `fullcheck-popup-recording-off.md`
   - `fullcheck-popup-venue-button.md`
-  - `supporter-page-busy.md`
-  - `voice-all-platforms.md`
 - 📁 **_docs/** (5)
   - `CONCEPT-aibou-3nin-2026-09-04.md`
   - `FROM-web-ios-android-ledger-shipped-2026-08-22.md`
@@ -4524,7 +4523,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (114)
+- 📁 **tests/** (115)
   - 📁 **contract/** (7)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -4533,7 +4532,7 @@
     - `popupEntryFunctionBudget.test.js`
     - `releaseWorkflow.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (104)
+  - 📁 **e2e/** (105)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -4553,6 +4552,7 @@
     - `backfill-rinku-honest-completion.spec.js`
     - `card-count-no-overflow.spec.js`
     - `card-freshness-note.spec.js`
+    - `comeview-all-platforms.spec.js`
     - `comment-post.spec.js`
     - `comment-send-ctx-invalidated-recovery.spec.js`
     - `comment-ticker-render.spec.js`

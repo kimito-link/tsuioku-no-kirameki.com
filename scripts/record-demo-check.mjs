@@ -28,18 +28,24 @@
  *
  * ■ ○ × の決め方(画面に出ているもので判定する=利用者が見るものと同じ)
  *   差し込み   : 拡張がページに入った印(data-nls-page-token / 横の欄の枠 / 会場ボタン)がある
- *   横の欄     : ページの中に拡張の画面(chrome-extension:// の枠)が出ている
+ *   横の欄     : 拡張の横の欄が出て、応援数(#count)がある。ページの中に【見えている】枠があればそれ、
+ *                無ければ Chrome のサイドパネルと同じ中身(sidepanel-iframe-boot と同じ nextSidepanelIframeSrc)を
+ *                横の小窓で開いて見る。★ニコ生の「ページの中の横の欄」は既定 OFF で、隠れた先読みの枠
+ *                (display:none・大きさ0)しか無い。ニコ動・YouTube の横の欄はサイドパネルだけ(2026-12-05 PC 実測)。
+ *                サイドパネルそのものは Playwright から開けない(chrome.sidePanel.open は利用者の操作が要る)。
  *   記録       : 横の欄の「応援 N コメント」が待ち時間のあいだに 1 件以上ある
  *   会場       : 会場ボタンで会場が開き、席に人が座っている
- *   マーケ分析 : 横の欄のボタンでレポートのタブが開き、中身が出る
+ *   マーケ分析 : 横の欄のボタンでレポートのタブが開き、HTML ファイルが保存され、そのファイルの中身が出る
  *   取れなかったものは「—」と理由を書く(× と取り違えない・数字を作らない)
  */
 import { chromium } from 'playwright';
 import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { TARGETS } from './demo-check-targets.mjs';
+import { nextSidepanelIframeSrc } from '../src/lib/sidepanelIframeSrc.js';
 
 // ───────────────────────── 引数 ─────────────────────────
 const argv = process.argv.slice(2);
@@ -124,18 +130,52 @@ async function verdictToast(page, mark, name, detail) {
 }
 
 // ───────────────────────── 調べる道具 ─────────────────────────
-/** 拡張の画面(chrome-extension:// の枠)のうち、応援数 #count を持つもの */
+/** 拡張の画面(chrome-extension:// の枠)のうち、応援数 #count を持ち、画面に【見えている】もの */
 async function panelFrame(page) {
   for (const f of page.frames()) {
     if (!f.url().startsWith('chrome-extension://')) continue;
     const has = await f.locator('#count').count().catch(() => 0);
-    if (has) return f;
+    if (!has) continue;
+    // 隠れた先読みの枠(display:none・大きさ0)は利用者に見えないので数えない
+    const el = await f.frameElement().catch(() => null);
+    const box = el ? await el.boundingBox().catch(() => null) : null;
+    if (box && box.width > 40 && box.height > 40) return f;
   }
   return null;
 }
 
-async function readCount(page) {
-  const f = await panelFrame(page);
+const NICO_PANEL_BASE = 'popup.html?inline=1&dock=sidepanel'; // extension/sidepanel.html の data-nl-src
+
+function extensionId() {
+  const sw = ctx.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://'));
+  return sw ? { sw, id: new URL(sw.url()).hostname } : null;
+}
+
+/**
+ * 横の欄を探す。ページの中に見えている枠が無ければ、サイドパネルと同じ中身を横の小窓で開く
+ * (配信ページのタブは前面のまま=記録は止めない)。
+ * @returns {Promise<{ frame: import('playwright').Frame, page: import('playwright').Page | null, how: string } | null>}
+ */
+async function openPanel(page) {
+  const inline = await panelFrame(page);
+  if (inline) return { frame: inline, page: null, how: 'ページの中の横の欄' };
+  const ext = extensionId();
+  if (!ext) return null;
+  const src = nextSidepanelIframeSrc({ tabUrl: page.url(), currentSrc: '', nicoBase: NICO_PANEL_BASE, shownLv: '' }) || NICO_PANEL_BASE;
+  const url = `chrome-extension://${ext.id}/${src}`;
+  const [p] = await Promise.all([
+    ctx.waitForEvent('page', { predicate: (pg) => pg.url().startsWith(`chrome-extension://${ext.id}/`), timeout: 15_000 }).catch(() => null),
+    ext.sw.evaluate(({ url }) => chrome.windows.create({ url, type: 'popup', width: 440, height: 860, focused: false }), { url }).catch(() => null),
+  ]);
+  if (!p) return null;
+  await p.setViewportSize({ width: 420, height: 860 }).catch(() => {}); // サイドパネルと同じくらいの幅で見る
+  await p.waitForLoadState('domcontentloaded').catch(() => {});
+  await page.bringToFront().catch(() => {});
+  const ok = await p.locator('#count').first().waitFor({ state: 'attached', timeout: 20_000 }).then(() => true).catch(() => false);
+  return ok ? { frame: p.mainFrame(), page: p, how: `サイドパネルの中身(${src.split('?')[0]})` } : null;
+}
+
+async function readCount(f) {
   if (!f) return null;
   const txt = await f.locator('#count').first().textContent().catch(() => '');
   const n = Number(String(txt || '').replace(/[^\d]/g, ''));
@@ -186,6 +226,7 @@ async function runTarget(ctx, t, index, segments) {
   const t0 = Date.now();
   let cutEnd = null;
   let repSeg = null; // マーケ分析のタブの動画(本ページの後ろにつなぐ)
+  let panel = null; // 横の欄(ページの中の枠 か サイドパネルと同じ中身の小窓)
   try {
     await page.goto(found.url, { waitUntil: 'domcontentloaded', timeout: 60_000 });
     await page.waitForTimeout(4000);
@@ -201,17 +242,19 @@ async function runTarget(ctx, t, index, segments) {
 
     // 横の欄
     await banner(page, step, `${t.label}:横の欄(応援の記録)`);
-    let frame = null;
-    for (let i = 0; i < 20 && !frame; i++) { frame = await panelFrame(page); if (!frame) await page.waitForTimeout(1000); }
-    await add(page, '横の欄', frame ? '○' : '×', frame ? '' : '拡張の画面が出ない');
+    let inlineFrame = null;
+    for (let i = 0; i < 10 && !inlineFrame; i++) { inlineFrame = await panelFrame(page); if (!inlineFrame) await page.waitForTimeout(1000); }
+    panel = inlineFrame ? { frame: inlineFrame, page: null, how: 'ページの中の横の欄' } : await openPanel(page);
+    const frame = panel?.frame || null;
+    await add(page, '横の欄', frame ? '○' : '×', frame ? panel.how : '拡張の画面が出ない');
 
     // 記録(待ち時間のあいだに増えるか)
-    const c0 = await readCount(page);
+    const c0 = await readCount(frame);
     for (let s = waitSec; s > 0; s -= 5) {
-      await banner(page, step, `${t.label}:コメントを記録中`, `あと ${s} 秒 / いま ${(await readCount(page)) ?? '—'} 件`);
+      await banner(page, step, `${t.label}:コメントを記録中`, `あと ${s} 秒 / いま ${(await readCount(frame)) ?? '—'} 件`);
       await page.waitForTimeout(5000);
     }
-    const c1 = await readCount(page);
+    const c1 = await readCount(frame);
     if (c1 == null) await add(page, '記録', '×', '件数が読めない');
     else if (c1 > 0) await add(page, '記録', '○', `${c1.toLocaleString('ja-JP')} 件${c0 != null && c1 > c0 ? `(+${c1 - c0})` : ''}`);
     else await add(page, '記録', t.quietOk ? '—' : '×', '0 件(コメントが来なかった可能性)');
@@ -235,9 +278,9 @@ async function runTarget(ctx, t, index, segments) {
       await add(page, '会場', t.venue === false ? '—' : '×', t.venue === false ? 'このページには無い' : '会場ボタンが無い');
     }
 
-    // マーケ分析(別タブ)
-    frame = await panelFrame(page);
-    const btn = frame ? frame.locator('#exportMarketingQuickBtn').first() : null;
+    // マーケ分析(別タブ → HTML ファイルとして保存される)
+    const mframe = (await panelFrame(page)) || panel?.frame || null;
+    const btn = mframe ? mframe.locator('#exportMarketingQuickBtn').first() : null;
     if (btn && await btn.count() && await btn.isVisible().catch(() => false)) {
       await banner(page, step, `${t.label}:マーケ分析レポート`);
       await page.waitForTimeout(1500);
@@ -248,11 +291,31 @@ async function runTarget(ctx, t, index, segments) {
       ]);
       if (rep) {
         const r0 = Date.now();
+        const dl = rep.waitForEvent('download', { timeout: 120_000 }).catch(() => null);
         await rep.waitForLoadState('domcontentloaded').catch(() => {});
         await banner(rep, step, `${t.label}:マーケ分析レポート`);
-        await rep.waitForTimeout(8000);
-        const len = await rep.evaluate(() => (document.body?.innerText || '').trim().length).catch(() => 0);
-        await add(rep, 'マーケ分析', len > 200 ? '○' : '×', len > 200 ? '' : '中身が出ない');
+        const download = await dl;
+        let verdict = { mark: '×', detail: 'レポートのファイルが保存されない' };
+        if (download) {
+          const file = join(outDir, `${String(index).padStart(2, '0')}-${t.id}-marketing.html`);
+          await download.saveAs(file).catch(() => {});
+          if (existsSync(file)) {
+            // 保存された HTML を開き、中身と拡張の外のエラーを見る(利用者が開くのと同じ)
+            const errs = [];
+            rep.on('pageerror', (e) => errs.push(String(e.message || e)));
+            await rep.goto(pathToFileURL(file).href, { waitUntil: 'load', timeout: 60_000 }).catch(() => {});
+            await banner(rep, step, `${t.label}:マーケ分析レポート(保存された HTML)`);
+            await rep.waitForTimeout(3000);
+            const r = await rep.evaluate(() => ({
+              len: (document.body?.innerText || '').trim().length,
+              heads: document.querySelectorAll('h1,h2,h3').length,
+            })).catch(() => ({ len: 0, heads: 0 }));
+            verdict = r.len > 200 && errs.length === 0
+              ? { mark: '○', detail: `見出し ${r.heads} 個` }
+              : { mark: '×', detail: r.len > 200 ? `エラー: ${errs[0].slice(0, 60)}` : '中身が出ない' };
+          }
+        }
+        await add(rep, 'マーケ分析', verdict.mark, verdict.detail);
         await rep.mouse.wheel(0, 900).catch(() => {});
         await rep.waitForTimeout(3000);
         await rep.close();
@@ -269,6 +332,10 @@ async function runTarget(ctx, t, index, segments) {
     await add(page, 'エラー', '×', String(e.message || e).slice(0, 100));
   } finally {
     await page.screenshot({ path: join(outDir, `${String(index).padStart(2, '0')}-${t.id}.png`) }).catch(() => {});
+    if (panel?.page) {
+      await panel.page.screenshot({ path: join(outDir, `${String(index).padStart(2, '0')}-${t.id}-panel.png`) }).catch(() => {});
+      await panel.page.close().catch(() => {});
+    }
     await page.close().catch(() => {});
     const v = page.video();
     // 本ページ(マーケ分析を開いた所で切る)→ マーケ分析のタブ の順
