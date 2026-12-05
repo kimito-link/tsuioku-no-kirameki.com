@@ -147,7 +147,7 @@ const MOMENTS = Object.freeze({
   whowatch: Object.freeze({
     title: 'アイテムの多い時刻',
     tracks: Object.freeze([
-      Object.freeze({ kinds: Object.freeze(['superchat']), mode: 'amount', label: 'アイテム', currency: 'WWITEM' }),
+      Object.freeze({ kinds: Object.freeze(['superchat']), mode: 'amount', label: 'アイテムの点', currency: 'WWPT' }),
     ]),
   }),
   showroom: Object.freeze({

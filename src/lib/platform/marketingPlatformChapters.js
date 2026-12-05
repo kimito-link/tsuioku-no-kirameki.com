@@ -128,7 +128,8 @@ const CURRENCY_LABEL = Object.freeze({
   USD: 'USD の合計（記録）',
   BITS: 'Bits の合計（記録）',
   KICKS: 'KICKs の合計（記録）',
-  WWITEM: 'アイテム（個・記録）',
+  WWPT: 'アイテムの点（記録）',
+  WWITEM: 'アイテム（個・以前の記録）',
   SRPT: 'ギフトpt（記録）',
   MXCOIN: 'コイン（記録）',
   TTCOIN: 'コイン（記録）',
@@ -137,7 +138,7 @@ const CURRENCY_LABEL = Object.freeze({
 
 /** ギフト名の横に付ける、そのサービスの単位(個数そのものの WWITEM は付けない) */
 /** @type {Readonly<Record<string, string>>} */
-const GIFT_UNIT_LABEL = Object.freeze({ MXCOIN: 'コイン', TTCOIN: 'コイン', SRPT: 'pt' });
+const GIFT_UNIT_LABEL = Object.freeze({ MXCOIN: 'コイン', TTCOIN: 'コイン', SRPT: 'pt', WWPT: '点' });
 
 const GIFT_NAME_CAP = 10;
 
