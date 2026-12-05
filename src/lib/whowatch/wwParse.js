@@ -68,7 +68,53 @@ export function isWwApiUrl(url) {
   // 配信の情報とコメント、イベントの順位、プロフィールの人数(ログイン不要)だけ
   return /^https:\/\/api\.whowatch\.tv\/lives\/\d{1,20}(?:\/play)?(?:\?last_updated_at=\d{1,16}(?:&limit=\d{1,4})?)?$/.test(u)
     || /^https:\/\/api\.whowatch\.tv\/events\/event_info\?live_id=\d{1,20}$/.test(u)
-    || /^https:\/\/api\.whowatch\.tv\/users\/\d{1,20}\/profile$/.test(u);
+    || /^https:\/\/api\.whowatch\.tv\/users\/\d{1,20}\/profile$/.test(u)
+    || /^https:\/\/api\.whowatch\.tv\/users\/\d{1,20}\/follower\/rankings\/(?:daily|monthly|total)\?count=\d{1,3}$/.test(u);
+}
+
+/** ふわっちのフォロワーランキングの期間(ページの「デイリー / マンスリー / 累計」のタブ) */
+export const WW_FOLLOWER_RANKING_TYPES = Object.freeze(['daily', 'monthly', 'total']);
+
+/**
+ * 配信者のフォロワーランキング(視聴ページの「フォロワーランキングを見る」と同じ口・ログイン不要)。
+ *   2026-12-05 PC 実測: GET /users/<配信者の番号>/follower/rankings/<daily|monthly|total>?count=N
+ *   → { label, previous, first_record_date, is_displayed_follower, followers:[{ rank, point, user:{ id, name, icon_url, user_path } }] }
+ *   配信者がフォロワーを非公開にしていると is_displayed_follower:false で followers が無い(25配信中23が非公開だった)。
+ * @param {unknown} userId 配信者の番号(user_path の「w:」ではない)
+ * @param {'daily'|'monthly'|'total'} type
+ * @param {number} [count]
+ */
+export function wwFollowerRankingUrl(userId, type, count = 10) {
+  const id = String(userId || '');
+  if (!/^\d{1,20}$/.test(id) || !WW_FOLLOWER_RANKING_TYPES.includes(type)) return '';
+  const n = Math.max(1, Math.min(100, Math.floor(Number(count) || 10)));
+  return `${WW_API_ORIGIN}/users/${id}/follower/rankings/${type}?count=${n}`;
+}
+
+/**
+ * フォロワーランキングの応答 → 順位表の行(YT_LEADERBOARD と同じ { rank, name, xp, iconUrl })。
+ *   非公開・エラー(error_code)・形が違う → null(公式の順位表は置かず、記録から数えた合計順のまま)。
+ *   公開でも人がいなければ []。pt が 0 の人・名前の無い人・壊れた1行は捨てる(順位はページの値そのまま)。
+ * @param {unknown} json
+ * @returns {null | { rank: number, name: string, xp: number, iconUrl: string }[]}
+ */
+export function parseWwFollowerRanking(json) {
+  const o = obj(json);
+  if (!o || o.error_code != null || o.is_displayed_follower !== true) return null;
+  if (!Array.isArray(o.followers)) return null;
+  /** @type {{ rank: number, name: string, xp: number, iconUrl: string }[]} */
+  const out = [];
+  for (const raw of o.followers) {
+    const r = obj(raw);
+    const u = obj(r?.user);
+    const name = str(u?.name).slice(0, 80);
+    const xp = Math.floor(num(r?.point));
+    if (!r || !name || xp <= 0) continue;
+    const rank = Math.floor(num(r.rank)) || out.length + 1;
+    out.push({ rank, name, xp, iconUrl: safeWwImageUrl(u?.icon_url) });
+    if (out.length >= 100) break;
+  }
+  return out;
 }
 
 /** 秒でも ms でも ms にする(読めなければ 0) @param {unknown} v */
