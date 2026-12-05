@@ -17,7 +17,7 @@
 
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { invoiceSubscriptionId, subscriptionMetadata } from '../lib/referralAttribution.js';
-import { reportPaidInvoice, reportRefundedCharge } from './partnershipCommission.js';
+import { isRealReferrerCode, reportPaidInvoice, reportRefundedCharge } from './partnershipCommission.js';
 import {
   DEVICE_RESET_INTERVAL_MS,
   FEATURE_MARKETING,
@@ -245,6 +245,39 @@ export async function verifiedReferralGiftCoupon({ plan, hasRef, env, stripe, no
   return ok ? id : null;
 }
 
+/** 紹介者の確認結果を少しだけ覚える。実在=10分・いない/確かめられない=1分（台帳に足された人をすぐ通す）。 */
+const REFERRER_CACHE = new WeakMap();
+const REFERRER_OK_MS = 10 * 60 * 1000;
+const REFERRER_NG_MS = 60 * 1000;
+const REFERRER_CACHE_MAX = 500;
+
+/**
+ * ギフトパスを付けてよい紹介コードか: 台帳（partnership）に実在する紹介者のコードのときだけ true。
+ * 形だけ見ていると、誰でも適当なコードで初月無料になれてしまう（2026-12-05 根治）。
+ * @param {{ ref: string, verify: (ref: string) => Promise<boolean>, cacheKey: object, nowMs: number }} p
+ * @returns {Promise<boolean>}
+ */
+export async function isGiftEligibleReferrer({ ref, verify, cacheKey, nowMs }) {
+  if (!ref) return false;
+  let cache = REFERRER_CACHE.get(cacheKey);
+  if (!cache) {
+    cache = new Map();
+    REFERRER_CACHE.set(cacheKey, cache);
+  }
+  const key = ref.toUpperCase();
+  const hit = cache.get(key);
+  if (hit && nowMs - hit.atMs < (hit.ok ? REFERRER_OK_MS : REFERRER_NG_MS)) return hit.ok;
+  let ok = false;
+  try {
+    ok = (await verify(ref)) === true;
+  } catch {
+    ok = false;
+  }
+  if (cache.size >= REFERRER_CACHE_MAX) cache.clear();
+  cache.set(key, { ok, atMs: nowMs });
+  return ok;
+}
+
 /**
  * 台帳の操作一式。deps を差し替えて試験する。
  * @param {{
@@ -255,7 +288,8 @@ export async function verifiedReferralGiftCoupon({ plan, hasRef, env, stripe, no
  *   sign?: (p: { sub: string, plan: string, nowMs: number, dev?: string }) => Promise<string>,
  *   env?: Record<string, string|undefined>,
  *   fetchImpl?: typeof fetch,
- *   ownerEmail?: (ref: string) => Promise<string | null>
+ *   ownerEmail?: (ref: string) => Promise<string | null>,
+ *   verifyReferrer?: (ref: string) => Promise<boolean>
  * }} deps
  */
 export function createBillingService(deps) {
@@ -264,6 +298,18 @@ export function createBillingService(deps) {
   const newCode = deps.newCode || newSupporterCode;
   const sign = deps.sign || ((p) => signLicense({ ...p, env }));
   const { upstash, stripe } = deps;
+  const verifyReferrer = deps.verifyReferrer
+    || ((ref) => isRealReferrerCode(ref, { env, fetchImpl: deps.fetchImpl || fetch }));
+  /**
+   * この申し込みにギフトパス（初月無料）を付けるか。月額・紹介コードあり・クーポン設定ありのときだけ
+   * 台帳に紹介者の実在を聞き、さらに Stripe のクーポンを確かめる。年額やコードなしは台帳に聞かない。
+   */
+  async function giftFor(plan, ref) {
+    if (!referralGiftCoupon({ plan, hasRef: Boolean(ref), env })) return null;
+    const real = await isGiftEligibleReferrer({ ref, verify: verifyReferrer, cacheKey: verifyReferrer, nowMs: now() });
+    if (!real) return null;
+    return verifiedReferralGiftCoupon({ plan, hasRef: true, env, stripe, nowMs: now() });
+  }
   const appBase = String(env.SUPPORTER_APP_BASE || 'https://app.tsuioku-no-kirameki.com').replace(/\/$/, '');
 
   async function loadAccount(acctId) {
@@ -326,8 +372,8 @@ export function createBillingService(deps) {
       const price = plan === 'monthly' ? env.STRIPE_PRICE_MONTHLY : env.STRIPE_PRICE_YEARLY;
       if (!price) return { status: 503, body: { ok: false, error: 'price_not_configured' } };
       const metadata = subscriptionMetadata(ref);
-      // ★表示（offer）と同じ確かめ方。Stripe で使えると確かめたクーポンだけ付ける。
-      const gift = await verifiedReferralGiftCoupon({ plan, hasRef: Boolean(metadata.ref), env, stripe, nowMs: now() });
+      // ★表示（offer）と同じ確かめ方。実在する紹介者のコードで、Stripe で使えると確かめたクーポンだけ付ける。
+      const gift = await giftFor(plan, metadata.ref);
       const s = await stripe.createCheckout({
         mode: 'subscription',
         line_items: [{ price, quantity: 1 }],
@@ -347,7 +393,7 @@ export function createBillingService(deps) {
      */
     async offer({ ref }) {
       const metadata = subscriptionMetadata(ref);
-      const gift = await verifiedReferralGiftCoupon({ plan: 'monthly', hasRef: Boolean(metadata.ref), env, stripe, nowMs: now() });
+      const gift = await giftFor('monthly', metadata.ref);
       return { status: 200, body: { ok: true, gift: gift ? 'first_month_free' : null } };
     },
 

@@ -22,6 +22,16 @@ Checkout の `subscription_data.metadata` にだけ載せる。
 
 このコードは、Checkout を作るとき以外に Subscription の metadata を書き換えない。公開より前から続いている契約には `ref` が無いので、紹介の対象にならない。
 
+## ギフトパス（初月無料）は実在する紹介者だけ
+
+紹介コード付きの月額には初月無料のクーポンが付くが、形だけ見ていると誰でも適当なコードで無料になれる。
+そこで `offer` と `checkout` の前に、台帳の `POST /api/referrals/commission-events/check`（`{ source: "tsuioku", referralCode }`・認証は下と同じ秘密）に聞き、`{ ok: true, valid: true }` のときだけ付ける。
+
+- 台帳にいない・自社コード・未設定・通信失敗・5xx → 割引なし（申し込み自体は通し、コードは metadata に残す）
+- 結果は実在 10 分・いない 1 分だけ覚える（`isGiftEligibleReferrer`）
+- 年額・コードなしは台帳に聞かない
+- この受け口は partnership 側の PR で足す。向こうが本番に出るまでは、どのコードでも初月無料は付かない
+
 ## 台帳へ送るもの
 
 環境変数（本番に置く。コードには書かない）。

@@ -30,8 +30,9 @@ const TARGET_GLOBS = [
 ];
 
 function trackedFiles() {
-  const out = execSync('git ls-files', { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-  return out.split('\n').map((s) => s.trim()).filter(Boolean);
+  // -z: 日本語などのパスを "\343\203…" のように引用・8進エスケープさせない(core.quotepath の設定に左右されない)。
+  const out = execSync('git ls-files -z', { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  return out.split('\0').filter(Boolean);
 }
 
 /** @param {string[]} all @returns {{ path: string, text: string }[]} */

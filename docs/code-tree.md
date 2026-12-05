@@ -59,7 +59,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.pending-changelog/** (9)
+- 📁 **.pending-changelog/** (10)
   - `README.md`
   - `allplat-vod-scroll.md`
   - `emotion-band-member-colors.md`
@@ -68,6 +68,7 @@
   - `twitch-live-venue-initial.md`
   - `vod-scroll-hype-rank.md`
   - `voice-listen-per-person.md`
+  - `ww-follower-ranking.md`
   - `yt-video-marketing-head.md`
 - 📁 **_docs/** (5)
   - `CONCEPT-aibou-3nin-2026-09-04.md`
@@ -1255,7 +1256,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3132)
+- 📁 **src/** (3133)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1633,7 +1634,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2779)
+  - 📁 **lib/** (2780)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3593,6 +3594,7 @@
     - `pruneStaleEventDomLvs.js` — v0.1.203 Patch 4: 古い event-dom snapshot 残骸を cleanup 対象として識別する純関数。
     - `pruneStaleEventDomLvs.test.js`
     - `qualityGates.test.js`
+    - `rankCardCssParity.test.js`
     - `rankOrderMeter.js` — 応援ランキング(上位10人)の【並びが変わった回数】を数える計器(2026-10-20)。
     - `rankOrderMeter.test.js`
     - `rankOrderMeter.wiring.test.js`

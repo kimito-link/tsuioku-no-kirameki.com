@@ -20,9 +20,12 @@ describe('known-flake registry', () => {
     expect(knownFlakeRetries(new URL('../' + e.file, import.meta.url).href, e.title)).toBe(3);
     expect(knownFlakeRetries(new URL('../' + e.file, import.meta.url).href, '名簿外')).toBe(0);
   });
-  it('registers five existing cases in exactly three approved specs', () => {
-    expect(knownFlakeRegistry.tests).toHaveLength(5);
-    expect([...new Set(knownFlakeRegistry.tests.map((e) => e.file))].sort()).toEqual(['tests/e2e/mixch-recording.spec.js', 'tests/e2e/watch-messaging.spec.js', 'tests/e2e/whowatch-recording.spec.js']);
+  it('registers three existing cases in exactly two approved specs', () => {
+    // 2026-12-05: watch-messaging の 2 件は試験側の競合(受け手が張られる前に 1 回だけ送っていた)を直して名簿から外した。
+    //   名簿は減らす方向だけ。直した試験に再試行を戻さない。
+    expect(knownFlakeRegistry.tests).toHaveLength(3);
+    expect([...new Set(knownFlakeRegistry.tests.map((e) => e.file))].sort()).toEqual(['tests/e2e/mixch-recording.spec.js', 'tests/e2e/whowatch-recording.spec.js']);
+    expect(readFileSync(new URL('../tests/e2e/watch-messaging.spec.js', import.meta.url), 'utf8')).not.toContain('knownFlakeRetries');
     for (const e of knownFlakeRegistry.tests) {
       const source = readFileSync(new URL('../' + e.file, import.meta.url), 'utf8');
       expect(source).toContain(`const title = '${e.title}';`);
