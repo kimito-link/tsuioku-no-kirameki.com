@@ -63,6 +63,7 @@ import {
   removeStoryAvatarTvFallbackClass
 } from '../src/lib/storyAvatarTvFallbackClass.js';
 import { paintStatCardsMirrorValues } from '../src/lib/statCardsMirrorDom.js';
+import { paintLiveStatCardsAtmosphere } from '../src/lib/atmosphereBalanceRender.js';
 import { buildStatCardsMirrorSignature } from '../src/lib/statCardsMirror.js';
 import { buildChikuranCardModel } from '../src/lib/chikuranCard.js';
 import { extrapolateLiveForDisplay } from '../src/lib/liveElapsedExtrapolate.js';
@@ -387,6 +388,12 @@ function paintLaneMirror(snap) {
     return;
   }
   paintStoryUserLaneDomFilled(els, _LANE_FACES, buckets, pickedLength, _laneDomIo, { totalCandidates });
+}
+
+/** 場の空気の帯: 本物の部品(paintLiveStatCardsAtmosphere)で #liveStatCards の数字の下へ。署名が同じなら DOM を触らない。 */
+function paintAtmosphereMirror(snap) {
+  if (!snap || typeof snap !== 'object') return;
+  try { paintLiveStatCardsAtmosphere(document, snap); } catch { /* 帯の失敗で閲覧を止めない */ }
 }
 
 /** strip 描画(公式値レーン/応援者ランキング)の共通 IO。popup と同じ本物 lib に渡す。 */
@@ -720,6 +727,9 @@ function paintAllMirrors(jsonBlob) {
   paintBroadcasterCard(extrapolateLiveForDisplay(pickLiveForCard(jsonBlob), jsonBlob.generatedAt, Date.now()));
   paintStatCardsMirror(jsonBlob.statCardsMirror || null);
   paintLaneMirror(jsonBlob.laneMirror || null);
+  // 2026-12-05: 場の空気の帯(気持ちごとの色)。PC の横の欄・会場と同じ部品で、レーンの鏡に載った計算済みの数
+  //   (無ければ鏡のセルの最近の発言)から描く。PC の popup は横の欄のときだけ描く(INLINE_SIDE_PANEL)ので、スマホではここで描く。
+  paintAtmosphereMirror(jsonBlob.laneMirror || null);
   paintNorthStarMirror(jsonBlob.northStarMirror || null);
   paintSupporterRanking(jsonBlob.topSupporters || null);
   paintCommentTimelineMirror(jsonBlob.commentTimelineMirror || null);
@@ -728,6 +738,7 @@ function paintAllMirrors(jsonBlob) {
   // v0.1.1737: 増えたギフトがあれば効果音(音なしのときは覚えるだけ=ONにした瞬間に過去分は鳴らない)。
   try { _soundPlayer.onRows(restoreCommentTimelineRows(jsonBlob.commentTimelineMirror || null)); } catch { /* 音は閲覧を止めない */ }
   // v0.1.1739: かんたん会場モード(閉じている間も「見た」ことは覚える=開いた瞬間に一斉に吹き出さない)。
+  try { _venue.onAtmosphere(jsonBlob.laneMirror || null); } catch { /* 帯は閲覧を止めない */ }
   try { _venue.onRows(restoreCommentTimelineRows(jsonBlob.commentTimelineMirror || null)); } catch { /* 会場は閲覧を止めない */ }
   try { _native.onRows(restoreCommentTimelineRows(jsonBlob.commentTimelineMirror || null)); } catch { /* 通知は閲覧を止めない */ }
   if (_voice) _voice.onSnapshot(jsonBlob);

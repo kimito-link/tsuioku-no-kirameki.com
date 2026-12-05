@@ -17,7 +17,7 @@
 
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { invoiceSubscriptionId, subscriptionMetadata } from '../lib/referralAttribution.js';
-import { reportPaidInvoice, reportRefundedCharge } from './partnershipCommission.js';
+import { isRealReferrerCode, reportPaidInvoice, reportRefundedCharge } from './partnershipCommission.js';
 import {
   DEVICE_RESET_INTERVAL_MS,
   FEATURE_MARKETING,
@@ -35,8 +35,13 @@ export const billingKeys = Object.freeze({
   code: (codeHash) => `billing:code:${codeHash}`,
   customer: (provider, customerId) => `billing:cust:${provider}:${customerId}`,
   sessionCode: (sessionId) => `billing:sescode:${sessionId}`,
-  event: (eventId) => `billing:evt:${eventId}`
+  event: (eventId) => `billing:evt:${eventId}`,
+  /** ギフトパス(初月無料)を一度使った印。kind = 'card'(カードの指紋)| 'email'。値は最初に使った契約 ID。TTL なし。 */
+  giftUse: (kind, hash) => `billing:giftuse:${kind}:${hash}`
 });
+
+/** 契約の metadata に付く「ギフトパスで申し込んだ」印(checkout が付ける)。 */
+export const GIFT_FIRST_MONTH_FREE = 'first_month_free';
 
 /** 使える契約の状態(Stripe の subscription.status)。past_due は再請求中なので止めない。 */
 const ENTITLED_STATUSES = new Set(['active', 'trialing', 'past_due']);
@@ -80,7 +85,28 @@ export function parseAccount(raw) {
 //   期末を過ぎても Stripe が active のまま(更新の通知待ち)なら止めない=期限の判定は Stripe の status に任せ、
 //   拡張側は証明書の期限+GRACE_MS で守る。
 export function isAccountEntitled(acct) {
-  return Boolean(acct) && ENTITLED_STATUSES.has(String(acct.status));
+  return Boolean(acct) && ENTITLED_STATUSES.has(String(acct.status)) && !acct.giftHold;
+}
+
+/**
+ * ギフトパス(初月無料)は1人1回(2026-12-05 りんく「100年後安心できる設計で CVR・LTV・CPA 最大化」)。
+ *
+ *   ★なぜ申し込みの前に止めないか: Stripe の申し込み画面は毎回新しい顧客を作り、カードもメールも
+ *     支払いの後にしか分からない。前に止める方法は「本人確認を増やす」しかなく、正当な紹介で入る人の
+ *     手間(=CVR)を落とす。
+ *   ★どう止めるか: 支払いの後、カードの指紋とメール(どちらもハッシュだけ)で「前に使ったか」を台帳で見る。
+ *     2回目なら giftHold=true にして、サポーターは【最初の有料の支払いから】有効にする。
+ *     追加の請求はしない(勝手に引き落とさない)・解約すれば1円もかからない=使い回しでは何も得られない。
+ *   ★1回目の人には何も変わらない(手間ゼロ)。記録は消さない(TTL なし=何年たっても同じ判定)。
+ */
+export function isGiftSubscription(sub) {
+  return String(sub?.metadata?.gift || '') === GIFT_FIRST_MONTH_FREE;
+}
+
+/** メールを比べられる形に(大文字小文字・前後の空白だけそろえる)。空なら ''。 */
+export function normalizeEmail(email) {
+  const e = String(email || '').trim().toLowerCase();
+  return /^[^\s@]+@[^\s@]+$/.test(e) ? e : '';
 }
 
 /** Stripe の価格 ID → 自分の呼び名。知らない価格は 'supporter'。 */
@@ -157,6 +183,7 @@ export function createStripeClient({ fetchImpl = fetch, env = process.env } = {}
       limit: 2
     }),
     getEvent: (id) => call('GET', `events/${encodeURIComponent(id)}`),
+    getPaymentMethod: (id) => call('GET', `payment_methods/${encodeURIComponent(id)}`),
     getCoupon: (id) => call('GET', `coupons/${encodeURIComponent(id)}`),
     createPortal: (params) => call('POST', 'billing_portal/sessions', params)
   };
@@ -245,6 +272,39 @@ export async function verifiedReferralGiftCoupon({ plan, hasRef, env, stripe, no
   return ok ? id : null;
 }
 
+/** 紹介者の確認結果を少しだけ覚える。実在=10分・いない/確かめられない=1分（台帳に足された人をすぐ通す）。 */
+const REFERRER_CACHE = new WeakMap();
+const REFERRER_OK_MS = 10 * 60 * 1000;
+const REFERRER_NG_MS = 60 * 1000;
+const REFERRER_CACHE_MAX = 500;
+
+/**
+ * ギフトパスを付けてよい紹介コードか: 台帳（partnership）に実在する紹介者のコードのときだけ true。
+ * 形だけ見ていると、誰でも適当なコードで初月無料になれてしまう（2026-12-05 根治）。
+ * @param {{ ref: string, verify: (ref: string) => Promise<boolean>, cacheKey: object, nowMs: number }} p
+ * @returns {Promise<boolean>}
+ */
+export async function isGiftEligibleReferrer({ ref, verify, cacheKey, nowMs }) {
+  if (!ref) return false;
+  let cache = REFERRER_CACHE.get(cacheKey);
+  if (!cache) {
+    cache = new Map();
+    REFERRER_CACHE.set(cacheKey, cache);
+  }
+  const key = ref.toUpperCase();
+  const hit = cache.get(key);
+  if (hit && nowMs - hit.atMs < (hit.ok ? REFERRER_OK_MS : REFERRER_NG_MS)) return hit.ok;
+  let ok = false;
+  try {
+    ok = (await verify(ref)) === true;
+  } catch {
+    ok = false;
+  }
+  if (cache.size >= REFERRER_CACHE_MAX) cache.clear();
+  cache.set(key, { ok, atMs: nowMs });
+  return ok;
+}
+
 /**
  * 台帳の操作一式。deps を差し替えて試験する。
  * @param {{
@@ -255,7 +315,8 @@ export async function verifiedReferralGiftCoupon({ plan, hasRef, env, stripe, no
  *   sign?: (p: { sub: string, plan: string, nowMs: number, dev?: string }) => Promise<string>,
  *   env?: Record<string, string|undefined>,
  *   fetchImpl?: typeof fetch,
- *   ownerEmail?: (ref: string) => Promise<string | null>
+ *   ownerEmail?: (ref: string) => Promise<string | null>,
+ *   verifyReferrer?: (ref: string) => Promise<boolean>
  * }} deps
  */
 export function createBillingService(deps) {
@@ -264,6 +325,18 @@ export function createBillingService(deps) {
   const newCode = deps.newCode || newSupporterCode;
   const sign = deps.sign || ((p) => signLicense({ ...p, env }));
   const { upstash, stripe } = deps;
+  const verifyReferrer = deps.verifyReferrer
+    || ((ref) => isRealReferrerCode(ref, { env, fetchImpl: deps.fetchImpl || fetch }));
+  /**
+   * この申し込みにギフトパス（初月無料）を付けるか。月額・紹介コードあり・クーポン設定ありのときだけ
+   * 台帳に紹介者の実在を聞き、さらに Stripe のクーポンを確かめる。年額やコードなしは台帳に聞かない。
+   */
+  async function giftFor(plan, ref) {
+    if (!referralGiftCoupon({ plan, hasRef: Boolean(ref), env })) return null;
+    const real = await isGiftEligibleReferrer({ ref, verify: verifyReferrer, cacheKey: verifyReferrer, nowMs: now() });
+    if (!real) return null;
+    return verifiedReferralGiftCoupon({ plan, hasRef: true, env, stripe, nowMs: now() });
+  }
   const appBase = String(env.SUPPORTER_APP_BASE || 'https://app.tsuioku-no-kirameki.com').replace(/\/$/, '');
 
   async function loadAccount(acctId) {
@@ -276,6 +349,49 @@ export function createBillingService(deps) {
     if (!isValidSupporterCode(code)) return null;
     const acctId = await upstash(['GET', billingKeys.code(sha256Hex(String(code).trim()))]);
     return acctId ? loadAccount(acctId) : null;
+  }
+
+  /** この契約の支払いに使ったカードの指紋(読めなければ '')。 */
+  async function cardFingerprint(sub) {
+    const pm = sub?.default_payment_method;
+    try {
+      const obj = typeof pm === 'string' && /^pm_[A-Za-z0-9_]{4,200}$/.test(pm) && stripe.getPaymentMethod
+        ? await stripe.getPaymentMethod(pm)
+        : pm;
+      const fp = obj && typeof obj === 'object' ? obj.card?.fingerprint : '';
+      return typeof fp === 'string' && /^[A-Za-z0-9_-]{4,200}$/.test(fp) ? fp : '';
+    } catch {
+      return '';
+    }
+  }
+
+  /**
+   * ギフトパスの「前に使ったか」を台帳で見て、この契約の印を残す。
+   *   まだ見ていない種類(カード・メール)だけ見る。2回目と分かったら true。
+   * @returns {Promise<{ repeat: boolean, kinds: string[] }>}
+   */
+  async function checkGiftUse(sub, acct, email) {
+    const done = new Set(Array.isArray(acct.giftKinds) ? acct.giftKinds : []);
+    const ids = [];
+    if (!done.has('card')) {
+      const fp = await cardFingerprint(sub);
+      if (fp) ids.push(['card', sha256Hex(`card:${fp}`)]);
+    }
+    if (!done.has('email')) {
+      const e = normalizeEmail(email);
+      if (e) ids.push(['email', sha256Hex(`email:${e}`)]);
+    }
+    let repeat = false;
+    for (const [kind, hash] of ids) {
+      const key = billingKeys.giftUse(kind, hash);
+      const set = await upstash(['SET', key, String(sub.id), 'NX']);
+      if (set === null) {
+        const first = await upstash(['GET', key]);
+        if (first && first !== String(sub.id)) repeat = true;
+      }
+      done.add(kind);
+    }
+    return { repeat, kinds: [...done] };
   }
 
   /** Stripe の契約の中身を台帳へ写す(顧客 ID で1件にまとめる)。 */
@@ -297,18 +413,37 @@ export function createBillingService(deps) {
     }
     const priceId = ourItem.price.id;
     const periodEnd = sub.current_period_end ?? ourItem.current_period_end;
+    const email = extra.email || acct.email || '';
+    // ギフトパスは1人1回。有料の支払いが一度でもあれば止めない(払った人を止めない)。
+    let giftHold = Boolean(acct.giftHold);
+    let giftKinds = acct.giftKinds;
+    const giftPaid = Boolean(acct.giftPaid) || extra.paid === true;
+    if (isGiftSubscription(sub) && sub.id) {
+      const g = await checkGiftUse(sub, acct, email);
+      giftKinds = g.kinds;
+      if (g.repeat) giftHold = true;
+    }
+    if (giftPaid) giftHold = false;
     acct = {
       ...acct,
+      ...(giftKinds ? { giftKinds } : {}),
+      giftHold,
+      giftPaid,
       subscriptionId: sub.id || acct.subscriptionId || '',
       status: String(sub.status || acct.status || ''),
       priceId,
       plan: planFromPriceId(priceId, env),
       currentPeriodEndMs: Number.isFinite(periodEnd) ? periodEnd * 1000 : acct.currentPeriodEndMs || 0,
-      email: extra.email || acct.email || '',
+      email,
       updatedAtMs: t
     };
     await saveAccount(acct);
     return acct;
+  }
+
+  /** 2回目のギフトパスのとき、画面に「いつから使えるか」を出すための材料。 */
+  function giftHoldBody(acct) {
+    return acct.giftHold ? { giftHold: true, startsAtMs: Number(acct.currentPeriodEndMs) || 0 } : {};
   }
 
   async function licenseFor(acct, dev) {
@@ -326,8 +461,8 @@ export function createBillingService(deps) {
       const price = plan === 'monthly' ? env.STRIPE_PRICE_MONTHLY : env.STRIPE_PRICE_YEARLY;
       if (!price) return { status: 503, body: { ok: false, error: 'price_not_configured' } };
       const metadata = subscriptionMetadata(ref);
-      // ★表示（offer）と同じ確かめ方。Stripe で使えると確かめたクーポンだけ付ける。
-      const gift = await verifiedReferralGiftCoupon({ plan, hasRef: Boolean(metadata.ref), env, stripe, nowMs: now() });
+      // ★表示（offer）と同じ確かめ方。実在する紹介者のコードで、Stripe で使えると確かめたクーポンだけ付ける。
+      const gift = await giftFor(plan, metadata.ref);
       const s = await stripe.createCheckout({
         mode: 'subscription',
         line_items: [{ price, quantity: 1 }],
@@ -347,7 +482,7 @@ export function createBillingService(deps) {
      */
     async offer({ ref }) {
       const metadata = subscriptionMetadata(ref);
-      const gift = await verifiedReferralGiftCoupon({ plan: 'monthly', hasRef: Boolean(metadata.ref), env, stripe, nowMs: now() });
+      const gift = await giftFor('monthly', metadata.ref);
       return { status: 200, body: { ok: true, gift: gift ? 'first_month_free' : null } };
     },
 
@@ -375,7 +510,7 @@ export function createBillingService(deps) {
         await upstash(['SET', billingKeys.sessionCode(sessionId), code, 'EX', String(SESSION_CODE_TTL_SECONDS)]);
       }
       // ★証明書はここでは出さない(PC の印が無い証明書はどの PC でも使えてしまう)。拡張がコードで取りに来る。
-      return { status: 200, body: { ok: true, code, plan: acct.plan } };
+      return { status: 200, body: { ok: true, code, plan: acct.plan, ...giftHoldBody(acct) } };
     },
 
     /**
@@ -389,7 +524,7 @@ export function createBillingService(deps) {
       const tag = await deviceTagFor(device);
       if (!tag) return { status: 500, body: { ok: false, error: 'device_tag' } };
       if (!isAccountEntitled(acct)) {
-        return { status: 200, body: { ok: true, active: false, license: null, plan: acct.plan, status: acct.status } };
+        return { status: 200, body: { ok: true, active: false, license: null, plan: acct.plan, status: acct.status, ...giftHoldBody(acct) } };
       }
       if (acct.deviceTag && acct.deviceTag !== tag) {
         return { status: 409, body: { ok: false, error: 'device_limit' } };
@@ -474,7 +609,9 @@ export function createBillingService(deps) {
           await reportRefundedCharge(obj, commissionDeps);
         } else if (String(ev.type).startsWith('invoice.')) {
           const subId = invoiceSubscriptionId(obj);
-          if (subId) await upsertFromSubscription(await stripe.getSubscription(subId));
+          // 有料の支払い(0円でない)が来たら、2回目のギフトパスの保留を解く。
+          const paid = (ev.type === 'invoice.paid' || ev.type === 'invoice.payment_succeeded') && Number(obj.amount_paid) > 0;
+          if (subId) await upsertFromSubscription(await stripe.getSubscription(subId), paid ? { paid: true } : {});
           // 支払いの事実は invoice.paid。payment_succeeded も同じ請求で届くことがあり、台帳側が eventId で二重を捨てる。
           if (ev.type === 'invoice.paid' || ev.type === 'invoice.payment_succeeded') {
             await reportPaidInvoice(obj, commissionDeps);

@@ -30,15 +30,80 @@ export function compareVersions(a, b) {
   return 0;
 }
 
-/** 判定不能も停止する。ブラウザに接続せず、プロセス名だけを調べる。 */
-export function browserIsRunning() {
-  const names = ['chrome', 'chromium', 'msedge', 'brave', 'vivaldi', 'opera', 'headless_shell'];
-  if (process.platform === 'win32') {
-    const command = "$ErrorActionPreference='Stop'; $names=@('chrome.exe','chromium.exe','msedge.exe','brave.exe','vivaldi.exe','opera.exe','headless_shell.exe'); if (@(Get-CimInstance Win32_Process -ErrorAction Stop | Where-Object { $_.Name -in $names }).Count) { 'busy' } else { 'idle' }";
-    const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', command], { encoding: 'utf8', windowsHide: true });
-    if (r.status !== 0 || !/^(busy|idle)$/.test(r.stdout?.trim())) throw new Error('ブラウザの終了を確認できません。配布しません。');
-    return r.stdout.trim() === 'busy';
+/** 既定の場所にプロファイルを持つブラウザ(%LOCALAPPDATA% からの相対)。ここに無い名前は場所が分からないので止める側に倒す。 */
+const DEFAULT_USER_DATA = {
+  'chrome.exe': 'Google/Chrome/User Data',
+  'msedge.exe': 'Microsoft/Edge/User Data',
+  'brave.exe': 'BraveSoftware/Brave-Browser/User Data',
+  'chromium.exe': 'Chromium/User Data',
+  'vivaldi.exe': 'Vivaldi/User Data',
+};
+const BROWSER_EXE = ['chrome.exe', 'chromium.exe', 'msedge.exe', 'brave.exe', 'vivaldi.exe', 'opera.exe', 'headless_shell.exe'];
+
+/** そのプロセスが使っているプロファイルの親フォルダ。分からなければ null。 */
+export function userDataDirOf(proc, localAppData) {
+  const name = String(proc?.Name || '').toLowerCase();
+  const cmd = proc?.CommandLine;
+  if (typeof cmd !== 'string' || !cmd) return null; // 読めない=判定不能
+  const m = cmd.match(/--user-data-dir=(?:"([^"]+)"|(\S+))/);
+  if (m) return resolve(m[1] || m[2]);
+  const rel = DEFAULT_USER_DATA[name];
+  return rel && localAppData ? resolve(localAppData, rel) : null;
+}
+
+/**
+ * プロファイルの親フォルダの中に、配布先を読み込んでいるプロファイルがあるか。
+ * 読めないときは例外(=判定不能で止める)。フォルダが無いときも止める側に倒す。
+ */
+export function profilesLoadExtension(root, destination, { exists = existsSync, list = readdirSync, read = readFileSync } = {}) {
+  if (!exists(root)) return true;
+  const abs = resolve(destination);
+  const needles = [JSON.stringify(abs).slice(1, -1), abs.replace(/\\/g, '/')].map((s) => s.toLowerCase());
+  for (const entry of list(root, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    for (const file of ['Secure Preferences', 'Preferences']) {
+      const path = join(root, entry.name, file);
+      if (!exists(path)) continue;
+      const text = String(read(path, 'utf8')).toLowerCase();
+      if (needles.some((n) => text.includes(n))) return true;
+    }
   }
+  return false;
+}
+
+/**
+ * 配布先の拡張を読み込んでいる(かもしれない)ブラウザだけを返す。
+ * AI の試験用(--user-data-dir が別の場所)や拡張の入っていないブラウザは数えない(Issue #867)。
+ */
+export function blockingBrowsers(procs, { destination, localAppData, loadsExtension = profilesLoadExtension }) {
+  const cache = new Map();
+  return procs.filter((proc) => {
+    if (!BROWSER_EXE.includes(String(proc?.Name || '').toLowerCase())) return false;
+    const root = userDataDirOf(proc, localAppData);
+    if (!root) return true;
+    const key = root.toLowerCase();
+    if (!cache.has(key)) cache.set(key, loadsExtension(root, destination));
+    return cache.get(key);
+  });
+}
+
+function defaultDestination() {
+  return process.env.NL_EXT_DEST || 'C:/nicolive-ext';
+}
+
+/** 判定不能も停止する。ブラウザに接続せず、プロセスとプロファイルの設定ファイルだけを調べる。 */
+export function browserIsRunning(destination = defaultDestination()) {
+  if (process.platform === 'win32') {
+    const command = "$ErrorActionPreference='Stop'; $names=@('" + BROWSER_EXE.join("','") + "'); @(Get-CimInstance Win32_Process -ErrorAction Stop | Where-Object { $_.Name -in $names } | Select-Object Name,CommandLine) | ConvertTo-Json -Compress";
+    const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', command], { encoding: 'utf8', windowsHide: true, maxBuffer: 64 * 1024 * 1024 });
+    if (r.status !== 0) throw new Error('ブラウザの終了を確認できません。配布しません。');
+    const out = r.stdout?.trim() || '';
+    let procs;
+    try { procs = out ? JSON.parse(out) : []; } catch { throw new Error('ブラウザの終了を確認できません。配布しません。'); }
+    if (!Array.isArray(procs)) procs = [procs];
+    return blockingBrowsers(procs, { destination, localAppData: process.env.LOCALAPPDATA }).length > 0;
+  }
+  const names = ['chrome', 'chromium', 'msedge', 'brave', 'vivaldi', 'opera', 'headless_shell'];
   const r = spawnSync('ps', ['-A', '-o', 'comm='], { encoding: 'utf8' });
   if (r.status !== 0) throw new Error('ブラウザの終了を確認できません。配布しません。');
   return r.stdout.split('\n').some((line) => names.some((name) => line.trim().toLowerCase().includes(name)));
@@ -119,7 +184,7 @@ export function copyExtension({ source, destination, isBrowserRunning = browserI
   if (inside(source, destination) || inside(destination, source) || inside(backup, source) || inside(source, backup) || dirname(destination) === destination) throw new Error('コピー元とコピー先・退避先が重なっています。');
   if (/onedrive|resilio|dropbox|google drive/i.test(destination)) throw new Error('同期フォルダへの配布は禁止です。');
   for (const path of [source, destination, backup]) assertPlainPath(path);
-  assertBrowserClosed(isBrowserRunning);
+  assertBrowserClosed(() => isBrowserRunning(destination));
   ensureParentDir(destination);
   const lock = `${destination}.deploy-lock`;
   assertPlainPath(lock);
@@ -145,7 +210,7 @@ export function copyExtension({ source, destination, isBrowserRunning = browserI
     staging = mkdtempSync(`${destination}.staging-`);
     copy(source, staging);
     if (snapshot(source) !== expected || verify(staging) !== expected) throw new Error('配布内容の照合に失敗しました。旧版を保持します。');
-    assertBrowserClosed(isBrowserRunning); // コピー中にChromeが起動したら旧版のまま保留。
+    assertBrowserClosed(() => isBrowserRunning(destination)); // コピー中にChromeが起動したら旧版のまま保留。
     if (dst) { rename(destination, backup); moved = true; }
     rename(staging, destination);
     installed = true;
@@ -189,7 +254,7 @@ async function main() {
   assertBrowserClosed();
   if (process.argv.includes('--check-idle')) return;
   checkSourceFresh();
-  const destination = process.env.NL_EXT_DEST || 'C:/nicolive-ext';
+  const destination = defaultDestination();
   const result = copyExtension({ source: join(repoRoot, 'extension'), destination });
   console.log(JSON.stringify({ ...result, destination: resolve(destination), runtime: '未確認(次回Chrome起動時に読み込み)' }));
 }

@@ -18,6 +18,7 @@ function mockFetch(store, nico) {
         else store.set(key, rest[0]);
       } else if (op === 'GET') result = store.get(key) ?? null;
       else if (op === 'DEL') result = store.delete(key) ? 1 : 0;
+      else if (op === 'INCR') { result = Number(store.get(key) || 0) + 1; store.set(key, String(result)); }
       return { ok: true, json: async () => ({ result }) };
     }
     nico.calls.push(u);
@@ -90,5 +91,23 @@ describe('/api/live-ranking?lv= (PC の拡張が無い人が放送の URL を貼
     expect(r.code).toBe(503);
     expect(r.headers['Retry-After']).toBe('2');
     expect(nico.calls.length).toBe(0);
+  });
+
+  it('★2026-12-05: 置き場に無い配信を取りに行くのは送信元ごとに1時間の上限まで(lv を変えて叩き続けてもニコ生へ行かない)・置き場の分は数えない', async () => {
+    const { ONE_UNCACHED_HOURLY_LIMIT } = await import('../../api/live-ranking.js');
+    const ip = { 'x-forwarded-for': '9.9.9.9' };
+    const getAs = async (lv, headers) => { const res = mkRes(); await handler({ method: 'GET', headers, query: { lv } }, res); return res; };
+    for (let i = 0; i < ONE_UNCACHED_HOURLY_LIMIT; i++) {
+      expect((await getAs(`lv${100000000 + i}`, ip)).code).toBe(200);
+    }
+    // 置き場にある配信は上限後も返る
+    expect((await getAs('lv100000000', ip)).code).toBe(200);
+    const before = nico.calls.length;
+    const r = await getAs('lv999999999', ip);
+    expect(r.code).toBe(429);
+    expect(Number(r.headers['Retry-After'])).toBeGreaterThan(0);
+    expect(nico.calls.length).toBe(before);
+    // 別の送信元は通る
+    expect((await getAs('lv999999999', { 'x-forwarded-for': '8.8.8.8' })).code).toBe(200);
   });
 });

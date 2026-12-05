@@ -8,7 +8,7 @@
 //   - 記録は YouTube 版と同じ口(YT_STREAM_META / YT_CHAT_ITEMS)へ送る。配信キーは 'ww.<配信の番号>.<配信者の user id>'。
 //   - 配信が終わったと分かったら(live_status 等)、終わった時刻を送って読むのをやめる。
 
-import { parseWwLiveIdFromUrl, wwLiveApiUrl, wwUserProfileUrl, parseWwLive, parseWwComment, buildWwStreamKey } from '../../src/lib/whowatch/wwParse.js';
+import { parseWwLiveIdFromUrl, wwLiveApiUrl, wwUserProfileUrl, parseWwLive, parseWwComment, buildWwStreamKey, wwFollowerRankingUrl, parseWwFollowerRanking } from '../../src/lib/whowatch/wwParse.js';
 import { wwEventInfoUrl, parseWwEventInfo, parseWwLiveStats, mergePlatformStats } from '../../src/lib/platform/platformStats.js';
 import { followerSampleFromDom, followerSampleFromWhowatch, followerSampleFromWhowatchProfile } from '../../src/lib/platform/followerCountSample.js';
 import { createSlowFollowerFetch } from '../../src/lib/platform/slowFollowerFetch.js';
@@ -51,6 +51,10 @@ const diag = {
   pollFail: 0,
   /** いちばん良いイベント順位(0 = 出ていない・読めていない) */
   eventRank: 0,
+  /** フォロワーランキング: '' = まだ / 'rows' = 出した / 'private' = 配信者が非公開 / 'empty' = 公開で0人 / 'fail' = 読めない */
+  board: '',
+  boardRows: 0,
+  boardDayRows: 0,
   lastError: '',
   status: '',
   isLive: /** @type {boolean | null} */ (null),
@@ -248,6 +252,36 @@ function startReader(liveId) {
   let eventStats;
   let eventAt = 0;
   let statsRead = false;
+  // ふわっち公式の「フォロワーランキング」(視聴ページの「フォロワーランキングを見る」・ページの最初のタブは今月)。
+  //   今月 → ギフト貢献度の欄(YT_LEADERBOARD)、今日 → 2つめの欄(slot:'sub')。1分おき・非公開なら何も置かない。
+  let boardAt = 0;
+  const loadBoards = async (/** @type {string} */ userId) => {
+    boardAt = Date.now();
+    if (!key || !userId) return;
+    try {
+      const month = parseWwFollowerRanking(await getJson(wwFollowerRankingUrl(userId, 'monthly')));
+      if (stopped) return;
+      if (month === null) {
+        diag.board = 'private';
+        return;
+      }
+      diag.board = month.length ? 'rows' : 'empty';
+      diag.boardRows = month.length;
+      if (month.length) safeSendMessage({ type: 'YT_LEADERBOARD', payload: { videoId: key, rows: month, period: 'MONTH' } });
+      const day = parseWwFollowerRanking(await getJson(wwFollowerRankingUrl(userId, 'daily')));
+      if (stopped) return;
+      diag.boardDayRows = day?.length || 0;
+      if (day?.length) {
+        safeSendMessage({
+          type: 'YT_LEADERBOARD',
+          payload: { videoId: key, slot: 'sub', title: '今日のフォロワーランキング', unit: 'pt', period: 'DAY', rows: day },
+        });
+      }
+    } catch {
+      diag.board = 'fail';
+    }
+    saveDiagSoon();
+  };
   const loadEvents = async () => {
     eventAt = Date.now();
     try {
@@ -332,6 +366,8 @@ function startReader(liveId) {
       lastWwUserId = info.user.id;
       armWwFollowerEnd(info.user.id, key, liveId);
       requestWwFollowers(info.user.id, key);
+      // コメントの読み取りは待たせない(順位表は別に読む)
+      if (Date.now() - boardAt >= 60_000) void loadBoards(info.user.id);
     }
     if (Date.now() - metaAt >= META_EVERY_MS) sendMeta(info, wwFollow);
 
