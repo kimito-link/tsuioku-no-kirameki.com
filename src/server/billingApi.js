@@ -417,7 +417,7 @@ export function createBillingService(deps) {
     // ギフトパスは1人1回。有料の支払いが一度でもあれば止めない(払った人を止めない)。
     let giftHold = Boolean(acct.giftHold);
     let giftKinds = acct.giftKinds;
-    let giftPaid = Boolean(acct.giftPaid) || extra.paid === true;
+    const giftPaid = Boolean(acct.giftPaid) || extra.paid === true;
     if (isGiftSubscription(sub) && sub.id) {
       const g = await checkGiftUse(sub, acct, email);
       giftKinds = g.kinds;
