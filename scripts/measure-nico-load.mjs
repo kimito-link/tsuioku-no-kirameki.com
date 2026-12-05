@@ -6,6 +6,7 @@
 //   会場も一緒に開く: MEASURE_VENUE=1 ...
 //   関数ごとの重さを見る(1倍で比べる): CPU_THROTTLE=1 MEASURE_PROFILE=watch|venue ...
 //   描画の内訳(スタイル・レイアウト・強制レイアウトの呼び出し元): MEASURE_TRACE=watch|venue ...
+//   匿名(184)の人も混ぜる: MEASURE_ANON_EVERY=3 (3人に1人を a: の匿名にする。既定 0 = 全員 数字の ID)
 //   顔画像を実環境に近づける: MEASURE_FAKE_AVATAR=1 (クラウドからは顔画像の CDN に届かず全員が代わりの絵になるため、
 //     *.nimg.jp と www.nicovideo.jp/user のアイコン要求に小さな本物の JPEG(64x64)を返す。返した数は report.fakeAvatarServed)
 //
@@ -242,23 +243,24 @@ try {
   await watch.waitForTimeout(3000);
 
   /** ページ側(MAIN world)から、page-intercept と同じ形で行を送る */
-  const sendRows = (from, to, live) => watch.evaluate(({ from, to, ppl, live }) => {
+  const sendRows = (from, to, live) => watch.evaluate(({ from, to, ppl, live, anon }) => {
     const tok = document.documentElement.getAttribute('data-nls-page-token') || '';
     const rows = [];
     for (let no = from; no < to; no += 1) {
       const u = live ? (no % 10 < 7 ? no % ppl : ppl + no) : no % ppl;
+      const isAnon = anon > 0 && u % anon === 0;
       rows.push({
         commentNo: String(no),
         text: live ? `ライブ ${no} おめでとう` : `コメント ${no} ${'わこつ'.repeat(1 + (no % 4))}`,
-        userId: String(10000000 + u),
-        nickname: `応援${u}`,
+        userId: isAnon ? `a:anon${u}` : String(10000000 + u),
+        nickname: isAnon ? '' : `応援${u}`,
         vpos: no * 50,
       });
     }
     for (let i = 0; i < rows.length; i += 200) {
       window.postMessage({ type: 'NLS_INTERCEPT_CHAT_ROWS', rows: rows.slice(i, i + 200), _token: tok }, '*');
     }
-  }, { from, to, ppl: people, live });
+  }, { from, to, ppl: people, live, anon: Number(process.env.MEASURE_ANON_EVERY || 0) });
 
   // 1) 種まき(遅くしない・本物の経路で)
   const t0 = Date.now();
