@@ -70,6 +70,22 @@ describe('release-from-pending.mjs', () => {
     expect(again.stdout).not.toMatch(/RELEASED=/);
   });
 
+  it('git のリポでは、片づけたメモを索引からも外す（tree-map が索引を見るので、地図とコミットがずれない）', () => {
+    const git = (...a) => spawnSync('git', a, { cwd: dir, encoding: 'utf8' });
+    git('init', '-q');
+    git('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'add', '-A');
+    writeFileSync(join(dir, '.pending-changelog/yt.md'), NOTE);
+    git('add', '-A');
+    git('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', 'init');
+    expect(git('ls-files', '.pending-changelog').stdout.trim().split('\n').sort()).toEqual(['.pending-changelog/README.md', '.pending-changelog/yt.md']);
+
+    const r = run();
+    expect(r.status).toBe(0);
+    expect(r.stdout).toMatch(/RELEASED=/);
+    expect(git('ls-files', '.pending-changelog').stdout.trim()).toBe('.pending-changelog/README.md');
+    expect(git('diff', '--cached', '--name-status').stdout.trim()).toBe('D\t.pending-changelog/yt.md');
+  });
+
   it('メモが不合格なら何も書かずに exit 1（メモも残す）', () => {
     writeFileSync(join(dir, '.pending-changelog/bad.md'), NOTE.replace('youtube', 'nico'));
     const before = read('package.json');
