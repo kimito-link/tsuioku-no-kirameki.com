@@ -7,7 +7,10 @@
     { "source": "/live/kouhaku/u/:userId/", "destination": "/live/event/kouhaku-2026/u/:userId/", "permanent": true },
     { "source": "/live/kouhaku/u/:userId", "destination": "/live/event/kouhaku-2026/u/:userId/", "permanent": true },
     { "source": "/live/kouhaku/", "destination": "/live/event/kouhaku-2026/", "permanent": true },
-    { "source": "/live/kouhaku", "destination": "/live/event/kouhaku-2026/", "permanent": true }
+    { "source": "/live/kouhaku", "destination": "/live/event/kouhaku-2026/", "permanent": true },
+    { "source": "/supporter", "missing": [{ "type": "host", "value": "app.tsuioku-no-kirameki.com" }], "destination": "https://app.tsuioku-no-kirameki.com/supporter", "permanent": false },
+    { "source": "/phone", "missing": [{ "type": "host", "value": "app.tsuioku-no-kirameki.com" }], "destination": "https://app.tsuioku-no-kirameki.com/phone", "permanent": false },
+    { "source": "/live-view", "missing": [{ "type": "host", "value": "app.tsuioku-no-kirameki.com" }], "destination": "https://app.tsuioku-no-kirameki.com/live-view", "permanent": false }
   ],
   "ignoreCommand": "node scripts/vercel-ignore-build.mjs --preview=on-request --base=master --only-project=prj_8C5sFELWuUsuYj8HEAAKSGCSKBXD,tsuioku-no-kirameki.com --filter=scripts/vercel-site-filter.mjs tsuioku-no-kirameki/ app/ api/ src/ extension/images/ package.json",
   "headers": [
@@ -26,6 +29,7 @@
     }
   ],
   "rewrites": [
+    { "source": "/favicon.ico", "destination": "/tsuioku-no-kirameki/images/favicon.ico" },
     {
       "source": "/",
       "has": [{ "type": "host", "value": "app.tsuioku-no-kirameki.com" }],

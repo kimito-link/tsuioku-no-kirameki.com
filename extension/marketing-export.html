@@ -254,6 +254,59 @@
         color: var(--nl-text-sub);
         white-space: pre-wrap;
       }
+      #mktLockList {
+        margin: 0;
+        padding: 10px 14px 10px 30px;
+        width: 100%;
+        box-sizing: border-box;
+        text-align: left;
+        font-size: 13px;
+        line-height: 1.7;
+        border-radius: 10px;
+        border: 1px solid var(--nl-border);
+        background: var(--nl-card-bg);
+      }
+      #mktLockPrice {
+        margin: 0;
+        font-size: 12px;
+        line-height: 1.6;
+        color: var(--nl-text-sub);
+        white-space: pre-wrap;
+      }
+      #mktDoneSupporter {
+        width: 100%;
+        box-sizing: border-box;
+        margin-top: 6px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        border: 1px solid var(--nl-border);
+        background: var(--nl-card-bg);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+      }
+      #mktDoneSupporter[hidden] {
+        display: none;
+      }
+      #mktDoneSupporter.is-urgent {
+        border-color: var(--nl-accent);
+      }
+      #mktDoneSupporterTitle {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 800;
+      }
+      #mktDoneSupporter.is-urgent #mktDoneSupporterTitle {
+        color: var(--nl-accent);
+      }
+      #mktDoneSupporterText {
+        margin: 0;
+        font-size: 12px;
+        line-height: 1.6;
+        color: var(--nl-text-sub);
+        white-space: pre-wrap;
+      }
       .mkt-lock-code {
         display: flex;
         gap: 6px;
@@ -384,6 +437,12 @@
       <div class="mkt-done-icon">✅</div>
       <p id="mktDoneTitle">ダウンロードを開始しました</p>
       <p id="mktDoneText"></p>
+      <!-- お試し中・期限切れの猶予中だけ出す(サポーター・開発用には出さない)。文言は src/lib/supporterUpsell.js。 -->
+      <div id="mktDoneSupporter" hidden>
+        <p id="mktDoneSupporterTitle"></p>
+        <p id="mktDoneSupporterText"></p>
+        <button id="mktDoneSupporterBtn" class="mkt-retry-btn" type="button">サポーターについて見る</button>
+      </div>
     </section>
 
     <!-- エラー画面。 -->
@@ -398,8 +457,11 @@
     <section id="mktLockStage">
       <div class="mkt-done-icon">💎</div>
       <p id="mktLockTitle">マーケ HTML はサポーター向けの機能です</p>
-      <p id="mktLockText">メディアキット・スパチャ/ギフト集計・視聴維持率など、案件やスポンサーに見せられる資料を作れます。
+      <p id="mktLockText">メディアキット・ギフトの記録・視聴維持率など、案件やスポンサーに見せられる資料を作れます。
 コメントの記録・振り返り・読み上げは、これまでどおり無料です。</p>
+      <!-- 中身はサービスごとの言葉で src/lib/supporterUpsell.js が埋める(読めなければ上の文だけ)。 -->
+      <ul id="mktLockList" hidden></ul>
+      <p id="mktLockPrice"></p>
       <button id="mktLockJoinBtn" class="mkt-retry-btn" type="button">サポーターになる</button>
       <div class="mkt-lock-code">
         <input id="mktLockCodeInput" type="text" autocomplete="off" spellcheck="false" placeholder="サポーターのコードを貼り付け" />

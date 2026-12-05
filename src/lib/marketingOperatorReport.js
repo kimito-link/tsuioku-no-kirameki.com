@@ -32,6 +32,7 @@ import { isKickSlug } from './kick/kickChatParse.js';
 export const OPERATOR_SECTION_ORDER = Object.freeze([
   'thanks',
   'who',
+  'missed',
   'top',
   'threads',
   'gifts',
@@ -313,6 +314,84 @@ function formatDay(ms) {
   const d = new Date(ms);
   if (!Number.isFinite(d.getTime())) return '';
   return `${d.getMonth() + 1}月${d.getDate()}日`;
+}
+
+/** 「いつも来てくれる人」とみなす、過去の配信に書いてくれた回数の下限。 */
+export const MISSED_REGULAR_MIN_BROADCASTS = 2;
+
+/**
+ * 過去の配信(同じ配信者の分だけ)で何度も書いてくれたのに、今回の記録に名前が無い人。
+ * 次の配信で名前を呼ぶ手がかり。今回の記録は応援(ギフト等)の行も「来ていた」に数える。
+ * 数字は記録から数えた回数と最後に見た日だけ(推定はしない)。
+ * @param {{
+ *   pastBroadcasts?: readonly { liveId?: string, comments?: readonly any[] }[],
+ *   currentLiveId?: string,
+ *   currentComments?: readonly any[],
+ *   broadcasterUserId?: string,
+ *   minBroadcasts?: number,
+ *   limit?: number,
+ * }} input
+ * @returns {{ rows: Array<{ uid: string, name: string, login: string, avatarUrl: string, comparable: true, pastBroadcasts: number, pastComments: number, lastSeenMs: number, lastSeenText: string }>, total: number }}
+ */
+export function findMissedRegulars(input) {
+  const minBroadcasts = Math.max(2, Math.floor(Number(input?.minBroadcasts) || MISSED_REGULAR_MIN_BROADCASTS));
+  const limit = Math.max(1, Math.floor(Number(input?.limit) || 8));
+  const current = String(input?.currentLiveId || '').trim().toLowerCase();
+  const bUid = String(input?.broadcasterUserId || '').trim();
+  /** @type {Set<string>} */
+  const seen = new Set();
+  for (const c of Array.isArray(input?.currentComments) ? input.currentComments : []) {
+    const u = uidOf(c);
+    if (u) seen.add(u);
+    const raw = String(c?.userId || '').trim();
+    if (raw) seen.add(raw);
+  }
+  /** @type {Map<string, { uid: string, name: string, login: string, avatarUrl: string, lids: Set<string>, pastComments: number, lastSeenMs: number }>} */
+  const byUid = new Map();
+  for (const b of Array.isArray(input?.pastBroadcasts) ? input.pastBroadcasts : []) {
+    const lid = String(b?.liveId || '').trim().toLowerCase();
+    if (!lid || lid === current) continue;
+    for (const c of Array.isArray(b?.comments) ? b.comments : []) {
+      if (c?.isCreator === true) continue;
+      const uid = uidOf(c);
+      if (!uid || (bUid && uid === bUid)) continue;
+      let row = byUid.get(uid);
+      if (!row) {
+        row = { uid, name: '', login: '', avatarUrl: '', lids: new Set(), pastComments: 0, lastSeenMs: 0 };
+        byUid.set(uid, row);
+      }
+      row.lids.add(lid);
+      row.pastComments += 1;
+      const at = capturedAtOf(c);
+      if (at > row.lastSeenMs) {
+        row.lastSeenMs = at;
+        if (nameOf(c)) row.name = nameOf(c);
+      }
+      if (!row.name && nameOf(c)) row.name = nameOf(c);
+      if (!row.login && c?.login) row.login = String(c.login).trim();
+      if (!row.avatarUrl) {
+        const av = String(c?.avatarUrl || c?.userIconUrl || '').trim();
+        if (av && /^https?:/i.test(av) && !isSiteDefaultSilhouetteUrl(av)) row.avatarUrl = av;
+      }
+    }
+  }
+  const all = [...byUid.values()]
+    .filter((r) => r.lids.size >= minBroadcasts && !seen.has(r.uid))
+    .sort((a, b) => b.lids.size - a.lids.size || b.pastComments - a.pastComments || b.lastSeenMs - a.lastSeenMs);
+  return {
+    total: all.length,
+    rows: all.slice(0, limit).map((r) => ({
+      uid: r.uid,
+      name: r.name,
+      login: r.login,
+      avatarUrl: r.avatarUrl,
+      comparable: true,
+      pastBroadcasts: r.lids.size,
+      pastComments: r.pastComments,
+      lastSeenMs: r.lastSeenMs,
+      lastSeenText: r.lastSeenMs ? formatDay(r.lastSeenMs) : '',
+    })),
+  };
 }
 
 /**
@@ -804,6 +883,30 @@ export function buildOperatorReportModel(input) {
       isVideo,
     },
     commenterCount === 0 || !basis.ok,
+  );
+
+  // 同じ配信者の過去の配信だと分かっているものだけで数える(他の人の配信の常連を混ぜない)。
+  const sameIds = Array.isArray(input?.pastSameBroadcasterLiveIds)
+    ? new Set(input.pastSameBroadcasterLiveIds.map((x) => String(x || '').trim().toLowerCase()).filter(Boolean))
+    : null;
+  const missed = !isVideo && basis.ok && sameIds && sameIds.size >= MISSED_REGULAR_MIN_BROADCASTS
+    ? findMissedRegulars({
+      pastBroadcasts: past.filter((b) => sameIds.has(String(b?.liveId || '').trim().toLowerCase())),
+      currentLiveId: liveId,
+      currentComments: rawComments,
+      broadcasterUserId: broadcasterUid,
+    })
+    : { rows: [], total: 0 };
+  push(
+    'missed',
+    'いつも来てくれるのに、今回は見かけなかった人',
+    `この配信者の過去の配信で、このPCに記録がある ${sameIds ? sameIds.size : 0}配信のうち ${MISSED_REGULAR_MIN_BROADCASTS}配信以上で書いてくれた人です。今回の記録にはコメントも応援もありませんでした。見ていても書かなかっただけの人もここに出ます。次の配信で名前を呼ぶ手がかりにしてください。`,
+    {
+      rows: missed.rows.map((p) => ({ ...p, avatarUrl: p.avatarUrl || liveIconUrlForComment(p, input?.liveIcons, platformId) })),
+      total: missed.total,
+      pastCount: sameIds ? sameIds.size : 0,
+    },
+    missed.rows.length === 0,
   );
 
   push(
