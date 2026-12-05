@@ -10,14 +10,13 @@
 import { readFileSync } from 'node:fs';
 import { upstash } from './live-ranking.js';
 import { ogImageKey } from '../src/server/kouhakuRead.js';
+import { isSharedKey } from '../src/server/apiGuard.js';
 
 const FALLBACK = new URL('../tsuioku-no-kirameki/images/og-kouhaku.jpg', import.meta.url);
 const MAX_B64 = 500000;
 
 function authorized(req) {
-  const want = process.env.STATUS_INGEST_KEY;
-  const sent = String((req.headers && req.headers['x-share-key']) || '');
-  return Boolean(want) && sent === want;
+  return isSharedKey(req && req.headers);
 }
 
 function imageId(query) {

@@ -44,6 +44,7 @@ import {
   sha256Hex,
   upstash
 } from '../src/server/deviceStore.js';
+import { isSharedKey, sendServerError } from '../src/server/apiGuard.js';
 
 /** 本文・鍵は書かない。結果だけ。 */
 export function logPost(outcome) {
@@ -76,10 +77,8 @@ export async function authenticateOwner(headers) {
     const auth = await authenticateDevice(headers);
     return auth ? auth.record.v : null;
   }
-  const ingestKey = process.env.STATUS_INGEST_KEY;
-  const sent = headers?.['x-share-key'];
   const token = headers?.['x-view-token'];
-  if (!ingestKey || sent !== ingestKey || !isValidViewToken(token)) return null;
+  if (!isSharedKey(headers) || !isValidViewToken(token)) return null;
   return token;
 }
 
@@ -240,6 +239,6 @@ export default async function handler(req, res) {
     }
     res.status(405).json({ ok: false, error: 'method not allowed' });
   } catch (err) {
-    res.status(500).json({ ok: false, error: String(err?.message || err) });
+    sendServerError(res, 'post', err);
   }
 }

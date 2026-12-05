@@ -27,6 +27,8 @@ function memUpstash() {
       return 'OK';
     }
     if (op === 'DEL') return store.delete(key) ? 1 : 0;
+    if (op === 'INCR') { const n = Number(store.get(key) || 0) + 1; store.set(key, String(n)); return n; }
+    if (op === 'EXPIRE') return 1;
     throw new Error(`op ${op}`);
   });
   return { fn, store };
@@ -624,5 +626,44 @@ describe('billingApi: 紹介料', () => {
     log.mockRestore();
     expect(res.code).toBe(200);
     expect(stripe.createCheckout.mock.calls[0][0].subscription_data.metadata).toEqual({ source: 'tsuioku', ref: 'RH-9' });
+  });
+
+  it('★2026-12-05: 申し込み画面づくりは送信元ごとに1時間の上限まで(Stripe を叩き続けさせない)・別の送信元は通る', async () => {
+    const { BILLING_HOURLY_LIMITS } = await import('../../api/billing.js');
+    const { env } = await keyEnv();
+    const stripe = fakeStripe({ sub: sub('active') });
+    const mem = memUpstash();
+    const mk = () => ({ code: 0, body: undefined, headers: {}, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.code = c; return { json: (b) => { this.body = b; } }; } });
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const go = async (ip) => {
+      const res = mk();
+      await billingHandler(
+        { method: 'POST', query: { action: 'checkout' }, headers: { 'x-forwarded-for': ip }, body: JSON.stringify({ plan: 'yearly' }) },
+        res,
+        { stripe, service: { env, upstash: mem.fn } }
+      );
+      return res;
+    };
+    for (let i = 0; i < BILLING_HOURLY_LIMITS.checkout; i++) expect((await go('5.5.5.5')).code).toBe(200);
+    const ng = await go('5.5.5.5');
+    expect(ng.code).toBe(429);
+    expect(Number(ng.headers['Retry-After'])).toBeGreaterThan(0);
+    expect(stripe.createCheckout).toHaveBeenCalledTimes(BILLING_HOURLY_LIMITS.checkout);
+    expect((await go('6.6.6.6')).code).toBe(200);
+    log.mockRestore();
+    // webhook は Stripe からなので数えない
+    expect(BILLING_HOURLY_LIMITS.webhook).toBeUndefined();
+  });
+
+  it('★2026-12-05: 500 の本文に Stripe の応答番号などの例外の文言を出さない', async () => {
+    const { env } = await keyEnv();
+    const stripe = fakeStripe({ sub: sub('active') });
+    stripe.createCheckout = vi.fn(async () => { throw new Error('stripe_401'); });
+    const res = { code: 0, body: undefined, headers: {}, setHeader() {}, status(c) { this.code = c; return { json: (b) => { this.body = b; } }; } };
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    await billingHandler({ method: 'POST', query: { action: 'checkout' }, headers: {}, body: '{}' }, res, { stripe, service: { env, upstash: memUpstash().fn } });
+    log.mockRestore();
+    expect(res.code).toBe(500);
+    expect(JSON.stringify(res.body)).not.toContain('stripe_401');
   });
 });
