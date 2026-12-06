@@ -70,6 +70,11 @@
       footer.page{margin-top:var(--space-xl);padding:var(--space-lg) 0 var(--space-2xl);text-align:center;font-size:.85rem;color:var(--muted);border-top:1px solid var(--line)}
       footer.page a{color:var(--muted)}footer.page a:hover{color:var(--brown)}
       @media(max-width:520px){section.box{padding:var(--space-md)}pre.code{padding:12px 14px;font-size:.78rem}}
+      /* スマホ幅で横にはみ出さない(長いコード・URL・表・大きな画像) */
+      pre.code{max-width:100%}
+      img{max-width:100%;height:auto}
+      :not(pre)>code,a{overflow-wrap:anywhere}
+      @media(max-width:640px){table.cmp{display:block;overflow-x:auto}}
     </style>
   </head>
   <body>

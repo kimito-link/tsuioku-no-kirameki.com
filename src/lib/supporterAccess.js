@@ -13,6 +13,7 @@
  */
 
 import {
+  GRACE_MS,
   SUPPORTER_GATE_ENFORCED,
   decideFeatureAccess,
   deviceTagFor,
@@ -30,6 +31,12 @@ export const KEY_SUPPORTER_LICENSE = 'nls_supporter_license_v1';
 export const KEY_SUPPORTER_FIRST_SEEN_AT = 'nls_supporter_first_seen_at_v1';
 /** この PC の印(v0.1.1896・1コード1台)。乱数で1回だけ作り、消さない。 */
 export const KEY_SUPPORTER_DEVICE = 'nls_supporter_device_v1';
+/**
+ * コードはあるのにサーバーに届かず確かめられなかった最初の時刻(2026-12-05 りんく「確かめられないときは開ける」)。
+ *   払った人を通信の不調で締め出さないため、この時刻から GRACE_MS(7日)は開ける。
+ *   サーバーに届いて答えが返ったら(有効・止まっている・見つからない のどれでも)消す=作り話のコードで何度も延ばせない。
+ */
+export const KEY_SUPPORTER_OFFLINE_SINCE = 'nls_supporter_offline_since_v1';
 /** YouTube 版と共有するキーの頭(ytMergedIsolation が「ytm:」を付けずに通す)。 */
 export const SUPPORTER_SHARED_KEY_PREFIX = 'nls_supporter_';
 
@@ -130,7 +137,13 @@ export async function checkMarketingAccess(deps) {
   /** @type {Record<string, any>} */
   let bag = {};
   try {
-    bag = (await deps.storage.get([KEY_SUPPORTER_CODE, KEY_SUPPORTER_LICENSE, KEY_SUPPORTER_FIRST_SEEN_AT])) || {};
+    bag =
+      (await deps.storage.get([
+        KEY_SUPPORTER_CODE,
+        KEY_SUPPORTER_LICENSE,
+        KEY_SUPPORTER_FIRST_SEEN_AT,
+        KEY_SUPPORTER_OFFLINE_SINCE
+      ])) || {};
   } catch {
     bag = {};
   }
@@ -155,8 +168,18 @@ export async function checkMarketingAccess(deps) {
   let v = await verifyHere(license);
   const hasCode = isValidSupporterCode(code);
   let deviceLimit = false;
+  /** サーバーに届かず確かめられなかった(届いて答えが返ったときは false)。 */
+  let unreachable = false;
   if (shouldRefreshLicense({ hasCode, payload: v && v.status !== 'bad_signature' ? v.payload : null, nowMs })) {
     const got = await fetchSupporterLicense(code, { fetchImpl: deps.fetchImpl, deviceId });
+    unreachable = got == null;
+    if (!unreachable && bag[KEY_SUPPORTER_OFFLINE_SINCE] != null) {
+      try {
+        if (deps.storage.remove) await deps.storage.remove([KEY_SUPPORTER_OFFLINE_SINCE]);
+      } catch {
+        /* 消せなくても次に届いたとき消す */
+      }
+    }
     if (got && 'deviceLimit' in got) deviceLimit = true;
     if (got && 'active' in got) {
       license = got.license || '';
@@ -176,6 +199,19 @@ export async function checkMarketingAccess(deps) {
     firstSeenAtMs,
     nowMs
   });
+  if (!decision.allowed && hasCode && unreachable) {
+    const since = Number.isFinite(bag[KEY_SUPPORTER_OFFLINE_SINCE]) ? bag[KEY_SUPPORTER_OFFLINE_SINCE] : null;
+    if (since == null || nowMs - since <= GRACE_MS) {
+      if (since == null) {
+        try {
+          await deps.storage.set({ [KEY_SUPPORTER_OFFLINE_SINCE]: nowMs });
+        } catch {
+          /* 記録できなくても今回は開ける */
+        }
+      }
+      return { allowed: true, reason: 'unverifiable', trialDaysLeft: 0, hasCode, deviceLimit, firstSeenAtMs };
+    }
+  }
   return { ...decision, hasCode, deviceLimit, firstSeenAtMs };
 }
 

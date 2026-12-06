@@ -15,7 +15,7 @@ import {
   displayUserLabel
 } from './userRooms.js';
 import { isSiteDefaultSilhouetteUrl, faceInsteadOfSilhouette, faceForRowKey } from './avatarFallbackFromUrl.js';
-import { anonymousNumberedDisplayName } from './nicoAnonymousDisplay.js';
+import { anonymousNumberedDisplayName, isNiconicoGuestPlaceholderNickname } from './nicoAnonymousDisplay.js';
 import {
   formatNicknameWithUidFallback,
   scrubGiftRankingNickname
@@ -284,7 +284,10 @@ export function topSupportRankLineModels(stripRooms, opts) {
       ? nickRaw
       : isAnonOfficialDomRank
         ? OFFICIAL_RANK_ANON_LABEL
-        : anonymousNumberedDisplayName(userKey, nickRaw);
+        : anonymousNumberedDisplayName(userKey, nickRaw) ||
+          // 2026-12-05 実ページ照合: ニコ生公式のギフト貢献度は名前未設定の人を「ゲスト」と出す。
+          //   本家の表現を u/<id> に置き換えない(AGENTS §3.5)。id は id 行で別に出る。
+          (isNiconicoGuestPlaceholderNickname(nickRaw) ? nickRaw : '');
 
     // 合成キー（公式ランク／ギフト履歴）は id 行・id title に内部キーを出さない。
     // 名前は nickname で出るので id 行は抑制する（v0.1.318: ギフト合成キーも追加）。

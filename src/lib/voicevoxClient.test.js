@@ -393,10 +393,10 @@ describe('buildVoiceReadingText', () => {
   it('名前は本文の最大文字数に含めない', () => {
     expect(
       buildVoiceReadingText(
-        { name: '長い名前'.repeat(20), text: kana(50) },
+        { name: `${kana(80)}さん`, text: kana(50) },
         { maxChars: 40 }
       )
-    ).toBe(`${'長い名前'.repeat(20)}、${kana(40)}`);
+    ).toBe(`${kana(80)}さん、${kana(40)}`);
   });
 
   it('v0.1.1813: 名前も本文と同じく整える(www・絵文字だけの名前)', () => {
