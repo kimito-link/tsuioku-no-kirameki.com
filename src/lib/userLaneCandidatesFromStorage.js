@@ -15,7 +15,7 @@ import {
   pickGiftRankDisplayNicknameWithUidFallback
 } from './giftDisplayNickname.js';
 import { isAvatarObservedInCommentProfileMap } from './popupAvatarResolver.js';
-import { createLaneAggregatesMemo } from './laneAggregatesMemo.js';
+import { createLaneAggregatesMemo, createLaneAggregatesMemoDiag } from './laneAggregatesMemo.js';
 
 /**
  * @typedef {{
@@ -335,8 +335,11 @@ export function enrichUserLaneAggregatesWithProfileAndDisplay(
     const bucket = hitsByUid.get(id);
     if (!bucket || !bucket.length) return '';
     // 束ねた配列を直接並べ替えない(同じ uid の集約が複数あっても結果が変わらないよう毎回コピーする)。
-    const hits = bucket.slice();
-    hits.sort((a, b) => rowCapturedAt(a) - rowCapturedAt(b));
+    // ★2026-12-06: 記録はふつう時刻順に並んでいる。並んでいれば安定ソートしても同じ並びなので、写しも並べ替えもしない
+    //   (3,000人ぶん、描き直しのたびに写して並べ替えていた・遅い PC の計測)。
+    const hits = isSortedByCapturedAt(bucket)
+      ? bucket
+      : bucket.slice().sort((a, b) => rowCapturedAt(a) - rowCapturedAt(b));
     let nick = '';
     for (const e of hits) {
       const n = String(/** @type {{ nickname?: unknown }} */ (e)?.nickname ?? '').trim();
@@ -399,19 +402,53 @@ export function enrichUserLaneAggregatesWithProfileAndDisplay(
 
 /**
  * 応援マスの集計。行オブジェクトが作り直されても、id の並びがうしろに伸びただけなら足された分だけ数える。
+ *
+ * ★2026-12-06: 控えを2つ持つ。横の欄は「全部の記録」と「直近だけの軽い記録」を交互に渡すことがあり
+ *   (他サービスの横の欄で実測: 60秒で数え直し124回のうち、行の先頭が違う・長さが違うが大半)、
+ *   控えが1つだと渡されるたびに相手の控えを捨てて、4万行を人ごとに数え直していた。
+ *   それぞれの控えは今までどおり「同じ行なら前の結果・うしろに足されただけなら足した分だけ」で、
+ *   どちらも使えないときは直前に使っていない方で数え直す。答えは毎回全部数えたときと同じ。
  * @param {number} [minRows]
  */
 export function createLiveLaneAggregatesMemo(minRows = 400) {
-  /** @type {ReturnType<typeof createUserLaneCandidateFolder> | null} */
-  let folder = null;
-  return createLaneAggregatesMemo({
-    minRows,
-    compute(rows, lid, o) {
-      folder = createUserLaneCandidateFolder(lid, o, true);
-      return folder.add(rows);
+  const diag = createLaneAggregatesMemoDiag();
+  const makeSlot = () => {
+    /** @type {ReturnType<typeof createUserLaneCandidateFolder> | null} */
+    let folder = null;
+    return createLaneAggregatesMemo({
+      minRows,
+      diag,
+      compute(rows, lid, o) {
+        folder = createUserLaneCandidateFolder(lid, o, true);
+        return folder.add(rows);
+      },
+      fold(_prev, suffix) {
+        return folder ? folder.add(suffix) : _prev;
+      }
+    });
+  };
+  const slots = [makeSlot(), makeSlot()];
+  let lastUsed = 0;
+  return {
+    diag,
+    /**
+     * @param {readonly unknown[]} rows
+     * @param {string} liveId
+     * @param {{ broadcasterUid?: string, broadcasterIconUrl?: string, requireText?: boolean }} opts
+     */
+    get(rows, liveId, opts) {
+      for (const i of [lastUsed, 1 - lastUsed]) {
+        const r = slots[i].tryReuse(rows, liveId, opts);
+        if (r.ok) {
+          lastUsed = i;
+          return r.out;
+        }
+      }
+      lastUsed = 1 - lastUsed;
+      return slots[lastUsed].get(rows, liveId, opts);
     },
-    fold(_prev, suffix) {
-      return folder ? folder.add(suffix) : _prev;
+    reset() {
+      for (const s of slots) s.reset();
     }
-  });
+  };
 }

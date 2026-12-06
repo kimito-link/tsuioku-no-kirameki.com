@@ -25,6 +25,16 @@ export function buildOwnPostedUserIdSet(entries, matchedIds, stableIdOf) {
   if (!list.length) return set;
   const hasMatch = matchedIds instanceof Set && matchedIds.size > 0;
   const idOf = typeof stableIdOf === 'function' ? stableIdOf : null;
+  // ★2026-12-06: 照合済みが無いとき(自分で送っていない配信がほとんど)は、selfPosted の行だけ見ればよい。
+  //   全行の userId を文字列に直さない(4万行で描き直しのたびに走っていた・遅い PC の計測)。答えは同じ。
+  if (!hasMatch || !idOf) {
+    for (const entry of list) {
+      if (!(/** @type {any} */ (entry)?.selfPosted)) continue;
+      const uid = String(/** @type {any} */ (entry)?.userId ?? '').trim();
+      if (uid) set.add(uid);
+    }
+    return set;
+  }
   for (const entry of list) {
     const uid = String(/** @type {any} */ (entry)?.userId ?? '').trim();
     if (!uid) continue;

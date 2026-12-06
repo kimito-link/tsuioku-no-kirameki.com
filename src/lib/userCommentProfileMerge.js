@@ -36,16 +36,25 @@ export function mergeEntriesIntoUserCommentProfileMap(map, arr, opts = {}) {
   const lastSeenOfNew = new Map();
   // ★v0.1.1986: 同じ人の、直前に学んだのと同じ名前・同じ顔の行は学び直さない(同じ入力を続けて学んでも控えは変わらない)。
   //   名前を変えた人(A→B→A)は変わり目ごとに学ぶので、行ごとに学んだときと結果は同じ。
-  /** @type {Map<string, string>} 人 → 直前に学んだ「名前\0顔」 */
+  //   ★2026-12-06: 「名前\0顔」の文字列を行ごとに作らず、名前と顔を別々に覚えて比べる(4万行で毎回4万個の文字列を作っていた)。
+  //   比べる中身は同じ(名前に \0 を含む行だけは、つないだ文字列だと別の組と取り違えうるが、別々に比べるのでそれも起きない)。
+  /** @type {Map<string, { nick: string, av: string }>} 人 → 直前に学んだ名前と顔 */
   const lastLearned = new Map();
   for (const e of arr) {
     const row = /** @type {{ userId?: unknown, capturedAt?: unknown, nickname?: unknown, avatarUrl?: unknown }} */ (e);
     const uid = String(row?.userId || '').trim();
     if (!uid) continue;
-    const sig = `${String(row?.nickname || '')}\u0000${String(row?.avatarUrl || '')}`;
+    const nick = String(row?.nickname || '');
+    const av = String(row?.avatarUrl || '');
     let changed = false;
-    if (lastLearned.get(uid) !== sig) {
-      lastLearned.set(uid, sig);
+    const ll = lastLearned.get(uid);
+    if (!ll || ll.nick !== nick || ll.av !== av) {
+      if (ll) {
+        ll.nick = nick;
+        ll.av = av;
+      } else {
+        lastLearned.set(uid, { nick, av });
+      }
       changed = upsertUserCommentProfileFromEntry(map, /** @type {any} */ (e));
     }
     if (before[uid]) continue;

@@ -84,22 +84,63 @@ function rowStableId(row) {
   return id == null || id === '' ? '' : String(id);
 }
 
+/** 計器の入れ物(数え直さなかった回・足しただけの回・数え直した回と、その理由)。 */
+export function createLaneAggregatesMemoDiag() {
+  return { hits: 0, misses: 0, bypassed: 0, folded: 0, missBySig: 0, missByLen: 0, missByRow: 0, idFailFirst: 0, idFailBoundary: 0, idFailMid: 0 };
+}
+
 /**
  * @template T
  * @param {{
  *   compute: (rows: readonly unknown[], liveId: string, opts: { broadcasterUid?: string, broadcasterIconUrl?: string, requireText?: boolean }) => T,
  *   fold?: (prev: T, suffix: readonly unknown[], liveId: string, opts: { broadcasterUid?: string, broadcasterIconUrl?: string, requireText?: boolean }) => T,
- *   minRows: number
+ *   minRows: number,
+ *   diag?: Record<string, number>
  * }} deps
  *   fold があるとき、うしろに足された行だけを足す(全部数え直さない)。無いときは今までどおり全部数える。
+ *   diag を渡すと、その入れ物に数える(控えを2つ持つときに計器を1つにまとめる)。
  */
 export function createLaneAggregatesMemo(deps) {
   const minRows = Math.max(0, Number(deps.minRows) || 0);
   /** @type {{ rows: readonly unknown[], sig: string, out: T } | null} 行は写しで持つ(元の配列があとで書き換わっても比べられるように) */
   let last = null;
-  const diag = { hits: 0, misses: 0, bypassed: 0, folded: 0, missBySig: 0, missByLen: 0, missByRow: 0, idFailFirst: 0, idFailBoundary: 0, idFailMid: 0 };
+  const diag = deps.diag ? /** @type {ReturnType<typeof createLaneAggregatesMemoDiag>} */ (deps.diag) : createLaneAggregatesMemoDiag();
+  /**
+   * 数え直さずに答えられるとき(前と同じ・うしろに足されただけ)だけ答える。答えられなければ何もしない。
+   * @param {readonly unknown[]} list
+   * @param {string} liveId
+   * @param {{ broadcasterUid?: string, broadcasterIconUrl?: string, requireText?: boolean }} opts
+   * @returns {{ ok: true, out: T } | { ok: false }}
+   */
+  const tryReuse = (list, liveId, opts) => {
+    if (!last || list.length < minRows) return { ok: false };
+    const sig = `${String(liveId || '')}\u0000${String(opts?.broadcasterUid ?? '')}\u0000${String(opts?.broadcasterIconUrl ?? '')}\u0000${opts?.requireText === true ? 1 : 0}`;
+    if (last.sig !== sig) return { ok: false };
+    if (sameRowObjects(last.rows, list) || commentRowsSameIds(last.rows, list)) {
+      diag.hits += 1;
+      return { ok: true, out: last.out };
+    }
+    const appendAt = typeof deps.fold === 'function'
+      ? (isPrefixExtension(last.rows, list) ? last.rows.length : commentRowsAppendIndex(last.rows, list))
+      : -1;
+    if (appendAt < 0) return { ok: false };
+    const out = deps.fold(last.out, list.slice(appendAt), liveId, opts);
+    last = { rows: list.slice(), sig, out };
+    diag.folded += 1;
+    return { ok: true, out };
+  };
   return {
     diag,
+    /**
+     * 数え直さずに答えられるときだけ答える(get の前半と同じ判定・同じ結果)。
+     * @param {readonly unknown[]} rows
+     * @param {string} liveId
+     * @param {{ broadcasterUid?: string, broadcasterIconUrl?: string, requireText?: boolean }} opts
+     * @returns {{ ok: true, out: T } | { ok: false }}
+     */
+    tryReuse(rows, liveId, opts) {
+      return tryReuse(Array.isArray(rows) ? rows : [], liveId, opts);
+    },
     /**
      * @param {readonly unknown[]} rows
      * @param {string} liveId
@@ -113,21 +154,9 @@ export function createLaneAggregatesMemo(deps) {
         last = null;
         return deps.compute(list, liveId, opts);
       }
+      const reused = tryReuse(list, liveId, opts);
+      if (reused.ok) return reused.out;
       const sig = `${String(liveId || '')}\u0000${String(opts?.broadcasterUid ?? '')}\u0000${String(opts?.broadcasterIconUrl ?? '')}\u0000${opts?.requireText === true ? 1 : 0}`;
-      if (last && last.sig === sig && (sameRowObjects(last.rows, list) || commentRowsSameIds(last.rows, list))) {
-        diag.hits += 1;
-        return last.out;
-      }
-      const appendAt = last && last.sig === sig && typeof deps.fold === 'function'
-        ? (isPrefixExtension(last.rows, list) ? last.rows.length : commentRowsAppendIndex(last.rows, list))
-        : -1;
-      if (appendAt >= 0 && last) {
-        const suffix = list.slice(appendAt);
-        const out = deps.fold(last.out, suffix, liveId, opts);
-        last = { rows: list.slice(), sig, out };
-        diag.folded += 1;
-        return out;
-      }
       diag.misses += 1;
       // v0.1.2023 計器: 何が違って数え直したか(配信・配信者の情報 / 行数 / 行そのもの)
       if (last) {

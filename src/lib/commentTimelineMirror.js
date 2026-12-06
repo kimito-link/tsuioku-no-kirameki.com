@@ -25,6 +25,8 @@ export const TIMELINE_MIRROR_CAP = 60;
 const TIMELINE_MIRROR_MAX_JSON_BYTES = 256 * 1024;
 /** 本文の最大長(長文コメントで容量が膨らむのを防ぐ)。 */
 const TIMELINE_TEXT_MAX = 120;
+/** String.prototype.trim と同じ空白の定義(WhiteSpace+LineTerminator)で「空白以外が1文字でもあるか」。 */
+const NON_SPACE_RE = /\S/;
 
 function s(v) {
   return String(v == null ? '' : v).trim();
@@ -95,34 +97,52 @@ export function buildCommentTimelineMirrorSnapshot(args) {
   // ★v0.1.1981: 全行を鏡の形に直してから最新 cap 件を取っていた(8万行の配信で、顔と名前の解決を8万回・3秒ごと)。
   //   載るのは最新 cap 件だけなので、先に「載る行か」と時刻だけを軽く見て並べ、鏡の形に直すのは最新 cap 件だけにする。
   //   結果(rows・totalSeen)は前と同じ(commentTimelineMirror.test.js の同値テスト)。
-  /** @type {Array<{ it: any, gift: boolean, at: number }>} */
-  const kept = [];
+  // ★2026-12-06: 載る行かどうかの判定で本文を切り詰めた写しを作らず(空白以外が1文字でもあるかだけ見る=trim の空白と同じ定義)、
+  //   行ごとの包み({it,gift,at})も作らない。時刻順に並んでいれば(ふつうそう)並べ替えもしない(安定ソートしても同じ並び)。
+  //   4万行・3秒ごとに、4万個の包みと切り詰めた本文を作って並べ替えていた(遅い PC の計測)。結果は前と同じ。
+  /** @type {any[]} */
+  const keptIt = [];
+  /** @type {boolean[]} */
+  const keptGift = [];
+  /** @type {number[]} */
+  const keptAt = [];
+  let sorted = true;
   const consider = (it, gift) => {
     const o = it && typeof it === 'object' ? it : null;
     if (!o) return;
     // 本文がある行は必ず載る。本文が無い行だけ、名前と顔まで見て決める(toTimelineRow と同じ判定)。
-    if (!s(o.text).slice(0, TIMELINE_TEXT_MAX) && !toTimelineRow(o, a.resolveName, a.resolveAvatar, gift)) return;
-    const at = Number(o.at ?? o.date ?? o.vpos ?? o.capturedAt ?? 0);
-    kept.push({ it: o, gift, at: Number.isFinite(at) && at > 0 ? at : 0 });
+    if (!NON_SPACE_RE.test(String(o.text == null ? '' : o.text)) && !toTimelineRow(o, a.resolveName, a.resolveAvatar, gift)) return;
+    const at0 = Number(o.at ?? o.date ?? o.vpos ?? o.capturedAt ?? 0);
+    const at = Number.isFinite(at0) && at0 > 0 ? at0 : 0;
+    if (sorted && keptAt.length && keptAt[keptAt.length - 1] > at) sorted = false;
+    keptIt.push(o);
+    keptGift.push(gift);
+    keptAt.push(at);
   };
   for (const it of comments) consider(it, false);
   for (const it of gifts) consider(it, true);
-  if (!kept.length) return null;
+  if (!keptIt.length) return null;
 
-  // 時刻順(古→新)に並べ、最新 cap 件を取る(末尾=最新)。at が 0 の行は元の順序を保つ安定ソート。
-  kept.sort((x, y) => x.at - y.at);
-  const totalSeen = kept.length;
+  // 時刻順(古→新)に並べ、最新 cap 件を取る(末尾=最新)。at が同じ行は元の順序を保つ安定ソート。
+  /** @type {number[] | null} 並べ替えた順の元の位置(並んでいれば null=そのまま) */
+  let order = null;
+  if (!sorted) {
+    order = keptAt.map((_, i) => i);
+    order.sort((x, y) => keptAt[x] - keptAt[y]);
+  }
+  const totalSeen = keptIt.length;
   /** @type {Map<number, any>} 末尾から数えた位置 → 鏡の行(同じ行を2度直さない) */
   const built = new Map();
   const merged = {
     /** @param {number} negCap slice(-cap) と同じ */
     slice(negCap) {
-      const n = Math.min(kept.length, Math.max(0, -negCap));
+      const n = Math.min(totalSeen, Math.max(0, -negCap));
       const out = [];
-      for (let i = kept.length - n; i < kept.length; i += 1) {
+      for (let i = totalSeen - n; i < totalSeen; i += 1) {
         let row = built.get(i);
         if (!row) {
-          row = toTimelineRow(kept[i].it, a.resolveName, a.resolveAvatar, kept[i].gift);
+          const k = order ? order[i] : i;
+          row = toTimelineRow(keptIt[k], a.resolveName, a.resolveAvatar, keptGift[k]);
           built.set(i, row);
         }
         out.push(row);
