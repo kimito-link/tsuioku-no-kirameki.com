@@ -38,12 +38,6 @@ export function videoCommentReadCount(comments) {
   return n;
 }
 
-/**
- * @param {readonly any[] | null | undefined} comments ページから読んだ行(親コメントと返信)
- * @param {{ videoId?: string, platform?: string, nowMs?: number, cap?: number }} [opts]
- *   cap: 渡す行の上限(既定 VIDEO_ROWS_CAP)。v0.1.2310: マーケHTML の控え(videoCommentArchive.js)は 20,000 件まで渡す
- * @returns {any[]} 古い順(記録の行と同じ並び)
- */
 /** ページが出した数(0 以上の整数)だけ残す。無い・数でないときは null(作った数を入れない) @param {unknown} v */
 function likeCountOrNull(v) {
   if (v == null || v === '') return null;
@@ -51,6 +45,12 @@ function likeCountOrNull(v) {
   return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
 }
 
+/**
+ * @param {readonly any[] | null | undefined} comments ページから読んだ行(親コメントと返信)
+ * @param {{ videoId?: string, platform?: string, nowMs?: number, cap?: number }} [opts]
+ *   cap: 渡す行の上限(既定 VIDEO_ROWS_CAP)。v0.1.2310: マーケHTML の控え(videoCommentArchive.js)は 20,000 件まで渡す
+ * @returns {any[]} 古い順(記録の行と同じ並び)
+ */
 export function videoCommentRowsForStore(comments, opts = {}) {
   const list = Array.isArray(comments) ? comments : [];
   const cap = Number(opts.cap) > 0 ? Math.floor(Number(opts.cap)) : VIDEO_ROWS_CAP;
