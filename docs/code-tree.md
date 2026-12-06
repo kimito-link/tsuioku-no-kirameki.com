@@ -59,17 +59,9 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.pending-changelog/** (10)
+- 📁 **.pending-changelog/** (2)
   - `README.md`
-  - `comeview-slow-pc-2.md`
-  - `comeview-slow-pc.md`
-  - `marketing-slow-pc-2.md`
-  - `marketing-slow-pc.md`
-  - `nico-slow-pc.md`
-  - `panel-slow-pc-2.md`
-  - `panel-slow-pc.md`
   - `tiktok-allcheck-1205.md`
-  - `venue-seat-slow-pc.md`
 - 📁 **_docs/** (5)
   - `CONCEPT-aibou-3nin-2026-09-04.md`
   - `FROM-web-ios-android-ledger-shipped-2026-08-22.md`
