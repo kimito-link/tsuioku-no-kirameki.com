@@ -1716,6 +1716,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
             head: {
               pageTitle: String(payload.pageTitle || '').slice(0, 200),
               channelName: String(summaries[videoId]?.broadcasterName || payload.channelName || '').slice(0, 100),
+              channelIconUrl: String(summaries[videoId]?.broadcasterIconUrl || payload.broadcasterIconUrl || payload.channelIconUrl || '').slice(0, 500),
               subscribersText: String(payload.subscribersText || '').slice(0, 40),
               description: String(payload.description || '').slice(0, 3000),
             },

@@ -98,3 +98,78 @@ describe('視聴者の行動を最初に出す', () => {
     expect(model.behavior.rows.some((r) => r.name === '新しい人' && r.relationLabel === '初めて')).toBe(true);
   });
 });
+
+describe('コメント件数・投稿者数・読み込み状態とチャンネルサムネの整合', () => {
+  it('同一人物の複数投稿は1人として数え、同名の別人は識別子で分け、ID不明は別に注記する', () => {
+    const B = 'UCbbbbbbbbbbbbbbbbbbbbbb';
+    const model = buildYtVideoWatchCardModel({
+      videoId: 'abcdefghijk',
+      viewCount: 500,
+      videoAuthors: [
+        { channelId: A, name: '同名さん', commentCount: 2 },
+        { channelId: B, name: '同名さん', commentCount: 1 },
+        { channelId: '', id: '', handle: '', name: 'ID不明', commentCount: 1 },
+      ],
+      videoComments: [
+        { commentId: 'c1', channelId: A, name: '同名さん', text: '1件目' },
+        { commentId: 'c2', channelId: A, name: '同名さん', text: '2件目' },
+        { commentId: 'c3', channelId: B, name: '同名さん', text: '別人の1件目' },
+        { commentId: 'c4', channelId: '', name: 'ID不明', text: 'ID無し' },
+      ],
+    });
+    expect(model.videoAuthorCount).toBe(2);
+    expect(model.readComments).toBe(4);
+    expect(model.matchSummary).toContain('投稿者は 2 人です');
+    expect(model.matchSummary).toContain('読み込み済み 4 件');
+    expect(model.matchSummary).toContain('同じ人の複数投稿は1人として集計');
+    expect(model.matchSummary).toContain('投稿者ID不明 1 件');
+  });
+
+  it('done:true でも未読返信や公開件数との差があるときは「続きはもうありません」と矛盾させない', () => {
+    const withUnread = buildYtVideoWatchCardModel({
+      videoId: 'abcdefghijk',
+      viewCount: 500,
+      videoAuthors: [{ channelId: A, name: '花子', commentCount: 1 }],
+      videoComments: [{ commentId: 'c1', channelId: A, name: '花子', text: '親', replyCount: 13, loadedReplies: 0 }],
+      facts: { commentTotal: 337 },
+      commentFeed: { loaded: 313, total: 337, done: true },
+    });
+    const htmlUnread = ytVideoWatchCardInnerHtml(withUnread);
+    expect(htmlUnread).not.toContain('続きはもうありません');
+    expect(htmlUnread).toContain('未読の返信が残っています');
+
+    const withGap = buildYtVideoWatchCardModel({
+      videoId: 'abcdefghijk',
+      viewCount: 500,
+      videoAuthors: [{ channelId: A, name: '花子', commentCount: 1 }],
+      facts: { commentTotal: 337 },
+      commentFeed: { loaded: 313, total: 337, done: true },
+    });
+    const htmlGap = ytVideoWatchCardInnerHtml(withGap);
+    expect(htmlGap).not.toContain('続きはもうありません');
+    expect(htmlGap).toContain('一覧の最後まで読み込み済み');
+  });
+
+  it('この動画のデータにチャンネルアイコンのサムネイルを表示し、非 https URL は除外する', () => {
+    const ok = buildYtVideoWatchCardModel({
+      videoId: 'abcdefghijk',
+      viewCount: 100437,
+      head: {
+        pageTitle: 'Reol - COCOON MV',
+        channelName: 'Reol Official',
+        channelIconUrl: 'https://yt3.ggpht.com/reol-avatar=s88-c-k-c0x00ffffff-no-rj',
+        subscribersText: 'チャンネル登録者数 178万人',
+      },
+      channelId: A,
+    });
+    const html = ytVideoWatchCardInnerHtml(ok);
+    expect(html).toContain('nlsb-video-watch-card__channel-icon');
+    expect(html).toContain('https://yt3.ggpht.com/reol-avatar=s88-c-k-c0x00ffffff-no-rj');
+
+    const bad = buildYtVideoWatchCardModel({
+      videoId: 'abcdefghijk',
+      head: { channelName: 'X', channelIconUrl: 'javascript:alert(1)' },
+    });
+    expect(ytVideoWatchCardInnerHtml(bad)).not.toContain('nlsb-video-watch-card__channel-icon');
+  });
+});

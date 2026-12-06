@@ -141,6 +141,19 @@ export function videoRecordedHowTo(card, recorded) {
     return c.emptyHint === VIDEO_GRID_EMPTY_HINT_MEMBERS ? 'メンバー限定で読めません' : 'この動画はまだ読めません';
   }
   if (c.isShorts === true) return '💬を開くと増える';
+  const cf = c.commentFeed && typeof c.commentFeed === 'object' ? c.commentFeed : null;
+  if (cf) {
+    if (cf.loading === true) return '続きを読み込み中…';
+    if (cf.error) return '続きの取得に失敗しました';
+    if (cf.full === true) return '読み込み上限まで到達';
+    if (cf.done === true) {
+      const unread = Math.max(0, Math.floor(Number(c.unreadReplies) || 0));
+      if (unread > 0) return '未読の返信を開くと増える';
+      const officialTotal = count(c.facts?.commentTotal) ?? count(cf.total);
+      if (officialTotal != null && recorded != null && recorded < officialTotal) return '一覧の最後まで読み込み済み';
+      return '最後まで読み込み済み';
+    }
+  }
   return '下へスクロールで増える';
 }
 

@@ -93,7 +93,11 @@ export function buildVodVideoWatchCardModel(input) {
     contentKind: 'video',
   });
   // v0.1.2263(りんく 11-27「…まだ記録していません。…」は動画ページで否定から入って読める): 否定の言い方をやめる
+  const loadedCommentCount = Array.isArray(src.videoComments) ? src.videoComments.length : 0;
   let recordedSummary = `いま見えているコメントの投稿者は ${authors.length.toLocaleString('ja-JP')} 人です。`;
+  if (authors.length > 0 && loadedCommentCount > authors.length) {
+    recordedSummary += `読み込み済み ${loadedCommentCount.toLocaleString('ja-JP')} 件（同じ人の複数投稿は1人として集計）。`;
+  }
   // メンバーシップ限定の録画は「まだ読めません」でなく本当の理由(会場の空の案内も同じ言葉・videoBoardFromWatchCard が渡す)
   const emptyHint = authors.length === 0 && src.access === 'members' ? VIDEO_GRID_EMPTY_HINT_MEMBERS : '';
   if (authors.length === 0) {
