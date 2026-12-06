@@ -378,7 +378,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 351</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 352</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -429,6 +429,7 @@
 - `src/extension/venue-entry.js` — 会場モード(standalone)のエントリ。venueBar をページに mount するだけの薄い起動点。
 - `src/extension/venueBar.js` — 会場モード UI 本体。観客の席割り・群衆・吹き出し・ギフト演出・読み上げ連動を描く。
 - `src/extension/venueBubblePlacer.js` — 会場(PC)の吹き出しを DOM の実寸から置く薄い層。
+- `src/extension/venueFirstHint.js` — 初めて配信ページを開いた人に、一度だけ「記録しています・ここが会場モード」と知らせる吹き出し。
 - `src/extension/venuePickupDrag.js` — v0.1.1899 PICK UP の吹き出しをドラッグで動かし、位置を覚える(りんく「ドラッグでうごかせるようにしておきたい」)。
 - `src/extension/venueVideoGrid.js` — 会場モードの「動画のページ」だけに出す、席+吹き出し(DOM の配線)。
 - `src/extension/viewerBehaviorBoardPaint.js` — 視聴者の行動ボードを、既にある storage の変化だけを見て塗る。
@@ -744,8 +745,9 @@
   - `src/lib/voicePlayer.js`
   - `src/lib/voiceReadQueue.js`
   - `src/lib/voiceAgeGate.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 77</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 81</summary>
 
+- `app/live-view-dock.js` — 2026-12-05: スマホ WEB版の丸ボタン(🗣 読み上げ・🎪 会場・🔇 音・🚫 非表示・🔔 通知・📤 共有・✍ コメント)を
 - `app/live-view-native-voice.js` — v0.1.1763: iPhone アプリ(mobile/・Capacitor)の中だけで使う、iPhone 内蔵の声の読み上げ(🗣)。
 - `app/live-view-voice.js` — v0.1.1740: スマホの WEB版で、PC の VOICEVOX の声でコメントを読み上げる。
 - `extension-youtube/background.js` — YouTube Live コメントのローカル記録・読み上げキュー管理バンドル
@@ -755,10 +757,12 @@
 - `native/voice-bridge/measure-comparison.mjs` — global process, Buffer, setTimeout, clearTimeout, fetch, AbortSignal, WebSocket, URL, window, chrome, speech…
 - `native/voice-bridge/verify-extension.mjs` — global Buffer, URL, chrome, console
 - `native/voice-bridge/verify-host.mjs` — global process, Buffer, setTimeout, clearTimeout, URL, console
+- `scripts/measure-voice-reading.mjs` — 読み上げの「読み間違い」を計器で洗い出す(全プラットフォーム共通の正規化が対象)。
 - `scripts/measure-voice-silent-busy.mjs` — 混雑した会場の「読み上げONなのに無音」を、偽VOICEVOX(50121)と新しいPlaywright contextで実測する。
 - `scripts/measure-yt-voice-repeat.mjs` — YouTube の会場の読み上げが「最新を読まず、過去の発言を何度も読む」かを計器で確かめる。
 - `scripts/probe-browser-voice-audio.mjs` — 新規Playwrightプロファイルで非ゼロWAVの実再生とPC音声の開始/終了を確認する。
 - `scripts/verify-voice-isolated-extension.mjs` — 偽エンジンだけを向く拡張の一時コピーで、既存のverify:extensionを実行する。
+- `scripts/voice-reading-corpus.mjs` — 配信コメントでよく出る書き方の見本(読み上げの読み間違いを洗い出す計器の入力)。
 - `src/extension/phoneVoicePublisher.js` — v0.1.1740: status.html?publisher=1 の「スマホへ声を送る係」の配線(本物の VOICEVOX・WebCodecs・chrome.storage・fetch)。
 - `src/extension/popup/wirePanelVoiceReadingButton.js` — パネルの「読み上げ」を会場と同じ ON/OFF にする。
 - `src/extension/popup/wireVoiceChorusToggle.js` — ポップアップの「合唱」の配線(2026-11-12)。
@@ -778,6 +782,7 @@
 - `src/lib/reportCompleteVoice.js` — v0.1.806: レポート(HTML/マーケ/メディアキット)の保存が【成功した直後】に、完了の合図として
 - `src/lib/venueBubbleVoiceHold.js` — 会場の吹き出しを「声が始まる時」に出すかどうか(v0.1.1979・2026-11-10 りんく決定「声と一緒に出す」)。
 - `src/lib/venueBubbleVoiceSync.js` — 会場の吹き出しと読み上げの声を「ぴったり・テンポよく」合わせる(2026-11-12 りんく「全部のプラットフォーム
+- `src/lib/venueGiftVoiceItem.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/venueHeadlessVoiceItem.js` — 【層】L0 判定層(ブラウザI/Oは呼び出し側へ委譲)
 - `src/lib/venuePickupSpeaker.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/voiceAssignment.js` — コメント者ごとに読み上げ声(styleId/ピッチ/速度オフセット)を決定論的に割り当てる純ロジック。
@@ -1334,7 +1339,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 433</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 435</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1465,6 +1470,7 @@
 - `src/extension/self-update.js` — 開発中（展開して読み込んだ）拡張が、作業フォルダの新しい版に自分で入れ替わる。
 - `src/extension/self-update.kit-test.mjs` — self-update.test.mjs — self-update.js の試験。拡張へ写すときは import 先のパスだけ直す。
 - `src/extension/vod-video-watch-entry.js` — Twitch VOD・Kick VOD・ツイキャス録画・ABEMA エピソード・TikTok 通常動画向けの小さい入口。
+- `src/extension/welcome-entry.js` — はじめにページ(extension/welcome.html)。読むだけのページなので、全拡張文書共通の忙しさ台帳だけ載せる。
 - `src/extension/whatsNewNoticeUi.js` — ポップアップ／横の欄に「この版で変わったこと」を出す。
 - `src/lib/aboutBlankGapVerdict.js` — ★about:blank の隙間(残り32ms)に対する【確定した判定】。
 - `src/lib/adMessageCensus.js` — 「広告/ギフトの生データに【メッセージ】が入っているか」を数えるだけの計器。
@@ -1617,6 +1623,7 @@
 - `src/lib/platform/eventStandingView.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/platform/fetchTimeout.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/platform/infoPollGate.js` — 配信の情報の口を何秒おきに読むかを決める小さな門(純関数)
+- `src/lib/platform/nativeCurrencyUnits.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/platform/noWatchHint.js` — 配信ページが開いていないときにパネルへ出す「配信を探す」案内を、そのサービスの言葉と行き先にする。
 - `src/lib/platform/platformStats.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/platform/streamEmotes.js` — Twitch・Kick のチャットの絵文字(エモート)を、画面で画像として出すための部品(純粋関数)。
@@ -1776,17 +1783,25 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (3版)
+### 💾 記録件数 (5版)
+- `v0.1.2377` 2026-12-05 — VOICEVOX が無くても PC の声で読み上げます
+- `v0.1.2375` 2026-12-05 — 動画のコメントを下まで送ると続きも読みます
 - `v0.1.2374` 2026-12-04 — YouTube のハイプと関連欄のライブ件数を出せるようにしました
 - `v0.1.2369` 2026-12-04 — Twitch録画の続き読み込みと、コメントごとの話題の印
 - `v0.1.2359` 2026-12-03 — 動画の会場が開いてすぐ並び、最後まで増えるように
 
-### 📥 コメント取得 (3版)
-- `v0.1.2353` 2026-12-03 — 紹介ページの本文を更新しました
-- `v0.1.2351` 2026-12-03 — マーケ分析レポートの割合と記録時刻の計算を改善しました
-- `v0.1.2350` 2026-12-03 — TikTok LIVE で配信情報やコメントが取れない不具合を修正
+### 📥 コメント取得 (1版)
+- `v0.1.2375` 2026-12-05 — 動画のコメントを下まで送ると続きも読みます
 
-### 🏟 会場・席 (10版)
+### 🙂 匿名(184) (1版)
+- `v0.1.2375` 2026-12-05 — 動画のコメントを下まで送ると続きも読みます
+
+### 🏟 会場・席 (13版)
+- `v0.1.2380` 2026-12-06 — サポーターのコードを入れたとき確認中と分かるように
+- `v0.1.2378` 2026-12-05 — ミクチャ・SHOWROOM等の表示を実際の配信に合わせました
+- `v0.1.2377` 2026-12-05 — VOICEVOX が無くても PC の声で読み上げます
+- `v0.1.2376` 2026-12-05 — 入れた直後に使い方が分かるようにしました
+- `v0.1.2375` 2026-12-05 — 動画のコメントを下まで送ると続きも読みます
 - `v0.1.2374` 2026-12-04 — YouTube のハイプと関連欄のライブ件数を出せるようにしました
 - `v0.1.2373` 2026-12-04 — 公式の数字を横の欄・会場・レポートの既存チップにそろえました
 - `v0.1.2372` 2026-12-04 — YouTube など大人数の会場が固まりにくくなりました
@@ -1795,30 +1810,38 @@
 - `v0.1.2365` 2026-12-04 — Twitch の録画で会場にすぐ人が並び、動画の会場にも話題の1行バー
 - `v0.1.2363` 2026-12-03 — ライブ会場の気持ちの色分けと、口コミのような1行の空気バーを整えました
 - `v0.1.2359` 2026-12-03 — 動画の会場が開いてすぐ並び、最後まで増えるように
-- `v0.1.2353` 2026-12-03 — 紹介ページの本文を更新しました
-- `v0.1.2348` 2026-12-03 — 全サービスのギフト・メンバー・サブスク自動文の色分け除外を拡張
 
 ### 🎈 吹き出し (4版)
+- `v0.1.2380` 2026-12-06 — サポーターのコードを入れたとき確認中と分かるように
+- `v0.1.2375` 2026-12-05 — 動画のコメントを下まで送ると続きも読みます
 - `v0.1.2372` 2026-12-04 — YouTube など大人数の会場が固まりにくくなりました
 - `v0.1.2363` 2026-12-03 — ライブ会場の気持ちの色分けと、口コミのような1行の空気バーを整えました
-- `v0.1.2353` 2026-12-03 — 紹介ページの本文を更新しました
-- `v0.1.2348` 2026-12-03 — 全サービスのギフト・メンバー・サブスク自動文の色分け除外を拡張
 
-### 🎁 ギフト (1版)
-- `v0.1.2348` 2026-12-03 — 全サービスのギフト・メンバー・サブスク自動文の色分け除外を拡張
+### 🎁 ギフト (4版)
+- `v0.1.2381` 2026-12-06 — コメビュで付けたニックネームとラベルが一覧に出るように
+- `v0.1.2380` 2026-12-06 — サポーターのコードを入れたとき確認中と分かるように
+- `v0.1.2378` 2026-12-05 — ミクチャ・SHOWROOM等の表示を実際の配信に合わせました
+- `v0.1.2375` 2026-12-05 — 動画のコメントを下まで送ると続きも読みます
 
-### 🔊 読み上げ (1版)
+### 🔊 読み上げ (6版)
+- `v0.1.2381` 2026-12-06 — コメビュで付けたニックネームとラベルが一覧に出るように
+- `v0.1.2380` 2026-12-06 — サポーターのコードを入れたとき確認中と分かるように
+- `v0.1.2377` 2026-12-05 — VOICEVOX が無くても PC の声で読み上げます
+- `v0.1.2376` 2026-12-05 — 入れた直後に使い方が分かるようにしました
+- `v0.1.2375` 2026-12-05 — 動画のコメントを下まで送ると続きも読みます
 - `v0.1.2372` 2026-12-04 — YouTube など大人数の会場が固まりにくくなりました
 
-### ⚡ 描画・性能 (1版)
+### 🪟 応援レーン・タイル (1版)
+- `v0.1.2375` 2026-12-05 — 動画のコメントを下まで送ると続きも読みます
+
+### ⚡ 描画・性能 (2版)
+- `v0.1.2375` 2026-12-05 — 動画のコメントを下まで送ると続きも読みます
 - `v0.1.2359` 2026-12-03 — 動画の会場が開いてすぐ並び、最後まで増えるように
 
-### その他 (8版)
+### その他 (6版)
+- `v0.1.2379` 2026-12-05 — 配信コメントの読み間違いを減らしました
 - `v0.1.2364` 2026-12-03 — 失敗のあと続きを読み直し、画面の読み取りを小分けに
 - `v0.1.2360` 2026-12-03 — 内部の検査を強化しました
 - `v0.1.2358` 2026-12-03 — 品質の自動確認を足しました
 - `v0.1.2357` 2026-12-03 — 内部テストの追加のみ。動作の変更はありません
 - `v0.1.2356` 2026-12-03 — 内部テストを追加しました
-- `v0.1.2355` 2026-12-03 — テストの追加
-- `v0.1.2352` 2026-12-03 — 内部テストを強化しました
-- `v0.1.2349` 2026-12-03 — 視聴ページを離れたときの欄の終了判定を改善しました

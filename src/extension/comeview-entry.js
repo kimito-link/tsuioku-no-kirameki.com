@@ -31,7 +31,9 @@ import {
   KEY_VOICE_READING_ENABLED,
   KEY_VOICE_SKIP_SYMBOLS
 } from '../lib/voiceKeys.js';
-import { KEY_VOICE_PERSON_MODES, voicePersonModeForItem, voicePersonModeMap } from '../lib/voicePersonMode.js';
+import { KEY_VOICE_PERSON_MODES, setVoicePersonMode, voicePersonModeControlHtml, voicePersonModeForItem, voicePersonModeMap } from '../lib/voicePersonMode.js';
+import { resolvePersonDisplay } from '../lib/personDisplayResolver.js';
+import { escapeHtml } from '../lib/htmlText.js';
 import { setVoiceSymbolSkip } from '../lib/voiceReadingNormalize.js';
 import {
   buildComeviewWindowOptions,
@@ -48,7 +50,7 @@ import {
 } from '../lib/commentDb.js';
 import { combineCanonicalComeviewRows } from '../lib/comeviewRows.js';
 import { buildSupportActivityTimeline } from '../lib/supportActivityTimeline.js';
-import { buildTimelineRowHtml } from '../lib/supportTimelineHtml.js';
+import { buildTimelineRowHtml, timelineDisplayName } from '../lib/supportTimelineHtml.js';
 import { buildCommentTopicLabeler } from '../lib/commentTopicLabel.js';
 import {
   normalizeUserCommentProfileMap,
@@ -93,7 +95,7 @@ import {
 import { takeUnreadVoiceItems } from '../lib/comeviewLivePush.js';
 import { wireVoiceQualitySetting } from './voiceQualitySetting.js';
 import { createComeviewLivePushClient } from './comeviewLivePushClient.js';
-import { resolveVoiceForUser } from '../lib/voiceAssignment.js';
+import { resolveVoiceForUser, voiceSpeakerKeyForItem } from '../lib/voiceAssignment.js';
 import {
   buildMergedVoiceText,
   buildVoiceReadingText,
@@ -136,6 +138,8 @@ import {
   resetVoiceWarmMeasure
 } from '../lib/voiceStageTiming.js';
 import { decideVoiceGpuTip, decideVoiceLagNotice } from '../lib/voiceLagNotice.js';
+import { LIGHT_VOICE_MAX_CHARS, shouldFallbackToLightWhenEngineMissing } from '../lib/voiceLightFallback.js';
+import { createLightSpeaker, speakLightVoiceLine } from '../lib/voiceLightSpeaker.js';
 import {
   KEY_VOICE_NARROW_MODE, KEY_VOICE_WEAK_PC, prepareVoiceStyleIds, rememberWeakVoicePc, isWeakVoicePc,
   forgetWeakVoicePcIfFast
@@ -162,7 +166,11 @@ import { KEY_LIVE_BROADCASTER_CTX, normalizeBroadcasterCtx } from '../lib/broadc
 import {
   classifyVoiceImportance,
   createVoiceFirstSpeakerState,
+  createVoiceVoicedState,
+  isVoiceNeverVoiced,
   noteVoiceSpeakerInLive,
+  noteVoiceVoiced,
+  scoreVoiceWhenBusy,
   shouldSkipVoiceWhenBusy,
   VOICE_BUSY_QUEUE_MIN,
   voicePriorityForImportance,
@@ -220,6 +228,8 @@ let _liveId = '';
 let _broadcasterCtx = normalizeBroadcasterCtx(null);
 /** v0.1.1861: 「その配信で初めてのコメント」を覚える(会場 VoicePlayer と同じ部品)。 */
 const _voiceFirstSpeakerState = createVoiceFirstSpeakerState();
+/** 2026-12-05: この配信で声で読まれた人(会場と同じ・混雑中の「まだ一度も読まれていない人」を拾う)。 */
+const _voiceVoicedState = createVoiceVoicedState();
 /** 今の配信の配信者 uid(別の配信の記録なら空)。 */
 function broadcasterUidForVoice() {
   const own = String(_broadcasterCtx.liveId || '').trim().toLowerCase();
@@ -304,12 +314,27 @@ let _voiceConnectWaiters = [];
 const _voiceSynthAborts = new Set();
 let _voiceEngineRetryTimer = 0;
 let _voiceSynthInFlight = 0;
+/**
+ * 2026-12-05: VOICEVOX が見つからないので PC の声(Windows の声)で読んでいる(会場の VoicePlayer._engineMissing と同じ)。
+ *   判定・一言・1行読む口は会場と共通(voiceLightFallback / voiceLagNotice / voiceLightSpeaker)。
+ */
+let _voiceEngineMissing = false;
+const _voiceLightSpeaker = createLightSpeaker();
+/** @param {boolean} on */
+function setVoiceEngineMissing(on) {
+  _voiceEngineMissing = on === true;
+  _voiceDiag.engineMissingLight = _voiceEngineMissing;
+  if (!_voiceEngineMissing) _voiceDiag.lightVoiceBlocked = false;
+}
 // v0.1.1794: 同じ配信を会場でも読んでいる時は、先に読み始めた方だけが読む(声の二重・VOICEVOX の取り合いを防ぐ)。
 //   試験(voiceTestRun)は enqueueVoiceTimelineItems を直接呼ぶのでこの関門を通らない。
 const _voiceReaderLease = startVoiceReaderLease(() => _voiceReadingEnabled && !isObsMode() && !!_liveId, () => _liveId, {
   onPageHide: (fn) => window.addEventListener('pagehide', fn),
   // 2026-11-25: コメビュは見えている読み手(閉じた会場=声だけから引き継ぐ・見えている会場とは先着のまま)。
-  priority: () => VOICE_READER_PRIO_VISIBLE
+  priority: () => VOICE_READER_PRIO_VISIBLE,
+  // 2026-12-05: 読む役を会場へ譲ったら、待っている声は捨てる(会場と同じ・今の1本は最後まで)。
+  //   捨てないと、譲った後もしばらくコメビュが読み続け、会場の声と重なっていた。
+  onLost: () => { try { dropPendingVoiceQueue(); } catch { /* 片付けの失敗で読み上げは止めない */ } }
 });
 let _voiceToggleBusy = false;
 /** v0.1.699: 名前読み(既定OFF=本文だけ)。 */
@@ -477,12 +502,34 @@ let _explicitLiveId = false;
  *   星野メソッド(摩擦ゼロ・自動追従)に従い、nls_last_watch_url の変化で自動的に新配信へ切替える。
  * @param {string} nextLiveId
  */
+/**
+ * 見出しの配信の札。ニコ生は lv、ほかのサービスは配信の題(疑似 lv の番号は出さない・2026-12-05 PC 実配信)。
+ *   題は YouTube 系の入口(ytNicoShim の __nlLiveTitleOf)が分かるときだけ。分かるまでは番号のまま。
+ */
+function paintCvLiveMeta() {
+  const meta = document.getElementById('cvLiveMeta');
+  if (!meta) return;
+  const lv = _liveId;
+  meta.textContent = lv ? lv : '配信を探しています…';
+  const titleOf = /** @type {any} */ (globalThis).__nlLiveTitleOf;
+  if (!lv || typeof titleOf !== 'function') return;
+  Promise.resolve()
+    .then(() => titleOf(lv))
+    .then((t) => {
+      const title = String(t || '').trim();
+      if (title && _liveId === lv && meta.textContent !== title) {
+        meta.textContent = title;
+        meta.setAttribute('title', title);
+      }
+    })
+    .catch(() => { /* 番号のまま */ });
+}
+
 async function switchToLiveId(nextLiveId) {
   const lv = String(nextLiveId || '').trim().toLowerCase();
   if (!/^lv\d{1,15}$/.test(lv) || lv === _liveId) return;
   _liveId = lv;
-  const meta = document.getElementById('cvLiveMeta');
-  if (meta) meta.textContent = _liveId;
+  paintCvLiveMeta();
   // 前配信の表示・既読・読み上げキューをリセットして新配信を一から読む。
   _renderedKeys.clear();
   _seenCommentNos.clear();
@@ -603,6 +650,22 @@ function abortVoiceSynths() {
   _voiceSynthAborts.clear();
 }
 
+/** 待っている声だけ捨てる(鳴っている1本はそのまま)。読む役を譲ったとき用。 */
+function dropPendingVoiceQueue() {
+  const dropped = _voiceQueue;
+  if (!dropped.length) return;
+  _voiceQueue = [];
+  for (const item of dropped) {
+    const entry = _voicePrefetches.get(item);
+    if (entry) {
+      try { entry.abort?.abort(); } catch { /* no-op */ }
+      _voicePrefetches.delete(item);
+    }
+    notifyVoiceItemDropped(item);
+  }
+  updateVoiceLagNotice();
+}
+
 function stopVoicePlayback() {
   abortVoiceSynths();
   _voiceQueue = [];
@@ -642,6 +705,7 @@ function disableVoiceReading({ persist = true } = {}) {
   _voiceEnableSerial += 1;
   _voiceReadingWanted = false;
   _voiceReadingEnabled = false;
+  setVoiceEngineMissing(false);
   if (_voiceEngineRetryTimer) {
     clearTimeout(_voiceEngineRetryTimer);
     _voiceEngineRetryTimer = 0;
@@ -658,7 +722,7 @@ function scheduleVoiceEngineRetry(serial) {
   if (_voiceEngineRetryTimer) return;
   _voiceEngineRetryTimer = window.setTimeout(() => {
     _voiceEngineRetryTimer = 0;
-    if (serial !== _voiceEnableSerial || !_voiceReadingWanted || _voiceReadingEnabled) return;
+    if (serial !== _voiceEnableSerial || !_voiceReadingWanted || (_voiceReadingEnabled && !_voiceEngineMissing)) return;
     void connectVoiceReading(serial);
   }, VOICE_ENGINE_RETRY_MS);
 }
@@ -705,22 +769,26 @@ async function enableVoiceReading({ persist = true } = {}) {
 
 async function connectVoiceReading(serial, persist) {
   if (serial !== _voiceEnableSerial || !_voiceReadingWanted) return;
-  if (_voiceReadingEnabled) return;
+  if (_voiceReadingEnabled && !_voiceEngineMissing) return;
   if (_voiceConnectInFlight) {
     await new Promise((resolve) => { _voiceConnectWaiters.push(resolve); });
-    if (serial !== _voiceEnableSerial || !_voiceReadingWanted || _voiceReadingEnabled) return;
+    if (serial !== _voiceEnableSerial || !_voiceReadingWanted || (_voiceReadingEnabled && !_voiceEngineMissing)) return;
   }
+  // 2026-12-05: PC の声で読んでいる間の再接続は静かに確かめる(会場と同じ)。
+  const quiet = _voiceEngineMissing && _voiceReadingEnabled;
   _voiceConnectInFlight = true;
-  _voiceToggleBusy = true;
-  updateVoiceToggle();
+  if (!quiet) {
+    _voiceToggleBusy = true;
+    updateVoiceToggle();
+  }
   const aborted = () => serial !== _voiceEnableSerial || !_voiceReadingWanted;
   try {
     // 解錠はクリックの延長でいられる唯一の瞬間。失敗しても OFF は永続保存しない。
     await primeCvAudioUnlock();
     if (aborted()) return;
-    driveCvVoiceLoading('checking');
+    if (!quiet) driveCvVoiceLoading('checking');
     let probe = await probeVoicevoxAlive();
-    if (!probe.ok && !aborted()) {
+    if (!probe.ok && !aborted() && !quiet) {
       driveCvVoiceLoading('connecting');
       for (const waitMs of VOICE_ALIVE_RETRY_BACKOFF_MS) {
         if (aborted()) return;
@@ -734,9 +802,34 @@ async function connectVoiceReading(serial, persist) {
     if (!probe.ok) {
       // ★v0.1.1333: 会場と同じ失敗理由を既存計器へ残す(新しいstorage書き手は増やさない)。
       _voiceDiag.lastEnableFailReason = String(probe.reason || 'unknown');
+      if (quiet) {
+        scheduleVoiceEngineRetry(serial);
+        return;
+      }
       _voiceDiag.enableFailTotal = (Number(_voiceDiag.enableFailTotal) || 0) + 1;
+      // ボタンは ON のまま。OFF は保存しない。
+      // 2026-12-05: PC の声が使えるなら VOICEVOX が来るまで PC の声で読む(会場と同じ判定)。
+      let lightOk = false;
+      try { lightOk = !!_voiceLightSpeaker && _voiceLightSpeaker.available(); } catch { lightOk = false; }
+      const useLight = shouldFallbackToLightWhenEngineMissing({ available: lightOk });
+      if (useLight) {
+        setVoiceEngineMissing(true);
+        _voiceDiag.engineMissingLightTotal = (Number(_voiceDiag.engineMissingLightTotal) || 0) + 1;
+      }
       publishVoiceDiag();
-      // ボタンは ON のまま。OFF は保存しない。つながるまで声は出さない。
+      if (useLight) {
+        _voiceGeneration += 1;
+        _voiceReadingEnabled = true;
+        if (_liveId) void _voiceReaderLease?.beat(_liveId);
+        driveCvVoiceLoading('idle');
+        updateVoiceLagNotice();
+        updateVoiceToggle();
+        if (persist) persistVoiceReadingEnabled(true);
+        void _livePush.ensure();
+        scheduleVoiceEngineRetry(serial);
+        return;
+      }
+      // PC の声も使えない: つながるまで声は出さない(今までどおり起動案内)。
       _voiceReadingEnabled = false;
       driveCvVoiceLoading('notfound', probe.reason);
       scheduleVoiceEngineRetry(serial);
@@ -764,8 +857,15 @@ async function connectVoiceReading(serial, persist) {
       initSpeaker: (id) => _voiceWarmup.ensureWhenIdle(id)
     })).styleIds;
     if (aborted()) return;
+    // 2026-12-05: PC の声で読んでいた間に VOICEVOX がつながった=ここから VOICEVOX の声に戻る(待ちはそのまま)。
+    if (_voiceEngineMissing) {
+      _voiceDiag.engineMissingRecoverTotal = (Number(_voiceDiag.engineMissingRecoverTotal) || 0) + 1;
+      if (typeof _voiceStopCurrent === 'function') { try { _voiceStopCurrent(); } catch { /* no-op */ } }
+    }
+    setVoiceEngineMissing(false);
     _voiceGeneration += 1;
     _voiceReadingEnabled = true;
+    updateVoiceLagNotice();
     if (_liveId) void _voiceReaderLease?.beat(_liveId);
     _voiceDiag.lastEnableFailReason = '';
     publishVoiceDiag();
@@ -776,7 +876,7 @@ async function connectVoiceReading(serial, persist) {
     void _livePush.ensure();
   } finally {
     _voiceConnectInFlight = false;
-    if (serial === _voiceEnableSerial) {
+    if (serial === _voiceEnableSerial && !quiet) {
       _voiceToggleBusy = false;
       updateVoiceToggle();
     }
@@ -788,17 +888,10 @@ async function connectVoiceReading(serial, persist) {
   }
 }
 
+// 2026-12-05: 声を決める人のキーは会場と同じ正本(voiceSpeakerKeyForItem)。以前は「u:uid」で、会場(uid そのまま)と
+//   同じ人でも別の声になり、読む役が会場⇔コメビュで入れ替わると途中で声が変わっていた。
 function voiceUserKeyForItem(item) {
-  const row = {
-    userId: String(item?.userId || '').trim(),
-    name: String(item?.nickname || '').trim()
-  };
-  return (
-    comeviewUserKeyForRow(row) ||
-    row.userId ||
-    row.name ||
-    'anon'
-  );
+  return voiceSpeakerKeyForItem({ userId: item?.userId, nickname: item?.nickname });
 }
 
 /** 2026-10-22(P2): 読み上げ音量(%)。ポップアップのスライダーが storage へ書き、onChanged で追従する。 */
@@ -938,6 +1031,8 @@ function startVoicePrefetch(generation) {
     _voicePrefetches.clear();
     return;
   }
+  // 2026-12-05: VOICEVOX が見つからない間は合成を頼まない(PC の声で読む・戻れるかは再接続が確かめる)。
+  if (_voiceEngineMissing) return;
   // 同時に頼むのは1件。遅い CPU では並行の合成が全部を遅くする。
   const depth = Math.min(1, resolveVoiceSynthDepth(_voiceQueue.length, {
     pending: _voiceQueue.length
@@ -957,6 +1052,48 @@ function startVoicePrefetch(generation) {
       _voicePrefetches.delete(key);
     }
   }
+}
+
+/**
+ * 2026-12-05: 1件を PC の声で読む(VOICEVOX が見つからない間・会場 VoicePlayer._playLight と同じ口)。
+ *   鳴らせなかった件は捨てる(待っても VOICEVOX は作らないので、溜めずに次へ)。
+ * @param {any} item
+ * @param {number} generation
+ */
+async function playComeviewLightVoice(item, generation) {
+  const text = buildMergedVoiceText(item, { maxChars: LIGHT_VOICE_MAX_CHARS });
+  markVoicePhase('await_light');
+  const started = await speakLightVoiceLine(_voiceLightSpeaker, text, String(item.userKey || ''), {
+    isLive: () => _voiceReadingEnabled && generation === _voiceGeneration,
+    onStart: () => {
+      if (typeof item.onAudioStart === 'function') { try { item.onAudioStart(); } catch { /* no-op */ } }
+      try { if (typeof item.onAudible === 'function') item.onAudible(); } catch { /* 枠の失敗で読みを止めない */ }
+    },
+    setStop: (stop) => { _voiceStopCurrent = stop; }
+  });
+  let err = '';
+  try { err = String(_voiceLightSpeaker?.lastError?.() || ''); } catch { err = ''; }
+  if (!started || generation !== _voiceGeneration) {
+    notifyVoiceItemDropped(item);
+    _voiceDiag.engineMissingDropTotal = (Number(_voiceDiag.engineMissingDropTotal) || 0) + 1;
+    if (err === 'not-allowed' && !_voiceDiag.lightVoiceBlocked) {
+      // Chrome がクリック前の声を止めている。どこかをクリックしたら次の件からまた試す。
+      _voiceDiag.lightVoiceBlocked = true;
+      const clear = () => { _voiceDiag.lightVoiceBlocked = false; updateVoiceLagNotice(); };
+      document.addEventListener('pointerdown', clear, { once: true, capture: true });
+      updateVoiceLagNotice();
+    }
+    publishVoiceDiag();
+    return;
+  }
+  if (typeof item.onAudioEnd === 'function') { try { item.onAudioEnd(); } catch { /* no-op */ } }
+  if (_voiceDiag.lightVoiceBlocked) { _voiceDiag.lightVoiceBlocked = false; updateVoiceLagNotice(); }
+  _voiceDiag.spokenTotal += 1;
+  _voiceDiag.lightSpokenTotal = (Number(_voiceDiag.lightSpokenTotal) || 0) + 1;
+  _voiceDiag.lastSpokenBase = Date.now();
+  _voiceDiag.queueNow = _voiceQueue.length;
+  markVoicePhase('spoke_done');
+  publishVoiceDiag();
 }
 
 async function drainVoiceQueue() {
@@ -1032,6 +1169,12 @@ async function drainVoiceQueue() {
         try { stalePf?.abort?.abort(); } catch { /* no-op */ }
         _voicePrefetches.delete(item); // prefetch が stale 向けなら破棄
         continue; // 読まずに捨てる
+      }
+      // 2026-12-05: VOICEVOX が見つからない間は PC の声で読む(会場と同じ口 speakLightVoiceLine)。
+      if (_voiceEngineMissing) {
+        await playComeviewLightVoice(item, generation);
+        armDrainWatchdog();
+        continue;
       }
       const congestion = computeVoiceCongestion(queueLength);
       // v0.1.852 観測: 直近の混雑対応(速度ブースト・先読み深さ)を記録。
@@ -1170,6 +1313,7 @@ async function drainVoiceQueue() {
           try {
             const playResult = audio.play();
             if (typeof item.onAudioStart === 'function') { try { item.onAudioStart(); } catch { /* no-op */ } }
+            try { noteVoiceVoiced(_voiceVoicedState, _liveId, item.userKey); } catch { /* no-op */ }
             _playStartAt = Date.now();
             // 2026-10-22計器(P1): 体感遅延(キュー投入→再生開始)。会場と同じ物差し(コメビュは未計測だった)。
             const _e2eMs = measureVoiceGapMs(item.enqueuedAt, Date.now());
@@ -1330,7 +1474,12 @@ function enqueueVoiceTimelineItems(items) {
       broadcasterUid: broadcasterUidForVoice(),
       firstInLive: noteVoiceSpeakerInLive(_voiceFirstSpeakerState, _liveId, userKey)
     }), personMode);
-    if (shouldSkipVoiceWhenBusy({ queueLength: _voiceQueue.length, importance })) {
+    // 2026-12-05: 会場と同じく、配信者への質問・この配信でまだ一度も読まれていない人は混雑中でも読む(点数)。
+    const busyScore = scoreVoiceWhenBusy({
+      text: item.kind === 'gift' ? '' : body,
+      neverVoiced: isVoiceNeverVoiced(_voiceVoicedState, _liveId, userKey)
+    });
+    if (shouldSkipVoiceWhenBusy({ queueLength: _voiceQueue.length, importance, score: busyScore })) {
       _voiceDiag.busySkipTotal = (Number(_voiceDiag.busySkipTotal) || 0) + 1;
       notifyVoiceItemDropped(item);
       continue;
@@ -1546,10 +1695,41 @@ async function loadNgList() {
 function saveUserNotePatch(ukey, patch) {
   if (!ukey) return;
   _userNotes = upsertComeviewUserNote(_userNotes, ukey, patch, Date.now());
+  refreshRenderedRowNotes();
   try {
     void chrome.storage.local.set({ [COMEVIEW_USER_NOTES_KEY]: _userNotes });
   } catch {
     /* no-op */
+  }
+}
+
+/** 行の人を見分けるキー(NG・ニックネーム・人ごとの読み上げと同じ決まり)。名前は画面の文字でなく元の表示名から作る。 */
+function userKeyForTimelineItem(item) {
+  if (!item) return '';
+  return comeviewUserKeyForRow({ userId: String(item.userId || '').trim(), name: timelineDisplayName(item) });
+}
+
+/** 2026-12-05: ニックネーム(名前の上書き)・ラベル(名前の横の札)を一覧の行にも出す(元の設計 v0.1.667)。 */
+function noteForTimelineItem(item) {
+  const key = userKeyForTimelineItem(item);
+  return key ? _userNotes[key] || null : null;
+}
+
+/**
+ * ニックネーム・ラベルが変わったとき、出ている行の名前の所だけ書き直す(行を作り直さない=顔の画像がちらつかない)。
+ */
+function refreshRenderedRowNotes() {
+  const listEl = document.getElementById('cvList');
+  if (!listEl) return;
+  for (const element of listEl.querySelectorAll('[data-cv-key]')) {
+    const item = _timelineItemsByKey.get(element.getAttribute('data-cv-key') || '');
+    if (!item) continue;
+    const nameEl = element.querySelector('.nl-tl-row__name, .nl-tl-gift__name');
+    if (!nameEl) continue;
+    const template = document.createElement('template');
+    template.innerHTML = timelineRowHtml(item).trim();
+    const fresh = template.content.querySelector('.nl-tl-row__name, .nl-tl-gift__name');
+    if (fresh && fresh.innerHTML !== nameEl.innerHTML) nameEl.innerHTML = fresh.innerHTML;
   }
 }
 
@@ -1620,23 +1800,32 @@ async function showUserDetail(row) {
   const idLine = document.createElement('div');
   idLine.className = 'cv-detail-id';
   const idText = document.createElement('span');
-  idText.textContent = row.userId ? `ID: ${row.userId}` : '(名前のみ・ID なし)';
+  // 2026-12-05: ニコ生以外の人は、画面に合わせるための内部の数字(8…)をそのまま出さない・写さない・ニコニコへ飛ばさない。
+  //   その人の公開の呼び名(@ハンドル等)とそのサービスの人のページだけを使う(人物タイル・会場の席と同じ決め手)。
+  const foreign = row.userId
+    ? resolvePersonDisplay(row.userId, { title: '', idLine: `ID: ${row.userId}`, nameLine: '' })
+    : null;
+  const shownId = foreign ? String(foreign.idLine || '').trim() : String(row.userId || '');
+  idText.textContent = shownId ? `ID: ${shownId}` : foreign ? '(ID は公開されていません)' : '(名前のみ・ID なし)';
   idLine.appendChild(idText);
-  if (row.userId) {
+  // 省略した長い ID(UCaaaa…aaaa)は写しても使えないので、そのときは人のページの URL を写す
+  const copyValue = shownId && !shownId.includes('…') ? shownId : foreign ? String(foreign.href || '') : '';
+  if (copyValue) {
     const cp = document.createElement('button');
     cp.type = 'button';
     cp.className = 'cv-panel-unng';
     cp.textContent = 'コピー';
-    cp.addEventListener('click', () => copyTextToClipboard(row.userId));
+    cp.title = copyValue === shownId ? 'ID を写す' : 'この人のページの URL を写す';
+    cp.addEventListener('click', () => copyTextToClipboard(copyValue));
     idLine.appendChild(cp);
   }
-  const pageUrl = comeviewUserPageUrl(row.userId);
+  const pageUrl = foreign ? String(foreign.href || '') : comeviewUserPageUrl(row.userId);
   if (pageUrl) {
     const lk = document.createElement('button');
     lk.type = 'button';
     lk.className = 'cv-panel-unng';
     lk.textContent = '↗ ユーザーページ';
-    lk.title = 'ニコニコのユーザーページを開く';
+    lk.title = foreign ? 'この人のページを開く' : 'ニコニコのユーザーページを開く';
     lk.addEventListener('click', () => {
       try {
         void chrome.tabs.create({ url: pageUrl });
@@ -1691,6 +1880,29 @@ async function showUserDetail(row) {
   mkField('ラベル', '例: 常連 / 初見', note.label, 'label', false);
   mkField('メモ(自分用・画面には出ません)', '', note.memo, 'memo', true);
   bodyEl.appendChild(form);
+
+  // --- この人の読み上げ ふつう/読まない/先に読む(2026-12-05・会場の発言パネルと同じ部品・同じ保存先) ---
+  const voiceWho = { userId: String(row.userId || '').trim(), nickname: String(row.name || '').trim() };
+  const voiceBox = document.createElement('div');
+  voiceBox.className = 'cv-detail-voice';
+  const paintVoice = () => {
+    voiceBox.innerHTML = voicePersonModeControlHtml(voicePersonModeForItem(voiceWho, _voicePersonModes), escapeHtml);
+  };
+  paintVoice();
+  voiceBox.addEventListener('click', (e) => {
+    const btn = e.target instanceof Element ? e.target.closest('[data-voice-person-mode]') : null;
+    if (!btn) return;
+    e.preventDefault();
+    const mode = String(btn.getAttribute('data-voice-person-mode') || 'normal');
+    void chrome.storage.local.get(KEY_VOICE_PERSON_MODES).then((bag) => {
+      const next = setVoicePersonMode(bag?.[KEY_VOICE_PERSON_MODES], { userId: voiceWho.userId, name: voiceWho.nickname }, mode);
+      if (!next.key) return;
+      _voicePersonModes = voicePersonModeMap(next.value);
+      paintVoice();
+      if (next.changed) void chrome.storage.local.set({ [KEY_VOICE_PERSON_MODES]: next.value }).catch(() => {});
+    }).catch(() => {});
+  });
+  if (comeviewUserKeyForRow({ userId: voiceWho.userId, name: voiceWho.nickname })) bodyEl.appendChild(voiceBox);
 
   const loading = document.createElement('div');
   loading.className = 'cv-panel-note';
@@ -1846,7 +2058,8 @@ function updateCommentCount() {
  */
 function buildAllComeviewTimeline(comments, gifts) {
   // 他サービスのギフトはコメントの行にも残るので、カードと重なるだけの行は外す(ニコ生の行には当たらない)
-  const commentList = (Array.isArray(comments) ? comments : []).filter((c) => !isYtGiftOnlyCommentRow(c));
+  //   2026-12-05: 一言の無いスーパーチャット等(本文が空・金額あり)も、カードがあるので「（本文なし・No.N）」の行を出さない
+  const commentList = (Array.isArray(comments) ? comments : []).filter((c) => !isYtGiftOnlyCommentRow(c) && !isEmptyPaidCommentRow(c));
   const giftList = Array.isArray(gifts) ? gifts : [];
   return buildSupportActivityTimeline(commentList, giftList, {
     order: 'asc',
@@ -1854,17 +2067,35 @@ function buildAllComeviewTimeline(comments, gifts) {
   });
 }
 
-/** v0.1.2369: コメントごとの話題(いま並んでいる本文から・このPCの中だけ)。件数が変わったときだけ作り直す */
-let _topicOfSize = -1;
+/**
+ * ニコ生以外のサービスで、本文の無い有料の行(一言なしのスーパーチャット・Bits 等)。金額はギフトのカードに出るので行は要らない。
+ * ニコ生の行(ytKind なし)には当たらない。
+ * @param {any} c
+ */
+function isEmptyPaidCommentRow(c) {
+  if (!c || typeof c !== 'object') return false;
+  if (String(c.ytKind || '') !== 'superchat') return false;
+  if (String(c.text || '').trim()) return false;
+  return Number(c.ytAmount) > 0 || !!String(c.ytGiftName || '').trim();
+}
+
+/** v0.1.2369: コメントごとの話題(いま並んでいる本文から・このPCの中だけ)。 */
 /** @type {(text: string) => string} */
 let _topicOf = () => '';
-function comeviewTopicOf() {
+/**
+ * 2026-12-05: これから描く行も含めた本文で、話題の決め手を作り直す(描く前に1回)。
+ *   以前は1行描くたびに「描き終えた行だけ」で作り直していたので、同じ話題でも先に描いた行には札が付かず、
+ *   最後の行にだけ付いた(全サービスのコメビュで確認)。
+ * @param {readonly any[]} [extraItems] まだ一覧に無い、これから描く行
+ * @param {boolean} [replace] true なら extraItems だけで作る(全部作り直すとき)
+ */
+function primeComeviewTopics(extraItems = [], replace = false) {
   try {
-    if (_timelineItemsByKey.size !== _topicOfSize) {
-      _topicOfSize = _timelineItemsByKey.size;
-      _topicOf = buildCommentTopicLabeler([..._timelineItemsByKey.values()].filter((it) => it && it.kind !== 'gift').map((it) => String(it.text || '')));
-    }
+    const items = replace ? [...extraItems] : [..._timelineItemsByKey.values(), ...extraItems];
+    _topicOf = buildCommentTopicLabeler(items.filter((it) => it && it.kind !== 'gift').map((it) => String(it.text || '')));
   } catch { _topicOf = () => ''; }
+}
+function comeviewTopicOf() {
   return _topicOf;
 }
 
@@ -1873,7 +2104,8 @@ function timelineRowHtml(item) {
     defaultAvatar: DEFAULT_TILE_IMG,
     now: Date.now(),
     showMeta: true,
-    topicOf: comeviewTopicOf()
+    topicOf: comeviewTopicOf(),
+    noteOf: noteForTimelineItem
   });
 }
 
@@ -1954,6 +2186,7 @@ function renderFullTimeline(timeline, forceBottom = false) {
       if (empty) empty.remove();
       // ★追加は appendTimelineItems と同一手順(新しい描画パスを作らない)。
       const fragment = document.createDocumentFragment();
+      primeComeviewTopics(diff.appendItems);
       for (const item of diff.appendItems) {
         const template = document.createElement('template');
         template.innerHTML = timelineRowHtml(item).trim();
@@ -1996,6 +2229,7 @@ function rebuildFullTimeline(listEl, timeline, forceBottom) {
   hideHoverBar();
   _renderedKeys.clear();
   _timelineItemsByKey.clear();
+  primeComeviewTopics(timeline, true);
   listEl.innerHTML = timeline.length
     ? timeline.map((item) => timelineRowHtml(item)).join('')
     : '<p class="nl-support-timeline__empty">まだコメントもギフトもありません（記録ONで時系列にたまります）</p>';
@@ -2030,6 +2264,7 @@ function appendTimelineItems(items) {
   if (empty) empty.remove();
 
   const fragment = document.createDocumentFragment();
+  primeComeviewTopics(items);
   for (const item of items) {
     const template = document.createElement('template');
     template.innerHTML = timelineRowHtml(item).trim();
@@ -2344,16 +2579,22 @@ function hideHoverBar() {
 }
 
 function actionDataForTimelineRow(element, item) {
+  // 画面の名前はニックネームとラベルで上書きされることがあるので、元の表示名を使う(人のキーがずれない)
   const name =
+    (item ? timelineDisplayName(item) : '') ||
     element.querySelector('.nl-tl-row__name, .nl-tl-gift__name')?.textContent?.trim() ||
-    String(item?.nickname || '').trim();
+    '';
   const userId =
     element.getAttribute('data-nl-uid') || String(item?.userId || '').trim();
   let text = '';
   if (item?.kind === 'gift') {
     const itemName = String(item.itemName || 'ギフト').trim();
     const point = Number(item.point) || 0;
-    text = point > 0 ? `${itemName}（${point.toLocaleString('ja-JP')}pt）` : itemName;
+    // ニコ生以外はそのサービス本来の単位(amountLabel)。pt は出さない
+    const native = typeof item.amountLabel === 'string' ? item.amountLabel.trim() : null;
+    text = native !== null
+      ? native ? `${itemName}（${native}）` : itemName
+      : point > 0 ? `${itemName}（${point.toLocaleString('ja-JP')}pt）` : itemName;
   } else {
     text =
       element.querySelector('.nl-tl-row__text')?.textContent?.trim() ||
@@ -2521,6 +2762,7 @@ function wireStorageChanges() {
       _userNotes = normalizeComeviewUserNotes(
         changes[COMEVIEW_USER_NOTES_KEY].newValue
       );
+      refreshRenderedRowNotes();
     }
     if (changes[KEY_USER_COMMENT_PROFILE_CACHE]) {
       _profileCache = normalizeUserCommentProfileMap(
@@ -2766,12 +3008,9 @@ async function main() {
   wireButtons();
   wireStorageChanges();
   _liveId = urlLiveId || (await resolveLiveIdFromStorage());
-  const meta = document.getElementById('cvLiveMeta');
-  if (meta) {
-    // ★liveId が取れないのは「無い」ではなく「まだ来ていない」ことがある(storage混雑)。
-    //   断定せず、待てば来ると伝える(onChanged が拾ったら switchToLiveId が上書きする)。
-    meta.textContent = _liveId ? _liveId : '配信を探しています…';
-  }
+  // ★liveId が取れないのは「無い」ではなく「まだ来ていない」ことがある(storage混雑)。
+  //   断定せず、待てば来ると伝える(onChanged が拾ったら switchToLiveId が上書きする)。
+  paintCvLiveMeta();
   // 設定系は画面表示をブロックしない(失敗しても既定で動く)。
   void initializeVoiceReading();
   void loadBroadcasterCtxForVoice();

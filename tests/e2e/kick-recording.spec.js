@@ -348,7 +348,7 @@ test('Kick のチャットを記録し、送信も届く', async ({ context, rt 
   await ext.reload();
   await page.bringToFront();
   const bodyText = () => ext.evaluate(() => document.body.innerText);
-  for (const want of ['ファンA', 'テストきっく', '500 Kicks', '@fan-a', 'Kicks ランキング']) {
+  for (const want of ['ファンA', 'テストきっく', '500 KICKs', '@fan-a', 'KICKs ランキング']) {
     await expect.poll(bodyText, { timeout: 30_000 }).toContain(want);
   }
   const text = await bodyText();
@@ -358,21 +358,21 @@ test('Kick のチャットを記録し、送信も届く', async ({ context, rt 
   // 公式ランキングがあるので「このPCの記録から数えます」の言葉は出さない
   const all = await ext.evaluate(() => document.body.textContent || '');
   expect(all).not.toContain('このPCの記録から数えます');
-  expect(all).toContain('Kick 公式の Kicks ランキング');
+  expect(all).toContain('Kick 公式の KICKs ランキング');
   expect(all).toContain('「歴代トップKICKユーザー」と同じ値です');
-  // 2つめの公式ランキング(ギフトサブ・通算)は「広告ランキング」の欄に Kick の言葉で出る(platformSubBoard.js)
+  // 2つめの公式ランキング(ギフトサブ・ページで最初に見える今週)は「広告ランキング」の欄に Kick の言葉で出る(platformSubBoard.js・2026-12-05 実ページ照合)
   const adLane = () =>
     ext.evaluate(() => {
       const lane = /** @type {HTMLElement | null} */ (document.querySelector('[data-lane="adRanking"]'));
       return lane && !lane.hidden ? String(lane.innerText || '').replace(/\s+/g, ' ') : '';
     });
-  await expect.poll(adLane, { timeout: 30_000 }).toContain('SubKing');
+  await expect.poll(adLane, { timeout: 30_000 }).toContain('WeekOnly');
   const lane = await adLane();
-  expect(lane).toContain('Kick 公式のギフトサブ ランキング（累計）');
-  expect(lane).toContain('40 サブ');
-  expect(lane).not.toContain('WeekOnly');
+  expect(lane).toContain('Kick 公式のギフトサブ ランキング（今週）');
+  expect(lane).toContain('3 サブ');
+  expect(lane).not.toContain('SubKing');
   expect(lane).not.toMatch(/広告|ニコニ|貢/);
-  expect((await sw.evaluate(async () => chrome.storage.local.get('yt_diag_kk_chat'))).yt_diag_kk_chat).toMatchObject({ subBoardRows: 1, subBoardFrom: 'api' });
+  expect((await sw.evaluate(async () => chrome.storage.local.get('yt_diag_kk_chat'))).yt_diag_kk_chat).toMatchObject({ subBoardRows: 1, subBoardFrom: 'api', subBoardPeriod: 'WEEK' });
   // ニコ生だけの部品(なふだ)は見せない・ランキング欄の補足(title・aria-label)にも「ニコ生」「放送者」を残さない
   const left = await ext.evaluate(() => {
     const vis = document.body.innerText.split('\n').filter((l) => /ニコ生|放送者/.test(l));

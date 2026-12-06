@@ -4,7 +4,7 @@
  * - 初回インストール/ブラウザ起動時: 既存 watch タブへ注入して即利用可能にする
  * - 拡張更新時: 既存 watch タブをリロードし、古い extension context を残さない
  */
-// nls-sw-fingerprint: c7ab527a7ff2
+// nls-sw-fingerprint: 7e5a9fd201fb
 
 // @ts-nocheck — service worker; Chrome API と動的インデックスが多く checkJs コストが高い
 // PR1-b-1: backfill SW エンジン(ビルド産物)。既存コードは無改修(設計正本: memory/reference_backfill_sw_migration_pr1b.md)
@@ -1071,8 +1071,28 @@ async function migrateClearStaleSelfPostedOnce(previousVersion) {
   }
 }
 
+/**
+ * 2026-12-05 はじめにページ(welcome.html): ストアなどから【新しく入れた直後に1回だけ】開く。
+ *   入れても何も開かず、何をすればよいか分からなかった(初回体験の通し確認)。
+ *   開発版の読み込み(installType=development)では開かない=自動試験・自己更新・りんくの手元を邪魔しない。
+ *   更新(update)では開かない。いつでも横の欄の「はじめての方へ」から開ける。
+ * @param {{ reason?: string } | undefined} details
+ */
+function openWelcomeOnFirstInstall(details) {
+  if (details?.reason !== 'install') return;
+  try {
+    chrome.management.getSelf((self) => {
+      if (chrome.runtime.lastError || !self || self.installType === 'development') return;
+      void chrome.tabs.create({ url: chrome.runtime.getURL('welcome.html') }).catch(() => { /* 開けなくても拡張は動く */ });
+    });
+  } catch {
+    /* 開けなくても拡張は動く */
+  }
+}
+
 chrome.runtime.onInstalled.addListener((details) => {
   ensureToolbarOpensPopupNotSidePanel();
+  openWelcomeOnFirstInstall(details);
   ensureSelfUpdateAlarm();
   void ensureAutoBackupAlarm();
   void ensureBackfillBgKickAlarm();

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  parseWwItemPoints,
   isWwLiveId,
   isWwUserPath,
   parseWwLiveIdFromUrl,
@@ -133,15 +134,36 @@ describe('コメント', () => {
     });
     expect(parseWwComment(LIVE.comments[0], { liveId: '555' })?.badges).toEqual([]);
   });
-  it('アイテム(本物の形: BY_PLAYITEM・play_item_pattern・item_count)は個数で数える', () => {
-    const c = { id: 3, comment_type: 'BY_PLAYITEM', not_escaped: true, user: { id: 9, name: 'ファンC' }, message: '<b>ファンC</b>さんが<br>ハートを贈りました', item_count: 3, play_item_pattern: { id: 5, name: 'ハート', image_url: 'https://img.whowatch.tv/items/heart.png', quantity: 1 } };
+  it('点の出るアイテムは本文の「(N点)」の点をそのまま金額にする(2026-12-05 api.whowatch.tv で確認した本物の形)', () => {
+    // 本物: message に個数ぶんの合計の点が付く。play_item_pattern に値段は無い
+    const c = { id: 3, comment_type: 'BY_PLAYITEM', not_escaped: false, anonymized: false, user: { id: 9, name: 'ファンC' }, message: 'スターダストイルミネーションをプレゼントしました (500点)', item_count: 1, play_item_pattern: { id: 5, name: 'スターダストイルミネーション', image_url: 'https://img.whowatch.tv/items/heart.png', quantity: 1, purchasable: true } };
     const r = parseWwComment(c, { liveId: '555' });
-    expect(r).toMatchObject({ kind: 'superchat', amount: 3, currency: 'WWITEM', giftName: 'ハート', giftImageUrl: 'https://img.whowatch.tv/items/heart.png', giftCount: 3, text: 'ファンCさんが ハートを贈りました' });
+    expect(r).toMatchObject({ kind: 'superchat', amount: 500, currency: 'WWPT', giftName: 'スターダストイルミネーション', giftImageUrl: 'https://img.whowatch.tv/items/heart.png', text: 'スターダストイルミネーションをプレゼントしました (500点)' });
     expect(r?.badges).toEqual([]);
+    // 個数ぶんの合計がもう出ている(スロット4個 = 40点)。個数を掛け直さない
+    const four = parseWwComment({ ...c, id: 6, item_count: 4, message: 'イルミネーションスロットを4個プレゼントしました (40点)' }, { liveId: '555' });
+    expect(four).toMatchObject({ amount: 40, currency: 'WWPT', giftCount: 4 });
+    // 3桁区切り・HTML 入り・利用者の一言つき
+    const big = parseWwComment({ ...c, id: 7, not_escaped: true, message: '<b><span style="font-size:130%">暖かくして頑張ってねイェーイ (2,500点)</span></b>' }, { liveId: '555' });
+    expect(big).toMatchObject({ amount: 2500, currency: 'WWPT', text: '暖かくして頑張ってねイェーイ (2,500点)' });
     expect(parseWwItem({ play_item_pattern: { name: 'x' } })).toMatchObject({ name: 'x', count: 1 });
     expect(parseWwItem({ play_item_pattern: {} })).toBe(null);
     // 名前の無いアイテムは普通のコメント
     expect(parseWwComment({ id: 4, comment_type: 'BY_PLAYITEM', user: { id: 9 }, message: 'a', play_item_pattern: {} }, { liveId: '1' })).toMatchObject({ kind: 'text' });
+  });
+  it('点の出ないアイテムは点を作らず、名前だけの応援(kind=text・金額0)にする', () => {
+    const c = { id: 8, comment_type: 'BY_PLAYITEM', item_count: 3, anonymized: true, user: { id: 1523, name: '匿名盛り上げ係長' }, message: '表彰状を3個プレゼントしました', play_item_pattern: { id: 11167, name: '表彰状', image_url: 'https://img.whowatch.tv/events/2026/12_award2026/item_free.png', purchasable: false, quantity: 1 } };
+    const r = parseWwComment(c, { liveId: '555' });
+    expect(r).toMatchObject({ kind: 'text', amount: 0, currency: '', giftName: '表彰状', giftCount: 3 });
+  });
+  it('parseWwItemPoints は終わりの「(N点)」だけを読む', () => {
+    expect(parseWwItemPoints('ジェイクから (25点)')).toBe(25);
+    expect(parseWwItemPoints('タバコ代（500点）')).toBe(500);
+    expect(parseWwItemPoints('(2,500点)')).toBe(2500);
+    expect(parseWwItemPoints('100点満点の配信')).toBe(0);
+    expect(parseWwItemPoints('(10点) のあとに文字')).toBe(0);
+    expect(parseWwItemPoints('')).toBe(0);
+    expect(parseWwItemPoints(null)).toBe(0);
   });
   it('HTML の入った本文は文字だけにする', () => {
     expect(wwPlainText('<b>A</b>&amp;B<br/>C <img src="x" alt="★"> &#12354;&lt;3')).toBe('A&B C ★ あ<3');

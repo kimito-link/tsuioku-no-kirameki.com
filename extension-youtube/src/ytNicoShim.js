@@ -199,6 +199,8 @@ const IS_MARKETING_PAGE = typeof location !== 'undefined' && /marketing-export\.
 const replayVideoIds = new Set();
 /** @type {Map<string, string>} videoId → lv */
 const lvByVideoId = new Map();
+/** 疑似 lv を新しく覚えた回数(画面に先に出た lv9… の文字を、分かってから直し直すため・2026-12-05) */
+let lvRegVersion = 0;
 
 /**
  * videoId から決まった疑似 lv(lv + 12桁)を作る。同じ videoId はいつも同じ lv。
@@ -213,6 +215,7 @@ export function pseudoLvForVideoId(videoId) {
   const lv = computePseudoLvForVideoId(id);
   lvByVideoId.set(id, lv);
   videoIdByLv.set(lv, id);
+  lvRegVersion += 1;
   return lv;
 }
 
@@ -1241,6 +1244,10 @@ const ytVoiceImportantKeys = new Map();
 export function ytImportantVoiceReasonOfKey(key) {
   return ytVoiceImportantKeys.get(String(key || '')) || '';
 }
+// 2026-12-05: 会場の読み上げ(VoicePlayer.externalImportance)へ「この番号のコメントは大事」を教える。視聴ページの中の会場にも
+//   別窓の会場(yt-venue.html)にも同じ口で届く(以前は中の会場の外側の選び方だけが知っていて、別窓の会場はスパチャ・ギフトも
+//   ふつうのコメント扱いだった=混むと吹き出しが声を待たずに出て、声は読まれなかった)。
+try { /** @type {any} */ (globalThis).__ytVoiceImportanceOfKey = ytImportantVoiceReasonOfKey; } catch { /* no-op */ }
 /** @param {string} key */
 export function ytIsImportantVoiceKey(key) {
   return ytVoiceImportantKeys.has(String(key || ''));
@@ -1545,6 +1552,27 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
       knownSummariesLoaded = true;
       schedulePlatformChrome();
     });
+  // 会場(yt-venue.html の別タブ)は開いたページのサービスを知らない。帯の形は鏡のサービス名で決めるが、
+  //   終わった配信・前の番組を開くと鏡は今の配信のものなので使えず、ニコ生の形(広告pt・本家コメ)に落ちていた
+  //   (2026-12-05 PC 実配信: ABEMA の前の番組・終わった SHOWROOM)。疑似 lv からサービスを引く口。
+  try {
+    /** @type {any} */ (globalThis).__nlPlatformOfLv = (/** @type {string} */ lv) => {
+      const vid = videoIdForPseudoLv(lv);
+      if (!vid) return '';
+      return vodIdentityFromPageKey(vid)?.platform || platformOfStreamKey(vid)?.id || 'youtube';
+    };
+  } catch { /* 分からなければ鏡のサービス名のまま */ }
+  // コメビュの見出しは配信の番号(lv)を出す。ニコ生以外は疑似 lv(lv9…)で意味が無いので、配信の題に置き換える口
+  //   (comeview-entry.js の paintCvLiveMeta・2026-12-05 PC 実配信: SHOWROOM・ふわっち・ABEMA で「lv9…」が出ていた)。
+  try {
+    /** @type {any} */ (globalThis).__nlLiveTitleOf = async (/** @type {string} */ lv) => {
+      await knownVideosReady;
+      const vid = videoIdForPseudoLv(lv);
+      if (!vid) return '';
+      const sum = knownSummaries && knownSummaries[vid];
+      return String(sum?.title || sum?.broadcasterName || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+    };
+  } catch { /* 見出しが番号のままでも動く */ }
   // 書き出しは、視聴タブが開いていても画面用の組み立て(人物・アイコン)を待たない。
   // 保存した行をそのまま写す。組み立てはコメントが多いと30秒で打ち切られ、報告が出なかった。
   setStoredExportCommentReader(async (lv) => {
@@ -3289,6 +3317,25 @@ function startDomFixerOn(target, isVenue) {
         /* no-op */
       }
     }, 2000);
+  }
+  // 2026-12-05: コメビュを ?lv=疑似lv で開いた別窓・OBS 窓は、記録のまとめを読む前に見出しへ lv9… を出すので、
+  //   あとで配信が分かっても「lv981429131583」のまま残っていた。lv を新しく覚えたときだけ、lv9… を含む文字を直し直す。
+  {
+    let lvFixedAt = lvRegVersion;
+    const refixLv = () => {
+      if (lvFixedAt === lvRegVersion) return;
+      lvFixedAt = lvRegVersion;
+      try {
+        const w = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
+        for (let n = w.nextNode(); n; n = w.nextNode()) {
+          if (/lv9\d{11}/.test(String(n.nodeValue || ''))) fixTextNode(/** @type {Text} */ (n));
+        }
+      } catch {
+        /* no-op */
+      }
+    };
+    setTimeout(refixLv, 300);
+    setInterval(() => { if (!document.hidden) refixLv(); }, 2000);
   }
   new MutationObserver((muts) => {
     if ((topFanRestRows.length || zeroPtGifts.length) && muts.some((m) => m.type === 'childList' && !(m.target instanceof Element && m.target.closest('#yt-topfan-rest, [data-yt-all]')))) scheduleTopFanRest();

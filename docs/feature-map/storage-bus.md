@@ -70,7 +70,6 @@
 - 🔵 **KEY_VOICE_ASSIGNMENTS** — 読む人だけ（書く経路が無い疑い）: src/extension/phoneVoicePublisher.js
 - 🔵 **KEY_VOICE_NARROW_MODE** — 読む人だけ（書く経路が無い疑い）: src/extension/comeview-entry.js, src/extension/phoneVoicePublisher.js
 - 🔵 **KEY_VOICE_NATIVE_ENABLED** — 読む人だけ（書く経路が無い疑い）: src/extension/native-voice-sw-entry.js
-- 🔵 **KEY_VOICE_PERSON_MODES** — 読む人だけ（書く経路が無い疑い）: src/extension/comeview-entry.js, src/extension/phoneVoicePublisher.js
 - 🔵 **KEY_VOICE_QUALITY** — 読む人だけ（書く経路が無い疑い）: src/extension/voiceQualitySetting.js
 - 🔵 **KEY_VOICE_READ_NAME_ENABLED** — 読む人だけ（書く経路が無い疑い）: src/extension/phoneVoicePublisher.js
 - 🔵 **KEY_VOICE_SKIP_SYMBOLS** — 読む人だけ（書く経路が無い疑い）: src/extension/comeview-entry.js, src/extension/phoneVoicePublisher.js
@@ -184,7 +183,7 @@
 | `KEY_VOICE_INPUT_DEVICE` | extension/popup-entry.js | extension/popup-entry.js |
 | `KEY_VOICE_NARROW_MODE` | — | extension/comeview-entry.js<br>extension/phoneVoicePublisher.js |
 | `KEY_VOICE_NATIVE_ENABLED` | — | extension/native-voice-sw-entry.js |
-| `KEY_VOICE_PERSON_MODES` | — | extension/comeview-entry.js<br>extension/phoneVoicePublisher.js |
+| `KEY_VOICE_PERSON_MODES` | extension/comeview-entry.js | extension/comeview-entry.js<br>extension/phoneVoicePublisher.js |
 | `KEY_VOICE_QUALITY` | — | extension/voiceQualitySetting.js |
 | `KEY_VOICE_READING_ENABLED` | extension/popup/wirePanelVoiceReadingButton.js | extension/popup/wirePanelVoiceReadingButton.js |
 | `KEY_VOICE_READ_NAME_ENABLED` | — | extension/phoneVoicePublisher.js |
