@@ -32,9 +32,15 @@ describe('会場の軽い描画とミクチャの発言の配線', () => {
     expect(venueBar).not.toMatch(/for \(let i = 0; i < VENUE_FULLSCREEN_MAX_SEATS; i \+= 1\)/);
   });
 
-  it('2026-12-05: 発言者の席の作り直しは次の枠へまとめ、席の無い人の吹き出しを今出すときだけその場で作り直す', () => {
+  it('2026-12-05/12-06: 発言者の席の作り直しは次の枠へまとめ、席の無い人の吹き出しはその場で作り直さず次の作り直しを待って席の頭上に出す', () => {
     expect(venueBar).toContain('showBubble: showBubbleSeated,');
-    expect(venueBar).toMatch(/const showBubbleSeated = \(sp\) => \{\n\s+if \(seatCommitOwed && shouldSyncVenueSeatCommit\(\{[^\n]*hasSeat: \(k\) => seatByKey\.has\(k\)[^\n]*\}\)\) commitDisplay\(baseRows\);\n\s+return showSpeechBubble\(sp\);/);
+    expect(venueBar).toMatch(/const showBubbleSeated = \(sp\) => \{\n[^\n]*\n\s+return showSpeechBubble\(sp, seatCommitOwed && shouldSyncVenueSeatCommit\(\{[^\n]*hasSeat: \(k\) => seatByKey\.has\(k\)[^\n]*\}\)\);/);
+    // 同期の作り直しはしない(束ごとに全席を作り直していた・遅い PC で 45秒に約8秒)
+    expect(venueBar).not.toMatch(/const showBubbleSeated = \(sp\) => \{\n[^\n]*commitDisplay\(baseRows\)/);
+    // 席待ちの吹き出しは隠して待たせ、作り直しの直後に置く
+    expect(venueBar).toContain("element.style.visibility = 'hidden'; if (awaitSeat) bubbleSeatWait.add(bubble); else bubblePlaceBatch.add(bubble);");
+    expect(venueBar).toContain('createVenueBubblePlaceBatch({ place: placeNewBubble })');
+    expect(venueBar).toContain('bubbleSeatWait.settleAll();');
     expect(venueBar).toMatch(/const commitDisplay = \(incoming\) => \{\n\s+seatCommitOwed = false;/);
     expect(venueBar).toContain('seatCommitOwed = true;\n      venuePaint.schedule(() => { if (open && !tucked && seatCommitOwed) commitDisplay(baseRows); });');
     // 群衆は動きのループが回っている間、席の作り直しでは描かない(二重描き防止)

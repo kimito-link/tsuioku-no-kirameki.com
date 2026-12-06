@@ -112,6 +112,11 @@ function safeNum(fn) {
   try { return Number(fn()); } catch { return NaN; }
 }
 
+/** 描き直しが使ってよい時間の割合の既定(createVenuePaintSchedule の costShare)。 */
+export const VENUE_PAINT_COST_SHARE = 0.25;
+/** 描き直しの時間から決める間隔の上限(これより空けない=遅い PC でも 1.2 秒に1回は席が動く・席待ちの吹き出しの上限 1.5 秒より短く)。 */
+export const VENUE_PAINT_COST_GAP_MAX_MS = 1200;
+
 /**
  * 席の再描画を 1 本にまとめる。同じフレームに何度来ても 1 回だけ。短すぎる間隔は間引く。
  * しまったとき・裏タブでは保留し、kick() で再開する。
@@ -121,8 +126,13 @@ function safeNum(fn) {
  *   now?: () => number,
  *   isHidden?: () => boolean,
  *   isPaused?: () => boolean,
- *   minIntervalMs?: number | (() => number)
+ *   minIntervalMs?: number | (() => number),
+ *   costShare?: number
  * }} [opts]
+ *   costShare: 2026-12-06 遅い PC。描き直し1回にかかった時間(なめらかにした値)の 1/costShare 以上は間を空ける
+ *     (既定 0.25 = 描き直しが使う時間を全体の4分の1までにする)。速い PC では1回が短いので今までの間隔のまま。
+ *     遅い PC(CPU 4倍遅く・約1,100人)では1回 約0.3秒かかり、間引き(最大0.8秒)だけでは描き直しが
+ *     CPU の大半を使い、他の仕事(吹き出し・読み上げ・記録)を待たせていた。0 で無効(今までどおり)。
  */
 export function createVenuePaintSchedule(opts = {}) {
   const raf =
@@ -144,6 +154,13 @@ export function createVenuePaintSchedule(opts = {}) {
   let pending = /** @type {null | (() => void)} */ (null);
   let id = 0;
   let lastRun = 0;
+  const costShare = opts.costShare === undefined ? VENUE_PAINT_COST_SHARE : Math.max(0, Number(opts.costShare) || 0);
+  let costMs = 0; // 描き直し1回の時間(なめらかにした値)
+  const gapOf = () => {
+    const base = minIntervalOf();
+    if (!(costShare > 0) || !(costMs > 0)) return base;
+    return Math.max(base, Math.min(VENUE_PAINT_COST_GAP_MAX_MS, costMs / costShare));
+  };
 
   const arm = () => {
     if (id || !pending) return;
@@ -155,7 +172,7 @@ export function createVenuePaintSchedule(opts = {}) {
     id = 0;
     if (!pending) return;
     if (isPaused() || isHidden()) return;
-    const wait = lastRun + minIntervalOf() - now();
+    const wait = lastRun + gapOf() - now();
     if (wait > 0) {
       id = raf(flush);
       return;
@@ -163,7 +180,12 @@ export function createVenuePaintSchedule(opts = {}) {
     const fn = pending;
     pending = null;
     lastRun = now();
-    fn();
+    try {
+      fn();
+    } finally {
+      const took = Math.max(0, now() - lastRun);
+      costMs = costMs > 0 ? costMs * 0.5 + took * 0.5 : took;
+    }
   };
 
   return {

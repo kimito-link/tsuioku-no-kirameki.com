@@ -34,6 +34,28 @@ const AVATAR_HOST = 'https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon';
  * @returns {string} 生成 URL（uid が無効なら空文字）
  */
 export function deriveAvatarUrlFromUid(uid, size = 's') {
+  // 2026-12-06 遅い PC: 席・応援レーンの組み立てで 1人につき何度も呼ばれ、毎回同じ文字列を作っていた
+  //   (CPU 4倍遅く・約1,100人で 45秒に約1.2秒+ごみ集め)。文字列の uid は答えを覚えておく(純関数なので結果は同じ)。
+  if (typeof uid === 'string') {
+    const memo = size === 'm' ? _memoM : _memoS;
+    const hit = memo.get(uid);
+    if (hit !== undefined) return hit;
+    const out = deriveAvatarUrlFromUidUncached(uid, size);
+    if (memo.size >= DERIVE_MEMO_MAX) memo.clear();
+    memo.set(uid, out);
+    return out;
+  }
+  return deriveAvatarUrlFromUidUncached(uid, size);
+}
+
+const DERIVE_MEMO_MAX = 20000;
+/** @type {Map<string, string>} */
+const _memoS = new Map();
+/** @type {Map<string, string>} */
+const _memoM = new Map();
+
+/** @param {unknown} uid @param {AvatarSize} [size] @returns {string} */
+function deriveAvatarUrlFromUidUncached(uid, size = 's') {
   const numUid = normalizeUid(uid);
   if (numUid == null) return '';
   const dirNum = Math.floor(numUid / 10000);
