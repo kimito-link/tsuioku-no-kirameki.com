@@ -59,10 +59,8 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.pending-changelog/** (3)
+- 📁 **.pending-changelog/** (1)
   - `README.md`
-  - `dist-after-merge.md`
-  - `tiktok-allcheck-1205.md`
 - 📁 **_docs/** (5)
   - `CONCEPT-aibou-3nin-2026-09-04.md`
   - `FROM-web-ios-android-ledger-shipped-2026-08-22.md`
@@ -255,7 +253,7 @@
     - `2026-10-06.md`
     - `2026-10-12.md`
     - `2026-10-14.md`
-- 📁 **docs/** (396)
+- 📁 **docs/** (384)
   - 📁 **article-assets/** (87)
     - 📁 **venue-frames/** (12)
       - `f01.png`
@@ -586,10 +584,6 @@
   - `bug-investigation-loading-scroll-2026-07-10.html`
   - `ci-safety-guards.md`
   - `code-tree.html`
-  - `code-tree.html`
-  - `code-tree.html`
-  - `code-tree.md`
-  - `code-tree.md`
   - `code-tree.md`
   - `codex-commenter-follow-analytics-v0535.md`
   - `codex-event-lane-stuck-fix-v0613.md`
@@ -613,10 +607,6 @@
   - `extension-bump-checklist.md`
   - `extension-local-update.md`
   - `feature-sitemap.html`
-  - `feature-sitemap.html`
-  - `feature-sitemap.html`
-  - `feature-sitemap.md`
-  - `feature-sitemap.md`
   - `feature-sitemap.md`
   - `inline-popup-sync.md`
   - `investigation-prompt-popup-not-appearing.md`
@@ -652,10 +642,6 @@
   - `referral-commission.md`
   - `reliability-backlog-phase-b.md`
   - `repo-tree-map.html`
-  - `repo-tree-map.html`
-  - `repo-tree-map.html`
-  - `repo-tree-map.md`
-  - `repo-tree-map.md`
   - `repo-tree-map.md`
   - `research-nicolive-pc-comments.md`
   - `self-improvement-loop-DESIGN.md`
@@ -4540,14 +4526,14 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (130)
+- 📁 **tests/** (116)
   - 📁 **contract/** (5)
     - `contentEntryFunctionBudget.test.js`
     - `layer-dependency.test.js`
     - `popupEntryFunctionBudget.test.js`
     - `releaseWorkflow.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (122)
+  - 📁 **e2e/** (108)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -4593,15 +4579,11 @@
     - `inline-panel-realtime-refresh.spec.js`
     - `inline-panel-visibility-recover.spec.js`
     - `kick-recording.spec.js`
-    - `kick-recording.spec.js`
-    - `kick-recording.spec.js`
     - `known-flakes.json`
     - `lane-wait-honest.spec.js`
     - `live-chat-check.spec.js`
     - `live-kouhaku-teams.spec.js`
     - `lp-preview.spec.js`
-    - `mixch-recording.spec.js`
-    - `mixch-recording.spec.js`
     - `mixch-recording.spec.js`
     - `multitab-inline-panel-not-blank.spec.js`
     - `multitab-monkey-no-blank.spec.js`
@@ -4634,8 +4616,6 @@
     - `refresh-storage-hang-resilient.spec.js`
     - `save-ctx-invalidated-recovery.spec.js`
     - `showroom-recording.spec.js`
-    - `showroom-recording.spec.js`
-    - `showroom-recording.spec.js`
     - `sidepanel-first-byte-paint.spec.js`
     - `sidepanel-flash-capture.spec.js`
     - `sidepanel-lane-stability-monkey.spec.js`
@@ -4652,14 +4632,8 @@
     - `supportEvidence.js` — SPC_EVIDENCE_DIR があるときだけ、横の欄の応援のチップ・ギフト欄の「投げN件」・画面を残す(v0.1.2227)。
     - `thumbnail-capture.spec.js`
     - `tiktok-recording.spec.js`
-    - `tiktok-recording.spec.js`
-    - `tiktok-recording.spec.js`
     - `timeline-fill-standalone-window.spec.js`
     - `twitcasting-recording.spec.js`
-    - `twitcasting-recording.spec.js`
-    - `twitcasting-recording.spec.js`
-    - `twitch-recording.spec.js`
-    - `twitch-recording.spec.js`
     - `twitch-recording.spec.js`
     - `venue-entry-effect.spec.js`
     - `venue-pickup-drag.spec.js`
@@ -4670,8 +4644,6 @@
     - `venueProbe.js` — 会場(視聴ページの中・.nlsb-toggle で開く)の状態を、全サービス共通の形で読み取る計器。
     - `voice-all-platforms.spec.js`
     - `watch-messaging.spec.js`
-    - `whowatch-recording.spec.js`
-    - `whowatch-recording.spec.js`
     - `whowatch-recording.spec.js`
     - `youtube-concurrent-viewers.spec.js`
     - `youtube-video-board-2263.spec.js`
