@@ -18530,6 +18530,8 @@ function checkVersionMismatchBanner() {
   if (result.mismatch) {
     el.textContent = result.message;
     el.removeAttribute('hidden');
+    // 配布先だけ新しくなった直後(Chrome を開いたまま入れ替えた時)は、本体の見回りをすぐ頼む(background.js)。
+    try { void chrome.runtime.sendMessage({ type: 'NL_SELF_UPDATE_CHECK_NOW' })?.catch?.(() => {}); } catch { /* 本体が落ちていれば何もしない */ }
   } else {
     el.setAttribute('hidden', '');
   }

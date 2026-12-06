@@ -587,7 +587,7 @@ function checkVersionMismatchBanner() {
   const result = detectVersionMismatch(bundledVersion, manifestVersion);
   if (result.mismatch) {
     el.textContent = result.message;
-    el.removeAttribute('hidden');
+    el.removeAttribute('hidden'); try { void chrome.runtime.sendMessage({ type: 'NL_SELF_UPDATE_CHECK_NOW' })?.catch?.(() => {}); } catch { /* 入れ替え直後は本体の見回りをすぐ頼む(background.js) */ }
   } else {
     el.setAttribute('hidden', '');
   }
