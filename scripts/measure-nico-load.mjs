@@ -105,6 +105,7 @@ function summarizeProfile(profile) {
   for (const n of profile.nodes) for (const c of n.children || []) parent.set(c, n.id);
   const self = new Map();
   const incl = new Map();
+  const byFile = new Map();
   const dt = profile.timeDeltas || [];
   const samples = profile.samples || [];
   for (let i = 0; i < samples.length; i += 1) {
@@ -113,12 +114,23 @@ function summarizeProfile(profile) {
     const cf = n.callFrame;
     const key = `${cf.functionName || '(anon)'} ${String(cf.url || '').split('/').pop()}:${cf.lineNumber + 1}`;
     self.set(key, (self.get(key) || 0) + (dt[i] || 0) / 1000);
+    // どの画面のコードか(会場 venue.js か、watch に埋め込んだ横の欄 popup.js か): 一番外側の url を持つ枠のファイル
+    {
+      let outer = '';
+      for (let id = samples[i]; id !== undefined; id = parent.get(id)) {
+        const u = String(nodes.get(id)?.callFrame?.url || '');
+        if (u) outer = u.split('/').pop();
+      }
+      byFile.set(outer || '(none)', (byFile.get(outer || '(none)') || 0) + (dt[i] || 0) / 1000);
+    }
     const seen = new Set();
     let id = samples[i];
     while (id !== undefined) {
       const x = nodes.get(id);
       if (!x) break;
-      const nm = x.callFrame.functionName;
+      const nm0 = x.callFrame.functionName;
+      // MEASURE_PROFILE_FILE_TAG=1: 同じ名前の関数を画面ごとに分ける(会場 venue.js と横の欄 popup.js の renderStoryUserLane など)
+      const nm = nm0 && process.env.MEASURE_PROFILE_FILE_TAG ? `${nm0}@${String(x.callFrame.url || '').split('/').pop()}` : nm0;
       if (nm && !nm.startsWith('(') && !seen.has(nm)) {
         seen.add(nm);
         incl.set(nm, (incl.get(nm) || 0) + (dt[i] || 0) / 1000);
@@ -127,7 +139,7 @@ function summarizeProfile(profile) {
     }
   }
   const top = (m, n) => [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => [k, Math.round(v)]);
-  return { topSelf: top(self, 30), topInclusive: top(incl, 30) };
+  return { byFile: top(byFile, 10), topSelf: top(self, 30), topInclusive: top(incl, Number(process.env.MEASURE_PROFILE_TOP || 30)) };
 }
 
 /** 描画スレッドで何に時間を使ったか(名前ごと)と、強制レイアウトを JS のどこが起こしたか */
@@ -301,6 +313,13 @@ try {
     await prof.send('Profiler.setSamplingInterval', { interval: 1000 });
     await prof.send('Profiler.start');
   }
+  // 割り当て(ごみ集めの元)を関数ごとに: MEASURE_ALLOC=venue|watch
+  const allocWhich = String(process.env.MEASURE_ALLOC || '');
+  const acdp = allocWhich === 'venue' ? vcdp : allocWhich === 'watch' ? wcdp : null;
+  if (acdp) {
+    await acdp.send('HeapProfiler.enable');
+    await acdp.send('HeapProfiler.startSampling', { samplingInterval: 32768, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
+  }
   /** @type {any[]} */
   const traceEvents = [];
   const traceWhich = String(process.env.MEASURE_TRACE || '');
@@ -402,6 +421,26 @@ try {
   if (prof) {
     const { profile } = await prof.send('Profiler.stop');
     report.profile = summarizeProfile(profile);
+  }
+  if (acdp) {
+    const { profile: hp } = await acdp.send('HeapProfiler.stopSampling');
+    const self = new Map();
+    const incl = new Map();
+    const byFile = new Map();
+    const walk = (n, stack, outer) => {
+      const f = String(n.callFrame.url || '').split('/').pop();
+      const nm = `${n.callFrame.functionName || '(anon)'}@${f}`;
+      const o = outer || f;
+      const sz = (n.selfSize || 0) / 1048576;
+      self.set(nm, (self.get(nm) || 0) + sz);
+      byFile.set(o || '(none)', (byFile.get(o || '(none)') || 0) + sz);
+      const st = stack.includes(nm) ? stack : [...stack, nm];
+      for (const x of st) incl.set(x, (incl.get(x) || 0) + sz);
+      for (const c of n.children || []) walk(c, st, o);
+    };
+    walk(hp.head, [], '');
+    const topMb = (m, k) => [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, k).map(([x, v]) => [x, Math.round(v)]);
+    report.alloc = { byFileMB: topMb(byFile, 8), selfMB: topMb(self, 30), inclMB: topMb(incl, 50) };
   }
   if (tcdp) {
     const done = new Promise((r) => tcdp.once('Tracing.tracingComplete', r));

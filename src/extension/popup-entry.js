@@ -444,7 +444,7 @@ import {
   storagePatchInlinePanelViewportWidePolicy,
   storagePatchInlinePanelWidthMode } from '../lib/inlinePanelPlacementStorage.js';
 import { isGiftRankingLaneEnabledFromStorage } from '../lib/giftRankingLaneOptIn.js';
-import { decideHiddenWork } from '../lib/hiddenPublishPolicy.js'; // ★v1394 隠れていても会場へ供給
+import { decideHiddenWork } from '../lib/hiddenPublishPolicy.js'; import { createHiddenLanePublishGate } from '../lib/hiddenLanePublishGate.js'; const _hiddenLanePublishGate = createHiddenLanePublishGate(); // ★v1394 隠れていても会場へ供給・2026-12-06 材料が同じなら作り直さない
 import { isVenueOpenCached } from '../lib/venueOpenCache.js';
 import { mainThreadBlocker } from '../lib/mainThreadBlockerBoot.js';
 import '../lib/bandScaleBoot.js'; // ★v1392帯拡大/v1393なふだ/v1394会場購読(本体はlib側)
@@ -5643,7 +5643,7 @@ const _instantPushSentAtByCommentNo = new Map();
  */
 const _instantPushRepaintScheduler = createCoalescedRepaintScheduler(
   () => repaintStoryUserLaneWithInstantPushBuffer(),
-  { minIntervalMs: () => (_panelHidden() ? 1500 : resolveListRenderGapMs({ baseMs: 0, recentLagMs: readExtDocRecentLagMs(), busyChat: _instantPushArrival.isBusy(Date.now()) })) }); const _instantPushArrival = createArrivalRateMeter(); // v0.1.1816: 隠れている間は1.5秒に1回まで(会場の席の鏡を書くので止めない)。v0.1.2218: 見えていてもコメントが速い/詰まり気味なら共通の決まり(renderCadence.js・会場と同じ)で束ねる。件数は届いた数から(タイマーなし)
+  { minIntervalMs: () => (_panelHidden() ? 3000 : resolveListRenderGapMs({ baseMs: 0, recentLagMs: readExtDocRecentLagMs(), busyChat: _instantPushArrival.isBusy(Date.now()) })) }); const _instantPushArrival = createArrivalRateMeter(); // v0.1.1816: 隠れている間は1.5秒に1回まで(会場の席の鏡を書くので止めない)→2026-12-06 遅い PC で3秒に(独立 tick も鏡を書く)。v0.1.2218: 見えていてもコメントが速い/詰まり気味なら共通の決まり(renderCadence.js・会場と同じ)で束ねる。件数は届いた数から(タイマーなし)
 /** パネルが「見えているか」(親 content が伝える+document.hidden)。★定期処理はすべてこの判定で止める。 */
 const _panelActivity = createPanelActivity({ isDocHidden: () => typeof document !== 'undefined' && document.hidden === true });
 const _panelHidden = () => _panelActivity.isHidden();
@@ -21617,7 +21617,8 @@ async function initPopup() {
       recordLaneTick(_laneTickProbe, LANE_TICK_REASONS.DOC_HIDDEN);
       // ★v1394: 隠れていても会場が開いていれば鏡は書く(正本 hiddenPublishPolicy.js)。
       try {
-        if (decideHiddenWork({ docHidden: true, venueOpen: isVenueOpenCached() }).publish) renderStoryUserLane();
+        // 2026-12-06 遅い PC: 隠れた tick は材料を読み直さない=材料が同じなら作り直さない(最長10秒で保険の作り直し・hiddenLanePublishGate.js)
+        if (decideHiddenWork({ docHidden: true, venueOpen: isVenueOpenCached() }).publish && _hiddenLanePublishGate.shouldRender([STORY_SOURCE_STATE.liveId, STORY_SOURCE_STATE.entries, STORY_SOURCE_STATE.laneAggregates, STORY_SOURCE_STATE.storageRowsForCurrentLive, watchMetaCache.snapshot, _verifiedAvatarUidSet, _verifiedAvatarUidSet.size], Date.now())) renderStoryUserLane();
       } catch { /* 供給に失敗しても tick は落とさない */ }
       return;
     }
