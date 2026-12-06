@@ -813,6 +813,7 @@ async function check() {
         broadcasterHandle: slug,
         broadcasterIconUrl: info.iconUrl || '',
         concurrentViewers: typeof info.viewers === 'number' ? info.viewers : undefined,
+        ...(typeof info.viewers !== 'number' ? { viewersRead: false } : {}),
         ...(info.startedAtMs ? { startedAt: info.startedAtMs, startedAtApprox: false } : {}),
         ...(info.followerSample ? { followerSample: { ...info.followerSample, at: Date.now() } } : {}),
       },

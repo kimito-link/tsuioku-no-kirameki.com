@@ -47,6 +47,7 @@ function vodHandleOf(id) {
  *   viewCount?: number | null,
  *   ownerId?: string,
  *   ownerName?: string,
+ *   ownerIconUrl?: string,
  *   videoAuthors?: readonly any[],
  *   videoComments?: readonly any[],
  *   facts?: { commentTotal?: unknown, publishDate?: unknown, length?: unknown },
@@ -113,6 +114,9 @@ export function buildVodVideoWatchCardModel(input) {
     viewCountText: viewCount == null ? '' : `${viewCount.toLocaleString('ja-JP')} 回`,
     ownerId: String(src.ownerId || '').trim(),
     ownerName: String(src.ownerName || '').replace(/\s+/g, ' ').trim(),
+    ownerIconUrl: /^https:\/\//.test(String(src.ownerIconUrl || '').trim())
+      ? String(src.ownerIconUrl).trim().slice(0, 500)
+      : '',
     videoAuthorCount: authors.length,
     recordedSummary,
     ...(emptyHint ? { emptyHint } : {}),
@@ -178,12 +182,20 @@ export function vodVideoWatchCardInnerHtml(model) {
   const views = model.viewCountText
     ? `<p class="nlsb-video-watch-card__views"><span class="nlsb-video-watch-card__label">再生</span> ${esc(model.viewCountText)}</p>`
     : '';
+  const ownerIconUrl = /^https:\/\//.test(String(model.ownerIconUrl || '').trim()) ? String(model.ownerIconUrl).trim() : '';
+  const ownerIcon = ownerIconUrl
+    ? `<img class="nlsb-video-watch-card__channel-icon" src="${esc(ownerIconUrl)}" alt="" width="24" height="24" loading="lazy" referrerpolicy="no-referrer" style="width:24px;height:24px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:4px">`
+    : '';
+  const ownerLine = model.ownerName || ownerIcon
+    ? `<p class="nlsb-video-watch-card__channel" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">${ownerIcon}${esc(model.ownerName || '')}</p>`
+    : '';
   // そのサービスの呼び方(ツイキャスは「この録画のデータ」・ABEMA は「この見逃し視聴のデータ」)
   const title = vodVideoWatchCardTitle(model.platform);
   return (
     `<section class="nlsb-video-watch-card" data-video-id="${esc(model.videoId)}" data-platform="${esc(model.platform)}" aria-label="${esc(title)}">` +
     viewerBehaviorBoardInnerHtml(model.behavior) +
     `<h2 class="nlsb-video-watch-card__title">${esc(title)}</h2>` +
+    ownerLine +
     views +
     videoFactsLineHtml(model.facts) +
     `<p class="nlsb-video-watch-card__recorded">${esc(model.recordedSummary)}</p>` +

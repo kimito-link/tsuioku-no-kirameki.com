@@ -892,6 +892,14 @@ export function readVodWatchDom(doc, page, extra) {
   const ld = jsonLdVideos(doc)[0];
   const title = titleFromDoc(doc);
   const ownerName = text(ld?.author?.name) || '';
+  const ldImg = typeof ld?.author?.image === 'string'
+    ? ld.author.image
+    : (typeof ld?.author?.image?.url === 'string' ? ld.author.image.url : '');
+  const domIconEl = doc?.querySelector?.(
+    'a[href*="/"] img.tw-image-avatar[src], [data-a-target="user-avatar"] img[src], .tw-avatar img[src], [class*="avatar"] img[src]'
+  );
+  const rawOwnerIcon = String(ldImg || domIconEl?.getAttribute?.('src') || '').trim();
+  const ownerIconUrl = /^https:\/\//.test(rawOwnerIcon) ? rawOwnerIcon.slice(0, 500) : '';
   let viewCount = ld ? viewCountFromLd(ld) : null;
   /** @type {VodDomRead['authors']} */
   let authors = [];
@@ -930,6 +938,7 @@ export function readVodWatchDom(doc, page, extra) {
   return {
     title,
     ownerName,
+    ...(ownerIconUrl ? { ownerIconUrl } : {}),
     viewCount,
     authors,
     commentsFound: authors.length > 0,

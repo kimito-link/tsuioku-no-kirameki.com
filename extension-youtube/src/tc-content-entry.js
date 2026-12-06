@@ -409,6 +409,7 @@ function sendMeta(user, key) {
       broadcasterHandle: user,
       broadcasterIconUrl: page.iconUrl || '',
       concurrentViewers: page.viewers != null ? page.viewers : undefined,
+      ...(page.viewers == null ? { viewersRead: false } : {}),
       ...(page.startedAtMs ? { startedAt: page.startedAtMs, startedAtApprox: false } : {}),
       ...(Object.keys(page.stats || {}).length ? { platformStats: page.stats } : {}),
       ...(supporters ? { followerSample: { ...supporters, at: Date.now() } } : {}),

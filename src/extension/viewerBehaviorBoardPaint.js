@@ -591,10 +591,15 @@ export function installViewerBehaviorBoardFromStorage(opts) {
   };
 
   /** 動画ページの入口に「いまの DOM を読み直して」と頼む(動画ページのときだけ・変化が無ければページ側は書かない) */
-  const askPageToReread = (/** @type {boolean} */ more = false) => {
+  const askPageToReread = (/** @type {boolean} */ more = false, /** @type {boolean} */ autoMore = false) => {
     if (!pageTabKey || pageTabId == null || typeof opts.sendToTab !== 'function') return;
     try {
-      const p = opts.sendToTab(pageTabId, { type: VIDEO_WATCH_REREAD_MESSAGE, key: pageTabKey, ...(more === true ? { more: true } : {}) });
+      const p = opts.sendToTab(pageTabId, {
+        type: VIDEO_WATCH_REREAD_MESSAGE,
+        key: pageTabKey,
+        ...(more === true ? { more: true } : {}),
+        ...(autoMore === true ? { autoMore: true } : {}),
+      });
       if (p && typeof p.catch === 'function') p.catch(() => {});
     } catch {
       /* 入口がまだ無いタブでも塗りは続く */
@@ -651,7 +656,7 @@ export function installViewerBehaviorBoardFromStorage(opts) {
   return lastInstalledBoard;
 }
 
-/** @type {{ refresh: () => void, notePageTab: (tab: any) => void, askPageToReread: (more?: boolean) => void, pageIdentity?: () => ({ service: string, key: string, card?: any } | null) } | null} */
+/** @type {{ refresh: () => void, notePageTab: (tab: any) => void, askPageToReread: (more?: boolean, autoMore?: boolean) => void, pageIdentity?: () => ({ service: string, key: string, card?: any } | null) } | null} */
 let lastInstalledBoard = null;
 
 /**
@@ -661,7 +666,8 @@ let lastInstalledBoard = null;
  */
 export function pulseVideoPageTabForSidePanel() {
   try {
-    lastInstalledBoard?.askPageToReread();
+    const visible = typeof document === 'undefined' || document.visibilityState === 'visible';
+    lastInstalledBoard?.askPageToReread(false, visible);
   } catch {
     /* 頼めなくても塗りは続く */
   }
