@@ -22,7 +22,7 @@ import {
   buildHtmlReportDocument
 } from './popup/report/htmlReportDocument.js';
 import { makeInitialMilestoneEffectDiag, buildMilestoneEffectDiagSnapshot } from '../lib/milestoneEffectDiag.js';
-import { KEY_MILESTONE_EFFECT_DIAG } from '../lib/milestoneEffectDiagKey.js'; import { installPanelWakeCurtain } from '../lib/panelWakeCurtainDom.js'; import { mountOuenBanner } from '../lib/ouenBannerDom.js'; import { wirePanelVoiceReadingButton } from './popup/wirePanelVoiceReadingButton.js'; import { paintLiveStatCardsAtmosphere } from '../lib/atmosphereBalanceRender.js'; import { liveAtmosphereSnapshotFrom } from '../lib/atmosphereBalance.js'; import { CHANNEL_OFFLINE_TITLE } from '../lib/platform/platformMetrics.js';
+import { KEY_MILESTONE_EFFECT_DIAG } from '../lib/milestoneEffectDiagKey.js'; import { installPanelWakeCurtain } from '../lib/panelWakeCurtainDom.js'; import { mountOuenBanner } from '../lib/ouenBannerDom.js'; import { wirePanelVoiceReadingButton } from './popup/wirePanelVoiceReadingButton.js'; import { paintLiveStatCardsAtmosphere } from '../lib/atmosphereBalanceRender.js'; import { liveAtmosphereSnapshotFrom } from '../lib/atmosphereBalance.js'; import { CHANNEL_OFFLINE_TITLE, VIEWERS_UNAVAILABLE_TITLE, SNAPSHOT_FETCH_FAILED_TITLE } from '../lib/platform/platformMetrics.js';
 // v0.1.1080: マイ効果音・ボイス/BGM/操作音の計器が直接 chrome.storage.local を叩くと、
 //   拡張リロード後の古い inline iframe で「Cannot read properties of undefined (reading 'local')」の
 //   同期 TypeError が uncaught のまま chrome://extensions に残る(.catch() は非同期 reject にしか
@@ -462,6 +462,7 @@ import {
 } from '../lib/formatGiftSubAppHistory.js';
 import { normalizeSupportVisualExpanded, trackSummaryUserToggle } from '../lib/supportVisualExpanded.js';
 import { computeScrollDeltaToRevealInParent } from '../lib/nlMainScrollReveal.js';
+import { createNlMainScrollGuard } from './popup/nlMainScrollGuard.js';
 import { commentComposeKeyAction } from '../lib/commentComposeShortcuts.js';
 import {
   getDefaultCheerPresets,
@@ -976,7 +977,7 @@ import { extractNicoUserIdFromProfileUrl } from '../lib/nicoUserProfilePage.js';
 import { createBroadcasterUidTracker } from '../lib/broadcasterUidTracker.js';
 import { STORY_GROWTH_REBUILD_REASON, createStoryGrowthRebuildReasonState, findStoryEntryDiff, noteStoryEntryDiff, noteStoryGrowthRebuildReason, noteStoryGrowthTarget, publishStoryGrowthRebuildNote } from '../lib/storyGrowthRebuildReasons.js';
 import { isMarketingExportTabFinished } from '../lib/marketingExportTabState.js';
-import { applyMarketingExportGate } from '../lib/marketingExportGate.js';
+import { applyMarketingExportGate, shouldEarlyEnableMarketingButton } from '../lib/marketingExportGate.js';
 
 // 0.1.1961: 描き直し1回で約3回呼ばれ、毎回タブを3通り問い合わせていた。400ms の間は前の答え(写し)を使い、タブが動いたら捨てる
 const watchTabCandidatesMemo = createShortLivedMemo((w) => collectWatchTabCandidatesUncached(w), { ttlMs: 400 });
@@ -2890,7 +2891,10 @@ function syncLiveStatThreeCardsCharLoadingOverlays() {
   // 計測中…のときは renderWatchMetaCard が内側スピナーを出す。キャラ重ねと二重にしない。
   const concurrentAwaiting =
     concEst instanceof HTMLElement &&
-    isLiveStatValueAwaitingData(concEst.textContent) && concEst.title !== CHANNEL_OFFLINE_TITLE && // v0.1.2317: 配信していない部屋は待たない
+    isLiveStatValueAwaitingData(concEst.textContent) &&
+    concEst.title !== CHANNEL_OFFLINE_TITLE &&
+    concEst.title !== VIEWERS_UNAVAILABLE_TITLE &&
+    concEst.title !== SNAPSHOT_FETCH_FAILED_TITLE && // v0.1.2317: 配信していない部屋・取得不可・取得失敗は待たない
     !concurrentLoadBusy;
 
   const visitorAwaiting =
@@ -9197,9 +9201,15 @@ function clearWatchMetaCard(opts = {}) {
   const error =
     typeof opts.error === 'string' ? opts.error : String(watchMetaCache.fetchError || '');
   const gate0 = resolveWatchMetaCardState({ snapshot: null, snapshotFetchInflight: inflight, snapshotFetchError: error });
-  // ページに数が出るサービスの画面(yt-sidepanel.html の data-nl-page-count-only)は「（接続中…）」等でなく「読み込み中」
-  const gate = document.documentElement?.getAttribute('data-nl-page-count-only') === '1'
-    ? { ...gate0, viewerLabel: '読み込み中', concurrentLabel: '読み込み中' } : gate0;
+  // ページに数が出るサービスの画面(yt-sidepanel.html の data-nl-page-count-only)は「（接続中…）」等でなく「読み込み中」。
+  // ただし取得失敗(error あり・非 inflight)のときは「読み込み中」で上書きせず「—」と理由を出す。
+  const pageCountOnly = document.documentElement?.getAttribute('data-nl-page-count-only') === '1';
+  const pageCountFetchFailed = pageCountOnly && !inflight && Boolean(error.trim());
+  const gate = pageCountOnly
+    ? (pageCountFetchFailed
+      ? { ...gate0, viewerLabel: '—', concurrentLabel: '—' }
+      : { ...gate0, viewerLabel: '読み込み中', concurrentLabel: '読み込み中' })
+    : gate0;
   if (viewerDomEl) {
     setTextIfChanged(viewerDomEl, gate.viewerLabel);
     setClassFlag(viewerDomEl, 'is-placeholder', isStatValuePlaceholderText(gate.viewerLabel));
@@ -9207,7 +9217,13 @@ function clearWatchMetaCard(opts = {}) {
   if (concurrentEstEl) {
     setTextIfChanged(concurrentEstEl, gate.concurrentLabel);
     setClassFlag(concurrentEstEl, 'is-placeholder', isStatValuePlaceholderText(gate.concurrentLabel));
-    removeAttrIfPresent(concurrentEstEl, 'title');
+    if (pageCountFetchFailed) {
+      if (concurrentEstEl.getAttribute('title') !== SNAPSHOT_FETCH_FAILED_TITLE) {
+        concurrentEstEl.setAttribute('title', SNAPSHOT_FETCH_FAILED_TITLE);
+      }
+    } else {
+      removeAttrIfPresent(concurrentEstEl, 'title');
+    }
   }
   setTextIfChanged(concurrentSubEl, '人');
   if (uniqueEl) {
@@ -13853,6 +13869,8 @@ let ownSupportVisualPersistInFlight = false;
 /** loadPopupFrameSettings.finally が複数回走る／同一ページで init が重なるとリスナーが二重になり、1クリックで2回トグルして見た目が変わらない */
 let supportVisualUiWired = false;
 
+const _nlMainScrollGuard = createNlMainScrollGuard();
+
 /**
  * 拡張ポップアップは `.nl-main` が overflow:auto のため、scrollIntoView だけだと飛び先がずれることがある。
  * メイン領域の scrollTop を直接調整する。
@@ -13861,6 +13879,7 @@ let supportVisualUiWired = false;
 function scrollNlMainToRevealElement(el) {
   const main = /** @type {HTMLElement|null} */ (document.querySelector('.nl-main'));
   if (!main || !el) return;
+  _nlMainScrollGuard.attach(main);
   const pad = 12;
   const parentRect = main.getBoundingClientRect();
   const elRect = el.getBoundingClientRect();
@@ -13869,7 +13888,7 @@ function scrollNlMainToRevealElement(el) {
     { top: elRect.top, bottom: elRect.bottom },
     pad
   );
-  if (delta !== 0) main.scrollTop += delta;
+  if (delta !== 0) _nlMainScrollGuard.setProgrammaticTop(main, main.scrollTop + delta);
 }
 
 /**
@@ -14003,22 +14022,6 @@ async function applyUsageTermsGateState() {
   } catch {
     // no-op
   }
-}
-
-/**
- * refresh / applyResponsivePopupLayout 完了後に呼ぶ軽量補正。
- * details が開いているときだけ 1 回スクロール位置を確認・補正する。
- */
-function correctSupportVisualScrollIfOpen() {
-  if (shouldDeferHeavyPopupPaintNow()) return;
-  const details = /** @type {HTMLDetailsElement|null} */ (
-    document.getElementById('supportVisualDetails')
-  );
-  if (!details?.open) return;
-  const body = details.querySelector('.nl-support-visual-details__body');
-  const target = /** @type {HTMLElement} */ (body || details);
-  scrollNlMainToRevealElement(/** @type {HTMLElement} */ (details));
-  scrollNlMainToRevealElement(target);
 }
 
 async function applySupportVisualExpandedFromStorage() {
@@ -15500,9 +15503,9 @@ async function refresh() {
   }
   {
     const mktQuickEarly = /** @type {HTMLButtonElement|null} */ ($('exportMarketingQuickBtn'));
-    if (mktQuickEarly) mktQuickEarly.disabled = false;
+    if (shouldEarlyEnableMarketingButton(mktQuickEarly, lv)) mktQuickEarly.disabled = false;
     const mktOrigEarly = /** @type {HTMLButtonElement|null} */ ($('devMonitorExportMarketingBtn'));
-    if (mktOrigEarly) mktOrigEarly.disabled = false;
+    if (shouldEarlyEnableMarketingButton(mktOrigEarly, lv)) mktOrigEarly.disabled = false;
   }
   // v0.1.505: 未畳み込みの新着（テール）も読んで「メイン＋テール」をカウント/集計に使う。
   const tailKey = tailStorageKey(lv);
@@ -19477,6 +19480,7 @@ async function initPopup() {
   });
   const safeRefresh = () => {
     if (!hasExtensionContext()) return Promise.resolve();
+    _nlMainScrollGuard.attach(/** @type {HTMLElement|null} */ (document.querySelector('.nl-main')));
     return refreshCoalescer.request()
       .catch((e) => {
         if (!isExtensionContextInvalidatedError(e)) {
@@ -19503,36 +19507,10 @@ async function initPopup() {
         }
         requestAnimationFrame(() => {
           applyResponsivePopupLayout();
-          if (INLINE_MODE) {
-            /*
-             * インライン iframe では refresh（毎回の storage 変更で頻発する）を起点に
-             * 下方向の reveal スクロールをかけない。以前は `else` 分岐で
-             * correctSupportVisualScrollIfOpen() を呼んでいたが、
-             *   - 初回 refresh の scrollTop=0 を、直後の 2nd refresh が下方向に上書き
-             *   - ユーザが stat card を見ようと上にスクロールしても、次の refresh で
-             *     押し戻される（ユーザ報告: 「うえにいってコメント数みようとすると
-             *     もどされます」）
-             * という二重のスクロール奪取が起きていた。
-             *
-             * インライン方針: 初回のみ scrollTop=0 に寄せ（stat card を起点に表示）、
-             * 以降の refresh では .nl-main の scrollTop を一切触らない。
-             * 応援ビジュアル展開時の reveal は <details> の ontoggle（ユーザ操作）
-             * に限定し、自動 refresh 経由では行わない。
-             */
-            if (wasInitialRefresh) {
-              const main = /** @type {HTMLElement|null} */ (
-                document.querySelector('.nl-main')
-              );
-              if (main) main.scrollTop = 0;
-            }
-          } else {
-            /*
-             * スタンドアロン popup 窓では従来どおり details 展開位置に追従する。
-             * iframe とは違い、ユーザは window サイズ＝ビューポートで操作しているため、
-             * refresh 起点の reveal スクロールが UX を壊す度合いが小さい。
-             */
-            correctSupportVisualScrollIfOpen();
-          }
+          _nlMainScrollGuard.applyAfterRefresh(
+            /** @type {HTMLElement|null} */ (document.querySelector('.nl-main')),
+            { inlineMode: INLINE_MODE, wasInitialRefresh }
+          );
         });
       });
   };
@@ -20842,7 +20820,7 @@ async function initPopup() {
       if (suppressSupportVisualTogglePersist) return;
       const open = Boolean(supportVisualDetails?.open);
       if (open) {
-        if (!INLINE_MODE || byUser()) scheduleScrollOpenSupportVisualDetails(supportVisualDetails);
+        if (byUser()) scheduleScrollOpenSupportVisualDetails(supportVisualDetails);
       } else {
         cleanupSupportVisualScrollObserver();
       }

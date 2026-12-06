@@ -16,16 +16,16 @@
       "0618b7932a997d4c"
     ],
     "nicolive": [
-      747930,
-      "dddc238b868f0d06"
+      748437,
+      "916480a1fdcfb274"
     ],
     "youtube": [
-      748694,
-      "a38da5bdbb396f0c"
+      749201,
+      "bc4943bf450e258d"
     ],
     "twitch": [
-      748597,
-      "5ef626b92f43ff0f"
+      749104,
+      "06c42b36a566e572"
     ],
     "kick": [
       727170,
@@ -36,16 +36,16 @@
       "3856eeff6842d1b6"
     ],
     "tiktok": [
-      748653,
-      "9ed903594c884052"
+      749160,
+      "77a50c80b4117e00"
     ],
     "abema": [
-      520470,
-      "df96cfd9847ca057"
+      520977,
+      "ec98fdd5cc22fe37"
     ],
     "showroom": [
-      748453,
-      "d591c7bed974c306"
+      748960,
+      "fac7050c96ea36b9"
     ]
   },
   "720": {
@@ -65,16 +65,16 @@
       "06a3b0e734a5106c"
     ],
     "nicolive": [
-      950626,
-      "69ad64c1efef359a"
+      951133,
+      "81784ae27330d286"
     ],
     "youtube": [
-      951390,
-      "16a725ef041c17df"
+      951897,
+      "dceb732595a789f8"
     ],
     "twitch": [
-      951293,
-      "cf51a923fa66d157"
+      951800,
+      "e946fc5b3f4d5d59"
     ],
     "kick": [
       900147,
@@ -85,16 +85,16 @@
       "c9dfbbd94317359c"
     ],
     "tiktok": [
-      951349,
-      "1e1984e0d642c84c"
+      951856,
+      "295eb820b7b92247"
     ],
     "abema": [
-      723166,
-      "9545bd3ede28d176"
+      723673,
+      "6939209a4a99ae6b"
     ],
     "showroom": [
-      951149,
-      "e638a7fc1fc5c051"
+      951656,
+      "c67653915ba4af12"
     ]
   },
   "1440": {
@@ -114,16 +114,16 @@
       "f62f33dc40a5e39e"
     ],
     "nicolive": [
-      1094765,
-      "d8f8b6042b2d77a3"
+      1095272,
+      "1121e09e7258817b"
     ],
     "youtube": [
-      1095529,
-      "55b5b541ada4f92e"
+      1096036,
+      "210dcbc361889363"
     ],
     "twitch": [
-      1095432,
-      "1950588a29feb44c"
+      1095939,
+      "f998c9ae2540cee2"
     ],
     "kick": [
       1042617,
@@ -134,16 +134,16 @@
       "f88fb211007e4aab"
     ],
     "tiktok": [
-      1095488,
-      "904adf96801ced7e"
+      1095995,
+      "c18fa042634cedb7"
     ],
     "abema": [
-      867305,
-      "f63be27e3aefc120"
+      867812,
+      "019af50615c5df65"
     ],
     "showroom": [
-      1095288,
-      "a7224427dcc46a21"
+      1095795,
+      "0e9bf2f459dd6fa7"
     ]
   },
   "10080": {
@@ -163,16 +163,16 @@
       "1dc76d287e4936b4"
     ],
     "nicolive": [
-      2856790,
-      "4dd5c44c9dacbed6"
+      2857297,
+      "f49bfa531e952ce7"
     ],
     "youtube": [
-      2857554,
-      "e648b7ce216146eb"
+      2858061,
+      "036f286e2cfb21a3"
     ],
     "twitch": [
-      2857457,
-      "f33ed52d24da998e"
+      2857964,
+      "0ce8ac488913538a"
     ],
     "kick": [
       2773784,
@@ -183,16 +183,16 @@
       "316387620463278c"
     ],
     "tiktok": [
-      2857513,
-      "d191b5fdcc5b47ce"
+      2858020,
+      "64d8b882d10a09a3"
     ],
     "abema": [
-      2629330,
-      "847a3a879b927ffd"
+      2629837,
+      "7672c509e67cbbfe"
     ],
     "showroom": [
-      2857313,
-      "bbdc252ea005e564"
+      2857820,
+      "e63da600860b1f4a"
     ]
   },
   "_meta": {
@@ -201,6 +201,7 @@
     "now": "2026-12-04T12:00:00+09:00",
     "source": "master aeefb7ab1",
     "html": "0.1.2286: マーケHTMLの画面の言い回しを揃えた（コメ→コメント・顔の列の呼び方・製品名など）ので、nicolive〜showroom の HTML の値だけ作り直した。列の作り(v/l/s)と kick/twitcasting は aeefb7ab1 のまま。言い回しの置き換え以外は master と1文字も変わらないことを確かめてから作り直した。",
-    "updatedFor": "supporters-gifts unit per service (Twitch Bits / TikTok コイン); only that word changed vs previous hashes; marketing emotion colors in thermography order (blue -> light blue -> green -> yellow -> orange -> red); v/l/s unchanged; kick/twitcasting HTML hashes left as previously recorded"
+    "updatedFor": "supporters-gifts unit per service (Twitch Bits / TikTok コイン); only that word changed vs previous hashes; marketing emotion colors in thermography order (blue -> light blue -> green -> yellow -> orange -> red); v/l/s unchanged; kick/twitcasting HTML hashes left as previously recorded",
+    "note": "暖色レポートの文字と狭幅の表の配色だけ更新。旧CSSに戻すと24出力すべて旧ハッシュと一致することを検証済み。"
   }
 }

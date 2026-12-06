@@ -756,13 +756,14 @@ export function splitCreatorViewerReplies(items) {
 }
 
 /**
- * @typedef {{ id: string, name: string, kind: 'creator' | 'viewer', at: number | null, avatarUrl?: string }} ViewerBehaviorReply
+ * @typedef {{ id: string, name: string, kind: 'creator' | 'viewer', at: number | null, avatarUrl?: string, text?: string }} ViewerBehaviorReply
  */
 
 /** @param {any} raw @returns {ViewerBehaviorReply} */
 function normalizeReply(raw) {
   const isCreator = raw.isCreator === true || raw.kind === 'creator';
   const atNum = Number(raw.at || raw.postedAtMs);
+  const text = String(raw.text || '').replace(/\s+/g, ' ').trim().slice(0, 180);
   return {
     id: String(raw.id || raw.channelId || raw.userId || '').trim(),
     name: String(raw.name || raw.displayName || '').replace(/\s+/g, ' ').trim(),
@@ -770,6 +771,7 @@ function normalizeReply(raw) {
     at: Number.isFinite(atNum) && atNum > 0 ? Math.floor(atNum) : null,
     // v0.1.2263: 返信した人の顔(ページにあるときだけ・https のみ)
     ...(/^https:\/\//i.test(String(raw.avatarUrl || raw.iconUrl || '')) ? { avatarUrl: String(raw.avatarUrl || raw.iconUrl) } : {}),
+    ...(text ? { text } : {}),
   };
 }
 

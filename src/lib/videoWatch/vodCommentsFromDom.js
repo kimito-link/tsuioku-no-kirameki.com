@@ -892,6 +892,15 @@ export function readVodWatchDom(doc, page, extra) {
   const ld = jsonLdVideos(doc)[0];
   const title = titleFromDoc(doc);
   const ownerName = text(ld?.author?.name) || '';
+  const ldImg = typeof ld?.author?.image === 'string'
+    ? ld.author.image
+    : (typeof ld?.author?.image?.url === 'string' ? ld.author.image.url : '');
+  // 投稿者の顔は JSON-LD の作者画像だけ。ページ内の「最初の avatar 画像」は上の自分のアカウントや横のおすすめの顔を拾うので使わない
+  const rawOwnerIcon = String(ldImg || '').trim();
+  const ownerIconUrl = /^https:\/\//.test(rawOwnerIcon) ? rawOwnerIcon.slice(0, 500) : '';
+  const metaDesc = String(doc?.querySelector?.('meta[name="description"]')?.getAttribute?.('content') || '').trim();
+  const rawDesc = String(ld?.description || metaDesc || '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+  const description = rawDesc ? rawDesc.slice(0, 1500) : '';
   let viewCount = ld ? viewCountFromLd(ld) : null;
   /** @type {VodDomRead['authors']} */
   let authors = [];
@@ -930,6 +939,8 @@ export function readVodWatchDom(doc, page, extra) {
   return {
     title,
     ownerName,
+    ...(ownerIconUrl ? { ownerIconUrl } : {}),
+    ...(description ? { description } : {}),
     viewCount,
     authors,
     commentsFound: authors.length > 0,

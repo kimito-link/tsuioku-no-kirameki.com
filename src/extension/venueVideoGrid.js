@@ -592,6 +592,48 @@ export function createVenueVideoGrid(deps) {
         });
       }
     }
+    if (seat.replyCount && seat.replyCount > 0) {
+      const repBox = document.createElement('div');
+      repBox.className = 'nlsb-vgrid-replies';
+      repBox.style.cssText = 'margin-top:4px;padding-top:3px;border-top:1px dashed rgba(148,163,184,.45);font-size:11px;line-height:1.35;text-align:left;';
+      const head = document.createElement('div');
+      head.style.cssText = 'font-weight:700;color:#1d4ed8;margin-bottom:2px;';
+      head.textContent = `↳ 返信 ${seat.replyCount.toLocaleString('ja-JP')} 件`;
+      repBox.appendChild(head);
+      const list = Array.isArray(seat.replies) ? seat.replies : [];
+      for (const r of list.slice(0, 3)) {
+        const line = document.createElement('div');
+        line.style.cssText = 'margin-top:1px;word-break:break-word;';
+        const who = r.kind === 'creator' ? `[投稿者] ${r.name}` : r.name;
+        line.textContent = r.text ? `${who}: ${r.text}` : who;
+        repBox.appendChild(line);
+      }
+      if (seat.replyCount > 3) {
+        const moreEl = document.createElement('div');
+        moreEl.style.cssText = 'opacity:.75;font-size:10px;';
+        moreEl.textContent = `ほか ${(seat.replyCount - 3).toLocaleString('ja-JP')} 件`;
+        repBox.appendChild(moreEl);
+      }
+      bubble.appendChild(repBox);
+    }
+    if ((seat.likeTotal && seat.likeTotal > 0) || (seat.replyCount && seat.replyCount > 0)) {
+      const rx = document.createElement('span');
+      rx.className = 'nl-story-userlane-reactions';
+      rx.style.cssText = 'display:flex;gap:2px;justify-content:center;font-size:9px;margin-top:1px;';
+      if (seat.likeTotal && seat.likeTotal > 0) {
+        const lb = document.createElement('span');
+        lb.className = 'nl-story-userlane-like-badge';
+        lb.textContent = `👍${seat.likeTotal}`;
+        rx.appendChild(lb);
+      }
+      if (seat.replyCount && seat.replyCount > 0) {
+        const rb = document.createElement('span');
+        rb.className = 'nl-story-userlane-reply-badge';
+        rb.textContent = `💬${seat.replyCount}`;
+        rx.appendChild(rb);
+      }
+      tile.appendChild(rx);
+    }
     unit.append(bubble, tile);
     return unit;
   };

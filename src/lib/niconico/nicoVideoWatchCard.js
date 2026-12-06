@@ -13,6 +13,7 @@ import { NICO_VIDEO_COMMENT_ROWS_CAP } from './nicoVideoComments.js';
 import { isNicoNumericUserId } from './nicoVideoWatchMeta.js';
 import { attachVideoCommentsToPeople } from '../videoWatch/videoCommentDetail.js';
 import { buildNicoVideoVenue, nicoVideoVenueInnerHtml } from './nicoVideoVenueHtml.js';
+import { deriveAvatarUrlFromUid } from '../deriveAvatarUrlFromUid.js';
 
 export const NICO_VIDEO_WATCH_CARD_TITLE = 'この動画のデータ';
 
@@ -23,6 +24,8 @@ export const NICO_VIDEO_WATCH_CARD_TITLE = 'この動画のデータ';
  *   viewCount?: number | null,
  *   ownerId?: string,
  *   ownerName?: string,
+ *   ownerIconUrl?: string,
+ *   description?: string,
  *   recorded?: { streamCount?: number, itemCount?: number },
  *   videoAuthors?: readonly { userId?: string, name?: string, commentCount?: number, postedAtMs?: number }[],
  *   livePeople?: Record<string, any> | Map<string, any> | null,
@@ -97,10 +100,17 @@ export function buildNicoVideoWatchCardModel(input) {
     kind: 'video',
     platform: 'niconico',
     title: String(src.title || '').replace(/\s+/g, ' ').trim(),
+    description: String(src.description || '').trim().slice(0, 1500),
     viewCount,
     viewCountText: viewCount == null ? '—' : `${viewCount.toLocaleString('ja-JP')} 回`,
     ownerId: String(src.ownerId || '').trim(),
     ownerName: String(src.ownerName || '').replace(/\s+/g, ' ').trim(),
+    ownerIconUrl: (() => {
+      const explicit = String(src.ownerIconUrl || '').trim();
+      if (/^https:\/\//.test(explicit)) return explicit.slice(0, 500);
+      // 投稿者の顔は正本(deriveAvatarUrlFromUid)で組み立てる。URL の形をここへ写さない(usericonUrlGuard)
+      return deriveAvatarUrlFromUid(String(src.ownerId || '').trim());
+    })(),
     recordedStreams: streamCount,
     recordedComments: itemCount,
     recordedSummary,
@@ -141,8 +151,27 @@ export function nicoVideoWatchCardInnerHtml(model) {
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
+  const ownerIconUrl = /^https:\/\//.test(String(model.ownerIconUrl || '').trim()) ? String(model.ownerIconUrl).trim() : '';
+  const ownerIcon = ownerIconUrl
+    ? `<img class="nlsb-video-watch-card__channel-icon" src="${esc(ownerIconUrl)}" alt="" width="24" height="24" loading="lazy" referrerpolicy="no-referrer" style="width:24px;height:24px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:4px">`
+    : '';
+  const ownerNameHtml = model.ownerName
+    ? (/^\d+$/.test(String(model.ownerId || '').trim())
+      ? `<a href="https://www.nicovideo.jp/user/${esc(model.ownerId)}" target="_blank" rel="noopener noreferrer">${esc(model.ownerName)}</a>`
+      : esc(model.ownerName))
+    : '';
+  const ownerLine = ownerNameHtml || ownerIcon
+    ? `<p class="nlsb-video-watch-card__channel" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">${ownerIcon}${ownerNameHtml}</p>`
+    : '';
+  const videoTitleHtml = model.title ? `<p class="nlsb-video-watch-card__video-title">${esc(model.title)}</p>` : '';
+  const descHtml = model.description
+    ? `<details class="nlsb-video-watch-card__desc"><summary>概要</summary><p style="white-space:pre-wrap">${esc(model.description)}</p></details>`
+    : '';
   return (
     `<section class="nlsb-video-watch-card" data-video-id="${esc(model.videoId)}" data-platform="niconico" aria-label="${esc(NICO_VIDEO_WATCH_CARD_TITLE)}">` +
+    videoTitleHtml +
+    ownerLine +
+    descHtml +
     // v0.1.2301: 開いた瞬間に来てくれた人の顔が見えるよう、顔一覧をコメント本文（動画の会場）より先に置く。
     viewerBehaviorBoardInnerHtml(model.behavior) +
     nicoVideoVenueInnerHtml(/** @type {any} */ (model).venue || null) +

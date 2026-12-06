@@ -311,6 +311,7 @@ function startReader(liveId) {
         broadcasterHandle: u?.userPath || '',
         broadcasterIconUrl: u?.iconUrl || '',
         concurrentViewers: typeof info.viewers === 'number' ? info.viewers : undefined,
+        ...(typeof info.viewers !== 'number' ? { viewersRead: false } : {}),
         ...(info.startedAtMs ? { startedAt: info.startedAtMs, startedAtApprox: false } : {}),
         ...(statsRead ? { platformStats: mergePlatformStats(liveStats, eventStats) } : {}),
         ...(sample ? { followerSample: { ...sample, at: Date.now() } } : {}),

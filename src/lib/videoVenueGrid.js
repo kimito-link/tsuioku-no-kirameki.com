@@ -100,6 +100,9 @@ export function videoSeatEligibleAuthorCount(rows) {
  *   count: number,
  *   recentTexts: string[],
  *   recentMetas: string[],
+ *   replyCount?: number,
+ *   replies?: { id: string, name: string, text: string, kind: 'creator' | 'viewer' }[],
+ *   likeTotal?: number,
  * }} VideoGridSeat
  * @typedef {{ band: number, hint: string, seats: VideoGridSeat[] }} VideoGridBand
  * @typedef {{ bands: VideoGridBand[], seatCount: number, legend: string, sig: string, mood: import('./commentEmotionHeatmap.js').VenueMoodSummary, moodColors: string[], topicsHtml?: string, topicsSig?: string }} VideoGridModel
@@ -235,6 +238,33 @@ export function buildVideoVenueGridModel(board, opts = {}) {
       recentTexts: recent.map((/** @type {{ text: string }} */ x) => x.text),
       // v0.1.2272(TNKC-49): recentTexts と同じ並びの小さな 1 行(返信先・👍)。発言パネルで本文の下に出す
       recentMetas: recent.map((/** @type {{ meta: string }} */ x) => x.meta),
+      ...(() => {
+        const cr = Array.isArray(r.creatorReplies) ? r.creatorReplies : [];
+        const vr = Array.isArray(r.viewerReplies) ? r.viewerReplies : [];
+        const seenRep = new Set();
+        const allReplies = [...cr, ...vr]
+          .filter((/** @type {any} */ x) => {
+            if (!x || typeof x !== 'object') return false;
+            const k = `${String(x.id || '').trim()}|${String(x.text || '').replace(/\s+/g, ' ').trim()}`;
+            if (seenRep.has(k)) return false;
+            seenRep.add(k);
+            return true;
+          })
+          .map((/** @type {any} */ x) => ({
+            id: String(x.id || '').trim(),
+            name: String(x.name || '').trim() || '視聴者',
+            text: String(x.text || '').replace(/\s+/g, ' ').trim().slice(0, 140),
+            kind: /** @type {'creator' | 'viewer'} */ (x.kind === 'creator' ? 'creator' : 'viewer'),
+          }));
+        const likeSum = (Array.isArray(r.comments) ? r.comments : []).reduce(
+          (/** @type {number} */ acc, /** @type {any} */ c) => acc + (Number(c?.likeCount) > 0 ? Math.floor(Number(c.likeCount)) : 0),
+          0,
+        );
+        return {
+          ...(allReplies.length ? { replyCount: allReplies.length, replies: allReplies.slice(0, 10) } : {}),
+          ...(likeSum > 0 ? { likeTotal: likeSum } : {}),
+        };
+      })(),
     };
     let cur = bands[0];
     if (!cur) {

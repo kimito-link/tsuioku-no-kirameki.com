@@ -4002,6 +4002,18 @@
       ]
     },
     {
+      "file": "src/extension/venueBubbleSeatWait.js",
+      "featureCount": 2,
+      "features": [
+        "content",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/extension/venueFirstHint.js",
       "featureCount": 2,
       "features": [
@@ -5467,6 +5479,18 @@
     },
     {
       "file": "src/lib/venueComposeBox.js",
+      "featureCount": 2,
+      "features": [
+        "content",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/venueCrowdCanvasHost.js",
       "featureCount": 2,
       "features": [
         "content",
@@ -8409,6 +8433,16 @@
     },
     {
       "file": "src/lib/heavyChunkReadReuse.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/hiddenLanePublishGate.js",
       "featureCount": 1,
       "features": [
         "popup"

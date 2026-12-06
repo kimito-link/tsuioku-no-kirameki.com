@@ -150,7 +150,8 @@ describe('① 横の欄を開いたまま同じタブでページを移っても
     pulseVideoPageTabForSidePanel();
     pulseVideoPageTabForSidePanel();
     expect(sendToTab).toHaveBeenCalledTimes(2);
-    expect(sendToTab).toHaveBeenCalledWith(5, { type: VIDEO_WATCH_REREAD_MESSAGE, key: 'twvod:2940252213' });
+    // 横の欄が見えているあいだの見回りは、録画のコメントの続きを1ページずつ自動で読む合図(autoMore)も付ける
+    expect(sendToTab).toHaveBeenCalledWith(5, { type: VIDEO_WATCH_REREAD_MESSAGE, key: 'twvod:2940252213', autoMore: true });
     t.navigate({ id: 5, windowId: 1, active: true, url: 'https://www.twitch.tv/sasatikk' });
     await flush();
     sendToTab.mockClear();

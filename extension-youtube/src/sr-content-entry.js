@@ -512,6 +512,7 @@ async function check() {
         broadcasterHandle: roomKey,
         broadcasterIconUrl: st.iconUrl || '',
         concurrentViewers: Number.isFinite(viewers) && viewers >= 0 ? viewers : undefined,
+        ...(!(Number.isFinite(viewers) && viewers >= 0) ? { viewersRead: false } : {}),
         ...(st.startedAtMs ? { startedAt: st.startedAtMs, startedAtApprox: false } : {}),
         ...(srStats && srStats.key === key ? { platformStats: srStats.stats } : {}),
         ...(srFollow ? { followerSample: { ...srFollow, at: Date.now() } } : {}),
