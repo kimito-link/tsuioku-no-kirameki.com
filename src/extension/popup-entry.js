@@ -20,7 +20,7 @@ import {
   buildHtmlReportDocument
 } from './popup/report/htmlReportDocument.js';
 import { makeInitialMilestoneEffectDiag, buildMilestoneEffectDiagSnapshot } from '../lib/milestoneEffectDiag.js';
-import { KEY_MILESTONE_EFFECT_DIAG } from '../lib/milestoneEffectDiagKey.js'; import { installPanelWakeCurtain } from '../lib/panelWakeCurtainDom.js'; import { mountOuenBanner } from '../lib/ouenBannerDom.js'; import { wirePanelVoiceReadingButton } from './popup/wirePanelVoiceReadingButton.js'; import { paintLiveStatCardsAtmosphere } from '../lib/atmosphereBalanceRender.js'; import { liveAtmosphereSnapshotFrom } from '../lib/atmosphereBalance.js'; import { CHANNEL_OFFLINE_TITLE } from '../lib/platform/platformMetrics.js';
+import { KEY_MILESTONE_EFFECT_DIAG } from '../lib/milestoneEffectDiagKey.js'; import { installPanelWakeCurtain } from '../lib/panelWakeCurtainDom.js'; import { mountOuenBanner } from '../lib/ouenBannerDom.js'; import { wirePanelVoiceReadingButton } from './popup/wirePanelVoiceReadingButton.js'; import { paintLiveStatCardsAtmosphere } from '../lib/atmosphereBalanceRender.js'; import { liveAtmosphereSnapshotFrom } from '../lib/atmosphereBalance.js'; import { CHANNEL_OFFLINE_TITLE, VIEWERS_UNAVAILABLE_TITLE, SNAPSHOT_FETCH_FAILED_TITLE } from '../lib/platform/platformMetrics.js';
 // v0.1.1080: マイ効果音・ボイス/BGM/操作音の計器が直接 chrome.storage.local を叩くと、
 //   拡張リロード後の古い inline iframe で「Cannot read properties of undefined (reading 'local')」の
 //   同期 TypeError が uncaught のまま chrome://extensions に残る(.catch() は非同期 reject にしか
@@ -2886,7 +2886,10 @@ function syncLiveStatThreeCardsCharLoadingOverlays() {
   // 計測中…のときは renderWatchMetaCard が内側スピナーを出す。キャラ重ねと二重にしない。
   const concurrentAwaiting =
     concEst instanceof HTMLElement &&
-    isLiveStatValueAwaitingData(concEst.textContent) && concEst.title !== CHANNEL_OFFLINE_TITLE && // v0.1.2317: 配信していない部屋は待たない
+    isLiveStatValueAwaitingData(concEst.textContent) &&
+    concEst.title !== CHANNEL_OFFLINE_TITLE &&
+    concEst.title !== VIEWERS_UNAVAILABLE_TITLE &&
+    concEst.title !== SNAPSHOT_FETCH_FAILED_TITLE && // v0.1.2317: 配信していない部屋・取得不可・取得失敗は待たない
     !concurrentLoadBusy;
 
   const visitorAwaiting =
@@ -9190,9 +9193,15 @@ function clearWatchMetaCard(opts = {}) {
   const error =
     typeof opts.error === 'string' ? opts.error : String(watchMetaCache.fetchError || '');
   const gate0 = resolveWatchMetaCardState({ snapshot: null, snapshotFetchInflight: inflight, snapshotFetchError: error });
-  // ページに数が出るサービスの画面(yt-sidepanel.html の data-nl-page-count-only)は「（接続中…）」等でなく「読み込み中」
-  const gate = document.documentElement?.getAttribute('data-nl-page-count-only') === '1'
-    ? { ...gate0, viewerLabel: '読み込み中', concurrentLabel: '読み込み中' } : gate0;
+  // ページに数が出るサービスの画面(yt-sidepanel.html の data-nl-page-count-only)は「（接続中…）」等でなく「読み込み中」。
+  // ただし取得失敗(error あり・非 inflight)のときは「読み込み中」で上書きせず「—」と理由を出す。
+  const pageCountOnly = document.documentElement?.getAttribute('data-nl-page-count-only') === '1';
+  const pageCountFetchFailed = pageCountOnly && !inflight && Boolean(error.trim());
+  const gate = pageCountOnly
+    ? (pageCountFetchFailed
+      ? { ...gate0, viewerLabel: '—', concurrentLabel: '—' }
+      : { ...gate0, viewerLabel: '読み込み中', concurrentLabel: '読み込み中' })
+    : gate0;
   if (viewerDomEl) {
     setTextIfChanged(viewerDomEl, gate.viewerLabel);
     setClassFlag(viewerDomEl, 'is-placeholder', isStatValuePlaceholderText(gate.viewerLabel));
@@ -9200,7 +9209,13 @@ function clearWatchMetaCard(opts = {}) {
   if (concurrentEstEl) {
     setTextIfChanged(concurrentEstEl, gate.concurrentLabel);
     setClassFlag(concurrentEstEl, 'is-placeholder', isStatValuePlaceholderText(gate.concurrentLabel));
-    removeAttrIfPresent(concurrentEstEl, 'title');
+    if (pageCountFetchFailed) {
+      if (concurrentEstEl.getAttribute('title') !== SNAPSHOT_FETCH_FAILED_TITLE) {
+        concurrentEstEl.setAttribute('title', SNAPSHOT_FETCH_FAILED_TITLE);
+      }
+    } else {
+      removeAttrIfPresent(concurrentEstEl, 'title');
+    }
   }
   setTextIfChanged(concurrentSubEl, '人');
   if (uniqueEl) {

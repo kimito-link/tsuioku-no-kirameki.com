@@ -486,6 +486,8 @@ const OFFICIAL = '配信ページが出している公式の数です。';
 export const LOADING = '読み込み中';
 /** v0.1.2317: 配信していないチャンネルの視聴者数の札の説明(「—」の理由) */
 export const CHANNEL_OFFLINE_TITLE = 'いまは配信していません（視聴者数は配信中だけ出ます）';
+export const VIEWERS_UNAVAILABLE_TITLE = 'ページから同時視聴者数を読み取れませんでした（非表示・取得不可）';
+export const SNAPSHOT_FETCH_FAILED_TITLE = '配信ページの情報を読み取れませんでした（取得失敗）';
 const RECORDED = 'このPCの記録から数えた数です。公式の累計ではありません。';
 
 /** ニコニコの画面にだけ出す欄。他のサービスでは隠す。 */

@@ -7,7 +7,7 @@
  */
 
 import { syncVoiceButtonLabel } from '../voiceButtonLabel.js';
-import { panelExtraChips, platformSectionPlan, foreignPanelCopy, rewriteForeignWording, streamAgeTitle, LOADING, CHANNEL_OFFLINE_TITLE, PLATFORM_CAPABILITIES } from './platformMetrics.js';
+import { panelExtraChips, platformSectionPlan, foreignPanelCopy, rewriteForeignWording, streamAgeTitle, LOADING, CHANNEL_OFFLINE_TITLE, VIEWERS_UNAVAILABLE_TITLE, SNAPSHOT_FETCH_FAILED_TITLE, PLATFORM_CAPABILITIES } from './platformMetrics.js';
 
 /** 数でない値の札。ニコ生の「（接続中…）」「（取得不可）」「推定中」「計測中…」や最初の「—」は、ほかのサービスでは「読み込み中」にする。 */
 const NOT_A_COUNT = /^(?:—|-|（接続中…）|（取得不可）|（数字非公開）|推定中|計測中…|)$/u;
@@ -426,12 +426,23 @@ export function applyPlatformMetricChrome(root, state) {
   if (est && !replay) {
     const t = String(est.textContent || '').trim();
     // v0.1.2317: 配信していないチャンネル(facts.offline・横の欄の描画が付けた理由の title)は、待っても数が来ないので「読み込み中」でなく「—」
-    const offline = facts.offline === true || est.getAttribute('title') === CHANNEL_OFFLINE_TITLE;
-    const wait = offline ? OFFLINE_COUNT : LOADING;
-    if (NOT_A_COUNT.test(t) || t.startsWith('~') || t === '推定中' || t.includes('接続中') || (offline && t === LOADING)) {
+    // ページから同時視聴者数が読めない(facts.viewersUnavailable)・取得失敗の札も「読み込み中」に戻さない
+    const curTitle = est.getAttribute('title') || '';
+    const offline = facts.offline === true || curTitle === CHANNEL_OFFLINE_TITLE;
+    const unavailable = !offline && (
+      facts.viewersUnavailable === true
+      || curTitle === VIEWERS_UNAVAILABLE_TITLE
+      || curTitle === SNAPSHOT_FETCH_FAILED_TITLE
+    );
+    const stopLoading = offline || unavailable;
+    const wait = stopLoading ? OFFLINE_COUNT : LOADING;
+    const reasonTitle = offline
+      ? CHANNEL_OFFLINE_TITLE
+      : (curTitle === SNAPSHOT_FETCH_FAILED_TITLE ? SNAPSHOT_FETCH_FAILED_TITLE : VIEWERS_UNAVAILABLE_TITLE);
+    if (NOT_A_COUNT.test(t) || t.startsWith('~') || t === '推定中' || t.includes('接続中') || (stopLoading && t === LOADING)) {
       if (est.textContent !== wait) est.textContent = wait;
       if (!est.classList.contains('is-placeholder')) est.classList.add('is-placeholder');
-      if (offline) setAttrIfDiff(est, 'title', CHANNEL_OFFLINE_TITLE);
+      if (stopLoading) setAttrIfDiff(est, 'title', reasonTitle);
       else if (est.hasAttribute('title')) est.removeAttribute('title');
       if (sub && sub.textContent !== '') sub.textContent = '';
     }

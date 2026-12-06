@@ -104,17 +104,33 @@ export function mergeYtStreamSummary(existing, patch, nowMs = Date.now()) {
         : null;
   // 読めた時刻は、数が取れたときだけ進める。コメント件数だけの更新では古くしない。
   // viewersRead:false は「今の読みは失敗」。前の数は残し、画面は「N分前」と出す。
+  // 一度も数が取れていない状態で連続して失敗したときは viewersUnavailable を立て、「読み込み中」で固めない。
   const readFailed = patch?.viewersRead === false && !gotCount;
   let viewersReadAt =
     typeof prev.viewersReadAt === 'number' && Number.isFinite(prev.viewersReadAt) && prev.viewersReadAt > 0
       ? Math.floor(prev.viewersReadAt)
       : 0;
   let viewersStale = prev.viewersStale === true && concurrentViewers !== null;
+  let viewersReadMisses =
+    typeof prev.viewersReadMisses === 'number' && Number.isFinite(prev.viewersReadMisses) && prev.viewersReadMisses > 0
+      ? Math.floor(prev.viewersReadMisses)
+      : 0;
+  let viewersUnavailable = prev.viewersUnavailable === true && concurrentViewers === null && !notLiveNow;
   if (gotCount) {
     viewersReadAt = nowMs;
     viewersStale = false;
+    viewersReadMisses = 0;
+    viewersUnavailable = false;
+  } else if (notLiveNow) {
+    viewersReadMisses = 0;
+    viewersUnavailable = false;
   } else if (readFailed && concurrentViewers !== null) {
     viewersStale = true;
+    viewersReadMisses = 0;
+    viewersUnavailable = false;
+  } else if (readFailed && concurrentViewers === null) {
+    viewersReadMisses += 1;
+    if (viewersReadMisses >= 2) viewersUnavailable = true;
   }
   const sourceUrl = ytHandleLivePath(patch?.sourceUrl)
     ? `https://www.youtube.com${ytHandleLivePath(patch.sourceUrl)}`
@@ -250,6 +266,8 @@ export function mergeYtStreamSummary(existing, patch, nowMs = Date.now()) {
     concurrentViewers,
     ...(viewersReadAt ? { viewersReadAt } : {}),
     ...(viewersStale ? { viewersStale: true } : {}),
+    ...(viewersReadMisses > 0 ? { viewersReadMisses } : {}),
+    ...(viewersUnavailable ? { viewersUnavailable: true } : {}),
     ...(sourceUrl ? { sourceUrl } : {}),
     peakConcurrentViewers,
     ...(slotViewCount != null ? { slotViewCount } : {}),

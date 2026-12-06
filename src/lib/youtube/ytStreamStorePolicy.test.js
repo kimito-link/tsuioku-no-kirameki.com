@@ -109,6 +109,19 @@ describe('mergeYtStreamSummary', () => {
     expect(counted.viewersStale).toBeUndefined();
   });
 
+  it('一度も同接が読めないまま連続で viewersRead:false が続くと viewersUnavailable を立て、数が入ったら解除する', () => {
+    const t0 = 1_700_000_000_000;
+    const miss1 = mergeYtStreamSummary(null, { videoId: 'vid-u', viewersRead: false }, t0);
+    expect(miss1.concurrentViewers).toBeNull();
+    expect(miss1.viewersUnavailable).toBeUndefined();
+    const miss2 = mergeYtStreamSummary(miss1, { videoId: 'vid-u', viewersRead: false }, t0 + 5_000);
+    expect(miss2.concurrentViewers).toBeNull();
+    expect(miss2.viewersUnavailable).toBe(true);
+    const recovered = mergeYtStreamSummary(miss2, { videoId: 'vid-u', concurrentViewers: 321 }, t0 + 10_000);
+    expect(recovered.concurrentViewers).toBe(321);
+    expect(recovered.viewersUnavailable).toBeUndefined();
+  });
+
   it('フォロワー数は空のときは欄を足さず、3分おきと増えた瞬間だけ残す', () => {
     const t0 = 1_700_000_000_000;
     const bare = mergeYtStreamSummary(null, { videoId: 'vid-1', title: 't' }, t0);
