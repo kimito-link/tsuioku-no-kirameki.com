@@ -1275,7 +1275,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3210)
+- 📁 **src/** (3212)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1674,7 +1674,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2834)
+  - 📁 **lib/** (2836)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3510,6 +3510,7 @@
     - `panelSameValue2375.wiring.test.js`
     - `panelSlowPc3Equivalence.test.js`
     - `panelSlowPc4Equivalence.test.js`
+    - `panelSlowPc5Equivalence.test.js`
     - `panelWakeCurtain.js` — 「黒いまま」を見せないための、いつでも出せる幕。
     - `panelWakeCurtain.test.js`
     - `panelWakeCurtain.wiring.test.js`
@@ -3762,6 +3763,7 @@
     - `roomHeatMirror.js` — 室温(ルーム熱度・5分増減)の「鏡」スナップショット純関数
     - `roomHeatMirror.test.js`
     - `roomHeatMirrorKey.js` — 室温(ルーム熱度・5分増減)鏡の storage キー正本
+    - `roomListEnrichLazy.wiring.test.js`
     - `safeStorageLocal.js` — v0.1.1080: 拡張リロード後の古いタブ(stale content script / iframe)が
     - `safeStorageLocal.test.js`
     - `sameOriginContribRankingDomShape.js` — watch ページ（live.nicovideo.jp＝content script と同一 origin）の gift
