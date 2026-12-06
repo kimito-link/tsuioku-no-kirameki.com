@@ -83,6 +83,99 @@ const rel = (r, o) => ({ left: r.left - o.left, top: r.top - o.top, right: r.rig
  * @returns {{ box: {left:number,top:number,right:number,bottom:number}, side: string }|null}
  */
 export function placeVenueBubble(p) {
+  const prepared = prepareVenueBubble(p);
+  if (!prepared) return null;
+  mountVenueBubble(prepared);
+  return commitVenueBubble(measureVenueBubble(prepared), p.otherBubbles);
+}
+
+/** 会場の配置ポリシーと同じ場所で、避ける DOM を組み立てる。
+ * @param {Element|null} storyDiagHost @param {{root:Element|null}} pickupEls
+ * @param {Element|null} header @param {HTMLElement} seatsHost
+ */
+export function venueBubbleObstacles(storyDiagHost, pickupEls, header, seatsHost) {
+  const W = VENUE_BUBBLE_OBSTACLE_WEIGHTS;
+  return [
+    { el: storyDiagHost, weight: W.guide, clipTo: seatsHost },
+    { el: pickupEls.root, weight: W.pickup },
+    { el: header, weight: W.header },
+    ...Array.from(seatsHost.querySelectorAll('.nl-story-userlane-guide'), (el) => ({ el, weight: W.guide, clipTo: seatsHost }))
+  ];
+}
+
+/** 同じ束の追加・実寸読取・配置を順にまとめる。衝突判定の順序は変えない。
+ * @param {Array<{params:any, prepared?:any, others:()=>any[], done:(result:any)=>void}>} jobs
+ */
+export function placeVenueBubbleBatch(jobs) {
+  const prepared = jobs.map((job) => job.prepared || prepareVenueBubble(job.params));
+  for (const item of prepared) if (item) mountVenueBubble(item);
+  const measured = prepared.map((item) => item ? measureVenueBubble(item) : null);
+  for (let i = 0; i < jobs.length; i++) {
+    if (measured[i]) jobs[i].done(commitVenueBubble(measured[i], jobs[i].others()));
+  }
+}
+
+/** 描画より前に同じ束を配置する。隠れている間は rAF を待たず、閉じたときは discard する。
+ * @param {{ requestFrame?:(cb:()=>void)=>number, cancelFrame?:(id:number)=>void,
+ *           microtask?:(cb:()=>void)=>void, isHidden?:()=>boolean }} [opts]
+ */
+export function createVenueBubblePlacementQueue(opts = {}) {
+  const request = opts.requestFrame || requestAnimationFrame;
+  const cancel = opts.cancelFrame || cancelAnimationFrame;
+  const microtask = opts.microtask || queueMicrotask;
+  const hidden = opts.isHidden || (() => document.visibilityState === 'hidden');
+  /** @type {Set<any>} */
+  const pending = new Set();
+  /** @type {any[]} */
+  const jobs = [];
+  /** @type {number|null} */
+  let frame = null;
+  let scheduled = false;
+  /** 既存の箱は依頼時点で確定し、先に依頼された未配置の箱だけ配置後の結果を使う。
+   * @param {any[]} bubbles */
+  const captureBoxes = (bubbles) => {
+    const snapshots = bubbles.map((bubble) => ({ bubble, box: bubble._box, pending: pending.has(bubble) }));
+    return () => snapshots.map((item) => item.pending ? item.bubble._box : item.box);
+  };
+  const take = () => {
+    if (frame !== null) cancel(frame);
+    frame = null; scheduled = false;
+    return jobs.splice(0);
+  };
+  const flush = () => {
+    const batch = take();
+    try { placeVenueBubbleBatch(batch); }
+    finally { for (const job of batch) job.cleanup(); }
+  };
+  return {
+    captureBoxes, flush,
+    discard() { for (const job of take()) job.cleanup(); },
+    /** @param {{ bubble:any, params:Parameters<typeof placeVenueBubble>[0], others:any[], afterPlaced?:()=>void }} input */
+    add({ bubble, params, others, afterPlaced }) {
+      const boxes = captureBoxes(others);
+      pending.add(bubble);
+      jobs.push({ params, prepared: prepareVenueBubble(params), others: () => boxes().filter(Boolean),
+        /** @param {ReturnType<typeof placeVenueBubble>} result */
+        done: (result) => {
+          if (!result) return;
+          bubble._box = result.box; bubble._side = result.side;
+          afterPlaced?.();
+        },
+        cleanup: () => { pending.delete(bubble); if (bubble.removed) bubble.element.remove(); }
+      });
+      // 描画が止まった窓でも取り消し済みの要素をため続けない。省略せず32件ずつ確定する。
+      if (jobs.length >= 32) { flush(); return; }
+      if (!scheduled) {
+        scheduled = true;
+        if (hidden()) microtask(flush);
+        else frame = request(flush);
+      }
+    }
+  };
+}
+
+/** DOM を変える前に席・枠・避ける物の座標を確定する。 @param {any} p */
+export function prepareVenueBubble(p) {
   const { layer, bubbleEl, anchorEl } = p;
   const L = cachedRect(layer);
   /** @type {{left:number,top:number,right:number,bottom:number}} */
@@ -113,11 +206,6 @@ export function placeVenueBubble(p) {
   } else {
     return null;
   }
-  if (bubbleEl.classList.contains('nlsb-bubble--away') !== away) bubbleEl.classList.toggle('nlsb-bubble--away', away);
-  const seatless = !anchorEl && !!p.viewport;
-  if (bubbleEl.classList.contains('nlsb-bubble--seatless') !== seatless) bubbleEl.classList.toggle('nlsb-bubble--seatless', seatless);
-  const w = bubbleEl.offsetWidth || 160;
-  const h = bubbleEl.offsetHeight || 40;
   const obstacles = [];
   for (const o of p.obstacleEls) {
     if (!o.el || !o.el.isConnected) continue;
@@ -128,24 +216,50 @@ export function placeVenueBubble(p) {
     }
     if (r.right > r.left && r.bottom > r.top) obstacles.push({ ...r, weight: o.weight });
   }
-  for (const r of p.otherBubbles) obstacles.push({ ...r, weight: VENUE_BUBBLE_OBSTACLE_WEIGHTS.bubble });
   const vw = Math.min(L.width, (globalThis.innerWidth || L.width) - L.left);
+  return { layer, bubbleEl, anchor, obstacles, seatless: !anchorEl && !!p.viewport,
+    bounds: { left: 8, top: 8, right: Math.max(16, vw - 8), bottom: Math.max(16, L.height - 8) },
+    home: p.seating ? rel(cachedRect(p.seating), L) : null,
+    away, edge, prefer: p.prefer || null };
+}
+
+/** @param {any} item */
+function mountVenueBubble(item) {
+  const { layer, bubbleEl, away, seatless } = item;
+  if (bubbleEl.classList.contains('nlsb-bubble--away') !== away) bubbleEl.classList.toggle('nlsb-bubble--away', away);
+  if (bubbleEl.classList.contains('nlsb-bubble--seatless') !== seatless) bubbleEl.classList.toggle('nlsb-bubble--seatless', seatless);
+  if (!bubbleEl.isConnected) layer.appendChild(bubbleEl);
+}
+
+/** @param {any} prepared */
+function measureVenueBubble(prepared) {
+  return { ...prepared, w: prepared.bubbleEl.offsetWidth || 160, h: prepared.bubbleEl.offsetHeight || 40 };
+}
+
+/** @param {any} measured @param {any[]} otherBubbles */
+function commitVenueBubble(measured, otherBubbles) {
+  const { bubbleEl, w, h, anchor, obstacles, bounds, home, away, edge, prefer } = measured;
+  for (const r of otherBubbles) obstacles.push({ ...r, weight: VENUE_BUBBLE_OBSTACLE_WEIGHTS.bubble });
   const pl = chooseBubblePlacement({
     anchor,
     size: { w, h },
-    bounds: { left: 8, top: 8, right: Math.max(16, vw - 8), bottom: Math.max(16, L.height - 8) },
+    bounds,
     obstacles,
-    home: p.seating ? rel(cachedRect(p.seating), L) : null,
+    home,
     outsideWeight: 0.5,
     gap: away ? 4 : 10,
     sides: edge === 'bottom' ? ['top'] : edge === 'top' ? ['bottom'] : undefined,
-    prefer: p.prefer || null
+    prefer
   });
-  bubbleEl.dataset.side = pl.side;
-  bubbleEl.style.setProperty('--nlsb-bubble-tail', `${pl.tail}px`);
-  bubbleEl.style.left = `${pl.left}px`;
+  // 同じ位置の再追従では属性も触らない。MutationObserver とスタイルの再計算を起こさない。
+  if (bubbleEl.dataset.side !== pl.side) bubbleEl.dataset.side = pl.side;
+  const tail = `${pl.tail}px`;
+  if (bubbleEl.style.getPropertyValue('--nlsb-bubble-tail') !== tail) bubbleEl.style.setProperty('--nlsb-bubble-tail', tail);
+  const left = `${pl.left}px`;
+  if (bubbleEl.style.left !== left) bubbleEl.style.left = left;
   // 吹き出しは translateY(-100%)(既存のアニメと共通)=top には下端を書く。
-  bubbleEl.style.top = `${pl.top + h}px`;
+  const top = `${pl.top + h}px`;
+  if (bubbleEl.style.top !== top) bubbleEl.style.top = top;
   return { box: { left: pl.left, top: pl.top, right: pl.left + w, bottom: pl.top + h }, side: pl.side };
 }
 

@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1519 件
+## ⚠️ 役割コメントが無いソース 19 / 1520 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -36,6 +36,7 @@
 - `scripts/check-absolute-paths.mjs`
 - `scripts/lib/absolute-path-policy.mjs`
 - `scripts/lib/e2e-flake-policy.mjs`
+- `scripts/venue-trace-summary.mjs`
 - `src/extension/native-voice-sw-entry.js`
 - `src/extension/statusOtherServicesDump.js`
 - `src/extension/voice-native-guide-entry.js`
@@ -59,7 +60,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.pending-changelog/** (10)
+- 📁 **.pending-changelog/** (11)
   - `README.md`
   - `comeview-all-platforms-check.md`
   - `comeview-slow-pc-2.md`
@@ -69,6 +70,7 @@
   - `nico-slow-pc.md`
   - `panel-slow-pc-2.md`
   - `panel-slow-pc.md`
+  - `venue-bubble-layout-batch.md`
   - `venue-seat-slow-pc.md`
 - 📁 **_docs/** (5)
   - `CONCEPT-aibou-3nin-2026-09-04.md`
@@ -1088,7 +1090,7 @@
     - `verify-extension.mjs` — global Buffer, URL, chrome, console
     - `verify-host.mjs` — global process, Buffer, setTimeout, clearTimeout, URL, console
     - `verify-setup.ps1`
-- 📁 **scripts/** (152)
+- 📁 **scripts/** (154)
   - 📁 **audit/** (4)
     - `dead-selector-baseline.json`
     - `make-dead-selector-baseline.mjs` — 静的デッドセレクタ監査(static-dead-selectors.mjs)の基準値(dead-selector-baseline.json)を作る/更新する。
@@ -1236,6 +1238,8 @@
   - `update-ext.mjs` — 既存origin/masterを隔離ビルドし、Chrome終了中だけ配布する任意起動のホスト側更新。
   - `update-ext.test.js`
   - `vendor-visual-explainer.mjs` — Vendors nicobailon/visual-explainer (MIT) into .cursor/skills/visual-explainer/
+  - `venue-trace-summary.mjs` — ⚠️ 役割コメント無し
+  - `venue-trace-summary.test.js`
   - `vercel-ignore-build.mjs` — 役割: Vercel の「Ignored Build Step」(vercel.json の ignoreCommand)から呼ばれ、ビルドが要るかを決める。
   - `vercel-site-filter.mjs` — Vercel のビルド判定(scripts/vercel-ignore-build.mjs --filter=)が呼ぶ、追憶だけの決まり。
   - `vercel-site-inputs.json`
@@ -1270,7 +1274,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3166)
+- 📁 **src/** (3167)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1307,7 +1311,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (162)
+  - 📁 **extension/** (163)
     - 📁 **popup/** (26)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1434,6 +1438,7 @@
     - `venueBarGiftDeltaSoundWiring.test.js`
     - `venueBarPopupOcclusion.wiring.test.js`
     - `venueBubblePlacement.wiring.test.js`
+    - `venueBubblePlacer.dom.test.js`
     - `venueBubblePlacer.js` — 会場(PC)の吹き出しを DOM の実寸から置く薄い層。
     - `venueFirstHint.js` — 初めて配信ページを開いた人に、一度だけ「記録しています・ここが会場モード」と知らせる吹き出し。
     - `venueFirstHint.test.js`
@@ -4527,15 +4532,15 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (113)
+- 📁 **tests/** (115)
   - 📁 **contract/** (5)
     - `contentEntryFunctionBudget.test.js`
     - `layer-dependency.test.js`
     - `popupEntryFunctionBudget.test.js`
     - `releaseWorkflow.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (105)
-    - 📁 **fixtures/** (4)
+  - 📁 **e2e/** (107)
+    - 📁 **fixtures/** (5)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
       - 📁 **thumb-guard/** (1)
@@ -4544,6 +4549,7 @@
         - 📁 **lv888888888/** (1)
           - `index.html`
       - `mx-official-composer.html`
+      - `venue-bubble-placement-before.txt`
     - `abema-caster-thumb.spec.js`
     - `abema-column-pickup.spec.js`
     - `acquisition-dashboard-render.spec.js`
@@ -4634,6 +4640,7 @@
     - `timeline-fill-standalone-window.spec.js`
     - `twitcasting-recording.spec.js`
     - `twitch-recording.spec.js`
+    - `venue-bubble-layout.spec.js`
     - `venue-entry-effect.spec.js`
     - `venue-pickup-drag.spec.js`
     - `venue-pickup-resize.spec.js`
