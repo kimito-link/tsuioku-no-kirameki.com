@@ -381,7 +381,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 361</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 365</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -429,7 +429,9 @@
 - `src/extension/comeviewLivePushHost.js` — watch タブ(content script)側: コメビュが開いた port へ、新着コメントを storage を待たずに流す(P5b・2026-10-29)。
 - `src/extension/hydrateNicoVideoVenueMore.js` — 横の欄の気持ちの色の一覧を、押した分だけ足して描く(v0.1.2308)。
 - `src/extension/pageCaptureGaugePaint.js` — 詳しい状況の取り込み計器を、既存の再描画の中で描く(新しいタイマーなし)。
+- `src/extension/popup/nlMainScrollGuard.js` — `.nl-main` のユーザー操作・最下部貼り付き状態を管理し、refresh で閲覧位置を奪わないようにする。
 - `src/extension/popup/renderAcquisitionDashboard.js` — renderAcquisitionDashboard — 開発者モニタの「データ取得率」ダッシュボードを描く。
+- `src/extension/popup/videoBoardScrollAnchor.js` — 動画ボード(#nlsb-viewer-behavior-board)や「▼ 続きを見る」の追記で
 - `src/extension/story/laneContentLod.js` — 応援レーンの【中身LOD】— 枠は残す。中身だけ空にする。
 - `src/extension/story/virtualFaceLaneDom.js` — 顔グリッド仮想化の DOM 取り付け（スクロール枠の計測・余白・聞き取り）。
 - `src/extension/venue-crowd-worker-entry.js` — 会場の群衆(光の海)を別スレッドで描く専用 Worker(2026-12-06 遅い PC)。
@@ -437,6 +439,7 @@
 - `src/extension/venueBar.js` — 会場モード UI 本体。観客の席割り・群衆・吹き出し・ギフト演出・読み上げ連動を描く。
 - `src/extension/venueBubblePlacer.js` — 会場(PC)の吹き出しを DOM の実寸から置く薄い層。
 - `src/extension/venueBubbleSeatWait.js` — 会場で「まだ席の無い人」が話したとき、席の作り直しをその場でせず、
+- `src/extension/venueClientWidthCache.js` — 要素の clientWidth を「大きさが変わったときだけ」測り直す(2026-12-06 遅い PC)。
 - `src/extension/venueFirstHint.js` — 初めて配信ページを開いた人に、一度だけ「記録しています・ここが会場モード」と知らせる吹き出し。
 - `src/extension/venuePickupDrag.js` — v0.1.1899 PICK UP の吹き出しをドラッグで動かし、位置を覚える(りんく「ドラッグでうごかせるようにしておきたい」)。
 - `src/extension/venueSeatFaceBox.js` — 会場の席の顔(<img>)を小さな箱で包み、顔画像が届くたび・顔の見た目が切り替わるたびに会場全体が組み直されるのを止める
@@ -719,6 +722,7 @@
 - `src/lib/videoWatch/videoBoardArchiveHydrate.js` — 会場(視聴ページの中・別窓)の動画の席を、横の欄と同じ記録の箱から戻す。
 - `src/lib/videoWatch/videoCommentFeedBar.js` — 動画のコメントを「全部読む」ときの1行(会場・横の欄で同じ文)。純関数。
 - `src/lib/videoWatch/videoVenueKind.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/videoWatch/vodAutoFeed.js` — POP 表示中の VOD ページ(Twitch/Kick/ツイキャス/TikTok 等)で、
 - `src/lib/videoWatch/vodVenueCommentFeed.js` — 【層】L1 小さな橋(DOM の属性とイベントだけ・通信/タイマー/Observer/storage は持たない)
 - `src/lib/viewerCelebrationMatch.js` — 視聴者本人のギフト／広告システムコメント判定（ニコ生の表記揺れに耐える）。
 - `src/lib/virtualFaceGrid.js` — 顔グリッドの「見える行だけ DOM に置く」計算と、既存のスクロール枠への取り付け。
@@ -1355,7 +1359,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 444</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 445</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1781,6 +1785,7 @@
 - `src/lib/youtube/ytStreamStart.js` — 配信ページの「いつ始まったか」を時刻にする純粋関数。
 - `src/lib/youtube/ytSuperChatTier.js` — YouTube のスーパーチャットは金額で色が決まる(青→水色→緑→黄→橙→赤紫→赤)。
 - `src/lib/youtube/ytSwitchLeakCleanup.js` — 配信を切り替えた瞬間に、前の配信のチャット欄に残っていたコメントが
+- `src/lib/youtube/ytVideoAutoFeed.js` — POP を開いて YouTube 動画を見ているあいだ、ライブ配信と同様にコメントの続きを自動で進める制御(純関数)。
 - `src/lib/youtube/ytVideoCommentThreadSnapshot.js` — YouTube 動画ページのコメント欄を、呼んだ瞬間の DOM だけから読む。
 - `src/lib/youtube/ytVideoWatchCard.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/youtube/ytVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1808,7 +1813,8 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (6版)
+### 💾 記録件数 (7版)
+- `v0.1.2389` 2026-12-06 — 横の欄のスクロール保護と数値・動画コメント表示を改善しました
 - `v0.1.2385` 2026-12-06 — ライブ中の記録件数が上下しなくなりました
 - `v0.1.2383` 2026-12-06 — にぎやかな配信でもコメビュの件数がずれません
 - `v0.1.2377` 2026-12-05 — VOICEVOX が無くても PC の声で読み上げます
@@ -1816,7 +1822,8 @@
 - `v0.1.2374` 2026-12-04 — YouTube のハイプと関連欄のライブ件数を出せるようにしました
 - `v0.1.2369` 2026-12-04 — Twitch録画の続き読み込みと、コメントごとの話題の印
 
-### 📥 コメント取得 (1版)
+### 📥 コメント取得 (2版)
+- `v0.1.2389` 2026-12-06 — 横の欄のスクロール保護と数値・動画コメント表示を改善しました
 - `v0.1.2375` 2026-12-05 — 動画のコメントを下まで送ると続きも読みます
 
 ### 🙂 匿名(184) (2版)
@@ -1824,6 +1831,7 @@
 - `v0.1.2375` 2026-12-05 — 動画のコメントを下まで送ると続きも読みます
 
 ### 🏟 会場・席 (17版)
+- `v0.1.2389` 2026-12-06 — 横の欄のスクロール保護と数値・動画コメント表示を改善しました
 - `v0.1.2388` 2026-12-06 — 会場の観客の絵を別の処理で描くようにしました
 - `v0.1.2387` 2026-12-06 — 別窓の会場で最初からそのサービスの数字を出します
 - `v0.1.2386` 2026-12-06 — マーケ分析レポートがサービスに合った言葉で出ます
@@ -1840,9 +1848,9 @@
 - `v0.1.2372` 2026-12-04 — YouTube など大人数の会場が固まりにくくなりました
 - `v0.1.2369` 2026-12-04 — Twitch録画の続き読み込みと、コメントごとの話題の印
 - `v0.1.2366` 2026-12-04 — ふわっちの配信履歴でも、会場にコメントした人が並ぶように
-- `v0.1.2365` 2026-12-04 — Twitch の録画で会場にすぐ人が並び、動画の会場にも話題の1行バー
 
-### 🎈 吹き出し (5版)
+### 🎈 吹き出し (6版)
+- `v0.1.2389` 2026-12-06 — 横の欄のスクロール保護と数値・動画コメント表示を改善しました
 - `v0.1.2388` 2026-12-06 — 会場の観客の絵を別の処理で描くようにしました
 - `v0.1.2383` 2026-12-06 — にぎやかな配信でもコメビュの件数がずれません
 - `v0.1.2380` 2026-12-06 — サポーターのコードを入れたとき確認中と分かるように
@@ -1869,11 +1877,13 @@
 - `v0.1.2375` 2026-12-05 — 動画のコメントを下まで送ると続きも読みます
 - `v0.1.2372` 2026-12-04 — YouTube など大人数の会場が固まりにくくなりました
 
-### 🪟 応援レーン・タイル (2版)
+### 🪟 応援レーン・タイル (3版)
+- `v0.1.2389` 2026-12-06 — 横の欄のスクロール保護と数値・動画コメント表示を改善しました
 - `v0.1.2385` 2026-12-06 — ライブ中の記録件数が上下しなくなりました
 - `v0.1.2375` 2026-12-05 — 動画のコメントを下まで送ると続きも読みます
 
-### ⚡ 描画・性能 (2版)
+### ⚡ 描画・性能 (3版)
+- `v0.1.2389` 2026-12-06 — 横の欄のスクロール保護と数値・動画コメント表示を改善しました
 - `v0.1.2388` 2026-12-06 — 会場の観客の絵を別の処理で描くようにしました
 - `v0.1.2375` 2026-12-05 — 動画のコメントを下まで送ると続きも読みます
 
