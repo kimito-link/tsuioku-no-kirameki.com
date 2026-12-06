@@ -24,6 +24,24 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2357',
+    date: '2026-12-03',
+    summary: '内部テストの追加のみ。動作の変更はありません',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '内部テストの追加のみです。動作の変更はありません。',
+    ]),
+  }),
+  Object.freeze({
+    version: '0.1.2356',
+    date: '2026-12-03',
+    summary: '内部テストを追加しました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      'テストの追加のみで、拡張の動きは変わりません。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2355',
     date: '2026-12-03',
     summary: 'テストの追加',

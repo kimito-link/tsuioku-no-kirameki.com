@@ -11,6 +11,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { captureSupportEvidence } from './supportEvidence.js';
 import { expectVenueBasics } from './venueProbe.js';
+import { paintedText } from './paintedText.js';
+import { withRecordingDiag } from './recordingDiag.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const extensionPath = path.resolve(__dirname, '../../extension');
@@ -152,7 +154,7 @@ test.describe(() => {
     await page.goto(`https://whowatch.tv/viewer/${LIVE_ID}`);
 
     // 記録(IndexedDB yt_kirameki_db)に入る。形の違う1件は捨てる。アイテムは本文の「(N点)」の点で数える(個数ぶんの合計)
-    await expect.poll(() => readRows(sw), { timeout: 30_000 }).toEqual(WANT_ROWS);
+    await withRecordingDiag({ sw, context }, () => expect.poll(() => readRows(sw), { timeout: 30_000 }).toEqual(WANT_ROWS));
     // 前回の updated_at を渡して続きだけ聞いている
     expect(asked.slice(0, 2)).toEqual(['0', '1000']);
 
@@ -199,10 +201,11 @@ test.describe(() => {
     await ext.reload();
     await page.bringToFront();
     const bodyText = () => ext.evaluate(() => document.body.innerText);
+    const shownText = () => paintedText(ext, { back: page }); // 「出ていない」を確かめる読み(描かれた姿・paintedText.js)
     for (const want of ['ファンA', 'テストはいしん', 'ハート']) {
       await expect.poll(bodyText, { timeout: 30_000 }).toContain(want);
     }
-    const text = await bodyText();
+    const text = await shownText();
     expect(text).not.toMatch(/ww:\d|ww:n:|<b>|&lt;/);
     expect(text).not.toMatch(/スパチャ|スーパーチャット|トップファン|ギフトサブ/);
 
@@ -237,7 +240,7 @@ test.describe(() => {
     // v0.1.2227(2026-11-25 りんくさん決定): 受取（推定）の欄はどのサービスも同じ場所。ふわっちは値段も取り分も非公開なので
     //   「—（公式の率が非公開）」だけ。金額(約¥)や視聴者の購入額の推定は作らない
     expect(await chip('estimatedStreamerTakeHome')).toMatch(/^推定（配信者の受取）—（公式の率が非公開）\|/);
-    expect((await bodyText()).replaceAll('推定（配信者の受取）', '')).not.toMatch(/推定|約¥|広告pt|来場者数/);
+    expect((await shownText()).replaceAll('推定（配信者の受取）', '')).not.toMatch(/推定|約¥|広告pt|来場者数/);
 
     // 配信が終わったと分かったら、終わった時刻を送って読むのをやめる
     ended = true;
@@ -271,7 +274,7 @@ test.describe(() => {
     const sw = await extWorker(context);
     const page = await context.newPage();
     await page.goto(`https://whowatch.tv/viewer/${LIVE_ID}`);
-    await expect.poll(async () => (await readRows(sw)).length, { timeout: 30_000 }).toBe(5);
+    await withRecordingDiag({ sw, context }, () => expect.poll(async () => (await readRows(sw)).length, { timeout: 30_000 }).toBe(5));
     await expect
       .poll(async () => {
         const d = (await sw.evaluate(async () => chrome.storage.local.get('yt_diag_ww_chat'))).yt_diag_ww_chat || {};

@@ -16,7 +16,12 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { captureSupportEvidence } from './supportEvidence.js';
+<<<<<<< HEAD
 import { expectVenueBasics } from './venueProbe.js';
+=======
+import { paintedText } from './paintedText.js';
+import { withRecordingDiag } from './recordingDiag.js';
+>>>>>>> origin/master
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const extensionPath = path.resolve(__dirname, '../../extension');
@@ -211,7 +216,7 @@ test('Twitch のチャットを記録し、送信も届く', async ({ context, i
   await page.goto(`https://www.twitch.tv/${LOGIN}`);
 
   // 記録(IndexedDB yt_kirameki_db)に、このチャンネルの3件だけが入る(別のチャンネルの行は入れない)
-  await expect
+  await withRecordingDiag({ sw, context }, () => expect
     .poll(
       () =>
         sw.evaluate(
@@ -240,7 +245,7 @@ test('Twitch のチャットを記録し、送信も届く', async ({ context, i
       'tw_hype:テストちゃん:ハイプトレインがレベル2になりました:0::-',
       'tw_prediction:テストちゃん:予想「勝てる?」の結果: 「はい」(12人・3,400ポイント):0::-',
       'tw_reward:ファンA:「水を飲んで」を交換しました: がんばって:0::face',
-    ]);
+    ]));
   // Hermes にはチャンネルの数字の id で、リワードの話題だけを購読した
   expect(irc.hermes).toContain('community-points-channel-v1.99');
   expect(irc.hermes).toContain('hype-train-events-v2.99');
@@ -292,11 +297,12 @@ test('Twitch のチャットを記録し、送信も届く', async ({ context, i
   await ext.reload();
   await page.bringToFront();
   const bodyText = () => ext.evaluate(() => document.body.innerText);
+  const shownText = () => paintedText(ext, { back: page }); // 「出ていない」を確かめる読み(描かれた姿・paintedText.js)
   for (const want of ['ファンA', 'テストちゃん', '500 Bits', '@bitter']) {
     // 人の見分けは @ログイン名(tw:数字 を出さない)
     await expect.poll(bodyText, { timeout: 30_000 }).toContain(want);
   }
-  const text = await bodyText();
+  const text = await shownText();
   expect(text).not.toMatch(/tw:\d/);
   expect(text).not.toContain('データ源: youtube');
   // ランキング欄に YouTube の言葉(スパチャ・トップファン)を残さない(2026-11-07 実配信で残っていた)
@@ -315,11 +321,7 @@ test('Twitch のチャットを記録し、送信も届く', async ({ context, i
   const d = (await sw.evaluate(async () => chrome.storage.local.get('yt_diag_tw_chat'))).yt_diag_tw_chat;
   expect(d).toMatchObject({ boardRows: 2, boardFrom: 'gql:persisted', boardPeriod: 'MONTH', subBoardRows: 1 });
   // 2つめの公式ランキング(ギフトサブ)は「広告ランキング」の欄に Twitch の言葉で出る(platformSubBoard.js)
-  const adLane = () =>
-    ext.evaluate(() => {
-      const lane = /** @type {HTMLElement | null} */ (document.querySelector('[data-lane="adRanking"]'));
-      return lane && !lane.hidden ? String(lane.innerText || '').replace(/\s+/g, ' ') : '';
-    });
+  const adLane = async () => (await paintedText(ext, { selector: '[data-lane="adRanking"]', back: page })).replace(/\s+/g, ' ');
   await expect.poll(adLane, { timeout: 30_000 }).toContain('サブギフター');
   const lane = await adLane();
   expect(lane).toContain('ギフトサブ ランキング');
