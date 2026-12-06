@@ -31,7 +31,7 @@ import '../lib/extDocBusyCensusBoot.js';
 import { startAnonNumberClient } from './anonNumberClient.js';
 void startAnonNumberClient();
 import { aggregateMarketingReport } from '../lib/marketingAggregate.js';
-import { buildMarketingDashboardHtml } from '../lib/marketingChartsHtml.js';
+import { buildMarketingDashboardHtmlAsync, yieldBetweenMarketingSteps } from '../lib/marketingChartsHtml.js';
 import { buildMediaKitDocument, pickLivesForBroadcaster } from '../lib/mediaKitExport.js';
 import {
   attachCommenterFollowToReport,
@@ -1121,7 +1121,8 @@ async function runExport(lid) {
     }
     mktProf.mark('html_report');
     const liveIcons = await readLiveIconMap();
-    const html = buildMarketingDashboardHtml(report, {
+    // 遅い PC で何秒も固まらないよう、分析の章ごとに手を返しながら作る(中身は同期版と同じ)。
+    const html = await buildMarketingDashboardHtmlAsync(report, {
       mediaKitHtml,
       htmlReportHtml,
       ...(marketingView ? { platform: marketingView.id, pageCount: marketingPageCount, pageFacts: marketingPageFacts } : (marketingPageFacts ? { pageFacts: marketingPageFacts } : {})),
@@ -1161,6 +1162,8 @@ async function runExport(lid) {
 
     const mktFilename = buildMarketingReportDownloadFilename(lid, { comments, snapshot });
     setWaitStageText(`DL開始: ${mktFilename}`, 95);
+    // 仕上げ(画像の埋め込み)とファイル作り(YouTube などは言葉の直しもここで走る)を別の固まりにする。
+    await yieldBetweenMarketingSteps();
     await downloadBlobViaChromeDownloads(new Blob([html], { type: 'text/html;charset=utf-8' }), mktFilename);
     mktProf.mark('download');
     const mktDone = mktProf.finish('マーケ');

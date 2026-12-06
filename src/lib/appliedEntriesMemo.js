@@ -15,7 +15,7 @@
  */
 
 import { mergeEntriesIntoUserCommentProfileMap } from './userCommentProfileMerge.js';
-import { normalizeStoredCommentEntries } from './storedCommentEntriesNormalize.js';
+import { normalizeStoredCommentEntries, createStoredCommentEntriesFolder } from './storedCommentEntriesNormalize.js';
 import { BIG_RECORD_YIELD_MIN_ROWS } from './bigRecordYield.js';
 
 /** @typedef {{ updatedAt: number, nickname?: string, avatarUrl?: string }} ProfileEntry */
@@ -93,7 +93,13 @@ export function createAppliedEntriesMemo(opts = {}) {
   const normalized = new WeakMap();
   /** @type {{ input: unknown[], len: number, fp: string, atMs: number, outArr: unknown[], outMap: Record<string, ProfileEntry>, commentsPatched: boolean, cacheTouched: boolean }[]} */
   let merged = [];
-  const diag = { normalizeHits: 0, normalizeMisses: 0, mergeHits: 0, mergeMisses: 0, mergeArrReused: 0, lastRows: 0 };
+  /**
+   * ★2026-12-05: 直前に畳んだ入力の写しと、その続きを畳める状態。記録が増えたとき(前の入力のうしろに行が足されただけ)は
+   *   足された行だけ畳む(4万行の重複潰しのやり直しをしない)。途中の行が1つでも違えば全部やり直す。
+   * @type {{ input: unknown[], folder: ReturnType<typeof createStoredCommentEntriesFolder> } | null}
+   */
+  let lastFold = null;
+  const diag = { normalizeHits: 0, normalizeMisses: 0, normalizeFolded: 0, mergeHits: 0, mergeMisses: 0, mergeArrReused: 0, lastRows: 0 };
 
   return {
     diag,
@@ -110,8 +116,23 @@ export function createAppliedEntriesMemo(opts = {}) {
         diag.normalizeHits += 1;
         return /** @type {any} */ ({ next: hit.next, changed: hit.changed });
       }
-      diag.normalizeMisses += 1;
-      const r = normalizeStoredCommentEntries(/** @type {any} */ (arr));
+      const prev = lastFold ? lastFold.input : null;
+      let extends_ = !!prev && arr.length > prev.length;
+      for (let i = 0; extends_ && i < /** @type {unknown[]} */ (prev).length; i++) {
+        if (arr[i] !== /** @type {unknown[]} */ (prev)[i]) extends_ = false;
+      }
+      /** @type {{ next: any[], changed: boolean }} */
+      let r;
+      if (extends_ && lastFold) {
+        diag.normalizeFolded += 1;
+        r = lastFold.folder.add(/** @type {any} */ (arr.slice(lastFold.input.length)));
+      } else {
+        diag.normalizeMisses += 1;
+        const folder = createStoredCommentEntriesFolder();
+        r = folder.add(/** @type {any} */ (arr));
+        lastFold = { input: [], folder };
+      }
+      /** @type {NonNullable<typeof lastFold>} */ (lastFold).input = arr.slice();
       normalized.set(arr, { len: arr.length, next: r.next, changed: r.changed });
       return /** @type {any} */ (r);
     },

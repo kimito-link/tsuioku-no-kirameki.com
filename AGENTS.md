@@ -202,11 +202,14 @@ build/                 ← .gitignore 対象。CWS 提出用 ZIP + 生成アセ�
   マインドマップも `ROLES`/`FEATURES` 辞書から自動生成なので、辞書更新で図も自動更新（手描きしない）。
 - 実体は `scripts/repo-tree-map.mjs` が git 追跡ファイルから**自動生成**（`npm run tree-map`）。
   ツリーは手で書かない。役割は `ROLES` 辞書、機能逆引きは `FEATURES` 辞書が正本（どちらも人間が決める）。
-- **新しいディレクトリを作ったら**: マップに「⚠️ 未記入」で赤く出る → `ROLES` に1行足して `npm run tree-map`。
+- **新しいディレクトリを作ったら**: マップに「⚠️ 未記入」で赤く出る → `ROLES` に1行足す(地図はマージ後に bot が作り直す)。
 - **新しい主要機能を足したら**: 実際に grep で司っているファイルを確かめてから `FEATURES` に1行足す（推測で書かない）。
-- `npm run verify:cc` に `tree-map:check` が入っており、(a) 再生成して差分が出たら失敗、
-  (b) `FEATURES` の担当ファイルが消失/リネームしたら失敗 → ディレクトリ追加削除・ファイル移動で
-  マップや索引が古いままだと検証で気づく（腐らない）。
+- **★地図の生成物は PR に入れない(2026-12-05)**: `docs/repo-tree-map.*`・`code-tree.*`・`feature-sitemap.*`・`docs/feature-map/` は
+  master に入ったあと版上げ bot(`release-on-master.yml`)が作り直す。PR ごとに持ち込むと PR 同士が毎回ぶつかるため。
+  pre-commit がステージから自動で外し、CI が PR の差分にあれば赤にする。手元で `npm run tree-map` して見るのは自由(コミットしない)。
+  正本は `scripts/lib/bot-generated-files.mjs`。
+- `npm run verify:cc` の `tree-map:check` は `FEATURES` の担当ファイルが消失/リネームしたら失敗(地図が古いだけなら注意で止めない)
+  → ファイル移動で索引が腐ると検証で気づく。
 - この仕組みは `docs/feature-map/`（機能ごと依存図・`npm run feature-map`）と同じ流儀の姉妹。
 
 ---
