@@ -19,8 +19,8 @@ export const VENUE_OFFICIAL_BOARD_CSS = `  /* 2026-12-06: 会場の「応援者�
     max-width: 260px;
     padding: 3px 8px;
     border-radius: 8px;
-    background: rgba(14, 19, 27, 0.78); /* 会場の背景が明るくても読めるように自前の下地 */
-    border: 1px solid rgba(159, 211, 255, 0.25);
+    background: rgb(14 19 27 / 78%); /* 会場の背景が明るくても読めるように自前の下地 */
+    border: 1px solid rgb(159 211 255 / 25%);
     font-size: 11px;
     line-height: 1.25;
     color: #e6edf6;
