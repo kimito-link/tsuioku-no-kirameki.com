@@ -3810,7 +3810,9 @@ ${view && view.hide.has('mkt-gift-ledger') ? '' : sectionGiftThrowLedger(giftThr
   bodyHtml += `
 ${view && view.hide.has('mkt-supporters-gifts') ? '' : sectionSupportersGiftsHtml(supportersGiftsRows, {
   maskShare,
-  renderIdentity: (row) => giftLedgerUserIdentityCells({ userId: row.userId, senderLabel: row.label, senderAvatarUrl: row.avatarUrl }, maskShare, identiconResolver)
+  renderIdentity: (row) => giftLedgerUserIdentityCells({ userId: row.userId, senderLabel: row.label, senderAvatarUrl: row.avatarUrl }, maskShare, identiconResolver),
+  // ギフトの単位はサービスに合わせる(ギフトの記録の章と同じ pointColumn。YouTube の「円換算（推定）」は単位ではないので pt のまま)
+  unit: view && view.pointColumn && !/円/.test(view.pointColumn) ? view.pointColumn : 'pt'
 })}`;
   yield;
   bodyHtml += `
