@@ -406,6 +406,13 @@ test('Kick のチャットを記録し、送信も届く', async ({ context, rt 
   await captureSupportEvidence(ext, 'kick');
   // 2026-12-05: 視聴ページの会場も、このサービスの記録で動く(席・気持ちの判定・数字の帯・顔・発言パネル)
   await expectVenueBasics(page, expect, { label: 'kick', minSeats: 6 });
+  // 2026-12-06 りんく決定: 会場の応援者トップの右にも、Kick 公式の KICKs ランキング(横の欄と同じ見出し・数)
+  await expect
+    .poll(() => page.evaluate(() => {
+      const el = document.querySelector('.nlsb-topbar-official');
+      return el && !(/** @type {HTMLElement} */ (el).hidden) ? String(el.textContent || '') : '';
+    }), { timeout: 30_000, message: 'kick: 会場の公式ランキング' })
+    .toMatch(/Kick 公式の KICKs ランキング（累計）[\s\S]*KICKs/);
 });
 
 test('Centrifugo が使えないときは、API が返す Pusher の鍵で読む', async ({ context, rt }) => {

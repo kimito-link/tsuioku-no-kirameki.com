@@ -27,7 +27,7 @@ import { startPageStallWatch } from '../../src/lib/stallTrace.js';
 import { normalizeCaptureErrorCode } from '../../src/lib/captureErrors.js';
 import { ytPostedAtFromClock, ytReplayPostedAt } from '../../src/lib/youtube/ytPostedAt.js';
 import { buildGiftThrowLedgerTableSectionHtml, buildGiftThrowLedgerTableRowHtml } from '../../src/lib/giftThrowLedgerTableHtml.js';
-import { ytWording, ytWordingTopFanToSuperChatRank, ytWordingSuperChatRankToTopFan, ytWordingForPlatform, ytWordingPlatformFixed, ytWordingPlatformOfficial, ytGiftUnitWording } from '../../src/lib/youtube/ytWording.js';
+import { ytWording, ytWordingTopFanToSuperChatRank, ytWordingSuperChatRankToTopFan, ytWordingForPlatform, ytWordingPlatformFixed, ytWordingPlatformOfficial, ytGiftUnitWording, venueOfficialBoardWords } from '../../src/lib/youtube/ytWording.js';
 import { ytSuperChatTierColor, ytSuperChatFromRowText } from '../../src/lib/youtube/ytSuperChatTier.js';
 import { parseYtVideoIdFromUrl, isYtWatchLikeUrl, ytHandleLivePendingKey, ytHandleOfPendingKey, ytHandleLivePath, ytChannelUrlOfPendingKey } from '../../src/lib/youtube/ytPageMeta.js';
 import { youtubeHqThumbnailUrl } from '../../src/lib/youtube/youtubeThumbnailUrl.js';
@@ -1760,7 +1760,8 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
           const lb = /** @type {Record<string, any>} */ (await realGet(lbKey))?.[lbKey];
           const fromBoard = lb ? ytLeaderboardToKoken(lb, (await buildCommentsForLv(lv)) || [], lv) : null;
           if (fromBoard) {
-            v = fromBoard;
+            // 会場の「公式の応援ランキング」欄の見出し・単位(配信のサービスと期間から。画面のサービスではなく lv の配信で決める)
+            v = { ...fromBoard, venueBoard: venueOfficialBoardWords(platformOfStreamKey(vid), String(lb?.period || '')) };
             topFanRestRows = fromBoard.rows.slice(10);
             scheduleTopFanRest();
           } else topFanRestRows = [];
