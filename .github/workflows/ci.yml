@@ -49,6 +49,9 @@ jobs:
       - name: Reject new machine-local absolute paths
         run: npm run check:absolute-paths
 
+      - name: AI っぽい書き方を増やさない(docs/policies/NO-AI-SLOP.md)
+        run: npm run check:ai-slop && npm run check:ai-slop:selftest
+
       - name: Verify (tests, lint, typecheck, build)
         run: npm run verify
 
