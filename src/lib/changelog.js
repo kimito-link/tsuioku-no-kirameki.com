@@ -22,6 +22,20 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2382',
+    date: '2026-12-06',
+    summary: '公式ランキングを実際のページの表示に合わせました',
+    platforms: Object.freeze(['youtube', 'twitch', 'kick', 'niconico']),
+    items: Object.freeze([
+      'ギフトサブのランキングの説明に、いつの期間の値かをはっきり書くようにしました',
+      'YouTube のトップファンをスーパーチャットの順位と書いていた所を、チャットでの参加の順位に直しました',
+      'Twitch・Kick・YouTube の案内文で、公式ランキングの場所を「上の」と書いていた所を直しました',
+      'Kick の応援の呼び方を、公式の書き方の「KICKs」にそろえました',
+      'Kick のギフトサブのランキングを、Kick のページで最初に見える今週の値に合わせました',
+      'ニコ生のギフト貢献度で、名前を付けていない人を公式と同じ「ゲスト」と出すようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2381',
     date: '2026-12-06',
     summary: 'コメビュで付けたニックネームとラベルが一覧に出るように',
@@ -284,15 +298,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     platforms: Object.freeze(['all']),
     items: Object.freeze([
       '内部テストの追加のみです。動作の変更はありません。',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2356',
-    date: '2026-12-03',
-    summary: '内部テストを追加しました',
-    platforms: Object.freeze(['all']),
-    items: Object.freeze([
-      'テストの追加のみで、拡張の動きは変わりません。',
     ]),
   })
 ]);
