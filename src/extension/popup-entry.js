@@ -12,6 +12,7 @@ import '../lib/flickerMeterBoot.js';
 // v0.1.1687: 黒い幕の年表(サイドパネルの popup だけ・子の節目/長い処理/段階を親の起点に直して並べるための控え)。
 import '../lib/bootTimelineBoot.js';
 import { extractLiveIdFromUrl, isNicoLiveWatchUrl, watchPageUrlsMatchForSnapshot } from '../lib/broadcastUrl.js';
+import { createVideoLoadDoneCue } from '../lib/videoWatch/videoLoadDoneCue.js';
 import { installViewerBehaviorBoardFromStorage, noteVideoPageTabForSidePanel, pulseVideoPageTabForSidePanel, videoPageIdentityForSidePanel } from './viewerBehaviorBoardPaint.js';
 import { marketingExportLidForPanel } from '../lib/niconico/nicoVideoMarketingSource.js';
 import { shouldSkipMirrorForLiveId } from '../lib/passiveMirrorLiveIdGuard.js';
@@ -9259,6 +9260,8 @@ let _lastOfficialEventDomBundle = null;
 //   判定ロジック本体(liveIdごとの前回rank記憶・会場優先の二重再生防止)は
 //   src/lib/officialEventRankSoundEffect.js に切り出し(v0.1.1057・max-linesラチェット対応)。
 let _effectSoundEnabledCache = true;
+/** 動画のコメントを全部読み終えた合図(videoLoadDoneCue.js) */
+const _videoLoadDoneCue = createVideoLoadDoneCue();
 
 // Phase A(2026-07-05): マイ効果音(IndexedDB取込+割当)。起動時+customSoundRev変化時に
 //   customVariantPaths/gainForを再構築する(venueBar.js と同じ形)。
@@ -21861,6 +21864,11 @@ try {
       mountParent: document.getElementById('nlPopupPrimary'),
       // 動画ページの入口に「DOM を読み直して」と頼む(既存の見回りに乗せる)・前面タブは chrome.tabs の既存の知らせで受け取る(v0.1.2244)
       sendToTab: (tabId, msg) => chrome.tabs.sendMessage(tabId, msg), tabs: chrome.tabs, windows: chrome.windows,
+      // 2026-12-07(りんく「終わったら効果音ほしい」): 動画のコメントを全部読み終えた瞬間に1回だけ鳴らす(効果音の設定に従う)
+      onVideoLoadState: (/** @type {string} */ key, /** @type {string} */ state) => {
+        if (!_videoLoadDoneCue.observe(key, state) || !_effectSoundEnabledCache) return;
+        playEffectSound('load_done', buildEffectSoundDeps('load_done'));
+      },
     });
   }
 } catch {

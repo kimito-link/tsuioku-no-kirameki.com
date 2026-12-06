@@ -29,7 +29,9 @@ export const EFFECT_SOUND_PATHS = Object.freeze({
   [EFFECT_SOUND_KINDS.RANK_DOWN]: 'sound/effect-rank-down.mp3',
   [EFFECT_SOUND_KINDS.MILESTONE_SOFT]: 'sound/effect-milestone-soft.mp3',
   [EFFECT_SOUND_KINDS.MILESTONE_HARD]: 'sound/effect-milestone-hard.mp3',
-  [EFFECT_SOUND_KINDS.MILESTONE_JACKPOT]: 'sound/effect-milestone-jackpot.mp3'
+  [EFFECT_SOUND_KINDS.MILESTONE_JACKPOT]: 'sound/effect-milestone-jackpot.mp3',
+  // 2026-12-07(りんく「終わったら効果音ほしい」): 動画のコメントを全部読み終えた合図(シャキーン・効果音ラボ)
+  load_done: 'sound/tiers/rank-up-1.mp3'
 });
 
 /**

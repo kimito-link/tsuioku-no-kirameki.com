@@ -176,6 +176,30 @@ export function videoRecordedHowTo(card, recorded) {
   return '待っていると自動で増える';
 }
 
+/**
+ * 2026-12-07(りんく「読み込みが全部おわったかどうかわからない」): 記録の札の一番上に出す、読み込みの状態。
+ *   コメント欄を読む仕組み(commentFeed)が無いサービスは 'none'(札に何も足さない)。
+ *   'waiting' はページを1つ読み終えて次を待っている間(自動で続きを読む)なので、見た目は「読み込み中」と同じ。
+ * @param {any} card
+ * @returns {{ state: 'none' | 'loading' | 'waiting' | 'done' | 'stopped', label: string }}
+ */
+export function videoLoadState(card) {
+  const c = card && typeof card === 'object' ? card : {};
+  const cf = c.commentFeed && typeof c.commentFeed === 'object' ? c.commentFeed : null;
+  if (!cf) return { state: 'none', label: '' };
+  if (cf.error) return { state: 'stopped', label: '止まりました' };
+  if (cf.done === true || cf.full === true) return { state: 'done', label: '✓ 読み込み完了' };
+  if (cf.loading === true) return { state: 'loading', label: '読み込み中…' };
+  return { state: 'waiting', label: '読み込み中…' };
+}
+
+/** @param {any} card */
+function videoLoadStateHtml(card) {
+  const s = videoLoadState(card);
+  if (s.state === 'none') return '';
+  return `<div class="nl-video-stat-load" data-load-state="${esc(s.state)}">${esc(s.label)}</div>`;
+}
+
 /** 記録の札の中の、公式件数つきの一言(新しい行は足さない)
  * @param {{ recorded: number | null, officialComments: number | null }} m
  * @param {string} howTo
@@ -221,6 +245,7 @@ export function videoTopStatsHtml(card) {
     `<div class="nl-live-stat-card nl-live-stat-card--comments" title="この動画のページから、いま読み込んだコメントの件数です。">` +
     `<img class="nl-live-stat-icon" src="images/yukkuri-charactore-english/link/link-yukkuri-smile-mouth-open.png" alt="" decoding="async" />` +
     `<div class="nl-live-stat-label">記録</div>` +
+    videoLoadStateHtml(card) +
     `<div class="nl-live-stat-value${m.recorded == null ? ' is-placeholder' : ''}">${esc(fmt(m.recorded))}</div>` +
     `<div class="nl-live-stat-unit">件読んだ</div>` +
     replySplit +
