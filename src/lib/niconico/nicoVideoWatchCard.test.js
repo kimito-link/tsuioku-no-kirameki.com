@@ -70,4 +70,16 @@ describe('buildNicoVideoWatchCardModel', () => {
     const hydrated = hydrateVideoWatchCardBehavior(slim, archived.rows);
     expect(hydrated.rows.length).toBe(120);
   });
+
+  it('ニコニコ動画カードでも投稿者アイコンのサムネイルを出し、ownerId から公式URLを導出できる', () => {
+    const derived = buildNicoVideoWatchCardModel({
+      videoId: 'sm9',
+      ownerId: '123456',
+      ownerName: '投稿者A',
+    });
+    const html = nicoVideoWatchCardInnerHtml(derived);
+    expect(html).toContain('nlsb-video-watch-card__channel-icon');
+    expect(html).toContain('https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/s/12/123456.jpg');
+    expect(html).toContain('投稿者A');
+  });
 });

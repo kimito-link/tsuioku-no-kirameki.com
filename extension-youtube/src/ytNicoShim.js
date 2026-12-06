@@ -694,6 +694,8 @@ export function ytSummaryToNicoSnapshot(sum, videoId, tabTitle, all, videoCardWr
       platform: (vod && vod.platform) || plat?.id || 'youtube',
       // v0.1.2317: 記録の無いチャンネル(仮のキー・まとめ無し=配信していない部屋)。待っても視聴者数は来ない(「読み込み中」で止めない)
       ...(plat && isPlaceholderStreamKey(videoId) && !(sum && Object.keys(sum).length) ? { offline: true } : {}),
+      // ページを読んでも同時視聴者数が取れないときは「読み込み中」のまま止めない
+      ...(sum?.viewersUnavailable === true && !(Number.isFinite(viewers) && viewers > 0) ? { viewersUnavailable: true } : {}),
       // 録画の鍵(twvod: など)は、カードもまとめも無い冷開きでも動画。ライブのまとめを動画のページに被せない
       ...(vod
         ? { contentKind: 'video' }

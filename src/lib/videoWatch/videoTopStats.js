@@ -56,7 +56,7 @@ function chip(key, label, value, unit = '', title = '') {
 /**
  * 動画のカード(YouTube・ニコ動・録画のどれでも)から、一番上の数字を決める。
  * @param {any} card
- * @returns {{ recorded: number | null, officialComments: number | null, views: number | null, chips: { key: string, label: string, value: number | string | null, unit?: string, title?: string }[] } | null}
+ * @returns {{ recorded: number | null, parentCount: number | null, replyCount: number, officialComments: number | null, views: number | null, chips: { key: string, label: string, value: number | string | null, unit?: string, title?: string }[] } | null}
  */
 export function videoTopStatsModel(card) {
   if (!card || typeof card !== 'object') return null;
@@ -76,12 +76,26 @@ export function videoTopStatsModel(card) {
   const peopleCount = fromRows == null && officialComments != null && fromPeople === officialComments ? null : fromPeople;
   const recordedRaw = fromRows != null ? fromRows : peopleCount;
   const recorded = recordedRaw != null && (recordedRaw > 0 || officialComments === 0) ? recordedRaw : null;
+  const rowsArr = Array.isArray(card.videoRows) ? card.videoRows : [];
+  let replyCount = rowsArr.filter((/** @type {any} */ r) => r && (Number(r.replyLevel) === 1 || Boolean(String(r.parentId || '').trim()))).length;
+  const repliesFromRows = replyCount > 0;
+  if (replyCount === 0 && Array.isArray(b.rows)) {
+    for (const r of b.rows) {
+      replyCount += (Array.isArray(r?.creatorReplies) ? r.creatorReplies.length : 0)
+        + (Array.isArray(r?.viewerReplies) ? r.viewerReplies.length : 0);
+    }
+  }
+  // 返信を読み込んだ行から数えたときだけ「コメント N 件・返信 M 件」に分ける(人ごとの返信からの代用は記録の件数に入っていないので引かない)
+  const parentCount = recorded != null && repliesFromRows ? Math.max(0, recorded - replyCount) : null;
   const views = count(card.viewCount);
   const platform = String(card.platform || b.platform || 'youtube').trim().toLowerCase();
   const bookmarkLabel = platform === 'tiktok' ? '保存' : 'マイリスト';
   const followerLabel = /** @type {Record<string, string>} */ (FOLLOWER_NOUN)[platform] || 'フォロワー';
   /** @type {{ key: string, label: string, value: number | string | null, unit?: string, title?: string }[]} */
   const chips = [{ key: 'comments', label: 'コメント', value: officialComments, unit: '件' }];
+  if (replyCount > 0) {
+    chips.push({ key: 'replies', label: '返信', value: replyCount, unit: '件', title: 'このPCに読み込んだコメントのうち、返信の件数です。' });
+  }
   const extra = [
     ['likes', '高評価'],
     ['hype', 'ハイプ'],
@@ -114,7 +128,7 @@ export function videoTopStatsModel(card) {
   const relLiveFromCard = Array.isArray(card.related) ? card.related.filter((/** @type {any} */ r) => r && r.isLive === true).length : 0;
   const relLive = count(f.relatedLiveCount) ?? (relLiveFromCard > 0 ? relLiveFromCard : null);
   if (relLive != null && relLive > 0) chips.push({ key: 'relatedLive', label: '関連でライブ中', value: relLive, unit: '件' });
-  return { recorded, officialComments, views, chips };
+  return { recorded, parentCount, replyCount, officialComments, views, chips };
 }
 
 /** v0.1.2329: 録画のチャットが読めるサービス(再生すると増える) */
@@ -141,6 +155,19 @@ export function videoRecordedHowTo(card, recorded) {
     return c.emptyHint === VIDEO_GRID_EMPTY_HINT_MEMBERS ? 'メンバー限定で読めません' : 'この動画はまだ読めません';
   }
   if (c.isShorts === true) return '💬を開くと増える';
+  const cf = c.commentFeed && typeof c.commentFeed === 'object' ? c.commentFeed : null;
+  if (cf) {
+    if (cf.loading === true) return '続きを読み込み中…';
+    if (cf.error) return '続きの取得に失敗しました';
+    if (cf.full === true) return '読み込み上限まで到達';
+    if (cf.done === true) {
+      const unread = Math.max(0, Math.floor(Number(c.unreadReplies) || 0));
+      if (unread > 0) return '未読の返信を開くと増える';
+      const officialTotal = count(c.facts?.commentTotal) ?? count(cf.total);
+      if (officialTotal != null && recorded != null && recorded < officialTotal) return '一覧の最後まで読み込み済み';
+      return '最後まで読み込み済み';
+    }
+  }
   return '下へスクロールで増える';
 }
 
@@ -181,6 +208,9 @@ export function videoTopStatsHtml(card) {
   const m = videoTopStatsModel(card);
   if (!m) return '';
   const official = `<div class="nl-live-stat-sub nl-live-stat-sub--official">${recordedSubHtml(m, videoRecordedHowTo(card, m.recorded))}</div>`;
+  const replySplit = m.replyCount > 0 && m.parentCount != null
+    ? `<div class="nl-live-stat-sub nl-video-stat-reply-split">コメント ${esc(fmt(m.parentCount))} 件・返信 ${esc(fmt(m.replyCount))} 件</div>`
+    : '';
   return (
     `<div class="nl-live-stat-cards" ${VIDEO_TOP_STATS_ATTR}="1" role="group" aria-label="この動画の数字">` +
     `<div class="nl-live-stat-card nl-live-stat-card--comments" title="この動画のページから、いま読み込んだコメントの件数です。">` +
@@ -188,6 +218,7 @@ export function videoTopStatsHtml(card) {
     `<div class="nl-live-stat-label">記録</div>` +
     `<div class="nl-live-stat-value${m.recorded == null ? ' is-placeholder' : ''}">${esc(fmt(m.recorded))}</div>` +
     `<div class="nl-live-stat-unit">件読んだ</div>` +
+    replySplit +
     official +
     recordedProgress(m) +
     `</div>` +

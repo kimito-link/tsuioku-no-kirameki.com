@@ -109,11 +109,15 @@ export function buildYtVideoWatchCardModel(input) {
   // v0.1.2245: 未ログインの YouTube は投稿者が @名前 だけ(UC… が無い)。照合の数(UC… だけ)を「見えている人数」に使うと、
   //   顔は 20 人並ぶのに 0 人扱いになっていた(kKl0E22tU78 実機)。人数は横の欄に並べる人と同じ数え方にそろえる。
   const shownAuthorIds = new Set();
+  let unknownAuthorCount = 0;
   for (const a of Array.isArray(src.videoAuthors) ? src.videoAuthors : []) {
     const id = String(a?.channelId || a?.id || a?.handle || '').trim();
     if (id) shownAuthorIds.add(id);
+    else if (a && typeof a === 'object') unknownAuthorCount += 1;
   }
   const videoAuthorCount = Math.max(overlap.videoAuthorCount, shownAuthorIds.size);
+  const readComments = videoCommentReadCount(src.videoComments);
+  const unreadReplies = ytUnreadReplyCount(src.videoComments);
   let matchSummary = '';
   if (videoAuthorCount === 0) {
     matchSummary = emptyHint;
@@ -123,6 +127,14 @@ export function buildYtVideoWatchCardModel(input) {
     matchSummary = `いま見えている ${videoAuthorCount.toLocaleString('ja-JP')} 人のうち、このチャンネルの配信でもコメントしていた人はまだ見つかりません。`;
   } else {
     matchSummary = `いま見えている ${videoAuthorCount.toLocaleString('ja-JP')} 人のうち、${overlap.matchedCount.toLocaleString('ja-JP')} 人はこのチャンネルの配信でもコメントしていました。`;
+  }
+  if (videoAuthorCount > 0) {
+    if (readComments > videoAuthorCount) {
+      matchSummary += `読み込み済み ${readComments.toLocaleString('ja-JP')} 件（同じ人の複数投稿は1人として集計）。`;
+    }
+    if (unknownAuthorCount > 0) {
+      matchSummary += `投稿者ID不明 ${unknownAuthorCount.toLocaleString('ja-JP')} 件は人数に含めていません。`;
+    }
   }
   const matchedNames = overlap.matched
     .map((m) => m.name || m.channelId)
@@ -170,7 +182,7 @@ export function buildYtVideoWatchCardModel(input) {
   });
 
   const feedSrc = src.commentFeed && typeof src.commentFeed === 'object' ? src.commentFeed : {};
-  const feedLine = videoCommentFeedLine(feedSrc);
+  const feedLine = videoCommentFeedLine(feedSrc, { unreadReplies });
   const feedMore = videoCommentFeedMore(feedSrc);
 
   return {
@@ -189,7 +201,7 @@ export function buildYtVideoWatchCardModel(input) {
     matchedCount: overlap.matchedCount,
     matchSummary,
     // v0.1.2269: たたまれた返信のうち、まだ読めていない数(0 なら行を出さない)
-    unreadReplies: ytUnreadReplyCount(src.videoComments),
+    unreadReplies,
     // v0.1.2308: 横の欄にも会場と同じ「全部読む/続きを読む/止める」。文は会場と同じ videoCommentFeedLine
     feedText: src.commentFeed ? String(feedLine?.text || '') : '',
     feedAction: String(feedLine?.action || ''),
@@ -209,13 +221,16 @@ export function buildYtVideoWatchCardModel(input) {
     facts: normalizeVideoFacts(src.facts),
     videoRows: videoCommentRowsForStore(src.videoComments, { videoId: String(src.videoId || '').trim(), platform: 'youtube' }),
     // v0.1.2319: 横の欄の「記録」= このPCに読み込んだコメントの件数(投稿者の合計ではなく行の数・videoTopStats.js)
-    readComments: videoCommentReadCount(src.videoComments),
+    readComments,
     // v0.1.2308: 右の関連動画(ページに出ていた分)
     related: normalizeYtRelatedVideos(src.related),
-    // v0.1.2308: 動画の頭(題・チャンネル名と住所・登録者数・概要)。ページに出ていた文字だけ
+    // v0.1.2308: 動画の頭(題・チャンネル名と住所・アイコン・登録者数・概要)。ページに出ていた文字と画像だけ
     head: {
       title: String(src.head?.pageTitle || src.title || '').replace(/\s+/g, ' ').trim().slice(0, 200),
       channelName: String(src.head?.channelName || '').trim().slice(0, 100),
+      channelIconUrl: /^https:\/\//.test(String(src.head?.channelIconUrl || '').trim())
+        ? String(src.head.channelIconUrl).trim().slice(0, 500)
+        : '',
       channelUrl: ytChannelUrlOf({ channelId: src.channelId, handle: src.handle }),
       subscribersText: String(src.head?.subscribersText || '').trim().slice(0, 40),
       description: String(src.head?.description || '').trim().slice(0, 3000),
@@ -238,13 +253,17 @@ function ytChannelUrlOf(a) {
 function videoHeadHtml(head, esc) {
   if (!head || typeof head !== 'object') return '';
   const title = head.title ? `<p class="nlsb-video-watch-card__video-title">${esc(head.title)}</p>` : '';
+  const iconUrl = /^https:\/\//.test(String(head.channelIconUrl || '').trim()) ? String(head.channelIconUrl).trim() : '';
+  const chIcon = iconUrl
+    ? `<img class="nlsb-video-watch-card__channel-icon" src="${esc(iconUrl)}" alt="" width="24" height="24" loading="lazy" referrerpolicy="no-referrer" style="width:24px;height:24px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:4px">`
+    : '';
   const ch = head.channelName
     ? (/^https:\/\/www\.youtube\.com\//.test(String(head.channelUrl || ''))
       ? `<a href="${esc(head.channelUrl)}" target="_blank" rel="noopener noreferrer">${esc(head.channelName)}</a>`
       : esc(head.channelName))
     : '';
   const chLine = ch || head.subscribersText
-    ? `<p class="nlsb-video-watch-card__channel">${ch}${head.subscribersText ? ` ・ ${esc(head.subscribersText)}` : ''}</p>`
+    ? `<p class="nlsb-video-watch-card__channel" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">${chIcon}${ch}${head.subscribersText ? ` ・ ${esc(head.subscribersText)}` : ''}</p>`
     : '';
   const desc = head.description
     ? `<details class="nlsb-video-watch-card__desc"><summary>概要</summary><p style="white-space:pre-wrap">${esc(head.description)}</p></details>`
@@ -280,11 +299,11 @@ export function ytVideoWatchCardInnerHtml(model) {
   }
   return (
     `<section class="nlsb-video-watch-card" data-video-id="${esc(model.videoId)}" aria-label="${esc(YT_VIDEO_WATCH_CARD_TITLE)}">` +
+    videoHeadHtml(/** @type {any} */ (model).head, esc) +
     // v0.1.2301: 開いた瞬間に来てくれた人の顔が見えるよう、顔一覧をコメント本文（動画の会場）より先に置く。
     viewerBehaviorBoardInnerHtml(model.behavior) +
     nicoVideoVenueInnerHtml(buildNicoVideoVenue(model.behavior) || model.venue || null, 'youtube') +
     `<h2 class="nlsb-video-watch-card__title">${esc(YT_VIDEO_WATCH_CARD_TITLE)}</h2>` +
-    videoHeadHtml(/** @type {any} */ (model).head, esc) +
     `<p class="nlsb-video-watch-card__views"><span class="nlsb-video-watch-card__label">再生</span> ${esc(model.viewCountText)}</p>` +
     videoFactsLineHtml(model.facts) +
     ytRelatedVideosHtml(/** @type {any} */ (model).related) +

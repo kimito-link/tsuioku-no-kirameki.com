@@ -812,7 +812,10 @@ async function check() {
         broadcasterHandle: login,
         broadcasterIconUrl: info?.iconUrl || '',
         // ページに数が出ていればそれを使う。GQL の数はページより古いことがある(30秒おきにページに無い数へ跳んだ・2026-11-11 PC 計測)
-        concurrentViewers: readTwPageViewers() ?? (typeof info?.viewers === 'number' ? info.viewers : undefined),
+        ...(() => {
+          const v = readTwPageViewers() ?? (typeof info?.viewers === 'number' ? info.viewers : undefined);
+          return v !== undefined ? { concurrentViewers: v } : { viewersRead: false };
+        })(),
         ...(info?.startedAtMs ? { startedAt: info.startedAtMs, startedAtApprox: false } : {}),
         ...(twFollow ? { followerSample: { ...twFollow, at: Date.now() } } : {}),
       },

@@ -8,6 +8,7 @@ import {
   slimSummaryForStorage,
   storageJsonBytes,
   summaryChromeWriteDue,
+  summaryFactsSignature,
   summaryStorageKey,
   verifiedBeforeRetire,
   videoIdFromSummaryStorageKey,
@@ -141,5 +142,12 @@ describe('slimSummaryForStorage: master で増えた項目も残す(0.1.2082)', 
     const slim = slimSummaryForStorage({ videoId: 'v1' });
     expect(slim && 'platformStats' in slim).toBe(false);
     expect(slim && 'slotViewCount' in slim).toBe(false);
+    expect(slim && 'viewersUnavailable' in slim).toBe(false);
+  });
+  it('viewersUnavailable を落とさず、事実署名にも反映する', () => {
+    const waiting = slimSummaryForStorage({ videoId: 'v1' });
+    const unavailable = slimSummaryForStorage({ videoId: 'v1', viewersUnavailable: true });
+    expect(unavailable?.viewersUnavailable).toBe(true);
+    expect(summaryFactsSignature(unavailable)).not.toBe(summaryFactsSignature(waiting));
   });
 });

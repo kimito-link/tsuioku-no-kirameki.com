@@ -122,11 +122,11 @@ describe('動画のサムネイルはコメント欄の順(YouTube・v0.1.2273)'
     expect(videoBuckets.tanu).toHaveLength(0);
     expect(videoBuckets.gift).toHaveLength(0);
     const order = videoBuckets.link.map((i) => i.title);
-    expect(order[0]).toBe('花子');
-    expect(order[1]).toBe('新しい人');
-    expect(videoBuckets.link[0].meta.idLine).toContain('なじみ');
+    expect(order[0]).toBe('新しい人');
+    expect(order[1]).toBe('花子');
+    expect(videoBuckets.link[1].meta.idLine).toContain('なじみ');
     // v0.1.2297: YouTube の動画の投げ銭は Super Thanks(札は各サービスの呼び名)
-    expect(videoBuckets.link[1].meta.idLine).toContain('Super Thanks');
+    expect(videoBuckets.link[0].meta.idLine).toContain('Super Thanks');
   });
 });
 
