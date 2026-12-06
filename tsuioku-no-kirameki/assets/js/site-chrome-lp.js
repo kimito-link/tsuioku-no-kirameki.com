@@ -44,7 +44,7 @@
     ['#supporter-pricing', '料金（サポーター）'],
     ['#record-cta', '導入・試用', 'cta', 'cta'],
     ['#record-foundation', '記録安定'],
-    ['#record-results', '改善実績'],
+    ['#record-results', '取りこぼし対策'],
     ['#record-transparency', '透明性'],
     ['#tanabata-preview', '七夕プレビュー'],
     ['#voices', 'タイムライン'],
