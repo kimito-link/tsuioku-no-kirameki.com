@@ -263,12 +263,13 @@ describe('topSupportRankLineModels', () => {
     expect(row.nameLine).toBe('u/507563');
   });
 
-  it('数値 uid + nickname がゲスト placeholder のときも u/<uid> 形式', () => {
+  it('数値 uid + nickname がゲストのときは公式どおり「ゲスト」(id は id 行に出る・2026-12-05 実ページ照合)', () => {
     const [row] = topSupportRankLineModels(
       [{ userKey: '507563', nickname: 'ゲスト', count: 1 }],
       { defaultThumbSrc: DEF_THUMB }
     );
-    expect(row.nameLine).toBe('u/507563');
+    expect(row.nameLine).toBe('ゲスト');
+    expect(row.idShort).toBeTruthy();
   });
 
   it('数値 uid + nickname が user XXXX placeholder のときも u/<uid> 形式', () => {
