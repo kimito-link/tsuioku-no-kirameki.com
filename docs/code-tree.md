@@ -61,12 +61,12 @@
   - `test-write.txt`
 - 📁 **.pending-changelog/** (7)
   - `README.md`
-  - `comeview-all-platforms-check.md`
   - `fullcheck-marketing-service-words.md`
   - `fullcheck-marketing-share-mask.md`
   - `fullcheck-popup-nico-only-settings.md`
   - `fullcheck-popup-recording-off.md`
   - `fullcheck-popup-venue-button.md`
+  - `official-board-words-1205.md`
 - 📁 **_docs/** (5)
   - `CONCEPT-aibou-3nin-2026-09-04.md`
   - `FROM-web-ios-android-ledger-shipped-2026-08-22.md`
