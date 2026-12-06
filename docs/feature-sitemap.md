@@ -132,7 +132,7 @@
   - `src/lib/monotonicCommentCount.js`
 - **storage キー定義** — chrome.storage のキー名の正本(nls_comments_<lv> 等)
   - `src/lib/storageKeys.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 91</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 90</summary>
 
 - `extension-youtube/sidepanel.js` — ニコ生版 popup-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/src/pfEmoteStore.js` — Twitch/Kick の視聴ページ(content)で見た絵文字の「名前 → 画像」を storage に覚える。
@@ -224,7 +224,6 @@
 - `src/lib/youtube/ytStreamStorePolicy.js` — YouTube Live 配信コメントの保存要約・IndexedDB レコード正規化・差分更新状態計算（純関数）
 - `src/lib/youtube/ytTailAfterFull.js` — v0.1.1983: 全件を一度渡したあとのテール(新着の差分)を、短くして渡す。
 - `src/lib/youtube/ytViewerSampler.js` — YouTube の同時視聴者数を、パネルを閉じていても1分ごとに記録する(2026-11-05 りんく
-- `tests/e2e/recordingDiag.js` — 配信サービスの記録の e2e で「記録が来ない」まま時間切れになったとき、原因の手がかりを失敗の文に足す計器(2026-12-05)。
 
 </details>
 
@@ -380,7 +379,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 355</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 353</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -421,7 +420,6 @@
 - `src/domain/user/avatar.js` — ユーザーのアバター観測信号と表示 URL を 1 箇所で組み立てる純関数。
 - `src/domain/user/avatarResolver.js` — アバター解決の単一エントリポイント（Hoshino-Romi 流 single component）。
 - `src/domain/user/nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-- `src/extension/anonNumberClient.js` — 各画面(横の欄・会場・コメビュ・watch ページ等)で、匿名番号の台帳を読んで
 - `src/extension/avatar-face-worker-entry.js` — 匿名の顔を合成する専用 Worker(v0.1.1681)。
 - `src/extension/comeviewLivePushClient.js` — コメビュ側: 読み上げ中だけ watch タブへ port を開き、新着コメントを storage を待たずに受け取る(P5b・2026-10-29)。
 - `src/extension/comeviewLivePushHost.js` — watch タブ(content script)側: コメビュが開いた port へ、新着コメントを storage を待たずに流す(P5b・2026-10-29)。
@@ -733,7 +731,6 @@
 - `src/lib/youtube/ytZeroPtGiftLabel.js` — 「この番組へのギフト履歴」の送り主カードで、金額の出ない応援しかしていない人の「0pt」を
 - `src/shared/avatar/avatarUrlGuard.js` — avatar URL 比較・抽出・整合性判定の純粋関数群（shared レイヤ）。
 - `src/shared/avatar/clampAvatarUrl.js` — avatar URL の長さ上限を一元適用する純関数（H2 / D-5 / S-13 の根治）。
-- `tests/e2e/paintedText.js` — 拡張の画面(横の欄など)に「描かれた姿」の文字を読む(e2e の共通部品・2026-12-05)。
 - `tests/helpers/laneCssSource.js` — laneCssSource — 応援レーン(タイル)CSS を3ファイル(popup.html / venueBar.js / app/live-view.html)から
 - `tests/helpers/laneImportContract.js` — 応援レーンの「輸入契約」(テスト専用の定数・実装コードは import しない)。
 - `tools/render-og.js` — 追憶の煌めき LP 用 OG 画像（1200×630）を生成する。
@@ -961,7 +958,7 @@
 - **影響範囲ゲート(規律を自動化)** — 星野ロミ式「規律を自動ゲートに」。diff から影響大(複数機能波及)の変更ファイルを検出し波及先機能を列挙。警告のみ(摩擦ゼロ)・--strict で exit1。AGENTS.md §10 のルールを diff 発火に
   - `scripts/impact-check.mjs`
   - `docs/feature-map/impact-map.json`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 99</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 98</summary>
 
 - `app/changelog-web-stub.js` — 純Web版 応援ライブビュー(app/dist/live-view.js)用の changelog 差し替え。
 - `extension/status-guard.js` — 状態速報ページ(status.html)の「何があっても開く」保険。
@@ -971,7 +968,6 @@
 - `mobile/scripts/verify-signing-material-path.mjs` — 「CIが書き込む署名鍵の場所」と「build.gradleが実際に読む場所」の不一致を防ぐゲート
 - `mobile/scripts/verify-team-distinction.mjs` — 同一 Team のアプリ同士が「別アプリに見えるか」を、姉妹リポを横断して点検する（4.3(a) の自己点検）。
 - `mobile/scripts/verify-webdir-consistency.mjs` — 「capacitor.config.ts の webDir」と「CI の Prepare webDir が実際に作る場所」の
-- `scripts/check-bot-generated-not-in-pr.mjs` — PR が版上げ bot の生成物(地図)を変えていないか確かめる。変えていたら赤。
 - `scripts/council-env.mjs` — 会議ハーネスに必要な env の診断と流し込み（2026-08-25 新設）
 - `scripts/loop-adapter-status-live.mjs` — 自己改善ループの「アダプタ」: 状態速報(status:live --json)→症状カード。
 - `scripts/loop-glossary-status-live.mjs` — 自己改善ループの「用語集」を、拡張のコードから機械的に作る。
@@ -1346,7 +1342,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 440</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 435</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1434,7 +1430,6 @@
 - `scripts/fix-src-images-mojibake.mjs` — Normalizes known mojibake paths under src/images (mirrored from kimito-link).
 - `scripts/install-local-sounds.mjs` — マイ効果音「手動取込」を不要にするローカル自動同梱スクリプト。
 - `scripts/layer-config.mjs` — ★どのリポでも使えるように「設定」を読む部分だけを切り出す。
-- `scripts/lib/bot-generated-files.mjs` — 版上げ bot が master に入った【あと】で作り直す生成物の正本(2026-12-05)。
 - `scripts/lib/council-scout-dir.mjs` — council-scout/ の置き場所を返す唯一の正本。
 - `scripts/lib/instrument-core.mjs` — ★検査・計器の共通土台（キット同梱・依存ゼロ・純Node）。
 - `scripts/lib/today-jst.mjs` — 運用日（JST）を返す唯一の正本。
@@ -1467,8 +1462,6 @@
 - `scripts/write-extension-placeholder-icons.mjs` — リポジトリに 256px アイコンしか無い環境向け: manifest 用の小さめ PNG を生成する。
 - `scripts/youtube-build.mjs` — YouTube 版の束ね方(esbuild の書き換えと入口の一覧)。2 か所から使う:
 - `src/build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
-- `src/extension/anon-number-sw.js` — Service Worker 側: 匿名の「匿名N」番号の台帳(放送ごと・登場順)の唯一の書き手。
-- `src/extension/anonNumberClientBoot.js` — 匿名番号の台帳を読む係(anonNumberClient.js)を、各拡張文書で1行 import するだけで起動する。
 - `src/extension/cloak-failsafe-entry.js` — 幕(cloak)を外す【最速の保険】だけを担う極小エントリ。
 - `src/extension/nico-video-watch-entry.js` — ニコニコ動画の通常動画（sm / so / nm）向けの小さい入口。
 - `src/extension/offscreen-entry.js` — feat/multitab-scale-globalcap（2026-05-31）: コメント IDB の「常駐・単一書き手」を担う
@@ -1487,8 +1480,6 @@
 - `src/lib/adObservationLog.js` — 広告(ニコニ広告)の「いつ増えたか」を、拡張が【気づいた時刻】として残す(純関数)。v0.1.1665。
 - `src/lib/aiShareTextChanged.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/anomalyVerdict.js` — 計器の値に「正常域」を持たせ、異常を【名指し】する純関数群。
-- `src/lib/anonNumberLedger.js` — 匿名の「匿名N」番号の台帳(放送ごと・登場順)の純関数。
-- `src/lib/anonNumberRegistry.js` — 匿名番号の台帳を「この画面の中で」引ける形に持つ置き場(I/O なし)。
 - `src/lib/applyPopupWindowBounds.js` — 別ウィンドウ popup の外形（幅・高さ）を chrome.windows に渡すための小さな手続き。
 - `src/lib/arrivalEffect.js` — ニコ生「来場」システムメッセージ(parseArrivalComment.js でパース済み)を、パチンコの
 - `src/lib/atmosphereBalance.js` — 【層】L0 判定層(純粋関数・I/O禁止)

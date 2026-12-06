@@ -29,8 +29,6 @@ graph LR
   n_status --> n_src_lib_aiSharePopupDiagKey_js["lib/aiSharePopupDiagKey.js"]:::shared
   n_status --> n_src_lib_aiShareTextChanged_js["lib/aiShareTextChanged.js"]
   n_status --> n_src_lib_anomalyVerdict_js["lib/anomalyVerdict.js"]:::shared
-  n_status --> n_src_lib_anonNumberLedger_js["lib/anonNumberLedger.js"]:::shared
-  n_status --> n_src_lib_anonNumberRegistry_js["lib/anonNumberRegistry.js"]:::shared
   n_status --> n_src_lib_anonymousIdenticon_js["lib/anonymousIdenticon.js"]:::shared
   n_status --> n_src_lib_autoPublishDecision_js["lib/autoPublishDecision.js"]
   n_status --> n_src_lib_avatarComposeDiagLine_js["lib/avatarComposeDiagLine.js"]:::shared
@@ -53,7 +51,9 @@ graph LR
   n_status --> n_src_lib_catchingUpVerdict_js["lib/catchingUpVerdict.js"]
   n_status --> n_src_lib_channelSwitchDiag_js["lib/channelSwitchDiag.js"]:::shared
   n_status --> n_src_lib_channelSwitchDiagKey_js["lib/channelSwitchDiagKey.js"]:::shared
+  n_status --> n_src_lib_chikuranCard_js["lib/chikuranCard.js"]
+  n_status --> n_src_lib_chikuranHeaderDom_js["lib/chikuranHeaderDom.js"]
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 185 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 183 ファイル省略（全件は storage-bus.md / metafile 参照）。

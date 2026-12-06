@@ -13,8 +13,6 @@
 ```mermaid
 graph LR
   n_page_intercept["ページ傍受"]
-  n_page_intercept --> n_src_lib_anonNumberLedger_js["lib/anonNumberLedger.js"]:::shared
-  n_page_intercept --> n_src_lib_anonNumberRegistry_js["lib/anonNumberRegistry.js"]:::shared
   n_page_intercept --> n_src_lib_anonymousIdenticon_js["lib/anonymousIdenticon.js"]:::shared
   n_page_intercept --> n_src_lib_avatarFallbackFromUrl_js["lib/avatarFallbackFromUrl.js"]:::shared
   n_page_intercept --> n_src_lib_comeviewRows_js["lib/comeviewRows.js"]:::shared

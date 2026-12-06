@@ -19,8 +19,6 @@ graph LR
   n_live_ranking --> n_src_domain_user_identity_js["domain/user/identity.js"]:::shared
   n_live_ranking --> n_src_domain_user_nickname_js["domain/user/nickname.js"]:::shared
   n_live_ranking --> n_src_extension_liveDirectComments_js["extension/liveDirectComments.js"]
-  n_live_ranking --> n_src_lib_anonNumberLedger_js["lib/anonNumberLedger.js"]:::shared
-  n_live_ranking --> n_src_lib_anonNumberRegistry_js["lib/anonNumberRegistry.js"]:::shared
   n_live_ranking --> n_src_lib_anonymousIdenticon_js["lib/anonymousIdenticon.js"]:::shared
   n_live_ranking --> n_src_lib_comeviewRows_js["lib/comeviewRows.js"]:::shared
   n_live_ranking --> n_src_lib_commentDeltaTier_js["lib/commentDeltaTier.js"]:::shared
@@ -53,7 +51,6 @@ graph LR
   n_live_ranking --> n_src_lib_voiceAssignment_js["lib/voiceAssignment.js"]:::shared
   n_live_ranking --> n_src_lib_voiceReadingNormalize_js["lib/voiceReadingNormalize.js"]:::shared
   n_live_ranking --> n_src_lib_xIntentUrl_js["lib/xIntentUrl.js"]
+  n_live_ranking --> n_src_server_nicoliveGuest_js["server/nicoliveGuest.js"]
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
-
-> ほか 1 ファイル省略（全件は storage-bus.md / metafile 参照）。
