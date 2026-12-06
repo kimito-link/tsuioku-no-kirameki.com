@@ -19,6 +19,8 @@ graph LR
   n_content --> n_src_domain_lane_tier_js["domain/lane/tier.js"]:::shared
   n_content --> n_src_domain_user_identity_js["domain/user/identity.js"]:::shared
   n_content --> n_src_domain_user_nickname_js["domain/user/nickname.js"]:::shared
+  n_content --> n_src_extension_anonNumberClient_js["extension/anonNumberClient.js"]:::shared
+  n_content --> n_src_extension_anonNumberClientBoot_js["extension/anonNumberClientBoot.js"]:::shared
   n_content --> n_src_extension_comeviewLivePushHost_js["extension/comeviewLivePushHost.js"]
   n_content --> n_src_extension_nico_timeshift_surface_js["extension/nico-timeshift-surface.js"]:::shared
   n_content --> n_src_extension_orphanTabAutoReloadHost_js["extension/orphanTabAutoReloadHost.js"]
@@ -39,6 +41,8 @@ graph LR
   n_content --> n_src_lib_abema_abParse_js["lib/abema/abParse.js"]:::shared
   n_content --> n_src_lib_adObservationLog_js["lib/adObservationLog.js"]:::shared
   n_content --> n_src_lib_anomalyVerdict_js["lib/anomalyVerdict.js"]:::shared
+  n_content --> n_src_lib_anonNumberLedger_js["lib/anonNumberLedger.js"]:::shared
+  n_content --> n_src_lib_anonNumberRegistry_js["lib/anonNumberRegistry.js"]:::shared
   n_content --> n_src_lib_anonymousIdenticon_js["lib/anonymousIdenticon.js"]:::shared
   n_content --> n_src_lib_arrivalEffect_js["lib/arrivalEffect.js"]:::shared
   n_content --> n_src_lib_arrivalNoticeRows_js["lib/arrivalNoticeRows.js"]:::shared
@@ -49,11 +53,7 @@ graph LR
   n_content --> n_src_lib_autoBackupState_js["lib/autoBackupState.js"]
   n_content --> n_src_lib_avatarBroadcasterGuard_js["lib/avatarBroadcasterGuard.js"]:::shared
   n_content --> n_src_lib_avatarComposeDiagLine_js["lib/avatarComposeDiagLine.js"]:::shared
-  n_content --> n_src_lib_avatarFaceStore_js["lib/avatarFaceStore.js"]:::shared
-  n_content --> n_src_lib_avatarFaceWorkerClient_js["lib/avatarFaceWorkerClient.js"]:::shared
-  n_content --> n_src_lib_avatarFallbackFromUrl_js["lib/avatarFallbackFromUrl.js"]:::shared
-  n_content --> n_src_lib_avatarPartAnchors_js["lib/avatarPartAnchors.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 454 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 458 ファイル省略（全件は storage-bus.md / metafile 参照）。
