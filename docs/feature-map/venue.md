@@ -28,6 +28,7 @@ graph LR
   n_venue --> n_src_extension_venueBar_js["extension/venueBar.js"]:::shared
   n_venue --> n_src_extension_venueBubblePlacer_js["extension/venueBubblePlacer.js"]:::shared
   n_venue --> n_src_extension_venueBubbleSeatWait_js["extension/venueBubbleSeatWait.js"]:::shared
+  n_venue --> n_src_extension_venueClientWidthCache_js["extension/venueClientWidthCache.js"]:::shared
   n_venue --> n_src_extension_venueFirstHint_js["extension/venueFirstHint.js"]:::shared
   n_venue --> n_src_extension_venuePickupDrag_js["extension/venuePickupDrag.js"]:::shared
   n_venue --> n_src_extension_venuePickupVoice_js["extension/venuePickupVoice.js"]:::shared
@@ -52,8 +53,7 @@ graph LR
   n_venue --> n_src_lib_avatarComposeDiagLine_js["lib/avatarComposeDiagLine.js"]:::shared
   n_venue --> n_src_lib_avatarFaceStore_js["lib/avatarFaceStore.js"]:::shared
   n_venue --> n_src_lib_avatarFaceWorkerClient_js["lib/avatarFaceWorkerClient.js"]:::shared
-  n_venue --> n_src_lib_avatarFallbackFromUrl_js["lib/avatarFallbackFromUrl.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 265 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 266 ファイル省略（全件は storage-bus.md / metafile 参照）。
