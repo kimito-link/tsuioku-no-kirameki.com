@@ -177,7 +177,7 @@ function check(src) {
     console.error(`[check-dist-fresh] NG: ${src.label}`);
     for (const p of v.problems) console.error(`  ✗ ${p}`);
     console.error(
-      '  → npm run build && git add extension/dist app/dist .dist-fingerprint.json' +
+      '  → npm run build で作り直す(PR ではコミットしない。master マージ後に release bot が入れる)' +
         '(緊急回避: SKIP_DIST_GATE=1)'
     );
   }
