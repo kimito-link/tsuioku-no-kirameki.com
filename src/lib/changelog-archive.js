@@ -24,6 +24,25 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2358',
+    date: '2026-12-03',
+    summary: '品質の自動確認を足しました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '対応している配信のライブと動画のページを、ネットに出さずに見本で確かめるようにしました。画面や動きは変わりません。',
+      '画面の文言と、文字の読みやすさを自動で確かめるようにしました。いまの文面と見た目はそのままです。',
+    ]),
+  }),
+  Object.freeze({
+    version: '0.1.2357',
+    date: '2026-12-03',
+    summary: '内部テストの追加のみ。動作の変更はありません',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '内部テストの追加のみです。動作の変更はありません。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2356',
     date: '2026-12-03',
     summary: '内部テストを追加しました',

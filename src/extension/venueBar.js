@@ -5863,9 +5863,8 @@ export function mountVenueBarButton(options = {}) {
         visibleLaneItems.length,
         venuePersonTileIo,
         {
-          recordedCommentRowsTotal: isLaneMirrorPaintMode
-            ? lanePaintSnap.pickedLength
-            : seating.participantCount,
+          // 2026-12-05: 「記録している応援コメントは N 件」の N=件数の正本(§12.8)。人数を渡すと 2.6万件で「262 件」と出た。0 なら文なし
+          recordedCommentRowsTotal: selectDisplayRecordedCount(panelSummarySnap),
           totalCandidates: isLaneMirrorPaintMode
             ? lanePaintSnap.totalCandidates
             : seating.participantCount,

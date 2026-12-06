@@ -314,7 +314,8 @@ const fmt = (n) => Number(n || 0).toLocaleString('ja-JP');
  * @param {{
  *   maskShare?: boolean,
  *   renderIdentity?: (row: SupportersGiftsRow) => { thumbCell: string, accountHtml: string, idHtml: string },
- *   openTop?: number
+ *   openTop?: number,
+ *   unit?: string
  * }} [opts]
  * @returns {string}
  */
@@ -322,6 +323,8 @@ export function sectionSupportersGiftsHtml(rows, opts = {}) {
   const list = Array.isArray(rows) ? rows : [];
   const mask = opts.maskShare === true;
   const openTop = Number.isFinite(opts.openTop) ? Math.max(0, Number(opts.openTop)) : SUPPORTERS_GIFTS_OPEN_TOP;
+  // ギフトの単位(TikTok・ミクチャはコイン、Twitch は Bits など)。無ければニコ生の pt
+  const unit = String(opts.unit || '').trim() || 'pt';
   const head = `<h2>応援者とギフト（誰がどんなコメントをして・どんなギフトを出したか）</h2>`;
   if (!list.length) {
     return `<section class="mkt-section" id="mkt-supporters-gifts">
@@ -335,7 +338,7 @@ ${head}
   const totalComments = list.reduce((n, r) => n + r.commentCount, 0);
   const note =
     `<p class="mkt-note">応援者ごとに、コメントとギフトをまとめています(畳んであります。上位${openTop}人は開いています)。` +
-    ` <strong>${escapeHtml(`${fmt(list.length)}名(うちギフト ${fmt(giftedUsers)}名)・コメント ${fmt(totalComments)}件・ギフト合計 ${fmt(totalPts)} pt`)}</strong>` +
+    ` <strong>${escapeHtml(`${fmt(list.length)}名(うちギフト ${fmt(giftedUsers)}名)・コメント ${fmt(totalComments)}件・ギフト合計 ${fmt(totalPts)} ${unit}`)}</strong>` +
     (omittedUsers > 0 ? ` ギフトを出していない方のうち、コメントの少ない ${fmt(omittedUsers)}名は省略しています。` : '') +
     (mask ? ' 共有モード(伏せ字)のため、名前・コメント本文・アイテムの内訳は出していません。' : '') +
     `</p>`;
@@ -343,7 +346,7 @@ ${head}
   /** @type {Record<string, [string, string][]>} 開いたときに作るコメント表の中身(人の番号→[時刻, 本文])。 */
   const lazyComments = {};
   const items = list.map((row, i) => {
-    const meta = `<span class="mkt-sg__meta">コメント ${fmt(row.commentCount)} 件${row.giftCount > 0 ? ` ／ ギフト ${fmt(row.giftCount)} 回・${fmt(row.giftPoints)} pt` : ''}</span>`;
+    const meta = `<span class="mkt-sg__meta">コメント ${fmt(row.commentCount)} 件${row.giftCount > 0 ? ` ／ ギフト ${fmt(row.giftCount)} 回・${fmt(row.giftPoints)} ${escapeHtml(unit)}` : ''}</span>`;
     if (mask) {
       return `<div class="mkt-sg mkt-sg--mask"><div class="mkt-sg__summary" style="padding:8px 10px"><span class="mkt-sg__rank">#${i + 1}</span> ${meta}</div></div>`;
     }
@@ -351,8 +354,8 @@ ${head}
       ? opts.renderIdentity(row)
       : { thumbCell: '', accountHtml: escapeHtml(row.label || row.userKey), idHtml: escapeHtml(row.userId) };
     const giftsHtml = row.gifts.length
-      ? `<h4>ギフト(${fmt(row.gifts.length)}回)</h4><table class="mkt-sg__table"><thead><tr><th>時刻</th><th>アイテム</th><th>pt</th></tr></thead><tbody>${row.gifts
-          .map((g) => `<tr><td class="mkt-sg__time">${escapeHtml(g.timeLabel)}</td><td>${escapeHtml(g.itemName)}</td><td>${fmt(g.points)} pt</td></tr>`)
+      ? `<h4>ギフト(${fmt(row.gifts.length)}回)</h4><table class="mkt-sg__table"><thead><tr><th>時刻</th><th>アイテム</th><th>${escapeHtml(unit)}</th></tr></thead><tbody>${row.gifts
+          .map((g) => `<tr><td class="mkt-sg__time">${escapeHtml(g.timeLabel)}</td><td>${escapeHtml(g.itemName)}</td><td>${fmt(g.points)} ${escapeHtml(unit)}</td></tr>`)
           .join('')}</tbody></table>`
       : '';
     if (row.comments.length) lazyComments[String(i)] = row.comments.map((cm) => [formatClockJst(cm.at), cm.text]);

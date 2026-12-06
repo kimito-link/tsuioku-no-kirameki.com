@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { storedCommentDedupeKey as storedCommentDedupeKeyForDisplay } from './storedCommentDedupeKey.js';
 import {
   COMMENT_TEXT_MAX_CHARS,
   normalizeCommentText,
@@ -34,14 +35,18 @@ describe('normalizeCommentText', () => {
 });
 
 describe('buildDedupeKey', () => {
-  it('番号ありは liveId|no|text', () => {
+  it('公式番号(数字)ありは liveId|no だけ(本文は入れない=画面の数え方と同じ・2026-12-05)', () => {
     expect(
       buildDedupeKey('lv1', {
         commentNo: '1011',
         text: 'hello',
         capturedAt: 1_700_000_000_000
       })
-    ).toBe('lv1|1011|hello');
+    ).toBe('lv1|1011');
+  });
+
+  it('数字でない番号は従来どおり liveId|no|text', () => {
+    expect(buildDedupeKey('lv1', { commentNo: 'a1', text: 'hello' })).toBe('lv1|a1|hello');
   });
 
   it('番号なしは capturedAt を秒単位 + userId を含める', () => {
@@ -89,7 +94,7 @@ describe('buildDedupeKey', () => {
         capturedAt: 1_700_000_000_000,
         userId: 'u999'
       })
-    ).toBe('lv1|1011|hello');
+    ).toBe('lv1|1011');
   });
 });
 
@@ -224,14 +229,42 @@ describe('mergeNewComments', () => {
     expect(storageTouched).toBe(true);
   });
 
-  it('同じ番号でも本文が違えば別エントリ', () => {
-    const { added, next, storageTouched } = mergeNewComments('lv1', [], [
-      { commentNo: '5', text: 'first', userId: null },
-      { commentNo: '5', text: 'second', userId: null }
+  it('同じ公式番号で本文が違っても1件(画面の数え方と同じ・人の情報は混ぜない)', () => {
+    const { added, next } = mergeNewComments('lv1', [], [
+      { commentNo: '5', text: 'first', userId: 'u1', nickname: 'A' },
+      { commentNo: '5', text: 'second', userId: 'u2', nickname: 'B' }
     ]);
-    expect(added).toHaveLength(2);
-    expect(next.map((r) => r.text)).toEqual(['first', 'second']);
+    expect(added).toHaveLength(1);
+    expect(next.map((r) => [r.text, r.userId, r.nickname])).toEqual([['first', 'u1', 'A']]);
+  });
+
+  it('画面から読んだ行のあとに同じ番号の通信(ndgr)の行が来たら、本文と人を通信の方に直す(id と時刻は動かさない)', () => {
+    const first = mergeNewComments('lv1', [], [
+      { commentNo: '7', text: 'こんにちは', userId: 'u9', nickname: '取り違え', arrivalCapture: 'dom' }
+    ]);
+    const before = first.next[0];
+    const { added, next, storageTouched } = mergeNewComments('lv1', first.next, [
+      { commentNo: '7', text: 'こんにちは😊', userId: 'u1', nickname: '本人', arrivalCapture: 'ndgr' }
+    ]);
+    expect(added).toHaveLength(0);
     expect(storageTouched).toBe(true);
+    expect(next).toHaveLength(1);
+    expect(next[0]).toMatchObject({ id: before.id, capturedAt: before.capturedAt, text: 'こんにちは😊', userId: 'u1', nickname: '本人', arrivalCapture: 'ndgr' });
+    // 逆(通信が先・画面が後)は通信の行のまま
+    const again = mergeNewComments('lv1', next, [{ commentNo: '7', text: '別の文', userId: 'u5', arrivalCapture: 'dom' }]);
+    expect(again.storageTouched).toBe(false);
+    expect(again.next[0].text).toBe('こんにちは😊');
+  });
+
+  it('保存の数え方と画面の数え方が同じ件数になる(数字のちらつきの根治・正本は isOfficialCommentNo)', () => {
+    const rows = [];
+    for (let i = 1; i <= 302; i += 1) rows.push({ commentNo: String(i), text: `c${i}`, userId: `u${i}`, arrivalCapture: 'ndgr' });
+    for (let i = 1; i <= 22; i += 1) rows.push({ commentNo: String(i), text: `c${i}-画面で読んだ別の文`, userId: `x${i}`, arrivalCapture: 'dom' });
+    rows.push({ commentNo: '', text: '番号なし', userId: 'u0', capturedAt: 1_700_000_000_000 });
+    const { next } = mergeNewComments('lv1', [], rows);
+    const displayKeys = new Set(next.map((r) => storedCommentDedupeKeyForDisplay({ ...r, liveId: 'lv1' })));
+    expect(next).toHaveLength(303);
+    expect(displayKeys.size).toBe(next.length);
   });
 
   it('同一 liveId・commentNo・本文は NDGR 行と DOM 行で二重でも 1 件（2 回目は追加なし）', () => {

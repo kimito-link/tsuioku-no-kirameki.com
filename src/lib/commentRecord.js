@@ -78,12 +78,29 @@ export function normalizeCommentText(value) {
 export function buildDedupeKey(liveId, rec) {
   const text = normalizeCommentText(rec.text);
   const no = String(rec.commentNo ?? '').trim();
+  // ★2026-12-05(数字のちらつき根治): 公式の番号(数字だけ)があれば、それだけで「同じコメント」。
+  //   画面側(storedCommentDedupeKey.js)と同じ決め方にする。以前は本文も鍵に入れていたため、
+  //   同じ番号で本文が少し違う行(画面から読んだ本文と通信の本文の差など)が保存では別件・画面では1件になり、
+  //   「記録している応援コメント」が 302↔324 のように往復した(PR #859)。
+  if (isOfficialCommentNo(no)) {
+    return `${liveId}|${no}`;
+  }
   if (no) {
     return `${liveId}|${no}|${text}`;
   }
   const sec = Math.floor(Number(rec.capturedAt || 0) / 1000);
   const uid = String(rec.userId ?? '').trim();
   return `${liveId}||${text}|${sec}|${uid}`;
+}
+
+/**
+ * 公式が振った一意のコメント番号か(数字だけ)。保存(buildDedupeKey)と画面(storedCommentDedupeKey)の
+ * 「同じコメント」の決め方の正本。ここを変えるときは両方が同時に変わる。
+ * @param {unknown} commentNo
+ * @returns {boolean}
+ */
+export function isOfficialCommentNo(commentNo) {
+  return /^\d+$/.test(String(commentNo ?? '').trim());
 }
 
 /**
@@ -95,7 +112,11 @@ export function buildDedupeKey(liveId, rec) {
  */
 export function faceForCommentRow(liveId, rec) {
   const lid = String(liveId || '').trim().toLowerCase();
-  return faceForRowKey(buildDedupeKey(lid, { commentNo: String(rec?.commentNo ?? ''), text: String(rec?.text || ''), capturedAt: Number(rec?.capturedAt) || 0 }));
+  // 顔は以前の鍵(放送・番号・本文)のまま。保存の鍵を番号だけにしても、読み直したときの顔は変えない。
+  const no = String(rec?.commentNo ?? '').trim();
+  const text = normalizeCommentText(rec?.text);
+  if (no) return faceForRowKey(`${lid}|${no}|${text}`);
+  return faceForRowKey(buildDedupeKey(lid, { commentNo: '', text, capturedAt: Number(rec?.capturedAt) || 0 }));
 }
 
 function randomId() {
@@ -345,6 +366,34 @@ export function patchExistingComment(existing, incoming) {
 }
 
 /**
+ * 同じ公式番号で本文が違う2行のどちらを残すか。通信(ndgr)の行は公式の本文なので、既存が通信でなければ
+ * 本文と人の情報を通信の行で置き換える。それ以外(既存が通信・どちらも画面)は先に記録した行のまま。
+ * id と記録時刻は既存のまま(並びと顔を動かさない)。
+ * @param {StoredComment} existing
+ * @param {{ text?: string, userId?: string|null, nickname?: string, avatarUrl?: string|null, arrivalCapture?: 'ndgr'|'dom', ndgrMessageId?: string, is184?: boolean, accountStatus?: number|null, vpos?: number|null }} incoming
+ * @param {string} incomingText 正規化済み
+ * @returns {StoredComment|null} 置き換えた行。置き換えないときは null
+ */
+export function preferNdgrTextForSameNo(existing, incoming, incomingText) {
+  if (incoming?.arrivalCapture !== 'ndgr') return null;
+  if (existing?.arrivalCapture === 'ndgr') return null;
+  if (!incomingText) return null;
+  const rawAv = clampAvatarUrl(incoming.avatarUrl);
+  const avatarUrl = isHttpOrHttpsUrl(rawAv) ? rawAv : '';
+  const uid = incoming.userId ? String(incoming.userId).trim() : '';
+  /** @type {StoredComment} */
+  const out = { ...existing, text: incomingText, arrivalCapture: 'ndgr' };
+  if (uid) out.userId = uid;
+  if (incoming.nickname) out.nickname = String(incoming.nickname);
+  if (avatarUrl) out.avatarUrl = avatarUrl;
+  if (incoming.is184) out.is184 = true;
+  if (incoming.accountStatus != null) out.accountStatus = incoming.accountStatus;
+  if (incoming.vpos != null) out.vpos = incoming.vpos;
+  if (String(incoming.ndgrMessageId ?? '').trim()) out.ndgrMessageId = String(incoming.ndgrMessageId).trim();
+  return out;
+}
+
+/**
  * @param {string} liveId
  * @param {StoredComment[]} existing
  * @param {{ commentNo?: string, text: string, userId?: string|null, nickname?: string, avatarUrl?: string|null, avatarObserved?: boolean, vpos?: number|null, accountStatus?: number|null, is184?: boolean, capturedAt?: number, arrivalCapture?: 'ndgr'|'dom', ndgrMessageId?: string }[]} incoming
@@ -393,6 +442,16 @@ export function mergeNewComments(liveId, existing, incoming) {
     const idx = keyToIndex.get(key);
     if (idx != null && idx >= 0 && idx < next.length) {
       const before = /** @type {StoredComment} */ (next[idx]);
+      // ★同じ公式番号で本文が違う行(画面から読んだ行の取り違え・絵文字の欠けなど)は、
+      //   人の情報を混ぜない。通信(ndgr)の本文が来たときだけ、それを正として置き換える。
+      if (commentNo && normalizeCommentText(before.text) !== text) {
+        const fixed = preferNdgrTextForSameNo(before, row, text);
+        if (fixed) {
+          next[idx] = fixed;
+          storageTouched = true;
+        }
+        continue;
+      }
       const result = patchExistingComment(before, row);
       if (result.touched) {
         next[idx] = result.entry;

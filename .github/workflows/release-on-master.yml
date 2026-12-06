@@ -47,15 +47,25 @@ jobs:
           node-version: "20"
           cache: npm
 
-      - name: メモがあるか（無ければここで終わる）
+      - name: メモがあるか（無ければ dist の鮮度も確認する）
         id: pending
         run: |
           node scripts/release-from-pending.mjs --dry-run | tee pending.log
           if grep -q -- '--dry-run なので書かない' pending.log; then echo "has=1" >> "$GITHUB_OUTPUT"; else echo "has=0" >> "$GITHUB_OUTPUT"; fi
           rm -f pending.log
 
+      - name: dist がソースより古いか（メモ無しマージでも dist を同期する）
+        id: dist_stale
+        if: steps.pending.outputs.has == '0'
+        run: |
+          if node scripts/check-dist-fresh.mjs --ref HEAD; then
+            echo "stale=0" >> "$GITHUB_OUTPUT"
+          else
+            echo "stale=1" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Install dependencies
-        if: steps.pending.outputs.has == '1'
+        if: steps.pending.outputs.has == '1' || steps.dist_stale.outputs.stale == '1'
         run: npm ci
 
       - name: 版を付ける（package / manifest / changelog / LP / archive）
@@ -69,7 +79,7 @@ jobs:
           echo "version=$ver" >> "$GITHUB_OUTPUT"
 
       - name: build（dist と changelog.html を作り直す）と地図の再生成
-        if: steps.pending.outputs.has == '1'
+        if: steps.pending.outputs.has == '1' || steps.dist_stale.outputs.stale == '1'
         run: |
           npm run build
           npm run tree-map
@@ -83,15 +93,18 @@ jobs:
           npm run check:improvement
 
       - name: 既存のゲート（tests, lint, typecheck, build・版の照合）
-        if: steps.pending.outputs.has == '1'
+        if: steps.pending.outputs.has == '1' || steps.dist_stale.outputs.stale == '1'
         run: |
           npm run verify
-          npm run verify:bump
+          if [ "${{ steps.pending.outputs.has }}" = "1" ]; then
+            npm run verify:bump
+          fi
 
       - name: コミット（dist の指紋も照合してから）
-        if: steps.pending.outputs.has == '1'
+        id: commit
+        if: steps.pending.outputs.has == '1' || steps.dist_stale.outputs.stale == '1'
         env:
-          # 地図の生成物は bot だけがコミットする(PR からは pre-commit が外す・scripts/lib/bot-generated-files.mjs)
+          # dist・地図の生成物は bot だけがコミットする(PR からは pre-commit が外す・scripts/lib/dist-generated-files.mjs / bot-generated-files.mjs)
           RELEASE_BOT: "1"
         run: |
           git config user.name "github-actions[bot]"
@@ -103,8 +116,21 @@ jobs:
           npm run tree-map
           npm run feature-map
           git add -A
-          git commit -m "chore(release): ${{ steps.bump.outputs.version }} [release-bot]"
+          if [ "${{ steps.pending.outputs.has }}" = "1" ]; then
+            br="release/${{ steps.bump.outputs.version }}"
+            title="chore(release): ${{ steps.bump.outputs.version }} [release-bot]"
+            body="master に入ったメモ（.pending-changelog/）から自動で版を付けた。release-on-master.yml が作り、すぐマージする。"
+          else
+            short="$(git rev-parse --short HEAD)"
+            br="release/dist-$short"
+            title="chore(dist): rebuild dist after merge ($short) [release-bot]"
+            body="master へのマージ後に dist を再生成して同期した。release-on-master.yml が作り、すぐマージする。"
+          fi
+          git commit -m "$title"
           node scripts/check-dist-fresh.mjs --ref HEAD
+          echo "branch=$br" >> "$GITHUB_OUTPUT"
+          echo "title=$title" >> "$GITHUB_OUTPUT"
+          echo "body=$body" >> "$GITHUB_OUTPUT"
 
       # master は保護されていて「PR 経由でしか変えられない」ので、直接 push はできない
       # (2026-12-05 まで毎回 "protected branch hook declined" で止まっていた)。
@@ -112,12 +138,14 @@ jobs:
       # GITHUB_TOKEN で作った PR とマージは他の workflow を起こさない(二重の版上げにならない)。
       # 送ったあと、PR を作る直前に master が先に進んでいないか確かめる(古い dist を混ぜない)。
       - name: PR を作ってマージ（master が先に進んでいたら、次の回に任せる）
-        if: steps.pending.outputs.has == '1'
+        if: steps.pending.outputs.has == '1' || steps.dist_stale.outputs.stale == '1'
         env:
           GH_TOKEN: ${{ github.token }}
-          VER: ${{ steps.bump.outputs.version }}
+          BR: ${{ steps.commit.outputs.branch }}
+          TITLE: ${{ steps.commit.outputs.title }}
+          BODY: ${{ steps.commit.outputs.body }}
         run: |
-          br="release/$VER"
+          br="$BR"
           # release/<版> は使い捨ての枝。前の回が失敗して同じ名前の枝が残っていると押し返され、
           # 以後ずっと版が付かなくなる(2026-12-05 実例)。force-push はしないので、先に消してから送る。
           gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$br" --silent || true
@@ -130,9 +158,9 @@ jobs:
             exit 0
           fi
           if ! pr="$(gh api "repos/$GITHUB_REPOSITORY/pulls" \
-            -f title="chore(release): $VER [release-bot]" \
+            -f title="$TITLE" \
             -f head="$br" -f base=master \
-            -f body="master に入ったメモ（.pending-changelog/）から自動で版を付けた。release-on-master.yml が作り、すぐマージする。" \
+            -f body="$BODY" \
             --jq .number)"; then
             echo "::error::PR を作れなかった。Settings → Actions → General の「Allow GitHub Actions to create and approve pull requests」を ON にする"
             exit 1
@@ -167,7 +195,7 @@ jobs:
             bad="$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?check_name=no-regression" \
               --jq '[.check_runs[] | select(.status == "completed" and .conclusion != "success")] | length')"
             if [ "$bad" != "0" ]; then
-              echo "::error::release/$VER の no-regression が赤になった。PR #$pr を見る"
+              echo "::error::$br の no-regression が赤になった。PR #$pr を見る"
               exit 1
             fi
             state="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" --jq .mergeable_state)"
@@ -179,6 +207,6 @@ jobs:
           esac
           gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$pr/merge" \
             -f merge_method=merge -f sha="$(git rev-parse HEAD)" \
-            -f commit_title="chore(release): $VER [release-bot]" --jq .merged
+            -f commit_title="$TITLE" --jq .merged
           gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$br" || true
-          echo "released $VER (PR #$pr)"
+          echo "released $br (PR #$pr)"

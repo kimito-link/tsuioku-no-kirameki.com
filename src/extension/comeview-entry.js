@@ -1460,7 +1460,9 @@ function enqueueVoiceTimelineItems(items) {
     let body = '';
     if (item.kind === 'gift') {
       const count = item.gift?.count > 1 ? `を${item.gift.count}個` : 'を';
-      body = `ギフト、${item.gift?.name || 'アイテム'}${count}贈りました。${item.gift?.message || ''}`.trim();
+      // 2026-12-05: 一覧(応援タイムライン)のギフトは itemName / message に名前と一言を持つ(gift.name は無い)。
+      //   gift.name だけを見ていたので、どのギフトも「アイテム」と読んでいた(TikTok の PC 実測で Rose を「アイテム」)。
+      body = `ギフト、${item.gift?.name || String(item.itemName || '').trim() || 'アイテム'}${count}贈りました。${item.gift?.message || String(item.message || '').trim()}`.trim();
     } else {
       body = String(item.text || '').trim();
     }
