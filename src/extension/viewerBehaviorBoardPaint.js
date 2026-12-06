@@ -11,6 +11,7 @@ import { createVideoRosterKeeper, videoRosterArchiveReply } from '../lib/videoWa
 import { hydrateNicoVideoVenueMore } from './hydrateNicoVideoVenueMore.js';
 import { withVideoBoardScrollAnchor } from './popup/videoBoardScrollAnchor.js';
 import { VIEWER_BEHAVIOR_PENDING_WORD } from '../lib/viewerBehavior.js';
+import { reactionHeatCss } from '../lib/videoWatch/reactionHeat.js';
 import { wireVideoLanePersonDetail } from './wireVideoLanePersonDetail.js';
 import { videoIdentityFromUrl, videoCardWrapMatchesIdentity, videoPageUrlOfTab } from '../lib/videoWatch/videoIdentity.js';
 import { ytVideoWatchCardInnerHtml } from '../lib/youtube/ytVideoWatchCard.js';
@@ -80,6 +81,7 @@ export function viewerBehaviorBoardStyleText(rootSel, _placement = 'overlay') {
     rootSel + ' .nl-story-userlane-avatar,.nl-story-userlane-cell img{width:40px;height:40px;object-fit:cover;border-radius:10px;display:block;}' +
     rootSel + ' .nl-story-userlane-meta{font-size:10px;line-height:1.2;text-align:center;max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +
     rootSel + ' [data-live-lane-host]{max-height:none;overflow:visible;}' +
+    reactionHeatCss(rootSel) +
     VIDEO_COMMENT_FEED_BAR_CSS +
     COMMENT_TOPIC_TAG_CSS +
     VENUE_STAT_STRIP_CSS +
