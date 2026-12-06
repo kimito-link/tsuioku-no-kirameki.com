@@ -25,6 +25,8 @@ graph LR
   n_popup --> n_src_domain_user_avatar_js["domain/user/avatar.js"]
   n_popup --> n_src_domain_user_identity_js["domain/user/identity.js"]:::shared
   n_popup --> n_src_domain_user_nickname_js["domain/user/nickname.js"]:::shared
+  n_popup --> n_src_extension_anonNumberClient_js["extension/anonNumberClient.js"]:::shared
+  n_popup --> n_src_extension_anonNumberClientBoot_js["extension/anonNumberClientBoot.js"]:::shared
   n_popup --> n_src_extension_hydrateNicoVideoVenueMore_js["extension/hydrateNicoVideoVenueMore.js"]
   n_popup --> n_src_extension_nico_timeshift_surface_js["extension/nico-timeshift-surface.js"]:::shared
   n_popup --> n_src_extension_pageCaptureGaugePaint_js["extension/pageCaptureGaugePaint.js"]
@@ -51,9 +53,7 @@ graph LR
   n_popup --> n_src_extension_viewerBehaviorBoardPaint_js["extension/viewerBehaviorBoardPaint.js"]
   n_popup --> n_src_extension_viewerBehaviorLiveLayout_js["extension/viewerBehaviorLiveLayout.js"]
   n_popup --> n_src_extension_whatsNewNoticeUi_js["extension/whatsNewNoticeUi.js"]
-  n_popup --> n_src_extension_wireVideoLanePersonDetail_js["extension/wireVideoLanePersonDetail.js"]
-  n_popup --> n_src_lib_abema_abParse_js["lib/abema/abParse.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 603 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 607 ファイル省略（全件は storage-bus.md / metafile 参照）。
