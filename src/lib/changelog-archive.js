@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2372',
+    date: '2026-12-04',
+    summary: 'YouTube など大人数の会場が固まりにくくなりました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '会場に人が千人以上並んでいるとき、新しいコメントが届くたびに、すでに表示したコメントまで絵文字を調べ直していた無駄を省きました。YouTube の大人数の配信で、画面が一瞬止まる原因の一つでした。',
+      '吹き出しや読み上げに出るコメントは今までと変わりません。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2369',
     date: '2026-12-04',
     summary: 'Twitch録画の続き読み込みと、コメントごとの話題の印',
