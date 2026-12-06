@@ -26,7 +26,7 @@ describe('動画ページの一番上の数字 (v0.1.2313・ライブの横の�
     expect(big).toEqual(['記録:3', '再生数:18,668']);
     expect(document.querySelector('.nl-live-stat-unit')?.textContent).toBe('件読んだ');
     expect(document.querySelector('.nl-live-stat-sub--official')?.textContent).toContain('78 件中');
-    expect(document.querySelector('.nl-live-stat-sub--official')?.textContent).toContain('スクロールで増える');
+    expect(document.querySelector('.nl-live-stat-sub--official')?.textContent).toContain('待っていると自動で増える');
     expect(document.querySelector('.nl-video-stat-progress')).toBeTruthy();
     const chips = [...document.querySelectorAll('.nl-official-nico-stats__chip')].map((el) => el.textContent);
     expect(chips).toEqual(['コメント78件', '高評価379', '投稿2026/11/30', '長さ11:42']);
@@ -73,7 +73,7 @@ describe('動画ページの一番上の数字 (v0.1.2313・ライブの横の�
     expect(document.querySelector('#liveStatCards .nl-official-nico-stats__row')?.getAttribute('aria-label')).toBe('この配信の数字');
   });
 
-  it('一覧の最後まで読んだあとに「下へスクロールで増える」と矛盾させない(未読返信・公開件数との差・取得失敗)', () => {
+  it('一覧の最後まで読んだあとに「待っていると自動で増える」と矛盾させない(未読返信・公開件数との差・取得失敗)', () => {
     const withUnread = buildYtVideoWatchCardModel({
       videoId: 'qDrbNNuRuHI',
       viewCount: 100,
@@ -84,7 +84,7 @@ describe('動画ページの一番上の数字 (v0.1.2313・ライブの横の�
     });
     document.body.innerHTML = videoTopStatsHtml(withUnread);
     const subUnread = document.querySelector('.nl-live-stat-sub--official')?.textContent || '';
-    expect(subUnread).not.toContain('下へスクロールで増える');
+    expect(subUnread).not.toContain('待っていると自動で増える');
     expect(subUnread).toContain('未読の返信を開くと増える');
 
     const withGap = buildYtVideoWatchCardModel({
@@ -96,7 +96,7 @@ describe('動画ページの一番上の数字 (v0.1.2313・ライブの横の�
     });
     document.body.innerHTML = videoTopStatsHtml(withGap);
     const subGap = document.querySelector('.nl-live-stat-sub--official')?.textContent || '';
-    expect(subGap).not.toContain('下へスクロールで増える');
+    expect(subGap).not.toContain('待っていると自動で増える');
     expect(subGap).toContain('一覧の最後まで読み込み済み');
 
     const withErr = buildYtVideoWatchCardModel({

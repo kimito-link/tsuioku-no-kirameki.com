@@ -14,20 +14,22 @@ import { applyPlatformMetricChrome } from '../platform/platformMetricChrome.js';
 
 describe('記録の札の一言(サービスごと)', () => {
   it.each([
-    [{ platform: 'youtube' }, null, '下へスクロールで増える'],
+    [{ platform: 'youtube' }, null, '待っていると自動で増える'],
     [{ behavior: { platform: 'youtube' }, isShorts: true }, 3, '💬を開くと増える'],
     [{ platform: 'niconico' }, 10, 'ニコニコ動画が返すのはここまでです'],
     [{ platform: 'twitch' }, null, '再生すると増える'],
     [{ platform: 'kick' }, 4, '再生すると増える'],
     [{ platform: 'twitcasting' }, null, 'この動画はまだ読めません'],
-    [{ platform: 'tiktok' }, 0, '下へスクロールで増える'], // v0.1.2375: 一覧の口で読める
+    [{ platform: 'tiktok' }, 0, '待っていると自動で増える'], // v0.1.2375: 一覧の口で読める
     [{ platform: 'abema' }, 5, '読めた分だけ'],
   ])('%j (記録 %s) → %s', (card, rec, want) => {
     expect(videoRecordedHowTo(card, rec)).toBe(want);
   });
 
   it('空の会場の案内も、何をすれば並ぶかを言う', () => {
-    expect(VIDEO_GRID_EMPTY_HINT).toBe('下へスクロールすると、コメントを書いた人がここに並びます。');
+    expect(VIDEO_GRID_EMPTY_HINT).toBe('待っていると、コメントを書いた人が自動でここに並びます。');
+    // 0.1.2388 までに保存したスクロールの案内も、いまの言い方に直す
+    expect(videoGridEmptyHint({ emptyHint: '下へスクロールすると、コメントを書いた人がここに並びます。' })).toBe(VIDEO_GRID_EMPTY_HINT);
     expect(videoGridEmptyHint({ platform: 'youtube' })).toBe(VIDEO_GRID_EMPTY_HINT);
     expect(videoGridEmptyHint({ sourceUrl: 'https://www.youtube.com/shorts/abcdefghijk' })).toBe(VIDEO_GRID_EMPTY_HINT_SHORTS);
     expect(videoGridEmptyHint({ platform: 'twitch' })).toBe('再生すると、チャットを書いた人がここに並びます。');

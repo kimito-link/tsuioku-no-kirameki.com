@@ -97,7 +97,7 @@ export function createVenueBubbleSeatWait(deps) {
  *   CPU 4倍遅くで 45秒に約3秒が組み直しの待ちだった。枠の中でまとめて測れば、組み直しは枠に1回で済む
  *   (吹き出しの層は contain で囲ってあるので、置いた後の読み直しは層の中だけ)。
  * 置くまでの1枠のあいだ、吹き出しは隠しておく(呼び出し側が visibility:hidden にする・置く関数が戻す)。
- * @param {{ place: (bubble: any) => void, raf?: (cb: () => void) => unknown }} deps
+ * @param {{ place?: (bubble: any) => void, placeMany?: (bubbles: any[]) => void, raf?: (cb: () => void) => unknown }} deps placeMany があれば枠の分をまとめて渡す(全部測ってから全部書く)
  */
 export function createVenueBubblePlaceBatch(deps) {
   const raf = deps.raf || ((cb) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(cb) : setTimeout(cb, 16)));
@@ -108,7 +108,9 @@ export function createVenueBubblePlaceBatch(deps) {
     armed = false;
     const list = queue;
     queue = [];
-    for (const b of list) if (b && !b.removed) deps.place(b);
+    const live = list.filter((b) => b && !b.removed);
+    if (typeof deps.placeMany === 'function') { if (live.length) deps.placeMany(live); return; } // 全部測ってから全部書く(venueBubblePlacer.js)
+    for (const b of live) deps.place(b);
   };
   return {
     /** @param {any} bubble */

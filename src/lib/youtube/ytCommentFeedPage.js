@@ -61,6 +61,8 @@ export function createYtCommentFeedPage(deps) {
   let seenIds = new Set();
   let lastPageAllKnown = false;
   let autoAt = 0;
+  // 2026-12-06(りんく「記録のうち、コメントいくつ・返信いくつ」): 全部読むのとき、上の階と返信の列を交互に読む番
+  let replyTurn = false;
   const queueReply = (/** @type {string} */ tok) => {
     if (!tok || replySeen.has(tok) || replySeen.size >= 5000) return;
     replySeen.add(tok);
@@ -90,6 +92,7 @@ export function createYtCommentFeedPage(deps) {
     seenIds = new Set();
     lastPageAllKnown = false;
     autoAt = 0;
+    replyTurn = false;
     gen += 1;
   };
   const sync = () => {
@@ -113,7 +116,7 @@ export function createYtCommentFeedPage(deps) {
    * @param {boolean} own
    * @param {'' | 'next' | 'browse'} [sourceApi] 横読みした応答の送り先。トークン自身に apiUrl が無いとき使う
    */
-  const takePage = (page, own, sourceApi = '') => {
+  const takePage = (page, own, sourceApi = '', asReply = false) => {
     if (page.total != null) total = page.total;
     const room = Math.max(0, max - loaded);
     const fresh = page.comments.filter((c) => !(c && typeof c.commentId === 'string' && c.commentId && seenIds.has(c.commentId)));
@@ -128,7 +131,7 @@ export function createYtCommentFeedPage(deps) {
       const kind = page.nextApi === 'browse' || page.nextApi === 'next' ? page.nextApi : (sourceApi === 'browse' || sourceApi === 'next' ? sourceApi : '');
       if (kind) api = kind;
     };
-    if (page.isReplies) {
+    if (page.isReplies || asReply) {
       if (page.nextToken) queueReply(page.nextToken); // 「返信をさらに表示」の続き
     } else if (own) {
       adopt(page.nextToken || '');
@@ -168,6 +171,15 @@ export function createYtCommentFeedPage(deps) {
     if (!useTok && replyQueue.length) {
       useTok = replyQueue[0];
       fromReply = true;
+    } else if (useTok && replyQueue.length && mode === 'all') {
+      // 2026-12-06: 上の階を読み終えるまで返信を読まないと、コメントの多い動画では何十分も「返信 0 件」のままだった。
+      //   全部読むのときは、上の階 1 ページ・返信 1 ページを交互に読む。間隔(2 秒)と失敗で止まる決まりは同じなので、
+      //   YouTube へ送る回数の速さは増えない(読む順番だけ変える)
+      if (replyTurn) {
+        useTok = replyQueue[0];
+        fromReply = true;
+      }
+      replyTurn = !replyTurn;
     }
     if (!useTok) {
       // 続きが無い(コメントが無い・閉じている・形が変わって探せない)。正直に「これ以上ありません」
@@ -244,7 +256,7 @@ export function createYtCommentFeedPage(deps) {
         error = '';
         ownStarted = true;
         if (fromReply && replyQueue[0] === useTok) replyQueue.shift();
-        const comments = takePage(page, true);
+        const comments = takePage(page, true, '', fromReply);
         if (mode === 'more') mode = '';
         post(comments);
         if (mode === 'all' && (token || replyQueue.length) && !done) timer = setT(step, YT_COMMENT_FEED_GAP_MS);
