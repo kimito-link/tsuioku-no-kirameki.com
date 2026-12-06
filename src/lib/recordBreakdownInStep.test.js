@@ -283,3 +283,18 @@ describe('resolveRecordBreakdownInStep(同じ行の写しに userId が無い)',
     expect(st.known.broadcaster).toBe(1);
   });
 });
+
+describe('うしろに足された行だけ数える(2026-12-05・大きな記録で記録が増えるたびに全行を数え直さない)', () => {
+  it('前の行のうしろに足した配列を順に渡した結果は、毎回まっさらな台帳で数えた結果と同じ', () => {
+    const base = nicoRecord(300);
+    const st = createRecordBreakdownInStepState();
+    let rows = base.slice();
+    for (let step = 0; step < 5; step++) {
+      // 前の行の写し(同じ重複キー・配信者の uid が付いた等)と新しい行を足す
+      rows = rows.concat([{ ...base[step], userId: 'bc' }, normalRow(1000 + step), arrivalRow(2000 + step), systemRow(3000 + step)]);
+      const got = resolveRecordBreakdownInStep(st, 'lv9', rows.length, { rows, broadcasterUid: 'bc' });
+      const fresh = resolveRecordBreakdownInStep(createRecordBreakdownInStepState(), 'lv9', rows.length, { rows, broadcasterUid: 'bc' });
+      expect(got).toEqual(fresh);
+    }
+  });
+});
