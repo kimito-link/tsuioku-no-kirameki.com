@@ -21,6 +21,7 @@
 import '../lib/extDocBusyCensusBoot.js';
 // 匿名の「匿名N」番号の台帳(放送ごと・登場順)を読む。import するだけで起動。
 import './anonNumberClientBoot.js';
+import { onAnonNumbersChanged } from '../lib/anonNumberRegistry.js';
 import {
   commentsStorageKey,
   KEY_COMEVIEW_WINDOW_GEOMETRY,
@@ -1732,12 +1733,13 @@ function noteForTimelineItem(item) {
 /**
  * ニックネーム・ラベルが変わったとき、出ている行の名前の所だけ書き直す(行を作り直さない=顔の画像がちらつかない)。
  */
-function refreshRenderedRowNotes() {
+function refreshRenderedRowNotes(/** @type {ReadonlySet<string>|null} */ onlyUserIds = null) {
   const listEl = document.getElementById('cvList');
   if (!listEl) return;
   for (const element of listEl.querySelectorAll('[data-cv-key]')) {
     const item = _timelineItemsByKey.get(element.getAttribute('data-cv-key') || '');
     if (!item) continue;
+    if (onlyUserIds && !onlyUserIds.has(String(item.userId || '').trim())) continue;
     const nameEl = element.querySelector('.nl-tl-row__name, .nl-tl-gift__name');
     if (!nameEl) continue;
     const template = document.createElement('template');
@@ -1746,6 +1748,11 @@ function refreshRenderedRowNotes() {
     if (fresh && fresh.innerHTML !== nameEl.innerHTML) nameEl.innerHTML = fresh.innerHTML;
   }
 }
+
+// 匿名の番号が台帳に届いたら(来た直後の人は届く前の仮の番号で描かれている)、その人の行の名前だけ書き直す。
+onAnonNumbersChanged((addedIds) => {
+  if (addedIds.size) refreshRenderedRowNotes(addedIds);
+});
 
 // ── 画面内パネル(ユーザー詳細/NG 管理) ─────────────────────────
 function openPanel(title) {
