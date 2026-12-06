@@ -11,6 +11,7 @@ import { setHiddenIfChanged, setTextIfChanged, setAttrIfChanged } from '../lib/d
 import { isSafeForeignProfileUrl } from '../lib/personDisplayResolver.js';
 import { isVideoVenueContentKind } from '../lib/videoWatch/videoVenueKind.js';
 import { VIDEO_WATCH_CARD_KEYS } from '../lib/storageKeys.js';
+import { applyReactionHeat, createReactionHeatStepper, reactionHeatCss, reactionHeatScore } from '../lib/videoWatch/reactionHeat.js';
 
 /** 横の欄と同じ合図(viewerBehaviorBoardPaint.js / nico-video-watch-entry.js / vod-video-watch-entry.js と同じ文字列) */
 const VIDEO_WATCH_REREAD_MESSAGE = 'NLS_VIDEO_WATCH_REREAD';
@@ -184,7 +185,7 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
   }
   .nlsb-vgrid .nlsb-vgrid-more[hidden] { display: none; }
   .nlsb-vgrid .nlsb-vgrid-mood .nlsb-topics{margin:0 0 4px;padding:0;border:0;background:transparent;border-radius:0}
-` + VIDEO_COMMENT_FEED_BAR_CSS;
+` + VIDEO_COMMENT_FEED_BAR_CSS + reactionHeatCss('.nlsb-vgrid');
 
 /** v0.1.2303: 動画の席は最初にこの数だけ描き、下まで送ったら同じ数ずつ足す(1万人いても一度に描かない) */
 export const VIDEO_GRID_PAGE_SEATS = 60;
@@ -519,6 +520,10 @@ export function createVenueVideoGrid(deps) {
       syncVenueTitle();
     }
   };
+  /** @type {(score: number) => number} */
+  let videoGridHeatStep = () => 0;
+  /** @param {any} seat */
+  const seatHeatScore = (seat) => reactionHeatScore({ likes: seat.likeTotal, replies: seat.replyCount });
   /** @param {any} seat */
   const buildVideoGridUnit = (seat) => {
     const unit = document.createElement('div');
@@ -634,6 +639,7 @@ export function createVenueVideoGrid(deps) {
       }
       tile.appendChild(rx);
     }
+    applyReactionHeat(tile, videoGridHeatStep(seatHeatScore(seat)));
     unit.append(bubble, tile);
     return unit;
   };
@@ -667,6 +673,8 @@ export function createVenueVideoGrid(deps) {
       videoGridMood.hidden = true;
     }
     const seats = model.bands.flatMap((b) => b.seats);
+    // 顔の温度(反応の多さ)の段は、いま並んでいる全員の数から決める
+    videoGridHeatStep = createReactionHeatStepper(seats.map(seatHeatScore));
     const keys = seats.map((x) => x.key);
     const hintText = `コメント欄と同じ並びです。${Math.max(videoGridTotal, seats.length).toLocaleString('ja-JP')}人`;
     const curLane = videoGridBody.querySelector('.nl-story-userlane');

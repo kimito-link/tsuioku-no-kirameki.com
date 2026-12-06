@@ -9,6 +9,7 @@ import { VIEWER_BEHAVIOR_FALLBACK_AVATAR, compareVideoPageAge, resolveViewerBeha
 import { createSupportAvatarLoadGuard } from '../lib/supportGrowthAvatarLoad.js';
 import { avatarFallbackFaceForUrl, isSiteDefaultSilhouetteUrl } from '../lib/avatarFallbackFromUrl.js';
 import { anonymousIdenticonDataUrl } from '../lib/anonymousIdenticon.js';
+import { applyReactionHeat, createReactionHeatStepper, reactionHeatScore } from '../lib/videoWatch/reactionHeat.js';
 
 /**
  * v0.1.2247: 顔の読み込みは、ライブの応援アイコン列と同じガード(supportGrowthAvatarLoad.js)と代替顔(avatarFallbackFromUrl.js)を通す。
@@ -349,6 +350,10 @@ export function hydrateViewerBehaviorLiveLayout(host, board, opts = {}) {
       reactionsByUserKey.set(id, val);
     }
   }
+  // 2026-12-06(りんく「サーモグラフィ」): 反応の温度の段は、この画面の人たちの実際の数から決める(reactionHeat.js)
+  const heatScores = [];
+  for (const [k, v] of reactionsByUserKey) if (k.startsWith('u:')) heatScores.push(reactionHeatScore(v));
+  const heatStep = createReactionHeatStepper(heatScores);
   paintStoryUserLaneDomFilled(els, FACES, buckets, n, LANE_IO, {
     guides: false,
     wrapTileEl: (tileEl) => {
@@ -380,6 +385,7 @@ export function hydrateViewerBehaviorLiveLayout(host, board, opts = {}) {
           parts.push(`返信 ${rx.replies.toLocaleString('ja-JP')} 件`);
         }
         tileEl.appendChild(wrap);
+        applyReactionHeat(tileEl, heatStep(reactionHeatScore(rx)));
         const curTitle = String(tileEl.getAttribute?.('title') || '');
         const summary = parts.join('・');
         if (summary && !curTitle.includes(summary)) {
