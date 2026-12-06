@@ -212,6 +212,8 @@ function normalizeCommentTextLocal(value) {
 function buildDedupeKeyLocal(liveId, rec) {
   const text = normalizeCommentTextLocal(rec && rec.text);
   const no = String((rec && rec.commentNo) ?? '').trim();
+  // src/lib/commentRecord.js buildDedupeKey の写し(2026-12-05: 公式番号は番号だけで同じコメント)。
+  if (/^\d+$/.test(no)) return `${liveId}|${no}`;
   if (no) return `${liveId}|${no}|${text}`;
   const sec = Math.floor(Number((rec && rec.capturedAt) || 0) / 1000);
   const uid = String((rec && rec.userId) ?? '').trim();
