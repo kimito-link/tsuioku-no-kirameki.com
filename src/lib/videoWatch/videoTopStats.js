@@ -168,7 +168,8 @@ export function videoRecordedHowTo(card, recorded) {
       return '最後まで読み込み済み';
     }
   }
-  return '下へスクロールで増える';
+  // 2026-12-06: 横の欄を開いているあいだ自動で続きを読む(ytVideoAutoFeed・vodAutoFeed)。スクロールは頼まない
+  return '待っていると自動で増える';
 }
 
 /** 記録の札の中の、公式件数つきの一言(新しい行は足さない)
@@ -200,7 +201,7 @@ function recordedProgress(m) {
 
 /**
  * ライブの横の欄の上と同じ形の HTML。カードが無ければ ''。
- * v0.1.2321: 「記録」が、いま読んだ件数であることと、スクロールで増えることを札の中で分かるようにする。
+ * v0.1.2321: 「記録」が、いま読んだ件数であることと、どうすれば増えるかを札の中で分かるようにする。
  * @param {any} card
  * @returns {string}
  */
