@@ -39,8 +39,18 @@
 export function createAppendOnlyRowsFold(deps) {
   const minRows = Math.max(0, Number(deps.minRows) || 0);
   const slotCount = Math.max(1, Math.floor(Number(deps.slots) || 3));
-  /** @type {{ rows: any[], state: S, usedAt: number }[]} */
+  /** @type {{ rows: any[], state: S, usedAt: number, lastList?: readonly any[], lastFirst?: any, lastLast?: any }[]} */
   const slots = [];
+  /**
+   * 最後に照らし合わせた配列そのものを覚える(次に同じ配列が来たら比べ直さない)。
+   * @param {{ lastList?: readonly any[], lastFirst?: any, lastLast?: any }} slot
+   * @param {readonly any[]} arr
+   */
+  const remember = (slot, arr) => {
+    slot.lastList = arr;
+    slot.lastFirst = arr[0];
+    slot.lastLast = arr[arr.length - 1];
+  };
   let tick = 0;
   const diag = { hits: 0, appends: 0, rebuilds: 0, bypassed: 0, lastMiss: /** @type {any} */ (null) };
   /** @type {(a: any, b: any) => boolean} */
@@ -82,8 +92,17 @@ export function createAppendOnlyRowsFold(deps) {
       foldFrom(arr, 0, state);
       return state;
     }
+    // 同じ配列(同じ長さ・頭と末尾が同じ物)をもう一度渡されたとき(1回の読み直しで何度も呼ばれる)は、全行を比べ直さない。
+    for (const slot of slots) {
+      if (slot.lastList === arr && slot.rows.length === arr.length && arr.length && slot.lastFirst === arr[0] && slot.lastLast === arr[arr.length - 1]) {
+        slot.usedAt = tick;
+        diag.hits += 1;
+        return slot.state;
+      }
+    }
     for (const slot of slots) {
       if (!slot.rows.length || !isPrefixOf(slot.rows, arr)) continue;
+      remember(slot, arr);
       slot.usedAt = tick;
       if (slot.rows.length === arr.length) {
         diag.hits += 1;
@@ -110,7 +129,9 @@ export function createAppendOnlyRowsFold(deps) {
     };
     const state = deps.init();
     foldFrom(arr, 0, state);
+    /** @type {{ rows: any[], state: S, usedAt: number, lastList?: readonly any[], lastFirst?: any, lastLast?: any }} */
     const fresh = { rows: arr.slice(), state, usedAt: tick };
+    remember(fresh, arr);
     if (slots.length < slotCount) {
       slots.push(fresh);
     } else {
