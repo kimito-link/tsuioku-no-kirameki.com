@@ -5,7 +5,7 @@
 //
 // 使い方(クラウドは画面が無いので xvfb-run を付ける):
 //   EXT_DIR=extension CPU_THROTTLE=4 xvfb-run -a node scripts/measure-marketing-load.mjs
-//   前後比較: EXT_DIR=/tmp/marketing-before-ext ... と EXT_DIR=extension ... を交互に走らせる
+//   前後比較: EXT_DIR=<直す前の拡張フォルダ> ... と EXT_DIR=extension ... を交互に走らせる
 // 主な環境変数:
 //   MEASURE_KIND      nico(marketing-export.html) / yt(yt-marketing-export.html)(既定 nico)
 //   MEASURE_ROWS      記録の行数(既定 40000)
