@@ -435,8 +435,7 @@ export function compareVideoPageAge(a, b) {
 
 /**
  * 通常動画の並び。匿名の1枚は最後。
- * v0.1.2273: YouTube はコメント欄に出ている順(評価順・新しい順など、いまページで選んでいる並び)。
- *   ほかのサービスの動画はこれまでどおり新しい順(同じ時刻はページの順)。ライブの並び(compareBehaviorRows)は変えない。
+ * 全サービス新しい順(同じ古さはページの順)。2026-12-07 に YouTube のページ順(v0.1.2273)をやめた。ライブの並び(compareBehaviorRows)は変えない。
  * @param {any} a
  * @param {any} b
  * @param {string} [platform]
@@ -446,11 +445,11 @@ export function compareVideoRows(a, b, platform) {
   const anonA = a.isAnonymous ? 1 : 0;
   const anonB = b.isAnonymous ? 1 : 0;
   if (anonA !== anonB) return anonA - anonB;
-  const yt = String(platform || '').toLowerCase() === 'youtube';
-  if (!yt) {
-    const byAge = compareVideoPageAge(a, b);
-    if (byAge !== 0) return byAge;
-  }
+  // 2026-12-07(りんく「最新順にならんでない」): YouTube もコメント欄の並び(評価順)ではなく新しい順にそろえる。
+  //   顔の一覧・会場・横の欄の名簿が同じ順になる。同じ古さのときだけページの順。
+  void platform;
+  const byAge = compareVideoPageAge(a, b);
+  if (byAge !== 0) return byAge;
   return (Number(a.pageOrder) || 0) - (Number(b.pageOrder) || 0);
 }
 
@@ -604,7 +603,7 @@ export function buildViewerBehaviorBoard(input) {
     ].filter(Boolean).join(' ・ ');
     rows.push(row);
   }
-  // v0.1.2273: 通常動画はコメント欄と同じ並び(評価順のときは評価順)。ライブの並び(compareBehaviorRows)は変えない。
+  // 通常動画は新しい順(compareVideoRows)。ライブの並び(compareBehaviorRows)は変えない。
   rows.sort(src.contentKind === 'video' ? (a, b) => compareVideoRows(a, b, src.platform) : compareBehaviorRows);
   const named = rows.filter((r) => !r.isAnonymous);
   const regularCount = named.filter((r) => r.relation === 'regular').length;

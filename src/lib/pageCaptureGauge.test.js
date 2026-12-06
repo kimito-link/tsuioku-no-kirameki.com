@@ -131,10 +131,10 @@ describe('describeOrderMatch', () => {
     const d = describeOrderMatch({ page: ['a', 'b', 'c'], shown: ['a', 'b', 'c'] });
     expect(d).toMatchObject({ label: '同じ', tone: 'ok' });
   });
-  it('新しい順に並べ替えていたら違う', () => {
+  it('新しい順に並べ替えていても警告にしない', () => {
     const d = describeOrderMatch({ page: ['old', 'mid', 'new'], shown: ['new', 'mid', 'old'] });
-    expect(d).toMatchObject({ label: '違う', tone: 'warn' });
-    expect(d.drop).toContain('コメント欄と違う');
+    expect(d).toMatchObject({ label: '新しい順', tone: '' });
+    expect(d.drop).toContain('コメント欄の順とは違います');
   });
   it('@ の有無と大文字小文字が違っても同じ並びなら同じ', () => {
     expect(normalizeAuthorKey('@Mimi-mc3re')).toBe('mimi-mc3re');
@@ -166,7 +166,7 @@ describe('buildPageCaptureGauge / HTML', () => {
     expect(g.verdictTone).toBe('warn');
     expect(g.headcount.tone).toBe('warn');
     expect(g.headcount.drop).toContain('29人差');
-    expect(g.order.label).toBe('違う');
+    expect(g.order.label).toBe('新しい順');
     const html = pageCaptureGaugeInnerHtml(g);
     expect(html).toContain('このページの取り込み');
     expect(html).toContain('YouTube・通常動画');
@@ -189,7 +189,7 @@ describe('buildPageCaptureGauge / HTML', () => {
       capturedAuthors: 11,
     });
     expect(g.verdictTone).toBe('ok');
-    expect(g.verdict).toContain('コメント欄と同じ並び');
+    expect(g.verdict).toContain('そろっています');
     expect(g.sentiment.drop).toContain('前向き 2');
   });
 });
@@ -585,7 +585,7 @@ describe('countYtCommentPageSignals', () => {
     }, wrap);
     expect(input.contentKind).toBe('video');
     const g = buildPageCaptureGauge(input);
-    expect(g.verdict).toMatch(/通常動画|コメント欄と同じ並び/);
+    expect(g.verdict).toMatch(/通常動画|そろっています/);
     expect(g.reply.drop).not.toContain('このサービスのコメントに返信は無い');
     expect(g.likes.drop).not.toContain('👍は無い');
     expect(g.order.label).toBe('同じ');

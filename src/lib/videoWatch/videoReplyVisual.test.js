@@ -76,6 +76,17 @@ describe('動画コメントと返信の視覚化 (上部統計・顔タイル�
     expect(badgeC).toBeNull();
   });
 
+  it('描き直しても、いいね・返信の札は1人に1つだけ(2つ並ばない)', () => {
+    const card = sampleCardWithReplies();
+    document.body.innerHTML = '<div id="host"><div data-live-lane-host></div></div>';
+    const host = /** @type {HTMLElement} */ (document.getElementById('host'));
+    hydrateViewerBehaviorLiveLayout(host, card.behavior, { document });
+    hydrateViewerBehaviorLiveLayout(host, card.behavior, { document });
+    const tile = host.querySelector(`[data-user-key="u:${A}"]`);
+    expect(tile?.querySelectorAll('.nl-story-userlane-like-badge').length).toBe(1);
+    expect(tile?.querySelectorAll('.nl-story-userlane-reactions').length).toBe(1);
+  });
+
   it('動画タイトル・チャンネル情報・概要をカードの上部（顔一覧より前）に表示する', async () => {
     const { ytVideoWatchCardInnerHtml } = await import('../youtube/ytVideoWatchCard.js');
     const card = buildYtVideoWatchCardModel({

@@ -364,6 +364,8 @@ export function hydrateViewerBehaviorLiveLayout(host, board, opts = {}) {
       }
       const uk = String(tileEl.getAttribute?.('data-user-key') || '');
       const rx = uk ? reactionsByUserKey.get(uk) : null;
+      // 2026-12-07: 同じ顔が描き直しで2回包まれると、いいね・返信の札が2つ並んでいた(実ページで確認)。前の札は外してから付ける
+      for (const old of tileEl.querySelectorAll?.('.nl-story-userlane-reactions') || []) old.remove();
       if (rx && (rx.replies > 0 || rx.likes > 0)) {
         const wrap = doc.createElement('span');
         wrap.className = 'nl-story-userlane-reactions';
