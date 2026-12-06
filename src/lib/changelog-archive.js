@@ -24,6 +24,17 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2374',
+    date: '2026-12-04',
+    summary: 'YouTube のハイプと関連欄のライブ件数を出せるようにしました',
+    platforms: Object.freeze(['youtube']),
+    items: Object.freeze([
+      'YouTube の通常動画でハイプポイントが出ているとき、横の欄・会場・マーケ分析レポートの「ハイプ」に自動で反映されるようにしました。',
+      'YouTube の関連欄でライブ配信中の動画があるとき、横の欄と会場の統計チップに「関連でライブ中 N件」、マーケ分析レポートの関連欄にも1行で出るようにしました。',
+      '新しい監視やタイマーは増やさず、値が取れないときは表示しないようにしています。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2373',
     date: '2026-12-04',
     summary: '公式の数字を横の欄・会場・レポートの既存チップにそろえました',
