@@ -945,7 +945,7 @@ import {
   takeOptimisticPaintSamples
 } from '../lib/commentPostDiag.js';
 import { KEY_COMMENT_POST_DIAG } from '../lib/commentPostDiagKey.js';
-import { avatarCompareKey, isSameAvatarUrl } from '../lib/avatarUrlCompare.js';
+import { avatarCompareKey } from '../lib/avatarUrlCompare.js';
 // 一意アバター数の集計(純関数・挙動同値で popup-entry から切り出し)。
 import { countUniqueAvatarEntries } from '../lib/avatarEntryCounts.js';
 import { resolveStoryLaneAvatarSrc } from '../lib/storyLaneAvatarSrc.js';
