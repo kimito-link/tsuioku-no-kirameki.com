@@ -675,6 +675,7 @@
     "src/lib/videoWatch/videoCommentRows.js",
     "src/lib/videoWatch/videoFacts.js",
     "src/lib/videoWatch/videoIdentity.js",
+    "src/lib/videoWatch/videoLoadDoneCue.js",
     "src/lib/videoWatch/videoOfficialMetrics.js",
     "src/lib/videoWatch/videoOfficialMetricsExtras.js",
     "src/lib/videoWatch/videoRecordedCard.js",
