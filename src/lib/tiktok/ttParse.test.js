@@ -191,7 +191,7 @@ function gift(o) {
     ...fv(5, o.count),
     ...fb(7, user(o.uid || '7000000000000000002', 'おくりて', 'giver')),
     ...(o.end ? fv(9, 1) : []),
-    ...fv(11, o.group ?? 1762640001999),
+    ...(o.group === 0 ? [] : fv(11, o.group ?? 1762640001999)),
     ...fb(15, det),
   ]);
 }
@@ -231,6 +231,24 @@ describe('ギフト', () => {
     // 終わったあとに同じ連打の枠が遅れて来ても数えない
     expect(t.push(p(gift({ giftId: 5655, count: 3, end: true })), 300)).toEqual([]);
     expect(t.size).toBe(0);
+  });
+  it('連打できないギフトを同じ人が2回贈ると、groupId が無くても2件(受信の番号で見分ける)', () => {
+    const t = createTtComboTracker();
+    const p = (/** @type {string} */ id) => /** @type {any} */ (parseTtGift(gift({ giftId: 6064, count: 1, type: 2, diamond: 500, group: 0 }), { gifts, msgId: id }));
+    const a = t.push(p('7400000000000000001'), 0);
+    const b = t.push(p('7400000000000000002'), 10);
+    expect(a).toHaveLength(1);
+    expect(b).toHaveLength(1);
+    expect(ttGiftRow(a[0], 'u1').id).not.toBe(ttGiftRow(b[0], 'u1').id);
+    // 同じ受信が2回来たときは1件
+    expect(t.push(p('7400000000000000002'), 20)).toEqual([]);
+  });
+  it('連打は受信の番号が枠ごとに違っても1回にまとめる', () => {
+    const t = createTtComboTracker({ waitMs: 8000 });
+    const p = (/** @type {number} */ n, /** @type {string} */ id) => /** @type {any} */ (parseTtGift(gift({ giftId: 5655, count: n, end: n === 3, group: 0 }), { gifts, msgId: id }));
+    t.push(p(1, '11'), 0);
+    t.push(p(2, '12'), 100);
+    expect(t.push(p(3, '13'), 200).map((g) => g.count)).toEqual([3]);
   });
   it('連打できないギフトは終わりの印を待たずに数える', () => {
     const t = createTtComboTracker();
@@ -286,6 +304,19 @@ describe('WebcastSocialMessage のフォロー', () => {
   it('チャット本文の同じ言葉はフォローにしない', () => {
     const chat = new Uint8Array([...common(now), ...fb(2, user(6900000000000000001n, 'ふぉろわ', 'fan.1')), ...fb(3, 'フォローしました')]);
     expect(parseTtChat(chat, { msgId: '7571000000000000005', nowMs: now })?.kind).toBe('text');
+  });
+  it('実際の形(2026-12-05 PC 実測): action=1 と表示文のキーで見分ける。受信に日本語の文は無い', () => {
+    const real = (/** @type {number} */ action, /** @type {string} */ key, /** @type {string} */ pattern) => new Uint8Array([
+      ...fb(1, [...fb(1, 'WebcastSocialMessage'), ...fv(4, now), ...fb(8, [...fb(1, key), ...fb(2, pattern)])]),
+      ...fb(2, user(7048648055964419073n, 'あきら', 'akira.i8600')),
+      ...fv(4, action),
+    ]);
+    const follow = parseTtSocialFollow(real(1, 'pm_main_follow_message_viewer_2', '{0:user} followed the LIVE creator'), { msgId: '7571000000000000007', nowMs: now });
+    expect(follow).toMatchObject({ kind: 'follow', channelId: 'tt:7048648055964419073', text: 'フォローしました' });
+    // キーが無くても action=1 ならフォロー
+    expect(parseTtSocialFollow(real(1, '', ''), { msgId: '7571000000000000008', nowMs: now })?.kind).toBe('follow');
+    // シェア(action=3・pm_mt_guidance_share)はフォローにしない
+    expect(parseTtSocialFollow(real(3, 'pm_mt_guidance_share', '{0:user} shared the LIVE'), { msgId: '7571000000000000009', nowMs: now })).toBe(null);
   });
   it('共通フィールドだけの文言ではフォローにしない', () => {
     const onlyCommon = new Uint8Array([

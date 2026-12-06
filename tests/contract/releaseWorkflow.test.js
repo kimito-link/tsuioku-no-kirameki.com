@@ -42,6 +42,23 @@ describe('release-on-master.yml', () => {
   it('書き込み権限は contents・pull-requests・actions（必須の検査を起こすため）だけ', () => {
     expect(y).toMatch(/permissions:\s*\n\s+contents:\s*write\s*\n\s+pull-requests:\s*write\s*\n\s+actions:\s*write\s*\n\s*\n/);
   });
+
+  it('メモ無しのマージでも dist が古ければ release bot が再 build して取り込む', () => {
+    expect(y).toContain('id: dist_stale');
+    expect(y).toContain('RELEASE_BOT: "1"');
+    expect(y).toContain('chore(dist): rebuild dist after merge');
+  });
+});
+
+describe('ci.yml (dist-after-merge 契約)', () => {
+  const y = wf('ci.yml');
+
+  it('PR では dist 生成物の持ち込みを赤にし、release/* や release-bot コミットでは tree 鮮度を検査する', () => {
+    expect(y).toContain('fetch-depth: 2');
+    expect(y).toContain('node scripts/check-dist-not-in-pr.mjs --base HEAD^1');
+    expect(y).toContain('node scripts/check-dist-fresh.mjs --ref HEAD');
+    expect(y).toContain('npm run build && node scripts/check-dist-fresh.mjs');
+  });
 });
 
 describe('pr-version-policy.yml', () => {

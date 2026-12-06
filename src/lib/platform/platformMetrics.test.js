@@ -228,6 +228,14 @@ describe('venueItemsForPlatform', () => {
     expect(items.map((i) => i.label).at(-1)).toBe('数え始め');
   });
 
+  it('TikTok も数え始めた時刻を出す(ソケットをつないだ後の分しか来ない)', () => {
+    const t0 = new Date(2026, 11, 5, 21, 7).getTime();
+    const support = tallySupportItems([{ kind: 'text', recordedAt: t0 }]);
+    const since = panelExtraChips('tiktok', { support }).find((c) => c.key === 'countSince');
+    expect(since.text).toBe('21:07〜');
+    expect(since.title).toContain('TikTok が過去の分を出していない');
+  });
+
   it('記録の時刻が無ければ数え始めは出さない', () => {
     const support = tallySupportItems([{ kind: 'membership' }]);
     expect(support.firstRecordedAt).toBe(0);

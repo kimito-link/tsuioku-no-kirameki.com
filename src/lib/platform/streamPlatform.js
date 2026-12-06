@@ -197,6 +197,8 @@ export const STREAM_PLATFORMS = Object.freeze({
     officialBoard: '「配信中の視聴者ランキング」',
     // 視聴者ランキングの score(この配信で贈ったコインとみている・未確認)
     boardUnit: 'コイン',
+    // ギフト履歴の欄の単位。TikTok のギフトはコイン(2026-12-05 PC 実測で「送り主別累計pt順」「6 pt」と出ていた)
+    giftUnit: 'コイン',
     noSubs: true,
     isStreamKey: isTtStreamKey,
     loginOfStreamKey: ttUniqueIdOfStreamKey,

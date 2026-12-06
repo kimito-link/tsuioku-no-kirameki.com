@@ -265,11 +265,13 @@ export function followerSampleFromKickEvent(eventName, data) {
  * @param {unknown} json
  */
 export function followerSampleFromTikTokRoom(json) {
-  const user = asObj(asObj(asObj(json)?.data)?.user);
+  const data = asObj(asObj(json)?.data);
+  const user = asObj(data?.user);
   if (!user) return null;
   const info = asObj(user.followInfo);
   const stats = asObj(user.stats);
-  const n = exactInt(info?.followerCount) ?? exactInt(stats?.followerCount) ?? exactInt(user.followerCount);
+  // 2026-12-05 PC 実測: /api-live/user/room/ のフォロワー数は data.stats.followerCount(user と同じ段)にある
+  const n = exactInt(info?.followerCount) ?? exactInt(stats?.followerCount) ?? exactInt(user.followerCount) ?? exactInt(asObj(data?.stats)?.followerCount);
   if (n == null) return null;
   return sampleOf({ count: n, rounded: false }, FOLLOWER_NOUN.tiktok, 'page-count');
 }

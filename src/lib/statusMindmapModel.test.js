@@ -107,3 +107,17 @@ describe('buildStatusMindmapModel', () => {
     expect(find(pop, 'アバター読み込み').value).toContain('failed');
   });
 });
+
+describe('ほかのサービスの配信(2026-12-05)', () => {
+  it('ニコ生の配信が無くても TikTok を開いていれば警告にしない', () => {
+    const m = buildStatusMindmapModel({ otherServiceTabs: [{ service: 'tiktok', target: '@a' }] });
+    const lives = m.children.find((c) => c.label === '視聴中の配信');
+    expect(lives.badge).toBe('info');
+    expect(lives.children[0].label).toBe('TikTokの配信');
+  });
+  it('何も開いていなければ配信のページを開く案内(ニコ生だけの言葉にしない)', () => {
+    const m = buildStatusMindmapModel({});
+    const lives = m.children.find((c) => c.label === '視聴中の配信');
+    expect(lives.children[0].value).toBe('配信のページを開くと出ます');
+  });
+});

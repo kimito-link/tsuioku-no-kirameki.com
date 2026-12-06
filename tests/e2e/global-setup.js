@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { ensureDistFresh } from '../../scripts/ensure-dist-fresh.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '../..');
@@ -46,6 +47,8 @@ function clearStalePidFile() {
 }
 
 export default async function globalSetup() {
+  ensureDistFresh({ root: repoRoot });
+
   if (process.env.E2E_NO_WEBSERVER === '1') return;
   if (process.env.CI === 'true' || process.env.GITHUB_ACTIONS === 'true') return;
 
