@@ -5,6 +5,8 @@ import { createShortLivedMemo } from '../lib/shortLivedMemo.js';
 import { replayClassAnimation } from '../lib/replayClassAnimation.js';
 import { createElementValuesMemo } from '../lib/elementValuesMemo.js';
 import '../lib/extDocBusyCensusBoot.js';
+// 匿名の「匿名N」番号の台帳(放送ごと・登場順)を読む。import するだけで起動。
+import './anonNumberClientBoot.js';
 // v0.1.1686: ちらつき計(サイドパネルの popup だけ・画面の書き換えを数えて状態速報に出す)。import するだけで起動。
 import '../lib/flickerMeterBoot.js';
 // v0.1.1687: 黒い幕の年表(サイドパネルの popup だけ・子の節目/長い処理/段階を親の起点に直して並べるための控え)。
@@ -18530,6 +18532,8 @@ function checkVersionMismatchBanner() {
   if (result.mismatch) {
     el.textContent = result.message;
     el.removeAttribute('hidden');
+    // 配布先だけ新しくなった直後(Chrome を開いたまま入れ替えた時)は、本体の見回りをすぐ頼む(background.js)。
+    try { void chrome.runtime.sendMessage({ type: 'NL_SELF_UPDATE_CHECK_NOW' })?.catch?.(() => {}); } catch { /* 本体が落ちていれば何もしない */ }
   } else {
     el.setAttribute('hidden', '');
   }

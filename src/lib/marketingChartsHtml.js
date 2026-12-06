@@ -1532,13 +1532,21 @@ function giftMomentClock(ms) {
  * @param {string[]} nextLines
  * @param {boolean} maskShare
  * @param {any} [identiconResolver]
+ * @param {{ concurrentLabel?: string, pointColumn?: string }|null} [view] ニコ生以外は言葉と単位をサービスに合わせる(2026-12-05 TikTok で「同接」「pt」が残っていた)
  */
-function sectionGiftMoments(analysis, nextLines, maskShare, identiconResolver = undefined) {
+function sectionGiftMoments(analysis, nextLines, maskShare, identiconResolver = undefined, view = null) {
   if (!analysis || analysis.hasHistory !== true) return '';
+  const viewerWord = view && view.concurrentLabel ? view.concurrentLabel : '同接';
+  const unit = view && view.pointColumn && !/円/.test(view.pointColumn) ? view.pointColumn : 'pt';
+  // 視聴者の数が1つも取れていない配信では、全部「—」を並べず欄ごと出さない
+  const showViewers = !view || Number(analysis.summary?.viewersN) > 0;
   const head = `<h2>ギフトの瞬間</h2>
-<p class="mkt-note">ギフトが飛んだ時刻の前5分と後5分で、コメントと同時接続がどう動いたかを並べます。</p>`;
+<p class="mkt-note">ギフトが飛んだ時刻の前5分と後5分で、コメント${showViewers ? `と${escapeHtml(view ? viewerWord : '同時接続')}` : ''}がどう動いたかを並べます。</p>`;
+  // 注記はニコ生の言葉(公式(koken)・同接)で書かれているので、他サービスではそのサービスの言葉に置き換える
+  const noteWord = (/** @type {string} */ n) =>
+    view ? n.replace('公式(koken)の公開時刻', 'サービスが公開した時刻').replace(/同接/g, viewerWord) : n;
   const notesHtml = analysis.notes.length
-    ? `<ul class="mkt-gm-notes">${analysis.notes.map((n) => `<li>${escapeHtml(n)}</li>`).join('')}</ul>`
+    ? `<ul class="mkt-gm-notes">${analysis.notes.map((n) => `<li>${escapeHtml(noteWord(n))}</li>`).join('')}</ul>`
     : '';
   if (!analysis.axisOk || analysis.moments.length === 0) {
     return `<section class="mkt-section mkt-gift-moments">${head}${notesHtml}</section>`;
@@ -1571,7 +1579,7 @@ function sectionGiftMoments(analysis, nextLines, maskShare, identiconResolver = 
             ? `<img class="mkt-gift-thumb" src="${escapeHtml(thumbSrc)}" alt="" width="28" height="28" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${marketingUserFaceOnerrorAttr(g.userId)}>`
             : '<span class="mkt-gift-thumb mkt-gift-thumb--empty"></span>';
           const thumbCell = wrapThumbWithProfileLink(g.userId, thumbImg, maskShare);
-          return `<li class="mkt-gm-gift">${thumbCell}<span class="mkt-gm-sender">${nameHtml}</span><span class="mkt-gm-item">${escapeHtml(g.itemName || '(名称未取得)')}</span><span class="mkt-gm-pt">${escapeHtml(formatEventRankingNumber(g.points))}pt</span></li>`;
+          return `<li class="mkt-gm-gift">${thumbCell}<span class="mkt-gm-sender">${nameHtml}</span><span class="mkt-gm-item">${escapeHtml(g.itemName || '(名称未取得)')}</span><span class="mkt-gm-pt">${escapeHtml(formatEventRankingNumber(g.points))}${unit === 'pt' ? 'pt' : ` ${escapeHtml(unit)}`}</span></li>`;
         })
         .join('') +
         (restGifts > 0
@@ -1581,9 +1589,11 @@ function sectionGiftMoments(analysis, nextLines, maskShare, identiconResolver = 
       const aC = m.after.comments;
       const diff = aC - bC;
       const diffTxt = `${diff >= 0 ? '+' : ''}${diff}`;
-      const viewers = m.viewers
-        ? `<span class="mkt-gm-viewers">同接 ${escapeHtml(formatEventRankingNumber(m.viewers.before))}→${escapeHtml(formatEventRankingNumber(m.viewers.after))}(${m.viewers.diff >= 0 ? '+' : ''}${escapeHtml(formatEventRankingNumber(m.viewers.diff))}・${m.viewers.kind === 'official' ? '公式' : m.viewers.kind === 'estimated' ? '推定' : '公式/推定'})</span>`
-        : '<span class="mkt-gm-viewers mkt-gm-viewers--none">同接 —</span>';
+      const viewers = !showViewers
+        ? ''
+        : m.viewers
+        ? `<span class="mkt-gm-viewers">${escapeHtml(viewerWord)} ${escapeHtml(formatEventRankingNumber(m.viewers.before))}→${escapeHtml(formatEventRankingNumber(m.viewers.after))}(${m.viewers.diff >= 0 ? '+' : ''}${escapeHtml(formatEventRankingNumber(m.viewers.diff))}・${m.viewers.kind === 'official' ? '公式' : m.viewers.kind === 'estimated' ? '推定' : '公式/推定'})</span>`
+        : `<span class="mkt-gm-viewers mkt-gm-viewers--none">${escapeHtml(viewerWord)} —</span>`;
       const topics = !maskShare && m.topics.length
         ? `<div class="mkt-gm-topics">この10分に多かった話題: ${m.topics.map((t) => escapeHtml(t)).join('・')}</div>`
         : '';
@@ -1655,8 +1665,13 @@ function sectionGiftMomentum(analysis, maskShare, identiconResolver = undefined)
     )
     .join('');
 
-  const insightHtml = analysis.insightLines.length
-    ? `<ul class="mkt-insight-list">${analysis.insightLines.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>`
+  // 共有用に伏せるとき、「〇〇 さんに寄った」の名前も伏せる(表の名前と同じ伏せ字)
+  const topSenderLabel = maskShare ? String(analysis.senderRows?.[0]?.label || '').trim() : '';
+  const insightLines = topSenderLabel
+    ? analysis.insightLines.map((line) => line.split(`${topSenderLabel} さん`).join(`${maskLabelForShare(topSenderLabel)} さん`))
+    : analysis.insightLines;
+  const insightHtml = insightLines.length
+    ? `<ul class="mkt-insight-list">${insightLines.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>`
     : '<p class="mkt-note">ギフトの傾向はまだ薄めです。コメントの山や同接推移とあわせて見てください。</p>';
 
   const senderRows = analysis.senderRows
@@ -1722,7 +1737,7 @@ function sectionGiftMomentum(analysis, maskShare, identiconResolver = undefined)
 <div><dt>送り主</dt><dd>${w.senderCount}名</dd></div>
 <div><dt>前後コメント</dt><dd>前 ${w.beforeCommentCount} / 後 ${w.afterCommentCount}</dd></div>
 </dl>
-<p class="mkt-gift-window__sample">代表: ${escapeHtml(w.sampleGiftLabel)}</p>
+<p class="mkt-gift-window__sample">代表: ${escapeHtml(maskShare ? ([maskLabelForShare(w.sampleGiftSender || ''), w.sampleGiftItem || ''].filter(Boolean).join(' / ') || 'ギフト') : w.sampleGiftLabel)}</p>
 <div class="mkt-gift-words">${words}</div>
 <p class="mkt-gift-window__source">${escapeHtml(source)}</p>
 </article>`;
@@ -1762,7 +1777,8 @@ function giftLedgerSenderBarChartHtml(aggregates, maskShare, identiconResolver =
       const idCells = giftLedgerUserIdentityCells(s, maskShare, identiconResolver);
       const uid = String(s.userId || '').trim();
       const subParts = [
-        uid && /^\d{1,18}$/.test(uid) ? `ID ${uid}` : '',
+        // 共有用に伏せるときは ID も出さない(アカウントの列と同じ)
+        !maskShare && uid && /^\d{1,18}$/.test(uid) ? `ID ${uid}` : '',
         `${s.throwCount}投`
       ].filter(Boolean);
       const sub = subParts.length
@@ -3217,7 +3233,8 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   const exportedAtIso = new Date().toISOString();
   /** @type {Array<{ userId: string, serviceId: string }> | undefined} */
   let idAliases;
-  if (view) {
+  // 共有用に伏せるときは、人のチャンネル ID の対応表を JSON に入れない(名前を伏せても ID で人が分かる)
+  if (view && !maskShare) {
     const raw = Array.isArray(opts.commentsForAnalytics) ? opts.commentsForAnalytics : [];
     /** @type {Array<{ userId: string, serviceId: string }>} */
     const aliases = [];
@@ -3755,7 +3772,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   });
   yield;
   let bodyHtml = `${atmosphereHtml}\n${supportArrivalHtml ? `${supportArrivalHtml}\n` : ''}__NL_TOC_PLACEHOLDER__
-${sectionHeroCard(r, broadcastNarrative?.summaryLine || '', maskShare, view ? null : audienceGap) + (view ? sectionPlatformDedicatedHtml(commentsRaw, view, pageCount, pageFacts, { estimatedSpends: estimatedViewerSpendDisps, supportCompare, ...(videoChapterWord ? { programWord: videoChapterWord } : {}) }) + sectionSupportFlowHtml(commentsRaw, view) + sectionStreamerMomentsHtml(commentsRaw, view, sessionSummaryRows, pageCount) : '')}
+${sectionHeroCard(r, broadcastNarrative?.summaryLine || '', maskShare, view ? null : audienceGap) + (view ? sectionPlatformDedicatedHtml(commentsRaw, view, pageCount, pageFacts, { estimatedSpends: estimatedViewerSpendDisps, supportCompare, ...(videoChapterWord ? { programWord: videoChapterWord } : {}) }) + sectionSupportFlowHtml(commentsRaw, view, { maskShare }) + sectionStreamerMomentsHtml(commentsRaw, view, sessionSummaryRows, pageCount) : '')}
 ${idWrap('mkt-kpi', sectionKpi(r, view ? null : audienceGap, followerSeries, view ? [] : estimatedViewerSpendDisps))}
 ${view ? sectionPlatformSummaryHtml(r, view, concurrentSeries, concurrentPeak, pageCount) : sectionMarketingDataSummary(marketingDataSummary)}
 ${view ? sectionParticipationForPlatform(r, view, pageCount) : sectionAudienceParticipationLead(audienceGap, r, supportParticipation)}
@@ -3803,7 +3820,7 @@ ${view && view.hide.has('mkt-supporter-power') ? '' : sectionSupporterPowerDiagn
 ${idWrap('mkt-thumb-grid', sectionUsersWithThumbnails(r, maskShare, identiconResolver, broadcasterUserId, view))}`;
   yield;
   bodyHtml += `
-${view && view.hide.has('mkt-gift-moments') ? '' : idWrap('mkt-gift-moments', sectionGiftMoments(giftMomentsAnalysis, giftMomentNextLines, maskShare, identiconResolver))}
+${view && view.hide.has('mkt-gift-moments') ? '' : idWrap('mkt-gift-moments', sectionGiftMoments(giftMomentsAnalysis, giftMomentNextLines, maskShare, identiconResolver, view))}
 ${view && view.hide.has('mkt-gift-deep') ? '' : sectionGiftMomentum(giftMomentum, maskShare, identiconResolver)}
 ${view && view.hide.has('mkt-gift-ledger') ? '' : sectionGiftThrowLedger(giftThrowLedger, maskShare, identiconResolver, view)}`;
   yield;

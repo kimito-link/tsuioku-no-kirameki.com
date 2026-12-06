@@ -172,6 +172,26 @@ describe('ギフトの瞬間の章(v0.1.1672)', () => {
     expect((sec.match(/class="mkt-gm-gift"/g) || []).length).toBe(8);
     expect(sec).toContain('ほか 4件(全部は「ギフト投げ履歴」の表にあります)');
   });
+  it('2026-12-05: ニコ生以外はサービスの言葉と単位(TikTok=コイン)。視聴者の数が1つも無ければ「—」を並べない', () => {
+    const report = aggregateMarketingReport(comments, 'lv9');
+    const html = buildMarketingDashboardHtml(report, { platform: 'tiktok', giftSubAppHistory: hist(), commentsForAnalytics: comments });
+    const i = html.indexOf('id="mkt-gift-moments"');
+    expect(i).toBeGreaterThan(0);
+    const sec = html.slice(i, html.indexOf('</section>', i));
+    expect(sec).toContain('900 コイン');
+    expect(sec).not.toMatch(/\d+pt</);
+    expect(sec).not.toContain('同接');
+    expect(sec).not.toContain('同時接続');
+    expect(sec).not.toContain('mkt-gm-viewers');
+  });
+  it('ニコ生は今まで通り「同接」と pt', () => {
+    const report = aggregateMarketingReport(comments, 'lv9');
+    const html = buildMarketingDashboardHtml(report, { giftSubAppHistory: hist(), commentsForAnalytics: comments });
+    const i = html.indexOf('id="mkt-gift-moments"');
+    const sec = html.slice(i, html.indexOf('</section>', i));
+    expect(sec).toContain('900pt');
+    expect(sec).toContain('同時接続');
+  });
   it('★履歴が無いと章も目次も出ない', () => {
     const report = aggregateMarketingReport(comments, 'lv9');
     const html = buildMarketingDashboardHtml(report, { commentsForAnalytics: comments });

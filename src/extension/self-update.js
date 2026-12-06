@@ -54,6 +54,46 @@ export async function extensionPageInFront() {
   }
 }
 
+/** 横の欄(サイドパネル)を「使っている」とみなして待つ見回りの回数の上限(2分おき×3=約6分)。 */
+export const SIDE_PANEL_WAIT_MAX = 3;
+const SIDE_PANEL_WAITS_KEY = 'selfUpdateSidePanelWaits';
+
+/**
+ * 追憶の差分(キットへ戻す予定): 前面の窓で横の欄(SIDE_PANEL)を開いているか。
+ *   横の欄は開きっぱなしで使う人が多いので、ずっと待つと入れ替わらない。そのため checkForNewVersion は
+ *   最大 SIDE_PANEL_WAIT_MAX 回だけ待つ(打ちかけのコメントを消しにくくしつつ、更新は必ず届く)。
+ */
+export async function sidePanelInFront() {
+  try {
+    if (!chrome.runtime.getContexts) return false;
+    const ctx = await chrome.runtime.getContexts({ contextTypes: ['SIDE_PANEL'] });
+    if (!ctx.length) return false;
+    const active = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    const wins = new Set(active.map((t) => t.windowId));
+    return ctx.some((c) => c.contextType === 'SIDE_PANEL' && c.windowId != null && wins.has(c.windowId));
+  } catch (_) {
+    return false;
+  }
+}
+
+async function readSidePanelWaits() {
+  try {
+    const area = chrome.storage.session || chrome.storage.local;
+    const got = await area.get(SIDE_PANEL_WAITS_KEY);
+    return Number(got?.[SIDE_PANEL_WAITS_KEY]) || 0;
+  } catch (_) {
+    return 0;
+  }
+}
+async function writeSidePanelWaits(n) {
+  try {
+    const area = chrome.storage.session || chrome.storage.local;
+    await area.set({ [SIDE_PANEL_WAITS_KEY]: n });
+  } catch (_) {
+    /* 数えられなくても入れ替わりは止めない */
+  }
+}
+
 /**
  * 見回り1回。戻り値: { action: 'store'|'same'|'busy'|'reload'|'error', running, onDisk }。
  * deps は試験用（fetchManifest / inFront / reload）。
@@ -73,6 +113,14 @@ export async function checkForNewVersion(deps = {}) {
   }
   if (!onDisk || compareVersions(onDisk, running.version) <= 0) return { action: 'same', running: running.version, onDisk };
   if (await (deps.inFront || extensionPageInFront)()) return { action: 'busy', running: running.version, onDisk };
+  if (await (deps.sidePanelInFront || sidePanelInFront)()) {
+    const waits = await readSidePanelWaits();
+    if (waits < SIDE_PANEL_WAIT_MAX) {
+      await writeSidePanelWaits(waits + 1);
+      return { action: 'busy', running: running.version, onDisk, sidePanelWaits: waits + 1 };
+    }
+  }
+  await writeSidePanelWaits(0);
   await chrome.storage.local.set({ selfUpdateLast: { at: Date.now(), from: running.version, to: onDisk } });
   (deps.reload || (() => chrome.runtime.reload()))();
   return { action: 'reload', running: running.version, onDisk };

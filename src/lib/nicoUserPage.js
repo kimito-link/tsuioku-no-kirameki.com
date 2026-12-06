@@ -5,6 +5,8 @@
 // 元は comeviewActions.js の comeviewUserPageUrl にあった実装を、画面非依存の汎用 lib へ
 // 切り出したもの。匿名(a:…)・数値でない ID には公開ページが無いので '' を返す。
 
+import { lookupAnonNumber } from './anonNumberRegistry.js';
+
 /**
  * 数値 userId のみ公開ユーザーページ URL を作る。匿名(a:…)や ID なしは ''。
  * @param {string|number|null|undefined} userId
@@ -42,6 +44,10 @@ export function isLinkableNicoUserId(userId) {
  */
 export function anonymousDisplayLabel(anonKey) {
   const key = String(anonKey == null ? '' : anonKey).trim();
+  // 2026-12-05 りんく選択「登場順に番号を振る」: 放送ごとの台帳(anonNumberLedger.js)に載っている人は
+  //   登場順の番号(同じ放送の中で重ならない)。台帳に無い人(古い記録・台帳がまだ届く前)だけ下のハッシュ番号。
+  const ledgerNo = lookupAnonNumber(key);
+  if (ledgerNo > 0) return `匿名${ledgerNo}`;
   let h = 0x811c9dc5;
   for (let i = 0; i < key.length; i += 1) {
     h ^= key.charCodeAt(i);
