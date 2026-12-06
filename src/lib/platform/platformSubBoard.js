@@ -101,7 +101,8 @@ export function subBoardWords(p, board) {
   const unit = String(board.unit || 'pt');
   return {
     label: `${board.title}`,
-    sublabel: `${p.name} 公式の${board.title}です（${inSentence ? `${inSentence}・` : ''}${p.name} のページと同じ値）。`,
+    // ページの表示は期間を切り替えられることがあるので「ページと同じ」とは書かない(期間を明記・2026-12-05 実ページ照合)
+    sublabel: `${p.name} 公式の${board.title}です（${inSentence ? `${inSentence}・` : ''}数は ${p.name} 公式の値そのまま）。`,
     // 欄の部品が後ろに「。」を付ける
     note: `${p.name} 公式の${board.title}${inHeading ? `（${inHeading}）` : ''}。数は ${p.name} が出している値そのままです`,
     unit,

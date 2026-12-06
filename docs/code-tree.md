@@ -61,7 +61,7 @@
   - `test-write.txt`
 - 📁 **.pending-changelog/** (2)
   - `README.md`
-  - `comeview-all-platforms-check.md`
+  - `official-board-words-1205.md`
 - 📁 **_docs/** (5)
   - `CONCEPT-aibou-3nin-2026-09-04.md`
   - `FROM-web-ios-android-ledger-shipped-2026-08-22.md`
