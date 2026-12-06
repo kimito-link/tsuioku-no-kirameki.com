@@ -308,6 +308,16 @@ test('Twitch のチャットを記録し、送信も届く', async ({ context, i
     .poll(() => ext.evaluate(() => document.querySelector('[data-nl-metric="estimatedViewerSpend"]')?.textContent || ''), { timeout: 15_000 })
     .toContain('推定（視聴者の購入額）約¥');
   await ext.locator('.nl-official-nico-stats__row').screenshot({ path: 'test-results/twitch-official-chips.png' });
+  // 2026-12-06: 記録の内訳は「ギフト等」にまとめず Twitch の言葉で分ける・ポイント交換は通常(コメント)に入れない
+  const breakdown = () => ext.evaluate(() => String(document.getElementById('liveStatCommentsBreakdown')?.textContent || ''));
+  await expect.poll(breakdown, { timeout: 15_000 }).toContain('Bits 1');
+  const bLine = await breakdown();
+  expect(bLine).toContain('サブスク 1');
+  expect(bLine).toContain('ポイント交換 1');
+  expect(bLine).not.toContain('ギフト等');
+  await ext.locator('#liveStatCards').scrollIntoViewIfNeeded();
+  await ext.waitForTimeout(1500);
+  await ext.locator('#liveStatCards').screenshot({ path: 'test-results/twitch-record-breakdown.png', animations: 'disabled' });
   // Twitch 公式の Bits ランキング(今月)が「ギフト貢献度」の欄に出る・記録から数えた言葉は出さない
   const all = await ext.evaluate(() => document.body.textContent || '');
   expect(all).toContain('Twitch 公式の Bits ランキング（今月）');

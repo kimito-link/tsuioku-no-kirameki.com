@@ -115,7 +115,8 @@ describe('演出と数字が同じ応援を数える(全サービス)', () => {
   it('YouTube: 振り返りのスパチャ件数・ギフト件数が横の欄と同じ', () => {
     const rows = STREAMS.youtube.map((r, i) => ({ text: '', name: `n${i}`, ...r, id: `y-${i}`, recordedAt: 1000 + i }));
     const chips = panelExtraChips('youtube', { support: tallySupportItems(rows) });
-    const scCount = String(chips.find((c) => c.key === 'superchat')?.text).split(' · ')[1];
+    // 2026-12-06: 横の欄はステッカーがあるとき同じ枠に「（うちステッカー N）」を添える。件数そのものを比べる
+    const scCount = String(chips.find((c) => c.key === 'superchat')?.text).split(' · ')[1].replace(/（.*）$/, '');
     const giftCount = chips.find((c) => c.key === 'ytGifts')?.text;
     const comments = rows.map((r, i) => ({ ...toEntry(r), liveId: 'lv900000000001', commentNo: String(i + 1), avatarUrl: '', ytChannelId: r.channelId, ytPlatform: 'youtube' }));
     const html = buildMarketingDashboardHtml(aggregateMarketingReport(comments, 'lv900000000001'), { platform: 'youtube', commentsForAnalytics: comments });
