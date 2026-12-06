@@ -9,6 +9,7 @@ import { hydrateVideoWatchCardBehavior } from '../lib/videoWatch/videoWatchCardS
 import { videoWatchCardArchiveKey } from '../lib/videoWatch/videoCommentArchive.js';
 import { createVideoRosterKeeper, videoRosterArchiveReply } from '../lib/videoWatch/videoBoardArchiveHydrate.js';
 import { hydrateNicoVideoVenueMore } from './hydrateNicoVideoVenueMore.js';
+import { withVideoBoardScrollAnchor } from './popup/videoBoardScrollAnchor.js';
 import { VIEWER_BEHAVIOR_PENDING_WORD } from '../lib/viewerBehavior.js';
 import { wireVideoLanePersonDetail } from './wireVideoLanePersonDetail.js';
 import { videoIdentityFromUrl, videoCardWrapMatchesIdentity, videoPageUrlOfTab } from '../lib/videoWatch/videoIdentity.js';
@@ -288,8 +289,10 @@ export function paintViewerBehaviorBoardEl(opts = {}) {
     }
   };
   if (existing) {
-    if (existing.innerHTML !== html) existing.innerHTML = html;
-    afterPaint(existing);
+    withVideoBoardScrollAnchor(existing, () => {
+      if (existing.innerHTML !== html) existing.innerHTML = html;
+      afterPaint(existing);
+    });
     return;
   }
   const box = doc.createElement('div');

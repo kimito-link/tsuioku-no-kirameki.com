@@ -2,6 +2,7 @@
 // 最初の 24 人はカードの HTML。続きは「続きを見る」で 24 人ずつ。全員を一度に DOM へ入れない。
 // 新しい Observer・タイマー・通信は使わない。覚えておく人数は、消えない枠(ホスト)に置く。
 import { buildNicoVideoVenue, nicoVideoVenueInnerHtml, nicoVideoVenueMoreLabel, NICO_VIDEO_VENUE_SEATS_SHOWN } from '../lib/niconico/nicoVideoVenueHtml.js';
+import { withVideoBoardScrollAnchor } from './popup/videoBoardScrollAnchor.js';
 
 /** @type {WeakMap<Element, number>} */
 const shownByHost = new WeakMap();
@@ -107,7 +108,7 @@ export function hydrateNicoVideoVenueMore(host, opts = {}) {
   const board = host.__nlsbBoard;
   const shown = shownByHost.get(host) || NICO_VIDEO_VENUE_SEATS_SHOWN;
   shownByHost.set(host, shown);
-  if (board) paintShown(host, board, shown);
+  if (board) withVideoBoardScrollAnchor(host, () => paintShown(host, board, shown));
   /** @type {any} */ (host).__nlsbNvvReachEnd = typeof opts.onReachEnd === 'function' ? opts.onReachEnd : null;
   /** @type {any} */ (host).__nlsbNvvHasMoreFeed = typeof opts.hasMoreFeed === 'function' ? opts.hasMoreFeed : null;
   paintDoneLine(host);
@@ -159,8 +160,10 @@ function showMore(host) {
   if (!b) return false;
   const nextShown = (shownByHost.get(host) || NICO_VIDEO_VENUE_SEATS_SHOWN) + NICO_VIDEO_VENUE_SEATS_SHOWN;
   shownByHost.set(host, nextShown);
-  paintShown(host, b, nextShown);
-  paintDoneLine(host);
+  withVideoBoardScrollAnchor(host, () => {
+    paintShown(host, b, nextShown);
+    paintDoneLine(host);
+  });
   return true;
 }
 

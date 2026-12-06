@@ -168,7 +168,11 @@ export function ytWatchHeadFromDom(doc) {
   const out = {};
   const title = t('ytd-watch-metadata h1', 200);
   if (title) out.pageTitle = title;
-  const ch = t('ytd-watch-metadata ytd-channel-name #text', 100) || t('#owner ytd-channel-name #text', 100);
+  const ch =
+    t('ytd-watch-metadata #owner #attributed-channel-name', 100)
+    || t('#owner #attributed-channel-name', 100)
+    || t('ytd-watch-metadata ytd-channel-name #text', 100)
+    || t('#owner ytd-channel-name #text', 100);
   if (ch) out.channelName = ch;
   const iconEl = /** @type {HTMLImageElement | null} */ (
     doc.querySelector('#owner #avatar img[src], ytd-watch-metadata #avatar img[src], ytd-video-owner-renderer #avatar img[src]')

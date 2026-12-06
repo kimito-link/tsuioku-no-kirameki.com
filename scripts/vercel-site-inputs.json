@@ -57,6 +57,7 @@
     "src/extension/popup/nlMainScrollGuard.js",
     "src/extension/popup/renderAcquisitionDashboard.js",
     "src/extension/popup/report/htmlReportDocument.js",
+    "src/extension/popup/videoBoardScrollAnchor.js",
     "src/extension/popup/wireLaneUserDetailOpen.js",
     "src/extension/popup/wirePanelVoiceReadingButton.js",
     "src/extension/popup/wireVoiceChorusToggle.js",
