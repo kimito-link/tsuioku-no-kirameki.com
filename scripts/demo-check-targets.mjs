@@ -11,6 +11,7 @@
  *   listUrl + linkPattern(+ linkExclude) … 一覧ページの a[href] から正規表現で最初に当たったもの
  *   pick()            … 独自の選び方(ニコ生は公式ランキングから・scripts/pick-live-for-check.mjs と同じ)
  *   quietOk           … コメント0件を × にしない(動画など、待つ間に増えないもの)
+ *   fromLive + listFromLive … 先に選んだライブ(id)のチャンネルから一覧 URL を作り、linkPattern で録画を1本拾う
  *   venue / marketing … false なら「このページには無い」として — にする
  */
 import {
@@ -33,6 +34,37 @@ async function pickNicolive() {
   }
 }
 
+/** Kick: ページが使う配信一覧の口。形は決め打ちしない(slug らしい値を深く探す・AGENTS.md §3.6) */
+async function pickKick() {
+  const api = 'https://web.kick.com/api/v1/livestreams?limit=24&sort=viewer_count_desc&language=ja';
+  try {
+    const res = await fetch(api, { headers: { accept: 'application/json', 'user-agent': 'Mozilla/5.0 (compatible; tsuioku-check/1.0)' } });
+    if (!res.ok) return { url: null, how: `Kick の配信一覧が開けない(${res.status})` };
+    const slug = firstSlug(await res.json());
+    return slug ? { url: `https://kick.com/${slug}`, how: 'Kick の配信一覧から自動' } : { url: null, how: 'Kick の配信一覧に slug が無い(形が変わった?)' };
+  } catch (e) {
+    return { url: null, how: `Kick の配信一覧: ${String(e.message || e).slice(0, 60)}` };
+  }
+}
+
+/** JSON の中で最初に見つかったチャンネルの slug(キー名 slug・Kick のチャンネル名の形のものだけ) @param {unknown} v */
+export function firstSlug(v, depth = 0) {
+  if (!v || typeof v !== 'object' || depth > 6) return '';
+  if (Array.isArray(v)) {
+    for (const x of v) { const s = firstSlug(x, depth + 1); if (s) return s; }
+    return '';
+  }
+  // 配信の入れ物(channel)の slug を先に見る(カテゴリの slug を拾わない)
+  const ch = /** @type {any} */ (v).channel;
+  if (ch && typeof ch === 'object' && typeof ch.slug === 'string' && /^[a-z0-9_-]{3,30}$/.test(ch.slug)) return ch.slug;
+  for (const [k, x] of Object.entries(v)) {
+    if (k === 'category' || k === 'categories' || k === 'tags') continue;
+    const s = firstSlug(x, depth + 1);
+    if (s) return s;
+  }
+  return '';
+}
+
 export const TARGETS = [
   { id: 'niconico-live', label: 'ニコ生(ライブ)', pick: pickNicolive },
   { id: 'niconico-video', label: 'ニコニコ動画', url: 'https://www.nicovideo.jp/watch/sm9', quietOk: true },
@@ -45,16 +77,14 @@ export const TARGETS = [
   { id: 'youtube-video', label: 'YouTube(動画)', url: 'https://www.youtube.com/watch?v=jNQXAC9IVRw', quietOk: true },
   {
     id: 'twitch-live', label: 'Twitch',
-    listUrl: 'https://www.twitch.tv/directory/all?sort=VIEWER_COUNT',
+    // 2026-12-05 PC: 日本語タグの一覧から拾えた(directory/all だと海外の配信になりやすい)
+    listUrl: 'https://www.twitch.tv/directory/all/tags/%E6%97%A5%E6%9C%AC%E8%AA%9E?sort=VIEWER_COUNT',
     linkPattern: '^https://www\\.twitch\\.tv/[a-z0-9_]{3,25}$',
     linkExclude: '/(directory|downloads|jobs|p|search|settings|turbo|videos|subscriptions|inventory|drops|wallet)$',
   },
-  {
-    id: 'kick-live', label: 'Kick',
-    listUrl: 'https://kick.com/browse',
-    linkPattern: '^https://kick\\.com/[a-z0-9_-]{3,30}$',
-    linkExclude: '/(browse|categories|following|search|dashboard|terms-of-service|privacy-policy|community-guidelines)$',
-  },
+  // 2026-12-05 PC: kick.com/browse は中身が出ず、リンクの形だけで拾うと kick.com/cookie-policy を選んでいた。
+  //   ページが使っている配信一覧の口(ログイン不要)から、視聴者の多い日本語の配信を選ぶ。
+  { id: 'kick-live', label: 'Kick', pick: pickKick },
   {
     id: 'twitcasting-live', label: 'ツイキャス',
     // 2026-12-05 PC: indexrecommend.php は 404 になった。トップのおすすめから拾う
@@ -62,6 +92,23 @@ export const TARGETS = [
     // トップのリンクは /<ユーザー>/movie/<番号>(配信中の枠)の形
     linkPattern: '^https://twitcasting\\.tv/[A-Za-z0-9_:.-]+(/movie/\\d+)?/?$',
     linkExclude: '/(index\\w*\\.php|help|privacy|terms|[a-z]+\\.php)',
+    listWaitMs: 4000,
+  },
+  // 録画(AGENTS.md「ライブと動画すべて」): 上で選んだライブのチャンネルの録画一覧から1本(2026-12-05 PC で拾えた一覧)。
+  {
+    id: 'twitch-video', label: 'Twitch(録画)', quietOk: true, fromLive: 'twitch-live',
+    listFromLive: (u) => `${u.replace(/\/$/, '')}/videos?filter=archives&sort=time`,
+    linkPattern: '^https://www\\.twitch\\.tv/videos/\\d+',
+  },
+  {
+    id: 'kick-video', label: 'Kick(録画)', quietOk: true, fromLive: 'kick-live',
+    listFromLive: (u) => `${u.replace(/\/$/, '')}/videos`,
+    linkPattern: '^https://kick\\.com/[a-z0-9_-]+/videos/[a-z0-9-]{5,80}$',
+  },
+  {
+    id: 'twitcasting-video', label: 'ツイキャス(録画)', quietOk: true, fromLive: 'twitcasting-live',
+    listFromLive: (u) => `${u.replace(/\/$/, '')}/show/`,
+    linkPattern: '^https://twitcasting\\.tv/[A-Za-z0-9_:.-]+/movie/\\d+',
     listWaitMs: 4000,
   },
   {

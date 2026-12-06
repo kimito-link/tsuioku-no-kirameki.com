@@ -2773,7 +2773,7 @@ export function mountVenueBarButton(options = {}) {
     venueWindowBtn.style.marginLeft = '8px';
     venueWindowBtn.addEventListener('click', () => {
       try {
-        chrome.runtime.sendMessage({ type: 'NLS_OPEN_VENUE', liveId: liveIdFromPathname() });
+        chrome.runtime.sendMessage({ type: 'NLS_OPEN_VENUE', liveId: liveIdFromPathname(), ...(options.statPlatform ? { platform: String(options.statPlatform) } : {}) }); // 2026-12-05: 別窓にもサービスを渡す(最初からそのサービスの数字の帯)
         // 別窓化したらインライン版は一旦閉じる
         userChangedOpen = true;
         setOpen(false, true);
