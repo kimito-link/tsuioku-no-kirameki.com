@@ -381,7 +381,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 365</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 367</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -441,6 +441,7 @@
 - `src/extension/venueBubbleSeatWait.js` — 会場で「まだ席の無い人」が話したとき、席の作り直しをその場でせず、
 - `src/extension/venueClientWidthCache.js` — 要素の clientWidth を「大きさが変わったときだけ」測り直す(2026-12-06 遅い PC)。
 - `src/extension/venueFirstHint.js` — 初めて配信ページを開いた人に、一度だけ「記録しています・ここが会場モード」と知らせる吹き出し。
+- `src/extension/venueOfficialBoard.js` — 会場の「応援者トップ」の右に、そのサービス公式の応援ランキング(上位3人)を出す(DOM の配線)。
 - `src/extension/venuePickupDrag.js` — v0.1.1899 PICK UP の吹き出しをドラッグで動かし、位置を覚える(りんく「ドラッグでうごかせるようにしておきたい」)。
 - `src/extension/venueSeatFaceBox.js` — 会場の席の顔(<img>)を小さな箱で包み、顔画像が届くたび・顔の見た目が切り替わるたびに会場全体が組み直されるのを止める
 - `src/extension/venueVideoGrid.js` — 会場モードの「動画のページ」だけに出す、席+吹き出し(DOM の配線)。
@@ -690,6 +691,7 @@
 - `src/lib/venueMirrorAvatarEnrich.js` — 会場行の avatar を「①の実描画鏡(laneMirror)が解決済みの顔URL」で
 - `src/lib/venueMirrorIntakeDiag.js` — venueMirrorIntakeDiag — 会場が鏡を「受け取れているか」を経路ごとに数える純関数(v0.1.1317)。
 - `src/lib/venueModeCensus.js` — 会場モード専用の計器(純関数)。
+- `src/lib/venueOfficialBoardView.js` — 会場の「応援者トップ」の横に出す、そのサービス公式の応援ランキング(上位)の見た目の材料。
 - `src/lib/venueOpenCache.js` — 「会場モードが開いているか」を安く保持する。
 - `src/lib/venueOpenLatency.js` — 会場モードの「開いてから見えるまで」を分解して観測する純関数(v0.1.1207)。
 - `src/lib/venueOverlayHost.js` — 会場の根(#nlsb-venue-root)を、ページ全体を覆える位置に保つ。
@@ -1359,7 +1361,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 445</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 448</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1428,6 +1430,7 @@
 - `scripts/capture-store-screenshots.mjs` — Chrome ウェブストア用スクショ自動撮影
 - `scripts/census-watch.mjs` — 配置後の「更新→F5→溜まるまで待つ→速報を読む→基準線と比べる」を機械にする(2026-10-20)。
 - `scripts/check-agent-bootstrap.mjs` — CLAUDE.md の1行目が `@AGENTS.md` の import であることを機械で守る。
+- `scripts/check-ai-slop.mjs` — AI っぽいコード(docs/policies/NO-AI-SLOP.md の「機械で見る項目」)が増えていないか。
 - `scripts/check-chrome-load-path.mjs` — Chrome が拡張を「同期フォルダ配下から」読み込んでいないか検査する(リロード固着の再発防止・v0.1.1529)。
 - `scripts/check-dist-not-in-pr.mjs` — PR が dist の再生成差分を持ち込んでいないかを検査する。
 - `scripts/check-improvement.mjs` — ★版ごとの実測値が【退化】していないか見張る。
@@ -1449,6 +1452,7 @@
 - `scripts/fix-src-images-mojibake.mjs` — Normalizes known mojibake paths under src/images (mirrored from kimito-link).
 - `scripts/install-local-sounds.mjs` — マイ効果音「手動取込」を不要にするローカル自動同梱スクリプト。
 - `scripts/layer-config.mjs` — ★どのリポでも使えるように「設定」を読む部分だけを切り出す。
+- `scripts/lib/ai-slop-rules.mjs` — AI っぽいコードの機械で見つけられる部分。正本は docs/policies/NO-AI-SLOP.md。
 - `scripts/lib/bot-generated-files.mjs` — 版上げ bot が master に入った【あと】で作り直す生成物の正本(2026-12-05)。
 - `scripts/lib/council-scout-dir.mjs` — council-scout/ の置き場所を返す唯一の正本。
 - `scripts/lib/dist-generated-files.mjs` — master へマージしたあと release-on-master.yml が作り直すビルド生成物の正本。
@@ -1798,6 +1802,7 @@
 - `tests/e2e/fixtures.js` — e2e テスト共通の土台(拡張をロードした Chromium 起動・test/expect の再エクスポート)。
 - `tests/e2e/global-setup.js` — ローカル（CI 以外）でモック watch 用の静的サーバが未起動のとき、
 - `tests/e2e/global-teardown.js` — global-setup が起動した serve の PID を片付ける（ローカル専用）。
+- `tests/e2e/helpers/phoneDemoPage.js` — 合成デモだけをローカル応答で返す。実サーバー・外部HTTP・WebSocketにはつながない。
 - `tests/e2e/readStreamSummary.js` — 配信のまとめは配信ごとの小さい鍵(ytm:sum:v1:)に書く。
 - `tests/e2e/supportEvidence.js` — SPC_EVIDENCE_DIR があるときだけ、横の欄の応援のチップ・ギフト欄の「投げN件」・画面を残す(v0.1.2227)。
 - `tools/audit-lp-overflow.mjs` — One-off LP overflow audit (run: node tools/audit-lp-overflow.mjs)
@@ -1813,7 +1818,8 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (7版)
+### 💾 記録件数 (8版)
+- `v0.1.2390` 2026-12-06 — スマホのホーム画面アイコンの指定を整えました
 - `v0.1.2389` 2026-12-06 — 横の欄のスクロール保護と数値・動画コメント表示を改善しました
 - `v0.1.2385` 2026-12-06 — ライブ中の記録件数が上下しなくなりました
 - `v0.1.2383` 2026-12-06 — にぎやかな配信でもコメビュの件数がずれません
@@ -1831,6 +1837,7 @@
 - `v0.1.2375` 2026-12-05 — 動画のコメントを下まで送ると続きも読みます
 
 ### 🏟 会場・席 (17版)
+- `v0.1.2390` 2026-12-06 — スマホのホーム画面アイコンの指定を整えました
 - `v0.1.2389` 2026-12-06 — 横の欄のスクロール保護と数値・動画コメント表示を改善しました
 - `v0.1.2388` 2026-12-06 — 会場の観客の絵を別の処理で描くようにしました
 - `v0.1.2387` 2026-12-06 — 別窓の会場で最初からそのサービスの数字を出します
@@ -1847,9 +1854,9 @@
 - `v0.1.2373` 2026-12-04 — 公式の数字を横の欄・会場・レポートの既存チップにそろえました
 - `v0.1.2372` 2026-12-04 — YouTube など大人数の会場が固まりにくくなりました
 - `v0.1.2369` 2026-12-04 — Twitch録画の続き読み込みと、コメントごとの話題の印
-- `v0.1.2366` 2026-12-04 — ふわっちの配信履歴でも、会場にコメントした人が並ぶように
 
-### 🎈 吹き出し (6版)
+### 🎈 吹き出し (7版)
+- `v0.1.2390` 2026-12-06 — スマホのホーム画面アイコンの指定を整えました
 - `v0.1.2389` 2026-12-06 — 横の欄のスクロール保護と数値・動画コメント表示を改善しました
 - `v0.1.2388` 2026-12-06 — 会場の観客の絵を別の処理で描くようにしました
 - `v0.1.2383` 2026-12-06 — にぎやかな配信でもコメビュの件数がずれません
@@ -1857,7 +1864,8 @@
 - `v0.1.2375` 2026-12-05 — 動画のコメントを下まで送ると続きも読みます
 - `v0.1.2372` 2026-12-04 — YouTube など大人数の会場が固まりにくくなりました
 
-### 🎁 ギフト (7版)
+### 🎁 ギフト (8版)
+- `v0.1.2390` 2026-12-06 — スマホのホーム画面アイコンの指定を整えました
 - `v0.1.2386` 2026-12-06 — マーケ分析レポートがサービスに合った言葉で出ます
 - `v0.1.2384` 2026-12-06 — 更新の反映手順を整え、最新版を安定して届けられるようにしました
 - `v0.1.2382` 2026-12-06 — 公式ランキングを実際のページの表示に合わせました
@@ -1866,7 +1874,8 @@
 - `v0.1.2378` 2026-12-05 — ミクチャ・SHOWROOM等の表示を実際の配信に合わせました
 - `v0.1.2375` 2026-12-05 — 動画のコメントを下まで送ると続きも読みます
 
-### 🔊 読み上げ (9版)
+### 🔊 読み上げ (10版)
+- `v0.1.2390` 2026-12-06 — スマホのホーム画面アイコンの指定を整えました
 - `v0.1.2388` 2026-12-06 — 会場の観客の絵を別の処理で描くようにしました
 - `v0.1.2384` 2026-12-06 — 更新の反映手順を整え、最新版を安定して届けられるようにしました
 - `v0.1.2383` 2026-12-06 — にぎやかな配信でもコメビュの件数がずれません
@@ -1877,12 +1886,14 @@
 - `v0.1.2375` 2026-12-05 — 動画のコメントを下まで送ると続きも読みます
 - `v0.1.2372` 2026-12-04 — YouTube など大人数の会場が固まりにくくなりました
 
-### 🪟 応援レーン・タイル (3版)
+### 🪟 応援レーン・タイル (4版)
+- `v0.1.2390` 2026-12-06 — スマホのホーム画面アイコンの指定を整えました
 - `v0.1.2389` 2026-12-06 — 横の欄のスクロール保護と数値・動画コメント表示を改善しました
 - `v0.1.2385` 2026-12-06 — ライブ中の記録件数が上下しなくなりました
 - `v0.1.2375` 2026-12-05 — 動画のコメントを下まで送ると続きも読みます
 
-### ⚡ 描画・性能 (3版)
+### ⚡ 描画・性能 (4版)
+- `v0.1.2390` 2026-12-06 — スマホのホーム画面アイコンの指定を整えました
 - `v0.1.2389` 2026-12-06 — 横の欄のスクロール保護と数値・動画コメント表示を改善しました
 - `v0.1.2388` 2026-12-06 — 会場の観客の絵を別の処理で描くようにしました
 - `v0.1.2375` 2026-12-05 — 動画のコメントを下まで送ると続きも読みます
