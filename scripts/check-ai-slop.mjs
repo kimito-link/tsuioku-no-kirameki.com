@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * AI っぽいコード(docs/policies/NO-AI-SLOP.md の「機械で見る項目」)が増えていないか。
  * 既存の数は scripts/ai-slop-baseline.json。ファイル×項目の数が増えたら赤、減ったら baseline を下げるよう促す。
