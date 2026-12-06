@@ -109,4 +109,44 @@ describe('動画コメントと返信の視覚化 (上部統計・顔タイル�
     const buckets = viewerBehaviorRowsToLaneBuckets(card.behavior);
     expect(buckets.link.map((x) => x.title)).toEqual(['最新の人(5か月前)', '中くらい(1年前)', '古い人(6年前)']);
   });
+
+  it('全VODプラットフォーム・ニコニコ動画でも上部ヘッダー（タイトル・アイコン・概要）と TikTok のいいね・返信数を反映する', async () => {
+    const { buildVodVideoWatchCardModel, vodVideoWatchCardInnerHtml } = await import('./videoWatchCard.js');
+    const { buildNicoVideoWatchCardModel, nicoVideoWatchCardInnerHtml } = await import('../niconico/nicoVideoWatchCard.js');
+    const { ttVodRowsFromCommentList } = await import('../tiktok/ttVodCommentFeed.js');
+
+    for (const platform of ['twitch', 'kick', 'twitcasting', 'tiktok', 'whowatch', 'abema', 'showroom', 'mixch']) {
+      const m = buildVodVideoWatchCardModel({
+        platform,
+        videoId: 'v1',
+        title: `${platform} 動画タイトル`,
+        ownerName: `${platform} 投稿者`,
+        ownerIconUrl: `https://example.test/${platform}.png`,
+        description: `${platform} の概要テキスト`,
+        videoAuthors: [{ id: `${platform}:u1`, name: 'A', comments: [{ id: 'c1', text: '1' }, { id: 'c2', text: '2' }] }],
+      });
+      const html = vodVideoWatchCardInnerHtml(m);
+      expect(html.indexOf('nlsb-video-watch-card__video-title')).toBeLessThan(html.indexOf('nlsb-viewer-behavior'));
+      expect(html.indexOf('nlsb-video-watch-card__channel-icon')).toBeLessThan(html.indexOf('nlsb-viewer-behavior'));
+      expect(html.indexOf('nlsb-video-watch-card__desc')).toBeLessThan(html.indexOf('nlsb-viewer-behavior'));
+      expect(m?.readComments).toBe(2);
+    }
+
+    const nico = buildNicoVideoWatchCardModel({
+      videoId: 'sm9',
+      title: 'ニコ動タイトル',
+      ownerId: '12345',
+      ownerName: 'ニコ動投稿者',
+      description: 'ニコ動の概要',
+    });
+    const nicoHtml = nicoVideoWatchCardInnerHtml(nico);
+    expect(nicoHtml.indexOf('nlsb-video-watch-card__video-title')).toBeLessThan(nicoHtml.indexOf('nlsb-viewer-behavior'));
+    expect(nicoHtml.indexOf('nlsb-video-watch-card__desc')).toBeLessThan(nicoHtml.indexOf('nlsb-viewer-behavior'));
+
+    const tt = ttVodRowsFromCommentList({
+      comments: [{ cid: '1', text: 'hi', digg_count: 42, reply_comment_total: 3, user: { uid: '9', unique_id: 'u9', nickname: 'N' } }],
+    });
+    expect(tt.rows[0]?.likeCount).toBe(42);
+    expect(tt.rows[0]?.replyCount).toBe(3);
+  });
 });

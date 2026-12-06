@@ -24,6 +24,7 @@ export const NICO_VIDEO_WATCH_CARD_TITLE = 'この動画のデータ';
  *   ownerId?: string,
  *   ownerName?: string,
  *   ownerIconUrl?: string,
+ *   description?: string,
  *   recorded?: { streamCount?: number, itemCount?: number },
  *   videoAuthors?: readonly { userId?: string, name?: string, commentCount?: number, postedAtMs?: number }[],
  *   livePeople?: Record<string, any> | Map<string, any> | null,
@@ -98,6 +99,7 @@ export function buildNicoVideoWatchCardModel(input) {
     kind: 'video',
     platform: 'niconico',
     title: String(src.title || '').replace(/\s+/g, ' ').trim(),
+    description: String(src.description || '').trim().slice(0, 1500),
     viewCount,
     viewCountText: viewCount == null ? '—' : `${viewCount.toLocaleString('ja-JP')} 回`,
     ownerId: String(src.ownerId || '').trim(),
@@ -167,10 +169,14 @@ export function nicoVideoWatchCardInnerHtml(model) {
     ? `<p class="nlsb-video-watch-card__channel" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">${ownerIcon}${ownerNameHtml}</p>`
     : '';
   const videoTitleHtml = model.title ? `<p class="nlsb-video-watch-card__video-title">${esc(model.title)}</p>` : '';
+  const descHtml = model.description
+    ? `<details class="nlsb-video-watch-card__desc"><summary>概要</summary><p style="white-space:pre-wrap">${esc(model.description)}</p></details>`
+    : '';
   return (
     `<section class="nlsb-video-watch-card" data-video-id="${esc(model.videoId)}" data-platform="niconico" aria-label="${esc(NICO_VIDEO_WATCH_CARD_TITLE)}">` +
     videoTitleHtml +
     ownerLine +
+    descHtml +
     // v0.1.2301: 開いた瞬間に来てくれた人の顔が見えるよう、顔一覧をコメント本文（動画の会場）より先に置く。
     viewerBehaviorBoardInnerHtml(model.behavior) +
     nicoVideoVenueInnerHtml(/** @type {any} */ (model).venue || null) +

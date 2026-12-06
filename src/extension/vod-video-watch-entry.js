@@ -220,6 +220,7 @@ function refresh() {
     ownerId: page.ownerId,
     ownerName: read.ownerName,
     ownerIconUrl: /** @type {any} */ (read).ownerIconUrl || ownerIconFromLive,
+    description: /** @type {any} */ (read).description || '',
     videoAuthors: read.authors,
     facts: read.facts,
     pageSignals: read.pageSignals,

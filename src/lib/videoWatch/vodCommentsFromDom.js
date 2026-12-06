@@ -900,6 +900,9 @@ export function readVodWatchDom(doc, page, extra) {
   );
   const rawOwnerIcon = String(ldImg || domIconEl?.getAttribute?.('src') || '').trim();
   const ownerIconUrl = /^https:\/\//.test(rawOwnerIcon) ? rawOwnerIcon.slice(0, 500) : '';
+  const metaDesc = String(doc?.querySelector?.('meta[name="description"]')?.getAttribute?.('content') || '').trim();
+  const rawDesc = String(ld?.description || metaDesc || '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+  const description = rawDesc ? rawDesc.slice(0, 1500) : '';
   let viewCount = ld ? viewCountFromLd(ld) : null;
   /** @type {VodDomRead['authors']} */
   let authors = [];
@@ -939,6 +942,7 @@ export function readVodWatchDom(doc, page, extra) {
     title,
     ownerName,
     ...(ownerIconUrl ? { ownerIconUrl } : {}),
+    ...(description ? { description } : {}),
     viewCount,
     authors,
     commentsFound: authors.length > 0,

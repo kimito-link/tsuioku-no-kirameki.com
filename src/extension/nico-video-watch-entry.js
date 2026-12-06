@@ -224,6 +224,7 @@ function refresh() {
         viewCount: meta.viewCount,
         ownerId: meta.ownerId,
         ownerName: meta.ownerName,
+        description: String(document.querySelector('meta[name="description"]')?.getAttribute('content') || '').trim(),
         recorded: { streamCount, itemCount },
         videoAuthors: authors,
         videoComments: read.comments,

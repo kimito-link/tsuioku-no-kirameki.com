@@ -48,6 +48,7 @@ function vodHandleOf(id) {
  *   ownerId?: string,
  *   ownerName?: string,
  *   ownerIconUrl?: string,
+ *   description?: string,
  *   videoAuthors?: readonly any[],
  *   videoComments?: readonly any[],
  *   facts?: { commentTotal?: unknown, publishDate?: unknown, length?: unknown },
@@ -93,8 +94,13 @@ export function buildVodVideoWatchCardModel(input) {
     platform,
     contentKind: 'video',
   });
+  const videoRows = videoCommentRowsForStore(vodCommentsInPageOrder(authors), {
+    videoId: String(src.pageKey || src.videoId || '').trim(),
+    platform,
+    nowMs: src.nowMs,
+  });
   // v0.1.2263(りんく 11-27「…まだ記録していません。…」は動画ページで否定から入って読める): 否定の言い方をやめる
-  const loadedCommentCount = Array.isArray(src.videoComments) ? src.videoComments.length : 0;
+  const loadedCommentCount = Math.max(Array.isArray(src.videoComments) ? src.videoComments.length : 0, videoRows.length);
   let recordedSummary = `いま見えているコメントの投稿者は ${authors.length.toLocaleString('ja-JP')} 人です。`;
   if (authors.length > 0 && loadedCommentCount > authors.length) {
     recordedSummary += `読み込み済み ${loadedCommentCount.toLocaleString('ja-JP')} 件（同じ人の複数投稿は1人として集計）。`;
@@ -110,6 +116,7 @@ export function buildVodVideoWatchCardModel(input) {
     kind: 'video',
     platform,
     title: String(src.title || '').replace(/\s+/g, ' ').trim(),
+    description: String(src.description || '').trim().slice(0, 1500),
     viewCount,
     viewCountText: viewCount == null ? '' : `${viewCount.toLocaleString('ja-JP')} 回`,
     ownerId: String(src.ownerId || '').trim(),
@@ -118,6 +125,7 @@ export function buildVodVideoWatchCardModel(input) {
       ? String(src.ownerIconUrl).trim().slice(0, 500)
       : '',
     videoAuthorCount: authors.length,
+    readComments: loadedCommentCount,
     recordedSummary,
     ...(emptyHint ? { emptyHint } : {}),
     facts: normalizeVideoFacts(src.facts),
@@ -126,11 +134,7 @@ export function buildVodVideoWatchCardModel(input) {
     ...(src.pageSignals && typeof src.pageSignals === 'object' && (platform === 'twitcasting' || platform === 'kick') ? { pageSignals: src.pageSignals } : {}),
     ...(CAPTURE_CONCEPTS[platform] ? { captureConcepts: CAPTURE_CONCEPTS[platform] } : {}),
     // v0.1.2263: 会場が読む行(YouTube の動画のカードと同じ形・videoCommentRows.js)。読めた本文だけ
-    videoRows: videoCommentRowsForStore(vodCommentsInPageOrder(authors), {
-      videoId: String(src.pageKey || src.videoId || '').trim(),
-      platform,
-      nowMs: src.nowMs,
-    }),
+    videoRows,
   };
 }
 
@@ -192,10 +196,14 @@ export function vodVideoWatchCardInnerHtml(model) {
   // そのサービスの呼び方(ツイキャスは「この録画のデータ」・ABEMA は「この見逃し視聴のデータ」)
   const title = vodVideoWatchCardTitle(model.platform);
   const videoTitleHtml = model.title ? `<p class="nlsb-video-watch-card__video-title">${esc(model.title)}</p>` : '';
+  const descHtml = model.description
+    ? `<details class="nlsb-video-watch-card__desc"><summary>概要</summary><p style="white-space:pre-wrap">${esc(model.description)}</p></details>`
+    : '';
   return (
     `<section class="nlsb-video-watch-card" data-video-id="${esc(model.videoId)}" data-platform="${esc(model.platform)}" aria-label="${esc(title)}">` +
     videoTitleHtml +
     ownerLine +
+    descHtml +
     viewerBehaviorBoardInnerHtml(model.behavior) +
     `<h2 class="nlsb-video-watch-card__title">${esc(title)}</h2>` +
     views +
