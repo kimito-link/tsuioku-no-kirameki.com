@@ -17,7 +17,10 @@ export const VIDEO_GRID_MAX_SEATS = 120;
 export const VIDEO_GRID_LEGEND = '枠の色は気持ちの温度です。赤が前向き、青がきつい（冷たい順に 青→水色→緑→黄→橙→赤）。印は色が近くても区別するためです';
 /** コメント欄がまだ読み込まれていないときの案内(横の欄のカードと同じ言葉)。ライブ空会場の文言は使わない */
 // v0.1.2329(りんく「何をすれば並ぶのか分からない」): 何をすれば並ぶかを先に言う
-export const VIDEO_GRID_EMPTY_HINT = '下へスクロールすると、コメントを書いた人がここに並びます。';
+// 2026-12-06(りんく「待っていれば自動で増えていく、に変えて」): 横の欄を開いているあいだ自動で続きを読むようになったので、スクロールを頼まない
+export const VIDEO_GRID_EMPTY_HINT = '待っていると、コメントを書いた人が自動でここに並びます。';
+/** 0.1.2388 までに保存したカードの案内(いまの言い方に直す) */
+export const VIDEO_GRID_EMPTY_HINT_LEGACY_SCROLL = '下へスクロールすると、コメントを書いた人がここに並びます。';
 /** v0.1.2329: 録画のチャットを読むサービス(Twitch・Kick) */
 export const VIDEO_GRID_EMPTY_HINT_REPLAY = '再生すると、チャットを書いた人がここに並びます。';
 /** v0.1.2329: まだコメントを読めない録画・動画 */
@@ -42,6 +45,7 @@ export const VIDEO_GRID_EMPTY_HINT_SHORTS = '右のコメントボタンを押�
 export function videoGridEmptyHint(input) {
   const src = input && typeof input === 'object' ? input : {};
   const preset = String(src.emptyHint || '').trim();
+  if (preset === VIDEO_GRID_EMPTY_HINT_LEGACY_SCROLL && src.isShorts !== true) return VIDEO_GRID_EMPTY_HINT;
   if (preset === VIDEO_GRID_EMPTY_HINT_SHORTS || preset === VIDEO_GRID_EMPTY_HINT || preset === VIDEO_GRID_EMPTY_HINT_MEMBERS) return preset;
   if (src.isShorts === true) return VIDEO_GRID_EMPTY_HINT_SHORTS;
   const platform = String(src.platform || '').trim().toLowerCase();

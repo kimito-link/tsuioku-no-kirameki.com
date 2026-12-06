@@ -332,6 +332,13 @@ export function hydrateViewerBehaviorLiveLayout(host, board, opts = {}) {
       seenRep.add(k);
       replies += 1;
     }
+    // 2026-12-06: 返信の行がまだ読めていないコメントは、ページが出した返信の数(replyCount)を使う。多い方を採る(足し合わせない)
+    const fromComments = (Array.isArray(r?.comments) ? r.comments : []).reduce((acc, /** @type {any} */ c) => {
+      const official = Number(c?.replyCount) > 0 ? Math.floor(Number(c.replyCount)) : 0;
+      const loaded = Array.isArray(c?.replies) ? c.replies.length : 0;
+      return acc + Math.max(official, loaded);
+    }, 0);
+    if (fromComments > replies) replies = fromComments;
     const likes = (Array.isArray(r?.comments) ? r.comments : []).reduce(
       (acc, /** @type {any} */ c) => acc + (Number(c?.likeCount) > 0 ? Math.floor(Number(c.likeCount)) : 0),
       0,
