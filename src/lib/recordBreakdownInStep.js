@@ -51,6 +51,7 @@ const OTHER_KINDS = /** @type {const} */ (['broadcaster', 'followNotice', 'other
  *   broadcasterUid: string,
  *   kindByKey: Map<string, keyof KindCounts>,
  *   lastRows: unknown,
+ *   lastRowsCopy?: unknown[] | null,
  *   known: KindCounts,
  *   locked: LockedBreakdown
  * }} RecordBreakdownInStepState
@@ -80,6 +81,7 @@ export function createRecordBreakdownInStepState() {
     broadcasterUid: '',
     kindByKey: new Map(),
     lastRows: null,
+    lastRowsCopy: null,
     known: zeroCounts(),
     locked: { ...zeroCounts(), record: 0 }
   };
@@ -114,11 +116,24 @@ function ingestRows(state, seen) {
     state.broadcasterUid = bc;
     state.kindByKey = new Map();
     state.lastRows = null;
+    state.lastRowsCopy = null;
     state.known = zeroCounts();
   }
   if (rows === state.lastRows) return; // 同じ配列(描き直しの使い回し)は数え直さない
+  // ★2026-12-05: 前に数えた行のうしろに足されただけなら、足された行だけ数える(同じ行は何度数えても結果が同じ)。
+  //   記録が増えるたびに4万行の重複キーを作り直していた(遅い PC 計測・scripts/measure-panel-load.mjs)。
+  const prev = Array.isArray(state.lastRowsCopy) ? state.lastRowsCopy : null;
+  let from = prev && rows.length >= prev.length ? prev.length : 0;
+  for (let i = 0; i < from; i++) {
+    if (rows[i] !== /** @type {unknown[]} */ (prev)[i]) {
+      from = 0;
+      break;
+    }
+  }
   state.lastRows = rows;
-  for (const row of rows) {
+  state.lastRowsCopy = rows.slice();
+  for (let i = from; i < rows.length; i++) {
+    const row = rows[i];
     if (!row || typeof row !== 'object') continue;
     const r = /** @type {any} */ (row);
     if (!String(r.text ?? '').trim()) continue;

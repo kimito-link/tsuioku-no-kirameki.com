@@ -34,7 +34,7 @@ describe('★メディアキット生成の共有化と統合', () => {
     expect(mkt).toContain("from '../lib/mediaKitExport.js'");
     expect(mkt).not.toContain('unifiedReportHtml');
     expect(mkt).toContain('maskSupporters: maskShareLabels');
-    const call = mkt.slice(mkt.indexOf('const html = buildMarketingDashboardHtml(report, {'));
+    const call = mkt.slice(mkt.indexOf('const html = await buildMarketingDashboardHtmlAsync(report, {'));
     expect(call.slice(0, 200)).toContain('mediaKitHtml,');
     expect(mkt).toContain('new Blob([html]');
   });
