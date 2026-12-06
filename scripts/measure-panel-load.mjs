@@ -120,6 +120,20 @@ function summarizeAlloc(head) {
   return [...self.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([k, v]) => [k, Math.round(v / 1048576 * 10) / 10]);
 }
 
+/** 割り当てを「呼んだ JS の関数」に寄せる(toLowerCase などの組み込みは、呼んだ側の名前で数える) */
+function summarizeAllocByCaller(head) {
+  const self = new Map();
+  const walk = (n, owner) => {
+    const cf = n.callFrame || {};
+    const isNative = !cf.url;
+    const k = isNative && owner ? owner : `${cf.functionName || '(anon)'} ${String(cf.url || '').split('/').pop() || '(native)'}:${(cf.lineNumber ?? -1) + 1}:${(cf.columnNumber ?? -1) + 1}`;
+    self.set(k, (self.get(k) || 0) + (n.selfSize || 0));
+    for (const c of n.children || []) walk(c, k);
+  };
+  walk(head, '');
+  return [...self.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([k, v]) => [k, Math.round(v / 1048576 * 10) / 10]);
+}
+
 /** 裏方(service worker)に生の CDP でつなぐ(Playwright は worker に CDP セッションを開けないため) */
 async function attachSw(extId) {
   const list = await (await fetch(`http://127.0.0.1:${swPort}/json/list`)).json();
@@ -285,6 +299,7 @@ try {
       // 流れ(ティッカー)に出ている一番新しい流し込みの番号(流した行の本文「ライブ N おめでとう」)。止まっていれば新着が画面に届いていない
       tickerMax: (() => { let m = -1; for (const x of String(document.getElementById('commentTickerSegA')?.textContent || '').matchAll(/ライブ (\d+)/g)) m = Math.max(m, Number(x[1])); return m; })(),
       roomsDiag: /** @type {any} */ (globalThis).__nlRoomsDiag ? { .../** @type {any} */ (globalThis).__nlRoomsDiag } : null,
+      appendFold: (() => { const d = /** @type {any} */ (globalThis).__appendFoldDiag; return d ? JSON.parse(JSON.stringify(d)) : null; })(),
       laneMemo: /** @type {any} */ (globalThis).__laneAggregatesMemoDiag ? { .../** @type {any} */ (globalThis).__laneAggregatesMemoDiag } : null,
       shim: (() => { const d = /** @type {any} */ (globalThis).__ytNicoShimDiag; return d ? { builds: d.builds, buildMsLast: d.buildMsLast, buildRowsLast: d.buildRowsLast, notified: d.notified, notifyCoalesced: d.notifyCoalesced, lastCount: d.lastCount, liveRows: d.liveRows } : null; })(),
       refresh: (() => { const d = /** @type {any} */ (globalThis).__refreshStageDiag; return d ? { runs: d.runs, stage: d.stage, lastTotalMs: d.lastTotalMs, lastTotals: d.lastTotals, maxStage: d.maxStage, maxStageMs: d.maxStageMs, reasons: d.reasons } : null; })(),
@@ -387,6 +402,7 @@ try {
   if (wantAlloc) {
     const { profile } = await cdp.send('HeapProfiler.stopSampling');
     report.allocTopMB = summarizeAlloc(profile.head);
+    report.allocByCallerMB = summarizeAllocByCaller(profile.head);
   }
 } finally {
   mkdirSync(dirname(outPath), { recursive: true });

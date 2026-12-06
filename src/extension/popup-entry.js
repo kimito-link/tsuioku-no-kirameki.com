@@ -812,7 +812,8 @@ import {
   normalizeLv,
   userLaneCandidatesFromStorage,
   createLiveLaneAggregatesMemo,
-  enrichUserLaneAggregatesWithProfileAndDisplay
+  enrichUserLaneAggregatesWithProfileAndDisplay,
+  hitsByUidFoldDiag
 } from '../lib/userLaneCandidatesFromStorage.js';
 import { buildGiftThrowerLaneEntries } from '../lib/userLaneMergeGiftThrowers.js';
 import {
@@ -853,7 +854,8 @@ import {
   applyStoryDiagMonotonic,
   forgetStoryDiagMonotonicForLive
 } from '../lib/storyDiagMonotonic.js';
-import { buildOwnPostedUserIdSet } from '../lib/ownPostedUserIdSet.js';
+import { buildOwnPostedUserIdSet, countSelfPostedRows, selfPostedFoldDiag } from '../lib/ownPostedUserIdSet.js';
+import { countRecentCommentsByUser, recentCommentsByUserFoldDiag } from '../lib/recentCommentsByUser.js';
 import { appendViewerSelfLaneAggregate } from '../lib/viewerSelfLaneAggregate.js';
 import {
   SESSION_COMMENT_CACHE_KEY,
@@ -5182,12 +5184,7 @@ function countOwnPostedEntries(entries, liveId) {
  * @returns {number}
  */
 function countSavedOwnPostedEntries(entries) {
-  const list = Array.isArray(entries) ? entries : [];
-  let n = 0;
-  for (const entry of list) {
-    if (entry?.selfPosted) n += 1;
-  }
-  return n;
+  return countSelfPostedRows(entries); // 2026-12-06: うしろに足された行だけ数える(ownPostedUserIdSet.js)
 }
 
 /**
@@ -13247,6 +13244,8 @@ async function refreshGiftRankStrip(liveId) {
 
 const aggregateRoomsForPaint = createLiveAggregateComments({ requireText: true });
 try { /** @type {any} */ (globalThis).__nlRoomsDiag = aggregateRoomsForPaint.diag; } catch { /* 計器 */ }
+// 2026-12-06: 「うしろに足された行だけ数える」控えの計器(appendOnlyRowsFold.js)。
+try { /** @type {any} */ (globalThis).__appendFoldDiag = { selfPosted: selfPostedFoldDiag, recent: recentCommentsByUserFoldDiag, hitsByUid: hitsByUidFoldDiag }; } catch { /* 計器 */ }
 
 /**
  * @param {PopupCommentEntry[]} entries
@@ -13390,21 +13389,8 @@ function renderUserRooms(entries, liveId = '', renderOpts = {}) {
 
   // v0.1.1702: 全件で数える(旧: 総数/2500 の均等サンプルで、コメントが1件増えるたびに僅差の順位が入れ替わり、件数も実数より小さかった)。
   const list = Array.isArray(entries) ? entries : [];
-  const latestAt = list.reduce((max, e) => {
-    const at = Number(e?.capturedAt || 0);
-    return at > max ? at : max;
-  }, 0);
-  const recentWindowMs = 5 * 60 * 1000;
-  const recentThreshold = latestAt > 0 ? latestAt - recentWindowMs : Infinity;
-  /** @type {Map<string, number>} */
-  const recentMap = new Map();
-  for (const e of list) {
-    const at = Number(e?.capturedAt || 0);
-    if (at <= 0 || at < recentThreshold) continue;
-    const uid = e?.userId ? String(e.userId).trim() : '';
-    const userKey = uid || UNKNOWN_USER_KEY;
-    recentMap.set(userKey, (recentMap.get(userKey) || 0) + 1);
-  }
+  // 2026-12-06: 直近5分の人ごとの件数は lib で(並んでいれば直近の行だけ数える・recentCommentsByUser.js)。
+  const { recentMap } = countRecentCommentsByUser(list, 5 * 60 * 1000, UNKNOWN_USER_KEY);
   const recentCounts = Array.from(recentMap.values());
   const totalRecent = recentCounts.reduce((sum, v) => sum + v, 0);
   const activeUsers = recentCounts.filter((v) => v > 0).length;

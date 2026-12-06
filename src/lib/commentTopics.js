@@ -380,14 +380,23 @@ function capTopicSource(source, maxTexts) {
 
 /** @type {Map<string, Set<string>>} */
 const _nameExcludesCache = new Map();
-const _NAME_EXCLUDES_CACHE_MAX = 2000;
+// ★2026-12-06: 2,000人で全部捨てていたので、3,000人以上が書く配信(Kick 実配信は6,500人)では読み直しのたびに
+//   ほぼ全員の名前を作り直していた(遅い PC の計測で割り当ての1位)。8,000人まで持ち、あふれたら古い4分の1だけ捨てる。
+export const NAME_EXCLUDES_CACHE_MAX = 8000;
 
 /** @param {string} raw @returns {Set<string>} */
 function cachedNameExcludes(raw) {
   const hit = _nameExcludesCache.get(raw);
   if (hit) return hit;
   const res = nameExcludes(raw);
-  if (_nameExcludesCache.size >= _NAME_EXCLUDES_CACHE_MAX) _nameExcludesCache.clear();
+  if (_nameExcludesCache.size >= NAME_EXCLUDES_CACHE_MAX) {
+    let drop = Math.ceil(NAME_EXCLUDES_CACHE_MAX / 4);
+    for (const k of _nameExcludesCache.keys()) {
+      _nameExcludesCache.delete(k);
+      drop -= 1;
+      if (drop <= 0) break;
+    }
+  }
   _nameExcludesCache.set(raw, res);
   return res;
 }
