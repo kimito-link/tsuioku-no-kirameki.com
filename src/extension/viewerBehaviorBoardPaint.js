@@ -22,6 +22,7 @@ import { VENUE_STAT_STRIP_CSS } from '../lib/venueStatStrip.js';
 import { NICO_VIDEO_VENUE_CSS } from '../lib/niconico/nicoVideoVenueHtml.js';
 import { summaryStorageKey } from '../lib/youtube/ytSplitPersist.js';
 import { sendYtCommentFeedSignal } from '../lib/youtube/ytCommentFeedTabSignal.js';
+import { createYtVideoAutoFeedController } from '../lib/youtube/ytVideoAutoFeed.js';
 import { syncVoiceButtonLabel } from '../lib/voiceButtonLabel.js';
 
 export const VIEWER_BEHAVIOR_BOARD_EL_ID = 'nlsb-viewer-behavior-board';
@@ -92,6 +93,31 @@ export function viewerBehaviorBoardStyleText(rootSel, _placement = 'overlay') {
  * }} opts
  */
 
+const ytVideoAutoFeed = createYtVideoAutoFeedController({
+  sendSignal: (vid, mode) => {
+    if (typeof chrome !== 'undefined' && chrome?.tabs?.query) {
+      void sendYtCommentFeedSignal(chrome, vid, mode);
+    }
+  },
+  isVisible: () => (typeof document === 'undefined' ? false : document.visibilityState === 'visible'),
+});
+
+/**
+ * DOM 上の動画カードから自動読み込み開始条件を判定する。
+ * @param {Element} el
+ */
+function maybeAutoStartYtVideoFeed(el) {
+  const allBtn = el.querySelector('[data-yt-feed="all"][data-video-id]');
+  const vid = String(allBtn?.getAttribute('data-video-id') || '');
+  if (!vid) return;
+  const status = String(el.querySelector('.nlsb-feed-progress__status')?.textContent || '');
+  const loading = Boolean(el.querySelector('.nlsb-feed-progress[aria-busy="true"]') || status.includes('読み込み中'));
+  const done = /もうありません|最後まで読み込み済み/.test(status);
+  const full = /ここまでです/.test(status);
+  const error = /読めません|混み合|失敗/.test(status);
+  ytVideoAutoFeed.maybeAutoStart({ videoId: vid, hasActionAll: Boolean(allBtn), loading, done, full, error });
+}
+
 /**
  * @param {HTMLElement & { __nlsbBoard?: any }} box
  */
@@ -133,7 +159,10 @@ export function bindViewerBehaviorBoardEvents(box) {
       ev.preventDefault();
       const mode = String(feedBtn.getAttribute('data-yt-feed') || '');
       const vid = String(feedBtn.getAttribute('data-video-id') || '');
-      if (mode === 'all' || mode === 'stop' || mode === 'more') void sendYtCommentFeedSignal(typeof chrome !== 'undefined' ? chrome : null, vid, mode);
+      if (mode === 'all' || mode === 'stop' || mode === 'more') {
+        ytVideoAutoFeed.onUserSignal(vid, mode);
+        void sendYtCommentFeedSignal(typeof chrome !== 'undefined' ? chrome : null, vid, mode);
+      }
       return;
     }
     const summary = t.closest('[data-summary-toggle]');
@@ -198,7 +227,7 @@ export function askVideoCommentsMore(el, opts = {}) {
     const failed = /読めません|混み合/.test(status);
     // 前の結果を見ているだけ(issue なし)は送らない。同じ失敗表示を読み直して回数だけ増やす、にはしない
     if (failed && !issue) return 'failed';
-    if (/もうありません|ここまでです/.test(status)) return 'done';
+    if (/もうありません|ここまでです|最後まで読み込み済み/.test(status)) return 'done';
     const btn = el.querySelector('[data-yt-feed="more"][data-video-id]');
     const vid = String(btn?.getAttribute('data-video-id') || el.querySelector('[data-video-id]')?.getAttribute('data-video-id') || '');
     const remain = videoFeedRemaining(el);
@@ -248,6 +277,7 @@ export function paintViewerBehaviorBoardEl(opts = {}) {
       } catch { /* 帯とレーンが出せなくても要約は残す */ }
     }
     try { wireVideoLanePersonDetail(el, { board: opts.board, document: doc }); } catch { /* 詳細が出なくてもカードは残す */ }
+    try { maybeAutoStartYtVideoFeed(el); } catch { /* 自動読み込みが始められなくてもカードは残す */ }
     if (opts.collapsed === true) {
       const section = el.querySelector('.nlsb-viewer-behavior');
       const body = el.querySelector('.nlsb-viewer-behavior__body');

@@ -719,6 +719,7 @@
     "src/lib/youtube/ytRelatedVideos.js",
     "src/lib/youtube/ytReplyCount.js",
     "src/lib/youtube/ytSplitPersist.js",
+    "src/lib/youtube/ytVideoAutoFeed.js",
     "src/lib/youtube/ytVideoWatchCard.js",
     "src/lib/youtube/ytVideoWatchMeta.js",
     "src/lib/yukkuriBroadcastSummary.js",
