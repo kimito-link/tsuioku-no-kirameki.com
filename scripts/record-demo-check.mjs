@@ -68,7 +68,7 @@ const W = 1440, H = 900;
 
 const targets = TARGETS.filter((t) => only.length === 0 || only.includes(t.id));
 if (argv.includes('--list')) {
-  for (const t of targets) console.log(`${t.id.padEnd(18)} ${t.label}  ${urlOverrides[t.id] || t.url || t.listUrl}`);
+  for (const t of targets) console.log(`${t.id.padEnd(18)} ${t.label}  ${urlOverrides[t.id] || t.url || t.listUrl || (t.fromLive ? `(${t.fromLive} のチャンネルの録画)` : "(自動で選ぶ)")}`);
   process.exit(0);
 }
 if (!existsSync(join(extDir, 'manifest.json'))) {
@@ -187,20 +187,30 @@ async function discoverUrl(ctx, t) {
   if (urlOverrides[t.id]) return { url: urlOverrides[t.id], how: '指定' };
   if (t.url) return { url: t.url, how: '固定' };
   if (t.pick) return t.pick();
+  let listUrl = t.listUrl;
+  if (t.fromLive) {
+    // 録画: 先に選んだライブのチャンネルの録画一覧から拾う(demo-check-targets.mjs の fromLive)
+    const live = foundUrls.get(t.fromLive);
+    if (!live) return { url: null, how: `先に ${t.fromLive} のライブが選べなかった` };
+    listUrl = t.listFromLive(live);
+  }
   const p = await ctx.newPage();
   try {
-    await p.goto(t.listUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await p.goto(listUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
     await p.waitForTimeout(t.listWaitMs ?? 5000);
     const re = new RegExp(t.linkPattern);
     const hrefs = await p.$$eval('a[href]', (as) => as.map((a) => a.href));
     const hit = hrefs.find((h) => re.test(h) && !(t.linkExclude && new RegExp(t.linkExclude).test(h)));
-    return hit ? { url: hit, how: '一覧から自動' } : { url: null, how: `一覧に配信が見つからない(${t.listUrl})` };
+    return hit ? { url: hit, how: '一覧から自動' } : { url: null, how: `一覧に配信が見つからない(${listUrl})` };
   } catch (e) {
     return { url: null, how: `一覧が開けない: ${String(e.message || e).slice(0, 80)}` };
   } finally {
     await p.close().catch(() => {});
   }
 }
+
+/** 選べたページ(録画の対象がライブのチャンネルを使う) @type {Map<string, string>} */
+const foundUrls = new Map();
 
 // ───────────────────────── 1サービス分 ─────────────────────────
 /** @typedef {{ name: string, mark: '○'|'×'|'—', detail: string }} Check */
@@ -216,6 +226,7 @@ async function runTarget(ctx, t, index, segments) {
   };
 
   const found = await discoverUrl(ctx, t);
+  if (found.url) foundUrls.set(t.id, found.url);
   if (!found.url) {
     for (const n of ['差し込み', '横の欄', '記録', '会場', 'マーケ分析']) checks.push({ name: n, mark: '—', detail: found.how });
     console.log(`  — ${found.how}`);

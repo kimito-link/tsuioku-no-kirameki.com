@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2360',
+    date: '2026-12-03',
+    summary: '内部の検査を強化しました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '日々の更新で不具合が入りにくいよう、自動チェックを追加しました。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2359',
     date: '2026-12-03',
     summary: '動画の会場が開いてすぐ並び、最後まで増えるように',
