@@ -886,7 +886,7 @@ import {
 import { buildDevMonitorDlChartsHtml } from '../lib/devMonitorViz.js'; import { renderPageCaptureGauge } from './pageCaptureGaugePaint.js'; import { renderNicoTimeshiftPanel, updateNicoTimeshiftPanelFromStorage } from './nico-timeshift-surface.js';
 import {
   buildStoryAvatarDiagHtml,
-  buildStoryAvatarDiagVerboseHtml
+  buildStoryAvatarDiagVerboseHtml, captureStoryDiagBreakdown
 } from '../lib/storyAvatarDiagLine.js';
 import {
   mergeCommentsWithInterceptCache,
@@ -6030,10 +6030,9 @@ let lastDevMonitorPanelParams = /** @type {null|object} */ (null);
 
 const STORY_AVATAR_DIAG_STATE = {
   total: 0,
-  // v0.1.117x(story-diag-realtime-sync設計 §E): totalの出所計器。'panel'=nls_panel_summary_<lv>
-  //   (content-entry.jsのpopup非依存正本)由来、'fallback'=手元配列長(arr.length)由来。
-  //   panelAgeSecはpanel由来のときだけ「その値が何秒前のものか」。鏡に載る→②/状態速報で読める。
+  // totalSource/panelAgeSecは件数の正本、breakdownは実際に数えた対象と集計時刻。
   totalSource: 'fallback',
+  breakdown: /** @type {ReturnType<typeof captureStoryDiagBreakdown>} */ (null),
   panelAgeSec: /** @type {number|null} */ (null),
   withUid: 0,
   withAvatar: 0,
@@ -6108,7 +6107,7 @@ const _laneCountOrderState = makeLaneCountOrderState();
 /** v0.1.1233 出口4: 縮小keepが続きすぎたら非常口を開くための時計(永久stale防止)。 */
 const _laneShrinkKeepClock = makeLaneShrinkKeepClock();
 /** renderStoryAvatarDiag の同内容再描画を抑止（診断パネルのチカつき抑制） */
-let storyAvatarDiagLastRenderSig = '';
+let storyAvatarDiagLastRenderSig = ''; let storyAvatarDiagLastPublishSig = '';
 
 /** @param {PopupCommentEntry|null|undefined} entry */
 function commentStableId(entry) {
@@ -7604,6 +7603,15 @@ function renderStoryAvatarDiag() {
     }
     return;
   }
+  const lid = String(STORY_SOURCE_STATE.liveId || '').trim().toLowerCase();
+  // 同じ内容の集計時刻は1分単位で届ける(小さな記録は描き直しのたびに数え直すので、毎回だと保存が増える)。
+  const sampledMin = Math.floor(Number(STORY_AVATAR_DIAG_STATE.breakdown?.sampledAt) / 60_000) || 0;
+  const publishSig = `${lid}|${sampledMin}|${combinedSig}`;
+  if (lid && publishSig !== storyAvatarDiagLastPublishSig) {
+    const now = Date.now();
+    mergeAndScheduleFlush('storyDiag', { ...STORY_AVATAR_DIAG_STATE, liveId: lid, capturedAt: now }, lid, now);
+    storyAvatarDiagLastPublishSig = publishSig;
+  }
   if (combinedSig === storyAvatarDiagLastRenderSig && !el.hidden) return;
   el.innerHTML = html;
   el.hidden = false;
@@ -7617,18 +7625,13 @@ function renderStoryAvatarDiag() {
     }
   }
   storyAvatarDiagLastRenderSig = combinedSig;
-  const lid = String(STORY_SOURCE_STATE.liveId || '').trim().toLowerCase();
-  if (lid) {
-    const now = Date.now();
-    mergeAndScheduleFlush('storyDiag', { ...STORY_AVATAR_DIAG_STATE, liveId: lid, capturedAt: now }, lid, now);
-  }
 }
 
 function resetStoryAvatarDiagState() {
   _storyDiagCountsPace.lv = ''; _storyDiagCountsPacePaint.lv = ''; // v0.1.1982: 0 に戻したら、次は必ず数え直す
   STORY_AVATAR_DIAG_STATE.total = 0;
   STORY_AVATAR_DIAG_STATE.totalSource = 'fallback';
-  STORY_AVATAR_DIAG_STATE.panelAgeSec = null;
+  STORY_AVATAR_DIAG_STATE.panelAgeSec = null; STORY_AVATAR_DIAG_STATE.breakdown = null;
   STORY_AVATAR_DIAG_STATE.withUid = 0;
   STORY_AVATAR_DIAG_STATE.withAvatar = 0;
   STORY_AVATAR_DIAG_STATE.uniqueAvatar = 0;
@@ -15906,6 +15909,7 @@ async function refresh() {
     const resolvedAvatar = countResolvedAvatarEntries(arr, lv);
     STORY_AVATAR_DIAG_STATE.resolvedAvatar = resolvedAvatar.total;
     STORY_AVATAR_DIAG_STATE.resolvedUniqueAvatar = resolvedAvatar.unique;
+    STORY_AVATAR_DIAG_STATE.breakdown = captureStoryDiagBreakdown(arr.length, STORY_AVATAR_DIAG_STATE, Date.now());
     STORY_AVATAR_DIAG_STATE.selfShown = countOwnPostedEntries(arr, lv);
     STORY_AVATAR_DIAG_STATE.selfSaved = countSavedOwnPostedEntries(arr);
   }
@@ -15967,10 +15971,7 @@ async function refresh() {
   }
   function paintWatchPopupUiBody() {
     syncInterceptMapDiagFromSnapshot(watchSnapshot);
-    // total(=arr.length・O(1))は常時表示「記録している応援コメント N 件です」
-    //   (storyAvatarDiag の compactLead)が依存するので**必ず更新**=スクロール中も止めない。
-    // 2026-07-14: arr非同期再構築途中の一時的な減少を単調化(churn根治・C-3)。withUid/selfSavedは
-    //   下の diagPaintDeferActive ブロックで個別にゲートする。
+    // 記録合計は正本、breakdownは同時に数えたarrの内訳。両者の対象範囲を混ぜない。
     // v0.1.117x(story-diag-realtime-sync設計 §E-箇所3): 正本優先で解決してから従来の単調化
     //   ゲートへ通す(ゲートの位置・回数は不変)。panelLiveSummaryは16048行目のクロージャ変数。
     const _paintTotal = resolveStoryDiagTotal({
@@ -16012,6 +16013,7 @@ async function refresh() {
       const resolvedAvatar = countResolvedAvatarEntries(arr, lv);
       STORY_AVATAR_DIAG_STATE.resolvedAvatar = resolvedAvatar.total;
       STORY_AVATAR_DIAG_STATE.resolvedUniqueAvatar = resolvedAvatar.unique;
+      STORY_AVATAR_DIAG_STATE.breakdown = captureStoryDiagBreakdown(arr.length, STORY_AVATAR_DIAG_STATE, Date.now());
       // v0.1.638 PR2 の dead store 削除はそのまま(selfShown は displayEntries 版で上書き)。
       STORY_AVATAR_DIAG_STATE.selfSaved = countSavedOwnPostedEntries(arr);
       STORY_AVATAR_DIAG_STATE.selfPendingMatched = getOwnPostedMatchedIdSet(arr, lv).size;
