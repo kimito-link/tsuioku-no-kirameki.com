@@ -418,6 +418,8 @@ try {
   report.catchUpAfterSendMs = caughtUpMs;
   report.endWatch = await watch.evaluate(pageStats, wSince);
   if (venue) report.endVenue = await venue.evaluate(pageStats, vSince);
+  if (venue) report.venueWorkers = venue.workers().map((w) => w.url().replace(/^chrome-extension:\/\/[^/]+\//, "")); // 群衆の絵の別スレッド(dist/venue-crowd-worker.js)が動いているか
+  if (venue) report.venueCrowd = await venue.evaluate(() => { const c = document.querySelector('.nlsb-crowd-canvas'); if (!c) return null; let offThread = false; try { c.getContext('2d'); } catch { offThread = true; } return { offThread, visible: c.classList.contains('nlsb-is-visible') }; }).catch((e) => String(e)); // 渡し済みの canvas は getContext が例外
   if (prof) {
     const { profile } = await prof.send('Profiler.stop');
     report.profile = summarizeProfile(profile);

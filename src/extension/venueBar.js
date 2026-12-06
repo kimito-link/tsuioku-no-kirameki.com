@@ -315,7 +315,7 @@ import {
 import { buildVenueRoster, formatVenueRosterSummary } from '../lib/venueRoster.js';
 import { placeVenueBubble, VENUE_BUBBLE_OBSTACLE_WEIGHTS, layerSizeCached } from './venueBubblePlacer.js'; import { createVenueBubbleSeatWait, createVenueBubblePlaceBatch, reactVenueSeatToSpeech } from './venueBubbleSeatWait.js'; // 席待ちの吹き出し(2026-12-06)
 import { coveredBubbleIndexes } from '../lib/bubblePlacement.js';
-import { drawCrowdOnCanvas } from '../lib/crowdRasterizer.js';
+import { drawCrowdOnCanvas } from '../lib/crowdRasterizer.js'; import { createVenueCrowdCanvasHost } from '../lib/venueCrowdCanvasHost.js';
 import {
   resolveVenueHeatLevel,
   buildVenueHeatPaint
@@ -2234,10 +2234,10 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
   .nlsb-bubble.nlsb-bubble-voiced {
     animation: nlsb-bubble-voiced 620ms ease-out;
   }
-  @keyframes nlsb-bubble-voiced {
-    0% { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.34), 0 0 0 0 rgba(141, 200, 255, 0.55); }
-    40% { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.34), 0 0 0 5px rgba(141, 200, 255, 0.32); }
-    100% { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.34), 0 0 0 0 rgba(141, 200, 255, 0); }
+  @keyframes nlsb-bubble-voiced { /* 2026-12-06: box-shadow は毎フレーム描き直し→filter は合成側(GPU があれば GPU)で動く */
+    0% { filter: drop-shadow(0 0 0 rgba(141, 200, 255, 0)); }
+    40% { filter: drop-shadow(0 0 5px rgba(141, 200, 255, 0.75)); }
+    100% { filter: drop-shadow(0 0 0 rgba(141, 200, 255, 0)); }
   }
   @media (prefers-reduced-motion: reduce) {
     .nlsb-bubble.nlsb-bubble-voiced { animation: none; }
@@ -2681,6 +2681,8 @@ export function mountVenueBarButton(options = {}) {
   //   バックストア(1200x350x4B = 1.68MB)を解放し、開くとき ensureCrowdCanvasSize が戻す。
   crowdCanvas.width = CROWD_CANVAS_W;
   crowdCanvas.height = CROWD_CANVAS_H;
+  // 2026-12-06 遅い PC: 群衆の絵は拡張ページなら別スレッド(OffscreenCanvas の Worker)で描く。使えなければ今のスレッドで(venueCrowdCanvasHost.js)
+  const crowdHost = createVenueCrowdCanvasHost({ canvas: crowdCanvas, width: CROWD_CANVAS_W, height: CROWD_CANVAS_H, draw: drawCrowdOnCanvas, makeWorker: typeof Worker === 'function' && typeof location !== 'undefined' && location.protocol === 'chrome-extension:' && globalThis.chrome?.runtime?.getURL ? () => new Worker(globalThis.chrome.runtime.getURL('dist/venue-crowd-worker.js')) : null });
 
   const stageLayout = document.createElement('div');
   stageLayout.className = 'nlsb-stage-layout';
@@ -5331,12 +5333,7 @@ export function mountVenueBarButton(options = {}) {
   /** 群衆canvasの寸法を戻す(v0.1.1239)。stopCrowdMotion が 0 に落としてバックストアを解放するため、描き始める前に必ず復元する。
    *  既に正しい寸法なら何もしない(寸法代入は canvas をクリアする副作用があるため、無条件代入は避ける)。 */
   const ensureCrowdCanvasSize = () => {
-    try {
-      if (crowdCanvas && crowdCanvas.width !== CROWD_CANVAS_W) {
-        crowdCanvas.width = CROWD_CANVAS_W;
-        crowdCanvas.height = CROWD_CANVAS_H;
-      }
-    } catch { /* canvas 不在環境でも会場は止めない */ }
+    crowdHost.setSize(CROWD_CANVAS_W, CROWD_CANVAS_H); // 寸法は crowdHost が正本(別スレッドへ渡した後は canvas.width を書けない)
   };
 
   const crowdMotion = createVenueCrowdMotion({
@@ -5345,7 +5342,7 @@ export function mountVenueBarButton(options = {}) {
     minFrameMs: 55, // v0.1.2214: 弱い PC では間引く(既存の合図だけ・venueCrowdFramePolicy.js)
     frameMs: () => resolveDecorFrameMs({ recentLagMs: readExtDocRecentLagMs(), voiceOverloaded: voicePlayer._overload?.overloaded === true, lightVoiceActive: /** @type {any} */ (voicePlayer.diag).lightVoiceActive === true, weakVoicePc: voicePlayer._slowEngine === true, busyChat: isVenueBusyForCalm(crowdHeatLevel) }), // v0.1.2218 renderCadence
     draw: (t) => {
-      drawCrowdOnCanvas(crowdCanvas, crowdAnimCount, crowdAnimSeed, { timeMs: t, heatLevel: crowdHeatLevel });
+      crowdHost.draw(crowdAnimCount, crowdAnimSeed, { timeMs: t, heatLevel: crowdHeatLevel });
     },
   });
 
@@ -5361,9 +5358,8 @@ export function mountVenueBarButton(options = {}) {
     // ★v0.1.1239: 群衆canvasのバックストア(1200x350x4B = 1.68MB)を解放する(rAF を止めるだけではピクセルバッファが残る)。
     //   width=0 でバックストアが破棄される(次に描くとき setupCrowd 側が寸法を戻す)。
     try {
-      if (crowdCanvas && crowdCanvas.width > 0) {
-        crowdCanvas.width = 0;
-        crowdCanvas.height = 0;
+      if (crowdHost.width() > 0) {
+        crowdHost.setSize(0, 0);
         // ★寸法を戻すと canvas はクリアされる。再描画スキップのキャッシュを無効化しないと
         //   「同じ人数だから描かない」判定に当たって群衆が空のままになる(必須)。
         lastCrowdCount = -1;
@@ -5698,7 +5694,7 @@ export function mountVenueBarButton(options = {}) {
         // ★v0.1.1239: この経路は startCrowdMotion を通らずに直接描くため、
         //   閉じたとき 0 に落とした寸法をここでも戻す(復元漏れ=群衆が出ない)。
         ensureCrowdCanvasSize();
-        drawCrowdOnCanvas(crowdCanvas, totalAnonymous, seed, crowdReducedMotion ? null : { timeMs: nowMs(), heatLevel: crowdHeatLevel });
+        crowdHost.draw(totalAnonymous, seed, crowdReducedMotion ? null : { timeMs: nowMs(), heatLevel: crowdHeatLevel });
         lastCrowdCount = totalAnonymous;
         lastCrowdSeed = seed;
       }

@@ -76,7 +76,8 @@ describe('群衆canvasのバックストア解放(1.68MB)', () => {
     const at = venueSrc.indexOf('const stopCrowdMotion = () => {');
     expect(at).toBeGreaterThan(-1);
     const body = venueSrc.slice(at, at + 600);
-    expect(body).toMatch(/crowdCanvas\.width = 0/);
+    // 2026-12-06: 寸法は crowdHost が正本(別スレッドへ渡した後は canvas.width を書けない)=setSize(0, 0) で解放
+    expect(body).toMatch(/crowdHost\.setSize\(0, 0\)/);
   });
 
   it('★開くとき(startCrowdMotion)に寸法を復元する(復元漏れ=群衆が消える)', () => {
@@ -89,6 +90,6 @@ describe('群衆canvasのバックストア解放(1.68MB)', () => {
   it('寸法は定数で一元管理されている(作成時と復元時のズレを防ぐ)', () => {
     expect(venueSrc).toMatch(/const CROWD_CANVAS_W = 1200/);
     expect(venueSrc).toMatch(/crowdCanvas\.width = CROWD_CANVAS_W/);
-    expect(venueSrc).toMatch(/crowdCanvas\.width !== CROWD_CANVAS_W/);
+    expect(venueSrc).toMatch(/crowdHost\.setSize\(CROWD_CANVAS_W, CROWD_CANVAS_H\)/);
   });
 });
