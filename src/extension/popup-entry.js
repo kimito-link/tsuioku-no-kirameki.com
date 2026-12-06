@@ -513,7 +513,9 @@ import {
   isCommentDbAvailable,
   openCommentDb,
   countCommentsForLive as countCommentsForLiveDb,
-  readAllCommentsForLive as readAllCommentsFromDb
+  readAllCommentsForLive as readAllCommentsFromDb,
+  extendRowsWithNewerCommentDbRows,
+  readNewerCommentDbRowsForLive
 } from '../lib/commentDb.js';
 import { mergeProgramStatsWatchIntoWatchMetaSnapshot } from '../lib/mergeProgramStatsWatchIntoWatchMetaSnapshot.js';
 import { buildWatchMetaCardAudienceViewModel } from '../lib/buildWatchMetaCardAudienceViewModel.js';
@@ -854,6 +856,7 @@ import {
   SESSION_COMMENT_CACHE_KEY,
   isSessionCommentCacheFresh,
   buildSessionCommentCache,
+  sessionPersistFailureMemo,
   shouldPersistSessionCommentCache
 } from '../lib/sessionCommentCache.js';
 import { KEY_AI_SHARE_FAST_DIAG } from '../lib/aiShareFastDiagKey.js';
@@ -5159,6 +5162,9 @@ function countOwnPostedEntries(entries, liveId) {
   const lid = String(liveId || '').trim().toLowerCase();
   if (!lid || !list.length) return 0;
   const matchedIds = getOwnPostedMatchedIdSet(list, lid);
+  // 照合済みが無いとき(自分で送っていない配信がほとんど)は、全件の安定IDを作らずに selfPosted だけ数える。
+  //   結果は同じ(空の集合には何も入っていない)。4万行で refresh のたびに全件の文字列を作っていた(2026-12-05 実測)。
+  if (!matchedIds.size) return countSavedOwnPostedEntries(list);
   let n = 0;
   for (const entry of list) {
     if (Boolean(entry?.selfPosted) || matchedIds.has(popupEntryStableId(entry, lid))) {
@@ -15685,8 +15691,8 @@ async function refresh() {
     });
   const heavyDataPromise = INLINE_PASSIVE
     ? Promise.resolve(/** @type {unknown[]|null} */ (null))
-    : canReuseHeavyChunkRead
-    ? Promise.resolve(/** @type {unknown[]} */ (cachedHeavy.arr))
+    : canReuseHeavyChunkRead // IndexedDB の記録は、使い回す全件の続き(新しい行)だけ読んで足す(lib/commentDb.js)
+    ? (idbMode ? extendRowsWithNewerCommentDbRows({ rows: cachedHeavy.arr, total: currentChunkTotal, readAfter: (id) => readNewerCommentDbRowsForLive(lv, id) }) : Promise.resolve(/** @type {unknown[]} */ (cachedHeavy.arr)))
     : sessionCachePromise.then((sessArr) => (Array.isArray(sessArr) && sessArr.length > 0 ? sessArr : readHeavyFromStoreGuarded()));
   // v0.1.650: heavy 全件配列を chrome.storage.session に mirror して popup 再オープンを
   //   跨がせる(「開いた瞬間に全部」の本体)。paint の世代チェック(refreshGen)や再描画の
@@ -15719,7 +15725,7 @@ async function refresh() {
                 heavyArr
               )
             })
-            .catch(() => { _sessionCommentPersisted = null; }); // 書けなかったら次の機会に書き直す
+            .catch((err) => { _sessionCommentPersisted = sessionPersistFailureMemo(err, lv, heavyArr.length, Date.now()); }); // 容量超えは覚える・他は次の機会に書き直す
         } catch {
           /* session 不可環境(古いChrome等)は無視=従来動作 */
         }

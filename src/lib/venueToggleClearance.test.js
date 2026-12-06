@@ -142,6 +142,24 @@ describe('applyVenueToggleClearance の実測', () => {
     expect(measureVenueToggleBottomPx(document, 'showroom')).toBe(225);
     expect(document.documentElement.style.getPropertyValue(VENUE_TOGGLE_CLEARANCE_CSS_VAR)).toBe('225px');
   });
+
+  it('TikTok では入力欄・送信・いいねの列より上へ上げる(2026-12-05 PC 実測で送信といいねを隠していた)', () => {
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 900 });
+    const row = document.createElement('div');
+    const input = document.createElement('div');
+    input.setAttribute('data-e2e', 'room-chat-input-field');
+    const send = document.createElement('div');
+    send.setAttribute('data-e2e', 'room-chat-send-btn');
+    row.append(input, send);
+    document.body.append(row);
+    stubRect(input, { top: 741, left: 1112, right: 1410, bottom: 787, width: 298, height: 46 });
+    stubRect(send, { top: 757, left: 1416, right: 1440, bottom: 781, width: 24, height: 24 });
+    stubRect(row, { top: 731, left: 1112, right: 1472, bottom: 787, width: 360, height: 56 });
+    expect(applyVenueToggleClearance(document, 'tiktok')).toBe(true);
+    expect(VENUE_TOGGLE_CLEARANCE_CSS).toContain('html[data-nlsb-platform="tiktok"] .nlsb-toggle');
+    // 900 - 731 + 8 = 177px(入力欄の列の上端より上)
+    expect(measureVenueToggleBottomPx(document, 'tiktok')).toBe(177);
+  });
 });
 
   it('入力の直前のスタンプ案内の上端まで上げる', () => {

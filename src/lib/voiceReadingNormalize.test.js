@@ -114,6 +114,13 @@ describe('記号・絵文字の読み方(2026-12-05 聞き分け)', () => {
   });
 });
 
+describe('TikTok のスタンプ(2026-12-05)', () => {
+  it('記録の「[スタンプ]」は読まない・スタンプだけなら読む文字なし', () => {
+    expect(normalizeVoiceReadingBody('かわいい[スタンプ][スタンプ]')).toBe('かわいい');
+    expect(normalizeVoiceReadingBody('[スタンプ][スタンプ][スタンプ][スタンプ]')).toBe('');
+  });
+});
+
 describe('配信コメント特有の書き方の読み間違い(2026-12-05・PC の VOICEVOX 0.26.1 で読みを実測)', () => {
   // 右のコメントは「直す前に VOICEVOX が実際に読んだ音」(scripts/measure-voice-reading.mjs の audio_query の kana)。
   const n = (/** @type {string} */ t) => normalizeVoiceReadingBody(t, { skipSymbols: true });

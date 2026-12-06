@@ -34,10 +34,8 @@ graph LR
   n_popup --> n_src_extension_popup_init_devMonitorExport_js["extension/popup/init/devMonitorExport.js"]
   n_popup --> n_src_extension_popup_init_frameTheme_js["extension/popup/init/frameTheme.js"]
   n_popup --> n_src_extension_popup_nicoEstimatedSpendChip_js["extension/popup/nicoEstimatedSpendChip.js"]
-  n_popup --> n_src_extension_popup_nlMainScrollGuard_js["extension/popup/nlMainScrollGuard.js"]
   n_popup --> n_src_extension_popup_renderAcquisitionDashboard_js["extension/popup/renderAcquisitionDashboard.js"]
   n_popup --> n_src_extension_popup_report_htmlReportDocument_js["extension/popup/report/htmlReportDocument.js"]
-  n_popup --> n_src_extension_popup_videoBoardScrollAnchor_js["extension/popup/videoBoardScrollAnchor.js"]
   n_popup --> n_src_extension_popup_wireLaneUserDetailOpen_js["extension/popup/wireLaneUserDetailOpen.js"]
   n_popup --> n_src_extension_popup_wirePanelVoiceReadingButton_js["extension/popup/wirePanelVoiceReadingButton.js"]
   n_popup --> n_src_extension_popup_wireVoiceChorusToggle_js["extension/popup/wireVoiceChorusToggle.js"]
@@ -53,7 +51,9 @@ graph LR
   n_popup --> n_src_extension_viewerBehaviorBoardPaint_js["extension/viewerBehaviorBoardPaint.js"]
   n_popup --> n_src_extension_viewerBehaviorLiveLayout_js["extension/viewerBehaviorLiveLayout.js"]
   n_popup --> n_src_extension_whatsNewNoticeUi_js["extension/whatsNewNoticeUi.js"]
+  n_popup --> n_src_extension_wireVideoLanePersonDetail_js["extension/wireVideoLanePersonDetail.js"]
+  n_popup --> n_src_lib_abema_abParse_js["lib/abema/abParse.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 606 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 603 ファイル省略（全件は storage-bus.md / metafile 参照）。

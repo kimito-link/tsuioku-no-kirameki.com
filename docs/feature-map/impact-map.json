@@ -3942,6 +3942,18 @@
       ]
     },
     {
+      "file": "src/extension/venueSeatFaceBox.js",
+      "featureCount": 2,
+      "features": [
+        "content",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/extension/venueVideoGrid.js",
       "featureCount": 2,
       "features": [
@@ -6282,16 +6294,6 @@
       ]
     },
     {
-      "file": "src/extension/popup/nlMainScrollGuard.js",
-      "featureCount": 1,
-      "features": [
-        "popup"
-      ],
-      "labels": [
-        "ポップアップ(応援レーン)"
-      ]
-    },
-    {
       "file": "src/extension/popup/renderAcquisitionDashboard.js",
       "featureCount": 1,
       "features": [
@@ -6303,16 +6305,6 @@
     },
     {
       "file": "src/extension/popup/report/htmlReportDocument.js",
-      "featureCount": 1,
-      "features": [
-        "popup"
-      ],
-      "labels": [
-        "ポップアップ(応援レーン)"
-      ]
-    },
-    {
-      "file": "src/extension/popup/videoBoardScrollAnchor.js",
       "featureCount": 1,
       "features": [
         "popup"
@@ -12113,16 +12105,6 @@
     },
     {
       "file": "src/lib/youtube/ytSplitPersist.js",
-      "featureCount": 1,
-      "features": [
-        "popup"
-      ],
-      "labels": [
-        "ポップアップ(応援レーン)"
-      ]
-    },
-    {
-      "file": "src/lib/youtube/ytVideoAutoFeed.js",
       "featureCount": 1,
       "features": [
         "popup"

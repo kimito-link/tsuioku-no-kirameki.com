@@ -57,3 +57,54 @@ describe('commentTopicLabel (0.1.2369)', () => {
     expect(speechFallbackListHtml(['a'], {}, (x) => x)).not.toContain('topic');
   });
 });
+
+describe('話題の語の覚え書き(2026-12-05 遅い PC)は、毎回分かち書きしたときと同じ語を返す', async () => {
+  const { tokensForTopic, isBlockedTopicWord } = await import('./commentTopics.js');
+  /** 覚え書きを入れる前の作り方そのまま */
+  function reference(texts, names) {
+    const fold = (w) => String(w || '').normalize('NFKC').trim().toLowerCase();
+    const list = texts.map((t) => String(t ?? '').trim()).filter(Boolean);
+    const used = list.length > 400 ? list.slice(list.length - 400) : list;
+    const blocked = new Set();
+    if (names) for (const n of names) { const f = fold(String(n ?? '')); if (f.length >= 2) blocked.add(f); }
+    const df = new Map();
+    for (const t of used) {
+      const seen = new Set();
+      for (const tok of tokensForTopic(t)) {
+        const f = fold(tok);
+        if (!f || f.length < 2 || f.length > 10 || seen.has(f)) continue;
+        if (isBlockedTopicWord(f) || blocked.has(f)) continue;
+        seen.add(f);
+        df.set(f, (df.get(f) || 0) + 1);
+      }
+    }
+    return (text) => {
+      const raw = String(text ?? '').trim();
+      if (!raw) return '';
+      let best = '';
+      let bestN = 0;
+      for (const tok of tokensForTopic(raw)) {
+        const f = fold(tok);
+        const n = df.get(f) || 0;
+        if (n < 2) continue;
+        if (n > bestN || (n === bestN && f.length > best.length)) { best = f; bestN = n; }
+      }
+      return best;
+    };
+  }
+  it('並びを変えながら何度作っても一致する', () => {
+    const words = ['わこつ', '歌枠', 'ゲーム', 'かわいい', 'すごい', '初見です', 'ナイス', 'おめでとう', 'Apex', 'ＡＰＥＸ', '草', 'りんく'];
+    let seed = 7;
+    const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+    const pool = [];
+    for (let i = 0; i < 300; i += 1) pool.push(`${words[rnd(words.length)]} ${words[rnd(words.length)]}${rnd(3) ? '!' : ''} ${i % 7 ? '' : words[rnd(words.length)]}`);
+    for (let round = 0; round < 20; round += 1) {
+      const start = rnd(200);
+      const texts = pool.slice(start, start + 20 + rnd(100));
+      const names = round % 3 ? ['りんく'] : undefined;
+      const a = buildCommentTopicLabeler(texts, names);
+      const b = reference(texts, names);
+      for (const t of [...texts, 'わこつ 歌枠', 'まったく別の文']) expect(a(t)).toBe(b(t));
+    }
+  });
+});

@@ -224,7 +224,7 @@ import { LIVE_ENDED_PREFIX, isLiveEndedFlag, liveEndedStorageKey } from '../lib/
 import { resolveDisplayElapsedSec } from '../lib/frozenElapsedOnEnd.js';
 import { buildLiveHealth, scoreToDots } from '../lib/liveHealthScore.js';
 import { runStorageOpWithTimeout, STORAGE_OP_TIMED_OUT } from '../lib/storageOpTimeout.js';
-import { collectOtherServicesDump } from './statusOtherServicesDump.js';
+import { collectOtherServicesDump, withOtherServiceTabs } from './statusOtherServicesDump.js';
 import { disablePhonePost, enablePhonePost, forgetPhonePostKey, readPhonePostKey, startPhonePostRelay } from './phonePostRelay.js';
 import { buildPublishBody, deleteDeviceOnServer, forgetDeviceCred, getPublishCredentials, maybeRegisterDevice, refreshDeviceCredCache, rotateDeviceViewToken, shouldForgetDeviceCred } from './statusDeviceCred.js';
 import { buildSmartphoneCard } from './statusSmartphoneCard.js';
@@ -2100,7 +2100,10 @@ function renderAll({ extrasAgeMs, lvList, summaries, fastDiag, popupDiag, backfi
   });
 
   // 🩹 いま気になる点と対処(症状→原因→次の一手・最上部)
-  safeSection('対処候補', () => renderActionCards({ livesData, fastDiag, popupDiag, reportPreview, trendFindings, giftEffectDiag, milestoneEffectDiag }));
+  withOtherServiceTabs((otherServiceTabs) => { // ニコ生以外の配信のタブも渡す(変わったら描き直す・2026-12-05)
+    safeSection('対処候補', () => renderActionCards({ livesData, fastDiag, popupDiag, reportPreview, trendFindings, giftEffectDiag, milestoneEffectDiag, otherServiceTabs }));
+    safeSection('マインドマップ', () => renderMindmap({ overviewText, livesData, fastDiag, popupDiag, otherServiceTabs }));
+  });
 
   // 健全度パネル(ファーストビュー・正常100/異常だけ色・対象外は—)
   //   v0.1.894: 会場モード読み上げセル(タイミング・抜け漏れ)を出すため voiceDiag も渡す。
@@ -2204,9 +2207,6 @@ function renderAll({ extrasAgeMs, lvList, summaries, fastDiag, popupDiag, backfi
   // 数字カード鏡: v0.1.948 で status 描画を撤去。
   //   データ(statCardsMirror)は loadStatCardsMirrorSafe→jsonBlob 経由で純Web /live-view に継続送信。
   //   閲覧は配信カードの「🔥 応援ライブビューを開く」(buildLiveViewButton→live-view.html?lv=)から。
-
-  // 全体マインドマップ(折りたたみツリー・ここを見れば全部わかる)
-  safeSection('マインドマップ', () => renderMindmap({ overviewText, livesData, fastDiag, popupDiag }));
 
   // 純Web公開ペイロード(jsonBlob)を先に組み立てる=自己診断(buildAiShareFullText)が「純Webに送る当の
   //   データ」を読めるようにする。従来は buildAiShareFullText の後に組んでいたため自己診断ができなかった。

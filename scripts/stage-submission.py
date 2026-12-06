@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import subprocess
 import sys
 import zipfile
 from pathlib import Path
@@ -497,12 +498,34 @@ def _validate_version_arg(version: str) -> None:
         sys.exit(2)
 
 
+def verify_dist_fresh() -> None:
+    """提出前に extension/dist が最新ソースから build されていることを検証する(fail-closed)。"""
+    dist_dir = EXT_DIR / 'dist'
+    if not dist_dir.is_dir():
+        raise RuntimeError(
+            'extension/dist が存在しません。先に NL_STORE_BUILD=1 npm run build を実行してください。'
+        )
+    res = subprocess.run(
+        ['node', str(REPO_ROOT / 'scripts' / 'check-dist-fresh.mjs')],
+        cwd=str(REPO_ROOT),
+        capture_output=True,
+        text=True,
+    )
+    if res.returncode != 0:
+        detail = (res.stderr or res.stdout or '').strip()
+        raise RuntimeError(
+            'extension/dist が最新ソースと一致しません。先に NL_STORE_BUILD=1 npm run build を実行してください。'
+            + (f'\n{detail}' if detail else '')
+        )
+
+
 def main() -> None:
     if len(sys.argv) != 2:
         print('usage: python build/stage_submission.py <version>', file=sys.stderr)
         sys.exit(2)
     version = sys.argv[1]
     _validate_version_arg(version)
+    verify_dist_fresh()
     stage_dir = stage(version)
     zip_path = make_zip(version, stage_dir)
     verify_zip(zip_path)
