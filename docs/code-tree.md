@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1554 件
+## ⚠️ 役割コメントが無いソース 18 / 1556 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1275,7 +1275,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3212)
+- 📁 **src/** (3216)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1674,7 +1674,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2836)
+  - 📁 **lib/** (2840)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1898,7 +1898,7 @@
       - `twVodCommentSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
       - `twVodCommentSeed2365.test.js`
       - `twVodMore2369.test.js`
-    - 📁 **videoWatch/** (67)
+    - 📁 **videoWatch/** (69)
       - 📁 **fixtures/** (2)
         - `twitcasting-movie-843232645-comment-items.slim.html`
         - `twitch-vod-2940252213-replay-chat.slim.html`
@@ -1909,6 +1909,8 @@
       - `platformOfficialMetrics2285.test.js`
       - `primeVideoGridFirstPage.extra.test.js`
       - `primeVideoGridFirstPage.js` — open?: boolean,
+      - `reactionHeat.js` — 顔のタイルに「反応の温度」(いいね・返信の多さ)を枠の濃さで付ける(全サービス共通)。
+      - `reactionHeat.test.js`
       - `readSavedVideoCard.js` — 動画別の保存済みカードを読む。共有の最新カードが別タブの動画でも件数を混ぜない。
       - `scrollOnlyVenue2329.test.js`
       - `tcKickVodParity2280.test.js`
@@ -1972,7 +1974,7 @@
       - `wwArchiveSeed2366.test.js`
       - `wwParse.js` — ふわっち(whowatch.tv)の配信とコメントを、YouTube 版の記録と同じ形にする(純関数)
       - `wwParse.test.js`
-    - 📁 **youtube/** (187)
+    - 📁 **youtube/** (189)
       - 📁 **fixtures/** (10)
         - 📁 **real-dom/** (9)
           - `README.md`
@@ -2136,6 +2138,8 @@
       - `ytVideoAutoFeed.test.js`
       - `ytVideoCommentThreadSnapshot.js` — YouTube 動画ページのコメント欄を、呼んだ瞬間の DOM だけから読む。
       - `ytVideoCommentThreadSnapshot.test.js`
+      - `ytVideoLiveRefresh.js` — YouTube 動画を開いたままのあいだ、高評価・再生数・登録者数と新しいコメントを読み直す(ページの世界)。
+      - `ytVideoLiveRefresh.test.js`
       - `ytVideoVenueBodies2294.test.js`
       - `ytVideoWatch2234.test.js`
       - `ytVideoWatch2235.test.js`
