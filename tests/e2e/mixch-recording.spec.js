@@ -16,6 +16,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { captureSupportEvidence } from './supportEvidence.js';
+import { expectVenueBasics } from './venueProbe.js';
 import { paintedText } from './paintedText.js';
 import { withRecordingDiag } from './recordingDiag.js';
 
@@ -326,5 +327,7 @@ test.describe(() => {
       .poll(async () => Number((await readStreamSummary(sw, KEY))?.endedAt || 0), { timeout: 45_000 })
       .toBeGreaterThan(0);
     await captureSupportEvidence(ext, 'mixch');
+    // 2026-12-05: 視聴ページの会場も、このサービスの記録で動く(席・気持ちの判定・数字の帯・顔・発言パネル)
+    await expectVenueBasics(page, expect, { label: 'mixch', minSeats: 7 });
   });
 });

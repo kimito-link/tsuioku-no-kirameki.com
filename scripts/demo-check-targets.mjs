@@ -57,8 +57,10 @@ export const TARGETS = [
   },
   {
     id: 'twitcasting-live', label: 'ツイキャス',
-    listUrl: 'https://twitcasting.tv/indexrecommend.php',
-    linkPattern: '^https://twitcasting\\.tv/[A-Za-z0-9_:.-]+/?$',
+    // 2026-12-05 PC: indexrecommend.php は 404 になった。トップのおすすめから拾う
+    listUrl: 'https://twitcasting.tv/',
+    // トップのリンクは /<ユーザー>/movie/<番号>(配信中の枠)の形
+    linkPattern: '^https://twitcasting\\.tv/[A-Za-z0-9_:.-]+(/movie/\\d+)?/?$',
     linkExclude: '/(index\\w*\\.php|help|privacy|terms|[a-z]+\\.php)',
     listWaitMs: 4000,
   },
