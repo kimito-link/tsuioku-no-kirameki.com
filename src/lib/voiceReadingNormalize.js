@@ -81,6 +81,85 @@ export function normalizeVoiceSymbols(s) {
     .replace(DECOR_SYMBOL_RE, ' ');
 }
 
+/**
+ * 2026-12-05 読み間違いを減らす(配信コメント特有の書き方・全プラットフォーム共通)。
+ *   計器: scripts/measure-voice-reading.mjs(見本 voice-reading-corpus.mjs・VOICEVOX の audio_query の読みを取る)。
+ */
+
+/** 顔文字の目印になる文字(これが括弧の中にあり、かな・漢字が無いものを顔文字とみなす)。 */
+const KAOMOJI_MARK = '´`｀・･ωω∀Дд▽△▼≧≦ε°ﾟ゜^＾_＿;；*＊><＞＜○◯ᴥ•ꈍ˘ˊˋ꒪ȏ゚ε≖⊙◕ᐛ⌒￣ー-‐o0OoＯｏ艸皿Θθ人';
+const KAOMOJI_INNER_RE = /^[^\p{Script=Hiragana}\p{Script=Han}0-9０-９]{1,16}$/u;
+/**
+ * 括弧つきの顔文字と左右の腕。( ) （ ） ʕ ʔ。
+ *   腕: 左 ヾ ＼ ٩ σ m(英単語にくっついた m は除く)・右 ﾉ ノ ／ ゞ ۶ っ σ m(「ノシ」のノは残す)。
+ */
+const KAOMOJI_RE = /((?<![A-Za-z])[mｍ]|[ヾ＼\\٩σง])?[(（ʕ]([^()（）ʕʔ]{1,16})[)）ʔ](ﾉ(?![ｼシ])|ノ(?![シｼ])|[／/ゞ۶っσง]|[mｍ](?![A-Za-z]))?/gu;
+
+/**
+ * 顔文字を読まない(「ω」を「オメガ」、「Д」を「デー」と読ませない)。
+ *   括弧の中に、かな・漢字・数字・英単語(2文字以上)・カナの言葉(2文字以上)がある時は残す(「(笑)」「(1/2)」「(lol)」「(ゲーム)」)。
+ * @param {string} s
+ */
+export function stripKaomoji(s) {
+  return String(s ?? '').replace(KAOMOJI_RE, (m, _armL, inner) => {
+    if (!KAOMOJI_INNER_RE.test(inner)) return m;
+    if (!Array.from(inner).some((c) => KAOMOJI_MARK.includes(c))) return m;
+    if (/[A-Za-z]{2,}/.test(inner)) return m;
+    if ((inner.match(/\p{Script=Katakana}/gu) || []).length >= 2) return m;
+    return ' ';
+  });
+}
+
+/**
+ * 半角カナ(ｶﾜｲｲ)は全角に、全角の英数字(ＧＧ・１００)は半角にする(読みと下の言い換えをそろえる)。
+ * @param {string} s
+ */
+export function normalizeVoiceWidth(s) {
+  return String(s ?? '')
+    .replace(/[ｦ-ﾟ]+/g, (m) => m.normalize('NFKC'))
+    .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+}
+
+/**
+ * 英字の略語・スラングの言い換え(PC の VOICEVOX 0.26.1 で audio_query の読みを取って、聞いて不自然だったものだけ)。
+ *   [略語, 読み]。前後が英字のときは当てない(英単語の一部は変えない)。大文字小文字は区別しない。
+ *   実測: lol→ロル・LOL→エルオーエル・KEKW→ケーイーケーダブリュー・ktkr→クトル・kwsk→クスク・wktk→ウクトク・orz→オルツ・
+ *        ggwp→グップ・GJ→ジージェイ・hi→エイチアイ・gm→ジーエム・vtuber→ヴトゥーバー。
+ */
+const SLANG_WORDS = /** @type {Array<[string, string]>} */ ([
+  ['lol', 'わら'], ['lmao', 'わら'], ['kekw', 'わら'], ['lul', 'わら'], ['omegalul', 'わら'],
+  ['ktkr', 'キタコレ'], ['kwsk', 'くわしく'], ['wktk', 'ワクテカ'], ['orz', ' '],
+  ['ggwp', 'ジージー'], ['gj', 'グッジョブ'], ['hi', 'ハイ'], ['gm', 'グッモーニング'], ['gn', 'グッナイ'],
+  ['vtuber', 'ブイチューバー'], ['pt', 'ポイント'],
+]);
+const SLANG_RE = new RegExp(`(?<![A-Za-z])(${SLANG_WORDS.map(([w]) => w).join('|')})(?![A-Za-z])`, 'gi');
+const SLANG_MAP = new Map(SLANG_WORDS);
+
+/** スキームの無い URL(「youtu.be/abc」「nico.ms/lv123」)。 */
+const BARE_URL_RE = /(?<![A-Za-z0-9@.])[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.(?:com|jp|be|ms|tv|net|org|me|co|io|gg|link|ly|app)\/[^\s]*/gi;
+
+/**
+ * 配信コメント特有の書き方を、耳で聞いて自然な言い方にする。
+ * @param {string} s
+ */
+export function normalizeVoiceSlang(s) {
+  return String(s ?? '')
+    .replace(SLANG_RE, (m) => SLANG_MAP.get(m.toLowerCase()) ?? m)
+    // 「(笑)」「それな笑」の笑い(「ワライ」と読まれる)→ 他の笑いと同じ「わら」。「爆笑」「笑顔」は変えない。
+    .replace(/[(（]笑[)）]/g, 'わら')
+    .replace(/(?<![\p{Script=Han}])笑笑(?![\p{Script=Han}])/gu, 'わらわら')
+    .replace(/(?<=[\p{Script=Hiragana}\p{Script=Katakana}ー〜!！?？])笑(?=[\s!！?？。、…〜]*$)/u, 'わら')
+    // コメント全体が 88(拍手)・2525(ニコニコ)・おは(「オワ」と読まれる)のとき。
+    .replace(/^\s*[8８]{2}\s*$/, 'パチパチ')
+    .replace(/^\s*(?:2525|２５２５)\s*$/, 'ニコニコ')
+    .replace(/^(\s*)おは(?=[ー〜~!！\s]*$|です|よう?ご)/, '$1オハ')
+    // 時刻・時間・お金(「3:00」→サン、ゼロゼロ・「24h」→ニジュウヨンエイチ・「¥500」→エンゴヒャク)。
+    .replace(/(?<![0-9:])([0-9]{1,2}):00(?![0-9:])/g, '$1時')
+    .replace(/(?<![0-9:])([0-9]{1,2}):([0-5][0-9])(?![0-9:])/g, '$1時$2分')
+    .replace(/(?<![0-9.])([0-9]+)h(?![A-Za-z])/g, '$1時間')
+    .replace(/[¥￥]\s?([0-9][0-9,]*)/g, '$1円');
+}
+
 /** スマホの読み上げ(live-view-native-voice.js)と同じ言い方: 3つ以上は「わらわら」・1〜2つは「わら」。 */
 const laughWord = (/** @type {string} */ m) => (Array.from(m).length >= 3 ? 'わらわら' : 'わら');
 
@@ -95,13 +174,26 @@ export function normalizeVoiceReadingBody(text, opts = {}) {
   if (!s) return '';
   s = s.replace(/(?:https?:\/\/|www\.)[^\s]+/gi, typeof opts.urlWord === 'string' ? opts.urlWord : 'URL省略');
   s = s.replace(YT_EMOJI_SHORTCUT_RE, ' ').replace(YT_EMOJI_NAME_RE, ' ');
-  if (typeof opts.skipSymbols === 'boolean' ? opts.skipSymbols : symbolSkipDefault) s = normalizeVoiceSymbols(s);
+  // 2026-12-05 TikTok: 絵のスタンプは記録で「[スタンプ]」にしている(画面では絵)。声では読まない(PC 実測で「[スタンプ][スタンプ]…」と読んでいた)
+  s = s.replace(/\[スタンプ\]/g, ' ');
+  // 2026-12-05: 返信の宛先・アンカー。「@user-ab1cd2ef」(YouTube の自動ハンドル)は読まず、「@たろう」は名前だけ、「>>12」は「12番」。
+  s = s.replace(BARE_URL_RE, typeof opts.urlWord === 'string' ? opts.urlWord : 'URL省略');
+  s = s
+    .replace(/[@＠]user-[a-z0-9]{4,}/gi, ' ')
+    .replace(/[@＠]([A-Za-z][A-Za-z0-9]*)(?:[_.-]?[0-9]+)?(?![A-Za-z0-9])/g, '$1')
+    .replace(/[@＠](?=\S)/g, '')
+    .replace(/[>＞]{2}\s*([0-9０-９]+)/g, '$1番');
+  if (typeof opts.skipSymbols === 'boolean' ? opts.skipSymbols : symbolSkipDefault) s = normalizeVoiceSymbols(stripKaomoji(s));
+  s = normalizeVoiceSlang(normalizeVoiceWidth(s));
   s = s.replace(LAUGH_W_RE, laughWord).replace(LAUGH_W_TAIL_RE, 'わら');
   // 2026-10-28: コメント全体が w 1文字なら笑い(VOICEVOX は全角「ｗ」を「ダブリュウ」と読む・PC 実測)。
   if (/^\s*[wWｗＷ]\s*$/.test(s)) s = 'わら';
   s = s.replace(CLAP_8_RE, 'パチパチ');
   // 同じ文字の連打を縮める(サロゲートペア・絵文字も1文字として数える)。
-  s = s.replace(/(.)\1{4,}/gsu, (_m, ch) => ch.repeat(VOICE_REPEAT_KEEP));
+  //   2026-12-05: 数字は縮めない(「1000000円」が「10000円」=100万が1万に聞こえていた)。
+  s = s.replace(/(\P{Nd})\1{4,}/gsu, (_m, ch) => ch.repeat(VOICE_REPEAT_KEEP));
+  // 2026-12-05: 2〜6文字の言葉の繰り返し(「かわいいかわいいかわいいかわいい」)は2回までにする。
+  s = s.replace(/(\P{Nd}{2,6}?)\1{2,}/gsu, (m, unit) => (/^[\s\p{P}]+$/u.test(unit) ? m : unit + unit));
   s = s.replace(/\s+/g, ' ').trim();
   // 2026-10-28: 文字も数字も無い(絵文字・記号・顔文字だけ)なら読まない。VOICEVOX は 0 モーラ=無音を返すだけで、
   //   その間ほかのコメントを待たせていた(PC 実測: 😂😂・👏・！？・…・♪♪・(^^) はすべて 0 モーラ)。

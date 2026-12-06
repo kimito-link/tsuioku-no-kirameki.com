@@ -456,6 +456,12 @@ export function parseYtChatElement(el) {
       return null;
     }
 
+    // 2026-12-05: メッセージなしのスーパーチャットは本文が空で、吹き出しも読み上げも出なかった=金額を本文にする
+    //   (id は下で元の本文から作るので、ここでは別の名前で持つ)
+    const amountText = kind === 'superchat' && !text && amount > 0
+      ? String(el.querySelector?.('#purchase-amount, #purchase-amount-chip')?.textContent || '').replace(/\s+/g, '').trim()
+      : '';
+
     const tsEl = el.querySelector?.('#timestamp');
     const ts = String(tsEl?.textContent || '').replace(/\s+/g, ' ').trim();
     const id = rawId || `${kind}:${channelId || name}:${ts || text.slice(0, 32)}`;
@@ -465,7 +471,7 @@ export function parseYtChatElement(el) {
       channelId,
       name,
       iconUrl,
-      text,
+      text: text || (amountText ? `${amountText}のスーパーチャット` : ''),
       kind,
       amount,
       currency,

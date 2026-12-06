@@ -101,6 +101,25 @@ describe('VoicePlayer 混雑時は大事なものだけ読む', () => {
     player.enqueue([{ kind: 'comment', userId: 'a', nickname: 'A', text: 'に', liveId: 'lv1' }]);
     expect(player.diag.busySkipTotal || 0).toBe(0);
   });
+  it('2026-12-05: 他サービスの会場が「大事」と教えた件(スパチャ・ギフト・配信者)は、本文がふつうでも混雑中に捨てない', async () => {
+    await fillQueueWithTwoWaiting();
+    player._voicedState.liveId = 'lv1';
+    player._voicedState.voiced.add('a');
+    // 記録の入口(ytNicoShim)が教える口: no:99 は種類で大事(スパチャ等)
+    globalThis.__ytVoiceImportanceOfKey = (k) => (k === 'no:99' ? 'kind' : '');
+    const kept = vi.fn();
+    player.enqueue([{ kind: 'comment', key: 'no:99', userId: 'a', nickname: 'A', text: 'がんばって', liveId: 'lv1', onDropped: kept }]);
+    expect(kept).not.toHaveBeenCalled();
+    const queued = player.queue.find((q) => q.body === 'がんばって');
+    expect(queued?.priority).toBe('high');
+    expect(player.previewImportant({ kind: 'comment', key: 'no:99', userId: 'a', text: 'がんばって', liveId: 'lv1' })).toBe(true);
+    // 上書きが無い同じ人のふつうの件は今までどおり捨てる
+    const dropped = vi.fn();
+    player.enqueue([{ kind: 'comment', key: 'no:100', userId: 'a', nickname: 'A', text: 'また来た', liveId: 'lv1', onDropped: dropped }]);
+    expect(dropped).toHaveBeenCalledTimes(1);
+    delete globalThis.__ytVoiceImportanceOfKey;
+    expect(player.externalImportance({ kind: 'comment', key: 'no:99' })).toBe('');
+  });
 });
 
 describe('VoicePlayer 混雑中の選び方(点数・2026-11-12)', () => {

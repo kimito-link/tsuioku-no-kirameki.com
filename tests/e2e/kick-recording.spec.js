@@ -17,6 +17,8 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { captureSupportEvidence } from './supportEvidence.js';
+import { paintedText } from './paintedText.js';
+import { withRecordingDiag } from './recordingDiag.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const extensionPath = path.resolve(__dirname, '../../extension');
@@ -288,7 +290,7 @@ test('Kick のチャットを記録し、送信も届く', async ({ context, rt 
 
   // 記録(IndexedDB yt_kirameki_db)に、このチャットルームの分だけが入る(別の部屋の行は入れない)。
   //   連続した同じ Kicks(tx-2・tx-3)は1件に潰さない。名前だけのサブスクは、チャットで見た本物の id にそろう
-  await expect.poll(() => readRows(sw), { timeout: 30_000 }).toEqual(WANT_ROWS);
+  await withRecordingDiag({ sw, context }, () => expect.poll(() => readRows(sw), { timeout: 30_000 }).toEqual(WANT_ROWS));
 
   // 計器: イベントの数・ギフトサブの件数・Kicks・間に合わなかった顔(yt_kk_icons)
   await expect
@@ -347,38 +349,35 @@ test('Kick のチャットを記録し、送信も届く', async ({ context, rt 
   await ext.reload();
   await page.bringToFront();
   const bodyText = () => ext.evaluate(() => document.body.innerText);
-  for (const want of ['ファンA', 'テストきっく', '500 Kicks', '@fan-a', 'Kicks ランキング']) {
+  const shownText = () => paintedText(ext, { back: page }); // 「出ていない」を確かめる読み(描かれた姿・paintedText.js)
+  for (const want of ['ファンA', 'テストきっく', '500 KICKs', '@fan-a', 'KICKs ランキング']) {
     await expect.poll(bodyText, { timeout: 30_000 }).toContain(want);
   }
-  const text = await bodyText();
+  const text = await shownText();
   expect(text).not.toMatch(/kk:\d/);
   expect(text).not.toContain('データ源: youtube');
   expect(text).not.toMatch(/スパチャ|スーパーチャット|トップファン/);
   // 公式ランキングがあるので「このPCの記録から数えます」の言葉は出さない
   const all = await ext.evaluate(() => document.body.textContent || '');
   expect(all).not.toContain('このPCの記録から数えます');
-  expect(all).toContain('Kick 公式の Kicks ランキング');
+  expect(all).toContain('Kick 公式の KICKs ランキング');
   expect(all).toContain('「歴代トップKICKユーザー」と同じ値です');
-  // 2つめの公式ランキング(ギフトサブ・通算)は「広告ランキング」の欄に Kick の言葉で出る(platformSubBoard.js)
-  const adLane = () =>
-    ext.evaluate(() => {
-      const lane = /** @type {HTMLElement | null} */ (document.querySelector('[data-lane="adRanking"]'));
-      return lane && !lane.hidden ? String(lane.innerText || '').replace(/\s+/g, ' ') : '';
-    });
-  await expect.poll(adLane, { timeout: 30_000 }).toContain('SubKing');
+  // 2つめの公式ランキング(ギフトサブ・ページで最初に見える今週)は「広告ランキング」の欄に Kick の言葉で出る(platformSubBoard.js・2026-12-05 実ページ照合)
+  const adLane = async () => (await paintedText(ext, { selector: '[data-lane="adRanking"]', back: page })).replace(/\s+/g, ' ');
+  await expect.poll(adLane, { timeout: 30_000 }).toContain('WeekOnly');
   const lane = await adLane();
-  expect(lane).toContain('Kick 公式のギフトサブ ランキング（累計）');
-  expect(lane).toContain('40 サブ');
-  expect(lane).not.toContain('WeekOnly');
+  expect(lane).toContain('Kick 公式のギフトサブ ランキング（今週）');
+  expect(lane).toContain('3 サブ');
+  expect(lane).not.toContain('SubKing');
   expect(lane).not.toMatch(/広告|ニコニ|貢/);
-  expect((await sw.evaluate(async () => chrome.storage.local.get('yt_diag_kk_chat'))).yt_diag_kk_chat).toMatchObject({ subBoardRows: 1, subBoardFrom: 'api' });
+  expect((await sw.evaluate(async () => chrome.storage.local.get('yt_diag_kk_chat'))).yt_diag_kk_chat).toMatchObject({ subBoardRows: 1, subBoardFrom: 'api', subBoardPeriod: 'WEEK' });
   // ニコ生だけの部品(なふだ)は見せない・ランキング欄の補足(title・aria-label)にも「ニコ生」「放送者」を残さない
-  const left = await ext.evaluate(() => {
-    const vis = document.body.innerText.split('\n').filter((l) => /ニコ生|放送者/.test(l));
+  const vis = (await shownText()).split('\n').filter((l) => /ニコ生|放送者/.test(l));
+  const left = await ext.evaluate((v) => {
     const attrs = [];
     for (const el of document.querySelectorAll('*')) for (const name of ['title', 'aria-label']) if (/ニコ生|放送者/.test(el.getAttribute(name) || '')) attrs.push(`${el.tagName}#${el.id} ${name}`);
-    return { vis, attrs };
-  });
+    return { vis: v, attrs };
+  }, vis);
   expect(left).toEqual({ vis: [], attrs: [] });
   await expect
     .poll(() => ext.evaluate(() => document.querySelector('[data-nl-metric="estimatedViewerSpend"]')?.textContent || ''), { timeout: 15_000 })
@@ -425,7 +424,7 @@ test('Centrifugo が使えないときは、API が返す Pusher の鍵で読む
   const sw = await extWorker(context);
   const page = await context.newPage();
   await page.goto(`https://kick.com/${SLUG}`);
-  await expect.poll(async () => (await readRows(sw)).length, { timeout: 30_000 }).toBe(WANT_ROWS.length);
+  await withRecordingDiag({ sw, context }, () => expect.poll(async () => (await readRows(sw)).length, { timeout: 30_000 }).toBe(WANT_ROWS.length));
   const d = (await sw.evaluate(async () => chrome.storage.local.get('yt_diag_kk_chat'))).yt_diag_kk_chat;
   expect(d).toMatchObject({ provider: 'pusher', pusherKey: PUSHER_FALLBACK_KEY, wsState: 'open' });
   expect(/** @type {any} */ (rt).urls[0]).toMatch(new RegExp(`^/app/${PUSHER_FALLBACK_KEY}\\?protocol=7`));

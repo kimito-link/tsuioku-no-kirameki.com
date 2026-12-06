@@ -9,6 +9,7 @@ import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { readVersions } from '../src/lib/pendingChangelog.js';
+import { isolatedGitEnvironment } from './copy-ext.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SCRIPT = join(REPO, 'scripts/release-from-pending.mjs');
@@ -17,7 +18,7 @@ const NOTE = '---\nsummary: テスト用の一言です\nplatforms: youtube\n---
 
 /** @type {string} */
 let dir;
-const run = (...args) => spawnSync(process.execPath, [SCRIPT, '--root', dir, ...args], { encoding: 'utf8' });
+const run = (...args) => spawnSync(process.execPath, [SCRIPT, '--root', dir, ...args], { encoding: 'utf8', env: isolatedGitEnvironment() });
 const read = (p) => readFileSync(join(dir, p), 'utf8');
 
 beforeEach(() => {
@@ -71,8 +72,10 @@ describe('release-from-pending.mjs', () => {
   });
 
   it('git のリポでは、片づけたメモを索引からも外す（tree-map が索引を見るので、地図とコミットがずれない）', () => {
-    const git = (...a) => spawnSync('git', a, { cwd: dir, encoding: 'utf8' });
-    git('init', '-q');
+    // pre-push の GIT_DIR 等で、本体リポを一時リポと取り違えない。
+    const git = (...a) => spawnSync('git', a, { cwd: dir, encoding: 'utf8', env: isolatedGitEnvironment() });
+    expect(git('init', '-q').status).toBe(0);
+    expect(resolve(git('rev-parse', '--show-toplevel').stdout.trim())).toBe(resolve(dir));
     git('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'add', '-A');
     writeFileSync(join(dir, '.pending-changelog/yt.md'), NOTE);
     git('add', '-A');

@@ -5339,5 +5339,80 @@ export const IMPROVEMENT_HISTORY = Object.freeze([
     version: '0.1.2378', metric: 'cross-checked-claims', value: 20,
     source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
     note: '自動リリース 0.1.2378（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2379', metric: 'bundle-kb', value: 1919,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2379（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2379', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2379（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2379', metric: 'cross-checked-claims', value: 20,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2379（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2380', metric: 'bundle-kb', value: 1921,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2380（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2380', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2380（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2380', metric: 'cross-checked-claims', value: 20,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2380（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2381', metric: 'bundle-kb', value: 1923,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2381（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2381', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2381（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2381', metric: 'cross-checked-claims', value: 20,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2381（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2382', metric: 'bundle-kb', value: 1925,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2382（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2382', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2382（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2382', metric: 'cross-checked-claims', value: 20,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2382（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2383', metric: 'bundle-kb', value: 1933,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2383（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2383', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2383（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2383', metric: 'cross-checked-claims', value: 22,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2383（.pending-changelog のメモから）'
   })
 ]);

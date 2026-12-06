@@ -35,6 +35,35 @@ function fold(w) {
 let _memo = null;
 
 /**
+ * 本文 → 話題になり得る語(畳んだ形・長さと除外を通ったもの・最初に出た順・重複なし)。
+ *   コメビュは1行足すたびに並んでいる全部の本文から数え直すので、同じ本文の分かち書きを毎回やり直さない
+ *   (2026-12-05 遅い PC 計測: 毎秒30件の流れで、この分かち書きのやり直しが新着を足す仕事の約3割)。
+ *   結果は毎回分かち書きしたときと同じ(語の判定は本文だけで決まる)。
+ * @type {Map<string, string[]>}
+ */
+const _tokenMemo = new Map();
+const TOKEN_MEMO_MAX = 4000;
+
+/** @param {string} t 前後の空白を除いた本文 */
+function topicWordsOf(t) {
+  let words = _tokenMemo.get(t);
+  if (words) return words;
+  words = [];
+  /** @type {Set<string>} */
+  const seen = new Set();
+  for (const tok of tokensForTopic(t)) {
+    const f = fold(tok);
+    if (!f || f.length < 2 || f.length > COMMENT_TOPIC_LABEL_MAX_LEN || seen.has(f)) continue;
+    if (isBlockedTopicWord(f)) continue;
+    seen.add(f);
+    words.push(f);
+  }
+  if (_tokenMemo.size >= TOKEN_MEMO_MAX) _tokenMemo.clear();
+  _tokenMemo.set(t, words);
+  return words;
+}
+
+/**
  * @param {readonly unknown[]} texts
  * @param {Iterable<unknown>} [names] 話題にしない名前(投稿者名・ID)
  * @returns {(text: unknown) => string} 本文 → 話題の語(無ければ '')
@@ -52,13 +81,8 @@ export function buildCommentTopicLabeler(texts, names) {
   } else {
     df = new Map();
     for (const t of used) {
-      /** @type {Set<string>} */
-      const seen = new Set();
-      for (const tok of tokensForTopic(t)) {
-        const f = fold(tok);
-        if (!f || f.length < 2 || f.length > COMMENT_TOPIC_LABEL_MAX_LEN || seen.has(f)) continue;
-        if (isBlockedTopicWord(f) || blocked.has(f)) continue;
-        seen.add(f);
+      for (const f of topicWordsOf(t)) {
+        if (blocked.has(f)) continue;
         df.set(f, (df.get(f) || 0) + 1);
       }
     }
@@ -73,8 +97,8 @@ export function buildCommentTopicLabeler(texts, names) {
     if (hit !== undefined) return hit;
     let best = '';
     let bestN = 0;
-    for (const tok of tokensForTopic(raw)) {
-      const f = fold(tok);
+    // 語の判定を通らない語は df に入らない(=0)ので、通った語だけを見ても選ばれる語は同じ
+    for (const f of topicWordsOf(raw)) {
       const n = df.get(f) || 0;
       if (n < COMMENT_TOPIC_LABEL_MIN_COMMENTS) continue;
       if (n > bestN || (n === bestN && f.length > best.length)) { best = f; bestN = n; }

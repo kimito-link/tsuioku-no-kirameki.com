@@ -244,4 +244,22 @@ describe('createLiveAggregateComments', () => {
     expect(live.diag.folded).toBe(1);
     expect(live.diag.rebuilt).toBe(1);
   });
+
+  it('行が前回と同じ(同じ数・同じ id)なら数え直さず、同じ結果を返す', () => {
+    const live = createLiveAggregateComments({ requireText: true });
+    const first = live([row('a', 'u1', 'aa'), row('b', 'u2', 'bb'), row('c', 'u1', 'cc')]);
+    const again = live([row('a', 'u1', 'aa'), row('b', 'u2', 'bb'), row('c', 'u1', 'cc')]);
+    expect(again).toBe(first);
+    expect(live.diag.reused).toBe(1);
+    expect(live.diag.rebuilt).toBe(1);
+  });
+
+  it('同じ数でも id が違えば数え直す', () => {
+    const live = createLiveAggregateComments({ requireText: true });
+    live([row('a', 'u1', 'aa'), row('b', 'u2', 'bb')]);
+    const out = live([row('a', 'u1', 'aa'), row('x', 'u3', 'xx')]);
+    expect(out.map((r) => r.userKey).sort()).toEqual(['u1', 'u3']);
+    expect(live.diag.reused).toBe(0);
+    expect(live.diag.rebuilt).toBe(2);
+  });
 });

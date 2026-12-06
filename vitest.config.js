@@ -6,6 +6,7 @@ const maxWorkers = Math.max(1, Math.min(4, os.cpus()?.length || 4));
 export default defineConfig({
   test: {
     environment: 'node',
+    globalSetup: ['./scripts/vitest-ensure-dist.mjs'],
     // Windows + Claude Code ターミナルで threads プールがハングして見える退行対策
     pool: 'forks',
     maxWorkers,

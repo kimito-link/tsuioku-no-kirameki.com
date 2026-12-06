@@ -28,7 +28,7 @@
 // v0.1.1580: 拡張プロセスの忙しさ台帳(文書別・ページを開かなくても犯人を名指しする)。import するだけで起動。
 import '../lib/extDocBusyCensusBoot.js';
 import { aggregateMarketingReport } from '../lib/marketingAggregate.js';
-import { buildMarketingDashboardHtml } from '../lib/marketingChartsHtml.js';
+import { buildMarketingDashboardHtmlAsync, yieldBetweenMarketingSteps } from '../lib/marketingChartsHtml.js';
 import { buildMediaKitDocument, pickLivesForBroadcaster } from '../lib/mediaKitExport.js';
 import {
   attachCommenterFollowToReport,
@@ -542,6 +542,8 @@ const SUPPORTER_CODE_MESSAGES = Object.freeze({
   unknown: 'このコードは見つかりませんでした。支払い後の画面に出たコードを貼り付けてください。',
   bad_format: 'コードの形が違います。支払い後の画面に出たコードをそのまま貼り付けてください。',
   offline: 'コードを保存しました。サーバーに届かなかったので、つながったときに確認します。',
+  offline_open:
+    'コードを保存しました。サーバーに届かなかったので、今回はこのまま開きます(つながったときにもう一度確かめます)。',
   device_limit:
     'このコードは別の PC で使われています(1つのコードで使えるのは1台です)。PC を移すときは、サポーターのページの「この PC に移す」を押してから、もう一度貼り付けてください。'
 });
@@ -641,12 +643,20 @@ function showLockStage(lid) {
   const join = document.getElementById('mktLockJoinBtn');
   if (join) join.onclick = openSupporterPage;
   void paintLockPitch(lid);
-  const codeBtn = document.getElementById('mktLockCodeBtn');
+  const codeBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('mktLockCodeBtn'));
   if (codeBtn) {
     codeBtn.onclick = async () => {
-      const r = await saveSupporterCode({ storage: chrome.storage.local, code: input?.value || '' }).catch(() => 'offline');
+      // 確かめている間は二度押しを止め、進んでいることを見せる(サーバーの返事に数秒かかることがある)。
+      if (codeBtn.disabled) return;
+      codeBtn.disabled = true;
+      if (msg) msg.textContent = 'コードを確かめています…';
+      /** @type {string} */
+      let r = await saveSupporterCode({ storage: chrome.storage.local, code: input?.value || '' }).catch(() => 'offline');
+      // 確かめられないときは開ける側(払った人を通信の不調で締め出さない・期限は supporterAccess の7日)。
+      if (r === 'offline' && (await passSupporterGate())) r = 'offline_open';
+      codeBtn.disabled = false;
       if (msg) msg.textContent = SUPPORTER_CODE_MESSAGES[/** @type {keyof typeof SUPPORTER_CODE_MESSAGES} */ (r)] || '';
-      if (r === 'ok') {
+      if (r === 'ok' || r === 'offline_open') {
         lock?.classList.remove('is-visible');
         if (wait) wait.style.display = 'flex';
         startWaitCharCycle();
@@ -1108,7 +1118,8 @@ async function runExport(lid) {
     }
     mktProf.mark('html_report');
     const liveIcons = await readLiveIconMap();
-    const html = buildMarketingDashboardHtml(report, {
+    // 遅い PC で何秒も固まらないよう、分析の章ごとに手を返しながら作る(中身は同期版と同じ)。
+    const html = await buildMarketingDashboardHtmlAsync(report, {
       mediaKitHtml,
       htmlReportHtml,
       ...(marketingView ? { platform: marketingView.id, pageCount: marketingPageCount, pageFacts: marketingPageFacts } : (marketingPageFacts ? { pageFacts: marketingPageFacts } : {})),
@@ -1148,6 +1159,8 @@ async function runExport(lid) {
 
     const mktFilename = buildMarketingReportDownloadFilename(lid, { comments, snapshot });
     setWaitStageText(`DL開始: ${mktFilename}`, 95);
+    // 仕上げ(画像の埋め込み)とファイル作り(YouTube などは言葉の直しもここで走る)を別の固まりにする。
+    await yieldBetweenMarketingSteps();
     await downloadBlobViaChromeDownloads(new Blob([html], { type: 'text/html;charset=utf-8' }), mktFilename);
     mktProf.mark('download');
     const mktDone = mktProf.finish('マーケ');

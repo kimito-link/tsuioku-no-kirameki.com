@@ -15,6 +15,8 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { captureSupportEvidence } from './supportEvidence.js';
+import { paintedText } from './paintedText.js';
+import { withRecordingDiag } from './recordingDiag.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const extensionPath = path.resolve(__dirname, '../../extension');
@@ -207,7 +209,7 @@ test('SHOWROOM のコメント・ギフト・公式の順位を記録し、送�
   await page.goto(`https://www.showroom-live.com/r/${ROOM_KEY}`);
 
   // 記録: ログとソケットの同じコメントは1件。無料の星は記録しない。ギフトは point × 個数
-  await expect.poll(() => readRows(sw), { timeout: 30_000 }).toEqual(WANT_ROWS);
+  await withRecordingDiag({ sw, context }, () => expect.poll(() => readRows(sw), { timeout: 30_000 }).toEqual(WANT_ROWS));
   const got = /** @type {any} */ (sock);
   expect(got.received).toContain(`SUB\t${BC_KEY}`);
 
@@ -250,10 +252,11 @@ test('SHOWROOM のコメント・ギフト・公式の順位を記録し、送�
   await ext.reload();
   await page.bringToFront();
   const bodyText = () => ext.evaluate(() => document.body.innerText);
+  const shownText = () => paintedText(ext, { back: page }); // 「出ていない」を確かめる読み(描かれた姿・paintedText.js)
   for (const want of ['ファンA', 'テストのへや', 'ハート']) {
     await expect.poll(bodyText, { timeout: 30_000 }).toContain(want);
   }
-  const text = await bodyText();
+  const text = await shownText();
   expect(text).not.toMatch(/sr:\d|スパチャ|スーパーチャット|トップファン|ギフトサブ/);
 
   // SHOWROOM 特有: イベントの数字はまとめに値のまま、貢献ランキングは2つめの欄(広告ランキングの欄)に SHOWROOM の言葉で
@@ -262,7 +265,7 @@ test('SHOWROOM のコメント・ギフト・公式の順位を記録し、送�
     .toEqual({ eventName: 'テストのイベント', eventRank: 4, eventPoint: 123456, eventGap: 5000, questLevel: 3, questPoint: 900, questGoal: 1500 });
   const lane = ext.locator('[data-lane="adRanking"]');
   await expect.poll(async () => (await lane.count()) ? lane.first().innerText() : '', { timeout: 30_000 }).toContain('イベント応援さん');
-  const laneText = await lane.first().innerText();
+  const laneText = await paintedText(ext, { selector: '[data-lane="adRanking"]', back: page });
   expect(laneText).toContain('イベント貢献ランキング');
   expect(laneText).toContain('SHOWROOM 公式のイベント貢献ランキング');
   expect(laneText).toContain('8,800 pt');
@@ -275,7 +278,7 @@ test('SHOWROOM のコメント・ギフト・公式の順位を記録し、送�
   // v0.1.2227(2026-11-25 りんくさん決定): 受取（推定）の欄はどのサービスも同じ場所に出す。SHOWROOM はシェア率が非公開なので
   //   「—（公式の率が非公開）」だけ。金額(約¥)や視聴者の購入額の推定は作らない
   await expect.poll(() => chipText('estimatedStreamerTakeHome'), { timeout: 30_000 }).toBe('推定（配信者の受取）—（公式の率が非公開）');
-  const bodyWithoutSlot = (await bodyText()).replaceAll('推定（配信者の受取）', '');
+  const bodyWithoutSlot = (await shownText()).replaceAll('推定（配信者の受取）', '');
   expect(bodyWithoutSlot).not.toMatch(/推定|約¥/);
   // v0.1.2207: 記録したギフトの pt(円にしない)が公式の数より前に出る(受取の欄はその前・どのサービスも先頭側)
   await expect.poll(() => chipText('nativeTotal'), { timeout: 30_000 }).toMatch(/ギフト（記録）[\d,]+pt/);

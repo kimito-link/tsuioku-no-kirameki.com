@@ -1,11 +1,11 @@
-// venueToggleClearance.js — Twitch / Kick で、右下の「会場モード」ボタンが公式の送信ボタン・チャット入力欄に被らない位置へ退避する。
+// venueToggleClearance.js — Twitch / Kick / SHOWROOM / TikTok で、右下の「会場モード」ボタンが公式の送信ボタン・チャット入力欄に被らない位置へ退避する。
 //   venueBar.js の行数上限に触れず、ページ側で印と CSS だけ足す(新規タイマー・Observer なし)。
 //   位置は入力欄コンテナの実測。既存の見回り(venue-inline の sync)から再計測する。
 //   会場オープン中の非表示契約(html.nlsb-venue-open .nlsb-toggle { display:none })は上書きしない。
 // @layer L2
 
 export const VENUE_TOGGLE_CLEARANCE_STYLE_ID = 'nlsb-venue-toggle-clearance';
-export const VENUE_TOGGLE_CLEARANCE_PLATFORMS = Object.freeze(['twitch', 'kick', 'showroom']);
+export const VENUE_TOGGLE_CLEARANCE_PLATFORMS = Object.freeze(['twitch', 'kick', 'showroom', 'tiktok']);
 export const VENUE_TOGGLE_CLEARANCE_CSS_VAR = '--nlsb-venue-toggle-bottom';
 /** 送信ボタンより上へ上げた従来の下限。入力欄がまだ無いときはこの値。 */
 export const VENUE_TOGGLE_CLEARANCE_MIN_BOTTOM_PX = 132;
@@ -16,7 +16,8 @@ export const VENUE_TOGGLE_CLEARANCE_GAP_PX = 8;
 export const VENUE_TOGGLE_CLEARANCE_CSS = [
   'html[data-nlsb-platform="twitch"] .nlsb-toggle,',
   'html[data-nlsb-platform="kick"] .nlsb-toggle,',
-  'html[data-nlsb-platform="showroom"] .nlsb-toggle {',
+  'html[data-nlsb-platform="showroom"] .nlsb-toggle,',
+  'html[data-nlsb-platform="tiktok"] .nlsb-toggle {',
   `  bottom: var(${VENUE_TOGGLE_CLEARANCE_CSS_VAR}, ${VENUE_TOGGLE_CLEARANCE_MIN_BOTTOM_PX}px);`,
   '  right: 20px;',
   '}',
@@ -40,6 +41,10 @@ export const VENUE_TOGGLE_CHAT_INPUT_SELECTORS = Object.freeze({
     'input.st-comment__input',
     '.comment-recommend-label',
   ]),
+  // TikTok は入力欄の右に送信といいねのボタンが並ぶ(2026-12-05 PC 実測で会場ボタンが両方を隠していた)
+  tiktok: Object.freeze([
+    '[data-e2e="room-chat-input-field"]',
+  ]),
 });
 
 export const VENUE_TOGGLE_CHAT_SEND_SELECTORS = Object.freeze({
@@ -55,6 +60,7 @@ export const VENUE_TOGGLE_CHAT_SEND_SELECTORS = Object.freeze({
     'button.st-activate__button',
     '.st-activate__button',
   ]),
+  tiktok: Object.freeze(['[data-e2e="room-chat-send-btn"]']),
 });
 
 /**
@@ -183,8 +189,9 @@ export function measureVenueToggleChatRects(doc, platformId) {
     if (r.width <= 0 && r.height <= 0) return;
     rects.push({ top: r.top, height: r.height });
   };
-  const inputSels = id === 'twitch' || id === 'kick' || id === 'showroom' ? VENUE_TOGGLE_CHAT_INPUT_SELECTORS[id] : undefined;
-  const sendSels = id === 'twitch' || id === 'kick' || id === 'showroom' ? VENUE_TOGGLE_CHAT_SEND_SELECTORS[id] : undefined;
+  const known = id === 'twitch' || id === 'kick' || id === 'showroom' || id === 'tiktok';
+  const inputSels = known ? VENUE_TOGGLE_CHAT_INPUT_SELECTORS[id] : undefined;
+  const sendSels = known ? VENUE_TOGGLE_CHAT_SEND_SELECTORS[id] : undefined;
   const input = inputSels ? firstMatch(doc, inputSels) : null;
   const container = input ? pickChatInputContainer(input, vh) : null;
   push(container);

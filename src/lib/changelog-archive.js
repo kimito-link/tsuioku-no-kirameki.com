@@ -24,6 +24,50 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2357',
+    date: '2026-12-03',
+    summary: '内部テストの追加のみ。動作の変更はありません',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '内部テストの追加のみです。動作の変更はありません。',
+    ]),
+  }),
+  Object.freeze({
+    version: '0.1.2356',
+    date: '2026-12-03',
+    summary: '内部テストを追加しました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      'テストの追加のみで、拡張の動きは変わりません。',
+    ]),
+  }),
+  Object.freeze({
+    version: '0.1.2355',
+    date: '2026-12-03',
+    summary: 'テストの追加',
+    items: Object.freeze([
+      'テストの追加のみで、拡張の動きは変わりません。',
+    ]),
+  }),
+  Object.freeze({
+    version: '0.1.2353',
+    date: '2026-12-03',
+    summary: '紹介ページの本文を更新しました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '紹介ページの本文に、動画・録画の会場と「記録」、場の空気、タブ切り替え時の表示、会場の吹き出しの色、マーケ分析の割合、TikTok LIVE の配信情報の取得についての説明を追記しました。',
+    ]),
+  }),
+  Object.freeze({
+    version: '0.1.2352',
+    date: '2026-12-03',
+    summary: '内部テストを強化しました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '境界値や空の値、不正な入力、大きな値を使った自動テストを追加しました。画面や動きは変わりません（v0.1.2352）。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2351',
     date: '2026-12-03',
     summary: 'マーケ分析レポートの割合と記録時刻の計算を改善しました',
