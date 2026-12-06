@@ -211,7 +211,7 @@ export function sectionVideoPageChapterHtml(input) {
 <div class="mkt-table-scroll"><table class="mkt-rank"><thead><tr><th>気持ち</th><th>件数</th><th>割合</th></tr></thead><tbody>${dist.kinds
       .map((k) => {
         const { color, light } = emotionColorOf(k.kind);
-        const ink = light ? '#3a2a10' : '#fff';
+        const ink = light ? '#0f172a' : '#fff';
         return `<tr><th><span style="display:inline-block;min-width:1.4em;padding:0 .3em;border-radius:.4em;text-align:center;background:${color};color:${ink}">${escapeHtml(emotionMetaOf(k.kind).icon)}</span> ${escapeHtml(k.label)}</th><td>${k.count.toLocaleString('ja-JP')} 件</td><td>${escapeHtml(percentText(k.ratio))}</td></tr>`;
       })
       .join('')}</tbody></table></div>`

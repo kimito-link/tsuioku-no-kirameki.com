@@ -1,0 +1,80 @@
+import { test, expect } from '@playwright/test';
+import { aggregateMarketingReport } from '../../src/lib/marketingAggregate.js';
+import { buildMarketingDashboardHtml } from '../../src/lib/marketingChartsHtml.js';
+import { STREAM_PLATFORMS } from '../../src/lib/platform/streamPlatform.js';
+
+// 実際の全章CSSを合成する。CSS文字列だけの試験では、暗色用の残った規則を拾えなかった。
+const comments = Array.from({ length: 120 }, (_, i) => ({
+  id: `synthetic-${i}`, liveId: 'lv123', commentNo: String(i),
+  text: ['ありがとう', 'すごい', '楽しい', '質問ですか', 'こんにちは', '気になる'][i % 6],
+  userId: `synthetic-${i % 12}`, nickname: `合成${i % 12}`,
+  capturedAt: 1700000000000 + i * 10000, vpos: i * 1000, is184: false,
+}));
+const report = aggregateMarketingReport(comments, 'lv123');
+const platforms = ['niconico', 'youtube', ...Object.values(STREAM_PLATFORMS).map(p => p.id)];
+
+for (const width of [1280, 390]) {
+  for (const platform of platforms) {
+    for (const contentKind of ['live', 'video']) {
+      test(`${platform}/${contentKind}/${width}: 暖色レポートの文字と暗色カードが読める`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 1000 });
+        await page.route('**/*', route => route.abort()); // 合成データだけ。画像・外部通信は不要。
+        const html = buildMarketingDashboardHtml(report, {
+          platform, contentKind, commentsForAnalytics: comments,
+          ...(contentKind === 'video' ? { videoReport: { platformId: platform, contentKind } } : {}),
+        });
+        await page.setContent(html);
+        await page.addStyleTag({ content: '*{content-visibility:visible!important}' });
+        await page.locator('details').evaluateAll(xs => xs.forEach(x => { x.open = true; }));
+        await expect(page.locator('.mkt-atm-mood')).toBeVisible();
+        await expect(page.locator('.mkt-atm-eb__n').first()).toBeVisible();
+        const audit = await page.evaluate(() => {
+          const rgb = s => (s.match(/[\d.]+/g) || []).map(Number);
+          const over = (fg, bg) => bg.map((x, i) => x * (1 - (fg[3] ?? 1)) + fg[i] * (fg[3] ?? 1));
+          const lum = c => c.map(x => x / 255).map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4)
+            .reduce((sum, x, i) => sum + x * [.2126, .7152, .0722][i], 0);
+          const weak = [], checked = new Set();
+          for (const el of document.body.querySelectorAll('*')) {
+            // SVG図と凡例の■は色見本。本文・ラベル・数値とは別に扱う。
+            if ((el.closest('svg,script,style') || (el.matches('.mkt-leg-inline') && el.textContent.trim() === '■')) || !el.getClientRects().length) continue;
+            const directText = Array.from(el.childNodes).some(n => n.nodeType === 3 && n.textContent.trim());
+            const before = getComputedStyle(el, '::before');
+            const hasBefore = !['none', 'normal', '""'].includes(before.content);
+            if (!directText && !hasBefore) continue;
+            // 絵文字だけの色見本は、CSS文字色ではなくカラーフォントで描かれる。
+            if (/^[\p{Extended_Pictographic}\p{Emoji_Presentation}\uFE0F\u200D\s]+$/u.test(el.textContent)) continue;
+            const layers = [];
+            let solid = false;
+            for (let p = el; p; p = p.parentElement) {
+              const style = getComputedStyle(p);
+              if (style.backgroundImage !== 'none') break; // グラデーションはこの検査の対象外。
+              const color = rgb(style.backgroundColor);
+              layers.push(color);
+              if ((color[3] ?? 1) === 1) { solid = true; break; }
+            }
+            if (!solid) continue;
+            const bg = layers.reverse().reduce((base, layer) => over(layer, base), [255, 255, 255]);
+            const selector = el.tagName.toLowerCase() + '.' + el.className;
+            for (const [name, color] of [
+              ...(directText ? [[selector, getComputedStyle(el).color]] : []),
+              ...(hasBefore ? [[selector + '::before', before.color]] : []),
+            ]) {
+              const a = lum(over(rgb(color), bg)), b = lum(bg);
+              const ratio = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+              checked.add(name);
+              if (ratio < 4.5) weak.push({ selector: name, ratio: Number(ratio.toFixed(2)) });
+            }
+          }
+          return { weak: [...new Map(weak.map(x => [x.selector, x])).values()], checked: [...checked] };
+        });
+        for (const selector of ['p.mkt-atm-mood', 'h3.mkt-atm-h3', 'span.mkt-atm-eb__lab',
+          'p.mkt-atm-eb__n', 'p.mkt-atm-barnote', 'span.mkt-atm-legend__kinds', 'p.mkt-atm-hint']) {
+          expect(audit.checked).toContain(selector);
+        }
+        expect(audit.checked.length).toBeGreaterThan(60);
+        expect(audit.weak).toEqual([]);
+      });
+    }
+  }
+
+}
