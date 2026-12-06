@@ -7,6 +7,8 @@
 //   MEASURE_PREFILL   先に入れておく行数(既定 20000)
 //   MEASURE_PEOPLE    その行を書いた人数(既定 1500)
 //   MEASURE_RATE      流し込む 1秒あたりの件数(既定 30)
+//   MEASURE_DISABLE_GPU 1 なら GPU を無効にしてソフトウェア描画でも比較する
+//   MEASURE_LIVE_COUNT 指定時は時間ではなく同じ件数を流す(遅い画面で流入件数が減る影響を分ける)
 //   MEASURE_MS        流し込む時間(既定 60000)
 //   MEASURE_OUT       結果 JSON の置き場(既定 .artifacts/venue-load.json)
 //   MEASURE_SHOT      画面の写真(既定 .artifacts/venue-load.png)
@@ -14,21 +16,26 @@
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { summarizeTrace } from './venue-trace-summary.mjs';
 
 const extDir = resolve(process.env.EXT_DIR || 'extension');
 const throttle = Number(process.env.CPU_THROTTLE || 4);
 const floodMs = Number(process.env.MEASURE_MS || 60000);
 const prefill = Number(process.env.MEASURE_PREFILL || 20000);
 const people = Number(process.env.MEASURE_PEOPLE || 1500);
+const countSetting = Number(process.env.MEASURE_LIVE_COUNT || 0);
+const liveCount = Number.isFinite(countSetting) && countSetting > 0 ? Math.floor(countSetting) : 0;
 const rate = Number(process.env.MEASURE_RATE || 30);
 const outPath = resolve(process.env.MEASURE_OUT || '.artifacts/venue-load.json');
 const shotPath = resolve(process.env.MEASURE_SHOT || '.artifacts/venue-load.png');
 const videoId = process.env.MEASURE_VIDEO || 'venueBench1';
+const gpuDisabled = process.env.MEASURE_DISABLE_GPU === '1';
 
 const context = await chromium.launchPersistentContext('', {
   headless: false,
   viewport: { width: 1600, height: 900 },
   args: [
+    ...(gpuDisabled ? ['--disable-gpu'] : []),
     `--disable-extensions-except=${extDir}`,
     `--load-extension=${extDir}`,
     '--disable-features=DisableLoadExtensionCommandLineSwitch',
@@ -39,7 +46,7 @@ const context = await chromium.launchPersistentContext('', {
 });
 
 /** @type {Record<string, any>} */
-const report = { at: new Date().toISOString(), extDir, throttle, floodMs, prefill, people, rate };
+const report = { at: new Date().toISOString(), extDir, throttle, floodMs, prefill, people, rate, liveCount, gpuDisabled };
 
 function summarizeProfile(profile) {
   const nodes = new Map();
@@ -116,66 +123,6 @@ function summarizeProfile(profile) {
 }
 
 /** ページの描画スレッドで、描画系(スタイル・レイアウト・塗り・合成)と JS の時間を名前ごとに合計する */
-function summarizeTrace(events) {
-  // 一番忙しいスレッド=会場のメインスレッド
-  const busy = new Map();
-  for (const e of events) {
-    if (e.ph === 'X' && e.name === 'RunTask') busy.set(`${e.pid}:${e.tid}`, (busy.get(`${e.pid}:${e.tid}`) || 0) + (e.dur || 0));
-  }
-  const main = [...busy.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
-  const names = ['UpdateLayoutTree', 'Layout', 'Paint', 'PrePaint', 'Layerize', 'UpdateLayer', 'CompositeLayers', 'Commit',
-    'FunctionCall', 'EvaluateScript', 'TimerFire', 'FireAnimationFrame', 'EventDispatch', 'ParseHTML', 'MajorGC', 'MinorGC',
-    'V8.GC_SCAVENGER', 'RunTask', 'HitTest', 'IntersectionObserverController::computeIntersections', 'ScheduleStyleRecalculation',
-    'InvalidateLayout', 'Decode Image', 'Decode LazyPixelRef', 'ImageDecodeTask', 'PaintImage', 'RasterTask'];
-  /** @type {Record<string, {ms:number,n:number}>} */
-  const out = {};
-  let forcedLayout = 0;
-  let forcedStyle = 0;
-  for (const e of events) {
-    if (e.ph !== 'X' || `${e.pid}:${e.tid}` !== main) continue;
-    if (!names.includes(e.name)) continue;
-    const o = (out[e.name] ||= { ms: 0, n: 0 });
-    o.ms += (e.dur || 0) / 1000;
-    o.n += 1;
-    if (e.name === 'Layout' && e.args?.beginData?.stackTrace) forcedLayout += (e.dur || 0) / 1000;
-    if (e.name === 'UpdateLayoutTree' && e.args?.beginData?.stackTrace) forcedStyle += (e.dur || 0) / 1000;
-  }
-  for (const k of Object.keys(out)) out[k].ms = Math.round(out[k].ms);
-  // 名前を決め打ちしない合計(メインスレッドの全 X イベント・入れ子込み)
-  const all = new Map();
-  for (const e of events) {
-    if (e.ph !== 'X' || `${e.pid}:${e.tid}` !== main) continue;
-    all.set(e.name, (all.get(e.name) || 0) + (e.dur || 0) / 1000);
-  }
-  out.__all = Object.fromEntries([...all.entries()].sort((a, b) => b[1] - a[1]).slice(0, 40).map(([k, v]) => [k, Math.round(v)]));
-  // 強制レイアウトの呼び出し元(JS の中でレイアウトを読ませた所)
-  const forcedBy = new Map();
-  for (const e of events) {
-    if (e.ph !== 'X' || `${e.pid}:${e.tid}` !== main) continue;
-    if (e.name !== 'Layout' && e.name !== 'UpdateLayoutTree') continue;
-    const st = e.args?.beginData?.stackTrace;
-    if (!Array.isArray(st) || !st.length) continue;
-    const top = st[0];
-    const k = `${e.name}<-${top.functionName || '(anon)'}`;
-    forcedBy.set(k, (forcedBy.get(k) || 0) + (e.dur || 0) / 1000);
-  }
-  // 上の段の仕事(RunTask)を、どこから頼まれた仕事か(src_func)ごとに合計し、中で何をしたか(子)の内訳を付ける
-  const bySrc = new Map();
-  for (const e of events) {
-    if (e.ph !== 'X' || `${e.pid}:${e.tid}` !== main || e.name !== 'RunTask') continue;
-    const a = e.args?.src_func || e.args?.task?.posted_from?.function_name || e.args?.posted_from?.function_name || '';
-    const f = e.args?.src_file || e.args?.task?.posted_from?.file_name || '';
-    const k = `${String(f).split('/').pop()}#${a}`;
-    bySrc.set(k, (bySrc.get(k) || 0) + (e.dur || 0) / 1000);
-  }
-  out.__bySrc = Object.fromEntries([...bySrc.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15).map(([k, v]) => [k, Math.round(v)]));
-  return {
-    byName: out,
-    forcedLayoutMs: Math.round(forcedLayout),
-    forcedStyleMs: Math.round(forcedStyle),
-    forcedBy: [...forcedBy.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15).map(([k, v]) => [k, Math.round(v)]),
-  };
-}
 
 try {
   const deadline = Date.now() + 30000;
@@ -229,7 +176,7 @@ try {
     try {
       new MutationObserver((ms) => {
         for (const m of ms) for (const n of m.addedNodes) if (n instanceof HTMLElement && n.classList.contains('nlsb-bubble')) w.__bubbleAdds += 1;
-      }).observe(document.documentElement, { childList: true, subtree: true });
+      }).observe(document, { childList: true, subtree: true });
     } catch { /* 測れない環境は飛ばす */ }
     let last = 0;
     const tick = (now) => {
@@ -279,14 +226,17 @@ try {
   await page.goto(`chrome-extension://${extId}/yt-venue.html?vid=${encodeURIComponent(videoId)}`, { waitUntil: 'domcontentloaded' });
 
   // 3) コメントを流し続ける(種まきページから・会場とは別の窓)
-  const flood = seed.evaluate(async ({ ms, perSec, ppl, vid, startAt }) => {
+  const flood = seed.evaluate(async ({ ms, perSec, ppl, vid, startAt, count }) => {
     const perTick = Math.max(1, Math.round(perSec * 0.25));
     let n = startAt;
+    let accepted = 0;
+    let failed = 0;
+    const pending = [];
     const t = performance.now();
     await new Promise((resolve) => {
       const timer = setInterval(() => {
         const items = [];
-        for (let i = 0; i < perTick; i += 1) {
+        for (let i = 0; i < perTick && (!count || n - startAt < count); i += 1) {
           const id = n;
           n += 1;
           // 7割は常連・3割は初めての人
@@ -299,17 +249,21 @@ try {
             postedAtMs: Date.now(),
           });
         }
-        chrome.runtime.sendMessage({ type: 'YT_CHAT_ITEMS', payload: { videoId: vid, items } }).catch(() => {});
-        if (performance.now() - t >= ms) {
+        pending.push(chrome.runtime.sendMessage({ type: 'YT_CHAT_ITEMS', payload: { videoId: vid, items } })
+          .then((res) => { accepted += Number(res?.addedCount || 0); if (res?.ok === false) failed += 1; }, () => { failed += 1; }));
+        if (count ? n - startAt >= count : performance.now() - t >= ms) {
           clearInterval(timer);
           resolve(null);
         }
       }, 250);
     });
-    return { sent: n - startAt };
-  }, { ms: floodMs, perSec: rate, ppl: people, vid: videoId, startAt: prefill });
+    await Promise.all(pending);
+    return { sent: n - startAt, accepted, failed };
+  }, { ms: floodMs, perSec: rate, ppl: people, vid: videoId, startAt: prefill, count: liveCount });
   report.flood = await flood;
+  if (report.flood.failed || report.flood.accepted !== report.flood.sent) throw new Error(`合成入力の保存数が不一致: sent=${report.flood.sent} accepted=${report.flood.accepted} failed=${report.flood.failed}`);
   await page.waitForTimeout(2000);
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 
   const { profile } = await cdp.send('Profiler.stop');
   if (wantAlloc) {

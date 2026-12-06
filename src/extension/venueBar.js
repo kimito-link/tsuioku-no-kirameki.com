@@ -313,7 +313,7 @@ import {
   canOpenVenueSpeechPanel
 } from '../lib/venueDragScroll.js';
 import { buildVenueRoster, formatVenueRosterSummary } from '../lib/venueRoster.js';
-import { placeVenueBubble, VENUE_BUBBLE_OBSTACLE_WEIGHTS, layerSizeCached } from './venueBubblePlacer.js';
+import { createVenueBubblePlacementQueue, venueBubbleObstacles, layerSizeCached } from './venueBubblePlacer.js';
 import { coveredBubbleIndexes } from '../lib/bubblePlacement.js';
 import { drawCrowdOnCanvas } from '../lib/crowdRasterizer.js';
 import {
@@ -4488,6 +4488,7 @@ export function mountVenueBarButton(options = {}) {
 
   const clearBubbles = () => {
     for (const bubble of [...activeBubbles]) removeBubble(bubble);
+    bubblePlacementQueue.discard();
   };
 
   /**
@@ -4583,7 +4584,7 @@ export function mountVenueBarButton(options = {}) {
 
     element.setAttribute('aria-hidden', 'true');
     // 会議確定A: 席ノードでなく最上位レイヤーへ描く(overflow:hidden に切られない)。
-    bubbleLayer.appendChild(element);
+    // 実寸を測る直前に placer が追加する。席の座標を読む前に DOM を汚さない。
 
     // v0.1.755 リアルタイム完璧化: 流速可変の基準寿命(速い配信は短命=次々入れ替え、過疎は長く)。
     //   その上で連続発言の人は少し長く残す(会話の連鎖)。max で「連続発言は流速可変より短くしない」。
@@ -4621,9 +4622,11 @@ export function mountVenueBarButton(options = {}) {
     activeBubbles.push(bubble);
 
     // 席の座標を測って被らない場所へ配置。v0.1.1760: 混んで置き場が無く古い吹き出しを隠したら、隠れた方(読み上げ中以外)を先に消す。
-    positionBubble(bubble);
     const others = activeBubbles.filter((b) => b !== bubble && !b.removed && b.voiceState !== 'speaking');
-    for (const i of coveredBubbleIndexes(bubble._box, others.map((b) => b._box))) scheduleBubbleFade(others[i], BUBBLE_FADE_MS);
+    const coveredBoxes = bubblePlacementQueue.captureBoxes(others);
+    positionBubble(bubble, () => {
+      for (const i of coveredBubbleIndexes(bubble._box, coveredBoxes())) scheduleBubbleFade(others[i], BUBBLE_FADE_MS);
+    });
 
     // 初期(pending)の寿命。読み上げONなら合成遅れに備えて床(BUBBLE_PENDING_VOICE_FLOOR_MS)を効かせ、
     //   「声が鳴り始める前に流速寿命で消える」隙間を塞ぐ。speaking になればこのタイマーは解除される。
@@ -5234,14 +5237,16 @@ export function mountVenueBarButton(options = {}) {
     }
   };
 
+  const bubblePlacementQueue = createVenueBubblePlacementQueue();
   /**
    * 1つの吹き出しを、対応する席の近く(レイヤー基準)へ絶対配置する。
    * v0.1.1760: 頭上固定+上へ逃がすだけ、をやめた。PICK UP・見出し・案内文・他の吹き出しに被らない
    *   向き(上/下/横)を選ぶ。席が一覧の外へスクロールしていれば見えている縁に寄せ名前を添える(判定は lib の bubblePlacement.js)。
    * v0.1.757: 席が無い発言者(fallbackAnchor あり)は席矩形でなくその決定座標へ置く。
    * @param {{ seatIndex:number, fallbackAnchor?:{x:number,y:number}|null, element:HTMLDivElement, removed:boolean, _box?:any, _side?:any }} bubble
+   * @param {(()=>void)|null} [afterPlaced]
    */
-  const positionBubble = (bubble) => {
+  const positionBubble = (bubble, afterPlaced = null) => {
     if (!bubble || bubble.removed) return;
     const node = bubble.seatIndex >= 0 ? seatNodes[bubble.seatIndex] : null;
     // 保険(PR3): 段の再描画中など席ノードが一瞬 DOM から外れていると座標が 0 になり吹き出しが飛ぶ。未接続なら一時的に隠す。
@@ -5253,8 +5258,7 @@ export function mountVenueBarButton(options = {}) {
     }
     if (!node && !bubble.fallbackAnchor) return; // 席も座標も無い=描けない(従来どおり)
     bubble.element.style.visibility = '';
-    const W = VENUE_BUBBLE_OBSTACLE_WEIGHTS;
-    const placed = placeVenueBubble({
+    const params = {
       layer: bubbleLayer,
       bubbleEl: bubble.element,
       anchorEl: anchorEl instanceof HTMLElement ? anchorEl : null,
@@ -5262,24 +5266,19 @@ export function mountVenueBarButton(options = {}) {
       seating,
       viewport: seatsHost,
       viewportFloor: storyDiagHost,
-      obstacleEls: [
-        { el: storyDiagHost, weight: W.guide, clipTo: seatsHost },
-        { el: pickupEls.root, weight: W.pickup },
-        { el: header, weight: W.header },
-        ...Array.from(seatsHost.querySelectorAll('.nl-story-userlane-guide'), (el) => ({ el, weight: W.guide, clipTo: seatsHost }))
-      ],
+      obstacleEls: venueBubbleObstacles(storyDiagHost, pickupEls, header, seatsHost),
       otherBubbles: activeBubbles.filter((b) => b !== bubble && !b.removed && b._box).map((b) => b._box),
       prefer: bubble._side || null
-    });
-    if (!placed) return;
-    bubble._box = placed.box;
-    bubble._side = placed.side;
+    };
+    bubblePlacementQueue.add({ bubble, params, others: activeBubbles.filter((b) => b !== bubble && !b.removed), afterPlaced });
   };
 
   /** 表示中の全吹き出しを席座標へ再追従(スクロール/リサイズ/段再描画後)。 */
   const repositionAllBubbles = () => {
+    bubblePlacementQueue.flush();
     if (!open || tucked || isPageHidden()) return;
     for (const b of [...activeBubbles]) positionBubble(b);
+    bubblePlacementQueue.flush();
   };
 
   /**
@@ -7520,6 +7519,7 @@ export function mountVenueBarButton(options = {}) {
   //   復帰時に古い読み上げ backlog が溜まったまま=「今」から大きく遅れて喋り出す。可視復帰時に
   //   待機中の読み上げキューを一掃して「今」へリセットする(再生中の1本は止めない)。
   document.addEventListener('visibilitychange', () => {
+    bubblePlacementQueue.flush();
     if (document.visibilityState !== 'visible') { stopCrowdMotion(); return; }
     startCrowdMotion();
     venuePaint.kick();
