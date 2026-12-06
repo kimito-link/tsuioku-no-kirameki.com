@@ -13468,24 +13468,31 @@ function renderUserRooms(entries, liveId = '', renderOpts = {}) {
   // から後追いで補完しておくと、ランクストリップ／上位カード両方で個人サムネが復活し、
   // 下のソートで使う userLaneResolvedThumbScore のスコアも正しく上がる。
   // v0.1.1702: 並びは件数の降順・同数は前回の順位を保つ(時間で動くサムネ評価・直近5分・最終発言では並べ替えない)。
-  const rankOrder = orderRankedRooms(
-    rooms.map((room) => {
-      const ownAvatar = String(room.avatarUrl || '').trim();
-      const enrichedAvatar =
-        ownAvatar ||
-        (room.userKey && room.userKey !== UNKNOWN_USER_KEY
-          ? rememberedAvatarUrlForUserId(room.userKey)
-          : '');
-      return {
-        ...room,
-        avatarUrl: enrichedAvatar,
-        recentCount: recentMap.get(room.userKey) || 0
-      };
-    }),
-    _rankOrderLiveId === lvPrimed ? _rankOrderKeys : []
-  );
+  // 2026-12-06(遅い PC): 並べ替えと匿名の振り分けは件数・userKey だけを見るので、顔と直近件数を足した写しは
+  //   画面に出る人(帯の11人・カード3人まで)の分だけ作る(3,000人ぶんを描き直しのたびに写していた)。中身は前と同じ。
+  const rankOrder = orderRankedRooms(rooms, _rankOrderLiveId === lvPrimed ? _rankOrderKeys : []);
   _rankOrderLiveId = lvPrimed;
   _rankOrderKeys = rankOrder.keys;
+  /** @type {Map<string, any>} */
+  const enrichedRooms = new Map();
+  /** @param {any} room */
+  const enrichRoom = (room) => {
+    const hit = enrichedRooms.get(room.userKey);
+    if (hit) return hit;
+    const ownAvatar = String(room.avatarUrl || '').trim();
+    const enrichedAvatar =
+      ownAvatar ||
+      (room.userKey && room.userKey !== UNKNOWN_USER_KEY
+        ? rememberedAvatarUrlForUserId(room.userKey)
+        : '');
+    const out = {
+      ...room,
+      avatarUrl: enrichedAvatar,
+      recentCount: recentMap.get(room.userKey) || 0
+    };
+    enrichedRooms.set(room.userKey, out);
+    return out;
+  };
   const rankedRooms = rankOrder.ordered;
   noteRankOrder(rankedRooms.slice(0, TOP_SUPPORT_RANK_STRIP_MAX).map((r) => r.userKey)); // v0.1.1703: 順位計(並び変化の回数)
 
@@ -13500,7 +13507,7 @@ function renderUserRooms(entries, liveId = '', renderOpts = {}) {
   const stripCandidates = partitionRankedRoomsForStrip(rankedRooms, {
     foldAnonymous: foldAnonymousInRankStripRuntimeEnabled
   });
-  const stripSlice = stripCandidates.slice(0, TOP_SUPPORT_RANK_STRIP_MAX);
+  const stripSlice = stripCandidates.slice(0, TOP_SUPPORT_RANK_STRIP_MAX).map(enrichRoom);
   /*
    * 配信者タイルをランク末尾に並べるため、broadcaster uid / name / level が遅延到着したら
    * ストリップ全体を確実に再レンダリングしたい。stable key に caster の識別子を混ぜて、
@@ -13525,7 +13532,7 @@ function renderUserRooms(entries, liveId = '', renderOpts = {}) {
     //   ①が描いた strip rooms を鏡に publish→②が読んで同じ本物 lib で描く(lane/northStar 鏡と同じ轍)。
     publishTopSupportersMirror(liveId, stripSlice, rankingProvisional);
   }
-  const visibleRooms = rankedRooms.slice(0, MAX_VISIBLE_ROOMS);
+  const visibleRooms = rankedRooms.slice(0, MAX_VISIBLE_ROOMS).map(enrichRoom);
   const maxTotal = Math.max(1, ...visibleRooms.map((v) => v.count));
   const maxRecent = Math.max(1, ...visibleRooms.map((v) => v.recentCount));
 
