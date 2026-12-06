@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1516 件
+## ⚠️ 役割コメントが無いソース 18 / 1519 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -59,14 +59,16 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.pending-changelog/** (7)
+- 📁 **.pending-changelog/** (9)
   - `README.md`
-  - `fullcheck-marketing-service-words.md`
-  - `fullcheck-marketing-share-mask.md`
-  - `fullcheck-popup-nico-only-settings.md`
-  - `fullcheck-popup-recording-off.md`
-  - `fullcheck-popup-venue-button.md`
-  - `official-board-words-1205.md`
+  - `comeview-slow-pc-2.md`
+  - `comeview-slow-pc.md`
+  - `marketing-slow-pc-2.md`
+  - `marketing-slow-pc.md`
+  - `nico-slow-pc.md`
+  - `panel-slow-pc-2.md`
+  - `panel-slow-pc.md`
+  - `venue-seat-slow-pc.md`
 - 📁 **_docs/** (5)
   - `CONCEPT-aibou-3nin-2026-09-04.md`
   - `FROM-web-ios-android-ledger-shipped-2026-08-22.md`
@@ -87,7 +89,7 @@
   - `live-recent-comments.js` — /api/live-recent-comments — `/live/` の「コメントで応援した人」にホバーしたとき、
   - `post.js` — スマホからのコメントの受け渡し口(v0.1.1734・スマホからコメントを届ける)。
   - `status.js` — status 受け口 Vercel Serverless Function。
-- 📁 **app/** (129)
+- 📁 **app/** (127)
   - 📁 **audio-test/** (7)
     - `t-opus.mp4`
     - `t.caf`
@@ -206,13 +208,11 @@
     - `nico-retro-tv-placeholder.svg`
     - `toumeilink.png`
   - `app.js` — スマホ閲覧用 status Web 版。
-  - `app.webmanifest`
   - `audio-test.html`
   - `changelog-web-stub.js` — 純Web版 応援ライブビュー(app/dist/live-view.js)用の changelog 差し替え。
   - `index.html`
   - `live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
   - `live-view-demo-feed.js` — スマホ版(app/live-view)の「デモ」= PC が無くても動く作り物の配信(純関数)。
-  - `live-view-demo-voice.js` — スマホ版デモ(/live-view?v=demo)の読み上げ。この端末のブラウザの声(speechSynthesis)で、デモのコメントを読む。
   - `live-view-demo.js` — スマホ版のデモ(/live-view?v=demo)の配線。PC が無くても動く作り物の配信を、端末の中だけで流す。
   - `live-view-dock.js` — 2026-12-05: スマホ WEB版の丸ボタン(🗣 読み上げ・🎪 会場・🔇 音・🚫 非表示・🔔 通知・📤 共有・✍ コメント)を
   - `live-view-native-voice.js` — v0.1.1763: iPhone アプリ(mobile/・Capacitor)の中だけで使う、iPhone 内蔵の声の読み上げ(🗣)。
@@ -1087,7 +1087,7 @@
     - `verify-extension.mjs` — global Buffer, URL, chrome, console
     - `verify-host.mjs` — global process, Buffer, setTimeout, clearTimeout, URL, console
     - `verify-setup.ps1`
-- 📁 **scripts/** (148)
+- 📁 **scripts/** (152)
   - 📁 **audit/** (4)
     - `dead-selector-baseline.json`
     - `make-dead-selector-baseline.mjs` — 静的デッドセレクタ監査(static-dead-selectors.mjs)の基準値(dead-selector-baseline.json)を作る/更新する。
@@ -1193,10 +1193,14 @@
   - `lp-changelog-page.mjs` — 紹介ページの「更新履歴（全版）」tsuioku-no-kirameki/changelog.html を changelog から書き直す。
   - `lp-optimize-images.mjs` — LP(tsuioku-no-kirameki/index.html)用に、拡張の元画像(1500x1500 の PNG・1枚 400〜520KB)を、
   - `measure-chat-input-widths.mjs` — 窓の幅で、各サービスの公式のコメント入力欄・送信ボタンが DOM にあるか/見えているかを測る計器。
+  - `measure-comeview-load.mjs` — コメビュ(comeview.html / yt-comeview.html)を、にぎわう配信の記録+流れ続けるコメントの中で
   - `measure-comment-flood.mjs` — コメントが続くときに、画面のメインスレッドがどれだけ止まるかを測る。
   - `measure-flash-frames.mjs` — 「一瞬の黒」を【画面に出たピクセル】で測る。
   - `measure-flash-frames.test.js`
+  - `measure-marketing-load.mjs` — マーケ分析レポート(marketing-export.html=ニコ生 / yt-marketing-export.html=YouTube ほか)を、
   - `measure-ndgr-crawls.mjs` — 拡張の NDGR 巡回(前方向の立て直し・過去埋め)を本物の配信に当てて数える。
+  - `measure-nico-load.mjs` — ニコ生の記録経路(watch ページの content script → 保存)と、ニコ生会場(venue.html)を、
+  - `measure-panel-load.mjs` — 横の欄(ニコ生 sidepanel.html / 他サービス yt-sidepanel.html / popup.html)を、大きな記録+流れ続けるコメントの中で開き、
   - `measure-panel-rewrites.mjs` — 横の欄(yt-sidepanel.html)で、配信のコメントが流れている間の DOM の書き換えを数える計器(0.1.2375)。
   - `measure-phone-direct.mjs` — 「iPhone アプリが自分でニコ生のコメントを取る」(拡張なし 第3段)の前に測る。
   - `measure-venue-load.mjs` — 会場(別窓 yt-venue.html)を、にぎわう配信の記録+流れ続けるコメントの中で開き、
@@ -1265,7 +1269,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3167)
+- 📁 **src/** (3166)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1302,7 +1306,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (160)
+  - 📁 **extension/** (162)
     - 📁 **popup/** (26)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1436,6 +1440,8 @@
     - `venuePickupDrag.js` — v0.1.1899 PICK UP の吹き出しをドラッグで動かし、位置を覚える(りんく「ドラッグでうごかせるようにしておきたい」)。
     - `venuePickupVoice.js` — 会場の PICK UP を、声が鳴り始めたコメントへ切り替える配線。
     - `venueSeatDisplayOrder.wiring.test.js`
+    - `venueSeatFaceBox.js` — 会場の席の顔(<img>)を小さな箱で包み、顔画像が届くたび・顔の見た目が切り替わるたびに会場全体が組み直されるのを止める
+    - `venueSeatFaceBox.test.js`
     - `venueSpeechPanelRowsMax.wiring.test.js`
     - `venueSpeechPanelTailRead.test.js`
     - `venueSpeechPanelUserKey.wiring.test.js`
@@ -1648,7 +1654,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2807)
+  - 📁 **lib/** (2804)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1748,7 +1754,7 @@
       - `nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchMeta.test.js`
       - `nicoVideoWatchSm9RealDom.test.js`
-    - 📁 **platform/** (73)
+    - 📁 **platform/** (72)
       - 📁 **__fixtures__/** (1)
         - `eventStanding.2026-11-21.json`
       - `diagTabShare.extra.test.js`
@@ -1778,7 +1784,6 @@
       - `marketingExportLongSpan.test.js`
       - `marketingLiveMaster2265.snapshot.json`
       - `marketingPlatformChapters.js` — ニコ生以外のマーケHTMLに足す章。見た目のクラスは既存の mkt-* を使う。
-      - `marketingPlatformFromRows.test.js`
       - `marketingPlatformPlan.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `marketingPlatformPlan.test.js`
       - `marketingVideoChapter.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1939,7 +1944,7 @@
       - `wwArchiveSeed2366.test.js`
       - `wwParse.js` — ふわっち(whowatch.tv)の配信とコメントを、YouTube 版の記録と同じ形にする(純関数)
       - `wwParse.test.js`
-    - 📁 **youtube/** (185)
+    - 📁 **youtube/** (182)
       - 📁 **fixtures/** (10)
         - 📁 **real-dom/** (9)
           - `README.md`
@@ -2043,8 +2048,6 @@
       - `ytRankLinesHtml.js` — 応援ユーザーの順位カード(`.nl-top-support-rank__line`)の HTML を YouTube 用に組む純関数。
       - `ytRankLinesHtml.test.js`
       - `ytRealShortsDom2265.test.js`
-      - `ytRecordingSetting.js` — 【層】L0 判定層(純粋関数・I/O禁止)
-      - `ytRecordingSetting.test.js`
       - `ytRelatedChipSnapshot.js` — YouTube 動画ページの右側チップと、いま画面に出ている関連動画を、
       - `ytRelatedChipSnapshot.test.js`
       - `ytRelatedVideos.js` — YouTube の動画ページ右の「関連動画(おすすめ)」を読んで、横の欄に出す(v0.1.2308)。
@@ -2095,7 +2098,6 @@
       - `ytUserLaneTiers.test.js`
       - `ytVenueBoot.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `ytVenueBoot.test.js`
-      - `ytVenueButtonSetting.wiring.test.js`
       - `ytVenueStandaloneCommentFeed2304.test.js`
       - `ytVenueStandaloneVideo.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `ytVenueStripPlayCount2263.test.js`
@@ -2423,6 +2425,7 @@
     - `comeviewActions.js` — v0.1.666: コメビュのコメント単位アクション(わんコメ同等+追憶独自)の純ロジック。
     - `comeviewActions.test.js`
     - `comeviewBootNotBlocked.wiring.test.js`
+    - `comeviewHotPathLight.wiring.test.js`
     - `comeviewInstantRender.js` — コメビュ別窓で行を即時描画する純ロジック(本文の切り詰め・行の隠し判定など)。
     - `comeviewInstantRender.test.js`
     - `comeviewLivePush.js` — コメビュ(別窓)の読み上げへ、届いたコメントを storage を待たずに渡す(P5b・2026-10-29)。
@@ -3212,6 +3215,7 @@
     - `marketingChartsHtml.snapshot.test.js`
     - `marketingChartsHtml.test.js`
     - `marketingChartsHtmlAnalyticsDedup.test.js`
+    - `marketingChartsHtmlAsync.test.js`
     - `marketingDynamicAdvice.js` — 0.1.33 (AH): マーケ分析の各セクションに「内容に応じて変わる」キャラ解説を出す
     - `marketingEmotionColors.test.js`
     - `marketingExportAdObsWiring.test.js`
@@ -3237,7 +3241,6 @@
     - `marketingReportEmbed.js` — マーケ分析 HTML に埋め込む JSON（表計算・ツール連携用）。
     - `marketingReportEmbed.test.js`
     - `marketingReportReadability.test.js`
-    - `marketingShareMaskAllPlatforms.test.js`
     - `marketingSupportParticipationCounts.js` — マーケ分析・HTMLレポート先頭 KPI: ギフト投げ主・広告した人の人数。
     - `marketingSupportParticipationCounts.test.js`
     - `marketingTimeSpan.extra.test.js`
@@ -4523,10 +4526,8 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (115)
-  - 📁 **contract/** (7)
-    - `appDemoVoice.test.js`
-    - `appPhoneNarrowLayout.test.js`
+- 📁 **tests/** (113)
+  - 📁 **contract/** (5)
     - `contentEntryFunctionBudget.test.js`
     - `layer-dependency.test.js`
     - `popupEntryFunctionBudget.test.js`

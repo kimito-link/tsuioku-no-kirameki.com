@@ -45,7 +45,10 @@ function emit(filename, content) {
       cur = '';
     }
     if (cur !== content) {
-      checkProblems.push(`drift: docs/feature-map/${filename} が最新ではありません(\`npm run feature-map\` を実行してコミット)`);
+      // 2026-12-05: 生成物は master に入ったあと版上げ bot が作り直す(scripts/lib/bot-generated-files.mjs)。
+      //   古いだけでは止めない。新規の断線(下の検査)は従来どおり赤。
+      if (process.argv.includes('--strict-drift')) checkProblems.push(`drift: docs/feature-map/${filename} が最新ではありません`);
+      else console.warn(`[feature-map] 注意: docs/feature-map/${filename} は master に入ったあと版上げ bot が作り直します(PR には入れない)。`);
     }
   } else {
     writeFileSync(full, content, 'utf8');

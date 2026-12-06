@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  collectIdAttrValues,
   buildMarketingDashboardHtml,
   buildAudienceParticipationLeadSectionHtml,
   MKT_SECTION_REVEAL_ENABLED,
@@ -1365,5 +1366,15 @@ describe('buildSupportCompareRows (v0.1.2207)', () => {
     expect(rows[0].estimateText).toMatch(/^約¥/);
     expect(rows[1]).toMatchObject({ supportCount: 0, estimateText: '—' });
     expect(rows[2]).toMatchObject({ supportCount: null, estimateText: '—' });
+  });
+});
+
+describe('collectIdAttrValues(目次の章があるかを1回の走査で調べる)', () => {
+  it('html.includes(`id="x"`) と同じ答えを返す', () => {
+    const html = '<p id="a">x</p><i data-uid="12" id="mkt-b"></i><b id="">y</b> id="c-d" xid="e" id="unterminated';
+    const ids = collectIdAttrValues(html);
+    for (const x of ['a', 'mkt-b', '12', '', 'c-d', 'e', 'b', 'mkt', 'unterminated', 'zz']) {
+      expect(ids.has(x)).toBe(html.includes(`id="${x}"`));
+    }
   });
 });

@@ -124,11 +124,14 @@ const YUKKURI_REPORT_IMAGES = {
 /** @param {ArrayBuffer} buffer */
 function arrayBufferToBase64(buffer) {
   const bytes = new Uint8Array(buffer);
-  let binary = '';
-  for (let i = 0; i < bytes.length; i++) {
-    binary += String.fromCharCode(bytes[i]);
+  // 1 文字ずつ足すと画像1枚で数十万回の継ぎ足しになり、遅い PC で固まる。まとまりごとに文字へ変える(結果は同じ)。
+  const CHUNK = 0x8000;
+  /** @type {string[]} */
+  const parts = [];
+  for (let i = 0; i < bytes.length; i += CHUNK) {
+    parts.push(String.fromCharCode.apply(null, /** @type {any} */ (bytes.subarray(i, i + CHUNK))));
   }
-  return btoa(binary);
+  return btoa(parts.join(''));
 }
 
 /** @param {string} relativePath extension ルートからのパス */
@@ -938,6 +941,8 @@ export async function buildHtmlReportDocument(
       : aggregateMarketingReport(comments, lidKey, {
           broadcasterUserId: reportBroadcasterUserId || undefined
         });
+    // 全件集計と次回メモ(どちらも数万件で重い)を別の固まりにする(遅い PC で固まり続けないように)。
+    await deps.yieldToBrowserPaint();
     const memo = buildReportMemoPayload({
       report: mr,
       comments,
@@ -954,6 +959,7 @@ export async function buildHtmlReportDocument(
   } catch {
     nextMemoSectionHtml = '';
   }
+  await deps.yieldToBrowserPaint();
 
   // イベント順位セクション（Phase B・会議 2026-05-26）。eventRankingModel が無ければ空＝
   //   イベント不参加/未取得はセクションごと省略（fail-soft・誤値ゼロ）。
