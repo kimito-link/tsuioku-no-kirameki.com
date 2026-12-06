@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1546 件
+## ⚠️ 役割コメントが無いソース 18 / 1551 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -59,8 +59,14 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.pending-changelog/** (1)
+- 📁 **.pending-changelog/** (7)
   - `README.md`
+  - `panel-slow-pc-3.md`
+  - `phone-demo-pwa-check.md`
+  - `venue-bubble-measure-then-write.md`
+  - `venue-diagnostic-counts.md`
+  - `venue-official-board-1206.md`
+  - `video-autofeed-wording.md`
 - 📁 **_docs/** (5)
   - `CONCEPT-aibou-3nin-2026-09-04.md`
   - `FROM-web-ios-android-ledger-shipped-2026-08-22.md`
@@ -255,7 +261,7 @@
     - `2026-10-06.md`
     - `2026-10-12.md`
     - `2026-10-14.md`
-- 📁 **docs/** (384)
+- 📁 **docs/** (385)
   - 📁 **article-assets/** (87)
     - 📁 **venue-frames/** (12)
       - `f01.png`
@@ -562,8 +568,9 @@
     - `x-article-live-ranking-2026-09-14.md`
   - 📁 **patent-unique-voice-reading-filing-final/** (1)
     - `MOVED.md`
-  - 📁 **policies/** (2)
+  - 📁 **policies/** (3)
     - `MONETIZATION.md`
+    - `NO-AI-SLOP.md`
     - `STATS_FAILURE_MODES.md`
   - 📁 **releases/** (8)
     - `0.1.7-x-article.md`
@@ -1081,14 +1088,15 @@
     - `verify-extension.mjs` — global Buffer, URL, chrome, console
     - `verify-host.mjs` — global process, Buffer, setTimeout, clearTimeout, URL, console
     - `verify-setup.ps1`
-- 📁 **scripts/** (160)
+- 📁 **scripts/** (163)
   - 📁 **audit/** (4)
     - `dead-selector-baseline.json`
     - `make-dead-selector-baseline.mjs` — 静的デッドセレクタ監査(static-dead-selectors.mjs)の基準値(dead-selector-baseline.json)を作る/更新する。
     - `runtime-venue-audit.mjs` — 会場モード(src/extension/venueBar.js)の【実ブラウザ・ランタイム監査】。
     - `static-dead-selectors.mjs` — 「CSSはあるのに対応するクラス/ID/属性を作るコードが無い(デッドな規則)」と
-  - 📁 **lib/** (8)
+  - 📁 **lib/** (9)
     - `absolute-path-policy.mjs` — ⚠️ 役割コメント無し
+    - `ai-slop-rules.mjs` — AI っぽいコードの機械で見つけられる部分。正本は docs/policies/NO-AI-SLOP.md。
     - `bot-generated-files.mjs` — 版上げ bot が master に入った【あと】で作り直す生成物の正本(2026-12-05)。
     - `council-scout-dir.mjs` — council-scout/ の置き場所を返す唯一の正本。
     - `council-scout-dir.test.js`
@@ -1123,6 +1131,7 @@
   - `_run-romi-local.ps1`
   - `_summarize-council.ps1`
   - `absolute-path-policy.test.js`
+  - `ai-slop-baseline.json`
   - `audit-gates.mjs` — ★**計器を計器で測る**(メタ検査)。
   - `avatar-face-parity.mjs` — scripts/avatar-face-parity.mjs — 匿名の顔の Worker 合成が、メインスレッド合成と【画素まで同じ】であることを確かめる(v0.1.1681)。
   - `browser-guard.mjs` — ★意図的な複製(配布境界をまたぐ・2026-12-05 tsuioku-no-kirameki.com#867)。
@@ -1138,6 +1147,7 @@
   - `census-watch.mjs` — 配置後の「更新→F5→溜まるまで待つ→速報を読む→基準線と比べる」を機械にする(2026-10-20)。
   - `check-absolute-paths.mjs` — ⚠️ 役割コメント無し
   - `check-agent-bootstrap.mjs` — CLAUDE.md の1行目が `@AGENTS.md` の import であることを機械で守る。
+  - `check-ai-slop.mjs` — AI っぽいコード(docs/policies/NO-AI-SLOP.md の「機械で見る項目」)が増えていないか。
   - `check-bot-generated-not-in-pr.mjs` — PR が版上げ bot の生成物(地図)を変えていないか確かめる。変えていたら赤。
   - `check-chrome-load-path.mjs` — Chrome が拡張を「同期フォルダ配下から」読み込んでいないか検査する(リロード固着の再発防止・v0.1.1529)。
   - `check-css-contrast.mjs` — ポップアップ・横の欄・会場の CSS で、同じ規則に文字色と背景がある組の WCAG AA。
@@ -1271,7 +1281,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3199)
+- 📁 **src/** (3205)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1308,7 +1318,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (174)
+  - 📁 **extension/** (176)
     - 📁 **popup/** (29)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1451,6 +1461,8 @@
     - `venueFirstHint.js` — 初めて配信ページを開いた人に、一度だけ「記録しています・ここが会場モード」と知らせる吹き出し。
     - `venueFirstHint.test.js`
     - `venueLaneEmptyKeep.wiring.test.js`
+    - `venueOfficialBoard.js` — 会場の「応援者トップ」の右に、そのサービス公式の応援ランキング(上位3人)を出す(DOM の配線)。
+    - `venueOfficialBoard.test.js`
     - `venuePickupDrag.js` — v0.1.1899 PICK UP の吹き出しをドラッグで動かし、位置を覚える(りんく「ドラッグでうごかせるようにしておきたい」)。
     - `venuePickupVoice.js` — 会場の PICK UP を、声が鳴り始めたコメントへ切り替える配線。
     - `venueSeatDisplayOrder.wiring.test.js`
@@ -1668,7 +1680,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2825)
+  - 📁 **lib/** (2829)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1892,7 +1904,7 @@
       - `twVodCommentSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
       - `twVodCommentSeed2365.test.js`
       - `twVodMore2369.test.js`
-    - 📁 **videoWatch/** (66)
+    - 📁 **videoWatch/** (67)
       - 📁 **fixtures/** (2)
         - `twitcasting-movie-843232645-comment-items.slim.html`
         - `twitch-vod-2940252213-replay-chat.slim.html`
@@ -1936,6 +1948,7 @@
       - `videoPanel2244.test.js`
       - `videoPanel2245.test.js`
       - `videoPanelRoute.js` — 横の欄の外枠(sidepanel-iframe-boot-entry.js)が、録画・通常動画のページで中身を付け替えるかを決める純関数。v0.1.2244
+      - `videoReactionsInArchive.test.js`
       - `videoRecordedCard.js` — 動画・録画共通の累積記録。DOM の位置・表示人数上限を記録の身元や件数にしない。I/Oなし。
       - `videoRecordedCard.test.js`
       - `videoRecordedCardIdb.test.js`
@@ -3500,6 +3513,7 @@
     - `panelMetricsRequestWiring.test.js`
     - `panelNoForcedReflowWiring.wiring.test.js`
     - `panelSameValue2375.wiring.test.js`
+    - `panelSlowPc3Equivalence.test.js`
     - `panelWakeCurtain.js` — 「黒いまま」を見せないための、いつでも出せる幕。
     - `panelWakeCurtain.test.js`
     - `panelWakeCurtain.wiring.test.js`
@@ -4244,6 +4258,8 @@
     - `venueMirrorIntakePipeline.test.js`
     - `venueModeCensus.js` — 会場モード専用の計器(純関数)。
     - `venueModeCensus.test.js`
+    - `venueOfficialBoardView.js` — 会場の「応援者トップ」の横に出す、そのサービス公式の応援ランキング(上位)の見た目の材料。
+    - `venueOfficialBoardView.test.js`
     - `venueOpenCache.js` — 「会場モードが開いているか」を安く保持する。
     - `venueOpenCache.test.js`
     - `venueOpenClassCleanup.wiring.test.js`
@@ -4561,16 +4577,18 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (120)
-  - 📁 **contract/** (7)
+- 📁 **tests/** (124)
+  - 📁 **contract/** (9)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
+    - `appPwa.test.js`
     - `contentEntryFunctionBudget.test.js`
     - `layer-dependency.test.js`
     - `popupEntryFunctionBudget.test.js`
     - `releaseWorkflow.test.js`
+    - `storyDiagMirrorPublish.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (110)
+  - 📁 **e2e/** (112)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -4580,6 +4598,8 @@
         - 📁 **lv888888888/** (1)
           - `index.html`
       - `mx-official-composer.html`
+    - 📁 **helpers/** (1)
+      - `phoneDemoPage.js` — 合成デモだけをローカル応答で返す。実サーバー・外部HTTP・WebSocketにはつながない。
     - `abema-caster-thumb.spec.js`
     - `abema-column-pickup.spec.js`
     - `acquisition-dashboard-render.spec.js`
@@ -4634,6 +4654,7 @@
     - `paintedText.js` — 拡張の画面(横の欄など)に「描かれた姿」の文字を読む(e2e の共通部品・2026-12-05)。
     - `panel-metrics-cold-open.spec.js`
     - `panel-vanish-debounce.spec.js`
+    - `phone-demo-pwa.spec.js`
     - `popup-comment-compose.spec.js`
     - `popup-compose-visibility.spec.js`
     - `popup-double-scroll.spec.js`
