@@ -558,6 +558,8 @@ export function createSupportTally() {
     superchatCount: 0,
     stickerCount: 0,
     membershipCount: 0,
+    /** そのうち Twitch の継続(再サブ・subEvent=resub)。受信の時点で区別している分だけ */
+    resubCount: 0,
     membershipGiftCount: 0,
     raidCount: 0,
     raidViewers: 0,
@@ -682,6 +684,7 @@ export function addSupportTallyRow(t, item) {
   else if (kind === 'yt_gift') t.ytGiftCount += 1;
   else if (kind === 'membership') {
     t.membershipCount += 1;
+    if (rec.subEvent === 'resub') t.resubCount += 1;
     addTallySubTier(subTierCounts, rec.subTier, 1);
   } else if (kind === 'membership_gift') {
     const gc = rec.giftPartOf ? 0 : Number(rec.giftCount);
@@ -997,7 +1000,9 @@ function supportChipsBase(id, support) {
     if (!hideSuperchat) {
       // ★v0.1.2227: 件数を添える。合計はいちばん多い通貨だけなので、ほかの通貨のスパチャ(メキシコの配信の USD 等)が来ても
       //   数字が動かなかった(投げと効果音は出るのに・2026-11-25 りんくさん)。件数は通貨によらず1件ごとに必ず増える
-      const countText = `${formatInt(count)}件`;
+      // 2026-12-06: スーパーステッカーも同じ件数に入るので、あるときは同じ枠の中に「うちステッカー」を添える
+      const stickers = num(support.stickerCount) || 0;
+      const countText = `${formatInt(count)}件${stickers > 0 ? `（うちステッカー ${formatInt(stickers)}）` : ''}`;
       out.push(chip(
         'superchat',
         'スパチャ',
@@ -1021,9 +1026,12 @@ function supportChipsBase(id, support) {
       ? support.subTierCounts
       : { tier1: (num(support.membershipCount) || 0) + (num(support.membershipGiftCount) || 0), tier2: 0, tier3: 0, prime: 0 };
     const out = estimateChips(id, estimateTwitchSubSpendJpy(tierCounts), 'Bits は円にしていません。');
+    const subs = num(support.membershipCount) || 0;
+    const resubs = Math.min(num(support.resubCount) || 0, subs);
     out.push(
       chip('bits', 'Bits', bits.text, '', `${RECORDED}Bits は円にしていません。${bits.extra}`.trim()),
-      chip('subs', 'サブスク', formatInt(num(support.membershipCount) || 0), '人', RECORDED),
+      // 2026-12-06: 新しいサブスクと継続(再サブ)を同じ枠の中で分ける(受信の subEvent で分かる分だけ)
+      chip('subs', 'サブスク', resubs > 0 ? `${formatInt(subs)}（うち再サブ ${formatInt(resubs)}）` : formatInt(subs), '人', RECORDED),
       chip('gifts', 'ギフトサブ', formatInt(num(support.membershipGiftCount) || 0), '人', RECORDED),
       chip(
         'raids',
