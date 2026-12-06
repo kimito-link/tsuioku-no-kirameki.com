@@ -380,7 +380,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 356</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 354</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -410,7 +410,6 @@
 - `scripts/perf-ab/lane-import-diff.mjs` — lane-import-diff — 「/live/ の集計を拡張へ輸入したら、いまの応援レーンと何が違うか」を数字にする(読み取り専用)。
 - `scripts/perf-ab/parity.mjs` — 会場(venue.html)が「POP(popup.html)の鏡の投影」になっているかを、時系列で測る。
 - `scripts/split-avatar-parts.mjs` — 偽市松背景の除去 + パーツ切り出し(one-off アセットパイプライン)
-- `scripts/venue-check.mjs` — 会場の全機能を、全サービスの本物のページで通し確認する計器(見るだけ)。
 - `src/data/acquirers/laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
 - `src/data/sources/laneFromStoredComments.js` — 応援ユーザーレーン: 保存済みコメント配列 → LaneCandidate[] の adapter。
 - `src/data/store/laneStore.js` — 応援ユーザーレーンの単一 store。
@@ -734,7 +733,6 @@
 - `src/shared/avatar/avatarUrlGuard.js` — avatar URL 比較・抽出・整合性判定の純粋関数群（shared レイヤ）。
 - `src/shared/avatar/clampAvatarUrl.js` — avatar URL の長さ上限を一元適用する純関数（H2 / D-5 / S-13 の根治）。
 - `tests/e2e/paintedText.js` — 拡張の画面(横の欄など)に「描かれた姿」の文字を読む(e2e の共通部品・2026-12-05)。
-- `tests/e2e/venueProbe.js` — 会場(視聴ページの中・.nlsb-toggle で開く)の状態を、全サービス共通の形で読み取る計器。
 - `tests/helpers/laneCssSource.js` — laneCssSource — 応援レーン(タイル)CSS を3ファイル(popup.html / venueBar.js / app/live-view.html)から
 - `tests/helpers/laneImportContract.js` — 応援レーンの「輸入契約」(テスト専用の定数・実装コードは import しない)。
 - `tools/render-og.js` — 追憶の煌めき LP 用 OG 画像（1200×630）を生成する。
