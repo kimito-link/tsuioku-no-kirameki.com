@@ -15,12 +15,9 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { captureSupportEvidence } from './supportEvidence.js';
-<<<<<<< HEAD
 import { expectVenueBasics } from './venueProbe.js';
-=======
 import { paintedText } from './paintedText.js';
 import { withRecordingDiag } from './recordingDiag.js';
->>>>>>> origin/master
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const extensionPath = path.resolve(__dirname, '../../extension');
