@@ -277,6 +277,7 @@
     "src/lib/gzipBody.js",
     "src/lib/heavyCachePreserve.js",
     "src/lib/heavyChunkReadReuse.js",
+    "src/lib/hiddenLanePublishGate.js",
     "src/lib/hiddenPublishPolicy.js",
     "src/lib/highlightLedger.js",
     "src/lib/highlightLedgerKey.js",
