@@ -44,6 +44,13 @@ export function videoCommentReadCount(comments) {
  *   cap: 渡す行の上限(既定 VIDEO_ROWS_CAP)。v0.1.2310: マーケHTML の控え(videoCommentArchive.js)は 20,000 件まで渡す
  * @returns {any[]} 古い順(記録の行と同じ並び)
  */
+/** ページが出した数(0 以上の整数)だけ残す。無い・数でないときは null(作った数を入れない) @param {unknown} v */
+function likeCountOrNull(v) {
+  if (v == null || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
+}
+
 export function videoCommentRowsForStore(comments, opts = {}) {
   const list = Array.isArray(comments) ? comments : [];
   const cap = Number(opts.cap) > 0 ? Math.floor(Number(opts.cap)) : VIDEO_ROWS_CAP;
@@ -94,6 +101,11 @@ export function videoCommentRowsForStore(comments, opts = {}) {
         giftName: String(c.giftName || ''),
         amount: Number(c.amount) > 0 ? Number(c.amount) : 0,
       } : {}),
+      // 2026-12-06(りんく「顔に その人のコメントへの反応(いいね数・返信数)を出す」): 記録の箱へもページが出した数をそのまま残す。
+      //   落としていたため、箱から戻した横の欄では全員 👍0・💬0 になり顔のバッジが出なかった(実ページで 318 人とも 0)
+      ...(likeCountOrNull(c.likeCount) != null ? { likeCount: likeCountOrNull(c.likeCount) } : {}),
+      ...(String(c.likes || '').trim() ? { likes: String(c.likes).trim().slice(0, 20) } : {}),
+      ...(likeCountOrNull(c.replyCount) != null ? { replyCount: likeCountOrNull(c.replyCount) } : {}),
       ...(platform ? { platform } : {}),
     });
   }

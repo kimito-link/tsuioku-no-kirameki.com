@@ -86,9 +86,13 @@ export function videoTopStatsModel(card) {
     }
   }
   // 返信を読み込んだ行から数えたときだけ「コメント N 件・返信 M 件」に分ける(人ごとの返信からの代用は記録の件数に入っていないので引かない)
-  const parentCount = recorded != null && repliesFromRows ? Math.max(0, recorded - replyCount) : null;
-  const views = count(card.viewCount);
   const platform = String(card.platform || b.platform || 'youtube').trim().toLowerCase();
+  // 2026-12-06(りんく「YouTube では記録カードの大きな数字の下に必ずコメント N・返信 M を出す」):
+  //   YouTube の動画は記録の件数がそのまま読み込んだ行の数(返信の行も入る)なので、返信の行がまだ 0 件でも
+  //   「コメント N 件・返信 0 件」と分けられる(作った数ではない)。YouTube の人ごとの返信も同じ行から作るので引いてよい。他のサービスは今までどおり
+  const ytRowsCounted = platform === 'youtube' && fromRows != null && replyCount <= (recorded ?? 0);
+  const parentCount = recorded != null && (repliesFromRows || ytRowsCounted) ? Math.max(0, recorded - replyCount) : null;
+  const views = count(card.viewCount);
   const bookmarkLabel = platform === 'tiktok' ? '保存' : 'マイリスト';
   const followerLabel = /** @type {Record<string, string>} */ (FOLLOWER_NOUN)[platform] || 'フォロワー';
   /** @type {{ key: string, label: string, value: number | string | null, unit?: string, title?: string }[]} */
@@ -209,7 +213,7 @@ export function videoTopStatsHtml(card) {
   const m = videoTopStatsModel(card);
   if (!m) return '';
   const official = `<div class="nl-live-stat-sub nl-live-stat-sub--official">${recordedSubHtml(m, videoRecordedHowTo(card, m.recorded))}</div>`;
-  const replySplit = m.replyCount > 0 && m.parentCount != null
+  const replySplit = m.parentCount != null
     ? `<div class="nl-live-stat-sub nl-video-stat-reply-split">コメント ${esc(fmt(m.parentCount))} 件・返信 ${esc(fmt(m.replyCount))} 件</div>`
     : '';
   return (
