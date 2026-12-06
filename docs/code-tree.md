@@ -59,8 +59,9 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.pending-changelog/** (1)
+- 📁 **.pending-changelog/** (2)
   - `README.md`
+  - `report-contrast.md`
 - 📁 **_docs/** (5)
   - `CONCEPT-aibou-3nin-2026-09-04.md`
   - `FROM-web-ios-android-ledger-shipped-2026-08-22.md`
@@ -4510,14 +4511,14 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (113)
+- 📁 **tests/** (114)
   - 📁 **contract/** (5)
     - `contentEntryFunctionBudget.test.js`
     - `layer-dependency.test.js`
     - `popupEntryFunctionBudget.test.js`
     - `releaseWorkflow.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (105)
+  - 📁 **e2e/** (106)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -4568,6 +4569,7 @@
     - `live-chat-check.spec.js`
     - `live-kouhaku-teams.spec.js`
     - `lp-preview.spec.js`
+    - `marketing-report-contrast.spec.js`
     - `mixch-recording.spec.js`
     - `multitab-inline-panel-not-blank.spec.js`
     - `multitab-monkey-no-blank.spec.js`
