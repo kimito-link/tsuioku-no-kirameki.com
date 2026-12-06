@@ -81,15 +81,15 @@
       '        <a class="topbar__logo" href="' + esc(base + '#worldview') + '" aria-label="君斗りんくの追憶のきらめき（はじめにへ）">',
       '          <img src="' + esc(base + '../extension/images/logo/kimito-link-color.png') + '" width="160" height="40" alt="Kimito-Link Project（キミトリンク）" loading="eager" decoding="async">',
       '        </a>',
-      '        <button type="button" class="topbar__menu-btn" id="topbar-menu-btn" aria-expanded="false" aria-controls="topbar-drawer" aria-haspopup="dialog" aria-label="メニューを開く">',
+      '        <button type="button" class="topbar__menu-btn" id="topbar-menu-btn">',
       '          <span class="topbar__menu-icon" aria-hidden="true"><span></span><span></span><span></span></span>',
-      '          <span class="topbar__menu-text" aria-hidden="true">メニュー</span>',
+      '          <span class="topbar__menu-text">メニュー</span>',
       '        </button>',
       '      </div>',
       '    </header>',
-      '    <div class="topbar__backdrop" id="topbar-backdrop" aria-hidden="true"></div>',
-      '    <div class="topbar__drawer" id="topbar-drawer" role="dialog" aria-modal="true" aria-labelledby="topbar-drawer-title" aria-hidden="true">',
+      '    <dialog class="topbar__drawer" id="topbar-drawer" aria-labelledby="topbar-drawer-title">',
       '      <h2 id="topbar-drawer-title" class="visually-hidden">サイトメニュー</h2>',
+      '      <form method="dialog"><button class="topbar__drawer-close">閉じる</button></form>',
       '      <p class="topbar__drawer-hint" aria-hidden="true">' + (base ? 'サイト内リンク' : 'ページ内リンク') + '</p>',
       '      <nav class="topbar__nav" aria-label="主要リンク">',
       nav,
@@ -97,7 +97,7 @@
       '      <p class="topbar__drawer-intro">',
       '        <strong>君斗りんくの追憶のきらめき</strong> — 応援が流れてしまう現実と、「なかったことにしたくない」気持ちに寄り添うページです。<strong>ニコニコ生放送・YouTube・Twitch・Kick・SHOWROOM・ふわっち・ミクチャ・TikTok LIVE・ツイキャス・ABEMA の10サービス</strong>に対応しています。見え方や仕組みは、上のリンクから章ごとにたどれます。',
       '      </p>',
-      '    </div>'
+      '    </dialog>'
     ].join('\n');
   }
 
@@ -118,35 +118,19 @@
 
   function wireDrawer() {
     var btn = document.getElementById('topbar-menu-btn');
-    var backdrop = document.getElementById('topbar-backdrop');
     var drawer = document.getElementById('topbar-drawer');
-    var label = btn && btn.querySelector('.topbar__menu-text');
-    if (!btn || !backdrop || !drawer) return;
-
-    function setOpen(open) {
-      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      btn.setAttribute('aria-label', open ? 'メニューを閉じる' : 'メニューを開く');
-      backdrop.classList.toggle('is-open', open);
-      drawer.classList.toggle('is-open', open);
-      backdrop.setAttribute('aria-hidden', open ? 'false' : 'true');
-      drawer.setAttribute('aria-hidden', open ? 'false' : 'true');
-      document.body.classList.toggle('topbar-menu-open', open);
-      if (label) label.textContent = open ? '閉じる' : 'メニュー';
-    }
-
+    if (!btn || !drawer) return;
     btn.addEventListener('click', function () {
-      setOpen(btn.getAttribute('aria-expanded') !== 'true');
+      drawer.showModal();
+      document.body.classList.add('topbar-menu-open');
     });
-    backdrop.addEventListener('click', function () {
-      setOpen(false);
+    drawer.addEventListener('close', function () {
+      document.body.classList.remove('topbar-menu-open');
     });
-    drawer.querySelectorAll('a[href^="#"]').forEach(function (a) {
-      a.addEventListener('click', function () {
-        setOpen(false);
-      });
-    });
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') setOpen(false);
+    drawer.addEventListener('click', function (e) {
+      var r = drawer.getBoundingClientRect();
+      var outside = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      if (outside || e.target.closest('a[href^="#"]')) drawer.close();
     });
   }
 
