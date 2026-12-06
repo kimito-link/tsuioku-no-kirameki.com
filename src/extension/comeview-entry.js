@@ -442,6 +442,18 @@ let _userNotes = {};
 let _profileCache = {};
 /** @type {Set<string>} 行単位で隠したシグネチャ(この窓だけ・セッション限り)。 */
 const _hiddenSigs = new Set();
+/**
+ * 非表示(NG)を掛ける前の一覧(直近の全量描画+その後の新着)。NG の追加・解除をその場で描き直すのに使う。
+ *   (2026-12-06 実ページ: 記録が混んで全量の読み直しが時間切れになると、前の一覧を保つため
+ *    非表示にした人の行が残り、解除しても行が戻らなかった)
+ * @type {any[]}
+ */
+let _unfilteredTimeline = [];
+/** 直近の全量描画で使った記録の行(人の詳細の読み込みが時間切れのときの代わり) */
+let _lastCanonicalRows = [];
+const UNFILTERED_TIMELINE_MAX = 3000;
+/** 人の詳細の発言一覧を読む時間の上限(混雑で止まらないように) */
+const USER_DETAIL_READ_TIMEOUT_MS = 6000;
 /** @type {string} 表示中ピンの内容(再描画抑止用)。 */
 let _pinShownSig = '';
 
@@ -1669,7 +1681,28 @@ function setNgList(next) {
   _ngKeys = new Set(next.map((e) => e.key));
   persistNgList();
   updateNgButton();
+  rerenderVisibleFromCache();
   void requestFullRefresh();
+}
+
+/** 非表示の設定が変わったら、読み直しを待たずに手元の一覧からその場で描き直す。 */
+function rerenderVisibleFromCache() {
+  if (!_unfilteredTimeline.length) return;
+  renderFullTimeline(
+    keepLatestComeviewTimelineItems(
+      filterVisibleComeviewTimeline(_unfilteredTimeline, _ngKeys, _hiddenSigs),
+      TIMELINE_LIMIT
+    ),
+    false
+  );
+}
+
+/** @param {any[]} items */
+function rememberUnfilteredTimeline(items, replace) {
+  const next = replace ? items.slice() : _unfilteredTimeline.concat(items);
+  _unfilteredTimeline = next.length > UNFILTERED_TIMELINE_MAX
+    ? next.slice(next.length - UNFILTERED_TIMELINE_MAX)
+    : next;
 }
 
 function addNg(row) {
@@ -1924,11 +1957,18 @@ async function showUserDetail(row) {
   bodyEl.appendChild(loading);
 
   // --- この配信での発言一覧(本体アーカイブから・クリック時だけ一度読む) ---
+  //   ★時間の上限つき(2026-12-06 実ページ: 記録が混むと「アーカイブから読み込み中…」のまま止まった)。
+  //     時間切れのときは直近に描いた記録の行で出す(何も出ないより良い)。
   let rawRows = [];
+  let partial = false;
   try {
-    rawRows = await readCanonicalComments(_liveId);
+    rawRows = await runStorageOpWithTimeout(
+      () => readCanonicalComments(_liveId),
+      USER_DETAIL_READ_TIMEOUT_MS
+    );
   } catch {
-    rawRows = [];
+    rawRows = combineCanonicalComeviewRows(_lastCanonicalRows, _tailRows);
+    partial = true;
   }
 
   const { rows, total } = extractUserCommentRows(rawRows, ukey, USER_SPEECH_ROWS_MAX);
@@ -1936,7 +1976,7 @@ async function showUserDetail(row) {
   const countNote = document.createElement('div');
   countNote.className = 'cv-panel-note';
   countNote.textContent = total
-    ? `この配信での発言 全 ${total} 件${total > rows.length ? `(新しい ${rows.length} 件を表示)` : ''}`
+    ? `この配信での発言 全 ${total} 件${total > rows.length ? `(新しい ${rows.length} 件を表示)` : ''}${partial ? '(記録の読み込みが混んでいるため直近の分だけ)' : ''}`
     : buildNoSpeechNote(row);
   bodyEl.appendChild(countNote);
   const frag = document.createDocumentFragment();
@@ -2486,12 +2526,11 @@ async function performFullRefresh(forceBottom) {
   if (Object.keys(_profileCache).length) {
     comments = applyUserCommentProfileMapToEntries(comments, _profileCache).next;
   }
+  const unfiltered = buildAllComeviewTimeline(comments, _giftRows);
+  rememberUnfilteredTimeline(unfiltered, true);
+  _lastCanonicalRows = comments;
   const timeline = keepLatestComeviewTimelineItems(
-    filterVisibleComeviewTimeline(
-      buildAllComeviewTimeline(comments, _giftRows),
-      _ngKeys,
-      _hiddenSigs
-    ),
+    filterVisibleComeviewTimeline(unfiltered, _ngKeys, _hiddenSigs),
     TIMELINE_LIMIT
   );
   _commentCount = canonicalTotal;
@@ -2600,6 +2639,7 @@ function processHotSnapshots(nextTail, nextGifts) {
     addedGifts
   );
   const unseen = pickNewComeviewTimelineItems(appended, _renderedKeys);
+  rememberUnfilteredTimeline(unseen, false);
   _commentCount += unseen.filter((item) => item.kind === 'comment').length;
   appendTimelineItems(
     filterVisibleComeviewTimeline(unseen, _ngKeys, _hiddenSigs)
@@ -2858,6 +2898,7 @@ function wireStorageChanges() {
         _ngList = next;
         _ngKeys = new Set(next.map((entry) => entry.key));
         updateNgButton();
+        rerenderVisibleFromCache();
         void requestFullRefresh();
       }
     }

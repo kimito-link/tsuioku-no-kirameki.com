@@ -268,3 +268,47 @@ for (const [service, key, url, personHead, metaWord] of FOREIGN) {
     if (metaWord) await expect(win.locator('#cvLiveMeta')).toHaveText(metaWord);
   });
 }
+
+// 2026-12-06 実ページ(ふわっち・TikTok)で1回目だけ起きた件の再現: 記録が混んで全量の読み直しが止まる間も、
+//   非表示はその場で消え、解除でその場で戻り、人の詳細は「読み込み中…」のまま止まらない。
+//   記録の読み直しは IndexedDB を開く所で止める(返事が来ない)=時間切れ(8秒)まで待たされる状態を作る。
+for (const service of ['tiktok', 'whowatch']) {
+  test(`コメビュ(${service}): 記録の読み直しが止まっても非表示・解除・人の詳細が動く`, async ({ context }) => {
+    const [, key, url, personHead] = /** @type {string[]} */ (FOREIGN.find((f) => f[0] === service));
+    const sw = await extWorker(context);
+    const base = sw.url().replace(/\/[^/]*$/, '');
+    const page = await context.newPage();
+    await page.goto(`${base}/yt-comeview.html`);
+    const now = Date.now();
+    const item = (/** @type {string} */ id, /** @type {string} */ who, /** @type {string} */ name, /** @type {string} */ text, /** @type {number} */ at) => ({
+      id: `${service}-${id}`, channelId: `${personHead}${who}`, name, text, kind: 'text', amount: 0, currency: '', postedAtMs: at, iconUrl: '',
+    });
+    await page.evaluate(([k, u]) => chrome.storage.local.set({ yt_last_stream_url: { url: u, key: k, at: Date.now() } }), [key, url]);
+    await page.evaluate(([k, its]) => chrome.runtime.sendMessage({ type: 'YT_CHAT_ITEMS', payload: { videoId: k, items: its } }), /** @type {const} */ ([key, [
+      item('s1', '1', 'ひと1', 'こんばんは', now - 9000),
+      item('s2', '2', 'ひと2', 'はじめまして', now - 8000),
+      item('s3', '2', 'ひと2', 'またきたよ', now - 7000),
+    ]]));
+    await page.reload();
+    await expect.poll(async () => (await rowsOf(page)).filter((r) => !r.gift).length, { timeout: 30_000 }).toBe(3);
+
+    // ここから記録の読み直しが止まる(IndexedDB を開いても返事が来ない)
+    await page.evaluate(() => {
+      // @ts-ignore
+      indexedDB.open = () => ({});
+    });
+
+    const nameRows = page.locator('#cvList .nl-tl-row', { hasText: 'ひと2' });
+    await page.locator('#cvList .nl-tl-row', { hasText: 'はじめまして' }).hover();
+    await page.locator('.cv-hover-actions button[data-cv-action="block"]').click();
+    await expect(nameRows, `[${service}] 混んでいても非表示はその場で消える`).toHaveCount(0, { timeout: 3000 });
+    await page.locator('#cvBtnNg').click();
+    await page.locator('#cvPanelBody button', { hasText: '解除' }).click();
+    await page.locator('#cvPanelClose').click();
+    await expect(nameRows, `[${service}] 混んでいても解除でその場で戻る`).toHaveCount(2, { timeout: 3000 });
+
+    await page.locator('#cvList .nl-tl-row', { hasText: 'またきたよ' }).locator('.nl-tl-row__name').click();
+    await expect(page.locator('#cvPanelBody'), `[${service}] 人の詳細が読み込み中のまま止まらない`).toContainText('この配信での発言 全 2 件', { timeout: 12_000 });
+    await expect(page.locator('#cvPanelBody')).not.toContainText('アーカイブから読み込み中');
+  });
+}
