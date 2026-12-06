@@ -178,8 +178,8 @@ describe('カードに渡した投稿者の順は、コメント欄に出てい�
     });
     expect(card.behavior.contentKind).toBe('video');
     const buckets = viewerBehaviorRowsToLaneBuckets(card.behavior);
-    expect(buckets.link.map((i) => i.title)).toEqual(['花子', '新しい人']);
-    expect(buckets.link[0].meta.idLine).toContain('なじみ');
-    expect(buckets.link[1].meta.idLine).toContain('Super Thanks');
+    expect(buckets.link.map((i) => i.title)).toEqual(['新しい人', '花子']);
+    expect(buckets.link[1].meta.idLine).toContain('なじみ');
+    expect(buckets.link[0].meta.idLine).toContain('Super Thanks');
   });
 });

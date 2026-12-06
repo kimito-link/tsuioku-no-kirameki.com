@@ -94,4 +94,19 @@ describe('動画コメントと返信の視覚化 (上部統計・顔タイル�
     expect(html.indexOf('nlsb-video-watch-card__channel')).toBeLessThan(html.indexOf('nlsb-viewer-behavior'));
     expect(html.indexOf('nlsb-video-watch-card__desc')).toBeLessThan(html.indexOf('nlsb-viewer-behavior'));
   });
+
+  it('YouTube動画の顔タイル列を左から最新順に並べる', async () => {
+    const { viewerBehaviorRowsToLaneBuckets } = await import('../../extension/viewerBehaviorLiveLayout.js');
+    const DAY = 86_400_000;
+    const card = buildYtVideoWatchCardModel({
+      videoId: 'dQw4w9WgXcQ',
+      videoAuthors: [
+        { channelId: A, name: '古い人(6年前)', commentCount: 1, pageAgeMs: 6 * 365 * DAY },
+        { channelId: B, name: '中くらい(1年前)', commentCount: 1, pageAgeMs: 365 * DAY },
+        { channelId: C, name: '最新の人(5か月前)', commentCount: 1, pageAgeMs: 150 * DAY },
+      ],
+    });
+    const buckets = viewerBehaviorRowsToLaneBuckets(card.behavior);
+    expect(buckets.link.map((x) => x.title)).toEqual(['最新の人(5か月前)', '中くらい(1年前)', '古い人(6年前)']);
+  });
 });
