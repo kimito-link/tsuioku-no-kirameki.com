@@ -54,6 +54,11 @@ node scripts/cws-publish.mjs build/tsuioku-no-kirameki-<version>.zip --publish
 2026-08-03 に Claude がこれを見落として3回「できません」と繰り返した。
 詳細と Google Play との境界の違いは **[AGENTS.md §2](AGENTS.md)** を読むこと。
 
+## ★AI っぽい作りにしない
+
+画面・文章・CSS・HTML・JS を書く前に **[docs/policies/NO-AI-SLOP.md](docs/policies/NO-AI-SLOP.md)** を読む(AGENTS.md 冒頭に要点)。
+`npm run check:ai-slop` が増加を止める。
+
 ## Claude Code を含む全ツール共通の最重要ルール
 
 1. **必ず AGENTS.md を読んでから作業を始める**
