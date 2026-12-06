@@ -90,10 +90,54 @@ describe('dist-generated-files 判定', () => {
     expect(hasSwStampChanged(a, b)).toBe(true);
     expect(hasSwStampChanged(a, c)).toBe(true);
     expect(hasSwStampChanged(a, a)).toBe(false);
+    const noStamp = '/** SW */\nconsole.log(1);\n';
+    expect(hasSwStampChanged(a, noStamp)).toBe(true);
+    expect(hasSwStampChanged(noStamp, a)).toBe(true);
+    expect(hasSwStampChanged(noStamp, noStamp)).toBe(false);
   });
 });
 
 describe('check-dist-not-in-pr.mjs', () => {
+  function advanceMasterStamp(repo) {
+    git(repo, 'checkout', 'master');
+    writeFileSync(join(repo, 'extension/background.js'),
+      '/** SW */\n// nls-sw-fingerprint: 222222222222\nconsole.log("sw");\n');
+    git(repo, 'add', 'extension/background.js');
+    git(repo, 'commit', '-m', 'release stamp');
+    git(repo, 'update-ref', 'refs/remotes/origin/master', git(repo, 'rev-parse', 'HEAD'));
+    git(repo, 'checkout', 'feat/sample');
+  }
+
+  it('masterの指紋だけ進んでも、PRのソースだけの差分は通す', () => {
+    const repo = makeTempGitRepo();
+    advanceMasterStamp(repo);
+    writeFileSync(join(repo, 'extension/background.js'),
+      '/** SW */\n// nls-sw-fingerprint: 111111111111\nconsole.log("source change");\n');
+    git(repo, 'add', 'extension/background.js');
+    const staged = spawnSync(process.execPath, [CHECK_PR_SCRIPT, '--staged'], {
+      cwd: repo, encoding: 'utf8', env: isolatedGitEnvironment(),
+    });
+    expect(staged.status, staged.stderr).toBe(0);
+    git(repo, 'commit', '-m', 'source only');
+    const diff = spawnSync(process.execPath, [CHECK_PR_SCRIPT, '--base', 'origin/master'], {
+      cwd: repo, encoding: 'utf8', env: isolatedGitEnvironment(),
+    });
+    expect(diff.status, diff.stderr).toBe(0);
+  });
+
+  it('現在のmasterと同じ指紋でも、PRが分岐点から変えた指紋は拒否する', () => {
+    const repo = makeTempGitRepo();
+    advanceMasterStamp(repo);
+    writeFileSync(join(repo, 'extension/background.js'),
+      '/** SW */\n// nls-sw-fingerprint: 222222222222\nconsole.log("source change");\n');
+    git(repo, 'add', 'extension/background.js');
+    git(repo, 'commit', '-m', 'source and stamp');
+    const diff = spawnSync(process.execPath, [CHECK_PR_SCRIPT, '--base', 'origin/master'], {
+      cwd: repo, encoding: 'utf8', env: isolatedGitEnvironment(),
+    });
+    expect(diff.status).toBe(1);
+  });
+
   it('--staged は dist 生成物と stamp のみ変更された background.js を自動で外す', () => {
     const repo = makeTempGitRepo();
     writeFileSync(join(repo, 'src/index.js'), 'export const v = 2;\n');

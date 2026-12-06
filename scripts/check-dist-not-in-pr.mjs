@@ -124,7 +124,7 @@ function checkStaged() {
   const gitDir = git(['rev-parse', '--git-dir']).trim();
   if (existsSync(join(gitDir, 'MERGE_HEAD'))) return true;
 
-  const base = defaultBaseRef();
+  const base = git(['merge-base', defaultBaseRef(), 'HEAD']).trim();
   const staged = lines(git(['diff', '--cached', '--name-only']));
   const toUnstage = [];
 
@@ -187,11 +187,13 @@ function checkStaged() {
  * @returns {boolean}
  */
 function checkDiff(base, head = 'HEAD') {
-  const changed = lines(git(['diff', '--name-only', `${base}...${head}`]));
+  // PRが分岐してから変えた指紋だけを見る。masterのrelease更新とは比較しない。
+  const common = git(['merge-base', base, head]).trim();
+  const changed = lines(git(['diff', '--name-only', common, head]));
   const hit = changed.filter(isDistGenerated);
   let swStampChanged = false;
   if (changed.includes(SW_STAMP_FILE)) {
-    const baseSw = showText(`${base}:${SW_STAMP_FILE}`);
+    const baseSw = showText(`${common}:${SW_STAMP_FILE}`);
     const headSw = showText(`${head}:${SW_STAMP_FILE}`);
     if (baseSw != null && headSw != null && hasSwStampChanged(baseSw, headSw)) {
       swStampChanged = true;
