@@ -12,6 +12,7 @@
 //   以前は下の目安の表(USD 150 等)だけで、推定の円と順位の pt で別の値になっていた。ECB に無い通貨だけ下の表を使う。
 
 import { jpyPerCurrencyUnit, isSupportEventRow, SUPPORT_EVENT_KINDS } from '../../src/lib/estimatedViewerSpend.js';
+import { NATIVE_CURRENCY_UNITS } from '../../src/lib/platform/nativeCurrencyUnits.js';
 
 /** 目安のレート(1単位 → 円)。ECB 基準為替に無い通貨と、数の単位(Bits 等)だけに使う。知らない通貨はそのままの数を使う。 */
 const JPY_PER_UNIT = /** @type {Record<string, number>} */ ({
@@ -42,7 +43,8 @@ const JPY_PER_UNIT = /** @type {Record<string, number>} */ ({
   //     Twitch・Kick の画面に出るのはそのサービスの応援だけなので、円の額と並べて比べる所は無い。
   BITS: 1,
   KICKS: 1,
-  // ふわっちのアイテム。値段はどこにも出ない(2026-11-08 PC 実測)ので個数で数える(1個 = 1)
+  // ふわっちのアイテムの点(本文の「(500点)」・2026-12-05 確認)。数のまま。WWITEM は以前の版の記録(個数)
+  WWPT: 1,
   WWITEM: 1,
   // SHOWROOM のギフトの pt(gift_list の point × 個数)。数のまま
   SRPT: 1,
@@ -79,7 +81,7 @@ const ITEM_NAME = /** @type {Record<string, string>} */ ({
 /** Twitch/Kick の記録の名前(サブスク・ギフトサブ・Bits/Kicks)。kind は YouTube と同じ形にそろえてある(twIrcParse.js・kickChatParse.js) */
 const PLATFORM_ITEM_NAME = /** @type {Record<string, Record<string, string>>} */ ({
   twitch: { superchat: 'Bits', membership: 'サブスク', membership_gift: 'ギフトサブ' },
-  kick: { superchat: 'Kicks', membership: 'サブスク', membership_gift: 'ギフトサブ' },
+  kick: { superchat: 'KICKs', membership: 'サブスク', membership_gift: 'ギフトサブ' },
   whowatch: { superchat: 'アイテム' },
   showroom: { superchat: 'ギフト' },
   mixch: { superchat: 'ギフト' },
@@ -87,7 +89,11 @@ const PLATFORM_ITEM_NAME = /** @type {Record<string, Record<string, string>>} */
   twitcasting: { superchat: 'ギフト' },
 });
 /** 「500 Bits」「500 Kicks」と数で書く通貨 */
-const COUNT_CURRENCY = /** @type {Record<string, string>} */ ({ BITS: 'Bits', KICKS: 'Kicks', WWITEM: '個', SRPT: 'pt', MXCOIN: 'コイン', TTCOIN: 'コイン', TCSCORE: 'スコア' });
+//   単位の正本は src/lib/platform/nativeCurrencyUnits.js。Kick だけは以前からの書き方「Kicks」のまま
+const COUNT_CURRENCY = /** @type {Record<string, string>} */ ({
+  ...Object.fromEntries(Object.values(NATIVE_CURRENCY_UNITS).map((u) => [u.code, u.unit])),
+  KICKS: 'KICKs',
+});
 
 /**
  * 元の金額を、その通貨の書き方で出す(例: ¥1,000 / $5.00 / €2.00)。pt は円にしたおよその額なので、
@@ -174,6 +180,9 @@ export function buildYtGiftBags(entries, lv, opts = {}) {
       itemId: '', // ニコ生版は itemId からニコニコのアイテム画像 URL を作る。YouTube の種類名を入れると無い画像を探す
       itemName,
       point,
+      // 2026-12-05: カードに出す、そのサービス本来の単位の額(￥500・100 Bits・50 コイン 等)。
+      //   pt(円にしたおよその額・アプリの中の共通のものさし)はカードに出さない。品名に額が入っていれば重ねない('')
+      amountLabel: amountLabel && !itemName.includes(amountLabel) ? amountLabel : '',
       message: String(e.text || ''),
       contributionRank: null,
       capturedAt: at,

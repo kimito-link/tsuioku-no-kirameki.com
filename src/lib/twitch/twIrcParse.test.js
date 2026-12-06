@@ -56,6 +56,11 @@ describe('twIrcParse', () => {
     expect(r).toMatchObject({ kind: 'superchat', amount: 500, currency: 'BITS', text: 'がんばって' });
   });
 
+  it('2026-12-05: チアだけの行(本文が空)は何ビッツかを本文にする(吹き出し・読み上げが無音にならない)', () => {
+    const line = PRIV.replace(';color=', ';bits=100;color=').replace('こんばんは！ よろしく', 'Cheer100');
+    expect(parseTwChatLine(line)).toMatchObject({ kind: 'superchat', amount: 100, currency: 'BITS', text: '100ビッツ' });
+  });
+
   it('stripCheermotes は普通の英数字の語を消しすぎない', () => {
     expect(stripCheermotes('Cheer100 abc 2026年')).toBe('abc 2026年');
     expect(stripCheermotes('Kappa')).toBe('Kappa');

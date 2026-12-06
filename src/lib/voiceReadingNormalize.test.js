@@ -20,7 +20,8 @@ describe('normalizeVoiceReadingBody', () => {
     expect(normalizeVoiceReadingBody('おめでとう８８８８')).toBe('おめでとうパチパチ');
     expect(normalizeVoiceReadingBody('8888円')).toBe('8888円');
     expect(normalizeVoiceReadingBody('18888')).toBe('18888');
-    expect(normalizeVoiceReadingBody('88')).toBe('88');
+    expect(normalizeVoiceReadingBody('88')).toBe('パチパチ'); // 2026-12-05: コメント全体が 88 なら拍手(「ハチジュウハチ」と読まれていた)
+    expect(normalizeVoiceReadingBody('88人')).toBe('88人');
   });
   it('同じ文字の連打を4文字に縮める', () => {
     expect(normalizeVoiceReadingBody('ああああああああ')).toBe('ああああ');
@@ -41,7 +42,7 @@ describe('normalizeVoiceReadingBody', () => {
     for (const t of ['😂😂', '👏', '！？', '…', '♪♪', '(^^)', '✨✨']) expect(normalizeVoiceReadingBody(t)).toBe('');
     expect(normalizeVoiceReadingBody('✨おめでとう✨', { skipSymbols: false })).toBe('✨おめでとう✨');
     expect(normalizeVoiceReadingBody('✨おめでとう✨')).toBe('おめでとう'); // 2026-12-05: 既定は絵文字を読まない
-    expect(normalizeVoiceReadingBody('ﾜﾛﾀ')).toBe('ﾜﾛﾀ');
+    expect(normalizeVoiceReadingBody('ﾜﾛﾀ')).toBe('ワロタ'); // 2026-12-05: 半角カナは全角に
     expect(normalizeVoiceReadingBody('100')).toBe('100');
   });
   it('空・空白・null', () => {
@@ -110,5 +111,102 @@ describe('記号・絵文字の読み方(2026-12-05 聞き分け)', () => {
     expect(n('A→B')).toBe('A→B');
     m.setVoiceSymbolSkip(undefined);
     expect(n('A→B')).toBe('A B');
+  });
+});
+
+describe('配信コメント特有の書き方の読み間違い(2026-12-05・PC の VOICEVOX 0.26.1 で読みを実測)', () => {
+  // 右のコメントは「直す前に VOICEVOX が実際に読んだ音」(scripts/measure-voice-reading.mjs の audio_query の kana)。
+  const n = (/** @type {string} */ t) => normalizeVoiceReadingBody(t, { skipSymbols: true });
+
+  it('大きい数を縮めない(前: 1000000円 → 10000円 = 100万が1万に聞こえた)', () => {
+    expect(n('1000000円')).toBe('1000000円');
+    expect(n('100000人')).toBe('100000人');
+    expect(n('ああああああ')).toBe('ああああ');
+  });
+
+  it('顔文字を読まない(前: (´・ω・`) → オメガ・m(_ _)m → エム、エム・(T_T) → ティー、ティー・(o^^o) → オー、オー)', () => {
+    expect(n('(´・ω・`)')).toBe('');
+    expect(n('かわいい(*´ω｀*)')).toBe('かわいい');
+    expect(n('了解(｀・ω・´)ゞ')).toBe('了解');
+    expect(n('ありがとうm(_ _)m')).toBe('ありがとう');
+    expect(n('(T_T)')).toBe('');
+    expect(n('おはよう(o^^o)')).toBe('おはよう');
+    expect(n('ヾ(*´∀｀*)ﾉ')).toBe(''); // 前: ノ
+    expect(n('＼(^o^)／')).toBe(''); // 前: オー
+    expect(n('(ฅ`･ω･´)っ')).toBe(''); // 前: オメガ、ッ
+    expect(n('ねむい( ˘ω˘ )スヤァ')).toBe('ねむい スヤァ');
+    expect(n('( ;∀;)イイハナシダナー')).toBe('イイハナシダナー');
+    expect(n('(´・ω・`)ノシ')).toBe('ノシ');
+  });
+  it('括弧の中が言葉・数のときは顔文字にしない', () => {
+    for (const t of ['(1/2)', '(lol)', '(ゲーム)', 'form(x)', 'パート(2)']) expect(n(t)).toBe(t === '(lol)' ? '(わら)' : t);
+  });
+
+  it('言葉の繰り返しは2回まで(前: かわいい×5・わこつ×4 を全部読んでいた)', () => {
+    expect(n('かわいいかわいいかわいいかわいいかわいい')).toBe('かわいいかわいい');
+    expect(n('わこつわこつわこつわこつ')).toBe('わこつわこつ');
+    expect(n('ドンドンドンドンドンドン')).toBe('ドンドン');
+    expect(n('ノシノシ')).toBe('ノシノシ');
+    expect(n('1212121212')).toBe('1212121212');
+  });
+
+  it('英字の略語・スラング(前: lol → ロル・LOL → エルオーエル・ktkr → クトル・orz → オルツ・hi → エイチアイ)', () => {
+    expect(n('lol')).toBe('わら');
+    expect(n('LOL')).toBe('わら');
+    expect(n('KEKW')).toBe('わら'); // 前: ケーイーケーダブリュー
+    expect(n('ktkr')).toBe('キタコレ');
+    expect(n('kwsk')).toBe('くわしく'); // 前: クスク
+    expect(n('wktk')).toBe('ワクテカ'); // 前: ウクトク
+    expect(n('orz')).toBe('');
+    expect(n('GJ')).toBe('グッジョブ'); // 前: ジージェイ
+    expect(n('ggwp')).toBe('ジージー'); // 前: グップ
+    expect(n('hi')).toBe('ハイ');
+    expect(n('vtuber')).toBe('ブイチューバー'); // 前: ヴトゥーバー
+    expect(n('1000pt')).toBe('1000ポイント'); // 前: センプト
+    // 英単語の一部は変えない
+    expect(n('this')).toBe('this');
+    expect(n('night')).toBe('night');
+    expect(n('help')).toBe('help');
+  });
+
+  it('笑い・拍手・あいさつ(前: (笑) → ワライ・88 → ハチジュウハチ・2525 → ニセンゴヒャクニジュウゴ・おは → オワ)', () => {
+    expect(n('それな(笑)')).toBe('それなわら');
+    expect(n('笑笑')).toBe('わらわら');
+    expect(n('それな笑')).toBe('それなわら');
+    expect(n('爆笑')).toBe('爆笑');
+    expect(n('笑顔がいい')).toBe('笑顔がいい');
+    expect(n('88')).toBe('パチパチ');
+    expect(n('2525')).toBe('ニコニコ');
+    expect(n('2525年')).toBe('2525年');
+    expect(n('おは')).toBe('オハ');
+    expect(n('おはー')).toBe('オハー');
+    expect(n('おはよう')).toBe('おはよう');
+  });
+
+  it('半角カナ・全角英数(読みは同じでも、下の言い換えをそろえる)', () => {
+    expect(n('ｶﾜｲｲ')).toBe('カワイイ');
+    expect(n('ＧＪ')).toBe('グッジョブ');
+    expect(n('１００円')).toBe('100円');
+  });
+
+  it('宛先・アンカー(前: @user-ab1cd2ef → アット ユーザー アブイチ…・>>12 → ジュウニ)', () => {
+    expect(n('@user-ab1cd2ef こんにちは')).toBe('こんにちは');
+    expect(n('@たろう ありがとう')).toBe('たろう ありがとう');
+    expect(n('@Taro_123 nice')).toBe('Taro nice');
+    expect(n('>>12 それな')).toBe('12番 それな');
+  });
+
+  it('時刻・時間・お金(前: 3:00 → サン、ゼロゼロ・24h → ニジュウヨン エイチ・¥500 → エン ゴヒャク)', () => {
+    expect(n('3:00から')).toBe('3時から');
+    expect(n('21:30開始')).toBe('21時30分開始');
+    expect(n('24h')).toBe('24時間');
+    expect(n('¥500')).toBe('500円');
+    expect(n('時刻 12:30:45')).toBe('時刻 12:30:45');
+  });
+
+  it('スキームの無い URL(前: youtu.be/abcdEFG → ユートゥ、ビー、アブクドイーイーエフジー)', () => {
+    expect(n('youtu.be/abcdEFG みて')).toBe('URL省略 みて');
+    expect(n('nico.ms/lv123456 告知')).toBe('URL省略 告知');
+    expect(n('1.5倍')).toBe('1.5倍');
   });
 });

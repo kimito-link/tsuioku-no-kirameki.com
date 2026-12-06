@@ -22,7 +22,7 @@ describe('subBoardWords', () => {
       ).toEqual({
         label: '応援ランキング',
         sublabel:
-          'サービスA 公式の応援ランキングです（これまでの累計・サービスA のページと同じ値）。',
+          'サービスA 公式の応援ランキングです（これまでの累計・数は サービスA 公式の値そのまま）。',
         note: 'サービスA 公式の応援ランキング（累計）。数は サービスA が出している値そのままです',
         unit: 'pt',
       });
@@ -34,7 +34,7 @@ describe('subBoardWords', () => {
         { title: '応援ランキング', period: 'MONTH' },
       );
       expect(result.sublabel).toBe(
-        'サービスA 公式の応援ランキングです（今月・サービスA のページと同じ値）。',
+        'サービスA 公式の応援ランキングです（今月・数は サービスA 公式の値そのまま）。',
       );
       expect(result.note).toBe(
         'サービスA 公式の応援ランキング（今月）。数は サービスA が出している値そのままです',
@@ -47,7 +47,7 @@ describe('subBoardWords', () => {
         { title: '応援ランキング', period: 'WEEK' },
       );
       expect(result.sublabel).toBe(
-        'サービスA 公式の応援ランキングです（今週・サービスA のページと同じ値）。',
+        'サービスA 公式の応援ランキングです（今週・数は サービスA 公式の値そのまま）。',
       );
       expect(result.note).toBe(
         'サービスA 公式の応援ランキング（今週）。数は サービスA が出している値そのままです',
@@ -60,7 +60,7 @@ describe('subBoardWords', () => {
         { title: '応援ランキング', period: 'DAY' },
       );
       expect(result.sublabel).toBe(
-        'サービスA 公式の応援ランキングです（今日・サービスA のページと同じ値）。',
+        'サービスA 公式の応援ランキングです（今日・数は サービスA 公式の値そのまま）。',
       );
       expect(result.note).toBe(
         'サービスA 公式の応援ランキング（今日）。数は サービスA が出している値そのままです',
@@ -73,7 +73,7 @@ describe('subBoardWords', () => {
         { title: '応援ランキング', period: 'STREAM' },
       );
       expect(result.sublabel).toBe(
-        'サービスA 公式の応援ランキングです（この配信・サービスA のページと同じ値）。',
+        'サービスA 公式の応援ランキングです（この配信・数は サービスA 公式の値そのまま）。',
       );
       expect(result.note).toBe(
         'サービスA 公式の応援ランキング（この配信）。数は サービスA が出している値そのままです',
@@ -86,7 +86,7 @@ describe('subBoardWords', () => {
         { title: '応援ランキング', period: 'EVENT' },
       );
       expect(result.sublabel).toBe(
-        'サービスA 公式の応援ランキングです（いま出ているイベントの期間・サービスA のページと同じ値）。',
+        'サービスA 公式の応援ランキングです（いま出ているイベントの期間・数は サービスA 公式の値そのまま）。',
       );
       expect(result.note).toBe(
         'サービスA 公式の応援ランキング（イベント期間）。数は サービスA が出している値そのままです',
@@ -126,7 +126,7 @@ describe('subBoardWords', () => {
       );
       expect(result.label).toBe('応援ランキング');
       expect(result.sublabel).toBe(
-        'サービスA 公式の応援ランキングです（サービスA のページと同じ値）。',
+        'サービスA 公式の応援ランキングです（数は サービスA 公式の値そのまま）。',
       );
       expect(result.note).toBe(
         'サービスA 公式の応援ランキング。数は サービスA が出している値そのままです',
@@ -136,7 +136,7 @@ describe('subBoardWords', () => {
     it('period プロパティ自体が無い場合も期間なしになる', () => {
       const result = subBoardWords({ name: 'サービスA' }, { title: '応援ランキング' });
       expect(result.sublabel).toBe(
-        'サービスA 公式の応援ランキングです（サービスA のページと同じ値）。',
+        'サービスA 公式の応援ランキングです（数は サービスA 公式の値そのまま）。',
       );
       expect(result.note).toBe(
         'サービスA 公式の応援ランキング。数は サービスA が出している値そのままです',
@@ -149,7 +149,7 @@ describe('subBoardWords', () => {
         { title: '応援ランキング', period: ['MONTH'] },
       );
       expect(result.sublabel).toBe(
-        'サービスA 公式の応援ランキングです（今月・サービスA のページと同じ値）。',
+        'サービスA 公式の応援ランキングです（今月・数は サービスA 公式の値そのまま）。',
       );
       expect(result.note).toBe(
         'サービスA 公式の応援ランキング（今月）。数は サービスA が出している値そのままです',
@@ -205,7 +205,7 @@ describe('subBoardWords', () => {
       );
       expect(result.label).toBe('');
       expect(result.sublabel).toBe(
-        'サービスA 公式のです（今日・サービスA のページと同じ値）。',
+        'サービスA 公式のです（今日・数は サービスA 公式の値そのまま）。',
       );
       expect(result.note).toBe(
         'サービスA 公式の（今日）。数は サービスA が出している値そのままです',
@@ -229,7 +229,7 @@ describe('subBoardWords', () => {
       );
       expect(result.label).toBe('応援ランキング🎉　特集');
       expect(result.sublabel).toBe(
-        'サービスA 公式の応援ランキング🎉　特集です（今週・サービスA のページと同じ値）。',
+        'サービスA 公式の応援ランキング🎉　特集です（今週・数は サービスA 公式の値そのまま）。',
       );
       expect(result.note).toBe(
         'サービスA 公式の応援ランキング🎉　特集（今週）。数は サービスA が出している値そのままです',
@@ -248,7 +248,7 @@ describe('subBoardWords', () => {
     it('name が無い p では "undefined" として文に入る', () => {
       const result = subBoardWords({}, { title: '見出しB', period: 'DAY' });
       expect(result.sublabel).toBe(
-        'undefined 公式の見出しBです（今日・undefined のページと同じ値）。',
+        'undefined 公式の見出しBです（今日・数は undefined 公式の値そのまま）。',
       );
       expect(result.note).toBe(
         'undefined 公式の見出しB（今日）。数は undefined が出している値そのままです',
@@ -257,14 +257,14 @@ describe('subBoardWords', () => {
 
     it('空文字の name は先頭の空白だけが残る形で文に入る', () => {
       const result = subBoardWords({ name: '' }, { title: '見出しB' });
-      expect(result.sublabel).toBe(' 公式の見出しBです（ のページと同じ値）。');
+      expect(result.sublabel).toBe(' 公式の見出しBです（数は  公式の値そのまま）。');
       expect(result.note).toBe(' 公式の見出しB。数は  が出している値そのままです');
     });
 
     it('null の name は "null" として文に入る', () => {
       const result = subBoardWords({ name: null }, { title: '見出しB' });
       expect(result.sublabel).toBe(
-        'null 公式の見出しBです（null のページと同じ値）。',
+        'null 公式の見出しBです（数は null 公式の値そのまま）。',
       );
     });
 
@@ -274,7 +274,7 @@ describe('subBoardWords', () => {
         { title: '見出しB', period: 'STREAM' },
       );
       expect(result.sublabel).toBe(
-        'サービスＡ🎉 公式の見出しBです（この配信・サービスＡ🎉 のページと同じ値）。',
+        'サービスＡ🎉 公式の見出しBです（この配信・数は サービスＡ🎉 公式の値そのまま）。',
       );
       expect(result.note).toBe(
         'サービスＡ🎉 公式の見出しB（この配信）。数は サービスＡ🎉 が出している値そのままです',
@@ -285,14 +285,14 @@ describe('subBoardWords', () => {
       const name = 'サービス'.repeat(500);
       const result = subBoardWords({ name }, { title: '見出しB' });
       expect(result.sublabel).toBe(
-        `${name} 公式の見出しBです（${name} のページと同じ値）。`,
+        `${name} 公式の見出しBです（数は ${name} 公式の値そのまま）。`,
       );
     });
 
     it('p が文字列の場合は name が undefined として扱われる', () => {
       const result = subBoardWords('サービスA', { title: '見出しB' });
       expect(result.sublabel).toBe(
-        'undefined 公式の見出しBです（undefined のページと同じ値）。',
+        'undefined 公式の見出しBです（数は undefined 公式の値そのまま）。',
       );
     });
   });
@@ -317,7 +317,7 @@ describe('subBoardWords', () => {
     it('board が空オブジェクトの場合は title / period / unit が既定扱いになる', () => {
       expect(subBoardWords({ name: 'サービスA' }, {})).toEqual({
         label: 'undefined',
-        sublabel: 'サービスA 公式のundefinedです（サービスA のページと同じ値）。',
+        sublabel: 'サービスA 公式のundefinedです（数は サービスA 公式の値そのまま）。',
         note: 'サービスA 公式のundefined。数は サービスA が出している値そのままです',
         unit: 'pt',
       });
