@@ -1345,7 +1345,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 436</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 440</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1415,6 +1415,7 @@
 - `scripts/census-watch.mjs` — 配置後の「更新→F5→溜まるまで待つ→速報を読む→基準線と比べる」を機械にする(2026-10-20)。
 - `scripts/check-agent-bootstrap.mjs` — CLAUDE.md の1行目が `@AGENTS.md` の import であることを機械で守る。
 - `scripts/check-chrome-load-path.mjs` — Chrome が拡張を「同期フォルダ配下から」読み込んでいないか検査する(リロード固着の再発防止・v0.1.1529)。
+- `scripts/check-dist-not-in-pr.mjs` — PR が dist の再生成差分を持ち込んでいないかを検査する。
 - `scripts/check-improvement.mjs` — ★版ごとの実測値が【退化】していないか見張る。
 - `scripts/check-layer.mjs` — ★`src/lib` が「純粋ロジックの箱」であり続けることを機械で守る。
 - `scripts/check-no-personal-contact.mjs` — 審査の連絡先(氏名・電話・メール)が repo に入っていないことを機械で守る。
@@ -1430,11 +1431,13 @@
 - `scripts/cws-publish.mjs` — Chrome Web Store Publish API で ZIP をアップロード(+任意で公開申請)する。
 - `scripts/delete-dead-lib.mjs` — scripts/delete-dead-lib.mjs — 死蔵lib実装ファイルとそのテストを削除
 - `scripts/demo-check-targets.mjs` — record-demo-check.mjs が順に開く対象(全サービスのライブと動画)。
+- `scripts/ensure-dist-fresh.mjs` — 作業ツリーの dist が最新でなければ build し、build 後の鮮度を検証する。
 - `scripts/fix-src-images-mojibake.mjs` — Normalizes known mojibake paths under src/images (mirrored from kimito-link).
 - `scripts/install-local-sounds.mjs` — マイ効果音「手動取込」を不要にするローカル自動同梱スクリプト。
 - `scripts/layer-config.mjs` — ★どのリポでも使えるように「設定」を読む部分だけを切り出す。
 - `scripts/lib/bot-generated-files.mjs` — 版上げ bot が master に入った【あと】で作り直す生成物の正本(2026-12-05)。
 - `scripts/lib/council-scout-dir.mjs` — council-scout/ の置き場所を返す唯一の正本。
+- `scripts/lib/dist-generated-files.mjs` — master へマージしたあと release-on-master.yml が作り直すビルド生成物の正本。
 - `scripts/lib/instrument-core.mjs` — ★検査・計器の共通土台（キット同梱・依存ゼロ・純Node）。
 - `scripts/lib/today-jst.mjs` — 運用日（JST）を返す唯一の正本。
 - `scripts/lp-optimize-images.mjs` — LP(tsuioku-no-kirameki/index.html)用に、拡張の元画像(1500x1500 の PNG・1枚 400〜520KB)を、
@@ -1463,6 +1466,7 @@
 - `scripts/vendor-visual-explainer.mjs` — Vendors nicobailon/visual-explainer (MIT) into .cursor/skills/visual-explainer/
 - `scripts/vercel-ignore-build.mjs` — 役割: Vercel の「Ignored Build Step」(vercel.json の ignoreCommand)から呼ばれ、ビルドが要るかを決める。
 - `scripts/vercel-site-filter.mjs` — Vercel のビルド判定(scripts/vercel-ignore-build.mjs --filter=)が呼ぶ、追憶だけの決まり。
+- `scripts/vitest-ensure-dist.mjs` — Vitest globalSetup: dist 依存テストが古い/未生成の dist を読まないよう、
 - `scripts/write-extension-placeholder-icons.mjs` — リポジトリに 256px アイコンしか無い環境向け: manifest 用の小さめ PNG を生成する。
 - `scripts/youtube-build.mjs` — YouTube 版の束ね方(esbuild の書き換えと入口の一覧)。2 か所から使う:
 - `src/build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
@@ -1791,12 +1795,12 @@
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
 ### 💾 記録件数 (6版)
+- `v0.1.2385` 2026-12-06 — ライブ中の記録件数が上下しなくなりました
 - `v0.1.2383` 2026-12-06 — にぎやかな配信でもコメビュの件数がずれません
 - `v0.1.2377` 2026-12-05 — VOICEVOX が無くても PC の声で読み上げます
 - `v0.1.2375` 2026-12-05 — 動画のコメントを下まで送ると続きも読みます
 - `v0.1.2374` 2026-12-04 — YouTube のハイプと関連欄のライブ件数を出せるようにしました
 - `v0.1.2369` 2026-12-04 — Twitch録画の続き読み込みと、コメントごとの話題の印
-- `v0.1.2359` 2026-12-03 — 動画の会場が開いてすぐ並び、最後まで増えるように
 
 ### 📥 コメント取得 (1版)
 - `v0.1.2375` 2026-12-05 — 動画のコメントを下まで送ると続きも読みます
@@ -1804,7 +1808,9 @@
 ### 🙂 匿名(184) (1版)
 - `v0.1.2375` 2026-12-05 — 動画のコメントを下まで送ると続きも読みます
 
-### 🏟 会場・席 (14版)
+### 🏟 会場・席 (15版)
+- `v0.1.2385` 2026-12-06 — ライブ中の記録件数が上下しなくなりました
+- `v0.1.2384` 2026-12-06 — 更新の反映手順を整え、最新版を安定して届けられるようにしました
 - `v0.1.2383` 2026-12-06 — にぎやかな配信でもコメビュの件数がずれません
 - `v0.1.2380` 2026-12-06 — サポーターのコードを入れたとき確認中と分かるように
 - `v0.1.2378` 2026-12-05 — ミクチャ・SHOWROOM等の表示を実際の配信に合わせました
@@ -1818,7 +1824,6 @@
 - `v0.1.2366` 2026-12-04 — ふわっちの配信履歴でも、会場にコメントした人が並ぶように
 - `v0.1.2365` 2026-12-04 — Twitch の録画で会場にすぐ人が並び、動画の会場にも話題の1行バー
 - `v0.1.2363` 2026-12-03 — ライブ会場の気持ちの色分けと、口コミのような1行の空気バーを整えました
-- `v0.1.2359` 2026-12-03 — 動画の会場が開いてすぐ並び、最後まで増えるように
 
 ### 🎈 吹き出し (5版)
 - `v0.1.2383` 2026-12-06 — にぎやかな配信でもコメビュの件数がずれません
@@ -1827,14 +1832,16 @@
 - `v0.1.2372` 2026-12-04 — YouTube など大人数の会場が固まりにくくなりました
 - `v0.1.2363` 2026-12-03 — ライブ会場の気持ちの色分けと、口コミのような1行の空気バーを整えました
 
-### 🎁 ギフト (5版)
+### 🎁 ギフト (6版)
+- `v0.1.2384` 2026-12-06 — 更新の反映手順を整え、最新版を安定して届けられるようにしました
 - `v0.1.2382` 2026-12-06 — 公式ランキングを実際のページの表示に合わせました
 - `v0.1.2381` 2026-12-06 — コメビュで付けたニックネームとラベルが一覧に出るように
 - `v0.1.2380` 2026-12-06 — サポーターのコードを入れたとき確認中と分かるように
 - `v0.1.2378` 2026-12-05 — ミクチャ・SHOWROOM等の表示を実際の配信に合わせました
 - `v0.1.2375` 2026-12-05 — 動画のコメントを下まで送ると続きも読みます
 
-### 🔊 読み上げ (7版)
+### 🔊 読み上げ (8版)
+- `v0.1.2384` 2026-12-06 — 更新の反映手順を整え、最新版を安定して届けられるようにしました
 - `v0.1.2383` 2026-12-06 — にぎやかな配信でもコメビュの件数がずれません
 - `v0.1.2381` 2026-12-06 — コメビュで付けたニックネームとラベルが一覧に出るように
 - `v0.1.2380` 2026-12-06 — サポーターのコードを入れたとき確認中と分かるように
@@ -1843,15 +1850,14 @@
 - `v0.1.2375` 2026-12-05 — 動画のコメントを下まで送ると続きも読みます
 - `v0.1.2372` 2026-12-04 — YouTube など大人数の会場が固まりにくくなりました
 
-### 🪟 応援レーン・タイル (1版)
+### 🪟 応援レーン・タイル (2版)
+- `v0.1.2385` 2026-12-06 — ライブ中の記録件数が上下しなくなりました
 - `v0.1.2375` 2026-12-05 — 動画のコメントを下まで送ると続きも読みます
 
-### ⚡ 描画・性能 (2版)
+### ⚡ 描画・性能 (1版)
 - `v0.1.2375` 2026-12-05 — 動画のコメントを下まで送ると続きも読みます
-- `v0.1.2359` 2026-12-03 — 動画の会場が開いてすぐ並び、最後まで増えるように
 
-### その他 (4版)
+### その他 (3版)
 - `v0.1.2379` 2026-12-05 — 配信コメントの読み間違いを減らしました
 - `v0.1.2364` 2026-12-03 — 失敗のあと続きを読み直し、画面の読み取りを小分けに
 - `v0.1.2360` 2026-12-03 — 内部の検査を強化しました
-- `v0.1.2358` 2026-12-03 — 品質の自動確認を足しました

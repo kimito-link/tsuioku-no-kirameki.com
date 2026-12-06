@@ -131,4 +131,19 @@ describe('renderVenueStoryDiagMirrorPanel', () => {
     expect(host.hidden).toBe(true);
     expect(host.innerHTML).toBe('');
   });
+
+  it('鏡の total が小さい数でも、同じ配信の件数の正本(panel summary)があれば件数はそちらを出す(会場の数字が 25,302→1 と跳ねた件)', () => {
+    const host = document.createElement('div');
+    const panelSummary = { liveId: 'lv123', recordedCount: 25302, updatedAt: 13_000 };
+    renderVenueStoryDiagMirrorPanel(host, { ...SNAP, total: 25302 }, { liveId: 'lv123', nowMs: 14_000, lastSig: '', panelSummary });
+    const big = host.querySelector('.nl-story-diag--compact .nl-story-diag__lead')?.textContent || '';
+    for (const small of [1, 7, 79]) {
+      renderVenueStoryDiagMirrorPanel(host, { ...SNAP, total: small }, { liveId: 'lv123', nowMs: 14_000, lastSig: '', panelSummary });
+      expect(host.querySelector('.nl-story-diag--compact .nl-story-diag__lead')?.textContent).toBe(big);
+    }
+    expect(big).toMatch(/25,?302/);
+    // 正本が別配信なら鏡のまま
+    renderVenueStoryDiagMirrorPanel(host, { ...SNAP, total: 7 }, { liveId: 'lv123', nowMs: 14_000, lastSig: '', panelSummary: { ...panelSummary, liveId: 'lv999' } });
+    expect(host.querySelector('.nl-story-diag--compact .nl-story-diag__lead')?.textContent).toMatch(/ 7 /);
+  });
 });
