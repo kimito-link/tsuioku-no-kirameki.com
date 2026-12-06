@@ -2,7 +2,7 @@
 // v0.1.1287: combineCanonicalComeviewRows = チャンクとテールを commentNo で重複排除して合流する
 //   純関数(comeview と同じ正本)。会場の発言パネルがテールを読むために使う。
 import { createNicoTimeshiftSurface } from './nico-timeshift-surface.js';
-import { attachBubbleEmotionTone, seatEmotionKindFor } from '../lib/commentEmotionHeatmap.js'; import { buildCommentTopicLabeler, boardCommentTexts, commentTopicTagHtml, COMMENT_TOPIC_TAG_CSS } from '../lib/commentTopicLabel.js';
+import { attachBubbleEmotionTone, applyEmotionTone, seatEmotionKindFor } from '../lib/commentEmotionHeatmap.js'; import { buildCommentTopicLabeler, boardCommentTexts, commentTopicTagHtml, COMMENT_TOPIC_TAG_CSS } from '../lib/commentTopicLabel.js';
 import { isGenericComeviewName, combineCanonicalComeviewRows } from '../lib/comeviewRows.js';
 import {
   applyVenuePickupView,
@@ -313,9 +313,9 @@ import {
   canOpenVenueSpeechPanel
 } from '../lib/venueDragScroll.js';
 import { buildVenueRoster, formatVenueRosterSummary } from '../lib/venueRoster.js';
-import { placeVenueBubble, VENUE_BUBBLE_OBSTACLE_WEIGHTS, layerSizeCached } from './venueBubblePlacer.js';
+import { placeVenueBubble, VENUE_BUBBLE_OBSTACLE_WEIGHTS, layerSizeCached } from './venueBubblePlacer.js'; import { createVenueBubbleSeatWait, createVenueBubblePlaceBatch, reactVenueSeatToSpeech } from './venueBubbleSeatWait.js'; // 席待ちの吹き出し(2026-12-06)
 import { coveredBubbleIndexes } from '../lib/bubblePlacement.js';
-import { drawCrowdOnCanvas } from '../lib/crowdRasterizer.js';
+import { drawCrowdOnCanvas } from '../lib/crowdRasterizer.js'; import { createVenueCrowdCanvasHost } from '../lib/venueCrowdCanvasHost.js';
 import {
   resolveVenueHeatLevel,
   buildVenueHeatPaint
@@ -2029,7 +2029,7 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
     position: absolute;
     inset: 0;
     z-index: 5;
-    overflow: visible;
+    overflow: visible; contain: size layout style; /* 2026-12-06 遅い PC: 吹き出しを置くたびの組み直しをこの層の中だけにする(大きさは inset で決まる・paint は入れない=はみ出しを切らない) */
     pointer-events: none;
   }
   /*
@@ -2234,10 +2234,10 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
   .nlsb-bubble.nlsb-bubble-voiced {
     animation: nlsb-bubble-voiced 620ms ease-out;
   }
-  @keyframes nlsb-bubble-voiced {
-    0% { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.34), 0 0 0 0 rgba(141, 200, 255, 0.55); }
-    40% { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.34), 0 0 0 5px rgba(141, 200, 255, 0.32); }
-    100% { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.34), 0 0 0 0 rgba(141, 200, 255, 0); }
+  @keyframes nlsb-bubble-voiced { /* 2026-12-06: box-shadow は毎フレーム描き直し→filter は合成側(GPU があれば GPU)で動く */
+    0% { filter: drop-shadow(0 0 0 rgba(141, 200, 255, 0)); }
+    40% { filter: drop-shadow(0 0 5px rgba(141, 200, 255, 0.75)); }
+    100% { filter: drop-shadow(0 0 0 rgba(141, 200, 255, 0)); }
   }
   @media (prefers-reduced-motion: reduce) {
     .nlsb-bubble.nlsb-bubble-voiced { animation: none; }
@@ -2681,6 +2681,8 @@ export function mountVenueBarButton(options = {}) {
   //   バックストア(1200x350x4B = 1.68MB)を解放し、開くとき ensureCrowdCanvasSize が戻す。
   crowdCanvas.width = CROWD_CANVAS_W;
   crowdCanvas.height = CROWD_CANVAS_H;
+  // 2026-12-06 遅い PC: 群衆の絵は拡張ページなら別スレッド(OffscreenCanvas の Worker)で描く。使えなければ今のスレッドで(venueCrowdCanvasHost.js)
+  const crowdHost = createVenueCrowdCanvasHost({ canvas: crowdCanvas, width: CROWD_CANVAS_W, height: CROWD_CANVAS_H, draw: drawCrowdOnCanvas, makeWorker: typeof Worker === 'function' && typeof location !== 'undefined' && location.protocol === 'chrome-extension:' && globalThis.chrome?.runtime?.getURL ? () => new Worker(globalThis.chrome.runtime.getURL('dist/venue-crowd-worker.js')) : null });
 
   const stageLayout = document.createElement('div');
   stageLayout.className = 'nlsb-stage-layout';
@@ -4414,7 +4416,7 @@ export function mountVenueBarButton(options = {}) {
    * @typedef {{ bubbleKey?: number|string, seatIndex: number, fallbackAnchor?: {x:number,y:number}|null,
    *   element: HTMLDivElement, fadeTimer: number, removeTimer: number, removed: boolean,
    *   voiceState?: string, createdAt?: number, flowLifetimeMs?: number, reducedMotion?: boolean,
-   *   speakingCapTimer?: number, _box?: {left:number,top:number,right:number,bottom:number}, _side?: any }} VenueBubble
+   *   speakingCapTimer?: number, _box?: {left:number,top:number,right:number,bottom:number}, _side?: any, speakerKey?: string, streakCount?: number, text?: string, emotion?: any, _seatWaitSince?: number }} VenueBubble
    */
   /** @type {Map<number|string, VenueBubble>} */
   const bubbleBySeat = new Map();
@@ -4500,33 +4502,34 @@ export function mountVenueBarButton(options = {}) {
     return `${chars.slice(0, BUBBLE_TEXT_MAX).join('')}…`;
   };
 
+  /** 新しい吹き出しを置き、置き場が無く隠れた古い吹き出し(読み上げ中以外)を先に消す(v0.1.1760)。 @param {any} bubble */
+  const placeNewBubble = (bubble) => {
+    positionBubble(bubble);
+    const others = activeBubbles.filter((b) => b !== bubble && !b.removed && b.voiceState !== 'speaking');
+    for (const i of coveredBubbleIndexes(bubble._box, others.map((b) => b._box))) scheduleBubbleFade(others[i], BUBBLE_FADE_MS);
+  };
+  // 2026-12-06 遅い PC: 席待ちの吹き出しを、席の作り直しの直後に今の席割りで置く(席が無ければ観客の置き場)。
+  const bubbleSeatWait = createVenueBubbleSeatWait({ settle: (b) => { const idx = seatByKey.get(b.speakerKey); const node = typeof idx === 'number' && Number.isInteger(idx) ? seatNodes[idx] : null;
+    if (node && !node.seat.classList.contains('nlsb-is-empty')) {
+      if (bubbleBySeat.get(b.bubbleKey) === b) bubbleBySeat.delete(b.bubbleKey); const prev = bubbleBySeat.get(idx); if (prev && prev !== b) removeBubble(prev); b.bubbleKey = idx; b.seatIndex = idx; bubbleBySeat.set(idx, b);
+      reactVenueSeatToSpeech(node.seat, streakGlowStage(b.streakCount)); if (b.emotion) applyEmotionTone(node.seat, b.text, { emotion: b.emotion });
+    } else b.fallbackAnchor = crowdBubbleAnchor(b.speakerKey);
+    bubblePlaceBatch.add(b); } }); const bubblePlaceBatch = createVenueBubblePlaceBatch({ place: placeNewBubble }); // 置くのは枠ごとに1回まとめて(測る組み直しを1回に)
   /**
    * @param {{ speakerKey: string, text: string, userId?: string, name?: string, voiceText?: string, segments?: unknown }} speech
    */
-  const showSpeechBubble = (speech) => {
+  const showSpeechBubble = (speech, awaitSeat = false) => { // awaitSeat=席の作り直しを待って出す(venueBubbleSeatWait.js)
     const seatIndex = seatByKey.get(speech.speakerKey);
     const hasSeat = typeof seatIndex === 'number' && Number.isInteger(seatIndex);
     const node = hasSeat ? seatNodes[seatIndex] : null;
     // v0.1.757「音声だけ出て吹き出し出ない/読み飛ばし」根治(会議): 席が無い発言者(150席溢れの観客・
     //   名前のみ匿名等)でも、黙って return せず【観客領域の決定座標(speakerKey ハッシュ)】に吹き出す。
     //   声は席非依存で必ず鳴るので、吹き出しも席非依存で必ず出して対称にする(v0.1.745の精神)。
-    const seatUsable = hasSeat && node && !node.seat.classList.contains('nlsb-is-empty');
+    const seatUsable = !awaitSeat && hasSeat && node && !node.seat.classList.contains('nlsb-is-empty');
 
     const streak = updateSpeechStreak(speechStreaks, speech.speakerKey, Date.now());
-    if (seatUsable) {
-      // v0.1.742 co-presence: 発言した席を一度だけふわっと反応させる(既に反応中のときだけ reflow で再起動)。
-      if (node.seat.classList.contains('nlsb-seat-speaking')) {
-        node.seat.classList.remove('nlsb-seat-speaking');
-        void node.seat.offsetWidth;
-      }
-      node.seat.classList.add('nlsb-seat-speaking');
-      window.setTimeout(() => node.seat.classList.remove('nlsb-seat-speaking'), 650);
-
-      // v0.1.743 「会話の連鎖」: 同じ人が短い間隔で続けて喋ったら席が継続的に輝く。
-      const streakStage = streakGlowStage(streak.count);
-      if (streakStage > 0) node.seat.dataset.streak = String(streakStage);
-      else delete node.seat.dataset.streak;
-    }
+    // v0.1.742 co-presence(席をふわっと)・v0.1.743 会話の連鎖(続けて喋ると席が輝く)。中身は venueBubbleSeatWait.js へ移した(動きは同じ)。
+    if (seatUsable) reactVenueSeatToSpeech(node.seat, streakGlowStage(streak.count));
 
     const text = truncateBubbleText(speech.text);
     const segments = Array.isArray(speech.segments) ? speech.segments : null;
@@ -4549,7 +4552,7 @@ export function mountVenueBarButton(options = {}) {
     }
 
     const element = document.createElement('div');
-    element.className = 'nlsb-bubble'; attachBubbleEmotionTone(element, text, seatUsable && node ? node.seat : null);
+    element.className = 'nlsb-bubble'; const bubbleEmotion = attachBubbleEmotionTone(element, text, seatUsable && node ? node.seat : null);
 
     // v0.1.1760: 席が一覧の外にいるとき(.nlsb-bubble--away)だけ見える発言者名(誰の吹き出しか分かるように)。
     const whoSpan = document.createElement('span');
@@ -4615,15 +4618,13 @@ export function mountVenueBarButton(options = {}) {
       createdAt: now,
       flowLifetimeMs: lifetimeMs,
       reducedMotion,
-      speakingCapTimer: 0
+      speakingCapTimer: 0, speakerKey: speech.speakerKey, streakCount: streak.count, text, emotion: bubbleEmotion // 席待ちの後で席に置くとき用
     };
     bubbleBySeat.set(bubbleKey, bubble);
     activeBubbles.push(bubble);
 
     // 席の座標を測って被らない場所へ配置。v0.1.1760: 混んで置き場が無く古い吹き出しを隠したら、隠れた方(読み上げ中以外)を先に消す。
-    positionBubble(bubble);
-    const others = activeBubbles.filter((b) => b !== bubble && !b.removed && b.voiceState !== 'speaking');
-    for (const i of coveredBubbleIndexes(bubble._box, others.map((b) => b._box))) scheduleBubbleFade(others[i], BUBBLE_FADE_MS);
+    element.style.visibility = 'hidden'; if (awaitSeat) bubbleSeatWait.add(bubble); else bubblePlaceBatch.add(bubble); // 2026-12-06: 置くまで隠す(venueBubbleSeatWait.js)
 
     // 初期(pending)の寿命。読み上げONなら合成遅れに備えて床(BUBBLE_PENDING_VOICE_FLOOR_MS)を効かせ、
     //   「声が鳴り始める前に流速寿命で消える」隙間を塞ぐ。speaking になればこのタイマーは解除される。
@@ -5332,12 +5333,7 @@ export function mountVenueBarButton(options = {}) {
   /** 群衆canvasの寸法を戻す(v0.1.1239)。stopCrowdMotion が 0 に落としてバックストアを解放するため、描き始める前に必ず復元する。
    *  既に正しい寸法なら何もしない(寸法代入は canvas をクリアする副作用があるため、無条件代入は避ける)。 */
   const ensureCrowdCanvasSize = () => {
-    try {
-      if (crowdCanvas && crowdCanvas.width !== CROWD_CANVAS_W) {
-        crowdCanvas.width = CROWD_CANVAS_W;
-        crowdCanvas.height = CROWD_CANVAS_H;
-      }
-    } catch { /* canvas 不在環境でも会場は止めない */ }
+    crowdHost.setSize(CROWD_CANVAS_W, CROWD_CANVAS_H); // 寸法は crowdHost が正本(別スレッドへ渡した後は canvas.width を書けない)
   };
 
   const crowdMotion = createVenueCrowdMotion({
@@ -5346,7 +5342,7 @@ export function mountVenueBarButton(options = {}) {
     minFrameMs: 55, // v0.1.2214: 弱い PC では間引く(既存の合図だけ・venueCrowdFramePolicy.js)
     frameMs: () => resolveDecorFrameMs({ recentLagMs: readExtDocRecentLagMs(), voiceOverloaded: voicePlayer._overload?.overloaded === true, lightVoiceActive: /** @type {any} */ (voicePlayer.diag).lightVoiceActive === true, weakVoicePc: voicePlayer._slowEngine === true, busyChat: isVenueBusyForCalm(crowdHeatLevel) }), // v0.1.2218 renderCadence
     draw: (t) => {
-      drawCrowdOnCanvas(crowdCanvas, crowdAnimCount, crowdAnimSeed, { timeMs: t, heatLevel: crowdHeatLevel });
+      crowdHost.draw(crowdAnimCount, crowdAnimSeed, { timeMs: t, heatLevel: crowdHeatLevel });
     },
   });
 
@@ -5362,9 +5358,8 @@ export function mountVenueBarButton(options = {}) {
     // ★v0.1.1239: 群衆canvasのバックストア(1200x350x4B = 1.68MB)を解放する(rAF を止めるだけではピクセルバッファが残る)。
     //   width=0 でバックストアが破棄される(次に描くとき setupCrowd 側が寸法を戻す)。
     try {
-      if (crowdCanvas && crowdCanvas.width > 0) {
-        crowdCanvas.width = 0;
-        crowdCanvas.height = 0;
+      if (crowdHost.width() > 0) {
+        crowdHost.setSize(0, 0);
         // ★寸法を戻すと canvas はクリアされる。再描画スキップのキャッシュを無効化しないと
         //   「同じ人数だから描かない」判定に当たって群衆が空のままになる(必須)。
         lastCrowdCount = -1;
@@ -5400,8 +5395,8 @@ export function mountVenueBarButton(options = {}) {
   let seatCommitOwed = false; // 2026-12-05 遅い PC: 発言者の席の作り直しを次の枠へ借りている
   /** 席の無い発言者の吹き出しを今出すときだけ、借りている作り直しをその場で返してから出す(吹き出しと席の約束) @param {any} sp */
   const showBubbleSeated = (sp) => {
-    if (seatCommitOwed && shouldSyncVenueSeatCommit({ open, tucked, hidden: isPageHidden(), speakerIds: [sp?.speakerKey], hasSeat: (k) => seatByKey.has(k) })) commitDisplay(baseRows);
-    return showSpeechBubble(sp);
+    // 2026-12-06: その場で作り直さず、吹き出しを隠して次の作り直し(間引きの決まりどおり)を待つ(venueBubbleSeatWait.js)
+    return showSpeechBubble(sp, seatCommitOwed && shouldSyncVenueSeatCommit({ open, tucked, hidden: isPageHidden(), speakerIds: [sp?.speakerKey], hasSeat: (k) => seatByKey.has(k) }));
   };
   /**
    * 表示行を「新鮮優先・空なら前回保持」で確定してから席を描く(空っぽ・消える根治の入口)。
@@ -5427,6 +5422,7 @@ export function mountVenueBarButton(options = {}) {
     // v0.1.1230: ピックアップ枠を更新(2026-10-17: 入力は発言のリング。空のときだけ従来の表示行)。
     //   ①POPと【同一の純関数】で選ぶので、7秒バケットが同じなら同じ1件になる。diff-skip 済み=同じ内容なら DOM を書き換えない。
     updatePickupBanner(resolved.rows);
+    bubbleSeatWait.settleAll(); // 2026-12-06: 席待ちの吹き出しを、できた席の頭上へ
   };
 
   /**
@@ -5441,7 +5437,7 @@ export function mountVenueBarButton(options = {}) {
     syncLiveHeadcount: () => { _venueTitleBaseText = _liveHeadcountText; title.textContent = _liveHeadcountText; }
   });
   const clearDisplay = () => {
-    lastGoodRows = []; seatCommitOwed = false;
+    lastGoodRows = []; seatCommitOwed = false; bubbleSeatWait.clear();
     hasRenderedNonEmpty = false;
     videoGrid.reset(); // v0.1.2270: 動画の席も前の動画を持ち越さない
     // 配信切替は意図的クリア=トップNバーも畳んで前配信の応援者を持ち越さない。
@@ -5698,7 +5694,7 @@ export function mountVenueBarButton(options = {}) {
         // ★v0.1.1239: この経路は startCrowdMotion を通らずに直接描くため、
         //   閉じたとき 0 に落とした寸法をここでも戻す(復元漏れ=群衆が出ない)。
         ensureCrowdCanvasSize();
-        drawCrowdOnCanvas(crowdCanvas, totalAnonymous, seed, crowdReducedMotion ? null : { timeMs: nowMs(), heatLevel: crowdHeatLevel });
+        crowdHost.draw(totalAnonymous, seed, crowdReducedMotion ? null : { timeMs: nowMs(), heatLevel: crowdHeatLevel });
         lastCrowdCount = totalAnonymous;
         lastCrowdSeed = seed;
       }

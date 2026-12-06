@@ -235,6 +235,12 @@ const targets = [
     target: 'chrome100'
   },
   {
+    // 2026-12-06 遅い PC: 会場の群衆(光の海)を OffscreenCanvas で別スレッドに描く Worker(窓口 src/lib/venueCrowdCanvasHost.js)。
+    entryPoints: ['src/extension/venue-crowd-worker-entry.js'],
+    outfile: 'extension/dist/venue-crowd-worker.js',
+    target: 'chrome100'
+  },
+  {
     // ★v0.1.1354: 幕(cloak)を外す最速の保険だけを担う極小エントリ。
     //   popup.js(2.3MB)より前に読ませて、保険タイマーの起点を t≈0 にするのが目的
     //   (バンドル末尾の保険は「読み終えてから400ms」になり実測922msだった)。
