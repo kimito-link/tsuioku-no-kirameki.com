@@ -51,9 +51,9 @@ it('最新originを隔離ビルド・配布し、元branch/dirty内容/共有依
   expect(readdirSync(f.root).sort()).toEqual(['installed', 'origin.git', 'repo']);
 }, 20000);
 
-it('使用中はネットワーク取得すら始めない', async () => {
+it('--require-closed で使用中ならネットワーク取得すら始めない', async () => {
   let executed = false;
-  await expect(updateOnce({ destination: 'unused', checkClosed: () => { throw new Error('busy'); }, execute: () => { executed = true; } })).rejects.toThrow('busy');
+  await expect(updateOnce({ destination: 'unused', requireClosed: true, checkClosed: () => { throw new Error('busy'); }, execute: () => { executed = true; } })).rejects.toThrow('busy');
   expect(executed).toBe(false);
 });
 

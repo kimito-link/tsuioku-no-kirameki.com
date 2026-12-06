@@ -140,24 +140,20 @@ describe('会場=①レーン鏡映の配線(配線忘れ=CI赤)', () => {
   });
 
   // --- v0.1.1133 会場のガイド/フッターは fallback でも①の共有文言を出す ---
-  it('paint は mirror 時だけ①鏡の pickedLength/totalCandidates を渡し、ガイド文言は常に①正本を使う', () => {
+  it('paint は mirror 時だけ①鏡の totalCandidates を渡し(記録件数は正本)、ガイド文言は常に①正本を使う', () => {
     expect(venueBarSrc).toMatch(/const VENUE_LANE_GUIDES_EXACT_COPY = true;/);
     expect(venueBarSrc).toMatch(/const isLaneMirrorPaintMode = Boolean\(lanePaintSnap\);/);
-    expect(venueBarSrc).toMatch(
-      /recordedCommentRowsTotal: isLaneMirrorPaintMode\s*\?\s*lanePaintSnap\.pickedLength\s*:\s*selectDisplayRecordedCount\(panelSummarySnap\)/
-    );
+    // 2026-12-05: 「記録している応援コメントは N 件」の N は人数でなく件数の正本(panel summary)。
+    expect(venueBarSrc).toMatch(/recordedCommentRowsTotal: selectDisplayRecordedCount\(panelSummarySnap\)/);
     expect(venueBarSrc).toMatch(
       /totalCandidates: isLaneMirrorPaintMode\s*\?\s*lanePaintSnap\.totalCandidates\s*:\s*seating\.participantCount/
     );
     expect(venueBarSrc).toMatch(/guides:\s*VENUE_LANE_GUIDES_EXACT_COPY/);
   });
 
-  // 2026-12-05 PC 実測(Twitch 会場): fallback で人数を「記録している応援コメントは N 件」に入れていた(帯 258 件のとき 98 件)。
-  //   コメント件数は帯と同じ正本(panel_summary の recordedCount)。人数(totalCandidates)は今まで通り。
-  it('fallback mode の paint は人数を seating.participantCount・コメント件数を panel_summary にし、guides:false には戻さない', () => {
-    expect(venueBarSrc).toMatch(
-      /recordedCommentRowsTotal: isLaneMirrorPaintMode\s*\?\s*lanePaintSnap\.pickedLength\s*:\s*selectDisplayRecordedCount\(panelSummarySnap\)/
-    );
+  it('fallback mode の paint は候補数だけ seating.participantCount にし、guides:false には戻さない', () => {
+    // 2026-12-05: 「記録している応援コメントは N 件」の N は人数でなく件数の正本(panel summary)。
+    expect(venueBarSrc).toMatch(/recordedCommentRowsTotal: selectDisplayRecordedCount\(panelSummarySnap\)/);
     expect(venueBarSrc).toMatch(
       /totalCandidates: isLaneMirrorPaintMode\s*\?\s*lanePaintSnap\.totalCandidates\s*:\s*seating\.participantCount/
     );

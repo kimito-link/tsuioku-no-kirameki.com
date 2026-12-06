@@ -4,7 +4,7 @@
  * - 初回インストール/ブラウザ起動時: 既存 watch タブへ注入して即利用可能にする
  * - 拡張更新時: 既存 watch タブをリロードし、古い extension context を残さない
  */
-// nls-sw-fingerprint: 8fa2b93a5577
+// nls-sw-fingerprint: e20dddd1378d
 
 // @ts-nocheck — service worker; Chrome API と動的インデックスが多く checkJs コストが高い
 // PR1-b-1: backfill SW エンジン(ビルド産物)。既存コードは無改修(設計正本: memory/reference_backfill_sw_migration_pr1b.md)
@@ -212,6 +212,8 @@ function normalizeCommentTextLocal(value) {
 function buildDedupeKeyLocal(liveId, rec) {
   const text = normalizeCommentTextLocal(rec && rec.text);
   const no = String((rec && rec.commentNo) ?? '').trim();
+  // src/lib/commentRecord.js buildDedupeKey の写し(2026-12-05: 公式番号は番号だけで同じコメント)。
+  if (/^\d+$/.test(no)) return `${liveId}|${no}`;
   if (no) return `${liveId}|${no}|${text}`;
   const sec = Math.floor(Number((rec && rec.capturedAt) || 0) / 1000);
   const uid = String((rec && rec.userId) ?? '').trim();
@@ -1205,6 +1207,16 @@ chrome.runtime.onStartup.addListener(() => {
 /* ================================================================== */
 /** このSWが起きた時刻(押下時の「SWが起きた直後か」を記録するため)。 */
 const __swBootAt = Date.now();
+
+// 2026-12-06: Chrome を開いたまま配布先を入れ替える(scripts/copy-ext.mjs)。新しく開いた拡張の画面が
+//   「自分(新版)と本体(旧版)の版がずれている」と気づいたら、2分おきの見回りを待たずにすぐ見回る。
+//   版が上がっていなければ何もしない・前面で拡張の画面を使っている間は待つ(判定は self-update.js のまま)。
+chrome.runtime.onMessage.addListener((msg) => {
+  if (msg?.type !== 'NL_SELF_UPDATE_CHECK_NOW') return;
+  const selfUpdate = globalThis.__nlsSelfUpdate;
+  if (!selfUpdate) return;
+  void selfUpdate.checkForNewVersion().catch((e) => console.warn('[self-update]', String(e?.message || e)));
+});
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   const selfUpdate = globalThis.__nlsSelfUpdate;

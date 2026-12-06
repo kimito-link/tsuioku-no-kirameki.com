@@ -113,6 +113,25 @@ function tryBuildPanelOnlyFallback(opts) {
 }
 
 /**
+ * 鏡の total を件数の正本(panel summary)で置き換えた写しを返す。正本が使えなければ鏡のまま。
+ * @param {Record<string, unknown>} snap
+ * @param {{ liveId?: unknown, nowMs?: unknown, panelSummary?: unknown }} opts
+ * @returns {Record<string, unknown>}
+ */
+export function withCanonicalTotal(snap, opts) {
+  if (opts.panelSummary === undefined) return snap;
+  const resolved = resolveStoryDiagTotal({
+    panelSummary: opts.panelSummary,
+    liveId: String(opts.liveId || ''),
+    fallbackTotal: 0,
+    nowMs: finiteNumberOrZero(opts.nowMs)
+  });
+  if (resolved.source !== 'panel' || !(resolved.total > 0)) return snap;
+  if (Number(snap.total) === resolved.total) return snap;
+  return { ...snap, total: resolved.total };
+}
+
+/**
  * @param {HTMLElement|null|undefined} host
  * @param {unknown} snap
  * @param {{ liveId?: unknown, nowMs?: unknown, lastSig?: string, panelSummary?: unknown }} opts
@@ -138,7 +157,11 @@ export function renderVenueStoryDiagMirrorPanel(host, snap, opts = {}) {
     return { sig: '__hidden__', changed };
   }
 
-  const built = buildVenueStoryDiagMirrorHtml(s, opts.nowMs);
+  // ★2026-12-05(会場の数字が 25,302→1→25,286 と跳ねた件): 鏡はどこかのポップアップが書いた1つの値で、
+  //   手元の一覧が短いポップアップ(会場の中の欄など)が書くと total が 1・7・79 のような小さい数になる。
+  //   件数の正本(panel summary・AGENTS.md §12.8)が同じ配信で使えるときは、件数だけ必ずそちらにする。
+  //   内訳(アイコン・ID 等)は鏡のまま。
+  const built = buildVenueStoryDiagMirrorHtml(withCanonicalTotal(/** @type {Record<string, unknown>} */ (s), opts), opts.nowMs);
   if (built.html == null) {
     const fallback = tryBuildPanelOnlyFallback(opts);
     if (fallback) {

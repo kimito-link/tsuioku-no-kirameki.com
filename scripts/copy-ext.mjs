@@ -1,4 +1,15 @@
-/** copy-ext.mjs — Chrome終了中だけ、検証した拡張を配布する。自己更新キットは無改変。 */
+/**
+ * copy-ext.mjs — 検証した拡張を配布先(既定は defaultDestination())へ入れ替える。自己更新キットは無改変。
+ *
+ * ★2026-12-06 りんく「めんどうくさい・毎回この方法しかない?」: Chrome を開いたままでも入れ替える(既定)。
+ *   入れ替えは「一時フォルダに全部作って照合 → フォルダごと rename で差し替え」なので、Chrome が途中の
+ *   半端なファイルを読むことはない。動いている拡張は自己更新(src/extension/self-update.js・2分おき)が
+ *   新しい manifest の版を見つけて chrome.runtime.reload() し、そこで本体も新版に揃う(10/28 に本番で実証)。
+ *   それまでの最大2分は「新しく開いた拡張の画面だけ新版」になりうるため、画面側が版ずれを見つけたら
+ *   すぐ見回りを頼む(NL_SELF_UPDATE_CHECK_NOW・background.js)。りんくは 10/26 に「視聴中でも入れ替えてよい」と決めている。
+ *   Windows で Chrome がファイルを読んでいる瞬間は rename が EPERM/EBUSY になるので、少し待って何度かやり直す。
+ *   旧来の「ブラウザを閉じてから配る」は --require-closed(または NL_EXT_REQUIRE_CLOSED=1)で残す。
+ */
 import { existsSync, readFileSync, readdirSync, lstatSync, mkdirSync, mkdtempSync, rmSync, renameSync, cpSync } from 'node:fs';
 import { resolve, dirname, relative, isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -193,14 +204,37 @@ export function ensureParentDir(destination, { exists = existsSync, makeDir = mk
   return true;
 }
 
-export function copyExtension({ source, destination, isBrowserRunning = browserIsRunning, copy = copyTree, rename = renameSync, verify = snapshot, remove = rmSync }) {
+/** Windows で Chrome がファイルを読んでいる瞬間の rename 失敗(EPERM/EBUSY/EACCES)だけ、少し待ってやり直す。 */
+export const RETRYABLE_RENAME_CODES = new Set(['EPERM', 'EBUSY', 'EACCES', 'ENOTEMPTY']);
+export function renameWithRetry(rename, from, to, { attempts = 20, waitMs = 250, sleep = sleepSync } = {}) {
+  for (let i = 1; ; i++) {
+    try { return rename(from, to); }
+    catch (e) {
+      if (i >= attempts || !RETRYABLE_RENAME_CODES.has(e?.code)) throw e;
+      sleep(waitMs);
+    }
+  }
+}
+function sleepSync(ms) { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); }
+
+/** 配布先を読み込んでいるブラウザが動いているか(報告用)。調べられなければ null。 */
+function browserBusyForReport(isBrowserRunning, destination) {
+  try {
+    const r = isBrowserRunning(destination);
+    return r && typeof r === 'object' ? Boolean(r.busy) : Boolean(r);
+  } catch { return null; }
+}
+
+export function copyExtension({ source, destination, isBrowserRunning = browserIsRunning, copy = copyTree, rename = renameSync, verify = snapshot, remove = rmSync, requireClosed = false, renameRetry = {} }) {
+  const swap = (from, to) => renameWithRetry(rename, from, to, renameRetry);
   source = resolve(source);
   destination = resolve(destination);
   const backup = `${destination}.old`;
   if (inside(source, destination) || inside(destination, source) || inside(backup, source) || inside(source, backup) || dirname(destination) === destination) throw new Error('コピー元とコピー先・退避先が重なっています。');
   if (/onedrive|resilio|dropbox|google drive/i.test(destination)) throw new Error('同期フォルダへの配布は禁止です。');
   for (const path of [source, destination, backup]) assertPlainPath(path);
-  assertBrowserClosed(() => isBrowserRunning(destination));
+  // 既定は Chrome を開いたままで入れ替える(自己更新が2分以内に本体を読み直す)。閉じてから配りたい時だけ requireClosed。
+  const browserRunning = requireClosed ? (assertBrowserClosed(() => isBrowserRunning(destination)), false) : browserBusyForReport(isBrowserRunning, destination);
   ensureParentDir(destination);
   const lock = `${destination}.deploy-lock`;
   assertPlainPath(lock);
@@ -211,7 +245,7 @@ export function copyExtension({ source, destination, isBrowserRunning = browserI
   try {
     if (existsSync(backup)) {
       // 前回プロセスがrename間で中断した場合、まず旧版を復元して停止する。
-      if (!existsSync(destination)) rename(backup, destination);
+      if (!existsSync(destination)) swap(backup, destination);
       throw new Error('前回配布の退避が残っています。旧版と配布先を確認してから再試行してください。');
     }
     const src = manifest(source);
@@ -226,9 +260,9 @@ export function copyExtension({ source, destination, isBrowserRunning = browserI
     staging = mkdtempSync(`${destination}.staging-`);
     copy(source, staging);
     if (snapshot(source) !== expected || verify(staging) !== expected) throw new Error('配布内容の照合に失敗しました。旧版を保持します。');
-    assertBrowserClosed(() => isBrowserRunning(destination)); // コピー中にChromeが起動したら旧版のまま保留。
-    if (dst) { rename(destination, backup); moved = true; }
-    rename(staging, destination);
+    if (requireClosed) assertBrowserClosed(() => isBrowserRunning(destination)); // コピー中にChromeが起動したら旧版のまま保留。
+    if (dst) { swap(destination, backup); moved = true; }
+    swap(staging, destination);
     installed = true;
     staging = undefined;
     if (verify(destination) !== expected) throw new Error('切替後の照合に失敗しました。');
@@ -244,7 +278,7 @@ export function copyExtension({ source, destination, isBrowserRunning = browserI
   } catch (error) {
     try {
       if (installed) remove(destination, { recursive: true, force: true });
-      if (moved) rename(backup, destination);
+      if (moved) swap(backup, destination);
     } catch (restoreError) {
       throw new AggregateError([error, restoreError], `復元失敗。旧版は ${backup} に保持されています。ブラウザを起動せず復元してください。`);
     }
@@ -258,7 +292,20 @@ export function copyExtension({ source, destination, isBrowserRunning = browserI
     try { rmSync(backup, { recursive: true }); }
     catch { console.warn(`配布済み。退避の削除に失敗: ${backup}`); }
   }
-  return { action: 'copied', version: manifest(destination).version };
+  return { action: 'copied', version: manifest(destination).version, browserRunning };
+}
+
+/** 配布結果に添える「動いている拡張にいつ効くか」。 */
+export function runtimeNote(result) {
+  if (result?.action !== 'copied') return '変更なし';
+  if (result.browserRunning === true) return 'Chrome は開いたまま。自己更新で2分以内に新版へ入れ替わります(拡張の画面を前面で使っている間は待ちます)';
+  if (result.browserRunning === false) return '次回 Chrome 起動時に新版を読み込みます';
+  return 'Chrome が開いていれば自己更新で2分以内、閉じていれば次回起動時に新版を読み込みます';
+}
+
+/** 閉じてから配る旧来の動きを選んだか(--require-closed / NL_EXT_REQUIRE_CLOSED=1)。 */
+export function wantsRequireClosed(argv = process.argv, env = process.env) {
+  return argv.includes('--require-closed') || env.NL_EXT_REQUIRE_CLOSED === '1';
 }
 
 export function checkSourceFresh(root = repoRoot) {
@@ -268,15 +315,18 @@ export function checkSourceFresh(root = repoRoot) {
 
 async function main() {
   const checkOnly = process.argv.includes('--check-idle');
-  try { assertBrowserClosed(); }
-  catch (e) { if (!checkOnly) recordCopyExtBusyStop(e); throw e; }
-  if (checkOnly) return;
+  const requireClosed = wantsRequireClosed();
+  if (checkOnly || requireClosed) {
+    try { assertBrowserClosed(); }
+    catch (e) { if (!checkOnly) recordCopyExtBusyStop(e); throw e; }
+    if (checkOnly) return;
+  }
   checkSourceFresh();
   const destination = defaultDestination();
   let result;
-  try { result = copyExtension({ source: join(repoRoot, 'extension'), destination }); }
+  try { result = copyExtension({ source: join(repoRoot, 'extension'), destination, requireClosed }); }
   catch (e) { recordCopyExtBusyStop(e); throw e; }
-  console.log(JSON.stringify({ ...result, destination: resolve(destination), runtime: '未確認(次回Chrome起動時に読み込み)' }));
+  console.log(JSON.stringify({ ...result, destination: resolve(destination), runtime: runtimeNote(result) }));
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main().catch((e) => {

@@ -1,4 +1,5 @@
-/** update-ext.mjs — 既存origin/masterを隔離ビルドし、Chrome終了中だけ配布する任意起動のホスト側更新。 */
+/** update-ext.mjs — 既存origin/masterを隔離ビルドし、配布先へ入れ替える任意起動のホスト側更新。
+ *  ★2026-12-06: 既定は Chrome を開いたまま入れ替える(自己更新が2分以内に読み直す・copy-ext.mjs 冒頭)。閉じてから配るのは --require-closed。 */
 import { readFileSync, existsSync, mkdtempSync, symlinkSync, realpathSync, rmSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -6,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { parseEnv } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
-import { assertBrowserClosed, compareVersions, copyExtension, checkSourceFresh, isolatedGitEnvironment } from './copy-ext.mjs';
+import { assertBrowserClosed, compareVersions, copyExtension, checkSourceFresh, isolatedGitEnvironment, runtimeNote, wantsRequireClosed } from './copy-ext.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 function run(command, args, cwd, capture = false, env = process.env) {
@@ -15,7 +16,7 @@ function run(command, args, cwd, capture = false, env = process.env) {
   return String(r.stdout || '').trim();
 }
 
-export async function updateOnce({ repository = root, destination, checkClosed = assertBrowserClosed, execute = run, deploy = copyExtension, fresh = checkSourceFresh }) {
+export async function updateOnce({ repository = root, destination, requireClosed = false, checkClosed = requireClosed ? assertBrowserClosed : () => {}, execute = run, deploy = copyExtension, fresh = checkSourceFresh }) {
   if (!destination) throw new Error('配布先を --dest で明示してください。');
   destination = resolve(destination);
   checkClosed(); // 使用中はfetch/buildも始めない。次回に保留。
@@ -54,8 +55,8 @@ export async function updateOnce({ repository = root, destination, checkClosed =
     // fetch/buildの間にmasterが進んだら、その版を配らず次回やり直す。
     if (remoteHead() !== revision) throw new Error('ビルド中にmasterが進みました。次回、最新版からやり直します。');
     checkClosed();
-    const result = deploy({ source: join(checkout, 'extension'), destination });
-    return { ...result, revision, destination, runtime: '未確認。次回Chrome起動時に読み込みます。' };
+    const result = deploy({ source: join(checkout, 'extension'), destination, requireClosed });
+    return { ...result, revision, destination, runtime: runtimeNote(result) };
   } finally {
     if (added) {
       // 自分で作ったjunctionだけを外す。共有node_modulesへ再帰削除しない。
@@ -73,9 +74,11 @@ async function main() {
   const watch = args.includes('--watch');
   const at = args.indexOf('--dest');
   const destination = at >= 0 ? args[at + 1] : process.env.NL_EXT_DEST;
-  if (!destination || destination.startsWith('--') || args.some((a, i) => a !== '--watch' && a !== '--dest' && i !== at + 1)) throw new Error('使い方: node scripts/update-ext.mjs --dest <同期外フォルダ> [--watch]');
+  const requireClosed = wantsRequireClosed(args);
+  const known = new Set(['--watch', '--dest', '--require-closed']);
+  if (!destination || destination.startsWith('--') || args.some((a, i) => !known.has(a) && i !== at + 1)) throw new Error('使い方: node scripts/update-ext.mjs --dest <同期外フォルダ> [--watch] [--require-closed]');
   do {
-    try { console.log(JSON.stringify(await updateOnce({ destination }))); }
+    try { console.log(JSON.stringify(await updateOnce({ destination, requireClosed }))); }
     catch (e) {
       console.error(e.message);
       if (!watch) { process.exitCode = e.code === 'BROWSER_BUSY' ? 2 : 1; return; }

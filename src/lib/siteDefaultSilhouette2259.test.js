@@ -12,7 +12,7 @@ import {
   faceForRowKey
 } from './avatarFallbackFromUrl.js';
 import { adLanePicksFromRooms } from './adLanePicksFromRooms.js';
-import { buildDedupeKey, faceForCommentRow } from './commentRecord.js';
+import { faceForCommentRow } from './commentRecord.js';
 import { createSupportAvatarLoadGuard } from './supportGrowthAvatarLoad.js';
 import {
   NICONICO_OFFICIAL_DEFAULT_USERICON_HTTPS,
@@ -124,8 +124,9 @@ describe('共通の顔の選び方: 灰色の既定アイコンはその人ご�
 
 describe('ID の無い行・ギフト/広告の 名無し', () => {
   it('ID の無い行は記録の重なりの鍵ごとに違う顔・同じ鍵なら読み直しても同じ顔', () => {
-    const k1 = buildDedupeKey('lv1', { commentNo: '101', text: 'こんにちは' });
-    const k2 = buildDedupeKey('lv1', { commentNo: '102', text: 'こんにちは' });
+    // 顔の鍵は「放送|番号|本文」のまま(保存の重なりの鍵が番号だけになっても顔は変えない・2026-12-05)。
+    const k1 = 'lv1|101|こんにちは';
+    const k2 = 'lv1|102|こんにちは';
     const a = faceForRowKey(k1);
     expect(a.startsWith('data:image/')).toBe(true);
     expect(faceForRowKey(k1)).toBe(a);
