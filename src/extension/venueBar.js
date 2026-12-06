@@ -313,7 +313,7 @@ import {
   canOpenVenueSpeechPanel
 } from '../lib/venueDragScroll.js';
 import { buildVenueRoster, formatVenueRosterSummary } from '../lib/venueRoster.js';
-import { placeVenueBubble, VENUE_BUBBLE_OBSTACLE_WEIGHTS, layerSizeCached } from './venueBubblePlacer.js'; import { createVenueBubbleSeatWait, createVenueBubblePlaceBatch, reactVenueSeatToSpeech } from './venueBubbleSeatWait.js'; // 席待ちの吹き出し(2026-12-06)
+import { measureVenueBubble, applyVenueBubble, VENUE_BUBBLE_OBSTACLE_WEIGHTS, layerSizeCached } from './venueBubblePlacer.js'; import { createVenueBubbleSeatWait, createVenueBubblePlaceBatch, reactVenueSeatToSpeech } from './venueBubbleSeatWait.js'; // 席待ちの吹き出し(2026-12-06)
 import { coveredBubbleIndexes } from '../lib/bubblePlacement.js';
 import { drawCrowdOnCanvas } from '../lib/crowdRasterizer.js'; import { createVenueCrowdCanvasHost } from '../lib/venueCrowdCanvasHost.js'; import { createClientWidthCache } from './venueClientWidthCache.js';
 import {
@@ -4502,19 +4502,18 @@ export function mountVenueBarButton(options = {}) {
     return `${chars.slice(0, BUBBLE_TEXT_MAX).join('')}…`;
   };
 
-  /** 新しい吹き出しを置き、置き場が無く隠れた古い吹き出し(読み上げ中以外)を先に消す(v0.1.1760)。 @param {any} bubble */
-  const placeNewBubble = (bubble) => {
-    positionBubble(bubble);
+  /** 新しい吹き出しを置き、置き場が無く隠れた古い吹き出し(読み上げ中以外)を先に消す(v0.1.1760)。枠の分をまとめて置く(2026-12-06)。 */
+  const placeNewBubbles = (/** @type {any[]} */ list) => { positionBubbles(list); for (const bubble of list) { if (bubble.removed) continue;
     const others = activeBubbles.filter((b) => b !== bubble && !b.removed && b.voiceState !== 'speaking');
     for (const i of coveredBubbleIndexes(bubble._box, others.map((b) => b._box))) scheduleBubbleFade(others[i], BUBBLE_FADE_MS);
-  };
+  } };
   // 2026-12-06 遅い PC: 席待ちの吹き出しを、席の作り直しの直後に今の席割りで置く(席が無ければ観客の置き場)。
   const bubbleSeatWait = createVenueBubbleSeatWait({ settle: (b) => { const idx = seatByKey.get(b.speakerKey); const node = typeof idx === 'number' && Number.isInteger(idx) ? seatNodes[idx] : null;
     if (node && !node.seat.classList.contains('nlsb-is-empty')) {
       if (bubbleBySeat.get(b.bubbleKey) === b) bubbleBySeat.delete(b.bubbleKey); const prev = bubbleBySeat.get(idx); if (prev && prev !== b) removeBubble(prev); b.bubbleKey = idx; b.seatIndex = idx; bubbleBySeat.set(idx, b);
       reactVenueSeatToSpeech(node.seat, streakGlowStage(b.streakCount)); if (b.emotion) applyEmotionTone(node.seat, b.text, { emotion: b.emotion });
     } else b.fallbackAnchor = crowdBubbleAnchor(b.speakerKey);
-    bubblePlaceBatch.add(b); } }); const bubblePlaceBatch = createVenueBubblePlaceBatch({ place: placeNewBubble }); // 置くのは枠ごとに1回まとめて(測る組み直しを1回に)
+    bubblePlaceBatch.add(b); } }); const bubblePlaceBatch = createVenueBubblePlaceBatch({ placeMany: placeNewBubbles }); // 置くのは枠ごとに1回まとめて(測る組み直しを1回に)
   /**
    * @param {{ speakerKey: string, text: string, userId?: string, name?: string, voiceText?: string, segments?: unknown }} speech
    */
@@ -5242,20 +5241,22 @@ export function mountVenueBarButton(options = {}) {
    * v0.1.757: 席が無い発言者(fallbackAnchor あり)は席矩形でなくその決定座標へ置く。
    * @param {{ seatIndex:number, fallbackAnchor?:{x:number,y:number}|null, element:HTMLDivElement, removed:boolean, _box?:any, _side?:any }} bubble
    */
-  const positionBubble = (bubble) => {
-    if (!bubble || bubble.removed) return;
+  /** 2026-12-06 遅い PC: 何個も置く時は全部測ってから全部書く(測る→書くを交互にするとレイアウトを毎回やり直す・venueBubblePlacer.js) @param {any[]} list */
+  const positionBubbles = (list) => { const W = VENUE_BUBBLE_OBSTACLE_WEIGHTS; /** @type {Array<[any, any]>} */ const measured = [];
+    const obstacleEls = [{ el: storyDiagHost, weight: W.guide, clipTo: seatsHost }, { el: pickupEls.root, weight: W.pickup }, { el: header, weight: W.header }, ...Array.from(seatsHost.querySelectorAll('.nl-story-userlane-guide'), (el) => ({ el, weight: W.guide, clipTo: seatsHost }))];
+    for (const bubble of list) {
+    if (!bubble || bubble.removed) continue;
     const node = bubble.seatIndex >= 0 ? seatNodes[bubble.seatIndex] : null;
     // 保険(PR3): 段の再描画中など席ノードが一瞬 DOM から外れていると座標が 0 になり吹き出しが飛ぶ。未接続なら一時的に隠す。
     // person-tile-unify 第3コミット: 座標の基準は本物タイルのアバター要素(無ければタイル全体・seatAnchorEl)。
     const anchorEl = node ? seatAnchorEl(node) : null;
     if (node && (!node.seat.isConnected || !anchorEl || !anchorEl.isConnected)) {
       bubble.element.style.visibility = 'hidden';
-      return;
+      continue;
     }
-    if (!node && !bubble.fallbackAnchor) return; // 席も座標も無い=描けない(従来どおり)
+    if (!node && !bubble.fallbackAnchor) continue; // 席も座標も無い=描けない(従来どおり)
     bubble.element.style.visibility = '';
-    const W = VENUE_BUBBLE_OBSTACLE_WEIGHTS;
-    const placed = placeVenueBubble({
+    const m = measureVenueBubble({
       layer: bubbleLayer,
       bubbleEl: bubble.element,
       anchorEl: anchorEl instanceof HTMLElement ? anchorEl : null,
@@ -5263,24 +5264,21 @@ export function mountVenueBarButton(options = {}) {
       seating,
       viewport: seatsHost,
       viewportFloor: storyDiagHost,
-      obstacleEls: [
-        { el: storyDiagHost, weight: W.guide, clipTo: seatsHost },
-        { el: pickupEls.root, weight: W.pickup },
-        { el: header, weight: W.header },
-        ...Array.from(seatsHost.querySelectorAll('.nl-story-userlane-guide'), (el) => ({ el, weight: W.guide, clipTo: seatsHost }))
-      ],
-      otherBubbles: activeBubbles.filter((b) => b !== bubble && !b.removed && b._box).map((b) => b._box),
-      prefer: bubble._side || null
+      obstacleEls
     });
-    if (!placed) return;
-    bubble._box = placed.box;
-    bubble._side = placed.side;
+    if (m) measured.push([bubble, m]);
+    }
+    for (const [bubble, m] of measured) {
+      const placed = applyVenueBubble(m, activeBubbles.filter((b) => b !== bubble && !b.removed && b._box).map((b) => b._box), bubble._side || null);
+      bubble._box = placed.box;
+      bubble._side = placed.side;
+    }
   };
 
   /** 表示中の全吹き出しを席座標へ再追従(スクロール/リサイズ/段再描画後)。 */
   const repositionAllBubbles = () => {
     if (!open || tucked || isPageHidden()) return;
-    for (const b of [...activeBubbles]) positionBubble(b);
+    positionBubbles([...activeBubbles]);
   };
 
   /**

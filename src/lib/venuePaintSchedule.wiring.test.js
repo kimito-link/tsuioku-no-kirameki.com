@@ -39,7 +39,7 @@ describe('会場の軽い描画とミクチャの発言の配線', () => {
     expect(venueBar).not.toMatch(/const showBubbleSeated = \(sp\) => \{\n[^\n]*commitDisplay\(baseRows\)/);
     // 席待ちの吹き出しは隠して待たせ、作り直しの直後に置く
     expect(venueBar).toContain("element.style.visibility = 'hidden'; if (awaitSeat) bubbleSeatWait.add(bubble); else bubblePlaceBatch.add(bubble);");
-    expect(venueBar).toContain('createVenueBubblePlaceBatch({ place: placeNewBubble })');
+    expect(venueBar).toContain('createVenueBubblePlaceBatch({ placeMany: placeNewBubbles })'); // 2026-12-06: 枠の分をまとめて測ってから書く
     expect(venueBar).toContain('bubbleSeatWait.settleAll();');
     expect(venueBar).toMatch(/const commitDisplay = \(incoming\) => \{\n\s+seatCommitOwed = false;/);
     expect(venueBar).toContain('seatCommitOwed = true;\n      venuePaint.schedule(() => { if (open && !tucked && seatCommitOwed) commitDisplay(baseRows); });');
