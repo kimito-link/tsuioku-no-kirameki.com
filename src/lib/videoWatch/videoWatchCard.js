@@ -191,11 +191,13 @@ export function vodVideoWatchCardInnerHtml(model) {
     : '';
   // そのサービスの呼び方(ツイキャスは「この録画のデータ」・ABEMA は「この見逃し視聴のデータ」)
   const title = vodVideoWatchCardTitle(model.platform);
+  const videoTitleHtml = model.title ? `<p class="nlsb-video-watch-card__video-title">${esc(model.title)}</p>` : '';
   return (
     `<section class="nlsb-video-watch-card" data-video-id="${esc(model.videoId)}" data-platform="${esc(model.platform)}" aria-label="${esc(title)}">` +
+    videoTitleHtml +
+    ownerLine +
     viewerBehaviorBoardInnerHtml(model.behavior) +
     `<h2 class="nlsb-video-watch-card__title">${esc(title)}</h2>` +
-    ownerLine +
     views +
     videoFactsLineHtml(model.facts) +
     `<p class="nlsb-video-watch-card__recorded">${esc(model.recordedSummary)}</p>` +

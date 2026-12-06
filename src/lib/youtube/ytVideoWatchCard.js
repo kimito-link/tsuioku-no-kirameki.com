@@ -299,11 +299,11 @@ export function ytVideoWatchCardInnerHtml(model) {
   }
   return (
     `<section class="nlsb-video-watch-card" data-video-id="${esc(model.videoId)}" aria-label="${esc(YT_VIDEO_WATCH_CARD_TITLE)}">` +
+    videoHeadHtml(/** @type {any} */ (model).head, esc) +
     // v0.1.2301: 開いた瞬間に来てくれた人の顔が見えるよう、顔一覧をコメント本文（動画の会場）より先に置く。
     viewerBehaviorBoardInnerHtml(model.behavior) +
     nicoVideoVenueInnerHtml(buildNicoVideoVenue(model.behavior) || model.venue || null, 'youtube') +
     `<h2 class="nlsb-video-watch-card__title">${esc(YT_VIDEO_WATCH_CARD_TITLE)}</h2>` +
-    videoHeadHtml(/** @type {any} */ (model).head, esc) +
     `<p class="nlsb-video-watch-card__views"><span class="nlsb-video-watch-card__label">再生</span> ${esc(model.viewCountText)}</p>` +
     videoFactsLineHtml(model.facts) +
     ytRelatedVideosHtml(/** @type {any} */ (model).related) +

@@ -49,6 +49,14 @@ ${sourceCol}
 .nlsb-nvv__name{display:block;font-size:10px;color:#5b6475;font-weight:700}
 .nlsb-nvv__text{display:block}
 .nlsb-nvv__meta{display:block;font-size:10px;color:#7a8191}
+.nlsb-nvv__replies{margin-top:4px;padding:4px 6px;border-left:2px solid #93c5fd;background:rgba(59,130,246,.06);border-radius:4px;font-size:11px;line-height:1.35}
+.nlsb-nvv__replies-head{display:block;font-size:10px;font-weight:700;color:#1d4ed8;margin-bottom:2px}
+.nlsb-nvv__replies-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.nlsb-nvv__reply{display:flex;flex-wrap:wrap;gap:4px;align-items:baseline}
+.nlsb-nvv__reply-tag{display:inline-block;padding:0 4px;border-radius:4px;background:#dbeafe;color:#1e40af;font-size:9px;font-weight:700}
+.nlsb-nvv__reply-author{font-weight:700;color:#334155;font-size:10px}
+.nlsb-nvv__reply-text{color:#1f2937}
+.nlsb-nvv__reply--more{font-size:10px;color:#64748b}
 .nlsb-nvv__legend{margin:6px 0 0;font-size:10px;color:#c9cfda}
 .nlsb-nvv__more{margin:8px 0 0}
 .nlsb-nvv__more button{display:block;width:100%;box-sizing:border-box;margin:0;padding:10px 12px;min-height:40px;border:1px solid rgba(255,216,138,.85);border-radius:999px;background:linear-gradient(180deg,rgba(255,196,77,.95),rgba(240,160,40,.95));color:#2a1a00;box-shadow:0 2px 6px rgba(0,0,0,.25);font:inherit;font-size:13px;font-weight:700;text-decoration:none;cursor:pointer}
