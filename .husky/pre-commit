@@ -42,10 +42,13 @@ if [ -z "$SKIP_TREE_MAP_GATE" ] && git diff --cached --name-only --diff-filter=A
   fi
 fi
 
-# ★dist 鮮度ゲート(2026-09-21): ステージ内容(=コミットされる中身)でビルド入力と dist の対応を照合。
-#   ここで止まれば「ソースだけ commit → 後で chore(dist)」の2段 commit が生まれない。
-#   pre-push(--pushed)は第2、CI(--ref HEAD)は第3防衛線。緊急時は SKIP_DIST_GATE=1。
-#   設計: docs/dist-fingerprint-gate-DESIGN.md
+# ★dist ゲート(dist-after-merge):
+#   通常 PR では dist 生成物をコミットから自動で外し、master マージ後に release bot が build する。
+#   RELEASE_BOT=1 のコミットだけは index の dist 鮮度一致を必須とする。緊急時は SKIP_DIST_GATE=1。
 if [ -z "$SKIP_DIST_GATE" ]; then
-  node scripts/check-dist-fresh.mjs --index || exit 1
+  if [ "$RELEASE_BOT" = "1" ]; then
+    node scripts/check-dist-fresh.mjs --index || exit 1
+  else
+    node scripts/check-dist-not-in-pr.mjs --staged || exit 1
+  fi
 fi
