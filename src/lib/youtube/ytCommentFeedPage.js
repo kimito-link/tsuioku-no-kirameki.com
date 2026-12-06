@@ -290,6 +290,29 @@ export function createYtCommentFeedPage(deps) {
         /* 読めない応答は捨てる(ページは止めない) */
       }
     },
+    /**
+     * 2026-12-06(りんく「優先順位つけてちゃんと動作するようにして」): 開いたままのあいだに読み直した「新しい順」の 1 ページ目。
+     * まだ読んでいないコメントだけ足す。続きのトークン・返信の列・読み終わりの印は変えない(全部読むの途中を壊さない)。
+     * @param {any} data
+     * @returns {number} 足した件数
+     */
+    onFreshResponse(data) {
+      try {
+        if (!sync()) return 0;
+        const page = parseYtCommentNextPage(data, { nowMs: now() });
+        if (!page.isComments || page.isReplies) return 0;
+        const room = Math.max(0, max - loaded);
+        const comments = page.comments
+          .filter((c) => c && typeof c.commentId === 'string' && c.commentId && !seenIds.has(c.commentId))
+          .slice(0, room);
+        for (const c of comments) seenIds.add(c.commentId);
+        loaded += comments.length;
+        if (comments.length) post(comments);
+        return comments.length;
+      } catch {
+        return 0;
+      }
+    },
     /** 隔離された世界からの合図 '<more|all|stop>:<videoId>' @param {unknown} detail */
     onSignal(detail) {
       const m = String(detail || '').match(/^(more|all|stop):([A-Za-z0-9_-]{11})$/);

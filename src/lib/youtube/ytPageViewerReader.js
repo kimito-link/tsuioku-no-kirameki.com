@@ -21,6 +21,7 @@ import { readYouTubeHypePoints, readYouTubeHypeRank } from '../videoWatch/videoO
 import { createYtCommentFeedPage } from './ytCommentFeedPage.js';
 import { isYtCommentResponseUrl } from './ytCommentNextPage.js';
 import { YT_COMMENT_FEED_LOAD_EVENT } from './ytCommentFeedStore.js';
+import { createYtVideoLiveRefresh, YT_LIVE_REFRESH_MIN_GAP_MS } from './ytVideoLiveRefresh.js';
 
 const VID_RE = /^[A-Za-z0-9_-]{11}$/;
 
@@ -288,6 +289,59 @@ export function startYtPageViewerReader() {
         /* 合図が読めなくてもページは止めない */
       }
     });
+  }
+  // 2026-12-06(りんく「優先順位つけてちゃんと動作するようにして」): YouTube のページは開いたあと高評価・再生数を書き換えない。
+  //   動画のタブが見えているあいだ、150 秒ごとに YouTube 自身の /next を読み直し、属性と新しいコメントを更新する(ytVideoLiveRefresh.js)。
+  //   ライブ配信は自分で数が動くので読み直さない。
+  if (typeof origFetch === 'function') {
+    const liveRefresh = createYtVideoLiveRefresh({
+      fetchFn: (url, init) => origFetch.call(window, url, init),
+      getVideoId: () => pageVideoId(),
+      getContext: () => {
+        try {
+          const cfg = /** @type {any} */ (window).ytcfg;
+          return cfg && typeof cfg.get === 'function' ? cfg.get('INNERTUBE_CONTEXT') : null;
+        } catch {
+          return null;
+        }
+      },
+      onFacts: (vid, facts) => {
+        const root = document.documentElement;
+        if (!root || pageVideoId() !== vid) return;
+        if (facts.likes != null) root.setAttribute('data-nl-yt-like-count', String(facts.likes));
+        if (facts.views != null) {
+          root.setAttribute('data-nl-yt-view-count', String(facts.views));
+          root.setAttribute('data-nl-yt-view-count-video-id', vid);
+        }
+        if (facts.subscribersText) root.setAttribute('data-nl-yt-subscribers', facts.subscribersText);
+        if (facts.commentTotal != null) {
+          root.setAttribute('data-nl-yt-comment-count-init', String(facts.commentTotal));
+          root.setAttribute('data-nl-yt-comment-count-init-video-id', vid);
+        }
+      },
+      onComments: (vid, data) => {
+        if (commentFeed && pageVideoId() === vid) commentFeed.onFreshResponse(data);
+      },
+    });
+    let refreshVid = '';
+    let refreshSeenAt = 0;
+    setInterval(() => {
+      try {
+        const vid = pageVideoId();
+        if (!vid) return;
+        if (vid !== refreshVid) {
+          refreshVid = vid;
+          refreshSeenAt = Date.now();
+          return;
+        }
+        if (document.visibilityState !== 'visible') return;
+        if (document.documentElement?.getAttribute('data-nl-yt-is-live') === '1') return;
+        if (Date.now() - refreshSeenAt < YT_LIVE_REFRESH_MIN_GAP_MS) return;
+        liveRefresh.onSignal(`fresh:${vid}`);
+      } catch {
+        /* 読み直せなくてもページは止めない */
+      }
+    }, 30_000);
   }
   /** @param {string} url */
   // v0.1.2359(レビュー⑤): ショートはコメントの続きが /youtubei/v1/browse で届くので、ショートのページでは browse も横読みする
