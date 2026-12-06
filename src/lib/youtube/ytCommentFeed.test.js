@@ -325,25 +325,28 @@ describe('createYtCommentFeedPage(ページの世界・続きを読む)', () => 
     expect(JSON.parse(calls[0].init.body).continuation).toBe('FIRST-COMMENT-TOKEN');
   });
 
-  it('all: 2 秒あけて続け、上の階が尽きたら返信を1件ずつ読む', async () => {
+  it('all: 2 秒あけて続け、上の階と返信を交互に 1 ページずつ読む(上の階の続きは失わない)', async () => {
     const replyPage = JSON.parse(JSON.stringify(YT_NEXT_LAST));
     replyPage.onResponseReceivedEndpoints[0].appendContinuationItemsAction.targetId = 'comment-replies-item-UgyMols1Mm0W4gQjL594AaABAg';
-    const { feed, calls, timers, flush } = rig([YT_NEXT_APPEND, YT_NEXT_LAST, replyPage]);
+    const { feed, calls, timers, flush } = rig([YT_NEXT_APPEND, replyPage, YT_NEXT_LAST]);
     feed.onNextResponse(YT_NEXT_FIRST);
     feed.onSignal(`all:${VID}`);
     await flush();
+    expect(JSON.parse(calls[0].init.body).continuation).toBe('TOKEN-PAGE-2');
     expect(timers[0].ms).toBe(2000);
     timers[0].fn();
     await flush();
     expect(calls).toHaveLength(2);
+    // 2 回目は返信の列(上の階を読み終えるまで待たない)
+    expect(JSON.parse(calls[1].init.body).continuation).toMatch(/^REPLYTOKEN-/);
+    expect(calls[1].init.credentials).toBe('omit');
+    expect(feed.snapshot().token).toBe('TOKEN-PAGE-3');
     expect(feed.snapshot().done).toBe(false);
-    expect(feed.snapshot().replyQueued).toBeGreaterThan(0);
     expect(timers.at(-1).ms).toBe(2000);
     timers.at(-1).fn();
     await flush();
     expect(calls).toHaveLength(3);
-    expect(calls[2].init.credentials).toBe('omit');
-    expect(JSON.parse(calls[2].init.body).continuation).toMatch(/^REPLYTOKEN-/);
+    expect(JSON.parse(calls[2].init.body).continuation).toBe('TOKEN-PAGE-3');
   });
 
   it('返信トークンの無い最後のページは終わる', async () => {
