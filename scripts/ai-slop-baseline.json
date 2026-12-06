@@ -134,6 +134,9 @@
   "src/extension/venueBubblePlacer.js": {
     "supported-fallback": 1
   },
+  "src/extension/venueClientWidthCache.js": {
+    "supported-fallback": 1
+  },
   "src/extension/venueFirstHint.js": {
     "color-comma": 1
   },
