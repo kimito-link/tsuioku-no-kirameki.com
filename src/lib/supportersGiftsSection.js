@@ -169,6 +169,9 @@ function commentUserKey(uid) {
   return NUMERIC_UID.test(uid) ? `uid:${uid}` : uid;
 }
 
+/** @type {Intl.DateTimeFormat|null} */
+let clockJstFormat = null;
+
 /**
  * @param {number} ms
  * @returns {string} JST の HH:mm:ss(不正なら —)
@@ -177,13 +180,15 @@ export function formatClockJst(ms) {
   const n = Number(ms);
   if (!Number.isFinite(n) || n <= 0) return '—';
   try {
-    return new Intl.DateTimeFormat('ja-JP', {
+    // 書式は1つだけ作って使い回す(コメントごとに作ると、数万件で遅い PC が数秒固まる)。
+    clockJstFormat ||= new Intl.DateTimeFormat('ja-JP', {
       timeZone: 'Asia/Tokyo',
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit',
       hourCycle: 'h23'
-    }).format(new Date(n));
+    });
+    return clockJstFormat.format(new Date(n));
   } catch {
     return '—';
   }

@@ -162,8 +162,9 @@ const SUBSTANTIVE_ASK = [
 /** @param {string} text @param {readonly RegExp[]} patterns @returns {number} */
 function countHits(text, patterns) {
   let n = 0;
-  for (const re of patterns) {
-    if (re.test(text)) n += 1;
+  // 添字で回す(for…of は呼ぶたびに入れ物を作り、数万件の分類で GC が重くなる。結果は同じ)
+  for (let i = 0; i < patterns.length; i += 1) {
+    if (patterns[i].test(text)) n += 1;
   }
   return n;
 }

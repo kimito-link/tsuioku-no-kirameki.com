@@ -104,7 +104,7 @@ jobs:
         id: commit
         if: steps.pending.outputs.has == '1' || steps.dist_stale.outputs.stale == '1'
         env:
-          # dist の生成物は release bot だけがコミットする
+          # dist・地図の生成物は bot だけがコミットする(PR からは pre-commit が外す・scripts/lib/dist-generated-files.mjs / bot-generated-files.mjs)
           RELEASE_BOT: "1"
         run: |
           git config user.name "github-actions[bot]"
