@@ -174,6 +174,8 @@ export function normalizeVoiceReadingBody(text, opts = {}) {
   if (!s) return '';
   s = s.replace(/(?:https?:\/\/|www\.)[^\s]+/gi, typeof opts.urlWord === 'string' ? opts.urlWord : 'URL省略');
   s = s.replace(YT_EMOJI_SHORTCUT_RE, ' ').replace(YT_EMOJI_NAME_RE, ' ');
+  // 2026-12-05 TikTok: 絵のスタンプは記録で「[スタンプ]」にしている(画面では絵)。声では読まない(PC 実測で「[スタンプ][スタンプ]…」と読んでいた)
+  s = s.replace(/\[スタンプ\]/g, ' ');
   // 2026-12-05: 返信の宛先・アンカー。「@user-ab1cd2ef」(YouTube の自動ハンドル)は読まず、「@たろう」は名前だけ、「>>12」は「12番」。
   s = s.replace(BARE_URL_RE, typeof opts.urlWord === 'string' ? opts.urlWord : 'URL省略');
   s = s

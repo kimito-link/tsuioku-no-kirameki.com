@@ -119,7 +119,33 @@ describe('createAppliedEntriesMemo', () => {
     expect(n2.changed).toBe(n1.changed);
     expect(memo.diag).toMatchObject({ normalizeHits: 1, normalizeMisses: 1 });
     arr.push({ id: 'y', commentNo: '500', liveId: 'lv1', userId: 'u1', nickname: 'name1', avatarUrl: '', text: 'z', capturedAt: T0 + 500 });
-    expect(memo.normalize(arr).next.length).toBe(want.next.length + 1);
+    const n3 = memo.normalize(arr);
+    expect(n3.next.length).toBe(want.next.length + 1);
+    // ★2026-12-05: うしろに足されただけなら、足された行だけ畳む(全部の結果と同じ)
+    expect(n3).toEqual(normalizeStoredCommentEntries(arr));
+    expect(memo.diag).toMatchObject({ normalizeMisses: 1, normalizeFolded: 1 });
+  });
+
+  it('正規化: 記録が増えるたび(新しい配列・前の行のうしろに足しただけ)は足した行だけ畳み、全件の結果と同じ', () => {
+    const memo = createAppliedEntriesMemo({ minRows: 5 });
+    const base = rows(30, 5);
+    let arr = base.slice();
+    memo.normalize(arr);
+    for (let step = 0; step < 4; step++) {
+      // 前にある行の写し(重複)と新しい行を混ぜて足す
+      arr = arr.concat([{ ...base[step * 3] }, { id: `n${step}`, commentNo: String(900 + step), liveId: 'lv1', userId: 'u2', nickname: 'n2', avatarUrl: '', text: `t${step}`, capturedAt: T0 + 900 + step }]);
+      const got = memo.normalize(arr);
+      const want = normalizeStoredCommentEntries(arr);
+      expect(got.changed).toBe(want.changed);
+      expect(got.next).toHaveLength(want.next.length);
+      got.next.forEach((x, i) => expect(x).toEqual(want.next[i]));
+    }
+    expect(memo.diag.normalizeFolded).toBe(4);
+    // 途中の行が違う配列は全部やり直す
+    const other = arr.slice();
+    other[2] = { ...other[2] };
+    other.push({ id: 'z', commentNo: '999', liveId: 'lv1', userId: 'u3', nickname: '', avatarUrl: '', text: 'z', capturedAt: T0 + 999 });
+    expect(memo.normalize(other)).toEqual(normalizeStoredCommentEntries(other));
     expect(memo.diag.normalizeMisses).toBe(2);
   });
 });

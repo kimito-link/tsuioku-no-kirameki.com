@@ -16,6 +16,9 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { captureSupportEvidence } from './supportEvidence.js';
+import { expectVenueBasics } from './venueProbe.js';
+import { paintedText } from './paintedText.js';
+import { withRecordingDiag } from './recordingDiag.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const extensionPath = path.resolve(__dirname, '../../extension');
@@ -192,7 +195,7 @@ test.describe(() => {
     await page.goto(`https://mixch.tv/u/${A}/live`);
 
     // 記録: 開いた時点の分とソケットの同じコメントは1件。入室・状態は記録しない。ギフトは price × 個数(一覧に無ければ item_price)
-    await expect.poll(() => readRows(sw), { timeout: 30_000 }).toEqual(WANT_ROWS);
+    await withRecordingDiag({ sw, context }, () => expect.poll(() => readRows(sw), { timeout: 30_000 }).toEqual(WANT_ROWS));
     expect(/** @type {any} */ (sock).paths).toContain(`/torte/room/${A}`);
 
     await expect
@@ -248,10 +251,11 @@ test.describe(() => {
     await ext.reload();
     await page.bringToFront();
     const bodyText = () => ext.evaluate(() => document.body.innerText);
+    const shownText = () => paintedText(ext, { back: page }); // 「出ていない」を確かめる読み(描かれた姿・paintedText.js)
     for (const want of ['ファンA', 'はいしんしゃ', 'おおもの']) {
       await expect.poll(bodyText, { timeout: 30_000 }).toContain(want);
     }
-    const text = await bodyText();
+    const text = await shownText();
     expect(text).not.toMatch(/mx:\d|mx\.\d|スパチャ|スーパーチャット|トップファン|ギフトサブ/);
 
     // ミクチャ特有: レベル・ファン・スーパーファン・ライバーランク・イベント順位を、値のまま
@@ -273,7 +277,7 @@ test.describe(() => {
     expect(await ext.evaluate(() => document.querySelector('[data-nl-metric]')?.getAttribute('data-nl-metric') || '')).toBe('estimatedViewerSpend');
     expect(await chip('nativeTotal')).toMatch(/コイン（記録）3,450コイン/);
     expect(await chip('paidGifts')).toMatch(/ギフト\d+件/);
-    expect(await bodyText()).not.toMatch(/推定同時接続|広告pt|来場者数/);
+    expect(await shownText()).not.toMatch(/推定同時接続|広告pt|来場者数/);
     await ext.locator('[data-nl-metric="level"]').locator('xpath=..').screenshot({ path: 'test-results/mixch-official-chips.png' });
 
     // コメビュ: ギフトはカードだけ(「ギフト」だけの行とカードの2行にしない・2026-11-08 PC 実測)
@@ -323,5 +327,7 @@ test.describe(() => {
       .poll(async () => Number((await readStreamSummary(sw, KEY))?.endedAt || 0), { timeout: 45_000 })
       .toBeGreaterThan(0);
     await captureSupportEvidence(ext, 'mixch');
+    // 2026-12-05: 視聴ページの会場も、このサービスの記録で動く(席・気持ちの判定・数字の帯・顔・発言パネル)
+    await expectVenueBasics(page, expect, { label: 'mixch', minSeats: 7 });
   });
 });

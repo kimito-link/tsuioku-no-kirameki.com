@@ -19,6 +19,8 @@
 
 // v0.1.1580: 拡張プロセスの忙しさ台帳(文書別・ページを開かなくても犯人を名指しする)。import するだけで起動。
 import '../lib/extDocBusyCensusBoot.js';
+// 匿名の「匿名N」番号の台帳(放送ごと・登場順)を読む。import するだけで起動。
+import './anonNumberClientBoot.js';
 import {
   commentsStorageKey,
   KEY_COMEVIEW_WINDOW_GEOMETRY,
@@ -39,14 +41,15 @@ import {
   buildComeviewWindowOptions,
   pickComeviewGeometryToSave
 } from '../lib/comeviewWindowGeometry.js';
-import { tailStorageKey } from '../lib/commentTailBuffer.js';
+import { tailStorageKey, TAIL_MAX_ROWS } from '../lib/commentTailBuffer.js';
 import { checkCreditBadge } from '../lib/supporterAccess.js';
 import { readChunkedComments } from '../lib/commentChunkStore.js';
 import {
   isCommentDbAvailable,
   openCommentDb,
   countCommentsForLive as countCommentsForLiveDb,
-  readAllCommentsForLive as readAllCommentsFromDb
+  readAllCommentsForLive as readAllCommentsFromDb,
+  readRecentCommentsWithCountForLive
 } from '../lib/commentDb.js';
 import { combineCanonicalComeviewRows } from '../lib/comeviewRows.js';
 import { buildSupportActivityTimeline } from '../lib/supportActivityTimeline.js';
@@ -199,6 +202,12 @@ const RECONCILE_INTERVAL_MS = 60_000;
  */
 const FULL_REFRESH_STORAGE_TIMEOUT_MS = 8000;
 /**
+ * 整合のとき IndexedDB から読む行は新しい側のこの件数だけ(件数は数えるだけ)。
+ *   画面に出すのは最新 TIMELINE_LIMIT 件なので、記録は挿入順=ほぼ時刻順のこの件数あれば同じ一覧になる
+ *   (NG で隠した人の行や、少し遅れて畳み込まれた行の分も余裕を持たせる)。
+ */
+const FULL_REFRESH_RECENT_DB_ROWS = 3000;
+/**
  * ★v0.1.1321: 起動経路(main)の storage read を有界化する上限。
  *
  * ■ なぜ 1.5 秒か
@@ -247,6 +256,8 @@ async function loadBroadcasterCtxForVoice() {
 let _paused = false;
 let _timer = null;
 let _lastReconcileAt = 0;
+/** この配信で一度でも記録の全体(IndexedDB/チャンク)から描けたか。時間切れのときに前の件数を保つ目印 */
+let _canonicalReconciled = false;
 let _fullRefreshPromise = null;
 let _fullRefreshRequested = false;
 let _fullRefreshForceBottom = false;
@@ -540,6 +551,7 @@ async function switchToLiveId(nextLiveId) {
   _seenGiftAtBySig.clear();
   _tailRows = [];
   _giftRows = [];
+  _canonicalReconciled = false;
   _voiceQueue = [];
   _voiceGeneration += 1;
   _voicePrefetches.clear();
@@ -1448,7 +1460,9 @@ function enqueueVoiceTimelineItems(items) {
     let body = '';
     if (item.kind === 'gift') {
       const count = item.gift?.count > 1 ? `を${item.gift.count}個` : 'を';
-      body = `ギフト、${item.gift?.name || 'アイテム'}${count}贈りました。${item.gift?.message || ''}`.trim();
+      // 2026-12-05: 一覧(応援タイムライン)のギフトは itemName / message に名前と一言を持つ(gift.name は無い)。
+      //   gift.name だけを見ていたので、どのギフトも「アイテム」と読んでいた(TikTok の PC 実測で Rose を「アイテム」)。
+      body = `ギフト、${item.gift?.name || String(item.itemName || '').trim() || 'アイテム'}${count}贈りました。${item.gift?.message || String(item.message || '').trim()}`.trim();
     } else {
       body = String(item.text || '').trim();
     }
@@ -2007,15 +2021,38 @@ function showNgPanel() {
  * @returns {Promise<Array<Record<string, unknown>>>}
  */
 async function readCanonicalComments(lv) {
+  return (await readCanonicalCommentsWithTotal(lv, 0)).rows;
+}
+
+/**
+ * readCanonicalComments と同じ行を、IndexedDB からは新しい側 recent 件だけ読んで返す(recent=0 なら全件)。
+ *   total は「全件を読んだときの行数」と同じ数(IndexedDB の件数は数えるだけ+テールの未畳み込み分)。
+ *   (2026-12-05 遅い PC 計測: 3万行を60秒ごとに1行ずつ読み直すと、CPU 4倍遅い PC では8秒の時間切れになり、
+ *    件数がテールの分だけ「94 件」「0 件」へ落ちていた)
+ * @param {string} lv
+ * @param {number} recent
+ * @returns {Promise<{ rows: Array<Record<string, unknown>>, total: number }>}
+ */
+async function readCanonicalCommentsWithTotal(lv, recent) {
   let rows = [];
+  /** IndexedDB にあって読まなかった(古い側の)行数 */
+  let unreadDbRows = 0;
   if (isCommentDbAvailable()) {
     let db = null;
     try {
       db = await openCommentDb();
-      const cnt = await countCommentsForLiveDb(db, lv);
-      if (cnt > 0) {
-        const dbRows = await readAllCommentsFromDb(db, lv);
-        if (Array.isArray(dbRows) && dbRows.length) rows = dbRows;
+      if (recent > 0) {
+        const res = await readRecentCommentsWithCountForLive(db, lv, recent);
+        if (res.rows.length) {
+          rows = res.rows;
+          unreadDbRows = Math.max(0, res.total - res.rows.length);
+        }
+      } else {
+        const cnt = await countCommentsForLiveDb(db, lv);
+        if (cnt > 0) {
+          const dbRows = await readAllCommentsFromDb(db, lv);
+          if (Array.isArray(dbRows) && dbRows.length) rows = dbRows;
+        }
       }
     } catch {
       /* fallthrough: chunk 経路へ */
@@ -2044,7 +2081,7 @@ async function readCanonicalComments(lv) {
   } catch {
     /* テールは任意 */
   }
-  return rows;
+  return { rows, total: rows.length + unreadDbRows };
 }
 
 function updateCommentCount() {
@@ -2195,8 +2232,9 @@ function renderFullTimeline(timeline, forceBottom = false) {
         rememberTimelineElement(element, item, false);
         fragment.appendChild(element);
       }
+      // ★足した行だけ・画面に入れる前に顔を差し替える(appendTimelineItems と同じ理由)。
+      upgradeAnonymousAvatarImages(fragment);
       listEl.appendChild(fragment);
-      upgradeAnonymousAvatarImages(listEl);
     }
     if (wasNearBottomD) {
       listEl.scrollTop = listEl.scrollHeight;
@@ -2265,7 +2303,9 @@ function appendTimelineItems(items) {
 
   const fragment = document.createDocumentFragment();
   primeComeviewTopics(items);
-  for (const item of items) {
+  // 一度に TIMELINE_LIMIT 件より多く届いても、画面に残るのは新しい TIMELINE_LIMIT 件だけ(下で古い行を削る)。
+  //   作ってすぐ削る行は作らない(読み上げには全件を回す=下の enqueueLiveVoiceItems(items))。
+  for (const item of items.length > TIMELINE_LIMIT ? items.slice(items.length - TIMELINE_LIMIT) : items) {
     const template = document.createElement('template');
     template.innerHTML = timelineRowHtml(item).trim();
     const element = template.content.firstElementChild;
@@ -2273,16 +2313,20 @@ function appendTimelineItems(items) {
     rememberTimelineElement(element, item, true);
     fragment.appendChild(element);
   }
+  // ★顔の差し替えは【足した行だけ】・【画面に入れる前】に行う(2026-12-05 遅い PC 計測)。
+  //   以前は足すたびに一覧の全行(最大120)の画像を回り、1枚ごとに画像の幅を読んでいた。画面に入った直後に
+  //   幅を読むと配置の計算をその場でやり直させるため、毎秒30件の流れで CPU 4倍遅くするとコメビュが常に
+  //   固まっていた(計測: CPU 1倍・30秒でこの回り道だけ 3.2秒)。既に並んでいる行は足したときに済んでいる。
+  //   顔の大きさは max(画像の元の幅, 表示幅, 64) で、コメビュの表示幅(36px)は 64 未満=画面に入れる前でも同じ大きさになる。
+  upgradeAnonymousAvatarImages(fragment);
   listEl.appendChild(fragment);
-  upgradeAnonymousAvatarImages(listEl);
   enqueueLiveVoiceItems(items);
 
-  let rows = listEl.querySelectorAll('[data-cv-key]');
-  while (rows.length > TIMELINE_LIMIT) {
-    const oldest = rows[0];
+  const rows = listEl.querySelectorAll('[data-cv-key]');
+  for (let i = 0; i < rows.length - TIMELINE_LIMIT; i += 1) {
+    const oldest = rows[i];
     forgetTimelineElement(oldest);
     oldest.remove();
-    rows = listEl.querySelectorAll('[data-cv-key]');
   }
   if (shouldFollow) listEl.scrollTop = listEl.scrollHeight;
 }
@@ -2396,6 +2440,8 @@ async function performFullRefresh(forceBottom) {
     return;
   }
 
+  const prevTailRows = _tailRows;
+  const prevGiftRows = _giftRows;
   _tailRows = Array.isArray(bag[tKey]) ? bag[tKey] : [];
   _giftRows = Array.isArray(bag[giftKey]) ? bag[giftKey] : [];
   _userNotes = normalizeComeviewUserNotes(bag[COMEVIEW_USER_NOTES_KEY]);
@@ -2407,17 +2453,36 @@ async function performFullRefresh(forceBottom) {
   //   ここでも有界化して hang を reject に変える。timeout 時は空扱いで描画は進める(テール合流で
   //   直近は出る)→ _fullRefreshRunning を解放することを最優先にする。
   let comments = [];
+  /** 全件を読んだときの行数(IndexedDB は数えるだけ・行は新しい側だけ読む) */
+  let canonicalTotal = 0;
   try {
-    comments = await runStorageOpWithTimeout(
-      () => readCanonicalComments(lv),
+    const res = await runStorageOpWithTimeout(
+      () => readCanonicalCommentsWithTotal(lv, FULL_REFRESH_RECENT_DB_ROWS),
       FULL_REFRESH_STORAGE_TIMEOUT_MS
     );
+    comments = res.rows;
+    canonicalTotal = res.total;
   } catch {
+    // ★時間切れ(2026-12-05 遅い PC 計測): 一度でも全体を描けていれば、テールだけで描き直さない。
+    //   テールだけで描くと件数が「94 件」「0 件」へ落ち、一覧も短くなる。前の件数と一覧を保ったまま
+    //   新着は今までどおり差分で足し(下の flushDeferredHotSnapshots / 5秒ごとの確認)、次の整合で読み直す。
+    if (_canonicalReconciled && _liveId === lv) {
+      // いま読んだテールは「描いた」扱いにせず、新着の差分として足す(前のテールに戻して後で比べる)
+      if (!_deferredTailRows) _deferredTailRows = _tailRows;
+      if (!_deferredGiftRows) _deferredGiftRows = _giftRows;
+      _tailRows = prevTailRows;
+      _giftRows = prevGiftRows;
+      _lastReconcileAt = Date.now();
+      return;
+    }
     comments = [];
+    canonicalTotal = 0;
   }
   // v0.1.679: 正本(IDB)が最新テールよりわずかに遅れることがあるので、テールを
   //   commentNo dedupe 付きで合流させる(整合リフレッシュで直近行が消えるのを防ぐ)。
+  const beforeTailMerge = comments.length;
   comments = combineCanonicalComeviewRows(comments, _tailRows);
+  canonicalTotal += comments.length - beforeTailMerge;
   if (Object.keys(_profileCache).length) {
     comments = applyUserCommentProfileMapToEntries(comments, _profileCache).next;
   }
@@ -2429,7 +2494,8 @@ async function performFullRefresh(forceBottom) {
     ),
     TIMELINE_LIMIT
   );
-  _commentCount = comments.length;
+  _commentCount = canonicalTotal;
+  _canonicalReconciled = true;
   // v0.1.1804: 初回以外は、この全量描画で初めて出る新しいコメントも読む(下の既出登録より先に拾う)。
   const refreshVoiceItems = _initialVoicesPrimed
     ? pickRefreshVoiceItems(timeline, _seenCommentNos, Date.now(), VOICE_STALE_MS_NORMAL)
@@ -2483,8 +2549,23 @@ function requestFullRefresh(forceBottom = false) {
   return _fullRefreshPromise;
 }
 
+/**
+ * 新着を探すテールは最新 TAIL_MAX_ROWS 件まで(2026-12-05 遅い PC 計測)。
+ *   ニコ生のテールは元からこの件数以下。YouTube 系は記録の更新の知らせが【全件】をテールとして渡してくるため、
+ *   知らせのたびに全件(数万行)を前回と突き合わせ、全件から一覧を組み直していた。しかも開いた直後の全件読みの
+ *   テール(最新 TAIL_MAX_ROWS 件)と食い違い、古い数千行を「新着」と数えて件数が実際より数千多く出て、
+ *   数千行を一度に描いてから120行へ削っていた(1万行の記録で 1回 18秒止まった)。
+ *   新着は必ず末尾に来るので、両方を末尾から同じ件数に揃えれば、本当に増えた行だけが新着になる。
+ * @param {unknown} rows
+ * @returns {any[]}
+ */
+function capComeviewHotTail(rows) {
+  const list = Array.isArray(rows) ? rows : [];
+  return list.length > TAIL_MAX_ROWS ? list.slice(list.length - TAIL_MAX_ROWS) : list;
+}
+
 function processHotSnapshots(nextTail, nextGifts) {
-  const tail = Array.isArray(nextTail) ? nextTail : [];
+  const tail = capComeviewHotTail(nextTail);
   const gifts = Array.isArray(nextGifts) ? nextGifts : [];
   if (_paused || document.hidden || _fullRefreshRunning) {
     _deferredTailRows = tail;

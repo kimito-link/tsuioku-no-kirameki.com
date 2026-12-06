@@ -251,3 +251,59 @@ describe('createVenueHiddenSpeechBuffer', () => {
     expect(buf.count()).toBe(0);
   });
 });
+
+describe('createVenuePaintSchedule: 描き直しの時間で間を空ける(2026-12-06 遅い PC)', () => {
+  const mk = (costShare) => {
+    const queue = [];
+    const clock = { t: 1000 };
+    const sched = createVenuePaintSchedule({
+      raf: (cb) => { queue.push(cb); return queue.length; },
+      caf: () => { queue.length = 0; },
+      now: () => clock.t,
+      minIntervalMs: 250,
+      ...(costShare === undefined ? {} : { costShare }),
+    });
+    const flushAll = () => { const n = queue.length; for (let i = 0; i < n; i += 1) queue.shift()(); }; // 待ちで積み直した分は次の回
+    return { queue, clock, sched, flushAll };
+  };
+
+  it('1回が 300ms かかる遅い PC では 1.2 秒まで間を空け、描き直しを全体の4分の1までにする', () => {
+    const { clock, sched, flushAll } = mk();
+    let ran = 0;
+    const slow = () => { ran += 1; clock.t += 300; };
+    sched.schedule(slow);
+    flushAll();
+    expect(ran).toBe(1);
+    sched.schedule(slow);
+    clock.t += 500; // 最小の間隔(250ms)は過ぎているが、300ms の4倍(1.2秒)には足りない
+    flushAll();
+    expect(ran).toBe(1);
+    clock.t += 400;
+    flushAll();
+    expect(ran).toBe(2);
+  });
+
+  it('速い PC(1回が短い)では今までの間隔のまま', () => {
+    const { clock, sched, flushAll } = mk();
+    let ran = 0;
+    const fast = () => { ran += 1; clock.t += 20; };
+    sched.schedule(fast);
+    flushAll();
+    sched.schedule(fast);
+    clock.t += 250;
+    flushAll();
+    expect(ran).toBe(2);
+  });
+
+  it('costShare 0 で無効(今までどおり)', () => {
+    const { clock, sched, flushAll } = mk(0);
+    let ran = 0;
+    const slow = () => { ran += 1; clock.t += 300; };
+    sched.schedule(slow);
+    flushAll();
+    sched.schedule(slow);
+    clock.t += 250;
+    flushAll();
+    expect(ran).toBe(2);
+  });
+});

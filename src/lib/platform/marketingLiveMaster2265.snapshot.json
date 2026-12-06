@@ -24,8 +24,8 @@
       "bc4943bf450e258d"
     ],
     "twitch": [
-      749102,
-      "0204ac451662ac78"
+      749104,
+      "06c42b36a566e572"
     ],
     "kick": [
       727170,
@@ -36,8 +36,8 @@
       "3856eeff6842d1b6"
     ],
     "tiktok": [
-      749159,
-      "d858c779e096a26d"
+      749160,
+      "77a50c80b4117e00"
     ],
     "abema": [
       520977,
@@ -73,8 +73,8 @@
       "dceb732595a789f8"
     ],
     "twitch": [
-      951798,
-      "4ea562d42fa39936"
+      951800,
+      "e946fc5b3f4d5d59"
     ],
     "kick": [
       900147,
@@ -85,8 +85,8 @@
       "c9dfbbd94317359c"
     ],
     "tiktok": [
-      951855,
-      "de67a37769d2e5bb"
+      951856,
+      "295eb820b7b92247"
     ],
     "abema": [
       723673,
@@ -122,8 +122,8 @@
       "210dcbc361889363"
     ],
     "twitch": [
-      1095937,
-      "cfd327934109ecfe"
+      1095939,
+      "f998c9ae2540cee2"
     ],
     "kick": [
       1042617,
@@ -134,8 +134,8 @@
       "f88fb211007e4aab"
     ],
     "tiktok": [
-      1095994,
-      "46412a229506d0d3"
+      1095995,
+      "c18fa042634cedb7"
     ],
     "abema": [
       867812,
@@ -171,8 +171,8 @@
       "036f286e2cfb21a3"
     ],
     "twitch": [
-      2857962,
-      "8fafd7b4a4b0b70d"
+      2857964,
+      "0ce8ac488913538a"
     ],
     "kick": [
       2773784,
@@ -183,8 +183,8 @@
       "316387620463278c"
     ],
     "tiktok": [
-      2858019,
-      "9469acad8b36c6f7"
+      2858020,
+      "64d8b882d10a09a3"
     ],
     "abema": [
       2629837,
@@ -201,7 +201,7 @@
     "now": "2026-12-04T12:00:00+09:00",
     "source": "master aeefb7ab1",
     "html": "0.1.2286: マーケHTMLの画面の言い回しを揃えた（コメ→コメント・顔の列の呼び方・製品名など）ので、nicolive〜showroom の HTML の値だけ作り直した。列の作り(v/l/s)と kick/twitcasting は aeefb7ab1 のまま。言い回しの置き換え以外は master と1文字も変わらないことを確かめてから作り直した。",
-    "updatedFor": "marketing emotion colors in thermography order (blue -> light blue -> green -> yellow -> orange -> red); v/l/s unchanged; kick/twitcasting HTML hashes left as previously recorded",
+    "updatedFor": "supporters-gifts unit per service (Twitch Bits / TikTok コイン); only that word changed vs previous hashes; marketing emotion colors in thermography order (blue -> light blue -> green -> yellow -> orange -> red); v/l/s unchanged; kick/twitcasting HTML hashes left as previously recorded",
     "note": "暖色レポートの文字と狭幅の表の配色だけ更新。旧CSSに戻すと24出力すべて旧ハッシュと一致することを検証済み。"
   }
 }

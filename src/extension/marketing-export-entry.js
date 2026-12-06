@@ -27,8 +27,11 @@
 
 // v0.1.1580: 拡張プロセスの忙しさ台帳(文書別・ページを開かなくても犯人を名指しする)。import するだけで起動。
 import '../lib/extDocBusyCensusBoot.js';
+// 匿名の「匿名N」番号の台帳(放送ごと・登場順)を開いたときに1回だけ読む(配信後のレポートなので変化は受け取らない=onChanged を足さない)。
+import { startAnonNumberClient } from './anonNumberClient.js';
+void startAnonNumberClient();
 import { aggregateMarketingReport } from '../lib/marketingAggregate.js';
-import { buildMarketingDashboardHtml } from '../lib/marketingChartsHtml.js';
+import { buildMarketingDashboardHtmlAsync, yieldBetweenMarketingSteps } from '../lib/marketingChartsHtml.js';
 import { buildMediaKitDocument, pickLivesForBroadcaster } from '../lib/mediaKitExport.js';
 import {
   attachCommenterFollowToReport,
@@ -61,7 +64,7 @@ import { fetchKokenGiftHistoryViaExtension } from '../lib/kokenGiftHistoryFetchC
 import { HTML_REPORT_HEAVY_COMMENT_THRESHOLD } from '../lib/reportCommentsTableSection.js';
 import { openBroadcastSessionSummaryDb, listBroadcastSessionSummaryForLive } from '../lib/broadcastSessionSummaryDb.js';
 import { listRecentUniqueBroadcastLiveIds } from '../lib/recentBroadcastLiveIds.js';
-import { marketingViewFor } from '../lib/platform/marketingPlatformPlan.js';
+import { marketingViewFor, platformIdFromExportRows } from '../lib/platform/marketingPlatformPlan.js';
 import { isVideoReportKind } from '../lib/platform/marketingVideoChapter.js';
 import { isNicoVideoMarketingId } from '../lib/niconico/nicoVideoMarketingSource.js';
 import { videoCardExportComments, videoCardExportSnapshot, videoCardForMarketingId } from '../lib/videoWatch/videoCardMarketingSource.js';
@@ -611,6 +614,20 @@ async function paintLockPitch(lid) {
   } catch {
     platformId = '';
   }
+  // 疑似 lv(YouTube・Twitch など)でスナップショットが無いときは、記録の行のサービスで決める。
+  //   ニコ生に倒すと、ギフトの章が無い ABEMA でも「ギフトの記録」を並べていた(レポートに無い章を案内しない)。
+  if (!platformId && isYtPseudoLvShape(lid)) {
+    try {
+      // 録画(ツイキャス等)は動画のカードにサービスがある。ライブは記録の行から。どちらも無ければ YouTube。
+      const bag = /** @type {Record<string, any>} */ (await chrome.storage.local.get([KEY_VOD_VIDEO_WATCH_CARD, KEY_YT_VIDEO_WATCH_CARD]));
+      const wrap = videoCardForMarketingId([bag?.[KEY_VOD_VIDEO_WATCH_CARD], bag?.[KEY_YT_VIDEO_WATCH_CARD]], lid);
+      platformId = String((wrap && videoCardExportSnapshot(wrap)?.platform) || '').trim()
+        || platformIdFromExportRows(await readStoredExportComments(lid))
+        || 'youtube';
+    } catch {
+      platformId = 'youtube';
+    }
+  }
   if (!platformId && /^lv\d+$/i.test(lid)) platformId = 'niconico';
   const pitch = supporterLockPitch(platformId);
   const title = document.getElementById('mktLockTitle');
@@ -897,7 +914,8 @@ async function runExport(lid) {
     mktProf.mark('read');
     const heavyMkt = comments.length > HTML_REPORT_HEAVY_COMMENT_THRESHOLD;
     const reportBroadcasterUid = String(snapshot?.broadcasterUserId || '').trim();
-    const platformHint = String(snapshot?.platform || (isYtPseudoLvShape(lid) ? 'youtube' : '')).trim();
+    // スナップショットが無い(配信中に横の欄を開かなかった)ときは、記録の行のサービスで決める(Twitch 等を YouTube の言葉で出さない)
+    const platformHint = String(snapshot?.platform || (isYtPseudoLvShape(lid) ? platformIdFromExportRows(comments) || 'youtube' : '')).trim();
     const marketingView = marketingViewFor(platformHint || undefined);
     const pageCountRaw = Number(snapshot?.slotViewCount ?? snapshot?.platformFacts?.viewCount ?? snapshot?.platformFacts?.official?.totalViews);
     const marketingPageCount = marketingView && pageCountRaw > 0 && pageCountRaw <= 50_000_000 ? Math.floor(pageCountRaw) : undefined;
@@ -1118,7 +1136,8 @@ async function runExport(lid) {
     }
     mktProf.mark('html_report');
     const liveIcons = await readLiveIconMap();
-    const html = buildMarketingDashboardHtml(report, {
+    // 遅い PC で何秒も固まらないよう、分析の章ごとに手を返しながら作る(中身は同期版と同じ)。
+    const html = await buildMarketingDashboardHtmlAsync(report, {
       mediaKitHtml,
       htmlReportHtml,
       ...(marketingView ? { platform: marketingView.id, pageCount: marketingPageCount, pageFacts: marketingPageFacts } : (marketingPageFacts ? { pageFacts: marketingPageFacts } : {})),
@@ -1158,6 +1177,8 @@ async function runExport(lid) {
 
     const mktFilename = buildMarketingReportDownloadFilename(lid, { comments, snapshot });
     setWaitStageText(`DL開始: ${mktFilename}`, 95);
+    // 仕上げ(画像の埋め込み)とファイル作り(YouTube などは言葉の直しもここで走る)を別の固まりにする。
+    await yieldBetweenMarketingSteps();
     await downloadBlobViaChromeDownloads(new Blob([html], { type: 'text/html;charset=utf-8' }), mktFilename);
     mktProf.mark('download');
     const mktDone = mktProf.finish('マーケ');

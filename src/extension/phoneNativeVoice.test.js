@@ -137,7 +137,8 @@ describe('iPhone 内蔵の声の読み上げ(live-view-native-voice.js)', () => 
   });
 
   it('配線: アプリの中は iPhone の声を先に選び、鏡の行を渡す。プラグインは mobile の依存に入っている', () => {
-    expect(liveView).toContain('_voice = createNativeSpeechVoice()\n    || createPhoneVoice(');
+    // iPhone の声が最初。デモ(/live-view?v=demo)だけはその次にこの端末のブラウザの声(live-view-demo-voice.js)。
+    expect(liveView).toContain('_voice = createNativeSpeechVoice()\n    || (_demo ? createDemoDeviceVoice() : null)\n    || createPhoneVoice(');
     expect(liveView).toContain("if (_voice && 'onRows' in _voice) _voice.onRows(restoreCommentTimelineRows(jsonBlob.commentTimelineMirror || null));");
     expect(mobilePkg.dependencies['@capacitor-community/text-to-speech']).toBeTruthy();
   });

@@ -21,7 +21,7 @@
  *     数分後の再発言は別バケットになって残る。
  */
 
-import { normalizeCommentText } from './commentRecord.js';
+import { normalizeCommentText, isOfficialCommentNo } from './commentRecord.js';
 import { parseArrivalCommentText } from './parseArrivalComment.js';
 // ★時点の解釈は timeAuthority に一本化する(v0.1.1304 の判定1本化。独自実装を増やさない)。
 import { toEpochMs } from './timeAuthority.js';
@@ -44,7 +44,8 @@ export function storedCommentDedupeKey(entry, opts) {
   const e = entry && typeof entry === 'object' ? entry : {};
   const no = String(e.commentNo ?? '').trim();
   // commentNo は公式が振る一意番号＝あるならこれだけで確定。
-  if (/^\d+$/.test(no)) return `no:${no}`;
+  // 保存側(commentRecord.js buildDedupeKey)と同じ判定を使う(正本 isOfficialCommentNo)。
+  if (isOfficialCommentNo(no)) return `no:${no}`;
 
   const liveId = String(e.liveId ?? '').trim().toLowerCase();
   const text = normalizeCommentText(e.text ?? '');

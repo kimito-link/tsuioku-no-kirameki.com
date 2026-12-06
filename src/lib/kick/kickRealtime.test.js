@@ -9,7 +9,7 @@ import {
   safeKickRealtimeUrl,
 } from './kickRealtime.js';
 import { parseKickEvent } from './kickChatParse.js';
-import { parseKickKicksLeaderboard, kickKicksLeaderboardUrl, parseKickSubsLeaderboard, kickSubsLeaderboardUrl } from './kickApi.js';
+import { parseKickKicksLeaderboard, kickKicksLeaderboardUrl, parseKickSubsLeaderboard, kickSubsLeaderboardUrl, pickKickSubsBoard } from './kickApi.js';
 
 const NOW = Date.parse('2026-11-08T10:00:00Z');
 
@@ -136,5 +136,22 @@ describe('Kick 公式のギフトサブの順位(2つめの公式ランキング
     expect(parseKickSubsLeaderboard({ gifts: 'x' })).toEqual([]);
     expect(kickSubsLeaderboardUrl('Some_one')).toBe('https://kick.com/api/v2/channels/some_one/leaderboards');
     expect(kickSubsLeaderboardUrl('../x')).toBe('');
+  });
+});
+
+describe('Kick のギフトサブの順位はページで最初に見える今週を出す(2026-12-05 PC 実ページ照合)', () => {
+  it('今週の一覧があれば今週・期間も WEEK', () => {
+    expect(pickKickSubsBoard({ gifts: [{ username: 'a', quantity: 20 }], gifts_week: [{ username: 'w', quantity: 1900 }] })).toEqual({
+      rows: [{ rank: 1, name: 'w', xp: 1900, iconUrl: '' }],
+      period: 'WEEK',
+    });
+    expect(pickKickSubsBoard({ data: { gifts_lifetime: [], gifts_week: [{ username: 'b', quantity: 3 }] } }).period).toBe('WEEK');
+  });
+  it('今週の一覧が空なら空(累計の数を今週と取り違えない)', () => {
+    expect(pickKickSubsBoard({ gifts: [{ username: 'a', quantity: 20 }], gifts_week: [] })).toEqual({ rows: [], period: 'WEEK' });
+  });
+  it('今週の一覧が無い形だけ累計に戻し、期間も ALLTIME', () => {
+    expect(pickKickSubsBoard({ gifts: [{ username: 'a', quantity: 20 }] })).toEqual({ rows: [{ rank: 1, name: 'a', xp: 20, iconUrl: '' }], period: 'ALLTIME' });
+    expect(pickKickSubsBoard(null)).toEqual({ rows: [], period: 'ALLTIME' });
   });
 });

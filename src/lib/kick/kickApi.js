@@ -102,6 +102,20 @@ export function parseKickSubsLeaderboard(json) {
   return kickBoardRows(list);
 }
 
+/**
+ * Kick のチャット欄の順位表の「サブ」で最初に見える期間(今週)を優先して選ぶ(2026-11-08・12-05 PC 実測)。
+ *   週の一覧が無い形(古い応答・ソケットの形違い)だけ累計に戻し、期間も一緒に返す(言葉を取り違えない)。
+ * @param {unknown} json
+ * @returns {{ rows: Array<{ rank: number, name: string, xp: number, iconUrl: string }>, period: 'WEEK' | 'ALLTIME' }}
+ */
+export function pickKickSubsBoard(json) {
+  const o = obj(json);
+  const d = obj(o?.data) || o;
+  const week = d?.gifts_week ?? obj(d?.leaderboard)?.gifts_week;
+  if (Array.isArray(week)) return { rows: kickBoardRows(week), period: 'WEEK' };
+  return { rows: parseKickSubsLeaderboard(json), period: 'ALLTIME' };
+}
+
 /** @param {string} slug */
 export function kickSubsLeaderboardUrl(slug) {
   const s = String(slug ?? '').trim().toLowerCase();

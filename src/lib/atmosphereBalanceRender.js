@@ -362,10 +362,26 @@ export function atmosphereTimelineInnerHtml(tl) {
  * @returns {string}
  */
 export function sectionAtmosphereBalanceHtml(source, opts = {}) {
+  const it = sectionAtmosphereBalanceSteps(source, opts);
+  let step = it.next();
+  while (!step.done) step = it.next();
+  return step.value;
+}
+
+/**
+ * {@link sectionAtmosphereBalanceHtml} と同じ章を、重い集計(気持ちの分類・話題・時間の流れ)の合間で止まれる形で作る。
+ * マーケ分析レポートが、遅い PC でこの章の間ずっと固まらないように(中身・順番は同じ)。
+ * @param {unknown} source
+ * @param {{ heading?: string, maskShare?: boolean }} [opts]
+ * @returns {Generator<undefined, string, unknown>}
+ */
+export function* sectionAtmosphereBalanceSteps(source, opts = {}) {
   const bal = computeAtmosphereBalance(source, { includeHint: true });
+  yield;
   const heading = escapeHtml(opts.heading || ATMOSPHERE_SECTION_LABEL);
   const maskShare = opts.maskShare === true;
   const topics = extractCommentTopics(source);
+  yield;
   const topicsBlock = maskShare
     ? `<div class="mkt-atm-topics" data-topics-masked="1"><div class="nlsb-topics nlsb-topics--dark" data-topics="masked"><div class="nlsb-topics__k">いまの話題</div><p class="nlsb-topics__empty">共有用のため、話題の語は隠しています。</p></div></div>`
     : `<div class="mkt-atm-topics">${commentTopicsInnerHtml(topics, { theme: 'dark' })}</div>`;
@@ -394,6 +410,7 @@ export function sectionAtmosphereBalanceHtml(source, opts = {}) {
     ? `本文のあるコメント ${bal.classified.toLocaleString('ja-JP')} 件を、会場と同じ気持ちの辞書で「応援・称賛」「笑い・盛り上がり」「共感・日常」「質問・反応」に束ねました。新しい分類は増やしていません。`
     : '本文のあるコメントが、まだ記録にありません。';
   const timelineHtml = atmosphereTimelineInnerHtml(computeAtmosphereTimeline(source));
+  yield;
   const emotionItems = ['cheer', 'fun', 'daily', 'ask', 'harsh'].map((id) => {
     const meta = ATMOSPHERE_BANDS[id];
     const b = bal.bands.find((x) => x.id === id);

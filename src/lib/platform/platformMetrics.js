@@ -877,7 +877,7 @@ export function platformSectionPlan(platformId, opts) {
  *   YouTube のライブチャットは、つないだ後の分しか流さない。数をさかのぼれないので、数え始めた時刻を見える所に出す
  *   (どこからの正確な数かが分かれば、数字そのものは正確)。SHOWROOM・ミクチャは開いた時に過去分を取りに行っている。
  */
-const SERVICE_NAME = Object.freeze({ twitch: 'Twitch', kick: 'Kick', youtube: 'YouTube' });
+const SERVICE_NAME = Object.freeze({ twitch: 'Twitch', kick: 'Kick', youtube: 'YouTube', tiktok: 'TikTok' });
 
 /**
  * 数え始めた時刻のチップ(例「13:02〜」)。時刻が分からなければ出さない(空の配列)。
@@ -1075,6 +1075,8 @@ function supportChipsBase(id, support) {
     } else {
       const follows = num(support.followCount) || 0;
       if (follows > 0) out.push(chip('follows', 'フォロー', `${formatInt(follows)}人`, '', RECORDED));
+      // TikTok もコメントのソケットをつないだ後の分しか流さない(過去の分の口が無い)= 数え始めを出す
+      return out.concat(countSinceChip(id, support));
     }
     return out;
   }

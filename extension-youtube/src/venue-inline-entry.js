@@ -26,7 +26,7 @@ import { createPageWatchScheduler } from '../../src/lib/pageWatchScheduler.js';
 import { isVenuePageHidden } from '../../src/lib/venuePaintSchedule.js';
 import { installLastStreamUrlRemember } from './pfLastStreamUrl.js';
 import { venueRootVisibilityAction } from '../../src/lib/venueWatchPageVisibility.js';
-import { VIDEO_WATCH_CARD_KEYS, KEY_VIEWER_BEHAVIOR_BOARD } from '../../src/lib/storageKeys.js';
+import { VIDEO_WATCH_CARD_KEYS, KEY_VIEWER_BEHAVIOR_BOARD, KEY_VENUE_BUTTON_VISIBLE, isVenueButtonVisible } from '../../src/lib/storageKeys.js';
 import { videoCardWrapForKey } from '../../src/lib/youtube/ytVideoWatchCard.js';
 import { ytRelatedVideosFromDom, countYtRelatedLiveVideos } from '../../src/lib/youtube/ytRelatedVideos.js';
 import { hypePointsFromDom, hypeRankFromRootAttr } from '../../src/lib/videoWatch/videoOfficialMetrics.js';
@@ -203,6 +203,24 @@ function syncVenueGiftButton() {
   if (btn.hidden !== hide) btn.hidden = hide; // v0.1.2308: 同じなら書かない
 }
 
+/**
+ * 横の欄の設定「視聴ページに『会場モード』ボタンを出す」(既定 ON)。ニコ生版(content-entry.js の readVenueButtonVisible)と同じく
+ *   ページを開いたときに1回読み、OFF なら会場のボタンを出さない(反映は視聴ページの再読み込みのあと)。
+ *   キーは仕切り(ytMergedIsolation)を通るので、横の欄(yt-sidepanel.html)が書いた値をそのまま読む。
+ *   ニコニコ動画のページの横の欄はニコ生版の画面(仕切りの外)なので、ここでは読まない(従来どおり出す)。
+ *   読めなかったときは出す(設定の読み取り失敗で機能が黙って消えるのを避ける)。
+ */
+let venueButtonAllowed = true;
+async function readVenueButtonAllowed() {
+  if (IS_NICO_VIDEO_PAGE) return;
+  try {
+    const r = await chrome.storage.local.get(KEY_VENUE_BUTTON_VISIBLE);
+    venueButtonAllowed = isVenueButtonVisible(r?.[KEY_VENUE_BUTTON_VISIBLE]);
+  } catch {
+    venueButtonAllowed = true;
+  }
+}
+
 function sync() {
   // Twitch/Kick: 既存の見回りで入力欄の位置を取り直し、スタンプ案内が出ていても被らない高さにする（新しい Observer は足さない）
   applyVenueToggleClearance(document, PAGE_PLATFORM?.id);
@@ -217,6 +235,8 @@ function sync() {
   setRootShown(true);
   paintVideoWatchCard(vid);
   paintViewerBehaviorBoard(vid);
+  // 設定で会場のボタンを出さないときは、カード・行動ボード(横の欄の材料)だけ描いて会場は作らない
+  if (!venueButtonAllowed) return;
   unhideVenueModeFromOldVideoRule();
   if (vid !== mountedVid) {
   __ytSetVenueLiveId(pseudoLvForVideoId(vid));
@@ -281,7 +301,7 @@ const PREFETCH = [
 ];
 
 // YouTube はページを読み直さずに動画を移る。共通スケジューラで監視し、裏タブでは 10 秒に間引く。
-void ytPrefetchLocalAssets(PREFETCH).then(() => {
+void Promise.all([ytPrefetchLocalAssets(PREFETCH), readVenueButtonAllowed()]).then(() => {
   const venueSyncSched = createPageWatchScheduler({
     baseTickMs: 1000,
     getUrl: () => String(location.href || ''),

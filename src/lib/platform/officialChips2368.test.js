@@ -57,7 +57,9 @@ describe('officialChips2368: items (a)-(f)', () => {
     expect(ttLive.find((c) => c.key === 'likes')).toMatchObject({ label: 'いいね', text: '54,321' });
 
     // Protobuf field 4 (wire type 0 = tag 0x20) value 300 (varint 0xac 0x02)
-    expect(parseTtLikeTotal(new Uint8Array([0x20, 0xac, 0x02]))).toBe(300);
+    // field 2 = 今回の数(15)・field 3 = 累計(300)。累計を読む
+    expect(parseTtLikeTotal(new Uint8Array([0x10, 0x0f, 0x18, 0xac, 0x02]))).toBe(300);
+    expect(parseTtLikeTotal(new Uint8Array([0x10, 0x0f]))).toBeNull();
     expect(parseTtLikeTotal(new Uint8Array([]))).toBeNull();
   });
 

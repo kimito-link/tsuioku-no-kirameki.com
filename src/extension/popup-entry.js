@@ -5,6 +5,8 @@ import { createShortLivedMemo } from '../lib/shortLivedMemo.js';
 import { replayClassAnimation } from '../lib/replayClassAnimation.js';
 import { createElementValuesMemo } from '../lib/elementValuesMemo.js';
 import '../lib/extDocBusyCensusBoot.js';
+// 匿名の「匿名N」番号の台帳(放送ごと・登場順)を読む。import するだけで起動。
+import './anonNumberClientBoot.js';
 // v0.1.1686: ちらつき計(サイドパネルの popup だけ・画面の書き換えを数えて状態速報に出す)。import するだけで起動。
 import '../lib/flickerMeterBoot.js';
 // v0.1.1687: 黒い幕の年表(サイドパネルの popup だけ・子の節目/長い処理/段階を親の起点に直して並べるための控え)。
@@ -444,7 +446,7 @@ import {
   storagePatchInlinePanelViewportWidePolicy,
   storagePatchInlinePanelWidthMode } from '../lib/inlinePanelPlacementStorage.js';
 import { isGiftRankingLaneEnabledFromStorage } from '../lib/giftRankingLaneOptIn.js';
-import { decideHiddenWork } from '../lib/hiddenPublishPolicy.js'; // ★v1394 隠れていても会場へ供給
+import { decideHiddenWork } from '../lib/hiddenPublishPolicy.js'; import { createHiddenLanePublishGate } from '../lib/hiddenLanePublishGate.js'; const _hiddenLanePublishGate = createHiddenLanePublishGate(); // ★v1394 隠れていても会場へ供給・2026-12-06 材料が同じなら作り直さない
 import { isVenueOpenCached } from '../lib/venueOpenCache.js';
 import { mainThreadBlocker } from '../lib/mainThreadBlockerBoot.js';
 import '../lib/bandScaleBoot.js'; // ★v1392帯拡大/v1393なふだ/v1394会場購読(本体はlib側)
@@ -512,7 +514,9 @@ import {
   isCommentDbAvailable,
   openCommentDb,
   countCommentsForLive as countCommentsForLiveDb,
-  readAllCommentsForLive as readAllCommentsFromDb
+  readAllCommentsForLive as readAllCommentsFromDb,
+  extendRowsWithNewerCommentDbRows,
+  readNewerCommentDbRowsForLive
 } from '../lib/commentDb.js';
 import { mergeProgramStatsWatchIntoWatchMetaSnapshot } from '../lib/mergeProgramStatsWatchIntoWatchMetaSnapshot.js';
 import { buildWatchMetaCardAudienceViewModel } from '../lib/buildWatchMetaCardAudienceViewModel.js';
@@ -853,6 +857,7 @@ import {
   SESSION_COMMENT_CACHE_KEY,
   isSessionCommentCacheFresh,
   buildSessionCommentCache,
+  sessionPersistFailureMemo,
   shouldPersistSessionCommentCache
 } from '../lib/sessionCommentCache.js';
 import { KEY_AI_SHARE_FAST_DIAG } from '../lib/aiShareFastDiagKey.js';
@@ -5155,6 +5160,9 @@ function countOwnPostedEntries(entries, liveId) {
   const lid = String(liveId || '').trim().toLowerCase();
   if (!lid || !list.length) return 0;
   const matchedIds = getOwnPostedMatchedIdSet(list, lid);
+  // 照合済みが無いとき(自分で送っていない配信がほとんど)は、全件の安定IDを作らずに selfPosted だけ数える。
+  //   結果は同じ(空の集合には何も入っていない)。4万行で refresh のたびに全件の文字列を作っていた(2026-12-05 実測)。
+  if (!matchedIds.size) return countSavedOwnPostedEntries(list);
   let n = 0;
   for (const entry of list) {
     if (Boolean(entry?.selfPosted) || matchedIds.has(popupEntryStableId(entry, lid))) {
@@ -5637,7 +5645,7 @@ const _instantPushSentAtByCommentNo = new Map();
  */
 const _instantPushRepaintScheduler = createCoalescedRepaintScheduler(
   () => repaintStoryUserLaneWithInstantPushBuffer(),
-  { minIntervalMs: () => (_panelHidden() ? 1500 : resolveListRenderGapMs({ baseMs: 0, recentLagMs: readExtDocRecentLagMs(), busyChat: _instantPushArrival.isBusy(Date.now()) })) }); const _instantPushArrival = createArrivalRateMeter(); // v0.1.1816: 隠れている間は1.5秒に1回まで(会場の席の鏡を書くので止めない)。v0.1.2218: 見えていてもコメントが速い/詰まり気味なら共通の決まり(renderCadence.js・会場と同じ)で束ねる。件数は届いた数から(タイマーなし)
+  { minIntervalMs: () => (_panelHidden() ? 3000 : resolveListRenderGapMs({ baseMs: 0, recentLagMs: readExtDocRecentLagMs(), busyChat: _instantPushArrival.isBusy(Date.now()) })) }); const _instantPushArrival = createArrivalRateMeter(); // v0.1.1816: 隠れている間は1.5秒に1回まで(会場の席の鏡を書くので止めない)→2026-12-06 遅い PC で3秒に(独立 tick も鏡を書く)。v0.1.2218: 見えていてもコメントが速い/詰まり気味なら共通の決まり(renderCadence.js・会場と同じ)で束ねる。件数は届いた数から(タイマーなし)
 /** パネルが「見えているか」(親 content が伝える+document.hidden)。★定期処理はすべてこの判定で止める。 */
 const _panelActivity = createPanelActivity({ isDocHidden: () => typeof document !== 'undefined' && document.hidden === true });
 const _panelHidden = () => _panelActivity.isHidden();
@@ -15682,8 +15690,8 @@ async function refresh() {
     });
   const heavyDataPromise = INLINE_PASSIVE
     ? Promise.resolve(/** @type {unknown[]|null} */ (null))
-    : canReuseHeavyChunkRead
-    ? Promise.resolve(/** @type {unknown[]} */ (cachedHeavy.arr))
+    : canReuseHeavyChunkRead // IndexedDB の記録は、使い回す全件の続き(新しい行)だけ読んで足す(lib/commentDb.js)
+    ? (idbMode ? extendRowsWithNewerCommentDbRows({ rows: cachedHeavy.arr, total: currentChunkTotal, readAfter: (id) => readNewerCommentDbRowsForLive(lv, id) }) : Promise.resolve(/** @type {unknown[]} */ (cachedHeavy.arr)))
     : sessionCachePromise.then((sessArr) => (Array.isArray(sessArr) && sessArr.length > 0 ? sessArr : readHeavyFromStoreGuarded()));
   // v0.1.650: heavy 全件配列を chrome.storage.session に mirror して popup 再オープンを
   //   跨がせる(「開いた瞬間に全部」の本体)。paint の世代チェック(refreshGen)や再描画の
@@ -15716,7 +15724,7 @@ async function refresh() {
                 heavyArr
               )
             })
-            .catch(() => { _sessionCommentPersisted = null; }); // 書けなかったら次の機会に書き直す
+            .catch((err) => { _sessionCommentPersisted = sessionPersistFailureMemo(err, lv, heavyArr.length, Date.now()); }); // 容量超えは覚える・他は次の機会に書き直す
         } catch {
           /* session 不可環境(古いChrome等)は無視=従来動作 */
         }
@@ -18524,6 +18532,8 @@ function checkVersionMismatchBanner() {
   if (result.mismatch) {
     el.textContent = result.message;
     el.removeAttribute('hidden');
+    // 配布先だけ新しくなった直後(Chrome を開いたまま入れ替えた時)は、本体の見回りをすぐ頼む(background.js)。
+    try { void chrome.runtime.sendMessage({ type: 'NL_SELF_UPDATE_CHECK_NOW' })?.catch?.(() => {}); } catch { /* 本体が落ちていれば何もしない */ }
   } else {
     el.setAttribute('hidden', '');
   }
@@ -21611,7 +21621,8 @@ async function initPopup() {
       recordLaneTick(_laneTickProbe, LANE_TICK_REASONS.DOC_HIDDEN);
       // ★v1394: 隠れていても会場が開いていれば鏡は書く(正本 hiddenPublishPolicy.js)。
       try {
-        if (decideHiddenWork({ docHidden: true, venueOpen: isVenueOpenCached() }).publish) renderStoryUserLane();
+        // 2026-12-06 遅い PC: 隠れた tick は材料を読み直さない=材料が同じなら作り直さない(最長10秒で保険の作り直し・hiddenLanePublishGate.js)
+        if (decideHiddenWork({ docHidden: true, venueOpen: isVenueOpenCached() }).publish && _hiddenLanePublishGate.shouldRender([STORY_SOURCE_STATE.liveId, STORY_SOURCE_STATE.entries, STORY_SOURCE_STATE.laneAggregates, STORY_SOURCE_STATE.storageRowsForCurrentLive, watchMetaCache.snapshot, _verifiedAvatarUidSet, _verifiedAvatarUidSet.size], Date.now())) renderStoryUserLane();
       } catch { /* 供給に失敗しても tick は落とさない */ }
       return;
     }
