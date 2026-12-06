@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { computeScrollDeltaToRevealInParent } from './nlMainScrollReveal.js';
+import {
+  computeScrollDeltaToRevealInParent,
+  isNlMainNearBottom,
+  decideNlMainScrollAfterRefresh
+} from './nlMainScrollReveal.js';
 
 describe('computeScrollDeltaToRevealInParent', () => {
   const pad = 12;
@@ -44,5 +48,89 @@ describe('computeScrollDeltaToRevealInParent', () => {
     const parent = { top: 100, bottom: 500 };
     const el = { top: 112, bottom: 200 };
     expect(computeScrollDeltaToRevealInParent(parent, el, pad)).toBe(0);
+  });
+});
+
+describe('isNlMainNearBottom / decideNlMainScrollAfterRefresh', () => {
+  it('スクロール可能な領域で底面から24px以内なら最下部と判定する', () => {
+    expect(isNlMainNearBottom({ scrollTop: 1200, scrollHeight: 2000, clientHeight: 800 })).toBe(true);
+    expect(isNlMainNearBottom({ scrollTop: 1176, scrollHeight: 2000, clientHeight: 800 })).toBe(true);
+    expect(isNlMainNearBottom({ scrollTop: 1175, scrollHeight: 2000, clientHeight: 800 })).toBe(false);
+    expect(isNlMainNearBottom({ scrollTop: 0, scrollHeight: 800, clientHeight: 800 })).toBe(false);
+  });
+
+  it('初回 refresh でユーザー未操作かつ scrollTop=0 のときだけ top に合わせる', () => {
+    expect(
+      decideNlMainScrollAfterRefresh({
+        inlineMode: true,
+        wasInitialRefresh: true,
+        userMoved: false,
+        pinnedToBottom: false,
+        scrollTop: 0,
+        scrollHeight: 2000,
+        clientHeight: 800,
+        prevScrollHeight: 0
+      })
+    ).toEqual({ action: 'top', scrollTop: 0 });
+  });
+
+  it('初回 refresh でもユーザーがすでに下へ移動していれば 0 へ戻さない', () => {
+    expect(
+      decideNlMainScrollAfterRefresh({
+        inlineMode: true,
+        wasInitialRefresh: true,
+        userMoved: true,
+        pinnedToBottom: false,
+        scrollTop: 600,
+        scrollHeight: 2000,
+        clientHeight: 800,
+        prevScrollHeight: 2000
+      })
+    ).toEqual({ action: 'none' });
+  });
+
+  it('最下部閲覧中に上位コンテンツが伸びたら最下部を維持する', () => {
+    expect(
+      decideNlMainScrollAfterRefresh({
+        inlineMode: true,
+        wasInitialRefresh: false,
+        userMoved: true,
+        pinnedToBottom: true,
+        scrollTop: 1200,
+        scrollHeight: 2328,
+        clientHeight: 800,
+        prevScrollHeight: 2000
+      })
+    ).toEqual({ action: 'bottom', scrollTop: 1528 });
+  });
+
+  it('非同期更新の待ち中に最下部から途中へ移動したら(pinnedToBottom=false)最下部へ戻さない', () => {
+    expect(
+      decideNlMainScrollAfterRefresh({
+        inlineMode: true,
+        wasInitialRefresh: false,
+        userMoved: true,
+        pinnedToBottom: false,
+        scrollTop: 500,
+        scrollHeight: 2328,
+        clientHeight: 800,
+        prevScrollHeight: 2000
+      })
+    ).toEqual({ action: 'none' });
+  });
+
+  it('standalone(inlineMode=false)でも途中スクロール時は自動スクロールしない', () => {
+    expect(
+      decideNlMainScrollAfterRefresh({
+        inlineMode: false,
+        wasInitialRefresh: false,
+        userMoved: true,
+        pinnedToBottom: false,
+        scrollTop: 400,
+        scrollHeight: 2000,
+        clientHeight: 800,
+        prevScrollHeight: 1800
+      })
+    ).toEqual({ action: 'none' });
   });
 });
