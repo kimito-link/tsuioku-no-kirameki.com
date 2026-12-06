@@ -189,6 +189,11 @@ export function phoneVoiceLabel(v) {
     if (!v.isReady()) return { text: '🗣 タップで声', warn: false, aria: '読み上げ: あり(タップで画面を閉じても読めるようにする)' };
     return { text: '🗣 読み上げ中', warn: false, aria: '読み上げ: あり(iPhone の声・押すと止める)' };
   }
+  // デモ(/live-view?v=demo)はこの端末のブラウザの声(live-view-demo-voice.js)。
+  if (/** @type {any} */ (v).kind === 'device') {
+    if (!v.isOn()) return { text: '🗣', warn: false, aria: '読み上げ: なし(押すとこの端末の声でデモのコメントを読む)' };
+    return { text: '🗣 読み上げ中', warn: false, aria: '読み上げ: あり(この端末の声・押すと止める)' };
+  }
   if (!v.isOn()) return { text: '🗣', warn: false, aria: '読み上げ: なし(押すと PC の VOICEVOX の声で読む)' };
   if (!v.isReady()) return { text: '🗣 タップで声', warn: false, aria: '読み上げ: あり(タップで音を出せるようにする)' };
   if (v.pcState() === 'voicevox_down') return { text: '🗣 PCのVOICEVOXが起動していません', warn: true, aria: 'PC の VOICEVOX が起動していません' };

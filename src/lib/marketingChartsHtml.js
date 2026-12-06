@@ -1655,8 +1655,13 @@ function sectionGiftMomentum(analysis, maskShare, identiconResolver = undefined)
     )
     .join('');
 
-  const insightHtml = analysis.insightLines.length
-    ? `<ul class="mkt-insight-list">${analysis.insightLines.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>`
+  // 共有用に伏せるとき、「〇〇 さんに寄った」の名前も伏せる(表の名前と同じ伏せ字)
+  const topSenderLabel = maskShare ? String(analysis.senderRows?.[0]?.label || '').trim() : '';
+  const insightLines = topSenderLabel
+    ? analysis.insightLines.map((line) => line.split(`${topSenderLabel} さん`).join(`${maskLabelForShare(topSenderLabel)} さん`))
+    : analysis.insightLines;
+  const insightHtml = insightLines.length
+    ? `<ul class="mkt-insight-list">${insightLines.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>`
     : '<p class="mkt-note">ギフトの傾向はまだ薄めです。コメントの山や同接推移とあわせて見てください。</p>';
 
   const senderRows = analysis.senderRows
@@ -1722,7 +1727,7 @@ function sectionGiftMomentum(analysis, maskShare, identiconResolver = undefined)
 <div><dt>送り主</dt><dd>${w.senderCount}名</dd></div>
 <div><dt>前後コメント</dt><dd>前 ${w.beforeCommentCount} / 後 ${w.afterCommentCount}</dd></div>
 </dl>
-<p class="mkt-gift-window__sample">代表: ${escapeHtml(w.sampleGiftLabel)}</p>
+<p class="mkt-gift-window__sample">代表: ${escapeHtml(maskShare ? ([maskLabelForShare(w.sampleGiftSender || ''), w.sampleGiftItem || ''].filter(Boolean).join(' / ') || 'ギフト') : w.sampleGiftLabel)}</p>
 <div class="mkt-gift-words">${words}</div>
 <p class="mkt-gift-window__source">${escapeHtml(source)}</p>
 </article>`;
@@ -1762,7 +1767,8 @@ function giftLedgerSenderBarChartHtml(aggregates, maskShare, identiconResolver =
       const idCells = giftLedgerUserIdentityCells(s, maskShare, identiconResolver);
       const uid = String(s.userId || '').trim();
       const subParts = [
-        uid && /^\d{1,18}$/.test(uid) ? `ID ${uid}` : '',
+        // 共有用に伏せるときは ID も出さない(アカウントの列と同じ)
+        !maskShare && uid && /^\d{1,18}$/.test(uid) ? `ID ${uid}` : '',
         `${s.throwCount}投`
       ].filter(Boolean);
       const sub = subParts.length
@@ -3217,7 +3223,8 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   const exportedAtIso = new Date().toISOString();
   /** @type {Array<{ userId: string, serviceId: string }> | undefined} */
   let idAliases;
-  if (view) {
+  // 共有用に伏せるときは、人のチャンネル ID の対応表を JSON に入れない(名前を伏せても ID で人が分かる)
+  if (view && !maskShare) {
     const raw = Array.isArray(opts.commentsForAnalytics) ? opts.commentsForAnalytics : [];
     /** @type {Array<{ userId: string, serviceId: string }>} */
     const aliases = [];
@@ -3755,7 +3762,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   });
   yield;
   let bodyHtml = `${atmosphereHtml}\n${supportArrivalHtml ? `${supportArrivalHtml}\n` : ''}__NL_TOC_PLACEHOLDER__
-${sectionHeroCard(r, broadcastNarrative?.summaryLine || '', maskShare, view ? null : audienceGap) + (view ? sectionPlatformDedicatedHtml(commentsRaw, view, pageCount, pageFacts, { estimatedSpends: estimatedViewerSpendDisps, supportCompare, ...(videoChapterWord ? { programWord: videoChapterWord } : {}) }) + sectionSupportFlowHtml(commentsRaw, view) + sectionStreamerMomentsHtml(commentsRaw, view, sessionSummaryRows, pageCount) : '')}
+${sectionHeroCard(r, broadcastNarrative?.summaryLine || '', maskShare, view ? null : audienceGap) + (view ? sectionPlatformDedicatedHtml(commentsRaw, view, pageCount, pageFacts, { estimatedSpends: estimatedViewerSpendDisps, supportCompare, ...(videoChapterWord ? { programWord: videoChapterWord } : {}) }) + sectionSupportFlowHtml(commentsRaw, view, { maskShare }) + sectionStreamerMomentsHtml(commentsRaw, view, sessionSummaryRows, pageCount) : '')}
 ${idWrap('mkt-kpi', sectionKpi(r, view ? null : audienceGap, followerSeries, view ? [] : estimatedViewerSpendDisps))}
 ${view ? sectionPlatformSummaryHtml(r, view, concurrentSeries, concurrentPeak, pageCount) : sectionMarketingDataSummary(marketingDataSummary)}
 ${view ? sectionParticipationForPlatform(r, view, pageCount) : sectionAudienceParticipationLead(audienceGap, r, supportParticipation)}
