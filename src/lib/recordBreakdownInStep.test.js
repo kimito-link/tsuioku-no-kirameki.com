@@ -297,4 +297,45 @@ describe('うしろに足された行だけ数える(2026-12-05・大きな記�
       expect(got).toEqual(fresh);
     }
   });
+
+  it('Twitch の有料と知らせを各サービスの言葉で分ける(Bits・サブスク・再サブ・レイド)', () => {
+    const st = createRecordBreakdownInStepState();
+    const tw = { ytPlatform: 'twitch' };
+    const rows = [
+      ...Array.from({ length: 6 }, (_, i) => ({ ...tw, commentNo: String(i + 1), text: `c${i}`, ytKind: 'text' })),
+      { ...tw, commentNo: '7', text: 'cheer100', ytKind: 'superchat' },
+      { ...tw, commentNo: '8', text: 'cheer50', ytKind: 'superchat' },
+      { ...tw, commentNo: '9', text: 'sub', ytKind: 'membership', subEvent: 'sub' },
+      { ...tw, commentNo: '10', text: 'resub', ytKind: 'membership', subEvent: 'resub' },
+      { ...tw, commentNo: '11', text: 'raid', ytKind: 'tw_raid' }
+    ];
+    const b = resolveRecordBreakdownInStep(st, 'lv1', 11, { rows });
+    expect(b).toMatchObject({ total: 11, normal: 6, paid: 4, event: 1 });
+    expect(formatCommentRecordBreakdownLine(/** @type {any} */ (b))).toBe('内訳: 通常 6 / Bits 2 / サブスク 1 / 再サブ 1 / レイド 1');
+  });
+
+  it('呼び名の分からない有料の行が混ざると、まとめの名前で出す', () => {
+    const st = createRecordBreakdownInStepState();
+    const rows = [
+      { commentNo: '1', text: 'a', ytKind: 'superchat', ytPlatform: 'youtube' },
+      { commentNo: '2', text: 'b', ytKind: 'superchat' }
+    ];
+    const b = resolveRecordBreakdownInStep(st, 'lv1', 2, { rows });
+    expect(formatCommentRecordBreakdownLine(/** @type {any} */ (b))).toBe('内訳: ギフト等 2');
+  });
+
+  it('種類の分からない行で先に数えても、台帳が記録と同じ数になったら正しい分け方に直す(2026-12-06 Twitch e2e)', () => {
+    const st = createRecordBreakdownInStepState();
+    const tw = { ytPlatform: 'twitch' };
+    const plain = [1, 2, 3].map((n) => ({ commentNo: String(n), text: `t${n}` }));
+    expect(resolveRecordBreakdownInStep(st, 'lv1', 3, { rows: plain })).toMatchObject({ normal: 3, paid: 0 });
+    const kinds = [
+      { ...plain[0], ...tw, ytKind: 'text' },
+      { ...plain[1], ...tw, ytKind: 'superchat' },
+      { ...plain[2], ...tw, ytKind: 'tw_raid' }
+    ];
+    const b = resolveRecordBreakdownInStep(st, 'lv1', 3, { rows: kinds });
+    expect(b).toMatchObject({ total: 3, normal: 1, paid: 1, event: 1 });
+    expect(formatCommentRecordBreakdownLine(/** @type {any} */ (b))).toBe('内訳: 通常 1 / Bits 1 / レイド 1');
+  });
 });

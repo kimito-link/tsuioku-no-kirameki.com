@@ -825,6 +825,7 @@ import { laneCandidatesFromStoredComments } from '../data/sources/laneFromStored
 import { findLatestLiveIdFromStoredComments } from '../data/acquirers/laneFromStorage.js';
 import { buildUserLaneDiagSnapshot } from '../lib/userLaneDiagSnapshot.js';
 import { shouldSkipStoryUserLaneCandidateByContamination } from '../lib/storyUserLaneContaminationGuard.js';
+import { stripViewerAvatarContamination as stripViewerAvatarContaminationPure } from '../lib/viewerAvatarContaminationStrip.js';
 import { explainSupportGridDisplayTier } from '../lib/supportGridDisplayTier.js';
 import { parseCommentIngestLog } from '../lib/commentIngestLog.js';
 import { pickDevMonitorDebugSubset } from '../lib/devMonitorDebugSubset.js';
@@ -946,7 +947,7 @@ import {
   takeOptimisticPaintSamples
 } from '../lib/commentPostDiag.js';
 import { KEY_COMMENT_POST_DIAG } from '../lib/commentPostDiagKey.js';
-import { avatarCompareKey, isSameAvatarUrl } from '../lib/avatarUrlCompare.js';
+import { avatarCompareKey } from '../lib/avatarUrlCompare.js';
 // 一意アバター数の集計(純関数・挙動同値で popup-entry から切り出し)。
 import { countUniqueAvatarEntries } from '../lib/avatarEntryCounts.js';
 import { resolveStoryLaneAvatarSrc } from '../lib/storyLaneAvatarSrc.js';
@@ -6544,7 +6545,11 @@ function renderStoryUserLane() {
     // viewer uid と一致する自コメまで contamination guard で除外される(= りんくレーンに自コメが出ない)。
     // 同一 userId の storage エントリに1件でも self-posted があれば own-posted 扱い。
     // v0.1.773: 集約ごとの全件走査をやめ、事前計算した ownPostedUidSet の O(1) 参照に置換。
-    const ownPostedForUid = ownPostedUidSet.has(uidRaw);
+    // ★2026-12-06: ニコ生のページの欄から送った自分のコメントは拡張の送信記録に無いが、コメント自体が
+    //   自分の数値IDを持つ。UID の一致は本人の確かな印(ギフト列と同じ)。配信者として見ているときは除く。
+    const ownPostedForUid =
+      ownPostedUidSet.has(uidRaw) ||
+      (Boolean(viewerUid) && uidRaw === viewerUid && uidRaw !== broadcasterUid);
     // 配信者ID未確定で numeric userId 段を出すと配信者/周辺ユーザーを誤表示するので匿名段に倒す。
     // v0.1.775: own-posted(=自分)は確実に本人なので numeric でも通す(自分をアイコン列に出す)。
     if (!broadcasterUid && !ownPostedForUid && /^\d{5,14}$/.test(uidRaw)) continue;
@@ -13750,7 +13755,7 @@ async function requestInterceptCacheFromOpenTab(watchUrl, opts = {}) {
 //   src/lib/interceptCacheMerge.js へ移設(挙動不変)。上部で import。
 
 /**
- * 誤って「自分のサムネ」を他者コメントに付けた履歴を除去する。
+ * 誤って「自分のサムネ」を他者コメントに付けた履歴を除去する(本体は lib/viewerAvatarContaminationStrip.js)。
  * @param {PopupCommentEntry[]} entries
  * @param {string} liveId
  * @param {WatchPageSnapshot|null|undefined} snapshot
@@ -13760,50 +13765,12 @@ function stripViewerAvatarContamination(entries, liveId, snapshot) {
   if (!Array.isArray(entries) || entries.length === 0) {
     return { next: Array.isArray(entries) ? entries : [], patched: 0 };
   }
-  const viewerAvatar = String(snapshot?.viewerAvatarUrl || '').trim();
-  const viewerUid = String(snapshot?.viewerUserId || '').trim();
-  const broadcasterUid = String(snapshot?.broadcasterUserId || '').trim();
-  if (!isHttpOrHttpsUrl(viewerAvatar) && !viewerUid && !broadcasterUid) {
-    return { next: entries, patched: 0 };
-  }
-
-  const isBroadcasterViewing = Boolean(viewerUid && broadcasterUid && viewerUid === broadcasterUid);
   const ownPostedIds = getOwnPostedMatchedIdSet(entries, liveId);
-  let patched = 0;
-  const next = entries.map((e) => {
-    let changed = false;
-    const out = { ...e };
-    const isOwn = e?.selfPosted || ownPostedIds.has(popupEntryStableId(e, liveId));
-    const av = String(e?.avatarUrl || '').trim();
-    const avatarAlsoMatches = isHttpOrHttpsUrl(viewerAvatar) && av && isSameAvatarUrl(av, viewerAvatar);
-    if (viewerUid && String(e?.userId || '').trim() === viewerUid) {
-      if (!isOwn) {
-        if (isBroadcasterViewing) {
-          if (avatarAlsoMatches) {
-            delete out.userId;
-            changed = true;
-          }
-        } else {
-          delete out.userId;
-          changed = true;
-        }
-      }
-    }
-    if (broadcasterUid && !isBroadcasterViewing && String(e?.userId || '').trim() === broadcasterUid) {
-      if (!isOwn) {
-        delete out.userId;
-        changed = true;
-      }
-    }
-    if (avatarAlsoMatches && !isOwn) {
-      delete out.avatarUrl;
-      changed = true;
-    }
-    if (!changed) return e;
-    patched += 1;
-    return out;
-  });
-  return { next, patched };
+  return stripViewerAvatarContaminationPure(
+    entries,
+    snapshot,
+    (e) => Boolean(e?.selfPosted) || ownPostedIds.has(popupEntryStableId(e, liveId))
+  );
 }
 
 /**

@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import {
   summarizeCommentRecordBreakdown,
   formatCommentRecordBreakdownLine,
-  classifyRecordRow
+  classifyRecordRow,
+  recordRowSupportLabel
 } from './commentRecordBreakdown.js';
 
 describe('summarizeCommentRecordBreakdown', () => {
@@ -14,7 +15,8 @@ describe('summarizeCommentRecordBreakdown', () => {
       interestArrival: 0,
       followNotice: 0,
       otherSystem: 0,
-      paid: 0
+      paid: 0,
+      event: 0
     });
   });
 
@@ -37,7 +39,8 @@ describe('summarizeCommentRecordBreakdown', () => {
       interestArrival: 0,
       followNotice: 0,
       otherSystem: 0,
-      paid: 0
+      paid: 0,
+      event: 0
     });
   });
 
@@ -156,7 +159,8 @@ describe('formatCommentRecordBreakdownLine', () => {
       interestArrival: 50,
       followNotice: 0,
       otherSystem: 0,
-      paid: 0
+      paid: 0,
+      event: 0
     });
     expect(line).toContain('1,450');
   });
@@ -183,6 +187,7 @@ describe('formatCommentRecordBreakdownLine', () => {
       followNotice: 1,
       otherSystem: 1,
       paid: 0,
+      event: 0,
     });
     expect(formatCommentRecordBreakdownLine(r)).toBe('内訳: 通常 1 / フォロー通知 1 / システム 1');
   });
@@ -209,5 +214,36 @@ describe('有料の応援(ギフト等)は通常に数えない(2026-12-05 TikTo
     expect(r).toMatchObject({ total: 4, normal: 1, paid: 3 });
     expect(rows.map(classifyRecordRow)).toEqual(['normal', 'paid', 'paid', 'paid']);
     expect(formatCommentRecordBreakdownLine(r)).toBe('内訳: 通常 1 / ギフト等 3');
+  });
+});
+
+describe('recordRowSupportLabel(有料・知らせを各サービスの言葉で)', () => {
+  it('同じ kind でもサービスの呼び名にする', () => {
+    expect(recordRowSupportLabel({ ytKind: 'superchat', channelId: 'UCabcdefghijklmnopqrstuv' })).toBe('スーパーチャット');
+    expect(recordRowSupportLabel({ ytKind: 'superchat', ytPlatform: 'twitch' })).toBe('Bits');
+    expect(recordRowSupportLabel({ ytKind: 'superchat', channelId: 'kk:123' })).toBe('KICKs');
+    expect(recordRowSupportLabel({ ytKind: 'superchat', ytPlatform: 'twitcasting' })).toBe('アイテム');
+    expect(recordRowSupportLabel({ ytKind: 'membership', ytPlatform: 'youtube' })).toBe('メンバー加入');
+    expect(recordRowSupportLabel({ ytKind: 'membership', ytPlatform: 'twitch', subEvent: 'resub' })).toBe('再サブ');
+    expect(recordRowSupportLabel({ ytKind: 'membership', ytPlatform: 'twitch', subEvent: 'sub' })).toBe('サブスク');
+    expect(recordRowSupportLabel({ ytKind: 'mx_fan', channelId: 'mx:9' })).toBe('ファン登録');
+  });
+
+  it('サービスが分からない行は呼び名を作らない', () => {
+    expect(recordRowSupportLabel({ ytKind: 'superchat' })).toBe('');
+    expect(recordRowSupportLabel({ ytKind: 'text', ytPlatform: 'twitch' })).toBe('');
+  });
+
+  it('レイド・ポイント交換・ファン登録は通常(コメント)に入れない', () => {
+    expect(classifyRecordRow({ text: 'x', ytKind: 'tw_raid' })).toBe('event');
+    expect(classifyRecordRow({ text: 'x', ytKind: 'tw_reward' })).toBe('event');
+    expect(classifyRecordRow({ text: 'x', ytKind: 'kk_host' })).toBe('event');
+    expect(classifyRecordRow({ text: 'x', ytKind: 'mx_fan' })).toBe('event');
+    expect(classifyRecordRow({ text: 'x', ytKind: 'yt_gift' })).toBe('paid');
+  });
+
+  it('種類ごとの合計がまとめと違うときは分けずに出す', () => {
+    const b = { total: 10, normal: 5, interestArrival: 0, followNotice: 0, otherSystem: 0, paid: 5, paidParts: [['Bits', 3], ['サブスク', 1]] };
+    expect(formatCommentRecordBreakdownLine(/** @type {any} */ (b))).toBe('内訳: 通常 5 / ギフト等 5');
   });
 });

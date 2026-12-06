@@ -76,7 +76,8 @@ describe('パーサの行 → 横欄・会場のチップ(全サービス)', () 
     const chips = chipsOf('twitch', rows);
     expect(chips.map((c) => c.key).slice(0, 6)).toEqual(['estimatedViewerSpend', 'estimatedStreamerTakeHome', 'bits', 'subs', 'gifts', 'raids']);
     expect(textOf(chips, 'estimatedViewerSpend')).toMatch(/^約¥/);
-    expect(textOf(chips, 'subs')).toBe('1');
+    // 受信の msg-id=resub = 継続のサブスク。同じ枠の中に「うち再サブ」を添える(2026-12-06)
+    expect(textOf(chips, 'subs')).toBe('1（うち再サブ 1）');
   });
 
   it('Kick: 推定 → Kicks → サブスク → ギフトサブ → ホスト(回数と人数)', () => {
