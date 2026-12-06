@@ -2370,6 +2370,20 @@
       ]
     },
     {
+      "file": "src/lib/appendOnlyRowsFold.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/atmosphereBalanceRender.js",
       "featureCount": 3,
       "features": [
@@ -10642,6 +10656,16 @@
       ]
     },
     {
+      "file": "src/lib/recentCommentsByUser.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/lib/recordBreakdownInStep.js",
       "featureCount": 1,
       "features": [
@@ -11923,6 +11947,16 @@
     },
     {
       "file": "src/lib/videoWatch/vodHandle.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/viewerAvatarContaminationStrip.js",
       "featureCount": 1,
       "features": [
         "popup"
