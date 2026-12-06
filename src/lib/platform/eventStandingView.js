@@ -65,11 +65,11 @@ export function sameJson(a, b) {
 export function noEventRankingNote(platformId) {
   switch (platformId) {
     case 'twitch':
-      return 'Twitch には公式のイベント順位がありません。いちばん近い公式の数字は、上の Bits ランキングとハイプトレインです。';
+      return 'Twitch には公式のイベント順位がありません。いちばん近い公式の数字は、Bits ランキングとハイプトレインです。';
     case 'kick':
-      return 'Kick には公式のイベント順位がありません。いちばん近い公式の数字は、上の Kicks・ギフトサブのランキングです。';
+      return 'Kick には公式のイベント順位がありません。いちばん近い公式の数字は、KICKs とギフトサブのランキングです。';
     case 'youtube':
-      return 'YouTube には公式のイベント順位がありません。いちばん近い公式の数字は、上のトップファン(スーパーチャット)です。';
+      return 'YouTube には公式のイベント順位がありません。いちばん近い公式の数字は、トップファン(チャットでの参加の順位)です。';
     case 'abema':
       return 'ABEMA には公式のイベント順位がありません。';
     case 'tiktok':
