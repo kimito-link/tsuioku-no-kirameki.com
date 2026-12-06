@@ -13,6 +13,7 @@ import { NICO_VIDEO_COMMENT_ROWS_CAP } from './nicoVideoComments.js';
 import { isNicoNumericUserId } from './nicoVideoWatchMeta.js';
 import { attachVideoCommentsToPeople } from '../videoWatch/videoCommentDetail.js';
 import { buildNicoVideoVenue, nicoVideoVenueInnerHtml } from './nicoVideoVenueHtml.js';
+import { deriveAvatarUrlFromUid } from '../deriveAvatarUrlFromUid.js';
 
 export const NICO_VIDEO_WATCH_CARD_TITLE = 'この動画のデータ';
 
@@ -107,14 +108,8 @@ export function buildNicoVideoWatchCardModel(input) {
     ownerIconUrl: (() => {
       const explicit = String(src.ownerIconUrl || '').trim();
       if (/^https:\/\//.test(explicit)) return explicit.slice(0, 500);
-      const oid = String(src.ownerId || '').trim();
-      if (/^\d+$/.test(oid)) {
-        const numId = Number(oid);
-        if (Number.isSafeInteger(numId) && numId > 0) {
-          return `https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/s/${Math.floor(numId / 10000)}/${numId}.jpg`;
-        }
-      }
-      return '';
+      // 投稿者の顔は正本(deriveAvatarUrlFromUid)で組み立てる。URL の形をここへ写さない(usericonUrlGuard)
+      return deriveAvatarUrlFromUid(String(src.ownerId || '').trim());
     })(),
     recordedStreams: streamCount,
     recordedComments: itemCount,

@@ -715,8 +715,10 @@
 | `src/extension/popup/init/devMonitorExport.js` | 1 | ポップアップ(応援レーン) |
 | `src/extension/popup/init/frameTheme.js` | 1 | ポップアップ(応援レーン) |
 | `src/extension/popup/nicoEstimatedSpendChip.js` | 1 | ポップアップ(応援レーン) |
+| `src/extension/popup/nlMainScrollGuard.js` | 1 | ポップアップ(応援レーン) |
 | `src/extension/popup/renderAcquisitionDashboard.js` | 1 | ポップアップ(応援レーン) |
 | `src/extension/popup/report/htmlReportDocument.js` | 1 | ポップアップ(応援レーン) |
+| `src/extension/popup/videoBoardScrollAnchor.js` | 1 | ポップアップ(応援レーン) |
 | `src/extension/popup/wireLaneUserDetailOpen.js` | 1 | ポップアップ(応援レーン) |
 | `src/extension/popup/wirePanelVoiceReadingButton.js` | 1 | ポップアップ(応援レーン) |
 | `src/extension/popup/wireVoiceChorusToggle.js` | 1 | ポップアップ(応援レーン) |
@@ -1297,6 +1299,7 @@
 | `src/lib/youtube/ytRelatedVideos.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/youtube/ytReplyCount.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/youtube/ytSplitPersist.js` | 1 | ポップアップ(応援レーン) |
+| `src/lib/youtube/ytVideoAutoFeed.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/youtube/ytVideoWatchCard.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/youtube/ytVideoWatchMeta.js` | 1 | ポップアップ(応援レーン) |
 | `src/server/nicoliveGuest.js` | 1 | Web版 追憶のきらめき ランキング(/live/) |

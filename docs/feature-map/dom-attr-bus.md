@@ -62,6 +62,8 @@
 | `data-nl-hoisted` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-lane-user-detail-wired` | extension/popup/wireLaneUserDetailOpen.js | extension/popup/wireLaneUserDetailOpen.js |
 | `data-nl-metric` | extension/popup/nicoEstimatedSpendChip.js<br>lib/platform/platformMetricChrome.js | extension/popup/nicoEstimatedSpendChip.js<br>lib/platform/platformMetricChrome.js |
+| `data-nl-mkt-gate-disabled` | lib/marketingExportGate.js | lib/marketingExportGate.js |
+| `data-nl-mkt-gate-lv` | lib/marketingExportGate.js | lib/marketingExportGate.js |
 | `data-nl-mkt-title` | lib/marketingExportGate.js | lib/marketingExportGate.js |
 | `data-nl-nvv-bound` | extension/hydrateNicoVideoVenueMore.js | extension/hydrateNicoVideoVenueMore.js |
 | `data-nl-nvv-feed` | extension/hydrateNicoVideoVenueMore.js | extension/hydrateNicoVideoVenueMore.js |

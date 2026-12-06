@@ -134,8 +134,8 @@ describe('公式ランキングの期間・名前・数の区切り(2026-11-08 P
     const { STREAM_PLATFORMS } = await import('../platform/streamPlatform.js');
     const kick = STREAM_PLATFORMS.kick;
     expect(officialWords(kick).sentence).toContain('Kick のチャット欄のランキングの「歴代トップKICKユーザー」と同じ値です。');
-    expect(officialWords(kick).heading).toBe('Kick 公式の Kicks ランキング（累計）');
-    expect(ytWordingPlatformOfficial(ytWording('550000貢', { topFans: true }), kick)).toBe('550,000 Kicks');
+    expect(officialWords(kick).heading).toBe('Kick 公式の KICKs ランキング（累計）');
+    expect(ytWordingPlatformOfficial(ytWording('550000貢', { topFans: true }), kick)).toBe('550,000 KICKs');
   });
   it('Twitch はチャンネルごとの期間を見出しに出す・記録の言葉に戻せる', async () => {
     const { ytWording, ytWordingPlatformOfficial, ytWordingPlatformFixed, officialWords } = await import('./ytWording.js');
@@ -186,7 +186,7 @@ describe('ふわっちの言葉', () => {
   it('サブスクが無いので「ギフトサブ」を書かない', () => {
     const p = STREAM_PLATFORMS.whowatch;
     expect(ytWordingPlatformFixed('スーパーチャット・ギフトの合計の順位', p)).toBe('アイテムの合計の順位');
-    expect(ytWordingPlatformFixed('スーパーチャット・ギフトの合計の順位', STREAM_PLATFORMS.kick)).toBe('Kicks・ギフトサブの合計の順位');
+    expect(ytWordingPlatformFixed('スーパーチャット・ギフトの合計の順位', STREAM_PLATFORMS.kick)).toBe('KICKs・ギフトサブの合計の順位');
   });
 });
 

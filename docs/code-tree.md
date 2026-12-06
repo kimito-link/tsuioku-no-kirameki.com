@@ -59,8 +59,9 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.pending-changelog/** (2)
+- 📁 **.pending-changelog/** (3)
   - `README.md`
+  - `official-board-words-1205.md`
   - `pop-three-issues.md`
 - 📁 **_docs/** (5)
   - `CONCEPT-aibou-3nin-2026-09-04.md`
@@ -1258,7 +1259,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3169)
+- 📁 **src/** (3170)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1644,7 +1645,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2806)
+  - 📁 **lib/** (2807)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1864,7 +1865,7 @@
       - `twVodCommentSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
       - `twVodCommentSeed2365.test.js`
       - `twVodMore2369.test.js`
-    - 📁 **videoWatch/** (65)
+    - 📁 **videoWatch/** (66)
       - 📁 **fixtures/** (2)
         - `twitcasting-movie-843232645-comment-items.slim.html`
         - `twitch-vod-2940252213-replay-chat.slim.html`
@@ -1911,6 +1912,7 @@
       - `videoRecordedCard.js` — 動画・録画共通の累積記録。DOM の位置・表示人数上限を記録の身元や件数にしない。I/Oなし。
       - `videoRecordedCard.test.js`
       - `videoRecordedCardIdb.test.js`
+      - `videoReplyVisual.test.js`
       - `videoSidePanelFacesFirst.test.js`
       - `videoTopStats.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `videoTopStats.test.js`

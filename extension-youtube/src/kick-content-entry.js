@@ -32,7 +32,7 @@ import {
   parseKickUserIcon,
   parseKickKicksLeaderboard,
   kickKicksLeaderboardUrl,
-  parseKickSubsLeaderboard,
+  pickKickSubsBoard,
   kickSubsLeaderboardUrl,
   kickEmoteCatalogUrl,
 } from '../../src/lib/kick/kickApi.js';
@@ -103,6 +103,7 @@ const diag = {
   boardRows: 0,
   subBoardRows: 0,
   subBoardFrom: '',
+  subBoardPeriod: '',
   subBoardFail: 0,
   boardFrom: '',
   boardFail: 0,
@@ -428,7 +429,7 @@ function startReader(slug, key, ids) {
       safeSendMessage({ type: 'YT_STREAM_META', payload: { videoId: key, followerSample: { ...follow, at: Date.now() } } });
     }
     if (evName === 'KicksLeaderboardUpdated') return sendBoard(parseKickKicksLeaderboard(f.data), 'socket');
-    if (evName === 'GiftsLeaderboardUpdated') return sendSubBoard(parseKickSubsLeaderboard(f.data), 'socket');
+    if (evName === 'GiftsLeaderboardUpdated') return sendSubBoard(pickKickSubsBoard(f.data), 'socket');
     const del = parseKickDeleted(f);
     if (del) {
       diag.deleted += 1;
@@ -487,19 +488,21 @@ function startReader(slug, key, ids) {
     saveDiagSoon();
   };
   /**
-   * 2つめの公式ランキング = kick.com のチャット欄の順位表の「サブ」(ギフトサブ・通算)。
-   *   Kicks の順位表(歴代)と並べるので期間は通算にそろえる。数は Kick の値そのまま。
-   * @param {any} rows @param {string} from
+   * 2つめの公式ランキング = kick.com のチャット欄の順位表の「サブ」(ギフトサブ)。
+   *   ページで最初に見えるのは今週の表なので今週を出す(2026-12-05 PC 実ページ照合)。数は Kick の値そのまま。
+   * @param {{ rows: any[], period: string }} board @param {string} from
    */
   let subBoardAt = 0;
-  const sendSubBoard = (rows, from) => {
+  const sendSubBoard = (board, from) => {
+    const rows = board?.rows;
     if (!Array.isArray(rows) || !rows.length) return;
     subBoardAt = Date.now();
     diag.subBoardRows = rows.length;
     diag.subBoardFrom = from;
+    diag.subBoardPeriod = board.period;
     safeSendMessage({
       type: 'YT_LEADERBOARD',
-      payload: { videoId: key, slot: 'sub', title: 'ギフトサブ ランキング', unit: 'サブ', period: 'ALLTIME', rows },
+      payload: { videoId: key, slot: 'sub', title: 'ギフトサブ ランキング', unit: 'サブ', period: board.period, rows },
     });
     saveDiagSoon();
   };
@@ -507,8 +510,8 @@ function startReader(slug, key, ids) {
     const url = kickSubsLeaderboardUrl(slug);
     if (!url || stopped) return;
     try {
-      const rows = parseKickSubsLeaderboard(await getJson(url));
-      if (rows.length) return sendSubBoard(rows, 'api');
+      const board = pickKickSubsBoard(await getJson(url));
+      if (board.rows.length) return sendSubBoard(board, 'api');
     } catch {
       /* 下で数える */
     }

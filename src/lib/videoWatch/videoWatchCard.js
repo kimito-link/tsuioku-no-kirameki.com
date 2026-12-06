@@ -125,7 +125,6 @@ export function buildVodVideoWatchCardModel(input) {
       ? String(src.ownerIconUrl).trim().slice(0, 500)
       : '',
     videoAuthorCount: authors.length,
-    readComments: loadedCommentCount,
     recordedSummary,
     ...(emptyHint ? { emptyHint } : {}),
     facts: normalizeVideoFacts(src.facts),

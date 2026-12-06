@@ -129,7 +129,9 @@ describe('動画コメントと返信の視覚化 (上部統計・顔タイル�
       expect(html.indexOf('nlsb-video-watch-card__video-title')).toBeLessThan(html.indexOf('nlsb-viewer-behavior'));
       expect(html.indexOf('nlsb-video-watch-card__channel-icon')).toBeLessThan(html.indexOf('nlsb-viewer-behavior'));
       expect(html.indexOf('nlsb-video-watch-card__desc')).toBeLessThan(html.indexOf('nlsb-viewer-behavior'));
-      expect(m?.readComments).toBe(2);
+      // 録画のカードは readComments を持たない(会場の帯は 再生・コメント だけ・venueVideoPages2263)。件数は案内文で出す
+      expect(m?.readComments).toBeUndefined();
+      expect(m?.recordedSummary).toContain('読み込み済み 2 件');
     }
 
     const nico = buildNicoVideoWatchCardModel({
@@ -148,5 +150,34 @@ describe('動画コメントと返信の視覚化 (上部統計・顔タイル�
     });
     expect(tt.rows[0]?.likeCount).toBe(42);
     expect(tt.rows[0]?.replyCount).toBe(3);
+  });
+  it('返信を行から数えられないときは、記録の件数から引いて「コメント N 件」を作らない', () => {
+    const card = {
+      platform: 'twitch',
+      readComments: 5,
+      videoRows: [],
+      behavior: { rows: [{ id: 'u1', creatorReplies: [{ id: 'x', name: 'X', kind: 'creator' }], viewerReplies: [] }] },
+    };
+    const m = videoTopStatsModel(card);
+    expect(m?.replyCount).toBe(1);
+    expect(m?.parentCount).toBeNull();
+    expect(videoTopStatsHtml(card)).not.toContain('nl-video-stat-reply-split');
+  });
+
+  it('録画ページの投稿者の顔は JSON-LD の作者画像だけを使い、ページ内の別の avatar 画像を拾わない', async () => {
+    const { readVodWatchDom } = await import('./vodCommentsFromDom.js');
+    const doc = new DOMParser().parseFromString(
+      '<html><head><title>v</title></head><body><div class="tw-avatar"><img src="https://example.com/me.png"></div></body></html>',
+      'text/html',
+    );
+    const read = readVodWatchDom(doc, { platform: 'twitch', videoId: '123' });
+    expect(/** @type {any} */ (read).ownerIconUrl).toBeUndefined();
+  });
+
+  it('ニコニコ動画の投稿者の顔は正本の deriveAvatarUrlFromUid と同じ URL', async () => {
+    const { buildNicoVideoWatchCardModel } = await import('../niconico/nicoVideoWatchCard.js');
+    const { deriveAvatarUrlFromUid } = await import('../deriveAvatarUrlFromUid.js');
+    const m = buildNicoVideoWatchCardModel({ videoId: 'sm9', title: 't', ownerId: '2913665', ownerName: 'o' });
+    expect(m.ownerIconUrl).toBe(deriveAvatarUrlFromUid('2913665'));
   });
 });

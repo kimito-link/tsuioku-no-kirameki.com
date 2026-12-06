@@ -75,7 +75,7 @@ export function viewerBehaviorBoardStyleText(rootSel, _placement = 'overlay') {
     rootSel + ' .nl-story-userlane{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start;}' +
     rootSel + ' .nl-story-userlane-cell{position:relative;display:inline-flex;flex-direction:column;align-items:center;width:52px;padding:0;border:0;background:transparent;cursor:pointer;text-decoration:none;color:inherit;}' +
     rootSel + ' .nl-story-userlane-reactions{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin-top:1px;font-size:9px;line-height:1.15;}' +
-    rootSel + ' .nl-story-userlane-like-badge,.nl-story-userlane-reply-badge{display:inline-block;padding:0 3px;border-radius:6px;background:rgba(251,191,36,.18);color:#5a4a32;font-weight:700;white-space:nowrap;}' +
+    rootSel + ' .nl-story-userlane-like-badge,' + rootSel + ' .nl-story-userlane-reply-badge{display:inline-block;padding:0 3px;border-radius:6px;background:rgba(251,191,36,.18);color:#5a4a32;font-weight:700;white-space:nowrap;}' +
     rootSel + ' .nl-story-userlane-reply-badge{background:rgba(59,130,246,.16);color:#1d4ed8;}' +
     rootSel + ' .nl-story-userlane-avatar,.nl-story-userlane-cell img{width:40px;height:40px;object-fit:cover;border-radius:10px;display:block;}' +
     rootSel + ' .nl-story-userlane-meta{font-size:10px;line-height:1.2;text-align:center;max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +

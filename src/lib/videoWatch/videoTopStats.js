@@ -78,13 +78,15 @@ export function videoTopStatsModel(card) {
   const recorded = recordedRaw != null && (recordedRaw > 0 || officialComments === 0) ? recordedRaw : null;
   const rowsArr = Array.isArray(card.videoRows) ? card.videoRows : [];
   let replyCount = rowsArr.filter((/** @type {any} */ r) => r && (Number(r.replyLevel) === 1 || Boolean(String(r.parentId || '').trim()))).length;
+  const repliesFromRows = replyCount > 0;
   if (replyCount === 0 && Array.isArray(b.rows)) {
     for (const r of b.rows) {
       replyCount += (Array.isArray(r?.creatorReplies) ? r.creatorReplies.length : 0)
         + (Array.isArray(r?.viewerReplies) ? r.viewerReplies.length : 0);
     }
   }
-  const parentCount = recorded != null ? Math.max(0, recorded - replyCount) : null;
+  // 返信を読み込んだ行から数えたときだけ「コメント N 件・返信 M 件」に分ける(人ごとの返信からの代用は記録の件数に入っていないので引かない)
+  const parentCount = recorded != null && repliesFromRows ? Math.max(0, recorded - replyCount) : null;
   const views = count(card.viewCount);
   const platform = String(card.platform || b.platform || 'youtube').trim().toLowerCase();
   const bookmarkLabel = platform === 'tiktok' ? '保存' : 'マイリスト';
