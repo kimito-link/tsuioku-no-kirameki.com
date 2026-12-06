@@ -9,6 +9,7 @@ import { hydrateVideoWatchCardBehavior } from '../lib/videoWatch/videoWatchCardS
 import { videoWatchCardArchiveKey } from '../lib/videoWatch/videoCommentArchive.js';
 import { createVideoRosterKeeper, videoRosterArchiveReply } from '../lib/videoWatch/videoBoardArchiveHydrate.js';
 import { hydrateNicoVideoVenueMore } from './hydrateNicoVideoVenueMore.js';
+import { withVideoBoardScrollAnchor } from './popup/videoBoardScrollAnchor.js';
 import { VIEWER_BEHAVIOR_PENDING_WORD } from '../lib/viewerBehavior.js';
 import { wireVideoLanePersonDetail } from './wireVideoLanePersonDetail.js';
 import { videoIdentityFromUrl, videoCardWrapMatchesIdentity, videoPageUrlOfTab } from '../lib/videoWatch/videoIdentity.js';
@@ -22,6 +23,7 @@ import { VENUE_STAT_STRIP_CSS } from '../lib/venueStatStrip.js';
 import { NICO_VIDEO_VENUE_CSS } from '../lib/niconico/nicoVideoVenueHtml.js';
 import { summaryStorageKey } from '../lib/youtube/ytSplitPersist.js';
 import { sendYtCommentFeedSignal } from '../lib/youtube/ytCommentFeedTabSignal.js';
+import { createYtVideoAutoFeedController } from '../lib/youtube/ytVideoAutoFeed.js';
 import { syncVoiceButtonLabel } from '../lib/voiceButtonLabel.js';
 
 export const VIEWER_BEHAVIOR_BOARD_EL_ID = 'nlsb-viewer-behavior-board';
@@ -71,7 +73,10 @@ export function viewerBehaviorBoardStyleText(rootSel, _placement = 'overlay') {
     rootSel + ' .nlsb-viewer-behavior__totals{font-size:12px;}' +
     rootSel + ' .nl-story-userlane-stack{display:flex;flex-direction:column;gap:6px;margin:6px 0;}' +
     rootSel + ' .nl-story-userlane{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start;}' +
-    rootSel + ' .nl-story-userlane-cell{display:inline-flex;flex-direction:column;align-items:center;width:52px;padding:0;border:0;background:transparent;cursor:pointer;text-decoration:none;color:inherit;}' +
+    rootSel + ' .nl-story-userlane-cell{position:relative;display:inline-flex;flex-direction:column;align-items:center;width:52px;padding:0;border:0;background:transparent;cursor:pointer;text-decoration:none;color:inherit;}' +
+    rootSel + ' .nl-story-userlane-reactions{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin-top:1px;font-size:9px;line-height:1.15;}' +
+    rootSel + ' .nl-story-userlane-like-badge,' + rootSel + ' .nl-story-userlane-reply-badge{display:inline-block;padding:0 3px;border-radius:6px;background:rgba(251,191,36,.18);color:#5a4a32;font-weight:700;white-space:nowrap;}' +
+    rootSel + ' .nl-story-userlane-reply-badge{background:rgba(59,130,246,.16);color:#1d4ed8;}' +
     rootSel + ' .nl-story-userlane-avatar,.nl-story-userlane-cell img{width:40px;height:40px;object-fit:cover;border-radius:10px;display:block;}' +
     rootSel + ' .nl-story-userlane-meta{font-size:10px;line-height:1.2;text-align:center;max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +
     rootSel + ' [data-live-lane-host]{max-height:none;overflow:visible;}' +
@@ -91,6 +96,31 @@ export function viewerBehaviorBoardStyleText(rootSel, _placement = 'overlay') {
  *   hide?: boolean,
  * }} opts
  */
+
+const ytVideoAutoFeed = createYtVideoAutoFeedController({
+  sendSignal: (vid, mode) => {
+    if (typeof chrome !== 'undefined' && chrome?.tabs?.query) {
+      void sendYtCommentFeedSignal(chrome, vid, mode);
+    }
+  },
+  isVisible: () => (typeof document === 'undefined' ? false : document.visibilityState === 'visible'),
+});
+
+/**
+ * DOM 上の動画カードから自動読み込み開始条件を判定する。
+ * @param {Element} el
+ */
+function maybeAutoStartYtVideoFeed(el) {
+  const allBtn = el.querySelector('[data-yt-feed="all"][data-video-id]');
+  const vid = String(allBtn?.getAttribute('data-video-id') || '');
+  if (!vid) return;
+  const status = String(el.querySelector('.nlsb-feed-progress__status')?.textContent || '');
+  const loading = Boolean(el.querySelector('.nlsb-feed-progress[aria-busy="true"]') || status.includes('読み込み中'));
+  const done = /もうありません|最後まで読み込み済み/.test(status);
+  const full = /ここまでです/.test(status);
+  const error = /読めません|混み合|失敗/.test(status);
+  ytVideoAutoFeed.maybeAutoStart({ videoId: vid, hasActionAll: Boolean(allBtn), loading, done, full, error });
+}
 
 /**
  * @param {HTMLElement & { __nlsbBoard?: any }} box
@@ -133,7 +163,10 @@ export function bindViewerBehaviorBoardEvents(box) {
       ev.preventDefault();
       const mode = String(feedBtn.getAttribute('data-yt-feed') || '');
       const vid = String(feedBtn.getAttribute('data-video-id') || '');
-      if (mode === 'all' || mode === 'stop' || mode === 'more') void sendYtCommentFeedSignal(typeof chrome !== 'undefined' ? chrome : null, vid, mode);
+      if (mode === 'all' || mode === 'stop' || mode === 'more') {
+        ytVideoAutoFeed.onUserSignal(vid, mode);
+        void sendYtCommentFeedSignal(typeof chrome !== 'undefined' ? chrome : null, vid, mode);
+      }
       return;
     }
     const summary = t.closest('[data-summary-toggle]');
@@ -198,7 +231,7 @@ export function askVideoCommentsMore(el, opts = {}) {
     const failed = /読めません|混み合/.test(status);
     // 前の結果を見ているだけ(issue なし)は送らない。同じ失敗表示を読み直して回数だけ増やす、にはしない
     if (failed && !issue) return 'failed';
-    if (/もうありません|ここまでです/.test(status)) return 'done';
+    if (/もうありません|ここまでです|最後まで読み込み済み/.test(status)) return 'done';
     const btn = el.querySelector('[data-yt-feed="more"][data-video-id]');
     const vid = String(btn?.getAttribute('data-video-id') || el.querySelector('[data-video-id]')?.getAttribute('data-video-id') || '');
     const remain = videoFeedRemaining(el);
@@ -248,6 +281,7 @@ export function paintViewerBehaviorBoardEl(opts = {}) {
       } catch { /* 帯とレーンが出せなくても要約は残す */ }
     }
     try { wireVideoLanePersonDetail(el, { board: opts.board, document: doc }); } catch { /* 詳細が出なくてもカードは残す */ }
+    try { maybeAutoStartYtVideoFeed(el); } catch { /* 自動読み込みが始められなくてもカードは残す */ }
     if (opts.collapsed === true) {
       const section = el.querySelector('.nlsb-viewer-behavior');
       const body = el.querySelector('.nlsb-viewer-behavior__body');
@@ -258,8 +292,10 @@ export function paintViewerBehaviorBoardEl(opts = {}) {
     }
   };
   if (existing) {
-    if (existing.innerHTML !== html) existing.innerHTML = html;
-    afterPaint(existing);
+    withVideoBoardScrollAnchor(existing, () => {
+      if (existing.innerHTML !== html) existing.innerHTML = html;
+      afterPaint(existing);
+    });
     return;
   }
   const box = doc.createElement('div');
@@ -561,10 +597,15 @@ export function installViewerBehaviorBoardFromStorage(opts) {
   };
 
   /** 動画ページの入口に「いまの DOM を読み直して」と頼む(動画ページのときだけ・変化が無ければページ側は書かない) */
-  const askPageToReread = (/** @type {boolean} */ more = false) => {
+  const askPageToReread = (/** @type {boolean} */ more = false, /** @type {boolean} */ autoMore = false) => {
     if (!pageTabKey || pageTabId == null || typeof opts.sendToTab !== 'function') return;
     try {
-      const p = opts.sendToTab(pageTabId, { type: VIDEO_WATCH_REREAD_MESSAGE, key: pageTabKey, ...(more === true ? { more: true } : {}) });
+      const p = opts.sendToTab(pageTabId, {
+        type: VIDEO_WATCH_REREAD_MESSAGE,
+        key: pageTabKey,
+        ...(more === true ? { more: true } : {}),
+        ...(autoMore === true ? { autoMore: true } : {}),
+      });
       if (p && typeof p.catch === 'function') p.catch(() => {});
     } catch {
       /* 入口がまだ無いタブでも塗りは続く */
@@ -621,7 +662,7 @@ export function installViewerBehaviorBoardFromStorage(opts) {
   return lastInstalledBoard;
 }
 
-/** @type {{ refresh: () => void, notePageTab: (tab: any) => void, askPageToReread: (more?: boolean) => void, pageIdentity?: () => ({ service: string, key: string, card?: any } | null) } | null} */
+/** @type {{ refresh: () => void, notePageTab: (tab: any) => void, askPageToReread: (more?: boolean, autoMore?: boolean) => void, pageIdentity?: () => ({ service: string, key: string, card?: any } | null) } | null} */
 let lastInstalledBoard = null;
 
 /**
@@ -631,7 +672,8 @@ let lastInstalledBoard = null;
  */
 export function pulseVideoPageTabForSidePanel() {
   try {
-    lastInstalledBoard?.askPageToReread();
+    const visible = typeof document === 'undefined' || document.visibilityState === 'visible';
+    lastInstalledBoard?.askPageToReread(false, visible);
   } catch {
     /* 頼めなくても塗りは続く */
   }

@@ -26,6 +26,7 @@ import { createTtVodCommentFeed } from '../lib/tiktok/ttVodCommentFeed.js';
 import { createKkVodCommentSeed, parseKickChannelVideo, kickChannelVideosUrl, kickVodFetchJson, kickPageJson } from '../lib/kick/kkVodCommentSeed.js';
 import { kickChannelApiUrl, parseKickChannel } from '../lib/kick/kickApi.js';
 import { publishVodFeedState, onVodFeedRequest } from '../lib/videoWatch/vodVenueCommentFeed.js';
+import { createVodAutoFeedGuard } from '../lib/videoWatch/vodAutoFeed.js';
 
 /** 横の欄(viewerBehaviorBoardPaint.js)が既存の見回りで送る「読み直して」の合図 */
 const VIDEO_WATCH_REREAD_MESSAGE = 'NLS_VIDEO_WATCH_REREAD';
@@ -101,12 +102,14 @@ function publishTwFeedState() {
 }
 
 /** v0.1.2369: 会場・横の欄を下まで送ったときの続きの読み込み。'all' は終わり・止めるまで 1 回分ずつ(1 本につき 1 走) */
+const vodAutoFeed = createVodAutoFeedGuard();
 let twMoreAll = false;
 async function twVodReadMore(/** @type {'more' | 'all' | 'stop'} */ mode) {
   const page = vodWatchPageFromUrl(String(location.href || ''));
   const reader = page ? vodFeedReaders[page.platform] : null;
   if (!page || !reader) return;
-  if (mode === 'stop') { twMoreAll = false; return; }
+  if (mode === 'stop') { twMoreAll = false; vodAutoFeed.onUserStop(page.videoId); return; }
+  vodAutoFeed.onUserResume(page.videoId);
   if (mode === 'more') { await reader.more(page); publishTwFeedState(); return; }
   if (twMoreAll) return;
   twMoreAll = true;
@@ -205,6 +208,9 @@ function refresh() {
     twVodIconLookup.setIcons(liveIcons);
     void twVodIconLookup.request(read.authors);
   }
+  const ownerIconFromLive = liveIcons && page.ownerId && typeof liveIcons[String(page.ownerId).toLowerCase()] === 'string'
+    ? String(liveIcons[String(page.ownerId).toLowerCase()])
+    : '';
   const card = buildVodVideoWatchCardModel({
     platform: page.platform,
     videoId: page.videoId,
@@ -213,6 +219,8 @@ function refresh() {
     viewCount: read.viewCount,
     ownerId: page.ownerId,
     ownerName: read.ownerName,
+    ownerIconUrl: /** @type {any} */ (read).ownerIconUrl || ownerIconFromLive,
+    description: /** @type {any} */ (read).description || '',
     videoAuthors: read.authors,
     facts: read.facts,
     pageSignals: read.pageSignals,
@@ -273,7 +281,15 @@ function refresh() {
     //   DOM を読むだけで、変化が無ければ書かない(上の sig)。新しいタイマー・Observer は使わない。
     chrome.runtime.onMessage.addListener((msg) => {
       if (!msg || msg.type !== VIDEO_WATCH_REREAD_MESSAGE) return;
-      if (msg.more === true) void twVodReadMore('more'); // v0.1.2369: 横の欄を下まで送った(Twitch 録画のコメントの続き)。v0.1.2375: Kick・ツイキャスも同じ振り分けで
+      if (msg.more === true) {
+        void twVodReadMore('more'); // v0.1.2369: 横の欄を下まで送った(Twitch 録画のコメントの続き)。v0.1.2375: Kick・ツイキャスも同じ振り分けで
+      } else if (msg.autoMore === true && !twMoreAll) {
+        const page = vodWatchPageFromUrl(String(location.href || ''));
+        const reader = page ? vodFeedReaders[page.platform] : null;
+        if (page && reader && vodAutoFeed.shouldAutoStep({ videoId: page.videoId, readerState: reader.feedState(page) })) {
+          void reader.more(page).then(() => publishTwFeedState());
+        }
+      }
       refresh();
     });
   } catch {

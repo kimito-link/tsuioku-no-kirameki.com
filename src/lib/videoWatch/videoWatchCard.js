@@ -47,6 +47,8 @@ function vodHandleOf(id) {
  *   viewCount?: number | null,
  *   ownerId?: string,
  *   ownerName?: string,
+ *   ownerIconUrl?: string,
+ *   description?: string,
  *   videoAuthors?: readonly any[],
  *   videoComments?: readonly any[],
  *   facts?: { commentTotal?: unknown, publishDate?: unknown, length?: unknown },
@@ -92,8 +94,17 @@ export function buildVodVideoWatchCardModel(input) {
     platform,
     contentKind: 'video',
   });
+  const videoRows = videoCommentRowsForStore(vodCommentsInPageOrder(authors), {
+    videoId: String(src.pageKey || src.videoId || '').trim(),
+    platform,
+    nowMs: src.nowMs,
+  });
   // v0.1.2263(りんく 11-27「…まだ記録していません。…」は動画ページで否定から入って読める): 否定の言い方をやめる
+  const loadedCommentCount = Math.max(Array.isArray(src.videoComments) ? src.videoComments.length : 0, videoRows.length);
   let recordedSummary = `いま見えているコメントの投稿者は ${authors.length.toLocaleString('ja-JP')} 人です。`;
+  if (authors.length > 0 && loadedCommentCount > authors.length) {
+    recordedSummary += `読み込み済み ${loadedCommentCount.toLocaleString('ja-JP')} 件（同じ人の複数投稿は1人として集計）。`;
+  }
   // メンバーシップ限定の録画は「まだ読めません」でなく本当の理由(会場の空の案内も同じ言葉・videoBoardFromWatchCard が渡す)
   const emptyHint = authors.length === 0 && src.access === 'members' ? VIDEO_GRID_EMPTY_HINT_MEMBERS : '';
   if (authors.length === 0) {
@@ -105,10 +116,14 @@ export function buildVodVideoWatchCardModel(input) {
     kind: 'video',
     platform,
     title: String(src.title || '').replace(/\s+/g, ' ').trim(),
+    description: String(src.description || '').trim().slice(0, 1500),
     viewCount,
     viewCountText: viewCount == null ? '' : `${viewCount.toLocaleString('ja-JP')} 回`,
     ownerId: String(src.ownerId || '').trim(),
     ownerName: String(src.ownerName || '').replace(/\s+/g, ' ').trim(),
+    ownerIconUrl: /^https:\/\//.test(String(src.ownerIconUrl || '').trim())
+      ? String(src.ownerIconUrl).trim().slice(0, 500)
+      : '',
     videoAuthorCount: authors.length,
     recordedSummary,
     ...(emptyHint ? { emptyHint } : {}),
@@ -118,11 +133,7 @@ export function buildVodVideoWatchCardModel(input) {
     ...(src.pageSignals && typeof src.pageSignals === 'object' && (platform === 'twitcasting' || platform === 'kick') ? { pageSignals: src.pageSignals } : {}),
     ...(CAPTURE_CONCEPTS[platform] ? { captureConcepts: CAPTURE_CONCEPTS[platform] } : {}),
     // v0.1.2263: 会場が読む行(YouTube の動画のカードと同じ形・videoCommentRows.js)。読めた本文だけ
-    videoRows: videoCommentRowsForStore(vodCommentsInPageOrder(authors), {
-      videoId: String(src.pageKey || src.videoId || '').trim(),
-      platform,
-      nowMs: src.nowMs,
-    }),
+    videoRows,
   };
 }
 
@@ -174,10 +185,24 @@ export function vodVideoWatchCardInnerHtml(model) {
   const views = model.viewCountText
     ? `<p class="nlsb-video-watch-card__views"><span class="nlsb-video-watch-card__label">再生</span> ${esc(model.viewCountText)}</p>`
     : '';
+  const ownerIconUrl = /^https:\/\//.test(String(model.ownerIconUrl || '').trim()) ? String(model.ownerIconUrl).trim() : '';
+  const ownerIcon = ownerIconUrl
+    ? `<img class="nlsb-video-watch-card__channel-icon" src="${esc(ownerIconUrl)}" alt="" width="24" height="24" loading="lazy" referrerpolicy="no-referrer" style="width:24px;height:24px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:4px">`
+    : '';
+  const ownerLine = model.ownerName || ownerIcon
+    ? `<p class="nlsb-video-watch-card__channel" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">${ownerIcon}${esc(model.ownerName || '')}</p>`
+    : '';
   // そのサービスの呼び方(ツイキャスは「この録画のデータ」・ABEMA は「この見逃し視聴のデータ」)
   const title = vodVideoWatchCardTitle(model.platform);
+  const videoTitleHtml = model.title ? `<p class="nlsb-video-watch-card__video-title">${esc(model.title)}</p>` : '';
+  const descHtml = model.description
+    ? `<details class="nlsb-video-watch-card__desc"><summary>概要</summary><p style="white-space:pre-wrap">${esc(model.description)}</p></details>`
+    : '';
   return (
     `<section class="nlsb-video-watch-card" data-video-id="${esc(model.videoId)}" data-platform="${esc(model.platform)}" aria-label="${esc(title)}">` +
+    videoTitleHtml +
+    ownerLine +
+    descHtml +
     viewerBehaviorBoardInnerHtml(model.behavior) +
     `<h2 class="nlsb-video-watch-card__title">${esc(title)}</h2>` +
     views +

@@ -41,6 +41,22 @@ export function marketingExportDisabledReason(p = {}) {
 }
 
 /**
+ * refresh 冒頭の早期有効化を行ってよいか。
+ * 同じ配信(liveId)に対して applyMarketingExportGate が既に無効(記録0件など)と確定している間は
+ * 冒頭で disabled=false に戻さない(毎回の更新でボタンが点滅する不具合の防止)。
+ * @param {HTMLButtonElement | null | undefined} btn
+ * @param {unknown} liveId
+ * @returns {boolean}
+ */
+export function shouldEarlyEnableMarketingButton(btn, liveId) {
+  if (!btn) return false;
+  const lv = String(liveId || '').trim();
+  if (!lv) return false;
+  if (btn.dataset?.nlMktGateDisabled === '1' && btn.dataset?.nlMktGateLv === lv) return false;
+  return true;
+}
+
+/**
  * v0.1.2265: 2つのマーケボタン(クイック・内訳の中)へ同じ理由を当てる。内訳(details)が閉じていても毎回の描画で呼ぶ。
  *   件数が分かっているのは、コメント配列を読めたとき(storage_ok / fallback_cached / summary)と commentsKnown のとき。
  *   pageIdentity: 横の欄が照合している前面の動画ページの身元(videoPageIdentityForSidePanel・v0.1.2290)。
@@ -78,7 +94,11 @@ export function applyMarketingExportGate(doc, p = {}) {
     if (!b) continue;
     if (b.dataset.nlMktTitle == null) b.dataset.nlMktTitle = b.title || '';
     // 同じ値なら書かない(横の欄の見回りのたびに title を書き直していた・0.1.2375)
-    if (b.disabled !== !!reason) b.disabled = !!reason;
+    const nextDisabled = !!reason;
+    if (b.disabled !== nextDisabled) b.disabled = nextDisabled;
+    const nextGateFlag = nextDisabled ? '1' : '';
+    if (b.dataset.nlMktGateDisabled !== nextGateFlag) b.dataset.nlMktGateDisabled = nextGateFlag;
+    if (b.dataset.nlMktGateLv !== targetId) b.dataset.nlMktGateLv = targetId;
     const title = reason || (videoService ? videoMarketingTitle(word) : b.dataset.nlMktTitle);
     if (b.title !== title) b.title = title;
   }

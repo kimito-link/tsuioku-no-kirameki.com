@@ -72,4 +72,41 @@ describe('動画ページの一番上の数字 (v0.1.2313・ライブの横の�
     expect(document.querySelector(`[${VIDEO_TOP_STATS_ATTR}]`)?.outerHTML).toBe(before);
     expect(document.querySelector('#liveStatCards .nl-official-nico-stats__row')?.getAttribute('aria-label')).toBe('この配信の数字');
   });
+
+  it('一覧の最後まで読んだあとに「下へスクロールで増える」と矛盾させない(未読返信・公開件数との差・取得失敗)', () => {
+    const withUnread = buildYtVideoWatchCardModel({
+      videoId: 'qDrbNNuRuHI',
+      viewCount: 100,
+      videoAuthors: authors,
+      videoComments: [{ commentId: 'c1', channelId: authors[0].channelId, name: '人0', text: 'a', replyCount: 13, loadedReplies: 0 }],
+      facts: { commentTotal: 337 },
+      commentFeed: { loaded: 313, total: 337, done: true },
+    });
+    document.body.innerHTML = videoTopStatsHtml(withUnread);
+    const subUnread = document.querySelector('.nl-live-stat-sub--official')?.textContent || '';
+    expect(subUnread).not.toContain('下へスクロールで増える');
+    expect(subUnread).toContain('未読の返信を開くと増える');
+
+    const withGap = buildYtVideoWatchCardModel({
+      videoId: 'qDrbNNuRuHI',
+      viewCount: 100,
+      videoAuthors: authors,
+      facts: { commentTotal: 337 },
+      commentFeed: { loaded: 313, total: 337, done: true },
+    });
+    document.body.innerHTML = videoTopStatsHtml(withGap);
+    const subGap = document.querySelector('.nl-live-stat-sub--official')?.textContent || '';
+    expect(subGap).not.toContain('下へスクロールで増える');
+    expect(subGap).toContain('一覧の最後まで読み込み済み');
+
+    const withErr = buildYtVideoWatchCardModel({
+      videoId: 'qDrbNNuRuHI',
+      viewCount: 100,
+      videoAuthors: authors,
+      facts: { commentTotal: 337 },
+      commentFeed: { loaded: 80, total: 337, error: 'network' },
+    });
+    document.body.innerHTML = videoTopStatsHtml(withErr);
+    expect(document.querySelector('.nl-live-stat-sub--official')?.textContent || '').toContain('続きの取得に失敗しました');
+  });
 });

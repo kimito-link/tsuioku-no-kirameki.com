@@ -227,8 +227,13 @@
           root.classList.remove('nl-count-loading');
           return;
         }
-        // v0.1.2317: 配信していないチャンネルは、横の欄が「—」と理由の title を付ける(待っても数が来ない)。上書きしない
-        if (t === '—' && String(est.getAttribute('title') || '').indexOf('いまは配信していません') === 0) {
+        // v0.1.2317: 配信していないチャンネル・取得不可・取得失敗は、横の欄が「—」と理由の title を付ける(待っても数が来ない)。上書きしない
+        var estTitle = String(est.getAttribute('title') || '');
+        if (t === '—' && (
+          estTitle.indexOf('いまは配信していません') === 0
+          || estTitle.indexOf('ページから同時視聴者数を読み取れませんでした') === 0
+          || estTitle.indexOf('配信ページの情報を読み取れませんでした') === 0
+        )) {
           root.classList.remove('nl-count-loading');
           return;
         }

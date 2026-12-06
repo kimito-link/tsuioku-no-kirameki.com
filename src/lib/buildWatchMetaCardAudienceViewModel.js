@@ -18,7 +18,7 @@ import {
   SPARSE_CONCURRENT_ESTIMATE_NOTE
 } from './watchConcurrentEstimateUiCopy.js';
 import { resolveWatchMetaCardState } from './watchMetaCardStateGate.js';
-import { platformCapability, CHANNEL_OFFLINE_TITLE } from './platform/platformMetrics.js';
+import { platformCapability, CHANNEL_OFFLINE_TITLE, VIEWERS_UNAVAILABLE_TITLE } from './platform/platformMetrics.js';
 
 /**
  * @typedef {Record<string, unknown>} WatchMetaSnapshotMerged
@@ -275,12 +275,20 @@ export function buildWatchMetaCardAudienceViewModel(snapshot, opts) {
     } else if (officialOnly) {
       // 最初の数が来るまでは「読み込み中」。「—」「推定中」「材料待ち」は出さない。
       // v0.1.2317: 配信していないチャンネル(platformFacts.offline)は待っても数が来ないので「—」と理由
-      const offline = /** @type {{ offline?: unknown }|null|undefined} */ (snapshot.platformFacts)?.offline === true;
+      // ページを読んでも同時視聴者数が取れない状態(platformFacts.viewersUnavailable)も「読み込み中」のまま止めない
+      const pf = /** @type {{ offline?: unknown, viewersUnavailable?: unknown }|null|undefined} */ (snapshot.platformFacts);
+      const offline = pf?.offline === true;
+      const viewersUnavailable = !offline && pf?.viewersUnavailable === true;
+      const stopLoading = offline || viewersUnavailable;
       concurrent = {
         phase: 'ready',
-        estText: offline ? '—' : '読み込み中',
+        estText: stopLoading ? '—' : '読み込み中',
         estIsPlaceholder: true,
-        estTitle: offline ? CHANNEL_OFFLINE_TITLE : '配信ページの数を読み込んでいます',
+        estTitle: offline
+          ? CHANNEL_OFFLINE_TITLE
+          : viewersUnavailable
+            ? VIEWERS_UNAVAILABLE_TITLE
+            : '配信ページの数を読み込んでいます',
         subText: '',
         concurrentLoadingHidden: true,
         concurrentReadyHidden: false,

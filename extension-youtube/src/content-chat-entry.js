@@ -775,7 +775,7 @@ function setupWatchPageMetaObserver() {
       String(document.title || '').replace(/\s*-\s*YouTube$/i, '').replace(/^\(\d+\)\s*/, '').trim();
 
     const ownerNameEl = document.querySelector(
-      'ytd-watch-metadata #owner #channel-name a, #owner #channel-name a, ytd-video-owner-renderer #channel-name a, #upload-info #channel-name a',
+      'ytd-watch-metadata #owner #attributed-channel-name, #owner #attributed-channel-name, ytd-watch-metadata #owner #channel-name a, #owner #channel-name a, ytd-video-owner-renderer #channel-name a, #upload-info #channel-name a',
     );
     const broadcasterName = String(ownerNameEl?.textContent || '').replace(/\s+/g, ' ').trim();
 
