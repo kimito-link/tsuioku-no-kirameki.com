@@ -153,6 +153,11 @@ const SENTIMENT_LEXICON = {
   ]
 };
 
+/** 感情の辞書を [種類, 正規表現の並び] にしたもの(1件ごとに Object.entries を作らない)。 */
+const SENTIMENT_LEXICON_ENTRIES = /** @type {Array<['positive'|'negative'|'surprise'|'confusion', RegExp[]]>} */ (
+  Object.entries(SENTIMENT_LEXICON)
+);
+
 /**
  * @typedef {{
  *   minute: number,
@@ -200,11 +205,13 @@ export function scoreSentimentTimeline(comments, opts = {}) {
     if (idx < 0 || idx >= buckets.length) continue;
     const bucket = buckets[idx];
     bucket.total += 1;
-    for (const [k, regs] of Object.entries(SENTIMENT_LEXICON)) {
-      for (const r of regs) {
-        if (r.test(v.text)) {
-          bucket[/** @type {'positive'|'negative'|'surprise'|'confusion'} */ (k)] += 1;
-          totals[/** @type {'positive'|'negative'|'surprise'|'confusion'} */ (k)] += 1;
+    // 添字で回す(for…of は1件ごとに入れ物を作り、数万件で GC が重くなる。結果は同じ)
+    for (let e = 0; e < SENTIMENT_LEXICON_ENTRIES.length; e += 1) {
+      const [k, regs] = SENTIMENT_LEXICON_ENTRIES[e];
+      for (let j = 0; j < regs.length; j += 1) {
+        if (regs[j].test(v.text)) {
+          bucket[k] += 1;
+          totals[k] += 1;
           break;
         }
       }

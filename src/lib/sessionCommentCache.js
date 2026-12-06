@@ -97,7 +97,11 @@ export const SESSION_COMMENT_PERSIST_GROWTH_RATIO = 1.15;
  *   書く: 最短間隔(30秒)を過ぎていて、件数が保存時の 1.15 倍以上に増えた
  *   書かない: それ以外
  *
- * @param {{ lv?: unknown, len?: unknown, at?: unknown }|null|undefined} prev 最後に書いた記録(この文書の記憶)
+ *   書かない: 同じ配信で前回「容量が足りない」で断られ、件数が減っていない(2026-12-05)
+ *     session の容量(10MB)を超える記録は何度書いても断られ、そのたびに全件の複製だけが走る
+ *     (実測: 4万行のニコ生で約1秒に1回・1回約0.3秒(CPU 等倍)。保存は一度もされない)。
+ *
+ * @param {{ lv?: unknown, len?: unknown, at?: unknown, quotaFull?: unknown }|null|undefined} prev 最後に書いた記録(この文書の記憶)
  * @param {string} lv 今の配信
  * @param {number} arrLen 今書こうとしている配列の件数
  * @param {number} nowMs
@@ -108,6 +112,7 @@ export function shouldPersistSessionCommentCache(prev, lv, arrLen, nowMs) {
   if (!want || !prev || typeof prev !== 'object') return true;
   if (prev.lv !== want) return true;
   const len = Number(prev.len);
+  if (prev.quotaFull === true && Number.isFinite(len) && Number(arrLen) >= len) return false;
   const at = Number(prev.at);
   if (!Number.isFinite(len) || len <= 0 || !Number.isFinite(at)) return true;
   if (nowMs < at) return true;
@@ -115,4 +120,30 @@ export function shouldPersistSessionCommentCache(prev, lv, arrLen, nowMs) {
   const n = Number(arrLen);
   if (!Number.isFinite(n)) return true;
   return n >= len * SESSION_COMMENT_PERSIST_GROWTH_RATIO;
+}
+
+/**
+ * session への書き込みが断られた理由が「容量が足りない」か(2026-12-05)。
+ *   Chrome の文言は "Session storage quota bytes exceeded. Values were not stored."
+ * @param {unknown} err
+ * @returns {boolean}
+ */
+export function isSessionQuotaError(err) {
+  const msg = String((err && typeof err === 'object' && 'message' in err ? /** @type {any} */ (err).message : err) || '');
+  return /quota/i.test(msg);
+}
+
+/**
+ * session への書き込みに失敗したあとの「最後に書いた記録」(2026-12-05)。
+ *   容量が足りないときは、同じ配信で件数が減るまで書かない印を残す(何度書いても断られ、全件の複製だけが走る)。
+ *   それ以外の失敗は null=次の機会に書き直す。
+ * @param {unknown} err
+ * @param {unknown} lv
+ * @param {number} len
+ * @param {number} nowMs
+ * @returns {{ lv: string, len: number, at: number, quotaFull: true }|null}
+ */
+export function sessionPersistFailureMemo(err, lv, len, nowMs) {
+  if (!isSessionQuotaError(err)) return null;
+  return { lv: String(lv || '').trim().toLowerCase(), len, at: nowMs, quotaFull: true };
 }
