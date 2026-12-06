@@ -55,6 +55,7 @@ describe('★popup の応援ランキング: 全件で数え、並びを安定�
   });
 
   it('室温(直近5分)も全件の list から数える(サンプルで縮めない)', () => {
-    expect(body).toMatch(/for \(const e of list\) \{\s*const at = Number\(e\?\.capturedAt \|\| 0\);/);
+    // 2026-12-06: 数え方は recentCommentsByUser.js(並んでいれば直近の行だけ・答えは全件と同じ)。渡すのは全件の list。
+    expect(body).toMatch(/countRecentCommentsByUser\(list, 5 \* 60 \* 1000, UNKNOWN_USER_KEY\)/);
   });
 });
