@@ -7600,7 +7600,9 @@ function renderStoryAvatarDiag() {
     return;
   }
   const lid = String(STORY_SOURCE_STATE.liveId || '').trim().toLowerCase();
-  const publishSig = `${lid}|${STORY_AVATAR_DIAG_STATE.breakdown?.sampledAt ?? ''}|${combinedSig}`;
+  // 同じ内容の集計時刻は1分単位で届ける(小さな記録は描き直しのたびに数え直すので、毎回だと保存が増える)。
+  const sampledMin = Math.floor(Number(STORY_AVATAR_DIAG_STATE.breakdown?.sampledAt) / 60_000) || 0;
+  const publishSig = `${lid}|${sampledMin}|${combinedSig}`;
   if (lid && publishSig !== storyAvatarDiagLastPublishSig) {
     const now = Date.now();
     mergeAndScheduleFlush('storyDiag', { ...STORY_AVATAR_DIAG_STATE, liveId: lid, capturedAt: now }, lid, now);

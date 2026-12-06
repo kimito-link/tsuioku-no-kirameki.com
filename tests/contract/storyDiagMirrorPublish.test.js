@@ -27,5 +27,9 @@ describe('診断の集計時刻の受け渡し', () => {
     expect(htmlWrites).toBe(1);
     runInNewContext('renderStoryAvatarDiag();', context);
     expect(sent).toEqual([1000, 61000]);
+    // 同じ1分の中の数え直しは保存を増やさない。
+    state.breakdown = { sampledAt: 90000 };
+    runInNewContext('renderStoryAvatarDiag();', context);
+    expect(sent).toEqual([1000, 61000]);
   });
 });
