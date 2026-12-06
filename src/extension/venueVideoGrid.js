@@ -676,7 +676,7 @@ export function createVenueVideoGrid(deps) {
     // 顔の温度(反応の多さ)の段は、いま並んでいる全員の数から決める
     videoGridHeatStep = createReactionHeatStepper(seats.map(seatHeatScore));
     const keys = seats.map((x) => x.key);
-    const hintText = `コメント欄と同じ並びです。${Math.max(videoGridTotal, seats.length).toLocaleString('ja-JP')}人`;
+    const hintText = `新しい順です。${Math.max(videoGridTotal, seats.length).toLocaleString('ja-JP')}人`;
     const curLane = videoGridBody.querySelector('.nl-story-userlane');
     const curHint = videoGridBody.querySelector('.nl-story-userlane-tier-hint');
     // v0.1.2303: 描いた席の並びがそのまま先頭にあり、増えただけなら、増えた席だけ足す(遅延ロード・1万人でも描き直さない)

@@ -17,7 +17,7 @@ import { videoIdentityFromUrl, videoCardWrapMatchesIdentity, videoPageUrlOfTab }
 import { ytVideoWatchCardInnerHtml } from '../lib/youtube/ytVideoWatchCard.js';
 import { nicoVideoWatchCardInnerHtml } from '../lib/niconico/nicoVideoWatchCard.js';
 import { vodVideoWatchCardInnerHtml } from '../lib/videoWatch/videoWatchCard.js';
-import { videoTopStatsHtml } from '../lib/videoWatch/videoTopStats.js';
+import { videoTopStatsHtml, videoLoadState } from '../lib/videoWatch/videoTopStats.js';
 import { VIDEO_COMMENT_FEED_BAR_CSS } from '../lib/videoWatch/videoCommentFeedBar.js';
 import { COMMENT_TOPIC_TAG_CSS } from '../lib/commentTopicLabel.js';
 import { VENUE_STAT_STRIP_CSS } from '../lib/venueStatStrip.js';
@@ -82,6 +82,9 @@ export function viewerBehaviorBoardStyleText(rootSel, _placement = 'overlay') {
     rootSel + ' .nl-story-userlane-meta{font-size:10px;line-height:1.2;text-align:center;max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +
     rootSel + ' [data-live-lane-host]{max-height:none;overflow:visible;}' +
     reactionHeatCss(rootSel) +
+    rootSel + ' .nl-video-stat-load{font-size:11px;font-weight:700;line-height:1.3;margin:1px 0 2px;color:#5a4a32;}' +
+    rootSel + ' .nl-video-stat-load[data-load-state="done"]{color:#166534;}' +
+    rootSel + ' .nl-video-stat-load[data-load-state="stopped"]{color:#b91c1c;}' +
     VIDEO_COMMENT_FEED_BAR_CSS +
     COMMENT_TOPIC_TAG_CSS +
     VENUE_STAT_STRIP_CSS +
@@ -551,6 +554,11 @@ export function installViewerBehaviorBoardFromStorage(opts) {
             collapsed: opts.collapsed === true,
           };
           paintViewerBehaviorBoardEl(paintOpts);
+          // 2026-12-07: 読み込みの状態を呼び出し側へ(全部読み終えた合図の効果音)。動画の鍵は前面タブの鍵、無ければ動画 ID
+          if (html && typeof opts.onVideoLoadState === 'function') {
+            const loadKey = String(pageTabKey || planned.wrap?.videoId || '');
+            try { opts.onVideoLoadState(loadKey, videoLoadState(planned.wrap?.card).state); } catch { /* 合図が失敗しても描画は残す */ }
+          }
           maybeHydrateVideoRosterFromArchive({
             wrap: planned.wrap,
             sequence,

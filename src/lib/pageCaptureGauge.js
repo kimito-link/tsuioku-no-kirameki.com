@@ -171,7 +171,8 @@ export function describeOrderMatch(keys) {
   let same = 0;
   for (let i = 0; i < n; i += 1) if (pageIds[i] === shownIds[i]) same += 1;
   if (same === n) return { label: '同じ', tone: 'ok', drop: 'コメント欄と同じ' };
-  return { label: '違う', tone: 'warn', drop: '新しい順などに並べ替えたため、コメント欄と違う' };
+  // 2026-12-07: 動画の顔は全サービス新しい順(compareVideoRows)。コメント欄(評価順)と違うのは正しい=警告にしない
+  return { label: '新しい順', tone: '', drop: '新しい順に並べているので、コメント欄の順とは違います' };
 }
 
 /**
@@ -274,13 +275,11 @@ export function buildPageCaptureGauge(input) {
   if (num0(faces.captured) > 0 && (faces.shown === 0 || faces.shown == null) && num0(text.captured) === 0 && num0(text.shown) === 0) {
     verdict = '⚠️ 本文が取れていないので、会場に誰も出ていません。';
     verdictTone = 'warn';
-  } else if (order.tone === 'warn' || head.tone === 'warn' || faces.tone === 'warn' || text.tone === 'warn') {
+  } else if (head.tone === 'warn' || faces.tone === 'warn' || text.tone === 'warn') {
     verdict = '⚠️ 途中で落ちている項目があります。下の表の「途中で落ちたところ」を見てください。';
     verdictTone = 'warn';
-  } else if (!empty && (order.tone === 'ok' || contentKind !== 'video') && (head.tone === 'ok' || head.tone === '')) {
-    verdict = contentKind === 'video'
-      ? '✅ コメント欄と同じ並びで、顔・本文・人数がそろっています。'
-      : '✅ 顔・本文・人数がそろっています。';
+  } else if (!empty && (head.tone === 'ok' || head.tone === '')) {
+    verdict = '✅ 顔・本文・人数がそろっています。';
     verdictTone = 'ok';
   } else if (empty) {
     verdict = 'まだこのページからコメントを取れていません。';

@@ -68,14 +68,14 @@ describe('表示の古さ(並び専用・「いま」に依存しない)', () =>
     expect(compareYtAuthorNewest({ pageAgeMs: 3 * DAY, postedAtMs: 1 }, { pageAgeMs: 14 * DAY, postedAtMs: 999 })).toBeLessThan(0);
     expect(compareYtAuthorNewest({ postedAtMs: 5 }, { postedAtMs: 9 })).toBeGreaterThan(0);
   });
-  it('compareVideoPageAge は古さ、compareVideoRows はページの順(v0.1.2273)・匿名は最後', () => {
+  it('compareVideoPageAge は古さ、compareVideoRows は新しい順(同じ古さはページの順・2026-12-07)・匿名は最後', () => {
     expect(compareVideoPageAge({ pageAgeMs: 14 * DAY, pageAt: 1 }, { pageAgeMs: 14 * DAY, pageAt: 9 })).toBe(0);
     expect(compareVideoRows({ pageAgeMs: 14 * DAY, pageAt: 1, pageOrder: 0 }, { pageAgeMs: 14 * DAY, pageAt: 9, pageOrder: 1 })).toBeLessThan(0);
     expect(compareVideoRows({ pageAgeMs: 14 * DAY, pageAt: 9, pageOrder: 1 }, { pageAgeMs: 14 * DAY, pageAt: 1, pageOrder: 0 })).toBeGreaterThan(0);
-    expect(compareVideoRows({ pageAt: 100, pageOrder: 1 }, { pageAt: 200, pageOrder: 0 })).toBeGreaterThan(0); // 古さ無し = master と同じ
+    expect(compareVideoRows({ pageAt: 100, pageOrder: 1 }, { pageAt: 200, pageOrder: 0 })).toBeGreaterThan(0); // 古さ無し = 投稿時刻の新しい順
     expect(compareVideoRows({ isAnonymous: true, pageAgeMs: 0, pageOrder: 0 }, { pageAgeMs: 99 * DAY, pageOrder: 1 })).toBeGreaterThan(0); // 匿名は最後
-    // 新しいコメントでも、コメント欄で後ろなら後ろ(評価順)
-    expect(compareVideoRows({ pageAgeMs: 99 * DAY, pageOrder: 0 }, { pageAgeMs: 1, pageOrder: 1 }, 'youtube')).toBeLessThan(0);
+    // YouTube も新しい順(コメント欄の評価順より新しさを優先・りんく 2026-12-07)
+    expect(compareVideoRows({ pageAgeMs: 99 * DAY, pageOrder: 0 }, { pageAgeMs: 1, pageOrder: 1 }, 'youtube')).toBeGreaterThan(0);
   });
 });
 
@@ -157,14 +157,14 @@ describe('画面から読んだ投稿者の並び(経路・読み直し)', () =>
     expect(opened).toEqual(['@mimi', '@ee', '@myura', '@sk', '@r1', '@r2']);
   });
 
-  it('動画の顔の並び(カード)はコメント欄の順。記録の行には並び専用の値を入れない', () => {
+  it('動画の顔の並び(カード)は新しい順。記録の行には並び専用の値を入れない', () => {
     document.body.innerHTML = [thread('@mimi', '2 週間前'), thread('@oni', '13 日前'), thread('@ee', '2 週間前'), thread('@shodai', '3 日前')].join('');
     let t = NOW;
     vi.spyOn(Date, 'now').mockImplementation(() => (t += 2));
     const videoAuthors = ytVideoCommentAuthorsFromDom(document, {});
     const videoComments = ytVideoCommentsFromDom(document, { nowMs: NOW });
     const model = buildYtVideoWatchCardModel({ videoId: 'abcdefghijk', videoAuthors, videoComments, livePeople: {}, recorded: {} });
-    expect(model.behavior.rows.map((r) => r.name)).toEqual(['@mimi', '@oni', '@ee', '@shodai']);
+    expect(model.behavior.rows.map((r) => r.name)).toEqual(['@shodai', '@oni', '@mimi', '@ee']);
     expect(JSON.stringify(model.videoRows)).not.toContain('pageAgeMs');
     expect(model.videoRows.map((r) => r.postedAtMs ?? r.at ?? r.recordedAt).filter(Boolean).every((v) => [NOW - 14 * DAY, NOW - 13 * DAY, NOW - 3 * DAY].includes(v))).toBe(true);
   });
@@ -179,13 +179,13 @@ describe('画面から読んだ投稿者の並び(経路・読み直し)', () =>
     expect(model.behavior.rows.map((r) => r.name)).toEqual(['@first', '@second']);
   });
 
-  it('古さが無い投稿者(録画サービスなど)も、渡した順(コメント欄の順)のまま', () => {
+  it('古さが無い投稿者(録画サービスなど)は投稿時刻の新しい順', () => {
     const videoAuthors = [
       { channelId: '', handle: '@old', name: '@old', amount: null, currency: '', postedAtMs: 1_000 },
       { channelId: '', handle: '@new', name: '@new', amount: null, currency: '', postedAtMs: 9_000 },
     ];
     const model = buildYtVideoWatchCardModel({ videoId: 'abcdefghijk', videoAuthors, livePeople: {}, recorded: {} });
-    expect(model.behavior.rows.map((r) => r.name)).toEqual(['@old', '@new']);
+    expect(model.behavior.rows.map((r) => r.name)).toEqual(['@new', '@old']);
   });
 });
 

@@ -1,6 +1,6 @@
 // videoVenueGrid.js — 会場モードの「動画のページ」だけに出す、席+吹き出しの並び(純関数・DOM なし・通信なし)。
 // v0.1.2270(TNKC-50・りんく 11-27 承認の見た目の案 v3): 動画では、全員の吹き出しを最初から出す(漫画のように読める)。
-//   並びは横の欄と同じ、コメント欄に出ている順(compareVideoRows・v0.1.2273)。1段。ライブの会場は使わない。
+//   並びは横の欄と同じ新しい順(compareVideoRows・2026-12-07)。1段。ライブの会場は使わない。
 import { compareVideoRows } from './viewerBehavior.js';
 import { commentSentiment } from './commentSentiment.js';
 import { classifyCommentEmotion, summarizeVenueMood, compareEmotionWarmFirst } from './commentEmotionHeatmap.js';
@@ -277,8 +277,8 @@ export function buildVideoVenueGridModel(board, opts = {}) {
     }
     cur.seats.push(seat);
   }
-  // v0.1.2273: コメント欄と同じ並びの1段。古さで段を分けると評価順が崩れる。
-  for (const b of bands) b.hint = `コメント欄と同じ並びです。${b.seats.length.toLocaleString('ja-JP')}人`;
+  // 新しい順の1段(段は分けない)。
+  for (const b of bands) b.hint = `新しい順です。${b.seats.length.toLocaleString('ja-JP')}人`;
   const seatCount = rows.length;
   // v0.1.2271(TNKC-52): 描く項目・ホバーに渡す項目(件数・最近の発言・札の id など)を全部入れる。どれかが変われば描き直す
   //   lastAt は読み直しのたびに ms で動くことがあるので、1 時間単位で比べる(ホバーの「N日前」には十分)
