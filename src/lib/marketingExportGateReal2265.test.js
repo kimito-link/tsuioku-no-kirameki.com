@@ -82,4 +82,10 @@ describe('配線: 内訳が閉じていても毎回の描画で当てる', () =>
     expect(gateCall).toBeLessThan(paintGate);
     expect(src).toContain('applyMarketingExportGate(document, p)');
   });
+
+  it('記録0件で無効化済みの同じ配信に対して、refresh 冒頭で disabled=false に戻して点滅させない', () => {
+    const src = readFileSync(`${process.cwd()}/src/extension/popup-entry.js`, 'utf8');
+    expect(src).toContain('shouldEarlyEnableMarketingButton');
+    expect(src).not.toContain('if (mktQuickEarly) mktQuickEarly.disabled = false;');
+  });
 });
