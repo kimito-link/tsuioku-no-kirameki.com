@@ -1279,6 +1279,7 @@
 | `src/lib/videoWatch/videoWatchCard.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/videoWatch/videoWatchCardStorage.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/videoWatch/vodHandle.js` | 1 | ポップアップ(応援レーン) |
+| `src/lib/viewerAvatarContaminationStrip.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/viewerCountProbeMerge.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/viewerRetentionEstimate.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/viewerRetentionSectionHtml.js` | 1 | ポップアップ(応援レーン) |

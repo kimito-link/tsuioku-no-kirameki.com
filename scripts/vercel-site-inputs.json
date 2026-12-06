@@ -681,6 +681,7 @@
     "src/lib/videoWatch/videoWatchCardStorage.js",
     "src/lib/videoWatch/vodHandle.js",
     "src/lib/videoWatch/vodWatchUrl.js",
+    "src/lib/viewerAvatarContaminationStrip.js",
     "src/lib/viewerBehavior.js",
     "src/lib/viewerCelebrationMatch.js",
     "src/lib/viewerCountProbeMerge.js",
