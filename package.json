@@ -38,6 +38,8 @@
     "check:forbidden-wording:selftest": "node scripts/check-forbidden-wording.mjs --selftest",
     "check:css-contrast": "node scripts/check-css-contrast.mjs",
     "check:css-contrast:selftest": "node scripts/check-css-contrast.mjs --selftest",
+    "check:ai-slop": "node scripts/check-ai-slop.mjs",
+    "check:ai-slop:selftest": "node scripts/check-ai-slop.mjs --selftest",
     "diagnostics": "node ../web-ios-android/templates/diagnostics/run.mjs .",
     "context": "node ../web-ios-android/templates/scripts/context-engine.mjs --write .instrument-context.md .",
     "context:check": "node ../web-ios-android/templates/scripts/context-engine.mjs --check .",

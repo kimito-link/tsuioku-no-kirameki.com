@@ -92,6 +92,8 @@ const steps = [
   ['layer-map', 'layer-map:check'],
   ['forbidden-wording', 'check:forbidden-wording'],
   ['css-contrast', 'check:css-contrast'],
+  // ★2026-12-06: AI っぽい書き方(docs/policies/NO-AI-SLOP.md)を増やさない
+  ['ai-slop', 'check:ai-slop'],
   ['verify:bump', 'verify:bump']
 ];
 
