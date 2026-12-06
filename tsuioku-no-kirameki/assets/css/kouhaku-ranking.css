@@ -6,8 +6,8 @@
   --gold: #c98e2b;
   --shell-pad: 16px;
   --maxw: 1160px;
-  --lp-yoz-petal-mid: rgba(220, 150, 185, .32);
-  --lp-yoz-mist: rgba(140, 95, 150, .1);
+  --lp-yoz-petal-mid: rgb(220 150 185 / 32%);
+  --lp-yoz-mist: rgb(140 95 150 / 10%);
   --bg: #fff7ec;
   --bg-soft: #fff1f4;
   --line: #e3c9b5;
@@ -26,7 +26,7 @@ html, body { margin: 0; padding: 0; }
 .shell { width: min(calc(100% - 2 * var(--shell-pad)), var(--maxw)); margin: 0 auto; }
 body {
   background:
-    radial-gradient(ellipse 70% 28% at 50% -8%, rgba(255, 217, 230, .7), transparent 70%),
+    radial-gradient(ellipse 70% 28% at 50% -8%, rgb(255 217 230 / 70%), transparent 70%),
     var(--bg);
   color: var(--ink);
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Yu Gothic', sans-serif;
@@ -47,7 +47,7 @@ a { color: var(--navy); }
 .teams--1 { grid-template-columns: minmax(0, 1fr); }
 .teams--many { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; }
 .teams--many .team { flex: 0 0 78%; scroll-snap-align: start; }
-.team { background: var(--card); border: 1px solid var(--line); border-top: 4px solid var(--team-color, var(--line)); border-radius: 16px; box-shadow: 0 1px 6px rgba(120, 80, 50, .08); overflow: hidden; }
+.team { background: var(--card); border: 1px solid var(--line); border-top: 4px solid var(--team-color, var(--line)); border-radius: 16px; box-shadow: 0 1px 6px rgb(120 80 50 / 8%); overflow: hidden; }
 .team--aka { --team-color: #9d2948; --team-bg: #ffe4ea; }
 .team--shiro { --team-color: #8a5a12; --team-bg: #fffdf8; }
 .team h2 { margin: 0; padding: 12px 14px; font-size: 1.05rem; background: var(--team-bg, transparent); color: var(--team-color, #14375c); }
@@ -62,7 +62,7 @@ a { color: var(--navy); }
 .score { display: block; font-variant-numeric: tabular-nums; font-weight: 700; }
 .sub { grid-column: 2; margin: 0; color: var(--ink-sub); font-size: .88rem; }
 .cheer { grid-column: 3; grid-row: 1 / span 3; align-self: center; display: inline-flex; align-items: center; justify-content: center; min-width: 4.5rem; min-height: 44px; padding: 6px 12px; border-radius: 999px; background: var(--navy-deep); color: #fff7ec; text-decoration: none; font-weight: 700; font-size: .92rem; }
-.hero { margin-top: 12px; padding: 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 4px 16px rgba(120, 80, 50, .12); }
+.hero { margin-top: 12px; padding: 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 4px 16px rgb(120 80 50 / 12%); }
 .hero .team-name { margin: 0; font-weight: 800; }
 .hero--aka .team-name { color: #9d2948; }
 .hero--shiro .team-name { color: #8a5a12; }
@@ -79,7 +79,7 @@ a { color: var(--navy); }
 .note p { margin: 0 0 8px; }
 .note p:last-child { margin-bottom: 0; }
 .empty { padding: 16px 4px; }
-@media (max-width: 759px) {
+@media (width <= 759px) {
   .teams--2 { gap: 6px; }
   .teams--2 .team h2,
   .teams--many .team h2 { padding: 8px; font-size: .92rem; }
@@ -104,7 +104,7 @@ a { color: var(--navy); }
     margin-top: 2px; padding: 4px 8px; font-size: .78rem;
   }
 }
-@media (min-width: 760px) {
+@media (width >= 760px) {
   .wrap { width: min(100% - 40px, 960px); }
   .teams--2 { gap: 16px; }
   .teams--many { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); overflow: visible; }
