@@ -57,8 +57,9 @@ function buildVenueStoryDiagMirrorHtml(snap, nowMs) {
   const verboseHtml = buildStoryAvatarDiagVerboseHtml(s, {
     includeUserAliasNote: includeNiconicoUserAliasNote(s?.liveId)
   });
-  const ageLabel = formatAgeLabel(storyDiagAgeSec(s?.capturedAt, nowMs));
-  const sig = `${normalizeLiveId(s?.liveId)}|${finiteNumberOrZero(s?.capturedAt)}|${compactHtml}|${verboseHtml}`;
+  const sampledAt = Number(s?.breakdown?.sampledAt);
+  const ageLabel = formatAgeLabel(storyDiagAgeSec(sampledAt > 0 ? sampledAt : s?.capturedAt, nowMs));
+  const sig = `${normalizeLiveId(s?.liveId)}|${finiteNumberOrZero(s?.capturedAt)}|${sampledAt}|${compactHtml}|${verboseHtml}`;
   return {
     sig,
     html:
@@ -160,7 +161,7 @@ export function renderVenueStoryDiagMirrorPanel(host, snap, opts = {}) {
   // ★2026-12-05(会場の数字が 25,302→1→25,286 と跳ねた件): 鏡はどこかのポップアップが書いた1つの値で、
   //   手元の一覧が短いポップアップ(会場の中の欄など)が書くと total が 1・7・79 のような小さい数になる。
   //   件数の正本(panel summary・AGENTS.md §12.8)が同じ配信で使えるときは、件数だけ必ずそちらにする。
-  //   内訳(アイコン・ID 等)は鏡のまま。
+  //   内訳は鏡のbreakdown（対象件数と同時に数えた値）を維持し、正本のtotalを分母にしない。
   const built = buildVenueStoryDiagMirrorHtml(withCanonicalTotal(/** @type {Record<string, unknown>} */ (s), opts), opts.nowMs);
   if (built.html == null) {
     const fallback = tryBuildPanelOnlyFallback(opts);
