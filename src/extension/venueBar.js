@@ -315,7 +315,7 @@ import {
 import { buildVenueRoster, formatVenueRosterSummary } from '../lib/venueRoster.js';
 import { placeVenueBubble, VENUE_BUBBLE_OBSTACLE_WEIGHTS, layerSizeCached } from './venueBubblePlacer.js'; import { createVenueBubbleSeatWait, createVenueBubblePlaceBatch, reactVenueSeatToSpeech } from './venueBubbleSeatWait.js'; // 席待ちの吹き出し(2026-12-06)
 import { coveredBubbleIndexes } from '../lib/bubblePlacement.js';
-import { drawCrowdOnCanvas } from '../lib/crowdRasterizer.js'; import { createVenueCrowdCanvasHost } from '../lib/venueCrowdCanvasHost.js';
+import { drawCrowdOnCanvas } from '../lib/crowdRasterizer.js'; import { createVenueCrowdCanvasHost } from '../lib/venueCrowdCanvasHost.js'; import { createClientWidthCache } from './venueClientWidthCache.js';
 import {
   resolveVenueHeatLevel,
   buildVenueHeatPaint
@@ -5566,6 +5566,7 @@ export function mountVenueBarButton(options = {}) {
     _topBarShownOnce = true;
   };
 
+  const seatsHostWidth = createClientWidthCache();
   /** @param {VenueRow[]} rows */
   const renderSeats = (rows) => {
     // 保険ガード: 一度でも非空を描いた後に空入力が来たら無視する(空っぽ・消えるの二重防御)。
@@ -5616,7 +5617,7 @@ export function mountVenueBarButton(options = {}) {
     // 会議確定B(横スクロール根絶+映像セーフエリア): 論理席は維持しつつ、同時表示は
     //   行に収まる数に絞る。縮小でなく表示人数を減らす(名前/ID/サムネを潰さない)。
     //   直近発言者は selectStableVisibleMembers で必ず表示に含め、席順は安定(ちらつかない)。
-    const seatAreaWidth = seatsHost.clientWidth || window.innerWidth || 1280;
+    const seatAreaWidth = seatsHostWidth.width(seatsHost) || window.innerWidth || 1280; // 2026-12-06: 毎回読むと直前の席の DOM のレイアウトをその場でやらせる=大きさが変わった時だけ測る
     // v0.1.737 実機修正: 実効幅は席幅+gap。68/84 だと gap ぶん足りず1席多く詰めて横溢れ
     //   (893>882で見切れ)。gap+余白を見込んだ実効幅にして 1 行に確実に収める。
     const seatMinWidth =
@@ -5732,17 +5733,14 @@ export function mountVenueBarButton(options = {}) {
     //   P層=鏡の5段そのまま(集合も順序も①と同一・広告/ギフト段も鏡から出る=未配線の欠落が直る)。
     //   鏡なしなら従来どおり(fallback)。v0.1.1138(2026-07-14 会場独自受け皿の撤去): 会場独自の
     //   受け皿は持たない=①のcap外・匿名は会場のどこにも表示しない(①に載った瞬間、次の鏡で現れる)。
-    const fallbackLaneBuckets = bucketVenueLaneSeats(visibleSeats, {
+    const lanePaintSnap = laneMirrorPaintSnap; // 2026-12-06: 鏡があるときは席からの段(fallback)を作らない(使わないのに 1倍で45秒 約0.27秒)
+    const fallbackLaneBuckets = lanePaintSnap ? null : bucketVenueLaneSeats(visibleSeats, {
       maxTotal: visibleSeats.length,
       // v0.1.1117 白円根治(P3): ①と同じ資産で displaySrc を導出(委譲先は venueLaneBuckets)。
       pickCtx: venueLanePickCtx, liveId: String(activeLiveId || liveIdFromPathname() || '') // v0.1.2299: 鏡なしの段も並びを固定(venueLaneBuckets)
     });
     // v0.1.1138(「消す側」の計器): fallback時に段から除外された匿名の人数を黙らない。
-    _anonExcludedCount = Math.max(
-      0,
-      visibleSeats.length - flattenVenueLaneBuckets(fallbackLaneBuckets).length
-    );
-    const lanePaintSnap = laneMirrorPaintSnap;
+    _anonExcludedCount = fallbackLaneBuckets ? Math.max(0, visibleSeats.length - flattenVenueLaneBuckets(fallbackLaneBuckets).length) : 0;
     const laneComposed = lanePaintSnap
       ? composeVenueLaneBuckets({
           mirrorBuckets: restoreLaneMirrorBuckets(lanePaintSnap),
