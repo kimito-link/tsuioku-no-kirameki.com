@@ -71,6 +71,7 @@ globalThis.__nlsMcpDiagServices = {
 /** 最後に「記録できた」を残した時刻(書きすぎないよう30秒に1回) */
 let lastIngestDiagAt = 0;
 import { parseYtVideoIdFromUrl } from '../../src/lib/youtube/ytPageMeta.js';
+import { readYtRecordingEnabled } from '../../src/lib/youtube/ytRecordingSetting.js';
 import { normalizeCaptureErrorCode } from '../../src/lib/captureErrors.js';
 import { platformOfStreamKey, isStreamTabToReload, STREAM_PLATFORM_TAB_URLS } from '../../src/lib/platform/streamPlatform.js';
 import { isWwApiUrl } from '../../src/lib/whowatch/wwParse.js';
@@ -126,6 +127,8 @@ const mxGiftImages = createMxGiftImageResolver({
 //   パネルの開き方・offscreen・自分で入れ替わる仕組みは本体のものを使う(ここで触ると本体の動きが変わる)。
 /* global NL_YT_MERGED */
 const YT_MERGED = typeof NL_YT_MERGED !== 'undefined' && NL_YT_MERGED === true;
+/** 横の欄の「記録を ON / OFF」(OFF＝見るだけ・保存しない)。読めなければ ON(ytRecordingSetting.js) */
+const ytRecordingOn = () => readYtRecordingEnabled((k) => chrome.storage.local.get(k), YT_MERGED);
 
 // パネルを閉じていても同接を1分ごとに記録する(マーケの同接推移カーブ・ytViewerSampler.js)
 const ytViewerSampler = createYtViewerSampler({ merged: YT_MERGED });
@@ -1778,6 +1781,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   //   終わるとアーカイブのチャット(リプレイ)に全部残るので、YouTube のタブ(content)が裏で読んで送ってくる。
   if (message.type === 'YT_BACKFILL_NEXT') {
     runSerialized(async () => {
+      // 記録 OFF の間はアーカイブの取り込みも始めない(OFF＝保存しない)
+      if (!(await ytRecordingOn())) return { videoId: '' };
       const data = await chrome.storage.local.get(KEY_BACKFILL_STATE);
       const summaries = await ensureSummaryMem();
       const state = data[KEY_BACKFILL_STATE] || {};
@@ -1795,6 +1800,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
   if (message.type === 'YT_BACKFILL_ITEMS') {
     runSerialized(async () => {
+      if (!(await ytRecordingOn())) return { added: 0, recording: false };
       const payload = message.payload || {};
       const videoId = String(payload.videoId || '').trim();
       const incoming = Array.isArray(payload.items) ? payload.items : [];
@@ -1893,6 +1899,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         String(payload.videoId || extractVideoIdFromSender(sender) || '').trim() || 'live_default';
       const incoming = Array.isArray(payload.items) ? payload.items : [];
       const chatFilterLabel = String(payload.chatFilterLabel || '').trim();
+
+      // 横の欄で記録を OFF にしている間は保存しない(会場へ先に届けた行はそのまま見える=「見るだけ」)。
+      //   どの配信を見ているかだけは今までどおり覚える(横の欄が今の配信を見失わないように)。
+      if (!(await ytRecordingOn())) {
+        if (payload.claimActive !== false) await claimActiveVideo(sender, videoId);
+        return { ok: true, addedCount: 0, totalCount: 0, videoId, recording: false };
+      }
 
       if (!voiceAssignMem) {
         try {

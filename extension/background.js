@@ -1208,6 +1208,16 @@ chrome.runtime.onStartup.addListener(() => {
 /** このSWが起きた時刻(押下時の「SWが起きた直後か」を記録するため)。 */
 const __swBootAt = Date.now();
 
+// 2026-12-06: Chrome を開いたまま配布先を入れ替える(scripts/copy-ext.mjs)。新しく開いた拡張の画面が
+//   「自分(新版)と本体(旧版)の版がずれている」と気づいたら、2分おきの見回りを待たずにすぐ見回る。
+//   版が上がっていなければ何もしない・前面で拡張の画面を使っている間は待つ(判定は self-update.js のまま)。
+chrome.runtime.onMessage.addListener((msg) => {
+  if (msg?.type !== 'NL_SELF_UPDATE_CHECK_NOW') return;
+  const selfUpdate = globalThis.__nlsSelfUpdate;
+  if (!selfUpdate) return;
+  void selfUpdate.checkForNewVersion().catch((e) => console.warn('[self-update]', String(e?.message || e)));
+});
+
 chrome.alarms.onAlarm.addListener((alarm) => {
   const selfUpdate = globalThis.__nlsSelfUpdate;
   if (selfUpdate && alarm?.name === selfUpdate.SELF_UPDATE_ALARM) {

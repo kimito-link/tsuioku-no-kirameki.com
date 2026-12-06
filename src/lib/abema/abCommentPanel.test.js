@@ -315,6 +315,6 @@ describe('ABEMA のコメント欄を一度だけ開く', () => {
     expect(src).toContain('claimActive: claimActiveNow(streamKey)');
     expect(src).not.toContain("broadcasterIconUrl: ''");
     expect(src).not.toContain("querySelectorAll('img, [style*=\"abema\"], [style*=\"hayabusa\"]')");
-    expect(bg.split('payload.claimActive !== false').length - 1).toBe(2);
+    expect(bg.split('payload.claimActive !== false').length - 1).toBe(3); // 通常の保存2か所+記録OFF時の「今の配信を覚える」1か所
   });
 });

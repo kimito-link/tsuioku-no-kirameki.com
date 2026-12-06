@@ -51,6 +51,7 @@ import { makeDiagTabToken, shouldSkipDiagWrite } from '../../src/lib/platform/di
 import { platformFetchTimeoutSignal } from '../../src/lib/platform/fetchTimeout.js';
 import { followerSampleFromDom, followerSampleFromTikTokRoom } from '../../src/lib/platform/followerCountSample.js';
 import { withRevealedVenueOfficialComposer } from '../../src/lib/venueRevealOfficialComposer.js';
+import { resetStreamDiag } from '../../src/lib/tiktok/ttDiag.js';
 
 const META_EVERY_MS = 30_000;
 const BOARD_EVERY_MS = 60_000;
@@ -532,6 +533,7 @@ async function check() {
       latestViewers = null;
       latestLikes = null;
       lastTtFollow = null;
+      resetStreamDiag(diag);
       current = startReader(uniqueId, info.roomId, key);
       diag.streamKey = key;
       diag.roomId = info.roomId;

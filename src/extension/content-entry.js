@@ -1,5 +1,7 @@
 // @ts-nocheck — content script; DOM/Chrome API が広く any 相当
 // content-entry.js — watch ページ常駐の記録エンジン本体。コメント取得(NDGR+DOM)・記録・バックフィル・パネル描画の中枢。
+import './anonNumberClientBoot.js'; // 匿名の番号の台帳(放送ごと・登場順)を読む
+import { noteAnonIdsForNumbering } from './anonNumberClient.js';
 import { nicoTimeshiftSnapshotFields } from '../lib/niconico/nicoTimeshift.js';
 import {
   extractLiveIdFromDom,
@@ -12280,6 +12282,7 @@ function persistCommentRows(rows, opts = {}) {
   }
   stampArrivalCapture(filtered, sourceKey);
   persistCoalescer.enqueue(/** @type {ParsedCommentRow[]} */ (filtered));
+  try { noteAnonIdsForNumbering(liveId || '', filtered); } catch { /* 匿名の番号を登場順に振る台帳へ(anonNumberClient.js)。記録に影響させない */ }
   // v0.1.752 会場リアルタイム化: 会場(同一 content script)へ新着を in-memory で即流す。
   //   storage 往復(persistCoalescer ~1.5秒)を待たず吹き出す。会場側が commentNo 持ち行に絞り、
   //   後から storage 経路で来る同じコメントとは seenKeys で dedup される(二重吹き出し無し)。

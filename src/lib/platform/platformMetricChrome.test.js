@@ -410,6 +410,24 @@ describe('applyPlatformMetricChrome', () => {
   });
 
 describe('開いた瞬間の CSS', () => {
+  it('ニコ生の視聴ページだけで効く設定(パネル位置・自動表示・取り込み・巡回)は他のサービスで出さない', () => {
+    const css = buildForeignCapabilityCss();
+    for (const sel of [
+      '#nlPlacementQuickbar',
+      '#inlinePanelWidthLegend',
+      '.nl-settings-panel-layout>.nl-panel-width-radios',
+      '.nl-settings-panel-layout>.nl-floating-anchor-wrap',
+      '.nl-record-sub:has(#deepHarvestQuietUiToggle)',
+      '.nl-record-sub:has(#backfillAutoStartToggle)',
+      '.nl-record-sub:has(#inlinePanelAutoshowToggle)',
+      '.nl-record-sub:has(#autopatrolEnabled)',
+    ]) expect(css).toContain(`html.nl-cap-foreign ${sel}`);
+    // 全サービスで効く設定(記録・読み上げ・会場ボタン・動き)は隠さない
+    for (const id of ['recordToggle', 'venueButtonVisibleToggle', 'calmPanelMotion', 'voiceVolumeRange', 'opSoundEnabledToggle']) {
+      expect(css).not.toContain(`#${id}`);
+    }
+  });
+
   it('boot は能力表と同じ文字列と、全サービスの見出しを持つ', () => {
     const boot = readFileSync(join(process.cwd(), 'extension/yt-loading-boot.js'), 'utf8');
     expect(boot).toContain(buildForeignCapabilityCss());
