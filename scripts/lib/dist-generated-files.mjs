@@ -81,5 +81,5 @@ export function isSwStampOnlyDiff(baseText, headText) {
 export function hasSwStampChanged(baseText, headText) {
   const a = extractSwStampLine(baseText);
   const b = extractSwStampLine(headText);
-  return Boolean(a && b && a !== b);
+  return a !== b;
 }
