@@ -76,9 +76,9 @@ describe('trackSummaryUserToggle', () => {
   it('summary が無くても投げない', () => {
     expect(trackSummaryUserToggle(null)()).toBe(false);
   });
-  it('popup-entry: 横の欄(INLINE_MODE)は押したときだけ開いた欄へスクロールする', () => {
+  it('popup-entry: 横の欄でも通常ポップアップでも押したときだけ開いた欄へスクロールする', () => {
     const src = readFileSync(`${process.cwd()}/src/extension/popup-entry.js`, 'utf8');
     expect(src).toContain('const byUser = trackSummaryUserToggle(supportVisualDetails);');
-    expect(src).toContain('if (!INLINE_MODE || byUser()) scheduleScrollOpenSupportVisualDetails(supportVisualDetails);');
+    expect(src).toContain('if (byUser()) scheduleScrollOpenSupportVisualDetails(supportVisualDetails);');
   });
 });
