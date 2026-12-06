@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1551 件
+## ⚠️ 役割コメントが無いソース 18 / 1554 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1275,7 +1275,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3205)
+- 📁 **src/** (3210)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1674,7 +1674,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2829)
+  - 📁 **lib/** (2834)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2202,6 +2202,7 @@
     - `anonymousIdenticon.js` — 匿名 userId 向けの決定論的アバター（SVG data URL）。
     - `anonymousIdenticon.test.js`
     - `appStoreBadges.test.js`
+    - `appendOnlyRowsFold.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `appliedEntriesMemo.js` — 大きな記録で「同じ行・同じ控え」なら、正規化と名前・顔の重ね直しの結果を使い回す(v0.1.2023)。
     - `appliedEntriesMemo.test.js`
     - `applyPopupWindowBounds.extra.test.js`
@@ -3508,6 +3509,7 @@
     - `panelNoForcedReflowWiring.wiring.test.js`
     - `panelSameValue2375.wiring.test.js`
     - `panelSlowPc3Equivalence.test.js`
+    - `panelSlowPc4Equivalence.test.js`
     - `panelWakeCurtain.js` — 「黒いまま」を見せないための、いつでも出せる幕。
     - `panelWakeCurtain.test.js`
     - `panelWakeCurtain.wiring.test.js`
@@ -3683,6 +3685,7 @@
     - `readAllCommentsForLive.js` — 放送の全コメントを「IndexedDB(SW集約書きの正本) → chrome.storage チャンク → テール」の
     - `readAllCommentsForLive.test.js`
     - `recentBroadcastLiveIds.js` — 最近の放送 liveId を `broadcastSessionSummary_v1` IDB から取得する純粋関数群。
+    - `recentCommentsByUser.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `recentTextRing.js` — 「その人の直近N件の発言」を保持する固定長リングの純関数(v0.1.1218)。
     - `recentTextRing.test.js`
     - `recordBreakdownInStep.js` — v0.1.2242 → v0.1.2256: 「記録」の下の「内訳: 通常 N …」を、記録と【同じ行・同じ重複の決まり】から数える(状態は呼び出し側が1つ持つ)。
@@ -4347,6 +4350,8 @@
     - `videoVenueGrid.js` — 会場モードの「動画のページ」だけに出す、席+吹き出しの並び(純関数・DOM なし・通信なし)。
     - `videoVenueGrid.test.js`
     - `videoVenueGrid.wiring.test.js`
+    - `viewerAvatarContaminationStrip.js` — 他人のコメントに付いた「自分(視聴者)のサムネ」を外す。popup-entry.js から移した純関数。
+    - `viewerAvatarContaminationStrip.test.js`
     - `viewerBehavior.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `viewerBehavior.test.js`
     - `viewerBehaviorMatch.js` — 【層】L0 判定層(純粋関数・I/O禁止)

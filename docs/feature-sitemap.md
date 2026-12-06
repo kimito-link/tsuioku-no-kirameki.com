@@ -381,7 +381,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 367</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 368</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -726,6 +726,7 @@
 - `src/lib/videoWatch/videoVenueKind.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/vodAutoFeed.js` — POP 表示中の VOD ページ(Twitch/Kick/ツイキャス/TikTok 等)で、
 - `src/lib/videoWatch/vodVenueCommentFeed.js` — 【層】L1 小さな橋(DOM の属性とイベントだけ・通信/タイマー/Observer/storage は持たない)
+- `src/lib/viewerAvatarContaminationStrip.js` — 他人のコメントに付いた「自分(視聴者)のサムネ」を外す。popup-entry.js から移した純関数。
 - `src/lib/viewerCelebrationMatch.js` — 視聴者本人のギフト／広告システムコメント判定（ニコ生の表記揺れに耐える）。
 - `src/lib/virtualFaceGrid.js` — 顔グリッドの「見える行だけ DOM に置く」計算と、既存のスクロール枠への取り付け。
 - `src/lib/watchCelebrationOverlay.js` — popup iframe から content script 経由で呼ぶ。
@@ -1361,7 +1362,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 448</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 450</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1510,6 +1511,7 @@
 - `src/lib/anomalyVerdict.js` — 計器の値に「正常域」を持たせ、異常を【名指し】する純関数群。
 - `src/lib/anonNumberLedger.js` — 匿名の「匿名N」番号の台帳(放送ごと・登場順)の純関数。
 - `src/lib/anonNumberRegistry.js` — 匿名番号の台帳を「この画面の中で」引ける形に持つ置き場(I/O なし)。
+- `src/lib/appendOnlyRowsFold.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/applyPopupWindowBounds.js` — 別ウィンドウ popup の外形（幅・高さ）を chrome.windows に渡すための小さな手続き。
 - `src/lib/arrivalEffect.js` — ニコ生「来場」システムメッセージ(parseArrivalComment.js でパース済み)を、パチンコの
 - `src/lib/atmosphereBalance.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1680,6 +1682,7 @@
 - `src/lib/pruneLiveViewPublishBlob.js` — 純Web公開ペイロード(jsonBlob)の容量 prune はしご純関数
 - `src/lib/pruneStaleEventDomLvs.js` — v0.1.203 Patch 4: 古い event-dom snapshot 残骸を cleanup 対象として識別する純関数。
 - `src/lib/rankOrderMeterBoot.js` — 順位計(rankOrderMeter.js)を popup から1行で呼べるようにする薄い層(2026-10-20)。
+- `src/lib/recentCommentsByUser.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/recentTextRing.js` — 「その人の直近N件の発言」を保持する固定長リングの純関数(v0.1.1218)。
 - `src/lib/refreshCoalescer.js` — 描き直し(refresh)の「実行中に来た要求は、あとで1回にまとめる」合流器(時計は deps で注入)。v0.1.1687
 - `src/lib/refreshCycleDeadline.js` — 1サイクル全体の締切を持ち、各 read の timeout を残り時間に切り詰める。
@@ -1818,7 +1821,8 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (7版)
+### 💾 記録件数 (8版)
+- `v0.1.2393` 2026-12-06 — 記録が混んでいてもコメビュの非表示がすぐ効くように
 - `v0.1.2390` 2026-12-06 — スマホのホーム画面アイコンの指定を整えました
 - `v0.1.2389` 2026-12-06 — 横の欄のスクロール保護と数値・動画コメント表示を改善しました
 - `v0.1.2385` 2026-12-06 — ライブ中の記録件数が上下しなくなりました
@@ -1836,6 +1840,7 @@
 - `v0.1.2375` 2026-12-05 — 動画のコメントを下まで送ると続きも読みます
 
 ### 🏟 会場・席 (16版)
+- `v0.1.2393` 2026-12-06 — 記録が混んでいてもコメビュの非表示がすぐ効くように
 - `v0.1.2392` 2026-12-06 — 記録の内訳を各サービスの言葉で分けました
 - `v0.1.2390` 2026-12-06 — スマホのホーム画面アイコンの指定を整えました
 - `v0.1.2389` 2026-12-06 — 横の欄のスクロール保護と数値・動画コメント表示を改善しました
@@ -1851,7 +1856,6 @@
 - `v0.1.2376` 2026-12-05 — 入れた直後に使い方が分かるようにしました
 - `v0.1.2375` 2026-12-05 — 動画のコメントを下まで送ると続きも読みます
 - `v0.1.2374` 2026-12-04 — YouTube のハイプと関連欄のライブ件数を出せるようにしました
-- `v0.1.2373` 2026-12-04 — 公式の数字を横の欄・会場・レポートの既存チップにそろえました
 
 ### 🎈 吹き出し (6版)
 - `v0.1.2390` 2026-12-06 — スマホのホーム画面アイコンの指定を整えました

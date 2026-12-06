@@ -45,6 +45,7 @@ graph LR
   n_venue --> n_src_lib_anonNumberLedger_js["lib/anonNumberLedger.js"]:::shared
   n_venue --> n_src_lib_anonNumberRegistry_js["lib/anonNumberRegistry.js"]:::shared
   n_venue --> n_src_lib_anonymousIdenticon_js["lib/anonymousIdenticon.js"]:::shared
+  n_venue --> n_src_lib_appendOnlyRowsFold_js["lib/appendOnlyRowsFold.js"]:::shared
   n_venue --> n_src_lib_arrivalEffect_js["lib/arrivalEffect.js"]:::shared
   n_venue --> n_src_lib_arrivalNoticeRows_js["lib/arrivalNoticeRows.js"]:::shared
   n_venue --> n_src_lib_atmosphereBalance_js["lib/atmosphereBalance.js"]:::shared
@@ -52,8 +53,7 @@ graph LR
   n_venue --> n_src_lib_audienceEngagementGap_js["lib/audienceEngagementGap.js"]:::shared
   n_venue --> n_src_lib_avatarBroadcasterGuard_js["lib/avatarBroadcasterGuard.js"]:::shared
   n_venue --> n_src_lib_avatarComposeDiagLine_js["lib/avatarComposeDiagLine.js"]:::shared
-  n_venue --> n_src_lib_avatarFaceStore_js["lib/avatarFaceStore.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 270 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 271 ファイル省略（全件は storage-bus.md / metafile 参照）。
