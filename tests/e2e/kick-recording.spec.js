@@ -17,6 +17,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { captureSupportEvidence } from './supportEvidence.js';
+import { expectVenueBasics } from './venueProbe.js';
 import { paintedText } from './paintedText.js';
 import { withRecordingDiag } from './recordingDiag.js';
 
@@ -403,6 +404,8 @@ test('Kick のチャットを記録し、送信も届く', async ({ context, rt 
     }), { timeout: 20_000 })
     .toBe('|true|わこつ');
   await captureSupportEvidence(ext, 'kick');
+  // 2026-12-05: 視聴ページの会場も、このサービスの記録で動く(席・気持ちの判定・数字の帯・顔・発言パネル)
+  await expectVenueBasics(page, expect, { label: 'kick', minSeats: 6 });
 });
 
 test('Centrifugo が使えないときは、API が返す Pusher の鍵で読む', async ({ context, rt }) => {
