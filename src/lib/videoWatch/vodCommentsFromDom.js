@@ -33,6 +33,8 @@ import { followerSampleFromDom, followerSampleFromTcDocument } from '../platform
  * @typedef {{
  *   title: string,
  *   ownerName: string,
+ *   ownerId?: string,
+ *   ownerIconUrl?: string,
  *   viewCount: number | null,
  *   authors: { id: string, name: string, avatarUrl: string, postedAtMs: number, commentCount: number, commentId?: string }[],
  *   commentsFound: boolean,
@@ -807,10 +809,60 @@ export function tiktokVideoStatsFromDoc(doc, videoId) {
   }
 }
 
-/** @param {Document | null | undefined} doc */
-function titleFromDoc(doc) {
+/**
+ * @param {Document | null | undefined} doc
+ * @param {string} [platform]
+ */
+function titleFromDoc(doc, platform) {
   const ld = jsonLdVideos(doc)[0];
-  return text(ld?.name) || og(doc, 'og:title') || text(doc?.querySelector('h1')?.textContent) || text(doc?.title);
+  // Twitch の録画は og:title が「Twitch」だけで、h1 は配信者の名前(2026-12-07 PC 実測)。題はタブの題から「 - Twitch」を外したもの
+  if (platform === 'twitch') return text(ld?.name) || text(doc?.title).replace(/\s+-\s+Twitch$/, '');
+  // Kick の og:title は「題 - <チャンネル> VOD on KICK」。末尾は名前の繰り返しなので外す
+  return text(ld?.name) || og(doc, 'og:title').replace(/\s+-\s+\S+ VOD on KICK$/, '') || text(doc?.querySelector('h1')?.textContent) || text(doc?.title);
+}
+
+/**
+ * 録画の持ち主(名前・ID・顔)をページから読む。JSON-LD に作者が無い Twitch・Kick だけ(2026-12-07 PC 実測)。
+ * 同じ href のリンクは横の「フォロー中」やおすすめにもあるので、置き場所かチャンネル名で絞る。
+ * @param {Document | null | undefined} doc
+ * @param {string} platform
+ * @param {string} ownerId URL から分かる ID(Kick はチャンネル名・Twitch は空)
+ * @returns {{ name: string, id: string, iconUrl: string }}
+ */
+function vodOwnerFromPage(doc, platform, ownerId) {
+  const none = { name: '', id: '', iconUrl: '' };
+  if (!doc) return none;
+  try {
+    if (platform === 'twitch') {
+      const link = doc.querySelector('.channel-info-content a[href^="/"] img')?.closest('a');
+      const id = String(link?.getAttribute('href') || '').replace(/^\//, '').split(/[/?#]/)[0];
+      if (!/^[A-Za-z0-9_]{1,40}$/.test(id)) return none;
+      const name = text(doc.querySelector('.channel-info-content h1')?.textContent) || id;
+      const src = String(link?.querySelector('img')?.getAttribute('src') || '');
+      return { name, id, iconUrl: /^https:\/\/static-cdn\.jtvnw\.net\//.test(src) ? src.slice(0, 500) : '' };
+    }
+    if (platform === 'kick') {
+      if (!/^[A-Za-z0-9_-]{1,40}$/.test(ownerId)) return none;
+      /** @type {string} */
+      let name = '';
+      for (const node of doc.querySelectorAll('script[type="application/ld+json"]')) {
+        try {
+          const raw = JSON.parse(node.textContent || 'null');
+          const list = Array.isArray(raw) ? raw : Array.isArray(raw?.['@graph']) ? raw['@graph'] : raw ? [raw] : [];
+          const person = list.find((/** @type {any} */ x) => x?.['@type'] === 'Person' && String(x?.['@id'] || '').startsWith(`https://kick.com/${ownerId}#`));
+          if (person) name = text(person.name);
+        } catch {
+          /* 壊れた JSON-LD は飛ばす */
+        }
+        if (name) break;
+      }
+      const src = String(doc.querySelector(`a[href="/${ownerId}"] img`)?.getAttribute('src') || '');
+      return { name, id: ownerId, iconUrl: /^https:\/\/files\.kick\.com\//.test(src) ? src.slice(0, 500) : '' };
+    }
+  } catch {
+    /* 形が変わっていたら持ち主は出さない(ページのカードは題だけになる) */
+  }
+  return none;
 }
 
 /**
@@ -890,13 +942,14 @@ export function readVodWatchDom(doc, page, extra) {
   const platform = String(page?.platform || '');
   if (platform === 'twitcasting') return readTwitcasting(doc, page?.ownerId, extra?.tcRows);
   const ld = jsonLdVideos(doc)[0];
-  const title = titleFromDoc(doc);
-  const ownerName = text(ld?.author?.name) || '';
+  const title = titleFromDoc(doc, platform);
+  const pageOwner = vodOwnerFromPage(doc, platform, String(page?.ownerId || ''));
+  const ownerName = text(ld?.author?.name) || pageOwner.name;
   const ldImg = typeof ld?.author?.image === 'string'
     ? ld.author.image
     : (typeof ld?.author?.image?.url === 'string' ? ld.author.image.url : '');
   // 投稿者の顔は JSON-LD の作者画像だけ。ページ内の「最初の avatar 画像」は上の自分のアカウントや横のおすすめの顔を拾うので使わない
-  const rawOwnerIcon = String(ldImg || '').trim();
+  const rawOwnerIcon = String(ldImg || pageOwner.iconUrl || '').trim();
   const ownerIconUrl = /^https:\/\//.test(rawOwnerIcon) ? rawOwnerIcon.slice(0, 500) : '';
   const metaDesc = String(doc?.querySelector?.('meta[name="description"]')?.getAttribute?.('content') || '').trim();
   const rawDesc = String(ld?.description || metaDesc || '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
@@ -939,6 +992,7 @@ export function readVodWatchDom(doc, page, extra) {
   return {
     title,
     ownerName,
+    ...(pageOwner.id ? { ownerId: pageOwner.id } : {}),
     ...(ownerIconUrl ? { ownerIconUrl } : {}),
     ...(description ? { description } : {}),
     viewCount,

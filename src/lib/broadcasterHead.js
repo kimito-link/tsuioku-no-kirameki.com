@@ -35,6 +35,7 @@ export function vodOwnerPage(platform, ownerId) {
   if (!id || !/^[A-Za-z0-9_.:-]{1,80}$/.test(id)) return none;
   const p = id; // 上の文字だけ(URL に入れても壊れない)
   switch (String(platform || '')) {
+    case 'twitch': return /^[A-Za-z0-9_]+$/.test(id) ? { pageUrl: `https://www.twitch.tv/${p}`, followLabel: 'チャンネルを見る' } : none;
     case 'kick': return { pageUrl: `https://kick.com/${p}`, followLabel: 'チャンネルを見る' };
     case 'twitcasting': return { pageUrl: `https://twitcasting.tv/${p}`, followLabel: 'チャンネルを見る' };
     case 'tiktok': return { pageUrl: `https://www.tiktok.com/@${p}`, followLabel: 'プロフィールを見る' };
@@ -56,6 +57,7 @@ export function casterTitleText(name, title) {
   let t = String(title ?? '').replace(/\s+/g, ' ').trim();
   if (!t || t === '-') return '';
   if (n && t.startsWith(n)) t = t.slice(n.length).replace(/^[\s|｜:：\-–—/]+/, '').trim();
+  if (n && t.endsWith(n)) t = t.slice(0, -n.length).replace(/[\s|｜:：\-–—/]+$/, '').trim();
   if (!t || /^の(?:配信|ライブ|放送)$/.test(t)) return '';
   return t;
 }

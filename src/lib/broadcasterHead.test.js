@@ -42,7 +42,7 @@ describe('vodOwnerPage: 録画の持ち主のページ', () => {
     ['mixch', '123', 'https://mixch.tv/u/123'],
     ['mixch', 'abc', ''],
     ['niconico', '456', 'https://www.nicovideo.jp/user/456'],
-    ['twitch', 'abc', ''],
+    ['twitch', 'abc', 'https://www.twitch.tv/abc'],
     ['abema', '', ''],
   ])('%s %s', (platform, id, url) => {
     expect(vodOwnerPage(platform, id).pageUrl).toBe(url);
@@ -65,3 +65,14 @@ describe('casterTitleText: 題から名前の繰り返しと決まり文句を�
     expect(html).toContain('data-fallback-src="data:image/svg+xml,');
   });
 });
+
+describe('録画の持ち主(Twitch)と題の後ろの名前', () => {
+  it('Twitch のチャンネルページ', () => {
+    expect(vodOwnerPage('twitch', 'obormentv')).toEqual({ pageUrl: 'https://www.twitch.tv/obormentv', followLabel: 'チャンネルを見る' });
+    expect(vodOwnerPage('twitch', 'a.b')).toEqual({ pageUrl: '', followLabel: '' });
+  });
+  it('題の後ろに付いた名前も外す', () => {
+    expect(casterTitleText('おぼです', 'Twitchで配信中 - おぼです')).toBe('Twitchで配信中');
+  });
+});
+
