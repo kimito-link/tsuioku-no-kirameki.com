@@ -790,7 +790,7 @@ import {
   mergeLanePulseMaps,
   pulseRowsFromKokenRows
 } from '../lib/laneTileStats.js';
-import { createLaneHeatTracker } from '../lib/laneHeatTracker.js';
+import { laneHeatFromRows } from '../lib/laneHeatTracker.js';
 import { createCommentRateTrack, formatCommentRate } from '../lib/officialCommentRate.js';
 import { createGiftPulseRegistry } from '../lib/liveGiftPulse.js';
 import { measureLaneDomSelf, perTierKeysOf } from '../lib/laneDomSelfMeasure.js';
@@ -6366,7 +6366,6 @@ function countStoryUserLaneDomTiles(els) {
 
 const _laneGiftPulse = createGiftPulseRegistry();
 /** v0.1.1566: 直近60秒にコメントが増えた人(初回観測はベースライン・窓は自然失効)。 */
-const _laneHeat = createLaneHeatTracker();
 /** koken 貢献度行を最後に取得した時刻(storage の capturedAt)。refreshNorthStarContributionRankingLaneAsync が更新する。 */
 let _kokenRowsCapturedAtMs = 0;
 /**
@@ -6402,18 +6401,10 @@ function withLaneTileStats(buckets) {
       pulseRowsFromKokenRows(_northStarMirrorLanes.contributionRanking),
       _kokenRowsCapturedAtMs
     );
-    // v0.1.1566: 熱い人(直近60秒のコメント増分)。鏡 publish は sig 判定より前なので裏タブでも会場へ届く。
-    // v0.1.1640: 暫定供給(LIGHT/FALLBACK/暫定HEAVY)は件数が確定より小さい。ここで observe すると基準が揺れて +N件 が誤爆するので、
-    //   暫定の間は状態を進めない peek だけ(影運用 observeLaneImportShadowNow の『確定供給のときだけ』と同じ判定)。
-    const heat = STORY_SOURCE_STATE.entriesProvisional
-      ? _laneHeat.peek(STORY_SOURCE_STATE.liveId, Date.now())
-      : _laneHeat.observe(
-        STORY_SOURCE_STATE.liveId,
-        (Array.isArray(STORY_SOURCE_STATE.laneAggregates) ? STORY_SOURCE_STATE.laneAggregates : []).map(
-          (a) => ({ uid: String(/** @type {any} */ (a)?.userId || ''), commentCount: Number(/** @type {any} */ (a)?.commentCount) })
-        ),
-        Date.now()
-      );
+    // 熱い人(+N件)= 行の時刻が直近60秒の行を人ごとに数える(laneHeatTracker.js が正本)。
+    //   2026-12-07: 旧版は累計件数の増分で数えていたため、過去ログの読み足しや部分的な記録から戻るたびに全員に +N件 が付いた。
+    //   行の時刻で数えるので、暫定か確定かを見分ける必要もない。鏡 publish は sig 判定より前なので裏タブでも会場へ届く。
+    const heat = laneHeatFromRows(STORY_SOURCE_STATE.storageRowsForCurrentLive, Date.now());
     return attachLaneTilePulse(withStats, mergeLanePulseMaps(giftPulseByUid(gift), heatPulseByUid(heat)));
   } catch {
     return buckets;
