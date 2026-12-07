@@ -386,7 +386,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 370</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 372</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -450,6 +450,7 @@
 - `src/extension/venueOfficialBoard.js` — 会場の「応援者トップ」の右に、そのサービス公式の応援ランキング(上位3人)を出す(DOM の配線)。
 - `src/extension/venuePickupDrag.js` — v0.1.1899 PICK UP の吹き出しをドラッグで動かし、位置を覚える(りんく「ドラッグでうごかせるようにしておきたい」)。
 - `src/extension/venueSeatFaceBox.js` — 会場の席の顔(<img>)を小さな箱で包み、顔画像が届くたび・顔の見た目が切り替わるたびに会場全体が組み直されるのを止める
+- `src/extension/venueSeatingBackdropDom.js` — 会場の席の箱(.nlsb-seating)のうち、下が映像でない所だけ濃い面を敷く(判定は src/lib/venueSeatingBackdrop.js)。
 - `src/extension/venueVideoGrid.js` — 会場モードの「動画のページ」だけに出す、席+吹き出し(DOM の配線)。
 - `src/extension/viewerBehaviorBoardPaint.js` — 視聴者の行動ボードを、既にある storage の変化だけを見て塗る。
 - `src/extension/viewerBehaviorLiveLayout.js` — 視聴者の行動を、配信モードと同じ数字の帯と、同じ応援アイコン列で描く。
@@ -710,6 +711,7 @@
 - `src/lib/venueRevealOfficialComposer.js` — 会場モードから公式のコメント欄へ送るとき、公式の欄へ操作を通す。
 - `src/lib/venueRoster.js` — 2026-06-14 ユーザー要望「今会場にいるメンバーを視覚的に確認できるボタン・AIも人間も検証
 - `src/lib/venueSeatDomState.js` — 【層】L0 判定層(DOM を触るが「値が違うときだけ書く」だけの薄い部品。chrome.*・storage・fetch は無い)
+- `src/lib/venueSeatingBackdrop.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/venueSeatLinkParity.js` — 会場タイルの「リンク欠落」実害確定計器(診断先行アプローチ)。
 - `src/lib/venueSeatsDiag.js` — 会場モード(venueBar.js)の「座席健全度」診断。会場が描いている席の純観測値を組み立てる純関数群。
 - `src/lib/venueSeatsDiagKey.js` — 会場モードの「座席健全度」観測値を会場(venueBar.js)が書き、status が読む storage キー。
@@ -1371,7 +1373,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 456</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 457</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1432,6 +1434,7 @@
 - `scripts/audit-gates.mjs` — ★**計器を計器で測る**(メタ検査)。
 - `scripts/audit/make-dead-selector-baseline.mjs` — 静的デッドセレクタ監査(static-dead-selectors.mjs)の基準値(dead-selector-baseline.json)を作る/更新する。
 - `scripts/audit/static-dead-selectors.mjs` — 「CSSはあるのに対応するクラス/ID/属性を作るコードが無い(デッドな規則)」と
+- `scripts/bisect-judge.mjs` — git bisect run に渡す判定。今いるコミットを作って測り、0(良い)/1(悪い)/125(測れない・境界)で終わる。
 - `scripts/browser-guard.mjs` — ★意図的な複製(配布境界をまたぐ・2026-12-05 tsuioku-no-kirameki.com#867)。
 - `scripts/build-phone-demo-snapshot.mjs` — スマホ版のデモ(/live-view?v=demo)の土台 app/demo/snapshot.json を作る。
 - `scripts/build-sounds.mjs` — extension/sound/ の効果音mp3を組み立てる。
@@ -1850,6 +1853,7 @@
 - `v0.1.2386` 2026-12-06 — マーケ分析レポートがサービスに合った言葉で出ます
 
 ### 🏟 会場・席 (12版)
+- `v0.1.2404` 2026-12-07 — 会場の欄に下の文字が透けて重なるのを直しました
 - `v0.1.2398` 2026-12-07 — 顔の「+N件」が全員に付く不具合を直しました
 - `v0.1.2397` 2026-12-07 — 会場の顔にも返信の数が出るようにしました
 - `v0.1.2396` 2026-12-07 — 動画の読み込み完了が分かり、終わると音が鳴ります
@@ -1861,23 +1865,20 @@
 - `v0.1.2387` 2026-12-06 — 別窓の会場で最初からそのサービスの数字を出します
 - `v0.1.2386` 2026-12-06 — マーケ分析レポートがサービスに合った言葉で出ます
 - `v0.1.2385` 2026-12-06 — ライブ中の記録件数が上下しなくなりました
-- `v0.1.2384` 2026-12-06 — 更新の反映手順を整え、最新版を安定して届けられるようにしました
 
 ### 🎈 吹き出し (3版)
 - `v0.1.2390` 2026-12-06 — スマホのホーム画面アイコンの指定を整えました
 - `v0.1.2389` 2026-12-06 — 横の欄のスクロール保護と数値・動画コメント表示を改善しました
 - `v0.1.2388` 2026-12-06 — 会場の観客の絵を別の処理で描くようにしました
 
-### 🎁 ギフト (4版)
+### 🎁 ギフト (3版)
 - `v0.1.2392` 2026-12-06 — 記録の内訳を各サービスの言葉で分けました
 - `v0.1.2390` 2026-12-06 — スマホのホーム画面アイコンの指定を整えました
 - `v0.1.2386` 2026-12-06 — マーケ分析レポートがサービスに合った言葉で出ます
-- `v0.1.2384` 2026-12-06 — 更新の反映手順を整え、最新版を安定して届けられるようにしました
 
-### 🔊 読み上げ (3版)
+### 🔊 読み上げ (2版)
 - `v0.1.2390` 2026-12-06 — スマホのホーム画面アイコンの指定を整えました
 - `v0.1.2388` 2026-12-06 — 会場の観客の絵を別の処理で描くようにしました
-- `v0.1.2384` 2026-12-06 — 更新の反映手順を整え、最新版を安定して届けられるようにしました
 
 ### 🪟 応援レーン・タイル (3版)
 - `v0.1.2390` 2026-12-06 — スマホのホーム画面アイコンの指定を整えました
