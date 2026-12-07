@@ -58,7 +58,7 @@ function versionParts(v) {
   return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
 }
 
-/** note でも免除できた頃の版か。版として読めないものは今の決まりで見る。 */
+/** note でも免除できた頃の版か。版として読めないものは今の決まりで見る。 @param {string} version */
 function isLegacyVersion(version) {
   const a = versionParts(version);
   const b = versionParts(ACCEPT_FIELD_FROM);
