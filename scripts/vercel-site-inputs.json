@@ -133,6 +133,7 @@
     "src/lib/broadcastWaveformFingerprint.js",
     "src/lib/broadcasterAvatarDisplay.js",
     "src/lib/broadcasterFollowTarget.js",
+    "src/lib/broadcasterHead.js",
     "src/lib/broadcasterProfileCard.js",
     "src/lib/broadcasterUidTracker.js",
     "src/lib/bubblePlacement.js",
