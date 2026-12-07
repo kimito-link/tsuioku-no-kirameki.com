@@ -150,17 +150,13 @@ const UNREAD_VIDEO_PLATFORMS = new Set(['twitcasting', 'abema', 'showroom', 'mix
 export function videoRecordedHowTo(card, recorded) {
   const c = card && typeof card === 'object' ? card : {};
   const platform = String(c.platform || c.behavior?.platform || 'youtube');
-  // v0.1.2375: ログインしていないと、ニコニコ動画は古いコメント(過去ログ)を返さない(実測: when 付きは 400 INVALID_TOKEN)。待っても増えないので正直に
-  if (platform === 'niconico') return 'ニコニコ動画が返すのはここまでです';
-  if (REPLAY_CHAT_PLATFORMS.has(platform)) return '再生すると増える';
-  if (UNREAD_VIDEO_PLATFORMS.has(platform)) {
-    if (recorded != null && recorded > 0) return '読めた分だけ';
-    // ツイキャスのメンバーシップ限定の録画(カードの emptyHint・videoWatchCard.js)。待っても読めないので理由を言う
-    return c.emptyHint === VIDEO_GRID_EMPTY_HINT_MEMBERS ? 'メンバー限定で読めません' : 'この動画はまだ読めません';
-  }
   if (c.isShorts === true) return '💬を開くと増える';
+  // 2026-12-07(りんく「全部プラットフォームがいいです」): 続きを読む仕組み(commentFeed)があるサービスは、
+  //   YouTube と同じく読み込みの状態をそのまま言う。サービスの壁で止まるときだけ、その理由を言う。
   const cf = c.commentFeed && typeof c.commentFeed === 'object' ? c.commentFeed : null;
   if (cf) {
+    const wall = videoFeedWallText(platform, cf);
+    if (wall) return wall;
     if (cf.loading === true) return '続きを読み込み中…';
     if (cf.error) return '続きの取得に失敗しました';
     if (cf.full === true) return '読み込み上限まで到達';
@@ -171,9 +167,34 @@ export function videoRecordedHowTo(card, recorded) {
       if (officialTotal != null && recorded != null && recorded < officialTotal) return '一覧の最後まで読み込み済み';
       return '最後まで読み込み済み';
     }
+    // 2026-12-06: 横の欄を開いているあいだ自動で続きを読む(ytVideoAutoFeed・vodAutoFeed)。スクロールは頼まない
+    return '待っていると自動で増える';
   }
-  // 2026-12-06: 横の欄を開いているあいだ自動で続きを読む(ytVideoAutoFeed・vodAutoFeed)。スクロールは頼まない
+  // v0.1.2375: ログインしていないと、ニコニコ動画は古いコメント(過去ログ)を返さない(実測: when 付きは 400 INVALID_TOKEN)
+  if (platform === 'niconico') return 'ニコニコ動画が返すのはここまでです';
+  if (REPLAY_CHAT_PLATFORMS.has(platform)) return '再生すると増える';
+  if (UNREAD_VIDEO_PLATFORMS.has(platform)) {
+    if (recorded != null && recorded > 0) return '読めた分だけ';
+    // ツイキャスのメンバーシップ限定の録画(カードの emptyHint・videoWatchCard.js)。待っても読めないので理由を言う
+    return c.emptyHint === VIDEO_GRID_EMPTY_HINT_MEMBERS ? 'メンバー限定で読めません' : 'この動画はまだ読めません';
+  }
   return '待っていると自動で増える';
+}
+
+/**
+ * サービスの側の壁で、これより先を読めないときの一言(読めるなら '')。
+ *   ・ニコニコ動画: 古いコメント(過去ログ)はログインが要る。プレミアム会員でないと返さないことがある(nicoVideoCommentWalk.js)
+ *   ・ツイキャス: 見せるのは新しい方から約 1,000 件まで(tcVodCommentWalk.js・2026-12-02 実測)
+ * @param {string} platform
+ * @param {any} cf
+ */
+export function videoFeedWallText(platform, cf) {
+  if (platform === 'niconico') {
+    if (cf.error === 'login') return 'ログインすると古いコメントも読めます';
+    if (cf.error === 'premium') return '古いコメントはプレミアム会員だけ読めます';
+  }
+  if (platform === 'twitcasting' && cf.full === true) return 'ツイキャスが出すのは新しい約1,000件までです';
+  return '';
 }
 
 /**

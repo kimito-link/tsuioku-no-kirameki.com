@@ -14,8 +14,8 @@ export const TT_VOD_PAGE_SIZE = 20;
 export const TT_VOD_PAGES_PER_MORE = 3;
 /** ページの間 */
 export const TT_VOD_GAP_MS = 250;
-/** 1 本の動画で持つ行の上限(他の録画と同じ考え方の天井) */
-export const TT_VOD_MAX_ROWS = 2_000;
+/** 1 本の動画で持つ行の上限。2026-12-07: YouTube・Kick と同じ 20,000 件に */
+export const TT_VOD_MAX_ROWS = 20_000;
 /** 失敗したあと、次に読み直してよいまでの間 */
 export const TT_VOD_RETRY_GAP_MS = 10_000;
 
