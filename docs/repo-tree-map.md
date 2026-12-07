@@ -243,10 +243,12 @@ graph LR
   HUB --> f32["応援レーンのタイル3行目(🎁pt/📣pt/💬件)"]
   f32 --> f32_0["lib/laneTileStats.js"]
   f32 --> f32_1["lib/laneHeatTracker.js"]
-  f32 --> f32_2["lib/commentDeltaTier.js"]
-  f32 --> f32_3["lib/laneMirror.js"]
-  f32 --> f32_4["lib/venueLaneMirrorSupply.js"]
-  f32 --> f32_5["extension/story/renderStoryUserLaneDom.js"]
+  f32 --> f32_2["lib/lanePulseProbe.js"]
+  f32 --> f32_3["e2e/pop-lane-pulse-truth.spec.js"]
+  f32 --> f32_4["lib/commentDeltaTier.js"]
+  f32 --> f32_5["lib/laneMirror.js"]
+  f32 --> f32_6["lib/venueLaneMirrorSupply.js"]
+  f32 --> f32_7["extension/story/renderStoryUserLaneDom.js"]
   HUB --> f33["公式「本家コメ」チップの速さ(+N/分)"]
   f33 --> f33_0["lib/officialCommentRate.js"]
   f33 --> f33_1["extension/popup-entry.js"]
@@ -536,7 +538,7 @@ graph LR
 - `voice-bridge/`（9 件） — Native音声ホスト・ユーザー単位setup・専用環境検証  〔読み上げ / Native Messaging / 検証〕
 
 ## `scripts/` — ビルド・検証・自動生成スクリプト(build/feature-map/repo-tree-map 等)  〔ビルド / 自動生成〕
-<sub>ファイル 163 件</sub>
+<sub>ファイル 165 件</sub>
 
 - `audit/`（4 件） — 「面(popup/会場/別窓/・live)の間でCSSとDOMがずれていないか」を機械で洗う監査(静的=一度も効かないCSSの検出+基準値のラチェット / 実ブラウザ=hidden・押せない・はみ出し・クリック透過)  〔監査 / CSS / 会場〕
 - `lib/`（9 件） — スクリプト共有の小部品(計器コア等)  〔ビルド / 共有〕
@@ -549,23 +551,23 @@ graph LR
 - `soundeffect-lab/`（19 件） — 効果音ラボ由来の素材候補(採否検討用)  〔音声 / 素材〕
 
 ## `src/` — LP 側 + 純粋関数ライブラリの源  〔ソース〕
-<sub>ファイル 3218 件</sub>
+<sub>ファイル 3221 件</sub>
 
 - `data/`（7 件） — 保存コメントからレーン候補を読む acquirer / source 層  〔コメント / 取得〕
 - `domain/`（20 件） — ドメイン正本(応援レーンの集約・列ポリシー等。識別子判定など)  〔応援 / 集約 / 識別子〕
 - `extension/`（176 件） — バンドル entry(content/popup/venue/status/offscreen/backfill-sw 等=機能境界)  〔entry / 記録 / 会場 / 応援〕
 - `fixtures/`（3 件） — テスト用フィクスチャ  〔テスト〕
 - `images/`（134 件） — LP / CWS 提出物のマスター画像  〔画像〕
-- `lib/`（2842 件） — 純粋関数ライブラリ(unit test 対象)。色・速度・コメント・レポート等の計算ロジックの大半  〔色 / 速度 / コメント / レポート / 純粋関数〕
+- `lib/`（2845 件） — 純粋関数ライブラリ(unit test 対象)。色・速度・コメント・レポート等の計算ロジックの大半  〔色 / 速度 / コメント / レポート / 純粋関数〕
 - `server/`（26 件） — Node 側 I/O 部品(fetch/WebSocket を実際に叩く。api と scripts が共用。lib には置けない)  〔API / 公開 / ランキング〕
 - `shared/`（7 件） — 複数機能で共有する小部品(アバター URL ガード等)  〔共有 / アバター〕
 - `sound/`（1 件） — 音声素材(src 側)  〔音声〕
 
 ## `tests/` — E2E / contract テスト(layer 依存・描画 spec 等)  〔テスト〕
-<sub>ファイル 124 件</sub>
+<sub>ファイル 125 件</sub>
 
 - `contract/`（9 件） — レイヤ依存などアーキテクチャ契約のテスト  〔テスト / 契約〕
-- `e2e/`（112 件） — Playwright の E2E(描画 spec・クリップ崩れ検出等)  〔テスト / E2E / 描画〕
+- `e2e/`（113 件） — Playwright の E2E(描画 spec・クリップ崩れ検出等)  〔テスト / E2E / 描画〕
 - `helpers/`（3 件） — テスト共有ヘルパ(配線テストのソース走査等)  〔テスト / 共有〕
 
 ## `tools/` — 補助ツール(LP overflow 監査・MCP サーバ・OG カード画像合成 等)  〔ツール〕
@@ -827,10 +829,12 @@ HTML/マーケ/メディアキットの主要KPI(本文数/コメントした人
 - [`src/extension/status-entry.js`](../src/extension/status-entry.js)
 
 ### 応援レーンのタイル3行目(🎁pt/📣pt/💬件)  〔表示 / 応援レーン〕
-popup が laneTileStats.js で1回だけ合成し(💬=拡張記録/🎁📣=公式koken・nicoadの公開pt)、鏡(laneMirror.js の stats)で②会場・③別窓へ運ぶ。renderStoryUserLaneDom.js が meta の data-stats 属性だけで描く(DOM+0・鍵に入れない=ちらつき不変)。描かない3経路は syncStoryUserLaneStatsInPlace で追従。ギフト増分(+N pt・koken標本間差分)と熱い人(+N件・直近60秒のコメント増分=laneHeatTracker)も同じ器(data-pulse)
+popup が laneTileStats.js で1回だけ合成し(💬=拡張記録/🎁📣=公式koken・nicoadの公開pt)、鏡(laneMirror.js の stats)で②会場・③別窓へ運ぶ。renderStoryUserLaneDom.js が meta の data-stats 属性だけで描く(DOM+0・鍵に入れない=ちらつき不変)。描かない3経路は syncStoryUserLaneStatsInPlace で追従。ギフト増分(+N pt・koken標本間差分)と熱い人(+N件・直近60秒のコメント増分=laneHeatTracker)も同じ器(data-pulse)。札が意味どおりかは lanePulseProbe(状態ページのカード lane-pulse-stale)と e2e の正解照合が見張る
 
 - [`src/lib/laneTileStats.js`](../src/lib/laneTileStats.js)
 - [`src/lib/laneHeatTracker.js`](../src/lib/laneHeatTracker.js)
+- [`src/lib/lanePulseProbe.js`](../src/lib/lanePulseProbe.js)
+- [`tests/e2e/pop-lane-pulse-truth.spec.js`](../tests/e2e/pop-lane-pulse-truth.spec.js)
 - [`src/lib/commentDeltaTier.js`](../src/lib/commentDeltaTier.js)
 - [`src/lib/laneMirror.js`](../src/lib/laneMirror.js)
 - [`src/lib/venueLaneMirrorSupply.js`](../src/lib/venueLaneMirrorSupply.js)
