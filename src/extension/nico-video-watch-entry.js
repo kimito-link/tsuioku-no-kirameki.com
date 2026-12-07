@@ -170,14 +170,22 @@ function publishWalkState() {
   if (id && st) publishVodFeedState(document, id, st);
 }
 
-/** @returns {Promise<boolean>} */
+/**
+ * 新しい行が増えるまで読み足す(1 合図で最大 4 回)。今からさかのぼるので、
+ * 最初の 1〜2 回はページが読んだ分と重なって増えないことがある(so47062888 実測)。
+ * @returns {Promise<boolean>}
+ */
 async function walkOnce() {
   const id = currentVideoId();
   if (!id) return false;
-  const p = commentWalk.more(id, pageRowsNow());
-  publishWalkState(); // 読み込み中
-  const added = await p;
-  publishWalkState();
+  let added = false;
+  for (let i = 0; i < 4 && !added; i += 1) {
+    const p = commentWalk.more(id, pageRowsNow());
+    publishWalkState(); // 読み込み中
+    added = await p;
+    publishWalkState();
+    if (!walkFeedState()?.hasMore) break;
+  }
   refresh();
   return added;
 }
