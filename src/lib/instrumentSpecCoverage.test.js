@@ -89,6 +89,6 @@ describe('★計器台帳のカバレッジ(未記入の数を固定する)', ()
     expect(
       registryIds.length,
       'registry のセル数が変わりました。instrumentSpec.js に宣言を足し、この数を更新してください。'
-    ).toBe(106);
+    ).toBe(107);
   });
 });

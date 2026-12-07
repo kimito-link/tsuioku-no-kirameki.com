@@ -12,6 +12,7 @@
  *   2. 開いたあとに過去のコメントが読み足されても(古い capturedAt の行)、札は0
  *   3. 1人だけ新しく発言したら、札はその人にだけ付き、値は流した件数と同じ(札を全部消して緑、の抜け道を塞ぐ)
  *   4. 60秒たったら札は消える
+ *   5. 拡張の自己検査(lanePulseProbe・状態ページのカード「札の付け間違い」)が、試験の正解と同じ人数を数える
  *
  * ■ 赤のときに原因の正本を名指しする
  *   顔の 💬件数(data-stats)が流した件数と違えば「集計」、件数は合っていて札が違えば「札の判定」。
@@ -165,6 +166,13 @@ test('POP の「+N件」札は、直近60秒に実際に発言した人にだけ
 
   // 2. 過去のコメントの読み足し(1時間前の行を全員に5件ずつ)
   await append(seed, truth.build(everyone(5), (i) => openedAt - 80 * 60_000 + i * 10));
+  // 拡張の自己検査(状態ページのカード「札の付け間違い」の元)が、試験の正解と同じ人数を数えていること。
+  //   札の判定が直っていれば両方0、崩れていれば同じ人数=どちらの場合も自己検査が嘘をつかない
+  await expect.poll(async () => {
+    const wrong = mismatches(await readTiles(pop), truth, Date.now()).filter((b) => !b.want && b.got).length;
+    const selfCheck = await seed.evaluate(async () => (await chrome.storage.local.get('nls_lane_diag_v1')).nls_lane_diag_v1?.pulse?.staleNow ?? null);
+    return selfCheck === wrong ? 'same' : `自己検査 ${selfCheck}人 / 試験の正解 ${wrong}人`;
+  }, { timeout: 20_000, intervals: [2_000] }).toBe('same');
   await holds('過去のコメントの読み足し', 6);
 
   // 3. 1人だけ新着 3件
