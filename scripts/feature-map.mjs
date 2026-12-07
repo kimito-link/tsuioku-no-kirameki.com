@@ -123,6 +123,8 @@ const DOM_ATTR_DISCONNECT_BASELINE = new Set([
   'data-nls-hidden-injected', 'data-nls-warmup-state',
   // HTML 文字列側で組み立て、CSS が読む。
   'data-nl-score-final',
+  // 2026-12-07: 書き手は src/lib/broadcasterHead.js の HTML 文字列、読み手は extension/popup.html の CSS(body:has(… [data-nl-caster-head]) #casterBanner)。
+  'data-nl-caster-head',
   // v0.1.1693: 書き手は静的 HTML(extension/sidepanel.html の iframe)・読み手は src/extension/sidepanel-iframe-boot-entry.js。この解析は .js しか読まないので片側に見える偽陽性。
   'data-nl-src',
   // 2026-11-13: 書き手は scripts/youtube-build.mjs が yt-sidepanel.html の <html> に足す属性・読み手は src/extension/popup-entry.js。この解析は .js の setAttribute しか見ないので片側に見える偽陽性。

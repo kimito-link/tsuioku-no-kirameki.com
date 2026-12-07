@@ -17,7 +17,8 @@
 //   CPU_THROTTLE=4 FEEL_RUNS=3 xvfb-run -a node scripts/measure-feel.mjs
 // 主な環境変数: EXT_DIR(既定 extension)・CPU_THROTTLE(既定 4)・FEEL_RUNS(既定 3)・FEEL_TRIALS(新着の回数・既定 8)・
 //   FEEL_IDLE_MS(変化を数える時間・既定 30000)・FEEL_OUT(既定 .artifacts/feel.json)
-// 終了コードは常に 0(知らせるだけ)。FEEL_STRICT=1 のときだけ、悪の線を超えたら 1。
+// 終了コード: 0=測れた(線を超えても知らせるだけ)・2=測れなかった数がある。FEEL_STRICT=1 のときだけ、悪の線を超えたら 1。
+// 測れなかった数は良い数で埋めない(押せなかった・顔が出なかった・見張る欄が無かった は「未測定」)。
 import { chromium } from 'playwright';
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -48,6 +49,43 @@ export function percentile(values, p) {
 
 export function median(values) {
   return percentile(values, 50);
+}
+
+/** 各回の値の中央値。1回でも測れなかった回があれば、中央値も未測定(null)にする。 */
+export function medianOfRuns(values) {
+  return values.every((x) => Number.isFinite(x)) ? median(values) : null;
+}
+
+/**
+ * 押した反応の標本。Event Timing は 16ms 未満の操作を載せないので、実際に開閉できた回数に足りない分だけ 16ms と数える。
+ * 1回も開閉できなかったら標本なし(未測定)。
+ * @param {number[]} durations Event Timing の duration
+ * @param {number} toggled 押して実際に開閉が切り替わった回数
+ */
+export function pressSamples(durations, toggled) {
+  if (!(toggled > 0)) return [];
+  const seen = durations.filter((x) => Number.isFinite(x));
+  return [...seen, ...Array(Math.max(0, toggled - seen.length)).fill(16)];
+}
+
+/**
+ * 正解と違う顔。行を流したのに画面に顔が無い人も「違う」に数える(顔が出ないのを 0人 と読まない)。
+ * @param {{uid:string, pulse:string, hot:boolean}[]} tiles
+ * @param {Map<string, number[]>} posted uid→流した時刻
+ * @param {number} now
+ * @param {number} recentMs
+ */
+export function wrongTiles(tiles, posted, now, recentMs) {
+  const byUid = new Map(tiles.map((t) => [t.uid, t]));
+  const out = [];
+  for (const [uid, times] of posted) {
+    const t = byUid.get(uid);
+    if (!t) { out.push({ uid, pulse: '(顔が無い)', hot: false }); continue; }
+    const recent = times.filter((at) => now - at < recentMs).length;
+    const want = recent > 0 ? `+${recent}件` : '';
+    if (t.pulse !== want || t.hot !== Boolean(want)) out.push(t);
+  }
+  return out;
 }
 
 /** @returns {'good'|'warn'|'bad'|'na'} */
@@ -151,16 +189,19 @@ async function oneRun(runNo) {
     }
 
     // 2. 押してから反応まで(設定の折りたたみを開いて閉じる。記録や設定は変えない)
+    const isOpen = () => pop.evaluate(() => Boolean(/** @type {HTMLDetailsElement|null} */ (document.querySelector('#nlPopupSettings'))?.open));
+    let toggled = 0;
     for (let i = 0; i < 6; i += 1) {
       const summary = pop.locator('#nlPopupSettings > summary');
       if (!(await summary.count())) break;
       await summary.scrollIntoViewIfNeeded().catch(() => {});
+      const before = await isOpen();
       await summary.click({ timeout: 10_000 }).catch(() => {});
       await sleep(600);
+      if ((await isOpen()) !== before) toggled += 1;
     }
     const pressDurations = await pop.evaluate(() => /** @type {any} */ (window).__feelEvents || []);
-    // 16ms 未満は Event Timing に載らない=16ms として数える(押した回数ぶん)
-    const presses = pressDurations.length ? pressDurations : [16];
+    const presses = pressSamples(pressDurations, toggled);
 
     // 札が全部消えるまで待つ(60秒の窓)
     await sleep(RECENT_MS + 6_000);
@@ -168,7 +209,7 @@ async function oneRun(runNo) {
     // 3. 新着が無い間の、顔の札・枠・画像・並びの変化
     await pop.evaluate(() => {
       const w = /** @type {any} */ (window);
-      w.__feelChanges = { attrs: 0, cells: 0, samples: [] };
+      w.__feelChanges = { attrs: 0, cells: 0, roots: 0, samples: [] };
       const isCell = (n) => n instanceof Element && n.classList.contains('nl-story-userlane-cell');
       w.__feelObs = new MutationObserver((list) => {
         for (const m of list) {
@@ -186,6 +227,7 @@ async function oneRun(runNo) {
         }
       });
       for (const root of document.querySelectorAll('[id^="sceneStoryUserLane"]')) {
+        w.__feelChanges.roots += 1;
         w.__feelObs.observe(root, { subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: ['data-pulse', 'data-pulse-tier', 'class', 'src'] });
       }
     });
@@ -193,20 +235,16 @@ async function oneRun(runNo) {
     const changes = await pop.evaluate(() => { const w = /** @type {any} */ (window); w.__feelObs.disconnect(); return w.__feelChanges; });
 
     // 4. 正解と違う表示
-    const now = Date.now();
-    const wrong = (await readTiles(pop)).filter((t) => posted.has(t.uid)).filter((t) => {
-      const recent = posted.get(t.uid).filter((at) => now - at < RECENT_MS).length;
-      const want = recent > 0 ? `+${recent}件` : '';
-      return t.pulse !== want || t.hot !== Boolean(want);
-    });
+    const wrong = wrongTiles(await readTiles(pop), posted, Date.now(), RECENT_MS);
 
     return {
       run: runNo,
       newToBadgeMs: percentile(newToBadge, 75),
       pressToPaintMs: percentile(presses, 75),
-      idleChangesPerMin: Math.round(((changes.attrs + changes.cells) * 60_000) / idleMs),
-      wrongPeople: wrong.length,
-      detail: { newToBadge, presses, changes, wrong: wrong.slice(0, 5) },
+      // 見張る欄が1つも無ければ「変化0回」ではなく未測定
+      idleChangesPerMin: changes.roots > 0 ? Math.round(((changes.attrs + changes.cells) * 60_000) / idleMs) : null,
+      wrongPeople: posted.size > 0 ? wrong.length : null,
+      detail: { newToBadge, presses, toggled, changes, wrong: wrong.slice(0, 5) },
     };
   } finally {
     await context.close();
@@ -223,7 +261,7 @@ if (isMain) {
   }
   const summary = {};
   for (const key of Object.keys(FEEL_BUDGET)) {
-    const value = median(results.map((r) => r[key]));
+    const value = medianOfRuns(results.map((r) => r[key]));
     summary[key] = { value, verdict: judge(key, value), runs: results.map((r) => r[key]) };
   }
   const out = { at: new Date().toISOString(), throttle, runs, trials, idleMs, budget: FEEL_BUDGET, summary, results };
@@ -235,7 +273,7 @@ if (isMain) {
   for (const [key, b] of Object.entries(FEEL_BUDGET)) {
     const s = summary[key];
     const line = b.good === b.bad ? `${b.good}${b.unit} が良・それより多ければ悪` : `${b.good}${b.unit} 以下が良・${b.bad}${b.unit} 超が悪`;
-    lines.push(`| ${b.label} | ${s.value}${b.unit} | ${s.runs.join(' / ')} | ${mark[s.verdict]} | ${line} |`);
+    lines.push(`| ${b.label} | ${s.value == null ? '—' : `${s.value}${b.unit}`} | ${s.runs.map((x) => (x == null ? '—' : x)).join(' / ')} | ${mark[s.verdict]} | ${line} |`);
   }
   lines.push('', '線は追憶用の仮の値。いまは知らせるだけで、マージは止めない。');
   const text = lines.join('\n');
@@ -243,5 +281,8 @@ if (isMain) {
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${text}\n`);
   const bad = Object.entries(summary).filter(([, s]) => s.verdict === 'bad').map(([k]) => FEEL_BUDGET[k].label);
   if (bad.length) console.log(`::warning::体感の線を超えた: ${bad.join('・')}`);
-  process.exit(process.env.FEEL_STRICT === '1' && bad.length ? 1 : 0);
+  const unmeasured = Object.entries(summary).filter(([, s]) => s.verdict === 'na').map(([k]) => FEEL_BUDGET[k].label);
+  if (unmeasured.length) console.log(`::error::体感の数を測れなかった: ${unmeasured.join('・')}`);
+  if (process.env.FEEL_STRICT === '1' && bad.length) process.exit(1);
+  process.exit(unmeasured.length ? 2 : 0);
 }

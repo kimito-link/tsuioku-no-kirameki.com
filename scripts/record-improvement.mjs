@@ -31,6 +31,7 @@
  *   node scripts/record-improvement.mjs --auto            ★自動で測れる指標を記録
  *   node scripts/record-improvement.mjs --auto --dry-run  書かずに見るだけ
  *   node scripts/record-improvement.mjs --metric bundle-kb --value 1360 --source "..."
+ *   node scripts/record-improvement.mjs --auto --accept-file <path>  メモの `accept-<指標>: 理由` を悪化の承認として書く
  *   node scripts/record-improvement.mjs --selftest        ★毒→赤を確認
  *
  * ■ 終了コード(3値規約)
@@ -144,7 +145,8 @@ function alreadyRecorded(text, version, metric) {
 /** ★台帳の末尾 `]);` の直前に1件足す。行末は LF を保つ。 */
 function appendRecord(text, rec) {
   const esc = (s) => String(s).replace(/\\/g, '\\\\').replace(/'/g, '\\\'');
-  const noteLine = rec.note ? ',\n    note: \'' + esc(rec.note) + '\'' : '';
+  const noteLine = (rec.note ? ',\n    note: \'' + esc(rec.note) + '\'' : '')
+    + (rec.accept ? ',\n    accept: \'' + esc(rec.accept) + '\'' : '');
   const block =
     '  Object.freeze({\n'
     + '    version: \'' + esc(rec.version) + '\', metric: \'' + esc(rec.metric) + '\', value: ' + rec.value + ',\n'
@@ -254,7 +256,24 @@ if (has('--selftest')) {
   process.exit(EXIT.PASS);
 }
 
+/**
+ * 悪化を認める理由を読む。メモ(.pending-changelog/*.md)の先頭の欄に書いた
+ * `accept-<指標>: 理由` の行を集めたファイルを --accept-file で受ける。
+ * note は説明で、悪化を認めるのは accept だけ(improvementLedger.js の ACCEPT_FIELD_FROM)。
+ * @param {string|null} file @returns {Map<string, string>}
+ */
+export function readAccepts(file) {
+  const out = new Map();
+  if (!file || !existsSync(file)) return out;
+  for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const m = /^accept-([a-z-]+)\s*:\s*(.+)$/.exec(line.trim());
+    if (m && m[2].trim()) out.set(m[1], m[2].trim());
+  }
+  return out;
+}
+
 /* ── 本番 ────────────────────────────────────────────────────── */
+const accepts = readAccepts(opt('--accept-file'));
 const dryRun = has('--dry-run');
 const version = opt('--version') || currentVersion();
 const results = [];
@@ -267,7 +286,10 @@ if (has('--auto')) {
       ...record(
         // ★source に [auto] を前置する。括弧書きだけの違いは見分けが付かず、
         //   このリポの往復相手が実際に「8件全部手書き」と読み違えた実績があるため。
-        { version, metric: c.metric, value, source: '[auto] ' + c.source, note: opt('--note') || '' },
+        {
+          version, metric: c.metric, value, source: '[auto] ' + c.source,
+          note: opt('--note') || '', accept: accepts.get(c.metric) || ''
+        },
         { dryRun }
       )
     });
@@ -288,7 +310,8 @@ if (has('--auto')) {
         metric,
         value: rawValue === null ? null : Number(rawValue),
         source: opt('--source') || '',
-        note: opt('--note') || ''
+        note: opt('--note') || '',
+        accept: opt('--accept') || accepts.get(metric) || ''
       },
       { dryRun }
     )
