@@ -75,10 +75,6 @@
 .topbar__menu-btn:focus-visible{
   outline:2px solid rgb(79 172 254 / 80%);outline-offset:2px
 }
-.topbar__menu-btn[aria-expanded="true"]{
-  background:rgb(79 172 254 / 12%);border-color:rgb(79 172 254 / 28%);
-  box-shadow:0 0 0 1px rgb(79 172 254 / 15%) inset
-}
 .topbar__menu-icon{
   display:flex;flex-direction:column;justify-content:center;gap:5px;
   width:22px;height:16px;flex-shrink:0
@@ -86,14 +82,6 @@
 .topbar__menu-icon span{
   display:block;height:2.5px;width:100%;border-radius:2px;background:var(--text-secondary);
   transition:transform .24s ease,opacity .24s ease,background .2s ease
-}
-.topbar__menu-btn[aria-expanded="true"] .topbar__menu-icon span{background:#2c2117}
-.topbar__menu-btn[aria-expanded="true"] .topbar__menu-icon span:nth-child(1){
-  transform:translateY(7.25px) rotate(45deg)
-}
-.topbar__menu-btn[aria-expanded="true"] .topbar__menu-icon span:nth-child(2){opacity:0}
-.topbar__menu-btn[aria-expanded="true"] .topbar__menu-icon span:nth-child(3){
-  transform:translateY(-7.25px) rotate(-45deg)
 }
 .topbar__menu-text{
   max-width:min(4.5em,20vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap
@@ -105,34 +93,34 @@
     clip:rect(0,0,0,0);white-space:nowrap;border:0
   }
 }
-.topbar__backdrop{
-  position:fixed;inset:0;z-index:60;
-  background:rgb(6 10 22 / 55%);
-  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-  opacity:0;visibility:hidden;pointer-events:none;
-  transition:opacity .28s ease,visibility .28s ease
-}
-.topbar__backdrop.is-open{opacity:1;visibility:visible;pointer-events:auto}
 .topbar__drawer{
-  position:fixed;top:0;right:0;bottom:0;z-index:65;
-  width:min(100vw,380px);
-  max-width:100%;
+  position:fixed;inset:0 0 0 auto;
+  width:min(100vw,380px);height:auto;
+  max-width:100%;max-height:none;margin:0;
   padding:
     calc(12px + env(safe-area-inset-top,0px))
     clamp(14px,4vw,22px)
     calc(20px + env(safe-area-inset-bottom,0px));
+  color:inherit;
   background:linear-gradient(175deg,rgb(16 22 40 / 97%) 0%,rgb(10 14 28 / 98%) 100%);
-  border-left:1px solid rgb(255 255 255 / 10%);
+  border:0;border-left:1px solid rgb(255 255 255 / 10%);
   box-shadow:-16px 0 48px rgb(0 0 0 / 45%);
   overflow-y:auto;-webkit-overflow-scrolling:touch;
   overscroll-behavior:contain;
-  transform:translate3d(100%,0,0);
-  visibility:hidden;pointer-events:none;opacity:0;
-  transition:transform .32s cubic-bezier(.22,1,.36,1),opacity .22s ease,visibility 0s linear .35s
+  transform:translate3d(100%,0,0);opacity:0;
+  transition:transform .3s cubic-bezier(.22,1,.36,1),opacity .2s ease,overlay .3s allow-discrete,display .3s allow-discrete
 }
-.topbar__drawer.is-open{
-  transform:translate3d(0,0,0);visibility:visible;pointer-events:auto;opacity:1;
-  transition:transform .32s cubic-bezier(.22,1,.36,1),opacity .2s ease,visibility 0s linear 0s
+.topbar__drawer[open]{transform:none;opacity:1}
+.topbar__drawer::backdrop{
+  background:rgb(6 10 22 / 55%);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  opacity:0;
+  transition:opacity .3s ease,overlay .3s allow-discrete,display .3s allow-discrete
+}
+.topbar__drawer[open]::backdrop{opacity:1}
+@starting-style{
+  .topbar__drawer[open]{transform:translate3d(100%,0,0);opacity:0}
+  .topbar__drawer[open]::backdrop{opacity:0}
 }
 @media (width <= 420px){
   .topbar__drawer{
@@ -145,6 +133,15 @@
   border-bottom:1px solid rgb(255 255 255 / 10%);
   font-size:.72rem;letter-spacing:.06em;color:rgb(200 210 230 / 55%);
   text-transform:uppercase
+}
+.topbar__drawer-close{
+  float:right;margin:0 0 8px 12px;padding:8px 14px;
+  border:1px solid rgb(255 255 255 / 18%);border-radius:10px;
+  background:transparent;color:rgb(235 238 248 / 90%);
+  font:inherit;font-size:.82rem;cursor:pointer
+}
+.topbar__drawer-close:hover,.topbar__drawer-close:focus-visible{
+  background:rgb(79 172 254 / 14%);border-color:rgb(79 172 254 / 22%);color:#fff
 }
 .topbar__nav{display:flex;flex-direction:column;gap:5px;font-size:clamp(.88rem,2.4vw,.95rem)}
 .topbar__nav a{
@@ -171,7 +168,7 @@
 .topbar__drawer-intro a:hover,.topbar__drawer-intro a:focus-visible{color:#c5e2ff}
 body.topbar-menu-open{overflow:hidden;touch-action:none}
 @media (prefers-reduced-motion:reduce){
-  .topbar__drawer,.topbar__backdrop{transition:none}
+  .topbar__drawer,.topbar__drawer::backdrop{transition:none}
 }
 
 .footer-note{

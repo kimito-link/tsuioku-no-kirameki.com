@@ -12,6 +12,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SLOP_RULES, countSlop } from './lib/ai-slop-rules.mjs';
+import { isDistGenerated } from './lib/dist-generated-files.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BASE_PATH = resolve(ROOT, 'scripts/ai-slop-baseline.json');
@@ -21,7 +22,7 @@ const SKIP = /\/dist\/|__snapshots__|fixtures|\.test\.|\.spec\.|\.d\.ts$/;
 function targetFiles() {
   return execFileSync('git', ['ls-files', ...SCOPE], { cwd: ROOT, encoding: 'utf8' })
     .split('\n')
-    .filter((f) => /\.(css|html|js|mjs|ts)$/.test(f) && !SKIP.test(f));
+    .filter((f) => /\.(css|html|js|mjs|ts)$/.test(f) && !SKIP.test(f) && !isDistGenerated(f));
 }
 
 function scan() {

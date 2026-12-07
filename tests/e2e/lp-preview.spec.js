@@ -116,7 +116,7 @@ test.describe('lp-preview', () => {
     await foundation.scrollIntoViewIfNeeded();
     await expect(foundation).toContainText(/保存基盤/);
     await expect(foundation).toContainText(/後補完/);
-    await expect(foundation).toContainText(/配信終了後回収/);
+    await expect(foundation).toContainText(/配信終了後も深掘り回収/);
     const foundationNoOverflow = await foundation.evaluate(
       (el) => el.scrollWidth <= el.clientWidth + 2
     );

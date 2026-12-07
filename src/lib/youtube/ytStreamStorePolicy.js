@@ -222,6 +222,17 @@ export function mergeYtStreamSummary(existing, patch, nowMs = Date.now()) {
             ? prevKind
             : patchKind || prevKind;
   if (officialVideo) contentKind = 'video';
+  // 2026-12-07(りんく「Tell Your World」ミックス・0.1.2396): 前に一度「live」と保存された通常動画が、ずっと live のままだった
+  //   (横の欄が同時視聴者数=再生数・経過 120時間・記録 0)。ページが今「動画(再生数あり)」と言い、配信中の印も無く、
+  //   その live でチャットを1件も記録していなければ、前の live は取り違え。動画へ戻し、取り違えた開始時刻と最大同時視聴者数も捨てる。
+  //   本物の配信は isLive=true が付き、チャットを記録している(itemCount>0)ので、この行に当たらない。
+  const phantomLive = !officialVideo && prevKind === 'live' && patchKind === 'video' && patch?.isLive !== true
+    && viewOk(patch?.slotViewCount) && itemCount === 0;
+  if (phantomLive) {
+    contentKind = 'video';
+    startedAt = null;
+    startedAtApprox = false;
+  }
   if (contentKind === 'video' || contentKind === 'live_replay' || patch?.isLive === false) {
     concurrentViewers = null;
   }
@@ -269,7 +280,7 @@ export function mergeYtStreamSummary(existing, patch, nowMs = Date.now()) {
     ...(viewersReadMisses > 0 ? { viewersReadMisses } : {}),
     ...(viewersUnavailable ? { viewersUnavailable: true } : {}),
     ...(sourceUrl ? { sourceUrl } : {}),
-    peakConcurrentViewers,
+    peakConcurrentViewers: phantomLive ? null : peakConcurrentViewers,
     ...(slotViewCount != null ? { slotViewCount } : {}),
     ...(slotCommentCount != null ? { slotCommentCount } : {}),
     ...(slotHypeCount != null ? { slotHypeCount } : {}),
