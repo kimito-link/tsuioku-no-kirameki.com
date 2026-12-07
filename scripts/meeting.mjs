@@ -33,6 +33,7 @@ const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 import {
   buildSystem, roleOf, ROLE_LABEL,
   classifyPrompt, parseCategory, selectMembers, CATEGORIES, weightOf,
+  classifyByDecisions, DECISIONS_MODEL,
 } from './council-roles.mjs';
 import { LINEUP, ENV_NAMES } from './council-lineup.mjs';
 import {
@@ -682,6 +683,10 @@ async function classify(taskText) {
   //  消すと下の for が空回りして cands[0] 前提の経路に undefined が流れ得る＝fail-closed に逆行。
   //  ★次の人へ: 「到達しないから消せる」と判断しないこと。上の :1066 で消したのは
   //   「2段目と同じ集合＝拾えるものが無い飾り」であって、こちらは役割が違う。
+  // 2026-12-07: 1番手は Gemini Decisions API（会議の席ではない・無料枠が別）。使えない／自信不足なら下の鎖へ（council-roles.mjs の注記）。
+  const d = await classifyByDecisions(taskText);
+  if (d) return { category: d.category, by: DECISIONS_MODEL, raw: `confidence=${d.confidence.toFixed(2)}` };
+  noteEvent('classifier-decisions-skip', {});
   if (!cands.length) return { category: 'general', by: '(none)', raw: '' };
   let lastErr = '';
   for (const c of cands) {
