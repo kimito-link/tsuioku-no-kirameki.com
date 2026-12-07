@@ -145,6 +145,28 @@ export const IMPROVEMENT_METRICS = Object.freeze([
     //   ★だからこそ危ない。書けば書くほど赤くなる仕組みは、書かない方向に働く。
     //   ⟹ ★【確かめた回数】を数える。増やす行動がそのまま正解になる。
     why: '9件の訂正のうち3件は「道具の出力を1つだけ見て断定」だった。別経路で1回確かめれば防げた(2026-09-06)'
+  }),
+  /*
+   * 体感の数4つ(scripts/measure-feel.mjs が版上げのたびに CPU 4倍遅い条件で測る・2026-12-07)。
+   * 線の正本は measure-feel.mjs の FEEL_BUDGET。ここは版ごとの履歴を残す場所。
+   * 同じコミットを測ったときの揺れ幅をまだ知らないので、いまは台帳に残すだけ(report)。
+   * 揺れ幅が分かったら、違う人と意味のない変化から先に赤にする。
+   */
+  Object.freeze({
+    id: 'feel-new-to-badge-ms', label: '新着が札に出るまで', better: 'lower', unit: 'ms', gate: 'report',
+    why: '発言していない人にまで「+N件」札が付く退化を3回見逃した(2026-12-07)。利用者に見える遅れを版ごとに残す'
+  }),
+  Object.freeze({
+    id: 'feel-press-ms', label: '押してから反応まで', better: 'lower', unit: 'ms', gate: 'report',
+    why: '遅い PC で押しても反応しない時間は、内部の所要時間では見えない'
+  }),
+  Object.freeze({
+    id: 'feel-idle-changes', label: '意味のない変化(60秒あたり)', better: 'lower', unit: '回', gate: 'report',
+    why: '新着が無いのに顔の札や枠が変わる=ちかちか。0 が正常'
+  }),
+  Object.freeze({
+    id: 'feel-wrong-people', label: '正解と違う表示', better: 'lower', unit: '人', gate: 'report',
+    why: '流した行から作った正解と画面の札が違う人数。0 が正常'
   })
 ]);
 

@@ -32,6 +32,7 @@
  *   node scripts/record-improvement.mjs --auto --dry-run  書かずに見るだけ
  *   node scripts/record-improvement.mjs --metric bundle-kb --value 1360 --source "..."
  *   node scripts/record-improvement.mjs --auto --accept-file <path>  メモの `accept-<指標>: 理由` を悪化の承認として書く
+ *   node scripts/record-improvement.mjs --auto --feel .artifacts/feel.json --sha <コミット>  体感の数4つも書く
  *   node scripts/record-improvement.mjs --selftest        ★毒→赤を確認
  *
  * ■ 終了コード(3値規約)
@@ -199,6 +200,32 @@ function record(rec, { dryRun = false, file = HISTORY } = {}) {
   return { verdict: 'wrote', detail: rec.version + ' の ' + spec.label + ' = ' + rec.value + spec.unit };
 }
 
+/** 体感の数(measure-feel.mjs の結果)の欄 → 台帳の指標。 */
+const FEEL_METRICS = Object.freeze({
+  newToBadgeMs: 'feel-new-to-badge-ms',
+  pressToPaintMs: 'feel-press-ms',
+  idleChangesPerMin: 'feel-idle-changes',
+  wrongPeople: 'feel-wrong-people'
+});
+
+/**
+ * measure-feel.mjs が書いた JSON を、台帳に書く行にする。
+ * 測れなかった数(null)は行にしない。source に計器の版・測定条件・測ったコミットを入れ、違う条件の数と比べられないようにする。
+ * @param {any} feel @param {string} sha
+ * @returns {{metric:string, value:number, source:string}[]}
+ */
+export function feelRows(feel, sha) {
+  if (!feel || typeof feel !== 'object' || !feel.summary) return [];
+  const cond = `${feel.instrument || 'measure-feel'}・CPU ${feel.throttle}倍・${feel.runs}回の中央値${feel.parallel ? '(同時)' : ''}・${sha || 'sha 不明'}`;
+  const rows = [];
+  for (const [key, metric] of Object.entries(FEEL_METRICS)) {
+    const value = feel.summary[key]?.value;
+    if (typeof value !== 'number' || !Number.isFinite(value)) continue;
+    rows.push({ metric, value, source: `[auto] ${cond}` });
+  }
+  return rows;
+}
+
 /* ── --selftest: ★毒を食わせ、赤が出ることを確認する ─────────────── */
 if (has('--selftest')) {
   const tmp = join(ROOT, 'src/lib/.record-selftest.tmp.js');
@@ -231,6 +258,12 @@ if (has('--selftest')) {
         { version: '9.9.9', metric: 'bundle-kb', value: 1, source: '' },
         { dryRun: true, file: tmp }
       ).verdict === 'fail'
+    },
+    {
+      name: '測れなかった体感の数を行にしない',
+      poison: () => {},
+      restore: () => {},
+      isRed: () => feelRows({ throttle: 4, runs: 3, summary: { newToBadgeMs: { value: 1400 }, pressToPaintMs: { value: null } } }, 'abc').length === 1
     },
     {
       name: '★同じ版を二重に書かない',
@@ -293,6 +326,17 @@ if (has('--auto')) {
         { dryRun }
       )
     });
+  }
+  // 体感の数: --feel <measure-feel の JSON>。ファイルが無い・読めない・測れていない数は書かない(版上げは止めない)。
+  const feelPath = opt('--feel');
+  if (feelPath) {
+    let feel = null;
+    try { feel = JSON.parse(readFileSync(feelPath, 'utf8')); } catch { /* 測れなかった=書かない */ }
+    const rows = feelRows(feel, opt('--sha') || '');
+    if (!rows.length) console.log('[record-improvement] 体感の数は測れていないので書きません(' + feelPath + ')');
+    for (const r of rows) {
+      results.push({ metric: r.metric, ...record({ version, ...r, note: opt('--note') || '' }, { dryRun }) });
+    }
   }
 } else {
   const metric = opt('--metric');

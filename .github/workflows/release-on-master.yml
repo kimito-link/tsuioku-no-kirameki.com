@@ -91,10 +91,21 @@ jobs:
           npm run feature-map
           npm run site-health
 
+      # 体感の数4つ(新着が札に出るまで・押してから反応まで・意味のない変化・正解と違う表示)を、版を付けた中身で測る。
+      # 測れなくても版上げは止めない(台帳に書かないだけ)。3回を同時に走らせて約2分。
+      - name: 体感の数を測る（測れなくても止めない）
+        if: steps.pending.outputs.has == '1'
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          npx playwright install chromium --with-deps
+          sudo apt-get install -y xvfb
+          FEEL_PARALLEL=1 xvfb-run -a npm run measure:feel
+
       - name: 実測値を台帳へ
         if: steps.pending.outputs.has == '1'
         run: |
-          npm run improvement:record -- --note "自動リリース ${{ steps.bump.outputs.version }}（.pending-changelog のメモから）" --accept-file "$RUNNER_TEMP/improvement-accepts.txt"
+          npm run improvement:record -- --note "自動リリース ${{ steps.bump.outputs.version }}（.pending-changelog のメモから）" --accept-file "$RUNNER_TEMP/improvement-accepts.txt" --feel .artifacts/feel.json --sha "$(git rev-parse --short HEAD)"
           npm run check:improvement
 
       - name: 既存のゲート（tests, lint, typecheck, build・版の照合）
