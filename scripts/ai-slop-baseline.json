@@ -22,8 +22,7 @@
   },
   "app/live-view.html": {
     "fine-duration": 24,
-    "fine-scale": 3,
-    "div-dialog": 2
+    "fine-scale": 3
   },
   "app/live-view.js": {
     "color-comma": 3
@@ -51,26 +50,11 @@
   },
   "extension/popup.html": {
     "fine-duration": 24,
-    "fine-scale": 3,
-    "div-dialog": 2
+    "fine-scale": 3
   },
   "extension/status.html": {
     "fine-duration": 1,
     "nav-label-repeat": 1
-  },
-  "extension/yt-comeview.html": {
-    "color-comma": 2,
-    "fine-duration": 2
-  },
-  "extension/yt-marketing-export.html": {
-    "color-comma": 1
-  },
-  "extension/yt-sidepanel.html": {
-    "fine-duration": 24,
-    "color-comma": 40,
-    "fine-scale": 3,
-    "media-minmax": 7,
-    "div-dialog": 2
   },
   "src/extension/content-entry.js": {
     "supported-fallback": 6,
@@ -229,13 +213,7 @@
     "fine-scale": 1
   },
   "tsuioku-no-kirameki/assets/css/site-chrome-lp.css": {
-    "fine-duration": 7
-  },
-  "tsuioku-no-kirameki/assets/js/site-chrome-lp.js": {
-    "div-dialog": 2
-  },
-  "tsuioku-no-kirameki/changelog.html": {
-    "color-comma": 1
+    "fine-duration": 2
   },
   "tsuioku-no-kirameki/index.html": {
     "fine-duration": 9,
@@ -243,7 +221,6 @@
     "supported-fallback": 4
   },
   "tsuioku-no-kirameki/privacy.html": {
-    "fine-duration": 7,
-    "div-dialog": 2
+    "fine-duration": 2
   }
 }
