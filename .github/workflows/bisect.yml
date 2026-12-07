@@ -81,13 +81,14 @@ jobs:
           cp package-lock.json node_modules/.bisect-lock
           if [ "$METRIC" = "test" ]; then
             test -f "$TEST_PATH"
-            cp "$TEST_PATH" ".bisect-tools/$(basename "$TEST_PATH")"
+            mkdir -p ".bisect-tools/tests/$(dirname "$TEST_PATH")"
+            cp "$TEST_PATH" ".bisect-tools/tests/$TEST_PATH.copy"
           fi
 
       - name: 二分して最初に悪くなったコミットを探す
         run: |
           if [ "$METRIC" = "test" ]; then
-            set -- --test ".bisect-tools/$(basename "$TEST_PATH")"
+            set -- --test "$TEST_PATH"
             if [ -n "$NEEDS" ]; then set -- "$@" --needs "$NEEDS"; fi
           else
             set -- --metric "$METRIC" --good "$GOOD_VALUE" --bad "$BAD_VALUE"

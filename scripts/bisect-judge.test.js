@@ -40,18 +40,21 @@ it('わざと悪くしたコミットを git bisect run が名指しする', () 
   const count = (body) => `export const badgeCount = (rows) => ${body};\n`;
   commit('0 まだ数える関数が無い', { 'README.md': 'x' });
   const good = commit('1 直近だけ数える', { 'src/count.js': count('rows.filter((r) => r.recent).length') });
-  commit('2 関係ない変更', { 'README.md': 'y' });
+  commit('2 古い版の試験が入る', { 'src/count.test.js': "import { it } from 'vitest';\nit('古い試験', () => {});\n" });
   const culprit = commit('3 全部数えてしまう', { 'src/count.js': count('rows.length') });
   commit('4 関係ない変更', { 'README.md': 'z' });
   const bad = commit('5 関係ない変更', { 'README.md': 'w' });
   // 今の版の判定と試験を .bisect-tools に写す(本番と同じ手順)。依存は今のリポのものを使う。
   mkdirSync(join(dir, '.bisect-tools'));
   cpSync(join(root, 'scripts/bisect-judge.mjs'), join(dir, '.bisect-tools/bisect-judge.mjs'));
-  writeFileSync(join(dir, '.bisect-tools/count.test.js'), "import { it, expect } from 'vitest';\nimport { badgeCount } from '../src/count.js';\nit('直近の行だけ数える', () => expect(badgeCount([{ recent: true }, { recent: false }])).toBe(1));\n");
+  // 試験は本物と同じく隣のファイルを相対 import する。途中のコミットには古い版の試験もある(今の版で上書きして走らせる)。
+  mkdirSync(join(dir, '.bisect-tools/tests/src'), { recursive: true });
+  writeFileSync(join(dir, '.bisect-tools/tests/src/count.test.js.copy'), "import { it, expect } from 'vitest';\nimport { badgeCount } from './count.js';\nit('直近の行だけ数える', () => expect(badgeCount([{ recent: true }, { recent: false }])).toBe(1));\n");
   symlinkSync(join(root, 'node_modules'), join(dir, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
   git('bisect', 'start', bad, good);
-  const log = git('bisect', 'run', process.execPath, '.bisect-tools/bisect-judge.mjs', '--test', '.bisect-tools/count.test.js', '--needs', 'src/count.js', '--no-install');
+  const log = git('bisect', 'run', process.execPath, '.bisect-tools/bisect-judge.mjs', '--test', 'src/count.test.js', '--needs', 'src/count.js', '--no-install');
   // 結果は git の文言でなく bisect の印から読む(git の版で文言が変わる)。
   expect(log).toMatch(/first '?bad'? commit/);
   expect(git('rev-parse', 'refs/bisect/bad')).toBe(culprit);
+  expect(git('status', '--porcelain')).toBe(''); // 置いた試験を残さない
 }, 120_000);
