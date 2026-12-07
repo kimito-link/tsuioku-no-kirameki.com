@@ -13,10 +13,13 @@
  *      記録した時刻(capturedAt)は「いま」になる。書いた時刻は vpos(配信の中の位置)でしか分からない。両方の形を流す。
  *   3. 1人だけ新しく発言したら、札はその人にだけ付き、値は流した件数と同じ(札を全部消して緑、の抜け道を塞ぐ)
  *   4. 60秒たったら札は消える
- *   5. 拡張の自己検査(lanePulseProbe・状態ページのカード「札の付け間違い」)が、試験の正解と同じ人数を数える
+ *   5. 会場(別窓 venue.html)の札が POP と同じ。新着は POP にも会場にも2秒以内に出る
+ *   6. 拡張の自己検査(lanePulseProbe・状態ページのカード「札の付け間違い」)が、試験の正解と同じ人数を数える
  *
  * ■ 赤のときに原因の正本を名指しする
- *   顔の 💬件数(data-stats)が流した件数と違えば「集計」、件数は合っていて札が違えば「札の判定」。
+ *   顔の 💬件数(data-stats)が流した件数と違えば「集計」、件数は合っていて札が違えば「札の判定」、
+ *   札の文字は正しく赤枠(is-hot)だけ違えば「札の描画」、POP は正しく会場だけ違えば「会場への鏡」。
+ *   わざと壊して本当に赤になり、名指しが合うかは scripts/lane-pulse-mutants.mjs が確かめる。
  *   名前は機能マップ(scripts/repo-tree-map.mjs の FEATURES)の機能名とそろえる。そこを1か所直せば
  *   会場・別窓も直る(会場は POP の値を鏡で受け取って描くだけ)。
  *
@@ -35,8 +38,12 @@ const RECENT_MS = 60_000;
 /** 崩れた段 → 機能マップの機能名と正本ファイル(機能マップから名前が消えたらこの試験が先に赤になる) */
 const CULPRIT = {
   集計: { feature: '応援レーン集約(誰が候補か)', file: 'src/lib/userLaneCandidatesFromStorage.js' },
-  札の判定: { feature: '応援レーンのタイル3行目(🎁pt/📣pt/💬件)', file: 'src/lib/laneHeatTracker.js' }
+  札の判定: { feature: '応援レーンのタイル3行目(🎁pt/📣pt/💬件)', file: 'src/lib/laneHeatTracker.js' },
+  札の描画: { feature: '応援レーンのタイル3行目(🎁pt/📣pt/💬件)', file: 'src/extension/story/renderStoryUserLaneDom.js', also: '赤枠の CSS は extension/popup.html と src/extension/venueBar.js' },
+  会場への鏡: { feature: '応援レーンのタイル3行目(🎁pt/📣pt/💬件)', file: 'src/lib/laneMirror.js' }
 };
+/** 新着が札に出るまでの上限(POP は流してから・会場も同じく流してから) */
+const NEW_ARRIVAL_MS = 2_000;
 
 test('原因の名指し先が機能マップに今もある', () => {
   const map = readFileSync(path.join(ROOT, 'scripts/repo-tree-map.mjs'), 'utf8');
@@ -98,11 +105,11 @@ async function append(seed, rawRows) {
   }, { rawRows, LV, WATCH_URL });
 }
 
-/** POP の全段の顔と、💬件数・札を読む */
+/** 顔(POP は全段・会場は応援レーンと PICK UP)の 💬件数と札を読む */
 function readTiles(frame) {
   return frame.evaluate(() => {
     const out = [];
-    for (const cell of document.querySelectorAll('[id^="sceneStoryUserLane"] .nl-story-userlane-cell')) {
+    for (const cell of document.querySelectorAll('.nl-story-userlane-cell')) {
       const el = /** @type {HTMLElement} */ (cell);
       const stats = el.querySelector('.nl-story-userlane-meta')?.getAttribute('data-stats') || '';
       const m = stats.match(/💬([\d,]+)/);
@@ -110,7 +117,8 @@ function readTiles(frame) {
         uid: (el.dataset.userKey || '').replace(/^u:/, ''),
         comments: m ? Number(m[1].replace(/,/g, '')) : null,
         pulse: el.getAttribute('data-pulse') || '',
-        hot: el.classList.contains('is-hot')
+        // 赤枠は class だけでなく実際に枠(box-shadow)が描かれているかで見る(CSS が外れても赤にする)
+        hot: el.classList.contains('is-hot') && getComputedStyle(el).boxShadow !== 'none'
       });
     }
     return out;
@@ -130,16 +138,33 @@ function mismatches(tiles, truth, now) {
     const recent = truth.recent(t.uid, now);
     const want = recent > 0 ? `+${recent}件` : '';
     if (t.pulse === want && t.hot === Boolean(want)) continue;
-    const stage = t.comments != null && t.comments !== total ? '集計' : '札の判定';
-    bad.push({ uid: t.uid, stage, want, got: t.pulse, comments: t.comments, total });
+    const stage = t.comments != null && t.comments !== total ? '集計' : t.pulse === want ? '札の描画' : '札の判定';
+    bad.push({ uid: t.uid, stage, want, got: t.pulse, hot: t.hot, comments: t.comments, total });
+  }
+  return bad;
+}
+
+/**
+ * 会場の札を POP の札と突き合わせる。POP は mismatches で正解と照合済みなので、POP と違えば鏡の段の崩れ。
+ * 会場は顔の並べ方が違う(段の上限・PICK UP)ので、POP と会場の両方にいる人だけを比べる。
+ */
+function venueMismatches(venueTiles, popTiles, truth, now) {
+  const popBy = new Map(popTiles.filter((t) => t.uid).map((t) => [t.uid, t]));
+  const bad = [];
+  for (const t of venueTiles) {
+    const p = t.uid ? popBy.get(t.uid) : null;
+    if (!p) continue;
+    if (t.pulse === p.pulse && t.hot === p.hot) continue;
+    const recent = truth.recent(t.uid, now);
+    bad.push({ uid: t.uid, stage: '会場への鏡', want: p.pulse || (recent > 0 ? `+${recent}件` : ''), got: t.pulse, hot: t.hot, comments: t.comments, total: truth.total(t.uid) });
   }
   return bad;
 }
 
 function explain(step, bad) {
   const stages = [...new Set(bad.map((b) => b.stage))];
-  const where = stages.map((s) => `${s} → 機能マップ「${CULPRIT[s].feature}」 ${CULPRIT[s].file}`).join(' / ');
-  const sample = bad.slice(0, 4).map((b) => `${b.uid} 札=${b.got || 'なし'} 正解=${b.want || 'なし'} 💬画面${b.comments}/流した${b.total}`).join(', ');
+  const where = stages.map((s) => `${s} → 機能マップ「${CULPRIT[s].feature}」 ${CULPRIT[s].file}${CULPRIT[s].also ? `(${CULPRIT[s].also})` : ''}`).join(' / ');
+  const sample = bad.slice(0, 4).map((b) => `${b.uid} 札=${b.got || 'なし'} 赤枠=${b.hot ? 'あり' : 'なし'} 正解=${b.want || 'なし'} 💬画面${b.comments}/流した${b.total}`).join(', ');
   return `${step}: ${bad.length}人の札が正解と違う。原因の正本: ${where}。例: ${sample}`;
 }
 
@@ -163,10 +188,19 @@ test('POP の「+N件」札は、直近60秒に実際に発言した人にだけ
   const pop = panel.frames().find((f) => /popup\.html/.test(f.url()));
   await expect.poll(async () => (await readTiles(pop)).filter((t) => anon.includes(t.uid)).length, { timeout: 60_000 }).toBe(anon.length);
 
+  // 会場(別窓)は POP が鏡で送った札を描くだけ。人ごとに POP と同じ札かも毎回見る
+  const venue = await context.newPage();
+  await venue.goto(`chrome-extension://${id}/venue.html?lv=${LV}`, { waitUntil: 'domcontentloaded' });
+  await expect.poll(async () => (await readTiles(venue)).filter((t) => anon.includes(t.uid)).length, { timeout: 60_000 }).toBe(anon.length);
+
   const holds = async (step, rounds) => {
     for (let i = 0; i < rounds; i += 1) {
-      const bad = mismatches(await readTiles(pop), truth, Date.now());
+      const now = Date.now();
+      const popTiles = await readTiles(pop);
+      const bad = mismatches(popTiles, truth, now);
       expect(bad, explain(`${step}(${i + 1}回目)`, bad)).toEqual([]);
+      const venueBad = venueMismatches(await readTiles(venue), popTiles, truth, now);
+      expect(venueBad, explain(`${step}・会場(${i + 1}回目)`, venueBad)).toEqual([]);
       await panel.waitForTimeout(2_000);
     }
   };
@@ -195,14 +229,24 @@ test('POP の「+N件」札は、直近60秒に実際に発言した人にだけ
     return (/札の検査: [^\n]*/.exec(text) || ['(行が無い)'])[0];
   }, { timeout: 40_000, intervals: [3_000] }).toBe('札の検査: 発言していない人に札 0人(これまでの最大 0人)');
 
-  // 3. 1人だけ新着 3件
+  // 3. 1人だけ新着 3件。POP にも会場にも2秒以内に出る
   const target = anon[7];
   await append(seed, truth.build([{ userId: target, is184: true, n: 3 }], () => Date.now()));
-  await expect.poll(async () => (await readTiles(pop)).find((t) => t.uid === target)?.pulse || '', { timeout: 30_000 }).toBe('+3件');
+  const pulseOf = async (frame) => (await readTiles(frame)).find((t) => t.uid === target)?.pulse || '';
+  await expect.poll(() => pulseOf(pop), { timeout: NEW_ARRIVAL_MS, intervals: [100], message: `新着が2秒以内に POP の札に出ない。原因の正本: 機能マップ「${CULPRIT.札の判定.feature}」 ${CULPRIT.札の判定.file}` }).toBe('+3件');
+  await expect.poll(() => pulseOf(venue), { timeout: NEW_ARRIVAL_MS, intervals: [100], message: `新着が POP から2秒以内に会場の札に出ない。原因の正本: 機能マップ「${CULPRIT.会場への鏡.feature}」 ${CULPRIT.会場への鏡.file}` }).toBe('+3件');
   await holds('1人だけ新着', 2);
 
   // 4. 60秒たったら消える
-  await expect.poll(async () => (await readTiles(pop)).filter((t) => t.pulse || t.hot).length, { timeout: 90_000, intervals: [5_000] }).toBe(0);
+  const leftover = async (frame, where) => {
+    const now = Date.now();
+    const tiles = await readTiles(frame);
+    const bad = frame === pop ? mismatches(tiles, truth, now) : venueMismatches(tiles, await readTiles(pop), truth, now);
+    const stuck = tiles.filter((t) => t.pulse || t.hot).length;
+    return bad.length ? explain(`60秒後・${where}`, bad) : stuck ? `60秒後・${where}: 札か赤枠が${stuck}人に残る` : '';
+  };
+  await expect.poll(() => leftover(pop, 'POP'), { timeout: 90_000, intervals: [5_000] }).toBe('');
+  await expect.poll(() => leftover(venue, '会場'), { timeout: 10_000, intervals: [1_000] }).toBe('');
 });
 
 // 他サービスの横の欄は同じ popup のコードを ytNicoShim 経由で使う。行の形の違い(ytPostedAt・読み足し)は
