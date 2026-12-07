@@ -742,7 +742,7 @@ import {
   commentPanelStatusRelevantToLiveId,
   parseCommentPanelStatusPayload
 } from '../lib/commentPanelStatus.js';
-import { escapeHtml, escapeAttr } from '../lib/htmlEscape.js';
+import { escapeHtml } from '../lib/htmlEscape.js';
 import { buildRoomCardInnerHtml } from '../lib/roomCardInnerHtml.js';
 import { buildSessionSummaryCompareTableHtml } from '../lib/sessionSummaryCompareTableHtml.js';
 import { buildTopSupportRankLinesHtml } from '../lib/topSupportRankLinesHtml.js';
