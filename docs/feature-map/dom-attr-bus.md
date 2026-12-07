@@ -13,7 +13,7 @@
 > 🟠 = 書いているが誰も読まない（書きっぱなし＝消す候補）
 > 🔵 = 読んでいるが誰も書かない（★常に空を読む＝バグの可能性が高い）
 
-- 🟠 **data-nl-caster-head** ★新規 — 書く人だけ: lib/broadcasterHead.js
+- 🟠 **data-nl-caster-head** — 書く人だけ: lib/broadcasterHead.js
 - 🟠 **data-nl-popup-content-painted** — 書く人だけ: extension/popup-entry.js
 - 🟠 **data-nl-score-final** — 書く人だけ: lib/broadcastScoreHtml.js
 - 🟠 **data-nl-support-wired** — 書く人だけ: extension/popup-entry.js
