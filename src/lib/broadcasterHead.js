@@ -1,0 +1,75 @@
+/**
+ * 【層】L0 判定層(純粋関数・I/O禁止)
+ * 【この箱に入るもの】横の欄(POP)の一番上に出す「配信者カード」(アイコン・名前・題・フォロー/チャンネルのボタン)の HTML
+ * 【正本宣言】ライブ(popup.html の #casterBanner)と動画のカードの頭は、同じ class(nl-caster-banner*)・同じ並びで出す。
+ *   見た目の CSS は extension/popup.html の .nl-caster-banner にだけある(サービス専用の見た目にしない)。
+ *   ライブは popup-entry.js が #casterBanner の中身を書き換える。動画はここの HTML を動画のカードの先頭に置く。
+ */
+
+/** @param {unknown} s */
+function esc(s) {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/** @param {unknown} v */
+function httpsOrEmpty(v) {
+  const s = String(v ?? '').trim();
+  return /^https:\/\//i.test(s) ? s : '';
+}
+
+/**
+ * 録画・動画ページの持ち主の ID から、そのサービスの配信者ページを作る(ID が無いサービスは空)。
+ * @param {unknown} platform
+ * @param {unknown} ownerId
+ * @returns {{ pageUrl: string, followLabel: string }}
+ */
+export function vodOwnerPage(platform, ownerId) {
+  const id = String(ownerId ?? '').trim();
+  const none = { pageUrl: '', followLabel: '' };
+  if (!id || !/^[A-Za-z0-9_.:-]{1,80}$/.test(id)) return none;
+  const p = id; // 上の文字だけ(URL に入れても壊れない)
+  switch (String(platform || '')) {
+    case 'kick': return { pageUrl: `https://kick.com/${p}`, followLabel: 'チャンネルを見る' };
+    case 'twitcasting': return { pageUrl: `https://twitcasting.tv/${p}`, followLabel: 'チャンネルを見る' };
+    case 'tiktok': return { pageUrl: `https://www.tiktok.com/@${p}`, followLabel: 'プロフィールを見る' };
+    case 'showroom': return { pageUrl: `https://www.showroom-live.com/r/${p}`, followLabel: 'ルームを見る' };
+    case 'mixch': return /^\d+$/.test(id) ? { pageUrl: `https://mixch.tv/u/${p}`, followLabel: 'プロフィールを見る' } : none;
+    case 'niconico': return /^\d+$/.test(id) ? { pageUrl: `https://www.nicovideo.jp/user/${p}`, followLabel: 'フォロー' } : none;
+    default: return none;
+  }
+}
+
+/**
+ * 配信者カードの HTML。名前が無ければ空(題だけの行は動画のカード側で出す)。
+ * @param {{ name?: unknown, pageUrl?: unknown, iconUrl?: unknown, followLabel?: unknown, sub?: unknown, title?: unknown } | null | undefined} head
+ * @returns {string}
+ */
+export function broadcasterHeadHtml(head) {
+  const name = String(head?.name ?? '').replace(/\s+/g, ' ').trim();
+  if (!name) return '';
+  const pageUrl = httpsOrEmpty(head?.pageUrl);
+  const iconUrl = httpsOrEmpty(head?.iconUrl);
+  const sub = String(head?.sub ?? '').trim();
+  const title = String(head?.title ?? '').replace(/\s+/g, ' ').trim();
+  const followLabel = String(head?.followLabel ?? '').trim() || 'チャンネルを見る';
+  const icon = iconUrl
+    ? `<img class="nl-caster-banner__icon" src="${esc(iconUrl)}" alt="" width="40" height="40" decoding="async" referrerpolicy="no-referrer" />`
+    : '';
+  const text =
+    `<span class="nl-caster-banner__text">` +
+    `<span class="nl-caster-banner__name">${esc(name)}</span>` +
+    (sub ? `<span class="nl-caster-banner__sub">${esc(sub)}</span>` : '') +
+    (title ? `<span class="nl-caster-banner__title">${esc(title)}</span>` : '') +
+    `</span>`;
+  const link = pageUrl
+    ? `<a class="nl-caster-banner__link" href="${esc(pageUrl)}" target="_blank" rel="noopener noreferrer">${icon}${text}</a>`
+    : `<span class="nl-caster-banner__link">${icon}${text}</span>`;
+  const follow = pageUrl
+    ? `<a class="nl-caster-banner__follow" href="${esc(pageUrl)}" target="_blank" rel="noopener noreferrer">${esc(followLabel)}</a>`
+    : '';
+  return `<div class="nl-caster-banner" data-nl-caster-head="1">${link}${follow}</div>`;
+}

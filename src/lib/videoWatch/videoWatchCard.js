@@ -7,6 +7,7 @@
  *   （視聴者の行動は viewerBehavior.js。YouTube・ニコ動のカード関数は変えない）
  */
 
+import { broadcasterHeadHtml, vodOwnerPage } from '../broadcasterHead.js';
 import { normalizeVideoFacts, videoFactsLineHtml } from './videoFacts.js';
 import { videoCommentRowsForStore } from './videoCommentRows.js';
 import { attachRepliesToPeople, buildViewerBehaviorBoard, viewerBehaviorBoardInnerHtml } from '../viewerBehavior.js';
@@ -185,23 +186,25 @@ export function vodVideoWatchCardInnerHtml(model) {
   const views = model.viewCountText
     ? `<p class="nlsb-video-watch-card__views"><span class="nlsb-video-watch-card__label">再生</span> ${esc(model.viewCountText)}</p>`
     : '';
-  const ownerIconUrl = /^https:\/\//.test(String(model.ownerIconUrl || '').trim()) ? String(model.ownerIconUrl).trim() : '';
-  const ownerIcon = ownerIconUrl
-    ? `<img class="nlsb-video-watch-card__channel-icon" src="${esc(ownerIconUrl)}" alt="" width="24" height="24" loading="lazy" referrerpolicy="no-referrer" style="width:24px;height:24px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:4px">`
-    : '';
-  const ownerLine = model.ownerName || ownerIcon
-    ? `<p class="nlsb-video-watch-card__channel" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">${ownerIcon}${esc(model.ownerName || '')}</p>`
-    : '';
+  // 2026-12-07: 投稿者はライブと同じ配信者カード(POP の一番上・broadcasterHead.js)で出す
+  const ownerPage = vodOwnerPage(model.platform, model.ownerId);
+  const ownerCard = broadcasterHeadHtml({
+    name: model.ownerName,
+    pageUrl: ownerPage.pageUrl,
+    iconUrl: model.ownerIconUrl,
+    followLabel: ownerPage.followLabel,
+    title: model.title,
+  });
   // そのサービスの呼び方(ツイキャスは「この録画のデータ」・ABEMA は「この見逃し視聴のデータ」)
   const title = vodVideoWatchCardTitle(model.platform);
-  const videoTitleHtml = model.title ? `<p class="nlsb-video-watch-card__video-title">${esc(model.title)}</p>` : '';
+  const videoTitleHtml = !ownerCard && model.title ? `<p class="nlsb-video-watch-card__video-title">${esc(model.title)}</p>` : '';
   const descHtml = model.description
     ? `<details class="nlsb-video-watch-card__desc"><summary>概要</summary><p style="white-space:pre-wrap">${esc(model.description)}</p></details>`
     : '';
   return (
     `<section class="nlsb-video-watch-card" data-video-id="${esc(model.videoId)}" data-platform="${esc(model.platform)}" aria-label="${esc(title)}">` +
+    ownerCard +
     videoTitleHtml +
-    ownerLine +
     descHtml +
     viewerBehaviorBoardInnerHtml(model.behavior) +
     `<h2 class="nlsb-video-watch-card__title">${esc(title)}</h2>` +

@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+import { broadcasterHeadHtml, vodOwnerPage } from './broadcasterHead.js';
+
+describe('broadcasterHeadHtml: POP の一番上の配信者カード', () => {
+  it('アイコン・名前・登録者数・題・ボタンを1枚に出す', () => {
+    const html = broadcasterHeadHtml({
+      name: 'TMNETWORK',
+      pageUrl: 'https://www.youtube.com/@TMNETWORK',
+      iconUrl: 'https://yt3.ggpht.com/a.jpg',
+      followLabel: 'チャンネルを見る',
+      sub: 'チャンネル登録者数 20.1万人',
+      title: 'TM NETWORK「COME ON EVERYBODY」Music Video',
+    });
+    expect(html).toContain('class="nl-caster-banner"');
+    expect(html).toContain('class="nl-caster-banner__icon" src="https://yt3.ggpht.com/a.jpg"');
+    expect(html).toContain('<span class="nl-caster-banner__name">TMNETWORK</span>');
+    expect(html).toContain('チャンネル登録者数 20.1万人');
+    expect(html).toContain('TM NETWORK「COME ON EVERYBODY」Music Video');
+    expect(html).toContain('class="nl-caster-banner__follow" href="https://www.youtube.com/@TMNETWORK"');
+  });
+
+  it('名前が無ければ出さない・ページが無ければボタンを出さない', () => {
+    expect(broadcasterHeadHtml({ name: ' ', title: 'x' })).toBe('');
+    const html = broadcasterHeadHtml({ name: 'ABEMA', pageUrl: 'javascript:alert(1)', iconUrl: 'http://x/a.jpg' });
+    expect(html).not.toContain('nl-caster-banner__follow');
+    expect(html).not.toContain('<img');
+    expect(html).not.toContain('javascript:');
+  });
+
+  it('名前と題の HTML を逃がす', () => {
+    expect(broadcasterHeadHtml({ name: '<b>a</b>', title: '"q"' })).toContain('&lt;b&gt;a&lt;/b&gt;');
+  });
+});
+
+describe('vodOwnerPage: 録画の持ち主のページ', () => {
+  it.each([
+    ['kick', 'abc', 'https://kick.com/abc'],
+    ['twitcasting', 'c:abc', 'https://twitcasting.tv/c:abc'],
+    ['twitcasting', 'abc_1', 'https://twitcasting.tv/abc_1'],
+    ['tiktok', 'user.x', 'https://www.tiktok.com/@user.x'],
+    ['showroom', 'room1', 'https://www.showroom-live.com/r/room1'],
+    ['mixch', '123', 'https://mixch.tv/u/123'],
+    ['mixch', 'abc', ''],
+    ['niconico', '456', 'https://www.nicovideo.jp/user/456'],
+    ['twitch', 'abc', ''],
+    ['abema', '', ''],
+  ])('%s %s', (platform, id, url) => {
+    expect(vodOwnerPage(platform, id).pageUrl).toBe(url);
+  });
+});

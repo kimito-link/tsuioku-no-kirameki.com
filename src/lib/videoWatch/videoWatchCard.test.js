@@ -45,7 +45,7 @@ describe('VOD 通常動画カード', () => {
       ownerIconUrl: 'https://static-cdn.jtvnw.net/jtv_user_pictures/a.png',
     });
     const html = vodVideoWatchCardInnerHtml(ok);
-    expect(html).toContain('nlsb-video-watch-card__channel-icon');
+    expect(html).toContain('nl-caster-banner__icon');
     expect(html).toContain('https://static-cdn.jtvnw.net/jtv_user_pictures/a.png');
     expect(html).toContain('StreamerA');
 
@@ -55,6 +55,6 @@ describe('VOD 通常動画カード', () => {
       ownerName: 'StreamerB',
       ownerIconUrl: 'javascript:alert(1)',
     });
-    expect(vodVideoWatchCardInnerHtml(bad)).not.toContain('nlsb-video-watch-card__channel-icon');
+    expect(vodVideoWatchCardInnerHtml(bad)).not.toContain('nl-caster-banner__icon');
   });
 });

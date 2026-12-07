@@ -714,8 +714,7 @@ import { anonymousIdenticonDataUrl } from '../lib/anonymousIdenticon.js';
 import { avatarFallbackFaceForUrl, identiconFallbackForAvatarUrl, isSiteDefaultSilhouetteUrl, noAvatarFace } from '../lib/avatarFallbackFromUrl.js';
 import {
   bindCasterThumbElement,
-  bindNeutralAvatarError,
-  casterThumbImgHtml
+  bindNeutralAvatarError
 } from './popup/broadcasterCasterThumb.js';
 import { cachedAnonymousFace, getAvatarComposeStats, hydrateRecentAnonymousFaces, isAnonymousFaceShown, upgradeAnonymousAvatarImage, upgradeAnonymousAvatarImageFromFallback, upgradeAnonymousAvatarImages } from '../lib/avatarPartsComposer.js';
 import { noteHtmlWrittenElsewhere, removeAttrIfPresent, removeStylePropIfSet, setAttrFromSourceIfChanged, setAttrIfChanged, setClassFlag, setHiddenIfChanged, setInnerHtmlIfChanged, setPropIfChanged, setTextFromSourceIfChanged, setTextIfChanged } from '../lib/domWriteIfChanged.js';
@@ -9868,6 +9867,11 @@ function renderWatchMetaCard(rawSnapshot, commentEntries = []) {
       setAttrIfChanged(casterIcon, 'alt', followTarget.name);
       if (casterIcon.style.display !== '') casterIcon.style.display = '';
     }
+    const casterTitleEl = $('casterBannerTitle');
+    if (casterTitleEl) {
+      setTextIfChanged(casterTitleEl, titleText === '-' ? '' : titleText);
+      setHiddenIfChanged(casterTitleEl, titleText === '-');
+    }
     setHiddenIfChanged(casterBanner, false);
   } else if (casterBanner) {
     setHiddenIfChanged(casterBanner, true);
@@ -10108,33 +10112,6 @@ function bindOnErrorHandlersWithin(root) {
   });
 }
 
-function topSupportRankStripCasterTileHtml() {
-  // 0.1.20 (U): 公式チャンネル放送（運営・業者）でも follow 導線を出す。
-  // 旧コードは broadcasterUserId が数値のときだけタイルを出していたため、
-  // ニコニコ競馬等の `https://ch.nicovideo.jp/<handle>` 形式の supplier.pageUrl
-  // ではタイルが出ず「フォロー」導線が消えていた。判定は純粋関数
-  // `resolveBroadcasterFollowTarget` に集約。
-  const target = resolveBroadcasterFollowTarget(watchMetaCache.snapshot);
-  if (target.kind === 'none') return '';
-  const lvSuffix = target.level != null ? ` LV${target.level}` : '';
-  const nameWithLv = target.name + lvSuffix;
-  const fullTitle =
-    target.kind === 'channel'
-      ? `配信者 ${nameWithLv}（クリックでチャンネルページ）`
-      : `配信者 ${nameWithLv}（クリックでユーザーページ）`;
-  const iconHtml = casterThumbImgHtml(target, escapeAttr);
-  return (
-    `<div class="nl-top-support-rank__caster" role="listitem" title="${escapeAttr(fullTitle)}">` +
-    `<span class="nl-top-support-rank__caster-label">配信者</span>` +
-    `<a class="nl-top-support-rank__caster-link" href="${escapeAttr(target.pageUrl)}" target="_blank" rel="noopener noreferrer" style="display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:inherit;min-width:0;max-width:100%;">` +
-    iconHtml +
-    `<span class="nl-top-support-rank__caster-name">${escapeHtml(nameWithLv)}</span>` +
-    `</a>` +
-    `<a class="nl-top-support-rank__caster-follow" href="${escapeAttr(target.pageUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(target.followLabel)}</a>` +
-    `</div>`
-  );
-}
-
 /**
  * 応援カード直下に、上位ユーザーの順位・件数・サムネ・ID・表示名を出す（記録コメントの集計）。
  * @param {{ userKey: string, nickname: string, count: number, avatarUrl?: string }[]} stripRooms
@@ -10142,24 +10119,11 @@ function topSupportRankStripCasterTileHtml() {
 function renderTopSupportRankStrip(stripRooms) {
   const strip = /** @type {HTMLElement|null} */ ($('topSupportRankStrip'));
   if (!strip) return;
-  const casterTileHtml = topSupportRankStripCasterTileHtml();
   if (!stripRooms.length) {
-    /*
-     * ランク対象のコメントがまだ無いときも、配信者タイルだけは見せたい。
-     * （新規放送開始直後に「コメントを入れたい」ユーザーの動線として）
-     * 配信者タイルすら作れない（uid 未取得）ときのみストリップごと隠す。
-     */
-    if (!casterTileHtml) {
-      if (!strip.hidden) strip.hidden = true;
-      if (strip.firstChild) { strip.innerHTML = ''; noteHtmlWrittenElsewhere(strip); }
-      setAttrIfChanged(strip, 'aria-hidden', 'true');
-      return;
-    }
-    if (strip.hidden) strip.hidden = false;
-    removeAttrIfPresent(strip, 'aria-hidden');
-    setAttrFromSourceIfChanged(strip, 'aria-label', '配信者情報');
-    const emptyHtml = `<p class="nl-top-support-rank__note">まだ応援コメントがありません。まずは配信者のフォローから。</p><div class="nl-top-support-rank__list" role="list">${casterTileHtml}</div>`;
-    if (setInnerHtmlIfChanged(strip, emptyHtml)) bindOnErrorHandlersWithin(strip);
+    // 2026-12-07: 配信者カードは横の欄の一番上(#casterBanner)に出すので、ここは応援者だけ。まだ居なければ隠す。
+    if (!strip.hidden) strip.hidden = true;
+    if (strip.firstChild) { strip.innerHTML = ''; noteHtmlWrittenElsewhere(strip); }
+    setAttrIfChanged(strip, 'aria-hidden', 'true');
     return;
   }
   // 0.1.2132: 同じ値・同じ中身なら書かない。言い換えが入る aria-label は元の値で比べる。
@@ -10180,12 +10144,7 @@ function renderTopSupportRankStrip(stripRooms) {
   const html = buildTopSupportRankLinesHtml(models, {
     resolveDisplayThumb: (src) => storyAvatarLoadGuard.pickDisplaySrc(src)
   });
-  /*
-   * v0.1.305: 配信者タイルを**先頭（左）**に置く（ユーザー要望）。配信者は基準点なので
-   * 一番左に固定する方が視線の起点として自然。caster の img は別クラス
-   * (nl-top-support-rank__caster-thumb) なので、下の thumbs[i]↔models[i] 対応は崩れない。
-   */
-  const listInner = `${casterTileHtml}${html}`;
+  const listInner = html;
   if (!setInnerHtmlIfChanged(strip, `<p class="nl-top-support-rank__note">記録内・ユーザー別の応援件数が多い順です。</p><div class="nl-top-support-rank__list" role="list">${listInner}</div>`)) return;
   bindOnErrorHandlersWithin(strip);
   const thumbs = strip.querySelectorAll('img.nl-top-support-rank__thumb');

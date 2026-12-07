@@ -6,6 +6,7 @@
  * 【正本宣言】動画モードのカードに出す言葉はこのファイル
  */
 
+import { broadcasterHeadHtml } from '../broadcasterHead.js';
 import { normalizeYtRelatedVideos, ytRelatedVideosHtml } from './ytRelatedVideos.js';
 import {
   estimateYoutubeSupportSpendJpy,
@@ -252,23 +253,20 @@ function ytChannelUrlOf(a) {
  */
 function videoHeadHtml(head, esc) {
   if (!head || typeof head !== 'object') return '';
-  const title = head.title ? `<p class="nlsb-video-watch-card__video-title">${esc(head.title)}</p>` : '';
-  const iconUrl = /^https:\/\//.test(String(head.channelIconUrl || '').trim()) ? String(head.channelIconUrl).trim() : '';
-  const chIcon = iconUrl
-    ? `<img class="nlsb-video-watch-card__channel-icon" src="${esc(iconUrl)}" alt="" width="24" height="24" loading="lazy" referrerpolicy="no-referrer" style="width:24px;height:24px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:4px">`
-    : '';
-  const ch = head.channelName
-    ? (/^https:\/\/www\.youtube\.com\//.test(String(head.channelUrl || ''))
-      ? `<a href="${esc(head.channelUrl)}" target="_blank" rel="noopener noreferrer">${esc(head.channelName)}</a>`
-      : esc(head.channelName))
-    : '';
-  const chLine = ch || head.subscribersText
-    ? `<p class="nlsb-video-watch-card__channel" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">${chIcon}${ch}${head.subscribersText ? ` ・ ${esc(head.subscribersText)}` : ''}</p>`
-    : '';
+  // 2026-12-07: 投稿者はライブと同じ配信者カード(POP の一番上・broadcasterHead.js)で出す
+  const card = broadcasterHeadHtml({
+    name: head.channelName,
+    pageUrl: /^https:\/\/www\.youtube\.com\//.test(String(head.channelUrl || '')) ? head.channelUrl : '',
+    iconUrl: head.channelIconUrl,
+    followLabel: 'チャンネルを見る',
+    sub: head.subscribersText,
+    title: head.title,
+  });
+  const title = !card && head.title ? `<p class="nlsb-video-watch-card__video-title">${esc(head.title)}</p>` : '';
   const desc = head.description
     ? `<details class="nlsb-video-watch-card__desc"><summary>概要</summary><p style="white-space:pre-wrap">${esc(head.description)}</p></details>`
     : '';
-  return title + chLine + desc;
+  return card + title + desc;
 }
 
 /**

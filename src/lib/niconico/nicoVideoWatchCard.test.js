@@ -78,7 +78,7 @@ describe('buildNicoVideoWatchCardModel', () => {
       ownerName: '投稿者A',
     });
     const html = nicoVideoWatchCardInnerHtml(derived);
-    expect(html).toContain('nlsb-video-watch-card__channel-icon');
+    expect(html).toContain('nl-caster-banner__icon');
     expect(html).toContain('https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/s/12/123456.jpg');
     expect(html).toContain('投稿者A');
   });

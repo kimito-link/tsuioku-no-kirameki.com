@@ -285,6 +285,13 @@ export function paintViewerBehaviorBoardEl(opts = {}) {
         hydrateNicoVideoVenueMore(el, { onReachEnd: (intent) => askVideoCommentsMore(el, intent), hasMoreFeed: () => hasMoreVideoComments(el) });
       } catch { /* 帯とレーンが出せなくても要約は残す */ }
     }
+    // 配信者カードの顔が読めなければ枠ごと消さず、絵だけ外す(名前とボタンは残す)
+    for (const img of el.querySelectorAll('img.nl-caster-banner__icon')) {
+      if (img.dataset.nlErrBound === '1') continue;
+      img.dataset.nlErrBound = '1';
+      img.addEventListener('error', () => img.remove(), { once: true });
+      if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) img.remove();
+    }
     try { wireVideoLanePersonDetail(el, { board: opts.board, document: doc }); } catch { /* 詳細が出なくてもカードは残す */ }
     try { maybeAutoStartYtVideoFeed(el); } catch { /* 自動読み込みが始められなくてもカードは残す */ }
     if (opts.collapsed === true) {
