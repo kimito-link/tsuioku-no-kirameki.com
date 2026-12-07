@@ -1,6 +1,6 @@
 {
   "name": "nicolivelog",
-  "version": "0.1.2400",
+  "version": "0.1.2401",
   "private": true,
   "description": "ニコ生コメント記録プロトタイプ（拡張）",
   "type": "module",
