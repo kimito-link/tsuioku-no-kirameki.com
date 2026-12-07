@@ -613,10 +613,12 @@ export function createVenueVideoGrid(deps) {
         line.textContent = r.text ? `${who}: ${r.text}` : who;
         repBox.appendChild(line);
       }
-      if (seat.replyCount > 3) {
+      // 書いた行の数だけ引く(返信の行がまだ読めていない人は「ほか」でなく見出しの件数だけ)
+      const rest = seat.replyCount - Math.min(3, list.length);
+      if (list.length > 0 && rest > 0) {
         const moreEl = document.createElement('div');
         moreEl.style.cssText = 'opacity:.75;font-size:10px;';
-        moreEl.textContent = `ほか ${(seat.replyCount - 3).toLocaleString('ja-JP')} 件`;
+        moreEl.textContent = `ほか ${rest.toLocaleString('ja-JP')} 件`;
         repBox.appendChild(moreEl);
       }
       bubble.appendChild(repBox);

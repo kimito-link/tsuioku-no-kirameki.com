@@ -108,6 +108,16 @@ describe('videoVenueGrid (v0.1.2270・TNKC-50)', () => {
     expect(videoCommentTimeLabel({})).toEqual({ label: '', kind: '' });
   });
 
+  it('返信の行がまだ読めていない人も、ページが出した返信の数を札に出す(横の欄と同じ)', () => {
+    const board = videoBoard([
+      person('r', 1, { text: '返信が付いたコメント', timeText: '1日前', replyCount: 5, likeCount: 3 }, 0),
+      person('n', 2, { text: '返信なし', timeText: '2日前' }, 1),
+    ]);
+    const seats = buildVideoVenueGridModel(board, { nowMs: NOW }).bands.flatMap((b) => b.seats);
+    expect(seats.find((x) => x.userId === 'r')).toMatchObject({ replyCount: 5, likeTotal: 3 });
+    expect(seats.find((x) => x.userId === 'n').replyCount).toBeUndefined();
+  });
+
   it('likes: 0 or unknown shows nothing; never a thumbs-down', () => {
     expect(videoCommentLikes({ likes: '0' })).toBeNull();
     expect(videoCommentLikes({ likes: '' })).toBeNull();
