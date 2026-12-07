@@ -16,7 +16,8 @@
 // 使い方(クラウドは画面が無いので xvfb-run を付ける):
 //   CPU_THROTTLE=4 FEEL_RUNS=3 xvfb-run -a node scripts/measure-feel.mjs
 // 主な環境変数: EXT_DIR(既定 extension)・CPU_THROTTLE(既定 4)・FEEL_RUNS(既定 3)・FEEL_TRIALS(新着の回数・既定 8)・
-//   FEEL_IDLE_MS(変化を数える時間・既定 30000)・FEEL_OUT(既定 .artifacts/feel.json)
+//   FEEL_IDLE_MS(変化を数える時間・既定 30000)・FEEL_OUT(既定 .artifacts/feel.json)・
+//   FEEL_PARALLEL=1(各回を同時に走らせる。待ち時間が大半なので全体が1回分の時間で済む。版上げのときに使う)
 // 終了コード: 0=測れた(線を超えても知らせるだけ)・2=測れなかった数がある。FEEL_STRICT=1 のときだけ、悪の線を超えたら 1。
 // 測れなかった数は良い数で埋めない(押せなかった・顔が出なかった・見張る欄が無かった は「未測定」)。
 import { chromium } from 'playwright';
@@ -32,6 +33,8 @@ const outPath = resolve(process.env.FEEL_OUT || '.artifacts/feel.json');
 const LV = 'lv349990002';
 const WATCH_URL = `https://live.nicovideo.jp/watch/${LV}`;
 const RECENT_MS = 60_000;
+/** 計器の版。測り方を変えたら上げる(台帳で、違う測り方の数を比べないため)。 */
+export const FEEL_INSTRUMENT = 'measure-feel/2';
 
 /** 線の正本。good 以下が良、bad を超えたら悪、その間は注意。 */
 export const FEEL_BUDGET = Object.freeze({
@@ -253,10 +256,13 @@ async function oneRun(runNo) {
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname);
 if (isMain) {
-  const results = [];
+  const parallel = process.env.FEEL_PARALLEL === '1';
+  const results = parallel
+    ? await Promise.all(Array.from({ length: runs }, (_, i) => oneRun(i + 1)))
+    : [];
   for (let i = 1; i <= runs; i += 1) {
-    const r = await oneRun(i);
-    results.push(r);
+    const r = parallel ? results[i - 1] : await oneRun(i);
+    if (!parallel) results.push(r);
     console.log(`[feel] ${i}回目: 新着→札 ${r.newToBadgeMs}ms・押す→反応 ${r.pressToPaintMs}ms・変化 ${r.idleChangesPerMin}回/60秒・違う人 ${r.wrongPeople}人`);
   }
   const summary = {};
@@ -264,7 +270,7 @@ if (isMain) {
     const value = medianOfRuns(results.map((r) => r[key]));
     summary[key] = { value, verdict: judge(key, value), runs: results.map((r) => r[key]) };
   }
-  const out = { at: new Date().toISOString(), throttle, runs, trials, idleMs, budget: FEEL_BUDGET, summary, results };
+  const out = { at: new Date().toISOString(), instrument: FEEL_INSTRUMENT, throttle, runs, parallel, trials, idleMs, budget: FEEL_BUDGET, summary, results };
   mkdirSync(dirname(outPath), { recursive: true });
   writeFileSync(outPath, JSON.stringify(out, null, 2));
 
