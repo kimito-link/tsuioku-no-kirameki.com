@@ -590,7 +590,8 @@ export function ytSummaryToNicoSnapshot(sum, videoId, tabTitle, all, videoCardWr
     liveId: lv,
     broadcastTitle: String(sum?.title || ''),
     // 仮キー(記録の無い部屋)は記録に名前が無いので、URL のチャンネル名を出す(別の配信の名前に倒さない)
-    broadcasterName: String(sum?.broadcasterName || '') || (plat && isPlaceholderStreamKey(videoId) ? plat.loginOfStreamKey(videoId) : '') || pendingHandle,
+    // YouTube ライブは名前の欄が読めず空のことがある(2026-12-07 PC 実測・ハンドルは入る)。そのときは @ハンドルで出す
+    broadcasterName: String(sum?.broadcasterName || '') || (plat && isPlaceholderStreamKey(videoId) ? plat.loginOfStreamKey(videoId) : '') || pendingHandle || (!plat ? handle : ''),
     // v0.1.2293: YouTube の正当な 11 文字 ID のときだけ公式サムネを作る。
     //   ツイキャス録画などの鍵を i.ytimg.com に投げて 404 になっていたのを止める。
     thumbnailUrl: plat
@@ -615,6 +616,8 @@ export function ytSummaryToNicoSnapshot(sum, videoId, tabTitle, all, videoCardWr
           ? `https://www.youtube.com/${encodeURI(handle)}`
           : '',
     broadcasterIconUrl: bIcon,
+    // YouTube 以外のライブは配信者のページ=今見ている配信のページ(横の欄の配信者カードが同じページを開くボタンを出さない)
+    broadcasterPageIsWatchPage: Boolean(plat),
     // YouTube の「N 人が視聴中」は同時接続そのもの。ニコ生版の「公式の同接」の欄に入れる(推定でなく直接値として出る)。
     // YouTube には延べの来場者数が無いので、来場は空のまま(ニコ生版は「(取得不可)」と出す)。
     viewerCountFromDom: null,

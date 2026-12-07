@@ -163,13 +163,14 @@ describe('コメント件数・投稿者数・読み込み状態とチャンネ�
       channelId: A,
     });
     const html = ytVideoWatchCardInnerHtml(ok);
-    expect(html).toContain('nlsb-video-watch-card__channel-icon');
+    expect(html).toContain('nl-caster-banner__icon');
     expect(html).toContain('https://yt3.ggpht.com/reol-avatar=s88-c-k-c0x00ffffff-no-rj');
 
     const bad = buildYtVideoWatchCardModel({
       videoId: 'abcdefghijk',
       head: { channelName: 'X', channelIconUrl: 'javascript:alert(1)' },
     });
-    expect(ytVideoWatchCardInnerHtml(bad)).not.toContain('nlsb-video-watch-card__channel-icon');
+    expect(ytVideoWatchCardInnerHtml(bad)).not.toContain('javascript:');
+    expect(ytVideoWatchCardInnerHtml(bad)).toContain('src="data:image/svg+xml,'); // 顔の代わりはライブと同じ「未取得」の札
   });
 });

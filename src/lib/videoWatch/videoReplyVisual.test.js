@@ -102,7 +102,7 @@ describe('動画コメントと返信の視覚化 (上部統計・顔タイル�
     });
     const html = ytVideoWatchCardInnerHtml(card);
     expect(html.indexOf('nlsb-video-watch-card__video-title')).toBeLessThan(html.indexOf('nlsb-viewer-behavior'));
-    expect(html.indexOf('nlsb-video-watch-card__channel')).toBeLessThan(html.indexOf('nlsb-viewer-behavior'));
+    expect(html.indexOf('nl-caster-banner')).toBeLessThan(html.indexOf('nlsb-viewer-behavior'));
     expect(html.indexOf('nlsb-video-watch-card__desc')).toBeLessThan(html.indexOf('nlsb-viewer-behavior'));
   });
 
@@ -138,7 +138,7 @@ describe('動画コメントと返信の視覚化 (上部統計・顔タイル�
       });
       const html = vodVideoWatchCardInnerHtml(m);
       expect(html.indexOf('nlsb-video-watch-card__video-title')).toBeLessThan(html.indexOf('nlsb-viewer-behavior'));
-      expect(html.indexOf('nlsb-video-watch-card__channel-icon')).toBeLessThan(html.indexOf('nlsb-viewer-behavior'));
+      expect(html.indexOf('nl-caster-banner__icon')).toBeLessThan(html.indexOf('nlsb-viewer-behavior'));
       expect(html.indexOf('nlsb-video-watch-card__desc')).toBeLessThan(html.indexOf('nlsb-viewer-behavior'));
       // 録画のカードは readComments を持たない(会場の帯は 再生・コメント だけ・venueVideoPages2263)。件数は案内文で出す
       expect(m?.readComments).toBeUndefined();

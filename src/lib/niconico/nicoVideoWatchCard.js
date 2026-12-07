@@ -6,6 +6,7 @@
  * 【正本宣言】ニコ動の通常動画カードに出す言葉はこのファイル（視聴者の行動は viewerBehavior.js）
  */
 
+import { broadcasterHeadHtml, vodOwnerPage } from '../broadcasterHead.js';
 import { normalizeVideoFacts, videoFactsLineHtml } from '../videoWatch/videoFacts.js';
 import { attachRepliesToPeople, buildViewerBehaviorBoard, viewerBehaviorBoardInnerHtml, VIEWER_BEHAVIOR_GRID_CAP } from '../viewerBehavior.js';
 import { videoCommentRowsForStore, videoCommentReadCount } from '../videoWatch/videoCommentRows.js';
@@ -140,10 +141,31 @@ export function buildNicoVideoWatchCardModel(input) {
 }
 
 /**
+ * 動画の頭: 投稿者はライブと同じ配信者カード(broadcasterHead.js・横の欄の一番上)。名前が無いときは題だけ。
  * @param {ReturnType<typeof buildNicoVideoWatchCardModel> | null | undefined} model
  * @returns {string}
  */
-export function nicoVideoWatchCardInnerHtml(model) {
+export function nicoVideoWatchCardHeadHtml(model) {
+  if (!model || model.kind !== 'video') return '';
+  const ownerPage = vodOwnerPage('niconico', model.ownerId);
+  const card = broadcasterHeadHtml({
+    name: model.ownerName,
+    pageUrl: ownerPage.pageUrl,
+    iconUrl: model.ownerIconUrl,
+    followLabel: ownerPage.followLabel,
+    title: model.title,
+  });
+  if (card) return card;
+  const t = String(model.title || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return t ? `<p class="nlsb-video-watch-card__video-title">${t}</p>` : '';
+}
+
+/**
+ * @param {ReturnType<typeof buildNicoVideoWatchCardModel> | null | undefined} model
+ * @param {{ head?: boolean }} [opts] head:false = 頭(配信者カード)は呼び出し側が数字の上に置く
+ * @returns {string}
+ */
+export function nicoVideoWatchCardInnerHtml(model, opts = {}) {
   if (!model || model.kind !== 'video') return '';
   const esc = (/** @type {unknown} */ s) =>
     String(s ?? '')
@@ -151,26 +173,12 @@ export function nicoVideoWatchCardInnerHtml(model) {
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
-  const ownerIconUrl = /^https:\/\//.test(String(model.ownerIconUrl || '').trim()) ? String(model.ownerIconUrl).trim() : '';
-  const ownerIcon = ownerIconUrl
-    ? `<img class="nlsb-video-watch-card__channel-icon" src="${esc(ownerIconUrl)}" alt="" width="24" height="24" loading="lazy" referrerpolicy="no-referrer" style="width:24px;height:24px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:4px">`
-    : '';
-  const ownerNameHtml = model.ownerName
-    ? (/^\d+$/.test(String(model.ownerId || '').trim())
-      ? `<a href="https://www.nicovideo.jp/user/${esc(model.ownerId)}" target="_blank" rel="noopener noreferrer">${esc(model.ownerName)}</a>`
-      : esc(model.ownerName))
-    : '';
-  const ownerLine = ownerNameHtml || ownerIcon
-    ? `<p class="nlsb-video-watch-card__channel" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">${ownerIcon}${ownerNameHtml}</p>`
-    : '';
-  const videoTitleHtml = model.title ? `<p class="nlsb-video-watch-card__video-title">${esc(model.title)}</p>` : '';
   const descHtml = model.description
     ? `<details class="nlsb-video-watch-card__desc"><summary>概要</summary><p style="white-space:pre-wrap">${esc(model.description)}</p></details>`
     : '';
   return (
     `<section class="nlsb-video-watch-card" data-video-id="${esc(model.videoId)}" data-platform="niconico" aria-label="${esc(NICO_VIDEO_WATCH_CARD_TITLE)}">` +
-    videoTitleHtml +
-    ownerLine +
+    (opts.head === false ? '' : nicoVideoWatchCardHeadHtml(model)) +
     descHtml +
     // v0.1.2301: 開いた瞬間に来てくれた人の顔が見えるよう、顔一覧をコメント本文（動画の会場）より先に置く。
     viewerBehaviorBoardInnerHtml(model.behavior) +

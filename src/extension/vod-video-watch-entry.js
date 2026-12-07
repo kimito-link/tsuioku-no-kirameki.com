@@ -217,7 +217,7 @@ function refresh() {
     pageKey: key,
     title: read.title,
     viewCount: read.viewCount,
-    ownerId: page.ownerId,
+    ownerId: page.ownerId || read.ownerId || '',
     ownerName: read.ownerName,
     ownerIconUrl: /** @type {any} */ (read).ownerIconUrl || ownerIconFromLive,
     description: /** @type {any} */ (read).description || '',
