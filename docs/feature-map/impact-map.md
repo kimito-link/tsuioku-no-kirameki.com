@@ -794,6 +794,7 @@
 | `src/lib/broadcastDurationLabel.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/broadcasterAvatarDisplay.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/broadcasterFollowTarget.js` | 1 | ポップアップ(応援レーン) |
+| `src/lib/broadcasterHead.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/broadcasterReputationKeywords.js` | 1 | 状態速報ページ |
 | `src/lib/broadcasterReputationView.js` | 1 | 状態速報ページ |
 | `src/lib/broadcasterUidTracker.js` | 1 | ポップアップ(応援レーン) |
