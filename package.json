@@ -49,6 +49,7 @@
     "update:ext": "node scripts/update-ext.mjs",
     "ext:follow": "node scripts/follow-target.mjs",
     "check:ext-revert": "node scripts/check-ext-revert.mjs",
+    "bisect:judge": "node scripts/bisect-judge.mjs",
     "sounds:install": "node scripts/install-local-sounds.mjs",
     "status:live": "node scripts/status-live.mjs",
     "measure:feel": "node scripts/measure-feel.mjs",
