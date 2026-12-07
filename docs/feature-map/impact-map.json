@@ -4118,6 +4118,18 @@
       ]
     },
     {
+      "file": "src/extension/venueSeatingBackdropDom.js",
+      "featureCount": 2,
+      "features": [
+        "content",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/extension/venueVideoGrid.js",
       "featureCount": 2,
       "features": [
@@ -5883,6 +5895,18 @@
     },
     {
       "file": "src/lib/venueSeatDomState.js",
+      "featureCount": 2,
+      "features": [
+        "content",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/venueSeatingBackdrop.js",
       "featureCount": 2,
       "features": [
         "content",
