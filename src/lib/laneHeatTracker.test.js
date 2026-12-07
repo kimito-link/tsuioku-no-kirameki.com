@@ -77,6 +77,48 @@ describe('laneHeatFromRows(熱い人 = 行の時刻が直近60秒の行を人ご
     expect([...m.keys()].sort()).toEqual(['live', 'nopost']);
   });
 
+  // ── 2026-12-07: わざと壊す試験(変異)で生き残った時刻の判定を、具体的な値で固定する ──
+  it('時計のずれの許容は5秒: 3秒先の行は入り、6秒先の行は入らない', () => {
+    const m = laneHeatFromRows([{ userId: 'near', capturedAt: NOW + 3_000 }, { userId: 'far', capturedAt: NOW + 6_000 }], NOW);
+    expect([...m.keys()]).toEqual(['near']);
+  });
+
+  it('vpos の窓の端: ちょうど60秒前の位置は入り、その1つ前は入らない', () => {
+    // いまの位置 = 一番新しい vpos(600秒)+ 受け取ってからの経過(0秒)
+    const head = { userId: 'head', vpos: 60_000, capturedAt: NOW };
+    expect(laneHeatFromRows([head, { userId: 'edge', vpos: 54_000, capturedAt: NOW }], NOW).has('edge')).toBe(true);
+    expect(laneHeatFromRows([head, { userId: 'edge', vpos: 53_999, capturedAt: NOW }], NOW).has('edge')).toBe(false);
+  });
+
+  it('書いた時刻(ytPostedAt)が受け取った時刻より後なら、受け取った時刻を使う(先の時刻で古い行を光らせない)', () => {
+    const m = laneHeatFromRows([{ userId: 'old', capturedAt: NOW - 10 * 60_000, ytPostedAt: NOW - 1_000 }], NOW);
+    expect(m.size).toBe(0);
+  });
+
+  it('書いた時刻が直近なら、受け取った時刻がいまでも無くても入る', () => {
+    const m = laneHeatFromRows([
+      { userId: 'both', capturedAt: NOW, ytPostedAt: NOW - 10_000 },
+      { userId: 'postedOnly', ytPostedAt: NOW - 10_000 }
+    ], NOW);
+    expect([...m.keys()].sort()).toEqual(['both', 'postedOnly']);
+  });
+
+  it('vpos の無い行・空文字の行を「位置0」とみなさない(古い行が vpos の時計に乗って光らない)', () => {
+    const m = laneHeatFromRows([
+      { userId: 'now', capturedAt: NOW - 1_000 },
+      { userId: 'old', capturedAt: NOW - 10 * 60_000 },
+      { userId: 'oldEmpty', vpos: '', capturedAt: NOW - 10 * 60_000 },
+      { userId: 'oldNull', vpos: null, capturedAt: NOW - 10 * 60_000 }
+    ], NOW);
+    expect([...m.keys()]).toEqual(['now']);
+    // 受け取ったのはいまでも書いたのは10分前の行(他サービスの残り分)。vpos が null・空文字でも書いた時刻で比べる
+    const kept = laneHeatFromRows([
+      { userId: 'keptNull', vpos: null, capturedAt: NOW, ytPostedAt: NOW - 10 * 60_000 },
+      { userId: 'keptEmpty', vpos: '', capturedAt: NOW, ytPostedAt: NOW - 10 * 60_000 }
+    ], NOW);
+    expect(kept.size).toBe(0);
+  });
+
   it('不正な入力でも落ちない', () => {
     expect(laneHeatFromRows(null, NOW).size).toBe(0);
     expect(laneHeatFromRows(undefined, NaN).size).toBe(0);

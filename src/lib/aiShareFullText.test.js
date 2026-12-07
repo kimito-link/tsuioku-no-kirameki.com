@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  formatLanePulseLine,
   formatRefreshPerfLine,
   formatRenderSectionMsLine,
   formatTabsQuerySlowLine
@@ -105,5 +106,21 @@ describe('formatRenderSectionMsLine（2026-07-14: renderAll内訳の計器を本
     expect(formatRenderSectionMsLine(undefined)).toBe('');
     expect(formatRenderSectionMsLine([])).toBe('');
     expect(formatRenderSectionMsLine([['a', 0]])).toBe('');
+  });
+});
+
+describe('formatLanePulseLine(札の自己検査を状態速報に出す)', () => {
+  it('観測が無ければ行を出さない(未測定を緑に見せない)', () => {
+    expect(formatLanePulseLine(null)).toBe('');
+    expect(formatLanePulseLine({ observes: 0, staleNow: 0, staleMax: 0 })).toBe('');
+  });
+
+  it('観測があれば、いまの人数とこれまでの最大を出す', () => {
+    expect(formatLanePulseLine({ observes: 12, staleNow: 0, staleMax: 0 })).toBe('札の検査: 発言していない人に札 0人(これまでの最大 0人)');
+    expect(formatLanePulseLine({ observes: 3, staleNow: 40, staleMax: 40 })).toBe('札の検査: 発言していない人に札 40人(これまでの最大 40人)');
+  });
+
+  it('観測回数が増えても文は変わらない(送り直しを増やさない)', () => {
+    expect(formatLanePulseLine({ observes: 5, staleNow: 0, staleMax: 2 })).toBe(formatLanePulseLine({ observes: 900, staleNow: 0, staleMax: 2 }));
   });
 });
