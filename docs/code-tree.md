@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1571 件
+## ⚠️ 役割コメントが無いソース 18 / 1572 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1287,7 +1287,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3230)
+- 📁 **src/** (3232)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1688,7 +1688,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2852)
+  - 📁 **lib/** (2854)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1768,7 +1768,7 @@
       - `mxParse.js` — ミクチャ(mixch.tv)の配信・コメント・ギフトを、YouTube 版の記録と同じ形にする(純関数)
       - `mxParse.test.js`
       - `mxSendPath.wiring.test.js`
-    - 📁 **niconico/** (17)
+    - 📁 **niconico/** (19)
       - 📁 **fixtures/** (2)
         - 📁 **real-dom/** (2)
           - `README.md`
@@ -1778,6 +1778,8 @@
       - `nicoFiberScanGate2327.test.js`
       - `nicoTimeshift.js` — ニコ生タイムシフトの表示モデル。終了証拠と番組IDが一致したときだけ既存記録を読む。I/Oなし。
       - `nicoTimeshift.test.js`
+      - `nicoVideoCommentWalk.js` — 【層】L1 小さな読み手(通信は差し替えられる fetchJson 1 本だけ・既定は fetch。DOM / storage / タイマー / Observer は持たない)
+      - `nicoVideoCommentWalk.test.js`
       - `nicoVideoComments.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoComments.test.js`
       - `nicoVideoMarketingSource.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -4608,7 +4610,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (126)
+- 📁 **tests/** (127)
   - 📁 **contract/** (9)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -4619,7 +4621,7 @@
     - `releaseWorkflow.test.js`
     - `storyDiagMirrorPublish.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (114)
+  - 📁 **e2e/** (115)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -4679,6 +4681,7 @@
     - `multitab-storage-contention.spec.js`
     - `nico-timeshift-parity.spec.js`
     - `nico-user-profile-resolve.spec.js`
+    - `nico-video-past-log-walk.spec.js`
     - `nicoad-ad-ranking-display.spec.js`
     - `open-comment-asset-picker.spec.js`
     - `page-frame.spec.js`
