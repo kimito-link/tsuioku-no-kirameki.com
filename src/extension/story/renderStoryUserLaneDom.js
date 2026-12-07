@@ -880,7 +880,7 @@ function laneGridMetrics(el, itemCount, geo) {
 }
 
 /**
- * 並べたタイルの位置から1行の人数(いちばん多い行)と行の高さ(行の間隔の中央値)を測って控える。
+ * 並べたタイルの中心の高さから1行の人数(いちばん多い行)と行の高さ(行の間隔の中央値)を測って控える。
  * @param {HTMLElement} el
  * @param {Array<HTMLElement|null>} tiles
  * @param {number} width
@@ -890,7 +890,9 @@ function noteLaneGridFromTiles(el, tiles, width) {
   const perRow = new Map();
   for (const t of tiles) {
     if (!t || !(t.offsetHeight > 0)) continue;
-    perRow.set(t.offsetTop, (perRow.get(t.offsetTop) || 0) + 1);
+    // 行の中は縦中央ぞろえ(align-items: center)なので、高さの違う顔でも中心の高さは同じ行でそろう
+    const mid = Math.round(t.offsetTop + t.offsetHeight / 2);
+    perRow.set(mid, (perRow.get(mid) || 0) + 1);
   }
   if (perRow.size < 3) return;
   const tops = [...perRow.keys()].sort((a, b) => a - b);

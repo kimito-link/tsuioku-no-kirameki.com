@@ -263,16 +263,17 @@ describe('顔レーンの見える行だけ描画', () => {
     expect(lane.scrollHeight).toBe(first);
   });
 
-  it('並べたタイルの実際の並び(1行の人数・行の高さ)を測り、次の窓と余白はその値で決める', async () => {
+  it('並べたタイルの実際の並び(1行の人数・行の高さ・高さの違う顔が混ざる行)を測り、次の窓と余白はその値で決める', async () => {
     const els = makeEls();
     document.body.appendChild(els.laneLink);
     stubScrollGeometry(els.laneLink, { width: 360, height: 400 });
-    // 実際は1行12人・行の高さ40px(見積もりは1行6人・58px)
+    // 実際は1行12人・行の高さ40px(見積もりは1行6人・58px)。行の中は縦中央ぞろえで、顔の高さは 34px と 26px が混ざる
     const proto = window.HTMLElement.prototype;
     const idx = (el) => Number(el.getAttribute && el.getAttribute('data-lane-index'));
+    const tileH = (i) => (i % 3 === 0 ? 26 : 34);
     const saved = ['offsetTop', 'offsetHeight'].map((k) => [k, Object.getOwnPropertyDescriptor(proto, k)]);
-    Object.defineProperty(proto, 'offsetTop', { configurable: true, get() { const i = idx(this); return Number.isInteger(i) ? Math.floor(i / 12) * 40 : 0; } });
-    Object.defineProperty(proto, 'offsetHeight', { configurable: true, get() { return Number.isInteger(idx(this)) ? 34 : 0; } });
+    Object.defineProperty(proto, 'offsetTop', { configurable: true, get() { const i = idx(this); return Number.isInteger(i) ? Math.floor(i / 12) * 40 + (34 - tileH(i)) / 2 : 0; } });
+    Object.defineProperty(proto, 'offsetHeight', { configurable: true, get() { const i = idx(this); return Number.isInteger(i) ? tileH(i) : 0; } });
     try {
       const lane = els.laneLink;
       paintStoryUserLaneDomFilled(els, FACES, { link: people(1000), gift: [], ad: [], konta: [], tanu: [] }, 1000, IO, {});
