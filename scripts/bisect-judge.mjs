@@ -4,7 +4,8 @@
  *    mkdir -p .bisect-tools && cp scripts/bisect-judge.mjs scripts/measure-feel.mjs .bisect-tools/
  *    git bisect start --first-parent <悪い版> <良い版>
  *    git bisect run node .bisect-tools/bisect-judge.mjs --metric feel-new-to-badge-ms --good 1300 --bad 2600
- *    git bisect run node .bisect-tools/bisect-judge.mjs --test .bisect-tools/x.test.js --needs src/lib/x.js
+ *    mkdir -p .bisect-tools/tests/src/lib && cp src/lib/x.test.js .bisect-tools/tests/src/lib/x.test.js.copy
+ *    git bisect run node .bisect-tools/bisect-judge.mjs --test src/lib/x.test.js --needs src/lib/x.js
  *  GitHub では .github/workflows/bisect.yml(手動起動)が同じことをする。
  *
  *  決まり:
@@ -66,7 +67,14 @@ function judge(options) {
   if (options.install && !ensureDependencies()) { console.log('[bisect] 依存を入れられない → 飛ばす'); return SKIP; }
   if (options.test) {
     // 試験だけで判定できるときはビルドしない(速い)。
+    // 今の版の試験を、元と同じ場所に置いて走らせる(別の場所に置くと試験の中の相対 import が外れる)。
+    const here = dirname(fileURLToPath(import.meta.url));
+    const tracked = run('git', ['ls-files', '--error-unmatch', options.test]) === 0;
+    mkdirSync(dirname(options.test), { recursive: true });
+    // 写しは .copy を付けて置いてある(.test.js のままだと vitest が写しのほうも拾って落ちる)。
+    copyFileSync(join(here, 'tests', `${options.test}.copy`), options.test);
     const code = run('npx', ['vitest', 'run', options.test]);
+    if (!tracked) rmSync(options.test, { force: true }); // 追跡ファイルは最後の git checkout が戻す
     console.log(`[bisect] 試験 ${options.test} → ${code === 0 ? '良い' : '悪い'}`);
     return code === 0 ? GOOD : BAD;
   }
