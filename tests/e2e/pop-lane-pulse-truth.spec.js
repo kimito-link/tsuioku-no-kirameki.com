@@ -189,6 +189,11 @@ test('POP の「+N件」札は、直近60秒に実際に発言した人にだけ
     const selfCheck = await seed.evaluate(async () => (await chrome.storage.local.get('nls_lane_diag_v1')).nls_lane_diag_v1?.pulse?.staleNow ?? 0);
     return selfCheck === wrong ? 'same' : `自己検査 ${selfCheck}人 / 試験の正解 ${wrong}人`;
   }, { timeout: 20_000, intervals: [2_000] }).toBe('same');
+  // 状態速報の本文(AI が画面なしで読む文)にも、札の検査が人数で出ていること(未測定なら行が無い)
+  await expect.poll(async () => {
+    const text = await seed.evaluate(() => /** @type {HTMLTextAreaElement|null} */ (document.getElementById('aiShareText'))?.value || '');
+    return (/札の検査: [^\n]*/.exec(text) || ['(行が無い)'])[0];
+  }, { timeout: 40_000, intervals: [3_000] }).toBe('札の検査: 発言していない人に札 0人(これまでの最大 0人)');
 
   // 3. 1人だけ新着 3件
   const target = anon[7];
