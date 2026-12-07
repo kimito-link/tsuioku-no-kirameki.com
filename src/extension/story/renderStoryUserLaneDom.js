@@ -861,6 +861,48 @@ function runOrCoalesceLanePaint(el, fn) {
   });
 }
 
+/** 段ごとに、実際に並んだタイルから測った1行の人数と行の高さ(幅が同じ間だけ使う)。 */
+const _laneGridMeasured = new WeakMap();
+
+/**
+ * 窓の範囲と上下の余白を決める行の人数・行の高さ。並べたあとに実測した値があればそれを使う。
+ *   見積もり(既定のタイル幅52px・先頭タイル1枚の高さ)は、名前つきの広いタイルや小さい顔の段で実際と2倍ほど違い、
+ *   上へ戻るたびに上の段が伸びて押し戻された(2026-12-07 りんく「上に行けない」・模擬ページでりんく段 1,694→3,394px)。
+ * @param {HTMLElement} el
+ * @param {number} itemCount
+ * @param {{ width: number, rowH: number }} geo
+ */
+function laneGridMetrics(el, itemCount, geo) {
+  const m = _laneGridMeasured.get(el);
+  if (!m || m.width !== geo.width) return gridMetrics(itemCount, geo.width, { rowH: geo.rowH });
+  const rows = itemCount > 0 ? Math.ceil(itemCount / m.cols) : 0;
+  return { cols: m.cols, rows, rowH: m.rowH, totalHeight: rows * m.rowH };
+}
+
+/**
+ * 並べたタイルの位置から1行の人数(いちばん多い行)と行の高さ(行の間隔の中央値)を測って控える。
+ * @param {HTMLElement} el
+ * @param {Array<HTMLElement|null>} tiles
+ * @param {number} width
+ */
+function noteLaneGridFromTiles(el, tiles, width) {
+  /** @type {Map<number, number>} */
+  const perRow = new Map();
+  for (const t of tiles) {
+    if (!t || !(t.offsetHeight > 0)) continue;
+    perRow.set(t.offsetTop, (perRow.get(t.offsetTop) || 0) + 1);
+  }
+  if (perRow.size < 3) return;
+  const tops = [...perRow.keys()].sort((a, b) => a - b);
+  const gaps = tops.slice(1).map((v, i) => v - tops[i]).sort((a, b) => a - b);
+  const rowH = gaps[Math.floor(gaps.length / 2)];
+  const cols = Math.max(...tops.slice(0, -1).map((t) => perRow.get(t) || 0));
+  if (!(rowH > 0) || !(cols > 0)) return;
+  const prev = _laneGridMeasured.get(el);
+  if (prev && prev.width === width && prev.cols === cols && Math.abs(prev.rowH - rowH) < 1) return;
+  _laneGridMeasured.set(el, { width, cols, rowH });
+}
+
 /**
  * 窓描画した段の高さを、見えている範囲によらず同じに保つ(下の余白で合わせる)。
  *   顔の大きさは段の中の並び順(先頭24枚は大きい・nth-child)で変わるため、行数×行の高さの見積もりと実際に並んだ高さが
@@ -885,16 +927,16 @@ function fillLaneTierVirtual(el, items, io, wrapTileEl, onSettled, key, tileKeys
   const paint = () => {
     const geo = measureVirtualLaneGeometry(el) || fallbackVirtualLaneGeometry(el);
     lastGeo = geo;
-    const metrics = gridMetrics(items.length, geo.width, { rowH: geo.rowH });
+    const metrics = laneGridMetrics(el, items.length, geo);
     const scrollTop = geo.scrollParent ? laneScrollOffset(el, geo.scrollParent) : geo.scrollTop;
     const range = visibleRange({
       scrollTop,
       viewHeight: geo.viewHeight,
       itemCount: items.length,
       cols: metrics.cols,
-      rowH: geo.rowH,
+      rowH: metrics.rowH,
     });
-    const paintSig = `${items.length}|${geo.width}|${geo.rowH}|${range.startIndex}|${range.endIndex}|${range.padTop}|${range.padBottom}`;
+    const paintSig = `${items.length}|${geo.width}|${metrics.cols}|${metrics.rowH}|${range.startIndex}|${range.endIndex}|${range.padTop}|${range.padBottom}`;
     const curVirtual = _laneVirtual.get(el);
     if (curVirtual && curVirtual.paintSig === paintSig && el.firstChild) {
       const nodes = _laneTileNodes.get(el) || [];
@@ -975,6 +1017,7 @@ function fillLaneTierVirtual(el, items, io, wrapTileEl, onSettled, key, tileKeys
     applyLaneWindowPadding(el, range.padTop, range.padBottom);
     markLaneItemCount(el, items.length);
     reconcileLaneChildren(el, order);
+    noteLaneGridFromTiles(el, tileNodes, geo.width);
     holdLaneWindowHeight(el, range, metrics.totalHeight);
     setHiddenIfChanged(el, false);
     _laneTileNodes.set(el, tileNodes);
