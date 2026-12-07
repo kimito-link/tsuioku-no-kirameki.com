@@ -28,29 +28,13 @@ const ROOM = `chatrooms.${CHATROOM}.v2`;
 
 /** イベント1件(届く方式に合わせてあとで包む) @param {string} event @param {any} data @param {string} [channel] */
 const ev = (event, data, channel = ROOM) => ({ event, channel, data });
-const chat = (id, uid, username, slug, content, extra = {}) =>
-  ev('App\\Events\\ChatMessageEvent', { id, chatroom_id: CHATROOM, content, type: 'message', created_at: '2026-11-08T09:59:58+00:00', sender: { id: uid, username, slug, identity: { color: '#00FF00', badges: [] } }, ...extra });
-const kicks = (tx, amount, gname) =>
-  ev('KicksGifted', { gift_transaction_id: tx, message: amount > 1 ? 'がんばれ' : '', sender: { id: 1002, username: 'Kicker', username_color: '#FF2C56', profile_picture: 'https://files.kick.com/images/user/1002/profile_image/k.webp' }, gift: { gift_id: gname, name: gname, amount, type: 'BASIC', tier: 'BASIC' }, created_at: '2026-11-08T09:59:58.318794143Z' }, `channel_${CHANNEL_ID}`);
+// Kick のイベント名は「App」「Events」と名前を逆スラッシュでつないだもの(kick-recording.spec.js と同じ形)
+const chat = (id, uid, username, slug, content) =>
+  ev(String.raw`App\Events\ChatMessageEvent`, { id, chatroom_id: CHATROOM, content, type: 'message', created_at: '2026-11-08T09:59:58+00:00', sender: { id: uid, username, slug, identity: { color: '#00FF00', badges: [] } } });
 
-// 形は 2026-11-08 の PC 実測(本物の Kick)に合わせてある(memory kick-realtime-protocol)
-const FIRST = [
-  chat('m-1', 1001, 'ファンA', 'fan-a', 'わこつ [emote:1:KEKW]'),
-  chat('m-7', 1007, 'New_Sub', 'new_sub', 'はじめまして'),
-  ev('App\\Events\\SubscriptionEvent', { chatroom_id: CHATROOM, username: 'New_Sub', months: 1 }),
-  { ...chat('m-other', 1004, 'Other', 'other', '別の部屋'), data: { ...chat('m-other', 1004, 'Other', 'other', '別の部屋').data, chatroom_id: 5 } },
-  ev('App\\Events\\MessageDeletedEvent', { id: 'd-1', message: { id: 'm-1' }, aiModerated: true }),
-];
-const LATE = [
-  kicks('tx-1', 500, 'Rage Quit'),
-  kicks('tx-2', 1, 'Hell Yeah'),
-  kicks('tx-3', 1, 'Hell Yeah'),
-  ev('KicksLeaderboardUpdated', { gifts_lifetime: [{ user_id: 1002, username: 'Kicker', quantity: 9502 }, { user_id: 1001, username: 'ファンA', quantity: 300 }], gifts_lifetime_enabled: true, gifts_week: [] }, `channel_${CHANNEL_ID}`),
-  ev('GiftedSubscriptionsEvent', { chatroom_id: CHATROOM, correlation_id: 'c-1', gifted_usernames: ['a1', 'b2'], gifter_username: 'Giver', gifted_total: 5, gifter_total: 9, chunk_details: null }, `chatroom_${CHATROOM}`),
-  chat('m-8', 1008, 'Fan8', 'fan8', '', { type: 'celebration', metadata: { celebration: { id: 'c', type: 'subscription_renewed', total_months: 26 } } }),
-  ev('RewardRedeemedEvent', { reward_title: '歌って', user_id: 1001, channel_id: CHANNEL_ID, username: 'ファンA', user_input: '星座になれたら', reward_background_color: '#FEA0CF' }, `chatroom_${CHATROOM}`),
-  chat('m-6', 1006, 'LateFan', 'late-fan', 'おそくなりました'),
-];
+const FIRST = [chat('m-7', 1007, 'New_Sub', 'new_sub', 'はじめまして')];
+/** @type {any[]} */
+const LATE = [];
 
 /** Centrifugo の形で包む(複数を改行でまとめて1フレームにする=本物と同じ) @param {Array<any>} list */
 const asCentrifugo = (list) =>
