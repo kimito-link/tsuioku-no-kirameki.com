@@ -28,10 +28,13 @@ async function pickLive(page) {
   return href.split('?')[0];
 }
 
+// 既定は画面を出さない(新しい headless は拡張が動く)。見たいときだけ HEADED=1(画面外に置く)。
+const headed = process.env.HEADED === '1';
 const ctx = await chromium.launchPersistentContext('', {
-  headless: false,
+  channel: 'chromium',
+  headless: !headed,
   viewport: { width: 1400, height: 1000 },
-  args: [`--disable-extensions-except=${extDir}`, `--load-extension=${extDir}`, '--disable-features=DisableLoadExtensionCommandLineSwitch', '--no-first-run', '--autoplay-policy=no-user-gesture-required', '--mute-audio'],
+  args: [`--disable-extensions-except=${extDir}`, `--load-extension=${extDir}`, '--disable-features=DisableLoadExtensionCommandLineSwitch', '--no-first-run', '--autoplay-policy=no-user-gesture-required', '--mute-audio', ...(headed ? ['--window-position=-2400,0', '--start-minimized'] : [])],
 });
 const report = { at: new Date().toISOString(), extDir, samples: [] };
 try {
