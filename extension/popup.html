@@ -2835,6 +2835,11 @@
         display: none !important;
       }
 
+      /* 動画のカードが配信者を出しているときは、ライブ用のカードを重ねて出さない */
+      body:has(#nlPopupPrimary [data-nl-caster-head]) #casterBanner {
+        display: none;
+      }
+
       .nl-caster-banner__link {
         display: flex;
         align-items: center;
