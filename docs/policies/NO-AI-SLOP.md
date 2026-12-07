@@ -56,7 +56,7 @@
 
 ## 7. 機械で見る項目(`npm run check:ai-slop`)
 
-`scripts/check-ai-slop.mjs` が `extension/`・`extension-youtube/src/`・`src/`・`app/`・`tsuioku-no-kirameki/` を見て、ファイルごと項目ごとの数を `scripts/ai-slop-baseline.json` と比べる。
+`scripts/check-ai-slop.mjs` が `extension/`・`extension-youtube/src/`・`src/`・`app/`・`tsuioku-no-kirameki/` を見て(dist などの生成物は除く)、ファイルごと項目ごとの数を `scripts/ai-slop-baseline.json` と比べる。
 **増えたら赤**(CI と `verify:cc`)。減ったら `node scripts/check-ai-slop.mjs --write-baseline` で下げる。場所は `--list <項目ID>`。
 
 | 項目ID | 見るもの |

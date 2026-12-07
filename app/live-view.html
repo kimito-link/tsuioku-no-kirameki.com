@@ -1793,6 +1793,13 @@
         justify-content: center;
         padding: clamp(8px, 2.5vw, 16px);
         box-sizing: border-box;
+        width: auto;
+        height: auto;
+        max-width: none;
+        max-height: none;
+        margin: 0;
+        border: 0;
+        color: inherit;
         background: color-mix(in srgb, var(--nl-text) 42%, transparent);
         backdrop-filter: blur(2px);
         -webkit-backdrop-filter: blur(2px);
@@ -10259,13 +10266,7 @@
     </header>
 
     <div class="nl-main">
-      <div
-        id="usageTermsGate"
-        class="nl-usage-terms-gate"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="usageTermsGateTitle"
-      >
+      <dialog id="usageTermsGate" class="nl-usage-terms-gate" aria-labelledby="usageTermsGateTitle">
         <div class="nl-usage-terms-gate__panel">
           <h2 id="usageTermsGateTitle" class="nl-usage-terms-gate__title">
             利用の前に（ご確認ください）
@@ -10317,7 +10318,7 @@
             同意してポップアップを使う
           </button>
         </div>
-      </div>
+      </dialog>
 
       <div
         class="nl-popup-primary"

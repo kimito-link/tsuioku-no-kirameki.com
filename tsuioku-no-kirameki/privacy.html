@@ -128,10 +128,6 @@
       .topbar__menu-btn:focus-visible{
         outline:2px solid rgb(79 172 254 / 80%);outline-offset:2px
       }
-      .topbar__menu-btn[aria-expanded="true"]{
-        background:rgb(79 172 254 / 12%);border-color:rgb(79 172 254 / 28%);
-        box-shadow:0 0 0 1px rgb(79 172 254 / 15%) inset
-      }
       .topbar__menu-icon{
         display:flex;flex-direction:column;justify-content:center;gap:5px;
         width:22px;height:16px;flex-shrink:0
@@ -139,14 +135,6 @@
       .topbar__menu-icon span{
         display:block;height:2.5px;width:100%;border-radius:2px;background:var(--text-secondary);
         transition:transform .24s ease,opacity .24s ease,background .2s ease
-      }
-      .topbar__menu-btn[aria-expanded="true"] .topbar__menu-icon span{background:#2c2117}
-      .topbar__menu-btn[aria-expanded="true"] .topbar__menu-icon span:nth-child(1){
-        transform:translateY(7.25px) rotate(45deg)
-      }
-      .topbar__menu-btn[aria-expanded="true"] .topbar__menu-icon span:nth-child(2){opacity:0}
-      .topbar__menu-btn[aria-expanded="true"] .topbar__menu-icon span:nth-child(3){
-        transform:translateY(-7.25px) rotate(-45deg)
       }
       .topbar__menu-text{
         max-width:min(4.5em,20vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap
@@ -158,34 +146,34 @@
           clip:rect(0,0,0,0);white-space:nowrap;border:0
         }
       }
-      .topbar__backdrop{
-        position:fixed;inset:0;z-index:60;
-        background:rgb(6 10 22 / 55%);
-        backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-        opacity:0;visibility:hidden;pointer-events:none;
-        transition:opacity .28s ease,visibility .28s ease
-      }
-      .topbar__backdrop.is-open{opacity:1;visibility:visible;pointer-events:auto}
       .topbar__drawer{
-        position:fixed;top:0;right:0;bottom:0;z-index:65;
-        width:min(100vw,380px);
-        max-width:100%;
+        position:fixed;inset:0 0 0 auto;
+        width:min(100vw,380px);height:auto;
+        max-width:100%;max-height:none;margin:0;
         padding:
           calc(12px + env(safe-area-inset-top,0px))
           clamp(14px,4vw,22px)
           calc(20px + env(safe-area-inset-bottom,0px));
+        color:inherit;
         background:linear-gradient(175deg,rgb(16 22 40 / 97%) 0%,rgb(10 14 28 / 98%) 100%);
-        border-left:1px solid rgb(255 255 255 / 10%);
+        border:0;border-left:1px solid rgb(255 255 255 / 10%);
         box-shadow:-16px 0 48px rgb(0 0 0 / 45%);
         overflow-y:auto;-webkit-overflow-scrolling:touch;
         overscroll-behavior:contain;
-        transform:translate3d(100%,0,0);
-        visibility:hidden;pointer-events:none;opacity:0;
-        transition:transform .32s cubic-bezier(.22,1,.36,1),opacity .22s ease,visibility 0s linear .35s
+        transform:translate3d(100%,0,0);opacity:0;
+        transition:transform .3s cubic-bezier(.22,1,.36,1),opacity .2s ease,overlay .3s allow-discrete,display .3s allow-discrete
       }
-      .topbar__drawer.is-open{
-        transform:translate3d(0,0,0);visibility:visible;pointer-events:auto;opacity:1;
-        transition:transform .32s cubic-bezier(.22,1,.36,1),opacity .2s ease,visibility 0s linear 0s
+      .topbar__drawer[open]{transform:none;opacity:1}
+      .topbar__drawer::backdrop{
+        background:rgb(6 10 22 / 55%);
+        backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+        opacity:0;
+        transition:opacity .3s ease,overlay .3s allow-discrete,display .3s allow-discrete
+      }
+      .topbar__drawer[open]::backdrop{opacity:1}
+      @starting-style{
+        .topbar__drawer[open]{transform:translate3d(100%,0,0);opacity:0}
+        .topbar__drawer[open]::backdrop{opacity:0}
       }
       @media (width <= 420px){
         .topbar__drawer{
@@ -198,6 +186,15 @@
         border-bottom:1px solid rgb(255 255 255 / 10%);
         font-size:.72rem;letter-spacing:.06em;color:rgb(200 210 230 / 55%);
         text-transform:uppercase
+      }
+      .topbar__drawer-close{
+        float:right;margin:0 0 8px 12px;padding:8px 14px;
+        border:1px solid rgb(255 255 255 / 18%);border-radius:10px;
+        background:transparent;color:rgb(235 238 248 / 90%);
+        font:inherit;font-size:.82rem;cursor:pointer
+      }
+      .topbar__drawer-close:hover,.topbar__drawer-close:focus-visible{
+        background:rgb(79 172 254 / 14%);border-color:rgb(79 172 254 / 22%);color:#fff
       }
       .topbar__nav{display:flex;flex-direction:column;gap:5px;font-size:clamp(.88rem,2.4vw,.95rem)}
       .topbar__nav a{
@@ -224,7 +221,7 @@
       .topbar__drawer-intro a:hover,.topbar__drawer-intro a:focus-visible{color:#c5e2ff}
       body.topbar-menu-open{overflow:hidden;touch-action:none}
       @media (prefers-reduced-motion:reduce){
-        .topbar__drawer,.topbar__backdrop{transition:none}
+        .topbar__drawer,.topbar__drawer::backdrop{transition:none}
       }
 
       /* ── In-app browser hint ── */
@@ -361,17 +358,17 @@
         <a class="topbar__logo" href="./" aria-label="君斗りんくの追憶のきらめき（トップへ戻る）">
           <img src="../extension/images/logo/kimito-link-color.png" width="160" height="40" alt="Kimito-Link Project（キミトリンク）" loading="eager" decoding="async">
         </a>
-        <button type="button" class="topbar__menu-btn" id="topbar-menu-btn" aria-expanded="false" aria-controls="topbar-drawer" aria-haspopup="dialog" aria-label="メニューを開く">
+        <button type="button" class="topbar__menu-btn" id="topbar-menu-btn">
           <span class="topbar__menu-icon" aria-hidden="true"><span></span><span></span><span></span></span>
-          <span class="topbar__menu-text" aria-hidden="true">メニュー</span>
+          <span class="topbar__menu-text">メニュー</span>
         </button>
       </div>
     </header>
     <p class="lp-inapp-hint" id="lp-inapp-hint" role="note">X（旧Twitter）アプリ内では、BGM やコンテンツの表示・操作に制限があることがあります。<strong>画面を一度タップ（クリック）する</strong>か、<a id="lp-inapp-open" href="https://tsuioku-no-kirameki.com/privacy.html" target="_blank" rel="noopener noreferrer">ブラウザで開く</a>とよいです。</p>
 
-    <div class="topbar__backdrop" id="topbar-backdrop" aria-hidden="true"></div>
-    <div class="topbar__drawer" id="topbar-drawer" role="dialog" aria-modal="true" aria-labelledby="topbar-drawer-title" aria-hidden="true">
+    <dialog class="topbar__drawer" id="topbar-drawer" aria-labelledby="topbar-drawer-title">
       <h2 id="topbar-drawer-title" class="visually-hidden">サイトメニュー</h2>
+      <form method="dialog"><button class="topbar__drawer-close">閉じる</button></form>
       <p class="topbar__drawer-hint" aria-hidden="true">このページの目次</p>
       <nav class="topbar__nav" aria-label="このページの目次">
           <a href="#s1">1. 本拡張の目的</a>
@@ -393,7 +390,7 @@
       <p class="topbar__drawer-intro">
         <strong>君斗りんくの追憶のきらめき</strong> のプライバシーポリシーです。現在は<strong>端末ローカル保存が主体</strong>ですが、将来的にクラウド連携（オプトイン）を予定しています。詳しくは各章からどうぞ。
       </p>
-    </div>
+    </dialog>
 
     <header class="page">
       <div class="shell">
@@ -865,35 +862,19 @@
     <script>
       (function () {
         var btn = document.getElementById('topbar-menu-btn');
-        var backdrop = document.getElementById('topbar-backdrop');
         var drawer = document.getElementById('topbar-drawer');
-        var label = btn && btn.querySelector('.topbar__menu-text');
-        if (!btn || !backdrop || !drawer) return;
-
-        function setOpen(open) {
-          btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-          btn.setAttribute('aria-label', open ? 'メニューを閉じる' : 'メニューを開く');
-          backdrop.classList.toggle('is-open', open);
-          drawer.classList.toggle('is-open', open);
-          backdrop.setAttribute('aria-hidden', open ? 'false' : 'true');
-          drawer.setAttribute('aria-hidden', open ? 'false' : 'true');
-          document.body.classList.toggle('topbar-menu-open', open);
-          if (label) label.textContent = open ? '閉じる' : 'メニュー';
-        }
-
+        if (!btn || !drawer) return;
         btn.addEventListener('click', function () {
-          setOpen(btn.getAttribute('aria-expanded') !== 'true');
+          drawer.showModal();
+          document.body.classList.add('topbar-menu-open');
         });
-        backdrop.addEventListener('click', function () {
-          setOpen(false);
+        drawer.addEventListener('close', function () {
+          document.body.classList.remove('topbar-menu-open');
         });
-        drawer.querySelectorAll('a[href^="#"]').forEach(function (a) {
-          a.addEventListener('click', function () {
-            setOpen(false);
-          });
-        });
-        document.addEventListener('keydown', function (e) {
-          if (e.key === 'Escape') setOpen(false);
+        drawer.addEventListener('click', function (e) {
+          var r = drawer.getBoundingClientRect();
+          var outside = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+          if (outside || e.target.closest('a[href^="#"]')) drawer.close();
         });
       })();
     </script>
