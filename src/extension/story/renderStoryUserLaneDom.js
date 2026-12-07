@@ -861,6 +861,22 @@ function runOrCoalesceLanePaint(el, fn) {
   });
 }
 
+/**
+ * 窓描画した段の高さを、見えている範囲によらず同じに保つ(下の余白で合わせる)。
+ *   顔の大きさは段の中の並び順(先頭24枚は大きい・nth-child)で変わるため、行数×行の高さの見積もりと実際に並んだ高さが
+ *   窓をずらすたびに違った。段の高さが 387⇄542px と伸び縮みし、外側の枠のスクロール(下端合わせ・顔を押したときの自動スクロール)
+ *   が動いて範囲を計算し直し、また顔を捨てて作り直す往復になった(2026-12-07 実配信 3秒おきに135枚・YouTube で顔を押すと揺れる)。
+ * @param {HTMLElement} el
+ * @param {{ padTop: number, padBottom: number }} range
+ * @param {number} totalHeight
+ */
+function holdLaneWindowHeight(el, range, totalHeight) {
+  if (!(totalHeight > 0) || !(range.padTop > 0 || range.padBottom > 0)) return;
+  const withoutBottom = el.scrollHeight - range.padBottom;
+  const padBottom = Math.max(0, totalHeight - withoutBottom);
+  if (Math.abs(padBottom - range.padBottom) >= 1) applyLaneWindowPadding(el, range.padTop, padBottom);
+}
+
 function fillLaneTierVirtual(el, items, io, wrapTileEl, onSettled, key, tileKeys) {
   const compactIo = withCompactLaneAvatars(io);
   const keys = Array.isArray(tileKeys) && tileKeys.length === items.length ? tileKeys : items.map(storyLaneTileKey);
@@ -921,6 +937,7 @@ function fillLaneTierVirtual(el, items, io, wrapTileEl, onSettled, key, tileKeys
           }
         }
         applyLaneWindowPadding(el, range.padTop, range.padBottom);
+        holdLaneWindowHeight(el, range, metrics.totalHeight);
         markLaneItemCount(el, items.length);
         if (curVirtual) curVirtual.paintSig = paintSig;
         return;
@@ -958,6 +975,7 @@ function fillLaneTierVirtual(el, items, io, wrapTileEl, onSettled, key, tileKeys
     applyLaneWindowPadding(el, range.padTop, range.padBottom);
     markLaneItemCount(el, items.length);
     reconcileLaneChildren(el, order);
+    holdLaneWindowHeight(el, range, metrics.totalHeight);
     setHiddenIfChanged(el, false);
     _laneTileNodes.set(el, tileNodes);
     _laneTierTileKeys.set(el, visibleKeys);
