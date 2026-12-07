@@ -538,10 +538,10 @@ graph LR
 - `voice-bridge/`（9 件） — Native音声ホスト・ユーザー単位setup・専用環境検証  〔読み上げ / Native Messaging / 検証〕
 
 ## `scripts/` — ビルド・検証・自動生成スクリプト(build/feature-map/repo-tree-map 等)  〔ビルド / 自動生成〕
-<sub>ファイル 169 件</sub>
+<sub>ファイル 173 件</sub>
 
 - `audit/`（4 件） — 「面(popup/会場/別窓/・live)の間でCSSとDOMがずれていないか」を機械で洗う監査(静的=一度も効かないCSSの検出+基準値のラチェット / 実ブラウザ=hidden・押せない・はみ出し・クリック透過)  〔監査 / CSS / 会場〕
-- `lib/`（9 件） — スクリプト共有の小部品(計器コア等)  〔ビルド / 共有〕
+- `lib/`（11 件） — スクリプト共有の小部品(計器コア等)  〔ビルド / 共有〕
 - `perf-ab/`（13 件） — 「重い」を前後比較で測る道具(一時プロファイルの Chromium で拡張プロセスの CPU を採取・プロファイル)  〔性能 / 計測〕
 - `xserver/`（2 件） — Xserver 向け webhook(git pull デプロイ)スクリプト  〔デプロイ / webhook〕
 
