@@ -75,7 +75,7 @@ jobs:
           SMOKE_URL: ${{ env.SMOKE_URL }}
         run: node .no-regression-kit/templates/diagnostics/no-regression-all.mjs . --base "origin/${{ github.base_ref || github.event.repository.default_branch }}" --declare-env PR_BODY
 
-      - name: 壊していないか（版上げ bot の PR: 削除・台帳・機能の一覧・触った機能の動きの前後）
+      - name: 壊していないか（版上げ bot の PR は削除・台帳・機能の一覧・触った機能の動きの前後だけ）
         # ★この repo だけの段（2026-12-07）。release-on-master.yml が作る PR の中身は、検査を通って master に入った変更から
         #   機械で作った版・dist・地図（scripts/lib/bot-generated-files.mjs）だけ。人が書いた PR 向けの2つ
         #   （本文の「実地:」・足した行の AI スロップ）は当てはまらず、入口が1段になった #970 から版上げ PR が毎回赤で閉じ、
