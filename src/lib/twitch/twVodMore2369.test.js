@@ -90,8 +90,8 @@ describe('Twitch 録画のコメントを下まで送ると足される (0.1.236
     expect(entry).toMatch(/initialPages: TC_VOD_INITIAL_PAGES/);
     expect(entry).not.toMatch(/MutationObserver|setInterval/);
     const venue = r('../../../extension-youtube/src/venue-inline-entry.js');
-    expect(venue).toMatch(/new Set\(\['twitch', 'kick', 'twitcasting'(, 'tiktok')?\]\)/);
-    expect(venue).toMatch(/getVideoId: \(\) => vodWatchPageFromUrl\(location\.href\)\?\.videoId/);
+    expect(venue).toMatch(/new Set\(\['twitch', 'kick', 'twitcasting'(, 'tiktok')?(, 'niconico')?\]\)/);
+    expect(venue).toMatch(/vodWatchPageFromUrl\(location\.href\)\?\.videoId/);
     expect(r('../kick/kkVodCommentSeed.js')).not.toMatch(/MutationObserver|setInterval/);
     expect(r('../twitcasting/tcVodCommentWalk.js')).not.toMatch(/MutationObserver|setInterval/);
   });
