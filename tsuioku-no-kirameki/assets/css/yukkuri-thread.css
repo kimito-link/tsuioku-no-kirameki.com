@@ -35,7 +35,7 @@
   left:auto;right:-7px;top:18px;
   transform:rotate(45deg)
 }
-@media (min-width:761px){
+@media (width >= 761px){
   .y-row{grid-template-columns:112px minmax(0,1fr);gap:16px}
   .y-row.reverse{grid-template-columns:minmax(0,1fr) 112px}
   .y-row .speaker img{width:92px;height:92px}
@@ -55,18 +55,18 @@
   }
 }
 .speaker{display:flex;flex-direction:column;align-items:center;gap:8px}
-.speaker img{width:92px;height:92px;object-fit:contain;filter:drop-shadow(0 10px 16px rgba(79,56,23,.14))}
+.speaker img{width:92px;height:92px;object-fit:contain;filter:drop-shadow(0 10px 16px rgb(79 56 23 / 14%))}
 .speaker span{color:var(--text-secondary);font-size:.8rem}
 .bubble{
-  position:relative;padding:18px 20px;border-radius:26px;background:rgba(255,253,248,.97);
-  border:1px solid rgba(88,62,28,.1);line-height:var(--lh-body)
+  position:relative;padding:18px 20px;border-radius:26px;background:rgb(255 253 248 / 97%);
+  border:1px solid rgb(88 62 28 / 10%);line-height:var(--lh-body)
 }
 .bubble::after{
   content:"";position:absolute;left:-10px;top:50%;width:18px;height:18px;transform:translateY(-50%) rotate(45deg);
-  background:rgba(255,253,248,.97);border-left:1px solid rgba(88,62,28,.1);border-bottom:1px solid rgba(88,62,28,.1)
+  background:rgb(255 253 248 / 97%);border-left:1px solid rgb(88 62 28 / 10%);border-bottom:1px solid rgb(88 62 28 / 10%)
 }
 .y-row.reverse .bubble::after{
-  left:auto;right:-10px;border-left:none;border-bottom:none;border-right:1px solid rgba(88,62,28,.1);border-top:1px solid rgba(88,62,28,.1)
+  left:auto;right:-10px;border-left:none;border-bottom:none;border-right:1px solid rgb(88 62 28 / 10%);border-top:1px solid rgb(88 62 28 / 10%)
 }
 @keyframes yukkuriFloat{
   0%,100%{transform:translateY(0) rotate(0deg)}
@@ -76,7 +76,7 @@
   0%,100%{transform:translateY(0)}
   50%{transform:translateY(-4px)}
 }
-@media (max-width:360px){
+@media (width <= 360px){
   .y-row{grid-template-columns:minmax(46px,64px) minmax(0,1fr);gap:8px}
   .y-row.reverse{grid-template-columns:minmax(0,1fr) minmax(46px,64px)}
   .y-row .speaker img{width:56px;height:56px}
