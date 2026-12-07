@@ -22,6 +22,15 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2407',
+    date: '2026-12-08',
+    summary: 'ニコ動の「全部読む」が途中で止まらなくなりました',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      'ニコニコ動画で古いコメントを全部読むとき、最初の読み足しで新しい分が無くても止まらず最後まで読むようになりました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2406',
     date: '2026-12-08',
     summary: 'ニコ動の古いコメントを読み飛ばさなくなりました',
@@ -233,16 +242,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       '遅いパソコンでは、席の描き直しにかかる時間に合わせて間を空け、吹き出しや読み上げが待たされにくくしました',
       '吹き出しの置き場所は画面の描き直しごとに一度だけまとめて測るようにし、固まりを減らしました',
       '横の欄を開いていない間に、会場のために同じ中身を何度も作り直していたのを減らしました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2387',
-    date: '2026-12-06',
-    summary: '別窓の会場で最初からそのサービスの数字を出します',
-    platforms: Object.freeze(['twitch', 'kick', 'twitcasting', 'youtube', 'whowatch', 'showroom', 'mixch', 'tiktok', 'abema']),
-    items: Object.freeze([
-      '会場を別窓で開いたとき、最初の数秒だけニコ生の数字の帯が出ていたのを、はじめからそのサービスの帯で出すようにしました',
-      'Kick の録画で、コメントの続きを1回読み損ねると「続きを読めませんでした」のまま止まっていたのを、少し待って自分で読み直すようにしました',
     ]),
   })
 ]);
