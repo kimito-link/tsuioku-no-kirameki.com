@@ -31,14 +31,34 @@ export function largestVisibleVideo(nodes) {
   return list.filter((v) => { const r = v.getBoundingClientRect(); return r.width > 0 && r.bottom > 0; }).sort((a, b) => area(b) - area(a))[0] || null;
 }
 
+/** 席の箱ごとに、見張っている映像と ResizeObserver(映像が後から伸びる・シアターモード等で大きさが変わったら測り直す)。 */
+const watched = new WeakMap();
+
 /**
  * 席の箱のうち映像に重なっていない所だけ濃い面を敷く(ページの文字が透けて残像に見えるのを防ぐ)。映像に重なる所は薄いまま。
  * @param {HTMLElement} seating
  * @param {boolean} active 会場が開いていて、放送ページの中に出ているとき
  */
 export function syncSeatingBackdrop(seating, active) {
-  if (!active) return;
+  let w = watched.get(seating);
+  if (!active) {
+    if (w) { w.ro.disconnect(); w.video = null; }
+    return;
+  }
   const videoEl = largestVisibleVideo();
+  if (!w) {
+    w = { video: /** @type {Element | null} */ (null), frame: 0, ro: new ResizeObserver(() => {
+      if (w.frame) return;
+      w.frame = requestAnimationFrame(() => { w.frame = 0; syncSeatingBackdrop(seating, true); });
+    }) };
+    watched.set(seating, w);
+  }
+  if (w.video !== videoEl) {
+    w.ro.disconnect();
+    w.ro.observe(seating);
+    if (videoEl) w.ro.observe(videoEl);
+    w.video = videoEl;
+  }
   const { solid, hole } = seatingBackdropPlan(seating.getBoundingClientRect(), videoEl ? videoEl.getBoundingClientRect() : null);
   seating.classList.toggle('nlsb-seating--solid', solid);
   const px = { l: hole ? hole.left : 0, t: hole ? hole.top : 0, r: hole ? hole.right : 0, b: hole ? hole.bottom : 0 };
