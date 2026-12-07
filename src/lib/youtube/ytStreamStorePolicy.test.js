@@ -144,6 +144,32 @@ describe('mergeYtStreamSummary', () => {
   });
 });
 
+describe('mergeYtStreamSummary: 取り違えた live を動画へ戻す', () => {
+  const poisoned = {
+    videoId: 'PqJNc9KVIZE', title: 'Tell Your World', contentKind: 'live', isLive: true,
+    concurrentViewers: 30_559_832, peakConcurrentViewers: 30_559_832, startedAt: 1_700_000_000_000, itemCount: 0,
+  };
+  it('ページが動画(再生数あり)と言い、チャットを記録していない live は動画に戻す(経過・最大同時視聴者数も捨てる)', () => {
+    const m = mergeYtStreamSummary(poisoned, { videoId: 'PqJNc9KVIZE', contentKind: 'video', slotViewCount: 30_559_882 }, 1_700_500_000_000);
+    expect(m.contentKind).toBe('video');
+    expect(m.concurrentViewers).toBe(null);
+    expect(m.peakConcurrentViewers).toBe(null);
+    expect(m.startedAt).toBe(null);
+  });
+  it('本物の配信(チャットを記録済み)は live のまま', () => {
+    const m = mergeYtStreamSummary({ ...poisoned, itemCount: 12 }, { videoId: 'PqJNc9KVIZE', contentKind: 'video', slotViewCount: 30_559_882 }, 1_700_500_000_000);
+    expect(m.contentKind).toBe('live');
+  });
+  it('配信中の印(isLive=true)があれば live のまま', () => {
+    const m = mergeYtStreamSummary(poisoned, { videoId: 'PqJNc9KVIZE', contentKind: 'video', isLive: true, slotViewCount: 30_559_882 }, 1_700_500_000_000);
+    expect(m.contentKind).toBe('live');
+  });
+  it('再生数が読めていなければ live のまま(開始直後の取り違え防止は今までどおり)', () => {
+    const m = mergeYtStreamSummary(poisoned, { videoId: 'PqJNc9KVIZE', contentKind: 'video' }, 1_700_500_000_000);
+    expect(m.contentKind).toBe('live');
+  });
+});
+
 describe('prepareYtCommentsForIdb', () => {
   it('同一バッチ内の重複 id を除外し、1500件を超えても間引かず全件に pk と videoId を付与する', () => {
     const rawBatch = Array.from({ length: 1600 }, (_, i) => ({
