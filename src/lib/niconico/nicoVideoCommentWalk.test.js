@@ -50,7 +50,7 @@ describe('nicoVideoCommentWalk(過去ログを時刻をさかのぼって読む)
     expect(nicoWatchApiUrl('lv1', 1)).toBe('');
   });
 
-  it('ページが読んだ分より古い方から、重なりなく最後(no 1)まで読む', async () => {
+  it('今からさかのぼり、ページが読んだ分と重ならずに最後(no 1)まで読む', async () => {
     const srv = fakeServer();
     const walk = createNicoVideoCommentWalk({ fetchJson: srv.fetchJson, now: () => T0 + 2_000_000 });
     // ページは main の新しい 200 件(801..1000)を読んでいる
@@ -67,7 +67,20 @@ describe('nicoVideoCommentWalk(過去ログを時刻をさかのぼって読む)
     expect(st).toMatchObject({ loaded: 1010, done: true, full: false, hasMore: false, total: 1200 });
     // 1 回の合図で 1 回だけ(視聴データ 1 回 + main 2 回 + easy 1 回)
     expect(srv.calls.filter((c) => c.url.includes('/v1/threads')).length).toBeLessThanOrEqual(6);
-    expect(srv.calls[1].body.additionals.when).toBe(Math.floor((T0 + 801 * 1000) / 1000) + 1);
+    expect(srv.calls[1].body.additionals.when).toBe(Math.floor((T0 + 2_000_000) / 1000));
+  });
+
+  it('ページの行が飛び飛び(新しい側と古い側)でも、間を読み飛ばさない', async () => {
+    const srv = fakeServer();
+    const walk = createNicoVideoCommentWalk({ fetchJson: srv.fetchJson, now: () => T0 + 2_000_000 });
+    // ページの最初の分は新しい 100 件(901..1000)と古い 5 件(1..5)。so47062888 で見た形
+    const pageRows = [...Array.from({ length: 100 }, (_, i) => 901 + i), 1, 2, 3, 4, 5]
+      .map((no) => ({ fork: 'main', no, postedAtMs: T0 + no * 1000 }));
+    let guard = 0;
+    while (walk.feedState('sm1', pageRows.length).hasMore && guard < 20) { await walk.more('sm1', pageRows); guard += 1; }
+    const mainNos = new Set([...pageRows.map((r) => r.no), ...walk.rows('sm1').filter((r) => r.fork === 'main').map((r) => r.no)]);
+    expect(mainNos.size).toBe(1000);
+    expect(walk.feedState('sm1', pageRows.length)).toMatchObject({ loaded: 1010, done: true });
   });
 
   it('チャンネルの動画(main が 2 つ・片方は空)でも、コメントのある方を最後まで読む', async () => {

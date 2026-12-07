@@ -184,10 +184,11 @@ export function createNicoVideoCommentWalk(deps) {
         if (!target) return false;
         const { fork, key } = target;
         if (!(key in st.cursor)) {
-          // ページが最初に読んだ分のいちばん古い時刻から(同じ分を二度読まない)。無ければ今から
-          const own = (Array.isArray(pageRows) ? pageRows : []).filter((r) => r && r.fork === fork && r.postedAtMs > 0);
-          st.cursor[key] = own.length ? Math.floor(Math.min(...own.map((r) => r.postedAtMs)) / 1000) + 1 : Math.floor(now() / 1000);
-          for (const r of own) st.rows.set(nicoWalkRowKey(r), null); // 印だけ(行はページの属性が持つ)
+          // 今からさかのぼる。ページの最初の分は新しい側と古い側が飛び飛びなので、
+          // その古い時刻から始めると間を読み飛ばす(so47062888 で約200件抜けた)。ページの行は印だけ付ける
+          const own = (Array.isArray(pageRows) ? pageRows : []).filter((r) => r && r.fork === fork);
+          st.cursor[key] = Math.floor(now() / 1000);
+          for (const r of own) if (!st.rows.has(nicoWalkRowKey(r))) st.rows.set(nicoWalkRowKey(r), null);
         }
         const nv = st.nv;
         const body = {
