@@ -49,6 +49,7 @@
     "update:ext": "node scripts/update-ext.mjs",
     "sounds:install": "node scripts/install-local-sounds.mjs",
     "status:live": "node scripts/status-live.mjs",
+    "measure:feel": "node scripts/measure-feel.mjs",
     "census:watch": "node scripts/census-watch.mjs",
     "sound:build": "node scripts/build-sounds.mjs",
     "sound:build:all": "node scripts/build-sounds.mjs --normalize-all",
