@@ -1,126 +1,100 @@
 /**
- * 応援レーンの「熱い人」: 直近 60 秒にコメント件数が増えた人を見つける(純関数的な器・乱数もタイマーも無い)。
+ * 【層】L0 判定層(純粋関数・I/O禁止)
+ * 【この箱に入るもの】応援レーンの「熱い人」(顔の「+N件」札)を記録の行から数える
+ * 【この箱に入らないもの】fetch / storage / DOM / chrome.*
+ * 【書けるstorageキー】なし
+ * 【正本宣言】「+N件」札の数え方の判断根拠はこのファイルのみ(POP が1回だけ数え、会場・別窓・他サービスの横の欄は鏡で読むだけ)
  *
- * ■ 規則
- *   ・初回観測(その人を初めて見た時)はベースライン=光らせない。/live/ の「増えた行だけ光る」と同じ規律。
- *   ・減少は無視し、【基準も下げない】(v0.1.1640)。外部値は減ることがある(AGENTS §3.6)。
- *     ★旧版は減少で基準も下げていたため、暫定供給(LIGHT/FALLBACK 等)で件数が一時的に小さくなり、確定供給で戻ると
- *       「戻った分」が増分(+N件)として数えられ、タイルに一瞬 +N件 が出て消えた。減少が窓(windowMs)以上続いたときだけ
- *       本当に減ったとみなして基準を下げる(それまで新しい増分は光りにくい=under-report 側に倒す)。
- *   ・peek(lid, nowMs): 状態を一切進めずに「いま窓内の増分」だけを返す。暫定供給の間はこちらを使い、observe しない。
- *   ・窓(windowMs)を過ぎた増分は、次の observe で自然に失効する(タイマーを持たない)。
- *   ・観測の間隔が rebaseGapMs(既定=窓の3倍=180秒)を超えた(長い裏タブ・停止からの復帰)ときと liveId が
- *     変わったときは基準を取り直す。溜まった増分を「いま増えた」と見せて一斉にバーストさせない。
- *     ★v0.1.1574: 取り直しの閾値を窓(60秒)そのものにしていた旧版は、裏タブの setTimeout が約1分に1回へ
- *       クランプされる(実測の配達平均 47,686ms でゆらぐ)環境で観測が60秒を超えるたびに全リセットされ、
- *       会場を開いた裏タブでは「熱い人」が原理的に出なかった。窓=増分を表示し続ける長さ、
- *       rebaseGapMs=その増分を「直近」とみなせる観測間隔の上限、と役割を分けた。
- *       (窓超えで events だけ空にして prev を更新する案は、全リセットと同じ出力になるため効かない)
- *   ・rows から消えた人は窓を過ぎたら忘れる。1人あたりのイベント数には上限を置く。
+ * laneHeatTracker.js — 熱い人 = 直近 60 秒に書いたコメントがある人。札の数 = その人の行のうち、行の時刻(capturedAt)が直近 60 秒のものの件数。
+ *
+ * ■ なぜ「件数の増分」ではなく「行の時刻」で数えるか(2026-12-07)
+ *   旧版(v0.1.1566〜0.1.2397)は、人ごとの累計件数を前回と比べた増分を札にしていた。累計件数は
+ *   「いま手元にある記録の行数」なので、行が書かれなくても変わる:
+ *     ・過去ログの読み足し(開いたあと古い行がまとめて届く)→ 全員の件数が跳ぶ → 全員に「+53件」
+ *     ・直近だけの部分的な記録が続いたあと全部の記録に戻る → 戻った分が増分に見える → 「+121件(全123件)」
+ *   (実機: 匿名の段 634人のほぼ全員に赤い札。偽の視聴ページでも過去ログ 6,000行の読み足しで 120人全員に +53件)。
+ *   場合ごとの抜け道(暫定は peek・減少は窓まで待つ…)を足しても、別の跳び方が来るたびに再発した。
+ *   行の時刻で数えれば、読み足した古い行は窓の外・部分的な記録でも直近の行は入っている、なので跳びようがない。
+ *
+ * ■ 行の時刻はどれを使うか
+ *   ・ニコ生の行は vpos(配信の中での位置・1/100秒・配信サーバーが付ける)を持つ。記録した時刻(capturedAt)は
+ *     「拡張が受け取った時刻」なので、過去ログの読み足しでは古い行でも「いま」になる(NDGR の通常の行は時刻を運ばない)。
+ *     そこで vpos がある行は vpos で比べる。いまの位置 = 一番新しい vpos + その行を受け取ってからの経過。
+ *   ・vpos が無い行(他サービス・ページの欄から読んだ行)は書いた時刻で比べる。他サービスの行は ytPostedAt
+ *     (チャット欄の時刻など)を持つので、それが受け取った時刻より前ならそれを使い、無ければ capturedAt。
+ *     窓は [now - windowMs, now + 5秒](時計のずれ)。
+ *   ・時刻の無い行・userId の無い行は数えない(書いた時刻が分からない行を「いま」とみなさない)。
+ *   ・同じ行が2度入らないよう、呼ぶ側は記録の行(重複を除いた保存行)を渡す。
+ * 純関数(タイマーも状態も無い)。
  */
 import { tierForCommentDelta } from './commentDeltaTier.js';
+import { CANONICAL_TIME_FIELD } from './timeAuthority.js';
 
 export const LANE_HEAT_WINDOW_MS = 60_000;
+/** 端末と配信サーバーの時計のずれの許容(先の時刻の行もこの分だけ入れる)。 */
+export const LANE_HEAT_FUTURE_SLACK_MS = 5_000;
 
 /**
- * @param {{ windowMs?: number, maxEventsPerUid?: number, rebaseGapMs?: number }} [opts]
+ * @param {ReadonlyArray<any>|null|undefined} rows 記録の行(userId・vpos・capturedAt を読む)
+ * @param {number} nowMs
+ * @param {{ windowMs?: number }} [opts]
+ * @returns {Map<string, { heat: number, tier: 'small'|'medium'|'large'|'mega', lastAt: number }>} heat>0 の人だけ
  */
-export function createLaneHeatTracker(opts = {}) {
+export function laneHeatFromRows(rows, nowMs, opts = {}) {
   const windowMs = Number(opts.windowMs) > 0 ? Number(opts.windowMs) : LANE_HEAT_WINDOW_MS;
-  const maxEvents = Number(opts.maxEventsPerUid) > 0 ? Math.floor(Number(opts.maxEventsPerUid)) : 8;
-  const rebaseGapMs = Number(opts.rebaseGapMs) > 0 ? Number(opts.rebaseGapMs) : windowMs * 3;
-  let liveId = '';
-  let lastAt = 0;
-  /** @type {Map<string, { prev: number, events: Array<{ at: number, d: number }>, seenAt: number, dipAt: number }>} */
-  let users = new Map();
-
-  /**
-   * 窓内の増分を heat に畳む(状態は変えない)。
-   * @param {number} now
-   * @param {Iterable<[string, { events: Array<{ at: number, d: number }> }]>} entries
-   * @returns {Map<string, { heat: number, tier: 'small'|'medium'|'large'|'mega', lastAt: number }>}
-   */
-  const collect = (now, entries) => {
-    /** @type {Map<string, { heat: number, tier: 'small'|'medium'|'large'|'mega', lastAt: number }>} */
-    const out = new Map();
-    for (const [uid, u] of entries) {
-      let heat = 0;
-      let at = 0;
-      for (const e of u.events) {
-        if (now - e.at >= windowMs) continue;
-        heat += e.d;
-        at = Math.max(at, e.at);
-      }
-      if (heat > 0) out.set(uid, { heat, tier: tierForCommentDelta(heat), lastAt: at });
+  const now = Number(nowMs) || 0;
+  const list = Array.isArray(rows) ? rows : [];
+  // vpos の時計: いまの位置(ミリ秒) = 一番新しい vpos + その行を受け取ってからの経過
+  let maxVpos = -Infinity;
+  let maxVposAt = 0;
+  for (let i = 0; i < list.length; i += 1) {
+    const v = vposOf(list[i]);
+    if (v > maxVpos) {
+      maxVpos = v;
+      maxVposAt = Number(list[i]?.[CANONICAL_TIME_FIELD]) || 0;
     }
-    return out;
-  };
-
-  return {
-    /**
-     * @param {string} lid
-     * @param {ReadonlyArray<{ uid: string, commentCount: number }>|null|undefined} rows
-     * @param {number} nowMs
-     * @returns {Map<string, { heat: number, tier: 'small'|'medium'|'large'|'mega', lastAt: number }>} heat>0 のみ
-     */
-    observe(lid, rows, nowMs) {
-      const id = String(lid || '');
-      const now = Number(nowMs) || 0;
-      if (id !== liveId || (lastAt && (now < lastAt || now - lastAt > rebaseGapMs))) users = new Map();
-      liveId = id;
-      lastAt = now;
-
-      const seen = new Set();
-      for (const r of Array.isArray(rows) ? rows : []) {
-        const uid = r && typeof r.uid === 'string' ? r.uid.trim() : '';
-        const n = Number(r && r.commentCount);
-        if (!uid || !Number.isFinite(n)) continue;
-        const c = Math.max(0, Math.floor(n));
-        seen.add(uid);
-        const u = users.get(uid);
-        if (!u) {
-          users.set(uid, { prev: c, events: [], seenAt: now, dipAt: 0 });
-          continue;
-        }
-        if (c > u.prev) {
-          u.events.push({ at: now, d: c - u.prev });
-          if (u.events.length > maxEvents) u.events.splice(0, u.events.length - maxEvents);
-          u.prev = c;
-          u.dipAt = 0;
-        } else if (c < u.prev) {
-          // 減少: 基準は保つ。窓以上続いたら本当に減ったとみなして下げる。
-          if (!u.dipAt) u.dipAt = now;
-          else if (now - u.dipAt >= windowMs) {
-            u.prev = c;
-            u.dipAt = 0;
-          }
-        } else {
-          u.dipAt = 0;
-        }
-        u.seenAt = now;
-      }
-
-      for (const [uid, u] of Array.from(users)) {
-        if (!seen.has(uid) && now - u.seenAt >= windowMs) {
-          users.delete(uid);
-          continue;
-        }
-        u.events = u.events.filter((e) => now - e.at < windowMs);
-      }
-      return collect(now, users);
-    },
-
-    /**
-     * 状態を進めずに、いま窓内にある増分だけを返す(暫定供給の間に使う)。
-     *   基準・観測時刻・liveId は触らない。rebaseGapMs を超えて観測が止まっていたら溜まった増分は出さない。
-     * @param {string} lid 別の配信なら空(配信切替直後に旧配信の増分を出さない)
-     * @param {number} nowMs
-     */
-    peek(lid, nowMs) {
-      const now = Number(nowMs) || 0;
-      if (String(lid || '') !== liveId) return new Map();
-      if (!lastAt || now < lastAt || now - lastAt > rebaseGapMs) return new Map();
-      return collect(now, users);
+  }
+  const vposNowMs = maxVpos > -Infinity ? maxVpos * 10 + (maxVposAt > 0 ? Math.max(0, now - maxVposAt) : 0) : 0;
+  const vposFromMs = vposNowMs - windowMs;
+  const from = now - windowMs;
+  const to = now + LANE_HEAT_FUTURE_SLACK_MS;
+  /** @type {Map<string, { heat: number, lastAt: number }>} */
+  const acc = new Map();
+  for (let i = 0; i < list.length; i += 1) {
+    const r = list[i];
+    const v = vposOf(r);
+    const at = Number(r?.[CANONICAL_TIME_FIELD]);
+    const recent = v > -Infinity ? v * 10 >= vposFromMs : (() => { const p = postedAtOf(r, at); return p >= from && p <= to; })();
+    if (!recent) continue;
+    const uid = r && r.userId != null ? String(r.userId).trim() : '';
+    if (!uid) continue;
+    const seenAt = at > 0 ? at : 0;
+    const cur = acc.get(uid);
+    if (cur) {
+      cur.heat += 1;
+      if (seenAt > cur.lastAt) cur.lastAt = seenAt;
+    } else {
+      acc.set(uid, { heat: 1, lastAt: seenAt });
     }
-  };
+  }
+  /** @type {Map<string, { heat: number, tier: 'small'|'medium'|'large'|'mega', lastAt: number }>} */
+  const out = new Map();
+  for (const [uid, v] of acc) out.set(uid, { heat: v.heat, tier: tierForCommentDelta(v.heat), lastAt: v.lastAt });
+  return out;
+}
+
+/**
+ * vpos の無い行の「書いた時刻」。他サービスの行は書いた時刻(ytPostedAt)を別に持つ(開いたときに残っていた分は
+ * 受け取った時刻がいまになるため)。それが受け取った時刻より前ならそちらを使う。
+ * @param {any} r @param {number} at
+ */
+function postedAtOf(r, at) {
+  const p = Number(r?.ytPostedAt);
+  return p > 0 && (!(at > 0) || p < at) ? p : at;
+}
+
+/** 行の vpos(数でなければ -Infinity)。 @param {any} r */
+function vposOf(r) {
+  const v = r == null || r.vpos == null || r.vpos === '' ? NaN : Number(r.vpos);
+  return Number.isFinite(v) ? v : -Infinity;
 }

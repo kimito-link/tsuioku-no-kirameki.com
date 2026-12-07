@@ -102,7 +102,7 @@ export const HEALTH_CELL_GROUPS = Object.freeze([
     id: 'lane-flicker', label: '応援レーン（ちらつき・増減）', order: 4.3,
     hint: '★人数が増えたり減ったりして落ち着かないときはここ',
     cellIds: Object.freeze([
-      'lane-oscillation', 'lane-amplitude', 'lane-worst-drop', 'lane-settle'
+      'lane-oscillation', 'lane-amplitude', 'lane-worst-drop', 'lane-settle', 'lane-pulse-stale'
     ])
   }),
   Object.freeze({

@@ -85,6 +85,28 @@ export function buildLaneDetailCells(data) {
     ));
   }
 
+  /* ── 札の自己検査(2026-12-07) ─────────────────────────────
+   * 「+N件」札は直近60秒に発言した人の印。発言していない人に付いていたら、判定が意味からずれている。
+   * 過去のコメントの読み足しで全員が光った退化(12/7)を、本物の配信で赤にする。
+   */
+  // laneDiag は横の欄が約3秒おきに書く。popup 固有診断(開いた直後の1回)は控えとして読む
+  const pulse = data?.laneDiag?.pulse ?? p?.lanePulseProbe;
+  if (!pulse || !n0(pulse.observes)) {
+    push(naCell('lane-pulse-stale', '札の付け間違い'));
+  } else {
+    const now = n0(pulse.staleNow);
+    const max = n0(pulse.staleMax);
+    const w = pulse.worst;
+    const when = w ? `最大${max}人・+${n0(w.maxDelta)}件・${w.provisional ? '暫定' : '確定'}の供給・${Math.round(n0(w.agoMs) / 1000)}秒前` : '';
+    out.push(cell(
+      'lane-pulse-stale', '札の付け間違い',
+      now > 0 ? 'bad' : max > 0 ? 'warn' : 'ok',
+      now > 0
+        ? `発言していない${now}人に札(${when})。正本 laneHeatTracker`
+        : max > 0 ? `いまは0人(${when})` : `0人(札${n0(pulse.badgedNow)}人)`
+    ));
+  }
+
   /* ── 上限で入りきらなかった人(正常) vs 消えた人(異常) ─────
    * ★既存 lane-dropped は droppedTotal だけを見るので両者が混ざる。
    *   cappedOutTotal は **表示上限による除外＝仕様**(掟2)なので異常にしない。

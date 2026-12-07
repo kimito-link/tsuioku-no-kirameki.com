@@ -430,7 +430,10 @@ function renderPeaks(data) {
   const conc = data?.concurrentPeak != null
     ? `<p class="mkt-note">${escapeHtml(data.concurrentLabel || '同時接続')}の山は ${Number(data.concurrentPeak).toLocaleString('ja-JP')} です。</p>`
     : '';
-  return `<div class="mkt-op-bars">${bars}</div>${data?.note ? `<p class="mkt-note">${escapeHtml(data.note)}</p>` : ''}${conc}`;
+  const surge = data?.viewerSurge && Array.isArray(data.viewerSurge.lines) && data.viewerSurge.lines.length
+    ? `<ul class="mkt-mini-stats">${data.viewerSurge.lines.map((l) => `<li>${escapeHtml(l)}</li>`).join('')}</ul><p class="mkt-note">${escapeHtml(data.viewerSurge.note)}</p>`
+    : '';
+  return `<div class="mkt-op-bars">${bars}</div>${data?.note ? `<p class="mkt-note">${escapeHtml(data.note)}</p>` : ''}${conc}${surge}`;
 }
 
 function renderRelated(data) {

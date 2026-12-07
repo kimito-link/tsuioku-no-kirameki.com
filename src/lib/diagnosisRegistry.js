@@ -174,6 +174,8 @@ export const DIAGNOSIS_REGISTRY = Object.freeze([
    *   ★単独では打ち手の無い内訳(docHidden 等)はセルにしない(会議の判定)。
    */
   reg('lane-last-run', 'レーンの最終描画', 'render', 1, false),
+  // 2026-12-07: 札の自己検査(発言していない人に「+N件」札が付いた数)。
+  reg('lane-pulse-stale', '札の付け間違い', 'render', 1, false),
   reg('lane-capped', '上限で表示できなかった人', 'northstar', 1, false),
   reg('lane-drop-burst', '一度に消えた最大人数', 'northstar', 1, false),
   reg('lane-amplitude', 'レーンの振れ幅', 'render', 1, false),

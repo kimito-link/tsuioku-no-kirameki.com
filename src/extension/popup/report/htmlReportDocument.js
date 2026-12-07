@@ -8,6 +8,7 @@
 import { isHttpOrHttpsUrl } from '../../../lib/supportGrowthTileSrc.js';
 import { formatDateTime } from '../../../lib/formatDateTime.js';
 import {
+  BROADCAST_SUMMARY_MAX_PER_LIVE,
   openBroadcastSessionSummaryDb,
   listBroadcastSessionSummaryForLive
 } from '../../../lib/broadcastSessionSummaryDb.js';
@@ -530,7 +531,7 @@ export async function buildHtmlReportDocument(
     ? (async () => {
         try {
           const db = await openBroadcastSessionSummaryDb();
-          return await listBroadcastSessionSummaryForLive(db, lidForSummary, 200);
+          return await listBroadcastSessionSummaryForLive(db, lidForSummary, BROADCAST_SUMMARY_MAX_PER_LIVE);
         } catch {
           return [];
         }
