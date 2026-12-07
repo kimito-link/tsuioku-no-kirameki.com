@@ -339,6 +339,7 @@
     "src/lib/laneMirrorWriterYield.js",
     "src/lib/laneProgressiveFill.js",
     "src/lib/lanePublishSkipDiag.js",
+    "src/lib/lanePulseProbe.js",
     "src/lib/laneRosterDelta.js",
     "src/lib/laneRosterKeeper.js",
     "src/lib/laneSceneEnvelope.js",
