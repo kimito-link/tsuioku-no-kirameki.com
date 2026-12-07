@@ -790,7 +790,8 @@ import {
   mergeLanePulseMaps,
   pulseRowsFromKokenRows
 } from '../lib/laneTileStats.js';
-import { laneHeatFromRows } from '../lib/laneHeatTracker.js';
+import { laneHeatFromRows, LANE_HEAT_WINDOW_MS } from '../lib/laneHeatTracker.js';
+import { countStalePulses, createLanePulseProbe, recordLanePulseObserve, snapshotLanePulseProbe } from '../lib/lanePulseProbe.js';
 import { createCommentRateTrack, formatCommentRate } from '../lib/officialCommentRate.js';
 import { createGiftPulseRegistry } from '../lib/liveGiftPulse.js';
 import { measureLaneDomSelf, perTierKeysOf } from '../lib/laneDomSelfMeasure.js';
@@ -6366,6 +6367,8 @@ function countStoryUserLaneDomTiles(els) {
 
 const _laneGiftPulse = createGiftPulseRegistry();
 /** v0.1.1566: 直近60秒にコメントが増えた人(初回観測はベースライン・窓は自然失効)。 */
+/** 2026-12-07 札の自己検査: 発言していない人に札が付いた数(状態ページのカード lane-pulse-stale)。 */
+const _lanePulseProbe = createLanePulseProbe();
 /** koken 貢献度行を最後に取得した時刻(storage の capturedAt)。refreshNorthStarContributionRankingLaneAsync が更新する。 */
 let _kokenRowsCapturedAtMs = 0;
 /**
@@ -6404,7 +6407,20 @@ function withLaneTileStats(buckets) {
     // 熱い人(+N件)= 行の時刻が直近60秒の行を人ごとに数える(laneHeatTracker.js が正本)。
     //   2026-12-07: 旧版は累計件数の増分で数えていたため、過去ログの読み足しや部分的な記録から戻るたびに全員に +N件 が付いた。
     //   行の時刻で数えるので、暫定か確定かを見分ける必要もない。鏡 publish は sig 判定より前なので裏タブでも会場へ届く。
-    const heat = laneHeatFromRows(STORY_SOURCE_STATE.storageRowsForCurrentLive, Date.now());
+    const heatNow = Date.now();
+    const heat = laneHeatFromRows(STORY_SOURCE_STATE.storageRowsForCurrentLive, heatNow);
+    // 2026-12-07 札の自己検査: 札が付いた人がいるときだけ、集計が持つ最新の発言時刻と突き合わせる(数えるだけ)
+    const laneAggs = Array.isArray(STORY_SOURCE_STATE.laneAggregates) ? STORY_SOURCE_STATE.laneAggregates : [];
+    if (heat.size > 0) {
+      const lastSpokeAt = new Map();
+      for (const a of laneAggs) lastSpokeAt.set(String(/** @type {any} */ (a)?.userId || ''), Number(/** @type {any} */ (a)?._laneSortAt) || 0);
+      recordLanePulseObserve(_lanePulseProbe, countStalePulses(heat, lastSpokeAt, heatNow, LANE_HEAT_WINDOW_MS), {
+        nowMs: heatNow, people: laneAggs.length, provisional: STORY_SOURCE_STATE.entriesProvisional === true
+      });
+    } else {
+      recordLanePulseObserve(_lanePulseProbe, { badged: 0, stale: 0, maxDelta: 0, oldestSec: 0 }, { nowMs: heatNow, people: laneAggs.length, provisional: false });
+    }
+    publishLanePulseIfChanged();
     return attachLaneTilePulse(withStats, mergeLanePulseMaps(giftPulseByUid(gift), heatPulseByUid(heat)));
   } catch {
     return buckets;
@@ -7283,10 +7299,35 @@ function publishLaneDiag(obs) {
     const now = Date.now();
     if (now - _laneDiagLastWriteAt < 3000) return; // 3秒 min-gap。
     _laneDiagLastWriteAt = now;
-    const snap = buildLaneDiagSnapshot({ ...obs, lastUpdateAt: now }, now);
+    // 2026-12-07: 札の自己検査も同じ書き込みに載せる(状態ページが数秒おきに読む。popup 固有診断は開いた直後の1回だけで古い)
+    const snap = { ...buildLaneDiagSnapshot({ ...obs, lastUpdateAt: now }, now), pulse: snapshotLanePulseProbe(_lanePulseProbe, now) };
+    _laneDiagLastSnap = snap;
+    _laneDiagPulseStaleWritten = _lanePulseProbe.staleNow;
     void chrome.storage.local.set({ [KEY_LANE_DIAG]: snap }).catch(() => {
       /* best-effort: storage 不可・context 消失 */
     });
+  } catch {
+    /* no-op */
+  }
+}
+
+/** @type {Record<string, unknown>|null} */
+let _laneDiagLastSnap = null;
+let _laneDiagPulseStaleWritten = 0;
+/**
+ * 2026-12-07 札の自己検査: 付け間違いの人数が変わったときだけ、応援レーン診断を書き直す。
+ *   応援レーン診断は重い描画のときしか書かれないので、札だけが変わった回は状態ページに届かなかった(実測: 札40人でも 0人のまま)。
+ */
+function publishLanePulseIfChanged() {
+  if (INLINE_PASSIVE || !_laneDiagLastSnap) return;
+  if (_lanePulseProbe.staleNow === _laneDiagPulseStaleWritten) return;
+  try {
+    const now = Date.now();
+    if (now - _laneDiagLastWriteAt < 3000) return;
+    _laneDiagLastWriteAt = now;
+    _laneDiagPulseStaleWritten = _lanePulseProbe.staleNow;
+    _laneDiagLastSnap = { ..._laneDiagLastSnap, pulse: snapshotLanePulseProbe(_lanePulseProbe, now) };
+    void chrome.storage.local.set({ [KEY_LANE_DIAG]: _laneDiagLastSnap }).catch(() => { /* best-effort */ });
   } catch {
     /* no-op */
   }
@@ -18806,6 +18847,8 @@ async function collectAiShareDevMonitorPayloadBundle(watchUrl) {
       laneTickProbe: (() => {
         try { return snapshotLaneTickProbe(_laneTickProbe, Date.now()); } catch { return null; }
       })(),
+      // 2026-12-07 札の自己検査(発言していない人に札が付いた数)。AI 診断コピー用(状態ページのカードは laneDiag の pulse を読む)。
+      lanePulseProbe: snapshotLanePulseProbe(_lanePulseProbe, Date.now()),
       loadShadeProbe: (() => {
         try {
           const shade = document.getElementById('nlInitialLoadShade');

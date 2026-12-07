@@ -13,6 +13,7 @@
  *      記録した時刻(capturedAt)は「いま」になる。書いた時刻は vpos(配信の中の位置)でしか分からない。両方の形を流す。
  *   3. 1人だけ新しく発言したら、札はその人にだけ付き、値は流した件数と同じ(札を全部消して緑、の抜け道を塞ぐ)
  *   4. 60秒たったら札は消える
+ *   5. 拡張の自己検査(lanePulseProbe・状態ページのカード「札の付け間違い」)が、試験の正解と同じ人数を数える
  *
  * ■ 赤のときに原因の正本を名指しする
  *   顔の 💬件数(data-stats)が流した件数と違えば「集計」、件数は合っていて札が違えば「札の判定」。
@@ -180,6 +181,14 @@ test('POP の「+N件」札は、直近60秒に実際に発言した人にだけ
   // 2b. ニコ生の過去ログの実際の形: 書いたのは1時間半前(vpos)だが、受け取った時刻は「いま」
   await append(seed, truth.build(everyone(4), (i) => openedAt - 90 * 60_000 + i * 10, () => Date.now()));
   await holds('過去ログの読み足し(受け取った時刻はいま)', 6);
+
+  // 拡張の自己検査(状態ページのカード「札の付け間違い」の元)が、試験の正解と同じ人数を数えていること。
+  //   札の判定が正しければ両方0、崩れていれば同じ人数=どちらの場合も自己検査が嘘をつかない
+  await expect.poll(async () => {
+    const wrong = mismatches(await readTiles(pop), truth, Date.now()).filter((b) => !b.want && b.got).length;
+    const selfCheck = await seed.evaluate(async () => (await chrome.storage.local.get('nls_lane_diag_v1')).nls_lane_diag_v1?.pulse?.staleNow ?? 0);
+    return selfCheck === wrong ? 'same' : `自己検査 ${selfCheck}人 / 試験の正解 ${wrong}人`;
+  }, { timeout: 20_000, intervals: [2_000] }).toBe('same');
 
   // 3. 1人だけ新着 3件
   const target = anon[7];
