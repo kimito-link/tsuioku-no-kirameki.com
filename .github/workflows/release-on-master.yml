@@ -244,7 +244,7 @@ jobs:
         run: |
           tag="known-good/$VER"
           node scripts/known-good.mjs --feel .artifacts/feel.json --version "$VER" --sha "$SHA" --body "$RUNNER_TEMP/known-good.md"
-          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --silent 2>/dev/null; then
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --silent; then
             echo "::warning::$tag は既にある。印は動かさない"
             exit 0
           fi
