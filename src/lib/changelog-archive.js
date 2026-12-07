@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2387',
+    date: '2026-12-06',
+    summary: '別窓の会場で最初からそのサービスの数字を出します',
+    platforms: Object.freeze(['twitch', 'kick', 'twitcasting', 'youtube', 'whowatch', 'showroom', 'mixch', 'tiktok', 'abema']),
+    items: Object.freeze([
+      '会場を別窓で開いたとき、最初の数秒だけニコ生の数字の帯が出ていたのを、はじめからそのサービスの帯で出すようにしました',
+      'Kick の録画で、コメントの続きを1回読み損ねると「続きを読めませんでした」のまま止まっていたのを、少し待って自分で読み直すようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2386',
     date: '2026-12-06',
     summary: 'マーケ分析レポートがサービスに合った言葉で出ます',

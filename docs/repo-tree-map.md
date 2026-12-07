@@ -245,10 +245,11 @@ graph LR
   f32 --> f32_1["lib/laneHeatTracker.js"]
   f32 --> f32_2["lib/lanePulseProbe.js"]
   f32 --> f32_3["e2e/pop-lane-pulse-truth.spec.js"]
-  f32 --> f32_4["lib/commentDeltaTier.js"]
-  f32 --> f32_5["lib/laneMirror.js"]
-  f32 --> f32_6["lib/venueLaneMirrorSupply.js"]
-  f32 --> f32_7["extension/story/renderStoryUserLaneDom.js"]
+  f32 --> f32_4["lane-pulse-mutants.mjs"]
+  f32 --> f32_5["lib/commentDeltaTier.js"]
+  f32 --> f32_6["lib/laneMirror.js"]
+  f32 --> f32_7["lib/venueLaneMirrorSupply.js"]
+  f32 --> f32_8["extension/story/renderStoryUserLaneDom.js"]
   HUB --> f33["公式「本家コメ」チップの速さ(+N/分)"]
   f33 --> f33_0["lib/officialCommentRate.js"]
   f33 --> f33_1["extension/popup-entry.js"]
@@ -538,7 +539,7 @@ graph LR
 - `voice-bridge/`（9 件） — Native音声ホスト・ユーザー単位setup・専用環境検証  〔読み上げ / Native Messaging / 検証〕
 
 ## `scripts/` — ビルド・検証・自動生成スクリプト(build/feature-map/repo-tree-map 等)  〔ビルド / 自動生成〕
-<sub>ファイル 175 件</sub>
+<sub>ファイル 176 件</sub>
 
 - `audit/`（4 件） — 「面(popup/会場/別窓/・live)の間でCSSとDOMがずれていないか」を機械で洗う監査(静的=一度も効かないCSSの検出+基準値のラチェット / 実ブラウザ=hidden・押せない・はみ出し・クリック透過)  〔監査 / CSS / 会場〕
 - `lib/`（11 件） — スクリプト共有の小部品(計器コア等)  〔ビルド / 共有〕
@@ -835,6 +836,7 @@ popup が laneTileStats.js で1回だけ合成し(💬=拡張記録/🎁📣=公
 - [`src/lib/laneHeatTracker.js`](../src/lib/laneHeatTracker.js)
 - [`src/lib/lanePulseProbe.js`](../src/lib/lanePulseProbe.js)
 - [`tests/e2e/pop-lane-pulse-truth.spec.js`](../tests/e2e/pop-lane-pulse-truth.spec.js)
+- [`scripts/lane-pulse-mutants.mjs`](../scripts/lane-pulse-mutants.mjs)
 - [`src/lib/commentDeltaTier.js`](../src/lib/commentDeltaTier.js)
 - [`src/lib/laneMirror.js`](../src/lib/laneMirror.js)
 - [`src/lib/venueLaneMirrorSupply.js`](../src/lib/venueLaneMirrorSupply.js)
