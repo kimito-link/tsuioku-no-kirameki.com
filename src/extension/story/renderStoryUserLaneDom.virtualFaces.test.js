@@ -242,4 +242,24 @@ describe('顔レーンの見える行だけ描画', () => {
     expect(els.laneLink.getAttribute('data-lane-count')).toBe('20000');
   });
 
+
+  it('見える範囲をずらしても段の高さは変わらない(実際の並びが見積もりと違っても、下の余白で合わせる)', async () => {
+    const els = makeEls();
+    document.body.appendChild(els.laneLink);
+    stubScrollGeometry(els.laneLink, { width: 360, height: 400 });
+    // 実際は小さい顔で1行12人・行の高さ40px(見積もりは1行6人・58px)。先頭の窓と後ろの窓で並んだ高さが変わる
+    const lane = els.laneLink;
+    const px = (v) => Number.parseFloat(v || '0') || 0;
+    Object.defineProperty(lane, 'scrollHeight', {
+      configurable: true,
+      get: () => px(lane.style.paddingTop) + Math.ceil(lane.children.length / 12) * 40 + px(lane.style.paddingBottom),
+    });
+    paintStoryUserLaneDomFilled(els, FACES, { link: people(1000), gift: [], ad: [], konta: [], tanu: [] }, 1000, IO, {});
+    const first = lane.scrollHeight;
+    lane.scrollTop = 58 * 20;
+    lane.dispatchEvent(new Event('scroll'));
+    await flushFrames();
+    expect(Number(lane.querySelector('.nl-story-userlane-cell')?.getAttribute('data-lane-index'))).toBeGreaterThan(0);
+    expect(lane.scrollHeight).toBe(first);
+  });
 });
