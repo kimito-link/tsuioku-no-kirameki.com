@@ -13,6 +13,9 @@
  *   quietOk           … コメント0件を × にしない(動画など、待つ間に増えないもの)
  *   fromLive + listFromLive … 先に選んだライブ(id)のチャンネルから一覧 URL を作り、linkPattern で録画を1本拾う
  *   venue / marketing … false なら「このページには無い」として — にする
+ *   poison            … 前の版の「ライブの形」の古い記録を入れてから開く(古い記録の列。YouTube 動画)
+ *   holdVideo         … 開いたら動画を止める(短い動画が終わって次の動画へ自動で移らないように)
+ *   caster            … false なら配信者カードを — にする
  */
 import {
   NICOLIVE_RANKING_URL,
@@ -74,7 +77,7 @@ export const TARGETS = [
     listUrl: 'https://www.youtube.com/results?search_query=%E3%83%A9%E3%82%A4%E3%83%96%E9%85%8D%E4%BF%A1&sp=EgJAAQ%253D%253D',
     linkPattern: '^https://www\\.youtube\\.com/watch\\?v=[\\w-]{11}',
   },
-  { id: 'youtube-video', label: 'YouTube(動画)', url: 'https://www.youtube.com/watch?v=jNQXAC9IVRw', quietOk: true },
+  { id: 'youtube-video', label: 'YouTube(動画)', url: 'https://www.youtube.com/watch?v=jNQXAC9IVRw', quietOk: true, poison: true, holdVideo: true },
   {
     id: 'twitch-live', label: 'Twitch',
     // 2026-12-05 PC: 日本語タグの一覧から拾えた(directory/all だと海外の配信になりやすい)
