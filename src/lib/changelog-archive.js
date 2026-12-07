@@ -24,6 +24,20 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2382',
+    date: '2026-12-06',
+    summary: '公式ランキングを実際のページの表示に合わせました',
+    platforms: Object.freeze(['youtube', 'twitch', 'kick', 'niconico']),
+    items: Object.freeze([
+      'ギフトサブのランキングの説明に、いつの期間の値かをはっきり書くようにしました',
+      'YouTube のトップファンをスーパーチャットの順位と書いていた所を、チャットでの参加の順位に直しました',
+      'Twitch・Kick・YouTube の案内文で、公式ランキングの場所を「上の」と書いていた所を直しました',
+      'Kick の応援の呼び方を、公式の書き方の「KICKs」にそろえました',
+      'Kick のギフトサブのランキングを、Kick のページで最初に見える今週の値に合わせました',
+      'ニコ生のギフト貢献度で、名前を付けていない人を公式と同じ「ゲスト」と出すようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2381',
     date: '2026-12-06',
     summary: 'コメビュで付けたニックネームとラベルが一覧に出るように',

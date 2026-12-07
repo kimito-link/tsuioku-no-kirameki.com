@@ -22,6 +22,14 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2402',
+    date: '2026-12-07',
+    summary: '更新のときに拡張ページへエラーが出ないように',
+    items: Object.freeze([
+      '自分で新しい版に入れ替わる瞬間に、拡張機能のページへ「No SW」のエラーが残らないようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2401',
     date: '2026-12-07',
     summary: '人の多い配信で顔が揺れてちらつくのを直しました',
@@ -277,20 +285,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       '開き直しを速くするための控えが入りきらない大きな記録で、同じ書き込みを繰り返さないようにしました',
       '席の顔が1枚届くたびに会場全体を並べ直していたのをやめ、人が多い配信でも遅いパソコンで会場が引っかかりにくくなりました',
       '席の顔の大きさ・丸み・枠・並び・入場のふくらみ・吹き出しの位置は今までと同じです',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2382',
-    date: '2026-12-06',
-    summary: '公式ランキングを実際のページの表示に合わせました',
-    platforms: Object.freeze(['youtube', 'twitch', 'kick', 'niconico']),
-    items: Object.freeze([
-      'ギフトサブのランキングの説明に、いつの期間の値かをはっきり書くようにしました',
-      'YouTube のトップファンをスーパーチャットの順位と書いていた所を、チャットでの参加の順位に直しました',
-      'Twitch・Kick・YouTube の案内文で、公式ランキングの場所を「上の」と書いていた所を直しました',
-      'Kick の応援の呼び方を、公式の書き方の「KICKs」にそろえました',
-      'Kick のギフトサブのランキングを、Kick のページで最初に見える今週の値に合わせました',
-      'ニコ生のギフト貢献度で、名前を付けていない人を公式と同じ「ゲスト」と出すようにしました',
     ]),
   })
 ]);
