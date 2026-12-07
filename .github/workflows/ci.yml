@@ -52,6 +52,16 @@ jobs:
       - name: AI っぽい書き方を増やさない(docs/policies/NO-AI-SLOP.md)
         run: npm run check:ai-slop && npm run check:ai-slop:selftest
 
+      - name: 退化の門(これまで手元の verify:cc でしか走らなかった検査)
+        # 版ごとの実測値が最良より悪くなっていないか・src/lib が純粋なままか・機能の地図の断線・リンク切れなど。
+        # どれも数秒で終わる。selftest は「検査が壊れていないか」(毒を入れて赤になるか)を確かめる。
+        run: |
+          npm run check:improvement && npm run check:improvement:selftest
+          npm run check:layer && npm run check:layer:selftest && npm run layer-map:check
+          npm run feature-map:check && npm run tree-map:check && npm run site-health:check
+          npm run check:tracked-imports && npm run check:forbidden-wording && npm run check:css-contrast
+          npm run check:agent-bootstrap
+
       - name: Verify (tests, lint, typecheck, build)
         run: npm run verify
 
