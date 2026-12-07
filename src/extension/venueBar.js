@@ -12,7 +12,7 @@ import {
   venuePickupDisplayWidth,
   venuePickupPlacement
 } from '../lib/venuePickupBanner.js';
-import { seatingNeedsSolidBackdrop } from '../lib/venueSeatingBackdrop.js';
+import { SEATING_BACKDROP_CSS, largestVisibleVideo, syncSeatingBackdrop } from './venueSeatingBackdropDom.js';
 import { attachVenuePickupDrag } from './venuePickupDrag.js';
 import { createVenuePickupVoiceLink, venueVoicePersonHtml } from './venuePickupVoice.js';
 import { pickTickerHighlightEntry } from '../lib/pickTickerHighlight.js';
@@ -663,7 +663,7 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
     outline-offset: 2px;
   }
   /* v0.1.1230 ピックアップ枠。中身は VENUE_PICKUP_CSS(親の 100% ではなく窓の幅)。 */
-  ${VENUE_PICKUP_CSS}
+  ${VENUE_PICKUP_CSS}${SEATING_BACKDROP_CSS}
   .nlsb-stage {
     position: fixed;
     inset: 0;
@@ -865,9 +865,6 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
     overscroll-behavior: contain;
     pointer-events: auto;
-  }
-  .nlsb-seating.nlsb-seating--solid {
-    background: rgb(9 13 19 / 92%);
   }
   /* 3キャラ常駐(りんく・こん太・たぬ姉): 配信画面の「まわり(左右の縁)」に出す。会場の席とは
      重ねない=満員でも邪魔にしない(ユーザー実機指摘の根治)。3人が画面を囲んで一緒に観てる感。
@@ -2975,20 +2972,9 @@ export function mountVenueBarButton(options = {}) {
     } catch { /* 枠の更新失敗は席の描画を止めない */ }
   };
   /** v0.1.1869: PICK UP を映像の上端中央へ(別窓は中央の埋め込み・放送ページは一番大きい video)。位置の計算は lib の venuePickupPlacement。 */
-  /** 画面に見えている一番大きい映像(別窓は中央の埋め込み)。 */
-  function largestVisibleVideo() {
-    const nodes = isStandalone ? [safeArea] : Array.from(document.querySelectorAll('video'));
-    return nodes.filter((v) => { const r = v.getBoundingClientRect(); return r.width > 0 && r.bottom > 0; }).sort((a, b) => { const ra = a.getBoundingClientRect(); const rb = b.getBoundingClientRect(); return rb.width * rb.height - ra.width * ra.height; })[0] || null;
-  }
-  /** 席の箱の下が映像でなくページの文字なら濃い背景に(文字が透けて残像に見えるのを防ぐ・venueSeatingBackdrop.js)。 */
-  function syncSeatingBackdrop() {
-    if (!open || isStandalone) return;
-    const videoEl = largestVisibleVideo();
-    seating.classList.toggle('nlsb-seating--solid', seatingNeedsSolidBackdrop(seating.getBoundingClientRect(), videoEl ? videoEl.getBoundingClientRect() : null));
-  }
   function placePickup() {
     if (pickupEls.root.hasAttribute('data-empty')) return;
-    const videoEl = largestVisibleVideo();
+    const videoEl = largestVisibleVideo(isStandalone ? [safeArea] : undefined);
     const video = videoEl ? videoEl.getBoundingClientRect() : null;
     const at = venuePickupPlacement(video, stageLayout.getBoundingClientRect());
     const width = venuePickupDisplayWidth(video ? video.width : 0, window.innerWidth);
@@ -7320,11 +7306,10 @@ export function mountVenueBarButton(options = {}) {
       typeof requestAnimationFrame === 'function'
         ? requestAnimationFrame(() => {
             reflowRaf = 0;
-            repositionAllBubbles();
-            syncSeatingBackdrop();
+            repositionAllBubbles(); syncSeatingBackdrop(seating, open && !isStandalone);
           })
         : 0;
-    if (!reflowRaf) { repositionAllBubbles(); syncSeatingBackdrop(); }
+    if (!reflowRaf) repositionAllBubbles();
   };
   const addBubbleReflowListener = () => {
     if (reflowListening) return;
@@ -7406,8 +7391,7 @@ export function mountVenueBarButton(options = {}) {
     if (open) {
       try { noteVenueOpened(_openLatency, Date.now()); if (!voicePlayer.readingWanted) void voicePlayer.enable(); } catch { /* 計器失敗は会場を止めない */ } // 会場を開いたら読み上げ ON(開いた時だけ)
       addEscapeListener();
-      addBubbleReflowListener();
-      syncSeatingBackdrop();
+      addBubbleReflowListener(); syncSeatingBackdrop(seating, !isStandalone);
       // 3キャラ常駐: 集計を待たず先に描く=開いた瞬間から必ず誰かが居る(無人に見せない)。
       renderResidents();
       renderCharFrame(); // v0.1.777 額縁フレーム(四辺を3キャラで囲む)
