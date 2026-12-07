@@ -68,6 +68,11 @@ jobs:
         if: steps.pending.outputs.has == '1' || steps.dist_stale.outputs.stale == '1'
         run: npm ci
 
+      - name: 悪化を認める理由をメモから集める（版を付けるとメモは片づくので先に）
+        if: steps.pending.outputs.has == '1'
+        run: |
+          grep -h '^accept-' .pending-changelog/*.md > "$RUNNER_TEMP/improvement-accepts.txt" || true
+
       - name: 版を付ける（package / manifest / changelog / LP / archive）
         if: steps.pending.outputs.has == '1'
         id: bump
@@ -89,7 +94,7 @@ jobs:
       - name: 実測値を台帳へ
         if: steps.pending.outputs.has == '1'
         run: |
-          npm run improvement:record -- --note "自動リリース ${{ steps.bump.outputs.version }}（.pending-changelog のメモから）"
+          npm run improvement:record -- --note "自動リリース ${{ steps.bump.outputs.version }}（.pending-changelog のメモから）" --accept-file "$RUNNER_TEMP/improvement-accepts.txt"
           npm run check:improvement
 
       - name: 既存のゲート（tests, lint, typecheck, build・版の照合）

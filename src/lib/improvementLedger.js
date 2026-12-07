@@ -39,7 +39,38 @@
  * @property {'lower'|'higher'} better ★どちらが良いか。数字から推測しない
  * @property {string} unit 単位
  * @property {string} why なぜこの指標を見るのか(実損の記録)
+ * @property {'best'|'step'|'report'} [gate] 何と比べて赤にするか。既定は best(過去最良)。
+ *   step=1つ前の版より tolerance を超えて悪いと赤(機能が増えれば自然に動く値。少しずつの増加は止めない)。
+ *   report=台帳に残すだけで赤にしない(数える窓がずれるだけで上下する値)。
+ * @property {number} [tolerance] gate が step のときの許す幅(unit と同じ単位)
  */
+
+/**
+ * この版から、悪化を認めるには accept(理由)が要る。note は説明だけで、悪化を免除しない。
+ * それより前の版は note でも免除した当時の決まりのまま読む(過去の行は書き換えない)。
+ * 理由: 自動リリースが毎回 note を付けていたので、自動で書かれた行は悪化しても赤にならなかった(2026-12-07)。
+ */
+export const ACCEPT_FIELD_FROM = '0.1.2401';
+
+/** @param {string} v @returns {number[]|null} */
+function versionParts(v) {
+  const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(String(v || ''));
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
+
+/** note でも免除できた頃の版か。版として読めないものは今の決まりで見る。 */
+function isLegacyVersion(version) {
+  const a = versionParts(version);
+  const b = versionParts(ACCEPT_FIELD_FROM);
+  if (!a || !b) return false;
+  for (let i = 0; i < 3; i += 1) if (a[i] !== b[i]) return a[i] < b[i];
+  return false;
+}
+
+/** @param {unknown} v */
+function hasText(v) {
+  return typeof v === 'string' && v.trim() !== '';
+}
 
 /**
  * ★指標の宣言テーブル(正本)。
@@ -55,6 +86,9 @@ export const IMPROVEMENT_METRICS = Object.freeze([
   }),
   Object.freeze({
     id: 'bundle-kb', label: 'バンドルの大きさ', better: 'lower', unit: 'KB',
+    // 機能を足せば増える値。過去最良(0.1.1454 の 1360)と比べると毎版が悪化になり、理由書きで素通しになっていた。
+    // 版から版の増え方は 395 版の実測で p95 4KB・p99 20KB。1版で 20KB を超える増え方だけ止める。
+    gate: 'step', tolerance: 20,
     why: '更新履歴が1,042KB(全体の43%)まで膨れ、親スレッドを1,373ms止めた'
   }),
   Object.freeze({
@@ -94,6 +128,8 @@ export const IMPROVEMENT_METRICS = Object.freeze([
   }),
   Object.freeze({
     id: 'cross-checked-claims', label: '別の手段でも確かめた回数', better: 'higher', unit: '回',
+    // 直近30日のコミット本文を数える値。日が進むだけで下がるので、台帳に残すだけにする。
+    gate: 'report',
     // ★2026-09-06 に1日分を数えた実測。訂正9件を分類したら共通構造が出た:
     //     #4 git merge-tree の出力だけ見て「衝突0件」→ 実際は7ファイル衝突
     //     #5 文字列カウントだけで「抽出しやすい関数4個」→ 構文解析すると0個
@@ -187,14 +223,16 @@ export function formatImprovementLine(input) {
  *   じわじわ悪化して元に戻るのを見逃す([[cumulative-value-shown-as-current-state]] と同型)。
  *   ★**過去最良**と比べる。
  *
- * @param {ReadonlyArray<{version?:string, metric?:string, value?:unknown}>|null|undefined} history
- * @returns {{version:string, metric:string, label:string, value:number, best:number, bestVersion:string}[]}
+ * @param {ReadonlyArray<{version?:string, metric?:string, value?:unknown, note?:string, accept?:string}>|null|undefined} history
+ * @returns {{version:string, metric:string, label:string, value:number, best:number, bestVersion:string, gate:string}[]}
  */
 export function detectRegressions(history) {
   if (!Array.isArray(history)) return [];
   /** @type {Map<string, {best:number, version:string}>} */
   const best = new Map();
-  /** @type {{version:string, metric:string, label:string, value:number, best:number, bestVersion:string}[]} */
+  /** @type {Map<string, {value:number, version:string}>} */
+  const last = new Map();
+  /** @type {{version:string, metric:string, label:string, value:number, best:number, bestVersion:string, gate:string}[]} */
   const out = [];
 
   for (const raw of history) {
@@ -202,21 +240,38 @@ export function detectRegressions(history) {
     const spec = specOf(String(row.metric || ''));
     const value = num(row.value);
     if (!spec || value === null) continue; // ★測れていない行は判定しない
+    const gate = spec.gate || 'best';
+    if (gate === 'report') continue;
     const version = String(row.version || '');
+    const lower = spec.better === 'lower';
+    /*
+     * 悪化を認めた行は退化として数えない。認めるのは accept(理由)だけ。
+     * note は説明で、ACCEPT_FIELD_FROM より前の版に限り当時の決まりどおり免除として読む。
+     * 認めても基準は動かさない(悪い方を新しい基準にしない)。
+     */
+    const accepted = hasText(row.accept) || (isLegacyVersion(version) && hasText(row.note));
+
+    if (gate === 'step') {
+      const ref = last.get(spec.id);
+      if (ref) {
+        const worseBy = lower ? value - ref.value : ref.value - value;
+        if (worseBy > (spec.tolerance || 0) && !accepted) {
+          out.push({
+            version, metric: spec.id, label: spec.label,
+            value, best: ref.value, bestVersion: ref.version, gate
+          });
+        }
+      }
+      last.set(spec.id, { value, version });
+      continue;
+    }
+
     const prev = best.get(spec.id);
     if (!prev) {
       best.set(spec.id, { best: value, version });
       continue;
     }
-    /*
-     * ★note で【なぜ悪化してよいか】を書いた行は退化として数えない。
-     *   ★ただし過去最良は更新しない(悪い方を新しい基準にしない)＝ラチェットは緩まない。
-     *   ★このリポで生き残った仕掛けは全部この形(ベースライン＋ラチェット):
-     *     既存の借金は許容し、★新規だけ赤にする。
-     *   ★数字を消すのではなく【理由を書かせる】のが要。台帳に事実は残る。
-     */
-    const accepted = typeof row.note === 'string' && row.note.trim() !== '';
-    const isBetter = spec.better === 'lower' ? value < prev.best : value > prev.best;
+    const isBetter = lower ? value < prev.best : value > prev.best;
     if (isBetter) {
       best.set(spec.id, { best: value, version });
       continue;
@@ -224,7 +279,7 @@ export function detectRegressions(history) {
     if (value !== prev.best && !accepted) {
       out.push({
         version, metric: spec.id, label: spec.label,
-        value, best: prev.best, bestVersion: prev.version
+        value, best: prev.best, bestVersion: prev.version, gate
       });
     }
   }

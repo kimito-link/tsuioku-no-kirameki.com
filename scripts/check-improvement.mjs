@@ -67,6 +67,25 @@ if (SELFTEST) {
       ]).length > 0
     },
     {
+      name: 'note だけでは悪化を認めない',
+      // 自動リリースが毎回 note を付けていたので、自動で書かれた行は悪化しても赤にならなかった(2026-12-07)。
+      poison: () => {},
+      restore: () => {},
+      isRed: () => detectRegressions([
+        { version: '9.0.0', metric: 'diag-ms', value: 5 },
+        { version: '9.0.1', metric: 'diag-ms', value: 900, note: '自動リリース 9.0.1' }
+      ]).length > 0
+    },
+    {
+      name: '1版で大きく増えたバンドルを止める',
+      poison: () => {},
+      restore: () => {},
+      isRed: () => detectRegressions([
+        { version: '9.0.0', metric: 'bundle-kb', value: 1977 },
+        { version: '9.0.1', metric: 'bundle-kb', value: 2100, note: '自動リリース 9.0.1' }
+      ]).length > 0
+    },
+    {
       name: '方向の宣言(大きいほど良い指標)',
       // ★「小さいほど良い」と決め打っていたら、これが赤にならない。
       poison: () => {},
@@ -92,7 +111,7 @@ if (SELFTEST) {
     for (const f of fails) console.error('  - ' + f);
     process.exit(EXIT.FAIL);
   }
-  console.log('[check-improvement] selftest OK(退化を検知する / 方向を取り違えない)');
+  console.log('[check-improvement] selftest OK(退化を検知する / note では黙らない / 方向を取り違えない)');
   process.exit(EXIT.PASS);
 }
 
@@ -177,10 +196,11 @@ if (IMPROVEMENT_HISTORY.length === 0) {
     probe: '改善記録', verdict: 'fail',
     evidence: { 件数: IMPROVEMENT_HISTORY.length, 退化: regressions.length },
     detail: regressions
-      .map((r) => `${r.version} の ${r.label} が ${r.value}(過去最良 ${r.best} @${r.bestVersion})`)
+      .map((r) => `${r.version} の ${r.label} が ${r.value}(${r.gate === 'step' ? '1つ前の版' : '過去最良'} ${r.best} @${r.bestVersion})`)
       .join(' / '),
     howToFix:
-      '直すか、意図した変更なら improvementHistory.js に【なぜ悪化してよいか】を note に書く'
+      '直すか、意図した変更なら PR のメモ(.pending-changelog/*.md)の先頭の欄に `accept-<指標>: 理由` を書く'
+      + '(手で足す行は accept に理由。note は説明で、悪化は認めない)'
       + '(数字を消して隠さないこと。隠すと台帳の意味が無くなります)',
     limitation: '設計の良し悪しは判定しません。過去最良より悪くなったことに気づかせるだけです'
   });

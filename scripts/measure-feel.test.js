@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FEEL_BUDGET, judge, median, percentile } from './measure-feel.mjs';
+import { FEEL_BUDGET, judge, median, medianOfRuns, percentile, pressSamples, wrongTiles } from './measure-feel.mjs';
 
 describe('measure-feel(体感の数の線と集計)', () => {
   it('p75 は並べて上から4分の1の値、中央値は真ん中', () => {
@@ -20,5 +20,25 @@ describe('measure-feel(体感の数の線と集計)', () => {
     expect(judge('idleChangesPerMin', 1)).toBe('bad');
     expect(judge('wrongPeople', 1)).toBe('bad');
     expect(FEEL_BUDGET.wrongPeople.good).toBe(0);
+  });
+
+  it('1回も開閉できなかった押下は標本なし(良い数で埋めない)。開閉できたのに載らなかった分だけ 16ms', () => {
+    expect(pressSamples([], 0)).toEqual([]);
+    expect(judge('pressToPaintMs', percentile(pressSamples([], 0), 75))).toBe('na');
+    expect(pressSamples([72], 3)).toEqual([72, 16, 16]);
+    expect(pressSamples([72, 80], 1)).toEqual([72, 80]);
+  });
+
+  it('測れなかった回が1つでもあれば、中央値も未測定', () => {
+    expect(medianOfRuns([72, null, 80])).toBe(null);
+    expect(medianOfRuns([72, 64, 80])).toBe(72);
+  });
+
+  it('行を流したのに顔が無い人は「違う人」に数える', () => {
+    const now = 100_000;
+    const posted = new Map([['a', [now - 1_000]], ['b', [now - 1_000]], ['c', [now - 90_000]]]);
+    const tiles = [{ uid: 'a', pulse: '+1件', hot: true }, { uid: 'c', pulse: '', hot: false }];
+    expect(wrongTiles(tiles, posted, now, 60_000).map((t) => t.uid)).toEqual(['b']);
+    expect(wrongTiles([{ uid: 'a', pulse: '', hot: false }], new Map([['a', [now - 1_000]]]), now, 60_000)).toHaveLength(1);
   });
 });
