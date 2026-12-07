@@ -912,6 +912,7 @@ import {
   listBroadcastSessionSummaryForLive,
   openBroadcastSessionSummaryDb
 } from '../lib/broadcastSessionSummaryDb.js';
+import { renderViewerSurgeNote } from './popup/viewerSurgeNote.js';
 import {
   buildLastBroadcastReviewView,
   formatLastBroadcastIndicator,
@@ -16535,6 +16536,7 @@ async function refresh() {
     recording: toggle.checked
   });
   void renderSessionSummaryComparePanel(lv);
+  void renderViewerSurgeNote($('viewerSurgeNote'), lv, /** @type {any} */ (watchSnapshot)?.platform, arr);
   void renderGiftQuickStatsPanel(lv);
   void renderBroadcastScorePanel(lv);
   void renderGiftSubAppHistoryPanel(lv);

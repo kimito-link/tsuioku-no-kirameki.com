@@ -7,9 +7,12 @@ export const BROADCAST_SUMMARY_STORE = 'samples';
 const DB_VERSION = 1;
 
 /** 全体の行数上限（肥大化抑制） */
-export const BROADCAST_SUMMARY_MAX_ROWS = 5000;
-/** 1 liveId あたり保持する最大行数 */
-export const BROADCAST_SUMMARY_MAX_PER_LIVE = 200;
+export const BROADCAST_SUMMARY_MAX_ROWS = 10000;
+/**
+ * 1 liveId あたり保持する最大行数。1分に1行なので 720 = 12時間。
+ * 200(3時間20分)だと長い配信の最初の視聴者数が消え、急な増え方(viewerSurge.js)を見落とした(2026-12-07)。
+ */
+export const BROADCAST_SUMMARY_MAX_PER_LIVE = 720;
 
 /**
  * @typedef {{
@@ -133,6 +136,17 @@ export async function listBroadcastSessionSummaryForLive(db, liveId, limit) {
 export async function pruneBroadcastSessionSummaryForLive(db, liveId) {
   const lid = String(liveId || '').trim().toLowerCase();
   if (!lid) return;
+  // 上限内なら行を読まない(1分ごとに最大720行を読み直さない)
+  const n = await new Promise((resolve, reject) => {
+    const r = db
+      .transaction(BROADCAST_SUMMARY_STORE, 'readonly')
+      .objectStore(BROADCAST_SUMMARY_STORE)
+      .index('byLiveCaptured')
+      .count(IDBKeyRange.bound([lid, 0], [lid, Number.MAX_SAFE_INTEGER]));
+    r.onerror = () => reject(r.error);
+    r.onsuccess = () => resolve(r.result);
+  });
+  if (n <= BROADCAST_SUMMARY_MAX_PER_LIVE) return;
 
   return new Promise((resolve, reject) => {
     const tx = db.transaction(BROADCAST_SUMMARY_STORE, 'readwrite');

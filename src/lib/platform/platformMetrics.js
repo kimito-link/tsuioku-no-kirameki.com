@@ -124,6 +124,8 @@ export const PLATFORM_CAPABILITIES = Object.freeze({
   }),
   youtube: Object.freeze({
     native: false,
+    // 今見ている人の数を1分ごとに記録している(viewerSurge.js の対象)
+    liveViewerCount: true,
     pageNoun: '配信ページ',
     concurrentLabel: '同時視聴者数',
     visitorCard: false,
@@ -140,6 +142,7 @@ export const PLATFORM_CAPABILITIES = Object.freeze({
   }),
   twitch: Object.freeze({
     native: false,
+    liveViewerCount: true,
     pageNoun: '配信ページ',
     concurrentLabel: '視聴者数',
     visitorCard: false,
@@ -158,6 +161,7 @@ export const PLATFORM_CAPABILITIES = Object.freeze({
   }),
   kick: Object.freeze({
     native: false,
+    liveViewerCount: true,
     pageNoun: '配信ページ',
     concurrentLabel: '視聴者数',
     visitorCard: false,
@@ -175,6 +179,7 @@ export const PLATFORM_CAPABILITIES = Object.freeze({
   // SHOWROOM: イベントの貢献ランキング(部屋の画面の「貢献ユーザー」)を2つめの欄に、イベント順位・pt・目標Lv をチップに。
   showroom: Object.freeze({
     native: false,
+    liveViewerCount: true,
     pageNoun: '配信ページ',
     concurrentLabel: '視聴者数',
     visitorCard: false,
@@ -190,6 +195,7 @@ export const PLATFORM_CAPABILITIES = Object.freeze({
   // ミクチャ: 名前の下のレベル・ファン・スーパーファン・ライバーランク(と、出ているときのイベント順位・pt)
   mixch: Object.freeze({
     native: false,
+    liveViewerCount: true,
     pageNoun: '配信ページ',
     concurrentLabel: '視聴者数',
     visitorCard: false,
@@ -207,6 +213,7 @@ export const PLATFORM_CAPABILITIES = Object.freeze({
   // ふわっち: イベント順位(同時に出ているイベントは title に並べる)・累計視聴
   whowatch: Object.freeze({
     native: false,
+    liveViewerCount: true,
     pageNoun: '配信ページ',
     concurrentLabel: '視聴者数',
     visitorCard: false,
@@ -225,6 +232,7 @@ export const PLATFORM_CAPABILITIES = Object.freeze({
   //   いいね数は WebcastLikeMessage / roomInfo の値があるときだけ出す。
   tiktok: Object.freeze({
     native: false,
+    liveViewerCount: true,
     pageNoun: '配信ページ',
     concurrentLabel: '視聴者数',
     visitorCard: false,
@@ -241,6 +249,7 @@ export const PLATFORM_CAPABILITIES = Object.freeze({
   //   視聴者数は同じ欄の左(現在)。公式の応援ランキングは配信者ページのサポーターランキング(2つめの欄)。
   twitcasting: Object.freeze({
     native: false,
+    liveViewerCount: true,
     pageNoun: '配信ページ',
     concurrentLabel: '視聴者数',
     visitorCard: false,
