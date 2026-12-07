@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { broadcasterHeadHtml, vodOwnerPage } from './broadcasterHead.js';
+import { broadcasterHeadHtml, casterTitleText, vodOwnerPage } from './broadcasterHead.js';
 
 describe('broadcasterHeadHtml: POP の一番上の配信者カード', () => {
   it('アイコン・名前・登録者数・題・ボタンを1枚に出す', () => {
@@ -23,7 +23,7 @@ describe('broadcasterHeadHtml: POP の一番上の配信者カード', () => {
     expect(broadcasterHeadHtml({ name: ' ', title: 'x' })).toBe('');
     const html = broadcasterHeadHtml({ name: 'ABEMA', pageUrl: 'javascript:alert(1)', iconUrl: 'http://x/a.jpg' });
     expect(html).not.toContain('nl-caster-banner__follow');
-    expect(html).not.toContain('<img');
+    expect(html).not.toContain('http://x/a.jpg');
     expect(html).not.toContain('javascript:');
   });
 
@@ -46,5 +46,22 @@ describe('vodOwnerPage: 録画の持ち主のページ', () => {
     ['abema', '', ''],
   ])('%s %s', (platform, id, url) => {
     expect(vodOwnerPage(platform, id).pageUrl).toBe(url);
+  });
+});
+
+describe('casterTitleText: 題から名前の繰り返しと決まり文句を落とす', () => {
+  it.each([
+    ['ABEMA NEWSチャンネル', 'ABEMA NEWSチャンネル | 最新ニュース', '最新ニュース'],
+    ['みなと', 'みなとの配信', ''],
+    ['ばきたん', 'おは', 'おは'],
+    ['a', '-', ''],
+  ])('%s / %s', (name, title, want) => {
+    expect(casterTitleText(name, title)).toBe(want);
+  });
+
+  it('顔が無いときはライブと同じ「未取得」の札を入れる', () => {
+    const html = broadcasterHeadHtml({ name: '投稿者' });
+    expect(html).toContain('src="data:image/svg+xml,');
+    expect(html).toContain('data-fallback-src="data:image/svg+xml,');
   });
 });

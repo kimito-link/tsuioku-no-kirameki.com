@@ -538,6 +538,7 @@ import {
   isLiveStatValueAwaitingData
 } from '../lib/watchMetaCardStateGate.js';
 import { resolveBroadcasterFollowTarget } from '../lib/broadcasterFollowTarget.js';
+import { casterTitleText } from '../lib/broadcasterHead.js';
 import { retrySnapshotRequestUntilReady } from '../lib/popupWatchSnapshotRetry.js';
 import { buildCommentTickerNameHref } from '../lib/commentTickerNameLink.js';
 import { buildCommentTickerLatestHtml } from '../lib/commentTickerLatestHtml.js';
@@ -9869,9 +9870,12 @@ function renderWatchMetaCard(rawSnapshot, commentEntries = []) {
     }
     const casterTitleEl = $('casterBannerTitle');
     if (casterTitleEl) {
-      setTextIfChanged(casterTitleEl, titleText === '-' ? '' : titleText);
-      setHiddenIfChanged(casterTitleEl, titleText === '-');
+      const casterTitle = casterTitleText(followTarget.name, titleText);
+      setTextIfChanged(casterTitleEl, casterTitle);
+      setHiddenIfChanged(casterTitleEl, !casterTitle);
     }
+    // Twitch・Kick などは配信者のページ=今見ているページ。同じページを開くだけのボタンは出さない
+    if (casterFollow) setHiddenIfChanged(casterFollow, snapshot.broadcasterPageIsWatchPage === true);
     setHiddenIfChanged(casterBanner, false);
   } else if (casterBanner) {
     setHiddenIfChanged(casterBanner, true);

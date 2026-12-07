@@ -6,6 +6,8 @@
  *   ライブは popup-entry.js が #casterBanner の中身を書き換える。動画はここの HTML を動画のカードの先頭に置く。
  */
 
+import { officialDomRankBadgeThumb } from './topSupportRankStripLines.js';
+
 /** @param {unknown} s */
 function esc(s) {
   return String(s ?? '')
@@ -44,6 +46,29 @@ export function vodOwnerPage(platform, ownerId) {
 }
 
 /**
+ * カードに出す題。名前の繰り返し(「ABEMA NEWSチャンネル | …」)を落とし、名前+「の配信」だけの決まり文句は出さない。
+ * @param {unknown} name
+ * @param {unknown} title
+ * @returns {string}
+ */
+export function casterTitleText(name, title) {
+  const n = String(name ?? '').replace(/\s+/g, ' ').trim();
+  let t = String(title ?? '').replace(/\s+/g, ' ').trim();
+  if (!t || t === '-') return '';
+  if (n && t.startsWith(n)) t = t.slice(n.length).replace(/^[\s|｜:：\-–—/]+/, '').trim();
+  if (!t || /^の(?:配信|ライブ|放送)$/.test(t)) return '';
+  return t;
+}
+
+/**
+ * 顔が無いときの代わり(ライブの配信者カードと同じ「未取得」の札)。
+ * @param {unknown} name
+ */
+export function casterFallbackIcon(name) {
+  return officialDomRankBadgeThumb(null, String(name ?? '') || 'broadcaster');
+}
+
+/**
  * 配信者カードの HTML。名前が無ければ空(題だけの行は動画のカード側で出す)。
  * @param {{ name?: unknown, pageUrl?: unknown, iconUrl?: unknown, followLabel?: unknown, sub?: unknown, title?: unknown } | null | undefined} head
  * @returns {string}
@@ -54,11 +79,10 @@ export function broadcasterHeadHtml(head) {
   const pageUrl = httpsOrEmpty(head?.pageUrl);
   const iconUrl = httpsOrEmpty(head?.iconUrl);
   const sub = String(head?.sub ?? '').trim();
-  const title = String(head?.title ?? '').replace(/\s+/g, ' ').trim();
+  const title = casterTitleText(name, head?.title);
   const followLabel = String(head?.followLabel ?? '').trim() || 'チャンネルを見る';
-  const icon = iconUrl
-    ? `<img class="nl-caster-banner__icon" src="${esc(iconUrl)}" alt="" width="40" height="40" decoding="async" referrerpolicy="no-referrer" />`
-    : '';
+  const fallback = casterFallbackIcon(name);
+  const icon = `<img class="nl-caster-banner__icon" src="${esc(iconUrl || fallback)}" alt="" width="40" height="40" decoding="async" referrerpolicy="no-referrer" data-fallback-src="${esc(fallback)}" />`;
   const text =
     `<span class="nl-caster-banner__text">` +
     `<span class="nl-caster-banner__name">${esc(name)}</span>` +

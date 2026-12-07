@@ -247,13 +247,20 @@ function ytChannelUrlOf(a) {
   return /^@[^\s/?#]{1,100}$/.test(h) ? `https://www.youtube.com/${encodeURIComponent(h).replace(/^%40/, '@')}` : '';
 }
 
+/** @param {unknown} s */
+function escHtml(s) {
+  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
 /**
- * v0.1.2308: 動画の頭(題・チャンネル・登録者数・概要)。概要は折りたたむ。
- * @param {any} head @param {(s: unknown) => string} esc
+ * 動画の頭: 投稿者はライブと同じ配信者カード(broadcasterHead.js・横の欄の一番上)。チャンネルが読めないときは題だけ。
+ * @param {YtVideoWatchCardModel | null | undefined} model
+ * @returns {string}
  */
-function videoHeadHtml(head, esc) {
+export function ytVideoWatchCardHeadHtml(model) {
+  if (!model || model.kind !== 'video') return '';
+  const head = /** @type {any} */ (model).head;
   if (!head || typeof head !== 'object') return '';
-  // 2026-12-07: 投稿者はライブと同じ配信者カード(POP の一番上・broadcasterHead.js)で出す
   const card = broadcasterHeadHtml({
     name: head.channelName,
     pageUrl: /^https:\/\/www\.youtube\.com\//.test(String(head.channelUrl || '')) ? head.channelUrl : '',
@@ -262,19 +269,26 @@ function videoHeadHtml(head, esc) {
     sub: head.subscribersText,
     title: head.title,
   });
-  const title = !card && head.title ? `<p class="nlsb-video-watch-card__video-title">${esc(head.title)}</p>` : '';
-  const desc = head.description
-    ? `<details class="nlsb-video-watch-card__desc"><summary>概要</summary><p style="white-space:pre-wrap">${esc(head.description)}</p></details>`
+  return card || (head.title ? `<p class="nlsb-video-watch-card__video-title">${escHtml(head.title)}</p>` : '');
+}
+
+/**
+ * v0.1.2308: 概要は折りたたむ。
+ * @param {any} head
+ */
+function videoDescHtml(head) {
+  return head && head.description
+    ? `<details class="nlsb-video-watch-card__desc"><summary>概要</summary><p style="white-space:pre-wrap">${escHtml(head.description)}</p></details>`
     : '';
-  return card + title + desc;
 }
 
 /**
  * カードの内側 HTML（呼び出し側で枠に入れる）。HTML 特殊文字は逃がす。
  * @param {YtVideoWatchCardModel | null | undefined} model
+ * @param {{ head?: boolean }} [opts] head:false = 頭(配信者カード)は呼び出し側が数字の上に置く
  * @returns {string}
  */
-export function ytVideoWatchCardInnerHtml(model) {
+export function ytVideoWatchCardInnerHtml(model, opts = {}) {
   if (!model || model.kind !== 'video') return '';
   const esc = (/** @type {unknown} */ s) =>
     String(s ?? '')
@@ -297,7 +311,8 @@ export function ytVideoWatchCardInnerHtml(model) {
   }
   return (
     `<section class="nlsb-video-watch-card" data-video-id="${esc(model.videoId)}" aria-label="${esc(YT_VIDEO_WATCH_CARD_TITLE)}">` +
-    videoHeadHtml(/** @type {any} */ (model).head, esc) +
+    (opts.head === false ? '' : ytVideoWatchCardHeadHtml(model)) +
+    videoDescHtml(/** @type {any} */ (model).head) +
     // v0.1.2301: 開いた瞬間に来てくれた人の顔が見えるよう、顔一覧をコメント本文（動画の会場）より先に置く。
     viewerBehaviorBoardInnerHtml(model.behavior) +
     nicoVideoVenueInnerHtml(buildNicoVideoVenue(model.behavior) || model.venue || null, 'youtube') +

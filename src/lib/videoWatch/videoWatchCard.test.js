@@ -55,6 +55,7 @@ describe('VOD 通常動画カード', () => {
       ownerName: 'StreamerB',
       ownerIconUrl: 'javascript:alert(1)',
     });
-    expect(vodVideoWatchCardInnerHtml(bad)).not.toContain('nl-caster-banner__icon');
+    expect(vodVideoWatchCardInnerHtml(bad)).not.toContain('javascript:');
+    expect(vodVideoWatchCardInnerHtml(bad)).toContain('src="data:image/svg+xml,'); // 顔の代わりはライブと同じ「未取得」の札
   });
 });

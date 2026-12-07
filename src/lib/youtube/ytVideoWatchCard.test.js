@@ -170,6 +170,7 @@ describe('コメント件数・投稿者数・読み込み状態とチャンネ�
       videoId: 'abcdefghijk',
       head: { channelName: 'X', channelIconUrl: 'javascript:alert(1)' },
     });
-    expect(ytVideoWatchCardInnerHtml(bad)).not.toContain('nl-caster-banner__icon');
+    expect(ytVideoWatchCardInnerHtml(bad)).not.toContain('javascript:');
+    expect(ytVideoWatchCardInnerHtml(bad)).toContain('src="data:image/svg+xml,'); // 顔の代わりはライブと同じ「未取得」の札
   });
 });

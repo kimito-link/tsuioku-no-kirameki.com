@@ -141,10 +141,31 @@ export function buildNicoVideoWatchCardModel(input) {
 }
 
 /**
+ * 動画の頭: 投稿者はライブと同じ配信者カード(broadcasterHead.js・横の欄の一番上)。名前が無いときは題だけ。
  * @param {ReturnType<typeof buildNicoVideoWatchCardModel> | null | undefined} model
  * @returns {string}
  */
-export function nicoVideoWatchCardInnerHtml(model) {
+export function nicoVideoWatchCardHeadHtml(model) {
+  if (!model || model.kind !== 'video') return '';
+  const ownerPage = vodOwnerPage('niconico', model.ownerId);
+  const card = broadcasterHeadHtml({
+    name: model.ownerName,
+    pageUrl: ownerPage.pageUrl,
+    iconUrl: model.ownerIconUrl,
+    followLabel: ownerPage.followLabel,
+    title: model.title,
+  });
+  if (card) return card;
+  const t = String(model.title || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return t ? `<p class="nlsb-video-watch-card__video-title">${t}</p>` : '';
+}
+
+/**
+ * @param {ReturnType<typeof buildNicoVideoWatchCardModel> | null | undefined} model
+ * @param {{ head?: boolean }} [opts] head:false = 頭(配信者カード)は呼び出し側が数字の上に置く
+ * @returns {string}
+ */
+export function nicoVideoWatchCardInnerHtml(model, opts = {}) {
   if (!model || model.kind !== 'video') return '';
   const esc = (/** @type {unknown} */ s) =>
     String(s ?? '')
@@ -152,23 +173,12 @@ export function nicoVideoWatchCardInnerHtml(model) {
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
-  // 2026-12-07: 投稿者はライブと同じ配信者カード(POP の一番上・broadcasterHead.js)で出す
-  const ownerPage = vodOwnerPage('niconico', model.ownerId);
-  const ownerCard = broadcasterHeadHtml({
-    name: model.ownerName,
-    pageUrl: ownerPage.pageUrl,
-    iconUrl: model.ownerIconUrl,
-    followLabel: ownerPage.followLabel,
-    title: model.title,
-  });
-  const videoTitleHtml = !ownerCard && model.title ? `<p class="nlsb-video-watch-card__video-title">${esc(model.title)}</p>` : '';
   const descHtml = model.description
     ? `<details class="nlsb-video-watch-card__desc"><summary>概要</summary><p style="white-space:pre-wrap">${esc(model.description)}</p></details>`
     : '';
   return (
     `<section class="nlsb-video-watch-card" data-video-id="${esc(model.videoId)}" data-platform="niconico" aria-label="${esc(NICO_VIDEO_WATCH_CARD_TITLE)}">` +
-    ownerCard +
-    videoTitleHtml +
+    (opts.head === false ? '' : nicoVideoWatchCardHeadHtml(model)) +
     descHtml +
     // v0.1.2301: 開いた瞬間に来てくれた人の顔が見えるよう、顔一覧をコメント本文（動画の会場）より先に置く。
     viewerBehaviorBoardInnerHtml(model.behavior) +

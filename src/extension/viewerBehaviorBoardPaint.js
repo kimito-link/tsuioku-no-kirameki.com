@@ -14,9 +14,9 @@ import { VIEWER_BEHAVIOR_PENDING_WORD } from '../lib/viewerBehavior.js';
 import { reactionHeatCss } from '../lib/videoWatch/reactionHeat.js';
 import { wireVideoLanePersonDetail } from './wireVideoLanePersonDetail.js';
 import { videoIdentityFromUrl, videoCardWrapMatchesIdentity, videoPageUrlOfTab } from '../lib/videoWatch/videoIdentity.js';
-import { ytVideoWatchCardInnerHtml } from '../lib/youtube/ytVideoWatchCard.js';
-import { nicoVideoWatchCardInnerHtml } from '../lib/niconico/nicoVideoWatchCard.js';
-import { vodVideoWatchCardInnerHtml } from '../lib/videoWatch/videoWatchCard.js';
+import { ytVideoWatchCardHeadHtml, ytVideoWatchCardInnerHtml } from '../lib/youtube/ytVideoWatchCard.js';
+import { nicoVideoWatchCardHeadHtml, nicoVideoWatchCardInnerHtml } from '../lib/niconico/nicoVideoWatchCard.js';
+import { vodVideoWatchCardHeadHtml, vodVideoWatchCardInnerHtml } from '../lib/videoWatch/videoWatchCard.js';
 import { videoTopStatsHtml, videoLoadState } from '../lib/videoWatch/videoTopStats.js';
 import { VIDEO_COMMENT_FEED_BAR_CSS } from '../lib/videoWatch/videoCommentFeedBar.js';
 import { COMMENT_TOPIC_TAG_CSS } from '../lib/commentTopicLabel.js';
@@ -285,12 +285,13 @@ export function paintViewerBehaviorBoardEl(opts = {}) {
         hydrateNicoVideoVenueMore(el, { onReachEnd: (intent) => askVideoCommentsMore(el, intent), hasMoreFeed: () => hasMoreVideoComments(el) });
       } catch { /* 帯とレーンが出せなくても要約は残す */ }
     }
-    // 配信者カードの顔が読めなければ枠ごと消さず、絵だけ外す(名前とボタンは残す)
+    // 配信者カードの顔が読めなければ、ライブと同じ「未取得」の札にする(白い丸を残さない)
     for (const img of el.querySelectorAll('img.nl-caster-banner__icon')) {
       if (img.dataset.nlErrBound === '1') continue;
       img.dataset.nlErrBound = '1';
-      img.addEventListener('error', () => img.remove(), { once: true });
-      if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) img.remove();
+      const toFallback = () => { const fb = img.dataset.fallbackSrc; if (fb && img.getAttribute('src') !== fb) img.src = fb; };
+      img.addEventListener('error', toFallback, { once: true });
+      if (img.complete && img.naturalWidth === 0) toFallback();
     }
     try { wireVideoLanePersonDetail(el, { board: opts.board, document: doc }); } catch { /* 詳細が出なくてもカードは残す */ }
     try { maybeAutoStartYtVideoFeed(el); } catch { /* 自動読み込みが始められなくてもカードは残す */ }
@@ -334,9 +335,12 @@ export function paintViewerBehaviorBoardEl(opts = {}) {
 function videoCardHtmlIfMatches(wrap, identity, slot) {
   if (!wrap || typeof wrap !== 'object') return '';
   if (!videoCardWrapMatchesIdentity(wrap, identity, slot)) return '';
-  const html = slot === 'niconico' ? nicoVideoWatchCardInnerHtml(wrap.card) : ytVideoWatchCardInnerHtml(wrap.card);
+  const noHead = { head: false };
+  const html = slot === 'niconico' ? nicoVideoWatchCardInnerHtml(wrap.card, noHead) : ytVideoWatchCardInnerHtml(wrap.card, noHead);
+  const head = slot === 'niconico' ? nicoVideoWatchCardHeadHtml(wrap.card) : ytVideoWatchCardHeadHtml(wrap.card);
   // v0.1.2313: 一番上にライブと同じ形の「記録・再生数」と小さな数字の並び(横の欄だけ・ページ側のカードは変えない)
-  return html ? videoTopStatsHtml(wrap.card) + html : '';
+  // 2026-12-07: その上に配信者カード(ライブの #casterBanner と同じ位置・同じ形)
+  return html ? head + videoTopStatsHtml(wrap.card) + html : '';
 }
 
 /**
@@ -346,8 +350,8 @@ function videoCardHtmlIfMatches(wrap, identity, slot) {
 function vodCardHtmlIfMatches(wrap, identity) {
   if (!wrap || typeof wrap !== 'object') return '';
   if (!videoCardWrapMatchesIdentity(wrap, identity, 'vod')) return '';
-  const html = vodVideoWatchCardInnerHtml(wrap.card);
-  return html ? videoTopStatsHtml(wrap.card) + html : '';
+  const html = vodVideoWatchCardInnerHtml(wrap.card, { head: false });
+  return html ? vodVideoWatchCardHeadHtml(wrap.card) + videoTopStatsHtml(wrap.card) + html : '';
 }
 
 /** 動画ページを前に出しているとき、横の欄のライブ用の数字(同時視聴・来場・経過など)を隠す印 */
