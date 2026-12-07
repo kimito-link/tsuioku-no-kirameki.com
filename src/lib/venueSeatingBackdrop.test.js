@@ -1,23 +1,26 @@
 import { describe, it, expect } from 'vitest';
-import { seatingNeedsSolidBackdrop } from './venueSeatingBackdrop.js';
+import { seatingBackdropPlan } from './venueSeatingBackdrop.js';
 
 const box = (left, top, right, bottom) => ({ left, top, right, bottom });
 
-describe('seatingNeedsSolidBackdrop', () => {
-  it('席の箱が映像の下半分に重なっている(ニコ生などの放送ページ)なら薄いまま', () => {
-    expect(seatingNeedsSolidBackdrop(box(0, 500, 1000, 900), box(0, 0, 1000, 950))).toBe(false);
+describe('seatingBackdropPlan', () => {
+  it('席の箱がまるごと映像の上なら、今までどおり薄いまま', () => {
+    expect(seatingBackdropPlan(box(0, 500, 1000, 900), box(0, 0, 1000, 950))).toEqual({ solid: false, hole: null });
   });
-  it('映像が上にあり、席の箱の下がページの文字(YouTube 動画ページの狭い窓)なら濃くする', () => {
-    expect(seatingNeedsSolidBackdrop(box(20, 640, 495, 1160), box(8, 180, 505, 460))).toBe(true);
+  it('映像が上にあり、席の箱の下がページの文字(狭い窓の YouTube 動画ページ)なら全部濃くする', () => {
+    expect(seatingBackdropPlan(box(20, 640, 495, 1160), box(8, 180, 505, 460))).toEqual({ solid: true, hole: null });
   });
-  it('映像が少しだけ重なる程度でも、半分未満なら濃くする', () => {
-    expect(seatingNeedsSolidBackdrop(box(0, 400, 1000, 800), box(0, 0, 1000, 550))).toBe(true);
+  it('席の箱の上半分だけ映像に重なるなら、重なる所は薄いまま(穴)・残りを濃くする', () => {
+    expect(seatingBackdropPlan(box(100, 400, 1500, 900), box(0, 0, 1100, 620))).toEqual({
+      solid: true,
+      hole: { left: 0, top: 0, right: 1000, bottom: 220 },
+    });
   });
-  it('映像が見つからないページは濃くする', () => {
-    expect(seatingNeedsSolidBackdrop(box(0, 400, 1000, 800), null)).toBe(true);
+  it('映像が見つからないページは全部濃くする', () => {
+    expect(seatingBackdropPlan(box(0, 400, 1000, 800), null)).toEqual({ solid: true, hole: null });
   });
   it('席の箱がまだ無い・大きさ0なら何もしない', () => {
-    expect(seatingNeedsSolidBackdrop(null, box(0, 0, 10, 10))).toBe(false);
-    expect(seatingNeedsSolidBackdrop(box(0, 0, 0, 0), null)).toBe(false);
+    expect(seatingBackdropPlan(null, box(0, 0, 10, 10))).toEqual({ solid: false, hole: null });
+    expect(seatingBackdropPlan(box(0, 0, 0, 0), null)).toEqual({ solid: false, hole: null });
   });
 });

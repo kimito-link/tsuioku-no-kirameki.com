@@ -1,12 +1,23 @@
 /**
- * 会場の席の箱(.nlsb-seating)の背景の濃さを、下に映像があるかで付け外しする(判定は src/lib/venueSeatingBackdrop.js)。
+ * 会場の席の箱(.nlsb-seating)のうち、下が映像でない所だけ濃い面を敷く(判定は src/lib/venueSeatingBackdrop.js)。
  *   venueBar.js は行数の上限があるので、DOM を読む部分はここに置く。
  */
-import { seatingNeedsSolidBackdrop } from '../lib/venueSeatingBackdrop.js';
+import { seatingBackdropPlan } from '../lib/venueSeatingBackdrop.js';
 
 export const SEATING_BACKDROP_CSS = `
   .nlsb-seating.nlsb-seating--solid {
+    isolation: isolate;
+  }
+  .nlsb-seating.nlsb-seating--solid::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
     background: rgb(9 13 19 / 92%);
+    pointer-events: none;
+    clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0,
+      var(--nlsb-hole-l, 0px) var(--nlsb-hole-t, 0px), var(--nlsb-hole-r, 0px) var(--nlsb-hole-t, 0px),
+      var(--nlsb-hole-r, 0px) var(--nlsb-hole-b, 0px), var(--nlsb-hole-l, 0px) var(--nlsb-hole-b, 0px), var(--nlsb-hole-l, 0px) var(--nlsb-hole-t, 0px));
   }`;
 
 /**
@@ -21,12 +32,18 @@ export function largestVisibleVideo(nodes) {
 }
 
 /**
- * 席の箱の下が映像でなくページの文字なら濃い背景にする(文字が透けて残像に見えるのを防ぐ)。
+ * 席の箱のうち映像に重なっていない所だけ濃い面を敷く(ページの文字が透けて残像に見えるのを防ぐ)。映像に重なる所は薄いまま。
  * @param {HTMLElement} seating
  * @param {boolean} active 会場が開いていて、放送ページの中に出ているとき
  */
 export function syncSeatingBackdrop(seating, active) {
   if (!active) return;
   const videoEl = largestVisibleVideo();
-  seating.classList.toggle('nlsb-seating--solid', seatingNeedsSolidBackdrop(seating.getBoundingClientRect(), videoEl ? videoEl.getBoundingClientRect() : null));
+  const { solid, hole } = seatingBackdropPlan(seating.getBoundingClientRect(), videoEl ? videoEl.getBoundingClientRect() : null);
+  seating.classList.toggle('nlsb-seating--solid', solid);
+  const px = { l: hole ? hole.left : 0, t: hole ? hole.top : 0, r: hole ? hole.right : 0, b: hole ? hole.bottom : 0 };
+  for (const [k, v] of Object.entries(px)) {
+    const next = `${v}px`;
+    if (seating.style.getPropertyValue(`--nlsb-hole-${k}`) !== next) seating.style.setProperty(`--nlsb-hole-${k}`, next);
+  }
 }
