@@ -60,6 +60,8 @@ import { resolveReportUserThumbSrc as resolveReportUserThumbSrcBase } from './re
 import { categorizeUsersForThumbGrid } from './userThumbGrid.js';
 import { faceForRowKey } from './avatarFallbackFromUrl.js';
 import { buildConcurrentTimelineSeries } from './concurrentTimelineSeries.js';
+import { sectionViewerSurgeHtml } from './viewerSurgeHtml.js';
+import { viewerSurgeReportSummary } from './viewerSurge.js';
 import { analyzeConcurrentPeak } from './concurrentPeakAnalysis.js';
 import { detectCommentSilenceZones } from './commentSilenceZones.js';
 import { computeCommentFatigue } from './commentFatigue.js';
@@ -3762,6 +3764,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     pageCount,
     visitorCount: view ? undefined : (audienceGap && audienceGap.totalVisitors > 0 ? audienceGap.totalVisitors : opts.visitorCount),
     concurrentPeak: concurrentPeak && Number(concurrentPeak.peakValue) > 0 ? concurrentPeak.peakValue : undefined,
+    viewerSurge: view ? viewerSurgeReportSummary({ platformId: view.id, sessionRows: sessionSummaryRows, comments: commentsRaw }) : null,
     officialGiftPts: officialGiftPtsRaw || undefined,
     relatedChip: opts.relatedChip || null,
     videoThreads: Array.isArray(opts.videoThreads) ? opts.videoThreads : [],
@@ -3775,7 +3778,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
 ${sectionHeroCard(r, broadcastNarrative?.summaryLine || '', maskShare, view ? null : audienceGap) + (view ? sectionPlatformDedicatedHtml(commentsRaw, view, pageCount, pageFacts, { estimatedSpends: estimatedViewerSpendDisps, supportCompare, ...(videoChapterWord ? { programWord: videoChapterWord } : {}) }) + sectionSupportFlowHtml(commentsRaw, view, { maskShare }) + sectionStreamerMomentsHtml(commentsRaw, view, sessionSummaryRows, pageCount) : '')}
 ${idWrap('mkt-kpi', sectionKpi(r, view ? null : audienceGap, followerSeries, view ? [] : estimatedViewerSpendDisps))}
 ${view ? sectionPlatformSummaryHtml(r, view, concurrentSeries, concurrentPeak, pageCount) : sectionMarketingDataSummary(marketingDataSummary)}
-${view ? sectionParticipationForPlatform(r, view, pageCount) : sectionAudienceParticipationLead(audienceGap, r, supportParticipation)}
+${view ? sectionParticipationForPlatform(r, view, pageCount) : sectionAudienceParticipationLead(audienceGap, r, supportParticipation)}${view ? sectionViewerSurgeHtml({ platformId: view.id, concurrentLabel: view.concurrentLabel, sessionRows: sessionSummaryRows, comments: commentsRaw }) : ''}
 ${view && view.hide.has('mkt-audience-gap') ? '' : sectionAudienceEngagementGap(audienceGap, r)}`;
   yield;
   bodyHtml += `

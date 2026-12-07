@@ -405,6 +405,7 @@ export function findMissedRegulars(input) {
  *   pageCount?: number,
  *   visitorCount?: number,
  *   concurrentPeak?: number,
+ *   viewerSurge?: { lines: string[], note: string } | null,
  *   officialGiftPts?: number,
  *   relatedChip?: import('./youtube/ytRelatedChipSnapshot.js').YtRelatedChipSnapshot | null,
  *   videoThreads?: readonly any[],
@@ -943,7 +944,7 @@ export function buildOperatorReportModel(input) {
     isVideo
       ? '画面に出ていたコメントの、おおよその投稿日です（「3日前」などの表示から換算することがあります）。'
       : 'このPCがコメントを受け取った時刻です。',
-    { buckets: peaks, note: peakNote, concurrentPeak, concurrentLabel: view?.concurrentLabel || (platformId === 'niconico' || !view ? '推定同時接続' : '視聴者数') },
+    { buckets: peaks, note: peakNote, concurrentPeak, concurrentLabel: view?.concurrentLabel || (platformId === 'niconico' || !view ? '推定同時接続' : '視聴者数'), ...(input?.viewerSurge ? { viewerSurge: input.viewerSurge } : {}) },
     peaks.length === 0,
   );
 
