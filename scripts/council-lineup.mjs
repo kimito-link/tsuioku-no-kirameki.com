@@ -1003,6 +1003,21 @@ export const LINEUP = [
   //     11/23 以降に増えた :free は無い（最新は 11/13 の ling-3.2-flash）。nemotron-3.5-super-vl:free・lightning:free・nano-omni:free・ernie-5.5・flint・lfm-3 は本文0。
   //   - sambanova: gemma-4-31B-it は一斉試験で1回 200 だったが、続けて 402×3（支払い方法の登録を要求）。全モデル 402＝不採用（支払い登録はしない）。
 
+  // ★★2026-12-07 名簿の点検（会議メンバーを12/07時点の最新へ）。実測はすべて りんくのPC・scripts/council-trial.mjs（本番条件）。
+  //  生データは同PCの github/_scratch/council-1207/（trial-all・trial-new・classifier-eval。コミットしない）。
+  //  名簿のうち無料の16体（cloudflare・local を除く）を一斉に1回: 15/16 OK。落ちたのは gemini-4-hydrogen の 503 だけ（撤去しない決まりのまま）。
+  //   410/402/404 は0件＝撤去なし。追加・入れ替え・昇格もなし（席数21のまま）。
+  //  観察: nvidia/nemotron-3-ultra（lead w2）は 12/05 に推論を切った後 33秒・本文1994字で返った（浅くない）。実会議の統合は PR 本文の記録を見る。
+  //  分類器: Gemini Decisions API（gemini-decision-1）を1番目に入れた（council-roles.mjs の classifyByDecisions）。24問で 23/24・p50 0.31秒、
+  //   今の1番手 gemini-3.5-flash-lite は 20/24（429 が4問）・p50 0.66秒。確信度0.6未満・失敗・鍵なしは今までの連鎖へ落ちる。席には使わない。
+  //  見送り（理由つき）:
+  //   - nvidia/perplexity-ai/pplx-decider-v1.3（NVIDIA 一覧の新顔）: 404×3。
+  //   - sakura/preview/gemma-4-31B-it: 3/3（5〜7秒・651〜730字）。11/29 と同じく generalist は足りている＝足さない。
+  //   - sakura/gpt-oss-120b（sakura 一覧にあり名簿に無い）: 6/6（2〜6秒）だが groq/gpt-oss-120b と同じモデル＝重複で足さない。
+  //   - nvidia/moonshotai/kimi-k3.1-pro: 503 のあと推論オフで 81秒 1回 OK。120秒の内側ぎりぎりで不安定のまま。
+  //   - nvidia/mistralai/mistral-large-4: 120秒切れ。nvidia/z-ai/glm-5.3-flash・stepfun-ai/step-5-preview: 本文0。
+  //   - inkling-2-small は Cloudflare（課金）なので測らない。Qwen 4 は groq・NVIDIA・Gemini・sakura・OpenRouter のどの一覧にも無い。
+  //   - openrouter の gemma-4 :free は 429。gemini-3.1-pro・4-carbon・4-neon は 429（無料枠なし）、4-argon は 404。
   // ★★2026-12-05 名簿の点検（会議メンバーを12/05時点の最新へ）。実測はすべて りんくのPC・scripts/council-trial.mjs（本番条件）。
   //  生データは同PCの github/_scratch/council-1205/（trial-all・trial-pending・trial-inkling・trial-sakura-glm。コミットしない）。
   //  名簿21体を一斉に1回: 19/21 OK。sakura/GLM-5.3-Flash は1回だけ途中切れ（191字）→ 3回試験で 3/3 OK（13.8〜17.1秒・713〜802字）＝据え置き。

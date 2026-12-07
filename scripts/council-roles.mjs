@@ -535,6 +535,66 @@ export function parseCategory(raw) {
   return "general";
 }
 
+// ── お題の分類の1番手: Gemini Decisions API（gemini-decision-1、2026-12-07 採用） ──
+// なぜ: 会社PCで24問（過去の実会議のお題8＋各カテゴリの典型16）を比べた。Decisions は 23/24 正解・p50 0.31秒・失敗0。
+//  今の1番手 gemini-3.5-flash-lite は答えた20問は全問正解だが 4問が 429（会議の試験と同時に回すと無料枠の毎分上限に当たる）・p50 0.66秒。
+//  Decisions は文章を書かず「選ぶ」だけの口で、無料枠も別（200回/分・1万回/日）なので、会議の席の枠を食わない。
+//  外した1問は自信 0.49（雑談を design と判定）。自信が DECISIONS_MIN_CONF 未満なら使わず、今の鎖（flash-lite→groq→…）に落とす。
+// 送るのはお題の文だけ（無料枠は入力を Google の改善に使えるため、ファイルや回答は送らない）。文章を書く席には入れない。
+// 止め方: COUNCIL_DECISIONS=0。キー無し・429・エラー・自信不足は null を返し、呼び出し側は従来どおり鎖を歩く。
+export const DECISIONS_URL = "https://generativelanguage.googleapis.com/v1beta/decisions";
+export const DECISIONS_MODEL = "gemini-decision-1";
+export const DECISIONS_MIN_CONF = 0.6;
+
+/** Decisions API に送る本文（お題の文だけ・1200字まで）。カテゴリの説明は CATEGORIES の hint を正本として使う。 */
+export function decisionsBody(taskText) {
+  return {
+    model: DECISIONS_MODEL,
+    input: String(taskText).slice(0, 1200),
+    questions: {
+      category: {
+        type: "choice",
+        instructions: "This is a topic given to a meeting of AI models. Pick the kind of meeting it needs. " +
+          "If the topic ends in deciding, choosing or how to run something, it is design even when it contains research or numbers.",
+        criteria: Object.fromEntries(Object.entries(CATEGORIES).map(([k, v]) => [k, v.hint])),
+      },
+    },
+  };
+}
+
+/** Decisions API の応答から category を取り出す。知らないキー・自信不足・壊れた応答は null（＝鎖へ落とす）。 */
+export function parseDecision(json, minConf = DECISIONS_MIN_CONF) {
+  const a = json && json.answers && json.answers.category;
+  if (!a || !CATEGORIES[a.choice]) return null;
+  const conf = Number(a.confidence);
+  if (!Number.isFinite(conf) || conf < minConf) return null;
+  return { category: a.choice, confidence: conf };
+}
+
+/**
+ * Decisions API でお題を分類する。使えないときは null（例外は投げない）。
+ * @param {string} taskText
+ * @param {{ key?: string, fetchImpl?: typeof fetch, timeoutMs?: number, env?: Record<string,string|undefined> }} [opt]
+ */
+export async function classifyByDecisions(taskText, opt = {}) {
+  const env = opt.env || process.env;
+  const key = opt.key ?? env.GEMINI_API_KEY;
+  if (!key || env.COUNCIL_DECISIONS === "0") return null;
+  const f = opt.fetchImpl || fetch;
+  try {
+    const r = await f(DECISIONS_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify(decisionsBody(taskText)),
+      signal: AbortSignal.timeout(opt.timeoutMs || 15000),
+    });
+    if (!r.ok) return null;
+    return parseDecision(await r.json());
+  } catch {
+    return null;
+  }
+}
+
 /**
  * カテゴリと利用可能メンバー（label配列）から、召集するメンバー label を選ぶ。
  * want の役割を優先順に拾い、critic を必ず足す。最大 maxMembers 体。

@@ -9,7 +9,8 @@
  *
  * ■ この試験が断言すること(正解は製品の集計を使わず、この試験が流した行から作る)
  *   1. 新着が無いまま開いて読み込みが落ち着いたら、札は0
- *   2. 開いたあとに過去のコメントが読み足されても(古い capturedAt の行)、札は0
+ *   2. 開いたあとに過去のコメントが読み足されても、札は0。ニコ生の過去ログは NDGR の行が時刻を運ばないので、
+ *      記録した時刻(capturedAt)は「いま」になる。書いた時刻は vpos(配信の中の位置)でしか分からない。両方の形を流す。
  *   3. 1人だけ新しく発言したら、札はその人にだけ付き、値は流した件数と同じ(札を全部消して緑、の抜け道を塞ぐ)
  *   4. 60秒たったら札は消える
  *   5. 拡張の自己検査(lanePulseProbe・状態ページのカード「札の付け間違い」)が、試験の正解と同じ人数を数える
@@ -55,21 +56,30 @@ async function extensionId(context) {
   throw new Error('extension service worker not found');
 }
 
-/** この試験が流した行の控え(正解の元) */
-function createTruth() {
+/**
+ * この試験が流した行の控え(正解の元)。正解は「書いた時刻」(postedAt)が直近60秒かどうか。
+ * vpos は配信開始(startedAt)からの位置(1/100秒)= 書いた時刻から作る(ニコ生の実データと同じ関係)。
+ * @param {number} startedAt
+ */
+function createTruth(startedAt) {
   let no = 1;
-  /** @type {Map<string, number[]>} userId → capturedAt の並び */
+  /** @type {Map<string, number[]>} userId → 書いた時刻の並び */
   const byUser = new Map();
   return {
-    /** @param {Array<{ userId: string, is184: boolean, n: number }>} rows @param {(i: number) => number} atOf */
-    build(rows, atOf) {
+    /**
+     * @param {Array<{ userId: string, is184: boolean, n: number }>} rows
+     * @param {(i: number) => number} postedOf 書いた時刻
+     * @param {(posted: number) => number} [capturedOf] 拡張が受け取った時刻(既定=書いた時刻)
+     */
+    build(rows, postedOf, capturedOf = (x) => x) {
       const rawRows = [];
       for (const r of rows) {
         for (let i = 0; i < r.n; i += 1) {
-          const capturedAt = atOf(rawRows.length);
-          rawRows.push({ commentNo: no, text: `コメント ${no}`, userId: r.userId, nickname: r.is184 ? '' : `応援${r.userId}`, avatarUrl: '', vpos: no * 50, is184: r.is184, capturedAt });
+          const postedAt = postedOf(rawRows.length);
+          const vpos = Math.round((postedAt - startedAt) / 10);
+          rawRows.push({ commentNo: no, text: `コメント ${no}`, userId: r.userId, nickname: r.is184 ? '' : `応援${r.userId}`, avatarUrl: '', vpos, is184: r.is184, capturedAt: capturedOf(postedAt) });
           if (!byUser.has(r.userId)) byUser.set(r.userId, []);
-          byUser.get(r.userId).push(capturedAt);
+          byUser.get(r.userId).push(postedAt);
           no += 1;
         }
       }
@@ -143,8 +153,8 @@ test('POP の「+N件」札は、直近60秒に実際に発言した人にだけ
   const anon = Array.from({ length: 40 }, (_, i) => `a:Anon${String(i).padStart(4, '0')}xyz`);
   const named = Array.from({ length: 12 }, (_, i) => String(20000000 + i));
   const everyone = (n) => [...anon.map((userId) => ({ userId, is184: true, n })), ...named.map((userId) => ({ userId, is184: false, n }))];
-  const truth = createTruth();
   const openedAt = Date.now();
+  const truth = createTruth(openedAt - 3 * 3600_000);
   await append(seed, truth.build(everyone(6), (i) => openedAt - 20 * 60_000 + i * 10));
 
   const panel = await context.newPage();
@@ -166,14 +176,19 @@ test('POP の「+N件」札は、直近60秒に実際に発言した人にだけ
 
   // 2. 過去のコメントの読み足し(1時間前の行を全員に5件ずつ)
   await append(seed, truth.build(everyone(5), (i) => openedAt - 80 * 60_000 + i * 10));
+  await holds('過去のコメントの読み足し', 6);
+
+  // 2b. ニコ生の過去ログの実際の形: 書いたのは1時間半前(vpos)だが、受け取った時刻は「いま」
+  await append(seed, truth.build(everyone(4), (i) => openedAt - 90 * 60_000 + i * 10, () => Date.now()));
+  await holds('過去ログの読み足し(受け取った時刻はいま)', 6);
+
   // 拡張の自己検査(状態ページのカード「札の付け間違い」の元)が、試験の正解と同じ人数を数えていること。
-  //   札の判定が直っていれば両方0、崩れていれば同じ人数=どちらの場合も自己検査が嘘をつかない
+  //   札の判定が正しければ両方0、崩れていれば同じ人数=どちらの場合も自己検査が嘘をつかない
   await expect.poll(async () => {
     const wrong = mismatches(await readTiles(pop), truth, Date.now()).filter((b) => !b.want && b.got).length;
-    const selfCheck = await seed.evaluate(async () => (await chrome.storage.local.get('nls_lane_diag_v1')).nls_lane_diag_v1?.pulse?.staleNow ?? null);
+    const selfCheck = await seed.evaluate(async () => (await chrome.storage.local.get('nls_lane_diag_v1')).nls_lane_diag_v1?.pulse?.staleNow ?? 0);
     return selfCheck === wrong ? 'same' : `自己検査 ${selfCheck}人 / 試験の正解 ${wrong}人`;
   }, { timeout: 20_000, intervals: [2_000] }).toBe('same');
-  await holds('過去のコメントの読み足し', 6);
 
   // 3. 1人だけ新着 3件
   const target = anon[7];
@@ -184,3 +199,6 @@ test('POP の「+N件」札は、直近60秒に実際に発言した人にだけ
   // 4. 60秒たったら消える
   await expect.poll(async () => (await readTiles(pop)).filter((t) => t.pulse || t.hot).length, { timeout: 90_000, intervals: [5_000] }).toBe(0);
 });
+
+// 他サービスの横の欄は同じ popup のコードを ytNicoShim 経由で使う。行の形の違い(ytPostedAt・読み足し)は
+// src/lib/laneHeatAllPlatforms.test.js が全10サービス分を確かめる。

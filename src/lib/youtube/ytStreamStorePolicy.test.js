@@ -168,6 +168,21 @@ describe('mergeYtStreamSummary: 取り違えた live を動画へ戻す', () => 
     const m = mergeYtStreamSummary(poisoned, { videoId: 'PqJNc9KVIZE', contentKind: 'video' }, 1_700_500_000_000);
     expect(m.contentKind).toBe('live');
   });
+  it('公式が「配信ではない」と言う知らせでも、経過と最大同時視聴者数を捨てる', () => {
+    const m = mergeYtStreamSummary(poisoned, { videoId: 'PqJNc9KVIZE', contentKind: 'video', isLive: false, isLiveContent: false, slotViewCount: 30_559_882 }, 1_700_500_000_000);
+    expect(m.contentKind).toBe('video');
+    expect(m.startedAt).toBe(null);
+    expect(m.peakConcurrentViewers).toBe(null);
+  });
+  it('種類の付かない知らせ(再生数だけ)でも動画に戻す', () => {
+    const m = mergeYtStreamSummary(poisoned, { videoId: 'PqJNc9KVIZE', slotViewCount: 30_559_882 }, 1_700_500_000_000);
+    expect(m.contentKind).toBe('video');
+    expect(m.startedAt).toBe(null);
+  });
+  it('種類の付かない知らせでも、チャットを記録済みなら live のまま', () => {
+    const m = mergeYtStreamSummary({ ...poisoned, itemCount: 3 }, { videoId: 'PqJNc9KVIZE', slotViewCount: 30_559_882 }, 1_700_500_000_000);
+    expect(m.contentKind).toBe('live');
+  });
 });
 
 describe('prepareYtCommentsForIdb', () => {

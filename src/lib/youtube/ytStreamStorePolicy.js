@@ -226,8 +226,11 @@ export function mergeYtStreamSummary(existing, patch, nowMs = Date.now()) {
   //   (横の欄が同時視聴者数=再生数・経過 120時間・記録 0)。ページが今「動画(再生数あり)」と言い、配信中の印も無く、
   //   その live でチャットを1件も記録していなければ、前の live は取り違え。動画へ戻し、取り違えた開始時刻と最大同時視聴者数も捨てる。
   //   本物の配信は isLive=true が付き、チャットを記録している(itemCount>0)ので、この行に当たらない。
-  const phantomLive = !officialVideo && prevKind === 'live' && patchKind === 'video' && patch?.isLive !== true
-    && viewOk(patch?.slotViewCount) && itemCount === 0;
+  //   2026-12-07 追記(確認表の「古い記録」の列で見つけた): 公式が「配信ではない」と言う知らせ(officialVideo)と、
+  //   種類の付かない知らせ(再生数だけ)では上の行に当たらず、経過 120時間と最大同時視聴者数が残っていた。
+  //   再生数はページが動画・アーカイブのときだけ送る(content-chat-entry)ので、配信中の印が無ければ同じく取り違えとして扱う。
+  const phantomLive = prevKind === 'live' && patch?.isLive !== true && itemCount === 0
+    && (officialVideo || ((patchKind === 'video' || patchKind === '') && viewOk(patch?.slotViewCount)));
   if (phantomLive) {
     contentKind = 'video';
     startedAt = null;
