@@ -59,3 +59,26 @@ it('前面の窓で横の欄を開いている間は最大3回まで待ち、そ
     globalThis.chrome = saved;
   }
 });
+
+it('古い版へは、フォルダに同じ版の revert-to.json があるときだけ戻る', async () => {
+  const saved = globalThis.chrome;
+  const local = {};
+  let reloaded = 0;
+  globalThis.chrome = {
+    tabs: { query: async () => [] },
+    storage: { local: { set: async (o) => Object.assign(local, o) }, session: { get: async () => ({}), set: async () => {} } },
+    runtime: { getManifest: () => ({ version: '0.1.9' }), getURL: (p) => 'chrome-extension://x/' + p, getContexts: async () => [] }
+  };
+  try {
+    const { checkForNewVersion } = await import('./self-update.js');
+    const base = { fetchManifest: async () => ({ version: '0.1.7' }), reload: () => { reloaded += 1; } };
+    expect((await checkForNewVersion({ ...base, fetchRevert: async () => { throw new Error('404'); } })).action).toBe('same');
+    expect((await checkForNewVersion({ ...base, fetchRevert: async () => ({ version: '0.1.6' }) })).action).toBe('same');
+    expect(reloaded).toBe(0);
+    expect((await checkForNewVersion({ ...base, fetchRevert: async () => ({ version: '0.1.7' }) })).action).toBe('reload');
+    expect(reloaded).toBe(1);
+    expect(local.selfUpdateLast).toMatchObject({ from: '0.1.9', to: '0.1.7' });
+  } finally {
+    globalThis.chrome = saved;
+  }
+});
