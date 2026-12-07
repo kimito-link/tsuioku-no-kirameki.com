@@ -1,0 +1,111 @@
+name: 原因のコミットを探す（bisect）
+
+# 手動で起こす。良い版と悪い版の間を git bisect run で二分し、最初に悪くなったコミットを Summary に出す。
+# 判定の正本は scripts/bisect-judge.mjs(0 良い / 1 悪い / 125 測れない・境界)。
+# 先に両端を同じ条件で測って、良い側と悪い側の数を決めてから起こす(1回の測定で原因と決めない)。
+on:
+  workflow_dispatch:
+    inputs:
+      good:
+        description: 良い版（タグかコミット。例 known-good/0.1.2402）
+        required: true
+      bad:
+        description: 悪い版（タグかコミット。空なら master）
+        required: false
+        default: master
+      metric:
+        description: 何で判定するか
+        type: choice
+        required: true
+        default: feel-new-to-badge-ms
+        options:
+          - feel-new-to-badge-ms
+          - feel-press-ms
+          - feel-idle-changes
+          - feel-wrong-people
+          - test
+      good_value:
+        description: 良い側の数（体感の数で判定するとき）
+        required: false
+      bad_value:
+        description: 悪い側の数（体感の数で判定するとき）
+        required: false
+      test_path:
+        description: 試験ファイル（metric が test のとき。今の master にある vitest の試験）
+        required: false
+      needs:
+        description: この試験が要るファイル（無いコミットは飛ばす）
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bisect
+  cancel-in-progress: false
+
+jobs:
+  bisect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GOOD: ${{ inputs.good }}
+      BAD: ${{ inputs.bad }}
+      METRIC: ${{ inputs.metric }}
+      GOOD_VALUE: ${{ inputs.good_value }}
+      BAD_VALUE: ${{ inputs.bad_value }}
+      TEST_PATH: ${{ inputs.test_path }}
+      NEEDS: ${{ inputs.needs }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: master
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium for Playwright
+        if: inputs.metric != 'test'
+        run: npx playwright install chromium --with-deps
+
+      - name: 今の版の判定と計器を写す
+        run: |
+          mkdir -p .bisect-tools
+          cp scripts/bisect-judge.mjs scripts/measure-feel.mjs .bisect-tools/
+          cp package-lock.json node_modules/.bisect-lock
+          if [ "$METRIC" = "test" ]; then
+            test -f "$TEST_PATH"
+            cp "$TEST_PATH" ".bisect-tools/$(basename "$TEST_PATH")"
+          fi
+
+      - name: 二分して最初に悪くなったコミットを探す
+        run: |
+          if [ "$METRIC" = "test" ]; then
+            set -- --test ".bisect-tools/$(basename "$TEST_PATH")"
+            if [ -n "$NEEDS" ]; then set -- "$@" --needs "$NEEDS"; fi
+          else
+            set -- --metric "$METRIC" --good "$GOOD_VALUE" --bad "$BAD_VALUE"
+          fi
+          # まずマージ単位(first-parent)で探す。
+          bad_ref="$BAD"
+          if [ "$BAD" = "master" ]; then bad_ref=HEAD; fi
+          git bisect start --first-parent "$bad_ref" "$GOOD"
+          xvfb-run -a git bisect run node .bisect-tools/bisect-judge.mjs "$@" | tee bisect-output.txt
+          {
+            echo "### 原因のコミットを探した結果"
+            echo ""
+            echo "良い版 \`$GOOD\`・悪い版 \`$BAD\`・判定 \`$METRIC\`"
+            echo ""
+            echo '```'
+            grep -E "^\[bisect\]|first bad commit|skipped commits|could be any of" bisect-output.txt || true
+            echo "最初に悪くなったコミット(境界で飛ばしたものがあれば候補の1つ)"
+            git log -1 --format="%H %s" refs/bisect/bad
+            git bisect log | tail -n 30
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
