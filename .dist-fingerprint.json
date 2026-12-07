@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "mode": "default",
-  "fingerprint": "5719ad54dd5e1c5f2ee3933b911da52b2d8b8024634b53b68e75fad1cfc0651f",
+  "fingerprint": "890face3f393ca570bc7bce1cf916c7e3ed6005b0a0b10584759e14f8e9dd7fe",
   "inputs": [
     "app/app.js",
     "app/changelog-web-stub.js",
@@ -1264,7 +1264,7 @@
     "extension/dist/native-voice-sw.js": "720be33b83c5a139ef8fa4a9c5768c1cb73fe3a6c55d2d140269164945abec2e",
     "extension/dist/voice-native-guide.js": "229fc0d49aea2799da01013f72ea163a438a6d035b8f2ee0bf0d9f81b7bdf81b",
     "extension/dist/welcome.js": "229fc0d49aea2799da01013f72ea163a438a6d035b8f2ee0bf0d9f81b7bdf81b",
-    "extension/dist/self-update-sw.js": "316bcce8e78b3efaf454dd499fe89f617115d4c571d08d922b0ff9b19a904b62",
+    "extension/dist/self-update-sw.js": "40f801869064c33cee19affc3129ed5ff7e69f46937e58b300ab18d679251b3e",
     "extension/dist/content.js": "7821bed9ec549eb23fa9ae9762e38107b4f8ed5ad3758f8990aa54451c04ed75",
     "extension/dist/content-boot.js": "1243d9ad8ffd12c934f51d46bfbe21de3267c3cd2778e032e6f8afc56bb6f1df",
     "extension/dist/nico-video-watch.js": "4a3547af72aa050f02d1769080dba6fc639792013704e3ffc982dcb2dc97a919",
@@ -1287,7 +1287,7 @@
     "app/dist/phone.js": "b8584722ba772174b0b0e344546de1692c1f8022a6a87105986247a07665b684",
     "app/dist/live-ranking.js": "920cd22ae00dc7ca2ce0327ac14e02287dcb7c9d7b8539342b4de9278cc9bf5d",
     "extension/dist/yt-content-chat.js": "701ec5a3a507e3ed514957b6865d0da1bfe052c7c8c15613dca6eb63061c3e93",
-    "extension/dist/yt-background.js": "5a1a8079657901ea656170d70769b5765224ad2e1daa09f2351102d47f7f8274",
+    "extension/dist/yt-background.js": "7c1507f412344bbda42d0273f37f70d5d18b6b26f5195bf165733aa2a777bcca",
     "extension/dist/yt-sidepanel.js": "16e1664ea7a706f53a39ff34e3aa70351d2e455ae4d66e569bb8ec9639d32df3",
     "extension/dist/yt-marketing-export.js": "d2d0f614a583e3dcb8394b8d1e761cccfc28105a967ce08cfd61377c4173110f",
     "extension/dist/yt-comeview.js": "4ec21aad6286ae15a36f950e147e15adf8061881949fa5bb4617ac3e868f1866",
