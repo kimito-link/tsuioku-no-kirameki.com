@@ -104,6 +104,8 @@ jobs:
             echo ""
             echo '```'
             grep -E "^\[bisect\]|first bad commit|skipped commits|could be any of" bisect-output.txt || true
+            echo "最初に悪くなったコミット(境界で飛ばしたものがあれば候補の1つ)"
+            git log -1 --format="%H %s" refs/bisect/bad
             git bisect log | tail -n 30
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"

@@ -51,5 +51,7 @@ it('わざと悪くしたコミットを git bisect run が名指しする', () 
   symlinkSync(join(root, 'node_modules'), join(dir, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
   git('bisect', 'start', bad, good);
   const log = git('bisect', 'run', process.execPath, '.bisect-tools/bisect-judge.mjs', '--test', '.bisect-tools/count.test.js', '--needs', 'src/count.js', '--no-install');
-  expect(log).toContain(`${culprit} is the first bad commit`);
+  // 結果は git の文言でなく bisect の印から読む(git の版で文言が変わる)。
+  expect(log).toMatch(/first '?bad'? commit/);
+  expect(git('rev-parse', 'refs/bisect/bad')).toBe(culprit);
 }, 120_000);
