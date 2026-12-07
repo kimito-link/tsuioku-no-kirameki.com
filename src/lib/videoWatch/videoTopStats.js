@@ -193,11 +193,36 @@ export function videoLoadState(card) {
   return { state: 'waiting', label: '読み込み中…' };
 }
 
-/** @param {any} card */
-function videoLoadStateHtml(card) {
+/** これより多い動画は読み終わるまで数分かかる(実測 2026-12-07: 3,080 件の動画で約8分) */
+export const VIDEO_LOAD_SLOW_TOTAL = 1000;
+
+/**
+ * 2026-12-07(りんく「読み込みが全部おわったかどうかわからない」の続き): 読み込み中は、どこまで進んだか(%)と、
+ *   コメントが多い動画では「数分かかる・終わると音が鳴る」を出す。止まって見えないようにするため。
+ * @param {any} card
+ * @param {{ recorded: number | null, officialComments: number | null } | null} m
+ * @returns {{ label: string, hint: string }}
+ */
+export function videoLoadProgressText(card, m) {
+  const s = videoLoadState(card);
+  if (s.state !== 'loading' && s.state !== 'waiting') return { label: s.label, hint: '' };
+  const total = m?.officialComments ?? null;
+  const got = m?.recorded ?? null;
+  if (total == null || total <= 0 || got == null) return { label: s.label, hint: '' };
+  const pct = Math.max(0, Math.min(99, Math.floor((got / total) * 100)));
+  const hint = total >= VIDEO_LOAD_SLOW_TOTAL ? '数分かかります。終わると音が鳴ります' : '';
+  return { label: `${s.label} ${pct}%`, hint };
+}
+
+/** @param {any} card @param {{ recorded: number | null, officialComments: number | null } | null} [m] */
+function videoLoadStateHtml(card, m = null) {
   const s = videoLoadState(card);
   if (s.state === 'none') return '';
-  return `<div class="nl-video-stat-load" data-load-state="${esc(s.state)}">${esc(s.label)}</div>`;
+  const t = videoLoadProgressText(card, m);
+  return (
+    `<div class="nl-video-stat-load" data-load-state="${esc(s.state)}">${esc(t.label)}</div>` +
+    (t.hint ? `<div class="nl-live-stat-sub nl-video-stat-load-hint" style="white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35">${t.hint.split('。').filter(Boolean).map((x) => esc(x)).join('。<br>')}</div>` : '')
+  );
 }
 
 /** 記録の札の中の、公式件数つきの一言(新しい行は足さない)
@@ -245,7 +270,7 @@ export function videoTopStatsHtml(card) {
     `<div class="nl-live-stat-card nl-live-stat-card--comments" title="この動画のページから、いま読み込んだコメントの件数です。">` +
     `<img class="nl-live-stat-icon" src="images/yukkuri-charactore-english/link/link-yukkuri-smile-mouth-open.png" alt="" decoding="async" />` +
     `<div class="nl-live-stat-label">記録</div>` +
-    videoLoadStateHtml(card) +
+    videoLoadStateHtml(card, m) +
     `<div class="nl-live-stat-value${m.recorded == null ? ' is-placeholder' : ''}">${esc(fmt(m.recorded))}</div>` +
     `<div class="nl-live-stat-unit">件読んだ</div>` +
     replySplit +

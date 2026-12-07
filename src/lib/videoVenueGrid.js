@@ -264,8 +264,17 @@ export function buildVideoVenueGridModel(board, opts = {}) {
           (/** @type {number} */ acc, /** @type {any} */ c) => acc + (Number(c?.likeCount) > 0 ? Math.floor(Number(c.likeCount)) : 0),
           0,
         );
+        // 2026-12-07(りんく「会場モードもPOPも同様に」): 返信の行がまだ読めていないコメントは、ページが出した返信の数(replyCount)を使う。
+        //   横の欄の札(viewerBehaviorLiveLayout.js)と同じ決め方。多い方を採る(足し合わせない)
+        const fromComments = (Array.isArray(r.comments) ? r.comments : []).reduce((/** @type {number} */ acc, /** @type {any} */ c) => {
+          const official = Number(c?.replyCount) > 0 ? Math.floor(Number(c.replyCount)) : 0;
+          const loaded = Array.isArray(c?.replies) ? c.replies.length : 0;
+          return acc + Math.max(official, loaded);
+        }, 0);
+        const replyCount = Math.max(allReplies.length, fromComments);
         return {
-          ...(allReplies.length ? { replyCount: allReplies.length, replies: allReplies.slice(0, 10) } : {}),
+          ...(replyCount > 0 ? { replyCount } : {}),
+          ...(allReplies.length ? { replies: allReplies.slice(0, 10) } : {}),
           ...(likeSum > 0 ? { likeTotal: likeSum } : {}),
         };
       })(),
