@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1559 件
+## ⚠️ 役割コメントが無いソース 18 / 1562 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1277,7 +1277,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3221)
+- 📁 **src/** (3225)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1314,8 +1314,8 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (176)
-    - 📁 **popup/** (29)
+  - 📁 **extension/** (177)
+    - 📁 **popup/** (30)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
         - `devMonitorExport.test.js`
@@ -1335,6 +1335,7 @@
       - `renderAcquisitionDashboard.test.js`
       - `videoBoardScrollAnchor.js` — 動画ボード(#nlsb-viewer-behavior-board)や「▼ 続きを見る」の追記で
       - `videoBoardScrollAnchor.test.js`
+      - `viewerSurgeNote.js` — 横の欄の「視聴者数が急に増えたのに理由が記録に見当たらない」一言(判定は src/lib/viewerSurge.js)。
       - `wireLaneUserDetailOpen.js` — 応援レーン(story user lane)のタイルを押したら、その人の「この配信での発言一覧」を
       - `wireLaneUserDetailOpen.test.js`
       - `wirePanelVoiceReadingButton.js` — パネルの「読み上げ」を会場と同じ ON/OFF にする。
@@ -1676,7 +1677,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2845)
+  - 📁 **lib/** (2848)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -4381,6 +4382,9 @@
     - `viewerRetentionSectionHtml.js` — マーケ分析レポートの章「視聴維持率（最後まで見たか・推定）」。
     - `viewerSelfLaneAggregate.js` — v0.1.775: popup の応援アイコン列(りんく段)に「自分(視聴者)」を出すための合成集約。
     - `viewerSelfLaneAggregate.test.js`
+    - `viewerSurge.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `viewerSurge.test.js`
+    - `viewerSurgeHtml.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `virtualFaceGrid.js` — 顔グリッドの「見える行だけ DOM に置く」計算と、既存のスクロール枠への取り付け。
     - `virtualFaceGrid.test.js`
     - `voiceAgeGate.js` — 読み上げアイテムが鮮度切れかどうか判定する純関数。
@@ -4589,7 +4593,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (125)
+- 📁 **tests/** (126)
   - 📁 **contract/** (9)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -4600,7 +4604,7 @@
     - `releaseWorkflow.test.js`
     - `storyDiagMirrorPublish.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (113)
+  - 📁 **e2e/** (114)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -4715,6 +4719,7 @@
     - `venue-stat-strip.spec.js`
     - `venue-voice-person.spec.js`
     - `venueProbe.js` — 会場(視聴ページの中・.nlsb-toggle で開く)の状態を、全サービス共通の形で読み取る計器。
+    - `viewer-surge-panel-note.spec.js`
     - `voice-all-platforms.spec.js`
     - `watch-messaging.spec.js`
     - `whowatch-recording.spec.js`

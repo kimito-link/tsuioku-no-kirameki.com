@@ -6520,6 +6520,16 @@
       ]
     },
     {
+      "file": "src/extension/popup/viewerSurgeNote.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/extension/popup/wireLaneUserDetailOpen.js",
       "featureCount": 1,
       "features": [
@@ -12031,6 +12041,26 @@
     },
     {
       "file": "src/lib/viewerSelfLaneAggregate.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/viewerSurge.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/viewerSurgeHtml.js",
       "featureCount": 1,
       "features": [
         "popup"

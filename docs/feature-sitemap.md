@@ -132,7 +132,7 @@
   - `src/lib/monotonicCommentCount.js`
 - **storage キー定義** — chrome.storage のキー名の正本(nls_comments_<lv> 等)
   - `src/lib/storageKeys.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 92</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 93</summary>
 
 - `extension-youtube/sidepanel.js` — ニコ生版 popup-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/src/pfEmoteStore.js` — Twitch/Kick の視聴ページ(content)で見た絵文字の「名前 → 画像」を storage に覚える。
@@ -148,6 +148,7 @@
 - `src/extension/content-boot.js` — 記録エンジン(content.js・約1.5MB)を、配信の視聴フレームだけに載せる。
 - `src/extension/ext-census-sw.js` — Service Worker 側: 各拡張文書の「忙しさ」報告を受けて、storage の台帳へ足す。
 - `src/extension/liveEventsPublisher.js` — v0.1.1757: status.html?publisher=1 の「スマホへ新着をすぐ届ける係」の配線(chrome.storage・fetch・タイマー)。
+- `src/extension/popup/viewerSurgeNote.js` — 横の欄の「視聴者数が急に増えたのに理由が記録に見当たらない」一言(判定は src/lib/viewerSurge.js)。
 - `src/lib/appliedEntriesMemo.js` — 大きな記録で「同じ行・同じ控え」なら、正規化と名前・顔の重ね直しの結果を使い回す(v0.1.2023)。
 - `src/lib/autoBackupState.js` — v0.1.808(星野ロミ式コンポーネント化・第1弾): content-entry.js の巨大化を抑えるため、
 - `src/lib/bigRecordYield.js` — 大きな記録(数万行・数千人)を扱うとき、長い仕事の合間に画面へ手を返すための決まり(v0.1.1997)。
@@ -1366,7 +1367,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 452</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 454</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1764,6 +1765,8 @@
 - `src/lib/viewerBehavior.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/viewerBehaviorMatch.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/viewerCountProbeMerge.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/viewerSurge.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/viewerSurgeHtml.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/waitAndSendExtensionMessage.js` — Wait for the extension messaging endpoint to become ready, then send
 - `src/lib/watchAudienceCopy.js` — watch パネル「観客メモ」用の短文・ツールチップ文言（DOM 非依存）。
 - `src/lib/watchContext.js` — watch ページ URL と直前の lv から、コンテンツスクリプト用の文脈を純関数で求める
@@ -1895,6 +1898,6 @@
 - `v0.1.2388` 2026-12-06 — 会場の観客の絵を別の処理で描くようにしました
 
 ### その他 (3版)
+- `v0.1.2399` 2026-12-07 — 視聴者数が急に増えた時間帯を確かめられます
 - `v0.1.2395` 2026-12-07 — 反応の多い人の顔に枠が付き、ひと目で分かります
 - `v0.1.2391` 2026-12-06 — 記録が多い配信で横の欄がさらに軽くなりました
-- `v0.1.2379` 2026-12-05 — 配信コメントの読み間違いを減らしました

@@ -739,6 +739,7 @@
 | `src/extension/popup/renderAcquisitionDashboard.js` | 1 | ポップアップ(応援レーン) |
 | `src/extension/popup/report/htmlReportDocument.js` | 1 | ポップアップ(応援レーン) |
 | `src/extension/popup/videoBoardScrollAnchor.js` | 1 | ポップアップ(応援レーン) |
+| `src/extension/popup/viewerSurgeNote.js` | 1 | ポップアップ(応援レーン) |
 | `src/extension/popup/wireLaneUserDetailOpen.js` | 1 | ポップアップ(応援レーン) |
 | `src/extension/popup/wirePanelVoiceReadingButton.js` | 1 | ポップアップ(応援レーン) |
 | `src/extension/popup/wireVoiceChorusToggle.js` | 1 | ポップアップ(応援レーン) |
@@ -1291,6 +1292,8 @@
 | `src/lib/viewerRetentionEstimate.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/viewerRetentionSectionHtml.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/viewerSelfLaneAggregate.js` | 1 | ポップアップ(応援レーン) |
+| `src/lib/viewerSurge.js` | 1 | ポップアップ(応援レーン) |
+| `src/lib/viewerSurgeHtml.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/voiceBubbleRealtimeParity.js` | 1 | 状態速報ページ |
 | `src/lib/voiceButtonLabel.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/voiceComment.js` | 1 | 記録エンジン(watchページ常駐) |

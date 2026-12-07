@@ -40,6 +40,7 @@ graph LR
   n_popup --> n_src_extension_popup_renderAcquisitionDashboard_js["extension/popup/renderAcquisitionDashboard.js"]
   n_popup --> n_src_extension_popup_report_htmlReportDocument_js["extension/popup/report/htmlReportDocument.js"]
   n_popup --> n_src_extension_popup_videoBoardScrollAnchor_js["extension/popup/videoBoardScrollAnchor.js"]
+  n_popup --> n_src_extension_popup_viewerSurgeNote_js["extension/popup/viewerSurgeNote.js"]
   n_popup --> n_src_extension_popup_wireLaneUserDetailOpen_js["extension/popup/wireLaneUserDetailOpen.js"]
   n_popup --> n_src_extension_popup_wirePanelVoiceReadingButton_js["extension/popup/wirePanelVoiceReadingButton.js"]
   n_popup --> n_src_extension_popup_wireVoiceChorusToggle_js["extension/popup/wireVoiceChorusToggle.js"]
@@ -52,8 +53,7 @@ graph LR
   n_popup --> n_src_extension_story_laneContentLod_js["extension/story/laneContentLod.js"]:::shared
   n_popup --> n_src_extension_story_renderStoryUserLaneDom_js["extension/story/renderStoryUserLaneDom.js"]:::shared
   n_popup --> n_src_extension_story_virtualFaceLaneDom_js["extension/story/virtualFaceLaneDom.js"]:::shared
-  n_popup --> n_src_extension_viewerBehaviorBoardPaint_js["extension/viewerBehaviorBoardPaint.js"]
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 617 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 620 ファイル省略（全件は storage-bus.md / metafile 参照）。
