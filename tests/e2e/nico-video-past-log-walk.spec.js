@@ -134,6 +134,19 @@ test.describe('ニコニコ動画の過去ログを最後まで読む', () => {
     expect(walkCalls.every((b) => b.params.targets.length === 1)).toBe(true);
   });
 
+  test('ログイン済み: 「全部読む」の合図 1 回で、空のスレッドや重なりで止まらず最後まで読む', async ({ context }) => {
+    const walkCalls = await serveNico(context, true);
+    const sw = await extWorker(context);
+    const page = await context.newPage();
+    await page.goto(`https://www.nicovideo.jp/watch/${VID}`);
+    await expect.poll(async () => (await readCard(sw))?.card?.readComments || 0, { timeout: 30_000 }).toBeGreaterThanOrEqual(300);
+    // 会場の「全部読む」と同じ合図(最初の 1 回は空の default スレッド・次はページが読んだ分と重なる)
+    await page.evaluate(() => document.dispatchEvent(new CustomEvent('nls-vod-feed-request', { detail: 'all' })));
+    await expect.poll(async () => (await readCard(sw))?.card?.commentFeed?.done === true, { timeout: 15_000 }).toBe(true);
+    expect((await readCard(sw)).card.readComments).toBe(TOTAL);
+    expect(walkCalls.length).toBeLessThanOrEqual(4);
+  });
+
   test('ログインしていない: 読みに行かず、理由がカードに残る', async ({ context }) => {
     const walkCalls = await serveNico(context, false);
     const sw = await extWorker(context);
