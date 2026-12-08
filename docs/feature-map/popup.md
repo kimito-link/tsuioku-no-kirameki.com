@@ -42,6 +42,7 @@ graph LR
   n_popup --> n_src_extension_popup_videoBoardScrollAnchor_js["extension/popup/videoBoardScrollAnchor.js"]
   n_popup --> n_src_extension_popup_viewerSurgeNote_js["extension/popup/viewerSurgeNote.js"]
   n_popup --> n_src_extension_popup_wireLaneUserDetailOpen_js["extension/popup/wireLaneUserDetailOpen.js"]
+  n_popup --> n_src_extension_popup_wireModerationActions_js["extension/popup/wireModerationActions.js"]
   n_popup --> n_src_extension_popup_wireMoodPrefsControls_js["extension/popup/wireMoodPrefsControls.js"]
   n_popup --> n_src_extension_popup_wirePanelVoiceReadingButton_js["extension/popup/wirePanelVoiceReadingButton.js"]
   n_popup --> n_src_extension_popup_wireVoiceChorusToggle_js["extension/popup/wireVoiceChorusToggle.js"]
@@ -52,8 +53,7 @@ graph LR
   n_popup --> n_src_extension_popup_wireVoiceVolumeSlider_js["extension/popup/wireVoiceVolumeSlider.js"]
   n_popup --> n_src_extension_speechTranscriptPanel_js["extension/speechTranscriptPanel.js"]
   n_popup --> n_src_extension_statusPublisherHost_js["extension/statusPublisherHost.js"]
-  n_popup --> n_src_extension_story_laneContentLod_js["extension/story/laneContentLod.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 626 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 629 ファイル省略（全件は storage-bus.md / metafile 参照）。

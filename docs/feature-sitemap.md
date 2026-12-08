@@ -1375,7 +1375,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 463</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 467</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1513,6 +1513,7 @@
 - `src/extension/orphanTabAutoReloadHost.js` — 放送ページ(content script の一番外側)で、拡張の入れ替え後に古い版のまま止まったページを自分で読み込み直す見回りを始める。
 - `src/extension/popup/eventLiveBoardPopup.js` — 2026-11-21 Phase 2: popup のイベント💎ボード（いまの順位・pt・次の順位まで）。popup-entry.js は
 - `src/extension/popup/init/frameTheme.js` — frameTheme — popup の「配色プリセット/枠テーマ」一式。
+- `src/extension/popup/wireModerationActions.js` — 横の欄「ネガティブ寄りの人」の BAN・タイムアウトのボタン(正本の判断は src/lib/moderationActions.js)。
 - `src/extension/popup/wireMoodPrefsControls.js` — 詳細設定「場の空気」の2つのチェック(正本の値は moodPrefs.js)。
 - `src/extension/self-update-sw-entry.js` — 開発版の拡張が、拡張のフォルダの新しい版に自分で入れ替わる(v0.1.1802)。
 - `src/extension/self-update.d.ts` — self-update.js(キットの写し・無改変)の型。写しを型検査から外し、ここで形だけ示す。
@@ -1523,6 +1524,7 @@
 - `src/extension/vod-video-watch-entry.js` — Twitch VOD・Kick VOD・ツイキャス録画・ABEMA エピソード・TikTok 通常動画向けの小さい入口。
 - `src/extension/welcome-entry.js` — はじめにページ(extension/welcome.html)。読むだけのページなので、全拡張文書共通の忙しさ台帳だけ載せる。
 - `src/extension/whatsNewNoticeUi.js` — ポップアップ／横の欄に「この版で変わったこと」を出す。
+- `src/extension/ytChatModerationMenu.js` — YouTube のチャット欄で、その人の最新のコメントの公式メニュー(︙)を開く(2026-12-08)。
 - `src/lib/aboutBlankGapVerdict.js` — ★about:blank の隙間(残り32ms)に対する【確定した判定】。
 - `src/lib/adMessageCensus.js` — 「広告/ギフトの生データに【メッセージ】が入っているか」を数えるだけの計器。
 - `src/lib/adObservationLog.js` — 広告(ニコニ広告)の「いつ増えたか」を、拡張が【気づいた時刻】として残す(純関数)。v0.1.1665。
@@ -1631,6 +1633,8 @@
 - `src/lib/mirrorBundle.js` — 5種類の「鏡」を同一 tick の 1 バンドルとして扱うための合流バッファ純関数。
 - `src/lib/mirrorBundleFlushScheduler.js` — 鏡バンドルの flush スケジューラ(状態を内部に閉じた純ロジック・タイマー非依存)。
 - `src/lib/mirrorSanitize.js` — v0.1.237: 北極星「鏡のように貼り付け」用の自前最小サニタイザ。
+- `src/lib/moderationActions.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/moderationTarget.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/moodPeople.js` — 人ごとの気持ちの傾き(赤=ポジティブ寄り・青=ネガティブ寄り)の正本。
 - `src/lib/moodPrefs.js` — 場の空気の見せ方の設定(2026-12-08 りんく「ユーザー選択型がいい」)。正本はここ1か所。
 - `src/lib/moveNodePreservingState.js` — 【層】L1 DOM 小道具(chrome.* 非依存・テスト可能)
@@ -1851,7 +1855,11 @@
 - `v0.1.2394` 2026-12-07 — 記録が多い配信で横の欄の話題の計算を軽くしました
 - `v0.1.2393` 2026-12-06 — 記録が混んでいてもコメビュの非表示がすぐ効くように
 
-### 🏟 会場・席 (7版)
+### 🙂 匿名(184) (1版)
+- `v0.1.2411` 2026-12-08 — 配信中にその場で BAN・タイムアウト
+
+### 🏟 会場・席 (8版)
+- `v0.1.2411` 2026-12-08 — 配信中にその場で BAN・タイムアウト
 - `v0.1.2410` 2026-12-08 — 人ごとのポジティブ・ネガティブが分かるように
 - `v0.1.2404` 2026-12-07 — 会場の欄に下の文字が透けて重なるのを直しました
 - `v0.1.2398` 2026-12-07 — 顔の「+N件」が全員に付く不具合を直しました
@@ -1867,10 +1875,13 @@
 - `v0.1.2400` 2026-12-07 — 配信者と題を横の欄の一番上に出しました
 - `v0.1.2398` 2026-12-07 — 顔の「+N件」が全員に付く不具合を直しました
 
+### 🧊 storage安定 (1版)
+- `v0.1.2411` 2026-12-08 — 配信中にその場で BAN・タイムアウト
+
 ### ⚡ 描画・性能 (1版)
 - `v0.1.2403` 2026-12-07 — 横の欄を上へ戻すとき引っかかるのを直しました
 
-### その他 (10版)
+### その他 (9版)
 - `v0.1.2409` 2026-12-08 — 配信で話した内容を文字にして振り返れます
 - `v0.1.2408` 2026-12-08 — 場の空気が赤と青の温度計で一目で分かるように
 - `v0.1.2407` 2026-12-08 — ニコ動の「全部読む」が途中で止まらなくなりました
@@ -1880,4 +1891,3 @@
 - `v0.1.2401` 2026-12-07 — 人の多い配信で顔が揺れてちらつくのを直しました
 - `v0.1.2399` 2026-12-07 — 視聴者数が急に増えた時間帯を確かめられます
 - `v0.1.2395` 2026-12-07 — 反応の多い人の顔に枠が付き、ひと目で分かります
-- `v0.1.2391` 2026-12-06 — 記録が多い配信で横の欄がさらに軽くなりました
