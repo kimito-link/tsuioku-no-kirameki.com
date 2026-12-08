@@ -661,6 +661,9 @@ export function paintAtmosphereHost(host, source, opts = {}) {
       : null;
     const peopleSig = negativePeople ? negativePeople.map((p) => `${p.userId}:${p.neg}`).join(',') : '-';
     const sig = `${bal.sig}|t:${topics.sig}|s:${slim ? 1 : 0}|p:${peopleSig}`;
+    // 送信欄の一言は、この描画が決めた温度だけを読む(もう一度数えない)。同じ値なら属性は書き直さない。
+    const tempAttr = String(bal.temp);
+    if (host.getAttribute('data-mood-temp') !== tempAttr) host.setAttribute('data-mood-temp', tempAttr);
     if (host.getAttribute('data-sig') === sig) return false;
     host.setAttribute('data-sig', sig);
     host.classList?.toggle?.('nlsb-atm--slim', slim);
@@ -686,6 +689,21 @@ export function paintAtmosphereHost(host, source, opts = {}) {
 }
 
 export const ATMOSPHERE_LIVE_PANEL_LIGHT_CLASS = 'nlsb-atm--light';
+
+/**
+ * 直前の場の空気の描画が残した温度。無いときは 0(どちらでもない)。再計算はしない。
+ * @param {ParentNode | null | undefined} root
+ * @returns {number}
+ */
+export function readPaintedMoodTemp(root) {
+  try {
+    const host = root?.querySelector?.(`[${ATMOSPHERE_HOST_ATTR}]`);
+    const n = Number(host?.getAttribute?.('data-mood-temp'));
+    return Number.isFinite(n) ? n : 0;
+  } catch {
+    return 0;
+  }
+}
 
 /**
  * ライブの横の欄で、記録・同時視聴などの数字の下に場の空気の帯を出す。

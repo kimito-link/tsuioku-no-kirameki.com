@@ -87,6 +87,7 @@ import { isAllSelfWrittenRenderArtifacts, stripSelfWrittenRenderArtifacts } from
 import { isSlowStorageKey, isThrottledExtraStorageKey } from '../lib/storageTriggerPolicy.js';
 import { addRepaintReason } from '../lib/repaintReasonCensus.js';
 import { deriveCommentPostUiState } from '../lib/commentPostUi.js';
+import { commentPlaceholderWithWarmInvite, stepCommentWarmInvite } from '../lib/commentWarmInvite.js';
 import {
   resolveCommentPostStatus,
   commentComposeAriaDescribedBy } from '../lib/commentPostStatusPresentation.js';
@@ -3381,7 +3382,38 @@ function clearCommentPostNotice() {
   COMMENT_POST_UI_STATE.notice = null;
 }
 
+/** 場の一言のならし。温度は場の空気を描いた値だけを持つ。 */
+let commentWarmInvite = null;
+let commentWarmTemp = 0;
+
+function warmInviteLiveNow() {
+  try {
+    return document.documentElement?.getAttribute('data-nl-video-watch') !== '1';
+  } catch {
+    return true;
+  }
+}
+
+/** @param {number} [temp] @param {boolean} [live] @returns {boolean} 一言の有無が変わったら true */
+function syncCommentWarmInvite(temp, live) {
+  if (typeof temp === 'number' && Number.isFinite(temp)) commentWarmTemp = temp;
+  const onLive = typeof live === 'boolean' ? live : warmInviteLiveNow();
+  const prev = commentWarmInvite?.text || '';
+  commentWarmInvite = stepCommentWarmInvite(commentWarmInvite, {
+    temp: commentWarmTemp,
+    now: Date.now(),
+    live: onLive,
+  });
+  return (commentWarmInvite.text || '') !== prev;
+}
+
+function noteWarmPaint() {
+  const painted = Number(document.querySelector('#liveStatCards [data-atmosphere-host]')?.getAttribute('data-mood-temp'));
+  if (syncCommentWarmInvite(Number.isFinite(painted) ? painted : 0, warmInviteLiveNow())) paintCommentComposeUi();
+}
+
 function paintCommentComposeUi() {
+  syncCommentWarmInvite();
   const commentInput = /** @type {HTMLTextAreaElement|null} */ ($('commentInput'));
   const postBtn = /** @type {HTMLButtonElement|null} */ ($('postCommentBtn'));
   const rawText = String(commentInput?.value || '');
@@ -3398,6 +3430,8 @@ function paintCommentComposeUi() {
   if (relay && !relay.canSend() && !COMMENT_POST_UI_STATE.submitting) {
     baseState = { ...baseState, buttonDisabled: true, placeholder: 'PCとつながると送れます(上の帯を見てね)' };
   }
+  const invited = commentPlaceholderWithWarmInvite(baseState.placeholder, commentWarmInvite?.text || '');
+  if (invited !== baseState.placeholder) baseState = { ...baseState, placeholder: invited };
 
   if (commentInput) {
     setAttrIfChanged(commentInput, 'placeholder', String(baseState.placeholder));
@@ -7394,7 +7428,7 @@ const _laneMirrorPacer = createLaneMirrorPacer({ onFlush: (input) => publishLane
  *   pickedLength: number, totalCandidates: number }} input */
 function publishLaneMirror(input) {
   if (INLINE_PASSIVE) return; // 受動ビュー: 鏡を上書きしない
-  const atmSnap = liveAtmosphereSnapshotFrom(STORY_SOURCE_STATE, input && input.liveId); try { paintLiveStatCardsAtmosphere(document, atmSnap ? { atmosphere: atmSnap } : (input && input.buckets), atmSnap ? { peopleRows: STORY_SOURCE_STATE.storageRowsForCurrentLive } : {}); } catch { /* 帯の失敗で欄を止めない */ } // v0.1.2318: 帯は記録したコメント(最後の500件)から・結果を鏡に載せて会場とそろえる。ニコ生の POP も他サービスと同じく出す(画面の種類で分けない)
+  const atmSnap = liveAtmosphereSnapshotFrom(STORY_SOURCE_STATE, input && input.liveId); try { paintLiveStatCardsAtmosphere(document, atmSnap ? { atmosphere: atmSnap } : (input && input.buckets), atmSnap ? { peopleRows: STORY_SOURCE_STATE.storageRowsForCurrentLive } : {}); } catch { /* 帯の失敗で欄を止めない */ } try{noteWarmPaint()}catch{} // v0.1.2318: 帯は記録したコメント(最後の500件)から・結果を鏡に載せて会場とそろえる。ニコ生の POP も他サービスと同じく出す(画面の種類で分けない)
   try {
     const now = Date.now();
     if (!_laneMirrorPacer.gate(input)) return; // ★v0.1.1973: 人が多い配信は間隔を空ける
