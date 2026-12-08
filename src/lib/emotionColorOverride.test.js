@@ -81,7 +81,8 @@ describe('直した言葉の色', () => {
     expect(html).toContain('この言葉の色（このPCだけ。外には送りません）');
     expect(read('src/extension/popup-entry.js')).toContain('wireEmotionColorControls');
     expect(read('src/extension/venueBar.js')).toContain('bindEmotionColorOverrideStorage');
-    expect(read('src/extension/marketing-export-entry.js')).toContain('bindEmotionColorOverrideStorage');
+    expect(read('src/extension/marketing-export-entry.js')).toContain('loadEmotionColorOverridesOnce');
+    expect(read('src/extension/emotionColorOverrideLoad.js')).not.toContain('onChanged');
     expect(read('src/lib/emotionColorOverride.js')).not.toContain('chrome.storage');
     expect(read('src/extension/emotionColorOverrideBind.js')).toContain('chrome.storage.local');
     expect(read('src/extension/emotionColorOverrideBind.js')).not.toContain('fetch(');
