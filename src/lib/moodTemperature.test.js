@@ -33,6 +33,15 @@ describe('場の温度(moodTemperature)', () => {
     expect(computeAtmosphereBalance(rows(['かわいい', '888', 'こんばんは', 'うまい', '初見です'])).temp).toBeGreaterThan(0.4);
     expect(computeAtmosphereBalance(rows(['つまらん', '下手', 'こんばんは', '飽きた', 'きもい'])).temp).toBeLessThan(-0.3);
   });
+  it('容姿への悪口が続くと場はネガティブ側', () => {
+    const bal = computeAtmosphereBalance(rows(['デブ', 'ブス', 'ハゲ', 'チビ', 'ブサイク']));
+    expect(bal.temp).toBeLessThan(-0.15);
+    expect(bal.tempLabel === 'ネガティブ' || bal.tempLabel === 'ややネガティブ').toBe(true);
+  });
+  it('デビューの連呼は場を青にしない', () => {
+    const bal = computeAtmosphereBalance(rows(['デビュー', 'デブュー']));
+    expect(bal.tempLabel).toBe('どちらでもない');
+  });
 });
 
 describe('温度計の針と画面のふち', () => {

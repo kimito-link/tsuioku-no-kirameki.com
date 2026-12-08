@@ -164,6 +164,84 @@ const SUBSTANTIVE_ASK = [
   /分かりにく/, /わかりにく/, /聞き取りにく/, /聞きにく/, /聞こえにく/,
 ];
 
+/**
+ * 容姿への悪口の語幹。ひらがなに畳んだあとの形。
+ * 長い語を先に書く。直後の文字で、デビューや励ましのような別語を外す。
+ * @type {readonly { stem: string, block: RegExp | null }[]}
+ */
+const APPEARANCE_STEMS = [
+  { stem: 'ぶさいく', block: null },
+  { stem: '不細工', block: null },
+  { stem: 'でぶ', block: /^ゅ/ },
+  { stem: 'ぶす', block: null },
+  { stem: 'はげ', block: /^(?:し|ま|たか)/ },
+  { stem: 'ちび', block: /^(?:る|れ|まる|っこ)/ },
+];
+
+/** 直前の拍と同じ母音の「あいうえお」だけを伸ばしとして落とす。 */
+const APPEARANCE_MORA_VOWEL = {
+  あ: 'a', い: 'i', う: 'u', え: 'e', お: 'o',
+  か: 'a', き: 'i', く: 'u', け: 'e', こ: 'o',
+  さ: 'a', し: 'i', す: 'u', せ: 'e', そ: 'o',
+  た: 'a', ち: 'i', つ: 'u', て: 'e', と: 'o',
+  な: 'a', に: 'i', ぬ: 'u', ね: 'e', の: 'o',
+  は: 'a', ひ: 'i', ふ: 'u', へ: 'e', ほ: 'o',
+  ま: 'a', み: 'i', む: 'u', め: 'e', も: 'o',
+  や: 'a', ゆ: 'u', よ: 'o',
+  ら: 'a', り: 'i', る: 'u', れ: 'e', ろ: 'o',
+  わ: 'a', を: 'o',
+  が: 'a', ぎ: 'i', ぐ: 'u', げ: 'e', ご: 'o',
+  ざ: 'a', じ: 'i', ず: 'u', ぜ: 'e', ぞ: 'o',
+  だ: 'a', ぢ: 'i', づ: 'u', で: 'e', ど: 'o',
+  ば: 'a', び: 'i', ぶ: 'u', べ: 'e', ぼ: 'o',
+  ぱ: 'a', ぴ: 'i', ぷ: 'u', ぺ: 'e', ぽ: 'o',
+};
+const APPEARANCE_VOWEL_CHAR = { a: 'あ', i: 'い', u: 'う', e: 'え', o: 'お' };
+
+/**
+ * カタカナ・半角・伸ばし棒・小書き母音を畳む。促音と「ゅ」は残す（境界に使う）。
+ * @param {string} text
+ * @returns {string}
+ */
+function appearanceKey(text) {
+  const nfkc = String(text ?? '').normalize('NFKC').toLowerCase();
+  const hira = nfkc.replace(/[ァ-ヶ]/g, (ch) => {
+    const c = ch.charCodeAt(0);
+    return c >= 0x30a1 && c <= 0x30f6 ? String.fromCharCode(c - 0x60) : ch;
+  })
+    .replace(/[ぁぃぅぇぉ]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) + 1))
+    .replace(/[ー〜～]+/g, '');
+  let folded = '';
+  for (const ch of hira) {
+    const prev = folded ? APPEARANCE_MORA_VOWEL[folded[folded.length - 1]] : '';
+    if (prev && APPEARANCE_VOWEL_CHAR[prev] === ch) continue;
+    folded += ch;
+  }
+  return folded.replace(/っ(?=さいく)/g, '');
+}
+
+/**
+ * 容姿をけなす語か。同じ正本（吹き出し・場の空気）がこれをきつい側に数える。
+ * @param {string} text
+ * @returns {boolean}
+ */
+function hasAppearanceInsult(text) {
+  const keyed = appearanceKey(text);
+  if (!keyed) return false;
+  for (let i = 0; i < APPEARANCE_STEMS.length; i += 1) {
+    const { stem, block } = APPEARANCE_STEMS[i];
+    let from = 0;
+    while (from < keyed.length) {
+      const at = keyed.indexOf(stem, from);
+      if (at < 0) break;
+      const after = keyed.slice(at + stem.length, at + stem.length + 4);
+      if (!block || !block.test(after)) return true;
+      from = at + Math.max(1, stem.length);
+    }
+  }
+  return false;
+}
+
 /** @param {string} text @param {readonly RegExp[]} patterns @returns {number} */
 function countHits(text, patterns) {
   let n = 0;
@@ -245,7 +323,7 @@ export function classifyCommentEmotion(text) {
       fun: countHits(stripped, CUES.fun),
       sad: countHits(stripped, CUES.sad),
       ask: countHits(stripped, CUES.ask),
-      harsh: countHits(stripped, CUES.harsh),
+      harsh: countHits(stripped, CUES.harsh) + (hasAppearanceInsult(stripped) ? 1 : 0),
     };
 
     const totalWarmHits = hits.cheer + hits.moved + hits.wow + hits.fun;
@@ -385,6 +463,7 @@ export function cueKindsInText(text) {
       }
     }
   }
+  if (!out.includes('harsh') && hasAppearanceInsult(src)) out.push('harsh');
   if (_cueKindsCache.size >= _EMOTION_CACHE_MAX) _cueKindsCache.clear();
   _cueKindsCache.set(rawKey, Object.freeze([...out]));
   return out;
@@ -402,7 +481,7 @@ export function isHarshTopicToken(token) {
   for (const re of pats) {
     if (re.test(w)) return true;
   }
-  return false;
+  return hasAppearanceInsult(w);
 }
 
 /** @type {WeakMap<unknown[], { len: number, first: unknown, last: unknown, counts: { cheer: number, moved: number, wow: number, fun: number, plain: number, sad: number, ask: number, harsh: number }, total: number, scoreSum: number }>} */
