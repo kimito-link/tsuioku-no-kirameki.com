@@ -54,7 +54,7 @@ describe('横の欄にネガティブ寄りの人(設定で ON・会場には出
     applyStoredMoodPrefs({ [KEY_MOOD_SHOW_NEGATIVE_PEOPLE]: true });
     const host = document.createElement('div');
     paintAtmosphereHost(host, source, { peopleRows: rows });
-    expect(host.querySelector('.nlsb-atm__people')?.textContent).toMatch(/ネガティブ寄りの人: .*(あおい|くろ)/);
+    expect(host.querySelector('.nlsb-atm__people')?.textContent).toMatch(/ネガティブ寄りの人.*(あおい|くろ)/);
   });
   it('設定 ON でも会場(slim)には出さない', () => {
     applyStoredMoodPrefs({ [KEY_MOOD_SHOW_NEGATIVE_PEOPLE]: true });

@@ -5,6 +5,7 @@ import {
   parseYtChatElement,
   extractYtWatchConcurrentViewersFromText,
 } from '../../src/lib/youtube/ytChatParse.js';
+import { openChatItemMenuForAuthor } from '../../src/extension/ytChatModerationMenu.js';
 import { ytReplayResponseToRecords } from '../../src/lib/youtube/ytReplayChatJson.js';
 import { classifyYtChatInputBlock } from '../../src/lib/youtube/ytChatInputBlock.js';
 import { createYtEchoDedupe } from '../../src/lib/youtube/ytChatEchoDedupe.js';
@@ -1429,6 +1430,16 @@ function setupCommentSendBridge() {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   try {
     chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+      // 2026-12-08: 横の欄の「BAN・タイムアウト」= その人の最新のコメントの公式メニューを開く(選ぶのは利用者)
+      if (msg && msg.type === 'YT_MODERATE_MENU_TO_FRAME') {
+        const wantVid = String(msg.videoId || '');
+        const mineVid = resolveCurrentVideoId();
+        if (wantVid && mineVid && wantVid !== mineVid) return undefined;
+        openChatItemMenuForAuthor(document, String(msg.name || ''), sleep)
+          .then((r) => sendResponse(r))
+          .catch((e) => sendResponse({ ok: false, reason: String(e) }));
+        return true;
+      }
       if (!msg || msg.type !== 'YT_SEND_COMMENT_TO_FRAME') return undefined;
       const want = String(msg.videoId || '');
       const mine = resolveCurrentVideoId();

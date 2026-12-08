@@ -16,6 +16,7 @@
 import { computePseudoLvForVideoId, isYtPseudoLvShape } from '../../src/lib/youtube/ytPseudoLv.js';
 import { setNicoUidAvatarGuessEnabled } from '../../src/lib/supportGrowthTileSrc.js';
 import { setPersonDisplayResolver, foreignPersonDisplay } from '../../src/lib/personDisplayResolver.js';
+import { setModerationTargetResolver } from '../../src/lib/moderationTarget.js';
 import { setYtLvMetaResolver } from '../../src/lib/youtube/ytLvKeyBridge.js';
 import { marketingViewFor } from '../../src/lib/platform/marketingPlatformPlan.js';
 import { makeYtDefaultIconJudge, YT_DEFAULT_ICON_STORE_KEY } from './ytDefaultIcon.js';
@@ -423,6 +424,23 @@ setPersonDisplayResolver((uid, ctx) => {
   if (personDisplayMemo.size >= 20000) personDisplayMemo.clear();
   personDisplayMemo.set(memoKey, { d, key, login });
   return d;
+});
+
+// 2026-12-08: 横の欄の BAN・タイムアウトの相手(正本 moderationActions.js)。内部の数字 ID → サービスの人の鍵 → ログイン名。
+//   分からない人も「ニコ生の人」と取り違えないよう、内部 ID なら必ず答える(platform が空=何も出さない)。
+setModerationTargetResolver((uid, name) => {
+  if (!/^8\d{9}$/.test(uid)) return null;
+  const key = ytKeyForNumericUid(uid).replace(/^topfan:/, '');
+  const pp = key ? platformOfPersonKey(key) : null;
+  const url = key ? ytChannelUrlForNumericUid(uid) : '';
+  if (pp) {
+    const login = key.startsWith(`${pp.personHead}@`) ? key.slice(pp.personHead.length + 1) : loginByPersonKey.get(key) || '';
+    // Kick のコマンドは username(大文字小文字そのまま)。画面の名前が username の形ならそれを使う
+    const cmdLogin = pp.id === 'kick' && /^[A-Za-z0-9_]{2,25}$/.test(name) && name.toLowerCase() === login.toLowerCase() ? name : login;
+    return { platform: pp.id, login: cmdLogin, name, url };
+  }
+  if (/^UC[A-Za-z0-9_-]{22}$/.test(key) || key.startsWith('handle:') || key.startsWith('name:')) return { platform: 'youtube', name, url };
+  return { platform: '', name };
 });
 
 /** @type {Map<string, string>} 数字ID → その人の YouTube のアイコン(分かっている人だけ) */
@@ -1965,6 +1983,14 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
       return realTabsGet(tabId).then((tab) => {
         const vid = streamKeyForWatchUrl(String(tab?.url || ''));
         return { ok: true, items: [], liveId: vid ? pseudoLvForVideoId(vid) : '', frameHref: String(tab?.url || '') };
+      });
+    }
+    if (type === 'NLS_MODERATE') {
+      // 2026-12-08: BAN・タイムアウト(Twitch・Kick)/ その人のコメントのメニューを開く(YouTube)。中身は background が正本から作る
+      return realTabsGet(tabId).then(async (tab) => {
+        const vid = streamKeyForWatchUrl(String(tab?.url || ''));
+        const res = await real.runtime.sendMessage({ type: 'YT_MODERATE', videoId: vid, action: String(message?.action || ''), target: message?.target || null });
+        return res && typeof res === 'object' ? res : { ok: false, reason: 'no-tab' };
       });
     }
     if (type === 'NLS_POST_COMMENT') {
