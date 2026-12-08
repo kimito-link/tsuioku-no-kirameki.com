@@ -4,9 +4,7 @@ import {
   sectionSupportersGiftsHtml,
   SUPPORTERS_GIFTS_MAX_COMMENTS_PER_USER,
   SUPPORTERS_GIFTS_MAX_COMMENT_ONLY_USERS,
-  SUPPORTERS_GIFTS_VISIBLE,
-  SUPPORTERS_MOOD_MIN_COMMENTS,
-  supporterMoodOf
+  SUPPORTERS_GIFTS_VISIBLE
 } from './supportersGiftsSection.js';
 
 const c = (userId, text, at, nickname = '') => ({ userId, text, capturedAt: at, nickname });
@@ -141,44 +139,5 @@ describe('sectionSupportersGiftsHtml: ギフトの単位はサービスに合わ
   });
   it('unit が無ければ今までどおり pt(ニコ生)', () => {
     expect(sectionSupportersGiftsHtml(rows)).toContain('ギフト合計 6 pt');
-  });
-});
-
-describe('人ごとの赤・青のゲージ(2026-12-08 りんく「その人がどれだけポジティブなコメントをしたか」)', () => {
-  const many = (uid, texts) => texts.map((t, i) => c(uid, t, 1_700_000_000_000 + i * 1000, uid));
-  const pos = many('111', ['すごい!', 'かわいい', '888', 'ありがとう', 'こんにちは']);
-  const neg = many('222', ['つまらん', '下手すぎ', '帰れ', '飽きた', 'こんにちは']);
-  const few = many('333', ['すごい', 'つまらん']);
-  const rows = buildSupportersGiftsRows({ comments: [...pos, ...neg, ...few], giftRows: [] });
-  const identity = (row) => ({ thumbCell: '', accountHtml: `acct:${row.label}`, idHtml: '' });
-  const byUid = (uid) => rows.find((r) => r.userKey === `uid:${uid}`);
-
-  it('種類の数え方は場の空気と同じ正本。ポジティブの多い人は寄り=pos、ネガティブの多い人は neg', () => {
-    expect(supporterMoodOf(byUid('111'))).toMatchObject({ lean: 'pos', label: 'ポジティブ寄り' });
-    expect(supporterMoodOf(byUid('222'))).toMatchObject({ lean: 'neg', label: 'ネガティブ寄り' });
-  });
-
-  it(`コメントが${SUPPORTERS_MOOD_MIN_COMMENTS}件未満の人は決めつけない(null)`, () => {
-    expect(supporterMoodOf(byUid('333'))).toBeNull();
-  });
-
-  it('ふつう・質問ばかりの人は どちらでもない', () => {
-    const r = buildSupportersGiftsRows({ comments: many('444', ['こんにちは', 'どこ?', 'へえ', 'なるほど', 'はい']), giftRows: [] });
-    expect(supporterMoodOf(r[0])).toMatchObject({ lean: 'mid' });
-  });
-
-  it('章の頭にポジティブ寄り・ネガティブ寄りの人を名前で出し、各行にゲージが付く', () => {
-    const html = sectionSupportersGiftsHtml(rows, { maskShare: false, renderIdentity: identity });
-    expect(html).toMatch(/ポジティブ寄りの人 1名<\/b>\(111\)/);
-    expect(html).toMatch(/ネガティブ寄りの人 1名<\/b>\(222\)/);
-    expect(html).toContain('data-mood="pos"');
-    expect(html).toContain('data-mood="neg"');
-    expect((html.match(/class="mkt-sg__gauge"/g) || []).length).toBe(2);
-  });
-
-  it('共有用に伏せるときは人ごとの赤・青を出さない', () => {
-    const html = sectionSupportersGiftsHtml(rows, { maskShare: true, renderIdentity: identity });
-    expect(html).not.toContain('mkt-sg__gauge');
-    expect(html).not.toContain('ネガティブ寄り');
   });
 });

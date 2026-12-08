@@ -10,7 +10,6 @@
  * 虹(橙・黄・緑・水色)は使わない(緑が一番多く出て全体の赤青が読めなかった・赤緑の見分けにくさ)。
  * 色を変えるときはこの表だけを直す。どの色も暗い背景で見える明るさにしている。
  */
-import { getMoodPrefs } from './moodPrefs.js';
 const TEMPERATURE_TABLE = Object.freeze([
   Object.freeze({ score: 0.82, name: '赤', hex: '#f2545b' }),
   Object.freeze({ score: 0.41, name: '薄い赤', hex: '#ef8589' }),
@@ -487,7 +486,7 @@ export const MOOD_TEMPERATURE_DAMP = 3;
  * 場の温度(-1 青=ネガティブ 〜 0 灰 〜 +1 赤=ポジティブ)。全画面の「全体の赤・青」はこれだけを使う。
  * ふつう・疑問(基準 0)は分母に入れない=中立の声が多くても赤青は薄まらない。
  * @param {Partial<Record<string, number>> | null | undefined} counts 種類ごとの件数
- * @param {{ lightNegative?: boolean }} [opts] lightNegative=false なら軽い辛口(sad)をネガティブに数えない(省略時は設定 moodPrefs)
+ * @param {{ lightNegative?: boolean }} [opts] lightNegative=false なら軽い辛口(sad)をネガティブに数えない
  * @returns {{ temp: number, opinionated: number }}
  */
 export function moodTemperature(counts, opts = {}) {
@@ -497,7 +496,7 @@ export function moodTemperature(counts, opts = {}) {
     for (const k of EMOTION_KINDS) {
       const c = Math.max(0, Number(counts[k]) || 0);
       if (!c) continue;
-      if (k === 'sad' && !(opts.lightNegative ?? getMoodPrefs().lightNegative)) continue;
+      if (k === 'sad' && opts.lightNegative === false) continue;
       const base = META[k].baseScore;
       if (base === 0) continue;
       sum += c * base;

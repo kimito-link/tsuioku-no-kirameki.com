@@ -15,9 +15,7 @@
  *
  * @module supportersGiftsSection
  */
-import { classifyCommentEmotion, MOOD_THERMO_CSS } from './commentEmotionHeatmap.js';
 import { escapeHtml } from './htmlEscape.js';
-import { moodLeanOf, MOOD_PERSON_MIN_COMMENTS } from './moodPeople.js';
 import { giftLedgerSenderKey } from './marketingGiftThrowLedger.js';
 import { toEpochMs } from './timeAuthority.js';
 
@@ -32,17 +30,6 @@ export const SUPPORTERS_GIFTS_MAX_COMMENT_ONLY_USERS = 300;
 export const SUPPORTERS_GIFTS_OPEN_TOP = 10;
 /** 一覧に最初から並べる人数。残りは「残り N 人」に畳む(畳んだ中のサムネは開くまで描かれない=スクロールが重くならない)。 */
 export const SUPPORTERS_GIFTS_VISIBLE = 50;
-
-/** 人ごとの赤・青のゲージを出す最低の件数(正本 moodPeople.js)。 */
-export const SUPPORTERS_MOOD_MIN_COMMENTS = MOOD_PERSON_MIN_COMMENTS;
-
-/**
- * 人ごとの気持ちの傾き(2026-12-08 りんく「その人がどれだけポジティブなコメントをしたか」)。判定は moodLeanOf。
- * @param {{ commentCount?: number, moodKinds?: Record<string, number> }} row
- */
-export function supporterMoodOf(row) {
-  return row ? moodLeanOf(row.moodKinds, Number(row.commentCount) || 0) : null;
-}
 
 /** 章専用の CSS(マーケの CSS 文字列へ連結する)。 */
 export const SUPPORTERS_GIFTS_CSS = `
@@ -65,15 +52,6 @@ export const SUPPORTERS_GIFTS_CSS = `
 .mkt-sg-search input{flex:1 1 260px;min-width:0;padding:8px 10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;font-size:.95rem}
 .mkt-sg-search input:focus{outline:2px solid #38bdf8;border-color:#38bdf8}
 .mkt-sg-search__result{color:#aab6c8;font-size:.85rem}
-.mkt-sg__mood{display:inline-flex;align-items:center;gap:6px;font-size:.88em;font-weight:700}
-.mkt-sg__gauge{position:relative;display:inline-block;width:72px;height:6px;border-radius:99px}
-.mkt-sg__gauge i{position:absolute;top:-3px;width:3px;height:12px;margin-left:-1.5px;border-radius:2px;background:#fff;box-shadow:0 0 0 1px rgb(0 0 0 / 60%)}
-.mkt-sg__mood.is-pos{color:#f2545b}
-.mkt-sg__mood.is-neg{color:#7ea8f5}
-.mkt-sg__mood.is-mid{color:#aab6c8}
-.mkt-sg-moodsum{margin:.2rem 0 .8rem;padding:.6rem .8rem;border:1px solid #334155;border-radius:8px;background:#0f172a;color:#e2e8f0;line-height:1.6}
-.mkt-sg-moodsum b.is-pos{color:#f2545b}
-.mkt-sg-moodsum b.is-neg{color:#7ea8f5}
 @media print{.mkt-sg,.mkt-sg__table{background:#fff;color:#111}.mkt-sg__table th,.mkt-sg__table td{border-bottom-color:#ccc}.mkt-sg__meta,.mkt-sg__time,.mkt-sg__more,.mkt-sg__body h4,.mkt-sg__table th{color:#333}.mkt-sg-search{display:none}}
 `;
 
@@ -220,7 +198,6 @@ export function formatClockJst(ms) {
  * @typedef {{
  *   userKey: string, userId: string, label: string, avatarUrl: string,
  *   commentCount: number, comments: { at: number, text: string }[], commentsOmitted: number,
- *   moodKinds: Record<string, number>,
  *   giftCount: number, giftPoints: number,
  *   gifts: { timeLabel: string, itemName: string, points: number, thumbnailUrl: string, _sort?: number }[]
  * }} SupportersGiftsRow
@@ -253,7 +230,6 @@ export function buildSupportersGiftsRows(input) {
         commentCount: 0,
         comments: [],
         commentsOmitted: 0,
-        moodKinds: {},
         giftCount: 0,
         giftPoints: 0,
         gifts: []
@@ -276,8 +252,6 @@ export function buildSupportersGiftsRows(input) {
     const av = str(e.avatarUrl);
     if (av && /^https?:\/\//.test(av)) row.avatarUrl = av;
     row.comments.push({ at: toEpochMs(e.capturedAt), text });
-    const kind = classifyCommentEmotion(text).kind;
-    row.moodKinds[kind] = (row.moodKinds[kind] || 0) + 1;
   }
 
   for (const raw of giftRows) {
@@ -331,26 +305,6 @@ export function supportersGiftsJsonForScript(value) {
   return JSON.stringify(value).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 }
 
-/**
- * 「ポジティブ寄りの人」「ネガティブ寄りの人」を名前で数人ずつ(あとで分かる・大事にできる)。
- * 赤・青の言葉はりんくの決定どおり。「要注意」のような決めつけの言葉は使わない。
- * @param {SupportersGiftsRow[]} list
- */
-function supportersMoodSummaryHtml(list) {
-  /** @type {{ row: SupportersGiftsRow, mood: NonNullable<ReturnType<typeof supporterMoodOf>> }[]} */
-  const rated = [];
-  for (const row of list) {
-    const mood = supporterMoodOf(row);
-    if (mood) rated.push({ row, mood });
-  }
-  if (!rated.length) return '';
-  const names = (/** @type {typeof rated} */ xs) => xs.slice(0, 5).map((x) => escapeHtml(x.row.label || x.row.userId || x.row.userKey)).join('、');
-  const pos = rated.filter((x) => x.mood.lean === 'pos').sort((a, b) => b.mood.temp - a.mood.temp || b.mood.pos - a.mood.pos);
-  const neg = rated.filter((x) => x.mood.lean === 'neg').sort((a, b) => a.mood.temp - b.mood.temp || b.mood.neg - a.mood.neg);
-  const line = (/** @type {typeof rated} */ xs, /** @type {string} */ cls, /** @type {string} */ word) => `<b class="${cls}">${word} ${fmt(xs.length)}名</b>${xs.length ? `(${names(xs)}${xs.length > 5 ? ' ほか' : ''})` : ''}`;
-  return `<p class="mkt-sg-moodsum">${line(pos, 'is-pos', 'ポジティブ寄りの人')}<br>${line(neg, 'is-neg', 'ネガティブ寄りの人')}<br><span class="mkt-sg__more">コメントが${SUPPORTERS_MOOD_MIN_COMMENTS}件以上の${fmt(rated.length)}名を、言葉の目安で数えています。いじりや冗談もネガティブに入ることがあります。</span></p>`;
-}
-
 /** @param {number} n */
 const fmt = (n) => Number(n || 0).toLocaleString('ja-JP');
 
@@ -393,7 +347,6 @@ ${head}
   const lazyComments = {};
   const items = list.map((row, i) => {
     const meta = `<span class="mkt-sg__meta">コメント ${fmt(row.commentCount)} 件${row.giftCount > 0 ? ` ／ ギフト ${fmt(row.giftCount)} 回・${fmt(row.giftPoints)} ${escapeHtml(unit)}` : ''}</span>`;
-    // 共有用に伏せるときは、人ごとの赤・青は出さない(人を外に向けて評価しない)
     if (mask) {
       return `<div class="mkt-sg mkt-sg--mask"><div class="mkt-sg__summary" style="padding:8px 10px"><span class="mkt-sg__rank">#${i + 1}</span> ${meta}</div></div>`;
     }
@@ -409,11 +362,7 @@ ${head}
     const commentsHtml = row.comments.length
       ? `<h4>コメント(${fmt(row.commentCount)}件)</h4><table class="mkt-sg__table"><thead><tr><th>時刻</th><th>コメント</th></tr></thead><tbody data-sg-cm></tbody></table>${row.commentsOmitted > 0 ? `<p class="mkt-sg__more">ほか ${fmt(row.commentsOmitted)} 件(長いため省略。件数は実数です。全部は「コメント記録」の章にあります)</p>` : ''}`
       : '';
-    const mood = supporterMoodOf(row);
-    const moodHtml = mood
-      ? ` <span class="mkt-sg__mood is-${mood.lean}" title="${escapeHtml(`ポジティブ ${mood.pos}件・ネガティブ ${mood.neg}件`)}"><span class="mkt-sg__gauge" style="background:${MOOD_THERMO_CSS}"><i style="left:${Math.round((mood.temp + 1) * 500) / 10}%"></i></span>${escapeHtml(mood.label)}</span>`
-      : '';
-    return `<details class="mkt-sg" data-sg="${i}"${mood ? ` data-mood="${mood.lean}"` : ''}${i < openTop ? ' open' : ''}><summary><span class="mkt-sg__rank">#${i + 1}</span>${idc.thumbCell} ${idc.accountHtml} ${idc.idHtml} ${meta}${moodHtml}</summary><div class="mkt-sg__body">${giftsHtml}${commentsHtml}</div></details>`;
+    return `<details class="mkt-sg" data-sg="${i}"${i < openTop ? ' open' : ''}><summary><span class="mkt-sg__rank">#${i + 1}</span>${idc.thumbCell} ${idc.accountHtml} ${idc.idHtml} ${meta}</summary><div class="mkt-sg__body">${giftsHtml}${commentsHtml}</div></details>`;
   });
 
   const searchBox = mask
@@ -422,7 +371,6 @@ ${head}
   return `<section class="mkt-section" id="mkt-supporters-gifts">
 ${head}
 ${note}
-${mask ? '' : supportersMoodSummaryHtml(list)}
 ${searchBox}
 <div class="mkt-sg-list" id="mktSgList">
 ${items.slice(0, SUPPORTERS_GIFTS_VISIBLE).join('\n')}

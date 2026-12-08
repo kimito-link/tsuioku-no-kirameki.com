@@ -30,10 +30,7 @@ import '../lib/extDocBusyCensusBoot.js';
 // 匿名の「匿名N」番号の台帳(放送ごと・登場順)を開いたときに1回だけ読む(配信後のレポートなので変化は受け取らない=onChanged を足さない)。
 import { startAnonNumberClient } from './anonNumberClient.js';
 void startAnonNumberClient();
-// 人ごとの赤・青(応援者の章)は横の欄の設定「軽い辛口・いじりもネガティブに数える」に合わせる。
-chrome.storage.local.get(KEY_MOOD_LIGHT_NEGATIVE).then(applyStoredMoodPrefs, () => {});
 import { aggregateMarketingReport } from '../lib/marketingAggregate.js';
-import { applyStoredMoodPrefs, KEY_MOOD_LIGHT_NEGATIVE } from '../lib/moodPrefs.js';
 import { buildMarketingDashboardHtmlAsync, yieldBetweenMarketingSteps } from '../lib/marketingChartsHtml.js';
 import { buildMediaKitDocument, pickLivesForBroadcaster } from '../lib/mediaKitExport.js';
 import {
