@@ -4,9 +4,8 @@
  * 文字は配信ごとの nls_speech_<lid>(形の正本は speechTranscript.js)。音は保存しない。
  */
 
-import { readSpeechLog, speechStorageKey } from '../lib/platform/speechTranscript.js';
+import { SPEECH_STATE_KEY as STATE_KEY, SPEECH_STORAGE_PREFIX, readSpeechLog, speechStorageKey } from '../lib/platform/speechTranscript.js';
 
-const STATE_KEY = 'nls_speech_state';
 /** 差し込んだ側は4秒おきに状態を書く。これより古ければ止まったとみなす(タブを閉じた・移った)。 */
 const STATE_STALE_MS = 15_000;
 const LIST_MAX = 50;
@@ -152,7 +151,7 @@ export function wireSpeechTranscriptPanel(deps) {
   });
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
-    if (Object.keys(changes).some((k) => k.startsWith('nls_speech_'))) void refresh();
+    if (Object.keys(changes).some((k) => k.startsWith(SPEECH_STORAGE_PREFIX))) void refresh();
   });
   // 差し込んだ側が止まった(タブを閉じた)ことは書かれないので時々見直す。配信が替わったときも描き直す
   let lastLid = lid();

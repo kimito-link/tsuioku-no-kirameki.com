@@ -12,12 +12,12 @@
  */
 
 import {
+  SPEECH_STATE_KEY as STATE_KEY,
   appendSpeechSegments,
   pickSpeechVideoIndex,
   speechStorageKey,
 } from '../lib/platform/speechTranscript.js';
 
-const STATE_KEY = 'nls_speech_state';
 const FLUSH_MS = 4000;
 /** 1つの文がこれより長く確定しなければ区切り直す。 */
 const CUT_MS = 10_000;

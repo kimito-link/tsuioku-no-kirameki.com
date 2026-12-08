@@ -10,6 +10,8 @@
  */
 
 export const SPEECH_STORAGE_PREFIX = 'nls_speech_';
+/** 文字にしている最中の状態(差し込んだ側が書き、横の欄が読む)。 */
+export const SPEECH_STATE_KEY = `${SPEECH_STORAGE_PREFIX}state`;
 /** 1配信に残す発言の上限(古い方から捨てる)。1時間でおよそ数百件。 */
 export const SPEECH_SEGMENT_CAP = 6000;
 /** 1件の文字数の上限。 */
