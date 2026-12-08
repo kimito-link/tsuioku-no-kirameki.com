@@ -6,6 +6,8 @@
  */
 import { classifyCommentEmotion } from './commentEmotionHeatmap.js';
 import { getMoodPrefs } from './moodPrefs.js';
+import { anonymousDisplayLabel } from './nicoUserPage.js';
+import { isAnonymousViewer } from './viewerBehavior.js';
 
 /** 傾きを出す最低の件数(本文のあるコメント)。少ない件数で人を決めつけない。 */
 export const MOOD_PERSON_MIN_COMMENTS = 5;
@@ -35,7 +37,7 @@ export function moodLeanOf(kinds, commentCount, opts = {}) {
  * 配信中の直近のコメントから、ネガティブ寄りの人を傾きの強い順に。
  * @param {{ text?: string, userId?: string, name?: string }[]} rows recentAtmosphereRows の形
  * @param {{ limit?: number, lightNegative?: boolean }} [opts]
- * @returns {{ userId: string, name: string, neg: number, pos: number, temp: number }[]}
+ * @returns {{ userId: string, name: string, neg: number, pos: number, temp: number }[]} name は表示名(匿名は正本の「匿名N」)
  */
 export function negativeLeaningPeople(rows, opts = {}) {
   /** @type {Map<string, { name: string, count: number, kinds: Record<string, number> }>} */
@@ -54,7 +56,9 @@ export function negativeLeaningPeople(rows, opts = {}) {
   const out = [];
   for (const [userId, u] of byUser) {
     const m = moodLeanOf(u.kinds, u.count, opts);
-    if (m && m.lean === 'neg') out.push({ userId, name: u.name, neg: m.neg, pos: m.pos, temp: m.temp });
+    // 匿名の人は名前が「匿名」だけになり誰か分からなかった(2026-12-08 ニコ生実測)→ 全画面共通の「匿名N」
+    const name = isAnonymousViewer(userId, u.name) ? anonymousDisplayLabel(userId) : u.name;
+    if (m && m.lean === 'neg') out.push({ userId, name, neg: m.neg, pos: m.pos, temp: m.temp });
   }
   out.sort((a, b) => a.temp - b.temp || b.neg - a.neg);
   return out.slice(0, opts.limit ?? 5);

@@ -19,6 +19,11 @@ describe('設定(moodPrefs): 既定は 辛口もネガティブに数える・�
   it('既定値', () => {
     expect(getMoodPrefs()).toEqual({ lightNegative: true, showNegativePeople: false });
   });
+  it('匿名の人は「匿名」だけでなく、全画面共通の「匿名N」で出す', () => {
+    const anon = say('a:Xy12AbCdEf34GhIj', '匿名', ['つまらん', '下手', '帰れ', '飽きた', 'へえ']);
+    const [p] = negativeLeaningPeople(anon);
+    expect(p.name).toMatch(/^匿名\d+$/);
+  });
   it('軽い辛口を数えない設定では、場の温度から sad が外れる(強い言葉 harsh は残る)', () => {
     const counts = { sad: 4, cheer: 1 };
     expect(moodTemperature(counts).temp).toBeLessThan(0);
