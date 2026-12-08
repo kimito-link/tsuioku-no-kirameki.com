@@ -8246,6 +8246,10 @@
         min-width: 0;
       }
 
+      .nl-emotion-color-label {
+        display: block;
+      }
+
       .nl-emotion-color input {
         width: 100%;
         max-width: 100%;
@@ -12649,9 +12653,8 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
                 <span>配信中、この欄の温度計の下にネガティブ寄りの人を出す（会場には出ません）</span>
               </label>
               <div class="nl-emotion-color">
-                <label for="emotionColorPhrase">この言葉の色（このPCだけ。外には送りません）
-                  <input id="emotionColorPhrase" type="text" maxlength="80" autocomplete="off" />
-                </label>
+                <label class="nl-emotion-color-label" for="emotionColorPhrase">この言葉の色（このPCだけ。外には送りません）</label>
+                <input id="emotionColorPhrase" type="text" maxlength="80" autocomplete="off" />
                 <div class="nl-emotion-color-actions">
                   <button type="button" id="emotionColorCheer" class="nl-mini-btn">赤にする</button>
                   <button type="button" id="emotionColorPlain" class="nl-mini-btn">灰にする</button>
