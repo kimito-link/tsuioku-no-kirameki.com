@@ -437,8 +437,7 @@ import { resolveWatchPageContext } from '../lib/watchContext.js';
 import { buildStorageWriteErrorPayload } from '../lib/storageErrorState.js';
 import {
   computeInlinePanelLayout,
-  effectiveInlinePanelPlacement,
-  inlinePanelToolbarOffscreen,
+  effectiveInlinePanelPlacement, shouldRescueAnchoredToolbar, dockHostBottomCss, INLINE_PANEL_VENUE_CLEAR_PX,
   INLINE_VIEWPORT_BESIDE_MIN_WIDTH,
   selectBestPlayerRectIndex
 } from '../lib/inlinePanelLayout.js';
@@ -4478,11 +4477,7 @@ function renderInlinePanelDockBottomHost(bottomOffsetPx = 0) {
   host.style.position = 'fixed';
   host.style.left = '0';
   host.style.right = '0';
-  // 画面外から戻したときだけ、右下の「会場モード」(.nlsb-toggle は bottom:20px・高さ44px)を残す。
-  const dockBottomPx = Number(bottomOffsetPx) > 0 ? Math.round(Number(bottomOffsetPx)) : 0;
-  host.style.bottom = dockBottomPx
-    ? `calc(${dockBottomPx}px + env(safe-area-inset-bottom, 0px))`
-    : 'env(safe-area-inset-bottom, 0px)';
+  host.style.bottom = dockHostBottomCss(bottomOffsetPx);
   host.style.top = '';
   host.style.width = '100%';
   host.style.maxWidth = '100%';
@@ -5734,33 +5729,7 @@ function renderInlineHostAnchoredToVideo(video) {
       iframe.style.removeProperty('max-height');
     }
   }
-  // 横付きがページの構造で下に落ち、ボタン列が画面の外だと読み上げもマーケも押せない。
-  // 挿入点の矩形で判定する（host がまだ display:none だと自身の rect は 0 になる）。
-  // 画面内に収まっている下付き・横付きはそのまま。会場を開いている間は移さない。
-  let anchoredPanelTop = NaN;
-  try {
-    if (besideFlexRowColumn && insertAfter instanceof HTMLElement) {
-      anchoredPanelTop = insertAfter.getBoundingClientRect().top;
-    } else if (insertAfter instanceof HTMLElement) {
-      anchoredPanelTop = insertAfter.getBoundingClientRect().bottom;
-    } else if (hostAttachFallbackBody) {
-      anchoredPanelTop = document.documentElement.scrollHeight;
-    }
-  } catch {
-    anchoredPanelTop = NaN;
-  }
-  if (
-    !document.documentElement.classList.contains('nlsb-venue-open') &&
-    inlinePanelToolbarOffscreen({
-      panelTop: anchoredPanelTop,
-      viewportHeight: viewport.innerHeight
-    })
-  ) {
-    publishInlinePanelLayoutRenderSnapshot(false, false, null);
-    // 20+44+12。右下の「会場モード」がパネルに隠れない高さ。
-    renderInlinePanelDockBottomHost(76);
-    return;
-  }
+  if (shouldRescueAnchoredToolbar({ beside: !!besideFlexRowColumn, insertAfter, bodyFallback: !!hostAttachFallbackBody, scrollHeight: document.documentElement.scrollHeight, venueOpen: document.documentElement.classList.contains('nlsb-venue-open'), viewportHeight: viewport.innerHeight })) { publishInlinePanelLayoutRenderSnapshot(false, false, null); renderInlinePanelDockBottomHost(INLINE_PANEL_VENUE_CLEAR_PX); return; }
   // ★v0.1.1255: 4行に分かれていた「見せる」を1操作に(片方だけ書く事故を構造的に断つ)。
   setInlineHostVisible(host, true, 'anchored_show');
   publishInlinePanelLayoutRenderSnapshot(
