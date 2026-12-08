@@ -42,11 +42,17 @@ describe('温度計の針と画面のふち', () => {
     expect(moodNeedlePct(1)).toBe(100);
     expect(moodNeedlePct(NaN)).toBe(50);
   });
+  it('少しの傾きでも針が真ん中から離れる(実配信の -0.17 で左に 2 割以上)', () => {
+    expect(moodNeedlePct(-0.17)).toBeLessThan(30);
+    expect(moodNeedlePct(0.17)).toBeGreaterThan(70);
+  });
   it('追憶の画面では温度に合わせてふちを赤・青に、弱いときは外す', () => {
     const root = document.documentElement;
     applyMoodTint(document, 0.6);
     expect(root.getAttribute('data-nl-mood')).toBe('pos');
-    expect(root.style.getPropertyValue('--nl-mood-edge')).toContain(scoreToHeatColor(0.6).color);
+    expect(root.style.getPropertyValue('--nl-mood-edge')).toContain(scoreToHeatColor(1).color);
+    applyMoodTint(document, -0.17);
+    expect(root.style.getPropertyValue('--nl-mood-edge')).toContain(scoreToHeatColor(-1).color); // 弱くても青そのもの(灰青にしない)
     applyMoodTint(document, -0.6);
     expect(root.getAttribute('data-nl-mood')).toBe('neg');
     applyMoodTint(document, MOOD_TINT_MIN / 2);

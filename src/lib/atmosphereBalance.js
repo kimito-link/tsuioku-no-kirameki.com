@@ -227,6 +227,8 @@ export function atmosphereSnapshotOf(bal, meta = {}) {
     newShare: bal.newShare,
     spreadLabel: bal.spreadLabel,
     moodLabel: bal.moodLabel,
+    // 温度は作った側(横の欄)の設定で決める。会場などは設定を読まずにこの値を使う(moodPrefs)。
+    temp: bal.temp,
     ...(meta.topics && meta.topics.sig ? { topics: meta.topics } : {}),
   };
 }
@@ -295,7 +297,7 @@ export function precomputedAtmosphereIn(source) {
         }
       }
       const bands = bandsFromKindCounts(kindCounts, classified);
-      const temp = moodTemperature(kindCounts).temp;
+      const temp = finiteOrNull(snap.temp) ?? moodTemperature(kindCounts).temp;
       const top3Share = finiteOrNull(snap.top3Share);
       const perPersonAvg = finiteOrNull(snap.perPersonAvg);
       const anonymousRate = finiteOrNull(snap.anonymousRate);
