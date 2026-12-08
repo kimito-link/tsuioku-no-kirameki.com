@@ -31,12 +31,15 @@ describe.each(PLATFORMS)('%s の横の欄', (platform) => {
   it('アーカイブで再生数が読めたら「再生 N回」を出し、同時・経過は隠す', () => {
     const root = mount();
     applyPlatformMetricChrome(root, { platform, facts: { contentKind: 'live_replay', isLive: false, viewCount: 651847121 } });
-    expect(shown(root.querySelector('#watchConcurrentCard'))).toBe(false);
+    const card = root.querySelector('#watchConcurrentCard');
+    expect(shown(card)).toBe(true);
+    expect(card?.querySelector('.nl-live-stat-label')?.textContent).toBe('再生回数');
+    expect(root.querySelector('#watchConcurrentEst')?.textContent).toBe('651,847,121');
     expect(shown(ageChip())).toBe(false);
-    const v = viewsChip();
-    expect(v?.textContent).toContain('再生');
-    expect(v?.textContent).toContain('651,847,121');
+    expect(viewsChip()).toBe(null);
     expect(root.body.textContent).not.toContain('読み込み中');
+    expect(root.body.textContent).not.toContain('同時視聴者数');
+    expect(root.documentElement.dataset.nlVideoPage).toBe('1');
   });
   it('アーカイブで再生数が読めないときも、読み込み中で止めずに隠す', () => {
     const root = mount();
