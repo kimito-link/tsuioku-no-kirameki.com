@@ -27,7 +27,8 @@ export const COMMENT_WARM_INVITE_HOLD_MS = 3000;
  * @returns {boolean}
  */
 export function moodIsStrongPositive(temp) {
-  return moodTemperatureLabel(temp) === 'ポジティブ';
+  const n = Number(temp);
+  return moodTemperatureLabel(Number.isFinite(n) ? n : 0) === 'ポジティブ';
 }
 
 /**
