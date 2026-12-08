@@ -16,10 +16,12 @@ import { buildYtVideoWatchCardModel } from '../youtube/ytVideoWatchCard.js';
 import {
   installViewerBehaviorBoardFromStorage,
   pulseVideoPageTabForSidePanel,
+  videoPageIdentityForSidePanel,
   VIDEO_WATCH_ROOT_ATTR,
   VIDEO_WATCH_REREAD_MESSAGE,
   VIEWER_BEHAVIOR_BOARD_EL_ID,
 } from '../../extension/viewerBehaviorBoardPaint.js';
+import { nonYoutubeVideoPageUrl } from './videoIdentity.js';
 import { KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_YT_VIDEO_WATCH_CARD } from '../storageKeys.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -176,6 +178,58 @@ describe('① 横の欄を開いたまま同じタブでページを移っても
     t.reload(tab);
     await flush();
     expect(doc.documentElement.getAttribute(VIDEO_WATCH_ROOT_ATTR)).toBe('1');
+  });
+
+  it('焼いた動画URLは拡張のタブが前でも残り、追跡中の録画は前面でなくても再読み込みで戻る', async () => {
+    expect(nonYoutubeVideoPageUrl('https://www.nicovideo.jp/watch/sm9')).toBe('https://www.nicovideo.jp/watch/sm9');
+    expect(nonYoutubeVideoPageUrl('https://www.youtube.com/watch?v=kKl0E22tU78')).toBe('');
+    expect(nonYoutubeVideoPageUrl('https://live.nicovideo.jp/watch/lv1')).toBe('');
+    const content = readFileSync(join(ROOT, 'src/extension/content-entry.js'), 'utf8');
+    expect(content).toContain("u.searchParams.set('nlpage', videoPage)");
+    const popup = readFileSync(join(ROOT, 'src/extension/popup-entry.js'), 'utf8');
+    expect(popup).toContain('embeddedVideoUrl: bakedVideoPageUrl');
+
+    const doc = freshDoc();
+    const extTab = { id: 1, windowId: 1, active: true, url: 'chrome-extension://abc/popup.html?inline=1' };
+    const t = fakeTabs(extTab);
+    const s = fakeStorage({ [KEY_NICO_VIDEO_WATCH_CARD]: { videoId: 'sm9', at: 1, card: { kind: 'video', platform: 'niconico', behavior: null } } });
+    installViewerBehaviorBoardFromStorage({
+      document: doc, storage: s.storage, getUrl: () => 'https://www.nicovideo.jp/watch/sm9',
+      embeddedVideoUrl: 'https://www.nicovideo.jp/watch/sm9',
+      placement: 'flow', sources: 'video', tabs: t.api, windows: t.windows,
+    });
+    expect(doc.documentElement.getAttribute(VIDEO_WATCH_ROOT_ATTR)).toBe('1');
+    const countEl = doc.createElement('span');
+    countEl.id = 'count';
+    countEl.textContent = '-';
+    doc.body.appendChild(countEl);
+    s.set(KEY_NICO_VIDEO_WATCH_CARD, { videoId: 'sm9', at: 1, card: { kind: 'video', platform: 'niconico', behavior: { commentsTotal: 997 } } });
+    await flush();
+    expect(doc.getElementById('count')?.textContent).toBe('997');
+    t.activate(extTab);
+    await flush();
+    expect(doc.documentElement.getAttribute(VIDEO_WATCH_ROOT_ATTR)).toBe('1');
+    expect(videoPageIdentityForSidePanel()?.key).toBe('sm9');
+    t.activate({ id: 3, windowId: 1, active: true, url: 'https://www.twitch.tv/sasatikk' });
+    await flush();
+    expect(videoPageIdentityForSidePanel()?.key).toBe('sm9');
+
+    const doc2 = freshDoc();
+    const vod = { id: 5, windowId: 1, active: true, url: TW_VOD };
+    const t2 = fakeTabs(vod);
+    const s2 = fakeStorage({ [KEY_VOD_VIDEO_WATCH_CARD]: vodWrap(TW_VOD, 3) });
+    installViewerBehaviorBoardFromStorage({ document: doc2, storage: s2.storage, getUrl: () => '', placement: 'flow', sources: 'video', tabs: t2.api, windows: t2.windows });
+    await flush();
+    expect(doc2.documentElement.getAttribute(VIDEO_WATCH_ROOT_ATTR)).toBe('1');
+    t2.activate({ id: 9, windowId: 1, active: true, url: 'chrome-extension://abc/yt-comeview.html' });
+    await flush();
+    expect(doc2.documentElement.getAttribute(VIDEO_WATCH_ROOT_ATTR)).toBe('1');
+    doc2.documentElement.removeAttribute(VIDEO_WATCH_ROOT_ATTR);
+    t2.reload({ id: 5, windowId: 1, active: false, url: TW_VOD });
+    expect(doc2.documentElement.getAttribute(VIDEO_WATCH_ROOT_ATTR)).toBe('1');
+    t2.activate({ id: 7, windowId: 1, active: true, url: 'https://www.twitch.tv/sasatikk' });
+    await flush();
+    expect(doc2.documentElement.getAttribute(VIDEO_WATCH_ROOT_ATTR)).toBeNull();
   });
 });
 
