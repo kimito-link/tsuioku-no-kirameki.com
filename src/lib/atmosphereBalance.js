@@ -19,6 +19,7 @@ import { durationMsOf, toEpochMs } from './timeAuthority.js';
 import { isAnonymousViewer } from './viewerBehavior.js';
 import { isYtGiftOnlyCommentRow } from './youtube/ytGiftOnlyRow.js';
 import { isPaidRecordKind } from './commentRecordBreakdown.js';
+import { niconicoArrivalSentence } from './arrivalNoticeRows.js';
 
 /** 空気の帯の順(左から。気になる声は件数があるときだけ出す)。 */
 export const ATMOSPHERE_BAND_IDS = Object.freeze(['cheer', 'fun', 'daily', 'ask', 'harsh']);
@@ -216,14 +217,16 @@ export function recentAtmosphereRows(rows, cap = ATMOSPHERE_LIVE_TEXT_CAP) {
   if (!Array.isArray(rows) || rows.length === 0) return [];
   const n = Number.isFinite(Number(cap)) && Number(cap) > 0 ? Math.floor(Number(cap)) : ATMOSPHERE_LIVE_TEXT_CAP;
   const ordered = rowsInPostedOrder(rows);
-  const start = ordered.length > n ? ordered.length - n : 0;
   /** @type {{ text: string, userId: string, name: string, isAnonymous?: boolean }[]} */
   const out = [];
-  for (let i = start; i < ordered.length; i += 1) {
+  // 新しい方から数えて cap 件。数えない行(来場のお知らせなど)で枠が埋まらないよう、選ぶ前に外す。
+  for (let i = ordered.length - 1; i >= 0 && out.length < n; i -= 1) {
     const r = /** @type {any} */ (ordered[i]);
     if (!r || typeof r !== 'object') continue;
     // ギフトの名前だけの行(「音符(アニメ) ×10」「ギフト」)は言葉ではないので、気持ちの分類にも入れない(人の広がりには数える)。
     //   話題からは paid の印で外れる(下)。2026-12-05 PC 実配信: SHOWROOM で分類の9割が「ふだん」になっていた。
+    // 来場のお知らせ(「「○○」が好きな1人が来場しました」)は人の言葉ではない。「好き」で応援に数えて赤に振れていた(2026-12-08 ニコ生実測)。
+    if (niconicoArrivalSentence(r)) continue;
     const text = isYtGiftOnlyCommentRow(r) ? '' : commentTextOf(r);
     const userId = str(r.userId ?? r.uid ?? '').trim();
     if (!text && !userId) continue;
@@ -234,7 +237,7 @@ export function recentAtmosphereRows(rows, cap = ATMOSPHERE_LIVE_TEXT_CAP) {
     if (isRowPaid(r)) /** @type {any} */ (row).paid = true;
     out.push(row);
   }
-  return out;
+  return out.reverse();
 }
 
 /**
@@ -443,6 +446,7 @@ export function normalizeAtmosphereComments(source) {
         return;
       }
 
+      if (niconicoArrivalSentence(o)) return;
       const text = commentTextOf(o);
       if (text || userId) {
         const row = rowOf(text, userId, name, anon, relation, commentTimeOf(o));

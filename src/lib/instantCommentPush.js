@@ -149,6 +149,7 @@ function confirmedKeySetOf(arr) {
  * 「表示の先出し」バッファへ新規プッシュ行を合流する純関数。
  *   - 既に同じ commentNo が確定済み(storage 由来)一覧に存在するなら追加しない(正規到着で既に置換済み)。
  *   - 既存プッシュバッファに同じ commentNo があれば上書きしない(先着優先・多重送信の再エンキュー防止)。
+ *   - commentNo の無い行は持たない(正規の行で置き換えられず、重なって残るため)。
  *   - 上限(maxBuffered)を超えたら古い順に間引く(メモリ有界)。
  * @param {ReadonlyArray<Record<string, unknown>>} existingPushBuffer 現在のプッシュバッファ(先出し中の行)
  * @param {ReadonlyArray<Record<string, unknown>>} confirmedEntries storage 由来の確定済み表示行(commentNo dedupe 対象)
@@ -170,16 +171,16 @@ export function mergeInstantPushBuffer(
   const confirmedKeys = Array.isArray(confirmedEntries) ? confirmedKeySetOf(confirmedEntries) : new Set();
   const out = existing.filter((e) => {
     const key = dedupeKeyForEntry(e);
-    // 正規到着済みなら先出し行は用済み(置換済み)なので落とす。
-    return !(key && confirmedKeys.has(key));
+    // 正規到着済みなら先出し行は用済み(置換済み)なので落とす。番号の無い行は置き換えられないので持たない。
+    return key && !confirmedKeys.has(key);
   });
-  const seenKeys = new Set(out.map(dedupeKeyForEntry).filter(Boolean));
+  const seenKeys = new Set(out.map(dedupeKeyForEntry));
   for (const incoming of incomingList) {
     const key = dedupeKeyForEntry(incoming);
-    if (key) {
-      if (seenKeys.has(key) || confirmedKeys.has(key)) continue;
-      seenKeys.add(key);
-    }
+    // 番号の無い行(来場のお知らせなど)は正規の行と突き合わせられず、表示に残り続けて重なる。
+    //   2026-12-08 ニコ生実測: 視聴ページの横の欄で同じ来場のお知らせが170行に増え、場の空気が赤に振れた。
+    if (!key || seenKeys.has(key) || confirmedKeys.has(key)) continue;
+    seenKeys.add(key);
     out.push(incoming);
   }
   if (out.length > maxBuffered) {
@@ -203,7 +204,7 @@ export function composeDisplayEntriesWithInstantPush(confirmedEntries, pushBuffe
   const confirmedKeys = confirmedKeySetOf(confirmed);
   const extra = buffer.filter((e) => {
     const key = dedupeKeyForEntry(e);
-    return !(key && confirmedKeys.has(key));
+    return key && !confirmedKeys.has(key);
   });
   if (!extra.length) return confirmed;
   const merged = [...confirmed, ...extra];
