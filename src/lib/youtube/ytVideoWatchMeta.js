@@ -743,6 +743,7 @@ const QUERY_DEEP_CHILD_CAP = 12;
  * @param {ParentNode | Element | null | undefined} root
  * @param {string} sel
  * @param {number} [depth]
+ * @returns {Element | null}
  */
 function queryDeep(root, sel, depth = 2) {
   if (!root || depth < 0 || typeof root.querySelector !== 'function') return null;
