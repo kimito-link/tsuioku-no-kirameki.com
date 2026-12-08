@@ -968,7 +968,19 @@ export function ytVideoCommentAuthorsFromDom(root, opts = {}) {
     let channelId = '';
     let handle = '';
     let commentId = String(el.getAttribute?.('comment-id') || el.getAttribute?.('data-comment-id') || '').trim();
-    const links = el.querySelectorAll('a[href]');
+    /** @type {Element[]} */
+    const links = [];
+    if (typeof el.querySelectorAll === 'function') {
+      try {
+        const light = el.querySelectorAll('a[href]');
+        for (let j = 0; j < light.length; j += 1) links.push(light[j]);
+      } catch {
+        /* 読めないときは shadow 側だけ */
+      }
+    }
+    // 本文と同じく、作者リンクが view-model の shadow の中だけでも ID を落とさない。
+    // 名前だけ残って id が空だと、横の欄は匿名1枚になり会場の席にならない。
+    if (!links.length) collectQueryAll(el, 'a[href]', links, 2);
     for (let j = 0; j < links.length; j += 1) {
       const href = String(links[j].getAttribute?.('href') || '');
       if (!channelId) {

@@ -34,14 +34,14 @@ function people(n, start = 0) {
   });
 }
 
-function shadowThread(doc, name, text) {
+function shadowThread(doc, name, text, mark) {
   const thread = doc.createElement('ytd-comment-thread-renderer');
   const threadShadow = thread.attachShadow({ mode: 'open' });
   const vm = doc.createElement('ytd-comment-view-model');
   const vmShadow = vm.attachShadow({ mode: 'open' });
   const author = doc.createElement('a');
   author.id = 'author-text';
-  author.href = `/channel/UC${'a'.repeat(22)}`;
+  author.href = `/channel/UC${String(mark || 'a').repeat(22)}`;
   author.textContent = name;
   const body = doc.createElement('yt-formatted-string');
   body.id = 'content-text';
@@ -56,13 +56,18 @@ describe('動画の顔・記録・会場は同じ名簿', () => {
     const doc = document.implementation.createHTMLDocument('');
     const comments = doc.createElement('ytd-comments');
     const host = comments.attachShadow({ mode: 'open' });
-    host.append(shadowThread(doc, '花', 'いち'), shadowThread(doc, '次', 'に'));
+    host.append(shadowThread(doc, '花', 'いち', 'a'), shadowThread(doc, '次', 'に', 'b'));
     doc.body.append(comments);
     expect(doc.querySelector('#content-text')).toBeNull();
     const rows = ytVideoCommentsFromDom(doc);
     expect(rows.map((r) => r.text || r.body || '').join('')).toMatch(/いち/);
     const authors = ytVideoCommentAuthorsFromDom(doc);
-    expect(authors.length).toBeGreaterThan(0);
+    expect(authors.map((a) => a.channelId).filter(Boolean)).toHaveLength(2);
+    const card = buildYtVideoWatchCardModel({ videoId: VID, videoAuthors: authors, videoComments: rows });
+    const snap = videoSurfaceSnapshot(card);
+    expect(snap.recorded).toBeGreaterThan(0);
+    expect(snap.venuePeople).toBeGreaterThan(0);
+    expect(card.behavior.rows.some((r) => !r.isAnonymous)).toBe(true);
     const more = shadowThread(doc, '参', 'さん');
     host.append(more);
     const again = ytVideoCommentsFromDom(doc);
