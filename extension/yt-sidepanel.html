@@ -11042,6 +11042,48 @@
       html.nl-skin-panel-dark #storageErrorBanner {
         border-color: rgb(248 113 113 / 38%);
       }
+
+      /* 横の欄「ネガティブ寄りの人」の BAN・タイムアウトの確かめの窓(src/extension/popup/wireModerationActions.js)。 */
+      .nl-mod-dialog {
+        max-width: min(92vw, 360px);
+        padding: 12px 14px;
+        border: 1px solid var(--nl-border);
+        border-radius: 8px;
+        background: var(--nl-bg);
+        color: var(--nl-text);
+        font-size: 13px;
+      }
+
+      .nl-mod-dialog::backdrop {
+        background: rgb(0 0 0 / 40%);
+      }
+
+      .nl-mod-dialog p {
+        margin: 0 0 8px;
+        line-height: 1.5;
+      }
+
+      .nl-mod-dialog__q {
+        font-weight: 700;
+      }
+
+      .nl-mod-dialog__note {
+        font-size: 12px;
+      }
+
+      .nl-mod-dialog__btns {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: flex-end;
+      }
+
+      .nl-mod-dialog__btns .nl-mod-dialog__danger,
+      .nl-mod-dialog__btns .nl-mod-dialog__danger:hover:not(:disabled) {
+        border-color: #c0392b;
+        background: #c0392b;
+        color: #fff;
+      }
     </style>
     <!--
       ★v0.1.1354: 幕(cloak)を外す【最速の保険】。dist/popup.js(2.3MB)より前に必ず走る。
@@ -13800,6 +13842,20 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
       </div>
 
     </div>
+
+    <dialog class="nl-mod-dialog" id="nlModDialog">
+      <form method="dialog">
+        <p class="nl-mod-dialog__q"></p>
+        <p class="nl-mod-dialog__note"></p>
+        <p class="nl-mod-dialog__result" hidden></p>
+        <div class="nl-mod-dialog__btns">
+          <button class="nl-mini-btn" value="cancel">やめる</button>
+          <button class="nl-mini-btn" value="close">閉じる</button>
+          <button class="nl-mini-btn" type="button" data-mod-undo>取り消す</button>
+          <button class="nl-mini-btn nl-mod-dialog__danger" type="button" data-mod-run></button>
+        </div>
+      </form>
+    </dialog>
 
     <script src="dist/yt-sidepanel.js"></script>
   </body>

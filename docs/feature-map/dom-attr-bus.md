@@ -68,6 +68,7 @@
 | `data-nl-mkt-gate-disabled` | lib/marketingExportGate.js | lib/marketingExportGate.js |
 | `data-nl-mkt-gate-lv` | lib/marketingExportGate.js | lib/marketingExportGate.js |
 | `data-nl-mkt-title` | lib/marketingExportGate.js | lib/marketingExportGate.js |
+| `data-nl-mod` | lib/atmosphereBalanceRender.js | extension/popup/wireModerationActions.js |
 | `data-nl-mood` | lib/atmosphereBalanceRender.js | lib/atmosphereBalanceRender.js |
 | `data-nl-nvv-bound` | extension/hydrateNicoVideoVenueMore.js | extension/hydrateNicoVideoVenueMore.js |
 | `data-nl-nvv-feed` | extension/hydrateNicoVideoVenueMore.js | extension/hydrateNicoVideoVenueMore.js |
