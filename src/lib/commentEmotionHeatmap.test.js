@@ -328,3 +328,38 @@ describe('seatEmotionKindFor(席の色の種類)', async () => {
     expect(seatEmotionKindFor('暖かくして頑張ってねイェーイ (2,500点)')).not.toBe('');
   });
 });
+
+describe('容姿への悪口', () => {
+  const harsh = [
+    'デブ', 'でぶ', 'デブー', 'でぇぶ', 'ﾃﾞﾌﾞ', 'デブすぎ',
+    'ブス', 'ぶす', 'ブスい',
+    'ブサイク', 'ぶさいく', '不細工', 'ブッサイク',
+    'ハゲ', 'はげ', 'ハゲ頭', 'はげてる',
+    'チビ', 'ちび', 'チビすぎ',
+  ];
+  const plain = [
+    'デビュー', 'デブュー', 'でびゅー',
+    'はげしい', 'はげます', 'はげまし', 'ハゲタカ',
+    'ちびる', 'ちびまる子', 'ちびっこ',
+    'サブスク入ろうかな？', 'サブスクリプション', 'アブストラクト',
+  ];
+  it('表記が揺れてもきつい側になり、吹き出しは青', () => {
+    for (const t of harsh) {
+      const hit = classifyCommentEmotion(t);
+      expect(hit.kind, t).toBe('harsh');
+      expect(hit.legacySentiment, t).toBe('negative');
+      expect(hit.color, t).toBe('#4c8dff');
+    }
+  });
+  it('デビューや励ましのような別語はきつくしない', () => {
+    for (const t of plain) {
+      const kind = classifyCommentEmotion(t).kind;
+      expect(kind === 'plain' || kind === 'ask', t).toBe(true);
+      expect(kind, t).not.toBe('harsh');
+    }
+  });
+  it('これまで赤だった応援の言葉はそのまま', () => {
+    expect(classifyCommentEmotion('かわいい').kind).toBe('cheer');
+    expect(classifyCommentEmotion('かわいい').color).toBe('#f2545b');
+  });
+});
