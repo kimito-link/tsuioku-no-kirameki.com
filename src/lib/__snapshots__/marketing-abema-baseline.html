@@ -681,6 +681,15 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 .mkt-sg-search input{flex:1 1 260px;min-width:0;padding:8px 10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;font-size:.95rem}
 .mkt-sg-search input:focus{outline:2px solid #38bdf8;border-color:#38bdf8}
 .mkt-sg-search__result{color:#aab6c8;font-size:.85rem}
+.mkt-sg__mood{display:inline-flex;align-items:center;gap:6px;font-size:.88em;font-weight:700}
+.mkt-sg__gauge{position:relative;display:inline-block;width:72px;height:6px;border-radius:99px}
+.mkt-sg__gauge i{position:absolute;top:-3px;width:3px;height:12px;margin-left:-1.5px;border-radius:2px;background:#fff;box-shadow:0 0 0 1px rgb(0 0 0 / 60%)}
+.mkt-sg__mood.is-pos{color:#f2545b}
+.mkt-sg__mood.is-neg{color:#7ea8f5}
+.mkt-sg__mood.is-mid{color:#aab6c8}
+.mkt-sg-moodsum{margin:.2rem 0 .8rem;padding:.6rem .8rem;border:1px solid #334155;border-radius:8px;background:#0f172a;color:#e2e8f0;line-height:1.6}
+.mkt-sg-moodsum b.is-pos{color:#f2545b}
+.mkt-sg-moodsum b.is-neg{color:#7ea8f5}
 @media print{.mkt-sg,.mkt-sg__table{background:#fff;color:#111}.mkt-sg__table th,.mkt-sg__table td{border-bottom-color:#ccc}.mkt-sg__meta,.mkt-sg__time,.mkt-sg__more,.mkt-sg__body h4,.mkt-sg__table th{color:#333}.mkt-sg-search{display:none}}
 
 .mkt-section--bcaster h2{border-left-color:#38bdf8}

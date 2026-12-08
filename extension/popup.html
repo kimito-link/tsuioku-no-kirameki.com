@@ -8192,6 +8192,25 @@
         flex-shrink: 0;
       }
 
+      .nl-mood-prefs {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+        margin: 6px 0 0;
+        padding: 6px 0 0;
+        border: 0;
+        border-top: 1px solid color-mix(in srgb, var(--nl-border) 55%, transparent);
+      }
+
+      .nl-mood-prefs legend {
+        float: left;
+        width: 100%;
+        padding: 0;
+        font-size: clamp(11.5px, calc(var(--nl-base-font) * 0.84), 14px);
+        font-weight: 700;
+      }
+
       #recordToggle {
         width: 20px;
         height: 20px;
@@ -12519,6 +12538,17 @@
                 <span>パネル内の動きを抑える（ループアニメ・帯など。広告／ギフトの豪雨演出は出ます）</span>
               </label>
             </div>
+            <fieldset class="nl-panel-calm-motion nl-mood-prefs">
+              <legend>場の空気（赤＝ポジティブ・青＝ネガティブ）</legend>
+              <label for="moodLightNegative">
+                <input type="checkbox" id="moodLightNegative" checked />
+                <span>軽い辛口・いじり（「下手」「帰れ」など）もネガティブに数える。外すと強い言葉だけが青になります</span>
+              </label>
+              <label for="moodShowNegativePeople">
+                <input type="checkbox" id="moodShowNegativePeople" />
+                <span>配信中、この欄の温度計の下にネガティブ寄りの人を出す（会場には出ません）</span>
+              </label>
+            </fieldset>
             <div
               class="nl-display-help"
               role="region"
