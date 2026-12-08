@@ -94,3 +94,15 @@ describe('直近は「書かれた順」で選ぶ(配列の並びに左右され
     expect(live.temp).toBeGreaterThan(0);
   });
 });
+
+describe('来場のお知らせは場の空気に入れない(2026-12-08 ニコ生実測)', () => {
+  it('「「○○」が好きな1人が来場しました」が何行あっても温度は人のコメントだけで決まる', async () => {
+    const { computeAtmosphereBalance, recentAtmosphereRows } = await import('./atmosphereBalance.js');
+    const words = Array.from({ length: 30 }, (_, i) => ({ commentNo: String(i + 1), text: i % 3 === 0 ? 'なんで?' : 'こんばんは', userId: `u${i}`, vpos: i * 100 }));
+    const notices = Array.from({ length: 170 }, () => ({ text: '「バーチャルYouTuber」が好きな1人が来場しました', vpos: 3000 }));
+    const plain = computeAtmosphereBalance(recentAtmosphereRows(words), { includeHint: false });
+    const mixed = computeAtmosphereBalance(recentAtmosphereRows([...words, ...notices]), { includeHint: false });
+    expect(mixed.temp).toBe(plain.temp);
+    expect(mixed.total).toBe(plain.total);
+  });
+});
