@@ -72,14 +72,13 @@ describe('直した言葉の色', () => {
   it('横の欄と会場とマーケが、このPCの保存を読む', () => {
     const root = new URL('../../', import.meta.url);
     const read = (rel) => readFileSync(new URL(rel, root), 'utf8');
-    for (const file of ['extension/popup.html', 'extension/yt-sidepanel.html']) {
-      const html = read(file);
-      expect(html).toContain('>赤にする<');
-      expect(html).toContain('>灰にする<');
-      expect(html).toContain('>青にする<');
-      expect(html).toContain('>判定に戻す<');
-      expect(html).toContain('この言葉の色（このPCだけ。外には送りません）');
-    }
+    // yt-sidepanel.html は popup.html から生成する。PR では本体だけを直す。
+    const html = read('extension/popup.html');
+    expect(html).toContain('>赤にする<');
+    expect(html).toContain('>灰にする<');
+    expect(html).toContain('>青にする<');
+    expect(html).toContain('>判定に戻す<');
+    expect(html).toContain('この言葉の色（このPCだけ。外には送りません）');
     expect(read('src/extension/popup-entry.js')).toContain('wireEmotionColorControls');
     expect(read('src/extension/venueBar.js')).toContain('bindEmotionColorOverrideStorage');
     expect(read('src/extension/marketing-export-entry.js')).toContain('bindEmotionColorOverrideStorage');
