@@ -221,7 +221,7 @@ export const ATMOSPHERE_COMPACT_CSS = `
     inset: 0;
     z-index: 2147483000;
     pointer-events: none;
-    box-shadow: inset 0 0 0 3px var(--nl-mood-edge), inset 0 0 28px var(--nl-mood-edge);
+    box-shadow: inset 0 0 0 4px var(--nl-mood-edge), inset 0 0 40px var(--nl-mood-edge);
     transition: box-shadow 2s ease;
   }
 ` + COMMENT_TOPICS_CSS;
@@ -314,10 +314,15 @@ function bandFillCss(b) {
   return `linear-gradient(90deg,${stops.join(',')})`;
 }
 
-/** 温度計の針の位置(%・左=青=ネガティブ 0 〜 右=赤=ポジティブ 100)。 @param {unknown} temp */
+/**
+ * 温度計の針の位置(%・左=青=ネガティブ 0 〜 右=赤=ポジティブ 100)。
+ * 実配信では温度が ±0.1〜0.3 に集まり針が真ん中から動かなかった(2026-12-08 ニコ生実測 46〜48%)。
+ * 平方根で真ん中付近を広げ、少しの傾きでも左右が見て分かるようにする。言葉の判定は温度そのまま。
+ * @param {unknown} temp
+ */
 export function moodNeedlePct(temp) {
   const t = Math.max(-1, Math.min(1, Number(temp) || 0));
-  return Math.round((t + 1) * 500) / 10;
+  return Math.round((Math.sign(t) * Math.sqrt(Math.abs(t)) + 1) * 500) / 10;
 }
 
 /** @param {{ temp?: number, tempLabel?: string }} bal */
@@ -372,9 +377,10 @@ export function applyMoodTint(doc, temp) {
     root.style.removeProperty('--nl-mood-edge');
     return;
   }
-  const mix = Math.round(30 + 50 * Math.abs(t));
+  // 色は赤か青そのもの(温度の色だと弱いとき灰青になり見えなかった・同日実測)。強さは濃さで出す。
+  const mix = Math.round(Math.min(100, 45 + 55 * Math.abs(t)));
   root.setAttribute('data-nl-mood', t > 0 ? 'pos' : 'neg');
-  root.style.setProperty('--nl-mood-edge', `color-mix(in srgb, ${scoreToHeatColor(t).color} ${mix}%, transparent)`);
+  root.style.setProperty('--nl-mood-edge', `color-mix(in srgb, ${scoreToHeatColor(t > 0 ? 1 : -1).color} ${mix}%, transparent)`);
 }
 
 /**
