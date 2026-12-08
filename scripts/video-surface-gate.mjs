@@ -24,8 +24,16 @@ import {
 
 const VID = 'surfaceFix1';
 const outPath = resolve(process.env.VIDEO_SURFACE_OUT || '.artifacts/video-surface.json');
-const shotDir = resolve(process.env.VIDEO_SURFACE_SHOTS || '/opt/cursor/artifacts');
+const shotDir = resolve(process.env.VIDEO_SURFACE_SHOTS || '.artifacts');
 const throttle = Number(process.env.CPU_THROTTLE || 4);
+
+/** 仮想画面では撮影できないことがある。合格は storage の数で決める。 */
+async function shot(page, name) {
+  try {
+    mkdirSync(shotDir, { recursive: true });
+    await page.screenshot({ path: resolve(shotDir, name) });
+  } catch { /* 撮影できなくても数の判定は続ける */ }
+}
 
 function people(n) {
   return Array.from({ length: n }, (_, i) => ({
@@ -242,8 +250,7 @@ async function measureExtension() {
     const page = await context.newPage();
     await throttlePage(page);
     await page.goto(`https://www.youtube.com/watch?v=${VID}&list=RDsurface`, { waitUntil: 'domcontentloaded' });
-    mkdirSync(shotDir, { recursive: true });
-    await page.screenshot({ path: resolve(shotDir, 'video-surface-youtube-before.png') });
+    await shot(page, 'video-surface-youtube-before.png');
     const first = await pollCount(page, sw, 'yt_video_watch_card_v1', (card) => {
       const snap = videoSurfaceSnapshot(card);
       return snap.recorded > 0 && snap.venuePeople > 0 ? snap.recorded : 0;
@@ -257,7 +264,7 @@ async function measureExtension() {
       let grew = false;
       while (Date.now() < deadline) {
         const wrap = await readKey(sw, 'yt_video_watch_card_v1');
-        const n = Number(wrap?.card?.readComments) || 0;
+        const n = videoSurfaceSnapshot(wrap?.card).recorded;
         if (n > first.n) { grew = true; break; }
         await page.waitForTimeout(500);
       }
@@ -266,11 +273,11 @@ async function measureExtension() {
         notes.push('youtube: スクロールで増えない');
       }
     }
-    await page.screenshot({ path: resolve(shotDir, 'video-surface-youtube-after.png') });
+    await shot(page, 'video-surface-youtube-after.png');
 
     await sw.evaluate(async () => { await chrome.storage.local.remove('nls_vod_video_watch_card_v1'); });
     await page.goto('https://www.twitch.tv/videos/123456789', { waitUntil: 'domcontentloaded' });
-    await page.screenshot({ path: resolve(shotDir, 'video-surface-twitch-before.png') });
+    await shot(page, 'video-surface-twitch-before.png');
     const tw = await pollCount(page, sw, 'nls_vod_video_watch_card_v1', (card) => {
       const snap = videoSurfaceSnapshot(card);
       return snap.recorded > 0 && snap.venuePeople > 0 ? snap.recorded : 0;
@@ -285,7 +292,7 @@ async function measureExtension() {
       while (Date.now() < deadline) {
         await page.click('body').catch(() => {});
         const wrap = await readKey(sw, 'nls_vod_video_watch_card_v1');
-        const n = Number(wrap?.card?.readComments) || 0;
+        const n = videoSurfaceSnapshot(wrap?.card).recorded;
         if (n > tw.n) { grew = true; break; }
         await page.waitForTimeout(400);
       }
@@ -294,7 +301,7 @@ async function measureExtension() {
         notes.push('twitch: 行を足しても増えない');
       }
     }
-    await page.screenshot({ path: resolve(shotDir, 'video-surface-twitch-after.png') });
+    await shot(page, 'video-surface-twitch-after.png');
   } finally {
     await context.close();
   }
