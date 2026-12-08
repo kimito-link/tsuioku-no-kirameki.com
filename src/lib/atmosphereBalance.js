@@ -14,7 +14,7 @@
  * @module atmosphereBalance
  */
 
-import { classifyCommentEmotion, emotionColorOf, emotionMetaOf, pickMoodVerdict, EMOTION_WARM_FIRST as ATMOSPHERE_MEMBER_ORDER } from './commentEmotionHeatmap.js';
+import { classifyCommentEmotion, emotionColorOf, emotionMetaOf, pickMoodVerdict, moodTemperature, moodTemperatureLabel, EMOTION_WARM_FIRST as ATMOSPHERE_MEMBER_ORDER } from './commentEmotionHeatmap.js';
 import { durationMsOf, toEpochMs } from './timeAuthority.js';
 import { isAnonymousViewer } from './viewerBehavior.js';
 import { isYtGiftOnlyCommentRow } from './youtube/ytGiftOnlyRow.js';
@@ -104,6 +104,8 @@ export const ATMOSPHERE_TIMELINE_CALENDAR_SPAN_MS = 18 * 60 * 60 * 1000;
  *   total: number,
  *   classified: number,
  *   bands: AtmosphereBand[],
+ *   temp: number,
+ *   tempLabel: string,
  *   top3Share: number | null,
  *   top3ShareText: string,
  *   perPersonAvg: number | null,
@@ -293,6 +295,7 @@ export function precomputedAtmosphereIn(source) {
         }
       }
       const bands = bandsFromKindCounts(kindCounts, classified);
+      const temp = moodTemperature(kindCounts).temp;
       const top3Share = finiteOrNull(snap.top3Share);
       const perPersonAvg = finiteOrNull(snap.perPersonAvg);
       const anonymousRate = finiteOrNull(snap.anonymousRate);
@@ -305,11 +308,13 @@ export function precomputedAtmosphereIn(source) {
         askCount: counts.ask || 0,
         sadCount: Number(snap.sadCount) || 0,
       });
-      const sig = [classified, total, uniquePeople, bandsSig(bands), spreadLabel, moodLabel, ''].join('|');
+      const sig = [classified, total, uniquePeople, bandsSig(bands), spreadLabel, moodLabel, '', temp].join('|');
       return {
         total,
         classified,
         bands,
+        temp,
+        tempLabel: moodTemperatureLabel(temp),
         top3Share,
         top3ShareText: top3Share == null ? '' : `上位3人 ${pctText(top3Share)}`,
         perPersonAvg,
@@ -486,6 +491,7 @@ export function computeAtmosphereBalance(source, opts = {}) {
   }
 
   const bands = bandsFromKindCounts(kindCounts, classified);
+  const temp = moodTemperature(kindCounts).temp;
 
   /** @type {Map<string, { count: number, named: boolean, isAnonymous: boolean, relation: string }>} */
   const people = new Map();
@@ -538,12 +544,15 @@ export function computeAtmosphereBalance(source, opts = {}) {
     spreadLabel,
     moodLabel,
     hint,
+    temp,
   ].join('|');
 
   return {
     total,
     classified,
     bands,
+    temp,
+    tempLabel: moodTemperatureLabel(temp),
     top3Share,
     top3ShareText: top3Share == null ? '' : `上位3人 ${pctText(top3Share)}`,
     perPersonAvg,
@@ -578,6 +587,8 @@ function emptyBalance() {
   return {
     total: 0,
     classified: 0,
+    temp: 0,
+    tempLabel: moodTemperatureLabel(0),
     bands: ATMOSPHERE_BAND_IDS.filter((id) => !ATMOSPHERE_BANDS[id].optional).map((id) => ({
       id,
       label: ATMOSPHERE_BANDS[id].label,

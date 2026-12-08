@@ -149,7 +149,8 @@ describe('atmosphereBalanceRender', () => {
   it('コンパクト HTML は細い帯と1行だけで、大きなカードや本文を埋め込まない', () => {
     const html = atmosphereCompactInnerHtml([cheer, ask, fun, daily]);
     expect(html).toContain('場の空気');
-    expect(html).toContain('nlsb-atm__bar');
+    expect(html).toContain('nlsb-atm__thermo');
+    expect(html).not.toContain('nlsb-atm__bar');
     expect(html).toContain('nlsb-atm__sum');
     expect(html).not.toContain('mkt-atm-hint');
     expect(html).not.toContain(cheer.text);
@@ -405,9 +406,10 @@ describe('話題が先・判決の言葉・共有時の隠匿', () => {
     const airAt = html.indexOf('場の空気');
     expect(topicAt).toBeGreaterThanOrEqual(0);
     expect(airAt).toBeGreaterThan(topicAt);
-    expect(html).toContain('落ち着いている');
-    expect(html).toContain('広く参加中');
-    expect(html.indexOf('落ち着いている')).toBeLessThan(html.indexOf('広く参加中'));
+    // 判決は赤・青の言葉(2026-12-08)。「歌うまい」「ありがとう好き」「最高」でポジティブ
+    expect(html).toContain('ポジティブ');
+    // 広がりの一言は温度計の下の行
+    expect(html.indexOf('nlsb-atm__temp')).toBeLessThan(html.indexOf('nlsb-atm__sum'));
     expect(html).toContain('nlsb-atm__sum');
     expect(html).not.toContain('きつい声あり');
     expect(html).not.toContain('暖色が多い');
@@ -467,7 +469,7 @@ describe('話題が先・判決の言葉・共有時の隠匿', () => {
     const slimHtml = atmosphereCompactInnerHtml(rows, { slim: true, theme: 'dark' });
     expect(slimHtml).toContain('nlsb-atm-slim__tag');
     expect(slimHtml).toContain('nlsb-atm-slim__voice');
-    expect(slimHtml).toContain('nlsb-atm__bar');
+    expect(slimHtml).toContain('nlsb-atm__thermo');
     expect(slimHtml).not.toContain('nlsb-atm__sum');
 
     const host = document.createElement('div');
