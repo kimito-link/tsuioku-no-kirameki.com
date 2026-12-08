@@ -6634,6 +6634,16 @@
       ]
     },
     {
+      "file": "src/extension/speechTranscriptPanel.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/extension/status-entry.js",
       "featureCount": 1,
       "features": [
@@ -10315,6 +10325,16 @@
     },
     {
       "file": "src/lib/platform/marketingVideoChapter.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/platform/speechTranscript.js",
       "featureCount": 1,
       "features": [
         "popup"
