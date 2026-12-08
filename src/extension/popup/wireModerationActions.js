@@ -22,62 +22,46 @@ const REASON_TEXT = {
  * @param {{ sendToWatchTab: (msg: Record<string, unknown>) => Promise<{ ok?: boolean, reason?: string, error?: string } | null | undefined>, openUrl: (url: string) => void }} io
  */
 export function wireModerationActions(doc, io) {
-  /** @type {HTMLDialogElement | null} */
-  let dlg = null;
-  const ensureDialog = () => {
-    if (dlg) return dlg;
-    dlg = doc.createElement('dialog');
-    dlg.className = 'nl-mod-dialog';
-    dlg.innerHTML = '<p class="nl-mod-dialog__q"></p><p class="nl-mod-dialog__note"></p><p class="nl-mod-dialog__result" hidden></p><div class="nl-mod-dialog__btns"></div>';
-    const st = doc.createElement('style');
-    st.textContent = `
-      .nl-mod-dialog { max-width: min(92vw, 360px); padding: 12px 14px; border: 1px solid var(--nl-border, #ccc); border-radius: 8px; background: var(--nl-bg, #fff); color: var(--nl-text, #222); font-size: 13px; }
-      .nl-mod-dialog::backdrop { background: rgb(0 0 0 / 40%); }
-      .nl-mod-dialog p { margin: 0 0 8px; line-height: 1.5; }
-      .nl-mod-dialog__q { font-weight: 700; }
-      .nl-mod-dialog__note { font-size: 12px; opacity: 0.85; }
-      .nl-mod-dialog__btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
-      .nl-mod-dialog__btns button { padding: 4px 12px; font: inherit; cursor: pointer; }
-      .nl-mod-dialog__btns .nl-mod-dialog__danger { border: 1px solid #c0392b; border-radius: 4px; background: #c0392b; color: #fff; font-weight: 700; }
-    `;
-    doc.head.append(st);
-    doc.body.append(dlg);
-    return dlg;
-  };
+  // 窓は popup.html の <dialog id="nlModDialog">(「やめる」「閉じる」は form method="dialog" で閉じる)。
+  const dlg = /** @type {HTMLDialogElement | null} */ (doc.getElementById('nlModDialog'));
+  if (!dlg) return;
+  const q = /** @type {HTMLElement} */ (dlg.querySelector('.nl-mod-dialog__q'));
+  const note = /** @type {HTMLElement} */ (dlg.querySelector('.nl-mod-dialog__note'));
+  const result = /** @type {HTMLElement} */ (dlg.querySelector('.nl-mod-dialog__result'));
+  const cancelBtn = /** @type {HTMLButtonElement} */ (dlg.querySelector('[value="cancel"]'));
+  const closeBtn = /** @type {HTMLButtonElement} */ (dlg.querySelector('[value="close"]'));
+  const runBtn = /** @type {HTMLButtonElement} */ (dlg.querySelector('[data-mod-run]'));
+  const undoBtn = /** @type {HTMLButtonElement} */ (dlg.querySelector('[data-mod-undo]'));
+  /** @type {(() => void | Promise<void>) | null} */
+  let onRun = null;
+  /** @type {(() => void | Promise<void>) | null} */
+  let onUndo = null;
+  runBtn.addEventListener('click', () => void onRun?.());
+  undoBtn.addEventListener('click', () => void onUndo?.());
 
   /**
-   * @param {{ q: string, note: string, buttons: { label: string, danger?: boolean, run?: () => void | Promise<void> }[] }} view
+   * run がある窓は「やめる」+実行、無い窓は「閉じる」(+取り消せるときは「取り消す」)。
+   * @param {{ q: string, note: string, run?: { label: string, go: () => void | Promise<void> }, undo?: () => void | Promise<void> }} view
    */
   const show = (view) => {
-    const d = ensureDialog();
-    /** @type {HTMLElement} */ (d.querySelector('.nl-mod-dialog__q')).textContent = view.q;
-    const note = /** @type {HTMLElement} */ (d.querySelector('.nl-mod-dialog__note'));
+    q.textContent = view.q;
     note.textContent = view.note;
     note.hidden = !view.note;
-    /** @type {HTMLElement} */ (d.querySelector('.nl-mod-dialog__result')).hidden = true;
-    const box = /** @type {HTMLElement} */ (d.querySelector('.nl-mod-dialog__btns'));
-    box.replaceChildren(
-      ...view.buttons.map((b) => {
-        const el = doc.createElement('button');
-        el.type = 'button';
-        el.textContent = b.label;
-        if (b.danger) el.className = 'nl-mod-dialog__danger';
-        el.addEventListener('click', () => {
-          if (!b.run) d.close();
-          else void b.run();
-        });
-        return el;
-      }),
-    );
-    if (!d.open) d.showModal();
+    result.hidden = true;
+    onRun = view.run?.go || null;
+    onUndo = view.undo || null;
+    runBtn.textContent = view.run?.label || '';
+    runBtn.hidden = !view.run;
+    cancelBtn.hidden = !view.run;
+    closeBtn.hidden = !!view.run;
+    undoBtn.hidden = !view.undo;
+    if (!dlg.open) dlg.showModal();
   };
 
   /** @param {string} text */
   const showResult = (text) => {
-    const d = ensureDialog();
-    const r = /** @type {HTMLElement} */ (d.querySelector('.nl-mod-dialog__result'));
-    r.textContent = text;
-    r.hidden = false;
+    result.textContent = text;
+    result.hidden = false;
   };
 
   /** @param {{ ok?: boolean, reason?: string, error?: string } | null | undefined} res */
@@ -106,36 +90,26 @@ export function wireModerationActions(doc, io) {
     show({
       q: moderationConfirmText(action, who),
       note: `${plan.platformName} のチャットに公式のコマンドを送ります。${plan.note}`,
-      buttons: [
-        { label: 'やめる' },
-        {
-          label: action === 'ban' ? 'BAN する' : 'タイムアウトする',
-          danger: true,
-          run: async () => {
-            const res = await send(target, action);
-            if (!res?.ok) {
-              show({ q: moderationConfirmText(action, who), note: failText(res), buttons: [{ label: '閉じる' }] });
-              return;
-            }
-            show({
-              q: action === 'ban' ? `${who} を BAN するコマンドを送りました。` : `${who} をタイムアウトするコマンドを送りました。`,
-              note: '効いたかは配信のチャット欄に出るお知らせで確かめてください。',
-              buttons: [
-                { label: '閉じる' },
-                ...(plan.canUndo
-                  ? [{
-                    label: '取り消す',
-                    run: async () => {
-                      const r = await send(target, undo);
-                      showResult(r?.ok ? '取り消しのコマンドを送りました。' : failText(r));
-                    },
-                  }]
-                  : []),
-              ],
-            });
-          },
+      run: {
+        label: action === 'ban' ? 'BAN する' : 'タイムアウトする',
+        go: async () => {
+          const res = await send(target, action);
+          if (!res?.ok) {
+            show({ q: moderationConfirmText(action, who), note: failText(res) });
+            return;
+          }
+          show({
+            q: action === 'ban' ? `${who} を BAN するコマンドを送りました。` : `${who} をタイムアウトするコマンドを送りました。`,
+            note: '効いたかは配信のチャット欄に出るお知らせで確かめてください。',
+            undo: plan.canUndo
+              ? async () => {
+                const r = await send(target, undo);
+                showResult(r?.ok ? '取り消しのコマンドを送りました。' : failText(r));
+              }
+              : undefined,
+          });
         },
-      ],
+      },
     });
   };
 
@@ -154,16 +128,16 @@ export function wireModerationActions(doc, io) {
     }
     if (act === 'menu' && plan.how === 'chat-menu') {
       void send(target, 'menu').then((res) => {
-        show({ q: res?.ok ? `${who} のコメントのメニューを開きました。` : `${who} のメニューを開けませんでした。`, note: res?.ok ? plan.note : failText(res), buttons: [{ label: '閉じる' }] });
+        show({ q: res?.ok ? `${who} のコメントのメニューを開きました。` : `${who} のメニューを開けませんでした。`, note: res?.ok ? plan.note : failText(res) });
       });
       return;
     }
     if (act === 'page' && plan.how === 'open-page') {
-      show({ q: `${who} のページを開きますか？`, note: plan.note, buttons: [{ label: 'やめる' }, { label: 'ページを開く', run: () => { io.openUrl(plan.url); dlg?.close(); } }] });
+      show({ q: `${who} のページを開きますか？`, note: plan.note, run: { label: 'ページを開く', go: () => { io.openUrl(plan.url); dlg.close(); } } });
       return;
     }
     if (act === 'guide' && plan.how === 'guide') {
-      show({ q: `${who} を BAN するには`, note: plan.note, buttons: [{ label: '閉じる' }] });
+      show({ q: `${who} を BAN するには`, note: plan.note });
     }
   });
 }
