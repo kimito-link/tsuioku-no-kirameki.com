@@ -29,6 +29,7 @@ import {
   sectionPlatformSummaryHtml,
   sectionStreamerMomentsHtml,
   sectionSupportArrivalHtml,
+  sectionSpeechReactionHtml,
   sectionSupportFlowHtml,
 } from './platform/marketingPlatformChapters.js';
 import { followerKpiTexts } from './platform/followerCountSample.js';
@@ -3192,6 +3193,7 @@ function buildSectionRevealScriptHtml() {
  *   htmlReportHtml?: string,
  *   programStartAtMs?: number,
  *   followerSamples?: unknown[],
+ *   speechLog?: unknown,
  *   slimForHeavyExport?: boolean,
  *   platform?: string,
  *   platformId?: string,
@@ -3622,6 +3624,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   const allTocItems = [
     { id: ATMOSPHERE_SECTION_ID, label: ATMOSPHERE_SECTION_LABEL },
     { id: 'mkt-support-arrival', label: '応援が届いた瞬間' },
+    { id: 'mkt-speech-reaction', label: '話したことと反応' },
     { id: 'mkt-participation-lead', label: '来場とコメント参加' },
     { id: 'mkt-viewer-retention', label: '視聴維持率（最後まで見たか）' },
     { id: 'mkt-gift-moments', label: 'ギフトの瞬間' },
@@ -3743,6 +3746,14 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     startedAtMs: typeof opts.programStartAtMs === 'number' ? opts.programStartAtMs : undefined,
     maskShare,
     ...(Array.isArray(opts.followerSamples) && opts.followerSamples.length ? { followerSamples: opts.followerSamples } : {}),
+    speechLog: opts.speechLog,
+  });
+  const speechReactionHtml = sectionSpeechReactionHtml({
+    platformId: view ? view.id : 'niconico',
+    speechLog: opts.speechLog,
+    comments: commentsRaw,
+    giftEvents: view ? [] : giftEventsForAnalytics,
+    maskShare,
   });
   yield;
   const atmosphereHtml = yield* sectionAtmosphereBalanceSteps(commentsForSeries, { maskShare });
@@ -3774,7 +3785,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     liveIcons: opts.liveIcons && typeof opts.liveIcons === 'object' ? opts.liveIcons : undefined,
   });
   yield;
-  let bodyHtml = `${atmosphereHtml}\n${supportArrivalHtml ? `${supportArrivalHtml}\n` : ''}__NL_TOC_PLACEHOLDER__
+  let bodyHtml = `${atmosphereHtml}\n${supportArrivalHtml ? `${supportArrivalHtml}\n` : ''}${speechReactionHtml ? `${speechReactionHtml}\n` : ''}__NL_TOC_PLACEHOLDER__
 ${sectionHeroCard(r, broadcastNarrative?.summaryLine || '', maskShare, view ? null : audienceGap) + (view ? sectionPlatformDedicatedHtml(commentsRaw, view, pageCount, pageFacts, { estimatedSpends: estimatedViewerSpendDisps, supportCompare, ...(videoChapterWord ? { programWord: videoChapterWord } : {}) }) + sectionSupportFlowHtml(commentsRaw, view, { maskShare }) + sectionStreamerMomentsHtml(commentsRaw, view, sessionSummaryRows, pageCount) : '')}
 ${idWrap('mkt-kpi', sectionKpi(r, view ? null : audienceGap, followerSeries, view ? [] : estimatedViewerSpendDisps))}
 ${view ? sectionPlatformSummaryHtml(r, view, concurrentSeries, concurrentPeak, pageCount) : sectionMarketingDataSummary(marketingDataSummary)}
