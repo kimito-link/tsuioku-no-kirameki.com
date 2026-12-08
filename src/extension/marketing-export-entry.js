@@ -34,6 +34,8 @@ void startAnonNumberClient();
 chrome.storage.local.get(KEY_MOOD_LIGHT_NEGATIVE).then(applyStoredMoodPrefs, () => {});
 import { aggregateMarketingReport } from '../lib/marketingAggregate.js';
 import { applyStoredMoodPrefs, KEY_MOOD_LIGHT_NEGATIVE } from '../lib/moodPrefs.js';
+import { bindEmotionColorOverrideStorage } from './emotionColorOverrideBind.js';
+bindEmotionColorOverrideStorage();
 import { buildMarketingDashboardHtmlAsync, yieldBetweenMarketingSteps } from '../lib/marketingChartsHtml.js';
 import { buildMediaKitDocument, pickLivesForBroadcaster } from '../lib/mediaKitExport.js';
 import {

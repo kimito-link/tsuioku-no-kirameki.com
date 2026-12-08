@@ -11,6 +11,7 @@
  * 色を変えるときはこの表だけを直す。どの色も暗い背景で見える明るさにしている。
  */
 import { getMoodPrefs } from './moodPrefs.js';
+import { activeEmotionKindOverride, onEmotionColorOverrideChange } from './emotionColorOverride.js';
 const TEMPERATURE_TABLE = Object.freeze([
   Object.freeze({ score: 0.82, name: '赤', hex: '#f2545b' }),
   Object.freeze({ score: 0.41, name: '薄い赤', hex: '#ef8589' }),
@@ -326,6 +327,7 @@ function makeResult(kind, score) {
 
 /** @type {Map<string, CommentEmotion>} */
 const _emotionClassifyCache = new Map();
+onEmotionColorOverrideChange(() => { _emotionClassifyCache.clear(); });
 const _EMOTION_CACHE_MAX = 4000;
 
 /** @type {Map<string, readonly string[]>} */
@@ -405,6 +407,15 @@ export function classifyCommentEmotion(text) {
       kind = 'ask';
     } else if (hasSad) {
       kind = 'sad';
+    }
+
+    const forced = activeEmotionKindOverride(rawKey.trim());
+    if (forced === 'cheer' || forced === 'plain' || forced === 'harsh') {
+      const forcedScore = forced === 'plain' ? 0 : META[forced].baseScore;
+      const forcedRes = Object.freeze(makeResult(forced, forcedScore));
+      if (_emotionClassifyCache.size >= _EMOTION_CACHE_MAX) _emotionClassifyCache.clear();
+      _emotionClassifyCache.set(rawKey, forcedRes);
+      return forcedRes;
     }
 
     if (kind === 'plain') {
