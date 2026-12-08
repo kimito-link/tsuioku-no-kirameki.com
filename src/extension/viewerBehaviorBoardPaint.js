@@ -380,7 +380,8 @@ export const VIDEO_WATCH_HIDE_LIVE_STATS_CSS =
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"] #postCommentBtn,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"] #postStatus,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"] .nl-record-nav-hint{display:none !important;}` +
-  // 記録の無い録画・ニコ動の動画では、マーケHTML・スクショ・再読み込み・コメビュは、この動画を対象にできない
+  // 記録の無い録画・ニコ動の動画では、スクショ・再読み込みは、この動画を対象にできない。
+  // コメビュは、その動画の保存行を開く（読み上げは過去のコメントなので押せないまま）。
   //   (v0.1.2288: ニコ動の動画のマーケHTML は、動画のカードから作れるので押せる。押せるかは marketingExportGate.js だけが決める・v0.1.2290)
   //   (v0.1.2291: 録画も同じ。マーケHTML のボタンは CSS で押せなくしない＝押せる/押せないは disabled だけ)
   //   (どれもライブの watch・記録の行を前提にしている)。押せない見た目にして、「0件です」や前の配信の画面を開かない。
@@ -388,11 +389,9 @@ export const VIDEO_WATCH_HIDE_LIVE_STATS_CSS =
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="vod-video"] #captureScreenshot,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="vod-video"] #reloadWatchTabBtn,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="vod-video"] #reloadWatchTabPanelBtn,` +
-  `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="vod-video"] #openComeviewBtn,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="niconico-video"] #captureScreenshot,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="niconico-video"] #reloadWatchTabBtn,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="niconico-video"] #reloadWatchTabPanelBtn,` +
-  `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="niconico-video"] #openComeviewBtn,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"] #openComeviewVoiceBtn{opacity:.4 !important;pointer-events:none !important;filter:grayscale(1);}`;
 
 /**
