@@ -19,6 +19,8 @@ import {
 
 const STATE_KEY = 'nls_speech_state';
 const FLUSH_MS = 4000;
+/** 1つの文がこれより長く確定しなければ区切り直す。 */
+const CUT_MS = 10_000;
 /** これだけ文字が来なければ「音が取れていないかも」と出す。 */
 const QUIET_HINT_MS = 60_000;
 
@@ -53,7 +55,7 @@ function findVideo() {
  * @typedef {{ lid: string, src: 'page' | 'mic', startedAt: number, lastTextAt: number, count: number, error: string, hint: string }} RunState
  */
 
-/** @type {{ rec: any, state: RunState, pending: object[], video: HTMLVideoElement | null, flushTimer: number, stopped: boolean } | null} */
+/** @type {{ rec: any, state: RunState, pending: object[], video: HTMLVideoElement | null, flushTimer: number, stopped: boolean, heldSince: number, heldText: string } | null} */
 let run = null;
 
 async function writeState() {
@@ -70,6 +72,22 @@ async function writeState() {
   } catch {
     // 拡張が入れ替わった後は書けない。次に押されたとき作り直す。
   }
+}
+
+/** 1つの文を確定して溜める。時刻は話し始め(最初に文字が出た時)。 @param {string} text */
+function commit(text) {
+  if (!run) return;
+  const at = run.heldSince || Date.now();
+  run.heldSince = 0;
+  run.heldText = '';
+  /** @type {{ at: number, text: string, src: string, pos?: number }} */
+  const seg = { at, text, src: run.state.src };
+  const v = run.video;
+  // 動画・録画は再生位置も持つ(ライブは長さが決まらないので持たない)
+  if (v && Number.isFinite(v.duration) && v.duration > 0) seg.pos = Math.max(0, v.currentTime - (Date.now() - at) / 1000);
+  run.pending.push(seg);
+  run.state.count += 1;
+  run.state.lastTextAt = Date.now();
 }
 
 async function flush() {
@@ -144,6 +162,8 @@ function start(opts) {
     video: null,
     flushTimer: 0,
     stopped: false,
+    heldSince: 0,
+    heldText: '',
     state: { lid, src, startedAt: Date.now(), lastTextAt: 0, count: 0, error: '', hint: '' },
   };
   if (!lid) return fail('配信を開いてから押してください。');
@@ -151,20 +171,19 @@ function start(opts) {
   const rec = new SR();
   rec.lang = 'ja-JP';
   rec.continuous = true;
-  rec.interimResults = false;
+  // 確定を待つだけだと、BGM やゲーム音が続く配信では区切りが来ず、止めるまで1件も確定しない
+  //   (2026-12-08 YouTube の雑談配信で40秒確定0件を実測)。途中の文字も受け取り、
+  //   1つの文が CUT_MS を超えたら区切り直す(stop → 確定 → onend で入り直す)。
+  rec.interimResults = true;
   rec.onresult = (/** @type {any} */ e) => {
     if (!run) return;
     for (let i = e.resultIndex; i < e.results.length; i += 1) {
       const r = e.results[i];
       const text = String(r?.[0]?.transcript || '').trim();
-      if (!r?.isFinal || !text) continue;
-      /** @type {{ at: number, text: string, src: string, pos?: number }} */
-      const seg = { at: Date.now(), text, src: run.state.src };
-      const v = run.video;
-      if (v && Number.isFinite(v.duration)) seg.pos = v.currentTime;
-      run.pending.push(seg);
-      run.state.count += 1;
-      run.state.lastTextAt = seg.at;
+      if (!text) continue;
+      if (!run.heldSince) run.heldSince = Date.now();
+      if (r.isFinal) commit(text);
+      else run.heldText = text;
     }
   };
   rec.onerror = (/** @type {any} */ e) => {
@@ -177,6 +196,10 @@ function start(opts) {
     // no-speech・aborted は続ける(end で入り直す)
   };
   rec.onend = () => {
+    // 区切り直し・止めたときに確定しなかった途中の文字も残す
+    if (run?.heldText) commit(run.heldText);
+    // 止めた後に届いた最後の文も保存する(定期の保存はもう止まっている)
+    if (run?.stopped) void flush();
     // Chrome は一定時間で認識を止める。押している間は入り直す。
     if (run && !run.stopped && run.rec === rec) {
       try {
@@ -193,6 +216,13 @@ function start(opts) {
     return fail('文字にするのを始められませんでした。');
   }
   run.flushTimer = /** @type {number} */ (/** @type {unknown} */ (setInterval(() => {
+    if (run && !run.stopped && run.heldSince && Date.now() - run.heldSince > CUT_MS) {
+      try {
+        run.rec?.stop();
+      } catch {
+        // 止まっている
+      }
+    }
     void flush();
   }, FLUSH_MS)));
   void writeState();
