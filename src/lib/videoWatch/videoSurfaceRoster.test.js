@@ -5,6 +5,7 @@ import { buildViewerBehaviorBoard } from '../viewerBehavior.js';
 import { buildVideoVenueGridModel } from '../videoVenueGrid.js';
 import { buildYtVideoWatchCardModel } from '../youtube/ytVideoWatchCard.js';
 import { ytVideoCommentAuthorsFromDom, ytVideoCommentsFromDom } from '../youtube/ytVideoWatchMeta.js';
+import { ytCommentScanSignature } from '../youtube/ytCommentScanGate.js';
 import { buildNicoVideoWatchCardModel } from '../niconico/nicoVideoWatchCard.js';
 import { buildVodVideoWatchCardModel } from './videoWatchCard.js';
 import { videoTopStatsModel } from './videoTopStats.js';
@@ -66,6 +67,9 @@ describe('動画の顔・記録・会場は同じ名簿', () => {
     host.append(more);
     const again = ytVideoCommentsFromDom(doc);
     expect(again.length).toBeGreaterThan(rows.length);
+    const before = ytCommentScanSignature(doc);
+    host.append(shadowThread(doc, '四', 'よん'));
+    expect(ytCommentScanSignature(doc)).not.toBe(before);
   });
 
   it('本文が無い顔でも、YouTube・ニコ動・録画のカードは記録と会場が 0 にならない', () => {

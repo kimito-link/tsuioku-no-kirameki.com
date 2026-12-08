@@ -821,6 +821,29 @@ function ytCommentThreadRoots(root) {
 }
 
 /**
+ * コメント欄の印。light DOM の querySelectorAll では見えない shadow のスレッドと本文の数。
+ * ホストは 40 件まで。ページ全体は歩かない。
+ * @param {ParentNode | null | undefined} root
+ * @returns {string}
+ */
+export function ytCommentDomMark(root) {
+  if (!root || typeof root.querySelectorAll !== 'function') return '0|0';
+  const threads = ytCommentThreadRoots(root);
+  const hosts = threads.length ? threads : ytCommentHostElements(root);
+  const cap = Math.min(hosts.length, 40);
+  let texts = 0;
+  for (let i = 0; i < cap; i += 1) {
+    /** @type {Element[]} */
+    const bodies = [];
+    collectQueryAll(hosts[i], '#content-text', bodies, 2);
+    for (let j = 0; j < bodies.length; j += 1) {
+      if (String(bodies[j].textContent || '').trim()) texts += 1;
+    }
+  }
+  return `${threads.length || hosts.length}|${texts}`;
+}
+
+/**
  * @param {ParentNode} root
  * @returns {Element[]}
  */
