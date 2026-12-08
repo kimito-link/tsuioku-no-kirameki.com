@@ -217,10 +217,10 @@ export function recentAtmosphereRows(rows, cap = ATMOSPHERE_LIVE_TEXT_CAP) {
   if (!Array.isArray(rows) || rows.length === 0) return [];
   const n = Number.isFinite(Number(cap)) && Number(cap) > 0 ? Math.floor(Number(cap)) : ATMOSPHERE_LIVE_TEXT_CAP;
   const ordered = rowsInPostedOrder(rows);
-  const start = ordered.length > n ? ordered.length - n : 0;
   /** @type {{ text: string, userId: string, name: string, isAnonymous?: boolean }[]} */
   const out = [];
-  for (let i = start; i < ordered.length; i += 1) {
+  // 新しい方から数えて cap 件。数えない行(来場のお知らせなど)で枠が埋まらないよう、選ぶ前に外す。
+  for (let i = ordered.length - 1; i >= 0 && out.length < n; i -= 1) {
     const r = /** @type {any} */ (ordered[i]);
     if (!r || typeof r !== 'object') continue;
     // ギフトの名前だけの行(「音符(アニメ) ×10」「ギフト」)は言葉ではないので、気持ちの分類にも入れない(人の広がりには数える)。
@@ -237,7 +237,7 @@ export function recentAtmosphereRows(rows, cap = ATMOSPHERE_LIVE_TEXT_CAP) {
     if (isRowPaid(r)) /** @type {any} */ (row).paid = true;
     out.push(row);
   }
-  return out;
+  return out.reverse();
 }
 
 /**

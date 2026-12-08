@@ -106,3 +106,16 @@ describe('来場のお知らせは場の空気に入れない(2026-12-08 ニコ�
     expect(mixed.total).toBe(plain.total);
   });
 });
+
+describe('来場のお知らせが直近に多くても、人のコメントで枠を埋める', () => {
+  it('新しい側にお知らせが500行あっても、その前の人のコメントから温度を出す', async () => {
+    const { computeAtmosphereBalance, recentAtmosphereRows } = await import('./atmosphereBalance.js');
+    const words = Array.from({ length: 300 }, (_, i) => ({ commentNo: String(i + 1), text: i % 2 ? 'ありがとう' : 'こんばんは', userId: `u${i}`, vpos: i * 100 }));
+    const notices = Array.from({ length: 500 }, (_, i) => ({ text: '「雑談」が好きな1人が来場しました', vpos: 40000 + i }));
+    const onlyWords = computeAtmosphereBalance(recentAtmosphereRows(words), { includeHint: false });
+    const withNotices = computeAtmosphereBalance(recentAtmosphereRows([...words, ...notices]), { includeHint: false });
+    expect(withNotices.total).toBe(300);
+    expect(withNotices.temp).toBe(onlyWords.temp);
+    expect(withNotices.temp).toBeGreaterThan(0);
+  });
+});
