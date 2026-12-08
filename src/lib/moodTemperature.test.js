@@ -2,7 +2,7 @@
 // 場全体の赤(ポジティブ)・青(ネガティブ)。2026-12-08 りんく「ポジティブなら全体が赤く、ネガティブなら全体が青く」。
 import { describe, expect, it } from 'vitest';
 import { moodTemperature, moodTemperatureLabel, scoreToHeatColor } from './commentEmotionHeatmap.js';
-import { computeAtmosphereBalance } from './atmosphereBalance.js';
+import { computeAtmosphereBalance, MOOD_WINDOW_TEXTS } from './atmosphereBalance.js';
 import { applyMoodTint, moodNeedlePct, MOOD_TINT_MIN, paintAtmosphereHost } from './atmosphereBalanceRender.js';
 
 const rows = (texts, n = 60) => Array.from({ length: n }, (_, i) => ({ text: texts[i % texts.length], userId: `u${i % 20}`, name: `人${i % 20}` }));
@@ -69,5 +69,16 @@ describe('温度計の針と画面のふち', () => {
     document.body.appendChild(host);
     paintAtmosphereHost(host, rows(['ありがとう', '好き', 'かわいい']));
     expect(document.documentElement.getAttribute('data-nl-mood')).toBe('pos');
+  });
+});
+
+describe('温度は直近の件数で決める(画面ごとの記録の長さに左右されない)', () => {
+  it(`古いコメントが多くても、直近 ${MOOD_WINDOW_TEXTS} 件が前向きならポジティブ`, () => {
+    const old = rows(['つまらん'], 300);
+    const recent = rows(['ありがとう'], MOOD_WINDOW_TEXTS);
+    const longer = computeAtmosphereBalance([...old, ...recent]);
+    const shorter = computeAtmosphereBalance([...old.slice(0, 50), ...recent]);
+    expect(longer.temp).toBeGreaterThan(0);
+    expect(longer.temp).toBe(shorter.temp);
   });
 });

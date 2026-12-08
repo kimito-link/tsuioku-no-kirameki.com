@@ -446,6 +446,9 @@ function pctText(n) {
   return `${p % 1 === 0 ? String(p.toFixed(0)) : String(p)}%`;
 }
 
+/** 場の温度を決める直近の件数(どの画面も持っている長さ)。 */
+export const MOOD_WINDOW_TEXTS = 200;
+
 /**
  * @param {unknown} source
  * @param {{ maxTexts?: number, includeHint?: boolean }} [opts]
@@ -476,6 +479,8 @@ export function computeAtmosphereBalance(source, opts = {}) {
   let sadCount = 0;
   const textRows = comments.filter((c) => c.text);
   const start = textRows.length > maxTexts ? textRows.length - maxTexts : 0;
+  const moodStart = textRows.length - MOOD_WINDOW_TEXTS;
+  const moodKinds = emptyKindCounts();
   for (let i = start; i < textRows.length; i += 1) {
     let kind = 'plain';
     try {
@@ -485,6 +490,7 @@ export function computeAtmosphereBalance(source, opts = {}) {
     }
     if (!Object.prototype.hasOwnProperty.call(kindCounts, kind)) kind = 'plain';
     kindCounts[kind] += 1;
+    if (i >= moodStart) moodKinds[kind] += 1;
     classified += 1;
     if (kind === 'harsh') harshCount += 1;
     else if (kind === 'cheer' || kind === 'moved' || kind === 'fun' || kind === 'wow') warmCount += 1;
@@ -493,7 +499,10 @@ export function computeAtmosphereBalance(source, opts = {}) {
   }
 
   const bands = bandsFromKindCounts(kindCounts, classified);
-  const temp = moodTemperature(kindCounts).temp;
+  // 温度(針・ふち)は直近 MOOD_WINDOW_TEXTS 件だけで決める。画面ごとに持っている記録の長さが違い
+  //   (視聴ページの横の欄は読み込み途中の約300件・別に開いた欄は500件)、同じ配信で向きが逆に出た(2026-12-08 ニコ生実測)。
+  //   どの画面も持っている直近の件数にそろえ、いまの空気を映す。帯の内訳は今までどおり全体。
+  const temp = moodTemperature(moodKinds).temp;
 
   /** @type {Map<string, { count: number, named: boolean, isAnonymous: boolean, relation: string }>} */
   const people = new Map();
