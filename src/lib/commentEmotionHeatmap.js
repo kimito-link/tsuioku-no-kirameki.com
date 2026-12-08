@@ -678,6 +678,22 @@ export function emotionColorOf(kind) {
   return scoreToHeatColor(emotionMetaOf(kind).baseScore);
 }
 
+/** 灰（ふつう・疑問・未判定）の行に付ける見た目だけの印。赤・青には付けない。 */
+export const EMOTION_COMPACT_CLASS = 'nl-emotion-compact';
+
+/**
+ * 表示を1行に畳むか。判定・辞書は変えない。種類の基準温度が 0（灰）か、種類が無いときだけ true。
+ * @param {unknown} emotionOrKind CommentEmotion か kind 文字列
+ * @returns {boolean}
+ */
+export function isGrayEmotionDisplay(emotionOrKind) {
+  const kind = emotionOrKind && typeof emotionOrKind === 'object'
+    ? /** @type {{ kind?: unknown }} */ (emotionOrKind).kind
+    : emotionOrKind;
+  if (typeof kind !== 'string' || !kind) return true;
+  return emotionMetaOf(kind).baseScore === 0;
+}
+
 /** 4系列の感情曲線を、既存の8種類へ対応付ける（判定・集計は変えない）。 */
 export const SENTIMENT_EMOTION_KIND = Object.freeze({
   positive: 'cheer', negative: 'harsh', surprise: 'wow', confusion: 'ask',
@@ -815,6 +831,34 @@ export const EMOTION_TONE_CSS = `
   .nlsb-pickup[data-emotion]::after {
     border-color: color-mix(in srgb, var(--tone) 18%, #fffdf8) transparent transparent transparent;
   }
+  /* 灰の吹き出しは小さく薄く。赤・青は枠を一段太くし本文を太字。席の顔は変えない。 */
+  .nlsb-bubble.nl-emotion-compact {
+    padding: 3px 8px;
+    border-width: 1px;
+    font-size: 13px;
+    font-weight: 500;
+    opacity: 0.75;
+    box-shadow: none;
+    max-width: min(22ch, 28vw);
+  }
+  .nlsb-bubble.nl-emotion-compact .nlsb-bubble-text {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .nlsb-bubble.nl-emotion-compact .nlsb-bubble__ico {
+    display: none;
+  }
+  .nlsb-bubble.nl-emotion-compact.nlsb-bubble--has-ico {
+    padding-left: 8px;
+  }
+  .nlsb-bubble[data-emotion]:not(.nl-emotion-compact) {
+    border-width: 3px;
+  }
+  .nlsb-bubble[data-emotion]:not(.nl-emotion-compact) .nlsb-bubble-text {
+    font-weight: 800;
+  }
 `;
 
 /**
@@ -837,6 +881,7 @@ export function applyEmotionTone(el, text, opts = {}) {
       delete el.dataset.tone;
     }
     el.classList?.remove?.('light');
+    el.classList?.remove?.(EMOTION_COMPACT_CLASS);
     return null;
   };
   if (opts.skip) return clear();
@@ -855,6 +900,7 @@ export function applyEmotionTone(el, text, opts = {}) {
     el.dataset.tone = em.color;
   }
   el.classList?.toggle?.('light', Boolean(em.light));
+  el.classList?.toggle?.(EMOTION_COMPACT_CLASS, isGrayEmotionDisplay(em.kind));
   return em;
 }
 
