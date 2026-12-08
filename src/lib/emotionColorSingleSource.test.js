@@ -29,13 +29,14 @@ describe('気持ちの色は種類だけで決まる', () => {
     expect(weak.kind).toBe('wow');
     expect(strong.kind).toBe('wow');
     expect(strong.score).toBeGreaterThan(weak.score); // 強弱は並び順のために残す
-    expect(strong.color).toBe('#fb923c');
+    expect(strong.color).toBe(emotionColorOf('wow').color);
     expect(strong.color).not.toBe(emotionColorOf('moved').color);
   });
 
-  it('8種類の色はすべて別の色(色で種類が読める)', () => {
-    const colors = EMOTION_KINDS.map((k) => emotionColorOf(k).color);
-    expect(new Set(colors).size).toBe(EMOTION_KINDS.length);
+  it('疑問はふつうと同じ灰(マイナスに数えない・2026-12-08)。ほかの7種類はすべて別の色', () => {
+    expect(emotionColorOf('ask').color).toBe(emotionColorOf('plain').color);
+    const colors = EMOTION_KINDS.filter((k) => k !== 'ask').map((k) => emotionColorOf(k).color);
+    expect(new Set(colors).size).toBe(EMOTION_KINDS.length - 1);
   });
 
   it('古い版の判定結果(score 由来の色)を渡されても、種類の色で塗り直す', () => {
@@ -47,8 +48,8 @@ describe('気持ちの色は種類だけで決まる', () => {
     };
     const stale = { kind: 'wow', score: 0.64, color: '#f87f46', light: true, icon: '✦', label: '驚き' };
     const out = applyEmotionTone(el, 'えっ すごい', { emotion: stale });
-    expect(props.get('--tone')).toBe('#fb923c');
-    expect(el.dataset.tone).toBe('#fb923c');
+    expect(props.get('--tone')).toBe(emotionColorOf('wow').color);
+    expect(el.dataset.tone).toBe(emotionColorOf('wow').color);
     expect(out.kind).toBe('wow');
   });
 });

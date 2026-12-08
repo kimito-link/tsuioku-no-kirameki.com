@@ -11,27 +11,23 @@ import {
 describe('commentEmotionHeatmap (v0.1.2278・通信なしの温度と種類)', () => {
 
 
-// --- scoreToHeatColor: stops(サーモグラフィーの順 青→水色→緑→黄→橙→赤) ---
+// --- scoreToHeatColor: 2026-12-08 赤(ポジティブ)—灰(どちらでもない)—青(ネガティブ)の3色 ---
 it('score +1 maps to red #f2545b (赤の端・応援より熱い側も赤のまま)', () => {
   expect(scoreToHeatColor(1)).toEqual({ color: '#f2545b', light: true });
 });
 it('score -1 maps to blue #4c8dff (青の端・きついより冷たい側も青のまま)', () => {
   expect(scoreToHeatColor(-1)).toEqual({ color: '#4c8dff', light: true });
 });
-it('score 0 maps to green #4ade80 (ふつう)', () => {
-  expect(scoreToHeatColor(0)).toEqual({ color: '#4ade80', light: true });
+it('score 0 maps to gray #a3acb8 (どちらでもない)', () => {
+  expect(scoreToHeatColor(0)).toEqual({ color: '#a3acb8', light: true });
 });
-it('each kind base score lands exactly on its temperature stop', () => {
-  // pos = (1-score)/2: cheer 0.09 赤 / wow 0.22 橙 / fun 0.33 黄 / plain 0.5 緑 / ask 0.73 水色 / harsh 0.94 青
+it('応援はちょうど赤・きついはちょうど青・ふつうは灰(虹の橙・黄・緑・水色は使わない)', () => {
   expect(scoreToHeatColor(0.82).color).toBe('#f2545b');
-  expect(scoreToHeatColor(0.56).color).toBe('#fb923c');
-  expect(scoreToHeatColor(0.34).color).toBe('#facc15');
-  expect(scoreToHeatColor(0).color).toBe('#4ade80');
-  expect(scoreToHeatColor(-0.46).color).toBe('#38cff0');
+  expect(scoreToHeatColor(0).color).toBe('#a3acb8');
   expect(scoreToHeatColor(-0.88).color).toBe('#4c8dff');
-});
-it('score 0.64 (感動) sits between red and orange', () => {
-  expect(scoreToHeatColor(0.64)).toEqual({ color: '#f87f46', light: true });
+  for (const old of ['#fb923c', '#facc15', '#4ade80', '#38cff0']) {
+    for (let x = -1; x <= 1.0001; x += 0.05) expect(scoreToHeatColor(x).color).not.toBe(old);
+  }
 });
 it('clamping: score >1 treated as +1', () => {
   expect(scoreToHeatColor(5).color).toBe('#f2545b');
@@ -40,35 +36,24 @@ it('clamping: score <-1 treated as -1', () => {
   expect(scoreToHeatColor(-5).color).toBe('#4c8dff');
 });
 it('NaN treated as 0', () => {
-  expect(scoreToHeatColor(NaN)).toEqual({ color: '#4ade80', light: true });
+  expect(scoreToHeatColor(NaN)).toEqual({ color: '#a3acb8', light: true });
 });
 it('Infinity / non-number treated as 0', () => {
-  expect(scoreToHeatColor(Infinity).color).toBe('#4ade80');
-  expect(scoreToHeatColor('1').color).toBe('#4ade80');
-  expect(scoreToHeatColor(undefined).color).toBe('#4ade80');
+  expect(scoreToHeatColor(Infinity).color).toBe('#a3acb8');
+  expect(scoreToHeatColor('1').color).toBe('#a3acb8');
+  expect(scoreToHeatColor(undefined).color).toBe('#a3acb8');
 });
-it('interpolation midway between red and orange stops', () => {
-  // score 0.69 -> pos 0.155, halfway between #f2545b (242,84,91) and #fb923c (251,146,60)
-  // r 246.5->247, g 115, b 75.5->76
-  const { color } = scoreToHeatColor(0.69);
-  expect(color).toBe('#f7734c');
-});
-it('interpolation midway between green and light blue', () => {
-  // score -0.23 -> pos 0.615, halfway between #4ade80 (74,222,128) and #38cff0 (56,207,240)
-  // r 65, g 214.5->215, b 184
-  expect(scoreToHeatColor(-0.23).color).toBe('#41d7b8');
-});
-it('temperature order runs blue -> light blue -> green -> yellow -> orange -> red as score rises', () => {
-  const hue = (hex) => {
-    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
-    const max = Math.max(r, g, b); const min = Math.min(r, g, b); const d = max - min;
-    if (d === 0) return 0;
-    const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-    const deg = (h * 60 + 360) % 360;
-    return deg > 330 ? deg - 360 : deg; // 赤(357°など)は 0° の手前として数える
-  };
-  const hues = [-0.88, -0.46, 0, 0.34, 0.56, 0.82].map((s) => hue(scoreToHeatColor(s).color));
-  for (let i = 1; i < hues.length; i++) expect(hues[i]).toBeLessThan(hues[i - 1]);
+it('プラスは赤み(R が B より大きい)・マイナスは青み(B が R より大きい)で、0 から離れるほど濃い', () => {
+  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const sat = (hex) => { const v = rgb(hex); return Math.max(...v) - Math.min(...v); };
+  for (const x of [0.1, 0.34, 0.56, 0.82]) {
+    const [r, , b] = rgb(scoreToHeatColor(x).color);
+    expect(r).toBeGreaterThan(b);
+    const [r2, , b2] = rgb(scoreToHeatColor(-x).color);
+    expect(b2).toBeGreaterThan(r2);
+  }
+  expect(sat(scoreToHeatColor(0.82).color)).toBeGreaterThan(sat(scoreToHeatColor(0.34).color));
+  expect(sat(scoreToHeatColor(-0.88).color)).toBeGreaterThan(sat(scoreToHeatColor(-0.32).color));
 });
 it('light picks the ink (#3a2a10 vs white) with the higher contrast, and every stop is visible on dark backgrounds', () => {
   const lum = (hex) => {
@@ -131,11 +116,21 @@ it('sad: mirror comment with 😢 is sad, not harsh/plain', () => {
   expect(r.label).toBe('少し気になる');
   expect(r.score).toBe(-0.32);
 });
-it('ask: 聞き取りにくいの？', () => {
-  const r = classifyCommentEmotion('音が小さくて聞き取りにくいの？');
+it('ask: 質問はマイナスに数えない(2026-12-08)', () => {
+  const r = classifyCommentEmotion('これ何のゲーム？');
   expect(r.kind).toBe('ask');
   expect(r.label).toBe('疑問');
-  expect(r.score).toBe(-0.46);
+  expect(r.score).toBe(0);
+  expect(r.legacySentiment).toBe('neutral');
+});
+it('困りごと(聞き取りにくい)は軽いネガティブ', () => {
+  expect(classifyCommentEmotion('音が小さくて聞き取りにくいの？').kind).toBe('ask');
+  expect(classifyCommentEmotion('音が小さくて聞き取りにくい').kind).toBe('sad');
+});
+it('配信で多いほめ言葉・軽い辛口を拾う(2026-12-08)', () => {
+  for (const t of ['かわいい', '可愛すぎ', '888888', 'ナイス！', 'うまい', 'かっこいい']) expect(classifyCommentEmotion(t).legacySentiment).toBe('positive');
+  for (const t of ['つまらん', '下手くそ', '帰れw', '飽きた', '馬鹿だなー']) expect(classifyCommentEmotion(t).kind).toBe('sad');
+  for (const t of ['下手したら朝まで', '馬鹿売れ', 'アホ毛かわいい']) expect(classifyCommentEmotion(t).kind).not.toBe('sad');
 });
 it('harsh: 最悪ふざけるな😡 score <= -0.90', () => {
   const r = classifyCommentEmotion('最悪ふざけるな😡');
@@ -145,7 +140,7 @@ it('harsh: 最悪ふざけるな😡 score <= -0.90', () => {
 });
 it('plain: empty string', () => {
   expect(classifyCommentEmotion('')).toEqual({
-    kind: 'plain', score: 0, color: '#4ade80', icon: '・', label: 'ふつう', light: true, legacySentiment: 'neutral',
+    kind: 'plain', score: 0, color: '#a3acb8', icon: '・', label: 'ふつう', light: true, legacySentiment: 'neutral',
   });
 });
 it('plain: 初見です', () => {
@@ -198,9 +193,9 @@ it('conflict warm+sad -> plain', () => {
   const r = classifyCommentEmotion('最高だけど悲しい');
   expect(r.kind).toBe('plain');
 });
-it('conflict warm+ask (substantive) -> plain', () => {
+it('warm+ask: 質問は中立なので気持ちの側が残る', () => {
   const r = classifyCommentEmotion('最高だけどなぜ？');
-  expect(r.kind).toBe('plain');
+  expect(r.kind).toBe('fun');
 });
 it('ask+sad (no warm/harsh) -> ask', () => {
   expect(classifyCommentEmotion('悲しいけどなぜ？').kind).toBe('ask');
@@ -228,9 +223,9 @@ it('intensity: more harsh cues give lower score', () => {
   expect(single.score).toBe(-0.88);
   expect(multi.score < single.score).toBe(true);
 });
-it('plain color is green (temperature middle) with light true', () => {
+it('plain color is gray (temperature middle) with light true', () => {
   const r = classifyCommentEmotion('初見です');
-  expect(r.color).toBe('#4ade80'); expect(r.light).toBe(true);
+  expect(r.color).toBe('#a3acb8'); expect(r.light).toBe(true);
 });
 it('harsh color is the cold-end blue', () => {
   const r = classifyCommentEmotion('最悪ふざけるな😡');
@@ -295,12 +290,12 @@ it('summarize: never throws on junk input', () => {
   it('legend inner HTML is a single scale with 5 anchors and no user text hole', () => {
     const html = emotionHeatmapLegendInnerHtml();
     expect(html).toContain('気持ちの色');
-    expect(html).toContain('前向き（赤）');
-    expect(html).toContain('きつい（青）');
+    expect(html).toContain('ポジティブ（赤）');
+    expect(html).toContain('ネガティブ（青）');
     expect(html).toContain('応援');
     expect(html).toContain('楽しい');
     expect(html).toContain('ふつう');
-    expect(html).toContain('疑問');
+    expect(html).toContain('少し気になる');
     expect(html).toContain('きつい');
     expect(html).toContain('linear-gradient');
   });
