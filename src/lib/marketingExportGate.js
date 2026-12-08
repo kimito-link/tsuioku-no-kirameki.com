@@ -58,7 +58,11 @@ export function shouldEarlyEnableMarketingButton(btn, liveId) {
   return true;
 }
 
-/** 塗った動画カードの人数。顔があるのに displayCount だけが 0 のとき、ボタンを 0 件扱いにしない。 */
+/**
+ * 塗った動画カードの人数。顔があるのに displayCount だけが 0 のとき、ボタンを 0 件扱いにしない。
+ * @param {Document | null | undefined} doc
+ * @returns {number}
+ */
 function paintedSurfaceCount(doc) {
   const el = doc?.getElementById?.('nlsb-viewer-behavior-board');
   const n = Number(el?.dataset?.nlSurfacePeople);
