@@ -1082,7 +1082,7 @@
     - `verify-extension.mjs` — global Buffer, URL, chrome, console
     - `verify-host.mjs` — global process, Buffer, setTimeout, clearTimeout, URL, console
     - `verify-setup.ps1`
-- 📁 **scripts/** (176)
+- 📁 **scripts/** (177)
   - 📁 **audit/** (4)
     - `dead-selector-baseline.json`
     - `make-dead-selector-baseline.mjs` — 静的デッドセレクタ監査(static-dead-selectors.mjs)の基準値(dead-selector-baseline.json)を作る/更新する。
@@ -1255,6 +1255,7 @@
   - `venue-check.mjs` — 会場の全機能を、全サービスの本物のページで通し確認する計器(見るだけ)。
   - `vercel-ignore-build.mjs` — 役割: Vercel の「Ignored Build Step」(vercel.json の ignoreCommand)から呼ばれ、ビルドが要るかを決める。
   - `vercel-site-filter.mjs` — Vercel のビルド判定(scripts/vercel-ignore-build.mjs --filter=)が呼ぶ、追憶だけの決まり。
+  - `vercel-site-filter.test.js`
   - `vercel-site-inputs.json`
   - `verify-bump.mjs` — extension bump 後の整合性チェッカー
   - `verify-deploy.mjs` — 明示した配布先のファイルだけを照合する。実行中の版は断定しない。
@@ -1288,7 +1289,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3232)
+- 📁 **src/** (3233)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1689,7 +1690,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2854)
+  - 📁 **lib/** (2855)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3358,6 +3359,7 @@
     - `mirrorSanitize.test.js`
     - `monotonicCommentCount.js` — v0.1.645: コメント記録件数の「数値ズレ」根治。
     - `monotonicCommentCount.test.js`
+    - `moodTemperature.test.js`
     - `moveNodePreservingState.js` — 【層】L1 DOM 小道具(chrome.* 非依存・テスト可能)
     - `moveNodePreservingState.test.js`
     - `mutationObserverHub.js` — 全配信サービスのチャット・DOM 監視で共有する MutationObserver ハブ。
@@ -4611,7 +4613,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (127)
+- 📁 **tests/** (128)
   - 📁 **contract/** (9)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -4622,7 +4624,7 @@
     - `releaseWorkflow.test.js`
     - `storyDiagMirrorPublish.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (115)
+  - 📁 **e2e/** (116)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -4677,6 +4679,7 @@
     - `lp-preview.spec.js`
     - `marketing-report-contrast.spec.js`
     - `mixch-recording.spec.js`
+    - `mood-thermo-demo.spec.js`
     - `multitab-inline-panel-not-blank.spec.js`
     - `multitab-monkey-no-blank.spec.js`
     - `multitab-storage-contention.spec.js`
