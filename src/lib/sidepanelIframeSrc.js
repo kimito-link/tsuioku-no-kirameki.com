@@ -25,6 +25,7 @@
  * @module sidepanelIframeSrc
  */
 import { videoPanelSrcForTab } from './videoWatch/videoPanelRoute.js';
+import { videoIdentityFromUrl } from './videoWatch/videoIdentity.js';
 import {
   isYtPanelSrc,
   isYtPanelTabUrl,
@@ -84,6 +85,12 @@ export function nextSidepanelIframeSrc(p = {}) {
   const nicoBase = String(p.nicoBase || '');
   const vsrc = videoPanelSrcForTab(tabUrl, currentSrc, nicoBase);
   if (vsrc) return vsrc;
+  // 動画・録画は、この先の配信キー判定に落とさない。
+  // ABEMA の見逃しはチャンネル解析が p- 付きの配信キーを返すので、
+  // 同じサイトの中身のまま再読み込み(status=complete)するとライブの src に付け替わっていた。
+  // YouTube の通常動画は配信キー yt:<id> で今までどおり付け替える。
+  const ident = videoIdentityFromUrl(tabUrl);
+  if (ident && ident.service && ident.service !== 'youtube') return null;
   if (isYtPanelTabUrl(tabUrl)) {
     const k = ytPanelStreamKeyOfUrl(tabUrl);
     if (!isYtPanelSrc(currentSrc) || (k && k !== readYtPanelStreamKey(currentSrc))) {

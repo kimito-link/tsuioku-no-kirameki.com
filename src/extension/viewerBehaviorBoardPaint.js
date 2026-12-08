@@ -410,6 +410,13 @@ export function applyVideoWatchRootMark(doc, on, source = '') {
     else root.removeAttribute(VIDEO_WATCH_SOURCE_ATTR);
   }
   const cur = root.getAttribute(VIDEO_WATCH_ROOT_ATTR) === '1';
+  // 印が付いたままでも、隠す style が消えていたら戻す。無いと再読み込み後に同接が見える。
+  if (on && !doc.getElementById(VIDEO_WATCH_HIDE_STYLE_ID)) {
+    const st = doc.createElement('style');
+    st.id = VIDEO_WATCH_HIDE_STYLE_ID;
+    st.textContent = VIDEO_WATCH_HIDE_LIVE_STATS_CSS;
+    (doc.head || root).appendChild(st);
+  }
   const voice = /** @type {HTMLButtonElement|null} */ (doc.getElementById('openComeviewVoiceBtn'));
   if (voice?.tagName === 'BUTTON') {
     if (on && !voice.disabled) {
@@ -424,17 +431,8 @@ export function applyVideoWatchRootMark(doc, on, source = '') {
     syncVoiceButtonLabel(voice); // v0.1.2317: 押せないあいだは「読み上げを止めます」でなく押せない理由
   }
   if (cur === on) return;
-  if (on) {
-    if (!doc.getElementById(VIDEO_WATCH_HIDE_STYLE_ID)) {
-      const st = doc.createElement('style');
-      st.id = VIDEO_WATCH_HIDE_STYLE_ID;
-      st.textContent = VIDEO_WATCH_HIDE_LIVE_STATS_CSS;
-      (doc.head || root).appendChild(st);
-    }
-    root.setAttribute(VIDEO_WATCH_ROOT_ATTR, '1');
-  } else {
-    root.removeAttribute(VIDEO_WATCH_ROOT_ATTR);
-  }
+  if (on) root.setAttribute(VIDEO_WATCH_ROOT_ATTR, '1');
+  else root.removeAttribute(VIDEO_WATCH_ROOT_ATTR);
 }
 
 /**
@@ -595,7 +593,7 @@ export function installViewerBehaviorBoardFromStorage(opts) {
    * ライブ・知らないページでは、URL を読むだけで何もしない。
    * @param {{ id?: number, url?: string, pendingUrl?: string, __ytUrl?: string } | null | undefined} tab
    */
-  const notePageTab = (tab) => {
+  const notePageTab = (tab, forceRefresh = false) => {
     try {
       const url = videoPageUrlOfTab(tab);
       const identity = videoIdentityFromUrl(url);
@@ -609,9 +607,9 @@ export function installViewerBehaviorBoardFromStorage(opts) {
       pageTabService = service;
       pageTabUrl = url;
       pageTabId = key && tab && typeof tab.id === 'number' ? tab.id : null;
-      if (!changed) return;
+      if (!changed && !forceRefresh) return;
       refresh();
-      askPageToReread(); // 移った直後に1回。その後は既存の見回りの合図(pulseVideoPageTabForSidePanel)だけ
+      if (changed) askPageToReread(); // 移った直後に1回。再読み込みだけでは続き読みをやり直さない
     } catch {
       /* 前面タブが読めなくても、今までの照合で塗る */
     }
@@ -659,7 +657,13 @@ export function installViewerBehaviorBoardFromStorage(opts) {
         } catch { /* 次の知らせで追う */ }
       });
       tabsApi.onUpdated?.addListener?.((/** @type {any} */ _id, /** @type {any} */ changeInfo, /** @type {any} */ tab) => {
-        if (changeInfo && (changeInfo.url || changeInfo.status === 'complete')) take(tab);
+        if (changeInfo && changeInfo.url) take(tab);
+        else if (changeInfo?.status === 'complete') {
+          // 同じ URL の再読み込みでも、動画の印と隠す style を戻す。
+          if (!tab || tab.active === false) return;
+          if (ownWindowId != null && tab.windowId != null && tab.windowId !== ownWindowId) return;
+          notePageTab(tab, true);
+        }
       });
       // 開いた瞬間の前面タブ(1回だけ)
       void Promise.resolve(tabsApi.query({ active: true, currentWindow: true })).then((ts) => take(Array.isArray(ts) ? ts[0] : null), () => {});
