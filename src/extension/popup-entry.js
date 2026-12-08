@@ -7428,7 +7428,7 @@ const _laneMirrorPacer = createLaneMirrorPacer({ onFlush: (input) => publishLane
  *   pickedLength: number, totalCandidates: number }} input */
 function publishLaneMirror(input) {
   if (INLINE_PASSIVE) return; // 受動ビュー: 鏡を上書きしない
-  const atmSnap = liveAtmosphereSnapshotFrom(STORY_SOURCE_STATE, input && input.liveId); try { paintLiveStatCardsAtmosphere(document, atmSnap ? { atmosphere: atmSnap } : (input && input.buckets), atmSnap ? { peopleRows: STORY_SOURCE_STATE.storageRowsForCurrentLive } : {}); } catch { /* 帯の失敗で欄を止めない */ } try{noteWarmPaint()}catch{} // v0.1.2318: 帯は記録したコメント(最後の500件)から・結果を鏡に載せて会場とそろえる。ニコ生の POP も他サービスと同じく出す(画面の種類で分けない)
+  const atmSnap = liveAtmosphereSnapshotFrom(STORY_SOURCE_STATE, input && input.liveId); try { paintLiveStatCardsAtmosphere(document, atmSnap ? { atmosphere: atmSnap } : (input && input.buckets), atmSnap ? { peopleRows: STORY_SOURCE_STATE.storageRowsForCurrentLive } : {}); } catch { /* 帯の失敗で欄を止めない */ } try{noteWarmPaint()}catch{/* */} // v0.1.2318: 帯は記録したコメント(最後の500件)から・結果を鏡に載せて会場とそろえる。ニコ生の POP も他サービスと同じく出す(画面の種類で分けない)
   try {
     const now = Date.now();
     if (!_laneMirrorPacer.gate(input)) return; // ★v0.1.1973: 人が多い配信は間隔を空ける
