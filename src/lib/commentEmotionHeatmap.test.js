@@ -311,6 +311,61 @@ it('summarize: never throws on junk input', () => {
   });
 });
 
+describe('俗語の悪口は表記を寄せて負にする(場の空気と吹き出しの正本)', () => {
+  const gray = '#a3acb8';
+  const harshWords = [
+    'きっしょ', 'きしょ', 'きしよ', 'キッショ', 'ｷｯｼｮ', 'きっしょー', 'きっしょ〜',
+    'きも', 'きもい', 'キモイ', 'きもっ', 'きんも', 'キンモイ',
+    'うざ', 'ウザい', 'きえろ', 'キエロ', 'きえーろ', '消えろ',
+    'しね', 'しねよ', '氏ね', '死ね', 'ゴミ', 'ごみ', 'カス', 'このカス',
+    '気持ち悪い', 'きもちわるい',
+  ];
+  const mildWords = ['つまんね', 'つまんない', 'つまんな', '寒い', 'さむい', 'サムイ', 'さみぃ', 'さむっ'];
+  const safeWords = [
+    'きもち', 'きもちいい', '気持ち', '気持ちいい', '気持ち悪くない', 'きもちわるくない',
+    'しねえ', 'しねーよ', 'しねぇ', '死ねない', 'きしょう', '起床はきしょう',
+    'さむらい', 'かすかな光', 'かすみ', 'かすてら', 'きもの',
+  ];
+
+  it('攻撃や嫌悪はきつい。灰色の中立にしない', () => {
+    for (const t of harshWords) {
+      const r = classifyCommentEmotion(t);
+      expect(r.kind, t).toBe('harsh');
+      expect(r.legacySentiment, t).toBe('negative');
+      expect(r.color, t).toBe('#4c8dff');
+      expect(r.color, t).not.toBe(gray);
+    }
+  });
+
+  it('つまんね・寒いは軽いネガティブ。灰色にはしない', () => {
+    for (const t of mildWords) {
+      const r = classifyCommentEmotion(t);
+      expect(r.kind, t).toBe('sad');
+      expect(r.legacySentiment, t).toBe('negative');
+      expect(r.color, t).not.toBe(gray);
+    }
+  });
+
+  it('きもち・気持ちいい・しねえ・気象のきしょうは負にしない', () => {
+    for (const t of safeWords) {
+      const r = classifyCommentEmotion(t);
+      expect(r.legacySentiment, t).not.toBe('negative');
+      expect(r.kind, t).not.toBe('harsh');
+      expect(r.kind, t).not.toBe('sad');
+    }
+  });
+
+  it('ほめ言葉は今までどおり前向き', () => {
+    expect(classifyCommentEmotion('ありがとう').kind).toBe('cheer');
+    expect(classifyCommentEmotion('かわいい').legacySentiment).toBe('positive');
+    expect(classifyCommentEmotion('カワイイ').legacySentiment).toBe('positive');
+    expect(classifyCommentEmotion('ナイス！').legacySentiment).toBe('positive');
+    expect(classifyCommentEmotion('かっこいい').legacySentiment).toBe('positive');
+    expect(classifyCommentEmotion('最高').kind).toBe('fun');
+    expect(classifyCommentEmotion('すごい').kind).toBe('wow');
+  });
+});
+
 describe('seatEmotionKindFor(席の色の種類)', async () => {
   const { seatEmotionKindFor, classifyCommentEmotion } = await import('./commentEmotionHeatmap.js');
   it('最後の発言の種類。無ければ直近の発言の一番新しいもの', () => {

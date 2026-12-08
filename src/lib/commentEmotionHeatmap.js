@@ -122,13 +122,35 @@ const STOPS = (() => {
   return [{ pos: 0, hex: warmFirst[0].hex }, ...warmFirst, { pos: 1, hex: warmFirst[warmFirst.length - 1].hex }];
 })();
 
+// 辞書はひらがなで書く。照合の直前にカタカナと小さい仮名を寄せる(半角は NFKC)。
+// 小さい「っ」と伸ばし棒は残す。ここで落とすと「かっこいい」「すげー」が外れる。
+/** @type {Record<string, string>} */
+const SMALL_KANA_TO_LARGE = {
+  '\u3041': 'あ', '\u3043': 'い', '\u3045': 'う', '\u3047': 'え', '\u3049': 'お',
+  '\u3083': 'や', '\u3085': 'ゆ', '\u3087': 'よ', '\u308E': 'わ', '\u3095': 'か', '\u3096': 'け',
+};
+
+/** @param {string} src @returns {string} */
+function foldCueText(src) {
+  let out = '';
+  for (let i = 0; i < src.length; i += 1) {
+    const ch = src.charAt(i);
+    const c = src.charCodeAt(i);
+    const hira = c >= 0x30A1 && c <= 0x30F6 ? String.fromCharCode(c - 0x60) : ch;
+    const next = SMALL_KANA_TO_LARGE[hira] || hira;
+    if (out) out += next;
+    else if (next !== ch) out = src.slice(0, i) + next;
+  }
+  return out || src;
+}
+
 const CUES = {
   cheer: [
     /ありがと/, /感謝/, /応援して/, /応援/, /大好き/, /好き/, /推し/, /推す/,
     /頑張/, /がんばれ/, /神/, /thanks/i, /👍/, /🙏/, /🎉/, /🔥/, /❤/, /💗/,
     // 2026-12-08: 配信で多いのに「ふつう」になっていたほめ言葉・拍手
     /かわい/, /可愛/, /カワイ/, /かっこい/, /かっこよ/, /カッコい/, /カッコよ/, /格好い/,
-    /ナイス/, /nice/i, /うまい/, /上手/, /お上手/, /えらい/, /偉い/, /888/, /８８８/, /👏/,
+    /ナイス/, /ないす/, /nice/i, /うまい/, /上手/, /お上手/, /えらい/, /偉い/, /888/, /８８８/, /👏/,
   ],
   moved: [
     /感動/, /泣け/, /泣いた/, /嬉し/, /うれし/, /癒さ/, /いやさ/,
@@ -147,14 +169,22 @@ const CUES = {
     // 「分かりにくい・聞き取りにくい」は質問ではなく困りごと(軽いネガティブ)。疑問を中立にした 2026-12-08 に移した。
     /分かりにく/, /わかりにく/, /聞き取りにく/, /聞きにく/, /聞こえにく/,
     // 2026-12-08: 軽い辛口・いじり(ニコ生などでは愛情表現のこともあるので「きつい」ではなく軽いネガティブ)
-    /つまら/, /下手/, /へたくそ/, /ヘタクソ/, /帰れ/, /飽きた/, /あきた/, /馬鹿/, /ばか/, /バカ/, /あほ/, /アホ/,
+    /つまら/, /つまん/, /下手/, /へたくそ/, /ヘタクソ/, /帰れ/, /飽きた/, /あきた/, /馬鹿/, /ばか/, /バカ/, /あほ/, /アホ/,
+    /寒い/, /さむ(?!らい)/, /さみい/,
   ],
   ask: [
     /\?/, /どうして/, /なぜ/, /なんで/, /でしょうか/, /のかな/,
   ],
   harsh: [
     /最悪/, /嫌い/, /きらい/, /怒/, /ひどい/, /ひどく/, /酷い/, /ふざけ/,
-    /うざ/, /ゴミ/, /消えろ/, /きも/, /は\?/, /😡/, /😠/, /💢/,
+    // 「きも」は「きもち」に当たらない。「しね」は「しねえ」(しない)に当たらない。
+    // 「きしょ」は fold 後の「きしよ」(小さい「ょ」を「よ」に寄せた形)。「きしょう」(気象・起床)は外す。
+    /うざ/, /ごみ/, /消えろ/, /きえ[ー〜～]*ろ/,
+    /きも(?!ち|の)/, /きんも(?!ち|の)/, /きっ?しよ(?!う)/,
+    /気持ち悪(?!くな)/, /きもちわる(?!くな)/,
+    /(?:死|氏)ね(?!ない|る)/, /しね(?!ない|る|[えー〜～])/,
+    /かす(?![かみりれてら])/,
+    /は\?/, /😡/, /😠/, /💢/,
   ],
 };
 
@@ -237,15 +267,16 @@ export function classifyCommentEmotion(text) {
       return res;
     }
 
+    const cue = foldCueText(stripped);
     /** @type {Record<string, number>} */
     const hits = {
-      cheer: countHits(stripped, CUES.cheer),
-      moved: countHits(stripped, CUES.moved),
-      wow: countHits(stripped, CUES.wow),
-      fun: countHits(stripped, CUES.fun),
-      sad: countHits(stripped, CUES.sad),
-      ask: countHits(stripped, CUES.ask),
-      harsh: countHits(stripped, CUES.harsh),
+      cheer: countHits(cue, CUES.cheer),
+      moved: countHits(cue, CUES.moved),
+      wow: countHits(cue, CUES.wow),
+      fun: countHits(cue, CUES.fun),
+      sad: countHits(cue, CUES.sad),
+      ask: countHits(cue, CUES.ask),
+      harsh: countHits(cue, CUES.harsh),
     };
 
     const totalWarmHits = hits.cheer + hits.moved + hits.wow + hits.fun;
@@ -263,14 +294,14 @@ export function classifyCommentEmotion(text) {
       kind = hasWarm ? 'plain' : 'harsh';
     } else if (
       hits.wow > 0 && hasAsk && !hasSad &&
-      !SUBSTANTIVE_ASK.some((re) => re.test(stripped))
+      !SUBSTANTIVE_ASK.some((re) => re.test(cue))
     ) {
       // wow together with only '?' / 'ない?'
       kind = 'wow';
     } else if (hasWarm && hasSad) {
       kind = 'plain';
     } else if (hasWarm) {
-      if (/ありがと|感謝|応援/.test(stripped)) {
+      if (/ありがと|感謝|応援/.test(cue)) {
         kind = 'cheer';
       } else {
         const order = ['cheer', 'moved', 'wow', 'fun'];
@@ -367,7 +398,7 @@ export function cueKindsInText(text) {
   const rawKey = String(text ?? '');
   const cached = _cueKindsCache.get(rawKey);
   if (cached) return [...cached];
-  const src = rawKey.normalize('NFKC');
+  const src = foldCueText(rawKey.normalize('NFKC'));
   if (!src.trim()) {
     if (_cueKindsCache.size >= _EMOTION_CACHE_MAX) _cueKindsCache.clear();
     _cueKindsCache.set(rawKey, Object.freeze([]));
@@ -396,7 +427,7 @@ export function cueKindsInText(text) {
  * @returns {boolean}
  */
 export function isHarshTopicToken(token) {
-  const w = String(token ?? '').normalize('NFKC').trim();
+  const w = foldCueText(String(token ?? '').normalize('NFKC').trim());
   if (!w) return false;
   const pats = CUES.harsh;
   for (const re of pats) {

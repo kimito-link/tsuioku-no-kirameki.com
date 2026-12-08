@@ -33,6 +33,18 @@ describe('場の温度(moodTemperature)', () => {
     expect(computeAtmosphereBalance(rows(['かわいい', '888', 'こんばんは', 'うまい', '初見です'])).temp).toBeGreaterThan(0.4);
     expect(computeAtmosphereBalance(rows(['つまらん', '下手', 'こんばんは', '飽きた', 'きもい'])).temp).toBeLessThan(-0.3);
   });
+  it('きっしょなどの俗語が続くと、場の空気はどちらでもないからネガティブ側に寄る', () => {
+    const slang = ['きっしょ', 'きしょ', 'キッショ', 'きんも', 'きえろ', 'しね', '氏ね', 'カス', 'つまんね', '寒い'];
+    const greet = ['こんばんは', '初見です', 'おつかれ'];
+    const texts = [];
+    for (let i = 0; i < 24; i += 1) texts.push(i % 3 === 2 ? greet[i % greet.length] : slang[i % slang.length]);
+    const bal = computeAtmosphereBalance(texts.map((text, i) => ({ text, userId: `u${i % 8}`, name: `人${i % 8}` })));
+    expect(bal.temp).toBeLessThan(-0.15);
+    expect(['ややネガティブ', 'ネガティブ']).toContain(bal.tempLabel);
+    const pos = computeAtmosphereBalance(rows(['ありがとう', 'かわいい', '最高', 'すごい', '初見です']));
+    expect(pos.temp).toBeGreaterThan(0.15);
+    expect(['ややポジティブ', 'ポジティブ']).toContain(pos.tempLabel);
+  });
 });
 
 describe('温度計の針と画面のふち', () => {
