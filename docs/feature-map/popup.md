@@ -49,11 +49,11 @@ graph LR
   n_popup --> n_src_extension_popup_wireVoiceQualitySelect_js["extension/popup/wireVoiceQualitySelect.js"]
   n_popup --> n_src_extension_popup_wireVoiceSkipSymbolsToggle_js["extension/popup/wireVoiceSkipSymbolsToggle.js"]
   n_popup --> n_src_extension_popup_wireVoiceVolumeSlider_js["extension/popup/wireVoiceVolumeSlider.js"]
+  n_popup --> n_src_extension_speechTranscriptPanel_js["extension/speechTranscriptPanel.js"]
   n_popup --> n_src_extension_statusPublisherHost_js["extension/statusPublisherHost.js"]
   n_popup --> n_src_extension_story_laneContentLod_js["extension/story/laneContentLod.js"]:::shared
   n_popup --> n_src_extension_story_renderStoryUserLaneDom_js["extension/story/renderStoryUserLaneDom.js"]:::shared
-  n_popup --> n_src_extension_story_virtualFaceLaneDom_js["extension/story/virtualFaceLaneDom.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 621 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 623 ファイル省略（全件は storage-bus.md / metafile 参照）。
