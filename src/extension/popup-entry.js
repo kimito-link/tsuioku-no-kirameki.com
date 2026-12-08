@@ -481,6 +481,7 @@ import {
   audioConstraintsForDevice,
   probeMicrophoneLevel
 } from '../lib/voiceInputDevices.js';
+import { wireSpeechTranscriptPanel } from './speechTranscriptPanel.js';
 import { buildScreenshotFilename } from '../lib/videoCapture.js';
 import { screenshotErrorMessage } from '../lib/captureErrors.js';
 import { isThumbAutoEnabled, normalizeThumbIntervalMs } from '../lib/thumbSettings.js';
@@ -19426,6 +19427,16 @@ async function initPopup() {
   const voiceLevelTrack = /** @type {HTMLDivElement|null} */ ($('voiceLevelTrack'));
   const commentInput = /** @type {HTMLTextAreaElement} */ ($('commentInput'));
   const dismissErr = $('dismissStorageError');
+  // 話した内容を文字にする(既定 OFF・押したときだけ配信タブで動く・speechTranscriptPanel.js)
+  if (!webCommentRelay()) {
+    wireSpeechTranscriptPanel({
+      getLiveId: () => watchPopupLastPaintedLiveId,
+      getWatchUrl: () => exportBtn.dataset.watchUrl || '',
+    });
+  } else {
+    // WEB版(スマホ)は配信タブに入れないので出さない
+    $('speechTranscriptDetails')?.closest('section')?.setAttribute('hidden', '');
+  }
   // 枠テーマの DOM 取得・listener は frameTheme.wireFrameTheme(下で 1 回呼ぶ)へ移設。
 
   // v0.1.1687: refresh は並走させない(実行中に来た要求は「あとで1回」にまとめる=起動直後の約0.1秒おき10回超の連発を断つ)。

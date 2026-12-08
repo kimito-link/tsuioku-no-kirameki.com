@@ -57,6 +57,7 @@ import {
 } from '../lib/storageKeys.js';
 import { giftHistoryThrowsStorageKey } from '../lib/kokenGiftHistoryApi.js';
 import { adObservationStorageKey } from '../lib/adObservationLog.js';
+import { speechStorageKey } from '../lib/platform/speechTranscript.js';
 import { STREAM_PLATFORMS } from '../lib/platform/streamPlatform.js';
 import {
   buildGiftSubAppPayloadFromKokenJson,
@@ -857,6 +858,8 @@ async function runExport(lid) {
     const giftSubKey = giftSubAppHistoryStorageKey(lid);
     // v0.1.1673: 広告の「気づいた時刻」(拡張が配信中に記録・読むだけ。無ければレポートに章が出ないだけ)。
     const adObsKey = adObservationStorageKey(lid);
+    // 話した内容(「話した内容を文字にする」を使った配信だけ。無ければ章が出ないだけ)
+    const speechKey = speechStorageKey(lid);
     // ギフトの鍵はコメントと別の待ち。こちらが遅くても、コメントが読めていれば報告は出す。
     // 人数の取得はこの待ちに入れない（followerSamplesForExport が短い時間で空に戻す）。
     // 疑似 lv（Twitch など）は、視聴タブが開いていても画面用の組み立てを待たない。
@@ -889,7 +892,7 @@ async function runExport(lid) {
     try {
       data = /** @type {Record<string, any>} */ (
         await withTimeout(
-          chrome.storage.local.get([gKey, giftEventsKey, giftThrowsKey, giftSubKey, adObsKey]),
+          chrome.storage.local.get([gKey, giftEventsKey, giftThrowsKey, giftSubKey, adObsKey, speechKey]),
           4_000,
           'gift_storage_timeout'
         )
@@ -1161,6 +1164,7 @@ async function runExport(lid) {
       giftHistoryThrows: giftHistoryThrowsForMarketing,
       giftSubAppHistory: giftSubAppHistoryForMarketing,
       adObservations: data[adObsKey],
+      speechLog: data[speechKey],
       officialEventDomBundle: bundleForMkt,
       broadcastTitle: String(snapshot?.broadcastTitle || snapshot?.title || ''),
       broadcasterName: String(snapshot?.broadcasterName || ''),

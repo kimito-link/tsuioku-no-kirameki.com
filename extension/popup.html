@@ -2397,6 +2397,33 @@
         padding-top: 2px;
       }
 
+      /* 話した内容を文字にする(speechTranscript.js・既定 OFF) */
+      .nl-speech__note {
+        margin: 4px 0;
+        font-size: 12px;
+        line-height: 1.5;
+      }
+      .nl-speech__row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+        margin: 6px 0;
+      }
+      .nl-speech__list {
+        list-style: none;
+        margin: 6px 0 0;
+        padding: 0;
+        max-height: 200px;
+        overflow-y: auto;
+        font-size: 12px;
+        line-height: 1.5;
+      }
+      .nl-speech__list time {
+        margin-right: 6px;
+        color: rgb(100 116 139);
+      }
+
       /* 0.1.12 (D): 更新履歴リスト。<details> 折り畳み内に置くので閉じている
          間は何のスペースも取らない。開いたときは max-height で 200px に抑え、
          オーバーフローはスクロール（古いバージョンも全て閲覧可能）。 */
@@ -13476,6 +13503,31 @@
         匿名コメント（アイコンが取れない <code>a:xxxxx</code> 等）が件数トップに並ぶと、顔の見える固定ファンが折り畳まれて見えなくなるのを防ぎます（<strong>既定オン</strong>）。
       </p>
       <ul id="userRoomList" aria-live="polite" data-nl-toolbar-only></ul>
+
+      <section class="nl-frame-switch" aria-label="話した内容を文字にする" data-nl-toolbar-only>
+        <details class="nl-frame-theme-details" id="speechTranscriptDetails">
+          <summary class="nl-frame-theme-details__summary">
+            <span class="nl-frame-theme-details__summary-text">
+              <span class="nl-frame-theme-details__summary-label">話した内容を文字にする</span>
+              <span class="nl-frame-current" id="speechTranscriptState">OFF</span>
+            </span>
+          </summary>
+          <div class="nl-frame-theme-details__body">
+            <p class="nl-speech__note">
+              押している間、この配信の音声が Google の音声認識に送られて文字になります。音は追憶に保存されません。文字はこの PC の中だけに残り、共有には載りません。自動の文字起こしなので聞き間違いがあります。
+            </p>
+            <div class="nl-speech__row">
+              <label><input type="radio" name="speechSource" value="page" checked /> ページの音</label>
+              <label><input type="radio" name="speechSource" value="mic" /> 自分のマイク</label>
+            </div>
+            <div class="nl-speech__row">
+              <button type="button" id="speechTranscriptToggle" class="nl-mini-btn">文字にする</button>
+              <span id="speechTranscriptStatus" class="nl-speech__note" aria-live="polite"></span>
+            </div>
+            <ol id="speechTranscriptList" class="nl-speech__list"></ol>
+          </div>
+        </details>
+      </section>
 
       <!-- 0.1.12 (D): 更新履歴。<details> 既定折り畳みで UIUX 阻害ゼロ。
            中身は popup-entry.js が EXTENSION_CHANGELOG から動的生成（HTML

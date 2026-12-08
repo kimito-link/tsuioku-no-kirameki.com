@@ -1516,6 +1516,22 @@
       ]
     },
     {
+      "file": "src/lib/moodPrefs.js",
+      "featureCount": 4,
+      "features": [
+        "comeview",
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "コメビュ(別窓)",
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/ndgrDecode.js",
       "featureCount": 4,
       "features": [
@@ -2861,6 +2877,20 @@
     },
     {
       "file": "src/lib/mixch/mxParse.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/moodPeople.js",
       "featureCount": 3,
       "features": [
         "content",
@@ -6564,6 +6594,16 @@
       ]
     },
     {
+      "file": "src/extension/popup/wireMoodPrefsControls.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/extension/popup/wirePanelVoiceReadingButton.js",
       "featureCount": 1,
       "features": [
@@ -6625,6 +6665,16 @@
     },
     {
       "file": "src/extension/popup/wireVoiceVolumeSlider.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/extension/speechTranscriptPanel.js",
       "featureCount": 1,
       "features": [
         "popup"
@@ -10315,6 +10365,16 @@
     },
     {
       "file": "src/lib/platform/marketingVideoChapter.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/platform/speechTranscript.js",
       "featureCount": 1,
       "features": [
         "popup"

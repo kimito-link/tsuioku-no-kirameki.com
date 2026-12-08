@@ -16,6 +16,7 @@
 //      YouTube 版の裏方の名前(YT_OPEN_…)に変える。
 
 import { SUPPORTER_SHARED_KEY_PREFIX } from '../supporterAccess.js';
+import { SPEECH_STORAGE_PREFIX } from '../platform/speechTranscript.js';
 import { KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS } from '../storageKeys.js';
 
 export const YT_MERGED_KEY_PREFIX = 'ytm:';
@@ -58,7 +59,8 @@ export const YT_MERGED_RENAMED_MESSAGES = Object.freeze({
 /**
  * ニコ生版と YouTube 版で共有するキーの頭(v0.1.1893 課金: サポーターのコード・証明書は1人1つ)。
  */
-export const YT_MERGED_SHARED_KEY_PREFIXES = Object.freeze([SUPPORTER_SHARED_KEY_PREFIX]);
+// 話した内容(nls_speech_…)は配信タブに差し込む文字起こし(仕切りの外)が書き、横の欄と書き出しが読む。素のキー1つに決める。
+export const YT_MERGED_SHARED_KEY_PREFIXES = Object.freeze([SUPPORTER_SHARED_KEY_PREFIX, SPEECH_STORAGE_PREFIX]);
 
 /**
  * ニコ生版の画面と YouTube 版の画面の両方が読む、通常動画のカードの置き場(v0.1.2241)。
