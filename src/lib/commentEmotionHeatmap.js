@@ -228,6 +228,8 @@ function boundaryBlocks(stem, after, before) {
   if ((stem === 'すき' || stem === '好き') && after.startsWith('な') && !after.startsWith('なん')) return true;
   if (stem === '888' && (after.startsWith('人') || before.endsWith('者'))) return true;
   if (stem === 'くそ' && before.endsWith('手')) return true;
+  // 「サブスク」の「ぶす」は悪口ではない（ブス単体は青のまま）
+  if (stem === 'ぶす' && before.endsWith('さ')) return true;
   return false;
 }
 

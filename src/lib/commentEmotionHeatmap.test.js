@@ -170,6 +170,9 @@ it('書き方が違っても同じ悪口・区切りで別の語はふつう', (
   expect(classifyCommentEmotion('うまくない').kind).toBe('harsh');
   expect(classifyCommentEmotion('ゴミの日は火曜').kind).toBe('plain');
   expect(classifyCommentEmotion('カッコイイ').legacySentiment).toBe('positive');
+  expect(classifyCommentEmotion('ブス').kind).toBe('harsh');
+  expect(classifyCommentEmotion('サブスク').kind).toBe('plain');
+  expect(classifyCommentEmotion('サブスク入ろうかな？').kind).toBe('ask');
 });
 it('fun despite 音が小さい: 音が小さいけど内容は最高', () => {
   const r = classifyCommentEmotion('音が小さいけど内容は最高');
