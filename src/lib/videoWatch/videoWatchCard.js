@@ -10,6 +10,7 @@
 import { broadcasterHeadHtml, vodOwnerPage } from '../broadcasterHead.js';
 import { normalizeVideoFacts, videoFactsLineHtml } from './videoFacts.js';
 import { videoCommentRowsForStore } from './videoCommentRows.js';
+import { videoSurfaceRecordedCount } from './videoSurfaceRoster.js';
 import { attachRepliesToPeople, buildViewerBehaviorBoard, viewerBehaviorBoardInnerHtml } from '../viewerBehavior.js';
 import { videoPageWordFor } from '../platform/marketingPlatformPlan.js';
 import { vodHandleOfId } from './vodHandle.js';
@@ -135,6 +136,7 @@ export function buildVodVideoWatchCardModel(input) {
     ...(CAPTURE_CONCEPTS[platform] ? { captureConcepts: CAPTURE_CONCEPTS[platform] } : {}),
     // v0.1.2263: 会場が読む行(YouTube の動画のカードと同じ形・videoCommentRows.js)。読めた本文だけ
     videoRows,
+    readComments: videoSurfaceRecordedCount(behavior.rows, loadedCommentCount),
   };
 }
 

@@ -12,6 +12,7 @@
 
 import { marketingExportLidForPanel } from './niconico/nicoVideoMarketingSource.js';
 import { videoPageWordFor } from './platform/marketingPlatformPlan.js';
+import { identitySurfaceCount } from './videoWatch/videoSurfaceRoster.js';
 
 /**
  * 動画・録画のページを対象にしているときのボタンの説明(押せるとき)。word は「動画」「録画」「VOD」等。
@@ -50,10 +51,18 @@ export function marketingExportDisabledReason(p = {}) {
  */
 export function shouldEarlyEnableMarketingButton(btn, liveId) {
   if (!btn) return false;
-  const lv = String(liveId || '').trim();
+  const lv = String(liveId || '').trim().toLowerCase();
   if (!lv) return false;
-  if (btn.dataset?.nlMktGateDisabled === '1' && btn.dataset?.nlMktGateLv === lv) return false;
+  const locked = String(btn.dataset?.nlMktGateLv || '').trim().toLowerCase();
+  if (btn.dataset?.nlMktGateDisabled === '1' && locked && locked === lv) return false;
   return true;
+}
+
+/** 塗った動画カードの人数。顔があるのに displayCount だけが 0 のとき、ボタンを 0 件扱いにしない。 */
+function paintedSurfaceCount(doc) {
+  const el = doc?.getElementById?.('nlsb-viewer-behavior-board');
+  const n = Number(el?.dataset?.nlSurfacePeople);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
 }
 
 /**
@@ -71,7 +80,8 @@ export function applyMarketingExportGate(doc, p = {}) {
   const videoService = identity && identity.service && identity.service !== 'youtube' ? String(identity.service) : '';
   const word = videoService ? videoPageWordFor(videoService) : '';
   const rs = p.commentReadState;
-  const rowCount = Number(p.displayCount) || Number(p.storageCount) || 0;
+  const fromSurface = Math.max(identitySurfaceCount(identity), paintedSurfaceCount(doc));
+  const rowCount = Math.max(Number(p.displayCount) || Number(p.storageCount) || 0, fromSurface);
   let commentCount = rowCount;
   let ytVideoNoRows = false;
   let commentsKnown = p.commentsKnown === true || rs === 'storage_ok' || rs === 'fallback_cached' || rs === 'summary';

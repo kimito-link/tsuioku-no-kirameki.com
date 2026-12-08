@@ -19,6 +19,7 @@ import { matchVideoCommentersToLive, tallyVisibleSuperThanks, ytUnreadReplyCount
 import { attachVideoCommentsToPeople } from '../videoWatch/videoCommentDetail.js';
 import { normalizeVideoFacts, videoFactsLineHtml } from '../videoWatch/videoFacts.js';
 import { videoCommentRowsForStore, videoCommentReadCount } from '../videoWatch/videoCommentRows.js';
+import { videoSurfaceRecordedCount } from '../videoWatch/videoSurfaceRoster.js';
 import { buildNicoVideoVenue, nicoVideoVenueInnerHtml, NICO_VIDEO_VENUE_SEATS_SHOWN } from '../niconico/nicoVideoVenueHtml.js';
 import { videoGridEmptyHint, VIDEO_GRID_EMPTY_HINT_SHORTS } from '../videoVenueGrid.js';
 import { videoCommentFeedLine, videoCommentFeedMore, videoCommentFeedBarHtml } from '../videoWatch/videoCommentFeedBar.js';
@@ -221,8 +222,8 @@ export function buildYtVideoWatchCardModel(input) {
     // 会場モード・マーケHTML・コメビュが、この動画のコメントを記録の行と同じ形で読む(videoCommentRows.js)
     facts: normalizeVideoFacts(src.facts),
     videoRows: videoCommentRowsForStore(src.videoComments, { videoId: String(src.videoId || '').trim(), platform: 'youtube' }),
-    // v0.1.2319: 横の欄の「記録」= このPCに読み込んだコメントの件数(投稿者の合計ではなく行の数・videoTopStats.js)
-    readComments,
+    // 本文の行があればその数。本文が落ちて顔だけあるときは、顔と同じ人数(0 のままにしない)
+    readComments: videoSurfaceRecordedCount(behavior.rows, readComments),
     // v0.1.2308: 右の関連動画(ページに出ていた分)
     related: normalizeYtRelatedVideos(src.related),
     // v0.1.2308: 動画の頭(題・チャンネル名と住所・アイコン・登録者数・概要)。ページに出ていた文字と画像だけ

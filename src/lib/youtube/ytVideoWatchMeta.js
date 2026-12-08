@@ -735,9 +735,17 @@ function ytCommentAvatarUrlFromEl(el) {
   return /^https:\/\//i.test(url) ? url : fromImg;
 }
 
-/** @param {ParentNode | Element | null | undefined} root @param {string} sel */
-function queryDeep(root, sel) {
-  if (!root || typeof root.querySelector !== 'function') return null;
+const QUERY_DEEP_CHILD_CAP = 12;
+
+/**
+ * 自分の shadow に加え、子の shadow を深さ 2・子 12 件まで見る。
+ * コメント要素の中だけ。ページ全体は歩かない。
+ * @param {ParentNode | Element | null | undefined} root
+ * @param {string} sel
+ * @param {number} [depth]
+ */
+function queryDeep(root, sel, depth = 2) {
+  if (!root || depth < 0 || typeof root.querySelector !== 'function') return null;
   try {
     const hit = root.querySelector(sel);
     if (hit) return hit;
@@ -751,6 +759,14 @@ function queryDeep(root, sel) {
       if (hit) return hit;
     } catch {
       /* shadow が読めなくても外の DOM は使う */
+    }
+    if (depth > 0) {
+      const kids = /** @type {any} */ (sr).children;
+      const n = Math.min(kids?.length || 0, QUERY_DEEP_CHILD_CAP);
+      for (let i = 0; i < n; i += 1) {
+        const hit = queryDeep(kids[i], sel, depth - 1);
+        if (hit) return hit;
+      }
     }
   }
   return null;
@@ -1047,9 +1063,13 @@ export function ytVideoCommentsFromDom(root, opts = {}) {
     if (visited >= budget) break;
     visited += 1;
     const th = hosts[i];
-    const rawVms = th.querySelectorAll
-      ? th.querySelectorAll('ytd-comment-view-model, ytd-comment-renderer, yt-comment-view-model')
-      : [];
+    /** @type {Element[]} */
+    const rawVms = [];
+    collectQueryAll(th, YT_COMMENT_VM_SEL, rawVms, 2);
+    if (!rawVms.length) {
+      const one = queryDeep(th, YT_COMMENT_VM_SEL);
+      if (one) rawVms.push(one);
+    }
     /** 未閉じの返信ブロックで、後続スレッドまで巻き込まれないようにする */
     const list = [];
     const source = rawVms.length ? rawVms : [th];
@@ -1102,8 +1122,17 @@ function ytCommentRecordFromViewModel(el, opts = {}) {
       try { commentId = decodeURIComponent(lc[1]); } catch { commentId = lc[1]; }
     }
   }
-  /** @type {ArrayLike<Element>} */
-  const links = el.querySelectorAll ? el.querySelectorAll('a[href]') : [];
+  /** @type {Element[]} */
+  const links = [];
+  if (typeof el.querySelectorAll === 'function') {
+    try {
+      const light = el.querySelectorAll('a[href]');
+      for (let j = 0; j < light.length; j += 1) links.push(light[j]);
+    } catch {
+      /* 読めないときは shadow 側だけ */
+    }
+  }
+  if (!links.length) collectQueryAll(el, 'a[href]', links, 2);
   for (let j = 0; j < links.length; j += 1) {
     const href = String(links[j].getAttribute?.('href') || '');
     if (!channelId) {
