@@ -7,7 +7,7 @@
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { classifyCommentEmotion, moodTemperatureLabel } from '../src/lib/commentEmotionHeatmap.js';
+import { classifyCommentEmotion } from '../src/lib/commentEmotionHeatmap.js';
 import { computeAtmosphereBalance } from '../src/lib/atmosphereBalance.js';
 import { detectCommentKindnessNudge } from '../src/lib/commentKindnessNudge.js';
 import { isBlockedTopicWord } from '../src/lib/commentTopics.js';

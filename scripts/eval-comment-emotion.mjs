@@ -5,7 +5,7 @@
  *
  * 評価セットは eval/comment-emotion/set.mjs（自作。実コメントは使わない）。
  * 東北大学の日本語評価極性辞書を測るときだけ、oseti 同梱の JSON を読む。
- * 既定の場所は /tmp/tohoku-pn（pn_wago.json と pn_noun.json）。無ければその段は飛ばす。
+ * 辞書は環境変数 TOHOKU_PN_DIR の pn_wago.json と pn_noun.json。無ければその段は飛ばす。
  * 辞書そのものはリポジトリに置かない（クレジット条件のあるデータ）。
  * コメント本文は外部へ送らない。
  */
@@ -17,7 +17,7 @@ import { scoreSentimentTimeline } from '../src/lib/commenterCulturalAnalytics.js
 import { ITEMS, SEQUENCES } from '../eval/comment-emotion/set.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const dictDir = process.env.TOHOKU_PN_DIR || '/tmp/tohoku-pn';
+const dictDir = process.env.TOHOKU_PN_DIR || '';
 
 function keyOf(text) {
   const nfkc = String(text).normalize('NFKC').toLowerCase();
@@ -130,6 +130,7 @@ function l11Of(text) {
 }
 
 function loadPolarity(minLen) {
+  if (!dictDir) return null;
   let wago;
   let noun;
   try {
