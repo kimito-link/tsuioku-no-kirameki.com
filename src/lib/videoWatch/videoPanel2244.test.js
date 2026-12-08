@@ -54,6 +54,7 @@ function fakeTabs(initialActive) {
     },
     windows: { getCurrent: async () => ({ id: 1 }) },
     navigate(tab) { byId.set(tab.id, tab); for (const fn of upd) fn(tab.id, { url: tab.url }, tab); },
+    reload(tab) { byId.set(tab.id, tab); for (const fn of upd) fn(tab.id, { status: 'complete' }, tab); },
     activate(tab) { byId.set(tab.id, tab); for (const fn of act) fn({ tabId: tab.id, windowId: tab.windowId }); },
   };
 }
@@ -157,6 +158,24 @@ describe('① 横の欄を開いたまま同じタブでページを移っても
     sendToTab.mockClear();
     pulseVideoPageTabForSidePanel();
     expect(sendToTab).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['ニコニコ動画', 'https://www.nicovideo.jp/watch/sm9', KEY_NICO_VIDEO_WATCH_CARD, { videoId: 'sm9', at: 1, card: { kind: 'video', platform: 'niconico', behavior: null } }],
+    ['Twitch 録画', TW_VOD, KEY_VOD_VIDEO_WATCH_CARD, vodWrap(TW_VOD, 3)],
+    ['Kick 録画', 'https://kick.com/sirgime/videos/01a20e11-4ea8-7eba-b3ef-a132654bb4bf', KEY_VOD_VIDEO_WATCH_CARD, vodWrap('https://kick.com/sirgime/videos/01a20e11-4ea8-7eba-b3ef-a132654bb4bf', 3)],
+  ])('%s は同じ URL の再読み込み完了後も動画の印を戻す', async (_label, url, storageKey, wrap) => {
+    const doc = freshDoc();
+    const tab = { id: 5, windowId: 1, active: true, url };
+    const t = fakeTabs(tab);
+    const s = fakeStorage({ [storageKey]: wrap });
+    installViewerBehaviorBoardFromStorage({ document: doc, storage: s.storage, getUrl: () => '', placement: 'flow', sources: 'video', tabs: t.api, windows: t.windows });
+    await flush();
+    expect(doc.documentElement.getAttribute(VIDEO_WATCH_ROOT_ATTR)).toBe('1');
+    doc.documentElement.removeAttribute(VIDEO_WATCH_ROOT_ATTR); // ページ再読み込み中にライブ側の形へ戻った状態
+    t.reload(tab);
+    await flush();
+    expect(doc.documentElement.getAttribute(VIDEO_WATCH_ROOT_ATTR)).toBe('1');
   });
 });
 

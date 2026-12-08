@@ -35,6 +35,7 @@ import { youtubeHqThumbnailUrl } from '../../src/lib/youtube/youtubeThumbnailUrl
 import { ytWatchMayShowConcurrentViewers, concurrentViewersIsViewCountLeak } from '../../src/lib/youtube/ytVideoWatchMeta.js';
 import { platformOfStreamKey, platformOfPersonKey, platformChannelOfUrl, platformOfHostname, STREAM_PLATFORMS, placeholderStreamKeyForChannel, isPlaceholderStreamKey, streamKeysShareChannel, preferLiveStreamKey } from '../../src/lib/platform/streamPlatform.js';
 import { videoIdentityFromUrl } from '../../src/lib/videoWatch/videoIdentity.js';
+import { explicitVideoKeyFromComeviewSearch } from '../../src/lib/videoWatch/videoComeviewRoute.js';
 import { vodPageHrefFromPageKey, vodIdentityFromPageKey } from '../../src/lib/videoWatch/vodWatchUrl.js';
 import { shouldAcceptYtLiveRows } from '../../src/lib/youtube/ytLiveRowsAccept.js';
 import { splitTextByEmotes, isEmoteName, isSafeEmoteUrl } from '../../src/lib/platform/streamEmotes.js';
@@ -223,6 +224,20 @@ export function pseudoLvForVideoId(videoId) {
 /** @param {string} lv */
 export function videoIdForPseudoLv(lv) {
   return videoIdByLv.get(String(lv || '').toLowerCase()) || '';
+}
+
+// 動画・録画の横の欄から開いたコメビュは、最後に見たライブではなく明示された動画の保存行を読む。
+// ytNicoShim が先に疑似 lv を登録してから、本物の comeview-entry.js が ?lv= を読む。
+try {
+  const explicitVideoKey = explicitVideoKeyFromComeviewSearch(location.search);
+  if (explicitVideoKey && /\/(?:yt-)?comeview\.html$/.test(String(location.pathname || ''))) {
+    const u = new URL(location.href);
+    u.searchParams.set('lv', pseudoLvForVideoId(explicitVideoKey));
+    u.searchParams.delete('video');
+    history.replaceState(null, '', u.href);
+  }
+} catch {
+  /* 明示キーが読めなくても、従来の最後に見た配信への追従で起動する */
 }
 
 /**

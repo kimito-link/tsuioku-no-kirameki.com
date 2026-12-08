@@ -388,11 +388,9 @@ export const VIDEO_WATCH_HIDE_LIVE_STATS_CSS =
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="vod-video"] #captureScreenshot,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="vod-video"] #reloadWatchTabBtn,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="vod-video"] #reloadWatchTabPanelBtn,` +
-  `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="vod-video"] #openComeviewBtn,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="niconico-video"] #captureScreenshot,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="niconico-video"] #reloadWatchTabBtn,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="niconico-video"] #reloadWatchTabPanelBtn,` +
-  `html[${VIDEO_WATCH_ROOT_ATTR}="1"][${VIDEO_WATCH_SOURCE_ATTR}="niconico-video"] #openComeviewBtn,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"] #openComeviewVoiceBtn{opacity:.4 !important;pointer-events:none !important;filter:grayscale(1);}`;
 
 /**
@@ -595,7 +593,7 @@ export function installViewerBehaviorBoardFromStorage(opts) {
    * ライブ・知らないページでは、URL を読むだけで何もしない。
    * @param {{ id?: number, url?: string, pendingUrl?: string, __ytUrl?: string } | null | undefined} tab
    */
-  const notePageTab = (tab) => {
+  const notePageTab = (tab, forceRefresh = false) => {
     try {
       const url = videoPageUrlOfTab(tab);
       const identity = videoIdentityFromUrl(url);
@@ -609,9 +607,9 @@ export function installViewerBehaviorBoardFromStorage(opts) {
       pageTabService = service;
       pageTabUrl = url;
       pageTabId = key && tab && typeof tab.id === 'number' ? tab.id : null;
-      if (!changed) return;
+      if (!changed && !forceRefresh) return;
       refresh();
-      askPageToReread(); // 移った直後に1回。その後は既存の見回りの合図(pulseVideoPageTabForSidePanel)だけ
+      if (changed) askPageToReread(); // 移った直後に1回。その後は既存の見回りの合図(pulseVideoPageTabForSidePanel)だけ
     } catch {
       /* 前面タブが読めなくても、今までの照合で塗る */
     }
@@ -659,7 +657,13 @@ export function installViewerBehaviorBoardFromStorage(opts) {
         } catch { /* 次の知らせで追う */ }
       });
       tabsApi.onUpdated?.addListener?.((/** @type {any} */ _id, /** @type {any} */ changeInfo, /** @type {any} */ tab) => {
-        if (changeInfo && (changeInfo.url || changeInfo.status === 'complete')) take(tab);
+        if (changeInfo && changeInfo.url) take(tab);
+        else if (changeInfo?.status === 'complete') {
+          // 同じ URL の再読み込みでも、ライブ側の再描画後に動画の印を必ず戻す。
+          if (!tab || tab.active === false) return;
+          if (ownWindowId != null && tab.windowId != null && tab.windowId !== ownWindowId) return;
+          notePageTab(tab, true);
+        }
       });
       // 開いた瞬間の前面タブ(1回だけ)
       void Promise.resolve(tabsApi.query({ active: true, currentWindow: true })).then((ts) => take(Array.isArray(ts) ? ts[0] : null), () => {});

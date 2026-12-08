@@ -14,6 +14,7 @@ import '../lib/bootTimelineBoot.js';
 import { extractLiveIdFromUrl, isNicoLiveWatchUrl, watchPageUrlsMatchForSnapshot } from '../lib/broadcastUrl.js';
 import { createVideoLoadDoneCue } from '../lib/videoWatch/videoLoadDoneCue.js';
 import { installViewerBehaviorBoardFromStorage, noteVideoPageTabForSidePanel, pulseVideoPageTabForSidePanel, videoPageIdentityForSidePanel } from './viewerBehaviorBoardPaint.js';
+import { comeviewPathForPanelIdentity } from '../lib/videoWatch/videoComeviewRoute.js';
 import { marketingExportLidForPanel } from '../lib/niconico/nicoVideoMarketingSource.js';
 import { shouldSkipMirrorForLiveId } from '../lib/passiveMirrorLiveIdGuard.js';
 import { resolveOfficialPoints } from '../lib/resolveOfficialPoints.js';
@@ -21084,7 +21085,8 @@ async function initPopup() {
   //   から自己解決する(配信切替に追従)。disabled にしない=watch 未接続でも開ける。
   // コメビュを別窓で開く。voice=true なら ?voice=1 を付け読み上げ ON 起動(VOICEVOX 必須)。
   const openComeviewWindow = (voice) => {
-    const url = chrome.runtime.getURL('comeview.html') + (voice ? '?voice=1' : '');
+    const path = comeviewPathForPanelIdentity(videoPageIdentityForSidePanel());
+    const url = chrome.runtime.getURL(path) + (voice ? (path.includes('?') ? '&voice=1' : '?voice=1') : '');
     try {
       chrome.windows.create({ url, type: 'popup', width: 400, height: 640 });
     } catch {
