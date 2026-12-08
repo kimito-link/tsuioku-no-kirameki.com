@@ -23,7 +23,7 @@ import {
   buildHtmlReportDocument
 } from './popup/report/htmlReportDocument.js';
 import { makeInitialMilestoneEffectDiag, buildMilestoneEffectDiagSnapshot } from '../lib/milestoneEffectDiag.js';
-import { KEY_MILESTONE_EFFECT_DIAG } from '../lib/milestoneEffectDiagKey.js'; import { installPanelWakeCurtain } from '../lib/panelWakeCurtainDom.js'; import { mountOuenBanner } from '../lib/ouenBannerDom.js'; import { wirePanelVoiceReadingButton } from './popup/wirePanelVoiceReadingButton.js'; import { wireMoodPrefsControls } from './popup/wireMoodPrefsControls.js'; import { paintLiveStatCardsAtmosphere } from '../lib/atmosphereBalanceRender.js'; import { liveAtmosphereSnapshotFrom } from '../lib/atmosphereBalance.js'; import { CHANNEL_OFFLINE_TITLE, VIEWERS_UNAVAILABLE_TITLE, SNAPSHOT_FETCH_FAILED_TITLE } from '../lib/platform/platformMetrics.js';
+import { KEY_MILESTONE_EFFECT_DIAG } from '../lib/milestoneEffectDiagKey.js'; import { installPanelWakeCurtain } from '../lib/panelWakeCurtainDom.js'; import { mountOuenBanner } from '../lib/ouenBannerDom.js'; import { wirePanelVoiceReadingButton } from './popup/wirePanelVoiceReadingButton.js'; import { wireMoodPrefsControls } from './popup/wireMoodPrefsControls.js'; import { wireModerationActions } from './popup/wireModerationActions.js'; import { paintLiveStatCardsAtmosphere } from '../lib/atmosphereBalanceRender.js'; import { liveAtmosphereSnapshotFrom } from '../lib/atmosphereBalance.js'; import { CHANNEL_OFFLINE_TITLE, VIEWERS_UNAVAILABLE_TITLE, SNAPSHOT_FETCH_FAILED_TITLE } from '../lib/platform/platformMetrics.js';
 // v0.1.1080: マイ効果音・ボイス/BGM/操作音の計器が直接 chrome.storage.local を叩くと、
 //   拡張リロード後の古い inline iframe で「Cannot read properties of undefined (reading 'local')」の
 //   同期 TypeError が uncaught のまま chrome://extensions に残る(.catch() は非同期 reject にしか
@@ -20298,6 +20298,15 @@ async function initPopup() {
   });
 
   wireMoodPrefsControls(document);
+  // 2026-12-08: ネガティブ寄りの人の BAN・タイムアウト(正本 moderationActions.js)。配信のタブの入口へ渡す(YouTube 系は ytNicoShim が受ける)
+  wireModerationActions(document, {
+    sendToWatchTab: async (msg) => {
+      const tabs = await collectWatchTabCandidates(String($('exportJson')?.dataset.watchUrl || ''));
+      if (!tabs.length) return { ok: false, reason: 'no-tab' };
+      return chrome.tabs.sendMessage(tabs[0].id, msg, { frameId: 0 });
+    },
+    openUrl: (url) => { void chrome.tabs.create({ url }).catch(() => {}); },
+  });
   const calmMotionEl = /** @type {HTMLInputElement|null} */ ($('calmPanelMotion'));
   calmMotionEl?.addEventListener('change', async () => {
     try {

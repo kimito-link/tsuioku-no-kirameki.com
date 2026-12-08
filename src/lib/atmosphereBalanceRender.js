@@ -11,6 +11,8 @@ import { emotionColorOf, emotionMetaOf, scoreToHeatColor, MOOD_THERMO_CSS } from
 import { escapeHtml } from './htmlEscape.js';
 import { getMoodPrefs } from './moodPrefs.js';
 import { negativeLeaningPeople } from './moodPeople.js';
+import { moderationPlanOf, MODERATION_TIMEOUT_MIN } from './moderationActions.js';
+import { moderationTargetOf } from './moderationTarget.js';
 import {
   ATMOSPHERE_BAND_MEMBERS,
   ATMOSPHERE_BANDS,
@@ -114,6 +116,11 @@ export const ATMOSPHERE_COMPACT_CSS = `
   .nlsb-atm--light .nlsb-atm__sum { color: #5a4030; }
   .nlsb-atm__people { margin: 3px 0 0; font-size: 10px; font-weight: 600; line-height: 1.4; color: #4c8dff; }
   .nlsb-atm__people b { font-weight: 800; }
+  .nlsb-atm__people p { margin: 0; }
+  .nlsb-atm__people ul { margin: 2px 0 0; padding: 0; list-style: none; }
+  .nlsb-atm__people li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 2px 0 0; }
+  .nlsb-atm__mod { padding: 1px 6px; border: 1px solid currentcolor; border-radius: 4px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  .nlsb-atm__mod:hover { background: rgb(76 141 255 / 15%); }
   .nlsb-atm--light .nlsb-atm__people { color: #2f6be0; }
   .nl-live-stat-cards > .nlsb-atm { grid-column: 1 / -1; }
   /* v0.1.2318: 会場用の order: 11 が横の欄にも効いて、順位表やギフト欄の下へ回っていた。横の欄は置いた場所(数字のすぐ下)のまま。 */
@@ -430,13 +437,25 @@ export function atmosphereCompactInnerHtml(source, opts = {}) {
 
 /**
  * 配信中のネガティブ寄りの人(設定で ON のときだけ・横の欄だけ。会場は slim なので出ない)。
+ * 名前の横に、そのサービスでできるその場の操作(タイムアウト・BAN 等・正本 moderationActions.js)のボタン。
+ * 押したあとの確かめと実行は横の欄の wireModerationActions。
  * @param {{ userId: string, name: string, neg: number }[] | null | undefined} people
  */
 function negativePeopleHtml(people) {
   if (!Array.isArray(people)) return '';
   if (!people.length) return '<p class="nlsb-atm__people">ネガティブ寄りの人: いません</p>';
-  const names = people.map((p) => `<b>${escapeHtml(p.name || p.userId)}</b>(${p.neg}件)`).join('、');
-  return `<p class="nlsb-atm__people">ネガティブ寄りの人: ${names}</p>`;
+  const items = people.map((p) => {
+    const plan = moderationPlanOf(moderationTargetOf(p.userId, p.name));
+    const data = `data-uid="${escapeHtml(p.userId)}" data-name="${escapeHtml(p.name || p.userId)}"`;
+    const btn = (/** @type {string} */ act, /** @type {string} */ label) => `<button type="button" class="nlsb-atm__mod" data-nl-mod="${act}" ${data}>${label}</button>`;
+    const acts = plan.how === 'chat-command' ? btn('timeout', `${MODERATION_TIMEOUT_MIN}分タイムアウト`) + btn('ban', 'BAN')
+      : plan.how === 'chat-menu' ? btn('menu', 'BAN・タイムアウト')
+        : plan.how === 'open-page' ? btn('page', 'ページを開く')
+          : plan.how === 'guide' ? btn('guide', 'BAN のしかた')
+            : '';
+    return `<li><b>${escapeHtml(p.name || p.userId)}</b>(${p.neg}件)${acts}</li>`;
+  });
+  return `<div class="nlsb-atm__people"><p>ネガティブ寄りの人</p><ul>${items.join('')}</ul></div>`;
 }
 
 /**
@@ -652,7 +671,13 @@ export function paintAtmosphereHost(host, source, opts = {}) {
       return true;
     }
     host.hidden = false;
-    host.innerHTML = atmosphereCompactInnerHtml(source, { ...opts, topics, negativePeople });
+    // ネガティブ寄りの人の欄は、顔ぶれが同じなら前の要素をそのまま付け直す(帯だけ変わるたびに BAN のボタンを
+    //   作り直すと、押そうとした瞬間にボタンが入れ替わって押せない・2026-12-08 試験で帯が数秒ごとに描き直されていた)
+    const prevPeople = host.querySelector(':scope > .nlsb-atm__people');
+    const keepPeople = prevPeople && prevPeople.getAttribute('data-people-sig') === peopleSig ? prevPeople : null;
+    host.innerHTML = atmosphereCompactInnerHtml(source, { ...opts, topics, negativePeople: keepPeople ? null : negativePeople });
+    if (keepPeople) host.append(keepPeople);
+    else host.querySelector(':scope > .nlsb-atm__people')?.setAttribute('data-people-sig', peopleSig);
     applyMoodTint(host.ownerDocument, bal.temp);
     return true;
   } catch {
