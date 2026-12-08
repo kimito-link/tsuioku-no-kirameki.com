@@ -532,6 +532,75 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 .mkt-atm-eb__n{margin:0;text-align:right;font-variant-numeric:tabular-nums;font-size:.82rem;font-weight:700;color:#cbd5e1}
 .mkt-atm-barnote{margin:.4rem 0 .8rem;color:#cbd5e1;font-size:.86rem;line-height:1.55}
 
+  .nlsb-atm__thermo { position: relative; height: 22px; margin: 2px 0 0; }
+  .nlsb-atm__track {
+    position: absolute;
+    left: 11px;
+    right: 11px;
+    top: 7px;
+    height: 8px;
+    border-radius: 99px;
+  }
+  .nlsb-atm__needle {
+    position: absolute;
+    top: 4px;
+    z-index: 1;
+    width: 3px;
+    height: 14px;
+    margin-left: -2px;
+    border-radius: 2px;
+    background: #fff;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 60%);
+    transition: left 1.5s ease;
+  }
+  .nlsb-atm__face {
+    position: absolute;
+    top: 0;
+    z-index: 2;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 35%);
+  }
+  .nlsb-atm__face.is-neg { left: 0; }
+  .nlsb-atm__face.is-mid { left: 50%; margin-left: -11px; }
+  .nlsb-atm__face.is-pos { right: 0; }
+  .nlsb-atm__face.is-here { box-shadow: 0 0 0 2px #ffe3a3; }
+  .nlsb-atm--light .nlsb-atm__face.is-here { box-shadow: 0 0 0 2px #8a5a00; }
+  .nlsb-atm__temp {
+    position: absolute;
+    top: 3px;
+    z-index: 3;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 99px;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 16px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background: rgb(20 29 42 / 92%);
+  }
+  .nlsb-atm__temp.is-neg { left: 24px; max-width: max(0px, calc(50% - 38px)); color: #7ea8f5; }
+  .nlsb-atm__temp.is-mid { left: calc(50% + 13px); max-width: max(0px, calc(50% - 40px)); color: #cbd5e1; }
+  .nlsb-atm__temp.is-pos { right: 24px; max-width: max(0px, calc(50% - 40px)); color: #f2545b; text-align: right; }
+  .nlsb-atm--light .nlsb-atm__temp { background: rgb(255 250 243 / 94%); }
+  .nlsb-atm--light .nlsb-atm__temp.is-pos { color: #c8323a; }
+  .nlsb-atm--light .nlsb-atm__temp.is-neg { color: #2f6fe0; }
+  .nlsb-atm--light .nlsb-atm__temp.is-mid { color: #5a4a32; }
+  .mkt-shell--warm .nlsb-atm__temp { background: rgb(255 250 243 / 94%); }
+  .mkt-shell--warm .nlsb-atm__temp.is-pos { color: #c8323a; }
+  .mkt-shell--warm .nlsb-atm__temp.is-neg { color: #2f6fe0; }
+  .mkt-shell--warm .nlsb-atm__temp.is-mid { color: #5a4a32; }
+  .mkt-shell--warm .nlsb-atm__face.is-here { box-shadow: 0 0 0 2px #8a5a00; }
+  .nlsb-atm.nlsb-atm--slim { flex-wrap: wrap; }
+  .nlsb-atm--slim .nlsb-atm__thermo { flex: 1 1 220px; width: auto; min-width: min(100%, 168px); height: 22px; margin: 0; }
+  .mkt-atm-mood + .nlsb-atm__thermo { margin: 0 0 .7rem; }
+
   .nlsb-topics{margin:0 0 8px;padding:8px 10px 9px;border-radius:12px;background:#fffaf3;border:1px solid #e0d0b0;color:#3a2a18}
   .nlsb-topics__k{font-size:11px;font-weight:800;letter-spacing:.04em;color:#8a5a00;margin:0 0 6px}
   .nlsb-topics__chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -784,6 +853,7 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 <p class="mkt-note">本文のあるコメント 36 件を、会場と同じ気持ちの辞書で「応援・称賛」「笑い・盛り上がり」「共感・日常」「質問・反応」に束ねました。新しい分類は増やしていません。</p>
 <div class="mkt-atm-topics"><div class="nlsb-topics nlsb-topics--dark" data-topics="few"><div class="nlsb-topics__k">いまの話題</div><p class="nlsb-topics__empty">まだ話題が見えません</p><p class="nlsb-topics__why">コメントが増えると、よく出る言葉がここに並びます。</p></div></div>
 <p class="mkt-atm-mood">場の空気 · 落ち着いている</p>
+<div class="nlsb-atm__thermo" role="img" aria-label="場の空気はどちらでもない。左のこん太がネガティブ、真ん中のりんくがどちらでもない、右のたぬ姉がポジティブ" title="場の空気 どちらでもない"><span class="nlsb-atm__track" style="background:linear-gradient(90deg, #4c8dff 0%, #4c8dff 6%, #7ea8f5 28%, #a3acb8 50%, #ef8589 70.5%, #f2545b 91%, #f2545b 100%)"></span><span class="nlsb-atm__needle" style="left:50%"></span><span class="nlsb-atm__face is-neg" style="background-image:url(&quot;images/yukkuri-charactore-english/konta/kitsune-yukkuri-half-eyes-mouth-closed.thumb128.png&quot;)"></span><span class="nlsb-atm__face is-mid is-here" style="background-image:url(&quot;images/yukkuri-charactore-english/link/link-yukkuri-normal-mouth-closed.thumb128.png&quot;)"></span><span class="nlsb-atm__face is-pos" style="background-image:url(&quot;images/yukkuri-charactore-english/tanunee/tanuki-yukkuri-smile-mouth-open.thumb128.png&quot;)"></span><span class="nlsb-atm__temp is-mid" aria-hidden="true">どちらでもない</span></div>
 <div class="mkt-atm-bar" role="img" aria-label="場の空気バランスの帯"><span class="nlsb-atm__seg" data-band="daily" style="flex-grow:1000;background:#a3acb8" title="共感・日常（ふつう） 100%"></span></div>
 <ul class="mkt-atm-legend"><li><span class="mkt-atm-swatch" style="background:#f2545b" title="応援"></span><span class="mkt-atm-swatch" style="background:#f16a6f" title="感動"></span><span>応援・称賛 0件（0%）</span><span class="mkt-atm-legend__kinds">応援 0・感動 0</span></li><li><span class="mkt-atm-swatch" style="background:#f07378" title="驚き"></span><span class="mkt-atm-swatch" style="background:#e28c91" title="楽しい"></span><span>笑い・盛り上がり 0件（0%）</span><span class="mkt-atm-legend__kinds">驚き 0・楽しい 0</span></li><li><span class="mkt-atm-swatch" style="background:#a3acb8" title="ふつう"></span><span class="mkt-atm-swatch" style="background:#88a9e4" title="少し気になる"></span><span>共感・日常 36件（100%）</span><span class="mkt-atm-legend__kinds">ふつう 36・少し気になる 0</span></li><li><span class="mkt-atm-swatch" style="background:#a3acb8" title="疑問"></span><span>質問・反応 0件（0%）</span></li></ul>
 <p class="mkt-atm-spread">広く参加中 ・ 上位3人 41.7% ・ 1人あたり 4.5件</p>
