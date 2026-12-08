@@ -235,6 +235,12 @@ function hasAppearanceInsult(text) {
       const at = keyed.indexOf(stem, from);
       if (at < 0) break;
       const after = keyed.slice(at + stem.length, at + stem.length + 4);
+      const prev = at > 0 ? keyed[at - 1] : '';
+      // サブスク（さぶすく）とアブストラクト（あぶすと）は悪口ではない。
+      if (stem === 'ぶす' && (prev === 'さ' || (prev === 'あ' && after.startsWith('と')))) {
+        from = at + stem.length;
+        continue;
+      }
       if (!block || !block.test(after)) return true;
       from = at + Math.max(1, stem.length);
     }

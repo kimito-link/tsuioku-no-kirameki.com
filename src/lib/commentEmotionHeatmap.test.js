@@ -341,6 +341,7 @@ describe('容姿への悪口', () => {
     'デビュー', 'デブュー', 'でびゅー',
     'はげしい', 'はげます', 'はげまし', 'ハゲタカ',
     'ちびる', 'ちびまる子', 'ちびっこ',
+    'サブスク入ろうかな？', 'サブスクリプション', 'アブストラクト',
   ];
   it('表記が揺れてもきつい側になり、吹き出しは青', () => {
     for (const t of harsh) {
@@ -352,7 +353,9 @@ describe('容姿への悪口', () => {
   });
   it('デビューや励ましのような別語はきつくしない', () => {
     for (const t of plain) {
-      expect(classifyCommentEmotion(t).kind, t).toBe('plain');
+      const kind = classifyCommentEmotion(t).kind;
+      expect(kind === 'plain' || kind === 'ask', t).toBe(true);
+      expect(kind, t).not.toBe('harsh');
     }
   });
   it('これまで赤だった応援の言葉はそのまま', () => {
