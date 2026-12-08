@@ -2,7 +2,7 @@
 // 場全体の赤(ポジティブ)・青(ネガティブ)。2026-12-08 りんく「ポジティブなら全体が赤く、ネガティブなら全体が青く」。
 import { describe, expect, it } from 'vitest';
 import { moodTemperature, moodTemperatureLabel, scoreToHeatColor } from './commentEmotionHeatmap.js';
-import { computeAtmosphereBalance, MOOD_WINDOW_TEXTS } from './atmosphereBalance.js';
+import { computeAtmosphereBalance, MOOD_WINDOW_TEXTS, recentAtmosphereRows } from './atmosphereBalance.js';
 import { applyMoodTint, moodNeedlePct, MOOD_TINT_MIN, paintAtmosphereHost } from './atmosphereBalanceRender.js';
 
 const rows = (texts, n = 60) => Array.from({ length: n }, (_, i) => ({ text: texts[i % texts.length], userId: `u${i % 20}`, name: `人${i % 20}` }));
@@ -80,5 +80,17 @@ describe('温度は直近の件数で決める(画面ごとの記録の長さに
     const shorter = computeAtmosphereBalance([...old.slice(0, 50), ...recent]);
     expect(longer.temp).toBeGreaterThan(0);
     expect(longer.temp).toBe(shorter.temp);
+  });
+});
+
+describe('直近は「書かれた順」で選ぶ(配列の並びに左右されない)', () => {
+  it('過去ログの取り込みで古いコメントが配列の後ろに足されても、同じ直近を数える', () => {
+    const at = (text, vpos) => ({ text, userId: `u${vpos % 30}`, vpos });
+    const old = Array.from({ length: 300 }, (_, i) => at('つまらん', i * 100));
+    const recent = Array.from({ length: 200 }, (_, i) => at('ありがとう', 30000 + i * 100));
+    const live = computeAtmosphereBalance(recentAtmosphereRows([...old, ...recent]));
+    const backfilledLater = computeAtmosphereBalance(recentAtmosphereRows([...recent, ...old]));
+    expect(backfilledLater.temp).toBe(live.temp);
+    expect(live.temp).toBeGreaterThan(0);
   });
 });
