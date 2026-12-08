@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { updateOnce } from './update-ext.mjs';
 import { copyExtension, isolatedGitEnvironment } from './copy-ext.mjs';
+import { readFollowTarget, pinFollowTarget, resumeFollowTarget, followFile } from './lib/follow-target.mjs';
 
 const roots = [];
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
@@ -128,3 +129,40 @@ it('Git hookの環境を継承しても元リポの設定・履歴を変更し�
     }
   }
 }, 20000);
+
+it('追従先を known-good のタグに固定すると古い版へ戻し、固定を外すと最新へ進む', async () => {
+  const f = fixture();
+  // origin に 0.1.2284 の印を付けてから master を 0.1.2290 へ進め、配布先は 0.1.2290 にしておく。
+  git(f.repository, 'stash');
+  git(f.repository, 'tag', 'known-good/0.1.2284'); git(f.repository, 'push', 'origin', 'known-good/0.1.2284');
+  writeFileSync(join(f.repository, 'extension/manifest.json'), JSON.stringify({ version: '0.1.2290', key: 'public-key' }));
+  git(f.repository, 'commit', '-am', 'newer'); git(f.repository, 'push', 'origin', 'master');
+  expect((await updateOnce(f)).version).toBe('0.1.2290');
+
+  // 固定なしでは古い版を置けない(手で古いフォルダを配っても拒否)。
+  const old = join(f.root, 'old'); mkdirSync(old);
+  writeFileSync(join(old, 'manifest.json'), JSON.stringify({ version: '0.1.2284', key: 'public-key' }));
+  expect(() => f.deploy({ source: old, destination: f.destination })).toThrow(/古い版への上書きは禁止/);
+
+  pinFollowTarget(f.destination, 'known-good/0.1.2284', '0.1.2290 で札が全員に付いた');
+  const back = await updateOnce(f);
+  expect(back).toMatchObject({ action: 'copied', version: '0.1.2284', revertedFrom: '0.1.2290', follow: 'known-good/0.1.2284' });
+  expect(JSON.parse(readFileSync(join(f.destination, 'revert-to.json'), 'utf8')).version).toBe('0.1.2284');
+  // 固定中は最新へ進めない。
+  expect((await updateOnce(f)).action).toBe('pinned');
+  expect(JSON.parse(readFileSync(join(f.destination, 'manifest.json'), 'utf8')).version).toBe('0.1.2284');
+
+  resumeFollowTarget(f.destination);
+  const forward = await updateOnce(f);
+  expect(forward).toMatchObject({ action: 'copied', version: '0.1.2290' });
+  expect(existsSync(join(f.destination, 'revert-to.json'))).toBe(false);
+});
+
+it('追従先は known-good のタグにしか固定できず、理由が要る。壊れた設定では止まる', () => {
+  const f = fixture();
+  expect(readFollowTarget(f.destination)).toEqual({ ref: 'master' });
+  expect(() => pinFollowTarget(f.destination, 'some-branch', '理由')).toThrow(/known-good/);
+  expect(() => pinFollowTarget(f.destination, 'known-good/0.1.2284', ' ')).toThrow(/理由/);
+  writeFileSync(followFile(f.destination), '{broken');
+  expect(() => readFollowTarget(f.destination)).toThrow(/読めません/);
+});

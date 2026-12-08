@@ -37,6 +37,8 @@ export const NICO_VIDEO_WATCH_CARD_TITLE = 'この動画のデータ';
  *   spend?: any,
  *   takeHome?: any,
  *   totalGiftPoint?: number | null,
+ *   recentReadIds?: readonly string[],
+ *   commentFeed?: Record<string, unknown> | null,
  * }} input
  */
 export function buildNicoVideoWatchCardModel(input) {
@@ -122,8 +124,10 @@ export function buildNicoVideoWatchCardModel(input) {
     // v0.1.2280: 横の欄に描く「動画の会場」(席+吹き出し+空気の帯)。計器はここの数を「出ている数」に使う
     venue: buildNicoVideoVenue(behavior),
     // v0.1.2320: 控えと「記録」用。ページがすでに読んだコメントの分だけ(新しい通信はしない)。保存時は札だけ 80 人に小さくする
+    // 2026-12-07: 過去ログをいちばん最近に読み足した分(recentReadIds)を先に入れる。
+    //   記録の箱(videoCommentArchive)は書かれるたびに新しい分だけ足すので、カードの 2,000 行に毎回いま読んだ分が入っていればよい
     videoRows: videoCommentRowsForStore(
-      (Array.isArray(src.videoComments) ? src.videoComments : []).map((c) => {
+      nicoRecentReadFirst(src.videoComments, src.recentReadIds).map((c) => {
         if (!c || typeof c !== 'object') return c;
         const userId = String(c.userId || '').trim();
         return userId && !String(c.channelId || '').trim() ? { ...c, channelId: userId } : c;
@@ -135,9 +139,29 @@ export function buildNicoVideoWatchCardModel(input) {
       },
     ),
     readComments: videoCommentReadCount(src.videoComments),
+    // 2026-12-07: 過去ログの読み込みの状態(nicoVideoCommentWalk.js の feedState)。横の欄の「読み込み中 / 最後まで読み込み済み」に使う
+    ...(src.commentFeed && typeof src.commentFeed === 'object' ? { commentFeed: src.commentFeed } : {}),
     // v0.1.2280: ページに出ている「この動画へのギフトの合計」(ページが読んだ totalGiftPoint)。読めなければ出さない
     totalGiftPoint: src.totalGiftPoint != null && Number.isFinite(Number(src.totalGiftPoint)) && Number(src.totalGiftPoint) >= 0 ? Math.floor(Number(src.totalGiftPoint)) : null,
   };
+}
+
+/**
+ * いちばん最近に読み足したコメント(commentId が ids にあるもの)を先頭へ。それ以外の並びはそのまま。
+ * @param {unknown} comments
+ * @param {unknown} ids
+ * @returns {any[]}
+ */
+export function nicoRecentReadFirst(comments, ids) {
+  const list = Array.isArray(comments) ? comments : [];
+  const set = ids instanceof Set ? ids : new Set(Array.isArray(ids) ? ids.map(String) : []);
+  if (!set.size) return list;
+  /** @type {any[]} */
+  const recent = [];
+  /** @type {any[]} */
+  const rest = [];
+  for (const c of list) (set.has(String(c?.commentId || '')) ? recent : rest).push(c);
+  return recent.concat(rest);
 }
 
 /**

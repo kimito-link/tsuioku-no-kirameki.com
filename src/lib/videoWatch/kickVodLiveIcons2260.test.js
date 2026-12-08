@@ -59,8 +59,10 @@ describe('v0.1.2260 Kick 録画の顔を、ライブの Kick で覚えた顔(slu
     expect(kk).toContain(`const LATE_ICONS_KEY = '${KK_LIVE_ICONS_KEY}';`);
     expect(kk).toMatch(/if \(rememberLiveIcon\(lateIcons, slug, url\)\) saveLateIconsSoon\(late \? LATE_SAVE_MS : KEEP_SAVE_MS\)/);
     expect(kk).toContain('mergeLiveIconStore(old, lateIcons, LATE_ICONS_MAX)');
-    // 見張り・繰り返し・通信の数は v0.1.2257 と同じ(増やしていない)
-    expect((kk.match(/MutationObserver|setInterval|fetch\(/g) || []).length).toBe(8);
+    // 見張り・繰り返し・通信の数は v0.1.2257 と同じ(増やしていない)。
+    //   2026-12-08 の +1 は BAN を押したときだけ1回読む「配信者かモデレーターか」(kkCanModerate・見張りではない)
+    expect((kk.match(/MutationObserver|setInterval|fetch\(/g) || []).length).toBe(9);
+    expect(kk).toContain('async function kkCanModerate(slug)');
     const entry = readFileSync(join(ROOT, 'src/extension/vod-video-watch-entry.js'), 'utf8');
     expect(entry).toContain("vodLiveIconsKeyForPlatform('kick')");
     expect(entry).not.toMatch(/fetch\(|XMLHttpRequest|MutationObserver|setInterval|setTimeout/);

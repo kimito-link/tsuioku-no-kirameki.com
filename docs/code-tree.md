@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1564 件
+## ⚠️ 役割コメントが無いソース 18 / 1579 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1082,13 +1082,13 @@
     - `verify-extension.mjs` — global Buffer, URL, chrome, console
     - `verify-host.mjs` — global process, Buffer, setTimeout, clearTimeout, URL, console
     - `verify-setup.ps1`
-- 📁 **scripts/** (167)
+- 📁 **scripts/** (177)
   - 📁 **audit/** (4)
     - `dead-selector-baseline.json`
     - `make-dead-selector-baseline.mjs` — 静的デッドセレクタ監査(static-dead-selectors.mjs)の基準値(dead-selector-baseline.json)を作る/更新する。
     - `runtime-venue-audit.mjs` — 会場モード(src/extension/venueBar.js)の【実ブラウザ・ランタイム監査】。
     - `static-dead-selectors.mjs` — 「CSSはあるのに対応するクラス/ID/属性を作るコードが無い(デッドな規則)」と
-  - 📁 **lib/** (9)
+  - 📁 **lib/** (11)
     - `absolute-path-policy.mjs` — ⚠️ 役割コメント無し
     - `ai-slop-rules.mjs` — AI っぽいコードの機械で見つけられる部分。正本は docs/policies/NO-AI-SLOP.md。
     - `bot-generated-files.mjs` — 版上げ bot が master に入った【あと】で作り直す生成物の正本(2026-12-05)。
@@ -1096,6 +1096,8 @@
     - `council-scout-dir.test.js`
     - `dist-generated-files.mjs` — master へマージしたあと release-on-master.yml が作り直すビルド生成物の正本。
     - `e2e-flake-policy.mjs` — ⚠️ 役割コメント無し
+    - `follow-target.mjs` — 配布先がどの版を追うかの設定1か所。普段は master、戻すときだけ known-good/<版> に固定する。
+    - `follow-target.test.js`
     - `instrument-core.mjs` — ★検査・計器の共通土台（キット同梱・依存ゼロ・純Node）。
     - `today-jst.mjs` — 運用日（JST）を返す唯一の正本。
   - 📁 **perf-ab/** (13)
@@ -1128,6 +1130,8 @@
   - `ai-slop-baseline.json`
   - `audit-gates.mjs` — ★**計器を計器で測る**(メタ検査)。
   - `avatar-face-parity.mjs` — scripts/avatar-face-parity.mjs — 匿名の顔の Worker 合成が、メインスレッド合成と【画素まで同じ】であることを確かめる(v0.1.1681)。
+  - `bisect-judge.mjs` — git bisect run に渡す判定。今いるコミットを作って測り、0(良い)/1(悪い)/125(測れない・境界)で終わる。
+  - `bisect-judge.test.js`
   - `browser-guard.mjs` — ★意図的な複製(配布境界をまたぐ・2026-12-05 tsuioku-no-kirameki.com#867)。
   - `browser-guard.test.js`
   - `build-phone-demo-snapshot.mjs` — スマホ版のデモ(/live-view?v=demo)の土台 app/demo/snapshot.json を作る。
@@ -1147,6 +1151,7 @@
   - `check-css-contrast.mjs` — ポップアップ・横の欄・会場の CSS で、同じ規則に文字色と背景がある組の WCAG AA。
   - `check-dist-fresh.mjs` — 「その tree の dist は、その tree のソースから build されたものか」。
   - `check-dist-not-in-pr.mjs` — PR が dist の再生成差分を持ち込んでいないかを検査する。
+  - `check-ext-revert.mjs` — 動いている拡張が「戻す印」のあるときだけ古い版へ読み直し、保存した記録が残るかを実ブラウザで確かめる。
   - `check-forbidden-wording.mjs` — ポップアップ・横の欄・会場・紹介LPの文言に、更新履歴と同じ禁止語
   - `check-improvement.mjs` — ★版ごとの実測値が【退化】していないか見張る。
   - `check-layer.mjs` — ★`src/lib` が「純粋ロジックの箱」であり続けることを機械で守る。
@@ -1180,13 +1185,17 @@
   - `ensure-dist-fresh.mjs` — 作業ツリーの dist が最新でなければ build し、build 後の鮮度を検証する。
   - `feature-map.mjs` — コードベースの「機能ごとマインドマップ」を自動生成する(2026-06-17 会議結論)。
   - `fix-src-images-mojibake.mjs` — Normalizes known mojibake paths under src/images (mirrored from kimito-link).
+  - `follow-target.mjs` — 配布先の追従先を見る・固定する・master に戻す(正本は scripts/lib/follow-target.mjs)。
   - `forbidden-wording-allowlist.json`
   - `gen-loading-thumbs.py`
   - `impact-check.mjs` — 星野ロミ式「規律を自動ゲートに」(2026-06-18・COUNCIL の次の一手)。
   - `inspect-nicolive-watch-stats.mjs` — ニコ生 watch ページの HTML から、来場・同接まわりの数値がどう埋め込まれているかを CLI で確認する。
   - `install-local-sounds.mjs` — マイ効果音「手動取込」を不要にするローカル自動同梱スクリプト。
   - `install-local-sounds.test.js`
+  - `known-good.mjs` — 版が「良い版」の条件を満たすかを決め、印(git タグ known-good/<版>)に添える文を作る(2026-12-07)。
+  - `known-good.test.js`
   - `kouhaku-og-bake.mjs` — 保存済みの紅白順位から共有 JPEG を焼き、/api/kouhaku-og-image へ置く。
+  - `lane-pulse-mutants.mjs` — 札の正解照合(tests/e2e/pop-lane-pulse-truth.spec.js)が本当に退化を止めるかを、わざと壊して確かめる。
   - `layer-config.mjs` — ★どのリポでも使えるように「設定」を読む部分だけを切り出す。
   - `layer-map-html.mjs` — ★`src/lib` の構成を【HTMLで見える】ようにする。
   - `live-comment-tally.mjs` — `/live/` の 3 枠目「💬 コメントで応援した人」を集める I/O 係。
@@ -1246,6 +1255,7 @@
   - `venue-check.mjs` — 会場の全機能を、全サービスの本物のページで通し確認する計器(見るだけ)。
   - `vercel-ignore-build.mjs` — 役割: Vercel の「Ignored Build Step」(vercel.json の ignoreCommand)から呼ばれ、ビルドが要るかを決める。
   - `vercel-site-filter.mjs` — Vercel のビルド判定(scripts/vercel-ignore-build.mjs --filter=)が呼ぶ、追憶だけの決まり。
+  - `vercel-site-filter.test.js`
   - `vercel-site-inputs.json`
   - `verify-bump.mjs` — extension bump 後の整合性チェッカー
   - `verify-deploy.mjs` — 明示した配布先のファイルだけを照合する。実行中の版は断定しない。
@@ -1279,7 +1289,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3227)
+- 📁 **src/** (3242)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1316,8 +1326,8 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (177)
-    - 📁 **popup/** (30)
+  - 📁 **extension/** (181)
+    - 📁 **popup/** (31)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
         - `devMonitorExport.test.js`
@@ -1340,6 +1350,7 @@
       - `viewerSurgeNote.js` — 横の欄の「視聴者数が急に増えたのに理由が記録に見当たらない」一言(判定は src/lib/viewerSurge.js)。
       - `wireLaneUserDetailOpen.js` — 応援レーン(story user lane)のタイルを押したら、その人の「この配信での発言一覧」を
       - `wireLaneUserDetailOpen.test.js`
+      - `wireMoodPrefsControls.js` — 詳細設定「場の空気」の2つのチェック(正本の値は moodPrefs.js)。
       - `wirePanelVoiceReadingButton.js` — パネルの「読み上げ」を会場と同じ ON/OFF にする。
       - `wireVoiceChorusToggle.js` — ポップアップの「合唱」の配線(2026-11-12)。
       - `wireVoiceGpuTip.js` — ポップアップの読み上げ欄に出す「VOICEVOX を GPU にすると速くなる」案内の配線(2026-11-03 りんく「POP とか会場モードに記載すべき」)。
@@ -1433,6 +1444,8 @@
     - `sidepanel-entry.js` — サイドパネルの自己診断だけを担う極小エントリ。
     - `sidepanel-iframe-boot-entry.js` — サイドパネルの iframe(中の popup)を「親の最初の描画のあと」に読み込ませ、見せる配信を決める【極小エントリ】。v0.1.1693 / v0.1.1696
     - `smartphoneFreshness.wiring.test.js`
+    - `speech-capture-entry.js` — 話した内容を文字にする(配信ページに差し込む・全サービス共通)。
+    - `speechTranscriptPanel.js` — 横の欄「話した内容を文字にする」(全サービス共通・既定 OFF)。
     - `status-entry.js` — v0.1.629: 固定 URL 状態表示ページ。
     - `statusCopyFreshness.wiring.test.js`
     - `statusDeviceCred.js` — スマホ版の「利用者ごとの鍵」を拡張側で持つ部品(v0.1.1731・スマホ化 利用者ごとの鍵 第b段)。
@@ -1467,6 +1480,7 @@
     - `venueSeatDisplayOrder.wiring.test.js`
     - `venueSeatFaceBox.js` — 会場の席の顔(<img>)を小さな箱で包み、顔画像が届くたび・顔の見た目が切り替わるたびに会場全体が組み直されるのを止める
     - `venueSeatFaceBox.test.js`
+    - `venueSeatingBackdropDom.js` — 会場の席の箱(.nlsb-seating)のうち、下が映像でない所だけ濃い面を敷く(判定は src/lib/venueSeatingBackdrop.js)。
     - `venueSpeechPanelRowsMax.wiring.test.js`
     - `venueSpeechPanelTailRead.test.js`
     - `venueSpeechPanelUserKey.wiring.test.js`
@@ -1679,7 +1693,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2850)
+  - 📁 **lib/** (2861)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1759,7 +1773,7 @@
       - `mxParse.js` — ミクチャ(mixch.tv)の配信・コメント・ギフトを、YouTube 版の記録と同じ形にする(純関数)
       - `mxParse.test.js`
       - `mxSendPath.wiring.test.js`
-    - 📁 **niconico/** (17)
+    - 📁 **niconico/** (19)
       - 📁 **fixtures/** (2)
         - 📁 **real-dom/** (2)
           - `README.md`
@@ -1769,6 +1783,8 @@
       - `nicoFiberScanGate2327.test.js`
       - `nicoTimeshift.js` — ニコ生タイムシフトの表示モデル。終了証拠と番組IDが一致したときだけ既存記録を読む。I/Oなし。
       - `nicoTimeshift.test.js`
+      - `nicoVideoCommentWalk.js` — 【層】L1 小さな読み手(通信は差し替えられる fetchJson 1 本だけ・既定は fetch。DOM / storage / タイマー / Observer は持たない)
+      - `nicoVideoCommentWalk.test.js`
       - `nicoVideoComments.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoComments.test.js`
       - `nicoVideoMarketingSource.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1779,7 +1795,7 @@
       - `nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchMeta.test.js`
       - `nicoVideoWatchSm9RealDom.test.js`
-    - 📁 **platform/** (74)
+    - 📁 **platform/** (77)
       - 📁 **__fixtures__/** (1)
         - `eventStanding.2026-11-21.json`
       - `diagTabShare.extra.test.js`
@@ -1836,6 +1852,9 @@
       - `platformSubBoard.test.js`
       - `slowFollowerFetch.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `slowFollowerFetch.test.js`
+      - `speechReactionChapter.test.js`
+      - `speechTranscript.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+      - `speechTranscript.test.js`
       - `streamEmotes.js` — Twitch・Kick のチャットの絵文字(エモート)を、画面で画像として出すための部品(純粋関数)。
       - `streamEmotes.test.js`
       - `streamKeyAlias.test.js`
@@ -3346,6 +3365,10 @@
     - `mirrorSanitize.test.js`
     - `monotonicCommentCount.js` — v0.1.645: コメント記録件数の「数値ズレ」根治。
     - `monotonicCommentCount.test.js`
+    - `moodPeople.js` — 人ごとの気持ちの傾き(赤=ポジティブ寄り・青=ネガティブ寄り)の正本。
+    - `moodPeople.test.js`
+    - `moodPrefs.js` — 場の空気の見せ方の設定(2026-12-08 りんく「ユーザー選択型がいい」)。正本はここ1か所。
+    - `moodTemperature.test.js`
     - `moveNodePreservingState.js` — 【層】L1 DOM 小道具(chrome.* 非依存・テスト可能)
     - `moveNodePreservingState.test.js`
     - `mutationObserverHub.js` — 全配信サービスのチャット・DOM 監視で共有する MutationObserver ハブ。
@@ -4309,6 +4332,8 @@
     - `venueSeatDomState.test.js`
     - `venueSeatLinkParity.js` — 会場タイルの「リンク欠落」実害確定計器(診断先行アプローチ)。
     - `venueSeatLinkParity.test.js`
+    - `venueSeatingBackdrop.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `venueSeatingBackdrop.test.js`
     - `venueSeats.js` — v0.1.707: ライブ会場モードの「座席モデル」純関数。
     - `venueSeats.test.js`
     - `venueSeatsDiag.js` — 会場モード(venueBar.js)の「座席健全度」診断。会場が描いている席の純観測値を組み立てる純関数群。
@@ -4597,7 +4622,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (126)
+- 📁 **tests/** (129)
   - 📁 **contract/** (9)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -4608,7 +4633,7 @@
     - `releaseWorkflow.test.js`
     - `storyDiagMirrorPublish.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (114)
+  - 📁 **e2e/** (117)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -4663,11 +4688,14 @@
     - `lp-preview.spec.js`
     - `marketing-report-contrast.spec.js`
     - `mixch-recording.spec.js`
+    - `mood-prefs-toggle.spec.js`
+    - `mood-thermo-demo.spec.js`
     - `multitab-inline-panel-not-blank.spec.js`
     - `multitab-monkey-no-blank.spec.js`
     - `multitab-storage-contention.spec.js`
     - `nico-timeshift-parity.spec.js`
     - `nico-user-profile-resolve.spec.js`
+    - `nico-video-past-log-walk.spec.js`
     - `nicoad-ad-ranking-display.spec.js`
     - `open-comment-asset-picker.spec.js`
     - `page-frame.spec.js`

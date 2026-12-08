@@ -16,6 +16,7 @@
 
 - 🟠 **KEY_COMMENT_WRITE_MODE_DIAG** — 書く人だけ（読む経路が無い疑い）: src/extension/content-entry.js
 - 🟠 **KEY_LIVE_EVENTS_TAIL** — 書く人だけ（読む経路が無い疑い）: src/extension/content-entry.js
+- 🟠 **KEY_MOOD_SHOW_NEGATIVE_PEOPLE** — 書く人だけ（読む経路が無い疑い）: src/extension/popup/wireMoodPrefsControls.js
 - 🟠 **KEY_PAINT_PERF_RING_V1** — 書く人だけ（読む経路が無い疑い）: src/extension/popup-entry.js
 - 🟠 **KEY_PANEL_WAKE_CURTAIN_DIAG** — 書く人だけ（読む経路が無い疑い）: src/lib/panelWakeCurtainDom.js
 - 🟠 **KEY_SCORE_ANNOUNCE_DIAG** — 書く人だけ（読む経路が無い疑い）: src/extension/popup-entry.js
@@ -139,6 +140,8 @@
 | `KEY_LIVE_EVENTS_WANTED` | extension/liveEventsPublisher.js | extension/content-entry.js |
 | `KEY_MARKETING_EXPORT_MASK_LABELS` | — | extension/marketing-export-entry.js<br>extension/popup-entry.js |
 | `KEY_MILESTONE_EFFECT_DIAG` | extension/popup-entry.js | extension/status-entry.js |
+| `KEY_MOOD_LIGHT_NEGATIVE` | extension/popup/wireMoodPrefsControls.js | extension/marketing-export-entry.js |
+| `KEY_MOOD_SHOW_NEGATIVE_PEOPLE` | extension/popup/wireMoodPrefsControls.js | — |
 | `KEY_NDGR_DETERMINISTIC_BACKFILL` | — | extension/content-entry.js |
 | `KEY_NDGR_FORWARD_ENABLED` | — | extension/content-entry.js |
 | `KEY_NICO_CHANNEL_COMMENTERS` | extension/nico-video-watch-entry.js | extension/nico-video-watch-entry.js |

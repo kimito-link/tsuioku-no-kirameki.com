@@ -317,7 +317,8 @@ export function nicoVideoPeopleAndComments(input) {
     if (to) replyCount += 1;
     if (r.nicoru > 0) nicoruCount += 1;
     comments.push({
-      commentId: `no${r.no}`,
+      // main と easy は番号が別々に数えられる(同じ番号がある)ので、easy は別の名前にする
+      commentId: r.fork === 'easy' ? `easy${r.no}` : `no${r.no}`,
       userId: id,
       text: r.text,
       timeText: r.vposMs == null ? '' : nicoVposLabel(r.vposMs),

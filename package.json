@@ -1,6 +1,6 @@
 {
   "name": "nicolivelog",
-  "version": "0.1.2401",
+  "version": "0.1.2410",
   "private": true,
   "description": "ニコ生コメント記録プロトタイプ（拡張）",
   "type": "module",
@@ -47,6 +47,9 @@
     "build:watch": "node scripts/build-watch.mjs",
     "copy:ext": "node scripts/copy-ext.mjs",
     "update:ext": "node scripts/update-ext.mjs",
+    "ext:follow": "node scripts/follow-target.mjs",
+    "check:ext-revert": "node scripts/check-ext-revert.mjs",
+    "bisect:judge": "node scripts/bisect-judge.mjs",
     "sounds:install": "node scripts/install-local-sounds.mjs",
     "status:live": "node scripts/status-live.mjs",
     "measure:feel": "node scripts/measure-feel.mjs",
@@ -92,7 +95,8 @@
     "improvement:record": "node scripts/record-improvement.mjs --auto",
     "improvement:record:selftest": "node scripts/record-improvement.mjs --selftest",
     "council:scout": "node scripts/scout-models.mjs",
-    "council:daily": "node scripts/council-daily.mjs"
+    "council:daily": "node scripts/council-daily.mjs",
+    "check:lane-pulse-mutants": "node scripts/lane-pulse-mutants.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",

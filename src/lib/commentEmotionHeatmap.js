@@ -4,18 +4,19 @@
 //   スコアは -1.0(きつい・青)〜 +1.0(応援・赤)。前向きときついの両方があるときは「ふつう」。
 
 /**
- * 気持ちの温度表(サーモグラフィーの順)。冷たい→熱い: 青 → 水色 → 緑 → 黄 → 橙 → 赤。
- * ネガティブ(きつい)が青、ポジティブ(応援)が赤。色を変えるときはこの表だけを直す。
- * kind の行は、その種類の基準スコア(META.baseScore)の位置にちょうどその色が来るよう置く
- * (pos = (1 - score) / 2。0 が赤の端、1 が青の端)。どの色も暗い背景で見える明るさにしている。
+ * 気持ちの温度の目盛り(2026-12-08 りんく決定: 赤=ポジティブ・灰=どちらでもない・青=ネガティブ)。
+ * スコア +0.82(応援)で赤・0(ふつう)で灰・-0.88(きつい)で青。0 から離れるほど濃くなる=熱いほど赤く、冷えるほど青く。
+ * 両端より外(応援の言葉が重なった・きつい言葉が重なった)は端の色のまま。
+ * 虹(橙・黄・緑・水色)は使わない(緑が一番多く出て全体の赤青が読めなかった・赤緑の見分けにくさ)。
+ * 色を変えるときはこの表だけを直す。どの色も暗い背景で見える明るさにしている。
  */
+import { getMoodPrefs } from './moodPrefs.js';
 const TEMPERATURE_TABLE = Object.freeze([
-  Object.freeze({ kind: 'harsh', name: '青', hex: '#4c8dff' }),
-  Object.freeze({ kind: 'ask', name: '水色', hex: '#38cff0' }),
-  Object.freeze({ kind: 'plain', name: '緑', hex: '#4ade80' }),
-  Object.freeze({ kind: 'fun', name: '黄', hex: '#facc15' }),
-  Object.freeze({ kind: 'wow', name: '橙', hex: '#fb923c' }),
-  Object.freeze({ kind: 'cheer', name: '赤', hex: '#f2545b' }),
+  Object.freeze({ score: 0.82, name: '赤', hex: '#f2545b' }),
+  Object.freeze({ score: 0.41, name: '薄い赤', hex: '#ef8589' }),
+  Object.freeze({ score: 0, name: '灰', hex: '#a3acb8' }),
+  Object.freeze({ score: -0.44, name: '薄い青', hex: '#7ea8f5' }),
+  Object.freeze({ score: -0.88, name: '青', hex: '#4c8dff' }),
 ]);
 
 /** @param {string} hex @returns {[number, number, number]} */
@@ -92,7 +93,8 @@ const META = {
   fun: { icon: '♪', label: '楽しい', baseScore: 0.34, legacySentiment: 'positive' },
   plain: { icon: '・', label: 'ふつう', baseScore: 0.0, legacySentiment: 'neutral' },
   sad: { icon: '▽', label: '少し気になる', baseScore: -0.32, legacySentiment: 'negative' },
-  ask: { icon: '?', label: '疑問', baseScore: -0.46, legacySentiment: 'negative' },
+  // 疑問はマイナスに数えない(質問は配信にとって良いことも多い・2026-12-08 会議)
+  ask: { icon: '?', label: '疑問', baseScore: 0, legacySentiment: 'neutral' },
   harsh: { icon: '!', label: 'きつい', baseScore: -0.88, legacySentiment: 'negative' },
 };
 
@@ -112,21 +114,21 @@ export function compareEmotionWarmFirst(a, b) {
 /** 帯・凡例の左→右（熱い→冷たい）。種類や基準温度の変更も温度表から反映する。 */
 export const EMOTION_WARM_FIRST = Object.freeze([...EMOTION_KINDS].sort(compareEmotionWarmFirst));
 
-/** 温度表を、スコア→色の連続した目盛りに直したもの(赤の端 0 → 青の端 1)。両端は端の色のまま伸ばす。 */
+/** 温度表を、スコア→色の連続した目盛りに直したもの(赤の端 pos 0 → 青の端 pos 1)。 */
 const STOPS = (() => {
-  const warmFirst = [...TEMPERATURE_TABLE].reverse()
-    .map((row) => ({ pos: Math.round(((1 - META[row.kind].baseScore) / 2) * 1000) / 1000, hex: row.hex }));
-  return [
-    { pos: 0, hex: warmFirst[0].hex },
-    ...warmFirst,
-    { pos: 1, hex: warmFirst[warmFirst.length - 1].hex },
-  ];
+  const warmFirst = TEMPERATURE_TABLE
+    .map((row) => ({ pos: Math.round(((1 - row.score) / 2) * 1000) / 1000, hex: row.hex }))
+    .sort((x, y) => x.pos - y.pos);
+  return [{ pos: 0, hex: warmFirst[0].hex }, ...warmFirst, { pos: 1, hex: warmFirst[warmFirst.length - 1].hex }];
 })();
 
 const CUES = {
   cheer: [
     /ありがと/, /感謝/, /応援して/, /応援/, /大好き/, /好き/, /推し/, /推す/,
     /頑張/, /がんばれ/, /神/, /thanks/i, /👍/, /🙏/, /🎉/, /🔥/, /❤/, /💗/,
+    // 2026-12-08: 配信で多いのに「ふつう」になっていたほめ言葉・拍手
+    /かわい/, /可愛/, /カワイ/, /かっこい/, /かっこよ/, /カッコい/, /カッコよ/, /格好い/,
+    /ナイス/, /nice/i, /うまい/, /上手/, /お上手/, /えらい/, /偉い/, /888/, /８８８/, /👏/,
   ],
   moved: [
     /感動/, /泣け/, /泣いた/, /嬉し/, /うれし/, /癒さ/, /いやさ/,
@@ -142,10 +144,13 @@ const CUES = {
   ],
   sad: [
     /悲し/, /かなし/, /残念/, /寂し/, /さみし/, /切ない/, /微妙/, /😢/, /😭/, /😥/,
+    // 「分かりにくい・聞き取りにくい」は質問ではなく困りごと(軽いネガティブ)。疑問を中立にした 2026-12-08 に移した。
+    /分かりにく/, /わかりにく/, /聞き取りにく/, /聞きにく/, /聞こえにく/,
+    // 2026-12-08: 軽い辛口・いじり(ニコ生などでは愛情表現のこともあるので「きつい」ではなく軽いネガティブ)
+    /つまら/, /下手/, /へたくそ/, /ヘタクソ/, /帰れ/, /飽きた/, /あきた/, /馬鹿/, /ばか/, /バカ/, /あほ/, /アホ/,
   ],
   ask: [
     /\?/, /どうして/, /なぜ/, /なんで/, /でしょうか/, /のかな/,
-    /分かりにく/, /わかりにく/, /聞き取りにく/, /聞きにく/, /聞こえにく/,
   ],
   harsh: [
     /最悪/, /嫌い/, /きらい/, /怒/, /ひどい/, /ひどく/, /酷い/, /ふざけ/,
@@ -220,7 +225,10 @@ export function classifyCommentEmotion(text) {
     const stripped = normalized
       .replace(/悪くな[いかく]/g, '')
       .replace(/わるくな[いかく]/g, '')
-      .replace(/ひどくな[いかく]/g, '');
+      .replace(/ひどくな[いかく]/g, '')
+      .replace(/下手(?:したら|すると|すりゃ)/g, '')
+      .replace(/馬鹿(?:売れ|みたいに|うま|ウマ)|バカ(?:売れ|みたいに|うま|ウマ)|ばか(?:売れ|うま)/g, '')
+      .replace(/アホ毛|あほ毛/g, '');
 
     if (!stripped.trim()) {
       const res = Object.freeze(makeResult('plain', 0));
@@ -259,7 +267,7 @@ export function classifyCommentEmotion(text) {
     ) {
       // wow together with only '?' / 'ない?'
       kind = 'wow';
-    } else if (hasWarm && (hasSad || hasAsk)) {
+    } else if (hasWarm && hasSad) {
       kind = 'plain';
     } else if (hasWarm) {
       if (/ありがと|感謝|応援/.test(stripped)) {
@@ -472,15 +480,60 @@ export function summarizeVenueMood(items) {
   }
 }
 
+/** 場の温度の「ならし」。少ない件数で針が端まで振れないよう、分母にこの件数を足す。 */
+export const MOOD_TEMPERATURE_DAMP = 3;
+
+/**
+ * 場の温度(-1 青=ネガティブ 〜 0 灰 〜 +1 赤=ポジティブ)。全画面の「全体の赤・青」はこれだけを使う。
+ * ふつう・疑問(基準 0)は分母に入れない=中立の声が多くても赤青は薄まらない。
+ * @param {Partial<Record<string, number>> | null | undefined} counts 種類ごとの件数
+ * @param {{ lightNegative?: boolean }} [opts] lightNegative=false なら軽い辛口(sad)をネガティブに数えない(省略時は設定 moodPrefs)
+ * @returns {{ temp: number, opinionated: number }}
+ */
+export function moodTemperature(counts, opts = {}) {
+  let sum = 0;
+  let n = 0;
+  if (counts && typeof counts === 'object') {
+    for (const k of EMOTION_KINDS) {
+      const c = Math.max(0, Number(counts[k]) || 0);
+      if (!c) continue;
+      if (k === 'sad' && !(opts.lightNegative ?? getMoodPrefs().lightNegative)) continue;
+      const base = META[k].baseScore;
+      if (base === 0) continue;
+      sum += c * base;
+      n += c;
+    }
+  }
+  if (n === 0) return { temp: 0, opinionated: 0 };
+  const temp = Math.max(-1, Math.min(1, sum / (n + MOOD_TEMPERATURE_DAMP)));
+  return { temp: Math.round(temp * 100) / 100 || 0, opinionated: n };
+}
+
+/**
+ * 場の温度の一言(赤=ポジティブ・青=ネガティブの言葉で)。
+ * @param {number} temp
+ */
+export function moodTemperatureLabel(temp) {
+  const t = Number(temp) || 0;
+  if (t >= 0.45) return 'ポジティブ';
+  if (t >= 0.15) return 'ややポジティブ';
+  if (t <= -0.45) return 'ネガティブ';
+  if (t <= -0.15) return 'ややネガティブ';
+  return 'どちらでもない';
+}
+
 /** 凡例・空気帯で使う 1 本のグラデーション(承認モック v2 と同じ停止位置)。 */
 export const EMOTION_SCALE_CSS = `linear-gradient(90deg, ${STOPS.map((s) => `${s.hex} ${s.pos * 100}%`).join(', ')})`;
+
+/** 場の空気の温度計(左=青=ネガティブ・右=赤=ポジティブ)。EMOTION_SCALE_CSS の左右を入れ替えたもの。 */
+export const MOOD_THERMO_CSS = `linear-gradient(90deg, ${[...STOPS].reverse().map((s) => `${s.hex} ${Math.round((1 - s.pos) * 1000) / 10}%`).join(', ')})`;
 
 /** 横の欄の凡例バーに出す 5 つの目印。 */
 export const EMOTION_LEGEND_ANCHORS = Object.freeze([
   Object.freeze({ kind: 'cheer', pos: '0%' }),
-  Object.freeze({ kind: 'fun', pos: '34%' }),
+  Object.freeze({ kind: 'fun', pos: '33%' }),
   Object.freeze({ kind: 'plain', pos: '50%' }),
-  Object.freeze({ kind: 'ask', pos: '73%' }),
+  Object.freeze({ kind: 'sad', pos: '66%' }),
   Object.freeze({ kind: 'harsh', pos: '100%' }),
 ]);
 
@@ -527,10 +580,10 @@ export function emotionHeatmapLegendInnerHtml() {
   }).join('');
   return (
     `<div class="nl-emotion-legend__head"><strong>気持ちの色</strong><span>このPCの中だけ</span></div>` +
-    `<div class="nl-emotion-legend__bar" style="background:${EMOTION_SCALE_CSS}" role="img" aria-label="前向きの赤から、橙・黄・緑・水色を通って、きつい青までの帯"></div>` +
-    `<div class="nl-emotion-legend__ends"><span>前向き（赤）</span><span>きつい（青）</span></div>` +
+    `<div class="nl-emotion-legend__bar" style="background:${EMOTION_SCALE_CSS}" role="img" aria-label="ポジティブの赤から、灰を通って、ネガティブの青までの帯"></div>` +
+    `<div class="nl-emotion-legend__ends"><span>ポジティブ（赤）</span><span>ネガティブ（青）</span></div>` +
     `<div class="nl-emotion-legend__anchors">${anchors}</div>` +
-    `<p class="nl-emotion-legend__note">凡例は色の帯1本です。席の枠と薄い塗りは、その帯のどこにいるかを示します。印は色が近くても区別するためのものです。新しい通信・許可・タイマーは使いません。</p>`
+    `<p class="nl-emotion-legend__note">赤いほどポジティブ、青いほどネガティブ、灰はどちらでもない声です。席の枠と薄い塗りは、その帯のどこにいるかを示します。</p>`
   );
 }
 

@@ -154,6 +154,7 @@ jobs:
       # GITHUB_TOKEN で作った PR とマージは他の workflow を起こさない(二重の版上げにならない)。
       # 送ったあと、PR を作る直前に master が先に進んでいないか確かめる(古い dist を混ぜない)。
       - name: PR を作ってマージ（master が先に進んでいたら、次の回に任せる）
+        id: merge
         if: steps.pending.outputs.has == '1' || steps.dist_stale.outputs.stale == '1'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -221,8 +222,33 @@ jobs:
             clean|unstable|has_hooks) ;;
             *) echo "::error::PR #$pr がマージできる状態にならなかった（$state）。必須の検査の承認待ちが残っていないか見る"; exit 1 ;;
           esac
-          gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$pr/merge" \
+          merged_sha="$(gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$pr/merge" \
             -f merge_method=merge -f sha="$(git rev-parse HEAD)" \
-            -f commit_title="$TITLE" --jq .merged
+            -f commit_title="$TITLE" --jq 'select(.merged) | .sha')"
+          test -n "$merged_sha"
+          echo "sha=$merged_sha" >> "$GITHUB_OUTPUT"
           gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$br" || true
           echo "released $br (PR #$pr)"
+
+      # 良い版の印。版上げの検査が通り、体感の数4つが全部測れて止める線を超えなかった版にだけ、
+      # 動かさないタグ known-good/<版> を master に入ったコミットへ付ける(条件の正本は scripts/known-good.mjs)。
+      # 戻すとき・原因を二分探索するときの「良い側」に使う。Release には数字と測り方だけを置く。
+      # 付けられなくても版上げは成功のまま(印が無い版=条件を確かめられなかった版)。
+      - name: 合格した版に印を付ける（known-good のタグと Release）
+        if: steps.pending.outputs.has == '1' && steps.merge.outputs.sha != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VER: ${{ steps.bump.outputs.version }}
+          SHA: ${{ steps.merge.outputs.sha }}
+        run: |
+          tag="known-good/$VER"
+          node scripts/known-good.mjs --feel .artifacts/feel.json --version "$VER" --sha "$SHA" --body "$RUNNER_TEMP/known-good.md"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --silent; then
+            echo "::warning::$tag は既にある。印は動かさない"
+            exit 0
+          fi
+          cp .artifacts/feel.json "$RUNNER_TEMP/feel-$VER.json"
+          gh release create "$tag" "$RUNNER_TEMP/feel-$VER.json" --target "$SHA" \
+            --title "良い版 $VER" --notes-file "$RUNNER_TEMP/known-good.md" --latest=false
+          echo "tagged $tag at $SHA"

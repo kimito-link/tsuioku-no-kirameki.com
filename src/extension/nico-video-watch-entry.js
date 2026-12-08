@@ -19,6 +19,9 @@ import { buildNicoVideoWatchCardModel, nicoVideoWatchCardInnerHtml } from '../li
 import { videoIdentityFromUrl } from '../lib/videoWatch/videoIdentity.js';
 import { unpackNicoVideoCommentRows, unpackNicoVideoSupport, nicoVideoPeopleAndComments } from '../lib/niconico/nicoVideoComments.js';
 import { compactVideoWatchCardForStorage } from '../lib/videoWatch/videoWatchCardStorage.js';
+import { createNicoVideoCommentWalk, nicoWalkRowKey } from '../lib/niconico/nicoVideoCommentWalk.js';
+import { publishVodFeedState, onVodFeedRequest } from '../lib/videoWatch/vodVenueCommentFeed.js';
+import { createVodAutoFeedGuard } from '../lib/videoWatch/vodAutoFeed.js';
 
 /** 横の欄(viewerBehaviorBoardPaint.js)が既存の見回りで送る「読み直して」の合図 */
 const VIDEO_WATCH_REREAD_MESSAGE = 'NLS_VIDEO_WATCH_REREAD';
@@ -124,11 +127,15 @@ function readAttr(read) {
  *   (0.1.2279 実機 sm9: おすすめ動画の投稿者 80 人が「コメントした人」に並んでいた)。
  */
 function readVisibleCommenters() {
-  const rows = unpackNicoVideoCommentRows(readAttr(() => document.documentElement?.getAttribute('data-nlsb-nico-video-comments')));
+  const pageRows = unpackNicoVideoCommentRows(readAttr(() => document.documentElement?.getAttribute('data-nlsb-nico-video-comments')));
+  // 2026-12-07: ページが最初に読んだ分より古いコメント(過去ログ)を読み足した行も合わせる。同じコメントは1つ
+  const seen = new Set(pageRows.map(nicoWalkRowKey));
+  const walked = commentWalk.rows(currentVideoId()).filter((r) => !seen.has(nicoWalkRowKey(r)));
+  const rows = pageRows.concat(walked);
   const support = unpackNicoVideoSupport(readAttr(() => document.documentElement?.getAttribute('data-nlsb-nico-video-support')));
   if (rows.length || support.gifts.length || support.supporters.length) {
     const both = nicoVideoPeopleAndComments({ rows, support, nowMs: Date.now() });
-    return { authors: both.authors, comments: both.comments, totalGiftPoint: support.totalGiftPoint };
+    return { authors: both.authors, comments: both.comments, totalGiftPoint: support.totalGiftPoint, pageRows, recentReadIds: walked.slice(-1000).map((r) => (r.fork === 'easy' ? `easy${r.no}` : `no${r.no}`)) };
   }
   /** @type {any} */
   let fromAttr = [];
@@ -137,8 +144,67 @@ function readVisibleCommenters() {
   } catch {
     fromAttr = [];
   }
-  return { authors: mergeNicoVideoCommenters(fromAttr), comments: [], totalGiftPoint: null };
+  return { authors: mergeNicoVideoCommenters(fromAttr), comments: [], totalGiftPoint: null, pageRows, recentReadIds: /** @type {string[]} */ ([]) };
 }
+
+/**
+ * 2026-12-07(りんく「YouTube みたいに全部完了にできないの?」): 過去ログを時刻をさかのぼって読み足す(nicoVideoCommentWalk.js)。
+ *   1 回の合図で 1 回だけ読む。合図は横の欄・会場の見回り(3 秒に 1 回)と、会場の「続きを読む」だけ。
+ */
+const commentWalk = createNicoVideoCommentWalk({});
+const autoFeed = createVodAutoFeedGuard();
+let readingAll = false;
+
+function pageRowsNow() {
+  return unpackNicoVideoCommentRows(readAttr(() => document.documentElement?.getAttribute('data-nlsb-nico-video-comments')));
+}
+
+function walkFeedState() {
+  const id = currentVideoId();
+  return id ? commentWalk.feedState(id, pageRowsNow().length) : null;
+}
+
+function publishWalkState() {
+  const id = currentVideoId();
+  const st = walkFeedState();
+  if (id && st) publishVodFeedState(document, id, st);
+}
+
+/**
+ * 新しい行が増えるまで読み足す(1 合図で最大 4 回)。今からさかのぼるので、
+ * 最初の 1〜2 回はページが読んだ分と重なって増えないことがある(so47062888 実測)。
+ * @returns {Promise<boolean>}
+ */
+async function walkOnce() {
+  const id = currentVideoId();
+  if (!id) return false;
+  let added = false;
+  for (let i = 0; i < 4 && !added; i += 1) {
+    const p = commentWalk.more(id, pageRowsNow());
+    publishWalkState(); // 読み込み中
+    added = await p;
+    publishWalkState();
+    if (!walkFeedState()?.hasMore) break;
+  }
+  refresh();
+  return added;
+}
+
+/** @param {'more' | 'all' | 'stop'} mode */
+async function readMore(mode) {
+  const id = currentVideoId();
+  if (!id) return;
+  if (mode === 'stop') { readingAll = false; autoFeed.onUserStop(id); return; }
+  autoFeed.onUserResume(id);
+  if (mode === 'more') { await walkOnce(); return; }
+  if (readingAll) return;
+  readingAll = true;
+  for (let i = 0; i < 80 && readingAll; i += 1) {
+    if (!(await walkOnce())) break;
+  }
+  readingAll = false;
+}
+onVodFeedRequest(document, (mode) => { void readMore(mode); });
 
 /**
  * v0.1.2241: 視聴ページの右下には何も浮かせない(カードは横の欄にだけ出す・YouTube の venue-inline-entry.js と同じ)。
@@ -228,6 +294,8 @@ function refresh() {
         recorded: { streamCount, itemCount },
         videoAuthors: authors,
         videoComments: read.comments,
+        recentReadIds: read.recentReadIds,
+        commentFeed: walkFeedState(),
         totalGiftPoint: read.totalGiftPoint,
         facts: meta.facts,
         livePeople,
@@ -235,7 +303,7 @@ function refresh() {
         nowMs: Date.now(),
       });
       const html = nicoVideoWatchCardInnerHtml(card);
-      const sig = `${videoId}:${html.length}:${authors.length}:${read.comments.length}:${card.viewCountText}:${histCount}`;
+      const sig = `${videoId}:${html.length}:${authors.length}:${read.comments.length}:${card.viewCountText}:${histCount}:${JSON.stringify(card.commentFeed || null)}`;
       paintHtml('');
       // 中身が変わったときだけ書く(クリックや読み直しの合図のたびに横の欄を塗り直させない)
       if (sig !== lastPaintSig) {
@@ -274,6 +342,12 @@ try {
   // 横の欄が開いている間だけ届く(既存の見回りに乗る)。DOM を読み直し、変化が無ければ書かない。
   chrome.runtime.onMessage.addListener((msg) => {
     if (!msg || msg.type !== VIDEO_WATCH_REREAD_MESSAGE) return;
+    const id = currentVideoId();
+    if (msg.more === true) {
+      void readMore('more');
+    } else if (msg.autoMore === true && !readingAll && id && autoFeed.shouldAutoStep({ videoId: id, readerState: walkFeedState() })) {
+      void walkOnce(); // 横の欄が見えている間、3 秒に 1 回だけ過去ログを読み足す
+    }
     refresh();
   });
 } catch { /* 合図が無くてもクリック・可視復帰で読む */ }

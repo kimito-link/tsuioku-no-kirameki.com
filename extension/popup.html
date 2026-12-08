@@ -2397,6 +2397,33 @@
         padding-top: 2px;
       }
 
+      /* 話した内容を文字にする(speechTranscript.js・既定 OFF) */
+      .nl-speech__note {
+        margin: 4px 0;
+        font-size: 12px;
+        line-height: 1.5;
+      }
+      .nl-speech__row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+        margin: 6px 0;
+      }
+      .nl-speech__list {
+        list-style: none;
+        margin: 6px 0 0;
+        padding: 0;
+        max-height: 200px;
+        overflow-y: auto;
+        font-size: 12px;
+        line-height: 1.5;
+      }
+      .nl-speech__list time {
+        margin-right: 6px;
+        color: rgb(100 116 139);
+      }
+
       /* 0.1.12 (D): 更新履歴リスト。<details> 折り畳み内に置くので閉じている
          間は何のスペースも取らない。開いたときは max-height で 200px に抑え、
          オーバーフローはスクロール（古いバージョンも全て閲覧可能）。 */
@@ -8192,6 +8219,25 @@
         flex-shrink: 0;
       }
 
+      .nl-mood-prefs {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+        margin: 6px 0 0;
+        padding: 6px 0 0;
+        border: 0;
+        border-top: 1px solid color-mix(in srgb, var(--nl-border) 55%, transparent);
+      }
+
+      .nl-mood-prefs legend {
+        float: left;
+        width: 100%;
+        padding: 0;
+        font-size: clamp(11.5px, calc(var(--nl-base-font) * 0.84), 14px);
+        font-weight: 700;
+      }
+
       #recordToggle {
         width: 20px;
         height: 20px;
@@ -10995,6 +11041,48 @@
       html.nl-skin-panel-dark #storageErrorBanner {
         border-color: rgb(248 113 113 / 38%);
       }
+
+      /* 横の欄「ネガティブ寄りの人」の BAN・タイムアウトの確かめの窓(src/extension/popup/wireModerationActions.js)。 */
+      .nl-mod-dialog {
+        max-width: min(92vw, 360px);
+        padding: 12px 14px;
+        border: 1px solid var(--nl-border);
+        border-radius: 8px;
+        background: var(--nl-bg);
+        color: var(--nl-text);
+        font-size: 13px;
+      }
+
+      .nl-mod-dialog::backdrop {
+        background: rgb(0 0 0 / 40%);
+      }
+
+      .nl-mod-dialog p {
+        margin: 0 0 8px;
+        line-height: 1.5;
+      }
+
+      .nl-mod-dialog__q {
+        font-weight: 700;
+      }
+
+      .nl-mod-dialog__note {
+        font-size: 12px;
+      }
+
+      .nl-mod-dialog__btns {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: flex-end;
+      }
+
+      .nl-mod-dialog__btns .nl-mod-dialog__danger,
+      .nl-mod-dialog__btns .nl-mod-dialog__danger:hover:not(:disabled) {
+        border-color: #c0392b;
+        background: #c0392b;
+        color: #fff;
+      }
     </style>
     <!--
       ★v0.1.1354: 幕(cloak)を外す【最速の保険】。dist/popup.js(2.3MB)より前に必ず走る。
@@ -12519,6 +12607,17 @@
                 <span>パネル内の動きを抑える（ループアニメ・帯など。広告／ギフトの豪雨演出は出ます）</span>
               </label>
             </div>
+            <fieldset class="nl-panel-calm-motion nl-mood-prefs">
+              <legend>場の空気（赤＝ポジティブ・青＝ネガティブ）</legend>
+              <label for="moodLightNegative">
+                <input type="checkbox" id="moodLightNegative" checked />
+                <span>軽い辛口・いじり（「下手」「帰れ」など）もネガティブに数える。外すと強い言葉だけが青になります</span>
+              </label>
+              <label for="moodShowNegativePeople">
+                <input type="checkbox" id="moodShowNegativePeople" />
+                <span>配信中、この欄の温度計の下にネガティブ寄りの人を出す（会場には出ません）</span>
+              </label>
+            </fieldset>
             <div
               class="nl-display-help"
               role="region"
@@ -13447,6 +13546,31 @@
       </p>
       <ul id="userRoomList" aria-live="polite" data-nl-toolbar-only></ul>
 
+      <section class="nl-frame-switch" aria-label="話した内容を文字にする" data-nl-toolbar-only>
+        <details class="nl-frame-theme-details" id="speechTranscriptDetails">
+          <summary class="nl-frame-theme-details__summary">
+            <span class="nl-frame-theme-details__summary-text">
+              <span class="nl-frame-theme-details__summary-label">話した内容を文字にする</span>
+              <span class="nl-frame-current" id="speechTranscriptState">OFF</span>
+            </span>
+          </summary>
+          <div class="nl-frame-theme-details__body">
+            <p class="nl-speech__note">
+              押している間、この配信の音声が Google の音声認識に送られて文字になります。音は追憶に保存されません。文字はこの PC の中だけに残り、共有には載りません。自動の文字起こしなので聞き間違いがあります。
+            </p>
+            <div class="nl-speech__row">
+              <label><input type="radio" name="speechSource" value="page" checked /> ページの音</label>
+              <label><input type="radio" name="speechSource" value="mic" /> 自分のマイク</label>
+            </div>
+            <div class="nl-speech__row">
+              <button type="button" id="speechTranscriptToggle" class="nl-mini-btn">文字にする</button>
+              <span id="speechTranscriptStatus" class="nl-speech__note" aria-live="polite"></span>
+            </div>
+            <ol id="speechTranscriptList" class="nl-speech__list"></ol>
+          </div>
+        </details>
+      </section>
+
       <!-- 0.1.12 (D): 更新履歴。<details> 既定折り畳みで UIUX 阻害ゼロ。
            中身は popup-entry.js が EXTENSION_CHANGELOG から動的生成（HTML
            直書きにすると version bump の度に 2 箇所更新が必要になり drift する）。
@@ -13712,6 +13836,20 @@
       </div>
 
     </div>
+
+    <dialog class="nl-mod-dialog" id="nlModDialog">
+      <form method="dialog">
+        <p class="nl-mod-dialog__q"></p>
+        <p class="nl-mod-dialog__note"></p>
+        <p class="nl-mod-dialog__result" hidden></p>
+        <div class="nl-mod-dialog__btns">
+          <button class="nl-mini-btn" value="cancel">やめる</button>
+          <button class="nl-mini-btn" value="close">閉じる</button>
+          <button class="nl-mini-btn" type="button" data-mod-undo>取り消す</button>
+          <button class="nl-mini-btn nl-mod-dialog__danger" type="button" data-mod-run></button>
+        </div>
+      </form>
+    </dialog>
 
     <script src="dist/popup.js"></script>
   </body>

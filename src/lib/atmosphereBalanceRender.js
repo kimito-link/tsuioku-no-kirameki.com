@@ -7,8 +7,12 @@
  * @module atmosphereBalanceRender
  */
 
-import { emotionColorOf, emotionMetaOf } from './commentEmotionHeatmap.js';
+import { emotionColorOf, emotionMetaOf, scoreToHeatColor, MOOD_THERMO_CSS } from './commentEmotionHeatmap.js';
 import { escapeHtml } from './htmlEscape.js';
+import { getMoodPrefs } from './moodPrefs.js';
+import { negativeLeaningPeople } from './moodPeople.js';
+import { moderationPlanOf, MODERATION_TIMEOUT_MIN } from './moderationActions.js';
+import { moderationTargetOf } from './moderationTarget.js';
 import {
   ATMOSPHERE_BAND_MEMBERS,
   ATMOSPHERE_BANDS,
@@ -18,6 +22,7 @@ import {
   computeAtmosphereBalance,
   computeAtmosphereTimeline,
   formatAtmosphereVoiceLine,
+  recentAtmosphereRows,
 } from './atmosphereBalance.js';
 import {
   COMMENT_TOPICS_CSS,
@@ -109,6 +114,14 @@ export const ATMOSPHERE_COMPACT_CSS = `
   .nlsb-atm--light .nlsb-atm__label { color: var(--nl-text, #3a2a18); }
   .nlsb-atm--light .nlsb-atm__bar { background: rgba(40, 30, 20, 0.08); }
   .nlsb-atm--light .nlsb-atm__sum { color: #5a4030; }
+  .nlsb-atm__people { margin: 3px 0 0; font-size: 10px; font-weight: 600; line-height: 1.4; color: #4c8dff; }
+  .nlsb-atm__people b { font-weight: 800; }
+  .nlsb-atm__people p { margin: 0; }
+  .nlsb-atm__people ul { margin: 2px 0 0; padding: 0; list-style: none; }
+  .nlsb-atm__people li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 2px 0 0; }
+  .nlsb-atm__mod { padding: 1px 6px; border: 1px solid currentcolor; border-radius: 4px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  .nlsb-atm__mod:hover { background: rgb(76 141 255 / 15%); }
+  .nlsb-atm--light .nlsb-atm__people { color: #2f6be0; }
   .nl-live-stat-cards > .nlsb-atm { grid-column: 1 / -1; }
   /* v0.1.2318: 会場用の order: 11 が横の欄にも効いて、順位表やギフト欄の下へ回っていた。横の欄は置いた場所(数字のすぐ下)のまま。 */
   .nlsb-atm.nlsb-atm--light, .nl-live-stat-cards > .nlsb-atm { order: 0; }
@@ -168,6 +181,55 @@ export const ATMOSPHERE_COMPACT_CSS = `
     flex: 0 0 116px;
     width: 116px;
     height: 7px;
+  }
+  /* 2026-12-08: 場の空気は温度計1本(左=青=ネガティブ・右=赤=ポジティブ)+針。 */
+  .nlsb-atm__thermo { position: relative; margin: 2px 0 0; }
+  .nlsb-atm__track {
+    display: block;
+    height: 8px;
+    border-radius: 99px;
+  }
+  .nlsb-atm__needle {
+    position: absolute;
+    top: -3px;
+    width: 4px;
+    height: 14px;
+    margin-left: -2px;
+    border-radius: 2px;
+    background: #fff;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 60%);
+    transition: left 1.5s ease;
+  }
+  .nlsb-atm__ends {
+    display: flex;
+    justify-content: space-between;
+    margin: 3px 0 0;
+    font-size: 10px;
+    font-weight: 700;
+  }
+  .nlsb-atm__ends .is-neg { color: #7ea8f5; }
+  .nlsb-atm__ends .is-pos { color: #f2545b; }
+  .nlsb-atm--light .nlsb-atm__ends .is-neg { color: #2f6fe0; }
+  .nlsb-atm--light .nlsb-atm__ends .is-pos { color: #c8323a; }
+  .nlsb-atm__temp { flex: 0 0 auto; font-weight: 800; white-space: nowrap; }
+  .nlsb-atm__temp.is-pos { color: #f2545b; }
+  .nlsb-atm__temp.is-neg { color: #7ea8f5; }
+  .nlsb-atm__temp.is-mid { color: #cbd5e1; }
+  .nlsb-atm--light .nlsb-atm__temp.is-pos { color: #c8323a; }
+  .nlsb-atm--light .nlsb-atm__temp.is-neg { color: #2f6fe0; }
+  .nlsb-atm--light .nlsb-atm__temp.is-mid { color: #5a4a32; }
+  .nlsb-atm--slim .nlsb-atm__temp { font-size: 11px; }
+  .nlsb-atm--slim .nlsb-atm__thermo { flex: 0 0 120px; margin: 0; }
+  .nlsb-atm--slim .nlsb-atm__ends { display: none; }
+  /* 場全体の赤・青(画面のふち)。追憶の画面だけ(拡張のページ・WEB 版)。配信サイトのページには付けない。 */
+  html[data-nl-mood]::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    pointer-events: none;
+    box-shadow: inset 0 0 0 4px var(--nl-mood-edge), inset 0 0 40px var(--nl-mood-edge);
+    transition: box-shadow 2s ease;
   }
 ` + COMMENT_TOPICS_CSS;
 
@@ -260,9 +322,78 @@ function bandFillCss(b) {
 }
 
 /**
+ * 温度計の針の位置(%・左=青=ネガティブ 0 〜 右=赤=ポジティブ 100)。
+ * 実配信では温度が ±0.1〜0.3 に集まり針が真ん中から動かなかった(2026-12-08 ニコ生実測 46〜48%)。
+ * 平方根で真ん中付近を広げ、少しの傾きでも左右が見て分かるようにする。言葉の判定は温度そのまま。
+ * @param {unknown} temp
+ */
+export function moodNeedlePct(temp) {
+  const t = Math.max(-1, Math.min(1, Number(temp) || 0));
+  return Math.round((Math.sign(t) * Math.sqrt(Math.abs(t)) + 1) * 500) / 10;
+}
+
+/** @param {{ temp?: number, tempLabel?: string }} bal */
+function tempLabelHtml(bal) {
+  const t = Number(bal?.temp) || 0;
+  const tone = t >= 0.15 ? 'is-pos' : t <= -0.15 ? 'is-neg' : 'is-mid';
+  return `<span class="nlsb-atm__temp ${tone}">${escapeHtml(bal?.tempLabel || 'どちらでもない')}</span>`;
+}
+
+/**
+ * 温度計1本(左=青=ネガティブ・右=赤=ポジティブ)+針+両端の言葉。
+ * @param {{ temp?: number, tempLabel?: string, total?: number }} bal
+ */
+function thermoHtml(bal) {
+  const pct = moodNeedlePct(bal?.temp);
+  const label = escapeHtml(`場の空気 ${bal?.tempLabel || 'どちらでもない'}`);
+  return (
+    `<div class="nlsb-atm__thermo" role="img" aria-label="${label}" title="${label}">` +
+    `<span class="nlsb-atm__track" style="background:${MOOD_THERMO_CSS}"></span>` +
+    `<span class="nlsb-atm__needle" style="left:${pct}%"></span>` +
+    `<div class="nlsb-atm__ends"><span class="is-neg">ネガティブ</span><span class="is-pos">ポジティブ</span></div>` +
+    `</div>`
+  );
+}
+
+/** 全体の赤・青を付けてよい画面か(追憶の画面だけ。配信サイトのページに入る会場には付けない)。 @param {any} doc */
+function isOwnPage(doc) {
+  try {
+    const loc = doc?.location || doc?.defaultView?.location;
+    const proto = String(loc?.protocol || '');
+    const host = String(loc?.hostname || '');
+    return proto === 'chrome-extension:' || /(^|\.)tsuioku-no-kirameki\.com$/.test(host) || host === 'localhost' || host === '127.0.0.1';
+  } catch {
+    return false;
+  }
+}
+
+/** 赤・青のふちを付けはじめる温度(これより弱いときは何も付けない)。 */
+export const MOOD_TINT_MIN = 0.15;
+
+/**
+ * 場全体の赤・青(画面のふち)。温度が弱いときは外す。色の変化は CSS の 2 秒で少しずつ(ちらつかせない)。
+ * @param {Document | null | undefined} doc
+ * @param {number} temp
+ */
+export function applyMoodTint(doc, temp) {
+  const root = doc?.documentElement;
+  if (!root || !isOwnPage(doc)) return;
+  const t = Math.max(-1, Math.min(1, Number(temp) || 0));
+  if (Math.abs(t) < MOOD_TINT_MIN) {
+    if (root.hasAttribute('data-nl-mood')) root.removeAttribute('data-nl-mood');
+    root.style.removeProperty('--nl-mood-edge');
+    return;
+  }
+  // 色は赤か青そのもの(温度の色だと弱いとき灰青になり見えなかった・同日実測)。強さは濃さで出す。
+  const mix = Math.round(Math.min(100, 45 + 55 * Math.abs(t)));
+  root.setAttribute('data-nl-mood', t > 0 ? 'pos' : 'neg');
+  root.style.setProperty('--nl-mood-edge', `color-mix(in srgb, ${scoreToHeatColor(t > 0 ? 1 : -1).color} ${mix}%, transparent)`);
+}
+
+/**
  * 横の欄・会場向けの細い帯+1行(ユーザーのコメント本文は入れない)。
  * @param {unknown} source
- * @param {{ maxTexts?: number, playbackVposMs?: number, officialTotal?: number, theme?: 'light'|'dark', slim?: boolean, topics?: import('./commentTopics.js').CommentTopicsResult }} [opts]
+ * @param {{ maxTexts?: number, playbackVposMs?: number, officialTotal?: number, theme?: 'light'|'dark', slim?: boolean, topics?: import('./commentTopics.js').CommentTopicsResult, negativePeople?: { userId: string, name: string, neg: number }[] | null }} [opts]
  * @returns {string}
  */
 export function atmosphereCompactInnerHtml(source, opts = {}) {
@@ -276,7 +407,6 @@ export function atmosphereCompactInnerHtml(source, opts = {}) {
     officialTotal: opts.officialTotal,
   });
   const mood = bal.moodLabel || 'まだコメントなし';
-  const aria = escapeHtml(`場の空気、${mood}`);
   if (opts.slim) {
     const voice = escapeHtml(formatAtmosphereVoiceLine(bal, topics));
     const chips = topics && topics.status === 'ready' && Array.isArray(topics.topics) && topics.topics.length >= 2
@@ -285,21 +415,47 @@ export function atmosphereCompactInnerHtml(source, opts = {}) {
     const sumTitle = escapeHtml(atmosphereSummaryLine(bal));
     return (
       `<span class="nlsb-atm-slim__tag">場の空気</span>` +
+      tempLabelHtml(bal) +
       `<span class="nlsb-atm-slim__voice" title="${sumTitle}">${voice}</span>` +
       chips +
-      `<div class="nlsb-atm__bar" role="img" aria-label="${aria}" title="${sumTitle}">${barSegments(bal)}</div>`
+      thermoHtml(bal)
     );
   }
   const theme = opts.theme === 'dark' ? 'dark' : 'light';
   const topicsHtml = commentTopicsInnerHtml(topics, { theme });
-  const label = escapeHtml(mood);
+  // 赤・青の言葉と重なる一言(前向きが多め・気になる声が多め・落ち着いている)は出さない。質問の多さだけ添える。
+  const extra = mood === '質問が多め' ? ` ・ ${escapeHtml(mood)}` : '';
   const sum = escapeHtml(atmosphereSummaryLine(bal));
   return (
     topicsHtml +
-    `<div class="nlsb-atm__head"><strong>場の空気</strong><span class="nlsb-atm__label">${label}</span></div>` +
-    `<div class="nlsb-atm__bar" role="img" aria-label="${aria}">${barSegments(bal)}</div>` +
-    `<p class="nlsb-atm__sum">${sum}</p>`
+    `<div class="nlsb-atm__head"><strong>場の空気</strong><span class="nlsb-atm__label">${tempLabelHtml(bal)}${extra}</span></div>` +
+    thermoHtml(bal) +
+    `<p class="nlsb-atm__sum">${sum}</p>` +
+    negativePeopleHtml(opts.negativePeople)
   );
+}
+
+/**
+ * 配信中のネガティブ寄りの人(設定で ON のときだけ・横の欄だけ。会場は slim なので出ない)。
+ * 名前の横に、そのサービスでできるその場の操作(タイムアウト・BAN 等・正本 moderationActions.js)のボタン。
+ * 押したあとの確かめと実行は横の欄の wireModerationActions。
+ * @param {{ userId: string, name: string, neg: number }[] | null | undefined} people
+ */
+function negativePeopleHtml(people) {
+  if (!Array.isArray(people)) return '';
+  if (!people.length) return '<p class="nlsb-atm__people">ネガティブ寄りの人: いません</p>';
+  const items = people.map((p) => {
+    const plan = moderationPlanOf(moderationTargetOf(p.userId, p.name));
+    const data = `data-uid="${escapeHtml(p.userId)}" data-name="${escapeHtml(p.name || p.userId)}"`;
+    const btn = (/** @type {string} */ act, /** @type {string} */ label) => `<button type="button" class="nlsb-atm__mod" data-nl-mod="${act}" ${data}>${label}</button>`;
+    const acts = plan.how === 'chat-command' ? btn('timeout', `${MODERATION_TIMEOUT_MIN}分タイムアウト`) + btn('ban', 'BAN')
+      : plan.how === 'chat-menu' ? btn('menu', 'BAN・タイムアウト')
+        : plan.how === 'open-page' ? btn('page', 'ページを開く')
+          : plan.how === 'guide' ? btn('guide', 'BAN のしかた')
+            : '';
+    return `<li><b>${escapeHtml(p.name || p.userId)}</b>(${p.neg}件)${acts}</li>`;
+  });
+  return `<div class="nlsb-atm__people"><p>ネガティブ寄りの人</p><ul>${items.join('')}</ul></div>`;
 }
 
 /**
@@ -483,7 +639,8 @@ export function ensureAtmosphereHost(parent, doc) {
  * 署名が同じなら DOM を触らない。新しいタイマーは使わない(呼び出し側の描画周期に乗る)。
  * @param {HTMLElement | null | undefined} host
  * @param {unknown} source
- * @param {{ maxTexts?: number, playbackVposMs?: number, officialTotal?: number, theme?: 'light'|'dark', slim?: boolean }} [opts]
+ * @param {{ maxTexts?: number, playbackVposMs?: number, officialTotal?: number, theme?: 'light'|'dark', slim?: boolean, peopleRows?: unknown[] }} [opts]
+ *   peopleRows: 配信中の記録(横の欄だけ)。設定で ON ならネガティブ寄りの人を出す
  * @returns {boolean} 描き直したら true
  */
 export function paintAtmosphereHost(host, source, opts = {}) {
@@ -499,17 +656,29 @@ export function paintAtmosphereHost(host, source, opts = {}) {
       officialTotal: opts.officialTotal,
     });
     const slim = Boolean(opts.slim);
-    const sig = `${bal.sig}|t:${topics.sig}|s:${slim ? 1 : 0}`;
+    const negativePeople = !slim && opts.peopleRows && getMoodPrefs().showNegativePeople
+      ? negativeLeaningPeople(recentAtmosphereRows(opts.peopleRows))
+      : null;
+    const peopleSig = negativePeople ? negativePeople.map((p) => `${p.userId}:${p.neg}`).join(',') : '-';
+    const sig = `${bal.sig}|t:${topics.sig}|s:${slim ? 1 : 0}|p:${peopleSig}`;
     if (host.getAttribute('data-sig') === sig) return false;
     host.setAttribute('data-sig', sig);
     host.classList?.toggle?.('nlsb-atm--slim', slim);
     if (bal.total <= 0) {
+      applyMoodTint(host.ownerDocument, 0);
       host.hidden = true;
       host.innerHTML = atmosphereCompactInnerHtml(source, { ...opts, topics });
       return true;
     }
     host.hidden = false;
-    host.innerHTML = atmosphereCompactInnerHtml(source, { ...opts, topics });
+    // ネガティブ寄りの人の欄は、顔ぶれが同じなら前の要素をそのまま付け直す(帯だけ変わるたびに BAN のボタンを
+    //   作り直すと、押そうとした瞬間にボタンが入れ替わって押せない・2026-12-08 試験で帯が数秒ごとに描き直されていた)
+    const prevPeople = host.querySelector(':scope > .nlsb-atm__people');
+    const keepPeople = prevPeople && prevPeople.getAttribute('data-people-sig') === peopleSig ? prevPeople : null;
+    host.innerHTML = atmosphereCompactInnerHtml(source, { ...opts, topics, negativePeople: keepPeople ? null : negativePeople });
+    if (keepPeople) host.append(keepPeople);
+    else host.querySelector(':scope > .nlsb-atm__people')?.setAttribute('data-people-sig', peopleSig);
+    applyMoodTint(host.ownerDocument, bal.temp);
     return true;
   } catch {
     return false;
@@ -526,7 +695,7 @@ export const ATMOSPHERE_LIVE_PANEL_LIGHT_CLASS = 'nlsb-atm--light';
  *
  * @param {{ getElementById: (id: string) => (HTMLElement|null) }|null|undefined} root
  * @param {unknown} source
- * @param {{ maxTexts?: number }} [opts]
+ * @param {{ maxTexts?: number, peopleRows?: unknown[] }} [opts]
  * @returns {boolean} 描き直したら true
  */
 export function paintLiveStatCardsAtmosphere(root, source, opts = {}) {

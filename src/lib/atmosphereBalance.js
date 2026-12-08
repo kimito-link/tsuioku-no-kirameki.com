@@ -14,7 +14,7 @@
  * @module atmosphereBalance
  */
 
-import { classifyCommentEmotion, emotionColorOf, emotionMetaOf, pickMoodVerdict, EMOTION_WARM_FIRST as ATMOSPHERE_MEMBER_ORDER } from './commentEmotionHeatmap.js';
+import { classifyCommentEmotion, emotionColorOf, emotionMetaOf, pickMoodVerdict, moodTemperature, moodTemperatureLabel, EMOTION_WARM_FIRST as ATMOSPHERE_MEMBER_ORDER } from './commentEmotionHeatmap.js';
 import { durationMsOf, toEpochMs } from './timeAuthority.js';
 import { isAnonymousViewer } from './viewerBehavior.js';
 import { isYtGiftOnlyCommentRow } from './youtube/ytGiftOnlyRow.js';
@@ -104,6 +104,8 @@ export const ATMOSPHERE_TIMELINE_CALENDAR_SPAN_MS = 18 * 60 * 60 * 1000;
  *   total: number,
  *   classified: number,
  *   bands: AtmosphereBand[],
+ *   temp: number,
+ *   tempLabel: string,
  *   top3Share: number | null,
  *   top3ShareText: string,
  *   perPersonAvg: number | null,
@@ -169,8 +171,41 @@ function isRowPaid(r) {
   return !!r && (r.paid === true || isPaidRecordKind(r.ytKind || r.kind));
 }
 
+/** @type {{ rows: unknown[] | null, len: number, out: unknown[] }} */
+const postedOrderMemo = { rows: null, len: -1, out: [] };
+
 /**
- * v0.1.2318: 記録したコメント(新しい順の最後 cap 件)を、帯の計算に使う軽い行にする。
+ * 記録の配列を「書かれた順」(正本 commentTimeOf)に並べ直す。
+ * 配列の並びは画面ごとに違う(過去ログの取り込みは古いコメントを後ろに足す・読み込み途中の画面は一部だけ)ので、
+ * 「直近 N 件」を配列の後ろから取ると、同じ配信で画面ごとに別のコメントを数えていた(2026-12-08 ニコ生実測で針が 10〜17 ポイントずれ、向きが逆になった)。
+ * 時刻の軸(再生位置か時刻か)は多いほうにそろえ、軸の違う行・時刻の無い行は古い側に置く。同じ配列なら並べ直しを使い回す。
+ * @param {unknown[]} rows
+ */
+export function rowsInPostedOrder(rows) {
+  if (postedOrderMemo.rows === rows && postedOrderMemo.len === rows.length) return postedOrderMemo.out;
+  /** @type {{ r: unknown, i: number, t: { axis: string, ms: number } | null }[]} */
+  const keyed = rows.map((r, i) => ({ r, i, t: commentTimeOf(r) }));
+  let elapsed = 0;
+  let absolute = 0;
+  for (const k of keyed) {
+    if (k.t?.axis === 'elapsed') elapsed += 1;
+    else if (k.t?.axis === 'absolute') absolute += 1;
+  }
+  const axis = elapsed >= absolute ? 'elapsed' : 'absolute';
+  keyed.sort((a, b) => {
+    const ta = a.t && a.t.axis === axis ? a.t.ms : -Infinity;
+    const tb = b.t && b.t.axis === axis ? b.t.ms : -Infinity;
+    return ta === tb ? a.i - b.i : ta - tb;
+  });
+  const out = keyed.map((k) => k.r);
+  postedOrderMemo.rows = rows;
+  postedOrderMemo.len = rows.length;
+  postedOrderMemo.out = out;
+  return out;
+}
+
+/**
+ * v0.1.2318: 記録したコメント(書かれた順の最後 cap 件)を、帯の計算に使う軽い行にする。
  * アイコン列の数人分ではなく記録の全体から数える(横の欄と会場で同じ数字にするため)。
  * 本文は計算にだけ使い、帯の表示には出さない。
  * @param {unknown} rows 記録したコメント(古い→新しい)
@@ -180,11 +215,12 @@ function isRowPaid(r) {
 export function recentAtmosphereRows(rows, cap = ATMOSPHERE_LIVE_TEXT_CAP) {
   if (!Array.isArray(rows) || rows.length === 0) return [];
   const n = Number.isFinite(Number(cap)) && Number(cap) > 0 ? Math.floor(Number(cap)) : ATMOSPHERE_LIVE_TEXT_CAP;
-  const start = rows.length > n ? rows.length - n : 0;
+  const ordered = rowsInPostedOrder(rows);
+  const start = ordered.length > n ? ordered.length - n : 0;
   /** @type {{ text: string, userId: string, name: string, isAnonymous?: boolean }[]} */
   const out = [];
-  for (let i = start; i < rows.length; i += 1) {
-    const r = /** @type {any} */ (rows[i]);
+  for (let i = start; i < ordered.length; i += 1) {
+    const r = /** @type {any} */ (ordered[i]);
     if (!r || typeof r !== 'object') continue;
     // ギフトの名前だけの行(「音符(アニメ) ×10」「ギフト」)は言葉ではないので、気持ちの分類にも入れない(人の広がりには数える)。
     //   話題からは paid の印で外れる(下)。2026-12-05 PC 実配信: SHOWROOM で分類の9割が「ふだん」になっていた。
@@ -225,6 +261,8 @@ export function atmosphereSnapshotOf(bal, meta = {}) {
     newShare: bal.newShare,
     spreadLabel: bal.spreadLabel,
     moodLabel: bal.moodLabel,
+    // 温度は作った側(横の欄)の設定で決める。会場などは設定を読まずにこの値を使う(moodPrefs)。
+    temp: bal.temp,
     ...(meta.topics && meta.topics.sig ? { topics: meta.topics } : {}),
   };
 }
@@ -293,6 +331,7 @@ export function precomputedAtmosphereIn(source) {
         }
       }
       const bands = bandsFromKindCounts(kindCounts, classified);
+      const temp = finiteOrNull(snap.temp) ?? moodTemperature(kindCounts).temp;
       const top3Share = finiteOrNull(snap.top3Share);
       const perPersonAvg = finiteOrNull(snap.perPersonAvg);
       const anonymousRate = finiteOrNull(snap.anonymousRate);
@@ -305,11 +344,13 @@ export function precomputedAtmosphereIn(source) {
         askCount: counts.ask || 0,
         sadCount: Number(snap.sadCount) || 0,
       });
-      const sig = [classified, total, uniquePeople, bandsSig(bands), spreadLabel, moodLabel, ''].join('|');
+      const sig = [classified, total, uniquePeople, bandsSig(bands), spreadLabel, moodLabel, '', temp].join('|');
       return {
         total,
         classified,
         bands,
+        temp,
+        tempLabel: moodTemperatureLabel(temp),
         top3Share,
         top3ShareText: top3Share == null ? '' : `上位3人 ${pctText(top3Share)}`,
         perPersonAvg,
@@ -439,6 +480,9 @@ function pctText(n) {
   return `${p % 1 === 0 ? String(p.toFixed(0)) : String(p)}%`;
 }
 
+/** 場の温度を決める直近の件数(どの画面も持っている長さ)。 */
+export const MOOD_WINDOW_TEXTS = 200;
+
 /**
  * @param {unknown} source
  * @param {{ maxTexts?: number, includeHint?: boolean }} [opts]
@@ -469,6 +513,8 @@ export function computeAtmosphereBalance(source, opts = {}) {
   let sadCount = 0;
   const textRows = comments.filter((c) => c.text);
   const start = textRows.length > maxTexts ? textRows.length - maxTexts : 0;
+  const moodStart = textRows.length - MOOD_WINDOW_TEXTS;
+  const moodKinds = emptyKindCounts();
   for (let i = start; i < textRows.length; i += 1) {
     let kind = 'plain';
     try {
@@ -478,6 +524,7 @@ export function computeAtmosphereBalance(source, opts = {}) {
     }
     if (!Object.prototype.hasOwnProperty.call(kindCounts, kind)) kind = 'plain';
     kindCounts[kind] += 1;
+    if (i >= moodStart) moodKinds[kind] += 1;
     classified += 1;
     if (kind === 'harsh') harshCount += 1;
     else if (kind === 'cheer' || kind === 'moved' || kind === 'fun' || kind === 'wow') warmCount += 1;
@@ -486,6 +533,10 @@ export function computeAtmosphereBalance(source, opts = {}) {
   }
 
   const bands = bandsFromKindCounts(kindCounts, classified);
+  // 温度(針・ふち)は直近 MOOD_WINDOW_TEXTS 件だけで決める。画面ごとに持っている記録の長さが違い
+  //   (視聴ページの横の欄は読み込み途中の約300件・別に開いた欄は500件)、同じ配信で向きが逆に出た(2026-12-08 ニコ生実測)。
+  //   どの画面も持っている直近の件数にそろえ、いまの空気を映す。帯の内訳は今までどおり全体。
+  const temp = moodTemperature(moodKinds).temp;
 
   /** @type {Map<string, { count: number, named: boolean, isAnonymous: boolean, relation: string }>} */
   const people = new Map();
@@ -538,12 +589,15 @@ export function computeAtmosphereBalance(source, opts = {}) {
     spreadLabel,
     moodLabel,
     hint,
+    temp,
   ].join('|');
 
   return {
     total,
     classified,
     bands,
+    temp,
+    tempLabel: moodTemperatureLabel(temp),
     top3Share,
     top3ShareText: top3Share == null ? '' : `上位3人 ${pctText(top3Share)}`,
     perPersonAvg,
@@ -578,6 +632,8 @@ function emptyBalance() {
   return {
     total: 0,
     classified: 0,
+    temp: 0,
+    tempLabel: moodTemperatureLabel(0),
     bands: ATMOSPHERE_BAND_IDS.filter((id) => !ATMOSPHERE_BANDS[id].optional).map((id) => ({
       id,
       label: ATMOSPHERE_BANDS[id].label,

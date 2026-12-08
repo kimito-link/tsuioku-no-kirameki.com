@@ -225,7 +225,7 @@ function browserBusyForReport(isBrowserRunning, destination) {
   } catch { return null; }
 }
 
-export function copyExtension({ source, destination, isBrowserRunning = browserIsRunning, copy = copyTree, rename = renameSync, verify = snapshot, remove = rmSync, requireClosed = false, renameRetry = {} }) {
+export function copyExtension({ source, destination, isBrowserRunning = browserIsRunning, copy = copyTree, rename = renameSync, verify = snapshot, remove = rmSync, requireClosed = false, renameRetry = {}, revertTo = '' }) {
   const swap = (from, to) => renameWithRetry(rename, from, to, renameRetry);
   source = resolve(source);
   destination = resolve(destination);
@@ -242,6 +242,8 @@ export function copyExtension({ source, destination, isBrowserRunning = browserI
   let staging;
   let moved = false;
   let installed = false;
+  let older = false;
+  let dst = null;
   try {
     if (existsSync(backup)) {
       // 前回プロセスがrename間で中断した場合、まず旧版を復元して停止する。
@@ -249,9 +251,11 @@ export function copyExtension({ source, destination, isBrowserRunning = browserI
       throw new Error('前回配布の退避が残っています。旧版と配布先を確認してから再試行してください。');
     }
     const src = manifest(source);
-    const dst = existsSync(destination) ? manifest(destination) : null;
+    dst = existsSync(destination) ? manifest(destination) : null;
     if (dst && dst.key !== src.key) throw new Error('拡張の公開鍵が一致しません。');
-    if (dst && compareVersions(src.version, dst.version) < 0) throw new Error('古い版への上書きは禁止です。最新masterを使用してください。');
+    // 古い版を置けるのは、追従先の固定(scripts/lib/follow-target.mjs)が名指しした版だけ。
+    older = Boolean(dst) && compareVersions(src.version, dst.version) < 0;
+    if (older && revertTo !== src.version) throw new Error('古い版への上書きは禁止です。戻すときは追従先を known-good のタグに固定してください(scripts/follow-target.mjs)。');
     const expected = snapshot(source);
     if (dst && compareVersions(src.version, dst.version) === 0) {
       if (snapshot(destination, !existsSync(join(source, 'sound/custom'))) === expected) return { action: 'same', version: src.version };
@@ -292,7 +296,7 @@ export function copyExtension({ source, destination, isBrowserRunning = browserI
     try { rmSync(backup, { recursive: true }); }
     catch { console.warn(`配布済み。退避の削除に失敗: ${backup}`); }
   }
-  return { action: 'copied', version: manifest(destination).version, browserRunning };
+  return { action: 'copied', version: manifest(destination).version, browserRunning, ...(older ? { revertedFrom: dst.version } : {}) };
 }
 
 /** 配布結果に添える「動いている拡張にいつ効くか」。 */

@@ -1,3 +1,4 @@
+import { moderationCommandOf } from '../../src/lib/moderationActions.js';
 import { storeVideoRecordedCard, readVideoRecordedCard } from './videoRecordedCardStore.js';
 // background-entry.js — YouTube Live コメントの IndexedDB 全件記録・配信要約・Offscreen 読み上げ管理 Service Worker
 /* global chrome, setTimeout, clearTimeout */
@@ -869,6 +870,26 @@ async function relayCommentToChatFrame(videoId, text) {
 }
 
 /**
+ * BAN・タイムアウト(Twitch・Kick のチャットのコマンド)/ その人のコメントのメニューを開く(YouTube)。
+ * 相手のサービスと、いま開いている配信のサービスが違えば何もしない(別のサービスのチャットにコマンドを打たない)。
+ * @param {string} videoId 配信キー
+ * @param {string} action
+ * @param {any} target moderationActions の ModerationTarget
+ */
+async function relayModeration(videoId, action, target) {
+  const plat = platformOfStreamKey(videoId);
+  const platformId = plat ? plat.id : 'youtube';
+  if (!target || typeof target !== 'object' || String(target.platform || '') !== platformId) return { ok: false, reason: 'unsupported' };
+  if (action === 'menu') {
+    if (plat || !String(target.name || '').trim()) return { ok: false, reason: 'unsupported' };
+    return relayToChatFrame(videoId, { type: 'YT_MODERATE_MENU_TO_FRAME', videoId, name: String(target.name).slice(0, 100) });
+  }
+  const text = moderationCommandOf(target, /** @type {any} */ (action));
+  if (!text || !plat) return { ok: false, reason: 'unsupported' };
+  return relayToChatFrame(videoId, { type: 'YT_MODERATE_TO_FRAME', videoId, text, moderation: true });
+}
+
+/**
  * その配信を開いているタブのチャット欄へ1通渡す(コメント送信・0.1.113 スーパーチャットの窓を開く)。
  * @param {string} videoId
  * @param {Record<string, unknown>} payload
@@ -878,7 +899,7 @@ async function relayToChatFrame(videoId, payload) {
   const plat = platformOfStreamKey(videoId);
   const twLogin = plat ? plat.loginOfStreamKey(videoId) : '';
   if (plat && twLogin) {
-    if (payload.type !== 'YT_SEND_COMMENT_TO_FRAME') return { ok: false, reason: 'unsupported' };
+    if (payload.type !== 'YT_SEND_COMMENT_TO_FRAME' && payload.type !== 'YT_MODERATE_TO_FRAME') return { ok: false, reason: 'unsupported' };
     const twTabs = (await chrome.tabs.query({ url: [plat.tabUrl] }))
       .filter((t) => plat.channelFromUrl(String(t.url || '')) === twLogin)
       .sort((a, b) => Number(Boolean(b.active)) - Number(Boolean(a.active)));
@@ -1536,6 +1557,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.type === 'YT_OPEN_SUPERCHAT') {
     const videoId = String(message.videoId || '');
     relayToChatFrame(videoId, { type: 'YT_OPEN_SUPERCHAT_IN_FRAME', videoId })
+      .then((res) => sendResponse(res))
+      .catch((err) => sendResponse({ ok: false, reason: String(err) }));
+    return true;
+  }
+
+  // 2026-12-08: 横の欄の BAN・タイムアウト。コマンドの文はここで正本(moderationActions.js)から作る(横の欄の文をそのまま打たない)
+  if (message.type === 'YT_MODERATE') {
+    relayModeration(String(message.videoId || ''), String(message.action || ''), message.target)
       .then((res) => sendResponse(res))
       .catch((err) => sendResponse({ ok: false, reason: String(err) }));
     return true;

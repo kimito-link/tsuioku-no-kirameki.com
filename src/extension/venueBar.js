@@ -12,6 +12,7 @@ import {
   venuePickupDisplayWidth,
   venuePickupPlacement
 } from '../lib/venuePickupBanner.js';
+import { SEATING_BACKDROP_CSS, largestVisibleVideo, syncSeatingBackdrop } from './venueSeatingBackdropDom.js';
 import { attachVenuePickupDrag } from './venuePickupDrag.js';
 import { createVenuePickupVoiceLink, venueVoicePersonHtml } from './venuePickupVoice.js';
 import { pickTickerHighlightEntry } from '../lib/pickTickerHighlight.js';
@@ -662,7 +663,7 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
     outline-offset: 2px;
   }
   /* v0.1.1230 ピックアップ枠。中身は VENUE_PICKUP_CSS(親の 100% ではなく窓の幅)。 */
-  ${VENUE_PICKUP_CSS}
+  ${VENUE_PICKUP_CSS}${SEATING_BACKDROP_CSS}
   .nlsb-stage {
     position: fixed;
     inset: 0;
@@ -2973,8 +2974,7 @@ export function mountVenueBarButton(options = {}) {
   /** v0.1.1869: PICK UP を映像の上端中央へ(別窓は中央の埋め込み・放送ページは一番大きい video)。位置の計算は lib の venuePickupPlacement。 */
   function placePickup() {
     if (pickupEls.root.hasAttribute('data-empty')) return;
-    const nodes = isStandalone ? [safeArea] : Array.from(document.querySelectorAll('video'));
-    const videoEl = nodes.filter((v) => { const r = v.getBoundingClientRect(); return r.width > 0 && r.bottom > 0; }).sort((a, b) => { const ra = a.getBoundingClientRect(); const rb = b.getBoundingClientRect(); return rb.width * rb.height - ra.width * ra.height; })[0];
+    const videoEl = largestVisibleVideo(isStandalone ? [safeArea] : undefined);
     const video = videoEl ? videoEl.getBoundingClientRect() : null;
     const at = venuePickupPlacement(video, stageLayout.getBoundingClientRect());
     const width = venuePickupDisplayWidth(video ? video.width : 0, window.innerWidth);
@@ -5423,7 +5423,7 @@ export function mountVenueBarButton(options = {}) {
     renderSeats(resolved.rows);
     // v0.1.1230: ピックアップ枠を更新(2026-10-17: 入力は発言のリング。空のときだけ従来の表示行)。
     //   ①POPと【同一の純関数】で選ぶので、7秒バケットが同じなら同じ1件になる。diff-skip 済み=同じ内容なら DOM を書き換えない。
-    updatePickupBanner(resolved.rows);
+    updatePickupBanner(resolved.rows); syncSeatingBackdrop(seating, open && !isStandalone); // 映像が後から差し込まれた・入れ替わったときも席の箱の濃い面を合わせ直す
     bubbleSeatWait.settleAll(); // 2026-12-06: 席待ちの吹き出しを、できた席の頭上へ
   };
 
@@ -7306,7 +7306,7 @@ export function mountVenueBarButton(options = {}) {
       typeof requestAnimationFrame === 'function'
         ? requestAnimationFrame(() => {
             reflowRaf = 0;
-            repositionAllBubbles();
+            repositionAllBubbles(); syncSeatingBackdrop(seating, open && !isStandalone);
           })
         : 0;
     if (!reflowRaf) repositionAllBubbles();
@@ -7391,7 +7391,7 @@ export function mountVenueBarButton(options = {}) {
     if (open) {
       try { noteVenueOpened(_openLatency, Date.now()); if (!voicePlayer.readingWanted) void voicePlayer.enable(); } catch { /* 計器失敗は会場を止めない */ } // 会場を開いたら読み上げ ON(開いた時だけ)
       addEscapeListener();
-      addBubbleReflowListener();
+      addBubbleReflowListener(); syncSeatingBackdrop(seating, !isStandalone);
       // 3キャラ常駐: 集計を待たず先に描く=開いた瞬間から必ず誰かが居る(無人に見せない)。
       renderResidents();
       renderCharFrame(); // v0.1.777 額縁フレーム(四辺を3キャラで囲む)
@@ -7408,7 +7408,7 @@ export function mountVenueBarButton(options = {}) {
         closeHoverCard();
       } catch { /* パネルの後始末の失敗で閉じる処理を止めない */ }
       removeEscapeListener();
-      removeBubbleReflowListener();
+      removeBubbleReflowListener(); syncSeatingBackdrop(seating, false);
       stopAggregation();
       stopSpeechPolling();
       stopCrowdMotion();

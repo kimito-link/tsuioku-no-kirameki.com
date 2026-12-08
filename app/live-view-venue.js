@@ -38,7 +38,7 @@ const STYLE = `
 #lvWebVenue .v-head>.nlsb-atm--slim{flex-wrap:wrap;row-gap:5px}
 #lvWebVenue .v-head>.nlsb-atm--slim .nlsb-atm-slim__chips{display:none}
 #lvWebVenue .v-head>.nlsb-atm--slim .nlsb-atm-slim__voice{flex:1 1 0;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-#lvWebVenue .v-head>.nlsb-atm--slim .nlsb-atm__bar{flex:1 0 100%;width:100%}
+#lvWebVenue .v-head>.nlsb-atm--slim .nlsb-atm__thermo{flex:1 0 100%;width:100%}
 #lvWebVenue .v-title{flex:1;font-weight:700;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #lvWebVenue .v-close{width:40px;height:40px;border-radius:20px;border:0;background:rgba(255,255,255,.15);color:#fff;font-size:18px}
 #lvWebVenue .v-stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;padding:8px}
