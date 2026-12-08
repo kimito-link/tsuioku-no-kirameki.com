@@ -283,20 +283,6 @@ export function liveAtmosphereSnapshotFrom(state, liveId) {
     const rows = recentAtmosphereRows(state.storageRowsForCurrentLive);
     if (!rows.length) return null;
     const bal = computeAtmosphereBalance(rows, { includeHint: false });
-    // DEBUG(調査用・マージしない): 2つの画面で温度の元になった行を比べる
-    try {
-      const all = Array.isArray(state.storageRowsForCurrentLive) ? state.storageRowsForCurrentLive : [];
-      const ordered = rowsInPostedOrder(all);
-      const axes = { elapsed: 0, absolute: 0, none: 0 };
-      for (const r of all) { const t = commentTimeOf(r); if (!t) axes.none += 1; else axes[t.axis] = (axes[t.axis] || 0) + 1; }
-      const win = ordered.slice(-MOOD_WINDOW_TEXTS).map((r) => {
-        const o = /** @type {any} */ (r) || {};
-        const t = commentTimeOf(o);
-        const text = commentTextOf(o);
-        return { no: o.commentNo ?? o.no ?? null, ax: t ? t.axis : '-', ms: t ? t.ms : null, k: text ? classifyCommentEmotion(text).kind : '', tx: String(text || '').slice(0, 30) };
-      });
-      /** @type {any} */ (globalThis).__nlMoodDebug = { at: Date.now(), allRows: all.length, axes, temp: bal.temp, moodLabel: bal.moodLabel, total: bal.total, win };
-    } catch { /* 調査用 */ }
     /** @type {{ liveId: string, topics?: unknown }} */
     const meta = { liveId: lid };
     if (atmosphereTopicsAttach) {
