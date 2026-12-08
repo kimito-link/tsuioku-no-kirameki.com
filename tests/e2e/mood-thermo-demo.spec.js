@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { servePhoneDemo, origin } from './helpers/phoneDemoPage.js';
 test.use({ isMobile: true, hasTouch: true, serviceWorkers: 'block' });
 
-test('デモ: 場の空気は温度計1本と針・両端にネガティブ/ポジティブ・虹の帯は出さない', async ({ page }, info) => {
+test('デモ: 場の空気は温度計1本と針・左がこん太、真ん中がりんく、右がたぬ姉', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await servePhoneDemo(page);
   // 共通の手伝いは配信の一覧だけを返すので、ここではリポの見本(鏡つき)をそのまま返す
@@ -15,7 +15,8 @@ test('デモ: 場の空気は温度計1本と針・両端にネガティブ/ポ�
   const atm = page.locator('#liveStatCards [data-atmosphere-host]');
   await expect(atm).toBeVisible({ timeout: 20000 });
   await expect(atm.locator('.nlsb-atm__thermo .nlsb-atm__needle')).toHaveCount(1);
-  await expect(atm.locator('.nlsb-atm__ends')).toHaveText('ネガティブポジティブ');
+  await expect(atm.locator('.nlsb-atm__face')).toHaveCount(3);
+  await expect(atm.locator('.nlsb-atm__ends')).toHaveCount(0);
   await expect(atm.locator('.nlsb-atm__seg')).toHaveCount(0);
   await expect(atm.locator('.nlsb-atm__temp')).toHaveText(/ポジティブ|ネガティブ|どちらでもない/);
   // 針の位置と言葉と画面のふちが同じ温度を指す
