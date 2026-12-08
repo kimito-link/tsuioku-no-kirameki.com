@@ -175,3 +175,25 @@ export function effectiveInlinePanelPlacement(storedPlacement, viewportInnerWidt
   }
   return s;
 }
+
+/**
+ * パネル上端のボタン列（読み上げ・マーケ）が画面に残るために必要な高さ。
+ * これより上端が下だと、スクロールしない視聴ページでは押せない。
+ */
+export const INLINE_PANEL_TOOLBAR_VISIBLE_PX = 48;
+
+/**
+ * 埋め込みパネルの上端がビューポートの下に出て、読み上げとマーケのボタンに届かないか。
+ * 横付きがページ構造で下に落ち、挿入点が画面の下にあるときに true。
+ * 画面内にボタン列が見えていれば false（今の下付き・横付きを崩さない）。
+ * @param {{ panelTop?: unknown, viewportHeight?: unknown, minVisiblePx?: unknown }} [p]
+ * @returns {boolean}
+ */
+export function inlinePanelToolbarOffscreen(p = {}) {
+  const top = Number(p.panelTop);
+  const vh = Number(p.viewportHeight);
+  const asked = Number(p.minVisiblePx);
+  const minVisible = Number.isFinite(asked) && asked > 0 ? asked : INLINE_PANEL_TOOLBAR_VISIBLE_PX;
+  if (!Number.isFinite(top) || !Number.isFinite(vh) || vh <= 0) return false;
+  return top > vh - minVisible;
+}

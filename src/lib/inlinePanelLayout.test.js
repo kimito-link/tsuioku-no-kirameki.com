@@ -1,8 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   computeInlinePanelLayout,
   computeInlinePanelSizeAndOffset,
   effectiveInlinePanelPlacement,
+  inlinePanelToolbarOffscreen,
+  INLINE_PANEL_TOOLBAR_VISIBLE_PX,
   INLINE_VIEWPORT_BESIDE_MIN_WIDTH,
   isValidBroadcastPlayerRect,
   selectBestPlayerRectIndex
@@ -219,4 +222,42 @@ describe('effectiveInlinePanelPlacement', () => {
       expect(effectiveInlinePanelPlacement(stored, vw)).toBe(expected);
     }
   );
+});
+
+describe('inlinePanelToolbarOffscreen', () => {
+  it('視聴ページで測った位置(上端 1036・高さ 900)はボタン列が画面の外', () => {
+    expect(inlinePanelToolbarOffscreen({ panelTop: 1036, viewportHeight: 900 })).toBe(true);
+  });
+
+  it('上端が画面内に収まっていれば下付きのまま(公式配信で見えていた 729)', () => {
+    expect(inlinePanelToolbarOffscreen({ panelTop: 729, viewportHeight: 900 })).toBe(false);
+  });
+
+  it('ボタン列の高さぶんだけ画面に入っていれば押せる', () => {
+    const vh = 900;
+    expect(
+      inlinePanelToolbarOffscreen({
+        panelTop: vh - INLINE_PANEL_TOOLBAR_VISIBLE_PX,
+        viewportHeight: vh
+      })
+    ).toBe(false);
+    expect(
+      inlinePanelToolbarOffscreen({
+        panelTop: vh - INLINE_PANEL_TOOLBAR_VISIBLE_PX + 1,
+        viewportHeight: vh
+      })
+    ).toBe(true);
+  });
+
+  it('矩形が取れない・高さが 0 のときは今の配置を崩さない', () => {
+    expect(inlinePanelToolbarOffscreen({ panelTop: NaN, viewportHeight: 900 })).toBe(false);
+    expect(inlinePanelToolbarOffscreen({ panelTop: 2000, viewportHeight: 0 })).toBe(false);
+    expect(inlinePanelToolbarOffscreen({})).toBe(false);
+  });
+
+  it('埋め込みの描画がこの判定で画面下固定に戻す', () => {
+    const src = readFileSync(new URL('../extension/content-entry.js', import.meta.url), 'utf8');
+    expect(src).toContain('inlinePanelToolbarOffscreen(');
+    expect(src).toContain('renderInlinePanelDockBottomHost()');
+  });
 });
