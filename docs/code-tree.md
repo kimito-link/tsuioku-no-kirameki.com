@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1583 件
+## ⚠️ 役割コメントが無いソース 18 / 1588 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -656,6 +656,9 @@
   - `video-recorded-card.md`
   - `visual-explainer.md`
   - `voice-quality-pipeline-flow.html`
+- 📁 **eval/** (1)
+  - 📁 **comment-emotion/** (1)
+    - `set.mjs` — コメント感情の評価セット（自作・2026-12-08）。
 - 📁 **extension/** (146)
   - 📁 **data/** (1)
     - `ouen-banner.json`
@@ -1289,7 +1292,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3249)
+- 📁 **src/** (3255)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1326,8 +1329,8 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (184)
-    - 📁 **popup/** (32)
+  - 📁 **extension/** (187)
+    - 📁 **popup/** (33)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
         - `devMonitorExport.test.js`
@@ -1348,6 +1351,7 @@
       - `videoBoardScrollAnchor.js` — 動画ボード(#nlsb-viewer-behavior-board)や「▼ 続きを見る」の追記で
       - `videoBoardScrollAnchor.test.js`
       - `viewerSurgeNote.js` — 横の欄の「視聴者数が急に増えたのに理由が記録に見当たらない」一言(判定は src/lib/viewerSurge.js)。
+      - `wireEmotionColorControls.js` — 場の空気の欄で、言葉の色をこのPCだけに覚える。
       - `wireLaneUserDetailOpen.js` — 応援レーン(story user lane)のタイルを押したら、その人の「この配信での発言一覧」を
       - `wireLaneUserDetailOpen.test.js`
       - `wireModerationActions.js` — 横の欄「ネガティブ寄りの人」の BAN・タイムアウトのボタン(正本の判断は src/lib/moderationActions.js)。
@@ -1388,6 +1392,8 @@
     - `content-entry.js` — watch ページ常駐の記録エンジン本体。コメント取得(NDGR+DOM)・記録・バックフィル・パネル描画の中枢。
     - `dedupeSeedDiag.wiring.test.js`
     - `embeddedProgramElapsed.wiring.test.js`
+    - `emotionColorOverrideBind.js` — 直した言葉の色を chrome.storage.local から読む。
+    - `emotionColorOverrideLoad.js` — 直した言葉の色を、開いたときに1回だけ読む。
     - `ext-census-sw.js` — Service Worker 側: 各拡張文書の「忙しさ」報告を受けて、storage の台帳へ足す。
     - `ext-census-sw.test.js`
     - `fanLinkClient.js` — 【層】L2 拡張の配線(chrome.storage と fetch。形の判定は src/lib/fanLink.js)
@@ -1696,7 +1702,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2865)
+  - 📁 **lib/** (2868)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2530,6 +2536,7 @@
     - `commentDeltaTier.test.js`
     - `commentEchoDetector.js` — L1 コメ伝染 + L5 コメ被り瞬間検出。
     - `commentEchoDetector.test.js`
+    - `commentEmotionEval.test.js`
     - `commentEmotionHeatmap.js` — コメントの文字だけで気持ちの温度と種類を決める(純関数)。
     - `commentEmotionHeatmap.test.js`
     - `commentFatigue.js` — コメント疲労（「短い時間でコメントを打つと疲れて失速する」）をデータ化する純関数。
@@ -2754,6 +2761,8 @@
     - `elementValuesMemo.test.js`
     - `embeddedDataExtract.js` — ニコ生 watch ページの `#embedded-data[data-props]` から初期メタ情報を抽出する純関数。
     - `embeddedDataExtract.test.js`
+    - `emotionColorOverride.js` — 直した言葉の色を、この画面のメモリだけに持つ（純関数）。
+    - `emotionColorOverride.test.js`
     - `emotionColorSingleSource.test.js`
     - `enrichUserLaneAggregatesEquivalence.test.js`
     - `enrichmentAvatarFallback.js` — enrichRowsWithInterceptedUserIds 内で、全ソースにアバターURLがない場合に
