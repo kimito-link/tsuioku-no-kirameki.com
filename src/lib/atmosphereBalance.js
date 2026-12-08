@@ -176,26 +176,46 @@ function isRowPaid(r) {
 const postedOrderMemo = { rows: null, len: -1, out: [] };
 
 /**
- * 記録の配列を「書かれた順」(正本 commentTimeOf)に並べ直す。
- * 配列の並びは画面ごとに違う(過去ログの取り込みは古いコメントを後ろに足す・読み込み途中の画面は一部だけ)ので、
- * 「直近 N 件」を配列の後ろから取ると、同じ配信で画面ごとに別のコメントを数えていた(2026-12-08 ニコ生実測で針が 10〜17 ポイントずれ、向きが逆になった)。
- * 時刻の軸(再生位置か時刻か)は多いほうにそろえ、軸の違う行・時刻の無い行は古い側に置く。同じ配列なら並べ直しを使い回す。
+ * ニコ生のコメント番号。数字だけ(isOfficialCommentNo と同じ)。
+ * 他サービスは初めて見た順の番号を commentNo に入れる(書かれた順ではない)ので、ytPostedAt がある行は対象にしない。
+ * @param {unknown} row
+ * @returns {number | null}
+ */
+function nicoPostedNo(row) {
+  if (row == null || typeof row !== 'object') return null;
+  const o = /** @type {any} */ (row);
+  if (o.ytPostedAt != null) return null;
+  const s = String(o.commentNo ?? '').trim();
+  if (!/^\d+$/.test(s)) return null;
+  const n = Number(s);
+  return Number.isSafeInteger(n) ? n : null;
+}
+
+/**
+ * 記録の配列を書かれた順に並べ直す。
+ * 視聴ページの欄は受け取った時刻だけ、別の窓は再生位置だけを持つ。時刻で並べると、
+ * 読み足した序盤のコメントが直近に入る(2026-12-08 ニコ生実測で温度が 3〜4 ポイントずれた)。
+ * コメント番号がある行が再生位置の行以上なら番号で並べる。番号の無い行だけの並びは時刻のまま
+ * (軸は多いほう。軸の違う行・時刻の無い行は古い側)。同じ配列なら並べ直しを使い回す。
  * @param {unknown[]} rows
  */
 export function rowsInPostedOrder(rows) {
   if (postedOrderMemo.rows === rows && postedOrderMemo.len === rows.length) return postedOrderMemo.out;
-  /** @type {{ r: unknown, i: number, t: { axis: string, ms: number } | null }[]} */
-  const keyed = rows.map((r, i) => ({ r, i, t: commentTimeOf(r) }));
+  /** @type {{ r: unknown, i: number, t: { axis: string, ms: number } | null, no: number | null }[]} */
+  const keyed = rows.map((r, i) => ({ r, i, t: commentTimeOf(r), no: nicoPostedNo(r) }));
   let elapsed = 0;
   let absolute = 0;
+  let numbered = 0;
   for (const k of keyed) {
+    if (k.no != null) numbered += 1;
     if (k.t?.axis === 'elapsed') elapsed += 1;
     else if (k.t?.axis === 'absolute') absolute += 1;
   }
+  const byNo = numbered > 0 && numbered >= elapsed;
   const axis = elapsed >= absolute ? 'elapsed' : 'absolute';
   keyed.sort((a, b) => {
-    const ta = a.t && a.t.axis === axis ? a.t.ms : -Infinity;
-    const tb = b.t && b.t.axis === axis ? b.t.ms : -Infinity;
+    const ta = byNo ? (a.no ?? -Infinity) : (a.t && a.t.axis === axis ? a.t.ms : -Infinity);
+    const tb = byNo ? (b.no ?? -Infinity) : (b.t && b.t.axis === axis ? b.t.ms : -Infinity);
     return ta === tb ? a.i - b.i : ta - tb;
   });
   const out = keyed.map((k) => k.r);
