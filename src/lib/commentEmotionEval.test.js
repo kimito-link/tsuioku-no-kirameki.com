@@ -53,10 +53,10 @@ describe('辞書に足した語で付け間違いが増えない', () => {
     expect(r.correct).toBeGreaterThanOrEqual(284);
     expect(r.wrongColor).toBeLessThanOrEqual(1);
   });
-  it('検証用165件: 正解149件以上・色の付け間違い2件以下', () => {
+  it('検証用165件: 正解150件以上・色の付け間違い2件以下', () => {
     expect(HOLDOUT.length).toBe(165);
     const r = score(HOLDOUT);
-    expect(r.correct).toBeGreaterThanOrEqual(149);
+    expect(r.correct).toBeGreaterThanOrEqual(150);
     expect(r.wrongColor).toBeLessThanOrEqual(2);
   });
   it('中立57文: 赤か青になるのは17件以下', () => {

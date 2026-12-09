@@ -133,6 +133,7 @@ export const OWN_WORDS = Object.freeze([
   { kind: 'harsh', re: /だまれ/ },
   { kind: 'harsh', re: /民度低/ },
   { kind: 'harsh', re: /案件くさ/ },
+  { kind: 'harsh', re: /偽善/ },
 ]);
 
 /** 判定が使う語の一覧（BASE_CUES に OWN_WORDS を足したもの）。 */
