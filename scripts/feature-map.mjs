@@ -165,6 +165,8 @@ const STORAGE_DISCONNECT_BASELINE = new Set([
   'KEY_VOICE_SKIP_SYMBOLS', 'KEY_VOICE_PERSON_MODES',
   // 0.1.2057: 書き手は background-entry.js の set({ nls_stall_summary_v1: ... })(連想配列の鍵なので走査が拾えない)・読み手は status-entry.js
   'nls_stall_summary_v1',
+  // 2026-12-09 場の空気の設定: 書き手は src/extension/popup/wireMoodPrefsControls.js(set の鍵が計算式)・読み手は lib の moodPrefs.js。片側に見える偽陽性。
+  'KEY_MOOD_SHOW_NEGATIVE_PEOPLE',
   'KEY_ANONYMOUS_IDENTICON_ENABLED', 'KEY_AUTOPATROL_ENABLED', 'KEY_AUTOPATROL_STATE',
   'KEY_BACKFILL_AUTO_DISABLED', 'KEY_BACKFILL_BG_KICK_ENABLED', 'KEY_BACKFILL_SW_MODE',
   'KEY_CALM_PANEL_MOTION', 'KEY_CDB_OFFSCREEN_ENABLED', 'KEY_COMMENTER_FOLLOWING_LIST_CACHE',
