@@ -187,12 +187,13 @@ jobs:
           # 手動起動（workflow_dispatch）の緑では必須の検査を満たせなかった（2026-12-05 PR #894 で実測）。
           # そこで、この PR の no-regression の実行だけを承認して走らせ、マージできる状態になるまで待つ
           # （りんく判断 2026-12-05「版上げが自分で承認する」）。
+          # 2026-12-09: 必須の検査に video-surface-gate が増え、承認されないまま 30 分で打ち切られて版上げが止まった（#1051/#1052/#1056）。同じく承認する。
           sha="$(git rev-parse HEAD)"
           ids=""
           for _ in $(seq 1 12); do
             sleep 5
             ids="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$sha&event=pull_request&status=action_required" \
-              --jq '.workflow_runs[] | select(.path == ".github/workflows/no-regression.yml") | .id')"
+              --jq '.workflow_runs[] | select(.path == ".github/workflows/no-regression.yml" or .path == ".github/workflows/video-surface-gate.yml") | .id')"
             [ -n "$ids" ] && break
           done
           for id in $ids; do
