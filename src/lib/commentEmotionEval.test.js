@@ -1,13 +1,27 @@
-// 自作300件。実在のコメントは使わない。正解率か悪口の拾いが下がったら赤。
+// 自作の評価セット。実在のコメントは使わない。数字が下がったら、辞書に足した語を疑う。
 import { describe, expect, it } from 'vitest';
 import { classifyCommentEmotion } from './commentEmotionHeatmap.js';
 import { ITEMS } from '../../eval/comment-emotion/set.mjs';
+import { ITEMS as HOLDOUT } from '../../eval/comment-emotion/holdout.mjs';
+import { ITEMS as NEUTRAL } from '../../eval/comment-emotion/neutral.mjs';
 
 /** @param {string} kind */
 function threeOf(kind) {
   if (kind === 'cheer' || kind === 'moved' || kind === 'wow' || kind === 'fun') return 'positive';
   if (kind === 'sad' || kind === 'harsh') return 'negative';
   return 'neutral';
+}
+
+/** @param {{ gold: string, text: string }[]} items */
+function score(items) {
+  let correct = 0;
+  let wrongColor = 0;
+  for (const item of items) {
+    const got = threeOf(classifyCommentEmotion(item.text).kind);
+    if (got === item.gold) correct += 1;
+    else if (got !== 'neutral') wrongColor += 1;
+  }
+  return { correct, wrongColor };
 }
 
 describe('自作300件の感情（回帰）', () => {
@@ -28,5 +42,31 @@ describe('自作300件の感情（回帰）', () => {
     expect(negative).toBe(100);
     expect(correct / ITEMS.length).toBeGreaterThanOrEqual(0.84);
     expect(negativeHit / negative).toBeGreaterThanOrEqual(0.75);
+  });
+});
+
+// 辞書の層(emotionLexicon.js)に語を足すときの門。2026-12-09 の値を下回る・付け間違いが増えると赤。
+describe('辞書に足した語で付け間違いが増えない', () => {
+  it('自作300件: 正解284件以上・色の付け間違い1件以下', () => {
+    const r = score(ITEMS);
+    expect(r.correct).toBeGreaterThanOrEqual(284);
+    expect(r.wrongColor).toBeLessThanOrEqual(1);
+  });
+  it('検証用165件: 正解149件以上・色の付け間違い2件以下', () => {
+    expect(HOLDOUT.length).toBe(165);
+    const r = score(HOLDOUT);
+    expect(r.correct).toBeGreaterThanOrEqual(149);
+    expect(r.wrongColor).toBeLessThanOrEqual(2);
+  });
+  it('中立57文: 赤か青になるのは17件以下', () => {
+    expect(NEUTRAL.length).toBe(57);
+    expect(score(NEUTRAL).wrongColor).toBeLessThanOrEqual(17);
+  });
+  it('決めごと: かわいい・888は赤、下手・馬鹿は青、疑問は青にしない', () => {
+    for (const t of ['かわいい', '888', '８８８']) expect(threeOf(classifyCommentEmotion(t).kind)).toBe('positive');
+    for (const t of ['下手', '馬鹿', 'ばか', 'へたくそ']) expect(threeOf(classifyCommentEmotion(t).kind)).toBe('negative');
+    for (const t of ['これ何？', 'なんで負けたの？', '詐欺メールに気をつけてね', 'うさぎ飼ってる', 'さすがに眠い']) {
+      expect(threeOf(classifyCommentEmotion(t).kind)).not.toBe('negative');
+    }
   });
 });
