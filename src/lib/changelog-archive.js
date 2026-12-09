@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2401',
+    date: '2026-12-07',
+    summary: '人の多い配信で顔が揺れてちらつくのを直しました',
+    items: Object.freeze([
+      '人の多い配信で、横の欄の顔が数秒おきに消えて描き直され、ちらついていたのを直しました',
+      '顔を押して詳しい情報を開いたとき、欄が上下に激しく揺れることがあったのを直しました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2400',
     date: '2026-12-07',
     summary: '配信者と題を横の欄の一番上に出しました',

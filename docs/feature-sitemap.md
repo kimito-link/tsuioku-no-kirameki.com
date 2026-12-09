@@ -1379,7 +1379,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 476</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 478</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1488,6 +1488,7 @@
 - `scripts/measure-panel-rewrites.mjs` — 横の欄(yt-sidepanel.html)で、配信のコメントが流れている間の DOM の書き換えを数える計器(0.1.2375)。
 - `scripts/measure-phone-direct.mjs` — 「iPhone アプリが自分でニコ生のコメントを取る」(拡張なし 第3段)の前に測る。
 - `scripts/measure-video-coverage.mjs` — 「動画ページの網羅」計器(v0.1.2308)。
+- `scripts/measure-yt-video-faces.mjs` — 調査用: 本物の YouTube 動画で、横の欄の顔が本物か・ゆっくり顔か・確かめに失敗したかを数える。
 - `scripts/meeting-roles.mjs` — meeting.mjs の役割注入版。
 - `scripts/meeting.mjs` — 会議ハーネス: 同じ問いを「無料クラウド4系統 + ローカル ollama 数体」に投げ、
 - `scripts/perf-ab/boot-profile.mjs` — パネル(popup)の【起動の瞬間】のメインスレッド CPU プロファイル。「押した瞬間の黒い幕」の原因探し用。
@@ -1508,6 +1509,7 @@
 - `scripts/vendor-visual-explainer.mjs` — Vendors nicobailon/visual-explainer (MIT) into .cursor/skills/visual-explainer/
 - `scripts/vercel-ignore-build.mjs` — 役割: Vercel の「Ignored Build Step」(vercel.json の ignoreCommand)から呼ばれ、ビルドが要るかを決める。
 - `scripts/vercel-site-filter.mjs` — Vercel のビルド判定(scripts/vercel-ignore-build.mjs --filter=)が呼ぶ、追憶だけの決まり。
+- `scripts/video-face-slow-gate.mjs` — 動画の横の欄で、本人の顔が「届くのが遅いだけ」でゆっくり顔のまま残らないかを測る門。
 - `scripts/vitest-ensure-dist.mjs` — Vitest globalSetup: dist 依存テストが古い/未生成の dist を読まないよう、
 - `scripts/write-extension-placeholder-icons.mjs` — リポジトリに 256px アイコンしか無い環境向け: manifest 用の小さめ PNG を生成する。
 - `scripts/youtube-build.mjs` — YouTube 版の束ね方(esbuild の書き換えと入口の一覧)。2 か所から使う:
@@ -1871,7 +1873,8 @@
 - `v0.1.2419` 2026-12-09 — 来たばかりの匿名さんの番号もすぐ正しくなります
 - `v0.1.2411` 2026-12-08 — 配信中にその場で BAN・タイムアウト
 
-### 🏟 会場・席 (7版)
+### 🏟 会場・席 (8版)
+- `v0.1.2421` 2026-12-10 — 顔の画像が遅く届いても本人の顔に戻るようにしました
 - `v0.1.2420` 2026-12-10 — 気持ちの色を目にやさしく見やすくしました
 - `v0.1.2418` 2026-12-09 — 赤と青の色分けで拾える言葉が増えました
 - `v0.1.2417` 2026-12-09 — 動画の再生回数を正しい名前で出す
@@ -1893,7 +1896,7 @@
 ### ⚡ 描画・性能 (1版)
 - `v0.1.2403` 2026-12-07 — 横の欄を上へ戻すとき引っかかるのを直しました
 
-### その他 (10版)
+### その他 (9版)
 - `v0.1.2416` 2026-12-09 — 灰のコメントを1行にして赤と青を見やすくした
 - `v0.1.2415` 2026-12-09 — 部品の検査がフォルダの奥まで届くようになりました
 - `v0.1.2413` 2026-12-08 — 場の空気のバーに3人の顔と今の位置を出した
@@ -1903,4 +1906,3 @@
 - `v0.1.2406` 2026-12-08 — ニコ動の古いコメントを読み飛ばさなくなりました
 - `v0.1.2405` 2026-12-07 — 動画・録画のコメントを最後まで読みます
 - `v0.1.2402` 2026-12-07 — 更新のときに拡張ページへエラーが出ないように
-- `v0.1.2401` 2026-12-07 — 人の多い配信で顔が揺れてちらつくのを直しました

@@ -6329,5 +6329,20 @@ export const IMPROVEMENT_HISTORY = Object.freeze([
     version: '0.1.2420', metric: 'feel-wrong-people', value: 0,
     source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・8ce2a4391',
     note: '自動リリース 0.1.2420（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2421', metric: 'bundle-kb', value: 2003,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2421（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2421', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2421（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2421', metric: 'cross-checked-claims', value: 13,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2421（.pending-changelog のメモから）'
   })
 ]);

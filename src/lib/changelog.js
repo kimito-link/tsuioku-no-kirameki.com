@@ -22,6 +22,16 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2421',
+    date: '2026-12-10',
+    summary: '顔の画像が遅く届いても本人の顔に戻るようにしました',
+    items: Object.freeze([
+      '横の欄や会場で、顔の画像が届くのに時間がかかった人がゆっくり顔のまま残らず、届いた時点で本人の顔に変わるようにしました',
+      'YouTube の動画で、本人のアイコンがあるのにゆっくり顔が並んでいたのを直しました',
+      '会場に人が入ってくるとき、本人の顔が届いたら飛んでいる顔もゆっくり顔から本人の顔に変わるようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2420',
     date: '2026-12-10',
     summary: '気持ちの色を目にやさしく見やすくしました',
@@ -215,15 +225,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     summary: '更新のときに拡張ページへエラーが出ないように',
     items: Object.freeze([
       '自分で新しい版に入れ替わる瞬間に、拡張機能のページへ「No SW」のエラーが残らないようにしました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2401',
-    date: '2026-12-07',
-    summary: '人の多い配信で顔が揺れてちらつくのを直しました',
-    items: Object.freeze([
-      '人の多い配信で、横の欄の顔が数秒おきに消えて描き直され、ちらついていたのを直しました',
-      '顔を押して詳しい情報を開いたとき、欄が上下に激しく揺れることがあったのを直しました',
     ]),
   })
 ]);
