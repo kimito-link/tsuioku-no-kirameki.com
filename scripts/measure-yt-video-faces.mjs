@@ -1,10 +1,11 @@
 // 調査用: 本物の YouTube 動画で、横の欄の顔が本物か・ゆっくり顔か・確かめに失敗したかを数える。
-// 使い方(リポのフォルダで): node yt-face-real.mjs <拡張フォルダ> <動画URL>
+// 使い方(リポのフォルダで): node scripts/measure-yt-video-faces.mjs <拡張フォルダ> [動画URL]
 import { chromium } from 'playwright';
 import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-const src = resolve(process.argv[2] || 'C:/nicolive-ext');
+if (!process.argv[2]) { console.error('拡張フォルダを指定してください'); process.exit(2); }
+const src = resolve(process.argv[2]);
 const url = process.argv[3] || 'https://www.youtube.com/watch?v=-iZVhJ6NTvA';
 const ext = mkdtempSync(join(tmpdir(), 'nl-face-ext-'));
 cpSync(src, ext, { recursive: true });
