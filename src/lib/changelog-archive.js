@@ -24,6 +24,18 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2399',
+    date: '2026-12-07',
+    summary: '視聴者数が急に増えた時間帯を確かめられます',
+    platforms: Object.freeze(['youtube', 'twitch', 'kick', 'showroom', 'mixch', 'whowatch', 'twitcasting', 'tiktok']),
+    items: Object.freeze([
+      'マーケ分析レポートに、視聴者数とその1分にコメントした人を並べた図を足しました',
+      '視聴者数が急に増えた時間帯に、レイドで来たのか、コメントする人も増えたのかを書き添えます',
+      '増えた理由が記録に見当たらないときは、横の欄に一言出します(ボットかどうかまでは分かりません)',
+      '長い配信でも最初のほうの視聴者数が消えないよう、12時間分まで残すようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2398',
     date: '2026-12-07',
     summary: '顔の「+N件」が全員に付く不具合を直しました',
