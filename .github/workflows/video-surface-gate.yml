@@ -35,3 +35,6 @@ jobs:
 
       - name: 固定ページで記録・会場・スクロール・点滅を測る
         run: xvfb-run -a node scripts/video-surface-gate.mjs
+
+      - name: 顔の画像が遅れて届いても本人の顔に戻るかを測る
+        run: xvfb-run -a node scripts/video-face-slow-gate.mjs
