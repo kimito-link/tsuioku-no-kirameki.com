@@ -22,6 +22,15 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2419',
+    date: '2026-12-09',
+    summary: '来たばかりの匿名さんの番号もすぐ正しくなります',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      'コメビュで、来た直後の匿名さんに仮の番号が残ったままになることがあったのを、番号が決まったらその人の名前だけ書き直すようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2418',
     date: '2026-12-09',
     summary: '赤と青の色分けで拾える言葉が増えました',
@@ -215,18 +224,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       '動画と録画でも、投稿者を同じ形のカードで一番上に出し、題と登録者数も一緒に見られます',
       '応援ランキングの欄は応援してくれた人だけを並べるようにしました',
       '状態速報の本文に「札の検査」の行が加わり、発言していない人に「+N件」が付いた人数がその場で分かります',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2399',
-    date: '2026-12-07',
-    summary: '視聴者数が急に増えた時間帯を確かめられます',
-    platforms: Object.freeze(['youtube', 'twitch', 'kick', 'showroom', 'mixch', 'whowatch', 'twitcasting', 'tiktok']),
-    items: Object.freeze([
-      'マーケ分析レポートに、視聴者数とその1分にコメントした人を並べた図を足しました',
-      '視聴者数が急に増えた時間帯に、レイドで来たのか、コメントする人も増えたのかを書き添えます',
-      '増えた理由が記録に見当たらないときは、横の欄に一言出します(ボットかどうかまでは分かりません)',
-      '長い配信でも最初のほうの視聴者数が消えないよう、12時間分まで残すようにしました',
     ]),
   })
 ]);
