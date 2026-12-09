@@ -353,9 +353,9 @@ describe('7. 動画の数字(ある値だけ)と、ライブだけの枠を隠�
       expect(VIDEO_WATCH_HIDE_LIVE_STATS_CSS).toContain(sel);
     }
   });
-  it('録画・ニコ動では、対象にできないボタン(マーケHTML・スクショ・再読み込み・コメビュ)を押せない見た目に。読み上げはどの動画でも', () => {
+  it('録画・ニコ動ではスクショ・再読み込みを押せない見た目にし、コメビュは動画の記録を開ける。読み上げはどの動画でも', () => {
     for (const src of ['vod-video', 'niconico-video']) {
-      for (const b of ['exportMarketingQuickBtn', 'devMonitorExportMarketingBtn', 'captureScreenshot', 'reloadWatchTabBtn', 'reloadWatchTabPanelBtn', 'openComeviewBtn']) {
+      for (const b of ['exportMarketingQuickBtn', 'devMonitorExportMarketingBtn', 'captureScreenshot', 'reloadWatchTabBtn', 'reloadWatchTabPanelBtn']) {
         // v0.1.2288/2291: マーケHTML のボタンは CSS で押せなくしない(押せるかは marketingExportGate.js の disabled だけ・録画も同じ)
         if (b === 'exportMarketingQuickBtn' || b === 'devMonitorExportMarketingBtn') {
           expect(VIDEO_WATCH_HIDE_LIVE_STATS_CSS).not.toContain(`="${src}"] #${b}`);
@@ -363,6 +363,7 @@ describe('7. 動画の数字(ある値だけ)と、ライブだけの枠を隠�
         }
         expect(VIDEO_WATCH_HIDE_LIVE_STATS_CSS).toContain(`="${src}"] #${b}`);
       }
+      expect(VIDEO_WATCH_HIDE_LIVE_STATS_CSS).not.toContain(`="${src}"] #openComeviewBtn`);
     }
     expect(VIDEO_WATCH_HIDE_LIVE_STATS_CSS).not.toContain('="youtube-video"] #openComeviewBtn');
     expect(VIDEO_WATCH_HIDE_LIVE_STATS_CSS).toMatch(/="1"\] #openComeviewVoiceBtn\{opacity:\.4/);
