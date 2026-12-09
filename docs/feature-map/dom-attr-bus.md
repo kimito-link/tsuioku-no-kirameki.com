@@ -115,7 +115,7 @@
 | `data-nl-video-source` | extension/viewerBehaviorBoardPaint.js | extension/viewerBehaviorBoardPaint.js |
 | `data-nl-video-top-stats` | — | extension/viewerBehaviorBoardPaint.js<br>lib/platform/platformMetricChrome.js |
 | `data-nl-video-voice-disabled` | extension/viewerBehaviorBoardPaint.js | extension/viewerBehaviorBoardPaint.js<br>lib/platform/platformMetricChrome.js<br>lib/voiceButtonLabel.js |
-| `data-nl-video-watch` | extension/viewerBehaviorBoardPaint.js | extension/popup/wirePanelVoiceReadingButton.js<br>extension/viewerBehaviorBoardPaint.js<br>lib/marketingExportGate.js |
+| `data-nl-video-watch` | extension/viewerBehaviorBoardPaint.js | extension/popup/wirePanelVoiceReadingButton.js<br>extension/popup-entry.js<br>extension/viewerBehaviorBoardPaint.js<br>lib/marketingExportGate.js |
 | `data-nl-vod-feed` | lib/videoWatch/vodVenueCommentFeed.js | lib/videoWatch/vodVenueCommentFeed.js |
 | `data-nl-voice-label` | extension/popup/wirePanelVoiceReadingButton.js | lib/voiceButtonLabel.js |
 | `data-nl-whats-new-wired` | extension/whatsNewNoticeUi.js | extension/whatsNewNoticeUi.js |

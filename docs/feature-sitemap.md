@@ -388,7 +388,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 372</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 375</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -420,6 +420,7 @@
 - `scripts/perf-ab/parity.mjs` — 会場(venue.html)が「POP(popup.html)の鏡の投影」になっているかを、時系列で測る。
 - `scripts/split-avatar-parts.mjs` — 偽市松背景の除去 + パーツ切り出し(one-off アセットパイプライン)
 - `scripts/venue-check.mjs` — 会場の全機能を、全サービスの本物のページで通し確認する計器(見るだけ)。
+- `scripts/video-surface-gate.mjs` — 動画の面の回帰ゲート。PR 本文は見ない。固定ページで記録・会場・スクロール・点滅を測る。
 - `src/data/acquirers/laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
 - `src/data/sources/laneFromStoredComments.js` — 応援ユーザーレーン: 保存済みコメント配列 → LaneCandidate[] の adapter。
 - `src/data/store/laneStore.js` — 応援ユーザーレーンの単一 store。
@@ -552,6 +553,7 @@
 - `src/lib/inlinePanelPlacementResolver.js` — インラインパネル配置の「単一の真実」コンポーネント。
 - `src/lib/inlinePanelPlacementStorage.js` — インライン配置・幅・ビューポート幅・浮遊アンカーの chrome.storage.local 正本まわり。
 - `src/lib/inlinePanelShowGate.js` — 「パネルを出してよいか / 消してよいか」を決める純関数。
+- `src/lib/inlinePanelToolbarDock.js` — 埋め込みパネルのボタン列が画面の外に落ちたとき、画面下へ戻す判定。
 - `src/lib/inlinePanelViewportWide.js` — インラインパネルを「タブ幅に近い」まで広げる幅の純粋計算（content-entry から利用）。
 - `src/lib/inlinePlacementQuickbar.js` — ヘッダーの「パネル位置」クイックバー用 純関数（v0.1.334）。
 - `src/lib/inlinePopupHostPrimaryPick.js` — 複数 `#nls-inline-popup-host` が `isConnected` なとき、どれを primary として残すか。
@@ -733,6 +735,7 @@
 - `src/lib/videoVenueGrid.js` — 会場モードの「動画のページ」だけに出す、席+吹き出しの並び(純関数・DOM なし・通信なし)。
 - `src/lib/videoWatch/reactionHeat.js` — 顔のタイルに「反応の温度」(いいね・返信の多さ)を枠の濃さで付ける(全サービス共通)。
 - `src/lib/videoWatch/videoBoardArchiveHydrate.js` — 会場(視聴ページの中・別窓)の動画の席を、横の欄と同じ記録の箱から戻す。
+- `src/lib/videoWatch/videoComeviewRoute.js` — 動画・録画の横の欄から、その動画に固定したコメビュを開く経路。
 - `src/lib/videoWatch/videoCommentFeedBar.js` — 動画のコメントを「全部読む」ときの1行(会場・横の欄で同じ文)。純関数。
 - `src/lib/videoWatch/videoVenueKind.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/vodAutoFeed.js` — POP 表示中の VOD ページ(Twitch/Kick/ツイキャス/TikTok 等)で、
@@ -1376,7 +1379,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 472</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 476</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1388,6 +1391,8 @@
 - `app/live-view.js` — global NL_BUILD_ID
 - `app/referral-attribution.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `app/supporter.js` — 追憶のきらめき サポーター(v0.1.1893・課金 第1段)。素の JS(ビルドなし)。受け口は /api/billing。
+- `eval/comment-emotion/holdout.mjs` — コメント感情の検証用セット（自作 165 件・2026-12-09）。
+- `eval/comment-emotion/neutral.mjs` — 中立文の罠 57 件（自作・2026-12-09）。
 - `eval/comment-emotion/set.mjs` — コメント感情の評価セット（自作・2026-12-08）。
 - `extension-youtube/content-chat-main.js` — YouTube のチャット欄(ページ自身の世界)で動く小さな手伝い。
 - `extension-youtube/src/content-chat-main-entry.js` — ページ自身の世界に入る束の入口。
@@ -1569,6 +1574,7 @@
 - `src/lib/commentTopicLabel.js` — コメント1件ごとに「何の話題か」を小さな1語で返す純関数(v0.1.2369)。
 - `src/lib/commentTopics.js` — 読み込んだコメントから「いまの話題」2〜3語を拾う純関数。
 - `src/lib/commentTopicTag.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/commentWarmInvite.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/consoleErrorBuffer.js` — v0.1.201: window.error / unhandledrejection を捕捉する ring buffer。
 - `src/lib/copyTextWithFallback.js` — テキストを「確実に」クリップボードへ入れるためのフォールバック付きコピー。
 - `src/lib/cssContrastRatchet.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1583,6 +1589,7 @@
 - `src/lib/elementValuesMemo.js` — 要素ごとに「前回書いたときの値の並び」を控え、全部同じなら書かずに済ませるための小さな台帳。
 - `src/lib/embeddedDataExtract.js` — ニコ生 watch ページの `#embedded-data[data-props]` から初期メタ情報を抽出する純関数。
 - `src/lib/emotionColorOverride.js` — 直した言葉の色を、この画面のメモリだけに持つ（純関数）。
+- `src/lib/emotionLexicon.js` — 赤と青の判定に使う語の正本（辞書の層）。
 - `src/lib/eventParticipationProgramsApi.js` — ニコ生「企画イベント参加番組一覧」公式 JSON API の URL 組立 & 正規化（純関数）。
 - `src/lib/executeScriptWithTimeout.js` — v0.1.441: `chrome.scripting.executeScript` を timeout 付きで実行する純関数ラッパ。
 - `src/lib/extDocBusyCensus.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1864,19 +1871,21 @@
 - `v0.1.2411` 2026-12-08 — 配信中にその場で BAN・タイムアウト
 
 ### 🏟 会場・席 (6版)
+- `v0.1.2418` 2026-12-09 — 赤と青の色分けで拾える言葉が増えました
 - `v0.1.2417` 2026-12-09 — 動画の再生回数を正しい名前で出す
 - `v0.1.2412` 2026-12-08 — 場の空気が画面ごとにずれるのを直しました
 - `v0.1.2411` 2026-12-08 — 配信中にその場で BAN・タイムアウト
 - `v0.1.2410` 2026-12-08 — 人ごとのポジティブ・ネガティブが分かるように
 - `v0.1.2404` 2026-12-07 — 会場の欄に下の文字が透けて重なるのを直しました
-- `v0.1.2398` 2026-12-07 — 顔の「+N件」が全員に付く不具合を直しました
 
 ### 🎈 吹き出し (1版)
 - `v0.1.2414` 2026-12-09 — 直した言葉の色をこのPCだけが覚えるようになりました
 
-### 🩺 診断・状態速報 (2版)
+### 🔊 読み上げ (1版)
+- `v0.1.2418` 2026-12-09 — 赤と青の色分けで拾える言葉が増えました
+
+### 🩺 診断・状態速報 (1版)
 - `v0.1.2400` 2026-12-07 — 配信者と題を横の欄の一番上に出しました
-- `v0.1.2398` 2026-12-07 — 顔の「+N件」が全員に付く不具合を直しました
 
 ### 🧊 storage安定 (1版)
 - `v0.1.2411` 2026-12-08 — 配信中にその場で BAN・タイムアウト
