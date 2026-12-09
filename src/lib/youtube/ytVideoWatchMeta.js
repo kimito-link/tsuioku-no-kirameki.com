@@ -735,9 +735,18 @@ function ytCommentAvatarUrlFromEl(el) {
   return /^https:\/\//i.test(url) ? url : fromImg;
 }
 
-/** @param {ParentNode | Element | null | undefined} root @param {string} sel */
-function queryDeep(root, sel) {
-  if (!root || typeof root.querySelector !== 'function') return null;
+const QUERY_DEEP_CHILD_CAP = 12;
+
+/**
+ * 自分の shadow に加え、子の shadow を深さ 2・子 12 件まで見る。
+ * コメント要素の中だけ。ページ全体は歩かない。
+ * @param {ParentNode | Element | null | undefined} root
+ * @param {string} sel
+ * @param {number} [depth]
+ * @returns {Element | null}
+ */
+function queryDeep(root, sel, depth = 2) {
+  if (!root || depth < 0 || typeof root.querySelector !== 'function') return null;
   try {
     const hit = root.querySelector(sel);
     if (hit) return hit;
@@ -751,6 +760,14 @@ function queryDeep(root, sel) {
       if (hit) return hit;
     } catch {
       /* shadow が読めなくても外の DOM は使う */
+    }
+    if (depth > 0) {
+      const kids = /** @type {any} */ (sr).children;
+      const n = Math.min(kids?.length || 0, QUERY_DEEP_CHILD_CAP);
+      for (let i = 0; i < n; i += 1) {
+        const hit = queryDeep(kids[i], sel, depth - 1);
+        if (hit) return hit;
+      }
     }
   }
   return null;
@@ -802,6 +819,29 @@ function ytCommentThreadRoots(root) {
     for (let i = 0; i < scopes.length; i += 1) collectQueryAll(scopes[i], YT_COMMENT_THREAD_SEL, threads, 1);
   }
   return [...new Set(threads)];
+}
+
+/**
+ * コメント欄の印。light DOM の querySelectorAll では見えない shadow のスレッドと本文の数。
+ * ホストは 40 件まで。ページ全体は歩かない。
+ * @param {ParentNode | null | undefined} root
+ * @returns {string}
+ */
+export function ytCommentDomMark(root) {
+  if (!root || typeof root.querySelectorAll !== 'function') return '0|0';
+  const threads = ytCommentThreadRoots(root);
+  const hosts = threads.length ? threads : ytCommentHostElements(root);
+  const cap = Math.min(hosts.length, 40);
+  let texts = 0;
+  for (let i = 0; i < cap; i += 1) {
+    /** @type {Element[]} */
+    const bodies = [];
+    collectQueryAll(hosts[i], '#content-text', bodies, 2);
+    for (let j = 0; j < bodies.length; j += 1) {
+      if (String(bodies[j].textContent || '').trim()) texts += 1;
+    }
+  }
+  return `${threads.length || hosts.length}|${texts}`;
 }
 
 /**
@@ -929,7 +969,19 @@ export function ytVideoCommentAuthorsFromDom(root, opts = {}) {
     let channelId = '';
     let handle = '';
     let commentId = String(el.getAttribute?.('comment-id') || el.getAttribute?.('data-comment-id') || '').trim();
-    const links = el.querySelectorAll('a[href]');
+    /** @type {Element[]} */
+    const links = [];
+    if (typeof el.querySelectorAll === 'function') {
+      try {
+        const light = el.querySelectorAll('a[href]');
+        for (let j = 0; j < light.length; j += 1) links.push(light[j]);
+      } catch {
+        /* 読めないときは shadow 側だけ */
+      }
+    }
+    // 本文と同じく、作者リンクが view-model の shadow の中だけでも ID を落とさない。
+    // 名前だけ残って id が空だと、横の欄は匿名1枚になり会場の席にならない。
+    if (!links.length) collectQueryAll(el, 'a[href]', links, 2);
     for (let j = 0; j < links.length; j += 1) {
       const href = String(links[j].getAttribute?.('href') || '');
       if (!channelId) {
@@ -1047,9 +1099,13 @@ export function ytVideoCommentsFromDom(root, opts = {}) {
     if (visited >= budget) break;
     visited += 1;
     const th = hosts[i];
-    const rawVms = th.querySelectorAll
-      ? th.querySelectorAll('ytd-comment-view-model, ytd-comment-renderer, yt-comment-view-model')
-      : [];
+    /** @type {Element[]} */
+    const rawVms = [];
+    collectQueryAll(th, YT_COMMENT_VM_SEL, rawVms, 2);
+    if (!rawVms.length) {
+      const one = queryDeep(th, YT_COMMENT_VM_SEL);
+      if (one) rawVms.push(one);
+    }
     /** 未閉じの返信ブロックで、後続スレッドまで巻き込まれないようにする */
     const list = [];
     const source = rawVms.length ? rawVms : [th];
@@ -1102,8 +1158,17 @@ function ytCommentRecordFromViewModel(el, opts = {}) {
       try { commentId = decodeURIComponent(lc[1]); } catch { commentId = lc[1]; }
     }
   }
-  /** @type {ArrayLike<Element>} */
-  const links = el.querySelectorAll ? el.querySelectorAll('a[href]') : [];
+  /** @type {Element[]} */
+  const links = [];
+  if (typeof el.querySelectorAll === 'function') {
+    try {
+      const light = el.querySelectorAll('a[href]');
+      for (let j = 0; j < light.length; j += 1) links.push(light[j]);
+    } catch {
+      /* 読めないときは shadow 側だけ */
+    }
+  }
+  if (!links.length) collectQueryAll(el, 'a[href]', links, 2);
   for (let j = 0; j < links.length; j += 1) {
     const href = String(links[j].getAttribute?.('href') || '');
     if (!channelId) {
