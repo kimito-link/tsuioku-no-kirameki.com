@@ -718,7 +718,7 @@ export const EMOTION_TONE_CSS = `
   .nlsb-bubble[data-emotion] {
     border-width: 2px;
     border-color: var(--tone);
-    background: color-mix(in srgb, var(--tone) 18%, #fffdf8);
+    background: color-mix(in srgb, var(--tone) 10%, #fffdf8);
   }
   .nlsb-bubble[data-emotion]::after {
     border-top-color: var(--tone);
@@ -795,7 +795,7 @@ export const EMOTION_TONE_CSS = `
     border-width: 1px;
     font-size: 13px;
     font-weight: 500;
-    opacity: 0.75;
+    color: #3b4556;
     box-shadow: none;
     max-width: min(22ch, 28vw);
   }
@@ -812,7 +812,7 @@ export const EMOTION_TONE_CSS = `
     padding-left: 8px;
   }
   .nlsb-bubble[data-emotion]:not(.nl-emotion-compact) {
-    border-width: 3px;
+    border-width: 2px;
   }
   .nlsb-bubble[data-emotion]:not(.nl-emotion-compact) .nlsb-bubble-text {
     font-weight: 800;
