@@ -1303,6 +1303,7 @@
 | `src/lib/videoWatch/videoIdentity.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/videoWatch/videoLoadDoneCue.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/videoWatch/videoRecordedCard.js` | 1 | ポップアップ(応援レーン) |
+| `src/lib/videoWatch/videoSurfaceRoster.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/videoWatch/videoTopStats.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/videoWatch/videoWatchCard.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/videoWatch/videoWatchCardStorage.js` | 1 | ポップアップ(応援レーン) |

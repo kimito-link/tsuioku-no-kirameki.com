@@ -693,6 +693,7 @@
     "src/lib/videoWatch/videoOfficialMetrics.js",
     "src/lib/videoWatch/videoOfficialMetricsExtras.js",
     "src/lib/videoWatch/videoRecordedCard.js",
+    "src/lib/videoWatch/videoSurfaceRoster.js",
     "src/lib/videoWatch/videoTopStats.js",
     "src/lib/videoWatch/videoVenueKind.js",
     "src/lib/videoWatch/videoWatchCard.js",
