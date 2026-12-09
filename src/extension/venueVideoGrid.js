@@ -98,7 +98,7 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
     border-width: 2px;
     padding-left: 22px;
     border-color: var(--tone);
-    background: color-mix(in srgb, var(--tone) 22%, #f7f3ea);
+    background: color-mix(in srgb, var(--tone) 10%, #fffdf8);
   }
   .nlsb-vgrid .nlsb-vgrid-ico {
     position: absolute; left: 5px; top: 6px;
@@ -112,7 +112,8 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
     border-width: 1px;
     font-size: 11px;
     font-weight: 500;
-    opacity: 0.75;
+    color: #3b4556;
+    background: rgb(255 255 255 / 85%);
     box-shadow: none;
   }
   .nlsb-vgrid .nlsb-vgrid-bubble.nl-emotion-compact .nlsb-vgrid-text {
@@ -123,7 +124,7 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
   }
   .nlsb-vgrid .nlsb-vgrid-bubble.nl-emotion-compact .nlsb-vgrid-ico { display: none; }
   .nlsb-vgrid .nlsb-vgrid-bubble[data-emotion]:not(.nl-emotion-compact) {
-    border-width: 3px;
+    border-width: 2px;
     font-weight: 800;
   }
   .nlsb-vgrid .nlsb-vgrid-bubble[data-likes='mid'] { border-width: 2px; }

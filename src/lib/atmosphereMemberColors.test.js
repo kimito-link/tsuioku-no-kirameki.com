@@ -161,7 +161,7 @@ describe('旧帯・凡例の温度順の共通化', () => {
       expect(venue.seats.map((s) => s.key)).toEqual(seats.map((s) => s.key));
       for (const seat of seats) expect(seat.emotion).toEqual(classifyCommentEmotion(seat.text));
       const dom = rootOf(nicoVideoVenueInnerHtml(venue, platform));
-      expect([...dom.querySelectorAll('.nlsb-nvv__bubble')].map((e) => e.getAttribute('style'))).toEqual(seats.map((s) => `border-color:${s.emotion.color}`));
+      expect([...dom.querySelectorAll('.nlsb-nvv__bubble')].map((e) => e.getAttribute('style'))).toEqual(seats.map((s) => `--tone:${s.emotion.color}`));
       expect([...dom.querySelectorAll('.nlsb-nvv__strip > span')].map((e) => e.getAttribute('style'))).toEqual(expected.map((c) => `flex:1;min-width:0;background:${c}`));
       const limited = buildNicoVideoVenue(board, { maxShown: 3 });
       expect(limited.moodColors).toHaveLength(3);

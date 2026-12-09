@@ -272,7 +272,7 @@ export const ATMOSPHERE_COMPACT_CSS = `
     inset: 0;
     z-index: 2147483000;
     pointer-events: none;
-    box-shadow: inset 0 0 0 4px var(--nl-mood-edge), inset 0 0 40px var(--nl-mood-edge);
+    box-shadow: inset 0 0 0 2px var(--nl-mood-edge), inset 0 0 12px var(--nl-mood-edge);
     transition: box-shadow 2s ease;
   }
 ` + MOOD_THERMO_FACE_CSS + COMMENT_TOPICS_CSS;
@@ -470,7 +470,7 @@ export function applyMoodTint(doc, temp) {
     return;
   }
   // 色は赤か青そのもの(温度の色だと弱いとき灰青になり見えなかった・同日実測)。強さは濃さで出す。
-  const mix = Math.round(Math.min(100, 45 + 55 * Math.abs(t)));
+  const mix = Math.round(Math.min(70, 30 + 40 * Math.abs(t)));
   root.setAttribute('data-nl-mood', t > 0 ? 'pos' : 'neg');
   root.style.setProperty('--nl-mood-edge', `color-mix(in srgb, ${scoreToHeatColor(t > 0 ? 1 : -1).color} ${mix}%, transparent)`);
 }
