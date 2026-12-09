@@ -98,6 +98,7 @@
 | `data-nl-status-publisher` | extension/statusPublisherHost.js | extension/statusPublisherHost.js |
 | `data-nl-story-growth-bound` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-support-wired` | extension/popup-entry.js | — |
+| `data-nl-surface-people` | extension/viewerBehaviorBoardPaint.js | extension/viewerBehaviorBoardPaint.js |
 | `data-nl-tag-sig` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-ticker-key` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-timeline-docked` | extension/popup-entry.js | extension/popup-entry.js |

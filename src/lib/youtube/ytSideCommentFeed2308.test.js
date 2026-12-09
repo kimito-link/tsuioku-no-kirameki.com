@@ -64,7 +64,7 @@ describe('v0.1.2308 気持ちの色の一覧はほか N 人で切らない', () 
     expect(html).not.toContain('ほか');
     expect(html).not.toContain('<details');
     expect(html).toContain('続きを見る（あと 6 人）');
-    expect(html.match(/class="nlsb-nvv__seat"/g)).toHaveLength(24);
+    expect(html.match(/class="nlsb-nvv__seat(?: nl-emotion-compact)?"/g)).toHaveLength(24);
     const w = new Window();
     const host = w.document.createElement('div');
     host.innerHTML = html;

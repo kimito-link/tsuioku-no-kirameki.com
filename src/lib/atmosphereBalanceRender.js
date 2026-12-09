@@ -9,6 +9,7 @@
 
 import { emotionColorOf, emotionMetaOf, scoreToHeatColor, MOOD_THERMO_CSS } from './commentEmotionHeatmap.js';
 import { escapeHtml } from './htmlEscape.js';
+import { reusedRuntimeUrl } from './intlReuse.js';
 import { getMoodPrefs } from './moodPrefs.js';
 import { negativeLeaningPeople } from './moodPeople.js';
 import { moderationPlanOf, MODERATION_TIMEOUT_MIN } from './moderationActions.js';
@@ -37,6 +38,88 @@ export const ATMOSPHERE_SECTION_LABEL = '場の空気バランス';
 export const ATMOSPHERE_HOST_ATTR = 'data-atmosphere-host';
 
 const STYLE_ID = 'nlsb-atm-style';
+
+/**
+ * 温度計の両端と真ん中。フル画像は重いので thumb128 だけ。
+ * こん太は笑顔でない半目、りんくは口を閉じた普通、たぬ姉は笑顔。
+ */
+export const MOOD_THERMO_FACES = Object.freeze({
+  neg: 'images/yukkuri-charactore-english/konta/kitsune-yukkuri-half-eyes-mouth-closed.thumb128.png',
+  mid: 'images/yukkuri-charactore-english/link/link-yukkuri-normal-mouth-closed.thumb128.png',
+  pos: 'images/yukkuri-charactore-english/tanunee/tanuki-yukkuri-smile-mouth-open.thumb128.png',
+});
+
+/** 温度計の顔と、今の言葉の位置。POP・会場・レポートで同じ文字列を使う。 */
+const MOOD_THERMO_FACE_CSS = `
+  .nlsb-atm__thermo { position: relative; height: 22px; margin: 2px 0 0; }
+  .nlsb-atm__track {
+    position: absolute;
+    left: 11px;
+    right: 11px;
+    top: 7px;
+    height: 8px;
+    border-radius: 99px;
+  }
+  .nlsb-atm__needle {
+    position: absolute;
+    top: 4px;
+    z-index: 1;
+    width: 3px;
+    height: 14px;
+    margin-left: -2px;
+    border-radius: 2px;
+    background: #fff;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 60%);
+    transition: left 1.5s ease;
+  }
+  .nlsb-atm__face {
+    position: absolute;
+    top: 0;
+    z-index: 2;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 35%);
+  }
+  .nlsb-atm__face.is-neg { left: 0; }
+  .nlsb-atm__face.is-mid { left: 50%; margin-left: -11px; }
+  .nlsb-atm__face.is-pos { right: 0; }
+  .nlsb-atm__face.is-here { box-shadow: 0 0 0 2px #ffe3a3; }
+  .nlsb-atm--light .nlsb-atm__face.is-here { box-shadow: 0 0 0 2px #8a5a00; }
+  .nlsb-atm__temp {
+    position: absolute;
+    top: 3px;
+    z-index: 3;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 99px;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 16px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background: rgb(20 29 42 / 92%);
+  }
+  .nlsb-atm__temp.is-neg { left: 24px; max-width: max(0px, calc(50% - 38px)); color: #7ea8f5; }
+  .nlsb-atm__temp.is-mid { left: calc(50% + 13px); max-width: max(0px, calc(50% - 40px)); color: #cbd5e1; }
+  .nlsb-atm__temp.is-pos { right: 24px; max-width: max(0px, calc(50% - 40px)); color: #f2545b; text-align: right; }
+  .nlsb-atm--light .nlsb-atm__temp { background: rgb(255 250 243 / 94%); }
+  .nlsb-atm--light .nlsb-atm__temp.is-pos { color: #c8323a; }
+  .nlsb-atm--light .nlsb-atm__temp.is-neg { color: #2f6fe0; }
+  .nlsb-atm--light .nlsb-atm__temp.is-mid { color: #5a4a32; }
+  .mkt-shell--warm .nlsb-atm__temp { background: rgb(255 250 243 / 94%); }
+  .mkt-shell--warm .nlsb-atm__temp.is-pos { color: #c8323a; }
+  .mkt-shell--warm .nlsb-atm__temp.is-neg { color: #2f6fe0; }
+  .mkt-shell--warm .nlsb-atm__temp.is-mid { color: #5a4a32; }
+  .mkt-shell--warm .nlsb-atm__face.is-here { box-shadow: 0 0 0 2px #8a5a00; }
+  .nlsb-atm.nlsb-atm--slim { flex-wrap: wrap; }
+  .nlsb-atm--slim .nlsb-atm__thermo { flex: 1 1 220px; width: auto; min-width: min(100%, 168px); height: 22px; margin: 0; }
+  .mkt-atm-mood + .nlsb-atm__thermo { margin: 0 0 .7rem; }
+`;
 
 /**
  * POP・会場に足す細い帯の CSS。VENUE_STAT_STRIP_CSS に連結しても、単体で注入してもよい。
@@ -182,45 +265,6 @@ export const ATMOSPHERE_COMPACT_CSS = `
     width: 116px;
     height: 7px;
   }
-  /* 2026-12-08: 場の空気は温度計1本(左=青=ネガティブ・右=赤=ポジティブ)+針。 */
-  .nlsb-atm__thermo { position: relative; margin: 2px 0 0; }
-  .nlsb-atm__track {
-    display: block;
-    height: 8px;
-    border-radius: 99px;
-  }
-  .nlsb-atm__needle {
-    position: absolute;
-    top: -3px;
-    width: 4px;
-    height: 14px;
-    margin-left: -2px;
-    border-radius: 2px;
-    background: #fff;
-    box-shadow: 0 0 0 1px rgb(0 0 0 / 60%);
-    transition: left 1.5s ease;
-  }
-  .nlsb-atm__ends {
-    display: flex;
-    justify-content: space-between;
-    margin: 3px 0 0;
-    font-size: 10px;
-    font-weight: 700;
-  }
-  .nlsb-atm__ends .is-neg { color: #7ea8f5; }
-  .nlsb-atm__ends .is-pos { color: #f2545b; }
-  .nlsb-atm--light .nlsb-atm__ends .is-neg { color: #2f6fe0; }
-  .nlsb-atm--light .nlsb-atm__ends .is-pos { color: #c8323a; }
-  .nlsb-atm__temp { flex: 0 0 auto; font-weight: 800; white-space: nowrap; }
-  .nlsb-atm__temp.is-pos { color: #f2545b; }
-  .nlsb-atm__temp.is-neg { color: #7ea8f5; }
-  .nlsb-atm__temp.is-mid { color: #cbd5e1; }
-  .nlsb-atm--light .nlsb-atm__temp.is-pos { color: #c8323a; }
-  .nlsb-atm--light .nlsb-atm__temp.is-neg { color: #2f6fe0; }
-  .nlsb-atm--light .nlsb-atm__temp.is-mid { color: #5a4a32; }
-  .nlsb-atm--slim .nlsb-atm__temp { font-size: 11px; }
-  .nlsb-atm--slim .nlsb-atm__thermo { flex: 0 0 120px; margin: 0; }
-  .nlsb-atm--slim .nlsb-atm__ends { display: none; }
   /* 場全体の赤・青(画面のふち)。追憶の画面だけ(拡張のページ・WEB 版)。配信サイトのページには付けない。 */
   html[data-nl-mood]::after {
     content: '';
@@ -231,7 +275,7 @@ export const ATMOSPHERE_COMPACT_CSS = `
     box-shadow: inset 0 0 0 4px var(--nl-mood-edge), inset 0 0 40px var(--nl-mood-edge);
     transition: box-shadow 2s ease;
   }
-` + COMMENT_TOPICS_CSS;
+` + MOOD_THERMO_FACE_CSS + COMMENT_TOPICS_CSS;
 
 /**
  * マーケ分析レポートの章用 CSS。
@@ -272,7 +316,7 @@ export const ATMOSPHERE_REPORT_CSS = `
 .mkt-atm-eb__fill{display:block;height:100%;border-radius:999px;min-width:0}
 .mkt-atm-eb__n{margin:0;text-align:right;font-variant-numeric:tabular-nums;font-size:.82rem;font-weight:700;color:#cbd5e1}
 .mkt-atm-barnote{margin:.4rem 0 .8rem;color:#cbd5e1;font-size:.86rem;line-height:1.55}
-` + COMMENT_TOPICS_CSS;
+` + MOOD_THERMO_FACE_CSS + COMMENT_TOPICS_CSS;
 
 /**
  * @param {{ bands?: import('./atmosphereBalance.js').AtmosphereBand[] } | null | undefined} bal
@@ -332,25 +376,66 @@ export function moodNeedlePct(temp) {
   return Math.round((Math.sign(t) * Math.sqrt(Math.abs(t)) + 1) * 500) / 10;
 }
 
-/** @param {{ temp?: number, tempLabel?: string }} bal */
-function tempLabelHtml(bal) {
-  const t = Number(bal?.temp) || 0;
-  const tone = t >= 0.15 ? 'is-pos' : t <= -0.15 ? 'is-neg' : 'is-mid';
-  return `<span class="nlsb-atm__temp ${tone}">${escapeHtml(bal?.tempLabel || 'どちらでもない')}</span>`;
+/**
+ * 言葉の境目と同じ(±0.15)。判定そのものは moodTemperatureLabel のまま。
+ * @param {unknown} temp
+ * @returns {'neg'|'mid'|'pos'}
+ */
+function moodTone(temp) {
+  const t = Number(temp) || 0;
+  if (t >= 0.15) return 'pos';
+  if (t <= -0.15) return 'neg';
+  return 'mid';
 }
 
 /**
- * 温度計1本(左=青=ネガティブ・右=赤=ポジティブ)+針+両端の言葉。
- * @param {{ temp?: number, tempLabel?: string, total?: number }} bal
+ * 顔の URL。保存したレポートは data URL、拡張は拡張の URL、WEB 版は /app/。
+ * @param {string} path
+ * @param {Record<string, string> | null | undefined} map
  */
-function thermoHtml(bal) {
+function moodFaceSrc(path, map) {
+  const hit = map && typeof map === 'object' ? map[path] : '';
+  if (typeof hit === 'string' && hit) return hit;
+  const ext = reusedRuntimeUrl(path);
+  if (ext && ext !== path) return ext;
+  try {
+    const loc = globalThis.location;
+    const host = String(loc && loc.hostname || '');
+    const pn = String(loc && loc.pathname || '');
+    const web = host === 'app.tsuioku-no-kirameki.com'
+      || pn === '/live-view' || pn.startsWith('/live-view/')
+      || pn === '/phone' || pn.startsWith('/phone/')
+      || pn.startsWith('/app/');
+    if (web) return `/app/${path}`;
+  } catch { /* 場所が読めないときは相対パス */ }
+  return path;
+}
+
+/**
+ * 温度計1本。左がこん太、真ん中がりんく、右がたぬ姉。今の言葉はその側に置く。
+ * @param {{ temp?: number, tempLabel?: string, total?: number }} bal
+ * @param {Record<string, string> | null | undefined} [map]
+ */
+function thermoHtml(bal, map) {
   const pct = moodNeedlePct(bal?.temp);
-  const label = escapeHtml(`場の空気 ${bal?.tempLabel || 'どちらでもない'}`);
+  const tone = moodTone(bal?.temp);
+  const word = bal?.tempLabel || 'どちらでもない';
+  const name = escapeHtml(`場の空気は${word}。左のこん太がネガティブ、真ん中のりんくがどちらでもない、右のたぬ姉がポジティブ`);
+  const title = escapeHtml(`場の空気 ${word}`);
+  /** @param {'neg' | 'mid' | 'pos'} slot */
+  const face = (slot) => {
+    const src = ['"', '\n', '\r', '(', ')'].reduce((s, ch) => s.split(ch).join(''), moodFaceSrc(MOOD_THERMO_FACES[slot], map));
+    const here = tone === slot ? ' is-here' : '';
+    return `<span class="nlsb-atm__face is-${slot}${here}" style="${escapeHtml(`background-image:url("${src}")`)}"></span>`;
+  };
   return (
-    `<div class="nlsb-atm__thermo" role="img" aria-label="${label}" title="${label}">` +
+    `<div class="nlsb-atm__thermo" role="img" aria-label="${name}" title="${title}">` +
     `<span class="nlsb-atm__track" style="background:${MOOD_THERMO_CSS}"></span>` +
     `<span class="nlsb-atm__needle" style="left:${pct}%"></span>` +
-    `<div class="nlsb-atm__ends"><span class="is-neg">ネガティブ</span><span class="is-pos">ポジティブ</span></div>` +
+    face('neg') +
+    face('mid') +
+    face('pos') +
+    `<span class="nlsb-atm__temp is-${tone}" aria-hidden="true">${escapeHtml(word)}</span>` +
     `</div>`
   );
 }
@@ -393,7 +478,7 @@ export function applyMoodTint(doc, temp) {
 /**
  * 横の欄・会場向けの細い帯+1行(ユーザーのコメント本文は入れない)。
  * @param {unknown} source
- * @param {{ maxTexts?: number, playbackVposMs?: number, officialTotal?: number, theme?: 'light'|'dark', slim?: boolean, topics?: import('./commentTopics.js').CommentTopicsResult, negativePeople?: { userId: string, name: string, neg: number }[] | null }} [opts]
+ * @param {{ maxTexts?: number, playbackVposMs?: number, officialTotal?: number, theme?: 'light'|'dark', slim?: boolean, topics?: import('./commentTopics.js').CommentTopicsResult, negativePeople?: { userId: string, name: string, neg: number }[] | null, imageDataUrlMap?: Record<string, string> | null }} [opts]
  * @returns {string}
  */
 export function atmosphereCompactInnerHtml(source, opts = {}) {
@@ -415,21 +500,20 @@ export function atmosphereCompactInnerHtml(source, opts = {}) {
     const sumTitle = escapeHtml(atmosphereSummaryLine(bal));
     return (
       `<span class="nlsb-atm-slim__tag">場の空気</span>` +
-      tempLabelHtml(bal) +
       `<span class="nlsb-atm-slim__voice" title="${sumTitle}">${voice}</span>` +
       chips +
-      thermoHtml(bal)
+      thermoHtml(bal, opts.imageDataUrlMap)
     );
   }
   const theme = opts.theme === 'dark' ? 'dark' : 'light';
   const topicsHtml = commentTopicsInnerHtml(topics, { theme });
-  // 赤・青の言葉と重なる一言(前向きが多め・気になる声が多め・落ち着いている)は出さない。質問の多さだけ添える。
-  const extra = mood === '質問が多め' ? ` ・ ${escapeHtml(mood)}` : '';
+  // 赤・青の言葉は温度計の中。質問の多さだけ見出しに添える。
+  const extra = mood === '質問が多め' ? `<span class="nlsb-atm__label">${escapeHtml(mood)}</span>` : '';
   const sum = escapeHtml(atmosphereSummaryLine(bal));
   return (
     topicsHtml +
-    `<div class="nlsb-atm__head"><strong>場の空気</strong><span class="nlsb-atm__label">${tempLabelHtml(bal)}${extra}</span></div>` +
-    thermoHtml(bal) +
+    `<div class="nlsb-atm__head"><strong>場の空気</strong>${extra}</div>` +
+    thermoHtml(bal, opts.imageDataUrlMap) +
     `<p class="nlsb-atm__sum">${sum}</p>` +
     negativePeopleHtml(opts.negativePeople)
   );
@@ -514,7 +598,7 @@ export function atmosphereTimelineInnerHtml(tl) {
 /**
  * マーケ分析レポートの章。コメントが 0 件でも、章は出して「まだない」と書く(未取得と混ぜない)。
  * @param {unknown} source
- * @param {{ heading?: string, maskShare?: boolean }} [opts]
+ * @param {{ heading?: string, maskShare?: boolean, imageDataUrlMap?: Record<string, string> | null }} [opts]
  * @returns {string}
  */
 export function sectionAtmosphereBalanceHtml(source, opts = {}) {
@@ -528,7 +612,7 @@ export function sectionAtmosphereBalanceHtml(source, opts = {}) {
  * {@link sectionAtmosphereBalanceHtml} と同じ章を、重い集計(気持ちの分類・話題・時間の流れ)の合間で止まれる形で作る。
  * マーケ分析レポートが、遅い PC でこの章の間ずっと固まらないように(中身・順番は同じ)。
  * @param {unknown} source
- * @param {{ heading?: string, maskShare?: boolean }} [opts]
+ * @param {{ heading?: string, maskShare?: boolean, imageDataUrlMap?: Record<string, string> | null }} [opts]
  * @returns {Generator<undefined, string, unknown>}
  */
 export function* sectionAtmosphereBalanceSteps(source, opts = {}) {
@@ -559,6 +643,7 @@ export function* sectionAtmosphereBalanceSteps(source, opts = {}) {
   const barInner = barSegments(bal);
   const spread = escapeHtml(atmosphereSummaryLine(bal));
   const mood = escapeHtml(bal.moodLabel || 'まだコメントなし');
+  const thermo = thermoHtml(bal, opts.imageDataUrlMap);
   const hint = bal.hint
     ? `<p class="mkt-atm-hint">${escapeHtml(bal.hint)}</p>`
     : '';
@@ -584,6 +669,7 @@ export function* sectionAtmosphereBalanceSteps(source, opts = {}) {
 <p class="mkt-note">${escapeHtml(intro)}</p>
 ${topicsBlock}
 <p class="mkt-atm-mood">場の空気 · ${mood}</p>
+${thermo}
 <div class="mkt-atm-bar" role="img" aria-label="${escapeHtml('場の空気バランスの帯')}">${barInner}</div>
 <ul class="mkt-atm-legend">${legend}</ul>
 <p class="mkt-atm-spread">${spread}</p>
