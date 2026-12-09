@@ -158,7 +158,7 @@ const SUBSTANTIVE_ASK = [
  * @param {string} text
  * @returns {string}
  */
-function foldReading(text) {
+export function foldReading(text) {
   const nfkc = String(text).normalize('NFKC').toLowerCase();
   const hira = nfkc.replace(/[ァ-ヶ]/g, (ch) => {
     const c = ch.charCodeAt(0);
