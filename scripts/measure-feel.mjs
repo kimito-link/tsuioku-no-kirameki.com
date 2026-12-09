@@ -34,7 +34,7 @@ const LV = 'lv349990002';
 const WATCH_URL = `https://live.nicovideo.jp/watch/${LV}`;
 const RECENT_MS = 60_000;
 /** 計器の版。測り方を変えたら上げる(台帳で、違う測り方の数を比べないため)。 */
-export const FEEL_INSTRUMENT = 'measure-feel/2';
+export const FEEL_INSTRUMENT = 'measure-feel/3';
 
 /** 線の正本。good 以下が良、bad を超えたら悪、その間は注意。 */
 export const FEEL_BUDGET = Object.freeze({
@@ -42,6 +42,10 @@ export const FEEL_BUDGET = Object.freeze({
   pressToPaintMs: { label: '押してから反応まで', unit: 'ms', good: 200, bad: 500 },
   idleChangesPerMin: { label: '意味のない変化(60秒あたり)', unit: '回', good: 0, bad: 0 },
   wrongPeople: { label: '正解と違う表示', unit: '人', good: 0, bad: 0 },
+  // 動画の面。0 が合格。未測定(null)の版は known-good にしない(knownGoodVerdict が na を拒否する)。
+  videoSurfaceMiss: { label: '記録・会場が0の場面', unit: '件', good: 0, bad: 0 },
+  videoScrollMiss: { label: 'スクロールで増えない場面', unit: '件', good: 0, bad: 0 },
+  marketingRepaints: { label: 'マーケHTMLの点滅', unit: '回', good: 0, bad: 0 },
 });
 
 export function percentile(values, p) {
@@ -264,6 +268,18 @@ if (isMain) {
     const r = parallel ? results[i - 1] : await oneRun(i);
     if (!parallel) results.push(r);
     console.log(`[feel] ${i}回目: 新着→札 ${r.newToBadgeMs}ms・押す→反応 ${r.pressToPaintMs}ms・変化 ${r.idleChangesPerMin}回/60秒・違う人 ${r.wrongPeople}人`);
+  }
+  let surface = { videoSurfaceMiss: null, videoScrollMiss: null, marketingRepaints: null };
+  try {
+    const { measureVideoSurface } = await import('./video-surface-gate.mjs');
+    surface = await measureVideoSurface();
+  } catch (err) {
+    console.log(`[feel] 動画の面を測れなかった: ${err instanceof Error ? err.message : err}`);
+  }
+  for (const r of results) {
+    r.videoSurfaceMiss = surface.videoSurfaceMiss;
+    r.videoScrollMiss = surface.videoScrollMiss;
+    r.marketingRepaints = surface.marketingRepaints;
   }
   const summary = {};
   for (const key of Object.keys(FEEL_BUDGET)) {

@@ -113,7 +113,7 @@ jobs:
         run: xvfb-run -a npx playwright test
 
   feel:
-    # 体感の数4つ(新着が札に出るまで・押してから反応まで・意味のない変化・正解と違う表示)を CPU 4倍遅い条件で3回測る。
+    # 体感の数(新着・反応・変化・違う人に加え、記録・会場・スクロール・点滅)を CPU 4倍遅い条件で測る。
     # いまは知らせるだけ(線は追憶用の仮の値)。結果はこの実行の Summary に表で出る。止める線に上げるのは実測がそろってから。
     needs: test-and-build
     runs-on: ubuntu-latest
