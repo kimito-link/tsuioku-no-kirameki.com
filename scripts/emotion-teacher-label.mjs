@@ -76,8 +76,18 @@ const todo = fs
   .filter((t) => !done.has(t));
 console.log(`印付け済み ${done.size} 件・残り ${todo.length} 件(${MODEL})`);
 
-async function labelBatch(batch) {
-  const numbered = batch.map((t, i) => `${i + 1}. ${t.replace(/\s+/g, ' ')}`).join('\n');
+/**
+ * variant 0 は positive/negative/neutral で、variant 1 は 赤/青/灰 で、並びも逆にして聞く。
+ * 言い方と順番を変えても同じ答えになった印だけを学習に使う(先生役の気まぐれを落とす)。
+ */
+const VARIANT_WORD = { 赤: 'positive', 青: 'negative', 灰: 'neutral' };
+async function labelBatch(batch, variant = 0) {
+  const items = variant === 1 ? [...batch].reverse() : batch;
+  const numbered = items.map((t, i) => `${i + 1}. ${t.replace(/\s+/g, ' ')}`).join('\n');
+  const ask =
+    variant === 1
+      ? `次の ${items.length} 件を、配信者が赤(うれしい)・青(いやな気持ち)・灰(どちらでもない)のどれと受け取るかで分け、{"labels":["赤"|"青"|"灰", ...]} の JSON だけを番号順に返してください。\n${numbered}`
+      : `次の ${items.length} 件に印を付け、{"labels":["positive"|"negative"|"neutral", ...]} の JSON だけを番号順に返してください。\n${numbered}`;
   const res = await fetch(`${HOST}/api/chat`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -88,43 +98,50 @@ async function labelBatch(batch) {
       options: { temperature: 0 },
       messages: [
         { role: 'system', content: RULES },
-        {
-          role: 'user',
-          content: `次の ${batch.length} 件に印を付け、{"labels":["positive"|"negative"|"neutral", ...]} の JSON だけを番号順に返してください。\n${numbered}`,
-        },
+        { role: 'user', content: ask },
       ],
     }),
   });
   if (!res.ok) throw new Error(`Ollama ${res.status}`);
   const body = await res.json();
-  const labels = JSON.parse(body.message.content).labels;
+  let labels = JSON.parse(body.message.content).labels;
   if (!Array.isArray(labels) || labels.length !== batch.length) throw new Error('印の数が合わない');
+  if (variant === 1) labels = labels.map((l) => VARIANT_WORD[l] ?? l).reverse();
   return labels;
 }
 
 const fd = fs.openSync(OUT, 'a');
 const started = Date.now();
 let n = 0;
-for (let i = 0; i < todo.length; i += BATCH) {
-  const batch = todo.slice(i, i + BATCH);
-  let labels = null;
-  for (let attempt = 0; attempt < 3 && !labels; attempt += 1) {
+let disagree = 0;
+async function tryLabel(batch, variant) {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
-      labels = await labelBatch(batch);
+      return await labelBatch(batch, variant);
     } catch (e) {
       console.warn(`やり直し(${e.message})`);
     }
   }
-  if (!labels) continue;
+  return null;
+}
+for (let i = 0; i < todo.length; i += BATCH) {
+  const batch = todo.slice(i, i + BATCH);
+  const labels = await tryLabel(batch, 0);
+  const second = labels && (await tryLabel(batch, 1));
+  if (!labels || !second) continue;
   for (let k = 0; k < batch.length; k += 1) {
     if (!['positive', 'negative', 'neutral'].includes(labels[k])) continue;
+    if (labels[k] !== second[k]) {
+      disagree += 1;
+      continue;
+    }
     fs.writeSync(fd, `${JSON.stringify({ text: batch[k], label: labels[k] })}\n`);
     n += 1;
   }
   if ((i / BATCH) % 20 === 0) {
     const rate = n / ((Date.now() - started) / 1000);
-    console.log(`${n} 件(${rate.toFixed(1)} 件/秒)`);
+    console.log(`${n} 件(${rate.toFixed(2)} 件/秒・答えがそろわず捨てた ${disagree} 件)`);
   }
 }
 fs.closeSync(fd);
-console.log(`この回で ${n} 件に印を付けました: ${OUT}`);
+console.log(`この回で ${n} 件に印を付けました(そろわず捨てた ${disagree} 件): ${OUT}`);
