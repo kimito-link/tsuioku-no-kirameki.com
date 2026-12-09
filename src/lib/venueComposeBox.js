@@ -3,8 +3,15 @@
 //   送り方(post)は呼び出し側が渡す: ニコ生=content script の postCommentFromContentAsync、YouTube=YT_SEND_COMMENT。
 //   ★キー入力は会場の外へ伝えない(ページ側のショートカットや会場の Esc で閉じるに食われないように)。
 
+import { stepCommentWarmInvite } from './commentWarmInvite.js';
 import { findGiftSidebarItemsTabElement } from './giftSidebarRankTabPick.js';
 import { withRevealedVenueOfficialComposer } from './venueRevealOfficialComposer.js';
+
+/** 会場の送信欄の空きに出している案内。一言を出すあいだだけ差し替える。 */
+const VENUE_COMPOSE_PLACEHOLDER = 'ここから発言';
+
+/** @type {WeakMap<HTMLFormElement, import('./commentWarmInvite.js').CommentWarmInviteState>} */
+const venueWarmInviteState = new WeakMap();
 
 /** @typedef {{ ok?: boolean, error?: unknown, reason?: unknown, note?: unknown }} VenuePostResult */
 
@@ -39,7 +46,7 @@ export function createVenueComposeBox(post, opts = {}) {
   const input = doc.createElement('input');
   input.type = 'text';
   input.className = 'nlsb-compose-input';
-  input.placeholder = 'ここから発言';
+  input.placeholder = VENUE_COMPOSE_PLACEHOLDER;
   input.maxLength = 200;
   input.autocomplete = 'off';
   // 入力欄と結果の一言を重ねる枠(結果は入力欄の上に出し、打ち始めたら消える=周りのボタンを覆わない)。
@@ -122,6 +129,28 @@ export function createVenueComposeBox(post, opts = {}) {
   box.append(input, status);
   form.append(box, btn);
   return form;
+}
+
+/**
+ * 場の空気が赤(強い前向き)のあいだ、会場の送信欄の案内を一言に変える。
+ * 温度は呼び出し側がすでに描いた値を渡す。新しいタイマーは使わない。
+ * @param {HTMLFormElement | null | undefined} form
+ * @param {unknown} temp
+ * @param {number} now
+ * @param {boolean} live
+ * @returns {string}
+ */
+export function paintVenueComposeWarmInvite(form, temp, now, live) {
+  if (!form || typeof form.querySelector !== 'function') return '';
+  const input = form.querySelector('.nlsb-compose-input');
+  const prev = venueWarmInviteState.get(form) || null;
+  const next = stepCommentWarmInvite(prev, { temp, now, live });
+  venueWarmInviteState.set(form, next);
+  if (input && 'placeholder' in input) {
+    const want = next.text || VENUE_COMPOSE_PLACEHOLDER;
+    if (input.placeholder !== want) input.placeholder = want;
+  }
+  return next.text;
 }
 
 /**
