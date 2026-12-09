@@ -149,6 +149,9 @@ export function createSupportAvatarLoadGuard(options) {
   const succeededKeys = memory ? memory.succeededKeys : new Set();
   /** @type {WeakMap<HTMLImageElement, () => void>} */
   const activeProbes = new WeakMap();
+  /** その img にいちばん最後に頼んだ顔の URL(時間切れのあとに届いた顔を、別の人の img に貼らない) */
+  /** @type {WeakMap<HTMLImageElement, string>} */
+  const latestReq = new WeakMap();
   // venue-avatar-stale-mirror-DESIGN.md §C-1b: retryPolicy有効時にfailedKeys経由で
   //   再プローブが実際に発行された累計(§D計器のretriedTotalの実体)。
   let retriedTotal = 0;
@@ -197,6 +200,7 @@ export function createSupportAvatarLoadGuard(options) {
       retriedTotal += 1;
     }
 
+    latestReq.set(img, req);
     const cancelPrev = activeProbes.get(img);
     if (cancelPrev) {
       cancelPrev();
@@ -221,13 +225,25 @@ export function createSupportAvatarLoadGuard(options) {
         clearTimeout(timer);
         timer = null;
       }
-      activeProbes.delete(img);
+      if (activeProbes.get(img) === cancelThis) activeProbes.delete(img);
     };
 
+    /*
+     * 2026-12-10(YouTube 動画で本人の顔がゆっくり顔のまま戻らない): 時間切れは「まだ届いていない」であって「無い」ではない。
+     *   横の欄が重い間(最初の描画・大きな動画)は 3 秒を超えて届く顔があり、そのまま失敗として覚えると、
+     *   再試行の無い欄(動画の顔の列)ではずっとゆっくり顔のままだった。時間切れのあとも確かめの読み込みは止めず、
+     *   後から届いたら本物の顔に差し替える(届かずに error になったときだけ失敗で確定)。全部の欄がこの1か所を通る。
+     */
+    let timedOut = false;
     /** @param {'timeout'|'error'} kind */
     const applyFailed = (kind) => {
       if (settled) return;
-      settled = true;
+      if (kind === 'timeout') {
+        if (timedOut) return;
+        timedOut = true;
+      } else {
+        settled = true;
+      }
       const prev = failedKeys.get(key);
       failedKeys.set(key, {
         kind,
@@ -250,6 +266,11 @@ export function createSupportAvatarLoadGuard(options) {
         try { img.src = alt; } catch { /* no-op: 非DOM環境等 */ }
       }
       onFallbackApplied?.(img);
+      if (kind === 'timeout') {
+        // 読み込みの知らせ(load / error)は待ち続ける。同じ img の次の確かめ(再試行)は止めない
+        cleanup();
+        return;
+      }
       cleanup();
     };
 
@@ -261,6 +282,11 @@ export function createSupportAvatarLoadGuard(options) {
       // pickDisplaySrcがfailedKeys.has(key)を先に見てfallbackを返し続ける(再試行成功が反映
       // されないバグになる)。
       failedKeys.delete(key);
+      // 時間切れのあとに届いたとき、その img が別の人の顔に替わっていたら触らない
+      if (latestReq.get(img) !== req) {
+        cleanup();
+        return;
+      }
       img.src = req;
       try { delete img.dataset.nlsbAvatarRetrySrc; } catch { /* no-op */ }
       onRemoteSuccess?.(img);
@@ -271,12 +297,13 @@ export function createSupportAvatarLoadGuard(options) {
     probe.addEventListener('error', () => applyFailed('error'), { once: true });
     timer = setTimeout(() => applyFailed('timeout'), timeoutMs);
 
-    activeProbes.set(img, () => {
+    const cancelThis = () => {
       if (!settled) {
         settled = true;
         cleanup();
       }
-    });
+    };
+    activeProbes.set(img, cancelThis);
 
     probe.src = req;
     return probe;
