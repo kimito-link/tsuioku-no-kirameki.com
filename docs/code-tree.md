@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1588 件
+## ⚠️ 役割コメントが無いソース 18 / 1589 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1294,7 +1294,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3256)
+- 📁 **src/** (3275)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1704,7 +1704,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2869)
+  - 📁 **lib/** (2888)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1806,7 +1806,7 @@
       - `nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchMeta.test.js`
       - `nicoVideoWatchSm9RealDom.test.js`
-    - 📁 **platform/** (77)
+    - 📁 **platform/** (78)
       - 📁 **__fixtures__/** (1)
         - `eventStanding.2026-11-21.json`
       - `diagTabShare.extra.test.js`
@@ -1861,6 +1861,7 @@
       - `platformSubBoard.extra.test.js`
       - `platformSubBoard.js` — 各サービスの「2つめの公式ランキング」(Twitch・Kick のギフトサブの順位など)を、
       - `platformSubBoard.test.js`
+      - `sidePanelPlaybackCount.test.js`
       - `slowFollowerFetch.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `slowFollowerFetch.test.js`
       - `speechReactionChapter.test.js`
@@ -1933,7 +1934,7 @@
       - `twVodCommentSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
       - `twVodCommentSeed2365.test.js`
       - `twVodMore2369.test.js`
-    - 📁 **videoWatch/** (71)
+    - 📁 **videoWatch/** (73)
       - 📁 **fixtures/** (2)
         - `twitcasting-movie-843232645-comment-items.slim.html`
         - `twitch-vod-2940252213-replay-chat.slim.html`
@@ -1987,6 +1988,8 @@
       - `videoRecordedCardIdb.test.js`
       - `videoReplyVisual.test.js`
       - `videoSidePanelFacesFirst.test.js`
+      - `videoSurfaceRoster.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+      - `videoSurfaceRoster.test.js`
       - `videoTopStats.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `videoTopStats.test.js`
       - `videoTopStatsReadCount2319.test.js`
@@ -2011,7 +2014,7 @@
       - `wwArchiveSeed2366.test.js`
       - `wwParse.js` — ふわっち(whowatch.tv)の配信とコメントを、YouTube 版の記録と同じ形にする(純関数)
       - `wwParse.test.js`
-    - 📁 **youtube/** (189)
+    - 📁 **youtube/** (190)
       - 📁 **fixtures/** (10)
         - 📁 **real-dom/** (9)
           - `README.md`
@@ -2079,6 +2082,7 @@
       - `ytHypeRelatedWire2367.test.js`
       - `ytIdbStoreChunkedRead.test.js`
       - `ytIdbStoreOwner.test.js`
+      - `ytLaneAssign.extra.test.js`
       - `ytLaneAssign.js` — YouTube Live コメントの 3 レーン（りんく・こん太・たぬ姉）振り分け・集計（純関数）
       - `ytLaneAssign.test.js`
       - `ytLeaderboardSig.extra.test.js`
@@ -2249,6 +2253,7 @@
     - `applyPopupWindowBounds.extra.test.js`
     - `applyPopupWindowBounds.js` — 別ウィンドウ popup の外形（幅・高さ）を chrome.windows に渡すための小さな手続き。
     - `applyPopupWindowBounds.test.js`
+    - `arrivalEffect.extra.test.js`
     - `arrivalEffect.js` — ニコ生「来場」システムメッセージ(parseArrivalComment.js でパース済み)を、パチンコの
     - `arrivalEffect.test.js`
     - `arrivalNoticeRows.js` — 来場通知を、サイドパネルの内訳と分析レポートで同じ行として数える。
@@ -2355,6 +2360,7 @@
     - `bigRecordYield.extra.test.js`
     - `bigRecordYield.js` — 大きな記録(数万行・数千人)を扱うとき、長い仕事の合間に画面へ手を返すための決まり(v0.1.1997)。
     - `bigRecordYield.test.js`
+    - `blackCurtainLedger.extra.test.js`
     - `blackCurtainLedger.js` — 黒い幕(サイドパネルの縞)の「回ごとの記録」と、ユーザーが言わなくても読める結論の1行(純粋関数・I/O禁止)。v0.1.1690
     - `blackCurtainLedger.test.js`
     - `blackCurtainLedgerWiring.wiring.test.js`
@@ -2541,6 +2547,7 @@
     - `commentEmotionEval.test.js`
     - `commentEmotionHeatmap.js` — コメントの文字だけで気持ちの温度と種類を決める(純関数)。
     - `commentEmotionHeatmap.test.js`
+    - `commentFatigue.extra.test.js`
     - `commentFatigue.js` — コメント疲労（「短い時間でコメントを打つと疲れて失速する」）をデータ化する純関数。
     - `commentFatigue.test.js`
     - `commentHarvest.js` — ニコ生PC: コメント一覧が仮想スクロールのため、スクロール位置を動かしながら DOM 上の行を拾い集める
@@ -2753,6 +2760,7 @@
     - `domWriteIfChangedWiring.wiring.test.js`
     - `effectDetailCells.js` — 演出・効果音・コメント送信の観測を割る(純関数)。
     - `effectDetailCells.test.js`
+    - `effectDirector.extra.test.js`
     - `effectDirector.js` — 「演出ディレクター」層(パチンコ的ゲーム性 Phase 1・Fable設計 2026-07-04)。
     - `effectDirector.test.js`
     - `effectSoundPlayer.js` — ギフト/広告/応援者ランキング順位変動に鳴らす短い効果音の再生ロジック(純関数+再生本体)。
@@ -2779,6 +2787,7 @@
     - `eventLiveBoardHtml.js` — イベント💎ボードの HTML（純関数・2026-11-21 Phase 2）。モデルは eventLiveBoardModel.js。
     - `eventLiveBoardModel.js` — イベント💎「いまの順位・pt・次の順位まで」ボードの表示モデル（純関数・2026-11-21 Phase 2）。
     - `eventLiveBoardModel.test.js`
+    - `eventLoopStallSummary.extra.test.js`
     - `eventLoopStallSummary.js` — 観測列の「予定時刻 vs 実発火時刻」から
     - `eventLoopStallSummary.test.js`
     - `eventParticipationProgramsApi.js` — ニコ生「企画イベント参加番組一覧」公式 JSON API の URL 組立 & 正規化（純関数）。
@@ -3206,6 +3215,7 @@
     - `liveEndedFlag.extra.test.js`
     - `liveEndedFlag.js` — 配信終了フラグ。
     - `liveEndedFlag.test.js`
+    - `liveEventBatch.extra.test.js`
     - `liveEventBatch.js` — 【層】L0 判定層(純粋関数)
     - `liveEventBatch.test.js`
     - `liveEventSender.js` — v0.1.1757: PC 側の「スマホへ新着をすぐ届ける係」。status.html?publisher=1 の送信の返事が
@@ -3267,6 +3277,7 @@
     - `liveviewSnapshotFreshness.test.js`
     - `loadLastBroadcastSummary.js` — 0.1.69 (AY): empty state（配信なし）popup で「前回の配信」cards を復元するために、
     - `loadLastBroadcastSummary.test.js`
+    - `longTaskTracker.extra.test.js`
     - `longTaskTracker.js` — メインスレッドを長時間ブロックした「Long Task」を有界に記録する純関数群。
     - `longTaskTracker.test.js`
     - `lpChangelogLink.extra.test.js`
@@ -3496,6 +3507,7 @@
     - `objectUrlRevokeQueue.test.js`
     - `observerTarget.js` — MutationObserver の監視ルートを決める（ニコ生コメントパネル優先）
     - `observerTarget.test.js`
+    - `officialCommentRate.extra.test.js`
     - `officialCommentRate.js` — 公式「本家コメ」の件数から、いまの速さ(件/分)を出す(葉モジュール・依存ゼロ)。
     - `officialCommentRate.test.js`
     - `officialContributionRankingResolver.js` — 公式貢献度ランキングの取得経路（Koken API / DOM bundle / iframe storage）から
@@ -3601,6 +3613,7 @@
     - `personProfiles.test.js`
     - `personTileDom.js` — 人物タイル(丸サムネ＋ID＋ニックネーム)の DOM ビルダー（person-tile-unify 第2コミット・2026-06-17）。
     - `personTileDom.test.js`
+    - `phoneBlocklist.extra.test.js`
     - `phoneBlocklist.js` — スマホで「この人を隠す」(純関数)。iPhone アプリの審査(ほかの人の書き込みを見せるアプリは、
     - `phoneBlocklist.test.js`
     - `phoneNativeCues.extra.test.js`
@@ -3745,6 +3758,7 @@
     - `readAllCommentsForLive.test.js`
     - `recentBroadcastLiveIds.js` — 最近の放送 liveId を `broadcastSessionSummary_v1` IDB から取得する純粋関数群。
     - `recentCommentsByUser.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `recentTextRing.extra.test.js`
     - `recentTextRing.js` — 「その人の直近N件の発言」を保持する固定長リングの純関数(v0.1.1218)。
     - `recentTextRing.test.js`
     - `recordBreakdownInStep.js` — v0.1.2242 → v0.1.2256: 「記録」の下の「内訳: 通常 N …」を、記録と【同じ行・同じ重複の決まり】から数える(状態は呼び出し側が1つ持つ)。
@@ -3753,6 +3767,7 @@
     - `recordRate.js` — 取得スピード(records/sec)の算出と健康スコア化(純ロジック)。
     - `recordRate.test.js`
     - `recordedCountTruth.test.js`
+    - `recordingStallWatchdog.extra.test.js`
     - `recordingStallWatchdog.js` — 記録停止ウォッチドッグの純粋判定ロジック。
     - `recordingStallWatchdog.test.js`
     - `referralAttribution.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -3944,6 +3959,7 @@
     - `statCardsMirrorKey.js` — popup 上部の数字カード群(記録N件・推定同時接続・来場者数・公式統計チップ)を status.html に
     - `statusActionAdvisor.js` — status.html「🩹 いま気になる点と対処」解決カードを組み立てる純関数(2026-06-18・COUNCIL status-allinone)。
     - `statusActionAdvisor.test.js`
+    - `statusCopyFreshness.extra.test.js`
     - `statusCopyFreshness.js` — 状態速報の「コピーした本文がどれくらい古いか」を、コピーする側に伝える純関数(v0.1.1222)。
     - `statusCopyFreshness.test.js`
     - `statusCoreBatch.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -4191,6 +4207,7 @@
     - `userCommentProfileMerge.test.js`
     - `userEntryAvatarResolve.js` — 1 ユーザーエントリーのアバター状態を組み立てる純関数レイヤ。
     - `userEntryAvatarResolve.test.js`
+    - `userIdPreference.extra.test.js`
     - `userIdPreference.js` — コメント記録まわり: userId の「観測強度」（数字 ID を匿名系より優先する等）
     - `userIdPreference.test.js`
     - `userLaneCandidateFolder.test.js`
@@ -4433,6 +4450,7 @@
     - `viewerSurge.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `viewerSurge.test.js`
     - `viewerSurgeHtml.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `virtualFaceGrid.extra.test.js`
     - `virtualFaceGrid.js` — 顔グリッドの「見える行だけ DOM に置く」計算と、既存のスクロール枠への取り付け。
     - `virtualFaceGrid.test.js`
     - `voiceAgeGate.js` — 読み上げアイテムが鮮度切れかどうか判定する純関数。
@@ -4588,6 +4606,7 @@
     - `watchSnapshotPartialMerge.test.js`
     - `watchTabPrioritize.js` — watch タブ候補リストを「対象 watch URL に最も近い」順に並べ替える純粋関数。
     - `watchTabPrioritize.test.js`
+    - `watchUrlFreshness.extra.test.js`
     - `watchUrlFreshness.js` — 「最後に視聴した URL（nls_last_watch_url）」フォールバックの鮮度判定。
     - `watchUrlFreshness.test.js`
     - `whatsNewAllPlatforms2290.test.js`
