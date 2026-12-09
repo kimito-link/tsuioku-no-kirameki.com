@@ -1294,7 +1294,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3255)
+- 📁 **src/** (3256)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1704,7 +1704,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2868)
+  - 📁 **lib/** (2869)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2766,6 +2766,7 @@
     - `emotionColorOverride.js` — 直した言葉の色を、この画面のメモリだけに持つ（純関数）。
     - `emotionColorOverride.test.js`
     - `emotionColorSingleSource.test.js`
+    - `emotionCompactDisplay.test.js`
     - `enrichUserLaneAggregatesEquivalence.test.js`
     - `enrichmentAvatarFallback.js` — enrichRowsWithInterceptedUserIds 内で、全ソースにアバターURLがない場合に
     - `enrichmentAvatarFallback.test.js`
