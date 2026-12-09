@@ -2,6 +2,7 @@ import { reusedDateTimeFormat } from './intlReuse.js';
 import { isSiteDefaultSilhouetteUrl, faceForRowKey, noAvatarFace } from './avatarFallbackFromUrl.js';
 import { pickAvatarUrlForUid } from './deriveAvatarUrlFromUid.js';
 import { mergeVideoCommentLists, videoCommentsDetailHtml } from './videoWatch/videoCommentDetail.js';
+import { videoAuthorLineHtml } from './videoWatch/videoReplyAuthor.js';
 /**
  * 【層】L0 判定層(純粋関数・I/O禁止)
  * 【この箱に入るもの】いま見えている視聴者について、このPCの記録から「行動」を組むことと、その文言・HTML
@@ -94,6 +95,7 @@ export function resolveViewerBehaviorAvatarUrl(id, avatarUrl, platform = '') {
  *   comments?: any[],
  *   handle?: string,
  *   channelUrl?: string,
+ *   verified?: boolean,
  *   pageOrder?: number,
  *   ageMs?: number | null,
  * }} ViewerBehaviorVisiblePerson
@@ -140,6 +142,7 @@ export function resolveViewerBehaviorAvatarUrl(id, avatarUrl, platform = '') {
  *   comments?: any[],
  *   handle?: string,
  *   channelUrl?: string,
+ *   verified?: boolean,
  *   pageOrder?: number,
  * }} ViewerBehaviorRow
  *
@@ -530,6 +533,7 @@ export function buildViewerBehaviorBoard(input) {
         comments: Array.isArray(p?.comments) ? mergeVideoCommentLists(p.comments, []) : [],
         handle: String(p?.handle || '').trim(),
         channelUrl: String(p?.channelUrl || '').trim(),
+        verified: p?.verified === true,
         pageOrder: byId.size,
         ageMs,
       });
@@ -537,6 +541,7 @@ export function buildViewerBehaviorBoard(input) {
     }
     if (Array.isArray(p?.comments) && p.comments.length) prev.comments = mergeVideoCommentLists(prev.comments, p.comments);
     if (!prev.handle && p?.handle) prev.handle = String(p.handle).trim();
+    if (p?.verified === true) prev.verified = true;
     prev.commentCount = (prev.commentCount || 0) + commentCount;
     if (giftCount != null) prev.giftCount = (prev.giftCount || 0) + giftCount;
     if (knownAmountJpy != null) prev.knownAmountJpy = (prev.knownAmountJpy || 0) + knownAmountJpy;
@@ -568,6 +573,7 @@ export function buildViewerBehaviorBoard(input) {
     if (Array.isArray(person.comments) && person.comments.length) row.comments = person.comments;
     if (person.handle) row.handle = person.handle;
     if (person.channelUrl) row.channelUrl = person.channelUrl;
+    if (person.verified) row.verified = true;
     rows.push(row);
   }
   if (anonAcc.people > 0) {
@@ -755,7 +761,7 @@ export function splitCreatorViewerReplies(items) {
 }
 
 /**
- * @typedef {{ id: string, name: string, kind: 'creator' | 'viewer', at: number | null, avatarUrl?: string, text?: string }} ViewerBehaviorReply
+ * @typedef {{ id: string, name: string, kind: 'creator' | 'viewer', at: number | null, avatarUrl?: string, text?: string, handle?: string, channelId?: string, verified?: boolean }} ViewerBehaviorReply
  */
 
 /** @param {any} raw @returns {ViewerBehaviorReply} */
@@ -770,6 +776,10 @@ function normalizeReply(raw) {
     at: Number.isFinite(atNum) && atNum > 0 ? Math.floor(atNum) : null,
     // v0.1.2263: 返信した人の顔(ページにあるときだけ・https のみ)
     ...(/^https:\/\//i.test(String(raw.avatarUrl || raw.iconUrl || '')) ? { avatarUrl: String(raw.avatarUrl || raw.iconUrl) } : {}),
+    // 2026-12-09: 返信の行に @ハンドル・✓・チャンネルへのリンクを出す(videoReplyAuthor.js)
+    ...(String(raw.handle || '').trim() ? { handle: String(raw.handle).trim() } : {}),
+    ...(String(raw.channelId || '').trim() ? { channelId: String(raw.channelId).trim() } : {}),
+    ...(raw.verified === true ? { verified: true } : {}),
     ...(text ? { text } : {}),
   };
 }
@@ -865,6 +875,8 @@ export function attachRepliesToPeople(people, comments) {
  *   comments: any[],
  *   handle: string,
  *   channelUrl: string,
+ *   avatarUrl: string,
+ *   verified: boolean,
  *   relationKnown: boolean,
  *   hasHistory: boolean,
  * }}
@@ -906,6 +918,9 @@ export function buildViewerBehaviorPersonDetail(row) {
     comments: Array.isArray(src.comments) ? src.comments : [],
     handle: String(src.handle || (String(id).startsWith('@') ? id : '')).trim(),
     channelUrl: String(src.channelUrl || '').trim(),
+    // 2026-12-09(りんく「本人のサムネ・アカウント情報も」): 見出しに顔・@ハンドル・✓を出す(videoReplyAuthor.js)
+    avatarUrl: /^https:\/\//i.test(String(src.avatarUrl || '')) ? String(src.avatarUrl) : '',
+    verified: src.verified === true,
     relationKnown: src.relation ? src.relation !== 'unknown' : !!src.relationLabel && src.relationLabel !== viewerRelationLabel('unknown'),
     hasHistory: visits.length > 0 || !!src.firstSeenText,
   };
@@ -913,7 +928,7 @@ export function buildViewerBehaviorPersonDetail(row) {
 
 /**
  * @param {ReturnType<typeof buildViewerBehaviorPersonDetail> | null | undefined} detail
- * @param {{ topicOf?: (text: string) => string }} [opts]
+ * @param {{ topicOf?: (text: string) => string, platform?: string }} [opts]
  * @returns {string}
  */
 export function viewerBehaviorPersonDetailInnerHtml(detail, opts = {}) {
@@ -945,16 +960,23 @@ export function viewerBehaviorPersonDetailInnerHtml(detail, opts = {}) {
     if (detail.firstSeenText && !/：—/.test(detail.firstSeenText)) facts.push(detail.firstSeenText);
     if (detail.lastSeenText && !/：—/.test(detail.lastSeenText) && detail.lastSeenText.replace('いちばん新しい', '') !== detail.firstSeenText.replace('最初', '')) facts.push(detail.lastSeenText);
     if (detail.giftText && detail.giftText !== 'ギフト なし') facts.push(detail.giftText);
-    if (detail.handle) facts.push(detail.handle);
-    const link = /^https:\/\//i.test(detail.channelUrl)
-      ? `<p><a class="nlsb-person-detail__channel" href="${esc(detail.channelUrl)}" target="_blank" rel="noopener noreferrer">チャンネルを開く</a></p>`
+    const more = facts.length
+      ? `<details class="nlsb-person-detail__more nlsb-person-detail__more--person"><summary>詳しく</summary>${facts.map((f) => `<p>${esc(f)}</p>`).join('')}</details>`
       : '';
-    const more = facts.length || link
-      ? `<details class="nlsb-person-detail__more nlsb-person-detail__more--person"><summary>詳しく</summary>${facts.map((f) => `<p>${esc(f)}</p>`).join('')}${link}</details>`
-      : '';
+    // 見出しは返信の行と同じ部品で、顔・名前(@ハンドル)・✓。名前を押すとその人のチャンネルを開く(@ハンドルとチャンネルの住所は「詳しく」から見出しへ)
+    const platform = String(opts?.platform || 'youtube');
+    const head = videoAuthorLineHtml({
+      name: detail.name,
+      handle: detail.handle,
+      avatarUrl: detail.avatarUrl,
+      verified: detail.verified,
+      channelUrl: detail.channelUrl,
+      channelId: detail.id,
+      id: detail.id,
+    }, platform);
     return (
       `<div class="nlsb-person-detail" data-user-id="${esc(detail.id)}">` +
-      `<p class="nlsb-person-detail__name">${esc(detail.name)}</p>` +
+      `<p class="nlsb-person-detail__name nlsb-person-detail__name--head">${head}</p>` +
       (detail.relationKnown ? `<p class="nlsb-person-detail__relation">${esc(detail.relationLabel)}</p>` : '') +
       `<p>${esc(detail.commentText)}</p>` +
       wrote +

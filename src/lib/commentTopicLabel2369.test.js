@@ -40,7 +40,7 @@ describe('commentTopicLabel (0.1.2369)', () => {
     const lib = readFileSync(path.join(here, 'commentTopicLabel.js'), 'utf8');
     expect(lib).not.toMatch(/fetch\(|XMLHttpRequest|MutationObserver|setInterval|setTimeout|chrome\./);
     expect(readFileSync(path.join(here, '../extension/venueBar.js'), 'utf8')).toMatch(/buildCommentTopicLabeler\(rawTexts\.length > 1/);
-    expect(readFileSync(path.join(here, '../extension/wireVideoLanePersonDetail.js'), 'utf8')).toMatch(/viewerBehaviorPersonDetailInnerHtml\(detail, \{ topicOf \}\)/);
+    expect(readFileSync(path.join(here, '../extension/wireVideoLanePersonDetail.js'), 'utf8')).toMatch(/viewerBehaviorPersonDetailInnerHtml\(detail, \{ topicOf[,}]/);
   });
 
   it('POP・コメビュの時系列は、同じ話題を 2 件以上が使う行にだけ印が付く(ギフトには付けない)', () => {

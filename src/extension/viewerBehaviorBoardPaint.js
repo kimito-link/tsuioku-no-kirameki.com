@@ -68,6 +68,12 @@ export function viewerBehaviorBoardStyleText(rootSel, _placement = 'overlay') {
     rootSel + ' .nlsb-person-detail__name{font-weight:700;}' +
     rootSel + ' .nlsb-person-detail__replies{margin:6px 0;}' +
     rootSel + ' .nlsb-person-detail__replies ul{margin:0;padding-left:1.2em;}' +
+    // 2026-12-09: 返信はコメントの下にぶら下げる(顔・名前・@ハンドル・✓の1行+本文)
+    rootSel + ' .nlsb-person-detail__reply-texts{list-style:none;margin:2px 0 4px;padding:0 0 0 8px;border-left:2px solid #93c5fd;}' +
+    rootSel + ' .nlsb-person-detail__reply-line{margin:3px 0;}' +
+    rootSel + ' .nlsb-person-detail__reply-body{display:block;padding-left:22px;}' +
+    rootSel + ' .nlsb-person-detail__name--head .nl-reply-author__face{width:28px;height:28px;font-size:13px;}' +
+    rootSel + ' .nlsb-person-detail__name--head .nl-reply-author__name{font-size:13px;}' +
     rootSel + ' .nlsb-person-detail__comeview{margin:6px 0 0;padding:4px 8px;font:inherit;font-size:12px;cursor:pointer;}' +
     rootSel + ' .nlsb-viewer-behavior--video .nlsb-viewer-behavior__pending-toggle{margin:0 0 6px;}' +
     rootSel + ' .nlsb-viewer-behavior__scope{font-size:11px;color:#5a4a32;}' +

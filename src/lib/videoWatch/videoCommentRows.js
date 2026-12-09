@@ -57,6 +57,14 @@ export function videoCommentRowsForStore(comments, opts = {}) {
   const vid = String(opts.videoId || '').trim();
   const platform = String(opts.platform || '').trim();
   const now = Number.isFinite(Number(opts.nowMs)) && Number(opts.nowMs) > 0 ? Number(opts.nowMs) : Date.now();
+  // 2026-12-09: 親の番号だけ持つ返信(YouTube)にも、コメビュで「↩ 親の名前」が出るよう、同じ束の親の名前を引く
+  /** @type {Map<string, string>} */
+  const nameById = new Map();
+  for (const c of list) {
+    const cid = String(c?.commentId || '').trim();
+    const nm = String(c?.name || c?.handle || '').trim();
+    if (cid && nm) nameById.set(cid, nm);
+  }
   /** @type {any[]} */
   const out = [];
   const seen = new Set();
@@ -91,10 +99,14 @@ export function videoCommentRowsForStore(comments, opts = {}) {
       skipVoice: true,
       videoComment: true,
       ...(c.isCreator === true ? { isCreator: true } : {}),
+      ...(c.verified === true ? { verified: true } : {}),
+      ...(c.artist === true ? { artist: true } : {}),
       ...(Number(c.replyLevel) > 0 || c.replyToName || c.replyTo || c.parentId ? {
         replyLevel: 1,
         parentId: String(c.parentId || ''),
-        ...(c.replyToName || c.replyTo ? { replyToName: String(c.replyToName || c.replyTo) } : {}),
+        ...(c.replyToName || c.replyTo || nameById.get(String(c.parentId || ''))
+          ? { replyToName: String(c.replyToName || c.replyTo || nameById.get(String(c.parentId || ''))) }
+          : {}),
       } : {}),
       ...(c.paid || c.giftName || Number(c.amount) > 0 ? {
         paid: true,

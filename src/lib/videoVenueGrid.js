@@ -6,6 +6,7 @@ import { commentSentiment } from './commentSentiment.js';
 import { classifyCommentEmotion, summarizeVenueMood, compareEmotionWarmFirst } from './commentEmotionHeatmap.js';
 import { parseLikeText } from './likeText.js';
 import { commentMetaLineOf } from './commentMetaLine.js';
+import { isVideoReplyOnlyAuthor, videoRepliesReceivedBy } from './videoWatch/videoReplyAuthor.js';
 
 /** 「新しい」の段に入れる古さの上限(7日) */
 export const VIDEO_GRID_NEW_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -82,11 +83,21 @@ export function isVideoSeatEligibleAuthor(row) {
 }
 
 /**
+ * 会場・横の欄の会場に席を作る人。2026-12-09: 書いたものが全部返信の人は席を作らない
+ *   (返信は親コメントの席の下に顔つきで出る・videoReplyAuthor.js)。顔の列(videoSurfacePeople)には今までどおり出る。
+ * @param {any} row
+ */
+export function isVideoSeatAuthor(row) {
+  return isVideoSeatEligibleAuthor(row) && !isVideoReplyOnlyAuthor(row);
+}
+
+/**
+ * 席の数(isVideoSeatAuthor)。
  * @param {unknown} rows
  * @returns {number}
  */
 export function videoSeatEligibleAuthorCount(rows) {
-  return (Array.isArray(rows) ? rows : []).filter(isVideoSeatEligibleAuthor).length;
+  return (Array.isArray(rows) ? rows : []).filter(isVideoSeatAuthor).length;
 }
 
 
@@ -110,7 +121,7 @@ export function videoSeatEligibleAuthorCount(rows) {
  *   recentTexts: string[],
  *   recentMetas: string[],
  *   replyCount?: number,
- *   replies?: { id: string, name: string, text: string, kind: 'creator' | 'viewer' }[],
+ *   replies?: { id: string, name: string, text: string, kind: 'creator' | 'viewer', handle?: string, avatarUrl?: string, verified?: boolean }[],
  *   likeTotal?: number,
  * }} VideoGridSeat
  * @typedef {{ band: number, hint: string, seats: VideoGridSeat[] }} VideoGridBand
@@ -211,7 +222,7 @@ export function buildVideoVenueGridModel(board, opts = {}) {
   /** @type {any[]} */
   const all = Array.isArray(board.rows) ? board.rows : [];
   const rows = all
-    .filter(isVideoSeatEligibleAuthor)
+    .filter(isVideoSeatAuthor)
     .slice()
     .sort((a, b) => compareVideoRows(a, b, board.platform))
     .slice(0, max);
@@ -219,7 +230,9 @@ export function buildVideoVenueGridModel(board, opts = {}) {
   const bands = [];
   for (const r of rows) {
     const comments = Array.isArray(r.comments) ? r.comments : [];
-    const c = comments.find((/** @type {any} */ x) => String(x?.text || '').trim());
+    // 席の吹き出しは、その人が自分で書いたコメント(返信でないもの)を先に。返信は親の席の下に出ている
+    const c = comments.find((/** @type {any} */ x) => String(x?.text || '').trim() && !String(x?.parentId || '').trim())
+      || comments.find((/** @type {any} */ x) => String(x?.text || '').trim());
     const time = videoCommentTimeLabel(c);
     const likes = videoCommentLikes(c);
     const text = String(c?.text || '').replace(/\s+/g, ' ').trim();
@@ -249,23 +262,17 @@ export function buildVideoVenueGridModel(board, opts = {}) {
       // v0.1.2272(TNKC-49): recentTexts と同じ並びの小さな 1 行(返信先・👍)。発言パネルで本文の下に出す
       recentMetas: recent.map((/** @type {{ meta: string }} */ x) => x.meta),
       ...(() => {
-        const cr = Array.isArray(r.creatorReplies) ? r.creatorReplies : [];
-        const vr = Array.isArray(r.viewerReplies) ? r.viewerReplies : [];
-        const seenRep = new Set();
-        const allReplies = [...cr, ...vr]
-          .filter((/** @type {any} */ x) => {
-            if (!x || typeof x !== 'object') return false;
-            const k = `${String(x.id || '').trim()}|${String(x.text || '').replace(/\s+/g, ' ').trim()}`;
-            if (seenRep.has(k)) return false;
-            seenRep.add(k);
-            return true;
-          })
-          .map((/** @type {any} */ x) => ({
-            id: String(x.id || '').trim(),
-            name: String(x.name || '').trim() || '視聴者',
-            text: String(x.text || '').replace(/\s+/g, ' ').trim().slice(0, 140),
-            kind: /** @type {'creator' | 'viewer'} */ (x.kind === 'creator' ? 'creator' : 'viewer'),
-          }));
+        // 2026-12-09(りんく「返信は親の下にぶらさげる」「本人のサムネ・アカウント情報も」): 受けた返信を古い順に1つの一覧にし、
+        //   返した人の顔・@ハンドル・✓・チャンネルの住所も持たせる(videoReplyAuthor.js が描く)
+        const allReplies = videoRepliesReceivedBy(r).map((/** @type {any} */ x) => ({
+          id: String(x.channelId || x.id || '').trim(),
+          name: String(x.name || '').trim() || String(x.handle || '').replace(/^@/, '') || '視聴者',
+          text: String(x.text || '').replace(/\s+/g, ' ').trim().slice(0, 140),
+          kind: /** @type {'creator' | 'viewer'} */ (x.kind === 'creator' || x.isCreator === true ? 'creator' : 'viewer'),
+          ...(String(x.handle || '').trim() ? { handle: String(x.handle).trim() } : {}),
+          ...(/^https:\/\//i.test(String(x.avatarUrl || '')) ? { avatarUrl: String(x.avatarUrl) } : {}),
+          ...(x.verified === true ? { verified: true } : {}),
+        }));
         const likeSum = (Array.isArray(r.comments) ? r.comments : []).reduce(
           (/** @type {number} */ acc, /** @type {any} */ c) => acc + (Number(c?.likeCount) > 0 ? Math.floor(Number(c.likeCount)) : 0),
           0,

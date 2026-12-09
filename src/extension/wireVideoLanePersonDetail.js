@@ -25,11 +25,12 @@ export function wireVideoLanePersonDetail(box, opts = {}) {
   // キャプチャ段階で止める。document の live 用リスナー（wireLaneUserDetailOpen）が窓を開かないようにする。
   box.addEventListener('error', (/** @type {Event} */ ev) => {
     const img = /** @type {HTMLImageElement|null} */ (ev.target);
-    if (!img?.matches?.('img.nlsb-person-detail__reply-face')) return;
+    // 返信した人・本人の顔(videoReplyAuthor.js)が 404 のときは頭文字にする
+    if (!img?.matches?.('img.nl-reply-author__face')) return;
     const fallback = img.ownerDocument.createElement('span');
-    fallback.className = 'nlsb-person-detail__reply-face';
+    fallback.className = 'nl-reply-author__face';
     fallback.setAttribute('aria-hidden', 'true');
-    fallback.textContent = '?';
+    fallback.textContent = String(img.closest?.('.nl-reply-author')?.querySelector?.('.nl-reply-author__name')?.textContent || '?').replace(/^@/, '').slice(0, 1) || '?';
     img.replaceWith(fallback);
   }, true);
   box.addEventListener('click', (/** @type {any} */ ev) => {
@@ -85,7 +86,7 @@ function showVideoLanePersonDetail(box, tile, id, board) {
     for (const r of Array.isArray(board?.rows) ? board.rows : []) for (const c of Array.isArray(r?.comments) ? r.comments : []) if (c && c.text) texts.push(String(c.text));
     topicOf = buildCommentTopicLabeler(texts);
   } catch { /* 話題が無いだけ */ }
-  const html = viewerBehaviorPersonDetailInnerHtml(detail, { topicOf });
+  const html = viewerBehaviorPersonDetailInnerHtml(detail, { topicOf, platform: platform || 'youtube' });
   if (detailEl.innerHTML !== html) detailEl.innerHTML = html;
   box.__nlsbOpenDetailId = id;
   const selected = box.querySelectorAll('.nl-story-userlane-cell[aria-expanded="true"]');

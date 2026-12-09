@@ -92,6 +92,7 @@ export function hydrateVideoWatchCardBehavior(card, archiveRows) {
     at: Number(a.postedAtMs || a.at) > 0 ? Math.floor(Number(a.postedAtMs || a.at)) : 0,
     handle: String(a.handle || '').trim(),
     channelId: String(a.channelId || '').trim(),
+    ...(a.verified === true ? { verified: true } : {}),
   })), comments);
   const platform = String(card.behavior?.platform || card.platform || 'youtube');
   return buildViewerBehaviorBoard({

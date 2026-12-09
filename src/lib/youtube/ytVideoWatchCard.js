@@ -165,6 +165,7 @@ export function buildYtVideoWatchCardModel(input) {
       channelId: String(a?.channelId || '').trim(),
       handle: String(a?.handle || '').trim(),
       channelUrl: ytChannelUrlOf(a),
+      ...(a?.verified === true ? { verified: true } : {}),
     })), src.videoComments);
   // v0.1.2263: サムネイルを押したときに出す「この動画で書いたこと」(本文・いいね・返信)。ページの行だけ・作らない。
   const peopleWithComments = attachVideoCommentsToPeople(visiblePeople, src.videoComments);

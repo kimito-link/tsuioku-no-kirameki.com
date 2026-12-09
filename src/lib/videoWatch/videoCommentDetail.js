@@ -1,5 +1,5 @@
-import { isSiteDefaultSilhouetteUrl } from '../avatarFallbackFromUrl.js';
 import { commentTopicTagHtml } from '../commentTopicTag.js';
+import { videoAuthorLineHtml } from './videoReplyAuthor.js';
 
 /**
  * 【層】L0 判定層(純粋関数・I/O禁止)
@@ -20,9 +20,11 @@ export const VIDEO_COMMENTS_PER_PERSON_CAP = 8;
 export const VIDEO_REPLIES_PER_COMMENT_CAP = 12;
 /** 詳しくを開かなくても見える件数 */
 export const VIDEO_COMMENTS_SHOWN_FIRST = 3;
+/** 1件のコメントの下に、開かなくても見える返信の件数 */
+export const VIDEO_REPLIES_SHOWN_FIRST = 3;
 
 /**
- * @typedef {{ id: string, name: string, avatarUrl: string, isCreator: boolean, text: string, timeText: string, likes: string, at: number | null }} VideoCommentReply
+ * @typedef {{ id: string, name: string, handle: string, channelId: string, avatarUrl: string, verified: boolean, artist: boolean, isCreator: boolean, text: string, timeText: string, likes: string, at: number | null }} VideoCommentReply
  * @typedef {{
  *   id: string,
  *   text: string,
@@ -41,6 +43,7 @@ export const VIDEO_COMMENTS_SHOWN_FIRST = 3;
  *   replyCount: number | null,
  *   replies: VideoCommentReply[],
  *   replyTo: string,
+ *   parentId: string,
  * }} VideoCommentDetail
  */
 
@@ -68,7 +71,11 @@ function normalizeReply(raw) {
   return {
     id: str(r.channelId || r.userId || r.handle || r.id, 120),
     name: str(r.name || r.displayName || r.handle, 80),
+    handle: str(r.handle, 80),
+    channelId: str(r.channelId, 40),
     avatarUrl: /^https:\/\//i.test(String(r.avatarUrl || r.iconUrl || '')) ? String(r.avatarUrl || r.iconUrl) : '',
+    verified: r.verified === true,
+    artist: r.artist === true,
     isCreator: r.isCreator === true || r.kind === 'creator',
     text: str(r.text, 300),
     timeText: str(r.timeText, 40),
@@ -104,6 +111,8 @@ export function normalizeVideoComment(raw) {
     replyCount: posIntOrNull(r.replyCount),
     replies,
     replyTo: str(r.replyTo || r.replyToName, 80),
+    // 返信の親コメントの番号(YouTube のように親と子がつながっているサービスだけ。ニコ動の >>番号・Kick の「〇〇に返信」には無い)
+    parentId: str(r.parentId, 120),
   };
 }
 
@@ -194,7 +203,7 @@ export function attachVideoCommentsToPeople(people, rows) {
   for (const [parent, list] of repliesByParent) {
     const top = topById.get(parent);
     const replyTo = String(top?.name || top?.handle || '').trim();
-    for (const r of list) push(r, { ...r, replies: [], ...(replyTo ? { replyTo } : {}) });
+    for (const r of list) push(r, { ...r, replies: [], parentId: parent, ...(replyTo ? { replyTo } : {}) });
   }
   return list.map((p) => {
     /** @type {any[]} */
@@ -257,39 +266,47 @@ export function videoCommentMetaParts(c) {
 /**
  * 返信の一行(投稿者が返したか・だれが返したか・読み込まれていない分)。返信が1件も無いと分かっていれば ''。
  * @param {VideoCommentDetail} c
+ * @param {string} [platform] 返信した人のアカウントの住所の決め方(videoReplyAuthor.js)
  * @returns {string} HTML
  */
-export function videoCommentRepliesHtml(c) {
+export function videoCommentRepliesHtml(c, platform = 'youtube') {
   const loaded = c.replies.length;
   const total = c.replyCount != null ? Math.max(c.replyCount, loaded) : loaded;
   if (total <= 0) return '';
-  const creator = c.replies.filter((r) => r.isCreator);
-  const viewers = c.replies.filter((r) => !r.isCreator);
   const bits = [];
   bits.push(`返信 ${total.toLocaleString('ja-JP')}件`);
-  const unreadN = total - loaded;
-  if (creator.length) bits.push('<span class="nlsb-person-detail__owner-reply" data-owner-reply="1">投稿者の返信 あり</span>');
-  else if (unreadN <= 0) bits.push('<span class="nlsb-person-detail__owner-reply" data-owner-reply="0">投稿者の返信 なし</span>');
-  if (viewers.length) {
-    const faces = viewers.slice(0, 6).map((r) => {
-      const face = r.avatarUrl && !isSiteDefaultSilhouetteUrl(r.avatarUrl) ? `<img class="nlsb-person-detail__reply-face" src="${esc(r.avatarUrl)}" alt="" width="16" height="16" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : '';
-      return `<span class="nlsb-person-detail__reply-who">${face}${esc(r.name || r.id)}</span>`;
-    }).join('、');
-    const more = viewers.length > 6 ? ` ほか${(viewers.length - 6).toLocaleString('ja-JP')}人` : '';
-    bits.push(`視聴者の返信 ${faces}${more}`);
-  }
   const unread = total - loaded;
+  if (c.replies.some((r) => r.isCreator)) bits.push('<span class="nlsb-person-detail__owner-reply" data-owner-reply="1">投稿者の返信 あり</span>');
+  else if (unread <= 0) bits.push('<span class="nlsb-person-detail__owner-reply" data-owner-reply="0">投稿者の返信 なし</span>');
   if (unread > 0) bits.push(loaded > 0 ? `（あと${unread.toLocaleString('ja-JP')}件は未読み込み）` : '（未読み込み）');
-  return `<p class="nlsb-person-detail__comment-replies" data-replies-loaded="${loaded}" data-replies-total="${total}">${bits.join(' ・ ')}</p>`;
+  // 2026-12-09(りんく「返信の場合、最新順じゃなくてぶらさげるべき」): 返信はこのコメントの下にぶら下げる。
+  //   1件ずつ、返した人の顔・名前(@ハンドル)・✓・投稿者の札と本文(videoReplyAuthor.js・会場と同じ部品)。古い順・先頭の数件はそのまま、残りは「詳しく」
+  const line = (/** @type {VideoCommentReply} */ r) =>
+    `<li class="nlsb-person-detail__reply-line" data-reply-creator="${r.isCreator ? '1' : '0'}">${videoAuthorLineHtml(r, platform)}` +
+    (r.text ? `<span class="nlsb-person-detail__reply-body">${esc(r.text)}</span>` : '') +
+    (r.timeText || r.likes ? ` <span class="nlsb-person-detail__comment-meta">${esc([r.timeText, r.likes ? `👍 ${r.likes}` : ''].filter(Boolean).join(' ・ '))}</span>` : '') +
+    `</li>`;
+  const ordered = c.replies.map((r, i) => ({ r, i })).sort((x, y) => (x.r.at && y.r.at ? x.r.at - y.r.at : x.i - y.i)).map((x) => x.r);
+  const shown = ordered.slice(0, VIDEO_REPLIES_SHOWN_FIRST).map(line).join('');
+  const rest = ordered.slice(VIDEO_REPLIES_SHOWN_FIRST);
+  const restHtml = rest.length
+    ? `<details class="nlsb-person-detail__more"><summary>返信をもっと見る（ほか ${rest.length.toLocaleString('ja-JP')} 件）</summary><ul class="nlsb-person-detail__reply-texts">${rest.map(line).join('')}</ul></details>`
+    : '';
+  return (
+    `<p class="nlsb-person-detail__comment-replies" data-replies-loaded="${loaded}" data-replies-total="${total}">${bits.join(' ・ ')}</p>` +
+    (shown ? `<ul class="nlsb-person-detail__reply-texts">${shown}</ul>` : '') +
+    restHtml
+  );
 }
 
 /**
- * 「書いたこと」の一覧。先頭の数件はそのまま、残りは「詳しく」の中。1件ずつの細かい項目(返信の本文・時刻の印・正確ないいね数)も「詳しく」。
+ * 「書いたこと」の一覧。先頭の数件はそのまま、残りは「詳しく」の中。返信はコメントの下にぶら下げる。細かい項目(時刻の印・正確ないいね数)は「詳しく」。
  * @param {readonly any[] | null | undefined} comments
- * @param {{ topicOf?: (text: string) => string }} [opts]
+ * @param {{ topicOf?: (text: string) => string, platform?: string }} [opts]
  * @returns {string} HTML(コメントが無ければ '')
  */
 export function videoCommentsDetailHtml(comments, opts = {}) {
+  const platform = String(opts?.platform || 'youtube');
   const topicOf = opts && typeof opts.topicOf === 'function' ? opts.topicOf : null; // v0.1.2369: コメントごとの話題(小さな印・無ければ出さない)
   const list = (Array.isArray(comments) ? comments : []).map(normalizeVideoComment).filter((c) => c.text || c.id);
   if (!list.length) return '';
@@ -302,16 +319,14 @@ export function videoCommentsDetailHtml(comments, opts = {}) {
     if (c.member) extra.push(`メンバー ${c.member}`);
     if (c.badge) extra.push(c.badge);
     if (c.timeMarks.length) extra.push(`動画の時刻 ${c.timeMarks.join('、')}`);
-    const replyTexts = c.replies.filter((r) => r.text).map((r) =>
-      `<li>${esc(r.name || r.id)}${r.isCreator ? '（投稿者）' : ''}：${esc(r.text)}${r.timeText ? ` <span class="nlsb-person-detail__comment-meta">${esc(r.timeText)}</span>` : ''}${r.likes ? ` <span class="nlsb-person-detail__comment-meta">👍 ${esc(r.likes)}</span>` : ''}</li>`).join('');
-    const more = extra.length || replyTexts
-      ? `<details class="nlsb-person-detail__more"><summary>詳しく</summary>${extra.length ? `<p class="nlsb-person-detail__comment-meta">${esc(extra.join(' ・ '))}</p>` : ''}${replyTexts ? `<ul class="nlsb-person-detail__reply-texts">${replyTexts}</ul>` : ''}</details>`
+    const more = extra.length
+      ? `<details class="nlsb-person-detail__more"><summary>詳しく</summary><p class="nlsb-person-detail__comment-meta">${esc(extra.join(' ・ '))}</p></details>`
       : '';
     return (
       `<li class="nlsb-person-detail__comment"${c.id ? ` data-comment-id="${esc(c.id)}"` : ''}>` +
       (c.text ? `<p class="nlsb-person-detail__comment-text">${esc(c.text)}</p>` : '') +
       (meta.length || topic ? `<p class="nlsb-person-detail__comment-meta">${commentTopicTagHtml(topic)}${esc(meta.join(' ・ '))}</p>` : '') +
-      videoCommentRepliesHtml(c) +
+      videoCommentRepliesHtml(c, platform) +
       more +
       `</li>`
     );

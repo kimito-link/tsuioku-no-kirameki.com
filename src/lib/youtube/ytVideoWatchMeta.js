@@ -421,7 +421,7 @@ export function ytShouldCollectWatchPageComments(contentKind, isLive) {
 }
 
 /**
- * @typedef {{ channelId: string, handle: string, name: string, amount: number | null, currency: string, avatarUrl?: string, commentId?: string, commentCount?: number, creatorHeart?: boolean, creatorReply?: boolean, pending?: boolean, postedAtMs?: number | null, pageAgeMs?: number | null }} YtVideoCommentAuthor
+ * @typedef {{ channelId: string, handle: string, name: string, amount: number | null, currency: string, avatarUrl?: string, commentId?: string, commentCount?: number, creatorHeart?: boolean, creatorReply?: boolean, pending?: boolean, postedAtMs?: number | null, pageAgeMs?: number | null, verified?: boolean }} YtVideoCommentAuthor
  */
 
 /**
@@ -513,6 +513,7 @@ export function mergeYtVideoCommentAuthors(fromPage, fromDom, limit = 80) {
         channelId: d.channelId || hit.channelId,
         handle: d.handle || hit.handle,
         ...(d.avatarUrl || hit.avatarUrl ? { avatarUrl: d.avatarUrl || hit.avatarUrl } : {}),
+        ...(d.verified || hit.verified ? { verified: true } : {}),
         ...(d.postedAtMs || hit.postedAtMs ? { postedAtMs: d.postedAtMs || hit.postedAtMs } : {}),
         ...(d.pageAgeMs != null || hit.pageAgeMs != null ? { pageAgeMs: d.pageAgeMs != null ? d.pageAgeMs : hit.pageAgeMs } : {}),
       });
@@ -1017,6 +1018,7 @@ export function ytVideoCommentAuthorsFromDom(root, opts = {}) {
     const publishedText = String(publishedEl?.getAttribute?.('aria-label') || publishedEl?.getAttribute?.('title') || publishedEl?.textContent || '').trim();
     const postedAtMs = parseYtCommentPublishedAtMs(publishedText, nowMs);
     const pageAgeMs = parseYtCommentAgeMs(publishedText);
+    const verified = ytCommentAuthorMark(el) === 'verified';
     const key = channelId || handle || (name ? `name:${name}` : '');
     if (!key) continue;
     const prev = byKey.get(key);
@@ -1035,8 +1037,10 @@ export function ytVideoCommentAuthorsFromDom(root, opts = {}) {
         pending,
         postedAtMs,
         pageAgeMs,
+        ...(verified ? { verified: true } : {}),
       });
     } else {
+      if (verified) prev.verified = true;
       prev.commentCount = (Number(prev.commentCount) || 1) + 1;
       if (paid && (!prev.amount || paid.amount > prev.amount)) {
         prev.amount = paid.amount;
@@ -1204,6 +1208,7 @@ function ytCommentRecordFromViewModel(el, opts = {}) {
   const publishedEl = queryDeep(el, '#published-time-text, #published-time-text a, .published-time-text, yt-formatted-string#published-time-text');
   const publishedText = String(publishedEl?.getAttribute?.('aria-label') || publishedEl?.getAttribute?.('title') || publishedEl?.textContent || '').trim();
   const postedAtMs = parseYtCommentPublishedAtMs(publishedText, opts.nowMs);
+  const mark = ytCommentAuthorMark(el);
   const replyLevel = Number(opts.replyLevel) > 0 ? 1 : 0;
   let parentId = String(opts.parentId || '').trim();
   if (replyLevel > 0 && !parentId) parentId = parentYtCommentId(commentId);
@@ -1217,10 +1222,27 @@ function ytCommentRecordFromViewModel(el, opts = {}) {
     handle,
     avatarUrl,
     isCreator,
+    ...(mark === 'verified' ? { verified: true } : mark === 'artist' ? { artist: true } : {}),
     replyLevel,
     postedAtMs,
     ...ytCommentExtrasFromViewModel(el, publishedText),
   };
+}
+
+/**
+ * 2026-12-09: 名前の横の印。投稿者の灰色の札の中の丸いチェック(実ページ kKl0E22tU78 の ytd-author-comment-badge-renderer #icon)か、
+ *   ふつうの人の名前のバッジ(ytd-badge-supported-renderer の aria-label「確認済み」/「公式アーティスト チャンネル」)。無ければ ''。
+ * @param {Element} el
+ * @returns {'' | 'verified' | 'artist'}
+ */
+export function ytCommentAuthorMark(el) {
+  const badge = queryDeep(el, 'ytd-channel-name ytd-badge-supported-renderer:not([hidden]) [aria-label], #header-author ytd-badge-supported-renderer:not([hidden]) [aria-label]');
+  const label = String(badge?.getAttribute?.('aria-label') || '');
+  if (/アーティスト|artist/i.test(label)) return 'artist';
+  if (/確認済み|verified/i.test(label)) return 'verified';
+  // 投稿者の札の中の印: 丸いチェック(M12 1C… の円)だけを確認済みにする(ほかの形は推測しない)
+  const d = String(queryDeep(el, 'ytd-author-comment-badge-renderer #icon path')?.getAttribute?.('d') || '');
+  return /^M12 1C/.test(d) ? 'verified' : '';
 }
 
 /**
