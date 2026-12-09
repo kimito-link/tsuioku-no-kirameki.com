@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>コメントの感情判定 — 取りこぼしの構造</title>
+<style>
+  :root {
+    --bg: #fffaf2;
+    --ink: #24180f;
+    --muted: #5c5148;
+    --line: #e4d9cc;
+    --card: #fff;
+    --pos: #f2545b;
+    --mid: #a3acb8;
+    --neg: #4c8dff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.6 "Hiragino Sans", "Noto Sans JP", sans-serif;
+  }
+  main { max-width: 1080px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.6rem; line-height: 1.35; margin: 0 0 8px; }
+  h2 { font-size: 1.15rem; margin: 32px 0 8px; }
+  p { margin: 8px 0; }
+  .lead { color: var(--muted); }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 16px 0; }
+  .kpi { background: var(--card); border: 1px solid var(--line); padding: 12px; }
+  .kpi b { display: block; font-size: 1.5rem; }
+  .kpi span { color: var(--muted); font-size: 0.85rem; }
+  .flow { display: grid; gap: 8px; }
+  .box { background: var(--card); border: 1px solid var(--line); padding: 12px; }
+  .box h3 { margin: 0 0 6px; font-size: 1rem; }
+  .arrow { text-align: center; color: var(--muted); }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  table { width: 100%; border-collapse: collapse; background: var(--card); font-size: 0.92rem; }
+  th, td { border: 1px solid var(--line); padding: 8px; text-align: left; vertical-align: top; }
+  th { background: #f6efe6; }
+  .wrap { overflow-x: auto; }
+  code { font-family: ui-monospace, monospace; font-size: 0.86em; }
+  .swatch { display: inline-block; width: 0.8em; height: 0.8em; vertical-align: -0.1em; border: 1px solid #24180f; }
+  @media (width <= 720px) {
+    .kpis, .split { grid-template-columns: 1fr; }
+    h1 { font-size: 1.35rem; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>コメントの感情判定は、閉じた文字列に当たったときだけ色が付く</h1>
+  <p class="lead">2026-12-08 の調査。製品の判定は変えていない。数字は自作 300 件（正・負・中立各 100）。実在のコメントは使っていない。</p>
+
+  <div class="kpis">
+    <div class="kpi"><b>53%</b><span>今の正本の正解率</span></div>
+    <div class="kpi"><b>25%</b><span>悪口・非難の再現率（100件中25）</span></div>
+    <div class="kpi"><b>62.5%</b><span>極性がある文が灰色になる率</span></div>
+    <div class="kpi"><b>0</b><span>「きっしょ」12件の場の温度</span></div>
+  </div>
+
+  <h2>判定の通り道</h2>
+  <div class="flow">
+    <div class="box">
+      <h3>本文</h3>
+      <p>ライブも動画・録画も、ニコ生も YouTube も Twitch も同じ関数に入る。本文は外へ送らない。</p>
+    </div>
+    <div class="arrow">↓ NFKC だけ（半角カナは全角カナになる。ひらがなにはしない）</div>
+    <div class="box">
+      <h3>正本 <code>src/lib/commentEmotionHeatmap.js</code> の <code>classifyCommentEmotion</code></h3>
+      <p>手書きの正規表現 121 本（応援 36・感動 11・驚き 12・楽しい 13・少し気になる 27・疑問 6・きつい 16）。当たった種類の多数決。応援ときついが両方なら灰色。空なら灰色。</p>
+      <p>色は種類だけで決まる。ふつうと疑問は同じ灰 <span class="swatch" style="background:#a3acb8"></span> <code>#a3acb8</code>。きついだけが青 <span class="swatch" style="background:#4c8dff"></span>。応援は赤 <span class="swatch" style="background:#f2545b"></span>。</p>
+    </div>
+    <div class="split">
+      <div class="box">
+        <h3>この種類を使う画面</h3>
+        <p>会場の吹き出しと席、動画会場の枠、場の空気（POP・サイドパネル・会場・マーケの空気の章）、人の傾き、タイムシフト、動画章の分布。</p>
+        <p><code>commentSentiment</code> は同じ結果の3値を返すだけ。</p>
+      </div>
+      <div class="box">
+        <h3>別の辞書・極性なし</h3>
+        <p>マーケの感情曲線だけ <code>commenterCulturalAnalytics.js</code> の別リスト 49 本。このセットでは正解 38.3%、負の再現 2%。</p>
+        <p>話題（逃げるな・敗北・不正）は <code>commentTopics.js</code>。極性を見ないので、色が灰でも語は出る。</p>
+      </div>
+    </div>
+    <div class="arrow">↓ 場の空気は直近の種類を平均</div>
+    <div class="box">
+      <h3>針の計算 <code>moodTemperature</code></h3>
+      <p>ふつうと疑問は平均に入れない。分母に 3 を足す。絶対値 0.15 未満は「どちらでもない」。きつい 12 件なら温度 −0.70 で「ネガティブ」。当たらず灰色の 12 件なら温度 0 のまま。</p>
+    </div>
+  </div>
+
+  <h2>同じ文での実測</h2>
+  <div class="wrap">
+    <table>
+      <thead><tr><th>文</th><th>種類</th><th>色</th></tr></thead>
+      <tbody>
+        <tr><td>きっしょ / 卑怯者 / デブ</td><td>ふつう</td><td>灰</td></tr>
+        <tr><td>きもい / 最悪</td><td>きつい</td><td>青</td></tr>
+        <tr><td>きもち</td><td>きつい（誤）</td><td>青</td></tr>
+        <tr><td>気持ちいい / 気持ち悪い / えぐい / やばい</td><td>ふつう</td><td>灰</td></tr>
+        <tr><td>神社に行った / 神奈川から / 好きじゃない</td><td>応援（誤）</td><td>赤</td></tr>
+        <tr><td>かわいい 12件</td><td>場はポジティブ（+0.66）</td><td>赤側</td></tr>
+        <tr><td>きもい 12件</td><td>場はネガティブ（−0.70）</td><td>青側</td></tr>
+        <tr><td>きっしょ 12件</td><td>場はどちらでもない（0）</td><td>真ん中</td></tr>
+        <tr><td>かわいい6 + きもい6</td><td>打ち消しあってどちらでもない（−0.02）</td><td>真ん中</td></tr>
+        <tr><td>かわいい6 + きっしょ6</td><td>悪口が見えずポジティブ（+0.55）</td><td>赤側</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>案の比較（この 300 件）</h2>
+  <div class="wrap">
+    <table>
+      <thead>
+        <tr><th>案</th><th>正解</th><th>負の再現</th><th>極性の灰色</th><th>遅いPCでの1件</th><th>追加サイズ</th><th>ライセンスとリスク</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>今の正本</td>
+          <td>53%</td>
+          <td>25%</td>
+          <td>62.5%</td>
+          <td>約 27µs（実測 6.8µs ×4）</td>
+          <td>なし</td>
+          <td>表面を1語ずつ足すと同じ穴が残る。短い語は誤爆する</td>
+        </tr>
+        <tr>
+          <td>マーケ曲線の別辞書</td>
+          <td>38.3%</td>
+          <td>2%</td>
+          <td>90%</td>
+          <td>同程度</td>
+          <td>なし</td>
+          <td>正本と食い違う。やばいを負に数える</td>
+        </tr>
+        <tr>
+          <td>正規化＋境界＋否定の語幹（試作）</td>
+          <td>79.3%</td>
+          <td>68%</td>
+          <td>28%</td>
+          <td>約 34µs（実測 8.4µs ×4）</td>
+          <td>語幹 85。ファイル内</td>
+          <td>このセット向けの上限。既存の漢字語を 14 件落としている。英語スラングは残る</td>
+        </tr>
+        <tr>
+          <td>東北大 極性辞書の部分一致（2文字以上）</td>
+          <td>47.3%</td>
+          <td>34%</td>
+          <td>65%</td>
+          <td>約 0.4ms（11,000語の走査）</td>
+          <td>JSON 427KB</td>
+          <td>商用可・引用とクレジット必須。形態素解析なしの測定。きっしょは無い。デブと卑怯はある</td>
+        </tr>
+        <tr>
+          <td>同じ辞書（3文字以上）</td>
+          <td>36.3%</td>
+          <td>5%</td>
+          <td>93%</td>
+          <td>同程度</td>
+          <td>語は 6,264</td>
+          <td>誤爆は減り、配信語はほぼ消える</td>
+        </tr>
+        <tr>
+          <td>文字2-gramの線形モデル</td>
+          <td>5分割 59%（正規化すると 64%）</td>
+          <td>族を隠すと 45% / 41%</td>
+          <td>セット内の記憶</td>
+          <td>予測 2µs 未満</td>
+          <td>重み 約 45〜50KB</td>
+          <td>見た語族は当たる。未見の語族はほぼ当たらない。100年後も再学習データが要る</td>
+        </tr>
+        <tr>
+          <td>ブラウザ内のニューラル</td>
+          <td>未測定</td>
+          <td>未測定</td>
+          <td>未測定</td>
+          <td>CPUのみでは1件がミリ秒〜数十ms。4倍遅いCPUでは配信の本線に乗らない</td>
+          <td>小型でも数十MB。日本語BERT級は数百MB。今のZIPは約18MB</td>
+          <td>本文を外へ出す実装は不可。モデル形式が死ぬと動かない</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>迷惑系は感情と別の軸</h2>
+  <p>自作 54 件（文だけで迷惑 40、似ているだけ 14）と、連投の列 6 本。実在のコメントは使っていない。測定は <code>node scripts/eval-comment-nuisance.mjs</code>。写しは <code>nuisance-run.json</code>。</p>
+  <div class="wrap">
+    <table>
+      <thead><tr><th>束</th><th>件数</th><th>灰色</th><th>場の空気（8件）</th></tr></thead>
+      <tbody>
+        <tr><td>宣伝</td><td>17</td><td>17</td><td>同じ人の連投でもどちらでもない（温度 0）</td></tr>
+        <tr><td>ネタバレ</td><td>13</td><td>12</td><td>色が付いた1件は「最高だった 犯人は隣人」で赤（楽しい）</td></tr>
+        <tr><td>無意味な連打</td><td>10</td><td>10</td><td>同じ人の連投でもどちらでもない（温度 0）</td></tr>
+        <tr><td>かわいいを同じ人が8件</td><td>列</td><td>赤のまま</td><td>ポジティブ（+0.60）</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>迷惑 40 件の灰色は 39 件（97.5%）。送信前の「やさしく一言」はこの 40 件に 0 件。宣伝・ネタバレ・連打の規則が無く、受信コメントの色も見ない。</p>
+  <p>話題の語除外は見出し用で、色には書いていない。12字を超える文は語として落ちる。同じ文字の繰り返し 10 件は見出しにしない。URL を含む 4 件の色は灰色のまま。草・888・かわいいは見出しから外し、色は赤。w と www は見出しから外し、色は灰色。</p>
+  <p>ティッカーは同じ文が 3 回以上だと候補から外し、候補が無ければ最新のコメントをそのまま出す。8 件の連投はどれも fallback。2 回だけの宣伝は候補のまま。吹き出しの色は呼んでいない。</p>
+  <p>案は、色（赤・青・灰）を感情だけに残すこと。迷惑は吹き出しの印か、温度計の隣の別の一文（宣伝が続いている、など）にする。針は動かさない。連投は同じ人・同じ文・短い時間の窓で見る。1文の関数には入れない。かわいいの連投は赤のまま印だけ足す。「最高」の付いたネタバレは赤を残してネタバレの印を足す。侮辱は感情の負で、迷惑の箱には入れない。</p>
+
+  <h2>推奨</h2>
+  <p>正本を1つにし、その前に表記の正規化・語の境界・否定の反転を置く。語は表面ごとに足さず、語幹を1つ足せば「キッショ」「きっっっしょ」が同じ鍵になる形にする。マーケの曲線は別辞書をやめ、同じ種類を数える。回帰はこの 300 件で見る。</p>
+  <p>公開辞書も線形モデルも、未見の配信スラングを灰色のままにする。ニューラルは重さと配布サイズで遅いPCの本線に乗らない。</p>
+  <p class="lead">測定コマンド <code>node scripts/eval-comment-emotion.mjs</code>。結果の写しは <code>last-run.json</code>。</p>
+</main>
+</body>
+</html>

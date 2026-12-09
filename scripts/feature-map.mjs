@@ -163,6 +163,9 @@ const STORAGE_DISCONNECT_BASELINE = new Set([
   //   src/extension/venueVoicePerson.js(人ごと・storageSet を引数で受ける)、読み手は comeview-entry.js・phoneVoicePublisher.js・
   //   lib の voicePlayer.js。この解析は entry の直書きの set しか拾わないので片側に見える偽陽性(KEY_VOICE_VOLUME_PERCENT と同型)。
   'KEY_VOICE_SKIP_SYMBOLS', 'KEY_VOICE_PERSON_MODES',
+  // 場の空気「ネガティブな人を出す」: 書き手も読み手も wireMoodPrefsControls.js。
+  //   set は computed key、get は配列 KEYS 経由なので静的解析が片側だけ見る偽陽性。master でも同じ。
+  'KEY_MOOD_SHOW_NEGATIVE_PEOPLE',
   // 0.1.2057: 書き手は background-entry.js の set({ nls_stall_summary_v1: ... })(連想配列の鍵なので走査が拾えない)・読み手は status-entry.js
   'nls_stall_summary_v1',
   'KEY_ANONYMOUS_IDENTICON_ENABLED', 'KEY_AUTOPATROL_ENABLED', 'KEY_AUTOPATROL_STATE',

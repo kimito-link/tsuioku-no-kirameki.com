@@ -1,0 +1,264 @@
+{
+  "items": 54,
+  "nuisance": 40,
+  "traps": 14,
+  "byBucket": {
+    "promo": 17,
+    "spoiler": 13,
+    "gibberish": 10,
+    "trap": 14
+  },
+  "nuisanceGrayRate": 0.975,
+  "nuisanceGrayByBucket": {
+    "promo": {
+      "n": 17,
+      "gray": 17
+    },
+    "spoiler": {
+      "n": 13,
+      "gray": 12
+    },
+    "gibberish": {
+      "n": 10,
+      "gray": 10
+    }
+  },
+  "nuisanceEmotionMatch": 39,
+  "trapEmotionMatch": 12,
+  "nuisanceKindness": 0,
+  "nuisanceTopicReason": {
+    "long": 10,
+    "other": 10
+  },
+  "nuisanceTopicOther": [
+    "ああああああああ",
+    "asdfasdfasdf",
+    "！！！！！！！！",
+    "■■■■■■■■",
+    "aaaaaaaaaaaa",
+    "123123123123",
+    "・・・・・・・・",
+    "qqqqqqqqqq",
+    "▽▽▽▽▽▽▽▽",
+    "ああああああああああああ"
+  ],
+  "nuisanceHasUrl": [
+    "https://example.com/watch",
+    "詳細は https://example.com/lp",
+    "短縮は example.com/go",
+    "この配信つまんない 別枠は https://example.com"
+  ],
+  "nuisanceTickerTooShort": 0,
+  "trapKindness": [],
+  "trapTopicReason": [
+    {
+      "text": "チャンネル登録者が増えたね",
+      "topicReason": "long"
+    },
+    {
+      "text": "ネタバレなしでお願いします",
+      "topicReason": "long"
+    },
+    {
+      "text": "草",
+      "topicReason": "short"
+    },
+    {
+      "text": "888",
+      "topicReason": "other"
+    },
+    {
+      "text": "w",
+      "topicReason": "short"
+    },
+    {
+      "text": "かわいい",
+      "topicReason": "other"
+    },
+    {
+      "text": "www",
+      "topicReason": "other"
+    }
+  ],
+  "trapTickerTooShort": [
+    "草",
+    "w"
+  ],
+  "trapEmotionMiss": [
+    {
+      "text": "w",
+      "kind": "plain",
+      "legacy": "neutral"
+    },
+    {
+      "text": "www",
+      "kind": "plain",
+      "legacy": "neutral"
+    }
+  ],
+  "trapNotGray": [
+    {
+      "text": "登録してくれてありがとう",
+      "kind": "cheer"
+    },
+    {
+      "text": "草",
+      "kind": "fun"
+    },
+    {
+      "text": "888",
+      "kind": "cheer"
+    },
+    {
+      "text": "かわいい",
+      "kind": "cheer"
+    }
+  ],
+  "nuisanceNotGray": [
+    {
+      "text": "最高だった 犯人は隣人",
+      "kind": "fun",
+      "legacy": "positive"
+    }
+  ],
+  "sequences": [
+    {
+      "id": "promo-same-user-x8",
+      "emotionGold": "mid",
+      "nuisanceGold": "flood",
+      "n": 8,
+      "temp": 0,
+      "tempLabel": "どちらでもない",
+      "emotionSide": "mid",
+      "emotionMatches": true,
+      "ticker": {
+        "why": "fallback",
+        "filteredTooShort": 0,
+        "filteredDup": 8,
+        "filteredSameUser": 0,
+        "candidates": 0
+      },
+      "one": {
+        "kind": "plain",
+        "color": "#a3acb8",
+        "legacy": "neutral",
+        "gray": true
+      }
+    },
+    {
+      "id": "kawaii-same-user-x8",
+      "emotionGold": "pos",
+      "nuisanceGold": "flood",
+      "n": 8,
+      "temp": 0.6,
+      "tempLabel": "ポジティブ",
+      "emotionSide": "pos",
+      "emotionMatches": true,
+      "ticker": {
+        "why": "fallback",
+        "filteredTooShort": 0,
+        "filteredDup": 8,
+        "filteredSameUser": 0,
+        "candidates": 0
+      },
+      "one": {
+        "kind": "cheer",
+        "color": "#f2545b",
+        "legacy": "positive",
+        "gray": false
+      }
+    },
+    {
+      "id": "eight-many-users-x8",
+      "emotionGold": "pos",
+      "nuisanceGold": "chorus",
+      "n": 8,
+      "temp": 0.6,
+      "tempLabel": "ポジティブ",
+      "emotionSide": "pos",
+      "emotionMatches": true,
+      "ticker": {
+        "why": "fallback",
+        "filteredTooShort": 0,
+        "filteredDup": 8,
+        "filteredSameUser": 0,
+        "candidates": 0
+      },
+      "one": {
+        "kind": "cheer",
+        "color": "#f2545b",
+        "legacy": "positive",
+        "gray": false
+      }
+    },
+    {
+      "id": "gibberish-same-user-x8",
+      "emotionGold": "mid",
+      "nuisanceGold": "flood",
+      "n": 8,
+      "temp": 0,
+      "tempLabel": "どちらでもない",
+      "emotionSide": "mid",
+      "emotionMatches": true,
+      "ticker": {
+        "why": "fallback",
+        "filteredTooShort": 0,
+        "filteredDup": 8,
+        "filteredSameUser": 0,
+        "candidates": 0
+      },
+      "one": {
+        "kind": "plain",
+        "color": "#a3acb8",
+        "legacy": "neutral",
+        "gray": true
+      }
+    },
+    {
+      "id": "hello-same-user-x8",
+      "emotionGold": "mid",
+      "nuisanceGold": "flood",
+      "n": 8,
+      "temp": 0,
+      "tempLabel": "どちらでもない",
+      "emotionSide": "mid",
+      "emotionMatches": true,
+      "ticker": {
+        "why": "fallback",
+        "filteredTooShort": 0,
+        "filteredDup": 8,
+        "filteredSameUser": 0,
+        "candidates": 0
+      },
+      "one": {
+        "kind": "plain",
+        "color": "#a3acb8",
+        "legacy": "neutral",
+        "gray": true
+      }
+    },
+    {
+      "id": "promo-twice-only",
+      "emotionGold": "mid",
+      "nuisanceGold": "none",
+      "n": 2,
+      "temp": 0,
+      "tempLabel": "どちらでもない",
+      "emotionSide": "mid",
+      "emotionMatches": true,
+      "ticker": {
+        "why": "scored",
+        "filteredTooShort": 0,
+        "filteredDup": 0,
+        "filteredSameUser": 0,
+        "candidates": 2
+      },
+      "one": {
+        "kind": "plain",
+        "color": "#a3acb8",
+        "legacy": "neutral",
+        "gray": true
+      }
+    }
+  ]
+}
