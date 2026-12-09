@@ -11,6 +11,7 @@
  *   横の欄のカードの中に出す。描いた席の数と色は計器(pageCaptureGauge.js)へ「出ている数」として渡す(作った数ではない)。
  */
 import { buildVideoVenueGridModel, videoSeatEligibleAuthorCount, VIDEO_GRID_LEGEND } from '../videoVenueGrid.js';
+import { EMOTION_COMPACT_CLASS, isGrayEmotionDisplay } from '../commentEmotionHeatmap.js';
 import { resolveViewerBehaviorAvatarUrl } from '../viewerBehavior.js';
 import { isSafeForeignProfileUrl } from '../personDisplayResolver.js';
 import { COMMENT_TOPICS_CSS } from '../commentTopics.js';
@@ -120,7 +121,7 @@ export function nicoVideoVenueInnerHtml(venue, platform = 'niconico') {
         `</div>`
       : '';
     return (
-      `<li class="nlsb-nvv__seat" data-emotion="${esc(s.emotion.kind)}" data-sentiment="${esc(s.sentiment)}">` +
+      `<li class="nlsb-nvv__seat${isGrayEmotionDisplay(s.emotion) ? ` ${EMOTION_COMPACT_CLASS}` : ''}" data-emotion="${esc(s.emotion.kind)}" data-sentiment="${esc(s.sentiment)}">` +
       face +
       `<div class="nlsb-nvv__bubble" style="border-color:${esc(s.emotion.color)}">` +
       `<span class="nlsb-nvv__ico" style="background:${esc(s.emotion.color)};color:${ink}" title="${esc(s.emotion.label)}">${esc(s.emotion.icon)}</span>` +
@@ -185,4 +186,12 @@ export const NICO_VIDEO_VENUE_CSS = `
 .nlsb-related__thumb{flex:none;border-radius:4px;object-fit:cover}
 .nlsb-related__title{font-weight:600;line-height:1.3}
 .nlsb-related__ch,.nlsb-related__meta{opacity:.75}
+.nlsb-nvv__seat.nl-emotion-compact{position:relative;gap:0;min-width:0}
+.nlsb-nvv__seat.nl-emotion-compact>.nlsb-nvv__face-link{position:absolute;inset:0;z-index:1;font-size:0}
+.nlsb-nvv__seat.nl-emotion-compact .nlsb-nvv__face,.nlsb-nvv__seat.nl-emotion-compact .nlsb-nvv__name,.nlsb-nvv__seat.nl-emotion-compact .nlsb-nvv__meta,.nlsb-nvv__seat.nl-emotion-compact .nlsb-nvv__ico{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.nlsb-nvv__seat.nl-emotion-compact .nlsb-nvv__bubble{flex:1;min-width:0;padding:0 2px;border-width:0;background:transparent;border-radius:0}
+.nlsb-nvv__seat.nl-emotion-compact .nlsb-nvv__text{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:500;line-height:1.4;color:#7a8191}
+.nlsb-nvv__seat.nl-emotion-compact .nlsb-nvv__replies{position:relative;z-index:2}
+.nlsb-nvv__seat:not(.nl-emotion-compact) .nlsb-nvv__bubble{border-width:3px}
+.nlsb-nvv__seat:not(.nl-emotion-compact) .nlsb-nvv__text{font-weight:700}
 ` + COMMENT_TOPICS_CSS;

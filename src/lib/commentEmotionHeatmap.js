@@ -11,6 +11,7 @@
  * 色を変えるときはこの表だけを直す。どの色も暗い背景で見える明るさにしている。
  */
 import { getMoodPrefs } from './moodPrefs.js';
+import { activeEmotionKindOverride, onEmotionColorOverrideChange } from './emotionColorOverride.js';
 const TEMPERATURE_TABLE = Object.freeze([
   Object.freeze({ score: 0.82, name: '赤', hex: '#f2545b' }),
   Object.freeze({ score: 0.41, name: '薄い赤', hex: '#ef8589' }),
@@ -129,6 +130,8 @@ const CUES = {
     // 2026-12-08: 配信で多いのに「ふつう」になっていたほめ言葉・拍手
     /かわい/, /可愛/, /カワイ/, /かっこい/, /かっこよ/, /カッコい/, /カッコよ/, /格好い/,
     /ナイス/, /nice/i, /うまい/, /上手/, /お上手/, /えらい/, /偉い/, /888/, /８８８/, /👏/,
+    /すき/, /えぐ/, /よき/, /尊/, /とうと/, /てえ/, /えも/, /やば/, /きた/, /おつ/, /うぽつ/, /乙/,
+    /わろ/, /いいね/, /天才/, /優勝/, /勝ち/, /きもちい/, /気持ちい/, /うまく/,
   ],
   moved: [
     /感動/, /泣け/, /泣いた/, /嬉し/, /うれし/, /癒さ/, /いやさ/,
@@ -136,11 +139,11 @@ const CUES = {
   ],
   wow: [
     /すごい/, /すごく/, /すご/, /すげえ/, /すげー/, /凄/, /神回/, /神すぎ/,
-    /wow/i, /えっ/, /びっくり/, /驚き/,
+    /wow/i, /えっ/, /びっくり/, /驚き/, /マジ/,
   ],
   fun: [
     /楽し/, /面白/, /おもしろ/, /笑った/, /笑える/, /爆笑/, /草/,
-    /最高/, /lol/i, /😂/, /🤣/, /😆/, /♪/,
+    /最高/, /lol/i, /😂/, /🤣/, /😆/, /♪/, /(?<![a-z])w{2,}(?![a-z.])/i,
   ],
   sad: [
     /悲し/, /かなし/, /残念/, /寂し/, /さみし/, /切ない/, /微妙/, /😢/, /😭/, /😥/,
@@ -148,6 +151,7 @@ const CUES = {
     /分かりにく/, /わかりにく/, /聞き取りにく/, /聞きにく/, /聞こえにく/,
     // 2026-12-08: 軽い辛口・いじり(ニコ生などでは愛情表現のこともあるので「きつい」ではなく軽いネガティブ)
     /つまら/, /下手/, /へたくそ/, /ヘタクソ/, /帰れ/, /飽きた/, /あきた/, /馬鹿/, /ばか/, /バカ/, /あほ/, /アホ/,
+    /つら/, /辛/, /寒/,
   ],
   ask: [
     /\?/, /どうして/, /なぜ/, /なんで/, /でしょうか/, /のかな/,
@@ -155,8 +159,34 @@ const CUES = {
   harsh: [
     /最悪/, /嫌い/, /きらい/, /怒/, /ひどい/, /ひどく/, /酷い/, /ふざけ/,
     /うざ/, /ゴミ/, /消えろ/, /きも/, /は\?/, /😡/, /😠/, /💢/,
+    /きしょ/, /きんも/, /うぜ/, /きえろ/, /しね/, /氏ね/, /かす/, /ひきょう/, /卑怯/,
+    /でぶ/, /ぶす/, /ぶさい/, /むのう/, /無能/, /ざこ/, /雑魚/, /ださ/, /だせ/,
+    /つまん/, /最低/, /さいてい/, /ずる/, /ふせい/, /不正/, /逃げ/, /にげ/,
+    /くそ/, /むかつ/, /悪く/, /わるく/, /嫌/, /気持ち悪/, /きもちわる/,
   ],
 };
+
+/** パターンはモジュールで1回だけ作る。コメントのたびに new RegExp しない。 */
+const CUE_EXEC = Object.freeze(Object.fromEntries(
+  Object.entries(CUES).map(([kind, pats]) => [
+    kind,
+    pats.map((p) => new RegExp(p.source, p.flags.includes('g') ? p.flags : `${p.flags}g`)),
+  ]),
+));
+
+/** 読みを揃えた本文には、読みを揃えたパターンで当たる（かっこい は っ を落とした かこい にも当たる）。 */
+const CUE_EXEC_FOLDED = Object.freeze(Object.fromEntries(
+  Object.entries(CUE_EXEC).map(([kind, regs]) => [
+    kind,
+    regs.map((re) => {
+      const src = foldReading(re.source);
+      // えっ を え まで潰すと、えー微妙 の「え」まで驚きになる。2文字未満には潰さない。
+      const kana = src.replace(/[^ぁ-ん]/g, '');
+      if (src === re.source || kana.length < 2) return re;
+      return new RegExp(src, re.flags);
+    }),
+  ]),
+));
 
 // Substantive ask cues (anything beyond '?' / 'ない?')
 const SUBSTANTIVE_ASK = [
@@ -164,14 +194,112 @@ const SUBSTANTIVE_ASK = [
   /分かりにく/, /わかりにく/, /聞き取りにく/, /聞きにく/, /聞こえにく/,
 ];
 
-/** @param {string} text @param {readonly RegExp[]} patterns @returns {number} */
-function countHits(text, patterns) {
-  let n = 0;
-  // 添字で回す(for…of は呼ぶたびに入れ物を作り、数万件の分類で GC が重くなる。結果は同じ)
-  for (let i = 0; i < patterns.length; i += 1) {
-    if (patterns[i].test(text)) n += 1;
+/**
+ * 照合用の読み。全角半角は NFKC、カナはひらがな、小書きは大きく、長音と促音は落とす。
+ * 同じ仮名が3つ以上続いたら1つにする（きたあああ、きしょおお）。
+ * @param {string} text
+ * @returns {string}
+ */
+function foldReading(text) {
+  const nfkc = String(text).normalize('NFKC').toLowerCase();
+  const hira = nfkc.replace(/[ァ-ヶ]/g, (ch) => {
+    const c = ch.charCodeAt(0);
+    return c >= 0x30a1 && c <= 0x30f6 ? String.fromCharCode(c - 0x60) : ch;
+  });
+  return hira
+    .replace(/[ぁぃぅぇぉ]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) + 1))
+    .replace(/[っー〜～]/g, '')
+    .replace(/([ぁ-ん])\1{2,}/g, '$1');
+}
+
+/**
+ * 短い語が別の語の一部なら数えない。
+ * @param {string} stem @param {string} after @param {string} before
+ * @returns {boolean}
+ */
+function boundaryBlocks(stem, after, before) {
+  if (stem === 'きも' && after.startsWith('ち') && !after.startsWith('ちわる')) return true;
+  if (stem === 'ごみ' && /^(のひ|の日|しゅう|収集|週)/.test(after)) return true;
+  if (stem === '神' && /^[社奈経話道秘戸]/.test(after)) return true;
+  if ((stem === 'へた' || stem === '下手') && /^(したら|すると|すりゃ)/.test(after)) return true;
+  if ((stem === 'ばか' || stem === '馬鹿') && after.startsWith('うれ')) return true;
+  if ((stem === 'あほ' || stem === 'アホ') && after.startsWith('げ')) return true;
+  if (stem === 'でぶ' && (after.startsWith('ゅ') || after.startsWith('ー'))) return true;
+  if (stem === 'きた' && (before.endsWith('飽') || before.endsWith('あ'))) return true;
+  if ((stem === 'すき' || stem === '好き') && after.startsWith('な') && !after.startsWith('なん')) return true;
+  if (stem === '888' && (after.startsWith('人') || before.endsWith('者'))) return true;
+  if (stem === 'くそ' && before.endsWith('手')) return true;
+  // 「サブスク」の「ぶす」は悪口ではない（ブス単体は青のまま）
+  if (stem === 'ぶす' && before.endsWith('さ')) return true;
+  return false;
+}
+
+/**
+ * 「くない」「じゃない」で裏返す。疑問の「すごくない？」は裏返さない。
+ * 「つまらない」の語尾の「ない」だけでは裏返さない。
+ * @param {string} stemRaw @param {string} afterRaw
+ * @returns {boolean}
+ */
+function negationFlips(stemRaw, afterRaw) {
+  const tail = foldReading(`${String(stemRaw).slice(-1)}${afterRaw}`).slice(0, 8);
+  const clipped = tail.replace(/くない[?？]/g, '').replace(/じゃない[?？]/g, '');
+  return clipped.includes('くない') || clipped.includes('じゃない');
+}
+
+/**
+ * @param {RegExp} re @param {RegExp} foldRe @param {string} text @param {string} folded
+ * @returns {'same' | 'flip' | 'miss'}
+ */
+function cueEffect(re, foldRe, text, folded) {
+  const passes = folded === text ? 1 : 2;
+  for (let s = 0; s < passes; s += 1) {
+    const src = s === 0 ? text : folded;
+    const reg = s === 0 ? re : foldRe;
+    reg.lastIndex = 0;
+    let match = reg.exec(src);
+    while (match) {
+      if (match[0].length === 0) {
+        reg.lastIndex += 1;
+        match = reg.exec(src);
+        continue;
+      }
+      const after = src.slice(match.index + match[0].length, match.index + match[0].length + 8);
+      const before = src.slice(Math.max(0, match.index - 1), match.index);
+      const stem = foldReading(match[0]);
+      if (!boundaryBlocks(stem, foldReading(after), foldReading(before))) {
+        return negationFlips(match[0], after) ? 'flip' : 'same';
+      }
+      match = reg.exec(src);
+    }
   }
-  return n;
+  return 'miss';
+}
+
+/**
+ * 種類ごとのヒット。否定は反対側の種類に数える。
+ * @param {string} text
+ * @returns {Record<string, number>}
+ */
+function tallyCueHits(text) {
+  const folded = foldReading(text);
+  /** @type {Record<string, number>} */
+  const found = { cheer: 0, moved: 0, wow: 0, fun: 0, sad: 0, ask: 0, harsh: 0 };
+  for (let k = 0; k < EMOTION_KINDS.length; k += 1) {
+    const kind = EMOTION_KINDS[k];
+    const regs = CUE_EXEC[kind];
+    const foldRegs = CUE_EXEC_FOLDED[kind];
+    if (!regs) continue;
+    for (let i = 0; i < regs.length; i += 1) {
+      const effect = cueEffect(regs[i], foldRegs[i], text, folded);
+      if (effect === 'miss') continue;
+      if (effect === 'flip' && kind !== 'ask') {
+        found[kind === 'sad' || kind === 'harsh' ? 'cheer' : 'harsh'] += 1;
+      } else {
+        found[kind] += 1;
+      }
+    }
+  }
+  return found;
 }
 
 /**
@@ -199,6 +327,7 @@ function makeResult(kind, score) {
 
 /** @type {Map<string, CommentEmotion>} */
 const _emotionClassifyCache = new Map();
+onEmotionColorOverrideChange(() => { _emotionClassifyCache.clear(); });
 const _EMOTION_CACHE_MAX = 4000;
 
 /** @type {Map<string, readonly string[]>} */
@@ -223,9 +352,6 @@ export function classifyCommentEmotion(text) {
     }
 
     const stripped = normalized
-      .replace(/悪くな[いかく]/g, '')
-      .replace(/わるくな[いかく]/g, '')
-      .replace(/ひどくな[いかく]/g, '')
       .replace(/下手(?:したら|すると|すりゃ)/g, '')
       .replace(/馬鹿(?:売れ|みたいに|うま|ウマ)|バカ(?:売れ|みたいに|うま|ウマ)|ばか(?:売れ|うま)/g, '')
       .replace(/アホ毛|あほ毛/g, '');
@@ -237,16 +363,7 @@ export function classifyCommentEmotion(text) {
       return res;
     }
 
-    /** @type {Record<string, number>} */
-    const hits = {
-      cheer: countHits(stripped, CUES.cheer),
-      moved: countHits(stripped, CUES.moved),
-      wow: countHits(stripped, CUES.wow),
-      fun: countHits(stripped, CUES.fun),
-      sad: countHits(stripped, CUES.sad),
-      ask: countHits(stripped, CUES.ask),
-      harsh: countHits(stripped, CUES.harsh),
-    };
+    const hits = tallyCueHits(stripped);
 
     const totalWarmHits = hits.cheer + hits.moved + hits.wow + hits.fun;
     const hasWarm = totalWarmHits > 0;
@@ -290,6 +407,15 @@ export function classifyCommentEmotion(text) {
       kind = 'ask';
     } else if (hasSad) {
       kind = 'sad';
+    }
+
+    const forced = activeEmotionKindOverride(rawKey.trim());
+    if (forced === 'cheer' || forced === 'plain' || forced === 'harsh') {
+      const forcedScore = forced === 'plain' ? 0 : META[forced].baseScore;
+      const forcedRes = Object.freeze(makeResult(forced, forcedScore));
+      if (_emotionClassifyCache.size >= _EMOTION_CACHE_MAX) _emotionClassifyCache.clear();
+      _emotionClassifyCache.set(rawKey, forcedRes);
+      return forcedRes;
     }
 
     if (kind === 'plain') {
@@ -373,17 +499,11 @@ export function cueKindsInText(text) {
     _cueKindsCache.set(rawKey, Object.freeze([]));
     return [];
   }
+  const hits = tallyCueHits(src);
   /** @type {string[]} */
   const out = [];
   for (const id of KEYWORD_BAR_KINDS) {
-    const pats = CUES[id.id];
-    if (!pats) continue;
-    for (const re of pats) {
-      if (re.test(src)) {
-        out.push(id.id);
-        break;
-      }
-    }
+    if (hits[id.id] > 0) out.push(id.id);
   }
   if (_cueKindsCache.size >= _EMOTION_CACHE_MAX) _cueKindsCache.clear();
   _cueKindsCache.set(rawKey, Object.freeze([...out]));
@@ -398,11 +518,7 @@ export function cueKindsInText(text) {
 export function isHarshTopicToken(token) {
   const w = String(token ?? '').normalize('NFKC').trim();
   if (!w) return false;
-  const pats = CUES.harsh;
-  for (const re of pats) {
-    if (re.test(w)) return true;
-  }
-  return false;
+  return tallyCueHits(w).harsh > 0;
 }
 
 /** @type {WeakMap<unknown[], { len: number, first: unknown, last: unknown, counts: { cheer: number, moved: number, wow: number, fun: number, plain: number, sad: number, ask: number, harsh: number }, total: number, scoreSum: number }>} */
@@ -562,6 +678,22 @@ export function emotionColorOf(kind) {
   return scoreToHeatColor(emotionMetaOf(kind).baseScore);
 }
 
+/** 灰（ふつう・疑問・未判定）の行に付ける見た目だけの印。赤・青には付けない。 */
+export const EMOTION_COMPACT_CLASS = 'nl-emotion-compact';
+
+/**
+ * 表示を1行に畳むか。判定・辞書は変えない。種類の基準温度が 0（灰）か、種類が無いときだけ true。
+ * @param {unknown} emotionOrKind CommentEmotion か kind 文字列
+ * @returns {boolean}
+ */
+export function isGrayEmotionDisplay(emotionOrKind) {
+  const kind = emotionOrKind && typeof emotionOrKind === 'object'
+    ? /** @type {{ kind?: unknown }} */ (emotionOrKind).kind
+    : emotionOrKind;
+  if (typeof kind !== 'string' || !kind) return true;
+  return emotionMetaOf(kind).baseScore === 0;
+}
+
 /** 4系列の感情曲線を、既存の8種類へ対応付ける（判定・集計は変えない）。 */
 export const SENTIMENT_EMOTION_KIND = Object.freeze({
   positive: 'cheer', negative: 'harsh', surprise: 'wow', confusion: 'ask',
@@ -699,6 +831,34 @@ export const EMOTION_TONE_CSS = `
   .nlsb-pickup[data-emotion]::after {
     border-color: color-mix(in srgb, var(--tone) 18%, #fffdf8) transparent transparent transparent;
   }
+  /* 灰の吹き出しは小さく薄く。赤・青は枠を一段太くし本文を太字。席の顔は変えない。 */
+  .nlsb-bubble.nl-emotion-compact {
+    padding: 3px 8px;
+    border-width: 1px;
+    font-size: 13px;
+    font-weight: 500;
+    opacity: 0.75;
+    box-shadow: none;
+    max-width: min(22ch, 28vw);
+  }
+  .nlsb-bubble.nl-emotion-compact .nlsb-bubble-text {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .nlsb-bubble.nl-emotion-compact .nlsb-bubble__ico {
+    display: none;
+  }
+  .nlsb-bubble.nl-emotion-compact.nlsb-bubble--has-ico {
+    padding-left: 8px;
+  }
+  .nlsb-bubble[data-emotion]:not(.nl-emotion-compact) {
+    border-width: 3px;
+  }
+  .nlsb-bubble[data-emotion]:not(.nl-emotion-compact) .nlsb-bubble-text {
+    font-weight: 800;
+  }
 `;
 
 /**
@@ -721,6 +881,7 @@ export function applyEmotionTone(el, text, opts = {}) {
       delete el.dataset.tone;
     }
     el.classList?.remove?.('light');
+    el.classList?.remove?.(EMOTION_COMPACT_CLASS);
     return null;
   };
   if (opts.skip) return clear();
@@ -739,6 +900,7 @@ export function applyEmotionTone(el, text, opts = {}) {
     el.dataset.tone = em.color;
   }
   el.classList?.toggle?.('light', Boolean(em.light));
+  el.classList?.toggle?.(EMOTION_COMPACT_CLASS, isGrayEmotionDisplay(em.kind));
   return em;
 }
 

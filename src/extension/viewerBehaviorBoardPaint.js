@@ -18,6 +18,7 @@ import { ytVideoWatchCardHeadHtml, ytVideoWatchCardInnerHtml } from '../lib/yout
 import { nicoVideoWatchCardHeadHtml, nicoVideoWatchCardInnerHtml } from '../lib/niconico/nicoVideoWatchCard.js';
 import { vodVideoWatchCardHeadHtml, vodVideoWatchCardInnerHtml } from '../lib/videoWatch/videoWatchCard.js';
 import { videoTopStatsHtml, videoLoadState } from '../lib/videoWatch/videoTopStats.js';
+import { shouldMarkVideoWatch, videoSurfacePeople } from '../lib/videoWatch/videoSurfaceRoster.js';
 import { VIDEO_COMMENT_FEED_BAR_CSS } from '../lib/videoWatch/videoCommentFeedBar.js';
 import { COMMENT_TOPIC_TAG_CSS } from '../lib/commentTopicLabel.js';
 import { VENUE_STAT_STRIP_CSS } from '../lib/venueStatStrip.js';
@@ -281,6 +282,9 @@ export function paintViewerBehaviorBoardEl(opts = {}) {
     if (opts.board) {
       try {
         el.__nlsbBoard = opts.board;
+        const people = opts.board.contentKind === 'video' ? videoSurfacePeople(opts.board.rows).length : 0;
+        if (people > 0) el.dataset.nlSurfacePeople = String(people);
+        else delete el.dataset.nlSurfacePeople;
         hydrateViewerBehaviorLiveLayout(el, opts.board, { document: doc });
         hydrateNicoVideoVenueMore(el, { onReachEnd: (intent) => askVideoCommentsMore(el, intent), hasMoreFeed: () => hasMoreVideoComments(el) });
       } catch { /* 帯とレーンが出せなくても要約は残す */ }
@@ -552,9 +556,10 @@ export function installViewerBehaviorBoardFromStorage(opts) {
             && (ytSum.isLive === true || ytSum.contentKind === 'live' || ytSum.contentKind === 'live_replay');
           const ytHold = pageTabService === 'youtube' && pageTabId != null && ytVideoHold.tabId === pageTabId
             && now - ytVideoHold.at < 20_000 && !ytLiveNow;
-          if (pageTabService === 'youtube' && pageTabId != null && ((!!html && !!pageTabKey) || ytKindVideo)) ytVideoHold = { tabId: pageTabId, at: now };
+          if (pageTabService === 'youtube' && pageTabId != null && (!!html || ytKindVideo)) ytVideoHold = { tabId: pageTabId, at: now };
           else if (ytLiveNow) ytVideoHold = { tabId: null, at: 0 };
-          applyVideoWatchRootMark(doc, (!!html && !!pageTabKey) || urlIsVideoOnly || ytKindVideo || ytHold, planned.source !== 'none' ? planned.source : (urlIsVideoOnly ? (pageTabService === 'niconico' ? 'niconico-video' : 'vod-video') : (ytKindVideo || ytHold ? 'youtube-video' : '')));
+          const markVideo = shouldMarkVideoWatch({ html, urlIsVideoOnly, ytKindVideo, ytHold });
+          applyVideoWatchRootMark(doc, markVideo, planned.source !== 'none' ? planned.source : (urlIsVideoOnly ? (pageTabService === 'niconico' ? 'niconico-video' : 'vod-video') : (ytKindVideo || ytHold || !!html ? 'youtube-video' : '')));
           const paintOpts = {
             document: doc,
             html,

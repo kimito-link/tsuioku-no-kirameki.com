@@ -83,6 +83,7 @@ import {
   listYukkuriCharacterImagePaths,
   yukkuriBroadcastSummaryEmbeddedCss
 } from '../../../lib/yukkuriBroadcastSummary.js';
+import { MOOD_THERMO_FACES } from '../../../lib/atmosphereBalanceRender.js';
 import { giftUsersStorageKey } from '../../../lib/storageKeys.js';
 import {
   normalizeCommenterFollowMap,
@@ -161,7 +162,7 @@ export async function buildYukkuriImageDataUrlMap() {
   _yukkuriImageDataUrlMapPromise = (async () => {
     /** @type {Record<string, string>} */
     const out = {};
-    const paths = listYukkuriCharacterImagePaths();
+    const paths = [...listYukkuriCharacterImagePaths(), ...Object.values(MOOD_THERMO_FACES)];
     await Promise.all(
       paths.map(async (p) => {
         try {
