@@ -62,18 +62,23 @@ export function videoGridEmptyHint(input) {
 }
 
 /**
- * 動画の会場に席を出す人か。匿名や本文の無い行は、見出し人数にも取れた投稿者にも入れない。
+ * 動画の会場に席を出す人か。匿名は入れない。
+ * 本文がある人に加え、名前か顔があり commentCount > 0 の人も同じ名簿に入れる
+ * (本文の読み取りだけが落ちても、顔の列と席が分かれない)。
+ * commentCount が無い行は、今までどおり本文が無いと席にしない。
  * @param {any} row
  * @returns {boolean}
  */
 export function isVideoSeatEligibleAuthor(row) {
-  return !!(
-    row
-    && !row.isAnonymous
-    && String(row.id || '').trim()
-    && Array.isArray(row.comments)
-    && row.comments.some((/** @type {any} */ c) => String(c?.text || '').trim())
-  );
+  if (!row || row.isAnonymous) return false;
+  const id = String(row.id || '').trim();
+  if (!id) return false;
+  const hasText = Array.isArray(row.comments)
+    && row.comments.some((/** @type {any} */ c) => String(c?.text || '').trim());
+  if (hasText) return true;
+  const name = String(row.name || '').trim();
+  const avatar = String(row.avatarUrl || '').trim();
+  return Number(row.commentCount) > 0 && !!(name || avatar);
 }
 
 /**
@@ -213,11 +218,12 @@ export function buildVideoVenueGridModel(board, opts = {}) {
   /** @type {VideoGridBand[]} */
   const bands = [];
   for (const r of rows) {
-    const c = r.comments.find((/** @type {any} */ x) => String(x?.text || '').trim());
+    const comments = Array.isArray(r.comments) ? r.comments : [];
+    const c = comments.find((/** @type {any} */ x) => String(x?.text || '').trim());
     const time = videoCommentTimeLabel(c);
     const likes = videoCommentLikes(c);
-    const text = String(c.text || '').replace(/\s+/g, ' ').trim();
-    const recent = r.comments
+    const text = String(c?.text || '').replace(/\s+/g, ' ').trim();
+    const recent = comments
       .map((/** @type {any} */ x) => ({ text: String(x?.text || '').replace(/\s+/g, ' ').trim(), meta: commentMetaLineOf(x) }))
       .filter((/** @type {{ text: string }} */ x) => x.text)
       .slice(0, 5);
@@ -238,7 +244,7 @@ export function buildVideoVenueGridModel(board, opts = {}) {
       emotion: classifyCommentEmotion(text),
       sentiment: commentSentiment(text),
       lastAt: Number(r.pageAt) > 0 ? Math.floor(Number(r.pageAt)) : 0,
-      count: Math.max(1, Math.floor(Number(r.commentCount) || 0) || r.comments.length),
+      count: Math.max(1, Math.floor(Number(r.commentCount) || 0) || comments.length),
       recentTexts: recent.map((/** @type {{ text: string }} */ x) => x.text),
       // v0.1.2272(TNKC-49): recentTexts と同じ並びの小さな 1 行(返信先・👍)。発言パネルで本文の下に出す
       recentMetas: recent.map((/** @type {{ meta: string }} */ x) => x.meta),

@@ -134,6 +134,7 @@ export function buildVodVideoWatchCardModel(input) {
     ...(src.pageSignals && typeof src.pageSignals === 'object' && (platform === 'twitcasting' || platform === 'kick') ? { pageSignals: src.pageSignals } : {}),
     ...(CAPTURE_CONCEPTS[platform] ? { captureConcepts: CAPTURE_CONCEPTS[platform] } : {}),
     // v0.1.2263: 会場が読む行(YouTube の動画のカードと同じ形・videoCommentRows.js)。読めた本文だけ
+    // 録画の帯は 再生・コメント だけ。記録の件数は readComments を置かず、案内文(recordedSummary)に出す。
     videoRows,
   };
 }

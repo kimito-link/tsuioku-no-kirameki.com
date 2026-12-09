@@ -1168,6 +1168,38 @@ function officialChips(id, official) {
   return out.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
 }
 
+/** 横の欄のこん太カードで、動画・録画の再生回数に使う見出し。 */
+export const SIDE_PANEL_PLAYBACK_LABEL = '再生回数';
+
+/**
+ * 横の欄のこん太カードに出す数。正本はここ。
+ * 動画・録画は公式の再生回数だけ。無ければ出さない。ライブの同時の数に再生回数は入れない。
+ * ABEMA のライブだけ、ページの視聴数を見出し「視聴数」で出す。
+ * @param {string} platformId
+ * @param {any} facts
+ * @param {unknown} officialViewerCount
+ * @returns {{ kind: 'playback'|'live'|'empty', label: string, unit: string, value: number|null, text: string }}
+ */
+export function sidePanelKontaCount(platformId, facts, officialViewerCount) {
+  const id = resolvePlatformId(platformId);
+  const cap = platformCapability(id);
+  const liveLabel = String(cap.concurrentLabel || '視聴者数');
+  const liveUnit = 'countUnit' in cap ? String(cap.countUnit) : '人';
+  if (isVideoVenueContentKind(facts?.contentKind)) {
+    const views = num(facts?.viewCount);
+    if (views == null) return { kind: 'empty', label: SIDE_PANEL_PLAYBACK_LABEL, unit: '回', value: null, text: '' };
+    return { kind: 'playback', label: SIDE_PANEL_PLAYBACK_LABEL, unit: '回', value: views, text: formatInt(views) };
+  }
+  if ('headlineCount' in cap && cap.headlineCount === 'views') {
+    const views = num(facts?.viewCount);
+    if (views != null && views > 0) return { kind: 'live', label: liveLabel, unit: liveUnit, value: views, text: formatInt(views) };
+    return { kind: 'live', label: liveLabel, unit: liveUnit, value: null, text: '' };
+  }
+  const viewers = num(officialViewerCount);
+  if (viewers != null && viewers > 0) return { kind: 'live', label: liveLabel, unit: liveUnit, value: viewers, text: formatInt(viewers) };
+  return { kind: 'live', label: liveLabel, unit: liveUnit, value: null, text: '' };
+}
+
 /**
  * 公式の小さいチップ(経過以外)。ABEMA のコメント数は公式の数があるときだけ。
  * @param {string} platformId
@@ -1208,11 +1240,9 @@ export function panelExtraChips(platformId, facts) {
       title: OFFICIAL,
     });
   }
-  // v0.1.2265: アーカイブ(live_replay)の再生数。読めたときだけ(同時の札は横の欄で隠す)。どのサービスも同じ
+  // アーカイブの再生回数はこん太カード(sidePanelKontaCount)に出す。チップを足すと二重になる。
+  // 終わった配信では、読めない数は待っても埋まらない。「読み込み中」のまま止めずに出さない
   if (facts?.contentKind === 'live_replay') {
-    const v = num(facts?.viewCount);
-    if (v != null) chips.unshift({ key: 'views', label: '再生', text: formatInt(v), unit: '回', placeholder: false, title: OFFICIAL });
-    // 終わった配信では、読めない数は待っても埋まらない。「読み込み中」のまま止めずに出さない
     for (let i = chips.length - 1; i >= 0; i -= 1) if (chips[i].placeholder === true) chips.splice(i, 1);
   }
   if (id === 'youtube' && facts?.contentKind === 'video') {

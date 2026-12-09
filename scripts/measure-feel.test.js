@@ -20,6 +20,9 @@ describe('measure-feel(体感の数の線と集計)', () => {
     expect(judge('idleChangesPerMin', 1)).toBe('bad');
     expect(judge('wrongPeople', 1)).toBe('bad');
     expect(FEEL_BUDGET.wrongPeople.good).toBe(0);
+    expect(judge('videoSurfaceMiss', 0)).toBe('good');
+    expect(judge('videoSurfaceMiss', 1)).toBe('bad');
+    expect(judge('marketingRepaints', null)).toBe('na');
   });
 
   it('1回も開閉できなかった押下は標本なし(良い数で埋めない)。開閉できたのに載らなかった分だけ 16ms', () => {

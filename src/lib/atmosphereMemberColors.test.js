@@ -7,7 +7,7 @@ import {
   computeAtmosphereBalance,
   computeAtmosphereTimeline,
 } from './atmosphereBalance.js';
-import { atmosphereCompactInnerHtml, moodNeedlePct, sectionAtmosphereBalanceHtml } from './atmosphereBalanceRender.js';
+import { atmosphereCompactInnerHtml, MOOD_THERMO_FACES, moodNeedlePct, sectionAtmosphereBalanceHtml } from './atmosphereBalanceRender.js';
 
 const texts = { cheer: 'ありがとう', moved: '感動', wow: 'えっ', fun: '楽しい', plain: 'ふむ', sad: '悲しい', ask: 'なんで？', harsh: '最悪' };
 const comments = Array.from({ length: 24 }, (_, i) => ({
@@ -45,13 +45,47 @@ describe('空気の帯の中身の色（吹き出しと同じ気持ちは同じ�
       expect(root.querySelectorAll('.nlsb-atm__seg')).toHaveLength(0);
       expect(root.querySelector('.nlsb-atm__track').getAttribute('style')).toContain(MOOD_THERMO_CSS);
       expect(needleLeft(root)).toBe(moodNeedlePct(computeAtmosphereBalance(comments).temp));
-      expect(root.querySelector('.nlsb-atm__ends').textContent).toBe('ネガティブポジティブ');
+      expect(root.querySelector('.nlsb-atm__ends')).toBeNull();
+      expect(root.querySelector('.nlsb-atm__face.is-neg').getAttribute('style')).toContain(MOOD_THERMO_FACES.neg);
+      expect(root.querySelector('.nlsb-atm__face.is-mid').getAttribute('style')).toContain(MOOD_THERMO_FACES.mid);
+      expect(root.querySelector('.nlsb-atm__face.is-pos').getAttribute('style')).toContain(MOOD_THERMO_FACES.pos);
+      expect(root.querySelector('.nlsb-atm__head .nlsb-atm__temp')).toBeNull();
+      expect(root.querySelector('.nlsb-atm__thermo .nlsb-atm__temp')).not.toBeNull();
     });
   }
+
+  it('今の言葉は温度計の中で、その側の顔に付く', () => {
+    const cases = [
+      Array.from({ length: 8 }, (_, i) => ({ text: '最悪', userId: `n${i}` })),
+      Array.from({ length: 8 }, (_, i) => ({ text: i % 2 ? 'ありがとう' : '最悪', userId: `m${i}` })),
+      Array.from({ length: 8 }, (_, i) => ({ text: 'ありがとう好き最高', userId: `p${i}` })),
+    ];
+    const tones = cases.map((rows) => {
+      const bal = computeAtmosphereBalance(rows);
+      const root = rootOf(atmosphereCompactInnerHtml(rows, { theme: 'light' }));
+      const tone = bal.temp >= 0.15 ? 'pos' : bal.temp <= -0.15 ? 'neg' : 'mid';
+      const temp = root.querySelector('.nlsb-atm__thermo .nlsb-atm__temp');
+      expect(temp.textContent).toBe(bal.tempLabel);
+      expect(temp.classList.contains(`is-${tone}`)).toBe(true);
+      expect(root.querySelector('.nlsb-atm__face.is-here').classList.contains(`is-${tone}`)).toBe(true);
+      return tone;
+    });
+    expect(tones).toEqual(['neg', 'mid', 'pos']);
+  });
+
+  it('保存したレポートの顔は、渡した画像を使う', () => {
+    const map = { [MOOD_THERMO_FACES.mid]: 'data:image/png;base64,QQ==' };
+    const root = rootOf(sectionAtmosphereBalanceHtml(comments, { imageDataUrlMap: map }));
+    expect(root.querySelector('.nlsb-atm__face.is-mid').getAttribute('style')).toContain('data:image/png;base64,QQ==');
+    expect(root.querySelectorAll('.nlsb-atm__face')).toHaveLength(3);
+    expect(root.querySelector('.mkt-atm-bar')).not.toBeNull();
+  });
 
   it('細い帯（slim）でも同じ温度計', () => {
     const root = rootOf(atmosphereCompactInnerHtml(comments, { slim: true }));
     expect(needleLeft(root)).toBe(moodNeedlePct(computeAtmosphereBalance(comments).temp));
+    expect(root.querySelectorAll('.nlsb-atm__face')).toHaveLength(3);
+    expect(root.querySelector('.nlsb-atm__thermo .nlsb-atm__temp')).not.toBeNull();
   });
 
   it('マーケレポート: 帯・凡例・気持ちの件数・時間帯の帯に中身の色が出る', () => {
