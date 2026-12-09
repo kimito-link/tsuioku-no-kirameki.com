@@ -132,7 +132,7 @@
   - `src/lib/monotonicCommentCount.js`
 - **storage キー定義** — chrome.storage のキー名の正本(nls_comments_<lv> 等)
   - `src/lib/storageKeys.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 95</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 96</summary>
 
 - `extension-youtube/sidepanel.js` — ニコ生版 popup-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/src/pfEmoteStore.js` — Twitch/Kick の視聴ページ(content)で見た絵文字の「名前 → 画像」を storage に覚える。
@@ -147,6 +147,7 @@
 - `scripts/record-demo-check.mjs` — 申請前の「実物デモ動画」兼「動作チェック」を1本で撮る。
 - `scripts/record-improvement.mjs` — ★実測値を台帳に書き足す【1本の口】。
 - `src/extension/content-boot.js` — 記録エンジン(content.js・約1.5MB)を、配信の視聴フレームだけに載せる。
+- `src/extension/emotionColorOverrideBind.js` — 直した言葉の色を chrome.storage.local から読む。
 - `src/extension/ext-census-sw.js` — Service Worker 側: 各拡張文書の「忙しさ」報告を受けて、storage の台帳へ足す。
 - `src/extension/liveEventsPublisher.js` — v0.1.1757: status.html?publisher=1 の「スマホへ新着をすぐ届ける係」の配線(chrome.storage・fetch・タイマー)。
 - `src/extension/popup/viewerSurgeNote.js` — 横の欄の「視聴者数が急に増えたのに理由が記録に見当たらない」一言(判定は src/lib/viewerSurge.js)。
@@ -1375,7 +1376,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 467</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 471</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1387,6 +1388,7 @@
 - `app/live-view.js` — global NL_BUILD_ID
 - `app/referral-attribution.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `app/supporter.js` — 追憶のきらめき サポーター(v0.1.1893・課金 第1段)。素の JS(ビルドなし)。受け口は /api/billing。
+- `eval/comment-emotion/set.mjs` — コメント感情の評価セット（自作・2026-12-08）。
 - `extension-youtube/content-chat-main.js` — YouTube のチャット欄(ページ自身の世界)で動く小さな手伝い。
 - `extension-youtube/src/content-chat-main-entry.js` — ページ自身の世界に入る束の入口。
 - `extension-youtube/src/sidepanel-entry.js` — ニコ生版（extension/popup.html）と同一構成の YouTube Live サイドパネル UI（差分更新対応）
@@ -1508,11 +1510,13 @@
 - `src/extension/anon-number-sw.js` — Service Worker 側: 匿名の「匿名N」番号の台帳(放送ごと・登場順)の唯一の書き手。
 - `src/extension/anonNumberClientBoot.js` — 匿名番号の台帳を読む係(anonNumberClient.js)を、各拡張文書で1行 import するだけで起動する。
 - `src/extension/cloak-failsafe-entry.js` — 幕(cloak)を外す【最速の保険】だけを担う極小エントリ。
+- `src/extension/emotionColorOverrideLoad.js` — 直した言葉の色を、開いたときに1回だけ読む。
 - `src/extension/nico-video-watch-entry.js` — ニコニコ動画の通常動画（sm / so / nm）向けの小さい入口。
 - `src/extension/offscreen-entry.js` — feat/multitab-scale-globalcap（2026-05-31）: コメント IDB の「常駐・単一書き手」を担う
 - `src/extension/orphanTabAutoReloadHost.js` — 放送ページ(content script の一番外側)で、拡張の入れ替え後に古い版のまま止まったページを自分で読み込み直す見回りを始める。
 - `src/extension/popup/eventLiveBoardPopup.js` — 2026-11-21 Phase 2: popup のイベント💎ボード（いまの順位・pt・次の順位まで）。popup-entry.js は
 - `src/extension/popup/init/frameTheme.js` — frameTheme — popup の「配色プリセット/枠テーマ」一式。
+- `src/extension/popup/wireEmotionColorControls.js` — 場の空気の欄で、言葉の色をこのPCだけに覚える。
 - `src/extension/popup/wireModerationActions.js` — 横の欄「ネガティブ寄りの人」の BAN・タイムアウトのボタン(正本の判断は src/lib/moderationActions.js)。
 - `src/extension/popup/wireMoodPrefsControls.js` — 詳細設定「場の空気」の2つのチェック(正本の値は moodPrefs.js)。
 - `src/extension/self-update-sw-entry.js` — 開発版の拡張が、拡張のフォルダの新しい版に自分で入れ替わる(v0.1.1802)。
@@ -1578,6 +1582,7 @@
 - `src/lib/domWriteIfChanged.js` — 「値が同じなら DOM に書かない」小さな書き込み部品(純粋寄り・DOM 要素を引数で受け取る)。v0.1.1688
 - `src/lib/elementValuesMemo.js` — 要素ごとに「前回書いたときの値の並び」を控え、全部同じなら書かずに済ませるための小さな台帳。
 - `src/lib/embeddedDataExtract.js` — ニコ生 watch ページの `#embedded-data[data-props]` から初期メタ情報を抽出する純関数。
+- `src/lib/emotionColorOverride.js` — 直した言葉の色を、この画面のメモリだけに持つ（純関数）。
 - `src/lib/eventParticipationProgramsApi.js` — ニコ生「企画イベント参加番組一覧」公式 JSON API の URL 組立 & 正規化（純関数）。
 - `src/lib/executeScriptWithTimeout.js` — v0.1.441: `chrome.scripting.executeScript` を timeout 付きで実行する純関数ラッパ。
 - `src/lib/extDocBusyCensus.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1851,22 +1856,19 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (2版)
-- `v0.1.2394` 2026-12-07 — 記録が多い配信で横の欄の話題の計算を軽くしました
-- `v0.1.2393` 2026-12-06 — 記録が混んでいてもコメビュの非表示がすぐ効くように
-
 ### 🙂 匿名(184) (1版)
 - `v0.1.2411` 2026-12-08 — 配信中にその場で BAN・タイムアウト
 
-### 🏟 会場・席 (8版)
+### 🏟 会場・席 (6版)
 - `v0.1.2412` 2026-12-08 — 場の空気が画面ごとにずれるのを直しました
 - `v0.1.2411` 2026-12-08 — 配信中にその場で BAN・タイムアウト
 - `v0.1.2410` 2026-12-08 — 人ごとのポジティブ・ネガティブが分かるように
 - `v0.1.2404` 2026-12-07 — 会場の欄に下の文字が透けて重なるのを直しました
 - `v0.1.2398` 2026-12-07 — 顔の「+N件」が全員に付く不具合を直しました
 - `v0.1.2397` 2026-12-07 — 会場の顔にも返信の数が出るようにしました
-- `v0.1.2396` 2026-12-07 — 動画の読み込み完了が分かり、終わると音が鳴ります
-- `v0.1.2393` 2026-12-06 — 記録が混んでいてもコメビュの非表示がすぐ効くように
+
+### 🎈 吹き出し (1版)
+- `v0.1.2414` 2026-12-09 — 直した言葉の色をこのPCだけが覚えるようになりました
 
 ### 🩺 診断・状態速報 (2版)
 - `v0.1.2400` 2026-12-07 — 配信者と題を横の欄の一番上に出しました
@@ -1878,7 +1880,10 @@
 ### ⚡ 描画・性能 (1版)
 - `v0.1.2403` 2026-12-07 — 横の欄を上へ戻すとき引っかかるのを直しました
 
-### その他 (9版)
+### その他 (11版)
+- `v0.1.2416` 2026-12-09 — 灰のコメントを1行にして赤と青を見やすくした
+- `v0.1.2415` 2026-12-09 — 部品の検査がフォルダの奥まで届くようになりました
+- `v0.1.2413` 2026-12-08 — 場の空気のバーに3人の顔と今の位置を出した
 - `v0.1.2409` 2026-12-08 — 配信で話した内容を文字にして振り返れます
 - `v0.1.2408` 2026-12-08 — 場の空気が赤と青の温度計で一目で分かるように
 - `v0.1.2407` 2026-12-08 — ニコ動の「全部読む」が途中で止まらなくなりました
@@ -1887,4 +1892,3 @@
 - `v0.1.2402` 2026-12-07 — 更新のときに拡張ページへエラーが出ないように
 - `v0.1.2401` 2026-12-07 — 人の多い配信で顔が揺れてちらつくのを直しました
 - `v0.1.2399` 2026-12-07 — 視聴者数が急に増えた時間帯を確かめられます
-- `v0.1.2395` 2026-12-07 — 反応の多い人の顔に枠が付き、ひと目で分かります
