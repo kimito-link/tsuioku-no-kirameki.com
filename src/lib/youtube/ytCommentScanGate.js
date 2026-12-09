@@ -11,6 +11,8 @@
  * - 動画が変わったとき・まだ1回も読んでいないときは必ず読む。
  */
 
+import { ytCommentDomMark } from './ytVideoWatchMeta.js';
+
 /** 空本文の読み直しを省く間隔。新しいタイマーは持たない(前回の時刻を覚えるだけ)。 */
 export const YT_EMPTY_TEXT_REREAD_GAP_MS = 5000;
 
@@ -61,7 +63,7 @@ export function ytCommentScanSignature(doc) {
     for (let i = 0; i < texts.length; i += 1) {
       if (String(texts[i].textContent || '').trim()) withText += 1;
     }
-    return `${threads.length}|${all.length}|${ids}|${withSrc}|${withText}`;
+    return `${threads.length}|${all.length}|${ids}|${withSrc}|${withText}|${ytCommentDomMark(doc)}`;
   } catch {
     return '';
   }

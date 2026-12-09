@@ -21,6 +21,7 @@ graph LR
   n_venue --> n_src_domain_user_nickname_js["domain/user/nickname.js"]:::shared
   n_venue --> n_src_extension_anonNumberClient_js["extension/anonNumberClient.js"]:::shared
   n_venue --> n_src_extension_anonNumberClientBoot_js["extension/anonNumberClientBoot.js"]:::shared
+  n_venue --> n_src_extension_emotionColorOverrideBind_js["extension/emotionColorOverrideBind.js"]:::shared
   n_venue --> n_src_extension_nico_timeshift_surface_js["extension/nico-timeshift-surface.js"]:::shared
   n_venue --> n_src_extension_story_laneContentLod_js["extension/story/laneContentLod.js"]:::shared
   n_venue --> n_src_extension_story_renderStoryUserLaneDom_js["extension/story/renderStoryUserLaneDom.js"]:::shared
@@ -52,8 +53,7 @@ graph LR
   n_venue --> n_src_lib_atmosphereBalance_js["lib/atmosphereBalance.js"]:::shared
   n_venue --> n_src_lib_atmosphereBalanceRender_js["lib/atmosphereBalanceRender.js"]:::shared
   n_venue --> n_src_lib_audienceEngagementGap_js["lib/audienceEngagementGap.js"]:::shared
-  n_venue --> n_src_lib_avatarBroadcasterGuard_js["lib/avatarBroadcasterGuard.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 278 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 280 ファイル省略（全件は storage-bus.md / metafile 参照）。

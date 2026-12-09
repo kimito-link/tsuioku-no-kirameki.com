@@ -8239,6 +8239,35 @@
         font-weight: 700;
       }
 
+      .nl-emotion-color {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+      }
+
+      .nl-emotion-color-label {
+        display: block;
+      }
+
+      .nl-emotion-color input {
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+      }
+
+      .nl-emotion-color-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+
+      .nl-emotion-color-remembered {
+        margin: 0;
+        padding-left: 1.2em;
+        font-size: clamp(11.5px, calc(var(--nl-base-font) * 0.84), 14px);
+      }
+
       #recordToggle {
         width: 20px;
         height: 20px;
@@ -12623,6 +12652,17 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
                 <input type="checkbox" id="moodShowNegativePeople" />
                 <span>配信中、この欄の温度計の下にネガティブ寄りの人を出す（会場には出ません）</span>
               </label>
+              <div class="nl-emotion-color">
+                <label class="nl-emotion-color-label" for="emotionColorPhrase">この言葉の色（このPCだけ。外には送りません）</label>
+                <input id="emotionColorPhrase" type="text" maxlength="80" autocomplete="off" />
+                <div class="nl-emotion-color-actions">
+                  <button type="button" id="emotionColorCheer" class="nl-mini-btn">赤にする</button>
+                  <button type="button" id="emotionColorPlain" class="nl-mini-btn">灰にする</button>
+                  <button type="button" id="emotionColorHarsh" class="nl-mini-btn">青にする</button>
+                  <button type="button" id="emotionColorForget" class="nl-mini-btn">判定に戻す</button>
+                </div>
+                <ul id="emotionColorRemembered" class="nl-emotion-color-remembered"></ul>
+              </div>
             </fieldset>
             <div
               class="nl-display-help"
