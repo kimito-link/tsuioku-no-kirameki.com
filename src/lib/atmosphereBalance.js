@@ -175,27 +175,81 @@ function isRowPaid(r) {
 /** @type {{ rows: unknown[] | null, len: number, out: unknown[] }} */
 const postedOrderMemo = { rows: null, len: -1, out: [] };
 
+/** これより小さい数は時点(epoch)ではなく経過。commentTimeOf と同じ境目。 */
+const YEAR_2000_MS = Date.parse('2000-01-01T00:00:00Z');
+
 /**
- * 記録の配列を「書かれた順」(正本 commentTimeOf)に並べ直す。
- * 配列の並びは画面ごとに違う(過去ログの取り込みは古いコメントを後ろに足す・読み込み途中の画面は一部だけ)ので、
- * 「直近 N 件」を配列の後ろから取ると、同じ配信で画面ごとに別のコメントを数えていた(2026-12-08 ニコ生実測で針が 10〜17 ポイントずれ、向きが逆になった)。
- * 時刻の軸(再生位置か時刻か)は多いほうにそろえ、軸の違う行・時刻の無い行は古い側に置く。同じ配列なら並べ直しを使い回す。
+ * ニコ生のコメント番号。数字だけ(isOfficialCommentNo と同じ)。
+ * 他サービスは初めて見た順の番号を commentNo に入れる(書かれた順ではない)。
+ * 書かれた時刻(ytPostedAt / postedAtMs)を持つ行は番号にしない。
+ * @param {unknown} row
+ * @returns {number | null}
+ */
+function nicoPostedNo(row) {
+  if (row == null || typeof row !== 'object') return null;
+  const o = /** @type {any} */ (row);
+  if (o.ytPostedAt != null || o.postedAtMs != null) return null;
+  const s = String(o.commentNo ?? '').trim();
+  if (!/^\d+$/.test(s)) return null;
+  const n = Number(s);
+  return Number.isSafeInteger(n) ? n : null;
+}
+
+/**
+ * 他サービスの「書かれた時刻」。受け取った時刻(capturedAt)とは別。
+ * 開いたときに残っていた分は、受け取った時刻がいまになる。
+ * @param {unknown} row
+ * @returns {number | null}
+ */
+function writtenAtMs(row) {
+  if (row == null || typeof row !== 'object') return null;
+  const o = /** @type {any} */ (row);
+  for (const key of ['ytPostedAt', 'postedAtMs']) {
+    if (o[key] == null || o[key] === '') continue;
+    const ms = toEpochMs(o[key]);
+    if (ms >= YEAR_2000_MS) return ms;
+  }
+  return null;
+}
+
+/**
+ * 記録の配列を書かれた順に並べ直す。場の空気の「直近」はこの順だけを使う。
+ * 視聴ページの欄は受け取った時刻だけ、別の窓は再生位置だけを持つ。受け取った時刻で並べると、
+ * 読み足した序盤が直近に入り、温度が 3〜4 ポイントずれる(2026-12-08 ニコ生実測)。
+ * ニコ生はコメント番号(両画面が持つ)。他サービスは書かれた時刻。どちらも無ければ再生位置、
+ * それも無ければ受け取った時刻。番号や書かれた時刻が過半数のときだけ、その軸にする
+ * (数件の番号で残りの直近を古い側へ落とさない)。軸の無い行は古い側。同じ配列なら並べ直しを使い回す。
  * @param {unknown[]} rows
  */
 export function rowsInPostedOrder(rows) {
   if (postedOrderMemo.rows === rows && postedOrderMemo.len === rows.length) return postedOrderMemo.out;
-  /** @type {{ r: unknown, i: number, t: { axis: string, ms: number } | null }[]} */
-  const keyed = rows.map((r, i) => ({ r, i, t: commentTimeOf(r) }));
+  /** @type {{ r: unknown, i: number, t: { axis: string, ms: number } | null, no: number | null, written: number | null }[]} */
+  const keyed = rows.map((r, i) => ({ r, i, t: commentTimeOf(r), no: nicoPostedNo(r), written: writtenAtMs(r) }));
   let elapsed = 0;
   let absolute = 0;
+  let numbered = 0;
+  let written = 0;
   for (const k of keyed) {
+    if (k.no != null) numbered += 1;
+    if (k.written != null) written += 1;
     if (k.t?.axis === 'elapsed') elapsed += 1;
     else if (k.t?.axis === 'absolute') absolute += 1;
   }
+  const n = rows.length;
+  const byNo = numbered * 2 >= n && numbered >= elapsed;
+  const byWritten = !byNo && written * 2 >= n && written >= elapsed;
   const axis = elapsed >= absolute ? 'elapsed' : 'absolute';
   keyed.sort((a, b) => {
-    const ta = a.t && a.t.axis === axis ? a.t.ms : -Infinity;
-    const tb = b.t && b.t.axis === axis ? b.t.ms : -Infinity;
+    const ta = byNo
+      ? (a.no ?? -Infinity)
+      : byWritten
+        ? (a.written ?? -Infinity)
+        : (a.t && a.t.axis === axis ? a.t.ms : -Infinity);
+    const tb = byNo
+      ? (b.no ?? -Infinity)
+      : byWritten
+        ? (b.written ?? -Infinity)
+        : (b.t && b.t.axis === axis ? b.t.ms : -Infinity);
     return ta === tb ? a.i - b.i : ta - tb;
   });
   const out = keyed.map((k) => k.r);
@@ -203,6 +257,27 @@ export function rowsInPostedOrder(rows) {
   postedOrderMemo.len = rows.length;
   postedOrderMemo.out = out;
   return out;
+}
+
+/**
+ * コメントの配列だけ書かれた順にする。鏡のセルや本文の配列はそのまま。
+ * @param {unknown[]} input
+ */
+function commentListInPostedOrder(input) {
+  if (input.length < 2) return input;
+  let comments = 0;
+  for (let i = 0; i < input.length; i += 1) {
+    const r = input[i];
+    if (!r || typeof r !== 'object') continue;
+    const o = /** @type {any} */ (r);
+    if (o.atmosphere || o.link || o.gift || o.konta || o.tanu || o.ad) continue;
+    if (Array.isArray(o.recentTexts) || Array.isArray(o.comments) || Array.isArray(o.rows)) continue;
+    if (o.text != null || o.body != null || o.message != null || o.comment != null || o.commentNo != null || o.vpos != null || o.ytPostedAt != null || o.postedAtMs != null || o.capturedAt != null) {
+      comments += 1;
+    }
+  }
+  if (comments * 2 < input.length) return input;
+  return rowsInPostedOrder(input);
 }
 
 /**
@@ -389,7 +464,9 @@ export function normalizeAtmosphereComments(source) {
     const walk = (/** @type {unknown} */ input, /** @type {string} */ inheritedId, /** @type {string} */ inheritedName, /** @type {boolean | null} */ inheritedAnon, /** @type {string} */ inheritedRelation, laneCell = false) => {
       if (input == null) return;
       if (Array.isArray(input)) {
-        for (const item of input) walk(item, inheritedId, inheritedName, inheritedAnon, inheritedRelation, laneCell);
+        // 直近の切り方はここだけ。画面が配列の後ろを「新しい」とみなしても、書かれた順で揃う。
+        const list = commentListInPostedOrder(input);
+        for (const item of list) walk(item, inheritedId, inheritedName, inheritedAnon, inheritedRelation, laneCell);
         return;
       }
       if (typeof input === 'string') {
@@ -732,8 +809,6 @@ function pickHint(m) {
   return 'いまの空気を大切にすると、続きやすくなります。';
 }
 
-
-const YEAR_2000_MS = Date.parse('2000-01-01T00:00:00Z');
 
 /** @param {string} text @returns {string} 8種類のどれか(分からなければ plain) */
 function kindOfText(text) {

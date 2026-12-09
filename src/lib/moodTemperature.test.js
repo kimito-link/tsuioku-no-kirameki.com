@@ -107,6 +107,140 @@ describe('来場のお知らせは場の空気に入れない(2026-12-08 ニコ�
   });
 });
 
+describe('視聴ページの欄と別窓は、同じコメント番号なら同じ直近になる', () => {
+  const textOf = (no) => (no === 261 ? '序盤だよ' : no <= 300 ? 'つまらん' : 'ありがとう');
+  const base = Array.from({ length: 500 }, (_, i) => {
+    const no = i + 1;
+    return { commentNo: String(no), text: textOf(no), userId: `u${i % 20}` };
+  });
+  const shuffle = (xs) => {
+    const a = xs.slice();
+    for (let i = a.length - 1; i > 0; i -= 1) {
+      const j = (i * 7) % (i + 1);
+      const t = a[i];
+      a[i] = a[j];
+      a[j] = t;
+    }
+    return a;
+  };
+
+  it('受け取った時刻だけの行と再生位置だけの行で、同じ直近200行・同じ温度になる', () => {
+    const wall = Date.parse('2026-06-01T00:00:00Z');
+    const asAbsolute = shuffle(base.map((r, i) => ({ ...r, capturedAt: wall + (500 - i) * 1000 })));
+    const asElapsed = shuffle(base.map((r, i) => ({ ...r, vpos: i * 100 })));
+    const a = recentAtmosphereRows(asAbsolute, MOOD_WINDOW_TEXTS);
+    const b = recentAtmosphereRows(asElapsed, MOOD_WINDOW_TEXTS);
+    expect(a.map((r) => r.text)).toEqual(b.map((r) => r.text));
+    expect(a).toHaveLength(MOOD_WINDOW_TEXTS);
+    expect(a.every((r) => r.text === 'ありがとう')).toBe(true);
+    expect(a.some((r) => r.text === '序盤だよ')).toBe(false);
+    const tempA = computeAtmosphereBalance(a, { includeHint: false }).temp;
+    const tempB = computeAtmosphereBalance(b, { includeHint: false }).temp;
+    expect(tempA).toBe(tempB);
+    expect(tempA).toBeGreaterThan(0);
+  });
+
+  it('番号が空の行と、他サービスの初めて見た順の番号は、時刻のまま', () => {
+    const wall = Date.parse('2026-06-01T00:00:00Z');
+    const old = Array.from({ length: 300 }, (_, i) => ({ text: 'つまらん', userId: 'u', commentNo: '', capturedAt: wall + i * 1000 }));
+    const recent = Array.from({ length: 200 }, (_, i) => ({ text: 'ありがとう', userId: 'u', commentNo: '', capturedAt: wall + (300 + i) * 1000 }));
+    const byTime = computeAtmosphereBalance(recentAtmosphereRows([...recent, ...old]));
+    expect(byTime.temp).toBe(computeAtmosphereBalance(recentAtmosphereRows([...old, ...recent])).temp);
+    expect(byTime.temp).toBeGreaterThan(0);
+    const live = Array.from({ length: 200 }, (_, i) => ({
+      text: 'ありがとう', userId: `u${i % 10}`, commentNo: String(i + 1),
+      capturedAt: wall + 100_000_000 + i * 1000, ytPostedAt: wall + 100_000_000 + i * 1000,
+    }));
+    const seenLater = Array.from({ length: 200 }, (_, i) => ({
+      text: 'つまらん', userId: `u${i % 10}`, commentNo: String(1000 + i),
+      capturedAt: wall + i * 1000, ytPostedAt: wall + i * 1000,
+    }));
+    const yt = recentAtmosphereRows([...live, ...seenLater], MOOD_WINDOW_TEXTS);
+    expect(yt.every((r) => r.text === 'ありがとう')).toBe(true);
+  });
+});
+
+describe('横の欄と別の画面は、同じ関数の温度と針が一致する', () => {
+  const wall = Date.parse('2026-06-01T00:00:00Z');
+  const shuffle = (xs) => {
+    const a = xs.slice();
+    for (let i = a.length - 1; i > 0; i -= 1) {
+      const j = (i * 7) % (i + 1);
+      const t = a[i];
+      a[i] = a[j];
+      a[j] = t;
+    }
+    return a;
+  };
+  const textOf = (i) => (i < 300 ? 'つまらん' : 'ありがとう');
+  const recentOnly = computeAtmosphereBalance(
+    Array.from({ length: MOOD_WINDOW_TEXTS }, (_, i) => ({ text: 'ありがとう', userId: `u${i % 20}` })),
+    { includeHint: false },
+  );
+
+  it('ニコ生のライブも動画も、受け取った時刻だけの欄と再生位置だけの窓が一致する', () => {
+    for (const kind of ['live', 'video']) {
+      const side = shuffle(Array.from({ length: 500 }, (_, i) => ({
+        commentNo: String(i + 1),
+        text: textOf(i),
+        userId: `u${i % 20}`,
+        // 序盤をあとから読み足すと、受け取った時刻は新しい側になる
+        capturedAt: wall + (500 - i) * 1000,
+      })));
+      const other = shuffle(Array.from({ length: 500 }, (_, i) => ({
+        commentNo: String(i + 1),
+        text: textOf(i),
+        userId: `u${i % 20}`,
+        ...(kind === 'video' ? { offsetMs: i * 1000 } : { vpos: i * 100 }),
+      })));
+      const a = computeAtmosphereBalance(side, { includeHint: false });
+      const b = computeAtmosphereBalance(other, { includeHint: false });
+      expect(a.temp, kind).toBe(b.temp);
+      expect(moodNeedlePct(a.temp), kind).toBe(moodNeedlePct(b.temp));
+      expect(a.temp, kind).toBe(recentOnly.temp);
+      expect(a.temp, kind).toBeGreaterThan(0);
+    }
+  });
+
+  it.each([
+    'youtube', 'twitch', 'kick', 'whowatch', 'showroom', 'mixch', 'tiktok', 'abema', 'twitcasting',
+  ])('%s のライブと動画は、開いたときに残っていた序盤を直近に数えない', (platform) => {
+    const now = wall + 3 * 3600_000;
+    const base = Array.from({ length: 500 }, (_, i) => ({
+      text: textOf(i),
+      userId: `${platform}:${i % 20}`,
+      posted: wall + i * 1000,
+    }));
+    const side = shuffle(base.map((r, i) => ({
+      text: r.text,
+      userId: r.userId,
+      // 初めて見た順。序盤をあとから見ると番号が大きい
+      commentNo: String(1000 + (499 - i)),
+      capturedAt: now - i,
+      ytPostedAt: r.posted,
+      postedAtMs: r.posted,
+    })));
+    const liveOther = shuffle(base.map((r) => ({
+      text: r.text,
+      userId: r.userId,
+      ytPostedAt: r.posted,
+    })));
+    const videoOther = shuffle(base.map((r, i) => ({
+      text: r.text,
+      userId: r.userId,
+      offsetMs: i * 1000,
+    })));
+    const a = computeAtmosphereBalance(side, { includeHint: false });
+    const b = computeAtmosphereBalance(liveOther, { includeHint: false });
+    const c = computeAtmosphereBalance(videoOther, { includeHint: false });
+    expect(a.temp).toBe(recentOnly.temp);
+    expect(b.temp).toBe(a.temp);
+    expect(c.temp).toBe(a.temp);
+    expect(moodNeedlePct(a.temp)).toBe(moodNeedlePct(b.temp));
+    expect(moodNeedlePct(a.temp)).toBe(moodNeedlePct(c.temp));
+  });
+});
+
 describe('来場のお知らせが直近に多くても、人のコメントで枠を埋める', () => {
   it('新しい側にお知らせが500行あっても、その前の人のコメントから温度を出す', async () => {
     const { computeAtmosphereBalance, recentAtmosphereRows } = await import('./atmosphereBalance.js');
