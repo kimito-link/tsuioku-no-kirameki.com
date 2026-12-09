@@ -179,6 +179,29 @@ describe('createSupportAvatarLoadGuard', () => {
     expect(g.getDiagnostics().failedError).toBe(1);
   });
 
+  it('入場で飛ばす顔の複製は、席が確かめ中のゆっくり顔でも本人の顔が届いたら差し替わる', () => {
+    const g = createSupportAvatarLoadGuard({ fallbackSrc: FALLBACK, sharedMemory: false });
+    const seat = document.createElement('img');
+    seat.src = g.pickDisplaySrc(REMOTE);
+    const probe = g.noteRemoteAttempt(seat, REMOTE);
+    const copy = document.createElement('img');
+    copy.setAttribute('src', seat.getAttribute('src'));
+    document.body.append(copy);
+    const created = [];
+    const orig = globalThis.Image;
+    globalThis.Image = class extends orig { constructor() { super(); created.push(this); } };
+    try { g.followRealFace(copy, seat); } finally { globalThis.Image = orig; }
+    expect(copy.getAttribute('src')).toBe(FALLBACK);
+    created[0].dispatchEvent(new Event('load'));
+    expect(copy.getAttribute('src')).toBe(REMOTE);
+    probe.dispatchEvent(new Event('load'));
+    const copy2 = document.createElement('img');
+    copy2.src = FALLBACK;
+    g.followRealFace(copy2, seat);
+    expect(copy2.getAttribute('src')).toBe(REMOTE);
+    copy.remove();
+  });
+
   it('同一 img で URL が変わるとき古いプローブがキャンセルされる', () => {
     const REMOTE2 = 'https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/s/2/222222222.jpg';
     const g = createSupportAvatarLoadGuard({ fallbackSrc: FALLBACK });

@@ -423,9 +423,26 @@ export function createSupportAvatarLoadGuard(options) {
     };
   }
 
+  /**
+   * 席の顔を複製した img(会場の入場で飛ぶ顔)を、本人の顔に合わせる。
+   *   入ってきた直後の席は確かめ中でゆっくり顔を出しているので、複製もゆっくり顔のまま飛んでいた(2026-12-10)。
+   *   本人の顔が確かめ済みならすぐ、まだなら読み込めた時点で差し替える(読めなければ今の顔のまま)。
+   * @param {HTMLImageElement} copy
+   * @param {HTMLImageElement} seatImg
+   */
+  function followRealFace(copy, seatImg) {
+    const real = latestReq.get(seatImg) || '';
+    if (!real || real === copy.getAttribute('src')) return;
+    if (pickDisplaySrc(real) === real) { copy.src = real; return; }
+    const probe = new Image();
+    probe.onload = () => { if (copy.isConnected) copy.src = real; };
+    probe.src = real;
+  }
+
   return {
     pickDisplaySrc,
     noteRemoteAttempt,
+    followRealFace,
     clearFailedUrls,
     clearTimedOutFailures,
     retrySweep,

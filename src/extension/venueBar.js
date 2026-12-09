@@ -4962,6 +4962,7 @@ export function mountVenueBarButton(options = {}) {
       img.decoding = 'async';
       img.src = srcImg.src;
       el.append(img);
+      venueAvatarLoadGuard.followRealFace(img, srcImg); // 2026-12-10: 席が確かめ中のゆっくり顔でも、本人の顔が届いたら飛ぶ顔も差し替える
     } else if (srcEl instanceof HTMLElement) {
       // 画像でない(ゆっくり顔の合成DOM等)ならクローンで見た目を保つ。
       const clone = /** @type {HTMLElement} */ (srcEl.cloneNode(true));
