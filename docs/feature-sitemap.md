@@ -1376,7 +1376,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 471</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 472</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1782,6 +1782,7 @@
 - `src/lib/videoWatch/videoOfficialMetrics.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/videoOfficialMetricsExtras.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/videoPanelRoute.js` — 横の欄の外枠(sidepanel-iframe-boot-entry.js)が、録画・通常動画のページで中身を付け替えるかを決める純関数。v0.1.2244
+- `src/lib/videoWatch/videoSurfaceRoster.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/videoTopStats.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/videoWatchCard.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/videoWatchCardStorage.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1856,16 +1857,19 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
+### 💾 記録件数 (1版)
+- `v0.1.2417` 2026-12-09 — 動画の再生回数を正しい名前で出す
+
 ### 🙂 匿名(184) (1版)
 - `v0.1.2411` 2026-12-08 — 配信中にその場で BAN・タイムアウト
 
 ### 🏟 会場・席 (6版)
+- `v0.1.2417` 2026-12-09 — 動画の再生回数を正しい名前で出す
 - `v0.1.2412` 2026-12-08 — 場の空気が画面ごとにずれるのを直しました
 - `v0.1.2411` 2026-12-08 — 配信中にその場で BAN・タイムアウト
 - `v0.1.2410` 2026-12-08 — 人ごとのポジティブ・ネガティブが分かるように
 - `v0.1.2404` 2026-12-07 — 会場の欄に下の文字が透けて重なるのを直しました
 - `v0.1.2398` 2026-12-07 — 顔の「+N件」が全員に付く不具合を直しました
-- `v0.1.2397` 2026-12-07 — 会場の顔にも返信の数が出るようにしました
 
 ### 🎈 吹き出し (1版)
 - `v0.1.2414` 2026-12-09 — 直した言葉の色をこのPCだけが覚えるようになりました
