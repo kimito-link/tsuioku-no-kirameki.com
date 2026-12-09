@@ -1292,6 +1292,22 @@
       ]
     },
     {
+      "file": "src/lib/emotionLexicon.js",
+      "featureCount": 4,
+      "features": [
+        "comeview",
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "コメビュ(別窓)",
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/giftDeltaFallback.js",
       "featureCount": 4,
       "features": [
@@ -2598,6 +2614,20 @@
       ]
     },
     {
+      "file": "src/lib/commentPostUi.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/commentSentiment.js",
       "featureCount": 3,
       "features": [
@@ -2651,6 +2681,20 @@
         "記録エンジン(watchページ常駐)",
         "ポップアップ(応援レーン)",
         "状態速報ページ"
+      ]
+    },
+    {
+      "file": "src/lib/commentWarmInvite.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
       ]
     },
     {
@@ -4759,6 +4803,18 @@
     },
     {
       "file": "src/lib/inlinePanelLayout.js",
+      "featureCount": 2,
+      "features": [
+        "content",
+        "popup"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/inlinePanelToolbarDock.js",
       "featureCount": 2,
       "features": [
         "content",
@@ -7703,16 +7759,6 @@
     },
     {
       "file": "src/lib/commentPostStatusPresentation.js",
-      "featureCount": 1,
-      "features": [
-        "popup"
-      ],
-      "labels": [
-        "ポップアップ(応援レーン)"
-      ]
-    },
-    {
-      "file": "src/lib/commentPostUi.js",
       "featureCount": 1,
       "features": [
         "popup"
@@ -12073,6 +12119,16 @@
     },
     {
       "file": "src/lib/videoWatch/videoCardMarketingSource.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/videoWatch/videoComeviewRoute.js",
       "featureCount": 1,
       "features": [
         "popup"
