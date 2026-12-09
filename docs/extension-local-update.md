@@ -41,6 +41,26 @@ npm run update:ext -- --dest C:/tmp/kirameki-local --watch
 
 同版番号の再配布はしない。同版のままソースが進んだ場合は、次のversion bump後に反映する必要がある。`not-newer`は最新版コミットや実行中の版との一致を保証しない。
 
+## 良い版へ戻す(追従先の固定)
+
+配布先がどの版を追うかは、配布先の隣の `<配布先>.follow.json` 1か所で決まる(正本 `scripts/lib/follow-target.mjs`)。ファイルが無ければ master。
+
+```powershell
+# 今の追従先を見る
+npm run ext:follow -- --dest <配布先>
+# 印の付いた版に固定する(理由は必須)。次の update:ext(見張りなら次の見回り)でその版へ入れ替わる
+npm run ext:follow -- --dest <配布先> --pin known-good/0.1.2401 --reason "0.1.2405 で札が全員に付いた"
+# master の最新へ戻る
+npm run ext:follow -- --dest <配布先> --resume
+```
+
+- 固定できるのは `known-good/<版>` のタグだけ。固定中は最新へ進まない(`action: "pinned"`)。
+- 古い版を置けるのはこの固定を通したときだけ。`copy:ext` で古いフォルダを直接配るのは今までどおり拒否する。
+- 固定して配ったフォルダには `revert-to.json`(戻す先の版)が入る。動いている新しい版は、この印の版とフォルダの版が同じときだけ古い版へ読み直す(`src/extension/self-update.js`)。
+- 保存の形(IndexedDB の版)を上げたら `REVERT_FLOOR` にその版を書く。それより前へは固定できない(古いコードは新しい形の記録を開けないため)。`scripts/lib/follow-target.test.js` が実コードと突き合わせる。
+- 実ブラウザでの確かめ: `xvfb-run -a npm run check:ext-revert`(印なしでは戻らない・印ありで戻る・保存した値が残る・再開で最新へ進む)。
+- 依存の lockfile が今と違う版へは、今までどおり配らない(元リポで依存を整えてから)。
+
 ## 検証
 
 C:/tmpでは共有キットへのjunction経由でverify:extensionを実行すると、キットのCLI入口が実パスとargvの不一致で実行されず終了0になる問題も確認した。npmスクリプトに `--preserve-symlinks-main` を付け、実検証と証拠出力が行われるようにする。

@@ -12,6 +12,7 @@ import {
   venuePickupDisplayWidth,
   venuePickupPlacement
 } from '../lib/venuePickupBanner.js';
+import { SEATING_BACKDROP_CSS, largestVisibleVideo, syncSeatingBackdrop } from './venueSeatingBackdropDom.js';
 import { attachVenuePickupDrag } from './venuePickupDrag.js';
 import { createVenuePickupVoiceLink, venueVoicePersonHtml } from './venuePickupVoice.js';
 import { pickTickerHighlightEntry } from '../lib/pickTickerHighlight.js';
@@ -313,9 +314,9 @@ import {
   canOpenVenueSpeechPanel
 } from '../lib/venueDragScroll.js';
 import { buildVenueRoster, formatVenueRosterSummary } from '../lib/venueRoster.js';
-import { placeVenueBubble, VENUE_BUBBLE_OBSTACLE_WEIGHTS, layerSizeCached } from './venueBubblePlacer.js'; import { createVenueBubbleSeatWait, createVenueBubblePlaceBatch, reactVenueSeatToSpeech } from './venueBubbleSeatWait.js'; // 席待ちの吹き出し(2026-12-06)
+import { measureVenueBubble, applyVenueBubble, VENUE_BUBBLE_OBSTACLE_WEIGHTS, layerSizeCached } from './venueBubblePlacer.js'; import { createVenueBubbleSeatWait, createVenueBubblePlaceBatch, reactVenueSeatToSpeech } from './venueBubbleSeatWait.js'; // 席待ちの吹き出し(2026-12-06)
 import { coveredBubbleIndexes } from '../lib/bubblePlacement.js';
-import { drawCrowdOnCanvas } from '../lib/crowdRasterizer.js'; import { createVenueCrowdCanvasHost } from '../lib/venueCrowdCanvasHost.js';
+import { drawCrowdOnCanvas } from '../lib/crowdRasterizer.js'; import { createVenueCrowdCanvasHost } from '../lib/venueCrowdCanvasHost.js'; import { createClientWidthCache } from './venueClientWidthCache.js';
 import {
   resolveVenueHeatLevel,
   buildVenueHeatPaint
@@ -395,15 +396,19 @@ import { wireVoiceQualitySetting } from './voiceQualitySetting.js';
 import { chromeVoiceEngineLink, createVoicevoxWarmup, wireVoiceWarmupHooks, withVoiceWarmup } from '../lib/voiceWarmup.js';
 import { startVoiceReaderLease, VOICE_READER_PRIO_VISIBLE, VOICE_READER_PRIO_HEADLESS } from '../lib/voiceReaderLease.js';
 import { createBrowserStreamedAudio } from './voiceStreamAudio.js';
-import { createVenueComposeBox, createVenueGiftButton, createVenueGiftStrip } from '../lib/venueComposeBox.js';
+import { createVenueComposeBox, createVenueGiftButton, createVenueGiftStrip, paintVenueComposeWarmInvite } from '../lib/venueComposeBox.js';
+import { readPaintedMoodTemp } from '../lib/atmosphereBalanceRender.js';
 import { clearVenueComposerPass, venueToggleShouldUntuck } from '../lib/venueTuckState.js';
 import { createVenueBubbleVoiceSyncState, startVenueSpeechBubbleVoice, summarizeBubbleVoiceSync } from '../lib/venueBubbleVoiceSync.js';
 // 2026-11-09 りんく「これを会場モードでもいれたほうが利便性たかい」: パネルの数字カード(記録・推定同時接続ほか)を会場のヘッダーにも出す。
 import { KEY_STAT_CARDS_MIRROR } from '../lib/statCardsMirrorKey.js';
 import { createVenueVideoGrid, VENUE_VIDEO_GRID_CSS } from './venueVideoGrid.js';
-import { buildVenueStatStripModel, createVenueStatStrip, VENUE_STAT_STRIP_CSS, VENUE_STAT_STRIP_FACE_PATHS, venueVoicePageGate } from '../lib/venueStatStrip.js'; import { venuePlatformOfLiveId } from '../lib/platform/venuePagePlatform.js';
+import { createVenueOfficialBoard, VENUE_OFFICIAL_BOARD_CSS } from './venueOfficialBoard.js'; import { buildVenueStatStripModel, createVenueStatStrip, VENUE_STAT_STRIP_CSS, VENUE_STAT_STRIP_FACE_PATHS, venueVoicePageGate } from '../lib/venueStatStrip.js'; import { venuePlatformOfLiveId } from '../lib/platform/venuePagePlatform.js';
 import { createVenueStatSelfPoller, createStatMirrorLiveness, requestWatchSnapshotViaTabs } from '../lib/venueStatCardsSelf.js';
 import { reusedRuntimeUrl } from '../lib/intlReuse.js'; import { mountVenueFirstHint } from './venueFirstHint.js'; // 初回だけ「記録しています」の吹き出し
+import { bindEmotionColorOverrideStorage } from './emotionColorOverrideBind.js';
+
+bindEmotionColorOverrideStorage();
 
 const ROOT_ID = 'nlsb-venue-root';
 const STYLE_ID = 'nlsb-venue-style';
@@ -662,7 +667,7 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
     outline-offset: 2px;
   }
   /* v0.1.1230 ピックアップ枠。中身は VENUE_PICKUP_CSS(親の 100% ではなく窓の幅)。 */
-  ${VENUE_PICKUP_CSS}
+  ${VENUE_PICKUP_CSS}${SEATING_BACKDROP_CSS}
   .nlsb-stage {
     position: fixed;
     inset: 0;
@@ -2404,7 +2409,7 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
     padding: 0;
   }
 
-  ${VENUE_VIDEO_GRID_CSS}
+  ${VENUE_VIDEO_GRID_CSS} ${VENUE_OFFICIAL_BOARD_CSS}
 `;
 
 // colorFromKey(名前/IDから色生成)は person-tile-unify 第3コミットで不要になり削除。
@@ -2581,7 +2586,7 @@ function hasVenueExtensionContext() {
 
 /**
  * ニコ生 watch ページに独立 fixed レイヤーの会場モード UI を1個だけ追加する。
- * @param {{ standalone?: boolean, postComment?: (text: string) => Promise<any>, postReasonText?: (reason: string) => string, openGift?: () => Promise<{ ok?: boolean, reason?: string }>, giftLabel?: string, giftReasonText?: (reason: string) => string, giftItems?: { subscribe: (cb: (items: any[]) => void) => void, press: (key: string, o?: { direct?: boolean }) => any }, getStatCardsSource?: () => any, statPlatform?: string, getVideoBoard?: () => any, videoCommentFeed?: any }} options
+ * @param {{ standalone?: boolean, postComment?: (text: string) => Promise<any>, postReasonText?: (reason: string) => string, openGift?: () => Promise<{ ok?: boolean, reason?: string }>, giftLabel?: string, giftReasonText?: (reason: string) => string, giftItems?: { subscribe: (cb: (items: any[]) => void) => void, press: (key: string, o?: { direct?: boolean }) => any }, getStatCardsSource?: () => any, statPlatform?: string, getVideoBoard?: () => any, videoCommentFeed?: any, isLivePage?: () => boolean }} options
  */
 export function mountVenueBarButton(options = {}) {
   const isStandalone = !!options.standalone;
@@ -2836,6 +2841,8 @@ export function mountVenueBarButton(options = {}) {
   const topBarList = document.createElement('div');
   topBarList.className = 'nlsb-topbar-list';
   topBar.append(topBarLabel, topBarList);
+  const officialBoard = createVenueOfficialBoard({ liveKey: () => String(activeLiveId || liveIdFromPathname() || ''), read: (key) => chrome.storage.local.get(key), fallbackFace: resolveVenueAssetUrl(VENUE_STAT_STRIP_FACE_PATHS.konta) }); // 2026-12-06 りんく決定: 応援者トップの右に、そのサービス公式の応援ランキング(上位3人)
+  topBar.appendChild(officialBoard.el);
 
   const seatsHost = document.createElement('div');
   seatsHost.className = 'nlsb-seats nlsb-mode-empty';
@@ -2971,8 +2978,7 @@ export function mountVenueBarButton(options = {}) {
   /** v0.1.1869: PICK UP を映像の上端中央へ(別窓は中央の埋め込み・放送ページは一番大きい video)。位置の計算は lib の venuePickupPlacement。 */
   function placePickup() {
     if (pickupEls.root.hasAttribute('data-empty')) return;
-    const nodes = isStandalone ? [safeArea] : Array.from(document.querySelectorAll('video'));
-    const videoEl = nodes.filter((v) => { const r = v.getBoundingClientRect(); return r.width > 0 && r.bottom > 0; }).sort((a, b) => { const ra = a.getBoundingClientRect(); const rb = b.getBoundingClientRect(); return rb.width * rb.height - ra.width * ra.height; })[0];
+    const videoEl = largestVisibleVideo(isStandalone ? [safeArea] : undefined);
     const video = videoEl ? videoEl.getBoundingClientRect() : null;
     const at = venuePickupPlacement(video, stageLayout.getBoundingClientRect());
     const width = venuePickupDisplayWidth(video ? video.width : 0, window.innerWidth);
@@ -3710,9 +3716,11 @@ export function mountVenueBarButton(options = {}) {
       const liveId = String(activeLiveId || liveIdFromPathname() || ''); const videoBoardForStrip = () => { try { return typeof options.getVideoBoard === 'function' && videoGrid ? videoGrid.lastBoard() : null; } catch { return null; } };
       const recordedCount = panelSummarySnap ? selectDisplayRecordedCount(panelSummarySnap) : null;
       statMirrorLiveness.observe(statCardsMirrorSnap); // 隠れた欄が1回書いたきりの鏡を「動いている」と扱わない
+      officialBoard.tick(); // 2026-12-06: 公式の応援ランキング(15秒に1回まで・横の欄と同じキー)
       const model = buildVenueStatStripModel(statCardsMirrorSnap, { liveId, nowMs: Date.now(), recordedCount, selfSnap: statCardsSelfSnap, mirrorLive: statMirrorLiveness.isLive(Date.now(), liveId), platform: options.statPlatform || venuePlatformOfLiveId(liveId) });
       statStrip.paint(model, [laneMirrorSnap, videoBoardForStrip(), (/** @type {any} */ (laneMirrorSnap))?.atmosphere ? null : (pickupRing.length ? pickupRing : null)]);
       { const gate = venueVoicePageGate(model.contentKind, options.statPlatform, location.href); if (gate !== null) voicePlayer.setPageAllowed(gate); } // v0.1.2265: 種類が分かるまで前の許可を使わない(ニコ生は種類なしでも許可)
+      try { if (composeBox) paintVenueComposeWarmInvite(composeBox, readPaintedMoodTemp(statStrip.el.parentElement), Date.now(), typeof options.isLivePage !== 'function' || options.isLivePage() !== false); } catch { /* 一言で帯を止めない */ }
       videoGrid?.sync(model.contentKind); // v0.1.2270(TNKC-50): 動画のページだけ席+吹き出し(ニコ生版は options が無いので何もしない)
       if (open) statSelfPoller.tick(Date.now(), { liveId, mirrorFresh: model.source === 'mirror' && statMirrorLiveness.isLive(Date.now(), liveId), recordedCount }); if (open && model.source === 'mirror') timeshift.source({ snapshot: (/** @type {any} */ (statCardsMirrorSnap))?.nicoTimeshiftSnapshot || null });
     } catch { /* 帯の失敗で会場を止めない */ }
@@ -3822,6 +3830,7 @@ export function mountVenueBarButton(options = {}) {
       adoptVoiceBroadcasterCtx(changes[KEY_LIVE_BROADCASTER_CTX].newValue);
     }
     adoptVenueEmoteBag(rememberedEmoteChanges(changes));
+    officialBoard.onStorageChanged(changes);
   });
 
   // Phase A(2026-07-05): マイ効果音(IndexedDB取込+割当)。起動時+customSoundRev変化時に
@@ -4502,19 +4511,18 @@ export function mountVenueBarButton(options = {}) {
     return `${chars.slice(0, BUBBLE_TEXT_MAX).join('')}…`;
   };
 
-  /** 新しい吹き出しを置き、置き場が無く隠れた古い吹き出し(読み上げ中以外)を先に消す(v0.1.1760)。 @param {any} bubble */
-  const placeNewBubble = (bubble) => {
-    positionBubble(bubble);
+  /** 新しい吹き出しを置き、置き場が無く隠れた古い吹き出し(読み上げ中以外)を先に消す(v0.1.1760)。枠の分をまとめて置く(2026-12-06)。 */
+  const placeNewBubbles = (/** @type {any[]} */ list) => { positionBubbles(list); for (const bubble of list) { if (bubble.removed) continue;
     const others = activeBubbles.filter((b) => b !== bubble && !b.removed && b.voiceState !== 'speaking');
     for (const i of coveredBubbleIndexes(bubble._box, others.map((b) => b._box))) scheduleBubbleFade(others[i], BUBBLE_FADE_MS);
-  };
+  } };
   // 2026-12-06 遅い PC: 席待ちの吹き出しを、席の作り直しの直後に今の席割りで置く(席が無ければ観客の置き場)。
   const bubbleSeatWait = createVenueBubbleSeatWait({ settle: (b) => { const idx = seatByKey.get(b.speakerKey); const node = typeof idx === 'number' && Number.isInteger(idx) ? seatNodes[idx] : null;
     if (node && !node.seat.classList.contains('nlsb-is-empty')) {
       if (bubbleBySeat.get(b.bubbleKey) === b) bubbleBySeat.delete(b.bubbleKey); const prev = bubbleBySeat.get(idx); if (prev && prev !== b) removeBubble(prev); b.bubbleKey = idx; b.seatIndex = idx; bubbleBySeat.set(idx, b);
       reactVenueSeatToSpeech(node.seat, streakGlowStage(b.streakCount)); if (b.emotion) applyEmotionTone(node.seat, b.text, { emotion: b.emotion });
     } else b.fallbackAnchor = crowdBubbleAnchor(b.speakerKey);
-    bubblePlaceBatch.add(b); } }); const bubblePlaceBatch = createVenueBubblePlaceBatch({ place: placeNewBubble }); // 置くのは枠ごとに1回まとめて(測る組み直しを1回に)
+    bubblePlaceBatch.add(b); } }); const bubblePlaceBatch = createVenueBubblePlaceBatch({ placeMany: placeNewBubbles }); // 置くのは枠ごとに1回まとめて(測る組み直しを1回に)
   /**
    * @param {{ speakerKey: string, text: string, userId?: string, name?: string, voiceText?: string, segments?: unknown }} speech
    */
@@ -5242,20 +5250,22 @@ export function mountVenueBarButton(options = {}) {
    * v0.1.757: 席が無い発言者(fallbackAnchor あり)は席矩形でなくその決定座標へ置く。
    * @param {{ seatIndex:number, fallbackAnchor?:{x:number,y:number}|null, element:HTMLDivElement, removed:boolean, _box?:any, _side?:any }} bubble
    */
-  const positionBubble = (bubble) => {
-    if (!bubble || bubble.removed) return;
+  /** 2026-12-06 遅い PC: 何個も置く時は全部測ってから全部書く(測る→書くを交互にするとレイアウトを毎回やり直す・venueBubblePlacer.js) @param {any[]} list */
+  const positionBubbles = (list) => { const W = VENUE_BUBBLE_OBSTACLE_WEIGHTS; /** @type {Array<[any, any]>} */ const measured = [];
+    const obstacleEls = [{ el: storyDiagHost, weight: W.guide, clipTo: seatsHost }, { el: pickupEls.root, weight: W.pickup }, { el: header, weight: W.header }, ...Array.from(seatsHost.querySelectorAll('.nl-story-userlane-guide'), (el) => ({ el, weight: W.guide, clipTo: seatsHost }))];
+    for (const bubble of list) {
+    if (!bubble || bubble.removed) continue;
     const node = bubble.seatIndex >= 0 ? seatNodes[bubble.seatIndex] : null;
     // 保険(PR3): 段の再描画中など席ノードが一瞬 DOM から外れていると座標が 0 になり吹き出しが飛ぶ。未接続なら一時的に隠す。
     // person-tile-unify 第3コミット: 座標の基準は本物タイルのアバター要素(無ければタイル全体・seatAnchorEl)。
     const anchorEl = node ? seatAnchorEl(node) : null;
     if (node && (!node.seat.isConnected || !anchorEl || !anchorEl.isConnected)) {
       bubble.element.style.visibility = 'hidden';
-      return;
+      continue;
     }
-    if (!node && !bubble.fallbackAnchor) return; // 席も座標も無い=描けない(従来どおり)
+    if (!node && !bubble.fallbackAnchor) continue; // 席も座標も無い=描けない(従来どおり)
     bubble.element.style.visibility = '';
-    const W = VENUE_BUBBLE_OBSTACLE_WEIGHTS;
-    const placed = placeVenueBubble({
+    const m = measureVenueBubble({
       layer: bubbleLayer,
       bubbleEl: bubble.element,
       anchorEl: anchorEl instanceof HTMLElement ? anchorEl : null,
@@ -5263,24 +5273,21 @@ export function mountVenueBarButton(options = {}) {
       seating,
       viewport: seatsHost,
       viewportFloor: storyDiagHost,
-      obstacleEls: [
-        { el: storyDiagHost, weight: W.guide, clipTo: seatsHost },
-        { el: pickupEls.root, weight: W.pickup },
-        { el: header, weight: W.header },
-        ...Array.from(seatsHost.querySelectorAll('.nl-story-userlane-guide'), (el) => ({ el, weight: W.guide, clipTo: seatsHost }))
-      ],
-      otherBubbles: activeBubbles.filter((b) => b !== bubble && !b.removed && b._box).map((b) => b._box),
-      prefer: bubble._side || null
+      obstacleEls
     });
-    if (!placed) return;
-    bubble._box = placed.box;
-    bubble._side = placed.side;
+    if (m) measured.push([bubble, m]);
+    }
+    for (const [bubble, m] of measured) {
+      const placed = applyVenueBubble(m, activeBubbles.filter((b) => b !== bubble && !b.removed && b._box).map((b) => b._box), bubble._side || null);
+      bubble._box = placed.box;
+      bubble._side = placed.side;
+    }
   };
 
   /** 表示中の全吹き出しを席座標へ再追従(スクロール/リサイズ/段再描画後)。 */
   const repositionAllBubbles = () => {
     if (!open || tucked || isPageHidden()) return;
-    for (const b of [...activeBubbles]) positionBubble(b);
+    positionBubbles([...activeBubbles]);
   };
 
   /**
@@ -5421,7 +5428,7 @@ export function mountVenueBarButton(options = {}) {
     renderSeats(resolved.rows);
     // v0.1.1230: ピックアップ枠を更新(2026-10-17: 入力は発言のリング。空のときだけ従来の表示行)。
     //   ①POPと【同一の純関数】で選ぶので、7秒バケットが同じなら同じ1件になる。diff-skip 済み=同じ内容なら DOM を書き換えない。
-    updatePickupBanner(resolved.rows);
+    updatePickupBanner(resolved.rows); syncSeatingBackdrop(seating, open && !isStandalone); // 映像が後から差し込まれた・入れ替わったときも席の箱の濃い面を合わせ直す
     bubbleSeatWait.settleAll(); // 2026-12-06: 席待ちの吹き出しを、できた席の頭上へ
   };
 
@@ -5444,7 +5451,7 @@ export function mountVenueBarButton(options = {}) {
     _topBarShownOnce = false;
     _lastTopBarSig = '';
     topBar.hidden = true;
-    topBarList.replaceChildren();
+    topBarList.replaceChildren(); officialBoard.reset();
     renderSeats([]);
   };
 
@@ -5566,6 +5573,7 @@ export function mountVenueBarButton(options = {}) {
     _topBarShownOnce = true;
   };
 
+  const seatsHostWidth = createClientWidthCache();
   /** @param {VenueRow[]} rows */
   const renderSeats = (rows) => {
     // 保険ガード: 一度でも非空を描いた後に空入力が来たら無視する(空っぽ・消えるの二重防御)。
@@ -5616,7 +5624,7 @@ export function mountVenueBarButton(options = {}) {
     // 会議確定B(横スクロール根絶+映像セーフエリア): 論理席は維持しつつ、同時表示は
     //   行に収まる数に絞る。縮小でなく表示人数を減らす(名前/ID/サムネを潰さない)。
     //   直近発言者は selectStableVisibleMembers で必ず表示に含め、席順は安定(ちらつかない)。
-    const seatAreaWidth = seatsHost.clientWidth || window.innerWidth || 1280;
+    const seatAreaWidth = seatsHostWidth.width(seatsHost) || window.innerWidth || 1280; // 2026-12-06: 毎回読むと直前の席の DOM のレイアウトをその場でやらせる=大きさが変わった時だけ測る
     // v0.1.737 実機修正: 実効幅は席幅+gap。68/84 だと gap ぶん足りず1席多く詰めて横溢れ
     //   (893>882で見切れ)。gap+余白を見込んだ実効幅にして 1 行に確実に収める。
     const seatMinWidth =
@@ -5732,17 +5740,14 @@ export function mountVenueBarButton(options = {}) {
     //   P層=鏡の5段そのまま(集合も順序も①と同一・広告/ギフト段も鏡から出る=未配線の欠落が直る)。
     //   鏡なしなら従来どおり(fallback)。v0.1.1138(2026-07-14 会場独自受け皿の撤去): 会場独自の
     //   受け皿は持たない=①のcap外・匿名は会場のどこにも表示しない(①に載った瞬間、次の鏡で現れる)。
-    const fallbackLaneBuckets = bucketVenueLaneSeats(visibleSeats, {
+    const lanePaintSnap = laneMirrorPaintSnap; // 2026-12-06: 鏡があるときは席からの段(fallback)を作らない(使わないのに 1倍で45秒 約0.27秒)
+    const fallbackLaneBuckets = lanePaintSnap ? null : bucketVenueLaneSeats(visibleSeats, {
       maxTotal: visibleSeats.length,
       // v0.1.1117 白円根治(P3): ①と同じ資産で displaySrc を導出(委譲先は venueLaneBuckets)。
       pickCtx: venueLanePickCtx, liveId: String(activeLiveId || liveIdFromPathname() || '') // v0.1.2299: 鏡なしの段も並びを固定(venueLaneBuckets)
     });
     // v0.1.1138(「消す側」の計器): fallback時に段から除外された匿名の人数を黙らない。
-    _anonExcludedCount = Math.max(
-      0,
-      visibleSeats.length - flattenVenueLaneBuckets(fallbackLaneBuckets).length
-    );
-    const lanePaintSnap = laneMirrorPaintSnap;
+    _anonExcludedCount = fallbackLaneBuckets ? Math.max(0, visibleSeats.length - flattenVenueLaneBuckets(fallbackLaneBuckets).length) : 0;
     const laneComposed = lanePaintSnap
       ? composeVenueLaneBuckets({
           mirrorBuckets: restoreLaneMirrorBuckets(lanePaintSnap),
@@ -7306,7 +7311,7 @@ export function mountVenueBarButton(options = {}) {
       typeof requestAnimationFrame === 'function'
         ? requestAnimationFrame(() => {
             reflowRaf = 0;
-            repositionAllBubbles();
+            repositionAllBubbles(); syncSeatingBackdrop(seating, open && !isStandalone);
           })
         : 0;
     if (!reflowRaf) repositionAllBubbles();
@@ -7391,7 +7396,7 @@ export function mountVenueBarButton(options = {}) {
     if (open) {
       try { noteVenueOpened(_openLatency, Date.now()); if (!voicePlayer.readingWanted) void voicePlayer.enable(); } catch { /* 計器失敗は会場を止めない */ } // 会場を開いたら読み上げ ON(開いた時だけ)
       addEscapeListener();
-      addBubbleReflowListener();
+      addBubbleReflowListener(); syncSeatingBackdrop(seating, !isStandalone);
       // 3キャラ常駐: 集計を待たず先に描く=開いた瞬間から必ず誰かが居る(無人に見せない)。
       renderResidents();
       renderCharFrame(); // v0.1.777 額縁フレーム(四辺を3キャラで囲む)
@@ -7408,7 +7413,7 @@ export function mountVenueBarButton(options = {}) {
         closeHoverCard();
       } catch { /* パネルの後始末の失敗で閉じる処理を止めない */ }
       removeEscapeListener();
-      removeBubbleReflowListener();
+      removeBubbleReflowListener(); syncSeatingBackdrop(seating, false);
       stopAggregation();
       stopSpeechPolling();
       stopCrowdMotion();

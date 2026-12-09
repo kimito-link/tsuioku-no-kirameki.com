@@ -37,7 +37,7 @@ describe('videoVenueGrid (v0.1.2270・TNKC-50)', () => {
     expect(buildVideoVenueGridModel({ rows: [] })).toBeNull();
   });
 
-  it('keeps comment-page order (compareVideoRows) in one band, not newest-first', () => {
+  it('orders newest-first (compareVideoRows) in one band', () => {
     const people = [
       person('old', 120, { text: '昔のコメント', timeText: '4か月前' }, 0),
       person('mid', 14, { text: '2週間前のコメント', timeText: '2週間前' }, 1),
@@ -49,14 +49,14 @@ describe('videoVenueGrid (v0.1.2270・TNKC-50)', () => {
     const flat = model.bands.flatMap((b) => b.seats.map((s) => s.userId));
     const expected = board.rows.slice().sort((a, b) => compareVideoRows(a, b, board.platform)).map((r) => r.id);
     expect(flat).toEqual(expected);
-    expect(flat).toEqual(['old', 'mid', 'new2', 'new1']);
+    expect(flat).toEqual(['new1', 'new2', 'mid', 'old']);
     expect(model.bands.map((b) => b.band)).toEqual([0]);
-    expect(model.bands[0].hint).toBe('コメント欄と同じ並びです。4人');
+    expect(model.bands[0].hint).toBe('新しい順です。4人');
     expect(model.legend).toBe(VIDEO_GRID_LEGEND);
     expect(VIDEO_GRID_LEGEND).toContain('枠の色は気持ちの温度');
-    const s0 = model.bands[0].seats[3];
+    const s0 = model.bands[0].seats[0];
     expect(s0).toMatchObject({ timeLabel: '1:05', timeKind: 'play', likeLabel: '', sentiment: 'neutral' });
-    const s1 = model.bands[0].seats[2];
+    const s1 = model.bands[0].seats[1];
     expect(s1).toMatchObject({ timeLabel: '1日前', timeKind: 'relative', likeLabel: '👍12', likeBand: 'high', sentiment: 'positive' });
     expect(s1.emotion.kind).toBe('fun');
     expect(s1.emotion.icon).toBe('♪');
@@ -80,11 +80,16 @@ describe('videoVenueGrid (v0.1.2270・TNKC-50)', () => {
     expect(buildVideoVenueGridModel({ contentKind: 'live', rows: [{ id: 'u1', name: 'a', comments: [{ text: '最高' }] }] })).toBeNull();
   });
 
-  it('skips anonymous and people without text; caps seats', () => {
+  it('本文が無くてもコメントした人は席に残し、本文も件数も無い人は席にしない', () => {
     const people = Array.from({ length: 10 }, (_, i) => person(`p${i}`, i, { text: i === 3 ? '' : `c${i}` }, i));
     const model = buildVideoVenueGridModel(videoBoard(people), { nowMs: NOW, maxSeats: 5 });
     expect(model.seatCount).toBe(5);
-    expect(model.bands.flatMap((b) => b.seats.map((s) => s.userId))).not.toContain('p3');
+    const bare = buildVideoVenueGridModel({
+      contentKind: 'video',
+      platform: 'youtube',
+      rows: [{ id: 'bare', name: 'bare', comments: [{ text: '' }] }],
+    }, { nowMs: NOW });
+    expect(bare.seatCount).toBe(0);
   });
 
   it('signature changes only when shown content changes', () => {
@@ -106,6 +111,16 @@ describe('videoVenueGrid (v0.1.2270・TNKC-50)', () => {
     expect(videoCommentTimeLabel({ timeText: '3日前' })).toEqual({ label: '3日前', kind: 'relative' });
     expect(videoCommentTimeLabel({ timeText: '3日前', timeMarks: ['12:34'] })).toEqual({ label: '12:34', kind: 'play' });
     expect(videoCommentTimeLabel({})).toEqual({ label: '', kind: '' });
+  });
+
+  it('返信の行がまだ読めていない人も、ページが出した返信の数を札に出す(横の欄と同じ)', () => {
+    const board = videoBoard([
+      person('r', 1, { text: '返信が付いたコメント', timeText: '1日前', replyCount: 5, likeCount: 3 }, 0),
+      person('n', 2, { text: '返信なし', timeText: '2日前' }, 1),
+    ]);
+    const seats = buildVideoVenueGridModel(board, { nowMs: NOW }).bands.flatMap((b) => b.seats);
+    expect(seats.find((x) => x.userId === 'r')).toMatchObject({ replyCount: 5, likeTotal: 3 });
+    expect(seats.find((x) => x.userId === 'n').replyCount).toBeUndefined();
   });
 
   it('likes: 0 or unknown shows nothing; never a thumbs-down', () => {

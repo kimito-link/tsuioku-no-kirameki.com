@@ -124,6 +124,8 @@ export const PLATFORM_CAPABILITIES = Object.freeze({
   }),
   youtube: Object.freeze({
     native: false,
+    // 今見ている人の数を1分ごとに記録している(viewerSurge.js の対象)
+    liveViewerCount: true,
     pageNoun: '配信ページ',
     concurrentLabel: '同時視聴者数',
     visitorCard: false,
@@ -140,6 +142,7 @@ export const PLATFORM_CAPABILITIES = Object.freeze({
   }),
   twitch: Object.freeze({
     native: false,
+    liveViewerCount: true,
     pageNoun: '配信ページ',
     concurrentLabel: '視聴者数',
     visitorCard: false,
@@ -158,6 +161,7 @@ export const PLATFORM_CAPABILITIES = Object.freeze({
   }),
   kick: Object.freeze({
     native: false,
+    liveViewerCount: true,
     pageNoun: '配信ページ',
     concurrentLabel: '視聴者数',
     visitorCard: false,
@@ -175,6 +179,7 @@ export const PLATFORM_CAPABILITIES = Object.freeze({
   // SHOWROOM: イベントの貢献ランキング(部屋の画面の「貢献ユーザー」)を2つめの欄に、イベント順位・pt・目標Lv をチップに。
   showroom: Object.freeze({
     native: false,
+    liveViewerCount: true,
     pageNoun: '配信ページ',
     concurrentLabel: '視聴者数',
     visitorCard: false,
@@ -190,6 +195,7 @@ export const PLATFORM_CAPABILITIES = Object.freeze({
   // ミクチャ: 名前の下のレベル・ファン・スーパーファン・ライバーランク(と、出ているときのイベント順位・pt)
   mixch: Object.freeze({
     native: false,
+    liveViewerCount: true,
     pageNoun: '配信ページ',
     concurrentLabel: '視聴者数',
     visitorCard: false,
@@ -207,6 +213,7 @@ export const PLATFORM_CAPABILITIES = Object.freeze({
   // ふわっち: イベント順位(同時に出ているイベントは title に並べる)・累計視聴
   whowatch: Object.freeze({
     native: false,
+    liveViewerCount: true,
     pageNoun: '配信ページ',
     concurrentLabel: '視聴者数',
     visitorCard: false,
@@ -225,6 +232,7 @@ export const PLATFORM_CAPABILITIES = Object.freeze({
   //   いいね数は WebcastLikeMessage / roomInfo の値があるときだけ出す。
   tiktok: Object.freeze({
     native: false,
+    liveViewerCount: true,
     pageNoun: '配信ページ',
     concurrentLabel: '視聴者数',
     visitorCard: false,
@@ -241,6 +249,7 @@ export const PLATFORM_CAPABILITIES = Object.freeze({
   //   視聴者数は同じ欄の左(現在)。公式の応援ランキングは配信者ページのサポーターランキング(2つめの欄)。
   twitcasting: Object.freeze({
     native: false,
+    liveViewerCount: true,
     pageNoun: '配信ページ',
     concurrentLabel: '視聴者数',
     visitorCard: false,
@@ -486,6 +495,8 @@ const OFFICIAL = '配信ページが出している公式の数です。';
 export const LOADING = '読み込み中';
 /** v0.1.2317: 配信していないチャンネルの視聴者数の札の説明(「—」の理由) */
 export const CHANNEL_OFFLINE_TITLE = 'いまは配信していません（視聴者数は配信中だけ出ます）';
+export const VIEWERS_UNAVAILABLE_TITLE = 'ページから同時視聴者数を読み取れませんでした（非表示・取得不可）';
+export const SNAPSHOT_FETCH_FAILED_TITLE = '配信ページの情報を読み取れませんでした（取得失敗）';
 const RECORDED = 'このPCの記録から数えた数です。公式の累計ではありません。';
 
 /** ニコニコの画面にだけ出す欄。他のサービスでは隠す。 */
@@ -556,6 +567,8 @@ export function createSupportTally() {
     superchatCount: 0,
     stickerCount: 0,
     membershipCount: 0,
+    /** そのうち Twitch の継続(再サブ・subEvent=resub)。受信の時点で区別している分だけ */
+    resubCount: 0,
     membershipGiftCount: 0,
     raidCount: 0,
     raidViewers: 0,
@@ -680,6 +693,7 @@ export function addSupportTallyRow(t, item) {
   else if (kind === 'yt_gift') t.ytGiftCount += 1;
   else if (kind === 'membership') {
     t.membershipCount += 1;
+    if (rec.subEvent === 'resub') t.resubCount += 1;
     addTallySubTier(subTierCounts, rec.subTier, 1);
   } else if (kind === 'membership_gift') {
     const gc = rec.giftPartOf ? 0 : Number(rec.giftCount);
@@ -995,7 +1009,9 @@ function supportChipsBase(id, support) {
     if (!hideSuperchat) {
       // ★v0.1.2227: 件数を添える。合計はいちばん多い通貨だけなので、ほかの通貨のスパチャ(メキシコの配信の USD 等)が来ても
       //   数字が動かなかった(投げと効果音は出るのに・2026-11-25 りんくさん)。件数は通貨によらず1件ごとに必ず増える
-      const countText = `${formatInt(count)}件`;
+      // 2026-12-06: スーパーステッカーも同じ件数に入るので、あるときは同じ枠の中に「うちステッカー」を添える
+      const stickers = num(support.stickerCount) || 0;
+      const countText = `${formatInt(count)}件${stickers > 0 ? `（うちステッカー ${formatInt(stickers)}）` : ''}`;
       out.push(chip(
         'superchat',
         'スパチャ',
@@ -1019,9 +1035,12 @@ function supportChipsBase(id, support) {
       ? support.subTierCounts
       : { tier1: (num(support.membershipCount) || 0) + (num(support.membershipGiftCount) || 0), tier2: 0, tier3: 0, prime: 0 };
     const out = estimateChips(id, estimateTwitchSubSpendJpy(tierCounts), 'Bits は円にしていません。');
+    const subs = num(support.membershipCount) || 0;
+    const resubs = Math.min(num(support.resubCount) || 0, subs);
     out.push(
       chip('bits', 'Bits', bits.text, '', `${RECORDED}Bits は円にしていません。${bits.extra}`.trim()),
-      chip('subs', 'サブスク', formatInt(num(support.membershipCount) || 0), '人', RECORDED),
+      // 2026-12-06: 新しいサブスクと継続(再サブ)を同じ枠の中で分ける(受信の subEvent で分かる分だけ)
+      chip('subs', 'サブスク', resubs > 0 ? `${formatInt(subs)}（うち再サブ ${formatInt(resubs)}）` : formatInt(subs), '人', RECORDED),
       chip('gifts', 'ギフトサブ', formatInt(num(support.membershipGiftCount) || 0), '人', RECORDED),
       chip(
         'raids',
@@ -1149,6 +1168,38 @@ function officialChips(id, official) {
   return out.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
 }
 
+/** 横の欄のこん太カードで、動画・録画の再生回数に使う見出し。 */
+export const SIDE_PANEL_PLAYBACK_LABEL = '再生回数';
+
+/**
+ * 横の欄のこん太カードに出す数。正本はここ。
+ * 動画・録画は公式の再生回数だけ。無ければ出さない。ライブの同時の数に再生回数は入れない。
+ * ABEMA のライブだけ、ページの視聴数を見出し「視聴数」で出す。
+ * @param {string} platformId
+ * @param {any} facts
+ * @param {unknown} officialViewerCount
+ * @returns {{ kind: 'playback'|'live'|'empty', label: string, unit: string, value: number|null, text: string }}
+ */
+export function sidePanelKontaCount(platformId, facts, officialViewerCount) {
+  const id = resolvePlatformId(platformId);
+  const cap = platformCapability(id);
+  const liveLabel = String(cap.concurrentLabel || '視聴者数');
+  const liveUnit = 'countUnit' in cap ? String(cap.countUnit) : '人';
+  if (isVideoVenueContentKind(facts?.contentKind)) {
+    const views = num(facts?.viewCount);
+    if (views == null) return { kind: 'empty', label: SIDE_PANEL_PLAYBACK_LABEL, unit: '回', value: null, text: '' };
+    return { kind: 'playback', label: SIDE_PANEL_PLAYBACK_LABEL, unit: '回', value: views, text: formatInt(views) };
+  }
+  if ('headlineCount' in cap && cap.headlineCount === 'views') {
+    const views = num(facts?.viewCount);
+    if (views != null && views > 0) return { kind: 'live', label: liveLabel, unit: liveUnit, value: views, text: formatInt(views) };
+    return { kind: 'live', label: liveLabel, unit: liveUnit, value: null, text: '' };
+  }
+  const viewers = num(officialViewerCount);
+  if (viewers != null && viewers > 0) return { kind: 'live', label: liveLabel, unit: liveUnit, value: viewers, text: formatInt(viewers) };
+  return { kind: 'live', label: liveLabel, unit: liveUnit, value: null, text: '' };
+}
+
 /**
  * 公式の小さいチップ(経過以外)。ABEMA のコメント数は公式の数があるときだけ。
  * @param {string} platformId
@@ -1189,11 +1240,9 @@ export function panelExtraChips(platformId, facts) {
       title: OFFICIAL,
     });
   }
-  // v0.1.2265: アーカイブ(live_replay)の再生数。読めたときだけ(同時の札は横の欄で隠す)。どのサービスも同じ
+  // アーカイブの再生回数はこん太カード(sidePanelKontaCount)に出す。チップを足すと二重になる。
+  // 終わった配信では、読めない数は待っても埋まらない。「読み込み中」のまま止めずに出さない
   if (facts?.contentKind === 'live_replay') {
-    const v = num(facts?.viewCount);
-    if (v != null) chips.unshift({ key: 'views', label: '再生', text: formatInt(v), unit: '回', placeholder: false, title: OFFICIAL });
-    // 終わった配信では、読めない数は待っても埋まらない。「読み込み中」のまま止めずに出さない
     for (let i = chips.length - 1; i >= 0; i -= 1) if (chips[i].placeholder === true) chips.splice(i, 1);
   }
   if (id === 'youtube' && facts?.contentKind === 'video') {

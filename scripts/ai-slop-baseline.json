@@ -1,0 +1,226 @@
+{
+  "app/live-view-block.js": {
+    "color-comma": 3
+  },
+  "app/live-view-dock.js": {
+    "color-comma": 2
+  },
+  "app/live-view-native.js": {
+    "color-comma": 2
+  },
+  "app/live-view-post.js": {
+    "color-comma": 1
+  },
+  "app/live-view-sound.js": {
+    "color-comma": 2
+  },
+  "app/live-view-venue.js": {
+    "color-comma": 7
+  },
+  "app/live-view-voice.js": {
+    "color-comma": 2
+  },
+  "app/live-view.html": {
+    "fine-duration": 24,
+    "fine-scale": 3
+  },
+  "app/live-view.js": {
+    "color-comma": 3
+  },
+  "extension-youtube/src/ab-content-entry.js": {
+    "color-comma": 3
+  },
+  "extension-youtube/src/kick-content-entry.js": {
+    "supported-fallback": 1
+  },
+  "extension-youtube/src/sidepanel-yt-parts.html": {
+    "color-comma": 2
+  },
+  "extension-youtube/src/tt-content-entry.js": {
+    "color-comma": 2
+  },
+  "extension-youtube/src/ytDefaultIcon.js": {
+    "supported-fallback": 1
+  },
+  "extension-youtube/src/ytVenueVideoFallback.js": {
+    "color-comma": 1
+  },
+  "extension/comeview.html": {
+    "fine-duration": 2
+  },
+  "extension/popup.html": {
+    "fine-duration": 24,
+    "fine-scale": 3
+  },
+  "extension/status.html": {
+    "fine-duration": 1,
+    "nav-label-repeat": 1
+  },
+  "src/extension/content-entry.js": {
+    "supported-fallback": 6,
+    "fine-duration": 3,
+    "color-comma": 12
+  },
+  "src/extension/popup-entry.js": {
+    "color-comma": 2
+  },
+  "src/extension/popup/report/htmlReportDocument.js": {
+    "color-comma": 9,
+    "media-minmax": 1
+  },
+  "src/extension/sidepanel-entry.js": {
+    "color-comma": 1
+  },
+  "src/extension/status-entry.js": {
+    "color-comma": 3
+  },
+  "src/extension/story/laneContentLod.js": {
+    "supported-fallback": 1
+  },
+  "src/extension/story/virtualFaceLaneDom.js": {
+    "supported-fallback": 1
+  },
+  "src/extension/venueBar.js": {
+    "color-comma": 92,
+    "fine-duration": 6,
+    "fine-scale": 2,
+    "media-minmax": 2
+  },
+  "src/extension/venueBubblePlacer.js": {
+    "supported-fallback": 1
+  },
+  "src/extension/venueClientWidthCache.js": {
+    "supported-fallback": 1
+  },
+  "src/extension/venueFirstHint.js": {
+    "color-comma": 1
+  },
+  "src/extension/venuePickupDrag.js": {
+    "supported-fallback": 1,
+    "color-comma": 2
+  },
+  "src/extension/venueVideoGrid.js": {
+    "color-comma": 19,
+    "supported-fallback": 1
+  },
+  "src/extension/venueVoicePerson.js": {
+    "color-comma": 3
+  },
+  "src/extension/viewerBehaviorBoardPaint.js": {
+    "color-comma": 6
+  },
+  "src/lib/atmosphereBalanceRender.js": {
+    "color-comma": 19
+  },
+  "src/lib/broadcasterProfileCard.js": {
+    "color-comma": 5
+  },
+  "src/lib/charaLiveStage.js": {
+    "color-comma": 6,
+    "fine-duration": 3
+  },
+  "src/lib/commentTopicTag.js": {
+    "color-comma": 2
+  },
+  "src/lib/commentTopics.js": {
+    "color-comma": 4
+  },
+  "src/lib/customSoundStore.js": {
+    "supported-fallback": 1
+  },
+  "src/lib/flickerMeterBoot.js": {
+    "supported-fallback": 1
+  },
+  "src/lib/giftItemsMirror.js": {
+    "supported-fallback": 1
+  },
+  "src/lib/htmlReportEmbed.js": {
+    "media-minmax": 1
+  },
+  "src/lib/lpChangelogPage.js": {
+    "color-comma": 1
+  },
+  "src/lib/mangaBroadcastSummary.js": {
+    "media-minmax": 5
+  },
+  "src/lib/marketingChartsHtml.js": {
+    "color-comma": 69,
+    "fine-duration": 5,
+    "fine-scale": 1,
+    "media-minmax": 9
+  },
+  "src/lib/marketingOperatorReportHtml.js": {
+    "color-comma": 3,
+    "media-minmax": 1
+  },
+  "src/lib/mediaKitHtml.js": {
+    "media-minmax": 1
+  },
+  "src/lib/mutationObserverHub.js": {
+    "supported-fallback": 1
+  },
+  "src/lib/niconico/nicoVideoVenueHtml.js": {
+    "color-comma": 6
+  },
+  "src/lib/panelCoverCulprit.js": {
+    "color-comma": 2
+  },
+  "src/lib/popupCloakRevealTiming.js": {
+    "color-comma": 1
+  },
+  "src/lib/sidepanelIframeReveal.js": {
+    "color-comma": 2
+  },
+  "src/lib/sidepanelSelfDiag.js": {
+    "color-comma": 1
+  },
+  "src/lib/supporterAccess.js": {
+    "supported-fallback": 1
+  },
+  "src/lib/venueComposeBox.js": {
+    "color-comma": 2
+  },
+  "src/lib/venuePickupBanner.js": {
+    "color-comma": 6
+  },
+  "src/lib/venueStatStrip.js": {
+    "color-comma": 7
+  },
+  "src/lib/videoWatch/videoCommentFeedBar.js": {
+    "color-comma": 9
+  },
+  "src/lib/videoWatch/videoTopStats.js": {
+    "color-comma": 1
+  },
+  "src/lib/watchCelebrationOverlay.js": {
+    "color-comma": 22,
+    "fine-duration": 5
+  },
+  "src/lib/youtube/ytReportHtml.js": {
+    "color-comma": 1
+  },
+  "src/lib/youtube/ytSplitPersist.js": {
+    "supported-fallback": 1
+  },
+  "src/lib/yukkuriBroadcastSummary.js": {
+    "color-comma": 1
+  },
+  "tsuioku-no-kirameki/articles/reaction-template-classifier.html": {
+    "redundant-role": 1
+  },
+  "tsuioku-no-kirameki/assets/css/live-ranking.css": {
+    "fine-duration": 2,
+    "fine-scale": 1
+  },
+  "tsuioku-no-kirameki/assets/css/site-chrome-lp.css": {
+    "fine-duration": 2
+  },
+  "tsuioku-no-kirameki/index.html": {
+    "fine-duration": 9,
+    "fine-scale": 1,
+    "supported-fallback": 4
+  },
+  "tsuioku-no-kirameki/privacy.html": {
+    "fine-duration": 2
+  }
+}

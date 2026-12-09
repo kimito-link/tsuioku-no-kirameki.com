@@ -12,7 +12,7 @@
  */
 import { computePseudoLvForVideoId } from './ytPseudoLv.js';
 import { isYoutubeVideoId } from './youtubeThumbnailUrl.js';
-import { videoGridEmptyHint, VIDEO_GRID_EMPTY_HINT, VIDEO_GRID_EMPTY_HINT_SHORTS } from '../videoVenueGrid.js';
+import { videoGridEmptyHint, VIDEO_GRID_EMPTY_HINT, VIDEO_GRID_EMPTY_HINT_LEGACY_SCROLL, VIDEO_GRID_EMPTY_HINT_SHORTS } from '../videoVenueGrid.js';
 
 /**
  * 置き場の動画のカード(YouTube・録画/動画のサービス)から、疑似 lv が合うものを返す。
@@ -51,7 +51,8 @@ export function videoBoardFromWatchCard(card) {
   const behavior = card.behavior && card.behavior.contentKind === 'video' ? card.behavior : null;
   if (!behavior) return null;
   const sourceUrl = String(card.sourceUrl || '').trim();
-  const emptyHint = String(card.emptyHint || '').trim() || videoGridEmptyHint({ sourceUrl, isShorts: card.isShorts === true });
+  const storedHint = String(card.emptyHint || '').trim();
+  const emptyHint = (storedHint === VIDEO_GRID_EMPTY_HINT_LEGACY_SCROLL ? VIDEO_GRID_EMPTY_HINT : storedHint) || videoGridEmptyHint({ sourceUrl, isShorts: card.isShorts === true });
   const isShorts = card.isShorts === true || emptyHint === VIDEO_GRID_EMPTY_HINT_SHORTS;
   // 通常動画は behavior をそのまま返す（別窓の同一性の回帰を守る）。Shorts だけ空案内を載せる。
   if (!isShorts && emptyHint === VIDEO_GRID_EMPTY_HINT) return behavior;

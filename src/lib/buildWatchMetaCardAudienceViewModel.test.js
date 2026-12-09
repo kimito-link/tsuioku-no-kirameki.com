@@ -167,6 +167,24 @@ describe('buildWatchMetaCardAudienceViewModel', () => {
     expect(vm.concurrent.estText).not.toBe('読み込み中');
   });
 
+  it('ページを読んでも同接が取れない状態(platformFacts.viewersUnavailable)は「読み込み中」で止めず「—」と理由を出す', () => {
+    const vm = buildWatchMetaCardAudienceViewModel(
+      {
+        liveId: 'lv1',
+        platform: 'youtube',
+        viewerCountFromDom: null,
+        recentActiveUsers: 0,
+        officialViewerCount: null,
+        officialViewersOnly: true,
+        platformFacts: { viewers: null, viewersUnavailable: true }
+      },
+      { nowMs, prevForReactions: { viewerCount: null, concurrentEstimated: null } }
+    );
+    expect(vm.concurrent.estText).toBe('—');
+    expect(vm.concurrent.estText).not.toBe('読み込み中');
+    expect(vm.concurrent.estTitle).toMatch(/読み取れませんでした|取得不可/);
+  });
+
   it('YouTube で一度読めた数が次に読めないときは、最後の数と何分前かを出す', () => {
     const vm = buildWatchMetaCardAudienceViewModel(
       {

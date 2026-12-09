@@ -18,6 +18,8 @@ platforms: youtube
 - `platforms`: 任意。特定のサービスだけの変更なら ID を並べる（`niconico, youtube, twitch, kick, abema, showroom, mixch, whowatch, twitcasting, tiktok`）。
   全サービス共通なら書かない。一言にサービス名が出るが中身は全サービス向けなら `all` だけ
 - 項目（`- ` で始まる行）: 1 つ以上。それぞれ 20 字以上、HTML なし
+- `accept-<指標>: 理由`: 任意。その版で指標が悪くなるのを認めるときだけ書く(例 `accept-bundle-kb: 録画の新しい画面を足した分`)。
+  書かないと、1版でバンドルが 20KB を超えて増えたときなどに版上げが止まる。指標の名前は `src/lib/improvementLedger.js`
 - 同じ版に複数のメモが入ったときは、名前順で先頭のメモの一言を使い、項目はすべて並べる
 
 ## PR の検査（`pr-version-policy.yml`）

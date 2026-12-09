@@ -12,6 +12,7 @@
 
 import { parseKickChannelFromUrl, parsePusherFrame, parseKickEvent, parseKickDeleted, parseKickTime } from '../../src/lib/kick/kickChatParse.js';
 import { startPageStallWatch } from '../../src/lib/stallTrace.js';
+import { isModerationCommandText } from '../../src/lib/moderationActions.js';
 try {
   const stallRoot = /** @type {any} */ (globalThis);
   if (!stallRoot.__nlStallWatch) {
@@ -218,6 +219,27 @@ async function getJson(url) {
   const res = await fetch(url, { credentials: 'include', signal: platformFetchTimeoutSignal(), headers: { Accept: 'application/json' } });
   if (!res.ok) throw new Error(`kick_${res.status}`);
   return res.json();
+}
+
+/**
+ * このアカウントがこのチャンネルの配信者かモデレーターか(ページ自身が使う /api/v2/channels/<slug>/me)。
+ * @param {string} slug
+ * @returns {Promise<boolean | null>} 分からなければ null
+ */
+async function kkCanModerate(slug) {
+  if (!slug) return null;
+  try {
+    const m = String(document.cookie || '').match(/(?:^|;\s*)session_token=([^;]+)/);
+    const headers = /** @type {Record<string, string>} */ ({ Accept: 'application/json' });
+    if (m) headers.Authorization = `Bearer ${decodeURIComponent(m[1])}`;
+    const res = await fetch(`https://kick.com/api/v2/channels/${encodeURIComponent(slug)}/me`, { credentials: 'include', signal: platformFetchTimeoutSignal(), headers });
+    if (!res.ok) return null;
+    const me = await res.json();
+    if (!me || typeof me !== 'object' || !('is_moderator' in me || 'is_broadcaster' in me)) return null;
+    return me.is_moderator === true || me.is_broadcaster === true || me.is_super_admin === true;
+  } catch {
+    return null;
+  }
 }
 
 /** @param {string} slug */
@@ -816,6 +838,7 @@ async function check() {
         broadcasterHandle: slug,
         broadcasterIconUrl: info.iconUrl || '',
         concurrentViewers: typeof info.viewers === 'number' ? info.viewers : undefined,
+        ...(typeof info.viewers !== 'number' ? { viewersRead: false } : {}),
         ...(info.startedAtMs ? { startedAt: info.startedAtMs, startedAtApprox: false } : {}),
         ...(info.followerSample ? { followerSample: { ...info.followerSample, at: Date.now() } } : {}),
       },
@@ -862,12 +885,21 @@ function noteSendFail(reason) {
 try {
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (!msg || msg.type !== 'KICK_SEND_COMMENT') return undefined;
+    // 2026-12-08: 横の欄の BAN・タイムアウト(background が正本から作ったコマンド・moderation の印つき)
+    const moderation = msg.moderation === true;
     (async () => {
       const text = String(msg.text || '').replace(/\s+/g, ' ').trim().slice(0, 500);
       if (!text) return { ok: false, reason: 'empty' };
       if (kkSignedOut()) {
         noteSendFail('not-signed-in');
         return { ok: false, reason: 'not-signed-in' };
+      }
+      if (moderation) {
+        // BAN・タイムアウトは正本の形のコマンドだけ。モデレーターでない人が打つとただの発言として流れかねないので、
+        //   ページ自身の API で配信者かモデレーターかを確かめてから打つ(確かめられなければ打たない)
+        if (!isModerationCommandText('kick', text)) return { ok: false, reason: 'unsupported' };
+        const can = await kkCanModerate(parseKickChannelFromUrl(location.href));
+        if (can !== true) return { ok: false, reason: can === false ? 'not-moderator' : 'mod-unknown' };
       }
       return await withRevealedVenueOfficialComposer(document, async () => {
       let input = /** @type {HTMLElement | null} */ (document.querySelector(KK_INPUT_SEL));

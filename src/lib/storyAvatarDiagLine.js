@@ -9,6 +9,7 @@ import { SUPPORT_VISUAL_DEV_MONITOR_SUMMARY_LABEL } from './supportVisualStoryCo
 /**
  * @typedef {{
  *   total: number,
+ *   breakdown?: StoryDiagBreakdown|null,
  *   withUid: number,
  *   withAvatar: number,
  *   uniqueAvatar: number,
@@ -37,6 +38,28 @@ import { SUPPORT_VISUAL_DEV_MONITOR_SUMMARY_LABEL } from './supportVisualStoryCo
  *   diagRegressions?: number
  * }} StoryAvatarDiagSnapshot
  */
+
+/** @typedef {{total:number, withUid:number, withAvatar:number, uniqueAvatar:number, resolvedAvatar:number, resolvedUniqueAvatar:number, sampledAt?:number}} StoryDiagBreakdown */
+/** @type {(keyof StoryDiagBreakdown)[]} */
+const BREAKDOWN_KEYS = ['total', 'withUid', 'withAvatar', 'uniqueAvatar', 'resolvedAvatar', 'resolvedUniqueAvatar'];
+
+/** 同じ数え上げの対象件数と生の内訳を写す。全件の推測や単調化はしない。
+ * @param {number} total @param {Pick<StoryAvatarDiagSnapshot, 'withUid'|'withAvatar'|'uniqueAvatar'|'resolvedAvatar'|'resolvedUniqueAvatar'>} counts
+ * @param {number} [sampledAt]
+ * @returns {StoryDiagBreakdown|null}
+ */
+export function captureStoryDiagBreakdown(total, counts, sampledAt) {
+  const sample = { total, withUid: counts.withUid, withAvatar: counts.withAvatar,
+    uniqueAvatar: counts.uniqueAvatar, resolvedAvatar: counts.resolvedAvatar, resolvedUniqueAvatar: counts.resolvedUniqueAvatar };
+  if (Number.isFinite(sampledAt) && sampledAt > 0) Object.assign(sample, { sampledAt });
+  return validBreakdown(sample) ? sample : null;
+}
+
+/** @param {StoryDiagBreakdown|null|undefined} sample @returns {sample is StoryDiagBreakdown} */
+function validBreakdown(sample) {
+  return !!sample && BREAKDOWN_KEYS.every(k => Number.isInteger(sample[k]) && sample[k] >= 0 && sample[k] <= sample.total)
+    && sample.uniqueAvatar <= sample.withAvatar && sample.resolvedUniqueAvatar <= sample.resolvedAvatar;
+}
 
 /**
  * エクスポート理由コードを短い日本語に（ユーザー向け1行）。
@@ -71,10 +94,14 @@ export function formatStoryAvatarDiagLine(s) {
   const totalNum = Math.max(0, Math.floor(Number(s?.total) || 0));
   if (totalNum <= 0) return null;
 
+  const sample = s.breakdown;
+  if (!validBreakdown(sample)) return `診断(技術): 内訳の確認対象は未確認です（記録合計 ${totalNum} 件）。`;
+  s = { ...s, ...sample };
+  const countedTotal = sample.total;
   let line =
-    `診断(技術): 保存アイコンURL ${s.withAvatar}/${totalNum}（種類 ${s.uniqueAvatar}）` +
-    ` / 表示に使えたアイコン ${s.resolvedAvatar}/${totalNum}（種類 ${s.resolvedUniqueAvatar}）` +
-    ` / ユーザーID ${s.withUid}/${totalNum}` +
+    `診断(技術): 確認対象 ${countedTotal} 件 / 保存アイコンURL ${s.withAvatar}/${countedTotal}（種類 ${s.uniqueAvatar}）` +
+    ` / 表示用アイコン候補 ${s.resolvedAvatar}/${countedTotal}（種類 ${s.resolvedUniqueAvatar}）` +
+    ` / ユーザーID ${s.withUid}/${countedTotal}` +
     ` / 自分の投稿 表示${s.selfShown}件（保存済${s.selfSaved}, 待ち${s.selfPending}, 一致${s.selfPendingMatched}）` +
     ` / ページから拾った補助 ${s.interceptItems}件（ID${s.interceptWithUid}, アイコン${s.interceptWithAvatar}）` +
     ` / 後から補完 ${s.mergedPatched}件`;
@@ -131,22 +158,16 @@ export function formatStoryAvatarDiagLine(s) {
 export function buildStoryAvatarDiagVerboseHtml(s, opts = {}) {
   const includeUserAliasNote = opts.includeUserAliasNote !== false;
   const totalNum = Math.max(0, Math.floor(Number(s?.total) || 0));
-  const withUidRaw = Math.max(0, Math.floor(Number(s?.withUid) || 0));
-  const resolvedRaw = Math.max(0, Math.floor(Number(s?.resolvedAvatar) || 0));
-  const withUidN = totalNum <= 0 ? 0 : withUidRaw;
-  const resolvedN = totalNum <= 0 ? 0 : resolvedRaw;
-
-  const leadParts = [];
-  leadParts.push(
-    `記録している応援コメント <strong>${totalNum}</strong> 件のうち、一覧でアイコンまで表示できているのは <strong>${resolvedN}</strong> 件、ユーザーIDが付いているのは <strong>${withUidN}</strong> 件です。`
-  );
-  if (totalNum <= 0) {
-    return (
-      `<div class="nl-story-diag nl-story-diag--verbose">` +
-      `<p class="nl-story-diag__lead">${leadParts.join(' ')}</p>` +
-      `</div>`
-    );
+  const sample = s.breakdown;
+  const leadParts = [`記録している応援コメント <strong>${totalNum}</strong> 件です。`];
+  if (totalNum <= 0 || !validBreakdown(sample)) {
+    leadParts.push('内訳の確認対象は未確認です。次の集計で更新します。');
+    return `<div class="nl-story-diag nl-story-diag--verbose"><p class="nl-story-diag__lead">${leadParts.join(' ')}</p></div>`;
   }
+  leadParts.push(
+    `内訳は今回確認した <strong>${sample.total}</strong> 件を対象に集計しています。` +
+    `表示用アイコンの候補があるのは <strong>${sample.resolvedAvatar}</strong> 件、ユーザーIDが付いているのは <strong>${sample.withUid}</strong> 件です。`
+  );
   if (s.mergedPatched > 0) {
     leadParts.push(
       `あとから情報が足りて埋まった行が <strong>${s.mergedPatched}</strong> 件あります。`
@@ -228,7 +249,7 @@ export function buildStoryAvatarDiagHtml(s) {
   const glossary =
     '<ul class="nl-story-diag__list">' +
     '<li><strong>保存アイコン</strong>：このPCの記録に、アイコンのURLとして残っている件数です。</li>' +
-    '<li><strong>表示アイコン</strong>：グリッドなどで実際に画像として使えている件数です。</li>' +
+    '<li><strong>表示アイコン</strong>：利用者IDなどから表示用のURLを判定できた件数です。画像の読み込み成功数ではありません。</li>' +
     '<li><strong>ページから拾った補助</strong>：ニコ生のページが読み取る通信から、拡張が利用者表示を補うために使う情報です（本文は保存しません）。</li>' +
     '<li><strong>一時対応表</strong>：開いている watch タブのメモリ上だけにある対応表で、キャッシュとは別です。</li>' +
     '<li><strong>ユーザーレーンの段</strong>：記録コメントの表示名・サムネURL・成長タイル用の解決結果から「強い名前」「個人サムネ」を判定しています。公式の仮名のままだとこん太・たぬ姉に寄りやすいです。</li>' +

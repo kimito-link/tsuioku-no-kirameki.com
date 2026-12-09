@@ -9,6 +9,7 @@
  *
  *   守ること:
  *   ・版が上がったときだけ読み込み直す（同じ版・古い版には戻さない）。
+ *     追憶で足した差分: フォルダに revert-to.json(戻す先の版)があり、その版がフォルダの版と同じときだけ古い版へ戻る。
  *   ・拡張の画面（タブ・ポップアップ）を前面で使っている間は待つ（打ちかけの入力を消さない）。次の見回りでまた見る。
  *   ・ストアから入れた拡張（manifest に update_url）では何もしない（ストアの更新に任せる）。
  *   ・入れ替わった時刻と前後の版を chrome.storage.local の selfUpdateLast に残す（後から確かめるため）。
@@ -94,6 +95,16 @@ async function writeSidePanelWaits(n) {
   }
 }
 
+/** 配布側が置く「この版へ戻す」の印を読む。無い・読めないときは ''(戻さない)。 */
+async function readRevertTo(deps) {
+  try {
+    const read = deps.fetchRevert || (async () => (await fetch(chrome.runtime.getURL('revert-to.json'), { cache: 'no-store' })).json());
+    return String((await read())?.version || '');
+  } catch (_) {
+    return '';
+  }
+}
+
 /**
  * 見回り1回。戻り値: { action: 'store'|'same'|'busy'|'reload'|'error', running, onDisk }。
  * deps は試験用（fetchManifest / inFront / reload）。
@@ -111,7 +122,9 @@ export async function checkForNewVersion(deps = {}) {
   } catch (e) {
     return { action: 'error', running: running.version, error: String(e?.message || e) };
   }
-  if (!onDisk || compareVersions(onDisk, running.version) <= 0) return { action: 'same', running: running.version, onDisk };
+  if (!onDisk || compareVersions(onDisk, running.version) === 0) return { action: 'same', running: running.version, onDisk };
+  // 古い版へ戻るのは、配布側が「この版へ戻す」と書いた印(revert-to.json)がフォルダにあるときだけ(scripts/update-ext.mjs の固定)。
+  if (compareVersions(onDisk, running.version) < 0 && (await readRevertTo(deps)) !== onDisk) return { action: 'same', running: running.version, onDisk };
   if (await (deps.inFront || extensionPageInFront)()) return { action: 'busy', running: running.version, onDisk };
   if (await (deps.sidePanelInFront || sidePanelInFront)()) {
     const waits = await readSidePanelWaits();

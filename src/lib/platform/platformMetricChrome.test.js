@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { applyPlatformMetricChrome, buildForeignCapabilityCss, watchPlatformMetricChrome } from './platformMetricChrome.js';
-import { PLATFORM_CAPABILITIES, bootSubBoardIds, rewriteForeignWording, tallySupportItems, CHANNEL_OFFLINE_TITLE } from './platformMetrics.js';
+import { PLATFORM_CAPABILITIES, bootSubBoardIds, rewriteForeignWording, tallySupportItems, CHANNEL_OFFLINE_TITLE, VIEWERS_UNAVAILABLE_TITLE, SNAPSHOT_FETCH_FAILED_TITLE } from './platformMetrics.js';
 
 function mount() {
   document.body.innerHTML = `
@@ -88,6 +88,31 @@ describe('applyPlatformMetricChrome', () => {
     applyPlatformMetricChrome(root, { platform: 'twitch', facts: {} });
     expect(est.textContent).toBe('—');
     expect(est.getAttribute('title')).toBe('いまは配信していません（視聴者数は配信中だけ出ます）');
+  });
+  it('同接がページから読めない状態(facts.viewersUnavailable)は「読み込み中」で止めず「—」にする。数が来たら数', () => {
+    for (const t of ['読み込み中', '—', '（接続中…）']) {
+      const root = mount();
+      root.querySelector('#watchConcurrentEst').textContent = t;
+      applyPlatformMetricChrome(root, { platform: 'youtube', facts: { viewersUnavailable: true } });
+      expect(root.querySelector('#watchConcurrentEst').textContent).toBe('—');
+      expect(root.querySelector('#watchConcurrentEst').getAttribute('title')).toMatch(/読み取れませんでした/);
+    }
+    const root = mount();
+    root.querySelector('#watchConcurrentEst').textContent = '1,234';
+    applyPlatformMetricChrome(root, { platform: 'youtube', facts: { viewersUnavailable: true } });
+    expect(root.querySelector('#watchConcurrentEst').textContent).toBe('1,234');
+  });
+  it('取得失敗の札(SNAPSHOT_FETCH_FAILED_TITLE)と boot ガードは「—」を「読み込み中」に戻さない', () => {
+    const root = mount();
+    const est = root.querySelector('#watchConcurrentEst');
+    est.textContent = '—';
+    est.setAttribute('title', SNAPSHOT_FETCH_FAILED_TITLE);
+    applyPlatformMetricChrome(root, { platform: 'youtube', facts: {} });
+    expect(est.textContent).toBe('—');
+    expect(est.getAttribute('title')).toBe(SNAPSHOT_FETCH_FAILED_TITLE);
+    const boot = readFileSync(join(process.cwd(), 'extension/yt-loading-boot.js'), 'utf8');
+    expect(boot).toContain(VIEWERS_UNAVAILABLE_TITLE.slice(0, VIEWERS_UNAVAILABLE_TITLE.indexOf('（')));
+    expect(boot).toContain(SNAPSHOT_FETCH_FAILED_TITLE.slice(0, SNAPSHOT_FETCH_FAILED_TITLE.indexOf('（')));
   });
   it('shim: 仮のキー(記録の無いチャンネル)のときだけ offline の印を付ける', () => {
     const src = readFileSync(join(process.cwd(), 'extension-youtube/src/ytNicoShim.js'), 'utf8');

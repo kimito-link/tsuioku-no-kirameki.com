@@ -114,6 +114,16 @@ export function formatTabsQuerySlowLine(diag) {
 }
 
 /**
+ * 札の自己検査(lanePulseProbe)を状態速報の1行にする。観測が無ければ空文字(行ごと出さない=未測定。緑に見せない)。
+ * 観測回数や札の人数は描くたびに変わるので載せない(本文が毎回変わると送り直しが増える)。
+ * @param {{ observes?: number, staleNow?: number, staleMax?: number }|null|undefined} pulse
+ */
+export function formatLanePulseLine(pulse) {
+  if (!pulse || !(Number(pulse.observes) > 0)) return '';
+  return `札の検査: 発言していない人に札 ${Number(pulse.staleNow) || 0}人(これまでの最大 ${Number(pulse.staleMax) || 0}人)`;
+}
+
+/**
  * 2026-07-14: renderAll 内のセクション別所要(計器)を1行に整形する純関数。
  *   診断ページ軽量化(lazy details 化)の対象を推測でなく実測で決めるための材料。材料が無ければ ''。
  * @param {Array<[string, number]>|null|undefined} renderSectionMs
@@ -328,6 +338,14 @@ export function buildAiShareFullText({ overviewText, livesData, fastDiag, popupD
   try {
     const tcLine = String(/** @type {any} */ (venueSeatsDiag)?.tileCountCensus?.line || '');
     if (tcLine) lines.push(tcLine);
+  } catch {
+    /* no-op */
+  }
+  // 2026-12-07: 札の自己検査(lanePulseProbe)。総合判定は赤のときしか名前が出ないので、緑と未測定をここで見分ける。
+  //   概要ブロックの外=視聴中の配信が無くても、横の欄が札を数えていれば出す。未測定なら行ごと出さない。
+  try {
+    const pulseLine = formatLanePulseLine(/** @type {any} */ (laneDiag)?.pulse);
+    if (pulseLine) lines.push(pulseLine);
   } catch {
     /* no-op */
   }

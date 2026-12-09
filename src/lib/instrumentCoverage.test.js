@@ -222,7 +222,8 @@ function maximalInput() {
     // ★実際のフィールド名で与える(名前が違うとセルが出ない=このゲートの検出対象)
     laneDiag: {
       liveId: 'lv1', identified: 20, laneShown: 10, paintMs: 12,
-      milestoneThrown: 3, milestoneSoundPlayed: 3
+      milestoneThrown: 3, milestoneSoundPlayed: 3,
+      pulse: { observes: 4, badgedNow: 2, staleNow: 0, staleMax: 0, staleObserves: 0, lastAgoMs: 100, lastStaleAgoMs: null, worst: null }
     },
     laneMirror: { capturedAt: Date.now() - 1000, link: [1], gift: [1], ad: [1], konta: [], tanu: [1] },
     statCardsMirror: { capturedAt: Date.now() },

@@ -326,6 +326,7 @@ function sendMeta(forceClaim) {
   const comments = domSlotComments() ?? lastDomComments ?? program.comments;
   if (comments != null) payload.slotCommentCount = comments;
   if (program.concurrent != null && program.concurrent >= 0) payload.concurrentViewers = program.concurrent;
+  else payload.viewersRead = false;
   if (program.startedAtMs) {
     payload.startedAt = program.startedAtMs;
     payload.startedAtApprox = false;

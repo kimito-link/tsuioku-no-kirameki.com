@@ -30,7 +30,12 @@ import '../lib/extDocBusyCensusBoot.js';
 // 匿名の「匿名N」番号の台帳(放送ごと・登場順)を開いたときに1回だけ読む(配信後のレポートなので変化は受け取らない=onChanged を足さない)。
 import { startAnonNumberClient } from './anonNumberClient.js';
 void startAnonNumberClient();
+// 人ごとの赤・青(応援者の章)は横の欄の設定「軽い辛口・いじりもネガティブに数える」に合わせる。
+chrome.storage.local.get(KEY_MOOD_LIGHT_NEGATIVE).then(applyStoredMoodPrefs, () => {});
 import { aggregateMarketingReport } from '../lib/marketingAggregate.js';
+import { applyStoredMoodPrefs, KEY_MOOD_LIGHT_NEGATIVE } from '../lib/moodPrefs.js';
+import { loadEmotionColorOverridesOnce } from './emotionColorOverrideLoad.js';
+loadEmotionColorOverridesOnce();
 import { buildMarketingDashboardHtmlAsync, yieldBetweenMarketingSteps } from '../lib/marketingChartsHtml.js';
 import { buildMediaKitDocument, pickLivesForBroadcaster } from '../lib/mediaKitExport.js';
 import {
@@ -54,6 +59,7 @@ import {
 } from '../lib/storageKeys.js';
 import { giftHistoryThrowsStorageKey } from '../lib/kokenGiftHistoryApi.js';
 import { adObservationStorageKey } from '../lib/adObservationLog.js';
+import { speechStorageKey } from '../lib/platform/speechTranscript.js';
 import { STREAM_PLATFORMS } from '../lib/platform/streamPlatform.js';
 import {
   buildGiftSubAppPayloadFromKokenJson,
@@ -62,7 +68,7 @@ import {
 } from '../lib/kokenGiftHistoryApi.js';
 import { fetchKokenGiftHistoryViaExtension } from '../lib/kokenGiftHistoryFetchClient.js';
 import { HTML_REPORT_HEAVY_COMMENT_THRESHOLD } from '../lib/reportCommentsTableSection.js';
-import { openBroadcastSessionSummaryDb, listBroadcastSessionSummaryForLive } from '../lib/broadcastSessionSummaryDb.js';
+import { BROADCAST_SUMMARY_MAX_PER_LIVE, openBroadcastSessionSummaryDb, listBroadcastSessionSummaryForLive } from '../lib/broadcastSessionSummaryDb.js';
 import { listRecentUniqueBroadcastLiveIds } from '../lib/recentBroadcastLiveIds.js';
 import { marketingViewFor, platformIdFromExportRows } from '../lib/platform/marketingPlatformPlan.js';
 import { isVideoReportKind } from '../lib/platform/marketingVideoChapter.js';
@@ -854,6 +860,8 @@ async function runExport(lid) {
     const giftSubKey = giftSubAppHistoryStorageKey(lid);
     // v0.1.1673: 広告の「気づいた時刻」(拡張が配信中に記録・読むだけ。無ければレポートに章が出ないだけ)。
     const adObsKey = adObservationStorageKey(lid);
+    // 話した内容(「話した内容を文字にする」を使った配信だけ。無ければ章が出ないだけ)
+    const speechKey = speechStorageKey(lid);
     // ギフトの鍵はコメントと別の待ち。こちらが遅くても、コメントが読めていれば報告は出す。
     // 人数の取得はこの待ちに入れない（followerSamplesForExport が短い時間で空に戻す）。
     // 疑似 lv（Twitch など）は、視聴タブが開いていても画面用の組み立てを待たない。
@@ -886,7 +894,7 @@ async function runExport(lid) {
     try {
       data = /** @type {Record<string, any>} */ (
         await withTimeout(
-          chrome.storage.local.get([gKey, giftEventsKey, giftThrowsKey, giftSubKey, adObsKey]),
+          chrome.storage.local.get([gKey, giftEventsKey, giftThrowsKey, giftSubKey, adObsKey, speechKey]),
           4_000,
           'gift_storage_timeout'
         )
@@ -971,7 +979,7 @@ async function runExport(lid) {
       (async () => {
         try {
           const db = await openBroadcastSessionSummaryDb();
-          return await listBroadcastSessionSummaryForLive(db, lid, 200);
+          return await listBroadcastSessionSummaryForLive(db, lid, BROADCAST_SUMMARY_MAX_PER_LIVE);
         } catch {
           return [];
         }
@@ -1158,6 +1166,7 @@ async function runExport(lid) {
       giftHistoryThrows: giftHistoryThrowsForMarketing,
       giftSubAppHistory: giftSubAppHistoryForMarketing,
       adObservations: data[adObsKey],
+      speechLog: data[speechKey],
       officialEventDomBundle: bundleForMkt,
       broadcastTitle: String(snapshot?.broadcastTitle || snapshot?.title || ''),
       broadcasterName: String(snapshot?.broadcasterName || ''),

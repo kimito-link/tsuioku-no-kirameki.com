@@ -21,6 +21,7 @@ graph LR
   n_venue --> n_src_domain_user_nickname_js["domain/user/nickname.js"]:::shared
   n_venue --> n_src_extension_anonNumberClient_js["extension/anonNumberClient.js"]:::shared
   n_venue --> n_src_extension_anonNumberClientBoot_js["extension/anonNumberClientBoot.js"]:::shared
+  n_venue --> n_src_extension_emotionColorOverrideBind_js["extension/emotionColorOverrideBind.js"]:::shared
   n_venue --> n_src_extension_nico_timeshift_surface_js["extension/nico-timeshift-surface.js"]:::shared
   n_venue --> n_src_extension_story_laneContentLod_js["extension/story/laneContentLod.js"]:::shared
   n_venue --> n_src_extension_story_renderStoryUserLaneDom_js["extension/story/renderStoryUserLaneDom.js"]:::shared
@@ -28,10 +29,13 @@ graph LR
   n_venue --> n_src_extension_venueBar_js["extension/venueBar.js"]:::shared
   n_venue --> n_src_extension_venueBubblePlacer_js["extension/venueBubblePlacer.js"]:::shared
   n_venue --> n_src_extension_venueBubbleSeatWait_js["extension/venueBubbleSeatWait.js"]:::shared
+  n_venue --> n_src_extension_venueClientWidthCache_js["extension/venueClientWidthCache.js"]:::shared
   n_venue --> n_src_extension_venueFirstHint_js["extension/venueFirstHint.js"]:::shared
+  n_venue --> n_src_extension_venueOfficialBoard_js["extension/venueOfficialBoard.js"]:::shared
   n_venue --> n_src_extension_venuePickupDrag_js["extension/venuePickupDrag.js"]:::shared
   n_venue --> n_src_extension_venuePickupVoice_js["extension/venuePickupVoice.js"]:::shared
   n_venue --> n_src_extension_venueSeatFaceBox_js["extension/venueSeatFaceBox.js"]:::shared
+  n_venue --> n_src_extension_venueSeatingBackdropDom_js["extension/venueSeatingBackdropDom.js"]:::shared
   n_venue --> n_src_extension_venueVideoGrid_js["extension/venueVideoGrid.js"]:::shared
   n_venue --> n_src_extension_venueVoicePerson_js["extension/venueVoicePerson.js"]:::shared
   n_venue --> n_src_extension_voiceQualitySetting_js["extension/voiceQualitySetting.js"]:::shared
@@ -43,17 +47,13 @@ graph LR
   n_venue --> n_src_lib_anonNumberLedger_js["lib/anonNumberLedger.js"]:::shared
   n_venue --> n_src_lib_anonNumberRegistry_js["lib/anonNumberRegistry.js"]:::shared
   n_venue --> n_src_lib_anonymousIdenticon_js["lib/anonymousIdenticon.js"]:::shared
+  n_venue --> n_src_lib_appendOnlyRowsFold_js["lib/appendOnlyRowsFold.js"]:::shared
   n_venue --> n_src_lib_arrivalEffect_js["lib/arrivalEffect.js"]:::shared
   n_venue --> n_src_lib_arrivalNoticeRows_js["lib/arrivalNoticeRows.js"]:::shared
   n_venue --> n_src_lib_atmosphereBalance_js["lib/atmosphereBalance.js"]:::shared
   n_venue --> n_src_lib_atmosphereBalanceRender_js["lib/atmosphereBalanceRender.js"]:::shared
   n_venue --> n_src_lib_audienceEngagementGap_js["lib/audienceEngagementGap.js"]:::shared
-  n_venue --> n_src_lib_avatarBroadcasterGuard_js["lib/avatarBroadcasterGuard.js"]:::shared
-  n_venue --> n_src_lib_avatarComposeDiagLine_js["lib/avatarComposeDiagLine.js"]:::shared
-  n_venue --> n_src_lib_avatarFaceStore_js["lib/avatarFaceStore.js"]:::shared
-  n_venue --> n_src_lib_avatarFaceWorkerClient_js["lib/avatarFaceWorkerClient.js"]:::shared
-  n_venue --> n_src_lib_avatarFallbackFromUrl_js["lib/avatarFallbackFromUrl.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 265 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 283 ファイル省略（全件は storage-bus.md / metafile 参照）。

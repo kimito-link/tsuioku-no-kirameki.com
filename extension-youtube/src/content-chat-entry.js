@@ -5,6 +5,7 @@ import {
   parseYtChatElement,
   extractYtWatchConcurrentViewersFromText,
 } from '../../src/lib/youtube/ytChatParse.js';
+import { openChatItemMenuForAuthor } from '../../src/extension/ytChatModerationMenu.js';
 import { ytReplayResponseToRecords } from '../../src/lib/youtube/ytReplayChatJson.js';
 import { classifyYtChatInputBlock } from '../../src/lib/youtube/ytChatInputBlock.js';
 import { createYtEchoDedupe } from '../../src/lib/youtube/ytChatEchoDedupe.js';
@@ -31,6 +32,7 @@ import { ytRelatedVideosFromDom, ytWatchHeadFromDom, countYtRelatedLiveVideos } 
 import { hypePointsFromDom, hypeRankFromRootAttr } from '../../src/lib/videoWatch/videoOfficialMetrics.js';
 import { createYtCommentFeedStore, mergeYtFeedAndDomComments, ytAuthorsFromCommentRows, YT_COMMENT_FEED_MAX, YT_COMMENT_FEED_LOAD_EVENT, YT_COMMENT_FEED_TAB_MSG } from '../../src/lib/youtube/ytCommentFeedStore.js';
 import { countYtCommentPageSignals } from '../../src/lib/pageCaptureGauge.js';
+import { commentFeedSurfaceState } from '../../src/lib/videoWatch/videoSurfaceRoster.js';
 import { ytVideoIdFromChatFrameUrl } from '../../src/lib/youtube/ytChatContinuationVideoId.js';
 import { relativeStreamStartedAtMs, startMsFromTimestampBlob } from '../../src/lib/youtube/ytStreamStart.js';
 import { followerSampleFromDom } from '../../src/lib/platform/followerCountSample.js';
@@ -775,7 +777,7 @@ function setupWatchPageMetaObserver() {
       String(document.title || '').replace(/\s*-\s*YouTube$/i, '').replace(/^\(\d+\)\s*/, '').trim();
 
     const ownerNameEl = document.querySelector(
-      'ytd-watch-metadata #owner #channel-name a, #owner #channel-name a, ytd-video-owner-renderer #channel-name a, #upload-info #channel-name a',
+      'ytd-watch-metadata #owner #attributed-channel-name, #owner #attributed-channel-name, ytd-watch-metadata #owner #channel-name a, #owner #channel-name a, ytd-video-owner-renderer #channel-name a, #upload-info #channel-name a',
     );
     const broadcasterName = String(ownerNameEl?.textContent || '').replace(/\s+/g, ' ').trim();
 
@@ -904,9 +906,18 @@ function setupWatchPageMetaObserver() {
         sameSends = 0;
       }
     }
-    const feedState = collectVideoComments && commentFeed.videoId() === videoId && commentFeed.size() > 0
-      ? { loaded: commentFeed.size(), total: commentFeed.total(), ...commentFeed.state(), full: commentFeed.full() }
+    const domBodies = Array.isArray(videoComments)
+      ? videoComments.reduce((n, c) => n + (String(c?.text || '').trim() ? 1 : 0), 0)
+      : 0;
+    const rawFeed = collectVideoComments && commentFeed.videoId() === videoId
+      ? {
+        loaded: commentFeed.size(),
+        total: commentFeed.total(),
+        ...commentFeed.state(),
+        full: commentFeed.full(),
+      }
       : null;
+    const feedState = commentFeedSurfaceState(rawFeed, domBodies);
     // v0.1.2367: 右の関連動画の「N人が視聴中」はライブ・動画の両方で数える(既存の送付周期のみ・新しいタイマーなし)
     const relatedVideos = ytRelatedVideosFromDom(document);
     const relatedLiveCount = relatedVideos.length ? countYtRelatedLiveVideos(relatedVideos) : null;
@@ -1429,6 +1440,16 @@ function setupCommentSendBridge() {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   try {
     chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+      // 2026-12-08: 横の欄の「BAN・タイムアウト」= その人の最新のコメントの公式メニューを開く(選ぶのは利用者)
+      if (msg && msg.type === 'YT_MODERATE_MENU_TO_FRAME') {
+        const wantVid = String(msg.videoId || '');
+        const mineVid = resolveCurrentVideoId();
+        if (wantVid && mineVid && wantVid !== mineVid) return undefined;
+        openChatItemMenuForAuthor(document, String(msg.name || ''), sleep)
+          .then((r) => sendResponse(r))
+          .catch((e) => sendResponse({ ok: false, reason: String(e) }));
+        return true;
+      }
       if (!msg || msg.type !== 'YT_SEND_COMMENT_TO_FRAME') return undefined;
       const want = String(msg.videoId || '');
       const mine = resolveCurrentVideoId();

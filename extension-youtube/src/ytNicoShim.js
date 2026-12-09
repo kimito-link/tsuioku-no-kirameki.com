@@ -16,6 +16,7 @@
 import { computePseudoLvForVideoId, isYtPseudoLvShape } from '../../src/lib/youtube/ytPseudoLv.js';
 import { setNicoUidAvatarGuessEnabled } from '../../src/lib/supportGrowthTileSrc.js';
 import { setPersonDisplayResolver, foreignPersonDisplay } from '../../src/lib/personDisplayResolver.js';
+import { setModerationTargetResolver } from '../../src/lib/moderationTarget.js';
 import { setYtLvMetaResolver } from '../../src/lib/youtube/ytLvKeyBridge.js';
 import { marketingViewFor } from '../../src/lib/platform/marketingPlatformPlan.js';
 import { makeYtDefaultIconJudge, YT_DEFAULT_ICON_STORE_KEY } from './ytDefaultIcon.js';
@@ -27,13 +28,14 @@ import { startPageStallWatch } from '../../src/lib/stallTrace.js';
 import { normalizeCaptureErrorCode } from '../../src/lib/captureErrors.js';
 import { ytPostedAtFromClock, ytReplayPostedAt } from '../../src/lib/youtube/ytPostedAt.js';
 import { buildGiftThrowLedgerTableSectionHtml, buildGiftThrowLedgerTableRowHtml } from '../../src/lib/giftThrowLedgerTableHtml.js';
-import { ytWording, ytWordingTopFanToSuperChatRank, ytWordingSuperChatRankToTopFan, ytWordingForPlatform, ytWordingPlatformFixed, ytWordingPlatformOfficial, ytGiftUnitWording } from '../../src/lib/youtube/ytWording.js';
+import { ytWording, ytWordingTopFanToSuperChatRank, ytWordingSuperChatRankToTopFan, ytWordingForPlatform, ytWordingPlatformFixed, ytWordingPlatformOfficial, ytGiftUnitWording, venueOfficialBoardWords } from '../../src/lib/youtube/ytWording.js';
 import { ytSuperChatTierColor, ytSuperChatFromRowText } from '../../src/lib/youtube/ytSuperChatTier.js';
 import { parseYtVideoIdFromUrl, isYtWatchLikeUrl, ytHandleLivePendingKey, ytHandleOfPendingKey, ytHandleLivePath, ytChannelUrlOfPendingKey } from '../../src/lib/youtube/ytPageMeta.js';
 import { youtubeHqThumbnailUrl } from '../../src/lib/youtube/youtubeThumbnailUrl.js';
 import { ytWatchMayShowConcurrentViewers, concurrentViewersIsViewCountLeak } from '../../src/lib/youtube/ytVideoWatchMeta.js';
 import { platformOfStreamKey, platformOfPersonKey, platformChannelOfUrl, platformOfHostname, STREAM_PLATFORMS, placeholderStreamKeyForChannel, isPlaceholderStreamKey, streamKeysShareChannel, preferLiveStreamKey } from '../../src/lib/platform/streamPlatform.js';
 import { videoIdentityFromUrl } from '../../src/lib/videoWatch/videoIdentity.js';
+import { explicitVideoKeyFromComeviewSearch } from '../../src/lib/videoWatch/videoComeviewRoute.js';
 import { vodPageHrefFromPageKey, vodIdentityFromPageKey } from '../../src/lib/videoWatch/vodWatchUrl.js';
 import { shouldAcceptYtLiveRows } from '../../src/lib/youtube/ytLiveRowsAccept.js';
 import { splitTextByEmotes, isEmoteName, isSafeEmoteUrl } from '../../src/lib/platform/streamEmotes.js';
@@ -222,6 +224,20 @@ export function pseudoLvForVideoId(videoId) {
 /** @param {string} lv */
 export function videoIdForPseudoLv(lv) {
   return videoIdByLv.get(String(lv || '').toLowerCase()) || '';
+}
+
+// 動画・録画の横の欄から開いたコメビュは、最後に見たライブではなく明示された動画の保存行を読む。
+// ytNicoShim が先に疑似 lv を登録してから、本物の comeview-entry.js が ?lv= を読む。
+try {
+  const explicitVideoKey = explicitVideoKeyFromComeviewSearch(location.search);
+  if (explicitVideoKey && /\/(?:yt-)?comeview\.html$/.test(String(location.pathname || ''))) {
+    const u = new URL(location.href);
+    u.searchParams.set('lv', pseudoLvForVideoId(explicitVideoKey));
+    u.searchParams.delete('video');
+    history.replaceState(null, '', u.href);
+  }
+} catch {
+  /* 明示キーが読めなくても、従来の最後に見た配信への追従で起動する */
 }
 
 /**
@@ -425,6 +441,23 @@ setPersonDisplayResolver((uid, ctx) => {
   return d;
 });
 
+// 2026-12-08: 横の欄の BAN・タイムアウトの相手(正本 moderationActions.js)。内部の数字 ID → サービスの人の鍵 → ログイン名。
+//   分からない人も「ニコ生の人」と取り違えないよう、内部 ID なら必ず答える(platform が空=何も出さない)。
+setModerationTargetResolver((uid, name) => {
+  if (!/^8\d{9}$/.test(uid)) return null;
+  const key = ytKeyForNumericUid(uid).replace(/^topfan:/, '');
+  const pp = key ? platformOfPersonKey(key) : null;
+  const url = key ? ytChannelUrlForNumericUid(uid) : '';
+  if (pp) {
+    const login = key.startsWith(`${pp.personHead}@`) ? key.slice(pp.personHead.length + 1) : loginByPersonKey.get(key) || '';
+    // Kick のコマンドは username(大文字小文字そのまま)。画面の名前が username の形ならそれを使う
+    const cmdLogin = pp.id === 'kick' && /^[A-Za-z0-9_]{2,25}$/.test(name) && name.toLowerCase() === login.toLowerCase() ? name : login;
+    return { platform: pp.id, login: cmdLogin, name, url };
+  }
+  if (/^UC[A-Za-z0-9_-]{22}$/.test(key) || key.startsWith('handle:') || key.startsWith('name:')) return { platform: 'youtube', name, url };
+  return { platform: '', name };
+});
+
 /** @type {Map<string, string>} 数字ID → その人の YouTube のアイコン(分かっている人だけ) */
 const ytIconByNumericUid = new Map();
 /** @type {Map<string, string>} 記録で見えた「名前 → UC…」(配信者のチャンネルを名前から引くため) */
@@ -590,7 +623,8 @@ export function ytSummaryToNicoSnapshot(sum, videoId, tabTitle, all, videoCardWr
     liveId: lv,
     broadcastTitle: String(sum?.title || ''),
     // 仮キー(記録の無い部屋)は記録に名前が無いので、URL のチャンネル名を出す(別の配信の名前に倒さない)
-    broadcasterName: String(sum?.broadcasterName || '') || (plat && isPlaceholderStreamKey(videoId) ? plat.loginOfStreamKey(videoId) : '') || pendingHandle,
+    // YouTube ライブは名前の欄が読めず空のことがある(2026-12-07 PC 実測・ハンドルは入る)。そのときは @ハンドルで出す
+    broadcasterName: String(sum?.broadcasterName || '') || (plat && isPlaceholderStreamKey(videoId) ? plat.loginOfStreamKey(videoId) : '') || pendingHandle || (!plat ? handle : ''),
     // v0.1.2293: YouTube の正当な 11 文字 ID のときだけ公式サムネを作る。
     //   ツイキャス録画などの鍵を i.ytimg.com に投げて 404 になっていたのを止める。
     thumbnailUrl: plat
@@ -615,6 +649,8 @@ export function ytSummaryToNicoSnapshot(sum, videoId, tabTitle, all, videoCardWr
           ? `https://www.youtube.com/${encodeURI(handle)}`
           : '',
     broadcasterIconUrl: bIcon,
+    // YouTube 以外のライブは配信者のページ=今見ている配信のページ(横の欄の配信者カードが同じページを開くボタンを出さない)
+    broadcasterPageIsWatchPage: Boolean(plat),
     // YouTube の「N 人が視聴中」は同時接続そのもの。ニコ生版の「公式の同接」の欄に入れる(推定でなく直接値として出る)。
     // YouTube には延べの来場者数が無いので、来場は空のまま(ニコ生版は「(取得不可)」と出す)。
     viewerCountFromDom: null,
@@ -694,6 +730,8 @@ export function ytSummaryToNicoSnapshot(sum, videoId, tabTitle, all, videoCardWr
       platform: (vod && vod.platform) || plat?.id || 'youtube',
       // v0.1.2317: 記録の無いチャンネル(仮のキー・まとめ無し=配信していない部屋)。待っても視聴者数は来ない(「読み込み中」で止めない)
       ...(plat && isPlaceholderStreamKey(videoId) && !(sum && Object.keys(sum).length) ? { offline: true } : {}),
+      // ページを読んでも同時視聴者数が取れないときは「読み込み中」のまま止めない
+      ...(sum?.viewersUnavailable === true && !(Number.isFinite(viewers) && viewers > 0) ? { viewersUnavailable: true } : {}),
       // 録画の鍵(twvod: など)は、カードもまとめも無い冷開きでも動画。ライブのまとめを動画のページに被せない
       ...(vod
         ? { contentKind: 'video' }
@@ -1760,7 +1798,8 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
           const lb = /** @type {Record<string, any>} */ (await realGet(lbKey))?.[lbKey];
           const fromBoard = lb ? ytLeaderboardToKoken(lb, (await buildCommentsForLv(lv)) || [], lv) : null;
           if (fromBoard) {
-            v = fromBoard;
+            // 会場の「公式の応援ランキング」欄の見出し・単位(配信のサービスと期間から。画面のサービスではなく lv の配信で決める)
+            v = { ...fromBoard, venueBoard: venueOfficialBoardWords(platformOfStreamKey(vid), String(lb?.period || '')) };
             topFanRestRows = fromBoard.rows.slice(10);
             scheduleTopFanRest();
           } else topFanRestRows = [];
@@ -1959,6 +1998,14 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
       return realTabsGet(tabId).then((tab) => {
         const vid = streamKeyForWatchUrl(String(tab?.url || ''));
         return { ok: true, items: [], liveId: vid ? pseudoLvForVideoId(vid) : '', frameHref: String(tab?.url || '') };
+      });
+    }
+    if (type === 'NLS_MODERATE') {
+      // 2026-12-08: BAN・タイムアウト(Twitch・Kick)/ その人のコメントのメニューを開く(YouTube)。中身は background が正本から作る
+      return realTabsGet(tabId).then(async (tab) => {
+        const vid = streamKeyForWatchUrl(String(tab?.url || ''));
+        const res = await real.runtime.sendMessage({ type: 'YT_MODERATE', videoId: vid, action: String(message?.action || ''), target: message?.target || null });
+        return res && typeof res === 'object' ? res : { ok: false, reason: 'no-tab' };
       });
     }
     if (type === 'NLS_POST_COMMENT') {

@@ -18,6 +18,7 @@ import { analyzeSupportArrivals } from './supportArrival.js';
 import { followerKpiTexts } from './followerCountSample.js';
 import { splitKpiText, orderKpiCards, kpiCardHtml } from '../kpiValueSplit.js';
 import { followerSeriesForPlatform } from './followerSampleStore.js';
+import { buildSpeechReactionBuckets, readSpeechLog, speechBefore, speechCovered } from './speechTranscript.js';
 
 const FLOW_CAP = 24;
 const WORD_CONTEXT_MAX_COMMENTS = 4000;
@@ -710,9 +711,10 @@ function followerBlockHtml(series) {
 
 /**
  * 応援が届いた瞬間。応援も人数の標本も無ければ空（章を出さない）。
- * @param {{ platformId: string, comments?: unknown[], giftEvents?: unknown[] | null, startedAtMs?: number, maskShare?: boolean, cap?: number, followerSamples?: unknown[] }} input
+ * @param {{ platformId: string, comments?: unknown[], giftEvents?: unknown[] | null, startedAtMs?: number, maskShare?: boolean, cap?: number, followerSamples?: unknown[], speechLog?: unknown }} input
  */
 export function sectionSupportArrivalHtml(input) {
+  const speech = readSpeechLog(input?.speechLog);
   const platformId = input?.platformId || 'niconico';
   const analysis = analyzeSupportArrivals({
     platformId,
@@ -747,6 +749,11 @@ export function sectionSupportArrivalHtml(input) {
       if (!mask && row.contexts.length) trigger += `（${row.contexts.join('、')}）`;
     }
     if (!row.beforeRecording && mask && (row.excerpts.length || row.contexts.length)) trigger += '。共有用に本文は出していません';
+    // 話した内容を文字にしていた時間だけ、直前60秒の発言を添える(共有用には出さない)
+    if (!mask && speechCovered(speech.sessions, row.at)) {
+      const said = speechBefore(speech.segments, row.at);
+      trigger += said.length ? `。直前の発言${said.map((t) => `「${t.slice(0, 40)}」`).join('')}` : '。直前60秒の発言なし';
+    }
     return `<li class="mkt-arrival-row"><p class="mkt-arrival-row__meta">${meta.map((part) => escapeHtml(part)).join('<span class="mkt-arrival-row__dot"> · </span>')} · ${whoOf(row.who)}</p><p class="mkt-arrival-row__trigger">${escapeHtml(trigger)}</p></li>`;
   };
   const ranked = (analysis ? analysis.rows : []).map((row, i) => ({ row, i }));
@@ -794,5 +801,48 @@ ${counts ? `<p class="mkt-arrival-summary">${counts}</p>\n` : ''}${followHtml ? 
 <ol class="mkt-arrival-list">${headHtml}</ol>
 ${folded ? `${folded}\n` : ''}${more}
 <p class="mkt-note">${escapeHtml(note)}</p>` : ''}
+</section>`;
+}
+
+/** @param {number} ms */
+function clockSec(ms) {
+  if (!(ms > 0)) return '';
+  return new Date(ms).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+/**
+ * 話したことと反応。話した内容を文字にしていた時間だけ、5分ごとに「発言・コメント数・応援数・30秒以上の無言」を並べる。
+ * 文字にしていなければ空(章を出さない)。共有用には出さない(配信者の声の文字は PC の中だけ・2026-12-08 りんく)。
+ * @param {{ platformId?: string, speechLog?: unknown, comments?: unknown[], giftEvents?: unknown[] | null, maskShare?: boolean }} input
+ */
+export function sectionSpeechReactionHtml(input) {
+  if (input?.maskShare === true) return '';
+  const log = readSpeechLog(input?.speechLog);
+  if (!log.segments.length) return '';
+  const times = followerWindowTimes({ platformId: input?.platformId, comments: input?.comments, giftEvents: input?.giftEvents });
+  const buckets = buildSpeechReactionBuckets({
+    log,
+    comments: times.commentAts.map((at) => ({ capturedAt: at })),
+    supportAts: times.supportAts,
+  });
+  if (!buckets.length) return '';
+  const rows = buckets.map((b) => {
+    const said = b.speech.length ? b.speech.map((t) => `「${t}」`).join('') : '（発言なし）';
+    const silence = b.silences.length
+      ? `<p class="mkt-speech-row__silence">${escapeHtml(`30秒以上の無言: ${b.silences.map((x) => `${clockSec(x.from)}〜${clockSec(x.to)}`).join('、')}`)}</p>`
+      : '';
+    return `<li class="mkt-speech-row"><p class="mkt-speech-row__meta">${escapeHtml(`${clock(b.startAt)} から5分 · 発言 ${b.speechCount.toLocaleString('ja-JP')}件 · コメント ${b.commentCount.toLocaleString('ja-JP')}件 · 応援 ${b.supportCount.toLocaleString('ja-JP')}件`)}</p><p class="mkt-speech-row__said">${escapeHtml(said)}</p>${silence}</li>`;
+  }).join('');
+  return `<section class="mkt-section" id="mkt-speech-reaction">
+<style>
+.mkt-speech-list{list-style:none;margin:.4rem 0 0;padding:0;display:flex;flex-direction:column;gap:.55rem}
+.mkt-speech-row{background:#0f172a;border:1px solid #334155;border-radius:.7rem;padding:.65rem .8rem}
+.mkt-speech-row__meta{margin:0;color:#e2e8f0;font-size:.9rem;line-height:1.45}
+.mkt-speech-row__said{margin:.25rem 0 0;color:#fde68a;font-size:.85rem;line-height:1.5}
+.mkt-speech-row__silence{margin:.25rem 0 0;color:#94a3b8;font-size:.8rem}
+</style>
+<h2>話したことと反応</h2>
+<p class="mkt-note">「話した内容を文字にする」を使っていた時間だけ。発言は各5分の最初の3つです。自動の文字起こしなので聞き間違いがあります。同じ時間に起きたことで、原因とは限りません。</p>
+<ol class="mkt-speech-list">${rows}</ol>
 </section>`;
 }

@@ -5,10 +5,15 @@
 //   2. app/dist/*.js の、版上げで変わる BUILD_ID と版番号だけの差分。
 //      プレビューでは、束に入った拡張の changelog(EXTENSION_CHANGELOG)の中身の差分も外す
 //      (live-view は popup の画面を使い回すので changelog が入る。版ごとに必ず変わる)。
-//   3. プレビューだけ: 版上げで書き換わる changelog・package.json の version・LP の版の表記。
+//   3. 本番だけ: .pending-changelog/ にメモが残っている(=この後 release-on-master.yml が版上げの
+//      [release-bot] コミットを master に積み、dist と LP を作り直す)ときは、いまのコミットでは作らない。
+//      版上げのコミットで1回だけ作る(2026-12-08: 12/4〜12/7 の本番ビルド 102 回のうち 33 回が版上げ、
+//      版上げの直前のマージで作った 30 回は数分後に必ず作り直されていた)。メモの無いマージ(LP だけ等)はそのまま作る。
+//   4. プレビューだけ: 版上げで書き換わる changelog・package.json の version・LP の版の表記。
 //      本番は LP の「この版で変わったこと」が変わるので、版ごとに1回は作る。
 // ★迷ったら残す(作る側)。一覧が読めない・git が答えない → 投げる → 金型がフィルタを使わず作る。
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { PENDING_DIR, isPendingNoteFileName } from '../src/lib/pendingChangelog.js';
 import { execFileSync } from 'node:child_process';
 
 const VERSION_RE = /\d+\.\d+\.\d+/g; // 「v0.1.2326」も拾う(\b だと v と 0 の間で切れない)
@@ -70,7 +75,19 @@ function stripWhatsNew(s) {
 }
 
 // env は VERCEL_ENV の文字列('production' / 'preview')。base は比べた相手の SHA。
-export function filterChanged(changed, { env = '', base = '' } = {}) {
+/** 版上げ待ちのメモがあるか(読めなければ false=作る側)。dir は試験用。 */
+export function hasPendingRelease(dir = PENDING_DIR) {
+  try { return readdirSync(dir).some(isPendingNoteFileName); } catch { return false; }
+}
+
+export function filterChanged(changed, { env = '', base = '', pendingDir = PENDING_DIR } = {}) {
+  // 空の配列は金型が「差分が分からない→作る」と読むので、サイトの外のメモ自身だけを残す(=見張るパスに当たらず作らない)。
+  // メモが差分に無い(前の本番より前から残っている)ときは、いつもどおりに判定する。
+  const notes = changed.filter((f) => f.startsWith(`${PENDING_DIR}/`) && isPendingNoteFileName(f));
+  if (env === 'production' && notes.length > 0 && hasPendingRelease(pendingDir)) {
+    console.log('[vercel-site-filter] 版上げ待ちのメモがある → 版上げのコミット([release-bot])で作る');
+    return notes;
+  }
   const inputs = new Set(JSON.parse(readFileSync('scripts/vercel-site-inputs.json', 'utf8')).inputs);
   const preview = env !== 'production';
   return changed.filter((f) => {

@@ -7,12 +7,14 @@
  *
  * ■ 決まり(ライブ配信・トップ等のページは null = 今までどおり)
  *   - YouTube の通常動画: null(配信キー yt:<動画ID> で今までどおり付け替わる)。
- *   - ニコ動(sm/so/nm): YouTube 系の中身を見せているときだけ、ニコ生版の中身(lv なし)へ。ニコ生の配信を見せているときは保つ。
- *   - 録画(Twitch/Kick/ツイキャス/ABEMA/TikTok): 見せている中身が別のサービス(または YouTube 系でない)のときだけ、そのサービスの中身(配信なし)へ。
+ *   - ニコ動(sm/so/nm): YouTube 系、または前の配信の lv が付いた中身なら、ニコ生版の中身(lv なし)へ。
+ *   - 録画(Twitch/Kick/ツイキャス/ABEMA/TikTok など): 別のサービスならそのサービスの中身(配信なし)へ。
+ *     同じサービスでも、ライブの配信キーが付いたままなら配信なしの中身へ付け替える。
+ *     再読み込みでそのキーの同接が出るのを、ここで止める。
  *   身元は videoIdentity.js(書く側・横の欄の照合と同じ関数)。
  */
 import { videoIdentityFromUrl } from './videoIdentity.js';
-import { isYtPanelSrc, ytPanelSiteOfUrl, buildYtPanelSrc, readYtPanelSite } from '../youtube/ytPanelRoute.js';
+import { isYtPanelSrc, ytPanelSiteOfUrl, buildYtPanelSrc, readYtPanelSite, readYtPanelStreamKey } from '../youtube/ytPanelRoute.js';
 
 /**
  * @param {unknown} tabUrl 前面タブの URL
@@ -26,11 +28,17 @@ export function videoPanelSrcForTab(tabUrl, currentSrc, nicoBase) {
   const cur = String(currentSrc || '');
   if (identity.service === 'niconico') {
     const base = String(nicoBase || '');
-    if (!base || !isYtPanelSrc(cur)) return null;
-    return base;
+    if (!base) return null;
+    // YouTube 版、空、または前の配信の lv 付きは、動画用のニコ生版（配信なし）へ。
+    if (isYtPanelSrc(cur) || /[?&]lv=/.test(cur) || !cur) return base;
+    return null;
   }
   const site = ytPanelSiteOfUrl(tabUrl);
   if (!site) return null;
-  if (isYtPanelSrc(cur) && readYtPanelSite(cur) === site) return null;
+  if (isYtPanelSrc(cur) && readYtPanelSite(cur) === site) {
+    // 同じサービスでも、ライブの配信キーが付いたままなら動画の中身（配信なし）へ。
+    if (readYtPanelStreamKey(cur)) return buildYtPanelSrc('', site);
+    return null;
+  }
   return buildYtPanelSrc('', site);
 }

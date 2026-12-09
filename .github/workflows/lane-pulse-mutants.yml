@@ -1,0 +1,48 @@
+name: 札の試験をわざと壊して確かめる
+
+# 顔の「+N件」札と赤枠の正解照合(tests/e2e/pop-lane-pulse-truth.spec.js)が、札の部品を壊したときに
+# 本当に赤になり、壊した部品を名指しするかを確かめる(scripts/lane-pulse-mutants.mjs)。
+# 壊し方1つにつき e2e を1回走らせるので重い。札の部品か試験を変えた PR と手動のときだけ走らせる
+# (道が決まっている workflow なので、必須チェックにはしない。必須は CI の e2e)。
+on:
+  pull_request:
+    paths:
+      - src/lib/laneHeatTracker.js
+      - src/lib/laneTileStats.js
+      - src/lib/laneMirror.js
+      - src/lib/venueLaneMirrorSupply.js
+      - src/extension/story/renderStoryUserLaneDom.js
+      - extension/popup.html
+      - tests/e2e/pop-lane-pulse-truth.spec.js
+      - scripts/lane-pulse-mutants.mjs
+      - .github/workflows/lane-pulse-mutants.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mutants:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install chromium --with-deps
+
+      - name: Install xvfb
+        run: sudo apt-get update && sudo apt-get install -y xvfb
+
+      - name: 壊して赤になるかを確かめる
+        env:
+          CI: true
+        run: xvfb-run -a npm run check:lane-pulse-mutants

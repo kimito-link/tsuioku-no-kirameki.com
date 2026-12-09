@@ -625,6 +625,7 @@ async function check() {
         broadcasterHandle: userId,
         broadcasterIconUrl: info.iconUrl || '',
         concurrentViewers: viewers != null && viewers >= 0 ? viewers : undefined,
+        ...(viewers == null || viewers < 0 ? { viewersRead: false } : {}),
         ...(info.startedAtMs ? { startedAt: info.startedAtMs, startedAtApprox: false } : {}),
         // 名前の下のレベル・ファン・スーパーファン・ライバーランク(と、出ているときのイベント順位・pt)。同じ応答の値そのまま
         platformStats: parseMxLiveStats(liveJson),

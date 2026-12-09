@@ -423,6 +423,7 @@ try {
   if (prof) {
     const { profile } = await prof.send('Profiler.stop');
     report.profile = summarizeProfile(profile);
+    if (process.env.MEASURE_PROFILE_DUMP) writeFileSync(resolve(process.env.MEASURE_PROFILE_DUMP), JSON.stringify(profile)); // 行ごとの重さを見る用(positionTicks)
   }
   if (acdp) {
     const { profile: hp } = await acdp.send('HeapProfiler.stopSampling');

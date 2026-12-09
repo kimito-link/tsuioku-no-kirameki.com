@@ -52,3 +52,19 @@ describe('席待ちの吹き出し', () => {
     expect(settled).toEqual([]);
   });
 });
+
+describe('createVenueBubblePlaceBatch(2026-12-06 全部測ってから全部書く)', () => {
+  it('placeMany があれば枠の分を1回でまとめて渡す(消えた吹き出しと重複は除く)', async () => {
+    const { createVenueBubblePlaceBatch } = await import('./venueBubbleSeatWait.js');
+    /** @type {any[]} */
+    const calls = [];
+    /** @type {any} */
+    let cb = null;
+    const batch = createVenueBubblePlaceBatch({ placeMany: (list) => calls.push(list), raf: (f) => { cb = f; } });
+    const a = { removed: false }; const b = { removed: false }; const c = { removed: true };
+    batch.add(a); batch.add(b); batch.add(a); batch.add(c);
+    expect(calls).toEqual([]);
+    cb();
+    expect(calls).toEqual([[a, b]]);
+  });
+});

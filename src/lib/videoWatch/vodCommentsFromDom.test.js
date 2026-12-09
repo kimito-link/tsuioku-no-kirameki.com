@@ -174,3 +174,35 @@ describe('ツイキャス録画: ページ自身の一覧をたどって読め�
     expect(readVodWatchDom(doc, page).authors).toEqual([]);
   });
 });
+
+describe('録画の持ち主をページから読む(2026-12-07 PC 実測の形)', () => {
+  it('Twitch: .channel-info-content の顔リンクから ID・名前・顔。題はタブの題から', () => {
+    const doc = docOf(`<html><head><title>列車版raft ワンオペサバイバル - Twitch</title><meta property="og:title" content="Twitch"></head><body>
+      <nav><a href="/obormentv"><img src="https://static-cdn.jtvnw.net/x/side.png"></a> おぼです (obormentv)</nav>
+      <div class="channel-info-content"><a href="/obormentv"><img alt="おぼ" src="https://static-cdn.jtvnw.net/jtv_user_pictures/a-profile_image-70x70.png"></a>
+      <a href="/obormentv"><h1 class="tw-title">おぼです</h1></a></div></body></html>`);
+    const r = readVodWatchDom(doc, { platform: 'twitch', videoId: '2951576029', ownerId: '' });
+    expect(r.title).toBe('列車版raft ワンオペサバイバル');
+    expect(r.ownerName).toBe('おぼです');
+    expect(r.ownerId).toBe('obormentv');
+    expect(/** @type {any} */ (r).ownerIconUrl).toBe('https://static-cdn.jtvnw.net/jtv_user_pictures/a-profile_image-70x70.png');
+  });
+
+  it('Kick: JSON-LD の Person から名前、/<チャンネル> の顔、og:title の末尾は外す', () => {
+    const doc = docOf(`<html><head><meta property="og:title" content="与沢翼さん - abzou VOD on KICK">
+      <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://kick.com/abzou#person","name":"abzou"}]}</script></head><body>
+      <a href="/daasuu"><img src="https://files.kick.com/images/user/2/other.webp"></a>
+      <a href="/abzou"><img alt="abzou" src="https://files.kick.com/images/user/86860872/profile_image/conversion/a-medium.webp"></a></body></html>`);
+    const r = readVodWatchDom(doc, { platform: 'kick', videoId: 'v1', ownerId: 'abzou' });
+    expect(r.title).toBe('与沢翼さん');
+    expect(r.ownerName).toBe('abzou');
+    expect(/** @type {any} */ (r).ownerIconUrl).toBe('https://files.kick.com/images/user/86860872/profile_image/conversion/a-medium.webp');
+  });
+
+  it('Twitch で置き場所が無ければ持ち主は空(横の一覧のリンクを拾わない)', () => {
+    const doc = docOf(`<html><head><title>題 - Twitch</title></head><body><nav><a href="/someone"><img src="https://static-cdn.jtvnw.net/x.png"></a></nav></body></html>`);
+    const r = readVodWatchDom(doc, { platform: 'twitch', videoId: '1', ownerId: '' });
+    expect(r.ownerName).toBe('');
+    expect(r.ownerId).toBeUndefined();
+  });
+});

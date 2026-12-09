@@ -9,6 +9,7 @@ import { VIEWER_BEHAVIOR_FALLBACK_AVATAR, compareVideoPageAge, resolveViewerBeha
 import { createSupportAvatarLoadGuard } from '../lib/supportGrowthAvatarLoad.js';
 import { avatarFallbackFaceForUrl, isSiteDefaultSilhouetteUrl } from '../lib/avatarFallbackFromUrl.js';
 import { anonymousIdenticonDataUrl } from '../lib/anonymousIdenticon.js';
+import { applyReactionHeat, createReactionHeatStepper, reactionHeatScore } from '../lib/videoWatch/reactionHeat.js';
 
 /**
  * v0.1.2247: 顔の読み込みは、ライブの応援アイコン列と同じガード(supportGrowthAvatarLoad.js)と代替顔(avatarFallbackFromUrl.js)を通す。
@@ -97,9 +98,8 @@ export function viewerBehaviorRowsToLaneBuckets(board, opts = {}) {
     else buckets.tanu.push(item);
   }
   if (videoOrder) {
-    // v0.1.2273: YouTube はコメント欄の順(ボードの順)のまま。ほかのサービスは新しい順。
-    // v0.1.2320: リンケージ欄(本欄 .nl-main)に並べて、ライブと同じ窓描画でたくさん見せる。
-    if (String(board?.platform || '').toLowerCase() !== 'youtube') videoItems.sort(compareVideoPageAge);
+    // 動画の顔タイル列は全サービス共通で最新順（左が最新・右が古い）に並べる
+    videoItems.sort(compareVideoPageAge);
     buckets.link.push(...videoItems);
   }
   return buckets;
@@ -319,6 +319,41 @@ export function hydrateViewerBehaviorLiveLayout(host, board, opts = {}) {
     stabilizeLiveLaneOrder(buckets, memory);
   }
   const n = buckets.link.length + buckets.gift.length + buckets.tanu.length + buckets.konta.length;
+  /** @type {Map<string, { replies: number, likes: number }>} */
+  const reactionsByUserKey = new Map();
+  for (const r of Array.isArray(board.rows) ? board.rows : []) {
+    const id = String(r?.id || '').trim();
+    if (!id) continue;
+    const seenRep = new Set();
+    let replies = 0;
+    for (const x of [...(Array.isArray(r?.creatorReplies) ? r.creatorReplies : []), ...(Array.isArray(r?.viewerReplies) ? r.viewerReplies : [])]) {
+      if (!x || typeof x !== 'object') continue;
+      const k = `${String(x.id || '').trim()}|${String(x.text || '').replace(/\s+/g, ' ').trim()}`;
+      if (seenRep.has(k)) continue;
+      seenRep.add(k);
+      replies += 1;
+    }
+    // 2026-12-06: 返信の行がまだ読めていないコメントは、ページが出した返信の数(replyCount)を使う。多い方を採る(足し合わせない)
+    const fromComments = (Array.isArray(r?.comments) ? r.comments : []).reduce((acc, /** @type {any} */ c) => {
+      const official = Number(c?.replyCount) > 0 ? Math.floor(Number(c.replyCount)) : 0;
+      const loaded = Array.isArray(c?.replies) ? c.replies.length : 0;
+      return acc + Math.max(official, loaded);
+    }, 0);
+    if (fromComments > replies) replies = fromComments;
+    const likes = (Array.isArray(r?.comments) ? r.comments : []).reduce(
+      (acc, /** @type {any} */ c) => acc + (Number(c?.likeCount) > 0 ? Math.floor(Number(c.likeCount)) : 0),
+      0,
+    );
+    if (replies > 0 || likes > 0) {
+      const val = { replies, likes };
+      reactionsByUserKey.set(`u:${id}`, val);
+      reactionsByUserKey.set(id, val);
+    }
+  }
+  // 2026-12-06(りんく「サーモグラフィ」): 反応の温度の段は、この画面の人たちの実際の数から決める(reactionHeat.js)
+  const heatScores = [];
+  for (const [k, v] of reactionsByUserKey) if (k.startsWith('u:')) heatScores.push(reactionHeatScore(v));
+  const heatStep = createReactionHeatStepper(heatScores);
   paintStoryUserLaneDomFilled(els, FACES, buckets, n, LANE_IO, {
     guides: false,
     wrapTileEl: (tileEl) => {
@@ -326,6 +361,38 @@ export function hydrateViewerBehaviorLiveLayout(host, board, opts = {}) {
       if (img) {
         img.setAttribute('loading', 'lazy');
         img.setAttribute('decoding', 'async');
+      }
+      const uk = String(tileEl.getAttribute?.('data-user-key') || '');
+      const rx = uk ? reactionsByUserKey.get(uk) : null;
+      // 2026-12-07: 同じ顔が描き直しで2回包まれると、いいね・返信の札が2つ並んでいた(実ページで確認)。前の札は外してから付ける
+      for (const old of tileEl.querySelectorAll?.('.nl-story-userlane-reactions') || []) old.remove();
+      if (rx && (rx.replies > 0 || rx.likes > 0)) {
+        const wrap = doc.createElement('span');
+        wrap.className = 'nl-story-userlane-reactions';
+        const parts = [];
+        if (rx.likes > 0) {
+          const lb = doc.createElement('span');
+          lb.className = 'nl-story-userlane-like-badge';
+          lb.textContent = `👍${rx.likes}`;
+          lb.title = `いいね ${rx.likes.toLocaleString('ja-JP')}`;
+          wrap.appendChild(lb);
+          parts.push(`いいね ${rx.likes.toLocaleString('ja-JP')}`);
+        }
+        if (rx.replies > 0) {
+          const rb = doc.createElement('span');
+          rb.className = 'nl-story-userlane-reply-badge';
+          rb.textContent = `💬${rx.replies}`;
+          rb.title = `返信 ${rx.replies.toLocaleString('ja-JP')} 件`;
+          wrap.appendChild(rb);
+          parts.push(`返信 ${rx.replies.toLocaleString('ja-JP')} 件`);
+        }
+        tileEl.appendChild(wrap);
+        applyReactionHeat(tileEl, heatStep(reactionHeatScore(rx)));
+        const curTitle = String(tileEl.getAttribute?.('title') || '');
+        const summary = parts.join('・');
+        if (summary && !curTitle.includes(summary)) {
+          tileEl.setAttribute('title', curTitle ? `${curTitle} / ${summary}` : summary);
+        }
       }
       return tileEl;
     },

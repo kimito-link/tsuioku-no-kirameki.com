@@ -31,6 +31,8 @@
  *   node scripts/record-improvement.mjs --auto            ★自動で測れる指標を記録
  *   node scripts/record-improvement.mjs --auto --dry-run  書かずに見るだけ
  *   node scripts/record-improvement.mjs --metric bundle-kb --value 1360 --source "..."
+ *   node scripts/record-improvement.mjs --auto --accept-file <path>  メモの `accept-<指標>: 理由` を悪化の承認として書く
+ *   node scripts/record-improvement.mjs --auto --feel .artifacts/feel.json --sha <コミット>  体感の数4つも書く
  *   node scripts/record-improvement.mjs --selftest        ★毒→赤を確認
  *
  * ■ 終了コード(3値規約)
@@ -144,7 +146,8 @@ function alreadyRecorded(text, version, metric) {
 /** ★台帳の末尾 `]);` の直前に1件足す。行末は LF を保つ。 */
 function appendRecord(text, rec) {
   const esc = (s) => String(s).replace(/\\/g, '\\\\').replace(/'/g, '\\\'');
-  const noteLine = rec.note ? ',\n    note: \'' + esc(rec.note) + '\'' : '';
+  const noteLine = (rec.note ? ',\n    note: \'' + esc(rec.note) + '\'' : '')
+    + (rec.accept ? ',\n    accept: \'' + esc(rec.accept) + '\'' : '');
   const block =
     '  Object.freeze({\n'
     + '    version: \'' + esc(rec.version) + '\', metric: \'' + esc(rec.metric) + '\', value: ' + rec.value + ',\n'
@@ -197,6 +200,32 @@ function record(rec, { dryRun = false, file = HISTORY } = {}) {
   return { verdict: 'wrote', detail: rec.version + ' の ' + spec.label + ' = ' + rec.value + spec.unit };
 }
 
+/** 体感の数(measure-feel.mjs の結果)の欄 → 台帳の指標。 */
+const FEEL_METRICS = Object.freeze({
+  newToBadgeMs: 'feel-new-to-badge-ms',
+  pressToPaintMs: 'feel-press-ms',
+  idleChangesPerMin: 'feel-idle-changes',
+  wrongPeople: 'feel-wrong-people'
+});
+
+/**
+ * measure-feel.mjs が書いた JSON を、台帳に書く行にする。
+ * 測れなかった数(null)は行にしない。source に計器の版・測定条件・測ったコミットを入れ、違う条件の数と比べられないようにする。
+ * @param {any} feel @param {string} sha
+ * @returns {{metric:string, value:number, source:string}[]}
+ */
+export function feelRows(feel, sha) {
+  if (!feel || typeof feel !== 'object' || !feel.summary) return [];
+  const cond = `${feel.instrument || 'measure-feel'}・CPU ${feel.throttle}倍・${feel.runs}回の中央値${feel.parallel ? '(同時)' : ''}・${sha || 'sha 不明'}`;
+  const rows = [];
+  for (const [key, metric] of Object.entries(FEEL_METRICS)) {
+    const value = feel.summary[key]?.value;
+    if (typeof value !== 'number' || !Number.isFinite(value)) continue;
+    rows.push({ metric, value, source: `[auto] ${cond}` });
+  }
+  return rows;
+}
+
 /* ── --selftest: ★毒を食わせ、赤が出ることを確認する ─────────────── */
 if (has('--selftest')) {
   const tmp = join(ROOT, 'src/lib/.record-selftest.tmp.js');
@@ -231,6 +260,12 @@ if (has('--selftest')) {
       ).verdict === 'fail'
     },
     {
+      name: '測れなかった体感の数を行にしない',
+      poison: () => {},
+      restore: () => {},
+      isRed: () => feelRows({ throttle: 4, runs: 3, summary: { newToBadgeMs: { value: 1400 }, pressToPaintMs: { value: null } } }, 'abc').length === 1
+    },
+    {
       name: '★同じ版を二重に書かない',
       poison: () => writeFileSync(
         tmp,
@@ -254,7 +289,24 @@ if (has('--selftest')) {
   process.exit(EXIT.PASS);
 }
 
+/**
+ * 悪化を認める理由を読む。メモ(.pending-changelog/*.md)の先頭の欄に書いた
+ * `accept-<指標>: 理由` の行を集めたファイルを --accept-file で受ける。
+ * note は説明で、悪化を認めるのは accept だけ(improvementLedger.js の ACCEPT_FIELD_FROM)。
+ * @param {string|null} file @returns {Map<string, string>}
+ */
+export function readAccepts(file) {
+  const out = new Map();
+  if (!file || !existsSync(file)) return out;
+  for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const m = /^accept-([a-z-]+)\s*:\s*(.+)$/.exec(line.trim());
+    if (m && m[2].trim()) out.set(m[1], m[2].trim());
+  }
+  return out;
+}
+
 /* ── 本番 ────────────────────────────────────────────────────── */
+const accepts = readAccepts(opt('--accept-file'));
 const dryRun = has('--dry-run');
 const version = opt('--version') || currentVersion();
 const results = [];
@@ -267,10 +319,24 @@ if (has('--auto')) {
       ...record(
         // ★source に [auto] を前置する。括弧書きだけの違いは見分けが付かず、
         //   このリポの往復相手が実際に「8件全部手書き」と読み違えた実績があるため。
-        { version, metric: c.metric, value, source: '[auto] ' + c.source, note: opt('--note') || '' },
+        {
+          version, metric: c.metric, value, source: '[auto] ' + c.source,
+          note: opt('--note') || '', accept: accepts.get(c.metric) || ''
+        },
         { dryRun }
       )
     });
+  }
+  // 体感の数: --feel <measure-feel の JSON>。ファイルが無い・読めない・測れていない数は書かない(版上げは止めない)。
+  const feelPath = opt('--feel');
+  if (feelPath) {
+    let feel = null;
+    try { feel = JSON.parse(readFileSync(feelPath, 'utf8')); } catch { /* 測れなかった=書かない */ }
+    const rows = feelRows(feel, opt('--sha') || '');
+    if (!rows.length) console.log('[record-improvement] 体感の数は測れていないので書きません(' + feelPath + ')');
+    for (const r of rows) {
+      results.push({ metric: r.metric, ...record({ version, ...r, note: opt('--note') || '' }, { dryRun }) });
+    }
   }
 } else {
   const metric = opt('--metric');
@@ -288,7 +354,8 @@ if (has('--auto')) {
         metric,
         value: rawValue === null ? null : Number(rawValue),
         source: opt('--source') || '',
-        note: opt('--note') || ''
+        note: opt('--note') || '',
+        accept: opt('--accept') || accepts.get(metric) || ''
       },
       { dryRun }
     )

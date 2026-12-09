@@ -532,6 +532,75 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 .mkt-atm-eb__n{margin:0;text-align:right;font-variant-numeric:tabular-nums;font-size:.82rem;font-weight:700;color:#cbd5e1}
 .mkt-atm-barnote{margin:.4rem 0 .8rem;color:#cbd5e1;font-size:.86rem;line-height:1.55}
 
+  .nlsb-atm__thermo { position: relative; height: 22px; margin: 2px 0 0; }
+  .nlsb-atm__track {
+    position: absolute;
+    left: 11px;
+    right: 11px;
+    top: 7px;
+    height: 8px;
+    border-radius: 99px;
+  }
+  .nlsb-atm__needle {
+    position: absolute;
+    top: 4px;
+    z-index: 1;
+    width: 3px;
+    height: 14px;
+    margin-left: -2px;
+    border-radius: 2px;
+    background: #fff;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 60%);
+    transition: left 1.5s ease;
+  }
+  .nlsb-atm__face {
+    position: absolute;
+    top: 0;
+    z-index: 2;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 35%);
+  }
+  .nlsb-atm__face.is-neg { left: 0; }
+  .nlsb-atm__face.is-mid { left: 50%; margin-left: -11px; }
+  .nlsb-atm__face.is-pos { right: 0; }
+  .nlsb-atm__face.is-here { box-shadow: 0 0 0 2px #ffe3a3; }
+  .nlsb-atm--light .nlsb-atm__face.is-here { box-shadow: 0 0 0 2px #8a5a00; }
+  .nlsb-atm__temp {
+    position: absolute;
+    top: 3px;
+    z-index: 3;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 99px;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 16px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background: rgb(20 29 42 / 92%);
+  }
+  .nlsb-atm__temp.is-neg { left: 24px; max-width: max(0px, calc(50% - 38px)); color: #7ea8f5; }
+  .nlsb-atm__temp.is-mid { left: calc(50% + 13px); max-width: max(0px, calc(50% - 40px)); color: #cbd5e1; }
+  .nlsb-atm__temp.is-pos { right: 24px; max-width: max(0px, calc(50% - 40px)); color: #f2545b; text-align: right; }
+  .nlsb-atm--light .nlsb-atm__temp { background: rgb(255 250 243 / 94%); }
+  .nlsb-atm--light .nlsb-atm__temp.is-pos { color: #c8323a; }
+  .nlsb-atm--light .nlsb-atm__temp.is-neg { color: #2f6fe0; }
+  .nlsb-atm--light .nlsb-atm__temp.is-mid { color: #5a4a32; }
+  .mkt-shell--warm .nlsb-atm__temp { background: rgb(255 250 243 / 94%); }
+  .mkt-shell--warm .nlsb-atm__temp.is-pos { color: #c8323a; }
+  .mkt-shell--warm .nlsb-atm__temp.is-neg { color: #2f6fe0; }
+  .mkt-shell--warm .nlsb-atm__temp.is-mid { color: #5a4a32; }
+  .mkt-shell--warm .nlsb-atm__face.is-here { box-shadow: 0 0 0 2px #8a5a00; }
+  .nlsb-atm.nlsb-atm--slim { flex-wrap: wrap; }
+  .nlsb-atm--slim .nlsb-atm__thermo { flex: 1 1 220px; width: auto; min-width: min(100%, 168px); height: 22px; margin: 0; }
+  .mkt-atm-mood + .nlsb-atm__thermo { margin: 0 0 .7rem; }
+
   .nlsb-topics{margin:0 0 8px;padding:8px 10px 9px;border-radius:12px;background:#fffaf3;border:1px solid #e0d0b0;color:#3a2a18}
   .nlsb-topics__k{font-size:11px;font-weight:800;letter-spacing:.04em;color:#8a5a00;margin:0 0 6px}
   .nlsb-topics__chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -639,6 +708,15 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 .mkt-shell--warm .mkt-cfa-seg-legend small,.mkt-shell--warm .mkt-spd-pct,.mkt-shell--warm .mkt-rank-n,.mkt-shell--warm .mkt-thumb-grid__heading-count{color:#6f5a4d}
 .mkt-shell--warm .mkt-insight-list{color:#4a3b34}
 .mkt-shell--warm .mkt-spec-note,.mkt-shell--warm .mkt-spd-top-heading{color:#8a5a12}
+/* 明るい地に直接乗る気持ちの見出し・内訳。独自の暗い地を持つヒント・時系列・話題カードは従来の明るい文字を保つ。 */
+.mkt-shell--warm .mkt-atm-mood,.mkt-shell--warm .mkt-atm-h3{color:#8a5a12}
+.mkt-shell--warm .mkt-atm-eb__lab{color:#4a3b34}
+.mkt-shell--warm .mkt-atm-legend__kinds,.mkt-shell--warm .mkt-atm-eb__n,.mkt-shell--warm .mkt-atm-barnote{color:#6f5a4d}
+/* 狭い画面の表は行がカードになる。地と data-label の文字も暖色にそろえる。 */
+@media(max-width:560px){
+.mkt-shell--warm .mkt-rank tr{background:#fffdf9;border-color:#e3c9b5}
+.mkt-shell--warm .mkt-rank td::before{color:#6f5a4d}
+}
 .mkt-shell--warm .mkt-data-status--あり{color:#0f5f56;background:#e7f6f3}
 .mkt-shell--warm .mkt-section .nl-user-profile-link{color:#2f5f91}
 .mkt-shell--warm .mkt-thumb-grid__label .nl-user-profile-link,.mkt-shell--warm .mkt-sg .nl-user-profile-link{color:#93c5fd}
@@ -672,6 +750,15 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 .mkt-sg-search input{flex:1 1 260px;min-width:0;padding:8px 10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;font-size:.95rem}
 .mkt-sg-search input:focus{outline:2px solid #38bdf8;border-color:#38bdf8}
 .mkt-sg-search__result{color:#aab6c8;font-size:.85rem}
+.mkt-sg__mood{display:inline-flex;align-items:center;gap:6px;font-size:.88em;font-weight:700}
+.mkt-sg__gauge{position:relative;display:inline-block;width:72px;height:6px;border-radius:99px}
+.mkt-sg__gauge i{position:absolute;top:-3px;width:3px;height:12px;margin-left:-1.5px;border-radius:2px;background:#fff;box-shadow:0 0 0 1px rgb(0 0 0 / 60%)}
+.mkt-sg__mood.is-pos{color:#f2545b}
+.mkt-sg__mood.is-neg{color:#7ea8f5}
+.mkt-sg__mood.is-mid{color:#aab6c8}
+.mkt-sg-moodsum{margin:.2rem 0 .8rem;padding:.6rem .8rem;border:1px solid #334155;border-radius:8px;background:#0f172a;color:#e2e8f0;line-height:1.6}
+.mkt-sg-moodsum b.is-pos{color:#f2545b}
+.mkt-sg-moodsum b.is-neg{color:#7ea8f5}
 @media print{.mkt-sg,.mkt-sg__table{background:#fff;color:#111}.mkt-sg__table th,.mkt-sg__table td{border-bottom-color:#ccc}.mkt-sg__meta,.mkt-sg__time,.mkt-sg__more,.mkt-sg__body h4,.mkt-sg__table th{color:#333}.mkt-sg-search{display:none}}
 
 .mkt-section--bcaster h2{border-left-color:#38bdf8}
@@ -772,14 +859,15 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 <p class="mkt-note">本文のあるコメント 5 件を、会場と同じ気持ちの辞書で「応援・称賛」「笑い・盛り上がり」「共感・日常」「質問・反応」に束ねました。新しい分類は増やしていません。</p>
 <div class="mkt-atm-topics"><div class="nlsb-topics nlsb-topics--dark" data-topics="few"><div class="nlsb-topics__k">いまの話題</div><p class="nlsb-topics__empty">まだ話題が見えません</p><p class="nlsb-topics__why">コメントが増えると、よく出る言葉がここに並びます。</p></div></div>
 <p class="mkt-atm-mood">場の空気 · 落ち着いている</p>
-<div class="mkt-atm-bar" role="img" aria-label="場の空気バランスの帯"><span class="nlsb-atm__seg" data-band="daily" style="flex-grow:1000;background:#4ade80" title="共感・日常（ふつう） 100%"></span></div>
-<ul class="mkt-atm-legend"><li><span class="mkt-atm-swatch" style="background:#f2545b" title="応援"></span><span class="mkt-atm-swatch" style="background:#f87f46" title="感動"></span><span>応援・称賛 0件（0%）</span><span class="mkt-atm-legend__kinds">応援 0・感動 0</span></li><li><span class="mkt-atm-swatch" style="background:#fb923c" title="驚き"></span><span class="mkt-atm-swatch" style="background:#facc15" title="楽しい"></span><span>笑い・盛り上がり 0件（0%）</span><span class="mkt-atm-legend__kinds">驚き 0・楽しい 0</span></li><li><span class="mkt-atm-swatch" style="background:#4ade80" title="ふつう"></span><span class="mkt-atm-swatch" style="background:#3dd4ce" title="少し気になる"></span><span>共感・日常 5件（100%）</span><span class="mkt-atm-legend__kinds">ふつう 5・少し気になる 0</span></li><li><span class="mkt-atm-swatch" style="background:#38cff0" title="疑問"></span><span>質問・反応 0件（0%）</span></li></ul>
+<div class="nlsb-atm__thermo" role="img" aria-label="場の空気はどちらでもない。左のこん太がネガティブ、真ん中のりんくがどちらでもない、右のたぬ姉がポジティブ" title="場の空気 どちらでもない"><span class="nlsb-atm__track" style="background:linear-gradient(90deg, #4c8dff 0%, #4c8dff 6%, #7ea8f5 28%, #a3acb8 50%, #ef8589 70.5%, #f2545b 91%, #f2545b 100%)"></span><span class="nlsb-atm__needle" style="left:50%"></span><span class="nlsb-atm__face is-neg" style="background-image:url(&quot;images/yukkuri-charactore-english/konta/kitsune-yukkuri-half-eyes-mouth-closed.thumb128.png&quot;)"></span><span class="nlsb-atm__face is-mid is-here" style="background-image:url(&quot;images/yukkuri-charactore-english/link/link-yukkuri-normal-mouth-closed.thumb128.png&quot;)"></span><span class="nlsb-atm__face is-pos" style="background-image:url(&quot;images/yukkuri-charactore-english/tanunee/tanuki-yukkuri-smile-mouth-open.thumb128.png&quot;)"></span><span class="nlsb-atm__temp is-mid" aria-hidden="true">どちらでもない</span></div>
+<div class="mkt-atm-bar" role="img" aria-label="場の空気バランスの帯"><span class="nlsb-atm__seg" data-band="daily" style="flex-grow:1000;background:#a3acb8" title="共感・日常（ふつう） 100%"></span></div>
+<ul class="mkt-atm-legend"><li><span class="mkt-atm-swatch" style="background:#f2545b" title="応援"></span><span class="mkt-atm-swatch" style="background:#f16a6f" title="感動"></span><span>応援・称賛 0件（0%）</span><span class="mkt-atm-legend__kinds">応援 0・感動 0</span></li><li><span class="mkt-atm-swatch" style="background:#f07378" title="驚き"></span><span class="mkt-atm-swatch" style="background:#e28c91" title="楽しい"></span><span>笑い・盛り上がり 0件（0%）</span><span class="mkt-atm-legend__kinds">驚き 0・楽しい 0</span></li><li><span class="mkt-atm-swatch" style="background:#a3acb8" title="ふつう"></span><span class="mkt-atm-swatch" style="background:#88a9e4" title="少し気になる"></span><span>共感・日常 5件（100%）</span><span class="mkt-atm-legend__kinds">ふつう 5・少し気になる 0</span></li><li><span class="mkt-atm-swatch" style="background:#a3acb8" title="疑問"></span><span>質問・反応 0件（0%）</span></li></ul>
 <p class="mkt-atm-spread">落ち着いた空気 ・ 上位3人 100% ・ 1人あたり 1.7件</p>
 <p class="mkt-atm-hint">常連が場を支えています。名前を呼ぶと、さらに温まります。</p>
 <h3 class="mkt-atm-h3">気持ち（コメント件数）</h3>
-<div class="mkt-atm-emotion-bars" data-emotion-bars="1"><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">応援・称賛</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:0%;background:#f2545b"></span></div><p class="mkt-atm-eb__n">0件</p></div><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">笑い・盛り上がり</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:0%;background:#facc15"></span></div><p class="mkt-atm-eb__n">0件</p></div><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">共感・日常</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:100%;background:#4ade80"></span></div><p class="mkt-atm-eb__n">5件</p></div><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">質問・反応</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:0%;background:#38cff0"></span></div><p class="mkt-atm-eb__n">0件</p></div><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">気になる声</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:0%;background:#4c8dff"></span></div><p class="mkt-atm-eb__n">0件</p></div></div>
+<div class="mkt-atm-emotion-bars" data-emotion-bars="1"><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">応援・称賛</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:0%;background:#f2545b"></span></div><p class="mkt-atm-eb__n">0件</p></div><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">笑い・盛り上がり</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:0%;background:#e28c91"></span></div><p class="mkt-atm-eb__n">0件</p></div><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">共感・日常</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:100%;background:#a3acb8"></span></div><p class="mkt-atm-eb__n">5件</p></div><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">質問・反応</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:0%;background:#a3acb8"></span></div><p class="mkt-atm-eb__n">0件</p></div><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">気になる声</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:0%;background:#4c8dff"></span></div><p class="mkt-atm-eb__n">0件</p></div></div>
 <h3 class="mkt-atm-h3">キーワード（その言葉を含むコメント件数）</h3>
-<div class="mkt-atm-keyword-bars" data-keyword-bars="1"><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">応援の言葉</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:0%;background:#f2545b"></span></div><p class="mkt-atm-eb__n">0件</p></div><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">感動の言葉</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:0%;background:#f87f46"></span></div><p class="mkt-atm-eb__n">0件</p></div><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">驚きの言葉</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:0%;background:#fb923c"></span></div><p class="mkt-atm-eb__n">0件</p></div><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">楽しさの言葉</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:0%;background:#facc15"></span></div><p class="mkt-atm-eb__n">0件</p></div><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">気になる言葉</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:0%;background:#3dd4ce"></span></div><p class="mkt-atm-eb__n">0件</p></div><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">疑問の言葉</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:0%;background:#38cff0"></span></div><p class="mkt-atm-eb__n">0件</p></div><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">きつい言葉</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:0%;background:#4c8dff"></span></div><p class="mkt-atm-eb__n">0件</p></div></div>
+<div class="mkt-atm-keyword-bars" data-keyword-bars="1"><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">応援の言葉</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:0%;background:#f2545b"></span></div><p class="mkt-atm-eb__n">0件</p></div><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">感動の言葉</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:0%;background:#f16a6f"></span></div><p class="mkt-atm-eb__n">0件</p></div><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">驚きの言葉</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:0%;background:#f07378"></span></div><p class="mkt-atm-eb__n">0件</p></div><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">楽しさの言葉</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:0%;background:#e28c91"></span></div><p class="mkt-atm-eb__n">0件</p></div><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">気になる言葉</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:0%;background:#88a9e4"></span></div><p class="mkt-atm-eb__n">0件</p></div><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">疑問の言葉</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:0%;background:#a3acb8"></span></div><p class="mkt-atm-eb__n">0件</p></div><div class="mkt-atm-eb"><span class="mkt-atm-eb__lab">きつい言葉</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:0%;background:#4c8dff"></span></div><p class="mkt-atm-eb__n">0件</p></div></div>
 <p class="mkt-atm-barnote">同じコメントが複数の言葉に当たることがあるので、合計は記録より多くなることがあります。ふつうはキーワードがありません。</p>
 <p class="mkt-note">手元のブラウザ内だけでキーワードから目安を集計（外部AIへの送信なし）</p>
 </section>
@@ -876,6 +964,19 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 <span class="mkt-participation-lead-card__hint">5件</span>
 </div>
 </div>
+</section>
+<section class="mkt-section" id="mkt-viewer-surge">
+<h2>視聴者数とコメントした人 <span class="mkt-pro-tag">PRO</span></h2>
+<p class="mkt-note">水色＝視聴者数(左の目盛り) / オレンジ＝その1分にコメントした人(右の目盛り)。赤い帯は10分以内に1.5倍以上・30人以上増えた時間帯のうち、増えた理由が記録に見当たらないところです。</p>
+<div class="mkt-chart-wrap">
+<svg viewBox="0 0 900 220" class="mkt-svg">
+<rect x="40" y="40" width="820" height="140" fill="none" stroke="#334155" stroke-width="0.5"/>
+<text x="36" y="184.0" text-anchor="end" class="mkt-axis">0</text><text x="36" y="112.7" text-anchor="end" class="mkt-axis">28</text><text x="36" y="44.0" text-anchor="end" class="mkt-axis">55</text><text x="864" y="184.0" class="mkt-axis">0</text><text x="864" y="44.0" class="mkt-axis">1</text><text x="40.0" y="212" text-anchor="middle" class="mkt-axis">03:00</text><text x="450.0" y="212" text-anchor="middle" class="mkt-axis">03:05</text><text x="860.0" y="212" text-anchor="middle" class="mkt-axis">03:10</text>
+<polyline points="40.0,78.2 860.0,40.0" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round"/>
+<polyline points="40.0,40.0 860.0,180.0" fill="none" stroke="#fb923c" stroke-width="1.6" stroke-linecap="round"/>
+</svg>
+</div>
+<p class="mkt-note">視聴者100人あたり、1分にコメントした人は平均 1.3人でした。</p><p class="mkt-note">10分以内に1.5倍以上・30人以上増えた時間帯はありませんでした。</p>
 </section>
 
 <section class="mkt-section" id="mkt-viewer-retention">
@@ -1006,15 +1107,15 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 <svg viewBox="0 0 900 200" class="mkt-svg">
 <rect x="36" y="36" width="828" height="128" fill="none" stroke="#334155" stroke-width="0.5"/>
 <g><polyline points="36.0,164.0 243.0,164.0 450.0,164.0 657.0,164.0 864.0,164.0" fill="none" stroke="currentColor" stroke-opacity="0.45" stroke-width="4"/><polyline data-sentiment="positive" points="36.0,164.0 243.0,164.0 450.0,164.0 657.0,164.0 864.0,164.0" fill="none" stroke="#f2545b" stroke-width="2"/></g>
-<g><polyline points="36.0,164.0 243.0,164.0 450.0,164.0 657.0,164.0 864.0,164.0" fill="none" stroke="currentColor" stroke-opacity="0.45" stroke-width="4"/><polyline data-sentiment="surprise" points="36.0,164.0 243.0,164.0 450.0,164.0 657.0,164.0 864.0,164.0" fill="none" stroke="#fb923c" stroke-width="2"/></g>
-<g><polyline points="36.0,164.0 243.0,164.0 450.0,164.0 657.0,164.0 864.0,164.0" fill="none" stroke="currentColor" stroke-opacity="0.45" stroke-width="4"/><polyline data-sentiment="confusion" points="36.0,164.0 243.0,164.0 450.0,164.0 657.0,164.0 864.0,164.0" fill="none" stroke="#38cff0" stroke-width="2"/></g>
+<g><polyline points="36.0,164.0 243.0,164.0 450.0,164.0 657.0,164.0 864.0,164.0" fill="none" stroke="currentColor" stroke-opacity="0.45" stroke-width="4"/><polyline data-sentiment="surprise" points="36.0,164.0 243.0,164.0 450.0,164.0 657.0,164.0 864.0,164.0" fill="none" stroke="#f07378" stroke-width="2"/></g>
+<g><polyline points="36.0,164.0 243.0,164.0 450.0,164.0 657.0,164.0 864.0,164.0" fill="none" stroke="currentColor" stroke-opacity="0.45" stroke-width="4"/><polyline data-sentiment="confusion" points="36.0,164.0 243.0,164.0 450.0,164.0 657.0,164.0 864.0,164.0" fill="none" stroke="#a3acb8" stroke-width="2"/></g>
 <g><polyline points="36.0,164.0 243.0,164.0 450.0,164.0 657.0,164.0 864.0,164.0" fill="none" stroke="currentColor" stroke-opacity="0.45" stroke-width="4"/><polyline data-sentiment="negative" points="36.0,164.0 243.0,164.0 450.0,164.0 657.0,164.0 864.0,164.0" fill="none" stroke="#4c8dff" stroke-width="2"/></g>
 </svg>
 </div>
 <div class="mkt-seg-legend">
 <span class="mkt-leg"><span class="mkt-leg__dot" style="background:#f2545b"></span>ポジティブ</span>
-<span class="mkt-leg"><span class="mkt-leg__dot" style="background:#fb923c"></span>驚き</span>
-<span class="mkt-leg"><span class="mkt-leg__dot" style="background:#38cff0"></span>困惑</span>
+<span class="mkt-leg"><span class="mkt-leg__dot" style="background:#f07378"></span>驚き</span>
+<span class="mkt-leg"><span class="mkt-leg__dot" style="background:#a3acb8"></span>困惑</span>
 <span class="mkt-leg"><span class="mkt-leg__dot" style="background:#4c8dff"></span>ネガティブ</span>
 </div></section>
 <section class="mkt-section" id="mkt-fatigue">
@@ -1311,6 +1412,7 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 <section class="mkt-section" id="mkt-supporters-gifts">
 <h2>応援者とギフト（誰がどんなコメントをして・どんなギフトを出したか）</h2>
 <p class="mkt-note">応援者ごとに、コメントとギフトをまとめています(畳んであります。上位10人は開いています)。 <strong>3名(うちギフト 0名)・コメント 5件・ギフト合計 0 Bits</strong></p>
+
 <div class="mkt-sg-search"><input type="search" id="mktSgSearch" placeholder="コメント・名前・ID・ギフトのアイテムを検索" aria-label="応援者とギフトの検索" autocomplete="off"><span class="mkt-sg-search__result" id="mktSgSearchResult" aria-live="polite"></span></div>
 <div class="mkt-sg-list" id="mktSgList">
 <details class="mkt-sg" data-sg="0" open><summary><span class="mkt-sg__rank">#1</span><a href="https://www.nicovideo.jp/user/8000000000" target="_blank" rel="noopener noreferrer" class="nl-user-thumb-link"><img class="mkt-gift-thumb" src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20fill%3D%22hsl(267%2C55%25%2C90%25)%22%2F%3E%3Cg%20transform%3D%22scale(1)%22%3E%3Cpath%20d%3D%22M13%2038%20a19%2019%200%201%200%2038%200%20a19%2021%200%200%200%20-38%200%20z%22%20fill%3D%22%23f8dfc8%22%20stroke%3D%22%23332a26%22%20stroke-width%3D%222.2%22%2F%3E%3Cpath%20d%3D%22M8%2044%20q-2%20-26%2024%20-28%20q26%202%2024%2028%20l-5%203%20q3%20-8%201%20-14%20l-3%206%20-3%20-8%20-4%206%20-4%20-8%20-3%207%20-4%20-7%20-4%208%20-4%20-6%20-3%208%20-3%20-6%20q-2%206%201%2014%20z%22%20fill%3D%22%234ba596%22%20stroke%3D%22%23332a26%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M14%2024%20q8%20-7%2018%20-7%20q10%200%2018%207%20q-8%20-3%20-18%20-3%20q-10%200%20-18%203%20z%22%20fill%3D%22%2392d5c9%22%20opacity%3D%220.85%22%2F%3E%3Cellipse%20cx%3D%2217%22%20cy%3D%2244%22%20rx%3D%224.4%22%20ry%3D%222.6%22%20fill%3D%22%23ff9d9d%22%20opacity%3D%220.45%22%2F%3E%3Cellipse%20cx%3D%2247%22%20cy%3D%2244%22%20rx%3D%224.4%22%20ry%3D%222.6%22%20fill%3D%22%23ff9d9d%22%20opacity%3D%220.45%22%2F%3E%3Cpath%20d%3D%22M18.5%2038%20q5%20-6.5%2010%200%22%20stroke%3D%22%23332a26%22%20stroke-width%3D%223%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M35.5%2038%20q5%20-6.5%2010%200%22%20stroke%3D%22%23332a26%22%20stroke-width%3D%223%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M27%2046%20q5%204.4%2010%200%22%20stroke%3D%22%23332a26%22%20stroke-width%3D%222.2%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E" alt="" width="28" height="28" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20fill%3D%22hsl(267%2C55%25%2C90%25)%22%2F%3E%3Cg%20transform%3D%22scale(1)%22%3E%3Cpath%20d%3D%22M13%2038%20a19%2019%200%201%200%2038%200%20a19%2021%200%200%200%20-38%200%20z%22%20fill%3D%22%23f8dfc8%22%20stroke%3D%22%23332a26%22%20stroke-width%3D%222.2%22%2F%3E%3Cpath%20d%3D%22M8%2044%20q-2%20-26%2024%20-28%20q26%202%2024%2028%20l-5%203%20q3%20-8%201%20-14%20l-3%206%20-3%20-8%20-4%206%20-4%20-8%20-3%207%20-4%20-7%20-4%208%20-4%20-6%20-3%208%20-3%20-6%20q-2%206%201%2014%20z%22%20fill%3D%22%234ba596%22%20stroke%3D%22%23332a26%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M14%2024%20q8%20-7%2018%20-7%20q10%200%2018%207%20q-8%20-3%20-18%20-3%20q-10%200%20-18%203%20z%22%20fill%3D%22%2392d5c9%22%20opacity%3D%220.85%22%2F%3E%3Cellipse%20cx%3D%2217%22%20cy%3D%2244%22%20rx%3D%224.4%22%20ry%3D%222.6%22%20fill%3D%22%23ff9d9d%22%20opacity%3D%220.45%22%2F%3E%3Cellipse%20cx%3D%2247%22%20cy%3D%2244%22%20rx%3D%224.4%22%20ry%3D%222.6%22%20fill%3D%22%23ff9d9d%22%20opacity%3D%220.45%22%2F%3E%3Cpath%20d%3D%22M18.5%2038%20q5%20-6.5%2010%200%22%20stroke%3D%22%23332a26%22%20stroke-width%3D%223%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M35.5%2038%20q5%20-6.5%2010%200%22%20stroke%3D%22%23332a26%22%20stroke-width%3D%223%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M27%2046%20q5%204.4%2010%200%22%20stroke%3D%22%23332a26%22%20stroke-width%3D%222.2%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E'"></a> <a href="https://www.nicovideo.jp/user/8000000000" target="_blank" rel="noopener noreferrer" class="nl-user-profile-link">viewer-0</a> <span class="mkt-mono"><a href="https://www.nicovideo.jp/user/8000000000" target="_blank" rel="noopener noreferrer" class="nl-user-profile-link">8000000000</a></span> <span class="mkt-sg__meta">コメント 2 件</span></summary><div class="mkt-sg__body"><h4>コメント(2件)</h4><table class="mkt-sg__table"><thead><tr><th>時刻</th><th>コメント</th></tr></thead><tbody data-sg-cm></tbody></table></div></details>

@@ -16,8 +16,8 @@ import { buildTwVideoCommentsQuery, parseTwVideoComments, parseTwVideoCommentsHa
 export const TW_VOD_SEED_RETRY_GAP_MS = 10_000;
 /** 録画 1 本で送るのはここまで(成功 1 回 + 失敗のあとの読み直し) */
 export const TW_VOD_SEED_MAX_ATTEMPTS = 2;
-/** v0.1.2369: スクロールで続きを読み足すのは 1 本の録画でここまで(重くならない上限) */
-export const TW_VOD_SEED_MAX_ROWS = 4000;
+/** v0.1.2369: 続きを読み足すのは 1 本の録画でここまで。2026-12-07: YouTube・Kick と同じ 20,000 件に(4,000 件で「上限」と出ていた) */
+export const TW_VOD_SEED_MAX_ROWS = 20_000;
 /** v0.1.2369: 新しい行が 0 件のまま続けて頼むのはここまで(同じ秒に集まったコメントで止まらないよう 1 秒ずつ進める) */
 export const TW_VOD_SEED_MAX_STALLS = 3;
 

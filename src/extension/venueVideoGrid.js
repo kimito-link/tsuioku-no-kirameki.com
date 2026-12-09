@@ -11,6 +11,7 @@ import { setHiddenIfChanged, setTextIfChanged, setAttrIfChanged } from '../lib/d
 import { isSafeForeignProfileUrl } from '../lib/personDisplayResolver.js';
 import { isVideoVenueContentKind } from '../lib/videoWatch/videoVenueKind.js';
 import { VIDEO_WATCH_CARD_KEYS } from '../lib/storageKeys.js';
+import { applyReactionHeat, createReactionHeatStepper, reactionHeatCss, reactionHeatScore } from '../lib/videoWatch/reactionHeat.js';
 
 /** 横の欄と同じ合図(viewerBehaviorBoardPaint.js / nico-video-watch-entry.js / vod-video-watch-entry.js と同じ文字列) */
 const VIDEO_WATCH_REREAD_MESSAGE = 'NLS_VIDEO_WATCH_REREAD';
@@ -106,8 +107,28 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
     color: #fff; background: var(--tone);
   }
   .nlsb-vgrid .nlsb-vgrid-bubble.light .nlsb-vgrid-ico { color: #3a2a10; }
+  .nlsb-vgrid .nlsb-vgrid-bubble.nl-emotion-compact {
+    padding: 2px 6px;
+    border-width: 1px;
+    font-size: 11px;
+    font-weight: 500;
+    opacity: 0.75;
+    box-shadow: none;
+  }
+  .nlsb-vgrid .nlsb-vgrid-bubble.nl-emotion-compact .nlsb-vgrid-text {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .nlsb-vgrid .nlsb-vgrid-bubble.nl-emotion-compact .nlsb-vgrid-ico { display: none; }
+  .nlsb-vgrid .nlsb-vgrid-bubble[data-emotion]:not(.nl-emotion-compact) {
+    border-width: 3px;
+    font-weight: 800;
+  }
   .nlsb-vgrid .nlsb-vgrid-bubble[data-likes='mid'] { border-width: 2px; }
   .nlsb-vgrid .nlsb-vgrid-bubble[data-likes='high'] { border-width: 3px; }
+  .nlsb-vgrid .nlsb-vgrid-bubble.nl-emotion-compact { border-width: 1px; }
   .nlsb-vgrid .nlsb-vgrid-bubble::after {
     position: absolute;
     top: 100%;
@@ -184,7 +205,7 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
   }
   .nlsb-vgrid .nlsb-vgrid-more[hidden] { display: none; }
   .nlsb-vgrid .nlsb-vgrid-mood .nlsb-topics{margin:0 0 4px;padding:0;border:0;background:transparent;border-radius:0}
-` + VIDEO_COMMENT_FEED_BAR_CSS;
+` + VIDEO_COMMENT_FEED_BAR_CSS + reactionHeatCss('.nlsb-vgrid');
 
 /** v0.1.2303: 動画の席は最初にこの数だけ描き、下まで送ったら同じ数ずつ足す(1万人いても一度に描かない) */
 export const VIDEO_GRID_PAGE_SEATS = 60;
@@ -519,6 +540,10 @@ export function createVenueVideoGrid(deps) {
       syncVenueTitle();
     }
   };
+  /** @type {(score: number) => number} */
+  let videoGridHeatStep = () => 0;
+  /** @param {any} seat */
+  const seatHeatScore = (seat) => reactionHeatScore({ likes: seat.likeTotal, replies: seat.replyCount });
   /** @param {any} seat */
   const buildVideoGridUnit = (seat) => {
     const unit = document.createElement('div');
@@ -592,6 +617,51 @@ export function createVenueVideoGrid(deps) {
         });
       }
     }
+    if (seat.replyCount && seat.replyCount > 0) {
+      const repBox = document.createElement('div');
+      repBox.className = 'nlsb-vgrid-replies';
+      repBox.style.cssText = 'margin-top:4px;padding-top:3px;border-top:1px dashed rgba(148,163,184,.45);font-size:11px;line-height:1.35;text-align:left;';
+      const head = document.createElement('div');
+      head.style.cssText = 'font-weight:700;color:#1d4ed8;margin-bottom:2px;';
+      head.textContent = `↳ 返信 ${seat.replyCount.toLocaleString('ja-JP')} 件`;
+      repBox.appendChild(head);
+      const list = Array.isArray(seat.replies) ? seat.replies : [];
+      for (const r of list.slice(0, 3)) {
+        const line = document.createElement('div');
+        line.style.cssText = 'margin-top:1px;word-break:break-word;';
+        const who = r.kind === 'creator' ? `[投稿者] ${r.name}` : r.name;
+        line.textContent = r.text ? `${who}: ${r.text}` : who;
+        repBox.appendChild(line);
+      }
+      // 書いた行の数だけ引く(返信の行がまだ読めていない人は「ほか」でなく見出しの件数だけ)
+      const rest = seat.replyCount - Math.min(3, list.length);
+      if (list.length > 0 && rest > 0) {
+        const moreEl = document.createElement('div');
+        moreEl.style.cssText = 'opacity:.75;font-size:10px;';
+        moreEl.textContent = `ほか ${rest.toLocaleString('ja-JP')} 件`;
+        repBox.appendChild(moreEl);
+      }
+      bubble.appendChild(repBox);
+    }
+    if ((seat.likeTotal && seat.likeTotal > 0) || (seat.replyCount && seat.replyCount > 0)) {
+      const rx = document.createElement('span');
+      rx.className = 'nl-story-userlane-reactions';
+      rx.style.cssText = 'display:flex;gap:2px;justify-content:center;font-size:9px;margin-top:1px;';
+      if (seat.likeTotal && seat.likeTotal > 0) {
+        const lb = document.createElement('span');
+        lb.className = 'nl-story-userlane-like-badge';
+        lb.textContent = `👍${seat.likeTotal}`;
+        rx.appendChild(lb);
+      }
+      if (seat.replyCount && seat.replyCount > 0) {
+        const rb = document.createElement('span');
+        rb.className = 'nl-story-userlane-reply-badge';
+        rb.textContent = `💬${seat.replyCount}`;
+        rx.appendChild(rb);
+      }
+      tile.appendChild(rx);
+    }
+    applyReactionHeat(tile, videoGridHeatStep(seatHeatScore(seat)));
     unit.append(bubble, tile);
     return unit;
   };
@@ -625,8 +695,10 @@ export function createVenueVideoGrid(deps) {
       videoGridMood.hidden = true;
     }
     const seats = model.bands.flatMap((b) => b.seats);
+    // 顔の温度(反応の多さ)の段は、いま並んでいる全員の数から決める
+    videoGridHeatStep = createReactionHeatStepper(seats.map(seatHeatScore));
     const keys = seats.map((x) => x.key);
-    const hintText = `コメント欄と同じ並びです。${Math.max(videoGridTotal, seats.length).toLocaleString('ja-JP')}人`;
+    const hintText = `新しい順です。${Math.max(videoGridTotal, seats.length).toLocaleString('ja-JP')}人`;
     const curLane = videoGridBody.querySelector('.nl-story-userlane');
     const curHint = videoGridBody.querySelector('.nl-story-userlane-tier-hint');
     // v0.1.2303: 描いた席の並びがそのまま先頭にあり、増えただけなら、増えた席だけ足す(遅延ロード・1万人でも描き直さない)

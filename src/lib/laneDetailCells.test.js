@@ -120,7 +120,7 @@ describe('レーンの分解セル', () => {
     const ids = buildLaneDetailCells({ livesData: [{ recording: true }] }).map((c) => c.id).sort();
     expect(ids).toEqual([
       'lane-amplitude', 'lane-capped', 'lane-drop-burst',
-      'lane-last-run', 'lane-publish-skip', 'lane-worst-drop'
+      'lane-last-run', 'lane-publish-skip', 'lane-pulse-stale', 'lane-worst-drop'
     ]);
   });
 

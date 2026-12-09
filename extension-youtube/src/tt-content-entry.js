@@ -564,6 +564,7 @@ async function check() {
         broadcasterHandle: uniqueId,
         broadcasterIconUrl: info.iconUrl || '',
         concurrentViewers: viewers != null && viewers >= 0 ? viewers : undefined,
+        ...(viewers == null || viewers < 0 ? { viewersRead: false } : {}),
         ...(info.startedAtMs ? { startedAt: info.startedAtMs, startedAtApprox: false } : {}),
         ...(likes != null ? { platformStats: { likes } } : {}),
         ...(ttFollow ? { followerSample: { ...ttFollow, at: Date.now() } } : {}),

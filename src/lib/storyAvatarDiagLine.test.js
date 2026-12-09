@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  captureStoryDiagBreakdown,
   buildStoryAvatarDiagHtml,
   buildStoryAvatarDiagVerboseHtml,
   formatStoryAvatarDiagLine,
@@ -25,6 +26,8 @@ const base = {
   stripped: 0
 };
 
+base.breakdown = captureStoryDiagBreakdown(base.total, base);
+
 describe('interceptExportCodeUserLabel', () => {
   it('ok_empty は平易な日本語', () => {
     expect(interceptExportCodeUserLabel('ok_empty')).toContain('まだ行がありません');
@@ -41,7 +44,7 @@ describe('formatStoryAvatarDiagLine', () => {
     const line = formatStoryAvatarDiagLine(base);
     expect(line).toContain('診断(技術):');
     expect(line).toContain('保存アイコンURL 2/10');
-    expect(line).toContain('表示に使えたアイコン 3/10');
+    expect(line).toContain('表示用アイコン候補 3/10');
     expect(line).toContain('ページから拾った補助 5件');
     expect(line).toContain('後から補完 0件');
     expect(line).not.toContain('ID差し替え');
@@ -124,10 +127,9 @@ describe('buildStoryAvatarDiagHtml', () => {
   it('verbose は total 0 でもリードを返す', () => {
     const v = buildStoryAvatarDiagVerboseHtml({ ...base, total: 0 });
     expect(v).toContain('nl-story-diag--verbose');
-    expect(v).toContain('<strong>0</strong> 件のうち');
-    expect(v).toContain(
-      '一覧でアイコンまで表示できているのは <strong>0</strong> 件、ユーザーIDが付いているのは <strong>0</strong> 件です'
-    );
+    expect(v).toContain('<strong>0</strong> 件です');
+    expect(v).toContain('内訳の確認対象は未確認');
+    expect(v).not.toContain('ユーザーIDが付いているのは');
   });
 
   it('ユーザーレーンの段の説明は verbose 側', () => {
@@ -147,4 +149,33 @@ describe('buildStoryAvatarDiagHtml', () => {
     expect(v).toContain('ユーザーレーンの候補');
     expect(v).toContain('りんく列相当 <strong>0</strong>');
   });
+});
+
+
+describe('内訳の確認対象と記録合計を混ぜない', () => {
+  const breakdown = { total: 1, withUid: 1, withAvatar: 0, uniqueAvatar: 0, resolvedAvatar: 0, resolvedUniqueAvatar: 0 };
+  it('記録12894件でも、確認対象1件のID/アイコンを全件の内訳にしない', () => {
+    const snap = { ...base, total: 12894, withUid: 99, breakdown };
+    const html = buildStoryAvatarDiagVerboseHtml(snap);
+    expect(html).toContain('<strong>12894</strong> 件です');
+    expect(html).toContain('今回確認した <strong>1</strong> 件');
+    expect(html).not.toContain('<strong>12894</strong> 件のうち');
+    const technical = formatStoryAvatarDiagLine(snap);
+    expect(technical).toContain('保存アイコンURL 0/1');
+    expect(technical).toContain('ユーザーID 1/1');
+    expect(technical).not.toContain('99/12894');
+  });
+  it('対象件数のない旧い診断から全件の内訳を推測しない', () => {
+    const html = buildStoryAvatarDiagVerboseHtml({ ...base, total: 12894, breakdown: undefined });
+    expect(html).toContain('内訳の確認対象は未確認');
+    expect(html).not.toContain('ユーザーIDが付いているのは');
+  });
+});
+
+it('内訳は後からの単調化に影響されない独立した数値とする', () => {
+  const counters = { ...base, withUid: 1, withAvatar: 0, uniqueAvatar: 0, resolvedAvatar: 0, resolvedUniqueAvatar: 0 };
+  const sample = captureStoryDiagBreakdown(1, counters);
+  counters.withUid = 99;
+  expect(sample.withUid).toBe(1);
+  expect(captureStoryDiagBreakdown(1, counters)).toBeNull();
 });

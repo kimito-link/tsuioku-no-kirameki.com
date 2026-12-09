@@ -237,14 +237,22 @@ const readRows = (sw) =>
     (/** @type {string} */ key) =>
       new Promise((resolve) => {
         const req = indexedDB.open('yt_kirameki_db');
+        const pack = (/** @type {any[]} */ rows) =>
+          resolve(rows.map((r) => `${r.kind}:${r.channelId}:${r.name}:${r.text}:${r.amount}:${r.currency}:${r.iconUrl ? 'face' : '-'}`).sort());
+        req.onerror = () => resolve([]);
         req.onsuccess = () => {
           const db = req.result;
-          if (!db.objectStoreNames.contains('comments')) return resolve([]);
-          const all = db.transaction('comments').objectStore('comments').index('by_videoId').getAll(IDBKeyRange.only(key));
-          all.onsuccess = () => resolve(all.result.map((/** @type {any} */ r) => `${r.kind}:${r.channelId}:${r.name}:${r.text}:${r.amount}:${r.currency}:${r.iconUrl ? 'face' : '-'}`).sort());
-          all.onerror = () => resolve([]);
+          const done = (/** @type {any[]} */ rows) => {
+            db.close();
+            pack(rows);
+          };
+          if (!db.objectStoreNames.contains('comments')) return done([]);
+          // 索引の getAll は、箱に行があるのに 0 件で返ることがある(CI で 30 秒 0 件、直後の全件読みは 10 件)。
+          // 計器と同じ全件読みにし、接続は毎回閉じる。
+          const all = db.transaction('comments').objectStore('comments').getAll();
+          all.onsuccess = () => done((all.result || []).filter((/** @type {any} */ r) => String(r?.videoId) === key));
+          all.onerror = () => done([]);
         };
-        req.onerror = () => resolve([]);
       }),
     KEY,
   );
@@ -406,6 +414,13 @@ test('Kick のチャットを記録し、送信も届く', async ({ context, rt 
   await captureSupportEvidence(ext, 'kick');
   // 2026-12-05: 視聴ページの会場も、このサービスの記録で動く(席・気持ちの判定・数字の帯・顔・発言パネル)
   await expectVenueBasics(page, expect, { label: 'kick', minSeats: 6 });
+  // 2026-12-06 りんく決定: 会場の応援者トップの右にも、Kick 公式の KICKs ランキング(横の欄と同じ見出し・数)
+  await expect
+    .poll(() => page.evaluate(() => {
+      const el = document.querySelector('.nlsb-topbar-official');
+      return el && !(/** @type {HTMLElement} */ (el).hidden) ? String(el.textContent || '') : '';
+    }), { timeout: 30_000, message: 'kick: 会場の公式ランキング' })
+    .toMatch(/Kick 公式の KICKs ランキング（累計）[\s\S]*KICKs/);
 });
 
 test('Centrifugo が使えないときは、API が返す Pusher の鍵で読む', async ({ context, rt }) => {
@@ -427,7 +442,7 @@ test('Centrifugo が使えないときは、API が返す Pusher の鍵で読む
   const sw = await extWorker(context);
   const page = await context.newPage();
   await page.goto(`https://kick.com/${SLUG}`);
-  await withRecordingDiag({ sw, context }, () => expect.poll(async () => (await readRows(sw)).length, { timeout: 30_000 }).toBe(WANT_ROWS.length));
+  await withRecordingDiag({ sw, context }, () => expect.poll(async () => (await readRows(sw)).length, { timeout: 45_000 }).toBe(WANT_ROWS.length));
   const d = (await sw.evaluate(async () => chrome.storage.local.get('yt_diag_kk_chat'))).yt_diag_kk_chat;
   expect(d).toMatchObject({ provider: 'pusher', pusherKey: PUSHER_FALLBACK_KEY, wsState: 'open' });
   expect(/** @type {any} */ (rt).urls[0]).toMatch(new RegExp(`^/app/${PUSHER_FALLBACK_KEY}\\?protocol=7`));

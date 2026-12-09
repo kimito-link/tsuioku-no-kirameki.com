@@ -7,6 +7,7 @@
  *   （視聴者の行動は viewerBehavior.js。YouTube・ニコ動のカード関数は変えない）
  */
 
+import { broadcasterHeadHtml, vodOwnerPage } from '../broadcasterHead.js';
 import { normalizeVideoFacts, videoFactsLineHtml } from './videoFacts.js';
 import { videoCommentRowsForStore } from './videoCommentRows.js';
 import { attachRepliesToPeople, buildViewerBehaviorBoard, viewerBehaviorBoardInnerHtml } from '../viewerBehavior.js';
@@ -47,6 +48,8 @@ function vodHandleOf(id) {
  *   viewCount?: number | null,
  *   ownerId?: string,
  *   ownerName?: string,
+ *   ownerIconUrl?: string,
+ *   description?: string,
  *   videoAuthors?: readonly any[],
  *   videoComments?: readonly any[],
  *   facts?: { commentTotal?: unknown, publishDate?: unknown, length?: unknown },
@@ -92,8 +95,17 @@ export function buildVodVideoWatchCardModel(input) {
     platform,
     contentKind: 'video',
   });
+  const videoRows = videoCommentRowsForStore(vodCommentsInPageOrder(authors), {
+    videoId: String(src.pageKey || src.videoId || '').trim(),
+    platform,
+    nowMs: src.nowMs,
+  });
   // v0.1.2263(りんく 11-27「…まだ記録していません。…」は動画ページで否定から入って読める): 否定の言い方をやめる
+  const loadedCommentCount = Math.max(Array.isArray(src.videoComments) ? src.videoComments.length : 0, videoRows.length);
   let recordedSummary = `いま見えているコメントの投稿者は ${authors.length.toLocaleString('ja-JP')} 人です。`;
+  if (authors.length > 0 && loadedCommentCount > authors.length) {
+    recordedSummary += `読み込み済み ${loadedCommentCount.toLocaleString('ja-JP')} 件（同じ人の複数投稿は1人として集計）。`;
+  }
   // メンバーシップ限定の録画は「まだ読めません」でなく本当の理由(会場の空の案内も同じ言葉・videoBoardFromWatchCard が渡す)
   const emptyHint = authors.length === 0 && src.access === 'members' ? VIDEO_GRID_EMPTY_HINT_MEMBERS : '';
   if (authors.length === 0) {
@@ -105,10 +117,14 @@ export function buildVodVideoWatchCardModel(input) {
     kind: 'video',
     platform,
     title: String(src.title || '').replace(/\s+/g, ' ').trim(),
+    description: String(src.description || '').trim().slice(0, 1500),
     viewCount,
     viewCountText: viewCount == null ? '' : `${viewCount.toLocaleString('ja-JP')} 回`,
     ownerId: String(src.ownerId || '').trim(),
     ownerName: String(src.ownerName || '').replace(/\s+/g, ' ').trim(),
+    ownerIconUrl: /^https:\/\//.test(String(src.ownerIconUrl || '').trim())
+      ? String(src.ownerIconUrl).trim().slice(0, 500)
+      : '',
     videoAuthorCount: authors.length,
     recordedSummary,
     ...(emptyHint ? { emptyHint } : {}),
@@ -118,11 +134,8 @@ export function buildVodVideoWatchCardModel(input) {
     ...(src.pageSignals && typeof src.pageSignals === 'object' && (platform === 'twitcasting' || platform === 'kick') ? { pageSignals: src.pageSignals } : {}),
     ...(CAPTURE_CONCEPTS[platform] ? { captureConcepts: CAPTURE_CONCEPTS[platform] } : {}),
     // v0.1.2263: 会場が読む行(YouTube の動画のカードと同じ形・videoCommentRows.js)。読めた本文だけ
-    videoRows: videoCommentRowsForStore(vodCommentsInPageOrder(authors), {
-      videoId: String(src.pageKey || src.videoId || '').trim(),
-      platform,
-      nowMs: src.nowMs,
-    }),
+    // 録画の帯は 再生・コメント だけ。記録の件数は readComments を置かず、案内文(recordedSummary)に出す。
+    videoRows,
   };
 }
 
@@ -160,10 +173,32 @@ export function vodCommentsInPageOrder(authors) {
 }
 
 /**
+ * 録画の頭: 投稿者はライブと同じ配信者カード(broadcasterHead.js・横の欄の一番上)。名前が無いときは題だけ。
  * @param {ReturnType<typeof buildVodVideoWatchCardModel> | null | undefined} model
  * @returns {string}
  */
-export function vodVideoWatchCardInnerHtml(model) {
+export function vodVideoWatchCardHeadHtml(model) {
+  if (!model || model.kind !== 'video' || !PLATFORMS.has(String(model.platform || ''))) return '';
+  const ownerPage = vodOwnerPage(model.platform, model.ownerId);
+  const card = broadcasterHeadHtml({
+    // 名前が読めないときは、ページを作れる ID(Kick のチャンネル名など)をそのまま名前にする
+    name: model.ownerName || (ownerPage.pageUrl ? model.ownerId : ''),
+    pageUrl: ownerPage.pageUrl,
+    iconUrl: model.ownerIconUrl,
+    followLabel: ownerPage.followLabel,
+    title: model.title,
+  });
+  if (card) return card;
+  const t = String(model.title || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return t ? `<p class="nlsb-video-watch-card__video-title">${t}</p>` : '';
+}
+
+/**
+ * @param {ReturnType<typeof buildVodVideoWatchCardModel> | null | undefined} model
+ * @param {{ head?: boolean }} [opts] head:false = 頭(配信者カード)は呼び出し側が数字の上に置く
+ * @returns {string}
+ */
+export function vodVideoWatchCardInnerHtml(model, opts = {}) {
   if (!model || model.kind !== 'video' || !PLATFORMS.has(String(model.platform || ''))) return '';
   const esc = (/** @type {unknown} */ s) =>
     String(s ?? '')
@@ -176,8 +211,13 @@ export function vodVideoWatchCardInnerHtml(model) {
     : '';
   // そのサービスの呼び方(ツイキャスは「この録画のデータ」・ABEMA は「この見逃し視聴のデータ」)
   const title = vodVideoWatchCardTitle(model.platform);
+  const descHtml = model.description
+    ? `<details class="nlsb-video-watch-card__desc"><summary>概要</summary><p style="white-space:pre-wrap">${esc(model.description)}</p></details>`
+    : '';
   return (
     `<section class="nlsb-video-watch-card" data-video-id="${esc(model.videoId)}" data-platform="${esc(model.platform)}" aria-label="${esc(title)}">` +
+    (opts.head === false ? '' : vodVideoWatchCardHeadHtml(model)) +
+    descHtml +
     viewerBehaviorBoardInnerHtml(model.behavior) +
     `<h2 class="nlsb-video-watch-card__title">${esc(title)}</h2>` +
     views +

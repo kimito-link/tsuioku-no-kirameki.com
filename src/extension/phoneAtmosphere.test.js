@@ -45,8 +45,8 @@ describe('スマホの会場(🎪)に場の空気の帯', () => {
     const band = document.querySelector('#lvWebVenue .v-head > [data-atmosphere-host]');
     expect(band).not.toBeNull();
     expect(/** @type {HTMLElement} */ (band).hidden).toBe(false);
-    const segs = [...document.querySelectorAll('#lvWebVenue .nlsb-atm__seg')].map((s) => s.getAttribute('data-band'));
-    expect(segs).toEqual(['cheer', 'fun', 'daily']);
+    // 2026-12-08: 虹の帯ではなく温度計1本+針
+    expect(document.querySelector('#lvWebVenue .nlsb-atm__thermo .nlsb-atm__needle')).not.toBeNull();
     v.close();
   });
   it('★閉じている間に届いた帯は開いた瞬間に出す・元が無くなれば隠す', () => {
@@ -62,9 +62,9 @@ describe('スマホの会場(🎪)に場の空気の帯', () => {
     expect(band.hidden).toBe(true);
     v.close();
   });
-  it('★細い画面では話題の札を畳み、色の帯を1行に広げる(はみ出さない)', () => {
+  it('★細い画面では話題の札を畳み、温度計を1行に広げる(はみ出さない)', () => {
     expect(venueSrc).toContain('#lvWebVenue .v-head>.nlsb-atm--slim .nlsb-atm-slim__chips{display:none}');
-    expect(venueSrc).toContain('#lvWebVenue .v-head>.nlsb-atm--slim .nlsb-atm__bar{flex:1 0 100%;width:100%}');
+    expect(venueSrc).toContain('#lvWebVenue .v-head>.nlsb-atm--slim .nlsb-atm__thermo{flex:1 0 100%;width:100%}');
   });
 });
 

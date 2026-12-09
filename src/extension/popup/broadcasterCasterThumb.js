@@ -69,13 +69,3 @@ export function bindNeutralAvatarError(node) {
   node.addEventListener('error', apply, { once: true });
   if (node.complete && node.naturalWidth === 0) apply();
 }
-
-/**
- * @param {{ pageUrl?: unknown, name?: unknown, iconUrl?: unknown }|null|undefined} target
- * @param {(s: string) => string} escapeAttr
- * @returns {string}
- */
-export function casterThumbImgHtml(target, escapeAttr) {
-  const { userKey, src } = resolveCasterThumb(target);
-  return `<img class="nl-top-support-rank__caster-thumb" src="${escapeAttr(src)}" alt="" decoding="async" referrerpolicy="no-referrer" data-on-error-fallback="neutral" data-fallback-user-key="${escapeAttr(userKey)}" />`;
-}

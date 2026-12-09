@@ -14,13 +14,13 @@ export const TT_VOD_PAGE_SIZE = 20;
 export const TT_VOD_PAGES_PER_MORE = 3;
 /** ページの間 */
 export const TT_VOD_GAP_MS = 250;
-/** 1 本の動画で持つ行の上限(他の録画と同じ考え方の天井) */
-export const TT_VOD_MAX_ROWS = 2_000;
+/** 1 本の動画で持つ行の上限。2026-12-07: YouTube・Kick と同じ 20,000 件に */
+export const TT_VOD_MAX_ROWS = 20_000;
 /** 失敗したあと、次に読み直してよいまでの間 */
 export const TT_VOD_RETRY_GAP_MS = 10_000;
 
 /**
- * @typedef {{ commentId: string, uid: string, uniqueId: string, nickname: string, avatarUrl: string, text: string, postedAtMs: number }} TtVodRow
+ * @typedef {{ commentId: string, uid: string, uniqueId: string, nickname: string, avatarUrl: string, text: string, postedAtMs: number, likeCount?: number, replyCount?: number }} TtVodRow
  */
 
 /** @param {string} videoId @param {number} cursor */
@@ -48,6 +48,8 @@ export function ttVodRowsFromCommentList(json) {
     const uniqueId = String(u?.unique_id || '').trim();
     if (!commentId || !(uid || uniqueId)) continue;
     const t = Number(c.create_time);
+    const digg = Number(c.digg_count);
+    const repTotal = Number(c.reply_comment_total);
     rows.push({
       commentId,
       uid,
@@ -56,6 +58,8 @@ export function ttVodRowsFromCommentList(json) {
       avatarUrl: safeTtImageUrl(Array.isArray(u?.avatar_thumb?.url_list) ? String(u.avatar_thumb.url_list[0] || '') : ''),
       text: String(c.text || ''),
       postedAtMs: t > 1e12 ? Math.floor(t) : t > 1e9 ? Math.floor(t * 1000) : 0,
+      ...(Number.isFinite(digg) && digg > 0 ? { likeCount: Math.floor(digg) } : {}),
+      ...(Number.isFinite(repTotal) && repTotal > 0 ? { replyCount: Math.floor(repTotal) } : {}),
     });
   }
   const total = Number(json?.total);

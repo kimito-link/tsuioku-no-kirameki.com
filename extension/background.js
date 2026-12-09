@@ -4,9 +4,16 @@
  * - 初回インストール/ブラウザ起動時: 既存 watch タブへ注入して即利用可能にする
  * - 拡張更新時: 既存 watch タブをリロードし、古い extension context を残さない
  */
-// nls-sw-fingerprint: e0f9185a4676
+// nls-sw-fingerprint: 325deb9cbc44
 
 // @ts-nocheck — service worker; Chrome API と動的インデックスが多く checkJs コストが高い
+// 2026-12-07: Chrome が「この service worker はもう止まった」と判断した後に届いた API 呼び出しは、
+//   Chrome 側が Error('No SW') で断る(extensions/browser/extension_function_dispatcher.cc)。
+//   自己更新の chrome.runtime.reload() 直後など、消えていく古い worker で起きる。やり直す相手が無いので
+//   この1件だけ黙らせ、chrome://extensions のエラー欄に出さない。importScripts より前に置き、同梱分も全部受ける。
+self.addEventListener('unhandledrejection', (e) => {
+  if (e.reason?.message === 'No SW') e.preventDefault();
+});
 // PR1-b-1: backfill SW エンジン(ビルド産物)。既存コードは無改修(設計正本: memory/reference_backfill_sw_migration_pr1b.md)
 try { importScripts('dist/backfill-sw.js'); } catch (e) { console.warn('[NLS] backfill-sw load failed', e); } // eslint-disable-line no-undef
 // v0.1.1802: 開発版(展開して読み込み)が、拡張のフォルダの新しい版に自分で入れ替わる(キット extension-self-update)。

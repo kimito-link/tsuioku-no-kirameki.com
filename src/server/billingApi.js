@@ -42,6 +42,14 @@ export const billingKeys = Object.freeze({
 
 /** 契約の metadata に付く「ギフトパスで申し込んだ」印(checkout が付ける)。 */
 export const GIFT_FIRST_MONTH_FREE = 'first_month_free';
+/**
+ * 2026-12-09〜 のギフトパス: 初月は払ってもらい、2か月目を無料にする（りんく「初月だけで止めると赤字とかそういうのはやめて」）。
+ * 申し込みでは割引を付けず、metadata.gift にこの印を付ける。最初の有料の支払い(invoice.paid)のあと、
+ * webhook がサブスクにクーポン(1回だけ・100%)を付ける＝次の請求(2か月目)が0円になる。
+ * 1人1回: カードの指紋とメールのハッシュ(checkGiftUse)。2回目と分かったらクーポンは付けない。
+ * 旧 first_month_free の契約(〜2026-12-09 に申し込んだ人)は、これまでどおりの扱い(giftHold)のまま。
+ */
+export const GIFT_SECOND_MONTH_FREE = 'second_month_free';
 
 /** 使える契約の状態(Stripe の subscription.status)。past_due は再請求中なので止めない。 */
 const ENTITLED_STATUSES = new Set(['active', 'trialing', 'past_due']);
@@ -185,6 +193,7 @@ export function createStripeClient({ fetchImpl = fetch, env = process.env } = {}
     getEvent: (id) => call('GET', `events/${encodeURIComponent(id)}`),
     getPaymentMethod: (id) => call('GET', `payment_methods/${encodeURIComponent(id)}`),
     getCoupon: (id) => call('GET', `coupons/${encodeURIComponent(id)}`),
+    updateSubscription: (id, params) => call('POST', `subscriptions/${encodeURIComponent(id)}`, params),
     createPortal: (params) => call('POST', 'billing_portal/sessions', params)
   };
 }
@@ -446,6 +455,28 @@ export function createBillingService(deps) {
     return acct.giftHold ? { giftHold: true, startsAtMs: Number(acct.currentPeriodEndMs) || 0 } : {};
   }
 
+  /**
+   * 紹介ギフト(2か月目無料)をこの契約に付ける。印 gift=second_month_free があり、まだ付けていない契約だけ。
+   * 1人1回(カード・メール)。2回目なら付けずに印だけ残す。クーポンは申し込みと同じ確かめ方(使えるものだけ)。
+   * @returns {Promise<'applied'|'repeat'|'skip'>}
+   */
+  async function applySecondMonthGift(sub, invoice) {
+    if (String(sub?.metadata?.gift || '') !== GIFT_SECOND_MONTH_FREE || !sub.id) return 'skip';
+    if (sub.metadata.gift_applied) return 'skip';
+    if ((Array.isArray(sub.discounts) && sub.discounts.length) || sub.discount) return 'skip';
+    const coupon = await verifiedReferralGiftCoupon({ plan: 'monthly', hasRef: true, env, stripe, nowMs: now() });
+    if (!coupon || !stripe.updateSubscription) return 'skip';
+    const email = String(invoice?.customer_email || '');
+    const g = await checkGiftUse(sub, { giftKinds: [] }, email);
+    if (g.repeat) {
+      await stripe.updateSubscription(sub.id, { metadata: { gift_applied: 'repeat' } });
+      return 'repeat';
+    }
+    // Stripe-Version 2024-06-20 に合わせて coupon で付ける（1回だけ＝次の請求に効く）
+    await stripe.updateSubscription(sub.id, { coupon, metadata: { gift_applied: 'second_month' } });
+    return 'applied';
+  }
+
   async function licenseFor(acct, dev) {
     if (!isAccountEntitled(acct)) return null;
     return sign({ sub: acct.acctId, plan: acct.plan, nowMs: now(), dev });
@@ -468,12 +499,13 @@ export function createBillingService(deps) {
         line_items: [{ price, quantity: 1 }],
         success_url: `${appBase}/supporter?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${appBase}/supporter?canceled=1`,
-        // ★Stripe は discounts と allow_promotion_codes を同時に受け付けない。ギフトを付けるときだけ外す。
-        ...(gift ? { discounts: [{ coupon: gift }] } : { allow_promotion_codes: 'true' }),
+        // ★2か月目無料: 申し込みでは割引を付けない（初月は払う）。最初の支払いのあと webhook がクーポンを付ける。
+        //   2か月目のクーポンと重ならないよう、紹介ギフトのときはプロモーションコード欄も出さない。
+        ...(gift ? {} : { allow_promotion_codes: 'true' }),
         locale: 'ja',
-        subscription_data: { metadata: gift ? { ...metadata, gift: 'first_month_free' } : metadata }
+        subscription_data: { metadata: gift ? { ...metadata, gift: GIFT_SECOND_MONTH_FREE } : metadata }
       });
-      return { status: 200, body: { ok: true, url: s.url, gift: gift ? 'first_month_free' : null } };
+      return { status: 200, body: { ok: true, url: s.url, gift: gift ? GIFT_SECOND_MONTH_FREE : null } };
     },
 
     /**
@@ -483,7 +515,7 @@ export function createBillingService(deps) {
     async offer({ ref }) {
       const metadata = subscriptionMetadata(ref);
       const gift = await giftFor('monthly', metadata.ref);
-      return { status: 200, body: { ok: true, gift: gift ? 'first_month_free' : null } };
+      return { status: 200, body: { ok: true, gift: gift ? GIFT_SECOND_MONTH_FREE : null } };
     },
 
     /** 支払い直後: 契約を台帳に入れ、コードを返す(24時間は読み直しても同じコード・その後は出さない)。 */
@@ -611,7 +643,10 @@ export function createBillingService(deps) {
           const subId = invoiceSubscriptionId(obj);
           // 有料の支払い(0円でない)が来たら、2回目のギフトパスの保留を解く。
           const paid = (ev.type === 'invoice.paid' || ev.type === 'invoice.payment_succeeded') && Number(obj.amount_paid) > 0;
-          if (subId) await upsertFromSubscription(await stripe.getSubscription(subId), paid ? { paid: true } : {});
+          const sub = subId ? await stripe.getSubscription(subId) : null;
+          if (sub) await upsertFromSubscription(sub, paid ? { paid: true } : {});
+          // 紹介ギフト(2か月目無料): 最初の有料の支払いのあとにクーポンを付ける。失敗しても支払いの記録は止めない。
+          if (sub && paid) await applySecondMonthGift(sub, obj).catch((e) => console.warn('[gift] second month', String(e?.message || e)));
           // 支払いの事実は invoice.paid。payment_succeeded も同じ請求で届くことがあり、台帳側が eventId で二重を捨てる。
           if (ev.type === 'invoice.paid' || ev.type === 'invoice.payment_succeeded') {
             await reportPaidInvoice(obj, commissionDeps);

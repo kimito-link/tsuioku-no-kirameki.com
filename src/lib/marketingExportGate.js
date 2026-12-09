@@ -12,6 +12,7 @@
 
 import { marketingExportLidForPanel } from './niconico/nicoVideoMarketingSource.js';
 import { videoPageWordFor } from './platform/marketingPlatformPlan.js';
+import { identitySurfaceCount } from './videoWatch/videoSurfaceRoster.js';
 
 /**
  * 動画・録画のページを対象にしているときのボタンの説明(押せるとき)。word は「動画」「録画」「VOD」等。
@@ -41,6 +42,34 @@ export function marketingExportDisabledReason(p = {}) {
 }
 
 /**
+ * refresh 冒頭の早期有効化を行ってよいか。
+ * 同じ配信(liveId)に対して applyMarketingExportGate が既に無効(記録0件など)と確定している間は
+ * 冒頭で disabled=false に戻さない(毎回の更新でボタンが点滅する不具合の防止)。
+ * @param {HTMLButtonElement | null | undefined} btn
+ * @param {unknown} liveId
+ * @returns {boolean}
+ */
+export function shouldEarlyEnableMarketingButton(btn, liveId) {
+  if (!btn) return false;
+  const lv = String(liveId || '').trim().toLowerCase();
+  if (!lv) return false;
+  const locked = String(btn.dataset?.nlMktGateLv || '').trim().toLowerCase();
+  if (btn.dataset?.nlMktGateDisabled === '1' && locked && locked === lv) return false;
+  return true;
+}
+
+/**
+ * 塗った動画カードの人数。顔があるのに displayCount だけが 0 のとき、ボタンを 0 件扱いにしない。
+ * @param {Document | null | undefined} doc
+ * @returns {number}
+ */
+function paintedSurfaceCount(doc) {
+  const el = doc?.getElementById?.('nlsb-viewer-behavior-board');
+  const n = Number(el?.dataset?.nlSurfacePeople);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+
+/**
  * v0.1.2265: 2つのマーケボタン(クイック・内訳の中)へ同じ理由を当てる。内訳(details)が閉じていても毎回の描画で呼ぶ。
  *   件数が分かっているのは、コメント配列を読めたとき(storage_ok / fallback_cached / summary)と commentsKnown のとき。
  *   pageIdentity: 横の欄が照合している前面の動画ページの身元(videoPageIdentityForSidePanel・v0.1.2290)。
@@ -55,7 +84,8 @@ export function applyMarketingExportGate(doc, p = {}) {
   const videoService = identity && identity.service && identity.service !== 'youtube' ? String(identity.service) : '';
   const word = videoService ? videoPageWordFor(videoService) : '';
   const rs = p.commentReadState;
-  const rowCount = Number(p.displayCount) || Number(p.storageCount) || 0;
+  const fromSurface = Math.max(identitySurfaceCount(identity), paintedSurfaceCount(doc));
+  const rowCount = Math.max(Number(p.displayCount) || Number(p.storageCount) || 0, fromSurface);
   let commentCount = rowCount;
   let ytVideoNoRows = false;
   let commentsKnown = p.commentsKnown === true || rs === 'storage_ok' || rs === 'fallback_cached' || rs === 'summary';
@@ -78,7 +108,11 @@ export function applyMarketingExportGate(doc, p = {}) {
     if (!b) continue;
     if (b.dataset.nlMktTitle == null) b.dataset.nlMktTitle = b.title || '';
     // 同じ値なら書かない(横の欄の見回りのたびに title を書き直していた・0.1.2375)
-    if (b.disabled !== !!reason) b.disabled = !!reason;
+    const nextDisabled = !!reason;
+    if (b.disabled !== nextDisabled) b.disabled = nextDisabled;
+    const nextGateFlag = nextDisabled ? '1' : '';
+    if (b.dataset.nlMktGateDisabled !== nextGateFlag) b.dataset.nlMktGateDisabled = nextGateFlag;
+    if (b.dataset.nlMktGateLv !== targetId) b.dataset.nlMktGateLv = targetId;
     const title = reason || (videoService ? videoMarketingTitle(word) : b.dataset.nlMktTitle);
     if (b.title !== title) b.title = title;
   }

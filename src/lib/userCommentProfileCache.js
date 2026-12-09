@@ -292,6 +292,11 @@ export function applyUserCommentProfileMapToEntries(entries, map) {
   //   (8万行・6,500人の配信で、行ごとの正規表現の判定が描き直し1回の約1割を占めていた)。結果は行ごとに判定したときと同じ。
   /** @type {Map<string, null | { nickname?: string, avatarUrl?: string }>} */
   const patchMemo = new Map();
+  // ★2026-12-06: 同じ人の行はたいてい名前も顔も前の行と同じ。人ごとに「直前の名前・顔・補い方」を覚えておき、
+  //   同じなら組み合わせの鍵(文字列)を作らずに使う(4万行で描き直しのたびに4万個の鍵を作っていた・遅い PC の計測)。
+  //   答えは鍵で引いたときと同じ(同じ人・同じ名前・同じ顔なら補い方は同じ)。
+  /** @type {Map<string, { nick: string, av: string, patch: null | { nickname?: string, avatarUrl?: string } }>} */
+  const lastByUid = new Map();
   const next = entries.map((e) => {
     const uid = String(
       /** @type {{ userId?: string|null }} */ (e)?.userId || ''
@@ -306,11 +311,25 @@ export function applyUserCommentProfileMapToEntries(entries, map) {
     const curAv = String(
       /** @type {{ avatarUrl?: string }} */ (e)?.avatarUrl || ''
     ).trim();
-    const memoKey = `${uid}\u0000${curNick}\u0000${curAv}`;
-    let patch = patchMemo.get(memoKey);
-    if (patch === undefined) {
-      patch = decideProfilePatch(uid, hit, curNick, curAv);
-      patchMemo.set(memoKey, patch);
+    const last = lastByUid.get(uid);
+    /** @type {null | { nickname?: string, avatarUrl?: string } | undefined} */
+    let patch;
+    if (last && last.nick === curNick && last.av === curAv) {
+      patch = last.patch;
+    } else {
+      const memoKey = `${uid}\u0000${curNick}\u0000${curAv}`;
+      patch = patchMemo.get(memoKey);
+      if (patch === undefined) {
+        patch = decideProfilePatch(uid, hit, curNick, curAv);
+        patchMemo.set(memoKey, patch);
+      }
+      if (last) {
+        last.nick = curNick;
+        last.av = curAv;
+        last.patch = patch;
+      } else {
+        lastByUid.set(uid, { nick: curNick, av: curAv, patch });
+      }
     }
     if (!patch) return e;
     patched += 1;

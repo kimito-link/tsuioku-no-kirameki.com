@@ -234,6 +234,13 @@ export const INSTRUMENT_SPEC = Object.freeze([
     note: 'レーン描画の所要'
   }),
   Object.freeze({
+    id: 'lane-pulse-stale', doc: 'popup', unit: 'tiles',
+    window: 'instant', resetTrigger: 'popup_reopen',
+    sourceRef: 'lanePulseProbe.js:46',
+    normal: '0(発言していない人に「+N件」札が付いていない)',
+    note: '札が付いた人のうち、最新の発言が60秒(+余裕5秒)より古い人の数。0でなければ札の判定(laneHeatTracker)が意味からずれている'
+  }),
+  Object.freeze({
     id: 'lane-hollow', doc: 'popup', unit: 'tiles',
     window: 'instant', resetTrigger: 'popup_reopen',
     sourceRef: 'renderStoryUserLaneDom.js:120',

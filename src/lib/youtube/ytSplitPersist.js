@@ -99,6 +99,7 @@ export function slimSummaryForStorage(summary) {
   const vra = num(summary.viewersReadAt);
   if (vra != null) slim.viewersReadAt = vra;
   if (summary.viewersStale === true) slim.viewersStale = true;
+  if (summary.viewersUnavailable === true) slim.viewersUnavailable = true;
   const src = clip(summary.sourceUrl, 500);
   if (src) slim.sourceUrl = src;
   const svc = num(summary.slotViewCount);
@@ -133,7 +134,7 @@ export function summaryFactsSignature(slim) {
   const psSig = ps ? `${ps.eventRank ?? ''}:${ps.eventGap ?? ''}:${ps.eventRemainingDays ?? ''}:${ps.likes ?? ''}:${ps.moviePoint ?? ''}` : '';
   const fs = Array.isArray(o.followerSamples) && o.followerSamples.length ? o.followerSamples[o.followerSamples.length - 1] : null;
   const fSig = fs && typeof fs === 'object' ? `${/** @type {any} */ (fs).count ?? ''}` : '';
-  return `${o.slotViewCount ?? ''}|${o.slotCommentCount ?? ''}|${o.slotLikeCount ?? ''}|${o.slotHypeCount ?? ''}|${o.slotHypeRank ?? ''}|${o.relatedLiveCount ?? ''}|${o.contentKind ?? ''}|${psSig}|${fSig}`;
+  return `${o.slotViewCount ?? ''}|${o.slotCommentCount ?? ''}|${o.slotLikeCount ?? ''}|${o.slotHypeCount ?? ''}|${o.slotHypeRank ?? ''}|${o.relatedLiveCount ?? ''}|${o.contentKind ?? ''}|${o.viewersUnavailable === true ? '1' : ''}|${psSig}|${fSig}`;
 }
 
 /**

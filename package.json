@@ -1,6 +1,6 @@
 {
   "name": "nicolivelog",
-  "version": "0.1.2388",
+  "version": "0.1.2418",
   "private": true,
   "description": "ニコ生コメント記録プロトタイプ（拡張）",
   "type": "module",
@@ -38,6 +38,8 @@
     "check:forbidden-wording:selftest": "node scripts/check-forbidden-wording.mjs --selftest",
     "check:css-contrast": "node scripts/check-css-contrast.mjs",
     "check:css-contrast:selftest": "node scripts/check-css-contrast.mjs --selftest",
+    "check:ai-slop": "node scripts/check-ai-slop.mjs",
+    "check:ai-slop:selftest": "node scripts/check-ai-slop.mjs --selftest",
     "diagnostics": "node ../web-ios-android/templates/diagnostics/run.mjs .",
     "context": "node ../web-ios-android/templates/scripts/context-engine.mjs --write .instrument-context.md .",
     "context:check": "node ../web-ios-android/templates/scripts/context-engine.mjs --check .",
@@ -45,8 +47,12 @@
     "build:watch": "node scripts/build-watch.mjs",
     "copy:ext": "node scripts/copy-ext.mjs",
     "update:ext": "node scripts/update-ext.mjs",
+    "ext:follow": "node scripts/follow-target.mjs",
+    "check:ext-revert": "node scripts/check-ext-revert.mjs",
+    "bisect:judge": "node scripts/bisect-judge.mjs",
     "sounds:install": "node scripts/install-local-sounds.mjs",
     "status:live": "node scripts/status-live.mjs",
+    "measure:feel": "node scripts/measure-feel.mjs",
     "census:watch": "node scripts/census-watch.mjs",
     "sound:build": "node scripts/build-sounds.mjs",
     "sound:build:all": "node scripts/build-sounds.mjs --normalize-all",
@@ -89,7 +95,8 @@
     "improvement:record": "node scripts/record-improvement.mjs --auto",
     "improvement:record:selftest": "node scripts/record-improvement.mjs --selftest",
     "council:scout": "node scripts/scout-models.mjs",
-    "council:daily": "node scripts/council-daily.mjs"
+    "council:daily": "node scripts/council-daily.mjs",
+    "check:lane-pulse-mutants": "node scripts/lane-pulse-mutants.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",

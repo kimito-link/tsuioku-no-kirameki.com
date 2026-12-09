@@ -170,9 +170,9 @@ describe('ギフト増分バッジの配線(v0.1.1565)', () => {
 });
 
 describe('熱い人バッジの配線(v0.1.1566)', () => {
-  it('popup は createLaneHeatTracker を使い、鏡 publish の前(withLaneTileStats 内)で observe する', () => {
+  it('popup は laneHeatFromRows で、鏡 publish の前(withLaneTileStats 内)で札を数える', () => {
     expect(popupSrc).toMatch(/from '\.\.\/lib\/laneHeatTracker\.js'/);
-    const iObs = popupSrc.indexOf('_laneHeat.observe(');
+    const iObs = popupSrc.indexOf('laneHeatFromRows(STORY_SOURCE_STATE');
     expect(iObs).toBeGreaterThan(0);
     expect(iObs).toBeLessThan(popupSrc.indexOf('publishLaneMirror({'));
   });

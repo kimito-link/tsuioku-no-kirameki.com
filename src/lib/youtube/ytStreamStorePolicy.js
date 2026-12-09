@@ -104,17 +104,33 @@ export function mergeYtStreamSummary(existing, patch, nowMs = Date.now()) {
         : null;
   // 読めた時刻は、数が取れたときだけ進める。コメント件数だけの更新では古くしない。
   // viewersRead:false は「今の読みは失敗」。前の数は残し、画面は「N分前」と出す。
+  // 一度も数が取れていない状態で連続して失敗したときは viewersUnavailable を立て、「読み込み中」で固めない。
   const readFailed = patch?.viewersRead === false && !gotCount;
   let viewersReadAt =
     typeof prev.viewersReadAt === 'number' && Number.isFinite(prev.viewersReadAt) && prev.viewersReadAt > 0
       ? Math.floor(prev.viewersReadAt)
       : 0;
   let viewersStale = prev.viewersStale === true && concurrentViewers !== null;
+  let viewersReadMisses =
+    typeof prev.viewersReadMisses === 'number' && Number.isFinite(prev.viewersReadMisses) && prev.viewersReadMisses > 0
+      ? Math.floor(prev.viewersReadMisses)
+      : 0;
+  let viewersUnavailable = prev.viewersUnavailable === true && concurrentViewers === null && !notLiveNow;
   if (gotCount) {
     viewersReadAt = nowMs;
     viewersStale = false;
+    viewersReadMisses = 0;
+    viewersUnavailable = false;
+  } else if (notLiveNow) {
+    viewersReadMisses = 0;
+    viewersUnavailable = false;
   } else if (readFailed && concurrentViewers !== null) {
     viewersStale = true;
+    viewersReadMisses = 0;
+    viewersUnavailable = false;
+  } else if (readFailed && concurrentViewers === null) {
+    viewersReadMisses += 1;
+    if (viewersReadMisses >= 2) viewersUnavailable = true;
   }
   const sourceUrl = ytHandleLivePath(patch?.sourceUrl)
     ? `https://www.youtube.com${ytHandleLivePath(patch.sourceUrl)}`
@@ -206,6 +222,20 @@ export function mergeYtStreamSummary(existing, patch, nowMs = Date.now()) {
             ? prevKind
             : patchKind || prevKind;
   if (officialVideo) contentKind = 'video';
+  // 2026-12-07(りんく「Tell Your World」ミックス・0.1.2396): 前に一度「live」と保存された通常動画が、ずっと live のままだった
+  //   (横の欄が同時視聴者数=再生数・経過 120時間・記録 0)。ページが今「動画(再生数あり)」と言い、配信中の印も無く、
+  //   その live でチャットを1件も記録していなければ、前の live は取り違え。動画へ戻し、取り違えた開始時刻と最大同時視聴者数も捨てる。
+  //   本物の配信は isLive=true が付き、チャットを記録している(itemCount>0)ので、この行に当たらない。
+  //   2026-12-07 追記(確認表の「古い記録」の列で見つけた): 公式が「配信ではない」と言う知らせ(officialVideo)と、
+  //   種類の付かない知らせ(再生数だけ)では上の行に当たらず、経過 120時間と最大同時視聴者数が残っていた。
+  //   再生数はページが動画・アーカイブのときだけ送る(content-chat-entry)ので、配信中の印が無ければ同じく取り違えとして扱う。
+  const phantomLive = prevKind === 'live' && patch?.isLive !== true && itemCount === 0
+    && (officialVideo || ((patchKind === 'video' || patchKind === '') && viewOk(patch?.slotViewCount)));
+  if (phantomLive) {
+    contentKind = 'video';
+    startedAt = null;
+    startedAtApprox = false;
+  }
   if (contentKind === 'video' || contentKind === 'live_replay' || patch?.isLive === false) {
     concurrentViewers = null;
   }
@@ -250,8 +280,10 @@ export function mergeYtStreamSummary(existing, patch, nowMs = Date.now()) {
     concurrentViewers,
     ...(viewersReadAt ? { viewersReadAt } : {}),
     ...(viewersStale ? { viewersStale: true } : {}),
+    ...(viewersReadMisses > 0 ? { viewersReadMisses } : {}),
+    ...(viewersUnavailable ? { viewersUnavailable: true } : {}),
     ...(sourceUrl ? { sourceUrl } : {}),
-    peakConcurrentViewers,
+    peakConcurrentViewers: phantomLive ? null : peakConcurrentViewers,
     ...(slotViewCount != null ? { slotViewCount } : {}),
     ...(slotCommentCount != null ? { slotCommentCount } : {}),
     ...(slotHypeCount != null ? { slotHypeCount } : {}),

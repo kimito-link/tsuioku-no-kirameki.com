@@ -83,6 +83,19 @@ const rel = (r, o) => ({ left: r.left - o.left, top: r.top - o.top, right: r.rig
  * @returns {{ box: {left:number,top:number,right:number,bottom:number}, side: string }|null}
  */
 export function placeVenueBubble(p) {
+  const m = measureVenueBubble(p);
+  return m ? applyVenueBubble(m, p.otherBubbles, p.prefer || null) : null;
+}
+
+/**
+ * 2026-12-06 遅い PC: 置く前に「測る」だけを先に済ませる(DOM に位置を書かない)。
+ *   何個も置くとき、測る→書く→測る…と交互にすると、書くたびに次の測りでレイアウトがやり直しになる。
+ *   全部測ってから(measureVenueBubble)全部書く(applyVenueBubble)と、レイアウトは最初の1回で済む。
+ *   ★例外: 席が一覧の外へ出た/戻った時の印(away・seatless)は吹き出しの幅を変えるので、測る前にここで付け外しする。
+ * @param {Omit<Parameters<typeof placeVenueBubble>[0], 'otherBubbles' | 'prefer'> & { otherBubbles?: unknown, prefer?: unknown }} p
+ * @returns {VenueBubbleMeasure|null}
+ */
+export function measureVenueBubble(p) {
   const { layer, bubbleEl, anchorEl } = p;
   const L = cachedRect(layer);
   /** @type {{left:number,top:number,right:number,bottom:number}} */
@@ -128,18 +141,38 @@ export function placeVenueBubble(p) {
     }
     if (r.right > r.left && r.bottom > r.top) obstacles.push({ ...r, weight: o.weight });
   }
-  for (const r of p.otherBubbles) obstacles.push({ ...r, weight: VENUE_BUBBLE_OBSTACLE_WEIGHTS.bubble });
   const vw = Math.min(L.width, (globalThis.innerWidth || L.width) - L.left);
+  const home = p.seating ? rel(cachedRect(p.seating), L) : null;
+  return { bubbleEl, anchor, away, edge, w, h, obstacles, vw, layerHeight: L.height, home };
+}
+
+/**
+ * @typedef {{ bubbleEl: HTMLElement, anchor: {left:number,top:number,right:number,bottom:number}, away: boolean, edge: any,
+ *   w: number, h: number, obstacles: Array<{left:number,top:number,right:number,bottom:number,weight:number}>, vw: number, layerHeight: number,
+ *   home: {left:number,top:number,right:number,bottom:number}|null }} VenueBubbleMeasure
+ */
+
+/**
+ * 測った値から置き場所を決めて書く(DOM は読まない)。
+ * @param {VenueBubbleMeasure} m
+ * @param {Array<{left:number,top:number,right:number,bottom:number}>} otherBubbles 他の吹き出しの箱(レイヤー基準)
+ * @param {import('../lib/bubblePlacement.js').BubbleSide|null} [prefer]
+ * @returns {{ box: {left:number,top:number,right:number,bottom:number}, side: string }}
+ */
+export function applyVenueBubble(m, otherBubbles, prefer = null) {
+  const { bubbleEl, anchor, away, edge, w, h, vw } = m;
+  const obstacles = m.obstacles.slice();
+  for (const r of otherBubbles) obstacles.push({ ...r, weight: VENUE_BUBBLE_OBSTACLE_WEIGHTS.bubble });
   const pl = chooseBubblePlacement({
     anchor,
     size: { w, h },
-    bounds: { left: 8, top: 8, right: Math.max(16, vw - 8), bottom: Math.max(16, L.height - 8) },
+    bounds: { left: 8, top: 8, right: Math.max(16, vw - 8), bottom: Math.max(16, m.layerHeight - 8) },
     obstacles,
-    home: p.seating ? rel(cachedRect(p.seating), L) : null,
+    home: m.home,
     outsideWeight: 0.5,
     gap: away ? 4 : 10,
     sides: edge === 'bottom' ? ['top'] : edge === 'top' ? ['bottom'] : undefined,
-    prefer: p.prefer || null
+    prefer: prefer || null
   });
   bubbleEl.dataset.side = pl.side;
   bubbleEl.style.setProperty('--nlsb-bubble-tail', `${pl.tail}px`);

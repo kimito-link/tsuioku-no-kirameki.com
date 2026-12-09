@@ -1,6 +1,6 @@
 // videoVenueGrid.js — 会場モードの「動画のページ」だけに出す、席+吹き出しの並び(純関数・DOM なし・通信なし)。
 // v0.1.2270(TNKC-50・りんく 11-27 承認の見た目の案 v3): 動画では、全員の吹き出しを最初から出す(漫画のように読める)。
-//   並びは横の欄と同じ、コメント欄に出ている順(compareVideoRows・v0.1.2273)。1段。ライブの会場は使わない。
+//   並びは横の欄と同じ新しい順(compareVideoRows・2026-12-07)。1段。ライブの会場は使わない。
 import { compareVideoRows } from './viewerBehavior.js';
 import { commentSentiment } from './commentSentiment.js';
 import { classifyCommentEmotion, summarizeVenueMood, compareEmotionWarmFirst } from './commentEmotionHeatmap.js';
@@ -17,7 +17,10 @@ export const VIDEO_GRID_MAX_SEATS = 120;
 export const VIDEO_GRID_LEGEND = '枠の色は気持ちの温度です。赤が前向き、青がきつい（冷たい順に 青→水色→緑→黄→橙→赤）。印は色が近くても区別するためです';
 /** コメント欄がまだ読み込まれていないときの案内(横の欄のカードと同じ言葉)。ライブ空会場の文言は使わない */
 // v0.1.2329(りんく「何をすれば並ぶのか分からない」): 何をすれば並ぶかを先に言う
-export const VIDEO_GRID_EMPTY_HINT = '下へスクロールすると、コメントを書いた人がここに並びます。';
+// 2026-12-06(りんく「待っていれば自動で増えていく、に変えて」): 横の欄を開いているあいだ自動で続きを読むようになったので、スクロールを頼まない
+export const VIDEO_GRID_EMPTY_HINT = '待っていると、コメントを書いた人が自動でここに並びます。';
+/** 0.1.2388 までに保存したカードの案内(いまの言い方に直す) */
+export const VIDEO_GRID_EMPTY_HINT_LEGACY_SCROLL = '下へスクロールすると、コメントを書いた人がここに並びます。';
 /** v0.1.2329: 録画のチャットを読むサービス(Twitch・Kick) */
 export const VIDEO_GRID_EMPTY_HINT_REPLAY = '再生すると、チャットを書いた人がここに並びます。';
 /** v0.1.2329: まだコメントを読めない録画・動画 */
@@ -42,6 +45,7 @@ export const VIDEO_GRID_EMPTY_HINT_SHORTS = '右のコメントボタンを押�
 export function videoGridEmptyHint(input) {
   const src = input && typeof input === 'object' ? input : {};
   const preset = String(src.emptyHint || '').trim();
+  if (preset === VIDEO_GRID_EMPTY_HINT_LEGACY_SCROLL && src.isShorts !== true) return VIDEO_GRID_EMPTY_HINT;
   if (preset === VIDEO_GRID_EMPTY_HINT_SHORTS || preset === VIDEO_GRID_EMPTY_HINT || preset === VIDEO_GRID_EMPTY_HINT_MEMBERS) return preset;
   if (src.isShorts === true) return VIDEO_GRID_EMPTY_HINT_SHORTS;
   const platform = String(src.platform || '').trim().toLowerCase();
@@ -58,18 +62,23 @@ export function videoGridEmptyHint(input) {
 }
 
 /**
- * 動画の会場に席を出す人か。匿名や本文の無い行は、見出し人数にも取れた投稿者にも入れない。
+ * 動画の会場に席を出す人か。匿名は入れない。
+ * 本文がある人に加え、名前か顔があり commentCount > 0 の人も同じ名簿に入れる
+ * (本文の読み取りだけが落ちても、顔の列と席が分かれない)。
+ * commentCount が無い行は、今までどおり本文が無いと席にしない。
  * @param {any} row
  * @returns {boolean}
  */
 export function isVideoSeatEligibleAuthor(row) {
-  return !!(
-    row
-    && !row.isAnonymous
-    && String(row.id || '').trim()
-    && Array.isArray(row.comments)
-    && row.comments.some((/** @type {any} */ c) => String(c?.text || '').trim())
-  );
+  if (!row || row.isAnonymous) return false;
+  const id = String(row.id || '').trim();
+  if (!id) return false;
+  const hasText = Array.isArray(row.comments)
+    && row.comments.some((/** @type {any} */ c) => String(c?.text || '').trim());
+  if (hasText) return true;
+  const name = String(row.name || '').trim();
+  const avatar = String(row.avatarUrl || '').trim();
+  return Number(row.commentCount) > 0 && !!(name || avatar);
 }
 
 /**
@@ -100,6 +109,9 @@ export function videoSeatEligibleAuthorCount(rows) {
  *   count: number,
  *   recentTexts: string[],
  *   recentMetas: string[],
+ *   replyCount?: number,
+ *   replies?: { id: string, name: string, text: string, kind: 'creator' | 'viewer' }[],
+ *   likeTotal?: number,
  * }} VideoGridSeat
  * @typedef {{ band: number, hint: string, seats: VideoGridSeat[] }} VideoGridBand
  * @typedef {{ bands: VideoGridBand[], seatCount: number, legend: string, sig: string, mood: import('./commentEmotionHeatmap.js').VenueMoodSummary, moodColors: string[], topicsHtml?: string, topicsSig?: string }} VideoGridModel
@@ -206,11 +218,12 @@ export function buildVideoVenueGridModel(board, opts = {}) {
   /** @type {VideoGridBand[]} */
   const bands = [];
   for (const r of rows) {
-    const c = r.comments.find((/** @type {any} */ x) => String(x?.text || '').trim());
+    const comments = Array.isArray(r.comments) ? r.comments : [];
+    const c = comments.find((/** @type {any} */ x) => String(x?.text || '').trim());
     const time = videoCommentTimeLabel(c);
     const likes = videoCommentLikes(c);
-    const text = String(c.text || '').replace(/\s+/g, ' ').trim();
-    const recent = r.comments
+    const text = String(c?.text || '').replace(/\s+/g, ' ').trim();
+    const recent = comments
       .map((/** @type {any} */ x) => ({ text: String(x?.text || '').replace(/\s+/g, ' ').trim(), meta: commentMetaLineOf(x) }))
       .filter((/** @type {{ text: string }} */ x) => x.text)
       .slice(0, 5);
@@ -231,10 +244,46 @@ export function buildVideoVenueGridModel(board, opts = {}) {
       emotion: classifyCommentEmotion(text),
       sentiment: commentSentiment(text),
       lastAt: Number(r.pageAt) > 0 ? Math.floor(Number(r.pageAt)) : 0,
-      count: Math.max(1, Math.floor(Number(r.commentCount) || 0) || r.comments.length),
+      count: Math.max(1, Math.floor(Number(r.commentCount) || 0) || comments.length),
       recentTexts: recent.map((/** @type {{ text: string }} */ x) => x.text),
       // v0.1.2272(TNKC-49): recentTexts と同じ並びの小さな 1 行(返信先・👍)。発言パネルで本文の下に出す
       recentMetas: recent.map((/** @type {{ meta: string }} */ x) => x.meta),
+      ...(() => {
+        const cr = Array.isArray(r.creatorReplies) ? r.creatorReplies : [];
+        const vr = Array.isArray(r.viewerReplies) ? r.viewerReplies : [];
+        const seenRep = new Set();
+        const allReplies = [...cr, ...vr]
+          .filter((/** @type {any} */ x) => {
+            if (!x || typeof x !== 'object') return false;
+            const k = `${String(x.id || '').trim()}|${String(x.text || '').replace(/\s+/g, ' ').trim()}`;
+            if (seenRep.has(k)) return false;
+            seenRep.add(k);
+            return true;
+          })
+          .map((/** @type {any} */ x) => ({
+            id: String(x.id || '').trim(),
+            name: String(x.name || '').trim() || '視聴者',
+            text: String(x.text || '').replace(/\s+/g, ' ').trim().slice(0, 140),
+            kind: /** @type {'creator' | 'viewer'} */ (x.kind === 'creator' ? 'creator' : 'viewer'),
+          }));
+        const likeSum = (Array.isArray(r.comments) ? r.comments : []).reduce(
+          (/** @type {number} */ acc, /** @type {any} */ c) => acc + (Number(c?.likeCount) > 0 ? Math.floor(Number(c.likeCount)) : 0),
+          0,
+        );
+        // 2026-12-07(りんく「会場モードもPOPも同様に」): 返信の行がまだ読めていないコメントは、ページが出した返信の数(replyCount)を使う。
+        //   横の欄の札(viewerBehaviorLiveLayout.js)と同じ決め方。多い方を採る(足し合わせない)
+        const fromComments = (Array.isArray(r.comments) ? r.comments : []).reduce((/** @type {number} */ acc, /** @type {any} */ c) => {
+          const official = Number(c?.replyCount) > 0 ? Math.floor(Number(c.replyCount)) : 0;
+          const loaded = Array.isArray(c?.replies) ? c.replies.length : 0;
+          return acc + Math.max(official, loaded);
+        }, 0);
+        const replyCount = Math.max(allReplies.length, fromComments);
+        return {
+          ...(replyCount > 0 ? { replyCount } : {}),
+          ...(allReplies.length ? { replies: allReplies.slice(0, 10) } : {}),
+          ...(likeSum > 0 ? { likeTotal: likeSum } : {}),
+        };
+      })(),
     };
     let cur = bands[0];
     if (!cur) {
@@ -243,8 +292,8 @@ export function buildVideoVenueGridModel(board, opts = {}) {
     }
     cur.seats.push(seat);
   }
-  // v0.1.2273: コメント欄と同じ並びの1段。古さで段を分けると評価順が崩れる。
-  for (const b of bands) b.hint = `コメント欄と同じ並びです。${b.seats.length.toLocaleString('ja-JP')}人`;
+  // 新しい順の1段(段は分けない)。
+  for (const b of bands) b.hint = `新しい順です。${b.seats.length.toLocaleString('ja-JP')}人`;
   const seatCount = rows.length;
   // v0.1.2271(TNKC-52): 描く項目・ホバーに渡す項目(件数・最近の発言・札の id など)を全部入れる。どれかが変われば描き直す
   //   lastAt は読み直しのたびに ms で動くことがあるので、1 時間単位で比べる(ホバーの「N日前」には十分)

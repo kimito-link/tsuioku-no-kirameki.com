@@ -1,5 +1,6 @@
 /** @vitest-environment happy-dom */
 import { describe, expect, it } from 'vitest';
+import { captureStoryDiagBreakdown } from './storyAvatarDiagLine.js';
 import { renderVenueStoryDiagMirrorPanel } from './venueStoryDiagMirrorPanel.js';
 
 const SNAP = {
@@ -32,6 +33,8 @@ const SNAP = {
   userLaneStrongNick: 5,
   userLanePersonalThumb: 6
 };
+
+SNAP.breakdown = captureStoryDiagBreakdown(SNAP.total, SNAP);
 
 describe('renderVenueStoryDiagMirrorPanel', () => {
   it('同一 snap の再描画は innerHTML を触らない(diff-skip)', () => {
@@ -146,4 +149,33 @@ describe('renderVenueStoryDiagMirrorPanel', () => {
     renderVenueStoryDiagMirrorPanel(host, { ...SNAP, total: 7 }, { liveId: 'lv123', nowMs: 14_000, lastSig: '', panelSummary: { ...panelSummary, liveId: 'lv999' } });
     expect(host.querySelector('.nl-story-diag--compact .nl-story-diag__lead')?.textContent).toMatch(/ 7 /);
   });
+});
+
+it('正本12894件を使っても、鏡の確認対象1件の内訳は1件のまま出す', () => {
+  const host = document.createElement('div');
+  const breakdown = { total: 1, withUid: 1, withAvatar: 0, uniqueAvatar: 0, resolvedAvatar: 0, resolvedUniqueAvatar: 0 };
+  renderVenueStoryDiagMirrorPanel(host, { ...SNAP, total: 1, withUid: 99, breakdown }, {
+    liveId: 'lv123', nowMs: 14000, panelSummary: { liveId: 'lv123', recordedCount: 12894, updatedAt: 13000 },
+  });
+  expect(host.textContent).toContain('12894');
+  expect(host.textContent).toContain('今回確認した 1 件');
+  expect(host.textContent).toContain('ユーザーID 1/1');
+  expect(host.textContent).not.toContain('99/12894');
+  expect(host.textContent).not.toContain('12894 件のうち');
+});
+
+it('鏡の新しい送信時刻で、古い内訳を新しく見せない', () => {
+  const host = document.createElement('div');
+  renderVenueStoryDiagMirrorPanel(host, { ...SNAP, capturedAt: 73000,
+    breakdown: { ...SNAP.breakdown, sampledAt: 1000 } }, { liveId: 'lv123', nowMs: 74000 });
+  expect(host.querySelector('.nlsb-story-diag__head').textContent).toContain('内訳 1分前');
+});
+
+it('数値と送信時刻が同じでも、集計時刻が更新されたら会場の表示を更新する', () => {
+  const host = document.createElement('div');
+  const opts = { liveId: 'lv123', nowMs: 74000 };
+  const first = renderVenueStoryDiagMirrorPanel(host, { ...SNAP, breakdown: { ...SNAP.breakdown, sampledAt: 1000 } }, opts);
+  const second = renderVenueStoryDiagMirrorPanel(host, { ...SNAP, breakdown: { ...SNAP.breakdown, sampledAt: 73000 } }, { ...opts, lastSig: first.sig });
+  expect(second.changed).toBe(true);
+  expect(host.querySelector('.nlsb-story-diag__head').textContent).toContain('内訳 1秒前');
 });
