@@ -27,6 +27,7 @@ graph LR
   n_popup --> n_src_domain_user_nickname_js["domain/user/nickname.js"]:::shared
   n_popup --> n_src_extension_anonNumberClient_js["extension/anonNumberClient.js"]:::shared
   n_popup --> n_src_extension_anonNumberClientBoot_js["extension/anonNumberClientBoot.js"]:::shared
+  n_popup --> n_src_extension_emotionColorOverrideBind_js["extension/emotionColorOverrideBind.js"]:::shared
   n_popup --> n_src_extension_hydrateNicoVideoVenueMore_js["extension/hydrateNicoVideoVenueMore.js"]
   n_popup --> n_src_extension_nico_timeshift_surface_js["extension/nico-timeshift-surface.js"]:::shared
   n_popup --> n_src_extension_pageCaptureGaugePaint_js["extension/pageCaptureGaugePaint.js"]
@@ -41,6 +42,7 @@ graph LR
   n_popup --> n_src_extension_popup_report_htmlReportDocument_js["extension/popup/report/htmlReportDocument.js"]
   n_popup --> n_src_extension_popup_videoBoardScrollAnchor_js["extension/popup/videoBoardScrollAnchor.js"]
   n_popup --> n_src_extension_popup_viewerSurgeNote_js["extension/popup/viewerSurgeNote.js"]
+  n_popup --> n_src_extension_popup_wireEmotionColorControls_js["extension/popup/wireEmotionColorControls.js"]
   n_popup --> n_src_extension_popup_wireLaneUserDetailOpen_js["extension/popup/wireLaneUserDetailOpen.js"]
   n_popup --> n_src_extension_popup_wireModerationActions_js["extension/popup/wireModerationActions.js"]
   n_popup --> n_src_extension_popup_wireMoodPrefsControls_js["extension/popup/wireMoodPrefsControls.js"]
@@ -51,9 +53,7 @@ graph LR
   n_popup --> n_src_extension_popup_wireVoiceQualitySelect_js["extension/popup/wireVoiceQualitySelect.js"]
   n_popup --> n_src_extension_popup_wireVoiceSkipSymbolsToggle_js["extension/popup/wireVoiceSkipSymbolsToggle.js"]
   n_popup --> n_src_extension_popup_wireVoiceVolumeSlider_js["extension/popup/wireVoiceVolumeSlider.js"]
-  n_popup --> n_src_extension_speechTranscriptPanel_js["extension/speechTranscriptPanel.js"]
-  n_popup --> n_src_extension_statusPublisherHost_js["extension/statusPublisherHost.js"]
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 629 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 632 ファイル省略（全件は storage-bus.md / metafile 参照）。

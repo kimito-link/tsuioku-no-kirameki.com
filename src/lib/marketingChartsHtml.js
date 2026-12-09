@@ -3756,7 +3756,10 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     maskShare,
   });
   yield;
-  const atmosphereHtml = yield* sectionAtmosphereBalanceSteps(commentsForSeries, { maskShare });
+  const atmosphereHtml = yield* sectionAtmosphereBalanceSteps(commentsForSeries, {
+    maskShare,
+    imageDataUrlMap: opts.yukkuriImageDataUrlMap,
+  });
   yield;
   const contentKind = String(opts.contentKind || /** @type {{ contentKind?: string }|null} */ (pageFacts)?.contentKind || '').trim();
   const officialGiftPtsRaw = !view

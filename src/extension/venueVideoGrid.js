@@ -107,8 +107,28 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
     color: #fff; background: var(--tone);
   }
   .nlsb-vgrid .nlsb-vgrid-bubble.light .nlsb-vgrid-ico { color: #3a2a10; }
+  .nlsb-vgrid .nlsb-vgrid-bubble.nl-emotion-compact {
+    padding: 2px 6px;
+    border-width: 1px;
+    font-size: 11px;
+    font-weight: 500;
+    opacity: 0.75;
+    box-shadow: none;
+  }
+  .nlsb-vgrid .nlsb-vgrid-bubble.nl-emotion-compact .nlsb-vgrid-text {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .nlsb-vgrid .nlsb-vgrid-bubble.nl-emotion-compact .nlsb-vgrid-ico { display: none; }
+  .nlsb-vgrid .nlsb-vgrid-bubble[data-emotion]:not(.nl-emotion-compact) {
+    border-width: 3px;
+    font-weight: 800;
+  }
   .nlsb-vgrid .nlsb-vgrid-bubble[data-likes='mid'] { border-width: 2px; }
   .nlsb-vgrid .nlsb-vgrid-bubble[data-likes='high'] { border-width: 3px; }
+  .nlsb-vgrid .nlsb-vgrid-bubble.nl-emotion-compact { border-width: 1px; }
   .nlsb-vgrid .nlsb-vgrid-bubble::after {
     position: absolute;
     top: 100%;

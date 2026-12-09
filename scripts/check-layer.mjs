@@ -32,15 +32,24 @@
  *      ★実際 2026-08-21 に私はこの誤検出で2件を「違反」と誤って数えた。
  *   3. プロパティ名 `foo.document` を拾わないよう直前の `.` を除外する
  *
+ * ■ サブフォルダ（2026-12-08）
+ *   以前の走査は src/lib の直下だけだった。サブフォルダの .js は検査の外。
+ *   --check は同じルール（*.test.js は除外、コメントと文字列は潰す）で再帰する。
+ *   直下の既存例外は IMPURE_BASELINE。サブフォルダの既存例外は
+ *   scripts/layer-subfolder-baseline.json（パスと理由。正本はこの1ファイル）。
+ *   一覧に無い副作用は赤。副作用が消えた行は stale-baseline で赤にし、行を消す。
+ *   一覧は減る方向だけ（足して増やさない）。
+ *   scanLibPurity は直下だけのまま。docs/layer-map.html の数字はこれを正本にする。
+ *
  * 使い方:
  *   node scripts/check-layer.mjs           一覧を出す(常に exit 0)
- *   node scripts/check-layer.mjs --check   ★ベースラインより増えていたら exit 1
+ *   node scripts/check-layer.mjs --check   新規の副作用、または stale-baseline があれば exit 1
  * ───────────────────────────────────────────────────────────────────────────
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, dirname, resolve } from 'node:path';
+import { readFileSync, readdirSync, statSync, writeFileSync, unlinkSync, mkdirSync, rmSync, mkdtempSync } from 'node:fs';
+import { join, dirname, resolve, relative, sep, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { writeFileSync, unlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { EXIT, computeExitCode, formatProbeReport, runSelfTest } from './lib/instrument-core.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -76,29 +85,84 @@ function codeOnly(text) {
 }
 
 /**
+ * コメントと文字列を除いたあとの副作用。直下もサブフォルダもこの1つを使う。
+ *
+ * @param {string} text
+ * @returns {string[]}
+ */
+function kindsInText(text) {
+  /** @type {Set<string>} */
+  const kinds = new Set();
+  for (const line of codeOnly(text).split('\n')) {
+    const m = line.match(IO_RE);
+    if (m) kinds.add(m[1]);
+  }
+  return [...kinds].sort();
+}
+
+/**
+ * @param {string} name
+ * @returns {boolean}
+ */
+function isScannedLibFile(name) {
+  return name.endsWith('.js') && !name.endsWith('.test.js');
+}
+
+/**
+ * @param {string} dir
+ * @param {boolean} recursive
+ * @returns {{ path: string, kinds: string[] }[]} path は dir からの相対（/ 区切り）。純粋なファイルも含む。
+ */
+function walkLibSources(dir, recursive) {
+  /** @type {{ path: string, kinds: string[] }[]} */
+  const rows = [];
+  const visit = (current) => {
+    for (const name of readdirSync(current)) {
+      const abs = join(current, name);
+      const st = statSync(abs);
+      if (st.isDirectory()) {
+        if (recursive) visit(abs);
+        continue;
+      }
+      if (!st.isFile() || !isScannedLibFile(name)) continue;
+      const path = relative(dir, abs).split(sep).join('/');
+      rows.push({ path, kinds: kindsInText(readFileSync(abs, 'utf8')) });
+    }
+  };
+  visit(dir);
+  return rows;
+}
+
+/**
  * ★判定の正本。HTML 版(layer-map-html.mjs)もこれを import して使う
  *   ＝**二重実装しない**(ズレると「どちらが本当か」で必ず事故る)。
  *
- * @param {string} [dir] 走査するディレクトリ(既定 src/lib)
+ * @param {string} [dir] 走査するディレクトリ(既定 src/lib)。直下だけ（layer-map の数字の正本）
  * @returns {{ name: string, kinds: string[] }[]} 非純粋なファイル(名前順)
  */
 export function scanLibPurity(dir = LIB) {
-  /** @type {{ name: string, kinds: string[] }[]} */
-  const out = [];
-  for (const name of readdirSync(dir)) {
-    if (!name.endsWith('.js') || name.endsWith('.test.js')) continue;
-    const p = join(dir, name);
-    if (!statSync(p).isFile()) continue;
-    const code = codeOnly(readFileSync(p, 'utf8'));
-    /** @type {Set<string>} */
-    const kinds = new Set();
-    for (const line of code.split('\n')) {
-      const m = line.match(IO_RE);
-      if (m) kinds.add(m[1]);
-    }
-    if (kinds.size) out.push({ name, kinds: [...kinds].sort() });
-  }
-  return out.sort((a, b) => a.name.localeCompare(b.name));
+  return walkLibSources(dir, false)
+    .filter((r) => r.kinds.length)
+    .map((r) => ({ name: r.path, kinds: r.kinds }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * src/lib を再帰して見る。除外は scanLibPurity と同じ（*.test.js 以外の .js）。
+ *
+ * @param {string} [dir]
+ * @returns {{ total: number, subTotal: number, impure: { path: string, kinds: string[] }[] }}
+ */
+export function scanLibTree(dir = LIB) {
+  const rows = walkLibSources(dir, true);
+  return {
+    total: rows.length,
+    subTotal: rows.filter((r) => r.path.includes('/')).length,
+    impure: rows
+      .filter((r) => r.kinds.length)
+      .map((r) => ({ path: r.path, kinds: r.kinds }))
+      .sort((a, b) => a.path.localeCompare(b.path))
+  };
 }
 
 /**
@@ -182,6 +246,119 @@ export const IMPURE_REASONS = /** @type {Record<string,{group:string,why:string}
   ]);
 }
 
+/** サブフォルダの既存例外。正本はこの1ファイル（パスと理由）。 */
+export const SUBFOLDER_BASELINE_FILE = 'scripts/layer-subfolder-baseline.json';
+
+/**
+ * @param {string} [root]
+ * @returns {string}
+ */
+export function subfolderBaselinePath(root = ROOT) {
+  return join(root, SUBFOLDER_BASELINE_FILE);
+}
+
+/**
+ * baseline に書いてよいパスか。src/lib のサブフォルダにある、テストではない .js。
+ *
+ * @param {string} pathValue
+ * @returns {boolean}
+ */
+export function isSubfolderLibPath(pathValue) {
+  const s = String(pathValue || '');
+  if (s.includes('\\') || !s.startsWith('src/lib/')) return false;
+  const parts = s.slice('src/lib/'.length).split('/');
+  if (parts.length < 2 || parts.some((p) => !p || p === '.' || p === '..')) return false;
+  const file = parts[parts.length - 1];
+  return file.endsWith('.js') && !file.endsWith('.test.js');
+}
+
+/**
+ * @param {string} pathValue
+ * @returns {string} src/lib からの相対（kick/foo.js）
+ */
+export function toLibRel(pathValue) {
+  const s = String(pathValue || '').replace(/\\/g, '/').replace(/^\.\//, '');
+  return s.startsWith('src/lib/') ? s.slice('src/lib/'.length) : s;
+}
+
+/**
+ * @param {unknown} value
+ * @returns {{ schemaVersion: 1, entries: { path: string, reason: string }[] }}
+ */
+export function validateSubfolderBaseline(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error('layer-subfolder-baseline.json の形が違います');
+  }
+  const obj = /** @type {Record<string, unknown>} */ (value);
+  const extra = Object.keys(obj).filter((k) => k !== 'schemaVersion' && k !== 'entries');
+  if (obj.schemaVersion !== 1 || extra.length) {
+    throw new Error('layer-subfolder-baseline.json の schemaVersion が違います');
+  }
+  if (!Array.isArray(obj.entries)) throw new Error('entries が配列ではありません');
+  /** @type {{ path: string, reason: string }[]} */
+  const entries = [];
+  const seen = new Set();
+  for (const entry of obj.entries) {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+      throw new Error('baseline の行の形が違います');
+    }
+    const row = /** @type {Record<string, unknown>} */ (entry);
+    const rowExtra = Object.keys(row).filter((k) => k !== 'path' && k !== 'reason');
+    if (rowExtra.length) throw new Error('baseline の行に path と reason 以外があります');
+    if (typeof row.path !== 'string' || !isSubfolderLibPath(row.path)) {
+      throw new Error(`baseline の path がサブフォルダの js ではありません: ${row.path}`);
+    }
+    if (typeof row.reason !== 'string' || row.reason.trim() === '') {
+      throw new Error(`baseline の reason が空です: ${row.path}`);
+    }
+    if (seen.has(row.path)) throw new Error(`baseline の path が重複しています: ${row.path}`);
+    seen.add(row.path);
+    entries.push({ path: row.path, reason: row.reason });
+  }
+  return { schemaVersion: 1, entries };
+}
+
+/**
+ * @param {string} [root]
+ */
+export function loadSubfolderBaseline(root = ROOT) {
+  let parsed;
+  try {
+    parsed = JSON.parse(readFileSync(subfolderBaselinePath(root), 'utf8'));
+  } catch (e) {
+    throw new Error(`layer-subfolder-baseline.json が読めません: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  return validateSubfolderBaseline(parsed);
+}
+
+/**
+ * サブフォルダの副作用と baseline を突き合わせる。
+ * 一覧に無いものは new。一覧にあるのに副作用が消えたものは stale-baseline。
+ * 一覧は減る方向だけ（new を baseline へ足す判定はしない）。
+ *
+ * @param {{ path: string, kinds: string[] }[]} found 副作用のあるサブフォルダのファイル
+ * @param {{ path: string, reason: string }[]} entries
+ * @returns {{ path: string, type: 'new' | 'stale-baseline', kinds?: string[], reason?: string }[]}
+ */
+export function judgeSubfolderBaseline(found, entries) {
+  /** @type {Map<string, { path: string, reason: string }>} */
+  const approved = new Map();
+  for (const entry of entries) approved.set(toLibRel(entry.path), entry);
+  /** @type {Map<string, { path: string, kinds: string[] }>} */
+  const actual = new Map();
+  for (const row of found) actual.set(toLibRel(row.path), row);
+  /** @type {{ path: string, type: 'new' | 'stale-baseline', kinds?: string[], reason?: string }[]} */
+  const issues = [];
+  for (const [rel, row] of actual) {
+    if (!approved.has(rel)) issues.push({ path: `src/lib/${rel}`, type: 'new', kinds: row.kinds });
+  }
+  for (const [rel, entry] of approved) {
+    if (!actual.has(rel)) issues.push({ path: entry.path, type: 'stale-baseline', reason: entry.reason });
+  }
+  issues.sort((a, b) => a.path.localeCompare(b.path) || a.type.localeCompare(b.type));
+  return issues;
+}
+
 /*
  * ★ここから下は CLI として実行されたときだけ走る。
  *   import されたとき(HTML版が判定を借りるとき)に prosess.exit しないようにする。
@@ -189,10 +366,15 @@ export const IMPURE_REASONS = /** @type {Record<string,{group:string,why:string}
 const isCli = process.argv[1] && process.argv[1].endsWith('check-layer.mjs');
 if (!isCli) { /* import 用途: 何もしない */ } else {
 
-const impure = scanLibPurity();
-const names = impure.map((r) => r.name);
-const added = names.filter((n) => !IMPURE_BASELINE.has(n));
-const total = readdirSync(LIB).filter((f) => f.endsWith('.js') && !f.endsWith('.test.js')).length;
+/**
+ * @param {string} dir
+ */
+function removeOwnTemp(dir) {
+  if (!dir || dirname(dir) !== tmpdir()) throw new Error('refuse to delete ' + dir);
+  const base = basename(dir);
+  if (!base.startsWith('layer-pass-') && !base.startsWith('layer-stale-')) throw new Error('refuse to delete ' + dir);
+  rmSync(dir, { recursive: true, force: true });
+}
 
 /*
  * ★--selftest: 検知器に毒を食わせ、赤が出ることを確認する(45リポからの収穫)。
@@ -203,6 +385,10 @@ const total = readdirSync(LIB).filter((f) => f.endsWith('.js') && !f.endsWith('.
  */
 if (SELFTEST) {
   const probeFile = join(LIB, '__selftest_probe__.js');
+  const probeSubDir = join(LIB, '__selftest_probe_sub__');
+  const probeSubFile = join(probeSubDir, 'poison.js');
+  let passDir = '';
+  let staleDir = '';
   const { ok, fails } = runSelfTest([
     {
       name: '純粋性の検知',
@@ -221,6 +407,56 @@ if (SELFTEST) {
       restore: () => { try { unlinkSync(probeFile); } catch { /* 既に無い */ } },
       // ★ここだけ「赤にならないこと」が合格なので反転して渡す
       isRed: () => !scanLibPurity().some((r) => r.name === '__selftest_probe__.js')
+    },
+    {
+      name: 'サブフォルダの新規 chrome.*',
+      poison: () => {
+        mkdirSync(probeSubDir, { recursive: true });
+        writeFileSync(probeSubFile, 'export const x = () => chrome.runtime.getURL("/");\n');
+      },
+      restore: () => {
+        if (basename(probeSubDir) !== '__selftest_probe_sub__') throw new Error('refuse');
+        rmSync(probeSubDir, { recursive: true, force: true });
+      },
+      isRed: () => {
+        const found = scanLibTree().impure.filter((r) => r.path.includes('/'));
+        return judgeSubfolderBaseline(found, loadSubfolderBaseline().entries).some(
+          (i) => i.type === 'new' && i.path === 'src/lib/__selftest_probe_sub__/poison.js'
+        );
+      }
+    },
+    {
+      name: 'ベースライン済みのサブフォルダは赤にしない',
+      poison: () => {
+        passDir = mkdtempSync(join(tmpdir(), 'layer-pass-'));
+        mkdirSync(join(passDir, 'nested'), { recursive: true });
+        writeFileSync(join(passDir, 'nested', 'kept.js'), 'export async function f(u){ return fetch(u); }\n');
+      },
+      restore: () => { const d = passDir; passDir = ''; removeOwnTemp(d); },
+      // ★「赤にならないこと」が合格なので反転して渡す
+      isRed: () => {
+        const found = scanLibTree(passDir).impure.filter((r) => r.path.includes('/'));
+        const issues = judgeSubfolderBaseline(found, [
+          { path: 'src/lib/nested/kept.js', reason: 'fetch' }
+        ]);
+        return found.length === 1 && issues.length === 0;
+      }
+    },
+    {
+      name: '解消したベースラインは stale-baseline',
+      poison: () => {
+        staleDir = mkdtempSync(join(tmpdir(), 'layer-stale-'));
+        mkdirSync(join(staleDir, 'nested'), { recursive: true });
+        writeFileSync(join(staleDir, 'nested', 'clean.js'), 'export const n = 1;\n');
+      },
+      restore: () => { const d = staleDir; staleDir = ''; removeOwnTemp(d); },
+      isRed: () => {
+        const found = scanLibTree(staleDir).impure.filter((r) => r.path.includes('/'));
+        const issues = judgeSubfolderBaseline(found, [
+          { path: 'src/lib/nested/clean.js', reason: 'fetch' }
+        ]);
+        return issues.length === 1 && issues[0].type === 'stale-baseline';
+      }
     }
   ]);
   if (!ok) {
@@ -228,8 +464,35 @@ if (SELFTEST) {
     for (const f of fails) console.error('  - ' + f);
     process.exit(EXIT.FAIL);
   }
-  console.log('[check-layer] selftest OK(毒を入れると赤くなる / 文字列は誤検出しない)');
+  console.log('[check-layer] selftest OK(直下の毒 / 文字列 / サブフォルダの新規 / ベースライン済み / stale-baseline)');
   process.exit(EXIT.PASS);
+}
+
+const tree = scanLibTree();
+const impure = tree.impure
+  .filter((r) => !r.path.includes('/'))
+  .map((r) => ({ name: r.path, kinds: r.kinds }));
+const added = impure.map((r) => r.name).filter((n) => !IMPURE_BASELINE.has(n));
+const total = tree.total - tree.subTotal;
+const subFound = tree.impure.filter((r) => r.path.includes('/'));
+let baselineError = '';
+/** @type {{ path: string, reason: string }[]} */
+let subEntries = [];
+try {
+  subEntries = loadSubfolderBaseline().entries;
+} catch (e) {
+  baselineError = e instanceof Error ? e.message : String(e);
+}
+const subIssues = baselineError ? [] : judgeSubfolderBaseline(subFound, subEntries);
+const subNew = subIssues.filter((i) => i.type === 'new');
+const subStale = subIssues.filter((i) => i.type === 'stale-baseline');
+
+/**
+ * @param {{ type: string, path: string, kinds?: string[] }} issue
+ */
+function formatSubIssue(issue) {
+  if (issue.type === 'stale-baseline') return `stale-baseline: ${issue.path}`;
+  return `新規: ${issue.path} (${(issue.kinds || []).join(' ')})`;
 }
 
 if (!CHECK) {
@@ -238,6 +501,16 @@ if (!CHECK) {
     const mark = IMPURE_BASELINE.has(r.name) ? ' ' : '★新規';
     console.log(`  ${mark} ${r.name.padEnd(42)} ${r.kinds.join(' ')}`);
   }
+  console.log(
+    `[check-layer] サブフォルダ ${tree.subTotal} ファイル、例外 ${subFound.length}、新規 ${subNew.length}、stale-baseline ${subStale.length}`
+  );
+  if (baselineError) console.log(`  [baseline-error] ${baselineError}`);
+  for (const r of subFound) {
+    const hit = subIssues.find((i) => toLibRel(i.path) === r.path);
+    const tag = hit ? `[${hit.type}]` : '[baseline]';
+    console.log(`  ${tag} src/lib/${r.path}  ${r.kinds.join(' ')}`);
+  }
+  for (const issue of subStale) console.log(`  [stale-baseline] ${issue.path}`);
   process.exit(EXIT.PASS);
 }
 
@@ -247,6 +520,7 @@ if (!CHECK) {
  *   ★「測れなかった」を緑に混ぜない。走査0件は【緑ではない】。
  */
 const results = [];
+const subProblem = baselineError || subNew.length || subStale.length;
 if (total === 0) {
   results.push({
     probe: 'src/lib の純粋性',
@@ -255,24 +529,48 @@ if (total === 0) {
     detail: '走査対象が0件でした(src/lib が見つからない/空)',
     howToFix: 'src/lib の場所を確認してください'
   });
-} else if (added.length) {
+} else if (added.length || subProblem) {
+  /** @type {string[]} */
+  const detail = [];
+  if (added.length) detail.push(`純粋でないファイルが増えました: ${added.join(', ')}`);
+  if (baselineError) detail.push(baselineError);
+  if (subNew.length || subStale.length) detail.push(subIssues.map(formatSubIssue).join(', '));
+  /** @type {string[]} */
+  const fixes = [];
+  if (added.length) {
+    fixes.push('直下の新規は I/O を呼び出し側(entry)へ移す。どうしても置くなら IMPURE_BASELINE に理由を1行添えて追記する');
+  }
+  if (subNew.length) fixes.push('サブフォルダの新規は副作用を呼び出し側へ移す。baseline へ足して増やさない');
+  if (subStale.length) fixes.push('stale-baseline の行は scripts/layer-subfolder-baseline.json から消す（一覧は減るだけ）');
+  if (baselineError) fixes.push('scripts/layer-subfolder-baseline.json を直す');
   results.push({
     probe: 'src/lib の純粋性',
     verdict: 'fail',
-    evidence: { 走査: total, 非純粋: impure.length, 新規: added.length },
-    detail: `純粋でないファイルが増えました: ${added.join(', ')}`,
-    howToFix:
-      'I/O を呼び出し側(entry)へ移して lib には判定だけ残す。'
-      + 'どうしても lib に置くなら IMPURE_BASELINE に【理由を1行添えて】追記する',
+    evidence: {
+      走査: total,
+      非純粋: impure.length,
+      新規: added.length,
+      サブフォルダ: tree.subTotal,
+      サブ新規: subNew.length,
+      'stale-baseline': subStale.length
+    },
+    detail: detail.join(' / '),
+    howToFix: fixes.join('。'),
     limitation:
-      '設計の良し悪しは判定しません。「純粋でないものが増えた」ことに気づかせるだけです'
+      '設計の良し悪しは判定しません。「純粋でないものが増えた」ことと、解消済みの例外が baseline に残っていることに気づかせるだけです'
   });
 } else {
   // ★根拠(evidence)を必ず添える。根拠なき pass は自動で inconclusive へ降格される。
   results.push({
     probe: 'src/lib の純粋性',
     verdict: 'pass',
-    evidence: { 走査: total, 純粋: total - impure.length, 例外: impure.length }
+    evidence: {
+      走査: total,
+      純粋: total - impure.length,
+      例外: impure.length,
+      サブフォルダ: tree.subTotal,
+      サブ例外: subFound.length
+    }
   });
 }
 
