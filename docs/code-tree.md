@@ -1300,7 +1300,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3281)
+- 📁 **src/** (3282)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1710,7 +1710,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2894)
+  - 📁 **lib/** (2895)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2781,6 +2781,7 @@
     - `elementValuesMemo.test.js`
     - `embeddedDataExtract.js` — ニコ生 watch ページの `#embedded-data[data-props]` から初期メタ情報を抽出する純関数。
     - `embeddedDataExtract.test.js`
+    - `emotionColorContrast.test.js`
     - `emotionColorOverride.js` — 直した言葉の色を、この画面のメモリだけに持つ（純関数）。
     - `emotionColorOverride.test.js`
     - `emotionColorSingleSource.test.js`

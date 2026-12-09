@@ -320,7 +320,7 @@ ${relatedHtml}
     inset: 0;
     z-index: 2147483000;
     pointer-events: none;
-    box-shadow: inset 0 0 0 4px var(--nl-mood-edge), inset 0 0 40px var(--nl-mood-edge);
+    box-shadow: inset 0 0 0 2px var(--nl-mood-edge), inset 0 0 12px var(--nl-mood-edge);
     transition: box-shadow 2s ease;
   }
 `+MOOD_THERMO_FACE_CSS+COMMENT_TOPICS_CSS,ATMOSPHERE_REPORT_CSS=`
