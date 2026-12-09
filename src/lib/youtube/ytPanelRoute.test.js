@@ -30,7 +30,8 @@ describe('ytPanelRoute', () => {
   });
   it('★配線: パネルはタブ専用にせず、中の iframe だけ付け替える(sidepanel-iframe-boot-entry)', () => {
     const boot = readFileSync('src/extension/sidepanel-iframe-boot-entry.js', 'utf8');
-    expect(boot).toContain('if (isYtPanelTabUrl(activeUrl)) return buildYtPanelSrc(ytPanelStreamKeyOfUrl(activeUrl), ytPanelSiteOfUrl(activeUrl));');
+    expect(boot).toContain('nextSidepanelIframeSrc({');
+    expect(boot).not.toContain('ytPanelStreamKeyOfUrl(activeUrl)');
     // 0.1.1949: YouTube 系どうしでも別の配信になったら読み込み直す(配信キーで比べる)
     const lib = readFileSync('src/lib/sidepanelIframeSrc.js', 'utf8');
     expect(lib).toContain('k !== readYtPanelStreamKey(currentSrc)');
