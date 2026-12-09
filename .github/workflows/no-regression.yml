@@ -50,12 +50,12 @@ jobs:
     timeout-minutes: 30   # 触った機能の動きを前後で走らせる（check-behavior-kept）ので長め
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: 検査の正本を取ってくる（web-ios-android）
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           repository: kimito-link/web-ios-android
           path: .no-regression-kit
