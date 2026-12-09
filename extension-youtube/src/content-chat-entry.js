@@ -32,6 +32,7 @@ import { ytRelatedVideosFromDom, ytWatchHeadFromDom, countYtRelatedLiveVideos } 
 import { hypePointsFromDom, hypeRankFromRootAttr } from '../../src/lib/videoWatch/videoOfficialMetrics.js';
 import { createYtCommentFeedStore, mergeYtFeedAndDomComments, ytAuthorsFromCommentRows, YT_COMMENT_FEED_MAX, YT_COMMENT_FEED_LOAD_EVENT, YT_COMMENT_FEED_TAB_MSG } from '../../src/lib/youtube/ytCommentFeedStore.js';
 import { countYtCommentPageSignals } from '../../src/lib/pageCaptureGauge.js';
+import { commentFeedSurfaceState } from '../../src/lib/videoWatch/videoSurfaceRoster.js';
 import { ytVideoIdFromChatFrameUrl } from '../../src/lib/youtube/ytChatContinuationVideoId.js';
 import { relativeStreamStartedAtMs, startMsFromTimestampBlob } from '../../src/lib/youtube/ytStreamStart.js';
 import { followerSampleFromDom } from '../../src/lib/platform/followerCountSample.js';
@@ -905,9 +906,18 @@ function setupWatchPageMetaObserver() {
         sameSends = 0;
       }
     }
-    const feedState = collectVideoComments && commentFeed.videoId() === videoId && commentFeed.size() > 0
-      ? { loaded: commentFeed.size(), total: commentFeed.total(), ...commentFeed.state(), full: commentFeed.full() }
+    const domBodies = Array.isArray(videoComments)
+      ? videoComments.reduce((n, c) => n + (String(c?.text || '').trim() ? 1 : 0), 0)
+      : 0;
+    const rawFeed = collectVideoComments && commentFeed.videoId() === videoId
+      ? {
+        loaded: commentFeed.size(),
+        total: commentFeed.total(),
+        ...commentFeed.state(),
+        full: commentFeed.full(),
+      }
       : null;
+    const feedState = commentFeedSurfaceState(rawFeed, domBodies);
     // v0.1.2367: 右の関連動画の「N人が視聴中」はライブ・動画の両方で数える(既存の送付周期のみ・新しいタイマーなし)
     const relatedVideos = ytRelatedVideosFromDom(document);
     const relatedLiveCount = relatedVideos.length ? countYtRelatedLiveVideos(relatedVideos) : null;
