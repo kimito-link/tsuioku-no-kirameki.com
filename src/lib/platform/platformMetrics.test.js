@@ -178,7 +178,7 @@ describe('venueItemsForPlatform', () => {
     const items = venueItemsForPlatform('youtube', bag({ support: ytSupport() }));
     const paid = items.find((i) => i.key === 'superchat');
     expect(paid.label).toBe('スパチャ');
-    expect(paid.text).toBe('¥1,200 · 3件'); // v0.1.2227: 件数を添える(ほかの通貨のスパチャでも数字が動く)
+    expect(paid.text).toBe('¥1,200 · 3件（うちステッカー 1）'); // v0.1.2227: 件数を添える(ほかの通貨のスパチャでも数字が動く)
     expect(paid.title).toContain('USD 5');
     expect(paid.title).toContain('このPCの記録');
     // v0.1.2207: 推定が先頭、メンバー加入・メンバーギフトは 1 以上のとき出す
@@ -226,6 +226,14 @@ describe('venueItemsForPlatform', () => {
     expect(since.text).toBe('13:02〜');
     expect(since.title).toContain('Twitch が過去の分を出していない');
     expect(items.map((i) => i.label).at(-1)).toBe('数え始め');
+  });
+
+  it('TikTok も数え始めた時刻を出す(ソケットをつないだ後の分しか来ない)', () => {
+    const t0 = new Date(2026, 11, 5, 21, 7).getTime();
+    const support = tallySupportItems([{ kind: 'text', recordedAt: t0 }]);
+    const since = panelExtraChips('tiktok', { support }).find((c) => c.key === 'countSince');
+    expect(since.text).toBe('21:07〜');
+    expect(since.title).toContain('TikTok が過去の分を出していない');
   });
 
   it('記録の時刻が無ければ数え始めは出さない', () => {

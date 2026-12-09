@@ -59,18 +59,15 @@ function runNpmScript(name, script) {
 
 log('verify:cc start');
 const steps = [
+  ['build', 'build'],
+  // ★2026-09-21: build 直後に「.dist-fingerprint.json と dist がこの作業ツリーのソースに
+  //   対応しているか」。master/release の --ref HEAD と同じ判定を、手元でも先に見る。
+  ['dist-fresh', 'check:dist-fresh'],
+  // ★v0.1.1245: ビルド直後に「秘密が焼き込まれていないか」を検査する。
+  ['no-secrets', 'check:no-secrets'],
   ['test', 'test:cc'],
   ['lint', 'lint'],
   ['typecheck', 'typecheck'],
-  ['build', 'build'],
-  // ★2026-09-21: build 直後に「.dist-fingerprint.json と dist がこの作業ツリーのソースに
-  //   対応しているか」。pre-commit(--index)/pre-push(--pushed)/CI(--ref HEAD)と同じ判定を、
-  //   司令塔の手元でも先に見る(docs/dist-fingerprint-gate-DESIGN.md)。
-  ['dist-fresh', 'check:dist-fresh'],
-  // ★v0.1.1245: ビルド直後に「秘密が焼き込まれていないか」を検査する。
-  //   dist は git 追跡下=push すると公開リポジトリで誰でも読める。実際に
-  //   /api/status の書き込み認証キーが GitHub 上に出ていた事故があった。
-  ['no-secrets', 'check:no-secrets'],
   // ★v0.1.1529: Chrome がこの拡張を同期フォルダ配下から読み込んでいたら赤(リロード固着の再発防止)。
   //   実機(Chromeプロファイルが在る環境)では【門】=止める。CI 等プロファイルが無い環境は skip(合格ではない)。
   ['chrome-load-path', 'check:chrome-load-path'],
@@ -95,6 +92,8 @@ const steps = [
   ['layer-map', 'layer-map:check'],
   ['forbidden-wording', 'check:forbidden-wording'],
   ['css-contrast', 'check:css-contrast'],
+  // ★2026-12-06: AI っぽい書き方(docs/policies/NO-AI-SLOP.md)を増やさない
+  ['ai-slop', 'check:ai-slop'],
   ['verify:bump', 'verify:bump']
 ];
 

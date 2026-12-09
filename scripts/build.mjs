@@ -125,6 +125,8 @@ const targets = [
   { entryPoints: ['src/extension/native-voice-sw-entry.js'], outfile: 'extension/dist/native-voice-sw.js', target: 'chrome111' },
   { entryPoints: ['src/extension/voice-native-guide-entry.js'], outfile: 'extension/dist/voice-native-guide.js', target: 'chrome111' },
   { entryPoints: ['src/extension/welcome-entry.js'], outfile: 'extension/dist/welcome.js', target: 'chrome111' },
+  // 話した内容を文字にする。横の欄が押したときだけ配信タブへ executeScript で入れる(manifest には載せない)。
+  { entryPoints: ['src/extension/speech-capture-entry.js'], outfile: 'extension/dist/speech-capture.js', target: 'chrome111' },
   {
     // v0.1.1802: 開発版が新しい版に自分で入れ替わる(キット extension-self-update)。background.js が importScripts で読む。
     entryPoints: ['src/extension/self-update-sw-entry.js'],
@@ -232,6 +234,12 @@ const targets = [
     //   classic Worker(IIFE)で足りる。拡張ページが chrome.runtime.getURL('dist/avatar-face-worker.js') で起動する。
     entryPoints: ['src/extension/avatar-face-worker-entry.js'],
     outfile: 'extension/dist/avatar-face-worker.js',
+    target: 'chrome100'
+  },
+  {
+    // 2026-12-06 遅い PC: 会場の群衆(光の海)を OffscreenCanvas で別スレッドに描く Worker(窓口 src/lib/venueCrowdCanvasHost.js)。
+    entryPoints: ['src/extension/venue-crowd-worker-entry.js'],
+    outfile: 'extension/dist/venue-crowd-worker.js',
     target: 'chrome100'
   },
   {

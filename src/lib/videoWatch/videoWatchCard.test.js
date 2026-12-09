@@ -36,4 +36,26 @@ describe('VOD 通常動画カード', () => {
     expect(html).not.toContain('視聴者の行動');
     expect(vodVideoWatchCardInnerHtml(buildVodVideoWatchCardModel({ platform: 'youtube' }))).toBe('');
   });
+
+  it('各VODプラットフォームでも投稿者アイコンのサムネイルを出し、非 https URL は除外する', () => {
+    const ok = buildVodVideoWatchCardModel({
+      platform: 'twitch',
+      videoId: '123456',
+      ownerName: 'StreamerA',
+      ownerIconUrl: 'https://static-cdn.jtvnw.net/jtv_user_pictures/a.png',
+    });
+    const html = vodVideoWatchCardInnerHtml(ok);
+    expect(html).toContain('nl-caster-banner__icon');
+    expect(html).toContain('https://static-cdn.jtvnw.net/jtv_user_pictures/a.png');
+    expect(html).toContain('StreamerA');
+
+    const bad = buildVodVideoWatchCardModel({
+      platform: 'kick',
+      videoId: 'abc',
+      ownerName: 'StreamerB',
+      ownerIconUrl: 'javascript:alert(1)',
+    });
+    expect(vodVideoWatchCardInnerHtml(bad)).not.toContain('javascript:');
+    expect(vodVideoWatchCardInnerHtml(bad)).toContain('src="data:image/svg+xml,'); // 顔の代わりはライブと同じ「未取得」の札
+  });
 });

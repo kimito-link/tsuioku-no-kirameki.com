@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  collectIdAttrValues,
   buildMarketingDashboardHtml,
   buildAudienceParticipationLeadSectionHtml,
   MKT_SECTION_REVEAL_ENABLED,
@@ -170,6 +171,26 @@ describe('ギフトの瞬間の章(v0.1.1672)', () => {
     const sec = html.slice(i, html.indexOf('</section>', i));
     expect((sec.match(/class="mkt-gm-gift"/g) || []).length).toBe(8);
     expect(sec).toContain('ほか 4件(全部は「ギフト投げ履歴」の表にあります)');
+  });
+  it('2026-12-05: ニコ生以外はサービスの言葉と単位(TikTok=コイン)。視聴者の数が1つも無ければ「—」を並べない', () => {
+    const report = aggregateMarketingReport(comments, 'lv9');
+    const html = buildMarketingDashboardHtml(report, { platform: 'tiktok', giftSubAppHistory: hist(), commentsForAnalytics: comments });
+    const i = html.indexOf('id="mkt-gift-moments"');
+    expect(i).toBeGreaterThan(0);
+    const sec = html.slice(i, html.indexOf('</section>', i));
+    expect(sec).toContain('900 コイン');
+    expect(sec).not.toMatch(/\d+pt</);
+    expect(sec).not.toContain('同接');
+    expect(sec).not.toContain('同時接続');
+    expect(sec).not.toContain('mkt-gm-viewers');
+  });
+  it('ニコ生は今まで通り「同接」と pt', () => {
+    const report = aggregateMarketingReport(comments, 'lv9');
+    const html = buildMarketingDashboardHtml(report, { giftSubAppHistory: hist(), commentsForAnalytics: comments });
+    const i = html.indexOf('id="mkt-gift-moments"');
+    const sec = html.slice(i, html.indexOf('</section>', i));
+    expect(sec).toContain('900pt');
+    expect(sec).toContain('同時接続');
   });
   it('★履歴が無いと章も目次も出ない', () => {
     const report = aggregateMarketingReport(comments, 'lv9');
@@ -1365,5 +1386,15 @@ describe('buildSupportCompareRows (v0.1.2207)', () => {
     expect(rows[0].estimateText).toMatch(/^約¥/);
     expect(rows[1]).toMatchObject({ supportCount: 0, estimateText: '—' });
     expect(rows[2]).toMatchObject({ supportCount: null, estimateText: '—' });
+  });
+});
+
+describe('collectIdAttrValues(目次の章があるかを1回の走査で調べる)', () => {
+  it('html.includes(`id="x"`) と同じ答えを返す', () => {
+    const html = '<p id="a">x</p><i data-uid="12" id="mkt-b"></i><b id="">y</b> id="c-d" xid="e" id="unterminated';
+    const ids = collectIdAttrValues(html);
+    for (const x of ['a', 'mkt-b', '12', '', 'c-d', 'e', 'b', 'mkt', 'unterminated', 'zz']) {
+      expect(ids.has(x)).toBe(html.includes(`id="${x}"`));
+    }
   });
 });

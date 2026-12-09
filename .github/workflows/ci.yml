@@ -18,6 +18,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+        with:
+          # 2 = PR の merge コミットの親(master)まで。PR が dist・地図の生成物を持ち込んでいないかを見るため
+          fetch-depth: 2
 
       - uses: actions/setup-node@v7
         with:
@@ -27,14 +30,37 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: dist freshness (build 忘れ / --no-verify の押し通し / マージ commit の不整合)
+      - name: PR が dist の再生成差分を持ち込んでいないか(master マージ後に release bot が build)
+        if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release/')
+        run: node scripts/check-dist-not-in-pr.mjs --base HEAD^1 && node scripts/check-dist-not-in-pr.mjs --selftest
+
+      - name: dist freshness (release ブランチ / release-bot コミットの tree 一致)
+        if: (github.event_name == 'pull_request' && startsWith(github.head_ref, 'release/')) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[release-bot]'))
         run: node scripts/check-dist-fresh.mjs --ref HEAD
 
       - name: 連絡先の個人情報が repo に入っていないか (氏名・電話・メール)
         run: node scripts/check-no-personal-contact.mjs && node scripts/check-no-personal-contact.mjs --selftest
 
+      - name: PR が地図の生成物を持ち込んでいないか(master に入ったあと版上げ bot が作る)
+        if: github.event_name == 'pull_request'
+        # PR の CI は「PR を master に重ねた merge コミット」を取り出す。1つ目の親が master なので、その差分が PR の中身
+        run: node scripts/check-bot-generated-not-in-pr.mjs --base HEAD^1
+
       - name: Reject new machine-local absolute paths
         run: npm run check:absolute-paths
+
+      - name: AI っぽい書き方を増やさない(docs/policies/NO-AI-SLOP.md)
+        run: npm run check:ai-slop && npm run check:ai-slop:selftest
+
+      - name: 退化の門(これまで手元の verify:cc でしか走らなかった検査)
+        # 版ごとの実測値が最良より悪くなっていないか・src/lib が純粋なままか・機能の地図の断線・リンク切れなど。
+        # どれも数秒で終わる。selftest は「検査が壊れていないか」(毒を入れて赤になるか)を確かめる。
+        run: |
+          npm run check:improvement && npm run check:improvement:selftest
+          npm run check:layer && npm run check:layer:selftest && npm run layer-map:check
+          npm run feature-map:check && npm run tree-map:check && npm run site-health:check
+          npm run check:tracked-imports && npm run check:forbidden-wording && npm run check:css-contrast
+          npm run check:agent-bootstrap
 
       - name: Verify (tests, lint, typecheck, build)
         run: npm run verify
@@ -46,6 +72,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          # 2 = PR の merge コミットの親(master)まで。PR が dist 生成物を持ち込んでいないかを見るため
+          fetch-depth: 2
 
       - uses: actions/setup-node@v7
         with:
@@ -59,7 +88,7 @@ jobs:
         run: npx playwright install chromium --with-deps
 
       - name: Build extension bundles
-        run: npm run build
+        run: npm run build && node scripts/check-dist-fresh.mjs
 
       # 全拡張共通の物差し(web-ios-android/templates/extension-verify): 拡張を読み込み、
       # service worker・全画面・watch ページへの注入を確かめる。設定は extension-verify.json。
@@ -82,3 +111,41 @@ jobs:
         env:
           CI: true
         run: xvfb-run -a npx playwright test
+
+  feel:
+    # 体感の数(新着・反応・変化・違う人に加え、記録・会場・スクロール・点滅)を CPU 4倍遅い条件で測る。
+    # いまは知らせるだけ(線は追憶用の仮の値)。結果はこの実行の Summary に表で出る。止める線に上げるのは実測がそろってから。
+    needs: test-and-build
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install chromium --with-deps
+
+      - name: Build extension bundles
+        run: npm run build
+
+      - name: Install xvfb
+        run: sudo apt-get update && sudo apt-get install -y xvfb
+
+      - name: 体感の数を測る(知らせるだけ)
+        run: xvfb-run -a npm run measure:feel
+
+      - name: 結果を残す
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: feel
+          path: .artifacts/feel.json
+          if-no-files-found: ignore

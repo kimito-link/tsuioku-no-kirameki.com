@@ -24,20 +24,20 @@
 
     <style>
       :root{
-        --bg1:#f7f1e7;--bg2:#e8dac4;--paper:rgba(255,251,245,.94);--ink:#2c2117;--muted:#4f4338;
-        --line:rgba(88,62,28,.12);--gold:#c98e2b;--sky:#3d708d;--mint:#0f5e4f;--blue:#255d9b;
+        --bg1:#f7f1e7;--bg2:#e8dac4;--paper:rgb(255 251 245 / 94%);--ink:#2c2117;--muted:#4f4338;
+        --line:rgb(88 62 28 / 12%);--gold:#c98e2b;--sky:#3d708d;--mint:#0f5e4f;--blue:#255d9b;
         --violet:#5645ad;--brown:#8a3d19;--slate:#56534e;--red:#952b2a;--amber:#f3aa25;
         --text-primary:#2c2117;--text-secondary:#4f4338;
-        --shadow:0 18px 44px rgba(70,49,20,.12);--r1:34px;--r2:24px;--r3:18px;--maxw:880px;
+        --shadow:0 18px 44px rgb(70 49 20 / 12%);--r1:34px;--r2:24px;--r3:18px;--maxw:880px;
         --space-xs:8px;--space-sm:16px;--space-md:24px;--space-lg:32px;--space-xl:48px;--space-2xl:64px;
         --shell-pad:16px;
         --lh-tight:1.35;--lh-ui:1.58;--lh-body:1.82;--lh-heading:1.22;
         --anchor-offset:56px;
-        --lp-yoz-mist:rgba(140,95,150,.1);
-        --lp-yoz-petal-mid:rgba(220,150,185,.32);
+        --lp-yoz-mist:rgb(140 95 150 / 10%);
+        --lp-yoz-petal-mid:rgb(220 150 185 / 32%);
       }
-      @media (min-width:480px){ :root{--shell-pad:clamp(16px,3.2vw,28px)} }
-      @media (min-width:1024px){ :root{--maxw:920px} }
+      @media (width >= 480px){ :root{--shell-pad:clamp(16px,3.2vw,28px)} }
+      @media (width >= 1024px){ :root{--maxw:920px} }
       *{box-sizing:border-box}
       html{scroll-behavior:smooth;overflow-x:hidden}
       .visually-hidden{
@@ -49,9 +49,9 @@
         font-family:"BIZ UDPGothic","Hiragino Sans","Yu Gothic UI",sans-serif;
         line-height:var(--lh-body);
         background:
-          radial-gradient(ellipse 70% 48% at 98% 4%, rgba(255,210,228,.35), transparent 46%),
-          radial-gradient(circle at top right, rgba(132,184,207,.4), transparent 28%),
-          radial-gradient(circle at left 14% top 18%, rgba(248,221,186,.62), transparent 20%),
+          radial-gradient(ellipse 70% 48% at 98% 4%, rgb(255 210 228 / 35%), transparent 46%),
+          radial-gradient(circle at top right, rgb(132 184 207 / 40%), transparent 28%),
+          radial-gradient(circle at left 14% top 18%, rgb(248 221 186 / 62%), transparent 20%),
           linear-gradient(180deg,var(--bg1),#f1e7da 46%,var(--bg2));
         min-height:100vh;
       }
@@ -64,10 +64,10 @@
         padding-top:max(0px, env(safe-area-inset-top,0px));
         padding-left:max(0px, env(safe-area-inset-left,0px));
         padding-right:max(0px, env(safe-area-inset-right,0px));
-        background:rgba(250,244,235,.82);
+        background:rgb(250 244 235 / 82%);
         backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
-        border-bottom:1px solid rgba(88,62,28,.07);
-        box-shadow:0 1px 0 rgba(255,255,255,.6) inset
+        border-bottom:1px solid rgb(88 62 28 / 7%);
+        box-shadow:0 1px 0 rgb(255 255 255 / 60%) inset
       }
       .topbar-inner{
         display:flex;justify-content:space-between;align-items:center;gap:12px;
@@ -79,23 +79,23 @@
         position:relative;z-index:0;isolation:isolate;
         padding:6px 12px;
         border-radius:14px;
-        border:1px solid rgba(88,62,28,.14);
-        box-shadow:0 2px 14px rgba(45,36,28,.08),inset 0 1px 0 rgba(255,255,255,.98),
-          0 0 28px rgba(120,170,255,.12),0 0 48px rgba(180,210,255,.06),
-          0 0 36px rgba(200,130,165,.07);
+        border:1px solid rgb(88 62 28 / 14%);
+        box-shadow:0 2px 14px rgb(45 36 28 / 8%),inset 0 1px 0 rgb(255 255 255 / 98%),
+          0 0 28px rgb(120 170 255 / 12%),0 0 48px rgb(180 210 255 / 6%),
+          0 0 36px rgb(200 130 165 / 7%);
         background:
-          radial-gradient(circle at 8% 18%, rgba(255,255,255,.95) 0.55px, transparent 1.1px),
-          radial-gradient(circle at 22% 6%, rgba(220,235,255,.9) 0.45px, transparent 1px),
-          radial-gradient(circle at 94% 12%, rgba(255,230,240,.88) 0.5px, transparent 1px),
-          radial-gradient(circle at 78% 4%, rgba(200,220,255,.75) 0.4px, transparent 0.85px),
-          radial-gradient(circle at 3% 72%, rgba(255,248,245,.9) 0.5px, transparent 1px),
-          radial-gradient(circle at 15% 88%, rgba(235,215,235,.75) 0.45px, transparent 0.95px),
-          radial-gradient(circle at 88% 78%, rgba(255,255,255,.9) 0.5px, transparent 1.05px),
-          radial-gradient(circle at 96% 55%, rgba(245,210,230,.55) 0.4px, transparent 0.9px),
-          radial-gradient(circle at 42% -2%, rgba(255,255,255,.7) 0.35px, transparent 0.75px),
-          radial-gradient(circle at 58% 102%, rgba(255,248,255,.75) 0.45px, transparent 0.9px),
-          radial-gradient(circle at 68% 38%, rgba(255,200,220,.35) 0.3px, transparent 0.65px),
-          linear-gradient(180deg,rgba(255,255,255,.97),rgba(255,250,252,.94));
+          radial-gradient(circle at 8% 18%, rgb(255 255 255 / 95%) 0.55px, transparent 1.1px),
+          radial-gradient(circle at 22% 6%, rgb(220 235 255 / 90%) 0.45px, transparent 1px),
+          radial-gradient(circle at 94% 12%, rgb(255 230 240 / 88%) 0.5px, transparent 1px),
+          radial-gradient(circle at 78% 4%, rgb(200 220 255 / 75%) 0.4px, transparent 0.85px),
+          radial-gradient(circle at 3% 72%, rgb(255 248 245 / 90%) 0.5px, transparent 1px),
+          radial-gradient(circle at 15% 88%, rgb(235 215 235 / 75%) 0.45px, transparent 0.95px),
+          radial-gradient(circle at 88% 78%, rgb(255 255 255 / 90%) 0.5px, transparent 1.05px),
+          radial-gradient(circle at 96% 55%, rgb(245 210 230 / 55%) 0.4px, transparent 0.9px),
+          radial-gradient(circle at 42% -2%, rgb(255 255 255 / 70%) 0.35px, transparent 0.75px),
+          radial-gradient(circle at 58% 102%, rgb(255 248 255 / 75%) 0.45px, transparent 0.9px),
+          radial-gradient(circle at 68% 38%, rgb(255 200 220 / 35%) 0.3px, transparent 0.65px),
+          linear-gradient(180deg,rgb(255 255 255 / 97%),rgb(255 250 252 / 94%));
         background-repeat:no-repeat;
         background-size:100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%
       }
@@ -104,11 +104,11 @@
         background:
           radial-gradient(ellipse 55% 42% at 50% 118%, var(--lp-yoz-mist), transparent 72%),
           radial-gradient(ellipse 40% 30% at 18% -8%, var(--lp-yoz-petal-mid), transparent 78%),
-          radial-gradient(circle at 108% 20%, rgba(140,185,255,.5) 0%, rgba(90,130,210,.15) 6px, transparent 22px),
-          radial-gradient(circle at -6% 85%, rgba(255,195,175,.42) 0%, rgba(230,140,150,.1) 5px, transparent 20px),
-          radial-gradient(circle at 12% -8%, rgba(190,255,230,.38) 0%, rgba(120,210,180,.1) 4px, transparent 18px),
-          radial-gradient(circle at 95% 95%, rgba(210,170,220,.34) 0%, rgba(140,100,180,.1) 5px, transparent 19px),
-          linear-gradient(118deg,transparent 32%,rgba(235,210,230,.14) 44%,rgba(220,235,255,.18) 52%,transparent 68%)
+          radial-gradient(circle at 108% 20%, rgb(140 185 255 / 50%) 0%, rgb(90 130 210 / 15%) 6px, transparent 22px),
+          radial-gradient(circle at -6% 85%, rgb(255 195 175 / 42%) 0%, rgb(230 140 150 / 10%) 5px, transparent 20px),
+          radial-gradient(circle at 12% -8%, rgb(190 255 230 / 38%) 0%, rgb(120 210 180 / 10%) 4px, transparent 18px),
+          radial-gradient(circle at 95% 95%, rgb(210 170 220 / 34%) 0%, rgb(140 100 180 / 10%) 5px, transparent 19px),
+          linear-gradient(118deg,transparent 32%,rgb(235 210 230 / 14%) 44%,rgb(220 235 255 / 18%) 52%,transparent 68%)
       }
       .topbar__logo img{
         display:block;position:relative;z-index:1;
@@ -117,20 +117,16 @@
       }
       .topbar__menu-btn{
         display:inline-flex;align-items:center;justify-content:center;gap:8px;flex-shrink:0;
-        margin:0;padding:10px 12px;border:1px solid rgba(88,62,28,.16);
-        border-radius:12px;background:rgba(255,252,247,.94);cursor:pointer;
+        margin:0;padding:10px 12px;border:1px solid rgb(88 62 28 / 16%);
+        border-radius:12px;background:rgb(255 252 247 / 94%);cursor:pointer;
         font-size:.8rem;font-weight:500;color:var(--text-secondary);
-        box-shadow:0 1px 0 rgba(255,255,255,.9) inset;
+        box-shadow:0 1px 0 rgb(255 255 255 / 90%) inset;
         min-width:44px;min-height:44px;
         transition:background .2s ease,border-color .2s ease,box-shadow .2s ease
       }
-      .topbar__menu-btn:hover{background:#fff;border-color:rgba(88,62,28,.22)}
+      .topbar__menu-btn:hover{background:#fff;border-color:rgb(88 62 28 / 22%)}
       .topbar__menu-btn:focus-visible{
-        outline:2px solid rgba(79,172,254,.8);outline-offset:2px
-      }
-      .topbar__menu-btn[aria-expanded="true"]{
-        background:rgba(79,172,254,.12);border-color:rgba(79,172,254,.28);
-        box-shadow:0 0 0 1px rgba(79,172,254,.15) inset
+        outline:2px solid rgb(79 172 254 / 80%);outline-offset:2px
       }
       .topbar__menu-icon{
         display:flex;flex-direction:column;justify-content:center;gap:5px;
@@ -140,54 +136,46 @@
         display:block;height:2.5px;width:100%;border-radius:2px;background:var(--text-secondary);
         transition:transform .24s ease,opacity .24s ease,background .2s ease
       }
-      .topbar__menu-btn[aria-expanded="true"] .topbar__menu-icon span{background:#2c2117}
-      .topbar__menu-btn[aria-expanded="true"] .topbar__menu-icon span:nth-child(1){
-        transform:translateY(7.25px) rotate(45deg)
-      }
-      .topbar__menu-btn[aria-expanded="true"] .topbar__menu-icon span:nth-child(2){opacity:0}
-      .topbar__menu-btn[aria-expanded="true"] .topbar__menu-icon span:nth-child(3){
-        transform:translateY(-7.25px) rotate(-45deg)
-      }
       .topbar__menu-text{
         max-width:min(4.5em,20vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap
       }
-      @media (max-width:380px){
+      @media (width <= 380px){
         .topbar__menu-btn{padding:10px 11px;gap:0}
         .topbar__menu-text{
           position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
           clip:rect(0,0,0,0);white-space:nowrap;border:0
         }
       }
-      .topbar__backdrop{
-        position:fixed;inset:0;z-index:60;
-        background:rgba(6,10,22,.55);
-        backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-        opacity:0;visibility:hidden;pointer-events:none;
-        transition:opacity .28s ease,visibility .28s ease
-      }
-      .topbar__backdrop.is-open{opacity:1;visibility:visible;pointer-events:auto}
       .topbar__drawer{
-        position:fixed;top:0;right:0;bottom:0;z-index:65;
-        width:min(100vw,380px);
-        max-width:100%;
+        position:fixed;inset:0 0 0 auto;
+        width:min(100vw,380px);height:auto;
+        max-width:100%;max-height:none;margin:0;
         padding:
           calc(12px + env(safe-area-inset-top,0px))
           clamp(14px,4vw,22px)
           calc(20px + env(safe-area-inset-bottom,0px));
-        background:linear-gradient(175deg,rgba(16,22,40,.97) 0%,rgba(10,14,28,.98) 100%);
-        border-left:1px solid rgba(255,255,255,.1);
-        box-shadow:-16px 0 48px rgba(0,0,0,.45);
+        color:inherit;
+        background:linear-gradient(175deg,rgb(16 22 40 / 97%) 0%,rgb(10 14 28 / 98%) 100%);
+        border:0;border-left:1px solid rgb(255 255 255 / 10%);
+        box-shadow:-16px 0 48px rgb(0 0 0 / 45%);
         overflow-y:auto;-webkit-overflow-scrolling:touch;
         overscroll-behavior:contain;
-        transform:translate3d(100%,0,0);
-        visibility:hidden;pointer-events:none;opacity:0;
-        transition:transform .32s cubic-bezier(.22,1,.36,1),opacity .22s ease,visibility 0s linear .35s
+        transform:translate3d(100%,0,0);opacity:0;
+        transition:transform .3s cubic-bezier(.22,1,.36,1),opacity .2s ease,overlay .3s allow-discrete,display .3s allow-discrete
       }
-      .topbar__drawer.is-open{
-        transform:translate3d(0,0,0);visibility:visible;pointer-events:auto;opacity:1;
-        transition:transform .32s cubic-bezier(.22,1,.36,1),opacity .2s ease,visibility 0s linear 0s
+      .topbar__drawer[open]{transform:none;opacity:1}
+      .topbar__drawer::backdrop{
+        background:rgb(6 10 22 / 55%);
+        backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+        opacity:0;
+        transition:opacity .3s ease,overlay .3s allow-discrete,display .3s allow-discrete
       }
-      @media (max-width:420px){
+      .topbar__drawer[open]::backdrop{opacity:1}
+      @starting-style{
+        .topbar__drawer[open]{transform:translate3d(100%,0,0);opacity:0}
+        .topbar__drawer[open]::backdrop{opacity:0}
+      }
+      @media (width <= 420px){
         .topbar__drawer{
           width:100vw;max-width:100vw;border-left:none;
           box-shadow:none
@@ -195,36 +183,45 @@
       }
       .topbar__drawer-hint{
         margin:0 0 14px;padding:0 2px 12px;
-        border-bottom:1px solid rgba(255,255,255,.1);
-        font-size:.72rem;letter-spacing:.06em;color:rgba(200,210,230,.55);
+        border-bottom:1px solid rgb(255 255 255 / 10%);
+        font-size:.72rem;letter-spacing:.06em;color:rgb(200 210 230 / 55%);
         text-transform:uppercase
+      }
+      .topbar__drawer-close{
+        float:right;margin:0 0 8px 12px;padding:8px 14px;
+        border:1px solid rgb(255 255 255 / 18%);border-radius:10px;
+        background:transparent;color:rgb(235 238 248 / 90%);
+        font:inherit;font-size:.82rem;cursor:pointer
+      }
+      .topbar__drawer-close:hover,.topbar__drawer-close:focus-visible{
+        background:rgb(79 172 254 / 14%);border-color:rgb(79 172 254 / 22%);color:#fff
       }
       .topbar__nav{display:flex;flex-direction:column;gap:5px;font-size:clamp(.88rem,2.4vw,.95rem)}
       .topbar__nav a{
         display:block;padding:13px 14px;border-radius:12px;text-decoration:none;
-        color:rgba(235,238,248,.9);border:1px solid transparent;
+        color:rgb(235 238 248 / 90%);border:1px solid transparent;
         line-height:1.35
       }
       .topbar__nav a:hover,.topbar__nav a:focus-visible{
-        background:rgba(79,172,254,.14);border-color:rgba(79,172,254,.22);color:#fff
+        background:rgb(79 172 254 / 14%);border-color:rgb(79 172 254 / 22%);color:#fff
       }
       .topbar__nav a.cta{
         margin-top:8px;text-align:center;font-weight:700;
-        background:linear-gradient(135deg,var(--gold),#ddb25d);color:#2e1606;border-color:rgba(142,90,10,.2)
+        background:linear-gradient(135deg,var(--gold),#ddb25d);color:#2e1606;border-color:rgb(142 90 10 / 20%)
       }
       .topbar__nav a.cta:hover,.topbar__nav a.cta:focus-visible{
         filter:brightness(1.05);color:#1a1006
       }
       .topbar__drawer-intro{
-        margin:1.2rem 0 0;padding-top:1rem;border-top:1px solid rgba(255,255,255,.1);
-        font-size:clamp(.74rem,2.1vw,.8rem);line-height:1.68;color:rgba(200,205,220,.72)
+        margin:1.2rem 0 0;padding-top:1rem;border-top:1px solid rgb(255 255 255 / 10%);
+        font-size:clamp(.74rem,2.1vw,.8rem);line-height:1.68;color:rgb(200 205 220 / 72%)
       }
-      .topbar__drawer-intro strong{color:rgba(245,240,230,.9)}
+      .topbar__drawer-intro strong{color:rgb(245 240 230 / 90%)}
       .topbar__drawer-intro a{color:#8ec8ff;text-decoration:underline;text-underline-offset:.14em}
       .topbar__drawer-intro a:hover,.topbar__drawer-intro a:focus-visible{color:#c5e2ff}
       body.topbar-menu-open{overflow:hidden;touch-action:none}
       @media (prefers-reduced-motion:reduce){
-        .topbar__drawer,.topbar__backdrop{transition:none}
+        .topbar__drawer,.topbar__drawer::backdrop{transition:none}
       }
 
       /* ── In-app browser hint ── */
@@ -233,9 +230,9 @@
         margin:0 max(var(--shell-pad), env(safe-area-inset-left,0px)) 0 max(var(--shell-pad), env(safe-area-inset-right,0px));
         padding:12px clamp(12px,3.5vw,16px);
         font-size:clamp(12px,3.1vw,13px);line-height:1.6;
-        color:rgba(255,255,255,.94);
-        background:rgba(30,27,75,.88);
-        border:1px solid rgba(167,139,250,.4);
+        color:rgb(255 255 255 / 94%);
+        background:rgb(30 27 75 / 88%);
+        border:1px solid rgb(167 139 250 / 40%);
         border-radius:12px;text-align:center;
         overflow-wrap:anywhere;word-break:break-word;
         position:relative;z-index:51
@@ -280,23 +277,23 @@
       .guide{
         display:grid;grid-template-columns:72px 1fr;gap:14px;align-items:start;
         padding:14px 16px;border-radius:var(--r3);
-        background:rgba(255,249,238,.72);
-        border:1px dashed rgba(201,142,43,.4);
+        background:rgb(255 249 238 / 72%);
+        border:1px dashed rgb(201 142 43 / 40%);
         margin:0 0 var(--space-md);
       }
       .guide__face img{
         width:64px;height:64px;display:block;border-radius:50%;
-        background:rgba(255,255,255,.5);padding:2px;
+        background:rgb(255 255 255 / 50%);padding:2px;
       }
       .guide__body{font-size:.95rem;line-height:var(--lh-ui)}
       .guide__body b{color:var(--brown);font-weight:700}
-      .guide--link{border-color:rgba(61,112,141,.45);background:rgba(238,246,250,.78)}
-      .guide--konta{border-color:rgba(201,142,43,.45)}
-      .guide--tanu{border-color:rgba(138,61,25,.4);background:rgba(250,242,232,.8)}
+      .guide--link{border-color:rgb(61 112 141 / 45%);background:rgb(238 246 250 / 78%)}
+      .guide--konta{border-color:rgb(201 142 43 / 45%)}
+      .guide--tanu{border-color:rgb(138 61 25 / 40%);background:rgb(250 242 232 / 80%)}
       .guide__role{
         display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.04em;
         padding:2px 8px;border-radius:999px;margin-right:6px;
-        background:rgba(255,255,255,.75);color:var(--muted);
+        background:rgb(255 255 255 / 75%);color:var(--muted);
         border:1px solid var(--line);vertical-align:1px;
       }
 
@@ -304,7 +301,7 @@
       .digest{
         display:grid;grid-template-columns:1fr;gap:12px;
         padding:18px 20px;border-radius:var(--r3);
-        background:linear-gradient(160deg, rgba(243,170,37,.1), rgba(15,94,79,.06));
+        background:linear-gradient(160deg, rgb(243 170 37 / 10%), rgb(15 94 79 / 6%));
         border:1px solid var(--line);margin:0 0 var(--space-lg);
       }
       .digest h3{margin:0 0 4px;font-size:1.02rem;color:var(--ink);letter-spacing:.02em}
@@ -313,7 +310,7 @@
 
       /* 用語補足 */
       .note{
-        font-size:.84rem;color:var(--muted);background:rgba(255,255,255,.55);
+        font-size:.84rem;color:var(--muted);background:rgb(255 255 255 / 55%);
         border-left:3px solid var(--gold);padding:10px 12px;border-radius:8px;
         margin:var(--space-sm) 0;
       }
@@ -321,17 +318,19 @@
 
       code, kbd{
         font-family:"Menlo","Consolas",monospace;font-size:.9em;
-        background:rgba(45,33,23,.07);padding:1px 6px;border-radius:4px;
+        background:rgb(45 33 23 / 7%);padding:1px 6px;border-radius:4px;
+        /* 長い URL(例: 画像置き場のドメイン)でスマホ幅が横に伸びないよう折り返す */
+        overflow-wrap:anywhere;
       }
 
       /* 目次 */
       nav.toc{
-        background:rgba(255,251,245,.72);border:1px solid var(--line);
+        background:rgb(255 251 245 / 72%);border:1px solid var(--line);
         border-radius:var(--r3);padding:16px 20px;margin:0 0 var(--space-lg);
       }
       nav.toc h2{font-size:.95rem;margin:0 0 8px;color:var(--muted);letter-spacing:.04em}
       nav.toc ol{margin:0;padding-left:1.6em;columns:1;column-gap:20px;font-size:.92rem}
-      @media(min-width:640px){ nav.toc ol{columns:2} }
+      @media(width >= 640px){ nav.toc ol{columns:2} }
       nav.toc a{text-decoration:none;color:var(--ink)}
       nav.toc a:hover{color:var(--brown);text-decoration:underline}
 
@@ -346,7 +345,7 @@
       /* スクロール先で見出しがtopbar 下に隠れないよう */
       section.box{scroll-margin-top:var(--anchor-offset)}
 
-      @media(max-width:520px){
+      @media(width <= 520px){
         section.box{padding:var(--space-md)}
         .guide{grid-template-columns:56px 1fr;gap:10px;padding:12px 14px}
         .guide__face img{width:52px;height:52px}
@@ -359,17 +358,17 @@
         <a class="topbar__logo" href="./" aria-label="君斗りんくの追憶のきらめき（トップへ戻る）">
           <img src="../extension/images/logo/kimito-link-color.png" width="160" height="40" alt="Kimito-Link Project（キミトリンク）" loading="eager" decoding="async">
         </a>
-        <button type="button" class="topbar__menu-btn" id="topbar-menu-btn" aria-expanded="false" aria-controls="topbar-drawer" aria-haspopup="dialog" aria-label="メニューを開く">
+        <button type="button" class="topbar__menu-btn" id="topbar-menu-btn">
           <span class="topbar__menu-icon" aria-hidden="true"><span></span><span></span><span></span></span>
-          <span class="topbar__menu-text" aria-hidden="true">メニュー</span>
+          <span class="topbar__menu-text">メニュー</span>
         </button>
       </div>
     </header>
     <p class="lp-inapp-hint" id="lp-inapp-hint" role="note">X（旧Twitter）アプリ内では、BGM やコンテンツの表示・操作に制限があることがあります。<strong>画面を一度タップ（クリック）する</strong>か、<a id="lp-inapp-open" href="https://tsuioku-no-kirameki.com/privacy.html" target="_blank" rel="noopener noreferrer">ブラウザで開く</a>とよいです。</p>
 
-    <div class="topbar__backdrop" id="topbar-backdrop" aria-hidden="true"></div>
-    <div class="topbar__drawer" id="topbar-drawer" role="dialog" aria-modal="true" aria-labelledby="topbar-drawer-title" aria-hidden="true">
+    <dialog class="topbar__drawer" id="topbar-drawer" aria-labelledby="topbar-drawer-title">
       <h2 id="topbar-drawer-title" class="visually-hidden">サイトメニュー</h2>
+      <form method="dialog"><button class="topbar__drawer-close">閉じる</button></form>
       <p class="topbar__drawer-hint" aria-hidden="true">このページの目次</p>
       <nav class="topbar__nav" aria-label="このページの目次">
           <a href="#s1">1. 本拡張の目的</a>
@@ -391,7 +390,7 @@
       <p class="topbar__drawer-intro">
         <strong>君斗りんくの追憶のきらめき</strong> のプライバシーポリシーです。現在は<strong>端末ローカル保存が主体</strong>ですが、将来的にクラウド連携（オプトイン）を予定しています。詳しくは各章からどうぞ。
       </p>
-    </div>
+    </dialog>
 
     <header class="page">
       <div class="shell">
@@ -400,7 +399,7 @@
         <div class="meta">
           <span>発行者: <strong>株式会社ベストトラスト</strong></span>
           <span>施行日: <strong>2026年4月19日</strong></span>
-          <span>最終更新: <strong>2026年11月30日</strong></span>
+          <span>最終更新: <strong>2026年12月8日</strong></span>
         </div>
       </div>
     </header>
@@ -664,7 +663,7 @@
             <li><strong>匿名（184）コメントの投稿者は識別子を持たないため、個人を特定できる情報は送信されません</strong></li>
             <li><strong>スマホからコメントする（ONにした場合のみ）</strong>：スマホで書いたコメントの本文と、送り先の放送ID（lv番号）がサーバーを経由します。本文はPCの拡張が受け取るまでの間だけ（<strong>最長1分</strong>）サーバーに置かれ、受け取った時点で消えます。届いたかどうかの記録（本文を含まない）は10分で消えます。投稿は<strong>PCのブラウザでログインしているニコニコのアカウント</strong>から、利用者自身のPCで行われます。当プロジェクトがニコニコのログイン情報を受け取ることはありません</li>
             <li><strong>スマホへ新着をすぐ届ける（スマホで見ている間だけ）</strong>：新しいコメント・ギフトを数秒ごとにまとめ、サーバーからリアルタイム配信サービス（<strong>Ably</strong>）を通してスマホへ届けます。届ける内容は画面に出ているものと同じ範囲（表示名・アイコンURL・ユーザーID・コメント本文・時刻）です。届け先の名前は推測できない形で作り、スマホには「受け取るだけ」の許可を1時間ごとに出し直します。Ably に残るのは配信のための短い時間（通常2分）だけで、当プロジェクトは長く保存する設定をしていません</li>
-            <li><strong>スマホで読み上げを聞く（ONにした場合のみ）</strong>：読み上げの音声（コメント1件ごとの短い音声）がサーバーを経由します。サーバーに置くのは<strong>最新20件まで</strong>で、<strong>2分</strong>で自動的に消えます。音声の文字起こしや保存・分析は行いません</li>
+            <li><strong>スマホで読み上げを聞く（ONにした場合のみ）</strong>：読み上げの音声（コメント1件ごとの短い音声）がサーバーを経由します。サーバーに置くのは<strong>最新20件まで</strong>で、<strong>2分</strong>で自動的に消えます。サーバーでこの音声を文字にしたり、保存・分析したりはしません</li>
             <li><strong>ファンにも公開（ONにした場合のみ）</strong>：「スマホで見る」で送った内容（上と同じ範囲）を、ファン用URLを開いた人も<strong>読むだけ</strong>で見られるようにします。<strong>サーバーに追加で保存する内容はありません</strong>（ファン用URLと送り先の対応だけを、最後に使ってから30日まで保存します）。ファン用URLは配信者の閲覧URLとは別の文字列で、そこから配信者の閲覧URLや鍵を知ることはできません。ファン用URLからはコメントの投稿・読み上げ音声の作成の依頼はできず、配信者のPCの動きも変わりません。同じ内容を多くの人が見るため、配信の通信網（CDN）に数秒だけ置くことがあります。スイッチをOFFにする・「📱 スマホで見る」をOFFにすると、そのURLは使えなくなります（閲覧URLを作り直しても、ファン用URLはそのまま使えます）</li>
             <li>コメントもできるURLは利用者本人専用です（見るだけのURLとは別の鍵が付きます。鍵そのものはサーバーに保存せず、照合用の値だけを保存します）。スイッチをOFFにする・URLを作り直す・「📱 スマホで見る」をOFFにすると、そのURLからは送れなくなります</li>
             <li><strong>スマホの画面の不具合の報告</strong>：スマホで開く画面（WEB版・iPhone / Android アプリ）で予期しないエラーが起きたときだけ、エラーの内容（エラー文・発生した場所・端末とブラウザの種類）を不具合の調査のためにエラー収集サービス（Sentry）へ送ります。コメント本文や視聴者の情報、共有URLの鍵は送りません。利用者を特定したり追跡したりする目的には使いません</li>
@@ -675,6 +674,14 @@
           <ul>
             <li>配信者名などの検索補助のため、入力された語句を Google のサジェストAPIへ送信して候補を取得します</li>
             <li>送信されるのは入力語句のみで、コメント記録や個人情報は送信しません</li>
+          </ul>
+          <h3>4-4b. 音声認識（Chrome の音声認識・Google）</h3>
+          <ul>
+            <li>次の2つの機能は、Chrome に組み込まれた音声認識を使います。Chrome の音声認識は、音声を <strong>Google のサーバー</strong>へ送って文字にします。音声の送り先は Google だけで、当プロジェクトのサーバーには送りません</li>
+            <li><strong>声でコメント入力</strong>：利用者がマイクのボタンを押している間だけ、マイクの音声を文字にしてコメント欄に入れます</li>
+            <li><strong>話した内容を文字にする（初期状態はOFF）</strong>：横の欄で利用者が「文字にする」を押した配信だけ、止めるまでの間、その配信ページの動画の音声（または利用者が選んだ場合は自分のマイクの音声）を文字にします。コラボ相手の声や BGM など、その音声に入っている音も一緒に送られます</li>
+            <li>音声そのものは本拡張に保存しません。できた文字と時刻だけを<strong>端末の中（chrome.storage.local）</strong>に保存し、配信後の振り返りとマーケ分析レポートで、コメントや応援と同じ時刻に並べて表示します。この文字は共有機能・スマホへの送信・共有用のレポートには載せません</li>
+            <li>この機能のために新しい権限は使いません。Google での音声の扱いは Google のプライバシーポリシーに従います</li>
           </ul>
           <h3>4-5. 開発者モード（<code>127.0.0.1:3456</code>）</h3>
           <ul>
@@ -863,35 +870,19 @@
     <script>
       (function () {
         var btn = document.getElementById('topbar-menu-btn');
-        var backdrop = document.getElementById('topbar-backdrop');
         var drawer = document.getElementById('topbar-drawer');
-        var label = btn && btn.querySelector('.topbar__menu-text');
-        if (!btn || !backdrop || !drawer) return;
-
-        function setOpen(open) {
-          btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-          btn.setAttribute('aria-label', open ? 'メニューを閉じる' : 'メニューを開く');
-          backdrop.classList.toggle('is-open', open);
-          drawer.classList.toggle('is-open', open);
-          backdrop.setAttribute('aria-hidden', open ? 'false' : 'true');
-          drawer.setAttribute('aria-hidden', open ? 'false' : 'true');
-          document.body.classList.toggle('topbar-menu-open', open);
-          if (label) label.textContent = open ? '閉じる' : 'メニュー';
-        }
-
+        if (!btn || !drawer) return;
         btn.addEventListener('click', function () {
-          setOpen(btn.getAttribute('aria-expanded') !== 'true');
+          drawer.showModal();
+          document.body.classList.add('topbar-menu-open');
         });
-        backdrop.addEventListener('click', function () {
-          setOpen(false);
+        drawer.addEventListener('close', function () {
+          document.body.classList.remove('topbar-menu-open');
         });
-        drawer.querySelectorAll('a[href^="#"]').forEach(function (a) {
-          a.addEventListener('click', function () {
-            setOpen(false);
-          });
-        });
-        document.addEventListener('keydown', function (e) {
-          if (e.key === 'Escape') setOpen(false);
+        drawer.addEventListener('click', function (e) {
+          var r = drawer.getBoundingClientRect();
+          var outside = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+          if (outside || e.target.closest('a[href^="#"]')) drawer.close();
         });
       })();
     </script>

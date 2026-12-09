@@ -3,6 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- ホーム画面に追加したときの名前とアイコン(app/app.webmanifest)。start_url は書かない=追加したページ(?v=… 付き)のまま開く。 -->
+    <link rel="manifest" href="/app/app.webmanifest" />
+    <link rel="apple-touch-icon" href="/app/images/logo/kimito-rinku-app-icon-256.png" />
+    <meta name="apple-mobile-web-app-title" content="追憶ライブ" />
+    <meta name="theme-color" content="#fff7ec" />
     <title>追憶のきらめき サポーター</title>
     <meta name="robots" content="noindex" />
     <style>
@@ -34,12 +39,12 @@
         border-radius: 12px;
         padding: 16px;
         margin-bottom: 14px;
-        box-shadow: 0 1px 6px rgba(120, 80, 50, 0.08);
+        box-shadow: 0 1px 6px rgb(120 80 50 / 8%);
       }
       .card h2 { font-size: 15px; margin: 0 0 8px; }
       ul { margin: 0; padding-left: 1.2em; font-size: 14px; }
       .boundary { display: grid; grid-template-columns: 1fr; gap: 10px; }
-      @media (min-width: 640px) {
+      @media (width >= 640px) {
         .boundary { grid-template-columns: 1fr 1fr; }
       }
       .scope {
@@ -66,6 +71,7 @@
       .plan .note { font-size: 12px; color: var(--nl-text-soft); }
       .trial-note { margin-top: 12px; }
       .badge { display: inline-block; font-size: 11px; font-weight: 700; color: #fff; background: var(--nl-accent); border-radius: 999px; padding: 1px 8px; }
+      .plan[disabled], button.primary[disabled] { opacity: 0.6; cursor: progress; }
       button.primary {
         width: 100%;
         padding: 12px;
@@ -114,6 +120,7 @@
 
       <!-- 申し込み前 -->
       <section id="joinView">
+        <p class="card msg" id="joinInfo" role="status" hidden></p>
         <div class="card">
           <h2>無料で使えるものと、サポーターでできること</h2>
           <div class="boundary">
@@ -156,7 +163,7 @@
           </div>
           <p class="msg trial-note" id="trialNote"></p>
           <p class="msg">支払いは Stripe（カード・Apple Pay・Google Pay）。カード番号はこちらには届きません。</p>
-          <p class="msg err" id="joinErr" hidden></p>
+          <p class="msg err" id="joinErr" role="alert" hidden></p>
         </div>
       </section>
 

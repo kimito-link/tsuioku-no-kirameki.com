@@ -13,7 +13,11 @@ import {
   countCommentsForLive,
   readAllCommentsForLive,
   readRecentCommentsForLive,
-  clearCommentsForLive
+  clearCommentsForLive,
+  readRecentCommentsWithCountForLive,
+  readCommentsForLiveAfterId,
+  readNewerCommentDbRowsForLive,
+  extendRowsWithNewerCommentDbRows
 } from './commentDb.js';
 import { buildDedupeKey } from './commentRecord.js';
 
@@ -128,6 +132,26 @@ describe('appendCommentsToDb + count/read', () => {
     db.close();
   });
 
+  it('readRecentCommentsWithCountForLive は件数と末尾 n 件を一緒に返す(n 以下なら全件と同じ)', async () => {
+    const db = await openCommentDb();
+    const lv = 'lv201';
+    const rows = [];
+    for (let i = 1; i <= 10; i += 1) {
+      rows.push(withKey(lv, { commentNo: String(i), text: `t${i}`, userId: 'u' }));
+    }
+    await appendCommentsToDb(db, lv, rows);
+    await appendCommentsToDb(db, 'lvOther', [withKey('lvOther', { commentNo: '1', text: 'x' })]);
+    const r3 = await readRecentCommentsWithCountForLive(db, lv, 3);
+    expect(r3.total).toBe(10);
+    expect(r3.rows.map((r) => r.commentNo)).toEqual(['8', '9', '10']);
+    const rAll = await readRecentCommentsWithCountForLive(db, lv, 50);
+    expect(rAll.total).toBe(10);
+    expect(rAll.rows).toEqual(await readAllCommentsForLive(db, lv));
+    const r0 = await readRecentCommentsWithCountForLive(db, 'lvNone', 3);
+    expect(r0).toEqual({ total: 0, rows: [] });
+    db.close();
+  });
+
   it('clearCommentsForLive で当該 live だけ消える', async () => {
     const db = await openCommentDb();
     await appendCommentsToDb(db, 'lvX', [
@@ -153,5 +177,36 @@ describe('appendCommentsToDb + count/read', () => {
     ]);
     expect(await countCommentsForLive(db, lv)).toBe(2);
     db.close();
+  });
+});
+
+describe('使い回す全件の続きだけ読んで足す(2026-12-05・横の欄の大きな記録)', () => {
+  it('続きだけ足した結果は、全件の読み直しと同じ行・同じ順(別の配信の行は入らない)', async () => {
+    const db = await openCommentDb();
+    const lv = 'lv700';
+    await appendCommentsToDb(db, lv, [1, 2, 3].map((n) => withKey(lv, { commentNo: String(n), text: `t${n}`, userId: 'u1' })));
+    const cached = await readAllCommentsForLive(db, lv);
+    await appendCommentsToDb(db, 'lv701', [withKey('lv701', { commentNo: '9', text: 'other' })]);
+    await appendCommentsToDb(db, lv, [4, 5].map((n) => withKey(lv, { commentNo: String(n), text: `t${n}`, userId: 'u2' })));
+    const total = await countCommentsForLive(db, lv);
+    const got = await extendRowsWithNewerCommentDbRows({ rows: cached, total, readAfter: (id) => readCommentsForLiveAfterId(db, lv, id) });
+    const want = await readAllCommentsForLive(db, lv);
+    expect(got).toEqual(want);
+    expect(got.slice(0, 3)).toEqual(cached);
+    // 開いて閉じる版も同じ
+    const maxId = Math.max(...cached.map((r) => Number(r.id)));
+    expect(await readNewerCommentDbRowsForLive(lv, maxId)).toEqual(want.slice(3));
+    db.close();
+  });
+
+  it('全件を持っている・id が無い・読めないときは、渡した行をそのまま返す', async () => {
+    const rows = [{ id: 1 }, { id: 2 }];
+    let calls = 0;
+    const readAfter = async () => { calls += 1; return [{ id: 3 }]; };
+    expect(await extendRowsWithNewerCommentDbRows({ rows, total: 2, readAfter })).toBe(rows);
+    expect(await extendRowsWithNewerCommentDbRows({ rows: [{ x: 1 }], total: 5, readAfter })).toEqual([{ x: 1 }]);
+    expect(calls).toBe(0);
+    expect(await extendRowsWithNewerCommentDbRows({ rows, total: 3, readAfter: async () => { throw new Error('x'); } })).toBe(rows);
+    expect(await extendRowsWithNewerCommentDbRows({ rows, total: 3, readAfter })).toEqual([{ id: 1 }, { id: 2 }, { id: 3 }]);
   });
 });

@@ -3,6 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- ホーム画面に追加したときの名前とアイコン(app/app.webmanifest)。start_url は書かない=追加したページ(?v=… 付き)のまま開く。 -->
+    <link rel="manifest" href="/app/app.webmanifest" />
+    <link rel="apple-touch-icon" href="/app/images/logo/kimito-rinku-app-icon-256.png" />
+    <meta name="apple-mobile-web-app-title" content="追憶ライブ" />
+    <meta name="theme-color" content="#fff7ec" />
     <title>君斗りんく 状態(スマホ閲覧)</title>
     <style>
       /* 配色の正本は リポジトリ直下 DESIGN.md(Tsuioku Warm Pastel)。status.html と同じトークン。
@@ -71,7 +76,7 @@
         border-radius: 12px;                              /* DESIGN.md rounded.md */
         padding: 12px 14px;
         margin-bottom: 12px;
-        box-shadow: 0 1px 6px rgba(120, 80, 50, 0.08);    /* elevation.card ── 暖色の影 */
+        box-shadow: 0 1px 6px rgb(120 80 50 / 8%);    /* elevation.card ── 暖色の影 */
       }
       section.lane h2 {
         margin: 0 0 8px;
@@ -102,6 +107,9 @@
         padding: 12px 0;
       }
       /* 共有診断 → 応援ライブビュー(ちくらん)への導線。上部に目立つボタン風リンク。 */
+      .live-view-link[hidden] {
+        display: none;
+      }
       .live-view-link {
         display: block;
         margin: 0 0 14px;

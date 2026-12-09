@@ -1,0 +1,37 @@
+# 動画の面を、PR 本文ではなく固定ページで測る。
+# 必須チェックにするときは、この job 名 video-surface-gate を branch protection の status checks に足す。
+# このワークフローは設定を変えない。
+
+name: video-surface-gate
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  video-surface-gate:
+    name: video-surface-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build extension bundles
+        run: npm run build
+
+      - name: Install Chromium
+        run: npx playwright install chromium --with-deps
+
+      - name: 固定ページで記録・会場・スクロール・点滅を測る
+        run: xvfb-run -a node scripts/video-surface-gate.mjs

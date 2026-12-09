@@ -56,7 +56,7 @@ function chip(key, label, value, unit = '', title = '') {
 /**
  * 動画のカード(YouTube・ニコ動・録画のどれでも)から、一番上の数字を決める。
  * @param {any} card
- * @returns {{ recorded: number | null, officialComments: number | null, views: number | null, chips: { key: string, label: string, value: number | string | null, unit?: string, title?: string }[] } | null}
+ * @returns {{ recorded: number | null, parentCount: number | null, replyCount: number, officialComments: number | null, views: number | null, chips: { key: string, label: string, value: number | string | null, unit?: string, title?: string }[] } | null}
  */
 export function videoTopStatsModel(card) {
   if (!card || typeof card !== 'object') return null;
@@ -76,12 +76,30 @@ export function videoTopStatsModel(card) {
   const peopleCount = fromRows == null && officialComments != null && fromPeople === officialComments ? null : fromPeople;
   const recordedRaw = fromRows != null ? fromRows : peopleCount;
   const recorded = recordedRaw != null && (recordedRaw > 0 || officialComments === 0) ? recordedRaw : null;
-  const views = count(card.viewCount);
+  const rowsArr = Array.isArray(card.videoRows) ? card.videoRows : [];
+  let replyCount = rowsArr.filter((/** @type {any} */ r) => r && (Number(r.replyLevel) === 1 || Boolean(String(r.parentId || '').trim()))).length;
+  const repliesFromRows = replyCount > 0;
+  if (replyCount === 0 && Array.isArray(b.rows)) {
+    for (const r of b.rows) {
+      replyCount += (Array.isArray(r?.creatorReplies) ? r.creatorReplies.length : 0)
+        + (Array.isArray(r?.viewerReplies) ? r.viewerReplies.length : 0);
+    }
+  }
+  // 返信を読み込んだ行から数えたときだけ「コメント N 件・返信 M 件」に分ける(人ごとの返信からの代用は記録の件数に入っていないので引かない)
   const platform = String(card.platform || b.platform || 'youtube').trim().toLowerCase();
+  // 2026-12-06(りんく「YouTube では記録カードの大きな数字の下に必ずコメント N・返信 M を出す」):
+  //   YouTube の動画は記録の件数がそのまま読み込んだ行の数(返信の行も入る)なので、返信の行がまだ 0 件でも
+  //   「コメント N 件・返信 0 件」と分けられる(作った数ではない)。YouTube の人ごとの返信も同じ行から作るので引いてよい。他のサービスは今までどおり
+  const ytRowsCounted = platform === 'youtube' && fromRows != null && replyCount <= (recorded ?? 0);
+  const parentCount = recorded != null && (repliesFromRows || ytRowsCounted) ? Math.max(0, recorded - replyCount) : null;
+  const views = count(card.viewCount);
   const bookmarkLabel = platform === 'tiktok' ? '保存' : 'マイリスト';
   const followerLabel = /** @type {Record<string, string>} */ (FOLLOWER_NOUN)[platform] || 'フォロワー';
   /** @type {{ key: string, label: string, value: number | string | null, unit?: string, title?: string }[]} */
   const chips = [{ key: 'comments', label: 'コメント', value: officialComments, unit: '件' }];
+  if (replyCount > 0) {
+    chips.push({ key: 'replies', label: '返信', value: replyCount, unit: '件', title: 'このPCに読み込んだコメントのうち、返信の件数です。' });
+  }
   const extra = [
     ['likes', '高評価'],
     ['hype', 'ハイプ'],
@@ -114,7 +132,7 @@ export function videoTopStatsModel(card) {
   const relLiveFromCard = Array.isArray(card.related) ? card.related.filter((/** @type {any} */ r) => r && r.isLive === true).length : 0;
   const relLive = count(f.relatedLiveCount) ?? (relLiveFromCard > 0 ? relLiveFromCard : null);
   if (relLive != null && relLive > 0) chips.push({ key: 'relatedLive', label: '関連でライブ中', value: relLive, unit: '件' });
-  return { recorded, officialComments, views, chips };
+  return { recorded, parentCount, replyCount, officialComments, views, chips };
 }
 
 /** v0.1.2329: 録画のチャットが読めるサービス(再生すると増える) */
@@ -132,7 +150,27 @@ const UNREAD_VIDEO_PLATFORMS = new Set(['twitcasting', 'abema', 'showroom', 'mix
 export function videoRecordedHowTo(card, recorded) {
   const c = card && typeof card === 'object' ? card : {};
   const platform = String(c.platform || c.behavior?.platform || 'youtube');
-  // v0.1.2375: ログインしていないと、ニコニコ動画は古いコメント(過去ログ)を返さない(実測: when 付きは 400 INVALID_TOKEN)。待っても増えないので正直に
+  if (c.isShorts === true) return '💬を開くと増える';
+  // 2026-12-07(りんく「全部プラットフォームがいいです」): 続きを読む仕組み(commentFeed)があるサービスは、
+  //   YouTube と同じく読み込みの状態をそのまま言う。サービスの壁で止まるときだけ、その理由を言う。
+  const cf = c.commentFeed && typeof c.commentFeed === 'object' ? c.commentFeed : null;
+  if (cf) {
+    const wall = videoFeedWallText(platform, cf);
+    if (wall) return wall;
+    if (cf.loading === true) return '続きを読み込み中…';
+    if (cf.error) return '続きの取得に失敗しました';
+    if (cf.full === true) return '読み込み上限まで到達';
+    if (cf.done === true) {
+      const unread = Math.max(0, Math.floor(Number(c.unreadReplies) || 0));
+      if (unread > 0) return '未読の返信を開くと増える';
+      const officialTotal = count(c.facts?.commentTotal) ?? count(cf.total);
+      if (officialTotal != null && recorded != null && recorded < officialTotal) return '一覧の最後まで読み込み済み';
+      return '最後まで読み込み済み';
+    }
+    // 2026-12-06: 横の欄を開いているあいだ自動で続きを読む(ytVideoAutoFeed・vodAutoFeed)。スクロールは頼まない
+    return '待っていると自動で増える';
+  }
+  // v0.1.2375: ログインしていないと、ニコニコ動画は古いコメント(過去ログ)を返さない(実測: when 付きは 400 INVALID_TOKEN)
   if (platform === 'niconico') return 'ニコニコ動画が返すのはここまでです';
   if (REPLAY_CHAT_PLATFORMS.has(platform)) return '再生すると増える';
   if (UNREAD_VIDEO_PLATFORMS.has(platform)) {
@@ -140,8 +178,72 @@ export function videoRecordedHowTo(card, recorded) {
     // ツイキャスのメンバーシップ限定の録画(カードの emptyHint・videoWatchCard.js)。待っても読めないので理由を言う
     return c.emptyHint === VIDEO_GRID_EMPTY_HINT_MEMBERS ? 'メンバー限定で読めません' : 'この動画はまだ読めません';
   }
-  if (c.isShorts === true) return '💬を開くと増える';
-  return '下へスクロールで増える';
+  return '待っていると自動で増える';
+}
+
+/**
+ * サービスの側の壁で、これより先を読めないときの一言(読めるなら '')。
+ *   ・ニコニコ動画: 古いコメント(過去ログ)はログインが要る。プレミアム会員でないと返さないことがある(nicoVideoCommentWalk.js)
+ *   ・ツイキャス: 見せるのは新しい方から約 1,000 件まで(tcVodCommentWalk.js・2026-12-02 実測)
+ * @param {string} platform
+ * @param {any} cf
+ */
+export function videoFeedWallText(platform, cf) {
+  if (platform === 'niconico') {
+    if (cf.error === 'login') return 'ログインすると古いコメントも読めます';
+    if (cf.error === 'premium') return '古いコメントはプレミアム会員だけ読めます';
+  }
+  if (platform === 'twitcasting' && cf.full === true) return 'ツイキャスが出すのは新しい約1,000件までです';
+  return '';
+}
+
+/**
+ * 2026-12-07(りんく「読み込みが全部おわったかどうかわからない」): 記録の札の一番上に出す、読み込みの状態。
+ *   コメント欄を読む仕組み(commentFeed)が無いサービスは 'none'(札に何も足さない)。
+ *   'waiting' はページを1つ読み終えて次を待っている間(自動で続きを読む)なので、見た目は「読み込み中」と同じ。
+ * @param {any} card
+ * @returns {{ state: 'none' | 'loading' | 'waiting' | 'done' | 'stopped', label: string }}
+ */
+export function videoLoadState(card) {
+  const c = card && typeof card === 'object' ? card : {};
+  const cf = c.commentFeed && typeof c.commentFeed === 'object' ? c.commentFeed : null;
+  if (!cf) return { state: 'none', label: '' };
+  if (cf.error) return { state: 'stopped', label: '止まりました' };
+  if (cf.done === true || cf.full === true) return { state: 'done', label: '✓ 読み込み完了' };
+  if (cf.loading === true) return { state: 'loading', label: '読み込み中…' };
+  return { state: 'waiting', label: '読み込み中…' };
+}
+
+/** これより多い動画は読み終わるまで数分かかる(実測 2026-12-07: 3,080 件の動画で約8分) */
+export const VIDEO_LOAD_SLOW_TOTAL = 1000;
+
+/**
+ * 2026-12-07(りんく「読み込みが全部おわったかどうかわからない」の続き): 読み込み中は、どこまで進んだか(%)と、
+ *   コメントが多い動画では「数分かかる・終わると音が鳴る」を出す。止まって見えないようにするため。
+ * @param {any} card
+ * @param {{ recorded: number | null, officialComments: number | null } | null} m
+ * @returns {{ label: string, hint: string }}
+ */
+export function videoLoadProgressText(card, m) {
+  const s = videoLoadState(card);
+  if (s.state !== 'loading' && s.state !== 'waiting') return { label: s.label, hint: '' };
+  const total = m?.officialComments ?? null;
+  const got = m?.recorded ?? null;
+  if (total == null || total <= 0 || got == null) return { label: s.label, hint: '' };
+  const pct = Math.max(0, Math.min(99, Math.floor((got / total) * 100)));
+  const hint = total >= VIDEO_LOAD_SLOW_TOTAL ? '数分かかります。終わると音が鳴ります' : '';
+  return { label: `${s.label} ${pct}%`, hint };
+}
+
+/** @param {any} card @param {{ recorded: number | null, officialComments: number | null } | null} [m] */
+function videoLoadStateHtml(card, m = null) {
+  const s = videoLoadState(card);
+  if (s.state === 'none') return '';
+  const t = videoLoadProgressText(card, m);
+  return (
+    `<div class="nl-video-stat-load" data-load-state="${esc(s.state)}">${esc(t.label)}</div>` +
+    (t.hint ? `<div class="nl-live-stat-sub nl-video-stat-load-hint" style="white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35">${t.hint.split('。').filter(Boolean).map((x) => esc(x)).join('。<br>')}</div>` : '')
+  );
 }
 
 /** 記録の札の中の、公式件数つきの一言(新しい行は足さない)
@@ -173,7 +275,7 @@ function recordedProgress(m) {
 
 /**
  * ライブの横の欄の上と同じ形の HTML。カードが無ければ ''。
- * v0.1.2321: 「記録」が、いま読んだ件数であることと、スクロールで増えることを札の中で分かるようにする。
+ * v0.1.2321: 「記録」が、いま読んだ件数であることと、どうすれば増えるかを札の中で分かるようにする。
  * @param {any} card
  * @returns {string}
  */
@@ -181,13 +283,18 @@ export function videoTopStatsHtml(card) {
   const m = videoTopStatsModel(card);
   if (!m) return '';
   const official = `<div class="nl-live-stat-sub nl-live-stat-sub--official">${recordedSubHtml(m, videoRecordedHowTo(card, m.recorded))}</div>`;
+  const replySplit = m.parentCount != null
+    ? `<div class="nl-live-stat-sub nl-video-stat-reply-split">コメント ${esc(fmt(m.parentCount))} 件・返信 ${esc(fmt(m.replyCount))} 件</div>`
+    : '';
   return (
     `<div class="nl-live-stat-cards" ${VIDEO_TOP_STATS_ATTR}="1" role="group" aria-label="この動画の数字">` +
     `<div class="nl-live-stat-card nl-live-stat-card--comments" title="この動画のページから、いま読み込んだコメントの件数です。">` +
     `<img class="nl-live-stat-icon" src="images/yukkuri-charactore-english/link/link-yukkuri-smile-mouth-open.png" alt="" decoding="async" />` +
     `<div class="nl-live-stat-label">記録</div>` +
+    videoLoadStateHtml(card, m) +
     `<div class="nl-live-stat-value${m.recorded == null ? ' is-placeholder' : ''}">${esc(fmt(m.recorded))}</div>` +
     `<div class="nl-live-stat-unit">件読んだ</div>` +
+    replySplit +
     official +
     recordedProgress(m) +
     `</div>` +

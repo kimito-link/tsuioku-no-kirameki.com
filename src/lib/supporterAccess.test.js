@@ -4,6 +4,7 @@ import {
   KEY_SUPPORTER_DEVICE,
   KEY_SUPPORTER_FIRST_SEEN_AT,
   KEY_SUPPORTER_LICENSE,
+  KEY_SUPPORTER_OFFLINE_SINCE,
   checkCreditBadge,
   checkMarketingAccess,
   saveSupporterCode
@@ -75,6 +76,40 @@ describe('supporterAccess', () => {
     const r = await checkMarketingAccess({ storage: st, nowMs: T0, enforced: true, fetchImpl: f, publicKeys: s.keys });
     expect(r.reason).toBe('grace');
     expect(st.m.get(KEY_SUPPORTER_LICENSE)).toBe(lic);
+  });
+
+  it('コードはあるのにサーバーに届かず証明書も無い: 届かなくなってから7日は開ける・それを過ぎたら閉じる(2026-12-05)', async () => {
+    const st = memStorage({ [KEY_SUPPORTER_FIRST_SEEN_AT]: T0 - 100 * DAY, [KEY_SUPPORTER_CODE]: CODE });
+    const off = vi.fn(async () => { throw new Error('offline'); });
+    const r1 = await checkMarketingAccess({ storage: st, nowMs: T0, enforced: true, fetchImpl: off });
+    expect(r1.allowed).toBe(true);
+    expect(r1.reason).toBe('unverifiable');
+    expect(st.m.get(KEY_SUPPORTER_OFFLINE_SINCE)).toBe(T0);
+    const r2 = await checkMarketingAccess({ storage: st, nowMs: T0 + 6 * DAY, enforced: true, fetchImpl: off });
+    expect(r2.allowed).toBe(true);
+    expect(st.m.get(KEY_SUPPORTER_OFFLINE_SINCE)).toBe(T0);
+    const r3 = await checkMarketingAccess({ storage: st, nowMs: T0 + 8 * DAY, enforced: true, fetchImpl: off });
+    expect(r3.allowed).toBe(false);
+  });
+
+  it('サーバーに届いて答えが返ったら届かなかった印は消える・知らないコードは開けない', async () => {
+    const st = memStorage({
+      [KEY_SUPPORTER_FIRST_SEEN_AT]: T0 - 100 * DAY,
+      [KEY_SUPPORTER_CODE]: CODE,
+      [KEY_SUPPORTER_OFFLINE_SINCE]: T0 - DAY
+    });
+    const nf = vi.fn(async () => ({ ok: false, status: 404, json: async () => ({}) }));
+    const r = await checkMarketingAccess({ storage: st, nowMs: T0, enforced: true, fetchImpl: nf });
+    expect(r.allowed).toBe(false);
+    expect(st.m.has(KEY_SUPPORTER_OFFLINE_SINCE)).toBe(false);
+  });
+
+  it('コードが無ければ届かなくても開けない(お試しが終わった人)', async () => {
+    const st = memStorage({ [KEY_SUPPORTER_FIRST_SEEN_AT]: T0 - 100 * DAY });
+    const off = vi.fn(async () => { throw new Error('offline'); });
+    const r = await checkMarketingAccess({ storage: st, nowMs: T0, enforced: true, fetchImpl: off });
+    expect(r.allowed).toBe(false);
+    expect(off).not.toHaveBeenCalled();
   });
 
   it('解約済み(サーバーが active=false)なら手元の証明書を消す', async () => {

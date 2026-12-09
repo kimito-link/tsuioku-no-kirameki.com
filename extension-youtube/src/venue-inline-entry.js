@@ -26,12 +26,13 @@ import { createPageWatchScheduler } from '../../src/lib/pageWatchScheduler.js';
 import { isVenuePageHidden } from '../../src/lib/venuePaintSchedule.js';
 import { installLastStreamUrlRemember } from './pfLastStreamUrl.js';
 import { venueRootVisibilityAction } from '../../src/lib/venueWatchPageVisibility.js';
-import { VIDEO_WATCH_CARD_KEYS, KEY_VIEWER_BEHAVIOR_BOARD } from '../../src/lib/storageKeys.js';
+import { VIDEO_WATCH_CARD_KEYS, KEY_VIEWER_BEHAVIOR_BOARD, KEY_VENUE_BUTTON_VISIBLE, isVenueButtonVisible } from '../../src/lib/storageKeys.js';
 import { videoCardWrapForKey } from '../../src/lib/youtube/ytVideoWatchCard.js';
 import { ytRelatedVideosFromDom, countYtRelatedLiveVideos } from '../../src/lib/youtube/ytRelatedVideos.js';
 import { hypePointsFromDom, hypeRankFromRootAttr } from '../../src/lib/videoWatch/videoOfficialMetrics.js';
 import { videoBoardFromWatchCard } from '../../src/lib/youtube/ytVenueStandaloneVideo.js';
 import { createVideoBoardArchiveHydrator, readVideoArchiveViaRuntime } from '../../src/lib/videoWatch/videoBoardArchiveHydrate.js';
+import { videoIdentityFromUrl } from '../../src/lib/videoWatch/videoIdentity.js';
 import { venueVideoPageFromUrl, venueVideoSummarySeed, vodWatchPageFromUrl } from '../../src/lib/videoWatch/vodWatchUrl.js';
 import { applyVenueToggleClearance } from '../../src/lib/venueToggleClearance.js';
 import { reattachVenueOverlayHost } from '../../src/lib/venueOverlayHost.js';
@@ -71,12 +72,15 @@ function ensureBaseFontSize() {
 
 let mountedVid = '';
 /** v0.1.2375: 録画のコメントの続きを読めるサービス(録画の入口 vod-video-watch-entry.js の vodFeedReaders と同じ並び) */
-const VOD_FEED_PLATFORMS = new Set(['twitch', 'kick', 'twitcasting', 'tiktok']); // v0.1.2375: TikTok の動画も(ttVodCommentFeed.js)
+// 2026-12-07: ニコニコ動画も(過去ログを読み足す・nico-video-watch-entry.js。動画の id は videoIdentityFromUrl の sm9 など)
+const VOD_FEED_PLATFORMS = new Set(['twitch', 'kick', 'twitcasting', 'tiktok', 'niconico']); // v0.1.2375: TikTok の動画も(ttVodCommentFeed.js)
 /** v0.1.2303: YouTube の動画のコメントを全部読む(会場の「コメントを全部読む」・下まで送ったら続き)。ほかのサービスでは使わない */
 const ytCommentFeed = IS_TWITCH_PAGE ? null : createYtVenueCommentFeed({ getVideoId: () => (/^[A-Za-z0-9_-]{11}$/.test(mountedVid) ? mountedVid : '') });
 /** v0.1.2369: Twitch 録画のコメントの続き(下まで送ると録画の入口が次の 1 ページを足す)。
  *  v0.1.2375: Kick・ツイキャスの録画も同じ形(動画の id は録画の入口が書くのと同じ vodWatchPageFromUrl から)。ほかのサービスでは使わない */
-const twVodFeed = VOD_FEED_PLATFORMS.has(STAT_PLATFORM) ? createVodVenueCommentFeed(document, { getVideoId: () => vodWatchPageFromUrl(location.href)?.videoId || '' }) : null;
+const twVodFeed = VOD_FEED_PLATFORMS.has(STAT_PLATFORM) ? createVodVenueCommentFeed(document, {
+  getVideoId: () => (IS_NICO_VIDEO_PAGE ? (videoIdentityFromUrl(location.href)?.key || '') : (vodWatchPageFromUrl(location.href)?.videoId || '')),
+}) : null;
 /**
  * 会場の数字の帯の材料(ニコ生版 v0.1.1963・パネルを開かなくても数字が出る)。パネルが受け取るのと同じ形のスナップショットを、
  *   配信のまとめ(yt_stream_summaries)から作る(記録件数はまとめの itemCount)。15秒に1回まで(venueStatCardsSelf.js)。
@@ -203,6 +207,24 @@ function syncVenueGiftButton() {
   if (btn.hidden !== hide) btn.hidden = hide; // v0.1.2308: 同じなら書かない
 }
 
+/**
+ * 横の欄の設定「視聴ページに『会場モード』ボタンを出す」(既定 ON)。ニコ生版(content-entry.js の readVenueButtonVisible)と同じく
+ *   ページを開いたときに1回読み、OFF なら会場のボタンを出さない(反映は視聴ページの再読み込みのあと)。
+ *   キーは仕切り(ytMergedIsolation)を通るので、横の欄(yt-sidepanel.html)が書いた値をそのまま読む。
+ *   ニコニコ動画のページの横の欄はニコ生版の画面(仕切りの外)なので、ここでは読まない(従来どおり出す)。
+ *   読めなかったときは出す(設定の読み取り失敗で機能が黙って消えるのを避ける)。
+ */
+let venueButtonAllowed = true;
+async function readVenueButtonAllowed() {
+  if (IS_NICO_VIDEO_PAGE) return;
+  try {
+    const r = await chrome.storage.local.get(KEY_VENUE_BUTTON_VISIBLE);
+    venueButtonAllowed = isVenueButtonVisible(r?.[KEY_VENUE_BUTTON_VISIBLE]);
+  } catch {
+    venueButtonAllowed = true;
+  }
+}
+
 function sync() {
   // Twitch/Kick: 既存の見回りで入力欄の位置を取り直し、スタンプ案内が出ていても被らない高さにする（新しい Observer は足さない）
   applyVenueToggleClearance(document, PAGE_PLATFORM?.id);
@@ -217,6 +239,8 @@ function sync() {
   setRootShown(true);
   paintVideoWatchCard(vid);
   paintViewerBehaviorBoard(vid);
+  // 設定で会場のボタンを出さないときは、カード・行動ボード(横の欄の材料)だけ描いて会場は作らない
+  if (!venueButtonAllowed) return;
   unhideVenueModeFromOldVideoRule();
   if (vid !== mountedVid) {
   __ytSetVenueLiveId(pseudoLvForVideoId(vid));
@@ -232,6 +256,7 @@ function sync() {
       getVideoBoard: videoBoardSource,
       ...(twVodFeed ? { videoCommentFeed: twVodFeed } : {}),
       statPlatform: STAT_PLATFORM,
+      isLivePage: isCurrentWatchLiveNow,
       // ニコニコ動画は会場から発言する口が無いので入力欄を出さない(押しても送れない欄を置かない)
       ...(IS_NICO_VIDEO_PAGE ? {} : { postComment: (/** @type {string} */ text) => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: mountedVid, text }) }),
       postReasonText: (reason) => ytCommentSendReasonText(reason, '', PAGE_PLATFORM?.id || ''),
@@ -242,6 +267,7 @@ function sync() {
       getVideoBoard: videoBoardSource,
       ...(ytCommentFeed ? { videoCommentFeed: ytCommentFeed } : {}),
       statPlatform: STAT_PLATFORM,
+      isLivePage: isCurrentWatchLiveNow,
       postComment: (text) => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: mountedVid, text }),
       postReasonText: ytCommentSendReasonText,
       // 0.1.113: 💲 スーパーチャットの窓を開く(ニコ生版 v0.1.1870 のギフトと同じ。支払いは YouTube 本体で利用者がする)。
@@ -281,7 +307,7 @@ const PREFETCH = [
 ];
 
 // YouTube はページを読み直さずに動画を移る。共通スケジューラで監視し、裏タブでは 10 秒に間引く。
-void ytPrefetchLocalAssets(PREFETCH).then(() => {
+void Promise.all([ytPrefetchLocalAssets(PREFETCH), readVenueButtonAllowed()]).then(() => {
   const venueSyncSched = createPageWatchScheduler({
     baseTickMs: 1000,
     getUrl: () => String(location.href || ''),

@@ -36,13 +36,16 @@
 
 import { normalizeMonotonicLiveId } from './monotonicCommentCount.js';
 import { buildDedupeKey } from './commentRecord.js';
-import { classifyRecordRow } from './commentRecordBreakdown.js';
+import { classifyRecordRow, recordRowSupportLabel } from './commentRecordBreakdown.js';
 
 /** 通常以外の分類(足す順番もこの順。数の少ない分類から先に追いつかせる)。 */
-const OTHER_KINDS = /** @type {const} */ (['broadcaster', 'followNotice', 'otherSystem', 'interestArrival', 'paid']);
+const OTHER_KINDS = /** @type {const} */ (['broadcaster', 'followNotice', 'otherSystem', 'interestArrival', 'paid', 'event']);
+
+/** 種類ごとの呼び名で分けて数える分類(有料・知らせ)。 */
+const SPLIT_KINDS = /** @type {const} */ (['paid', 'event']);
 
 /**
- * @typedef {{ normal: number, interestArrival: number, followNotice: number, otherSystem: number, broadcaster: number, paid: number }} KindCounts
+ * @typedef {{ normal: number, interestArrival: number, followNotice: number, otherSystem: number, broadcaster: number, paid: number, event: number }} KindCounts
  * @typedef {KindCounts & { record: number }} LockedBreakdown
  * @typedef {{
  *   lv: string,
@@ -50,7 +53,10 @@ const OTHER_KINDS = /** @type {const} */ (['broadcaster', 'followNotice', 'other
  *   hidden: boolean,
  *   broadcasterUid: string,
  *   kindByKey: Map<string, keyof KindCounts>,
+ *   labelByKey: Map<string, string>,
+ *   parts: { paid: Map<string, number>, event: Map<string, number> },
  *   lastRows: unknown,
+ *   lastRowsCopy?: unknown[] | null,
  *   known: KindCounts,
  *   locked: LockedBreakdown
  * }} RecordBreakdownInStepState
@@ -62,13 +68,16 @@ const OTHER_KINDS = /** @type {const} */ (['broadcaster', 'followNotice', 'other
  *   followNotice: number,
  *   otherSystem: number,
  *   paid: number,
+ *   event: number,
+ *   paidParts?: Array<[string, number]>,
+ *   eventParts?: Array<[string, number]>,
  *   _broadcasterCount?: number
  * }} InStepBreakdown
  */
 
 /** @returns {KindCounts} */
 function zeroCounts() {
-  return { normal: 0, interestArrival: 0, followNotice: 0, otherSystem: 0, broadcaster: 0, paid: 0 };
+  return { normal: 0, interestArrival: 0, followNotice: 0, otherSystem: 0, broadcaster: 0, paid: 0, event: 0 };
 }
 
 /** @returns {RecordBreakdownInStepState} */
@@ -79,7 +88,10 @@ export function createRecordBreakdownInStepState() {
     hidden: false,
     broadcasterUid: '',
     kindByKey: new Map(),
+    labelByKey: new Map(),
+    parts: { paid: new Map(), event: new Map() },
     lastRows: null,
+    lastRowsCopy: null,
     known: zeroCounts(),
     locked: { ...zeroCounts(), record: 0 }
   };
@@ -113,12 +125,27 @@ function ingestRows(state, seen) {
     // 配信者が分かった/変わった: 分類をやり直す(配信者の行を通常から外す)。
     state.broadcasterUid = bc;
     state.kindByKey = new Map();
+    state.labelByKey = new Map();
+    state.parts = { paid: new Map(), event: new Map() };
     state.lastRows = null;
+    state.lastRowsCopy = null;
     state.known = zeroCounts();
   }
   if (rows === state.lastRows) return; // 同じ配列(描き直しの使い回し)は数え直さない
+  // ★2026-12-05: 前に数えた行のうしろに足されただけなら、足された行だけ数える(同じ行は何度数えても結果が同じ)。
+  //   記録が増えるたびに4万行の重複キーを作り直していた(遅い PC 計測・scripts/measure-panel-load.mjs)。
+  const prev = Array.isArray(state.lastRowsCopy) ? state.lastRowsCopy : null;
+  let from = prev && rows.length >= prev.length ? prev.length : 0;
+  for (let i = 0; i < from; i++) {
+    if (rows[i] !== /** @type {unknown[]} */ (prev)[i]) {
+      from = 0;
+      break;
+    }
+  }
   state.lastRows = rows;
-  for (const row of rows) {
+  state.lastRowsCopy = rows.slice();
+  for (let i = from; i < rows.length; i++) {
+    const row = rows[i];
     if (!row || typeof row !== 'object') continue;
     const r = /** @type {any} */ (row);
     if (!String(r.text ?? '').trim()) continue;
@@ -130,10 +157,44 @@ function ingestRows(state, seen) {
     // 同じ行の写し(テール等)に userId が無いだけのときは、配信者のまま(配信者の uid が変わったら台帳ごとやり直す)
     if (prev === 'broadcaster') continue;
     // 同じ行が後から書き足された(配信者の userId が付いた等)ときは、今の分け方に移す(数は1のまま)
-    if (prev) state.known[prev] -= 1;
+    if (prev) {
+      state.known[prev] -= 1;
+      movePart(state, prev, state.labelByKey.get(key) || '', -1);
+      state.labelByKey.delete(key);
+    }
     state.kindByKey.set(key, kind);
     state.known[kind] += 1;
+    if (kind === 'paid' || kind === 'event') {
+      const label = recordRowSupportLabel(r);
+      state.labelByKey.set(key, label);
+      movePart(state, kind, label, 1);
+    }
   }
+}
+
+/**
+ * @param {RecordBreakdownInStepState} state
+ * @param {keyof KindCounts} kind
+ * @param {string} label 空 = そのサービスの呼び名が分からない(分けずにまとめで出す)
+ * @param {number} delta
+ */
+function movePart(state, kind, label, delta) {
+  if (kind !== 'paid' && kind !== 'event') return;
+  const m = state.parts[kind];
+  const k = label || '';
+  const n = (m.get(k) || 0) + delta;
+  if (n > 0) m.set(k, n);
+  else m.delete(k);
+}
+
+/**
+ * 種類ごとの数(呼び名の分からない行が混ざっているときは分けない)。
+ * @param {Map<string, number>} m
+ * @returns {Array<[string, number]> | undefined}
+ */
+function partsList(m) {
+  if (!m.size || m.has('')) return undefined;
+  return [...m.entries()];
 }
 
 /** @param {unknown} v */
@@ -144,9 +205,10 @@ function recordOrNull(v) {
 /**
  * @param {KindCounts} c
  * @param {number} total
+ * @param {RecordBreakdownInStepState} [state] 種類ごとの数(台帳)。表示の数と合計が同じときだけ formatCommentRecordBreakdownLine が分ける
  * @returns {InStepBreakdown}
  */
-function toBreakdown(c, total) {
+function toBreakdown(c, total, state) {
   /** @type {InStepBreakdown} */
   const out = {
     total,
@@ -154,8 +216,15 @@ function toBreakdown(c, total) {
     interestArrival: c.interestArrival,
     followNotice: c.followNotice,
     otherSystem: c.otherSystem,
-    paid: c.paid
+    paid: c.paid,
+    event: c.event
   };
+  if (state) {
+    for (const k of SPLIT_KINDS) {
+      const list = c[k] > 0 ? partsList(state.parts[k]) : undefined;
+      if (list) out[k === 'paid' ? 'paidParts' : 'eventParts'] = list;
+    }
+  }
   if (c.broadcaster > 0) out._broadcasterCount = c.broadcaster;
   return out;
 }
@@ -201,12 +270,19 @@ export function resolveRecordBreakdownInStep(state, lv, recorded, seen, opts = {
   }
 
   const K = state.known;
-  const knownTotal = K.normal + K.interestArrival + K.followNotice + K.otherSystem + K.broadcaster + K.paid;
+  const knownTotal = K.normal + K.interestArrival + K.followNotice + K.otherSystem + K.broadcaster + K.paid + K.event;
   const L = state.locked;
   // 記録が数字でないときは、読んだ行の数を記録とみなす。記録は同じ配信で減らない(単調ゲートの後)が、念のため前の値を下回らせない。
   const record = Math.max(recordOrNull(recorded) ?? knownTotal, L.record);
   const unread = record - knownTotal;
 
+  if (unread === 0 && record > 0) {
+    // 台帳が記録とぴったり同じ数: 台帳の分け方そのものを出す。前に出した内訳は、行の種類が分かる前(開いた直後の
+    //   直近の行・配信者が分かる前)に数えたことがある。そのまま「減らさない」と、有料の応援も全部「通常」のまま
+    //   動かなかった(2026-12-06 Twitch e2e: 台帳は 通常2/有料3/知らせ1/配信者2 なのに画面は「通常 8」)。
+    state.locked = { ...K, record };
+    return toBreakdown(state.locked, record, state);
+  }
   if (unread <= breakdownCoverageSlack(record)) {
     // 台帳が記録を覆っている: 前に出した内訳へ、増えた記録の分だけを足す(どれも減らない・合計=記録)
     let budget = record - L.record;
@@ -219,7 +295,7 @@ export function resolveRecordBreakdownInStep(state, lv, recorded, seen, opts = {
     }
     next.normal = L.normal + budget;
     state.locked = next;
-    return toBreakdown(next, record);
+    return toBreakdown(next, record, state);
   }
 
   // まとめ読み込みの途中(まだ読んでいない行が多い): 分かっている分類はそのまま、残りを通常へ。固定しない。
@@ -231,5 +307,5 @@ export function resolveRecordBreakdownInStep(state, lv, recorded, seen, opts = {
     others += provisional[k];
   }
   provisional.normal = Math.max(0, record - others);
-  return toBreakdown(provisional, record);
+  return toBreakdown(provisional, record, state);
 }

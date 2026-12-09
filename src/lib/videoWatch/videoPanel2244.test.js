@@ -17,6 +17,7 @@ import {
   installViewerBehaviorBoardFromStorage,
   pulseVideoPageTabForSidePanel,
   VIDEO_WATCH_ROOT_ATTR,
+  VIDEO_WATCH_HIDE_STYLE_ID,
   VIDEO_WATCH_REREAD_MESSAGE,
   VIEWER_BEHAVIOR_BOARD_EL_ID,
 } from '../../extension/viewerBehaviorBoardPaint.js';
@@ -54,6 +55,7 @@ function fakeTabs(initialActive) {
     },
     windows: { getCurrent: async () => ({ id: 1 }) },
     navigate(tab) { byId.set(tab.id, tab); for (const fn of upd) fn(tab.id, { url: tab.url }, tab); },
+    reload(tab) { byId.set(tab.id, tab); for (const fn of upd) fn(tab.id, { status: 'complete' }, tab); },
     activate(tab) { byId.set(tab.id, tab); for (const fn of act) fn({ tabId: tab.id, windowId: tab.windowId }); },
   };
 }
@@ -150,12 +152,58 @@ describe('① 横の欄を開いたまま同じタブでページを移っても
     pulseVideoPageTabForSidePanel();
     pulseVideoPageTabForSidePanel();
     expect(sendToTab).toHaveBeenCalledTimes(2);
-    expect(sendToTab).toHaveBeenCalledWith(5, { type: VIDEO_WATCH_REREAD_MESSAGE, key: 'twvod:2940252213' });
+    // 横の欄が見えているあいだの見回りは、録画のコメントの続きを1ページずつ自動で読む合図(autoMore)も付ける
+    expect(sendToTab).toHaveBeenCalledWith(5, { type: VIDEO_WATCH_REREAD_MESSAGE, key: 'twvod:2940252213', autoMore: true });
     t.navigate({ id: 5, windowId: 1, active: true, url: 'https://www.twitch.tv/sasatikk' });
     await flush();
     sendToTab.mockClear();
     pulseVideoPageTabForSidePanel();
     expect(sendToTab).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['ニコニコ動画', 'https://www.nicovideo.jp/watch/sm9', KEY_NICO_VIDEO_WATCH_CARD, { videoId: 'sm9', at: 1, card: { kind: 'video', platform: 'niconico', behavior: null } }],
+    ['YouTube', 'https://www.youtube.com/watch?v=kKl0E22tU78', KEY_YT_VIDEO_WATCH_CARD, ytWrap],
+    ['Twitch 録画', TW_VOD, KEY_VOD_VIDEO_WATCH_CARD, vodWrap(TW_VOD, 3)],
+    ['Kick 録画', 'https://kick.com/sirgime/videos/01a20e11-4ea8-7eba-b3ef-a132654bb4bf', KEY_VOD_VIDEO_WATCH_CARD, vodWrap('https://kick.com/sirgime/videos/01a20e11-4ea8-7eba-b3ef-a132654bb4bf', 3)],
+    ['ツイキャス録画', 'https://twitcasting.tv/c:yuucho311/movie/843232645', KEY_VOD_VIDEO_WATCH_CARD, vodWrap('https://twitcasting.tv/c:yuucho311/movie/843232645', 2)],
+    ['ABEMA 見逃し', 'https://abema.tv/video/episode/90-2069_s1_p2', KEY_VOD_VIDEO_WATCH_CARD, vodWrap('https://abema.tv/video/episode/90-2069_s1_p2', 2)],
+    ['TikTok', TIKTOK, KEY_VOD_VIDEO_WATCH_CARD, vodWrap(TIKTOK, 2)],
+    ['SHOWROOM', 'https://www.showroom-live.com/premium_live/nil_room/m90251', KEY_VOD_VIDEO_WATCH_CARD, vodWrap('https://www.showroom-live.com/premium_live/nil_room/m90251', 2)],
+    ['ミクチャ', 'https://mixch.tv/u/17526391/live_archives/987654321', KEY_VOD_VIDEO_WATCH_CARD, vodWrap('https://mixch.tv/u/17526391/live_archives/987654321', 2)],
+    ['ふわっち', 'https://whowatch.tv/archives/12345', KEY_VOD_VIDEO_WATCH_CARD, vodWrap('https://whowatch.tv/archives/12345', 2)],
+  ])('%s は同じ URL の再読み込み完了後も動画の印と隠す style を戻す', async (_label, url, storageKey, wrap) => {
+    const doc = freshDoc();
+    const tab = { id: 5, windowId: 1, active: true, url };
+    const t = fakeTabs(tab);
+    const extra = url.includes('youtube.com') ? { 'ytm:sum:v1:kKl0E22tU78': { videoId: 'kKl0E22tU78', contentKind: 'video' } } : {};
+    const s = fakeStorage({ [storageKey]: wrap, ...extra });
+    const sendToTab = vi.fn(() => Promise.resolve());
+    installViewerBehaviorBoardFromStorage({ document: doc, storage: s.storage, getUrl: () => '', placement: 'flow', sources: 'video', sendToTab, tabs: t.api, windows: t.windows });
+    await flush();
+    expect(doc.documentElement.getAttribute(VIDEO_WATCH_ROOT_ATTR)).toBe('1');
+    doc.documentElement.removeAttribute(VIDEO_WATCH_ROOT_ATTR);
+    doc.getElementById(VIDEO_WATCH_HIDE_STYLE_ID)?.remove();
+    sendToTab.mockClear();
+    t.reload(tab);
+    await flush();
+    expect(doc.documentElement.getAttribute(VIDEO_WATCH_ROOT_ATTR)).toBe('1');
+    expect(doc.getElementById(VIDEO_WATCH_HIDE_STYLE_ID)).not.toBeNull();
+    // 続き読みは既存の見回りだけ。再読み込み完了ではやり直さない
+    expect(sendToTab).not.toHaveBeenCalled();
+  });
+
+  it('YouTube のライブの再読み込み完了では印を付けない', async () => {
+    const doc = freshDoc();
+    const tab = { id: 6, windowId: 1, active: true, url: 'https://www.youtube.com/watch?v=LIVE0000000' };
+    const t = fakeTabs(tab);
+    const s = fakeStorage({ 'ytm:sum:v1:LIVE0000000': { videoId: 'LIVE0000000', contentKind: 'live', isLive: true } });
+    installViewerBehaviorBoardFromStorage({ document: doc, storage: s.storage, getUrl: () => '', placement: 'flow', sources: 'video', tabs: t.api, windows: t.windows });
+    await flush();
+    expect(doc.documentElement.hasAttribute(VIDEO_WATCH_ROOT_ATTR)).toBe(false);
+    t.reload(tab);
+    await flush();
+    expect(doc.documentElement.hasAttribute(VIDEO_WATCH_ROOT_ATTR)).toBe(false);
   });
 });
 
@@ -201,6 +249,10 @@ describe('② 録画・ニコ動へ移ったら、外枠はそのサービスの
     ['https://twitcasting.tv/c:yuucho311/movie/843232645', ytSrc('&site=kick'), ytSrc('&site=twitcasting')],
     // 実機: YouTube → ニコ動 sm9 で YouTube 版のまま
     ['https://www.nicovideo.jp/watch/sm9', ytSrc('&stream=yt%3AkKl0E22tU78&site=youtube'), NICO_BASE],
+    // 同じサービスでも、ライブの配信キーが付いた中身は動画用（配信なし）へ
+    [TW_VOD, ytSrc('&stream=twitch%3Asasatikk&site=twitch'), ytSrc('&site=twitch')],
+    ['https://abema.tv/video/episode/90-2069_s1_p2', ytSrc('&stream=abema%3Ap-90-2069_s1_p2&site=abema'), ytSrc('&site=abema')],
+    ['https://www.nicovideo.jp/watch/sm9', `${NICO_BASE}&lv=lv351841372`, NICO_BASE],
   ])('%s(今 %s)→ %s', (url, cur, want) => {
     expect(videoPanelSrcForTab(url, cur, NICO_BASE)).toBe(want);
   });
@@ -213,10 +265,10 @@ describe('② 録画・ニコ動へ移ったら、外枠はそのサービスの
     ['https://live.nicovideo.jp/watch/lv351841372', ytSrc('&site=youtube')],
     ['https://www.tiktok.com/', ytSrc('&site=abema')],
     ['https://abema.tv/now-on-air/abema-news', ytSrc('&site=abema')],
-    // 同じサービスの中身を見せているなら保つ(ライブの配信を見せていても作り直さない)
-    [TW_VOD, ytSrc('&stream=twitch%3Asasatikk&site=twitch')],
-    // ニコ生の配信を見せているならニコ動でも保つ
-    ['https://www.nicovideo.jp/watch/sm9', `${NICO_BASE}&lv=lv351841372`],
+    // 同じサービスの動画用の中身（配信キーなし）は保つ
+    [TW_VOD, ytSrc('&site=twitch')],
+    // ニコ動で、すでに配信なしのニコ生版なら保つ
+    ['https://www.nicovideo.jp/watch/sm9', NICO_BASE],
   ])('%s(今 %s)は付け替えない', (url, cur) => {
     expect(videoPanelSrcForTab(url, cur, NICO_BASE)).toBeNull();
   });

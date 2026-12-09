@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, cpSync, renameSync, symlinkSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { compareVersions, copyExtension, snapshot, assertBrowserClosed, isolatedGitEnvironment, ensureParentDir, userDataDirOf, profilesLoadExtension, blockingBrowsers } from './copy-ext.mjs';
+import { compareVersions, copyExtension, snapshot, assertBrowserClosed, isolatedGitEnvironment, ensureParentDir, userDataDirOf, profilesLoadExtension, blockingBrowsers, renameWithRetry, runtimeNote, wantsRequireClosed } from './copy-ext.mjs';
 import { inspectDeployment } from './verify-deploy.mjs';
 
 const roots = [];
@@ -35,20 +35,56 @@ describe('copy-ext の安全な配布', () => {
   });
   it('0.1.2262から新版へ配布し全ファイルが一致する', () => {
     const f = fixture();
-    expect(copyExtension(f)).toEqual({ action: 'copied', version: '0.1.2284' });
+    expect(copyExtension(f)).toEqual({ action: 'copied', version: '0.1.2284', browserRunning: false });
     expect(snapshot(f.source)).toBe(snapshot(f.destination));
     expect(existsSync(`${f.destination}.old`)).toBe(false);
     expect(existsSync(`${f.destination}.deploy-lock`)).toBe(false);
   });
-  it('視聴中は配布先に一切書き込まない', () => {
+  it('既定は Chrome を開いたままでも入れ替え、自己更新で2分以内と報告する', () => {
+    const f = fixture();
+    const result = copyExtension({ ...f, isBrowserRunning: () => ({ busy: true, blocking: [] }) });
+    expect(result).toEqual({ action: 'copied', version: '0.1.2284', browserRunning: true });
+    expect(snapshot(f.source)).toBe(snapshot(f.destination));
+    expect(runtimeNote(result)).toContain('2分以内');
+  });
+  it('ブラウザの判定ができなくても入れ替えは止めない(報告は「分からない」)', () => {
+    const f = fixture();
+    const result = copyExtension({ ...f, isBrowserRunning: () => { throw new Error('ps 失敗'); } });
+    expect(result.browserRunning).toBe(null);
+    expect(diskVersion(f.destination)).toBe('0.1.2284');
+  });
+  it('--require-closed のときは視聴中の配布先に一切書き込まない', () => {
     const f = fixture(); const before = snapshot(f.root);
-    expect(() => copyExtension({ ...f, isBrowserRunning: () => true })).toThrow('使用中');
+    expect(() => copyExtension({ ...f, requireClosed: true, isBrowserRunning: () => true })).toThrow('使用中');
     expect(snapshot(f.root)).toBe(before);
   });
-  it('コピー中にブラウザが起動したら切り替えない', () => {
+  it('--require-closed のときはコピー中にブラウザが起動したら切り替えない', () => {
     const f = fixture(); let checks = 0;
-    expect(() => copyExtension({ ...f, isBrowserRunning: () => ++checks > 1 })).toThrow('使用中');
+    expect(() => copyExtension({ ...f, requireClosed: true, isBrowserRunning: () => ++checks > 1 })).toThrow('使用中');
     expect(diskVersion(f.destination)).toBe('0.1.2262');
+  });
+  it('Chrome がファイルを読んでいる瞬間の rename 失敗(EBUSY)は待ってやり直す', () => {
+    const f = fixture(); let busy = 3;
+    const result = copyExtension({ ...f, renameRetry: { sleep: () => {} }, rename: (a, b) => {
+      if (busy > 0) { busy--; throw Object.assign(new Error('resource busy'), { code: 'EBUSY' }); }
+      renameSync(a, b);
+    } });
+    expect(result.action).toBe('copied');
+    expect(diskVersion(f.destination)).toBe('0.1.2284');
+  });
+  it('rename のやり直しは回数で打ち切り、関係ない失敗はやり直さない', () => {
+    let calls = 0;
+    const always = () => { calls++; throw Object.assign(new Error('locked'), { code: 'EPERM' }); };
+    expect(() => renameWithRetry(always, 'a', 'b', { attempts: 4, sleep: () => {} })).toThrow('locked');
+    expect(calls).toBe(4);
+    calls = 0;
+    expect(() => renameWithRetry(() => { calls++; throw Object.assign(new Error('gone'), { code: 'ENOENT' }); }, 'a', 'b', { sleep: () => {} })).toThrow('gone');
+    expect(calls).toBe(1);
+  });
+  it('閉じてから配る指定は引数か環境変数で選ぶ', () => {
+    expect(wantsRequireClosed(['node', 'copy-ext.mjs'], {})).toBe(false);
+    expect(wantsRequireClosed(['--require-closed'], {})).toBe(true);
+    expect(wantsRequireClosed([], { NL_EXT_REQUIRE_CLOSED: '1' })).toBe(true);
   });
   it('古い版・同版異内容は上書きしない', () => {
     const f = fixture(); f.make(f.destination, '0.1.2285');

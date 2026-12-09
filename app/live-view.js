@@ -111,6 +111,7 @@ import { createPhoneRealtime } from './live-view-realtime.js';
 // iPhone アプリ(mobile/)の中だけ: ギフトの通知・振動・共有・画面を閉じても続く読み上げ(アプリの外では何もしない)。
 import { createPhoneNative, mountPhoneNativeUi } from './live-view-native.js';
 import { createNativeSpeechVoice } from './live-view-native-voice.js';
+import { createDemoDeviceVoice } from './live-view-demo-voice.js';
 // PC が無くても試せるデモ(/live-view?v=demo)。作り物の配信を端末の中だけで流す(サーバーに取りに行かない)。
 import { createDemoSource, isDemoToken } from './live-view-demo.js';
 // iPhone アプリの「🚩 見たくない人を隠す・報告する」(審査 1.2)。隠すのはこの端末の画面だけ。
@@ -1126,7 +1127,9 @@ function bootstrap() {
   // v0.1.1763: iPhone アプリの中は iPhone 内蔵の声で読む(画面を閉じても続く・PC の VOICEVOX が無くても読める)。
   //   プラグインが無い古いアプリ・Safari・PC のブラウザは今までどおり PC の VOICEVOX の声。
   //   v0.1.1910: 🚩 で隠した人のコメントは読まない(skipNo。アプリの端末の声は隠した後の行から読むので元から読まない)。
+  //   デモは PC の声が届かないので、この端末のブラウザの声でデモのコメントを読む(live-view-demo-voice.js)。
   _voice = createNativeSpeechVoice()
+    || (_demo ? createDemoDeviceVoice() : null)
     || createPhoneVoice({ token, keepWhenHidden: () => _native.keepAliveInBackground(), skipNo: isHiddenPersonVoiceNo, ...(_demo ? { fetchImpl: _demo.voiceFetch } : {}) });
   _native.setVoiceOn(() => Boolean(_voice && _voice.isOn()));
   // v0.1.1742: 会場の吹き出しを読み上げの声に合わせる(声が鳴った瞬間に、その人の吹き出しを出す)。

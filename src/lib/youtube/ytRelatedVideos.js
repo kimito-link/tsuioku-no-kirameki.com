@@ -159,17 +159,26 @@ export function ytRelatedVideosHtml(list) {
 /**
  * v0.1.2308: 動画ページの頭(題・チャンネル名・登録者数・概要)を DOM から読む。ページに出ている文字だけ(通信なし)。
  * @param {Document | null | undefined} doc
- * @returns {{ pageTitle?: string, channelName?: string, subscribersText?: string, description?: string }}
+ * @returns {{ pageTitle?: string, channelName?: string, channelIconUrl?: string, subscribersText?: string, description?: string }}
  */
 export function ytWatchHeadFromDom(doc) {
   if (!doc || typeof doc.querySelector !== 'function') return {};
   const t = (/** @type {string} */ s, /** @type {number} */ n) => str(doc.querySelector(s)?.textContent, n);
-  /** @type {{ pageTitle?: string, channelName?: string, subscribersText?: string, description?: string }} */
+  /** @type {{ pageTitle?: string, channelName?: string, channelIconUrl?: string, subscribersText?: string, description?: string }} */
   const out = {};
   const title = t('ytd-watch-metadata h1', 200);
   if (title) out.pageTitle = title;
-  const ch = t('ytd-watch-metadata ytd-channel-name #text', 100) || t('#owner ytd-channel-name #text', 100);
+  const ch =
+    t('ytd-watch-metadata #owner #attributed-channel-name', 100)
+    || t('#owner #attributed-channel-name', 100)
+    || t('ytd-watch-metadata ytd-channel-name #text', 100)
+    || t('#owner ytd-channel-name #text', 100);
   if (ch) out.channelName = ch;
+  const iconEl = /** @type {HTMLImageElement | null} */ (
+    doc.querySelector('#owner #avatar img[src], ytd-watch-metadata #avatar img[src], ytd-video-owner-renderer #avatar img[src]')
+  );
+  const iconSrc = str(iconEl?.getAttribute?.('src') || iconEl?.src, 500);
+  if (/^https:\/\//.test(iconSrc)) out.channelIconUrl = iconSrc;
   const subs = t('#owner-sub-count', 40);
   if (subs) out.subscribersText = subs;
   const descEl = doc.querySelector('ytd-watch-metadata #description-inline-expander') || doc.querySelector('ytd-watch-metadata #description');

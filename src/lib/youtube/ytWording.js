@@ -319,3 +319,16 @@ export function ytGiftUnitWording(text, unit) {
     .replace(/累計\s?pt/g, `累計${u}`)
     .replace(/累計ポイント/g, `累計${u}`);
 }
+
+/**
+ * 会場の「公式の応援ランキング」欄の見出しと単位(2026-12-06 りんく決定: 会場にも公式を出す)。
+ * 横の欄の見出し(officialWords)と同じ言葉。platform が null なら YouTube(トップファン・XP)。
+ * @param {WordingPlatform | null | undefined} platform
+ * @param {string} [period] 公式ランキングの期間('ALLTIME' / 'WEEK' など)
+ * @returns {{ heading: string, unit: string }}
+ */
+export function venueOfficialBoardWords(platform, period) {
+  if (!platform) return { heading: 'YouTube 公式のトップファン', unit: 'XP' };
+  const p = period ? { ...platform, boardPeriod: period } : platform;
+  return { heading: officialWords(p).heading, unit: p.boardUnit || p.paid };
+}

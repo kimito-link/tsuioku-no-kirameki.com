@@ -45,7 +45,10 @@ function emit(filename, content) {
       cur = '';
     }
     if (cur !== content) {
-      checkProblems.push(`drift: docs/feature-map/${filename} が最新ではありません(\`npm run feature-map\` を実行してコミット)`);
+      // 2026-12-05: 生成物は master に入ったあと版上げ bot が作り直す(scripts/lib/bot-generated-files.mjs)。
+      //   古いだけでは止めない。新規の断線(下の検査)は従来どおり赤。
+      if (process.argv.includes('--strict-drift')) checkProblems.push(`drift: docs/feature-map/${filename} が最新ではありません`);
+      else console.warn(`[feature-map] 注意: docs/feature-map/${filename} は master に入ったあと版上げ bot が作り直します(PR には入れない)。`);
     }
   } else {
     writeFileSync(full, content, 'utf8');
@@ -120,6 +123,8 @@ const DOM_ATTR_DISCONNECT_BASELINE = new Set([
   'data-nls-hidden-injected', 'data-nls-warmup-state',
   // HTML 文字列側で組み立て、CSS が読む。
   'data-nl-score-final',
+  // 2026-12-07: 書き手は src/lib/broadcasterHead.js の HTML 文字列、読み手は extension/popup.html の CSS(body:has(… [data-nl-caster-head]) #casterBanner)。
+  'data-nl-caster-head',
   // v0.1.1693: 書き手は静的 HTML(extension/sidepanel.html の iframe)・読み手は src/extension/sidepanel-iframe-boot-entry.js。この解析は .js しか読まないので片側に見える偽陽性。
   'data-nl-src',
   // 2026-11-13: 書き手は scripts/youtube-build.mjs が yt-sidepanel.html の <html> に足す属性・読み手は src/extension/popup-entry.js。この解析は .js の setAttribute しか見ないので片側に見える偽陽性。
@@ -160,6 +165,8 @@ const STORAGE_DISCONNECT_BASELINE = new Set([
   'KEY_VOICE_SKIP_SYMBOLS', 'KEY_VOICE_PERSON_MODES',
   // 0.1.2057: 書き手は background-entry.js の set({ nls_stall_summary_v1: ... })(連想配列の鍵なので走査が拾えない)・読み手は status-entry.js
   'nls_stall_summary_v1',
+  // 2026-12-09 場の空気の設定: 書き手は src/extension/popup/wireMoodPrefsControls.js(set の鍵が計算式)・読み手は lib の moodPrefs.js。片側に見える偽陽性。
+  'KEY_MOOD_SHOW_NEGATIVE_PEOPLE',
   'KEY_ANONYMOUS_IDENTICON_ENABLED', 'KEY_AUTOPATROL_ENABLED', 'KEY_AUTOPATROL_STATE',
   'KEY_BACKFILL_AUTO_DISABLED', 'KEY_BACKFILL_BG_KICK_ENABLED', 'KEY_BACKFILL_SW_MODE',
   'KEY_CALM_PANEL_MOTION', 'KEY_CDB_OFFSCREEN_ENABLED', 'KEY_COMMENTER_FOLLOWING_LIST_CACHE',

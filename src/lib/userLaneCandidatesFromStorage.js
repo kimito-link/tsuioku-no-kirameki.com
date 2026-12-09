@@ -15,7 +15,30 @@ import {
   pickGiftRankDisplayNicknameWithUidFallback
 } from './giftDisplayNickname.js';
 import { isAvatarObservedInCommentProfileMap } from './popupAvatarResolver.js';
-import { createLaneAggregatesMemo } from './laneAggregatesMemo.js';
+import { createLaneAggregatesMemo, createLaneAggregatesMemoDiag } from './laneAggregatesMemo.js';
+import { createAppendOnlyRowsFold } from './appendOnlyRowsFold.js';
+
+/** コメント行を userId ごとに束ねる(元の配列順のまま)。enrichUserLaneAggregatesWithProfileAndDisplay が使う。 */
+const hitsByUidFold = createAppendOnlyRowsFold({
+  init: () => /** @type {Map<string, unknown[]>} */ (new Map()),
+  step: (byUid, e) => {
+    const key = String(/** @type {{ userId?: unknown }} */ (e)?.userId ?? '').trim();
+    if (!key) return;
+    const bucket = byUid.get(key);
+    if (bucket) bucket.push(e);
+    else byUid.set(key, [e]);
+  },
+  // 束に入れた行から読むのは userId・nickname・capturedAt だけ(bestNicknameFromEntries)。
+  sameRow: (a, b) => a.userId === b.userId && a.nickname === b.nickname && a.capturedAt === b.capturedAt,
+  minRows: 5000
+});
+/** 計器 */
+export const hitsByUidFoldDiag = hitsByUidFold.diag;
+/**
+ * 束(配列)ごとの名前の選び直しの控え。束は hitsByUidFold の中でうしろに足されるだけ(作り直すときは別の配列)。
+ * @type {WeakMap<unknown[], { id: string, len: number, nick: string, sorted: boolean, prevAt: number }>}
+ */
+const _bestNickByBucket = new WeakMap();
 
 /**
  * @typedef {{
@@ -315,15 +338,10 @@ export function enrichUserLaneAggregatesWithProfileAndDisplay(
   //   (O(ユーザー×コメント))。実機の CPU プロファイルで、この関数の自分の時間が拡張プロセスの約2割
   //   (10秒/52秒)を占めていた。束ねる順序は元の配列順のまま=各ユーザーの hits は旧実装と同じ並び。
   //   出力が旧実装と同一であることは enrichUserLaneAggregatesEquivalence.test.js が固定する。
+  // ★2026-12-06: 束ねた結果は控えておき、うしろに足された行だけ束に足す(appendOnlyRowsFold.js・遅い PC の計測で
+  //   描き直しのたびに4万行を束ね直していた)。束は読むだけ(並べ替えるときは写す)なので控えを共有してよい。
   /** @type {Map<string, unknown[]>} */
-  const hitsByUid = new Map();
-  for (const e of entries) {
-    const key = String(/** @type {{ userId?: unknown }} */ (e)?.userId ?? '').trim();
-    if (!key) continue;
-    const bucket = hitsByUid.get(key);
-    if (bucket) bucket.push(e);
-    else hitsByUid.set(key, [e]);
-  }
+  const hitsByUid = hitsByUidFold.fold(entries);
 
   /**
    * @param {string} uid
@@ -335,14 +353,41 @@ export function enrichUserLaneAggregatesWithProfileAndDisplay(
     const bucket = hitsByUid.get(id);
     if (!bucket || !bucket.length) return '';
     // 束ねた配列を直接並べ替えない(同じ uid の集約が複数あっても結果が変わらないよう毎回コピーする)。
-    const hits = bucket.slice();
-    hits.sort((a, b) => rowCapturedAt(a) - rowCapturedAt(b));
+    // ★2026-12-06: 記録はふつう時刻順に並んでいる。並んでいれば安定ソートしても同じ並びなので、写しも並べ替えもしない
+    //   (3,000人ぶん、描き直しのたびに写して並べ替えていた・遅い PC の計測)。
+    // ★2026-12-06(続き): 束は控え(hitsByUidFold)の中でうしろに足されるだけなので、束ごとに「どこまで見て、どの名前か」を覚え、
+    //   時刻順のまま足された行だけ名前の選び直しに通す(描き直しのたびに3,000人ぶんの束を頭から見ていた)。答えは同じ。
+    const memo = _bestNickByBucket.get(bucket);
+    if (memo && memo.id === id && memo.len <= bucket.length) {
+      if (memo.len === bucket.length) return memo.nick;
+      if (memo.sorted) {
+        let nick = memo.nick;
+        let prevAt = memo.prevAt;
+        let stillSorted = true;
+        for (let i = memo.len; i < bucket.length; i += 1) {
+          const at = rowCapturedAt(bucket[i]);
+          if (at < prevAt) { stillSorted = false; break; }
+          prevAt = at;
+          const n = String(/** @type {{ nickname?: unknown }} */ (bucket[i])?.nickname ?? '').trim();
+          if (n) nick = pickBetterInterceptNickname(id, nick, n);
+        }
+        if (stillSorted) {
+          _bestNickByBucket.set(bucket, { id, len: bucket.length, nick, sorted: true, prevAt });
+          return nick;
+        }
+      }
+    }
+    const sorted = isSortedByCapturedAt(bucket);
+    const hits = sorted
+      ? bucket
+      : bucket.slice().sort((a, b) => rowCapturedAt(a) - rowCapturedAt(b));
     let nick = '';
     for (const e of hits) {
       const n = String(/** @type {{ nickname?: unknown }} */ (e)?.nickname ?? '').trim();
       if (!n) continue;
       nick = pickBetterInterceptNickname(id, nick, n);
     }
+    _bestNickByBucket.set(bucket, { id, len: bucket.length, nick, sorted, prevAt: sorted ? rowCapturedAt(bucket[bucket.length - 1]) : 0 });
     return nick;
   }
 
@@ -399,19 +444,53 @@ export function enrichUserLaneAggregatesWithProfileAndDisplay(
 
 /**
  * 応援マスの集計。行オブジェクトが作り直されても、id の並びがうしろに伸びただけなら足された分だけ数える。
+ *
+ * ★2026-12-06: 控えを2つ持つ。横の欄は「全部の記録」と「直近だけの軽い記録」を交互に渡すことがあり
+ *   (他サービスの横の欄で実測: 60秒で数え直し124回のうち、行の先頭が違う・長さが違うが大半)、
+ *   控えが1つだと渡されるたびに相手の控えを捨てて、4万行を人ごとに数え直していた。
+ *   それぞれの控えは今までどおり「同じ行なら前の結果・うしろに足されただけなら足した分だけ」で、
+ *   どちらも使えないときは直前に使っていない方で数え直す。答えは毎回全部数えたときと同じ。
  * @param {number} [minRows]
  */
 export function createLiveLaneAggregatesMemo(minRows = 400) {
-  /** @type {ReturnType<typeof createUserLaneCandidateFolder> | null} */
-  let folder = null;
-  return createLaneAggregatesMemo({
-    minRows,
-    compute(rows, lid, o) {
-      folder = createUserLaneCandidateFolder(lid, o, true);
-      return folder.add(rows);
+  const diag = createLaneAggregatesMemoDiag();
+  const makeSlot = () => {
+    /** @type {ReturnType<typeof createUserLaneCandidateFolder> | null} */
+    let folder = null;
+    return createLaneAggregatesMemo({
+      minRows,
+      diag,
+      compute(rows, lid, o) {
+        folder = createUserLaneCandidateFolder(lid, o, true);
+        return folder.add(rows);
+      },
+      fold(_prev, suffix) {
+        return folder ? folder.add(suffix) : _prev;
+      }
+    });
+  };
+  const slots = [makeSlot(), makeSlot()];
+  let lastUsed = 0;
+  return {
+    diag,
+    /**
+     * @param {readonly unknown[]} rows
+     * @param {string} liveId
+     * @param {{ broadcasterUid?: string, broadcasterIconUrl?: string, requireText?: boolean }} opts
+     */
+    get(rows, liveId, opts) {
+      for (const i of [lastUsed, 1 - lastUsed]) {
+        const r = slots[i].tryReuse(rows, liveId, opts);
+        if (r.ok) {
+          lastUsed = i;
+          return r.out;
+        }
+      }
+      lastUsed = 1 - lastUsed;
+      return slots[lastUsed].get(rows, liveId, opts);
     },
-    fold(_prev, suffix) {
-      return folder ? folder.add(suffix) : _prev;
+    reset() {
+      for (const s of slots) s.reset();
     }
-  });
+  };
 }

@@ -15,6 +15,9 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { captureSupportEvidence } from './supportEvidence.js';
+import { expectVenueBasics } from './venueProbe.js';
+import { paintedText } from './paintedText.js';
+import { withRecordingDiag } from './recordingDiag.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const extensionPath = path.resolve(__dirname, '../../extension');
@@ -219,7 +222,7 @@ test('ツイキャスのコメント・ギフト(🍡)・ページの数を記�
   await page.goto(`https://twitcasting.tv/${USER}`);
 
   // 記録: 匿名はまとめて1席・🍡はページの数・有料ギフト(✨)は 0・お知らせとレイドは記録しない
-  await expect.poll(() => readRows(sw), { timeout: 30_000 }).toEqual(WANT_ROWS);
+  await withRecordingDiag({ sw, context }, () => expect.poll(() => readRows(sw), { timeout: 30_000 }).toEqual(WANT_ROWS));
   // つなぎ先は movie_id を送って取り、gift=1 を付けてつなぐ
   expect(pubsubBodies.join('\n')).toContain(String(MOVIE));
   expect(/** @type {any} */ (sock).paths.some((p) => p.startsWith(`/event.pubsub/v1/streams/${MOVIE}/events?`) && /[?&]gift=1(?:&|$)/.test(p))).toBe(true);
@@ -256,10 +259,11 @@ test('ツイキャスのコメント・ギフト(🍡)・ページの数を記�
   await ext.reload();
   await page.bringToFront();
   const bodyText = () => ext.evaluate(() => document.body.innerText);
+  const shownText = () => paintedText(ext, { back: page }); // 「出ていない」を確かめる読み(描かれた姿・paintedText.js)
   for (const want of ['ファンA', 'はいしんしゃ', 'おうえん']) {
     await expect.poll(bodyText, { timeout: 30_000 }).toContain(want);
   }
-  const text = await bodyText();
+  const text = await shownText();
   expect(text).not.toMatch(/tc:fan|tc\.c:|スパチャ|スーパーチャット|トップファン|ギフトサブ/);
   const chip = (/** @type {string} */ k) => ext.evaluate((key) => {
     const el = document.querySelector(`[data-nl-metric="${key}"]`);
@@ -269,9 +273,9 @@ test('ツイキャスのコメント・ギフト(🍡)・ページの数を記�
   // ギフト貢献度の欄はツイキャス公式のサポーターランキング(スコア)
   await expect.poll(bodyText, { timeout: 30_000 }).toContain('90,815 スコア');
   expect(await bodyText()).toContain('ツイキャス 公式のサポーターランキング（現在のレベル）');
-  expect(await bodyText()).not.toContain('チャット欄');
+  expect(await shownText()).not.toContain('チャット欄');
   // 段の案内・「該当者なし」にニコ生の数値ID・匿名(a:)の話を残さない(2026-11-12 実ページで発見)
-  expect(await bodyText()).not.toMatch(/数値ユーザーID|数値ID|匿名（a:）/);
+  expect(await shownText()).not.toMatch(/数値ユーザーID|数値ID|匿名（a:）/);
   expect(await chip('commentTotal')).toContain('890');
   // ギフト履歴の送り主: 値段の出ない有料ギフト(✨)だけの人も並ぶ(数は作らずギフトの名前)。単位は公式と同じ「スコア」(2026-11-12 実配信で発見)
   const giftLane = () => ext.evaluate(() => {
@@ -286,7 +290,7 @@ test('ツイキャスのコメント・ギフト(🍡)・ページの数を記�
   expect(await chip('estimatedViewerSpend')).toContain('チケット基準');
   expect(await chip('paidItems')).toMatch(/アイテム（記録）\d+件/);
   expect(await chip('estimatedViewerConsumption')).toContain('お茶爆の消費pt（推定）約1,000pt');
-  expect(await bodyText()).not.toMatch(/推定同時接続|広告pt|来場者数/);
+  expect(await shownText()).not.toMatch(/推定同時接続|広告pt|来場者数/);
   await ext.locator('[data-nl-metric="totalViews"]').locator('xpath=..').screenshot({ path: 'test-results/twitcasting-official-chips.png' });
   await ext.screenshot({ path: 'test-results/twitcasting-sidepanel.png', fullPage: true });
 
@@ -305,4 +309,6 @@ test('ツイキャスのコメント・ギフト(🍡)・ページの数を記�
     .poll(async () => Number((await readStreamSummary(sw, KEY))?.endedAt || 0), { timeout: 70_000 })
     .toBeGreaterThan(0);
   await captureSupportEvidence(ext, 'twitcasting');
+  // 2026-12-05: 視聴ページの会場も、このサービスの記録で動く(席・気持ちの判定・数字の帯・顔・発言パネル)
+  await expectVenueBasics(page, expect, { label: 'twitcasting', minSeats: 5 });
 });

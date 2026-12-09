@@ -130,7 +130,9 @@ describe('1・2. 別窓の会場: 動画の席の材料を渡す', () => {
   it('配線: 別窓の入口が getVideoBoard と数字の帯の材料を渡す(ライブは今までどおり視聴タブに聞く)', () => {
     const entry = read('extension-youtube/src/venue-nico-entry.js');
     expect(entry).toMatch(/^import '\.\/ytNicoShim\.js';/m);
-    expect(entry).toContain('mountVenueStandalone(liveId, ytVenueStandaloneOptions(liveId))');
+    expect(entry).toContain('mountVenueStandalone(liveId, { ...ytVenueStandaloneOptions(liveId)');
+    // 2026-12-05: サービスも先に渡す(?pf= / ?vid=)。最初の描画でニコ生の数字の帯を出さない
+    expect(entry).toContain('venueStandalonePlatform(sp)');
     const src = read('extension-youtube/src/ytVenueStandaloneSources.js');
     expect(src).toContain('getVideoBoard:');
     expect(src).toContain('getStatCardsSource:');

@@ -16,6 +16,12 @@ describe('detectCommentKindnessNudge', () => {
     });
   });
 
+  it('漢字の「馬鹿」「阿呆」も拾う(2026-12-08 穴)', () => {
+    expect(detectCommentKindnessNudge('お前馬鹿だろ')).toMatchObject({ level: 'mild' });
+    expect(detectCommentKindnessNudge('阿呆か')).toMatchObject({ level: 'mild' });
+    expect(detectCommentKindnessNudge('これ馬鹿売れしてる')).toBeNull();
+  });
+
   it('日常語の誤検知は避ける', () => {
     expect(detectCommentKindnessNudge('ゴミ箱を片付けた')).toBeNull();
     expect(detectCommentKindnessNudge('この商品めっちゃバカ売れしてる')).toBeNull();

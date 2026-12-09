@@ -4,6 +4,7 @@ import {
   judgeImprovement,
   formatImprovementLine,
   detectRegressions,
+  ACCEPT_FIELD_FROM,
   buildSubmissionSummary
 } from './improvementLedger.js';
 
@@ -174,26 +175,41 @@ describe('★人が読む1行', () => {
   });
 });
 
-describe('★note による許容（ベースライン＋ラチェット）', () => {
-  const base = { metric: 'bundle-kb', source: 's' };
-  it('note が無い退化は赤', () => {
+describe('★accept による許容（ベースライン＋ラチェット）', () => {
+  const base = { metric: 'diag-ms', source: 's' };
+  it('accept が無い退化は赤', () => {
     expect(detectRegressions([
       { ...base, version: 'a', value: 1360 },
       { ...base, version: 'b', value: 1405 }
     ])).toHaveLength(1);
   });
 
-  it('note で【なぜ悪化してよいか】を書いた行は通す', () => {
+  it('accept に理由を書いた行は通す', () => {
     expect(detectRegressions([
       { ...base, version: 'a', value: 1360 },
-      { ...base, version: 'b', value: 1405, note: '意図した悪化。計器を17版ぶん追加した分' }
+      { ...base, version: 'b', value: 1405, accept: '意図した悪化。計器を17版ぶん追加した分' }
+    ])).toHaveLength(0);
+  });
+
+  it('★note は説明で、悪化を認めない（自動リリースの note で素通しになっていた）', () => {
+    expect(detectRegressions([
+      { ...base, version: '0.1.2401', value: 1360 },
+      { ...base, version: '0.1.2402', value: 1405, note: '自動リリース 0.1.2402' }
+    ])).toHaveLength(1);
+  });
+
+  it('ACCEPT_FIELD_FROM より前の版は、当時の決まりどおり note でも通す', () => {
+    expect(ACCEPT_FIELD_FROM).toBe('0.1.2401');
+    expect(detectRegressions([
+      { ...base, version: '0.1.2399', value: 1360 },
+      { ...base, version: '0.1.2400', value: 1405, note: '理由' }
     ])).toHaveLength(0);
   });
 
   it('★許した後にさらに悪化したら赤（ラチェットが緩まない）', () => {
     const r = detectRegressions([
       { ...base, version: 'a', value: 1360 },
-      { ...base, version: 'b', value: 1405, note: '理由' },
+      { ...base, version: 'b', value: 1405, accept: '理由' },
       { ...base, version: 'c', value: 1500 }
     ]);
     expect(r).toHaveLength(1);
@@ -201,10 +217,37 @@ describe('★note による許容（ベースライン＋ラチェット）', ()
     expect(r[0].best).toBe(1360);
   });
 
-  it('★空白だけの note では黙らせられない', () => {
+  it('★空白だけの accept では黙らせられない', () => {
     expect(detectRegressions([
       { ...base, version: 'a', value: 1360 },
-      { ...base, version: 'b', value: 1405, note: '   ' }
+      { ...base, version: 'b', value: 1405, accept: '   ' }
     ])).toHaveLength(1);
+  });
+});
+
+describe('指標ごとの比べ方（gate）', () => {
+  const kb = { metric: 'bundle-kb', source: 's' };
+  it('バンドルは1つ前の版と比べる。20KB までの増加は通す', () => {
+    expect(detectRegressions([
+      { ...kb, version: 'a', value: 1360 },
+      { ...kb, version: 'b', value: 1977 - 20 },
+      { ...kb, version: 'c', value: 1977 }
+    ]).map((r) => r.version)).toEqual(['b']);
+  });
+
+  it('1版で 20KB を超えて増えたら赤。比べた相手は1つ前の版', () => {
+    const r = detectRegressions([
+      { ...kb, version: 'a', value: 1977 },
+      { ...kb, version: 'b', value: 1998 }
+    ]);
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatchObject({ best: 1977, bestVersion: 'a', gate: 'step' });
+  });
+
+  it('30日の窓で数える値は、下がっても赤にしない', () => {
+    expect(detectRegressions([
+      { version: 'a', metric: 'cross-checked-claims', value: 56, source: 's' },
+      { version: 'b', metric: 'cross-checked-claims', value: 24, source: 's' }
+    ])).toEqual([]);
   });
 });

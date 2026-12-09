@@ -242,4 +242,52 @@ describe('顔レーンの見える行だけ描画', () => {
     expect(els.laneLink.getAttribute('data-lane-count')).toBe('20000');
   });
 
+
+  it('見える範囲をずらしても段の高さは変わらない(実際の並びが見積もりと違っても、下の余白で合わせる)', async () => {
+    const els = makeEls();
+    document.body.appendChild(els.laneLink);
+    stubScrollGeometry(els.laneLink, { width: 360, height: 400 });
+    // 実際は小さい顔で1行12人・行の高さ40px(見積もりは1行6人・58px)。先頭の窓と後ろの窓で並んだ高さが変わる
+    const lane = els.laneLink;
+    const px = (v) => Number.parseFloat(v || '0') || 0;
+    Object.defineProperty(lane, 'scrollHeight', {
+      configurable: true,
+      get: () => px(lane.style.paddingTop) + Math.ceil(lane.children.length / 12) * 40 + px(lane.style.paddingBottom),
+    });
+    paintStoryUserLaneDomFilled(els, FACES, { link: people(1000), gift: [], ad: [], konta: [], tanu: [] }, 1000, IO, {});
+    const first = lane.scrollHeight;
+    lane.scrollTop = 58 * 20;
+    lane.dispatchEvent(new Event('scroll'));
+    await flushFrames();
+    expect(Number(lane.querySelector('.nl-story-userlane-cell')?.getAttribute('data-lane-index'))).toBeGreaterThan(0);
+    expect(lane.scrollHeight).toBe(first);
+  });
+
+  it('並べたタイルの実際の並び(1行の人数・行の高さ・高さの違う顔が混ざる行)を測り、次の窓と余白はその値で決める', async () => {
+    const els = makeEls();
+    document.body.appendChild(els.laneLink);
+    stubScrollGeometry(els.laneLink, { width: 360, height: 400 });
+    // 実際は1行12人・行の高さ40px(見積もりは1行6人・58px)。行の中は縦中央ぞろえで、顔の高さは 34px と 26px が混ざる
+    const proto = window.HTMLElement.prototype;
+    const idx = (el) => Number(el.getAttribute && el.getAttribute('data-lane-index'));
+    const tileH = (i) => (i % 3 === 0 ? 26 : 34);
+    const saved = ['offsetTop', 'offsetHeight'].map((k) => [k, Object.getOwnPropertyDescriptor(proto, k)]);
+    Object.defineProperty(proto, 'offsetTop', { configurable: true, get() { const i = idx(this); return Number.isInteger(i) ? Math.floor(i / 12) * 40 + (34 - tileH(i)) / 2 : 0; } });
+    Object.defineProperty(proto, 'offsetHeight', { configurable: true, get() { const i = idx(this); return Number.isInteger(i) ? tileH(i) : 0; } });
+    try {
+      const lane = els.laneLink;
+      paintStoryUserLaneDomFilled(els, FACES, { link: people(1000), gift: [], ad: [], konta: [], tanu: [] }, 1000, IO, {});
+      lane.scrollTop = 40 * 30;
+      lane.dispatchEvent(new Event('scroll'));
+      await flushFrames();
+      const firstIndex = Number(lane.querySelector('.nl-story-userlane-cell')?.getAttribute('data-lane-index'));
+      expect(firstIndex % 12).toBe(0);
+      expect(Number.parseFloat(lane.style.paddingTop)).toBe((firstIndex / 12) * 40);
+    } finally {
+      for (const [k, d] of saved) {
+        if (d) Object.defineProperty(proto, k, d);
+        else delete proto[k];
+      }
+    }
+  });
 });

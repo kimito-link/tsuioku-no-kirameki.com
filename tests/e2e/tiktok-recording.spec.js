@@ -17,6 +17,9 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { captureSupportEvidence } from './supportEvidence.js';
+import { expectVenueBasics } from './venueProbe.js';
+import { paintedText } from './paintedText.js';
+import { withRecordingDiag } from './recordingDiag.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const extensionPath = path.resolve(__dirname, '../../extension');
@@ -274,7 +277,7 @@ test('TikTok のコメント・ギフト・配信中の順位を記録し、送�
   await page.goto(`https://www.tiktok.com/@${UNIQUE}/live`);
 
   // 記録: 同じ msgId は1件・連打は終わりに1回・連打できないものはすぐ・終わりの印が来ない連打は待ってから
-  await expect.poll(() => readRows(sw), { timeout: 40_000 }).toEqual(WANT_ROWS);
+  await withRecordingDiag({ sw, context }, () => expect.poll(() => readRows(sw), { timeout: 40_000 }).toEqual(WANT_ROWS));
   expect(/** @type {any} */ (sock).paths.some((p) => p.includes(`room_id=${ROOM}`))).toBe(true);
   // ページ自身の受信は止めていない(写すだけ)
   expect(await page.evaluate(() => /** @type {any} */ (window).__pageGot)).toBe(FRAMES.length + 1);
@@ -372,10 +375,11 @@ test('TikTok のコメント・ギフト・配信中の順位を記録し、送�
   await ext.reload();
   await page.bringToFront();
   const bodyText = () => ext.evaluate(() => document.body.innerText);
+  const shownText = () => paintedText(ext, { back: page }); // 「出ていない」を確かめる読み(描かれた姿・paintedText.js)
   for (const want of ['ファンA', 'はいしんしゃ', 'おおもの']) {
     await expect.poll(bodyText, { timeout: 30_000 }).toContain(want);
   }
-  expect(await bodyText()).not.toMatch(/tt:\d|tt\.some|スパチャ|スーパーチャット|ギフトサブ/);
+  expect(await shownText()).not.toMatch(/tt:\d|tt\.some|スパチャ|スーパーチャット|ギフトサブ/);
   await expect
     .poll(() => ext.evaluate(() => document.querySelector('[data-nl-metric="estimatedViewerSpend"]')?.textContent || ''), { timeout: 30_000 })
     .toContain('推定（視聴者の購入額）約¥958');
@@ -412,4 +416,6 @@ test('TikTok のコメント・ギフト・配信中の順位を記録し、送�
   expect((await ttDiag()).stopReason).toBe('');
   await expect(page.locator('#nl-tt-login-note')).toHaveCount(0);
   await captureSupportEvidence(ext, 'tiktok');
+  // 2026-12-05: 視聴ページの会場も、このサービスの記録で動く(席・気持ちの判定・数字の帯・顔・発言パネル)
+  await expectVenueBasics(page, expect, { label: 'tiktok', minSeats: 1 });
 });

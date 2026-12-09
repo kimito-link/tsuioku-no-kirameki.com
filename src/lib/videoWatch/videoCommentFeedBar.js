@@ -4,7 +4,7 @@
 //   主ボタンは「全部読む」、副ボタンは「続きを読む」。たたまれた返信の注記は短く進捗の下へ。
 
 /**
- * @typedef {{ loaded?: unknown, total?: unknown, loading?: unknown, mode?: unknown, done?: unknown, error?: unknown, hasMore?: unknown, full?: unknown }} VideoCommentFeedState
+ * @typedef {{ loaded?: unknown, total?: unknown, loading?: unknown, mode?: unknown, done?: unknown, error?: unknown, hasMore?: unknown, full?: unknown, unreadReplies?: unknown }} VideoCommentFeedState
  * @typedef {{
  *   text: string,
  *   status: string,
@@ -50,7 +50,7 @@ export function videoUnreadRepliesText(n) {
 
 /**
  * @param {VideoCommentFeedState | null | undefined} state
- * @param {{ pageTotal?: unknown }} [opts] ページの見出しの「N 件のコメント」(state に無いとき)
+ * @param {{ pageTotal?: unknown, unreadReplies?: unknown }} [opts] ページの見出しの「N 件のコメント」(state に無いとき)と未読返信件数
  * @returns {VideoCommentFeedLine | null}
  */
 export function videoCommentFeedLine(state, opts = {}) {
@@ -94,6 +94,13 @@ export function videoCommentFeedLine(state, opts = {}) {
     return { ...base, text, status: '続きを読めませんでした', action: 'all', actionLabel: 'もう一度読む', busy: false };
   }
   if (s && s.done === true) {
+    const unread = Math.max(0, Math.floor(Number(opts.unreadReplies ?? s.unreadReplies) || 0));
+    if (unread > 0) {
+      return { ...base, text, status: '親コメントは最後まで読み込み済み（未読の返信が残っています）', action: '', actionLabel: '', busy: false };
+    }
+    if (total != null && total > 0 && n < total) {
+      return { ...base, text, status: '一覧の最後まで読み込み済み（公開件数との差は返信や非表示分を含む場合があります）', action: '', actionLabel: '', busy: false };
+    }
     return { ...base, text, status: '続きはもうありません', action: '', actionLabel: '', busy: false };
   }
   return { ...base, text, action: 'all', actionLabel: '全部読む', busy: false };

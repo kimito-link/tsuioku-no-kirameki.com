@@ -8,6 +8,7 @@
 //   - 配信番号・開始時刻・同接・顔は、twitch.tv のページ自身が使う GQL から読む(形を確かめ、取れなければ代わりの値)。
 //   - 配信していないチャンネルのページでは記録しない(つながない)。
 
+import { isModerationCommandText } from '../../src/lib/moderationActions.js';
 import { parseTwChatLine, parseTwChannelFromUrl } from '../../src/lib/twitch/twIrcParse.js';
 import { startPageStallWatch } from '../../src/lib/stallTrace.js';
 try {
@@ -812,7 +813,10 @@ async function check() {
         broadcasterHandle: login,
         broadcasterIconUrl: info?.iconUrl || '',
         // ページに数が出ていればそれを使う。GQL の数はページより古いことがある(30秒おきにページに無い数へ跳んだ・2026-11-11 PC 計測)
-        concurrentViewers: readTwPageViewers() ?? (typeof info?.viewers === 'number' ? info.viewers : undefined),
+        ...(() => {
+          const v = readTwPageViewers() ?? (typeof info?.viewers === 'number' ? info.viewers : undefined);
+          return v !== undefined ? { concurrentViewers: v } : { viewersRead: false };
+        })(),
         ...(info?.startedAtMs ? { startedAt: info.startedAtMs, startedAtApprox: false } : {}),
         ...(twFollow ? { followerSample: { ...twFollow, at: Date.now() } } : {}),
       },
@@ -862,9 +866,13 @@ function twInputBlockReason() {
 try {
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (!msg || msg.type !== 'TW_SEND_COMMENT') return undefined;
+    // 2026-12-08: 横の欄の BAN・タイムアウト(background が正本から作ったコマンド・moderation の印つき)
+    const moderation = msg.moderation === true;
     (async () => {
       const text = String(msg.text || '').replace(/\s+/g, ' ').trim().slice(0, 500);
       if (!text) return { ok: false, reason: 'empty' };
+      // BAN・タイムアウトは正本の形のコマンドだけ(Twitch はモデレーターでなければ公式の画面がコマンドを断り、発言にはならない)
+      if (moderation && !isModerationCommandText('twitch', text)) return { ok: false, reason: 'unsupported' };
       // 未ログインで打つと、Twitch がログインの窓を出すだけで送られない。打つ前に止めて理由を出す
       if (twSignedOut()) {
         noteSendFail('not-signed-in');

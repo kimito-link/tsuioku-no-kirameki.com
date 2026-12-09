@@ -25,6 +25,8 @@ export const TIMELINE_MIRROR_CAP = 60;
 const TIMELINE_MIRROR_MAX_JSON_BYTES = 256 * 1024;
 /** 本文の最大長(長文コメントで容量が膨らむのを防ぐ)。 */
 const TIMELINE_TEXT_MAX = 120;
+/** String.prototype.trim と同じ空白の定義(WhiteSpace+LineTerminator)で「空白以外が1文字でもあるか」。 */
+const NON_SPACE_RE = /\S/;
 
 function s(v) {
   return String(v == null ? '' : v).trim();
@@ -95,34 +97,95 @@ export function buildCommentTimelineMirrorSnapshot(args) {
   // ★v0.1.1981: 全行を鏡の形に直してから最新 cap 件を取っていた(8万行の配信で、顔と名前の解決を8万回・3秒ごと)。
   //   載るのは最新 cap 件だけなので、先に「載る行か」と時刻だけを軽く見て並べ、鏡の形に直すのは最新 cap 件だけにする。
   //   結果(rows・totalSeen)は前と同じ(commentTimelineMirror.test.js の同値テスト)。
-  /** @type {Array<{ it: any, gift: boolean, at: number }>} */
-  const kept = [];
-  const consider = (it, gift) => {
+  // ★2026-12-06: 載る行かどうかの判定で本文を切り詰めた写しを作らず(空白以外が1文字でもあるかだけ見る=trim の空白と同じ定義)、
+  //   行ごとの包み({it,gift,at})も作らない。時刻順に並んでいれば(ふつうそう)並べ替えもしない(安定ソートしても同じ並び)。
+  //   4万行・3秒ごとに、4万個の包みと切り詰めた本文を作って並べ替えていた(遅い PC の計測)。結果は前と同じ。
+  // ★2026-12-06(続き): 時刻順に並んでいるとき(ふつう)は、載る行の数と並びだけ先に数え、行そのものは
+  //   うしろから cap 件だけ拾う(4万行ぶんの控えの配列を3本作らない・遅い PC でごみ集めが重かった)。
+  //   並んでいないときだけ今までどおり全部控えて並べ替える。結果(rows・totalSeen)は同じ。
+  /** 載る行なら時刻(0 以上)、載らない行なら -1。toTimelineRow と同じ判定。 */
+  const keepAt = (it, gift) => {
     const o = it && typeof it === 'object' ? it : null;
-    if (!o) return;
-    // 本文がある行は必ず載る。本文が無い行だけ、名前と顔まで見て決める(toTimelineRow と同じ判定)。
-    if (!s(o.text).slice(0, TIMELINE_TEXT_MAX) && !toTimelineRow(o, a.resolveName, a.resolveAvatar, gift)) return;
-    const at = Number(o.at ?? o.date ?? o.vpos ?? o.capturedAt ?? 0);
-    kept.push({ it: o, gift, at: Number.isFinite(at) && at > 0 ? at : 0 });
+    if (!o) return -1;
+    // 本文がある行は必ず載る。本文が無い行だけ、名前と顔まで見て決める。
+    if (!NON_SPACE_RE.test(String(o.text == null ? '' : o.text)) && !toTimelineRow(o, a.resolveName, a.resolveAvatar, gift)) return -1;
+    const at0 = Number(o.at ?? o.date ?? o.vpos ?? o.capturedAt ?? 0);
+    return Number.isFinite(at0) && at0 > 0 ? at0 : 0;
   };
-  for (const it of comments) consider(it, false);
-  for (const it of gifts) consider(it, true);
-  if (!kept.length) return null;
+  let totalSeen = 0;
+  let sorted = true;
+  let lastAt = 0;
+  const countPass = (arr, gift) => {
+    for (let i = 0; i < arr.length; i += 1) {
+      const at = keepAt(arr[i], gift);
+      if (at < 0) continue;
+      if (sorted && totalSeen && lastAt > at) sorted = false;
+      lastAt = at;
+      totalSeen += 1;
+    }
+  };
+  countPass(comments, false);
+  countPass(gifts, true);
+  if (!totalSeen) return null;
 
-  // 時刻順(古→新)に並べ、最新 cap 件を取る(末尾=最新)。at が 0 の行は元の順序を保つ安定ソート。
-  kept.sort((x, y) => x.at - y.at);
-  const totalSeen = kept.length;
+  let cap = Number.isFinite(a.cap) && a.cap > 0 ? Math.floor(a.cap) : TIMELINE_MIRROR_CAP;
+
+  /** 末尾から数えて最新の行(古→新)。tailIt[j] は全体の位置 totalSeen - tailIt.length + j。 */
+  /** @type {any[]} */
+  let tailIt = [];
+  /** @type {boolean[]} */
+  let tailGift = [];
+  if (sorted) {
+    const want = Math.min(totalSeen, cap);
+    const pickBack = (arr, gift) => {
+      for (let i = arr.length - 1; i >= 0 && tailIt.length < want; i -= 1) {
+        if (keepAt(arr[i], gift) < 0) continue;
+        tailIt.push(arr[i]);
+        tailGift.push(gift);
+      }
+    };
+    pickBack(gifts, true);
+    pickBack(comments, false);
+    tailIt.reverse();
+    tailGift.reverse();
+  } else {
+    // 並んでいない: 全部控えて時刻順(同時刻は元の順)に並べ替え、最新 cap 件を取る。
+    /** @type {any[]} */
+    const keptIt = [];
+    /** @type {boolean[]} */
+    const keptGift = [];
+    /** @type {number[]} */
+    const keptAt = [];
+    const collect = (arr, gift) => {
+      for (let i = 0; i < arr.length; i += 1) {
+        const at = keepAt(arr[i], gift);
+        if (at < 0) continue;
+        keptIt.push(arr[i]);
+        keptGift.push(gift);
+        keptAt.push(at);
+      }
+    };
+    collect(comments, false);
+    collect(gifts, true);
+    const order = keptAt.map((_, i) => i);
+    order.sort((x, y) => keptAt[x] - keptAt[y]);
+    const take = order.slice(-Math.min(totalSeen, cap));
+    tailIt = take.map((k) => keptIt[k]);
+    tailGift = take.map((k) => keptGift[k]);
+  }
   /** @type {Map<number, any>} 末尾から数えた位置 → 鏡の行(同じ行を2度直さない) */
   const built = new Map();
+  const tailBase = totalSeen - tailIt.length;
   const merged = {
-    /** @param {number} negCap slice(-cap) と同じ */
+    /** @param {number} negCap slice(-cap) と同じ(cap は最初の cap 以下) */
     slice(negCap) {
-      const n = Math.min(kept.length, Math.max(0, -negCap));
+      const n = Math.min(tailIt.length, Math.max(0, -negCap));
       const out = [];
-      for (let i = kept.length - n; i < kept.length; i += 1) {
+      for (let i = totalSeen - n; i < totalSeen; i += 1) {
         let row = built.get(i);
         if (!row) {
-          row = toTimelineRow(kept[i].it, a.resolveName, a.resolveAvatar, kept[i].gift);
+          const j = i - tailBase;
+          row = toTimelineRow(tailIt[j], a.resolveName, a.resolveAvatar, tailGift[j]);
           built.set(i, row);
         }
         out.push(row);
@@ -131,7 +194,6 @@ export function buildCommentTimelineMirrorSnapshot(args) {
     }
   };
 
-  let cap = Number.isFinite(a.cap) && a.cap > 0 ? Math.floor(a.cap) : TIMELINE_MIRROR_CAP;
   let rows = merged.slice(-cap);
   let snap = { liveId, capturedAt, rows, totalSeen };
   // 容量二段ガード: 超えたら cap を半減して作り直す(status/送信を重くしない)。

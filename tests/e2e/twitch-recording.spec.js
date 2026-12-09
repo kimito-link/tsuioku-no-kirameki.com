@@ -16,6 +16,9 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { captureSupportEvidence } from './supportEvidence.js';
+import { expectVenueBasics } from './venueProbe.js';
+import { paintedText } from './paintedText.js';
+import { withRecordingDiag } from './recordingDiag.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const extensionPath = path.resolve(__dirname, '../../extension');
@@ -73,7 +76,7 @@ const PAGE_HTML = `<!doctype html><html><head><meta charset="utf-8"><title>${LOG
 </script></body></html>`;
 
 /** 手元の TLS の WebSocket(Twitch の IRC の役)を立てる */
-function startFakeIrc() {
+function startFakeIrc(lines = LINES, lateLines = LATE_LINES) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tw-irc-'));
   const key = path.join(dir, 'key.pem');
   const cert = path.join(dir, 'cert.pem');
@@ -105,8 +108,8 @@ function startFakeIrc() {
       received.push(text);
       if (text.startsWith(`JOIN #${LOGIN}`)) {
         ws.send(`:justinfan!justinfan@justinfan.tmi.twitch.tv JOIN #${LOGIN}\r\n`);
-        setTimeout(() => ws.send(LINES.join('\r\n') + '\r\n'), 300);
-        setTimeout(() => ws.send(LATE_LINES.join('\r\n') + '\r\n'), 2500);
+        setTimeout(() => ws.send(lines.join('\r\n') + '\r\n'), 300);
+        if (lateLines.length) setTimeout(() => ws.send(lateLines.join('\r\n') + '\r\n'), 2500);
       }
     });
   });
@@ -121,9 +124,10 @@ function startFakeIrc() {
 }
 
 const test = base.extend({
-  // eslint-disable-next-line no-empty-pattern -- Playwright fixture API
-  irc: async ({}, use) => {
-    const irc = await startFakeIrc();
+  // 偽 IRC が流す行(既定は LINES と LATE_LINES。BAN の試験は荒い発言の人だけ流す)
+  ircLines: [null, { option: true }],
+  irc: async ({ ircLines }, use) => {
+    const irc = ircLines ? await startFakeIrc(ircLines, []) : await startFakeIrc();
     await use(irc);
     await /** @type {any} */ (irc).close();
   },
@@ -210,7 +214,7 @@ test('Twitch のチャットを記録し、送信も届く', async ({ context, i
   await page.goto(`https://www.twitch.tv/${LOGIN}`);
 
   // 記録(IndexedDB yt_kirameki_db)に、このチャンネルの3件だけが入る(別のチャンネルの行は入れない)
-  await expect
+  await withRecordingDiag({ sw, context }, () => expect
     .poll(
       () =>
         sw.evaluate(
@@ -239,7 +243,7 @@ test('Twitch のチャットを記録し、送信も届く', async ({ context, i
       'tw_hype:テストちゃん:ハイプトレインがレベル2になりました:0::-',
       'tw_prediction:テストちゃん:予想「勝てる?」の結果: 「はい」(12人・3,400ポイント):0::-',
       'tw_reward:ファンA:「水を飲んで」を交換しました: がんばって:0::face',
-    ]);
+    ]));
   // Hermes にはチャンネルの数字の id で、リワードの話題だけを購読した
   expect(irc.hermes).toContain('community-points-channel-v1.99');
   expect(irc.hermes).toContain('hype-train-events-v2.99');
@@ -291,11 +295,12 @@ test('Twitch のチャットを記録し、送信も届く', async ({ context, i
   await ext.reload();
   await page.bringToFront();
   const bodyText = () => ext.evaluate(() => document.body.innerText);
+  const shownText = () => paintedText(ext, { back: page }); // 「出ていない」を確かめる読み(描かれた姿・paintedText.js)
   for (const want of ['ファンA', 'テストちゃん', '500 Bits', '@bitter']) {
     // 人の見分けは @ログイン名(tw:数字 を出さない)
     await expect.poll(bodyText, { timeout: 30_000 }).toContain(want);
   }
-  const text = await bodyText();
+  const text = await shownText();
   expect(text).not.toMatch(/tw:\d/);
   expect(text).not.toContain('データ源: youtube');
   // ランキング欄に YouTube の言葉(スパチャ・トップファン)を残さない(2026-11-07 実配信で残っていた)
@@ -304,6 +309,16 @@ test('Twitch のチャットを記録し、送信も届く', async ({ context, i
     .poll(() => ext.evaluate(() => document.querySelector('[data-nl-metric="estimatedViewerSpend"]')?.textContent || ''), { timeout: 15_000 })
     .toContain('推定（視聴者の購入額）約¥');
   await ext.locator('.nl-official-nico-stats__row').screenshot({ path: 'test-results/twitch-official-chips.png' });
+  // 2026-12-06: 記録の内訳は「ギフト等」にまとめず Twitch の言葉で分ける・ポイント交換は通常(コメント)に入れない
+  const breakdown = () => ext.evaluate(() => String(document.getElementById('liveStatCommentsBreakdown')?.textContent || ''));
+  await expect.poll(breakdown, { timeout: 15_000 }).toContain('Bits 1');
+  const bLine = await breakdown();
+  expect(bLine).toContain('サブスク 1');
+  expect(bLine).toContain('ポイント交換 1');
+  expect(bLine).not.toContain('ギフト等');
+  await ext.locator('#liveStatCards').scrollIntoViewIfNeeded();
+  await ext.waitForTimeout(1500);
+  await ext.locator('#liveStatCards').screenshot({ path: 'test-results/twitch-record-breakdown.png', animations: 'disabled' });
   // Twitch 公式の Bits ランキング(今月)が「ギフト貢献度」の欄に出る・記録から数えた言葉は出さない
   const all = await ext.evaluate(() => document.body.textContent || '');
   expect(all).toContain('Twitch 公式の Bits ランキング（今月）');
@@ -314,11 +329,7 @@ test('Twitch のチャットを記録し、送信も届く', async ({ context, i
   const d = (await sw.evaluate(async () => chrome.storage.local.get('yt_diag_tw_chat'))).yt_diag_tw_chat;
   expect(d).toMatchObject({ boardRows: 2, boardFrom: 'gql:persisted', boardPeriod: 'MONTH', subBoardRows: 1 });
   // 2つめの公式ランキング(ギフトサブ)は「広告ランキング」の欄に Twitch の言葉で出る(platformSubBoard.js)
-  const adLane = () =>
-    ext.evaluate(() => {
-      const lane = /** @type {HTMLElement | null} */ (document.querySelector('[data-lane="adRanking"]'));
-      return lane && !lane.hidden ? String(lane.innerText || '').replace(/\s+/g, ' ') : '';
-    });
+  const adLane = async () => (await paintedText(ext, { selector: '[data-lane="adRanking"]', back: page })).replace(/\s+/g, ' ');
   await expect.poll(adLane, { timeout: 30_000 }).toContain('サブギフター');
   const lane = await adLane();
   expect(lane).toContain('ギフトサブ ランキング');
@@ -367,4 +378,70 @@ test('Twitch のチャットを記録し、送信も届く', async ({ context, i
     }), { timeout: 20_000 })
     .toBe('|true|true|わこつ');
   await captureSupportEvidence(ext, 'twitch');
+  // 2026-12-05: 視聴ページの会場も、このサービスの記録で動く(席・気持ちの判定・数字の帯・顔・発言パネル)
+  await expectVenueBasics(page, expect, { label: 'twitch', minSeats: 5 });
+});
+
+// 2026-12-08: 配信中にその場で BAN(正本 src/lib/moderationActions.js)。横の欄のネガティブ寄りの人のボタン →
+//   確かめの窓 → Twitch のチャット欄に公式のコマンド(/ban)→ 取り消し(/unban)。押し間違い(やめる)では何も送らない。
+const BAD_LINES = ['死ね', 'きもい', 'うざい', 'ゴミ', '帰れ', 'こんにちは'].map(
+  (t, i) => `@badges=;color=;display-name=BadGuy;id=b-${i};room-id=99;tmi-sent-ts=${1762480000123 + i * 1000};user-id=2001 :bad_guy!bad_guy@bad_guy.tmi.twitch.tv PRIVMSG #${LOGIN} :${t}`,
+);
+
+test.describe('その場の BAN', () => {
+  test.use({ ircLines: BAD_LINES });
+  test('ネガティブ寄りの人を、確かめてから BAN し、取り消せる', async ({ context }) => {
+    await context.route('https://www.twitch.tv/**', (route) => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: PAGE_HTML }));
+    await context.route('https://gql.twitch.tv/**', (route) => {
+      const body = String(route.request().postData() || '');
+      const json = body.includes('ChannelLeaderboards') || body.includes('users(logins')
+        ? { data: {} }
+        : { data: { user: { id: '99', login: LOGIN, displayName: 'テストちゃん', profileImageURL: '', broadcastSettings: { title: 'テスト配信' }, stream: { id: STREAM_ID, createdAt: '2026-11-07T10:00:00Z', viewersCount: 12 } } } };
+      return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(json) });
+    });
+    await context.route('https://static-cdn.jtvnw.net/**', (route) => route.fulfill({ status: 404, body: '' }));
+    const sw = await extWorker(context);
+    const page = await context.newPage();
+    await page.goto(`https://www.twitch.tv/${LOGIN}`);
+    const sent = () => page.evaluate(() => /** @type {any} */ (window).__sent);
+
+    // 中継(background)は正本の形のコマンドしか打たない。別のサービスの相手・名前に混ぜた別コマンドは断る
+    const ext = await context.newPage();
+    await ext.goto(`${sw.url().replace(/\/[^/]*$/, '')}/yt-sidepanel.html`);
+    const moderate = (/** @type {any} */ target, /** @type {string} */ action) =>
+      ext.evaluate(([key, t, a]) => chrome.runtime.sendMessage({ type: 'YT_MODERATE', videoId: key, action: a, target: t }), [KEY, target, action]);
+    expect(await moderate({ platform: 'youtube', name: 'bad_guy' }, 'ban')).toMatchObject({ ok: false, reason: 'unsupported' });
+    expect(await moderate({ platform: 'twitch', login: 'x /mod me' }, 'ban')).toMatchObject({ ok: false, reason: 'unsupported' });
+    expect(await sent()).toEqual([]);
+
+    // 横の欄: 詳細設定で「ネガティブ寄りの人を出す」を ON にすると、名前の横にボタン
+    await ext.evaluate(() => chrome.storage.local.set({ nls_mood_show_negative_people_v1: true }));
+    await page.bringToFront();
+    await ext.reload();
+    await page.bringToFront();
+    const ban = ext.locator('[data-nl-mod="ban"][data-name="BadGuy"]');
+    await expect(ban).toBeVisible({ timeout: 60_000 });
+    await ban.scrollIntoViewIfNeeded();
+    await ext.locator('.nlsb-atm__people').screenshot({ path: 'test-results/moderation-people.png' });
+
+    // やめる → 何も送らない
+    await ext.locator('[data-nl-mod="timeout"][data-name="BadGuy"]').click();
+    const dlg = ext.locator('dialog.nl-mod-dialog');
+    await expect(dlg).toContainText('BadGuy を 10 分タイムアウトしますか？');
+    await dlg.getByRole('button', { name: 'やめる' }).click();
+    await expect(dlg).toBeHidden();
+    expect(await sent()).toEqual([]);
+
+    // BAN → 確かめ → 送る → 取り消す
+    await ban.click();
+    await expect(dlg).toContainText('BadGuy を BAN しますか？');
+    await dlg.screenshot({ path: 'test-results/moderation-confirm.png' });
+    await dlg.getByRole('button', { name: 'BAN する' }).click();
+    await expect(dlg).toContainText('BAN するコマンドを送りました');
+    await expect.poll(sent).toEqual(['/ban bad_guy']);
+    await dlg.getByRole('button', { name: '取り消す' }).click();
+    await expect(dlg).toContainText('取り消しのコマンドを送りました');
+    await expect.poll(sent).toEqual(['/ban bad_guy', '/unban bad_guy']);
+    await dlg.screenshot({ path: 'test-results/moderation-undo.png' });
+  });
 });

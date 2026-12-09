@@ -1,5 +1,7 @@
 // @ts-nocheck — content script; DOM/Chrome API が広く any 相当
 // content-entry.js — watch ページ常駐の記録エンジン本体。コメント取得(NDGR+DOM)・記録・バックフィル・パネル描画の中枢。
+import './anonNumberClientBoot.js'; // 匿名の番号の台帳(放送ごと・登場順)を読む
+import { noteAnonIdsForNumbering } from './anonNumberClient.js';
 import { nicoTimeshiftSnapshotFields } from '../lib/niconico/nicoTimeshift.js';
 import {
   extractLiveIdFromDom,
@@ -435,7 +437,7 @@ import { resolveWatchPageContext } from '../lib/watchContext.js';
 import { buildStorageWriteErrorPayload } from '../lib/storageErrorState.js';
 import {
   computeInlinePanelLayout,
-  effectiveInlinePanelPlacement,
+  effectiveInlinePanelPlacement, shouldRescueAnchoredToolbar, dockHostBottomCss, INLINE_PANEL_VENUE_CLEAR_PX,
   INLINE_VIEWPORT_BESIDE_MIN_WIDTH,
   selectBestPlayerRectIndex
 } from '../lib/inlinePanelLayout.js';
@@ -4426,7 +4428,7 @@ function ensureInlinePanelCloseButton(host) {
 
  *   `ensureInlineHostReflowListener` の resize listener で再呼び出しして追従する。
  */
-function renderInlinePanelDockBottomHost() {
+function renderInlinePanelDockBottomHost(bottomOffsetPx = 0) {
   if (inlineHostLeave.blockShow()) return;
   const host = ensureInlinePopupHost();
   clearInlineHostFloatingLayout(host);
@@ -4475,7 +4477,7 @@ function renderInlinePanelDockBottomHost() {
   host.style.position = 'fixed';
   host.style.left = '0';
   host.style.right = '0';
-  host.style.bottom = 'env(safe-area-inset-bottom, 0px)';
+  host.style.bottom = dockHostBottomCss(bottomOffsetPx);
   host.style.top = '';
   host.style.width = '100%';
   host.style.maxWidth = '100%';
@@ -5727,6 +5729,7 @@ function renderInlineHostAnchoredToVideo(video) {
       iframe.style.removeProperty('max-height');
     }
   }
+  if (shouldRescueAnchoredToolbar({ beside: !!besideFlexRowColumn, insertAfter, bodyFallback: !!hostAttachFallbackBody, scrollHeight: document.documentElement.scrollHeight, venueOpen: document.documentElement.classList.contains('nlsb-venue-open'), viewportHeight: viewport.innerHeight })) { publishInlinePanelLayoutRenderSnapshot(false, false, null); renderInlinePanelDockBottomHost(INLINE_PANEL_VENUE_CLEAR_PX); return; }
   // ★v0.1.1255: 4行に分かれていた「見せる」を1操作に(片方だけ書く事故を構造的に断つ)。
   setInlineHostVisible(host, true, 'anchored_show');
   publishInlinePanelLayoutRenderSnapshot(
@@ -12280,6 +12283,7 @@ function persistCommentRows(rows, opts = {}) {
   }
   stampArrivalCapture(filtered, sourceKey);
   persistCoalescer.enqueue(/** @type {ParsedCommentRow[]} */ (filtered));
+  try { noteAnonIdsForNumbering(liveId || '', filtered); } catch { /* 匿名の番号を登場順に振る台帳へ(anonNumberClient.js)。記録に影響させない */ }
   // v0.1.752 会場リアルタイム化: 会場(同一 content script)へ新着を in-memory で即流す。
   //   storage 往復(persistCoalescer ~1.5秒)を待たず吹き出す。会場側が commentNo 持ち行に絞り、
   //   後から storage 経路で来る同じコメントとは seenKeys で dedup される(二重吹き出し無し)。

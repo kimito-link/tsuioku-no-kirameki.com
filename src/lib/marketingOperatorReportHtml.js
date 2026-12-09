@@ -104,6 +104,15 @@ export const OPERATOR_REPORT_CSS = `
 .mkt-shell--warm .mkt-cfa-seg-legend small,.mkt-shell--warm .mkt-spd-pct,.mkt-shell--warm .mkt-rank-n,.mkt-shell--warm .mkt-thumb-grid__heading-count{color:#6f5a4d}
 .mkt-shell--warm .mkt-insight-list{color:#4a3b34}
 .mkt-shell--warm .mkt-spec-note,.mkt-shell--warm .mkt-spd-top-heading{color:#8a5a12}
+/* 明るい地に直接乗る気持ちの見出し・内訳。独自の暗い地を持つヒント・時系列・話題カードは従来の明るい文字を保つ。 */
+.mkt-shell--warm .mkt-atm-mood,.mkt-shell--warm .mkt-atm-h3{color:#8a5a12}
+.mkt-shell--warm .mkt-atm-eb__lab{color:#4a3b34}
+.mkt-shell--warm .mkt-atm-legend__kinds,.mkt-shell--warm .mkt-atm-eb__n,.mkt-shell--warm .mkt-atm-barnote{color:#6f5a4d}
+/* 狭い画面の表は行がカードになる。地と data-label の文字も暖色にそろえる。 */
+@media(max-width:560px){
+.mkt-shell--warm .mkt-rank tr{background:#fffdf9;border-color:#e3c9b5}
+.mkt-shell--warm .mkt-rank td::before{color:#6f5a4d}
+}
 .mkt-shell--warm .mkt-data-status--あり{color:#0f5f56;background:#e7f6f3}
 .mkt-shell--warm .mkt-section .nl-user-profile-link{color:#2f5f91}
 .mkt-shell--warm .mkt-thumb-grid__label .nl-user-profile-link,.mkt-shell--warm .mkt-sg .nl-user-profile-link{color:#93c5fd}
@@ -421,7 +430,10 @@ function renderPeaks(data) {
   const conc = data?.concurrentPeak != null
     ? `<p class="mkt-note">${escapeHtml(data.concurrentLabel || '同時接続')}の山は ${Number(data.concurrentPeak).toLocaleString('ja-JP')} です。</p>`
     : '';
-  return `<div class="mkt-op-bars">${bars}</div>${data?.note ? `<p class="mkt-note">${escapeHtml(data.note)}</p>` : ''}${conc}`;
+  const surge = data?.viewerSurge && Array.isArray(data.viewerSurge.lines) && data.viewerSurge.lines.length
+    ? `<ul class="mkt-mini-stats">${data.viewerSurge.lines.map((l) => `<li>${escapeHtml(l)}</li>`).join('')}</ul><p class="mkt-note">${escapeHtml(data.viewerSurge.note)}</p>`
+    : '';
+  return `<div class="mkt-op-bars">${bars}</div>${data?.note ? `<p class="mkt-note">${escapeHtml(data.note)}</p>` : ''}${conc}${surge}`;
 }
 
 function renderRelated(data) {

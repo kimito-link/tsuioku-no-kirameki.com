@@ -18,7 +18,7 @@ import {
   SPARSE_CONCURRENT_ESTIMATE_NOTE
 } from './watchConcurrentEstimateUiCopy.js';
 import { resolveWatchMetaCardState } from './watchMetaCardStateGate.js';
-import { platformCapability, CHANNEL_OFFLINE_TITLE } from './platform/platformMetrics.js';
+import { sidePanelKontaCount, CHANNEL_OFFLINE_TITLE, VIEWERS_UNAVAILABLE_TITLE } from './platform/platformMetrics.js';
 
 /**
  * @typedef {Record<string, unknown>} WatchMetaSnapshotMerged
@@ -234,34 +234,52 @@ export function buildWatchMetaCardAudienceViewModel(snapshot, opts) {
     //   (2026-11-11 りんく「推定という表現もおかしい」「もとからでているところはそれにならって」)。
     //   ニコ生の推定の式(resolveConcurrentViewers)の答えは使わない: 公式の数の更新が少し遅れただけで「推定中・材料待ち」に落ちていた。
     const officialOnly = snapshot.officialViewersOnly === true;
-    const factsViewCount = /** @type {{ viewCount?: unknown }|null|undefined} */ (snapshot.platformFacts)?.viewCount;
-    const cap = platformCapability(String(snapshot.platform || ''));
-    const usePageViews = 'headlineCount' in cap && cap.headlineCount === 'views';
-    const pageViews =
-      typeof factsViewCount === 'number' && Number.isFinite(factsViewCount) && factsViewCount > 0
-        ? Math.floor(factsViewCount)
-        : null;
-    const pageCountRaw = usePageViews
-      ? pageViews
-      : typeof snapshot.officialViewerCount === 'number' &&
-          Number.isFinite(snapshot.officialViewerCount) &&
-          snapshot.officialViewerCount > 0
-        ? snapshot.officialViewerCount
-        : typeof factsViewCount === 'number' && Number.isFinite(factsViewCount) && factsViewCount >= 0
-          ? factsViewCount
-          : null;
-    const pageCount = officialOnly && pageCountRaw != null ? Math.floor(pageCountRaw) : null;
-    if (officialOnly && pageCount != null) {
+    const pf = /** @type {{ platform?: unknown, offline?: unknown, viewersUnavailable?: unknown }} */ (
+      snapshot.platformFacts && typeof snapshot.platformFacts === 'object' ? snapshot.platformFacts : {}
+    );
+    const decision = sidePanelKontaCount(String(snapshot.platform || pf.platform || ''), pf, snapshot.officialViewerCount);
+    if (decision.kind === 'playback') {
+      // 動画・録画は公式の再生回数だけ。同時の人数としては出さない。
+      concurrent = {
+        phase: 'ready',
+        estText: decision.text,
+        estIsPlaceholder: false,
+        estTitle: 'ページに出ている再生回数です',
+        subText: decision.unit,
+        concurrentLoadingHidden: true,
+        concurrentReadyHidden: false,
+        ariaBusy: false,
+        numericEstimated: decision.value,
+        charReactionDelta: null
+      };
+      nextConcurrentEstimated = decision.value;
+    } else if (decision.kind === 'empty') {
+      // 再生回数がページに無い。人数も読み込み中も出さない。
+      concurrent = {
+        phase: 'ready',
+        estText: '',
+        estIsPlaceholder: true,
+        estTitle: '',
+        subText: '',
+        concurrentLoadingHidden: true,
+        concurrentReadyHidden: false,
+        ariaBusy: false,
+        numericEstimated: null,
+        charReactionDelta: null
+      };
+      nextConcurrentEstimated = null;
+    } else if (officialOnly && decision.value != null) {
       // 一度読めた数が次に読めないときは、最後の数と「N分前」を出す。
+      const pageCount = decision.value;
       const stale = snapshot.officialViewerStale === true;
       const readAt = Number(snapshot.officialViewerReadAt || 0);
       const mins = readAt > 0 ? Math.max(0, Math.floor((nowMs - readAt) / 60000)) : 0;
       concurrent = {
         phase: 'ready',
-        estText: pageCount.toLocaleString('ja-JP'),
+        estText: decision.text,
         estIsPlaceholder: false,
         estTitle: stale ? `最後に読めた数です（${mins}分前）` : '配信ページに出ている数です',
-        subText: stale ? `${mins}分前` : ('countUnit' in cap ? cap.countUnit : '人'),
+        subText: stale ? `${mins}分前` : decision.unit,
         concurrentLoadingHidden: true,
         concurrentReadyHidden: false,
         ariaBusy: false,
@@ -275,12 +293,19 @@ export function buildWatchMetaCardAudienceViewModel(snapshot, opts) {
     } else if (officialOnly) {
       // 最初の数が来るまでは「読み込み中」。「—」「推定中」「材料待ち」は出さない。
       // v0.1.2317: 配信していないチャンネル(platformFacts.offline)は待っても数が来ないので「—」と理由
-      const offline = /** @type {{ offline?: unknown }|null|undefined} */ (snapshot.platformFacts)?.offline === true;
+      // ページを読んでも同時視聴者数が取れない状態(platformFacts.viewersUnavailable)も「読み込み中」のまま止めない
+      const offline = pf?.offline === true;
+      const viewersUnavailable = !offline && pf?.viewersUnavailable === true;
+      const stopLoading = offline || viewersUnavailable;
       concurrent = {
         phase: 'ready',
-        estText: offline ? '—' : '読み込み中',
+        estText: stopLoading ? '—' : '読み込み中',
         estIsPlaceholder: true,
-        estTitle: offline ? CHANNEL_OFFLINE_TITLE : '配信ページの数を読み込んでいます',
+        estTitle: offline
+          ? CHANNEL_OFFLINE_TITLE
+          : viewersUnavailable
+            ? VIEWERS_UNAVAILABLE_TITLE
+            : '配信ページの数を読み込んでいます',
         subText: '',
         concurrentLoadingHidden: true,
         concurrentReadyHidden: false,

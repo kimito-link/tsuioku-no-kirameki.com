@@ -12,8 +12,13 @@ describe('出荷物に非文字が生で入っていない', () => {
   const dirs = ['extension/dist', 'app/dist'];
   for (const d of dirs) {
     const abs = path.resolve(d);
-    if (!fs.existsSync(abs)) continue;
-    for (const f of fs.readdirSync(abs).filter((x) => x.endsWith('.js'))) {
+    const exists = fs.existsSync(abs);
+    const files = exists ? fs.readdirSync(abs).filter((x) => x.endsWith('.js')) : [];
+    it(`${d} に検査対象の .js 成果物が存在する`, () => {
+      expect(exists, `${d} が存在しない。npm run build が完了していない`).toBe(true);
+      expect(files.length, `${d} に .js 成果物が 0 件`).toBeGreaterThan(0);
+    });
+    for (const f of files) {
       it(`${d}/${f}`, () => {
         const text = fs.readFileSync(path.join(abs, f), 'utf8');
         const m = /[\uFDD0-\uFDEF\uFFFE\uFFFF]/.exec(text);

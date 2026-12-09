@@ -47,16 +47,31 @@ jobs:
           node-version: "20"
           cache: npm
 
-      - name: メモがあるか（無ければここで終わる）
+      - name: メモがあるか（無ければ dist の鮮度も確認する）
         id: pending
         run: |
           node scripts/release-from-pending.mjs --dry-run | tee pending.log
           if grep -q -- '--dry-run なので書かない' pending.log; then echo "has=1" >> "$GITHUB_OUTPUT"; else echo "has=0" >> "$GITHUB_OUTPUT"; fi
           rm -f pending.log
 
+      - name: dist がソースより古いか（メモ無しマージでも dist を同期する）
+        id: dist_stale
+        if: steps.pending.outputs.has == '0'
+        run: |
+          if node scripts/check-dist-fresh.mjs --ref HEAD; then
+            echo "stale=0" >> "$GITHUB_OUTPUT"
+          else
+            echo "stale=1" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Install dependencies
-        if: steps.pending.outputs.has == '1'
+        if: steps.pending.outputs.has == '1' || steps.dist_stale.outputs.stale == '1'
         run: npm ci
+
+      - name: 悪化を認める理由をメモから集める（版を付けるとメモは片づくので先に）
+        if: steps.pending.outputs.has == '1'
+        run: |
+          grep -h '^accept-' .pending-changelog/*.md > "$RUNNER_TEMP/improvement-accepts.txt" || true
 
       - name: 版を付ける（package / manifest / changelog / LP / archive）
         if: steps.pending.outputs.has == '1'
@@ -69,27 +84,44 @@ jobs:
           echo "version=$ver" >> "$GITHUB_OUTPUT"
 
       - name: build（dist と changelog.html を作り直す）と地図の再生成
-        if: steps.pending.outputs.has == '1'
+        if: steps.pending.outputs.has == '1' || steps.dist_stale.outputs.stale == '1'
         run: |
           npm run build
           npm run tree-map
           npm run feature-map
           npm run site-health
 
+      # 体感の数(新着・反応・変化・違う人に加え、記録・会場・スクロール・点滅)を、版を付けた中身で測る。
+      # 測れなくても版上げは止めない(台帳に書かないだけ)。3回を同時に走らせて約2分。
+      - name: 体感の数を測る（測れなくても止めない）
+        if: steps.pending.outputs.has == '1'
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          npx playwright install chromium --with-deps
+          sudo apt-get install -y xvfb
+          FEEL_PARALLEL=1 xvfb-run -a npm run measure:feel
+
       - name: 実測値を台帳へ
         if: steps.pending.outputs.has == '1'
         run: |
-          npm run improvement:record -- --note "自動リリース ${{ steps.bump.outputs.version }}（.pending-changelog のメモから）"
+          npm run improvement:record -- --note "自動リリース ${{ steps.bump.outputs.version }}（.pending-changelog のメモから）" --accept-file "$RUNNER_TEMP/improvement-accepts.txt" --feel .artifacts/feel.json --sha "$(git rev-parse --short HEAD)"
           npm run check:improvement
 
       - name: 既存のゲート（tests, lint, typecheck, build・版の照合）
-        if: steps.pending.outputs.has == '1'
+        if: steps.pending.outputs.has == '1' || steps.dist_stale.outputs.stale == '1'
         run: |
           npm run verify
-          npm run verify:bump
+          if [ "${{ steps.pending.outputs.has }}" = "1" ]; then
+            npm run verify:bump
+          fi
 
       - name: コミット（dist の指紋も照合してから）
-        if: steps.pending.outputs.has == '1'
+        id: commit
+        if: steps.pending.outputs.has == '1' || steps.dist_stale.outputs.stale == '1'
+        env:
+          # dist・地図の生成物は bot だけがコミットする(PR からは pre-commit が外す・scripts/lib/dist-generated-files.mjs / bot-generated-files.mjs)
+          RELEASE_BOT: "1"
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -100,8 +132,21 @@ jobs:
           npm run tree-map
           npm run feature-map
           git add -A
-          git commit -m "chore(release): ${{ steps.bump.outputs.version }} [release-bot]"
+          if [ "${{ steps.pending.outputs.has }}" = "1" ]; then
+            br="release/${{ steps.bump.outputs.version }}"
+            title="chore(release): ${{ steps.bump.outputs.version }} [release-bot]"
+            body="master に入ったメモ（.pending-changelog/）から自動で版を付けた。release-on-master.yml が作り、すぐマージする。"
+          else
+            short="$(git rev-parse --short HEAD)"
+            br="release/dist-$short"
+            title="chore(dist): rebuild dist after merge ($short) [release-bot]"
+            body="master へのマージ後に dist を再生成して同期した。release-on-master.yml が作り、すぐマージする。"
+          fi
+          git commit -m "$title"
           node scripts/check-dist-fresh.mjs --ref HEAD
+          echo "branch=$br" >> "$GITHUB_OUTPUT"
+          echo "title=$title" >> "$GITHUB_OUTPUT"
+          echo "body=$body" >> "$GITHUB_OUTPUT"
 
       # master は保護されていて「PR 経由でしか変えられない」ので、直接 push はできない
       # (2026-12-05 まで毎回 "protected branch hook declined" で止まっていた)。
@@ -109,12 +154,15 @@ jobs:
       # GITHUB_TOKEN で作った PR とマージは他の workflow を起こさない(二重の版上げにならない)。
       # 送ったあと、PR を作る直前に master が先に進んでいないか確かめる(古い dist を混ぜない)。
       - name: PR を作ってマージ（master が先に進んでいたら、次の回に任せる）
-        if: steps.pending.outputs.has == '1'
+        id: merge
+        if: steps.pending.outputs.has == '1' || steps.dist_stale.outputs.stale == '1'
         env:
           GH_TOKEN: ${{ github.token }}
-          VER: ${{ steps.bump.outputs.version }}
+          BR: ${{ steps.commit.outputs.branch }}
+          TITLE: ${{ steps.commit.outputs.title }}
+          BODY: ${{ steps.commit.outputs.body }}
         run: |
-          br="release/$VER"
+          br="$BR"
           # release/<版> は使い捨ての枝。前の回が失敗して同じ名前の枝が残っていると押し返され、
           # 以後ずっと版が付かなくなる(2026-12-05 実例)。force-push はしないので、先に消してから送る。
           gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$br" --silent || true
@@ -127,9 +175,9 @@ jobs:
             exit 0
           fi
           if ! pr="$(gh api "repos/$GITHUB_REPOSITORY/pulls" \
-            -f title="chore(release): $VER [release-bot]" \
+            -f title="$TITLE" \
             -f head="$br" -f base=master \
-            -f body="master に入ったメモ（.pending-changelog/）から自動で版を付けた。release-on-master.yml が作り、すぐマージする。" \
+            -f body="$BODY" \
             --jq .number)"; then
             echo "::error::PR を作れなかった。Settings → Actions → General の「Allow GitHub Actions to create and approve pull requests」を ON にする"
             exit 1
@@ -139,12 +187,13 @@ jobs:
           # 手動起動（workflow_dispatch）の緑では必須の検査を満たせなかった（2026-12-05 PR #894 で実測）。
           # そこで、この PR の no-regression の実行だけを承認して走らせ、マージできる状態になるまで待つ
           # （りんく判断 2026-12-05「版上げが自分で承認する」）。
+          # 2026-12-09: 必須の検査に video-surface-gate が増え、承認されないまま 30 分で打ち切られて版上げが止まった（#1051/#1052/#1056）。同じく承認する。
           sha="$(git rev-parse HEAD)"
           ids=""
           for _ in $(seq 1 12); do
             sleep 5
             ids="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$sha&event=pull_request&status=action_required" \
-              --jq '.workflow_runs[] | select(.path == ".github/workflows/no-regression.yml") | .id')"
+              --jq '.workflow_runs[] | select(.path == ".github/workflows/no-regression.yml" or .path == ".github/workflows/video-surface-gate.yml") | .id')"
             [ -n "$ids" ] && break
           done
           for id in $ids; do
@@ -164,7 +213,7 @@ jobs:
             bad="$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?check_name=no-regression" \
               --jq '[.check_runs[] | select(.status == "completed" and .conclusion != "success")] | length')"
             if [ "$bad" != "0" ]; then
-              echo "::error::release/$VER の no-regression が赤になった。PR #$pr を見る"
+              echo "::error::$br の no-regression が赤になった。PR #$pr を見る"
               exit 1
             fi
             state="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" --jq .mergeable_state)"
@@ -174,8 +223,33 @@ jobs:
             clean|unstable|has_hooks) ;;
             *) echo "::error::PR #$pr がマージできる状態にならなかった（$state）。必須の検査の承認待ちが残っていないか見る"; exit 1 ;;
           esac
-          gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$pr/merge" \
+          merged_sha="$(gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$pr/merge" \
             -f merge_method=merge -f sha="$(git rev-parse HEAD)" \
-            -f commit_title="chore(release): $VER [release-bot]" --jq .merged
+            -f commit_title="$TITLE" --jq 'select(.merged) | .sha')"
+          test -n "$merged_sha"
+          echo "sha=$merged_sha" >> "$GITHUB_OUTPUT"
           gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$br" || true
-          echo "released $VER (PR #$pr)"
+          echo "released $br (PR #$pr)"
+
+      # 良い版の印。版上げの検査が通り、体感の数(記録・会場・スクロール・点滅を含む)が全部測れて止める線を超えなかった版にだけ、
+      # 動かさないタグ known-good/<版> を master に入ったコミットへ付ける(条件の正本は scripts/known-good.mjs)。
+      # 戻すとき・原因を二分探索するときの「良い側」に使う。Release には数字と測り方だけを置く。
+      # 付けられなくても版上げは成功のまま(印が無い版=条件を確かめられなかった版)。
+      - name: 合格した版に印を付ける（known-good のタグと Release）
+        if: steps.pending.outputs.has == '1' && steps.merge.outputs.sha != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VER: ${{ steps.bump.outputs.version }}
+          SHA: ${{ steps.merge.outputs.sha }}
+        run: |
+          tag="known-good/$VER"
+          node scripts/known-good.mjs --feel .artifacts/feel.json --version "$VER" --sha "$SHA" --body "$RUNNER_TEMP/known-good.md"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --silent; then
+            echo "::warning::$tag は既にある。印は動かさない"
+            exit 0
+          fi
+          cp .artifacts/feel.json "$RUNNER_TEMP/feel-$VER.json"
+          gh release create "$tag" "$RUNNER_TEMP/feel-$VER.json" --target "$SHA" \
+            --title "良い版 $VER" --notes-file "$RUNNER_TEMP/known-good.md" --latest=false
+          echo "tagged $tag at $SHA"

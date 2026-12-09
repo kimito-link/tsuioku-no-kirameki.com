@@ -46,6 +46,8 @@ const WEAK_WORDS = new Set([
   'でも', 'ても', 'けど', 'けれど', 'って', 'よう', 'ため', 'かな', 'よね',
   'には', 'では', 'とは', 'への', 'との', 'での', 'のは', 'のが', 'のを',
   'おねがい', 'お願い', 'よろしく', 'すること', 'している',
+  // TikTok の絵のスタンプは記録で「[スタンプ]」と書く(画面では絵)。話題の言葉ではない(2026-12-05 PC 実測で話題に出た)
+  'スタンプ',
 ]);
 
 /** @type {Set<string>} */
@@ -378,20 +380,33 @@ function capTopicSource(source, maxTexts) {
 
 /** @type {Map<string, Set<string>>} */
 const _nameExcludesCache = new Map();
-const _NAME_EXCLUDES_CACHE_MAX = 2000;
+// ★2026-12-06: 2,000人で全部捨てていたので、3,000人以上が書く配信(Kick 実配信は6,500人)では読み直しのたびに
+//   ほぼ全員の名前を作り直していた(遅い PC の計測で割り当ての1位)。8,000人まで持ち、あふれたら古い4分の1だけ捨てる。
+export const NAME_EXCLUDES_CACHE_MAX = 8000;
 
 /** @param {string} raw @returns {Set<string>} */
 function cachedNameExcludes(raw) {
   const hit = _nameExcludesCache.get(raw);
   if (hit) return hit;
   const res = nameExcludes(raw);
-  if (_nameExcludesCache.size >= _NAME_EXCLUDES_CACHE_MAX) _nameExcludesCache.clear();
+  if (_nameExcludesCache.size >= NAME_EXCLUDES_CACHE_MAX) {
+    let drop = Math.ceil(NAME_EXCLUDES_CACHE_MAX / 4);
+    for (const k of _nameExcludesCache.keys()) {
+      _nameExcludesCache.delete(k);
+      drop -= 1;
+      if (drop <= 0) break;
+    }
+  }
   _nameExcludesCache.set(raw, res);
   return res;
 }
 
 /** @type {WeakMap<object, readonly string[]>} */
 const _harvestRowTokenCache = new WeakMap();
+/** 名前の元の値 → ID の元の値 → 除外する語(harvestRowTokens の答え)。人数ぶんだけ増える。 @type {Map<unknown, Map<unknown, readonly string[]>>} */
+const _rowTokensByValue = new Map();
+let _rowTokensByValueSize = 0;
+const ROW_TOKENS_BY_VALUE_MAX = 30000;
 /** @type {WeakMap<unknown[], { len: number, start: number, first: unknown, last: unknown, tokens: Set<string> }>} */
 const _harvestArrCache = new WeakMap();
 
@@ -399,6 +414,18 @@ const _harvestArrCache = new WeakMap();
 function harvestRowTokens(o) {
   const cached = _harvestRowTokenCache.get(o);
   if (cached) return cached;
+  // ★2026-12-06: 横の欄は読み直しのたびに行の物を作り直すので、行ごとの控えがほぼ効かなかった(遅い PC の計測で
+  //   話題の計算の半分)。答えは名前と ID の値だけで決まるので、その値(元の値のまま)でも引く。
+  const rawName = o.name ?? o.nickname ?? o.nameLine ?? o.meta?.nameLine ?? '';
+  const rawHandle = o.userId ?? o.uid ?? o.login ?? o.entry?.userId ?? '';
+  const byValue = isPrimitiveKey(rawName) && isPrimitiveKey(rawHandle);
+  if (byValue) {
+    const hit = _rowTokensByValue.get(rawName)?.get(rawHandle);
+    if (hit) {
+      _harvestRowTokenCache.set(o, hit);
+      return hit;
+    }
+  }
   /** @type {string[]} */
   const out = [];
   const name = str(o.name ?? o.nickname ?? o.nameLine ?? o.meta?.nameLine ?? '').replace(/\s+/g, ' ').trim();
@@ -408,7 +435,25 @@ function harvestRowTokens(o) {
   const handle = str(o.userId ?? o.uid ?? o.login ?? o.entry?.userId ?? '').trim().replace(/^[a-z]{2,3}:/i, '').replace(/^[@＠]/, '');
   if (handle.length >= 2) out.push(fold(handle));
   _harvestRowTokenCache.set(o, out);
+  if (byValue) {
+    if (_rowTokensByValueSize >= ROW_TOKENS_BY_VALUE_MAX) {
+      _rowTokensByValue.clear();
+      _rowTokensByValueSize = 0;
+    }
+    let inner = _rowTokensByValue.get(rawName);
+    if (!inner) {
+      inner = new Map();
+      _rowTokensByValue.set(rawName, inner);
+    }
+    inner.set(rawHandle, out);
+    _rowTokensByValueSize += 1;
+  }
   return out;
+}
+
+/** @param {unknown} v */
+function isPrimitiveKey(v) {
+  return typeof v === 'string' || typeof v === 'number';
 }
 
 /**
@@ -486,6 +531,37 @@ function harvestUrlIds(text, into) {
 let _topicCacheSig = '';
 /** @type {CommentTopicsResult | null} */
 let _topicCache = null;
+
+/** 本文 → 話題の鍵。 @type {Map<string, { phraseKey: string | null, tokKeys: readonly string[] }>} */
+const _topicKeysMemo = new Map();
+
+/**
+ * 本文1件から、話題として数える鍵(言い回しの鍵と、語の鍵を出てくる順・重なりなし)を作る。本文だけで決まる。
+ * @param {unknown} rawText
+ * @returns {{ phraseKey: string | null, tokKeys: readonly string[] }}
+ */
+function topicKeysForText(rawText) {
+  const raw = str(rawText);
+  const hit = _topicKeysMemo.get(raw);
+  if (hit) return hit;
+  const text = raw.replace(/\s+/g, ' ').trim();
+  const phrase = fold(text);
+  const phraseKey = phrase.length >= 2 && phrase.length <= COMMENT_TOPICS_MAX_WORD_LEN ? fold(phrase) : null;
+  /** @type {Set<string>} */
+  const seen = new Set();
+  /** @type {string[]} */
+  const tokKeys = [];
+  for (const tok of tokensForTopic(text)) {
+    const f = fold(tok);
+    if (!f || seen.has(f)) continue;
+    seen.add(f);
+    tokKeys.push(fold(f));
+  }
+  const out = { phraseKey, tokKeys: Object.freeze(tokKeys) };
+  if (_topicKeysMemo.size >= COMMENT_TOPICS_TOKEN_MEMO_MAX) _topicKeysMemo.clear();
+  _topicKeysMemo.set(raw, out);
+  return out;
+}
 
 /**
  * @param {unknown} source
@@ -588,9 +664,8 @@ export function extractCommentTopics(source, opts = {}) {
    * @type {Map<string, { comments: number, people: Set<string>, phrase: boolean }>}
    */
   const map = new Map();
-  /** @param {string} word @param {string} person @param {boolean} phrase */
-  const add = (word, person, phrase) => {
-    const key = fold(word);
+  /** 語の鍵(fold 済み)を数える @param {string} key @param {string} person @param {boolean} phrase */
+  const addKey = (key, person, phrase) => {
     if (!key || isBlockedTopicWord(key) || blockedNames.has(key)) return;
     let cur = map.get(key);
     if (!cur) {
@@ -605,19 +680,11 @@ export function extractCommentTopics(source, opts = {}) {
 
   used.forEach((c, i) => {
     const person = str(c.userId).trim() || `name:${fold(c.name)}` || `i:${i}`;
-    const text = str(c.text).replace(/\s+/g, ' ').trim();
-    const phrase = fold(text);
-    if (phrase.length >= 2 && phrase.length <= COMMENT_TOPICS_MAX_WORD_LEN) {
-      add(phrase, person, true);
-    }
-    /** @type {Set<string>} */
-    const seen = new Set();
-    for (const tok of tokensForTopic(text)) {
-      const f = fold(tok);
-      if (!f || seen.has(f)) continue;
-      seen.add(f);
-      add(f, person, false);
-    }
+    // ★2026-12-06: 本文ごとの鍵(言い回し・語)は本文だけで決まるので覚えておく(読み直しのたびに500件ぶん
+    //   NFKC と小文字化をやり直していた・遅い PC の計測)。add を呼ぶ順と鍵は前と同じ。
+    const k = topicKeysForText(c.text);
+    if (k.phraseKey !== null) addKey(k.phraseKey, person, true);
+    for (const key of k.tokKeys) addKey(key, person, false);
   });
 
   const rankedAll = [...map.entries()]

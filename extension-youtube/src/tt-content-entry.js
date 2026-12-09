@@ -51,6 +51,7 @@ import { makeDiagTabToken, shouldSkipDiagWrite } from '../../src/lib/platform/di
 import { platformFetchTimeoutSignal } from '../../src/lib/platform/fetchTimeout.js';
 import { followerSampleFromDom, followerSampleFromTikTokRoom } from '../../src/lib/platform/followerCountSample.js';
 import { withRevealedVenueOfficialComposer } from '../../src/lib/venueRevealOfficialComposer.js';
+import { resetStreamDiag } from '../../src/lib/tiktok/ttDiag.js';
 
 const META_EVERY_MS = 30_000;
 const BOARD_EVERY_MS = 60_000;
@@ -279,7 +280,7 @@ function startReader(uniqueId, roomId, key) {
       const r = parseTtSocialFollow(m.payload, { msgId: m.msgId, uniqueId, nowMs: now });
       if (r) add(r);
     } else if (m.type === 'WebcastGiftMessage') {
-      const g = parseTtGift(m.payload, { gifts: giftInfo, nowMs: now });
+      const g = parseTtGift(m.payload, { gifts: giftInfo, nowMs: now, msgId: m.msgId });
       if (g) addGifts(combo.push(g, now));
       else {
         diag.dropped += 1;
@@ -501,8 +502,10 @@ async function check() {
   try {
     const url = ttRoomInfoUrl(uniqueId);
     const roomJson = (await fetchRoomViaMain(url)) || (await tryJson(url));
-    const sigiText = !roomJson ? document.getElementById('SIGI_STATE')?.textContent || '' : '';
-    const info = parseTtRoomInfo(roomJson) || parseTtRoomInfoFromSigiState(sigiText, uniqueId);
+    // API が 200 でエラー入りの JSON({statusCode, data:null})を返すこともあるので、読めなければページの初期データへ
+    const apiInfo = parseTtRoomInfo(roomJson);
+    const sigiInfo = parseTtRoomInfoFromSigiState(document.getElementById('SIGI_STATE')?.textContent || '', uniqueId);
+    const info = apiInfo || sigiInfo;
     infoGate.done(uniqueId, !info ? 'fail' : info.isLive ? 'live' : 'idle', Date.now());
     diag.uniqueId = uniqueId;
     if (!info) return saveDiagSoon();
@@ -526,7 +529,11 @@ async function check() {
     if (!key) return saveDiagSoon();
     if (!current || current.key !== key) {
       current?.stop();
+      // 前の配信の数を新しい配信に持ち越さない(いいねは「大きい方」で上書きする作りなので特に)
       latestViewers = null;
+      latestLikes = null;
+      lastTtFollow = null;
+      resetStreamDiag(diag);
       current = startReader(uniqueId, info.roomId, key);
       diag.streamKey = key;
       diag.roomId = info.roomId;
@@ -537,7 +544,10 @@ async function check() {
       early = [];
       for (const e of list) current.onFrame(e.buf, e.roomId);
     }
-    const viewers = latestViewers ?? info.viewers;
+    // 部屋情報 API の視聴者数は実際より小さいことがある(2026-12-05 PC 実測: API 15・ページの初期データ 161・画面 約140)。
+    //   ソケットの数が来るまでは、同じ配信のページ初期データ(SIGI_STATE)と比べて大きい方を出す
+    const sigiViewers = sigiInfo && sigiInfo.roomId === info.roomId ? sigiInfo.viewers : null;
+    const viewers = latestViewers ?? (info.viewers != null && sigiViewers != null ? Math.max(info.viewers, sigiViewers) : info.viewers ?? sigiViewers);
     const roomLikesRaw = Number(/** @type {any} */ (roomJson)?.data?.like_count ?? /** @type {any} */ (roomJson)?.data?.stats?.like_count);
     const roomLikes = Number.isFinite(roomLikesRaw) && roomLikesRaw >= 0 ? Math.floor(roomLikesRaw) : null;
     const likes = latestLikes != null ? (roomLikes != null ? Math.max(latestLikes, roomLikes) : latestLikes) : roomLikes;
@@ -554,6 +564,7 @@ async function check() {
         broadcasterHandle: uniqueId,
         broadcasterIconUrl: info.iconUrl || '',
         concurrentViewers: viewers != null && viewers >= 0 ? viewers : undefined,
+        ...(viewers == null || viewers < 0 ? { viewersRead: false } : {}),
         ...(info.startedAtMs ? { startedAt: info.startedAtMs, startedAtApprox: false } : {}),
         ...(likes != null ? { platformStats: { likes } } : {}),
         ...(ttFollow ? { followerSample: { ...ttFollow, at: Date.now() } } : {}),

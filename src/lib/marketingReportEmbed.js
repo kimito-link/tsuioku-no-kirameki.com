@@ -25,6 +25,20 @@ export function cloneReportForJsonEmbed(report, maskShareLabels) {
   if (Array.isArray(r.allNumericCommenters)) {
     r.allNumericCommenters = r.allNumericCommenters.map(maskUser);
   }
+  // YouTube など他サービスの応援の行(スパチャ・ギフト等)。名前・ID・アイコンを伏せる(本文と金額は残す)
+  const rr = /** @type {{ supportRows?: Array<Record<string, unknown>> }} */ (/** @type {unknown} */ (r));
+  if (Array.isArray(rr.supportRows)) {
+    rr.supportRows = rr.supportRows.map((row) => {
+      /** @type {Record<string, unknown>} */
+      const out = { ...row };
+      for (const k of ['nickname', 'name', 'userId', 'channelId', 'ytChannelId', 'login']) {
+        if (typeof out[k] === 'string' && out[k]) out[k] = maskLabelForShare(String(out[k]));
+      }
+      delete out.avatarUrl;
+      delete out.iconUrl;
+      return out;
+    });
+  }
   if (r.commenterFollowDataset && Array.isArray(r.commenterFollowDataset.rows)) {
     r.commenterFollowDataset = {
       ...r.commenterFollowDataset,

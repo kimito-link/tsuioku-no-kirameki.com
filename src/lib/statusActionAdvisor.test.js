@@ -21,6 +21,14 @@ describe('buildStatusActions', () => {
     expect(buildStatusActions(data)).toEqual([]);
   });
 
+  it('ニコ生の配信が無くても、ほかのサービスの配信を開いていれば警告にしない(2026-12-05 TikTok PC 実測)', () => {
+    const cards = buildStatusActions({ otherServiceTabs: [{ service: 'tiktok', target: '@a' }, { service: 'tiktok', target: '@b' }] });
+    expect(ids(cards)).not.toContain('no-live');
+    const card = cards.find((c) => c.id === 'no-live-other-service');
+    expect(card.severity).toBe('info');
+    expect(card.symptom).toBe('TikTokの配信を開いています');
+    expect(`${card.cause}${card.action}`).not.toMatch(/watch/);
+  });
   it('視聴中の配信なし → no-live カード', () => {
     expect(ids(buildStatusActions({}))).toContain('no-live');
   });

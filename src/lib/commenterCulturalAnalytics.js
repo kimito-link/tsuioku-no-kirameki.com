@@ -10,6 +10,7 @@
  */
 
 import { seriesBucketMs } from './marketingTimeSpan.js';
+import { classifyCommentEmotion } from './commentEmotionHeatmap.js';
 
 /**
  * @typedef {{ capturedAt?: any, userId?: any, text?: any, selfPosted?: any }} CulturalCommentInput
@@ -130,28 +131,7 @@ export function detectTalentPeakMoments(comments, opts = {}) {
   return out;
 }
 
-/* ═══ L11: 感情曲線（簡易辞書） ═══ */
-
-const SENTIMENT_LEXICON = {
-  positive: [
-    /楽し[いさみ]/, /嬉し[いさ]/, /うれし/, /ありがと/, /すご[いき]/, /神回/,
-    /最高/, /好[きく]/, /素敵/, /可愛/, /かわい/, /やった/, /応援/, /ほっこり/,
-    /幸[せ]/
-  ],
-  negative: [
-    /つら[いさ]/, /辛[いさ]/, /悲し/, /やばい/, /ひどい/, /酷い/, /疲れ/,
-    /嫌[いだ]/, /きら[いだ]/, /怖[いさ]/, /こわい/, /無理/, /もう無理/,
-    /お先真っ暗/
-  ],
-  surprise: [
-    /マジ/, /まじ/, /えっ/, /うそ/, /ウソ/, /ホント/, /まさか/, /びっくり/,
-    /びっくし/, /おお[ぉー]/
-  ],
-  confusion: [
-    /うーん/, /ううむ/, /わからん/, /分から[なな]/, /謎/, /なんで/, /どうゆう/,
-    /どういう/, /混乱/
-  ]
-};
+/* ═══ L11: 感情曲線。色と同じ classifyCommentEmotion だけを数える。 ═══ */
 
 /**
  * @typedef {{
@@ -200,14 +180,15 @@ export function scoreSentimentTimeline(comments, opts = {}) {
     if (idx < 0 || idx >= buckets.length) continue;
     const bucket = buckets[idx];
     bucket.total += 1;
-    for (const [k, regs] of Object.entries(SENTIMENT_LEXICON)) {
-      for (const r of regs) {
-        if (r.test(v.text)) {
-          bucket[/** @type {'positive'|'negative'|'surprise'|'confusion'} */ (k)] += 1;
-          totals[/** @type {'positive'|'negative'|'surprise'|'confusion'} */ (k)] += 1;
-          break;
-        }
-      }
+    const kind = classifyCommentEmotion(v.text).kind;
+    const key = kind === 'cheer' || kind === 'moved' || kind === 'fun' ? 'positive'
+      : kind === 'wow' ? 'surprise'
+        : kind === 'sad' || kind === 'harsh' ? 'negative'
+          : kind === 'ask' ? 'confusion'
+            : '';
+    if (key) {
+      bucket[key] += 1;
+      totals[key] += 1;
     }
   }
   return { buckets, totals, bucketMs };

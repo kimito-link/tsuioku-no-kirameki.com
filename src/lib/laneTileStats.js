@@ -182,7 +182,7 @@ export function giftPulseByUid(result) {
 }
 
 /**
- * laneHeatTracker.observe の結果 → uid → {heat, heatTier}。
+ * laneHeatFromRows(laneHeatTracker.js)の結果 → uid → {heat, heatTier}。
  * @param {ReadonlyMap<string, { heat: number, tier: string }>|null|undefined} heatMap
  * @returns {Map<string, LaneTilePulse>}
  */

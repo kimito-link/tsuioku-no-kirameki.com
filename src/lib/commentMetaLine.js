@@ -106,7 +106,7 @@ function amountLabel(amount, currency) {
   if (!Number.isFinite(a) || a <= 0) return '';
   const cur = String(currency || '').toUpperCase();
   if (cur === 'BITS') return `${a.toLocaleString('ja-JP')} Bits`;
-  if (cur === 'KICKS') return `${a.toLocaleString('ja-JP')} Kicks`;
+  if (cur === 'KICKS') return `${a.toLocaleString('ja-JP')} KICKs`;
   if (/^[A-Z]{3}$/.test(cur)) {
     try {
       return new Intl.NumberFormat('ja-JP', { style: 'currency', currency: cur }).format(a);

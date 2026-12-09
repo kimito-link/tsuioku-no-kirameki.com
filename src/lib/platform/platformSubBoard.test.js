@@ -61,13 +61,13 @@ describe('subBoardLaneWording', () => {
   it('見出し・説明・数の単位をその順位表の言葉に', () => {
     expect(subBoardLaneWording('広告ランキング', p, board)).toBe('ギフトサブ ランキング');
     expect(subBoardLaneWording('ニコニ広告の貢献度ランキングです（ギフト貢献度とは別系統）。', p, board)).toBe(
-      'Twitch 公式のギフトサブ ランキングです（今週・Twitch のページと同じ値）。',
+      'Twitch 公式のギフトサブ ランキングです（今週・数は Twitch 公式の値そのまま）。',
     );
     expect(
       subBoardLaneWording('ニコニ広告の貢献度ランキング（公式ページ相当）。画面上部の累計ptなどと、各行の「貢」は指標や期間が異なり一致しないことがあります', p, board),
     ).toBe('Twitch 公式のギフトサブ ランキング（今週）。数は Twitch が出している値そのままです');
     expect(subBoardLaneWording('ニコニ広告の貢献度ランキングです（Bits ランキングとは別系統）。', p, board)).toBe(
-      'Twitch 公式のギフトサブ ランキングです（今週・Twitch のページと同じ値）。',
+      'Twitch 公式のギフトサブ ランキングです（今週・数は Twitch 公式の値そのまま）。',
     );
     expect(subBoardLaneWording('1234貢', p, board)).toBe('1,234 サブ');
     expect(subBoardLaneWording('一覧の「貢」合計', p, board)).toBe('一覧の合計');

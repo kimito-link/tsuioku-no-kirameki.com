@@ -21,6 +21,25 @@ import { formatPriceLabel, formatTrialBillingNotice } from './supporter-pricing.
     return fetch(API + '?action=' + action, { method: 'POST', headers: headers, body: JSON.stringify(body || {}) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j.httpStatus = r.status; return j; }); });
   }
+  /** 押してから次の画面が出るまでの間、二度押しを防ぎ「進んでいる」ことを見せる。 */
+  function busy(btn, on, label) {
+    if (!btn) return;
+    if (on) {
+      if (!btn.dataset.label) btn.dataset.label = btn.innerHTML;
+      btn.disabled = true;
+      btn.setAttribute('aria-busy', 'true');
+      if (label) btn.textContent = label;
+    } else {
+      btn.disabled = false;
+      btn.removeAttribute('aria-busy');
+      if (btn.dataset.label) btn.innerHTML = btn.dataset.label;
+    }
+  }
+  // ブラウザの「戻る」で Stripe から帰ったとき、ページが押した直後の状態のまま戻ることがある(bfcache)。
+  globalThis.addEventListener('pageshow', function (ev) {
+    if (!ev.persisted) return;
+    Array.prototype.forEach.call(document.querySelectorAll('[aria-busy="true"]'), function (b) { busy(b, false); });
+  });
   function errorText(j) {
     if (j && j.error === 'billing_not_configured') return 'ただいま準備中です。もう少しお待ちください。';
     if (j && j.error === 'unknown_code') return 'コードが見つかりませんでした。';
@@ -39,10 +58,14 @@ import { formatPriceLabel, formatTrialBillingNotice } from './supporter-pricing.
   }
 
   const params = new URLSearchParams(location.search);
+  // Stripe の画面から「戻る」で帰ってきたとき(cancel_url)。何も請求されていないことを先に伝える。
+  if (params.get('canceled') === '1') {
+    show($('joinInfo'), 'お申し込みは途中でやめました。料金はかかっていません。いつでもここから申し込めます。');
+  }
   const remembered = resolveReferralCode(storage(), params.get('ref'));
   if (remembered && $('refCode')) $('refCode').value = remembered;
 
-  // ギフトパス: 「初月無料」はサーバーが Stripe のクーポンを確かめて gift を返したときだけ出す
+  // ギフトパス: 「2か月目無料」はサーバーが Stripe のクーポンを確かめて gift を返したときだけ出す
   //   （出したのに割引なしの決済画面になるのを防ぐ・2026-11-30）。確かめられないときは何も言わない。
   let giftSeq = 0;
   function refreshGiftNote() {
@@ -53,8 +76,8 @@ import { formatPriceLabel, formatTrialBillingNotice } from './supporter-pricing.
     if (!code) return;
     post('offer', { ref: code }).then(function (j) {
       if (seq !== giftSeq) return;
-      if (j && j.gift === 'first_month_free') {
-        show($('giftNote'), 'この紹介コードで、月額プランの最初の1か月が無料になります（紹介してくれた人からのギフトです・お一人さま1回まで）。年額プランの料金は変わりません。');
+      if (j && j.gift === 'second_month_free') {
+        show($('giftNote'), 'この紹介コードで月額プランに申し込むと、最初の1か月分（980円）のお支払いのあと、2か月目が無料になります（紹介してくれた人からのギフトです・お一人さま1回まで）。年額プランの料金は変わりません。');
       }
     }, function () { /* 確かめられないときは無料と言わない */ });
   }
@@ -83,10 +106,12 @@ import { formatPriceLabel, formatTrialBillingNotice } from './supporter-pricing.
       if (ref.error) { show($('joinErr'), ref.error); return; }
       const body = { plan: btn.getAttribute('data-plan') };
       if (ref.ref) body.ref = ref.ref;
+      busy(btn, true, 'Stripe の画面を開いています…');
       post('checkout', body).then(function (j) {
-        if (j && j.url && /^https:\/\/checkout\.stripe\.com\//.test(j.url)) location.href = j.url;
-        else show($('joinErr'), errorText(j));
-      }, function () { show($('joinErr'), errorText(null)); });
+        if (j && j.url && /^https:\/\/checkout\.stripe\.com\//.test(j.url)) { location.href = j.url; return; }
+        busy(btn, false);
+        show($('joinErr'), errorText(j));
+      }, function () { busy(btn, false); show($('joinErr'), errorText(null)); });
     });
   });
 
@@ -122,16 +147,24 @@ import { formatPriceLabel, formatTrialBillingNotice } from './supporter-pricing.
   $('portalBtn').addEventListener('click', function () {
     show($('portalErr'), '');
     const code = ($('portalCode').value || '').trim();
+    if (!code) { show($('portalErr'), 'サポーターのコードを入れてください（支払いのあとの画面に出たコードです）。'); return; }
+    const btn = $('portalBtn');
+    busy(btn, true, '開いています…');
     post('portal', {}, code).then(function (j) {
-      if (j && j.url && /^https:\/\/billing\.stripe\.com\//.test(j.url)) location.href = j.url;
-      else show($('portalErr'), errorText(j));
-    }, function () { show($('portalErr'), errorText(null)); });
+      if (j && j.url && /^https:\/\/billing\.stripe\.com\//.test(j.url)) { location.href = j.url; return; }
+      busy(btn, false);
+      show($('portalErr'), errorText(j));
+    }, function () { busy(btn, false); show($('portalErr'), errorText(null)); });
   });
   $('moveBtn').addEventListener('click', function () {
     show($('moveMsg'), '');
     const code = ($('moveCode').value || '').trim();
+    if (!code) { show($('moveMsg'), 'サポーターのコードを入れてください。'); return; }
+    const btn = $('moveBtn');
+    busy(btn, true, '準備しています…');
     post('devices_reset', {}, code).then(function (j) {
+      busy(btn, false);
       show($('moveMsg'), j && j.ok ? '移す準備ができました。新しい PC の拡張でマーケ HTML を開き、コードを貼り付けてください。' : errorText(j));
-    }, function () { show($('moveMsg'), errorText(null)); });
+    }, function () { busy(btn, false); show($('moveMsg'), errorText(null)); });
   });
 })();

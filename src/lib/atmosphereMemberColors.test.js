@@ -1,13 +1,13 @@
 /** @vitest-environment happy-dom */
 // 空気の帯は5つに束ねたまま、帯の中は「中身の気持ちの色」で塗る（吹き出しと同じ色）。
 import { describe, expect, it } from 'vitest';
-import { classifyCommentEmotion, emotionColorOf } from './commentEmotionHeatmap.js';
+import { classifyCommentEmotion, emotionColorOf, MOOD_THERMO_CSS } from './commentEmotionHeatmap.js';
 import {
   atmosphereSnapshotOf,
   computeAtmosphereBalance,
   computeAtmosphereTimeline,
 } from './atmosphereBalance.js';
-import { atmosphereCompactInnerHtml, sectionAtmosphereBalanceHtml } from './atmosphereBalanceRender.js';
+import { atmosphereCompactInnerHtml, MOOD_THERMO_FACES, moodNeedlePct, sectionAtmosphereBalanceHtml } from './atmosphereBalanceRender.js';
 
 const texts = { cheer: 'ありがとう', moved: '感動', wow: 'えっ', fun: '楽しい', plain: 'ふむ', sad: '悲しい', ask: 'なんで？', harsh: '最悪' };
 const comments = Array.from({ length: 24 }, (_, i) => ({
@@ -17,7 +17,6 @@ const comments = Array.from({ length: 24 }, (_, i) => ({
   vposMs: i * 60_000,
 }));
 const rootOf = (html) => { const el = document.createElement('div'); el.innerHTML = html; return el; };
-const segColors = (root) => [...root.querySelectorAll('.nlsb-atm__seg')].map((s) => s.getAttribute('style') || '');
 
 describe('空気の帯の中身の色（吹き出しと同じ気持ちは同じ色）', () => {
   it('前提: 見本の文は8種類それぞれに判定される', () => {
@@ -38,18 +37,55 @@ describe('空気の帯の中身の色（吹き出しと同じ気持ちは同じ�
     expect(byId.daily.members.map((m) => m.kind)).toEqual(['plain', 'sad']);
   });
 
+  // 2026-12-08: POP・会場は虹の帯をやめ、温度計1本(左=青=ネガティブ・右=赤=ポジティブ)+針にした。内訳の色はレポートの帯に残す。
+  const needleLeft = (root) => Number(/left:([\d.]+)%/.exec(root.querySelector('.nlsb-atm__needle')?.getAttribute('style') || '')?.[1]);
   for (const theme of ['light', 'dark']) {
-    it(`POP・会場（${theme}）の帯: 驚きは橙・感動・少し気になるも吹き出しと同じ色`, () => {
-      const styles = segColors(rootOf(atmosphereCompactInnerHtml(comments, { theme })));
-      for (const kind of Object.keys(texts)) {
-        expect(styles.some((s) => s.includes(`background:${emotionColorOf(kind).color}`))).toBe(true);
-      }
+    it(`POP・会場（${theme}）: 温度計1本と針。針は場の温度の位置`, () => {
+      const root = rootOf(atmosphereCompactInnerHtml(comments, { theme }));
+      expect(root.querySelectorAll('.nlsb-atm__seg')).toHaveLength(0);
+      expect(root.querySelector('.nlsb-atm__track').getAttribute('style')).toContain(MOOD_THERMO_CSS);
+      expect(needleLeft(root)).toBe(moodNeedlePct(computeAtmosphereBalance(comments).temp));
+      expect(root.querySelector('.nlsb-atm__ends')).toBeNull();
+      expect(root.querySelector('.nlsb-atm__face.is-neg').getAttribute('style')).toContain(MOOD_THERMO_FACES.neg);
+      expect(root.querySelector('.nlsb-atm__face.is-mid').getAttribute('style')).toContain(MOOD_THERMO_FACES.mid);
+      expect(root.querySelector('.nlsb-atm__face.is-pos').getAttribute('style')).toContain(MOOD_THERMO_FACES.pos);
+      expect(root.querySelector('.nlsb-atm__head .nlsb-atm__temp')).toBeNull();
+      expect(root.querySelector('.nlsb-atm__thermo .nlsb-atm__temp')).not.toBeNull();
     });
   }
 
-  it('細い帯（slim）でも同じ', () => {
-    const styles = segColors(rootOf(atmosphereCompactInnerHtml(comments, { slim: true })));
-    expect(styles.some((s) => s.includes(`background:${emotionColorOf('wow').color}`))).toBe(true);
+  it('今の言葉は温度計の中で、その側の顔に付く', () => {
+    const cases = [
+      Array.from({ length: 8 }, (_, i) => ({ text: '最悪', userId: `n${i}` })),
+      Array.from({ length: 8 }, (_, i) => ({ text: i % 2 ? 'ありがとう' : '最悪', userId: `m${i}` })),
+      Array.from({ length: 8 }, (_, i) => ({ text: 'ありがとう好き最高', userId: `p${i}` })),
+    ];
+    const tones = cases.map((rows) => {
+      const bal = computeAtmosphereBalance(rows);
+      const root = rootOf(atmosphereCompactInnerHtml(rows, { theme: 'light' }));
+      const tone = bal.temp >= 0.15 ? 'pos' : bal.temp <= -0.15 ? 'neg' : 'mid';
+      const temp = root.querySelector('.nlsb-atm__thermo .nlsb-atm__temp');
+      expect(temp.textContent).toBe(bal.tempLabel);
+      expect(temp.classList.contains(`is-${tone}`)).toBe(true);
+      expect(root.querySelector('.nlsb-atm__face.is-here').classList.contains(`is-${tone}`)).toBe(true);
+      return tone;
+    });
+    expect(tones).toEqual(['neg', 'mid', 'pos']);
+  });
+
+  it('保存したレポートの顔は、渡した画像を使う', () => {
+    const map = { [MOOD_THERMO_FACES.mid]: 'data:image/png;base64,QQ==' };
+    const root = rootOf(sectionAtmosphereBalanceHtml(comments, { imageDataUrlMap: map }));
+    expect(root.querySelector('.nlsb-atm__face.is-mid').getAttribute('style')).toContain('data:image/png;base64,QQ==');
+    expect(root.querySelectorAll('.nlsb-atm__face')).toHaveLength(3);
+    expect(root.querySelector('.mkt-atm-bar')).not.toBeNull();
+  });
+
+  it('細い帯（slim）でも同じ温度計', () => {
+    const root = rootOf(atmosphereCompactInnerHtml(comments, { slim: true }));
+    expect(needleLeft(root)).toBe(moodNeedlePct(computeAtmosphereBalance(comments).temp));
+    expect(root.querySelectorAll('.nlsb-atm__face')).toHaveLength(3);
+    expect(root.querySelector('.nlsb-atm__thermo .nlsb-atm__temp')).not.toBeNull();
   });
 
   it('マーケレポート: 帯・凡例・気持ちの件数・時間帯の帯に中身の色が出る', () => {
@@ -75,10 +111,11 @@ describe('空気の帯の中身の色（吹き出しと同じ気持ちは同じ�
     expect(kinds).toContain('wow');
   });
 
-  it('計算済みの帯（鏡）を通しても中身の色が残る', () => {
-    const snap = atmosphereSnapshotOf(computeAtmosphereBalance(comments), { liveId: 'lv1' });
-    const styles = segColors(rootOf(atmosphereCompactInnerHtml({ atmosphere: snap })));
-    expect(styles.some((s) => s.includes(`background:${emotionColorOf('wow').color}`))).toBe(true);
+  it('計算済みの帯（鏡）を通しても同じ温度', () => {
+    const bal = computeAtmosphereBalance(comments);
+    const snap = atmosphereSnapshotOf(bal, { liveId: 'lv1' });
+    expect(computeAtmosphereBalance({ atmosphere: snap }).temp).toBe(bal.temp);
+    expect(needleLeft(rootOf(atmosphereCompactInnerHtml({ atmosphere: snap })))).toBe(moodNeedlePct(bal.temp));
   });
 
   it('中身の割合だけ入れ替わっても描き直しの署名が変わる', () => {
@@ -94,7 +131,7 @@ describe('旧帯・凡例の温度順の共通化', () => {
   it('8種類の順は温度表から導き、未知の種類はふつう・入力は変更しない', async () => {
     const { EMOTION_KINDS, EMOTION_WARM_FIRST, emotionMetaOf, compareEmotionWarmFirst } = await import('./commentEmotionHeatmap.js');
     expect([...EMOTION_WARM_FIRST].sort()).toEqual([...EMOTION_KINDS].sort());
-    expect(EMOTION_WARM_FIRST).toEqual(Object.keys(texts));
+    expect(EMOTION_WARM_FIRST).toEqual(['cheer', 'moved', 'wow', 'fun', 'plain', 'ask', 'sad', 'harsh']);
     for (let i = 1; i < EMOTION_WARM_FIRST.length; i++) {
       expect(emotionMetaOf(EMOTION_WARM_FIRST[i - 1]).baseScore).toBeGreaterThanOrEqual(emotionMetaOf(EMOTION_WARM_FIRST[i]).baseScore);
     }

@@ -16,6 +16,10 @@
  *       paid             - ニコ生以外でコメントと同じ記録に入る有料の応援(TikTok のギフト・YouTube のスパチャ・
  *                          メンバー・Twitch の Bits 等)。ニコ生のギフトは記録に入らないので 0 のまま。
  *                          以前は「通常」に数えていた(2026-12-05 TikTok 実ページ: 記録41のうちギフト37が「通常 41」)。
+ *       event            - お金ではない応援の知らせ(Twitch のレイド・ポイント交換・ハイプトレイン、Kick のホスト、ミクチャのファン登録等)。
+ *                          2026-12-06 まで「通常」(コメント)に数えていた。
+ *   - 有料と知らせは、表示のとき各サービスの言葉で種類ごとに分ける(recordRowSupportLabel・りんく 2026-12-06
+ *     「コメントと返信わけたように 分けたほうがいい要素あれば対応して」)。
  *   - 「ギフト・広告は別カウント」をユーザーに明示するため、合計テキスト表示側で
  *     "ギフト・広告は別カードを参照" を出すのが UX 上の正解。
  *
@@ -25,7 +29,56 @@
 import { createArrivalNoticeGate, niconicoArrivalSentence } from './arrivalNoticeRows.js';
 
 /** 記録の行の kind のうち、有料の応援(ギフト等)。どのサービスの入口もこの名前で書く。 */
-const PAID_ROW_KINDS = new Set(['superchat', 'sticker', 'superthanks', 'membership', 'membership_gift']);
+const PAID_ROW_KINDS = new Set(['superchat', 'sticker', 'superthanks', 'membership', 'membership_gift', 'yt_gift']);
+
+/** 記録の行の kind のうち、お金ではない応援の知らせ。 */
+const EVENT_ROW_KINDS = new Set(['tw_raid', 'tw_reward', 'tw_hype', 'tw_milestone', 'tw_prediction', 'kk_host', 'kk_reward', 'mx_fan']);
+
+/**
+ * 有料・知らせの行の、そのサービスでの呼び名。kind の名前はどのサービスも同じ(superchat 等)なので、行のサービスで引く。
+ */
+const SUPPORT_ROW_LABEL = /** @type {Readonly<Record<string, Readonly<Record<string, string>>>>} */ (Object.freeze({
+  youtube: Object.freeze({ superchat: 'スーパーチャット', sticker: 'スーパーステッカー', superthanks: 'Super Thanks', membership: 'メンバー加入', membership_gift: 'メンバーギフト', yt_gift: 'ギフト' }),
+  twitch: Object.freeze({ superchat: 'Bits', membership: 'サブスク', membership_gift: 'ギフトサブ', tw_raid: 'レイド', tw_reward: 'ポイント交換', tw_hype: 'ハイプトレイン', tw_milestone: '連続視聴の記念', tw_prediction: '予想' }),
+  kick: Object.freeze({ superchat: 'KICKs', membership: 'サブスク', membership_gift: 'ギフトサブ', kk_host: 'ホスト', kk_reward: 'リワード' }),
+  showroom: Object.freeze({ superchat: 'ギフト' }),
+  mixch: Object.freeze({ superchat: 'ギフト', mx_fan: 'ファン登録' }),
+  tiktok: Object.freeze({ superchat: 'ギフト' }),
+  twitcasting: Object.freeze({ superchat: 'アイテム' }),
+  whowatch: Object.freeze({ superchat: 'アイテム' }),
+}));
+
+/** channelId の頭の印 → サービス(exportStoredComments.js と同じ印) */
+const CHANNEL_PREFIX_PLATFORM = /** @type {Readonly<Record<string, string>>} */ (Object.freeze({
+  mx: 'mixch', tc: 'twitcasting', tw: 'twitch', kk: 'kick', sr: 'showroom', tt: 'tiktok', ww: 'whowatch', ab: 'abema',
+}));
+
+/**
+ * 行のサービス。書いてある名前 → channelId の印 → YouTube のチャンネル(UC…)の順。分からなければ ''(呼び名で分けない)。
+ * @param {any} c
+ */
+function recordRowPlatform(c) {
+  const named = String(c.ytPlatform || c.platform || '').trim().toLowerCase();
+  if (named) return named;
+  const ch = String(c.channelId || '').trim();
+  const m = /^([a-z]{2}):/.exec(ch);
+  if (m) return CHANNEL_PREFIX_PLATFORM[m[1]] || '';
+  return /^UC[\w-]{20,}$/.test(ch) ? 'youtube' : '';
+}
+
+/**
+ * 有料・知らせの行の呼び名。分からない組み合わせは ''(呼び出し側はまとめの名前で出す)。
+ * @param {unknown} row
+ * @returns {string}
+ */
+export function recordRowSupportLabel(row) {
+  const c = /** @type {any} */ (row && typeof row === 'object' ? row : {});
+  const kind = String(c.ytKind || c.kind || '');
+  const plat = recordRowPlatform(c);
+  // Twitch は受信の時点で新しいサブスクと継続(再サブ)を区別している(twIrcParse.js の subEvent)
+  if (plat === 'twitch' && kind === 'membership' && c.subEvent === 'resub') return '再サブ';
+  return SUPPORT_ROW_LABEL[plat]?.[kind] || '';
+}
 
 /** @param {unknown} kind */
 export function isPaidRecordKind(kind) {
@@ -39,7 +92,10 @@ export function isPaidRecordKind(kind) {
  *   interestArrival: number,
  *   followNotice: number,
  *   otherSystem: number,
- *   paid?: number
+ *   paid?: number,
+ *   event?: number,
+ *   paidParts?: ReadonlyArray<readonly [string, number]>,
+ *   eventParts?: ReadonlyArray<readonly [string, number]>
  * }} CommentRecordBreakdown
  */
 
@@ -55,9 +111,10 @@ export function summarizeCommentRecordBreakdown(comments) {
   let otherSystem = 0;
   let normal = 0;
   let paid = 0;
+  let event = 0;
   const total = Array.isArray(comments) ? comments.length : 0;
   if (!total) {
-    return { total: 0, normal: 0, interestArrival: 0, followNotice: 0, otherSystem: 0, paid: 0 };
+    return { total: 0, normal: 0, interestArrival: 0, followNotice: 0, otherSystem: 0, paid: 0, event: 0 };
   }
   const arrivalGate = createArrivalNoticeGate();
   for (const c of comments) {
@@ -78,6 +135,10 @@ export function summarizeCommentRecordBreakdown(comments) {
       paid += 1;
       continue;
     }
+    if (EVENT_ROW_KINDS.has(kind)) {
+      event += 1;
+      continue;
+    }
     const isSystem = /** @type {any} */ (c).isSystem === true;
     if (commentType === 'generalSystemMessage' || isSystem) {
       otherSystem += 1;
@@ -85,14 +146,14 @@ export function summarizeCommentRecordBreakdown(comments) {
     }
     normal += 1;
   }
-  return { total, normal, interestArrival, followNotice, otherSystem, paid };
+  return { total, normal, interestArrival, followNotice, otherSystem, paid, event };
 }
 
 /**
  * v0.1.2256: 記録の1行を内訳の分類に振り分ける(記録の行ごとの正本・summarizeCommentRecordBreakdown と同じ判定)。
  *   来場の二重受信(約2秒の窓)も、記録に入っている1行なので「興味来場」に数える(内訳の合計=記録の数)。
  * @param {unknown} row
- * @returns {'interestArrival'|'followNotice'|'otherSystem'|'paid'|'normal'}
+ * @returns {'interestArrival'|'followNotice'|'otherSystem'|'paid'|'event'|'normal'}
  */
 export function classifyRecordRow(row) {
   const c = /** @type {any} */ (row && typeof row === 'object' ? row : {});
@@ -100,6 +161,7 @@ export function classifyRecordRow(row) {
   const kind = String(c.ytKind || c.kind || '');
   if (c.commentType === 'followNotice' || kind === 'follow') return 'followNotice';
   if (isPaidRecordKind(kind)) return 'paid';
+  if (EVENT_ROW_KINDS.has(kind)) return 'event';
   if (c.commentType === 'generalSystemMessage' || c.isSystem === true) return 'otherSystem';
   return 'normal';
 }
@@ -121,8 +183,8 @@ export function formatCommentRecordBreakdownLine(breakdown, opts = {}) {
   /** @type {string[]} */
   const parts = [];
   if (breakdown.normal > 0) parts.push(`通常 ${breakdown.normal.toLocaleString('ja-JP')}`);
-  const paidN = Number(breakdown.paid) || 0;
-  if (paidN > 0) parts.push(`ギフト等 ${paidN.toLocaleString('ja-JP')}`);
+  pushSupportParts(parts, Number(breakdown.paid) || 0, breakdown.paidParts, 'ギフト等');
+  pushSupportParts(parts, Number(breakdown.event) || 0, breakdown.eventParts, '応援の知らせ');
   if (breakdown.interestArrival > 0) {
     parts.push(`興味来場 ${breakdown.interestArrival.toLocaleString('ja-JP')}`);
   }
@@ -138,4 +200,21 @@ export function formatCommentRecordBreakdownLine(breakdown, opts = {}) {
   }
   if (!parts.length) return '';
   return `内訳: ${parts.join(' / ')}`;
+}
+
+/**
+ * 有料・知らせを種類ごとに足す。種類ごとの数の合計がまとめの数と同じときだけ分ける(違うときはまとめの名前で1つ)。
+ * @param {string[]} parts
+ * @param {number} total
+ * @param {ReadonlyArray<readonly [string, number]> | undefined} split
+ * @param {string} fallbackLabel
+ */
+function pushSupportParts(parts, total, split, fallbackLabel) {
+  if (!(total > 0)) return;
+  const list = Array.isArray(split) ? split.filter(([, n]) => n > 0) : [];
+  if (list.length && list.reduce((a, [, n]) => a + n, 0) === total) {
+    for (const [label, n] of list) parts.push(`${label} ${n.toLocaleString('ja-JP')}`);
+    return;
+  }
+  parts.push(`${fallbackLabel} ${total.toLocaleString('ja-JP')}`);
 }

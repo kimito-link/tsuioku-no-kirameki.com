@@ -81,7 +81,7 @@ const ITEM_NAME = /** @type {Record<string, string>} */ ({
 /** Twitch/Kick の記録の名前(サブスク・ギフトサブ・Bits/Kicks)。kind は YouTube と同じ形にそろえてある(twIrcParse.js・kickChatParse.js) */
 const PLATFORM_ITEM_NAME = /** @type {Record<string, Record<string, string>>} */ ({
   twitch: { superchat: 'Bits', membership: 'サブスク', membership_gift: 'ギフトサブ' },
-  kick: { superchat: 'Kicks', membership: 'サブスク', membership_gift: 'ギフトサブ' },
+  kick: { superchat: 'KICKs', membership: 'サブスク', membership_gift: 'ギフトサブ' },
   whowatch: { superchat: 'アイテム' },
   showroom: { superchat: 'ギフト' },
   mixch: { superchat: 'ギフト' },
@@ -92,7 +92,7 @@ const PLATFORM_ITEM_NAME = /** @type {Record<string, Record<string, string>>} */
 //   単位の正本は src/lib/platform/nativeCurrencyUnits.js。Kick だけは以前からの書き方「Kicks」のまま
 const COUNT_CURRENCY = /** @type {Record<string, string>} */ ({
   ...Object.fromEntries(Object.values(NATIVE_CURRENCY_UNITS).map((u) => [u.code, u.unit])),
-  KICKS: 'Kicks',
+  KICKS: 'KICKs',
 });
 
 /**
@@ -180,6 +180,9 @@ export function buildYtGiftBags(entries, lv, opts = {}) {
       itemId: '', // ニコ生版は itemId からニコニコのアイテム画像 URL を作る。YouTube の種類名を入れると無い画像を探す
       itemName,
       point,
+      // 2026-12-05: カードに出す、そのサービス本来の単位の額(￥500・100 Bits・50 コイン 等)。
+      //   pt(円にしたおよその額・アプリの中の共通のものさし)はカードに出さない。品名に額が入っていれば重ねない('')
+      amountLabel: amountLabel && !itemName.includes(amountLabel) ? amountLabel : '',
       message: String(e.text || ''),
       contributionRank: null,
       capturedAt: at,

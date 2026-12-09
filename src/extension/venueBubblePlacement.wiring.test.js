@@ -12,7 +12,7 @@ describe('配線: 吹き出しを大事な表示に被せない(v0.1.1760)', () 
     expect(venueBar).toContain(".nl-story-userlane-guide'), (el) => ({ el, weight: W.guide, clipTo: seatsHost })");
     // ★段の外の案内文が避ける物から消えない(席の枠で切らない・v0.1.1761 実機で被った)
     expect(placer).not.toMatch(/clipToSeats/);
-    expect(venueBar).toMatch(/otherBubbles: activeBubbles\.filter/);
+    expect(venueBar).toMatch(/applyVenueBubble\(m, activeBubbles\.filter/); // 2026-12-06: 全部測ってから全部書く(他の吹き出しは書く段で渡す)
   });
   it('★PC 会場: 一覧の外に隠れた席は見えている縁に寄せ、発言者名を添える', () => {
     expect(placer).toContain('resolveVisibleAnchor(');
