@@ -24,6 +24,14 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2403',
+    date: '2026-12-07',
+    summary: '横の欄を上へ戻すとき引っかかるのを直しました',
+    items: Object.freeze([
+      '人の多い配信で横の欄を上へスクロールして戻すとき、顔の段が伸びて押し戻され、なかなか上に行けなかったのを直しました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2402',
     date: '2026-12-07',
     summary: '更新のときに拡張ページへエラーが出ないように',

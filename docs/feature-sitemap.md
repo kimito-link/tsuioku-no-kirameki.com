@@ -241,7 +241,7 @@
 
 - **応援レーン集約(誰が候補か)** — 保存コメント行を userId 単位に畳み込みレーン候補を作る唯一の集約正本(popup/venue 共通)
   - `src/lib/userLaneCandidatesFromStorage.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 122</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 123</summary>
 
 - `api/event-ranking.js` — イベント💎ランキングの「公式更新以降 +X」「推定イベントpt」用のサーバ側スナップショット（2026-11-21）。
 - `scripts/council-trial.mjs` — 会議メンバー候補を「本番と同じ条件」で一斉に試す使い捨て計器。
@@ -365,6 +365,7 @@
 - `src/lib/youtube/ytSupportRanking.js` — YouTube Live 配信ごとの応援者ランキング集計・差分更新（通貨別・純関数）
 - `src/lib/yukkuriBroadcastSummary.js` — 放送終了後の HTML レポート / マーケ分析の頭にくる「ゆっくり解説風」要約セクション。
 - `src/server/eventRankingSnapshot.js` — イベント💎ランキングの「サーバ側スナップショット」純関数群（2026-11-21 Phase 2）。
+- `src/server/supporterTotals.js` — 総合ランキング(ニコ生・ギフト/広告/コメント)の足し算。純関数だけ(I/O は api/live-ranking.js)。
 
 </details>
 
@@ -388,7 +389,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 375</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 376</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -437,6 +438,7 @@
 - `src/extension/comeviewLivePushClient.js` — コメビュ側: 読み上げ中だけ watch タブへ port を開き、新着コメントを storage を待たずに受け取る(P5b・2026-10-29)。
 - `src/extension/comeviewLivePushHost.js` — watch タブ(content script)側: コメビュが開いた port へ、新着コメントを storage を待たずに流す(P5b・2026-10-29)。
 - `src/extension/hydrateNicoVideoVenueMore.js` — 横の欄の気持ちの色の一覧を、押した分だけ足して描く(v0.1.2308)。
+- `src/extension/live-total-entry.js` — `/live/total/` 総合ランキング(ニコ生・ギフト/広告/コメント)の描画。
 - `src/extension/pageCaptureGaugePaint.js` — 詳しい状況の取り込み計器を、既存の再描画の中で描く(新しいタイマーなし)。
 - `src/extension/popup/nlMainScrollGuard.js` — `.nl-main` のユーザー操作・最下部貼り付き状態を管理し、refresh で閲覧位置を奪わないようにする。
 - `src/extension/popup/renderAcquisitionDashboard.js` — renderAcquisitionDashboard — 開発者モニタの「データ取得率」ダッシュボードを描く。
@@ -1890,14 +1892,14 @@
 - `v0.1.2420` 2026-12-10 — 気持ちの色を目にやさしく見やすくしました
 - `v0.1.2414` 2026-12-09 — 直した言葉の色をこのPCだけが覚えるようになりました
 
+### 🎁 ギフト (1版)
+- `v0.1.2423` 2026-12-10 — ギフト・広告・コメントの総合ランキングを公開
+
 ### 🔊 読み上げ (1版)
 - `v0.1.2418` 2026-12-09 — 赤と青の色分けで拾える言葉が増えました
 
 ### 🧊 storage安定 (1版)
 - `v0.1.2411` 2026-12-08 — 配信中にその場で BAN・タイムアウト
-
-### ⚡ 描画・性能 (1版)
-- `v0.1.2403` 2026-12-07 — 横の欄を上へ戻すとき引っかかるのを直しました
 
 ### その他 (8版)
 - `v0.1.2416` 2026-12-09 — 灰のコメントを1行にして赤と青を見やすくした
