@@ -27,7 +27,8 @@ describe('パネルの最大の高さは、会場の箱の上端より上に収�
   const body = ruleBody('  .nlsb-roster-panel {');
 
   it('★max-height は 92vh − 箱の最大高 − 88px(最低160px)', () => {
-    expect(body).toContain('max-height: max(160px, calc(92vh - var(--nlsb-venue-max-h, 48vh) - 88px));');
+    // 2026-12-10: 既定値は低い窓の床つき(venueFit.js の venueBoxMaxHeightCss)
+    expect(body).toContain('max-height: max(160px, calc(92vh - var(--nlsb-venue-max-h, ${venueBoxMaxHeightCss()}) - 88px));');
   });
 
   it('★旧 max-height:72vh に戻っていない', () => {
@@ -39,7 +40,7 @@ describe('パネルの最大の高さは、会場の箱の上端より上に収�
   });
 
   it('★会場の箱(seating)の最大高も同じ変数(両者が同じ基準)', () => {
-    expect(src).toContain('max-height: var(--nlsb-venue-max-h, 48vh);');
+    expect(src).toContain('max-height: var(--nlsb-venue-max-h, ${venueBoxMaxHeightCss()});');
   });
 });
 
