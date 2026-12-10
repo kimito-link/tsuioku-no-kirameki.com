@@ -35,6 +35,14 @@ describe('release-on-master.yml', () => {
     }
   });
 
+  it('マージを待つ間ずっと、この版の承認待ちの検査を workflow を問わず全部承認する（後から出る検査が残って打ち切られない・#1064）', () => {
+    const loop = y.slice(y.indexOf('for _ in $(seq 1 80); do'), y.indexOf('/pulls/$pr/merge'));
+    expect(loop).toContain('approve_waiting');
+    const fn = y.slice(y.indexOf('approve_waiting() {'), y.indexOf('for _ in $(seq 1 80); do'));
+    expect(fn).toContain('status=action_required');
+    expect(fn).not.toMatch(/select\(\.path/);
+  });
+
   it('force-push・--no-verify・rebase を使わない', () => {
     expect(y).not.toMatch(/--force|-f\s+origin|--no-verify|\brebase\b/);
   });

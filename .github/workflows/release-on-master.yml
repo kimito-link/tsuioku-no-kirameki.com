@@ -188,21 +188,20 @@ jobs:
           # そこで、この PR の no-regression の実行だけを承認して走らせ、マージできる状態になるまで待つ
           # （りんく判断 2026-12-05「版上げが自分で承認する」）。
           # 2026-12-09: 必須の検査に video-surface-gate が増え、承認されないまま 30 分で打ち切られて版上げが止まった（#1051/#1052/#1056）。同じく承認する。
+          # 2026-12-10: 最初に見つかった1件で探すのをやめていたため、後から現れる video-surface-gate や CI が
+          # 承認されずに残り、30 分で打ち切られた(#1064)。待つ間ずっと、この版の承認待ちを全部承認し続ける。
           sha="$(git rev-parse HEAD)"
-          ids=""
-          for _ in $(seq 1 12); do
-            sleep 5
-            ids="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$sha&event=pull_request&status=action_required" \
-              --jq '.workflow_runs[] | select(.path == ".github/workflows/no-regression.yml" or .path == ".github/workflows/video-surface-gate.yml") | .id')"
-            [ -n "$ids" ] && break
-          done
-          for id in $ids; do
-            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$id/approve" --silent \
-              || echo "::warning::no-regression の実行 $id を承認できなかった"
-          done
+          approve_waiting() {
+            for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$sha&event=pull_request&status=action_required" \
+              --jq '.workflow_runs[].id'); do
+              gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$id/approve" --silent \
+                || echo "::warning::検査の実行 $id を承認できなかった"
+            done
+          }
           state=""
           for _ in $(seq 1 80); do
             sleep 15
+            approve_waiting
             # 待っている間に master が進んだら、この PR は古い dist を含むので閉じて次の回に任せる
             if [ "$(git ls-remote origin refs/heads/master | cut -f1)" != "$base" ]; then
               echo "::warning::検査待ちの間に master が進んだ。PR #$pr を閉じ、待っている次の回に任せる"
