@@ -56,7 +56,7 @@ a { color: var(--navy); }
 #kouhaku h2 { margin: 0; font-size: clamp(1.15rem, 4vw, 1.4rem); line-height: 1.35; color: var(--navy-deep); }
 #kouhaku h2 small { display: block; margin-top: 2px; font-size: .82rem; font-weight: 600; color: var(--ink-sub); }
 #kouhaku .meta { margin: 6px 0 0; color: var(--ink-sub); font-size: .88rem; }
-#kouhaku .more { margin: 4px 0 8px; font-size: .85rem; }
+#kouhaku .more, .rank-top .more { margin: 4px 0 8px; font-size: .85rem; }
 #kouhaku .teams { display: grid; gap: 12px; }
 #kouhaku .teams--2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
 #kouhaku .teams--1 { grid-template-columns: minmax(0, 1fr); }
@@ -442,3 +442,13 @@ footer.foot img { width: 120px; height: auto; display: block; margin: 0 auto 6px
 .ended-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 8px 14px; border-bottom: 1px solid var(--line); background: #f4efe8; color: var(--ink-sub); font-size: .82rem; }
 .ended-note img { width: 22px; height: 22px; object-fit: contain; }
 .ended-note a { color: var(--navy); font-weight: 700; }
+
+/* ── 総合ランキング(/live/total/) ── */
+.period fieldset { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; padding: 0; border: 0; }
+.period legend { float: left; margin-right: 6px; padding: 6px 0; font-size: .86rem; color: var(--ink-sub); }
+.period label { padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-size: .88rem; font-weight: 700; color: var(--navy-deep); cursor: pointer; }
+.period label:has(input:checked) { background: var(--navy-deep); border-color: var(--navy-deep); color: #fff; }
+.period input { position: absolute; opacity: 0; pointer-events: none; }
+.total-head { margin: 0; padding: 10px 14px; font-size: 1rem; color: var(--navy-deep); border-bottom: 1px solid var(--line); }
+.total-head small { margin-left: 8px; font-size: .82rem; font-weight: 400; color: var(--ink-sub); }
+.period label:has(input:focus-visible) { outline: 2px solid var(--orange); outline-offset: 2px; }

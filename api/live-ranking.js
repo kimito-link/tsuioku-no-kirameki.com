@@ -28,6 +28,7 @@
  */
 
 import { clientRateLimit, isSharedKey, sendServerError } from '../src/server/apiGuard.js';
+import { pickTotalsInput, applyTotals, publicBoards, TOTAL_KINDS } from '../src/server/supporterTotals.js';
 
 export const STORE_KEY = 'live:ranking:latest';
 /**
@@ -69,6 +70,17 @@ export const TTL_SECONDS = 60 * 60; // 1 時間(収集が止まっても古い�
  *   ★文字列を 2 箇所に書かないよう export し、api/live-og.js・api/live-og-image.js から import する。
  */
 export const OG_IMAGE_KEY = 'live:og:img';
+/**
+ * ★2026-12-10 総合ランキング(配信をまたいだ人ごとの合計・ギフト/広告/コメント)。
+ *   足し算は src/server/supporterTotals.js(純関数)。ここは読み書きだけ。
+ *   ★Upstash はスクリプト内の1呼び出しも1コマンドに数えるので、人ごとのキーにせず JSON でまとめて持つ
+ *     (1回の収集で GET×3・HMGET×1・SET×1・HSET×1)。
+ *   - TOTAL_SEEN_KEY: 配信×人ごとの「前回見た値」(増えた分だけ足すための控え)。収集が止まれば7日で消える。
+ *   - TOTAL_BOARDS_KEY: ハッシュ。field=gift/ad/comment(今週・今月・全期間の表)と meta({ since, at })。期限なし。
+ */
+const TOTAL_SEEN_KEY = 'live:total:seen';
+const TOTAL_SEEN_TTL_SECONDS = 7 * 24 * 60 * 60;
+const TOTAL_BOARDS_KEY = 'live:total:boards';
 /**
  * ★1回の収集で【中身まで取る】配信数。
  *   放送中/個人配信かの判定(watch ページ)は候補全件に対して並列で行う。
@@ -601,6 +613,58 @@ async function attachComments(payload) {
   return out;
 }
 
+function parseJsonOrNull(raw) {
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch { return null; }
+}
+
+/**
+ * 収集したての一覧と、保存済みのコメント集計から、総合ランキングへ増えた分を足す。
+ * ★cron(鍵つき)の収集のときだけ呼ぶ。閲覧者の「いま更新」では足さない(呼ばれる回数を一定にする)。
+ * @param {any} payload collect() の結果
+ * @returns {Promise<Record<string, number>>} 種類ごとに足した量
+ */
+async function updateTotals(payload) {
+  const nowMs = Date.now();
+  const [seenRaw, boardsRaw, commentsRaw, stateRaw] = await Promise.all([
+    upstash(['GET', TOTAL_SEEN_KEY]),
+    upstash(['HMGET', TOTAL_BOARDS_KEY, ...TOTAL_KINDS, 'meta']),
+    upstash(['GET', COMMENTS_KEY]),
+    upstash(['GET', STATE_KEY])
+  ]);
+  const vals = Array.isArray(boardsRaw) ? boardsRaw : [];
+  /** @type {Record<string, any>} */
+  const boards = {};
+  TOTAL_KINDS.forEach((k, i) => { boards[k] = parseJsonOrNull(vals[i]); });
+  const meta = parseJsonOrNull(vals[TOTAL_KINDS.length]) || {};
+  const input = pickTotalsInput(payload.lives, parseJsonOrNull(commentsRaw), parseJsonOrNull(stateRaw));
+  const next = applyTotals({ seen: parseJsonOrNull(seenRaw), boards }, input, nowMs);
+  const since = Number(meta.since) > 0 ? Number(meta.since) : nowMs;
+  const hset = ['HSET', TOTAL_BOARDS_KEY, 'meta', JSON.stringify({ since, at: nowMs })];
+  for (const k of TOTAL_KINDS) hset.push(k, JSON.stringify(next.boards[k]));
+  await upstash(['SET', TOTAL_SEEN_KEY, JSON.stringify(next.seen), 'EX', String(TOTAL_SEEN_TTL_SECONDS)]);
+  await upstash(hset);
+  return next.added;
+}
+
+/** GET /api/live-ranking?total=1 — 総合ランキング(上位だけ)。 */
+async function handleTotal(res) {
+  const raw = await upstash(['HMGET', TOTAL_BOARDS_KEY, ...TOTAL_KINDS, 'meta']);
+  const vals = Array.isArray(raw) ? raw : [];
+  const meta = parseJsonOrNull(vals[TOTAL_KINDS.length]);
+  if (!meta || !(Number(meta.since) > 0)) {
+    res.status(404).json({ ok: false, error: 'not collected yet' });
+    return;
+  }
+  const nowMs = Date.now();
+  /** @type {Record<string, any>} */
+  const boards = {};
+  TOTAL_KINDS.forEach((k, i) => { boards[k] = publicBoards(parseJsonOrNull(vals[i]), nowMs); });
+  // ★中身は5分おきにしか変わらない。CDN に1分持たせて、見る人が増えても置き場を叩く回数を抑える。
+  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60');
+  res.status(200).json({ ok: true, since: Number(meta.since), at: Number(meta.at) || 0, boards });
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   try {
@@ -714,6 +778,11 @@ export default async function handler(req, res) {
       return;
     }
 
+    if (String(req.query?.total || '') === '1') {
+      await handleTotal(res);
+      return;
+    }
+
     // ★v0.1.1822: 1配信だけ(PC の拡張が無い人が放送の URL を貼ったとき)。
     if (req.query?.lv !== undefined) {
       await handleOne(req, res);
@@ -790,7 +859,14 @@ export default async function handler(req, res) {
         res.status(200).json({ ...(await attachComments(payload)), refreshed: true });
         return;
       }
-      res.status(200).json({ ok: true, stored: true, onAir: payload.onAir, lives: payload.lives.length });
+      // ★総合ランキングへの足し算は収集の後ろに付けるだけ。失敗しても収集の保存は済んでいる(巻き添えで赤にしない)。
+      let totals = null;
+      try {
+        totals = await updateTotals(payload);
+      } catch (e) {
+        totals = { error: String((e && e.message) || e).slice(0, 120) };
+      }
+      res.status(200).json({ ok: true, stored: true, onAir: payload.onAir, lives: payload.lives.length, totals });
       return;
     }
 
