@@ -22,6 +22,15 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2422',
+    date: '2026-12-10',
+    summary: '終わった配信の会場でも記録の件数が出ます',
+    platforms: Object.freeze(['youtube', 'twitch', 'kick', 'whowatch', 'showroom', 'mixch', 'tiktok', 'abema', 'twitcasting']),
+    items: Object.freeze([
+      '終わった配信の会場を開いたとき、数字の帯の「記録」が「—」のままだったのを直し、保存した件数を出すようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2421',
     date: '2026-12-10',
     summary: '顔の画像が遅く届いても本人の顔に戻るようにしました',
@@ -217,14 +226,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     summary: '横の欄を上へ戻すとき引っかかるのを直しました',
     items: Object.freeze([
       '人の多い配信で横の欄を上へスクロールして戻すとき、顔の段が伸びて押し戻され、なかなか上に行けなかったのを直しました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2402',
-    date: '2026-12-07',
-    summary: '更新のときに拡張ページへエラーが出ないように',
-    items: Object.freeze([
-      '自分で新しい版に入れ替わる瞬間に、拡張機能のページへ「No SW」のエラーが残らないようにしました',
     ]),
   })
 ]);
