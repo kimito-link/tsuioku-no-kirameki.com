@@ -300,6 +300,12 @@ const targets = [
     entryPoints: ['src/extension/live-ranking-entry.js'],
     outfile: 'app/dist/live-ranking.js',
     target: 'es2020'
+  },
+  {
+    // 2026-12-10 /live/total/ 総合ランキング(ギフト・広告・コメントを配信をまたいで足した順位)。
+    entryPoints: ['src/extension/live-total-entry.js'],
+    outfile: 'app/dist/live-total.js',
+    target: 'es2020'
   }
 ];
 
