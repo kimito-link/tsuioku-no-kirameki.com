@@ -21,7 +21,7 @@ it('replaces a broken reply image with an accessible neutral placeholder', () =>
   const doc = win.document;
   const box = doc.createElement('section');
   const img = doc.createElement('img');
-  img.className = 'nlsb-person-detail__reply-face';
+  img.className = 'nl-reply-author__face';
   box.append(img);
   wireVideoLanePersonDetail(box, { document: doc });
   img.dispatchEvent(new win.Event('error', { bubbles: true }));

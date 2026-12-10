@@ -100,7 +100,7 @@
     "color-comma": 2
   },
   "src/extension/venueVideoGrid.js": {
-    "color-comma": 19,
+    "color-comma": 18,
     "supported-fallback": 1
   },
   "src/extension/venueVoicePerson.js": {

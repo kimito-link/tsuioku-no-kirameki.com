@@ -1,0 +1,159 @@
+import { isSiteDefaultSilhouetteUrl } from '../avatarFallbackFromUrl.js';
+import { isSafeForeignProfileUrl } from '../personDisplayResolver.js';
+
+/**
+ * 【層】L0 判定層(純粋関数・I/O禁止)
+ * 【この箱に入るもの】動画・録画のコメントの「返信」の扱い: 返信した人の顔・名前・@ハンドル・確認済み・投稿者の1行と、
+ *   親コメントへぶら下げるための返信の集め方
+ * 【この箱に入らないもの】fetch / storage / DOM の読み取り / chrome.* / Observer / タイマー
+ * 【書けるstorageキー】なし
+ * 【正本宣言】返信の1行(誰が返したか)の出し方と、「返信だけの人は席を作らず親の下に出す」決まりはこのファイル。
+ *   横の欄の会場(nicoVideoVenueHtml.js)・横の欄の人ごとの詳しく(videoCommentDetail.js)・会場の席(venueVideoGrid.js)が同じものを使う
+ *
+ * 2026-12-09(りんく「本人のサムネ・アカウント情報もいれてほしい」「返信の場合、最新順じゃなくてぶらさげるべき」「全体のバランスみて」):
+ *   返信は親コメントの下にだけ出す。返信の行は YouTube のコメント欄と同じく、顔・名前(@ハンドル)・✓・投稿者の札を並べる。
+ *   ページにある項目だけを出す(無い項目は出さない・作らない)。
+ */
+
+/** @param {unknown} s */
+function esc(s) {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
+ * @typedef {{ name: string, handle: string, avatarUrl: string, verified: boolean, artist: boolean, isCreator: boolean, href: string }} VideoReplyAuthor
+ */
+
+/**
+ * 返信した人のアカウントの住所。サービスごとに安全な住所だけ(ライブの席と同じ isSafeForeignProfileUrl)。
+ * @param {any} r
+ * @param {string} platform
+ */
+function replyAuthorHref(r, platform) {
+  if (platform === 'niconico') {
+    const uid = String(r?.userId || r?.id || '').trim();
+    return /^\d+$/.test(uid) ? `https://www.nicovideo.jp/user/${uid}` : '';
+  }
+  let url = String(r?.channelUrl || '').trim();
+  if (!url && platform === 'youtube') {
+    const uc = [r?.channelId, r?.id].map((x) => String(x || '').trim()).find((x) => /^UC[A-Za-z0-9_-]{22}$/.test(x));
+    const handle = String(r?.handle || '').trim();
+    if (uc) url = `https://www.youtube.com/channel/${uc}`;
+    else if (/^@[^\s/?#]+$/.test(handle)) url = `https://www.youtube.com/${encodeURI(handle)}`;
+  }
+  return isSafeForeignProfileUrl(url, platform) ? url : '';
+}
+
+/**
+ * 返信1件の「だれが」をそろえる。
+ * @param {any} raw
+ * @param {string} [platform]
+ * @returns {VideoReplyAuthor}
+ */
+export function videoReplyAuthorOf(raw, platform = 'youtube') {
+  const r = raw && typeof raw === 'object' ? raw : {};
+  const handleRaw = String(r.handle || '').trim();
+  const handle = handleRaw ? (handleRaw.startsWith('@') ? handleRaw : `@${handleRaw}`) : '';
+  const name = String(r.name || r.displayName || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  const avatar = String(r.avatarUrl || r.iconUrl || '');
+  return {
+    name,
+    handle: handle.slice(0, 80),
+    avatarUrl: /^https:\/\//i.test(avatar) && !isSiteDefaultSilhouetteUrl(avatar) ? avatar : '',
+    verified: r.verified === true,
+    artist: r.artist === true,
+    isCreator: r.isCreator === true || r.kind === 'creator',
+    href: replyAuthorHref(r, platform),
+  };
+}
+
+/**
+ * 返信した人の1行(顔・名前・@ハンドル・✓・投稿者)。名前が @ハンドルと同じなら @ハンドルを1回だけ出す。
+ * 顔が読めない(404)ときは wireVideoLanePersonDetail / venueVideoGrid が頭文字に差し替える(class で見分ける)。
+ * @param {any} raw
+ * @param {string} [platform]
+ * @returns {string} HTML
+ */
+export function videoAuthorLineHtml(raw, platform = 'youtube') {
+  const a = videoReplyAuthorOf(raw, platform);
+  const label = a.name || a.handle.replace(/^@/, '') || '視聴者';
+  const sameAsHandle = !!a.handle && label.replace(/^@/, '') === a.handle.replace(/^@/, '');
+  const shown = sameAsHandle ? a.handle : label;
+  const face = a.avatarUrl
+    ? `<img class="nl-reply-author__face" src="${esc(a.avatarUrl)}" alt="" width="18" height="18" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
+    : `<span class="nl-reply-author__face" aria-hidden="true">${esc(label.replace(/^@/, '').slice(0, 1))}</span>`;
+  const nameHtml = a.href
+    ? `<a class="nl-reply-author__name" href="${esc(a.href)}" target="_blank" rel="noopener noreferrer">${esc(shown)}</a>`
+    : `<span class="nl-reply-author__name">${esc(shown)}</span>`;
+  return (
+    `<span class="nl-reply-author${a.isCreator ? ' nl-reply-author--owner' : ''}">` +
+    face +
+    nameHtml +
+    (a.verified ? `<span class="nl-reply-author__mark" title="確認済み">✓</span>` : '') +
+    (a.artist ? `<span class="nl-reply-author__mark" title="公式アーティスト">♪</span>` : '') +
+    (a.handle && !sameAsHandle ? `<span class="nl-reply-author__handle">${esc(a.handle)}</span>` : '') +
+    (a.isCreator ? `<span class="nl-reply-author__owner">投稿者</span>` : '') +
+    `</span>`
+  );
+}
+
+/** 返信の1行の見た目(横の欄・会場で同じ)。投稿者は YouTube と同じく名前を灰色の札にする */
+export const VIDEO_REPLY_AUTHOR_CSS = `
+.nl-reply-author{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:100%;vertical-align:middle}
+.nl-reply-author__face{flex:none;width:18px;height:18px;border-radius:50%;object-fit:cover;background:#cbd5e1;color:#334155;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;line-height:1}
+.nl-reply-author__name{font-weight:700;font-size:11px;color:#334155;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+a.nl-reply-author__name:hover{text-decoration:underline}
+.nl-reply-author--owner .nl-reply-author__name{padding:0 6px;border-radius:99px;background:#606060;color:#fff}
+.nl-reply-author__mark{flex:none;font-size:10px;color:#606060}
+.nl-reply-author__handle{font-size:10px;color:#64748b;white-space:nowrap}
+.nl-reply-author__owner{flex:none;padding:0 4px;border-radius:4px;background:#dbeafe;color:#1e40af;font-size:9px;font-weight:700}
+`;
+
+/**
+ * 人(behavior.rows の1行)が、自分のコメントへ受けた返信を、古い順で1つの一覧にする。
+ *   creatorReplies / viewerReplies(attachRepliesToPeople)と、コメントごとの replies(attachVideoCommentsToPeople)の両方を見る。
+ *   記録の箱から戻した横の欄では片方しか無いことがある(2026-12-09 実画面: 「返信 1 件」だけで中身が空)。
+ * @param {any} row
+ * @returns {any[]}
+ */
+export function videoRepliesReceivedBy(row) {
+  const fromComments = (Array.isArray(row?.comments) ? row.comments : [])
+    .flatMap((/** @type {any} */ c) => (Array.isArray(c?.replies) ? c.replies : []));
+  const all = [
+    ...(Array.isArray(row?.creatorReplies) ? row.creatorReplies : []),
+    ...(Array.isArray(row?.viewerReplies) ? row.viewerReplies : []),
+    ...fromComments,
+  ];
+  /** @type {Map<string, any>} */
+  const byKey = new Map();
+  for (const r of all) {
+    if (!r || typeof r !== 'object') continue;
+    const text = String(r.text || '').replace(/\s+/g, ' ').trim();
+    const who = String(r.channelId || r.id || r.handle || r.name || '').trim();
+    if (!who && !text) continue;
+    const key = `${who}|${text}`;
+    const prev = byKey.get(key);
+    // 同じ返信が2か所から来たら、項目の多い方に足す(顔・@ハンドル・✓)
+    byKey.set(key, prev ? { ...r, ...Object.fromEntries(Object.entries(prev).filter(([, v]) => v != null && v !== '' && v !== false)) } : r);
+  }
+  const list = [...byKey.values()];
+  const at = (/** @type {any} */ r) => Number(r.at || r.postedAtMs) || 0;
+  // 返信は会話なので古い順(YouTube のコメント欄と同じ)。時刻が分からないものは来た順のまま
+  return list.map((r, i) => ({ r, i })).sort((x, y) => (at(x.r) && at(y.r) ? at(x.r) - at(y.r) : x.i - y.i)).map((x) => x.r);
+}
+
+/**
+ * 書いたものが全部「親コメントにつながった返信」の人か。そういう人は会場・横の欄の席を作らず、親コメントの下に出す。
+ *   親と子がつながるのは、返信の行に親の番号(parentId)と、読めた親の名前(replyTo・attachVideoCommentsToPeople が付ける)の両方があるときだけ
+ *   (今は YouTube)。ニコ動の >>番号・Kick の「〇〇に返信」は親の行が分からないので、今までどおり自分の席に ↩ つきで出す。
+ * @param {any} row
+ */
+export function isVideoReplyOnlyAuthor(row) {
+  const comments = (Array.isArray(row?.comments) ? row.comments : []).filter((/** @type {any} */ c) => String(c?.text || '').trim());
+  return comments.length > 0 && comments.every((/** @type {any} */ c) => String(c?.parentId || '').trim() && String(c?.replyTo || '').trim());
+}

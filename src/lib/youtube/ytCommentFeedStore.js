@@ -133,11 +133,13 @@ export function ytAuthorsFromCommentRows(comments) {
         ...(c.postedAtMs ? { postedAtMs: c.postedAtMs } : {}),
         ...(c.pageAgeMs != null ? { pageAgeMs: c.pageAgeMs } : {}),
         ...(c.heart === true && Number(c.replyLevel) === 0 ? { creatorHeart: true } : {}),
+        ...(c.verified === true ? { verified: true } : {}),
       });
       continue;
     }
     prev.commentCount = (Number(prev.commentCount) || 0) + 1;
     if (!prev.avatarUrl && c.avatarUrl) prev.avatarUrl = String(c.avatarUrl);
+    if (c.verified === true) prev.verified = true;
     if (c.postedAtMs && (!prev.postedAtMs || c.postedAtMs > prev.postedAtMs)) prev.postedAtMs = c.postedAtMs;
     if (c.pageAgeMs != null && (prev.pageAgeMs == null || c.pageAgeMs < prev.pageAgeMs)) prev.pageAgeMs = c.pageAgeMs;
     if (c.heart === true && Number(c.replyLevel) === 0) prev.creatorHeart = true;
@@ -167,7 +169,7 @@ export function mergeYtFeedAndDomComments(feed, dom) {
     // DOM にしか無い項目(会員バッジ・固定・時刻の印など)だけ足す。本文・いいねはページのデータを正にする
     /** @type {Record<string, any>} */
     const extra = {};
-    for (const k of ['member', 'badge', 'paid', 'pinned', 'timeMarks', 'pending']) if (hit[k] != null && r[k] == null) extra[k] = hit[k];
+    for (const k of ['member', 'badge', 'paid', 'pinned', 'timeMarks', 'pending', 'verified', 'artist']) if (hit[k] != null && r[k] == null) extra[k] = hit[k];
     if (!r.avatarUrl && hit.avatarUrl) extra.avatarUrl = hit.avatarUrl;
     return Object.keys(extra).length ? { ...r, ...extra } : r;
   });
