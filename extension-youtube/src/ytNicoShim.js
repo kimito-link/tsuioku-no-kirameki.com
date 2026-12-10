@@ -38,6 +38,7 @@ import { platformOfStreamKey, platformOfPersonKey, platformChannelOfUrl, platfor
 import { videoIdentityFromUrl } from '../../src/lib/videoWatch/videoIdentity.js';
 import { explicitVideoKeyFromComeviewSearch } from '../../src/lib/videoWatch/videoComeviewRoute.js';
 import { vodPageHrefFromPageKey, vodIdentityFromPageKey } from '../../src/lib/videoWatch/vodWatchUrl.js';
+import { platformOfRecordKey } from '../../src/lib/platform/recordKeyPlatform.js';
 import { shouldAcceptYtLiveRows } from '../../src/lib/youtube/ytLiveRowsAccept.js';
 import { splitTextByEmotes, isEmoteName, isSafeEmoteUrl } from '../../src/lib/platform/streamEmotes.js';
 import { buildYtGiftBags } from './ytGiftToNico.js';
@@ -1602,7 +1603,7 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
     /** @type {any} */ (globalThis).__nlPlatformOfLv = (/** @type {string} */ lv) => {
       const vid = videoIdForPseudoLv(lv);
       if (!vid) return '';
-      return vodIdentityFromPageKey(vid)?.platform || platformOfStreamKey(vid)?.id || 'youtube';
+      return platformOfRecordKey(vid)?.id || 'youtube';
     };
   } catch { /* 分からなければ鏡のサービス名のまま */ }
   // コメビュの見出しは配信の番号(lv)を出す。ニコ生以外は疑似 lv(lv9…)で意味が無いので、配信の題に置き換える口
@@ -2625,12 +2626,14 @@ function screenPlatformBase() {
     // 0.1.2103: 聞いてきた配信が分からない(記録の無い配信)ときは、外枠が焼いたタブのサービス。
     //   null(=YouTube)のままだと、ツイキャスの配信外ページでも「YouTube のトップファン」の説明が出ていた(2026-11-12 PC 実測)。
     //   配信が分かっているときはその配信のサービス(前に記録した YouTube の配信を見せているなら YouTube の言葉のまま)
-    return vid ? platformOfStreamKey(vid) : PANEL_TAB_PLATFORM;
+    // 2026-12-10: 録画の鍵(twvod:… など)も、その鍵のサービス。配信キーしか見ていなかったので Twitch の録画が YouTube 扱いになり、
+    //   再読み込みのあと横の欄に「同時視聴者数」が出ていた(2026-12-09 PC 実測)
+    return vid ? platformOfRecordKey(vid) : PANEL_TAB_PLATFORM;
   }
   // 画面がまだコメントを聞いてくる前(最初の描画)は、外枠が src に焼いた配信のサービス(0.1.1949)→ タブのサービス(0.1.2103)。
   //   無ければ最近記録が増えた配信
   if (PANEL_STREAM_KEY || PANEL_TAB_PLATFORM) return PANEL_TAB_PLATFORM;
-  return platformOfStreamKey(newestVideoIdOf(knownSummaries));
+  return platformOfRecordKey(newestVideoIdOf(knownSummaries));
 }
 
 /** @type {ReturnType<typeof createEventStandingController> | null} */
