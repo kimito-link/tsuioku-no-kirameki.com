@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { platformOfRecordKey } from './recordKeyPlatform.js';
 import { serviceOfStreamKey } from '../youtube/ytPanelStreamDiag.js';
+import { mediaKitWordingPlatformId } from './platformMetrics.js';
 
 describe('platformOfRecordKey(記録の鍵 → サービス)', () => {
   it('録画の鍵はそのサービス(YouTube にしない)', () => {
@@ -28,5 +29,17 @@ describe('serviceOfStreamKey(横の欄の計器・古い画面の判定)', () =>
     expect(serviceOfStreamKey('twvod:2345678901')).toBe('twitch');
     expect(serviceOfStreamKey('kkvod:xqc/abcde-12345')).toBe('kick');
     expect(serviceOfStreamKey('dQw4w9WgXcQ')).toBe('youtube');
+  });
+});
+
+describe('分析レポートの言葉のサービス(mediaKitWordingPlatformId + platformOfRecordKey)', () => {
+  /** @param {string} key */
+  const pick = (key) => mediaKitWordingPlatformId({ exportLv: 'lv900000000001', videoIdForLv: () => key, platformOfKey: platformOfRecordKey });
+  it('録画の分析はそのサービスの言葉(YouTube の言葉にしない)', () => {
+    expect(pick('twvod:2345678901')).toBe('twitch');
+    expect(pick('kkvod:xqc/abcde-12345')).toBe('kick');
+  });
+  it('YouTube の動画は今まで通り youtube', () => {
+    expect(pick('dQw4w9WgXcQ')).toBe('youtube');
   });
 });

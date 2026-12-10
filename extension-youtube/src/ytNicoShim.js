@@ -1532,7 +1532,8 @@ let knownSummaries = {};
 setYtLvMetaResolver((lv) => {
   const key = videoIdForPseudoLv(lv);
   if (!key) return null;
-  const plat = platformOfStreamKey(key);
+  // 2026-12-10: 録画の鍵(twvod:… など)も、その鍵のサービス(前は YouTube になり、録画の分析に他の配信の人が混ざる余地があった)
+  const plat = platformOfRecordKey(key);
   const sum = knownSummaries[key];
   return {
     platform: plat?.id || 'youtube',
@@ -2429,7 +2430,8 @@ function ytFixPseudoLvText(text) {
  */
 function streamLabelForText(key) {
   if (!key) return '';
-  const plat = platformOfStreamKey(key);
+  // 録画の鍵(twvod:… など)も人が読める名前にする(前は鍵がそのまま文に出ていた)
+  const plat = platformOfRecordKey(key);
   if (!plat) return key;
   const sum = /** @type {any} */ (knownSummaries)?.[key];
   const title = String(sum?.title || '').trim();
@@ -2604,7 +2606,8 @@ function marketingWordingPick() {
   const id = mediaKitWordingPlatformId({
     exportLv: marketingExportLv(),
     videoIdForLv: (lv) => videoIdForPseudoLv(lv),
-    platformOfKey: (key) => platformOfStreamKey(key),
+    // 2026-12-10: 録画の鍵(twvod:… など)も、その鍵のサービス。前は Twitch・Kick の録画の分析が YouTube の言葉で出ていた
+    platformOfKey: (key) => platformOfRecordKey(key),
   });
   if (!id) return { hold: true };
   if (id === 'youtube' || id === 'niconico') return { hold: false, id, platform: null };
