@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1599 件
+## ⚠️ 役割コメントが無いソース 18 / 1601 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1302,7 +1302,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3285)
+- 📁 **src/** (3288)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1339,7 +1339,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (187)
+  - 📁 **extension/** (188)
     - 📁 **popup/** (33)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1413,6 +1413,7 @@
     - `inlineHostMoveProbe.wiring.test.js`
     - `laneMirrorRecordsLastTiled.wiring.test.js`
     - `live-ranking-entry.js` — `/live/`「追憶のきらめき ランキング」(tsuioku-no-kirameki/live/index.html)の描画。
+    - `live-total-entry.js` — `/live/total/` 総合ランキング(ニコ生・ギフト/広告/コメント)の描画。
     - `live-view-entry.js` — 応援ライブビュー(live-view.html)のエントリ。
     - `liveDirectComments.js` — iPhone アプリの中だけで、ニコ生のコメントを端末が直接受け取って流す(拡張なし 第3段)。
     - `liveDirectComments.test.js`
@@ -4636,7 +4637,7 @@
     - `yieldToBrowserPaint.js` — 【層】L0 判定層(依存ゼロ・chrome.* 非依存)
     - `yukkuriBroadcastSummary.js` — 放送終了後の HTML レポート / マーケ分析の頭にくる「ゆっくり解説風」要約セクション。
     - `yukkuriBroadcastSummary.test.js`
-  - 📁 **server/** (26)
+  - 📁 **server/** (28)
     - `apiGuard.js` — global process -- サーバー(Vercel 関数)専用の部品。api/ と同じく env を読む
     - `apiGuard.test.js`
     - `billingApi.js` — global process, Buffer -- サーバー(Vercel 関数)専用の部品。api/ と同じく env を読む
@@ -4663,6 +4664,8 @@
     - `phonePostApi.test.js`
     - `phoneVoiceApi.js` — global process -- サーバー(Vercel 関数)専用の部品。api/ と同じく env を読む
     - `phoneVoiceApi.test.js`
+    - `supporterTotals.js` — 総合ランキング(ニコ生・ギフト/広告/コメント)の足し算。純関数だけ(I/O は api/live-ranking.js)。
+    - `supporterTotals.test.js`
   - 📁 **shared/** (7)
     - 📁 **avatar/** (3)
       - `avatarUrlGuard.js` — avatar URL 比較・抽出・整合性判定の純粋関数群（shared レイヤ）。
@@ -4828,7 +4831,7 @@
   - `kouhaku_og.py`
   - `og-live-compose.py`
   - `render-og.js` — 追憶の煌めき LP 用 OG 画像（1200×630）を生成する。
-- 📁 **tsuioku-no-kirameki/** (83)
+- 📁 **tsuioku-no-kirameki/** (84)
   - 📁 **articles/** (14)
     - 📁 **role-separation-design/** (2)
       - 📁 **img/** (1)
@@ -4907,7 +4910,7 @@
     - `og-kouhaku.jpg`
     - `og-live-ranking.png`
     - `twitter-icon.png`
-  - 📁 **live/** (5)
+  - 📁 **live/** (6)
     - 📁 **event/** (2)
       - 📁 **u/** (1)
         - `index.html`
@@ -4915,6 +4918,8 @@
     - 📁 **kouhaku/** (2)
       - 📁 **u/** (1)
         - `index.html`
+      - `index.html`
+    - 📁 **total/** (1)
       - `index.html`
     - `index.html`
   - 📁 **sound/** (1)

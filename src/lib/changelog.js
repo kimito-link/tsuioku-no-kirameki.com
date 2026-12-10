@@ -22,6 +22,15 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2423',
+    date: '2026-12-10',
+    summary: 'ギフト・広告・コメントの総合ランキングを公開',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      'サイトの「いま支えている人」から、配信をまたいでギフト・広告・コメントで応援した人の順位を今週・今月・全期間で見られるようになりました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2422',
     date: '2026-12-10',
     summary: '終わった配信の会場でも記録の件数が出ます',
@@ -221,14 +230,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     summary: '会場の欄に下の文字が透けて重なるのを直しました',
     items: Object.freeze([
       '動画ページなどで会場の欄の下にページの文字があると、文字が透けて二重に見えていたので、映像に重ならない所だけ欄の背景を濃くしました(映像の上は今までどおり薄いまま)',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2403',
-    date: '2026-12-07',
-    summary: '横の欄を上へ戻すとき引っかかるのを直しました',
-    items: Object.freeze([
-      '人の多い配信で横の欄を上へスクロールして戻すとき、顔の段が伸びて押し戻され、なかなか上に行けなかったのを直しました',
     ]),
   })
 ]);
