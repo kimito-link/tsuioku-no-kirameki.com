@@ -124,7 +124,7 @@ export function nicoVideoVenueInnerHtml(venue, platform = 'niconico') {
     return (
       `<li class="nlsb-nvv__seat${isGrayEmotionDisplay(s.emotion) ? ` ${EMOTION_COMPACT_CLASS}` : ''}" data-emotion="${esc(s.emotion.kind)}" data-sentiment="${esc(s.sentiment)}">` +
       face +
-      `<div class="nlsb-nvv__bubble" style="border-color:${esc(s.emotion.color)}">` +
+      `<div class="nlsb-nvv__bubble" style="--tone:${esc(s.emotion.color)}">` +
       `<span class="nlsb-nvv__ico" style="background:${esc(s.emotion.color)};color:${ink}" title="${esc(s.emotion.label)}">${esc(s.emotion.icon)}</span>` +
       nameHtml +
       `<span class="nlsb-nvv__text">${esc(s.text)}</span>` +
@@ -160,11 +160,11 @@ export const NICO_VIDEO_VENUE_CSS = `
 .nlsb-nvv__seats{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .nlsb-nvv__seat{display:flex;gap:6px;align-items:flex-start}
 .nlsb-nvv__face{width:28px;height:28px;border-radius:50%;flex:none;object-fit:cover;background:#2a3445;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
-.nlsb-nvv__bubble{position:relative;flex:1;min-width:0;padding:4px 8px 4px 24px;border:2px solid #f3efe6;border-radius:10px;background:#fffdf8;color:#1d2330;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.nlsb-nvv__bubble{position:relative;flex:1;min-width:0;padding:4px 8px 4px 24px;border:2px solid color-mix(in srgb,var(--tone,#f3efe6) 70%,#fffdf8);border-radius:10px;background:color-mix(in srgb,var(--tone,#fffdf8) 8%,#fffdf8);color:#1d2330;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
 .nlsb-nvv__ico{position:absolute;left:4px;top:4px;width:16px;height:16px;border-radius:50%;font-size:10px;line-height:16px;text-align:center}
 .nlsb-nvv__name{display:block;font-size:10px;color:#5b6475;font-weight:700}
 .nlsb-nvv__text{display:block}
-.nlsb-nvv__meta{display:block;font-size:10px;color:#7a8191}
+.nlsb-nvv__meta{display:block;font-size:10px;color:#5f6878}
 .nlsb-nvv__replies{margin-top:4px;padding:4px 6px;border-left:2px solid #93c5fd;background:rgba(59,130,246,.06);border-radius:4px;font-size:11px;line-height:1.35}
 .nlsb-nvv__replies-head{display:block;font-size:10px;font-weight:700;color:#1d4ed8;margin-bottom:2px}
 .nlsb-nvv__replies-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
@@ -189,8 +189,8 @@ export const NICO_VIDEO_VENUE_CSS = `
 .nlsb-nvv__seat.nl-emotion-compact>.nlsb-nvv__face-link{position:absolute;inset:0;z-index:1;font-size:0}
 .nlsb-nvv__seat.nl-emotion-compact .nlsb-nvv__face,.nlsb-nvv__seat.nl-emotion-compact .nlsb-nvv__name,.nlsb-nvv__seat.nl-emotion-compact .nlsb-nvv__meta,.nlsb-nvv__seat.nl-emotion-compact .nlsb-nvv__ico{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .nlsb-nvv__seat.nl-emotion-compact .nlsb-nvv__bubble{flex:1;min-width:0;padding:0 2px;border-width:0;background:transparent;border-radius:0}
-.nlsb-nvv__seat.nl-emotion-compact .nlsb-nvv__text{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:500;line-height:1.4;color:#7a8191}
+.nlsb-nvv__seat.nl-emotion-compact .nlsb-nvv__text{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:500;line-height:1.45;color:#b8c0cc}
 .nlsb-nvv__seat.nl-emotion-compact .nlsb-nvv__replies{position:relative;z-index:2}
-.nlsb-nvv__seat:not(.nl-emotion-compact) .nlsb-nvv__bubble{border-width:3px}
+.nlsb-nvv__seat:not(.nl-emotion-compact) .nlsb-nvv__bubble{border-width:2px}
 .nlsb-nvv__seat:not(.nl-emotion-compact) .nlsb-nvv__text{font-weight:700}
 ` + COMMENT_TOPICS_CSS + VIDEO_REPLY_AUTHOR_CSS;

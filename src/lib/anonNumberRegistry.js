@@ -9,10 +9,11 @@ import { anonNumberMapFromLedger, normalizeAnonNumberLiveId } from './anonNumber
 const byLive = new Map();
 /** @type {Map<string, number>} 全放送をまとめた ID → 番号(同じ ID が2放送にあれば後から入れた方) */
 let merged = new Map();
-/** @type {Set<() => void>} */
+/** @type {Set<(addedIds: ReadonlySet<string>) => void>} */
 const listeners = new Set();
 
-function rebuild() {
+/** @param {ReadonlySet<string>} addedIds 新しく番号が付いた ID(画面はその人の札だけ書き直す) */
+function rebuild(addedIds) {
   /** @type {Map<string, number>} */
   const next = new Map();
   for (const map of byLive.values()) {
@@ -21,7 +22,7 @@ function rebuild() {
   merged = next;
   for (const cb of listeners) {
     try {
-      cb();
+      cb(addedIds);
     } catch {
       /* 1つの画面の失敗で他を止めない */
     }
@@ -40,7 +41,12 @@ export function setAnonNumberLedger(liveId, rawLedger) {
   if (prev && prev.size === map.size) return; // 追記だけの台帳なので人数が同じなら中身も同じ
   byLive.delete(lid);
   byLive.set(lid, map);
-  rebuild();
+  // 台帳は追記だけ=前より後ろの番号が新しく付いた人。前が無ければ全員。
+  const prevSize = prev ? prev.size : 0;
+  /** @type {Set<string>} */
+  const added = new Set();
+  for (const [id, n] of map) if (n > prevSize) added.add(id);
+  rebuild(added);
 }
 
 /** @param {unknown} liveId */
@@ -48,7 +54,7 @@ export function dropAnonNumberLedger(liveId) {
   const lid = normalizeAnonNumberLiveId(liveId);
   if (!lid || !byLive.has(lid)) return;
   byLive.delete(lid);
-  rebuild();
+  rebuild(new Set());
 }
 
 /** @returns {string[]} 今持っている lv */
@@ -67,8 +73,9 @@ export function lookupAnonNumber(anonId) {
 }
 
 /**
- * 台帳が変わったら呼ぶ(画面の名前を描き直すため)。
- * @param {() => void} cb
+ * 台帳が変わったら呼ぶ(画面の名前を描き直すため)。新しく番号が付いた ID を渡すので、
+ *   画面はその人の札だけ書き直せばよい(全部の行を作り直さない=遅い PC でも軽い)。
+ * @param {(addedIds: ReadonlySet<string>) => void} cb
  * @returns {() => void} 解除
  */
 export function onAnonNumbersChanged(cb) {

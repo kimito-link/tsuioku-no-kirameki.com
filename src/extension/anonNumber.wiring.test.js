@@ -150,4 +150,9 @@ describe('匿名番号: 配線', () => {
       expect(read(f)).toContain("import './anonNumberClientBoot.js';");
     }
   );
+  it('コメビュは台帳が届いたら、その人の行の名前だけ書き直す(届く前の仮の番号が残らない)', () => {
+    const src = readFileSync(new URL('./comeview-entry.js', import.meta.url), 'utf8');
+    expect(src).toMatch(/onAnonNumbersChanged\(\(addedIds\) => \{\s*if \(addedIds\.size\) refreshRenderedRowNotes\(addedIds\);/);
+    expect(src).toMatch(/if \(onlyUserIds && !onlyUserIds\.has\(/);
+  });
 });

@@ -162,3 +162,27 @@ test('1回書いたきりの鏡(隠れた欄)では止まらない: 会場が自
   console.log('[stat-strip frozen mirror]', JSON.stringify(st));
   expect(st.vals.visitor).not.toBe('1');
 });
+
+/*
+ * 2026-12-05 実配信確認: 終わった配信(横の欄は別の配信・鏡も無い)の会場で「記録 —」のままだった。
+ * 他サービスは記録件数の正本(nls_panel_summary_<lv>)を誰も書かないため。会場の窓では shim が IndexedDB の件数で答える。
+ */
+test('終わった配信の会場(鏡なし・他サービス): 記録は保存した件数で出る', async ({ context }) => {
+  const id = await extId(context);
+  const seed = await context.newPage();
+  await seed.goto(`chrome-extension://${id}/yt-venue.html`, { waitUntil: 'domcontentloaded' });
+  const vid = 'endedVid0001';
+  const added = await seed.evaluate(async (v) => {
+    const items = [];
+    for (let j = 0; j < 37; j += 1) items.push({ id: `e${j}`, name: `応援${j % 5}`, text: `コメント ${j}`, channelId: `UC${String(j % 5).padStart(22, 'a')}`, postedAtMs: Date.now() - (40 - j) * 1000 });
+    const res = await chrome.runtime.sendMessage({ type: 'YT_CHAT_ITEMS', payload: { videoId: v, items } });
+    return Number(res?.addedCount || 0);
+  }, vid);
+  expect(added).toBe(37);
+  await seed.close();
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`chrome-extension://${id}/yt-venue.html?vid=${vid}`, { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.nlsb-stat-strip')).toBeVisible({ timeout: 30_000 });
+  await expect(valOf(page, 'records')).toHaveText('37', { timeout: 30_000 });
+});
