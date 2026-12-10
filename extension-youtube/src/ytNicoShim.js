@@ -23,6 +23,7 @@ import { makeYtDefaultIconJudge, YT_DEFAULT_ICON_STORE_KEY } from './ytDefaultIc
 import { countYtStreamComments, getYtStreamCommentsByVideoId, getYtStreamCommentsSince } from './ytIdbStore.js';
 import { exportCommentsFromStoredRows, setStoredExportCommentReader } from '../../src/lib/youtube/exportStoredComments.js';
 import { buildCommentSummary, summaryStorageKey } from '../../src/lib/commentSummary.js';
+import { buildPanelLiveSummary, panelSummaryStorageKey } from '../../src/lib/panelLiveSummary.js';
 import { summaryStorageKey as ytSummaryStorageKey, videoIdFromSummaryStorageKey } from '../../src/lib/youtube/ytSplitPersist.js';
 import { startPageStallWatch } from '../../src/lib/stallTrace.js';
 import { normalizeCaptureErrorCode } from '../../src/lib/captureErrors.js';
@@ -120,6 +121,10 @@ const COMMENTS_PREFIX = 'nls_comments_';
 // これが無いと、控えのまま件数も最新コメントも止まる(0.1.11 までの「リアルタイムで反映されない」)。
 const TAIL_PREFIX = 'nls_ctail_';
 const SUMMARY_PREFIX = summaryStorageKey('');
+const PANEL_SUMMARY_PREFIX = panelSummaryStorageKey('');
+/** 記録件数の数え(配信ごと・5秒は使い回す)。会場は1秒前後で読み直すので、毎回 IndexedDB を数えない。 */
+const recordCountCache = new Map();
+const RECORD_COUNT_TTL_MS = 5000;
 // ニコ生版のテールは最新 TAIL_MAX_ROWS(2,000)件まで(commentTailBuffer.js)。会場は読んだコメントを最新 4,000 件まで覚えて
 //   (venueSpeech.js SEEN_CAP)、それより古いものは忘れる。YouTube 版がテールに全件(例 7,451件)を渡すと、忘れた古いコメントを
 //   新しいと思って何度も吹き出し・読み上げていた(2026-11-04 りんく実機「同じ言葉を連呼」「吹き出しが出すぎ」・計器 1分2,051件)。
@@ -1745,6 +1750,26 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
             }
           } catch {
             /* 数えられなければ今までどおり(全件の読み出しを待つ) */
+          }
+          continue;
+        }
+        // 記録件数の正本(nls_panel_summary_<lv>)にも答える。ニコ生版は視聴ページが書くが、他サービスは誰も書かない。
+        //   会場の数字の帯は「記録」をこれと横の欄の鏡から出すので、横の欄が別の配信を見ている(=終わった配信の会場)と
+        //   記録が「—」のままだった(2026-12-05 実配信確認)。件数は IndexedDB で数えるだけ。
+        if (IS_VENUE_CONTEXT && !YT_SHIM_IN_PAGE && k.startsWith(PANEL_SUMMARY_PREFIX)) {
+          const lv = k.slice(PANEL_SUMMARY_PREFIX.length).toLowerCase();
+          const vid = videoIdForPseudoLv(lv);
+          if (!vid || isProbe || bag[k]) continue;
+          try {
+            const hit = recordCountCache.get(vid);
+            let n = hit && Date.now() - hit.at < RECORD_COUNT_TTL_MS ? hit.n : null;
+            if (n == null) {
+              n = await countYtStreamComments(vid);
+              recordCountCache.set(vid, { n, at: Date.now() });
+            }
+            if (n > 0) bag[k] = buildPanelLiveSummary({ liveId: lv, recordedCount: n });
+          } catch {
+            /* 数えられなければ今までどおり(横の欄の鏡だけで出す) */
           }
           continue;
         }
