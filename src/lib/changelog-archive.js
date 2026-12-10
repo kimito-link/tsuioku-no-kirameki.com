@@ -24,6 +24,14 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2402',
+    date: '2026-12-07',
+    summary: '更新のときに拡張ページへエラーが出ないように',
+    items: Object.freeze([
+      '自分で新しい版に入れ替わる瞬間に、拡張機能のページへ「No SW」のエラーが残らないようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2401',
     date: '2026-12-07',
     summary: '人の多い配信で顔が揺れてちらつくのを直しました',
