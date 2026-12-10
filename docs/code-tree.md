@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1598 件
+## ⚠️ 役割コメントが無いソース 18 / 1599 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1302,7 +1302,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3282)
+- 📁 **src/** (3285)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1712,7 +1712,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2895)
+  - 📁 **lib/** (2898)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1942,7 +1942,7 @@
       - `twVodCommentSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
       - `twVodCommentSeed2365.test.js`
       - `twVodMore2369.test.js`
-    - 📁 **videoWatch/** (75)
+    - 📁 **videoWatch/** (77)
       - 📁 **fixtures/** (2)
         - `twitcasting-movie-843232645-comment-items.slim.html`
         - `twitch-vod-2940252213-replay-chat.slim.html`
@@ -1996,6 +1996,8 @@
       - `videoRecordedCard.js` — 動画・録画共通の累積記録。DOM の位置・表示人数上限を記録の身元や件数にしない。I/Oなし。
       - `videoRecordedCard.test.js`
       - `videoRecordedCardIdb.test.js`
+      - `videoReplyAuthor.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+      - `videoReplyAuthor.test.js`
       - `videoReplyVisual.test.js`
       - `videoSidePanelFacesFirst.test.js`
       - `videoSurfaceRoster.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -4288,6 +4290,7 @@
     - `venueDragScroll.test.js`
     - `venueDragSwallow.wiring.test.js`
     - `venueDuplicateSeatOwner.wiring.test.js`
+    - `venueEndedRecordCount2377.test.js`
     - `venueEntryEffect.wiring.test.js`
     - `venueEntryQueue.js` — venueEntryQueue — 会場「入場演出」の差分検出と間引き（純ロジック・DOM を触らない）。
     - `venueEntryQueue.test.js`
@@ -4675,7 +4678,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (129)
+- 📁 **tests/** (130)
   - 📁 **contract/** (9)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -4686,7 +4689,7 @@
     - `releaseWorkflow.test.js`
     - `storyDiagMirrorPublish.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (117)
+  - 📁 **e2e/** (118)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -4810,6 +4813,7 @@
     - `whowatch-recording.spec.js`
     - `youtube-concurrent-viewers.spec.js`
     - `youtube-video-board-2263.spec.js`
+    - `youtube-video-reply-thread.spec.js`
   - 📁 **helpers/** (3)
     - `laneCssSource.js` — laneCssSource — 応援レーン(タイル)CSS を3ファイル(popup.html / venueBar.js / app/live-view.html)から
     - `laneImportContract.js` — 応援レーンの「輸入契約」(テスト専用の定数・実装コードは import しない)。
