@@ -27,6 +27,9 @@ jobs:
           node-version: "20"
           cache: npm
 
+      - name: Bound always-loaded agent instructions (including imports)
+        run: node scripts/check-agent-context.mjs && node --test scripts/agent-context.test.mjs
+
       - name: Install dependencies
         run: npm ci
 

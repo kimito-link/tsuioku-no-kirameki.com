@@ -59,6 +59,7 @@ function runNpmScript(name, script) {
 
 log('verify:cc start');
 const steps = [
+  ['agent-context', 'check:agent-context'],
   ['build', 'build'],
   // ★2026-09-21: build 直後に「.dist-fingerprint.json と dist がこの作業ツリーのソースに
   //   対応しているか」。master/release の --ref HEAD と同じ判定を、手元でも先に見る。

@@ -178,13 +178,13 @@
       "count": 1
     },
     {
-      "file": ".mcp.json",
+      "file": "docs/agent-reference/mcp-previous.json",
       "kind": "windows-drive",
       "pathHash": "1a185e98e2bec4ce6d382d6d0738680fc360d34e76ad2adf64ad84b4c765062f",
       "count": 1
     },
     {
-      "file": ".mcp.json",
+      "file": "docs/agent-reference/mcp-previous.json",
       "kind": "windows-drive",
       "pathHash": "8bcf5b45cf71b26133c06c504938993c0ffc13cdc96499a1e4f0dab31954970d",
       "count": 1
@@ -208,13 +208,13 @@
       "count": 1
     },
     {
-      "file": "AGENTS.md",
+      "file": "docs/agent-reference/project-rules.md",
       "kind": "unix-root",
       "pathHash": "d5af40973ec2273aa88e840e1d7ea4365fd0c6e4948c47918138e5f6cfecfa33",
       "count": 1
     },
     {
-      "file": "AGENTS.md",
+      "file": "docs/agent-reference/project-rules.md",
       "kind": "windows-drive",
       "pathHash": "6b4e6c495c520d49b1ea066a2362af305a7b94f2e949f6593fea265a8a748b1e",
       "count": 1
@@ -250,13 +250,13 @@
       "count": 1
     },
     {
-      "file": "CLAUDE.md",
+      "file": "docs/agent-reference/claude-code-details.md",
       "kind": "windows-drive",
       "pathHash": "2e42a2137d9f161058d7a7a21270f79bbfe9d13889b7827b82e6476d9b4f927e",
       "count": 1
     },
     {
-      "file": "CLAUDE.md",
+      "file": "docs/agent-reference/claude-code-details.md",
       "kind": "windows-drive",
       "pathHash": "4c519c3fc6b7ad0def36ee2d6078d4f7b852588b8135074faf5515d22135ec90",
       "count": 1

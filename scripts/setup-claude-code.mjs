@@ -1,17 +1,9 @@
 #!/usr/bin/env node
-/**
- * プロジェクト用 Claude Code 設定を .claude/settings.json に展開する。
- * allow だけの設定だと Bash が黙って止まることがあるため defaultMode を必ず入れる。
- *
- * 使い方: npm run setup:claude
- */
+// Merge the tracked project template; preserve permissions and unrelated hooks.
 import fs from 'node:fs';
 import path from 'node:path';
 
-const ROOT = process.cwd();
-const dir = path.join(ROOT, '.claude');
-const target = path.join(dir, 'settings.json');
-const example = path.join(dir, 'settings.json.example');
+const dir = path.join(process.cwd(), '.claude');
 const agentsDir = path.join(dir, 'agents');
 const TOOL_MARKUP_LINE_RE =
   /^\s*<\/?(?:content|invoke|parameter|tool_use|function_calls?)\b[^>]*>\s*$/gim;
@@ -32,21 +24,22 @@ function repairAgentDefinitions() {
   }
 }
 
-if (!fs.existsSync(example)) {
-  console.error('missing .claude/settings.json.example');
-  process.exit(1);
-}
 
-fs.mkdirSync(dir, { recursive: true });
 repairAgentDefinitions();
-const next = fs.readFileSync(example, 'utf8');
-if (fs.existsSync(target)) {
-  const cur = fs.readFileSync(target, 'utf8');
-  if (cur.trim() === next.trim()) {
-    console.log('Claude Code settings already up to date:', target);
-    process.exit(0);
-  }
+const target = path.join(dir, 'settings.json');
+const template = JSON.parse(fs.readFileSync(path.join(dir, 'settings.json.example'), 'utf8'));
+const original = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : null;
+const current = original ? JSON.parse(original.replace(/^\uFEFF/, '')) : {};
+const next = { ...current, bashOutputMaxChars: template.bashOutputMaxChars, hooks: { ...current.hooks } };
+for (const [event, groups] of Object.entries(template.hooks)) {
+  const existing = next.hooks[event] || [];
+  const additions = groups.filter(group => !existing.some(old => JSON.stringify(old) === JSON.stringify(group)));
+  next.hooks[event] = [...existing, ...additions];
 }
-fs.writeFileSync(target, next, 'utf8');
-console.log('Wrote Claude Code settings:', target);
-console.log('Restart Claude Code session if it was stuck waiting for permissions.');
+const serialized = JSON.stringify(next, null, 2) + '\n';
+if (original !== serialized) {
+  if (original !== null) fs.copyFileSync(target, `${target}.before-context-budget-${Date.now()}.json`, fs.constants.COPYFILE_EXCL);
+  fs.writeFileSync(target, serialized, 'utf8');
+}
+console.log('Project context guard installed; permissions and unrelated hooks preserved.');
+console.log('Run npm run claude:preflight before starting a fresh session.');
