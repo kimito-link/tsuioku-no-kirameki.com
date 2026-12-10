@@ -116,7 +116,7 @@ export function nicoVideoVenueInnerHtml(venue, platform = 'niconico') {
               (r.text ? `<span class="nlsb-nvv__reply-text">${esc(r.text)}</span>` : '') +
               `</li>`
             ).join('') +
-            (replyTotal > 3 ? `<li class="nlsb-nvv__reply nlsb-nvv__reply--more">ほか ${(replyTotal - 3).toLocaleString('ja-JP')} 件</li>` : '') +
+            (replyTotal > Math.min(3, repliesList.length) ? `<li class="nlsb-nvv__reply nlsb-nvv__reply--more">ほか ${(replyTotal - Math.min(3, repliesList.length)).toLocaleString('ja-JP')} 件</li>` : '') +
             `</ul>`
           : '') +
         `</div>`
