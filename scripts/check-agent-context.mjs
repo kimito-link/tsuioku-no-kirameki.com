@@ -19,13 +19,39 @@ function ruleFiles(dir) {
 
 export function inspectContext(root, { includeUser = false, home = os.homedir() } = {}) {
   const files = [], visited = new Set(), active = new Set();
+  // Runtime preflight honors exact local exclusions; CI always counts project files.
+  const normalize = file => {
+    const resolved = path.resolve(file).replaceAll('\\', '/');
+    return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
+  };
+  const excluded = new Set();
+  if (includeUser) {
+    for (const settingsFile of [path.join(home, '.claude', 'settings.json'), path.join(root, '.claude', 'settings.json'), path.join(root, '.claude', 'settings.local.json')]) {
+      if (!fs.existsSync(settingsFile)) continue;
+      const settings = JSON.parse(fs.readFileSync(settingsFile, 'utf8').replace(/^\uFEFF/, ''));
+      for (const pattern of settings.claudeMdExcludes || []) {
+        if (typeof pattern !== 'string' || ['*', '?', '[', ']', '{', '}'].some(char => pattern.includes(char)) || !path.isAbsolute(pattern)) {
+          throw new Error('Preflight supports exact absolute claudeMdExcludes only; review glob exclusions explicitly.');
+        }
+        excluded.add(normalize(pattern));
+      }
+    }
+  }
   function read(file, required = true) {
+    const relative = path.relative(root, file);
+    const outside = relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative);
+    // The root instructions cannot be hidden from the repository gate.
+    if (includeUser && outside && excluded.has(normalize(file))) return;
     if (!fs.existsSync(file)) {
       if (required) throw new Error(`Missing instruction: ${file}`);
       return;
     }
     if (fs.lstatSync(file).isSymbolicLink()) throw new Error(`Instruction symlink: ${file}`);
     const real = fs.realpathSync(file);
+    const realRelative = path.relative(fs.realpathSync(root), real);
+    if (!includeUser && (realRelative === '..' || realRelative.startsWith('..' + path.sep) || path.isAbsolute(realRelative))) {
+      throw new Error(`Instruction resolves outside repository: ${file}`);
+    }
     if (active.has(real)) throw new Error(`Circular instruction import: ${file}`);
     if (visited.has(real)) return;
     visited.add(real); active.add(real);

@@ -120,3 +120,24 @@ test('setup preserves permissions, repairs agent markup and is idempotent', () =
   assert.equal(fs.readFileSync(path.join(root, '.claude/settings.json'), 'utf8'), once);
   assert.equal(fs.readdirSync(path.join(root, '.claude')).filter(name => name.includes('.before-context-budget-')).length, 1);
 });
+
+test('runtime honors exact exclusions but never excludes the root project gate', () => {
+  const root = fixture(), home = fixture();
+  const userInstructions = path.join(home, '.claude/CLAUDE.md');
+  const ancestorExclusions = [];
+  for (let parent = path.dirname(root); ; parent = path.dirname(parent)) {
+    ancestorExclusions.push(path.join(parent, 'CLAUDE.md'), path.join(parent, '.claude/CLAUDE.md'));
+    if (path.dirname(parent) === parent) break;
+  }
+  write(home, '.claude/CLAUDE.md', 'x\n'.repeat(MAX_LINES));
+  write(root, '.claude/settings.local.json', JSON.stringify({ claudeMdExcludes: [userInstructions, path.join(root, 'AGENTS.md'), ...ancestorExclusions] }));
+  assert.equal(inspectContext(root, { includeUser: true, home }).ok, true);
+  write(root, 'AGENTS.md', 'x\n'.repeat(MAX_LINES));
+  assert.equal(inspectContext(root, { includeUser: true, home }).ok, false);
+  assert.equal(inspectContext(root).ok, false);
+});
+test('unsupported exclusion globs fail closed instead of undercounting', () => {
+  const root = fixture(), home = fixture();
+  write(root, '.claude/settings.local.json', JSON.stringify({ claudeMdExcludes: ['**/CLAUDE.md'] }));
+  assert.throws(() => inspectContext(root, { includeUser: true, home }), /exact absolute/);
+});

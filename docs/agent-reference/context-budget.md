@@ -74,3 +74,19 @@ auto memory・サブディレクトリを開いたときの追加指示・manage
 
 参考: [Claude Code CLI](https://code.claude.com/docs/en/cli-reference) の strict-mcp-config、
 [設定](https://code.claude.com/docs/en/settings) のプロジェクト共有設定。
+
+
+## 会社PCでのプロジェクト限定の移行
+
+長い共通指示をほかのプロジェクトまで一斉に変える代わりに、このプロジェクトのsettings.local.jsonに
+該当CLAUDE.mdの絶対パスをclaudeMdExcludesとして指定できる。
+その場合は同じプロジェクトの .claude/CLAUDE.md に、秘密の扱い・削除や課金・実地検証等の短い核と、
+元の正本への通常リンクを用意する。詳細は必要な節だけ読む。元ファイルは変更しない。
+検査は端末込みモードに限ってこれらの完全一致除外を考慮する。
+globは過少計測を避けるため停止し、リポ自身のCLAUDE.md / AGENTS.mdは除外しても必ず検査する。
+managed policyは変更しない。
+
+このPCの古い会話メモリも大きいため、プロジェクト限定でautoMemoryEnabledをfalseにして、
+元のメモリを残したまま索引から必要な節だけ読む方式にできる。
+disableClaudeAiConnectorsと不要MCPのローカル拒否もプロジェクト限定で行い、
+ほかのプロジェクトのコネクタ設定や認証情報は変更しない。
