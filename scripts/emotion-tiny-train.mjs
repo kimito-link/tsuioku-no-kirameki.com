@@ -8,11 +8,13 @@
  *
  * 試験の3セット(eval/comment-emotion)は学習に使わない。混ざっていたら止める。
  *
- *   node scripts/emotion-tiny-train.mjs <labels.jsonl> [--buckets 16384] [--epochs 12] [--out path]
+ *   node scripts/emotion-tiny-train.mjs <labels.jsonl> [--buckets 16384] [--epochs 12] [--out path] [--keep-test]
+ * 既定では scripts/lib/emotion-split.mjs の試験用と補正用(合わせて5件に2件)を学習から外す(scripts/emotion-mood-eval.mjs が使う)。
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { tinyFeatures, TINY_LABELS } from '../src/lib/emotionTinyModel.js';
+import { splitOf } from './lib/emotion-split.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, def) => {
@@ -29,22 +31,25 @@ const EPOCHS = Number(opt('epochs', 12));
 const L2 = Number(opt('l2', 1e-6));
 const OUT = resolve(opt('out', 'src/lib/emotionTinyModel.weights.js'));
 
-const rows = readFileSync(input, 'utf8')
-  .split(/\r?\n/)
-  .filter(Boolean)
-  .map((line) => JSON.parse(line))
-  .filter((r) => typeof r.text === 'string' && TINY_LABELS.includes(r.label));
-
 const evalTexts = new Set();
 for (const name of ['set', 'holdout', 'neutral']) {
   const { ITEMS } = await import(`../eval/comment-emotion/${name}.mjs`);
   for (const it of ITEMS) evalTexts.add(it.text.normalize('NFKC').trim());
 }
-const leaked = rows.filter((r) => evalTexts.has(r.text.normalize('NFKC').trim()));
-if (leaked.length) {
-  console.error(`試験の文が学習データに ${leaked.length} 件混ざっています。外してから学習してください。`);
-  process.exit(1);
-}
+let leaked = 0;
+const rows = readFileSync(input, 'utf8')
+  .split(/\r?\n/)
+  .filter(Boolean)
+  .map((line) => JSON.parse(line))
+  .filter((r) => typeof r.text === 'string' && TINY_LABELS.includes(r.label))
+  .filter((r) => args.includes('--keep-test') || splitOf(r.text) === 'train')
+  .filter((r) => {
+    // 3つの試験と同じ文は学習に使わない(試験の点が水増しになるため)
+    if (!evalTexts.has(r.text.normalize('NFKC').trim())) return true;
+    leaked += 1;
+    return false;
+  });
+if (leaked) console.log(`試験と同じ文 ${leaked} 件を学習から外しました`);
 
 const data = rows.map((r) => ({ f: tinyFeatures(r.text, BUCKETS), y: TINY_LABELS.indexOf(r.label) }));
 const counts = [0, 0, 0];
