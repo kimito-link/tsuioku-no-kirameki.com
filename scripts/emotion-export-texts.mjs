@@ -47,7 +47,9 @@ try {
           cur.onsuccess = () => {
             const c = cur.result;
             if (!c) return resolve(out);
-            if (typeof c.value?.text === 'string') out.push(c.value.text);
+            if (typeof c.value?.text === 'string') {
+              out.push([c.value.text, String(c.value.liveId ?? ''), String(c.value.userId ?? '')]);
+            }
             c.continue();
           };
         };
@@ -60,7 +62,7 @@ try {
 }
 
 const counts = new Map();
-for (const raw of texts) {
+for (const [raw] of texts) {
   const t = raw.normalize('NFKC').trim();
   if (!t || t.length > 200) continue;
   counts.set(t, (counts.get(t) || 0) + 1);
@@ -77,6 +79,15 @@ const unique = [
   ...sorted.slice(0, TOP).map((e) => [...e, 'top']),
   ...rest.slice(0, TAIL).map((e) => [...e, 'tail']),
 ];
+// 書き出す文だけ、いくつの配信・何人が書いたかを数える(答え表は多くの配信・多くの人が使う定型文だけにするため)。
+// 配信と人の ID はここで数えるだけで、書き出さない。
+const spread = new Map(unique.map(([t]) => [t, { lives: new Set(), users: new Set() }]));
+for (const [raw, liveId, userId] of texts) {
+  const sp = spread.get(raw.normalize('NFKC').trim());
+  if (!sp) continue;
+  if (sp.lives.size < 1000) sp.lives.add(liveId);
+  if (sp.users.size < 1000) sp.users.add(userId);
+}
 const total = texts.length || 1;
 const topShare = sorted.slice(0, TOP).reduce((n, e) => n + e[1], 0) / total;
 let gray = 0;
@@ -84,7 +95,8 @@ fs.mkdirSync(path.dirname(OUT), { recursive: true });
 const lines = unique.map(([text, seen, part]) => {
   const kind = classifyCommentEmotion(text).kind;
   if (kind === 'plain') gray += 1;
-  return JSON.stringify({ text, seen, part, dictKind: kind });
+  const sp = spread.get(text);
+  return JSON.stringify({ text, seen, lives: sp.lives.size, users: sp.users.size, part, dictKind: kind });
 });
 fs.writeFileSync(OUT, `${lines.join('\n')}\n`);
 console.log(`記録 ${texts.length} 件 → 違う文 ${counts.size} 件 → 書き出し ${unique.length} 件(上位 ${Math.min(TOP, sorted.length)} 文で全体の ${(topShare * 100).toFixed(1)}%・辞書で灰 ${gray} 件)`);

@@ -23,6 +23,8 @@ import { pathToFileURL } from 'node:url';
 import { classifyCommentEmotion } from '../src/lib/commentEmotionHeatmap.js';
 import { predictTiny, unpackTinyModel } from '../src/lib/emotionTinyModel.js';
 import { buildConfusion, correctCounts } from '../src/lib/moodPrevalence.js';
+import { ANSWER_TABLE_SIZE, directionOfKind, kindWithAnswer } from '../src/lib/emotionAnswerTable.js';
+import { foldReading } from '../src/lib/commentEmotionHeatmap.js';
 import { splitOf } from './lib/emotion-split.mjs';
 
 const args = process.argv.slice(2);
@@ -68,6 +70,12 @@ const methods = {
   '辞書+答え表': { judge: (t) => answerTable.get(t) ?? toThree(dictOf(t)) },
   '辞書+答え表+補正': { judge: (t) => answerTable.get(t) ?? toThree(dictOf(t)), correct: true },
 };
+if (ANSWER_TABLE_SIZE) {
+  // 本体に入れる答え表(絞り込み済み)をそのまま使う
+  methods[`辞書+同梱の答え表(${ANSWER_TABLE_SIZE}文)`] = {
+    judge: (t) => directionOfKind(kindWithAnswer(dictOf(t), foldReading(t).trim())),
+  };
+}
 if (model) {
   methods['辞書+判定器'] = { judge: withTiny };
   methods['辞書+判定器+補正'] = { judge: withTiny, correct: true };
