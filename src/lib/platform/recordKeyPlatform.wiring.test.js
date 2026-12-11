@@ -32,3 +32,23 @@ describe('横の欄のサービス(screenPlatformBase)', () => {
     expect(body).not.toMatch(/platformOfStreamKey\(/);
   });
 });
+
+describe('分析レポートと文の中の名前(ytNicoShim.js)も録画の鍵をそのサービスで読む', () => {
+  it('分析レポートの言葉(marketingWordingPick)は platformOfRecordKey', () => {
+    const body = functionBody('marketingWordingPick');
+    expect(body).toContain('platformOfKey: (key) => platformOfRecordKey(key)');
+    expect(body).not.toMatch(/platformOfStreamKey\(/);
+  });
+  it('文の中の配信の名前(streamLabelForText)は platformOfRecordKey(鍵をそのまま文に出さない)', () => {
+    const body = functionBody('streamLabelForText');
+    expect(body).toContain('platformOfRecordKey(key)');
+    expect(body).not.toMatch(/platformOfStreamKey\(/);
+  });
+  it('分析レポートが同じ配信者を探すときのサービス(setYtLvMetaResolver)は platformOfRecordKey', () => {
+    const start = shim.indexOf('setYtLvMetaResolver((lv) => {');
+    expect(start).toBeGreaterThan(-1);
+    const block = shim.slice(start, shim.indexOf('});', start));
+    expect(block).toContain('platformOfRecordKey(key)');
+    expect(block).not.toMatch(/platformOfStreamKey\(/);
+  });
+});
