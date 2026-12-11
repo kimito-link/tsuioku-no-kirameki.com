@@ -88,6 +88,8 @@ const ROLES = {
   'docs/research': { role: 'ディープリサーチ成果(ギフトランキング等の調査)', tags: ['調査', 'レポート'] },
   'docs/workflows': { role: '開発ワークフロー設計(TDD/UI-UX ロードマップ等)', tags: ['ワークフロー'] },
 
+  'eval': { role: '判定の精度を測る自作の評価セット(実在の利用者のコメントは使わない・外部の AI に送らない)', tags: ['評価', 'テスト'] },
+  'eval/comment-emotion': { role: 'コメントの赤・青・灰(感情)判定の評価セット。辞書に語を足すときに付け間違いが増えないか確かめる(commentEmotionEval.test.js が読む)', tags: ['評価', '感情', 'テスト'] },
   'council': { role: '会議(COUNCIL)の問い・回答・統合(SYNTHESIS)。設計判断の根拠', tags: ['会議', '設計'] },
   'scripts': { role: 'ビルド・検証・自動生成スクリプト(build/feature-map/repo-tree-map 等)', tags: ['ビルド', '自動生成'] },
   'scripts/xserver': { role: 'Xserver 向け webhook(git pull デプロイ)スクリプト', tags: ['デプロイ', 'webhook'] },
