@@ -14,11 +14,9 @@ jobs:
       matrix:
         include:
 
-          - { name: nico-a, panel: nico, throttle: "1", profile: "0" }
-          - { name: nico-b, panel: nico, throttle: "1", profile: "0" }
-          - { name: nico-c, panel: nico, throttle: "1", profile: "0" }
-          - { name: nico-t4a, panel: nico, throttle: "4", profile: "0" }
-          - { name: nico-t4b, panel: nico, throttle: "4", profile: "0" }
+          - { name: t4-nopanel-a, panel: nico, throttle: "4", profile: "0", nopanel: "1", sw: "0" }
+          - { name: t4-nopanel-b, panel: nico, throttle: "4", profile: "0", nopanel: "1", sw: "0" }
+          - { name: t4-panel-sw, panel: nico, throttle: "4", profile: "1", nopanel: "0", sw: "1" }
 
     steps:
       - uses: actions/checkout@v7
@@ -36,6 +34,8 @@ jobs:
           CPU_THROTTLE: ${{ matrix.throttle }}
           MEASURE_PROFILE: ${{ matrix.profile }}
           MEASURE_MS: "120000"
+          MEASURE_NOPANEL: ${{ matrix.nopanel }}
+          MEASURE_SW_PROFILE: ${{ matrix.sw }}
         run: xvfb-run -a node scripts/measure-panel-load.mjs
       - if: always()
         uses: actions/upload-artifact@v7
