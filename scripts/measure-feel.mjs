@@ -95,6 +95,30 @@ export function wrongTiles(tiles, posted, now, recentMs) {
   return out;
 }
 
+/**
+ * 「新着が札に出るまで」の内訳(2026-12-11)。数そのものは変えず、どこで時間を使ったかを分けて見せる。
+ *   送る→保存済み   … 裏方(service worker と offscreen)が行を保存し、返事をするまで
+ *   保存済み→欄が知る … 横の欄に chrome.storage の変更の知らせが届くまで(先に届いたら 0)
+ *   欄が知る→札     … 横の欄が読み直して札を描くまで
+ * 札が出なかった回・知らせが来なかった回は、その区間を数えない(良い数で埋めない)。
+ * @param {{ sent: number, savedAt: number|null, storeAt: number|null, seenAt: number|null }[]} trials
+ */
+export function newToBadgeSplit(trials) {
+  const toSaved = [];
+  const savedToStore = [];
+  const storeToBadge = [];
+  for (const t of trials) {
+    if (Number.isFinite(t.savedAt)) toSaved.push(t.savedAt - t.sent);
+    if (Number.isFinite(t.savedAt) && Number.isFinite(t.storeAt)) savedToStore.push(Math.max(0, t.storeAt - t.savedAt));
+    if (Number.isFinite(t.storeAt) && Number.isFinite(t.seenAt)) storeToBadge.push(Math.max(0, t.seenAt - t.storeAt));
+  }
+  return {
+    toSavedMs: percentile(toSaved, 75),
+    savedToStoreMs: percentile(savedToStore, 75),
+    storeToBadgeMs: percentile(storeToBadge, 75),
+  };
+}
+
 /** @returns {'good'|'warn'|'bad'|'na'} */
 export function judge(key, value) {
   const b = FEEL_BUDGET[key];
@@ -176,12 +200,22 @@ async function oneRun(runNo) {
       }).observe({ type: 'event', durationThreshold: 16, buffered: false });
     });
 
-    // 1. 新着が札に出るまで
+    // 1. 新着が札に出るまで(内訳のため、横の欄に届いた保存の知らせの時刻も控える。測る数は変えない)
+    await pop.evaluate(() => {
+      const w = /** @type {any} */ (window);
+      w.__feelStore = [];
+      chrome.storage.onChanged.addListener((changes, area) => {
+        if (area === 'local') w.__feelStore.push({ at: Date.now(), keys: Object.keys(changes) });
+      });
+    });
     const newToBadge = [];
+    /** @type {{ sent: number, savedAt: number|null, storeAt: number|null, seenAt: number|null, keys: string[] }[]} */
+    const splitTrials = [];
     for (let i = 0; i < trials; i += 1) {
       const uid = users[i];
       const sent = Date.now();
       await append(seed, rowsFor(uid, 1, () => Date.now()));
+      const savedAt = Date.now();
       let seen = null;
       while (Date.now() - sent < 15_000) {
         const hit = await pop.evaluate((u) => {
@@ -192,8 +226,12 @@ async function oneRun(runNo) {
         await sleep(50);
       }
       newToBadge.push(seen == null ? 15_000 : seen);
+      const notes = await pop.evaluate(() => /** @type {any} */ (window).__feelStore.splice(0));
+      const first = notes.find((n) => n.at >= sent && n.keys.some((k) => k.startsWith('nls_'))) || null;
+      splitTrials.push({ sent, savedAt, storeAt: first ? first.at : null, seenAt: seen == null ? null : sent + seen, keys: first ? first.keys : [] });
       await sleep(400);
     }
+    const newToBadgeParts = newToBadgeSplit(splitTrials);
 
     // 2. 押してから反応まで(設定の折りたたみを開いて閉じる。記録や設定は変えない)
     const isOpen = () => pop.evaluate(() => Boolean(/** @type {HTMLDetailsElement|null} */ (document.querySelector('#nlPopupSettings'))?.open));
@@ -251,7 +289,8 @@ async function oneRun(runNo) {
       // 見張る欄が1つも無ければ「変化0回」ではなく未測定
       idleChangesPerMin: changes.roots > 0 ? Math.round(((changes.attrs + changes.cells) * 60_000) / idleMs) : null,
       wrongPeople: posted.size > 0 ? wrong.length : null,
-      detail: { newToBadge, presses, toggled, changes, wrong: wrong.slice(0, 5) },
+      newToBadgeParts,
+      detail: { newToBadge, newToBadgeTrials: splitTrials.map(({ sent, ...t }) => ({ savedMs: t.savedAt == null ? null : t.savedAt - sent, storeMs: t.storeAt == null ? null : t.storeAt - sent, seenMs: t.seenAt == null ? null : t.seenAt - sent, keys: t.keys })), presses, toggled, changes, wrong: wrong.slice(0, 5) },
     };
   } finally {
     await context.close();
@@ -268,6 +307,8 @@ if (isMain) {
     const r = parallel ? results[i - 1] : await oneRun(i);
     if (!parallel) results.push(r);
     console.log(`[feel] ${i}回目: 新着→札 ${r.newToBadgeMs}ms・押す→反応 ${r.pressToPaintMs}ms・変化 ${r.idleChangesPerMin}回/60秒・違う人 ${r.wrongPeople}人`);
+    const np = r.newToBadgeParts || {};
+    console.log(`[feel] ${i}回目の内訳(p75): 送る→保存済み ${np.toSavedMs ?? '—'}ms・保存済み→欄が知る ${np.savedToStoreMs ?? '—'}ms・欄が知る→札 ${np.storeToBadgeMs ?? '—'}ms`);
   }
   let surface = { videoSurfaceMiss: null, videoScrollMiss: null, marketingRepaints: null };
   try {
