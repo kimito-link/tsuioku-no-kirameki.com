@@ -377,7 +377,7 @@ try {
   clearInterval(ticker);
   await page.waitForTimeout(8000);
   samples.push(await snapAll('end+8s'));
-  report.globalsDiag = []; for (const f of page.frames()) { try { report.globalsDiag.push({ url: f.url().slice(0, 60), d: await f.evaluate(() => { const g = /** @type {any} */ (globalThis); return { refresh: g.__refreshStageDiag ? { runs: g.__refreshStageDiag.runs, lastTotals: g.__refreshStageDiag.lastTotals, lastTotalMs: g.__refreshStageDiag.lastTotalMs, maxStage: g.__refreshStageDiag.maxStage } : null, applied: g.__appliedEntriesMemoDiag || null }; }) }); } catch (e) { report.globalsDiag.push(String(e).slice(0, 80)); } }
+  report.globalsDiag = []; for (const f of page.frames()) { try { report.globalsDiag.push({ url: f.url().slice(0, 60), d: await f.evaluate(() => { const g = /** @type {any} */ (globalThis); return { refresh: g.__refreshStageDiag ? { runs: g.__refreshStageDiag.runs, lastTotals: g.__refreshStageDiag.lastTotals, lastTotalMs: g.__refreshStageDiag.lastTotalMs, maxStage: g.__refreshStageDiag.maxStage } : null, applied: g.__appliedEntriesMemoDiag || null, lag: (() => { try { return g.__nlsExtDocBusyCensus && g.__nlsExtDocBusyCensus.recentLagMs ? g.__nlsExtDocBusyCensus.recentLagMs() : null; } catch { return null; } })() }; }) }); } catch (e) { report.globalsDiag.push(String(e).slice(0, 80)); } }
   report.recordedEnd = samples[samples.length - 1].recorded;
   report.samples = samples;
   report.expectedRows = prefill + Number(report.flood?.sent || 0);
