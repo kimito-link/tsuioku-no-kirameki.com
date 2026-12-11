@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { LANE_HEAT_WINDOW_MS, LANE_HEAT_FUTURE_SLACK_MS, laneHeatFromRows } from './laneHeatTracker.js';
+import { LANE_HEAT_WINDOW_MS, LANE_HEAT_FUTURE_SLACK_MS, laneHeatFromRows, resetLaneHeatMemoForTest } from './laneHeatTracker.js';
+import { tierForCommentDelta } from './commentDeltaTier.js';
 
 const NOW = 1_800_000_000_000;
 /** @param {string} userId @param {number} agoMs */
@@ -122,5 +123,69 @@ describe('laneHeatFromRows(熱い人 = 行の時刻が直近60秒の行を人ご
   it('不正な入力でも落ちない', () => {
     expect(laneHeatFromRows(null, NOW).size).toBe(0);
     expect(laneHeatFromRows(undefined, NaN).size).toBe(0);
+  });
+
+  describe('行ごとの時刻の控え(増えた分だけ読む)でも結果は毎回全部読むのと同じ', () => {
+    /** 控えを持たない元の数え方 @param {any[]} list @param {number} now */
+    const refHeat = (list, now) => {
+      const vposOf = (/** @type {any} */ r) => { const v = r == null || r.vpos == null || r.vpos === '' ? NaN : Number(r.vpos); return Number.isFinite(v) ? v : -Infinity; };
+      const postedAtOf = (/** @type {any} */ r, /** @type {number} */ at) => { const p = Number(r?.ytPostedAt); return p > 0 && (!(at > 0) || p < at) ? p : at; };
+      let maxVpos = -Infinity; let maxVposAt = 0;
+      for (const r of list) { const v = vposOf(r); if (v > maxVpos) { maxVpos = v; maxVposAt = Number(r?.capturedAt) || 0; } }
+      const vposNowMs = maxVpos > -Infinity ? maxVpos * 10 + (maxVposAt > 0 ? Math.max(0, now - maxVposAt) : 0) : 0;
+      /** @type {Map<string, any>} */ const acc = new Map();
+      for (const r of list) {
+        const v = vposOf(r); const at = Number(r?.capturedAt);
+        const recent = v > -Infinity ? v * 10 >= vposNowMs - LANE_HEAT_WINDOW_MS : (() => { const p = postedAtOf(r, at); return p >= now - LANE_HEAT_WINDOW_MS && p <= now + LANE_HEAT_FUTURE_SLACK_MS; })();
+        if (!recent) continue;
+        const uid = r && r.userId != null ? String(r.userId).trim() : '';
+        if (!uid) continue;
+        const seenAt = at > 0 ? at : 0; const cur = acc.get(uid);
+        if (cur) { cur.heat += 1; if (seenAt > cur.lastAt) cur.lastAt = seenAt; } else acc.set(uid, { heat: 1, lastAt: seenAt });
+      }
+      const out = new Map();
+      for (const [uid, v] of acc) out.set(uid, { heat: v.heat, tier: tierForCommentDelta(v.heat), lastAt: v.lastAt });
+      return out;
+    };
+    let seed = 7;
+    const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+    const randRow = (/** @type {number} */ t) => {
+      const kind = rnd();
+      if (kind < 0.03) return null;
+      const r = /** @type {any} */ ({ userId: rnd() < 0.05 ? '' : `u${Math.floor(rnd() * 12)}`, capturedAt: rnd() < 0.05 ? undefined : t });
+      if (kind < 0.55) r.vpos = rnd() < 0.1 ? (rnd() < 0.5 ? '' : null) : Math.floor(rnd() * 70_000);
+      else if (kind < 0.75) r.ytPostedAt = t - Math.floor(rnd() * 120_000);
+      return r;
+    };
+
+    it('行が増えていく・別の並びと交互に来る・同じ配列の中身が入れ替わる、どれでも同じ', () => {
+      resetLaneHeatMemoForTest();
+      for (let trial = 0; trial < 40; trial += 1) {
+        /** @type {any[]} */ const big = [];
+        /** @type {any[]} */ const small = [];
+        let now = NOW;
+        for (let step = 0; step < 12; step += 1) {
+          now += Math.floor(rnd() * 20_000);
+          const add = 1 + Math.floor(rnd() * 30);
+          for (let a = 0; a < add; a += 1) big.push(randRow(now - Math.floor(rnd() * 90_000)));
+          small.push(randRow(now));
+          // 増えた配列は別の配列(コピー)で来ることも、同じ配列が伸びて来ることもある
+          const view = rnd() < 0.5 ? big : big.slice();
+          if (rnd() < 0.2 && view.length > 3) view[Math.floor(rnd() * view.length)] = randRow(now);
+          expect(laneHeatFromRows(view, now)).toEqual(refHeat(view, now));
+          expect(laneHeatFromRows(small, now)).toEqual(refHeat(small, now));
+        }
+      }
+    });
+
+    it('前回より短い配列・先頭の行が違う配列も読み直して正しく数える', () => {
+      resetLaneHeatMemoForTest();
+      const a = [{ userId: 'a', vpos: 100, capturedAt: NOW }, { userId: 'b', vpos: 6_000, capturedAt: NOW }];
+      expect(laneHeatFromRows(a, NOW)).toEqual(refHeat(a, NOW));
+      const shorter = a.slice(0, 1);
+      expect(laneHeatFromRows(shorter, NOW)).toEqual(refHeat(shorter, NOW));
+      const other = [{ userId: 'c', vpos: 6_000, capturedAt: NOW }, a[1]];
+      expect(laneHeatFromRows(other, NOW)).toEqual(refHeat(other, NOW));
+    });
   });
 });
