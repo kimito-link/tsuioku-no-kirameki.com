@@ -4851,6 +4851,7 @@ function commenterFollowCsvDownloadScriptHtml(buttonId) {
   function csvCell(value){
     if(value===undefined||value===null)return '';
     var s=String(value);
+    if(/^[=+\\-@\\t\\r]/.test(s)&&!/^-?\\d+(\\.\\d+)?$/.test(s))s="'"+s;
     return /[",\\r\\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
   }
   function toInt(value){
