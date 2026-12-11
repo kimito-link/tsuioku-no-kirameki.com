@@ -57,7 +57,8 @@ export function laneHeatFromRows(rows, nowMs, opts = {}) {
   const n = list.length;
   for (let i = 0; i < n; i += 1) {
     const vk = k.vposMs[i];
-    const recent = vk === vk ? vk >= vposFromMs : k.postedAt[i] >= from && k.postedAt[i] <= to;
+    const pAt = k.postedAt[i];
+    const recent = vk === vk ? vk >= vposFromMs : pAt >= from && pAt <= to;
     if (!recent) continue;
     const r = list[i];
     const uid = r && r.userId != null ? String(r.userId).trim() : '';
@@ -129,16 +130,15 @@ function laneHeatRowKeys(list) {
     const v = vposOf(r);
     const at = Number(r?.[CANONICAL_TIME_FIELD]);
     best.at[i] = at;
+    best.postedAt[i] = postedAtOf(r, at);
     if (v > -Infinity) {
       best.vposMs[i] = v * 10;
-      best.postedAt[i] = NaN;
       if (v > best.maxVpos) {
         best.maxVpos = v;
         best.maxVposAt = at || 0;
       }
     } else {
       best.vposMs[i] = NaN;
-      best.postedAt[i] = postedAtOf(r, at);
     }
     best.refs.push(r);
   }
