@@ -10706,7 +10706,7 @@ function applyRecordingRecoveryHint(snap, currentLid) {
   const off = Number.isFinite(Number(snap.official)) ? Number(snap.official) : null;
   const countNote =
     rec != null && off != null
-      ? `（記録${rec.toLocaleString()}／公式${off.toLocaleString()}）`
+      ? `（記録${rec.toLocaleString('ja-JP')}／公式${off.toLocaleString('ja-JP')}）`
       : '';
   // recovered=false（既定）は検知のみ（取り込みに手を出さない）。
   el.textContent =
