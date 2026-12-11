@@ -7,8 +7,10 @@
  * 呼び出し側（popup-entry.js）は `requestOnce` として単発のスナップショット要求関数を渡す。
  * 成功（`result.snapshot != null`）で即 return、失敗時は `baseDelayMs * (attempt+1)` 待って
  * リトライ。最大 `maxAttempts` 回。
+ * `result.final === true` の失敗(例: 視聴タブがそもそも無い)は待っても変わらないので、
+ * やり直さず即 return する。待つと描き直し1回が約1.4秒伸び、次の描き直し(新着の札)まで待たされる。
  *
- * @template {{ snapshot: unknown|null }} R
+ * @template {{ snapshot: unknown|null, final?: boolean }} R
  * @param {() => Promise<R>} requestOnce
  * @param {{
  *   maxAttempts?: number,
@@ -36,6 +38,7 @@ export async function retrySnapshotRequestUntilReady(requestOnce, opts = {}) {
   for (let i = 0; i < maxAttempts; i++) {
     last = await requestOnce();
     if (last && last.snapshot != null) return last;
+    if (last && last.final === true) return last;
     if (i < maxAttempts - 1) {
       await sleep(baseDelayMs * (i + 1));
     }
