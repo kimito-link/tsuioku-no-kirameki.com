@@ -551,7 +551,7 @@ import {
 import {
   backfillHeartbeatKey,
   buildBackfillHeartbeat,
-  mergeHeartbeatLidIndex,
+  mergeHeartbeatLidIndex, heartbeatKeysDroppedFromIndex,
   KEY_BACKFILL_HEARTBEAT_INDEX,
   KEY_BACKFILL_BG_KICK_ENABLED
 } from '../lib/backfillHeartbeat.js';
@@ -17878,12 +17878,12 @@ function writeBackfillHeartbeat() {
       try {
         const bag = await chrome.storage.local.get(KEY_BACKFILL_HEARTBEAT_INDEX);
         const next = mergeHeartbeatLidIndex(bag?.[KEY_BACKFILL_HEARTBEAT_INDEX], lid);
-        const prev = Array.isArray(bag?.[KEY_BACKFILL_HEARTBEAT_INDEX])
-          ? bag[KEY_BACKFILL_HEARTBEAT_INDEX]
-          : [];
+        const prev = Array.isArray(bag?.[KEY_BACKFILL_HEARTBEAT_INDEX]) ? bag[KEY_BACKFILL_HEARTBEAT_INDEX] : [];
         // 末尾(最近書いた lid)が既に自分なら書き直さない(無駄 write 抑制)。
         if (next[next.length - 1] !== prev[prev.length - 1] || next.length !== prev.length) {
           setStorageLocalSilent({ [KEY_BACKFILL_HEARTBEAT_INDEX]: next });
+          const dropped = heartbeatKeysDroppedFromIndex(prev, next); // 上限で索引から押し出された配信の分は誰も読まないので消す
+          if (dropped.length) await chrome.storage.local.remove(dropped);
         }
       } catch {
         /* no-op: 索引更新失敗は致命でない */
