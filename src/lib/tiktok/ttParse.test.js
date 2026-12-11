@@ -250,6 +250,29 @@ describe('ギフト', () => {
     t.push(p(2, '12'), 100);
     expect(t.push(p(3, '13'), 200).map((g) => g.count)).toEqual([3]);
   });
+  it('連打の番号が無い連打を、同じ人が間を空けてもう一度贈ると2回目も数える', () => {
+    const t = createTtComboTracker({ waitMs: 8000 });
+    const p = (/** @type {number} */ n, /** @type {number} */ at) =>
+      /** @type {any} */ ({ ...parseTtGift(gift({ giftId: 5655, count: n, end: n === 3, group: 0 }), { gifts }), postedAtMs: at });
+    t.push(p(1, 1000), 0);
+    const first = t.push(p(3, 1200), 200);
+    expect(first.map((g) => g.count)).toEqual([3]);
+    // 1分後に2回目の連打
+    t.push(p(1, 61000), 60000);
+    const second = t.push(p(3, 61200), 60200);
+    expect(second.map((g) => g.count)).toEqual([3]);
+    // 記録の番号も別(同じ番号だと2回目が1回目に上書きされる)
+    expect(ttGiftRow(first[0], 'u1').id).not.toBe(ttGiftRow(second[0], 'u1').id);
+  });
+  it('連打の番号が無い連打でも、終わった直後に遅れて来た枠は数えない', () => {
+    const t = createTtComboTracker({ waitMs: 8000 });
+    const p = (/** @type {number} */ n) => /** @type {any} */ (parseTtGift(gift({ giftId: 5655, count: n, end: n === 3, group: 0 }), { gifts }));
+    t.push(p(1), 0);
+    expect(t.push(p(3), 200)).toHaveLength(1);
+    expect(t.push(p(2), 400)).toEqual([]);
+    expect(t.push(p(3), 600)).toEqual([]);
+    expect(t.size).toBe(0);
+  });
   it('連打できないギフトは終わりの印を待たずに数える', () => {
     const t = createTtComboTracker();
     const out = t.push(/** @type {any} */ (parseTtGift(gift({ giftId: 6064, count: 1, type: 2, diamond: 500 }), { gifts })), 0);

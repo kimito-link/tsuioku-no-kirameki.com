@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>総合ランキング（ギフト・広告・コメント）― 追憶のきらめき</title>
+    <link rel="icon" href="/images/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png">
+    <meta name="description" content="ニコニコ生放送で、配信をまたいでギフト・広告・コメントで一番応援している人の順位。今週・今月・全期間。">
+    <meta name="theme-color" content="#fff7ec">
+    <meta name="robots" content="index,follow">
+    <link rel="canonical" href="https://tsuioku-no-kirameki.com/live/total/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="追憶のきらめき ランキング">
+    <meta property="og:url" content="https://tsuioku-no-kirameki.com/live/total/">
+    <meta property="og:title" content="総合ランキング（ギフト・広告・コメント）">
+    <meta property="og:description" content="配信をまたいで一番応援している人。今週・今月・全期間。">
+    <meta property="og:image" content="https://tsuioku-no-kirameki.com/images/og-live-ranking.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://tsuioku-no-kirameki.com/images/og-live-ranking.png">
+    <link rel="stylesheet" href="/assets/css/site-chrome-lp.css">
+    <link rel="stylesheet" href="/assets/css/live-ranking.css">
+  </head>
+  <body>
+    <script src="/assets/js/site-chrome-lp.js" data-part="header" data-base="/" data-current="live"></script>
+    <div class="wrap">
+      <a class="home" href="/live/">← いま支えている人</a>
+      <header class="rank-top">
+        <h1>総合ランキング<small>ギフト・広告・コメント ― ニコニコ生放送</small></h1>
+        <p class="meta" id="meta">読み込み中…</p>
+        <form id="period" class="period">
+          <fieldset>
+            <legend>期間</legend>
+            <label><input type="radio" name="period" value="week" checked>今週</label>
+            <label><input type="radio" name="period" value="month">今月</label>
+            <label><input type="radio" name="period" value="all">全期間</label>
+          </fieldset>
+        </form>
+      </header>
+      <main id="total-root" class="list"></main>
+      <section class="note">
+        <p>このページは、<a href="/live/">いま支えている人</a>の一覧（5分おきに集める、放送中の個人配信 上位20本）に載った配信の値を、人ごとに足したものです。一覧に載らなかった配信や、数え始める前の配信は入っていません。</p>
+        <p>ギフトと広告は、ニコニコ生放送が配信ごとに公開している順位表（上位10人）の pt を足しています。11位より下の人の pt は公開されていないため入りません。</p>
+        <p>コメントは、当サイトが配信ごとに数えた件数を足しています（本文は保存していません）。</p>
+        <p>匿名（184）と名無しの方は、配信ごとに別の識別子になり同じ人か分からないため数えていません。</p>
+        <p>週は月曜はじまり、日付は日本時間です。</p>
+        <p>掲載されているご本人で、表示の停止をご希望の方は <a href="https://tsuioku-no-kirameki.com/privacy.html#s14">プライバシーポリシー 14-4</a> をご覧ください。</p>
+      </section>
+    </div>
+    <script src="/assets/js/site-chrome-lp.js" data-part="footer" data-base="/"></script>
+    <script src="/app/dist/live-total.js" defer></script>
+  </body>
+</html>

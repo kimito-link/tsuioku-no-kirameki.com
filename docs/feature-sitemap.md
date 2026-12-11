@@ -132,7 +132,7 @@
   - `src/lib/monotonicCommentCount.js`
 - **storage キー定義** — chrome.storage のキー名の正本(nls_comments_<lv> 等)
   - `src/lib/storageKeys.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 96</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 99</summary>
 
 - `extension-youtube/sidepanel.js` — ニコ生版 popup-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/src/pfEmoteStore.js` — Twitch/Kick の視聴ページ(content)で見た絵文字の「名前 → 画像」を storage に覚える。
@@ -140,6 +140,7 @@
 - `extension-youtube/src/ytIdbStore.js` — YouTube Live コメントを配信(videoId)ごとに全件 IndexedDB へ記録・差分取得するストア
 - `extension-youtube/src/ytVideoCommentArchive.js` — 動画・録画のコメントを、マーケHTML のために記録の箱(ライブと同じ yt_kirameki_db)へ控える・読む(v0.1.2310)。
 - `scripts/check-ext-revert.mjs` — 動いている拡張が「戻す印」のあるときだけ古い版へ読み直し、保存した記録が残るかを実ブラウザで確かめる。
+- `scripts/demo-check-verdict.mjs` — 実物デモ(record-demo-check.mjs)の「記録」の○×を決める純関数。
 - `scripts/dump-panel-state.mjs` — 実機の chrome.storage.local を吸い出して
 - `scripts/kouhaku-og-bake.mjs` — 保存済みの紅白順位から共有 JPEG を焼き、/api/kouhaku-og-image へ置く。
 - `scripts/measure-panel-load.mjs` — 横の欄(ニコ生 sidepanel.html / 他サービス yt-sidepanel.html / popup.html)を、大きな記録+流れ続けるコメントの中で開き、
@@ -189,6 +190,7 @@
 - `src/lib/persistThrottle.js` — v0.1.431: 連続フラッシュの合間にイベントループへ制御を返す既定の yield。
 - `src/lib/pickCountToShow.js` — popup の見出し「記録コメント N 件」の元の値を選ぶ純関数(2026-10-20)。
 - `src/lib/platform/liveIconStore.js` — v0.1.2254: ライブで分かった顔(名前 → 顔の URL)を storage(yt_tw_icons など)に置くときの、純粋な部品。
+- `src/lib/platform/recordKeyPlatform.js` — 記録の鍵(配信キー・録画の鍵) → サービス。横の欄が「いまどのサービスの記録を見せているか」を決める正本。
 - `src/lib/popupWatchSnapshotPersist.js` — 取得した watch snapshot を generation を超えて永続化するためのヘルパ。
 - `src/lib/prunableStorageKeys.js` — v0.1.419: storage.local の「定期 prune 対象キー」だけを prefix で絞り込む純関数。
 - `src/lib/rankedRoomsOrder.js` — 応援ランキング(ユーザー別の記録内件数の多い順)の並びを安定させる純関数(2026-10-20)。
@@ -229,6 +231,7 @@
 - `src/lib/youtube/ytStreamStorePolicy.js` — YouTube Live 配信コメントの保存要約・IndexedDB レコード正規化・差分更新状態計算（純関数）
 - `src/lib/youtube/ytTailAfterFull.js` — v0.1.1983: 全件を一度渡したあとのテール(新着の差分)を、短くして渡す。
 - `src/lib/youtube/ytViewerSampler.js` — YouTube の同時視聴者数を、パネルを閉じていても1分ごとに記録する(2026-11-05 りんく
+- `tests/e2e/readRecordRows.js` — 記録の箱(IndexedDB yt_kirameki_db)から、1つの配信キーの行を読む(e2e の共通の読み手)。
 - `tests/e2e/recordingDiag.js` — 配信サービスの記録の e2e で「記録が来ない」まま時間切れになったとき、原因の手がかりを失敗の文に足す計器(2026-12-05)。
 
 </details>
@@ -241,7 +244,7 @@
 
 - **応援レーン集約(誰が候補か)** — 保存コメント行を userId 単位に畳み込みレーン候補を作る唯一の集約正本(popup/venue 共通)
   - `src/lib/userLaneCandidatesFromStorage.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 122</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 123</summary>
 
 - `api/event-ranking.js` — イベント💎ランキングの「公式更新以降 +X」「推定イベントpt」用のサーバ側スナップショット（2026-11-21）。
 - `scripts/council-trial.mjs` — 会議メンバー候補を「本番と同じ条件」で一斉に試す使い捨て計器。
@@ -365,6 +368,7 @@
 - `src/lib/youtube/ytSupportRanking.js` — YouTube Live 配信ごとの応援者ランキング集計・差分更新（通貨別・純関数）
 - `src/lib/yukkuriBroadcastSummary.js` — 放送終了後の HTML レポート / マーケ分析の頭にくる「ゆっくり解説風」要約セクション。
 - `src/server/eventRankingSnapshot.js` — イベント💎ランキングの「サーバ側スナップショット」純関数群（2026-11-21 Phase 2）。
+- `src/server/supporterTotals.js` — 総合ランキング(ニコ生・ギフト/広告/コメント)の足し算。純関数だけ(I/O は api/live-ranking.js)。
 
 </details>
 
@@ -388,7 +392,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 375</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 376</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -437,6 +441,7 @@
 - `src/extension/comeviewLivePushClient.js` — コメビュ側: 読み上げ中だけ watch タブへ port を開き、新着コメントを storage を待たずに受け取る(P5b・2026-10-29)。
 - `src/extension/comeviewLivePushHost.js` — watch タブ(content script)側: コメビュが開いた port へ、新着コメントを storage を待たずに流す(P5b・2026-10-29)。
 - `src/extension/hydrateNicoVideoVenueMore.js` — 横の欄の気持ちの色の一覧を、押した分だけ足して描く(v0.1.2308)。
+- `src/extension/live-total-entry.js` — `/live/total/` 総合ランキング(ニコ生・ギフト/広告/コメント)の描画。
 - `src/extension/pageCaptureGaugePaint.js` — 詳しい状況の取り込み計器を、既存の再描画の中で描く(新しいタイマーなし)。
 - `src/extension/popup/nlMainScrollGuard.js` — `.nl-main` のユーザー操作・最下部貼り付き状態を管理し、refresh で閲覧位置を奪わないようにする。
 - `src/extension/popup/renderAcquisitionDashboard.js` — renderAcquisitionDashboard — 開発者モニタの「データ取得率」ダッシュボードを描く。
@@ -1867,15 +1872,21 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (2版)
+### 💾 記録件数 (3版)
+- `v0.1.2427` 2026-12-11 — ABEMAで同じ人の短いコメントが消えるのを直した
 - `v0.1.2422` 2026-12-10 — 終わった配信の会場でも記録の件数が出ます
 - `v0.1.2417` 2026-12-09 — 動画の再生回数を正しい名前で出す
+
+### 📥 コメント取得 (1版)
+- `v0.1.2427` 2026-12-11 — ABEMAで同じ人の短いコメントが消えるのを直した
 
 ### 🙂 匿名(184) (2版)
 - `v0.1.2419` 2026-12-09 — 来たばかりの匿名さんの番号もすぐ正しくなります
 - `v0.1.2411` 2026-12-08 — 配信中にその場で BAN・タイムアウト
 
 ### 🏟 会場・席 (9版)
+- `v0.1.2430` 2026-12-11 — 大量コメントの枠でもマーケ分析の山が出る
+- `v0.1.2427` 2026-12-11 — ABEMAで同じ人の短いコメントが消えるのを直した
 - `v0.1.2422` 2026-12-10 — 終わった配信の会場でも記録の件数が出ます
 - `v0.1.2421` 2026-12-10 — 顔の画像が遅く届いても本人の顔に戻るようにしました
 - `v0.1.2420` 2026-12-10 — 気持ちの色を目にやさしく見やすくしました
@@ -1883,28 +1894,32 @@
 - `v0.1.2417` 2026-12-09 — 動画の再生回数を正しい名前で出す
 - `v0.1.2412` 2026-12-08 — 場の空気が画面ごとにずれるのを直しました
 - `v0.1.2411` 2026-12-08 — 配信中にその場で BAN・タイムアウト
-- `v0.1.2410` 2026-12-08 — 人ごとのポジティブ・ネガティブが分かるように
-- `v0.1.2404` 2026-12-07 — 会場の欄に下の文字が透けて重なるのを直しました
 
 ### 🎈 吹き出し (2版)
 - `v0.1.2420` 2026-12-10 — 気持ちの色を目にやさしく見やすくしました
 - `v0.1.2414` 2026-12-09 — 直した言葉の色をこのPCだけが覚えるようになりました
 
-### 🔊 読み上げ (1版)
+### 🎁 ギフト (3版)
+- `v0.1.2429` 2026-12-11 — ギフト記録の古さを時間・日でも表示
+- `v0.1.2427` 2026-12-11 — ABEMAで同じ人の短いコメントが消えるのを直した
+- `v0.1.2423` 2026-12-10 — ギフト・広告・コメントの総合ランキングを公開
+
+### 🔊 読み上げ (2版)
+- `v0.1.2430` 2026-12-11 — 大量コメントの枠でもマーケ分析の山が出る
 - `v0.1.2418` 2026-12-09 — 赤と青の色分けで拾える言葉が増えました
 
-### 🧊 storage安定 (1版)
+### 🪟 応援レーン・タイル (1版)
+- `v0.1.2427` 2026-12-11 — ABEMAで同じ人の短いコメントが消えるのを直した
+
+### 🧊 storage安定 (2版)
+- `v0.1.2427` 2026-12-11 — ABEMAで同じ人の短いコメントが消えるのを直した
 - `v0.1.2411` 2026-12-08 — 配信中にその場で BAN・タイムアウト
 
-### ⚡ 描画・性能 (1版)
-- `v0.1.2403` 2026-12-07 — 横の欄を上へ戻すとき引っかかるのを直しました
-
-### その他 (8版)
+### その他 (7版)
+- `v0.1.2428` 2026-12-11 — コメントの多い配信で横の欄が軽くなりました
+- `v0.1.2426` 2026-12-11 — 録画のマーケのボタンが点滅しなくなりました
+- `v0.1.2425` 2026-12-11 — 録画のマーケ分析が、そのサービスの言葉で出ます
+- `v0.1.2424` 2026-12-11 — 録画を開いた横の欄が、そのサービスの見出しで出ます
 - `v0.1.2416` 2026-12-09 — 灰のコメントを1行にして赤と青を見やすくした
 - `v0.1.2415` 2026-12-09 — 部品の検査がフォルダの奥まで届くようになりました
 - `v0.1.2413` 2026-12-08 — 場の空気のバーに3人の顔と今の位置を出した
-- `v0.1.2409` 2026-12-08 — 配信で話した内容を文字にして振り返れます
-- `v0.1.2408` 2026-12-08 — 場の空気が赤と青の温度計で一目で分かるように
-- `v0.1.2407` 2026-12-08 — ニコ動の「全部読む」が途中で止まらなくなりました
-- `v0.1.2406` 2026-12-08 — ニコ動の古いコメントを読み飛ばさなくなりました
-- `v0.1.2405` 2026-12-07 — 動画・録画のコメントを最後まで読みます

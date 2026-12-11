@@ -261,3 +261,18 @@ export function mergeHeartbeatLidIndex(rawIndex, lid) {
   without.push(normalized); // 最近書いた lid を末尾(新しい順を末尾)に
   return without.slice(-BACKFILL_HEARTBEAT_INDEX_MAX);
 }
+
+/**
+ * 索引の上限(BACKFILL_HEARTBEAT_INDEX_MAX)で押し出された配信の、ハートビートのキーを返す。
+ * 索引から外れた配信は SW が二度と読まないので、キー(nls_backfill_hb_<lid>)だけが残り続ける。
+ * 書き換え前後の索引を比べ、前にあって後に無い lid の分だけ返す(今の配信は返さない)。
+ * @param {unknown} prevIndex
+ * @param {unknown} nextIndex
+ * @returns {string[]}
+ */
+export function heartbeatKeysDroppedFromIndex(prevIndex, nextIndex) {
+  const next = new Set(normalizeHeartbeatLidIndex(nextIndex));
+  return normalizeHeartbeatLidIndex(prevIndex)
+    .filter((lid) => !next.has(lid))
+    .map((lid) => backfillHeartbeatKey(lid));
+}

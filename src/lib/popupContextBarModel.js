@@ -3,6 +3,7 @@
  */
 
 import { resolveWatchMetaCardState } from './watchMetaCardStateGate.js';
+import { safeSlice } from './htmlText.js';
 
 /**
  * @param {string} source
@@ -194,5 +195,5 @@ export function truncateUiTitle(title, max = 42) {
   const s = String(title || '').trim().replace(/\s+/g, ' ');
   if (!s) return '';
   if (s.length <= max) return s;
-  return `${s.slice(0, Math.max(0, max - 1))}…`;
+  return `${safeSlice(s, Math.max(0, max - 1))}…`;
 }

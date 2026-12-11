@@ -29,6 +29,7 @@ import { SPEECH_EVIDENCE_GATE_ENABLED, hasSpeech, speechEvidence } from './speec
 // ★匿名NNN の採番は nicoUserPage.js が正本（席タイル venueBar.js:5715 と同じ関数）。
 import { anonymousDisplayLabel } from './nicoUserPage.js';
 import { resolvePersonDisplay } from './personDisplayResolver.js';
+import { safeSlice } from './htmlText.js';
 
 /**
  * @typedef {{ src: string, kind: 'real-http'|'identicon'|'tv-fallback'|'none',
@@ -273,7 +274,7 @@ export function buildVenueHoverCardModel(input) {
     isThrowTier || !rawLastText
       ? ''
       : rawLastText.length > HOVER_LAST_TEXT_MAX
-        ? `${rawLastText.slice(0, HOVER_LAST_TEXT_MAX)}…`
+        ? `${safeSlice(rawLastText, HOVER_LAST_TEXT_MAX)}…`
         : rawLastText;
 
   return {

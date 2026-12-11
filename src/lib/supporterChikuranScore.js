@@ -172,7 +172,8 @@ function dayKey(value) {
   const at = positiveTimestamp(value);
   if (!at) return '';
   try {
-    return new Date(at).toISOString().slice(0, 10);
+    // 日本時間で日付を切る（UTC だと朝9時で日がまたがってしまう）
+    return new Date(at + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
   } catch {
     return '';
   }

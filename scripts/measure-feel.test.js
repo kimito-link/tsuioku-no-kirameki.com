@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FEEL_BUDGET, judge, median, medianOfRuns, percentile, pressSamples, wrongTiles } from './measure-feel.mjs';
+import { FEEL_BUDGET, judge, median, medianOfRuns, newToBadgeSplit, percentile, slowStages, pressSamples, wrongTiles } from './measure-feel.mjs';
 
 describe('measure-feel(体感の数の線と集計)', () => {
   it('p75 は並べて上から4分の1の値、中央値は真ん中', () => {
@@ -43,5 +43,42 @@ describe('measure-feel(体感の数の線と集計)', () => {
     const tiles = [{ uid: 'a', pulse: '+1件', hot: true }, { uid: 'c', pulse: '', hot: false }];
     expect(wrongTiles(tiles, posted, now, 60_000).map((t) => t.uid)).toEqual(['b']);
     expect(wrongTiles([{ uid: 'a', pulse: '', hot: false }], new Map([['a', [now - 1_000]]]), now, 60_000)).toHaveLength(1);
+  });
+
+  it('新着が札に出るまでの内訳: 区間ごとの p75 を出し、測れなかった区間は数えない', () => {
+    const parts = newToBadgeSplit([
+      { sent: 0, bcAt: 90, savedAt: 100, storeAt: 120, seenAt: 1200 },
+      { sent: 0, bcAt: 80, savedAt: 200, storeAt: 210, seenAt: 1300 },
+      { sent: 0, savedAt: 150, storeAt: null, seenAt: 1250 },
+      { sent: 0, savedAt: 120, storeAt: 110, seenAt: null },
+    ]);
+    expect(parts.toBroadcastMs).toBe(90);
+    expect(parts.toSavedMs).toBe(150);
+    // 知らせが返事より先に届いた回は 0 と数える
+    expect(parts.savedToStoreMs).toBe(20);
+    expect(parts.storeToBadgeMs).toBe(1090);
+  });
+
+  it('新着が札に出るまでの内訳: 最初の知らせから描き直し開始までと、描き直し開始から札までを分ける', () => {
+    const parts = newToBadgeSplit([
+      { sent: 0, bcAt: 30, savedAt: 40, storeAt: 45, refreshAt: 630, seenAt: 1100 },
+      { sent: 0, bcAt: null, savedAt: 40, storeAt: 50, refreshAt: 450, seenAt: 900 },
+      { sent: 0, bcAt: 20, savedAt: 40, storeAt: 45, refreshAt: null, seenAt: 1000 },
+    ]);
+    expect(parts.noticeToRefreshMs).toBe(600);
+    expect(parts.refreshToBadgeMs).toBe(470);
+  });
+
+  it('重かった段の上位3つを段ごとの p75 で並べる(段の記録が無ければ空)', () => {
+    expect(slowStages([
+      { stages: { read: 200, paint: 300, merge: 50, start: 5 } },
+      { stages: { read: 220, paint: 280, merge: 60 } },
+      { stages: null },
+    ])).toBe('paint 300ms・read 220ms・merge 60ms');
+    expect(slowStages(undefined)).toBe('');
+  });
+
+  it('新着が札に出るまでの内訳: 何も測れなければ未測定(null)', () => {
+    expect(newToBadgeSplit([])).toEqual({ toBroadcastMs: null, toSavedMs: null, savedToStoreMs: null, storeToBadgeMs: null, noticeToRefreshMs: null, refreshToBadgeMs: null });
   });
 });

@@ -669,6 +669,9 @@ function startReader(login, key, channelId = '', streamMeta = {}) {
   connect();
   hConnect();
   return () => {
+    // 最後の束は stopped を立てる前に送る(flush は stopped のとき何もしない)
+    if (flushTimer) clearTimeout(flushTimer);
+    void flush();
     stopped = true;
     hermesRewardsOk = false;
     if (hTimer) clearTimeout(hTimer);
@@ -682,8 +685,6 @@ function startReader(login, key, channelId = '', streamMeta = {}) {
     }
     diag.hermesState = 'idle';
     if (reconnectTimer) clearTimeout(reconnectTimer);
-    if (flushTimer) clearTimeout(flushTimer);
-    void flush();
     try {
       ws?.close();
     } catch {

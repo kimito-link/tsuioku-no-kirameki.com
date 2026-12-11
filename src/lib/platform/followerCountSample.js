@@ -100,11 +100,12 @@ export function parseFollowerCountText(raw) {
   const viewerish = /視聴|コメント|comment|viewer/i.test(text);
   const followerish = /フォロワー|登録者|ファン|サポーター|follower|subscriber/i.test(text);
   if (viewerish && !followerish) return null;
-  const compactRe = /([\d]+(?:[.,]\d+)?)\s*(億|万|千|[kKmM])(?![a-zA-Z])/gu;
+  // 「1,234万」のように桁区切りのコンマがあるときは区切りとして読む(1.234万 と読まない)。それ以外のコンマは小数(1,2K)
+  const compactRe = /(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d+)?)\s*(億|万|千|[kKmM])(?![a-zA-Z])/gu;
   /** @type {{ count: number, rounded: boolean, raw?: string } | null} */
   let bestCompact = null;
   for (const compact of text.matchAll(compactRe)) {
-    const n = Number(compact[1].replace(',', '.'));
+    const n = Number(/^\d{1,3}(?:,\d{3})+/.test(compact[1]) ? compact[1].replace(/,/g, '') : compact[1].replace(',', '.'));
     const unit = compact[2];
     const mul = unit === '億' ? 100000000 : unit === '万' ? 10000 : unit === '千' ? 1000 : unit.toLowerCase() === 'k' ? 1000 : 1000000;
     const count = Math.round(n * mul);
@@ -620,7 +621,8 @@ function chooseOfficialCompact(token, fromCount, count) {
  */
 function formatJaCompactCount(count) {
   if (!Number.isFinite(count) || count < 0) return '';
-  if (count >= 100000000) return scaleCompact(count, 100000000, '億');
+  // 万で丸めると 10000万 になる数(99,995,000 以上)も億で書く
+  if (count >= 100000000 || Math.round(count / 100) >= 1000000) return scaleCompact(count, 100000000, '億');
   if (count >= 10000) return scaleCompact(count, 10000, '万');
   return Math.floor(count).toLocaleString('ja-JP');
 }

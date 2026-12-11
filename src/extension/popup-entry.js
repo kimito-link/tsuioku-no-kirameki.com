@@ -153,7 +153,7 @@ import { eventScoreRankingStorageKey } from '../lib/eventScoreRankingRelay.js';
 import { eventVotingRankingStorageKey } from '../lib/auditionEventRankingApi.js';
 import { buildEventRankingReportModel } from '../lib/eventRankingReportModel.js';
 import { normalizeBroadcasterProfileModel } from '../lib/broadcasterProfileCard.js';
-import { formatCardFreshnessNote } from '../lib/cardFreshnessNote.js';
+import { formatAgoLabel, formatCardFreshnessNote } from '../lib/cardFreshnessNote.js';
 import {
   pickGiftHistorySource,
   pickKokenSubAppVsLiveGiftHistory
@@ -747,6 +747,7 @@ import {
   parseCommentPanelStatusPayload
 } from '../lib/commentPanelStatus.js';
 import { escapeHtml } from '../lib/htmlEscape.js';
+import { safeSlice } from '../lib/htmlText.js';
 import { buildRoomCardInnerHtml } from '../lib/roomCardInnerHtml.js';
 import { buildSessionSummaryCompareTableHtml } from '../lib/sessionSummaryCompareTableHtml.js';
 import { buildTopSupportRankLinesHtml } from '../lib/topSupportRankLinesHtml.js';
@@ -3090,12 +3091,8 @@ async function updateIngestHeartbeatDisplay(liveId) {
     const stale = ageSec > 5 * 60;
     setHiddenIfChanged(el, false);
     el.classList.toggle('is-stale', stale);
-    const ageLabel =
-      ageSec < 60
-        ? `${ageSec}秒前`
-        : ageSec < 3600
-          ? `${Math.floor(ageSec / 60)}分前`
-          : `${Math.floor(ageSec / 3600)}時間前`;
+    // 数日前の配信を開き直したときも「72時間前」でなく「3日前」と読めるよう、共有の言い方を使う
+    const ageLabel = formatAgoLabel(ageSec * 1000);
     const sourceLabel =
       latest.source === 'ndgr'
         ? 'NDGR'
@@ -5437,7 +5434,7 @@ function triggerStoryFaceHop(avatarsEl) {
 function truncateText(value, max) {
   const s = String(value || '').trim();
   if (!s) return '';
-  return s.length > max ? `${s.slice(0, max)}…` : s;
+  return s.length > max ? `${safeSlice(s, max)}…` : s;
 }
 
 /**
@@ -10706,7 +10703,7 @@ function applyRecordingRecoveryHint(snap, currentLid) {
   const off = Number.isFinite(Number(snap.official)) ? Number(snap.official) : null;
   const countNote =
     rec != null && off != null
-      ? `（記録${rec.toLocaleString()}／公式${off.toLocaleString()}）`
+      ? `（記録${rec.toLocaleString('ja-JP')}／公式${off.toLocaleString('ja-JP')}）`
       : '';
   // recovered=false（既定）は検知のみ（取り込みに手を出さない）。
   el.textContent =
@@ -17150,7 +17147,7 @@ async function tabsSendMessageWithRetry(tabId, message, retryOpts = {}) {
 
 /**
  * @param {string} watchUrl
- * @returns {Promise<{ snapshot: WatchPageSnapshot|null, error: string }>}
+ * @returns {Promise<{ snapshot: WatchPageSnapshot|null, error: string, final?: boolean }>}
  */
 async function requestWatchPageSnapshotFromOpenTabOnce(watchUrl) {
   const candidates = await collectWatchTabCandidates(watchUrl);
@@ -17158,6 +17155,7 @@ async function requestWatchPageSnapshotFromOpenTabOnce(watchUrl) {
   if (!candidates.length) {
     return {
       snapshot: null,
+      final: true, // タブが無いのは待っても同じ=やり直さない(popupWatchSnapshotRetry.js)
       error: 'watchタブが見つからないため、head情報は取得できませんでした。'
     };
   }
@@ -17249,7 +17247,7 @@ async function requestWatchPageSnapshotFromOpenTabOnce(watchUrl) {
  *
  * @param {string} watchUrl
  * @param {{ maxAttempts?: number, baseDelayMs?: number }} [opts]
- * @returns {Promise<{ snapshot: WatchPageSnapshot|null, error: string }>}
+ * @returns {Promise<{ snapshot: WatchPageSnapshot|null, error: string, final?: boolean }>}
  */
 async function requestWatchPageSnapshotFromOpenTab(watchUrl, opts = {}) {
   return retrySnapshotRequestUntilReady(

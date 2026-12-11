@@ -17,6 +17,7 @@ import {
 } from './marketingTimeSpan.js';
 import { emotionColorOf, SENTIMENT_EMOTION_KIND, compareEmotionWarmFirst } from './commentEmotionHeatmap.js';
 import { escapeAttr, escapeHtml } from './htmlEscape.js';
+import { safeSlice } from './htmlText.js';
 import { maskLabelForShare } from './privacyDisplay.js';
 import { yukkuriBroadcastSummaryEmbeddedCss } from './yukkuriBroadcastSummary.js';
 import { mangaBroadcastSummaryEmbeddedCss } from './mangaBroadcastSummary.js';
@@ -4050,7 +4051,7 @@ function sectionBroadcasterExternalLinks(links) {
         label = href;
       }
     }
-    if (label.length > 60) label = `${label.slice(0, 57)}…`;
+    if (label.length > 60) label = `${safeSlice(label, 57)}…`;
     chips.push(
       `<a class="mkt-ext-link-chip" href="${escapeAttr(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>`
     );
@@ -4357,12 +4358,12 @@ function sectionHeroCard(r, summaryLine, maskShare, gap) {
   const participation = gap ? resolveCommentParticipation(r, gap) : null;
   const participationLine =
     participation && participation.totalVisitors > 0
-      ? `来場${participation.totalVisitors.toLocaleString()}人中${participation.uniqueCommenters.toLocaleString()}人がコメント（${participation.commentParticipationPct}%）`
+      ? `来場${participation.totalVisitors.toLocaleString('ja-JP')}人中${participation.uniqueCommenters.toLocaleString('ja-JP')}人がコメント（${participation.commentParticipationPct}%）`
       : '';
   const participantPeople = resolveParticipantPeople(r);
   // v0.1.2263: 7日を超える幅(動画のコメント)は「何百万分」にせず「コメントの期間 11年3日」(marketingTimeSpan.js)
   const span = marketingSpanDisplay(r.durationMinutes);
-  const baseLine = `${r.totalComments.toLocaleString()}件 / ${participantPeople.people.toLocaleString()}人 / ${span.text}`;
+  const baseLine = `${r.totalComments.toLocaleString('ja-JP')}件 / ${participantPeople.people.toLocaleString('ja-JP')}人 / ${span.text}`;
   const copyText = maskShare
     ? participationLine ? `${participationLine} · ${baseLine}` : baseLine
     : (summaryLine || (participationLine ? `${participationLine} · ${baseLine}` : baseLine));
@@ -4379,19 +4380,19 @@ function sectionHeroCard(r, summaryLine, maskShare, gap) {
 </script>`;
   const participationStat =
     participation && participation.totalVisitors > 0
-      ? `<span class="mkt-hero-stat mkt-hero-stat--participation"><span class="mkt-hero-stat__val">${escapeHtml(`${participation.uniqueCommenters.toLocaleString()}/${participation.totalVisitors.toLocaleString()}`)}</span><span class="mkt-hero-stat__label">コメント参加（${escapeHtml(String(participation.commentParticipationPct))}%）</span></span>
+      ? `<span class="mkt-hero-stat mkt-hero-stat--participation"><span class="mkt-hero-stat__val">${escapeHtml(`${participation.uniqueCommenters.toLocaleString('ja-JP')}/${participation.totalVisitors.toLocaleString('ja-JP')}`)}</span><span class="mkt-hero-stat__label">コメント参加（${escapeHtml(String(participation.commentParticipationPct))}%）</span></span>
 <span class="mkt-hero-stat__sep">·</span>`
       : '';
   return `<section class="mkt-section mkt-hero-card" aria-label="配信ハイライト">
 <div class="mkt-hero-summary">${escapeHtml(copyText)}</div>
 <div class="mkt-hero-stats">
-${participationStat}<span class="mkt-hero-stat"><span class="mkt-hero-stat__val">${escapeHtml(r.totalComments.toLocaleString())}</span><span class="mkt-hero-stat__label">コメント</span></span>
+${participationStat}<span class="mkt-hero-stat"><span class="mkt-hero-stat__val">${escapeHtml(r.totalComments.toLocaleString('ja-JP'))}</span><span class="mkt-hero-stat__label">コメント</span></span>
 <span class="mkt-hero-stat__sep">·</span>
-<span class="mkt-hero-stat"><span class="mkt-hero-stat__val">${escapeHtml(participantPeople.people.toLocaleString())}</span><span class="mkt-hero-stat__label">参加者</span></span>
+<span class="mkt-hero-stat"><span class="mkt-hero-stat__val">${escapeHtml(participantPeople.people.toLocaleString('ja-JP'))}</span><span class="mkt-hero-stat__label">参加者</span></span>
 <span class="mkt-hero-stat__sep">·</span>
 <span class="mkt-hero-stat"><span class="mkt-hero-stat__val">${escapeHtml(span.value)}</span><span class="mkt-hero-stat__label">${escapeHtml(span.label)}</span></span>
 </div>
-${participantPeople.unattributed > 0 ? `<div class="mkt-hero-note">※ID不明のコメント ${escapeHtml(participantPeople.unattributed.toLocaleString())}件は、誰の発言か分からないため参加者の人数に含めていません</div>` : ''}
+${participantPeople.unattributed > 0 ? `<div class="mkt-hero-note">※ID不明のコメント ${escapeHtml(participantPeople.unattributed.toLocaleString('ja-JP'))}件は、誰の発言か分からないため参加者の人数に含めていません</div>` : ''}
 <button id="${copyId}" class="mkt-hero-copy">📋 一言まとめをコピー</button>
 ${copyScript}
 </section>`;
@@ -4424,20 +4425,20 @@ function sectionKpi(r, gap, followerSeries, estimatedSpends) {
   if (participation && participation.totalVisitors > 0) {
     cards.push({
       label: 'コメントした人',
-      value: `${participation.uniqueCommenters.toLocaleString()}人`,
-      sub: `来場 ${participation.totalVisitors.toLocaleString()}人のうち ${participation.commentParticipationPct}%`,
+      value: `${participation.uniqueCommenters.toLocaleString('ja-JP')}人`,
+      sub: `来場 ${participation.totalVisitors.toLocaleString('ja-JP')}人のうち ${participation.commentParticipationPct}%`,
       icon: '🗣️'
     });
   } else if (participation && participation.uniqueCommenters > 0) {
     cards.push({
       label: 'コメントした人',
-      value: `${participation.uniqueCommenters.toLocaleString()}人`,
+      value: `${participation.uniqueCommenters.toLocaleString('ja-JP')}人`,
       icon: '🗣️'
     });
   }
   cards.push(
-    { label: '総コメント数', value: r.totalComments.toLocaleString(), icon: '💬' },
-    { label: 'ユニークユーザー', value: resolveParticipantPeople(r).people.toLocaleString(), icon: '👥' },
+    { label: '総コメント数', value: r.totalComments.toLocaleString('ja-JP'), icon: '💬' },
+    { label: 'ユニークユーザー', value: resolveParticipantPeople(r).people.toLocaleString('ja-JP'), icon: '👥' },
     ...(spanKpi.long ? [] : [{ label: 'コメント/分', value: String(r.commentsPerMinute), icon: '⚡' }]),
     { label: '平均コメント/人', value: String(r.avgCommentsPerUser), icon: '📈' },
     { label: '中央値/人', value: String(r.medianCommentsPerUser), icon: '📊' },
@@ -4851,6 +4852,9 @@ function commenterFollowCsvDownloadScriptHtml(buttonId) {
   function csvCell(value){
     if(value===undefined||value===null)return '';
     var s=String(value);
+    // 頭が = + - @ タブ CR(文字の番号 61 43 45 64 9 13)なら Excel が式にするので「'」を足す
+    var k=s.charCodeAt(0);
+    if((k===61||k===43||k===45||k===64||k===9||k===13)&&!/^-?[0-9]+([.][0-9]+)?$/.test(s))s="'"+s;
     return /[",\\r\\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
   }
   function toInt(value){

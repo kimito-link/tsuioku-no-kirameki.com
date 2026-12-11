@@ -124,4 +124,35 @@ describe('retrySnapshotRequestUntilReady', () => {
     );
     expect(calls).toBe(1);
   });
+  it('final=true の失敗(視聴タブが無い等)はやり直さず、待たずに返す', async () => {
+    let calls = 0;
+    const fakeSleep = createFakeSleep();
+    const result = await retrySnapshotRequestUntilReady(
+      async () => {
+        calls += 1;
+        return { snapshot: null, error: 'no tab', final: true };
+      },
+      { sleep: fakeSleep.sleep }
+    );
+    expect(calls).toBe(1);
+    expect(fakeSleep.log).toEqual([]);
+    expect(result.error).toBe('no tab');
+  });
+
+  it('final でない失敗は従来どおりやり直す(タブの読み込み直後の救済は残す)', async () => {
+    let calls = 0;
+    const fakeSleep = createFakeSleep();
+    const result = await retrySnapshotRequestUntilReady(
+      async () => {
+        calls += 1;
+        return calls < 3
+          ? { snapshot: null, error: 'not ready', final: false }
+          : { snapshot: { liveId: 'lv9' }, error: '' };
+      },
+      { sleep: fakeSleep.sleep, baseDelayMs: 10 }
+    );
+    expect(calls).toBe(3);
+    expect(fakeSleep.log).toEqual([10, 20]);
+    expect(result.snapshot).toEqual({ liveId: 'lv9' });
+  });
 });

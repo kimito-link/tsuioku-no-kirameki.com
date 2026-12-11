@@ -33,7 +33,7 @@
  *                横の小窓で開いて見る。★ニコ生の「ページの中の横の欄」は既定 OFF で、隠れた先読みの枠
  *                (display:none・大きさ0)しか無い。ニコ動・YouTube の横の欄はサイドパネルだけ(2026-12-05 PC 実測)。
  *                サイドパネルそのものは Playwright から開けない(chrome.sidePanel.open は利用者の操作が要る)。
- *   記録       : 横の欄の「応援 N コメント」が待ち時間のあいだに 1 件以上ある
+ *   記録       : 横の欄の「応援 N コメント」が待ち時間のあいだに 1 件以上ある(動画のページで数が隠れていれば —)
  *   会場       : 会場ボタンで会場が開き、席に人が座っている
  *   マーケ分析 : 横の欄のボタンでレポートのタブが開き、HTML ファイルが保存され、そのファイルの中身が出る
  *   取れなかったものは「—」と理由を書く(× と取り違えない・数字を作らない)
@@ -45,6 +45,7 @@ import { pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { TARGETS } from './demo-check-targets.mjs';
+import { recordCheckVerdict } from './demo-check-verdict.mjs';
 import { nextSidepanelIframeSrc } from '../src/lib/sidepanelIframeSrc.js';
 
 // ───────────────────────── 引数 ─────────────────────────
@@ -319,9 +320,10 @@ async function runTarget(ctx, t, index, segments) {
       shapes.push(await panelShape(frame));
     }
     const c1 = await readCount(frame);
-    if (c1 == null) await add(page, '記録', '×', '件数が読めない');
-    else if (c1 > 0) await add(page, '記録', '○', `${c1.toLocaleString('ja-JP')} 件${c0 != null && c1 > c0 ? `(+${c1 - c0})` : ''}`);
-    else await add(page, '記録', t.quietOk ? '—' : '×', '0 件(コメントが来なかった可能性)');
+    // 動画のページでは #count は数字の帯ごと隠れる。見えていない数は × にしない(demo-check-verdict.mjs)
+    const countShown = frame ? await visibleIn(frame, '#count') : false;
+    const rec = recordCheckVerdict({ c0, c1, quietOk: !!t.quietOk, countShown });
+    await add(page, '記録', rec.mark, rec.detail);
 
     // 種類と数字の名前(動画に同時視聴者数を出さない・ライブに再生数を出さない)
     const text = await panelText(frame);

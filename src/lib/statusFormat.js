@@ -301,13 +301,19 @@ export function formatElapsed(sec) {
 }
 
 /**
- * 経過ミリ秒を「N秒/N分/N時間」に整形する。
+ * 経過ミリ秒を「N秒/N分/N時間/N日」に整形する。
  * @param {number|null|undefined} ms
  * @returns {string} 不正値は '?'
  */
 export function formatAgo(ms) {
   if (ms == null || !Number.isFinite(ms) || ms < 0) return '?';
-  if (ms < 60_000) return `${Math.round(ms / 1000)}秒`;
-  if (ms < 3_600_000) return `${Math.round(ms / 60_000)}分`;
-  return `${Math.round(ms / 3_600_000)}時間`;
+  // 丸めたあとで単位を決める(59.6 秒を「60秒」、59 分 59 秒を「60分」と出さない)
+  const sec = Math.round(ms / 1000);
+  if (sec < 60) return `${sec}秒`;
+  const min = Math.round(ms / 60_000);
+  if (min < 60) return `${min}分`;
+  const hours = Math.round(ms / 3_600_000);
+  // 何日も前の配信の枠を「72時間前」と出さないよう、24時間からは日で数える
+  if (hours < 24) return `${hours}時間`;
+  return `${Math.round(ms / 86_400_000)}日`;
 }

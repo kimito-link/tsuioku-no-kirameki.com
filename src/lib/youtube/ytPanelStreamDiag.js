@@ -5,7 +5,7 @@
 //   数で残す(council/panel-stream-selection-SPEC.md §6)。この版は計器だけ=画面の動きは1つも変えない。
 // ★掟: 名前・本文・URL 全体は残さない(サービス名・配信キーの頭・疑似 lv・時間・回数だけ)。純関数(時計と書き込みは呼び出し側が渡す)。
 
-import { platformOfStreamKey } from '../platform/streamPlatform.js';
+import { platformOfRecordKey } from '../platform/recordKeyPlatform.js';
 
 export const YT_PANEL_STREAM_DIAG_KEY_PREFIX = 'yt_diag_panel_stream_';
 const HIST = 10;
@@ -36,11 +36,11 @@ export function callerNameFromStack(stack, skip = /measuredTabsQuery|wrapTabsFn|
   return '(anonymous)';
 }
 
-/** 配信キー → 'youtube' / サービス id / '' @param {unknown} key */
+/** 配信キー・録画の鍵 → 'youtube' / サービス id / '' @param {unknown} key */
 export function serviceOfStreamKey(key) {
   const k = String(key || '');
   if (!k) return '';
-  return platformOfStreamKey(k)?.id || 'youtube';
+  return platformOfRecordKey(k)?.id || 'youtube';
 }
 
 /** URL → ホスト名だけ(パス・クエリは残さない) @param {unknown} url */

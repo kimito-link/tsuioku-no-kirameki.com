@@ -4,7 +4,7 @@
  * - 初回インストール/ブラウザ起動時: 既存 watch タブへ注入して即利用可能にする
  * - 拡張更新時: 既存 watch タブをリロードし、古い extension context を残さない
  */
-// nls-sw-fingerprint: a48dda78b4d0
+// nls-sw-fingerprint: 7fc1551283db
 
 // @ts-nocheck — service worker; Chrome API と動的インデックスが多く checkJs コストが高い
 // 2026-12-07: Chrome が「この service worker はもう止まった」と判断した後に届いた API 呼び出しは、
@@ -671,6 +671,46 @@ async function saveInternalAutoBackup(payload) {
   }
 }
 
+/**
+ * 自動バックアップの控え(IndexedDB)のうち、もう見張っていない配信の分を消す。
+ * 配信ごとの上限(AUTO_BACKUP_MAX_PER_LIVE)はあるが、配信をまたぐ上限が無く、見た配信の数だけ
+ * コメント全件の控えが残り続けていた。見張りの一覧(state.lives・content 側で新しい 40 本)に無い配信の控えを消す。
+ * 一覧が空のときは何も消さない(読み損ねで全部消さないため)。
+ * @param {Iterable<string>} keepLiveIds
+ */
+async function pruneAutoBackupSnapshotsToLives(keepLiveIds) {
+  const keep = new Set([...keepLiveIds].map((x) => String(x || '').trim().toLowerCase()).filter(Boolean));
+  if (!keep.size || !isIndexedDbAvailable()) return 0;
+  const db = await openAutoBackupDb();
+  let removed = 0;
+  try {
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(AUTO_BACKUP_DB_STORE, 'readwrite');
+      const store = tx.objectStore(AUTO_BACKUP_DB_STORE);
+      // 中身(コメント全件)は読まず、配信 ID と主キーだけをなめる。
+      const req = store.index('byLive').openKeyCursor();
+      req.onerror = () => reject(req.error);
+      req.onsuccess = () => {
+        const cur = req.result;
+        if (!cur) return;
+        if (!keep.has(String(cur.key || '').trim().toLowerCase())) {
+          store.delete(cur.primaryKey);
+          removed += 1;
+        }
+        cur.continue();
+      };
+      tx.oncomplete = () => resolve(undefined);
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  } catch {
+    /* best-effort: 次の周期でまた試す */
+  } finally {
+    db.close();
+  }
+  return removed;
+}
+
 async function ensureAutoBackupAlarm() {
   try {
     const existing = await chrome.alarms.get(AUTO_BACKUP_ALARM);
@@ -779,6 +819,7 @@ async function runAutoBackupCycle() {
       [KEY_AUTO_BACKUP_STATE]: freshState
     });
   }
+  await pruneAutoBackupSnapshotsToLives(Object.keys(freshState.lives));
 }
 
 async function queryTargetTabs() {
@@ -800,6 +841,21 @@ function isNicoWatchUrl(url) {
     if (host === 'nicoad.nicovideo.jp') return /\/live\/publish\/lv\d+/i.test(path);
     if (host === 'live.nicovideo.jp' || host === 'sp.live.nicovideo.jp') return /\/watch\//.test(path) || /\/embed\//.test(path);
     return /\/watch\/(lv|ch)\d+/i.test(path);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 拡張の更新で読み直すタブか。記録や会場の仕組みが載る視聴ページ(ニコ生の配信・ニコニコ動画の視聴)だけ。
+ * トップ・大百科・アカウント設定などを読み直すと、書きかけの文や見ていた位置が消える。
+ */
+function isNicoUpdateReloadTarget(url) {
+  if (isNicoWatchUrl(url)) return true;
+  try {
+    const u = new URL(String(url || ''));
+    const host = u.hostname.toLowerCase();
+    return (host === 'www.nicovideo.jp' || host === 'sp.nicovideo.jp' || host === 'nicovideo.jp') && /^\/watch\//.test(u.pathname || '');
   } catch {
     return false;
   }
@@ -905,6 +961,7 @@ async function reloadExistingWatchTabs(reason = '') {
   let reloaded = 0;
   for (const tab of tabs) {
     if (!tab.id || tab.id === chrome.tabs.TAB_ID_NONE) continue;
+    if (!isNicoUpdateReloadTarget(tab.url || tab.pendingUrl || '')) continue;
     if (foregroundIds && !foregroundIds.has(tab.id)) continue;
     try {
       await chrome.tabs.reload(tab.id);
@@ -1652,6 +1709,12 @@ const BACKFILL_BG_LV_RE = /^lv\d{1,15}$/;
 
 async function ensureBackfillBgKickAlarm() {
   try {
+    // 既定 OFF。明示 ON のときだけ alarm を張る。OFF なら既存 alarm も消し、毎分 SW を起こさない。
+    const bag = await chrome.storage.local.get(KEY_BACKFILL_BG_KICK_ENABLED);
+    if (bag?.[KEY_BACKFILL_BG_KICK_ENABLED] !== true) {
+      try { await chrome.alarms.clear(BACKFILL_BG_KICK_ALARM); } catch { /* no-op */ }
+      return;
+    }
     const existing = await chrome.alarms.get(BACKFILL_BG_KICK_ALARM);
     if (existing) return;
     chrome.alarms.create(BACKFILL_BG_KICK_ALARM, {
@@ -1945,6 +2008,12 @@ async function runBackfillBgKickTick() {
     /* best-effort: 次の alarm で立て直す */
   }
 }
+
+// 背面 backfill の ON/OFF(KEY_BACKFILL_BG_KICK_ENABLED)に合わせて alarm を張る・消す。
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName !== 'local' || !changes[KEY_BACKFILL_BG_KICK_ENABLED]) return;
+  void ensureBackfillBgKickAlarm();
+});
 
 // popup のトグル（KEY_AUTOPATROL_ENABLED の書き込み）に反応して即 ON/OFF。
 chrome.storage.onChanged.addListener((changes, areaName) => {
@@ -2829,17 +2898,22 @@ const NICO_USER_PROFILE_UID_RE = /^\d{1,18}$/;
 const NICO_USER_PROFILE_FETCH_TIMEOUT_MS = 8000;
 const NICO_USER_PROFILE_LRU_MAX = 512;
 const NICO_USER_PROFILE_LRU_TTL_MS = 10 * 60 * 1000;
-/** @type {Map<string, number>} */
+// 失敗したときは短く間引く(すぐ叩き直さないが、10分も取れないままにしない)
+const NICO_USER_PROFILE_FAIL_TTL_MS = 60 * 1000;
+/** @type {Map<string, { at: number, ok: boolean, status?: number, json?: unknown }>} */
 const _nicoUserProfileLru = new Map();
+/** @type {Map<string, Promise<{ ok: boolean, status?: number, json?: unknown, skipped?: boolean, cached?: boolean }>>} */
+const _nicoUserProfileInFlight = new Map();
 
-function _nicoUserProfileLruShouldSkip(uid, now) {
-  const at = _nicoUserProfileLru.get(uid);
-  return at != null && now - at < NICO_USER_PROFILE_LRU_TTL_MS;
+function _nicoUserProfileLruGet(uid, now) {
+  const e = _nicoUserProfileLru.get(uid);
+  if (!e) return null;
+  return now - e.at < (e.ok ? NICO_USER_PROFILE_LRU_TTL_MS : NICO_USER_PROFILE_FAIL_TTL_MS) ? e : null;
 }
 
-function _nicoUserProfileLruNote(uid, now) {
+function _nicoUserProfileLruNote(uid, entry) {
   if (_nicoUserProfileLru.has(uid)) _nicoUserProfileLru.delete(uid);
-  _nicoUserProfileLru.set(uid, now);
+  _nicoUserProfileLru.set(uid, entry);
   while (_nicoUserProfileLru.size > NICO_USER_PROFILE_LRU_MAX) {
     const oldest = _nicoUserProfileLru.keys().next().value;
     if (oldest === undefined) break;
@@ -2850,10 +2924,28 @@ function _nicoUserProfileLruNote(uid, now) {
 async function fetchNicoUserProfileJson(uid, force) {
   const id = String(uid == null ? '' : uid).trim();
   if (!NICO_USER_PROFILE_UID_RE.test(id) || Number(id) <= 0) return { ok: false };
-  const now = Date.now();
   // v0.1.1670: force (report export) skips the 10-minute throttle so the report always gets the latest profile.
-  if (force !== true && _nicoUserProfileLruShouldSkip(id, now)) return { ok: false, skipped: true };
-  _nicoUserProfileLruNote(id, now);
+  if (force !== true) {
+    const hit = _nicoUserProfileLruGet(id, Date.now());
+    // 取れたばかりなら、取った中身を返す(別の呼び手が先に聞いても、あとの呼び手に空を返さない)
+    if (hit?.ok) return { ok: true, status: hit.status, json: hit.json, cached: true };
+    if (hit) return { ok: false, skipped: true, status: hit.status };
+    // 同じ人を同時に聞かれたら、取りに行くのは1回だけ
+    const flying = _nicoUserProfileInFlight.get(id);
+    if (flying) return flying;
+  }
+  const p = _fetchNicoUserProfileJsonNow(id);
+  _nicoUserProfileInFlight.set(id, p);
+  try {
+    const r = await p;
+    _nicoUserProfileLruNote(id, { at: Date.now(), ok: r.ok === true && r.json != null, status: r.status, json: r.json });
+    return r;
+  } finally {
+    if (_nicoUserProfileInFlight.get(id) === p) _nicoUserProfileInFlight.delete(id);
+  }
+}
+
+async function _fetchNicoUserProfileJsonNow(id) {
   const url = 'https://nvapi.nicovideo.jp/v1/users/' + encodeURIComponent(id);
   const ac = new AbortController();
   const timer = setTimeout(() => {
