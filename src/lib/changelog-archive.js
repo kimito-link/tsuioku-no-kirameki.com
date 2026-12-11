@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2409',
+    date: '2026-12-08',
+    summary: '配信で話した内容を文字にして振り返れます',
+    items: Object.freeze([
+      '横の欄の「話した内容を文字にする」を押すと、配信の声が時刻つきの文字になります(最初は OFF)',
+      'マーケ分析レポートで、応援が届く直前に話していたことと、5分ごとの発言・コメント・応援・無言が分かります',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2408',
     date: '2026-12-08',
     summary: '場の空気が赤と青の温度計で一目で分かるように',
