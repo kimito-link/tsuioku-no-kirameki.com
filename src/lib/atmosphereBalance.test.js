@@ -9,6 +9,7 @@ import {
   computeAtmosphereTimeline,
   formatAtmosphereVoiceLine,
   normalizeAtmosphereComments,
+  rowsInPostedOrder,
 } from './atmosphereBalance.js';
 import {
   ATMOSPHERE_COMPACT_CSS,
@@ -477,5 +478,57 @@ describe('話題が先・判決の言葉・共有時の隠匿', () => {
     expect(paintAtmosphereHost(host, rows, { slim: true, theme: 'dark' })).toBe(true);
     expect(host.classList.contains('nlsb-atm--slim')).toBe(true);
     expect(paintAtmosphereHost(host, rows, { slim: true, theme: 'dark' })).toBe(false);
+  });
+});
+
+describe('rowsInPostedOrder: 後ろに行が増えただけのとき(2026-12-11)', () => {
+  /** 決まった並びの疑似乱数(テストを毎回同じにする) */
+  function rng(seed) {
+    let x = seed >>> 0;
+    return () => {
+      x = (x * 1664525 + 1013904223) >>> 0;
+      return x / 2 ** 32;
+    };
+  }
+  /** @param {() => number} rand @param {number} n @param {'nico'|'yt'|'vpos'} kind */
+  function makeRows(rand, n, kind) {
+    return Array.from({ length: n }, () => {
+      const v = Math.floor(rand() * 50);
+      if (kind === 'nico') return rand() < 0.9 ? { commentNo: String(v), text: 'a' } : { vpos: v * 100, text: 'b' };
+      if (kind === 'yt') return rand() < 0.9 ? { ytPostedAt: Date.parse('2026-12-01T00:00:00Z') + v * 1000, text: 'c' } : { text: 'd' };
+      return rand() < 0.8 ? { vpos: v * 100, text: 'e' } : { text: 'f' };
+    });
+  }
+
+  for (const kind of /** @type {const} */ (['nico', 'yt', 'vpos'])) {
+    it(`${kind}: 増えた分だけ並べても、全部並べ直したのと同じ順`, () => {
+      const rand = rng(kind.length * 7919);
+      let rows = makeRows(rand, 300, kind);
+      rowsInPostedOrder(rows);
+      for (let step = 0; step < 5; step += 1) {
+        rows = rows.concat(makeRows(rand, 1 + Math.floor(rand() * 40), kind));
+        const fast = rowsInPostedOrder(rows);
+        const full = rowsInPostedOrder([...rows]);
+        expect(fast).toEqual(full);
+        expect(fast.every((r, i) => r === full[i])).toBe(true);
+      }
+    });
+  }
+
+  it('増えた行で軸が変わる(番号が過半数になる)ときも、全部並べ直したのと同じ順', () => {
+    const base = Array.from({ length: 10 }, (_, i) => ({ vpos: (10 - i) * 100, text: `v${i}` }));
+    rowsInPostedOrder(base);
+    const grown = base.concat(Array.from({ length: 12 }, (_, i) => ({ commentNo: String(20 - i), text: `n${i}` })));
+    const fast = rowsInPostedOrder(grown);
+    const full = rowsInPostedOrder([...grown]);
+    expect(fast.every((r, i) => r === full[i])).toBe(true);
+    expect(/** @type {any} */ (fast[fast.length - 1]).text).toBe('n0');
+  });
+
+  it('前の配列と先頭の行が違えば、全部並べ直す', () => {
+    const a = [{ commentNo: '2' }, { commentNo: '1' }];
+    rowsInPostedOrder(a);
+    const b = [{ commentNo: '5' }, a[1], { commentNo: '3' }];
+    expect(rowsInPostedOrder(b).map((r) => /** @type {any} */ (r).commentNo)).toEqual(['1', '3', '5']);
   });
 });
