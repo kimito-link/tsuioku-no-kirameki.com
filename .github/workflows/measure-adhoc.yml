@@ -2,7 +2,7 @@ name: measure-adhoc
 # 一時的な計測(このブランチだけ・master には入れない)。
 on:
   push:
-    branches: [claude/measure-adhoc-panel3]
+    branches: [claude/measure-adhoc-panel5]
 permissions:
   contents: read
 jobs:
@@ -14,7 +14,11 @@ jobs:
       matrix:
         include:
 
-          - { name: nico-profile, panel: nico, throttle: "1", profile: "1" }
+          - { name: nico-a, panel: nico, throttle: "1", profile: "0" }
+          - { name: nico-b, panel: nico, throttle: "1", profile: "0" }
+          - { name: nico-c, panel: nico, throttle: "1", profile: "0" }
+          - { name: nico-t4a, panel: nico, throttle: "4", profile: "0" }
+          - { name: nico-t4b, panel: nico, throttle: "4", profile: "0" }
 
     steps:
       - uses: actions/checkout@v7
