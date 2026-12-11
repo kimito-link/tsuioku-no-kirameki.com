@@ -1304,7 +1304,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3317)
+- 📁 **src/** (3322)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1341,7 +1341,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (190)
+  - 📁 **extension/** (191)
     - 📁 **popup/** (34)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1415,6 +1415,7 @@
     - `hydrateNicoVideoVenueMore.js` — 横の欄の気持ちの色の一覧を、押した分だけ足して描く(v0.1.2308)。
     - `ingestHeartbeatAgo.wiring.test.js`
     - `inlineHostMoveProbe.wiring.test.js`
+    - `inputAccessibleName.wiring.test.js`
     - `laneMirrorRecordsLastTiled.wiring.test.js`
     - `live-ranking-entry.js` — `/live/`「追憶のきらめき ランキング」(tsuioku-no-kirameki/live/index.html)の描画。
     - `live-total-entry.js` — `/live/total/` 総合ランキング(ニコ生・ギフト/広告/コメント)の描画。
@@ -1717,7 +1718,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2925)
+  - 📁 **lib/** (2929)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2600,6 +2601,7 @@
     - `commentPanelStatus.extra.test.js`
     - `commentPanelStatus.js` — コメントパネル検出失敗（DOM 変更等）をポップアップ向けに解釈する純関数
     - `commentPanelStatus.test.js`
+    - `commentPeakBucketsLarge.test.js`
     - `commentPipelineLog.extra.test.js`
     - `commentPipelineLog.js` — コメント取り込みパイプラインの構造化デバッグログ（純関数フォーマッタ）。
     - `commentPipelineLog.test.js`
@@ -2804,6 +2806,8 @@
     - `elementValuesMemo.test.js`
     - `embeddedDataExtract.js` — ニコ生 watch ページの `#embedded-data[data-props]` から初期メタ情報を抽出する純関数。
     - `embeddedDataExtract.test.js`
+    - `emojiSafeClip.test.js`
+    - `emojiSafeLabelClip.test.js`
     - `emotionColorContrast.test.js`
     - `emotionColorOverride.js` — 直した言葉の色を、この画面のメモリだけに持つ（純関数）。
     - `emotionColorOverride.test.js`
@@ -4020,6 +4024,7 @@
     - `statusFirstPaint.wiring.test.js`
     - `statusFormat.js` — status 整形の純関数群。
     - `statusFormat.test.js`
+    - `statusFormatAgoDays.test.js`
     - `statusIngestLog.test.js`
     - `statusInitCost.wiring.test.js`
     - `statusMindmapModel.js` — status.html「全体マインドマップ」のツリーモデルを組み立てる純関数(2026-06-18 ユーザー要望)。
