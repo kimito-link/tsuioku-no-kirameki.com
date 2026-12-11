@@ -520,6 +520,7 @@ import {
   openCommentDb,
   countCommentsForLive as countCommentsForLiveDb,
   readAllCommentsForLive as readAllCommentsFromDb,
+  createCdbBroadcastTotalMemo,
   extendRowsWithNewerCommentDbRows,
   readNewerCommentDbRowsForLive
 } from '../lib/commentDb.js';
@@ -794,7 +795,6 @@ import {
   pulseRowsFromKokenRows
 } from '../lib/laneTileStats.js';
 import { laneHeatFromRows, LANE_HEAT_WINDOW_MS } from '../lib/laneHeatTracker.js';
-import { createCdbBroadcastTotalMemo } from '../lib/cdbBroadcastTotal.js';
 import { countStalePulses, createLanePulseProbe, recordLanePulseObserve, snapshotLanePulseProbe } from '../lib/lanePulseProbe.js';
 import { createCommentRateTrack, formatCommentRate } from '../lib/officialCommentRate.js';
 import { createGiftPulseRegistry } from '../lib/liveGiftPulse.js';

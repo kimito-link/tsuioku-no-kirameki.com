@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extendRowsWithNewerCommentDbRows } from './commentDb.js';
-import { createCdbBroadcastTotalMemo } from './cdbBroadcastTotal.js';
+import { createCdbBroadcastTotalMemo, extendRowsWithNewerCommentDbRows } from './commentDb.js';
 
 describe('createCdbBroadcastTotalMemo(先に届いた件数を描き直しで使う)', () => {
   it('知らせの件数が要約より大きければ、知らせの件数を使う', () => {
