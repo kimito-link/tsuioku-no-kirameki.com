@@ -671,6 +671,46 @@ async function saveInternalAutoBackup(payload) {
   }
 }
 
+/**
+ * 自動バックアップの控え(IndexedDB)のうち、もう見張っていない配信の分を消す。
+ * 配信ごとの上限(AUTO_BACKUP_MAX_PER_LIVE)はあるが、配信をまたぐ上限が無く、見た配信の数だけ
+ * コメント全件の控えが残り続けていた。見張りの一覧(state.lives・content 側で新しい 40 本)に無い配信の控えを消す。
+ * 一覧が空のときは何も消さない(読み損ねで全部消さないため)。
+ * @param {Iterable<string>} keepLiveIds
+ */
+async function pruneAutoBackupSnapshotsToLives(keepLiveIds) {
+  const keep = new Set([...keepLiveIds].map((x) => String(x || '').trim().toLowerCase()).filter(Boolean));
+  if (!keep.size || !isIndexedDbAvailable()) return 0;
+  const db = await openAutoBackupDb();
+  let removed = 0;
+  try {
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(AUTO_BACKUP_DB_STORE, 'readwrite');
+      const store = tx.objectStore(AUTO_BACKUP_DB_STORE);
+      // 中身(コメント全件)は読まず、配信 ID と主キーだけをなめる。
+      const req = store.index('byLive').openKeyCursor();
+      req.onerror = () => reject(req.error);
+      req.onsuccess = () => {
+        const cur = req.result;
+        if (!cur) return;
+        if (!keep.has(String(cur.key || '').trim().toLowerCase())) {
+          store.delete(cur.primaryKey);
+          removed += 1;
+        }
+        cur.continue();
+      };
+      tx.oncomplete = () => resolve(undefined);
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  } catch {
+    /* best-effort: 次の周期でまた試す */
+  } finally {
+    db.close();
+  }
+  return removed;
+}
+
 async function ensureAutoBackupAlarm() {
   try {
     const existing = await chrome.alarms.get(AUTO_BACKUP_ALARM);
@@ -779,6 +819,7 @@ async function runAutoBackupCycle() {
       [KEY_AUTO_BACKUP_STATE]: freshState
     });
   }
+  await pruneAutoBackupSnapshotsToLives(Object.keys(freshState.lives));
 }
 
 async function queryTargetTabs() {
