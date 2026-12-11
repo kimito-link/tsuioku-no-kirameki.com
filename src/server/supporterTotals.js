@@ -146,7 +146,9 @@ function capRows(rows) {
  * @param {{ seen?: any, boards?: Record<string, any> }} prev
  * @param {ReturnType<typeof pickTotalsInput>} input
  * @param {number} nowMs
- * @returns {{ seen: any, boards: Record<string, any>, added: Record<string, number> }}
+ * ★deltas は「今回増えた分」(配信 → 人 → [増えた量, 名前])。配信者ごとの表(streamerTotals.js)が
+ *   同じ増分を使うために返す(2回数えない仕組みを2つ作らない)。
+ * @returns {{ seen: any, boards: Record<string, any>, added: Record<string, number>, deltas: Record<string, Record<string, Record<string, [number, string]>>> }}
  */
 export function applyTotals(prev, input, nowMs) {
   const keys = periodKeys(nowMs);
@@ -155,7 +157,9 @@ export function applyTotals(prev, input, nowMs) {
   const seen = {};
   const boards = {};
   const added = {};
+  const deltas = {};
   for (const kind of TOTAL_KINDS) {
+    const kindDeltas = {};
     const kindSeen = {};
     // 古い配信の控えは捨てる(一覧から長く外れた配信)。
     for (const [lv, e] of Object.entries(seenIn[kind] || {})) {
@@ -174,6 +178,7 @@ export function applyTotals(prev, input, nowMs) {
         const d = cur.v - before;
         s.u[uid] = cur.v;
         sum += d;
+        (kindDeltas[lv] || (kindDeltas[lv] = {}))[uid] = [d, cur.name || ''];
         for (const p of TOTAL_PERIODS) {
           const row = board[p].rows[uid];
           board[p].rows[uid] = [(row ? Number(row[0]) || 0 : 0) + d, cur.name || (row ? row[1] : '')];
@@ -184,8 +189,9 @@ export function applyTotals(prev, input, nowMs) {
     seen[kind] = kindSeen;
     boards[kind] = board;
     added[kind] = sum;
+    deltas[kind] = kindDeltas;
   }
-  return { seen, boards, added };
+  return { seen, boards, added, deltas };
 }
 
 /**

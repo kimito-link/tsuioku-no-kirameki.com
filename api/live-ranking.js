@@ -29,6 +29,10 @@
 
 import { clientRateLimit, isSharedKey, sendServerError } from '../src/server/apiGuard.js';
 import { pickTotalsInput, applyTotals, publicBoards, TOTAL_KINDS } from '../src/server/supporterTotals.js';
+import {
+  mergeLvMap, streamerMetaFromLives, deltasByStreamer, applyStreamerRecord, nextStreamerIndex,
+  publicStreamerBoards, publicStreamerList
+} from '../src/server/streamerTotals.js';
 
 export const STORE_KEY = 'live:ranking:latest';
 /**
@@ -81,6 +85,13 @@ export const OG_IMAGE_KEY = 'live:og:img';
 const TOTAL_SEEN_KEY = 'live:total:seen';
 const TOTAL_SEEN_TTL_SECONDS = 7 * 24 * 60 * 60;
 const TOTAL_BOARDS_KEY = 'live:total:boards';
+/**
+ * ★2026-12-11 配信者ごとの応援者ランキング(足し算は src/server/streamerTotals.js)。
+ *   ハッシュ1本。field = lvmap(配信→配信者)・index(配信者の一覧)・s:<配信者ID>(その人の表)。期限なし。
+ *   ★1回の収集で増えるのは HMGET×2・HSET×1(落とす配信者がいれば HDEL×1)。
+ */
+const TOTAL_STREAMER_KEY = 'live:total:streamer';
+const STREAMER_ID_RE = /^[1-9]\d{0,17}$/;
 /**
  * ★1回の収集で【中身まで取る】配信数。
  *   放送中/個人配信かの判定(watch ページ)は候補全件に対して並列で行う。
@@ -644,7 +655,78 @@ async function updateTotals(payload) {
   for (const k of TOTAL_KINDS) hset.push(k, JSON.stringify(next.boards[k]));
   await upstash(['SET', TOTAL_SEEN_KEY, JSON.stringify(next.seen), 'EX', String(TOTAL_SEEN_TTL_SECONDS)]);
   await upstash(hset);
-  return next.added;
+  // ★配信者ごとの表は総合の後ろに付けるだけ。失敗しても総合は保存済み(巻き添えにしない)。
+  let streamers;
+  try {
+    streamers = await updateStreamerTotals(payload, next.deltas, nowMs);
+  } catch (e) {
+    streamers = { error: String((e && e.message) || e).slice(0, 120) };
+  }
+  return { ...next.added, streamers };
+}
+
+/**
+ * 総合が今回足した分(deltas)を、配信者ごとの表にも足す。
+ * @param {any} payload collect() の結果
+ * @param {any} deltas applyTotals の deltas
+ * @param {number} nowMs
+ * @returns {Promise<{ updated: number, evicted: number }>}
+ */
+async function updateStreamerTotals(payload, deltas, nowMs) {
+  const head = await upstash(['HMGET', TOTAL_STREAMER_KEY, 'lvmap', 'index']);
+  const hv = Array.isArray(head) ? head : [];
+  const lvMap = mergeLvMap(parseJsonOrNull(hv[0]), payload.lives, nowMs);
+  const meta = streamerMetaFromLives(payload.lives);
+  const bySid = deltasByStreamer(deltas, lvMap);
+  const ids = Object.keys(bySid);
+  /** @type {Record<string, any>} */
+  const records = {};
+  if (ids.length) {
+    const raw = await upstash(['HMGET', TOTAL_STREAMER_KEY, ...ids.map((id) => `s:${id}`)]);
+    const vals = Array.isArray(raw) ? raw : [];
+    ids.forEach((id, i) => { records[id] = applyStreamerRecord(parseJsonOrNull(vals[i]), bySid[id], meta[id], nowMs); });
+  }
+  /** @type {Record<string, { name: string, icon: string }>} */
+  const touched = {};
+  for (const id of ids) touched[id] = { name: records[id].name, icon: records[id].icon };
+  const { index, evicted } = nextStreamerIndex(parseJsonOrNull(hv[1]), touched, nowMs);
+  const hset = ['HSET', TOTAL_STREAMER_KEY, 'lvmap', JSON.stringify(lvMap), 'index', JSON.stringify(index)];
+  for (const id of ids) if (index[id]) hset.push(`s:${id}`, JSON.stringify(records[id]));
+  await upstash(hset);
+  if (evicted.length) await upstash(['HDEL', TOTAL_STREAMER_KEY, ...evicted.map((id) => `s:${id}`)]);
+  return { updated: ids.length, evicted: evicted.length };
+}
+
+/**
+ * GET /api/live-ranking?total=1&streamers=1 — 配信者の一覧(最近見た順)。
+ * GET /api/live-ranking?total=1&streamer=<ID> — その配信者の応援者ランキング(総合と同じ形)。
+ */
+async function handleStreamerTotal(req, res) {
+  if (String(req.query?.streamers || '') === '1') {
+    const raw = await upstash(['HGET', TOTAL_STREAMER_KEY, 'index']);
+    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60');
+    res.status(200).json({ ok: true, streamers: publicStreamerList(parseJsonOrNull(raw)) });
+    return;
+  }
+  const id = String(req.query?.streamer || '');
+  if (!STREAMER_ID_RE.test(id)) {
+    res.status(400).json({ ok: false, error: 'bad streamer' });
+    return;
+  }
+  const rec = parseJsonOrNull(await upstash(['HGET', TOTAL_STREAMER_KEY, `s:${id}`]));
+  if (!rec || !(Number(rec.since) > 0)) {
+    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60');
+    res.status(404).json({ ok: false, error: 'not collected yet' });
+    return;
+  }
+  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60');
+  res.status(200).json({
+    ok: true,
+    streamer: { id, name: String(rec.name || ''), icon: String(rec.icon || '') },
+    since: Number(rec.since),
+    at: Number(rec.at) || 0,
+    boards: publicStreamerBoards(rec, Date.now())
+  });
 }
 
 /** GET /api/live-ranking?total=1 — 総合ランキング(上位だけ)。 */
@@ -779,6 +861,10 @@ export default async function handler(req, res) {
     }
 
     if (String(req.query?.total || '') === '1') {
+      if (req.query?.streamer !== undefined || req.query?.streamers !== undefined) {
+        await handleStreamerTotal(req, res);
+        return;
+      }
       await handleTotal(res);
       return;
     }
