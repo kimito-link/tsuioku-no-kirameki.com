@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FEEL_BUDGET, judge, median, medianOfRuns, newToBadgeSplit, percentile, pressSamples, wrongTiles } from './measure-feel.mjs';
+import { FEEL_BUDGET, judge, median, medianOfRuns, newToBadgeSplit, percentile, slowStages, pressSamples, wrongTiles } from './measure-feel.mjs';
 
 describe('measure-feel(体感の数の線と集計)', () => {
   it('p75 は並べて上から4分の1の値、中央値は真ん中', () => {
@@ -59,7 +59,26 @@ describe('measure-feel(体感の数の線と集計)', () => {
     expect(parts.storeToBadgeMs).toBe(1090);
   });
 
+  it('新着が札に出るまでの内訳: 最初の知らせから描き直し開始までと、描き直し開始から札までを分ける', () => {
+    const parts = newToBadgeSplit([
+      { sent: 0, bcAt: 30, savedAt: 40, storeAt: 45, refreshAt: 630, seenAt: 1100 },
+      { sent: 0, bcAt: null, savedAt: 40, storeAt: 50, refreshAt: 450, seenAt: 900 },
+      { sent: 0, bcAt: 20, savedAt: 40, storeAt: 45, refreshAt: null, seenAt: 1000 },
+    ]);
+    expect(parts.noticeToRefreshMs).toBe(600);
+    expect(parts.refreshToBadgeMs).toBe(470);
+  });
+
+  it('重かった段の上位3つを段ごとの p75 で並べる(段の記録が無ければ空)', () => {
+    expect(slowStages([
+      { stages: { read: 200, paint: 300, merge: 50, start: 5 } },
+      { stages: { read: 220, paint: 280, merge: 60 } },
+      { stages: null },
+    ])).toBe('paint 300ms・read 220ms・merge 60ms');
+    expect(slowStages(undefined)).toBe('');
+  });
+
   it('新着が札に出るまでの内訳: 何も測れなければ未測定(null)', () => {
-    expect(newToBadgeSplit([])).toEqual({ toBroadcastMs: null, toSavedMs: null, savedToStoreMs: null, storeToBadgeMs: null });
+    expect(newToBadgeSplit([])).toEqual({ toBroadcastMs: null, toSavedMs: null, savedToStoreMs: null, storeToBadgeMs: null, noticeToRefreshMs: null, refreshToBadgeMs: null });
   });
 });

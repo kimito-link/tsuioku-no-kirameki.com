@@ -101,15 +101,23 @@ export function wrongTiles(tiles, posted, now, recentMs) {
  *   送る→保存済み   … 裏方(service worker と offscreen)が行を保存し、返事をするまで
  *   保存済み→欄が知る … 横の欄に chrome.storage の変更の知らせが届くまで(先に届いたら 0)
  *   欄が知る→札     … 横の欄が読み直して札を描くまで
+ *   知らせ→描き直し開始 … 横の欄が最初の知らせ(放送か保存の知らせの早いほう)を受けてから、札を描いた描き直しが始まるまで(間引きの待ち)
+ *   描き直し開始→札   … 札を描いた描き直しが始まってから札が出るまで(描き直しそのものの重さ)
  * 札が出なかった回・知らせが来なかった回は、その区間を数えない(良い数で埋めない)。
- * @param {{ sent: number, bcAt?: number|null, savedAt: number|null, storeAt: number|null, seenAt: number|null }[]} trials
+ * @param {{ sent: number, bcAt?: number|null, savedAt: number|null, storeAt: number|null, seenAt: number|null, refreshAt?: number|null }[]} trials
  */
 export function newToBadgeSplit(trials) {
   const toBroadcast = [];
   const toSaved = [];
   const savedToStore = [];
   const storeToBadge = [];
+  const noticeToRefresh = [];
+  const refreshToBadge = [];
   for (const t of trials) {
+    const notices = [t.bcAt, t.storeAt].filter((v) => Number.isFinite(v)).map(Number);
+    const knowAt = notices.length ? Math.min(...notices) : null;
+    if (knowAt != null && Number.isFinite(t.refreshAt)) noticeToRefresh.push(Math.max(0, /** @type {number} */ (t.refreshAt) - knowAt));
+    if (Number.isFinite(t.refreshAt) && Number.isFinite(t.seenAt)) refreshToBadge.push(Math.max(0, /** @type {number} */ (t.seenAt) - /** @type {number} */ (t.refreshAt)));
     if (Number.isFinite(t.bcAt)) toBroadcast.push(/** @type {number} */ (t.bcAt) - t.sent);
     if (Number.isFinite(t.savedAt)) toSaved.push(t.savedAt - t.sent);
     if (Number.isFinite(t.savedAt) && Number.isFinite(t.storeAt)) savedToStore.push(Math.max(0, t.storeAt - t.savedAt));
@@ -120,7 +128,31 @@ export function newToBadgeSplit(trials) {
     toSavedMs: percentile(toSaved, 75),
     savedToStoreMs: percentile(savedToStore, 75),
     storeToBadgeMs: percentile(storeToBadge, 75),
+    noticeToRefreshMs: percentile(noticeToRefresh, 75),
+    refreshToBadgeMs: percentile(refreshToBadge, 75),
   };
+}
+
+/**
+ * 札を描いた描き直しの、重かった段の上位3つ(段ごとの p75・2026-12-11)。段の名前は横の欄の段の計器(refreshStageClock)のもの。
+ * @param {{ stages?: Record<string, number>|null }[]|undefined} trials
+ * @returns {string} 例 "paint 320ms・read 210ms・merge 90ms"(段の記録が無ければ空)
+ */
+export function slowStages(trials) {
+  /** @type {Map<string, number[]>} */
+  const byStage = new Map();
+  for (const t of trials || []) {
+    for (const [name, ms] of Object.entries(t?.stages || {})) {
+      if (!Number.isFinite(ms)) continue;
+      if (!byStage.has(name)) byStage.set(name, []);
+      /** @type {number[]} */ (byStage.get(name)).push(ms);
+    }
+  }
+  return [...byStage].map(([name, list]) => [name, Math.round(/** @type {number} */ (percentile(list, 75)))])
+    .sort((a, b) => Number(b[1]) - Number(a[1]))
+    .slice(0, 3)
+    .map(([name, ms]) => `${name} ${ms}ms`)
+    .join('・');
 }
 
 /** @returns {'good'|'warn'|'bad'|'na'} */
@@ -218,7 +250,7 @@ async function oneRun(runNo) {
       } catch { /* 無ければ放送の区間は未測定 */ }
     });
     const newToBadge = [];
-    /** @type {{ sent: number, bcAt: number|null, savedAt: number|null, storeAt: number|null, seenAt: number|null, keys: string[] }[]} */
+    /** @type {{ sent: number, bcAt: number|null, savedAt: number|null, storeAt: number|null, seenAt: number|null, refreshAt: number|null, stages: Record<string, number>|null, keys: string[] }[]} */
     const splitTrials = [];
     for (let i = 0; i < trials; i += 1) {
       const uid = users[i];
@@ -226,19 +258,31 @@ async function oneRun(runNo) {
       await append(seed, rowsFor(uid, 1, () => Date.now()));
       const savedAt = Date.now();
       let seen = null;
+      /** 札を描いた描き直しが始まった時刻(横の欄の段の計器 __refreshStageDiag。無ければ未測定) */
+      let refreshAt = null;
+      let refreshRuns = null;
       while (Date.now() - sent < 15_000) {
         const hit = await pop.evaluate((u) => {
           const el = document.querySelector(`[id^="sceneStoryUserLane"] .nl-story-userlane-cell[data-user-key="u:${u}"]`);
-          return Boolean(el && (el.getAttribute('data-pulse') || '').startsWith('+'));
+          const d = /** @type {any} */ (globalThis).__refreshStageDiag;
+          return { on: Boolean(el && (el.getAttribute('data-pulse') || '').startsWith('+')), startedAtMs: d ? Number(d.startedAtMs) || null : null, runs: d ? d.runs : null };
         }, uid);
-        if (hit) { seen = Date.now() - sent; break; }
+        if (hit.on) { seen = Date.now() - sent; refreshAt = hit.startedAtMs != null && hit.startedAtMs >= sent ? hit.startedAtMs : null; refreshRuns = hit.runs; break; }
+        await sleep(50);
+      }
+      // 札を描いた描き直しが終わるのを待って、段ごとの時間を控える(3秒まで。別の描き直しが始まったら控えない)
+      let stages = null;
+      for (let k = 0; refreshAt != null && k < 60; k += 1) {
+        const d = await pop.evaluate(() => { const x = /** @type {any} */ (globalThis).__refreshStageDiag; return x ? { stage: x.stage, runs: x.runs, totals: { ...x.lastTotals } } : null; });
+        if (!d || d.runs !== refreshRuns) break;
+        if (d.stage === 'idle') { stages = d.totals; break; }
         await sleep(50);
       }
       newToBadge.push(seen == null ? 15_000 : seen);
       const { notes, bcs } = await pop.evaluate(() => { const w = /** @type {any} */ (window); return { notes: w.__feelStore.splice(0), bcs: w.__feelBc.splice(0) }; });
       const first = notes.find((n) => n.at >= sent && n.keys.some((k) => k.startsWith('nls_'))) || null;
       const bcAt = bcs.find((at) => at >= sent) ?? null;
-      splitTrials.push({ sent, bcAt, savedAt, storeAt: first ? first.at : null, seenAt: seen == null ? null : sent + seen, keys: first ? first.keys : [] });
+      splitTrials.push({ sent, bcAt, savedAt, storeAt: first ? first.at : null, seenAt: seen == null ? null : sent + seen, refreshAt, stages, keys: first ? first.keys : [] });
       await sleep(400);
     }
     const newToBadgeParts = newToBadgeSplit(splitTrials);
@@ -300,7 +344,7 @@ async function oneRun(runNo) {
       idleChangesPerMin: changes.roots > 0 ? Math.round(((changes.attrs + changes.cells) * 60_000) / idleMs) : null,
       wrongPeople: posted.size > 0 ? wrong.length : null,
       newToBadgeParts,
-      detail: { newToBadge, newToBadgeTrials: splitTrials.map(({ sent, ...t }) => ({ bcMs: t.bcAt == null ? null : t.bcAt - sent, savedMs: t.savedAt == null ? null : t.savedAt - sent, storeMs: t.storeAt == null ? null : t.storeAt - sent, seenMs: t.seenAt == null ? null : t.seenAt - sent, keys: t.keys })), presses, toggled, changes, wrong: wrong.slice(0, 5) },
+      detail: { newToBadge, newToBadgeTrials: splitTrials.map(({ sent, ...t }) => ({ bcMs: t.bcAt == null ? null : t.bcAt - sent, savedMs: t.savedAt == null ? null : t.savedAt - sent, storeMs: t.storeAt == null ? null : t.storeAt - sent, seenMs: t.seenAt == null ? null : t.seenAt - sent, refreshMs: t.refreshAt == null ? null : t.refreshAt - sent, stages: t.stages, keys: t.keys })), presses, toggled, changes, wrong: wrong.slice(0, 5) },
     };
   } finally {
     await context.close();
@@ -319,6 +363,7 @@ if (isMain) {
     console.log(`[feel] ${i}回目: 新着→札 ${r.newToBadgeMs}ms・押す→反応 ${r.pressToPaintMs}ms・変化 ${r.idleChangesPerMin}回/60秒・違う人 ${r.wrongPeople}人`);
     const np = r.newToBadgeParts || {};
     console.log(`[feel] ${i}回目の内訳(p75): 送る→放送 ${np.toBroadcastMs ?? '—'}ms・送る→保存済み ${np.toSavedMs ?? '—'}ms・保存済み→欄が知る ${np.savedToStoreMs ?? '—'}ms・欄が知る→札 ${np.storeToBadgeMs ?? '—'}ms`);
+    console.log(`[feel] ${i}回目の内訳(p75): 知らせ→描き直し開始 ${np.noticeToRefreshMs ?? '—'}ms・描き直し開始→札 ${np.refreshToBadgeMs ?? '—'}ms・重い段 ${slowStages(r.detail?.newToBadgeTrials) || '—'}`);
   }
   let surface = { videoSurfaceMiss: null, videoScrollMiss: null, marketingRepaints: null };
   try {
