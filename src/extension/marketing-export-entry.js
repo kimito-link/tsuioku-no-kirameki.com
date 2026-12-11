@@ -99,7 +99,7 @@ import { readStoredExportComments, exportCommentsFromStoredRows } from '../lib/y
 import { videoArchiveKey, mergeArchivedExportComments } from '../lib/videoWatch/videoCommentArchive.js';
 import { mergeYtThreadsOntoComments } from '../lib/youtube/ytVideoCommentThreadSnapshot.js';
 import { youtubeTabMatchesVideo } from '../lib/youtube/youtubeExportTabMatch.js';
-import { MARKETING_EXPORT_STATE_PARAM, withMarketingExportState } from '../lib/marketingExportTabState.js';
+import { MARKETING_EXPORT_STATE_PARAM, marketingExportTabTitle, withMarketingExportState } from '../lib/marketingExportTabState.js';
 import { followerSamplesStorageKey, readStoredFollowerSamples } from '../lib/platform/followerSampleStore.js';
 
 /**
@@ -455,6 +455,7 @@ function applyWaitLine(line) {
 }
 
 function startWaitCharCycle() {
+  stopWaitCharCycle(); // 二重に回さない
   const lines = exportWaitLinesForKind('marketing');
   if (!lines.length) return;
   waitCycleIdx = 0;
@@ -508,6 +509,7 @@ function markTabFinished(state) {
 function showDoneStage(text) {
   stopWaitCharCycle();
   markTabFinished('done');
+  document.title = marketingExportTabTitle('done');
   const wait = document.getElementById('mktWaitStage');
   const done = document.getElementById('mktDoneStage');
   const doneText = document.getElementById('mktDoneText');
@@ -521,6 +523,7 @@ function showDoneStage(text) {
 function showErrorStage(text, showRetry) {
   stopWaitCharCycle();
   markTabFinished('error');
+  document.title = marketingExportTabTitle('error');
   const wait = document.getElementById('mktWaitStage');
   const err = document.getElementById('mktErrorStage');
   const errText = document.getElementById('mktErrorText');
@@ -533,6 +536,9 @@ function showErrorStage(text, showRetry) {
       err?.classList.remove('is-visible');
       if (wait) wait.style.display = 'flex';
       clearTabFinished();
+      document.title = marketingExportTabTitle('wait');
+      // 待っている間のキャラの台詞をもう一度動かす(止めたままだと、やり直しても固まって見える)
+      startWaitCharCycle();
       void runExport(liveIdFromUrl());
     };
   }
@@ -658,6 +664,7 @@ async function paintLockPitch(lid) {
 /** @param {string} lid */
 function showLockStage(lid) {
   stopWaitCharCycle();
+  document.title = marketingExportTabTitle('lock');
   const wait = document.getElementById('mktWaitStage');
   const lock = document.getElementById('mktLockStage');
   const msg = document.getElementById('mktLockMsg');
@@ -682,6 +689,7 @@ function showLockStage(lid) {
       if (r === 'ok' || r === 'offline_open') {
         lock?.classList.remove('is-visible');
         if (wait) wait.style.display = 'flex';
+        document.title = marketingExportTabTitle('wait');
         startWaitCharCycle();
         void runExport(lid);
       }
