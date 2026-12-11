@@ -747,6 +747,7 @@ import {
   parseCommentPanelStatusPayload
 } from '../lib/commentPanelStatus.js';
 import { escapeHtml } from '../lib/htmlEscape.js';
+import { safeSlice } from '../lib/htmlText.js';
 import { buildRoomCardInnerHtml } from '../lib/roomCardInnerHtml.js';
 import { buildSessionSummaryCompareTableHtml } from '../lib/sessionSummaryCompareTableHtml.js';
 import { buildTopSupportRankLinesHtml } from '../lib/topSupportRankLinesHtml.js';
@@ -5437,7 +5438,7 @@ function triggerStoryFaceHop(avatarsEl) {
 function truncateText(value, max) {
   const s = String(value || '').trim();
   if (!s) return '';
-  return s.length > max ? `${s.slice(0, max)}…` : s;
+  return s.length > max ? `${safeSlice(s, max)}…` : s;
 }
 
 /**

@@ -272,8 +272,8 @@ describe('formatRecentTexts', () => {
     expect(formatRecentTexts(['a'])).toEqual(['a']);
   });
 
-  it('切り詰めは UTF-16 単位なのでサロゲートペアが割れる（現状の挙動）', () => {
-    expect(formatRecentTexts(['😀😀'], { maxChars: 1 })).toEqual(['\uD83D…']);
+  it('切り詰めてもサロゲートペア（絵文字）は割らない', () => {
+    expect(formatRecentTexts(['😀😀'], { maxChars: 1 })).toEqual(['…']);
     expect(formatRecentTexts(['😀😀'], { maxChars: 2 })).toEqual(['😀…']);
     expect(formatRecentTexts(['😀'], { maxChars: 2 })).toEqual(['😀']);
   });

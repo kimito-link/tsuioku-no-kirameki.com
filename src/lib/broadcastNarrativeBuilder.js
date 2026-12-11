@@ -8,6 +8,7 @@
  */
 
 import { marketingSpanDisplay } from './marketingTimeSpan.js';
+import { safeSlice } from './htmlText.js';
 
 /**
  * @typedef {import('./marketingAggregate.js').MarketingReport} MarketingReport
@@ -202,7 +203,7 @@ function pickSamples(rows, keywords, limit) {
       if (kw && text.includes(kw)) score += 1;
     }
     if (/https?:\/\//i.test(text)) score -= 1;
-    scored.push({ text: text.length > 64 ? `${text.slice(0, 63)}…` : text, score, index });
+    scored.push({ text: text.length > 64 ? `${safeSlice(text, 63)}…` : text, score, index });
   });
   scored.sort((a, b) => b.score - a.score || a.index - b.index);
   /** @type {string[]} */

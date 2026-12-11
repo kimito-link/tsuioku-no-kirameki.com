@@ -16,6 +16,8 @@
  * @module recentTextRing
  */
 
+import { safeSlice } from './htmlText.js';
+
 /** ホバーカードに出す既定の保持件数(会場の席を覆わない大きさに収まる)。 */
 export const RECENT_TEXT_KEEP = 5;
 
@@ -84,7 +86,7 @@ export function formatRecentTexts(list, opts = {}) {
     if (out.length >= max) break;
     const t = String(raw ?? '').replace(/\s+/g, ' ').trim();
     if (!t) continue;
-    out.push(t.length > maxChars ? `${t.slice(0, maxChars)}…` : t);
+    out.push(t.length > maxChars ? `${safeSlice(t, maxChars)}…` : t);
   }
   return out;
 }
