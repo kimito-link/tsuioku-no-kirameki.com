@@ -2829,17 +2829,22 @@ const NICO_USER_PROFILE_UID_RE = /^\d{1,18}$/;
 const NICO_USER_PROFILE_FETCH_TIMEOUT_MS = 8000;
 const NICO_USER_PROFILE_LRU_MAX = 512;
 const NICO_USER_PROFILE_LRU_TTL_MS = 10 * 60 * 1000;
-/** @type {Map<string, number>} */
+// 失敗したときは短く間引く(すぐ叩き直さないが、10分も取れないままにしない)
+const NICO_USER_PROFILE_FAIL_TTL_MS = 60 * 1000;
+/** @type {Map<string, { at: number, ok: boolean, status?: number, json?: unknown }>} */
 const _nicoUserProfileLru = new Map();
+/** @type {Map<string, Promise<{ ok: boolean, status?: number, json?: unknown, skipped?: boolean, cached?: boolean }>>} */
+const _nicoUserProfileInFlight = new Map();
 
-function _nicoUserProfileLruShouldSkip(uid, now) {
-  const at = _nicoUserProfileLru.get(uid);
-  return at != null && now - at < NICO_USER_PROFILE_LRU_TTL_MS;
+function _nicoUserProfileLruGet(uid, now) {
+  const e = _nicoUserProfileLru.get(uid);
+  if (!e) return null;
+  return now - e.at < (e.ok ? NICO_USER_PROFILE_LRU_TTL_MS : NICO_USER_PROFILE_FAIL_TTL_MS) ? e : null;
 }
 
-function _nicoUserProfileLruNote(uid, now) {
+function _nicoUserProfileLruNote(uid, entry) {
   if (_nicoUserProfileLru.has(uid)) _nicoUserProfileLru.delete(uid);
-  _nicoUserProfileLru.set(uid, now);
+  _nicoUserProfileLru.set(uid, entry);
   while (_nicoUserProfileLru.size > NICO_USER_PROFILE_LRU_MAX) {
     const oldest = _nicoUserProfileLru.keys().next().value;
     if (oldest === undefined) break;
@@ -2850,10 +2855,28 @@ function _nicoUserProfileLruNote(uid, now) {
 async function fetchNicoUserProfileJson(uid, force) {
   const id = String(uid == null ? '' : uid).trim();
   if (!NICO_USER_PROFILE_UID_RE.test(id) || Number(id) <= 0) return { ok: false };
-  const now = Date.now();
   // v0.1.1670: force (report export) skips the 10-minute throttle so the report always gets the latest profile.
-  if (force !== true && _nicoUserProfileLruShouldSkip(id, now)) return { ok: false, skipped: true };
-  _nicoUserProfileLruNote(id, now);
+  if (force !== true) {
+    const hit = _nicoUserProfileLruGet(id, Date.now());
+    // 取れたばかりなら、取った中身を返す(別の呼び手が先に聞いても、あとの呼び手に空を返さない)
+    if (hit?.ok) return { ok: true, status: hit.status, json: hit.json, cached: true };
+    if (hit) return { ok: false, skipped: true, status: hit.status };
+    // 同じ人を同時に聞かれたら、取りに行くのは1回だけ
+    const flying = _nicoUserProfileInFlight.get(id);
+    if (flying) return flying;
+  }
+  const p = _fetchNicoUserProfileJsonNow(id);
+  _nicoUserProfileInFlight.set(id, p);
+  try {
+    const r = await p;
+    _nicoUserProfileLruNote(id, { at: Date.now(), ok: r.ok === true && r.json != null, status: r.status, json: r.json });
+    return r;
+  } finally {
+    if (_nicoUserProfileInFlight.get(id) === p) _nicoUserProfileInFlight.delete(id);
+  }
+}
+
+async function _fetchNicoUserProfileJsonNow(id) {
   const url = 'https://nvapi.nicovideo.jp/v1/users/' + encodeURIComponent(id);
   const ac = new AbortController();
   const timer = setTimeout(() => {
