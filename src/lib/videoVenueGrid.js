@@ -7,6 +7,7 @@ import { classifyCommentEmotion, summarizeVenueMood, compareEmotionWarmFirst } f
 import { parseLikeText } from './likeText.js';
 import { commentMetaLineOf } from './commentMetaLine.js';
 import { isVideoReplyOnlyAuthor, videoRepliesReceivedBy } from './videoWatch/videoReplyAuthor.js';
+import { safeSlice } from './htmlText.js';
 
 /** 「新しい」の段に入れる古さの上限(7日) */
 export const VIDEO_GRID_NEW_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -267,7 +268,7 @@ export function buildVideoVenueGridModel(board, opts = {}) {
         const allReplies = videoRepliesReceivedBy(r).map((/** @type {any} */ x) => ({
           id: String(x.channelId || x.id || '').trim(),
           name: String(x.name || '').trim() || String(x.handle || '').replace(/^@/, '') || '視聴者',
-          text: String(x.text || '').replace(/\s+/g, ' ').trim().slice(0, 140),
+          text: safeSlice(String(x.text || '').replace(/\s+/g, ' ').trim(), 140),
           kind: /** @type {'creator' | 'viewer'} */ (x.kind === 'creator' || x.isCreator === true ? 'creator' : 'viewer'),
           ...(String(x.handle || '').trim() ? { handle: String(x.handle).trim() } : {}),
           ...(/^https:\/\//i.test(String(x.avatarUrl || '')) ? { avatarUrl: String(x.avatarUrl) } : {}),
