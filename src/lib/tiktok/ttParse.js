@@ -441,8 +441,10 @@ function ttGiftSeq(g) {
  */
 export function ttGiftRow(g, uniqueIdOfStream) {
   const amount = g.diamond * g.count;
+  // 連打の番号(groupId)が無い連打は、数えた時刻で1回ずつ見分ける(同じ人が同じギフトを2回連打しても2件)
+  const seq = ttGiftSeq(g) || (g.combo && g.postedAtMs > 0 ? `c${Math.floor(g.postedAtMs)}` : '0');
   return {
-    id: `tt-g-${g.user.userId}-${ttGiftSeq(g) || '0'}-${g.giftId}`,
+    id: `tt-g-${g.user.userId}-${seq}-${g.giftId}`,
     ...baseRow(g.user, g.postedAtMs, uniqueIdOfStream),
     text: `${g.name}${g.count > 1 ? ` ×${g.count}` : ''}`,
     kind: amount > 0 ? 'superchat' : 'text',
@@ -466,7 +468,16 @@ export function createTtComboTracker(opts = {}) {
   const pending = new Map();
   /** @type {Set<string>} */
   const done = new Set();
-  const remember = (/** @type {string} */ k) => {
+  // 連打の番号(groupId)が無い連打は見分けの番号が毎回同じ(人|空|ギフト)。終わったあとずっと捨てると、
+  //   同じ人が同じギフトをもう一度連打したときに数えられない。終わってから waitMs のあいだだけ、遅れて来た枠として捨てる。
+  /** @type {Map<string, number>} */
+  const doneAt = new Map();
+  const remember = (/** @type {string} */ k, /** @type {number} */ now) => {
+    if (k.includes('||')) {
+      doneAt.set(k, now);
+      if (doneAt.size > 5000) doneAt.delete(/** @type {string} */ (doneAt.keys().next().value));
+      return;
+    }
     done.add(k);
     if (done.size > 5000) done.delete(/** @type {string} */ (done.values().next().value));
   };
@@ -479,10 +490,18 @@ export function createTtComboTracker(opts = {}) {
     push(g, now) {
       const k = `${g.user.userId}|${ttGiftSeq(g)}|${g.giftId}`;
       if (done.has(k)) return [];
+      const endedAt = doneAt.get(k);
+      if (endedAt !== undefined) {
+        if (now - endedAt < waitMs) {
+          doneAt.set(k, now); // 遅れて続く枠のあいだは捨て続ける
+          return [];
+        }
+        doneAt.delete(k); // 間が空いた=新しい連打
+      }
       if (g.repeatEnd || !g.combo) {
         const prev = pending.get(k);
         pending.delete(k);
-        remember(k);
+        remember(k, now);
         // 終わりの印の個数が途中より小さく来たときは、見た中で一番大きい数にする
         return [prev && prev.g.count > g.count ? { ...g, count: prev.g.count } : g];
       }
@@ -496,7 +515,7 @@ export function createTtComboTracker(opts = {}) {
       for (const [k, p] of pending) {
         if (all || now - p.at >= waitMs) {
           pending.delete(k);
-          remember(k);
+          remember(k, now);
           out.push(p.g);
         }
       }
