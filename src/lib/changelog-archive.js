@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2406',
+    date: '2026-12-08',
+    summary: 'ニコ動の古いコメントを読み飛ばさなくなりました',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      '動画を開いたときに出ていたコメントの間にあった古いコメントも、さかのぼって全部読むようになりました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2405',
     date: '2026-12-07',
     summary: '動画・録画のコメントを最後まで読みます',
