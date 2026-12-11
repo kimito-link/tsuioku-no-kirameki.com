@@ -805,6 +805,21 @@ function isNicoWatchUrl(url) {
   }
 }
 
+/**
+ * 拡張の更新で読み直すタブか。記録や会場の仕組みが載る視聴ページ(ニコ生の配信・ニコニコ動画の視聴)だけ。
+ * トップ・大百科・アカウント設定などを読み直すと、書きかけの文や見ていた位置が消える。
+ */
+function isNicoUpdateReloadTarget(url) {
+  if (isNicoWatchUrl(url)) return true;
+  try {
+    const u = new URL(String(url || ''));
+    const host = u.hostname.toLowerCase();
+    return (host === 'www.nicovideo.jp' || host === 'sp.nicovideo.jp' || host === 'nicovideo.jp') && /^\/watch\//.test(u.pathname || '');
+  } catch {
+    return false;
+  }
+}
+
 const NLS_BOOT_FILES = new Set(['dist/content.js', 'dist/yt-venue-inline.js', 'dist/nico-video-watch.js']);
 /** @type {Set<string>} */
 const nlsBootedFrames = new Set();
@@ -905,6 +920,7 @@ async function reloadExistingWatchTabs(reason = '') {
   let reloaded = 0;
   for (const tab of tabs) {
     if (!tab.id || tab.id === chrome.tabs.TAB_ID_NONE) continue;
+    if (!isNicoUpdateReloadTarget(tab.url || tab.pendingUrl || '')) continue;
     if (foregroundIds && !foregroundIds.has(tab.id)) continue;
     try {
       await chrome.tabs.reload(tab.id);
