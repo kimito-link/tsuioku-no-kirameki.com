@@ -42,8 +42,8 @@ graph LR
   d8 --> d8_7["releases/ 〔リリース〕"]
   d8 --> d8_8["research/ 〔調査/レポート〕"]
   d8 --> d8_9["workflows/ 〔ワークフロー〕"]
-  ROOT --> d9["eval/"]
-  d9 --> d9_0["comment-emotion/"]
+  ROOT --> d9["eval/ 〔評価/テスト〕"]
+  d9 --> d9_0["comment-emotion/ 〔評価/感情/テスト〕"]
   ROOT --> d10["extension/ 〔配布/manifest〕"]
   d10 --> d10_0["data/ 〔データ/応援〕"]
   d10 --> d10_1["dist/ 〔ビルド成果物〕"]
@@ -504,10 +504,10 @@ graph LR
 - `research/`（2 件） — ディープリサーチ成果(ギフトランキング等の調査)  〔調査 / レポート〕
 - `workflows/`（1 件） — 開発ワークフロー設計(TDD/UI-UX ロードマップ等)  〔ワークフロー〕
 
-## `eval/` — ⚠️ 未記入（ROLES に追記）
+## `eval/` — 判定の精度を測る自作の評価セット(実在の利用者のコメントは使わない・外部の AI に送らない)  〔評価 / テスト〕
 <sub>ファイル 3 件</sub>
 
-- `comment-emotion/`（3 件） — ⚠️ 未記入（ROLES に追記）
+- `comment-emotion/`（3 件） — コメントの赤・青・灰(感情)判定の評価セット。辞書に語を足すときに付け間違いが増えないか確かめる(commentEmotionEval.test.js が読む)  〔評価 / 感情 / テスト〕
 
 ## `extension/` — 拡張本体の配布版ソース(ここを編集)。manifest/background/各 html  〔配布 / manifest〕
 <sub>ファイル 189 件</sub>
@@ -546,7 +546,7 @@ graph LR
 - `voice-bridge/`（9 件） — Native音声ホスト・ユーザー単位setup・専用環境検証  〔読み上げ / Native Messaging / 検証〕
 
 ## `scripts/` — ビルド・検証・自動生成スクリプト(build/feature-map/repo-tree-map 等)  〔ビルド / 自動生成〕
-<sub>ファイル 185 件</sub>
+<sub>ファイル 187 件</sub>
 
 - `audit/`（4 件） — 「面(popup/会場/別窓/・live)の間でCSSとDOMがずれていないか」を機械で洗う監査(静的=一度も効かないCSSの検出+基準値のラチェット / 実ブラウザ=hidden・押せない・はみ出し・クリック透過)  〔監査 / CSS / 会場〕
 - `lib/`（11 件） — スクリプト共有の小部品(計器コア等)  〔ビルド / 共有〕
@@ -1164,9 +1164,4 @@ pre-pushのbuild再実行でbuildIdタイムスタンプが毎回変わりdist�
 
 ---
 
-## ⚠️ 役割が未記入のディレクトリ（2）
-
-以下は `ROLES` 辞書に説明が無い。`scripts/repo-tree-map.mjs` の `ROLES` に1行足してから再生成すること。
-
-- `eval/`
-- `eval/comment-emotion/`
+✅ すべてのディレクトリに役割が記入済み。
