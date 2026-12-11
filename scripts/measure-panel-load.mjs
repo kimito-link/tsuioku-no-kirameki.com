@@ -377,7 +377,7 @@ try {
   clearInterval(ticker);
   await page.waitForTimeout(8000);
   samples.push(await snapAll('end+8s'));
-  try { report.postedOrderDiag = await page.evaluate(() => /** @type {any} */ (globalThis).__postedOrderDiag || null); } catch (e) { report.postedOrderDiag = String(e); }
+  report.postedOrderDiag = []; for (const f of page.frames()) { try { report.postedOrderDiag.push({ url: f.url().slice(0, 80), d: await f.evaluate(() => /** @type {any} */ (globalThis).__postedOrderDiag || null) }); } catch (e) { report.postedOrderDiag.push(String(e).slice(0, 80)); } }
   report.recordedEnd = samples[samples.length - 1].recorded;
   report.samples = samples;
   report.expectedRows = prefill + Number(report.flood?.sent || 0);
