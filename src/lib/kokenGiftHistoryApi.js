@@ -180,10 +180,12 @@ export function formatKokenGiftStreamTimeLabel(publishedAt, showTimeBeginAt) {
     return { timeLabel: '—', sortKey: 0 };
   }
   const begin = Number(showTimeBeginAt);
-  let offsetSec = pub;
-  if (Number.isFinite(begin) && begin > 0) {
-    offsetSec = Math.max(0, Math.floor(pub - begin));
+  if (!Number.isFinite(begin) || begin <= 0) {
+    // 開始時刻が無いと経過時間は出せない。公開時刻(epoch 秒)をそのまま H:MM:SS にすると
+    // 「472311:41:54」のような数字になるので「—」にする。並び順は公開時刻のまま保つ。
+    return { timeLabel: '—', sortKey: Math.floor(pub) };
   }
+  const offsetSec = Math.max(0, Math.floor(pub - begin));
   const h = Math.floor(offsetSec / 3600);
   const m = Math.floor((offsetSec % 3600) / 60);
   const s = Math.floor(offsetSec % 60);
