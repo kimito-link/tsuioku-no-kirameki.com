@@ -100,11 +100,12 @@ export function parseFollowerCountText(raw) {
   const viewerish = /視聴|コメント|comment|viewer/i.test(text);
   const followerish = /フォロワー|登録者|ファン|サポーター|follower|subscriber/i.test(text);
   if (viewerish && !followerish) return null;
-  const compactRe = /([\d]+(?:[.,]\d+)?)\s*(億|万|千|[kKmM])(?![a-zA-Z])/gu;
+  // 「1,234万」のように桁区切りのコンマがあるときは区切りとして読む(1.234万 と読まない)。それ以外のコンマは小数(1,2K)
+  const compactRe = /(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d+)?)\s*(億|万|千|[kKmM])(?![a-zA-Z])/gu;
   /** @type {{ count: number, rounded: boolean, raw?: string } | null} */
   let bestCompact = null;
   for (const compact of text.matchAll(compactRe)) {
-    const n = Number(compact[1].replace(',', '.'));
+    const n = Number(/^\d{1,3}(?:,\d{3})+/.test(compact[1]) ? compact[1].replace(/,/g, '') : compact[1].replace(',', '.'));
     const unit = compact[2];
     const mul = unit === '億' ? 100000000 : unit === '万' ? 10000 : unit === '千' ? 1000 : unit.toLowerCase() === 'k' ? 1000 : 1000000;
     const count = Math.round(n * mul);
