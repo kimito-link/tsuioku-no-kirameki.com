@@ -1652,6 +1652,12 @@ const BACKFILL_BG_LV_RE = /^lv\d{1,15}$/;
 
 async function ensureBackfillBgKickAlarm() {
   try {
+    // 既定 OFF。明示 ON のときだけ alarm を張る。OFF なら既存 alarm も消し、毎分 SW を起こさない。
+    const bag = await chrome.storage.local.get(KEY_BACKFILL_BG_KICK_ENABLED);
+    if (bag?.[KEY_BACKFILL_BG_KICK_ENABLED] !== true) {
+      try { await chrome.alarms.clear(BACKFILL_BG_KICK_ALARM); } catch { /* no-op */ }
+      return;
+    }
     const existing = await chrome.alarms.get(BACKFILL_BG_KICK_ALARM);
     if (existing) return;
     chrome.alarms.create(BACKFILL_BG_KICK_ALARM, {
@@ -1945,6 +1951,12 @@ async function runBackfillBgKickTick() {
     /* best-effort: 次の alarm で立て直す */
   }
 }
+
+// 背面 backfill の ON/OFF(KEY_BACKFILL_BG_KICK_ENABLED)に合わせて alarm を張る・消す。
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName !== 'local' || !changes[KEY_BACKFILL_BG_KICK_ENABLED]) return;
+  void ensureBackfillBgKickAlarm();
+});
 
 // popup のトグル（KEY_AUTOPATROL_ENABLED の書き込み）に反応して即 ON/OFF。
 chrome.storage.onChanged.addListener((changes, areaName) => {
