@@ -22,6 +22,15 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2427',
+    date: '2026-12-11',
+    summary: '遅れて届いた顔がゆっくり顔のまま残らなくなりました',
+    items: Object.freeze([
+      '顔の読み込みが遅いあいだに欄が描き直されても、あとから届いた本人の顔に差し替わるようになりました',
+      '横の欄・動画の顔の列・会場・状態ページのどこで届いた顔も、ほかの欄の同じ人の顔に反映されます',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2426',
     date: '2026-12-11',
     summary: '録画のマーケのボタンが点滅しなくなりました',
@@ -224,15 +233,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       '「これ何？」のような質問はネガティブに数えないようにしました',
       '「かわいい」「888」をポジティブ、「つまらん」「下手」を軽いネガティブとして読むようにしました',
       '送信前のやさしい注意が、漢字の「馬鹿」「阿呆」にも出るようになりました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2407',
-    date: '2026-12-08',
-    summary: 'ニコ動の「全部読む」が途中で止まらなくなりました',
-    platforms: Object.freeze(['niconico']),
-    items: Object.freeze([
-      'ニコニコ動画で古いコメントを全部読むとき、最初の読み足しで新しい分が無くても止まらず最後まで読むようになりました',
     ]),
   })
 ]);

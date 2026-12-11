@@ -1304,7 +1304,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3292)
+- 📁 **src/** (3293)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1715,7 +1715,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2902)
+  - 📁 **lib/** (2903)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -4117,6 +4117,7 @@
     - `supportCelebration.test.js`
     - `supportGridDisplayTier.js` — 応援ユーザーの「表示の立ち位置」（LP モック・ユーザーレーン並びの共通ルール）
     - `supportGridDisplayTier.test.js`
+    - `supportGrowthAvatarLateRedraw.test.js`
     - `supportGrowthAvatarLoad.js` — 応援グリッド等のリモート avatar img の読み込みガード。
     - `supportGrowthAvatarLoad.test.js`
     - `supportGrowthInsights.js` — マーケ分析 / HTML レポート向け「次回の行動提案」を既存集計データから組み立てる（純粋関数）。
