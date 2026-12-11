@@ -172,8 +172,16 @@ function isRowPaid(r) {
   return !!r && (r.paid === true || isPaidRecordKind(r.ytKind || r.kind));
 }
 
-/** @type {{ rows: unknown[] | null, len: number, out: unknown[] }} */
-const postedOrderMemo = { rows: null, len: -1, out: [] };
+/**
+ * 書かれた順に並べた結果の控え。横の欄は4万行の記録と500行の直近を交互に並べるので、1つだけだと
+ * 毎回上書きされて控えが効かなかった(2026-12-11 計測: 3,492回のうち使い回し0回)。呼び出しごとに数個持つ。
+ * rows: 並べた配列(同じ物) / len: そのときの長さ / out: 並べた結果 / keys: out の各行の並べる値
+ * counts: 軸を決めた数 / rule: 選んだ軸
+ * @typedef {{ rows: unknown[], len: number, out: unknown[], keys: number[], counts: { numbered: number, written: number, elapsed: number, absolute: number }, rule: string }} PostedOrderMemo
+ */
+/** @type {PostedOrderMemo[]} 新しく使った順 */
+const postedOrderMemos = [];
+const POSTED_ORDER_MEMO_SLOTS = 4;
 
 /** これより小さい数は時点(epoch)ではなく経過。commentTimeOf と同じ境目。 */
 const YEAR_2000_MS = Date.parse('2000-01-01T00:00:00Z');
@@ -222,40 +230,148 @@ function writtenAtMs(row) {
  * @param {unknown[]} rows
  */
 export function rowsInPostedOrder(rows) {
-  if (postedOrderMemo.rows === rows && postedOrderMemo.len === rows.length) return postedOrderMemo.out;
+  for (const m of postedOrderMemos) {
+    if (m.rows === rows && m.len === rows.length) {
+      touchPostedOrderMemo(m);
+      return m.out;
+    }
+  }
+  // 横の欄は描き直しのたびに「前の記録+新しい行」の配列を作る(4万行で毎回並べ直すと、
+  //   描き直し1回で数十〜百ms・ごみ集めも重くなり、同じ拡張の記録の書き込みまで遅れた=2026-12-11 計測)。
+  //   前の配列の行がそのまま先頭に並んでいれば、新しい行だけ並べて前の結果と合わせる(全部並べ直したのと同じ順)。
+  const grown = postedOrderGrownFrom(rows);
+  if (grown) return grown;
   /** @type {{ r: unknown, i: number, t: { axis: string, ms: number } | null, no: number | null, written: number | null }[]} */
   const keyed = rows.map((r, i) => ({ r, i, t: commentTimeOf(r), no: nicoPostedNo(r), written: writtenAtMs(r) }));
-  let elapsed = 0;
-  let absolute = 0;
-  let numbered = 0;
-  let written = 0;
-  for (const k of keyed) {
-    if (k.no != null) numbered += 1;
-    if (k.written != null) written += 1;
-    if (k.t?.axis === 'elapsed') elapsed += 1;
-    else if (k.t?.axis === 'absolute') absolute += 1;
-  }
-  const n = rows.length;
-  const byNo = numbered * 2 >= n && numbered >= elapsed;
-  const byWritten = !byNo && written * 2 >= n && written >= elapsed;
-  const axis = elapsed >= absolute ? 'elapsed' : 'absolute';
+  const counts = { numbered: 0, written: 0, elapsed: 0, absolute: 0 };
+  for (const k of keyed) addPostedOrderCounts(counts, k);
+  const rule = postedOrderRule(counts, rows.length);
+  const keyOf = (/** @type {typeof keyed[number]} */ k) => postedOrderKey(rule, k);
   keyed.sort((a, b) => {
-    const ta = byNo
-      ? (a.no ?? -Infinity)
-      : byWritten
-        ? (a.written ?? -Infinity)
-        : (a.t && a.t.axis === axis ? a.t.ms : -Infinity);
-    const tb = byNo
-      ? (b.no ?? -Infinity)
-      : byWritten
-        ? (b.written ?? -Infinity)
-        : (b.t && b.t.axis === axis ? b.t.ms : -Infinity);
+    const ta = keyOf(a);
+    const tb = keyOf(b);
     return ta === tb ? a.i - b.i : ta - tb;
   });
   const out = keyed.map((k) => k.r);
-  postedOrderMemo.rows = rows;
-  postedOrderMemo.len = rows.length;
-  postedOrderMemo.out = out;
+  rememberPostedOrder(null, { rows, len: rows.length, out, keys: keyed.map(keyOf), counts, rule });
+  return out;
+}
+
+/**
+ * @param {{ numbered: number, written: number, elapsed: number, absolute: number }} counts
+ * @param {{ t: { axis: string, ms: number } | null, no: number | null, written: number | null }} k
+ */
+function addPostedOrderCounts(counts, k) {
+  if (k.no != null) counts.numbered += 1;
+  if (k.written != null) counts.written += 1;
+  if (k.t?.axis === 'elapsed') counts.elapsed += 1;
+  else if (k.t?.axis === 'absolute') counts.absolute += 1;
+}
+
+/**
+ * 番号や書かれた時刻が過半数のときだけ、その軸にする。それ以外は多い方の時刻の軸。
+ * @param {{ numbered: number, written: number, elapsed: number, absolute: number }} c
+ * @param {number} n
+ */
+function postedOrderRule(c, n) {
+  if (c.numbered * 2 >= n && c.numbered >= c.elapsed) return 'no';
+  if (c.written * 2 >= n && c.written >= c.elapsed) return 'written';
+  return c.elapsed >= c.absolute ? 'elapsed' : 'absolute';
+}
+
+/**
+ * @param {string} rule
+ * @param {{ t: { axis: string, ms: number } | null, no: number | null, written: number | null }} k
+ */
+function postedOrderKey(rule, k) {
+  if (rule === 'no') return k.no ?? -Infinity;
+  if (rule === 'written') return k.written ?? -Infinity;
+  return k.t && k.t.axis === rule ? k.t.ms : -Infinity;
+}
+
+/** @param {PostedOrderMemo} m */
+function touchPostedOrderMemo(m) {
+  const at = postedOrderMemos.indexOf(m);
+  if (at > 0) {
+    postedOrderMemos.splice(at, 1);
+    postedOrderMemos.unshift(m);
+  }
+}
+
+/**
+ * @param {PostedOrderMemo | null} replace 元にした控え(あれば置き換える)
+ * @param {PostedOrderMemo} next
+ */
+function rememberPostedOrder(replace, next) {
+  const at = replace ? postedOrderMemos.indexOf(replace) : -1;
+  if (at >= 0) postedOrderMemos.splice(at, 1);
+  postedOrderMemos.unshift(next);
+  if (postedOrderMemos.length > POSTED_ORDER_MEMO_SLOTS) postedOrderMemos.length = POSTED_ORDER_MEMO_SLOTS;
+}
+
+/**
+ * 前に並べた配列の行が同じ順で先頭にあり、後ろに行が増えただけなら、増えた行だけ並べて合わせる。
+ * 軸が変わる・並べる値が数でない行があるときは null(全部並べ直す)。
+ * @param {unknown[]} rows
+ * @returns {unknown[] | null}
+ */
+function postedOrderGrownFrom(rows) {
+  for (const m of postedOrderMemos) {
+    const out = postedOrderGrownFromMemo(rows, m);
+    if (out) return out;
+  }
+  return null;
+}
+
+/**
+ * @param {unknown[]} rows
+ * @param {PostedOrderMemo} m
+ * @returns {unknown[] | null}
+ */
+function postedOrderGrownFromMemo(rows, m) {
+  const prev = m.rows;
+  const prevLen = m.len;
+  // 同じ配列に足された(中身が入れ替わったかもしれない)ときは全部並べ直す。
+  if (prev === rows || prevLen <= 0 || rows.length < prevLen || prev.length < prevLen) return null;
+  if (rows[0] !== prev[0]) return null;
+  for (let i = 1; i < prevLen; i += 1) if (rows[i] !== prev[i]) return null;
+  /** @type {{ r: unknown, i: number, t: { axis: string, ms: number } | null, no: number | null, written: number | null }[]} */
+  const tail = [];
+  const counts = { ...m.counts };
+  for (let i = prevLen; i < rows.length; i += 1) {
+    const r = rows[i];
+    const k = { r, i, t: commentTimeOf(r), no: nicoPostedNo(r), written: writtenAtMs(r) };
+    addPostedOrderCounts(counts, k);
+    tail.push(k);
+  }
+  const rule = postedOrderRule(counts, rows.length);
+  if (rule !== m.rule) return null;
+  const tailKeys = tail.map((k) => postedOrderKey(rule, k));
+  for (const v of tailKeys) if (Number.isNaN(v)) return null;
+  const order = tail.map((_, j) => j).sort((a, b) => (tailKeys[a] === tailKeys[b] ? a - b : tailKeys[a] - tailKeys[b]));
+  const prevOut = m.out;
+  const prevKeys = m.keys;
+  /** @type {unknown[]} */
+  const out = new Array(rows.length);
+  /** @type {number[]} */
+  const keys = new Array(rows.length);
+  // 同じ値なら前からある行(配列で先にある)が先=全部並べ直したときの順と同じ。
+  let a = 0;
+  let b = 0;
+  let w = 0;
+  while (a < prevOut.length || b < order.length) {
+    if (b >= order.length || (a < prevOut.length && prevKeys[a] <= tailKeys[order[b]])) {
+      out[w] = prevOut[a];
+      keys[w] = prevKeys[a];
+      a += 1;
+    } else {
+      out[w] = tail[order[b]].r;
+      keys[w] = tailKeys[order[b]];
+      b += 1;
+    }
+    w += 1;
+  }
+  rememberPostedOrder(m, { rows, len: rows.length, out, keys, counts, rule });
   return out;
 }
 
