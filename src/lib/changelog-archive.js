@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2407',
+    date: '2026-12-08',
+    summary: 'ニコ動の「全部読む」が途中で止まらなくなりました',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      'ニコニコ動画で古いコメントを全部読むとき、最初の読み足しで新しい分が無くても止まらず最後まで読むようになりました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2406',
     date: '2026-12-08',
     summary: 'ニコ動の古いコメントを読み飛ばさなくなりました',
