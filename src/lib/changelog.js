@@ -22,6 +22,16 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2426',
+    date: '2026-12-11',
+    summary: '録画のマーケのボタンが点滅しなくなりました',
+    platforms: Object.freeze(['twitch', 'kick', 'twitcasting', 'abema', 'tiktok', 'niconico', 'showroom', 'mixch', 'whowatch']),
+    items: Object.freeze([
+      '録画のページで、横の欄にコメントがまだ出ていないあいだ、マーケ分析のボタンが一瞬押せるようになって消える動きを止めました',
+      'そのあいだに押しても何も開かなかったボタンは、コメントが出るまで押せないままになります',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2425',
     date: '2026-12-11',
     summary: '録画のマーケ分析が、そのサービスの言葉で出ます',
@@ -223,15 +233,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     platforms: Object.freeze(['niconico']),
     items: Object.freeze([
       'ニコニコ動画で古いコメントを全部読むとき、最初の読み足しで新しい分が無くても止まらず最後まで読むようになりました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2406',
-    date: '2026-12-08',
-    summary: 'ニコ動の古いコメントを読み飛ばさなくなりました',
-    platforms: Object.freeze(['niconico']),
-    items: Object.freeze([
-      '動画を開いたときに出ていたコメントの間にあった古いコメントも、さかのぼって全部読むようになりました',
     ]),
   })
 ]);

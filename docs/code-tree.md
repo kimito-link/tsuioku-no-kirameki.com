@@ -1302,7 +1302,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3291)
+- 📁 **src/** (3292)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1713,7 +1713,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2901)
+  - 📁 **lib/** (2902)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3343,6 +3343,7 @@
     - `marketingExportAdObsWiring.test.js`
     - `marketingExportGate.js` — マーケHTMLのボタンを押せるかの理由。v0.1.2265
     - `marketingExportGate2265.test.js`
+    - `marketingExportGateEarlyEnable.test.js`
     - `marketingExportGateNicoVideo2290.test.js`
     - `marketingExportGateReal2265.test.js`
     - `marketingExportMaskWiring.test.js`

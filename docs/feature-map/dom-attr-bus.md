@@ -67,6 +67,7 @@
 | `data-nl-metric` | extension/popup/nicoEstimatedSpendChip.js<br>lib/platform/platformMetricChrome.js | extension/popup/nicoEstimatedSpendChip.js<br>lib/platform/platformMetricChrome.js |
 | `data-nl-mkt-gate-disabled` | lib/marketingExportGate.js | lib/marketingExportGate.js |
 | `data-nl-mkt-gate-lv` | lib/marketingExportGate.js | lib/marketingExportGate.js |
+| `data-nl-mkt-gate-panel-lv` | lib/marketingExportGate.js | lib/marketingExportGate.js |
 | `data-nl-mkt-title` | lib/marketingExportGate.js | lib/marketingExportGate.js |
 | `data-nl-mod` | lib/atmosphereBalanceRender.js | extension/popup/wireModerationActions.js |
 | `data-nl-mood` | lib/atmosphereBalanceRender.js | lib/atmosphereBalanceRender.js |
