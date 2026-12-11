@@ -21496,8 +21496,7 @@ async function initPopup() {
         const lv = String(data.liveId || '').trim().toLowerCase();
         if (!/^lv\d{1,15}$/.test(lv)) return;
         _cdbBroadcastTotal.note(lv, data.total, Date.now()); // 要約はこの後に書かれる。描き直しが古い件数で新着を読み落とさないよう控える
-        // summary key 変更を合成して既存の coalesced refresh 経路に乗せる（hidden-skip /
-        //   合流 / high-freq 判定をそのまま再利用＝表示中の配信だけ refresh のロジックも共通）。
+        // summary key 変更を合成して既存の coalesced refresh 経路に乗せる（hidden-skip / 合流 / high-freq 判定をそのまま再利用＝表示中の配信だけ refresh のロジックも共通）。
         scheduleCoalescedStorageRefresh(
           { [commentDbSummaryKey(lv)]: { newValue: { total: Number(data.total) || 0 } } },
           () => { tagRefreshReason('cdb_summary_push'); safeRefresh(); }
