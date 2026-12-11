@@ -17150,7 +17150,7 @@ async function tabsSendMessageWithRetry(tabId, message, retryOpts = {}) {
 
 /**
  * @param {string} watchUrl
- * @returns {Promise<{ snapshot: WatchPageSnapshot|null, error: string }>}
+ * @returns {Promise<{ snapshot: WatchPageSnapshot|null, error: string, final?: boolean }>}
  */
 async function requestWatchPageSnapshotFromOpenTabOnce(watchUrl) {
   const candidates = await collectWatchTabCandidates(watchUrl);
@@ -17158,6 +17158,7 @@ async function requestWatchPageSnapshotFromOpenTabOnce(watchUrl) {
   if (!candidates.length) {
     return {
       snapshot: null,
+      final: true, // タブが無いのは待っても同じ=やり直さない(popupWatchSnapshotRetry.js)
       error: 'watchタブが見つからないため、head情報は取得できませんでした。'
     };
   }
@@ -17249,7 +17250,7 @@ async function requestWatchPageSnapshotFromOpenTabOnce(watchUrl) {
  *
  * @param {string} watchUrl
  * @param {{ maxAttempts?: number, baseDelayMs?: number }} [opts]
- * @returns {Promise<{ snapshot: WatchPageSnapshot|null, error: string }>}
+ * @returns {Promise<{ snapshot: WatchPageSnapshot|null, error: string, final?: boolean }>}
  */
 async function requestWatchPageSnapshotFromOpenTab(watchUrl, opts = {}) {
   return retrySnapshotRequestUntilReady(
