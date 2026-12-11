@@ -69,3 +69,47 @@ describe('pickLatestCommentEntry(0.1.2128 の書き直しで選ぶ1件が変わ�
     }
   });
 });
+
+describe('pickLatestCommentEntry: 前に見た配列の続きから見る(2026-12-11)', () => {
+  /** 書き直す前と同じ、先頭から1件ずつ比べる形(控えを使わない) */
+  function refPick(list) {
+    const noOf = (e) => {
+      const raw = e?.commentNo;
+      if (raw === undefined || raw === null || raw === '') return NaN;
+      const s2 = String(raw).trim();
+      return /^\d+$/.test(s2) ? Number(s2) : NaN;
+    };
+    let best = list[0];
+    for (let i = 1; i < list.length; i += 1) {
+      const e = list[i];
+      const a = noOf(e);
+      const b = noOf(best);
+      if (Number.isFinite(a) && Number.isFinite(b) && a !== b) { if (a > b) best = e; continue; }
+      if (Number.isFinite(a) && !Number.isFinite(b)) { best = e; continue; }
+      if (!Number.isFinite(a) && Number.isFinite(b)) continue;
+      if (Number(e?.capturedAt || 0) >= Number(best?.capturedAt || 0)) best = e;
+    }
+    return best;
+  }
+
+  it('後ろに行が増えた配列・中身が同じ別の配列でも、全部見直したのと同じ1件', () => {
+    let seed = 777;
+    const rnd = (n) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % n; };
+    const row = () => ({ commentNo: rnd(4) === 0 ? undefined : String(rnd(50)), capturedAt: rnd(5) === 0 ? undefined : rnd(20) });
+    for (let t = 0; t < 300; t += 1) {
+      let list = Array.from({ length: 1 + rnd(20) }, row);
+      expect(pickLatestCommentEntry(list)).toBe(refPick(list));
+      for (let step = 0; step < 4; step += 1) {
+        list = rnd(3) === 0 ? [...list] : list.concat(Array.from({ length: 1 + rnd(5) }, row));
+        expect(pickLatestCommentEntry(list)).toBe(refPick(list));
+      }
+    }
+  });
+
+  it('前に見た配列と先頭の行が違えば、全部見直す', () => {
+    const a = [{ commentNo: '5' }, { commentNo: '9' }];
+    expect(pickLatestCommentEntry(a)).toBe(a[1]);
+    const b = [{ commentNo: '20' }, a[1], { commentNo: '3' }];
+    expect(pickLatestCommentEntry(b)).toBe(b[0]);
+  });
+});
