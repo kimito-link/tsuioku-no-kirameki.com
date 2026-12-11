@@ -421,11 +421,13 @@ function startReader(roomId, key, bc) {
   })();
 
   return () => {
+    // 最後の束は stopped を立てる前に送る(flush は stopped のとき何もしない)
+    if (flushTimer) clearTimeout(flushTimer);
+    flush();
     stopped = true;
     if (reconnectTimer) clearTimeout(reconnectTimer);
     clearInterval(pingTimer);
     boardSched.stop();
-    flush();
     try {
       ws?.close();
     } catch {
