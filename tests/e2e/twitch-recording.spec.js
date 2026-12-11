@@ -19,6 +19,7 @@ import { captureSupportEvidence } from './supportEvidence.js';
 import { expectVenueBasics } from './venueProbe.js';
 import { paintedText } from './paintedText.js';
 import { withRecordingDiag } from './recordingDiag.js';
+import { readRecordRows } from './readRecordRows.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const extensionPath = path.resolve(__dirname, '../../extension');
@@ -216,22 +217,7 @@ test('Twitch のチャットを記録し、送信も届く', async ({ context, i
   // 記録(IndexedDB yt_kirameki_db)に、このチャンネルの3件だけが入る(別のチャンネルの行は入れない)
   await withRecordingDiag({ sw, context }, () => expect
     .poll(
-      () =>
-        sw.evaluate(
-          (key) =>
-            new Promise((resolve) => {
-              const req = indexedDB.open('yt_kirameki_db');
-              req.onsuccess = () => {
-                const db = req.result;
-                if (!db.objectStoreNames.contains('comments')) return resolve([]);
-                const all = db.transaction('comments').objectStore('comments').index('by_videoId').getAll(IDBKeyRange.only(key));
-                all.onsuccess = () => resolve(all.result.map((/** @type {any} */ r) => `${r.kind}:${r.name}:${r.text}:${r.amount}:${r.currency}:${r.iconUrl ? 'face' : '-'}`).sort());
-                all.onerror = () => resolve([]);
-              };
-              req.onerror = () => resolve([]);
-            }),
-          KEY,
-        ),
+      async () => (await readRecordRows(sw, KEY)).map((/** @type {any} */ r) => `${r.kind}:${r.name}:${r.text}:${r.amount}:${r.currency}:${r.iconUrl ? 'face' : '-'}`).sort(),
       { timeout: 30_000 },
     )
     .toEqual([
