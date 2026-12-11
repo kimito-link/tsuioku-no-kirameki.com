@@ -61,7 +61,7 @@ export function createCoalescedRefreshScheduler(opts = {}) {
   //   8万行の配信では描くのは1回3秒でも、まるごとでは12秒かかり、「描く時間の3倍」の間隔(9秒)より長いので
   //   終わった直後に次が始まっていた(手元の計測・CPU 4倍遅く・生放送のまね: 空き時間 3%)。
   //   まるごとの時間は CYCLE_MIN_COST_MS 以上のときだけ数える(普通の配信の 450ms の間隔は変えない)。
-  const CYCLE_MIN_COST_MS = 1000;
+  const CYCLE_MIN_COST_MS = 500;
   /** 描き直し1回まるごとの時間のならし(ms)。0 = 軽い/まだ測っていない */
   let cycleCostEma = 0;
   // ★v0.1.2226: 外から渡す「いまの最短間隔」(横の欄は renderCadence.js の共通の決まり=文書の心拍が詰まり気味なら 400/800ms)。
