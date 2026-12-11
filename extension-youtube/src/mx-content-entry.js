@@ -284,6 +284,8 @@ function startReader(userId, sessionId, key, socketUrl, onViewers) {
   /** @type {Map<string, any[]>} */
   const profileWait = new Map();
   let profileInFlight = 0;
+  // 止めるときは、プロフィール待ちにせずそのまま記録する(待たせると止まったあとに届かない)
+  let closing = false;
   const PROFILE_WAIT_MS = 1500;
   const releaseProfile = (/** @type {string} */ uid) => {
     const list = profileWait.get(uid);
@@ -341,7 +343,7 @@ function startReader(userId, sessionId, key, socketUrl, onViewers) {
     if (kind === 10 && Number.isFinite(Number(raw?.viewer))) onViewers(Math.max(0, Math.floor(Number(raw.viewer))));
     const learned = mxIconFromRaw(raw);
     if (learned) learnIcon(learned[0], learned[1]);
-    if (!iconAsked && kind === 0 && Number(raw?.anonymous) !== 1) {
+    if (!iconAsked && !closing && kind === 0 && Number(raw?.anonymous) !== 1) {
       const cuid = String(raw?.user_id ?? '');
       if (/^\d{1,15}$/.test(cuid) && !iconBook.has(cuid) && !profileDone.has(cuid) && !seen.has(`mx-${String(raw?.message_id ?? '')}`) && holdForProfile(cuid, raw)) return;
     }
@@ -425,6 +427,8 @@ function startReader(userId, sessionId, key, socketUrl, onViewers) {
     saveDiagSoon();
   };
 
+  // 一度でもつながったか(つなぎ直しのときだけ過去分を読み直すため)
+  let opened = false;
   const connect = () => {
     if (stopped) return;
     if (!socketUrl) {
@@ -442,6 +446,10 @@ function startReader(userId, sessionId, key, socketUrl, onViewers) {
     ws.onopen = () => {
       diag.wsState = 'open';
       backoff = 1000;
+      // つなぎ直せたら、切れていた間の分を読み直す(同じ message_id は重ねない)。
+      //   つながる前に読むと、読んでからつながるまでの分が抜ける。初めての分は始めに読んでいる
+      if (opened) void loadBacklog();
+      opened = true;
       saveDiagSoon();
     };
     ws.onmessage = (ev) => onFrame(typeof ev.data === 'string' ? ev.data : '');
@@ -456,8 +464,6 @@ function startReader(userId, sessionId, key, socketUrl, onViewers) {
     reconnectTimer = setTimeout(() => {
       reconnectTimer = 0;
       connect();
-      // つなぎ直しの間の分を取り戻す(同じ message_id は重ねない)
-      void loadBacklog();
     }, backoff);
     backoff = Math.min(backoff * 2, 60_000);
   };
@@ -490,11 +496,16 @@ function startReader(userId, sessionId, key, socketUrl, onViewers) {
   return () => {
     // 絵を待っていたギフトも絵なしで残す
     if (askTimer) clearTimeout(askTimer);
+    closing = true;
     releaseHeld();
+    // プロフィールを待っていたコメントも、顔なしで残す
+    for (const uid of [...profileWait.keys()]) releaseProfile(uid);
+    // 最後の束は stopped を立てる前に送る(flush は stopped のとき何もしない)
+    if (flushTimer) clearTimeout(flushTimer);
+    flush();
     stopped = true;
     if (reconnectTimer) clearTimeout(reconnectTimer);
     boardSched.stop();
-    flush();
     try {
       ws?.close();
     } catch {

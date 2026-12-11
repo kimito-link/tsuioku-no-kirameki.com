@@ -14,6 +14,7 @@ import {
   listYukkuriCharacterImagePaths
 } from './yukkuriBroadcastSummary.js';
 import { buildUserProfileLinkedLabelHtml } from './userProfileLinkHtml.js';
+import { safeSlice } from './htmlText.js';
 
 /**
  * @typedef {'rinku'|'konta'|'tanunee'} MangaCharacter
@@ -75,7 +76,7 @@ function trimToTitle(s) {
   const t = String(s || '').trim();
   if (!t) return '';
   if (t.length <= 60) return t;
-  return `${t.slice(0, 58)}…`;
+  return `${safeSlice(t, 58)}…`;
 }
 
 /**
