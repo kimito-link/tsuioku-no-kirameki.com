@@ -13,7 +13,7 @@ import { escapeHtml as esc, safeHttpUrl, formatNumberJa as num } from '../lib/ht
 import {
   watchUrlOf, jstClock, elapsedText, freshness, estimateConcurrentForLive, sortByEstimatedConcurrent,
   cacheBust, supporterRows, commentRows, isBlankIcon, createRowChangeTracker, rowKey,
-  LIVE_ID_RE, pinLiveFirst, mergePinnedLive, liveShareText
+  LIVE_ID_RE, pinLiveFirst, mergePinnedLive, liveShareText, minutesAgoText
 } from '../lib/liveRankingView.js';
 import { buildXIntentUrl } from '../lib/xIntentUrl.js';
 import { buildRecentCardHtml } from '../lib/liveRecentHoverCard.js';
@@ -577,7 +577,7 @@ function tickCountdown() {
   if (!elCountdown) return;
   const left = Math.max(0, Math.ceil((_nextAutoAt - Date.now()) / 1000));
   const ago = _lastCapturedAt ? Math.max(0, Math.round((Date.now() - _lastCapturedAt) / 1000)) : null;
-  elCountdown.textContent = (_loading ? '更新中…' : `次の自動更新まで ${left} 秒`) + (ago != null ? `・データは ${ago < 60 ? `${ago} 秒前` : `${Math.floor(ago / 60)} 分前`}の収集` : '');
+  elCountdown.textContent = (_loading ? '更新中…' : `次の自動更新まで ${left} 秒`) + (ago != null ? `・データは ${ago < 60 ? `${ago}秒前` : minutesAgoText(ago / 60)}の収集` : '');
 }
 
 for (const b of elRefreshBtns) b.addEventListener('click', () => load({ refresh: true }));
