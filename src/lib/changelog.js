@@ -22,6 +22,15 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2424',
+    date: '2026-12-11',
+    summary: '録画を開いた横の欄が、そのサービスの見出しで出ます',
+    platforms: Object.freeze(['twitch', 'kick', 'twitcasting', 'abema', 'tiktok']),
+    items: Object.freeze([
+      'Twitch などの録画を再読み込みしても、横の欄に YouTube 用の「同時視聴者数」が出ず、そのサービスの見出しで出るようになりました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2423',
     date: '2026-12-10',
     summary: 'ギフト・広告・コメントの総合ランキングを公開',
@@ -222,14 +231,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       'ニコニコ動画は、ページが最初に読んだ分より古いコメントも、横の欄を開いている間に少しずつ読み足して最後まで読みます(ログインが必要です)',
       'Twitch・Kick・TikTok・ツイキャスの録画も、記録の札に「読み込み中」「最後まで読み込み済み」が出るようになりました',
       'Twitch と TikTok の録画は、読み足す上限を YouTube と同じ 2 万件にしました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2404',
-    date: '2026-12-07',
-    summary: '会場の欄に下の文字が透けて重なるのを直しました',
-    items: Object.freeze([
-      '動画ページなどで会場の欄の下にページの文字があると、文字が透けて二重に見えていたので、映像に重ならない所だけ欄の背景を濃くしました(映像の上は今までどおり薄いまま)',
     ]),
   })
 ]);
