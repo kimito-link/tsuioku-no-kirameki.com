@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2405',
+    date: '2026-12-07',
+    summary: '動画・録画のコメントを最後まで読みます',
+    items: Object.freeze([
+      'ニコニコ動画は、ページが最初に読んだ分より古いコメントも、横の欄を開いている間に少しずつ読み足して最後まで読みます(ログインが必要です)',
+      'Twitch・Kick・TikTok・ツイキャスの録画も、記録の札に「読み込み中」「最後まで読み込み済み」が出るようになりました',
+      'Twitch と TikTok の録画は、読み足す上限を YouTube と同じ 2 万件にしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2404',
     date: '2026-12-07',
     summary: '会場の欄に下の文字が透けて重なるのを直しました',
