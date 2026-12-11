@@ -5040,6 +5040,7 @@ async function runDeferredUserCommentProfileHydrate(ctx) {
     );
     if (refreshGen !== watchPopupRefreshGeneration) return;
     if (!popupUserCommentProfileMap) return;
+    const _hd = (/** @type {any} */ (globalThis).__hydrateDiag ||= { runs: 0, hydrated: 0, paints: 0, readMs: 0 }); _hd.runs += 1;
     const late = normalizeUserCommentProfileMap(profRaw);
     if (!Object.keys(late).length) return;
     const hydrated = hydrateUserCommentProfileMapFromStorage(
@@ -5047,6 +5048,7 @@ async function runDeferredUserCommentProfileHydrate(ctx) {
       late
     );
     if (!hydrated) return;
+    _hd.hydrated += 1;
     const prof = popupMergeUserCommentProfileCache(getArr());
     setArr(prof.arr);
     const save = {};
