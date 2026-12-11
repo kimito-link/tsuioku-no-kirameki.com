@@ -621,7 +621,8 @@ function chooseOfficialCompact(token, fromCount, count) {
  */
 function formatJaCompactCount(count) {
   if (!Number.isFinite(count) || count < 0) return '';
-  if (count >= 100000000) return scaleCompact(count, 100000000, '億');
+  // 万で丸めると 10000万 になる数(99,995,000 以上)も億で書く
+  if (count >= 100000000 || Math.round(count / 100) >= 1000000) return scaleCompact(count, 100000000, '億');
   if (count >= 10000) return scaleCompact(count, 10000, '万');
   return Math.floor(count).toLocaleString('ja-JP');
 }
