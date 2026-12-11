@@ -15,6 +15,7 @@ jobs:
         include:
 
           - { name: nico-profile, panel: nico, throttle: "1", profile: "1" }
+          - { name: nico-t4, panel: nico, throttle: "4", profile: "0" }
 
     steps:
       - uses: actions/checkout@v7
