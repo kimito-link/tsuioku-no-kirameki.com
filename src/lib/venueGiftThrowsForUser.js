@@ -133,7 +133,11 @@ export function giftThrowsForUser(p) {
   }
   // 保存時点の齢は timeAuthority に委ねる(取れなければ null=古いとも新しいとも言わない)。
   const ageMs = ageMsOf(payload.capturedAt, p.nowMs);
-  if (ageMs != null && ageMs > STALE_MS) notes.push(`${Math.floor(ageMs / 60_000)}分前の記録です`);
+  // 長い配信で何時間も前の保存を「180分前」と言わないよう、時間・日の単位にもする(読めない齢は単に「古い記録」)。
+  if (ageMs != null && ageMs > STALE_MS) {
+    const rel = formatVenueHoverRelativeTime(p.nowMs - ageMs, p.nowMs);
+    notes.push(rel ? `${rel}の記録です` : '古い記録です');
+  }
   return { ok: true, rows: all.slice(0, GIFT_THROWS_PANEL_MAX), sumPoints, count: all.length, notes, anonCount, anonPoints, official };
 }
 
