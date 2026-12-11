@@ -56,16 +56,22 @@ export function isProbeRetryEligible(rec, nowMs, policy) {
   return nowMs - lastFailAt > backoffMs;
 }
 
-/** @type {{ failedKeys: Map<string, any>, succeededKeys: Set<string> } | null} */
+/** @typedef {Map<string, Map<HTMLImageElement, () => void>>} LateFaceWaiters */
+/** @type {{ failedKeys: Map<string, any>, succeededKeys: Set<string>, lateWaiters: LateFaceWaiters } | null} */
 let SHARED_AVATAR_LOAD_MEMORY = null;
 /**
  * v0.1.2251: ページに1つの「顔の URL の読み込み結果」の覚え(共有の正本)。
- * @returns {{ failedKeys: Map<string, any>, succeededKeys: Set<string> }}
+ * @returns {{ failedKeys: Map<string, any>, succeededKeys: Set<string>, lateWaiters: LateFaceWaiters }}
  */
 export function sharedAvatarLoadMemory() {
-  if (!SHARED_AVATAR_LOAD_MEMORY) SHARED_AVATAR_LOAD_MEMORY = { failedKeys: new Map(), succeededKeys: new Set() };
+  if (!SHARED_AVATAR_LOAD_MEMORY) {
+    SHARED_AVATAR_LOAD_MEMORY = { failedKeys: new Map(), succeededKeys: new Set(), lateWaiters: new Map() };
+  }
   return SHARED_AVATAR_LOAD_MEMORY;
 }
+
+/** 1つの顔の URL について、届くのを待つ img の数の上限(描き直しが続いても覚えが増え続けないように) */
+const LATE_FACE_WAITERS_PER_KEY = 16;
 
 /**
  * @param {{
@@ -147,6 +153,14 @@ export function createSupportAvatarLoadGuard(options) {
   const failedKeys = memory ? memory.failedKeys : new Map();
   /** @type {Set<string>} */
   const succeededKeys = memory ? memory.succeededKeys : new Set();
+  /*
+   * 2026-12-11: 時間切れのあいだに欄が描き直されて img が新しくなると、新しい img は確かめを始めず
+   *   (失敗の覚えがあるので)、あとから届いた本人の顔は古い img にだけ貼られていた。
+   *   時間切れの URL を頼まれた img をここに並べておき、届いたら一緒に貼る(error で確定したら捨てる)。
+   *   覚えを共有するガードどうしは、この待ち行列も共有する。
+   */
+  /** @type {LateFaceWaiters} */
+  const lateWaiters = memory ? memory.lateWaiters : new Map();
   /** @type {WeakMap<HTMLImageElement, () => void>} */
   const activeProbes = new WeakMap();
   /** その img にいちばん最後に頼んだ顔の URL(時間切れのあとに届いた顔を、別の人の img に貼らない) */
@@ -194,9 +208,13 @@ export function createSupportAvatarLoadGuard(options) {
       // venue-avatar-stale-mirror-DESIGN.md §C-1b: retryPolicy有効かつeligibleなら
       //   再プローブを続行する(拒否せず下へ進む)。ineligibleなら従来どおり拒否。
       //   どちらの経路でも再試行対象の刻印を刻む(retrySweepが後で拾えるように)。
-      const eligible = isProbeRetryEligible(failedKeys.get(key), Date.now(), retryPolicy);
+      const rec = failedKeys.get(key);
+      const eligible = isProbeRetryEligible(rec, Date.now(), retryPolicy);
       try { if (img.dataset.nlsbAvatarRetrySrc !== req) img.dataset.nlsbAvatarRetrySrc = req; } catch { /* no-op: 非DOM環境等 */ } // 0.1.2129: 同じ値なら書かない(描き直しのたびに全員分の変更記録が出ていた)
-      if (!eligible) return null;
+      if (!eligible) {
+        if (rec?.kind === 'timeout') waitForLateFace(img, req, key);
+        return null;
+      }
       retriedTotal += 1;
     }
 
@@ -266,6 +284,7 @@ export function createSupportAvatarLoadGuard(options) {
         try { img.src = alt; } catch { /* no-op: 非DOM環境等 */ }
       }
       onFallbackApplied?.(img);
+      if (kind === 'error') lateWaiters.delete(key);
       if (kind === 'timeout') {
         // 読み込みの知らせ(load / error)は待ち続ける。同じ img の次の確かめ(再試行)は止めない
         cleanup();
@@ -282,6 +301,7 @@ export function createSupportAvatarLoadGuard(options) {
       // pickDisplaySrcがfailedKeys.has(key)を先に見てfallbackを返し続ける(再試行成功が反映
       // されないバグになる)。
       failedKeys.delete(key);
+      flushLateFace(key);
       // 時間切れのあとに届いたとき、その img が別の人の顔に替わっていたら触らない
       if (latestReq.get(img) !== req) {
         cleanup();
@@ -309,9 +329,53 @@ export function createSupportAvatarLoadGuard(options) {
     return probe;
   }
 
+  /**
+   * 時間切れの URL を頼まれた img を、届いたときに貼る相手として覚える。
+   * @param {HTMLImageElement} img
+   * @param {string} req
+   * @param {string} key
+   */
+  function waitForLateFace(img, req, key) {
+    latestReq.set(img, req);
+    const cancelPrev = activeProbes.get(img);
+    if (cancelPrev) {
+      cancelPrev();
+      activeProbes.delete(img);
+    }
+    let waiters = lateWaiters.get(key);
+    if (!waiters) {
+      waiters = new Map();
+      lateWaiters.set(key, waiters);
+    }
+    waiters.delete(img);
+    waiters.set(img, () => {
+      // 待っている間に別の人の顔に替わった img には貼らない
+      if (latestReq.get(img) !== req) return;
+      if (img.getAttribute('src') !== req) img.src = req;
+      try { delete img.dataset.nlsbAvatarRetrySrc; } catch { /* no-op */ }
+      onRemoteSuccess?.(img);
+    });
+    while (waiters.size > LATE_FACE_WAITERS_PER_KEY) {
+      const oldest = waiters.keys().next().value;
+      if (!oldest) break;
+      waiters.delete(oldest);
+    }
+  }
+
+  /** @param {string} key */
+  function flushLateFace(key) {
+    const waiters = lateWaiters.get(key);
+    if (!waiters) return;
+    lateWaiters.delete(key);
+    for (const apply of waiters.values()) {
+      try { apply(); } catch { /* no-op: 1つの img の失敗で他を止めない */ }
+    }
+  }
+
   function clearFailedUrls() {
     failedKeys.clear();
     succeededKeys.clear();
+    lateWaiters.clear();
   }
 
   /**
