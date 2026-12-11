@@ -101,7 +101,7 @@ export function extractChannelIdFromContextMenuParams(params) {
  * @param {string} raw
  * @returns {number}
  */
-function localeAmountNumber(raw) {
+export function localeAmountNumber(raw) {
   const t = String(raw || '').replace(/[\s\u202f]/g, '');
   if (!/^\d[\d.,]*$/.test(t)) return Number.NaN;
   const last = Math.max(t.lastIndexOf(','), t.lastIndexOf('.'));

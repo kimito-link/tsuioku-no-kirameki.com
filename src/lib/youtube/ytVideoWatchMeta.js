@@ -10,6 +10,7 @@
 
 import { countUnreadReplies, parseYtReplyCountLabel } from './ytReplyCount.js';
 import { parseCompactMetricCount } from '../videoWatch/videoOfficialMetricsExtras.js';
+import { localeAmountNumber } from './ytChatParse.js';
 
 const VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 
@@ -459,13 +460,17 @@ export function parseYtPaidCommentAmount(node) {
     if (cur && Number.isFinite(n) && n > 0) return { amount: n, currency: cur };
     return null;
   }
-  const m = text.match(/^\s*([¥￥$€£]|USD|JPY|EUR|GBP)?\s*([\d,]+(?:\.\d+)?)\s*([A-Z]{3})?\s*$/i);
+  // 「€5,00」「5,00 €」のように言語で小数点がカンマになるので、数字は localeAmountNumber で読む
+  const m = text.match(/^\s*([¥￥$€£]|USD|JPY|EUR|GBP)?\s*(\d[\d.,\s\u202f]*?)\s*([¥￥$€£]|[A-Z]{3})?\s*$/i);
   if (!m) return null;
-  const n = Number(String(m[2]).replace(/,/g, ''));
+  const n = localeAmountNumber(m[2]);
   if (!Number.isFinite(n) || n <= 0) return null;
-  const sym = String(m[1] || '').toUpperCase();
+  const tailSym = /^[¥￥$€£]$/.test(String(m[3] || '')) ? String(m[3]) : '';
+  if (m[1] && tailSym) return null;
+  const sym = String(m[1] || tailSym).toUpperCase();
+  const code = tailSym ? '' : String(m[3] || '').toUpperCase();
   const cur =
-    String(m[3] || '').toUpperCase() ||
+    code ||
     (sym === '¥' || sym === '￥' || sym === 'JPY' ? 'JPY' : '') ||
     (sym === '$' || sym === 'USD' ? 'USD' : '') ||
     (sym === '€' || sym === 'EUR' ? 'EUR' : '') ||
