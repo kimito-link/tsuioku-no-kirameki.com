@@ -153,7 +153,7 @@ import { eventScoreRankingStorageKey } from '../lib/eventScoreRankingRelay.js';
 import { eventVotingRankingStorageKey } from '../lib/auditionEventRankingApi.js';
 import { buildEventRankingReportModel } from '../lib/eventRankingReportModel.js';
 import { normalizeBroadcasterProfileModel } from '../lib/broadcasterProfileCard.js';
-import { formatCardFreshnessNote } from '../lib/cardFreshnessNote.js';
+import { formatAgoLabel, formatCardFreshnessNote } from '../lib/cardFreshnessNote.js';
 import {
   pickGiftHistorySource,
   pickKokenSubAppVsLiveGiftHistory
@@ -3091,12 +3091,8 @@ async function updateIngestHeartbeatDisplay(liveId) {
     const stale = ageSec > 5 * 60;
     setHiddenIfChanged(el, false);
     el.classList.toggle('is-stale', stale);
-    const ageLabel =
-      ageSec < 60
-        ? `${ageSec}秒前`
-        : ageSec < 3600
-          ? `${Math.floor(ageSec / 60)}分前`
-          : `${Math.floor(ageSec / 3600)}時間前`;
+    // 数日前の配信を開き直したときも「72時間前」でなく「3日前」と読めるよう、共有の言い方を使う
+    const ageLabel = formatAgoLabel(ageSec * 1000);
     const sourceLabel =
       latest.source === 'ndgr'
         ? 'NDGR'
