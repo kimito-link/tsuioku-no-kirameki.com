@@ -17,6 +17,7 @@ import {
 } from './marketingTimeSpan.js';
 import { emotionColorOf, SENTIMENT_EMOTION_KIND, compareEmotionWarmFirst } from './commentEmotionHeatmap.js';
 import { escapeAttr, escapeHtml } from './htmlEscape.js';
+import { safeSlice } from './htmlText.js';
 import { maskLabelForShare } from './privacyDisplay.js';
 import { yukkuriBroadcastSummaryEmbeddedCss } from './yukkuriBroadcastSummary.js';
 import { mangaBroadcastSummaryEmbeddedCss } from './mangaBroadcastSummary.js';
@@ -4050,7 +4051,7 @@ function sectionBroadcasterExternalLinks(links) {
         label = href;
       }
     }
-    if (label.length > 60) label = `${label.slice(0, 57)}…`;
+    if (label.length > 60) label = `${safeSlice(label, 57)}…`;
     chips.push(
       `<a class="mkt-ext-link-chip" href="${escapeAttr(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>`
     );
