@@ -89,6 +89,19 @@ export function elapsedText(beginSec, nowMs) {
 }
 
 /**
+ * 経過分を「〇分前」の言い方にする。収集が一晩止まったときに「720分前」でなく「12時間前」と読めるよう、
+ * 2時間からは時間、2日からは日に上げる。
+ * @param {number} min
+ * @returns {string}
+ */
+export function minutesAgoText(min) {
+  const m = Math.max(0, Math.floor(Number(min) || 0));
+  if (m < 120) return `${m}分前`;
+  const h = Math.floor(m / 60);
+  return h < 48 ? `${h}時間前` : `${Math.floor(h / 24)}日前`;
+}
+
+/**
  * 収集時刻の鮮度。★しきい値超えは stale:true で明示する(古い値が黙って表示され続けないように)。
  * @param {unknown} capturedAt ms
  * @param {number} nowMs
@@ -102,7 +115,7 @@ export function freshness(capturedAt, nowMs, staleMin = STALE_MIN) {
   const age = ageMsOf(at, nowMs);
   if (age == null) return { text: '', stale: false };
   const min = Math.floor(age / 60000);
-  if (min >= staleMin) return { text: `⚠ ${min}分前の情報です（更新が止まっている可能性があります）`, stale: true };
+  if (min >= staleMin) return { text: `⚠ ${minutesAgoText(min)}の情報です（更新が止まっている可能性があります）`, stale: true };
   if (min < 1) return { text: 'たった今 更新', stale: false };
   return { text: `${min}分前 更新`, stale: false };
 }

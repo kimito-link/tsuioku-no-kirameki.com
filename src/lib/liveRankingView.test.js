@@ -37,7 +37,7 @@ describe('liveRankingView', () => {
     expect(freshness(now - 10_000, now)).toEqual({ text: 'たった今 更新', stale: false });
     expect(freshness(now - 5 * 60_000, now)).toEqual({ text: '5分前 更新', stale: false });
     expect(freshness(now - STALE_MIN * 60_000, now).stale).toBe(true);
-    expect(freshness(now - 120 * 60_000, now).text).toContain('120分前');
+    expect(freshness(now - 120 * 60_000, now).text).toContain('2時間前');
     expect(freshness(now + 60_000, now)).toEqual({ text: '', stale: false });
     expect(freshness(0, now)).toEqual({ text: '', stale: false });
   });
