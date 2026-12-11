@@ -47,11 +47,12 @@ describe('measure-feel(体感の数の線と集計)', () => {
 
   it('新着が札に出るまでの内訳: 区間ごとの p75 を出し、測れなかった区間は数えない', () => {
     const parts = newToBadgeSplit([
-      { sent: 0, savedAt: 100, storeAt: 120, seenAt: 1200 },
-      { sent: 0, savedAt: 200, storeAt: 210, seenAt: 1300 },
+      { sent: 0, bcAt: 90, savedAt: 100, storeAt: 120, seenAt: 1200 },
+      { sent: 0, bcAt: 80, savedAt: 200, storeAt: 210, seenAt: 1300 },
       { sent: 0, savedAt: 150, storeAt: null, seenAt: 1250 },
       { sent: 0, savedAt: 120, storeAt: 110, seenAt: null },
     ]);
+    expect(parts.toBroadcastMs).toBe(90);
     expect(parts.toSavedMs).toBe(150);
     // 知らせが返事より先に届いた回は 0 と数える
     expect(parts.savedToStoreMs).toBe(20);
@@ -59,6 +60,6 @@ describe('measure-feel(体感の数の線と集計)', () => {
   });
 
   it('新着が札に出るまでの内訳: 何も測れなければ未測定(null)', () => {
-    expect(newToBadgeSplit([])).toEqual({ toSavedMs: null, savedToStoreMs: null, storeToBadgeMs: null });
+    expect(newToBadgeSplit([])).toEqual({ toBroadcastMs: null, toSavedMs: null, savedToStoreMs: null, storeToBadgeMs: null });
   });
 });
