@@ -476,6 +476,26 @@
       ]
     },
     {
+      "file": "src/lib/htmlText.js",
+      "featureCount": 6,
+      "features": [
+        "comeview",
+        "content",
+        "live-ranking",
+        "popup",
+        "status",
+        "venue"
+      ],
+      "labels": [
+        "コメビュ(別窓)",
+        "記録エンジン(watchページ常駐)",
+        "Web版 追憶のきらめき ランキング(/live/)",
+        "ポップアップ(応援レーン)",
+        "状態速報ページ",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/parseGiftComment.js",
       "featureCount": 6,
       "features": [
@@ -658,24 +678,6 @@
         "記録エンジン(watchページ常駐)",
         "ポップアップ(応援レーン)",
         "状態速報ページ",
-        "会場モード(standalone)"
-      ]
-    },
-    {
-      "file": "src/lib/htmlText.js",
-      "featureCount": 5,
-      "features": [
-        "comeview",
-        "content",
-        "live-ranking",
-        "popup",
-        "venue"
-      ],
-      "labels": [
-        "コメビュ(別窓)",
-        "記録エンジン(watchページ常駐)",
-        "Web版 追憶のきらめき ランキング(/live/)",
-        "ポップアップ(応援レーン)",
         "会場モード(standalone)"
       ]
     },
@@ -12575,6 +12577,16 @@
     },
     {
       "file": "src/lib/youtube/youtubeExportTabMatch.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/youtube/ytChatParse.js",
       "featureCount": 1,
       "features": [
         "popup"
