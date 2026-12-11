@@ -377,6 +377,7 @@ try {
   clearInterval(ticker);
   await page.waitForTimeout(8000);
   samples.push(await snapAll('end+8s'));
+  try { report.postedOrderDiag = await page.evaluate(() => /** @type {any} */ (globalThis).__postedOrderDiag || null); } catch (e) { report.postedOrderDiag = String(e); }
   report.recordedEnd = samples[samples.length - 1].recorded;
   report.samples = samples;
   report.expectedRows = prefill + Number(report.flood?.sent || 0);

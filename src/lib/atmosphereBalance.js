@@ -302,11 +302,26 @@ function rememberPostedOrder(rows, out, keys, counts, rule) {
  * @returns {unknown[] | null}
  */
 function postedOrderGrownFrom(rows) {
+  const D = /** @type {any} */ (globalThis).__postedOrderDiag || (/** @type {any} */ (globalThis).__postedOrderDiag = { calls: 0, grown: 0, why: {}, mis: [] });
+  D.calls += 1;
+  const r0 = postedOrderGrownFromInner(rows, D);
+  if (r0) D.grown += 1;
+  return r0;
+}
+/** @param {unknown[]} rows @param {any} D */
+function postedOrderGrownFromInner(rows, D) {
+  const why = (/** @type {string} */ k) => { D.why[k] = (D.why[k] || 0) + 1; return null; };
   const prev = postedOrderMemo.rows;
   const prevLen = postedOrderMemo.len;
   // 同じ配列に足された(中身が入れ替わったかもしれない)ときは全部並べ直す。
-  if (!prev || prev === rows || prevLen <= 0 || rows.length <= prevLen || prev.length < prevLen) return null;
-  for (let i = 0; i < prevLen; i += 1) if (rows[i] !== prev[i]) return null;
+  if (!prev) return why('noPrev');
+  if (prev === rows) return why('same');
+  if (rows.length <= prevLen) return why(rows.length === prevLen ? 'eqLen' : 'shorter');
+  for (let i = 0; i < prevLen; i += 1) if (rows[i] !== prev[i]) {
+    const a = /** @type {any} */ (rows[i]); const b = /** @type {any} */ (prev[i]);
+    if (D.mis.length < 12) D.mis.push({ i, prevLen, len: rows.length, sameId: a?.id === b?.id, idA: a?.id, idB: b?.id, noA: a?.commentNo, noB: b?.commentNo, keysA: a ? Object.keys(a).length : 0, keysB: b ? Object.keys(b).length : 0 });
+    return why('prefix');
+  }
   /** @type {{ r: unknown, i: number, t: { axis: string, ms: number } | null, no: number | null, written: number | null }[]} */
   const tail = [];
   const counts = { ...postedOrderMemo.counts };
@@ -317,7 +332,7 @@ function postedOrderGrownFrom(rows) {
     tail.push(k);
   }
   const rule = postedOrderRule(counts, rows.length);
-  if (rule !== postedOrderMemo.rule) return null;
+  if (rule !== postedOrderMemo.rule) return why('rule');
   const tailKeys = tail.map((k) => postedOrderKey(rule, k));
   for (const v of tailKeys) if (Number.isNaN(v)) return null;
   const order = tail.map((_, j) => j).sort((a, b) => (tailKeys[a] === tailKeys[b] ? a - b : tailKeys[a] - tailKeys[b]));
