@@ -96,6 +96,25 @@ export function extractChannelIdFromContextMenuParams(params) {
 }
 
 /**
+ * 表示の言語で書き方が違う金額の数字を読む（「5.00」「5,00」「1,000」「1.000,50」「1 000」）。
+ * 最後の区切りの後ろが3桁ちょうどなら桁区切り、それ以外は小数点とみなす。
+ * @param {string} raw
+ * @returns {number}
+ */
+function localeAmountNumber(raw) {
+  const t = String(raw || '').replace(/[\s\u202f]/g, '');
+  if (!/^\d[\d.,]*$/.test(t)) return Number.NaN;
+  const last = Math.max(t.lastIndexOf(','), t.lastIndexOf('.'));
+  if (last < 0) return Number(t);
+  const tail = t.slice(last + 1);
+  const head = t.slice(0, last).replace(/[.,]/g, '');
+  const other = t[last] === ',' ? '.' : ',';
+  // 後ろが3桁で、もう片方の区切りが前に無い: 「1,000」「1.000」「1,000,000」は桁区切り
+  if (tail.length === 3 && !t.slice(0, last).includes(other)) return Number(head + tail);
+  return Number(`${head}.${tail}`);
+}
+
+/**
  * スパチャ・ステッカーの金額表記（例: `￥500`, `$10.00`, `NT$150.00`, `SGD 20.00`）を
  * 数値と通貨コードに分解する。通貨換算は行わない。
  *
@@ -115,11 +134,16 @@ export function parsePurchaseAmount(raw) {
     currency = isoMatch[1];
     rest = isoMatch[2];
   } else {
-    // 2) 通貨記号プレフィックス
+    // 2) 通貨記号プレフィックス。3) 欧州などの「1.000,00 €」のように後ろに付く記号
     for (const [symbol, code] of CURRENCY_PREFIX_MAP) {
       if (rest.startsWith(symbol)) {
         currency = code;
         rest = rest.slice(symbol.length).trim();
+        break;
+      }
+      if (rest.endsWith(symbol) && /\d\s*$/.test(rest.slice(0, -symbol.length))) {
+        currency = code;
+        rest = rest.slice(0, -symbol.length).trim();
         break;
       }
     }
@@ -127,8 +151,7 @@ export function parsePurchaseAmount(raw) {
 
   if (!currency) return { amount: 0, currency: '' };
 
-  const numStr = rest.replace(/,/g, '').trim();
-  const amount = Number.parseFloat(numStr);
+  const amount = localeAmountNumber(rest);
   if (!Number.isFinite(amount) || amount <= 0) {
     return { amount: 0, currency: '' };
   }
