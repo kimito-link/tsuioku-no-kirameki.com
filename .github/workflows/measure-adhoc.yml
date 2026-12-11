@@ -2,7 +2,7 @@ name: measure-adhoc
 # 一時的な計測(このブランチだけ・master には入れない)。
 on:
   push:
-    branches: [claude/measure-adhoc-panel3]
+    branches: [claude/measure-adhoc-panel4]
 permissions:
   contents: read
 jobs:
