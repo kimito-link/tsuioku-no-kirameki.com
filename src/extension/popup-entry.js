@@ -794,6 +794,7 @@ import {
   pulseRowsFromKokenRows
 } from '../lib/laneTileStats.js';
 import { laneHeatFromRows, LANE_HEAT_WINDOW_MS } from '../lib/laneHeatTracker.js';
+import { createCdbBroadcastTotalMemo } from '../lib/cdbBroadcastTotal.js';
 import { countStalePulses, createLanePulseProbe, recordLanePulseObserve, snapshotLanePulseProbe } from '../lib/lanePulseProbe.js';
 import { createCommentRateTrack, formatCommentRate } from '../lib/officialCommentRate.js';
 import { createGiftPulseRegistry } from '../lib/liveGiftPulse.js';
@@ -10752,6 +10753,7 @@ let _kokenLaneResult = null;
  *   頻繁な refresh で read が多重発生し追い越しレースを起こしていた主因への対処。
  *   joinCount() で合流回数(=新規 read を省けた回数)を状態速報の計器として読む。 */
 const _heavyReadSingleFlight = createSingleFlightByKey();
+const _cdbBroadcastTotal = createCdbBroadcastTotalMemo(); // 2026-12-11: offscreen が先に知らせた件数(要約より新しい・lib/cdbBroadcastTotal.js)
 /** 鮮度注記用の最終データ反映時刻（epoch ms）。 */
 let _giftHistoryNorthStarCapturedAtMs = 0;
 /** @type {ReturnType<typeof setTimeout>|null} */
@@ -15605,7 +15607,7 @@ async function refresh() {
   //   断つ。total が増えた（新チャンク追記）ときだけ読み直す。
   // v0.1.514: IDB モードは cdbSummary.total を同じバージョン印として使う。
   const currentChunkTotal = idbMode
-    ? Math.max(0, Number(cdbSummary.total) || 0)
+    ? _cdbBroadcastTotal.effectiveTotal(lv, Math.max(0, Number(cdbSummary.total) || 0), Date.now())
     : commentsChunked
     ? Math.max(0, Number(/** @type {any} */ (lightChunkIndexRaw).total) || 0)
     : null;
@@ -21493,6 +21495,7 @@ async function initPopup() {
         if (!data || data.type !== 'cdb_summary') return;
         const lv = String(data.liveId || '').trim().toLowerCase();
         if (!/^lv\d{1,15}$/.test(lv)) return;
+        _cdbBroadcastTotal.note(lv, data.total, Date.now()); // 要約はこの後に書かれる。描き直しが古い件数で新着を読み落とさないよう控える
         // summary key 変更を合成して既存の coalesced refresh 経路に乗せる（hidden-skip /
         //   合流 / high-freq 判定をそのまま再利用＝表示中の配信だけ refresh のロジックも共通）。
         scheduleCoalescedStorageRefresh(
