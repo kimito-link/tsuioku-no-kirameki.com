@@ -24,6 +24,14 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2404',
+    date: '2026-12-07',
+    summary: '会場の欄に下の文字が透けて重なるのを直しました',
+    items: Object.freeze([
+      '動画ページなどで会場の欄の下にページの文字があると、文字が透けて二重に見えていたので、映像に重ならない所だけ欄の背景を濃くしました(映像の上は今までどおり薄いまま)',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2403',
     date: '2026-12-07',
     summary: '横の欄を上へ戻すとき引っかかるのを直しました',
