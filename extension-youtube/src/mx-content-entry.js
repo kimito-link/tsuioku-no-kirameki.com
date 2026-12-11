@@ -249,9 +249,11 @@ function startReader(userId, sessionId, key, socketUrl, onViewers) {
     askIds.clear();
     if (!ids.length) return;
     let done = false;
-    /** @param {Record<string, string>} images */
-    const apply = (images) => {
-      if (done) return;
+    // 2秒で待ちきれなかったあとに絵が届いたら、待たせたコメントは出したあとなので、次からのギフトのために絵だけ覚える
+    /** @param {Record<string, string>} images @param {boolean} [reply] 拡張の裏側からの返事 */
+    const apply = (images, reply = false) => {
+      if (done && !reply) return;
+      const first = !done;
       done = true;
       for (const it of items.values()) {
         if (!it.resourceId || !ids.includes(it.resourceId)) continue;
@@ -260,7 +262,7 @@ function startReader(userId, sessionId, key, socketUrl, onViewers) {
         if (u) it.imageUrl = u;
       }
       diag.giftImages = [...items.values()].filter((it) => it.imageUrl).length;
-      releaseHeld();
+      if (first) releaseHeld();
     };
     const timer = setTimeout(() => apply({}), 2000);
     try {
@@ -269,7 +271,7 @@ function startReader(userId, sessionId, key, socketUrl, onViewers) {
         void chrome.runtime.lastError;
         clearTimeout(timer);
         if (!r?.ok) diag.giftImageFail += 1;
-        apply(r?.ok ? r.images : {});
+        apply(r?.ok ? r.images : {}, true);
       });
     } catch {
       clearTimeout(timer);
