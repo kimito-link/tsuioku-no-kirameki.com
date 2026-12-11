@@ -30,8 +30,8 @@ export const MUTANTS = [
     name: 'captured-at-only',
     why: 'vpos を見ず受け取った時刻で数える(過去ログの読み足しで全員に札)',
     file: 'src/lib/laneHeatTracker.js',
-    from: '    const recent = v > -Infinity ? v * 10 >= vposFromMs',
-    to: '    const recent = false ? v * 10 >= vposFromMs',
+    from: '    const recent = vk === vk ? vk >= vposFromMs',
+    to: '    const recent = false ? vk >= vposFromMs',
     blame: 'src/lib/laneHeatTracker.js'
   },
   {

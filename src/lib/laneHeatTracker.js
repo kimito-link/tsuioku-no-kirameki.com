@@ -25,7 +25,7 @@
  *     窓は [now - windowMs, now + 5秒](時計のずれ)。
  *   ・時刻の無い行・userId の無い行は数えない(書いた時刻が分からない行を「いま」とみなさない)。
  *   ・同じ行が2度入らないよう、呼ぶ側は記録の行(重複を除いた保存行)を渡す。
- * 純関数(タイマーも状態も無い)。
+ * 結果は行と now だけで決まる(タイマーは無い。行ごとの時刻の控えだけ持つ: laneHeatRowKeys)。
  */
 import { tierForCommentDelta } from './commentDeltaTier.js';
 import { CANONICAL_TIME_FIELD } from './timeAuthority.js';
@@ -44,30 +44,26 @@ export function laneHeatFromRows(rows, nowMs, opts = {}) {
   const windowMs = Number(opts.windowMs) > 0 ? Number(opts.windowMs) : LANE_HEAT_WINDOW_MS;
   const now = Number(nowMs) || 0;
   const list = Array.isArray(rows) ? rows : [];
+  // 行ごとの時刻は控え(laneHeatRowKeys)から読む。増えた分だけ読み足すので、毎回全部の行を読み直さない。
+  const k = laneHeatRowKeys(list);
   // vpos の時計: いまの位置(ミリ秒) = 一番新しい vpos + その行を受け取ってからの経過
-  let maxVpos = -Infinity;
-  let maxVposAt = 0;
-  for (let i = 0; i < list.length; i += 1) {
-    const v = vposOf(list[i]);
-    if (v > maxVpos) {
-      maxVpos = v;
-      maxVposAt = Number(list[i]?.[CANONICAL_TIME_FIELD]) || 0;
-    }
-  }
-  const vposNowMs = maxVpos > -Infinity ? maxVpos * 10 + (maxVposAt > 0 ? Math.max(0, now - maxVposAt) : 0) : 0;
+  const maxVposAt = k.maxVposAt || 0;
+  const vposNowMs = k.maxVpos > -Infinity ? k.maxVpos * 10 + (maxVposAt > 0 ? Math.max(0, now - maxVposAt) : 0) : 0;
   const vposFromMs = vposNowMs - windowMs;
   const from = now - windowMs;
   const to = now + LANE_HEAT_FUTURE_SLACK_MS;
   /** @type {Map<string, { heat: number, lastAt: number }>} */
   const acc = new Map();
-  for (let i = 0; i < list.length; i += 1) {
-    const r = list[i];
-    const v = vposOf(r);
-    const at = Number(r?.[CANONICAL_TIME_FIELD]);
-    const recent = v > -Infinity ? v * 10 >= vposFromMs : (() => { const p = postedAtOf(r, at); return p >= from && p <= to; })();
+  const n = list.length;
+  for (let i = 0; i < n; i += 1) {
+    const vk = k.vposMs[i];
+    const pAt = k.postedAt[i];
+    const recent = vk === vk ? vk >= vposFromMs : pAt >= from && pAt <= to;
     if (!recent) continue;
+    const r = list[i];
     const uid = r && r.userId != null ? String(r.userId).trim() : '';
     if (!uid) continue;
+    const at = k.at[i];
     const seenAt = at > 0 ? at : 0;
     const cur = acc.get(uid);
     if (cur) {
@@ -81,6 +77,84 @@ export function laneHeatFromRows(rows, nowMs, opts = {}) {
   const out = new Map();
   for (const [uid, v] of acc) out.set(uid, { heat: v.heat, tier: tierForCommentDelta(v.heat), lastAt: v.lastAt });
   return out;
+}
+
+/**
+ * 行ごとの時刻の控え。札は数秒ごとに数え直し、記録の行は数万行あるので、毎回すべての行から vpos・時刻を
+ * 読み直すと横の欄が重くなる(大きな記録で 2分に約5秒)。行の並びは前回の並びの後ろに足されるだけのことが多いので、
+ * 前回と同じ行が同じ順に並んでいる分(行そのものが同じかを1つずつ確かめる)はそのまま使い、増えた分だけ読む。
+ * 同じ行は中身が変わらないとみなす(userId は数えるたびに行から読む)。
+ * 並びの違う配列が交互に来ても控えが追い出されないよう、4つまで持つ。
+ * @typedef {{ refs: any[], vposMs: Float64Array, postedAt: Float64Array, at: Float64Array, maxVpos: number, maxVposAt: number }} LaneHeatKeys
+ */
+/** @type {LaneHeatKeys[]} */
+const laneHeatKeyMemos = [];
+const LANE_HEAT_KEY_MEMO_SLOTS = 4;
+
+/**
+ * @param {ReadonlyArray<any>} list
+ * @returns {LaneHeatKeys}
+ */
+function laneHeatRowKeys(list) {
+  const n = list.length;
+  /** @type {LaneHeatKeys|null} */
+  let best = null;
+  let bestAt = -1;
+  for (let s = 0; s < laneHeatKeyMemos.length; s += 1) {
+    const m = laneHeatKeyMemos[s];
+    const len = m.refs.length;
+    if (len > n || (best && len <= best.refs.length)) continue;
+    let same = true;
+    for (let i = 0; i < len; i += 1) {
+      if (m.refs[i] !== list[i]) { same = false; break; }
+    }
+    if (same) { best = m; bestAt = s; }
+  }
+  if (best) {
+    laneHeatKeyMemos.splice(bestAt, 1);
+  } else {
+    best = { refs: [], vposMs: new Float64Array(0), postedAt: new Float64Array(0), at: new Float64Array(0), maxVpos: -Infinity, maxVposAt: 0 };
+    if (laneHeatKeyMemos.length >= LANE_HEAT_KEY_MEMO_SLOTS) laneHeatKeyMemos.pop();
+  }
+  laneHeatKeyMemos.unshift(best);
+  const start = best.refs.length;
+  if (start === n) return best;
+  if (best.vposMs.length < n) {
+    const cap = Math.max(n, best.vposMs.length * 2, 64);
+    best.vposMs = growFloat64(best.vposMs, cap, start);
+    best.postedAt = growFloat64(best.postedAt, cap, start);
+    best.at = growFloat64(best.at, cap, start);
+  }
+  for (let i = start; i < n; i += 1) {
+    const r = list[i];
+    const v = vposOf(r);
+    const at = Number(r?.[CANONICAL_TIME_FIELD]);
+    best.at[i] = at;
+    best.postedAt[i] = postedAtOf(r, at);
+    if (v > -Infinity) {
+      best.vposMs[i] = v * 10;
+      if (v > best.maxVpos) {
+        best.maxVpos = v;
+        best.maxVposAt = at || 0;
+      }
+    } else {
+      best.vposMs[i] = NaN;
+    }
+    best.refs.push(r);
+  }
+  return best;
+}
+
+/** @param {Float64Array} a @param {number} cap @param {number} used */
+function growFloat64(a, cap, used) {
+  const b = new Float64Array(cap);
+  b.set(a.subarray(0, used));
+  return b;
+}
+
+/** テスト用: 控えを捨てる。 */
+export function resetLaneHeatMemoForTest() {
+  laneHeatKeyMemos.length = 0;
 }
 
 /**
