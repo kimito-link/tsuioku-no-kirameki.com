@@ -2488,12 +2488,6 @@
       "count": 1
     },
     {
-      "file": "src/lib/sidepanelFlashSurvives.behavior.test.js",
-      "kind": "file-uri",
-      "pathHash": "1f64ca99485a46cff531da9728206fadf8a0f8cb00407d138a39ae04d7ba93dd",
-      "count": 1
-    },
-    {
       "file": "src/lib/twitch/twIrcParse.test.js",
       "kind": "unc",
       "pathHash": "44409e6f8cedd6c4ae1247a4b819e732b9dcfe3156672d01726d9fce85af6c70",

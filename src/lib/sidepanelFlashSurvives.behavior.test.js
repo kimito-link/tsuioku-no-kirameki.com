@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -65,7 +65,8 @@ describe('サイドパネル自己診断: 黒→正常 の経過で🔴が残る
 
     // モジュールを毎回新しく読み込む(トップレベルのタイマーが走る)。
     const url = path.join(root, 'extension/sidepanel-entry.js');
-    await import(`file://${url.replace(/\\/g, '/')}?t=${Math.random()}`);
+    const href = `${pathToFileURL(url).href}?t=${Math.random()}`;
+    await import(href);
 
     // 時間を進めながらタイマーを消化する。
     for (const step of [0, 60, 120, 200, 300, 450, 600, 800, 1100, 1500, 2000, 2500, 3500]) {
