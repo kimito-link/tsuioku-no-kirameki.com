@@ -1109,7 +1109,9 @@ function buildSupporterPowerOutputs(rows, opts) {
  */
 function csvCell(v) {
   if (v === undefined || v === null) return '';
-  const s = String(v);
+  let s = String(v);
+  // 表示名は誰でも付けられる。「=」などで始まると Excel が式として動かすので、頭に「'」を足して文字のまま開かせる
+  if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = `'${s}`;
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 

@@ -4851,6 +4851,9 @@ function commenterFollowCsvDownloadScriptHtml(buttonId) {
   function csvCell(value){
     if(value===undefined||value===null)return '';
     var s=String(value);
+    // 頭が = + - @ タブ CR(文字の番号 61 43 45 64 9 13)なら Excel が式にするので「'」を足す
+    var k=s.charCodeAt(0);
+    if((k===61||k===43||k===45||k===64||k===9||k===13)&&!/^-?[0-9]+([.][0-9]+)?$/.test(s))s="'"+s;
     return /[",\\r\\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
   }
   function toInt(value){
