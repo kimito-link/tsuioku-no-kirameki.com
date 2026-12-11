@@ -427,6 +427,8 @@ function startReader(userId, sessionId, key, socketUrl, onViewers) {
     saveDiagSoon();
   };
 
+  // 一度でもつながったか(つなぎ直しのときだけ過去分を読み直すため)
+  let opened = false;
   const connect = () => {
     if (stopped) return;
     if (!socketUrl) {
@@ -444,6 +446,10 @@ function startReader(userId, sessionId, key, socketUrl, onViewers) {
     ws.onopen = () => {
       diag.wsState = 'open';
       backoff = 1000;
+      // つなぎ直せたら、切れていた間の分を読み直す(同じ message_id は重ねない)。
+      //   つながる前に読むと、読んでからつながるまでの分が抜ける。初めての分は始めに読んでいる
+      if (opened) void loadBacklog();
+      opened = true;
       saveDiagSoon();
     };
     ws.onmessage = (ev) => onFrame(typeof ev.data === 'string' ? ev.data : '');
@@ -458,8 +464,6 @@ function startReader(userId, sessionId, key, socketUrl, onViewers) {
     reconnectTimer = setTimeout(() => {
       reconnectTimer = 0;
       connect();
-      // つなぎ直しの間の分を取り戻す(同じ message_id は重ねない)
-      void loadBacklog();
     }, backoff);
     backoff = Math.min(backoff * 2, 60_000);
   };
