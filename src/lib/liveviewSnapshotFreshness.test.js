@@ -104,6 +104,17 @@ describe('formatSnapshotStalenessBanner', () => {
     const s = formatSnapshotStalenessBanner({ fresh: false, hasTimestamp: true, ageMs: 5 * 60 * 1000 });
     expect(s).toContain('5分前');
   });
+
+  it('PC が一晩止まったら「720分前」でなく「12時間前」', () => {
+    const s = formatSnapshotStalenessBanner({ fresh: false, hasTimestamp: true, ageMs: 12 * 60 * 60 * 1000 });
+    expect(s).toContain('この画面は12時間前の状態です');
+    expect(s).not.toContain('分前');
+  });
+
+  it('89分までは分、2日を超えたら日', () => {
+    expect(formatSnapshotStalenessBanner({ fresh: false, hasTimestamp: true, ageMs: 89 * 60 * 1000 })).toContain('89分前');
+    expect(formatSnapshotStalenessBanner({ fresh: false, hasTimestamp: true, ageMs: 3 * 24 * 60 * 60 * 1000 })).toContain('3日前');
+  });
 });
 
 describe('SNAPSHOT_FRESH_MS', () => {
