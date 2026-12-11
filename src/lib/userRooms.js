@@ -6,6 +6,7 @@ import { isHttpOrHttpsUrl } from './supportGrowthTileSrc.js';
 import { anonymousNumberedDisplayName } from './nicoAnonymousDisplay.js';
 import { isRecommendedUserChipPollutionRow } from './backfillRemoveRecommendedLivePollution.js';
 import { commentRowsAppendIndex, commentRowsSameIds } from './laneAggregatesMemo.js';
+import { safeSlice } from './htmlText.js';
 
 /** 横の欄(popup-entry)の import 行を増やさないための再公開(巨大ファイルの行数上限)。 */
 export { anonymousNumberedDisplayName };
@@ -106,7 +107,7 @@ export function createAggregateCommentsFolder(options) {
         }
         if (capturedAt >= row.lastAt) {
           row.lastAt = capturedAt;
-          row.lastText = text.length > 60 ? `${text.slice(0, 60)}…` : text;
+          row.lastText = text.length > 60 ? `${safeSlice(text, 60)}…` : text;
           if (userKey !== UNKNOWN_USER_KEY && avatarCandidate) row.avatarUrl = avatarCandidate;
         }
       }
