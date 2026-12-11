@@ -307,7 +307,10 @@ export function formatElapsed(sec) {
  */
 export function formatAgo(ms) {
   if (ms == null || !Number.isFinite(ms) || ms < 0) return '?';
-  if (ms < 60_000) return `${Math.round(ms / 1000)}秒`;
-  if (ms < 3_600_000) return `${Math.round(ms / 60_000)}分`;
+  // 丸めたあとで単位を決める(59.6 秒を「60秒」、59 分 59 秒を「60分」と出さない)
+  const sec = Math.round(ms / 1000);
+  if (sec < 60) return `${sec}秒`;
+  const min = Math.round(ms / 60_000);
+  if (min < 60) return `${min}分`;
   return `${Math.round(ms / 3_600_000)}時間`;
 }
