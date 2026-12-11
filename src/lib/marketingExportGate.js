@@ -45,6 +45,7 @@ export function marketingExportDisabledReason(p = {}) {
  * refresh 冒頭の早期有効化を行ってよいか。
  * 同じ配信(liveId)に対して applyMarketingExportGate が既に無効(記録0件など)と確定している間は
  * 冒頭で disabled=false に戻さない(毎回の更新でボタンが点滅する不具合の防止)。
+ * 対象 ID(nlMktGateLv)が横の欄の liveId と違う録画のページでも、ゲートが判断したときの liveId(nlMktGatePanelLv)で止める。
  * @param {HTMLButtonElement | null | undefined} btn
  * @param {unknown} liveId
  * @returns {boolean}
@@ -53,8 +54,13 @@ export function shouldEarlyEnableMarketingButton(btn, liveId) {
   if (!btn) return false;
   const lv = String(liveId || '').trim().toLowerCase();
   if (!lv) return false;
+  if (btn.dataset?.nlMktGateDisabled !== '1') return true;
   const locked = String(btn.dataset?.nlMktGateLv || '').trim().toLowerCase();
-  if (btn.dataset?.nlMktGateDisabled === '1' && locked && locked === lv) return false;
+  if (locked && locked === lv) return false;
+  // 録画のページ(YouTube 以外)ではゲートの対象 ID が ''(カードの行なし)や動画の ID になり、横の欄の liveId と一致しない。
+  //   ゲートが同じ横の欄の liveId で押せないと決めたあいだは戻さない(更新のたびに一瞬押せて、押しても何も開かなかった)
+  const judged = String(btn.dataset?.nlMktGatePanelLv || '').trim().toLowerCase();
+  if (judged && judged === lv) return false;
   return true;
 }
 
@@ -80,6 +86,8 @@ function paintedSurfaceCount(doc) {
 export function applyMarketingExportGate(doc, p = {}) {
   const identity = p.pageIdentity && typeof p.pageIdentity === 'object' ? p.pageIdentity : null;
   const targetId = marketingExportLidForPanel(p.liveId, '', identity);
+  /** どの横の欄の liveId で判断したか(早期有効化が同じ liveId のあいだ戻さないため) */
+  const panelLv = String(p.liveId || '').trim().toLowerCase();
   // 動画・録画のページ(YouTube 以外)。ライブの lv では開かない(marketingExportLidForPanel)
   const videoService = identity && identity.service && identity.service !== 'youtube' ? String(identity.service) : '';
   const word = videoService ? videoPageWordFor(videoService) : '';
@@ -113,6 +121,7 @@ export function applyMarketingExportGate(doc, p = {}) {
     const nextGateFlag = nextDisabled ? '1' : '';
     if (b.dataset.nlMktGateDisabled !== nextGateFlag) b.dataset.nlMktGateDisabled = nextGateFlag;
     if (b.dataset.nlMktGateLv !== targetId) b.dataset.nlMktGateLv = targetId;
+    if (b.dataset.nlMktGatePanelLv !== panelLv) b.dataset.nlMktGatePanelLv = panelLv;
     const title = reason || (videoService ? videoMarketingTitle(word) : b.dataset.nlMktTitle);
     if (b.title !== title) b.title = title;
   }
