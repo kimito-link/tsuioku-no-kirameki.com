@@ -173,11 +173,15 @@ function isRowPaid(r) {
 }
 
 /**
- * input: 前に並べた配列(同じ物) / len: そのときの長さ / out: 並べた結果 / keys: out の各行の並べる値
+ * 書かれた順に並べた結果の控え。横の欄は4万行の記録と500行の直近を交互に並べるので、1つだけだと
+ * 毎回上書きされて控えが効かなかった(2026-12-11 計測: 3,492回のうち使い回し0回)。呼び出しごとに数個持つ。
+ * rows: 並べた配列(同じ物) / len: そのときの長さ / out: 並べた結果 / keys: out の各行の並べる値
  * counts: 軸を決めた数 / rule: 選んだ軸
- * @type {{ rows: unknown[] | null, len: number, out: unknown[], keys: number[], counts: { numbered: number, written: number, elapsed: number, absolute: number }, rule: string }}
+ * @typedef {{ rows: unknown[], len: number, out: unknown[], keys: number[], counts: { numbered: number, written: number, elapsed: number, absolute: number }, rule: string }} PostedOrderMemo
  */
-const postedOrderMemo = { rows: null, len: -1, out: [], keys: [], counts: { numbered: 0, written: 0, elapsed: 0, absolute: 0 }, rule: '' };
+/** @type {PostedOrderMemo[]} 新しく使った順 */
+const postedOrderMemos = [];
+const POSTED_ORDER_MEMO_SLOTS = 4;
 
 /** これより小さい数は時点(epoch)ではなく経過。commentTimeOf と同じ境目。 */
 const YEAR_2000_MS = Date.parse('2000-01-01T00:00:00Z');
@@ -226,7 +230,12 @@ function writtenAtMs(row) {
  * @param {unknown[]} rows
  */
 export function rowsInPostedOrder(rows) {
-  if (postedOrderMemo.rows === rows && postedOrderMemo.len === rows.length) return postedOrderMemo.out;
+  for (const m of postedOrderMemos) {
+    if (m.rows === rows && m.len === rows.length) {
+      touchPostedOrderMemo(m);
+      return m.out;
+    }
+  }
   // 横の欄は描き直しのたびに「前の記録+新しい行」の配列を作る(4万行で毎回並べ直すと、
   //   描き直し1回で数十〜百ms・ごみ集めも重くなり、同じ拡張の記録の書き込みまで遅れた=2026-12-11 計測)。
   //   前の配列の行がそのまま先頭に並んでいれば、新しい行だけ並べて前の結果と合わせる(全部並べ直したのと同じ順)。
@@ -243,8 +252,9 @@ export function rowsInPostedOrder(rows) {
     const tb = keyOf(b);
     return ta === tb ? a.i - b.i : ta - tb;
   });
-  rememberPostedOrder(rows, keyed.map((k) => k.r), keyed.map(keyOf), counts, rule);
-  return postedOrderMemo.out;
+  const out = keyed.map((k) => k.r);
+  rememberPostedOrder(null, { rows, len: rows.length, out, keys: keyed.map(keyOf), counts, rule });
+  return out;
 }
 
 /**
@@ -279,20 +289,24 @@ function postedOrderKey(rule, k) {
   return k.t && k.t.axis === rule ? k.t.ms : -Infinity;
 }
 
+/** @param {PostedOrderMemo} m */
+function touchPostedOrderMemo(m) {
+  const at = postedOrderMemos.indexOf(m);
+  if (at > 0) {
+    postedOrderMemos.splice(at, 1);
+    postedOrderMemos.unshift(m);
+  }
+}
+
 /**
- * @param {unknown[]} rows
- * @param {unknown[]} out
- * @param {number[]} keys
- * @param {{ numbered: number, written: number, elapsed: number, absolute: number }} counts
- * @param {string} rule
+ * @param {PostedOrderMemo | null} replace 元にした控え(あれば置き換える)
+ * @param {PostedOrderMemo} next
  */
-function rememberPostedOrder(rows, out, keys, counts, rule) {
-  postedOrderMemo.rows = rows;
-  postedOrderMemo.len = rows.length;
-  postedOrderMemo.out = out;
-  postedOrderMemo.keys = keys;
-  postedOrderMemo.counts = counts;
-  postedOrderMemo.rule = rule;
+function rememberPostedOrder(replace, next) {
+  const at = replace ? postedOrderMemos.indexOf(replace) : -1;
+  if (at >= 0) postedOrderMemos.splice(at, 1);
+  postedOrderMemos.unshift(next);
+  if (postedOrderMemos.length > POSTED_ORDER_MEMO_SLOTS) postedOrderMemos.length = POSTED_ORDER_MEMO_SLOTS;
 }
 
 /**
@@ -302,14 +316,28 @@ function rememberPostedOrder(rows, out, keys, counts, rule) {
  * @returns {unknown[] | null}
  */
 function postedOrderGrownFrom(rows) {
-  const prev = postedOrderMemo.rows;
-  const prevLen = postedOrderMemo.len;
+  for (const m of postedOrderMemos) {
+    const out = postedOrderGrownFromMemo(rows, m);
+    if (out) return out;
+  }
+  return null;
+}
+
+/**
+ * @param {unknown[]} rows
+ * @param {PostedOrderMemo} m
+ * @returns {unknown[] | null}
+ */
+function postedOrderGrownFromMemo(rows, m) {
+  const prev = m.rows;
+  const prevLen = m.len;
   // 同じ配列に足された(中身が入れ替わったかもしれない)ときは全部並べ直す。
-  if (!prev || prev === rows || prevLen <= 0 || rows.length <= prevLen || prev.length < prevLen) return null;
-  for (let i = 0; i < prevLen; i += 1) if (rows[i] !== prev[i]) return null;
+  if (prev === rows || prevLen <= 0 || rows.length < prevLen || prev.length < prevLen) return null;
+  if (rows[0] !== prev[0]) return null;
+  for (let i = 1; i < prevLen; i += 1) if (rows[i] !== prev[i]) return null;
   /** @type {{ r: unknown, i: number, t: { axis: string, ms: number } | null, no: number | null, written: number | null }[]} */
   const tail = [];
-  const counts = { ...postedOrderMemo.counts };
+  const counts = { ...m.counts };
   for (let i = prevLen; i < rows.length; i += 1) {
     const r = rows[i];
     const k = { r, i, t: commentTimeOf(r), no: nicoPostedNo(r), written: writtenAtMs(r) };
@@ -317,12 +345,12 @@ function postedOrderGrownFrom(rows) {
     tail.push(k);
   }
   const rule = postedOrderRule(counts, rows.length);
-  if (rule !== postedOrderMemo.rule) return null;
+  if (rule !== m.rule) return null;
   const tailKeys = tail.map((k) => postedOrderKey(rule, k));
   for (const v of tailKeys) if (Number.isNaN(v)) return null;
   const order = tail.map((_, j) => j).sort((a, b) => (tailKeys[a] === tailKeys[b] ? a - b : tailKeys[a] - tailKeys[b]));
-  const prevOut = postedOrderMemo.out;
-  const prevKeys = postedOrderMemo.keys;
+  const prevOut = m.out;
+  const prevKeys = m.keys;
   /** @type {unknown[]} */
   const out = new Array(rows.length);
   /** @type {number[]} */
@@ -343,7 +371,7 @@ function postedOrderGrownFrom(rows) {
     }
     w += 1;
   }
-  rememberPostedOrder(rows, out, keys, counts, rule);
+  rememberPostedOrder(m, { rows, len: rows.length, out, keys, counts, rule });
   return out;
 }
 

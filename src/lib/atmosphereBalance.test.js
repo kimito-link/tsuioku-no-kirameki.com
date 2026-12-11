@@ -531,4 +531,23 @@ describe('rowsInPostedOrder: 後ろに行が増えただけのとき(2026-12-11)
     const b = [{ commentNo: '5' }, a[1], { commentNo: '3' }];
     expect(rowsInPostedOrder(b).map((r) => /** @type {any} */ (r).commentNo)).toEqual(['1', '3', '5']);
   });
+  it('大きい配列と小さい配列を交互に並べても、控えが上書きされない', () => {
+    const big = Array.from({ length: 200 }, (_, i) => ({ commentNo: String(200 - i) }));
+    const small = Array.from({ length: 5 }, (_, i) => ({ text: `s${i}`, userId: 'u', name: 'n' }));
+    const first = rowsInPostedOrder(big);
+    rowsInPostedOrder(small);
+    expect(rowsInPostedOrder(big)).toBe(first);
+    const grown = big.concat([{ commentNo: '0' }]);
+    rowsInPostedOrder(small);
+    const fast = rowsInPostedOrder(grown);
+    expect(fast.every((r, i) => r === rowsInPostedOrder([...grown])[i])).toBe(true);
+  });
+
+  it('中身が同じ別の配列(長さも同じ)は、全部並べ直したのと同じ順', () => {
+    const a = Array.from({ length: 50 }, (_, i) => ({ commentNo: String((i * 7) % 50) }));
+    rowsInPostedOrder(a);
+    const copy = [...a];
+    const fast = rowsInPostedOrder(copy);
+    expect(fast.map((r) => /** @type {any} */ (r).commentNo)).toEqual(Array.from({ length: 50 }, (_, i) => String(i)));
+  });
 });
