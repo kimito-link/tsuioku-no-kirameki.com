@@ -239,3 +239,35 @@ export function judgeContrastRatchet(current, baseline) {
     baselineTotal: baseline.length
   };
 }
+
+/**
+ * 2026-12-10(りんく「このみずらさは」「全体でみて」): 画面に実際に出ている文字1つの読みやすさ。
+ * CSS の同じ規則だけを見る failingContrastKeys では、親から受け継いだ地(透明な吹き出しの下の暗い欄など)が見えない。
+ * 実ブラウザで読んだ「文字色」「内側から順の地の色」をここで重ねて比べる(数え方の正本)。
+ * @param {{ fg: number[], bgs: number[][][], opacity?: number, fontSize?: number, fontWeight?: number, glyph?: boolean }} item
+ *   色は [r,g,b,a](0〜255・a は 0〜1)。bgs は文字の要素から外側への層。1層は色の候補の並び
+ *   (単色は1つ・グラデーションは止まりの色それぞれ=いちばん読みにくい組で判定)。最後まで透けたら白の上
+ * @returns {{ ratio: number, need: number, ok: boolean }}
+ */
+export function renderedTextContrast(item) {
+  const toC = (/** @type {number[]} */ v) => ({ r: v[0], g: v[1], b: v[2], a: v[3] == null ? 1 : v[3] });
+  /** @type {{ r: number, g: number, b: number, a: number }[]} */
+  let backs = [{ r: 255, g: 255, b: 255, a: 1 }];
+  for (const layer of [...(item.bgs || [])].reverse()) {
+    /** @type {{ r: number, g: number, b: number, a: number }[]} */
+    const next = [];
+    for (const raw of layer) {
+      const c = toC(raw);
+      for (const b of backs) next.push(c.a <= 0 ? b : c.a >= 1 ? c : composite(c, b));
+    }
+    backs = next.slice(0, 16);
+  }
+  const f = toC(item.fg);
+  const op = item.opacity == null ? 1 : item.opacity;
+  const ratio = Math.min(...backs.map((b) => contrastRatio({ ...f, a: f.a * op }, b)));
+  const size = Number(item.fontSize) || 16;
+  const bold = (Number(item.fontWeight) || 400) >= 700;
+  // WCAG: 大きい文字(24px 以上・太字は約 18.66px 以上)と文字でない印(glyph)は 3、それ以外は 4.5
+  const need = item.glyph || size >= 24 || (bold && size >= 18.66) ? 3 : 4.5;
+  return { ratio, need, ok: ratio + 1e-6 >= need };
+}

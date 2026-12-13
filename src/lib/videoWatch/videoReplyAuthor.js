@@ -102,15 +102,19 @@ export function videoAuthorLineHtml(raw, platform = 'youtube') {
   );
 }
 
-/** 返信の1行の見た目(横の欄・会場で同じ)。投稿者は YouTube と同じく名前を灰色の札にする */
+/** 返信の1行の見た目(横の欄・会場で同じ)。投稿者は YouTube と同じく名前を灰色の札にする。
+ *  2026-12-10(りんく「このみずらさは」): 返信の文字色は明るい地の前提なので、返信の箱は必ず .nl-reply-surface で
+ *  自分の明るい地を持つ(灰色の席は吹き出しが透明で、下の暗い欄に暗い文字が溶けていた)。地と文字色はここだけで決める。 */
 export const VIDEO_REPLY_AUTHOR_CSS = `
+.nl-reply-surface{background:#eef4fb;color:#1f2937;border-radius:6px}
+.nl-reply-surface .nl-reply-more{color:#475569}
 .nl-reply-author{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:100%;vertical-align:middle}
 .nl-reply-author__face{flex:none;width:18px;height:18px;border-radius:50%;object-fit:cover;background:#cbd5e1;color:#334155;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;line-height:1}
 .nl-reply-author__name{font-weight:700;font-size:11px;color:#334155;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 a.nl-reply-author__name:hover{text-decoration:underline}
 .nl-reply-author--owner .nl-reply-author__name{padding:0 6px;border-radius:99px;background:#606060;color:#fff}
 .nl-reply-author__mark{flex:none;font-size:10px;color:#606060}
-.nl-reply-author__handle{font-size:10px;color:#64748b;white-space:nowrap}
+.nl-reply-author__handle{font-size:10px;color:#475569;white-space:nowrap}
 .nl-reply-author__owner{flex:none;padding:0 4px;border-radius:4px;background:#dbeafe;color:#1e40af;font-size:9px;font-weight:700}
 `;
 
