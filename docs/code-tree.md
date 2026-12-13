@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1617 件
+## ⚠️ 役割コメントが無いソース 19 / 1618 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -43,6 +43,7 @@
 - `src/lib/liveLaneBuckets.js`
 - `src/lib/marketingAggregate.js`
 - `src/lib/mediaKitExport.js`
+- `src/lib/profileCacheChainWriter.js`
 - `src/lib/reportPreviewPublish.js`
 - `src/lib/venueStoryDiagMirrorPanel.js`
 - `src/server/kouhakuSeed.js`
@@ -1306,7 +1307,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3367)
+- 📁 **src/** (3369)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1736,7 +1737,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2956)
+  - 📁 **lib/** (2958)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3803,6 +3804,8 @@
     - `probeRecommendedLiveSection.test.js`
     - `probeWatchPageDomStructure.js` — v0.1.201: ニコ生 watch ページ主要 DOM の存在を観測する純関数。
     - `probeWatchPageDomStructure.test.js`
+    - `profileCacheChainWriter.js` — ⚠️ 役割コメント無し
+    - `profileCacheChainWriter.test.js`
     - `profileCacheWritePace.js` — 横の欄が「名前・顔の控え」(nls_user_comment_profile_v1)を書く間隔(v0.1.1976)。
     - `profileCacheWritePace.test.js`
     - `profileResolveState.js` — v0.1.720 PR-T2: プロフィール解決の状態管理（純関数）。
