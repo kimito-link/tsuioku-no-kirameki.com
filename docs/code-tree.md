@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1610 件
+## ⚠️ 役割コメントが無いソース 18 / 1614 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1087,7 +1087,7 @@
     - `verify-extension.mjs` — global Buffer, URL, chrome, console
     - `verify-host.mjs` — global process, Buffer, setTimeout, clearTimeout, URL, console
     - `verify-setup.ps1`
-- 📁 **scripts/** (188)
+- 📁 **scripts/** (189)
   - 📁 **audit/** (4)
     - `dead-selector-baseline.json`
     - `make-dead-selector-baseline.mjs` — 静的デッドセレクタ監査(static-dead-selectors.mjs)の基準値(dead-selector-baseline.json)を作る/更新する。
@@ -1216,6 +1216,7 @@
   - `loop-glossary-status-live.test.js`
   - `lp-changelog-page.mjs` — 紹介ページの「更新履歴（全版）」tsuioku-no-kirameki/changelog.html を changelog から書き直す。
   - `lp-optimize-images.mjs` — LP(tsuioku-no-kirameki/index.html)用に、拡張の元画像(1500x1500 の PNG・1枚 400〜520KB)を、
+  - `measure-atmosphere-gauge.mjs` — 場の空気のゲージを、横の欄(POP)と会場で同時に見る計器(2026-12-13)。
   - `measure-chat-input-widths.mjs` — 窓の幅で、各サービスの公式のコメント入力欄・送信ボタンが DOM にあるか/見えているかを測る計器。
   - `measure-comeview-load.mjs` — コメビュ(comeview.html / yt-comeview.html)を、にぎわう配信の記録+流れ続けるコメントの中で
   - `measure-comment-flood.mjs` — コメントが続くときに、画面のメインスレッドがどれだけ止まるかを測る。
@@ -1305,7 +1306,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3347)
+- 📁 **src/** (3354)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1342,7 +1343,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (204)
+  - 📁 **extension/** (205)
     - 📁 **popup/** (34)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1447,6 +1448,7 @@
     - `pageInterceptFetchHookCatch.wiring.test.js`
     - `phoneAtmosphere.test.js`
     - `phoneAudioRewake.test.js`
+    - `phoneBlockNames.test.js`
     - `phoneDemoFeed.test.js`
     - `phoneFit.wiring.test.js`
     - `phoneLiveRanking.test.js`
@@ -1732,7 +1734,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2939)
+  - 📁 **lib/** (2945)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3380,6 +3382,8 @@
     - `marketingDynamicAdvice.js` — 0.1.33 (AH): マーケ分析の各セクションに「内容に応じて変わる」キャラ解説を出す
     - `marketingEmotionColors.test.js`
     - `marketingExportAdObsWiring.test.js`
+    - `marketingExportErrorText.js` — 分析レポート（マーケ出力）のタブが失敗したとき、画面に出す一文と「もう一度実行」を出すかを返す。
+    - `marketingExportErrorText.test.js`
     - `marketingExportGate.js` — マーケHTMLのボタンを押せるかの理由。v0.1.2265
     - `marketingExportGate2265.test.js`
     - `marketingExportGateEarlyEnable.test.js`
@@ -3805,6 +3809,8 @@
     - `pruneLiveViewPublishBlob.test.js`
     - `pruneStaleEventDomLvs.js` — v0.1.203 Patch 4: 古い event-dom snapshot 残骸を cleanup 対象として識別する純関数。
     - `pruneStaleEventDomLvs.test.js`
+    - `publishFailMessage.js` — PC の「🌐 このURLをWEBでも公開する」が失敗したとき、画面に出す一文を返す。
+    - `publishFailMessage.test.js`
     - `qualityGates.test.js`
     - `rankCardCssParity.test.js`
     - `rankOrderMeter.js` — 応援ランキング(上位10人)の【並びが変わった回数】を数える計器(2026-10-20)。
@@ -3958,6 +3964,8 @@
     - `shouldSkipDeepHarvest.test.js`
     - `shouldTriggerOfficialGapDeepHarvest.js` — ライブ中に「公式 statistics コメント数」と「記録件数」の差が大きいとき、
     - `shouldTriggerOfficialGapDeepHarvest.test.js`
+    - `shownError.js` — 画面にそのまま出してよいエラー(こちらで日本語で書いたもの)と、出してはいけないエラー
+    - `shownError.test.js`
     - `sidePanel.wiring.test.js`
     - `sidePanelLvFromTabs.js` — サイドパネルが【自力で】配信IDを見つけるための純関数。
     - `sidePanelLvFromTabs.test.js`

@@ -24,6 +24,18 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2422',
+    date: '2026-12-10',
+    summary: '終わった配信の会場でも記録の件数が出ます',
+    platforms: Object.freeze(['youtube', 'twitch', 'kick', 'whowatch', 'showroom', 'mixch', 'tiktok', 'abema', 'twitcasting']),
+    items: Object.freeze([
+      '終わった配信の会場を開いたとき、数字の帯の「記録」が「—」のままだったのを直し、保存した件数を出すようにしました',
+      '動画のコメントへの返信は、親コメントの下にぶら下げて出すようにしました。返信だけの人が新着の1行として離れて並ぶことはなくなります',
+      '返信した人の顔、名前と @ハンドル、確認済みの印、投稿者の札を、会場・横の欄・人ごとの欄で同じ形で出します',
+      '人ごとの欄の見出しに、その人の顔と @ハンドルを出し、名前からチャンネルを開けるようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2421',
     date: '2026-12-10',
     summary: '顔の画像が遅く届いても本人の顔に戻るようにしました',

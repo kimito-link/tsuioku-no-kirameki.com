@@ -1230,6 +1230,7 @@
 | `src/lib/shouldRearmBackfillForOfficialGap.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/shouldSkipDeepHarvest.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/shouldTriggerOfficialGapDeepHarvest.js` | 1 | 記録エンジン(watchページ常駐) |
+| `src/lib/shownError.js` | 1 | Web版 追憶のきらめき ランキング(/live/) |
 | `src/lib/sidepanelSelfDiagKey.js` | 1 | 状態速報ページ |
 | `src/lib/silentFailureCells.js` | 1 | 状態速報ページ |
 | `src/lib/singleFlightByKey.js` | 1 | ポップアップ(応援レーン) |

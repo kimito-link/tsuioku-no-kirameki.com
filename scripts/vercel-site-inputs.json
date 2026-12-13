@@ -586,6 +586,7 @@
     "src/lib/sessionSummaryMirror.js",
     "src/lib/sessionSummaryMirrorKey.js",
     "src/lib/shortLivedMemo.js",
+    "src/lib/shownError.js",
     "src/lib/showroom/srParse.js",
     "src/lib/singleFlightByKey.js",
     "src/lib/srcKeyFingerprint.js",
