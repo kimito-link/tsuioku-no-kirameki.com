@@ -285,3 +285,24 @@ describe('buildPersonTileEl: 遠いマスの画像は近くに来てから読む
     expect(io.storyAvatarLoadGuard.noteRemoteAttempt).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('personTileLines: ID の行と名前の行が同じなら2重に出さない(2026-12-10)', async () => {
+  const { personTileLines } = await import('./personTileDom.js');
+  it('同じ文字(@ の有無・全角半角・大文字小文字の違いも)なら ID の行を空にし、名前は残す', () => {
+    expect(personTileLines('山岡士郎-b8i', '山岡士郎-b8i')).toEqual({ idLine: '', nameLine: '山岡士郎-b8i' });
+    expect(personTileLines('@KviBaba', 'kvibaba')).toEqual({ idLine: '', nameLine: 'kvibaba' });
+  });
+  it('違えば両方そのまま・空はそのまま', () => {
+    expect(personTileLines('@romi_hoshino', '星野ロミ')).toEqual({ idLine: '@romi_hoshino', nameLine: '星野ロミ' });
+    expect(personTileLines('', '')).toEqual({ idLine: '', nameLine: '' });
+  });
+});
+
+describe('buildPersonTileEl: 名前が2重に出ない(2026-12-10 りんく「名前が2重にでてる」)', () => {
+  it('ID の行と名前の行が同じ YouTube のハンドルの人は、名前を1回だけ出す', () => {
+    const el = buildPersonTileEl(makeItem({ meta: { idLine: '山岡士郎-b8i', nameLine: '山岡士郎-b8i' }, entry: { userId: '山岡士郎-b8i' } }), makeIo());
+    const id = el.querySelector('.nl-story-userlane-meta__id')?.textContent;
+    const name = el.querySelector('.nl-story-userlane-meta__name')?.textContent;
+    expect([id, name]).toEqual(['', '山岡士郎-b8i']);
+  });
+});

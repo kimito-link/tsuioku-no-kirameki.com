@@ -209,8 +209,7 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
   .nlsb-vgrid .nlsb-vgrid-mood .nlsb-topics{margin:0 0 4px;padding:0;border:0;background:transparent;border-radius:0}
   .nlsb-vgrid .nlsb-vgrid-replies {
     margin-top: 4px;
-    padding-top: 3px;
-    border-top: 1px dashed rgb(148 163 184 / 45%);
+    padding: 3px 6px;
     font-size: 11px;
     font-weight: 500;
     line-height: 1.35;
@@ -219,7 +218,7 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
   .nlsb-vgrid .nlsb-vgrid-replies-head { font-weight: 700; color: #1d4ed8; margin-bottom: 2px; }
   .nlsb-vgrid .nlsb-vgrid-reply { margin-top: 3px; overflow-wrap: anywhere; }
   .nlsb-vgrid .nlsb-vgrid-reply-text { display: block; padding-left: 22px; }
-  .nlsb-vgrid .nlsb-vgrid-replies-more { opacity: 0.75; font-size: 10px; }
+  .nlsb-vgrid .nlsb-vgrid-replies-more { font-size: 10px; }
 ` + VIDEO_COMMENT_FEED_BAR_CSS + reactionHeatCss('.nlsb-vgrid') + VIDEO_REPLY_AUTHOR_CSS;
 
 /** v0.1.2303: 動画の席は最初にこの数だけ描き、下まで送ったら同じ数ずつ足す(1万人いても一度に描かない) */
@@ -636,7 +635,7 @@ export function createVenueVideoGrid(deps) {
       // 2026-12-09(りんく「返信はぶらさげる」「本人のサムネ・アカウント情報も」): 返信は親の吹き出しの下に、
       //   返した人の顔・名前(@ハンドル)・✓・投稿者の札つきで古い順に(横の欄と同じ部品 videoReplyAuthor.js)
       const repBox = document.createElement('div');
-      repBox.className = 'nlsb-vgrid-replies';
+      repBox.className = 'nlsb-vgrid-replies nl-reply-surface';
       const head = document.createElement('div');
       head.className = 'nlsb-vgrid-replies-head';
       head.textContent = `↳ 返信 ${seat.replyCount.toLocaleString('ja-JP')} 件`;
@@ -671,7 +670,7 @@ export function createVenueVideoGrid(deps) {
       const rest = seat.replyCount - Math.min(3, list.length);
       if (list.length > 0 && rest > 0) {
         const moreEl = document.createElement('div');
-        moreEl.className = 'nlsb-vgrid-replies-more';
+        moreEl.className = 'nlsb-vgrid-replies-more nl-reply-more';
         moreEl.textContent = `ほか ${rest.toLocaleString('ja-JP')} 件`;
         repBox.appendChild(moreEl);
       }

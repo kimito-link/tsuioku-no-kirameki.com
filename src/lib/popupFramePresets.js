@@ -81,8 +81,9 @@ export const FRAME_PRESETS = Object.freeze({
       '--nl-text-sub': '#4b5563',
       '--nl-muted': '#5b6475',
       '--nl-border': '#d5e3f5',
-      '--nl-accent': '#0f8fd8',
-      '--nl-accent-hover': '#0b73ad',
+      // 文字にも使うので白・淡い地の上で 4.5 以上(2026-12-10・旧 #0f8fd8 は 3.5)
+      '--nl-accent': '#0a74b4',
+      '--nl-accent-hover': '#075d91',
       '--nl-header-start': '#0f8fd8',
       '--nl-header-end': '#14b8a6',
       '--nl-frame-outline': 'rgb(255 255 255 / 22%)',
@@ -153,10 +154,10 @@ export const FRAME_PRESETS = Object.freeze({
       '--nl-surface': '#fffbf6',
       '--nl-text': '#1f2937',
       '--nl-text-sub': '#7c3a16',
-      '--nl-muted': '#6b7280',
+      '--nl-muted': '#5b6475',
       '--nl-border': '#f5d0b5',
-      '--nl-accent': '#ea580c',
-      '--nl-accent-hover': '#c2410c',
+      '--nl-accent': '#c2410c',
+      '--nl-accent-hover': '#9a3412',
       '--nl-header-start': '#fb923c',
       '--nl-header-end': '#f43f5e',
       '--nl-frame-outline': 'rgb(255 255 255 / 30%)',
@@ -174,7 +175,7 @@ export const FRAME_PRESETS = Object.freeze({
 export const DEFAULT_CUSTOM_FRAME = Object.freeze({
   headerStart: '#0f8fd8',
   headerEnd: '#14b8a6',
-  accent: '#0f8fd8'
+  accent: '#0a74b4'
 });
 
 /**
