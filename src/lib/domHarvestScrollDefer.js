@@ -55,3 +55,33 @@ export function shouldDeferVisibleScanDuringScroll(
   );
   return shouldDeferDomHarvestDuringScroll(now, last, activeWindowMs);
 }
+
+const PAGE_SCROLL_KEYS = new Set(['PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown', ' ', 'Spacebar']);
+
+/**
+ * keydown が「ページ(コメント欄)を動かすキー操作」かを返す。
+ *
+ * なぜ必要か:
+ *   コメント欄に文字を打っているときの スペース(日本語入力では変換キー)や ↑↓(変換候補の選択)、
+ *   Home/End(カーソル移動)は画面を動かさない。これを「ユーザーがスクロール中」と数えると、
+ *   打っている間ずっと取りこぼし回収(scanVisibleCommentsNow)と保存が後ろ倒しになる。
+ *   入力欄の中のキーと、変換中のキーは数えない。
+ *
+ * @param {{ key?: string, isComposing?: boolean, keyCode?: number, target?: unknown } | null | undefined} ev
+ * @returns {boolean}
+ */
+export function isPageScrollKeyEvent(ev) {
+  if (!ev || !PAGE_SCROLL_KEYS.has(String(ev.key || ''))) return false;
+  if (ev.isComposing || ev.keyCode === 229) return false;
+  const t = /** @type {any} */ (ev.target);
+  if (t && typeof t === 'object') {
+    const tag = String(t.tagName || '').toUpperCase();
+    if (tag === 'TEXTAREA' || tag === 'SELECT') return false;
+    if (tag === 'INPUT') {
+      const type = String(t.type || 'text').toLowerCase();
+      if (!['button', 'checkbox', 'radio', 'submit', 'reset', 'image', 'range', 'color', 'file'].includes(type)) return false;
+    }
+    if (t.isContentEditable === true) return false;
+  }
+  return true;
+}
