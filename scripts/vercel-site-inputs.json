@@ -660,6 +660,7 @@
     "src/lib/topSupportRankStripLines.js",
     "src/lib/topSupportRankStripStableKey.js",
     "src/lib/topSupportersMirror.js",
+    "src/lib/totalPeriodNote.js",
     "src/lib/twitcasting/tcItemTally.js",
     "src/lib/twitcasting/tcParse.js",
     "src/lib/twitch/twIrcParse.js",

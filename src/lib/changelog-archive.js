@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2424',
+    date: '2026-12-11',
+    summary: '録画を開いた横の欄が、そのサービスの見出しで出ます',
+    platforms: Object.freeze(['twitch', 'kick', 'twitcasting', 'abema', 'tiktok']),
+    items: Object.freeze([
+      'Twitch などの録画を再読み込みしても、横の欄に YouTube 用の「同時視聴者数」が出ず、そのサービスの見出しで出るようになりました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2423',
     date: '2026-12-10',
     summary: 'ギフト・広告・コメントの総合ランキングを公開',
