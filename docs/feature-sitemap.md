@@ -394,7 +394,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 379</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 380</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -418,6 +418,7 @@
 - `scripts/check-css-contrast.mjs` — ポップアップ・横の欄・会場の CSS で、同じ規則に文字色と背景がある組の WCAG AA。
 - `scripts/check-forbidden-wording.mjs` — ポップアップ・横の欄・会場・紹介LPの文言に、更新履歴と同じ禁止語
 - `scripts/encode-marketing-html-avatars.mjs` — extension/images/marketing-html-avatars/*.png を data URI にし、
+- `scripts/measure-atmosphere-gauge.mjs` — 場の空気のゲージを、横の欄(POP)と会場で同時に見る計器(2026-12-13)。
 - `scripts/measure-comeview-load.mjs` — コメビュ(comeview.html / yt-comeview.html)を、にぎわう配信の記録+流れ続けるコメントの中で
 - `scripts/measure-lane-pulse.mjs` — 横の欄(popup.html?inline=1&dock=sidepanel)の応援マスで、顔の「+N件」札(data-pulse)と描き直しを数える計器(2026-12-07)。
 - `scripts/measure-nico-load.mjs` — ニコ生の記録経路(watch ページの content script → 保存)と、ニコ生会場(venue.html)を、
@@ -896,7 +897,7 @@
   - `app/supporter.html`
   - `app/referral-passthrough.js`
   - `tsuioku-no-kirameki/tokushoho.html`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 72</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 73</summary>
 
 - `extension-youtube/marketing-export-guard.js` — マーケ分析タブ(marketing-export.html)の「何があっても開く」保険。
 - `extension-youtube/marketing-export.js` — ニコ生版 marketing-export-entry.js(本物)+ YouTube の記録を読む入口のバンドル
@@ -930,6 +931,7 @@
 - `src/lib/kpiValueSplit.js` — マーケHTMLの KPI カード(v0.1.2315)。
 - `src/lib/liveviewErrorReport.js` — 純Web③(app.tsuioku-no-kirameki.com)専用の最小エラーレポータ(v0.1.1130)。
 - `src/lib/marketingDynamicAdvice.js` — 0.1.33 (AH): マーケ分析の各セクションに「内容に応じて変わる」キャラ解説を出す
+- `src/lib/marketingExportErrorText.js` — 分析レポート（マーケ出力）のタブが失敗したとき、画面に出す一文と「もう一度実行」を出すかを返す。
 - `src/lib/marketingExportGate.js` — マーケHTMLのボタンを押せるかの理由。v0.1.2265
 - `src/lib/marketingExportTabState.js` — マーケ分析タブ(marketing-export.html?lv=<lid>)の「状態」を URL に残し、
 - `src/lib/marketingOperatorReport.js` — 運営者向けマーケHTMLの章立て（純関数）。
@@ -1390,7 +1392,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 479</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 481</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1732,6 +1734,7 @@
 - `src/lib/protobufVarint.js` — Protobuf の非負 varint を読み取る（length-delimited の長さ用）。
 - `src/lib/pruneLiveViewPublishBlob.js` — 純Web公開ペイロード(jsonBlob)の容量 prune はしご純関数
 - `src/lib/pruneStaleEventDomLvs.js` — v0.1.203 Patch 4: 古い event-dom snapshot 残骸を cleanup 対象として識別する純関数。
+- `src/lib/publishFailMessage.js` — PC の「🌐 このURLをWEBでも公開する」が失敗したとき、画面に出す一文を返す。
 - `src/lib/rankOrderMeterBoot.js` — 順位計(rankOrderMeter.js)を popup から1行で呼べるようにする薄い層(2026-10-20)。
 - `src/lib/recentCommentsByUser.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/recentTextRing.js` — 「その人の直近N件の発言」を保持する固定長リングの純関数(v0.1.1218)。
@@ -1749,6 +1752,7 @@
 - `src/lib/scoreRadar.js` — 配信採点の「講評レーダー」5軸(council/broadcast-scoring-SYNTHESIS.md §2.3)を組む純関数群。
 - `src/lib/shareKeysFile.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/shortLivedMemo.js` — 0.1.1961: 同じ問い合わせを短い間だけ使い回す(答えを待っている間の重複もまとめる)。
+- `src/lib/shownError.js` — 画面にそのまま出してよいエラー(こちらで日本語で書いたもの)と、出してはいけないエラー
 - `src/lib/sidepanelCloakDuration.js` — 幕(cloak)が「いつ外れたか / まだ残っているか」を要約する純関数。
 - `src/lib/sidepanelIframeReveal.js` — iframe を【出来上がってから見せる】ための純関数。
 - `src/lib/sidepanelIframeSrc.js` — サイドパネルの iframe に渡す src を組み立てる純関数。
@@ -1878,9 +1882,8 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (2版)
+### 💾 記録件数 (1版)
 - `v0.1.2427` 2026-12-11 — ABEMAで同じ人の短いコメントが消えるのを直した
-- `v0.1.2422` 2026-12-10 — 終わった配信の会場でも記録の件数が出ます
 
 ### 📥 コメント取得 (2版)
 - `v0.1.2433` 2026-12-13 — URLコピーのボタンが元に戻らない不具合を修正
@@ -1889,12 +1892,11 @@
 ### 🙂 匿名(184) (1版)
 - `v0.1.2434` 2026-12-13 — 人の多い配信で匿名の段がちかちかしなくなりました
 
-### 🏟 会場・席 (5版)
+### 🏟 会場・席 (4版)
 - `v0.1.2433` 2026-12-13 — URLコピーのボタンが元に戻らない不具合を修正
 - `v0.1.2431` 2026-12-11 — 狭い窓・低い窓でも会場が重ならず席が見えます
 - `v0.1.2430` 2026-12-11 — 大量コメントの枠でもマーケ分析の山が出る
 - `v0.1.2427` 2026-12-11 — ABEMAで同じ人の短いコメントが消えるのを直した
-- `v0.1.2422` 2026-12-10 — 終わった配信の会場でも記録の件数が出ます
 
 ### 🎁 ギフト (4版)
 - `v0.1.2433` 2026-12-13 — URLコピーのボタンが元に戻らない不具合を修正
@@ -1921,7 +1923,8 @@
 ### ⚡ 描画・性能 (1版)
 - `v0.1.2433` 2026-12-13 — URLコピーのボタンが元に戻らない不具合を修正
 
-### その他 (9版)
+### その他 (10版)
+- `v0.1.2442` 2026-12-13 — 応援ランキングで電波が無いときの文言を直した
 - `v0.1.2440` 2026-12-13 — 動画の横の欄で顔の列が揺れるのを止める
 - `v0.1.2439` 2026-12-13 — ライブビューが読み込みのまま止まるのを直した
 - `v0.1.2438` 2026-12-13 — スマホで電波が無いときの文言を直した

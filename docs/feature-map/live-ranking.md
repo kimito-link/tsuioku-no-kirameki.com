@@ -49,11 +49,11 @@ graph LR
   n_live_ranking --> n_src_lib_phoneBlocklist_js["lib/phoneBlocklist.js"]
   n_live_ranking --> n_src_lib_phoneVoice_js["lib/phoneVoice.js"]:::shared
   n_live_ranking --> n_src_lib_protobufVarint_js["lib/protobufVarint.js"]:::shared
+  n_live_ranking --> n_src_lib_shownError_js["lib/shownError.js"]
   n_live_ranking --> n_src_lib_timeAuthority_js["lib/timeAuthority.js"]:::shared
   n_live_ranking --> n_src_lib_voiceAssignment_js["lib/voiceAssignment.js"]:::shared
   n_live_ranking --> n_src_lib_voiceReadingNormalize_js["lib/voiceReadingNormalize.js"]:::shared
-  n_live_ranking --> n_src_lib_xIntentUrl_js["lib/xIntentUrl.js"]
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 1 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 2 ファイル省略（全件は storage-bus.md / metafile 参照）。
