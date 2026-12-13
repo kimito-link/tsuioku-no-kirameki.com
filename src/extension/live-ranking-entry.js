@@ -26,6 +26,7 @@ import {
 import { toEpochMs } from '../lib/timeAuthority.js';
 import { buildPlatformSectionHtml, platformsErrorHtml } from '../lib/livePlatformsHtml.js';
 import { mountDirectComments } from './liveDirectComments.js';
+import { ShownError, shownErrorMessage } from '../lib/shownError.js';
 import { pickMovers, buildMoversHtml, recentCommentPulse } from '../lib/liveMovers.js';
 
 const elList = /** @type {HTMLElement} */ (document.getElementById('list'));
@@ -424,6 +425,7 @@ function showState(msg) {
  *   - 画面には「最終更新 N 秒前」と「次の自動更新まで N 秒」を出す(止まっているときに黙らない)
  */
 const AUTO_REFRESH_MS = 60000;
+const OFFLINE_MSG = '読み込めませんでした。電波のよい所で少し待つと、次の自動更新でもう一度読み込みます。';
 const elRefreshBtns = /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('[data-refresh]'));
 const elCountdown = /** @type {HTMLElement|null} */ (document.getElementById('refreshCountdown'));
 let _loading = false;
@@ -476,7 +478,7 @@ async function withPinnedLive(data) {
       break;
     }
   }
-  if (!data) throw new Error('この配信の情報を取れませんでした。URL を確かめて、少し待ってから「いま更新」を押してください。');
+  if (!data) throw new ShownError('この配信の情報を取れませんでした。URL を確かめて、少し待ってから「いま更新」を押してください。');
   return data;
 }
 
@@ -492,13 +494,14 @@ function load(opts) {
     .then((r) => {
       // ★v0.1.1822: 貼られた配信(?lv=)だけは、一覧がまだ無くても出す。
       if (r.status === 404 && PINNED_LV) return null;
-      if (r.status === 404) throw new Error('まだ集計されていません。しばらくお待ちください。');
-      if (!r.ok) throw new Error(`読み込みに失敗しました (${r.status})`);
+      if (r.status === 404) throw new ShownError('まだ集計されていません。しばらくお待ちください。');
+      if (!r.ok) throw new ShownError(`読み込みに失敗しました (${r.status})`);
       return r.json();
     })
     .then(withPinnedLive)
     .then((data) => { _lastCapturedAt = Number(data && data.capturedAt) || _lastCapturedAt; render(data); prewarmRecent(data); })
-    .catch((e) => showState(String(e && e.message ? e.message : e)))
+    // 電波が無いと「Failed to fetch」など英語が出ていた。こちらで書いた文言だけ出し、ほかは日本語で案内する。
+    .catch((e) => showState(shownErrorMessage(e, OFFLINE_MSG)))
     .finally(() => { setBusy(false); _nextAutoAt = Date.now() + AUTO_REFRESH_MS; });
 }
 
@@ -516,7 +519,7 @@ function loadPlatforms() {
   _platformsLoading = true;
   return fetch('/api/live-platforms', { cache: 'no-store' })
     .then((r) => {
-      if (!r.ok) throw new Error(`ほかの配信サービスの一覧を読み込めませんでした (${r.status})。次の自動更新でもう一度試します。`);
+      if (!r.ok) throw new ShownError(`ほかの配信サービスの一覧を読み込めませんでした (${r.status})。次の自動更新でもう一度試します。`);
       return r.json();
     })
     .then((data) => {
@@ -526,7 +529,7 @@ function loadPlatforms() {
       bindImgFallback(elPlatforms);
     })
     // ★前回の表示が残っているなら消さない(一時的な失敗で空にしない)。
-    .catch((e) => { if (!elPlatforms.children.length) elPlatforms.innerHTML = platformsErrorHtml(String(e && e.message ? e.message : e), FACE.tanuHalf); })
+    .catch((e) => { if (!elPlatforms.children.length) elPlatforms.innerHTML = platformsErrorHtml(shownErrorMessage(e, 'ほかの配信サービスの一覧を読み込めませんでした。次の自動更新でもう一度試します。'), FACE.tanuHalf); })
     .finally(() => { _platformsLoading = false; _nextPlatformsAt = Date.now() + AUTO_REFRESH_MS; });
 }
 
