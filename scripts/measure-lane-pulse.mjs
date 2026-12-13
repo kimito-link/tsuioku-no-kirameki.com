@@ -108,10 +108,14 @@ try {
             const k = tile.getAttribute('data-user-key');
             const lane = (t.closest('[id^="sceneStoryUserLane"]') || t).id || t.className;
             const oldImg = tile.querySelector('img');
+            const laneEl = t.closest('[id^="sceneStoryUserLane"]');
+            const sc0 = (() => { let el = laneEl; while (el && el !== document.body) { const o = getComputedStyle(el).overflowY; if ((o === 'auto' || o === 'scroll') && el.scrollHeight > el.clientHeight) return el; el = el.parentElement; } return document.scrollingElement; })();
+            const at = { st: sc0 ? Math.round(sc0.scrollTop) : null, scId: sc0 ? (sc0.id || sc0.className).slice(0, 40) : null, padT: laneEl ? laneEl.style.paddingTop : null, padB: laneEl ? laneEl.style.paddingBottom : null, kids: laneEl ? laneEl.children.length : null, idx: tile.getAttribute('data-lane-index'), cls: laneEl ? laneEl.className.slice(0, 80) : null };
+            setTimeout(() => { const nu = [...document.querySelectorAll('#sceneStoryUserLaneStack [data-user-key]')].find((x) => x.getAttribute('data-user-key') === k); const rec = w.__lpRe.find((x) => x.k === k && x.back300 === undefined); if (rec) { rec.back300 = !!nu; rec.newTitle300 = nu && nu.getAttribute('title'); rec.st300 = sc0 ? Math.round(sc0.scrollTop) : null; } }, 300);
             queueMicrotask(() => {
               const nu = [...document.querySelectorAll('#sceneStoryUserLaneStack [data-user-key]')].find((x) => x.getAttribute('data-user-key') === k);
               const ni = nu && nu.querySelector('img');
-              w.__lpRe.push({ lane, k, parentIsLane: t.matches?.('[id^="sceneStoryUserLane"]') || false, hollow: tile.classList.contains('nl-story-userlane-cell--hollow'),
+              w.__lpRe.push({ ...at, lane, k, parentIsLane: t.matches?.('[id^="sceneStoryUserLane"]') || false, hollow: tile.classList.contains('nl-story-userlane-cell--hollow'),
                 back: !!nu, sameNode: nu === tile, oldTitle: tile.getAttribute('title'), newTitle: nu && nu.getAttribute('title'),
                 oldSrc: oldImg ? String(oldImg.getAttribute('src')).slice(0, 80) : null, newSrc: ni ? String(ni.getAttribute('src')).slice(0, 80) : null,
                 oldText: (tile.textContent || '').slice(0, 40), newText: nu ? (nu.textContent || '').slice(0, 40) : null });
