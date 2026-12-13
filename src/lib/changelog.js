@@ -22,6 +22,14 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2434',
+    date: '2026-12-13',
+    summary: '人の多い配信で匿名の段がちかちかしなくなりました',
+    items: Object.freeze([
+      '匿名の人がたくさん並ぶ段で、顔が消えては出直すちかちかと、段の高さの伸び縮みによる上下の揺れを止めました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2433',
     date: '2026-12-13',
     summary: 'URLコピーのボタンが元に戻らない不具合を修正',
@@ -280,17 +288,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     summary: '部品の検査がフォルダの奥まで届くようになりました',
     items: Object.freeze([
       '記録の部品を置く場所では奥のフォルダのファイルも同じルールで検査します',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2414',
-    date: '2026-12-09',
-    summary: '直した言葉の色をこのPCだけが覚えるようになりました',
-    items: Object.freeze([
-      '場の空気の欄で言葉を赤・灰・青にすると、その言葉だけが次も同じ色になります',
-      '覚えた言葉はこのPCの中だけに残り、古いものから消えます。外には送りません',
-      'きっしょや卑怯者のような悪口が、書き方を変えても吹き出しの青い側に出るようになりました',
-      '悪くない、つまらなくないは応援の色に、好きじゃないはきつい色になるようになりました',
     ]),
   })
 ]);
