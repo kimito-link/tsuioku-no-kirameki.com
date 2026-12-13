@@ -604,7 +604,9 @@ loadPlatforms();
 setInterval(() => { if (!document.hidden && Date.now() >= _nextAutoAt) load({ refresh: true }); }, 1000);
 setInterval(() => { if (!document.hidden && Date.now() >= _nextPlatformsAt) loadPlatforms(); }, 1000);
 setInterval(tickCountdown, 1000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { load({ refresh: true }); loadPlatforms(); } });
+// ★裏タブから戻ったら、次の自動更新の時刻を過ぎているものだけすぐ取り直す。数秒の切り替えのたびに
+//   refresh=1(サーバーで集め直す・1〜5秒)を投げない=サーバーの手間も「次の自動更新まで」の数字も守る。
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; const now = Date.now(); if (now >= _nextAutoAt) load({ refresh: true }); if (now >= _nextPlatformsAt) loadPlatforms(); });
 
 /*
  * ★ホバーで「その時点の発言」(2026-09-15 ユーザー要望「live はホバーしたときだけその時の発言を出す」)
