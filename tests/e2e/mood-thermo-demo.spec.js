@@ -22,13 +22,23 @@ test('デモ: 場の空気は温度計1本と針・左がこん太、真ん中�
   // 針の位置と言葉と画面のふちが同じ温度を指す
   const state = await page.evaluate(() => {
     const needle = document.querySelector('#liveStatCards .nlsb-atm__needle');
-    const left = Number(/left:([\d.]+)%/.exec(needle?.getAttribute('style') || '')?.[1]);
+    const left = Number(/--nl-needle:([\d.]+)/.exec(needle?.getAttribute('style') || '')?.[1]) * 100;
     return { left, label: document.querySelector('#liveStatCards .nlsb-atm__temp')?.textContent || '', mood: document.documentElement.getAttribute('data-nl-mood') };
   });
   if (/ポジティブ/.test(state.label) && !/ネガ/.test(state.label)) { expect(state.left).toBeGreaterThan(55); }
   if (/ネガティブ/.test(state.label)) { expect(state.left).toBeLessThan(45); }
   if (state.label === 'ポジティブ' || state.label === 'ややポジティブ') expect(state.mood).toBe('pos');
   if (state.label === 'どちらでもない') expect(state.mood).toBeNull();
+  // 針(今の位置)の上に言葉や顔が重ならない(2026-12-13 言葉が針を隠し、横の欄の幅 240〜520px で位置が見えなかった)
+  for (const w of [280, 390]) {
+    await page.setViewportSize({ width: w, height: 844 });
+    await atm.scrollIntoViewIfNeeded();
+    const seen = await atm.locator('.nlsb-atm__needle').evaluate((n) => {
+      const r = n.getBoundingClientRect();
+      return [r.top + 2, r.top + r.height / 2, r.bottom - 2].filter((y) => document.elementFromPoint(r.left + r.width / 2, y) === n).length;
+    });
+    expect(seen, `幅 ${w}px で針が隠れている`).toBe(3);
+  }
   await page.waitForTimeout(5000); // 読み込みの幕が消えるのを待って撮る
   await atm.scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath('mood-thermo-demo.png') });

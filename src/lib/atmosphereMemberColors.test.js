@@ -38,7 +38,7 @@ describe('空気の帯の中身の色（吹き出しと同じ気持ちは同じ�
   });
 
   // 2026-12-08: POP・会場は虹の帯をやめ、温度計1本(左=青=ネガティブ・右=赤=ポジティブ)+針にした。内訳の色はレポートの帯に残す。
-  const needleLeft = (root) => Number(/left:([\d.]+)%/.exec(root.querySelector('.nlsb-atm__needle')?.getAttribute('style') || '')?.[1]);
+  const needleLeft = (root) => Math.round(Number(/--nl-needle:([\d.]+)/.exec(root.querySelector('.nlsb-atm__needle')?.getAttribute('style') || '')?.[1]) * 1000) / 10;
   for (const theme of ['light', 'dark']) {
     it(`POP・会場（${theme}）: 温度計1本と針。針は場の温度の位置`, () => {
       const root = rootOf(atmosphereCompactInnerHtml(comments, { theme }));
@@ -49,12 +49,13 @@ describe('空気の帯の中身の色（吹き出しと同じ気持ちは同じ�
       expect(root.querySelector('.nlsb-atm__face.is-neg').getAttribute('style')).toContain(MOOD_THERMO_FACES.neg);
       expect(root.querySelector('.nlsb-atm__face.is-mid').getAttribute('style')).toContain(MOOD_THERMO_FACES.mid);
       expect(root.querySelector('.nlsb-atm__face.is-pos').getAttribute('style')).toContain(MOOD_THERMO_FACES.pos);
-      expect(root.querySelector('.nlsb-atm__head .nlsb-atm__temp')).toBeNull();
-      expect(root.querySelector('.nlsb-atm__thermo .nlsb-atm__temp')).not.toBeNull();
+      // 言葉は温度計の外(中に置くと針を隠した・2026-12-13)
+      expect(root.querySelector('.nlsb-atm__head .nlsb-atm__temp')).not.toBeNull();
+      expect(root.querySelector('.nlsb-atm__thermo .nlsb-atm__temp')).toBeNull();
     });
   }
 
-  it('今の言葉は温度計の中で、その側の顔に付く', () => {
+  it('今の言葉は見出しにあり、今の位置の印は針1本だけ', () => {
     const cases = [
       Array.from({ length: 8 }, (_, i) => ({ text: '最悪', userId: `n${i}` })),
       Array.from({ length: 8 }, (_, i) => ({ text: i % 2 ? 'ありがとう' : '最悪', userId: `m${i}` })),
@@ -64,10 +65,11 @@ describe('空気の帯の中身の色（吹き出しと同じ気持ちは同じ�
       const bal = computeAtmosphereBalance(rows);
       const root = rootOf(atmosphereCompactInnerHtml(rows, { theme: 'light' }));
       const tone = bal.temp >= 0.15 ? 'pos' : bal.temp <= -0.15 ? 'neg' : 'mid';
-      const temp = root.querySelector('.nlsb-atm__thermo .nlsb-atm__temp');
+      const temp = root.querySelector('.nlsb-atm__head .nlsb-atm__temp');
       expect(temp.textContent).toBe(bal.tempLabel);
       expect(temp.classList.contains(`is-${tone}`)).toBe(true);
-      expect(root.querySelector('.nlsb-atm__face.is-here').classList.contains(`is-${tone}`)).toBe(true);
+      expect(root.querySelector('.nlsb-atm__face.is-here')).toBeNull();
+      expect(root.querySelectorAll('.nlsb-atm__needle')).toHaveLength(1);
       return tone;
     });
     expect(tones).toEqual(['neg', 'mid', 'pos']);
@@ -85,7 +87,8 @@ describe('空気の帯の中身の色（吹き出しと同じ気持ちは同じ�
     const root = rootOf(atmosphereCompactInnerHtml(comments, { slim: true }));
     expect(needleLeft(root)).toBe(moodNeedlePct(computeAtmosphereBalance(comments).temp));
     expect(root.querySelectorAll('.nlsb-atm__face')).toHaveLength(3);
-    expect(root.querySelector('.nlsb-atm__thermo .nlsb-atm__temp')).not.toBeNull();
+    expect(root.querySelector('.nlsb-atm__temp')).not.toBeNull();
+    expect(root.querySelector('.nlsb-atm__thermo .nlsb-atm__temp')).toBeNull();
   });
 
   it('マーケレポート: 帯・凡例・気持ちの件数・時間帯の帯に中身の色が出る', () => {
