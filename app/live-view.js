@@ -1149,8 +1149,9 @@ function bootstrap() {
     //   PC は鏡を送ってから声を作るので、取り直せば必ず載っている(実機で欄の一致が17回中7回だった)。
     if (!pickSpokenTickerRow(restoreCommentTimelineRows(_lastTimelineSnap), _spokenNo)) refresh(token).catch(() => {});
   });
-  bootWithSnapshot(token).catch((err) => {
-    showError('通信エラー: ' + String((err && err.message) || err));
+  // 「Failed to fetch」のような英語は出さない。取り直しは下の周期が続け、届けば幕が消える。
+  bootWithSnapshot(token).catch(() => {
+    showError('通信できませんでした。電波のよい所で少し待つと、自動で取り直します。');
   });
   startPolling(token);
   // v0.1.1758: サーバーに Ably のキーがあれば、新着を3秒ごとに受け取る(無ければ何もしない=ポーリングだけ)。
