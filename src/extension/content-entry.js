@@ -516,6 +516,7 @@ import {
 import { crawlNdgrForward } from '../lib/ndgrForwardCrawl.js';
 import { computeBackfillFlushThreshold } from '../lib/backfillFlushThreshold.js';
 import {
+  isPageScrollKeyEvent,
   shouldDeferDomHarvestDuringScroll,
   shouldDeferVisibleScanDuringScroll
 } from '../lib/domHarvestScrollDefer.js';
@@ -13901,25 +13902,8 @@ function attachUserScrollListeners() {
   if (typeof document !== 'undefined' && document && document.addEventListener) {
     document.addEventListener('scroll', noteScrollEventMaybeFromUser, opts);
   }
-  window.addEventListener(
-    'keydown',
-    (ev) => {
-      const k = ev && ev.key;
-      if (
-        k === 'PageUp' ||
-        k === 'PageDown' ||
-        k === 'Home' ||
-        k === 'End' ||
-        k === 'ArrowUp' ||
-        k === 'ArrowDown' ||
-        k === ' ' ||
-        k === 'Spacebar'
-      ) {
-        noteUserInitiatedScroll();
-      }
-    },
-    opts
-  );
+  // 入力欄で打つスペース(変換)や↑↓は画面を動かさないので数えない(判定は lib)
+  window.addEventListener('keydown', (ev) => { if (isPageScrollKeyEvent(ev)) noteUserInitiatedScroll(); }, opts);
 }
 
 async function readCommentPanelAutoRestoreFromStorage() {
