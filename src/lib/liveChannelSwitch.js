@@ -19,7 +19,12 @@
  *   リセットしてから軽量な再描画(既存 refresh() の非初回パス=ローディング幕なし)に乗る。
  *
  * 副作用なし、純関数のみ(postMessage 送受信自体は content-entry.js / popup-entry.js 側)。
+ *
+ * `lv` には `ch…`(チャンネル枠の watch URL から取れる ID)も載せる。lv だけに絞ると
+ * チャンネル放送のタブでは切替通知が捨てられ、パネルが前の放送のまま残る。
  */
+
+import { isBroadcastId } from './broadcastUrl.js';
 
 /** postMessage の type 文字列(content→iframe 直送・storage 非経由)。 */
 export const NLS_LIVE_CHANNEL_SWITCH_TYPE = 'NLS_LIVE_CHANNEL_SWITCH';
@@ -38,7 +43,7 @@ export function isLiveChannelSwitchMessageValid(eventLike, expectedNonce) {
   const d = /** @type {{ type?: unknown, nonce?: unknown, lv?: unknown }} */ (eventLike.data);
   if (d.type !== NLS_LIVE_CHANNEL_SWITCH_TYPE) return false;
   if (typeof d.nonce !== 'string' || d.nonce !== expectedNonce) return false;
-  return typeof d.lv === 'string' && /^lv\d{1,15}$/.test(d.lv);
+  return typeof d.lv === 'string' && d.lv === d.lv.trim().toLowerCase() && isBroadcastId(d.lv);
 }
 
 /**
@@ -51,7 +56,7 @@ export function extractSwitchedLiveIdFromMessage(eventLike) {
   const lv = String(eventLike?.data?.lv || '')
     .trim()
     .toLowerCase();
-  return /^lv\d{1,15}$/.test(lv) ? lv : '';
+  return isBroadcastId(lv) ? lv : '';
 }
 
 /**
@@ -62,7 +67,7 @@ export function extractSwitchedLiveIdFromMessage(eventLike) {
  */
 export function buildLiveChannelSwitchPayload(lv, nonce) {
   const norm = String(lv || '').trim().toLowerCase();
-  if (!/^lv\d{1,15}$/.test(norm)) return null;
+  if (!isBroadcastId(norm)) return null;
   if (!nonce) return null;
   return {
     type: NLS_LIVE_CHANNEL_SWITCH_TYPE,

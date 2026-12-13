@@ -22,6 +22,30 @@ export function extractLiveIdFromUrl(url) {
   }
 }
 
+/** 正規化済みの放送 ID 1 個ぶん（`lv123` / `ch456`）。前後の余計な文字は許さない。 */
+const BROADCAST_ID_EXACT_RE = /^(lv|ch)\d{1,15}$/;
+
+/**
+ * 値が放送 ID（`lv…` または `ch…`（チャンネル枠））そのものか。
+ * `extractLiveIdFromUrl` は ch も返すので、自タブ ID を受け渡す箇所で lv だけを
+ * 通すと、チャンネル放送のタブだけ自分の ID を失って別タブの放送を拾ってしまう。
+ * @param {unknown} id
+ * @returns {boolean}
+ */
+export function isBroadcastId(id) {
+  return BROADCAST_ID_EXACT_RE.test(String(id ?? '').trim().toLowerCase());
+}
+
+/**
+ * 放送 ID から watch URL を組み立てる。不正な ID は空文字。
+ * @param {unknown} id
+ * @returns {string}
+ */
+export function buildWatchUrlFromBroadcastId(id) {
+  const norm = String(id ?? '').trim().toLowerCase();
+  return BROADCAST_ID_EXACT_RE.test(norm) ? `https://live.nicovideo.jp/watch/${norm}` : '';
+}
+
 /**
  * Playwright 用ローカルモック（127.0.0.1:3456 のみ）。本番ホストは従来どおり。
  */
