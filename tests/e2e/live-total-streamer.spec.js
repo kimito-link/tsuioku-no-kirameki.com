@@ -155,10 +155,12 @@ test('/live/ の配信カードから、その配信者の応援者順位へ行�
 test('配信者の順位は X でシェアでき、全体の順位には出ない', async ({ page }) => {
   await page.goto(`${base}/live/total/`);
   await expect(page.locator('#total-root')).toContainText('全体の一番');
-  await expect(page.locator('.total-share')).toHaveCount(0);
+  await expect(page.locator('#total-share')).toBeHidden();
   await page.locator('#streamer').selectOption('91000001');
-  const share = page.locator('.total-share .share-x');
+  const share = page.locator('#total-share .share-x');
+  await expect(share).toBeVisible();
   await expect(share).toHaveText('この順位を X でシェア');
+  await expect(share).toHaveAttribute('href', /streamer%3D91000001/);
   await expect(share).toHaveAttribute('target', '_blank');
   const href = new URL(String(await share.getAttribute('href')));
   expect(href.origin + href.pathname).toBe('https://x.com/intent/post');
@@ -167,4 +169,7 @@ test('配信者の順位は X でシェアでき、全体の順位には出な�
   expect(href.searchParams.get('text')).toContain('ギフト1位 あかね推しさん');
   await page.locator('label:has-text("全期間")').click();
   await expect(share).toHaveAttribute('href', /%E5%85%A8%E6%9C%9F%E9%96%93/);
+  await page.locator('#streamer').selectOption('91000002');
+  await expect(page.locator('#meta')).toContainText('この配信者はまだ数えていません');
+  await expect(page.locator('#total-share')).toBeHidden();
 });
