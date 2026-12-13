@@ -449,6 +449,12 @@ footer.foot img { width: 120px; height: auto; display: block; margin: 0 auto 6px
 .period label { padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-size: .88rem; font-weight: 700; color: var(--navy-deep); cursor: pointer; }
 .period label:has(input:checked) { background: var(--navy-deep); border-color: var(--navy-deep); color: #fff; }
 .period input { position: absolute; opacity: 0; pointer-events: none; }
+.pick-streamer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 0; }
+.pick-streamer label { font-size: .86rem; color: var(--ink-sub); }
+.pick-streamer select { max-width: 100%; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-size: .9rem; color: var(--navy-deep); }
+.pick-streamer select:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.total-head .sicon { width: 24px; height: 24px; margin-right: 6px; border-radius: 50%; vertical-align: -6px; }
+.streamer .to-total { margin-left: 8px; font-size: .8rem; font-weight: 700; white-space: nowrap; }
 .total-head { margin: 0; padding: 10px 14px; font-size: 1rem; color: var(--navy-deep); border-bottom: 1px solid var(--line); }
 .total-head small { margin-left: 8px; font-size: .82rem; font-weight: 400; color: var(--ink-sub); }
 .period label:has(input:focus-visible) { outline: 2px solid var(--orange); outline-offset: 2px; }
