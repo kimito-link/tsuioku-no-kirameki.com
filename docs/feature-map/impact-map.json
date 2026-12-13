@@ -10840,6 +10840,16 @@
       ]
     },
     {
+      "file": "src/lib/profileCacheChainWriter.js",
+      "featureCount": 1,
+      "features": [
+        "content"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)"
+      ]
+    },
+    {
       "file": "src/lib/profileCacheWritePace.js",
       "featureCount": 1,
       "features": [

@@ -25,6 +25,7 @@
 - 🟠 **fn:backfillHeartbeatKey** — 書く人だけ（読む経路が無い疑い）: src/extension/content-entry.js
 - 🟠 **fn:chunkMigratedKey** — 書く人だけ（読む経路が無い疑い）: src/extension/content-entry.js
 - 🟠 **fn:comeviewPinStorageKey** — 書く人だけ（読む経路が無い疑い）: src/extension/comeview-entry.js
+- 🟠 **fn:commenterFollowLiveStorageKey** — 書く人だけ（読む経路が無い疑い）: src/extension/content-entry.js
 - 🟠 **fn:eventDomStorageKey** — 書く人だけ（読む経路が無い疑い）: src/extension/content-entry.js
 - 🟠 **fn:giftSubAppHistoryStorageKey** — 書く人だけ（読む経路が無い疑い）: src/extension/content-entry.js
 - 🟠 **fn:officialGiftPointsAggregateStorageKey** — 書く人だけ（読む経路が無い疑い）: src/extension/content-entry.js
@@ -200,6 +201,7 @@
 | `fn:chunkMigratedKey` | extension/content-entry.js | — |
 | `fn:comeviewPinStorageKey` | extension/comeview-entry.js | — |
 | `fn:commentDbSummaryKey` | — | extension/popup-entry.js |
+| `fn:commenterFollowLiveStorageKey` | extension/content-entry.js | — |
 | `fn:eventDomStorageKey` | extension/content-entry.js | — |
 | `fn:followerSamplesStorageKey` | — | extension/marketing-export-entry.js |
 | `fn:giftSubAppHistoryStorageKey` | extension/content-entry.js | — |
