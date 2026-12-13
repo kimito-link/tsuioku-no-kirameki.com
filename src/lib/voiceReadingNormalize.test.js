@@ -15,6 +15,19 @@ describe('normalizeVoiceReadingBody', () => {
     expect(normalizeVoiceReadingBody('www.example.com 見て')).toBe('URL省略 見て');
     expect(normalizeVoiceReadingBody('ok w')).toBe('ok w');
   });
+  it('2026-12-13: 空白で区切った笑いの w(「w w w w」)も、続けて書いた w と同じ「わら」にする', () => {
+    // 前: 「w w w」に縮めただけで、VOICEVOX が「ダブリュー ダブリュー ダブリュー」と読んでいた
+    expect(normalizeVoiceReadingBody('w w w w w w w w')).toBe('わらわら');
+    expect(normalizeVoiceReadingBody('ｗ ｗ ｗ ｗ')).toBe('わらわら');
+    expect(normalizeVoiceReadingBody('W W W')).toBe('わらわら');
+    expect(normalizeVoiceReadingBody('w w')).toBe('わら');
+    expect(normalizeVoiceReadingBody('かわいい w w w')).toBe('かわいい わらわら');
+    expect(normalizeVoiceReadingBody('www w')).toBe('わらわら');
+    expect(normalizeVoiceReadingBody('w　w　w')).toBe('わらわら'); // 全角の空白
+    // 英単語の一部の w や、1つだけの w は今までどおり
+    expect(normalizeVoiceReadingBody('wow w')).toBe('wow w');
+    expect(normalizeVoiceReadingBody('new w w')).toBe('new わら');
+  });
   it('拍手の 8 を「パチパチ」にする・数や金額は残す', () => {
     expect(normalizeVoiceReadingBody('88888')).toBe('パチパチ');
     expect(normalizeVoiceReadingBody('おめでとう８８８８')).toBe('おめでとうパチパチ');

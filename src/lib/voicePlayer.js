@@ -89,7 +89,7 @@ import {
   voicePriorityForImportance,
   applyVoicePersonModeImportance
 } from './voiceBusyPriority.js';
-import { voiceSpeakerKeyForItem } from './voiceAssignment.js';
+import { voiceAssignmentMap, voiceSpeakerKeyForItem } from './voiceAssignment.js';
 import {
   KEY_VOICE_NARROW_MODE, KEY_VOICE_WEAK_PC, prepareVoiceStyleIds, rememberWeakVoicePc, forgetWeakVoicePcIfFast
 } from './voiceNarrowing.js';
@@ -491,8 +491,7 @@ export class VoicePlayer {
     } catch {
       bag = {};
     }
-    const rawAssignments = bag[this.VOICE_ASSIGNMENTS_KEY];
-    this.assignments = (!rawAssignments || typeof rawAssignments !== 'object' || Array.isArray(rawAssignments)) ? {} : rawAssignments;
+    this.assignments = voiceAssignmentMap(bag[this.VOICE_ASSIGNMENTS_KEY]);
     this.readNameEnabled = bag[this.VOICE_READ_NAME_KEY] === true;
     this.volumePercent = normalizeVoiceVolumePercent(bag[KEY_VOICE_VOLUME_PERCENT]);
     this.ngKeys = voiceNgKeySet(bag[COMEVIEW_NG_STORAGE_KEY]);
@@ -528,6 +527,15 @@ export class VoicePlayer {
         if (sy) setVoiceSymbolSkip(sy.newValue);
         const ch = changes && changes[KEY_VOICE_CHORUS_ENABLED];
         if (ch) this.chorusEnabled = isVoiceChorusEnabled(ch.newValue);
+        // 2026-12-13: コメビュで変えた人ごとの声・名前読みも、開いたままの会場へ次の声から反映する
+        //   (起動時に1回読むだけだったので、会場を開き直すまで名前読みの ON/OFF が効かなかった)。
+        const as = changes && changes[KEY_VOICE_ASSIGNMENTS];
+        if (as) this.assignments = voiceAssignmentMap(as.newValue);
+        const rn = changes && changes[KEY_VOICE_READ_NAME_ENABLED];
+        if (rn) {
+          const nextReadName = rn.newValue === true;
+          if (nextReadName !== this.readNameEnabled) { this.readNameEnabled = nextReadName; this._emitToggle(); }
+        }
         const en = changes && changes[KEY_VOICE_READING_ENABLED];
         if (!en) return;
         const next = en.newValue === true;
