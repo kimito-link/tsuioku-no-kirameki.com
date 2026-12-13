@@ -10450,6 +10450,16 @@
       ]
     },
     {
+      "file": "src/lib/phoneFetchErrorText.js",
+      "featureCount": 1,
+      "features": [
+        "web-status"
+      ],
+      "labels": [
+        "Web版 状態(スマホ)"
+      ]
+    },
+    {
       "file": "src/lib/phonePost.js",
       "featureCount": 1,
       "features": [

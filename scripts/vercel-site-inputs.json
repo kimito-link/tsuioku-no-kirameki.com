@@ -483,6 +483,7 @@
     "src/lib/personDisplayResolver.js",
     "src/lib/personTileDom.js",
     "src/lib/phoneBlocklist.js",
+    "src/lib/phoneFetchErrorText.js",
     "src/lib/phoneNativeCues.js",
     "src/lib/phonePost.js",
     "src/lib/phoneSoundCues.js",
