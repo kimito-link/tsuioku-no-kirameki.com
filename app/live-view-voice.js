@@ -62,6 +62,8 @@ export function createPhoneVoice(a) {
   /** @type {Set<(no: string, durationMs: number) => void>} */
   const playListeners = new Set();
   const notify = () => listeners.forEach((f) => { try { f(); } catch { /* 描き直しの失敗は無視 */ } });
+  /** 音が起きたら(止まっていた間にたまった声を)すぐ鳴らす。次の取得(3秒)まで黙らない。 */
+  const onStateChange = () => { notify(); playNext(); };
 
   function unlock() {
     if (!Ctx) return false;
@@ -73,10 +75,10 @@ export function createPhoneVoice(a) {
       if (!ctx) {
         ctx = new Ctx();
         // 別アプリから戻ると止まる(suspended / iPhone は interrupted)。止まった・動いたをボタンの表示に出す。
-        try { if (typeof ctx.addEventListener === 'function') ctx.addEventListener('statechange', notify); } catch { /* 知らせが無い端末 */ }
+        try { if (typeof ctx.addEventListener === 'function') ctx.addEventListener('statechange', onStateChange); } catch { /* 知らせが無い端末 */ }
       }
       // resume は後から効く。起きたらボタンの「タップで…」を消す。
-      if (ctx.state !== 'running') Promise.resolve(ctx.resume()).then(notify, () => {});
+      if (ctx.state !== 'running') Promise.resolve(ctx.resume()).then(onStateChange, () => {});
       const src = ctx.createBufferSource();
       src.buffer = ctx.createBuffer(1, 1, 22050);
       src.connect(ctx.destination);
