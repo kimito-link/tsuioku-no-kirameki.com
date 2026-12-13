@@ -521,7 +521,8 @@ import {
   countCommentsForLive as countCommentsForLiveDb,
   readAllCommentsForLive as readAllCommentsFromDb,
   extendRowsWithNewerCommentDbRows,
-  readNewerCommentDbRowsForLive
+  readNewerCommentDbRowsForLive,
+  rowsFromSessionCommentCacheHit
 } from '../lib/commentDb.js';
 import { mergeProgramStatsWatchIntoWatchMetaSnapshot } from '../lib/mergeProgramStatsWatchIntoWatchMetaSnapshot.js';
 import { buildWatchMetaCardAudienceViewModel } from '../lib/buildWatchMetaCardAudienceViewModel.js';
@@ -15691,7 +15692,7 @@ async function refresh() {
     ? Promise.resolve(/** @type {unknown[]|null} */ (null))
     : canReuseHeavyChunkRead // IndexedDB の記録は、使い回す全件の続き(新しい行)だけ読んで足す(lib/commentDb.js)
     ? (idbMode ? extendRowsWithNewerCommentDbRows({ rows: cachedHeavy.arr, total: currentChunkTotal, readAfter: (id) => readNewerCommentDbRowsForLive(lv, id) }) : Promise.resolve(/** @type {unknown[]} */ (cachedHeavy.arr)))
-    : sessionCachePromise.then((sessArr) => (Array.isArray(sessArr) && sessArr.length > 0 ? sessArr : readHeavyFromStoreGuarded()));
+    : sessionCachePromise.then((sessArr) => rowsFromSessionCommentCacheHit({ sessionRows: sessArr, idbMode, total: currentChunkTotal, readAfter: (id) => readNewerCommentDbRowsForLive(lv, id), readAll: readHeavyFromStoreGuarded })); // 写しより新しい行も足す(lib/commentDb.js)
   // v0.1.650: heavy 全件配列を chrome.storage.session に mirror して popup 再オープンを
   //   跨がせる(「開いた瞬間に全部」の本体)。paint の世代チェック(refreshGen)や再描画の
   //   early-return とは独立に、heavy 配列が取れた時点で必ず1回 persist する(描画経路に

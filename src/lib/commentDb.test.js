@@ -17,7 +17,8 @@ import {
   readRecentCommentsWithCountForLive,
   readCommentsForLiveAfterId,
   readNewerCommentDbRowsForLive,
-  extendRowsWithNewerCommentDbRows
+  extendRowsWithNewerCommentDbRows,
+  rowsFromSessionCommentCacheHit
 } from './commentDb.js';
 import { buildDedupeKey } from './commentRecord.js';
 
@@ -208,5 +209,39 @@ describe('使い回す全件の続きだけ読んで足す(2026-12-05・横の�
     expect(calls).toBe(0);
     expect(await extendRowsWithNewerCommentDbRows({ rows, total: 3, readAfter: async () => { throw new Error('x'); } })).toBe(rows);
     expect(await extendRowsWithNewerCommentDbRows({ rows, total: 3, readAfter })).toEqual([{ id: 1 }, { id: 2 }, { id: 3 }]);
+  });
+});
+
+describe('開き直したときの写し(session)が当たっても、写しより新しい行を落とさない(2026-12-13)', () => {
+  it('写しを取ったあとに増えた行も描く行に入る(全件の読み直しと同じ行・同じ順)', async () => {
+    const db = await openCommentDb();
+    const lv = 'lv800';
+    await appendCommentsToDb(db, lv, [1, 2, 3, 4].map((n) => withKey(lv, { commentNo: String(n), text: `t${n}`, userId: 'u1' })));
+    // 横の欄を閉じる前に session へ写した全件(4件)
+    const sessionRows = structuredClone(await readAllCommentsForLive(db, lv));
+    // 閉じているあいだに1件増えた。写しは 4/5=80% なので「新しい」と判定されて使われる
+    await appendCommentsToDb(db, lv, [withKey(lv, { commentNo: '5', text: 't5', userId: 'u2' })]);
+    const total = await countCommentsForLive(db, lv);
+    let fullReads = 0;
+    const got = await rowsFromSessionCommentCacheHit({
+      sessionRows,
+      idbMode: true,
+      total,
+      readAfter: (id) => readCommentsForLiveAfterId(db, lv, id),
+      readAll: async () => { fullReads += 1; return readAllCommentsForLive(db, lv); }
+    });
+    expect(got).toEqual(await readAllCommentsForLive(db, lv));
+    expect(got.map((r) => r.text)).toEqual(['t1', 't2', 't3', 't4', 't5']);
+    expect(fullReads).toBe(0); // 写しの続きだけ読む(全件は読み直さない)
+    db.close();
+  });
+
+  it('写しが無ければ全件を読む・IndexedDB でない記録は写しをそのまま使う', async () => {
+    const readAll = async () => [{ id: 9 }];
+    const readAfter = async () => [{ id: 3 }];
+    expect(await rowsFromSessionCommentCacheHit({ sessionRows: null, idbMode: true, total: 3, readAfter, readAll })).toEqual([{ id: 9 }]);
+    expect(await rowsFromSessionCommentCacheHit({ sessionRows: [], idbMode: true, total: 3, readAfter, readAll })).toEqual([{ id: 9 }]);
+    const rows = [{ id: 1 }, { id: 2 }];
+    expect(await rowsFromSessionCommentCacheHit({ sessionRows: rows, idbMode: false, total: 3, readAfter, readAll })).toBe(rows);
   });
 });
