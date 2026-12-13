@@ -15,6 +15,10 @@ function plainText(t) {
       if (typeof r?.text === 'string') return r.text;
       const em = r?.emoji;
       if (em) {
+        // ふつうの絵文字は emojiId がその字そのもの(🙏)。チャット欄の画面(img の alt)と同じく字で残す。
+        //   名前(:folded_hands:)で残すと、あとから埋めた分だけ「folded_hands」と文字で出ていた
+        const eid = typeof em.emojiId === 'string' ? em.emojiId.trim() : '';
+        if (eid && em.isCustomEmoji !== true && !eid.includes('/') && !/^[\x20-\x7e]+$/.test(eid)) return eid;
         const sc = Array.isArray(em.shortcuts) && em.shortcuts[0] ? String(em.shortcuts[0]) : '';
         if (sc) return sc.replace(/^:|:$/g, '');
         const label = em.image?.accessibility?.accessibilityData?.label;
