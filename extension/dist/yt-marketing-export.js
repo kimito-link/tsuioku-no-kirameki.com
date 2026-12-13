@@ -1783,9 +1783,10 @@ ${maskNote}
   var btn=document.getElementById('${copyId}');
   if(!btn)return;
   btn.addEventListener('click',function(){
-    var t=${JSON.stringify(copyText)};
-    if(navigator.clipboard){navigator.clipboard.writeText(t).then(function(){btn.textContent='\u2705 \u30B3\u30D4\u30FC\u3057\u307E\u3057\u305F';setTimeout(function(){btn.textContent='\u{1F4CB} \u4E00\u8A00\u307E\u3068\u3081\u3092\u30B3\u30D4\u30FC';},2000);})}
-    else{var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();btn.textContent='\u2705 \u30B3\u30D4\u30FC\u3057\u307E\u3057\u305F';setTimeout(function(){btn.textContent='\u{1F4CB} \u4E00\u8A00\u307E\u3068\u3081\u3092\u30B3\u30D4\u30FC';},2000);}
+    var t=${JSON.stringify(copyText).replace(/</g,"\\u003c")};
+    function done(ok){btn.textContent=ok?'\u2705 \u30B3\u30D4\u30FC\u3057\u307E\u3057\u305F':'\u30B3\u30D4\u30FC\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F';setTimeout(function(){btn.textContent='\u{1F4CB} \u4E00\u8A00\u307E\u3068\u3081\u3092\u30B3\u30D4\u30FC';},2000);}
+    function fb(){var ok=false;try{var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove();}catch(e){}done(ok);}
+    if(navigator.clipboard){navigator.clipboard.writeText(t).then(function(){done(true);},fb);}else{fb();}
   });
 })();
 <\/script>`,participationStat=participation&&participation.totalVisitors>0?`<span class="mkt-hero-stat mkt-hero-stat--participation"><span class="mkt-hero-stat__val">${escapeHtml(`${participation.uniqueCommenters.toLocaleString("ja-JP")}/${participation.totalVisitors.toLocaleString("ja-JP")}`)}</span><span class="mkt-hero-stat__label">\u30B3\u30E1\u30F3\u30C8\u53C2\u52A0\uFF08${escapeHtml(String(participation.commentParticipationPct))}%\uFF09</span></span>

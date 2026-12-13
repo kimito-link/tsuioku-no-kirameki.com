@@ -997,6 +997,9 @@ function onRealtimeRows(liveId, rows) {
 }
 
 async function refresh(token) {
+  // 最初の取得が失敗した(まだ送っていない・電波が無い)まま取り直しで届いたときは、ここで画面を起動する。
+  //   放送を見ていない鏡だと配信の切り替え(読み直し)も起きず、読み込みの幕のまま止まっていた。
+  if (!_bootStarted) return bootWithSnapshot(token);
   const jsonBlob = await fetchSnapshot(token);
   if (jsonBlob === SNAPSHOT_NOT_MODIFIED) {
     // 中身は同じ=塗り直さない。ただし「何秒前の状態か」のバナーだけは時間とともに進める(古さを隠さない)。
@@ -1149,8 +1152,9 @@ function bootstrap() {
     //   PC は鏡を送ってから声を作るので、取り直せば必ず載っている(実機で欄の一致が17回中7回だった)。
     if (!pickSpokenTickerRow(restoreCommentTimelineRows(_lastTimelineSnap), _spokenNo)) refresh(token).catch(() => {});
   });
-  bootWithSnapshot(token).catch((err) => {
-    showError('通信エラー: ' + String((err && err.message) || err));
+  // 「Failed to fetch」のような英語は出さない。取り直しは下の周期が続け、届けば幕が消える。
+  bootWithSnapshot(token).catch(() => {
+    showError('通信できませんでした。電波のよい所で少し待つと、自動で取り直します。');
   });
   startPolling(token);
   // v0.1.1758: サーバーに Ably のキーがあれば、新着を3秒ごとに受け取る(無ければ何もしない=ポーリングだけ)。

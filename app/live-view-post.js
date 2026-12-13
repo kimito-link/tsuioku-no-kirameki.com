@@ -185,7 +185,11 @@ export function createPhonePostClient(opts) {
         return { ok: false, error: '続けて送るときは、3秒ほどあけてね。' };
       }
       const id = newPostId();
+      const prevPostAt = state.lastPostAt;
       state.lastPostAt = Date.now();
+      // 送れなかったときは「3秒あけて」を数えない(「もう一度送ってね」と出したのに、すぐ押すと断られていた)。
+      //   サーバーが「送りすぎ」と言ったときだけは、間を空けてもらう。
+      const forgetGap = () => { state.lastPostAt = prevPostAt; };
       try {
         const res = await fetch('/api/post', {
           method: 'POST',
@@ -194,6 +198,7 @@ export function createPhonePostClient(opts) {
         });
         if (!res.ok) {
           const err = String((await res.json().catch(() => ({})))?.error || '');
+          if (err !== 'too_fast') forgetGap();
           return { ok: false, error: phonePostFailureText(res.status === 401 ? 'no_key' : err) };
         }
         state.posts.push({ id, text, at: Date.now(), state: 'queued', reason: '', seen: false });
@@ -202,6 +207,7 @@ export function createPhonePostClient(opts) {
         schedule();
         return { ok: true, queued: true };
       } catch {
+        forgetGap();
         state.networkError = true;
         emit();
         return { ok: false, error: phonePostFailureText('network') };

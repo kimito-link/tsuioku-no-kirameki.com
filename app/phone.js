@@ -34,7 +34,13 @@ function boot() {
 
   /** @param {string} path */
   const go = (path) => location.assign(path);
-  const openFrom = (/** @type {string} */ raw) => {
+  const openFrom = (/** @type {string} */ raw, /** @type {string} */ emptyMsg = 'リンクを入力欄に貼ってから「開く」を押してください。') => {
+    // 空のまま押したときに「このリンクは開けません」と出すと、リンクが悪いのかと迷う。
+    if (!String(raw || '').trim()) {
+      msg.textContent = emptyMsg;
+      msg.dataset.kind = 'error';
+      return;
+    }
     // ★ニコ生の放送の URL を先に見る(lv だけの文字列は拡張のトークンの形にも合ってしまうため)。
     const lv = parseNicoliveWatchLink(raw);
     if (lv) {
@@ -52,12 +58,14 @@ function boot() {
   };
 
   $('openBtn').addEventListener('click', () => openFrom(input.value));
-  input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') openFrom(input.value); });
+  // 日本語入力の変換を確定する Enter では開かない(確定のつもりが、打ちかけのまま「開けません」になる)。
+  input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229) openFrom(input.value); });
   $('pasteBtn').addEventListener('click', async () => {
+    clearTimeout(autoTimer); // 貼り付けの許可を待つ間に前のページへ飛ばない
     try {
       const text = await navigator.clipboard.readText();
-      input.value = text.trim();
-      openFrom(input.value);
+      input.value = String(text || '').trim();
+      openFrom(input.value, 'コピーされたリンクがありません。PC の拡張の「📱 スマホへ送信」で出たリンクか、ニコ生の放送の URL をコピーしてから押してください。');
     } catch {
       msg.textContent = '貼り付けできませんでした。入力欄を長押しして「ペースト」を選んでください。';
       msg.dataset.kind = 'error';
@@ -70,6 +78,8 @@ function boot() {
   if (saved && !new URLSearchParams(location.search).has('change')) {
     resume.hidden = false;
     autoTimer = window.setTimeout(() => go(saved), AUTO_OPEN_MS);
+    // 入力欄に触れたら別のリンクを貼るつもり=自動で開かない(打っている途中で前のページへ飛ばない)。
+    input.addEventListener('focus', () => clearTimeout(autoTimer), { once: true });
     $('resumeChange').addEventListener('click', () => {
       clearTimeout(autoTimer);
       resume.hidden = true;

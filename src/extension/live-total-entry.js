@@ -2,19 +2,26 @@
  * live-total-entry.js — `/live/total/` 総合ランキング(ニコ生・ギフト/広告/コメント)の描画。
  *
  * データは /api/live-ranking?total=1(足し算は src/server/supporterTotals.js)。
- * 配信者を選ぶと ?total=1&streamer=<ID>(src/server/streamerTotals.js)。選んだ配信者は URL の ?streamer= に残す。
+ * 配信者を選ぶと ?total=1&streamer=<ID>(src/server/streamerTotals.js)。選んだ配信者は URL の ?streamer= に、
+ * 今月・全期間は ?period= に残す(シェアされた URL を開いた人が、本文と同じ期間を見るため)。
  * ここに残るのは DOM だけ: 取得・期間と配信者の切り替え・組み立て・画像失敗時の差し替え。
  */
 
 import { escapeHtml as esc, formatNumberJa as num } from '../lib/htmlText.js';
 import { deriveAvatarUrlFromUid } from '../lib/deriveAvatarUrlFromUid.js';
 import { nicoUserPageUrl } from '../lib/nicoUserPage.js';
+import { streamerRankingShareUrl, periodFromQuery } from '../lib/streamerRankingShare.js';
+import { streamerTotalHeadline } from '../lib/streamerTotalOgHtml.js';
 
 const elRoot = /** @type {HTMLElement} */ (document.getElementById('total-root'));
 const elMeta = /** @type {HTMLElement} */ (document.getElementById('meta'));
 const elPeriod = /** @type {HTMLFormElement} */ (document.getElementById('period'));
 const elStreamer = /** @type {HTMLSelectElement|null} */ (document.getElementById('streamer'));
+const elShare = document.getElementById('total-share');
+const elShareLink = /** @type {HTMLAnchorElement|null} */ (document.getElementById('total-share-x'));
 const STREAMER_ID_RE = /^[1-9]\d{0,17}$/;
+/** タブ名の末尾(index.html の <title> と同じ)。 */
+const TITLE_SUFFIX = '― 追憶のきらめき';
 
 const IMG_BASE = '/extension/images/yukkuri-charactore-english/';
 const COLS = [
@@ -90,6 +97,22 @@ function render(period) {
       img.replaceWith(span);
     }, { once: true });
   }
+  updateShare(period);
+}
+
+/**
+ * 配信者を選んでいるときだけ「この順位を X でシェア」を出す(配信者が応援者へお礼を言う入口)。
+ * 文言は HTML(live/total/index.html)にあり、ここは href と表示だけ切り替える。
+ * href は X の投稿画面(xIntentUrl 経由)だけ。押しても当サイトは何も記録しない。
+ * @param {string} period
+ */
+function updateShare(period) {
+  // タブ名・ブックマーク・端末の共有シートにも誰の順位かが出るように(見出しはカードと同じ文)。
+  document.title = `${streamerTotalHeadline(data && data.streamer ? (data.streamer.name || data.streamer.id) : '')}${TITLE_SUFFIX}`;
+  if (!elShare || !elShareLink) return;
+  const href = data && data.streamer ? streamerRankingShareUrl(data, period) : '';
+  elShare.hidden = !href;
+  if (href) elShareLink.href = href;
 }
 
 /** @param {{ id: string, name: string, icon: string }} st */
@@ -116,6 +139,7 @@ async function load() {
   if (seq !== loadSeq) return;
   if (res.status === 404) {
     data = null;
+    updateShare('');
     elMeta.textContent = id
       ? 'この配信者はまだ数えていません。配信が一覧に載ると、次の集計（5分おき）から数え始めます。'
       : 'まだ数え始めていません。最初の集計まで少し待ってください（5〜15分）。';
@@ -131,6 +155,8 @@ async function load() {
 }
 
 function showLoadError() {
+  data = null;
+  updateShare('');
   elMeta.textContent = '読み込めませんでした。少し待ってから開き直してください。';
 }
 
@@ -158,7 +184,26 @@ function initStreamerFromUrl() {
   streamerId = STREAMER_ID_RE.test(q) ? q : '';
 }
 
-elPeriod.addEventListener('change', () => { if (data) render(currentPeriod()); });
+/** URL の ?period= から期間を選ぶ(今週は既定)。 */
+function initPeriodFromUrl() {
+  const p = periodFromQuery(new URLSearchParams(location.search).get('period'));
+  const input = /** @type {HTMLInputElement|null} */ (elPeriod.querySelector(`input[name="period"][value="${p}"]`));
+  if (input) input.checked = true;
+}
+
+/** 選んだ期間を URL に残す(今週なら消す)。履歴は増やさない。 */
+function syncPeriodToUrl() {
+  const p = periodFromQuery(currentPeriod());
+  const url = new URL(location.href);
+  if (p === 'week') url.searchParams.delete('period');
+  else url.searchParams.set('period', p);
+  history.replaceState(null, '', url);
+}
+
+elPeriod.addEventListener('change', () => {
+  syncPeriodToUrl();
+  if (data) render(currentPeriod());
+});
 
 if (elStreamer) {
   elStreamer.addEventListener('change', () => {
@@ -167,11 +212,14 @@ if (elStreamer) {
     if (streamerId) url.searchParams.set('streamer', streamerId);
     else url.searchParams.delete('streamer');
     history.replaceState(null, '', url);
+    data = null;
+    updateShare('');
     elMeta.textContent = '読み込み中…';
     load().catch(showLoadError);
   });
 }
 
 initStreamerFromUrl();
+initPeriodFromUrl();
 load().catch(showLoadError);
 loadStreamers();

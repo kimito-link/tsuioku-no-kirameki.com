@@ -4372,9 +4372,10 @@ function sectionHeroCard(r, summaryLine, maskShare, gap) {
   var btn=document.getElementById('${copyId}');
   if(!btn)return;
   btn.addEventListener('click',function(){
-    var t=${JSON.stringify(copyText)};
-    if(navigator.clipboard){navigator.clipboard.writeText(t).then(function(){btn.textContent='✅ コピーしました';setTimeout(function(){btn.textContent='📋 一言まとめをコピー';},2000);})}
-    else{var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();btn.textContent='✅ コピーしました';setTimeout(function(){btn.textContent='📋 一言まとめをコピー';},2000);}
+    var t=${JSON.stringify(copyText).replace(/</g, '\\u003c')};
+    function done(ok){btn.textContent=ok?'✅ コピーしました':'コピーできませんでした';setTimeout(function(){btn.textContent='📋 一言まとめをコピー';},2000);}
+    function fb(){var ok=false;try{var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove();}catch(e){}done(ok);}
+    if(navigator.clipboard){navigator.clipboard.writeText(t).then(function(){done(true);},fb);}else{fb();}
   });
 })();
 </script>`;
