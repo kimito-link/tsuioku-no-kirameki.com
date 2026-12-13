@@ -22,6 +22,14 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2443',
+    date: '2026-12-13',
+    summary: 'スマホで読めない時の案内を日本語に',
+    items: Object.freeze([
+      'スマホで読みこめなかったとき、HTTPの番号ではなく次にすることを日本語で出すようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2442',
     date: '2026-12-13',
     summary: '応援ランキングで電波が無いときの文言を直した',
@@ -283,15 +291,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     platforms: Object.freeze(['twitch', 'kick', 'twitcasting', 'abema', 'tiktok']),
     items: Object.freeze([
       'Twitch などの録画を再読み込みしても、横の欄に YouTube 用の「同時視聴者数」が出ず、そのサービスの見出しで出るようになりました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2423',
-    date: '2026-12-10',
-    summary: 'ギフト・広告・コメントの総合ランキングを公開',
-    platforms: Object.freeze(['niconico']),
-    items: Object.freeze([
-      'サイトの「いま支えている人」から、配信をまたいでギフト・広告・コメントで応援した人の順位を今週・今月・全期間で見られるようになりました',
     ]),
   })
 ]);

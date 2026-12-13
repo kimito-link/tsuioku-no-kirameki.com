@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2423',
+    date: '2026-12-10',
+    summary: 'ギフト・広告・コメントの総合ランキングを公開',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      'サイトの「いま支えている人」から、配信をまたいでギフト・広告・コメントで応援した人の順位を今週・今月・全期間で見られるようになりました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2422',
     date: '2026-12-10',
     summary: '終わった配信の会場でも記録の件数が出ます',
