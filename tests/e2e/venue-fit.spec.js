@@ -16,6 +16,8 @@ import { findVenueOverlaps, resolveVenueBoxMaxHeightPx, resolveVenueFit } from '
 const LV = 'lv888888888';
 const SIZES = [
   [480, 800],
+  [560, 800], // 12/13 Twitch 実ページで席の顔が1つも見えなかった大きさ
+  [700, 700],
   [580, 1100], // りんくのスクショ(横の欄を開いたツイキャス)と同じくらい
   [800, 600],
   [1280, 720],
@@ -67,6 +69,12 @@ function readBoxes(page) {
       official: one('.nlsb-topbar-official'),
       seats: one('.nlsb-seats'),
       cells: Array.from(document.querySelectorAll('.nlsb-topbar-cell')).map((c) => visibleRect(c)),
+      // 席の顔(全体が見えているものだけ数える)。説明の行だけ見えて顔が0、を赤にする(12/13 Twitch 実ページ)
+      seatFacesFullyVisible: Array.from(document.querySelectorAll('.nlsb-seats .nl-story-userlane-cell')).filter((c) => {
+        const full = c.getBoundingClientRect();
+        const vis = visibleRect(c);
+        return full.height > 0 && vis.height >= full.height - 1 && vis.width >= full.width - 1;
+      }).length,
       stripWrap: strip ? getComputedStyle(strip).flexWrap : '',
       viewport: { width: window.innerWidth, height: window.innerHeight }
     };
@@ -86,6 +94,13 @@ test('会場は窓の大きさに合わせて、部品が重ならず席が見�
     await openInlineVenue(page);
     await expect(page.locator('.nlsb-topbar-official')).toBeVisible({ timeout: 30_000 });
     await expect.poll(async () => page.locator('.nlsb-topbar-cell').count(), { timeout: 30_000 }).toBeGreaterThan(3);
+    // 読み上げの案内が長い状態(VOICEVOX が無い PC・GPU の案内あり)にする。実ページの Twitch ではこの分ヘッダーが高く、席が見えなくなった
+    await page.evaluate(() => {
+      const st = document.querySelector('.nlsb-voice-status');
+      if (st) st.textContent = 'VOICEVOX が見つからないので、いまは PC の声で読んでいます。VOICEVOX を起動すると自動でその声に切り替わります';
+      const tip = /** @type {HTMLElement|null} */ (document.querySelector('.nlsb-voice-gpu-tip'));
+      if (tip) { tip.hidden = false; tip.textContent = '⚡ 読み上げを速くするには: VOICEVOX の「設定」→「オプション」→「エンジンモード」を「GPU」に(切り替えると VOICEVOX が再起動します)'; }
+    });
     await page.waitForTimeout(800); // 入場の動きが落ち着くまで
     const b = await readBoxes(page);
     const at = `${width}x${height}`;
@@ -104,6 +119,7 @@ test('会場は窓の大きさに合わせて、部品が重ならず席が見�
     const maxH = resolveVenueBoxMaxHeightPx(height);
     if (s.height > maxH + 2) problems.push(`${at} 箱の高さ ${Math.round(s.height)}px が決まりの ${Math.round(maxH)}px を超える`);
     if (!b.seats || b.seats.height < MIN_SEATS_VISIBLE_PX) problems.push(`${at} 席が見える高さ ${Math.round(b.seats?.height || 0)}px(${MIN_SEATS_VISIBLE_PX}px 未満)`);
+    if (b.seatFacesFullyVisible < 1) problems.push(`${at} 席の顔が1つも全部は見えていない`);
     const fit = resolveVenueFit(b.viewport);
     const wantWrap = fit === 'compact' ? 'nowrap' : 'wrap';
     if (b.stripWrap !== wantWrap) problems.push(`${at} 数字の帯が ${b.stripWrap}(${fit} なら ${wantWrap})`);
