@@ -33,8 +33,9 @@ describe('気持ちの色の画面の文字は読める', () => {
   it('横の欄の地の色はこの計器の前提どおり', () => {
     expect(NICO_VIDEO_VENUE_CSS).toContain(`.nlsb-nvv{margin:8px 0;padding:8px;border-radius:10px;background:${PANEL_BG}`);
   });
-  it('色の付かない一行(暗い地の上)は 4.5 以上', () => {
-    expect(ratio(colorOf('.nl-emotion-compact .nlsb-nvv__text{'), PANEL_BG)).toBeGreaterThanOrEqual(4.5);
+  it('色の付かない席の本文(吹き出しの地の上)は 4.5 以上', () => {
+    // 2026-12-13: 灰の席も吹き出しに入れた(暗い地に文字だけ置かない)ので、比べる相手は吹き出しの地
+    expect(ratio(colorOf('.nl-emotion-compact .nlsb-nvv__text{'), CARD_BG)).toBeGreaterThanOrEqual(4.5);
   });
   it('吹き出しの本文・名前・時刻といいねは 4.5 以上', () => {
     for (const sel of ['.nlsb-nvv__bubble{', '.nlsb-nvv__name{', '.nlsb-nvv__meta{']) {

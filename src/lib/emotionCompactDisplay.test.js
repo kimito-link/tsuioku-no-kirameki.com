@@ -104,6 +104,8 @@ describe('気持ちの色の見た目（灰は1行、赤と青はそのまま）
 
     const graySeat = host.querySelector('.nlsb-nvv__seat.nl-emotion-compact');
     expect(graySeat?.querySelector('.nlsb-nvv__text')?.textContent).toContain('こんにちは');
-    expect(NICO_VIDEO_VENUE_CSS).toContain('.nlsb-nvv__seat.nl-emotion-compact>.nlsb-nvv__face-link{position:absolute;inset:0');
+    // 2026-12-13: 灰の席も顔・名前・時刻つきの吹き出しのまま(席を覆う透明なリンクで顔を隠さない)
+    expect(NICO_VIDEO_VENUE_CSS).not.toContain('.nlsb-nvv__seat.nl-emotion-compact>.nlsb-nvv__face-link{position:absolute');
+    expect(NICO_VIDEO_VENUE_CSS).toContain('.nlsb-nvv__seat.nl-emotion-compact .nlsb-nvv__bubble{padding:4px 8px;border-width:1px}');
   });
 });
