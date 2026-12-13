@@ -119,7 +119,8 @@ export function createVenueComposeBox(post, opts = {}) {
     input.addEventListener(type, (ev) => {
       ev.stopPropagation();
       const ke = /** @type {KeyboardEvent} */ (ev);
-      if (type === 'keydown' && ke.key === 'Escape') input.blur();
+      // 変換を取り消す Esc では入力欄から外さない(打ちかけの文が残ったままフォーカスだけ消える)
+      if (type === 'keydown' && ke.key === 'Escape' && !ke.isComposing && ke.keyCode !== 229) input.blur();
     });
   }
   form.addEventListener('submit', (ev) => {
