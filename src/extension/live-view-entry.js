@@ -25,6 +25,7 @@ import { buildStatusShareUrls } from '../lib/statusShareUrls.js';
 import { buildParityBadge } from '../lib/parityVerdict.js';
 import { checkPublishTarget } from '../lib/liveviewPublishTarget.js';
 import { copyTextWithFallback } from '../lib/copyTextWithFallback.js';
+import { publishFailMessage } from '../lib/publishFailMessage.js';
 // 根2対策(council/diagnostics-completeness-root-SYNTHESIS.md 第3段): この公開ボタンの送信結果を【storage】に
 //   記録する。従来 status の自己診断は globalThis 集計しか見ず、ここ(別ページ=別 globalThis)で送っても
 //   「押したのに未送信」と誤報していた。storage に1件書けば status から読める。
@@ -173,14 +174,14 @@ function setupPublishButton() {
       });
       if (!res.ok) {
         recordPublishOutcomeToStorage({ ok: false, httpStatus: res.status, error: `送信失敗 (HTTP ${res.status})`, liveId: sentLiveId });
-        showError(`送信失敗 (HTTP ${res.status})`);
+        showError(publishFailMessage(res.status));
         return;
       }
       recordPublishOutcomeToStorage({ ok: true, httpStatus: res.status, liveId: sentLiveId });
       showSuccess(liveViewUrl);
     } catch (err) {
       recordPublishOutcomeToStorage({ ok: false, httpStatus: null, error: '通信エラー: ' + String((err && err.message) || err) });
-      showError('通信エラー: ' + String((err && err.message) || err));
+      showError(publishFailMessage(null));
     } finally {
       btn.textContent = prev;
       btn.disabled = false;
