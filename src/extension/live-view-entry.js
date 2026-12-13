@@ -125,7 +125,7 @@ function setupPublishButton() {
     copyBtn.type = 'button';
     copyBtn.textContent = '📋 URLをコピー';
     copyBtn.addEventListener('click', async () => {
-      const prev = copyBtn.textContent;
+      const prev = '📋 URLをコピー'; // 連打しても「✓ コピーしました」のまま戻らなくならないよう、元の文言に戻す
       try {
         await navigator.clipboard.writeText(publicUrl);
         copyBtn.textContent = '✓ コピーしました';

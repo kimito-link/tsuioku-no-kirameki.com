@@ -3875,7 +3875,7 @@ function renderUploadResultLinks(resultEl, r) {
 
     const copyBtn = mkBtn('📋 URLをコピー');
     copyBtn.addEventListener('click', async () => {
-      const prev = copyBtn.textContent;
+      const prev = '📋 URLをコピー'; // 連打しても「✓ コピーしました」のまま戻らなくならないよう、元の文言に戻す
       // v0.1.975: navigator.clipboard 失敗時も execCommand('copy') で実際にコピーする。
       const outcome = await copyTextWithFallback(shareUrl);
       copyBtn.textContent =
