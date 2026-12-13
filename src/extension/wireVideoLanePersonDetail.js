@@ -6,6 +6,7 @@
 import { buildComeviewUserDetailPath, laneTileUserDetailTarget } from '../lib/comeviewUserDetailLink.js';
 import { buildViewerBehaviorPersonDetail, viewerBehaviorPersonDetailInnerHtml } from '../lib/viewerBehavior.js';
 import { buildCommentTopicLabeler } from '../lib/commentTopicLabel.js';
+import { videoAuthorFaceInitial } from '../lib/videoWatch/videoReplyAuthor.js';
 
 /**
  * @param {any} box 動画カード（.nlsb-video-watch-card またはその器）
@@ -30,7 +31,7 @@ export function wireVideoLanePersonDetail(box, opts = {}) {
     const fallback = img.ownerDocument.createElement('span');
     fallback.className = 'nl-reply-author__face';
     fallback.setAttribute('aria-hidden', 'true');
-    fallback.textContent = String(img.closest?.('.nl-reply-author')?.querySelector?.('.nl-reply-author__name')?.textContent || '?').replace(/^@/, '').slice(0, 1) || '?';
+    fallback.textContent = videoAuthorFaceInitial(img.closest?.('.nl-reply-author')?.querySelector?.('.nl-reply-author__name')?.textContent);
     img.replaceWith(fallback);
   }, true);
   box.addEventListener('click', (/** @type {any} */ ev) => {

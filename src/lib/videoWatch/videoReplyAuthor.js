@@ -73,6 +73,23 @@ export function videoReplyAuthorOf(raw, platform = 'youtube') {
 }
 
 /**
+ * 顔の絵が無い・読めないときに丸に出す頭文字(先頭の @ は外す)。
+ * 2026-12-13: `slice(0, 1)` は絵文字(2つで1文字)の半分だけを残し、「🍓いちご」さんの顔が「�」に化けていた。
+ *   文字の区切り(Intl.Segmenter。無ければコードポイント)で最初の1文字を取る。空なら「?」。
+ * @param {unknown} name
+ * @returns {string}
+ */
+export function videoAuthorFaceInitial(name) {
+  const t = String(name ?? '').trim().replace(/^@/, '').trim();
+  if (!t) return '?';
+  if (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function') {
+    const first = new Intl.Segmenter('ja', { granularity: 'grapheme' }).segment(t)[Symbol.iterator]().next();
+    if (!first.done && first.value.segment) return first.value.segment;
+  }
+  return Array.from(t)[0] || '?';
+}
+
+/**
  * 返信した人の1行(顔・名前・@ハンドル・✓・投稿者)。名前が @ハンドルと同じなら @ハンドルを1回だけ出す。
  * 顔が読めない(404)ときは wireVideoLanePersonDetail / venueVideoGrid が頭文字に差し替える(class で見分ける)。
  * @param {any} raw
@@ -86,7 +103,7 @@ export function videoAuthorLineHtml(raw, platform = 'youtube') {
   const shown = sameAsHandle ? a.handle : label;
   const face = a.avatarUrl
     ? `<img class="nl-reply-author__face" src="${esc(a.avatarUrl)}" alt="" width="18" height="18" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
-    : `<span class="nl-reply-author__face" aria-hidden="true">${esc(label.replace(/^@/, '').slice(0, 1))}</span>`;
+    : `<span class="nl-reply-author__face" aria-hidden="true">${esc(videoAuthorFaceInitial(label))}</span>`;
   const nameHtml = a.href
     ? `<a class="nl-reply-author__name" href="${esc(a.href)}" target="_blank" rel="noopener noreferrer">${esc(shown)}</a>`
     : `<span class="nl-reply-author__name">${esc(shown)}</span>`;

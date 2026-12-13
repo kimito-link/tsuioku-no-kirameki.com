@@ -11,7 +11,7 @@ import { setHiddenIfChanged, setTextIfChanged, setAttrIfChanged } from '../lib/d
 import { isSafeForeignProfileUrl } from '../lib/personDisplayResolver.js';
 import { isVideoVenueContentKind } from '../lib/videoWatch/videoVenueKind.js';
 import { VIDEO_WATCH_CARD_KEYS } from '../lib/storageKeys.js';
-import { videoAuthorLineHtml, VIDEO_REPLY_AUTHOR_CSS } from '../lib/videoWatch/videoReplyAuthor.js';
+import { videoAuthorLineHtml, videoAuthorFaceInitial, VIDEO_REPLY_AUTHOR_CSS } from '../lib/videoWatch/videoReplyAuthor.js';
 import { applyReactionHeat, createReactionHeatStepper, reactionHeatCss, reactionHeatScore } from '../lib/videoWatch/reactionHeat.js';
 
 /** 横の欄と同じ合図(viewerBehaviorBoardPaint.js / nico-video-watch-entry.js / vod-video-watch-entry.js と同じ文字列) */
@@ -658,7 +658,7 @@ export function createVenueVideoGrid(deps) {
           img.addEventListener('error', () => {
             const fallback = document.createElement('span');
             fallback.className = 'nl-reply-author__face';
-            fallback.textContent = String(r.name || '?').replace(/^@/, '').slice(0, 1);
+            fallback.textContent = videoAuthorFaceInitial(r.name);
             img.replaceWith(fallback);
           }, { once: true });
         }
