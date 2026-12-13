@@ -44,6 +44,19 @@ describe('会場から発言する入力欄', () => {
     window.removeEventListener('keydown', seen);
     expect(seen).not.toHaveBeenCalled();
   });
+  it('Esc で入力欄から外れる。ただし変換を取り消す Esc では外れない', () => {
+    const form = createVenueComposeBox(async () => ({ ok: true }));
+    document.body.append(form);
+    const input = /** @type {HTMLInputElement} */ (form.querySelector('input'));
+    input.focus();
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', isComposing: true, bubbles: true }));
+    expect(document.activeElement).toBe(input);
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 229, bubbles: true }));
+    expect(document.activeElement).toBe(input);
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(document.activeElement).not.toBe(input);
+    form.remove();
+  });
   it('YouTube の理由コードは日本語にする・例外も一言にする', async () => {
     expect(venueComposeResultText({ ok: false, reason: 'no-chat-frame' }, (r) => (r === 'no-chat-frame' ? 'チャット欄がありません' : '')).text).toBe('チャット欄がありません');
     expect(venueComposeResultText({ ok: false, reason: 'x' }).text).toBe('送信できませんでした(x)');
