@@ -13,6 +13,7 @@
  */
 
 import { buildXIntentUrl } from './xIntentUrl.js';
+import { trimToCodePoints as trimTo } from './liveRankingView.js';
 
 export const STREAMER_TOTAL_PAGE_URL = 'https://tsuioku-no-kirameki.com/live/total/';
 export const STREAMER_SHARE_HASHTAGS = ['ニコ生'];
@@ -29,16 +30,6 @@ const KINDS = [
   { kind: 'ad', title: '広告' },
   { kind: 'comment', title: 'コメント' }
 ];
-
-/**
- * 1 行に正規化して、コードポイント単位で切り詰める(サロゲートペアを割らない)。
- * @param {unknown} v @param {number} max
- */
-function trimTo(v, max) {
-  const s = String(v ?? '').replace(/\s+/g, ' ').trim();
-  const cp = Array.from(s);
-  return cp.length > max ? `${cp.slice(0, max - 1).join('')}…` : s;
-}
 
 /**
  * 順位ページの URL。ID が数字でなければ全体ページ。

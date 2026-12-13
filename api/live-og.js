@@ -3,6 +3,7 @@
  * /api/live-og — 配信ごとの OGP カード用 HTML を返す薄い I/O 係(v0.1.1517)。
  *
  *   GET /api/live-og?lv=lvNNN
+ *   GET /api/live-og?streamer=<ID>   (/live/total/?streamer= のカード・2026-12-13)
  *     vercel.json の rewrite が「?lv= あり ∧ カード用クローラー UA」のときだけここへ回す。
  *     人間は従来どおり静的 /live/ を受け取る(このファイルには来ない)。
  *
@@ -21,8 +22,9 @@
  * @module api/live-og
  */
 
-import { upstash, STORE_KEY, OG_IMAGE_KEY } from './live-ranking.js';
+import { upstash, STORE_KEY, OG_IMAGE_KEY, TOTAL_STREAMER_KEY } from './live-ranking.js';
 import { buildLiveOgHtml } from '../src/lib/liveOgHtml.js';
+import { buildStreamerTotalOgHtml, streamerNameFromIndex } from '../src/lib/streamerTotalOgHtml.js';
 import { LIVE_ID_RE } from '../src/lib/liveRankingView.js';
 
 /**
@@ -59,6 +61,26 @@ async function findLive(lv) {
   }
 }
 
+/**
+ * 配信者ごとの応援者順位(/live/total/?streamer=<ID>)のカード(2026-12-13)。
+ *   vercel.json の rewrite が「/live/total/ ∧ ?streamer= あり ∧ カード用クローラー UA」のときだけ回す。
+ *   名前は配信者一覧(HGET index)から引くだけ。障害・不在はすべて汎用カード(200 のまま)。
+ * @param {string} id
+ * @returns {Promise<string>}
+ */
+async function streamerTotalOg(id) {
+  let name = '';
+  if (/^[1-9]\d{0,17}$/.test(id)) {
+    try {
+      const raw = await upstash(['HGET', TOTAL_STREAMER_KEY, 'index']);
+      name = streamerNameFromIndex(raw ? JSON.parse(raw) : null, id);
+    } catch {
+      name = '';
+    }
+  }
+  return buildStreamerTotalOgHtml({ id, name });
+}
+
 export default async function handler(req, res) {
   // クローラー向け HTML が CDN 経由で人間に配られない・検索に載らないように。
   res.setHeader('Cache-Control', 'no-store');
@@ -66,6 +88,13 @@ export default async function handler(req, res) {
 
   if (req.method !== 'GET') {
     res.status(405).json({ ok: false, error: 'method not allowed' });
+    return;
+  }
+
+  if (req.query && req.query.streamer != null && !req.query.lv) {
+    const html = await streamerTotalOg(String(req.query.streamer).trim());
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.status(200).end(html);
     return;
   }
 
