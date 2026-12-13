@@ -15,6 +15,11 @@ export const VOICE_REPEAT_KEEP = 4;
 /** 笑いの w(半角・全角)。前後が英字でない 2 文字以上、または和文(かな・漢字・全角)の直後で文末の 1 文字。 */
 const LAUGH_W_RE = /(?<![A-Za-zＡ-Ｚａ-ｚ])[wWｗＷ]{2,}(?![A-Za-zＡ-Ｚａ-ｚ])/g;
 const LAUGH_W_TAIL_RE = /(?<=[\u3040-\u30ff\u3400-\u9fff\uff01-\uff9f])[wWｗＷ](?=[\s!！?？。、…]*$)/;
+/**
+ * 2026-12-13: 空白で区切った笑いの w(「w w w w」)。2つ以上の w の塊が空白だけで並んでいるとき(前後が英字でない)。
+ *   空白を詰めて「wwww」にしてから LAUGH_W_RE に渡す(前: 「w w w」に縮めるだけで「ダブリュー」と読んでいた)。
+ */
+const SPACED_LAUGH_W_RE = /(?<![A-Za-zＡ-Ｚａ-ｚ])[wWｗＷ]+(?:[ \t\u3000]+[wWｗＷ]+)+(?![A-Za-zＡ-Ｚａ-ｚ])/g;
 
 /** 拍手の 8(3 文字以上)。前後が数字・単位・小数点でないときだけ。 */
 const CLAP_8_RE = /(?<![0-9０-９.,，．])[8８]{3,}(?![0-9０-９.,，．円万億人位点個回件年月日時分秒%％ptPT])/g;
@@ -185,6 +190,7 @@ export function normalizeVoiceReadingBody(text, opts = {}) {
     .replace(/[>＞]{2}\s*([0-9０-９]+)/g, '$1番');
   if (typeof opts.skipSymbols === 'boolean' ? opts.skipSymbols : symbolSkipDefault) s = normalizeVoiceSymbols(stripKaomoji(s));
   s = normalizeVoiceSlang(normalizeVoiceWidth(s));
+  s = s.replace(SPACED_LAUGH_W_RE, (m) => m.replace(/[ \t\u3000]+/g, ''));
   s = s.replace(LAUGH_W_RE, laughWord).replace(LAUGH_W_TAIL_RE, 'わら');
   // 2026-10-28: コメント全体が w 1文字なら笑い(VOICEVOX は全角「ｗ」を「ダブリュウ」と読む・PC 実測)。
   if (/^\s*[wWｗＷ]\s*$/.test(s)) s = 'わら';

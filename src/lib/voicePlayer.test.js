@@ -433,6 +433,44 @@ describe('VoicePlayer', () => {
     expect(player.fetchSynthesizeVoice).toHaveBeenCalledTimes(1);
   });
 
+  it('2026-12-13: コメビュで名前読みを切り替えたら、開いたままの会場も次の声から追従する', async () => {
+    let listener = null;
+    player.storageOnChanged = { addListener: (fn) => { listener = fn; } };
+    const onToggle = vi.fn();
+    player.onToggle = onToggle;
+    mockStorage.get.mockResolvedValue({ nls_voice_read_name_enabled_v1: false });
+    await player.initialize();
+    await player.enable({ persist: false });
+    player.fetchSynthesizeVoice.mockClear();
+    player.enqueue([{ kind: 'comment', userId: 'n1', nickname: 'たろう', text: 'こんにちは' }]);
+    await new Promise(r => setTimeout(r, 50));
+    expect(String(player.fetchSynthesizeVoice.mock.calls[0]?.[0] || '')).not.toContain('たろう');
+    listener({ nls_voice_read_name_enabled_v1: { newValue: true } }, 'local');
+    expect(player.readNameEnabled).toBe(true);
+    expect(onToggle).toHaveBeenLastCalledWith(true, true, false);
+    player.fetchSynthesizeVoice.mockClear();
+    player.enqueue([{ kind: 'comment', userId: 'n1', nickname: 'たろう', text: 'こんばんは' }]);
+    await new Promise(r => setTimeout(r, 50));
+    expect(String(player.fetchSynthesizeVoice.mock.calls[0]?.[0] || '')).toContain('たろう');
+    listener({ nls_voice_read_name_enabled_v1: { newValue: false } }, 'local');
+    expect(player.readNameEnabled).toBe(false);
+  });
+
+  it('2026-12-13: コメビュで人ごとの声を変えたら、開いたままの会場も次の声から追従する', async () => {
+    let listener = null;
+    player.storageOnChanged = { addListener: (fn) => { listener = fn; } };
+    mockStorage.get.mockResolvedValue({ nls_voice_assignments_v1: { 'u:a1': { speaker: 2 } } });
+    await player.initialize();
+    expect(player.assignments).toEqual({ 'u:a1': { speaker: 2 } });
+    listener({ nls_voice_assignments_v1: { newValue: { 'u:a1': { speaker: 3 } } } }, 'local');
+    expect(player.assignments).toEqual({ 'u:a1': { speaker: 3 } });
+    // 壊れた値・消した値は「割り当て無し」に戻す(起動時と同じ扱い)
+    listener({ nls_voice_assignments_v1: { newValue: [1, 2] } }, 'local');
+    expect(player.assignments).toEqual({});
+    listener({ nls_voice_assignments_v1: { oldValue: { 'u:a1': { speaker: 3 } } } }, 'local');
+    expect(player.assignments).toEqual({});
+  });
+
   it('2026-12-05 聞き分け: 「先に読む」の人は前に入れ、混んでいても飛ばさない', async () => {
     mockStorage.get.mockResolvedValue({ nls_voice_person_modes_v1: { 'u:f1': { mode: 'first', name: 'F', at: 1 } } });
     await player.initialize();

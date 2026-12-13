@@ -103,3 +103,13 @@ export function resolveVoiceForUser(userKey, overrides, styleIds) {
   }
   return assignVoiceForUser(key, styleIds);
 }
+
+/**
+ * 保存してある「人ごとの声」(KEY_VOICE_ASSIGNMENTS)を、そのまま使える形にする。
+ * 無い・壊れている(配列や文字列)ときは「割り当て無し」= {}。会場の起動時と変更追従の両方で同じ扱いにする。
+ * @param {unknown} raw
+ * @returns {Record<string, any>}
+ */
+export function voiceAssignmentMap(raw) {
+  return (!raw || typeof raw !== 'object' || Array.isArray(raw)) ? {} : /** @type {Record<string, any>} */ (raw);
+}
