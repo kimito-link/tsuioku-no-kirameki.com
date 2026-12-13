@@ -939,6 +939,7 @@ function fillLaneTierVirtual(el, items, io, wrapTileEl, onSettled, key, tileKeys
       rowH: metrics.rowH,
     });
     const paintSig = `${items.length}|${geo.width}|${metrics.cols}|${metrics.rowH}|${range.startIndex}|${range.endIndex}|${range.padTop}|${range.padBottom}`;
+    try { const d = /** @type {any} */ (globalThis).__laneVirtualPaints || ((/** @type {any} */ (globalThis)).__laneVirtualPaints = []); if (laneNameOfEl(el) === 'tanu') { d.push({ t: Date.now(), n: items.length, w: geo.width, vh: geo.viewHeight, st: Math.round(scrollTop), self: geo.scrollParent === el, cols: metrics.cols, rowH: Math.round(metrics.rowH * 10) / 10, measured: !!_laneGridMeasured.get(el), s: range.startIndex, e: range.endIndex }); if (d.length > 300) d.shift(); } } catch { /* 計器(一時) */ }
     const curVirtual = _laneVirtual.get(el);
     if (curVirtual && curVirtual.paintSig === paintSig && el.firstChild) {
       const nodes = _laneTileNodes.get(el) || [];
