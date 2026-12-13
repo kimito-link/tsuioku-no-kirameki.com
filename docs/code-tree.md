@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1605 件
+## ⚠️ 役割コメントが無いソース 18 / 1608 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1087,7 +1087,7 @@
     - `verify-extension.mjs` — global Buffer, URL, chrome, console
     - `verify-host.mjs` — global process, Buffer, setTimeout, clearTimeout, URL, console
     - `verify-setup.ps1`
-- 📁 **scripts/** (187)
+- 📁 **scripts/** (188)
   - 📁 **audit/** (4)
     - `dead-selector-baseline.json`
     - `make-dead-selector-baseline.mjs` — 静的デッドセレクタ監査(static-dead-selectors.mjs)の基準値(dead-selector-baseline.json)を作る/更新する。
@@ -1273,6 +1273,7 @@
   - `verify-deploy.mjs` — 明示した配布先のファイルだけを照合する。実行中の版は断定しない。
   - `verify-voice-isolated-extension.mjs` — 偽エンジンだけを向く拡張の一時コピーで、既存のverify:extensionを実行する。
   - `video-face-slow-gate.mjs` — 動画の横の欄で、本人の顔が「届くのが遅いだけ」でゆっくり顔のまま残らないかを測る門。
+  - `video-lane-shake-gate.mjs` — 動画の横の欄で、顔の列(見える範囲だけ顔を置く段)が揺れないかを測る門。
   - `video-surface-gate.mjs` — 動画の面の回帰ゲート。PR 本文は見ない。固定ページで記録・会場・スクロール・点滅を測る。
   - `video-surface-gate.test.js`
   - `vitest-ensure-dist.mjs` — Vitest globalSetup: dist 依存テストが古い/未生成の dist を読まないよう、
@@ -1304,7 +1305,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3326)
+- 📁 **src/** (3332)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1341,7 +1342,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (192)
+  - 📁 **extension/** (194)
     - 📁 **popup/** (34)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1403,6 +1404,7 @@
     - `commentTickerStarvation.wiring.test.js`
     - `content-boot.js` — 記録エンジン(content.js・約1.5MB)を、配信の視聴フレームだけに載せる。
     - `content-entry.js` — watch ページ常駐の記録エンジン本体。コメント取得(NDGR+DOM)・記録・バックフィル・パネル描画の中枢。
+    - `copyLabelRestore.wiring.test.js`
     - `dedupeSeedDiag.wiring.test.js`
     - `embeddedProgramElapsed.wiring.test.js`
     - `emotionColorOverrideBind.js` — 直した言葉の色を chrome.storage.local から読む。
@@ -1456,6 +1458,7 @@
     - `popup-entry.js` — ポップアップ UI 本体。応援レーン描画・HTMLレポート生成・各種診断/共有のまとめ役。
     - `popupAvatarRetry.wiring.test.js`
     - `popupBackfillCompleteState.wiring.test.js`
+    - `popupEscIme.wiring.test.js`
     - `popupUserLaneAvatarObservedFlow.test.js`
     - `recordedCountTruth.wiring.test.js`
     - `repaintLoopGuard.wiring.test.js`
@@ -1719,7 +1722,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2932)
+  - 📁 **lib/** (2934)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2809,6 +2812,7 @@
     - `embeddedDataExtract.js` — ニコ生 watch ページの `#embedded-data[data-props]` から初期メタ情報を抽出する純関数。
     - `embeddedDataExtract.test.js`
     - `emojiSafeClip.test.js`
+    - `emojiSafeClipShown.test.js`
     - `emojiSafeLabelClip.test.js`
     - `emotionColorContrast.test.js`
     - `emotionColorOverride.js` — 直した言葉の色を、この画面のメモリだけに持つ（純関数）。
@@ -3602,6 +3606,7 @@
     - `pageCaptureGauge.js` — このページの取り込み計器(v0.1.2275)。
     - `pageCaptureGauge.test.js`
     - `pageColorSchemeGate.test.js`
+    - `pageScrollKeyTyping.test.js`
     - `pageWatchScheduler.js` — 全配信サービスの視聴ページで共有する「ページ監視・定期チェック」スケジューラ。
     - `pageWatchScheduler.test.js`
     - `pageWatchScheduler.wiring.test.js`
@@ -4677,7 +4682,7 @@
     - `yieldToBrowserPaint.js` — 【層】L0 判定層(依存ゼロ・chrome.* 非依存)
     - `yukkuriBroadcastSummary.js` — 放送終了後の HTML レポート / マーケ分析の頭にくる「ゆっくり解説風」要約セクション。
     - `yukkuriBroadcastSummary.test.js`
-  - 📁 **server/** (28)
+  - 📁 **server/** (30)
     - `apiGuard.js` — global process -- サーバー(Vercel 関数)専用の部品。api/ と同じく env を読む
     - `apiGuard.test.js`
     - `billingApi.js` — global process, Buffer -- サーバー(Vercel 関数)専用の部品。api/ と同じく env を読む
@@ -4704,6 +4709,8 @@
     - `phonePostApi.test.js`
     - `phoneVoiceApi.js` — global process -- サーバー(Vercel 関数)専用の部品。api/ と同じく env を読む
     - `phoneVoiceApi.test.js`
+    - `streamerTotals.js` — 配信者ごとの応援者ランキング(ニコ生・ギフト/広告/コメント)の足し算。純関数だけ(I/O は api/live-ranking.js)。
+    - `streamerTotals.test.js`
     - `supporterTotals.js` — 総合ランキング(ニコ生・ギフト/広告/コメント)の足し算。純関数だけ(I/O は api/live-ranking.js)。
     - `supporterTotals.test.js`
   - 📁 **shared/** (7)
@@ -4721,7 +4728,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (132)
+- 📁 **tests/** (135)
   - 📁 **contract/** (9)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -4732,7 +4739,7 @@
     - `releaseWorkflow.test.js`
     - `storyDiagMirrorPublish.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (120)
+  - 📁 **e2e/** (123)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -4742,8 +4749,9 @@
         - 📁 **lv888888888/** (1)
           - `index.html`
       - `mx-official-composer.html`
-    - 📁 **helpers/** (1)
+    - 📁 **helpers/** (2)
       - `phoneDemoPage.js` — 合成デモだけをローカル応答で返す。実サーバー・外部HTTP・WebSocketにはつながない。
+      - `renderedContrast.js` — 画面に実際に出ている文字を全部拾い、文字色と(受け継いだ)地の色を読む。
     - `abema-caster-thumb.spec.js`
     - `abema-column-pickup.spec.js`
     - `acquisition-dashboard-render.spec.js`
@@ -4784,6 +4792,7 @@
     - `lane-wait-honest.spec.js`
     - `live-chat-check.spec.js`
     - `live-kouhaku-teams.spec.js`
+    - `live-total-streamer.spec.js`
     - `lp-preview.spec.js`
     - `marketing-report-contrast.spec.js`
     - `mixch-recording.spec.js`
@@ -4824,6 +4833,7 @@
     - `recordingDiag.js` — 配信サービスの記録の e2e で「記録が来ない」まま時間切れになったとき、原因の手がかりを失敗の文に足す計器(2026-12-05)。
     - `refresh-storage-hang-resilient.spec.js`
     - `save-ctx-invalidated-recovery.spec.js`
+    - `screen-readability.spec.js`
     - `showroom-recording.spec.js`
     - `sidepanel-first-byte-paint.spec.js`
     - `sidepanel-flash-capture.spec.js`

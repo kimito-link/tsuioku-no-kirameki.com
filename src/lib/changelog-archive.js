@@ -24,6 +24,14 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2413',
+    date: '2026-12-08',
+    summary: '場の空気のバーに3人の顔と今の位置を出した',
+    items: Object.freeze([
+      '場の空気の横バーは、左がこん太、真ん中がりんく、右がたぬ姉になり、今の言葉もその位置に出ます',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2412',
     date: '2026-12-08',
     summary: '場の空気が画面ごとにずれるのを直しました',
