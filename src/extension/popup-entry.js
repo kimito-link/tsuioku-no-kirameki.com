@@ -6562,7 +6562,8 @@ function renderStoryUserLane() {
     liveId,
     ownPostedCount: countOwnPostedEntries(storageCtx, liveId),
     nowMs: Date.now(),
-    isHttpUrl: isHttpOrHttpsUrl
+    isHttpUrl: isHttpOrHttpsUrl,
+    ownPostedUserIds: ownPostedUidSet // 2026-12-13: 自分が匿名(184)で送った集約を自分へ畳む(2枚に分かれない)
   });
   aggList = selfLane.aggregates;
   if (selfLane.viewerUserId) ownPostedUidSet.add(selfLane.viewerUserId);
