@@ -1306,7 +1306,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3359)
+- 📁 **src/** (3361)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1735,7 +1735,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2949)
+  - 📁 **lib/** (2951)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2057,7 +2057,7 @@
       - `wwArchiveSeed2366.test.js`
       - `wwParse.js` — ふわっち(whowatch.tv)の配信とコメントを、YouTube 版の記録と同じ形にする(純関数)
       - `wwParse.test.js`
-    - 📁 **youtube/** (192)
+    - 📁 **youtube/** (193)
       - 📁 **fixtures/** (10)
         - 📁 **real-dom/** (9)
           - `README.md`
@@ -2217,6 +2217,7 @@
       - `ytVenueBoot.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `ytVenueBoot.test.js`
       - `ytVenueButtonSetting.wiring.test.js`
+      - `ytVenueGrayBubble.test.js`
       - `ytVenueStandaloneCommentFeed2304.test.js`
       - `ytVenueStandaloneVideo.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `ytVenueStripPlayCount2263.test.js`
@@ -4159,6 +4160,7 @@
     - `storyUserLaneRowModel.test.js`
     - `storyUserLaneSort.js` — 応援ユーザーレーンの候補ソート正本。
     - `storyUserLaneSort.test.js`
+    - `storyUserLaneViewerOwnPosted.test.js`
     - `streamerRankingShare.js` — 配信者ごとの応援者順位(/live/total/?streamer=<ID>)を X に流す下書きの純関数。
     - `streamerRankingShare.test.js`
     - `streamerTakeHome.test.js`

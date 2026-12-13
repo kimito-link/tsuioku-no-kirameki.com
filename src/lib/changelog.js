@@ -22,6 +22,16 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2445',
+    date: '2026-12-14',
+    summary: 'コメントしていない配信で自分が並ばないように',
+    platforms: Object.freeze(['niconico', 'youtube']),
+    items: Object.freeze([
+      '初めて見る配信で1度もコメントしていないのに、応援アイコン列の先頭に自分が並ぶことがあったのを直しました',
+      '動画の横の欄の会場で、気持ちの色が灰(ふつう)のコメントだけ顔・名前・時刻が消えて文字だけの行になっていたのを、ほかの人と同じ吹き出しで出すように直しました。灰色の吹き出しは枠を細くして落ち着かせます。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2444',
     date: '2026-12-14',
     summary: 'タブ切り替えで集め直さない',
@@ -281,17 +291,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     items: Object.freeze([
       '録画のページで、横の欄にコメントがまだ出ていないあいだ、マーケ分析のボタンが一瞬押せるようになって消える動きを止めました',
       'そのあいだに押しても何も開かなかったボタンは、コメントが出るまで押せないままになります',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2425',
-    date: '2026-12-11',
-    summary: '録画のマーケ分析が、そのサービスの言葉で出ます',
-    platforms: Object.freeze(['twitch', 'kick', 'twitcasting', 'abema', 'tiktok']),
-    items: Object.freeze([
-      'Twitch・Kick などの録画のマーケ分析レポートが、YouTube の言葉(スパチャ・トップファンなど)でなく、そのサービスの言葉で出るようになりました',
-      '録画の分析で、同じ配信者の前の配信をそのサービスの中から探すようになりました(YouTube の配信と混ざらない)',
-      '文の中に録画が出るとき、「twvod:…」のような記号でなく、題や配信者の名前で出るようになりました',
     ]),
   })
 ]);
