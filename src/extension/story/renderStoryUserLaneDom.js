@@ -866,8 +866,20 @@ function runOrCoalesceLanePaint(el, fn) {
   });
 }
 
-/** 段ごとに、実際に並んだタイルから測った1行の人数と行の高さ(幅が同じ間だけ使う)。 */
-const _laneGridMeasured = new WeakMap();
+/**
+ * 段ごとに、実際に並んだタイルから測った1行の人数と行の高さ(幅が同じ間だけ使う)。
+ *   段の要素ではなく「どの画面のどの段か」で覚える。動画の横の欄はコメントが届くたびに段を作り直すので、
+ *   要素に覚えさせると毎回見積もり(先頭の顔1枚の高さ)からやり直しになり、段が数百px 縮んで1〜2秒後に戻っていた
+ *   (2026-12-13 実 YouTube 動画で 100〜1,171px の縮み)。
+ * @type {Map<string, { width: number, cols: number, rowH: number }>}
+ */
+const _laneGridMeasured = new Map();
+
+/** @param {HTMLElement} el */
+function laneGridKey(el) {
+  const surface = typeof el.closest === 'function' && el.closest('.nlsb-viewer-behavior') ? 'video' : 'story';
+  return `${surface}:${laneNameOfEl(el)}`;
+}
 
 /**
  * 窓の範囲と上下の余白を決める行の人数・行の高さ。並べたあとに実測した値があればそれを使う。
@@ -878,7 +890,7 @@ const _laneGridMeasured = new WeakMap();
  * @param {{ width: number, rowH: number }} geo
  */
 function laneGridMetrics(el, itemCount, geo) {
-  const m = _laneGridMeasured.get(el);
+  const m = _laneGridMeasured.get(laneGridKey(el));
   if (!m || m.width !== geo.width) return gridMetrics(itemCount, geo.width, { rowH: geo.rowH });
   const rows = itemCount > 0 ? Math.ceil(itemCount / m.cols) : 0;
   return { cols: m.cols, rows, rowH: m.rowH, totalHeight: rows * m.rowH };
@@ -917,9 +929,12 @@ function noteLaneGridFromTiles(el, tiles, width) {
   const rowH = (rows[rows.length - 1].top - rows[0].top) / (rows.length - 1);
   const cols = Math.max(...rows.slice(0, -1).map((r) => r.n));
   if (!(rowH > 0) || !(cols > 0)) return;
-  const prev = _laneGridMeasured.get(el);
-  if (prev && prev.width === width && prev.cols === cols && Math.abs(prev.rowH - rowH) < 1) return;
-  _laneGridMeasured.set(el, { width, cols, rowH });
+  const key = laneGridKey(el);
+  const prev = _laneGridMeasured.get(key);
+  // 同じ幅・同じ人数の間は、行の高さは大きい方だけを採る。見える行によって 👍・💬 の札の折り返しが違い、
+  //   測るたびに行の高さが上下すると、余白→見える範囲→測り直し が往復して段が揺れた(実 YouTube 動画で 40〜80ms おきに 385px)。
+  if (prev && prev.width === width && prev.cols === cols && rowH < prev.rowH + 1) return;
+  _laneGridMeasured.set(key, { width, cols, rowH });
 }
 
 /**
