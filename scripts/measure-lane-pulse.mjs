@@ -8,6 +8,9 @@
 //   selfTotal   札が自分の全件数とほぼ同じ顔の数(札の数 >= 件数の8割 で 10件以上)=基準が0に落ちて戻った印
 //   hotToggles  札の付け外しの回数(ちかちか)
 //   laneImgRemoved / laneImgSrc  顔の画像を捨てた数・差し替えた数(作り直しのちかちか)
+//   tilesReplaced  顔のタイルそのものを捨てて作り直した数
+//   tilesMoved     1秒ごとに見て、位置が2px以上動いた顔の延べ数(揺れ)/ shift = layout-shift の合計
+//   scrollJumps    触っていないのにスクロール位置が動いた回数 / atmGone ゲージが消えていた回数 / atmRewrites ゲージの書き直し
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -64,11 +67,29 @@ try {
   await panel.waitForTimeout(2000);
   await panel.evaluate(() => {
     const w = /** @type {any} */ (window);
-    w.__lp = { hotToggles: 0, pulseChanges: 0, laneImgRemoved: 0, laneImgSrc: 0 };
+    w.__lp = { hotToggles: 0, pulseChanges: 0, laneImgRemoved: 0, laneImgSrc: 0, tilesReplaced: 0, tilesMoved: 0, shift: 0, scrollJumps: 0, atmGone: 0, atmRewrites: 0 };
+    try { new PerformanceObserver((l) => { for (const e of l.getEntries()) w.__lp.shift += /** @type {any} */ (e).value || 0; }).observe({ type: 'layout-shift', buffered: false }); } catch { /* */ }
+    const pos = new Map();
+    const scrollerOf = () => { let el = document.querySelector('#sceneStoryUserLaneStack'); while (el && el !== document.body) { const o = getComputedStyle(el).overflowY; if ((o === 'auto' || o === 'scroll') && el.scrollHeight > el.clientHeight) return el; el = el.parentElement; } return document.scrollingElement; };
+    let lastScroll = -1;
+    setInterval(() => {
+      for (const t of document.querySelectorAll('#sceneStoryUserLaneStack [data-user-key]')) {
+        const r = t.getBoundingClientRect(); const k = t.getAttribute('data-user-key'); const p = pos.get(k);
+        if (p && (Math.abs(p[0] - r.left) >= 2 || Math.abs(p[1] - r.top) >= 2)) w.__lp.tilesMoved++;
+        pos.set(k, [r.left, r.top]);
+      }
+      const sc = scrollerOf(); const st = sc ? sc.scrollTop : 0;
+      if (lastScroll >= 0 && Math.abs(st - lastScroll) >= 2) w.__lp.scrollJumps++;
+      lastScroll = st;
+      const atm = document.querySelector('[data-atmosphere-host]');
+      const vis = atm && atm.getBoundingClientRect().width > 0 && atm.getBoundingClientRect().height > 0;
+      if (!vis) w.__lp.atmGone++;
+    }, 1000);
     const inLane = (el) => !!(el && el.closest && el.closest('#sceneStoryUserLaneStack'));
     new MutationObserver((list) => {
       for (const r of list) {
         const t = /** @type {Element} */ (r.target);
+        if (r.type === 'childList' && t.closest && t.closest('[data-atmosphere-host]')) { w.__lp.atmRewrites++; continue; }
         if (!inLane(t)) continue;
         if (r.type === 'attributes') {
           const nv = t.getAttribute(r.attributeName || '');
@@ -77,6 +98,7 @@ try {
           else if (r.attributeName === 'class' && String(r.oldValue).includes('is-hot') !== String(nv).includes('is-hot')) w.__lp.hotToggles++;
           else if (r.attributeName === 'src' && t.tagName === 'IMG') w.__lp.laneImgSrc++;
         } else {
+          for (const n of r.removedNodes) if (n.nodeType === 1 && (/** @type {Element} */ (n).matches?.('[data-user-key]') || /** @type {Element} */ (n).querySelector?.('[data-user-key]'))) w.__lp.tilesReplaced += /** @type {Element} */ (n).matches?.('[data-user-key]') ? 1 : /** @type {Element} */ (n).querySelectorAll('[data-user-key]').length;
           for (const n of r.removedNodes) if (n.nodeType === 1) w.__lp.laneImgRemoved += /** @type {Element} */ (n).tagName === 'IMG' ? 1 : /** @type {Element} */ (n).querySelectorAll('img').length;
         }
       }
@@ -114,6 +136,7 @@ try {
     selfTotalMax: Math.max(0, ...report.samples.map((x) => x.selfTotal || 0)),
     pulsedMax: Math.max(0, ...report.samples.map((x) => x.pulsed || 0)),
     hotToggles: last.hotToggles, laneImgRemoved: last.laneImgRemoved, laneImgSrc: last.laneImgSrc,
+    tilesReplaced: last.tilesReplaced, tilesMoved: last.tilesMoved, shift: last.shift, scrollJumps: last.scrollJumps, atmGone: last.atmGone, atmRewrites: last.atmRewrites,
   };
   console.log('SUMMARY ' + JSON.stringify(report.summary));
 } finally {
