@@ -24,6 +24,7 @@ import { KEY_LIVEVIEW_PUBLISH_PAYLOAD } from '../lib/storageKeys.js';
 import { buildStatusShareUrls } from '../lib/statusShareUrls.js';
 import { buildParityBadge } from '../lib/parityVerdict.js';
 import { checkPublishTarget } from '../lib/liveviewPublishTarget.js';
+import { copyTextWithFallback } from '../lib/copyTextWithFallback.js';
 // 根2対策(council/diagnostics-completeness-root-SYNTHESIS.md 第3段): この公開ボタンの送信結果を【storage】に
 //   記録する。従来 status の自己診断は globalThis 集計しか見ず、ここ(別ページ=別 globalThis)で送っても
 //   「押したのに未送信」と誤報していた。storage に1件書けば status から読める。
@@ -126,11 +127,13 @@ function setupPublishButton() {
     copyBtn.textContent = '📋 URLをコピー';
     copyBtn.addEventListener('click', async () => {
       const prev = '📋 URLをコピー'; // 連打しても「✓ コピーしました」のまま戻らなくならないよう、元の文言に戻す
-      try {
-        await navigator.clipboard.writeText(publicUrl);
+      // writeText が断られても(窓にフォーカスが無いなど)予備のコピーで写す。それも無理なら URL を選んでおく。
+      const r = await copyTextWithFallback(publicUrl);
+      if (r === 'clipboard' || r === 'execCommand') {
         copyBtn.textContent = '✓ コピーしました';
-      } catch {
-        copyBtn.textContent = '× コピー不可(手動で選択)';
+      } else {
+        try { globalThis.getSelection()?.selectAllChildren(urlBox); } catch { /* 選べなければ表示だけ */ }
+        copyBtn.textContent = '× コピー不可(URLを選んだので手で写してください)';
       }
       setTimeout(() => { copyBtn.textContent = prev; }, 1800);
     });
