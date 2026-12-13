@@ -22,7 +22,7 @@ describe('スマホの状態速報は戻ったらすぐ取り直し、一時的�
     const livesEl = document.getElementById('livesBody');
     expect(livesEl.querySelectorAll('.live-block').length).toBe(1);
     const shownAt = document.getElementById('metaLastUpdate').textContent;
-    expect(shownAt).toMatch(/^送信時刻 \d\d:\d\d$/);
+    expect(shownAt).toMatch(/^送信時刻 [0-9]{2}:[0-9]{2}$/);
 
     // 画面に戻る → すぐ取り直す(このときは通信失敗)
     document.dispatchEvent(new Event('visibilitychange'));
