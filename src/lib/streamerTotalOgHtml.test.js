@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  buildStreamerTotalOgHtml, streamerNameFromIndex, TOTAL_OG_TITLE, TOTAL_OG_DESCRIPTION
+  buildStreamerTotalOgHtml, streamerNameFromIndex, streamerTotalHeadline, TOTAL_OG_TITLE, TOTAL_OG_DESCRIPTION
 } from './streamerTotalOgHtml.js';
 
 /** @param {string} html @param {string} prop */
@@ -50,5 +50,13 @@ describe('streamerNameFromIndex', () => {
     expect(streamerNameFromIndex(index, '3')).toBe('');
     expect(streamerNameFromIndex(null, '91000001')).toBe('');
     expect(streamerNameFromIndex(index, 'abc')).toBe('');
+  });
+});
+
+describe('streamerTotalHeadline', () => {
+  it('名前があれば配信者の見出し、無ければ総合の見出し', () => {
+    expect(streamerTotalHeadline('配信者あかね')).toBe('配信者あかねの応援者ランキング（ギフト・広告・コメント）');
+    expect(streamerTotalHeadline('  ')).toBe(TOTAL_OG_TITLE);
+    expect(streamerTotalHeadline(null)).toBe(TOTAL_OG_TITLE);
   });
 });

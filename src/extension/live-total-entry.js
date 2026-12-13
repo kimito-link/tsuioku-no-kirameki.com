@@ -10,6 +10,7 @@ import { escapeHtml as esc, formatNumberJa as num } from '../lib/htmlText.js';
 import { deriveAvatarUrlFromUid } from '../lib/deriveAvatarUrlFromUid.js';
 import { nicoUserPageUrl } from '../lib/nicoUserPage.js';
 import { streamerRankingShareUrl } from '../lib/streamerRankingShare.js';
+import { streamerTotalHeadline } from '../lib/streamerTotalOgHtml.js';
 
 const elRoot = /** @type {HTMLElement} */ (document.getElementById('total-root'));
 const elMeta = /** @type {HTMLElement} */ (document.getElementById('meta'));
@@ -18,6 +19,8 @@ const elStreamer = /** @type {HTMLSelectElement|null} */ (document.getElementByI
 const elShare = document.getElementById('total-share');
 const elShareLink = /** @type {HTMLAnchorElement|null} */ (document.getElementById('total-share-x'));
 const STREAMER_ID_RE = /^[1-9]\d{0,17}$/;
+/** タブ名の末尾(index.html の <title> と同じ)。 */
+const TITLE_SUFFIX = '― 追憶のきらめき';
 
 const IMG_BASE = '/extension/images/yukkuri-charactore-english/';
 const COLS = [
@@ -103,6 +106,8 @@ function render(period) {
  * @param {string} period
  */
 function updateShare(period) {
+  // タブ名・ブックマーク・端末の共有シートにも誰の順位かが出るように(見出しはカードと同じ文)。
+  document.title = `${streamerTotalHeadline(data && data.streamer ? (data.streamer.name || data.streamer.id) : '')}${TITLE_SUFFIX}`;
   if (!elShare || !elShareLink) return;
   const href = data && data.streamer ? streamerRankingShareUrl(data, period) : '';
   elShare.hidden = !href;
