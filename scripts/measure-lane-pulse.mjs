@@ -164,8 +164,6 @@ try {
   console.log('SUMMARY ' + JSON.stringify(report.summary));
   report.replaced = await panel.evaluate(() => /** @type {any} */ (window).__lpRe || []).catch(() => []);
   console.log('REPLACED ' + JSON.stringify(report.replaced.slice(0, 12)));
-  report.virtualPaints = await panel.evaluate(() => /** @type {any} */ (window).__laneVirtualPaints || []).catch(() => []);
-  console.log('VPAINTS ' + JSON.stringify(report.virtualPaints.slice(-40)));
 } finally {
   writeFileSync(out, JSON.stringify(report, null, 1));
   await ctx.close();

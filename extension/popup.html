@@ -1299,6 +1299,21 @@
         max-height: min(42vh, 380px);
         overflow-y: auto;
       }
+      /* 窓の中の見えない行の余白(virtualFaceLaneDom.js applyLaneWindowPadding)。padding だと箱が max-height を超えて伸びる。
+         行の間の gap(4px)を負の margin で打ち消し、高さがそのまま余白になるようにする。 */
+      #sceneStoryUserLaneTanu.nl-story-userlane--windowed::before,
+      #sceneStoryUserLaneTanu.nl-story-userlane--windowed::after {
+        content: '';
+        flex: 0 0 100%;
+      }
+      #sceneStoryUserLaneTanu.nl-story-userlane--windowed::before {
+        height: var(--nl-vpad-top, 0);
+        margin-bottom: -4px;
+      }
+      #sceneStoryUserLaneTanu.nl-story-userlane--windowed::after {
+        height: var(--nl-vpad-bottom, 0);
+        margin-top: -4px;
+      }
       #sceneStoryUserLaneTanu > .nl-story-userlane-cell:nth-child(n + 25)[data-thumb='0'] {
         gap: 0;
         padding-right: 0;

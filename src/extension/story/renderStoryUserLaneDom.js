@@ -514,7 +514,12 @@ function storyLaneTileKey(p) {
 function applyStoryUserLaneWindow(laneEl, tileCount, wrapTileEl) {
   if (!laneEl || !laneEl.classList) return;
   const { windowed } = judgeLaneWindow({ tileCount, isVenue: !!wrapTileEl });
+  if (laneEl.classList.contains('nl-story-userlane--windowed') === windowed) return;
   laneEl.classList.toggle('nl-story-userlane--windowed', windowed);
+  // 窓の余白は窓かどうかで置き場所が変わる(padding ⇄ ::before/::after)。今の値を新しい置き場所へ移す
+  const st = laneEl.style;
+  const px = (/** @type {string} */ a, /** @type {string} */ b) => Number.parseFloat(a || b) || 0;
+  applyLaneWindowPadding(laneEl, px(st.paddingTop, st.getPropertyValue('--nl-vpad-top')), px(st.paddingBottom, st.getPropertyValue('--nl-vpad-bottom')));
 }
 
 function removeStoryUserLaneEmptyNotesUnder(root) {
@@ -939,7 +944,6 @@ function fillLaneTierVirtual(el, items, io, wrapTileEl, onSettled, key, tileKeys
       rowH: metrics.rowH,
     });
     const paintSig = `${items.length}|${geo.width}|${metrics.cols}|${metrics.rowH}|${range.startIndex}|${range.endIndex}|${range.padTop}|${range.padBottom}`;
-    try { const d = /** @type {any} */ (globalThis).__laneVirtualPaints || ((/** @type {any} */ (globalThis)).__laneVirtualPaints = []); if (laneNameOfEl(el) === 'tanu') { d.push({ t: Date.now(), n: items.length, w: geo.width, vh: geo.viewHeight, st: Math.round(scrollTop), self: geo.scrollParent === el, cols: metrics.cols, rowH: Math.round(metrics.rowH * 10) / 10, measured: !!_laneGridMeasured.get(el), s: range.startIndex, e: range.endIndex, ...(() => { const cs = getComputedStyle(el); return { win: el.classList.contains('nl-story-userlane--windowed'), mh: cs.maxHeight, oy: cs.overflowY, bs: cs.boxSizing, pt: cs.paddingTop, pb: cs.paddingBottom, ch: el.clientHeight, sh: el.scrollHeight, bh: Math.round(el.getBoundingClientRect().height), ih: innerHeight, disp: cs.display }; })() }); if (d.length > 300) d.shift(); } } catch { /* 計器(一時) */ }
     const curVirtual = _laneVirtual.get(el);
     if (curVirtual && curVirtual.paintSig === paintSig && el.firstChild) {
       const nodes = _laneTileNodes.get(el) || [];

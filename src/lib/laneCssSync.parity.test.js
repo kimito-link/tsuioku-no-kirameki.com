@@ -37,6 +37,8 @@ const EXPECTED_SELECTOR_DIFFS = [
   { sel: ".nl-story-userlane--tanu > :nth-child(n + 25) .nl-story-userlane-cell[data-thumb='0'] .nl-story-userlane-meta", has: '--V', status: 'intended', why: '同上' },
   // --- 窓化(v0.1.1475)。live-view も wrapTileEl 無しで class が付くため v0.1.1576 で CSS を写した。会場は judgeLaneWindow が isVenue で窓にしない ---
   { sel: '#sceneStoryUserLaneTanu.nl-story-userlane--windowed', has: 'PL-', status: 'intended', why: '窓化は会場では行わない(laneWindowVerdict.js: venue-has-own-scroll)。popup と live-view は同じ規則' },
+  { sel: '#sceneStoryUserLaneTanu.nl-story-userlane--windowed::before', has: 'PL-', status: 'intended', why: '窓の中の見えない行の余白(applyLaneWindowPadding)。窓は会場では作らない' },
+  { sel: '#sceneStoryUserLaneTanu.nl-story-userlane--windowed::after', has: 'PL-', status: 'intended', why: '窓の中の見えない行の余白(applyLaneWindowPadding)。窓は会場では作らない' },
   // --- 中身LOD。会場には配線しない(laneContentLod.wiring.test.js)。現在は LANE_CONTENT_LOD_ENABLED=false ---
   { sel: '.nl-story-userlane-cell--hollow', has: 'PL-', status: 'intended', why: '中身LODの枠だけタイル。会場は3D変形で可視判定が崩れる前科があり配線しない' },
   // --- 段の器。会場は自前の surface 規則(区間外)で組む ---
