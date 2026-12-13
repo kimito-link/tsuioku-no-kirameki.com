@@ -115,14 +115,16 @@ ${relatedHtml}
   }
   .nlsb-atm__needle {
     position: absolute;
-    top: 4px;
-    z-index: 1;
-    width: 3px;
-    height: 14px;
+    top: 1px;
+    /* \u5E2F\u306E\u4E21\u7AEF(\u9854\u306E\u4E2D\u5FC3)\u3092 0 \u3068 1 \u306B\u3059\u308B\u3002\u5E2F\u306F\u5DE6\u53F3 11px \u5185\u5074\u306B\u3042\u308B */
+    left: calc(11px + var(--nl-needle, 0.5) * (100% - 22px));
+    z-index: 3;
+    width: 4px;
+    height: 20px;
     margin-left: -2px;
     border-radius: 2px;
     background: #fff;
-    box-shadow: 0 0 0 1px rgb(0 0 0 / 60%);
+    box-shadow: 0 0 0 1.5px rgb(0 0 0 / 75%);
     transition: left 1.5s ease;
   }
   .nlsb-atm__face {
@@ -140,35 +142,14 @@ ${relatedHtml}
   .nlsb-atm__face.is-neg { left: 0; }
   .nlsb-atm__face.is-mid { left: 50%; margin-left: -11px; }
   .nlsb-atm__face.is-pos { right: 0; }
-  .nlsb-atm__face.is-here { box-shadow: 0 0 0 2px #ffe3a3; }
-  .nlsb-atm--light .nlsb-atm__face.is-here { box-shadow: 0 0 0 2px #8a5a00; }
-  .nlsb-atm__temp {
-    position: absolute;
-    top: 3px;
-    z-index: 3;
-    height: 16px;
-    padding: 0 4px;
-    border-radius: 99px;
-    font-size: 10px;
-    font-weight: 800;
-    line-height: 16px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    background: rgb(20 29 42 / 92%);
-  }
-  .nlsb-atm__temp.is-neg { left: 24px; max-width: max(0px, calc(50% - 38px)); color: #7ea8f5; }
-  .nlsb-atm__temp.is-mid { left: calc(50% + 13px); max-width: max(0px, calc(50% - 40px)); color: #cbd5e1; }
-  .nlsb-atm__temp.is-pos { right: 24px; max-width: max(0px, calc(50% - 40px)); color: #f2545b; text-align: right; }
-  .nlsb-atm--light .nlsb-atm__temp { background: rgb(255 250 243 / 94%); }
-  .nlsb-atm--light .nlsb-atm__temp.is-pos { color: #c8323a; }
-  .nlsb-atm--light .nlsb-atm__temp.is-neg { color: #2f6fe0; }
-  .nlsb-atm--light .nlsb-atm__temp.is-mid { color: #5a4a32; }
-  .mkt-shell--warm .nlsb-atm__temp { background: rgb(255 250 243 / 94%); }
-  .mkt-shell--warm .nlsb-atm__temp.is-pos { color: #c8323a; }
-  .mkt-shell--warm .nlsb-atm__temp.is-neg { color: #2f6fe0; }
-  .mkt-shell--warm .nlsb-atm__temp.is-mid { color: #5a4a32; }
-  .mkt-shell--warm .nlsb-atm__face.is-here { box-shadow: 0 0 0 2px #8a5a00; }
+  .nlsb-atm__temp { flex: 0 0 auto; font-weight: 800; white-space: nowrap; }
+  .nlsb-atm__temp.is-neg { color: #7ea8f5; }
+  .nlsb-atm__temp.is-mid { color: #cbd5e1; }
+  .nlsb-atm__temp.is-pos { color: #f2545b; }
+  .nlsb-atm--light .nlsb-atm__temp.is-pos, .mkt-shell--warm .nlsb-atm__temp.is-pos { color: #c8323a; }
+  .nlsb-atm--light .nlsb-atm__temp.is-neg, .mkt-shell--warm .nlsb-atm__temp.is-neg { color: #2f6fe0; }
+  .nlsb-atm--light .nlsb-atm__temp.is-mid, .mkt-shell--warm .nlsb-atm__temp.is-mid { color: #5a4a32; }
+  .nlsb-atm--slim .nlsb-atm__temp { font-size: 11px; }
   .nlsb-atm.nlsb-atm--slim { flex-wrap: wrap; }
   .nlsb-atm--slim .nlsb-atm__thermo { flex: 1 1 220px; width: auto; min-width: min(100%, 168px); height: 22px; margin: 0; }
   .mkt-atm-mood + .nlsb-atm__thermo { margin: 0 0 .7rem; }
@@ -195,6 +176,7 @@ ${relatedHtml}
     font-size: 10px;
     line-height: 1.3;
   }
+  .nlsb-atm__head .nlsb-atm__temp { margin-right: auto; font-size: 11px; }
   .nlsb-atm__head strong {
     font-weight: 800;
     letter-spacing: 0.04em;
@@ -359,8 +341,8 @@ ${relatedHtml}
 .mkt-atm-eb__fill{display:block;height:100%;border-radius:999px;min-width:0}
 .mkt-atm-eb__n{margin:0;text-align:right;font-variant-numeric:tabular-nums;font-size:.82rem;font-weight:700;color:#cbd5e1}
 .mkt-atm-barnote{margin:.4rem 0 .8rem;color:#cbd5e1;font-size:.86rem;line-height:1.55}
-`+MOOD_THERMO_FACE_CSS+COMMENT_TOPICS_CSS;function barSegments(bal,opts={}){let esc2=opts.escape===!1?s=>s:escapeHtml,visible=(bal?.bands||[]).filter(b=>b.count>0);return visible.length?visible.flatMap(b=>bandPartsOf(b).map(m=>{let ratio=b.count>0?b.ratio*(m.count/b.count):0,pct=Math.max(0,Math.round(ratio*1e3)/10),title=m.label?`${b.label}\uFF08${m.label}\uFF09 ${pct}%`:`${b.label} ${pct}%`,grow=Math.max(1,Math.round(ratio*1e3));return`<span class="nlsb-atm__seg" data-band="${esc2(b.id)}" style="flex-grow:${grow};background:${m.color}" title="${esc2(title)}"></span>`})).join(""):`<span class="nlsb-atm__seg is-empty" style="flex-grow:1;background:${ATMOSPHERE_BANDS.daily.color};opacity:.35" title="${esc2("\u307E\u3060\u30B3\u30E1\u30F3\u30C8\u306A\u3057")}"></span>`}function bandPartsOf(b){let members=Array.isArray(b?.members)?b.members.filter(m=>m&&m.count>0):[];return members.length?members:[{label:"",color:b.color,count:b.count}]}function bandFillCss(b){let parts=bandPartsOf(b);if(parts.length<2||!(b.count>0))return parts[0].color;let at=0;return`linear-gradient(90deg,${parts.map(m=>{let from=Math.round(at*10)/10;at+=m.count/b.count*100;let to=Math.round(at*10)/10;return`${m.color} ${from}% ${to}%`}).join(",")})`}function moodNeedlePct(temp){let t=Math.max(-1,Math.min(1,Number(temp)||0));return Math.round((Math.sign(t)*Math.sqrt(Math.abs(t))+1)*500)/10}function moodTone(temp){let t=Number(temp)||0;return t>=.15?"pos":t<=-.15?"neg":"mid"}function moodFaceSrc(path,map){let hit=map&&typeof map=="object"?map[path]:"";if(typeof hit=="string"&&hit)return hit;let ext=reusedRuntimeUrl(path);if(ext&&ext!==path)return ext;try{let loc=globalThis.location,host=String(loc&&loc.hostname||""),pn=String(loc&&loc.pathname||"");if(host==="app.tsuioku-no-kirameki.com"||pn==="/live-view"||pn.startsWith("/live-view/")||pn==="/phone"||pn.startsWith("/phone/")||pn.startsWith("/app/"))return`/app/${path}`}catch{}return path}function thermoHtml(bal,map){let pct=moodNeedlePct(bal?.temp),tone=moodTone(bal?.temp),word=bal?.tempLabel||"\u3069\u3061\u3089\u3067\u3082\u306A\u3044",name=escapeHtml(`\u5834\u306E\u7A7A\u6C17\u306F${word}\u3002\u5DE6\u306E\u3053\u3093\u592A\u304C\u30CD\u30AC\u30C6\u30A3\u30D6\u3001\u771F\u3093\u4E2D\u306E\u308A\u3093\u304F\u304C\u3069\u3061\u3089\u3067\u3082\u306A\u3044\u3001\u53F3\u306E\u305F\u306C\u59C9\u304C\u30DD\u30B8\u30C6\u30A3\u30D6`),title=escapeHtml(`\u5834\u306E\u7A7A\u6C17 ${word}`),face=slot=>{let src=['"',`
-`,"\r","(",")"].reduce((s,ch)=>s.split(ch).join(""),moodFaceSrc(MOOD_THERMO_FACES[slot],map));return`<span class="nlsb-atm__face is-${slot}${tone===slot?" is-here":""}" style="${escapeHtml(`background-image:url("${src}")`)}"></span>`};return`<div class="nlsb-atm__thermo" role="img" aria-label="${name}" title="${title}"><span class="nlsb-atm__track" style="background:${MOOD_THERMO_CSS}"></span><span class="nlsb-atm__needle" style="left:${pct}%"></span>`+face("neg")+face("mid")+face("pos")+`<span class="nlsb-atm__temp is-${tone}" aria-hidden="true">${escapeHtml(word)}</span></div>`}function countBarsHtml(items,denom,cls="mkt-atm-eb"){let den=Math.max(1,Number(denom)||0);return(items||[]).map(it=>{let n=Math.max(0,Number(it.comments)||0),pct=Math.round(n/den*1e3)/10,width=Math.max(0,Math.min(100,pct)),color=it.fill||it.color||emotionColorOf("plain").color;return`<div class="${cls}"><span class="mkt-atm-eb__lab">${escapeHtml(it.label)}</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:${width}%;background:${color}"></span></div><p class="mkt-atm-eb__n">${n.toLocaleString("ja-JP")}\u4EF6</p></div>`}).join("")}var ATMOSPHERE_TIMELINE_HEADING="\u6642\u9593\u5E2F\u3054\u3068\u306E\u7A7A\u6C17\u306E\u5909\u5316";function atmosphereTimelineInnerHtml(tl){if(!tl||!Array.isArray(tl.buckets)||tl.buckets.length<2)return"";let rows=tl.buckets.map(b=>{let bar=barSegments({bands:b.bands}),peakClass=b.isPeak?" is-peak":"",mark=b.isPeak?'<span class="mkt-atm-tl__peakmark">\u5C71\u5834</span>':"",n=`${b.count.toLocaleString("ja-JP")}\u4EF6`;return`<div class="mkt-atm-tl__row${peakClass}"><div class="mkt-atm-tl__time">${escapeHtml(b.label)}${mark}</div><div class="mkt-atm-tl__bar" role="img" aria-label="${escapeHtml(`${b.label} ${n}`)}">${bar}</div><p class="mkt-atm-tl__n">${escapeHtml(n)}</p></div>`}).join("");return`<div class="mkt-atm-tl" data-atmosphere-timeline="1">
+`+MOOD_THERMO_FACE_CSS+COMMENT_TOPICS_CSS;function barSegments(bal,opts={}){let esc2=opts.escape===!1?s=>s:escapeHtml,visible=(bal?.bands||[]).filter(b=>b.count>0);return visible.length?visible.flatMap(b=>bandPartsOf(b).map(m=>{let ratio=b.count>0?b.ratio*(m.count/b.count):0,pct=Math.max(0,Math.round(ratio*1e3)/10),title=m.label?`${b.label}\uFF08${m.label}\uFF09 ${pct}%`:`${b.label} ${pct}%`,grow=Math.max(1,Math.round(ratio*1e3));return`<span class="nlsb-atm__seg" data-band="${esc2(b.id)}" style="flex-grow:${grow};background:${m.color}" title="${esc2(title)}"></span>`})).join(""):`<span class="nlsb-atm__seg is-empty" style="flex-grow:1;background:${ATMOSPHERE_BANDS.daily.color};opacity:.35" title="${esc2("\u307E\u3060\u30B3\u30E1\u30F3\u30C8\u306A\u3057")}"></span>`}function bandPartsOf(b){let members=Array.isArray(b?.members)?b.members.filter(m=>m&&m.count>0):[];return members.length?members:[{label:"",color:b.color,count:b.count}]}function bandFillCss(b){let parts=bandPartsOf(b);if(parts.length<2||!(b.count>0))return parts[0].color;let at=0;return`linear-gradient(90deg,${parts.map(m=>{let from=Math.round(at*10)/10;at+=m.count/b.count*100;let to=Math.round(at*10)/10;return`${m.color} ${from}% ${to}%`}).join(",")})`}function moodNeedlePct(temp){let t=Math.max(-1,Math.min(1,Number(temp)||0));return Math.round((Math.sign(t)*Math.sqrt(Math.abs(t))+1)*500)/10}function moodTone(temp){let t=Number(temp)||0;return t>=.15?"pos":t<=-.15?"neg":"mid"}function moodFaceSrc(path,map){let hit=map&&typeof map=="object"?map[path]:"";if(typeof hit=="string"&&hit)return hit;let ext=reusedRuntimeUrl(path);if(ext&&ext!==path)return ext;try{let loc=globalThis.location,host=String(loc&&loc.hostname||""),pn=String(loc&&loc.pathname||"");if(host==="app.tsuioku-no-kirameki.com"||pn==="/live-view"||pn.startsWith("/live-view/")||pn==="/phone"||pn.startsWith("/phone/")||pn.startsWith("/app/"))return`/app/${path}`}catch{}return path}function moodWordHtml(bal){return`<span class="nlsb-atm__temp is-${moodTone(bal?.temp)}">${escapeHtml(bal?.tempLabel||"\u3069\u3061\u3089\u3067\u3082\u306A\u3044")}</span>`}function thermoHtml(bal,map){let pct=moodNeedlePct(bal?.temp),word=bal?.tempLabel||"\u3069\u3061\u3089\u3067\u3082\u306A\u3044",name=escapeHtml(`\u5834\u306E\u7A7A\u6C17\u306F${word}\u3002\u5DE6\u306E\u3053\u3093\u592A\u304C\u30CD\u30AC\u30C6\u30A3\u30D6\u3001\u771F\u3093\u4E2D\u306E\u308A\u3093\u304F\u304C\u3069\u3061\u3089\u3067\u3082\u306A\u3044\u3001\u53F3\u306E\u305F\u306C\u59C9\u304C\u30DD\u30B8\u30C6\u30A3\u30D6`),title=escapeHtml(`\u5834\u306E\u7A7A\u6C17 ${word}`),face=slot=>{let src=['"',`
+`,"\r","(",")"].reduce((s,ch)=>s.split(ch).join(""),moodFaceSrc(MOOD_THERMO_FACES[slot],map));return`<span class="nlsb-atm__face is-${slot}" style="${escapeHtml(`background-image:url("${src}")`)}"></span>`};return`<div class="nlsb-atm__thermo" role="img" aria-label="${name}" title="${title}"><span class="nlsb-atm__track" style="background:${MOOD_THERMO_CSS}"></span>`+face("neg")+face("mid")+face("pos")+`<span class="nlsb-atm__needle" style="--nl-needle:${pct/100}"></span></div>`}function countBarsHtml(items,denom,cls="mkt-atm-eb"){let den=Math.max(1,Number(denom)||0);return(items||[]).map(it=>{let n=Math.max(0,Number(it.comments)||0),pct=Math.round(n/den*1e3)/10,width=Math.max(0,Math.min(100,pct)),color=it.fill||it.color||emotionColorOf("plain").color;return`<div class="${cls}"><span class="mkt-atm-eb__lab">${escapeHtml(it.label)}</span><div class="mkt-atm-eb__track"><span class="mkt-atm-eb__fill" style="width:${width}%;background:${color}"></span></div><p class="mkt-atm-eb__n">${n.toLocaleString("ja-JP")}\u4EF6</p></div>`}).join("")}var ATMOSPHERE_TIMELINE_HEADING="\u6642\u9593\u5E2F\u3054\u3068\u306E\u7A7A\u6C17\u306E\u5909\u5316";function atmosphereTimelineInnerHtml(tl){if(!tl||!Array.isArray(tl.buckets)||tl.buckets.length<2)return"";let rows=tl.buckets.map(b=>{let bar=barSegments({bands:b.bands}),peakClass=b.isPeak?" is-peak":"",mark=b.isPeak?'<span class="mkt-atm-tl__peakmark">\u5C71\u5834</span>':"",n=`${b.count.toLocaleString("ja-JP")}\u4EF6`;return`<div class="mkt-atm-tl__row${peakClass}"><div class="mkt-atm-tl__time">${escapeHtml(b.label)}${mark}</div><div class="mkt-atm-tl__bar" role="img" aria-label="${escapeHtml(`${b.label} ${n}`)}">${bar}</div><p class="mkt-atm-tl__n">${escapeHtml(n)}</p></div>`}).join("");return`<div class="mkt-atm-tl" data-atmosphere-timeline="1">
 <h3 class="mkt-atm-tl__title">${escapeHtml(ATMOSPHERE_TIMELINE_HEADING)}</h3>
 <p class="mkt-atm-tl__note">\u6642\u523B\u306E\u4ED8\u3044\u305F\u30B3\u30E1\u30F3\u30C8 ${tl.timed.toLocaleString("ja-JP")} \u4EF6\u3092\u3001\u6700\u59276\u3064\u306E\u6642\u9593\u5E2F\u306B\u5206\u3051\u3066\u3044\u307E\u3059\u3002\u4E00\u756A\u76DB\u308A\u4E0A\u304C\u3063\u305F\u5C71\u5834\u3092\u5F37\u8ABF\u3057\u3066\u3044\u307E\u3059\u3002</p>
 <div class="mkt-atm-tl__rows">${rows}</div>
@@ -369,7 +351,7 @@ ${relatedHtml}
 <h2>${heading}</h2>
 <p class="mkt-note">${escapeHtml(intro)}</p>
 ${topicsBlock}
-<p class="mkt-atm-mood">\u5834\u306E\u7A7A\u6C17 \xB7 ${mood}</p>
+<p class="mkt-atm-mood">\u5834\u306E\u7A7A\u6C17 \xB7 ${mood} \xB7 ${moodWordHtml(bal)}</p>
 ${thermo}
 <div class="mkt-atm-bar" role="img" aria-label="${escapeHtml("\u5834\u306E\u7A7A\u6C17\u30D0\u30E9\u30F3\u30B9\u306E\u5E2F")}">${barInner}</div>
 <ul class="mkt-atm-legend">${legend}</ul>
