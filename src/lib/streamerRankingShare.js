@@ -31,13 +31,32 @@ const KINDS = [
   { kind: 'comment', title: 'コメント' }
 ];
 
+/** URL の ?period= に載せる期間。今週は既定なので載せない。 */
+const URL_PERIODS = new Set(['month', 'all']);
+
+/**
+ * URL の ?period= を期間に直す。知らない値・無しは今週。
+ * @param {unknown} v
+ * @returns {'week'|'month'|'all'}
+ */
+export function periodFromQuery(v) {
+  const s = String(v ?? '');
+  return URL_PERIODS.has(s) ? /** @type {'month'|'all'} */ (s) : 'week';
+}
+
 /**
  * 順位ページの URL。ID が数字でなければ全体ページ。
+ * 期間が今月・全期間なら ?period= も付ける(シェアの本文「（今月）」と開いた画面をそろえるため)。
  * @param {unknown} id
+ * @param {unknown} [period]
  */
-export function streamerTotalPageUrl(id) {
+export function streamerTotalPageUrl(id, period) {
   const s = String(id ?? '');
-  return STREAMER_ID_RE.test(s) ? `${STREAMER_TOTAL_PAGE_URL}?streamer=${s}` : STREAMER_TOTAL_PAGE_URL;
+  const q = [];
+  if (STREAMER_ID_RE.test(s)) q.push(`streamer=${s}`);
+  const p = periodFromQuery(period);
+  if (p !== 'week') q.push(`period=${p}`);
+  return q.length ? `${STREAMER_TOTAL_PAGE_URL}?${q.join('&')}` : STREAMER_TOTAL_PAGE_URL;
 }
 
 /**
@@ -71,7 +90,7 @@ export function streamerRankingShareUrl(data, period) {
   const id = data && data.streamer ? data.streamer.id : '';
   return buildXIntentUrl({
     text: streamerRankingShareText(data, period),
-    url: streamerTotalPageUrl(id),
+    url: streamerTotalPageUrl(id, period),
     hashtags: STREAMER_SHARE_HASHTAGS
   });
 }

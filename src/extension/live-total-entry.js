@@ -2,14 +2,15 @@
  * live-total-entry.js — `/live/total/` 総合ランキング(ニコ生・ギフト/広告/コメント)の描画。
  *
  * データは /api/live-ranking?total=1(足し算は src/server/supporterTotals.js)。
- * 配信者を選ぶと ?total=1&streamer=<ID>(src/server/streamerTotals.js)。選んだ配信者は URL の ?streamer= に残す。
+ * 配信者を選ぶと ?total=1&streamer=<ID>(src/server/streamerTotals.js)。選んだ配信者は URL の ?streamer= に、
+ * 今月・全期間は ?period= に残す(シェアされた URL を開いた人が、本文と同じ期間を見るため)。
  * ここに残るのは DOM だけ: 取得・期間と配信者の切り替え・組み立て・画像失敗時の差し替え。
  */
 
 import { escapeHtml as esc, formatNumberJa as num } from '../lib/htmlText.js';
 import { deriveAvatarUrlFromUid } from '../lib/deriveAvatarUrlFromUid.js';
 import { nicoUserPageUrl } from '../lib/nicoUserPage.js';
-import { streamerRankingShareUrl } from '../lib/streamerRankingShare.js';
+import { streamerRankingShareUrl, periodFromQuery } from '../lib/streamerRankingShare.js';
 import { streamerTotalHeadline } from '../lib/streamerTotalOgHtml.js';
 
 const elRoot = /** @type {HTMLElement} */ (document.getElementById('total-root'));
@@ -183,7 +184,26 @@ function initStreamerFromUrl() {
   streamerId = STREAMER_ID_RE.test(q) ? q : '';
 }
 
-elPeriod.addEventListener('change', () => { if (data) render(currentPeriod()); });
+/** URL の ?period= から期間を選ぶ(今週は既定)。 */
+function initPeriodFromUrl() {
+  const p = periodFromQuery(new URLSearchParams(location.search).get('period'));
+  const input = /** @type {HTMLInputElement|null} */ (elPeriod.querySelector(`input[name="period"][value="${p}"]`));
+  if (input) input.checked = true;
+}
+
+/** 選んだ期間を URL に残す(今週なら消す)。履歴は増やさない。 */
+function syncPeriodToUrl() {
+  const p = periodFromQuery(currentPeriod());
+  const url = new URL(location.href);
+  if (p === 'week') url.searchParams.delete('period');
+  else url.searchParams.set('period', p);
+  history.replaceState(null, '', url);
+}
+
+elPeriod.addEventListener('change', () => {
+  syncPeriodToUrl();
+  if (data) render(currentPeriod());
+});
 
 if (elStreamer) {
   elStreamer.addEventListener('change', () => {
@@ -200,5 +220,6 @@ if (elStreamer) {
 }
 
 initStreamerFromUrl();
+initPeriodFromUrl();
 load().catch(showLoadError);
 loadStreamers();

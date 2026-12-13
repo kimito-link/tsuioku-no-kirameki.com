@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  streamerRankingShareText, streamerRankingShareUrl, streamerTotalPageUrl,
+  streamerRankingShareText, streamerRankingShareUrl, streamerTotalPageUrl, periodFromQuery,
   SHARE_SUPPORTER_NAME_MAX
 } from './streamerRankingShare.js';
 
@@ -55,5 +55,24 @@ describe('streamerRankingShare', () => {
     expect(u.searchParams.get('url')).toBe('https://tsuioku-no-kirameki.com/live/total/?streamer=12345');
     expect(u.searchParams.get('text')).toContain('配信者Aの応援者（今週）');
     expect(u.searchParams.get('hashtags')).toBe('ニコ生');
+  });
+
+  it('今月・全期間のシェアは、開いたページも同じ期間になる(?period=)', () => {
+    expect(streamerTotalPageUrl('12345', 'month')).toBe('https://tsuioku-no-kirameki.com/live/total/?streamer=12345&period=month');
+    expect(streamerTotalPageUrl('12345', 'week')).toBe('https://tsuioku-no-kirameki.com/live/total/?streamer=12345');
+    expect(streamerTotalPageUrl('', 'all')).toBe('https://tsuioku-no-kirameki.com/live/total/?period=all');
+    expect(streamerTotalPageUrl('12345', 'x"><')).toBe('https://tsuioku-no-kirameki.com/live/total/?streamer=12345');
+    const u = new URL(streamerRankingShareUrl(sample, 'all'));
+    expect(u.searchParams.get('url')).toBe('https://tsuioku-no-kirameki.com/live/total/?streamer=12345&period=all');
+    expect(u.searchParams.get('text')).toContain('（全期間）');
+  });
+
+  it('?period= の読み取りは知らない値なら今週', () => {
+    expect(periodFromQuery('month')).toBe('month');
+    expect(periodFromQuery('all')).toBe('all');
+    expect(periodFromQuery('week')).toBe('week');
+    expect(periodFromQuery('')).toBe('week');
+    expect(periodFromQuery(null)).toBe('week');
+    expect(periodFromQuery('ALL')).toBe('week');
   });
 });

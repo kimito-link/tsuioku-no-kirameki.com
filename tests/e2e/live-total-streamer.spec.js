@@ -175,3 +175,20 @@ test('配信者の順位は X でシェアでき、全体の順位には出な�
   await expect(page.locator('#meta')).toContainText('この配信者はまだ数えていません');
   await expect(page.locator('#total-share')).toBeHidden();
 });
+
+test('期間は URL に残り、?period= で開くとその期間で出て、シェアの URL にも付く', async ({ page }) => {
+  await page.goto(`${base}/live/total/?streamer=91000001&period=all`);
+  await expect(page.locator('.total-head')).toContainText('配信者あかねの応援者');
+  await expect(page.locator('input[name="period"][value="all"]')).toBeChecked();
+  await expect(page.locator('.total-head')).toContainText('全期間');
+  await expect(page.locator('#total-root')).toContainText('よく話す人');
+  const share = page.locator('#total-share .share-x');
+  const href = new URL(String(await share.getAttribute('href')));
+  expect(href.searchParams.get('url')).toBe('https://tsuioku-no-kirameki.com/live/total/?streamer=91000001&period=all');
+  expect(href.searchParams.get('text')).toContain('（全期間）');
+  await page.locator('label:has-text("今月")').click();
+  expect(new URL(page.url()).searchParams.get('period')).toBe('month');
+  expect(new URL(page.url()).searchParams.get('streamer')).toBe('91000001');
+  await page.locator('label:has-text("今週")').click();
+  expect(new URL(page.url()).searchParams.get('period')).toBeNull();
+});
