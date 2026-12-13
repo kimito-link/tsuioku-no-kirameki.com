@@ -19,7 +19,7 @@
  *   ★名前は表ごとに持たず names に1回だけ(9つの表で同じ人の名前を9回持たない)。
  */
 
-import { TOTAL_KINDS, TOTAL_PERIODS, SEEN_KEEP_MS, TOTAL_TOP_N, periodKeys } from './supporterTotals.js';
+import { TOTAL_KINDS, TOTAL_PERIODS, SEEN_KEEP_MS, TOTAL_TOP_N, periodKeys, rankEntries } from './supporterTotals.js';
 
 /** 1人の配信者の1つの表に持つ人数の上限。下位から落とす。 */
 export const STREAMER_ROW_CAP = 100;
@@ -39,11 +39,6 @@ function cleanName(v) {
 function httpsUrlOrEmpty(v) {
   const s = String(v || '');
   return /^https:\/\/[^\s"'<>]+$/.test(s) && s.length <= 300 ? s : '';
-}
-
-function countOf(v) {
-  const n = Math.floor(Number(v));
-  return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
 /**
@@ -210,17 +205,8 @@ export function publicStreamerBoards(record, nowMs, limit = TOTAL_TOP_N) {
   for (const kind of TOTAL_KINDS) {
     out[kind] = {};
     for (const p of TOTAL_PERIODS) {
-      const entries = Object.entries(b[kind][p].r)
-        .map(([uid, v]) => ({ uid, name: cleanName(names[uid]), value: countOf(v) }))
-        .filter((r) => UID_RE.test(r.uid) && r.value > 0)
-        .sort((x, y) => y.value - x.value || (x.uid < y.uid ? -1 : 1));
-      let rank = 0;
-      let last = -1;
-      const rows = entries.slice(0, limit).map((r, i) => {
-        if (r.value !== last) { rank = i + 1; last = r.value; }
-        return { rank, ...r };
-      });
-      out[kind][p] = { key: keys[p], people: entries.length, rows };
+      const entries = Object.entries(b[kind][p].r).map(([uid, v]) => ({ uid, name: names[uid], value: v }));
+      out[kind][p] = { key: keys[p], ...rankEntries(entries, limit) };
     }
   }
   return out;
