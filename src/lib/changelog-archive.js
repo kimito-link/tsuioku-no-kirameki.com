@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2416',
+    date: '2026-12-09',
+    summary: '灰のコメントを1行にして赤と青を見やすくした',
+    items: Object.freeze([
+      'どちらでもないコメントは顔と名前を出さず、本文だけの1行になります',
+      '赤と青のコメントは今の並びのまま、枠を太くし本文を太字にします',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2415',
     date: '2026-12-09',
     summary: '部品の検査がフォルダの奥まで届くようになりました',

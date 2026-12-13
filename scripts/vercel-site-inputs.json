@@ -630,6 +630,7 @@
     "src/lib/storyUserLaneRowModel.js",
     "src/lib/storyUserLaneSort.js",
     "src/lib/streamerRankingShare.js",
+    "src/lib/streamerTotalOgHtml.js",
     "src/lib/summarizeDevMonitorGiftRanking.js",
     "src/lib/supportActivityTimeline.js",
     "src/lib/supportCelebration.js",
