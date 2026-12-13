@@ -301,7 +301,7 @@ export function formatElapsed(sec) {
 }
 
 /**
- * 経過ミリ秒を「N秒/N分/N時間」に整形する。
+ * 経過ミリ秒を「N秒/N分/N時間/N日」に整形する。
  * @param {number|null|undefined} ms
  * @returns {string} 不正値は '?'
  */
@@ -312,5 +312,8 @@ export function formatAgo(ms) {
   if (sec < 60) return `${sec}秒`;
   const min = Math.round(ms / 60_000);
   if (min < 60) return `${min}分`;
-  return `${Math.round(ms / 3_600_000)}時間`;
+  const hours = Math.round(ms / 3_600_000);
+  // 何日も前の配信の枠を「72時間前」と出さないよう、24時間からは日で数える
+  if (hours < 24) return `${hours}時間`;
+  return `${Math.round(ms / 86_400_000)}日`;
 }

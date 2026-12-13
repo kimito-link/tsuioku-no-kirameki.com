@@ -281,8 +281,13 @@ export function commentPeakBuckets(comments, opts = {}) {
     }
     return [];
   }
-  const min = Math.min(...times);
-  const max = Math.max(...times);
+  // 十数万コメントの枠で Math.min(...times) は引数が多すぎて落ちるので、1 件ずつ比べる
+  let min = times[0];
+  let max = times[0];
+  for (const t of times) {
+    if (t < min) min = t;
+    if (t > max) max = t;
+  }
   const span = Math.max(1, Math.ceil((max - min + 1) / bucketMs));
   const n = Math.min(span, cap);
   const width = Math.max(bucketMs, Math.ceil((max - min + 1) / n));

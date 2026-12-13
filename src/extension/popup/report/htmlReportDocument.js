@@ -1624,7 +1624,7 @@ export async function buildHtmlReportDocument(
       ${embed ? '' : eventRankingSectionHtml}
 
       <div class="search-box">
-        <input id="q" type="search" placeholder="タイトル・配信者・タグ・メタ・script・コメントを横断検索（例: 珈琲 / まめ。２ / コーヒー / og:title）">
+        <input id="q" type="search" aria-label="記録を横断検索" placeholder="タイトル・配信者・タグ・メタ・script・コメントを横断検索（例: 珈琲 / まめ。２ / コーヒー / og:title）">
         <div id="searchResult" class="hint">検索対象: <span id="totalCount">0</span> 件</div>
       </div>
 

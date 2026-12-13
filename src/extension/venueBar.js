@@ -403,7 +403,7 @@ import { createVenueBubbleVoiceSyncState, startVenueSpeechBubbleVoice, summarize
 // 2026-11-09 りんく「これを会場モードでもいれたほうが利便性たかい」: パネルの数字カード(記録・推定同時接続ほか)を会場のヘッダーにも出す。
 import { KEY_STAT_CARDS_MIRROR } from '../lib/statCardsMirrorKey.js';
 import { createVenueVideoGrid, VENUE_VIDEO_GRID_CSS } from './venueVideoGrid.js';
-import { createVenueOfficialBoard, VENUE_OFFICIAL_BOARD_CSS } from './venueOfficialBoard.js'; import { buildVenueStatStripModel, createVenueStatStrip, VENUE_STAT_STRIP_CSS, VENUE_STAT_STRIP_FACE_PATHS, venueVoicePageGate } from '../lib/venueStatStrip.js'; import { venuePlatformOfLiveId } from '../lib/platform/venuePagePlatform.js';
+import { createVenueOfficialBoard, VENUE_OFFICIAL_BOARD_CSS } from './venueOfficialBoard.js'; import { VENUE_FIT_CSS, venueBoxMaxHeightCss } from '../lib/venueFit.js'; import { buildVenueStatStripModel, createVenueStatStrip, VENUE_STAT_STRIP_CSS, VENUE_STAT_STRIP_FACE_PATHS, venueVoicePageGate } from '../lib/venueStatStrip.js'; import { venuePlatformOfLiveId } from '../lib/platform/venuePagePlatform.js';
 import { createVenueStatSelfPoller, createStatMirrorLiveness, requestWatchSnapshotViaTabs } from '../lib/venueStatCardsSelf.js';
 import { reusedRuntimeUrl } from '../lib/intlReuse.js'; import { mountVenueFirstHint } from './venueFirstHint.js'; // 初回だけ「記録しています」の吹き出し
 import { bindEmotionColorOverrideStorage } from './emotionColorOverrideBind.js';
@@ -852,7 +852,7 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
        この fallback がそのまま効く。55vh のままだと「注入が失敗したときだけ
        映像が余計に潰れる」= 直したはずの症状が経路によって復活する。
        CSS 既定は常に【安全な側】に置く。 */
-    max-height: var(--nlsb-venue-max-h, 48vh);
+    max-height: var(--nlsb-venue-max-h, ${venueBoxMaxHeightCss()}); /* 2026-12-10: 低い窓では 400px の床(venueFit.js) */
     min-height: 0;
     box-sizing: border-box;
     grid-template-areas:
@@ -1620,7 +1620,7 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
      *   --nlsb-venue-max-h は stage に注入する(パネルは stage の子。seating の inline に置くとパネルから見えない)。
      *   短い窓で負になっても 160px は確保(中身は .nlsb-roster-list がスクロール)。
      */
-    max-height: max(160px, calc(92vh - var(--nlsb-venue-max-h, 48vh) - 88px));
+    max-height: max(160px, calc(92vh - var(--nlsb-venue-max-h, ${venueBoxMaxHeightCss()}) - 88px));
     z-index: 6;
     display: flex;
     flex-direction: column;
@@ -2431,7 +2431,7 @@ function ensureVenueStyle() {
   if (document.getElementById(STYLE_ID)) return;
   const style = document.createElement('style');
   style.id = STYLE_ID;
-  style.textContent = VENUE_CSS + VENUE_STAT_STRIP_CSS + VENUE_BUSY_CALM_CSS;
+  style.textContent = VENUE_CSS + VENUE_STAT_STRIP_CSS + VENUE_BUSY_CALM_CSS + VENUE_FIT_CSS; // 窓の大きさに合わせる決まりは最後に置く(同じ詳細度なら後勝ち)
   (document.head || document.documentElement).appendChild(style);
 }
 
@@ -5619,7 +5619,7 @@ export function mountVenueBarButton(options = {}) {
     //   ここは呼び出し署名を変えずに残す(参加者数は将来の密度表現で使う余地がある)。
     // v0.1.1653: 注入先を seating から stage へ。カスタムプロパティは継承するので seating の max-height(var(--nlsb-venue-max-h,48vh))は
     //   そのまま効き、stage の子であるパネル(.nlsb-roster-panel)の max-height からも同じ値が見える(会場の箱の上端と同じ基準)。
-    const nextMaxH = `${resolveVenueMaxHeightVh(seating.participantCount)}vh`;
+    const nextMaxH = venueBoxMaxHeightCss(resolveVenueMaxHeightVh(seating.participantCount)); // 2026-12-10: 低い窓の床は venueFit.js
     if (stage.style.getPropertyValue('--nlsb-venue-max-h') !== nextMaxH) stage.style.setProperty('--nlsb-venue-max-h', nextMaxH);
     // 会議確定B(横スクロール根絶+映像セーフエリア): 論理席は維持しつつ、同時表示は
     //   行に収まる数に絞る。縮小でなく表示人数を減らす(名前/ID/サムネを潰さない)。
