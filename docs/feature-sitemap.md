@@ -395,7 +395,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 380</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 381</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -540,6 +540,7 @@
 - `src/lib/giftRankStripConfig.js` — ギフト貢献／応援ストリップに並べる行の上限。
 - `src/lib/giftSenderObservation.js` — v0.1.214: anonymous gift（userId 空）も nickname を bucket key にして
 - `src/lib/giftSidebarRankTabPick.js` — ギフトサイドバー内から「貢献度ランキング」タブ相当の要素を選ぶ。
+- `src/lib/giftStorageRmw.js` — ギフトの storage 更新(get→merge→set)を有界化する共通ヘルパー(content-entry から移設)。
 - `src/lib/giftSubAppFrameSource.js` — v0.1.230: iframe relay の送信元 frame URL を意味のあるカテゴリに分類する純関数群。
 - `src/lib/giftSubAppHistoryBlocksHtml.js` — ギフトサブアプリ履歴パネル（renderGiftSubAppHistoryPanel の本体ブロック群）の HTML を組む純関数。
 - `src/lib/giftSubAppIframeDomShape.js` — gift sub-app iframe（gift/koken/audition.nicovideo.jp）内の scrape が 0 件の
@@ -1884,10 +1885,9 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 🙂 匿名(184) (3版)
+### 🙂 匿名(184) (2版)
 - `v0.1.2451` 2026-12-14 — 名前読みでニックネームを読むようにしました
 - `v0.1.2446` 2026-12-14 — 匿名で送った自分が2枚並ばないように
-- `v0.1.2434` 2026-12-13 — 人の多い配信で匿名の段がちかちかしなくなりました
 
 ### 🏟 会場・席 (3版)
 - `v0.1.2452` 2026-12-14 — 会場の読み上げが名前読みの切り替えに追従します
@@ -1898,7 +1898,8 @@
 - `v0.1.2446` 2026-12-14 — 匿名で送った自分が2枚並ばないように
 - `v0.1.2445` 2026-12-14 — コメントしていない配信で自分が並ばないように
 
-### 🎁 ギフト (1版)
+### 🎁 ギフト (2版)
+- `v0.1.2454` 2026-12-14 — ギフトが消えたり二重に数えられるのを直しました
 - `v0.1.2453` 2026-12-14 — 同じギフトが2回数えられないように
 
 ### 🔊 読み上げ (4版)

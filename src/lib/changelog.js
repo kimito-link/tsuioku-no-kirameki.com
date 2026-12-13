@@ -22,6 +22,16 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2454',
+    date: '2026-12-14',
+    summary: 'ギフトが消えたり二重に数えられるのを直しました',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      'ギフトが続けて届いたとき、先に届いた分が上書きされて記録から消えることがあったのを直しました',
+      '通信がつながり直したときに、同じギフトが二重に記録されて回数やptが増えることがあったのを直しました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2453',
     date: '2026-12-14',
     summary: '同じギフトが2回数えられないように',
@@ -212,14 +222,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       '写せなかったときはボタンに「コピーできませんでした」と出るようにしました',
       '応援者順位で配信者を選ぶと「この順位を X でシェア」が出ます',
       '投稿の下書きには配信者名・期間・各欄の1位の名前が入ります（数値は入れません）',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2434',
-    date: '2026-12-13',
-    summary: '人の多い配信で匿名の段がちかちかしなくなりました',
-    items: Object.freeze([
-      '匿名の人がたくさん並ぶ段で、顔が消えては出直すちかちかと、段の高さの伸び縮みによる上下の揺れを止めました',
     ]),
   })
 ]);

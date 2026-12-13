@@ -24,6 +24,14 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2434',
+    date: '2026-12-13',
+    summary: '人の多い配信で匿名の段がちかちかしなくなりました',
+    items: Object.freeze([
+      '匿名の人がたくさん並ぶ段で、顔が消えては出直すちかちかと、段の高さの伸び縮みによる上下の揺れを止めました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2433',
     date: '2026-12-13',
     summary: 'URLコピーのボタンが元に戻らない不具合を修正',
