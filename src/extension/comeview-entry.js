@@ -37,6 +37,7 @@ import {
 import { KEY_VOICE_PERSON_MODES, setVoicePersonMode, voicePersonModeControlHtml, voicePersonModeForItem, voicePersonModeMap } from '../lib/voicePersonMode.js';
 import { resolvePersonDisplay } from '../lib/personDisplayResolver.js';
 import { escapeHtml } from '../lib/htmlText.js';
+import { copyTextWithFallback } from '../lib/copyTextWithFallback.js';
 import { setVoiceSymbolSkip } from '../lib/voiceReadingNormalize.js';
 import {
   buildComeviewWindowOptions,
@@ -1646,26 +1647,9 @@ function initial(name) {
 }
 
 function copyTextToClipboard(text) {
-  const t = String(text || '');
-  if (!t) return;
-  try {
-    void navigator.clipboard.writeText(t);
-    return;
-  } catch {
-    /* fallthrough */
-  }
-  try {
-    const ta = document.createElement('textarea');
-    ta.value = t;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    document.execCommand('copy');
-    ta.remove();
-  } catch {
-    /* no-op */
-  }
+  // writeText は Promise で失敗する(窓にフォーカスが無い・OBS など)。同期の try では拾えず
+  // 予備のコピーに進まなかったので、待って失敗を拾う lib の copyTextWithFallback に任せる。
+  return copyTextWithFallback(String(text || ''));
 }
 
 // ── NG(非表示)管理 ─────────────────────────────────────────────
@@ -1870,7 +1854,11 @@ async function showUserDetail(row) {
     cp.className = 'cv-panel-unng';
     cp.textContent = 'コピー';
     cp.title = copyValue === shownId ? 'ID を写す' : 'この人のページの URL を写す';
-    cp.addEventListener('click', () => copyTextToClipboard(copyValue));
+    cp.addEventListener('click', async () => {
+      const r = await copyTextToClipboard(copyValue);
+      cp.textContent = r === 'clipboard' || r === 'execCommand' ? 'コピーしました' : 'コピーできませんでした';
+      setTimeout(() => { cp.textContent = 'コピー'; }, 1500);
+    });
     idLine.appendChild(cp);
   }
   const pageUrl = foreign ? String(foreign.href || '') : comeviewUserPageUrl(row.userId);
@@ -2836,7 +2824,7 @@ function createHoverBar() {
         hideHoverBar();
         break;
       case 'copy':
-        copyTextToClipboard(buildComeviewCopyText(row));
+        void copyTextToClipboard(buildComeviewCopyText(row));
         hideHoverBar();
         break;
       case 'pin':
