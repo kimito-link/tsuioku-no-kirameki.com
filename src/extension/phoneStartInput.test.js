@@ -37,4 +37,17 @@ describe('スマホの開始画面の入力欄', () => {
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     expect(msg.textContent).toMatch(/このリンクは開けません/);
   });
+
+  it('空のまま「開く」や、何もコピーしていない「貼り付け」では、リンクが悪いとは言わない', async () => {
+    const input = /** @type {HTMLInputElement} */ (document.getElementById('linkInput'));
+    const msg = document.getElementById('linkMsg');
+    input.value = '  ';
+    document.getElementById('openBtn').click();
+    expect(msg.textContent).toMatch(/貼ってから「開く」/);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { readText: () => Promise.resolve('') } });
+    document.getElementById('pasteBtn').click();
+    await vi.waitFor(() => expect(msg.textContent).toMatch(/コピーされたリンクがありません/));
+    expect(msg.textContent).not.toMatch(/開けません/);
+    expect(assign).not.toHaveBeenCalled();
+  });
 });
