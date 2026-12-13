@@ -830,7 +830,7 @@ import { laneStoreInstance } from '../data/store/laneStore.js';
 import { laneCandidatesFromStoredComments } from '../data/sources/laneFromStoredComments.js';
 import { findLatestLiveIdFromStoredComments } from '../data/acquirers/laneFromStorage.js';
 import { buildUserLaneDiagSnapshot } from '../lib/userLaneDiagSnapshot.js';
-import { shouldSkipStoryUserLaneCandidateByContamination } from '../lib/storyUserLaneContaminationGuard.js';
+import { isViewerOwnPostedLaneUid, shouldSkipStoryUserLaneCandidateByContamination } from '../lib/storyUserLaneContaminationGuard.js';
 import { stripViewerAvatarContamination as stripViewerAvatarContaminationPure } from '../lib/viewerAvatarContaminationStrip.js';
 import { explainSupportGridDisplayTier } from '../lib/supportGridDisplayTier.js';
 import { parseCommentIngestLog } from '../lib/commentIngestLog.js';
@@ -6587,11 +6587,11 @@ function renderStoryUserLane() {
     // viewer uid と一致する自コメまで contamination guard で除外される(= りんくレーンに自コメが出ない)。
     // 同一 userId の storage エントリに1件でも self-posted があれば own-posted 扱い。
     // v0.1.773: 集約ごとの全件走査をやめ、事前計算した ownPostedUidSet の O(1) 参照に置換。
-    // ★2026-12-06: ニコ生のページの欄から送った自分のコメントは拡張の送信記録に無いが、コメント自体が
-    //   自分の数値IDを持つ。UID の一致は本人の確かな印(ギフト列と同じ)。配信者として見ているときは除く。
-    const ownPostedForUid =
-      ownPostedUidSet.has(uidRaw) ||
-      (Boolean(viewerUid) && uidRaw === viewerUid && uidRaw !== broadcasterUid);
+    // ★2026-12-06: ページの欄から送った自分のコメントは送信記録に無いが自分の UID を持つ。配信者視聴は除く。
+    // ★2026-12-13: 画面から読んだ行には自分の UID が推定で付くことがある(初見でコメント0なのに自分が出た)。
+    //   UID 一致は「この配信の通信(ndgr)の行」があるときだけ本人扱い(判定は lib に集約)。
+    const ownPostedForUid = isViewerOwnPostedLaneUid({ candidateUserId: uidRaw, viewerUserId: viewerUid,
+      broadcasterUserId: broadcasterUid, inOwnPostedSet: ownPostedUidSet.has(uidRaw), rows: storageCtx, liveId });
     // 配信者ID未確定で numeric userId 段を出すと配信者/周辺ユーザーを誤表示するので匿名段に倒す。
     // v0.1.775: own-posted(=自分)は確実に本人なので numeric でも通す(自分をアイコン列に出す)。
     if (!broadcasterUid && !ownPostedForUid && /^\d{5,14}$/.test(uidRaw)) continue;
