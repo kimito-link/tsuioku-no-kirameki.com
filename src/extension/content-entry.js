@@ -77,6 +77,7 @@ import {
 } from '../lib/storageKeys.js';
 import { saveBroadcasterProfileAndFollowerSample } from '../lib/platform/followerSampleStore.js';
 import { applyFollowEntriesToBag, applyResolvedProfilesToBag, createProfileCacheChainWriter } from '../lib/profileCacheChainWriter.js';
+import { SELF_POST_NATIVE_DEDUPE_MS, appendNativeSelfPostedToBag } from '../lib/nativeSelfPostedRecents.js';
 import {
   pickLargestVisibleVideo,
   captureVideoToPngDataUrl
@@ -765,9 +766,6 @@ let lastTabVisibleHarvestAt = 0;
  */
 const RANKING_VISIBLE_RETRY_MIN_MS = 60_000;
 let lastRankingVisibleRetryAt = 0;
-const MAX_SELF_POSTED_ITEMS = 48;
-const SELF_POST_RECENT_TTL_MS = 24 * 60 * 60 * 1000;
-const SELF_POST_NATIVE_DEDUPE_MS = 5000;
 const SELF_POST_MATCH_LATE_MS = 10 * 60 * 1000;
 const SELF_POST_MATCH_EARLY_MS = 30 * 1000;
 const AUTO_BACKUP_LIVES_MAX = 40;
@@ -8834,35 +8832,10 @@ async function rememberNativeSelfPostedComment(rawText) {
   }
   lastNativeSelfPost = { liveId: lid, textNorm, at: now };
   try {
-    const bag = await chrome.storage.local.get(KEY_SELF_POSTED_RECENTS);
-    const raw = bag[KEY_SELF_POSTED_RECENTS];
-    const items =
-      raw && typeof raw === 'object' && Array.isArray(raw.items) ? raw.items : [];
-    const next = items.filter(
-      (x) =>
-        x &&
-        typeof x.liveId === 'string' &&
-        typeof x.textNorm === 'string' &&
-        typeof x.at === 'number' &&
-        now - x.at < SELF_POST_RECENT_TTL_MS
+    // コメント記録も控えを読んで使った分を消して書くので、同じ記録チェーンで読み直して足す(nativeSelfPostedRecents.js)。
+    await profileCacheWriter.rmw([KEY_SELF_POSTED_RECENTS], (bag) =>
+      appendNativeSelfPostedToBag(bag, { liveId: lid, textNorm, rawText, now })
     );
-    const duplicated = next.some(
-      (it) =>
-        String(it.liveId || '').trim().toLowerCase() === lid &&
-        String(it.textNorm || '') === textNorm &&
-        Math.abs(now - (Number(it.at) || 0)) < SELF_POST_NATIVE_DEDUPE_MS
-    );
-    if (duplicated) return;
-    /** @type {{liveId: string, at: number, textNorm: string, textRaw?: string}} */
-    const item = { liveId: lid, at: now, textNorm };
-    // popup 側の appendSelfPostedComment と同じく、pending 表示の改行・空白保持の
-    // ため生本文を optional で保持する（filterValidSelfPostedRecents が pass-through）。
-    if (typeof rawText === 'string' && rawText) item.textRaw = rawText;
-    next.push(item);
-    while (next.length > MAX_SELF_POSTED_ITEMS) next.shift();
-    await chrome.storage.local.set({
-      [KEY_SELF_POSTED_RECENTS]: { items: next }
-    });
   } catch {
     // no-op
   }
