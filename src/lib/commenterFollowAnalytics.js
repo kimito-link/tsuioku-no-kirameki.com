@@ -738,8 +738,13 @@ export function analyzeCommenterFollowTimingByCommentWindow(rows, deltas, opts =
   }
 
   const firstTimes = timedRows.map((row) => Number(row.firstAt));
-  const minAt = Math.min(...firstTimes);
-  const maxAt = Math.max(...firstTimes);
+  // コメンターが十数万人いると Math.min(...firstTimes) は引数が多すぎて落ちるので、1 件ずつ比べる
+  let minAt = firstTimes[0];
+  let maxAt = firstTimes[0];
+  for (const t of firstTimes) {
+    if (t < minAt) minAt = t;
+    if (t > maxAt) maxAt = t;
+  }
   const spanMs =
     Number.isFinite(Number(opts.durationMs)) && Number(opts.durationMs) > 0
       ? Number(opts.durationMs)
