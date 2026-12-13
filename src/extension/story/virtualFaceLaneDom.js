@@ -179,8 +179,28 @@ export function applyLaneWindowPadding(el, padTop, padBottom) {
   if (!el || !el.style) return;
   const nextTop = padTop ? `${padTop}px` : '';
   const nextBottom = padBottom ? `${padBottom}px` : '';
-  if (el.style.paddingTop !== nextTop) el.style.paddingTop = nextTop;
-  if (el.style.paddingBottom !== nextBottom) el.style.paddingBottom = nextBottom;
+  // 段そのものがスクロールの窓(たぬ姉段の max-height)のときは padding を使わない。
+  //   border-box の箱は padding を縮められないので、上下の余白が max-height(380px)を超えると箱ごと伸び、
+  //   伸びた高さを「見える高さ」と測って窓を広げ、余白が減ると縮む、の往復になった
+  //   (2026-12-13 実配信: 380→434→1032→1864px と伸び縮みし、60秒で約500枚の顔を捨てて作り直し=ちかちか・上下の揺れ)。
+  //   窓のときは CSS 変数に渡し、段の ::before / ::after(並び順にも nth-child にも数えない)を余白にする。
+  const inWindow = !!el.classList && el.classList.contains(LANE_SELF_WINDOW_CLASS);
+  const padT = inWindow ? '' : nextTop;
+  const padB = inWindow ? '' : nextBottom;
+  if (el.style.paddingTop !== padT) el.style.paddingTop = padT;
+  if (el.style.paddingBottom !== padB) el.style.paddingBottom = padB;
+  setLaneVar(el, '--nl-vpad-top', inWindow ? nextTop : '');
+  setLaneVar(el, '--nl-vpad-bottom', inWindow ? nextBottom : '');
+}
+
+/** 段が自分でスクロールする窓になっている印(CSS の max-height と同じ条件)。 */
+export const LANE_SELF_WINDOW_CLASS = 'nl-story-userlane--windowed';
+
+/** @param {HTMLElement} el @param {string} name @param {string} value */
+function setLaneVar(el, name, value) {
+  if (el.style.getPropertyValue(name) === value) return;
+  if (value) el.style.setProperty(name, value);
+  else el.style.removeProperty(name);
 }
 
 /**

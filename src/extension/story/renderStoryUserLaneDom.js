@@ -514,7 +514,12 @@ function storyLaneTileKey(p) {
 function applyStoryUserLaneWindow(laneEl, tileCount, wrapTileEl) {
   if (!laneEl || !laneEl.classList) return;
   const { windowed } = judgeLaneWindow({ tileCount, isVenue: !!wrapTileEl });
+  if (laneEl.classList.contains('nl-story-userlane--windowed') === windowed) return;
   laneEl.classList.toggle('nl-story-userlane--windowed', windowed);
+  // 窓の余白は窓かどうかで置き場所が変わる(padding ⇄ ::before/::after)。今の値を新しい置き場所へ移す
+  const st = laneEl.style;
+  const px = (/** @type {string} */ a, /** @type {string} */ b) => Number.parseFloat(a || b) || 0;
+  applyLaneWindowPadding(laneEl, px(st.paddingTop, st.getPropertyValue('--nl-vpad-top')), px(st.paddingBottom, st.getPropertyValue('--nl-vpad-bottom')));
 }
 
 function removeStoryUserLaneEmptyNotesUnder(root) {
