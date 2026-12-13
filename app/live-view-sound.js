@@ -49,8 +49,13 @@ export function createPhoneSoundPlayer(deps = {}) {
         const session = /** @type {any} */ (globalThis.navigator)?.audioSession;
         if (session && session.type !== 'playback') session.type = 'playback';
       } catch { /* 設定できなくても鳴らす(マナーモードでなければ鳴る) */ }
-      if (!ctx) ctx = new Ctx();
-      if (ctx.state === 'suspended') void ctx.resume();
+      if (!ctx) {
+        ctx = new Ctx();
+        // 別アプリから戻ると止まる(suspended / iPhone は interrupted)。止まった・動いたをボタンの表示に出す。
+        try { if (typeof ctx.addEventListener === 'function') ctx.addEventListener('statechange', notify); } catch { /* 知らせが無い端末 */ }
+      }
+      // resume は後から効く。起きたらボタンの「タップで…」を消す。
+      if (ctx.state !== 'running') Promise.resolve(ctx.resume()).then(notify, () => {});
       const b = ctx.createBuffer(1, 1, 22050);
       const src = ctx.createBufferSource();
       src.buffer = b;
@@ -141,9 +146,9 @@ export function mountPhoneSoundUi(player) {
     else player.toggle();
     paint();
   });
-  // ON のまま開いたとき: 最初のタップ(どこでも)で音を起こす。
-  const wakeOnce = () => { player.wake(); paint(); };
-  document.addEventListener('pointerdown', wakeOnce, { once: true, capture: true });
+  // ON のまま開いたとき・別アプリから戻って音が止まったとき: 次のタップ(どこでも)で音を起こす。
+  const wakeIfStopped = () => { if (player.isOn() && !player.isReady()) { player.wake(); paint(); } };
+  document.addEventListener('pointerdown', wakeIfStopped, { capture: true });
   player.onChange(paint);
   paint();
   addToPhoneDock(btn, PHONE_DOCK_ORDER.sound);
