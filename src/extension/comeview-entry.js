@@ -81,7 +81,8 @@ import {
   upsertComeviewUserNote,
   resolveComeviewDisplayName,
   formatComeviewTime,
-  COMEVIEW_USER_NOTES_KEY
+  COMEVIEW_USER_NOTES_KEY,
+  comeviewVoiceReadName
 } from '../lib/comeviewUserNotes.js';
 import {
   comeviewTimelineItemSignature,
@@ -1467,10 +1468,8 @@ function enqueueVoiceTimelineItems(items) {
     // 2026-12-05 聞き分け: 「読まない」にした人は声にしない(一覧はそのまま・会場 VoicePlayer と同じ部品)。
     const personMode = voicePersonModeForItem(item, _voicePersonModes);
     if (personMode === 'mute') { notifyVoiceItemDropped(item); continue; }
-    // v0.1.699: 名前読みは既定OFF(本文だけ)。ONのときだけ「名前、本文」。
-    const name = _voiceReadNameEnabled
-      ? String(item.nickname || '').trim()
-      : '';
+    // v0.1.699: 名前読みは既定OFF(本文だけ)。ONのときだけ「名前、本文」。名前は一覧と同じくニックネームを先に(comeviewVoiceReadName)。
+    const name = _voiceReadNameEnabled ? comeviewVoiceReadName(item, noteForTimelineItem(item)) : '';
     let body = '';
     if (item.kind === 'gift') {
       const count = item.gift?.count > 1 ? `を${item.gift.count}個` : 'を';

@@ -147,6 +147,20 @@ export function resolveComeviewDisplayName(row, notes, userKey) {
 }
 
 /**
+ * 2026-12-13: 名前読み ON のとき声で読む名前。ニックネーム(配信者の上書き)があればそれ、無ければ元の表示名。
+ *   一覧の行はニックネームを出すのに、声は元の名前のまま読んでいた(読みにくい名前に読み仮名のニックネームを
+ *   付けても・匿名さんに名前を付けても、声には効かなかった)。匿名番号(匿名NNN)は今までどおり声では読まない。
+ * @param {{ nickname?: unknown }|null|undefined} item 読み上げる行
+ * @param {{ nickname?: unknown }|null|undefined} note その人のノート
+ * @returns {string}
+ */
+export function comeviewVoiceReadName(item, note) {
+  const nick = String(note?.nickname ?? '').trim();
+  if (nick) return nick;
+  return String(item?.nickname ?? '').trim();
+}
+
+/**
  * コメント時刻(capturedAt ms)を「HH:MM:SS」に整形する。無効値は空文字。
  * @param {number|null|undefined} ms
  * @returns {string}
