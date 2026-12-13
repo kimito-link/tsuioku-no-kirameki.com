@@ -156,7 +156,9 @@ test('配信者の順位は X でシェアでき、全体の順位には出な�
   await page.goto(`${base}/live/total/`);
   await expect(page.locator('#total-root')).toContainText('全体の一番');
   await expect(page.locator('#total-share')).toBeHidden();
+  await expect(page).toHaveTitle('総合ランキング（ギフト・広告・コメント）― 追憶のきらめき');
   await page.locator('#streamer').selectOption('91000001');
+  await expect(page).toHaveTitle('配信者あかねの応援者ランキング（ギフト・広告・コメント）― 追憶のきらめき');
   const share = page.locator('#total-share .share-x');
   await expect(share).toBeVisible();
   await expect(share).toHaveText('この順位を X でシェア');

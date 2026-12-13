@@ -25,13 +25,23 @@ const SITE_NAME = '追憶のきらめき ランキング';
 const STREAMER_ID_RE = /^[1-9]\d{0,17}$/;
 
 /**
+ * 配信者ごとの順位の見出し(カードの og:title とページのタブ名で同じ文を使う)。名前が空なら総合の見出し。
+ * @param {unknown} name
+ * @returns {string}
+ */
+export function streamerTotalHeadline(name) {
+  const n = trimToCodePoints(name, SHARE_STREAMER_NAME_MAX);
+  return n ? `${n}の応援者ランキング（ギフト・広告・コメント）` : TOTAL_OG_TITLE;
+}
+
+/**
  * @param {{ id?: unknown, name?: unknown }} [input] 配信者 ID と名前(名前が空なら汎用カード)
  * @returns {string} 完全な HTML 文字列
  */
 export function buildStreamerTotalOgHtml(input) {
   const id = String((input && input.id) ?? '');
   const name = STREAMER_ID_RE.test(id) ? trimToCodePoints(input && input.name, SHARE_STREAMER_NAME_MAX) : '';
-  const title = name ? `${name}の応援者ランキング（ギフト・広告・コメント）` : TOTAL_OG_TITLE;
+  const title = streamerTotalHeadline(name);
   const desc = name
     ? `${name}の配信を、ギフト・広告・コメントで一番応援している人。今週・今月・全期間。`
     : TOTAL_OG_DESCRIPTION;
