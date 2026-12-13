@@ -6282,7 +6282,7 @@ function ensureStoryGlobalDismissHandlers() {
   if (storyGlobalDismissBound) return;
   storyGlobalDismissBound = true;
   document.addEventListener('keydown', (ev) => {
-    if (ev.key !== 'Escape') return;
+    if (ev.key !== 'Escape' || ev.isComposing || ev.keyCode === 229) return; // 変換取消の Esc は除く
     if (!STORY_GROWTH_STATE.pinnedCommentId) return;
     ev.preventDefault();
     clearPinnedStoryComment();
@@ -21330,7 +21330,7 @@ async function initPopup() {
 
     // Esc キーで閉じる（document-level なので popup 内のどこからでも効く）
     document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || e.isComposing || e.keyCode === 229) return; // 変換取消の Esc で閉じて入力欄から外さない
       if (cheerPaletteEl.hidden) return;
       e.stopPropagation();
       closeCheerPalette();
