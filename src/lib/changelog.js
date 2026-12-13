@@ -22,6 +22,15 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2451',
+    date: '2026-12-14',
+    summary: '名前読みでニックネームを読むようにしました',
+    items: Object.freeze([
+      'コメビュでその人に付けたニックネームが、名前読みをONにしたときの声には使われず、元の名前のまま読まれていたのを直しました',
+      '読みにくい名前に読み仮名のニックネームを付けたり、匿名さんに名前を付けたりすると、一覧と同じ名前で読み上げます',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2450',
     date: '2026-12-14',
     summary: 'YouTubeの保存ファイル名の化けを直しました',
@@ -225,16 +234,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     items: Object.freeze([
       'コメンターが十数万人いる記録でも、フォロワー増減の時間帯別の分析が止まらずに出るようにしました',
       '評判チェックの入力欄で、日本語の変換を確定するEnterではチェックを始めないようにしました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2431',
-    date: '2026-12-11',
-    summary: '狭い窓・低い窓でも会場が重ならず席が見えます',
-    items: Object.freeze([
-      '狭い窓で、応援者トップの顔が公式のランキングの下に潜って重なっていたのを直しました',
-      '狭い窓・低い窓では数字の帯を1行にし、案内も1行に収めて、席の場所を広く取ります',
-      '低い窓では会場の高さを 400px まで確保し、ヘッダーだけで埋まって席が見えないことが無くなりました',
     ]),
   })
 ]);
