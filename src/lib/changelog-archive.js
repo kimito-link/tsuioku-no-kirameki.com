@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2419',
+    date: '2026-12-09',
+    summary: '来たばかりの匿名さんの番号もすぐ正しくなります',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      'コメビュで、来た直後の匿名さんに仮の番号が残ったままになることがあったのを、番号が決まったらその人の名前だけ書き直すようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2418',
     date: '2026-12-09',
     summary: '赤と青の色分けで拾える言葉が増えました',

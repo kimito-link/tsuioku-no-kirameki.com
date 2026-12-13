@@ -22,6 +22,14 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2439',
+    date: '2026-12-13',
+    summary: 'ライブビューが読み込みのまま止まるのを直した',
+    items: Object.freeze([
+      'スマホで開いたときにまだデータが無くても、あとで届いたら画面を出すようにした',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2438',
     date: '2026-12-13',
     summary: 'スマホで電波が無いときの文言を直した',
@@ -289,15 +297,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       '会場の吹き出しも枠を細く地の色を薄くし、灰色の吹き出しの文字をはっきりさせました',
       '画面のふちの赤と青の光を細く弱くして、まぶしくないようにしました',
       '色の説明を今の色（赤・灰・青）に合わせました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2419',
-    date: '2026-12-09',
-    summary: '来たばかりの匿名さんの番号もすぐ正しくなります',
-    platforms: Object.freeze(['niconico']),
-    items: Object.freeze([
-      'コメビュで、来た直後の匿名さんに仮の番号が残ったままになることがあったのを、番号が決まったらその人の名前だけ書き直すようにしました',
     ]),
   })
 ]);
