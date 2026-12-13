@@ -12,6 +12,7 @@ import { deriveAvatarUrlFromUid } from '../lib/deriveAvatarUrlFromUid.js';
 import { nicoUserPageUrl } from '../lib/nicoUserPage.js';
 import { streamerRankingShareUrl, periodFromQuery } from '../lib/streamerRankingShare.js';
 import { streamerTotalHeadline } from '../lib/streamerTotalOgHtml.js';
+import { totalPeriodNote, totalPageHeading } from '../lib/totalPeriodNote.js';
 
 const elRoot = /** @type {HTMLElement} */ (document.getElementById('total-root'));
 const elMeta = /** @type {HTMLElement} */ (document.getElementById('meta'));
@@ -19,6 +20,8 @@ const elPeriod = /** @type {HTMLFormElement} */ (document.getElementById('period
 const elStreamer = /** @type {HTMLSelectElement|null} */ (document.getElementById('streamer'));
 const elShare = document.getElementById('total-share');
 const elShareLink = /** @type {HTMLAnchorElement|null} */ (document.getElementById('total-share-x'));
+/** 大見出し「総合ランキング」の文字の部分(下の小さい字は残す)。 */
+const elHeadingText = document.querySelector('h1')?.firstChild || null;
 const STREAMER_ID_RE = /^[1-9]\d{0,17}$/;
 /** タブ名の末尾(index.html の <title> と同じ)。 */
 const TITLE_SUFFIX = '― 追憶のきらめき';
@@ -50,17 +53,9 @@ function jstTime(ms) {
   return new Date(ms).toLocaleTimeString('ja-JP', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit' });
 }
 
-/** @param {string} key 'YYYY-MM-DD'(週の月曜) */
-function weekLabel(key) {
-  const [, m, d] = key.split('-').map(Number);
-  return `${m}月${d}日(月)から`;
-}
-
 /** @param {string} period @param {any} board */
 function periodNote(period, board) {
-  if (period === 'week') return weekLabel(board.key);
-  if (period === 'month') return `${Number(board.key.slice(5))}月`;
-  return `${jstDate(data.since)}から`;
+  return totalPeriodNote(period, board && board.key, data.since);
 }
 
 /** @param {{ rank: number, uid: string, name: string, value: number }} r @param {string} unit */
@@ -108,7 +103,9 @@ function render(period) {
  */
 function updateShare(period) {
   // タブ名・ブックマーク・端末の共有シートにも誰の順位かが出るように(見出しはカードと同じ文)。
-  document.title = `${streamerTotalHeadline(data && data.streamer ? (data.streamer.name || data.streamer.id) : '')}${TITLE_SUFFIX}`;
+  const who = data && data.streamer ? (data.streamer.name || data.streamer.id) : '';
+  document.title = `${streamerTotalHeadline(who)}${TITLE_SUFFIX}`;
+  if (elHeadingText && elHeadingText.nodeType === 3) elHeadingText.nodeValue = totalPageHeading(who);
   if (!elShare || !elShareLink) return;
   const href = data && data.streamer ? streamerRankingShareUrl(data, period) : '';
   elShare.hidden = !href;
