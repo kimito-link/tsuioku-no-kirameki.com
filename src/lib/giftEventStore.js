@@ -68,18 +68,80 @@ export function appendGiftEvents(
   /** @type {StoredGiftEvent[]} */
   const added = [];
   const result = [...base];
+  let upgraded = false;
   for (const inc of incoming) {
     const event = normalizeGiftEvent(inc, now);
     if (!event) continue;
+    // 同じ1回の投げが NDGR(構造化)とコメント本文(番号・アイテムID無し)の両方から届く配信がある。
+    //   両方を足すと送り主が2人に分かれ、回数・pt が倍になる(一覧・会場・レポート・人数すべて)。
+    if (isTextDerivedGiftEvent(event)) {
+      if (result.some((e) => !isTextDerivedGiftEvent(e) && isSameGiftThrow(e, event))) continue;
+    } else {
+      const idx = findLastIndex(result, (e) => isTextDerivedGiftEvent(e) && isSameGiftThrow(event, e));
+      if (idx >= 0) {
+        // 先に本文から入れた1件に、NDGR の番号・アイテムID等を補う(時刻は先に入れたものを残す)。
+        const prev = result[idx];
+        result[idx] = { ...event, nickname: event.nickname || prev.nickname, capturedAt: prev.capturedAt };
+        upgraded = true;
+        continue;
+      }
+    }
     result.push(event);
     added.push(event);
   }
-  if (added.length === 0) {
+  if (added.length === 0 && !upgraded) {
     return { next: base, added: [], storageTouched: false };
   }
   const cap = positiveIntOr(maxEvents, DEFAULT_MAX_EVENTS);
   const trimmed = result.length > cap ? result.slice(-cap) : result;
   return { next: trimmed, added, storageTouched: true };
+}
+
+/** 同じ投げとみなす時間の幅(NDGR とコメント欄の描画・走査のずれを吸収する)。 */
+const SAME_THROW_WINDOW_MS = 3 * 60_000;
+
+/**
+ * コメント本文「○○さんがギフト「…（Npt）」を贈りました」から作った event か
+ * (番号もアイテムIDも持たない)。NDGR の event は匿名でもアイテムIDを持つ。
+ * @param {StoredGiftEvent} e
+ */
+function isTextDerivedGiftEvent(e) {
+  return !e.userId && !e.itemId;
+}
+
+/** @param {unknown} v */
+function normGiftText(v) {
+  return String(v ?? '').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * 構造化 event と本文由来 event が同じ1回の投げか(名前・アイテム名・pt・時刻の近さ)。
+ * 匿名の NDGR は名前が空のことがあり、本文側は「名無し」になる。
+ * @param {StoredGiftEvent} structured
+ * @param {StoredGiftEvent} text
+ */
+function isSameGiftThrow(structured, text) {
+  if (structured.point !== text.point) return false;
+  const item = normGiftText(text.itemName);
+  if (!item || normGiftText(structured.itemName) !== item) return false;
+  if (Math.abs((Number(structured.capturedAt) || 0) - (Number(text.capturedAt) || 0)) > SAME_THROW_WINDOW_MS) {
+    return false;
+  }
+  const a = normGiftText(structured.nickname);
+  const b = normGiftText(text.nickname);
+  if (a === b) return true;
+  return !structured.userId && !a && b === '名無し';
+}
+
+/**
+ * @template T
+ * @param {T[]} arr
+ * @param {(v: T) => boolean} pred
+ * @returns {number}
+ */
+function findLastIndex(arr, pred) {
+  for (let i = arr.length - 1; i >= 0; i--) if (pred(arr[i])) return i;
+  return -1;
 }
 
 /**
