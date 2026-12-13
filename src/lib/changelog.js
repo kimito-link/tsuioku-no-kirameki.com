@@ -22,6 +22,17 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2446',
+    date: '2026-12-14',
+    summary: '匿名で送った自分が2枚並ばないように',
+    platforms: Object.freeze(['niconico', 'youtube']),
+    items: Object.freeze([
+      '拡張から匿名(184)でコメントしたとき、応援アイコン列に自分のアイコンと匿名の自分が2枚並び、人数も1人多く数えていたのを直しました',
+      '会場の吹き出しの返信などで、顔の絵が無い人の丸い頭文字が「�」に化けていたのを直しました',
+      '「🍓いちご」さんのように絵文字で始まる名前でも、丸には 🍓 がそのまま出ます',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2445',
     date: '2026-12-14',
     summary: 'コメントしていない配信で自分が並ばないように',
@@ -281,16 +292,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       '「1.000,00 €」のように記号が後ろに付く金額も読めるようにしました',
       '動画のスーパーサンクスで「€5,00」が500ユーロになっていたのを5ユーロと読むようにした',
       '「5,00 €」のように記号が後ろに付く金額や「¥1.000」も正しい金額で数えるようにした',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2426',
-    date: '2026-12-11',
-    summary: '録画のマーケのボタンが点滅しなくなりました',
-    platforms: Object.freeze(['twitch', 'kick', 'twitcasting', 'abema', 'tiktok', 'niconico', 'showroom', 'mixch', 'whowatch']),
-    items: Object.freeze([
-      '録画のページで、横の欄にコメントがまだ出ていないあいだ、マーケ分析のボタンが一瞬押せるようになって消える動きを止めました',
-      'そのあいだに押しても何も開かなかったボタンは、コメントが出るまで押せないままになります',
     ]),
   })
 ]);

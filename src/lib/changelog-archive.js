@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2426',
+    date: '2026-12-11',
+    summary: '録画のマーケのボタンが点滅しなくなりました',
+    platforms: Object.freeze(['twitch', 'kick', 'twitcasting', 'abema', 'tiktok', 'niconico', 'showroom', 'mixch', 'whowatch']),
+    items: Object.freeze([
+      '録画のページで、横の欄にコメントがまだ出ていないあいだ、マーケ分析のボタンが一瞬押せるようになって消える動きを止めました',
+      'そのあいだに押しても何も開かなかったボタンは、コメントが出るまで押せないままになります',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2425',
     date: '2026-12-11',
     summary: '録画のマーケ分析が、そのサービスの言葉で出ます',
