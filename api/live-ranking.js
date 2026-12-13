@@ -633,9 +633,10 @@ function parseJsonOrNull(raw) {
  * 収集したての一覧と、保存済みのコメント集計から、総合ランキングへ増えた分を足す。
  * ★cron(鍵つき)の収集のときだけ呼ぶ。閲覧者の「いま更新」では足さない(呼ばれる回数を一定にする)。
  * @param {any} payload collect() の結果
- * @returns {Promise<Record<string, number>>} 種類ごとに足した量
+ * ★export はローカル検証用(偽の置き場で書き込みの流れを確かめる)。Vercel は default export しか見ない。
+ * @returns {Promise<Record<string, any>>} 種類ごとに足した量と、配信者ごとの表の結果(streamers)
  */
-async function updateTotals(payload) {
+export async function updateTotals(payload) {
   const nowMs = Date.now();
   const [seenRaw, boardsRaw, commentsRaw, stateRaw] = await Promise.all([
     upstash(['GET', TOTAL_SEEN_KEY]),
