@@ -997,6 +997,9 @@ function onRealtimeRows(liveId, rows) {
 }
 
 async function refresh(token) {
+  // 最初の取得が失敗した(まだ送っていない・電波が無い)まま取り直しで届いたときは、ここで画面を起動する。
+  //   放送を見ていない鏡だと配信の切り替え(読み直し)も起きず、読み込みの幕のまま止まっていた。
+  if (!_bootStarted) return bootWithSnapshot(token);
   const jsonBlob = await fetchSnapshot(token);
   if (jsonBlob === SNAPSHOT_NOT_MODIFIED) {
     // 中身は同じ=塗り直さない。ただし「何秒前の状態か」のバナーだけは時間とともに進める(古さを隠さない)。
