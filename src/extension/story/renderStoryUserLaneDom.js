@@ -880,25 +880,37 @@ function laneGridMetrics(el, itemCount, geo) {
 }
 
 /**
- * 並べたタイルの中心の高さから1行の人数(いちばん多い行)と行の高さ(行の間隔の中央値)を測って控える。
+ * 並べたタイルを行に分け、1行の人数(いちばん多い行)と行の高さ(行の頭の間隔の平均)を測って控える。
+ *   行は「縦に重なるタイルどうし」でまとめる。上ぞろえ(動画の顔の列・align-items:flex-start)でも中央ぞろえでも、
+ *   同じ行のタイルは縦に重なり、次の行は前の行の下端より下から始まる。
+ *   2026-12-10(YouTube 動画の横の欄が振動): 中心の高さで行を分けていたため、上ぞろえの段で 👍・💬 の札が折り返して
+ *   背の高い顔が混ざると1行が2〜3行に数えられ、行の高さを 8px と測った。窓と余白が 3,300⇄500px と往復して揺れた。
  * @param {HTMLElement} el
  * @param {Array<HTMLElement|null>} tiles
  * @param {number} width
  */
 function noteLaneGridFromTiles(el, tiles, width) {
-  /** @type {Map<number, number>} */
-  const perRow = new Map();
+  const boxes = [];
   for (const t of tiles) {
     if (!t || !(t.offsetHeight > 0)) continue;
-    // 行の中は縦中央ぞろえ(align-items: center)なので、高さの違う顔でも中心の高さは同じ行でそろう
-    const mid = Math.round(t.offsetTop + t.offsetHeight / 2);
-    perRow.set(mid, (perRow.get(mid) || 0) + 1);
+    boxes.push({ top: t.offsetTop, bottom: t.offsetTop + t.offsetHeight });
   }
-  if (perRow.size < 3) return;
-  const tops = [...perRow.keys()].sort((a, b) => a - b);
-  const gaps = tops.slice(1).map((v, i) => v - tops[i]).sort((a, b) => a - b);
-  const rowH = gaps[Math.floor(gaps.length / 2)];
-  const cols = Math.max(...tops.slice(0, -1).map((t) => perRow.get(t) || 0));
+  boxes.sort((a, b) => a.top - b.top);
+  /** @type {{ top: number, bottom: number, n: number }[]} */
+  const rows = [];
+  for (const b of boxes) {
+    const row = rows[rows.length - 1];
+    if (row && b.top < row.bottom) {
+      row.n += 1;
+      if (b.bottom > row.bottom) row.bottom = b.bottom;
+    } else {
+      rows.push({ top: b.top, bottom: b.bottom, n: 1 });
+    }
+  }
+  if (rows.length < 3) return;
+  // 行の高さは最初の行の頭から最後の行の頭までの平均(位置は整数なので、間隔の中央値だと 82⇄83 と行き来して余白が揺れた)
+  const rowH = (rows[rows.length - 1].top - rows[0].top) / (rows.length - 1);
+  const cols = Math.max(...rows.slice(0, -1).map((r) => r.n));
   if (!(rowH > 0) || !(cols > 0)) return;
   const prev = _laneGridMeasured.get(el);
   if (prev && prev.width === width && prev.cols === cols && Math.abs(prev.rowH - rowH) < 1) return;
