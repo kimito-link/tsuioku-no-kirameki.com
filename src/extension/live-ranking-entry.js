@@ -281,7 +281,12 @@ function renderHead(l, rankNo, capturedAt, nowMs) {
     ? '<div class="now now--ended"><b>終了</b><span>この配信は終わっています</span></div>'
     : `<div class="now"><b>${now ? `約${num(now)}人` : '—'}</b><span>推定同時視聴</span></div>`;
 
-  return `<div class="live__head">${shot}<div class="live__info"><div class="streamer">${iconHtml}${nameHtml}</div>`
+  // ★2026-12-13 その配信者の応援者順位(/live/total/?streamer=)へ。ID が数字の配信者だけ。
+  const sid = String(s.id || '');
+  const toTotal = /^[1-9]\d{0,17}$/.test(sid)
+    ? `<a class="to-total" href="/live/total/?streamer=${esc(sid)}">応援者順位</a>`
+    : '';
+  return `<div class="live__head">${shot}<div class="live__info"><div class="streamer">${iconHtml}${nameHtml}${toTotal}</div>`
     + `<h2><a href="${esc(wurl)}" target="_blank" rel="noopener noreferrer">${esc(l.title || l.liveId)}</a></h2>`
     + `${times}${urlHtml}</div>${nowHtml}</div>`;
 }
