@@ -52,8 +52,10 @@ function boot() {
   };
 
   $('openBtn').addEventListener('click', () => openFrom(input.value));
-  input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') openFrom(input.value); });
+  // 日本語入力の変換を確定する Enter では開かない(確定のつもりが、打ちかけのまま「開けません」になる)。
+  input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229) openFrom(input.value); });
   $('pasteBtn').addEventListener('click', async () => {
+    clearTimeout(autoTimer); // 貼り付けの許可を待つ間に前のページへ飛ばない
     try {
       const text = await navigator.clipboard.readText();
       input.value = text.trim();
@@ -70,6 +72,8 @@ function boot() {
   if (saved && !new URLSearchParams(location.search).has('change')) {
     resume.hidden = false;
     autoTimer = window.setTimeout(() => go(saved), AUTO_OPEN_MS);
+    // 入力欄に触れたら別のリンクを貼るつもり=自動で開かない(打っている途中で前のページへ飛ばない)。
+    input.addEventListener('focus', () => clearTimeout(autoTimer), { once: true });
     $('resumeChange').addEventListener('click', () => {
       clearTimeout(autoTimer);
       resume.hidden = true;
