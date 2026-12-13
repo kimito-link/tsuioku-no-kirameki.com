@@ -24,6 +24,17 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2425',
+    date: '2026-12-11',
+    summary: '録画のマーケ分析が、そのサービスの言葉で出ます',
+    platforms: Object.freeze(['twitch', 'kick', 'twitcasting', 'abema', 'tiktok']),
+    items: Object.freeze([
+      'Twitch・Kick などの録画のマーケ分析レポートが、YouTube の言葉(スパチャ・トップファンなど)でなく、そのサービスの言葉で出るようになりました',
+      '録画の分析で、同じ配信者の前の配信をそのサービスの中から探すようになりました(YouTube の配信と混ざらない)',
+      '文の中に録画が出るとき、「twvod:…」のような記号でなく、題や配信者の名前で出るようになりました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2424',
     date: '2026-12-11',
     summary: '録画を開いた横の欄が、そのサービスの見出しで出ます',
