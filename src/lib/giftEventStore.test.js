@@ -379,3 +379,57 @@ function makeEvent(overrides) {
     ...overrides
   };
 }
+
+describe('appendGiftEvents: 同じ1回のギフトを NDGR とコメント本文の両方から足さない', () => {
+  // NDGR のギフト(番号・アイテムIDつき)と、コメント欄の「○○さんがギフト「…（Npt）」を贈りました」
+  // (番号もアイテムIDも無い)は同じ1回の投げ。両方を足すと、送り主が2人に分かれ回数とptが倍になる。
+  const ndgr = { userId: '12345678', nickname: 'エマ', itemId: 'megaphone_yellow', itemName: '応援メガホン 黄', point: 10 };
+  const fromText = { userId: '', nickname: 'エマ', itemName: '応援メガホン 黄', point: 10 };
+
+  it('NDGR が先に届いたあと、同じ投げのコメント本文は足さない', () => {
+    const first = appendGiftEvents([], [ndgr], NOW);
+    const second = appendGiftEvents(first.next, [fromText], NOW + 2_000);
+    expect(second.next).toHaveLength(1);
+    expect(second.storageTouched).toBe(false);
+    const totals = aggregateGiftSenderTotals(second.next);
+    expect(totals.map((t) => [t.userKey, t.totalPoints, t.throwCount])).toEqual([['12345678', 10, 1]]);
+  });
+
+  it('コメント本文が先に届いたら、あとの NDGR で番号を補い、1件のままにする', () => {
+    const first = appendGiftEvents([], [fromText], NOW);
+    const second = appendGiftEvents(first.next, [ndgr], NOW + 2_000);
+    expect(second.next).toHaveLength(1);
+    expect(second.storageTouched).toBe(true);
+    expect(second.next[0]).toMatchObject({ userId: '12345678', itemId: 'megaphone_yellow', point: 10, capturedAt: NOW });
+    const totals = aggregateGiftSenderTotals(second.next);
+    expect(totals.map((t) => [t.userKey, t.totalPoints, t.throwCount])).toEqual([['12345678', 10, 1]]);
+  });
+
+  it('匿名(名無し)のギフトも、NDGR の名前が空でも1件にする', () => {
+    const anonNdgr = { userId: '', nickname: '', itemId: 'megaphone_blue', itemName: '応援メガホン 青', point: 5 };
+    const anonText = { userId: '', nickname: '名無し', itemName: '応援メガホン 青', point: 5 };
+    const first = appendGiftEvents([], [anonNdgr], NOW);
+    const second = appendGiftEvents(first.next, [anonText], NOW + 1_000);
+    expect(second.next).toHaveLength(1);
+    expect(aggregateGiftSenderTotals(second.next).map((t) => t.throwCount)).toEqual([1]);
+  });
+
+  it('同じ人が同じギフトを2回投げたら(NDGR が2件)、2回とも数える', () => {
+    const first = appendGiftEvents([], [fromText], NOW);
+    const second = appendGiftEvents(first.next, [ndgr, ndgr], NOW + 1_000);
+    expect(second.next).toHaveLength(2);
+    expect(aggregateGiftSenderTotals(second.next).map((t) => [t.totalPoints, t.throwCount])).toEqual([[20, 2]]);
+  });
+
+  it('アイテムやptが違えば別の投げとして足す', () => {
+    const first = appendGiftEvents([], [ndgr], NOW);
+    const other = appendGiftEvents(first.next, [{ ...fromText, point: 50, itemName: '応援メガホン 赤' }], NOW + 1_000);
+    expect(other.next).toHaveLength(2);
+  });
+
+  it('時間が大きく離れたコメント本文は別の投げとして足す', () => {
+    const first = appendGiftEvents([], [ndgr], NOW);
+    const later = appendGiftEvents(first.next, [fromText], NOW + 10 * 60_000);
+    expect(later.next).toHaveLength(2);
+  });
+});
