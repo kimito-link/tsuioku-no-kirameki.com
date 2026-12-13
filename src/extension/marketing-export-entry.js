@@ -82,7 +82,7 @@ import { NICO_USER_PROFILE_FETCH_MESSAGE_TYPE, normalizeNicoUserProfileResponse 
 import { buildMarketingReportDownloadFilename } from '../lib/exportDownloadFilename.js';
 import { createExportStageProfiler, logExportStageProfileIfEnabled } from '../lib/exportStageProfiler.js';
 import { playReportCompleteVoiceSequence } from '../lib/reportCompleteVoice.js';
-import { isContextInvalidatedError as isExtensionContextInvalidatedError } from '../lib/reportSilentError.js';
+import { marketingExportErrorText } from '../lib/marketingExportErrorText.js';
 import { triggerAnchorBlobDownload } from '../lib/blobDownload.js';
 import { createObjectUrlRevokeQueue } from '../lib/objectUrlRevokeQueue.js';
 import { pickCommentsForExport } from '../lib/pickCommentsForExport.js';
@@ -1226,15 +1226,8 @@ async function runExport(lid) {
     const msg = String(
       e && typeof e === 'object' && 'message' in e ? /** @type {{ message?: unknown }} */ (e).message : e || 'marketing_dl_error'
     );
-    if (isExtensionContextInvalidatedError(msg)) {
-      showErrorStage(
-        '拡張が更新されました。\nこのタブを閉じて、拡張のポップアップから開き直してください。'
-      );
-    } else if (msg === 'marketing_storage_timeout') {
-      showErrorStage('分析がタイムアウトしました。', true);
-    } else {
-      showErrorStage(`エラー: ${msg}`, true);
-    }
+    const shown = marketingExportErrorText(msg);
+    showErrorStage(shown.text, shown.retry);
   }
 }
 
