@@ -16,6 +16,8 @@ import { extrapolateLiveForDisplay } from '../src/lib/liveElapsedExtrapolate.js'
 
 const POLL_INTERVAL_MS = 60_000;
 let _timerId = null;
+/** 最後に表示できた内容の送信時刻の文言(未表示なら空) */
+let _lastShownAt = '';
 
 bootstrap();
 
@@ -44,6 +46,10 @@ function startPolling(token) {
     if (document.hidden) return;
     refresh(token).catch(() => {});
   }, POLL_INTERVAL_MS);
+  // 裏から戻ったら(スマホの画面を点けた直後など)すぐ取り直す。次の 60 秒を待つと古い数のまま見える。
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refresh(token).catch(() => {});
+  });
 }
 
 async function refresh(token) {
@@ -120,10 +126,17 @@ function render(jsonBlob) {
     } else {
       metaEl.textContent = '送信時刻 —';
     }
+    _lastShownAt = metaEl.textContent;
   }
 }
 
 function showError(msg) {
+  // 一度でも表示できていたら、通信が一時的に失敗しても前の内容は消さない(電車などで電波が途切れたとき)。
+  const metaEl = document.getElementById('metaLastUpdate');
+  if (_lastShownAt && metaEl) {
+    metaEl.textContent = `${_lastShownAt} · 更新できませんでした`;
+    return;
+  }
   const overviewEl = document.getElementById('overviewBody');
   if (overviewEl) {
     overviewEl.textContent = msg;
