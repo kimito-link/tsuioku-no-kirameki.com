@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2432',
+    date: '2026-12-13',
+    summary: 'コメンターが多い記録でもフォロー分析が出る',
+    items: Object.freeze([
+      'コメンターが十数万人いる記録でも、フォロワー増減の時間帯別の分析が止まらずに出るようにしました',
+      '評判チェックの入力欄で、日本語の変換を確定するEnterではチェックを始めないようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2431',
     date: '2026-12-11',
     summary: '狭い窓・低い窓でも会場が重ならず席が見えます',
