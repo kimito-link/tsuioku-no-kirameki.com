@@ -18,6 +18,28 @@ function writeBlocklist(list) {
   try { localStorage.setItem(PHONE_BLOCKLIST_KEY, JSON.stringify(list.slice(-PHONE_BLOCKLIST_MAX))); } catch { /* 覚えられなくても今回は隠す */ }
 }
 
+/** 隠した人の名前(「戻す」の一覧で誰か分かるように)。隠すのは id のまま、名前は表示のためだけに覚える。 */
+const BLOCK_NAMES_KEY = 'nls_phone_block_names_v1';
+/** @returns {Record<string, string>} */
+function readBlockNames() {
+  try {
+    const o = JSON.parse(localStorage.getItem(BLOCK_NAMES_KEY) || '{}');
+    return o && typeof o === 'object' && !Array.isArray(o) ? o : {};
+  } catch { return {}; }
+}
+/** @param {string} id @param {string} name 空なら忘れる */
+function writeBlockName(id, name) {
+  try {
+    const keep = new Set(readBlocklist());
+    const o = readBlockNames();
+    if (name) o[id] = String(name).slice(0, 40);
+    else delete o[id];
+    // 隠していない人の名前は残さない
+    for (const k of Object.keys(o)) if (!keep.has(k)) delete o[k];
+    localStorage.setItem(BLOCK_NAMES_KEY, JSON.stringify(o));
+  } catch { /* 覚えられなくても隠すのは効く */ }
+}
+
 const STYLE = `
 #lvWebBlockBtn{min-width:44px;height:44px;padding:0 12px;border-radius:22px;border:1px solid rgba(0,0,0,.15);
   background:#fff;color:#333;font:600 15px/1 system-ui,-apple-system,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.18)}
@@ -92,10 +114,13 @@ export function openPhoneBlockSheet(a) {
       ul.appendChild(li);
     };
     for (const x of people) {
-      item(`${x.name}「${x.text}」`, '隠す', () => { writeBlocklist([...readBlocklist(), x.userId]); a.onChange(); open(); });
+      item(`${x.name}「${x.text}」`, '隠す', () => { writeBlocklist([...readBlocklist(), x.userId]); writeBlockName(x.userId, x.name); a.onChange(); open(); });
     }
+    const names = readBlockNames();
     for (const id of blocked) {
-      item(`隠している人(${id.slice(0, 12)})`, '戻す', () => { writeBlocklist(readBlocklist().filter((y) => y !== id)); a.onChange(); open(); });
+      // 前は id の頭しか出ず、誰を戻すのか分からなかった。隠したときの名前を出す。
+      const label = names[id] ? `隠している人: ${names[id]}` : `隠している人(${id.slice(0, 12)})`;
+      item(label, '戻す', () => { writeBlocklist(readBlocklist().filter((y) => y !== id)); writeBlockName(id, ''); a.onChange(); open(); });
     }
     if (!people.length && !blocked.length) item('最近コメントした人はまだいません', '閉じる', close);
     const row = document.createElement('div');
