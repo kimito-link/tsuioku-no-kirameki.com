@@ -171,7 +171,7 @@ describe('getFramePreset', () => {
     const p = getFramePreset('light');
     expect(p).not.toBeNull();
     expect(p?.label).toBe('ライト');
-    expect(p?.vars['--nl-accent']).toBe('#0f8fd8');
+    expect(p?.vars['--nl-accent']).toBe('#0a74b4');
   });
 
   it('存在しなければ null', () => {
@@ -318,4 +318,22 @@ describe('resolveFrameVars', () => {
     expect(vars['--nl-header-end']).toBe(DEFAULT_CUSTOM_FRAME.headerEnd);
     expect(vars['--nl-accent']).toBe(DEFAULT_CUSTOM_FRAME.accent);
   });
+});
+
+describe('どの配色でも文字の色が地の上で読める(WCAG AA 4.5・2026-12-10 りんく「全体でみて」)', async () => {
+  const { contrastRatio, parseCssColor } = await import('./cssContrastRatchet.js');
+  for (const [key, preset] of Object.entries(FRAME_PRESETS)) {
+    it(`${key}: 本文・補助・薄い字・アクセント × 地・淡い地・面`, () => {
+      const v = /** @type {Record<string, string>} */ (preset.vars);
+      const bad = [];
+      for (const fg of ['--nl-text', '--nl-text-sub', '--nl-muted', '--nl-accent']) {
+        for (const bg of ['--nl-bg', '--nl-bg-soft', '--nl-surface']) {
+          const a = parseCssColor(v[fg]);
+          const b = parseCssColor(v[bg]);
+          if (a && b && contrastRatio(a, b) < 4.5) bad.push(`${fg}/${bg}=${contrastRatio(a, b).toFixed(2)}`);
+        }
+      }
+      expect(bad).toEqual([]);
+    });
+  }
 });

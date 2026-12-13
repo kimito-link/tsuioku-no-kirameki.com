@@ -49,6 +49,20 @@ import { resolvePersonDisplay } from './personDisplayResolver.js';
  */
 
 /**
+ * 2026-12-10(りんく「名前が2重にでてる」): タイルの1行目(ID・ハンドル)と2行目(名前)が同じ人は ID の行を空にする(名前は残す。会場は空いた ID の行に時刻・高評価を入れる)。
+ *   YouTube の @ハンドルしか無い人など、全サービス・全画面のタイルがここを通る(正本)。
+ * @param {unknown} idLine
+ * @param {unknown} nameLine
+ * @returns {{ idLine: string, nameLine: string }}
+ */
+export function personTileLines(idLine, nameLine) {
+  const id = String(idLine ?? '');
+  const name = String(nameLine ?? '');
+  const norm = (/** @type {string} */ v) => v.normalize('NFKC').trim().replace(/^@/, '').toLowerCase();
+  return { idLine: norm(id) !== '' && norm(id) === norm(name) ? '' : id, nameLine: name };
+}
+
+/**
  * 候補1件から人物タイル要素を1個作って返す純 DOM ビルダー。
  * 数値 ID(5〜14桁)なら <a>(ユーザーページリンク)、それ以外は <span>。
  *
@@ -154,10 +168,11 @@ export function buildPersonTileEl(p, io) {
   metaEl.className = 'nl-story-userlane-meta';
   const idRow = document.createElement('span');
   idRow.className = 'nl-story-userlane-meta__id';
-  idRow.textContent = foreign ? foreign.idLine : p.meta.idLine;
+  const lines = personTileLines(foreign ? foreign.idLine : p.meta.idLine, foreign ? foreign.nameLine : p.meta.nameLine);
+  idRow.textContent = lines.idLine;
   const nameRow = document.createElement('span');
   nameRow.className = 'nl-story-userlane-meta__name';
-  nameRow.textContent = foreign ? foreign.nameLine : p.meta.nameLine;
+  nameRow.textContent = lines.nameLine;
   metaEl.appendChild(idRow);
   metaEl.appendChild(nameRow);
 

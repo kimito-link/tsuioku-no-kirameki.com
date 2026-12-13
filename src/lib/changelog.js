@@ -22,6 +22,15 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2432',
+    date: '2026-12-13',
+    summary: 'コメンターが多い記録でもフォロー分析が出る',
+    items: Object.freeze([
+      'コメンターが十数万人いる記録でも、フォロワー増減の時間帯別の分析が止まらずに出るようにしました',
+      '評判チェックの入力欄で、日本語の変換を確定するEnterではチェックを始めないようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2431',
     date: '2026-12-11',
     summary: '狭い窓・低い窓でも会場が重ならず席が見えます',
@@ -265,16 +274,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     summary: '場の空気のバーに3人の顔と今の位置を出した',
     items: Object.freeze([
       '場の空気の横バーは、左がこん太、真ん中がりんく、右がたぬ姉になり、今の言葉もその位置に出ます',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2412',
-    date: '2026-12-08',
-    summary: '場の空気が画面ごとにずれるのを直しました',
-    platforms: Object.freeze(['niconico']),
-    items: Object.freeze([
-      '来場のお知らせを、場の空気の赤・青に数えないようにしました',
-      '視聴ページの横の欄で、同じ来場のお知らせが何度も重なって入らないようにしました',
     ]),
   })
 ]);

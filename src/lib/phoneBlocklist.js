@@ -6,6 +6,8 @@
  * @module phoneBlocklist
  */
 
+import { safeSlice } from './htmlText.js';
+
 export const PHONE_BLOCKLIST_KEY = 'nls_phone_blocklist_v1';
 /** 覚えておく人数の上限。 */
 export const PHONE_BLOCKLIST_MAX = 200;
@@ -64,7 +66,7 @@ export function recentPeopleForBlock(rows, max = 15) {
     const userId = String(r?.userId || '').trim();
     if (!userId || seen.has(userId)) continue;
     seen.add(userId);
-    out.push({ userId, name: String(r?.name || '匿名'), text: String(r?.text || '').slice(0, 40) });
+    out.push({ userId, name: String(r?.name || '匿名'), text: safeSlice(String(r?.text || ''), 40) });
   }
   return out;
 }

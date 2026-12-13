@@ -3,6 +3,7 @@ import { isSiteDefaultSilhouetteUrl, faceForRowKey, noAvatarFace } from './avata
 import { pickAvatarUrlForUid } from './deriveAvatarUrlFromUid.js';
 import { mergeVideoCommentLists, videoCommentsDetailHtml } from './videoWatch/videoCommentDetail.js';
 import { videoAuthorLineHtml } from './videoWatch/videoReplyAuthor.js';
+import { safeSlice } from './htmlText.js';
 /**
  * 【層】L0 判定層(純粋関数・I/O禁止)
  * 【この箱に入るもの】いま見えている視聴者について、このPCの記録から「行動」を組むことと、その文言・HTML
@@ -768,7 +769,7 @@ export function splitCreatorViewerReplies(items) {
 function normalizeReply(raw) {
   const isCreator = raw.isCreator === true || raw.kind === 'creator';
   const atNum = Number(raw.at || raw.postedAtMs);
-  const text = String(raw.text || '').replace(/\s+/g, ' ').trim().slice(0, 180);
+  const text = safeSlice(String(raw.text || '').replace(/\s+/g, ' ').trim(), 180);
   return {
     id: String(raw.id || raw.channelId || raw.userId || '').trim(),
     name: String(raw.name || raw.displayName || '').replace(/\s+/g, ' ').trim(),

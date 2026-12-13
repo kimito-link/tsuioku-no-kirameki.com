@@ -69,7 +69,8 @@ export function applyReactionHeat(tileEl, step) {
 }
 
 /**
- * 枠だけの CSS。img と頭文字アイコンの両方に効かせる。
+ * 枠と、顔の下の 👍・💬 の札の CSS。img と頭文字アイコンの両方に効かせる。
+ *   札は横の欄でも会場(暗い板)でも同じ見た目=地を不透明にして、下の色に左右されない(2026-12-10・会場で白地に白文字だった)。
  * @param {string} [scope] 前に付ける選択子(空なら全体)
  * @returns {string}
  */
@@ -80,6 +81,8 @@ export function reactionHeatCss(scope = '') {
   return (
     `${face(1)}{outline:2px solid rgb(146 64 14 / 30%);outline-offset:1px;}` +
     `${face(2)}{outline:2px solid rgb(146 64 14 / 65%);outline-offset:1px;}` +
-    `${face(3)}{outline:3px solid rgb(146 64 14);outline-offset:1px;}`
+    `${face(3)}{outline:3px solid rgb(146 64 14);outline-offset:1px;}` +
+    `${s}.nl-story-userlane-like-badge,${s}.nl-story-userlane-reply-badge{display:inline-block;padding:0 3px;border-radius:6px;background:#fdf0cc;color:#5a4a32;font-weight:700;white-space:nowrap;}` +
+    `${s}.nl-story-userlane-reply-badge{background:#dde8fb;color:#1d4ed8;}`
   );
 }

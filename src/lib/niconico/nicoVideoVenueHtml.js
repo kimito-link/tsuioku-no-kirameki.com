@@ -105,7 +105,7 @@ export function nicoVideoVenueInnerHtml(venue, platform = 'niconico') {
     const repliesList = Array.isArray(s.replies) ? s.replies : [];
     const replyTotal = Number(s.replyCount) > 0 ? Math.floor(Number(s.replyCount)) : repliesList.length;
     const repliesHtml = replyTotal > 0
-      ? `<div class="nlsb-nvv__replies" aria-label="このコメントへの返信">` +
+      ? `<div class="nlsb-nvv__replies nl-reply-surface" aria-label="このコメントへの返信">` +
         `<span class="nlsb-nvv__replies-head">↳ 返信 ${esc(replyTotal.toLocaleString('ja-JP'))} 件</span>` +
         (repliesList.length
           ? `<ul class="nlsb-nvv__replies-list">` +
@@ -116,7 +116,7 @@ export function nicoVideoVenueInnerHtml(venue, platform = 'niconico') {
               (r.text ? `<span class="nlsb-nvv__reply-text">${esc(r.text)}</span>` : '') +
               `</li>`
             ).join('') +
-            (replyTotal > Math.min(3, repliesList.length) ? `<li class="nlsb-nvv__reply nlsb-nvv__reply--more">ほか ${(replyTotal - Math.min(3, repliesList.length)).toLocaleString('ja-JP')} 件</li>` : '') +
+            (replyTotal > Math.min(3, repliesList.length) ? `<li class="nlsb-nvv__reply nlsb-nvv__reply--more nl-reply-more">ほか ${(replyTotal - Math.min(3, repliesList.length)).toLocaleString('ja-JP')} 件</li>` : '') +
             `</ul>`
           : '') +
         `</div>`
@@ -165,12 +165,12 @@ export const NICO_VIDEO_VENUE_CSS = `
 .nlsb-nvv__name{display:block;font-size:10px;color:#5b6475;font-weight:700}
 .nlsb-nvv__text{display:block}
 .nlsb-nvv__meta{display:block;font-size:10px;color:#5f6878}
-.nlsb-nvv__replies{margin-top:4px;padding:4px 6px;border-left:2px solid #93c5fd;background:rgba(59,130,246,.06);border-radius:4px;font-size:11px;line-height:1.35}
+.nlsb-nvv__replies{margin-top:4px;padding:4px 6px;border-left:2px solid #93c5fd;font-size:11px;line-height:1.35}
 .nlsb-nvv__replies-head{display:block;font-size:10px;font-weight:700;color:#1d4ed8;margin-bottom:2px}
 .nlsb-nvv__replies-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
 .nlsb-nvv__reply{display:flex;flex-direction:column;gap:1px}
 .nlsb-nvv__reply-text{color:#1f2937;padding-left:22px}
-.nlsb-nvv__reply--more{font-size:10px;color:#64748b}
+.nlsb-nvv__reply--more{font-size:10px}
 .nlsb-nvv__legend{margin:6px 0 0;font-size:10px;color:#c9cfda}
 .nlsb-nvv__more{margin:8px 0 0}
 .nlsb-nvv__more button{display:block;width:100%;box-sizing:border-box;margin:0;padding:10px 12px;min-height:40px;border:1px solid rgba(255,216,138,.85);border-radius:999px;background:linear-gradient(180deg,rgba(255,196,77,.95),rgba(240,160,40,.95));color:#2a1a00;box-shadow:0 2px 6px rgba(0,0,0,.25);font:inherit;font-size:13px;font-weight:700;text-decoration:none;cursor:pointer}

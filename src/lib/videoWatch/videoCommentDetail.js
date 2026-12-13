@@ -290,11 +290,11 @@ export function videoCommentRepliesHtml(c, platform = 'youtube') {
   const shown = ordered.slice(0, VIDEO_REPLIES_SHOWN_FIRST).map(line).join('');
   const rest = ordered.slice(VIDEO_REPLIES_SHOWN_FIRST);
   const restHtml = rest.length
-    ? `<details class="nlsb-person-detail__more"><summary>返信をもっと見る（ほか ${rest.length.toLocaleString('ja-JP')} 件）</summary><ul class="nlsb-person-detail__reply-texts">${rest.map(line).join('')}</ul></details>`
+    ? `<details class="nlsb-person-detail__more"><summary>返信をもっと見る（ほか ${rest.length.toLocaleString('ja-JP')} 件）</summary><ul class="nlsb-person-detail__reply-texts nl-reply-surface">${rest.map(line).join('')}</ul></details>`
     : '';
   return (
     `<p class="nlsb-person-detail__comment-replies" data-replies-loaded="${loaded}" data-replies-total="${total}">${bits.join(' ・ ')}</p>` +
-    (shown ? `<ul class="nlsb-person-detail__reply-texts">${shown}</ul>` : '') +
+    (shown ? `<ul class="nlsb-person-detail__reply-texts nl-reply-surface">${shown}</ul>` : '') +
     restHtml
   );
 }

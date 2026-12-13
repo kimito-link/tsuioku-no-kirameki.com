@@ -69,8 +69,8 @@
         --nl-text-sub: #4b5563;
         --nl-muted: #5b6475;
         --nl-border: #d5e3f5;
-        --nl-accent: #0f8fd8;
-        --nl-accent-hover: #0b73ad;
+        --nl-accent: #0a74b4;
+        --nl-accent-hover: #075d91;
         /* Antigravity §6.3 (v0.1.288): 北極星レーン別 accent カラー（小見出しバー
            左 border + 区切り）。3 年後の色変更は本ブロック 1 箇所修正で全 6 レーン
            に伝播。light/dark テーマで共用（明度の高すぎる色は避けて両方で視認可）。 */
@@ -2052,9 +2052,9 @@
         padding: 3px 8px;
         margin: 0 0 6px auto;
         border-radius: 999px;
-        background: color-mix(in srgb, var(--nl-accent, #0f8fd8) 10%, transparent);
-        border: 1px solid color-mix(in srgb, var(--nl-accent, #0f8fd8) 35%, transparent);
-        color: var(--nl-accent, #0f8fd8);
+        background: color-mix(in srgb, var(--nl-accent, #0a74b4) 10%, transparent);
+        border: 1px solid color-mix(in srgb, var(--nl-accent, #0a74b4) 35%, transparent);
+        color: var(--nl-accent-hover, #075d91);
         font-size: 10px;
         font-weight: 700;
         line-height: 1.1;
@@ -2066,7 +2066,6 @@
       }
 
       .nl-version-badge__label {
-        opacity: 0.7;
         font-weight: 600;
       }
 
@@ -2094,7 +2093,7 @@
       }
       .nl-placement-quickbar__value {
         font-weight: 800;
-        color: var(--nl-accent, #0f8fd8);
+        color: var(--nl-accent, #0a74b4);
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -2126,13 +2125,13 @@
         margin-left: auto;
       }
       .nl-placement-quickbar__chip[aria-pressed='true'] {
-        background: color-mix(in srgb, var(--nl-accent, #0f8fd8) 16%, transparent);
-        border-color: color-mix(in srgb, var(--nl-accent, #0f8fd8) 55%, var(--nl-border) 45%);
-        color: var(--nl-accent, #0f8fd8);
+        background: color-mix(in srgb, var(--nl-accent, #0a74b4) 16%, transparent);
+        border-color: color-mix(in srgb, var(--nl-accent, #0a74b4) 55%, var(--nl-border) 45%);
+        color: var(--nl-accent, #0a74b4);
       }
       .nl-placement-quickbar__chip:hover,
       .nl-placement-quickbar__more:hover {
-        border-color: color-mix(in srgb, var(--nl-accent, #0f8fd8) 50%, var(--nl-border) 50%);
+        border-color: color-mix(in srgb, var(--nl-accent, #0a74b4) 50%, var(--nl-border) 50%);
       }
       /*
         v0.1.336: 横付き降格時の説明行。狭ウィンドウで「横付きを押しても変わらない」
@@ -3599,7 +3598,7 @@
       }
 
       .nl-live-stat-sub--ingest {
-        color: var(--nl-accent, #0f8fd8);
+        color: var(--nl-accent, #0a74b4);
         font-weight: 700;
       }
 
@@ -5064,7 +5063,7 @@
         white-space: nowrap;
       }
       .nl-gift-ledger-sender .nl-user-profile-link {
-        color: var(--nl-accent, #0f8fd8);
+        color: var(--nl-accent, #0a74b4);
         text-decoration: underline;
         text-underline-offset: 2px;
       }
@@ -5136,7 +5135,7 @@
         font-size: 11px;
         font-weight: 800;
         font-variant-numeric: tabular-nums;
-        color: color-mix(in srgb, var(--nl-accent, #0f8fd8) 78%, var(--nl-text) 22%);
+        color: color-mix(in srgb, var(--nl-accent, #0a74b4) 78%, var(--nl-text) 22%);
       }
       .nl-north-star-lane__summary-pt-unit {
         font-size: 9px;
@@ -5230,7 +5229,7 @@
       }
       .nl-north-star-rail-wait__name {
         font-weight: 800;
-        color: color-mix(in srgb, var(--nl-accent, #0f8fd8) 82%, var(--nl-text) 18%);
+        color: color-mix(in srgb, var(--nl-accent, #0a74b4) 82%, var(--nl-text) 18%);
         margin-right: 1px;
       }
       .nl-north-star-rail-wait__line {
@@ -5275,8 +5274,8 @@
         border-radius: inherit;
         background: linear-gradient(
           90deg,
-          color-mix(in srgb, var(--nl-accent, #0f8fd8) 70%, var(--nl-surface)),
-          var(--nl-accent, #0f8fd8)
+          color-mix(in srgb, var(--nl-accent, #0a74b4) 70%, var(--nl-surface)),
+          var(--nl-accent, #0a74b4)
         );
         transition: width 0.35s ease-out;
       }
@@ -5527,7 +5526,7 @@
         padding: 4px 5px 5px;
         border-radius: 8px;
         border: 1px solid color-mix(in srgb, var(--nl-border) 40%, transparent);
-        background: color-mix(in srgb, var(--nl-surface) 94%, var(--nl-accent, #0f8fd8) 6%);
+        background: color-mix(in srgb, var(--nl-surface) 94%, var(--nl-accent, #0a74b4) 6%);
         box-sizing: border-box;
         scrollbar-gutter: stable;
       }
@@ -5561,7 +5560,7 @@
         text-align: right;
       }
       .nl-north-star-rail__place--top {
-        color: var(--nl-accent, #0f8fd8);
+        color: var(--nl-accent, #0a74b4);
       }
       .nl-north-star-rail__name {
         min-width: 0;
@@ -5952,8 +5951,8 @@
         border-radius: inherit;
         background: linear-gradient(
           90deg,
-          color-mix(in srgb, var(--nl-accent, #0f8fd8) 70%, var(--nl-surface)),
-          var(--nl-accent, #0f8fd8)
+          color-mix(in srgb, var(--nl-accent, #0a74b4) 70%, var(--nl-surface)),
+          var(--nl-accent, #0a74b4)
         );
         animation: nl-north-star-wait-gauge-opacity 1.85s ease-in-out infinite;
       }
@@ -5990,10 +5989,10 @@
         color: #fff;
         background: linear-gradient(
           135deg,
-          color-mix(in srgb, var(--nl-accent, #0f8fd8) 88%, #000),
-          var(--nl-accent, #0f8fd8)
+          color-mix(in srgb, var(--nl-accent, #0a74b4) 88%, #000),
+          var(--nl-accent, #0a74b4)
         );
-        border: 1px solid color-mix(in srgb, var(--nl-accent, #0f8fd8) 40%, transparent);
+        border: 1px solid color-mix(in srgb, var(--nl-accent, #0a74b4) 40%, transparent);
         max-width: 38%;
         text-align: center;
         word-break: keep-all;
@@ -6766,14 +6765,14 @@
         text-decoration: none;
       }
       a.nl-tl-row:hover {
-        background: color-mix(in srgb, var(--nl-accent, #0f8fd8) 8%, transparent);
+        background: color-mix(in srgb, var(--nl-accent, #0a74b4) 8%, transparent);
       }
       /* v0.1.674: uid を持つ行はクリックでユーザー詳細(名前付け/メモ/発言一覧)が開ける。 */
       #supportTimelineBody [data-nl-uid] {
         cursor: pointer;
       }
       #supportTimelineBody [data-nl-uid]:hover {
-        background: color-mix(in srgb, var(--nl-accent, #0f8fd8) 8%, transparent);
+        background: color-mix(in srgb, var(--nl-accent, #0a74b4) 8%, transparent);
       }
       .nl-tl-row__avatar {
         width: 20px;
@@ -6802,7 +6801,7 @@
         white-space: nowrap;
       }
       .nl-tl-row--self .nl-tl-row__name {
-        color: var(--nl-accent, #0f8fd8);
+        color: var(--nl-accent, #0a74b4);
       }
       /* ギフト行: 強調カード（誰がいつ何を投げたかが映える）。 */
       .nl-tl-gift {
@@ -7305,9 +7304,9 @@
 
 
       .nl-page-gauge {
-        border: 1px solid color-mix(in srgb, var(--nl-accent, #0f8fd8) 28%, var(--nl-border));
+        border: 1px solid color-mix(in srgb, var(--nl-accent, #0a74b4) 28%, var(--nl-border));
         border-radius: 8px;
-        background: color-mix(in srgb, var(--nl-accent, #0f8fd8) 6%, var(--nl-surface));
+        background: color-mix(in srgb, var(--nl-accent, #0a74b4) 6%, var(--nl-surface));
         padding: 8px 8px 6px;
       }
       .nl-page-gauge__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 0 6px; }
@@ -9717,7 +9716,7 @@
         padding: 10px 12px;
         border-radius: 12px;
         border: none;
-        background: linear-gradient(124deg, var(--nl-accent), #19a7d8);
+        background: linear-gradient(124deg, var(--nl-accent), #0b7cc0);
         color: #fff;
         cursor: pointer;
         box-shadow: 0 5px 12px rgb(15 143 216 / 34%);
