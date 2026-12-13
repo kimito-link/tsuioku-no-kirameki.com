@@ -149,7 +149,10 @@ export function nicoVideoVenueInnerHtml(venue, platform = 'niconico') {
   );
 }
 
-/** 横の欄の CSS(popup.html に置く・クラス名だけ。ユーザーの文字は入れない) */
+/** 横の欄の CSS(popup.html に置く・クラス名だけ。ユーザーの文字は入れない)
+ *  2026-12-13(りんく「追憶でふきだしがついていないユーザーがいる」): 灰(ふつう・疑問)の席は顔・名前・時刻を隠し、
+ *  枠も地も消して暗い欄に本文だけを置いていたため、その人だけ吹き出しの無い文字の行に見えた。
+ *  灰の席も顔・名前・時刻つきの吹き出しにする。灰は枠を細く(1px)・文字を太くしない・印を出さないだけで落ち着かせる。 */
 export const NICO_VIDEO_VENUE_CSS = `
 .nlsb-nvv{margin:8px 0;padding:8px;border-radius:10px;background:#141d2a;color:#f4f1ea}
 .nlsb-nvv__mood{display:flex;flex-direction:column;gap:4px;margin-bottom:6px}
@@ -185,12 +188,9 @@ export const NICO_VIDEO_VENUE_CSS = `
 .nlsb-related__thumb{flex:none;border-radius:4px;object-fit:cover}
 .nlsb-related__title{font-weight:600;line-height:1.3}
 .nlsb-related__ch,.nlsb-related__meta{opacity:.75}
-.nlsb-nvv__seat.nl-emotion-compact{position:relative;gap:0;min-width:0}
-.nlsb-nvv__seat.nl-emotion-compact>.nlsb-nvv__face-link{position:absolute;inset:0;z-index:1;font-size:0}
-.nlsb-nvv__seat.nl-emotion-compact .nlsb-nvv__face,.nlsb-nvv__seat.nl-emotion-compact .nlsb-nvv__name,.nlsb-nvv__seat.nl-emotion-compact .nlsb-nvv__meta,.nlsb-nvv__seat.nl-emotion-compact .nlsb-nvv__ico{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.nlsb-nvv__seat.nl-emotion-compact .nlsb-nvv__bubble{flex:1;min-width:0;padding:0 2px;border-width:0;background:transparent;border-radius:0}
-.nlsb-nvv__seat.nl-emotion-compact .nlsb-nvv__text{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:500;line-height:1.45;color:#b8c0cc}
-.nlsb-nvv__seat.nl-emotion-compact .nlsb-nvv__replies{position:relative;z-index:2}
+.nlsb-nvv__seat.nl-emotion-compact .nlsb-nvv__ico{display:none}
+.nlsb-nvv__seat.nl-emotion-compact .nlsb-nvv__bubble{padding:4px 8px;border-width:1px}
+.nlsb-nvv__seat.nl-emotion-compact .nlsb-nvv__text{font-weight:500;color:#3b4556}
 .nlsb-nvv__seat:not(.nl-emotion-compact) .nlsb-nvv__bubble{border-width:2px}
 .nlsb-nvv__seat:not(.nl-emotion-compact) .nlsb-nvv__text{font-weight:700}
 ` + COMMENT_TOPICS_CSS + VIDEO_REPLY_AUTHOR_CSS;
