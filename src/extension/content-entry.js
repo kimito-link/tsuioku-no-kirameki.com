@@ -6,6 +6,7 @@ import { nicoTimeshiftSnapshotFields } from '../lib/niconico/nicoTimeshift.js';
 import {
   extractLiveIdFromDom,
   extractLiveIdFromUrl,
+  isBroadcastId,
   isNicoLiveWatchUrl,
   isNicoVideoJpHost
 } from '../lib/broadcastUrl.js';
@@ -3883,7 +3884,9 @@ function ensureInlinePopupIframe(host) {
       )
         .trim()
         .toLowerCase();
-      if (/^lv\d+$/.test(ownLv)) u.searchParams.set('lv', ownLv);
+      // チャンネル放送（/watch/ch…）も自タブ ID として渡す。lv だけに絞ると ch タブの
+      //   パネルが自分の ID を持てず、前面の別タブの放送を表示してしまう。
+      if (isBroadcastId(ownLv)) u.searchParams.set('lv', ownLv);
       // v0.1.1092: コメント即時プッシュレーン(storage迂回)の照合 nonce。lv と同じく
       //   自タブ内で完結する経路で iframe へ渡す(postMessage 側は data.nonce で照合する)。
       u.searchParams.set(NLS_LIVE_COMMENT_PUSH_NONCE_PARAM, ensureInstantPushNonce());

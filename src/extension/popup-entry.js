@@ -11,7 +11,7 @@ import './anonNumberClientBoot.js';
 import '../lib/flickerMeterBoot.js';
 // v0.1.1687: 黒い幕の年表(サイドパネルの popup だけ・子の節目/長い処理/段階を親の起点に直して並べるための控え)。
 import '../lib/bootTimelineBoot.js';
-import { extractLiveIdFromUrl, isNicoLiveWatchUrl, watchPageUrlsMatchForSnapshot } from '../lib/broadcastUrl.js';
+import { buildWatchUrlFromBroadcastId, extractLiveIdFromUrl, isNicoLiveWatchUrl, watchPageUrlsMatchForSnapshot } from '../lib/broadcastUrl.js';
 import { createVideoLoadDoneCue } from '../lib/videoWatch/videoLoadDoneCue.js';
 import { installViewerBehaviorBoardFromStorage, noteVideoPageTabForSidePanel, pulseVideoPageTabForSidePanel, videoPageIdentityForSidePanel } from './viewerBehaviorBoardPaint.js';
 import { comeviewPathForPanelIdentity } from '../lib/videoWatch/videoComeviewRoute.js';
@@ -1106,8 +1106,8 @@ const INLINE_EMBED_LIVEVIEW = _inlineFlags.embedLiveView;
  * @returns {string} `https://live.nicovideo.jp/watch/<lv>` 形式、不正な lv は空文字
  */
 function buildInlineOwnWatchUrlFromLv(lv) {
-  const norm = String(lv || '').trim().toLowerCase();
-  return /^lv\d+$/.test(norm) ? `https://live.nicovideo.jp/watch/${norm}` : '';
+  // ch…（チャンネル枠）も受ける。lv だけに絞ると ch タブのパネルが前面の別タブを拾う。
+  return buildWatchUrlFromBroadcastId(lv);
 }
 
 /**
