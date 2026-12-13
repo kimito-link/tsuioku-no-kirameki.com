@@ -896,7 +896,7 @@
   - `app/supporter.html`
   - `app/referral-passthrough.js`
   - `tsuioku-no-kirameki/tokushoho.html`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 71</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 72</summary>
 
 - `extension-youtube/marketing-export-guard.js` — マーケ分析タブ(marketing-export.html)の「何があっても開く」保険。
 - `extension-youtube/marketing-export.js` — ニコ生版 marketing-export-entry.js(本物)+ YouTube の記録を読む入口のバンドル
@@ -958,6 +958,7 @@
 - `src/lib/reportThumbedUsersSectionHtml.js` — HTML レポートの「サムネ付きユーザー一覧」セクションを純粋に組み立てる。
 - `src/lib/reportUserRoomTableHtml.js` — v0.1.636: HTML レポートの「ユーザー別集計テーブル」行ビルダ（純ロジック）。
 - `src/lib/roomCardInnerHtml.js` — 応援ルームカード（renderUserRooms の各 <li class="room-card">）の inner HTML を組む純関数。
+- `src/lib/streamerTotalOgHtml.js` — 配信者ごとの応援者順位(/live/total/?streamer=<ID>)の OGP カード用 HTML(純関数)。
 - `src/lib/supportTimelineHtml.js` — 応援タイムラインの行 HTML を純粋に組み立てる（v0.1.340）。
 - `src/lib/topSupportRankLinesHtml.js` — 応援ランクストリップの各行（renderTopSupportRankStrip の <a>/<div> 行群）の HTML を組む純関数。
 - `src/lib/videoWatch/videoCardMarketingSource.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1929,9 +1930,9 @@
 - `v0.1.2433` 2026-12-13 — URLコピーのボタンが元に戻らない不具合を修正
 
 ### その他 (6版)
+- `v0.1.2436` 2026-12-13 — 公開URLのコピーを確実にした
 - `v0.1.2432` 2026-12-13 — コメンターが多い記録でもフォロー分析が出る
 - `v0.1.2428` 2026-12-11 — コメントの多い配信で横の欄が軽くなりました
 - `v0.1.2426` 2026-12-11 — 録画のマーケのボタンが点滅しなくなりました
 - `v0.1.2425` 2026-12-11 — 録画のマーケ分析が、そのサービスの言葉で出ます
 - `v0.1.2424` 2026-12-11 — 録画を開いた横の欄が、そのサービスの見出しで出ます
-- `v0.1.2416` 2026-12-09 — 灰のコメントを1行にして赤と青を見やすくした
