@@ -124,3 +124,20 @@ describe('mergeTailRowsIntoDisplay: 変わらないなら同じ物を返す(v0.1
     expect(out[0]).toEqual({ ...b[0], userId: null });
   });
 });
+
+describe('mergeTailRowsIntoDisplay: 10分の区切りをまたいだ同じ発言(2026-12-13)', () => {
+  const EDGE = Math.ceil(T0 / 600_000) * 600_000 + 600_000;
+  it('★本体の行と tail の写しが区切りの両側に落ちても1行に畳む(一覧に2回出さない)', () => {
+    const a = { liveId: LV, userId: 'u1', text: 'こんにちは', capturedAt: EDGE - 1000 };
+    const b = { userId: 'u1', text: 'こんにちは', nickname: 'nick1', capturedAt: EDGE + 1000 };
+    const out = mergeTailRowsIntoDisplay([a], [b], { liveId: LV });
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ capturedAt: EDGE - 1000, nickname: 'nick1' });
+  });
+
+  it('区切りをまたいでも10分以上離れていれば別の発言として残す', () => {
+    const a = { liveId: LV, userId: 'u1', text: '草', capturedAt: EDGE - 9 * 60_000 };
+    const b = { liveId: LV, userId: 'u1', text: '草', capturedAt: EDGE + 2 * 60_000 };
+    expect(mergeTailRowsIntoDisplay([a], [b], { liveId: LV })).toHaveLength(2);
+  });
+});

@@ -34,6 +34,44 @@ import { toEpochMs } from './timeAuthority.js';
 export const DEDUPE_TIME_BUCKET_MS = 10 * 60 * 1000;
 
 /**
+ * キーの部品を作る(storedCommentDedupeKey と findNeighborBucketDedupeMatch で同じ決め方を使うため)。
+ * @param {{ commentNo?: unknown, liveId?: unknown, userId?: unknown, text?: unknown, capturedAt?: unknown, id?: unknown }} entry
+ * @param {{ bucketMs?: number }} [opts]
+ * @returns {{ key: string, prefix: string|null, bucket: number, cap: number, bucketMs: number }}
+ *   prefix は「本文の行で時刻がある」ときだけ入る(隣のバケットを探せる行)。
+ */
+function dedupeKeyParts(entry, opts) {
+  const e = entry && typeof entry === 'object' ? entry : {};
+  const no = String(e.commentNo ?? '').trim();
+  const bucketMs =
+    Number.isFinite(Number(opts?.bucketMs)) && Number(opts?.bucketMs) > 0
+      ? Number(opts?.bucketMs)
+      : DEDUPE_TIME_BUCKET_MS;
+  // commentNo は公式が振る一意番号＝あるならこれだけで確定。
+  // 保存側(commentRecord.js buildDedupeKey)と同じ判定を使う(正本 isOfficialCommentNo)。
+  if (isOfficialCommentNo(no)) return { key: `no:${no}`, prefix: null, bucket: 0, cap: 0, bucketMs };
+
+  const liveId = String(e.liveId ?? '').trim().toLowerCase();
+  const text = normalizeCommentText(e.text ?? '');
+  const userId = String(e.userId ?? '').trim();
+
+  // ★時点の解釈は timeAuthority.toEpochMs に委ねる(取れなければ 0)。独自の数値判定を書かない。
+  const cap = toEpochMs(e.capturedAt);
+  // 来場は同じ文面が何度も本物として来る。10分バケットで畳むと別の来場が消える。
+  // 同じ時刻の二重だけをここで消し、約2秒の窓は件数側(arrivalNoticeRows)で畳む。
+  if (parseArrivalCommentText(text)) {
+    if (!(cap > 0)) {
+      return { key: `arrival:${liveId}|${text}|untimed|${String(e.id ?? '')}`, prefix: null, bucket: 0, cap: 0, bucketMs };
+    }
+    return { key: `arrival:${liveId}|${text}|${cap}`, prefix: null, bucket: 0, cap, bucketMs };
+  }
+  // ★capturedAt をそのまま入れない(読み直しで変わるため)。バケットに丸める。
+  const bucket = cap > 0 ? Math.floor(cap / bucketMs) : 0;
+  const prefix = `t:${liveId}|${userId}|${text}|`;
+  return { key: `${prefix}${bucket}`, prefix: cap > 0 ? prefix : null, bucket, cap, bucketMs };
+}
+
+/**
  * 保存済みコメント1行の重複判定キーを返す。
  *
  * @param {{ commentNo?: unknown, liveId?: unknown, userId?: unknown, text?: unknown, capturedAt?: unknown, id?: unknown }} entry
@@ -41,30 +79,39 @@ export const DEDUPE_TIME_BUCKET_MS = 10 * 60 * 1000;
  * @returns {string}
  */
 export function storedCommentDedupeKey(entry, opts) {
-  const e = entry && typeof entry === 'object' ? entry : {};
-  const no = String(e.commentNo ?? '').trim();
-  // commentNo は公式が振る一意番号＝あるならこれだけで確定。
-  // 保存側(commentRecord.js buildDedupeKey)と同じ判定を使う(正本 isOfficialCommentNo)。
-  if (isOfficialCommentNo(no)) return `no:${no}`;
+  return dedupeKeyParts(entry, opts).key;
+}
 
-  const liveId = String(e.liveId ?? '').trim().toLowerCase();
-  const text = normalizeCommentText(e.text ?? '');
-  const userId = String(e.userId ?? '').trim();
-
-  const bucketMs =
-    Number.isFinite(Number(opts?.bucketMs)) && Number(opts?.bucketMs) > 0
-      ? Number(opts?.bucketMs)
-      : DEDUPE_TIME_BUCKET_MS;
-  // ★時点の解釈は timeAuthority.toEpochMs に委ねる(取れなければ 0)。独自の数値判定を書かない。
-  const cap = toEpochMs(e.capturedAt);
-  // 来場は同じ文面が何度も本物として来る。10分バケットで畳むと別の来場が消える。
-  // 同じ時刻の二重だけをここで消し、約2秒の窓は件数側(arrivalNoticeRows)で畳む。
-  if (parseArrivalCommentText(text)) {
-    if (!(cap > 0)) return `arrival:${liveId}|${text}|untimed|${String(e.id ?? '')}`;
-    return `arrival:${liveId}|${text}|${cap}`;
+/**
+ * ★バケットの境目をまたいだ同じ発言を拾う(2026-12-13)。
+ *   キーは時刻を10分ごとに丸めるので、同じコメントの2つの写し(数秒ずれ)が 9:59:59 と 10:00:01 のように
+ *   境目の両側に落ちると別のキーになり、一覧に2回出て、その人の件数も1つ多く数えられていた。
+ *   自分のキーが見つからなかった行だけ、前後のバケットのキーを引き、見つかった行との時刻の差が
+ *   バケットの幅(10分)より小さければ同じ発言とみなす(同じバケットなら今も10分未満の差で畳んでいる=同じ幅)。
+ *
+ * @param {{ commentNo?: unknown, liveId?: unknown, userId?: unknown, text?: unknown, capturedAt?: unknown, id?: unknown }} entry
+ * @param {Map<string, number>} indexByKey キー → 行の位置
+ * @param {(index: number) => unknown} rowAt 位置 → 行(時刻を比べるため)
+ * @param {{ bucketMs?: number }} [opts]
+ * @returns {number|undefined} 同じ発言とみなせる行の位置。無ければ undefined。
+ */
+export function findNeighborBucketDedupeMatch(entry, indexByKey, rowAt, opts) {
+  const parts = dedupeKeyParts(entry, opts);
+  if (!parts.prefix) return undefined;
+  /** @type {number|undefined} */
+  let best;
+  let bestDiff = Number.POSITIVE_INFINITY;
+  for (const b of [parts.bucket - 1, parts.bucket + 1]) {
+    const idx = indexByKey.get(`${parts.prefix}${b}`);
+    if (idx == null) continue;
+    const row = /** @type {{ capturedAt?: unknown }|null|undefined} */ (rowAt(idx));
+    const other = toEpochMs(row && typeof row === 'object' ? row.capturedAt : undefined);
+    if (!(other > 0)) continue;
+    const diff = Math.abs(other - parts.cap);
+    if (diff < parts.bucketMs && diff < bestDiff) {
+      best = idx;
+      bestDiff = diff;
+    }
   }
-  // ★capturedAt をそのまま入れない(読み直しで変わるため)。バケットに丸める。
-  const bucket = cap > 0 ? Math.floor(cap / bucketMs) : 0;
-
-  return `t:${liveId}|${userId}|${text}|${bucket}`;
+  return best;
 }
