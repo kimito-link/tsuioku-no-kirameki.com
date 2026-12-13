@@ -8670,6 +8670,16 @@
       ]
     },
     {
+      "file": "src/lib/giftStorageRmw.js",
+      "featureCount": 1,
+      "features": [
+        "content"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)"
+      ]
+    },
+    {
       "file": "src/lib/giftSubAppHistoryBlocksHtml.js",
       "featureCount": 1,
       "features": [
