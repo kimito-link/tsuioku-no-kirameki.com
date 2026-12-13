@@ -20,11 +20,14 @@ const VID = 'laneShake01';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==', 'base64');
 
-/** YouTube のコメント1件。5人に1人は返信つき(💬)、ほとんどに 👍 が付く = 札が折り返す顔が混ざる */
+/**
+ * YouTube のコメント1件。5人に1人は返信つき(💬)、ほとんどに 👍 が付く = 札が折り返す顔が混ざる。
+ *   先頭の3人は札なし(背が低い)。段の見積もりは先頭の顔1枚の高さを使うので、実ページと同じく見積もりが実際より低くなる。
+ */
 function commentHtml(i) {
   const u = `https://yt3.ggpht.com/laneshake${i}abcdefghijkl=s88-c-k-c0x00ffffff-no-rj`;
-  const likes = (i * 7) % 50;
-  const replies = i % 5 === 0
+  const likes = i < 3 ? 0 : (i * 7) % 50;
+  const replies = i % 5 === 3
     ? `<ytd-comment-replies-renderer><div id="more-replies"><button aria-label="${(i % 3) + 1} 件の返信">${(i % 3) + 1} 件の返信</button></div></ytd-comment-replies-renderer>`
     : '';
   return `<ytd-comment-thread-renderer><ytd-comment-view-model><div id="author-thumbnail"><yt-img-shadow><img id="img" src="${u}"></yt-img-shadow></div>`
@@ -58,7 +61,11 @@ async function measure(width) {
     ],
   });
   try {
-    await context.route(/https:\/\/yt3\.ggpht\.com\/.*/, (route) => route.fulfill({ status: 200, contentType: 'image/png', body: PNG }));
+    // 顔は実ページのように少しずつ届く(0.2〜3秒)
+    await context.route(/https:\/\/yt3\.ggpht\.com\/.*/, async (route) => {
+      await sleep(200 + Math.random() * 2800);
+      await route.fulfill({ status: 200, contentType: 'image/png', body: PNG }).catch(() => {});
+    });
     await context.route(/https:\/\/www\.youtube\.com\/.*/, (route) => (route.request().resourceType() !== 'document'
       ? route.fulfill({ status: 204, body: '' })
       : route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: ytHtml() })));
