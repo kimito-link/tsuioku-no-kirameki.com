@@ -12,6 +12,6 @@ describe('配線: スマホでギフトの効果音(v0.1.1737)', () => {
   it('★既定は音なし・音は拡張と同じ /extension/sound/ から・タップの中で AudioContext を起こす', () => {
     expect(sound).toContain("globalThis.localStorage?.getItem(STORE_KEY) === 'on'");
     expect(sound).toContain('fetchImpl(`/extension/${path}`)');
-    expect(sound).toContain("document.addEventListener('pointerdown', wakeOnce, { once: true, capture: true });");
+    expect(sound).toContain("document.addEventListener('pointerdown', wakeIfStopped, { capture: true });");
   });
 });
