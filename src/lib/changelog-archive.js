@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2412',
+    date: '2026-12-08',
+    summary: '場の空気が画面ごとにずれるのを直しました',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      '来場のお知らせを、場の空気の赤・青に数えないようにしました',
+      '視聴ページの横の欄で、同じ来場のお知らせが何度も重なって入らないようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2411',
     date: '2026-12-08',
     summary: '配信中にその場で BAN・タイムアウト',
