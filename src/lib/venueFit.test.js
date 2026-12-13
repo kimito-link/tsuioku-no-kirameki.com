@@ -23,14 +23,14 @@ describe('resolveVenueFit', () => {
 describe('会場の箱の高さ', () => {
   it('高い窓は 48vh のまま(映像を守る決まり)', () => {
     expect(resolveVenueBoxMaxHeightPx(1080)).toBeCloseTo(518.4);
-    expect(resolveVenueBoxMaxHeightPx(900)).toBeCloseTo(432);
+    expect(resolveVenueBoxMaxHeightPx(1000)).toBeCloseTo(480);
   });
-  it('低い窓は 400px の床、とても低い窓は窓の 66% まで', () => {
-    expect(resolveVenueBoxMaxHeightPx(720)).toBe(400);
+  it('低い窓は 460px の床、とても低い窓は窓の 66% まで', () => {
+    expect(resolveVenueBoxMaxHeightPx(800)).toBe(460); // Twitch 実ページで席が見えなかった高さ
     expect(resolveVenueBoxMaxHeightPx(600)).toBeCloseTo(396);
   });
   it('CSS の式も同じ決まり', () => {
-    expect(venueBoxMaxHeightCss()).toBe('max(48vh, min(400px, 66vh))');
+    expect(venueBoxMaxHeightCss()).toBe('max(48vh, min(460px, 66vh))');
   });
 });
 

@@ -18,7 +18,7 @@
 // 決まり:
 //   1. 箱は下端に固定・高さは 48vh(映像を守る決まり・正本は venueViewport.js)。ただし低い窓では
 //      48vh だとヘッダーと応援者トップだけで埋まり席が見えない(高さ 600px の窓で席 24px)。
-//      そこで「400px より低くはしない(窓の 66% まで)」の床を足す。高さ 834px 以上の窓では 48vh のまま。
+//      そこで「460px より低くはしない(窓の 66% まで)」の床を足す(12/13 に 400 から上げた)。高さ 959px 以上の窓では 48vh のまま。
 //   2. 狭い窓・低い窓では中身を詰める(compact)。判定は会場の土台(.nlsb-root・窓と同じ大きさ)の
 //      コンテナクエリ=CSS だけで決まる。JS の見張り・計測は足さない(遅い PC 基準)。
 //   3. 応援者トップの顔の列は自分の幅の中だけで横に流す。公式ランキングとは重ならない(窓の大きさによらず)。
@@ -28,8 +28,15 @@
 
 import { VENUE_MAX_HEIGHT_VH } from './venueViewport.js';
 
-/** 会場の箱の高さの床(px)。ヘッダー(詰めた形で約200px)+応援者トップ(72px)+席2段が入る高さ。 */
-export const VENUE_FIT_MIN_BOX_PX = 400;
+/**
+ * 会場の箱の高さの床(px)。ヘッダー+応援者トップ(72px)+席1段以上が入る高さ。
+ * 2026-12-13: 400 → 460。Twitch の実ページ(数字の帯・読み上げの案内が長い)では 400px だと
+ * 高さ 800px 以下の窓で席の欄に説明1行(51px)しか見えず、顔が1つも出なかった(1280×800 でも1段目の上半分)。
+ * 増やした分は窓の下の余白(64px→16px・下の CSS)から取るので、箱の上端はほとんど上がらない。
+ */
+export const VENUE_FIT_MIN_BOX_PX = 460;
+/** 詰めた形のときの舞台の下の余白(px)。広い窓は 64px のまま。 */
+export const VENUE_FIT_COMPACT_BOTTOM_GAP_PX = 16;
 /** 床を窓の何 % までに抑えるか(とても低い窓で映像が全部隠れないように)。 */
 export const VENUE_FIT_MIN_BOX_MAX_VH = 66;
 
@@ -122,10 +129,18 @@ export const VENUE_FIT_CSS = `
     letter-spacing: 0;
   }
   @container nlsb-venue (width <= ${VENUE_FIT_COMPACT_MAX_WIDTH_PX}px) or (height <= ${VENUE_FIT_COMPACT_MAX_HEIGHT_PX}px) {
+    /* 窓の下の余白を詰め、その分を席に回す(床を上げても箱の上端がほとんど上がらない)。 */
+    .nlsb-stage {
+      padding-bottom: ${VENUE_FIT_COMPACT_BOTTOM_GAP_PX}px;
+    }
     .nlsb-header {
       padding: 5px 10px;
       gap: 8px;
       row-gap: 4px;
+    }
+    /* 「全コメント集計・最大500席」の注記は狭い窓では出さない(席の場所を優先)。 */
+    .nlsb-header .nlsb-note {
+      display: none;
     }
     /* 数字の帯は1行にして横に流す(折り返すと席の場所を取る)。 */
     .nlsb-stat-strip {
@@ -139,7 +154,8 @@ export const VENUE_FIT_CSS = `
     /* 読み上げの状態・案内は1行に収める(全文はマウスを乗せると出る)。 */
     .nlsb-voice-status,
     .nlsb-voice-gpu-tip {
-      max-width: 100%;
+      flex: 1 1 120px; /* 1行を占領せず、ボタンと同じ行に縮んで入る(長い案内で行が増えて席が見えなくなった) */
+      min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
