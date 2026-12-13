@@ -4092,7 +4092,7 @@ function setupReputationCheck() {
   const input = document.getElementById('reputationQuery');
   if (input) {
     input.addEventListener('keydown', (e) => {
-      if (e instanceof KeyboardEvent && e.key === 'Enter') {
+      if (e instanceof KeyboardEvent && e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { // 変換確定の Enter は除く
         e.preventDefault();
         void runReputationCheck();
       }
