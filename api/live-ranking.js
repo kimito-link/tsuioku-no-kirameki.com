@@ -90,7 +90,7 @@ const TOTAL_BOARDS_KEY = 'live:total:boards';
  *   ハッシュ1本。field = lvmap(配信→配信者)・index(配信者の一覧)・s:<配信者ID>(その人の表)。期限なし。
  *   ★1回の収集で増えるのは HMGET×2・HSET×1(落とす配信者がいれば HDEL×1)。
  */
-const TOTAL_STREAMER_KEY = 'live:total:streamer';
+export const TOTAL_STREAMER_KEY = 'live:total:streamer';
 const STREAMER_ID_RE = /^[1-9]\d{0,17}$/;
 /**
  * ★1回の収集で【中身まで取る】配信数。

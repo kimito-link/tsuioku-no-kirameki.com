@@ -71,6 +71,26 @@
       "destination": "/api/live-og"
     },
     {
+      "source": "/live/total/",
+      "has": [
+        { "type": "query", "key": "streamer" },
+        { "type": "header", "key": "user-agent",
+          "value": ".*(Twitterbot|facebookexternalhit|Discordbot|Slackbot|LinkedInBot|TelegramBot|Mastodon|Bluesky|Misskey|SummalyBot|line-poker|Linespider).*" }
+      ],
+      "missing": [{ "type": "host", "value": "app.tsuioku-no-kirameki.com" }],
+      "destination": "/api/live-og"
+    },
+    {
+      "source": "/live/total",
+      "has": [
+        { "type": "query", "key": "streamer" },
+        { "type": "header", "key": "user-agent",
+          "value": ".*(Twitterbot|facebookexternalhit|Discordbot|Slackbot|LinkedInBot|TelegramBot|Mastodon|Bluesky|Misskey|SummalyBot|line-poker|Linespider).*" }
+      ],
+      "missing": [{ "type": "host", "value": "app.tsuioku-no-kirameki.com" }],
+      "destination": "/api/live-og"
+    },
+    {
       "source": "/live/kouhaku/u/:userId/",
       "has": [
         { "type": "header", "key": "user-agent",

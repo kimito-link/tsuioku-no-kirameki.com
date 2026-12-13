@@ -504,11 +504,12 @@ export function mergePinnedLive(data, one) {
  * @param {number} max
  * @returns {string}
  */
-function trimTo(v, max) {
+export function trimToCodePoints(v, max) {
   const s = String(v ?? '').replace(/\s+/g, ' ').trim();
   const cp = Array.from(s);
   return cp.length > max ? `${cp.slice(0, max - 1).join('')}…` : s;
 }
+const trimTo = trimToCodePoints;
 
 /**
  * シェアの下書き本文。★中立(誰が押しても成立する見出し体)・数値と時刻を入れない
