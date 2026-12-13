@@ -29,17 +29,17 @@ test('デモ: 場の空気は温度計1本と針・左がこん太、真ん中�
   if (/ネガティブ/.test(state.label)) { expect(state.left).toBeLessThan(45); }
   if (state.label === 'ポジティブ' || state.label === 'ややポジティブ') expect(state.mood).toBe('pos');
   if (state.label === 'どちらでもない') expect(state.mood).toBeNull();
-  // 針(今の位置)の上に言葉や顔が重ならない(2026-12-13 言葉が針を隠し、横の欄の幅 240〜520px で位置が見えなかった)
+  await page.waitForTimeout(5000); // 読み込みの幕が消えるのを待って撮る
+  // 針(今の位置)の上に言葉や顔が重ならない(2026-12-13 言葉が針を隠し、横の欄の幅 240〜520px で位置が見えなかった)。幕が消えてから見る
   for (const w of [280, 390]) {
     await page.setViewportSize({ width: w, height: 844 });
     await atm.scrollIntoViewIfNeeded();
     const seen = await atm.locator('.nlsb-atm__needle').evaluate((n) => {
       const r = n.getBoundingClientRect();
-      return [r.top + 2, r.top + r.height / 2, r.bottom - 2].filter((y) => document.elementFromPoint(r.left + r.width / 2, y) === n).length;
+      return [r.top + 2, r.top + r.height / 2, r.bottom - 2].map((y) => { const e = document.elementFromPoint(r.left + r.width / 2, y); return e === n ? 'needle' : String(e?.className || e?.tagName || 'null').slice(0, 40); });
     });
-    expect(seen, `幅 ${w}px で針が隠れている`).toBe(3);
+    expect(seen, `幅 ${w}px で針の上に別の物が重なっている`).toEqual(['needle', 'needle', 'needle']);
   }
-  await page.waitForTimeout(5000); // 読み込みの幕が消えるのを待って撮る
   await atm.scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath('mood-thermo-demo.png') });
   console.log('mood-thermo', JSON.stringify(state));
