@@ -28,27 +28,30 @@ function functionBody(name) {
 describe('★content の本体キー書き戻しは、チャンクから読んだときは止まる', () => {
   const body = functionBody('maybeResolveNamedUserProfilesOnce');
 
-  it('save[commentsKey] への書き込みが fromChunks の判定の下にある', () => {
+  // 2026-12(profile キャッシュの上書き消失の修正): 書き込みは profileCacheChainWriter.js の
+  //   applyResolvedProfilesToBag へ移った。記録チェーンの中で読み直した最新の本体キーにだけ名前を反映する。
+  //   本体キーを渡すかどうか(=読んだ元が本体キーか)の判定は content に残る。
+  it('読み直して書く本体キー(commentsKeyToPatch)は fromChunks の判定で決まる', () => {
     const lines = body.split('\n');
-    const hits = lines.map((l, i) => (/save\[commentsKey\]\s*=/.test(l) ? i : -1)).filter((i) => i >= 0);
-    expect(hits.length).toBeGreaterThanOrEqual(1);
-    for (const i of hits) {
-      const window = lines.slice(Math.max(0, i - 3), i + 1).join('\n');
-      expect(window, `行 ${i}: ${lines[i].trim()}`).toMatch(/fromChunks/);
-    }
+    const def = lines.findIndex((l) => /const commentsKeyToPatch\s*=/.test(l));
+    expect(def).toBeGreaterThan(-1);
+    expect(lines[def]).toMatch(/fromChunks/);
   });
 
   it('止める条件は「チャンクから読んだ」=fromChunks が true のとき(false/未移行は従来どおり書く)', () => {
-    expect(body).toMatch(/applied\.patched > 0 && chunkRead\?\.fromChunks !== true\) save\[commentsKey\] = comments;/);
+    expect(body).toMatch(/const commentsKeyToPatch = chunkRead\?\.fromChunks !== true \? commentsKey : null;/);
+    expect(body).toMatch(/commentsKey: commentsKeyToPatch/);
   });
 
-  it('読みは readChunkedComments のまま(読んだ元=書く先の規則の前提)・profile cache の書き込みは不変', () => {
+  it('読みは readChunkedComments のまま・profile cache は記録チェーンで読み直して書く', () => {
     expect(body).toContain('readChunkedComments(lid, commentsKey, chunkGetMany)');
-    expect(body).toContain('save[KEY_USER_COMMENT_PROFILE_CACHE] = pruned;');
+    expect(body).toContain('profileCacheWriter.rmw(');
+    expect(body).toContain('applyResolvedProfilesToBag(');
   });
 
-  it('content-entry.js 全体で、チャンク由来でない本体キー書き込みを新たに足していない(save[commentsKey] は1か所だけ)', () => {
-    const all = src.match(/save\[commentsKey\]\s*=/g) || [];
-    expect(all.length).toBe(1);
+  it('content-entry.js 全体で、本体キーを直接 save に積む書き戻しを新たに足していない', () => {
+    expect(src.match(/save\[commentsKey\]\s*=/g) || []).toHaveLength(0);
+    // 本体キーを書く対象として渡すのは、fromChunks で決めた commentsKeyToPatch だけ。
+    expect(src.match(/commentsKey: commentsKeyToPatch/g) || []).toHaveLength(1);
   });
 });

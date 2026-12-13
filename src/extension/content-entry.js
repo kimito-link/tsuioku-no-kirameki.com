@@ -76,6 +76,7 @@ import {
   KEY_PROFILE_RESOLVE_STATE
 } from '../lib/storageKeys.js';
 import { saveBroadcasterProfileAndFollowerSample } from '../lib/platform/followerSampleStore.js';
+import { applyFollowEntriesToBag, applyResolvedProfilesToBag, createProfileCacheChainWriter } from '../lib/profileCacheChainWriter.js';
 import {
   pickLargestVisibleVideo,
   captureVideoToPngDataUrl
@@ -185,11 +186,7 @@ import {
   upsertUserCommentProfileFromEntry,
   upsertUserCommentProfileFromIntercept
 } from '../lib/userCommentProfileCache.js';
-import {
-  recordProfileResult,
-  shouldResolveProfile,
-  pruneProfileResolveMap
-} from '../lib/profileResolveState.js';
+import { shouldResolveProfile } from '../lib/profileResolveState.js';
 import { deriveAvatarUrlFromUid } from '../lib/deriveAvatarUrlFromUid.js';
 import {
   normalizeCommenterFollowMap,
@@ -2037,35 +2034,12 @@ async function flushInterceptViewerJoin(viewers) {
     }
   }
   try {
-    const bag = await chrome.storage.local.get(KEY_USER_COMMENT_PROFILE_CACHE);
-    const profileMap = normalizeUserCommentProfileMap(bag[KEY_USER_COMMENT_PROFILE_CACHE]);
-    let cacheTouched = false;
-    for (const v of applied) {
-      const uid = String(v.userId || '').trim();
-      if (!uid) continue;
-      const nick = String(v.nickname || '').trim();
-      const iconUrl = isHttpAvatarUrl(v.iconUrl)
-        ? String(v.iconUrl || '').trim()
-        : '';
-      if (
-        upsertUserCommentProfileFromEntry(profileMap, {
-          userId: uid,
-          nickname: nick,
-          avatarUrl: iconUrl
-        }, {
-          broadcasterUid: broadcasterUidCache,
-          broadcasterIconUrl: broadcasterIconUrlCache
-        })
-      ) {
-        cacheTouched = true;
-      }
-    }
-    if (cacheTouched) {
-      await chrome.storage.local.set({ [KEY_USER_COMMENT_PROFILE_CACHE]: profileMap });
-    }
+    // 記録チェーンに並べて読み直してから足す(並走した入室・コメント記録・解決の分を古い地図で消さない)。
+    const entries = applied.map((v) => ({ userId: String(v.userId || '').trim(), nickname: String(v.nickname || '').trim(), avatarUrl: isHttpAvatarUrl(v.iconUrl) ? String(v.iconUrl || '').trim() : '' }));
+    await profileCacheWriter.upsertProfiles(entries, { broadcasterUid: broadcasterUidCache, broadcasterIconUrl: broadcasterIconUrlCache });
     await chrome.storage.local.remove(KEY_STORAGE_WRITE_ERROR);
   } catch (err) {
-    if (isContextInvalidatedError(err) || !hasExtensionContext()) return;
+    if (err === STORAGE_OP_TIMED_OUT || isContextInvalidatedError(err) || !hasExtensionContext()) return;
     try {
       await chrome.storage.local.set({
         [KEY_STORAGE_WRITE_ERROR]: buildStorageWriteErrorPayload(liveId, err)
@@ -10925,6 +10899,16 @@ function consumeMatchedSelfPostedRecents(added, pendingItems, lid) {
 
 /** NDGR・MutationObserver・deep harvest が同時に来ても storage の merge が壊れないよう直列化 */
 let persistCommentRowsChain = Promise.resolve();
+/** 名前・アイコン/フォロー/解決状態のキャッシュは記録(persistCommentRowsImpl)も書くので、同じチェーンで読み直して足す */
+const profileCacheWriter = createProfileCacheChainWriter({
+  get: (keys) => chrome.storage.local.get(keys),
+  set: (items) => chrome.storage.local.set(items),
+  enqueue: (job) => {
+    const run = persistCommentRowsChain.then(() => runStorageOpWithTimeout(job, INGEST_TIMING.persistWriteTimeoutMs * 4));
+    persistCommentRowsChain = run.catch(() => {});
+    return run;
+  }
+});
 
 /**
  * v0.1.225 観測強化: source 別 persist 件数の累積 counter（AI 共有診断用）
@@ -15828,14 +15812,14 @@ async function maybeResolveNamedUserProfilesOnce() {
     const profileMap = normalizeUserCommentProfileMap(
       bag[KEY_USER_COMMENT_PROFILE_CACHE]
     );
-    let resolveStateMap = bag[KEY_PROFILE_RESOLVE_STATE] || {};
+    const resolveStateMap = bag[KEY_PROFILE_RESOLVE_STATE] || {};
     // フォロー/フォロワー横断キャッシュ（数値 uid キー・TTL 付き）。同じ nvapi 応答から拾う。
     const followMap = normalizeCommenterFollowMap(bag[KEY_COMMENTER_FOLLOW_CACHE]);
     const followNow = Date.now();
     // v0.1.807: chunk モード対応。旧 main キー直読みだと chunk 配信で comments 空=候補ゼロで
     //   profile(nickname/avatar)解決が走らない断線だった。readChunkedComments で chunk→main を読む。
     const chunkRead = await readChunkedComments(lid, commentsKey, chunkGetMany);
-    let comments = Array.isArray(chunkRead?.rows) ? chunkRead.rows : [];
+    const comments = Array.isArray(chunkRead?.rows) ? chunkRead.rows : [];
     const giftUsers = Array.isArray(bag[giftsKey]) ? bag[giftsKey] : [];
 
     /** @type {string[]} */
@@ -15900,55 +15884,26 @@ async function maybeResolveNamedUserProfilesOnce() {
         }
       });
 
-    let cacheTouched = false;
-    let followTouched = false;
-    let resolveStateTouched = false;
+    /** @type {{ uid: string, status: number|null, at: number, profile: any }[]} */
+    const results = [];
     for (const uid of candidates) {
       const { profile: p, status } = await askOne(uid);
-      
-      resolveStateMap = recordProfileResult(resolveStateMap, uid, status, Date.now());
-      resolveStateTouched = true;
-
       // v0.1.720: 即時生成 CDN URL のフォールバック (プロフ取得後、avatarUrlがなければ補完)
       if (p && !p.avatarUrl && typeof p.userId === 'string' && /^[0-9]+$/.test(p.userId)) {
         p.avatarUrl = deriveAvatarUrlFromUid(p.userId);
       }
-
-      if (!p) continue;
-      if (upsertUserCommentProfileFromEntry(profileMap, p, broadcasterCtx)) {
-        cacheTouched = true;
-      }
-      // 同じ nvapi 応答からフォロー/フォロワー/プレミアム/LV を follow キャッシュへ。
-      const followEntry = commenterFollowEntryFromProfile(p, Date.now());
-      if (followEntry && upsertCommenterFollowEntry(followMap, uid, followEntry)) {
-        followTouched = true;
-      }
+      results.push({ uid, status, at: Date.now(), profile: p });
     }
-    if (!cacheTouched && !followTouched && !resolveStateTouched) return;
-
     const curLid = String(liveId || '').trim().toLowerCase();
     if (curLid !== lid) return;
-
-    if (resolveStateTouched) {
-      resolveStateMap = pruneProfileResolveMap(resolveStateMap, Date.now());
-    }
-
-    /** @type {Record<string, unknown>} */
-    const save = {};
-    if (resolveStateTouched) {
-      save[KEY_PROFILE_RESOLVE_STATE] = resolveStateMap;
-    }
-    if (cacheTouched) {
-      const pruned = pruneUserCommentProfileMap(profileMap);
-      const applied = applyUserCommentProfileMapToEntries(comments, pruned);
-      if (applied.patched > 0) comments = applied.next;
-      save[KEY_USER_COMMENT_PROFILE_CACHE] = pruned;
-      if (applied.patched > 0 && chunkRead?.fromChunks !== true) save[commentsKey] = comments; // v0.1.1701: チャンクから読んだ配列は本体キー(複製)へ書き戻さない
-    }
-    if (followTouched) {
-      save[KEY_COMMENTER_FOLLOW_CACHE] = followMap;
-    }
-    if (Object.keys(save).length) await chrome.storage.local.set(save);
+    // 通信の前に読んだ地図は古い(その間にコメント記録・入室が足した分がある)。記録チェーンの中で
+    //   名前・アイコン/フォロー/解決状態を読み直して、取れた分だけ足して書く(profileCacheChainWriter.js)。
+    //   v0.1.1701: チャンクから読んだ配列は本体キー(複製)へ書き戻さない=本体キーはチャンク化前の配信だけ読み直す。
+    const commentsKeyToPatch = chunkRead?.fromChunks !== true ? commentsKey : null;
+    await profileCacheWriter.rmw(
+      [KEY_USER_COMMENT_PROFILE_CACHE, KEY_COMMENTER_FOLLOW_CACHE, KEY_PROFILE_RESOLVE_STATE, ...(commentsKeyToPatch ? [commentsKeyToPatch] : [])],
+      (fresh) => applyResolvedProfilesToBag(fresh, { results, ctx: broadcasterCtx, commentsKey: commentsKeyToPatch, now: Date.now() })
+    );
   } catch (err) {
     if (!isContextInvalidatedError(err)) {
       /* best-effort */
@@ -16016,13 +15971,14 @@ async function maybeFetchCommenterFollowBatchOnce() {
         }
       });
 
-    let followTouched = false;
+    /** @type {{ uid: string, entry: import('../lib/commenterFollowCache.js').CommenterFollowEntry }[]} */
+    const fetched = [];
     for (const uid of toFetch) {
       const p = await askOne(uid);
       if (!p) continue;
       const followEntry = commenterFollowEntryFromProfile(p, Date.now());
       if (followEntry && upsertCommenterFollowEntry(followMap, uid, followEntry)) {
-        followTouched = true;
+        fetched.push({ uid, entry: followEntry });
       }
       if (upsertUserCommentProfileFromEntry(profileMap, p, {
         broadcasterUid: broadcasterUidCache,
@@ -16039,10 +15995,9 @@ async function maybeFetchCommenterFollowBatchOnce() {
     const snapshot = buildCommenterFollowLiveSnapshot(lid, rows, Date.now());
     if (!snapshot) return;
 
-    /** @type {Record<string, unknown>} */
-    const save = { [commenterFollowLiveStorageKey(lid)]: snapshot };
-    if (followTouched) save[KEY_COMMENTER_FOLLOW_CACHE] = followMap;
-    await chrome.storage.local.set(save);
+    await chrome.storage.local.set({ [commenterFollowLiveStorageKey(lid)]: snapshot });
+    // 同時に走る名前解決もフォローキャッシュを書くので、記録チェーンの中で読み直して取れた分だけ足す。
+    if (fetched.length) await profileCacheWriter.rmw([KEY_COMMENTER_FOLLOW_CACHE], (fresh) => applyFollowEntriesToBag(fresh, fetched));
   } catch (err) {
     if (!isContextInvalidatedError(err)) {
       /* best-effort */
