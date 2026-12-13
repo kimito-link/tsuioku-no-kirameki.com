@@ -9,11 +9,14 @@
 import { escapeHtml as esc, formatNumberJa as num } from '../lib/htmlText.js';
 import { deriveAvatarUrlFromUid } from '../lib/deriveAvatarUrlFromUid.js';
 import { nicoUserPageUrl } from '../lib/nicoUserPage.js';
+import { streamerRankingShareUrl } from '../lib/streamerRankingShare.js';
 
 const elRoot = /** @type {HTMLElement} */ (document.getElementById('total-root'));
 const elMeta = /** @type {HTMLElement} */ (document.getElementById('meta'));
 const elPeriod = /** @type {HTMLFormElement} */ (document.getElementById('period'));
 const elStreamer = /** @type {HTMLSelectElement|null} */ (document.getElementById('streamer'));
+const elShare = document.getElementById('total-share');
+const elShareLink = /** @type {HTMLAnchorElement|null} */ (document.getElementById('total-share-x'));
 const STREAMER_ID_RE = /^[1-9]\d{0,17}$/;
 
 const IMG_BASE = '/extension/images/yukkuri-charactore-english/';
@@ -90,6 +93,20 @@ function render(period) {
       img.replaceWith(span);
     }, { once: true });
   }
+  updateShare(period);
+}
+
+/**
+ * 配信者を選んでいるときだけ「この順位を X でシェア」を出す(配信者が応援者へお礼を言う入口)。
+ * 文言は HTML(live/total/index.html)にあり、ここは href と表示だけ切り替える。
+ * href は X の投稿画面(xIntentUrl 経由)だけ。押しても当サイトは何も記録しない。
+ * @param {string} period
+ */
+function updateShare(period) {
+  if (!elShare || !elShareLink) return;
+  const href = data && data.streamer ? streamerRankingShareUrl(data, period) : '';
+  elShare.hidden = !href;
+  if (href) elShareLink.href = href;
 }
 
 /** @param {{ id: string, name: string, icon: string }} st */
@@ -116,6 +133,7 @@ async function load() {
   if (seq !== loadSeq) return;
   if (res.status === 404) {
     data = null;
+    updateShare('');
     elMeta.textContent = id
       ? 'この配信者はまだ数えていません。配信が一覧に載ると、次の集計（5分おき）から数え始めます。'
       : 'まだ数え始めていません。最初の集計まで少し待ってください（5〜15分）。';
@@ -131,6 +149,8 @@ async function load() {
 }
 
 function showLoadError() {
+  data = null;
+  updateShare('');
   elMeta.textContent = '読み込めませんでした。少し待ってから開き直してください。';
 }
 
@@ -167,6 +187,8 @@ if (elStreamer) {
     if (streamerId) url.searchParams.set('streamer', streamerId);
     else url.searchParams.delete('streamer');
     history.replaceState(null, '', url);
+    data = null;
+    updateShare('');
     elMeta.textContent = '読み込み中…';
     load().catch(showLoadError);
   });
