@@ -772,7 +772,6 @@
     "src/server/nicoliveGuest.js",
     "src/server/partnershipCommission.js",
     "src/server/phoneVoiceApi.js",
-    "src/server/streamerTotals.js",
     "src/server/supporterTotals.js",
     "src/shared/avatar/avatarUrlGuard.js",
     "src/shared/avatar/clampAvatarUrl.js",
