@@ -574,6 +574,19 @@ describe('decodeChunkedMessage', () => {
     expect(result.gifts[0].itemName).toBe('バスケットボール');
   });
 
+  it('ギフトに ChunkedMessage の meta.id を messageId として付ける(再送の重複判定用)', () => {
+    const gift = new Uint8Array([...strField(1, 'stamp_xxx'), ...strField(3, 'A'), ...varintField(4, 100)]);
+    const ts = new Uint8Array(varintField(1, 1_700_000_000));
+    const meta = new Uint8Array([...strField(1, 'gift-msg-1'), ...lenDelimited(2, [...ts])]);
+    const withMeta = new Uint8Array([
+      ...lenDelimited(1, [...meta]),
+      ...lenDelimited(2, [...lenDelimited(8, [...gift])])
+    ]);
+    expect(decodeChunkedMessage(withMeta).gifts[0].messageId).toBe('gift-msg-1');
+    const noMeta = new Uint8Array(lenDelimited(2, [...lenDelimited(8, [...gift])]));
+    expect(decodeChunkedMessage(noMeta).gifts[0].messageId).toBeUndefined();
+  });
+
   it('pushes anonymous gift even when advertiser_user_id is empty', () => {
     const gift = new Uint8Array([
       ...strField(1, 'stamp_anon'),

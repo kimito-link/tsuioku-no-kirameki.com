@@ -78,6 +78,11 @@ describe('isValidChatRow', () => {
 });
 
 describe('isValidGiftUser', () => {
+  it('messageId(NDGR meta.id)は文字列なら通し、文字列以外や長すぎるものは弾く', () => {
+    expect(isValidGiftUser({ userId: '1', nickname: 'a', messageId: 'm-1' })).toBe(true);
+    expect(isValidGiftUser({ userId: '1', nickname: 'a', messageId: 1 })).toBe(false);
+    expect(isValidGiftUser({ userId: '1', nickname: 'a', messageId: 'x'.repeat(257) })).toBe(false);
+  });
   it('正常 user → true', () => {
     expect(isValidGiftUser({ userId: '12345', nickname: 'テスト', point: 300 })).toBe(true);
   });
