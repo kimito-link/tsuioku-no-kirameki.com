@@ -206,17 +206,29 @@ export function publicBoards(board, nowMs, limit = TOTAL_TOP_N) {
   const rolled = rollBoard(board, keys);
   const out = {};
   for (const p of TOTAL_PERIODS) {
-    const entries = Object.entries(rolled[p].rows)
-      .map(([uid, r]) => ({ uid, name: cleanName(r && r[1]), value: countOf(r && r[0]) }))
-      .filter((r) => UID_RE.test(r.uid) && r.value > 0)
-      .sort((a, b) => b.value - a.value || (a.uid < b.uid ? -1 : 1));
-    let rank = 0;
-    let last = -1;
-    const rows = entries.slice(0, limit).map((r, i) => {
-      if (r.value !== last) { rank = i + 1; last = r.value; }
-      return { rank, ...r };
-    });
-    out[p] = { key: rolled[p].key, people: entries.length, rows };
+    const entries = Object.entries(rolled[p].rows).map(([uid, r]) => ({ uid, name: r && r[1], value: r && r[0] }));
+    out[p] = { key: rolled[p].key, ...rankEntries(entries, limit) };
   }
   return out;
+}
+
+/**
+ * 人ごとの値を順位表にする(多い順・同じ値は同じ順位・上位 N 人)。
+ * ★総合(publicBoards)と配信者ごと(streamerTotals.js)で同じ並べ方を使うための共通部品。
+ * @param {{ uid: string, name: unknown, value: unknown }[]} entries
+ * @param {number} limit
+ * @returns {{ people: number, rows: { rank: number, uid: string, name: string, value: number }[] }}
+ */
+export function rankEntries(entries, limit) {
+  const clean = entries
+    .map((e) => ({ uid: String(e.uid), name: cleanName(e.name), value: countOf(e.value) }))
+    .filter((r) => UID_RE.test(r.uid) && r.value > 0)
+    .sort((a, b) => b.value - a.value || (a.uid < b.uid ? -1 : 1));
+  let rank = 0;
+  let last = -1;
+  const rows = clean.slice(0, limit).map((r, i) => {
+    if (r.value !== last) { rank = i + 1; last = r.value; }
+    return { rank, ...r };
+  });
+  return { people: clean.length, rows };
 }
