@@ -264,8 +264,12 @@ export function decodeStatistics(buf, start, end) {
  *   point: number|null,
  *   message: string,
  *   itemName: string,
- *   contributionRank: number|null
+ *   contributionRank: number|null,
+ *   messageId?: string
  * }} NdgrGift
+ *
+ * messageId: ChunkedMessage の meta.id。再接続・backward で同じ投げが再送されても同じ値なので、
+ *   再送の重複を落とす鍵に使う(1つの ChunkedMessage にギフトが1件のときだけ付ける)。
  *
  * proto schema (n-air-app/nicolive-comment-protobuf, atoms.proto):
  *   1: item_id (string)             — "stamp_xxx" / "ball_basketball" 等
@@ -1074,6 +1078,8 @@ export function decodeChunkedMessage(buf, start, end) {
     }
   });
 
+  // meta.id はメッセージ1件ごとの番号。ギフトが1件だけのときに限って付ける(複数に同じ番号を振らない)。
+  if (gifts.length === 1 && meta.messageId) gifts[0].messageId = meta.messageId;
   return { stats, chats, gifts, tagHistogram, unknownSamples };
 }
 

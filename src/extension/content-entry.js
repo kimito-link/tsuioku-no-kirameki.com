@@ -432,6 +432,7 @@ import { NICO_USER_FOLLOWING_FETCH_MESSAGE_TYPE } from '../lib/nicoUserFollowing
 import { extractNicoUserBroadcastStats } from '../lib/nicoUserProfilePage.js';
 import { normalizeBroadcasterProfileModel } from '../lib/broadcasterProfileCard.js';
 import { appendGiftEvents } from '../lib/giftEventStore.js';
+import { createGiftStorageRmw } from '../lib/giftStorageRmw.js';
 import { resolveGiftSenderBucketKey } from '../lib/giftSenderObservation.js';
 import { resolveWatchPageContext } from '../lib/watchContext.js';
 import { buildStorageWriteErrorPayload } from '../lib/storageErrorState.js';
@@ -1373,50 +1374,12 @@ function recordGiftSenderObservation(userId, nickname) {
   }
 }
 
-/**
- * v0.1.786 記録停止/会場空/状態ページ固まりの根治: ギフトの storage 更新(get→merge→set)を
- *   有界化する共通ヘルパー。
- *
- * 真因(最強モード会議7体一致+司令塔の実コード裏取り): ギフトの read-modify-write は3経路
- *   (v0.1.780 コメント由来 nls_gift_events / v0.1.207 NDGR nls_gift_events / v0.1.214 NDGR
- *   nls_gift_users)とも【生の chrome.storage.local.get/set で有界化されていなかった】。共有
- *   chrome.storage.local(単一 LevelDB・全 watch タブ+popup+status+会場で共有)が多タブで stall
- *   すると、これらの get/set の await が【reject でなく永久 pending】化し、storage 操作キューの
- *   スロットを解放せず居座る。コメント persist 本体は runStorageOpWithTimeout で有界化済み(timeout→
- *   requeue で回復)だが、ギフト経路だけが無界で、永久 pending を積み上げて共有 storage を飢餓させ、
- *   記録 persist / 会場 roster / status の read を巻き込んで止めていた(=3症状同時)。
- *   ※ 配列肥大は無関係(appendGiftEvents は500・mergeGiftUsers は2000で cap 済み)=会議の「肥大化」説は
- *     司令塔が cap を確認して棄却。真因は【無界 pending の積み上げ】。
- *
- * 修正: get と set の両方を runStorageOpWithTimeout で有界化。timeout したら静かに諦める
- *   (ギフトは記録本体より優先度が低い・次のギフトで再試行される)。これでギフト経路が永久 pending
- *   スロットを握り続けるのを止め、共有 storage の飢餓を断つ。
- *
- * @param {string} storageKey
- * @param {(existing: any[]) => { next: any[], storageTouched: boolean }} mergeFn
- * @param {(err: unknown) => void} [onError]
- * @returns {Promise<void>}
- */
-async function boundedGiftStorageRmw(storageKey, mergeFn, onError) {
-  try {
-    const bag = await runStorageOpWithTimeout(
-      () => chrome.storage.local.get(storageKey),
-      GIFT_STORAGE_RMW_TIMEOUT_MS
-    );
-    const existing = Array.isArray(bag[storageKey]) ? bag[storageKey] : [];
-    const { next, storageTouched } = mergeFn(existing);
-    if (!storageTouched) return;
-    await runStorageOpWithTimeout(
-      () => chrome.storage.local.set({ [storageKey]: next }),
-      GIFT_STORAGE_RMW_TIMEOUT_MS
-    );
-  } catch (err) {
-    // STORAGE_OP_TIMED_OUT(共有 storage stall)は静かに諦める=スロットを解放して飢餓を断つ。
-    //   次のギフトで再試行される。それ以外の実エラーだけ onError へ。
-    if (err === STORAGE_OP_TIMED_OUT) return;
-    if (typeof onError === 'function') onError(err);
-  }
-}
+// v0.1.786 の有界化 + 同じキーへの更新を順番に流す(NDGR とコメント本文のギフトの上書き消失を防ぐ)。
+const boundedGiftStorageRmw = createGiftStorageRmw({
+  get: (key) => chrome.storage.local.get(key),
+  set: (items) => chrome.storage.local.set(items),
+  timeoutMs: GIFT_STORAGE_RMW_TIMEOUT_MS
+});
 
 /**
  * 0.1.176: パース済ギフトコメントを lifetime に蓄積する共通関数。

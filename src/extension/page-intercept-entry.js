@@ -695,7 +695,7 @@ import {
     /** @type {Array<{
      *   userId: string, nickname: string,
      *   itemId?: string, itemName?: string, point?: number,
-     *   message?: string, contributionRank?: number
+     *   message?: string, contributionRank?: number, messageId?: string
      * }>} */
     const giftUsers = [];
     for (const g of giftList) {
@@ -724,6 +724,8 @@ import {
         if (mv.trim().length > _ndgr.giftsMsgMaxLen) _ndgr.giftsMsgMaxLen = mv.trim().length;
         break;
       }
+      // 再接続・backward で同じギフト(同じ meta.id)が再送されたら、2回目以降は流さない(回数・pt の二重計上防止)。
+      if (g.messageId && _liveId && !_ndgrDedupe.accept({ liveId: _liveId, messageId: `gift:${g.messageId}` }).accepted) continue;
       if (uid) learnUser(uid, name, '');
       giftUsers.push({
         userId: uid,
@@ -734,7 +736,8 @@ import {
         ...(g.message ? { message: g.message } : {}),
         ...(typeof g.contributionRank === 'number'
           ? { contributionRank: g.contributionRank }
-          : {})
+          : {}),
+        ...(g.messageId ? { messageId: g.messageId } : {})
       });
     }
     if (giftUsers.length) {

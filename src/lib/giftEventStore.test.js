@@ -433,3 +433,31 @@ describe('appendGiftEvents: 同じ1回のギフトを NDGR とコメント本文
     expect(later.next).toHaveLength(2);
   });
 });
+
+describe('appendGiftEvents の再送(同じ meta.id)の扱い', () => {
+  const g = { userId: '111', nickname: 'A', itemId: 'stamp_x', itemName: 'ハート', point: 100 };
+
+  it('再接続で同じ meta.id のギフトがもう一度届いても、1件のまま', () => {
+    const first = appendGiftEvents([], [{ ...g, messageId: 'm1' }], NOW);
+    const replay = appendGiftEvents(first.next, [{ ...g, messageId: 'm1' }], NOW + 30_000);
+    expect(replay.next).toHaveLength(1);
+    expect(replay.storageTouched).toBe(false);
+    expect(replay.next[0].messageId).toBe('m1');
+  });
+
+  it('同じ1回の中に同じ meta.id が2つ並んでも1件', () => {
+    const r = appendGiftEvents([], [{ ...g, messageId: 'm1' }, { ...g, messageId: 'm1' }], NOW);
+    expect(r.next).toHaveLength(1);
+  });
+
+  it('同じ人が同じギフトを2回投げた(meta.id が別)ときは2件とも残す', () => {
+    const r = appendGiftEvents([], [{ ...g, messageId: 'm1' }, { ...g, messageId: 'm2' }], NOW);
+    expect(r.next).toHaveLength(2);
+  });
+
+  it('meta.id が無いギフトは今までどおり、同じ内容でも2件とも残す', () => {
+    const r = appendGiftEvents([], [g, g], NOW);
+    expect(r.next).toHaveLength(2);
+    expect('messageId' in r.next[0]).toBe(false);
+  });
+});

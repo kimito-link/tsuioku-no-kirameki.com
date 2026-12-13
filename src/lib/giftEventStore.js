@@ -22,7 +22,8 @@ import { isPlausibleGiftDisplayText } from './giftDisplayNickname.js';
  *   point: number,
  *   message: string,
  *   contributionRank: number|null,
- *   capturedAt: number
+ *   capturedAt: number,
+ *   messageId?: string
  * }} StoredGiftEvent
  *
  * @typedef {{
@@ -32,7 +33,8 @@ import { isPlausibleGiftDisplayText } from './giftDisplayNickname.js';
  *   itemName?: string,
  *   point?: number,
  *   message?: string,
- *   contributionRank?: number
+ *   contributionRank?: number,
+ *   messageId?: string
  * }} IncomingGiftEvent
  *
  * @typedef {{
@@ -72,6 +74,9 @@ export function appendGiftEvents(
   for (const inc of incoming) {
     const event = normalizeGiftEvent(inc, now);
     if (!event) continue;
+    // NDGR の再接続・backward で同じ投げ(同じ meta.id)がもう一度届いたら足さない。
+    //   番号の無い event(コメント本文由来・古い保存分)はここでは落とさない=同じ物の2回投げは両方残る。
+    if (event.messageId && result.some((e) => e.messageId === event.messageId)) continue;
     // 同じ1回の投げが NDGR(構造化)とコメント本文(番号・アイテムID無し)の両方から届く配信がある。
     //   両方を足すと送り主が2人に分かれ、回数・pt が倍になる(一覧・会場・レポート・人数すべて)。
     if (isTextDerivedGiftEvent(event)) {
@@ -321,6 +326,7 @@ function normalizeGiftEvent(raw, now) {
       : null;
   // userId / itemId / itemName のいずれかが取れていれば valid
   if (!userId && !itemId && !itemName && !nickname) return null;
+  const messageId = String(raw.messageId ?? '').trim();
   return {
     userId,
     nickname,
@@ -329,7 +335,8 @@ function normalizeGiftEvent(raw, now) {
     point,
     message,
     contributionRank,
-    capturedAt: now
+    capturedAt: now,
+    ...(messageId ? { messageId } : {})
   };
 }
 
