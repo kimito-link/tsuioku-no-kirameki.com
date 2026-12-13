@@ -12,7 +12,7 @@
 - **コメント送信(確認/プロファイル)** — 拡張から watch のコメント欄へ送信し、入力欄の変化で成功を推定。送信経路の手元プロファイルも
   - `src/lib/commentSubmitConfirm.js`
   - `src/lib/commentSubmitProfiling.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 18</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 19</summary>
 
 - `scripts/measure-chat-input-widths.mjs` — 窓の幅で、各サービスの公式のコメント入力欄・送信ボタンが DOM にあるか/見えているかを測る計器。
 - `src/lib/chat/slateSendConfirm.js` — Slate(contenteditable) や textarea の送信確認で「今の公式の欄」を読む。
@@ -27,6 +27,7 @@
 - `src/lib/gzipBody.js` — v0.1.1735: 送信本文を gzip に縮める(状態速報 → api/status)。
 - `src/lib/liveEventSender.js` — v0.1.1757: PC 側の「スマホへ新着をすぐ届ける係」。status.html?publisher=1 の送信の返事が
 - `src/lib/liveviewPublishOutcomeKey.js` — 純Web公開送信(POST /api/status)結果の【ページ横断】記録キー（council/diagnostics-completeness-root-SYNTHESIS.md 第3段）。
+- `src/lib/nativeSelfPostedRecents.js` — 自分の投稿の控え(nls_self_posted_recents)に残す最大件数。
 - `src/lib/ownPostedUserIdSet.js` — v0.1.773: 「自分が投稿した userId」の集合を1パスで作る純関数。
 - `src/lib/platform/pageControlPick.js` — 配信ページの「公式の」入力欄・送信ボタンを探す(追憶が自分でページに置いた部品を除く)。
 - `src/lib/selfPostedMatcher.js` — 自己投稿コメント（self-posted recents）と、保存済みコメント一覧の
@@ -1914,6 +1915,7 @@
 - `v0.1.2445` 2026-12-14 — コメントしていない配信で自分が並ばないように
 
 ### その他 (11版)
+- `v0.1.2456` 2026-12-14 — ページで送った自分のコメントの印が消えないように
 - `v0.1.2450` 2026-12-14 — YouTubeの保存ファイル名の化けを直しました
 - `v0.1.2449` 2026-12-14 — あとから埋めたYouTubeの絵文字を直しました
 - `v0.1.2448` 2026-12-14 — 同じコメントが2回出ることがあったのを直しました
@@ -1924,4 +1926,3 @@
 - `v0.1.2440` 2026-12-13 — 動画の横の欄で顔の列が揺れるのを止める
 - `v0.1.2439` 2026-12-13 — ライブビューが読み込みのまま止まるのを直した
 - `v0.1.2438` 2026-12-13 — スマホで電波が無いときの文言を直した
-- `v0.1.2436` 2026-12-13 — 公開URLのコピーを確実にした
