@@ -38,3 +38,6 @@ jobs:
 
       - name: 顔の画像が遅れて届いても本人の顔に戻るかを測る
         run: xvfb-run -a node scripts/video-face-slow-gate.mjs
+
+      - name: コメントが増えるあいだ顔の列が揺れないかを測る
+        run: xvfb-run -a node scripts/video-lane-shake-gate.mjs
