@@ -2,7 +2,8 @@
  * live-total-entry.js — `/live/total/` 総合ランキング(ニコ生・ギフト/広告/コメント)の描画。
  *
  * データは /api/live-ranking?total=1(足し算は src/server/supporterTotals.js)。
- * ここに残るのは DOM だけ: 取得・期間の切り替え・組み立て・画像失敗時の差し替え。
+ * 配信者を選ぶと ?total=1&streamer=<ID>(src/server/streamerTotals.js)。選んだ配信者は URL の ?streamer= に残す。
+ * ここに残るのは DOM だけ: 取得・期間と配信者の切り替え・組み立て・画像失敗時の差し替え。
  */
 
 import { escapeHtml as esc, formatNumberJa as num } from '../lib/htmlText.js';
@@ -12,6 +13,8 @@ import { nicoUserPageUrl } from '../lib/nicoUserPage.js';
 const elRoot = /** @type {HTMLElement} */ (document.getElementById('total-root'));
 const elMeta = /** @type {HTMLElement} */ (document.getElementById('meta'));
 const elPeriod = /** @type {HTMLFormElement} */ (document.getElementById('period'));
+const elStreamer = /** @type {HTMLSelectElement|null} */ (document.getElementById('streamer'));
+const STREAMER_ID_RE = /^[1-9]\d{0,17}$/;
 
 const IMG_BASE = '/extension/images/yukkuri-charactore-english/';
 const COLS = [
@@ -25,6 +28,10 @@ const PERIOD_TEXT = { week: '今週', month: '今月', all: '全期間' };
 
 /** @type {any|null} */
 let data = null;
+/** いま見ている配信者(全体なら '')。 */
+let streamerId = '';
+/** 読み込みの番号。遅れて返ってきた古い応答で描き直さない。 */
+let loadSeq = 0;
 
 /** @param {number} ms */
 function jstDate(ms) {
@@ -73,7 +80,8 @@ function render(period) {
     return `<div class="col">${head}${body}</div>`;
   }).join('');
   const first = data.boards.gift[period];
-  elRoot.innerHTML = `<section class="live"><h2 class="total-head">${PERIOD_TEXT[period]}<small>${esc(periodNote(period, first))}</small></h2>`
+  const who = data.streamer ? streamerHeadHtml(data.streamer) : '';
+  elRoot.innerHTML = `<section class="live"><h2 class="total-head">${who}${PERIOD_TEXT[period]}<small>${esc(periodNote(period, first))}</small></h2>`
     + `<div class="cols">${cols}</div></section>`;
   for (const img of elRoot.querySelectorAll('img.ava')) {
     img.addEventListener('error', () => {
@@ -84,25 +92,86 @@ function render(period) {
   }
 }
 
+/** @param {{ id: string, name: string, icon: string }} st */
+function streamerHeadHtml(st) {
+  const icon = /^https:\/\//.test(String(st.icon || ''))
+    ? `<img class="sicon" src="${esc(st.icon)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
+    : '';
+  return `${icon}${esc(st.name || st.id)}の応援者 ― `;
+}
+
 function currentPeriod() {
   return String(new FormData(elPeriod).get('period') || 'week');
 }
 
+/** @param {string} id */
+function totalUrl(id) {
+  return id ? `/api/live-ranking?total=1&streamer=${encodeURIComponent(id)}` : '/api/live-ranking?total=1';
+}
+
 async function load() {
-  const res = await fetch('/api/live-ranking?total=1');
+  const seq = ++loadSeq;
+  const id = streamerId;
+  const res = await fetch(totalUrl(id));
+  if (seq !== loadSeq) return;
   if (res.status === 404) {
-    elMeta.textContent = 'まだ数え始めていません。最初の集計まで少し待ってください（5〜15分）。';
+    data = null;
+    elMeta.textContent = id
+      ? 'この配信者はまだ数えていません。配信が一覧に載ると、次の集計（5分おき）から数え始めます。'
+      : 'まだ数え始めていません。最初の集計まで少し待ってください（5〜15分）。';
     elRoot.innerHTML = '';
     return;
   }
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  data = await res.json();
+  const next = await res.json();
+  if (seq !== loadSeq) return;
+  data = next;
   elMeta.innerHTML = `<b>${esc(jstDate(data.since))}</b>から数えています。最後の集計 ${esc(jstTime(data.at))}`;
   render(currentPeriod());
 }
 
+function showLoadError() {
+  elMeta.textContent = '読み込めませんでした。少し待ってから開き直してください。';
+}
+
+/** 配信者の一覧を選択肢に入れる。URL で選ばれた人が一覧に無くても選択肢に足す。 */
+async function loadStreamers() {
+  if (!elStreamer) return;
+  /** @type {{ id: string, name: string }[]} */
+  let list = [];
+  try {
+    const res = await fetch('/api/live-ranking?total=1&streamers=1');
+    if (res.ok) list = ((await res.json()).streamers || []).filter((/** @type {any} */ s) => STREAMER_ID_RE.test(String(s && s.id)));
+  } catch { /* 一覧が無くても全体は見られる */ }
+  if (streamerId && !list.some((s) => s.id === streamerId)) list.unshift({ id: streamerId, name: '' });
+  for (const s of list) {
+    const opt = document.createElement('option');
+    opt.value = s.id;
+    opt.textContent = s.name || `ID ${s.id}`;
+    elStreamer.append(opt);
+  }
+  elStreamer.value = streamerId;
+}
+
+function initStreamerFromUrl() {
+  const q = new URLSearchParams(location.search).get('streamer') || '';
+  streamerId = STREAMER_ID_RE.test(q) ? q : '';
+}
+
 elPeriod.addEventListener('change', () => { if (data) render(currentPeriod()); });
 
-load().catch(() => {
-  elMeta.textContent = '読み込めませんでした。少し待ってから開き直してください。';
-});
+if (elStreamer) {
+  elStreamer.addEventListener('change', () => {
+    streamerId = STREAMER_ID_RE.test(elStreamer.value) ? elStreamer.value : '';
+    const url = new URL(location.href);
+    if (streamerId) url.searchParams.set('streamer', streamerId);
+    else url.searchParams.delete('streamer');
+    history.replaceState(null, '', url);
+    elMeta.textContent = '読み込み中…';
+    load().catch(showLoadError);
+  });
+}
+
+initStreamerFromUrl();
+load().catch(showLoadError);
+loadStreamers();
