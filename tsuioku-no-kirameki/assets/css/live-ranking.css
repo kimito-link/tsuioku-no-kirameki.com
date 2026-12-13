@@ -157,6 +157,8 @@ h1 small { display: block; font-size: .95rem; font-weight: 500; color: var(--ink
 .stats-actions { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
 .ext-link, .share-x { display: inline-flex; align-items: center; gap: 4px; font-size: .78rem; color: var(--navy); text-decoration: none; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); background: #fff; }
 .ext-link:hover, .share-x:hover { border-color: var(--orange); color: var(--orange); }
+.total-share { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+.total-share small { font-size: .74rem; color: var(--muted, #667); }
 .cta-foot { margin-top: 26px; text-align: center; }
 
 /* ── リアルタイム更新(自動 60 秒＋手動ボタン) ── */

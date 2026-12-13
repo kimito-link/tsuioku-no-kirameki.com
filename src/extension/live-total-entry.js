@@ -9,6 +9,7 @@
 import { escapeHtml as esc, formatNumberJa as num } from '../lib/htmlText.js';
 import { deriveAvatarUrlFromUid } from '../lib/deriveAvatarUrlFromUid.js';
 import { nicoUserPageUrl } from '../lib/nicoUserPage.js';
+import { streamerRankingShareUrl } from '../lib/streamerRankingShare.js';
 
 const elRoot = /** @type {HTMLElement} */ (document.getElementById('total-root'));
 const elMeta = /** @type {HTMLElement} */ (document.getElementById('meta'));
@@ -82,6 +83,7 @@ function render(period) {
   const first = data.boards.gift[period];
   const who = data.streamer ? streamerHeadHtml(data.streamer) : '';
   elRoot.innerHTML = `<section class="live"><h2 class="total-head">${who}${PERIOD_TEXT[period]}<small>${esc(periodNote(period, first))}</small></h2>`
+    + shareHtml(period)
     + `<div class="cols">${cols}</div></section>`;
   for (const img of elRoot.querySelectorAll('img.ava')) {
     img.addEventListener('error', () => {
@@ -90,6 +92,20 @@ function render(period) {
       img.replaceWith(span);
     }, { once: true });
   }
+}
+
+/**
+ * 配信者を選んでいるときだけ「X でシェア」を出す(配信者が応援者へお礼を言う入口)。
+ * href は X の投稿画面(xIntentUrl 経由)だけ。押しても当サイトは何も記録しない。
+ * @param {string} period
+ */
+function shareHtml(period) {
+  if (!data.streamer) return '';
+  const href = streamerRankingShareUrl(data, period);
+  if (!href) return '';
+  return `<p class="total-share"><a class="share-x" href="${esc(href)}" target="_blank" rel="noopener noreferrer"`
+    + ' title="X（旧 Twitter）の投稿画面が新しいタブで開くだけよ。押したことも含めて、当サイトは何も記録しないわ">'
+    + 'この順位を X でシェア</a><small>応援してくれた人へのお礼にどうぞ</small></p>';
 }
 
 /** @param {{ id: string, name: string, icon: string }} st */
