@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2428',
+    date: '2026-12-11',
+    summary: 'コメントの多い配信で横の欄が軽くなりました',
+    items: Object.freeze([
+      'コメントが何万件もある配信で、新しいコメントが来るたびに全部を並べ直していたのを、増えた分だけにしました',
+      '欄の描き直しが軽くなり、記録の書き込みも遅れにくくなります',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2427',
     date: '2026-12-11',
     summary: 'ABEMAで同じ人の短いコメントが消えるのを直した',
