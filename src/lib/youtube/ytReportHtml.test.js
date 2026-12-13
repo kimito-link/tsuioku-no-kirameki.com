@@ -77,4 +77,17 @@ describe('buildYtReportFilename', () => {
     const name = buildYtReportFilename('marketing', { title: 'a/b:c*?' }, Date.UTC(2026, 0, 2, 3, 4));
     expect(name).toMatch(/^yt-marketing-\d{8}-\d{4}-abc\.html$/);
   });
+  it('40字目で絵文字が半分に切れても、名前に壊れた字(�)が残らない', () => {
+    // 39字のあとに絵文字。UTF-16 で40字に切ると絵文字の前半(上位サロゲート)だけが残っていた
+    const title = 'あ'.repeat(39) + '🎤歌枠';
+    const name = buildYtReportFilename('html', { title }, Date.UTC(2026, 0, 2, 3, 4));
+    // 相手のいない上位サロゲートが残っていない(Chrome は保存名で � に化けさせる)
+    expect(name).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
+    expect(name).toMatch(new RegExp(`^yt-comments-[0-9]{8}-[0-9]{4}-${'あ'.repeat(39)}\\.html$`));
+  });
+  it('40字に収まる絵文字はそのまま残す', () => {
+    const title = 'あ'.repeat(38) + '🎤歌枠';
+    const name = buildYtReportFilename('html', { title }, Date.UTC(2026, 0, 2, 3, 4));
+    expect(name).toContain(`${'あ'.repeat(38)}🎤.html`);
+  });
 });

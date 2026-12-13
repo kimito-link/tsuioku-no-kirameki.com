@@ -106,7 +106,9 @@ export function buildYtReportFilename(kind, summary, nowMs) {
     .replace(/[\\/:*?"<>|]/g, '')
     .replace(/[^\S ]/g, ' ')
     .replace(/\s+/g, '_')
-    .slice(0, 40);
+    .slice(0, 40)
+    // 40字目で絵文字が半分に切れると前半だけが残り、保存名に「�」が出る。切れ端は落とす
+    .replace(/[\uD800-\uDBFF]$/, '');
   const head = kind === 'marketing' ? 'yt-marketing' : 'yt-comments';
   return `${head}-${stamp}-${title || 'youtube'}.html`;
 }
