@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1615 件
+## ⚠️ 役割コメントが無いソース 18 / 1616 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1306,7 +1306,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3356)
+- 📁 **src/** (3359)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1343,7 +1343,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (205)
+  - 📁 **extension/** (206)
     - 📁 **popup/** (34)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1429,6 +1429,7 @@
     - `liveEvents.wiring.test.js`
     - `liveEventsPhone.test.js`
     - `liveEventsPublisher.js` — v0.1.1757: status.html?publisher=1 の「スマホへ新着をすぐ届ける係」の配線(chrome.storage・fetch・タイマー)。
+    - `liveRankingTabReturn.test.js`
     - `liveviewLateBoot.wiring.test.js`
     - `liveviewUrlCopyFallback.wiring.test.js`
     - `marketing-export-entry.js` — マーケ分析レポートの別タブ化(marketing-export.html)のエントリ。
@@ -1734,7 +1735,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2947)
+  - 📁 **lib/** (2949)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -4273,6 +4274,8 @@
     - `topSupportersMirror.js` — 応援者ランキング(🥇🥈🥉)鏡の純関数(v0.1.1024)。
     - `topSupportersMirror.test.js`
     - `topSupportersMirrorProvisional.wiring.test.js`
+    - `totalPeriodNote.js` — 総合ランキング(/live/total/)の期間の見出しの小さい字と、ページの大見出し。
+    - `totalPeriodNote.test.js`
     - `trackedImports.js` — 「コミットし忘れた新規ファイルを import しているソース」を検出する純ロジック(2026-07-06)。
     - `trackedImports.test.js`
     - `trailingPublisher.extra.test.js`

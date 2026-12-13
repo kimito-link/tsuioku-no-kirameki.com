@@ -22,6 +22,16 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2444',
+    date: '2026-12-14',
+    summary: 'タブ切り替えで集め直さない',
+    items: Object.freeze([
+      '応援ランキングで、別のタブから数秒で戻ったときは集め直さず、自動更新の時刻を過ぎたときだけ取り直すようにしました',
+      '配信者の数え始めが週や月の途中なら、見出しを実際に数えた日からにしました',
+      '配信者を選ぶと、ページの大見出しもその人の応援者ランキングになります',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2443',
     date: '2026-12-13',
     summary: 'スマホで読めない時の案内を日本語に',
@@ -282,15 +292,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       'Twitch・Kick などの録画のマーケ分析レポートが、YouTube の言葉(スパチャ・トップファンなど)でなく、そのサービスの言葉で出るようになりました',
       '録画の分析で、同じ配信者の前の配信をそのサービスの中から探すようになりました(YouTube の配信と混ざらない)',
       '文の中に録画が出るとき、「twvod:…」のような記号でなく、題や配信者の名前で出るようになりました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2424',
-    date: '2026-12-11',
-    summary: '録画を開いた横の欄が、そのサービスの見出しで出ます',
-    platforms: Object.freeze(['twitch', 'kick', 'twitcasting', 'abema', 'tiktok']),
-    items: Object.freeze([
-      'Twitch などの録画を再読み込みしても、横の欄に YouTube 用の「同時視聴者数」が出ず、そのサービスの見出しで出るようになりました',
     ]),
   })
 ]);
