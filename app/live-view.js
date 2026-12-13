@@ -67,6 +67,7 @@ import { paintLiveStatCardsAtmosphere } from '../src/lib/atmosphereBalanceRender
 import { buildStatCardsMirrorSignature } from '../src/lib/statCardsMirror.js';
 import { buildChikuranCardModel } from '../src/lib/chikuranCard.js';
 import { extrapolateLiveForDisplay } from '../src/lib/liveElapsedExtrapolate.js';
+import { phoneFetchErrorText, PHONE_BAD_DATA_TEXT } from '../src/lib/phoneFetchErrorText.js';
 import { buildChikuranHeaderDom } from '../src/lib/chikuranHeaderDom.js';
 import { anonymousIdenticonDataUrl } from '../src/lib/anonymousIdenticon.js';
 // 公式値レーン(ギフト貢献度ランキング/広告ランキング)を本物の strip 描画で出す。popup と同じ lib を再利用(似せて自作しない)。
@@ -853,13 +854,13 @@ async function fetchSnapshot(token) {
     return null;
   }
   if (!res.ok) {
-    showError(`取得に失敗しました (HTTP ${res.status})`);
+    showError(phoneFetchErrorText(res.status));
     return null;
   }
   const json = await res.json();
   const data = json?.data;
   if (!data || typeof data !== 'object') {
-    showError('データの形式が不正です。');
+    showError(PHONE_BAD_DATA_TEXT);
     return null;
   }
   _lastEtag = res.headers.get('ETag') || '';
