@@ -73,7 +73,8 @@ async function refresh(token) {
     }
     render(data);
   } catch (err) {
-    showError('通信エラー: ' + String(err?.message || err));
+    // 「Failed to fetch」のような英語は出さない。60 秒ごとに取り直すので、待てば戻ると伝える。
+    showError('通信できませんでした。電波のよい所で少し待つと、自動で取り直します。');
   }
 }
 
