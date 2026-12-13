@@ -13,6 +13,7 @@
 
 import { buildOverviewText, buildLiveBlockText } from '../src/lib/statusFormat.js';
 import { extrapolateLiveForDisplay } from '../src/lib/liveElapsedExtrapolate.js';
+import { phoneFetchErrorText, PHONE_BAD_DATA_TEXT } from '../src/lib/phoneFetchErrorText.js';
 
 const POLL_INTERVAL_MS = 60_000;
 let _timerId = null;
@@ -62,13 +63,13 @@ async function refresh(token) {
       return;
     }
     if (!res.ok) {
-      showError(`取得に失敗しました (HTTP ${res.status})`);
+      showError(phoneFetchErrorText(res.status));
       return;
     }
     const json = await res.json();
     const data = json?.data;
     if (!data || typeof data !== 'object') {
-      showError('データの形式が不正です。');
+      showError(PHONE_BAD_DATA_TEXT);
       return;
     }
     render(data);
