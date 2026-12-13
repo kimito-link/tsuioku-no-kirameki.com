@@ -98,6 +98,25 @@ try {
           else if (r.attributeName === 'class' && String(r.oldValue).includes('is-hot') !== String(nv).includes('is-hot')) w.__lp.hotToggles++;
           else if (r.attributeName === 'src' && t.tagName === 'IMG') w.__lp.laneImgSrc++;
         } else {
+          // 作り直しの見本: 捨てたタイルと、同じ人の新しいタイルの違い(最初の40件)
+          if (!w.__lpRe) w.__lpRe = [];
+          for (const n of r.removedNodes) {
+            if (n.nodeType !== 1 || w.__lpRe.length >= 40) continue;
+            const e = /** @type {Element} */ (n);
+            const tile = e.matches?.('[data-user-key]') ? e : e.querySelector?.('[data-user-key]');
+            if (!tile) continue;
+            const k = tile.getAttribute('data-user-key');
+            const lane = (t.closest('[id^="sceneStoryUserLane"]') || t).id || t.className;
+            const oldImg = tile.querySelector('img');
+            queueMicrotask(() => {
+              const nu = [...document.querySelectorAll('#sceneStoryUserLaneStack [data-user-key]')].find((x) => x.getAttribute('data-user-key') === k);
+              const ni = nu && nu.querySelector('img');
+              w.__lpRe.push({ lane, k, parentIsLane: t.matches?.('[id^="sceneStoryUserLane"]') || false, hollow: tile.classList.contains('nl-story-userlane-cell--hollow'),
+                back: !!nu, sameNode: nu === tile, oldTitle: tile.getAttribute('title'), newTitle: nu && nu.getAttribute('title'),
+                oldSrc: oldImg ? String(oldImg.getAttribute('src')).slice(0, 80) : null, newSrc: ni ? String(ni.getAttribute('src')).slice(0, 80) : null,
+                oldText: (tile.textContent || '').slice(0, 40), newText: nu ? (nu.textContent || '').slice(0, 40) : null });
+            });
+          }
           for (const n of r.removedNodes) if (n.nodeType === 1 && (/** @type {Element} */ (n).matches?.('[data-user-key]') || /** @type {Element} */ (n).querySelector?.('[data-user-key]'))) w.__lp.tilesReplaced += /** @type {Element} */ (n).matches?.('[data-user-key]') ? 1 : /** @type {Element} */ (n).querySelectorAll('[data-user-key]').length;
           for (const n of r.removedNodes) if (n.nodeType === 1) w.__lp.laneImgRemoved += /** @type {Element} */ (n).tagName === 'IMG' ? 1 : /** @type {Element} */ (n).querySelectorAll('img').length;
         }
@@ -139,6 +158,8 @@ try {
     tilesReplaced: last.tilesReplaced, tilesMoved: last.tilesMoved, shift: last.shift, scrollJumps: last.scrollJumps, atmGone: last.atmGone, atmRewrites: last.atmRewrites,
   };
   console.log('SUMMARY ' + JSON.stringify(report.summary));
+  report.replaced = await panel.evaluate(() => /** @type {any} */ (window).__lpRe || []).catch(() => []);
+  console.log('REPLACED ' + JSON.stringify(report.replaced.slice(0, 12)));
 } finally {
   writeFileSync(out, JSON.stringify(report, null, 1));
   await ctx.close();
