@@ -24,6 +24,14 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2415',
+    date: '2026-12-09',
+    summary: '部品の検査がフォルダの奥まで届くようになりました',
+    items: Object.freeze([
+      '記録の部品を置く場所では奥のフォルダのファイルも同じルールで検査します',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2414',
     date: '2026-12-09',
     summary: '直した言葉の色をこのPCだけが覚えるようになりました',

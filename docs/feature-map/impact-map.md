@@ -584,6 +584,7 @@
 | `src/lib/commentSubmitProfiling.js` | 2 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) |
 | `src/lib/concurrentCalibrationLog.js` | 2 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) |
 | `src/lib/consoleErrorBuffer.js` | 2 | 記録エンジン(watchページ常駐) / ポップアップ(応援レーン) |
+| `src/lib/copyTextWithFallback.js` | 2 | コメビュ(別窓) / 状態速報ページ |
 | `src/lib/crowdRasterizer.js` | 2 | 記録エンジン(watchページ常駐) / 会場モード(standalone) |
 | `src/lib/deviceAuth.js` | 2 | ポップアップ(応援レーン) / 状態速報ページ |
 | `src/lib/devicePublishCredentials.js` | 2 | ポップアップ(応援レーン) / 状態速報ページ |
@@ -888,7 +889,6 @@
 | `src/lib/concurrentResolvedFromSnapshot.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/concurrentTimelineSeries.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/contentViewerNicoadCelebration.js` | 1 | 記録エンジン(watchページ常駐) |
-| `src/lib/copyTextWithFallback.js` | 1 | 状態速報ページ |
 | `src/lib/crossSupporterRanking.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/currentLiveIdOrigin.js` | 1 | 状態速報ページ |
 | `src/lib/customSoundDiag.js` | 1 | 状態速報ページ |

@@ -244,7 +244,7 @@
 
 - **応援レーン集約(誰が候補か)** — 保存コメント行を userId 単位に畳み込みレーン候補を作る唯一の集約正本(popup/venue 共通)
   - `src/lib/userLaneCandidatesFromStorage.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 124</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 125</summary>
 
 - `api/event-ranking.js` — イベント💎ランキングの「公式更新以降 +X」「推定イベントpt」用のサーバ側スナップショット（2026-11-21）。
 - `scripts/council-trial.mjs` — 会議メンバー候補を「本番と同じ条件」で一斉に試す使い捨て計器。
@@ -345,6 +345,7 @@
 - `src/lib/sameOriginContribRankingDomShape.js` — watch ページ（live.nicovideo.jp＝content script と同一 origin）の gift
 - `src/lib/scrapeEventScoreRankingFromRichviewDom.js` — audition richview（イベント💎順位リスト想定）の DOM から順位つきスコア行を掬う純関数（PR2）。
 - `src/lib/srcKeyFingerprint.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/streamerRankingShare.js` — 配信者ごとの応援者順位(/live/total/?streamer=<ID>)を X に流す下書きの純関数。
 - `src/lib/summarizeDevMonitorGiftRanking.js` — v0.1.202 A-0: popup「詳しい状況（開発・切り分け用・折りたたみ）」の
 - `src/lib/supporterChikuranScore.js` — 「応援者ちくらん β」用のローカル集計コア。
 - `src/lib/supporterPowerScoring.js` — 応援者パワー診断スコアリング（OSINT Phase 2-A・v0.1.609）。
@@ -1917,7 +1918,8 @@
 ### 🪟 応援レーン・タイル (1版)
 - `v0.1.2427` 2026-12-11 — ABEMAで同じ人の短いコメントが消えるのを直した
 
-### 🩺 診断・状態速報 (1版)
+### 🩺 診断・状態速報 (2版)
+- `v0.1.2435` 2026-12-13 — コメビュのコピーが失敗しても写るように
 - `v0.1.2433` 2026-12-13 — URLコピーのボタンが元に戻らない不具合を修正
 
 ### 🧊 storage安定 (1版)
@@ -1926,11 +1928,10 @@
 ### ⚡ 描画・性能 (1版)
 - `v0.1.2433` 2026-12-13 — URLコピーのボタンが元に戻らない不具合を修正
 
-### その他 (7版)
+### その他 (6版)
 - `v0.1.2432` 2026-12-13 — コメンターが多い記録でもフォロー分析が出る
 - `v0.1.2428` 2026-12-11 — コメントの多い配信で横の欄が軽くなりました
 - `v0.1.2426` 2026-12-11 — 録画のマーケのボタンが点滅しなくなりました
 - `v0.1.2425` 2026-12-11 — 録画のマーケ分析が、そのサービスの言葉で出ます
 - `v0.1.2424` 2026-12-11 — 録画を開いた横の欄が、そのサービスの見出しで出ます
 - `v0.1.2416` 2026-12-09 — 灰のコメントを1行にして赤と青を見やすくした
-- `v0.1.2415` 2026-12-09 — 部品の検査がフォルダの奥まで届くようになりました
