@@ -1307,7 +1307,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3386)
+- 📁 **src/** (3387)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1737,7 +1737,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2975)
+  - 📁 **lib/** (2976)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2060,7 +2060,7 @@
       - `wwArchiveSeed2366.test.js`
       - `wwParse.js` — ふわっち(whowatch.tv)の配信とコメントを、YouTube 版の記録と同じ形にする(純関数)
       - `wwParse.test.js`
-    - 📁 **youtube/** (194)
+    - 📁 **youtube/** (195)
       - 📁 **fixtures/** (10)
         - 📁 **real-dom/** (9)
           - `README.md`
@@ -2152,6 +2152,7 @@
       - `ytPageMeta.test.js`
       - `ytPageViewerNavigation2263.test.js`
       - `ytPageViewerReader.js` — YouTube のページ自身の世界で、同時視聴者数を data 属性に置く。
+      - `ytPaidAmountCurrencyTable.test.js`
       - `ytPaidCommentAmountLocale.test.js`
       - `ytPanelExportTarget.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `ytPanelExportTarget.test.js`
