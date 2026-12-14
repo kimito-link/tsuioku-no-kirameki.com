@@ -989,6 +989,7 @@ import { createBroadcasterUidTracker } from '../lib/broadcasterUidTracker.js';
 import { STORY_GROWTH_REBUILD_REASON, createStoryGrowthRebuildReasonState, findStoryEntryDiff, noteStoryEntryDiff, noteStoryGrowthRebuildReason, noteStoryGrowthTarget, publishStoryGrowthRebuildNote } from '../lib/storyGrowthRebuildReasons.js';
 import { isMarketingExportTabFinished } from '../lib/marketingExportTabState.js';
 import { applyMarketingExportGate, shouldEarlyEnableMarketingButton } from '../lib/marketingExportGate.js';
+import { MAX_SELF_POSTED_ITEMS, selfPostedItemKey, sendSelfPostedRecentsOps, withInFlightSelfPosted } from '../lib/selfPostedRecentsOwner.js';
 
 // 0.1.1961: 描き直し1回で約3回呼ばれ、毎回タブを3通り問い合わせていた。400ms の間は前の答え(写し)を使い、タブが動いたら捨てる
 const watchTabCandidatesMemo = createShortLivedMemo((w) => collectWatchTabCandidatesUncached(w), { ttlMs: 400 });
@@ -4756,11 +4757,13 @@ function pickSupportGrowthTileForStory(userId, httpCandidate) {
   );
 }
 
-const MAX_SELF_POSTED_ITEMS = 48;
 const SELF_POST_DUPLICATE_WINDOW_MS = 5000;
 
 /** @type {{ liveId: string, at: number, textNorm: string }[]} */
 let selfPostedRecentsCache = [];
+/** 裏方へ「足す」を送ってまだ返事の無い自分の投稿(控えを書くのは裏方だけ: selfPostedRecentsOwner.js)。 */
+const selfPostedAppendsInFlight = new Map();
+const sendSelfPostedOps = (ops) => sendSelfPostedRecentsOps((m) => chrome.runtime.sendMessage(m), ops);
 
 const SELF_POST_MATCH_CACHE = {
   entriesRef: /** @type {PopupCommentEntry[]|null} */ (null),
@@ -4841,9 +4844,8 @@ function getOwnPostedMatchedIdSet(entries, liveId) {
  */
 function applySelfPostedRecentsFromBag(bag) {
   try {
-    selfPostedRecentsCache = filterValidSelfPostedRecents(
-      bag[KEY_SELF_POSTED_RECENTS]
-    );
+    const stored = filterValidSelfPostedRecents(bag[KEY_SELF_POSTED_RECENTS]);
+    selfPostedRecentsCache = withInFlightSelfPosted(stored, selfPostedAppendsInFlight.values());
   } catch {
     selfPostedRecentsCache = [];
   }
@@ -4877,9 +4879,10 @@ async function appendSelfPostedComment(liveId, rawText) {
   next.push(item);
   while (next.length > MAX_SELF_POSTED_ITEMS) next.shift();
   selfPostedRecentsCache = next;
-  void storageSetSafe({
-    [KEY_SELF_POSTED_RECENTS]: { items: next }
-  }).catch(() => {});
+  selfPostedAppendsInFlight.set(selfPostedItemKey(item), item);
+  void sendSelfPostedOps([{ kind: 'append', ...item, dedupeMs: SELF_POST_DUPLICATE_WINDOW_MS }]).finally(() =>
+    selfPostedAppendsInFlight.delete(selfPostedItemKey(item))
+  );
   return at;
 }
 
@@ -4905,15 +4908,10 @@ async function revertLastSelfPostedComment(liveId, rawText) {
     }
   }
   if (bestIdx < 0) return;
-  const next = selfPostedRecentsCache.filter((_, i) => i !== bestIdx);
-  selfPostedRecentsCache = next;
-  try {
-    await storageSetSafe({
-      [KEY_SELF_POSTED_RECENTS]: { items: next }
-    });
-  } catch {
-    // no-op
-  }
+  const gone = selfPostedRecentsCache[bestIdx];
+  selfPostedRecentsCache = selfPostedRecentsCache.filter((_, i) => i !== bestIdx);
+  selfPostedAppendsInFlight.delete(selfPostedItemKey(gone));
+  await sendSelfPostedOps([{ kind: 'remove', items: [gone] }]);
 }
 
 /**
@@ -16649,19 +16647,17 @@ async function refresh() {
       }
       if (reconciledOwnPosted.changed || reconciledOwnPosted.pendingChanged) {
         arr = reconciledOwnPosted.next;
+        const used = selfPostedRecentsCache.filter((it) => !reconciledOwnPosted.remaining.includes(it));
         selfPostedRecentsCache = reconciledOwnPosted.remaining;
         // 0.1.28 (AC): 同上。stale 世代の writeback を抑止。
         if (refreshGen !== watchPopupRefreshGeneration) return;
+        // 使った控えは裏方に消してもらう(控えを書くのは裏方だけ: selfPostedRecentsOwner.js)。
+        used.forEach((it) => selfPostedAppendsInFlight.delete(selfPostedItemKey(it)));
+        if (used.length) void sendSelfPostedOps([{ kind: 'remove', items: used }]);
         // v0.1.437: storage.set ハング根治。
-        await refreshTaskGuarded(
-          storageSetSafe({
-            ...(commentsChunked ? {} : { [key]: arr }),
-            [KEY_SELF_POSTED_RECENTS]: { items: selfPostedRecentsCache }
-          }),
-          1500,
-          'refresh_self_posted_storage_set_timeout',
-          false
-        );
+        if (!commentsChunked) {
+          await refreshTaskGuarded(storageSetSafe({ [key]: arr }), 1500, 'refresh_self_posted_storage_set_timeout', false);
+        }
       }
       if (refreshGen !== watchPopupRefreshGeneration) return;
       // v0.1.437: sendMessageToWatchTabs は内部で tabsSendMessageWithRetry 等が裸 await。

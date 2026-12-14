@@ -1,0 +1,52 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+
+const ROOT = join(__dirname, '..', '..');
+const read = (p) => readFileSync(join(ROOT, p), 'utf8');
+
+/** @param {string} dir */
+function walk(dir) {
+  /** @type {string[]} */
+  const out = [];
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) out.push(...walk(p));
+    else if (/\.(js|mjs)$/.test(name) && !name.includes('.test.')) out.push(p);
+  }
+  return out;
+}
+
+describe('自分の投稿の控え(nls_self_posted_recents)を書くのは裏方だけ', () => {
+  it('src のどこも控えを直接書かない(書くのは selfPostedRecentsOwner.js の1か所)', () => {
+    const writers = walk(join(ROOT, 'src'))
+      .filter((p) => /\[KEY_SELF_POSTED_RECENTS\]\s*:|['"]nls_self_posted_recents['"]\s*\]?\s*:/.test(readFileSync(p, 'utf8')))
+      .map((p) => relative(ROOT, p).replace(/\\/g, '/'));
+    expect(writers).toEqual(['src/lib/selfPostedRecentsOwner.js']);
+  });
+
+  it('popup の送信・取り消し・照合は操作を裏方へ送る', () => {
+    const src = read('src/extension/popup-entry.js');
+    expect(src).toContain("sendSelfPostedOps([{ kind: 'append', ...item, dedupeMs: SELF_POST_DUPLICATE_WINDOW_MS }])");
+    expect(src).toContain("await sendSelfPostedOps([{ kind: 'remove', items: [gone] }]);");
+    expect(src).toContain("sendSelfPostedOps([{ kind: 'remove', items: used }])");
+    expect(src).toContain('withInFlightSelfPosted(stored, selfPostedAppendsInFlight.values())');
+  });
+
+  it('content の入力欄からの送信と記録の消費も裏方へ送り、消費は行を書けたあと', () => {
+    const src = read('src/extension/content-entry.js');
+    expect(src).toMatch(/sendSelfPostedRecentsOps\(\(m\) => chrome\.runtime\.sendMessage\(m\), \[\n\s+\{ kind: 'append', liveId: lid, at: now, textNorm, textRaw: rawText, dedupeMs: SELF_POST_NATIVE_DEDUPE_MS \}/);
+    const write = src.indexOf('if (chunkMode && chunkCommentWrite) liveChunkIndex = chunkCommentWrite.index;');
+    const remove = src.indexOf("[{ kind: 'remove', items: used }], 1500)");
+    expect(write).toBeGreaterThan(-1);
+    expect(remove).toBeGreaterThan(write);
+  });
+
+  it('裏方は受け口のバンドルを読み込み、ビルドがそれを作る', () => {
+    expect(read('extension/background.js')).toContain("importScripts('dist/self-posted-sw.js')");
+    expect(read('scripts/build.mjs')).toContain("outfile: 'extension/dist/self-posted-sw.js'");
+    const entry = read('src/extension/self-posted-sw-entry.js');
+    expect(entry).toContain('chrome.runtime.onMessage.addListener');
+    expect(entry).toContain('createSelfPostedRecentsOwner');
+  });
+});
