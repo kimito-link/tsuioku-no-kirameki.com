@@ -4854,12 +4854,13 @@ function applySelfPostedRecentsFromBag(bag) {
 }
 
 /**
+ * 送信ボタンを押した瞬間に控えへ足す。重複・無効入力なら null。
+ * sent は裏方が控えを書き終えたら true(呼び出し側はこれを待ってから送る・#1354)。
  * @param {string} liveId
  * @param {string} rawText
- * @returns {Promise<number|null>} 楽観追記した押下時刻(at)。重複/無効入力で追記しなければ null
- *   (comment-post-speed-DESIGN.md §F: 即時paintの照合キーとして呼び出し側が使う)。
+ * @returns {{ item: { liveId: string, at: number, textNorm: string, textRaw?: string }, sent: Promise<boolean> }|null}
  */
-async function appendSelfPostedComment(liveId, rawText) {
+function appendSelfPostedComment(liveId, rawText) {
   const lid = String(liveId || '').trim().toLowerCase();
   const textNorm = normalizeCommentText(rawText);
   if (!lid || !textNorm) return null;
@@ -4882,38 +4883,22 @@ async function appendSelfPostedComment(liveId, rawText) {
   while (next.length > MAX_SELF_POSTED_ITEMS) next.shift();
   selfPostedRecentsCache = next;
   selfPostedAppendsInFlight.set(selfPostedItemKey(item), item);
-  void sendSelfPostedOps([{ kind: 'append', ...item, dedupeMs: SELF_POST_DUPLICATE_WINDOW_MS }]).finally(() =>
+  const sent = sendSelfPostedOps([{ kind: 'append', ...item, dedupeMs: SELF_POST_DUPLICATE_WINDOW_MS }]).finally(() =>
     selfPostedAppendsInFlight.delete(selfPostedItemKey(item))
   );
-  return at;
+  return { item, sent };
 }
 
 /**
- * 送信失敗時に直前の楽観追記を1件だけ戻す
- * @param {string} liveId
- * @param {string} rawText
+ * 送信に失敗したとき、その送信で足した控えだけを取り消す
+ * (同じ文の別の控えを消さない。2回目が重複で足されなかったときは何も消さない)。
+ * @param {{ liveId: string, at: number, textNorm: string }} item
  */
-async function revertLastSelfPostedComment(liveId, rawText) {
-  const lid = String(liveId || '').trim().toLowerCase();
-  const textNorm = normalizeCommentText(rawText);
-  if (!lid || !textNorm) return;
-  let bestIdx = -1;
-  let bestAt = -1;
-  for (let i = 0; i < selfPostedRecentsCache.length; i += 1) {
-    const it = selfPostedRecentsCache[i];
-    if (String(it.liveId).toLowerCase() !== lid) continue;
-    if (it.textNorm !== textNorm) continue;
-    const t = Number(it.at) || 0;
-    if (t >= bestAt) {
-      bestAt = t;
-      bestIdx = i;
-    }
-  }
-  if (bestIdx < 0) return;
-  const gone = selfPostedRecentsCache[bestIdx];
-  selfPostedRecentsCache = selfPostedRecentsCache.filter((_, i) => i !== bestIdx);
-  selfPostedAppendsInFlight.delete(selfPostedItemKey(gone));
-  await sendSelfPostedOps([{ kind: 'remove', items: [gone] }]);
+async function revertSelfPostedItem(item) {
+  const key = selfPostedItemKey(item);
+  selfPostedRecentsCache = selfPostedRecentsCache.filter((it) => selfPostedItemKey(it) !== key);
+  selfPostedAppendsInFlight.delete(key);
+  await sendSelfPostedOps([{ kind: 'remove', items: [item] }]);
 }
 
 /**
@@ -20547,7 +20532,8 @@ async function initPopup() {
       return;
     }
     const lvPost = String(exportBtn.dataset.liveId || '').trim().toLowerCase();
-    let optimisticLogged = false;
+    /** @type {ReturnType<typeof appendSelfPostedComment>} */
+    let appended = null;
     COMMENT_POST_UI_STATE.submitting = true;
     clearCommentPostNotice();
     paintCommentComposeUi();
@@ -20556,11 +20542,11 @@ async function initPopup() {
     triggerOpSoundHandlePress();
     try {
       if (lvPost && toggle.checked) {
-        void appendSelfPostedComment(lvPost, text).then((at) => {
-          if (typeof at === 'number') markCommentPostOptimisticPaint(at);
-          requestSelfCommentInstantPaint();
-        });
-        optimisticLogged = true;
+        appended = appendSelfPostedComment(lvPost, text);
+        if (appended) markCommentPostOptimisticPaint(appended.item.at);
+        requestSelfCommentInstantPaint();
+        // 控えが裏方に載ってから送る。届いた自分のコメントが控えより先に保存されると印が付かない(#1354)。
+        if (appended) await appended.sent;
       }
       // v0.1.396: context が切れていたら、送信中…固定を解きつつ復帰バナーを出す。
       if (!hasExtensionContext()) {
@@ -20615,11 +20601,11 @@ async function initPopup() {
       // 感度パッチ(2026-07-06): revert は「明確な失敗(ok===false かつ timedOutでない)」の
       //   ときだけ行う。タイムアウト/応答不明では楽観表示を取り消さない(ニコ生には届いている
       //   可能性があるコメントをレーンから消すと「一瞬載って消える」症状になるため)。
-      if (optimisticLogged && lvPost && shouldRevertOptimisticPost(result)) {
-        await revertLastSelfPostedComment(lvPost, text);
+      if (appended && shouldRevertOptimisticPost(result)) {
+        await revertSelfPostedItem(appended.item);
         _commentPostDiagCounters.revertCount += 1;
         publishCommentPostDiag();
-        optimisticLogged = false;
+        appended = null;
         // comment-post-speed-DESIGN.md §D: 「消す側」も表示側と同じ即時化で対にする
         // (表示だけ速くなり失敗コメの残留が相対的に悪化するのを防ぐ)。
         requestSelfCommentInstantPaint();
@@ -20647,8 +20633,8 @@ async function initPopup() {
       _commentPostDiagCounters.lastOutcome = 'fail';
       _commentPostDiagCounters.lastEventAt = Date.now();
       publishCommentPostDiag();
-      if (optimisticLogged && lvPost) {
-        await revertLastSelfPostedComment(lvPost, text).catch(() => {});
+      if (appended) {
+        await revertSelfPostedItem(appended.item).catch(() => {});
         _commentPostDiagCounters.revertCount += 1;
         publishCommentPostDiag();
         // comment-post-speed-DESIGN.md §D: 例外経路でも「消す側」を即時化で対にする。

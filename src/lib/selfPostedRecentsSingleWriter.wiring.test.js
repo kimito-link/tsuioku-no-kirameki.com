@@ -28,7 +28,9 @@ describe('自分の投稿の控え(nls_self_posted_recents)を書くのは裏方
   it('popup の送信・取り消し・照合は操作を裏方へ送る', () => {
     const src = read('src/extension/popup-entry.js');
     expect(src).toContain("sendSelfPostedOps([{ kind: 'append', ...item, dedupeMs: SELF_POST_DUPLICATE_WINDOW_MS }])");
-    expect(src).toContain("await sendSelfPostedOps([{ kind: 'remove', items: [gone] }]);");
+    expect(src).toContain("await sendSelfPostedOps([{ kind: 'remove', items: [item] }]);");
+    // 控えが裏方に載ってから送る(#1354)
+    expect(src).toContain('if (appended) await appended.sent;');
     expect(src).toContain('withInFlightSelfPosted(stored, selfPostedAppendsInFlight.values())');
   });
 
@@ -36,11 +38,13 @@ describe('自分の投稿の控え(nls_self_posted_recents)を書くのは裏方
     const popup = read('src/extension/popup-entry.js');
     const fn = popup.slice(popup.indexOf('function reconcileStoredOwnPostedEntries'), popup.indexOf('function buildDisplayCommentEntries'));
     expect(fn).not.toMatch(/sendSelfPostedOps|storageSetSafe/);
-    // popup が控えを消すのは自分の送信が失敗して取り消すときの1か所だけ。
+    // popup が控えを消すのは自分の送信が失敗して、その送信で足した控えを取り消すときの1か所だけ。
     expect(popup.match(/kind: 'remove'/g)).toHaveLength(1);
     const content = read('src/extension/content-entry.js');
     expect(content).toContain('pickSelfPostedMarks(chunkMode ? added : next, pendingItems, liveId, normalizeCommentText)');
-    expect(content.match(/kind: 'remove'/g)).toHaveLength(1);
+    // content が控えを消すのは、記録で使ったときと、ページの欄から送れなかったときの取り消しだけ。
+    expect(content.match(/kind: 'remove'/g)).toHaveLength(2);
+    expect(content).toContain("[{ kind: 'remove', items: [item] }]");
   });
 
   it('content の入力欄からの送信と記録の消費も裏方へ送り、消費は行を書けたあと', () => {

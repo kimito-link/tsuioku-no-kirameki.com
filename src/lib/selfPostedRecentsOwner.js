@@ -123,27 +123,51 @@ export function createSelfPostedRecentsOwner(deps) {
   };
 }
 
+/** 裏方が起き直している途中などで受け取れなかったとき、送り直すまでの間(ms)。 */
+export const SELF_POSTED_OPS_RETRY_DELAYS_MS = Object.freeze([250, 1000]);
+
 /**
  * popup / content 側: 操作を裏方へ送る。失敗・時間切れでも投げない。
+ * 受け取り手がいない(裏方の起き直し・更新直後)ですぐ失敗したときは、間をあけて送り直す。
+ * 足す・消すは同じ操作を2回当てても結果が同じなので、送り直しても二重にならない。
+ * 時間切れは送り直さない(記録の流れを長く止めない)。
  * @param {(msg: { type: string, ops: SelfPostedOp[] }) => Promise<unknown>|unknown} sendMessage
  * @param {SelfPostedOp[]} ops
  * @param {number} [timeoutMs]
+ * @param {readonly number[]} [retryDelaysMs]
  * @returns {Promise<boolean>} 裏方が受け取って当てたら true
  */
-export async function sendSelfPostedRecentsOps(sendMessage, ops, timeoutMs = 3000) {
+export async function sendSelfPostedRecentsOps(sendMessage, ops, timeoutMs = 3000, retryDelaysMs = SELF_POSTED_OPS_RETRY_DELAYS_MS) {
   if (!Array.isArray(ops) || !ops.length) return false;
+  for (let attempt = 0; ; attempt += 1) {
+    const res = await sendSelfPostedRecentsOpsOnce(sendMessage, ops, timeoutMs);
+    if (res === 'ok') return true;
+    if (res === 'timeout' || attempt >= retryDelaysMs.length) return false;
+    await new Promise((resolve) => setTimeout(resolve, retryDelaysMs[attempt]));
+  }
+}
+
+/**
+ * @param {(msg: { type: string, ops: SelfPostedOp[] }) => Promise<unknown>|unknown} sendMessage
+ * @param {SelfPostedOp[]} ops
+ * @param {number} timeoutMs
+ * @returns {Promise<'ok'|'failed'|'timeout'>}
+ */
+async function sendSelfPostedRecentsOpsOnce(sendMessage, ops, timeoutMs) {
+  const TIMED_OUT = Symbol('timeout');
   /** @type {ReturnType<typeof setTimeout>|undefined} */
   let timer;
   try {
     const res = await Promise.race([
       Promise.resolve(sendMessage({ type: SELF_POSTED_RECENTS_OPS_MSG, ops })),
       new Promise((resolve) => {
-        timer = setTimeout(() => resolve(null), timeoutMs);
+        timer = setTimeout(() => resolve(TIMED_OUT), timeoutMs);
       })
     ]);
-    return Boolean(res && typeof res === 'object' && /** @type {{ ok?: unknown }} */ (res).ok);
+    if (res === TIMED_OUT) return 'timeout';
+    return res && typeof res === 'object' && /** @type {{ ok?: unknown }} */ (res).ok ? 'ok' : 'failed';
   } catch {
-    return false;
+    return 'failed';
   } finally {
     if (timer !== undefined) clearTimeout(timer);
   }

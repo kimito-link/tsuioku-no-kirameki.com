@@ -48,7 +48,7 @@ export function withCommentPostDeadline(promise, ms = COMMENT_POST_DEADLINE_MS) 
 }
 
 /**
- * revertLastSelfPostedComment を呼んでよいかを判定する純関数。
+ * revertSelfPostedItem を呼んでよいかを判定する純関数。
  * 「明確な失敗(result.ok===false かつ timedOut でない)」のときだけ true。
  * タイムアウト/応答不明では楽観表示を取り消さない
  * (ニコ生に届いている可能性があるコメントをレーンから消すと「一瞬載って消える」症状になる)。

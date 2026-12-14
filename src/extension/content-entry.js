@@ -8819,33 +8819,34 @@ function readCommentEditorText(el) {
   return '';
 }
 
-/** @param {string} rawText */
+/**
+ * ページの入力欄から送ったコメントを、押した瞬間に控えへ足す(返り値は足した控え・重複なら null)。
+ * 欄が空くのを待ってから足すと、届いた自分のコメントが先に保存されて印が付かないことがある(#1354)。
+ * @param {string} rawText
+ */
 async function rememberNativeSelfPostedComment(rawText) {
   const lid = String(liveId || '').trim().toLowerCase();
   const textNorm = normalizeCommentText(rawText);
-  if (!lid || !textNorm || !hasExtensionContext()) return;
+  if (!lid || !textNorm || !hasExtensionContext()) return null;
   const now = Date.now();
   if (
     lastNativeSelfPost.liveId === lid &&
     lastNativeSelfPost.textNorm === textNorm &&
     now - lastNativeSelfPost.at < SELF_POST_NATIVE_DEDUPE_MS
   ) {
-    return;
+    return null;
   }
   lastNativeSelfPost = { liveId: lid, textNorm, at: now };
-  try {
-    // 控えを書くのは裏方だけ。popup・別タブと同時でも消えないよう「足す」操作を送る(selfPostedRecentsOwner.js)。
-    await sendSelfPostedRecentsOps((m) => chrome.runtime.sendMessage(m), [
-      { kind: 'append', liveId: lid, at: now, textNorm, textRaw: rawText, dedupeMs: SELF_POST_NATIVE_DEDUPE_MS }
-    ]);
-  } catch {
-    // no-op
-  }
+  const item = { liveId: lid, at: now, textNorm };
+  // 控えを書くのは裏方だけ。popup・別タブと同時でも消えないよう「足す」操作を送る(selfPostedRecentsOwner.js)。
+  await sendSelfPostedRecentsOps((m) => chrome.runtime.sendMessage(m), [
+    { kind: 'append', liveId: lid, at: now, textNorm, textRaw: rawText, dedupeMs: SELF_POST_NATIVE_DEDUPE_MS }
+  ]);
+  return item;
 }
 
 /**
- * 送信操作後に入力欄が空になる/変化したことを確認してから self-posted 履歴へ積む。
- * 「Enter しただけ」「送信失敗」を減らすための遅延確認。
+ * 送信操作の瞬間に控えへ足し、入力欄が最後まで送った文のまま(送れていない)なら控えを取り消す。
  *
  * @param {HTMLElement} editor
  * @param {string} rawText
@@ -8854,22 +8855,30 @@ function scheduleNativeSelfPostedConfirm(editor, rawText) {
   const expected = normalizeCommentText(rawText);
   const lid = String(liveId || '').trim().toLowerCase();
   if (!expected || !lid || !recording) return;
+  const remembered = rememberNativeSelfPostedComment(rawText);
   const probes = [...COMMENT_SUBMIT_CONFIRM_PROBE_MS];
+  const lastProbe = probes[probes.length - 1];
   let done = false;
   for (const delayMs of probes) {
     setTimeout(() => {
       if (done) return;
       if (!hasExtensionContext()) return;
-      if (!recording) return;
-      if (String(liveId || '').trim().toLowerCase() !== lid) return;
       const currentEditor =
         editor.isConnected && isVisibleElement(editor)
           ? editor
           : findCommentEditorElement();
       const currentText = normalizeCommentText(readCommentEditorText(currentEditor));
-      if (currentText && currentText === expected) return;
+      if (!currentText || currentText !== expected) {
+        done = true;
+        return;
+      }
+      if (delayMs !== lastProbe) return;
       done = true;
-      void rememberNativeSelfPostedComment(rawText);
+      void remembered.then((item) => {
+        if (!item) return;
+        if (lastNativeSelfPost.at === item.at) lastNativeSelfPost = { liveId: '', textNorm: '', at: 0 };
+        return sendSelfPostedRecentsOps((m) => chrome.runtime.sendMessage(m), [{ kind: 'remove', items: [item] }]);
+      });
     }, delayMs);
   }
 }
@@ -11426,6 +11435,7 @@ async function publishCommentTimelineMirrorFromContent(nowMs) {
 /**
  * バッチ（新規コメント行）をテールへ安く追記し、heartbeat（最終取り込みログ）を更新する。
  * @param {ParsedCommentRow[]} rows
+ * @returns {Promise<boolean>} 自分の投稿の控えと合う行が入った(すぐ畳み込んで印を保存する・#1354)
  */
 async function bufferRowsToTail(rows) {
   const enriched = enrichRowsWithInterceptedUserIds(rows);
@@ -11440,7 +11450,7 @@ async function bufferRowsToTail(rows) {
   );
   if (!fresh.length) {
     console.debug(formatPipelinePhase('tail_skip', { reason: 'no new rows' }));
-    return;
+    return false;
   }
   const tailLenBefore = tailRowsBuffer.length;
   tailRowsBuffer = appendToTail(tailRowsBuffer, fresh);
@@ -11483,11 +11493,22 @@ async function bufferRowsToTail(rows) {
   const pKey = panelSummaryStorageKey(liveId);
   /** @type {Record<string, unknown>|null} */
   let ingestLogPayload = null;
+  let selfPostedArrived = false;
   try {
     const logBag = await runStorageOpWithTimeout(
-      () => chrome.storage.local.get(KEY_COMMENT_INGEST_LOG),
+      () => chrome.storage.local.get([KEY_COMMENT_INGEST_LOG, KEY_SELF_POSTED_RECENTS]),
       INGEST_TIMING.persistWriteTimeoutMs
     );
+    // 印を付けるのは畳み込み(persistCommentRowsImpl)。ここでは合う行が来たかだけ見る。
+    //   大きな配信・静かな配信では畳み込みが遅く、そのあいだコメビュに印が出なかった。
+    const pending = filterValidSelfPostedRecents(logBag[KEY_SELF_POSTED_RECENTS]);
+    selfPostedArrived =
+      pending.length > 0 && pickSelfPostedMarks(
+        fresh.map((r, i) => ({ id: `tail${i}`, text: r.text, capturedAt: r.capturedAt })),
+        pending,
+        liveId,
+        normalizeCommentText
+      ).markedIds.size > 0;
     ingestLogPayload = maybeAppendCommentIngestLog(logBag[KEY_COMMENT_INGEST_LOG], {
       t: now,
       liveId: String(liveId || '').trim().toLowerCase(),
@@ -11528,6 +11549,7 @@ async function bufferRowsToTail(rows) {
     //   メイン正本は無事なので記録は失われない。
     console.debug(formatPipelinePhase('tail_write_timeout', {}));
   }
+  return selfPostedArrived;
 }
 
 /**
@@ -11809,7 +11831,7 @@ async function flushBatchViaTail(batch) {
     }
     return;
   }
-  await bufferRowsToTail(batch);
+  const selfPostedArrived = await bufferRowsToTail(batch);
   let hidden = false;
   try {
     hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
@@ -11822,6 +11844,7 @@ async function flushBatchViaTail(batch) {
   //   loneDedupe(text|uid|sec)で正す（capturedAt スタンプは loneDedupe を壊すので不可）。
   const commentNoLessInTail = countCommentNoLessRows(tailRowsBuffer);
   if (
+    selfPostedArrived ||
     shouldCompactTail({
       tailLength: tailRowsBuffer.length,
       sinceLastCompactMs: Date.now() - lastTailCompactAt,
@@ -11831,8 +11854,9 @@ async function flushBatchViaTail(batch) {
     })
   ) {
     await compactTailIntoMain({
-      reason:
-        commentNoLessInTail >= COMMENT_NO_LESS_COMPACT_MIN
+      reason: selfPostedArrived
+        ? 'compact_self_posted'
+        : commentNoLessInTail >= COMMENT_NO_LESS_COMPACT_MIN
           ? 'compact_noless'
           : hidden
             ? 'compact_hidden'

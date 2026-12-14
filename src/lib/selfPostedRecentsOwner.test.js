@@ -172,11 +172,24 @@ describe('sendSelfPostedRecentsOps / withInFlightSelfPosted', () => {
   });
 
   it('投げても・返事が来なくても投げ返さず false(空の操作は送らない)', async () => {
-    expect(await sendSelfPostedRecentsOps(() => { throw new Error('Extension context invalidated'); }, [{ kind: 'remove', items: [] }])).toBe(false);
-    expect(await sendSelfPostedRecentsOps(() => new Promise(() => {}), [{ kind: 'remove', items: [] }], 5)).toBe(false);
+    expect(await sendSelfPostedRecentsOps(() => { throw new Error('Extension context invalidated'); }, [{ kind: 'remove', items: [] }], 3000, [1, 1])).toBe(false);
+    let waited = 0;
+    expect(await sendSelfPostedRecentsOps(() => (waited += 1, new Promise(() => {})), [{ kind: 'remove', items: [] }], 5, [1, 1])).toBe(false);
+    expect(waited).toBe(1); // 時間切れは送り直さない(記録の流れを長く止めない)
     let called = false;
     expect(await sendSelfPostedRecentsOps(() => { called = true; }, [])).toBe(false);
     expect(called).toBe(false);
+  });
+
+  it('裏方が起き直していてすぐ失敗したら送り直す(#1354)', async () => {
+    let calls = 0;
+    const send = async () => {
+      calls += 1;
+      if (calls < 3) throw new Error('Could not establish connection. Receiving end does not exist.');
+      return { ok: true };
+    };
+    expect(await sendSelfPostedRecentsOps(send, [{ kind: 'append', liveId: 'lv1', at: now, textNorm: 'x' }], 3000, [1, 1])).toBe(true);
+    expect(calls).toBe(3);
   });
 
   it('裏方の返事待ちの追記を読み直した控えに重ねる(重複はしない)', () => {
