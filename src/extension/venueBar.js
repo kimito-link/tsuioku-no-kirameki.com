@@ -357,6 +357,7 @@ import { resolvePickupSpeaker } from '../lib/venuePickupSpeaker.js';
 // キャラライブの「本当に見えているか」実測計器(2026-08-25)。推測で3回外した反省で追加。
 import { collectCharaLiveCensus, charaLiveVerdict } from '../lib/charaLiveCensus.js';
 import { parseGiftCommentText, parseNicoadCommentText } from '../lib/parseGiftComment.js';
+import { giftThrowIdentityKey } from '../lib/giftEventStore.js';
 import {
   resolveGiftProjectile,
   resolveGiftThrowPath,
@@ -5148,8 +5149,7 @@ export function mountVenueBarButton(options = {}) {
       const point = Number(ev.point) || 0;
       // v0.1.783: NDGR event 経路は item_id を持つ → 実画像で投げられる。
       const itemId = String(ev.itemId || '').trim();
-      const key = `${uid}|${ev.capturedAt || ''}|${item}|${point}`;
-      if (thrownGiftEventKeys.has(key)) continue;
+      const key = giftThrowIdentityKey(ev); if (thrownGiftEventKeys.has(key)) continue; // 本文の1件にあとで NDGR が組になっても同じ鍵=2回投げない・2回読まない
       thrownGiftEventKeys.add(key);
       // seen 集合の暴走防止(直近のみ保持)。
       if (thrownGiftEventKeys.size > 400) {

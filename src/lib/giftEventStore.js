@@ -135,6 +135,28 @@ export function appendGiftEvents(
   return { next: trimmed, added, storageTouched: true };
 }
 
+/**
+ * 1回の投げを見分ける鍵(会場の投げ演出・効果音・読み上げ、コメビュの新着判定が「もう出したか」を見る鍵)。
+ *   本文から先に入れた1件へ、あとから NDGR が組になると送り主の番号・アイテムID・メッセージが埋まる。
+ *   それを鍵に入れると、同じ1回が別の投げに見えて演出も声も2回出る。
+ *   組にしても変わらないもの(先に入れた時刻・名前・アイテム名・pt)だけで作る。
+ *   appendGiftEvents は組にするとき時刻を先の方のまま残し、名前・アイテム名・pt は isSameGiftThrow で一致を確かめている。
+ *   コメビュの行(at)にもそのまま使えるよう、時刻は capturedAt が無ければ at を見る。
+ * @param {Record<string, any>|null|undefined} ev 保存されたギフト(StoredGiftEvent)またはコメビュのギフト行
+ * @returns {string}
+ */
+export function giftThrowIdentityKey(ev) {
+  const e = ev && typeof ev === 'object' ? ev : {};
+  const at = Number(e.capturedAt ?? e.at);
+  const point = Number(e.point);
+  return JSON.stringify([
+    Number.isFinite(at) && at >= 0 ? at : 0,
+    normGiftText(String(e.nickname ?? '').trim().slice(0, 200)),
+    normGiftText(String(e.itemName ?? '').trim().slice(0, 120)),
+    Number.isFinite(point) && point >= 0 ? Math.floor(point) : 0
+  ]);
+}
+
 /** 同じ投げとみなす時間の幅(NDGR とコメント欄の描画・走査のずれを吸収する)。 */
 const SAME_THROW_WINDOW_MS = 3 * 60_000;
 

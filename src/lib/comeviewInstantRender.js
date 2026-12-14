@@ -1,5 +1,6 @@
 // comeviewInstantRender.js — コメビュ別窓で行を即時描画する純ロジック(本文の切り詰め・行の隠し判定など)。
 import { comeviewUserKeyForRow } from './comeviewActions.js';
+import { giftThrowIdentityKey } from './giftEventStore.js';
 
 /** @param {unknown} value @param {number} max */
 function clippedText(value, max) {
@@ -159,15 +160,9 @@ function comeviewSnapshotRowIdentity(row, kind) {
   const capturedAt = Number.isFinite(at) ? at : 0;
   const userId = clippedText(source.userId, 40);
   if (kind === 'gift') {
-    const point = Number(source.point);
-    return JSON.stringify([
-      'g',
-      userId,
-      clippedText(source.itemName, 120),
-      Number.isFinite(point) && point >= 0 ? Math.floor(point) : 0,
-      clippedText(source.message, 300),
-      capturedAt
-    ]);
+    // 送り主の番号・メッセージは鍵に入れない: 本文から先に入れたギフトへ、あとで NDGR が組になると埋まる。
+    //   入れていると同じ1回が「新しく足された行」に見え、コメビュに2行出て2回読まれた(giftEventStore.giftThrowIdentityKey)。
+    return `g${giftThrowIdentityKey(source)}`;
   }
   return JSON.stringify([
     'c',
