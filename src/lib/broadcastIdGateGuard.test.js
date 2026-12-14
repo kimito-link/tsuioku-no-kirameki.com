@@ -98,8 +98,6 @@ const ALLOWLIST = Object.freeze([
   { file: 'src/extension/popup/report/htmlReportDocument.js', pattern: 'anchoredLv', count: 4, reason: R_UNCHECKED },
   { file: 'src/extension/marketing-export-entry.js', pattern: 'anchoredLv', count: 4, reason: 'YouTube 擬似 lv の見分け・イベントスコアの保存キー・書き出しの番組 ID(ch は未確認)' },
   { file: 'src/extension/offscreen-entry.js', pattern: 'anchoredLv', count: 1, reason: 'コメント IDB の経路(停止中)' },
-  { file: 'src/extension/comeview-entry.js', pattern: 'anchoredLv', count: 1, reason: 'コメビュー経路一式(背景・comeviewLivePush と同時に直す必要がある)' },
-  { file: 'src/lib/comeviewLivePush.js', pattern: 'anchoredLv', count: 2, reason: 'コメビュー経路一式(背景・comeview-entry と同時に直す必要がある)' },
   { file: 'src/extension/venueBar.js', pattern: 'lvOnlyCapture', count: 1, reason: R_UNCHECKED },
   { file: 'src/lib/commenterFollowCache.js', pattern: 'anchoredLv', count: 2, reason: R_UNCHECKED },
   { file: 'src/lib/anonNumberLedger.js', pattern: 'anchoredLv', count: 1, reason: '匿名番号の台帳の保存キー(ch 対応は保存量の確認が要る)' },
@@ -109,8 +107,8 @@ const ALLOWLIST = Object.freeze([
   {
     file: 'extension/background.js',
     pattern: 'anchoredLv',
-    count: 9,
-    reason: '手書きで部品を読めない背景。koken/nicoad/audition の API・コメント IDB(停止中)・巡回・遡り取得・コメビュー'
+    count: 8,
+    reason: '手書きで部品を読めない背景。koken/nicoad/audition の API・コメント IDB(停止中)・巡回・遡り取得'
   },
   { file: 'extension/background.js', pattern: 'slashLv', count: 1, reason: 'nicoad の /live/publish/lv… パス' },
   { file: 'extension/background.js', pattern: 'lvOnlyCapture', count: 4, reason: '巡回タブの掃除・診断・遡り取得の前面タブ・次の放送(ch は未確認)' }

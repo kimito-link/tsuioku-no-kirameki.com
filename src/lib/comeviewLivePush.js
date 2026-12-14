@@ -8,11 +8,25 @@
 //   ★表示は今までどおり storage 経由(この経路は読み上げ専用)。同じコメントは commentNo で1回だけ読む。
 //   ★コメビュが開いていなければ port が無い=content 側は何もしない(費用ゼロ)。
 
+import { extractLiveIdFromUrl, isBroadcastId } from './broadcastUrl.js';
+
 /** コメビュ → watch タブの port 名。 */
 export const COMEVIEW_LIVE_PORT_NAME = 'nls-comeview-live-v1';
 
 /** port で流すメッセージの種類。 */
 export const COMEVIEW_LIVE_ROWS_TYPE = 'nls_comeview_live_rows';
+
+/**
+ * watch URL(nls_last_watch_url・タブの URL)から、コメビュが追う放送 ID を取る。
+ *   lv… と ch…(チャンネル枠)の両方。content はチャンネル放送を ch… のまま記録する
+ *   (nls_ctail_ch… など)ので、lv だけを拾うとコメビュが「配信を探しています…」のまま何も出さない。
+ * @param {unknown} url
+ * @returns {string} 正規化した放送 ID(小文字)。無ければ空文字。
+ */
+export function comeviewLiveIdFromUrl(url) {
+  const id = extractLiveIdFromUrl(String(url ?? '')) || '';
+  return isBroadcastId(id) ? id : '';
+}
 
 /** 1回に流す最大件数(一気に来たときに port を詰まらせない。読み上げの列も8件まで)。 */
 export const COMEVIEW_LIVE_PUSH_MAX_ROWS = 50;
@@ -41,7 +55,7 @@ export function parseComeviewLiveMessage(msg) {
   const m = /** @type {any} */ (msg);
   if (!m || typeof m !== 'object' || m.type !== COMEVIEW_LIVE_ROWS_TYPE) return null;
   const liveId = String(m.liveId || '').trim().toLowerCase();
-  if (!/^lv\d{1,15}$/.test(liveId) || !Array.isArray(m.rows)) return null;
+  if (!isBroadcastId(liveId) || !Array.isArray(m.rows)) return null;
   return { liveId, rows: pickComeviewPushRows(m.rows) };
 }
 
@@ -74,22 +88,21 @@ export function takeUnreadVoiceItems(items, readNos, noOf, limit = COMEVIEW_VOIC
 }
 
 /**
- * コメビュが繋ぐ watch タブを選ぶ。URL にその配信の lv を含むタブのうち、最後に使ったもの。
+ * コメビュが繋ぐ watch タブを選ぶ。URL がその放送(lv… / ch…)のタブのうち、最後に使ったもの。
  * @param {readonly { id?: number, url?: string, lastAccessed?: number }[]} tabs
  * @param {string} liveId
  * @returns {number | null}
  */
 export function pickWatchTabIdForLive(tabs, liveId) {
   const lv = String(liveId || '').trim().toLowerCase();
-  if (!/^lv\d{1,15}$/.test(lv) || !Array.isArray(tabs)) return null;
+  if (!isBroadcastId(lv) || !Array.isArray(tabs)) return null;
   let best = null;
   let bestAt = -Infinity;
   for (const t of tabs) {
     if (!t || typeof t.id !== 'number') continue;
     const url = String(t.url || '').toLowerCase();
     if (!/\/watch\//.test(url)) continue;
-    const m = url.match(/lv\d{1,15}/);
-    if (!m || m[0] !== lv) continue;
+    if (comeviewLiveIdFromUrl(url) !== lv) continue;
     const at = Number(t.lastAccessed) || 0;
     if (at > bestAt) { best = t.id; bestAt = at; }
   }

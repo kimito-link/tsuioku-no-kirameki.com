@@ -98,7 +98,8 @@ import {
   pickUnseenComeviewGifts,
   isComeviewNearBottom
 } from '../lib/comeviewInstantRender.js';
-import { takeUnreadVoiceItems } from '../lib/comeviewLivePush.js';
+import { takeUnreadVoiceItems, comeviewLiveIdFromUrl } from '../lib/comeviewLivePush.js';
+import { isBroadcastId, readBroadcastIdParam } from '../lib/broadcastUrl.js';
 import { wireVoiceQualitySetting } from './voiceQualitySetting.js';
 import { createComeviewLivePushClient } from './comeviewLivePushClient.js';
 import { resolveVoiceForUser, voiceSpeakerKeyForItem } from '../lib/voiceAssignment.js';
@@ -482,15 +483,9 @@ const CV_ACTION_ICONS = {
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 9V4h1a1 1 0 0 0 0-2H7a1 1 0 0 0 0 2h1v5l-2 3v2h5v6l1 1 1-1v-6h5v-2l-2-3z"/></svg>'
 };
 
+// ?lv= は lv… も ch…(チャンネル枠)も受ける(会場・自窓の「コメビュを開く」がそのまま渡す)。
 function resolveLiveIdFromUrl() {
-  try {
-    const p = new URLSearchParams(window.location.search).get('lv') || '';
-    const m = String(p).trim().toLowerCase().match(/lv\d{1,15}/);
-    if (m) return m[0];
-  } catch {
-    /* no-op */
-  }
-  return '';
+  return readBroadcastIdParam(window.location.search);
 }
 
 async function resolveLiveIdFromStorage() {
@@ -514,9 +509,7 @@ async function resolveLiveIdFromStorage() {
       () => chrome.storage.local.get(KEY_LAST_WATCH_URL),
       COMEVIEW_BOOT_READ_TIMEOUT_MS
     );
-    const url = String(bag?.[KEY_LAST_WATCH_URL] || '');
-    const m = url.toLowerCase().match(/lv\d{1,15}/);
-    if (m) return m[0];
+    return comeviewLiveIdFromUrl(bag?.[KEY_LAST_WATCH_URL]);
   } catch {
     /* timeout/失敗は空で続行(起動を止めない) */
   }
@@ -558,7 +551,7 @@ function paintCvLiveMeta() {
 
 async function switchToLiveId(nextLiveId) {
   const lv = String(nextLiveId || '').trim().toLowerCase();
-  if (!/^lv\d{1,15}$/.test(lv) || lv === _liveId) return;
+  if (!isBroadcastId(lv) || lv === _liveId) return;
   _liveId = lv;
   paintCvLiveMeta();
   // 前配信の表示・既読・読み上げキューをリセットして新配信を一から読む。
@@ -2878,9 +2871,8 @@ function wireStorageChanges() {
     const pinKey = _liveId ? comeviewPinStorageKey(_liveId) : '';
     // 配信切替に追従(?lv= 明示窓は固定)。watch タブが別配信へ移ったら自動で新配信を読む。
     if (!_explicitLiveId && changes[KEY_LAST_WATCH_URL]) {
-      const url = String(changes[KEY_LAST_WATCH_URL].newValue || '');
-      const m = url.toLowerCase().match(/lv\d{1,15}/);
-      if (m && m[0] !== _liveId) void switchToLiveId(m[0]);
+      const next = comeviewLiveIdFromUrl(changes[KEY_LAST_WATCH_URL].newValue);
+      if (next && next !== _liveId) void switchToLiveId(next);
     }
     if (changes[KEY_LIVE_BROADCASTER_CTX]) {
       _broadcasterCtx = normalizeBroadcasterCtx(changes[KEY_LIVE_BROADCASTER_CTX].newValue);
