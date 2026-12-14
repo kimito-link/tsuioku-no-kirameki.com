@@ -7,6 +7,7 @@
  */
 import { escapeAttr, escapeHtml } from './htmlEscape.js';
 import { formatJstHm, formatJstMdHm } from './eventLiveBoardModel.js';
+import { isEventWatchUrl } from './eventBoardOnAirJoin.js';
 
 const fmt = (/** @type {number} */ n) => Math.trunc(n).toLocaleString('en-US');
 
@@ -158,8 +159,23 @@ export function buildEventSelfCardHtml(m, opts = {}) {
 }
 
 /**
- * 全員一覧の行（chunk 分だけ）。自分の行は強調。
- * @param {ReturnType<typeof import('./eventLiveBoardModel.js').buildEventFullListRows>} rows
+ * 行の名前の前に出す「配信中」の印（2026-12-14・#1358）。放送の lv が分かれば押すと新しいタブで開く。
+ * 名前より前に置くので、名前が長くても印は切れない。
+ * @param {{ watchUrl: string } | null | undefined} live
+ */
+export function buildEventRowLiveHtml(live) {
+  if (!live) return '';
+  const url = String(live.watchUrl || '');
+  if (!isEventWatchUrl(url)) return `<span class="nl-evb__live">配信中</span>`;
+  return (
+    `<a class="nl-evb__live nl-evb__live--link" href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer"` +
+    ` title="この配信を新しいタブで開く" aria-label="配信中・この配信を新しいタブで開く">▶配信中</a>`
+  );
+}
+
+/**
+ * 全員一覧の行（chunk 分だけ）。自分の行は強調。配信中の人は名前の前に「▶配信中」（押すとその放送）。
+ * @param {Array<ReturnType<typeof import('./eventLiveBoardModel.js').buildEventFullListRows>[number] & { live?: { watchUrl: string } | null }>} rows
  * @param {{ separate: boolean }} opts
  */
 export function buildEventFullListRowsHtml(rows, opts) {
@@ -171,7 +187,7 @@ export function buildEventFullListRowsHtml(rows, opts) {
     html +=
       `<li class="nl-evb__row${r.isSelf ? ' nl-evb__row--self' : ''}"${r.isSelf ? ' data-evb-self="1"' : ''}>` +
       `<span class="nl-evb__row-rank">${r.rank}</span>` +
-      `<span class="nl-evb__row-name">${escapeHtml(r.name)}${r.isSelf ? '（この配信）' : ''}</span>` +
+      `<span class="nl-evb__row-name">${buildEventRowLiveHtml(r.live)}${escapeHtml(r.name)}${r.isSelf ? '（この配信）' : ''}</span>` +
       `<span class="nl-evb__row-score">💎${fmt(r.score)}</span>` +
       (extra.length ? `<span class="nl-evb__row-extra">${extra.join('・')}</span>` : '') +
       `</li>`;

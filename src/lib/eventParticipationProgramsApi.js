@@ -1,4 +1,5 @@
 import { safeHttpUrl as sanitizeHttpUrl } from './htmlText.js';
+import { eventWatchUrlFromProgramId } from './eventBoardOnAirJoin.js';
 /**
  * ニコ生「企画イベント参加番組一覧」公式 JSON API の URL 組立 & 正規化（純関数）。
  *
@@ -291,4 +292,46 @@ export function normalizeEventParticipationResponse(json, options = {}) {
   });
 
   return rows.length > 0 ? rows : null;
+}
+
+/**
+ * いま配信中（ON_AIR）の参加番組を「配信者 uid → 放送 lv」で取り出す（2026-12-14・#1358）。
+ *
+ * popup の「参加者全員の順位を見る」で、各行に「配信中」と放送を開く印を付けるために使う
+ * （突き合わせは src/lib/eventBoardOnAirJoin.js）。順位表の行の id は audition の item_id で、
+ * item_type が user のときはニコニコの数値 user id。この API の programProvider.programProviderId
+ * も数値 user id なので、ここでは記名（正の整数 uid）の配信者だけを拾う。チャンネル等は拾わない。
+ *
+ *   - 自分の番組も含める（normalize と違い除外しない。順位表には自分の行もある）。
+ *   - 同じ配信者が複数番組で配信中なら、開ける lv を持つ方、次に視聴者数が多い方（同数なら先に出た方）。
+ *   - programId が lv 形式でなければ '' にする（印は出すがリンクは作らない）。
+ *
+ * @param {unknown} json 参加番組一覧 API の生 JSON
+ * @returns {Array<{ uid: string, programId: string }>} 形が違えば []
+ */
+export function pickEventParticipationOnAir(json) {
+  if (!isLikelyEventParticipationShape(json)) return [];
+  const data = /** @type {any[]} */ (/** @type {Record<string, any>} */ (json).data);
+  /** @type {Map<string, { uid: string, programId: string, viewers: number }>} */
+  const byUid = new Map();
+  for (const item of data) {
+    if (!item || typeof item !== 'object' || !isOnAir(item)) continue;
+    const provider =
+      item.programProvider && typeof item.programProvider === 'object' ? item.programProvider : {};
+    const uid = String(provider.programProviderId == null ? '' : provider.programProviderId).trim();
+    if (!PLANNING_EVENT_ID_RE.test(uid)) continue; // 正の整数 user のみ（同じ形の厳格パターン）
+    const lv = String(item.programId == null ? '' : item.programId).trim().toLowerCase();
+    const programId = eventWatchUrlFromProgramId(lv) ? lv : '';
+    const viewers = pickMetric(item, 'viewers');
+    const prev = byUid.get(uid);
+    const better = !prev
+      ? true
+      : !!programId !== !!prev.programId
+        ? !!programId // 開ける lv を持つ方を優先
+        : viewers > prev.viewers;
+    if (better) {
+      byUid.set(uid, { uid, programId, viewers });
+    }
+  }
+  return Array.from(byUid.values(), (v) => ({ uid: v.uid, programId: v.programId }));
 }

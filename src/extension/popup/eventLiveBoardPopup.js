@@ -18,6 +18,8 @@ import {
   AUDITION_EVENT_ANNOTATION_MESSAGE_TYPE,
   normalizeAuditionFullRankingPages
 } from '../../lib/auditionEventRankingApi.js';
+import { eventParticipationStorageKey } from '../../lib/eventParticipationProgramsApi.js';
+import { buildOnAirByUserId, attachEventBoardOnAir } from '../../lib/eventBoardOnAirJoin.js';
 
 /* ------------------------------------------------------------------ */
 /* 2026-11-21 Phase 2: イベント💎ボード（いまの順位・pt・次の順位まで を先頭に）           */
@@ -48,6 +50,8 @@ let _evbShown = EVB_FIRST_CHUNK;
 /** @type {ReturnType<typeof setInterval> | null} */
 let _evbFullTimer = null;
 let _evbWired = false;
+/** 参加番組の名簿（content が保存・#1358）。全員一覧の「配信中」の印に使う。 @type {unknown} */
+let _evbParticipation = null;
 
 /** @param {string} key */
 function evbAnnotationFor(key) {
@@ -95,7 +99,10 @@ function evbRenderFullList() {
   }
   const ann = evbAnnotationFor(ev.key);
   const model = buildEventLiveBoardModel(ev, ann);
-  const all = buildEventFullListRows(_evbFull.rows, ev.self && ev.self.id ? ev.self.id : '', ann);
+  const all = attachEventBoardOnAir(
+    buildEventFullListRows(_evbFull.rows, ev.self && ev.self.id ? ev.self.id : '', ann),
+    buildOnAirByUserId(_evbParticipation, Date.now())
+  );
   const shown = Math.min(_evbShown, all.length);
   head.innerHTML = buildEventFullListHeadHtml({
     scoreLabel: model.scoreLabel,
@@ -232,8 +239,10 @@ export async function refreshEventLiveBoardAsync(liveId, getBroadcasterName) {
   if (/^lv\d{1,15}$/.test(lid)) {
     try {
       const sKey = eventScoreRankingStorageKey(lid);
-      const bag = await chrome.storage.local.get([sKey]);
+      const pKey = eventParticipationStorageKey(lid);
+      const bag = await chrome.storage.local.get([sKey, pKey]);
       const sv = /** @type {any} */ (bag[sKey]);
+      _evbParticipation = bag[pKey] || null;
       if (sv && typeof sv === 'object' && Array.isArray(sv.events)) {
         events = sv.events.filter((/** @type {any} */ e) => e && typeof e === 'object' && typeof e.key === 'string' && e.self);
       }

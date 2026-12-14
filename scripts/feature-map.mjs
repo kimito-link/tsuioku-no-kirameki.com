@@ -312,9 +312,6 @@ const STORAGE_DISCONNECT_BASELINE = new Set([
   //   `nls_nicoad_api_ranking_${lid}` でキーを作り、nico-timeshift-surface.js は引数で受けた store.get で読むため取りこぼす偽陽性。
   //   nicoadContribStorage.wiring.test.js が書き手・読み手・接頭辞の一致を照合する。
   'fn:nicoadContribStorageKey',
-  // 本物の断線(#1358): イベント参加配信者の一覧を content-entry.js が取得・保存するが、読む場所がどこにも無い。
-  //   見せるか取得をやめるかを決めて直したら、この行を消す。
-  'fn:eventParticipationStorageKey',
 ]);
 
 /**

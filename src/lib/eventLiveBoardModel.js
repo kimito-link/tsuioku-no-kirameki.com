@@ -17,7 +17,7 @@
  */
 
 /**
- * @typedef {{ id: string, name: string, rank: number, score: number, thumbnailUrl?: string }} BoardRow
+ * @typedef {{ id: string, name: string, rank: number, score: number, thumbnailUrl?: string, type?: string }} BoardRow
  * @typedef {{
  *   ok?: boolean,
  *   separateEventRanking?: boolean,
@@ -217,6 +217,7 @@ export function buildEventFullListRows(rows, selfId, ann) {
     const d = deriveEventNumbers(String(r.id), r.score, ann);
     out.push({
       id: String(r.id),
+      type: typeof r.type === 'string' ? r.type : '',
       name: String(r.name || ''),
       rank: r.rank,
       score: r.score,

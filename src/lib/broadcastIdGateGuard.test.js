@@ -54,6 +54,7 @@ const ALLOWLIST = Object.freeze([
   { file: 'src/lib/kokenGiftHistoryFetchClient.js', pattern: 'anchoredLv', count: 1, reason: R_API },
   { file: 'src/lib/nicoadContributionRankingApi.js', pattern: 'anchoredLv', count: 1, reason: R_API },
   { file: 'src/lib/auditionEventRankingApi.js', pattern: 'anchoredLv', count: 1, reason: R_API },
+  { file: 'src/lib/eventBoardOnAirJoin.js', pattern: 'anchoredLv', count: 1, reason: 'イベント参加番組 API の programId(lv)だけを放送リンクにする' },
   { file: 'src/lib/eventScoreRankingRelay.js', pattern: 'anchoredLv', count: 2, reason: 'イベントのスコアランキング(API とその保存キー)が lv 単位' },
   { file: 'src/lib/liveRankingView.js', pattern: 'anchoredLv', count: 1, reason: 'ニコ生ランキング API の番組 ID(lv)' },
   { file: 'src/lib/nicoliveRankingPick.js', pattern: 'anchoredLv', count: 1, reason: 'ニコ生ランキング API の番組 ID(lv)' },

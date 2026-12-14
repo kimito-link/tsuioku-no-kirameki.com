@@ -401,6 +401,7 @@ import {
 import { observeAdRanking, adObservationStorageKey } from '../lib/adObservationLog.js';
 import {
   normalizeEventParticipationResponse,
+  pickEventParticipationOnAir,
   eventParticipationStorageKey,
   EVENT_PARTICIPATION_STORAGE_PREFIX,
   EVENT_PARTICIPATION_FETCH_MESSAGE_TYPE
@@ -15345,6 +15346,8 @@ function maybeFetchEventParticipationMirrorOnce() {
             .set({
               [eventParticipationStorageKey(selfLid)]: {
                 rows,
+                // #1358: popup「参加者全員の順位を見る」の「配信中」の印（uid → 放送 lv）。
+                onAir: pickEventParticipationOnAir(resp.json),
                 capturedAt: Date.now(),
                 liveId: selfLid,
                 planningEventId: eventId
