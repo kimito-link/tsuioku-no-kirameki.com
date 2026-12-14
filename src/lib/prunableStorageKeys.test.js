@@ -150,3 +150,42 @@ describe('stalePerLiveCapturedAtKeys(配信別キーを実際に消す対象を�
     expect(stalePerLiveCapturedAtKeys(bag, P, 'lv1', NaN, DAY)).toEqual([]);
   });
 });
+
+import { staleLiveEndedKeys, LIVE_ENDED_PRUNE_TTL_MS } from './prunableStorageKeys.js';
+
+describe('配信終了の印(nls_live_ended_<lv|ch>)も定期 prune の対象(増え続けない)', () => {
+  const NOW = 1_800_000_000_000;
+  const DAY = LIVE_ENDED_PRUNE_TTL_MS;
+  it("'nls_live_ended_' が prefix 一覧に入り、lv / ch の印が拾われる", () => {
+    expect(PRUNABLE_STORAGE_KEY_PREFIXES).toContain('nls_live_ended_');
+    expect(
+      pickPrunableStorageKeys(['nls_live_ended_lv111', 'nls_live_ended_ch222', 'nls_comments_lv111'])
+    ).toEqual(['nls_live_ended_lv111', 'nls_live_ended_ch222']);
+  });
+  it('endedAt が 24h より古い・不明・壊れた印は消し、新しい印は残す', () => {
+    const bag = {
+      nls_live_ended_lv1: { liveId: 'lv1', endedAt: NOW - DAY - 1 },
+      nls_live_ended_ch2: { liveId: 'ch2', endedAt: NOW - 60_000 },
+      nls_live_ended_ch3: { liveId: 'ch3', endedAt: 0 },
+      nls_live_ended_lv4: 'broken',
+      nls_highlight_ledger_v1_lv5: { capturedAt: 0 }
+    };
+    expect(staleLiveEndedKeys(bag, 'lv9', NOW).sort()).toEqual([
+      'nls_live_ended_ch3',
+      'nls_live_ended_lv1',
+      'nls_live_ended_lv4'
+    ]);
+  });
+  it('★現在視聴中の配信(ch も)の印は古くても消さない', () => {
+    const bag = {
+      nls_live_ended_ch7: { liveId: 'ch7', endedAt: NOW - DAY * 3 },
+      nls_live_ended_lv8: { liveId: 'lv8', endedAt: NOW - DAY * 3 }
+    };
+    expect(staleLiveEndedKeys(bag, 'CH7', NOW)).toEqual(['nls_live_ended_lv8']);
+  });
+  it('capturedAt を見る既存の呼び方は変わらない(既定の時刻項目は capturedAt)', () => {
+    const P = 'nls_highlight_ledger_v1_';
+    const bag = { [P + 'lv1']: { capturedAt: NOW - 1000, endedAt: 0 } };
+    expect(stalePerLiveCapturedAtKeys(bag, P, 'lv9', NOW, DAY)).toEqual([]);
+  });
+});

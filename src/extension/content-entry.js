@@ -218,7 +218,7 @@ import {
 } from '../lib/officialEventDomBundle.js';
 import { determineNorthStarLaneState } from '../lib/northStarLaneReason.js';
 import { makeLaneResult } from '../lib/northStarLaneResult.js';
-import { liveEndedStorageKey, buildLiveEndedFlag } from '../lib/liveEndedFlag.js';
+import { liveEndedStorageKey, buildLiveEndedFlagOnEnd } from '../lib/liveEndedFlag.js';
 import {
   scrapeContributionRankingFromDom,
   hasContributionRankingDomSignal,
@@ -236,7 +236,7 @@ import {
   EVENT_SCORE_RANKING_STORAGE_PREFIX,
   validateEventScoreRankingRelayPayload
 } from '../lib/eventScoreRankingRelay.js';
-import { pickPrunableStorageKeys } from '../lib/prunableStorageKeys.js';
+import { pickPrunableStorageKeys, staleLiveEndedKeys } from '../lib/prunableStorageKeys.js';
 import { pruneStaleHighlightLedgers } from '../lib/highlightLedger.js';
 // ★v0.1.1393: 公式「なふだを表示」トグルをPOPから操作する(探し方は lib 側=テスト可能)。
 import {
@@ -1642,22 +1642,15 @@ function maybeRunEndedBulkHarvest() {
   //   tabs.query には残るため、「視聴中」で更新が止まった終了枠を区別できるようにする)。
   if (endedDetected) {
     const endedLv = String(liveId || '').trim().toLowerCase();
-    if (/^lv\d{1,15}$/.test(endedLv)) {
-      // ★v0.1.1535: 終了時の経過秒を凍結(begin 既知時のみ)。伸び続ける「配信時間46時間」を止める。
-      const bms = programBeginAtMs;
-      const elapsedSecAtEnd = (typeof bms === 'number' && Number.isFinite(bms) && bms > 0) ? Math.max(0, Math.floor((now - bms) / 1000)) : null;
-      try {
-        chrome.storage.local
-          .set({
-            [liveEndedStorageKey(endedLv)]: buildLiveEndedFlag({
-              liveId: endedLv,
-              endedAt: now,
-              elapsedSecAtEnd
-            })
-          })
-          .catch(() => {});
-      } catch {
-        /* context invalidated 時は無視 */
+    if (isBroadcastId(endedLv)) {
+      // チャンネル放送(ch…)も印を書く(lv だけだと終了後も「視聴中」と経過時間が伸び続けていた)。
+      const endedFlag = buildLiveEndedFlagOnEnd({ liveId: endedLv, nowMs: now, programBeginAtMs });
+      if (endedFlag) {
+        try {
+          chrome.storage.local.set({ [liveEndedStorageKey(endedLv)]: endedFlag }).catch(() => {});
+        } catch {
+          /* context invalidated 時は無視 */
+        }
       }
     }
   }
@@ -18553,6 +18546,11 @@ async function persistOfficialEventDomBundleNow() {
         } catch { /* best-effort */ }
       }
       try { await pruneStaleHighlightLedgers(all, lid, Date.now(), (ks) => chrome.storage.local.remove(ks)); } catch { /* best-effort */ } // 配信別ハイライト台帳(24h・現lv保護)
+      try {
+        // 配信終了の印(24h・現在の配信は保護)。消す人が居ないと視聴した配信の数だけ増え続ける。
+        const staleEnded = staleLiveEndedKeys(all, lid, Date.now());
+        if (staleEnded.length) await chrome.storage.local.remove(staleEnded);
+      } catch { /* best-effort */ }
       // 核心: koken API 鏡の専用キー（kokenContribStorageKey）も同規約で cleanup
       // （現 lv は保護、別 lv で 24h 超 or capturedAt 不明は prune）。キー累積防止。
       try {
