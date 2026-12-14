@@ -1307,7 +1307,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3379)
+- 📁 **src/** (3380)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1737,7 +1737,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2968)
+  - 📁 **lib/** (2969)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2434,6 +2434,7 @@
     - `broadcastDurationLabel.extra.test.js`
     - `broadcastDurationLabel.js` — HTML レポートの「配信時間」表示ラベルを純粋に整形する。
     - `broadcastDurationLabel.test.js`
+    - `broadcastIdGateGuard.test.js`
     - `broadcastNarrativeBuilder.js` — コメント本文だけから「配信内容の流れ」を再構成する純粋関数。
     - `broadcastNarrativeBuilder.test.js`
     - `broadcastReportSummary.js` — HTML レポート / マーケ分析の双方で使う「放送全体の純粋集計」。
