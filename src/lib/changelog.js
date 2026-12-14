@@ -22,6 +22,16 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2470',
+    date: '2026-12-14',
+    summary: '同じギフトの2回目の通知も数えるようにしました',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      '同じ人が同じギフトを2回贈ったとき、コメント欄の通知だけからでも2回として数えるようにしました',
+      '同じ通知を何度読み直しても、スクロールで行が描き直されても回数は増えません',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2469',
     date: '2026-12-14',
     summary: '1回のギフトが2回分に数えられる不具合を直しました',
@@ -221,16 +231,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     items: Object.freeze([
       'コメビュでその人に付けたニックネームが、名前読みをONにしたときの声には使われず、元の名前のまま読まれていたのを直しました',
       '読みにくい名前に読み仮名のニックネームを付けたり、匿名さんに名前を付けたりすると、一覧と同じ名前で読み上げます',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2450',
-    date: '2026-12-14',
-    summary: 'YouTubeの保存ファイル名の化けを直しました',
-    platforms: Object.freeze(['youtube']),
-    items: Object.freeze([
-      'YouTubeの配信の記録やマーケ分析を保存するとき、配信タイトルの40字目にかかる絵文字が半分に切れて、ファイル名の最後に「�」が出ていたのを直しました',
-      '半分に切れてしまう絵文字はファイル名に入れないようにしたので、保存したファイルの名前が化けずに読めます',
     ]),
   })
 ]);

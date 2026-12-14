@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2450',
+    date: '2026-12-14',
+    summary: 'YouTubeの保存ファイル名の化けを直しました',
+    platforms: Object.freeze(['youtube']),
+    items: Object.freeze([
+      'YouTubeの配信の記録やマーケ分析を保存するとき、配信タイトルの40字目にかかる絵文字が半分に切れて、ファイル名の最後に「�」が出ていたのを直しました',
+      '半分に切れてしまう絵文字はファイル名に入れないようにしたので、保存したファイルの名前が化けずに読めます',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2449',
     date: '2026-12-14',
     summary: 'あとから埋めたYouTubeの絵文字を直しました',
