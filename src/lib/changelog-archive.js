@@ -24,6 +24,14 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2439',
+    date: '2026-12-13',
+    summary: 'ライブビューが読み込みのまま止まるのを直した',
+    items: Object.freeze([
+      'スマホで開いたときにまだデータが無くても、あとで届いたら画面を出すようにした',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2438',
     date: '2026-12-13',
     summary: 'スマホで電波が無いときの文言を直した',
