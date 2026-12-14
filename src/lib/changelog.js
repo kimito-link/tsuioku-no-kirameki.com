@@ -22,6 +22,18 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2459',
+    date: '2026-12-14',
+    summary: 'チャンネル放送でも過去コメントを遡って取得',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      'チャンネル放送のページを途中から開いたとき、配信開始までの過去コメントを遡って取り込まなかったのを直しました',
+      'チャンネル放送で、取りこぼしたコメントを後から追いかけて取る処理が動いていなかったのを直しました',
+      'チャンネル放送のHTMLレポートで、ギフトや広告で応援した人の数が数えられていなかったのを直しました',
+      'チャンネル放送のHTMLレポートで、公式の来場者数・コメント数と来場の推移を読まずに出していたのを直しました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2458',
     date: '2026-12-14',
     summary: 'チャンネル放送でもパネルのレーンと数字が更新',
@@ -202,14 +214,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     items: Object.freeze([
       '動画のコメントが読み込まれるたびに、横の欄の顔の列が一瞬縮んで戻る揺れが残っていたのを直しました',
       'スマホからのコメントが送れなかったとき、3秒待たずにすぐ送り直せるようにした',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2439',
-    date: '2026-12-13',
-    summary: 'ライブビューが読み込みのまま止まるのを直した',
-    items: Object.freeze([
-      'スマホで開いたときにまだデータが無くても、あとで届いたら画面を出すようにした',
     ]),
   })
 ]);
