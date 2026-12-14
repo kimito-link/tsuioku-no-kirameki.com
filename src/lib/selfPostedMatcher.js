@@ -212,3 +212,44 @@ export function matchesAnySelfPostedRecent(entry, recents, liveId, opts = {}) {
   }
   return false;
 }
+
+/**
+ * 届いた行に「自分のコメント」の印を付け、使った控えを選ぶ。
+ *
+ * 控えを使う(消す)のは、行を保存する content の記録(persistCommentRowsImpl)だけ。
+ * popup が先に控えを消すと、チャンク保存では popup は行を書き戻せないので、
+ * 数秒後にテールを畳み込むときには控えが空で、印が付かないまま保存されていた(#1354)。
+ *
+ * @param {{ id?: unknown, text?: unknown, capturedAt?: unknown, selfPosted?: unknown }[]} rows 印を付けてよい行
+ * @param {SelfPostedRecent[]} pendingItems 控え
+ * @param {string} liveId
+ * @param {(text: unknown) => string} normalize 本文の正規化(normalizeCommentText)
+ * @returns {{ markedIds: Set<string>, usedItems: SelfPostedRecent[], remainingItems: SelfPostedRecent[] }}
+ */
+export function pickSelfPostedMarks(rows, pendingItems, liveId, normalize) {
+  const items = Array.isArray(pendingItems) ? pendingItems : [];
+  const recents = prepareSelfPostedMatchRecents(items, liveId);
+  if (!recents.length || !Array.isArray(rows) || !rows.length) {
+    return { markedIds: new Set(), usedItems: [], remainingItems: items };
+  }
+  // 控えより30秒以上前の行は照合の窓の外。全件保存では古い行の本文を作らずに済む。
+  const floor = recents[0].at - SELF_POST_MATCH_EARLY_MS;
+  /** @type {SelfPostedMatchEntry[]} */
+  const entries = [];
+  for (let i = 0; i < rows.length; i += 1) {
+    const row = rows[i];
+    if (!row || row.selfPosted) continue;
+    const capturedAt = Number(row.capturedAt) || 0;
+    if (capturedAt < floor) continue;
+    const id = String(row.id || '').trim();
+    const textNorm = normalize(row.text);
+    if (!id || !textNorm) continue;
+    entries.push({ id, textNorm, capturedAt, index: i });
+  }
+  const { matchedIds, consumedIndexes } = matchSelfPostedRecents(entries, recents);
+  return {
+    markedIds: matchedIds,
+    usedItems: items.filter((_, i) => consumedIndexes.has(i)),
+    remainingItems: items.filter((_, i) => !consumedIndexes.has(i))
+  };
+}

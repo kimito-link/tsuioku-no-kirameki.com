@@ -4763,6 +4763,8 @@ const SELF_POST_DUPLICATE_WINDOW_MS = 5000;
 let selfPostedRecentsCache = [];
 /** 裏方へ「足す」を送ってまだ返事の無い自分の投稿(控えを書くのは裏方だけ: selfPostedRecentsOwner.js)。 */
 const selfPostedAppendsInFlight = new Map();
+/** 画面反映(echo)の時間を測り終えた控え(selfPostedItemKey)。 */
+const selfPostedEchoMeasured = new Set();
 const sendSelfPostedOps = (ops) => sendSelfPostedRecentsOps((m) => chrome.runtime.sendMessage(m), ops);
 
 const SELF_POST_MATCH_CACHE = {
@@ -4852,12 +4854,13 @@ function applySelfPostedRecentsFromBag(bag) {
 }
 
 /**
+ * 送信ボタンを押した瞬間に控えへ足す。重複・無効入力なら null。
+ * sent は裏方が控えを書き終えたら true(呼び出し側はこれを待ってから送る・#1354)。
  * @param {string} liveId
  * @param {string} rawText
- * @returns {Promise<number|null>} 楽観追記した押下時刻(at)。重複/無効入力で追記しなければ null
- *   (comment-post-speed-DESIGN.md §F: 即時paintの照合キーとして呼び出し側が使う)。
+ * @returns {{ item: { liveId: string, at: number, textNorm: string, textRaw?: string }, sent: Promise<boolean> }|null}
  */
-async function appendSelfPostedComment(liveId, rawText) {
+function appendSelfPostedComment(liveId, rawText) {
   const lid = String(liveId || '').trim().toLowerCase();
   const textNorm = normalizeCommentText(rawText);
   if (!lid || !textNorm) return null;
@@ -4880,38 +4883,22 @@ async function appendSelfPostedComment(liveId, rawText) {
   while (next.length > MAX_SELF_POSTED_ITEMS) next.shift();
   selfPostedRecentsCache = next;
   selfPostedAppendsInFlight.set(selfPostedItemKey(item), item);
-  void sendSelfPostedOps([{ kind: 'append', ...item, dedupeMs: SELF_POST_DUPLICATE_WINDOW_MS }]).finally(() =>
+  const sent = sendSelfPostedOps([{ kind: 'append', ...item, dedupeMs: SELF_POST_DUPLICATE_WINDOW_MS }]).finally(() =>
     selfPostedAppendsInFlight.delete(selfPostedItemKey(item))
   );
-  return at;
+  return { item, sent };
 }
 
 /**
- * 送信失敗時に直前の楽観追記を1件だけ戻す
- * @param {string} liveId
- * @param {string} rawText
+ * 送信に失敗したとき、その送信で足した控えだけを取り消す
+ * (同じ文の別の控えを消さない。2回目が重複で足されなかったときは何も消さない)。
+ * @param {{ liveId: string, at: number, textNorm: string }} item
  */
-async function revertLastSelfPostedComment(liveId, rawText) {
-  const lid = String(liveId || '').trim().toLowerCase();
-  const textNorm = normalizeCommentText(rawText);
-  if (!lid || !textNorm) return;
-  let bestIdx = -1;
-  let bestAt = -1;
-  for (let i = 0; i < selfPostedRecentsCache.length; i += 1) {
-    const it = selfPostedRecentsCache[i];
-    if (String(it.liveId).toLowerCase() !== lid) continue;
-    if (it.textNorm !== textNorm) continue;
-    const t = Number(it.at) || 0;
-    if (t >= bestAt) {
-      bestAt = t;
-      bestIdx = i;
-    }
-  }
-  if (bestIdx < 0) return;
-  const gone = selfPostedRecentsCache[bestIdx];
-  selfPostedRecentsCache = selfPostedRecentsCache.filter((_, i) => i !== bestIdx);
-  selfPostedAppendsInFlight.delete(selfPostedItemKey(gone));
-  await sendSelfPostedOps([{ kind: 'remove', items: [gone] }]);
+async function revertSelfPostedItem(item) {
+  const key = selfPostedItemKey(item);
+  selfPostedRecentsCache = selfPostedRecentsCache.filter((it) => selfPostedItemKey(it) !== key);
+  selfPostedAppendsInFlight.delete(key);
+  await sendSelfPostedOps([{ kind: 'remove', items: [item] }]);
 }
 
 /**
@@ -5259,39 +5246,24 @@ function matchSelfPostedRecentsToEntries(entries, liveId) {
 }
 
 /**
- * popup 側で自己投稿の後追い確定を行う。
- * content 側で確定し損ねた既存保存コメントにも selfPosted を焼き込み、
- * 消費済みの保留キューを storage から取り除く。
+ * 自分の投稿の控えと照合できた行に、画面の上でだけ「自分のコメント」の印を付ける。
+ * 控えは消さず、保存にも書かない。控えを使って保存へ印を書くのは content の記録
+ * (persistCommentRowsImpl → selfPostedMatcher.js#pickSelfPostedMarks)だけ。
+ * ここで控えを消すと、チャンク保存では popup が行を書き戻せないまま控えだけ無くなり、
+ * テールを畳み込むときに印が付かなかった(#1354)。
  *
  * @param {PopupCommentEntry[]|null|undefined} entries
  * @param {string} liveId
- * @returns {{ next: PopupCommentEntry[], remaining: { liveId: string, at: number, textNorm: string }[], changed: boolean, pendingChanged: boolean, consumedAts: number[] }}
+ * @returns {{ next: PopupCommentEntry[], changed: boolean, matchedItems: typeof selfPostedRecentsCache }}
  */
 function reconcileStoredOwnPostedEntries(entries, liveId) {
   const list = Array.isArray(entries) ? entries : [];
   const lid = String(liveId || '').trim().toLowerCase();
   if (!lid || !list.length || !selfPostedRecentsCache.length) {
-    return {
-      next: list,
-      remaining: selfPostedRecentsCache,
-      changed: false,
-      pendingChanged: false,
-      consumedAts: []
-    };
+    return { next: list, changed: false, matchedItems: [] };
   }
-
   const { matchedIds, consumedIndexes } = matchSelfPostedRecentsToEntries(list, lid);
-
-  if (!matchedIds.size && !consumedIndexes.size) {
-    return {
-      next: list,
-      remaining: selfPostedRecentsCache,
-      changed: false,
-      pendingChanged: false,
-      consumedAts: []
-    };
-  }
-
+  if (!matchedIds.size) return { next: list, changed: false, matchedItems: [] };
   let changed = false;
   const next = list.map((entry) => {
     const id = popupEntryStableId(entry, lid);
@@ -5299,24 +5271,10 @@ function reconcileStoredOwnPostedEntries(entries, liveId) {
     changed = true;
     return { ...entry, selfPosted: true };
   });
-
-  // 感度実測(2026-07-06): 照合成立=「押下→実フィード到着確定」の瞬間。consumedIndexes は
-  //   selfPostedRecentsCache 側の index なので、その .at(押下時刻)をここで拾って呼び出し側へ
-  //   渡す。revert/TTL失効で consumedIndexes に入らなかった pending は含まれない
-  //   (照合不成立では記録しない=嘘をつかない)。
-  /** @type {number[]} */
-  const consumedAts = [];
-  for (const i of consumedIndexes) {
-    const at = Number(selfPostedRecentsCache[i]?.at) || 0;
-    if (at > 0) consumedAts.push(at);
-  }
-
   return {
     next,
-    remaining: selfPostedRecentsCache.filter((_, i) => !consumedIndexes.has(i)),
     changed,
-    pendingChanged: consumedIndexes.size > 0,
-    consumedAts
+    matchedItems: selfPostedRecentsCache.filter((_, i) => consumedIndexes.has(i))
   };
 }
 
@@ -16628,14 +16586,19 @@ async function refresh() {
         STORY_AVATAR_DIAG_STATE.interceptWithAvatar = 0;
       }
       const reconciledOwnPosted = reconcileStoredOwnPostedEntries(arr, lv);
-      // 感度実測(2026-07-06): 照合成立=画面反映(echo)確定の瞬間。consumedAts は
-      //   押下時刻(appendSelfPostedComment 時点の Date.now())なので、ここで
-      //   echoMs = 今 - 押下時刻 を出す。複数件が同時に照合成立した場合は時刻昇順に
-      //   1件ずつ EMA へ通す(古いものから均す=直近値が最後に残る)。
-      if (reconciledOwnPosted.consumedAts.length > 0) {
+      if (reconciledOwnPosted.changed) arr = reconciledOwnPosted.next;
+      // 感度実測(2026-07-06): 照合成立=画面反映(echo)確定の瞬間。押下時刻(at)から echoMs を出す。
+      //   控えは content が保存するまで残るので、同じ控えを refresh のたびに数えないよう1件1回だけ。
+      const echoAts = [];
+      for (const it of reconciledOwnPosted.matchedItems) {
+        const k = selfPostedItemKey(it);
+        if (selfPostedEchoMeasured.has(k)) continue;
+        selfPostedEchoMeasured.add(k);
+        if (Number(it.at) > 0) echoAts.push(Number(it.at));
+      }
+      if (echoAts.length > 0) {
         const echoNow = Date.now();
-        const sortedAts = [...reconciledOwnPosted.consumedAts].sort((a, b) => a - b);
-        for (const at of sortedAts) {
+        for (const at of echoAts.sort((a, b) => a - b)) {
           const echoMs = Math.max(0, echoNow - at);
           _commentPostDiagCounters.lastEchoMs = echoMs;
           _commentPostDiagCounters.avgEchoMs = computeCommentEchoAverage(
@@ -16644,20 +16607,6 @@ async function refresh() {
           );
         }
         publishCommentPostDiag();
-      }
-      if (reconciledOwnPosted.changed || reconciledOwnPosted.pendingChanged) {
-        arr = reconciledOwnPosted.next;
-        const used = selfPostedRecentsCache.filter((it) => !reconciledOwnPosted.remaining.includes(it));
-        selfPostedRecentsCache = reconciledOwnPosted.remaining;
-        // 0.1.28 (AC): 同上。stale 世代の writeback を抑止。
-        if (refreshGen !== watchPopupRefreshGeneration) return;
-        // 使った控えは裏方に消してもらう(控えを書くのは裏方だけ: selfPostedRecentsOwner.js)。
-        used.forEach((it) => selfPostedAppendsInFlight.delete(selfPostedItemKey(it)));
-        if (used.length) void sendSelfPostedOps([{ kind: 'remove', items: used }]);
-        // v0.1.437: storage.set ハング根治。
-        if (!commentsChunked) {
-          await refreshTaskGuarded(storageSetSafe({ [key]: arr }), 1500, 'refresh_self_posted_storage_set_timeout', false);
-        }
       }
       if (refreshGen !== watchPopupRefreshGeneration) return;
       // v0.1.437: sendMessageToWatchTabs は内部で tabsSendMessageWithRetry 等が裸 await。
@@ -20583,7 +20532,8 @@ async function initPopup() {
       return;
     }
     const lvPost = String(exportBtn.dataset.liveId || '').trim().toLowerCase();
-    let optimisticLogged = false;
+    /** @type {ReturnType<typeof appendSelfPostedComment>} */
+    let appended = null;
     COMMENT_POST_UI_STATE.submitting = true;
     clearCommentPostNotice();
     paintCommentComposeUi();
@@ -20592,11 +20542,11 @@ async function initPopup() {
     triggerOpSoundHandlePress();
     try {
       if (lvPost && toggle.checked) {
-        void appendSelfPostedComment(lvPost, text).then((at) => {
-          if (typeof at === 'number') markCommentPostOptimisticPaint(at);
-          requestSelfCommentInstantPaint();
-        });
-        optimisticLogged = true;
+        appended = appendSelfPostedComment(lvPost, text);
+        if (appended) markCommentPostOptimisticPaint(appended.item.at);
+        requestSelfCommentInstantPaint();
+        // 控えが裏方に載ってから送る。届いた自分のコメントが控えより先に保存されると印が付かない(#1354)。
+        if (appended) await appended.sent;
       }
       // v0.1.396: context が切れていたら、送信中…固定を解きつつ復帰バナーを出す。
       if (!hasExtensionContext()) {
@@ -20651,11 +20601,11 @@ async function initPopup() {
       // 感度パッチ(2026-07-06): revert は「明確な失敗(ok===false かつ timedOutでない)」の
       //   ときだけ行う。タイムアウト/応答不明では楽観表示を取り消さない(ニコ生には届いている
       //   可能性があるコメントをレーンから消すと「一瞬載って消える」症状になるため)。
-      if (optimisticLogged && lvPost && shouldRevertOptimisticPost(result)) {
-        await revertLastSelfPostedComment(lvPost, text);
+      if (appended && shouldRevertOptimisticPost(result)) {
+        await revertSelfPostedItem(appended.item);
         _commentPostDiagCounters.revertCount += 1;
         publishCommentPostDiag();
-        optimisticLogged = false;
+        appended = null;
         // comment-post-speed-DESIGN.md §D: 「消す側」も表示側と同じ即時化で対にする
         // (表示だけ速くなり失敗コメの残留が相対的に悪化するのを防ぐ)。
         requestSelfCommentInstantPaint();
@@ -20683,8 +20633,8 @@ async function initPopup() {
       _commentPostDiagCounters.lastOutcome = 'fail';
       _commentPostDiagCounters.lastEventAt = Date.now();
       publishCommentPostDiag();
-      if (optimisticLogged && lvPost) {
-        await revertLastSelfPostedComment(lvPost, text).catch(() => {});
+      if (appended) {
+        await revertSelfPostedItem(appended.item).catch(() => {});
         _commentPostDiagCounters.revertCount += 1;
         publishCommentPostDiag();
         // comment-post-speed-DESIGN.md §D: 例外経路でも「消す側」を即時化で対にする。

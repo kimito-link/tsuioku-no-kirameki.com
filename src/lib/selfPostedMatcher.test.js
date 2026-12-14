@@ -6,6 +6,7 @@ import {
   filterValidSelfPostedRecents,
   matchSelfPostedRecents,
   matchesAnySelfPostedRecent,
+  pickSelfPostedMarks,
   prepareSelfPostedMatchRecents
 } from './selfPostedMatcher.js';
 
@@ -341,5 +342,69 @@ describe('matchesAnySelfPostedRecent', () => {
     expect(matchesAnySelfPostedRecent({ textNorm: 'x', capturedAt: 1 }, null, 'lv')).toBe(
       false
     );
+  });
+});
+
+describe('pickSelfPostedMarks(印を付けて控えを使う正本・#1354)', () => {
+  const norm = (t) => String(t ?? '').trim();
+  const lv = 'lv888888888';
+  const t0 = 1_800_000_000_000;
+  const item = (text, at) => ({ liveId: lv, at, textNorm: text });
+  const row = (id, text, capturedAt, extra = {}) => ({ id, text, capturedAt, ...extra });
+
+  it('5秒おきに3件連投しても、まとめて畳み込むとき3件とも印が付き、控えを3件とも使う', () => {
+    const pending = [item('連投1', t0), item('連投2', t0 + 5600), item('連投3', t0 + 11200)];
+    const tail = [
+      row('a', 'ほかの人', t0 + 100),
+      row('b', '連投1', t0 + 300),
+      row('c', '連投2', t0 + 5900),
+      row('d', '連投3', t0 + 11500)
+    ];
+    const r = pickSelfPostedMarks(tail, pending, lv, norm);
+    expect([...r.markedIds].sort()).toEqual(['b', 'c', 'd']);
+    expect(r.usedItems).toHaveLength(3);
+    expect(r.remainingItems).toEqual([]);
+  });
+
+  it('ページの欄と横の欄からほぼ同時に送った2件の両方に印が付く', () => {
+    const pending = [item('ページから', t0 + 130), item('横の欄から', t0)];
+    const r = pickSelfPostedMarks(
+      [row('p', 'ページから', t0 + 400), row('q', '横の欄から', t0 + 380)],
+      pending,
+      lv,
+      norm
+    );
+    expect([...r.markedIds].sort()).toEqual(['p', 'q']);
+  });
+
+  it('同じ文を他の人も書いたら、送った件数ぶんだけ印を付ける', () => {
+    const r = pickSelfPostedMarks(
+      [row('x', 'こんにちは', t0 + 200), row('y', 'こんにちは', t0 + 900)],
+      [item('こんにちは', t0)],
+      lv,
+      norm
+    );
+    expect([...r.markedIds]).toEqual(['x']);
+  });
+
+  it('まだ届いていない控えは使わずに残す(次の畳み込みで使う)', () => {
+    const pending = [item('届いた', t0), item('まだ', t0 + 1000)];
+    const r = pickSelfPostedMarks([row('a', '届いた', t0 + 200)], pending, lv, norm);
+    expect(r.usedItems).toEqual([pending[0]]);
+    expect(r.remainingItems).toEqual([pending[1]]);
+  });
+
+  it('印が付いている行・別の放送の控え・窓より古い行には付けない', () => {
+    const r = pickSelfPostedMarks(
+      [
+        row('done', 'A', t0 + 100, { selfPosted: true }),
+        row('old', 'B', t0 - 60_000)
+      ],
+      [item('A', t0), item('B', t0), { liveId: 'lv1', at: t0, textNorm: 'A' }],
+      lv,
+      norm
+    );
+    expect(r.markedIds.size).toBe(0);
+    expect(r.remainingItems).toHaveLength(3);
   });
 });

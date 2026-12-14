@@ -21,7 +21,7 @@
  *   okCount: number,       // result.ok===true だった回数
  *   failCount: number,     // 明確な失敗(ok===false かつ timedOut でない)だった回数
  *   timeoutCount: number,  // 総締切超過(timedOut===true)だった回数
- *   revertCount: number,   // revertLastSelfPostedComment を実行した回数
+ *   revertCount: number,   // revertSelfPostedItem を実行した回数
  *   totalRetryAttempts: number, // tryPostOnFrame 呼び出し回数の累計(フレーム試行回数)
  *   lastTotalMs: number,   // 直近1回の総所要ms
  *   lastOutcome: string,   // 直近1回の結果種別('ok'|'fail'|'timeout'|'')

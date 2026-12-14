@@ -644,7 +644,7 @@ import { DEEP_HARVEST_REASONS } from '../lib/deepHarvestReason.js';
 import { formatPipelinePhase } from '../lib/commentPipelineLog.js';
 import { planDeepExportSweep } from '../lib/deepExportPolicy.js';
 import { applyInlineHostPlacementReset } from '../lib/inlineHostLayoutReset.js';
-import { filterValidSelfPostedRecents } from '../lib/selfPostedMatcher.js';
+import { filterValidSelfPostedRecents, pickSelfPostedMarks } from '../lib/selfPostedMatcher.js';
 import {
   mergeNdgrBacklogWithCap,
   shouldDeferNdgrFlushUntilLiveId
@@ -769,8 +769,6 @@ let lastTabVisibleHarvestAt = 0;
  */
 const RANKING_VISIBLE_RETRY_MIN_MS = 60_000;
 let lastRankingVisibleRetryAt = 0;
-const SELF_POST_MATCH_LATE_MS = 10 * 60 * 1000;
-const SELF_POST_MATCH_EARLY_MS = 30 * 1000;
 const AUTO_BACKUP_LIVES_MAX = 40;
 const SNAPSHOT_LINK_RELS = new Set([
   'alternate',
@@ -8819,33 +8817,34 @@ function readCommentEditorText(el) {
   return '';
 }
 
-/** @param {string} rawText */
+/**
+ * ページの入力欄から送ったコメントを、押した瞬間に控えへ足す(返り値は足した控え・重複なら null)。
+ * 欄が空くのを待ってから足すと、届いた自分のコメントが先に保存されて印が付かないことがある(#1354)。
+ * @param {string} rawText
+ */
 async function rememberNativeSelfPostedComment(rawText) {
   const lid = String(liveId || '').trim().toLowerCase();
   const textNorm = normalizeCommentText(rawText);
-  if (!lid || !textNorm || !hasExtensionContext()) return;
+  if (!lid || !textNorm || !hasExtensionContext()) return null;
   const now = Date.now();
   if (
     lastNativeSelfPost.liveId === lid &&
     lastNativeSelfPost.textNorm === textNorm &&
     now - lastNativeSelfPost.at < SELF_POST_NATIVE_DEDUPE_MS
   ) {
-    return;
+    return null;
   }
   lastNativeSelfPost = { liveId: lid, textNorm, at: now };
-  try {
-    // 控えを書くのは裏方だけ。popup・別タブと同時でも消えないよう「足す」操作を送る(selfPostedRecentsOwner.js)。
-    await sendSelfPostedRecentsOps((m) => chrome.runtime.sendMessage(m), [
-      { kind: 'append', liveId: lid, at: now, textNorm, textRaw: rawText, dedupeMs: SELF_POST_NATIVE_DEDUPE_MS }
-    ]);
-  } catch {
-    // no-op
-  }
+  const item = { liveId: lid, at: now, textNorm };
+  // 控えを書くのは裏方だけ。popup・別タブと同時でも消えないよう「足す」操作を送る(selfPostedRecentsOwner.js)。
+  await sendSelfPostedRecentsOps((m) => chrome.runtime.sendMessage(m), [
+    { kind: 'append', liveId: lid, at: now, textNorm, textRaw: rawText, dedupeMs: SELF_POST_NATIVE_DEDUPE_MS }
+  ]);
+  return item;
 }
 
 /**
- * 送信操作後に入力欄が空になる/変化したことを確認してから self-posted 履歴へ積む。
- * 「Enter しただけ」「送信失敗」を減らすための遅延確認。
+ * 送信操作の瞬間に控えへ足し、入力欄が最後まで送った文のまま(送れていない)なら控えを取り消す。
  *
  * @param {HTMLElement} editor
  * @param {string} rawText
@@ -8854,22 +8853,30 @@ function scheduleNativeSelfPostedConfirm(editor, rawText) {
   const expected = normalizeCommentText(rawText);
   const lid = String(liveId || '').trim().toLowerCase();
   if (!expected || !lid || !recording) return;
+  const remembered = rememberNativeSelfPostedComment(rawText);
   const probes = [...COMMENT_SUBMIT_CONFIRM_PROBE_MS];
+  const lastProbe = probes[probes.length - 1];
   let done = false;
   for (const delayMs of probes) {
     setTimeout(() => {
       if (done) return;
       if (!hasExtensionContext()) return;
-      if (!recording) return;
-      if (String(liveId || '').trim().toLowerCase() !== lid) return;
       const currentEditor =
         editor.isConnected && isVisibleElement(editor)
           ? editor
           : findCommentEditorElement();
       const currentText = normalizeCommentText(readCommentEditorText(currentEditor));
-      if (currentText && currentText === expected) return;
+      if (!currentText || currentText !== expected) {
+        done = true;
+        return;
+      }
+      if (delayMs !== lastProbe) return;
       done = true;
-      void rememberNativeSelfPostedComment(rawText);
+      void remembered.then((item) => {
+        if (!item) return;
+        if (lastNativeSelfPost.at === item.at) lastNativeSelfPost = { liveId: '', textNorm: '', at: 0 };
+        return sendSelfPostedRecentsOps((m) => chrome.runtime.sendMessage(m), [{ kind: 'remove', items: [item] }]);
+      });
     }, delayMs);
   }
 }
@@ -10770,102 +10777,6 @@ function enrichRowsWithInterceptedUserIds(rows) {
 }
 
 /**
- * self-posted 保留キューと、今回新規保存されたコメントを 1対1 で突き合わせて確定させる。
- * 確定した分は entry.selfPosted=true を焼き込み、保留キューから消費する。
- *
- * @param {{ id?: string, text?: string, capturedAt?: number, selfPosted?: boolean }[]} added
- * @param {{ liveId?: string, at?: number, textNorm?: string }[]} pendingItems
- * @param {string} lid
- * @returns {{ markedIds: Set<string>, remainingItems: { liveId?: string, at?: number, textNorm?: string }[], changed: boolean }}
- */
-function consumeMatchedSelfPostedRecents(added, pendingItems, lid) {
-  const live = String(lid || '').trim().toLowerCase();
-  const rows = Array.isArray(added) ? added : [];
-  const items = Array.isArray(pendingItems) ? pendingItems : [];
-  if (!live || !rows.length || !items.length) {
-    return { markedIds: new Set(), remainingItems: items, changed: false };
-  }
-
-  const recents = items
-    .map((it, itemIndex) => ({
-      itemIndex,
-      liveId: String(it?.liveId || '').trim().toLowerCase(),
-      at: Number(it?.at) || 0,
-      textNorm: String(it?.textNorm || '')
-    }))
-    .filter((it) => it.liveId === live && it.at > 0 && it.textNorm)
-    .sort((a, b) => a.at - b.at || a.itemIndex - b.itemIndex);
-  if (!recents.length) {
-    return { markedIds: new Set(), remainingItems: items, changed: false };
-  }
-
-  /** @type {Map<string, { id: string, capturedAt: number, index: number }[]>} */
-  const byText = new Map();
-  for (let i = 0; i < rows.length; i += 1) {
-    const entry = rows[i];
-    if (entry?.selfPosted) continue;
-    const textNorm = normalizeCommentText(entry?.text);
-    const id = String(entry?.id || '').trim();
-    if (!textNorm || !id) continue;
-    const bucket = byText.get(textNorm) || [];
-    bucket.push({
-      id,
-      capturedAt: Number(entry?.capturedAt || 0),
-      index: i
-    });
-    byText.set(textNorm, bucket);
-  }
-  for (const bucket of byText.values()) {
-    bucket.sort((a, b) => {
-      if (a.capturedAt !== b.capturedAt) return a.capturedAt - b.capturedAt;
-      return a.index - b.index;
-    });
-  }
-
-  const markedIds = new Set();
-  const consumedIndexes = new Set();
-  for (const recent of recents) {
-    const bucket = byText.get(recent.textNorm);
-    if (!bucket?.length) continue;
-    let best = null;
-    let bestScore = Number.POSITIVE_INFINITY;
-    let bestIndex = Number.POSITIVE_INFINITY;
-    for (const candidate of bucket) {
-      if (markedIds.has(candidate.id)) continue;
-      const cap = candidate.capturedAt;
-      if (
-        cap < recent.at - SELF_POST_MATCH_EARLY_MS ||
-        cap > recent.at + SELF_POST_MATCH_LATE_MS
-      ) {
-        continue;
-      }
-      const delta = cap - recent.at;
-      const score =
-        Math.abs(delta) +
-        (delta >= 0 ? 0 : SELF_POST_MATCH_EARLY_MS + 1);
-      if (score < bestScore || (score === bestScore && candidate.index < bestIndex)) {
-        best = candidate;
-        bestScore = score;
-        bestIndex = candidate.index;
-      }
-    }
-    if (!best) continue;
-    markedIds.add(best.id);
-    consumedIndexes.add(recent.itemIndex);
-  }
-
-  if (!markedIds.size && !consumedIndexes.size) {
-    return { markedIds, remainingItems: items, changed: false };
-  }
-
-  return {
-    markedIds,
-    remainingItems: items.filter((_, i) => !consumedIndexes.has(i)),
-    changed: true
-  };
-}
-
-/**
  * @param {unknown} raw
  * @returns {{ lives: Record<string, { liveId: string, commentCount: number, updatedAt: number, lastCommentAt: number, watchUrl: string, lastBackupAt: number, lastBackedUpdatedAt: number, lastBackupCount: number }> }}
  */
@@ -11522,6 +11433,7 @@ async function publishCommentTimelineMirrorFromContent(nowMs) {
 /**
  * バッチ（新規コメント行）をテールへ安く追記し、heartbeat（最終取り込みログ）を更新する。
  * @param {ParsedCommentRow[]} rows
+ * @returns {Promise<boolean>} 自分の投稿の控えと合う行が入った(すぐ畳み込んで印を保存する・#1354)
  */
 async function bufferRowsToTail(rows) {
   const enriched = enrichRowsWithInterceptedUserIds(rows);
@@ -11536,7 +11448,7 @@ async function bufferRowsToTail(rows) {
   );
   if (!fresh.length) {
     console.debug(formatPipelinePhase('tail_skip', { reason: 'no new rows' }));
-    return;
+    return false;
   }
   const tailLenBefore = tailRowsBuffer.length;
   tailRowsBuffer = appendToTail(tailRowsBuffer, fresh);
@@ -11579,11 +11491,22 @@ async function bufferRowsToTail(rows) {
   const pKey = panelSummaryStorageKey(liveId);
   /** @type {Record<string, unknown>|null} */
   let ingestLogPayload = null;
+  let selfPostedArrived = false;
   try {
     const logBag = await runStorageOpWithTimeout(
-      () => chrome.storage.local.get(KEY_COMMENT_INGEST_LOG),
+      () => chrome.storage.local.get([KEY_COMMENT_INGEST_LOG, KEY_SELF_POSTED_RECENTS]),
       INGEST_TIMING.persistWriteTimeoutMs
     );
+    // 印を付けるのは畳み込み(persistCommentRowsImpl)。ここでは合う行が来たかだけ見る。
+    //   大きな配信・静かな配信では畳み込みが遅く、そのあいだコメビュに印が出なかった。
+    const pending = filterValidSelfPostedRecents(logBag[KEY_SELF_POSTED_RECENTS]);
+    selfPostedArrived =
+      pending.length > 0 && pickSelfPostedMarks(
+        fresh.map((r, i) => ({ id: `tail${i}`, text: r.text, capturedAt: r.capturedAt })),
+        pending,
+        liveId,
+        normalizeCommentText
+      ).markedIds.size > 0;
     ingestLogPayload = maybeAppendCommentIngestLog(logBag[KEY_COMMENT_INGEST_LOG], {
       t: now,
       liveId: String(liveId || '').trim().toLowerCase(),
@@ -11624,6 +11547,7 @@ async function bufferRowsToTail(rows) {
     //   メイン正本は無事なので記録は失われない。
     console.debug(formatPipelinePhase('tail_write_timeout', {}));
   }
+  return selfPostedArrived;
 }
 
 /**
@@ -11905,7 +11829,7 @@ async function flushBatchViaTail(batch) {
     }
     return;
   }
-  await bufferRowsToTail(batch);
+  const selfPostedArrived = await bufferRowsToTail(batch);
   let hidden = false;
   try {
     hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
@@ -11918,6 +11842,7 @@ async function flushBatchViaTail(batch) {
   //   loneDedupe(text|uid|sec)で正す（capturedAt スタンプは loneDedupe を壊すので不可）。
   const commentNoLessInTail = countCommentNoLessRows(tailRowsBuffer);
   if (
+    selfPostedArrived ||
     shouldCompactTail({
       tailLength: tailRowsBuffer.length,
       sinceLastCompactMs: Date.now() - lastTailCompactAt,
@@ -11927,8 +11852,9 @@ async function flushBatchViaTail(batch) {
     })
   ) {
     await compactTailIntoMain({
-      reason:
-        commentNoLessInTail >= COMMENT_NO_LESS_COMPACT_MIN
+      reason: selfPostedArrived
+        ? 'compact_self_posted'
+        : commentNoLessInTail >= COMMENT_NO_LESS_COMPACT_MIN
           ? 'compact_noless'
           : hidden
             ? 'compact_hidden'
@@ -12562,7 +12488,9 @@ async function persistCommentRowsImpl(rows, opts = {}) {
       added: added.length,
       storageTouched
     }));
-    const consumed = consumeMatchedSelfPostedRecents(added, pendingItems, liveId);
+    // 印を付けて控えを使うのはここだけ(selfPostedMatcher.js#pickSelfPostedMarks・#1354)。
+    //   チャンク保存は追記する行(added)にしか書けないので added だけ、全件保存は届くのが控えより先だった行も見る。
+    const consumed = pickSelfPostedMarks(chunkMode ? added : next, pendingItems, liveId, normalizeCommentText);
     if (consumed.markedIds.size) {
       next = next.map((entry) => {
         const id = String(entry?.id || '').trim();
@@ -12571,7 +12499,7 @@ async function persistCommentRowsImpl(rows, opts = {}) {
       });
       storageTouched = true;
     }
-    const pendingTouched = consumed.changed;
+    const pendingTouched = consumed.usedItems.length > 0;
 
     let profileMap = normalizeUserCommentProfileMap(
       bag[KEY_USER_COMMENT_PROFILE_CACHE]
@@ -12797,8 +12725,7 @@ async function persistCommentRowsImpl(rows, opts = {}) {
         if (chunkMode && chunkCommentWrite) liveChunkIndex = chunkCommentWrite.index;
         // 使った控えは行を書けてから裏方に消してもらう(控えを書くのは裏方だけ。待つのは次の記録が古い控えで二度合わせないため)。
         if (pendingTouched) {
-          const used = pendingItems.filter((it) => !consumed.remainingItems.includes(it));
-          await sendSelfPostedRecentsOps((m) => chrome.runtime.sendMessage(m), [{ kind: 'remove', items: used }], 1500);
+          await sendSelfPostedRecentsOps((m) => chrome.runtime.sendMessage(m), [{ kind: 'remove', items: consumed.usedItems }], 1500);
         }
       } catch (err) {
         if (err === STORAGE_OP_TIMED_OUT) {
