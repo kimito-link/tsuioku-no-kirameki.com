@@ -17620,7 +17620,7 @@ function maybeRearmBackfillForGapCatchup() {
       return;
     }
     const lid = String(liveId || '').trim();
-    if (!/^lv\d{1,15}$/.test(lid.toLowerCase())) return;
+    if (!isBroadcastId(lid)) return;
     const now = Date.now();
     const gapCooldown =
       now < _backfillPriorityBoostUntil
@@ -17734,7 +17734,7 @@ function writeBackfillHeartbeat() {
     if (now - _backfillHeartbeatLastWriteAt < BACKFILL_HEARTBEAT_WRITE_MIN_MS) return;
     _backfillHeartbeatLastWriteAt = now;
     const lid = String(liveId || '').trim().toLowerCase();
-    if (!/^lv\d{1,15}$/.test(lid)) return;
+    if (!isBroadcastId(lid)) return;
     // 前面(focused)判定は v0.1.758 と同じ規約(hasFocus 優先・無ければ visibility)。
     const foreground =
       typeof document === 'undefined' ||
@@ -17951,7 +17951,7 @@ function maybeAutoStartBackfill() {
   // feat/multitab-scale-globalcap: 別放送どうしの同時フルバックフィルをグローバルロックで抑止。
   //   fail-open（Web Locks 非対応なら従来動作）。手動ボタン経路は gate しない。詳細は git 履歴。
   const lid = String(liveId || '').trim().toLowerCase();
-  if (!/^lv\d{1,15}$/.test(lid)) return;
+  if (!isBroadcastId(lid)) return;
   // v0.1.663: Nスロットプール（N配信まで並走・N=1で従来の単一ロックと同値）。PR3: per-lvロックと
   //   二段構え。runIfTabLeader の {ran} は per-lv ロック成否のみ＝スロット成否は slotRes で受ける。
   //   waiter 登録/解除はリーダータブが担う。詳細は git 履歴参照。
@@ -18102,7 +18102,7 @@ function maybeStartNdgrForwardCrawl() {
   //   onVisibilityChange が hidden 化で abort → グローバルロック解放）。
   if (typeof document !== 'undefined' && document.hidden) return;
   const lid = String(liveId || '').trim().toLowerCase();
-  if (!/^lv\d{1,15}$/.test(lid)) return;
+  if (!isBroadcastId(lid)) return;
   if (_ndgrForwardRunningLiveId === liveId && _ndgrForwardAbort) return; // 走行中
   // 旧 per-liveId ロックをグローバル（ライブ非依存）に変更し、全タブ横断で同時 1 本に絞る。
   //   backfill とは別ロック（GLOBAL_FORWARD_LOCK）なので相互に締め出さない。

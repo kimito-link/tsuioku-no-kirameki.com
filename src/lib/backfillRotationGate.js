@@ -22,6 +22,8 @@
  * @module backfillRotationGate
  */
 
+import { isBroadcastId } from './broadcastUrl.js';
+
 /**
  * rotation_yield(90秒打ち切り)を発火させるべきか判定する。
  *
@@ -37,7 +39,7 @@ export function shouldFireBackfillRotation(args) {
   // 自分以外で backfill を待っているタブが 1 つでもあれば譲る(rotation 発火)。
   const others = list
     .map((x) => String(x || '').trim().toLowerCase())
-    .filter((x) => /^lv\d{1,15}$/.test(x) && x !== self);
+    .filter((x) => isBroadcastId(x) && x !== self);
   return others.length > 0;
 }
 
@@ -64,7 +66,7 @@ export function shouldFireBackfillRotationWithSlots(args) {
   const slots = Math.max(1, Math.floor(Number(args?.parallelSlots) || 1));
   const others = list
     .map((x) => String(x || '').trim().toLowerCase())
-    .filter((x) => /^lv\d{1,15}$/.test(x) && x !== self);
+    .filter((x) => isBroadcastId(x) && x !== self);
   // 空きスロットが無い(自分以外の待機タブ数がスロット数以上)時だけ譲る。
   return others.length >= slots;
 }
@@ -116,7 +118,7 @@ export function shouldYieldBackfillSlotToPriority(args) {
   // ① 優先記録が新鮮で、かつ有効な lv であること(期限切れ/無は譲らない=裏を永久ブロックしない)。
   if (!args.priorityIsFresh) return false;
   const priority = String(args.priorityLiveId || '').trim().toLowerCase();
-  if (!/^lv\d{1,15}$/.test(priority)) return false;
+  if (!isBroadcastId(priority)) return false;
   // ② 自分が優先(視聴中)lv 本人なら絶対に譲らない(自分自身に譲らない=視聴中タブ巻き込み防止)。
   const self = String(args.selfLiveId || '').trim().toLowerCase();
   if (self === priority) return false;
@@ -127,7 +129,7 @@ export function shouldYieldBackfillSlotToPriority(args) {
   const list = Array.isArray(args.waitingLiveIds) ? args.waitingLiveIds : [];
   const normalized = list
     .map((x) => String(x || '').trim().toLowerCase())
-    .filter((x) => /^lv\d{1,15}$/.test(x));
+    .filter((x) => isBroadcastId(x));
   const slots = Math.max(1, Math.floor(Number(args.parallelSlots) || 1));
   const others = normalized.filter((x) => x !== self);
   const priorityIsWaiting = normalized.includes(priority);

@@ -4,6 +4,8 @@
  * @module globalBackfillQueue
  */
 
+import { isBroadcastId } from './broadcastUrl.js';
+
 export const KEY_BACKFILL_PRIORITY_LV = 'nls_backfill_priority_lv_v1';
 export const KEY_BACKFILL_PRIORITY_AT = 'nls_backfill_priority_at_v1';
 export const KEY_BACKFILL_WAITING_LVS = 'nls_backfill_waiting_lvs_v1';
@@ -28,7 +30,7 @@ export function normalizeBackfillLiveId(liveId) {
  */
 export async function setBackfillPriorityLiveId(liveId) {
   const lid = normalizeBackfillLiveId(liveId);
-  if (!/^lv\d{1,15}$/.test(lid)) return;
+  if (!isBroadcastId(lid)) return;
   try {
     await chrome.storage.session.set({
       [KEY_BACKFILL_PRIORITY_LV]: lid,
@@ -50,7 +52,7 @@ export async function readBackfillPriorityLiveId() {
     ]);
     const lid = normalizeBackfillLiveId(String(bag[KEY_BACKFILL_PRIORITY_LV] || ''));
     const at = Number(bag[KEY_BACKFILL_PRIORITY_AT]);
-    if (!/^lv\d{1,15}$/.test(lid)) return null;
+    if (!isBroadcastId(lid)) return null;
     return { liveId: lid, at: Number.isFinite(at) ? at : 0 };
   } catch {
     return null;
@@ -63,13 +65,13 @@ export async function readBackfillPriorityLiveId() {
  */
 export async function registerBackfillWaiter(liveId) {
   const lid = normalizeBackfillLiveId(liveId);
-  if (!/^lv\d{1,15}$/.test(lid)) return;
+  if (!isBroadcastId(lid)) return;
   try {
     const bag = await chrome.storage.session.get(KEY_BACKFILL_WAITING_LVS);
     const prev = Array.isArray(bag[KEY_BACKFILL_WAITING_LVS])
       ? /** @type {string[]} */ (bag[KEY_BACKFILL_WAITING_LVS])
       : [];
-    const set = new Set(prev.map(normalizeBackfillLiveId).filter((x) => /^lv\d{1,15}$/.test(x)));
+    const set = new Set(prev.map(normalizeBackfillLiveId).filter((x) => isBroadcastId(x)));
     set.add(lid);
     await chrome.storage.session.set({
       [KEY_BACKFILL_WAITING_LVS]: [...set]
@@ -92,7 +94,7 @@ export async function clearBackfillWaiter(liveId) {
       : [];
     const next = prev
       .map(normalizeBackfillLiveId)
-      .filter((x) => x !== lid && /^lv\d{1,15}$/.test(x));
+      .filter((x) => x !== lid && isBroadcastId(x));
     await chrome.storage.session.set({ [KEY_BACKFILL_WAITING_LVS]: next });
   } catch {
     /* no-op */
@@ -108,7 +110,7 @@ export async function listBackfillWaitingLiveIds() {
     const prev = Array.isArray(bag[KEY_BACKFILL_WAITING_LVS])
       ? /** @type {string[]} */ (bag[KEY_BACKFILL_WAITING_LVS])
       : [];
-    return prev.map(normalizeBackfillLiveId).filter((x) => /^lv\d{1,15}$/.test(x));
+    return prev.map(normalizeBackfillLiveId).filter((x) => isBroadcastId(x));
   } catch {
     return [];
   }
