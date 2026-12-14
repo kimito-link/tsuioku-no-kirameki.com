@@ -19,7 +19,7 @@
  *   storage  … 取り出した ID をそのまま保存キー・表示する配信の決定に使う(=まだ直していない。PR B1 で 0 行にした)
  *   resolved … 取り出した生の ID を、読む ID(src/lib/chProgramReadId.js: 今の番組の lv… に新しいデータがあれば lv…、
  *              無ければ ch…)に通してから保存キーに使う(PR B1)
- *   writer   … content の保存 ID を決める側(PR B2 で「番組が分かったら lv…」に切り替える)
+ *   writer   … content の保存 ID を URL の ID のまま決める側(PR B2 で「番組が分かったら lv…」に切り替えて 0 行にした)
  *   tabMatch … URL 同士・タブ同士の照合だけ。ID はそのまま取り、比べるときだけ両辺を引き直す
  *              (sameBroadcastAcrossChAlias)か、URL 同士のまま比べる。片側だけ引き直すとずれる
  *   label    … ファイル名などの表示だけ
@@ -44,15 +44,18 @@ const PATTERNS = Object.freeze({
  * @type {ReadonlyArray<{ file: string, pattern: keyof typeof PATTERNS, count: number, role: 'storage' | 'resolved' | 'writer' | 'tabMatch' | 'label' | 'unused' | 'mixed', note: string }>}
  */
 const INVENTORY = Object.freeze([
-  // ── content(保存 ID の正本=書く側。PR B2 で lv に切り替える) ──
+  // ── content(保存 ID の正本=書く側。PR B2 で「番組が分かれば lv…」に切り替えた: src/lib/chStorageLiveId.js) ──
   {
     file: 'src/extension/content-entry.js',
     pattern: 'extractCall',
     count: 8,
     role: 'mixed',
     note:
-      'writer(PR B2): syncLiveIdFromLocation(正本)・inline パネルの &lv=(ownLv)・calibration log・' +
-      'buildWatchSnapshot の liveId・自動バックアップの watchUrl / tabMatch: SPA 遷移の同一判定・buildGiftDiagnosticsBundle の aligned(診断の表示だけ)'
+      'resolved: buildGiftDiagnosticsBundle の aligned(URL の ID を storageIdForUrlId で保存 ID に通して比べる) / ' +
+      'tabMatch: SPA 遷移の同一判定(URL 同士)・inline パネルの &lv=(URL の ID のまま。読むキーはパネルが決める)・' +
+      'collectWatchPageSnapshot の liveId(応答の ID を URL と生で照合できるよう URL の ID のまま)・自動バックアップの覚えた URL と liveId の照合・' +
+      'syncLiveIdFromLocation の iframe 分岐(watch URL でない枠。watch/ch… は上の分岐で resolveContentStorageLiveId を通る) / ' +
+      'label: calibration log(lv… の URL だけの開発用の記録)'
   },
   {
     file: 'src/extension/page-intercept-entry.js',
@@ -83,9 +86,17 @@ const INVENTORY = Object.freeze([
   // ── サイドパネル(配信を URL の ID のまま選んで popup の ?lv= に渡すだけ。読むキーは popup の refresh が決める) ──
   { file: 'src/lib/sidePanelLvFromTabs.js', pattern: 'ownWatchRegex', count: 1, role: 'tabMatch', note: 'pickLvFromTabs / lvFromWatchUrl / pickPanelLv: URL の ID のまま選び、currentLv(前に選んだ URL の ID)と比べる。保存キーには使わない' },
   { file: 'src/lib/sidePanelPrearm.js', pattern: 'ownWatchRegex', count: 1, role: 'unused', note: 'decidePrearm: テストだけが読む仕様(製品からは呼ばれない)。パネルの path(?lv=URL の ID)を決めるだけで保存キーには使わない' },
-  { file: 'extension/background.js', pattern: 'ownWatchRegex', count: 1, role: 'tabMatch', note: 'handleBrowserActionClick の lvFromTab: 計器(hasLv)に使うだけ。保存キーには使わない' },
+  {
+    file: 'extension/background.js',
+    pattern: 'ownWatchRegex',
+    count: 2,
+    role: 'tabMatch',
+    note:
+      'handleBrowserActionClick の lvFromTab: 計器(hasLv)に使うだけ。保存キーには使わない / ' +
+      'foregroundWatchLiveIds(PR B2 で足した 1 個): 前面タブの URL の ID のまま+ch… は対応表の今の lv… も足す(遡り取得の hb の lid と両辺で照合)'
+  },
   // ── ギフト・コメント投稿・スナップショット ──
-  { file: 'src/lib/giftRelayStorageLiveId.js', pattern: 'extractCall', count: 1, role: 'writer', note: 'resolveGiftRelayStorageLiveId: 書く側(content の liveId が先。frameUrl は gift.nicovideo.jp/live/lv… なので lv)。PR B2 で content の liveId が lv になれば揃う' },
+  { file: 'src/lib/giftRelayStorageLiveId.js', pattern: 'extractCall', count: 1, role: 'resolved', note: 'resolveGiftRelayStorageLiveId: content の liveId(PR B2 で ch のタブも番組の lv…)が先。liveId が無い(番組を待っている)間だけ frameUrl(gift.nicovideo.jp/live/lv…=本当の lv)' },
   {
     file: 'src/lib/watchSnapshotAlignment.js',
     pattern: 'extractCall',
@@ -101,7 +112,7 @@ const INVENTORY = Object.freeze([
   { file: 'src/lib/laneTickProbe.js', pattern: 'extractCall', count: 1, role: 'resolved', note: 'resolveLaneTickLiveId: URL の生の ID を readIdFor(popup の popupChReadIdFor)に通してから描く' },
   { file: 'src/lib/comeviewLivePush.js', pattern: 'extractCall', count: 1, role: 'mixed', note: 'resolved: comeviewLiveIdFromUrl(生の ID。コメビュの resolveComeviewReadId が読む ID に通す) / tabMatch: pickWatchTabIdForLive(aliasCtx で両辺)' },
   { file: 'src/lib/viewerBehaviorMatch.js', pattern: 'extractCall', count: 1, role: 'unused', note: 'pageKeysForWatchUrl: 製品のコードからは呼ばれていない(テストだけ)。使い始めるなら読む ID に通す' },
-  { file: 'src/lib/watchContext.js', pattern: 'extractCall', count: 1, role: 'writer', note: 'resolveWatchPageContext: content の liveId の元(書く側・PR B2 で lv に切り替える)' }
+  { file: 'src/lib/watchContext.js', pattern: 'extractCall', count: 1, role: 'resolved', note: 'resolveWatchPageContext: URL の ID。content は withStorageLiveId で保存 ID(chStorageLiveId.js の decideChStorageLiveId)に差し替えてから使う(PR B2)' }
 ]);
 
 /** @param {string} dir @param {string[]} out */
@@ -168,6 +179,11 @@ describe('タブの URL から放送 ID をそのまま取る場所の棚卸し(
 
   it('PR B1: 読む ID に通していない読み手(role=storage)は 0 行(mixed の note にも storage: が無い)', () => {
     const left = INVENTORY.filter((r) => r.role === 'storage' || /(^|[ /])storage:/.test(r.note)).map((r) => r.file);
+    expect(left).toEqual([]);
+  });
+
+  it('PR B2: content の保存 ID を URL の ID のまま決める所(role=writer)は 0 行(mixed の note にも writer: が無い)', () => {
+    const left = INVENTORY.filter((r) => r.role === 'writer' || /(^|[ /])writer[:(]/.test(r.note)).map((r) => r.file);
     expect(left).toEqual([]);
   });
 });

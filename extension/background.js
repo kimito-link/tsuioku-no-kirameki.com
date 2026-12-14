@@ -1917,7 +1917,17 @@ function shouldSwKickBackfillForLiveLocal({
   return { kick: true, reason: 'ok' };
 }
 
-/** 今「前面(focused window の active)」になっている watch タブの lid 集合を返す。 */
+// src/lib/storageKeys.js の KEY_CH_PROGRAM_ALIAS と broadcastUrl.js の CH_PROGRAM_ALIAS_FRESH_MS のミラー
+//   (src/lib/chStorageLiveId.wiring.test.js が文字列のずれを検知)。
+const KEY_CH_PROGRAM_ALIAS_BG = 'nls_ch_program_alias_v1';
+const CH_PROGRAM_ALIAS_FRESH_MS_BG = 12 * 60 * 60 * 1000;
+
+/**
+ * 今「前面(focused window の active)」になっている watch タブの lid 集合を返す。
+ * 2026-12-14(PR B2): チャンネル放送(watch/ch…)のタブは、content が番組(lv…)のキーに記録する(遡り取得の hb も lv…)。
+ *   ch… だけを足すと前面の番組を「前面なし」とみなして背面 crawl を二重に起こすので、対応表(content が書く)で
+ *   今の番組の lv… も足す。対応が無い・古い(12 時間)ときは ch… だけ(=今までどおり)。
+ */
 async function foregroundWatchLiveIds() {
   const out = new Set();
   try {
@@ -1926,9 +1936,17 @@ async function foregroundWatchLiveIds() {
       lastFocusedWindow: true,
       url: 'https://*.nicovideo.jp/*'
     });
+    let aliasBag = null;
     for (const tab of tabs) {
-      const m = String(tab?.url || '').toLowerCase().match(/watch\/(lv\d{1,15})/);
-      if (m) out.add(m[1]);
+      const m = String(tab?.url || '').toLowerCase().match(/watch\/(lv\d{1,15}|ch\d{1,15})/);
+      if (!m) continue;
+      out.add(m[1]);
+      if (!m[1].startsWith('ch')) continue;
+      if (aliasBag == null) aliasBag = (await chrome.storage.local.get(KEY_CH_PROGRAM_ALIAS_BG))[KEY_CH_PROGRAM_ALIAS_BG] || {};
+      const e = aliasBag && typeof aliasBag === 'object' ? aliasBag[m[1]] : null;
+      const lv = String(e?.lv || '').trim().toLowerCase();
+      const at = Number(e?.at);
+      if (BACKFILL_BG_LV_RE.test(lv) && Number.isFinite(at) && Math.abs(Date.now() - at) <= CH_PROGRAM_ALIAS_FRESH_MS_BG) out.add(lv);
     }
   } catch {
     /* no-op: 判定不能は「前面なし」に倒す=背面 kick を許す(取りこぼし優先) */

@@ -438,7 +438,14 @@ import { claimGiftCommentThrowKeys, countGiftNoticeRowsTogether, giftNoticeRowFa
 import { createItemlessGiftHold } from '../lib/giftItemlessHold.js';
 import { createGiftStorageRmw } from '../lib/giftStorageRmw.js';
 import { resolveGiftSenderBucketKey } from '../lib/giftSenderObservation.js';
-import { resolveWatchPageContext } from '../lib/watchContext.js';
+import { resolveWatchPageContext, withStorageLiveId } from '../lib/watchContext.js';
+import {
+  chStorageIsHolding,
+  chStorageNeedsProgramLookup,
+  decideChStorageLiveId,
+  pickStorageWatchUrl,
+  storageIdForUrlId
+} from '../lib/chStorageLiveId.js';
 import { buildStorageWriteErrorPayload } from '../lib/storageErrorState.js';
 import {
   computeInlinePanelLayout,
@@ -1644,7 +1651,7 @@ let earlierProgramEndedMarkerCheckedFor = '';
  * 番組 ID(lv…)は埋め込みデータから socialGroup の一致を確かめて決める(決められなければ何もしない)。
  */
 function maybeDropEarlierProgramEndedMarker() {
-  const lid = String(liveId || '').trim().toLowerCase();
+  const lid = chStorageState ? chStorageState.ch : String(liveId || '').trim().toLowerCase(); // B2: liveId は lv… のことがあるので URL の ch…
   if (!lid.startsWith('ch') || !isBroadcastId(lid)) return;
   let props = null;
   try {
@@ -1655,6 +1662,7 @@ function maybeDropEarlierProgramEndedMarker() {
   const programLv = pickApiProgramLvForBroadcastId(props, lid);
   if (!programLv) return;
   maybePublishChProgramAlias(lid, programLv, props);
+  maybeSwitchChProgramOnPatrol(lid, programLv);
   const checkedFor = `${lid}|${programLv}`;
   if (earlierProgramEndedMarkerCheckedFor === checkedFor) return;
   earlierProgramEndedMarkerCheckedFor = checkedFor;
@@ -1671,6 +1679,50 @@ function maybeDropEarlierProgramEndedMarker() {
   } catch {
     /* context invalidated 時は無視 */
   }
+}
+
+/*
+ * PR B2(2026-12-14): ch のタブの保存 ID。決め方は src/lib/chStorageLiveId.js(番組が分かれば lv…・起動時は最大 5 秒待ち・
+ * 分からなければ ch…・同じ URL のまま番組が替われば新しい lv…)。開いた URL のままのときだけ埋め込みデータを信用する。
+ */
+let chStorageState = /** @type {import('../lib/chStorageLiveId.js').ChStorageState | null} */ (null);
+let watchUrlBroadcastId = '', chStorageBootUrlId = /** @type {string | null} */ (null), chStorageUrlStable = true;
+
+/** @param {string|null} urlId タブの URL の放送 ID @returns {string|null} 保存 ID(番組を待っている間は null) */
+function resolveContentStorageLiveId(urlId) {
+  const id = String(urlId || '').trim().toLowerCase();
+  if (chStorageBootUrlId == null) chStorageBootUrlId = id;
+  else if (id !== chStorageBootUrlId) chStorageUrlStable = false;
+  watchUrlBroadcastId = id;
+  let props = null;
+  try { if (chStorageNeedsProgramLookup(id, chStorageState)) props = extractEmbeddedDataProps(document); } catch { props = null; }
+  const d = decideChStorageLiveId({
+    urlId: id,
+    programLv: props ? pickApiProgramLvForBroadcastId(props, id) : '',
+    state: chStorageState,
+    nowMs: Date.now(),
+    trusted: chStorageUrlStable && id === chStorageBootUrlId,
+    allowHold: liveId == null
+  });
+  chStorageState = d.state;
+  if (d.kind === 'lv') maybePublishChProgramAlias(id, String(d.storageId), props); // 対応表を lv… の最初の書き込みより先に
+  return d.storageId;
+}
+
+/** 起動時: ch のタブで番組が決まるまで(最大 CH_STORAGE_HOLD_MS)待ってから記録を始める(1 番組を ch…/lv… に割らない)。 */
+async function waitForChStorageDecision() {
+  for (let i = 0; i < 40 && liveId == null && chStorageIsHolding(chStorageState); i += 1) {
+    await new Promise((r) => setTimeout(r, 250));
+    syncLiveIdFromLocation();
+  }
+}
+
+/** 見回り: 同じ ch の URL のまま番組が替わったら(終了→次の枠)新しい lv… へ(syncLiveIdFromLocation が別の配信としてリセット)。 */
+function maybeSwitchChProgramOnPatrol(lid, programLv) {
+  if (!chStorageState || chStorageState.ch !== lid || !chStorageUrlStable) return;
+  const d = decideChStorageLiveId({ urlId: lid, programLv, state: chStorageState, nowMs: Date.now() });
+  chStorageState = d.state;
+  if (d.kind === 'program_change') syncLiveIdFromLocation();
 }
 
 /** ch→lv の対応を最後に書いた番組(`ch…|lv…`)と時刻。番組が変わったとき・6 時間ごとにだけ書く。 */
@@ -6163,7 +6215,7 @@ function buildGiftDiagnosticsBundle() {
   const aligned =
     !lid ||
     !urlLv ||
-    lid === String(urlLv).trim().toLowerCase();
+    lid === storageIdForUrlId(urlLv, chStorageState);
 
   const ndgrAttr = document.documentElement?.getAttribute('data-nls-ndgr') || '';
   const pickNum = (letter) => {
@@ -11721,7 +11773,7 @@ async function flushBatchViaOffscreen(lid, enriched, batch) {
   }
   if (!rawRows.length) return true;
 
-  const watchUrl = typeof location !== 'undefined' ? String(location.href || '') : '';
+  const watchUrl = pickStorageWatchUrl(typeof location !== 'undefined' ? String(location.href || '') : '', watchUrlBroadcastId, lid);
   /** @type {ParsedCommentRow[]} */
   const failedOriginals = [];
   for (let i = 0; i < rawRows.length; i += CDB_SEND_CHUNK) {
@@ -11808,7 +11860,7 @@ async function flushBatchViaCommentDb(batch) {
   }
   if (!rows.length) return;
 
-  const watchUrl = typeof location !== 'undefined' ? String(location.href || '') : '';
+  const watchUrl = pickStorageWatchUrl(typeof location !== 'undefined' ? String(location.href || '') : '', watchUrlBroadcastId, lid);
   /** @type {ParsedCommentRow[]} */
   const failedOriginals = [];
   for (let i = 0; i < rows.length; i += CDB_SEND_CHUNK) {
@@ -12927,7 +12979,9 @@ function syncLiveIdFromLocation() {
   const href = window.location.href;
   if (isNicoLiveWatchUrl(href)) {
     rememberWatchPageUrl();
-    const ctx = resolveWatchPageContext(href, liveId);
+    const urlCtx = resolveWatchPageContext(href, liveId);
+    // PR B2: ch のタブは番組(lv…)が分かればそのキーに書く。liveIdSwitched は保存 ID どうしで求め直す(番組が替わったときだけ true)。
+    const ctx = withStorageLiveId(urlCtx, liveId, resolveContentStorageLiveId(urlCtx.liveId));
     // v0.1.247: liveIdChanged ではなく liveIdSwitched で判定するように変更。
     //   `liveIdChanged` は「prev と liveId が違う」だけの粗い判定で、SPA navigation
     //   中の一時的 URL parse 失敗 (lv → null) でも true になっていた。これで
@@ -12985,7 +13039,7 @@ function syncLiveIdFromLocation() {
       // 2026-07-06: SPA 遷移で別配信へ移動したことをインラインパネル iframe へ通知する。
       //   iframe の src(lv=)は書き換えない(isLvOnlyIframeSrcDiff で再ロードを抑止済み)ため、
       //   ここで postMessage しないと popup-entry.js 側は永久に旧 lv のまま固まる。
-      notifyInlineIframeOfChannelSwitch(ctx.liveId);
+      notifyInlineIframeOfChannelSwitch(urlCtx.liveId || ctx.liveId); // ch のタブはパネルの URL を watch/ch… のまま(読むキーはパネルが決める)
     } else {
       liveId = ctx.liveId;
       reconnectMutationObserver();
@@ -13046,6 +13100,8 @@ function syncLiveIdFromLocation() {
     }
     return;
   }
+  chStorageUrlStable = chStorageBootUrlId == null; // watch でない所を通った=開いた URL のままではない(埋め込みデータを信用しない)
+  if (chStorageBootUrlId == null) chStorageBootUrlId = '';
 
   let isTop = true;
   try {
@@ -14721,6 +14777,7 @@ async function start() {
     }
   });
 
+  await waitForChStorageDecision(); // ch のタブ: 番組(lv…)が決まってから記録の始動に入る(最大 5 秒)
   if (recording && liveId) {
     pendingRoots.add(document.body);
     scheduleFlush();
