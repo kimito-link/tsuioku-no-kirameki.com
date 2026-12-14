@@ -309,6 +309,10 @@ const STORAGE_DISCONNECT_BASELINE = new Set([
   // 自分の投稿の控え: 書き手は裏方ただ1人(src/lib/selfPostedRecentsOwner.js が作った中身を self-posted-sw-entry.js が set)。
   //   set の引数に識別子が現れないので取りこぼす偽陽性。読み手は popup/content。selfPostedRecentsSingleWriter.wiring.test.js が照合する。
   'KEY_SELF_POSTED_RECENTS',
+  // 2026-12-14: 配信ごとのコメンターのフォロー控え。書き手は content-entry.js(chrome.storage.local.set・検出される)。
+  //   読み手は src/extension/popup/report/htmlReportDocument.js が `chrome.storage.local` のあと改行して `.get([...])` と書くため、
+  //   この解析の正規表現が拾えない偽陽性。経路は実在し、commenterFollowLiveSnapshot.wiring.test.js が書き手と読み手の両方を照合する。
+  'fn:commenterFollowLiveStorageKey',
 ]);
 
 /**
