@@ -102,10 +102,10 @@ describe('pairItemlessGiftTwins / collapseItemlessGiftTwins(1つの束の中)', 
     expect(collapseItemlessGiftTwins([named.itemless(T0 + 300), merged], opts)).toHaveLength(2);
   });
 
-  it('保存された形(capturedAt / nickname)は既定のままで組にできる', () => {
+  it('保存された形(nickname)も、時刻の読み方を渡せば同じ決まりで組にできる', () => {
     const a = { userId: '1', nickname: 'x', itemId: '', itemName: '', point: 90, capturedAt: T0, messageId: 'M1' };
     const b = { userId: '1', nickname: 'x', itemId: 'i', itemName: 'はなまる', point: 90, capturedAt: T0 + 152, messageId: 'M2' };
-    expect(collapseItemlessGiftTwins([b, a])).toEqual([{ ...b, mergedItemless: true, itemlessMessageId: 'M1' }]);
+    expect(collapseItemlessGiftTwins([b, a], { timeOf: (r) => r.capturedAt })).toEqual([{ ...b, mergedItemless: true, itemlessMessageId: 'M1' }]);
   });
 
   it('★組にするかどうかは isItemlessGiftTwin と必ず一致する(別の決まりを持たない)', () => {

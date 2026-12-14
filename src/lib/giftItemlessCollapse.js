@@ -24,13 +24,13 @@ import { ITEMLESS_GIFT_TWIN_WINDOW_MS, isItemlessGiftEvent, isItemlessGiftTwin }
  *   eventOf?: (row: T) => Record<string, any>,
  *   windowMs?: number
  * }} TwinOptions
- *   timeOf: その1件が届いた(または配信上の)時刻。既定は capturedAt → at → atMs。
+ *   timeOf: その1件が届いた(または配信上の)時刻。既定は at → atMs(保存されたギフトは呼び出し側が時刻の読み方を渡す)。
  *   eventOf: isItemlessGiftTwin が読む形(userId / nickname / itemId / itemName / point)に直す。既定はそのまま。
  */
 
 /** @param {Record<string, any>} row */
 function defaultTimeOf(row) {
-  return Number(row?.capturedAt ?? row?.at ?? row?.atMs) || 0;
+  return Number(row?.at ?? row?.atMs) || 0;
 }
 
 /**
