@@ -83,6 +83,10 @@ describe('sanitizeLiveIdForFilename', () => {
     expect(sanitizeLiveIdForFilename('lv123456789012345')).toBe('lv123456789012345');
   });
 
+  it('チャンネル放送(ch…)もそのまま返す', () => {
+    expect(sanitizeLiveIdForFilename('ch2646436')).toBe('ch2646436');
+  });
+
   it('大文字は小文字化し、前後の空白を取り除く', () => {
     expect(sanitizeLiveIdForFilename('  LV123  ')).toBe('lv123');
     expect(sanitizeLiveIdForFilename('\tLv999\n')).toBe('lv999');

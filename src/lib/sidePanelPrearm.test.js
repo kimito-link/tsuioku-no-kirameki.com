@@ -17,6 +17,13 @@ describe('decidePrearm — watchページだけ事前用意する', () => {
     });
   });
 
+  it('チャンネル放送(ch…)の watch も用意する(background.js と同じ)', () => {
+    expect(decidePrearm(tab('https://live.nicovideo.jp/watch/ch2646436'))).toEqual({
+      prearm: true, lv: 'ch2646436', path: 'sidepanel.html?lv=ch2646436', reason: 'ok'
+    });
+    expect(decidePrearm(tab('https://live.nicovideo.jp/watch/co123')).reason).toBe('not-watch');
+  });
+
   it('スマホ版の watch も対象', () => {
     expect(decidePrearm(tab('https://sp.live.nicovideo.jp/watch/lv999')).lv).toBe('lv999');
   });

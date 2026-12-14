@@ -36,23 +36,17 @@ import {
   readYtPanelStreamKey,
 } from './youtube/ytPanelRoute.js';
 import { lvFromWatchUrl } from './sidePanelLvFromTabs.js';
-import { isBroadcastId } from './broadcastUrl.js';
+import { readBroadcastIdParam } from './broadcastUrl.js';
 
 /**
  * sidepanel.html の `?lv=` から、iframe へ渡す lv を取り出す。
+ * 中身は broadcastUrl.js の readBroadcastIdParam そのもの(判定を二重に持たない)。
  *
  * @param {string} search sidepanel.html 自身の location.search（`?` 付き/無しどちらも可）
  * @returns {string} 正規化した配信ID（`lv123` / `ch456` 形式・小文字）。取れない/不正なら空文字。
  */
 export function readSidePanelLv(search) {
-  try {
-    const raw = String(new URLSearchParams(String(search || '')).get('lv') || '')
-      .trim()
-      .toLowerCase();
-    return isBroadcastId(raw) ? raw : '';
-  } catch {
-    return '';
-  }
+  return readBroadcastIdParam(search, 'lv');
 }
 
 /**
