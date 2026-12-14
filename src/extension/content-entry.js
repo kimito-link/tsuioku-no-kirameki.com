@@ -11272,7 +11272,9 @@ let _backfillPriorityBoostUntil = 0;
  */
 function buildPanelSummaryPayloadForCurrentLive(nowMs = Date.now()) {
   const lid = String(liveId || '').trim().toLowerCase();
-  if (!/^lv\d{1,15}$/.test(lid)) return null;
+  // ch…(チャンネル枠)も書く。lv 限定だとチャンネル放送では panel_summary が一度も書かれず、
+  //   パネル上段の数字カード(記録/同接/来場)が「—」のまま残る。
+  if (!isBroadcastId(lid)) return null;
   const WS_STALE_MS = 120_000;
   /** @type {number|null} */
   let viewerCountFromDom = null;

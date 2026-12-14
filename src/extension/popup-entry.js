@@ -11,7 +11,7 @@ import './anonNumberClientBoot.js';
 import '../lib/flickerMeterBoot.js';
 // v0.1.1687: 黒い幕の年表(サイドパネルの popup だけ・子の節目/長い処理/段階を親の起点に直して並べるための控え)。
 import '../lib/bootTimelineBoot.js';
-import { buildWatchUrlFromBroadcastId, extractLiveIdFromUrl, isNicoLiveWatchUrl, watchPageUrlsMatchForSnapshot } from '../lib/broadcastUrl.js';
+import { buildWatchUrlFromBroadcastId, extractLiveIdFromUrl, isBroadcastId, isNicoLiveWatchUrl, watchPageUrlsMatchForSnapshot } from '../lib/broadcastUrl.js';
 import { createVideoLoadDoneCue } from '../lib/videoWatch/videoLoadDoneCue.js';
 import { installViewerBehaviorBoardFromStorage, noteVideoPageTabForSidePanel, pulseVideoPageTabForSidePanel, videoPageIdentityForSidePanel } from './viewerBehaviorBoardPaint.js';
 import { comeviewPathForPanelIdentity } from '../lib/videoWatch/videoComeviewRoute.js';
@@ -112,7 +112,7 @@ import {
   recordLaneTick,
   snapshotLaneTickProbe,
   LANE_TICK_REASONS,
-  LANE_TICK_LID_SOURCES } from '../lib/laneTickProbe.js';
+  resolveLaneTickLiveId } from '../lib/laneTickProbe.js';
 import { sanitizeRoomAvatarsForBroadcaster } from '../lib/sanitizeRoomAvatarsForBroadcaster.js';
 import { excludeBroadcasterFromRankedRooms } from '../lib/excludeBroadcasterFromRankedRooms.js';
 import { excludeBroadcasterFromCommentEntries } from '../lib/excludeBroadcasterFromCommentEntries.js';
@@ -7043,8 +7043,8 @@ async function applyLaneMirrorForMainPopupFallback(resolvedLid = '') {
   if (INLINE_PASSIVE || !hasExtensionContext()) return; // passive は専用経路がある
   // v0.1.986: lid は呼び出し側(独立 tick)が解決した値を優先(refresh 未完走でも &lv= 等から取れる)。
   let lid = String(resolvedLid || '').trim().toLowerCase();
-  if (!/^lv\d{1,15}$/.test(lid)) lid = String(watchPopupLastPaintedLiveId || '').trim().toLowerCase();
-  if (!/^lv\d{1,15}$/.test(lid)) return;
+  if (!isBroadcastId(lid)) lid = String(watchPopupLastPaintedLiveId || '').trim().toLowerCase();
+  if (!isBroadcastId(lid)) return;
   const els = getStoryUserLaneEls();
   if (!els) return;
   // (1) heavy が既にレーンを描いていたら何もしない(良い描画を鏡で上書きしない)。
@@ -7111,7 +7111,7 @@ async function applyLaneMirrorForMainPopupFallback(resolvedLid = '') {
 async function renderStoryUserLaneFromLightCommentsForCurrentLive(lid) {
   if (INLINE_PASSIVE || !hasExtensionContext()) return; // passive は専用経路
   const live = String(lid || '').trim().toLowerCase();
-  if (!/^lv\d{1,15}$/.test(live)) return;
+  if (!isBroadcastId(live)) return;
   const els = getStoryUserLaneEls();
   if (!els) return;
   // 既に現配信のレーンが描けているなら何もしない(heavy の良い描画を上書きしない・冪等)。
@@ -9821,8 +9821,8 @@ function applyPanelMetricsFromContent(summary, lv) {
 async function applyLightweightPanelSummaryCards(resolvedLid = '') {
   // v0.1.992: lid は呼び出し側(独立 tick)が解決した値を優先(embed_watch で refresh 未完走でも &lv= から取れる)。
   let lid = String(resolvedLid || '').trim().toLowerCase();
-  if (!/^lv\d{1,15}$/.test(lid)) lid = String(watchPopupLastPaintedLiveId || '').trim().toLowerCase();
-  if (!/^lv\d{1,15}$/.test(lid)) return;
+  if (!isBroadcastId(lid)) lid = String(watchPopupLastPaintedLiveId || '').trim().toLowerCase();
+  if (!isBroadcastId(lid)) return;
   if (!hasExtensionContext()) return;
   const pKey = panelSummaryStorageKey(lid);
   const reqGen = watchPopupRefreshGeneration;
@@ -21641,27 +21641,13 @@ async function initPopup() {
     //   この値が【別タブの配信】で揺れ、embedded panel が自分の lv で描かず probe=0 のまま残った
     //   (実機 v0.1.987・2配信視聴で再現: watchSnapshotMeta=しすたー なのに probe 全0)。
     //   解決順: ①自タブ &lv=(embedded) → ②自タブ snapshot.liveId → ③watchPopupLastPaintedLiveId(standalone popup)。
-    let lid = '';
-    let lidSource = '';
-    {
-      const ownM = String(INLINE_OWN_WATCH_URL || '').match(/lv\d{1,15}/);
-      if (ownM) {
-        lid = ownM[0].toLowerCase();
-        lidSource = LANE_TICK_LID_SOURCES.INLINE;
-      }
-    }
-    if (!/^lv\d{1,15}$/.test(lid)) {
-      const snapLv = String(watchMetaCache?.snapshot?.liveId || '').trim().toLowerCase();
-      if (/^lv\d{1,15}$/.test(snapLv)) {
-        lid = snapLv;
-        lidSource = LANE_TICK_LID_SOURCES.SNAPSHOT;
-      }
-    }
-    if (!/^lv\d{1,15}$/.test(lid)) {
-      lid = String(watchPopupLastPaintedLiveId || '').trim().toLowerCase();
-      lidSource = LANE_TICK_LID_SOURCES.LAST_PAINTED;
-    }
-    if (!/^lv\d{1,15}$/.test(lid)) {
+    //   ch…(チャンネル枠)も通す(正本 resolveLaneTickLiveId)。lv 限定だとチャンネル放送では毎回 lid-miss。
+    const { lid, lidSource } = resolveLaneTickLiveId({
+      inlineOwnWatchUrl: INLINE_OWN_WATCH_URL,
+      snapshotLiveId: watchMetaCache?.snapshot?.liveId,
+      lastPaintedLiveId: watchPopupLastPaintedLiveId
+    });
+    if (!lid) {
       recordLaneTick(_laneTickProbe, LANE_TICK_REASONS.LID_MISS);
       return;
     }
