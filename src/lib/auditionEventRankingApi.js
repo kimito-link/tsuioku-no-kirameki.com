@@ -411,7 +411,15 @@ export function normalizeAuditionFullRankingPages(pagesJson) {
       if (!POSITIVE_INT_RE.test(id) || seen.has(id)) continue;
       if (!Number.isFinite(rank) || rank <= 0 || !Number.isFinite(score) || score < 0) continue;
       seen.add(id);
-      rows.push({ id, name: String(r.name == null ? '' : r.name).trim().slice(0, 80) || id, rank: Math.trunc(rank), score: Math.trunc(score) });
+      // type（item_type）は「参加者全員の順位」で配信中の放送と突き合わせるときに使う（user のときだけ id = user id）。
+      const type = String(r.item_type == null ? '' : r.item_type).trim().slice(0, 20);
+      rows.push({
+        id,
+        name: String(r.name == null ? '' : r.name).trim().slice(0, 80) || id,
+        rank: Math.trunc(rank),
+        score: Math.trunc(score),
+        ...(type ? { type } : {})
+      });
     }
   }
   if (rows.length === 0) return null;
