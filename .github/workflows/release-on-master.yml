@@ -83,12 +83,16 @@ jobs:
           test -n "$ver"
           echo "version=$ver" >> "$GITHUB_OUTPUT"
 
+      # layer-map(docs/layer-map.html の部品の数)も作り直す。別々の PR がそれぞれ作り直したものが
+      # 両方 master に入ると数がずれ、下のゲート(libAgentsDoc.test.js)が赤になって版が付かなくなる
+      # (2026-12-13 run 49118623525 で 0.1.2442 が止まった。#1241 と #1243 の組み合わせ)。
       - name: build（dist と changelog.html を作り直す）と地図の再生成
         if: steps.pending.outputs.has == '1' || steps.dist_stale.outputs.stale == '1'
         run: |
           npm run build
           npm run tree-map
           npm run feature-map
+          npm run layer-map
           npm run site-health
 
       # 体感の数(新着・反応・変化・違う人に加え、記録・会場・スクロール・点滅)を、版を付けた中身で測る。
