@@ -22,6 +22,16 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2468',
+    date: '2026-12-14',
+    summary: '連投しても自分のコメントの印が消えにくく',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      '横の欄やポップアップから続けてコメントを送ったとき、届いた自分のコメントに「自分のコメント」の印が付かないことがあったのを直しました',
+      'ページの入力欄と横の欄から同時に送ったときや、2つの配信を同時に記録しているときも、自分の投稿の控えが上書きで消えないようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2467',
     date: '2026-12-14',
     summary: '別の窓で変えた名前読みにコメビュが追従',
@@ -218,15 +228,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     items: Object.freeze([
       '配信が終わったあとにあとから埋めたYouTubeのコメントで、絵文字が「folded_hands」のような英語の名前の文字で出ていたのを直しました',
       'チャット欄で見たときと同じく🙏のような絵文字のまま並ぶようになり、書き出したファイルでも同じ字のまま残ります',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2448',
-    date: '2026-12-14',
-    summary: '同じコメントが2回出ることがあったのを直しました',
-    items: Object.freeze([
-      '番号の無いコメントが10分の区切りをまたいで届いたとき、一覧に同じコメントが2回並ぶことがあったのを直しました',
-      'そのせいで人の一覧や順位のコメント数が1つ多く数えられることがあったのも、あわせて直りました',
     ]),
   })
 ]);

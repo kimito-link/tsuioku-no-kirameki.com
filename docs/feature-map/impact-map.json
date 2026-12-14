@@ -5460,6 +5460,18 @@
       ]
     },
     {
+      "file": "src/lib/selfPostedRecentsOwner.js",
+      "featureCount": 2,
+      "features": [
+        "content",
+        "popup"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/lib/sessionSummaryMirrorKey.js",
       "featureCount": 2,
       "features": [
@@ -9905,16 +9917,6 @@
     },
     {
       "file": "src/lib/nameplateToggleFinder.js",
-      "featureCount": 1,
-      "features": [
-        "content"
-      ],
-      "labels": [
-        "記録エンジン(watchページ常駐)"
-      ]
-    },
-    {
-      "file": "src/lib/nativeSelfPostedRecents.js",
       "featureCount": 1,
       "features": [
         "content"

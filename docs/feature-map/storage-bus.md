@@ -61,6 +61,7 @@
 - 🔵 **KEY_OP_SOUND_ENABLED** — 読む人だけ（書く経路が無い疑い）: src/extension/popup-entry.js
 - 🔵 **KEY_PROFILE_RESOLVE_STATE** — 読む人だけ（書く経路が無い疑い）: src/extension/content-entry.js
 - 🔵 **KEY_RECORDING** — 読む人だけ（書く経路が無い疑い）: src/extension/content-entry.js, src/extension/popup-entry.js
+- 🔵 **KEY_SELF_POSTED_RECENTS** — 読む人だけ（書く経路が無い疑い）: src/extension/popup-entry.js
 - 🔵 **KEY_STAT_CARDS_MIRROR** — 読む人だけ（書く経路が無い疑い）: src/extension/popup-entry.js, src/extension/status-entry.js
 - 🔵 **KEY_STORY_GROWTH_COLLAPSED** — 読む人だけ（書く経路が無い疑い）: src/extension/popup-entry.js
 - 🔵 **KEY_SUPPORT_CELEBRATION_STATE** — 読む人だけ（書く経路が無い疑い）: src/extension/popup-entry.js
@@ -160,7 +161,7 @@
 | `KEY_RECORDING_WATCHDOG` | extension/content-entry.js | extension/popup-entry.js |
 | `KEY_REPORT_PREVIEW` | lib/reportPreviewPublish.js | extension/popup-entry.js<br>extension/status-entry.js |
 | `KEY_SCORE_ANNOUNCE_DIAG` | extension/popup-entry.js | — |
-| `KEY_SELF_POSTED_RECENTS` | extension/content-entry.js | extension/popup-entry.js |
+| `KEY_SELF_POSTED_RECENTS` | — | extension/popup-entry.js |
 | `KEY_SHARE_KEYS_SEEDED` | extension/status-entry.js | extension/status-entry.js |
 | `KEY_SOURCE_PROVENANCE` | extension/status-entry.js | extension/status-entry.js |
 | `KEY_STATUS_DEVICE_CRED` | extension/statusDeviceCred.js | extension/statusDeviceCred.js |

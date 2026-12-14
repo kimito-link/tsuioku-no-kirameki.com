@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2448',
+    date: '2026-12-14',
+    summary: '同じコメントが2回出ることがあったのを直しました',
+    items: Object.freeze([
+      '番号の無いコメントが10分の区切りをまたいで届いたとき、一覧に同じコメントが2回並ぶことがあったのを直しました',
+      'そのせいで人の一覧や順位のコメント数が1つ多く数えられることがあったのも、あわせて直りました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2447',
     date: '2026-12-14',
     summary: '開き直した直後も新しいコメントが出ます',
