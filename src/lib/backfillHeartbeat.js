@@ -24,6 +24,8 @@
  * @module backfillHeartbeat
  */
 
+import { isBroadcastId } from './broadcastUrl.js';
+
 /** ハートビートの storage キー接頭辞(配信ごと1キー)。 */
 export const BACKFILL_HEARTBEAT_KEY_PREFIX = 'nls_backfill_hb_';
 
@@ -159,7 +161,7 @@ export function parseBackfillHeartbeat(raw) {
   const o = /** @type {Record<string, unknown>} */ (raw);
   if (o.v !== 1) return null;
   const lid = normalizeHeartbeatLid(o.lid);
-  if (!/^lv\d{1,15}$/.test(lid)) return null;
+  if (!isBroadcastId(lid)) return null;
   return buildBackfillHeartbeat({
     lid,
     viewBase: o.viewBase,
@@ -205,7 +207,7 @@ export function shouldSwKickBackfillForLive({
   // parseBackfillHeartbeat は生値も parse 済みも同じ形に正規化する(冪等)ので両対応で渡せる。
   const hb = parseBackfillHeartbeat(heartbeat);
   if (!hb) return { kick: false, reason: 'no_hb' };
-  if (!/^lv\d{1,15}$/.test(hb.lid)) return { kick: false, reason: 'bad_lid' };
+  if (!isBroadcastId(hb.lid)) return { kick: false, reason: 'bad_lid' };
   if (!hb.viewBase) return { kick: false, reason: 'no_view_base' };
 
   const nowMs = Number(now);
@@ -228,7 +230,7 @@ export function shouldSwKickBackfillForLive({
 }
 
 /**
- * 索引(lid 配列)を正規化する。lv 形式・重複排除・上限 clamp。壊れていれば空配列。
+ * 索引(lid 配列)を正規化する。放送 ID(lv… / ch…)形式・重複排除・上限 clamp。壊れていれば空配列。
  * @param {unknown} raw
  * @returns {string[]}
  */
@@ -238,7 +240,7 @@ export function normalizeHeartbeatLidIndex(raw) {
   const out = [];
   for (const x of list) {
     const lid = normalizeHeartbeatLid(x);
-    if (!/^lv\d{1,15}$/.test(lid)) continue;
+    if (!isBroadcastId(lid)) continue;
     if (seen.has(lid)) continue;
     seen.add(lid);
     out.push(lid);
@@ -256,7 +258,7 @@ export function normalizeHeartbeatLidIndex(raw) {
 export function mergeHeartbeatLidIndex(rawIndex, lid) {
   const normalized = normalizeHeartbeatLid(lid);
   const base = normalizeHeartbeatLidIndex(rawIndex);
-  if (!/^lv\d{1,15}$/.test(normalized)) return base;
+  if (!isBroadcastId(normalized)) return base;
   const without = base.filter((x) => x !== normalized);
   without.push(normalized); // 最近書いた lid を末尾(新しい順を末尾)に
   return without.slice(-BACKFILL_HEARTBEAT_INDEX_MAX);
