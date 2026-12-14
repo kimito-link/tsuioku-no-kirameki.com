@@ -13,6 +13,13 @@ export const KEY_DEEP_HARVEST_QUIET_UI = 'nls_deep_harvest_quiet_ui';
 /** ポップアップが「アクティブタブが watch 以外」のとき表示用（コンテンツスクリプトが更新） */
 export const KEY_LAST_WATCH_URL = 'nls_last_watch_url';
 
+/**
+ * 2026-12-14: チャンネル放送(watch/ch…)→ 今の番組(lv…)の対応。値 `{ [ch]: { lv, beginAtMs, at } }`。
+ * content が ch のタブで番組を決めたとき(番組が変わったとき・6 時間ごと)に書く。新しい 32 チャンネル・3 日以内だけ残す
+ * (src/lib/chProgramAlias.js)。読む側は broadcastUrl.js の canonicalBroadcastId で引き直す。
+ */
+export const KEY_CH_PROGRAM_ALIAS = 'nls_ch_program_alias_v1';
+
 /** 直近の chrome.storage.local 書き込み失敗（クォータ等）。成功時にコンテンツ側で削除する */
 export const KEY_STORAGE_WRITE_ERROR = 'nls_storage_write_error';
 
