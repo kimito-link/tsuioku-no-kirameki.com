@@ -26,6 +26,7 @@ import { buildParityBadge } from '../lib/parityVerdict.js';
 import { checkPublishTarget } from '../lib/liveviewPublishTarget.js';
 import { copyTextWithFallback } from '../lib/copyTextWithFallback.js';
 import { publishFailMessage } from '../lib/publishFailMessage.js';
+import { readBroadcastIdParam } from '../lib/broadcastUrl.js'; // ch…(チャンネル放送)も受ける
 // 根2対策(council/diagnostics-completeness-root-SYNTHESIS.md 第3段): この公開ボタンの送信結果を【storage】に
 //   記録する。従来 status の自己診断は globalThis 集計しか見ず、ここ(別ページ=別 globalThis)で送っても
 //   「押したのに未送信」と誤報していた。storage に1件書けば status から読める。
@@ -47,16 +48,9 @@ function recordPublishOutcomeToStorage(outcome) {
   }
 }
 
-/** URL の ?lv= から live id を取り出す(検証付き)。不正なら ''。 */
+/** URL の ?lv= から放送 ID(lv… / チャンネル放送の ch…)を取り出す(検証付き)。不正なら ''。 */
 function liveIdFromUrl() {
-  try {
-    const lv = String(new URLSearchParams(location.search).get('lv') || '')
-      .trim()
-      .toLowerCase();
-    return /^lv\d{1,15}$/.test(lv) ? lv : '';
-  } catch {
-    return '';
-  }
+  return readBroadcastIdParam(globalThis.location?.search);
 }
 
 /**

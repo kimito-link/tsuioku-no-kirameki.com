@@ -37,6 +37,25 @@ export function isBroadcastId(id) {
 }
 
 /**
+ * 拡張内ページの URL 検索部（`?lv=lv123` / `?lv=ch456`）から放送 ID を 1 つ取り出す。
+ * 応援ライブビュー(live-view.html)は `?lv=` で配信を受けるが、チャンネル放送は ch… で
+ * 保存されるので、lv だけに絞ると ch の配信で「配信が指定されていません」になる。
+ * @param {unknown} search `location.search`（`?` 付き/無しどちらも可）
+ * @param {string} [key] 読むクエリ名（既定 `lv`）
+ * @returns {string} 正規化した放送 ID（小文字）。無い/不正なら空文字。
+ */
+export function readBroadcastIdParam(search, key = 'lv') {
+  try {
+    const raw = String(new URLSearchParams(String(search ?? '')).get(key) || '')
+      .trim()
+      .toLowerCase();
+    return isBroadcastId(raw) ? raw : '';
+  } catch {
+    return '';
+  }
+}
+
+/**
  * 放送 ID から watch URL を組み立てる。不正な ID は空文字。
  * @param {unknown} id
  * @returns {string}
