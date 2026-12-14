@@ -245,3 +245,144 @@ describe('開き直したときの写し(session)が当たっても、写しよ�
     expect(await rowsFromSessionCommentCacheHit({ sessionRows: rows, idbMode: false, total: 3, readAfter, readAll })).toBe(rows);
   });
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 2026-12-14: 写し(session)が当たったときの描く行を、境い目ごとに確かめる。
+//   「写しの続きだけ読んで足す」が、どこで写しを取っても全件の読み直しと同じ行になり、
+//   読めない・数が分からないときも手元の行を落とさないことを固定する(動作は変えていない)。
+// ─────────────────────────────────────────────────────────────────────────────
+describe('rowsFromSessionCommentCacheHit: 写しの続きを足しても消えない・二重にならない', () => {
+  it('★どの時点で写しを取っても、続きを足した行は全件の読み直しと同じ(id が重ならない)', async () => {
+    const db = await openCommentDb();
+    const lv = 'lv810';
+    await appendCommentsToDb(db, lv, Array.from({ length: 8 }, (_, i) => withKey(lv, { commentNo: String(i + 1), text: `t${i + 1}`, userId: 'u1' })));
+    const all = await readAllCommentsForLive(db, lv);
+    for (let k = 1; k <= all.length; k += 1) {
+      let fullReads = 0;
+      const got = await rowsFromSessionCommentCacheHit({
+        sessionRows: structuredClone(all.slice(0, k)),
+        idbMode: true,
+        total: all.length,
+        readAfter: (id) => readCommentsForLiveAfterId(db, lv, id),
+        readAll: async () => { fullReads += 1; return all; }
+      });
+      expect(got, `k=${k}`).toEqual(all);
+      expect(new Set(got.map((r) => r.id)).size, `k=${k}`).toBe(all.length);
+      expect(fullReads, `k=${k}`).toBe(0);
+    }
+    db.close();
+  });
+
+  it('同じ写しで2回描いても同じ行(読み直しのたびに増えたり重なったりしない)', async () => {
+    const db = await openCommentDb();
+    const lv = 'lv811';
+    await appendCommentsToDb(db, lv, [1, 2, 3].map((n) => withKey(lv, { commentNo: String(n), text: `t${n}` })));
+    const sessionRows = structuredClone((await readAllCommentsForLive(db, lv)).slice(0, 2));
+    const args = {
+      sessionRows,
+      idbMode: true,
+      total: 3,
+      readAfter: (id) => readCommentsForLiveAfterId(db, lv, id),
+      readAll: async () => null
+    };
+    const first = await rowsFromSessionCommentCacheHit(args);
+    const second = await rowsFromSessionCommentCacheHit(args);
+    expect(second).toEqual(first);
+    expect(first.map((r) => r.text)).toEqual(['t1', 't2', 't3']);
+    expect(sessionRows).toHaveLength(2); // 渡した写しは書き換えない
+    db.close();
+  });
+
+  it('写しが今の件数と同じなら、続きを読まずに写しそのものを返す', async () => {
+    let reads = 0;
+    const rows = [{ id: 1 }, { id: 2 }];
+    const got = await rowsFromSessionCommentCacheHit({
+      sessionRows: rows,
+      idbMode: true,
+      total: 2,
+      readAfter: async () => { reads += 1; return [{ id: 3 }]; },
+      readAll: async () => { reads += 1; return []; }
+    });
+    expect(got).toBe(rows);
+    expect(reads).toBe(0);
+  });
+
+  it('今の件数が分からない(null・数でない)ときは、写しをそのまま使い続きを読まない', async () => {
+    const rows = [{ id: 1 }];
+    for (const total of [null, undefined, Number.NaN, 'abc']) {
+      let reads = 0;
+      const got = await rowsFromSessionCommentCacheHit({
+        sessionRows: rows,
+        idbMode: true,
+        total: /** @type {any} */ (total),
+        readAfter: async () => { reads += 1; return [{ id: 2 }]; },
+        readAll: async () => { reads += 1; return []; }
+      });
+      expect(got, String(total)).toBe(rows);
+      expect(reads, String(total)).toBe(0);
+    }
+  });
+
+  it('★続きが読めない(失敗・空・配列でない)ときも、写しの行は1行も落とさない', async () => {
+    const rows = [{ id: 1, text: 'a' }, { id: 2, text: 'b' }];
+    const readers = [
+      async () => { throw new Error('idb closed'); },
+      async () => [],
+      async () => /** @type {any} */ (null),
+      async () => /** @type {any} */ ({ id: 3 })
+    ];
+    for (const readAfter of readers) {
+      let fullReads = 0;
+      const got = await rowsFromSessionCommentCacheHit({
+        sessionRows: rows,
+        idbMode: true,
+        total: 5,
+        readAfter,
+        readAll: async () => { fullReads += 1; return []; }
+      });
+      expect(got).toBe(rows);
+      expect(fullReads).toBe(0);
+    }
+  });
+
+  it('写しの行に数の id が無いときは、続きを読まず写しをそのまま使う(どこから先か分からないので足さない)', async () => {
+    let reads = 0;
+    const rows = [{ id: 'nls_tail_lv1_0' }, { text: 'no id' }];
+    const got = await rowsFromSessionCommentCacheHit({
+      sessionRows: rows,
+      idbMode: true,
+      total: 10,
+      readAfter: async () => { reads += 1; return [{ id: 99 }]; },
+      readAll: async () => []
+    });
+    expect(got).toBe(rows);
+    expect(reads).toBe(0);
+  });
+
+  it('★写しの id が並んでいなくても、いちばん大きい id の先だけを読む(写しにある行を二重に足さない)', async () => {
+    /** @type {number[]} */
+    const asked = [];
+    const got = await rowsFromSessionCommentCacheHit({
+      sessionRows: [{ id: 3 }, { id: 1 }, { id: 2 }],
+      idbMode: true,
+      total: 4,
+      readAfter: async (afterId) => { asked.push(afterId); return [{ id: 4 }]; },
+      readAll: async () => []
+    });
+    expect(asked).toEqual([3]);
+    expect(got.map((r) => /** @type {any} */ (r).id)).toEqual([3, 1, 2, 4]);
+  });
+
+  it('写しが配列でなければ(壊れた写し)全件を読む', async () => {
+    let fullReads = 0;
+    const got = await rowsFromSessionCommentCacheHit({
+      sessionRows: /** @type {any} */ ({ 0: { id: 1 }, length: 1 }),
+      idbMode: false,
+      total: 1,
+      readAfter: async () => [],
+      readAll: async () => { fullReads += 1; return [{ id: 7 }]; }
+    });
+    expect(got).toEqual([{ id: 7 }]);
+    expect(fullReads).toBe(1);
+  });
+});
