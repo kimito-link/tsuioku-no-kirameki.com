@@ -643,7 +643,7 @@ import { DEEP_HARVEST_REASONS } from '../lib/deepHarvestReason.js';
 import { formatPipelinePhase } from '../lib/commentPipelineLog.js';
 import { planDeepExportSweep } from '../lib/deepExportPolicy.js';
 import { applyInlineHostPlacementReset } from '../lib/inlineHostLayoutReset.js';
-import { filterValidSelfPostedRecents } from '../lib/selfPostedMatcher.js';
+import { filterValidSelfPostedRecents, pickSelfPostedMarks } from '../lib/selfPostedMatcher.js';
 import {
   mergeNdgrBacklogWithCap,
   shouldDeferNdgrFlushUntilLiveId
@@ -768,8 +768,6 @@ let lastTabVisibleHarvestAt = 0;
  */
 const RANKING_VISIBLE_RETRY_MIN_MS = 60_000;
 let lastRankingVisibleRetryAt = 0;
-const SELF_POST_MATCH_LATE_MS = 10 * 60 * 1000;
-const SELF_POST_MATCH_EARLY_MS = 30 * 1000;
 const AUTO_BACKUP_LIVES_MAX = 40;
 const SNAPSHOT_LINK_RELS = new Set([
   'alternate',
@@ -10772,102 +10770,6 @@ function enrichRowsWithInterceptedUserIds(rows) {
 }
 
 /**
- * self-posted 保留キューと、今回新規保存されたコメントを 1対1 で突き合わせて確定させる。
- * 確定した分は entry.selfPosted=true を焼き込み、保留キューから消費する。
- *
- * @param {{ id?: string, text?: string, capturedAt?: number, selfPosted?: boolean }[]} added
- * @param {{ liveId?: string, at?: number, textNorm?: string }[]} pendingItems
- * @param {string} lid
- * @returns {{ markedIds: Set<string>, remainingItems: { liveId?: string, at?: number, textNorm?: string }[], changed: boolean }}
- */
-function consumeMatchedSelfPostedRecents(added, pendingItems, lid) {
-  const live = String(lid || '').trim().toLowerCase();
-  const rows = Array.isArray(added) ? added : [];
-  const items = Array.isArray(pendingItems) ? pendingItems : [];
-  if (!live || !rows.length || !items.length) {
-    return { markedIds: new Set(), remainingItems: items, changed: false };
-  }
-
-  const recents = items
-    .map((it, itemIndex) => ({
-      itemIndex,
-      liveId: String(it?.liveId || '').trim().toLowerCase(),
-      at: Number(it?.at) || 0,
-      textNorm: String(it?.textNorm || '')
-    }))
-    .filter((it) => it.liveId === live && it.at > 0 && it.textNorm)
-    .sort((a, b) => a.at - b.at || a.itemIndex - b.itemIndex);
-  if (!recents.length) {
-    return { markedIds: new Set(), remainingItems: items, changed: false };
-  }
-
-  /** @type {Map<string, { id: string, capturedAt: number, index: number }[]>} */
-  const byText = new Map();
-  for (let i = 0; i < rows.length; i += 1) {
-    const entry = rows[i];
-    if (entry?.selfPosted) continue;
-    const textNorm = normalizeCommentText(entry?.text);
-    const id = String(entry?.id || '').trim();
-    if (!textNorm || !id) continue;
-    const bucket = byText.get(textNorm) || [];
-    bucket.push({
-      id,
-      capturedAt: Number(entry?.capturedAt || 0),
-      index: i
-    });
-    byText.set(textNorm, bucket);
-  }
-  for (const bucket of byText.values()) {
-    bucket.sort((a, b) => {
-      if (a.capturedAt !== b.capturedAt) return a.capturedAt - b.capturedAt;
-      return a.index - b.index;
-    });
-  }
-
-  const markedIds = new Set();
-  const consumedIndexes = new Set();
-  for (const recent of recents) {
-    const bucket = byText.get(recent.textNorm);
-    if (!bucket?.length) continue;
-    let best = null;
-    let bestScore = Number.POSITIVE_INFINITY;
-    let bestIndex = Number.POSITIVE_INFINITY;
-    for (const candidate of bucket) {
-      if (markedIds.has(candidate.id)) continue;
-      const cap = candidate.capturedAt;
-      if (
-        cap < recent.at - SELF_POST_MATCH_EARLY_MS ||
-        cap > recent.at + SELF_POST_MATCH_LATE_MS
-      ) {
-        continue;
-      }
-      const delta = cap - recent.at;
-      const score =
-        Math.abs(delta) +
-        (delta >= 0 ? 0 : SELF_POST_MATCH_EARLY_MS + 1);
-      if (score < bestScore || (score === bestScore && candidate.index < bestIndex)) {
-        best = candidate;
-        bestScore = score;
-        bestIndex = candidate.index;
-      }
-    }
-    if (!best) continue;
-    markedIds.add(best.id);
-    consumedIndexes.add(recent.itemIndex);
-  }
-
-  if (!markedIds.size && !consumedIndexes.size) {
-    return { markedIds, remainingItems: items, changed: false };
-  }
-
-  return {
-    markedIds,
-    remainingItems: items.filter((_, i) => !consumedIndexes.has(i)),
-    changed: true
-  };
-}
-
-/**
  * @param {unknown} raw
  * @returns {{ lives: Record<string, { liveId: string, commentCount: number, updatedAt: number, lastCommentAt: number, watchUrl: string, lastBackupAt: number, lastBackedUpdatedAt: number, lastBackupCount: number }> }}
  */
@@ -12564,7 +12466,9 @@ async function persistCommentRowsImpl(rows, opts = {}) {
       added: added.length,
       storageTouched
     }));
-    const consumed = consumeMatchedSelfPostedRecents(added, pendingItems, liveId);
+    // 印を付けて控えを使うのはここだけ(selfPostedMatcher.js#pickSelfPostedMarks・#1354)。
+    //   チャンク保存は追記する行(added)にしか書けないので added だけ、全件保存は届くのが控えより先だった行も見る。
+    const consumed = pickSelfPostedMarks(chunkMode ? added : next, pendingItems, liveId, normalizeCommentText);
     if (consumed.markedIds.size) {
       next = next.map((entry) => {
         const id = String(entry?.id || '').trim();
@@ -12573,7 +12477,7 @@ async function persistCommentRowsImpl(rows, opts = {}) {
       });
       storageTouched = true;
     }
-    const pendingTouched = consumed.changed;
+    const pendingTouched = consumed.usedItems.length > 0;
 
     let profileMap = normalizeUserCommentProfileMap(
       bag[KEY_USER_COMMENT_PROFILE_CACHE]
@@ -12799,8 +12703,7 @@ async function persistCommentRowsImpl(rows, opts = {}) {
         if (chunkMode && chunkCommentWrite) liveChunkIndex = chunkCommentWrite.index;
         // 使った控えは行を書けてから裏方に消してもらう(控えを書くのは裏方だけ。待つのは次の記録が古い控えで二度合わせないため)。
         if (pendingTouched) {
-          const used = pendingItems.filter((it) => !consumed.remainingItems.includes(it));
-          await sendSelfPostedRecentsOps((m) => chrome.runtime.sendMessage(m), [{ kind: 'remove', items: used }], 1500);
+          await sendSelfPostedRecentsOps((m) => chrome.runtime.sendMessage(m), [{ kind: 'remove', items: consumed.usedItems }], 1500);
         }
       } catch (err) {
         if (err === STORAGE_OP_TIMED_OUT) {

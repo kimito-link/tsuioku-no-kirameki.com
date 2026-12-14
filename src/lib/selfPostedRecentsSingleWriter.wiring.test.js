@@ -29,15 +29,25 @@ describe('自分の投稿の控え(nls_self_posted_recents)を書くのは裏方
     const src = read('src/extension/popup-entry.js');
     expect(src).toContain("sendSelfPostedOps([{ kind: 'append', ...item, dedupeMs: SELF_POST_DUPLICATE_WINDOW_MS }])");
     expect(src).toContain("await sendSelfPostedOps([{ kind: 'remove', items: [gone] }]);");
-    expect(src).toContain("sendSelfPostedOps([{ kind: 'remove', items: used }])");
     expect(src).toContain('withInFlightSelfPosted(stored, selfPostedAppendsInFlight.values())');
+  });
+
+  it('控えを使う(消す)のは content の記録だけ。popup の照合は画面に印を付けるだけ(#1354)', () => {
+    const popup = read('src/extension/popup-entry.js');
+    const fn = popup.slice(popup.indexOf('function reconcileStoredOwnPostedEntries'), popup.indexOf('function buildDisplayCommentEntries'));
+    expect(fn).not.toMatch(/sendSelfPostedOps|storageSetSafe/);
+    // popup が控えを消すのは自分の送信が失敗して取り消すときの1か所だけ。
+    expect(popup.match(/kind: 'remove'/g)).toHaveLength(1);
+    const content = read('src/extension/content-entry.js');
+    expect(content).toContain('pickSelfPostedMarks(chunkMode ? added : next, pendingItems, liveId, normalizeCommentText)');
+    expect(content.match(/kind: 'remove'/g)).toHaveLength(1);
   });
 
   it('content の入力欄からの送信と記録の消費も裏方へ送り、消費は行を書けたあと', () => {
     const src = read('src/extension/content-entry.js');
     expect(src).toMatch(/sendSelfPostedRecentsOps\(\(m\) => chrome\.runtime\.sendMessage\(m\), \[\n\s+\{ kind: 'append', liveId: lid, at: now, textNorm, textRaw: rawText, dedupeMs: SELF_POST_NATIVE_DEDUPE_MS \}/);
     const write = src.indexOf('if (chunkMode && chunkCommentWrite) liveChunkIndex = chunkCommentWrite.index;');
-    const remove = src.indexOf("[{ kind: 'remove', items: used }], 1500)");
+    const remove = src.indexOf("[{ kind: 'remove', items: consumed.usedItems }], 1500)");
     expect(write).toBeGreaterThan(-1);
     expect(remove).toBeGreaterThan(write);
   });

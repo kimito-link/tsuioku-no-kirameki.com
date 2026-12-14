@@ -4763,6 +4763,8 @@ const SELF_POST_DUPLICATE_WINDOW_MS = 5000;
 let selfPostedRecentsCache = [];
 /** 裏方へ「足す」を送ってまだ返事の無い自分の投稿(控えを書くのは裏方だけ: selfPostedRecentsOwner.js)。 */
 const selfPostedAppendsInFlight = new Map();
+/** 画面反映(echo)の時間を測り終えた控え(selfPostedItemKey)。 */
+const selfPostedEchoMeasured = new Set();
 const sendSelfPostedOps = (ops) => sendSelfPostedRecentsOps((m) => chrome.runtime.sendMessage(m), ops);
 
 const SELF_POST_MATCH_CACHE = {
@@ -5259,39 +5261,24 @@ function matchSelfPostedRecentsToEntries(entries, liveId) {
 }
 
 /**
- * popup 側で自己投稿の後追い確定を行う。
- * content 側で確定し損ねた既存保存コメントにも selfPosted を焼き込み、
- * 消費済みの保留キューを storage から取り除く。
+ * 自分の投稿の控えと照合できた行に、画面の上でだけ「自分のコメント」の印を付ける。
+ * 控えは消さず、保存にも書かない。控えを使って保存へ印を書くのは content の記録
+ * (persistCommentRowsImpl → selfPostedMatcher.js#pickSelfPostedMarks)だけ。
+ * ここで控えを消すと、チャンク保存では popup が行を書き戻せないまま控えだけ無くなり、
+ * テールを畳み込むときに印が付かなかった(#1354)。
  *
  * @param {PopupCommentEntry[]|null|undefined} entries
  * @param {string} liveId
- * @returns {{ next: PopupCommentEntry[], remaining: { liveId: string, at: number, textNorm: string }[], changed: boolean, pendingChanged: boolean, consumedAts: number[] }}
+ * @returns {{ next: PopupCommentEntry[], changed: boolean, matchedItems: typeof selfPostedRecentsCache }}
  */
 function reconcileStoredOwnPostedEntries(entries, liveId) {
   const list = Array.isArray(entries) ? entries : [];
   const lid = String(liveId || '').trim().toLowerCase();
   if (!lid || !list.length || !selfPostedRecentsCache.length) {
-    return {
-      next: list,
-      remaining: selfPostedRecentsCache,
-      changed: false,
-      pendingChanged: false,
-      consumedAts: []
-    };
+    return { next: list, changed: false, matchedItems: [] };
   }
-
   const { matchedIds, consumedIndexes } = matchSelfPostedRecentsToEntries(list, lid);
-
-  if (!matchedIds.size && !consumedIndexes.size) {
-    return {
-      next: list,
-      remaining: selfPostedRecentsCache,
-      changed: false,
-      pendingChanged: false,
-      consumedAts: []
-    };
-  }
-
+  if (!matchedIds.size) return { next: list, changed: false, matchedItems: [] };
   let changed = false;
   const next = list.map((entry) => {
     const id = popupEntryStableId(entry, lid);
@@ -5299,24 +5286,10 @@ function reconcileStoredOwnPostedEntries(entries, liveId) {
     changed = true;
     return { ...entry, selfPosted: true };
   });
-
-  // 感度実測(2026-07-06): 照合成立=「押下→実フィード到着確定」の瞬間。consumedIndexes は
-  //   selfPostedRecentsCache 側の index なので、その .at(押下時刻)をここで拾って呼び出し側へ
-  //   渡す。revert/TTL失効で consumedIndexes に入らなかった pending は含まれない
-  //   (照合不成立では記録しない=嘘をつかない)。
-  /** @type {number[]} */
-  const consumedAts = [];
-  for (const i of consumedIndexes) {
-    const at = Number(selfPostedRecentsCache[i]?.at) || 0;
-    if (at > 0) consumedAts.push(at);
-  }
-
   return {
     next,
-    remaining: selfPostedRecentsCache.filter((_, i) => !consumedIndexes.has(i)),
     changed,
-    pendingChanged: consumedIndexes.size > 0,
-    consumedAts
+    matchedItems: selfPostedRecentsCache.filter((_, i) => consumedIndexes.has(i))
   };
 }
 
@@ -16628,14 +16601,19 @@ async function refresh() {
         STORY_AVATAR_DIAG_STATE.interceptWithAvatar = 0;
       }
       const reconciledOwnPosted = reconcileStoredOwnPostedEntries(arr, lv);
-      // 感度実測(2026-07-06): 照合成立=画面反映(echo)確定の瞬間。consumedAts は
-      //   押下時刻(appendSelfPostedComment 時点の Date.now())なので、ここで
-      //   echoMs = 今 - 押下時刻 を出す。複数件が同時に照合成立した場合は時刻昇順に
-      //   1件ずつ EMA へ通す(古いものから均す=直近値が最後に残る)。
-      if (reconciledOwnPosted.consumedAts.length > 0) {
+      if (reconciledOwnPosted.changed) arr = reconciledOwnPosted.next;
+      // 感度実測(2026-07-06): 照合成立=画面反映(echo)確定の瞬間。押下時刻(at)から echoMs を出す。
+      //   控えは content が保存するまで残るので、同じ控えを refresh のたびに数えないよう1件1回だけ。
+      const echoAts = [];
+      for (const it of reconciledOwnPosted.matchedItems) {
+        const k = selfPostedItemKey(it);
+        if (selfPostedEchoMeasured.has(k)) continue;
+        selfPostedEchoMeasured.add(k);
+        if (Number(it.at) > 0) echoAts.push(Number(it.at));
+      }
+      if (echoAts.length > 0) {
         const echoNow = Date.now();
-        const sortedAts = [...reconciledOwnPosted.consumedAts].sort((a, b) => a - b);
-        for (const at of sortedAts) {
+        for (const at of echoAts.sort((a, b) => a - b)) {
           const echoMs = Math.max(0, echoNow - at);
           _commentPostDiagCounters.lastEchoMs = echoMs;
           _commentPostDiagCounters.avgEchoMs = computeCommentEchoAverage(
@@ -16644,20 +16622,6 @@ async function refresh() {
           );
         }
         publishCommentPostDiag();
-      }
-      if (reconciledOwnPosted.changed || reconciledOwnPosted.pendingChanged) {
-        arr = reconciledOwnPosted.next;
-        const used = selfPostedRecentsCache.filter((it) => !reconciledOwnPosted.remaining.includes(it));
-        selfPostedRecentsCache = reconciledOwnPosted.remaining;
-        // 0.1.28 (AC): 同上。stale 世代の writeback を抑止。
-        if (refreshGen !== watchPopupRefreshGeneration) return;
-        // 使った控えは裏方に消してもらう(控えを書くのは裏方だけ: selfPostedRecentsOwner.js)。
-        used.forEach((it) => selfPostedAppendsInFlight.delete(selfPostedItemKey(it)));
-        if (used.length) void sendSelfPostedOps([{ kind: 'remove', items: used }]);
-        // v0.1.437: storage.set ハング根治。
-        if (!commentsChunked) {
-          await refreshTaskGuarded(storageSetSafe({ [key]: arr }), 1500, 'refresh_self_posted_storage_set_timeout', false);
-        }
       }
       if (refreshGen !== watchPopupRefreshGeneration) return;
       // v0.1.437: sendMessageToWatchTabs は内部で tabsSendMessageWithRetry 等が裸 await。

@@ -173,10 +173,34 @@
           '</form>';
         var form = document.getElementById('e2e-comment-form');
         if (!form) return;
+        // ?echoMs=250: 送った文を本物のように少しあとでコメント一覧へ流す(自分のコメントの印の試験用)。
+        var echoMs = Number(params.get('echoMs'));
         form.addEventListener('submit', function (e) {
           e.preventDefault();
           var ta = form.querySelector('textarea');
           if (!ta) return;
+          var sent = ta.value;
+          if (Number.isFinite(echoMs) && echoMs >= 0 && sent.trim()) {
+            setTimeout(function () {
+              var table = document.getElementById('mock-table');
+              var row = document.createElement('div');
+              row.className = 'table-row';
+              row.setAttribute('data-comment-type', 'normal');
+              row.setAttribute('role', 'row');
+              var no = document.createElement('span');
+              no.className = 'comment-number';
+              no.textContent = String(table.children.length + 1);
+              var area = document.createElement('div');
+              area.className = 'content-area';
+              var text = document.createElement('span');
+              text.className = 'comment-text';
+              text.textContent = sent;
+              area.appendChild(text);
+              row.appendChild(no);
+              row.appendChild(area);
+              table.appendChild(row);
+            }, echoMs);
+          }
           setTimeout(function () {
             ta.value = '';
             try {
