@@ -480,7 +480,8 @@ import {
   pickProgramBeginAt,
   pickPlanningEventId,
   pickIsEventParticipating,
-  describeEmbeddedProgramElapsed
+  describeEmbeddedProgramElapsed,
+  pickApiProgramLvForBroadcastId
 } from '../lib/embeddedDataExtract.js';
 import { countRecentActiveUsers } from '../lib/concurrentEstimate.js';
 import {
@@ -14905,7 +14906,7 @@ async function start() {
           return;
         }
         const lid = String(liveId || '').trim().toLowerCase();
-        if (!/^lv\d{1,15}$/.test(lid)) return;
+        if (!isBroadcastId(lid)) return; // チャンネル放送(ch…)も貢献度ランキングを取りに行く
         try {
           chrome.storage.local
             .get([kokenContribStorageKey(lid), giftSubAppHistoryStorageKey(lid)])
@@ -15047,7 +15048,8 @@ let _followingListFetchedThisLive = 0;
  */
 function runExternalApiFetchesAsTabLeader(opts = {}) {
   const lid = String(liveId || '').trim().toLowerCase();
-  if (!/^lv\d{1,15}$/.test(lid)) return Promise.resolve();
+  // チャンネル放送(ch…)も通す。lv しか受けない API は各関数が自分で弾くか、番組 ID(lv…)に直して叩く。
+  if (!isBroadcastId(lid)) return Promise.resolve();
   // v0.1.801: autopatrol(背景巡回・使い捨て)タブでは per-live 鏡(koken/nicoad/参加/ギフト履歴/audition/
   //   プロフィール)を fetch・保存しない=過去配信キャッシュ無界蓄積の発生源を断つ。autopatrol は較正だけで良い。
   if (isAutopatrolTab()) return Promise.resolve();
@@ -15077,6 +15079,22 @@ function runExternalApiFetchesAsTabLeader(opts = {}) {
 }
 
 /**
+ * koken / nicoad の貢献度ランキング API に渡す番組 ID(lv…)。lid が lv… ならそのまま、
+ * チャンネル放送(ch…)なら watch ページの埋め込みデータから番組 ID を引く(決められなければ空文字)。
+ * @param {string} lid タブの放送 ID(保存キーに使う方)
+ * @returns {string}
+ */
+function resolveApiProgramLvForLiveId(lid) {
+  let props = null;
+  try {
+    if (typeof document !== 'undefined') props = extractEmbeddedDataProps(document);
+  } catch {
+    props = null;
+  }
+  return pickApiProgramLvForBroadcastId(props, lid);
+}
+
+/**
  * koken 公式ギフト貢献度ランキング 無認証 API を SW 経由で取得し、専用 storage
  * キー（kokenContribStorageKey）に保存する。核心（視聴中に画面で見る「1位…
  * 5,105」公式貢献度ランキングの popup 鏡）は、当該ランキングが watch 本体 DOM に
@@ -15103,7 +15121,10 @@ function maybeFetchKokenContribRankingMirrorOnce() {
     const lid = String(liveId || '')
       .trim()
       .toLowerCase();
-    if (!/^lv\d{1,15}$/.test(lid)) return;
+    if (!isBroadcastId(lid)) return;
+    // API は番組 ID(lv…)しか受けない。ch… のタブは埋め込みデータの番組 ID で叩き、保存キーは lid のまま。
+    const apiLv = resolveApiProgramLvForLiveId(lid);
+    if (!apiLv) return;
     const now = Date.now();
     if (now - _kokenContribApiLastAttemptAt < KOKEN_CONTRIB_API_MIN_GAP_MS) return;
     _kokenContribApiLastAttemptAt = now;
@@ -15111,7 +15132,7 @@ function maybeFetchKokenContribRankingMirrorOnce() {
     _externalFetchProbe.kokenSent += 1;
     _externalFetchProbe.kokenLastAgoBase = now;
     chrome.runtime.sendMessage(
-      { type: KOKEN_CONTRIB_FETCH_MESSAGE_TYPE, liveId: lid },
+      { type: KOKEN_CONTRIB_FETCH_MESSAGE_TYPE, liveId: apiLv },
       (resp) => {
         // lastError を読まないと unchecked エラーが console に出る。読むだけ。
         const le = chrome.runtime.lastError;
@@ -15192,7 +15213,10 @@ function maybeFetchNicoadContribRankingMirrorOnce() {
     const lid = String(liveId || '')
       .trim()
       .toLowerCase();
-    if (!/^lv\d{1,15}$/.test(lid)) return;
+    if (!isBroadcastId(lid)) return;
+    // koken と同じ: API へは番組 ID(lv…)、保存キーは lid のまま。
+    const apiLv = resolveApiProgramLvForLiveId(lid);
+    if (!apiLv) return;
     const now = Date.now();
     if (now - _nicoadContribApiLastAttemptAt < NICOAD_CONTRIB_API_MIN_GAP_MS) return;
     _nicoadContribApiLastAttemptAt = now;
@@ -15205,7 +15229,7 @@ function maybeFetchNicoadContribRankingMirrorOnce() {
       /* no-op */
     }
     chrome.runtime.sendMessage(
-      { type: NICOAD_CONTRIB_FETCH_MESSAGE_TYPE, liveId: lid },
+      { type: NICOAD_CONTRIB_FETCH_MESSAGE_TYPE, liveId: apiLv },
       (resp) => {
         const le = chrome.runtime.lastError;
         // v0.1.616: 観測。

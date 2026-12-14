@@ -82,15 +82,15 @@ const ALLOWLIST = Object.freeze([
   {
     file: 'src/extension/content-entry.js',
     pattern: 'anchoredLv',
-    count: 13,
-    reason: 'koken/nicoad/audition/イベント参加の API・配信者プロフィール(nvapi 数値 uid)・フォロー取得・較正ログ・演出 DOM'
+    count: 9,
+    reason: 'ギフト履歴・audition・イベント参加の API(lv だけ)・配信者プロフィール(nvapi 数値 uid)・名前とフォローの取得(ch は未確認)・較正ログ'
   },
   { file: 'src/extension/content-entry.js', pattern: 'slashLv', count: 1, reason: 'おすすめリンクの並べ替えで lv の watch を優先する点数' },
   { file: 'src/extension/content-entry.js', pattern: 'lvOnlyCapture', count: 1, reason: 'nicoad の /live/publish/lv… パス' },
   {
     file: 'src/extension/popup-entry.js',
     pattern: 'anchoredLv',
-    count: 12,
+    count: 11,
     reason: '北極星レーン(イベント/広告ランキング・時間切れ監視・スコアキー)・koken 同期・配信者プロフィール・フォロー再取得・cdb 要約(コメント IDB 停止中)ほか'
   },
   { file: 'src/extension/popup-entry.js', pattern: 'slashLv', count: 1, reason: 'おすすめリンクの並べ替えで lv の watch を優先する点数' },
