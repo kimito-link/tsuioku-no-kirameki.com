@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 19 / 1620 件
+## ⚠️ 役割コメントが無いソース 19 / 1621 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1307,7 +1307,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3388)
+- 📁 **src/** (3390)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1344,7 +1344,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (207)
+  - 📁 **extension/** (208)
     - 📁 **popup/** (34)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1477,6 +1477,7 @@
     - `recordedCountTruth.wiring.test.js`
     - `repaintLoopGuard.wiring.test.js`
     - `reputationQueryIme.wiring.test.js`
+    - `self-posted-sw-entry.js` — 自分の投稿の控え(nls_self_posted_recents)の書き手を裏方1人にする(lib/selfPostedRecentsOwner.js)。
     - `self-update-sw-entry.js` — 開発版の拡張が、拡張のフォルダの新しい版に自分で入れ替わる(v0.1.1802)。
     - `self-update.d.ts` — self-update.js(キットの写し・無改変)の型。写しを型検査から外し、ここで形だけ示す。
     - `self-update.js` — 開発中（展開して読み込んだ）拡張が、作業フォルダの新しい版に自分で入れ替わる。
@@ -1737,7 +1738,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2977)
+  - 📁 **lib/** (2978)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3496,8 +3497,6 @@
     - `nameplateToggleBoot.js` — ①POP の「なふだ」ボタンを配線する(副作用モジュール)。
     - `nameplateToggleFinder.js` — ニコ生公式の「なふだを表示」トグルを見つける(純関数)。
     - `nameplateToggleFinder.test.js`
-    - `nativeSelfPostedRecents.js` — 自分の投稿の控え(nls_self_posted_recents)に残す最大件数。
-    - `nativeSelfPostedRecents.test.js`
     - `ndgrBackfillCrawl.js` — v0.1.404: コメント過去ログ一括バックフィルの「巡回エンジン」（純ロジック）。
     - `ndgrBackfillCrawl.test.js`
     - `ndgrBacklog.extra.test.js`
@@ -3967,6 +3966,9 @@
     - `selfActionCelebration.test.js`
     - `selfPostedMatcher.js` — 自己投稿コメント（self-posted recents）と、保存済みコメント一覧の
     - `selfPostedMatcher.test.js`
+    - `selfPostedRecentsOwner.js` — 自分の投稿の控え(nls_self_posted_recents)の「書き手は裏方(service worker)ただ1人」にする入口。
+    - `selfPostedRecentsOwner.test.js`
+    - `selfPostedRecentsSingleWriter.wiring.test.js`
     - `selfWrittenCoversMirrorBundle.test.js`
     - `selfWrittenCoversNonCommentTriggers.test.js`
     - `selfWrittenStorageKeys.js` — refresh() 自身が書くキー(=再描画を誘発してはいけないキー)の判定。

@@ -581,6 +581,7 @@
     "src/lib/scrapeGiftHistoryList.js",
     "src/lib/selfActionCelebration.js",
     "src/lib/selfPostedMatcher.js",
+    "src/lib/selfPostedRecentsOwner.js",
     "src/lib/selfWrittenStorageKeys.js",
     "src/lib/sessionCommentCache.js",
     "src/lib/sessionSummaryCompareTableHtml.js",
