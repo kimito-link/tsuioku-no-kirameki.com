@@ -9,7 +9,8 @@ import {
   pickIsEventParticipating,
   pickProgramEndAt,
   pickProgramStatus,
-  describeEmbeddedProgramElapsed
+  describeEmbeddedProgramElapsed,
+  pickApiProgramLvForBroadcastId
 } from './embeddedDataExtract.js';
 
 const SAMPLE_PROPS = JSON.stringify({
@@ -224,5 +225,52 @@ describe('describeEmbeddedProgramElapsed (v0.1.1557)', () => {
     expect(describeEmbeddedProgramElapsed(null)).toEqual({ ended: false, elapsedMin: null });
     expect(describeEmbeddedProgramElapsed(undefined)).toEqual({ ended: false, elapsedMin: null });
     expect(describeEmbeddedProgramElapsed(/** @type {any} */ ([]))).toEqual({ ended: false, elapsedMin: null });
+  });
+});
+
+describe('pickApiProgramLvForBroadcastId(貢献度ランキング API に渡す番組 ID)', () => {
+  const chProps = {
+    program: { nicoliveProgramId: 'lv349876543', status: 'ON_AIR' },
+    socialGroup: { id: 'ch2646436', type: 'channel', name: 'テストチャンネル' }
+  };
+  it('lv の放送 ID はそのまま(埋め込みデータを見ない)', () => {
+    expect(pickApiProgramLvForBroadcastId(null, 'lv351581496')).toBe('lv351581496');
+    expect(pickApiProgramLvForBroadcastId(chProps, ' LV351581496 ')).toBe('lv351581496');
+  });
+  it('ch の放送 ID は埋め込みデータの番組 ID(lv…)に直す', () => {
+    expect(pickApiProgramLvForBroadcastId(chProps, 'ch2646436')).toBe('lv349876543');
+    expect(pickApiProgramLvForBroadcastId(chProps, 'CH2646436')).toBe('lv349876543');
+  });
+  it('nicoliveProgramId が無ければ program.id を使う', () => {
+    expect(
+      pickApiProgramLvForBroadcastId({ program: { id: 'LV1234' }, socialGroup: { id: 'ch7' } }, 'ch7')
+    ).toBe('lv1234');
+  });
+  it('埋め込みデータのチャンネルが URL の ch と違えば叩かない(SPA で残った別ページのデータ)', () => {
+    expect(pickApiProgramLvForBroadcastId(chProps, 'ch999')).toBe('');
+    expect(
+      pickApiProgramLvForBroadcastId({ program: { nicoliveProgramId: 'lv1' }, socialGroup: { id: 'co123' } }, 'ch7')
+    ).toBe('');
+    expect(pickApiProgramLvForBroadcastId({ program: { nicoliveProgramId: 'lv1' } }, 'ch7')).toBe('');
+  });
+  it('番組 ID が lv… でなければ空文字', () => {
+    expect(
+      pickApiProgramLvForBroadcastId({ program: { nicoliveProgramId: 'ch7' }, socialGroup: { id: 'ch7' } }, 'ch7')
+    ).toBe('');
+    expect(
+      pickApiProgramLvForBroadcastId({ program: { nicoliveProgramId: 'lv1x' }, socialGroup: { id: 'ch7' } }, 'ch7')
+    ).toBe('');
+    expect(pickApiProgramLvForBroadcastId({ program: {}, socialGroup: { id: 'ch7' } }, 'ch7')).toBe('');
+  });
+  it('ch で埋め込みデータが無い・放送 ID が不正なら空文字', () => {
+    expect(pickApiProgramLvForBroadcastId(null, 'ch7')).toBe('');
+    expect(pickApiProgramLvForBroadcastId(chProps, '')).toBe('');
+    expect(pickApiProgramLvForBroadcastId(chProps, 'co123')).toBe('');
+    expect(pickApiProgramLvForBroadcastId(chProps, null)).toBe('');
+  });
+  it('watch/ch… のページの #embedded-data から読んだ props でも直せる', () => {
+    document.body.innerHTML = `<script id="embedded-data" data-props='${JSON.stringify(chProps)}'></script>`;
+    expect(pickApiProgramLvForBroadcastId(extractEmbeddedDataProps(document), 'ch2646436')).toBe('lv349876543');
+    document.body.innerHTML = '';
   });
 });

@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveOfficialPoints } from './resolveOfficialPoints.js';
+import { isBroadcastId } from './broadcastUrl.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -44,9 +45,8 @@ describe('広告レーン: 出荷バンドルを実行して鏡に積まれる�
   }
 
   /** 実機と同じ状態で出荷バンドルの関数を走らせ、publish された内容を返す。 */
-  async function runShippedAdLane() {
+  async function runShippedAdLane(LID = 'lv351133074') {
     const fnSrc = extractShippedFn();
-    const LID = 'lv351133074';
     const API_ROWS = [
       { rank: 1, name: '広告主A', contribution: 300, thumbnailUrl: 'https://x/a.jpg' },
       { rank: 2, name: '広告主B', contribution: 200, thumbnailUrl: 'https://x/b.jpg' },
@@ -104,7 +104,9 @@ describe('広告レーン: 出荷バンドルを実行して鏡に積まれる�
       // v0.1.1720: 広告pt の DOM↔NDGR 優先順位を解決する純関数(resolveOfficialPoints.js)。
       //   出荷バンドルは module スコープで import 済みだが、関数本体だけを切り出す
       //   このハーネスには入らないので、makeLaneResult と同じ理由で実関数を渡す。
-      resolveOfficialPoints
+      resolveOfficialPoints,
+      // API 鏡の直読みはチャンネル放送(ch…)も通す(放送 ID の正本 isBroadcastId)。上と同じ理由で実関数を渡す。
+      isBroadcastId
     };
     const names = Object.keys(scope);
     const factory = new Function(...names, `${fnSrc}; return refreshNorthStarAdRankingLane;`);
@@ -129,6 +131,13 @@ describe('広告レーン: 出荷バンドルを実行して鏡に積まれる�
     // 修正前はここが published=0 / rendered=1(mirrorHtml) だった。
     expect(published.length).toBeGreaterThan(0);
     expect(rendered.filter((r) => typeof r.html === 'string' && r.html.includes('ad-mirror'))).toHaveLength(0);
+  });
+
+  it('★チャンネル放送(ch…)のタブでも、API 直読みの3件が鏡へ積まれる', async () => {
+    const { published } = await runShippedAdLane('ch2646436');
+    expect(published.length).toBe(1);
+    expect(published[0].liveId).toBe('ch2646436');
+    expect(published[0].adRanking).toHaveLength(3);
   });
 
   it('★積まれた行は中身も保たれている(件数だけ合わせて空にしない)', async () => {

@@ -12008,7 +12008,7 @@ async function refreshNorthStarAdRankingLane(liveId) {
   let nicoadApiRows = null;
   let nicoadApiCapturedAt = null;
   let nicoadApiResult = null; // ★v1343: 取得の成否(成功0件と失敗を分ける)
-  if (/^lv\d{1,15}$/.test(lidForApi) && body instanceof HTMLElement) {
+  if (isBroadcastId(lidForApi) && body instanceof HTMLElement) { // チャンネル放送(ch…)の鏡も読む
     try {
       const apiKey = `nls_nicoad_api_ranking_${lidForApi}`;
       const apiBag = await chrome.storage.local.get([apiKey]);
