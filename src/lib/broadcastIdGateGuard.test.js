@@ -109,7 +109,7 @@ const ALLOWLIST = Object.freeze([
     reason: '手書きで部品を読めない背景。koken/nicoad/audition の API・コメント IDB(停止中)・巡回・遡り取得'
   },
   { file: 'extension/background.js', pattern: 'slashLv', count: 1, reason: 'nicoad の /live/publish/lv… パス' },
-  { file: 'extension/background.js', pattern: 'lvOnlyCapture', count: 4, reason: '巡回タブの掃除・診断・遡り取得の前面タブ・次の放送(ch は未確認)' }
+  { file: 'extension/background.js', pattern: 'lvOnlyCapture', count: 3, reason: '巡回タブの掃除・診断・次の放送(ch は未確認)。遡り取得の前面タブは PR B2 で ch… も見る(対応表で lv… も足す)' }
 ]);
 
 /** @param {string} dir @param {string[]} out */

@@ -37,3 +37,26 @@ export function resolveWatchPageContext(href, previousLiveId) {
   const liveIdSwitched = prev != null && liveId != null && prev !== liveId;
   return { liveId, isWatchPage, liveIdChanged, liveIdSwitched };
 }
+
+/**
+ * 2026-12-14(PR B2): URL から求めた文脈の liveId を、content が実際に書く保存 ID に差し替える。
+ * チャンネル放送(watch/ch…)では番組が分かると保存 ID が lv… になる(src/lib/chStorageLiveId.js)。
+ * liveIdChanged / liveIdSwitched は【保存 ID どうし】で求め直す(意味は resolveWatchPageContext と同じ)。
+ *   - ch… のタブで最初から lv… に決まった(null → lv…)は switched にならない(配信ごとの状態は捨てない)
+ *   - 同じ URL のまま番組が替わった(lv… → 別の lv…)は switched(別の配信としてリセット)
+ *   - 番組が分かるまで待っている間は storageId=null(liveId は決めない)
+ * @param {{ liveId: string|null, isWatchPage: boolean, liveIdChanged: boolean, liveIdSwitched: boolean }} ctx
+ * @param {string|null|undefined} previousLiveId
+ * @param {string|null|undefined} storageId
+ * @returns {{ liveId: string|null, isWatchPage: boolean, liveIdChanged: boolean, liveIdSwitched: boolean }}
+ */
+export function withStorageLiveId(ctx, previousLiveId, storageId) {
+  const prev = normalizeLiveId(previousLiveId);
+  const next = normalizeLiveId(storageId);
+  return {
+    ...ctx,
+    liveId: next,
+    liveIdChanged: prev !== next,
+    liveIdSwitched: prev != null && next != null && prev !== next
+  };
+}
