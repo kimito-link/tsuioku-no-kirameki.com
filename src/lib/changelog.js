@@ -22,6 +22,15 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2463',
+    date: '2026-12-14',
+    summary: 'チャンネル放送でも応援演出が watch 画面に出ます',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      'チャンネル放送(ch…)で watch 画面に埋め込んだパネルから、応援の演出が watch 画面側にも届くようになりました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2462',
     date: '2026-12-14',
     summary: 'チャンネル放送でも応援ライブビューを開けます',
@@ -211,14 +220,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       '応援ランキングで、別のタブから数秒で戻ったときは集め直さず、自動更新の時刻を過ぎたときだけ取り直すようにしました',
       '配信者の数え始めが週や月の途中なら、見出しを実際に数えた日からにしました',
       '配信者を選ぶと、ページの大見出しもその人の応援者ランキングになります',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2443',
-    date: '2026-12-13',
-    summary: 'スマホで読めない時の案内を日本語に',
-    items: Object.freeze([
-      'スマホで読みこめなかったとき、HTTPの番号ではなく次にすることを日本語で出すようにしました',
     ]),
   })
 ]);

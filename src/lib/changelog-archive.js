@@ -24,6 +24,14 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2443',
+    date: '2026-12-13',
+    summary: 'スマホで読めない時の案内を日本語に',
+    items: Object.freeze([
+      'スマホで読みこめなかったとき、HTTPの番号ではなく次にすることを日本語で出すようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2442',
     date: '2026-12-13',
     summary: '応援ランキングで電波が無いときの文言を直した',
