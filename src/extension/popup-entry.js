@@ -1798,9 +1798,7 @@ function resolveWatchUrlForCelebrationRelay() {
       if (url && isNicoLiveWatchUrl(url)) return url;
     }
   }
-  const lid = String(watchPopupLastPaintedLiveId || '').trim().toLowerCase();
-  if (/^lv\d+$/.test(lid)) return `https://live.nicovideo.jp/watch/${lid}`;
-  return '';
+  return buildWatchUrlFromBroadcastId(watchPopupLastPaintedLiveId); // ch… もそのまま watch URL に
 }
 
 /**
