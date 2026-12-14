@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2445',
+    date: '2026-12-14',
+    summary: 'コメントしていない配信で自分が並ばないように',
+    platforms: Object.freeze(['niconico', 'youtube']),
+    items: Object.freeze([
+      '初めて見る配信で1度もコメントしていないのに、応援アイコン列の先頭に自分が並ぶことがあったのを直しました',
+      '動画の横の欄の会場で、気持ちの色が灰(ふつう)のコメントだけ顔・名前・時刻が消えて文字だけの行になっていたのを、ほかの人と同じ吹き出しで出すように直しました。灰色の吹き出しは枠を細くして落ち着かせます。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2444',
     date: '2026-12-14',
     summary: 'タブ切り替えで集め直さない',
