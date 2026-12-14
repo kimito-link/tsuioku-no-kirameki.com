@@ -12,14 +12,25 @@
  *   匿名(184)の人は人ごとにまとめられて本文が残らないため、行にならない(作らない)。
  */
 
+import { isBroadcastId } from '../broadcastUrl.js';
 import { videoPageMarketingId } from '../videoWatch/videoCardMarketingSource.js';
 
-/** マーケHTML の書き出しが受け付けるニコ動の動画 ID(marketing-export-entry.js の isExportProgramId と同じ形) */
+/** マーケHTML の書き出しが受け付けるニコ動の動画 ID(isMarketingExportProgramId の動画の側) */
 const NICO_VIDEO_MARKETING_ID_RE = /^(sm|so|nm)\d{1,15}$/;
 
 /** @param {unknown} id */
 export function isNicoVideoMarketingId(id) {
   return NICO_VIDEO_MARKETING_ID_RE.test(String(id || '').trim().toLowerCase());
+}
+
+/**
+ * マーケ分析タブ(marketing-export.html?lv=…)が受け付ける ID。
+ *   ニコ生の放送 ID(lv… とチャンネル放送の ch…)と、ニコ動の動画 ID(sm/so/nm…)。
+ *   以前は lv… と動画だけで、チャンネル放送の ch… は「?lv= が指定されていません」で止まっていた。
+ * @param {unknown} id
+ */
+export function isMarketingExportProgramId(id) {
+  return isBroadcastId(id) || isNicoVideoMarketingId(id);
 }
 
 /**

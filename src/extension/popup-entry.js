@@ -12821,7 +12821,8 @@ async function refreshSupportActivityTimeline(liveId) {
   }
   const myEpoch = supportTimelineRefreshEpoch;
   const lid = String(liveId || '').trim().toLowerCase();
-  if (!/^lv\d{1,15}$/.test(lid)) {
+  // チャンネル放送(ch…)もコメント・ギフトは ch… のキーで保存されている=同じく読む。
+  if (!isBroadcastId(lid)) {
     // watch 未解決はタイムラインを畳んで空に(誤誘導しない)。
     body.innerHTML = buildSupportTimelineBodyHtml([]);
     if (meta instanceof HTMLElement) meta.hidden = true;
@@ -17443,7 +17444,8 @@ async function forceRefetchAllCommenterFollowProfiles(liveId, onStatus) {
   const setStatus =
     typeof onStatus === 'function' ? (s) => { try { onStatus(String(s || '')); } catch { /* no-op */ } } : () => {};
   const lid = String(liveId || '').trim().toLowerCase();
-  if (!/^lv\d{1,15}$/.test(lid)) {
+  // チャンネル放送(ch…)も通す: コメントは ch… のキー、フォロー取得は数値 uid だけで叩く。
+  if (!isBroadcastId(lid)) {
     setStatus('現在の watch タブの配信 ID が不明です。watch ページを開いてから試してください。');
     return { totalCommenters: 0, fetched: 0, errors: 0 };
   }

@@ -324,7 +324,7 @@ async function attachCommenterFollowingListToReport(
   try {
     if (!report) return;
     const lid = String(liveId || report.liveId || '').trim().toLowerCase();
-    if (!/^lv\d{1,15}$/.test(lid)) return;
+    if (!isBroadcastId(lid)) return; // ch(チャンネル放送)のフォロー一覧も ch… のキーにある
 
     const bag = await chrome.storage.local
       .get([KEY_COMMENTER_FOLLOWING_LIST_CACHE, commenterFollowLiveStorageKey(lid)])
@@ -435,13 +435,13 @@ export async function attachCommenterFollowToReport(report, liveId, opts = {}, d
     if (!report) return;
     const lid = String(liveId || report.liveId || '').trim().toLowerCase();
     const keys = [KEY_COMMENTER_FOLLOW_CACHE];
-    if (/^lv\d{1,15}$/.test(lid)) keys.push(commenterFollowLiveStorageKey(lid));
+    if (isBroadcastId(lid)) keys.push(commenterFollowLiveStorageKey(lid));
     const bag = await chrome.storage.local.get(keys).catch(() => ({}));
     const followMap = normalizeCommenterFollowMap(bag?.[KEY_COMMENTER_FOLLOW_CACHE]);
     if (!cacheOnly) {
       await backfillCommenterFollowProfilesForReport(report, followMap, deps);
     }
-    const liveSnapshot = /^lv\d{1,15}$/.test(lid)
+    const liveSnapshot = isBroadcastId(lid)
       ? normalizeCommenterFollowLiveSnapshot(bag?.[commenterFollowLiveStorageKey(lid)])
       : null;
     if (liveSnapshot) report.commenterFollowDataset = liveSnapshot;
@@ -781,7 +781,7 @@ export async function buildHtmlReportDocument(
     const lid = String(liveId || '').trim().toLowerCase();
     if (
       lid &&
-      /^lv\d{1,15}$/.test(lid) &&
+      isBroadcastId(lid) && // ch(チャンネル放送)も過去の配信と照らしてかよい/はじまりを出す
       commentsForReport.length <= HTML_REPORT_HEAVY_COMMENT_THRESHOLD
     ) {
       // この過去スキャンは「きらめきの賞」かよい/はじまり判定 *専用* の任意処理。
