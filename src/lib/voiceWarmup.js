@@ -448,13 +448,8 @@ export function withVoiceWarmup(warmup, synth) {
     if (!warmup.isWarm(styleId)) {
       if (explicit) {
         // 人が明示的に選んだ声は借りた声で読まず、上限つきで温めて指定の声のまま合成する。
-        try {
-          if (typeof warmup.ensureBounded === 'function') {
-            await warmup.ensureBounded(styleId, VOICE_EXPLICIT_INIT_WAIT_MS, opts?.signal || null);
-          } else {
-            await warmup.ensure(styleId);
-          }
-        } catch { /* 読み込めなくても指定の声で合成を試す */ }
+        // 読み込めなくても(false)指定の声で合成を試す。ensureBounded は投げない。
+        await warmup.ensureBounded(styleId, VOICE_EXPLICIT_INIT_WAIT_MS, opts?.signal || null);
         if (opts?.signal?.aborted) return null;
       } else {
         // 起こしている最中なら、それを待ってから借りる(ON の直後の1件目)。
