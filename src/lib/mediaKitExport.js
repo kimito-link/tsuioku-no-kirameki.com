@@ -10,6 +10,7 @@ import {
 } from './mediaKitStats.js';
 import { buildMediaKitHtml } from './mediaKitHtml.js';
 import { broadcasterProfileStorageKey } from './storageKeys.js';
+import { readStoredGiftEvents } from './giftItemlessCollapse.js';
 
 /** メディアキットが遡る配信数の上限。 */
 export const MEDIA_KIT_LIVE_LIMIT = 60;
@@ -133,7 +134,8 @@ export async function buildMediaKitDocument(deps) {
   const giftEventsByLive = {};
   for (const liveId of liveIds) {
     const value = bag[`nls_gift_events_${liveId}`];
-    if (Array.isArray(value)) giftEventsByLive[liveId] = value;
+    // #1361 より前の放送の「1回の投げ=2件」を1件にそろえて読む(保存は書き換えない)。
+    if (Array.isArray(value)) giftEventsByLive[liveId] = readStoredGiftEvents(value);
   }
 
   const stats = buildMediaKitStats({

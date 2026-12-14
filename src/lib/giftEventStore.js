@@ -237,10 +237,15 @@ function isSameGiftSender(a, b) {
   return (na === '' || na === '名無し') && (nb === '' || nb === '名無し');
 }
 
-/** @param {StoredGiftEvent} e NDGR が届いた時刻(本文の1件に組んだときは本文の時刻と別に持つ) */
-function twinAt(e) {
-  return Number(e.ndgrAt ?? e.capturedAt) || 0;
+/**
+ * 保存されたギフトの NDGR が届いた時刻(本文の1件に組んだときは本文の時刻と別に持つ)。
+ * 片割れかどうかはこの時刻で比べる(保存のときも、過去の保存を読むとき=readStoredGiftEvents も)。
+ * @param {Record<string, any>} e
+ */
+export function giftEventTwinAt(e) {
+  return Number(e?.ndgrAt ?? e?.capturedAt) || 0;
 }
+const twinAt = giftEventTwinAt;
 
 /**
  * 保存済みのアイテム無しの1件(awaitingItem)と、届いたアイテム付きの1件が同じ投げか。

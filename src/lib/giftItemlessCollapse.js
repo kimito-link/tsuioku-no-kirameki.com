@@ -13,9 +13,13 @@
  *   - takeDirectGiftRows: 束をまたいで組にする(segment は約16秒の窓なので、2件が別の束に分かれることがある)。
  *     先にアイテム無しの1件を出していたら、あとから来た片割れでその行を「置き換える」(行は増えない)。
  * 片割れが来なかったアイテム無しの1件は消さない=1回として数える。
+ *
+ * 保存されたギフト(nls_gift_events_<lv>)を読むところは、みんな readStoredGiftEvents を通す。
+ *   #1361 より前に保存した放送には、1回の投げが2件のまま残っている(保存は書き換えない)。
+ *   読むたびにここで1回=1件にそろえるので、合計・一覧・順位・書き出しが過去の放送でも1回分になる。
  */
 
-import { ITEMLESS_GIFT_TWIN_WINDOW_MS, isItemlessGiftEvent, isItemlessGiftTwin } from './giftEventStore.js';
+import { ITEMLESS_GIFT_TWIN_WINDOW_MS, giftEventTwinAt, isItemlessGiftEvent, isItemlessGiftTwin } from './giftEventStore.js';
 
 /**
  * @template T
@@ -196,4 +200,18 @@ export function takeDirectGiftRows(state, incoming, keyOf) {
   const newest = recent.reduce((m, r) => Math.max(m, directTimeOf(r.row)), 0);
   const pruned = recent.filter((r) => newest - directTimeOf(r.row) <= DIRECT_RECENT_SPAN_MS).slice(-DIRECT_RECENT_MAX);
   return { add, replace, state: { recent: pruned } };
+}
+
+/**
+ * 保存されたギフト(nls_gift_events_<lv> の値)を、画面・合計・書き出しに渡せる形で読む(副作用なし)。
+ *   #1361 より前の放送では1回の投げが「アイテム無し」+「アイテム付き」の2件で残っている。
+ *   組になったアイテム無しの1件を落とし、アイテム付きの1件だけを数える(collapseItemlessGiftTwins と同じ1つの決まり)。
+ *   両方アイテム付き・両方アイテム無しの2件は別々の2回のまま。#1361 以後の保存はそのまま返る。
+ *   時刻は NDGR が届いた時刻(giftEventTwinAt)で比べる。何度通しても同じ結果。保存は書き換えない。
+ * @param {unknown} raw storage から読んだ値
+ * @returns {any[]}
+ */
+export function readStoredGiftEvents(raw) {
+  if (!Array.isArray(raw)) return [];
+  return collapseItemlessGiftTwins(raw, { timeOf: giftEventTwinAt });
 }

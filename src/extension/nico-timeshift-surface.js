@@ -4,6 +4,7 @@ import { videoCommentsDetailHtml } from '../lib/videoWatch/videoCommentDetail.js
 import { pageCaptureGaugeInnerHtml } from '../lib/pageCaptureGauge.js';
 import { emotionHeatmapLegendInnerHtml } from '../lib/commentEmotionHeatmap.js';
 import { nicoadContribStorageKey } from '../lib/nicoadContributionRankingApi.js';
+import { readStoredGiftEvents } from '../lib/giftItemlessCollapse.js';
 import { escapeHtml } from '../shared/html/escape.js';
 
 /** @param {any} p */
@@ -50,7 +51,7 @@ export function createNicoTimeshiftSurface(opts) {
   const clear = () => { element?.remove(); element = null; signature = ''; };
   const paint = () => {
     if (opts.getLiveId && opts.getLiveId() !== liveId) { snapshot = null; rows = null; gifts = null; clear(); return; }
-    const model = buildNicoTimeshiftModel({ snapshot, liveId, rows, readState, gifts, ads });
+    const model = buildNicoTimeshiftModel({ snapshot, liveId, rows, readState, gifts: gifts && readStoredGiftEvents(gifts), ads });
     if (!model) { clear(); return; }
     const html = nicoTimeshiftHtml(model);
     if (signature === html) return;

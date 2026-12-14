@@ -122,6 +122,7 @@ import { buildOfficialNicoStatsStripDigest } from '../lib/officialNicoStatsStrip
 import { GIFT_HISTORY_LANE_MAX } from '../lib/giftRankStripConfig.js';
 import { aggregateGiftHistoryByUser } from '../lib/officialEventBannerDom.js';
 import { aggregateGiftSenderTotals } from '../lib/giftEventStore.js';
+import { readStoredGiftEvents } from '../lib/giftItemlessCollapse.js';
 import { kokenContribStorageKey } from '../lib/kokenContributionRankingApi.js';
 import {
   giftHistoryThrowsStorageKey,
@@ -2820,8 +2821,8 @@ async function maybeCelebrateGiftEventsAfterRefresh(liveId) {
   let giftEvents = [];
   try {
     const evBag = await chrome.storage.local.get(`nls_gift_events_${lid}`);
-    const v = evBag[`nls_gift_events_${lid}`];
-    if (Array.isArray(v)) giftEvents = v;
+    // #1361 より前の放送の「1回の投げ=2件」を1件にそろえて読む(readStoredGiftEvents)。
+    giftEvents = readStoredGiftEvents(evBag[`nls_gift_events_${lid}`]);
   } catch {
     return;
   }
@@ -11758,8 +11759,7 @@ async function computeGiftHistoryNorthStarRoomsContext(liveId, opts = {}) {
   let giftEvents = [];
   try {
     const evBag = await chrome.storage.local.get(`nls_gift_events_${lid}`);
-    const v = evBag[`nls_gift_events_${lid}`];
-    if (Array.isArray(v)) giftEvents = /** @type {any} */ (v);
+    giftEvents = readStoredGiftEvents(evBag[`nls_gift_events_${lid}`]);
   } catch {
     /* no-op */
   }
@@ -12837,7 +12837,7 @@ async function refreshSupportActivityTimeline(liveId) {
     // v0.1.509: 本体は全チャンク＋テールを連結（取りこぼし・チャンク移行後対応）。
     comments = await readAllCommentsForLive(lid);
     const bag = await chrome.storage.local.get([giftEventsKey]);
-    giftEvents = Array.isArray(bag[giftEventsKey]) ? bag[giftEventsKey] : [];
+    giftEvents = readStoredGiftEvents(bag[giftEventsKey]);
   } catch {
     /* best-effort: 空のまま */
   }

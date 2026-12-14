@@ -101,6 +101,7 @@ import { mergeYtThreadsOntoComments } from '../lib/youtube/ytVideoCommentThreadS
 import { youtubeTabMatchesVideo } from '../lib/youtube/youtubeExportTabMatch.js';
 import { MARKETING_EXPORT_STATE_PARAM, marketingExportTabTitle, withMarketingExportState } from '../lib/marketingExportTabState.js';
 import { followerSamplesStorageKey, readStoredFollowerSamples } from '../lib/platform/followerSampleStore.js';
+import { readStoredGiftEvents } from '../lib/giftItemlessCollapse.js';
 
 /**
  * @typedef {{
@@ -918,7 +919,7 @@ async function runExport(lid) {
       comments = mergeYtThreadsOntoComments(comments, pageExportSnap.commentThreads, lid);
     }
     const giftUsersForMarketing = Array.isArray(data[gKey]) ? data[gKey] : [];
-    const giftEventsForMarketing = Array.isArray(data[giftEventsKey]) ? data[giftEventsKey] : [];
+    const giftEventsForMarketing = readStoredGiftEvents(data[giftEventsKey]);
     const giftHistoryThrowsForMarketing = Array.isArray(data[giftThrowsKey]) ? data[giftThrowsKey] : [];
     const giftSubAppHistoryRaw =
       data[giftSubKey] && typeof data[giftSubKey] === 'object' ? data[giftSubKey] : null;

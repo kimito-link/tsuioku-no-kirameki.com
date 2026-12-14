@@ -110,6 +110,7 @@ import {
   NICO_USER_PROFILE_FETCH_MESSAGE_TYPE
 } from '../../../lib/nicoUserProfileApi.js';
 import { NICO_USER_FOLLOWING_FETCH_MESSAGE_TYPE } from '../../../lib/nicoUserFollowingApi.js';
+import { readStoredGiftEvents } from '../../../lib/giftItemlessCollapse.js';
 import {
   KEY_COMMENTER_FOLLOW_CACHE,
   KEY_COMMENTER_FOLLOWING_LIST_CACHE,
@@ -731,7 +732,7 @@ export async function buildHtmlReportDocument(
     const evKey = `nls_gift_events_${lidForSummary}`;
     const partBag = await giftParticipationPromise;
     giftUsersForParticipation = Array.isArray(partBag[gKey]) ? partBag[gKey] : [];
-    giftEventsForParticipation = Array.isArray(partBag[evKey]) ? partBag[evKey] : [];
+    giftEventsForParticipation = readStoredGiftEvents(partBag[evKey]);
   } catch {
     giftUsersForParticipation = [];
     giftEventsForParticipation = [];
