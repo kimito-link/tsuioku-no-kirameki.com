@@ -432,6 +432,7 @@ import { extractNicoUserBroadcastStats } from '../lib/nicoUserProfilePage.js';
 import { normalizeBroadcasterProfileModel } from '../lib/broadcasterProfileCard.js';
 import { appendGiftEvents } from '../lib/giftEventStore.js';
 import { claimGiftCommentThrowKey } from '../lib/giftCommentThrowKey.js';
+import { createItemlessGiftHold } from '../lib/giftItemlessHold.js';
 import { createGiftStorageRmw } from '../lib/giftStorageRmw.js';
 import { resolveGiftSenderBucketKey } from '../lib/giftSenderObservation.js';
 import { resolveWatchPageContext } from '../lib/watchContext.js';
@@ -1379,6 +1380,28 @@ const boundedGiftStorageRmw = createGiftStorageRmw({
   set: (items) => chrome.storage.local.set(items),
   timeoutMs: GIFT_STORAGE_RMW_TIMEOUT_MS
 });
+
+/**
+ * NDGR のギフトを2つの保存先へ書く(送り主一覧 nls_gift_users_<lv> と個別 event nls_gift_events_<lv>)。
+ * v0.1.786: 有界化(boundedGiftStorageRmw)。生 get/set だと共有 storage stall で永久 pending 化する。
+ * @param {string} lidForGift
+ * @param {Array<Record<string, any>>} users
+ * @param {number} at 届いた時刻(待たせたアイテム無しの1件は待つ前の時刻)
+ */
+function writeNdgrGiftUsers(lidForGift, users, at) {
+  if (!lidForGift || !users.length || !hasExtensionContext()) return;
+  /** @param {unknown} err */
+  const onGiftWriteError = (err) => {
+    if (!isContextInvalidatedError(err) && hasExtensionContext()) {
+      setStorageLocalSilent({ [KEY_STORAGE_WRITE_ERROR]: buildStorageWriteErrorPayload(lidForGift, err) }, { warn: false });
+    }
+  };
+  void boundedGiftStorageRmw(giftUsersStorageKey(lidForGift), (existing) => mergeGiftUsers(existing, /** @type {any} */ (users)), onGiftWriteError);
+  void boundedGiftStorageRmw(`nls_gift_events_${lidForGift}`, (existing) => appendGiftEvents(existing, users, at), onGiftWriteError);
+}
+
+/** #1334: 1回の投げで先に届く「アイテム無しの1件」を、片割れが来るまで少し待たせる(giftItemlessHold)。 */
+const ndgrGiftItemlessHold = createItemlessGiftHold({ onFlush: writeNdgrGiftUsers });
 
 /**
  * 0.1.176: パース済ギフトコメントを lifetime に蓄積する共通関数。
@@ -2408,35 +2431,9 @@ window.addEventListener('message', (e) => {
       }
     }
     if (Array.isArray(raw) && raw.length && liveId && hasExtensionContext()) {
-      const lidForGift = liveId;
-      // v0.1.786: NDGR ギフトの storage 更新も有界化(boundedGiftStorageRmw)。生 get/set のままだと
-      //   共有 storage stall で永久 pending 化しスロットを握り続け、記録/会場/status を巻き込んで止める。
-      /** @param {unknown} err */
-      const onGiftWriteError = (err) => {
-        if (!isContextInvalidatedError(err) && hasExtensionContext()) {
-          setStorageLocalSilent(
-            { [KEY_STORAGE_WRITE_ERROR]: buildStorageWriteErrorPayload(lidForGift, err) },
-            { warn: false }
-          );
-        }
-      };
-      // 既存: throwCount 集約版（nls_gift_users_<liveId>）
-      void boundedGiftStorageRmw(
-        giftUsersStorageKey(lidForGift),
-        (existing) => mergeGiftUsers(existing, raw),
-        onGiftWriteError
-      );
-
-      // v0.1.207 Phase A: 個別 event の時系列ストア（nls_gift_events_<liveId>）
-      // proto 準拠 decoder（v0.1.204 Patch B）+ payload 拡張（v0.1.205 prep
-      // Patch C-1）で取れる itemId / itemName / point / message /
-      // contributionRank を保存。popup の ranking / 履歴 / avatar 補完で
-      // 使う（DOM 統合は v0.1.208 以降の別 PR）。
-      void boundedGiftStorageRmw(
-        `nls_gift_events_${lidForGift}`,
-        (existing) => appendGiftEvents(existing, raw, Date.now()),
-        onGiftWriteError
-      );
+      // #1334: アイテム無しの1件は片割れ(アイテム付き)を少し待つ。今保存してよいものだけ書く。
+      const pass = ndgrGiftItemlessHold.take(liveId, raw);
+      if (pass.length) writeNdgrGiftUsers(liveId, pass, Date.now());
     }
     return;
   }
