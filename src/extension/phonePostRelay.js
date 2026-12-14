@@ -13,7 +13,8 @@
  */
 
 import { KEY_PHONE_POST } from '../lib/storageKeys.js';
-import { extractLiveIdFromUrl, isNicoLiveWatchUrl } from '../lib/broadcastUrl.js';
+import { isNicoLiveWatchUrl, watchUrlMatchesBroadcastId } from '../lib/broadcastUrl.js';
+import { loadChProgramAliasBag } from './chProgramReadIdStore.js';
 import {
   PHONE_POST_PULL_IDLE_MS,
   classifyRelayError,
@@ -118,6 +119,8 @@ function withTimeout(p, ms, fallback) {
 
 /**
  * その配信を開いている PC のタブを探す(前面・音が出ている・最近触ったものを優先)。
+ * 2026-12-14(PR B1): 送り先が番組の lv… で、PC のタブが watch/ch…(同じ番組)でも見つける。
+ *   タブの URL の ID はそのまま取り、比べるときだけ両辺を対応表で引き直す(watchUrlMatchesBroadcastId)。
  * @param {string} lv
  * @returns {Promise<number[]>} tabId の並び
  */
@@ -129,9 +132,11 @@ async function findLiveTabs(lv) {
   } catch {
     return [];
   }
+  const aliasBag = await loadChProgramAliasBag();
+  const nowMs = Date.now();
   return tabs
     .filter((t) => typeof t.id === 'number' && typeof t.url === 'string' && isNicoLiveWatchUrl(t.url))
-    .filter((t) => String(extractLiveIdFromUrl(String(t.url)) || '').toLowerCase() === lv)
+    .filter((t) => watchUrlMatchesBroadcastId(String(t.url), lv, aliasBag, nowMs))
     .sort((a, b) =>
       Number(b.active) - Number(a.active) ||
       Number(b.audible) - Number(a.audible) ||

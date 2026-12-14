@@ -12,6 +12,8 @@ import '../lib/flickerMeterBoot.js';
 // v0.1.1687: 黒い幕の年表(サイドパネルの popup だけ・子の節目/長い処理/段階を親の起点に直して並べるための控え)。
 import '../lib/bootTimelineBoot.js';
 import { buildWatchUrlFromBroadcastId, extractLiveIdFromUrl, isBroadcastId, isNicoLiveWatchUrl, watchPageUrlsMatchForSnapshot } from '../lib/broadcastUrl.js';
+import { chProgramReadIdCandidates } from '../lib/chProgramReadId.js';
+import { createChProgramReadIdCache, loadChProgramAliasBag } from './chProgramReadIdStore.js';
 import { createVideoLoadDoneCue } from '../lib/videoWatch/videoLoadDoneCue.js';
 import { installViewerBehaviorBoardFromStorage, noteVideoPageTabForSidePanel, pulseVideoPageTabForSidePanel, videoPageIdentityForSidePanel } from './viewerBehaviorBoardPaint.js';
 import { comeviewPathForPanelIdentity } from '../lib/videoWatch/videoComeviewRoute.js';
@@ -222,6 +224,7 @@ import {
   EXTENSION_SOFT_CACHE_STORAGE_KEYS,
   KEY_POPUP_FRAME,
   KEY_POPUP_FRAME_CUSTOM,
+  KEY_CH_PROGRAM_ALIAS,
   KEY_LAST_WATCH_URL,
   KEY_RECORDING,
   KEY_DEEP_HARVEST_QUIET_UI,
@@ -1151,6 +1154,17 @@ function updateInlineOwnWatchUrlFromLv(lv) {
   INLINE_OWN_WATCH_URL = nextUrl;
   return true;
 }
+
+/*
+ * ───── 2026-12-14(PR B1): チャンネル放送(watch/ch…)の読む ID(決め方は src/lib/chProgramReadId.js) ─────
+ * 読む保存キーは「今の番組の lv… のキーに新しいデータがあれば lv…、無ければ ch…」。今は content が ch… に書くので ch…(=今までどおり)。
+ * ★照合(応答の liveId と watch URL・タブ URL)は片側だけ引き直さない。popupChAliasCtx() を渡して両辺を引き直す。
+ */
+const _popupChRead = createChProgramReadIdCache();
+/** @returns {{ aliasBag: unknown, nowMs: number }} */
+const popupChAliasCtx = () => _popupChRead.ctx();
+/** 生の ID の読む ID(前回 refresh が決めたもの。まだなら生の ID)。@param {unknown} rawId */
+const popupChReadIdFor = (rawId) => _popupChRead.readIdFor(rawId);
 
 function applyResponsivePopupLayout() {
   // ★v0.1.1462: 幅変更のたびに走る=「引っ張った瞬間」の当事者。実測する。
@@ -6861,6 +6875,15 @@ function currentPassiveSurfaceLiveId() {
   return extractLiveIdFromUrl(INLINE_OWN_WATCH_URL) || String(watchPopupLastPaintedLiveId || '');
 }
 /**
+ * PR B1: 受動ビューが鏡を探す ID(先に見る順)。ch… で対応表が新しければ [lv…, ch…]、それ以外は [id]。
+ * @returns {string[]}
+ */
+function passiveLaneMirrorReadIds() {
+  const cur = currentPassiveSurfaceLiveId();
+  const c = chProgramReadIdCandidates(cur, _popupChRead.aliasBag(), Date.now());
+  return c.length ? c : [cur];
+}
+/**
  * ★2026-06-26: 受動ビュー(応援プレビュー dock=liveview)で応援レーン(りんく/こん太/広告/たぬ姉)を
  *   【鏡】から描く。passive は heavy comments を完走できず STORY_SOURCE_STATE.entries が空=
  *   renderStoryUserLane が即 return して応援レーンが出ない真因(council/liveview-all-lanes-SYNTHESIS.md)。
@@ -6876,14 +6899,19 @@ async function applyLaneMirrorForPassive() {
   let snap = null;
   try {
     // 2026-10-09: 配信別の鏡(v2)を優先(共通キーは別配信が最後に書くと自配信の鏡が消える)。
-    const _surfaceLid = currentPassiveSurfaceLiveId();
-    snap = pickLaneMirrorSnap(await chrome.storage.local.get(laneMirrorReadKeys(_surfaceLid)), _surfaceLid);
+    // PR B1: チャンネル放送(watch/ch…)は今の番組の lv… の配信別の鏡を先に、無ければ ch… の鏡(passiveLaneMirrorReadIds)。
+    const _surfaceLids = passiveLaneMirrorReadIds();
+    const _mirrorBag = await chrome.storage.local.get([...new Set(_surfaceLids.flatMap((id) => laneMirrorReadKeys(id)))]);
+    for (const _lid of _surfaceLids) {
+      snap = pickLaneMirrorSnap(_mirrorBag, _lid);
+      if (snap && laneMirrorKeyFor(_lid) && _mirrorBag[laneMirrorKeyFor(_lid)] === snap) break;
+    }
   } catch {
     return;
   }
   if (!snap || typeof snap !== 'object') return;
   // ★別配信の古い鏡は貼らない(①POP の applyLaneMirrorForMainPopupFallback と同じ判定・passive は素通しだった)。
-  if (shouldSkipMirrorForLiveId(snap.liveId, currentPassiveSurfaceLiveId())) return;
+  if (shouldSkipMirrorForLiveId(snap.liveId, currentPassiveSurfaceLiveId(), popupChAliasCtx())) return;
   try { paintLiveStatCardsAtmosphere(document, snap); } catch { /* 帯の失敗で欄を止めない */ } // 帯はどの画面でも出す(画面の種類で分けない・atmosphereEverySurface.test.js)
   const buckets = restoreLaneMirrorBuckets(snap);
   const totalCells =
@@ -7136,7 +7164,7 @@ async function applyCommentTimelineMirrorForPassive() {
   } catch {
     return;
   }
-  if (shouldSkipMirrorForLiveId(snap && snap.liveId, currentPassiveSurfaceLiveId())) return; // ★別配信の鏡を貼らない
+  if (shouldSkipMirrorForLiveId(snap && snap.liveId, currentPassiveSurfaceLiveId(), popupChAliasCtx())) return; // ★別配信の鏡を貼らない
   const rows = restoreCommentTimelineRows(snap);
   if (!rows.length) return; // データ無し=popup の空状態(placeholder)のまま(死に画面にしない)
   // v0.1.1226: ①と同一の純関数で選ぶ。バケット丸めが決定的=同じ7秒窓なら①と同じ1件になる。
@@ -7191,7 +7219,7 @@ async function applyNorthStarMirrorForPassive() {
     return;
   }
   if (!snap || typeof snap !== 'object') return;
-  if (shouldSkipMirrorForLiveId(snap.liveId, currentPassiveSurfaceLiveId())) return; // ★別配信の鏡を貼らない
+  if (shouldSkipMirrorForLiveId(snap.liveId, currentPassiveSurfaceLiveId(), popupChAliasCtx())) return; // ★別配信の鏡を貼らない
   const contribRows = restoreNorthStarMirrorRows(snap, 'contributionRanking');
   const adRows = restoreNorthStarMirrorRows(snap, 'adRanking');
   // v0.1.1022(明滅根治): sig から capturedAt を外す(先頭行の名前も入れ順位入れ替わりを検知・時刻では再描画しない)。
@@ -7239,7 +7267,7 @@ async function applyStatCardsMirrorForPassive() {
   try {
     const bag = await chrome.storage.local.get(KEY_STAT_CARDS_MIRROR);
     const snap = bag && bag[KEY_STAT_CARDS_MIRROR];
-    if (shouldSkipMirrorForLiveId(snap && snap.liveId, currentPassiveSurfaceLiveId())) return; // ★別配信の鏡を貼らない
+    if (shouldSkipMirrorForLiveId(snap && snap.liveId, currentPassiveSurfaceLiveId(), popupChAliasCtx())) return; // ★別配信の鏡を貼らない
     _statCardsMirrorPassivePaint(snap);
   } catch { /* no-op */ }
 }
@@ -7259,7 +7287,7 @@ async function applyTopSupportersMirrorForPassive() {
     const bag = await chrome.storage.local.get(KEY_TOP_SUPPORTERS_MIRROR);
     snap = bag && bag[KEY_TOP_SUPPORTERS_MIRROR];
   } catch { return; }
-  if (shouldSkipMirrorForLiveId(snap && snap.liveId, currentPassiveSurfaceLiveId())) return; // ★別配信の鏡を貼らない
+  if (shouldSkipMirrorForLiveId(snap && snap.liveId, currentPassiveSurfaceLiveId(), popupChAliasCtx())) return; // ★別配信の鏡を貼らない
   const rooms = snap && Array.isArray(snap.rooms) ? snap.rooms : [];
   if (!rooms.length) return;
   const sig = topSupportersMirrorSig(snap);
@@ -13641,7 +13669,7 @@ async function requestInterceptCacheFromOpenTab(watchUrl, opts = {}) {
       );
       if (!res) return null;
       if (res.ok === true) {
-        if (!responseAlignedWithWatchUrl(res, watchUrl)) {
+        if (!responseAlignedWithWatchUrl(res, watchUrl, popupChAliasCtx())) {
           return {
             ok: false,
             items: [],
@@ -14944,7 +14972,9 @@ async function refresh() {
         KEY_COMMENT_PANEL_STATUS,
         KEY_MARKETING_EXPORT_MASK_LABELS,
         KEY_ANONYMOUS_IDENTICON_ENABLED,
-        KEY_FOLD_ANONYMOUS_IN_RANK_STRIP
+        KEY_FOLD_ANONYMOUS_IN_RANK_STRIP,
+        // PR B1: チャンネル放送(watch/ch…)の対応表(読む ID を決める。同じ 1 回の get に載せる=get を増やさない)
+        KEY_CH_PROGRAM_ALIAS
       ]),
       1500,
       'refresh_open_bag_timeout'
@@ -14965,6 +14995,7 @@ async function refresh() {
    */
   const openBag = openBagRaw || lastGoodRefreshOpenBag || {};
   if (openBagRaw) lastGoodRefreshOpenBag = openBagRaw;
+  if (openBagRaw) _popupChRead.setAliasBag(openBagRaw[KEY_CH_PROGRAM_ALIAS]);
   const lastFocusedNormalActiveTab =
     lastFocusedNormal?.tabs?.find((t) => t?.active) ?? null;
   if (INLINE_SIDE_PANEL || !INLINE_MODE) noteVideoPageTabForSidePanel(tabs[0] || null); // v0.1.2241: 前面タブを動画カードの照合へ(問い合わせは増やさない)
@@ -15055,7 +15086,9 @@ async function refresh() {
       .filter(Boolean)
   );
   const onNicoUserProfilePage = activeProfileUserIds.size > 0;
-  const resolvedLv = extractLiveIdFromUrl(url);
+  // PR B1: URL の生の ID(ch… のこともある)から、読む保存キーの ID を決める(今の番組の lv… に新しいデータがあれば lv…)。
+  //   表示・保存キー・エラー帯の照合はすべてこの ID(下の lv も同じ)。lv… の URL・対応が無いときは storage を読まない。
+  const resolvedLv = await _popupChRead.resolve(extractLiveIdFromUrl(url) || '');
   const viewerLvForError =
     isNicoLiveWatchUrl(url) && resolvedLv ? resolvedLv : '';
   const commentPanelPayload = parseCommentPanelStatusPayload(
@@ -15284,7 +15317,8 @@ async function refresh() {
         const openCandidates = await collectWatchTabCandidates('');
         postTarget = resolveCommentPostWatchTarget(
           openCandidates,
-          exportBtn.dataset.liveId || ''
+          exportBtn.dataset.liveId || '',
+          popupChAliasCtx()
         );
       } catch {
         /* best-effort: 失敗時は従来どおり no_watch */
@@ -15348,7 +15382,7 @@ async function refresh() {
     return;
   }
 
-  const lv = extractLiveIdFromUrl(url);
+  const lv = resolvedLv; // PR B1: 読む ID(上で決めた)。URL は url のまま(照合は popupChAliasCtx で両辺を引き直す)
   if (lv) {
     resetPerBroadcastPopupCachesIfLiveIdChanged(lv);
   }
@@ -16361,7 +16395,7 @@ async function refresh() {
     const fetchedSnapshotAligned =
       snapResult.snapshot == null
         ? true
-        : snapshotLooksAlignedWithWatchUrl(snapResult.snapshot, url, url);
+        : snapshotLooksAlignedWithWatchUrl(snapResult.snapshot, url, url, popupChAliasCtx());
     /*
      * 0.1.94 race fix: snapshot は generation を超える永続キャッシュなので、
      *   `isFreshRefresh()` の bail-out より先に merge する。INLINE モード
@@ -16688,9 +16722,19 @@ async function collectDataBackedWatchLvs(openWatchUrls) {
   // 多タブ時は storage.get が詰まりやすいので、開いている watch 数に応じて待ちを伸ばす。
   const dataBackedLvsTimeoutMs = Math.min(2800, 900 + lvs.length * 350);
   // 各 lv の記録キー / snapshot キーだけを読む（小さく有界）。
+  // PR B1: URL が watch/ch… のタブは、今の番組の lv… のキーも見る(どちらかにデータがあれば、その URL は「データあり」)。
+  //   liveIdsWithData は【URL の生の ID】の集合のまま返す(pickWatchUrlFromMultipleSources は URL の ID と突き合わせる)。
+  const nowForAlias = Date.now();
+  /** @type {Map<string, string[]>} 生の ID → 見る ID(lv…, ch… の順) */
+  const lvToReadIds = new Map(
+    lvs.map((lv) => {
+      const c = chProgramReadIdCandidates(lv, _popupChRead.aliasBag(), nowForAlias);
+      return [lv, c.length ? c : [lv]];
+    })
+  );
   /** @type {string[]} */
   const keys = [];
-  for (const lv of lvs) {
+  for (const lv of [...new Set([...lvToReadIds.values()].flat())]) {
     keys.push(commentsStorageKey(lv));
     keys.push(watchSnapshotStorageKey(lv));
     // v0.1.509: チャンク移行後の放送は本体が main ではなくチャンクに在るので index も見る（軽い）。
@@ -16709,18 +16753,22 @@ async function collectDataBackedWatchLvs(openWatchUrls) {
   }
   /** @type {string[]} */
   const withData = [];
-  for (const lv of lvs) {
-    const comments = bag[commentsStorageKey(lv)];
-    const chunkIdx = bag[chunkIndexKey(lv)];
+  /** @param {string} id */
+  const idHasData = (id) => {
+    const comments = bag[commentsStorageKey(id)];
+    const chunkIdx = bag[chunkIndexKey(id)];
     const hasComments =
       (Array.isArray(comments) && comments.length > 0) ||
-      (isChunkIndex(chunkIdx, lv) && Number(/** @type {any} */ (chunkIdx).total) > 0);
-    const snap = bag[watchSnapshotStorageKey(lv)];
+      (isChunkIndex(chunkIdx, id) && Number(/** @type {any} */ (chunkIdx).total) > 0);
+    const snap = bag[watchSnapshotStorageKey(id)];
     const hasSnap =
       snap != null &&
       typeof snap === 'object' &&
-      String(/** @type {any} */ (snap).liveId || '').trim().toLowerCase() === lv;
-    if (hasComments || hasSnap) withData.push(lv);
+      String(/** @type {any} */ (snap).liveId || '').trim().toLowerCase() === id;
+    return hasComments || hasSnap;
+  };
+  for (const lv of lvs) {
+    if ((lvToReadIds.get(lv) || [lv]).some(idHasData)) withData.push(lv);
   }
   return { candidateUrls: [...lvToUrl.values()], liveIdsWithData: withData };
 }
@@ -17123,7 +17171,8 @@ async function requestWatchPageSnapshotFromOpenTabOnce(watchUrl) {
             snapshotLooksAlignedWithWatchUrl(
               fastRes.snapshot,
               watchUrl,
-              candidate.url
+              candidate.url,
+              popupChAliasCtx()
             )
           ) {
             return {
@@ -17155,7 +17204,7 @@ async function requestWatchPageSnapshotFromOpenTabOnce(watchUrl) {
             { frameId: fid, maxAttempts: 5, delayMs: 90 }
           );
           if (res?.ok && res.snapshot) {
-            if (!snapshotLooksAlignedWithWatchUrl(res.snapshot, watchUrl, candidate.url)) {
+            if (!snapshotLooksAlignedWithWatchUrl(res.snapshot, watchUrl, candidate.url, popupChAliasCtx())) {
               continue;
             }
             const merged = mergeViewerProbeIntoSnapshot(
@@ -17551,7 +17600,7 @@ async function resolveSnapshotForHtmlExport(watchUrl) {
     w &&
     snap &&
     typeof snap === 'object' &&
-    snapshotLooksAlignedWithWatchUrl(snap, w, w)
+    snapshotLooksAlignedWithWatchUrl(snap, w, w, popupChAliasCtx())
   ) {
     return {
       snapshot: /** @type {WatchPageSnapshot} */ (snap),
@@ -18532,7 +18581,7 @@ async function collectAiShareDevMonitorPayloadBundle(watchUrl) {
       watchSnapshotMeta: (() => {
         const snap = watchMetaCache?.snapshot;
         if (!snap || typeof snap !== 'object') return null;
-        if (!snapshotLooksAlignedWithWatchUrl(snap, watchUrl, watchUrl)) {
+        if (!snapshotLooksAlignedWithWatchUrl(snap, watchUrl, watchUrl, popupChAliasCtx())) {
           return null;
         }
         return {
@@ -18907,7 +18956,7 @@ async function collectAiShareDevMonitorPayloadBundle(watchUrl) {
                 )
               );
               if (res?.ok && res.diagnostics) {
-                if (!responseAlignedWithWatchUrl(res, watchUrl)) {
+                if (!responseAlignedWithWatchUrl(res, watchUrl, popupChAliasCtx())) {
                   lastErr = `live_mismatch (resp=${String(res.liveId || '')}, frameId=${fid})`;
                   continue;
                 }
@@ -19988,7 +20037,9 @@ async function initPopup() {
 
   const persistInlinePanelStorageWriteFailure = async (kind) => {
     const watchUrlForErr = String(exportBtn?.dataset?.watchUrl || '').trim();
-    const resolvedFromBtn = extractLiveIdFromUrl(watchUrlForErr);
+    // PR B1: エラー帯は読む ID(refresh が決めた viewerLvForError)と照合するので、同じ ID で書く。
+    //   ch… の URL でも今の番組の lv… を読んでいるときは lv…(popupChReadIdFor。決めていなければ URL の ID のまま)。
+    const resolvedFromBtn = popupChReadIdFor(extractLiveIdFromUrl(watchUrlForErr));
     const lid = String(
       isNicoLiveWatchUrl(watchUrlForErr) && resolvedFromBtn ? resolvedFromBtn : ''
     )
@@ -21591,7 +21642,9 @@ async function initPopup() {
     const { lid, lidSource } = resolveLaneTickLiveId({
       inlineOwnWatchUrl: INLINE_OWN_WATCH_URL,
       snapshotLiveId: watchMetaCache?.snapshot?.liveId,
-      lastPaintedLiveId: watchPopupLastPaintedLiveId
+      lastPaintedLiveId: watchPopupLastPaintedLiveId,
+      // PR B1: 自タブの URL が watch/ch… のときは refresh が決めた読む ID(今の番組の lv… にデータがあれば lv…)で描く。
+      readIdFor: popupChReadIdFor
     });
     if (!lid) {
       recordLaneTick(_laneTickProbe, LANE_TICK_REASONS.LID_MISS);
@@ -21704,6 +21757,8 @@ async function initPopup() {
   //     polling と無関係に【初回1回 + onChanged 駆動】で呼ぶ。storage read のみ=passive 原則を守る
   //     (書かない/注入しない/fetch しない)。popup の refresh()/paint には触れない(v0.1.948 地雷回避)。
   if (INLINE_PASSIVE) {
+    // PR B1: 受動ビューは refresh を走らせないので、チャンネル放送の対応表をここで 1 回読む(鏡の配信照合・今の番組の鏡探し)。
+    void loadChProgramAliasBag().then((b) => { if (b != null) { _popupChRead.setAliasBag(b); void applyLaneMirrorForPassive(); } });
     // 初回: 上段3カード(panel_summary)・応援レーン(KEY_LANE_MIRROR 鏡)・コメントティッカー
     //   (KEY_COMMENT_TIMELINE_MIRROR 鏡)を read だけして即描く。
     setTimeout(() => {
@@ -21725,7 +21780,10 @@ async function initPopup() {
         const changedKeys = Object.keys(changes);
         // 表示中の配信(lv)の panel_summary / watch_snapshot 変化時だけ上段3カードを埋め直す(キー完全一致)。
         // 応援レーン鏡(本物 popup が watch タブで publish)が更新されたら鏡から描き直す。
-        if (changedKeys.includes(KEY_LANE_MIRROR) || changedKeys.includes(laneMirrorKeyFor(currentPassiveSurfaceLiveId()))) {
+        // PR B1: 対応表が変わったら覚え直す(今の番組の lv… の鏡も探す)。
+        if (changedKeys.includes(KEY_CH_PROGRAM_ALIAS)) _popupChRead.setAliasBag(changes[KEY_CH_PROGRAM_ALIAS]?.newValue);
+        if (changedKeys.includes(KEY_LANE_MIRROR) || changedKeys.includes(laneMirrorKeyFor(currentPassiveSurfaceLiveId())) ||
+          passiveLaneMirrorReadIds().some((id) => changedKeys.includes(laneMirrorKeyFor(id))) || changedKeys.includes(KEY_CH_PROGRAM_ALIAS)) {
           void applyLaneMirrorForPassive();
         }
         // コメントティッカー鏡が更新されたら鏡から最新コメントを描き直す(=コメントが進む)。

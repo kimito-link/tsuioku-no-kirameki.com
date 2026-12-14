@@ -64,7 +64,8 @@ import { parseShareKeysFile, shareKeysFingerprint } from '../lib/shareKeysFile.j
 // ★v0.1.1424: 「いま視聴中の lv」を鏡とは別の起点(watch タブ)から決める。
 //   鏡から取ると別配信ガードが恒真になり、前の配信の鏡と突合して誤検知する。
 import { resolveCurrentLiveId, canCompareMirrorCounts } from '../lib/currentLiveIdOrigin.js';
-import { isBroadcastId } from '../lib/broadcastUrl.js'; // ch…(チャンネル枠)も放送 ID として通す
+import { canonicalBroadcastId, isBroadcastId } from '../lib/broadcastUrl.js'; // ch…(チャンネル枠)も放送 ID として通す
+import { createChProgramReadIdCache } from './chProgramReadIdStore.js';
 // v0.1.1016: ③WEB が古くなる前に自動で再 publish すべきかの判定(手動ボタンの往復を無くす)。
 import { VIEWER_ACTIVE_PUBLISH_INTERVAL_MS, latestPublishTime, readPublishAck, shouldAutoPublish } from '../lib/autoPublishDecision.js';
 // 直近の公開送信(POST)結果を globalThis に集計(read を増やさない)→送信時の記録に使う。
@@ -1252,7 +1253,7 @@ async function enumerateActiveLives() {
   } catch {
     /* fallthrough */
   }
-  if (lvList.length > 0) return uniqLvSorted(lvList);
+  if (lvList.length > 0) return resolveStatusReadLvList(uniqLvSorted(lvList));
 
   // 経路2: fastDiag.lives(視聴中タブ由来のキャッシュ)。2026-06-23: 軽量ダイジェスト(lite)も .lives を
   //   同形で持つ=full を読まずに lv を拾える(稀パスでも 40KB read しない)。
@@ -1266,7 +1267,7 @@ async function enumerateActiveLives() {
   } catch {
     /* fallthrough */
   }
-  if (lvList.length > 0) return uniqLvSorted(lvList);
+  if (lvList.length > 0) return resolveStatusReadLvList(uniqLvSorted(lvList));
 
   // 経路3: last_watch_url から lv 抽出（鮮度ガード付き）
   //   last_watch_url は URL 文字列だけで時刻が無く、watch タブが死んでも誰もクリアしない。
@@ -1306,12 +1307,16 @@ async function enumerateActiveLives() {
   } catch {
     /* fallthrough */
   }
-  return uniqLvSorted(lvList);
+  return resolveStatusReadLvList(uniqLvSorted(lvList));
 }
 
 function uniqLvSorted(arr) {
   return [...new Set(arr)].sort();
 }
+
+// PR B1: watch/ch… は今の番組の lv… に新しいデータがあれば lv…(無ければ ch…=今まで通り・src/lib/chProgramReadId.js)。ch… のタブが無ければ storage を触らない。
+const _statusChRead = createChProgramReadIdCache();
+const resolveStatusReadLvList = async (/** @type {string[]} */ lvList) => uniqLvSorted(await _statusChRead.resolveList(lvList));
 
 // v0.1.864: 放送導線用。今開いている watch タブの lv→{tabId,windowId,active} マップを作る(既存の
 //   tabs.query を再利用・新規取得ゼロ)。これでカードの「この放送に切替」が既存タブへフォーカスできる。
@@ -1340,6 +1345,8 @@ async function queryWatchTabMap() {
           active: tab.active === true
         };
         if (!cur || (next.active && !cur.active)) map.set(lv, next);
+        const canon = canonicalBroadcastId(lv, _statusChRead.aliasBag(), Date.now()); // PR B1: 引き直した lv… でも引ける
+        if (canon !== lv && (!map.get(canon) || (next.active && !map.get(canon).active))) map.set(canon, next);
       }
     }
   } catch {

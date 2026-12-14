@@ -527,7 +527,9 @@ export default [
     // v0.1.1740: スマホの読み上げ(返事の voiceWanted で声を作って送る・+6行)。判定と順番は lib(phoneVoiceSender.js)、配線は phoneVoicePublisher.js。
     // v0.1.1757: スマホへ新着を3秒ごとに送る係の配線(+4行: import・生成・返事を渡す・統計)。本体は liveEventsPublisher.js / lib の liveEventSender.js。
     // v0.1.1823: 「👥 ファンにも公開」の配線(+3行: import・スイッチに渡す・同意 OFF で止める)。本体は fanLinkClient.js / statusSmartphoneCard.js。
-    rules: { 'max-lines': ['error', { max: 4607, skipBlankLines: false, skipComments: false }] }
+    // 2026-12-14(ch→lv PR B1): チャンネル放送の読む ID の配線(+5行: import・注記・入れ物・配信一覧を通す関数・空行 / +2行: タブの地図に引き直した lv… の鍵)。
+    //   決め方は lib の chProgramReadId.js、storage の読みは chProgramReadIdStore.js。
+    rules: { 'max-lines': ['error', { max: 4611, skipBlankLines: false, skipComments: false }] }
   },
   {
     // extension/ 直下の素のスクリプト(esbuild を通さず同梱する .js)。background.js と

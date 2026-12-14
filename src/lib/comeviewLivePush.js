@@ -8,7 +8,7 @@
 //   ★表示は今までどおり storage 経由(この経路は読み上げ専用)。同じコメントは commentNo で1回だけ読む。
 //   ★コメビュが開いていなければ port が無い=content 側は何もしない(費用ゼロ)。
 
-import { extractLiveIdFromUrl, isBroadcastId } from './broadcastUrl.js';
+import { extractLiveIdFromUrl, isBroadcastId, sameBroadcastAcrossChAlias } from './broadcastUrl.js';
 
 /** コメビュ → watch タブの port 名。 */
 export const COMEVIEW_LIVE_PORT_NAME = 'nls-comeview-live-v1';
@@ -89,11 +89,14 @@ export function takeUnreadVoiceItems(items, readNos, noOf, limit = COMEVIEW_VOIC
 
 /**
  * コメビュが繋ぐ watch タブを選ぶ。URL がその放送(lv… / ch…)のタブのうち、最後に使ったもの。
+ * 2026-12-14(PR B1): コメビュが番組の lv… を読んでいて、タブが watch/ch…(同じ番組)のときも繋ぐ。
+ *   URL の ID はそのまま取り、比べるときだけ両辺を対応表で引き直す(片側だけ引き直さない)。
  * @param {readonly { id?: number, url?: string, lastAccessed?: number }[]} tabs
  * @param {string} liveId
+ * @param {{ aliasBag?: unknown, nowMs?: number } | null} [aliasCtx]
  * @returns {number | null}
  */
-export function pickWatchTabIdForLive(tabs, liveId) {
+export function pickWatchTabIdForLive(tabs, liveId, aliasCtx = null) {
   const lv = String(liveId || '').trim().toLowerCase();
   if (!isBroadcastId(lv) || !Array.isArray(tabs)) return null;
   let best = null;
@@ -102,7 +105,8 @@ export function pickWatchTabIdForLive(tabs, liveId) {
     if (!t || typeof t.id !== 'number') continue;
     const url = String(t.url || '').toLowerCase();
     if (!/\/watch\//.test(url)) continue;
-    if (comeviewLiveIdFromUrl(url) !== lv) continue;
+    const urlId = comeviewLiveIdFromUrl(url);
+    if (urlId !== lv && !sameBroadcastAcrossChAlias(urlId, lv, aliasCtx?.aliasBag, aliasCtx?.nowMs)) continue;
     const at = Number(t.lastAccessed) || 0;
     if (at > bestAt) { best = t.id; bestAt = at; }
   }

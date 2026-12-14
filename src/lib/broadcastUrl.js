@@ -289,3 +289,43 @@ export function canonicalBroadcastId(id, aliasBag, nowMs) {
   if (!isFreshChProgramAlias(entry, nowMs)) return norm;
   return String(/** @type {{ lv: unknown }} */ (entry).lv).trim().toLowerCase();
 }
+
+/*
+ * ───── 照合(どの ID とどの ID が同じ配信か)・2026-12-14 PR B1 ─────
+ * ★照合は「片側だけ」引き直してはいけない(応答の lv… と URL の ch… を比べると全部「別の配信」になる)。
+ *   下の 2 つは「そのまま一致」か「両辺を canonicalBroadcastId に通して一致」のどちらかで同じとみなす。
+ *   対応が無い・古いときは従来どおり「そのまま一致」だけ(=今の動きと同じ)。
+ */
+
+/**
+ * 2 つの放送 ID が同じ配信か(そのまま一致、または両辺を引き直して一致)。どちらかが放送 ID でなければ false。
+ * @param {unknown} a
+ * @param {unknown} b
+ * @param {unknown} [aliasBag] `nls_ch_program_alias_v1` の値
+ * @param {number} [nowMs]
+ * @returns {boolean}
+ */
+export function sameBroadcastAcrossChAlias(a, b, aliasBag, nowMs) {
+  const x = String(a ?? '').trim().toLowerCase();
+  const y = String(b ?? '').trim().toLowerCase();
+  if (!isBroadcastId(x) || !isBroadcastId(y)) return false;
+  if (x === y) return true;
+  if (!aliasBag || typeof nowMs !== 'number') return false;
+  return canonicalBroadcastId(x, aliasBag, nowMs) === canonicalBroadcastId(y, aliasBag, nowMs);
+}
+
+/**
+ * タブの照合: URL(watch/lv… / watch/ch…)の ID が、その放送 ID と同じ配信か。
+ *   URL の ID は【そのまま】取り、比べるときだけ両辺を引き直す(sameBroadcastAcrossChAlias)。
+ * @param {unknown} url
+ * @param {unknown} id
+ * @param {unknown} [aliasBag]
+ * @param {number} [nowMs]
+ * @returns {boolean}
+ */
+export function watchUrlMatchesBroadcastId(url, id, aliasBag, nowMs) {
+  const fromUrl = extractLiveIdFromUrl(String(url ?? ''));
+  if (!fromUrl) return false;
+  return sameBroadcastAcrossChAlias(fromUrl, id, aliasBag, nowMs);
+}
+

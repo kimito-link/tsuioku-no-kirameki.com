@@ -24,6 +24,7 @@ import './anonNumberClientBoot.js';
 import { onAnonNumbersChanged } from '../lib/anonNumberRegistry.js';
 import {
   commentsStorageKey,
+  KEY_CH_PROGRAM_ALIAS,
   KEY_COMEVIEW_WINDOW_GEOMETRY,
   KEY_LAST_WATCH_URL,
   KEY_USER_COMMENT_PROFILE_CACHE
@@ -100,6 +101,8 @@ import {
 } from '../lib/comeviewInstantRender.js';
 import { takeUnreadVoiceItems, comeviewLiveIdFromUrl } from '../lib/comeviewLivePush.js';
 import { isBroadcastId, readBroadcastIdParam } from '../lib/broadcastUrl.js';
+import { chProgramReadIdCandidates, chProgramReadProbeKeys } from '../lib/chProgramReadId.js';
+import { resolveChProgramReadId } from './chProgramReadIdStore.js';
 import { wireVoiceQualitySetting } from './voiceQualitySetting.js';
 import { createComeviewLivePushClient } from './comeviewLivePushClient.js';
 import { resolveVoiceForUser, voiceSpeakerKeyForItem } from '../lib/voiceAssignment.js';
@@ -242,6 +245,11 @@ const COMEVIEW_VOICE_SETTING_KEYS = [
 ];
 
 let _liveId = '';
+/** URL 由来の生の ID(ch… のこともある)。_liveId は読む ID(resolveComeviewReadId の答え)。 */
+let _liveIdRaw = '';
+/** 最後に読んだ対応表(onChanged で「今の番組の lv… に記録が来た」を見分けるのに使う)。 */
+let _cvChAliasBag = null;
+
 /** v0.1.1861: 配信者(混雑時でも読む)。content が書く nls_live_broadcaster_ctx_v1 の写し。 */
 let _broadcasterCtx = normalizeBroadcasterCtx(null);
 /** v0.1.1861: 「その配信で初めてのコメント」を覚える(会場 VoicePlayer と同じ部品)。 */
@@ -549,8 +557,48 @@ function paintCvLiveMeta() {
     .catch(() => { /* 番号のまま */ });
 }
 
+/**
+ * 2026-12-14(PR B1): コメビュが読む ID を決める。URL(?lv= / nls_last_watch_url)の生の ID が ch… で、
+ *   対応表(nls_ch_program_alias_v1)が新しく、今の番組の lv… のキーにデータがあれば lv…、無ければ ch…(今までどおり)。
+ *   決め方は src/lib/chProgramReadId.js(popup・状態の画面と同じ 1 か所)。読めない・遅いときは生の ID のまま。
+ * @param {string} raw
+ * @returns {Promise<string>}
+ */
+async function resolveComeviewReadId(raw) {
+  const id = String(raw || '').trim().toLowerCase();
+  if (!isBroadcastId(id)) return id;
+  try {
+    const r = await runStorageOpWithTimeout(
+      () => resolveChProgramReadId(id, { prevReadId: id === _liveIdRaw ? _liveId : '' }),
+      COMEVIEW_BOOT_READ_TIMEOUT_MS
+    );
+    _cvChAliasBag = r?.aliasBag ?? _cvChAliasBag;
+    return r?.readId || id;
+  } catch {
+    return id;
+  }
+}
+
+/**
+ * ch… の配信を ch… のキーで読んでいる間に、今の番組の lv… に記録が来た(PR B2 以降は content がそこへ書く)・
+ *   対応表が変わったら、読む ID を決め直す。
+ * @param {Record<string, unknown>} changes
+ */
+function maybeReResolveComeviewReadId(changes) {
+  if (!_liveIdRaw || !_liveIdRaw.startsWith('ch')) return;
+  let hit = !!changes[KEY_CH_PROGRAM_ALIAS];
+  if (!hit) {
+    const cands = chProgramReadIdCandidates(_liveIdRaw, _cvChAliasBag, Date.now());
+    hit = chProgramReadProbeKeys(cands.filter((c) => c !== _liveId)).some((k) => !!changes[k]);
+  }
+  if (hit) void switchToLiveId(_liveIdRaw);
+}
+
 async function switchToLiveId(nextLiveId) {
-  const lv = String(nextLiveId || '').trim().toLowerCase();
+  const raw = String(nextLiveId || '').trim().toLowerCase();
+  if (!isBroadcastId(raw)) return;
+  const lv = await resolveComeviewReadId(raw);
+  _liveIdRaw = raw;
   if (!isBroadcastId(lv) || lv === _liveId) return;
   _liveId = lv;
   paintCvLiveMeta();
@@ -2872,8 +2920,9 @@ function wireStorageChanges() {
     // 配信切替に追従(?lv= 明示窓は固定)。watch タブが別配信へ移ったら自動で新配信を読む。
     if (!_explicitLiveId && changes[KEY_LAST_WATCH_URL]) {
       const next = comeviewLiveIdFromUrl(changes[KEY_LAST_WATCH_URL].newValue);
-      if (next && next !== _liveId) void switchToLiveId(next);
+      if (next && next !== _liveId && next !== _liveIdRaw) void switchToLiveId(next);
     }
+    maybeReResolveComeviewReadId(changes);
     if (changes[KEY_LIVE_BROADCASTER_CTX]) {
       _broadcasterCtx = normalizeBroadcasterCtx(changes[KEY_LIVE_BROADCASTER_CTX].newValue);
     }
@@ -3123,7 +3172,8 @@ async function main() {
    */
   wireButtons();
   wireStorageChanges();
-  _liveId = urlLiveId || (await resolveLiveIdFromStorage());
+  _liveIdRaw = urlLiveId || (await resolveLiveIdFromStorage());
+  _liveId = await resolveComeviewReadId(_liveIdRaw);
   // ★liveId が取れないのは「無い」ではなく「まだ来ていない」ことがある(storage混雑)。
   //   断定せず、待てば来ると伝える(onChanged が拾ったら switchToLiveId が上書きする)。
   paintCvLiveMeta();
