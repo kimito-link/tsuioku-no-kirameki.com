@@ -2236,7 +2236,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 /*   ?lv= を付けて配信を固定(comeview 側は無指定なら nls_last_watch_url で自己解決)。*/
 /* ------------------------------------------------------------------ */
 const OPEN_COMEVIEW_MESSAGE_TYPE = 'NLS_OPEN_COMEVIEW';
-const COMEVIEW_LV_RE = /^lv\d{1,15}$/;
+// ch…(チャンネル枠)も通す(src/lib/broadcastUrl.js の isBroadcastId と同じ規約)。ch… が渡されたら捨てずに ?lv= へ載せる(無指定だとコメビュは nls_last_watch_url で自己解決)。
+const COMEVIEW_LV_RE = /^(lv|ch)\d{1,15}$/;
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || msg.type !== OPEN_COMEVIEW_MESSAGE_TYPE) return undefined;
