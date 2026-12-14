@@ -3109,12 +3109,12 @@ function setAllMindDetails(open) {
  * ========================================================================== */
 
 // v0.1.871: 「🔥 応援ライブビューを開く」ボタン。クリックで live-view.html?lv=... を新規タブで開く
-//   (Chrome 体験・リアルタイムで盛り上がり🔥/応援者🏆/コメント数を脈打たせる)。lv 不正なら出さない。
+//   (Chrome 体験・リアルタイムで盛り上がり🔥/応援者🏆/コメント数を脈打たせる)。放送 ID(lv/ch)不正なら出さない。
 //   chrome.runtime.getURL で拡張内ページURLを作る=確実に到達(死にリンクにしない)。将来サーバー公開版は
 //   ここの URL を公開 URL に差し替えるだけ。
 function buildLiveViewButton(live) {
   const lv = String(live?.lv || '').trim().toLowerCase();
-  if (!/^lv\d{1,15}$/.test(lv)) return null;
+  if (!isBroadcastId(lv)) return null;
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.textContent = '🔥 応援ライブビューを開く';
