@@ -944,6 +944,7 @@
 | `src/lib/giftAdPicksCarry.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/giftAdPipelineCensus.js` | 1 | 状態速報ページ |
 | `src/lib/giftBahamutCelebration.js` | 1 | ポップアップ(応援レーン) |
+| `src/lib/giftCommentThrowKey.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/giftHistoryMirror.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/giftHistoryNorthStarPaintKey.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/giftHistoryOfficialReconcile.js` | 1 | ポップアップ(応援レーン) |
