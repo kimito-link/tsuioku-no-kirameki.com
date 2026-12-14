@@ -22,6 +22,16 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2466',
+    date: '2026-12-14',
+    summary: '海外通貨のスパチャ額の読み取りと並び順を直しました',
+    platforms: Object.freeze(['youtube']),
+    items: Object.freeze([
+      '動画のスーパーサンクスで NT$・HK$・CA$・A$・R$・₩・₹ などの金額が消えていたのを、ライブのスパチャと同じ表で読むようにしました',
+      '応援者のアイコン列（ギフト段）で、ウォンなど違う通貨の数字をそのまま円と比べていたのを、円のめやすで並べるようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2465',
     date: '2026-12-14',
     summary: '同じギフトの2回投げが1回になるのを直しました',
@@ -215,17 +225,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     summary: '開き直した直後も新しいコメントが出ます',
     items: Object.freeze([
       'ポップアップやパネルを開き直した直後でも、閉じている間に届いた新しいコメントが流れと人の一覧にすぐ出るようになりました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2446',
-    date: '2026-12-14',
-    summary: '匿名で送った自分が2枚並ばないように',
-    platforms: Object.freeze(['niconico', 'youtube']),
-    items: Object.freeze([
-      '拡張から匿名(184)でコメントしたとき、応援アイコン列に自分のアイコンと匿名の自分が2枚並び、人数も1人多く数えていたのを直しました',
-      '会場の吹き出しの返信などで、顔の絵が無い人の丸い頭文字が「�」に化けていたのを直しました',
-      '「🍓いちご」さんのように絵文字で始まる名前でも、丸には 🍓 がそのまま出ます',
     ]),
   })
 ]);
