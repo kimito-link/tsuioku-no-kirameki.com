@@ -218,7 +218,7 @@ import {
 } from '../lib/officialEventDomBundle.js';
 import { determineNorthStarLaneState } from '../lib/northStarLaneReason.js';
 import { makeLaneResult } from '../lib/northStarLaneResult.js';
-import { liveEndedStorageKey, buildLiveEndedFlagOnEnd } from '../lib/liveEndedFlag.js';
+import { liveEndedStorageKey, buildLiveEndedFlagOnEnd, isLiveEndedFlagFromEarlierProgram } from '../lib/liveEndedFlag.js';
 import {
   scrapeContributionRankingFromDom,
   hasContributionRankingDomSignal,
@@ -1632,6 +1632,44 @@ function detectWatchProgramEndedFromDom() {
   return candidates.some((t) => isWatchProgramEndedText(t));
 }
 
+/** ch タブで「前の番組の終了の印」を確かめ済みの番組(`ch…|lv…`)。同じ番組では 1 回だけ読む。 */
+let earlierProgramEndedMarkerCheckedFor = '';
+
+/**
+ * チャンネル放送(ch…)のタブで、先週など【前の番組】が終わったときの印(nls_live_ended_ch…)が
+ * 残っていたら消す(2026-12-14)。`watch/ch…` は毎回そのチャンネルの今の番組を出すので、
+ * 残った印のせいで今日の放送が開いた瞬間から「終了」扱い・経過時間が先週の値で止まっていた。
+ * 番組 ID(lv…)は埋め込みデータから socialGroup の一致を確かめて決める(決められなければ何もしない)。
+ */
+function maybeDropEarlierProgramEndedMarker() {
+  const lid = String(liveId || '').trim().toLowerCase();
+  if (!lid.startsWith('ch') || !isBroadcastId(lid)) return;
+  let props = null;
+  try {
+    props = extractEmbeddedDataProps(document);
+  } catch {
+    props = null;
+  }
+  const programLv = pickApiProgramLvForBroadcastId(props, lid);
+  if (!programLv) return;
+  const checkedFor = `${lid}|${programLv}`;
+  if (earlierProgramEndedMarkerCheckedFor === checkedFor) return;
+  earlierProgramEndedMarkerCheckedFor = checkedFor;
+  const beginAtMs = pickProgramBeginAt(props);
+  const key = liveEndedStorageKey(lid);
+  try {
+    chrome.storage.local
+      .get(key)
+      .then((bag) => {
+        if (!isLiveEndedFlagFromEarlierProgram(bag?.[key], { programLv, programBeginAtMs: beginAtMs })) return;
+        return chrome.storage.local.remove(key);
+      })
+      .catch(() => {});
+  } catch {
+    /* context invalidated 時は無視 */
+  }
+}
+
 function maybeRunEndedBulkHarvest() {
   if (!hasExtensionContext()) return;
   const now = Date.now();
@@ -1645,7 +1683,13 @@ function maybeRunEndedBulkHarvest() {
     const endedLv = String(liveId || '').trim().toLowerCase();
     if (isBroadcastId(endedLv)) {
       // チャンネル放送(ch…)も印を書く(lv だけだと終了後も「視聴中」と経過時間が伸び続けていた)。
-      const endedFlag = buildLiveEndedFlagOnEnd({ liveId: endedLv, nowMs: now, programBeginAtMs });
+      //   どの番組(lv…)が終わったかも入れる(ch… のキーは毎週別の番組を指すため)。
+      const endedFlag = buildLiveEndedFlagOnEnd({
+        liveId: endedLv,
+        nowMs: now,
+        programBeginAtMs,
+        programLv: endedLv.startsWith('ch') ? resolveApiProgramLvForLiveId(endedLv) : endedLv
+      });
       if (endedFlag) {
         try {
           chrome.storage.local.set({ [liveEndedStorageKey(endedLv)]: endedFlag }).catch(() => {});
@@ -1654,6 +1698,8 @@ function maybeRunEndedBulkHarvest() {
         }
       }
     }
+  } else {
+    maybeDropEarlierProgramEndedMarker();
   }
   if (
     !shouldRunEndedBulkHarvest({
