@@ -22,6 +22,16 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2458',
+    date: '2026-12-14',
+    summary: 'チャンネル放送でもパネルのレーンと数字が更新',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      'チャンネル放送のページで、パネルの応援レーンやランキングの列が自動で更新されなかったのを直しました',
+      'チャンネル放送のページで、パネル上段の記録・同接・来場の数字が「—」のまま残ることがあったのを直しました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2457',
     date: '2026-12-14',
     summary: 'チャンネル放送の裏タブで別の配信を出さない',
@@ -200,16 +210,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     summary: 'ライブビューが読み込みのまま止まるのを直した',
     items: Object.freeze([
       'スマホで開いたときにまだデータが無くても、あとで届いたら画面を出すようにした',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2438',
-    date: '2026-12-13',
-    summary: 'スマホで電波が無いときの文言を直した',
-    items: Object.freeze([
-      'スマホで電波が無いまま開いたとき、英語のエラーではなく日本語で待てば戻ると伝えるようにした',
-      '総合ランキングで選んだ今月・全期間が、ページのアドレスにも残るようになりました',
-      '「この順位を X でシェア」から開いた人にも、本文と同じ期間の順位が出ます',
     ]),
   })
 ]);
