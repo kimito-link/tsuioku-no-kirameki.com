@@ -431,6 +431,7 @@ import { NICO_USER_FOLLOWING_FETCH_MESSAGE_TYPE } from '../lib/nicoUserFollowing
 import { extractNicoUserBroadcastStats } from '../lib/nicoUserProfilePage.js';
 import { normalizeBroadcasterProfileModel } from '../lib/broadcasterProfileCard.js';
 import { appendGiftEvents } from '../lib/giftEventStore.js';
+import { claimGiftCommentThrowKey } from '../lib/giftCommentThrowKey.js';
 import { createGiftStorageRmw } from '../lib/giftStorageRmw.js';
 import { resolveGiftSenderBucketKey } from '../lib/giftSenderObservation.js';
 import { resolveWatchPageContext } from '../lib/watchContext.js';
@@ -1299,6 +1300,7 @@ const inlineHostLeave = createInlineHostLeaveClock({
  *   autoOpenLastStatus: string,
  *   giftSenders: Map<string, { count: number, lastAt: number }>,
  *   giftCommentObservations: Map<string, { sender: string, item: string, point: number, firstObservedAt: number }>,
+ *   giftCommentThrowSeen: Map<string, { nos: Set<string>, count: number }>,
  *   giftCommentHarvestRunCount: number,
  *   giftCommentHarvestLastAt: number
  * }}
@@ -1327,6 +1329,7 @@ function getRankingLifetimeDiag() {
       giftSenders: new Map(),
       /** @type {Map<string, { sender: string, item: string, point: number, firstObservedAt: number }>} */
       giftCommentObservations: new Map(),
+      giftCommentThrowSeen: new Map(),
       giftCommentHarvestRunCount: 0,
       giftCommentHarvestLastAt: 0
     };
@@ -1379,18 +1382,16 @@ const boundedGiftStorageRmw = createGiftStorageRmw({
 
 /**
  * 0.1.176: パース済ギフトコメントを lifetime に蓄積する共通関数。
- * DOM 経路と NDGR 経路の両方から呼ばれる。rawText を key に重複排除。
- *
+ * DOM 経路と NDGR 経路の両方から呼ばれる。本文+コメント番号で重複排除(同じギフトの2回投げも2件)。
  * 0.1.177: rank（順位プレフィックス由来）も保存して診断 JSON で使う。
- *
  * @param {{ sender: string, item: string, point: number, rank?: number }} parsed
  * @param {string} rawText
+ * @param {unknown} [commentNo] 分かるときのコメント番号(無ければ本文だけで1回と数える)
  */
-function recordGiftCommentObservation(parsed, rawText) {
+function recordGiftCommentObservation(parsed, rawText, commentNo) {
   const _d = getRankingLifetimeDiag();
-  const key = String(rawText || '').trim();
-  if (!key) return;
-  if (_d.giftCommentObservations.has(key)) return;
+  const key = claimGiftCommentThrowKey(_d.giftCommentThrowSeen, rawText, commentNo);
+  if (!key || _d.giftCommentObservations.has(key)) return;
   /** @type {{ sender: string, item: string, point: number, rank?: number, firstObservedAt: number }} */
   const entry = {
     sender: parsed.sender,
@@ -1511,7 +1512,7 @@ function harvestGiftCommentsFromCommentTableDom() {
       const p = parseGiftCommentText(trimmed);
       if (p) {
         probe.parsedCount += 1;
-        recordGiftCommentObservation(p, trimmed);
+        recordGiftCommentObservation(p, trimmed, row.querySelector('.comment-number')?.textContent);
       }
     }
   } catch { /* no-op */ }
@@ -2386,7 +2387,7 @@ window.addEventListener('message', (e) => {
         const text = String(/** @type {any} */ (x).text ?? '').trim();
         if (!text) continue;
         const p = parseGiftCommentText(text);
-        if (p) recordGiftCommentObservation(p, text);
+        if (p) recordGiftCommentObservation(p, text, /** @type {any} */ (x).commentNo ?? /** @type {any} */ (x).no);
       }
       const cleaned = cleanNdgrChatRows(raw);
       if (cleaned.length) schedulePersistNdgrChatRows(cleaned);
