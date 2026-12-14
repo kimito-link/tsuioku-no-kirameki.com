@@ -2,6 +2,7 @@
 // @layer L0 — 純粋計算（副作用・ブラウザ API なし）
 
 import { formatNumberJa, safeHttpUrl } from '../htmlText.js';
+import { jpyPerCurrencyUnit } from '../estimatedViewerSpend.js';
 
 const ZERO_DECIMAL_CURRENCIES = new Set(['JPY', 'KRW', 'TWD', 'VND']);
 
@@ -49,6 +50,29 @@ export function formatYtCurrencyAmount(amount, currency) {
   }
   const fixed = (Math.round(n * 100) / 100).toFixed(2);
   return code ? `${code} ${fixed}` : fixed;
+}
+
+/**
+ * 応援者を金額で並べるときの物差し（円のめやす）。通貨ごとの合計を円に直して足す。
+ * 違う通貨の数字をそのまま足すと ₩10,000（約 1,000 円）が ¥5,000 より上に来てしまうため。
+ * 円レートの無い通貨は、その数字のまま足す（以前と同じ扱い）。
+ * @param {{ amountsByCurrency?: Record<string, number>, superchatTotalAmount?: number } | null | undefined} entry
+ * @returns {number}
+ */
+export function ytPaidAmountJpyForSort(entry) {
+  const amounts = entry && typeof entry === 'object' ? entry.amountsByCurrency : null;
+  if (!amounts || typeof amounts !== 'object' || Object.keys(amounts).length === 0) {
+    const raw = Number(entry?.superchatTotalAmount || 0);
+    return Number.isFinite(raw) && raw > 0 ? raw : 0;
+  }
+  let total = 0;
+  for (const [code, rawVal] of Object.entries(amounts)) {
+    const val = Number(rawVal);
+    if (!Number.isFinite(val) || val <= 0) continue;
+    const rate = jpyPerCurrencyUnit(code);
+    total += rate == null ? val : val * rate;
+  }
+  return total;
 }
 
 /**
@@ -118,7 +142,8 @@ export function createYtSupportRankingAccumulator() {
       const sorted = Array.from(commenterMap.values()).sort((a, b) => {
         if (b.commentCount !== a.commentCount) return b.commentCount - a.commentCount;
         if (b.superchatTotalAmount !== a.superchatTotalAmount) {
-          return b.superchatTotalAmount - a.superchatTotalAmount;
+          const paidDiff = ytPaidAmountJpyForSort(b) - ytPaidAmountJpyForSort(a);
+          if (paidDiff !== 0) return paidDiff;
         }
         const aMemGift = a.giftCount + a.membershipCount;
         const bMemGift = b.giftCount + b.membershipCount;
