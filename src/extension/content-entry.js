@@ -34,6 +34,7 @@ import {
   KEY_INLINE_FLOATING_ANCHOR,
   INLINE_FLOATING_ANCHOR_BOTTOM_LEFT,
   KEY_LAST_WATCH_URL,
+  KEY_CH_PROGRAM_ALIAS,
   KEY_POPUP_FRAME,
   KEY_POPUP_FRAME_CUSTOM,
   KEY_RECORDING,
@@ -219,6 +220,7 @@ import {
 import { determineNorthStarLaneState } from '../lib/northStarLaneReason.js';
 import { makeLaneResult } from '../lib/northStarLaneResult.js';
 import { liveEndedStorageKey, buildLiveEndedFlagOnEnd, isLiveEndedFlagFromEarlierProgram } from '../lib/liveEndedFlag.js';
+import { mergeChProgramAlias, shouldWriteChProgramAlias } from '../lib/chProgramAlias.js';
 import {
   scrapeContributionRankingFromDom,
   hasContributionRankingDomSignal,
@@ -1652,6 +1654,7 @@ function maybeDropEarlierProgramEndedMarker() {
   }
   const programLv = pickApiProgramLvForBroadcastId(props, lid);
   if (!programLv) return;
+  maybePublishChProgramAlias(lid, programLv, props);
   const checkedFor = `${lid}|${programLv}`;
   if (earlierProgramEndedMarkerCheckedFor === checkedFor) return;
   earlierProgramEndedMarkerCheckedFor = checkedFor;
@@ -1664,6 +1667,48 @@ function maybeDropEarlierProgramEndedMarker() {
         if (!isLiveEndedFlagFromEarlierProgram(bag?.[key], { programLv, programBeginAtMs: beginAtMs })) return;
         return chrome.storage.local.remove(key);
       })
+      .catch(() => {});
+  } catch {
+    /* context invalidated 時は無視 */
+  }
+}
+
+/** ch→lv の対応を最後に書いた番組(`ch…|lv…`)と時刻。番組が変わったとき・6 時間ごとにだけ書く。 */
+let chProgramAliasWrittenFor = '';
+let chProgramAliasWrittenAt = 0;
+
+/**
+ * チャンネル放送(ch…)のタブで決めた「今の番組(lv…)」を対応表(nls_ch_program_alias_v1)に残す(2026-12-14・土台)。
+ * 読む側はまだ使わない(保存キーは今までどおり ch…)。次の段階で全部の読み手を broadcastUrl.js の
+ * canonicalBroadcastId にそろえてから切り替える。programLv は呼び出し側が socialGroup を確かめて決めたもの。
+ * @param {string} lid タブの放送 ID(ch…)
+ * @param {string} programLv 今の番組(lv…)
+ * @param {unknown} props 埋め込みデータ(開始時刻を読む)
+ */
+function maybePublishChProgramAlias(lid, programLv, props) {
+  const nowMs = Date.now();
+  if (
+    !shouldWriteChProgramAlias({
+      ch: lid,
+      lv: programLv,
+      lastWrittenFor: chProgramAliasWrittenFor,
+      lastWrittenAt: chProgramAliasWrittenAt,
+      nowMs
+    })
+  ) {
+    return;
+  }
+  chProgramAliasWrittenFor = `${lid}|${programLv}`;
+  chProgramAliasWrittenAt = nowMs;
+  const beginAtMs = pickProgramBeginAt(props);
+  try {
+    chrome.storage.local
+      .get(KEY_CH_PROGRAM_ALIAS)
+      .then((bag) =>
+        chrome.storage.local.set({
+          [KEY_CH_PROGRAM_ALIAS]: mergeChProgramAlias(bag?.[KEY_CH_PROGRAM_ALIAS], lid, { lv: programLv, beginAtMs }, nowMs)
+        })
+      )
       .catch(() => {});
   } catch {
     /* context invalidated 時は無視 */

@@ -147,3 +147,11 @@ describe('v0.1.1952: YouTube 系の記録係の書き込みはニコ生版の nl
     expect(isThrottledExtraStorageKey('yt_stream_summaries_x')).toBe(false);
   });
 });
+
+describe('2026-12-14: チャンネル放送の ch→lv 対応表は遅い側', () => {
+  it('nls_ch_program_alias_v1 は遅い側(番組が変わったときだけ書く・即時の丸ごと描き直しは要らない)', () => {
+    expect(isSlowStorageKey('nls_ch_program_alias_v1')).toBe(true);
+    expect(isSlowStorageKey('nls_ch_program_alias_v1_x')).toBe(false);
+    expect(isThrottledExtraStorageKey('nls_ch_program_alias_v1')).toBe(false);
+  });
+});
