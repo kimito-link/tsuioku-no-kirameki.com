@@ -10,6 +10,8 @@ import {
   runDirectComments,
   mountDirectComments,
   giftItem,
+  directGiftLister,
+  directGiftKey,
   commentItem,
   freshDirectRows,
   createScreenHold,
@@ -193,6 +195,113 @@ describe('giftItem', () => {
     expect(li.textContent).toBe('🎁 <b>x</b> さんが きらきら(500pt)');
     expect(li.querySelector('b')).toBeNull();
     expect(giftItem({ name: '', itemName: '', point: null }).textContent).toBe('🎁 匿名 さんが ギフト');
+  });
+});
+
+describe('#1334 directGiftLister(live-ranking の「💬 コメントを流す」のギフト行)', () => {
+  const src = readFileSync('src/extension/liveDirectComments.js', 'utf8');
+  const T = 1_765_700_000_000;
+  const itemless = (at, id) => ({ name: '暇人', itemName: '', point: 600, atMs: at, userId: '98765', messageId: id });
+  const full = (at, id) => ({ name: '暇人', itemName: 'ホホジロザメ', itemId: 'shark', point: 600, atMs: at, userId: '98765', messageId: id });
+  const texts = (list) => Array.from(list.children).map((li) => li.textContent);
+
+  it('★1回の投げの2件(アイテム無し→+50/130/152/217ms でアイテム付き)は、同じ束でも別の束でも1行', () => {
+    for (const gap of [50, 130, 152, 217]) {
+      for (const batches of [[[itemless(T, 'A'), full(T + gap, 'B')]], [[full(T + gap, 'B'), itemless(T, 'A')]], [[itemless(T, 'A')], [full(T + gap, 'B')]], [[full(T + gap, 'B')], [itemless(T, 'A')]]]) {
+        const list = document.createElement('ol');
+        const onGifts = directGiftLister(list);
+        for (const b of batches) onGifts(b);
+        expect(texts(list)).toEqual(['🎁 暇人 さんが ホホジロザメ(600pt)']);
+      }
+    }
+  });
+
+  it('先に出した「ギフト」の行は、片割れが来たらその場で置き換える(並びは動かない)', () => {
+    const list = document.createElement('ol');
+    const onGifts = directGiftLister(list);
+    onGifts([itemless(T, 'A')]);
+    onGifts([{ name: '別の人', itemName: 'はなまる', point: 100, atMs: T + 100, userId: '1', messageId: 'C' }]);
+    expect(texts(list)).toEqual(['🎁 別の人 さんが はなまる(100pt)', '🎁 暇人 さんが ギフト(600pt)']);
+    onGifts([full(T + 152, 'B')]);
+    expect(texts(list)).toEqual(['🎁 別の人 さんが はなまる(100pt)', '🎁 暇人 さんが ホホジロザメ(600pt)']);
+  });
+
+  it('本当に2回(3秒あけて)なら2行・同じ1件が2回届いても1行・アイテム無ししか来なくても1行', () => {
+    const list = document.createElement('ol');
+    const onGifts = directGiftLister(list);
+    onGifts([itemless(T, 'A'), full(T + 130, 'B'), itemless(T + 3000, 'C'), full(T + 3217, 'D')]);
+    onGifts([full(T + 130, 'B')]);
+    expect(list.children).toHaveLength(2);
+    const list2 = document.createElement('ol');
+    directGiftLister(list2)([{ name: '', itemName: '', point: 500, atMs: T, messageId: 'Z' }]);
+    expect(texts(list2)).toEqual(['🎁 匿名 さんが ギフト(500pt)']);
+  });
+
+  it('目印はメッセージ番号(無ければ時刻・送り主・アイテム・pt)', () => {
+    expect(directGiftKey(full(T, 'B'))).toBe('m:B');
+    expect(directGiftKey({ name: 'x', itemName: 'y', point: 1, atMs: 5 })).toBe('5|x|y|1');
+  });
+
+  it('★配線: 欄のギフトは directGiftLister を通り、それは共有の決まり(giftItemlessCollapse)を使う', () => {
+    expect(src).toContain("import { emptyDirectGiftState, takeDirectGiftRows } from '../lib/giftItemlessCollapse.js';");
+    expect(src).toContain('const onGifts = directGiftLister(listEl);');
+    expect(src).toMatch(/runDirectComments\(\{[^}]*onGifts/);
+    expect(src).toMatch(/export function directGiftLister[\s\S]*takeDirectGiftRows\(/);
+    const lib = readFileSync('src/lib/giftItemlessCollapse.js', 'utf8');
+    expect(lib).toMatch(/import \{[^}]*\bisItemlessGiftTwin\b[^}]*\} from '\.\/giftEventStore\.js'/);
+    // live-ranking のページはこの欄を出す(拡張なしの形のギフトはここだけ)。
+    const entry = readFileSync('src/extension/live-ranking-entry.js', 'utf8');
+    expect(entry).toContain("import { mountDirectComments } from './liveDirectComments.js';");
+  });
+});
+
+describe('#1334 配線: live-ranking の欄を実際に動かすと、1回の投げは1行', () => {
+  // 公開の型(n-air-app/nicolive-comment-protobuf)どおりの最小の模型。
+  const ev = (v) => { const b = []; while (v > 0x7f) { b.push((v & 0x7f) | 0x80); v = Math.floor(v / 128); } b.push(v); return b; };
+  const ld = (f, p) => [...ev((f << 3) | 2), ...ev(p.length), ...p];
+  const vi = (f, v) => [...ev(f << 3), ...ev(v)];
+  const st = (f, x) => ld(f, [...new TextEncoder().encode(x)]);
+  const frame = (p) => [...ev(p.length), ...p];
+  const ts = (ms) => [...vi(1, Math.floor(ms / 1000)), ...vi(2, (ms % 1000) * 1e6)];
+  const gift = ({ id, atMs, itemId, itemName }) =>
+    frame([...ld(1, [...st(1, id), ...ld(2, ts(atMs))]), ...ld(2, ld(8, [...(itemId ? st(1, itemId) : []), ...vi(2, 98765), ...st(3, '暇人'), ...vi(4, 600), ...(itemName ? st(6, itemName) : [])]))]);
+  const b64 = (arr) => btoa(String.fromCharCode(...arr));
+  const SEG = 'https://mpn.live.nicovideo.jp/data/segment/v4/s1';
+  const T = 1_765_700_000_000;
+
+  it('アイテム無し→+152ms でアイテム付き、の生の2件が「暇人 さんが ホホジロザメ(600pt)」1行になる', async () => {
+    document.body.innerHTML = '<main id="list"></main>';
+    const prevWs = globalThis.WebSocket;
+    globalThis.WebSocket = fakeWs('https://mpn.live.nicovideo.jp/api/view/v4/a');
+    let views = 0;
+    let toggle = null;
+    const http = {
+      get: async (o) => {
+        if (o.url.includes('/watch/')) return { status: 200, data: watchHtml('wss://secret/ws') };
+        if (o.url === SEG) {
+          return { status: 200, data: b64([...gift({ id: 'M1', atMs: T }), ...gift({ id: 'M2', atMs: T + 152, itemId: 'shark', itemName: 'ホホジロザメ' })]) };
+        }
+        views += 1;
+        if (views === 1) {
+          const seg = ld(1, [...ld(1, ts(T)), ...ld(2, ts(T + 16_000)), ...st(3, SEG)]);
+          return { status: 200, data: b64([...frame(seg), ...frame(ld(4, vi(1, Math.floor(T / 1000) + 16)))]) };
+        }
+        await new Promise((r) => setTimeout(r, 0));
+        toggle.click(); // 止める
+        return { status: 200, data: '' };
+      }
+    };
+    try {
+      mountDirectComments({ lv: 'lv1234567', mountBefore: document.getElementById('list'), cap: nativeCap(http) });
+      toggle = document.querySelector('[data-direct-toggle]');
+      toggle.click();
+      for (let i = 0; i < 50 && views < 2; i++) await new Promise((r) => setTimeout(r, 0));
+      await new Promise((r) => setTimeout(r, 0));
+      const rows = Array.from(document.querySelectorAll('.direct-list .direct-gift')).map((li) => li.textContent);
+      expect(rows).toEqual(['🎁 暇人 さんが ホホジロザメ(600pt)']);
+    } finally {
+      globalThis.WebSocket = prevWs;
+    }
   });
 });
 

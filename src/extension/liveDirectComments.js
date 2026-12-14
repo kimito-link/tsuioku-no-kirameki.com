@@ -24,6 +24,7 @@ import { escapeHtml as esc } from '../lib/htmlText.js';
 import { extractEmbeddedData } from '../lib/nicoliveRankingPick.js';
 import { pickWsUrlFromEmbeddedData } from '../lib/embeddedDataExtract.js';
 import { followNdgrLive } from '../lib/ndgrLiveFollow.js';
+import { emptyDirectGiftState, takeDirectGiftRows } from '../lib/giftItemlessCollapse.js';
 import { fetchViewUri } from '../server/nicoliveGuest.js';
 import { createNativeSpeechVoice } from '../../app/live-view-native-voice.js';
 import { deriveAvatarUrlFromUid } from '../lib/deriveAvatarUrlFromUid.js';
@@ -97,7 +98,7 @@ export function nativeFetchBytes(http) {
  * @param {{
  *   lv: string, http: any, signal: AbortSignal,
  *   onComments: (rows: { no: string, text: string, name: string, userId: string, atMs: number }[]) => void,
- *   onGifts?: (rows: { name: string, itemName: string, point: number|null, atMs: number }[]) => void,
+ *   onGifts?: (rows: import('../lib/ndgrLiveFollow.js').NdgrGiftRow[]) => void,
  *   onState: (state: 'connecting'|'live'|'ended'|'failed'|'retrying') => void,
  *   WebSocketImpl?: any
  * }} a
@@ -219,6 +220,15 @@ export function createScreenHold(a = {}) {
 const DIRECT_SEEN_MAX = 600;
 
 /**
+ * ギフト1行の目印(同じ1件が2回届いたら1回だけ並べる・あとから片割れで置き換える行を探す)。
+ *   メッセージ番号があればそれ。無ければ時刻・送り主・アイテム・pt。
+ * @param {{ name: string, itemName: string, point: number|null, atMs: number, messageId?: string }} r
+ */
+export function directGiftKey(r) {
+  return r.messageId ? `m:${r.messageId}` : `${r.atMs}|${r.name}|${r.itemName}|${r.point}`;
+}
+
+/**
  * まだ並べていない行だけを返す。つなぎ直すと view は「いま」から読み直すので、
  * 直前の区切り(segment)をもう一度受け取ることがある(同じコメントが二重に並ばないように)。
  * 番号(key)が空の行は見分けられないので、そのまま通す。
@@ -279,6 +289,37 @@ export function giftItem(row) {
 }
 
 /**
+ * ギフトを並べる受け口を作る(「💬 コメントを流す」の欄の中)。
+ * #1334: NDGR は1回の投げを2件(アイテム無し→50〜220ms 後にアイテム付き)で送る。拡張の保存と同じ決まり
+ *   (giftItemlessCollapse → giftEventStore.isItemlessGiftTwin)で1行にする。2件が別の segment に分かれて
+ *   アイテム無しの行を先に出していたら、片割れが来たときにその行を置き換える(行は増えない)。
+ * @param {HTMLElement} listEl
+ * @returns {(all: import('../lib/ndgrLiveFollow.js').NdgrGiftRow[]) => void}
+ */
+export function directGiftLister(listEl) {
+  /** @type {Set<string>} */
+  const seen = new Set();
+  let twins = emptyDirectGiftState();
+  return (all) => {
+    const r = takeDirectGiftRows(twins, freshDirectRows(all, seen, directGiftKey), directGiftKey);
+    twins = r.state;
+    for (const { key, row } of r.replace) {
+      const old = Array.from(listEl.children).find((li) => /** @type {HTMLElement} */ (li).dataset.giftKey === key);
+      if (!old) continue;
+      const li = giftItem(row);
+      li.dataset.giftKey = key;
+      old.replaceWith(li);
+    }
+    for (const { key, row } of r.add) {
+      const li = giftItem(row);
+      li.dataset.giftKey = key;
+      listEl.insertBefore(li, listEl.firstChild);
+    }
+    while (listEl.children.length > DIRECT_COMMENTS_MAX) listEl.lastChild?.remove();
+  };
+}
+
+/**
  * /live?lv= の上に「💬 コメントを流す」の欄を出す。アプリの外では何もしない。
  * @param {{ lv: string, mountBefore: Element|null, cap?: any }} a
  * @returns {boolean} 欄を出したら true
@@ -330,8 +371,6 @@ export function mountDirectComments(a) {
 
   /** @type {Set<string>} */
   const seenComments = new Set();
-  /** @type {Set<string>} */
-  const seenGifts = new Set();
   /**
    * v0.1.1910: 🚩 の「隠す」候補にする最近のコメント(古→新)。並べた行の data-uid と組で、隠したら画面からも消す。
    * @type {{ no: string, text: string, name: string, userId: string }[]}
@@ -353,12 +392,7 @@ export function mountDirectComments(a) {
   };
 
   // ギフトは目立つ色で並べるだけ(読み上げは PC と同じくコメントだけ=phoneVoice.js はギフトを読まない)。
-  /** @param {{ name: string, itemName: string, point: number|null, atMs: number }[]} all */
-  const onGifts = (all) => {
-    const rows = freshDirectRows(all, seenGifts, (r) => `${r.atMs}|${r.name}|${r.itemName}|${r.point}`);
-    for (const row of rows) listEl.insertBefore(giftItem(row), listEl.firstChild);
-    while (listEl.children.length > DIRECT_COMMENTS_MAX) listEl.lastChild?.remove();
-  };
+  const onGifts = directGiftLister(listEl);
 
   blockBtn.addEventListener('click', () => {
     openPhoneBlockSheet({
