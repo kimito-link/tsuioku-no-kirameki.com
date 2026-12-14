@@ -190,6 +190,7 @@ import {
   VOICE_LOADING_FLICKER_GUARD_MS
 } from '../lib/voiceLoadingState.js';
 import { isYtGiftOnlyCommentRow } from '../lib/youtube/ytGiftOnlyRow.js';
+import { readStoredGiftEvents } from '../lib/giftItemlessCollapse.js';
 
 /** POP のタイムラインと同じ既定アバター(extension ルート相対・popup.html と同一)。 */
 const DEFAULT_TILE_IMG =
@@ -2489,7 +2490,7 @@ async function performFullRefresh(forceBottom) {
   const prevTailRows = _tailRows;
   const prevGiftRows = _giftRows;
   _tailRows = Array.isArray(bag[tKey]) ? bag[tKey] : [];
-  _giftRows = Array.isArray(bag[giftKey]) ? bag[giftKey] : [];
+  _giftRows = readStoredGiftEvents(bag[giftKey]);
   _userNotes = normalizeComeviewUserNotes(bag[COMEVIEW_USER_NOTES_KEY]);
   _profileCache = normalizeUserCommentProfileMap(bag[KEY_USER_COMMENT_PROFILE_CACHE]);
   renderPin(bag[pinKey]);
@@ -2611,7 +2612,7 @@ function capComeviewHotTail(rows) {
 
 function processHotSnapshots(nextTail, nextGifts) {
   const tail = capComeviewHotTail(nextTail);
-  const gifts = Array.isArray(nextGifts) ? nextGifts : [];
+  const gifts = readStoredGiftEvents(nextGifts);
   if (_paused || document.hidden || _fullRefreshRunning) {
     _deferredTailRows = tail;
     _deferredGiftRows = gifts;
@@ -2670,7 +2671,7 @@ async function pollHotSnapshots() {
     const bag = await chrome.storage.local.get([tKey, giftKey]);
     processHotSnapshots(
       Array.isArray(bag[tKey]) ? bag[tKey] : [],
-      Array.isArray(bag[giftKey]) ? bag[giftKey] : []
+      bag[giftKey]
     );
   } catch {
     /* 次の onChanged / poll で再試行 */
