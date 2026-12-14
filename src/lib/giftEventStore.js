@@ -25,7 +25,12 @@ import { isPlausibleGiftDisplayText } from './giftDisplayNickname.js';
  *   capturedAt: number,
  *   messageId?: string,
  *   pairedWithText?: boolean,
- *   fromText?: boolean
+ *   fromText?: boolean,
+ *   awaitingItem?: boolean,
+ *   mergedItemless?: boolean,
+ *   itemlessMessageId?: string,
+ *   ndgrAt?: number,
+ *   throwIdentity?: string
  * }} StoredGiftEvent
  *
  * @typedef {{
@@ -36,7 +41,9 @@ import { isPlausibleGiftDisplayText } from './giftDisplayNickname.js';
  *   point?: number,
  *   message?: string,
  *   contributionRank?: number,
- *   messageId?: string
+ *   messageId?: string,
+ *   itemlessMessageId?: string,
+ *   mergedItemless?: boolean
  * }} IncomingGiftEvent
  *
  * @typedef {{
@@ -78,7 +85,16 @@ export function appendGiftEvents(
     if (!event) continue;
     // NDGR の再接続・backward で同じ投げ(同じ meta.id)がもう一度届いたら足さない。
     //   番号の無い event(コメント本文由来・古い保存分)はここでは落とさない=同じ物の2回投げは両方残る。
-    if (event.messageId && result.some((e) => e.messageId === event.messageId)) continue;
+    //   アイテム無しの1件目を組み込んだ記録は、その1件目の番号(itemlessMessageId)でも見分ける。
+    if (event.messageId && result.some((e) => e.messageId === event.messageId || e.itemlessMessageId === event.messageId)) {
+      continue;
+    }
+    // 1回の投げで NDGR が「アイテム無し」の1件と「アイテム付き」の1件を続けて送ってくる(#1334・#1344)。
+    //   アイテム無しの1件は、同じ人・同じ pt のアイテム付きの1件と組にして1件にまとめる(isItemlessGiftTwin)。
+    if (isItemlessGiftEvent(event)) {
+      if (placeItemlessGiftEvent(result, event, now, added)) changed = true;
+      continue;
+    }
     // 同じ1回の投げが NDGR(構造化)とコメント本文(番号・アイテムID無し)の両方から届く配信がある。
     //   両方を足すと送り主が2人に分かれ、回数・pt が倍になる(一覧・会場・レポート・人数すべて)。
     //   NDGR 1件とコメント本文1件を「1対1」で組にする: 組になった NDGR には pairedWithText を付け、
@@ -89,7 +105,11 @@ export function appendGiftEvents(
         (e) => !isTextDerivedGiftEvent(e) && !e.pairedWithText && isSameGiftThrow(e, event)
       );
       if (idx >= 0) {
-        result[idx] = { ...result[idx], pairedWithText: true };
+        const prev = result[idx];
+        // アイテム無しの1件にはアイテム名を本文から補う(会場・コメビュの「もう出した」鍵は変えない)。
+        result[idx] = prev.itemName
+          ? { ...prev, pairedWithText: true }
+          : keepThrowIdentity(prev, { ...prev, itemName: event.itemName, pairedWithText: true });
         changed = true;
         continue;
       }
@@ -99,20 +119,28 @@ export function appendGiftEvents(
       added.push(stored);
       continue;
     }
-    const idx = findLastIndex(result, (e) => isTextDerivedGiftEvent(e) && isSameGiftThrow(event, e));
-    if (idx >= 0) {
-      // 先に本文から入れた1件に、NDGR の番号・アイテムID等を補う(時刻は先に入れたものを残す)。
-      const prev = result[idx];
-      result[idx] = {
-        ...event,
-        nickname: event.nickname || prev.nickname,
-        capturedAt: prev.capturedAt,
-        pairedWithText: true
-      };
+    const twin = result.findIndex((e) => e.awaitingItem === true && isItemlessGiftTwinEvent(e, event, now));
+    if (twin >= 0) {
+      // 先に入れたアイテム無しの1件に、アイテム付きの1件を組み込む(時刻・並び・名前は先の方を残す)。
+      result[twin] = mergeItemlessTwin(result[twin], event);
       changed = true;
     } else {
-      result.push(event);
-      added.push(event);
+      const idx = findLastIndex(result, (e) => isTextDerivedGiftEvent(e) && isSameGiftThrow(event, e));
+      if (idx >= 0) {
+        // 先に本文から入れた1件に、NDGR の番号・アイテムID等を補う(時刻は先に入れたものを残す)。
+        const prev = result[idx];
+        result[idx] = {
+          ...event,
+          nickname: event.nickname || prev.nickname,
+          capturedAt: prev.capturedAt,
+          ...(prev.capturedAt !== now ? { ndgrAt: now } : {}),
+          pairedWithText: true
+        };
+        changed = true;
+      } else {
+        result.push(event);
+        added.push(event);
+      }
     }
     // 組にならずに残っている本文の1件の送り主を、今ある NDGR から決め直す(届く順で送り主が変わらない)。
     if (event.userId) {
@@ -141,6 +169,7 @@ export function appendGiftEvents(
  *   それを鍵に入れると、同じ1回が別の投げに見えて演出も声も2回出る。
  *   組にしても変わらないもの(先に入れた時刻・名前・アイテム名・pt)だけで作る。
  *   appendGiftEvents は組にするとき時刻を先の方のまま残し、名前・アイテム名・pt は isSameGiftThrow で一致を確かめている。
+ *   アイテム無しの1件(#1334)にあとでアイテム名が付くときは、最初の鍵を throwIdentity に残すので鍵は変わらない。
  *   コメビュの行(at)にもそのまま使えるよう、時刻は capturedAt が無ければ at を見る。
  * @param {Record<string, any>|null|undefined} ev 保存されたギフト(StoredGiftEvent)またはコメビュのギフト行
  * @returns {string}
@@ -149,12 +178,164 @@ export function giftThrowIdentityKey(ev) {
   const e = ev && typeof ev === 'object' ? ev : {};
   const at = Number(e.capturedAt ?? e.at);
   const point = Number(e.point);
+  // アイテム無しの1件にあとからアイテム・名前が付いたときは、最初に保存したときの鍵(throwIdentity)を使う。
+  if (typeof e.throwIdentity === 'string' && e.throwIdentity) return e.throwIdentity;
+  const item = e.itemName;
   return JSON.stringify([
     Number.isFinite(at) && at >= 0 ? at : 0,
     normGiftText(String(e.nickname ?? '').trim().slice(0, 200)),
-    normGiftText(String(e.itemName ?? '').trim().slice(0, 120)),
+    normGiftText(String(item ?? '').trim().slice(0, 120)),
     Number.isFinite(point) && point >= 0 ? Math.floor(point) : 0
   ]);
+}
+
+/**
+ * 1回の投げで NDGR が送ってくる「アイテム無しの1件」と「アイテム付きの1件」を組にする時間の幅(#1334・#1344)。
+ *   実配信では2件目が 50〜220ms 後に届いた。同じ人が同じギフトを投げ直した間隔(3秒)より十分短く、余裕を持たせて 2 秒。
+ */
+export const ITEMLESS_GIFT_TWIN_WINDOW_MS = 2_000;
+
+/**
+ * アイテムID もアイテム名も無いギフトか(NDGR が1回の投げで先に送ってくる1件目)。
+ * コメント本文から作る1件は必ずアイテム名を持つので、これには当たらない。
+ * @param {Record<string, any>|null|undefined} e
+ */
+export function isItemlessGiftEvent(e) {
+  return !!e && typeof e === 'object' && !String(e.itemId ?? '').trim() && !String(e.itemName ?? '').trim();
+}
+
+/**
+ * アイテム無しの1件と、アイテム付きの1件が同じ1回の投げか(同じ人・同じ pt・届いた時刻の差が幅以内)。
+ * 取り込み口(giftItemlessHold)と保存(appendGiftEvents)の両方がこの1つの決まりを使う。
+ * @param {Record<string, any>} itemless
+ * @param {Record<string, any>} full
+ * @param {number} itemlessAt
+ * @param {number} fullAt
+ * @param {number} [windowMs]
+ */
+export function isItemlessGiftTwin(itemless, full, itemlessAt, fullAt, windowMs = ITEMLESS_GIFT_TWIN_WINDOW_MS) {
+  if (!itemless || !full || isItemlessGiftEvent(full)) return false;
+  const a = Number(itemless.point);
+  const b = Number(full.point);
+  if (!Number.isFinite(a) || a !== b) return false;
+  if (!(Math.abs((Number(itemlessAt) || 0) - (Number(fullAt) || 0)) <= windowMs)) return false;
+  return isSameGiftSender(itemless, full);
+}
+
+/**
+ * 2件の NDGR ギフトの送り主が同じか。番号が両方あれば番号、無ければ名前(空と「名無し」は同じ匿名)。
+ * @param {Record<string, any>} a
+ * @param {Record<string, any>} b
+ */
+function isSameGiftSender(a, b) {
+  const ua = String(a.userId ?? '').trim();
+  const ub = String(b.userId ?? '').trim();
+  if (ua && ub) return ua === ub;
+  const na = normGiftText(a.nickname);
+  const nb = normGiftText(b.nickname);
+  if (na === nb) return true;
+  return (na === '' || na === '名無し') && (nb === '' || nb === '名無し');
+}
+
+/** @param {StoredGiftEvent} e NDGR が届いた時刻(本文の1件に組んだときは本文の時刻と別に持つ) */
+function twinAt(e) {
+  return Number(e.ndgrAt ?? e.capturedAt) || 0;
+}
+
+/**
+ * 保存済みのアイテム無しの1件(awaitingItem)と、届いたアイテム付きの1件が同じ投げか。
+ * 先に本文と組んでアイテム名が付いていれば、そのアイテム名と同じときだけ。
+ * @param {StoredGiftEvent} waiting
+ * @param {StoredGiftEvent} full
+ * @param {number} now
+ */
+function isItemlessGiftTwinEvent(waiting, full, now) {
+  const item = normGiftText(waiting.itemName);
+  if (item && item !== normGiftText(full.itemName)) return false;
+  return isItemlessGiftTwin(waiting, full, twinAt(waiting), now);
+}
+
+/**
+ * アイテム無しの1件を置く。アイテム付きの片割れがもうあればそれに印を付けるだけ(件数は増えない)。
+ * 無ければ本文の1件と組むか、片割れを待つ1件(awaitingItem)として足す=片割れが来なくても1回と数える。
+ * @param {StoredGiftEvent[]} result
+ * @param {StoredGiftEvent} event
+ * @param {number} now
+ * @param {StoredGiftEvent[]} added
+ * @returns {boolean}
+ */
+function placeItemlessGiftEvent(result, event, now, added) {
+  const full = result.findIndex(
+    (e) =>
+      !isTextDerivedGiftEvent(e) &&
+      e.awaitingItem !== true &&
+      e.mergedItemless !== true &&
+      isItemlessGiftTwin(event, e, now, twinAt(e))
+  );
+  if (full >= 0) {
+    result[full] = {
+      ...result[full],
+      mergedItemless: true,
+      ...(event.messageId ? { itemlessMessageId: event.messageId } : {})
+    };
+    return true;
+  }
+  const waiting = { ...event, awaitingItem: true };
+  const text = findLastIndex(result, (e) => isTextDerivedGiftEvent(e) && isSameGiftThrow(waiting, e));
+  if (text >= 0) {
+    const prev = result[text];
+    result[text] = {
+      ...waiting,
+      nickname: event.nickname || prev.nickname,
+      itemName: prev.itemName,
+      capturedAt: prev.capturedAt,
+      ...(prev.capturedAt !== now ? { ndgrAt: now } : {}),
+      pairedWithText: true
+    };
+    return true;
+  }
+  result.push(waiting);
+  added.push(waiting);
+  return true;
+}
+
+/**
+ * 待っていたアイテム無しの1件に、アイテム付きの1件を組み込む。アイテム・番号は付いた方、
+ * 時刻・名前は先の方を残す(並びと会場・コメビュの「もう出した」鍵が動かない)。
+ * @param {StoredGiftEvent} waiting
+ * @param {StoredGiftEvent} full
+ * @returns {StoredGiftEvent}
+ */
+function mergeItemlessTwin(waiting, full) {
+  const prev = { ...waiting };
+  delete prev.awaitingItem;
+  delete prev.ndgrAt;
+  return keepThrowIdentity(waiting, {
+    ...prev,
+    ...full,
+    userId: full.userId || prev.userId,
+    nickname: prev.nickname || full.nickname,
+    itemName: full.itemName || prev.itemName,
+    message: full.message || prev.message,
+    contributionRank: full.contributionRank ?? prev.contributionRank,
+    capturedAt: prev.capturedAt,
+    ...(prev.pairedWithText ? { pairedWithText: true } : {}),
+    mergedItemless: true,
+    ...(prev.messageId ? { itemlessMessageId: prev.messageId } : {})
+  });
+}
+
+/**
+ * 組にして中身が変わっても「1回の投げ」の鍵が最初に保存したときのままになるよう、鍵が変わるなら元の鍵を残す。
+ * @param {StoredGiftEvent} prev
+ * @param {StoredGiftEvent} next
+ * @returns {StoredGiftEvent}
+ */
+function keepThrowIdentity(prev, next) {
+  const rest = { ...next };
+  delete rest.throwIdentity;
+  const key = giftThrowIdentityKey(prev);
+  return giftThrowIdentityKey(rest) === key ? rest : { ...rest, throwIdentity: key };
 }
 
 /** 同じ投げとみなす時間の幅(NDGR とコメント欄の描画・走査のずれを吸収する)。 */
@@ -166,6 +347,7 @@ const SAME_THROW_WINDOW_MS = 3 * 60_000;
  * @param {StoredGiftEvent} e
  */
 function isTextDerivedGiftEvent(e) {
+  if (e.awaitingItem === true) return false; // NDGR のアイテム無しの1件(匿名でも本文由来ではない)
   return e.fromText === true || (!e.userId && !e.itemId);
 }
 
@@ -212,7 +394,10 @@ function normGiftText(v) {
 function isSameGiftThrow(structured, text) {
   if (structured.point !== text.point) return false;
   const item = normGiftText(text.itemName);
-  if (!item || normGiftText(structured.itemName) !== item) return false;
+  if (!item) return false;
+  const structuredItem = normGiftText(structured.itemName);
+  // NDGR のアイテム無しの1件(awaitingItem)は、まだアイテム名が無ければどのアイテムの本文とも組になれる。
+  if (structuredItem !== item && !(structured.awaitingItem === true && !structuredItem)) return false;
   if (Math.abs((Number(structured.capturedAt) || 0) - (Number(text.capturedAt) || 0)) > SAME_THROW_WINDOW_MS) {
     return false;
   }
@@ -411,6 +596,9 @@ function normalizeGiftEvent(raw, now) {
   // userId / itemId / itemName のいずれかが取れていれば valid
   if (!userId && !itemId && !itemName && !nickname) return null;
   const messageId = String(raw.messageId ?? '').trim();
+  // 取り込み口(giftItemlessHold)でアイテム無しの1件を組み込んだ印。
+  const itemlessMessageId = String(/** @type {any} */ (raw).itemlessMessageId ?? '').trim();
+  const mergedItemless = itemlessMessageId !== '' || /** @type {any} */ (raw).mergedItemless === true;
   return {
     userId,
     nickname,
@@ -420,7 +608,9 @@ function normalizeGiftEvent(raw, now) {
     message,
     contributionRank,
     capturedAt: now,
-    ...(messageId ? { messageId } : {})
+    ...(messageId ? { messageId } : {}),
+    ...(mergedItemless ? { mergedItemless: true } : {}),
+    ...(itemlessMessageId ? { itemlessMessageId } : {})
   };
 }
 
