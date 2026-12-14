@@ -19,6 +19,11 @@
  *      (同じ番組を ch と lv の 2 つのタブで同時に開いていても、読むキーが行ったり来たりしない)
  *   「新しく書かれた方」を選ぶので、いま記録している content と同じキーを読む
  *   (=画面が受け取る content の応答の liveId と、読むキーの ID がずれない)。
+ *   0. (2026-12-14 追記・PR B2 の後)ch… のキーの最後の書き込みが【今の番組より前】(対応表の beginAtMs と at の
+ *      早い方より CH_PROGRAM_READ_EARLIER_MARGIN_MS 以上前)なら、lv… が空でも lv… を読む。
+ *      ch のタブを開いた直後、content が lv… に最初に書くまでの数秒に、先週までの ch… の記録が見えないように。
+ *      ch… にいま書いている content(番組を確かめられず ch… に退避中)なら ch… の最後の書き込みは新しいので 2 以降のまま。
+ *      対応表が無い・古い・lv… が分からない・beginAtMs が無いときは今までどおり(1 か 2 以降)。
  *
  * データの有無は軽いキー 2 つ(nls_csummary_<id> と nls_panel_summary_<id>。content が書くたびに一緒に書く)だけで見る。
  *   本体(nls_comments_<id>)は大きいので読まない。
@@ -29,6 +34,12 @@ import { panelSummaryStorageKey } from './panelLiveSummary.js';
 
 /** 前回選んだキーを替えるのは、もう片方がこれ以上新しく書かれたときだけ。 */
 export const CH_PROGRAM_READ_STICKY_MS = 30_000;
+
+/**
+ * ch… の最後の書き込みを「今の番組より前(先週まで)」とみなす余裕。PC の時計と番組の開始時刻(サーバの時計)のずれ・
+ * 退避中の content の書き込み間隔より十分長く、毎週の番組の間隔より十分短い。
+ */
+export const CH_PROGRAM_READ_EARLIER_MARGIN_MS = 10 * 60_000;
 
 /**
  * @param {unknown} id
@@ -92,11 +103,27 @@ export function chProgramReadDataUpdatedAt(bag, id) {
 }
 
 /**
+ * ch… の対応表(新しいことは呼び出し側が確かめ済み)から「今の番組が始まった頃」= beginAtMs と at の早い方。
+ * beginAtMs が無ければ null(=決めない・今までどおり)。
+ * @param {unknown} aliasBag
+ * @param {string} rawId 小文字の ch…
+ * @returns {number | null}
+ */
+function chProgramStartedAt(aliasBag, rawId) {
+  if (!aliasBag || typeof aliasBag !== 'object' || !Object.prototype.hasOwnProperty.call(aliasBag, rawId)) return null;
+  const e = /** @type {Record<string, { beginAtMs?: unknown, at?: unknown }>} */ (aliasBag)[rawId];
+  const b = Number(e?.beginAtMs);
+  const at = Number(e?.at);
+  if (!(Number.isFinite(b) && b > 0 && Number.isFinite(at) && at > 0)) return null;
+  return Math.min(b, at);
+}
+
+/**
  * @typedef {{
  *   readId: string,
  *   rawId: string,
  *   canonicalId: string,
- *   reason: 'not_broadcast' | 'no_alias' | 'canonical_empty' | 'raw_empty' | 'canonical_newer' | 'raw_newer' | 'sticky'
+ *   reason: 'not_broadcast' | 'no_alias' | 'raw_before_program' | 'canonical_empty' | 'raw_empty' | 'canonical_newer' | 'raw_newer' | 'sticky'
  * }} ChProgramReadPick
  */
 
@@ -111,8 +138,12 @@ export function pickChProgramReadId(p) {
   const canonicalId = canonicalBroadcastId(rawId, p.aliasBag, p.nowMs);
   if (!canonicalId || canonicalId === rawId) return { readId: rawId, rawId, canonicalId: rawId, reason: 'no_alias' };
   const canonAt = chProgramReadDataUpdatedAt(p.probeBag, canonicalId);
-  if (canonAt == null) return { readId: rawId, rawId, canonicalId, reason: 'canonical_empty' };
   const rawAt = chProgramReadDataUpdatedAt(p.probeBag, rawId);
+  const startedAt = chProgramStartedAt(p.aliasBag, rawId);
+  if (startedAt != null && (rawAt == null || rawAt < startedAt - CH_PROGRAM_READ_EARLIER_MARGIN_MS)) {
+    return { readId: canonicalId, rawId, canonicalId, reason: 'raw_before_program' };
+  }
+  if (canonAt == null) return { readId: rawId, rawId, canonicalId, reason: 'canonical_empty' };
   if (rawAt == null) return { readId: canonicalId, rawId, canonicalId, reason: 'raw_empty' };
   const prev = norm(p.prevReadId);
   if (prev === rawId && !(canonAt - rawAt > CH_PROGRAM_READ_STICKY_MS)) return { readId: rawId, rawId, canonicalId, reason: 'sticky' };

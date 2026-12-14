@@ -113,6 +113,40 @@ export function buildKokenGiftHistoryUrl(liveId, nextCursor) {
   return `${limited}&nextCount=${encodeURIComponent(String(cursor))}`;
 }
 
+/** チャンネル放送(watch/ch…)の保存 ID。 */
+const CH_ID_RE = /^ch\d{1,15}$/;
+
+/**
+ * ギフト履歴 API を叩く番組(lv…)と、取れた履歴を書く保存キーの ID を決める(2026-12-14・ch のタブ)。
+ *   API は lv… しか受けない(上の LIVE_ID_RE・SSRF 面も同じ)。読み手が ch… のキーを読んでいる間
+ *   (content が番組を確かめられず ch… に退避中など)も、その番組の lv… が分かっていれば
+ *   lv… で叩いて ch… のキー(=画面が読むキー)に書く。番組が分からなければ叩かない(ch… を API に渡さない)。
+ * @param {unknown} storageId 読み手が読む/content が書く放送 ID(lv… / ch…)
+ * @param {unknown} [programLv] storageId が ch… のときの今の番組(socialGroup を確かめた lv… / 新しい対応表の lv…)
+ * @returns {{ apiLv: string, storageId: string } | null}
+ */
+export function resolveKokenGiftHistoryTarget(storageId, programLv) {
+  const sid = String(storageId ?? '').trim().toLowerCase();
+  if (LIVE_ID_RE.test(sid)) return { apiLv: sid, storageId: sid };
+  if (!CH_ID_RE.test(sid)) return null;
+  const lv = String(programLv ?? '').trim().toLowerCase();
+  return LIVE_ID_RE.test(lv) ? { apiLv: lv, storageId: sid } : null;
+}
+
+/**
+ * 前に保存した履歴が【別の番組(lv…)】のものなら混ぜない(null)。ch… のキーは毎週別の番組を指すので、
+ * 先週の履歴に今週の分を足さない。番組が書かれていない(古い保存・DOM 経路の ch…)ものは今までどおり混ぜる。
+ * @param {unknown} prev
+ * @param {unknown} programLv 今回 API を叩いた番組
+ * @returns {any}
+ */
+function prevForProgram(prev, programLv) {
+  if (!prev || typeof prev !== 'object') return prev;
+  const was = String(/** @type {{ liveId?: unknown }} */ (prev).liveId ?? '').trim().toLowerCase();
+  const now = String(programLv ?? '').trim().toLowerCase();
+  return LIVE_ID_RE.test(was) && LIVE_ID_RE.test(now) && was !== now ? null : prev;
+}
+
 /**
  * 生 JSON が koken ギフト履歴レスポンスの概形か（meta.status と data.histories 配列）。
  *
@@ -378,7 +412,7 @@ export function buildKokenGiftPersistPayload(jsonPages, prevSubApp, options = {}
     ...options,
     now
   });
-  const subApp = mergeGiftSubAppHistoryPayload(prevSubApp, kokenPayload);
+  const subApp = mergeGiftSubAppHistoryPayload(prevForProgram(prevSubApp, options?.liveId), kokenPayload);
 
   // throws（送り主別集計）は dedup 済みの subApp.history から導出する。
   // v0.1.600: ページ重複（同一 nextCount cursor がサーバから返る等）で

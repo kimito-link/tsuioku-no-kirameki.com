@@ -49,6 +49,15 @@ describe('resolveChProgramReadIds', () => {
     const r = await resolveChProgramReadId('CH2646436', { get, nowMs: NOW });
     expect(r.readId).toBe('lv349000099');
   });
+  it('★開いた直後(2026-12-14): lv… がまだ空でも、ch… が先週の記録だけなら lv…(popup・状態の画面・コメビュが同じ答え)', async () => {
+    const get = fakeGet({ nls_ch_program_alias_v1: ALIAS, nls_csummary_ch2646436: { updatedAt: NOW - 7 * 24 * 60 * MIN } });
+    const r = await resolveChProgramReadIds(['ch2646436'], { get, nowMs: NOW });
+    expect(r.readIds.get('ch2646436')).toBe('lv349000099');
+  });
+  it('lv… がまだ空で ch… に今の番組の記録がある(退避中の content が書いている)なら ch…', async () => {
+    const get = fakeGet({ nls_ch_program_alias_v1: ALIAS, nls_panel_summary_ch2646436: { updatedAt: NOW - 3000 } });
+    expect((await resolveChProgramReadId('ch2646436', { get, nowMs: NOW })).readId).toBe('ch2646436');
+  });
   it('読めない(storage が失敗)ときは生の ID のまま', async () => {
     const get = vi.fn(async (keys) => {
       if (keys === 'nls_ch_program_alias_v1') return { nls_ch_program_alias_v1: ALIAS };

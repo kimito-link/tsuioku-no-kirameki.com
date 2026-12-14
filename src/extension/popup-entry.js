@@ -11,7 +11,7 @@ import './anonNumberClientBoot.js';
 import '../lib/flickerMeterBoot.js';
 // v0.1.1687: 黒い幕の年表(サイドパネルの popup だけ・子の節目/長い処理/段階を親の起点に直して並べるための控え)。
 import '../lib/bootTimelineBoot.js';
-import { buildWatchUrlFromBroadcastId, extractLiveIdFromUrl, isBroadcastId, isNicoLiveWatchUrl, watchPageUrlsMatchForSnapshot } from '../lib/broadcastUrl.js';
+import { buildWatchUrlFromBroadcastId, canonicalBroadcastId, extractLiveIdFromUrl, isBroadcastId, isNicoLiveWatchUrl, watchPageUrlsMatchForSnapshot } from '../lib/broadcastUrl.js';
 import { chProgramReadIdCandidates } from '../lib/chProgramReadId.js';
 import { createChProgramReadIdCache, loadChProgramAliasBag } from './chProgramReadIdStore.js';
 import { createVideoLoadDoneCue } from '../lib/videoWatch/videoLoadDoneCue.js';
@@ -128,7 +128,8 @@ import { readStoredGiftEvents } from '../lib/giftItemlessCollapse.js';
 import { kokenContribStorageKey } from '../lib/kokenContributionRankingApi.js';
 import {
   giftHistoryThrowsStorageKey,
-  buildKokenGiftPersistPayload } from '../lib/kokenGiftHistoryApi.js';
+  buildKokenGiftPersistPayload,
+  resolveKokenGiftHistoryTarget } from '../lib/kokenGiftHistoryApi.js';
 import {
   shouldDeferCelebrationsUntilHeavySettled,
   shouldReprimeCommentMilestones } from '../lib/watchPopupCelebrationGuard.js';
@@ -13052,7 +13053,9 @@ let _kokenGiftPopupSyncInFlight = false;
 async function syncKokenGiftHistoryForPopup(liveId, opts = {}) {
   if (INLINE_PASSIVE) return; // 受動ビュー: koken 外部 fetch/giftPersist 書込しない
   const lid = String(liveId || '').trim().toLowerCase();
-  if (!/^lv\d{1,15}$/.test(lid)) return;
+  // 読む ID が ch… でも、新しい対応表に今の番組(lv…)があれば lv… で叩き ch… のキー(画面が読む所)に書く(API は lv… だけ)
+  const target = resolveKokenGiftHistoryTarget(lid, canonicalBroadcastId(lid, popupChAliasCtx().aliasBag, Date.now()));
+  if (!target) return;
   const now = Date.now();
   if (_kokenGiftPopupSyncInFlight) return;
   if (!opts.force && now - _kokenGiftPopupSyncLastAt < KOKEN_GIFT_POPUP_SYNC_MIN_GAP_MS) return;
@@ -13064,11 +13067,11 @@ async function syncKokenGiftHistoryForPopup(liveId, opts = {}) {
     const bag = await chrome.storage.local.get([giftSubKey, giftThrowsKey]);
     const giftSubAppHistoryRaw =
       bag[giftSubKey] && typeof bag[giftSubKey] === 'object' ? bag[giftSubKey] : null;
-    const jsonPages = await fetchKokenGiftHistoryAllViaExtension(lid);
+    const jsonPages = await fetchKokenGiftHistoryAllViaExtension(target.apiLv);
     const { subApp, throws } = buildKokenGiftPersistPayload(
       jsonPages,
       giftSubAppHistoryRaw,
-      { now: Date.now(), liveId: lid }
+      { now: Date.now(), liveId: target.apiLv }
     );
     /** @type {Record<string, unknown>} */
     const giftPersist = {};
@@ -21584,7 +21587,7 @@ async function initPopup() {
     if (!hasExtensionContext()) return;
     if (_panelHidden()) return;
     const lid = String(watchPopupLastPaintedLiveId || '').trim().toLowerCase();
-    if (!/^lv\d{1,15}$/.test(lid)) return;
+    if (!isBroadcastId(lid)) return; // ch… も通す(叩く番組 lv… は syncKokenGiftHistoryForPopup が決める)
     void syncKokenGiftHistoryForPopup(lid);
   }, GIFT_HISTORY_AUTO_SYNC_MS);
 
