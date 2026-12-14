@@ -565,7 +565,7 @@ describe('appendGiftEvents の性質', () => {
 
   // 不具合: NDGR の1件目が先に届くと、同じ人・同じギフトの「2回目」のコメント本文ギフトまで1件目の写しとみなして捨てる。
   //   NDGR の2件目を取りこぼした(再接続のすき間など)とき、本文が先に届いた場合は2回と数えるのに、NDGR が先だと1回になる
-  //   (届く順で回数・pt が変わる)。issue で追跡。直すのは別の PR。
+  //   (届く順で回数・pt が変わる)。issue #1332 で追跡。直すのは別の PR。
   it.skip('不具合: NDGR が先でも、同じ人の同じギフトのコメント本文が2回あれば2回と数える(届く順で件数・pt が変わらない)', () => {
     const ndgr1 = { userId: '12345678', nickname: 'エマ', itemId: 'megaphone_yellow', itemName: '応援メガホン 黄', point: 10, messageId: 'k1' };
     const text = { userId: '', nickname: 'エマ', itemName: '応援メガホン 黄', point: 10 };
