@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2440',
+    date: '2026-12-13',
+    summary: '動画の横の欄で顔の列が揺れるのを止める',
+    items: Object.freeze([
+      '動画のコメントが読み込まれるたびに、横の欄の顔の列が一瞬縮んで戻る揺れが残っていたのを直しました',
+      'スマホからのコメントが送れなかったとき、3秒待たずにすぐ送り直せるようにした',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2439',
     date: '2026-12-13',
     summary: 'ライブビューが読み込みのまま止まるのを直した',

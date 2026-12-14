@@ -22,6 +22,18 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2460',
+    date: '2026-12-14',
+    summary: 'チャンネル放送でもコメント数が戻らなくなりました',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      'チャンネル放送で、記録したコメント数の表示が一瞬少なく戻ることがなくなりました',
+      'チャンネル放送でも、ポップアップを閉じている間に応援プレビューのコメントが流れ続けるようになりました',
+      'チャンネル放送でも、応援ライブビューに応援者ランキングと投げ一覧が出るようになりました',
+      'チャンネル放送でも、応援ライブビューに室温と記録サマリの推移が出るようになりました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2459',
     date: '2026-12-14',
     summary: 'チャンネル放送でも過去コメントを遡って取得',
@@ -205,15 +217,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     summary: 'スマホの読み上げが戻ったらすぐ鳴るようにした',
     items: Object.freeze([
       'スマホの読み上げで、音が止まっていた間に届いた声を、タップで音が戻った時点ですぐ鳴らすようにした',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2440',
-    date: '2026-12-13',
-    summary: '動画の横の欄で顔の列が揺れるのを止める',
-    items: Object.freeze([
-      '動画のコメントが読み込まれるたびに、横の欄の顔の列が一瞬縮んで戻る揺れが残っていたのを直しました',
-      'スマホからのコメントが送れなかったとき、3秒待たずにすぐ送り直せるようにした',
     ]),
   })
 ]);
