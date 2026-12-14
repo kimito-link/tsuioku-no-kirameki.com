@@ -25,4 +25,12 @@ describe('panelMetricsExport', () => {
     expect(metrics?.recordedCount).toBe(8806);
     expect(resolvePanelMetricsFromMessageResponse(res, 'lv99')).toBeNull();
   });
+
+  it('チャンネル放送(ch…)の速報も返す', () => {
+    const payload = buildPanelLiveSummary({ liveId: 'ch2646436', recordedCount: 12 });
+    const res = buildPanelMetricsResponse(payload);
+    expect(res.ok).toBe(true);
+    expect(resolvePanelMetricsFromMessageResponse(res, 'ch2646436')?.recordedCount).toBe(12);
+    expect(buildPanelMetricsResponse(buildPanelLiveSummary({ liveId: 'co1', recordedCount: 1 })).ok).toBe(false);
+  });
 });

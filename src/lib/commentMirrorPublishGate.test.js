@@ -28,6 +28,11 @@ describe('createCommentMirrorPublishGate — 状態込みゲート(v0.1.1018)', 
     expect(g.decide({ liveId: 'bad', hasComments: true, provisional: false, nowMs: 1 })).toBe(false);
     expect(g.decide({ liveId: 'lv1', hasComments: false, provisional: false, nowMs: 1 })).toBe(false);
   });
+  it('チャンネル放送(ch…)も鏡を出す(lv だけに絞らない)', () => {
+    const g = createCommentMirrorPublishGate({ minGapMs: 0 });
+    expect(g.decide({ liveId: 'ch2646436', hasComments: true, provisional: false, nowMs: 1 })).toBe(true);
+    expect(g.decide({ liveId: 'co123', hasComments: true, provisional: false, nowMs: 2 })).toBe(false);
+  });
   it('全件→publish可、直後の暫定はguardで見送り、全件は min-gap 経過後に再度可', () => {
     const g = createCommentMirrorPublishGate({ guardMs: 30000, minGapMs: 3000 });
     // 1回目(全件): 可
