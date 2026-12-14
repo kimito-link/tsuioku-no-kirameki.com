@@ -9,6 +9,8 @@
 //   たぬ姉段 … それ以外（チャンネルID不明・情報が薄い人）
 // 1人は1つの段にだけ出す（上の段が優先）。段の中は直近に動いた順。
 
+import { ytPaidAmountJpyForSort } from './ytSupportRanking.js';
+
 export const YT_USER_LANE_TIER_KEYS = Object.freeze(['link', 'gift', 'member', 'konta', 'tanu']);
 
 const UC_RE = /^UC[A-Za-z0-9_-]{22}$/;
@@ -69,7 +71,8 @@ export function buildYtUserLaneTiers(commenters, opts = {}) {
   }
   const byRecent = (/** @type {any} */ a, /** @type {any} */ b) => Number(b.lastTs || 0) - Number(a.lastTs || 0);
   all.gift.sort((a, b) => {
-    const d = Number(b.superchatTotalAmount || 0) - Number(a.superchatTotalAmount || 0);
+    // 通貨が違う金額をそのまま比べない(₩10,000 が ¥5,000 より上に来ていた)。円のめやすで比べる
+    const d = ytPaidAmountJpyForSort(b) - ytPaidAmountJpyForSort(a);
     return d !== 0 ? d : byRecent(a, b);
   });
   all.member.sort((a, b) => {

@@ -115,8 +115,9 @@ export function localeAmountNumber(raw) {
 }
 
 /**
- * スパチャ・ステッカーの金額表記（例: `￥500`, `$10.00`, `NT$150.00`, `SGD 20.00`）を
- * 数値と通貨コードに分解する。通貨換算は行わない。
+ * スパチャ・ステッカー・スーパーサンクスの金額表記（例: `￥500`, `$10.00`, `NT$150.00`, `SGD 20.00`,
+ * `1.234,56 €`, `500 JPY`）を数値と通貨コードに分解する。通貨換算は行わない。
+ * 金額の文字を読むのはこの関数だけ（記号の表 CURRENCY_PREFIX_MAP を1か所で持つ）。
  *
  * @param {string} raw
  * @returns {{ amount: number, currency: string }}
@@ -128,11 +129,12 @@ export function parsePurchaseAmount(raw) {
   let currency = '';
   let rest = s;
 
-  // 1) ISO 3文字通貨コード先頭（例: "SGD 20.00", "CHF 10.00", "JPY 500"）
-  const isoMatch = rest.match(/^([A-Z]{3})\s*([0-9.,]+)$/);
+  // 1) ISO 3文字通貨コード（先頭: "SGD 20.00", "JPY 500" / 後ろ: "500 JPY", "20.00 SGD"）
+  const isoMatch = rest.match(/^([A-Z]{3})\s*(\d[\d.,\s]*)$/) || rest.match(/^(\d[\d.,\s]*?)\s*([A-Z]{3})$/);
   if (isoMatch) {
-    currency = isoMatch[1];
-    rest = isoMatch[2];
+    const headIsCode = /^[A-Z]/.test(isoMatch[1]);
+    currency = headIsCode ? isoMatch[1] : isoMatch[2];
+    rest = headIsCode ? isoMatch[2] : isoMatch[1];
   } else {
     // 2) 通貨記号プレフィックス。3) 欧州などの「1.000,00 €」のように後ろに付く記号
     for (const [symbol, code] of CURRENCY_PREFIX_MAP) {
