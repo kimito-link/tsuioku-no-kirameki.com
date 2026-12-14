@@ -105,6 +105,21 @@ export function resolveVoiceForUser(userKey, overrides, styleIds) {
 }
 
 /**
+ * この人に手動で指定した声(KEY_VOICE_ASSIGNMENTS の有効な styleId)があるか。
+ * @param {unknown} userKey
+ * @param {unknown} overrides
+ * @returns {boolean}
+ */
+export function hasExplicitVoiceAssignment(userKey, overrides) {
+  const key = String(userKey ?? '');
+  if (!overrides || typeof overrides !== 'object' || !Object.prototype.hasOwnProperty.call(overrides, key)) {
+    return false;
+  }
+  const raw = /** @type {Record<string, any>} */ (overrides)[key];
+  return Boolean(raw && typeof raw === 'object' && Number.isFinite(Number(raw.styleId)));
+}
+
+/**
  * 保存してある「人ごとの声」(KEY_VOICE_ASSIGNMENTS)を、そのまま使える形にする。
  * 無い・壊れている(配列や文字列)ときは「割り当て無し」= {}。会場の起動時と変更追従の両方で同じ扱いにする。
  * @param {unknown} raw

@@ -54,6 +54,9 @@ export const VOICE_STREAM_GATE_MAX_MS = 8000;
 /** 温めを通す合成の audio_query の打ち切り(ms)。voicevoxClient だけで使うときは 3秒のまま。 */
 export const VOICE_WARMUP_QUERY_TIMEOUT_MS = 8000;
 
+/** 人が明示的に選んだ未温め声の初期化を待つ上限(ms)。長引いても他の読み上げを止めない。 */
+export const VOICE_EXPLICIT_INIT_WAIT_MS = 4000;
+
 /**
  * @param {{
  *   initSpeaker: (styleId: number) => Promise<unknown>,
@@ -244,6 +247,44 @@ export function createVoiceWarmup(deps) {
       return ensureInternal(styleId, false);
     },
     /**
+     * 明示指定された未温め声の読み込みを上限つきで待つ(長引いても他の読み上げを止めない)。
+     * @param {unknown} styleId
+     * @param {number} [maxMs]
+     * @param {AbortSignal|null} [signal]
+     * @returns {Promise<boolean>}
+     */
+    ensureBounded(styleId, maxMs = VOICE_EXPLICIT_INIT_WAIT_MS, signal = null) {
+      const id = Number(styleId);
+      if (!Number.isInteger(id) || id < 0) return Promise.resolve(false);
+      const key = keyOf(id);
+      if (warm.has(key)) return Promise.resolve(true);
+      if (failed.has(key)) return Promise.resolve(false);
+      if (signal?.aborted) return Promise.resolve(false);
+      const p = ensureInternal(id, false);
+      const cap = Number.isFinite(Number(maxMs)) && Number(maxMs) > 0 ? Number(maxMs) : VOICE_EXPLICIT_INIT_WAIT_MS;
+      return new Promise((resolve) => {
+        let done = false;
+        /** @type {(() => void)|null} */
+        let onAbort = null;
+        /** @param {boolean} ok */
+        const finish = (ok) => {
+          if (done) return;
+          done = true;
+          clearT(timer);
+          if (signal && onAbort) {
+            try { signal.removeEventListener('abort', onAbort); } catch { /* ignore */ }
+          }
+          resolve(ok);
+        };
+        if (signal) {
+          onAbort = () => finish(false);
+          signal.addEventListener('abort', onAbort, { once: true });
+        }
+        const timer = setT(() => finish(false), cap);
+        void p.then((ok) => finish(ok), () => finish(false));
+      });
+    },
+    /**
      * 読み上げ ON の直後に1回だけ、捨てる audio_query でエンジンを起こす(待たない呼び方でよい)。
      * @param {unknown} styleId
      * @returns {Promise<boolean>}
@@ -401,22 +442,35 @@ export function withVoiceWarmup(warmup, synth) {
     const raw = Number(voice?.styleId);
     const styleId = Number.isFinite(raw) ? raw : 3;
     const startAt = warmup.now();
+    const explicit = opts?.explicit === true;
     let useStyle = styleId;
     let borrowed = false;
     if (!warmup.isWarm(styleId)) {
-      // 起こしている最中なら、それを待ってから借りる(ON の直後の1件目)。
-      const priming = warmup.priming();
-      if (priming && warmup.borrowFor(styleId) === null) {
-        try { await priming; } catch { /* 起こせなくても続ける */ }
-      }
-      const sub = warmup.borrowFor(styleId);
-      if (sub !== null && sub !== styleId) {
-        useStyle = sub;
-        borrowed = true;
-        void warmup.ensureWhenIdle(styleId);
-      } else if (sub === null) {
-        // 温まった声が1つも無い時だけ、今までどおり読み込んでから読む。
-        try { await warmup.ensure(styleId); } catch { /* 読み込めなくても合成は試す */ }
+      if (explicit) {
+        // 人が明示的に選んだ声は借りた声で読まず、上限つきで温めて指定の声のまま合成する。
+        try {
+          if (typeof warmup.ensureBounded === 'function') {
+            await warmup.ensureBounded(styleId, VOICE_EXPLICIT_INIT_WAIT_MS, opts?.signal || null);
+          } else {
+            await warmup.ensure(styleId);
+          }
+        } catch { /* 読み込めなくても指定の声で合成を試す */ }
+        if (opts?.signal?.aborted) return null;
+      } else {
+        // 起こしている最中なら、それを待ってから借りる(ON の直後の1件目)。
+        const priming = warmup.priming();
+        if (priming && warmup.borrowFor(styleId) === null) {
+          try { await priming; } catch { /* 起こせなくても続ける */ }
+        }
+        const sub = warmup.borrowFor(styleId);
+        if (sub !== null && sub !== styleId) {
+          useStyle = sub;
+          borrowed = true;
+          void warmup.ensureWhenIdle(styleId);
+        } else if (sub === null) {
+          // 温まった声が1つも無い時だけ、今までどおり読み込んでから読む。
+          try { await warmup.ensure(styleId); } catch { /* 読み込めなくても合成は試す */ }
+        }
       }
     }
     const initMs = Math.max(0, warmup.now() - startAt);
@@ -425,6 +479,7 @@ export function withVoiceWarmup(warmup, synth) {
     const streamOk = opts?.stream === true && warmup.activeCount() === 0 && !warmup.busy();
     /** @type {any} */
     const callOpts = { ...opts };
+    delete callOpts.explicit;
     if (!streamOk) delete callOpts.stream;
     const gate = warmup.beforeSynth();
     if (gate) await gate;
