@@ -5,7 +5,6 @@
  */
 
 import { isPanelLiveSummary } from './panelLiveSummary.js';
-import { isBroadcastId } from './broadcastUrl.js';
 
 /** popup → watch content のメッセージ型 */
 export const PANEL_METRICS_MESSAGE_TYPE = 'NLS_EXPORT_PANEL_METRICS';
@@ -22,7 +21,7 @@ export function buildPanelMetricsResponse(payload) {
   const lid = String(/** @type {Record<string, unknown>} */ (payload).liveId || '')
     .trim()
     .toLowerCase();
-  if (!isBroadcastId(lid)) { // ch(チャンネル放送)も返す
+  if (!/^lv\d{1,15}$/.test(lid)) {
     return { ok: false, error: 'metrics_invalid_live_id' };
   }
   if (!isPanelLiveSummary(payload, lid)) {

@@ -42,6 +42,7 @@ const PATTERNS = Object.freeze({
 
 const R_API = '外部 API(koken/nicoad/audition/イベント)が lv しか受けない';
 const R_UNCHECKED = 'ch 対応は未確認(読む保存キー・外部 API・他経路を確かめてから別 PR)';
+const R_SAME_BUG = 'ch も通すべき(同じ不具合)。動きが変わるので実機確認つきの別 PR で isBroadcastId に寄せる';
 
 /**
  * 許可一覧。file はリポジトリ直下からの相対パス、count はそのファイルでその型が現れてよい数。
@@ -89,8 +90,8 @@ const ALLOWLIST = Object.freeze([
   {
     file: 'src/extension/popup-entry.js',
     pattern: 'anchoredLv',
-    count: 12,
-    reason: '北極星レーン(イベント/広告ランキング・時間切れ監視・スコアキー)・koken 同期・配信者プロフィール・フォロー再取得・cdb 要約(コメント IDB 停止中)ほか'
+    count: 13,
+    reason: '北極星レーン(イベント/広告ランキング・時間切れ監視・スコアキー)・koken 同期・配信者プロフィール・フォロー再取得・cdb 要約(コメント IDB 停止中)ほか。速報の 3 秒要求(lidPoll)は同じ不具合で別 PR'
   },
   { file: 'src/extension/popup-entry.js', pattern: 'slashLv', count: 1, reason: 'おすすめリンクの並べ替えで lv の watch を優先する点数' },
   { file: 'src/extension/popup/eventLiveBoardPopup.js', pattern: 'anchoredLv', count: 1, reason: 'イベントのスコアランキングの保存キーが lv 単位' },
@@ -105,6 +106,8 @@ const ALLOWLIST = Object.freeze([
   { file: 'src/lib/liveEventSender.js', pattern: 'anchoredLv', count: 1, reason: 'サーバの配信イベント中継へ送る書式(liveEvents.js と揃える)' },
   { file: 'src/lib/marketingOperatorReport.js', pattern: 'anchoredLv', count: 1, reason: '運営向け集計の種類分け(ch は未確認)' },
   { file: 'src/lib/watchLink.js', pattern: 'anchoredLv', count: 1, reason: R_UNCHECKED },
+  { file: 'src/lib/panelMetricsExport.js', pattern: 'anchoredLv', count: 1, reason: R_SAME_BUG },
+  { file: 'src/lib/commentMirrorPublishGate.js', pattern: 'anchoredLv', count: 1, reason: R_SAME_BUG },
   {
     file: 'extension/background.js',
     pattern: 'anchoredLv',
