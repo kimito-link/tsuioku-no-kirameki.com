@@ -6,6 +6,7 @@
 //   readAllCommentsForLive 等の共有ヘルパ)は deps 引数として注入する。
 
 import { isHttpOrHttpsUrl } from '../../../lib/supportGrowthTileSrc.js';
+import { isBroadcastId } from '../../../lib/broadcastUrl.js';
 import { formatDateTime } from '../../../lib/formatDateTime.js';
 import {
   BROADCAST_SUMMARY_MAX_PER_LIVE,
@@ -290,7 +291,7 @@ async function resolveBroadcasterUserIdForReport(liveId, report, deps) {
   const fromWatch = String(deps.watchMetaSnapshot?.broadcasterUserId || '').trim();
   if (/^\d{1,18}$/.test(fromWatch)) return fromWatch;
   const lid = String(liveId || '').trim().toLowerCase();
-  if (!/^lv\d{1,15}$/.test(lid)) return '';
+  if (!isBroadcastId(lid)) return '';
   try {
     const bag = await chrome.storage.local.get(watchSnapshotStorageKey(lid)).catch(() => ({}));
     const snap = bag?.[watchSnapshotStorageKey(lid)];
@@ -528,7 +529,7 @@ export async function buildHtmlReportDocument(
 
   const lidForSummary = String(liveId || '').trim().toLowerCase();
   /** 来場 KPI 用。画像 fetch と並列で IDB 読み（ネットワーク不要・DL 体感を増やさない）。 */
-  const sessionSummaryPromise = /^lv\d{1,15}$/.test(lidForSummary)
+  const sessionSummaryPromise = isBroadcastId(lidForSummary)
     ? (async () => {
         try {
           const db = await openBroadcastSessionSummaryDb();
@@ -539,14 +540,14 @@ export async function buildHtmlReportDocument(
       })()
     : Promise.resolve([]);
 
-  const giftParticipationPromise = /^lv\d{1,15}$/.test(lidForSummary)
+  const giftParticipationPromise = isBroadcastId(lidForSummary)
     ? chrome.storage.local
         .get([giftUsersStorageKey(lidForSummary), `nls_gift_events_${lidForSummary}`])
         .catch(() => ({}))
     : Promise.resolve({});
 
   const reportPrepPromise = Promise.all([
-    /^lv\d{1,15}$/.test(lidForSummary)
+    isBroadcastId(lidForSummary)
       ? deps.readOfficialEventDomBundleFromStorage(lidForSummary)
       : Promise.resolve(null),
     deps.resolveBroadcasterProfileModel(snapshot, liveId),
