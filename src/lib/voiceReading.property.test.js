@@ -36,7 +36,9 @@ const WORD_TOKENS = [
   'www', 'ｗｗｗ', 'かわいい', 'かわいいwww', '88888', '①', '1️⃣', '(笑)', 'それな笑', 'lol', 'gj',
   'ｶﾜｲｲ', 'ＧＧ', '3:00', '24h', '¥500', '@taro', '>>12', 'https://x.com/a', 'youtu.be/abc', 'ー',
   '！', 'あ', '草', '8888円', '1000000', 'wow', 'hi', 'おはようございます', '𠮷', 'わこつ',
-  'ああああああああ', '!!!!!!!!'
+  'ああああああああ', '!!!!!!!!',
+  // #1337: 笑い・拍手のすぐ後ろの w / 笑
+  'www笑', '8888w', '8888笑'
 ];
 /** 読まずに消えるもの(絵文字・記号・顔文字・スタンプ名)。 */
 const VANISH_TOKENS = [
@@ -54,6 +56,23 @@ describe('normalizeVoiceReadingBody の性質(固定の種)', () => {
     const r = rng(SEED);
     for (let i = 0; i < 2000; i += 1) {
       const s = sentence(r, WORD_TOKENS);
+      for (const opts of [{}, { skipSymbols: false }, { urlWord: 'リンク' }]) {
+        const once = normalizeVoiceReadingBody(s, opts);
+        expect(normalizeVoiceReadingBody(once, opts), JSON.stringify(s)).toBe(once);
+      }
+    }
+  });
+
+  it('#1337: 絵文字・顔文字が消えて空白が並んでも、整えた文をもう一度整えても変わらない(空白なしでつなげた形も)', () => {
+    // 不具合 #1337 の2つの形は必ず通す(乱数の並びに頼らない)
+    for (const s of ['www笑', '8888w', '88888 (´・ω・`) 88888 88888', 'lol 😂 lol lol']) {
+      const once = normalizeVoiceReadingBody(s);
+      expect(normalizeVoiceReadingBody(once), JSON.stringify(s)).toBe(once);
+    }
+    const r = rng(SEED + 3);
+    const tokens = [...WORD_TOKENS, ...VANISH_TOKENS];
+    for (let i = 0; i < 2000; i += 1) {
+      const s = r() < 0.5 ? sentence(r, tokens) : sentence(r, tokens).replace(/ /g, '');
       for (const opts of [{}, { skipSymbols: false }, { urlWord: 'リンク' }]) {
         const once = normalizeVoiceReadingBody(s, opts);
         expect(normalizeVoiceReadingBody(once, opts), JSON.stringify(s)).toBe(once);
@@ -104,22 +123,18 @@ describe('normalizeVoiceReadingBody の性質(固定の種)', () => {
     expect(() => normalizeVoiceReadingBody({})).not.toThrow();
   });
 
-  // ★不具合 #1337(2026-12-14 見つけた・直していない): 1回目の整えでは、笑い/拍手を言い換えた「あと」に残る
-  //   w / 笑 を見直さない(w→わら・笑→わら の判定を、言い換えより前に済ませているため)。
-  //   「www笑」は「わらわら ワライ」、「8888w」は「パチパチ ダブリュー」と読まれる。2回通すと直る(冪等でない)。
-  //   直したらこの it.skip を it に戻す。
-  // 消してよい: #1337 で整え方の順番を直すと決めたら it に戻す。直さないと決めたら消してよい。
-  it.skip('不具合: 笑い・拍手のすぐ後ろの w / 笑 も1回で「わら」にする(www笑・8888w)', () => {
+  // 不具合 #1337(2026-12-14 直した): 笑い/拍手を言い換えた「あと」に残る w / 笑 も見るようにした。
+  //   前は「www笑」が「わらわら ワライ」、「8888w」が「パチパチ ダブリュー」と読まれ、2回通すと直っていた(冪等でない)。
+  it('不具合: 笑い・拍手のすぐ後ろの w / 笑 も1回で「わら」にする(www笑・8888w)', () => {
     expect(normalizeVoiceReadingBody('www笑')).toBe('わらわら');
     expect(normalizeVoiceReadingBody('8888w')).toBe('パチパチわら');
   });
 
-  // ★不具合 #1337(2026-12-14 見つけた・直していない): 言葉の繰り返しを2回までにする処理は、空白をそろえる前に動く。
-  //   絵文字・顔文字が消えて空白が2つ並ぶと、同じ言葉の3回目が残る(「lol 😂 lol lol」→「わら わら わら」)。
-  //   2回通すと「わら わら」になる(冪等でない)。直したらこの it.skip を it に戻す。
-  // 消してよい: #1337 で空白をそろえる順番を直すと決めたら it に戻す。直さないと決めたら消してよい。
-  it.skip('不具合: 絵文字が消えて空白がずれても、同じ言葉の繰り返しは2回まで', () => {
+  // 不具合 #1337(2026-12-14 直した): 空白をそろえてから言葉の繰り返しを数え、最後の1つも数えるようにした。
+  //   前は絵文字・顔文字が消えて空白が並ぶと、同じ言葉の3回目が残った(「lol 😂 lol lol」→「わら わら わら」)。
+  it('不具合: 絵文字が消えて空白がずれても、同じ言葉の繰り返しは2回まで', () => {
     expect(normalizeVoiceReadingBody('88888 (´・ω・`) 88888 88888')).toBe('パチパチ パチパチ');
+    expect(normalizeVoiceReadingBody('lol 😂 lol lol')).toBe('わら わら');
   });
 });
 
