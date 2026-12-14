@@ -24,6 +24,14 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2441',
+    date: '2026-12-13',
+    summary: 'スマホの読み上げが戻ったらすぐ鳴るようにした',
+    items: Object.freeze([
+      'スマホの読み上げで、音が止まっていた間に届いた声を、タップで音が戻った時点ですぐ鳴らすようにした',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2440',
     date: '2026-12-13',
     summary: '動画の横の欄で顔の列が揺れるのを止める',
