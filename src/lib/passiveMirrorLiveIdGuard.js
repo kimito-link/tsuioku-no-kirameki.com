@@ -25,6 +25,7 @@
  *   extractLiveIdFromUrl は `ch\d+`(チャンネル枠)も返す。ここで `/^lv\d+$/` を要求すると
  *   チャンネル配信の鏡を常に弾いて「何も映らない」を作る。★形ではなく一致だけを見る。
  */
+import { sameBroadcastAcrossChAlias } from './broadcastUrl.js';
 
 /**
  * 前後空白と大文字小文字だけを吸収する（値の形は問わない）。
@@ -42,13 +43,18 @@ function normalize(value) {
  *   「埋め込みに何も映らない」という、ズレより悪い症状を作る。
  *   ズレは見れば分かるが、空白は原因が分からない。
  *
+ * 2026-12-14(PR B1): チャンネル放送(watch/ch…)では、面が映す ID は URL の ch…、鏡を書いた popup は今の番組の lv… の
+ *   ことがある(同じ番組)。aliasCtx(対応表)を渡すと、両辺を引き直して一致すれば貼る(片側だけ引き直さない)。
+ *
  * @param {unknown} snapLiveId    鏡(snapshot)が名乗る liveId
  * @param {unknown} currentLiveId 今この面が映すべき liveId
+ * @param {{ aliasBag?: unknown, nowMs?: number } | null} [aliasCtx]
  * @returns {boolean} true=貼らない（別配信の鏡）
  */
-export function shouldSkipMirrorForLiveId(snapLiveId, currentLiveId) {
+export function shouldSkipMirrorForLiveId(snapLiveId, currentLiveId, aliasCtx = null) {
   const snap = normalize(snapLiveId);
   const current = normalize(currentLiveId);
   if (!snap || !current) return false;
-  return snap !== current;
+  if (snap === current) return false;
+  return !sameBroadcastAcrossChAlias(snap, current, aliasCtx?.aliasBag, aliasCtx?.nowMs);
 }

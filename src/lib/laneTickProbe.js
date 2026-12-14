@@ -35,11 +35,14 @@ export const LANE_TICK_LID_SOURCES = Object.freeze({
  * tick が描く配信 ID を 3 段で解決する(①自タブ watch URL → ②snapshot.liveId → ③最後に描いた ID)。
  * `ch…`(チャンネル枠)も通す。lv だけに絞ると、チャンネル放送のタブでは 3 段とも外れて
  * tick が毎回 lid-miss で止まり、北極星/応援レーンと上段の数字カードが更新されなくなる。
- * @param {{ inlineOwnWatchUrl?: unknown, snapshotLiveId?: unknown, lastPaintedLiveId?: unknown }} src
+ * 2026-12-14(PR B1): ①の URL の生の ID は readIdFor(popup の「読む ID」= 今の番組の lv… にデータがあれば lv…)に通す。
+ *   ②③は既に記録・描画に使った ID なのでそのまま。
+ * @param {{ inlineOwnWatchUrl?: unknown, snapshotLiveId?: unknown, lastPaintedLiveId?: unknown, readIdFor?: (raw: string) => string }} src
  * @returns {{ lid: string, lidSource: string }} 解決できなければ lid は空文字
  */
 export function resolveLaneTickLiveId(src = {}) {
-  const own = String(extractLiveIdFromUrl(String(src.inlineOwnWatchUrl || '')) || '').trim().toLowerCase();
+  const ownRaw = String(extractLiveIdFromUrl(String(src.inlineOwnWatchUrl || '')) || '').trim().toLowerCase();
+  const own = ownRaw && typeof src.readIdFor === 'function' ? String(src.readIdFor(ownRaw) || ownRaw).trim().toLowerCase() : ownRaw;
   if (isBroadcastId(own)) return { lid: own, lidSource: LANE_TICK_LID_SOURCES.INLINE };
   const snap = String(src.snapshotLiveId || '').trim().toLowerCase();
   if (isBroadcastId(snap)) return { lid: snap, lidSource: LANE_TICK_LID_SOURCES.SNAPSHOT };

@@ -25,7 +25,7 @@
  *            無ければ候補配列の先頭（呼び出し側で prioritizeWatchTabCandidates 済みを渡す想定）
  */
 
-import { extractLiveIdFromUrl } from './broadcastUrl.js';
+import { extractLiveIdFromUrl, sameBroadcastAcrossChAlias } from './broadcastUrl.js';
 
 /**
  * @typedef {{ id?: number, url: string }} WatchTabCandidateLike
@@ -47,9 +47,12 @@ const EMPTY_TARGET = Object.freeze({ url: '', liveId: '' });
  * @param {string | null | undefined} currentLiveId
  *   現在の表示文脈の liveId（例: exportBtn.dataset.liveId）。分かれば複数候補の
  *   タイブレークに使う。空でも動作する（その場合は先頭候補を採用）。
+ * @param {{ aliasBag?: unknown, nowMs?: number } | null} [aliasCtx]
+ *   2026-12-14(PR B1): チャンネル放送の対応表。currentLiveId(番組の lv…)と候補タブの URL(watch/ch…)を
+ *   【両辺とも】引き直して比べる(片側だけだと一致せず先頭タブに投稿してしまう)。無ければそのまま比べる。
  * @returns {CommentPostWatchTarget}
  */
-export function resolveCommentPostWatchTarget(candidates, currentLiveId) {
+export function resolveCommentPostWatchTarget(candidates, currentLiveId, aliasCtx = null) {
   const list = Array.isArray(candidates) ? candidates : [];
   /** @type {{ url: string, liveId: string }[]} */
   const normalized = [];
@@ -64,7 +67,9 @@ export function resolveCommentPostWatchTarget(candidates, currentLiveId) {
 
   const wantLiveId = String(currentLiveId || '').trim().toLowerCase();
   if (wantLiveId) {
-    const match = normalized.find((c) => c.liveId === wantLiveId);
+    const match =
+      normalized.find((c) => c.liveId === wantLiveId) ||
+      normalized.find((c) => sameBroadcastAcrossChAlias(c.liveId, wantLiveId, aliasCtx?.aliasBag, aliasCtx?.nowMs));
     if (match) return match;
   }
   return normalized[0];

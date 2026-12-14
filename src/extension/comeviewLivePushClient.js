@@ -10,6 +10,8 @@ import {
   parseComeviewLiveMessage,
   pickWatchTabIdForLive
 } from '../lib/comeviewLivePush.js';
+import { sameBroadcastAcrossChAlias } from '../lib/broadcastUrl.js';
+import { loadChProgramAliasBag } from './chProgramReadIdStore.js';
 
 /** 繋がらないとき・切れたときに繋ぎ直すまでの待ち(ms)。 */
 export const COMEVIEW_LIVE_RECONNECT_MS = 5000;
@@ -57,14 +59,19 @@ export function createComeviewLivePushClient(deps) {
     connecting = true;
     try {
       const tabs = await chrome.tabs.query({ url: WATCH_TAB_URLS });
-      const tabId = pickWatchTabIdForLive(tabs, liveId);
+      // 2026-12-14(PR B1): コメビュが番組の lv… を読み、タブが watch/ch… でも同じ番組なら繋ぐ(対応表で両辺を引き直して比べる)。
+      const aliasCtx = { aliasBag: await loadChProgramAliasBag(), nowMs: Date.now() };
+      const tabId = pickWatchTabIdForLive(tabs, liveId, aliasCtx);
       if (tabId == null || !deps.isActive() || deps.getLiveId() !== liveId) { scheduleRetry(); return; }
       const p = chrome.tabs.connect(tabId, { name: COMEVIEW_LIVE_PORT_NAME });
       port = p;
       portLiveId = liveId;
       p.onMessage.addListener((msg) => {
         const parsed = parseComeviewLiveMessage(msg);
-        if (!parsed || parsed.liveId !== deps.getLiveId()) return;
+        // content の liveId(タブの記録 ID)とコメビュが読む ID が ch…/lv… で違っても、同じ番組なら受け取る。
+        if (!parsed) return;
+        const want = deps.getLiveId();
+        if (parsed.liveId !== want && !sameBroadcastAcrossChAlias(parsed.liveId, want, aliasCtx.aliasBag, Date.now())) return;
         try { deps.onRows(parsed.liveId, parsed.rows); } catch { /* no-op: storage 経由が後で届く */ }
       });
       p.onDisconnect.addListener(() => {

@@ -26,7 +26,10 @@ describe('popup: 応援レーン鏡は配信別キーを優先して読む', () 
     expect(fallback.length).toBeGreaterThan(300);
   });
   it('★受け身popup: laneMirrorReadKeys(表示中の配信)で読み、pickLaneMirrorSnap で選ぶ', () => {
-    expect(passive).toMatch(/pickLaneMirrorSnap\(await chrome\.storage\.local\.get\(laneMirrorReadKeys\(_surfaceLid\)\), _surfaceLid\)/);
+    // 2026-12-14(PR B1): チャンネル放送は今の番組の lv… → ch… の順に探す(passiveLaneMirrorReadIds)。どちらも laneMirrorReadKeys で読む。
+    expect(passive).toMatch(/const _surfaceLids = passiveLaneMirrorReadIds\(\);/);
+    expect(passive).toMatch(/chrome\.storage\.local\.get\(\[\.\.\.new Set\(_surfaceLids\.flatMap\(\(id\) => laneMirrorReadKeys\(id\)\)\)\]\)/);
+    expect(passive).toMatch(/snap = pickLaneMirrorSnap\(_mirrorBag, _lid\);/);
     expect(passive).not.toMatch(/storage\.local\.get\(KEY_LANE_MIRROR\)/);
   });
   it('★通常popupの代替読み込み: 同じ(lid で読む)', () => {
@@ -34,7 +37,8 @@ describe('popup: 応援レーン鏡は配信別キーを優先して読む', () 
     expect(fallback).not.toMatch(/storage\.local\.get\(KEY_LANE_MIRROR\)/);
   });
   it('★別配信の鏡を貼らない照合は残っている(共通キーに戻ったときの安全)', () => {
-    expect(passive).toMatch(/shouldSkipMirrorForLiveId\(snap\.liveId, currentPassiveSurfaceLiveId\(\)\)/);
+    // PR B1: 照合は対応表で両辺を引き直す(popupChAliasCtx)。片側だけ引き直さない。
+    expect(passive).toMatch(/shouldSkipMirrorForLiveId\(snap\.liveId, currentPassiveSurfaceLiveId\(\), popupChAliasCtx\(\)\)/);
     expect(fallback).toMatch(/String\(snap\.liveId \|\| ''\)\.trim\(\)\.toLowerCase\(\) !== lid\) return;/);
   });
   it('★受け身popupは配信別キーの更新通知でも描き直す(共通キーの更新だけに頼らない)', () => {
