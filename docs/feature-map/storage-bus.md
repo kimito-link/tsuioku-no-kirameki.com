@@ -74,8 +74,7 @@
 - 🔵 **KEY_VOICE_NATIVE_ENABLED** — 読む人だけ（書く経路が無い疑い）: src/extension/native-voice-sw-entry.js
 - 🔵 **KEY_VOICE_QUALITY** — 読む人だけ（書く経路が無い疑い）: src/extension/voiceQualitySetting.js
 - 🔵 **KEY_VOICE_READ_NAME_ENABLED** — 読む人だけ（書く経路が無い疑い）: src/extension/phoneVoicePublisher.js
-- 🔵 **KEY_VOICE_SKIP_SYMBOLS** — 読む人だけ（書く経路が無い疑い）: src/extension/comeview-entry.js, src/extension/phoneVoicePublisher.js
-- 🔵 **KEY_VOICE_VOLUME_PERCENT** — 読む人だけ（書く経路が無い疑い）: src/extension/comeview-entry.js
+- 🔵 **KEY_VOICE_SKIP_SYMBOLS** — 読む人だけ（書く経路が無い疑い）: src/extension/phoneVoicePublisher.js
 - 🔵 **KEY_YT_VIDEO_WATCH_CARD** — 読む人だけ（書く経路が無い疑い）: src/extension/marketing-export-entry.js
 - 🔵 **fn:commentDbSummaryKey** — 読む人だけ（書く経路が無い疑い）: src/extension/popup-entry.js
 - 🔵 **fn:followerSamplesStorageKey** — 読む人だけ（書く経路が無い疑い）: src/extension/marketing-export-entry.js
@@ -191,8 +190,7 @@
 | `KEY_VOICE_QUALITY` | — | extension/voiceQualitySetting.js |
 | `KEY_VOICE_READING_ENABLED` | extension/popup/wirePanelVoiceReadingButton.js | extension/popup/wirePanelVoiceReadingButton.js |
 | `KEY_VOICE_READ_NAME_ENABLED` | — | extension/phoneVoicePublisher.js |
-| `KEY_VOICE_SKIP_SYMBOLS` | — | extension/comeview-entry.js<br>extension/phoneVoicePublisher.js |
-| `KEY_VOICE_VOLUME_PERCENT` | — | extension/comeview-entry.js |
+| `KEY_VOICE_SKIP_SYMBOLS` | — | extension/phoneVoicePublisher.js |
 | `KEY_VOICE_WEAK_PC` | extension/comeview-entry.js | extension/comeview-entry.js<br>extension/phoneVoicePublisher.js |
 | `KEY_WEB_PUBLISH_OPT_IN` | extension/status-entry.js | extension/status-entry.js |
 | `KEY_YT_VIDEO_WATCH_CARD` | — | extension/marketing-export-entry.js |
