@@ -137,6 +137,7 @@ describe('storage snapshot の追加分抽出', () => {
     };
     const addedGift = {
       userId: '3',
+      nickname: 'おくりぬし', // 行は保存の行から作る=名前も同じ(ギフトの鍵は時刻・名前・品名・pt)
       itemName: '花火',
       point: 100,
       message: '応援',
