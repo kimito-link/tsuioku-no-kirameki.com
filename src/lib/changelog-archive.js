@@ -24,6 +24,14 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2447',
+    date: '2026-12-14',
+    summary: '開き直した直後も新しいコメントが出ます',
+    items: Object.freeze([
+      'ポップアップやパネルを開き直した直後でも、閉じている間に届いた新しいコメントが流れと人の一覧にすぐ出るようになりました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2446',
     date: '2026-12-14',
     summary: '匿名で送った自分が2枚並ばないように',

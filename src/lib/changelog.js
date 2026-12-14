@@ -22,6 +22,16 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2467',
+    date: '2026-12-14',
+    summary: '別の窓で変えた名前読みにコメビュが追従',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      '会場やもう1つのコメビュで名前読みを切り替えると、開いたままのコメビュも次の声からその設定で読むようにしました',
+      'コメビュの「名前読み」ボタンの表示も、別の窓で変えた設定に合わせて描き直すようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2466',
     date: '2026-12-14',
     summary: '海外通貨のスパチャ額の読み取りと並び順を直しました',
@@ -217,14 +227,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     items: Object.freeze([
       '番号の無いコメントが10分の区切りをまたいで届いたとき、一覧に同じコメントが2回並ぶことがあったのを直しました',
       'そのせいで人の一覧や順位のコメント数が1つ多く数えられることがあったのも、あわせて直りました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2447',
-    date: '2026-12-14',
-    summary: '開き直した直後も新しいコメントが出ます',
-    items: Object.freeze([
-      'ポップアップやパネルを開き直した直後でも、閉じている間に届いた新しいコメントが流れと人の一覧にすぐ出るようになりました',
     ]),
   })
 ]);
