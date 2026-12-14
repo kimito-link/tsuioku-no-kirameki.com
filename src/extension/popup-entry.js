@@ -7497,7 +7497,7 @@ function publishTopSupportersMirror(liveId, rooms, provisional = false) {
     const now = Date.now();
     const lid = String(liveId || '').trim().toLowerCase();
     const arr = Array.isArray(rooms) ? rooms : [];
-    if (!/^lv\d{1,15}$/.test(lid) || !arr.length) return;
+    if (!isBroadcastId(lid) || !arr.length) return; // ch(チャンネル放送)も鏡を出す
     const cells = buildTopSupportersMirrorCells(arr);
     // v0.1.1710: 暫定供給(読み込み中の直近コメントだけで組んだ順位)の印も載せる(診断の値の突き合わせが偽の🔴を出さないため)。
     mergeAndScheduleFlush('topSupporters', { liveId: lid, capturedAt: now, rooms: cells, provisional: provisional === true }, lid, now);
@@ -7519,7 +7519,7 @@ function publishGiftHistoryMirror(liveId, ctx) {
   try {
     const now = Date.now();
     const lid = String(liveId || '').trim().toLowerCase();
-    if (!/^lv\d{1,15}$/.test(lid)) return;
+    if (!isBroadcastId(lid)) return; // ch(チャンネル放送)も鏡を出す
     const snap = buildGiftHistoryMirrorSnapshot(ctx, { liveId: lid, nowMs: now });
     if (!snap) return;
     mergeAndScheduleFlush('giftHistory', snap, lid, now);
@@ -7542,7 +7542,7 @@ function publishSessionSummaryMirror(liveId, rows) {
   try {
     const now = Date.now();
     const lid = String(liveId || '').trim().toLowerCase();
-    if (!/^lv\d{1,15}$/.test(lid)) return;
+    if (!isBroadcastId(lid)) return; // ch(チャンネル放送)も鏡を出す
     const snap = buildSessionSummaryMirrorSnapshot(rows, { liveId: lid, nowMs: now });
     if (!snap) return;
     mergeAndScheduleFlush('sessionSummary', snap, lid, now);
@@ -7565,7 +7565,7 @@ function publishRoomHeatMirror(liveId, vals) {
   try {
     const now = Date.now();
     const lid = String(liveId || '').trim().toLowerCase();
-    if (!/^lv\d{1,15}$/.test(lid)) return;
+    if (!isBroadcastId(lid)) return; // ch(チャンネル放送)も鏡を出す
     const snap = buildRoomHeatMirrorSnapshot(vals, { liveId: lid, nowMs: now });
     if (!snap) return;
     mergeAndScheduleFlush('roomHeat', snap, lid, now);
