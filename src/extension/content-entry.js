@@ -11485,7 +11485,7 @@ function writeLiveEventsTailIfWanted(snap, sig, nowMs) {
 async function publishCommentTimelineMirrorFromContent(nowMs) {
   try {
     const lid = String(liveId || '').trim().toLowerCase();
-    if (!/^lv\d{1,15}$/.test(lid)) return;
+    if (!isBroadcastId(lid)) return; // チャンネル放送(ch…)も鏡を出す(lv だけだと popup を閉じた間タイムラインが止まる)
     const ring = Array.isArray(recentCommentRing) ? recentCommentRing : [];
     if (!ring.length) return;
     const snap = buildCommentTimelineMirrorSnapshot({

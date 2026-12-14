@@ -18,6 +18,8 @@
 // 純関数なので popup の DOM/グローバルに依存せず単体テストできる。状態は呼び出し側が
 // 保持する(MonotonicCommentCountState)。
 
+import { isBroadcastId } from './broadcastUrl.js';
+
 /**
  * @typedef {Object} MonotonicCommentCountState
  * @property {string} lv      直近に確定した lv(小文字)。'' は未確定。
@@ -33,13 +35,15 @@ export function createMonotonicCommentCountState() {
 }
 
 /**
- * lv を正規化する(小文字・前後空白除去)。非 lv は '' を返す。
+ * 放送 ID を正規化する(小文字・前後空白除去)。放送 ID でなければ '' を返す。
+ * チャンネル放送(`ch…`)も lv と同じく単調ゲートに通す。lv だけを通すと ch は
+ * 素通しになり、経路ごとの低い値で件数が後ろに戻って見える。
  * @param {unknown} lv
  * @returns {string}
  */
 export function normalizeMonotonicLiveId(lv) {
   const s = String(lv ?? '').trim().toLowerCase();
-  return /^lv\d{1,15}$/.test(s) ? s : '';
+  return isBroadcastId(s) ? s : '';
 }
 
 /**
