@@ -15725,7 +15725,7 @@ async function maybeResolveNamedUserProfilesOnce() {
     if (!hasExtensionContext()) return;
     if (typeof window !== 'undefined' && window.self !== window.top) return;
     const lid = String(liveId || '').trim().toLowerCase();
-    if (!/^lv\d{1,15}$/.test(lid)) return;
+    if (!isBroadcastId(lid)) return; // ch(チャンネル放送)も: コメントは ch… のキー・プロフィール API は数値 uid だけ
 
     const commentsKey = commentsStorageKey(lid);
     const giftsKey = giftUsersStorageKey(lid);
@@ -15847,7 +15847,7 @@ async function maybeFetchCommenterFollowBatchOnce() {
     if (!hasExtensionContext()) return;
     if (typeof window !== 'undefined' && window.self !== window.top) return;
     const lid = String(liveId || '').trim().toLowerCase();
-    if (!/^lv\d{1,15}$/.test(lid)) return;
+    if (!isBroadcastId(lid)) return; // ch(チャンネル放送)も: コメントは ch… のキー・プロフィール API は数値 uid だけ
     const now = Date.now();
     if (now - _commenterFollowFetchLastAt < COMMENTER_FOLLOW_FETCH_MIN_GAP_MS) return;
     _commenterFollowFetchLastAt = now;
@@ -15949,7 +15949,7 @@ async function maybeFetchCommenterFollowingListBatchOnce() {
     if (!hasExtensionContext()) return;
     if (typeof window !== 'undefined' && window.self !== window.top) return;
     const lid = String(liveId || '').trim().toLowerCase();
-    if (!/^lv\d{1,15}$/.test(lid)) return;
+    if (!isBroadcastId(lid)) return; // ch(チャンネル放送)も: コメントは ch… のキー・プロフィール API は数値 uid だけ
     const now = Date.now();
     if (now - _commenterFollowingListFetchLastAt < COMMENTER_FOLLOWING_LIST_FETCH_MIN_GAP_MS) return;
     if (lid !== _followingListCountLiveId) {

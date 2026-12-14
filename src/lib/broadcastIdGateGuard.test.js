@@ -82,24 +82,22 @@ const ALLOWLIST = Object.freeze([
   {
     file: 'src/extension/content-entry.js',
     pattern: 'anchoredLv',
-    count: 9,
-    reason: 'ギフト履歴・audition・イベント参加の API(lv だけ)・配信者プロフィール(nvapi 数値 uid)・名前とフォローの取得(ch は未確認)・較正ログ'
+    count: 6,
+    reason: 'ギフト履歴・audition・イベント参加の API(lv だけ)・配信者プロフィール(nvapi 数値 uid)・較正ログ・演出 DOM の取り役の切り分け'
   },
   { file: 'src/extension/content-entry.js', pattern: 'slashLv', count: 1, reason: 'おすすめリンクの並べ替えで lv の watch を優先する点数' },
   { file: 'src/extension/content-entry.js', pattern: 'lvOnlyCapture', count: 1, reason: 'nicoad の /live/publish/lv… パス' },
   {
     file: 'src/extension/popup-entry.js',
     pattern: 'anchoredLv',
-    count: 11,
-    reason: '北極星レーン(イベント/広告ランキング・時間切れ監視・スコアキー)・koken 同期・配信者プロフィール・フォロー再取得・cdb 要約(コメント IDB 停止中)ほか'
+    count: 9,
+    reason: '北極星レーン(イベントランキング・時間切れ監視・スコアキー)・koken 同期・配信者プロフィール・cdb 要約(コメント IDB 停止中)ほか'
   },
   { file: 'src/extension/popup-entry.js', pattern: 'slashLv', count: 1, reason: 'おすすめリンクの並べ替えで lv の watch を優先する点数' },
   { file: 'src/extension/popup/eventLiveBoardPopup.js', pattern: 'anchoredLv', count: 1, reason: 'イベントのスコアランキングの保存キーが lv 単位' },
-  { file: 'src/extension/popup/report/htmlReportDocument.js', pattern: 'anchoredLv', count: 4, reason: R_UNCHECKED },
-  { file: 'src/extension/marketing-export-entry.js', pattern: 'anchoredLv', count: 4, reason: 'YouTube 擬似 lv の見分け・イベントスコアの保存キー・書き出しの番組 ID(ch は未確認)' },
+  { file: 'src/extension/marketing-export-entry.js', pattern: 'anchoredLv', count: 1, reason: 'イベントスコアの保存キーが lv 単位' },
   { file: 'src/extension/offscreen-entry.js', pattern: 'anchoredLv', count: 1, reason: 'コメント IDB の経路(停止中)' },
   { file: 'src/extension/venueBar.js', pattern: 'lvOnlyCapture', count: 1, reason: R_UNCHECKED },
-  { file: 'src/lib/commenterFollowCache.js', pattern: 'anchoredLv', count: 2, reason: R_UNCHECKED },
   { file: 'src/lib/anonNumberLedger.js', pattern: 'anchoredLv', count: 1, reason: '匿名番号の台帳の保存キー(ch 対応は保存量の確認が要る)' },
   { file: 'src/lib/liveEventSender.js', pattern: 'anchoredLv', count: 1, reason: 'サーバの配信イベント中継へ送る書式(liveEvents.js と揃える)' },
   { file: 'src/lib/marketingOperatorReport.js', pattern: 'anchoredLv', count: 1, reason: '運営向け集計の種類分け(ch は未確認)' },

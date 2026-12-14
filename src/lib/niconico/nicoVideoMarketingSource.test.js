@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  isMarketingExportProgramId,
   isNicoVideoMarketingId,
   marketingExportLidForPanel,
   nicoVideoMarketingIdOf,
@@ -167,6 +168,24 @@ describe('入口から builder まで: 保存したニコ動のカードから�
   });
 });
 
+describe('マーケ分析タブが受け付ける ID(チャンネル放送の ch… も開く)', () => {
+  it.each([
+    ['lv349876543', true],
+    ['ch2646436', true],
+    ['CH2646436', true],
+    ['sm9', true],
+    ['so123', true],
+    ['nm45', true],
+    ['', false],
+    ['ch', false],
+    ['lv', false],
+    ['co123', false],
+    ['ch2646436x', false]
+  ])('%s → %s', (id, want) => {
+    expect(isMarketingExportProgramId(id)).toBe(want);
+  });
+});
+
 describe('書き出しの配線(marketing-export-entry.js)', () => {
   const src = readFileSync(join(process.cwd(), 'src/extension/marketing-export-entry.js'), 'utf8').replace(/\r\n/g, '\n');
   const run = src.slice(src.indexOf('async function runExport(lid)'));
@@ -175,6 +194,16 @@ describe('書き出しの配線(marketing-export-entry.js)', () => {
     const card = run.indexOf('KEY_NICO_VIDEO_WATCH_CARD');
     expect(gate).toBeGreaterThan(0);
     expect(card).toBeGreaterThan(gate);
+  });
+  it('URL の ?lv= は isMarketingExportProgramId で読む(ch… を弾く手書きの lv 判定に戻さない)', () => {
+    const fn = src.slice(src.indexOf('function liveIdFromUrl()'), src.indexOf('// ── stage 2'));
+    expect(fn).toContain('isMarketingExportProgramId(lv)');
+    expect(fn).not.toMatch(/\/\^lv\\d/);
+    expect(src).not.toContain('function isExportProgramId(');
+  });
+  it('ch… もニコ生の配信として扱う(関所の案内・レポートの種類)', () => {
+    expect(src).toContain("if (!platformId && isBroadcastId(lid)) platformId = 'niconico';");
+    expect(run).toContain('(!marketingView && isBroadcastId(lid) && !isYtPseudoLvShape(lid))');
   });
   it('カードの行は「コメントが0件です」の判定より前に入る', () => {
     expect(run.indexOf('videoCardExportComments(')).toBeLessThan(run.indexOf("showErrorStage('コメントが0件です"));

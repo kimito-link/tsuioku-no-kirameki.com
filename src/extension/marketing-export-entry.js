@@ -72,7 +72,8 @@ import { BROADCAST_SUMMARY_MAX_PER_LIVE, openBroadcastSessionSummaryDb, listBroa
 import { listRecentUniqueBroadcastLiveIds } from '../lib/recentBroadcastLiveIds.js';
 import { marketingViewFor, platformIdFromExportRows } from '../lib/platform/marketingPlatformPlan.js';
 import { isVideoReportKind } from '../lib/platform/marketingVideoChapter.js';
-import { isNicoVideoMarketingId } from '../lib/niconico/nicoVideoMarketingSource.js';
+import { isMarketingExportProgramId, isNicoVideoMarketingId } from '../lib/niconico/nicoVideoMarketingSource.js';
+import { isBroadcastId } from '../lib/broadcastUrl.js';
 import { videoCardExportComments, videoCardExportSnapshot, videoCardForMarketingId } from '../lib/videoWatch/videoCardMarketingSource.js';
 import { ytLvMetaForLv } from '../lib/youtube/ytLvKeyBridge.js';
 import { eventScoreRankingStorageKey } from '../lib/eventScoreRankingRelay.js';
@@ -125,18 +126,12 @@ import { readStoredGiftEvents } from '../lib/giftItemlessCollapse.js';
 
 // ── stage 1: URL からの liveId 取得(live-view-entry.js の liveIdFromUrl と同型) ──
 
-/** @param {unknown} id @returns {boolean} */
-function isExportProgramId(id) {
-  const lv = String(id || '').trim().toLowerCase();
-  return /^lv\d{1,15}$/.test(lv) || /^(sm|so|nm)\d+$/.test(lv);
-}
-
 function liveIdFromUrl() {
   try {
     const lv = String(new URLSearchParams(location.search).get('lv') || '')
       .trim()
       .toLowerCase();
-    return isExportProgramId(lv) ? lv : '';
+    return isMarketingExportProgramId(lv) ? lv : ''; // チャンネル放送(ch…)も開く
   } catch {
     return '';
   }
@@ -641,7 +636,7 @@ async function paintLockPitch(lid) {
       platformId = 'youtube';
     }
   }
-  if (!platformId && /^lv\d+$/i.test(lid)) platformId = 'niconico';
+  if (!platformId && isBroadcastId(lid)) platformId = 'niconico'; // ch(チャンネル放送)もニコ生
   const pitch = supporterLockPitch(platformId);
   const title = document.getElementById('mktLockTitle');
   const text = document.getElementById('mktLockText');
@@ -967,7 +962,7 @@ async function runExport(lid) {
     setWaitStageText('分析中… (2/3) 集計・画像準備', 35);
     await yieldToBrowserPaint();
     const kind = /** @type {{contentKind?: string}|undefined} */ (facts)?.contentKind;
-    const contentKind = kind === 'live_replay' || kind === 'live' || (!marketingView && /^lv\d+$/.test(lid) && !isYtPseudoLvShape(lid))
+    const contentKind = kind === 'live_replay' || kind === 'live' || (!marketingView && isBroadcastId(lid) && !isYtPseudoLvShape(lid))
       ? 'live' : kind;
     const report = aggregateMarketingReport(comments, lid, { broadcasterUserId: reportBroadcasterUid, contentKind });
     mktProf.mark('aggregate');
