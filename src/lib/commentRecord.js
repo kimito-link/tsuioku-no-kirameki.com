@@ -66,7 +66,7 @@ export function normalizeCommentText(value) {
 
 /**
  * @param {string} liveId
- * @param {{ commentNo?: string, text?: string, capturedAt?: number, userId?: string|null }} rec
+ * @param {{ commentNo?: string, text?: string, capturedAt?: number, userId?: string|null, vpos?: number|null }} rec
  *
  * 0.1.46 (AB): commentNo 欠落時の dedupe key に userId を含める。
  *   旧コードは `${liveId}||${text}|${sec}` で、複数ユーザーが同じ 1 秒内に
@@ -88,9 +88,29 @@ export function buildDedupeKey(liveId, rec) {
   if (no) {
     return `${liveId}|${no}|${text}`;
   }
-  const sec = Math.floor(Number(rec.capturedAt || 0) / 1000);
   const uid = String(rec.userId ?? '').trim();
+  // ★2026-12-14(匿名の二重記録): 番号の無い行で、人(userId)と vpos(配信開始からの位置)があれば、それで決める。
+  //   vpos はサーバーが振る値なので、ライブの流れ(feed)と過去の取り込み(backfill)で同じ。
+  //   以前は取り込み時刻の「秒」を鍵にしていたため、feed(保存した瞬間)と backfill(配信開始+vpos)で
+  //   秒がずれ、同じ匿名コメントが2行に記録されていた。NDGR の受信時の畳み込み(ndgrFlushDedupKey の
+  //   `a:userId\t本文\tvpos`)と同じ決め方。vpos や userId が無い行(来場通知など)は従来どおり秒で決める。
+  const vpos = commentVposForDedupe(rec.vpos);
+  if (uid && vpos != null) {
+    return `${liveId}||${text}|v${vpos}|${uid}`;
+  }
+  const sec = Math.floor(Number(rec.capturedAt || 0) / 1000);
   return `${liveId}||${text}|${sec}|${uid}`;
+}
+
+/**
+ * 重複判定に使える vpos(0 以上の整数)か。使えなければ null。
+ * @param {unknown} v
+ * @returns {number|null}
+ */
+function commentVposForDedupe(v) {
+  if (v == null || v === '') return null;
+  const n = Number(v);
+  return Number.isInteger(n) && n >= 0 ? n : null;
 }
 
 /**
@@ -180,7 +200,8 @@ function storedCommentDedupeKey(lid, ex) {
     //   key が常に空 uid で組まれ、incoming 側に uid を足しても seed と一致せず
     //   コメ被り検出が機能しないままだった。incoming 側（mergeNewComments）と
     //   必ず同時に揃える。
-    userId: ex.userId
+    userId: ex.userId,
+    vpos: ex.vpos
   });
 }
 
@@ -436,7 +457,8 @@ export function mergeNewComments(liveId, existing, incoming) {
       //   後付けする属性取り違え）が起きていた。buildDedupeKey は commentNo がある
       //   行では uid を無視する（番号が一意）ので NDGR/DOM 経路は不変。seed 側
       //   storedCommentDedupeKey と必ず同時に揃える。
-      userId: row.userId
+      userId: row.userId,
+      vpos: row.vpos
     });
 
     const idx = keyToIndex.get(key);
@@ -587,7 +609,8 @@ export function mergeNewCommentsIncremental(liveId, state, incoming) {
       commentNo,
       text,
       capturedAt: capForDedupe,
-      userId: row.userId
+      userId: row.userId,
+      vpos: row.vpos
     });
     if (keySet.has(key)) continue; // 既出（patch はチャンクモードでは永続化しないので skip）
     keySet.add(key);
