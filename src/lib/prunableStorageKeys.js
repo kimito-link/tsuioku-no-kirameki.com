@@ -18,6 +18,7 @@
  * @module prunableStorageKeys
  */
 import { AD_OBS_STORAGE_PREFIX } from './adObservationLog.js';
+import { LIVE_ENDED_PREFIX } from './liveEndedFlag.js';
 
 
 /**
@@ -49,7 +50,10 @@ export const PRUNABLE_STORAGE_KEY_PREFIXES = Object.freeze([
   'nls_lane_receipt_v1_',
   // 2026-10-09: ハイライト台帳も配信ごとキーへ分離(highlightLedgerKeyFor)。視聴した配信の数だけ増えるので同じ巡回で掃除する。
   //   値は capturedAt(最後のハイライト時刻)を持つので既存の prune 判定がそのまま使える。現在視聴中の lv は別枠で保護される。
-  'nls_highlight_ledger_v1_'
+  'nls_highlight_ledger_v1_',
+  // 2026-12-14: 配信終了の印(nls_live_ended_<lv|ch>)も視聴した配信の数だけ増え、消す人が居なかった。
+  //   値は capturedAt ではなく endedAt を持つ(staleLiveEndedKeys で判定)。現在視聴中の配信は保護。
+  LIVE_ENDED_PREFIX
 ]);
 
 /**
@@ -88,9 +92,10 @@ export function pickPrunableStorageKeys(allKeys, prefixes = PRUNABLE_STORAGE_KEY
  * @param {string|null|undefined} currentLiveId 現在視聴中の lv(保護)
  * @param {number} nowMs
  * @param {number} ttlMs
+ * @param {string} [timeField] 値の中で時刻を持つ項目名(既定 'capturedAt')
  * @returns {string[]}
  */
-export function stalePerLiveCapturedAtKeys(bag, prefix, currentLiveId, nowMs, ttlMs) {
+export function stalePerLiveCapturedAtKeys(bag, prefix, currentLiveId, nowMs, ttlMs, timeField = 'capturedAt') {
   if (!bag || typeof bag !== 'object' || !prefix) return [];
   if (!Number.isFinite(nowMs) || !Number.isFinite(ttlMs) || ttlMs <= 0) return [];
   const cur = String(currentLiveId || '').trim().toLowerCase();
@@ -101,8 +106,24 @@ export function stalePerLiveCapturedAtKeys(bag, prefix, currentLiveId, nowMs, tt
     const lv = k.slice(prefix.length).toLowerCase();
     if (!lv || (cur && lv === cur)) continue;
     const v = /** @type {any} */ (bag)[k];
-    const cap = v && typeof v === 'object' && typeof v.capturedAt === 'number' ? v.capturedAt : 0;
+    const t = v && typeof v === 'object' ? v[timeField] : undefined;
+    const cap = typeof t === 'number' && Number.isFinite(t) ? t : 0;
     if (cap === 0 || nowMs - cap >= ttlMs) out.push(k);
   }
   return out;
+}
+
+/** 配信終了の印を残す時間(24h)。終了したタブを開いたままなら content が印を書き直すので endedAt は古くならない。 */
+export const LIVE_ENDED_PRUNE_TTL_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * 消してよい配信終了の印(nls_live_ended_<lv|ch>)のキー。endedAt が 24h より古い・不明・壊れた値。
+ *   現在視聴中の配信の印は消さない。
+ * @param {Record<string, unknown>|null|undefined} bag
+ * @param {string|null|undefined} currentLiveId
+ * @param {number} nowMs
+ * @returns {string[]}
+ */
+export function staleLiveEndedKeys(bag, currentLiveId, nowMs) {
+  return stalePerLiveCapturedAtKeys(bag, LIVE_ENDED_PREFIX, currentLiveId, nowMs, LIVE_ENDED_PRUNE_TTL_MS, 'endedAt');
 }

@@ -69,12 +69,12 @@ import { createCoalescedRefreshScheduler } from './popupStorageRefreshCoalesce.j
 
 describe('設計V3b: 遅い側(3秒に1回)のキー', () => {
   it('★実キーで照合: 描画が読むが頻繁に書かれるキーは遅い側', () => {
-    for (const k of ['nls_live_broadcaster_ctx_v1', 'nls_live_ended_lv351581496', 'nls_event_dom_lv351581496']) {
+    for (const k of ['nls_live_broadcaster_ctx_v1', 'nls_live_ended_lv351581496', 'nls_live_ended_ch2646436', 'nls_event_dom_lv351581496']) {
       expect(isSlowStorageKey(k)).toBe(true);
     }
   });
   it('★コメント本文系・設定・未知は遅い側にしない(取りこぼし/遅延を作らない)', () => {
-    for (const k of ['', null, 'nls_comments_lv1', 'nls_ctail_lv1', 'nls_panel_summary_lv1', 'nls_voice_autosend_v1', 'nls_unknown_future_key']) {
+    for (const k of ['', null, 'nls_comments_lv1', 'nls_ctail_lv1', 'nls_panel_summary_lv1', 'nls_voice_autosend_v1', 'nls_unknown_future_key', 'nls_live_ended_co123', 'nls_live_ended_ch']) {
       expect(isSlowStorageKey(k)).toBe(false);
     }
   });
