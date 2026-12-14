@@ -21553,7 +21553,7 @@ async function initPopup() {
             INLINE_OWN_WATCH_URL ||
             String(exportBtn?.dataset?.watchUrl || '').trim() ||
             '';
-          if (/^lv\d{1,15}$/.test(lidPoll) && pollUrl) {
+          if (isBroadcastId(lidPoll) && pollUrl) { // ch(チャンネル放送)も速報を要求する
             void requestPanelMetricsFromWatchTab(pollUrl, lidPoll).then((m) => {
               if (m) applyPanelMetricsFromContent(m, lidPoll);
               else void applyLightweightPanelSummaryCards(lidPoll); // 要求を省いたとき(panelMetricsRequestPolicy)は storage の panel_summary で数字カードを更新

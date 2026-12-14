@@ -41,6 +41,13 @@ describe('popup: 3秒 poll の分岐は要求を省いたとき storage から�
   });
 });
 
+describe('popup: 3秒 poll はチャンネル放送(watch/ch…)でも content に速報を要求する', () => {
+  it('★poll の分岐は共通の isBroadcastId(lidPoll) で判定し、lv だけの手書き判定に戻さない', () => {
+    expect(popup).toMatch(/if \(isBroadcastId\(lidPoll\) && pollUrl\) \{/);
+    expect(popup.split('\n').filter((ln) => ln.includes('(lidPoll)') && ln.includes('^lv'))).toEqual([]);
+  });
+});
+
 describe('content: 数字カード要求の応答で panel_summary を強制書込しない', () => {
   it('★NLS_EXPORT_PANEL_METRICS の応答処理は persistPanelLiveSummaryIfDue(false)', () => {
     const i = content.indexOf('if (msg.type === PANEL_METRICS_MESSAGE_TYPE) {');
