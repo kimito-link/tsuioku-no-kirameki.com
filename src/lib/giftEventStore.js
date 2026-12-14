@@ -23,7 +23,9 @@ import { isPlausibleGiftDisplayText } from './giftDisplayNickname.js';
  *   message: string,
  *   contributionRank: number|null,
  *   capturedAt: number,
- *   messageId?: string
+ *   messageId?: string,
+ *   pairedWithText?: boolean,
+ *   fromText?: boolean
  * }} StoredGiftEvent
  *
  * @typedef {{
@@ -70,7 +72,7 @@ export function appendGiftEvents(
   /** @type {StoredGiftEvent[]} */
   const added = [];
   const result = [...base];
-  let upgraded = false;
+  let changed = false;
   for (const inc of incoming) {
     const event = normalizeGiftEvent(inc, now);
     if (!event) continue;
@@ -79,22 +81,53 @@ export function appendGiftEvents(
     if (event.messageId && result.some((e) => e.messageId === event.messageId)) continue;
     // 同じ1回の投げが NDGR(構造化)とコメント本文(番号・アイテムID無し)の両方から届く配信がある。
     //   両方を足すと送り主が2人に分かれ、回数・pt が倍になる(一覧・会場・レポート・人数すべて)。
+    //   NDGR 1件とコメント本文1件を「1対1」で組にする: 組になった NDGR には pairedWithText を付け、
+    //   もう本文を吸わない。こうすると届く順に関係なく、組の数 = min(NDGR の数, 本文の数) になる(#1332)。
     if (isTextDerivedGiftEvent(event)) {
-      if (result.some((e) => !isTextDerivedGiftEvent(e) && isSameGiftThrow(e, event))) continue;
-    } else {
-      const idx = findLastIndex(result, (e) => isTextDerivedGiftEvent(e) && isSameGiftThrow(event, e));
+      const idx = findLastIndex(
+        result,
+        (e) => !isTextDerivedGiftEvent(e) && !e.pairedWithText && isSameGiftThrow(e, event)
+      );
       if (idx >= 0) {
-        // 先に本文から入れた1件に、NDGR の番号・アイテムID等を補う(時刻は先に入れたものを残す)。
-        const prev = result[idx];
-        result[idx] = { ...event, nickname: event.nickname || prev.nickname, capturedAt: prev.capturedAt };
-        upgraded = true;
+        result[idx] = { ...result[idx], pairedWithText: true };
+        changed = true;
         continue;
       }
+      // 組む NDGR が無い=別の1回(NDGR の取りこぼし)。同じ投げ方の NDGR から送り主を引き継ぐ。
+      const stored = withTextCopySender(event, resolveTextCopySender(result, event));
+      result.push(stored);
+      added.push(stored);
+      continue;
     }
-    result.push(event);
-    added.push(event);
+    const idx = findLastIndex(result, (e) => isTextDerivedGiftEvent(e) && isSameGiftThrow(event, e));
+    if (idx >= 0) {
+      // 先に本文から入れた1件に、NDGR の番号・アイテムID等を補う(時刻は先に入れたものを残す)。
+      const prev = result[idx];
+      result[idx] = {
+        ...event,
+        nickname: event.nickname || prev.nickname,
+        capturedAt: prev.capturedAt,
+        pairedWithText: true
+      };
+      changed = true;
+    } else {
+      result.push(event);
+      added.push(event);
+    }
+    // 組にならずに残っている本文の1件の送り主を、今ある NDGR から決め直す(届く順で送り主が変わらない)。
+    if (event.userId) {
+      for (let i = 0; i < result.length; i++) {
+        const t = result[i];
+        if (!isTextDerivedGiftEvent(t) || !isSameGiftThrow(event, t)) continue;
+        const next = withTextCopySender(t, resolveTextCopySender(result, t));
+        if (next !== t) {
+          result[i] = next;
+          changed = true;
+        }
+      }
+    }
   }
-  if (added.length === 0 && !upgraded) {
+  if (added.length === 0 && !changed) {
     return { next: base, added: [], storageTouched: false };
   }
   const cap = positiveIntOr(maxEvents, DEFAULT_MAX_EVENTS);
@@ -111,7 +144,36 @@ const SAME_THROW_WINDOW_MS = 3 * 60_000;
  * @param {StoredGiftEvent} e
  */
 function isTextDerivedGiftEvent(e) {
-  return !e.userId && !e.itemId;
+  return e.fromText === true || (!e.userId && !e.itemId);
+}
+
+/**
+ * 組にならなかった本文由来の1件の送り主 userId。同じ投げ方(isSameGiftThrow)の NDGR が
+ * 1人分の userId だけを持つときにその userId、0人・2人以上(同名の別人)なら ''。
+ * @param {StoredGiftEvent[]} events
+ * @param {StoredGiftEvent} text
+ * @returns {string}
+ */
+function resolveTextCopySender(events, text) {
+  let uid = '';
+  for (const e of events) {
+    if (isTextDerivedGiftEvent(e) || !e.userId || !isSameGiftThrow(e, text)) continue;
+    if (uid && uid !== e.userId) return '';
+    uid = e.userId;
+  }
+  return uid;
+}
+
+/**
+ * 本文由来の1件に送り主 userId を付け直す(変わらなければ同じ物を返す)。
+ * userId が付いても本文由来だと分かるよう fromText を立てる(あとの NDGR と組になれる)。
+ * @param {StoredGiftEvent} text
+ * @param {string} userId
+ * @returns {StoredGiftEvent}
+ */
+function withTextCopySender(text, userId) {
+  if ((text.userId || '') === userId) return text;
+  return { ...text, userId, fromText: true };
 }
 
 /** @param {unknown} v */

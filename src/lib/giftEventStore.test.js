@@ -390,7 +390,10 @@ describe('appendGiftEvents: 同じ1回のギフトを NDGR とコメント本文
     const first = appendGiftEvents([], [ndgr], NOW);
     const second = appendGiftEvents(first.next, [fromText], NOW + 2_000);
     expect(second.next).toHaveLength(1);
-    expect(second.storageTouched).toBe(false);
+    expect(second.added).toEqual([]);
+    // 件数は増えないが「この NDGR はもう本文の写しと組になった」印を保存する(次の本文は2回目として数える #1332)。
+    expect(second.storageTouched).toBe(true);
+    expect(second.next[0]).toMatchObject({ userId: '12345678', pairedWithText: true });
     const totals = aggregateGiftSenderTotals(second.next);
     expect(totals.map((t) => [t.userKey, t.totalPoints, t.throwCount])).toEqual([['12345678', 10, 1]]);
   });
@@ -563,16 +566,90 @@ describe('appendGiftEvents の性質', () => {
     expect(replay.next).toBe(r.next);
   });
 
-  // 不具合: NDGR の1件目が先に届くと、同じ人・同じギフトの「2回目」のコメント本文ギフトまで1件目の写しとみなして捨てる。
-  //   NDGR の2件目を取りこぼした(再接続のすき間など)とき、本文が先に届いた場合は2回と数えるのに、NDGR が先だと1回になる
-  //   (届く順で回数・pt が変わる)。issue #1332 で追跡。直すのは別の PR。
-  it.skip('不具合: NDGR が先でも、同じ人の同じギフトのコメント本文が2回あれば2回と数える(届く順で件数・pt が変わらない)', () => {
+  // issue #1332: NDGR の1件目が先に届くと、同じ人・同じギフトの「2回目」のコメント本文ギフトまで1件目の写しとみなして捨てていた。
+  //   NDGR の2件目を取りこぼした(再接続のすき間など)とき、本文が先なら2回、NDGR が先だと1回になっていた。
+  //   NDGR 1件と本文1件を1対1で組にすることで、届く順に関係なく2回と数える。
+  it('NDGR が先でも、同じ人の同じギフトのコメント本文が2回あれば2回と数える(届く順で件数・pt が変わらない)', () => {
     const ndgr1 = { userId: '12345678', nickname: 'エマ', itemId: 'megaphone_yellow', itemName: '応援メガホン 黄', point: 10, messageId: 'k1' };
     const text = { userId: '', nickname: 'エマ', itemName: '応援メガホン 黄', point: 10 };
     const textFirst = appendGiftEvents([], [text, text, ndgr1], NOW).next;
     const ndgrFirst = appendGiftEvents([], [ndgr1, text, text], NOW).next;
-    // 本文が先なら2件・20pt(今もそう)。NDGR が先だと1件・10pt になってしまう。
     expect(summarizeGiftEvents(textFirst)).toMatchObject({ totalEvents: 2, totalPoints: 20 });
     expect(summarizeGiftEvents(ndgrFirst)).toMatchObject({ totalEvents: 2, totalPoints: 20 });
+    // 2回とも同じ人(エマ = 12345678)の投げとして数える(送り主が2人に分かれない)。
+    for (const events of [textFirst, ndgrFirst]) {
+      expect(aggregateGiftSenderTotals(events).map((t) => [t.userKey, t.totalPoints, t.throwCount])).toEqual([['12345678', 20, 2]]);
+    }
   });
+
+  it('組にならなかった本文の1件も、あとから NDGR の2件目が届けばそれと組になる(3件にならない)', () => {
+    const ndgr1 = { userId: '12345678', nickname: 'エマ', itemId: 'megaphone_yellow', itemName: '応援メガホン 黄', point: 10, messageId: 'k1' };
+    const ndgr2 = { ...ndgr1, messageId: 'k2' };
+    const text = { userId: '', nickname: 'エマ', itemName: '応援メガホン 黄', point: 10 };
+    const first = appendGiftEvents([], [ndgr1, text, text], NOW).next;
+    const late = appendGiftEvents(first, [ndgr2], NOW + 30_000).next;
+    expect(late.map((e) => e.messageId).sort()).toEqual(['k1', 'k2']);
+    expect(summarizeGiftEvents(late)).toMatchObject({ totalEvents: 2, totalPoints: 20, uniqueSenders: 1 });
+  });
+
+  it('同じ名前の別人が同じギフトを投げていたら、組にならなかった本文の1件はどちらの人にも決めつけない', () => {
+    const a = { userId: '1', nickname: 'エマ', itemId: 'mg', itemName: '応援メガホン 黄', point: 10, messageId: 'a1' };
+    const b = { userId: '2', nickname: 'エマ', itemId: 'mg', itemName: '応援メガホン 黄', point: 10, messageId: 'b1' };
+    const text = { userId: '', nickname: 'エマ', itemName: '応援メガホン 黄', point: 10 };
+    const events = appendGiftEvents([], [a, text, text, text, b], NOW).next;
+    expect(summarizeGiftEvents(events)).toMatchObject({ totalEvents: 3, totalPoints: 30 });
+    expect(events.filter((e) => !e.messageId).map((e) => e.userId)).toEqual(['']);
+  });
+});
+
+describe('appendGiftEvents: NDGR とコメント本文は1対1で組になり、届く順で結果が変わらない(#1332)', () => {
+  /** @template T @param {T[]} arr @returns {T[][]} */
+  const permutations = (arr) =>
+    arr.length <= 1 ? [arr] : arr.flatMap((v, i) => permutations([...arr.slice(0, i), ...arr.slice(i + 1)]).map((rest) => [v, ...rest]));
+
+  const item = { itemName: '応援メガホン 黄', point: 10 };
+  /** @param {string} id */
+  const ndgr = (id) => ({ userId: '12345678', nickname: 'エマ', itemId: 'megaphone_yellow', ...item, messageId: id });
+  const text = () => ({ userId: '', nickname: 'エマ', ...item });
+  /** @param {string} id */
+  const anonNdgr = (id) => ({ userId: '', nickname: '', itemId: 'megaphone_yellow', ...item, messageId: id });
+  const anonText = () => ({ userId: '', nickname: '名無し', ...item });
+
+  /** 届く順のほか、1件ずつ・まとめて・2つに分けて、の3通りで足す。 */
+  const runAll = (/** @type {any[]} */ order) => [
+    appendGiftEvents([], order, NOW).next,
+    order.reduce((acc, ev, i) => appendGiftEvents(acc, [ev], NOW + i * 1_000).next, /** @type {any[]} */ ([])),
+    appendGiftEvents(appendGiftEvents([], order.slice(0, 1), NOW).next, order.slice(1), NOW + 1_000).next
+  ];
+
+  /** 並びに依存しない形(送り主・回数・pt と、残った meta.id)。 */
+  const shape = (/** @type {any[]} */ events) => ({
+    summary: summarizeGiftEvents(events),
+    senders: aggregateGiftSenderTotals(events).map((t) => [t.userKey, t.totalPoints, t.throwCount]),
+    messageIds: events.map((e) => e.messageId || '').sort()
+  });
+
+  const cases = [
+    { name: 'NDGR 1・本文 1', items: [ndgr('k1'), text()], events: 1, sender: '12345678' },
+    { name: 'NDGR 1・本文 2', items: [ndgr('k1'), text(), text()], events: 2, sender: '12345678' },
+    { name: 'NDGR 2・本文 1', items: [ndgr('k1'), ndgr('k2'), text()], events: 2, sender: '12345678' },
+    { name: 'NDGR 2・本文 2', items: [ndgr('k1'), ndgr('k2'), text(), text()], events: 2, sender: '12345678' },
+    { name: 'NDGR 1・本文 3', items: [ndgr('k1'), text(), text(), text()], events: 3, sender: '12345678' },
+    { name: 'NDGR 2・本文 3', items: [ndgr('k1'), ndgr('k2'), text(), text(), text()], events: 3, sender: '12345678' },
+    { name: '匿名 NDGR 1・名無し本文 2', items: [anonNdgr('a1'), anonText(), anonText()], events: 2, sender: '__gift_sender_名無し' }
+  ];
+
+  for (const c of cases) {
+    it(`★${c.name}: どの順・どのまとまりで届いても件数 = max(NDGR, 本文)・送り主は1人`, () => {
+      const orders = permutations(c.items);
+      const expected = shape(appendGiftEvents([], c.items, NOW).next);
+      expect(expected.summary).toMatchObject({ totalEvents: c.events, totalPoints: 10 * c.events });
+      expect(expected.senders).toEqual([[c.sender, 10 * c.events, c.events]]);
+      for (const order of orders) {
+        for (const events of runAll(order)) {
+          expect(shape(events), JSON.stringify(order.map((e) => e.messageId || 'text'))).toEqual(expected);
+        }
+      }
+    });
+  }
 });
