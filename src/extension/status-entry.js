@@ -64,6 +64,7 @@ import { parseShareKeysFile, shareKeysFingerprint } from '../lib/shareKeysFile.j
 // ★v0.1.1424: 「いま視聴中の lv」を鏡とは別の起点(watch タブ)から決める。
 //   鏡から取ると別配信ガードが恒真になり、前の配信の鏡と突合して誤検知する。
 import { resolveCurrentLiveId, canCompareMirrorCounts } from '../lib/currentLiveIdOrigin.js';
+import { isBroadcastId } from '../lib/broadcastUrl.js'; // ch…(チャンネル枠)も放送 ID として通す
 // v0.1.1016: ③WEB が古くなる前に自動で再 publish すべきかの判定(手動ボタンの往復を無くす)。
 import { VIEWER_ACTIVE_PUBLISH_INTERVAL_MS, latestPublishTime, readPublishAck, shouldAutoPublish } from '../lib/autoPublishDecision.js';
 // 直近の公開送信(POST)結果を globalThis に集計(read を増やさない)→送信時の記録に使う。
@@ -1245,7 +1246,7 @@ async function enumerateActiveLives() {
     }
     for (const tab of tabs || []) {
       const url = String(tab?.url || '');
-      const m = url.match(/\/watch\/(lv\d{1,15})/);
+      const m = url.match(/\/watch\/((?:lv|ch)\d{1,15})/);
       if (m) lvList.push(m[1].toLowerCase());
     }
   } catch {
@@ -1260,7 +1261,7 @@ async function enumerateActiveLives() {
     const lives = Array.isArray(fastDiag?.lives) ? fastDiag.lives : [];
     for (const r of lives) {
       const lv = String(r?.liveId || r?.lv || '').trim().toLowerCase();
-      if (/^lv\d{1,15}$/.test(lv)) lvList.push(lv);
+      if (isBroadcastId(lv)) lvList.push(lv);
     }
   } catch {
     /* fallthrough */
@@ -1275,7 +1276,7 @@ async function enumerateActiveLives() {
   try {
     const bag = await chrome.storage.local.get(KEY_LAST_WATCH_URL);
     const url = String(bag?.[KEY_LAST_WATCH_URL] || '');
-    const m = url.match(/lv\d{1,15}/);
+    const m = url.match(/lv\d{1,15}|\bch\d{1,15}/);
     if (m) {
       const lv = m[0].toLowerCase();
       let adopt = false;
@@ -1326,7 +1327,7 @@ async function queryWatchTabMap() {
       url: ['https://live.nicovideo.jp/watch/*', 'https://sp.live.nicovideo.jp/watch/*']
     });
     for (const tab of tabs || []) {
-      const m = String(tab?.url || '').match(/\/watch\/(lv\d{1,15})/);
+      const m = String(tab?.url || '').match(/\/watch\/((?:lv|ch)\d{1,15})/);
       if (m && Number.isFinite(Number(tab?.id))) {
         const lv = m[1].toLowerCase();
         // 同 lv が複数タブにある時は最初の1つ(切替先は1つで十分)。
@@ -2770,11 +2771,9 @@ function ensureStatusPopupIframe(lvList, laneMirror) {
   }
 
   // lv 解決: 開いている watch タブ(lvList) 優先 → 鏡 snapshot の liveId(=popup が最後に開いた配信)。
-  const fromList = (Array.isArray(lvList) ? lvList : [])
-    .map((s) => String(s || '').trim().toLowerCase())
-    .find((s) => /^lv\d{1,15}$/.test(s));
+  const fromList = (Array.isArray(lvList) ? lvList : []).map((s) => String(s || '').trim().toLowerCase()).find(isBroadcastId);
   const fromMirror = String(laneMirror?.liveId || '').trim().toLowerCase();
-  const lv = fromList || (/^lv\d{1,15}$/.test(fromMirror) ? fromMirror : '');
+  const lv = fromList || (isBroadcastId(fromMirror) ? fromMirror : '');
 
   if (!lv) {
     // どの放送も特定できない=iframe を出さず鏡フォールバック(死に画面にしない)。
@@ -2885,11 +2884,9 @@ function ensureStatusVenueIframe(lvList, laneMirror) {
   }
 
   // lv 解決: popup 埋め込みと同じ順(開いている watch タブ優先 → 鏡の liveId)。
-  const fromList = (Array.isArray(lvList) ? lvList : [])
-    .map((s) => String(s || '').trim().toLowerCase())
-    .find((s) => /^lv\d{1,15}$/.test(s));
+  const fromList = (Array.isArray(lvList) ? lvList : []).map((s) => String(s || '').trim().toLowerCase()).find(isBroadcastId);
   const fromMirror = String(laneMirror?.liveId || '').trim().toLowerCase();
-  const lv = fromList || (/^lv\d{1,15}$/.test(fromMirror) ? fromMirror : '');
+  const lv = fromList || (isBroadcastId(fromMirror) ? fromMirror : '');
 
   if (!lv) {
     // どの放送も特定できない=出さない(死に画面にしない)。
