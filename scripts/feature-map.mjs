@@ -306,6 +306,9 @@ const STORAGE_DISCONNECT_BASELINE = new Set([
   'KEY_VOD_VIDEO_WATCH_CARD',
   // v0.1.2370: 関数でキーを作る(followerSampleStore.js が書き、marketing-export-entry.js が同じ関数で読む)。この解析は関数経由の対を結べない。
   'fn:followerSamplesStorageKey',
+  // 自分の投稿の控え: 書き手は裏方ただ1人(src/lib/selfPostedRecentsOwner.js が作った中身を self-posted-sw-entry.js が set)。
+  //   set の引数に識別子が現れないので取りこぼす偽陽性。読み手は popup/content。selfPostedRecentsSingleWriter.wiring.test.js が照合する。
+  'KEY_SELF_POSTED_RECENTS',
 ]);
 
 /**

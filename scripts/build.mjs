@@ -134,6 +134,12 @@ const targets = [
     target: 'chrome111'
   },
   {
+    // 自分の投稿の控え(nls_self_posted_recents)を書くのは裏方だけ(lib/selfPostedRecentsOwner.js)。background.js が importScripts で読む。
+    entryPoints: ['src/extension/self-posted-sw-entry.js'],
+    outfile: 'extension/dist/self-posted-sw.js',
+    target: 'chrome111'
+  },
+  {
     entryPoints: ['src/extension/content-entry.js'],
     outfile: 'extension/dist/content.js',
     target: 'chrome100'

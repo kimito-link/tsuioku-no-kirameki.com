@@ -48,12 +48,12 @@ describe('★popup の本体キー書き戻しはチャンク運用で止まる'
     expect(src).toMatch(/const \{ refreshGen, commentsKey, getArr, setArr, paint, mainWriteAllowed \} = ctx;/);
   });
 
-  it('自己投稿照合は main だけ止め、KEY_SELF_POSTED_RECENTS の書き込み(消費)は残す', () => {
+  it('自己投稿照合は main だけ止め、使った控えの消去(消費)は裏方へ送る', () => {
     const at = src.indexOf("'refresh_self_posted_storage_set_timeout'");
     expect(at).toBeGreaterThan(-1);
-    const block = src.slice(src.lastIndexOf('storageSetSafe({', at), at);
-    expect(block).toContain('[KEY_SELF_POSTED_RECENTS]: { items: selfPostedRecentsCache }');
-    expect(block).toMatch(/commentsChunked \? \{\} : \{ \[key\]: arr \}/);
+    const block = src.slice(src.lastIndexOf('const used = selfPostedRecentsCache', at), at);
+    expect(block).toContain("sendSelfPostedOps([{ kind: 'remove', items: used }])");
+    expect(block).toMatch(/if \(!commentsChunked\) \{\n\s+await refreshTaskGuarded\(storageSetSafe\(\{ \[key\]: arr \}\)/);
   });
 
   it('既存の2か所のガード(v0.1.509)は不変', () => {

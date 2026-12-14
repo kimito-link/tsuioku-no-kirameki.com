@@ -78,7 +78,7 @@ import {
 } from '../lib/storageKeys.js';
 import { saveBroadcasterProfileAndFollowerSample } from '../lib/platform/followerSampleStore.js';
 import { applyFollowEntriesToBag, applyResolvedProfilesToBag, createProfileCacheChainWriter } from '../lib/profileCacheChainWriter.js';
-import { SELF_POST_NATIVE_DEDUPE_MS, appendNativeSelfPostedToBag } from '../lib/nativeSelfPostedRecents.js';
+import { SELF_POST_NATIVE_DEDUPE_MS, sendSelfPostedRecentsOps } from '../lib/selfPostedRecentsOwner.js';
 import {
   pickLargestVisibleVideo,
   captureVideoToPngDataUrl
@@ -8836,10 +8836,10 @@ async function rememberNativeSelfPostedComment(rawText) {
   }
   lastNativeSelfPost = { liveId: lid, textNorm, at: now };
   try {
-    // コメント記録も控えを読んで使った分を消して書くので、同じ記録チェーンで読み直して足す(nativeSelfPostedRecents.js)。
-    await profileCacheWriter.rmw([KEY_SELF_POSTED_RECENTS], (bag) =>
-      appendNativeSelfPostedToBag(bag, { liveId: lid, textNorm, rawText, now })
-    );
+    // 控えを書くのは裏方だけ。popup・別タブと同時でも消えないよう「足す」操作を送る(selfPostedRecentsOwner.js)。
+    await sendSelfPostedRecentsOps((m) => chrome.runtime.sendMessage(m), [
+      { kind: 'append', liveId: lid, at: now, textNorm, textRaw: rawText, dedupeMs: SELF_POST_NATIVE_DEDUPE_MS }
+    ]);
   } catch {
     // no-op
   }
@@ -12790,9 +12790,6 @@ async function persistCommentRowsImpl(rows, opts = {}) {
               },
               [KEY_AUTO_BACKUP_STATE]: autoBackupState,
               ...(ingestLogPayload ? { [KEY_COMMENT_INGEST_LOG]: ingestLogPayload } : {}),
-              ...(pendingTouched
-                ? { [KEY_SELF_POSTED_RECENTS]: { items: consumed.remainingItems } }
-                : {}),
               ...(cacheTouched
                 ? { [KEY_USER_COMMENT_PROFILE_CACHE]: profileMap }
                 : {})
@@ -12800,6 +12797,11 @@ async function persistCommentRowsImpl(rows, opts = {}) {
           INGEST_TIMING.persistWriteTimeoutMs
         );
         if (chunkMode && chunkCommentWrite) liveChunkIndex = chunkCommentWrite.index;
+        // 使った控えは行を書けてから裏方に消してもらう(控えを書くのは裏方だけ。待つのは次の記録が古い控えで二度合わせないため)。
+        if (pendingTouched) {
+          const used = pendingItems.filter((it) => !consumed.remainingItems.includes(it));
+          await sendSelfPostedRecentsOps((m) => chrome.runtime.sendMessage(m), [{ kind: 'remove', items: used }], 1500);
+        }
       } catch (err) {
         if (err === STORAGE_OP_TIMED_OUT) {
           // v0.1.502: 本体データ書き込みが多タブ stall で詰まった。未永続 rows を再エンキューし
