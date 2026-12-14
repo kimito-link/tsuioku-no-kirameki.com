@@ -1307,7 +1307,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3380)
+- 📁 **src/** (3383)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1737,7 +1737,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2969)
+  - 📁 **lib/** (2972)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2060,7 +2060,7 @@
       - `wwArchiveSeed2366.test.js`
       - `wwParse.js` — ふわっち(whowatch.tv)の配信とコメントを、YouTube 版の記録と同じ形にする(純関数)
       - `wwParse.test.js`
-    - 📁 **youtube/** (193)
+    - 📁 **youtube/** (194)
       - 📁 **fixtures/** (10)
         - 📁 **real-dom/** (9)
           - `README.md`
@@ -2179,6 +2179,7 @@
       - `ytReplyCount.extra.test.js`
       - `ytReplyCount.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `ytReplyCount.test.js`
+      - `ytReportFilename.property.test.js`
       - `ytReportHtml.js` — YouTube 版の「💾 HTML（記録レポート）」と「📊 マーケ（分析レポート）」を組み立てる純粋関数
       - `ytReportHtml.test.js`
       - `ytShimBuildReuse.wiring.test.js`
@@ -4205,6 +4206,7 @@
     - `supportGrowthInsights.test.js`
     - `supportGrowthTileSrc.js` — 応援グリッド用タイル画像 URL の優先解決（純関数）
     - `supportGrowthTileSrc.test.js`
+    - `supportLaneSelf.property.test.js`
     - `supportTimelineGuard.extra.test.js`
     - `supportTimelineGuard.js` — 応援タイムラインの重い全件読み込みを実行してよいか判定する。
     - `supportTimelineGuard.test.js`
@@ -4653,6 +4655,7 @@
     - `voiceReadQueue.test.js`
     - `voiceReaderLease.js` — 同じ配信を会場とコメビュの両方で開いた時、読み上げるのは片方だけにする(v0.1.1794)。
     - `voiceReaderLease.test.js`
+    - `voiceReading.property.test.js`
     - `voiceReadingNormalize.js` — 読み上げる本文を「耳で聞いて自然」に整える純関数(会場・コメビュ・スマホ共通)。
     - `voiceReadingNormalize.test.js`
     - `voiceSilenceRecovery.js` — 【層】L0 判定層(ブラウザI/Oは呼び出し側へ委譲)
