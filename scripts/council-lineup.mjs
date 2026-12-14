@@ -1003,6 +1003,21 @@ export const LINEUP = [
   //     11/23 以降に増えた :free は無い（最新は 11/13 の ling-3.2-flash）。nemotron-3.5-super-vl:free・lightning:free・nano-omni:free・ernie-5.5・flint・lfm-3 は本文0。
   //   - sambanova: gemma-4-31B-it は一斉試験で1回 200 だったが、続けて 402×3（支払い方法の登録を要求）。全モデル 402＝不採用（支払い登録はしない）。
 
+  // ★★2026-12-14 名簿の点検（会議メンバーを12/14時点の最新へ）。実測はすべて りんくのPC・scripts/council-trial.mjs（本番条件）。
+  //  生データは同PCの github/_scratch/council-1214/（trial-all・trial-retry。コミットしない）。
+  //  名簿21体を一斉に1回: 20/21 OK。落ちたのは gemini-3.5-flash-lite の 503（試し直し 3回で 2/3・2.4〜8.2秒＝撤去しない決まりのまま主力に据え置き）。
+  //   410/402/404 は0件＝撤去なし。追加・入れ替えなし（席数21のまま）。
+  //  昇格なし: 12/07 以降の実会議（12/09 の4本）に出たのは常連4〜5体だけで、予備(weight3)は一度も召集されていない＝「7日以上空けた2回」の記録が作れない。
+  //  観察（撤去理由ではない）: cloudflare/gpt-oss-20b（w3）が 12/09 の実会議2本で reasoning-only（finish=length・reasoning_len=88）。試験では 1/1（5.9秒・1952字）。
+  //  見送り（理由つき）:
+  //   - Qwen4-35B-A3B（12/4）・MiniMax M4（12/3）・GLM 5.4（12/2）: groq・NVIDIA・Cloudflare・sakura・OpenRouter(:free)・Gemini のどの /models にも無い。
+  //   - mistral/codestral-latest・2508: 11/26 の 402 が解けて 4/4 OK（3.9〜4.5秒・971〜1212字）。ただし同じキーの他モデルは 429 のままで、
+  //     無料で呼べているのか課金が有効になったのかを確かめられない＋実装レビューは laguna・kimi-k2.7-code・qwen2.5-coder の3席で足りている＝戻さない。
+  //   - gemini-omni-1.2-flash: 429（無料枠なし）。gemini-decision-1: generateContent は 404（Decisions API 専用＝分類器で使用中、席には使わない）。
+  //   - gemini-3.5/3.6/3.7/3.8-flash・3.1-flash-lite: OK だが 3-flash-preview より速くない／汎用は足りている。gemini-3.1-pro・4-carbon・4-neon は 429、4-argon は 404。
+  //   - nvidia/kimi-k3.1-pro: 120秒切れのあと推論オフで 94秒 1回 OK（不安定のまま）。mistral-large-4・glm-5.3-flash・step-5-preview: 本文0。
+  //     nemotron-3-nano-omni: 推論オフで OK だが汎用は足りている。Cloudflare の新顔（phonellm-mini・llama-4-scout・granite-4.0-h-micro・inkling 等）は課金の経路＝席を増やさない。
+  //   - openrouter の :free 新顔（muse-ember-1.1・flint・lfm-3 等）は本文0、gemma-4 は 429。sambanova は全部 402。
   // ★★2026-12-07 名簿の点検（会議メンバーを12/07時点の最新へ）。実測はすべて りんくのPC・scripts/council-trial.mjs（本番条件）。
   //  生データは同PCの github/_scratch/council-1207/（trial-all・trial-new・classifier-eval。コミットしない）。
   //  名簿のうち無料の16体（cloudflare・local を除く）を一斉に1回: 15/16 OK。落ちたのは gemini-4-hydrogen の 503 だけ（撤去しない決まりのまま）。
