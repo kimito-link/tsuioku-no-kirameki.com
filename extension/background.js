@@ -2284,7 +2284,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 /*        =ツールバー押下は従来どおり POP。奪わない(事故の直接原因)       */
 /* ------------------------------------------------------------------ */
 const OPEN_SIDE_PANEL_MESSAGE_TYPE = 'NLS_OPEN_SIDE_PANEL';
-const SIDE_PANEL_LV_RE = /^lv\d{1,15}$/;
+// ch…(チャンネル枠)も通す(src/lib/broadcastUrl.js の isBroadcastId と同じ規約)。lv だけだと ch のタブでパネルが配信を見失う。
+const SIDE_PANEL_LV_RE = /^(lv|ch)\d{1,15}$/;
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || msg.type !== OPEN_SIDE_PANEL_MESSAGE_TYPE) return undefined;
@@ -3946,7 +3947,7 @@ chrome.action.onClicked.addListener((tab) => {
        */
       const lvFromTab = (() => {
         try {
-          const m = /\/watch\/(lv\d{1,15})/.exec(String((tab && tab.url) || ''));
+          const m = /\/watch\/(lv\d{1,15}|ch\d{1,15})/.exec(String((tab && tab.url) || ''));
           return m && SIDE_PANEL_LV_RE.test(m[1]) ? m[1] : '';
         } catch {
           return '';
