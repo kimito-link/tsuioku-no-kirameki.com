@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2451',
+    date: '2026-12-14',
+    summary: '名前読みでニックネームを読むようにしました',
+    items: Object.freeze([
+      'コメビュでその人に付けたニックネームが、名前読みをONにしたときの声には使われず、元の名前のまま読まれていたのを直しました',
+      '読みにくい名前に読み仮名のニックネームを付けたり、匿名さんに名前を付けたりすると、一覧と同じ名前で読み上げます',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2450',
     date: '2026-12-14',
     summary: 'YouTubeの保存ファイル名の化けを直しました',

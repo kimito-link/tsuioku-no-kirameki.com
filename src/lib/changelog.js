@@ -22,6 +22,15 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2471',
+    date: '2026-12-14',
+    summary: '連投しても自分のコメントの印が消えないように',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      '横の欄から続けて送ったコメントや、ページの欄と同時に送ったコメントにも「自分のコメント」の印が残るようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2470',
     date: '2026-12-14',
     summary: '同じギフトの2回目の通知も数えるようにしました',
@@ -222,15 +231,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       'コメビュで名前読みを切り替えると、開いたままの会場の声も次のコメントから切り替わるようになりました',
       'コメビュで人ごとの声を変えたときも、会場を開き直さずに次のコメントから新しい声で読むようになりました',
       '「w w w w」のように空白で区切った笑いも、続けて書いた「www」と同じく「わらわら」と読むようになりました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2451',
-    date: '2026-12-14',
-    summary: '名前読みでニックネームを読むようにしました',
-    items: Object.freeze([
-      'コメビュでその人に付けたニックネームが、名前読みをONにしたときの声には使われず、元の名前のまま読まれていたのを直しました',
-      '読みにくい名前に読み仮名のニックネームを付けたり、匿名さんに名前を付けたりすると、一覧と同じ名前で読み上げます',
     ]),
   })
 ]);
