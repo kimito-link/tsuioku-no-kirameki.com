@@ -431,7 +431,7 @@ import { NICO_USER_FOLLOWING_FETCH_MESSAGE_TYPE } from '../lib/nicoUserFollowing
 import { extractNicoUserBroadcastStats } from '../lib/nicoUserProfilePage.js';
 import { normalizeBroadcasterProfileModel } from '../lib/broadcasterProfileCard.js';
 import { appendGiftEvents } from '../lib/giftEventStore.js';
-import { claimGiftCommentThrowKey } from '../lib/giftCommentThrowKey.js';
+import { claimGiftCommentThrowKeys, countGiftNoticeRowsTogether, giftNoticeRowFacts } from '../lib/giftCommentThrowKey.js';
 import { createItemlessGiftHold } from '../lib/giftItemlessHold.js';
 import { createGiftStorageRmw } from '../lib/giftStorageRmw.js';
 import { resolveGiftSenderBucketKey } from '../lib/giftSenderObservation.js';
@@ -1410,29 +1410,25 @@ const ndgrGiftItemlessHold = createItemlessGiftHold({ onFlush: writeNdgrGiftUser
  * @param {{ sender: string, item: string, point: number, rank?: number }} parsed
  * @param {string} rawText
  * @param {unknown} [commentNo] 分かるときのコメント番号(無ければ本文だけで1回と数える)
+ * @param {number} [seenTogether] #1341: 番号の無い同じ本文の行が、1回の走査で同じコメント欄にいくつ並んでいたか
  */
-function recordGiftCommentObservation(parsed, rawText, commentNo) {
+function recordGiftCommentObservation(parsed, rawText, commentNo, seenTogether) {
   const _d = getRankingLifetimeDiag();
-  const key = claimGiftCommentThrowKey(_d.giftCommentThrowSeen, rawText, commentNo);
-  if (!key || _d.giftCommentObservations.has(key)) return;
-  /** @type {{ sender: string, item: string, point: number, rank?: number, firstObservedAt: number }} */
-  const entry = {
-    sender: parsed.sender,
-    item: parsed.item,
-    point: parsed.point,
-    firstObservedAt: Date.now()
-  };
-  if (typeof parsed.rank === 'number' && Number.isFinite(parsed.rank)) {
-    entry.rank = parsed.rank;
+  const keys = claimGiftCommentThrowKeys(_d.giftCommentThrowSeen, rawText, commentNo, seenTogether).filter((k) => !_d.giftCommentObservations.has(k));
+  if (!keys.length) return;
+  for (const key of keys) {
+    /** @type {{ sender: string, item: string, point: number, rank?: number, firstObservedAt: number }} */
+    const entry = { sender: parsed.sender, item: parsed.item, point: parsed.point, firstObservedAt: Date.now() };
+    if (typeof parsed.rank === 'number' && Number.isFinite(parsed.rank)) entry.rank = parsed.rank;
+    _d.giftCommentObservations.set(key, entry);
   }
-  _d.giftCommentObservations.set(key, entry);
   // v0.1.780: 会場の投げ演出は nls_gift_events_<lv> を主トリガにするが、NDGR 構造化 gift event は
   //   配信によって来ない(実機 gifts:0・giftPoints はある)。DOM スキャンで拾えたギフトコメントも
   //   同じ storage へ append し、会場が確実に投げられるようにする(唯一拾えている経路を会場へ流す)。
   //   userId は gift コメントからは取れない(名無しが多い)→空のまま=会場側は crowdBubbleAnchor 起点。
   if (liveId && hasExtensionContext()) {
     const eventsKey = `nls_gift_events_${liveId}`;
-    const incoming = [{ userId: '', nickname: parsed.sender, itemName: parsed.item, point: parsed.point }];
+    const incoming = keys.map(() => ({ userId: '', nickname: parsed.sender, itemName: parsed.item, point: parsed.point }));
     // v0.1.786: 有界化(boundedGiftStorageRmw)で永久 pending スロットの積み上げを防ぐ。
     void boundedGiftStorageRmw(
       eventsKey,
@@ -1522,11 +1518,13 @@ function harvestGiftCommentsFromCommentTableDom() {
     const giftRows = document.querySelectorAll('[data-comment-type="gift"]');
     probe.giftRowCount = giftRows.length;
     let sampled = 0;
+    /** @type {{ p: NonNullable<ReturnType<typeof parseGiftCommentText>>, text: string, commentNo: unknown, group: unknown }[]} */
+    const found = [];
     for (const row of giftRows) {
       if (!(row instanceof HTMLElement)) continue;
       if (isInsideRecommendedLiveSection(row)) continue;
-      const textEl = row.querySelector('.comment-text');
-      const trimmed = (textEl?.textContent || '').trim();
+      const facts = giftNoticeRowFacts(row);
+      const trimmed = facts.text;
       if (sampled < 3 && trimmed) {
         probe.giftRowSamples.push(trimmed.slice(0, 100));
         sampled += 1;
@@ -1535,9 +1533,12 @@ function harvestGiftCommentsFromCommentTableDom() {
       const p = parseGiftCommentText(trimmed);
       if (p) {
         probe.parsedCount += 1;
-        recordGiftCommentObservation(p, trimmed, row.querySelector('.comment-number')?.textContent);
+        // #1341: 実配信のギフト通知は番号セルが空。同じコメント欄(grid)に同じ本文の行がいくつ並ぶかで数える。
+        found.push({ p, ...facts });
       }
     }
+    const together = countGiftNoticeRowsTogether(found);
+    for (const f of found) recordGiftCommentObservation(f.p, f.text, f.commentNo, together.get(f.text) || 1);
   } catch { /* no-op */ }
 
   /** @type {any} */ (globalThis).__nls_gift_comment_scan_probe__ = {
