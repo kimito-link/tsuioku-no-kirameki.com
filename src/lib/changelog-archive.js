@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2449',
+    date: '2026-12-14',
+    summary: 'あとから埋めたYouTubeの絵文字を直しました',
+    items: Object.freeze([
+      '配信が終わったあとにあとから埋めたYouTubeのコメントで、絵文字が「folded_hands」のような英語の名前の文字で出ていたのを直しました',
+      'チャット欄で見たときと同じく🙏のような絵文字のまま並ぶようになり、書き出したファイルでも同じ字のまま残ります',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2448',
     date: '2026-12-14',
     summary: '同じコメントが2回出ることがあったのを直しました',
