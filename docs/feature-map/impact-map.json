@@ -8606,6 +8606,16 @@
       ]
     },
     {
+      "file": "src/lib/giftItemlessHold.js",
+      "featureCount": 1,
+      "features": [
+        "content"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)"
+      ]
+    },
+    {
       "file": "src/lib/giftItemsMirror.js",
       "featureCount": 1,
       "features": [

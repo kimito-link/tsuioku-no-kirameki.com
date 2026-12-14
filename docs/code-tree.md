@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 19 / 1621 件
+## ⚠️ 役割コメントが無いソース 19 / 1622 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1307,7 +1307,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3390)
+- 📁 **src/** (3394)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1738,7 +1738,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2978)
+  - 📁 **lib/** (2982)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2706,6 +2706,7 @@
     - `commenterFollowCache.js` — コメンター（数値 userId）のフォロー/フォロワー数・プレミアム・LV を userId 単位でためる
     - `commenterFollowCache.test.js`
     - `commenterFollowCsvFormula.test.js`
+    - `commenterFollowLiveSnapshot.wiring.test.js`
     - `commenterFollowTimingLarge.test.js`
     - `commenterFollowingListCache.js` — コメンター（数値 userId）のフォロー先 userId リスト横断キャッシュ。
     - `commenterFollowingListCache.test.js`
@@ -2965,6 +2966,8 @@
     - `giftHistorySourcePreference.test.js`
     - `giftHistoryViewModel.js` — 北極星ギフト履歴レーン用 ViewModel（送り主集計 + 個別投げ一覧）。
     - `giftHistoryViewModel.test.js`
+    - `giftItemlessHold.js` — NDGR のギフトを保存する前の取り込み口で、「アイテム無しの1件」を少しだけ待たせる(#1334・#1344)。
+    - `giftItemlessTwin.test.js`
     - `giftItemsMirror.js` — ニコ生の公式ギフト欄(gift.nicovideo.jp/…/purchase の子の窓)のアイテムを会場に並べるための読み取りと押下(v0.1.1875)。
     - `giftItemsMirror.test.js`
     - `giftLaneOfficialFill.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -3544,6 +3547,7 @@
     - `nicoUserProfileSwThrottle.test.js`
     - `nicoadCelebrationKey.js` — ニコ広/ギフトのシステムコメント演出を「同じコメントで二度光らせない」ための
     - `nicoadCelebrationKey.test.js`
+    - `nicoadContribStorage.wiring.test.js`
     - `nicoadContributionRankingApi.js` — ニコニ広告(nicoad)「貢献度ランキング」無認証 JSON API の URL 組立 & 正規化（純関数）。
     - `nicoadContributionRankingApi.test.js`
     - `nicoadLimitContract.test.js`

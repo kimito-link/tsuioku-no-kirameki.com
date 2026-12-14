@@ -22,6 +22,18 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2469',
+    date: '2026-12-14',
+    summary: '1回のギフトが2回分に数えられる不具合を直しました',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      'ギフトを1回贈ると回数とptが2回分になっていたのを、1回分で数えるようにしました',
+      'コメビュにギフトの行が2行出ていたのを、本当のギフト名の1行だけにしました',
+      '会場の投げ演出・効果音・読み上げが1回のギフトで2回出ていたのを1回にしました',
+      '同じ人が続けて2回贈ったときは、今までどおり2回として数えます',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2468',
     date: '2026-12-14',
     summary: '連投しても自分のコメントの印が消えにくく',
@@ -219,15 +231,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     items: Object.freeze([
       'YouTubeの配信の記録やマーケ分析を保存するとき、配信タイトルの40字目にかかる絵文字が半分に切れて、ファイル名の最後に「�」が出ていたのを直しました',
       '半分に切れてしまう絵文字はファイル名に入れないようにしたので、保存したファイルの名前が化けずに読めます',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2449',
-    date: '2026-12-14',
-    summary: 'あとから埋めたYouTubeの絵文字を直しました',
-    items: Object.freeze([
-      '配信が終わったあとにあとから埋めたYouTubeのコメントで、絵文字が「folded_hands」のような英語の名前の文字で出ていたのを直しました',
-      'チャット欄で見たときと同じく🙏のような絵文字のまま並ぶようになり、書き出したファイルでも同じ字のまま残ります',
     ]),
   })
 ]);
