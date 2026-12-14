@@ -234,6 +234,10 @@ const VOICE_READING_ENABLED_KEY = KEY_VOICE_READING_ENABLED;
 const VOICE_ASSIGNMENTS_KEY = KEY_VOICE_ASSIGNMENTS;
 /** v0.1.699: 名前(ハンドルネーム)も読むか。既定OFF=本文だけ読む(ユーザー要望)。 */
 const VOICE_READ_NAME_KEY = KEY_VOICE_READ_NAME_ENABLED;
+/** 読み上げの設定キー(起動時に読み、onChanged でも追従する・applyVoiceSettings が当てる)。ON/OFF は別扱い。 */
+const COMEVIEW_VOICE_SETTING_KEYS = [
+  VOICE_ASSIGNMENTS_KEY, VOICE_READ_NAME_KEY, KEY_VOICE_VOLUME_PERCENT, KEY_VOICE_PERSON_MODES, KEY_VOICE_SKIP_SYMBOLS
+];
 
 let _liveId = '';
 /** v0.1.1861: 配信者(混雑時でも読む)。content が書く nls_live_broadcaster_ctx_v1 の写し。 */
@@ -1565,6 +1569,25 @@ function enqueueVoiceTimelineItems(items) {
   if (_voiceQueue.length) void drainVoiceQueue();
 }
 
+/**
+ * 2026-12-14: 読み上げの設定(人ごとの声・名前読み・音量・人ごとの読み方・記号)を【1か所】で当てる。
+ *   起動時の読み込みと、ポップアップ・会場・もう1つのコメビュで変えたとき(onChanged)の両方がここを通る。
+ *   名前読みの ON/OFF だけ onChanged に無く、別の窓で切り替えても、このコメビュを開き直すまで前の設定で読んでいた。
+ *   キーの一覧も1つ(COMEVIEW_VOICE_SETTING_KEYS)なので、起動時だけ読んで追従しない設定が二度とできない。
+ * @param {Record<string, unknown>} values 変わったキーだけ(起動時は全キー)。値が undefined なら既定へ戻す。
+ */
+function applyVoiceSettings(values) {
+  const has = (/** @type {string} */ k) => Object.prototype.hasOwnProperty.call(values, k);
+  if (has(VOICE_ASSIGNMENTS_KEY)) _voiceAssignments = normalizeVoiceAssignments(values[VOICE_ASSIGNMENTS_KEY]);
+  if (has(KEY_VOICE_VOLUME_PERCENT)) _voiceVolumePercent = normalizeVoiceVolumePercent(values[KEY_VOICE_VOLUME_PERCENT]);
+  if (has(KEY_VOICE_PERSON_MODES)) _voicePersonModes = voicePersonModeMap(values[KEY_VOICE_PERSON_MODES]);
+  if (has(KEY_VOICE_SKIP_SYMBOLS)) setVoiceSymbolSkip(values[KEY_VOICE_SKIP_SYMBOLS]);
+  if (has(VOICE_READ_NAME_KEY)) {
+    _voiceReadNameEnabled = values[VOICE_READ_NAME_KEY] === true;
+    updateVoiceToggle();
+  }
+}
+
 async function initializeVoiceReading() {
   if (isObsMode()) return;
   let bag = {};
@@ -1573,26 +1596,15 @@ async function initializeVoiceReading() {
     //   既定(読み上げOFF・割当なし)で始まり、後で設定変更を onChanged が拾う。
     bag = await runStorageOpWithTimeout(
       () =>
-        chrome.storage.local.get([
-          VOICE_READING_ENABLED_KEY,
-          VOICE_ASSIGNMENTS_KEY,
-          VOICE_READ_NAME_KEY,
-          KEY_VOICE_VOLUME_PERCENT,
-          KEY_VOICE_PERSON_MODES,
-          KEY_VOICE_SKIP_SYMBOLS
-        ]),
+        chrome.storage.local.get([VOICE_READING_ENABLED_KEY, ...COMEVIEW_VOICE_SETTING_KEYS]),
       COMEVIEW_BOOT_READ_TIMEOUT_MS
     );
   } catch {
     bag = {};
   }
   if (!bag || typeof bag !== 'object') bag = {};
-  _voiceAssignments = normalizeVoiceAssignments(bag[VOICE_ASSIGNMENTS_KEY]);
-  _voiceReadNameEnabled = bag[VOICE_READ_NAME_KEY] === true;
-  _voiceVolumePercent = normalizeVoiceVolumePercent(bag[KEY_VOICE_VOLUME_PERCENT]);
-  _voicePersonModes = voicePersonModeMap(bag[KEY_VOICE_PERSON_MODES]);
-  setVoiceSymbolSkip(bag[KEY_VOICE_SKIP_SYMBOLS]);
-  updateVoiceToggle();
+  const boot = /** @type {Record<string, unknown>} */ (bag);
+  applyVoiceSettings(Object.fromEntries(COMEVIEW_VOICE_SETTING_KEYS.map((k) => [k, boot[k]])));
   // ?voice=1 で起動された(パネルの「読み上げ」ボタン経由)場合は、保存状態に関わらず読み上げON。
   let forceVoiceOn = false;
   try {
@@ -2896,15 +2908,10 @@ function wireStorageChanges() {
         void requestFullRefresh();
       }
     }
-    if (changes[KEY_VOICE_PERSON_MODES]) _voicePersonModes = voicePersonModeMap(changes[KEY_VOICE_PERSON_MODES].newValue);
-    if (changes[KEY_VOICE_SKIP_SYMBOLS]) setVoiceSymbolSkip(changes[KEY_VOICE_SKIP_SYMBOLS].newValue);
-    if (changes[KEY_VOICE_VOLUME_PERCENT]) {
-      _voiceVolumePercent = normalizeVoiceVolumePercent(changes[KEY_VOICE_VOLUME_PERCENT].newValue);
-    }
-    if (!isObsMode() && changes[VOICE_ASSIGNMENTS_KEY]) {
-      _voiceAssignments = normalizeVoiceAssignments(
-        changes[VOICE_ASSIGNMENTS_KEY].newValue
-      );
+    if (!isObsMode()) {
+      applyVoiceSettings(Object.fromEntries(
+        COMEVIEW_VOICE_SETTING_KEYS.filter((k) => changes[k]).map((k) => [k, changes[k].newValue])
+      ));
     }
     if (!isObsMode() && changes[VOICE_READING_ENABLED_KEY]) {
       const nextEnabled = changes[VOICE_READING_ENABLED_KEY].newValue === true;
