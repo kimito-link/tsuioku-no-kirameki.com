@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CH_PROGRAM_READ_EARLIER_MARGIN_MS,
   CH_PROGRAM_READ_STICKY_MS,
   chProgramReadDataUpdatedAt,
   chProgramReadIdCandidates,
@@ -69,7 +70,7 @@ describe('pickChProgramReadId', () => {
       nowMs: NOW,
       probeBag: probe({ ch2646436: NOW - 7 * 24 * 60 * MIN, lv349000099: NOW - 2000 })
     });
-    expect(r).toMatchObject({ readId: 'lv349000099', reason: 'canonical_newer' });
+    expect(r).toMatchObject({ readId: 'lv349000099', reason: 'raw_before_program' });
   });
   it('ch… に何も無く lv… にある → lv…', () => {
     expect(pickChProgramReadId({ rawId: 'ch2646436', aliasBag: alias, nowMs: NOW, probeBag: probe({ lv349000099: 1 }) }).readId).toBe('lv349000099');
@@ -85,5 +86,42 @@ describe('pickChProgramReadId', () => {
   it('前に選んだ方が無いときは新しい方(ch… が新しければ ch…)', () => {
     const bag = probe({ ch2646436: NOW, lv349000099: NOW - 60 * MIN });
     expect(pickChProgramReadId({ rawId: 'ch2646436', aliasBag: alias, nowMs: NOW, probeBag: bag })).toMatchObject({ readId: 'ch2646436', reason: 'raw_newer' });
+  });
+});
+
+describe('pickChProgramReadId — 開いた直後(lv… にまだ何も書かれていない数秒・2026-12-14)', () => {
+  const WEEK = 7 * 24 * 60 * MIN;
+  it('★ch… の最後の書き込みが今の番組より前(先週)なら、lv… が空でも lv…(先週までの記録を見せない)', () => {
+    const r = pickChProgramReadId({ rawId: 'ch2646436', aliasBag: alias, nowMs: NOW, probeBag: probe({ ch2646436: NOW - WEEK }) });
+    expect(r).toMatchObject({ readId: 'lv349000099', reason: 'raw_before_program' });
+  });
+  it('ch… も lv… も空なら lv…(content がこれから書くキー)', () => {
+    expect(pickChProgramReadId({ rawId: 'ch2646436', aliasBag: alias, nowMs: NOW, probeBag: {} })).toMatchObject({ readId: 'lv349000099', reason: 'raw_before_program' });
+  });
+  it('★ch… にいま書いている(番組を確かめられず退避中)なら ch… のまま', () => {
+    const r = pickChProgramReadId({ rawId: 'ch2646436', aliasBag: alias, nowMs: NOW, probeBag: probe({ ch2646436: NOW - 2000 }) });
+    expect(r).toMatchObject({ readId: 'ch2646436', reason: 'canonical_empty' });
+  });
+  it('番組の開始の少し前(余裕の内)に書かれた ch… は今の番組の分とみなす(時計のずれ・続けて始まる枠)', () => {
+    const t = NOW - 60 * MIN - CH_PROGRAM_READ_EARLIER_MARGIN_MS + 1000;
+    expect(pickChProgramReadId({ rawId: 'ch2646436', aliasBag: alias, nowMs: NOW, probeBag: probe({ ch2646436: t }) }).readId).toBe('ch2646436');
+    const t2 = NOW - 60 * MIN - CH_PROGRAM_READ_EARLIER_MARGIN_MS - 1000;
+    expect(pickChProgramReadId({ rawId: 'ch2646436', aliasBag: alias, nowMs: NOW, probeBag: probe({ ch2646436: t2 }) }).readId).toBe('lv349000099');
+  });
+  it('開始前の待合室: 対応表の at が beginAtMs より早ければ at で比べる(at の後に書かれた ch… は今の分)', () => {
+    const waiting = { ch2646436: { lv: 'lv349000099', beginAtMs: NOW + 30 * MIN, at: NOW - 5 * MIN } };
+    expect(pickChProgramReadId({ rawId: 'ch2646436', aliasBag: waiting, nowMs: NOW, probeBag: probe({ ch2646436: NOW - MIN }) }).readId).toBe('ch2646436');
+    expect(pickChProgramReadId({ rawId: 'ch2646436', aliasBag: waiting, nowMs: NOW, probeBag: probe({ ch2646436: NOW - WEEK }) }).readId).toBe('lv349000099');
+  });
+  it('対応表が無い・古い・beginAtMs が無いときは今までどおり(先週の ch… でも ch…)', () => {
+    const old = probe({ ch2646436: NOW - WEEK });
+    expect(pickChProgramReadId({ rawId: 'ch2646436', aliasBag: null, nowMs: NOW, probeBag: old }).readId).toBe('ch2646436');
+    expect(pickChProgramReadId({ rawId: 'ch2646436', aliasBag: alias, nowMs: NOW + CH_PROGRAM_ALIAS_FRESH_MS, probeBag: old }).readId).toBe('ch2646436');
+    const noBegin = { ch2646436: { lv: 'lv349000099', at: NOW - 10 * MIN } };
+    expect(pickChProgramReadId({ rawId: 'ch2646436', aliasBag: noBegin, nowMs: NOW, probeBag: old })).toMatchObject({ readId: 'ch2646436', reason: 'canonical_empty' });
+  });
+  it('前に ch… を選んでいても、ch… が今の番組より前なら lv… へ(30 秒の据え置きより先に見る)', () => {
+    const bag = probe({ ch2646436: NOW - WEEK, lv349000099: NOW - WEEK + 10_000 });
+    expect(pickChProgramReadId({ rawId: 'ch2646436', aliasBag: alias, nowMs: NOW, probeBag: bag, prevReadId: 'ch2646436' }).readId).toBe('lv349000099');
   });
 });

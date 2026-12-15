@@ -412,7 +412,8 @@ import {
   giftHistoryThrowsStorageKey,
   buildGiftSubAppPayloadFromDomRelay,
   buildKokenGiftPersistPayload,
-  mergeGiftSubAppHistoryPayload
+  mergeGiftSubAppHistoryPayload,
+  resolveKokenGiftHistoryTarget
 } from '../lib/kokenGiftHistoryApi.js';
 import { fetchKokenGiftHistoryAllViaExtension } from '../lib/kokenGiftHistoryFetchClient.js';
 import { shouldRunExternalFetchWhileHidden } from '../lib/hiddenTabExternalFetchGate.js';
@@ -15586,15 +15587,15 @@ function maybeFetchKokenGiftHistoryMirrorOnce() {
   try {
     if (!hasExtensionContext()) return;
     if (typeof window !== 'undefined' && window.self !== window.top) return;
-    const lid = String(liveId || '')
-      .trim()
-      .toLowerCase();
-    if (!/^lv\d{1,15}$/.test(lid)) return;
+    const lid = String(liveId || '').trim().toLowerCase();
+    // ch のタブで ch… に退避中でも、番組(socialGroup 確認済み)が分かっていれば その lv… で叩き、保存は lid(読み手が読むキー)へ
+    const target = resolveKokenGiftHistoryTarget(lid, chStorageState?.committed === lid ? chStorageState.programLv : '');
+    if (!target) return;
     const now = Date.now();
     if (now - _kokenGiftHistoryApiLastAttemptAt < KOKEN_GIFT_HISTORY_API_MIN_GAP_MS) return;
     _kokenGiftHistoryApiLastAttemptAt = now;
     void (async () => {
-      const jsonPages = await fetchKokenGiftHistoryAllViaExtension(lid, {
+      const jsonPages = await fetchKokenGiftHistoryAllViaExtension(target.apiLv, {
         timeoutMs: 8000,
         maxPages: 15
       });
@@ -15611,7 +15612,7 @@ function maybeFetchKokenGiftHistoryMirrorOnce() {
           bag[subKey] && typeof bag[subKey] === 'object' ? bag[subKey] : null;
         const { subApp, throws } = buildKokenGiftPersistPayload(jsonPages, prevSub, {
           now: Date.now(),
-          liveId: lid
+          liveId: target.apiLv
         });
         /** @type {Record<string, unknown>} */
         const persist = {};

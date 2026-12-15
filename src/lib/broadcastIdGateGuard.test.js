@@ -82,16 +82,16 @@ const ALLOWLIST = Object.freeze([
   {
     file: 'src/extension/content-entry.js',
     pattern: 'anchoredLv',
-    count: 6,
-    reason: 'ギフト履歴・audition・イベント参加の API(lv だけ)・配信者プロフィール(nvapi 数値 uid)・較正ログ・演出 DOM の取り役の切り分け'
+    count: 5,
+    reason: 'audition・イベント参加の API(lv だけ)・配信者プロフィール(nvapi 数値 uid)・較正ログ・演出 DOM の取り役の切り分け(ギフト履歴は 2026-12-14 に kokenGiftHistoryApi.js の resolveKokenGiftHistoryTarget へ)'
   },
   { file: 'src/extension/content-entry.js', pattern: 'slashLv', count: 1, reason: 'おすすめリンクの並べ替えで lv の watch を優先する点数' },
   { file: 'src/extension/content-entry.js', pattern: 'lvOnlyCapture', count: 1, reason: 'nicoad の /live/publish/lv… パス' },
   {
     file: 'src/extension/popup-entry.js',
     pattern: 'anchoredLv',
-    count: 9,
-    reason: '北極星レーン(イベントランキング・時間切れ監視・スコアキー)・koken 同期・配信者プロフィール・cdb 要約(コメント IDB 停止中)ほか'
+    count: 7,
+    reason: '北極星レーン(イベントランキング・時間切れ監視・スコアキー)・配信者プロフィール・cdb 要約(コメント IDB 停止中)ほか(koken ギフト履歴の同期は 2026-12-14 に resolveKokenGiftHistoryTarget へ)'
   },
   { file: 'src/extension/popup-entry.js', pattern: 'slashLv', count: 1, reason: 'おすすめリンクの並べ替えで lv の watch を優先する点数' },
   { file: 'src/extension/popup/eventLiveBoardPopup.js', pattern: 'anchoredLv', count: 1, reason: 'イベントのスコアランキングの保存キーが lv 単位' },
