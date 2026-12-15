@@ -762,6 +762,7 @@ import { buildDevMonitorVizHtml } from '../lib/devMonitorVizHtml.js';
 import { buildGiftSubAppHistoryBlocksHtml } from '../lib/giftSubAppHistoryBlocksHtml.js';
 import { buildDevMonitorGiftRankingExtrasHtml } from '../lib/devMonitorGiftRankingExtrasHtml.js';
 import { buildGiftQuickStatsHtml } from '../lib/giftQuickStatsHtml.js';
+import { giftThrowerSourcesFromBag, giftThrowerStorageKeys } from '../lib/giftThrowerSources.js';
 import { buildStoryUserLaneRenderSignature } from '../lib/storyUserLaneRenderSignature.js';
 import { buildEventSelfStatusHeaderHtml } from '../lib/eventSelfStatusHeaderHtml.js'; import { refreshEventLiveBoardAsync, isEventLiveBoardActive } from './popup/eventLiveBoardPopup.js';
 import { topSupportRankLineModels } from '../lib/topSupportRankStripLines.js';
@@ -3872,17 +3873,16 @@ async function renderGiftQuickStatsPanel(liveId) {
     return;
   }
   try {
-    const gk = giftUsersStorageKey(lid);
-    const bag = await chrome.storage.local.get(gk);
-    const raw = bag[gk];
-    const users = Array.isArray(raw) ? raw : [];
+    // 人数はマーケ・HTML レポートと同じ3つの記録(送り主一覧・個別イベント・公式履歴)から数える
+    const src = giftThrowerSourcesFromBag(await chrome.storage.local.get(giftThrowerStorageKeys(lid)), lid);
+    const users = src.giftUsers;
     if (!users.length) {
       setInnerHtmlIfChanged(mount, '<p class="nl-sub">まだギフト・広告ユーザーが記録されていません。</p>'); // v0.1.2308: 同じなら作り直さない
       return;
     }
     // C-7 pure refactor: users→見出し+リスト HTML 組み立ては giftQuickStatsHtml.js に抽出
     //   （挙動不変・test 済）。storage read・空状態文言・innerHTML 代入は popup に残す。
-    setInnerHtmlIfChanged(mount, buildGiftQuickStatsHtml(users));
+    setInnerHtmlIfChanged(mount, buildGiftQuickStatsHtml(users, src));
   } catch {
     noteHtmlWrittenElsewhere(mount); mount.textContent = '読み込みに失敗しました。';
   }

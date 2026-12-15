@@ -36,3 +36,15 @@ export function excludeBroadcasterFromCommentEntries(entries, broadcasterUid) {
     return entryUid !== uid;
   });
 }
+
+/**
+ * 集計から除く「配信者本人」の userId（ポップアップ・HTML レポート・マーケ分析の共通の決まり）。
+ *   watch のスナップショットの broadcasterUserId（embedded-data 由来）だけを見る。
+ *   取れない（チャンネル放送など）ときは '' ＝誰も除かない。
+ *
+ * @param {{ broadcasterUserId?: unknown }|null|undefined} snapshot
+ * @returns {string}
+ */
+export function aggregationBroadcasterUserId(snapshot) {
+  return String(snapshot?.broadcasterUserId ?? '').trim();
+}

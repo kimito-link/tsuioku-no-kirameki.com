@@ -110,7 +110,11 @@ import {
   NICO_USER_PROFILE_FETCH_MESSAGE_TYPE
 } from '../../../lib/nicoUserProfileApi.js';
 import { NICO_USER_FOLLOWING_FETCH_MESSAGE_TYPE } from '../../../lib/nicoUserFollowingApi.js';
-import { readStoredGiftEvents } from '../../../lib/giftItemlessCollapse.js';
+import { giftThrowerSourcesFromBag, giftThrowerStorageKeys } from '../../../lib/giftThrowerSources.js';
+import {
+  aggregationBroadcasterUserId,
+  excludeBroadcasterFromCommentEntries
+} from '../../../lib/excludeBroadcasterFromCommentEntries.js';
 import {
   KEY_COMMENTER_FOLLOW_CACHE,
   KEY_COMMENTER_FOLLOWING_LIST_CACHE,
@@ -543,7 +547,7 @@ export async function buildHtmlReportDocument(
 
   const giftParticipationPromise = isBroadcastId(lidForSummary)
     ? chrome.storage.local
-        .get([giftUsersStorageKey(lidForSummary), `nls_gift_events_${lidForSummary}`])
+        .get(giftThrowerStorageKeys(lidForSummary))
         .catch(() => ({}))
     : Promise.resolve({});
 
@@ -611,9 +615,7 @@ export async function buildHtmlReportDocument(
   // 0.1.17 (R): 配信者本人 userId をスナップショットから取得し、応援コメント集計
   // から除外。HTML レポートのユーザー別テーブル / サムネ付き一覧 / 全コメント一覧
   // 全てに反映（配信者は応援される側で、応援する側ではない）。
-  const reportBroadcasterUserId = String(
-    snapshot?.broadcasterUserId || ''
-  ).trim();
+  const reportBroadcasterUserId = aggregationBroadcasterUserId(snapshot);
   // 0.1.78: HTML レポート側でも broadcaster icon の取り違えを補正
   // 0.1.172: text 空（ギフト送信のみ等）のユーザーを「ユーザー別件数」から除外
   const htmlHeavyExport = comments.length > HTML_REPORT_HEAVY_COMMENT_THRESHOLD;
@@ -705,10 +707,9 @@ export async function buildHtmlReportDocument(
   });
 
   // 0.1.17 (R): 配信者本人のコメントは「応援コメント一覧」から除外（応援者ではない）。
+  //   ポップアップの「記録した投稿者」と同じ除外(excludeBroadcasterFromCommentEntries)。
   const commentsForReport = reportBroadcasterUserId
-    ? comments.filter(
-        (c) => String(c?.userId || '').trim() !== reportBroadcasterUserId
-      )
+    ? excludeBroadcasterFromCommentEntries(comments, reportBroadcasterUserId)
     : comments;
 
   const sessionSummaryRows = await sessionSummaryPromise;
@@ -725,21 +726,13 @@ export async function buildHtmlReportDocument(
     },
     { broadcasterUserId: reportBroadcasterUserId, liveId }
   );
-  let giftUsersForParticipation = [];
-  let giftEventsForParticipation = [];
-  try {
-    const gKey = giftUsersStorageKey(lidForSummary);
-    const evKey = `nls_gift_events_${lidForSummary}`;
-    const partBag = await giftParticipationPromise;
-    giftUsersForParticipation = Array.isArray(partBag[gKey]) ? partBag[gKey] : [];
-    giftEventsForParticipation = readStoredGiftEvents(partBag[evKey]);
-  } catch {
-    giftUsersForParticipation = [];
-    giftEventsForParticipation = [];
-  }
+  // ポップアップのギフト一覧・マーケ分析と同じ3つの記録(送り主一覧・個別イベント・公式履歴)から数える
+  const giftSourcesForParticipation = giftThrowerSourcesFromBag(
+    await giftParticipationPromise.catch(() => ({})),
+    lidForSummary
+  );
   const supportParticipationBase = resolveMarketingSupportParticipationCounts({
-    giftUsers: giftUsersForParticipation,
-    giftEvents: giftEventsForParticipation,
+    ...giftSourcesForParticipation,
     adContributionRanking: Array.isArray(eventDomBundleForReport?.adContributionRanking)
       ? eventDomBundleForReport.adContributionRanking
       : [],

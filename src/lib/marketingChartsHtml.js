@@ -2133,11 +2133,14 @@ export function buildAudienceParticipationLeadSectionHtml(gap, r, opts = {}) {
       ? `来場 ${formatEventRankingNumber(totalVisitors)} 人 — コメント ${formatEventRankingNumber(uniqueCommenters)}人（${commentParticipationPct}%）· ギフト ${formatEventRankingNumber(uniqueGiftThrowers)}人（${giftPct}%）· 広告 ${formatEventRankingNumber(uniqueAdContributors)}人（${adPct}%）`
       : `${formatEventRankingNumber(uniqueCommenters)} 人がコメント（来場者数は未取得）· ギフト ${formatEventRankingNumber(uniqueGiftThrowers)}人 · 広告 ${formatEventRankingNumber(uniqueAdContributors)}人`;
 
+  // 匿名の送り主も人数に入る(ポップアップのギフト一覧と同じ数え方)。内訳を添えて数の中身を見せる
+  const anonGiftThrowers = Math.max(0, Math.floor(Number(support.anonymousGiftThrowers) || 0));
+  const giftAnonNote = anonGiftThrowers > 0 ? `（うち匿名 ${formatEventRankingNumber(anonGiftThrowers)} 人）` : '';
   const giftHint =
     uniqueGiftThrowers > 0
       ? totalVisitors > 0
-        ? `来場の ${giftPct}% がギフト（記録ベース）`
-        : '手元記録のギフト送り主'
+        ? `来場の ${giftPct}% がギフト（記録ベース）${giftAnonNote}`
+        : `手元記録のギフト送り主${giftAnonNote}`
       : 'ギフト記録なし（履歴タブ・NDGR待ち）';
   const adHint =
     uniqueAdContributors > 0
