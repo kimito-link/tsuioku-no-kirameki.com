@@ -782,6 +782,24 @@
       ]
     },
     {
+      "file": "src/lib/jaCompoundCount.js",
+      "featureCount": 5,
+      "features": [
+        "comeview",
+        "content",
+        "page-intercept",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "コメビュ(別窓)",
+        "記録エンジン(watchページ常駐)",
+        "ページ傍受",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/panelLiveSummary.js",
       "featureCount": 5,
       "features": [

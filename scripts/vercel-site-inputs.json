@@ -320,6 +320,7 @@
     "src/lib/instantPushDiagKey.js",
     "src/lib/interceptCacheMerge.js",
     "src/lib/intlReuse.js",
+    "src/lib/jaCompoundCount.js",
     "src/lib/keyboardTypeDiagnostic.js",
     "src/lib/kick/kickChatParse.js",
     "src/lib/kickLivestreams.js",
