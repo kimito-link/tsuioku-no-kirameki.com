@@ -110,6 +110,14 @@ describe('応援が届いた瞬間', () => {
       'メンバーギフト:',
     ]);
     expect(analyzeSupportArrivals({
+      platformId: 'youtube',
+      comments: [
+        { capturedAt: at, ytKind: 'membership', subEvent: 'sub', nickname: '新' },
+        { capturedAt: at + 1, ytKind: 'membership', subEvent: 'resub', subMonths: 12, nickname: '歴' },
+        { capturedAt: at + 2, ytKind: 'membership', nickname: '古い行' },
+      ],
+    })?.rows.map((r) => r.kindLabel)).toEqual(['メンバー加入', 'メンバー歴', 'メンバー加入']);
+    expect(analyzeSupportArrivals({
       platformId: 'twitch',
       comments: [
         { capturedAt: at, ytKind: 'membership', subEvent: 'sub', nickname: 'S' },

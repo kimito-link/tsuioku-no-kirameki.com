@@ -6,6 +6,7 @@ import {
   resolveYtVoiceForChannel,
   shouldReadYtComment,
   enqueueYtVoiceItem,
+  formatYtSpeechText,
 } from './ytVoiceQueue.js';
 
 describe('buildYtVoiceUserKey / resolveYtVoiceForChannel', () => {
@@ -168,5 +169,13 @@ describe('enqueueYtVoiceItem（自動モード切替）', () => {
     expect(resSc.autoSwitched).toBe(true);
     expect(resSc.enqueued).toBe(true);
     expect(resSc.queue).toHaveLength(YT_VOICE_AUTO_SELECT_QUEUE_THRESHOLD + 1);
+  });
+});
+
+describe('formatYtSpeechText メンバー歴', () => {
+  it('メンバー歴を「メンバー加入ありがとう」と読まない・一言の無い行は月数を重ねない', () => {
+    expect(formatYtSpeechText({ kind: 'membership', subEvent: 'resub', subMonths: 12, name: '@m', text: '1年！' })).toBe('mさん、メンバー歴 12 か月ありがとうございます。1年！');
+    expect(formatYtSpeechText({ kind: 'membership', subEvent: 'resub', subMonths: 12, name: '@m', text: 'メンバー歴 12 か月' })).toBe('mさん、メンバー歴 12 か月ありがとうございます。');
+    expect(formatYtSpeechText({ kind: 'membership', subEvent: 'sub', name: '@j', text: 'ようこそ' })).toBe('jさん、メンバー加入ありがとうございます。ようこそ');
   });
 });

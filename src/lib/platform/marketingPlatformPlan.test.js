@@ -74,6 +74,24 @@ describe('サービスごとの記録の章', () => {
     expect(sectionPlatformDedicatedHtml([{ ytKind: 'superchat', ytAmount: 1, ytCurrency: 'JPY' }], /** @type {never} */ (null), 0)).toBe('');
   });
 
+  it('YouTube のメンバー歴は「メンバー歴」と出し、Twitch の「新しいサブスク」「継続のサブスク」は使わない', () => {
+    const yt = sectionPlatformDedicatedHtml([
+      { ytKind: 'membership', subEvent: 'sub', text: 'ようこそ', userId: '1' },
+      { ytKind: 'membership', subEvent: 'resub', subMonths: 12, text: '1年', userId: '2' },
+    ], /** @type {NonNullable<ReturnType<typeof marketingViewFor>>} */ (marketingViewFor('youtube')), 0);
+    expect(yt).toContain('<span class="mkt-kpi__label">メンバー歴</span>');
+    expect(yt).toContain('メンバー歴の月数（記録にあるもの）');
+    expect(yt).not.toContain('サブスク');
+    const T0 = Date.parse('2026-03-01T03:00:00.000Z');
+    const view = /** @type {NonNullable<ReturnType<typeof marketingViewFor>>} */ (marketingViewFor('youtube'));
+    const moments = sectionStreamerMomentsHtml([
+      { ytKind: 'membership', subEvent: 'sub', capturedAt: T0 },
+      { ytKind: 'membership', subEvent: 'resub', subMonths: 6, capturedAt: T0 + 60_000 },
+    ], view, [], 0);
+    expect(moments).toContain('メンバー歴 6 か月');
+    expect(moments).not.toContain('サブスク');
+  });
+
   it('記録にある kind とページの数だけ出す', () => {
     const tw = sectionPlatformDedicatedHtml([
       { ytKind: 'tw_milestone', ytAmount: 12, text: '12回', userId: '1' },

@@ -83,3 +83,38 @@ describe('ytReplayResponseToRecords', () => {
     expect(ytReplayResponseToRecords({}).items).toEqual([]);
   });
 });
+
+describe('ytReplayItemToRecord メンバー加入とメンバー歴', () => {
+  const base = { id: 'M1', authorName: { simpleText: '@mem' }, authorExternalChannelId: 'UCmmmmmmmmmmmmmmmmmmmmmm', timestampUsec: '1762212485000000' };
+
+  it('headerPrimaryText のある行はメンバー歴(resub)・月数つき', () => {
+    const rec = ytReplayItemToRecord({
+      liveChatMembershipItemRenderer: {
+        ...base,
+        headerPrimaryText: { runs: [{ text: 'Member for ' }, { text: '6' }, { text: ' months' }] },
+        headerSubtext: { simpleText: 'サポーター' },
+        message: { runs: [{ text: 'いつも楽しい！' }] },
+      },
+    });
+    expect(rec).toMatchObject({ kind: 'membership', subEvent: 'resub', subMonths: 6, text: 'いつも楽しい！' });
+  });
+
+  it('一言の無いメンバー歴は段階の名前ではなく「メンバー歴 N か月」を本文にする', () => {
+    const rec = ytReplayItemToRecord({
+      liveChatMembershipItemRenderer: {
+        ...base,
+        headerPrimaryText: { runs: [{ text: 'メンバー歴 ' }, { text: '17' }, { text: ' か月' }] },
+        headerSubtext: { simpleText: 'サポーター' },
+      },
+    });
+    expect(rec).toMatchObject({ kind: 'membership', subEvent: 'resub', subMonths: 17, text: 'メンバー歴 17 か月' });
+  });
+
+  it('headerPrimaryText の無い行は加入(sub)', () => {
+    const rec = ytReplayItemToRecord({
+      liveChatMembershipItemRenderer: { ...base, headerSubtext: { runs: [{ text: 'Welcome to ' }, { text: 'ほしぞら組' }, { text: '!' }] } },
+    });
+    expect(rec).toMatchObject({ kind: 'membership', subEvent: 'sub', text: 'Welcome to ほしぞら組!' });
+    expect(rec?.subMonths).toBeUndefined();
+  });
+});

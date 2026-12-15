@@ -3,6 +3,7 @@
 
 import { formatNumberJa, safeHttpUrl } from '../htmlText.js';
 import { jpyPerCurrencyUnit } from '../estimatedViewerSpend.js';
+import { isYtMemberMilestoneRow } from './ytMembershipEvent.js';
 
 const ZERO_DECIMAL_CURRENCIES = new Set(['JPY', 'KRW', 'TWD', 'VND']);
 
@@ -97,6 +98,8 @@ export function createYtSupportRankingAccumulator() {
     sticker: 0,
     membership: 0,
     membershipGift: 0,
+    /** メンバー歴(マイルストーン)のチャット。新しい加入ではないので membership には入れない */
+    memberMilestone: 0,
   };
   /** @type {Record<string, any[]>} */
   const byCurrency = {};
@@ -202,10 +205,12 @@ export function applyYtSupportRankingDelta(accumulator, newItems) {
     if (!item || typeof item !== 'object') continue;
     const kind = String(item.kind || '');
     if (kind === 'follow' || item.commentType === 'followNotice') continue;
+    // メンバー歴(続けている人のお知らせ)は加入の数にも応援者の並びにも入れない。メンバーの印だけ付ける
+    const isMilestone = isYtMemberMilestoneRow(item);
     const isSupportKind =
       kind === 'superchat' ||
       kind === 'sticker' ||
-      kind === 'membership' ||
+      (kind === 'membership' && !isMilestone) ||
       kind === 'membership_gift';
     const badges = Array.isArray(item.badges) ? item.badges : [];
     const isMemberBadge = badges.includes('member');
@@ -268,7 +273,7 @@ export function applyYtSupportRankingDelta(accumulator, newItems) {
     }
     if (kind === 'superchat') commenter.superchatCount += 1;
     else if (kind === 'sticker') commenter.stickerCount += 1;
-    else if (kind === 'membership') commenter.membershipCount += 1;
+    else if (kind === 'membership' && !isMilestone) commenter.membershipCount += 1;
     else if (kind === 'membership_gift') commenter.giftCount += 1;
     if (isPaid) {
       commenter.superchatTotalAmount =
@@ -299,7 +304,11 @@ export function applyYtSupportRankingDelta(accumulator, newItems) {
       }
     }
 
-    if (isSupportKind || isMemberBadge) {
+    if (isMilestone) {
+      acc.counts.memberMilestone += 1;
+      rankingChanged = true;
+    }
+    if (isSupportKind || isMemberBadge || isMilestone) {
       if (!acc.supporterChannelIds.has(channelId)) {
         acc.supporterChannelIds.add(channelId);
         supporterSetChanged = true;

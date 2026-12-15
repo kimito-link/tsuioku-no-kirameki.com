@@ -49,6 +49,40 @@ describe('tallySupportItems', () => {
     expect(t.membershipGiftCount).toBe(4);
   });
 
+  it('YouTube のメンバー歴(subEvent=resub)は加入に数えず、別に数える。subEvent の無い古い行は今まで通り加入', () => {
+    const join = { kind: 'membership', subEvent: 'sub', channelId: 'UCaaaaaaaaaaaaaaaaaaaaaa' };
+    const milestone = { kind: 'membership', subEvent: 'resub', subMonths: 12, channelId: 'UCbbbbbbbbbbbbbbbbbbbbbb' };
+    const t = tallySupportItems([join, milestone]);
+    expect(t.membershipCount).toBe(1);
+    expect(t.memberMilestoneCount).toBe(1);
+    expect(t.resubCount).toBe(0);
+    // 区別の無い古い行(subEvent なし)は分からないので加入のまま
+    expect(tallySupportItems([{ kind: 'membership', channelId: 'UCcccccccccccccccccccccc' }, milestone]).membershipCount).toBe(1);
+    // Twitch の再サブは今まで通りサブスクに入れて、うち再サブとして数える
+    const tw = tallySupportItems([{ kind: 'membership', subEvent: 'resub', channelId: 'tw:1' }, { kind: 'membership', subEvent: 'resub', ytPlatform: 'twitch' }]);
+    expect(tw.membershipCount).toBe(2);
+    expect(tw.resubCount).toBe(2);
+    expect(tw.memberMilestoneCount).toBe(0);
+  });
+
+  it('YouTube の横の欄はメンバー加入とメンバー歴を別のチップで出す', () => {
+    const support = tallySupportItems([
+      { kind: 'membership', subEvent: 'sub' },
+      { kind: 'membership', subEvent: 'resub', subMonths: 6 },
+      { kind: 'membership', subEvent: 'resub', subMonths: 24 },
+    ]);
+    const chips = panelExtraChips('youtube', { support });
+    expect(chips.find((c) => c.key === 'members')?.text).toBe('1人');
+    const ms = chips.find((c) => c.key === 'memberMilestones');
+    expect(ms?.label).toBe('メンバー歴');
+    expect(ms?.text).toBe('2件');
+    expect(ms?.title).toContain('メンバー加入には数えていません');
+    // メンバー歴だけの配信でも加入のチップは出さない
+    const only = panelExtraChips('youtube', { support: tallySupportItems([{ kind: 'membership', subEvent: 'resub' }]) });
+    expect(only.some((c) => c.key === 'members')).toBe(false);
+    expect(only.some((c) => c.key === 'memberMilestones')).toBe(true);
+  });
+
   it('空や壊れた行でも 0 の合計になる', () => {
     const t = tallySupportItems([null, { kind: 'nope' }, 'x']);
     expect(t.superchatCount).toBe(0);

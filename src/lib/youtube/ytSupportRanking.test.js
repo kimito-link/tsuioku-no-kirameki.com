@@ -102,6 +102,21 @@ describe('aggregateYtSupportRanking', () => {
     });
   });
 
+  it('メンバー歴(subEvent=resub)は加入に数えず別に数える・メンバーの印は付ける', () => {
+    const result = aggregateYtSupportRanking([
+      { id: 'j', kind: 'membership', subEvent: 'sub', channelId: 'UCJoin1234567890123456789', name: '@J', text: 'ようこそ', ts: 1 },
+      { id: 'm', kind: 'membership', subEvent: 'resub', subMonths: 12, channelId: 'UCMile1234567890123456789', name: '@M', text: '1年！', ts: 2, badges: ['member'] },
+      { id: 'o', kind: 'membership', channelId: 'UCOld12345678901234567890', name: '@O', text: '', ts: 3 },
+    ]);
+    expect(result.counts.membership).toBe(2);
+    expect(result.counts.memberMilestone).toBe(1);
+    expect(result.supporters.map((s) => s.channelId).sort()).toEqual(['UCJoin1234567890123456789', 'UCOld12345678901234567890']);
+    const m = result.commenters.find((c) => c.channelId === 'UCMile1234567890123456789');
+    expect(m?.isMember).toBe(true);
+    expect(m?.membershipCount).toBe(0);
+    expect(result.supporterChannelIds.has('UCMile1234567890123456789')).toBe(true);
+  });
+
   it('メンバー加入・メンバーシップギフトの件数と応援者一覧も集計する', () => {
     const items = [
       {
