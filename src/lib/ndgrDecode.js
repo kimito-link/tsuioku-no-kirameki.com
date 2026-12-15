@@ -297,7 +297,9 @@ function decodeStr(buf, s, e) {
 export function decodeChat(buf, start, end) {
   let no = null, rawUserId = /** @type {number|null} */ (null), hashedUserId = '', name = '', content = '';
   let vpos = /** @type {number|null} */ (null);
-  let accountStatus = /** @type {number|null} */ (null);
+  // account_status(4)は proto3 の enum(Standard=0・Premium=1)で、既定値 0 は通信に載らない。
+  // 載っていなければ 0(一般)。読み方の正本は accountStatusKind.js。
+  let accountStatus = /** @type {number|null} */ (0);
   let is184 = false;
   pbForEach(buf, start, end, (fn, wt, val, s, e) => {
     if (fn === 8 && wt === 0) no = val;

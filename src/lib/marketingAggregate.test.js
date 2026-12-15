@@ -161,17 +161,17 @@ describe('aggregateMarketingReport', () => {
     }
   });
 
-  it('プレミアム会員率は accountStatus(1=一般/2=プレミアム)の既知行のみで計算する', () => {
+  it('プレミアム会員率は accountStatus(公式の定義: 0=一般/1=プレミアム)の既知行のみで計算する', () => {
     const comments = [
-      { ...c(1, 'a', 'p1', 0), accountStatus: 2 },
-      { ...c(2, 'b', 'p2', 1000), accountStatus: 2 },
-      { ...c(3, 'c', 's1', 2000), accountStatus: 1 },
-      { ...c(4, 'd', 's2', 3000), accountStatus: 1 },
-      { ...c(5, 'e', 'unspecified', 4000), accountStatus: 0 },
+      { ...c(1, 'a', 'p1', 0), accountStatus: 1 },
+      { ...c(2, 'b', 'p2', 1000), accountStatus: 1 },
+      { ...c(3, 'c', 's1', 2000), accountStatus: 0 },
+      { ...c(4, 'd', 's2', 3000), accountStatus: 0 },
+      { ...c(5, 'e', 'undefined-enum', 4000), accountStatus: 2 },
       { ...c(6, 'f', 'noattr', 5000) }
     ];
     const r = aggregateMarketingReport(comments, 'lv1');
-    // 既知 = premium(2) + standard(2) = 4。未指定(0)/属性なしは母数から除外。
+    // 既知 = premium(2) + standard(2) = 4。定義に無い数(2)/属性なしは母数から除外。
     expect(r.premium.premiumCount).toBe(2);
     expect(r.premium.standardCount).toBe(2);
     expect(r.premium.knownCount).toBe(4);

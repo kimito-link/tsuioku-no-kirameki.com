@@ -315,14 +315,15 @@ describe('decodeChat', () => {
     expect(chat.is184).toBe(true);
   });
 
-  it('vpos/accountStatus default to null when absent', () => {
+  // account_status は proto3 の enum(Standard=0・Premium=1)。0 は通信に載らないので、無ければ 0(一般)。
+  it('vpos defaults to null and accountStatus to 0 (proto3 Standard) when absent', () => {
     const buf = new Uint8Array([
       ...strField(1, 'minimal'),
       ...varintField(8, 10)
     ]);
     const chat = decodeChat(buf, 0, buf.length);
     expect(chat.vpos).toBeNull();
-    expect(chat.accountStatus).toBeNull();
+    expect(chat.accountStatus).toBe(0);
     expect(chat.is184).toBe(false);
   });
 });
