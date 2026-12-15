@@ -24,6 +24,18 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2469',
+    date: '2026-12-14',
+    summary: '1回のギフトが2回分に数えられる不具合を直しました',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      'ギフトを1回贈ると回数とptが2回分になっていたのを、1回分で数えるようにしました',
+      'コメビュにギフトの行が2行出ていたのを、本当のギフト名の1行だけにしました',
+      '会場の投げ演出・効果音・読み上げが1回のギフトで2回出ていたのを1回にしました',
+      '同じ人が続けて2回贈ったときは、今までどおり2回として数えます',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2468',
     date: '2026-12-14',
     summary: '連投しても自分のコメントの印が消えにくく',

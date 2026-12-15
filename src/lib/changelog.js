@@ -22,6 +22,17 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2489',
+    date: '2026-12-16',
+    summary: 'プレミアム会員と一般会員の印を正しく付けます',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      '生放送のコメントで、プレミアム会員の人に「一般」の印が付き、一般会員の人には印が付かなかったのを直しました',
+      'マーケ書き出しの「プレミアム会員（既知のみ）」の割合が、プレミアムと一般を公式の定義どおりに数えるようになりました',
+      '以前に記録したコメントで会員種別が分からないものは、一般と決めつけず割合の母数から外します',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2488',
     date: '2026-12-16',
     summary: '通信で届いたコメントに184と会員種別の印を残します',
@@ -244,18 +255,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     items: Object.freeze([
       '同じ人が同じギフトを2回贈ったとき、コメント欄の通知だけからでも2回として数えるようにしました',
       '同じ通知を何度読み直しても、スクロールで行が描き直されても回数は増えません',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2469',
-    date: '2026-12-14',
-    summary: '1回のギフトが2回分に数えられる不具合を直しました',
-    platforms: Object.freeze(['niconico']),
-    items: Object.freeze([
-      'ギフトを1回贈ると回数とptが2回分になっていたのを、1回分で数えるようにしました',
-      'コメビュにギフトの行が2行出ていたのを、本当のギフト名の1行だけにしました',
-      '会場の投げ演出・効果音・読み上げが1回のギフトで2回出ていたのを1回にしました',
-      '同じ人が続けて2回贈ったときは、今までどおり2回として数えます',
     ]),
   })
 ]);

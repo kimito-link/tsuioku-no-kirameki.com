@@ -86,6 +86,7 @@
     "src/extension/whatsNewNoticeUi.js",
     "src/extension/wireVideoLanePersonDetail.js",
     "src/lib/abema/abParse.js",
+    "src/lib/accountStatusKind.js",
     "src/lib/acquisitionDashboardChart.js",
     "src/lib/adLanePicksFromRooms.js",
     "src/lib/adMessageLines.js",
