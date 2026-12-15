@@ -155,12 +155,14 @@ export function isMisparsedExactCount(samples, count, rounded) {
 
 /**
  * ノード自身と、その短い親の文から人数を読む。概数があるときは、桁を落とした整数よりそちらを採る。
+ * ただし一の位までの数が概数と同じ人数を指す(丸めると概数になる)ときは、桁の多いその数を採る
+ * (aria-label の「1.2万」と本文の「1万2345」「12,345」)。食い違う数は別の数とみなして概数を残す。
  * @param {Element} el
  * @returns {{ count: number, rounded: boolean, raw?: string } | null}
  */
 function parseFollowerElement(el) {
-  /** @type {{ count: number, rounded: boolean, raw?: string } | null} */
-  let exact = null;
+  /** @type {Array<{ count: number, rounded: boolean, raw?: string }>} */
+  const exacts = [];
   /** @type {string[]} */
   const bits = [];
   try {
@@ -184,9 +186,35 @@ function parseFollowerElement(el) {
     const parsed = parseFollowerCountText(bit);
     if (!parsed) continue;
     if (parsed.rounded) rounded = preferPreciseCompact(rounded, parsed);
-    else if (!exact) exact = parsed;
+    else exacts.push(parsed);
   }
-  return rounded || exact;
+  if (!rounded) return exacts[0] || null;
+  return exacts.find((e) => isSameCountAsCompact(e.count, rounded)) || rounded;
+}
+
+/**
+ * 概数の表記の最後の桁の幅。「1.2万」→ 1000、「139K」→ 1000、「1,234万」→ 10000、「1億2000万」→ 10000。読めなければ null。
+ * @param {unknown} raw
+ * @returns {number | null}
+ */
+function compactStep(raw) {
+  const m = String(raw || '').replace(/\s+/g, '').match(/(?:\d{1,3}(?:,\d{3})+(?:\.(\d+))?|\d+(?:[.,](\d+))?)(億|万|千|[kKmM])$/u);
+  if (!m) return null;
+  const unit = m[3];
+  const mul = unit === '億' ? 100000000 : unit === '万' ? 10000 : unit === '千' || unit.toLowerCase() === 'k' ? 1000 : 1000000;
+  return mul / 10 ** (m[1] ?? m[2] ?? '').length;
+}
+
+/**
+ * 一の位までの数が、概数と同じ人数を指すか。ページは切り捨て(12,999 → 1.2万)も四捨五入(11,950 → 1.2万)もするので、
+ * 概数から半桁下〜1桁上の手前までを同じとみなす。表記が読めない概数とは比べない(同じとみなさない)。
+ * @param {number} count
+ * @param {{ count: number, raw?: string }} rounded
+ */
+function isSameCountAsCompact(count, rounded) {
+  const step = compactStep(rounded.raw);
+  if (step == null || !(step > 0) || !Number.isInteger(count)) return false;
+  return count >= rounded.count - step / 2 && count < rounded.count + step;
 }
 
 /**
