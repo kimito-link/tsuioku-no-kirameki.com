@@ -51,7 +51,7 @@
   - `src/lib/ndgrViewBasePick.js`
 - **コメント重複除去(NDGR)** — 再送/再接続/relay overlap の重複を liveId+messageId の canonical key で排除
   - `src/lib/ndgrMessageDedupe.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 70</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 71</summary>
 
 - `extension-youtube/content-chat.js` — YouTube Live チャット欄 DOM の監視・コメント取得バンドル
 - `extension-youtube/src/background-nico-relay.js` — ニコ生版 extension/background.js の、会場とコメビュが頼る受け口の写し(手を加えない)。
@@ -102,6 +102,7 @@
 - `src/lib/ndgrFlushDedupKey.js` — NDGR フラッシュ時の重複排除キーを作る純関数(v0.1.836)。
 - `src/lib/ndgrForwardCrawl.js` — v0.1.511: NDGR コメントの「前方向（forward）継続取得」巡回エンジン（純ロジック）。
 - `src/lib/ndgrHiddenFlushThreshold.js` — 裏タブで「コメントが数十秒遅れて出る」のを止める純関数。
+- `src/lib/ndgrSameNoUpgrade.js` — 同じ公式番号のコメントが「画面(DOM)の行 → 通信(NDGR)の行」の順で届いたときの扱い(純関数)。
 - `src/lib/ndgrUnknownSamplesBudget.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/niconicoInterceptLearn.js` — page-intercept が JSON から拾う userId / nickname / avatar / commentNo の走査（純関数）
 - `src/lib/nicoUserProfileApi.js` — ニコニコのユーザープロフィール取得用メッセージ型と uid 妥当性判定(background と文字列同期)。
@@ -1908,7 +1909,8 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (1版)
+### 💾 記録件数 (2版)
+- `v0.1.2487` 2026-12-16 — 画面で先に読んだコメントも公式の本文と時刻に直ります
 - `v0.1.2480` 2026-12-15 — 「1万2345」のような数を少なく読まないように
 
 ### 📥 コメント取得 (3版)
@@ -1921,12 +1923,11 @@
 - `v0.1.2482` 2026-12-15 — きらめきの賞のかよい/はじまりを同じ配信者だけで判定
 - `v0.1.2472` 2026-12-15 — 番号の無い匿名コメントが2回記録されるのを直す
 
-### 🏟 会場・席 (5版)
+### 🏟 会場・席 (4版)
 - `v0.1.2484` 2026-12-15 — レポートとマーケ分析のコメント速度と区間をそろえました
 - `v0.1.2476` 2026-12-15 — YouTube版で見た配信の数だけ保存が増えるのを止める
 - `v0.1.2472` 2026-12-15 — 番号の無い匿名コメントが2回記録されるのを直す
 - `v0.1.2469` 2026-12-14 — 1回のギフトが2回分に数えられる不具合を直しました
-- `v0.1.2467` 2026-12-14 — 別の窓で変えた名前読みにコメビュが追従
 
 ### 🎈 吹き出し (1版)
 - `v0.1.2481` 2026-12-15 — フォロワー数の正確な数が概数に負けないように
