@@ -927,6 +927,7 @@ import { renderViewerSurgeNote } from './popup/viewerSurgeNote.js';
 import {
   buildLastBroadcastReviewView,
   formatLastBroadcastIndicator,
+  loadLastBroadcastSession,
   loadLastBroadcastSummary
 } from '../lib/loadLastBroadcastSummary.js';
 import {
@@ -14782,6 +14783,7 @@ async function applyLastBroadcastReviewToEmptyState(reviewGeneration = watchPopu
       void resizePopupWindowForState({ emptyState: true, hasHistory: false });
       return;
     }
+    const session = await loadLastBroadcastSession(db, view.liveId, (k) => storageGetSafe(k, {})); if (reviewGeneration !== watchPopupRefreshGeneration) return;
 
     // 履歴あり: cards に流し込む。
     root.classList.remove('nl-empty-no-history');
@@ -14790,7 +14792,7 @@ async function applyLastBroadcastReviewToEmptyState(reviewGeneration = watchPopu
     // indicator
     if (indicator) indicator.hidden = false;
     if (indicatorLeadEl) {
-      indicatorLeadEl.textContent = formatLastBroadcastIndicator(view.capturedAt);
+      indicatorLeadEl.textContent = formatLastBroadcastIndicator(session.startAt ?? view.capturedAt, undefined, session.endAt);
     }
     if (indicatorTitleEl) {
       const titleText = view.broadcastTitle || `${view.liveId}（タイトル未取得）`;
@@ -14820,13 +14822,13 @@ async function applyLastBroadcastReviewToEmptyState(reviewGeneration = watchPopu
         : null;
     setCountDisplay(view.commentStorageCount, snapForOfficial);
 
-    // 推定同時接続: peak を表示。null なら fallback（取得不可）に倒す。
+    // 推定同時接続: 配信全体の peak（最後の sample ではない・マーケと同じ規則）。null なら（取得不可）。
     if (concurrentEst) {
       if (
-        typeof view.peakConcurrentEstimate === 'number' &&
-        Number.isFinite(view.peakConcurrentEstimate)
+        typeof session.peakConcurrent === 'number' &&
+        Number.isFinite(session.peakConcurrent)
       ) {
-        concurrentEst.textContent = view.peakConcurrentEstimate.toLocaleString('ja-JP');
+        concurrentEst.textContent = session.peakConcurrent.toLocaleString('ja-JP');
         concurrentEst.classList.remove('is-placeholder');
       } else {
         concurrentEst.textContent = '（取得不可）';

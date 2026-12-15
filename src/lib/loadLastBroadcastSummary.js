@@ -16,9 +16,25 @@
  * - row の中で `viewerCountFromDom` は **その時点での値** であり、放送が伸びた
  *   後の数字ではない（broadcastSessionSummary は 60 秒間欠 sample）。
  *   empty state は最新 sample をそのまま「前回の配信の様子」として表示する。
+ * - 2026-12-15: 推定同時接続だけは同じ配信の全 sample のピーク（最新 sample は帰り際の 12 人などで、
+ *   マーケの同接グラフの山頂 85 人と食い違っていた）。決め方は concurrentTimelineSeries.js に任せる
+ *   → summarizeLastBroadcastSession / loadLastBroadcastSession。
  */
 
-import { BROADCAST_SUMMARY_STORE } from './broadcastSessionSummaryDb.js';
+import {
+  BROADCAST_SUMMARY_MAX_PER_LIVE,
+  BROADCAST_SUMMARY_STORE,
+  listBroadcastSessionSummaryForLive
+} from './broadcastSessionSummaryDb.js';
+import { buildConcurrentTimelineSeries } from './concurrentTimelineSeries.js';
+import { isLiveEndedFlag, liveEndedStorageKey } from './liveEndedFlag.js';
+
+/**
+ * ch…（チャンネル放送）の行は同じ ch… に毎週別の番組が積まれる。最新の行から遡って
+ * これより間が空いたら前の番組の行とみなす（パネルを閉じていた間の隙間より十分長く、
+ * 毎週の番組の間隔より十分短い）。lv… は 1 番組 1 ID なので切らない。
+ */
+export const LAST_BROADCAST_CH_SESSION_GAP_MS = 6 * 60 * 60 * 1000;
 
 /** デフォルトの「前回の配信」許容鮮度（30 日） */
 export const DEFAULT_LAST_BROADCAST_FRESHNESS_MS = 30 * 24 * 60 * 60 * 1000;
@@ -171,12 +187,16 @@ export function buildLastBroadcastReviewView(row) {
  *
  * 当日なら「前回（HH:mm 〜）」、別日なら「前回（M/D HH:mm 〜）」、
  * 7 日以上前なら「前回（YYYY/M/D 〜）」。
+ * 2026-12-15: capturedAt は配信の【最初】の記録時刻を渡す（以前は最後の時刻で、開始に見えて終わりだった）。
+ * endAt（最後の記録・終了時刻）を渡すと「前回（22:10 〜 23:58）」。日をまたげば終わりも M/D つき。
+ * 開始と同じ・無効・7 日以上前なら終わりは出さない。
  *
- * @param {number} capturedAt epoch ms
+ * @param {number} capturedAt epoch ms（配信の最初の記録）
  * @param {number} [nowMs] テスト用に時刻を注入できる
+ * @param {number|null} [endAt] epoch ms（配信の終わり）
  * @returns {string}
  */
-export function formatLastBroadcastIndicator(capturedAt, nowMs) {
+export function formatLastBroadcastIndicator(capturedAt, nowMs, endAt) {
   if (typeof capturedAt !== 'number' || !Number.isFinite(capturedAt) || capturedAt <= 0) {
     return '前回の配信';
   }
@@ -190,13 +210,88 @@ export function formatLastBroadcastIndicator(capturedAt, nowMs) {
     d.getDate() === nd.getDate();
   const ageMs = Math.max(0, now - capturedAt);
   const sevenDays = 7 * 24 * 60 * 60 * 1000;
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mm = String(d.getMinutes()).padStart(2, '0');
+  /** @param {Date} x */
+  const hm = (x) => `${String(x.getHours()).padStart(2, '0')}:${String(x.getMinutes()).padStart(2, '0')}`;
+  /** @param {Date} x */
+  const md = (x) => `${x.getMonth() + 1}/${x.getDate()}`;
+  let endText = '';
+  if (typeof endAt === 'number' && Number.isFinite(endAt) && endAt > capturedAt) {
+    const e = new Date(endAt);
+    endText = e.toDateString() === d.toDateString() ? ` ${hm(e)}` : ` ${md(e)} ${hm(e)}`;
+  }
   if (sameDay) {
-    return `前回（${hh}:${mm} 〜）`;
+    return `前回（${hm(d)} 〜${endText}）`;
   }
   if (ageMs < sevenDays) {
-    return `前回（${d.getMonth() + 1}/${d.getDate()} ${hh}:${mm} 〜）`;
+    return `前回（${md(d)} ${hm(d)} 〜${endText}）`;
   }
   return `前回（${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} 〜）`;
+}
+
+/** @typedef {{ peakConcurrent: number|null, startAt: number|null, endAt: number|null }} LastBroadcastSession */
+/** @returns {undefined} */
+const noBag = () => undefined;
+/** @type {LastBroadcastSession} */
+const EMPTY_SESSION = Object.freeze({ peakConcurrent: null, startAt: null, endAt: null });
+
+/**
+ * 「前回の配信」カード用に、同じ配信の全 sample から
+ * 推定同時接続のピーク・最初の記録時刻・終わりの時刻を出す（純粋）。
+ *
+ * - ピークは buildConcurrentTimelineSeries（マーケ分析の同接グラフと同じ規則:
+ *   各行 officialViewerCount 優先、無ければ peakConcurrentEstimate）の最大値。
+ * - 終了の印（nls_live_ended_<id>）の endedAt が最初の記録以降なら、それより後の行は数えない
+ *   （終了後の行は視聴者が抜けた後の数字・推定が取れない行）。最初の記録より前の印は前の番組の印なので使わない。
+ * - ch… は LAST_BROADCAST_CH_SESSION_GAP_MS より間が空いたところで切り、最新の配信の行だけを使う。
+ *
+ * @param {ReadonlyArray<Partial<Row>>|null|undefined} rows 順不同
+ * @param {{ liveId?: string, endedFlag?: unknown }} [opts]
+ * @returns {LastBroadcastSession}
+ */
+export function summarizeLastBroadcastSession(rows, opts = {}) {
+  /** @type {Array<{ at: number, r: Partial<Row> }>} */
+  const list = (Array.isArray(rows) ? rows : [])
+    .filter((r) => r && typeof r.capturedAt === 'number' && Number.isFinite(r.capturedAt) && r.capturedAt > 0)
+    .map((r) => ({ at: /** @type {number} */ (r.capturedAt), r }))
+    .sort((a, b) => a.at - b.at);
+  if (!list.length) return { ...EMPTY_SESSION };
+  let from = 0;
+  if (String(opts.liveId || '').trim().toLowerCase().startsWith('ch')) {
+    from = list.length - 1;
+    while (from > 0 && list[from].at - list[from - 1].at <= LAST_BROADCAST_CH_SESSION_GAP_MS) from -= 1;
+  }
+  const session = list.slice(from);
+  const startAt = session[0].at;
+  const lastAt = session[session.length - 1].at;
+  const flag = /** @type {{ endedAt: number }} */ (opts.endedFlag);
+  const endedAt = isLiveEndedFlag(flag) && flag.endedAt >= startAt ? flag.endedAt : null;
+  const series = buildConcurrentTimelineSeries(session.filter((x) => endedAt == null || x.at <= endedAt).map((x) => x.r));
+  return {
+    peakConcurrent: series.points.length ? series.maxValue : null,
+    startAt,
+    endAt: endedAt == null ? lastAt : Math.min(endedAt, lastAt)
+  };
+}
+
+/**
+ * 「前回の配信」の liveId について、IDB の全 sample と終了の印を読んで summarizeLastBroadcastSession する。
+ * 読めなければ空（呼出元は従来どおり view の値・表記にフォールバックする）。
+ *
+ * @param {IDBDatabase|null|undefined} db
+ * @param {string} liveId
+ * @param {(key: string) => Promise<unknown>} [readStorage] chrome.storage.local.get 相当（終了の印を読む）
+ * @returns {Promise<LastBroadcastSession>}
+ */
+export async function loadLastBroadcastSession(db, liveId, readStorage) {
+  const lid = String(liveId || '').trim().toLowerCase();
+  if (!db || !lid) return { ...EMPTY_SESSION };
+  try {
+    const rows = await listBroadcastSessionSummaryForLive(db, lid, BROADCAST_SUMMARY_MAX_PER_LIVE);
+    const key = liveEndedStorageKey(lid);
+    const bag = typeof readStorage === 'function' ? await readStorage(key).catch(noBag) : undefined;
+    const endedFlag = bag && typeof bag === 'object' ? /** @type {Record<string, unknown>} */ (bag)[key] : undefined;
+    return summarizeLastBroadcastSession(rows, { liveId: lid, endedFlag });
+  } catch {
+    return { ...EMPTY_SESSION };
+  }
 }
