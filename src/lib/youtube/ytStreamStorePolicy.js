@@ -201,7 +201,8 @@ export function mergeYtStreamSummary(existing, patch, nowMs = Date.now()) {
       : nowMs;
 
   // ページがすでに出しているフォロワー数。空のときは欄を足さない（要約全体の一致テストを崩さない）。
-  const followerSamples = appendFollowerSample(prev.followerSamples, patch?.followerSample, nowMs);
+  //   終わった時刻が分かった配信では、アーカイブをあとで見た日の人数を足さない(増えた人数がその配信のものでなくなる)。
+  const followerSamples = appendFollowerSample(prev.followerSamples, patch?.followerSample, nowMs, { endedAtMs: endedAt });
 
   const kindOf = (/** @type {unknown} */ v) => {
     const k = String(v || '').trim();

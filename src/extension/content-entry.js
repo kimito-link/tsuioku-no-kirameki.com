@@ -492,7 +492,8 @@ import {
   pickPlanningEventId,
   pickIsEventParticipating,
   describeEmbeddedProgramElapsed,
-  pickApiProgramLvForBroadcastId
+  pickApiProgramLvForBroadcastId,
+  pickEndedProgramEndAt
 } from '../lib/embeddedDataExtract.js';
 import { countRecentActiveUsers } from '../lib/concurrentEstimate.js';
 import {
@@ -15671,7 +15672,10 @@ function maybeFetchBroadcasterProfileMirrorOnce() {
       if (curLid !== lid) return; // 応答到着までに別 lv へ遷移していたら stale 書込しない
       const model = normalizeBroadcasterProfileModel(merged);
       if (!model) return;
-      void saveBroadcasterProfileAndFollowerSample(chrome.storage.local, lid, model, isContextInvalidatedError);
+      // 終わった番組を開き直したとき(タイムシフト)の人数は、配信中の標本に足さない(増えた人数を配信の外の日まで伸ばさない)。
+      let programEndAtMs = null;
+      try { programEndAtMs = pickEndedProgramEndAt(extractEmbeddedDataProps(document)); } catch { programEndAtMs = null; }
+      void saveBroadcasterProfileAndFollowerSample(chrome.storage.local, lid, model, isContextInvalidatedError, { programEndAtMs });
     };
 
     // nvapi /v1/users/<id>（LV/プレミアム/フォロー/フォロワー/アイコン/表示名）。

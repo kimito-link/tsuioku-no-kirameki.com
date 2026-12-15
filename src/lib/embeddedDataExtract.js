@@ -177,6 +177,16 @@ export function describeEmbeddedProgramElapsed(props) {
 }
 
 /**
+ * 終わった番組(status ENDED)の終了時刻。配信中・予定の endTime(延長で動く)は返さない。
+ * @param {Record<string, any> | null | undefined} props
+ * @returns {number | null}
+ */
+export function pickEndedProgramEndAt(props) {
+  if (pickProgramStatus(props) !== 'ENDED') return null;
+  return pickProgramEndAt(props);
+}
+
+/**
  * 外部 API(koken・nicoad の貢献度ランキング)に渡す番組 ID(lv…)を、タブの放送 ID から決める。
  *
  * チャンネル放送は `watch/ch…` の URL でも開ける。拡張はその ch… を放送 ID として保存キーに使うが、
