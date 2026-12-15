@@ -26,10 +26,12 @@ export const MAX_SELF_POSTED_ITEMS = 48;
 export const SELF_POST_NATIVE_DEDUPE_MS = 5000;
 
 /**
- * @typedef {{ liveId: string, at: number, textNorm: string, textRaw?: string }} SelfPostedItem
+ * @typedef {{ liveId: string, at: number, textNorm: string, textRaw?: string, unconfirmed?: true }} SelfPostedItem
  * @typedef {{ kind: 'append', liveId: string, at: number, textNorm: string, textRaw?: string, dedupeMs?: number }} SelfPostedAppendOp
  * @typedef {{ kind: 'remove', items: { liveId?: string, at?: number, textNorm?: string }[] }} SelfPostedRemoveOp
- * @typedef {SelfPostedAppendOp|SelfPostedRemoveOp} SelfPostedOp
+ * @typedef {{ kind: 'unconfirm', items: { liveId?: string, at?: number, textNorm?: string }[] }} SelfPostedUnconfirmOp
+ *   送信が時間切れ(応答不明)だった控えに「届いたか分からない」印を付ける。照合の窓が短くなる(#1366 の 1・selfPostedMatcher.js)
+ * @typedef {SelfPostedAppendOp|SelfPostedRemoveOp|SelfPostedUnconfirmOp} SelfPostedOp
  */
 
 /**
@@ -86,10 +88,33 @@ export function applySelfPostedRecentsOps(bag, ops, now) {
       const next = items.filter((it) => !keys.has(selfPostedItemKey(it)));
       if (next.length !== items.length) changed = true;
       items = next;
+    } else if (op?.kind === 'unconfirm') {
+      const next = withSelfPostedUnconfirmed(items, op.items);
+      if (next !== items) changed = true;
+      items = next;
     }
   }
   if (!changed) return null;
   return { [KEY_SELF_POSTED_RECENTS]: { items } };
+}
+
+/**
+ * 指定の控えに「届いたか分からない」印を付けた配列を返す(純関数・何も変わらなければ同じ配列)。
+ * 裏方の unconfirm 操作と、popup の手元の控え(楽観表示)の両方がこれを使う。
+ * @template {SelfPostedItem} T
+ * @param {T[]} items
+ * @param {{ liveId?: string, at?: number, textNorm?: string }[]|undefined} targets
+ * @returns {T[]}
+ */
+export function withSelfPostedUnconfirmed(items, targets) {
+  const keys = new Set((Array.isArray(targets) ? targets : []).map(selfPostedItemKey));
+  let changed = false;
+  const next = items.map((it) => {
+    if (it.unconfirmed === true || !keys.has(selfPostedItemKey(it))) return it;
+    changed = true;
+    return { ...it, unconfirmed: /** @type {const} */ (true) };
+  });
+  return changed ? next : items;
 }
 
 /**

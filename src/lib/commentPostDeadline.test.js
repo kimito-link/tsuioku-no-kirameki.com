@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   withCommentPostDeadline,
   shouldRevertOptimisticPost,
+  shouldMarkOptimisticPostUnconfirmed,
   COMMENT_POST_DEADLINE_MS,
   COMMENT_POST_TIMEOUT_MESSAGE
 } from './commentPostDeadline.js';
@@ -66,5 +67,24 @@ describe('shouldRevertOptimisticPost', () => {
     expect(shouldRevertOptimisticPost(null)).toBe(false);
     expect(shouldRevertOptimisticPost(undefined)).toBe(false);
     expect(shouldRevertOptimisticPost(/** @type {any} */ ('x'))).toBe(false);
+  });
+});
+
+describe('shouldMarkOptimisticPostUnconfirmed(#1366 の 1)', () => {
+  it('時間切れ(応答不明)だけ「届いたか分からない」印を付ける', () => {
+    expect(shouldMarkOptimisticPostUnconfirmed({ ok: false, timedOut: true })).toBe(true);
+  });
+
+  it('成功・明確な失敗・不正な形では付けない', () => {
+    expect(shouldMarkOptimisticPostUnconfirmed({ ok: true })).toBe(false);
+    expect(shouldMarkOptimisticPostUnconfirmed({ ok: false, error: '送信に失敗しました。' })).toBe(false);
+    expect(shouldMarkOptimisticPostUnconfirmed(null)).toBe(false);
+    expect(shouldMarkOptimisticPostUnconfirmed(/** @type {any} */ ('x'))).toBe(false);
+  });
+
+  it('取り消し(shouldRevertOptimisticPost)と同時には成り立たない', () => {
+    for (const r of [{ ok: true }, { ok: false }, { ok: false, timedOut: true }, null]) {
+      expect(shouldMarkOptimisticPostUnconfirmed(r) && shouldRevertOptimisticPost(r)).toBe(false);
+    }
   });
 });
