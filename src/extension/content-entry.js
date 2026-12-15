@@ -117,7 +117,7 @@ import {
 import {
   tailStorageKey,
   selectNewTailRows,
-  appendToTail,
+  appendToTailWithNdgrUpgrades,
   shouldCompactTail,
   countCommentNoLessRows,
   collectCommentNoKeys,
@@ -559,6 +559,7 @@ import {
 } from '../lib/backfillOptIn.js';
 import { deriveBackfillCapturedAt } from '../lib/backfillCapturedAt.js';
 import { stampNdgrRowsCapturedAt } from '../lib/ndgrChatCapturedAt.js';
+import { countRecordRows, settleFoldedTail, mergeFreshIntoRecentRing } from '../lib/ndgrSameNoUpgrade.js';
 import {
   isSwBackfillStagedForLive,
   swBackfillStagedKey
@@ -11296,7 +11297,7 @@ async function seedTailFromMain(lid) {
     liveDedupeStateLiveId = lid;
   }
   if (main) {
-    tailMainCount = main.length;
+    tailMainCount = countRecordRows(main);
     tailKnownCommentNoKeys = collectCommentNoKeys(lid, main);
     // v0.1.1011: 記録全件(main + テール)の uid/commentNo 集計を1回だけ作って running を seed する。
     //   以後の incrementalMode は accumulateSavedCommentsUidStats で added だけ加算=母数を全件に保つ
@@ -11307,7 +11308,7 @@ async function seedTailFromMain(lid) {
   } else {
     // メイン件数は近似（content 側の interval 計算・ログ用途のみ。表示は popup の直読みが担う）。
     const approx = Number(observedRecordedCommentCount) || 0;
-    tailMainCount = Math.max(0, approx - persistedTail.length);
+    tailMainCount = Math.max(0, approx - countRecordRows(persistedTail));
     tailKnownCommentNoKeys = new Set();
     // 全件 main を読めなかった(timeout 等)= running を seed できない=null にして従来の差分集計へフォールバック。
     _savedCommentsUidStatsRunning = null;
@@ -11316,7 +11317,7 @@ async function seedTailFromMain(lid) {
     tailKnownCommentNoKeys.add(k);
   }
   tailRowsBuffer = persistedTail;
-  observedRecordedCommentCount = tailMainCount + tailRowsBuffer.length;
+  observedRecordedCommentCount = tailMainCount + countRecordRows(tailRowsBuffer);
   lastTailCompactAt = Date.now();
   tailSeededLiveId = lid;
   // シードで保存済み件数が分かった瞬間に、状態ページと会場帯の正本(panel_summary)へ書く。
@@ -11608,7 +11609,7 @@ async function bufferRowsToTail(rows) {
     return false;
   }
   const tailLenBefore = tailRowsBuffer.length;
-  tailRowsBuffer = appendToTail(tailRowsBuffer, fresh);
+  tailRowsBuffer = appendToTailWithNdgrUpgrades(tailRowsBuffer, fresh); // 同じ番号の画面の行はその場で通信の版へ
   for (const k of keys) tailKnownCommentNoKeys.add(k);
   // v0.1.696: クランプで古い行が落ちたら、既知キーを生存行から再構築する(毒の解除)。
   //   落ちた行のキーが残ると同じ行は再取得でも門前払い=永久欠落していた。再構築でmain畳み込み
@@ -11619,15 +11620,10 @@ async function bufferRowsToTail(rows) {
       dropped: tailLenBefore + fresh.length - TAIL_MAX_ROWS
     }));
   }
-  observedRecordedCommentCount = tailMainCount + tailRowsBuffer.length;
+  observedRecordedCommentCount = tailMainCount + countRecordRows(tailRowsBuffer);
 
   // v0.1.508: 直近コメントリングを更新（テール畳み込みと独立。サマリ 0 秒表示用）。
-  recentCommentRing = recentCommentRing.concat(fresh);
-  if (recentCommentRing.length > SUMMARY_RECENT_ROWS_MAX) {
-    recentCommentRing = recentCommentRing.slice(
-      recentCommentRing.length - SUMMARY_RECENT_ROWS_MAX
-    );
-  }
+  recentCommentRing = mergeFreshIntoRecentRing(recentCommentRing, fresh, SUMMARY_RECENT_ROWS_MAX);
 
   const tKey = tailStorageKey(liveId);
   // v0.1.508: パネルが本体巨大配列を読まずに即描画できる軽量サマリ（件数・公式比・直近 N 件）。
@@ -11720,7 +11716,7 @@ async function compactTailIntoMain(opts = {}) {
   lastImplMainCount = -1;
   const result = await persistCommentRowsImpl(
     /** @type {ParsedCommentRow[]} */ (foldRows),
-    { source: opts.reason || 'compact', __isCompaction: true, __noRequeue: true, __tailFoldCount: snapshotLen }
+    { source: opts.reason || 'compact', __isCompaction: true, __noRequeue: true, __tailFoldCount: countRecordRows(foldRows) }
   );
   // liveId が畳み込み中に変わったらテール操作は中止（別放送のバッファを壊さない）。
   if (liveId !== lid) return;
@@ -11731,9 +11727,9 @@ async function compactTailIntoMain(opts = {}) {
     return;
   }
   if (lastImplMainCount >= 0) tailMainCount = lastImplMainCount;
-  // 畳み込み済みの先頭 snapshotLen 件を除去（await 中に届いた新規行は残す）。
-  tailRowsBuffer = tailRowsBuffer.slice(snapshotLen);
-  observedRecordedCommentCount = tailMainCount + tailRowsBuffer.length;
+  // 畳み込み済みの先頭 snapshotLen 件を除去（await 中に届いた新規行と、await 中に通信の版へ直った行は残す）。
+  tailRowsBuffer = settleFoldedTail(tailRowsBuffer, foldRows);
+  observedRecordedCommentCount = tailMainCount + countRecordRows(tailRowsBuffer);
   lastTailCompactAt = Date.now();
   try {
     await runStorageOpWithTimeout(
@@ -11961,18 +11957,19 @@ async function flushBatchViaTail(batch) {
   // v0.1.2230: 直行でもテール⊥メインを保つ(今のテールを同じ書き込みに載せ、成功したら外し、直行行のキーを既知へ足す=「記録」二重計上の根治)。
   if (batch.length >= TAIL_BULK_BYPASS_MIN_ROWS) {
     const plan = planMainWriteWithTailFold(batch, tailRowsBuffer);
+    const foldedTail = tailRowsBuffer.slice(0, plan.foldLen);
     // 直行分のうちメイン∪テールに無かった行(=新着)。成功後の直近リングと軽量サマリ用。
     const bulkFresh = selectNewTailRows(lid, enrichRowsWithInterceptedUserIds(batch), tailKnownCommentNoKeys).fresh;
-    const result = await persistCommentRowsImpl(/** @type {ParsedCommentRow[]} */ (plan.rows), { source: 'bulk_bypass', __isCompaction: true, __tailFoldCount: plan.foldLen });
+    const result = await persistCommentRowsImpl(/** @type {ParsedCommentRow[]} */ (plan.rows), { source: 'bulk_bypass', __isCompaction: true, __tailFoldCount: countRecordRows(foldedTail) });
     if (liveId === lid && result && result.ok === true && lastImplMainCount >= 0) {
       tailMainCount = lastImplMainCount;
-      const settled = settleTailAfterMainWrite(lid, { tail: tailRowsBuffer, foldLen: plan.foldLen, writtenRows: batch, knownKeys: tailKnownCommentNoKeys, mainCount: tailMainCount });
+      const settled = settleTailAfterMainWrite(lid, { tail: tailRowsBuffer, foldLen: plan.foldLen, foldedRows: foldedTail, writtenRows: batch, knownKeys: tailKnownCommentNoKeys, mainCount: tailMainCount });
       tailRowsBuffer = settled.tail;
       tailKnownCommentNoKeys = settled.knownKeys;
       observedRecordedCommentCount = settled.recordedCount;
       if (plan.foldLen) lastTailCompactAt = Date.now();
       // 件数が変わったので、テール追記と同じ軽量サマリ(nls_csummary)も書く(書かないと件数と直近コメントが直行前のまま残る)。
-      if (bulkFresh.length) recentCommentRing = recentCommentRing.concat(bulkFresh).slice(-SUMMARY_RECENT_ROWS_MAX);
+      if (bulkFresh.length) recentCommentRing = mergeFreshIntoRecentRing(recentCommentRing, bulkFresh, SUMMARY_RECENT_ROWS_MAX);
       const now = Date.now();
       const official = officialCommentCount != null && Number.isFinite(officialCommentCount) ? officialCommentCount : null;
       const summaryPayload = buildCommentSummary({ liveId: lid, recordedCount: recordedCountForDisplay(lid), officialCount: official, lastIngestAt: now, recentRows: recentCommentRing, nowMs: now });
@@ -12631,12 +12628,12 @@ async function persistCommentRowsImpl(rows, opts = {}) {
     let { next, storageTouched } = mergedRows;
     const incrementalTotal = incrementalMode
       ? (liveChunkIndex ? Math.max(0, Number(liveChunkIndex.total) || 0) : 0) +
-        (incrementalAdded || []).length
+        countRecordRows(incrementalAdded) // 印付きの通信の行は数えない(ndgrSameNoUpgrade.js)
       : next.length;
     const knownStored = knownStoredFloor({
       savedTotals: [_savedCommentsUidStatsRunning?.totalSaved, _lastSavedCommentsUidStats?.totalSaved],
       tailMainCount,
-      tailLength: Array.isArray(tailRowsBuffer) ? tailRowsBuffer.length : 0,
+      tailLength: countRecordRows(tailRowsBuffer),
       tailFoldCount: opts?.__tailFoldCount
     });
     const effectiveTotalCount = Math.max(incrementalTotal, knownStored);

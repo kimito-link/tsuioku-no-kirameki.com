@@ -159,7 +159,8 @@ export function analyzeNdgrChatRejection(chats) {
  * @returns {SavedCommentsUidStats}
  */
 export function aggregateSavedCommentsUidStats(entries) {
-  const list = Array.isArray(entries) ? entries : [];
+  // 印付きの通信の行(同じ番号の画面の行へ畳む・ndgrSameNoUpgrade.js)は記録の件数に数えない。
+  const list = (Array.isArray(entries) ? entries : []).filter((e) => !(/** @type {any} */ (e)?.ndgrUpgrade === true));
   let withUid = 0;
   let noLess = 0;
   for (const e of list) {
@@ -207,6 +208,7 @@ export function accumulateSavedCommentsUidStats(running, added) {
       : { totalSaved: 0, withUid: 0, withoutUid: 0, commentNoLess: 0 };
   const rows = Array.isArray(added) ? added : [];
   for (const e of rows) {
+    if (/** @type {any} */ (e)?.ndgrUpgrade === true) continue; // 件数に数えない(aggregate と同じ)
     const uid = e?.userId ? String(e.userId).trim() : '';
     if (uid) base.withUid += 1;
     else base.withoutUid += 1;
