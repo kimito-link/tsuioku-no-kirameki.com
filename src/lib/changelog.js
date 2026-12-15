@@ -22,6 +22,16 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2481',
+    date: '2026-12-15',
+    summary: 'フォロワー数の正確な数が概数に負けないように',
+    platforms: Object.freeze(['youtube', 'twitch', 'kick', 'tiktok', 'showroom', 'whowatch', 'abema']),
+    items: Object.freeze([
+      'ページの同じ所に「1.2万」と「1万2345」「12,345」の両方があるとき、概数の 12,000 ではなく正確な 12,345 を覚えるようにしました。配信中に増えた人数も出ます',
+      '2つの数が食い違うとき(別の数の吹き出しなど)や、概数しか無いときは今までどおり概数のままです',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2480',
     date: '2026-12-15',
     summary: '「1万2345」のような数を少なく読まないように',
@@ -246,18 +256,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     items: Object.freeze([
       'チャンネル放送(ch…)の配信でも、応援ライブビューが開いて記録が表示されるようになりました',
       '状態ページの配信カードに、チャンネル放送でも「応援ライブビューを開く」ボタンが出るようになりました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2461',
-    date: '2026-12-14',
-    summary: 'チャンネル放送のタブでもサイドパネルが配信を見つけます',
-    platforms: Object.freeze(['niconico']),
-    items: Object.freeze([
-      'チャンネル放送（watch/ch…）のタブを前面にすると、サイドパネルがその配信に切り替わるようにしました',
-      'チャンネル放送のタブを見ているのに、別のタブの配信がサイドパネルに出ることがなくなりました',
-      'チャンネル放送（watch/ch…）だけを開いているときも、状態ページの視聴中の一覧に載るようにしました',
-      'チャンネル放送でも、状態ページに埋め込みのポップアップと会場が出るようにしました',
     ]),
   })
 ]);

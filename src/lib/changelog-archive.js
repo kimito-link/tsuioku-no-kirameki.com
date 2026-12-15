@@ -24,6 +24,18 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2461',
+    date: '2026-12-14',
+    summary: 'チャンネル放送のタブでもサイドパネルが配信を見つけます',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      'チャンネル放送（watch/ch…）のタブを前面にすると、サイドパネルがその配信に切り替わるようにしました',
+      'チャンネル放送のタブを見ているのに、別のタブの配信がサイドパネルに出ることがなくなりました',
+      'チャンネル放送（watch/ch…）だけを開いているときも、状態ページの視聴中の一覧に載るようにしました',
+      'チャンネル放送でも、状態ページに埋め込みのポップアップと会場が出るようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2460',
     date: '2026-12-14',
     summary: 'チャンネル放送でもコメント数が戻らなくなりました',
