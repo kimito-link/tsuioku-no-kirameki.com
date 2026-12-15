@@ -1391,6 +1391,7 @@
 | `src/lib/youtube/ytChatParse.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/youtube/ytCommentFeedStore.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/youtube/ytCommentFeedTabSignal.js` | 1 | ポップアップ(応援レーン) |
+| `src/lib/youtube/ytMembershipGift.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/youtube/ytPageMeta.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/youtube/ytPostedAt.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/youtube/ytRelatedVideos.js` | 1 | ポップアップ(応援レーン) |
