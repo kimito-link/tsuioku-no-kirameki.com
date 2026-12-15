@@ -21,13 +21,13 @@ import { setYtLvMetaResolver } from '../../src/lib/youtube/ytLvKeyBridge.js';
 import { marketingViewFor } from '../../src/lib/platform/marketingPlatformPlan.js';
 import { makeYtDefaultIconJudge, YT_DEFAULT_ICON_STORE_KEY } from './ytDefaultIcon.js';
 import { countYtStreamComments, getYtStreamCommentsByVideoId, getYtStreamCommentsSince } from './ytIdbStore.js';
-import { exportCommentsFromStoredRows, setStoredExportCommentReader } from '../../src/lib/youtube/exportStoredComments.js';
+import { makeYtStoredExportReader, setStoredExportCommentReader } from '../../src/lib/youtube/exportStoredComments.js';
 import { buildCommentSummary, summaryStorageKey } from '../../src/lib/commentSummary.js';
 import { buildPanelLiveSummary, panelSummaryStorageKey } from '../../src/lib/panelLiveSummary.js';
 import { summaryStorageKey as ytSummaryStorageKey, videoIdFromSummaryStorageKey } from '../../src/lib/youtube/ytSplitPersist.js';
 import { startPageStallWatch } from '../../src/lib/stallTrace.js';
 import { normalizeCaptureErrorCode } from '../../src/lib/captureErrors.js';
-import { ytPostedAtFromClock, ytReplayPostedAt } from '../../src/lib/youtube/ytPostedAt.js';
+import { ytPostedAtFromClock, ytReplayPostedAt, ytReplayStreamStartedAt, ytTrustedStreamStartedAt } from '../../src/lib/youtube/ytPostedAt.js';
 import { buildGiftThrowLedgerTableSectionHtml, buildGiftThrowLedgerTableRowHtml } from '../../src/lib/giftThrowLedgerTableHtml.js';
 import { ytWording, ytWordingTopFanToSuperChatRank, ytWordingSuperChatRankToTopFan, ytWordingForPlatform, ytWordingPlatformFixed, ytWordingPlatformOfficial, ytGiftUnitWording, venueOfficialBoardWords } from '../../src/lib/youtube/ytWording.js';
 import { ytSuperChatTierColor, ytSuperChatFromRowText } from '../../src/lib/youtube/ytSuperChatTier.js';
@@ -563,21 +563,23 @@ export function ytRecordToNicoEntry(r, i, lv, personKey, stableNo) {
  * @param {string} tabTitle
  */
 /**
- * 配信の開始時刻。前の動画の開始時刻がそのまま移ってしまった記録(古い版で記録したもの)は信じない:
- * 自分より先に記録を始めた別の動画と同じ開始時刻なら、それは前の動画のもの。
+ * 配信の開始時刻(決め方は ytPostedAt.js の ytTrustedStreamStartedAt・前の動画の開始時刻が移った記録は信じない)。
  * @param {any} sum
  * @param {string} videoId
- * @param {Record<string, any>} [all]
+ * @param {Record<string, any>} [all] 省略時は手元の一覧(knownSummaries)
  */
 function ytTrustedStartedAt(sum, videoId, all) {
-  const t = Number(sum?.startedAt || 0);
-  if (!(t > 0)) return 0;
-  const mine = Number(sum?.createdAt || 0);
-  for (const [vid, other] of Object.entries(all || knownSummaries || {})) {
-    if (vid === videoId) continue;
-    if (Number(other?.startedAt) === t && Number(other?.createdAt || 0) <= mine) return 0;
-  }
-  return t;
+  return ytTrustedStreamStartedAt(sum, videoId, all || knownSummaries || {});
+}
+
+/**
+ * リプレイの行の開始時刻に使う全部の配信のまとめ。画面の組み立てと書き出しの読み口で同じものを読む。
+ * 0.1.2057: 配信のまとめは配信ごとの鍵に移った。手元の一覧(knownSummaries)を先に使う。
+ * @returns {Promise<Record<string, any> | undefined>}
+ */
+async function ytSummariesForStart() {
+  if (knownSummaries && Object.keys(knownSummaries).length) return knownSummaries;
+  return (await real.storage.local.get(KEY_YT_SUMMARIES))?.[KEY_YT_SUMMARIES];
 }
 
 /**
@@ -1428,17 +1430,8 @@ async function buildCommentsForLvUncached(lv) {
   let streamStartedAt = 0;
   if (list.some((r) => r?.replay)) {
     replayVideoIds.add(vid);
-    try {
-      // 0.1.2057: 配信のまとめは配信ごとの鍵に移った。手元の一覧(knownSummaries)を先に使う
-      const all =
-        knownSummaries && Object.keys(knownSummaries).length
-          ? knownSummaries
-          : (await real.storage.local.get(KEY_YT_SUMMARIES))?.[KEY_YT_SUMMARIES];
-      const sum = all?.[vid];
-      streamStartedAt = ytTrustedStartedAt(sum, vid, all);
-    } catch {
-      /* 分からなければ受け取った時刻 */
-    }
+    // 分からなければ 0(受け取った時刻)。書き出しの読み口も同じ部品で決める
+    streamStartedAt = await ytReplayStreamStartedAt(list, vid, ytSummariesForStart);
   }
   let rowsMade = 0;
   /**
@@ -1620,13 +1613,13 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
   } catch { /* 見出しが番号のままでも動く */ }
   // 書き出しは、視聴タブが開いていても画面用の組み立て(人物・アイコン)を待たない。
   // 保存した行をそのまま写す。組み立てはコメントが多いと30秒で打ち切られ、報告が出なかった。
-  setStoredExportCommentReader(async (lv) => {
-    await knownVideosReady;
-    const vid = videoIdForPseudoLv(lv);
-    if (!vid) return null;
-    const raw = await withVideoRows(await getYtStreamCommentsByVideoId(vid), vid);
-    return exportCommentsFromStoredRows(Array.isArray(raw) ? raw : [], String(lv || ''));
-  });
+  // アーカイブのリプレイの行は、画面と同じ開始時刻で書かれた時刻にする(行には開始時刻が無く、見た時刻になっていた)。
+  setStoredExportCommentReader(makeYtStoredExportReader({
+    ready: () => knownVideosReady,
+    videoIdOf: videoIdForPseudoLv,
+    readRows: async (vid) => withVideoRows(await getYtStreamCommentsByVideoId(vid), vid),
+    readSummaries: ytSummariesForStart,
+  }));
   /**
    * 配信のまとめの一覧を { yt_stream_summaries: {...} } の形で返す。
    * 0.1.2057: 裏方は一覧を丸ごと書かなくなった(配信ごとの小さい鍵 ytm:sum:v1:<id> と IndexedDB)。
