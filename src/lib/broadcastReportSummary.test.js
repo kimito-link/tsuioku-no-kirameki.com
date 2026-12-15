@@ -156,6 +156,17 @@ describe('summarizeIdentifierStats', () => {
     expect(r.numericIdRatio).toBe(0.5);
   });
 
+  it('★旧い取り込みで数値 ID の行に付いた is184:true は 184 に入れない(userId が正本)。ID の無い行だけ印を使う', () => {
+    const r = summarizeIdentifierStats([
+      { capturedAt: t0, text: '', userId: '12345', is184: true },
+      { capturedAt: t0, text: '', userId: 'a:abc' },
+      { capturedAt: t0, text: '', userId: '', is184: true }
+    ]);
+    expect(r.numericIdCount).toBe(1);
+    expect(r.anonymous184Count).toBe(2);
+    expect(r.otherCount).toBe(0);
+  });
+
   it('userId 空 / null は other 扱い', () => {
     const r = summarizeIdentifierStats([
       { capturedAt: t0, text: '', userId: '' },

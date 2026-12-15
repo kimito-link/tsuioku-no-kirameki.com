@@ -77,6 +77,18 @@ describe('マーケ「コメント本文・属性の傾向」の 184 割合(保�
   });
 });
 
+describe('旧い取り込みで付いた is184:true(表示位置の読み違い)を 184 と数えない', () => {
+  it('★数値 ID の行は is184:true が残っていても 184 に入れない。a: の行は印が無くても 184', () => {
+    const r = aggregateMarketingReport(
+      [row(1, '12345', { is184: true }), row(2, '67890', { is184: true }), row(3, 'a:abc'), row(4, '111')],
+      'lv1'
+    );
+    expect(r.is184.count184).toBe(1);
+    expect(r.is184.knownCount).toBe(4);
+    expect(r.is184.pctOfKnown).toBe(25);
+  });
+});
+
 describe('マーケ出力のカード「184（ID のある行のみ）」の表示', () => {
   it('★a: の匿名 1 件と数値 ID 2 件 → 「33.3%（1/3件）」(100% にならない)', () => {
     const r = aggregateMarketingReport(

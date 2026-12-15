@@ -8,7 +8,7 @@
  *     `{ capturedAt: number, text: string, userId: string|null, selfPosted?: any }`。
  */
 
-import { isNiconicoAnonymousUserId } from './nicoAnonymousDisplay.js';
+import { isStoredComment184 } from './nicoAnonymousDisplay.js';
 import { summarizeViewerCommentPace } from './viewerCommentPace.js';
 
 /**
@@ -121,8 +121,9 @@ export function summarizeIdentifierStats(comments) {
     if (c?.selfPosted) self += 1;
     if (/^\d+$/.test(uid)) {
       numeric += 1;
-    } else if (isNiconicoAnonymousUserId(uid)) {
+    } else if (isStoredComment184(c)) {
       // v0.1.1559: 判定は正本(a: と、タイムシフトの a: 無し hashed 形)。a: 直書きだと hashed が other に落ちていた。
+      // 2026-12-15: 保存行の正本 isStoredComment184(userId で決め、ID の無い行だけ is184 の印)にそろえた。
       anon += 1;
     } else {
       other += 1;

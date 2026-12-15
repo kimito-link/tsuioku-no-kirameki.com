@@ -11,7 +11,7 @@ import { parseArrivalCommentText } from './parseArrivalComment.js';
 import { createArrivalNoticeGate } from './arrivalNoticeRows.js';
 import { isMarketingSupportRow, paceFromViewerComments } from './viewerCommentPace.js';
 export { isMarketingSupportRow };
-import { isNiconicoAnonymousUserId } from './nicoAnonymousDisplay.js';
+import { isStoredComment184 } from './nicoAnonymousDisplay.js';
 import { accountKind, strongerAccountStatus } from './accountStatusKind.js';
 
 /**
@@ -589,8 +589,9 @@ function computeTextStats(filtered) {
 
 /**
  * 184（匿名）の割合。母数 = userId のある行（ID が無い行は 184 かどうか分からないので入れない）。
- * 判定は HTML レポートの内訳「匿名（184 / a:プレフィックス）」と同じ正本 `isNiconicoAnonymousUserId`
- * （a: 付き・タイムシフトの a: 無し hashed 形）に、NDGR の is184 印を足したもの。
+ * 判定は HTML レポートの内訳「匿名（184 / a:プレフィックス）」と同じ保存行の正本 `isStoredComment184`
+ * （userId で決める: a: 付き・タイムシフトの a: 無し hashed 形）。旧い取り込みが表示位置(下・上)を
+ * is184 と読んで数値 ID の行にも印を付けていたので、印だけでは数えない(2026-12-15)。
  * 従来は `typeof is184 === 'boolean'` を母数にしていたが、is184 は true のときだけ保存されるため
  * 母数 = 184 件数になり、常に 100%（か「データなし」）になっていた。
  * 返り値のキー名（knownCount / pctOfKnown）は埋め込み JSON の互換のため変えない。
@@ -603,7 +604,7 @@ function compute184Stats(filtered) {
     const uid = String(c.userId ?? '').trim();
     if (!uid) continue;
     k += 1;
-    if (c.is184 === true || isNiconicoAnonymousUserId(uid)) count184 += 1;
+    if (isStoredComment184(c)) count184 += 1;
   }
   return {
     count184,

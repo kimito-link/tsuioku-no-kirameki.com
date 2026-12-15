@@ -367,7 +367,11 @@ describe('operatorDisplayName', () => {
 
   it('照合できない人や匿名は「匿名」', () => {
     expect(operatorDisplayName({ name: '', comparable: false }, { platformId: 'niconico' })).toBe('匿名');
-    expect(operatorDisplayName({ name: '', is184: true, userId: '4046119' }, { platformId: 'niconico' })).toBe('匿名');
+    expect(operatorDisplayName({ name: '', is184: true, userId: 'a:AbCdEfGhIjKlMnOp' }, { platformId: 'niconico' })).toBe('匿名');
+  });
+
+  it('★数値 ID の人に旧い取り込みの is184:true が残っていても「匿名」にしない(userId が正本)', () => {
+    expect(operatorDisplayName({ name: '', is184: true, userId: '4046119' }, { platformId: 'niconico' })).toBe('ID 4046119');
   });
 
   it('Twitch と Kick は、名前が無くても login を出す', () => {
