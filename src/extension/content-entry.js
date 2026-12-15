@@ -238,8 +238,9 @@ import {
   EVENT_SCORE_RANKING_STORAGE_PREFIX,
   validateEventScoreRankingRelayPayload
 } from '../lib/eventScoreRankingRelay.js';
-import { pickPrunableStorageKeys, staleLiveEndedKeys } from '../lib/prunableStorageKeys.js';
+import { pickPrunableStorageKeys, staleLiveEndedKeys, stalePerLiveCapturedAtKeys } from '../lib/prunableStorageKeys.js';
 import { pruneStaleHighlightLedgers } from '../lib/highlightLedger.js';
+import { pruneDerivedCaches, shouldRunDerivedCachePrune } from '../lib/derivedCachePrune.js';
 // ★v0.1.1393: 公式「なふだを表示」トグルをPOPから操作する(探し方は lib 側=テスト可能)。
 import {
   findNameplateToggle, readToggleState, decideNameplateClick
@@ -18638,6 +18639,9 @@ async function readPrunableStorageBagCheap() {
   return bag && typeof bag === 'object' ? bag : {};
 }
 
+/** 写し・計器の掃除(lib/derivedCachePrune.js)を前回いつ行ったか。 */
+let _derivedCachePruneAt = 0;
+
 async function persistOfficialEventDomBundleNow() {
   if (!hasExtensionContext()) return;
   // v0.1.801「過去配信キャッシュの無界蓄積」根治(会議4役一致+司令塔裏取り): autopatrol(背景巡回)で
@@ -18724,111 +18728,19 @@ async function persistOfficialEventDomBundleNow() {
         const staleEnded = staleLiveEndedKeys(all, lid, Date.now());
         if (staleEnded.length) await chrome.storage.local.remove(staleEnded);
       } catch { /* best-effort */ }
-      // 核心: koken API 鏡の専用キー（kokenContribStorageKey）も同規約で cleanup
-      // （現 lv は保護、別 lv で 24h 超 or capturedAt 不明は prune）。キー累積防止。
-      try {
-        const KOKEN_TTL_MS = 24 * 60 * 60 * 1000;
-        const nowMs = Date.now();
-        const curLid = String(lid || '').trim().toLowerCase();
-        const staleKokenKeys = Object.keys(all).filter((k) => {
-          if (!k.startsWith(KOKEN_CONTRIB_STORAGE_PREFIX)) return false;
-          const klv = k.slice(KOKEN_CONTRIB_STORAGE_PREFIX.length);
-          if (klv && curLid && klv === curLid) return false;
-          const v = all[k];
-          const cap =
-            v && typeof v === 'object' && typeof v.capturedAt === 'number'
-              ? v.capturedAt
-              : 0;
-          return cap === 0 || nowMs - cap >= KOKEN_TTL_MS;
-        });
-        if (staleKokenKeys.length) {
-          await chrome.storage.local.remove(staleKokenKeys);
-        }
-      } catch { /* best-effort */ }
-      // nicoad API 鏡の専用キー（nicoadContribStorageKey = nls_nicoad_api_ranking_）も
-      // 同規約で cleanup（現 lv 保護・別 lv で 24h 超 or capturedAt 不明は prune）。
-      try {
-        const NICOAD_TTL_MS = 24 * 60 * 60 * 1000;
-        const nowMs = Date.now();
-        const curLid = String(lid || '').trim().toLowerCase();
-        const staleNicoadKeys = Object.keys(all).filter((k) => {
-          if (!k.startsWith(NICOAD_CONTRIB_STORAGE_PREFIX)) return false;
-          const klv = k.slice(NICOAD_CONTRIB_STORAGE_PREFIX.length);
-          if (klv && curLid && klv === curLid) return false;
-          const v = all[k];
-          const cap =
-            v && typeof v === 'object' && typeof v.capturedAt === 'number'
-              ? v.capturedAt
-              : 0;
-          return cap === 0 || nowMs - cap >= NICOAD_TTL_MS;
-        });
-        if (staleNicoadKeys.length) {
-          await chrome.storage.local.remove(staleNicoadKeys);
-        }
-      } catch { /* best-effort */ }
-      // 第2弾: 参加配信者一覧の専用キー（eventParticipationStorageKey =
-      // nls_event_participation_<lv>）も koken/nicoad と同規約で cleanup
-      // （現 lv 保護・別 lv で 24h 超 or capturedAt 不明は prune）。
-      try {
-        const EVENT_PARTICIPATION_TTL_MS = 24 * 60 * 60 * 1000;
-        const nowMs = Date.now();
-        const curLid = String(lid || '').trim().toLowerCase();
-        const staleEventPartKeys = Object.keys(all).filter((k) => {
-          if (!k.startsWith(EVENT_PARTICIPATION_STORAGE_PREFIX)) return false;
-          const klv = k.slice(EVENT_PARTICIPATION_STORAGE_PREFIX.length);
-          if (klv && curLid && klv === curLid) return false;
-          const v = all[k];
-          const cap =
-            v && typeof v === 'object' && typeof v.capturedAt === 'number'
-              ? v.capturedAt
-              : 0;
-          return cap === 0 || nowMs - cap >= EVENT_PARTICIPATION_TTL_MS;
-        });
-        if (staleEventPartKeys.length) {
-          await chrome.storage.local.remove(staleEventPartKeys);
-        }
-      } catch { /* best-effort */ }
-      // イベント💎順位 relay キャッシュ（nls_event_score_ranking_<lv>）も同規約で cleanup
-      try {
-        const EVENT_SCORE_RANKING_TTL_MS = 24 * 60 * 60 * 1000;
-        const nowMs = Date.now();
-        const curLid = String(lid || '').trim().toLowerCase();
-        const staleEvtScoreKeys = Object.keys(all).filter((k) => {
-          if (!k.startsWith(EVENT_SCORE_RANKING_STORAGE_PREFIX)) return false;
-          const klv = k.slice(EVENT_SCORE_RANKING_STORAGE_PREFIX.length);
-          if (klv && curLid && klv === curLid) return false;
-          const v = all[k];
-          const cap =
-            v && typeof v === 'object' && typeof v.capturedAt === 'number'
-              ? v.capturedAt
-              : 0;
-          return cap === 0 || nowMs - cap >= EVENT_SCORE_RANKING_TTL_MS;
-        });
-        if (staleEvtScoreKeys.length) {
-          await chrome.storage.local.remove(staleEvtScoreKeys);
-        }
-      } catch { /* best-effort */ }
-      // 応援者ランキング（イベント投票）キャッシュ（nls_event_voting_ranking_<lv>）も同規約で cleanup
-      try {
-        const EVENT_VOTING_RANKING_TTL_MS = 24 * 60 * 60 * 1000;
-        const nowMs = Date.now();
-        const curLid = String(lid || '').trim().toLowerCase();
-        const VOTING_PREFIX = 'nls_event_voting_ranking_';
-        const staleVotingKeys = Object.keys(all).filter((k) => {
-          if (!k.startsWith(VOTING_PREFIX)) return false;
-          const klv = k.slice(VOTING_PREFIX.length);
-          if (klv && curLid && klv === curLid) return false;
-          const v = all[k];
-          const cap =
-            v && typeof v === 'object' && typeof v.capturedAt === 'number'
-              ? v.capturedAt
-              : 0;
-          return cap === 0 || nowMs - cap >= EVENT_VOTING_RANKING_TTL_MS;
-        });
-        if (staleVotingKeys.length) {
-          await chrome.storage.local.remove(staleVotingKeys);
-        }
-      } catch { /* best-effort */ }
+      // 配信ごとに増える写し・計器(応援レーンの鏡・広告の写し・計器など)。10分に1回・古い順に上限つき・今の配信は保護。
+      if (shouldRunDerivedCachePrune(_derivedCachePruneAt, Date.now())) {
+        _derivedCachePruneAt = Date.now();
+        try { await pruneDerivedCaches(chrome.storage.local, lid, Date.now()); } catch { /* best-effort */ }
+      }
+      // koken / nicoad API 鏡・参加配信者一覧・イベント💎順位・応援者ランキング(イベント投票)の配信別キーも同規約で cleanup
+      // （現 lv は保護、別 lv で 24h 超 or capturedAt 不明は prune）。キー累積防止。判定は stalePerLiveCapturedAtKeys。
+      for (const px of [KOKEN_CONTRIB_STORAGE_PREFIX, NICOAD_CONTRIB_STORAGE_PREFIX, EVENT_PARTICIPATION_STORAGE_PREFIX, EVENT_SCORE_RANKING_STORAGE_PREFIX, 'nls_event_voting_ranking_']) {
+        try {
+          const stale = stalePerLiveCapturedAtKeys(all, px, lid, Date.now(), 24 * 60 * 60 * 1000);
+          if (stale.length) await chrome.storage.local.remove(stale);
+        } catch { /* best-effort */ }
+      }
       const nicoadLvs = Object.keys(all)
         .filter((k) => k.startsWith('nls_nicoad_ranking_'))
         .map((k) => k.slice('nls_nicoad_ranking_'.length));
