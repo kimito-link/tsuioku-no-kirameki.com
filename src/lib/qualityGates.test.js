@@ -153,7 +153,8 @@ describe('文字コントラストのラチェット', () => {
     const themeText = [...new Set(Object.values(FRAME_PRESETS).map((p) => p.vars['--nl-text']).filter(Boolean))];
     const current = CONTRAST_CSS_FILES.flatMap((file) => {
       const css = cssFromHtml(readFileSync(resolve(root, file), 'utf8'));
-      return [...failingContrastKeys(css, file), ...hoverBackgroundThemeTextKeys(css, file, themeText)];
+      const hover = file.startsWith('extension/yt-') ? [] : hoverBackgroundThemeTextKeys(css, file, themeText);
+      return [...failingContrastKeys(css, file), ...hover];
     });
     const baseline = JSON.parse(readFileSync(resolve(root, 'scripts/css-contrast-baseline.json'), 'utf8')).keys;
     const judged = judgeContrastRatchet(current, baseline);

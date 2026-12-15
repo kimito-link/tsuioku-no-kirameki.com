@@ -33,7 +33,8 @@ function currentKeys() {
     const html = readFileSync(resolve(ROOT, file), 'utf8');
     const css = cssFromHtml(html);
     keys.push(...failingContrastKeys(css, file));
-    keys.push(...hoverBackgroundThemeTextKeys(css, file, THEME_TEXT));
+    // yt-* は popup.html などから build が作る写し。元で測れば足り、PR では写しを更新できないので外す
+    if (!file.startsWith('extension/yt-')) keys.push(...hoverBackgroundThemeTextKeys(css, file, THEME_TEXT));
   }
   keys.sort();
   return keys;
