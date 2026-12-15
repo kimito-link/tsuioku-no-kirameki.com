@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2457',
+    date: '2026-12-14',
+    summary: 'チャンネル放送の裏タブで別の配信を出さない',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      'チャンネル放送のページを裏のタブで開いていると、ページ内パネルが前面のタブの別の配信を表示することがあったのを直しました',
+      'チャンネル放送のページで別の配信へ移ったときも、パネルが新しい配信へ切り替わるようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2456',
     date: '2026-12-14',
     summary: 'ページで送った自分のコメントの印が消えないように',
