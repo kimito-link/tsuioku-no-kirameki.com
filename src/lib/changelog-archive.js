@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2471',
+    date: '2026-12-14',
+    summary: '連投しても自分のコメントの印が消えないように',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      '横の欄から続けて送ったコメントや、ページの欄と同時に送ったコメントにも「自分のコメント」の印が残るようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2470',
     date: '2026-12-14',
     summary: '同じギフトの2回目の通知も数えるようにしました',
