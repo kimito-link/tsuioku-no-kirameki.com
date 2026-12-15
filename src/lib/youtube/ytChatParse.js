@@ -2,6 +2,7 @@
 // @layer L0 — 純粋計算（ブラウザ グローバル API 直接参照禁止。渡された要素オブジェクトのみ読む）
 
 import { safeHttpUrl } from '../htmlText.js';
+import { JA_COMPOUND_COUNT_SOURCE, parseJaCompoundCount } from '../jaCompoundCount.js';
 
 const BASE64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
@@ -315,6 +316,11 @@ export function extractYtWatchConcurrentViewersFromText(rawText) {
 
   // 数字は「3桁区切り」か「9桁まで」だけ(長い数字の連なりを1つの数と読み違えない・2026-11-03 実機で 12,345,678,901,234… と出た)
   const NUM = '(?<![0-9,.])((?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,9})(?:\\.[0-9]+)?)';
+  // 「1万2345 人が視聴中」は丸ごと読む(下の「2345」だけにしない)。
+  const jaCompound = parseJaCompoundCount(
+    normalized.match(new RegExp(`(${JA_COMPOUND_COUNT_SOURCE})\\s*人(?:が)?\\s*視聴中`))?.[1],
+  );
+  if (jaCompound) return jaCompound.value <= YT_MAX_PLAUSIBLE_VIEWERS ? jaCompound.value : null;
   const jaMatch = normalized.match(new RegExp(`${NUM}\\s*(万|億)?\\s*人(?:が)?\\s*視聴中`));
   if (jaMatch) {
     const base = Number.parseFloat(jaMatch[1].replace(/,/g, ''));
