@@ -47,6 +47,15 @@ describe('自分の投稿の控え(nls_self_posted_recents)を書くのは裏方
     expect(content).toContain("[{ kind: 'remove', items: [item] }]");
   });
 
+  it('横の欄の送信が時間切れ(応答不明)なら、控えに「届いたか分からない」印を付ける操作を裏方へ送る(#1366 の 1)', () => {
+    const src = read('src/extension/popup-entry.js');
+    expect(src).toContain('if (appended && shouldMarkOptimisticPostUnconfirmed(result)) markSelfPostedItemUnconfirmed(appended.item);');
+    expect(src).toContain("void sendSelfPostedOps([{ kind: 'unconfirm', items: [item] }]);");
+    expect(src).toContain('selfPostedRecentsCache = withSelfPostedUnconfirmed(selfPostedRecentsCache, [item]);');
+    // 窓を短くするのは照合の正本(行を拾った時刻で見る)。content の記録は storage から読んだ印をそのまま渡す。
+    expect(read('src/lib/selfPostedMatcher.js')).toContain('if (rec.unconfirmed === true) item.unconfirmed = true;');
+  });
+
   it('content の入力欄からの送信と記録の消費も裏方へ送り、消費は行を書けたあと', () => {
     const src = read('src/extension/content-entry.js');
     expect(src).toMatch(/sendSelfPostedRecentsOps\(\(m\) => chrome\.runtime\.sendMessage\(m\), \[\n\s+\{ kind: 'append', liveId: lid, at: now, textNorm, textRaw: rawText, dedupeMs: SELF_POST_NATIVE_DEDUPE_MS \}/);

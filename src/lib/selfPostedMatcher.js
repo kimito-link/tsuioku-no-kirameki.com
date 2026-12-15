@@ -22,6 +22,15 @@ export const SELF_POST_MATCH_EARLY_MS = 30 * 1000;
 export const SELF_POST_MATCH_LATE_MS = 10 * 60 * 1000;
 /** recents キューの寿命（ms）。TTL を過ぎたら破棄 */
 export const SELF_POST_RECENT_TTL_MS = 24 * 60 * 60 * 1000;
+/**
+ * 送信が時間切れ(応答不明)だった控え(`unconfirmed: true`)の late 側(ms)。#1366 の 1。
+ * 届いた自分のコメントは数秒でコメント欄に流れる。送信側の待ちは最悪でも
+ * 総締切 5 秒(COMMENT_POST_DEADLINE_MS)+欄待ち 8 秒+ボタン待ち 1.2 秒(SUBMIT_TIMING)ほどで、
+ * 時計のずれの許容(early 側 30 秒)を足しても 1 分に届かない。その倍の 2 分あれば届いた分は拾え、
+ * 通常の 10 分(SELF_POST_MATCH_LATE_MS)のあいだ他人の同じ短文(8888・草)に印を付け続けることがなくなる。
+ * 窓は「行を拾った時刻 - 送った時刻」で見る(畳み込みが遅れても、別タブ・再起動後でも同じ答え)。
+ */
+export const SELF_POST_UNCONFIRMED_LATE_MS = 2 * 60 * 1000;
 
 /**
  * @typedef {Object} SelfPostedRecent
@@ -30,6 +39,7 @@ export const SELF_POST_RECENT_TTL_MS = 24 * 60 * 60 * 1000;
  * @property {string} textNorm 正規化済コメント本文
  * @property {string} [textRaw] 正規化前の生本文（改行・空白を保持）。pending 表示時に
  *   normalize 済み本文だけだと改行・トリム差で UI がちらつくため、optional で持つ。
+ * @property {true} [unconfirmed] 送信が時間切れで届いたか分からない(late 側は SELF_POST_UNCONFIRMED_LATE_MS)。
  */
 
 /**
@@ -45,7 +55,17 @@ export const SELF_POST_RECENT_TTL_MS = 24 * 60 * 60 * 1000;
  * @property {number} itemIndex `selfPostedRecentsCache` 等の元配列上の位置
  * @property {number} at epoch ms
  * @property {string} textNorm 正規化済コメント本文
+ * @property {number} [lateMs] この控えだけの late 側(時間切れの控え)
  */
+
+/**
+ * 控え1件の late 側。時間切れ(応答不明)の控えは短い窓、それ以外は渡された窓。
+ * @param {{ unconfirmed?: unknown }|null|undefined} item
+ * @param {number} lateMs
+ */
+export function selfPostedRecentLateMs(item, lateMs) {
+  return item?.unconfirmed === true ? Math.min(lateMs, SELF_POST_UNCONFIRMED_LATE_MS) : lateMs;
+}
 
 /**
  * `chrome.storage.local.get` で読み取った `raw` から、形式が正しくかつ TTL 内の
@@ -63,7 +83,7 @@ export function filterValidSelfPostedRecents(raw, now = Date.now()) {
   const out = [];
   for (const x of items) {
     if (!x || typeof x !== 'object') continue;
-    const rec = /** @type {{liveId?: unknown, at?: unknown, textNorm?: unknown, textRaw?: unknown}} */ (x);
+    const rec = /** @type {{liveId?: unknown, at?: unknown, textNorm?: unknown, textRaw?: unknown, unconfirmed?: unknown}} */ (x);
     if (
       typeof rec.liveId === 'string' &&
       typeof rec.textNorm === 'string' &&
@@ -73,6 +93,7 @@ export function filterValidSelfPostedRecents(raw, now = Date.now()) {
       /** @type {SelfPostedRecent} */
       const item = { liveId: rec.liveId, textNorm: rec.textNorm, at: rec.at };
       if (typeof rec.textRaw === 'string') item.textRaw = rec.textRaw;
+      if (rec.unconfirmed === true) item.unconfirmed = true;
       out.push(item);
     }
   }
@@ -95,11 +116,16 @@ export function prepareSelfPostedMatchRecents(recents, liveId) {
       itemIndex,
       liveId: String(it?.liveId || '').trim().toLowerCase(),
       at: Number(it?.at) || 0,
-      textNorm: String(it?.textNorm || '')
+      textNorm: String(it?.textNorm || ''),
+      unconfirmed: it?.unconfirmed === true
     }))
     .filter((it) => it.liveId === lid && it.at > 0 && it.textNorm)
     .sort((a, b) => a.at - b.at || a.itemIndex - b.itemIndex)
-    .map(({ itemIndex, at, textNorm }) => ({ itemIndex, at, textNorm }));
+    .map(({ itemIndex, at, textNorm, unconfirmed }) =>
+      unconfirmed
+        ? { itemIndex, at, textNorm, lateMs: SELF_POST_UNCONFIRMED_LATE_MS }
+        : { itemIndex, at, textNorm }
+    );
 }
 
 /**
@@ -163,10 +189,13 @@ export function matchSelfPostedRecents(entries, recents, opts = {}) {
     let best = null;
     let bestScore = Number.POSITIVE_INFINITY;
     let bestIndex = Number.POSITIVE_INFINITY;
+    const recentLateMs = Number.isFinite(recent.lateMs)
+      ? Math.min(lateMs, /** @type {number} */ (recent.lateMs))
+      : lateMs;
     for (const candidate of bucket) {
       if (matchedIds.has(candidate.id)) continue;
       const cap = candidate.capturedAt;
-      if (cap < recent.at - earlyMs || cap > recent.at + lateMs) continue;
+      if (cap < recent.at - earlyMs || cap > recent.at + recentLateMs) continue;
       const delta = cap - recent.at;
       const score = Math.abs(delta) + (delta >= 0 ? 0 : earlyMs + 1);
       if (score < bestScore || (score === bestScore && candidate.index < bestIndex)) {
@@ -208,7 +237,7 @@ export function matchesAnySelfPostedRecent(entry, recents, liveId, opts = {}) {
   for (const it of list) {
     if (String(it?.liveId || '').toLowerCase() !== lid) continue;
     if (it?.textNorm !== norm) continue;
-    if (cap >= it.at - earlyMs && cap <= it.at + lateMs) return true;
+    if (cap >= it.at - earlyMs && cap <= it.at + selfPostedRecentLateMs(it, lateMs)) return true;
   }
   return false;
 }

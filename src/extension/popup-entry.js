@@ -949,6 +949,7 @@ import { withCommentSendTroubleshootHint } from '../lib/commentSendTroubleshootH
 import {
   withCommentPostDeadline,
   shouldRevertOptimisticPost,
+  shouldMarkOptimisticPostUnconfirmed,
   COMMENT_POST_DEADLINE_MS,
   COMMENT_POST_TIMEOUT_MESSAGE
 } from '../lib/commentPostDeadline.js';
@@ -994,7 +995,7 @@ import { createBroadcasterUidTracker } from '../lib/broadcasterUidTracker.js';
 import { STORY_GROWTH_REBUILD_REASON, createStoryGrowthRebuildReasonState, findStoryEntryDiff, noteStoryEntryDiff, noteStoryGrowthRebuildReason, noteStoryGrowthTarget, publishStoryGrowthRebuildNote } from '../lib/storyGrowthRebuildReasons.js';
 import { isMarketingExportTabFinished } from '../lib/marketingExportTabState.js';
 import { applyMarketingExportGate, shouldEarlyEnableMarketingButton } from '../lib/marketingExportGate.js';
-import { MAX_SELF_POSTED_ITEMS, selfPostedItemKey, sendSelfPostedRecentsOps, withInFlightSelfPosted } from '../lib/selfPostedRecentsOwner.js';
+import { MAX_SELF_POSTED_ITEMS, selfPostedItemKey, sendSelfPostedRecentsOps, withInFlightSelfPosted, withSelfPostedUnconfirmed } from '../lib/selfPostedRecentsOwner.js';
 
 // 0.1.1961: 描き直し1回で約3回呼ばれ、毎回タブを3通り問い合わせていた。400ms の間は前の答え(写し)を使い、タブが動いたら捨てる
 const watchTabCandidatesMemo = createShortLivedMemo((w) => collectWatchTabCandidatesUncached(w), { ttlMs: 400 });
@@ -4915,6 +4916,12 @@ async function revertSelfPostedItem(item) {
   selfPostedRecentsCache = selfPostedRecentsCache.filter((it) => selfPostedItemKey(it) !== key);
   selfPostedAppendsInFlight.delete(key);
   await sendSelfPostedOps([{ kind: 'remove', items: [item] }]);
+}
+
+/** 時間切れ(応答不明)の送信の控えに「届いたか分からない」印を付ける。照合の窓が2分になる(#1366 の 1)。 */
+function markSelfPostedItemUnconfirmed(item) {
+  selfPostedRecentsCache = withSelfPostedUnconfirmed(selfPostedRecentsCache, [item]);
+  void sendSelfPostedOps([{ kind: 'unconfirm', items: [item] }]);
 }
 
 /**
@@ -20666,6 +20673,7 @@ async function initPopup() {
         // (表示だけ速くなり失敗コメの残留が相対的に悪化するのを防ぐ)。
         requestSelfCommentInstantPaint();
       }
+      if (appended && shouldMarkOptimisticPostUnconfirmed(result)) markSelfPostedItemUnconfirmed(appended.item);
       if (result.timedOut) {
         // 「不明」を失敗と断定しない文言(既に withCommentPostDeadline が組み立て済み)。
         setCommentPostNotice(result.error || COMMENT_POST_TIMEOUT_MESSAGE, 'idle');
