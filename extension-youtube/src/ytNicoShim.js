@@ -21,6 +21,7 @@ import { setYtLvMetaResolver } from '../../src/lib/youtube/ytLvKeyBridge.js';
 import { marketingViewFor } from '../../src/lib/platform/marketingPlatformPlan.js';
 import { makeYtDefaultIconJudge, YT_DEFAULT_ICON_STORE_KEY } from './ytDefaultIcon.js';
 import { countYtStreamComments, getYtStreamCommentsByVideoId, getYtStreamCommentsSince } from './ytIdbStore.js';
+import { YT_CHAT_DELETED_ROWS, ytChatDeletedHintKey, ytChatDeletedHintPks, ytDropRowsFromLiveCache } from '../../src/lib/youtube/ytChatDeleted.js';
 import { makeYtStoredExportReader, setStoredExportCommentReader } from '../../src/lib/youtube/exportStoredComments.js';
 import { buildCommentSummary, summaryStorageKey } from '../../src/lib/commentSummary.js';
 import { buildPanelLiveSummary, panelSummaryStorageKey } from '../../src/lib/panelLiveSummary.js';
@@ -1573,6 +1574,12 @@ const ytDefaultIconJudge = real?.storage?.local ? makeYtDefaultIconJudge(real) :
 if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)) {
   const realLocal = real.storage.local;
   const realGet = realLocal.get.bind(realLocal);
+  /** 「記録 N 件」の速い数。裏方の控え(消されて外した行の pk)を渡し、読み出しと同じ決まりの数にする(ytChatDeleted.js) */
+  const countRecordedRows = async (/** @type {string} */ vid) => {
+    const key = ytChatDeletedHintKey(vid);
+    const bag = await Promise.resolve(realGet(key)).catch(() => null);
+    return countYtStreamComments(vid, ytChatDeletedHintPks(bag?.[key]));
+  };
   // 前に開いた配信の疑似 lv(nls_last_watch_url 等に残る)も引けるよう、記録のある配信を先に全部登録しておく
   const knownVideosReady = Promise.resolve(realGet([KEY_YT_SUMMARIES, YT_LAST_STREAM_URL_KEY]))
     .then(async (bag) => {
@@ -1741,7 +1748,7 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
           const vid = videoIdForPseudoLv(lv);
           if (!vid || isProbe) continue;
           try {
-            const n = await countYtStreamComments(vid);
+            const n = await countRecordedRows(vid);
             if (n > 0) {
               bag[k] = buildCommentSummary({ liveId: lv, recordedCount: n, recentRows: [] });
               shimDiag.summaryAnswered = (Number(shimDiag.summaryAnswered) || 0) + 1;
@@ -1762,7 +1769,7 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
             const hit = recordCountCache.get(vid);
             let n = hit && Date.now() - hit.at < RECORD_COUNT_TTL_MS ? hit.n : null;
             if (n == null) {
-              n = await countYtStreamComments(vid);
+              n = await countRecordedRows(vid);
               recordCountCache.set(vid, { n, at: Date.now() });
             }
             if (n > 0) bag[k] = buildPanelLiveSummary({ liveId: lv, recordedCount: n });
@@ -2289,6 +2296,21 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
         }
       }, 3000));
     };
+    // 2026-12-15: 裏方がチャットで消されたコメントに印を付けたら(ytChatDeleted.js)、もう出している行から外して描き直す。
+    //   新着だけの読み出しは前に読んだ行を持ち続けるので、知らせが無いと外れるのは全件の読み直し(30秒〜5分ごと)のときだった。
+    //   お金のある行は知らせに入らない(残す)。
+    if (real.runtime?.onMessage?.addListener) {
+      real.runtime.onMessage.addListener((/** @type {any} */ msg) => {
+        if (!msg || msg.type !== YT_CHAT_DELETED_ROWS || !Array.isArray(msg.pks)) return;
+        const vid = String(msg.videoId || '');
+        if (!vid) return;
+        recordCountCache.delete(vid);
+        if (!ytDropRowsFromLiveCache(inPageCommentCache.get(vid), msg.pks)) return;
+        const lv = pseudoLvForVideoId(vid);
+        lastNotified.delete(lv);
+        void notifyLv(lv, undefined);
+      });
+    }
     if (YT_SHIM_IN_PAGE && real.runtime?.onMessage?.addListener) {
       real.runtime.onMessage.addListener((/** @type {any} */ msg) => {
         if (!msg || msg.type !== 'YT_LIVE_ROWS' || !Array.isArray(msg.items)) return;
