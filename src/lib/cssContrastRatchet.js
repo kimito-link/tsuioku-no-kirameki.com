@@ -211,6 +211,55 @@ export function failingContrastKeys(css, file) {
 }
 
 /**
+ * :hover で背景だけを固定色に変え、文字色を書かない規則の検査。
+ * 元の規則にも固定の文字色が無い（テーマの --nl-text を継承する）と、ダーク系の枠では
+ * 「明るい背景＋明るい文字」になり、マウスを乗せた瞬間に文字が消える
+ * （2026-12-15 `#userRoomList li.room-card:hover { background: #eef6ff }` の実損）。
+ * 上の failingContrastKeys は同じ規則に文字色と背景が揃うときしか測れないので、その抜けを埋める。
+ * @param {string} css
+ * @param {string} file
+ * @param {readonly string[]} themeTextColors 各テーマの --nl-text（固定色）
+ * @returns {string[]} 不合格キー（file|hover-bg-theme-text|selector|text|background|ratio）
+ */
+export function hoverBackgroundThemeTextKeys(css, file, themeTextColors) {
+  const rules = [...css.matchAll(/([^{}@]+)\{([^{}]*)\}/g)].map((m) => ({
+    selectors: m[1].split(',').map((sel) => sel.replace(/\s+/g, ' ').trim()),
+    body: m[2]
+  }));
+  /** @param {string} sel */
+  const baseColor = (sel) => {
+    let found = '';
+    for (const r of rules) if (r.selectors.includes(sel)) found = decl(r.body, 'color') || found;
+    return found;
+  };
+  /** @type {string[]} */
+  const keys = [];
+  for (const r of rules) {
+    const bgRaw = (decl(r.body, 'background-color') || decl(r.body, 'background')).split('!')[0].trim();
+    if (!bgRaw || decl(r.body, 'color') || /var\(|gradient\(|url\(|color-mix\(/i.test(bgRaw)) continue;
+    const bg = parseCssColor(bgRaw.split(/\s+/)[0]);
+    if (!bg || bg.a < 0.5) continue;
+    for (const sel of r.selectors) {
+      if (!sel.includes(':hover')) continue;
+      const base = sel.replace(/:hover/g, '').trim();
+      // BEM の修飾子（.x--link）は元の部品（.x）と同じ要素に付くので、その文字色も見る
+      const own = baseColor(base) || baseColor(base.replace(/--[\w-]+$/, ''));
+      // 元の規則が固定色・inherit・currentColor を持つなら、テーマに揺れない（別の検査の範囲）
+      if (own && !/var\(/i.test(own)) continue;
+      for (const text of themeTextColors) {
+        const fg = parseCssColor(text);
+        if (!fg) continue;
+        const ratio = contrastRatio(fg, bg);
+        if (ratio + 1e-6 >= 3) continue;
+        keys.push(`${file}|hover-bg-theme-text|${sel.slice(0, 160)}|${text}|${bgRaw}|${ratio.toFixed(2)}<3`);
+      }
+    }
+  }
+  keys.sort();
+  return keys;
+}
+
+/**
  * @param {readonly string[]} current
  * @param {readonly string[]} baseline
  * @returns {{ ok: boolean, novel: { key: string, current: number, baseline: number }[], currentTotal: number, baselineTotal: number }}
