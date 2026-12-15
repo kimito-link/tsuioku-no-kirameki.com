@@ -121,3 +121,21 @@ describe('venueDragScroll', () => {
     expect(src).toContain('canOpenVenueSpeechPanel(who)');
   });
 });
+
+describe('venueKeyScrollDelta(マウスなしで会場を動かす)', () => {
+  it('矢印は1段ぶん・PageUp/Down は見えている高さの9割・Home/End は端まで', async () => {
+    const { venueKeyScrollDelta, VENUE_KEY_STEP_PX } = await import('./venueDragScroll.js');
+    expect(venueKeyScrollDelta('ArrowDown', 300)).toBe(VENUE_KEY_STEP_PX);
+    expect(venueKeyScrollDelta('ArrowUp', 300)).toBe(-VENUE_KEY_STEP_PX);
+    expect(venueKeyScrollDelta('PageDown', 300)).toBe(270);
+    expect(venueKeyScrollDelta('PageUp', 50)).toBe(-VENUE_KEY_STEP_PX);
+    expect(venueKeyScrollDelta('End', 300)).toBe(Infinity);
+    expect(venueKeyScrollDelta('Home', 300)).toBe(-Infinity);
+  });
+  it('会場を動かさないキーは null(ページ側に任せる)', async () => {
+    const { venueKeyScrollDelta } = await import('./venueDragScroll.js');
+    expect(venueKeyScrollDelta('ArrowLeft', 300)).toBeNull();
+    expect(venueKeyScrollDelta('a', 300)).toBeNull();
+    expect(venueKeyScrollDelta(' ', 300)).toBeNull();
+  });
+});
