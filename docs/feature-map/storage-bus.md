@@ -26,7 +26,6 @@
 - 🟠 **KEY_VENUE_LIVE_OPEN** — 書く人だけ（読む経路が無い疑い）: src/extension/venueBar.js
 - 🟠 **fn:backfillHeartbeatKey** — 書く人だけ（読む経路が無い疑い）: src/extension/content-entry.js
 - 🟠 **fn:chunkMigratedKey** — 書く人だけ（読む経路が無い疑い）: src/extension/content-entry.js
-- 🟠 **fn:eventParticipationStorageKey** — 書く人だけ（読む経路が無い疑い）: src/extension/content-entry.js
 - 🟠 **fn:nicoadContribStorageKey** — 書く人だけ（読む経路が無い疑い）: src/extension/content-entry.js
 - 🟠 **fn:perfDiagStorageKey** — 書く人だけ（読む経路が無い疑い）: src/extension/popup-entry.js
 - 🔵 **KEY_ANONYMOUS_IDENTICON_ENABLED** — 読む人だけ（書く経路が無い疑い）: src/extension/marketing-export-entry.js, src/extension/popup-entry.js
@@ -102,6 +101,7 @@
 | `KEY_CALM_PANEL_MOTION` | — | extension/popup-entry.js |
 | `KEY_CDB_OFFSCREEN_ENABLED` | — | extension/content-entry.js |
 | `KEY_CHEER_RECENT_V1` | extension/popup-entry.js | extension/popup-entry.js |
+| `KEY_CH_PROGRAM_ALIAS` | extension/content-entry.js | extension/content-entry.js<br>extension/popup-entry.js |
 | `KEY_COMEVIEW_WINDOW_GEOMETRY` | extension/comeview-entry.js | extension/comeview-entry.js |
 | `KEY_COMMENTER_FOLLOWING_LIST_CACHE` | extension/popup/report/htmlReportDocument.js | extension/content-entry.js<br>extension/popup/report/htmlReportDocument.js |
 | `KEY_COMMENTER_FOLLOW_CACHE` | extension/popup/report/htmlReportDocument.js<br>extension/popup-entry.js | extension/content-entry.js<br>extension/popup-entry.js |
@@ -205,7 +205,7 @@
 | `fn:commentDbSummaryKey` | — | extension/popup-entry.js |
 | `fn:commenterFollowLiveStorageKey` | extension/content-entry.js<br>extension/popup/report/htmlReportDocument.js | extension/popup/report/htmlReportDocument.js |
 | `fn:eventDomStorageKey` | extension/content-entry.js | extension/content-entry.js<br>extension/marketing-export-entry.js<br>extension/popup-entry.js |
-| `fn:eventParticipationStorageKey` | extension/content-entry.js | — |
+| `fn:eventParticipationStorageKey` | extension/content-entry.js | extension/popup/eventLiveBoardPopup.js |
 | `fn:eventScoreRankingStorageKey` | extension/content-entry.js | extension/marketing-export-entry.js<br>extension/popup/eventLiveBoardPopup.js<br>extension/popup-entry.js |
 | `fn:eventVotingRankingStorageKey` | extension/content-entry.js | extension/popup-entry.js |
 | `fn:followerSamplesStorageKey` | — | extension/marketing-export-entry.js |
@@ -214,7 +214,7 @@
 | `fn:giftUsersStorageKey` | extension/content-entry.js | extension/content-entry.js<br>extension/marketing-export-entry.js<br>extension/popup/report/htmlReportDocument.js<br>extension/popup-entry.js<br>lib/broadcastSessionSummaryFlush.js |
 | `fn:iframeOfficialDomStorageKey` | extension/content-entry.js | extension/popup-entry.js |
 | `fn:kokenContribStorageKey` | extension/content-entry.js | extension/content-entry.js<br>extension/popup-entry.js |
-| `fn:liveEndedStorageKey` | extension/content-entry.js | extension/status-entry.js |
+| `fn:liveEndedStorageKey` | extension/content-entry.js | extension/content-entry.js<br>extension/status-entry.js |
 | `fn:nicoadContribStorageKey` | extension/content-entry.js | — |
 | `fn:officialGiftPointsAggregateStorageKey` | extension/content-entry.js | extension/venueBar.js |
 | `fn:panelSummaryStorageKey` | extension/content-entry.js | extension/popup-entry.js<br>extension/status-entry.js |

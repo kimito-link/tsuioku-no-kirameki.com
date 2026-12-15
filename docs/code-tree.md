@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 19 / 1622 件
+## ⚠️ 役割コメントが無いソース 19 / 1630 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1307,7 +1307,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3395)
+- 📁 **src/** (3423)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1344,8 +1344,8 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (208)
-    - 📁 **popup/** (34)
+  - 📁 **extension/** (211)
+    - 📁 **popup/** (35)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
         - `devMonitorExport.test.js`
@@ -1357,6 +1357,7 @@
       - `attachAiDiagButtonHandler.js` — attachAiDiagButtonHandler — 「AIで診断」ボタンの delegated listener を張る。
       - `attachAiDiagButtonHandler.test.js`
       - `broadcasterCasterThumb.js` — 「配信者」カード／バナーのサムネ。ゆっくり顔へ倒さず、本人アイコンか中立な「未取得」を使う。
+      - `eventLiveBoardPopup.dom.test.js`
       - `eventLiveBoardPopup.js` — 2026-11-21 Phase 2: popup のイベント💎ボード（いまの順位・pt・次の順位まで）。popup-entry.js は
       - `nicoEstimatedSpendChip.js` — ニコ生横欄（.nl-official-nico-stats__row）へ「推定（視聴者の購入額）」チップを同期する。
       - `nicoEstimatedSpendChip.test.js`
@@ -1399,6 +1400,8 @@
     - `anonNumberClientBoot.js` — 匿名番号の台帳を読む係(anonNumberClient.js)を、各拡張文書で1行 import するだけで起動する。
     - `avatar-face-worker-entry.js` — 匿名の顔を合成する専用 Worker(v0.1.1681)。
     - `backfill-sw-entry.js` — Service Worker 側の過去ログ取得(バックフィル)エンジン。NDGR を遡って取り込む。
+    - `chProgramReadIdStore.js` — 【層】L2 拡張の配線(chrome.storage を読む。判定は src/lib/chProgramReadId.js)
+    - `chProgramReadIdStore.test.js`
     - `cloak-failsafe-entry.js` — 幕(cloak)を外す【最速の保険】だけを担う極小エントリ。
     - `comeview-entry.js` — v0.1.652: 独自コメビュ「KIRAMEKI Comment View」(comeview.html)。
     - `comeviewCopyFallback.wiring.test.js`
@@ -1738,7 +1741,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (2983)
+  - 📁 **lib/** (3008)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2492,6 +2495,7 @@
     - `bundleFixesPresent.test.js`
     - `buriedInstrumentCells.js` — 速報の文章に埋もれていた判定を【セル】として掘り起こす(純関数)。
     - `buriedInstrumentCells.test.js`
+    - `canonicalBroadcastId.test.js`
     - `captureAuditionRichviewEventScoreDiagProbe.js` — audition.nicovideo.jp `/embedded/richview/live` 向けの診断ペイロード（PR1）。
     - `captureAuditionRichviewEventScoreDiagProbe.test.js`
     - `captureErrors.js` — 「📷 スクショ」が撮れなかったときの理由コードの決まりと、利用者に出す日本語。
@@ -2518,6 +2522,19 @@
     - `celebrationRelayChannelWatchUrl.test.js`
     - `censusWatch.js` — 状態速報の「拡張プロセスの忙しさ(文書別)」を、数字だけで機械的に読む純関数(2026-10-20)。
     - `censusWatch.test.js`
+    - `chAliasMatch.test.js`
+    - `chBroadcastFollowTimeline.wiring.test.js`
+    - `chCanonicalIdGuard.test.js`
+    - `chEndedMarkerEarlierProgram.wiring.test.js`
+    - `chProgramAlias.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `chProgramAlias.test.js`
+    - `chProgramAlias.wiring.test.js`
+    - `chProgramReadB1.wiring.test.js`
+    - `chProgramReadId.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `chProgramReadId.test.js`
+    - `chStorageLiveId.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `chStorageLiveId.test.js`
+    - `chStorageLiveId.wiring.test.js`
     - `changelog-archive.js` — 追憶のきらめき 更新履歴アーカイブ（popup のバンドル外）。
     - `changelog.js` — 拡張の更新履歴データと semver 比較ヘルパ。
     - `changelog.test.js`
@@ -2738,6 +2755,7 @@
     - `contentMainKeyWritebackGuard.wiring.test.js`
     - `contentViewerNicoadCelebration.js` — watch ページ（content）上で、自分のニコニ広告を DOM から即検知して演出する。
     - `contentVisibilityHitTest.wiring.test.js`
+    - `contribRankingChannelProgramLv.wiring.test.js`
     - `copyTextWithFallback.js` — テキストを「確実に」クリップボードへ入れるためのフォールバック付きコピー。
     - `copyTextWithFallback.test.js`
     - `crossSupporterRanking.js` — 過去 N 配信を横断した「応援者ランキング」を作る純関数(段B・2026-09-22)。
@@ -2762,6 +2780,8 @@
     - `deriveAvatarUrlFromUid.equivalence.test.js`
     - `deriveAvatarUrlFromUid.js` — v0.1.203 Patch 1: niconico ユーザー UID から avatar URL を確定パターンで生成する純関数。
     - `deriveAvatarUrlFromUid.test.js`
+    - `derivedCachePrune.js` — 配信ごと・ページごとに増える「作り直せる写し・計器」の storage キーを、古くなったら消す(2026-12-15)。
+    - `derivedCachePrune.test.js`
     - `devMarketingUnlock.js` — 【層】L0 判定層(ビルド旗と manifest を見るだけ。新しい権限は使わない)
     - `devMarketingUnlock.test.js`
     - `devMarketingUnlock.wiring.test.js`
@@ -2856,6 +2876,8 @@
     - `estimatedViewerSpend.helpers.test.js`
     - `estimatedViewerSpend.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `estimatedViewerSpend.test.js`
+    - `eventBoardOnAirJoin.js` — 「参加者全員の順位を見る」の行に「配信中」と放送を開くリンクを付けるための突き合わせ（純関数・2026-12-14・#1358）。
+    - `eventBoardOnAirJoin.test.js`
     - `eventLiveBoardHtml.js` — イベント💎ボードの HTML（純関数・2026-11-21 Phase 2）。モデルは eventLiveBoardModel.js。
     - `eventLiveBoardModel.js` — イベント💎「いまの順位・pt・次の順位まで」ボードの表示モデル（純関数・2026-11-21 Phase 2）。
     - `eventLiveBoardModel.test.js`
@@ -2967,6 +2989,8 @@
     - `giftHistorySourcePreference.test.js`
     - `giftHistoryViewModel.js` — 北極星ギフト履歴レーン用 ViewModel（送り主集計 + 個別投げ一覧）。
     - `giftHistoryViewModel.test.js`
+    - `giftItemlessCollapse.js` — 保存を通らない「NDGR の生のギフト」を、1回の投げ=1件にそろえる純粋部品(#1334・#1344・#1361 の続き)。
+    - `giftItemlessCollapse.test.js`
     - `giftItemlessHold.js` — NDGR のギフトを保存する前の取り込み口で、「アイテム無しの1件」を少しだけ待たせる(#1334・#1344)。
     - `giftItemlessTwin.test.js`
     - `giftItemsMirror.js` — ニコ生の公式ギフト欄(gift.nicovideo.jp/…/purchase の子の窓)のアイテムを会場に並べるための読み取りと押下(v0.1.1875)。
@@ -2996,6 +3020,7 @@
     - `giftSidebarRankTabPick.test.js`
     - `giftStorageRmw.js` — ギフトの storage 更新(get→merge→set)を有界化する共通ヘルパー(content-entry から移設)。
     - `giftStorageRmw.test.js`
+    - `giftStoredTwinRead.test.js`
     - `giftSubAppFrameSource.js` — v0.1.230: iframe relay の送信元 frame URL を意味のあるカテゴリに分類する純関数群。
     - `giftSubAppFrameSource.test.js`
     - `giftSubAppHistoryBlocksHtml.js` — ギフトサブアプリ履歴パネル（renderGiftSubAppHistoryPanel の本体ブロック群）の HTML を組む純関数。
@@ -3176,6 +3201,7 @@
     - `kokenContributionRankingApi.test.js`
     - `kokenGiftHistoryApi.js` — koken 公式「ギフト履歴（個別イベント）」無認証 JSON API の URL 組立 & 正規化（純関数）。
     - `kokenGiftHistoryApi.test.js`
+    - `kokenGiftHistoryCh.wiring.test.js`
     - `kokenGiftHistoryFetchClient.js` — popup / content から service-worker 経由で koken ギフト履歴 API を叩く薄いクライアント。
     - `kokenGiftNoBeginLabel.test.js`
     - `kpiValueSplit.extra.test.js`
@@ -3299,6 +3325,7 @@
     - `liveEndedFlag.extra.test.js`
     - `liveEndedFlag.js` — 配信終了フラグ。
     - `liveEndedFlag.test.js`
+    - `liveEndedFlagEarlierProgram.test.js`
     - `liveEventBatch.extra.test.js`
     - `liveEventBatch.js` — 【層】L0 判定層(純粋関数)
     - `liveEventBatch.test.js`
@@ -3501,6 +3528,7 @@
     - `nameplateToggleBoot.js` — ①POP の「なふだ」ボタンを配線する(副作用モジュール)。
     - `nameplateToggleFinder.js` — ニコ生公式の「なふだを表示」トグルを見つける(純関数)。
     - `nameplateToggleFinder.test.js`
+    - `ndgrAnonFeedBackfillDedupe.test.js`
     - `ndgrBackfillCrawl.js` — v0.1.404: コメント過去ログ一括バックフィルの「巡回エンジン」（純ロジック）。
     - `ndgrBackfillCrawl.test.js`
     - `ndgrBacklog.extra.test.js`
@@ -4793,8 +4821,8 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (136)
-  - 📁 **contract/** (9)
+- 📁 **tests/** (139)
+  - 📁 **contract/** (10)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
     - `appPwa.test.js`
@@ -4802,9 +4830,10 @@
     - `layer-dependency.test.js`
     - `popupEntryFunctionBudget.test.js`
     - `releaseWorkflow.test.js`
+    - `scanSourceFs.test.js`
     - `storyDiagMirrorPublish.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (124)
+  - 📁 **e2e/** (125)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -4927,6 +4956,7 @@
     - `venue-pickup-width.spec.js`
     - `venue-stat-strip.spec.js`
     - `venue-voice-person.spec.js`
+    - `venue-voice-switch-1281.spec.js`
     - `venueProbe.js` — 会場(視聴ページの中・.nlsb-toggle で開く)の状態を、全サービス共通の形で読み取る計器。
     - `viewer-surge-panel-note.spec.js`
     - `voice-all-platforms.spec.js`
@@ -4935,9 +4965,10 @@
     - `youtube-concurrent-viewers.spec.js`
     - `youtube-video-board-2263.spec.js`
     - `youtube-video-reply-thread.spec.js`
-  - 📁 **helpers/** (3)
+  - 📁 **helpers/** (4)
     - `laneCssSource.js` — laneCssSource — 応援レーン(タイル)CSS を3ファイル(popup.html / venueBar.js / app/live-view.html)から
     - `laneImportContract.js` — 応援レーンの「輸入契約」(テスト専用の定数・実装コードは import しない)。
+    - `scanSourceFs.js` — scanSourceFs — ソースを走査する見張りテスト用の「途中で消えたファイルは飛ばす」読み取り。
     - `wiringTestSource.js` — wiringTestSource — wiring テストが「関数の本体」を、置き場所に依らず取得するための正本。
 - 📁 **tools/** (8)
   - 📁 **mcp-nicolive/** (3)

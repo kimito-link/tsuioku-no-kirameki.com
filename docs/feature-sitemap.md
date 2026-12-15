@@ -134,7 +134,7 @@
   - `src/lib/monotonicCommentCount.js`
 - **storage キー定義** — chrome.storage のキー名の正本(nls_comments_<lv> 等)
   - `src/lib/storageKeys.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 99</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 101</summary>
 
 - `extension-youtube/sidepanel.js` — ニコ生版 popup-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/src/pfEmoteStore.js` — Twitch/Kick の視聴ページ(content)で見た絵文字の「名前 → 画像」を storage に覚える。
@@ -149,6 +149,7 @@
 - `scripts/migrate-ext-storage.mjs` — 拡張の記録データを「旧ID配下フォルダ」→「新ID配下フォルダ」へコピーする(一度だけ・v0.1.1529)。
 - `scripts/record-demo-check.mjs` — 申請前の「実物デモ動画」兼「動作チェック」を1本で撮る。
 - `scripts/record-improvement.mjs` — ★実測値を台帳に書き足す【1本の口】。
+- `src/extension/chProgramReadIdStore.js` — 【層】L2 拡張の配線(chrome.storage を読む。判定は src/lib/chProgramReadId.js)
 - `src/extension/content-boot.js` — 記録エンジン(content.js・約1.5MB)を、配信の視聴フレームだけに載せる。
 - `src/extension/emotionColorOverrideBind.js` — 直した言葉の色を chrome.storage.local から読む。
 - `src/extension/ext-census-sw.js` — Service Worker 側: 各拡張文書の「忙しさ」報告を受けて、storage の台帳へ足す。
@@ -169,6 +170,7 @@
 - `src/lib/commentRecordBreakdown.js` — v0.1.627: コメント記録カードの「内訳」表示用・純関数。
 - `src/lib/commentTailBuffer.js` — v0.1.505: コメント保存の「テールバッファ（追記式チャンク）」純関数群。
 - `src/lib/commentTimelineMirrorKey.js` — コメントタイムライン鏡の storage キー正本（council/liveview-wholesale-root-SYNTHESIS.md 第2段）。
+- `src/lib/derivedCachePrune.js` — 配信ごと・ページごとに増える「作り直せる写し・計器」の storage キーを、古くなったら消す(2026-12-15)。
 - `src/lib/devMonitorTrendSession.js` — 開発監視トレンド: sessionStorage（セッション）+ chrome.storage.local（永続・最大7日）
 - `src/lib/displayRecordedCount.js` — 「画面に出す記録件数」の正本を1つに固定する純関数(v0.1.839・第1)。
 - `src/lib/effectDetailCells.js` — 演出・効果音・コメント送信の観測を割る(純関数)。
@@ -397,7 +399,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 383</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 384</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -536,6 +538,7 @@
 - `src/lib/giftHistoryOfficialReconcile.js` — 北極星ギフト履歴: 公式番組累計 pt と履歴 API 合計の表示整合（v0.1.581）。
 - `src/lib/giftHistorySourcePreference.js` — ギフト履歴レーンの「どのデータ源を表示するか」を決める純関数（v0.1.395）。
 - `src/lib/giftHistoryViewModel.js` — 北極星ギフト履歴レーン用 ViewModel（送り主集計 + 個別投げ一覧）。
+- `src/lib/giftItemlessCollapse.js` — 保存を通らない「NDGR の生のギフト」を、1回の投げ=1件にそろえる純粋部品(#1334・#1344・#1361 の続き)。
 - `src/lib/giftItemlessHold.js` — NDGR のギフトを保存する前の取り込み口で、「アイテム無しの1件」を少しだけ待たせる(#1334・#1344)。
 - `src/lib/giftItemsMirror.js` — ニコ生の公式ギフト欄(gift.nicovideo.jp/…/purchase の子の窓)のアイテムを会場に並べるための読み取りと押下(v0.1.1875)。
 - `src/lib/giftLaneOfficialFill.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1398,7 +1401,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 482</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 487</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1584,6 +1587,9 @@
 - `src/lib/charaLiveState.js` — 「キャラライブ」= 画面に常駐する 3 キャラ(りんく/こん太/たぬ姉)が、ふわふわ浮遊しながら
 - `src/lib/chat/slateEditableInsert.js` — Slate(contenteditable) へ、公式チャットと同じ経路で文字を入れる。
 - `src/lib/chikuranHeaderDom.js` — 「ちくらん風」配信者カードのヘッダー DOM ビルダー。
+- `src/lib/chProgramAlias.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/chProgramReadId.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/chStorageLiveId.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/classifyFeatureCategory.js` — ファイルを機能カテゴリへ自動分類する純関数(v0.1.840・マップ網羅化 第1)。
 - `src/lib/cloakFailsafeMarker.js` — 外部保険(cloak-failsafe-entry.js)と本体(popup-entry.js)が
 - `src/lib/cloakNotForSidePanel.js` — 「この画面で幕(cloak)を使うべきか」を言う純関数。
@@ -1611,6 +1617,7 @@
 - `src/lib/embeddedDataExtract.js` — ニコ生 watch ページの `#embedded-data[data-props]` から初期メタ情報を抽出する純関数。
 - `src/lib/emotionColorOverride.js` — 直した言葉の色を、この画面のメモリだけに持つ（純関数）。
 - `src/lib/emotionLexicon.js` — 赤と青の判定に使う語の正本（辞書の層）。
+- `src/lib/eventBoardOnAirJoin.js` — 「参加者全員の順位を見る」の行に「配信中」と放送を開くリンクを付けるための突き合わせ（純関数・2026-12-14・#1358）。
 - `src/lib/eventParticipationProgramsApi.js` — ニコ生「企画イベント参加番組一覧」公式 JSON API の URL 組立 & 正規化（純関数）。
 - `src/lib/executeScriptWithTimeout.js` — v0.1.441: `chrome.scripting.executeScript` を timeout 付きで実行する純関数ラッパ。
 - `src/lib/extDocBusyCensus.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1876,6 +1883,7 @@
 - `tests/e2e/helpers/phoneDemoPage.js` — 合成デモだけをローカル応答で返す。実サーバー・外部HTTP・WebSocketにはつながない。
 - `tests/e2e/readStreamSummary.js` — 配信のまとめは配信ごとの小さい鍵(ytm:sum:v1:)に書く。
 - `tests/e2e/supportEvidence.js` — SPC_EVIDENCE_DIR があるときだけ、横の欄の応援のチップ・ギフト欄の「投げN件」・画面を残す(v0.1.2227)。
+- `tests/helpers/scanSourceFs.js` — scanSourceFs — ソースを走査する見張りテスト用の「途中で消えたファイルは飛ばす」読み取り。
 - `tools/audit-lp-overflow.mjs` — One-off LP overflow audit (run: node tools/audit-lp-overflow.mjs)
 - `tools/mcp-nicolive/server.mjs` — NicoLive Local MCP Bridge Phase1a (PoC) — stdio JSON-RPC server.
 - `tools/mcp-nicolive/store.mjs` — NicoLive Local MCP Bridge - Snapshot Store.
@@ -1889,10 +1897,15 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 📥 コメント取得 (1版)
+### 📥 コメント取得 (2版)
+- `v0.1.2472` 2026-12-15 — 番号の無い匿名コメントが2回記録されるのを直す
 - `v0.1.2459` 2026-12-14 — チャンネル放送でも過去コメントを遡って取得
 
+### 🙂 匿名(184) (1版)
+- `v0.1.2472` 2026-12-15 — 番号の無い匿名コメントが2回記録されるのを直す
+
 ### 🏟 会場・席 (8版)
+- `v0.1.2472` 2026-12-15 — 番号の無い匿名コメントが2回記録されるのを直す
 - `v0.1.2469` 2026-12-14 — 1回のギフトが2回分に数えられる不具合を直しました
 - `v0.1.2467` 2026-12-14 — 別の窓で変えた名前読みにコメビュが追従
 - `v0.1.2465` 2026-12-14 — 同じギフトの2回投げが1回になるのを直しました
@@ -1900,9 +1913,9 @@
 - `v0.1.2459` 2026-12-14 — チャンネル放送でも過去コメントを遡って取得
 - `v0.1.2458` 2026-12-14 — チャンネル放送でもパネルのレーンと数字が更新
 - `v0.1.2455` 2026-12-14 — 会場やパネルのアイコンが白いまま残るのを直しました
-- `v0.1.2452` 2026-12-14 — 会場の読み上げが名前読みの切り替えに追従します
 
-### 🎁 ギフト (9版)
+### 🎁 ギフト (10版)
+- `v0.1.2472` 2026-12-15 — 番号の無い匿名コメントが2回記録されるのを直す
 - `v0.1.2470` 2026-12-14 — 同じギフトの2回目の通知も数えるようにしました
 - `v0.1.2469` 2026-12-14 — 1回のギフトが2回分に数えられる不具合を直しました
 - `v0.1.2466` 2026-12-14 — 海外通貨のスパチャ額の読み取りと並び順を直しました
@@ -1914,14 +1927,16 @@
 - `v0.1.2453` 2026-12-14 — 同じギフトが2回数えられないように
 
 ### 🔊 読み上げ (3版)
+- `v0.1.2472` 2026-12-15 — 番号の無い匿名コメントが2回記録されるのを直す
 - `v0.1.2469` 2026-12-14 — 1回のギフトが2回分に数えられる不具合を直しました
 - `v0.1.2465` 2026-12-14 — 同じギフトの2回投げが1回になるのを直しました
-- `v0.1.2452` 2026-12-14 — 会場の読み上げが名前読みの切り替えに追従します
 
-### 🪟 応援レーン・タイル (1版)
+### 🪟 応援レーン・タイル (2版)
+- `v0.1.2472` 2026-12-15 — 番号の無い匿名コメントが2回記録されるのを直す
 - `v0.1.2458` 2026-12-14 — チャンネル放送でもパネルのレーンと数字が更新
 
-### ⚡ 描画・性能 (1版)
+### ⚡ 描画・性能 (2版)
+- `v0.1.2472` 2026-12-15 — 番号の無い匿名コメントが2回記録されるのを直す
 - `v0.1.2470` 2026-12-14 — 同じギフトの2回目の通知も数えるようにしました
 
 ### その他 (6版)

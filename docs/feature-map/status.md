@@ -15,6 +15,7 @@ graph LR
   n_status["状態速報ページ"]
   n_status --> n_src_domain_observations_vocabulary_js["domain/observations/vocabulary.js"]
   n_status --> n_src_domain_user_identity_js["domain/user/identity.js"]:::shared
+  n_status --> n_src_extension_chProgramReadIdStore_js["extension/chProgramReadIdStore.js"]:::shared
   n_status --> n_src_extension_fanLinkClient_js["extension/fanLinkClient.js"]
   n_status --> n_src_extension_liveEventsPublisher_js["extension/liveEventsPublisher.js"]
   n_status --> n_src_extension_phonePostRelay_js["extension/phonePostRelay.js"]
@@ -51,9 +52,8 @@ graph LR
   n_status --> n_src_lib_buildAgeCell_js["lib/buildAgeCell.js"]
   n_status --> n_src_lib_buriedInstrumentCells_js["lib/buriedInstrumentCells.js"]
   n_status --> n_src_lib_catchingUpVerdict_js["lib/catchingUpVerdict.js"]
-  n_status --> n_src_lib_channelSwitchDiag_js["lib/channelSwitchDiag.js"]:::shared
-  n_status --> n_src_lib_channelSwitchDiagKey_js["lib/channelSwitchDiagKey.js"]:::shared
+  n_status --> n_src_lib_chProgramReadId_js["lib/chProgramReadId.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 186 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 189 ファイル省略（全件は storage-bus.md / metafile 参照）。
