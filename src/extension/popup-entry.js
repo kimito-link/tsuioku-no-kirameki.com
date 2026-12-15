@@ -560,9 +560,10 @@ import { createCommentMirrorPublishGate } from '../lib/commentMirrorPublishGate.
 import { createBooleanSettingController } from '../lib/popupBooleanSettingController.js';
 import { createBooleanSettingsRegistry } from '../lib/popupBooleanSettingsRegistry.js';
 // popupFramePresets / popupFrameCodec は Track B(4-1)で frameTheme.js だけが使うようになった。
-import { isPendingSelfPostEntry } from '../lib/popupEntryPendingSelfPost.js';
+import { isPendingSelfPostEntry, selectPendingSelfPostedItems } from '../lib/popupEntryPendingSelfPost.js';
 import {
   SELF_POST_RECENT_TTL_MS,
+  SELF_POST_UNCONFIRMED_LATE_MS,
   filterValidSelfPostedRecents,
   matchSelfPostedRecents,
   matchesAnySelfPostedRecent,
@@ -4918,10 +4919,16 @@ async function revertSelfPostedItem(item) {
   await sendSelfPostedOps([{ kind: 'remove', items: [item] }]);
 }
 
-/** 時間切れ(応答不明)の送信の控えに「届いたか分からない」印を付ける。照合の窓が2分になる(#1366 の 1)。 */
-function markSelfPostedItemUnconfirmed(item) {
+/**
+ * 時間切れ(応答不明)の送信の控えに「届いたか分からない」印を付ける。照合の窓が2分になる(#1366 の 1)。
+ * 窓が過ぎたら仮の行「送信中」は出さないので、開いたままでも消えるよう窓の直後に描き直す(#1419 の残り)。
+ * @param {{ liveId: string, at: number, textNorm: string }} item
+ * @param {() => void} repaint
+ */
+function markSelfPostedItemUnconfirmed(item, repaint) {
   selfPostedRecentsCache = withSelfPostedUnconfirmed(selfPostedRecentsCache, [item]);
   void sendSelfPostedOps([{ kind: 'unconfirm', items: [item] }]);
+  setTimeout(repaint, SELF_POST_UNCONFIRMED_LATE_MS + 1000);
 }
 
 /**
@@ -5321,17 +5328,8 @@ function buildDisplayCommentEntries(entries, liveId) {
   const viewerAvatarUrl = String(watchMetaCache.snapshot?.viewerAvatarUrl || '').trim();
 
   /** @type {PopupCommentEntry[]} */
-  const pending = selfPostedRecentsCache
-    .map((it, itemIndex) => ({ it, itemIndex }))
-    .filter(({ it, itemIndex }) => {
-      if (consumedIndexes.has(itemIndex)) return false;
-      return (
-        String(it?.liveId || '').trim().toLowerCase() === lid &&
-        Number(it?.at) > 0 &&
-        Boolean(String(it?.textNorm || '').trim())
-      );
-    })
-    .sort((a, b) => (Number(a.it?.at) || 0) - (Number(b.it?.at) || 0))
+  // 時間切れで届かなかった控えは、照合の窓が過ぎたら「送信中」で出さない(#1419 の残り)
+  const pending = selectPendingSelfPostedItems(selfPostedRecentsCache, lid, consumedIndexes, Date.now())
     .map(({ it, itemIndex }) => ({
       id: `pending-self:${lid}:${itemIndex}:${Number(it?.at) || 0}`,
       liveId: lid,
@@ -20673,7 +20671,7 @@ async function initPopup() {
         // (表示だけ速くなり失敗コメの残留が相対的に悪化するのを防ぐ)。
         requestSelfCommentInstantPaint();
       }
-      if (appended && shouldMarkOptimisticPostUnconfirmed(result)) markSelfPostedItemUnconfirmed(appended.item);
+      if (appended && shouldMarkOptimisticPostUnconfirmed(result)) markSelfPostedItemUnconfirmed(appended.item, requestSelfCommentInstantPaint);
       if (result.timedOut) {
         // 「不明」を失敗と断定しない文言(既に withCommentPostDeadline が組み立て済み)。
         setCommentPostNotice(result.error || COMMENT_POST_TIMEOUT_MESSAGE, 'idle');
