@@ -15,6 +15,7 @@ import {
 import { detectCommentSilenceZones } from '../commentSilenceZones.js';
 import { formatBucketMsJa, formatLongGapJa, maxOfList } from '../marketingTimeSpan.js';
 import { aggregateYtSupportRanking, buildYtChannelUrl } from './ytSupportRanking.js';
+import { ytReplayPostedAt } from './ytPostedAt.js';
 
 /**
  * @typedef {{
@@ -45,6 +46,25 @@ function attr(v) {
 function safeImg(url) {
   const s = String(url || '').trim();
   return /^https:\/\/[^\s"'<>]+$/i.test(s) ? s : '';
+}
+
+/**
+ * アーカイブのチャットのリプレイの行の時刻を「書かれた時刻」(配信の開始 + 動画の中の経過時間)にした写しを返す。
+ * マーケ出力(exportStoredComments.js)と同じ決め方(ytReplayPostedAt)。開始時刻が分からない(0)・リプレイでない行は
+ * 受け取った時刻(recordedAt)のまま。渡した行は書き換えない。
+ * @param {any[]} items
+ * @param {number | undefined} streamStartedAt ms(ytReplayStreamStartedAt で決めたもの・0 = 分からない)
+ * @returns {any[]}
+ */
+function rowsAtPostedTime(items, streamStartedAt) {
+  const list = Array.isArray(items) ? items : [];
+  const start = Number(streamStartedAt);
+  if (!(start > 0)) return list;
+  return list.map((it) =>
+    it && typeof it === 'object' && it.replay
+      ? { ...it, recordedAt: ytReplayPostedAt(String(it.ts || ''), start, Number(it.recordedAt || 0)) }
+      : it,
+  );
 }
 
 /**
@@ -243,13 +263,14 @@ function velocitySvg(buckets, step = '1分') {
 
 /**
  * 📊 マーケ（分析レポート）。
- * @param {{ summary?: YtReportSummary | null, items: any[], nowMs?: number }} input
+ * @param {{ summary?: YtReportSummary | null, items: any[], streamStartedAt?: number, nowMs?: number }} input
+ *   streamStartedAt: 配信の開始時刻(リプレイの行を書かれた時刻にする・0 / 無し = 受け取った時刻のまま)
  * @returns {string}
  */
 export function buildYtMarketingReportHtml(input) {
   const nowMs = Number.isFinite(input?.nowMs) ? Number(input.nowMs) : Date.now();
   const summary = input?.summary || null;
-  const items = Array.isArray(input?.items) ? input.items : [];
+  const items = rowsAtPostedTime(input?.items, input?.streamStartedAt);
   const ranking = aggregateYtSupportRanking(items);
   const comments = toYtAnalyticsComments(items);
   const velocity = buildCommentVelocityTimeline(comments, { bucketMs: 60_000, rollingWindowMin: 5 });
@@ -406,13 +427,14 @@ export function buildYtMarketingReportHtml(input) {
 
 /**
  * 💾 HTML（記録レポート）: 記録した全コメントを、検索できる1枚の HTML にする。
- * @param {{ summary?: YtReportSummary | null, items: any[], nowMs?: number }} input
+ * @param {{ summary?: YtReportSummary | null, items: any[], streamStartedAt?: number, nowMs?: number }} input
+ *   streamStartedAt: 配信の開始時刻(リプレイの行を書かれた時刻にする・0 / 無し = 受け取った時刻のまま)
  * @returns {string}
  */
 export function buildYtCommentLogReportHtml(input) {
   const nowMs = Number.isFinite(input?.nowMs) ? Number(input.nowMs) : Date.now();
   const summary = input?.summary || null;
-  const items = (Array.isArray(input?.items) ? input.items : [])
+  const items = rowsAtPostedTime(input?.items, input?.streamStartedAt)
     .filter((it) => it && typeof it === 'object')
     .slice()
     .sort((a, b) => Number(a.recordedAt || 0) - Number(b.recordedAt || 0));
