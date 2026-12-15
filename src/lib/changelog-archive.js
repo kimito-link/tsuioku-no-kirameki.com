@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2454',
+    date: '2026-12-14',
+    summary: 'ギフトが消えたり二重に数えられるのを直しました',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      'ギフトが続けて届いたとき、先に届いた分が上書きされて記録から消えることがあったのを直しました',
+      '通信がつながり直したときに、同じギフトが二重に記録されて回数やptが増えることがあったのを直しました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2453',
     date: '2026-12-14',
     summary: '同じギフトが2回数えられないように',
