@@ -136,14 +136,15 @@ describe('aggregateMarketingReport', () => {
   });
 
   it('textStats・184・累積・沈黙・vpos 三分割', () => {
+    // 保存の形: is184 は true のときだけ付く(false は保存されない)。184 の母数は userId のある行。
     const comments = [
-      { ...c(1, 'a', 'short', 0), is184: true, vpos: 0 },
-      { ...c(2, 'a', 'https://x.test/y 😊', 30_000), is184: false, vpos: 100 },
-      { ...c(3, 'b', 'bb', 90_000), is184: false, vpos: 200 },
-      { ...c(4, 'b', 'cc', 120_000), is184: false, vpos: 500 },
-      { ...c(5, 'c', 'dd', 400_000), is184: false, vpos: 1000 },
-      { ...c(6, 'c', 'ee', 450_000), is184: false, vpos: 1500 },
-      { ...c(7, 'd', 'ff', 500_000), is184: false, vpos: 2000, selfPosted: true }
+      { ...c(1, 'a:AbCdEfGhIjKlMnOp', 'short', 0), is184: true, vpos: 0 },
+      { ...c(2, 'a', 'https://x.test/y 😊', 30_000), vpos: 100 },
+      { ...c(3, 'b', 'bb', 90_000), vpos: 200 },
+      { ...c(4, 'b', 'cc', 120_000), vpos: 500 },
+      { ...c(5, 'c', 'dd', 400_000), vpos: 1000 },
+      { ...c(6, 'c', 'ee', 450_000), vpos: 1500 },
+      { ...c(7, 'd', 'ff', 500_000), vpos: 2000, selfPosted: true }
     ];
     const r = aggregateMarketingReport(comments, 'lv1');
     expect(r.textStats.withUrlCount).toBeGreaterThanOrEqual(1);

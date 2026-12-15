@@ -10,6 +10,7 @@ import { isSameAvatarUrl } from './avatarUrlCompare.js';
 import { parseArrivalCommentText } from './parseArrivalComment.js';
 import { createArrivalNoticeGate } from './arrivalNoticeRows.js';
 import { isSupportEventRow } from './estimatedViewerSpend.js';
+import { isNiconicoAnonymousUserId } from './nicoAnonymousDisplay.js';
 
 /**
  * @typedef {{
@@ -51,7 +52,7 @@ import { isSupportEventRow } from './estimatedViewerSpend.js';
  *   count184: number,
  *   knownCount: number,
  *   pctOfKnown: number
- * }} Marketing184Stats
+ * }} Marketing184Stats knownCount = userId のある行数（184 の母数）。pctOfKnown = count184 / knownCount（%）
  */
 
 /**
@@ -598,11 +599,24 @@ function computeTextStats(filtered) {
   };
 }
 
-/** @param {StoredComment[]} filtered */
+/**
+ * 184（匿名）の割合。母数 = userId のある行（ID が無い行は 184 かどうか分からないので入れない）。
+ * 判定は HTML レポートの内訳「匿名（184 / a:プレフィックス）」と同じ正本 `isNiconicoAnonymousUserId`
+ * （a: 付き・タイムシフトの a: 無し hashed 形）に、NDGR の is184 印を足したもの。
+ * 従来は `typeof is184 === 'boolean'` を母数にしていたが、is184 は true のときだけ保存されるため
+ * 母数 = 184 件数になり、常に 100%（か「データなし」）になっていた。
+ * 返り値のキー名（knownCount / pctOfKnown）は埋め込み JSON の互換のため変えない。
+ * @param {StoredComment[]} filtered
+ */
 function compute184Stats(filtered) {
-  const known = filtered.filter((c) => typeof c.is184 === 'boolean');
-  const k = known.length;
-  const count184 = known.filter((c) => c.is184 === true).length;
+  let k = 0;
+  let count184 = 0;
+  for (const c of filtered) {
+    const uid = String(c.userId ?? '').trim();
+    if (!uid) continue;
+    k += 1;
+    if (c.is184 === true || isNiconicoAnonymousUserId(uid)) count184 += 1;
+  }
   return {
     count184,
     knownCount: k,

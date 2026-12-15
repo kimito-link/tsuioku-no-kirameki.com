@@ -240,7 +240,7 @@ function sectionContentShape(r, view = null) {
       icon: '🙋'
     },
     {
-      label: '184（既知のみ）',
+      label: '184（ID のある行のみ）',
       value:
         i.knownCount > 0
           ? `${i.pctOfKnown}%（${i.count184}/${i.knownCount}件）`
@@ -262,7 +262,7 @@ function sectionContentShape(r, view = null) {
     }
   ];
   const shown = view
-    ? cards.filter((c) => c.label !== '184（既知のみ）' && c.label !== 'プレミアム会員（既知のみ）')
+    ? cards.filter((c) => c.label !== '184（ID のある行のみ）' && c.label !== 'プレミアム会員（既知のみ）')
     : cards;
   const inner = shown
     .map(
@@ -271,7 +271,7 @@ function sectionContentShape(r, view = null) {
     )
     .join('');
   return `<section class="mkt-section"><h2>コメント本文・属性の傾向</h2>
-<p class="mkt-note">${view ? '記録された本文のみを対象。' : '記録された本文のみを対象。184・プレミアム会員は、その属性が記録に付いている行だけ（既知のみ）で割合を計算します。一般/プレミアムが取れるのは主に NDGR 取り込み行で、DOM のみの行は母数から除外されます。'}</p>
+<p class="mkt-note">${view ? '記録された本文のみを対象。' : '記録された本文のみを対象。184 は userId が記録された行を母数に、匿名 ID（a: 付き・タイムシフトの匿名）の割合を計算します（ID の無い行は母数から除外）。プレミアム会員は、その属性が記録に付いている行だけ（既知のみ）で割合を計算します。一般/プレミアムが取れるのは主に NDGR 取り込み行で、DOM のみの行は母数から除外されます。'}</p>
 <div class="mkt-kpi-grid">${inner}</div></section>`;
 }
 
