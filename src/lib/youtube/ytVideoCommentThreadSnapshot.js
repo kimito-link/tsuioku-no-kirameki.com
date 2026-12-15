@@ -4,6 +4,7 @@
  */
 
 import { noteYtDomScanProgress, parseYtCommentPublishedAtMs, parentYtCommentId, ytDomScanWindow } from './ytVideoWatchMeta.js';
+import { JA_COMPOUND_COUNT_SOURCE, parseJaCompoundCount } from '../jaCompoundCount.js';
 
 /**
  * @typedef {{
@@ -104,6 +105,9 @@ export function textWithEmojiAlt(el) {
 export function parseYtLikeCountFromText(raw) {
   const s = text(raw).replace(/,/g, '');
   if (!s) return null;
+  // 「1万2345」は頭の「1万」だけで読まない。
+  const compound = parseJaCompoundCount(s.match(new RegExp(JA_COMPOUND_COUNT_SOURCE))?.[0]);
+  if (compound) return compound.value;
   const man = s.match(/([\d.]+)\s*万/);
   if (man) {
     const n = Number(man[1]) * 10_000;

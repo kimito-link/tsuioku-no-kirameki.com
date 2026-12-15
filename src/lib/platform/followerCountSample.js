@@ -9,12 +9,16 @@
  * 概数(1.2万など)は概数のまま覚え、増えた人数には使わない。
  */
 
+import { JA_COMPOUND_COUNT_SOURCE, parseJaCompoundCount } from '../jaCompoundCount.js';
+
 export const FOLLOWER_SAMPLE_INTERVAL_MS = 3 * 60 * 1000;
 export const FOLLOWER_SAMPLE_CAP = 160;
 const FORCE_GAP_MS = 15 * 1000;
 /** 配信が終わってから、終わりの人数として足してよい時間。ページを閉じたときの読みはこの中に入る。 */
 export const FOLLOWER_AFTER_END_GRACE_MS = 10 * 60 * 1000;
 const COUNT_MAX = 2_000_000_000;
+/** 「1万2345人」「1億2000万人」のような数(万・億と下の位が続く)。 */
+const JA_COMPOUND_RE = new RegExp(JA_COMPOUND_COUNT_SOURCE, 'u');
 
 /** 画面の言葉。サービスが使っている呼び方だけ。KPI の見出しと章は、この語から作る。 */
 export const FOLLOWER_NOUN = Object.freeze({
@@ -102,6 +106,14 @@ export function parseFollowerCountText(raw) {
   const viewerish = /視聴|コメント|comment|viewer/i.test(text);
   const followerish = /フォロワー|登録者|ファン|サポーター|follower|subscriber/i.test(text);
   if (viewerish && !followerish) return null;
+  // 「1万2345人」は頭の「1万」だけで読まない。一の位まであれば正確な人数、万で終われば概数。
+  const compoundToken = JA_COMPOUND_RE.exec(text)?.[0];
+  const compound = compoundToken ? parseJaCompoundCount(compoundToken) : null;
+  if (compound && compound.value <= COUNT_MAX) {
+    return compound.exact
+      ? { count: compound.value, rounded: false }
+      : { count: compound.value, rounded: true, raw: compoundToken };
+  }
   // 「1,234万」のように桁区切りのコンマがあるときは区切りとして読む(1.234万 と読まない)。それ以外のコンマは小数(1,2K)
   const compactRe = /(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d+)?)\s*(億|万|千|[kKmM])(?![a-zA-Z])/gu;
   /** @type {{ count: number, rounded: boolean, raw?: string } | null} */
