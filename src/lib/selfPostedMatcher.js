@@ -68,6 +68,22 @@ export function selfPostedRecentLateMs(item, lateMs) {
 }
 
 /**
+ * 時間切れ(応答不明)の控えの窓が、今の時刻で過ぎたか(#1419 の残り)。
+ * 過ぎた控えには、これから拾う行はもう合わない(照合の late 側と同じ窓・同じ境界:
+ * 送った時刻+窓ちょうどはまだ過ぎていない)。popup はこれで仮の行「送信中」を出すのをやめる。
+ * 送った時刻と今の時刻だけで決まるので、popup を開き直しても同じ答え。
+ *
+ * @param {{ at?: unknown, unconfirmed?: unknown }|null|undefined} item
+ * @param {number} now epoch ms
+ * @returns {boolean}
+ */
+export function isUnconfirmedSelfPostedRecentExpired(item, now) {
+  if (item?.unconfirmed !== true) return false;
+  const at = Number(item.at) || 0;
+  return at > 0 && now > at + SELF_POST_UNCONFIRMED_LATE_MS;
+}
+
+/**
  * `chrome.storage.local.get` で読み取った `raw` から、形式が正しくかつ TTL 内の
  * recents だけを取り出す。
  * raw の想定: `{ items: SelfPostedRecent[] }`
