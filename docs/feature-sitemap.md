@@ -134,7 +134,7 @@
   - `src/lib/monotonicCommentCount.js`
 - **storage キー定義** — chrome.storage のキー名の正本(nls_comments_<lv> 等)
   - `src/lib/storageKeys.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 103</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 104</summary>
 
 - `extension-youtube/sidepanel.js` — ニコ生版 popup-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/src/pfEmoteStore.js` — Twitch/Kick の視聴ページ(content)で見た絵文字の「名前 → 画像」を storage に覚える。
@@ -224,6 +224,7 @@
 - `src/lib/videoWatch/readSavedVideoCard.js` — 動画別の保存済みカードを読む。共有の最新カードが別タブの動画でも件数を混ぜない。
 - `src/lib/videoWatch/videoCommentDetail.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/videoRecordedCard.js` — 動画・録画共通の累積記録。DOM の位置・表示人数上限を記録の身元や件数にしない。I/Oなし。
+- `src/lib/viewerCommentPace.js` — 「記録できた区間の長さ」と「1分あたりのコメント（CPM）」の正本。
 - `src/lib/whowatch/wwArchiveSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
 - `src/lib/youtube/fixtures/ytNextComments2026-11-30.js` — 2026-11-30 PC 実測(REOL ヒビカセ・ログインなし)の /youtubei/v1/next 応答を、記録用の値を消して縮めたもの。
 - `src/lib/youtube/ytChunkedRead.js` — 配信の記録を「少しずつ」読む(v0.1.1977)。
@@ -1406,7 +1407,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 488</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 489</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1889,6 +1890,7 @@
 - `tests/e2e/helpers/phoneDemoPage.js` — 合成デモだけをローカル応答で返す。実サーバー・外部HTTP・WebSocketにはつながない。
 - `tests/e2e/readStreamSummary.js` — 配信のまとめは配信ごとの小さい鍵(ytm:sum:v1:)に書く。
 - `tests/e2e/supportEvidence.js` — SPC_EVIDENCE_DIR があるときだけ、横の欄の応援のチップ・ギフト欄の「投げN件」・画面を残す(v0.1.2227)。
+- `tests/helpers/countRowReads.js` — countRowReads — 速さのテストを「時間」ではなく「行を読んだ回数」で固定するための道具。
 - `tests/helpers/scanSourceFs.js` — scanSourceFs — ソースを走査する見張りテスト用の「途中で消えたファイルは飛ばす」読み取り。
 - `tools/audit-lp-overflow.mjs` — One-off LP overflow audit (run: node tools/audit-lp-overflow.mjs)
 - `tools/mcp-nicolive/server.mjs` — NicoLive Local MCP Bridge Phase1a (PoC) — stdio JSON-RPC server.
@@ -1914,7 +1916,8 @@
 - `v0.1.2482` 2026-12-15 — きらめきの賞のかよい/はじまりを同じ配信者だけで判定
 - `v0.1.2472` 2026-12-15 — 番号の無い匿名コメントが2回記録されるのを直す
 
-### 🏟 会場・席 (5版)
+### 🏟 会場・席 (6版)
+- `v0.1.2484` 2026-12-15 — レポートとマーケ分析のコメント速度と区間をそろえました
 - `v0.1.2476` 2026-12-15 — YouTube版で見た配信の数だけ保存が増えるのを止める
 - `v0.1.2472` 2026-12-15 — 番号の無い匿名コメントが2回記録されるのを直す
 - `v0.1.2469` 2026-12-14 — 1回のギフトが2回分に数えられる不具合を直しました
@@ -1925,12 +1928,12 @@
 - `v0.1.2481` 2026-12-15 — フォロワー数の正確な数が概数に負けないように
 
 ### 🎁 ギフト (6版)
+- `v0.1.2484` 2026-12-15 — レポートとマーケ分析のコメント速度と区間をそろえました
 - `v0.1.2472` 2026-12-15 — 番号の無い匿名コメントが2回記録されるのを直す
 - `v0.1.2470` 2026-12-14 — 同じギフトの2回目の通知も数えるようにしました
 - `v0.1.2469` 2026-12-14 — 1回のギフトが2回分に数えられる不具合を直しました
 - `v0.1.2466` 2026-12-14 — 海外通貨のスパチャ額の読み取りと並び順を直しました
 - `v0.1.2465` 2026-12-14 — 同じギフトの2回投げが1回になるのを直しました
-- `v0.1.2464` 2026-12-14 — チャンネル放送でも数字が速く変わり、コメントも流れます
 
 ### 🔊 読み上げ (4版)
 - `v0.1.2477` 2026-12-15 — 読み上げの声の覚え書きが増え続けないようにしました
