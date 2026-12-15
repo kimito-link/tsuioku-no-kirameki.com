@@ -5,8 +5,8 @@
 
 ## storage の出入り
 
-- 書くキー: `KEY_GIFT_EFFECT_DIAG`, `KEY_VENUE_EFFECT_SOUND_PRESENCE`, `KEY_VENUE_PICKUP_POS`, `KEY_VENUE_SEATS_DIAG`, `KEY_VOICE_DIAG`
-- 読むキー: `KEY_EFFECT_SOUND_ENABLED`, `KEY_LANE_MIRROR`, `KEY_LIVE_BROADCASTER_CTX`, `KEY_USER_COMMENT_PROFILE_CACHE`, `KEY_VENUE_PICKUP_POS`, `KEY_VOICE_QUALITY`
+- 書くキー: `KEY_GIFT_EFFECT_DIAG`, `KEY_VENUE_EFFECT_SOUND_PRESENCE`, `KEY_VENUE_LIVE_OPEN`, `KEY_VENUE_PICKUP_POS`, `KEY_VENUE_SEATS_DIAG`, `KEY_VOICE_DIAG`
+- 読むキー: `KEY_EFFECT_SOUND_ENABLED`, `KEY_LANE_MIRROR`, `KEY_LIVE_BROADCASTER_CTX`, `KEY_USER_COMMENT_PROFILE_CACHE`, `KEY_VENUE_PICKUP_POS`, `KEY_VOICE_QUALITY`, `fn:adObservationStorageKey`, `fn:giftSubAppHistoryStorageKey`, `fn:officialGiftPointsAggregateStorageKey`, `fn:tailStorageKey`
 
 ## 構成ファイル（import 到達・最大40件表示）
 
@@ -21,6 +21,7 @@ graph LR
   n_venue --> n_src_domain_user_nickname_js["domain/user/nickname.js"]:::shared
   n_venue --> n_src_extension_anonNumberClient_js["extension/anonNumberClient.js"]:::shared
   n_venue --> n_src_extension_anonNumberClientBoot_js["extension/anonNumberClientBoot.js"]:::shared
+  n_venue --> n_src_extension_emotionColorOverrideBind_js["extension/emotionColorOverrideBind.js"]:::shared
   n_venue --> n_src_extension_nico_timeshift_surface_js["extension/nico-timeshift-surface.js"]:::shared
   n_venue --> n_src_extension_story_laneContentLod_js["extension/story/laneContentLod.js"]:::shared
   n_venue --> n_src_extension_story_renderStoryUserLaneDom_js["extension/story/renderStoryUserLaneDom.js"]:::shared
@@ -30,6 +31,7 @@ graph LR
   n_venue --> n_src_extension_venueBubbleSeatWait_js["extension/venueBubbleSeatWait.js"]:::shared
   n_venue --> n_src_extension_venueClientWidthCache_js["extension/venueClientWidthCache.js"]:::shared
   n_venue --> n_src_extension_venueFirstHint_js["extension/venueFirstHint.js"]:::shared
+  n_venue --> n_src_extension_venueKeyScroll_js["extension/venueKeyScroll.js"]:::shared
   n_venue --> n_src_extension_venueOfficialBoard_js["extension/venueOfficialBoard.js"]:::shared
   n_venue --> n_src_extension_venuePickupDrag_js["extension/venuePickupDrag.js"]:::shared
   n_venue --> n_src_extension_venuePickupVoice_js["extension/venuePickupVoice.js"]:::shared
@@ -41,6 +43,7 @@ graph LR
   n_venue --> n_src_extension_voiceStreamAudio_js["extension/voiceStreamAudio.js"]:::shared
   n_venue --> n_src_extension_voiceTestHook_js["extension/voiceTestHook.js"]:::shared
   n_venue --> n_src_lib_abema_abParse_js["lib/abema/abParse.js"]:::shared
+  n_venue --> n_src_lib_accountStatusKind_js["lib/accountStatusKind.js"]:::shared
   n_venue --> n_src_lib_adObservationLog_js["lib/adObservationLog.js"]:::shared
   n_venue --> n_src_lib_anomalyVerdict_js["lib/anomalyVerdict.js"]:::shared
   n_venue --> n_src_lib_anonNumberLedger_js["lib/anonNumberLedger.js"]:::shared
@@ -50,10 +53,7 @@ graph LR
   n_venue --> n_src_lib_arrivalEffect_js["lib/arrivalEffect.js"]:::shared
   n_venue --> n_src_lib_arrivalNoticeRows_js["lib/arrivalNoticeRows.js"]:::shared
   n_venue --> n_src_lib_atmosphereBalance_js["lib/atmosphereBalance.js"]:::shared
-  n_venue --> n_src_lib_atmosphereBalanceRender_js["lib/atmosphereBalanceRender.js"]:::shared
-  n_venue --> n_src_lib_audienceEngagementGap_js["lib/audienceEngagementGap.js"]:::shared
-  n_venue --> n_src_lib_avatarBroadcasterGuard_js["lib/avatarBroadcasterGuard.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 276 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 299 ファイル省略（全件は storage-bus.md / metafile 参照）。

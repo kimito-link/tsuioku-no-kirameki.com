@@ -167,7 +167,6 @@ describe('#3 先頭のコメントが同じでも、件数・最近の発言が�
 describe('#4 読めない・空のときは冷開きの間隔で、人が居るあとは 5 秒に 1 回', () => {
   it.each([
     ['ボード無し', async () => null],
-    ['本文なし', async () => board([{ id: 'UC1', name: '@a', comments: [''] }])],
     ['読み取り失敗', async () => { throw new Error('boom'); }],
   ])('%s: 同じ秒に 5 回 sync しても読むのは 1 回・1.5 秒後にまた読む', async (_, impl) => {
     const getVideoBoard = vi.fn(impl);
@@ -180,6 +179,22 @@ describe('#4 読めない・空のときは冷開きの間隔で、人が居る�
     t.grid.sync('video'); await flush();
     expect(getVideoBoard).toHaveBeenCalledTimes(1);
     spy.mockReturnValue(NOW + 1500);
+    t.grid.sync('video'); await flush();
+    expect(getVideoBoard).toHaveBeenCalledTimes(2);
+    spy.mockRestore();
+  });
+
+  it('本文が無くても名前がある人は席にいるので、冷開きの 1.5 秒では読み直さない', async () => {
+    const getVideoBoard = vi.fn(async () => board([{ id: 'UC1', name: '@a', comments: [''] }]));
+    const t = setup({ getVideoBoard });
+    const spy = vi.spyOn(Date, 'now');
+    spy.mockReturnValue(NOW);
+    t.grid.sync('video'); await flush();
+    expect(getVideoBoard).toHaveBeenCalledTimes(1);
+    spy.mockReturnValue(NOW + 1500);
+    t.grid.sync('video'); await flush();
+    expect(getVideoBoard).toHaveBeenCalledTimes(1);
+    spy.mockReturnValue(NOW + 5000);
     t.grid.sync('video'); await flush();
     expect(getVideoBoard).toHaveBeenCalledTimes(2);
     spy.mockRestore();

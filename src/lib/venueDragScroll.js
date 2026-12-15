@@ -83,6 +83,29 @@ export function endVenueDrag(state) {
   return { state: initVenueDragState(), wasDrag };
 }
 
+/** 矢印キー1回で会場を動かす量(px)。席1段より少し大きい。 */
+export const VENUE_KEY_STEP_PX = 80;
+
+/**
+ * 会場にフォーカスがあるときのキー操作で、縦にどれだけ動かすか(2026-12-16 りんく「マウスなしでも動かせるように」)。
+ * 会場を動かすキーでなければ null(ページ側のショートカットに任せる)。
+ * @param {string} key KeyboardEvent.key
+ * @param {number} viewHeight 会場の見えている高さ(clientHeight)
+ * @returns {number | null} 正=下へ・負=上へ。Home/End は ±Infinity(呼び出し側で端に止まる)
+ */
+export function venueKeyScrollDelta(key, viewHeight) {
+  const page = Math.max(VENUE_KEY_STEP_PX, Math.round((Number(viewHeight) || 0) * 0.9));
+  switch (key) {
+    case 'ArrowDown': return VENUE_KEY_STEP_PX;
+    case 'ArrowUp': return -VENUE_KEY_STEP_PX;
+    case 'PageDown': return page;
+    case 'PageUp': return -page;
+    case 'End': return Infinity;
+    case 'Home': return -Infinity;
+    default: return null;
+  }
+}
+
 /**
  * 会場の顔タップ時に詳細パネルへ渡す情報(uid が空でも名前・コメントで開く)を解決する。
  * @param {Element | null | undefined} anchorEl

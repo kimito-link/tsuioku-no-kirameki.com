@@ -11,7 +11,9 @@ import './anonNumberClientBoot.js';
 import '../lib/flickerMeterBoot.js';
 // v0.1.1687: 黒い幕の年表(サイドパネルの popup だけ・子の節目/長い処理/段階を親の起点に直して並べるための控え)。
 import '../lib/bootTimelineBoot.js';
-import { extractLiveIdFromUrl, isNicoLiveWatchUrl, watchPageUrlsMatchForSnapshot } from '../lib/broadcastUrl.js';
+import { buildWatchUrlFromBroadcastId, canonicalBroadcastId, extractLiveIdFromUrl, isBroadcastId, isNicoLiveWatchUrl, watchPageUrlsMatchForSnapshot } from '../lib/broadcastUrl.js';
+import { chProgramReadIdCandidates } from '../lib/chProgramReadId.js';
+import { createChProgramReadIdCache, loadChProgramAliasBag } from './chProgramReadIdStore.js';
 import { createVideoLoadDoneCue } from '../lib/videoWatch/videoLoadDoneCue.js';
 import { installViewerBehaviorBoardFromStorage, noteVideoPageTabForSidePanel, pulseVideoPageTabForSidePanel, videoPageIdentityForSidePanel } from './viewerBehaviorBoardPaint.js';
 import { comeviewPathForPanelIdentity } from '../lib/videoWatch/videoComeviewRoute.js';
@@ -25,7 +27,7 @@ import {
   buildHtmlReportDocument
 } from './popup/report/htmlReportDocument.js';
 import { makeInitialMilestoneEffectDiag, buildMilestoneEffectDiagSnapshot } from '../lib/milestoneEffectDiag.js';
-import { KEY_MILESTONE_EFFECT_DIAG } from '../lib/milestoneEffectDiagKey.js'; import { installPanelWakeCurtain } from '../lib/panelWakeCurtainDom.js'; import { mountOuenBanner } from '../lib/ouenBannerDom.js'; import { wirePanelVoiceReadingButton } from './popup/wirePanelVoiceReadingButton.js'; import { wireMoodPrefsControls } from './popup/wireMoodPrefsControls.js'; import { wireModerationActions } from './popup/wireModerationActions.js'; import { paintLiveStatCardsAtmosphere } from '../lib/atmosphereBalanceRender.js'; import { liveAtmosphereSnapshotFrom } from '../lib/atmosphereBalance.js'; import { CHANNEL_OFFLINE_TITLE, VIEWERS_UNAVAILABLE_TITLE, SNAPSHOT_FETCH_FAILED_TITLE } from '../lib/platform/platformMetrics.js';
+import { KEY_MILESTONE_EFFECT_DIAG } from '../lib/milestoneEffectDiagKey.js'; import { installPanelWakeCurtain } from '../lib/panelWakeCurtainDom.js'; import { mountOuenBanner } from '../lib/ouenBannerDom.js'; import { wirePanelVoiceReadingButton } from './popup/wirePanelVoiceReadingButton.js'; import { wireMoodPrefsControls } from './popup/wireMoodPrefsControls.js'; import { wireEmotionColorControls } from './popup/wireEmotionColorControls.js'; import { wireModerationActions } from './popup/wireModerationActions.js'; import { paintLiveStatCardsAtmosphere } from '../lib/atmosphereBalanceRender.js'; import { liveAtmosphereSnapshotFrom } from '../lib/atmosphereBalance.js'; import { CHANNEL_OFFLINE_TITLE, VIEWERS_UNAVAILABLE_TITLE, SNAPSHOT_FETCH_FAILED_TITLE } from '../lib/platform/platformMetrics.js';
 // v0.1.1080: マイ効果音・ボイス/BGM/操作音の計器が直接 chrome.storage.local を叩くと、
 //   拡張リロード後の古い inline iframe で「Cannot read properties of undefined (reading 'local')」の
 //   同期 TypeError が uncaught のまま chrome://extensions に残る(.catch() は非同期 reject にしか
@@ -89,6 +91,7 @@ import { isAllSelfWrittenRenderArtifacts, stripSelfWrittenRenderArtifacts } from
 import { isSlowStorageKey, isThrottledExtraStorageKey } from '../lib/storageTriggerPolicy.js';
 import { addRepaintReason } from '../lib/repaintReasonCensus.js';
 import { deriveCommentPostUiState } from '../lib/commentPostUi.js';
+import { commentPlaceholderWithWarmInvite, stepCommentWarmInvite } from '../lib/commentWarmInvite.js';
 import {
   resolveCommentPostStatus,
   commentComposeAriaDescribedBy } from '../lib/commentPostStatusPresentation.js';
@@ -112,7 +115,7 @@ import {
   recordLaneTick,
   snapshotLaneTickProbe,
   LANE_TICK_REASONS,
-  LANE_TICK_LID_SOURCES } from '../lib/laneTickProbe.js';
+  resolveLaneTickLiveId } from '../lib/laneTickProbe.js';
 import { sanitizeRoomAvatarsForBroadcaster } from '../lib/sanitizeRoomAvatarsForBroadcaster.js';
 import { excludeBroadcasterFromRankedRooms } from '../lib/excludeBroadcasterFromRankedRooms.js';
 import { excludeBroadcasterFromCommentEntries } from '../lib/excludeBroadcasterFromCommentEntries.js';
@@ -122,10 +125,12 @@ import { buildOfficialNicoStatsStripDigest } from '../lib/officialNicoStatsStrip
 import { GIFT_HISTORY_LANE_MAX } from '../lib/giftRankStripConfig.js';
 import { aggregateGiftHistoryByUser } from '../lib/officialEventBannerDom.js';
 import { aggregateGiftSenderTotals } from '../lib/giftEventStore.js';
+import { readStoredGiftEvents } from '../lib/giftItemlessCollapse.js';
 import { kokenContribStorageKey } from '../lib/kokenContributionRankingApi.js';
 import {
   giftHistoryThrowsStorageKey,
-  buildKokenGiftPersistPayload } from '../lib/kokenGiftHistoryApi.js';
+  buildKokenGiftPersistPayload,
+  resolveKokenGiftHistoryTarget } from '../lib/kokenGiftHistoryApi.js';
 import {
   shouldDeferCelebrationsUntilHeavySettled,
   shouldReprimeCommentMilestones } from '../lib/watchPopupCelebrationGuard.js';
@@ -153,7 +158,7 @@ import { eventScoreRankingStorageKey } from '../lib/eventScoreRankingRelay.js';
 import { eventVotingRankingStorageKey } from '../lib/auditionEventRankingApi.js';
 import { buildEventRankingReportModel } from '../lib/eventRankingReportModel.js';
 import { normalizeBroadcasterProfileModel } from '../lib/broadcasterProfileCard.js';
-import { formatCardFreshnessNote } from '../lib/cardFreshnessNote.js';
+import { formatAgoLabel, formatCardFreshnessNote } from '../lib/cardFreshnessNote.js';
 import {
   pickGiftHistorySource,
   pickKokenSubAppVsLiveGiftHistory
@@ -221,6 +226,7 @@ import {
   EXTENSION_SOFT_CACHE_STORAGE_KEYS,
   KEY_POPUP_FRAME,
   KEY_POPUP_FRAME_CUSTOM,
+  KEY_CH_PROGRAM_ALIAS,
   KEY_LAST_WATCH_URL,
   KEY_RECORDING,
   KEY_DEEP_HARVEST_QUIET_UI,
@@ -521,7 +527,8 @@ import {
   countCommentsForLive as countCommentsForLiveDb,
   readAllCommentsForLive as readAllCommentsFromDb,
   extendRowsWithNewerCommentDbRows,
-  readNewerCommentDbRowsForLive
+  readNewerCommentDbRowsForLive,
+  rowsFromSessionCommentCacheHit
 } from '../lib/commentDb.js';
 import { mergeProgramStatsWatchIntoWatchMetaSnapshot } from '../lib/mergeProgramStatsWatchIntoWatchMetaSnapshot.js';
 import { buildWatchMetaCardAudienceViewModel } from '../lib/buildWatchMetaCardAudienceViewModel.js';
@@ -554,9 +561,10 @@ import { createCommentMirrorPublishGate } from '../lib/commentMirrorPublishGate.
 import { createBooleanSettingController } from '../lib/popupBooleanSettingController.js';
 import { createBooleanSettingsRegistry } from '../lib/popupBooleanSettingsRegistry.js';
 // popupFramePresets / popupFrameCodec は Track B(4-1)で frameTheme.js だけが使うようになった。
-import { isPendingSelfPostEntry } from '../lib/popupEntryPendingSelfPost.js';
+import { isPendingSelfPostEntry, selectPendingSelfPostedItems } from '../lib/popupEntryPendingSelfPost.js';
 import {
   SELF_POST_RECENT_TTL_MS,
+  SELF_POST_UNCONFIRMED_LATE_MS,
   filterValidSelfPostedRecents,
   matchSelfPostedRecents,
   matchesAnySelfPostedRecent,
@@ -747,6 +755,7 @@ import {
   parseCommentPanelStatusPayload
 } from '../lib/commentPanelStatus.js';
 import { escapeHtml } from '../lib/htmlEscape.js';
+import { safeSlice } from '../lib/htmlText.js';
 import { buildRoomCardInnerHtml } from '../lib/roomCardInnerHtml.js';
 import { buildSessionSummaryCompareTableHtml } from '../lib/sessionSummaryCompareTableHtml.js';
 import { buildTopSupportRankLinesHtml } from '../lib/topSupportRankLinesHtml.js';
@@ -754,6 +763,7 @@ import { buildDevMonitorVizHtml } from '../lib/devMonitorVizHtml.js';
 import { buildGiftSubAppHistoryBlocksHtml } from '../lib/giftSubAppHistoryBlocksHtml.js';
 import { buildDevMonitorGiftRankingExtrasHtml } from '../lib/devMonitorGiftRankingExtrasHtml.js';
 import { buildGiftQuickStatsHtml } from '../lib/giftQuickStatsHtml.js';
+import { giftThrowerSourcesFromBag, giftThrowerStorageKeys } from '../lib/giftThrowerSources.js';
 import { buildStoryUserLaneRenderSignature } from '../lib/storyUserLaneRenderSignature.js';
 import { buildEventSelfStatusHeaderHtml } from '../lib/eventSelfStatusHeaderHtml.js'; import { refreshEventLiveBoardAsync, isEventLiveBoardActive } from './popup/eventLiveBoardPopup.js';
 import { topSupportRankLineModels } from '../lib/topSupportRankStripLines.js';
@@ -829,7 +839,7 @@ import { laneStoreInstance } from '../data/store/laneStore.js';
 import { laneCandidatesFromStoredComments } from '../data/sources/laneFromStoredComments.js';
 import { findLatestLiveIdFromStoredComments } from '../data/acquirers/laneFromStorage.js';
 import { buildUserLaneDiagSnapshot } from '../lib/userLaneDiagSnapshot.js';
-import { shouldSkipStoryUserLaneCandidateByContamination } from '../lib/storyUserLaneContaminationGuard.js';
+import { isViewerOwnPostedLaneUid, shouldSkipStoryUserLaneCandidateByContamination } from '../lib/storyUserLaneContaminationGuard.js';
 import { stripViewerAvatarContamination as stripViewerAvatarContaminationPure } from '../lib/viewerAvatarContaminationStrip.js';
 import { explainSupportGridDisplayTier } from '../lib/supportGridDisplayTier.js';
 import { parseCommentIngestLog } from '../lib/commentIngestLog.js';
@@ -919,6 +929,7 @@ import { renderViewerSurgeNote } from './popup/viewerSurgeNote.js';
 import {
   buildLastBroadcastReviewView,
   formatLastBroadcastIndicator,
+  loadLastBroadcastSession,
   loadLastBroadcastSummary
 } from '../lib/loadLastBroadcastSummary.js';
 import {
@@ -942,6 +953,7 @@ import { withCommentSendTroubleshootHint } from '../lib/commentSendTroubleshootH
 import {
   withCommentPostDeadline,
   shouldRevertOptimisticPost,
+  shouldMarkOptimisticPostUnconfirmed,
   COMMENT_POST_DEADLINE_MS,
   COMMENT_POST_TIMEOUT_MESSAGE
 } from '../lib/commentPostDeadline.js';
@@ -987,6 +999,7 @@ import { createBroadcasterUidTracker } from '../lib/broadcasterUidTracker.js';
 import { STORY_GROWTH_REBUILD_REASON, createStoryGrowthRebuildReasonState, findStoryEntryDiff, noteStoryEntryDiff, noteStoryGrowthRebuildReason, noteStoryGrowthTarget, publishStoryGrowthRebuildNote } from '../lib/storyGrowthRebuildReasons.js';
 import { isMarketingExportTabFinished } from '../lib/marketingExportTabState.js';
 import { applyMarketingExportGate, shouldEarlyEnableMarketingButton } from '../lib/marketingExportGate.js';
+import { MAX_SELF_POSTED_ITEMS, selfPostedItemKey, sendSelfPostedRecentsOps, withInFlightSelfPosted, withSelfPostedUnconfirmed } from '../lib/selfPostedRecentsOwner.js';
 
 // 0.1.1961: 描き直し1回で約3回呼ばれ、毎回タブを3通り問い合わせていた。400ms の間は前の答え(写し)を使い、タブが動いたら捨てる
 const watchTabCandidatesMemo = createShortLivedMemo((w) => collectWatchTabCandidatesUncached(w), { ttlMs: 400 });
@@ -1104,8 +1117,8 @@ const INLINE_EMBED_LIVEVIEW = _inlineFlags.embedLiveView;
  * @returns {string} `https://live.nicovideo.jp/watch/<lv>` 形式、不正な lv は空文字
  */
 function buildInlineOwnWatchUrlFromLv(lv) {
-  const norm = String(lv || '').trim().toLowerCase();
-  return /^lv\d+$/.test(norm) ? `https://live.nicovideo.jp/watch/${norm}` : '';
+  // ch…（チャンネル枠）も受ける。lv だけに絞ると ch タブのパネルが前面の別タブを拾う。
+  return buildWatchUrlFromBroadcastId(lv);
 }
 
 /**
@@ -1147,6 +1160,17 @@ function updateInlineOwnWatchUrlFromLv(lv) {
   INLINE_OWN_WATCH_URL = nextUrl;
   return true;
 }
+
+/*
+ * ───── 2026-12-14(PR B1): チャンネル放送(watch/ch…)の読む ID(決め方は src/lib/chProgramReadId.js) ─────
+ * 読む保存キーは「今の番組の lv… のキーに新しいデータがあれば lv…、無ければ ch…」。今は content が ch… に書くので ch…(=今までどおり)。
+ * ★照合(応答の liveId と watch URL・タブ URL)は片側だけ引き直さない。popupChAliasCtx() を渡して両辺を引き直す。
+ */
+const _popupChRead = createChProgramReadIdCache();
+/** @returns {{ aliasBag: unknown, nowMs: number }} */
+const popupChAliasCtx = () => _popupChRead.ctx();
+/** 生の ID の読む ID(前回 refresh が決めたもの。まだなら生の ID)。@param {unknown} rawId */
+const popupChReadIdFor = (rawId) => _popupChRead.readIdFor(rawId);
 
 function applyResponsivePopupLayout() {
   // ★v0.1.1462: 幅変更のたびに走る=「引っ張った瞬間」の当事者。実測する。
@@ -1796,9 +1820,7 @@ function resolveWatchUrlForCelebrationRelay() {
       if (url && isNicoLiveWatchUrl(url)) return url;
     }
   }
-  const lid = String(watchPopupLastPaintedLiveId || '').trim().toLowerCase();
-  if (/^lv\d+$/.test(lid)) return `https://live.nicovideo.jp/watch/${lid}`;
-  return '';
+  return buildWatchUrlFromBroadcastId(watchPopupLastPaintedLiveId); // ch… もそのまま watch URL に
 }
 
 /**
@@ -2819,8 +2841,8 @@ async function maybeCelebrateGiftEventsAfterRefresh(liveId) {
   let giftEvents = [];
   try {
     const evBag = await chrome.storage.local.get(`nls_gift_events_${lid}`);
-    const v = evBag[`nls_gift_events_${lid}`];
-    if (Array.isArray(v)) giftEvents = v;
+    // #1361 より前の放送の「1回の投げ=2件」を1件にそろえて読む(readStoredGiftEvents)。
+    giftEvents = readStoredGiftEvents(evBag[`nls_gift_events_${lid}`]);
   } catch {
     return;
   }
@@ -3092,12 +3114,8 @@ async function updateIngestHeartbeatDisplay(liveId) {
     const stale = ageSec > 5 * 60;
     setHiddenIfChanged(el, false);
     el.classList.toggle('is-stale', stale);
-    const ageLabel =
-      ageSec < 60
-        ? `${ageSec}秒前`
-        : ageSec < 3600
-          ? `${Math.floor(ageSec / 60)}分前`
-          : `${Math.floor(ageSec / 3600)}時間前`;
+    // 数日前の配信を開き直したときも「72時間前」でなく「3日前」と読めるよう、共有の言い方を使う
+    const ageLabel = formatAgoLabel(ageSec * 1000);
     const sourceLabel =
       latest.source === 'ndgr'
         ? 'NDGR'
@@ -3385,7 +3403,38 @@ function clearCommentPostNotice() {
   COMMENT_POST_UI_STATE.notice = null;
 }
 
+/** 場の一言のならし。温度は場の空気を描いた値だけを持つ。 */
+let commentWarmInvite = null;
+let commentWarmTemp = 0;
+
+function warmInviteLiveNow() {
+  try {
+    return document.documentElement?.getAttribute('data-nl-video-watch') !== '1';
+  } catch {
+    return true;
+  }
+}
+
+/** @param {number} [temp] @param {boolean} [live] @returns {boolean} 一言の有無が変わったら true */
+function syncCommentWarmInvite(temp, live) {
+  if (typeof temp === 'number' && Number.isFinite(temp)) commentWarmTemp = temp;
+  const onLive = typeof live === 'boolean' ? live : warmInviteLiveNow();
+  const prev = commentWarmInvite?.text || '';
+  commentWarmInvite = stepCommentWarmInvite(commentWarmInvite, {
+    temp: commentWarmTemp,
+    now: Date.now(),
+    live: onLive,
+  });
+  return (commentWarmInvite.text || '') !== prev;
+}
+
+function noteWarmPaint() {
+  const painted = Number(document.querySelector('#liveStatCards [data-atmosphere-host]')?.getAttribute('data-mood-temp'));
+  if (syncCommentWarmInvite(Number.isFinite(painted) ? painted : 0, warmInviteLiveNow())) paintCommentComposeUi();
+}
+
 function paintCommentComposeUi() {
+  syncCommentWarmInvite();
   const commentInput = /** @type {HTMLTextAreaElement|null} */ ($('commentInput'));
   const postBtn = /** @type {HTMLButtonElement|null} */ ($('postCommentBtn'));
   const rawText = String(commentInput?.value || '');
@@ -3402,6 +3451,8 @@ function paintCommentComposeUi() {
   if (relay && !relay.canSend() && !COMMENT_POST_UI_STATE.submitting) {
     baseState = { ...baseState, buttonDisabled: true, placeholder: 'PCとつながると送れます(上の帯を見てね)' };
   }
+  const invited = commentPlaceholderWithWarmInvite(baseState.placeholder, commentWarmInvite?.text || '');
+  if (invited !== baseState.placeholder) baseState = { ...baseState, placeholder: invited };
 
   if (commentInput) {
     setAttrIfChanged(commentInput, 'placeholder', String(baseState.placeholder));
@@ -3825,17 +3876,16 @@ async function renderGiftQuickStatsPanel(liveId) {
     return;
   }
   try {
-    const gk = giftUsersStorageKey(lid);
-    const bag = await chrome.storage.local.get(gk);
-    const raw = bag[gk];
-    const users = Array.isArray(raw) ? raw : [];
+    // 人数はマーケ・HTML レポートと同じ3つの記録(送り主一覧・個別イベント・公式履歴)から数える
+    const src = giftThrowerSourcesFromBag(await chrome.storage.local.get(giftThrowerStorageKeys(lid)), lid);
+    const users = src.giftUsers;
     if (!users.length) {
       setInnerHtmlIfChanged(mount, '<p class="nl-sub">まだギフト・広告ユーザーが記録されていません。</p>'); // v0.1.2308: 同じなら作り直さない
       return;
     }
     // C-7 pure refactor: users→見出し+リスト HTML 組み立ては giftQuickStatsHtml.js に抽出
     //   （挙動不変・test 済）。storage read・空状態文言・innerHTML 代入は popup に残す。
-    setInnerHtmlIfChanged(mount, buildGiftQuickStatsHtml(users));
+    setInnerHtmlIfChanged(mount, buildGiftQuickStatsHtml(users, src));
   } catch {
     noteHtmlWrittenElsewhere(mount); mount.textContent = '読み込みに失敗しました。';
   }
@@ -4729,11 +4779,15 @@ function pickSupportGrowthTileForStory(userId, httpCandidate) {
   );
 }
 
-const MAX_SELF_POSTED_ITEMS = 48;
 const SELF_POST_DUPLICATE_WINDOW_MS = 5000;
 
 /** @type {{ liveId: string, at: number, textNorm: string }[]} */
 let selfPostedRecentsCache = [];
+/** 裏方へ「足す」を送ってまだ返事の無い自分の投稿(控えを書くのは裏方だけ: selfPostedRecentsOwner.js)。 */
+const selfPostedAppendsInFlight = new Map();
+/** 画面反映(echo)の時間を測り終えた控え(selfPostedItemKey)。 */
+const selfPostedEchoMeasured = new Set();
+const sendSelfPostedOps = (ops) => sendSelfPostedRecentsOps((m) => chrome.runtime.sendMessage(m), ops);
 
 const SELF_POST_MATCH_CACHE = {
   entriesRef: /** @type {PopupCommentEntry[]|null} */ (null),
@@ -4814,21 +4868,21 @@ function getOwnPostedMatchedIdSet(entries, liveId) {
  */
 function applySelfPostedRecentsFromBag(bag) {
   try {
-    selfPostedRecentsCache = filterValidSelfPostedRecents(
-      bag[KEY_SELF_POSTED_RECENTS]
-    );
+    const stored = filterValidSelfPostedRecents(bag[KEY_SELF_POSTED_RECENTS]);
+    selfPostedRecentsCache = withInFlightSelfPosted(stored, selfPostedAppendsInFlight.values());
   } catch {
     selfPostedRecentsCache = [];
   }
 }
 
 /**
+ * 送信ボタンを押した瞬間に控えへ足す。重複・無効入力なら null。
+ * sent は裏方が控えを書き終えたら true(呼び出し側はこれを待ってから送る・#1354)。
  * @param {string} liveId
  * @param {string} rawText
- * @returns {Promise<number|null>} 楽観追記した押下時刻(at)。重複/無効入力で追記しなければ null
- *   (comment-post-speed-DESIGN.md §F: 即時paintの照合キーとして呼び出し側が使う)。
+ * @returns {{ item: { liveId: string, at: number, textNorm: string, textRaw?: string }, sent: Promise<boolean> }|null}
  */
-async function appendSelfPostedComment(liveId, rawText) {
+function appendSelfPostedComment(liveId, rawText) {
   const lid = String(liveId || '').trim().toLowerCase();
   const textNorm = normalizeCommentText(rawText);
   if (!lid || !textNorm) return null;
@@ -4850,43 +4904,35 @@ async function appendSelfPostedComment(liveId, rawText) {
   next.push(item);
   while (next.length > MAX_SELF_POSTED_ITEMS) next.shift();
   selfPostedRecentsCache = next;
-  void storageSetSafe({
-    [KEY_SELF_POSTED_RECENTS]: { items: next }
-  }).catch(() => {});
-  return at;
+  selfPostedAppendsInFlight.set(selfPostedItemKey(item), item);
+  const sent = sendSelfPostedOps([{ kind: 'append', ...item, dedupeMs: SELF_POST_DUPLICATE_WINDOW_MS }]).finally(() =>
+    selfPostedAppendsInFlight.delete(selfPostedItemKey(item))
+  );
+  return { item, sent };
 }
 
 /**
- * 送信失敗時に直前の楽観追記を1件だけ戻す
- * @param {string} liveId
- * @param {string} rawText
+ * 送信に失敗したとき、その送信で足した控えだけを取り消す
+ * (同じ文の別の控えを消さない。2回目が重複で足されなかったときは何も消さない)。
+ * @param {{ liveId: string, at: number, textNorm: string }} item
  */
-async function revertLastSelfPostedComment(liveId, rawText) {
-  const lid = String(liveId || '').trim().toLowerCase();
-  const textNorm = normalizeCommentText(rawText);
-  if (!lid || !textNorm) return;
-  let bestIdx = -1;
-  let bestAt = -1;
-  for (let i = 0; i < selfPostedRecentsCache.length; i += 1) {
-    const it = selfPostedRecentsCache[i];
-    if (String(it.liveId).toLowerCase() !== lid) continue;
-    if (it.textNorm !== textNorm) continue;
-    const t = Number(it.at) || 0;
-    if (t >= bestAt) {
-      bestAt = t;
-      bestIdx = i;
-    }
-  }
-  if (bestIdx < 0) return;
-  const next = selfPostedRecentsCache.filter((_, i) => i !== bestIdx);
-  selfPostedRecentsCache = next;
-  try {
-    await storageSetSafe({
-      [KEY_SELF_POSTED_RECENTS]: { items: next }
-    });
-  } catch {
-    // no-op
-  }
+async function revertSelfPostedItem(item) {
+  const key = selfPostedItemKey(item);
+  selfPostedRecentsCache = selfPostedRecentsCache.filter((it) => selfPostedItemKey(it) !== key);
+  selfPostedAppendsInFlight.delete(key);
+  await sendSelfPostedOps([{ kind: 'remove', items: [item] }]);
+}
+
+/**
+ * 時間切れ(応答不明)の送信の控えに「届いたか分からない」印を付ける。照合の窓が2分になる(#1366 の 1)。
+ * 窓が過ぎたら仮の行「送信中」は出さないので、開いたままでも消えるよう窓の直後に描き直す(#1419 の残り)。
+ * @param {{ liveId: string, at: number, textNorm: string }} item
+ * @param {() => void} repaint
+ */
+function markSelfPostedItemUnconfirmed(item, repaint) {
+  selfPostedRecentsCache = withSelfPostedUnconfirmed(selfPostedRecentsCache, [item]);
+  void sendSelfPostedOps([{ kind: 'unconfirm', items: [item] }]);
+  setTimeout(repaint, SELF_POST_UNCONFIRMED_LATE_MS + 1000);
 }
 
 /**
@@ -5234,39 +5280,24 @@ function matchSelfPostedRecentsToEntries(entries, liveId) {
 }
 
 /**
- * popup 側で自己投稿の後追い確定を行う。
- * content 側で確定し損ねた既存保存コメントにも selfPosted を焼き込み、
- * 消費済みの保留キューを storage から取り除く。
+ * 自分の投稿の控えと照合できた行に、画面の上でだけ「自分のコメント」の印を付ける。
+ * 控えは消さず、保存にも書かない。控えを使って保存へ印を書くのは content の記録
+ * (persistCommentRowsImpl → selfPostedMatcher.js#pickSelfPostedMarks)だけ。
+ * ここで控えを消すと、チャンク保存では popup が行を書き戻せないまま控えだけ無くなり、
+ * テールを畳み込むときに印が付かなかった(#1354)。
  *
  * @param {PopupCommentEntry[]|null|undefined} entries
  * @param {string} liveId
- * @returns {{ next: PopupCommentEntry[], remaining: { liveId: string, at: number, textNorm: string }[], changed: boolean, pendingChanged: boolean, consumedAts: number[] }}
+ * @returns {{ next: PopupCommentEntry[], changed: boolean, matchedItems: typeof selfPostedRecentsCache }}
  */
 function reconcileStoredOwnPostedEntries(entries, liveId) {
   const list = Array.isArray(entries) ? entries : [];
   const lid = String(liveId || '').trim().toLowerCase();
   if (!lid || !list.length || !selfPostedRecentsCache.length) {
-    return {
-      next: list,
-      remaining: selfPostedRecentsCache,
-      changed: false,
-      pendingChanged: false,
-      consumedAts: []
-    };
+    return { next: list, changed: false, matchedItems: [] };
   }
-
   const { matchedIds, consumedIndexes } = matchSelfPostedRecentsToEntries(list, lid);
-
-  if (!matchedIds.size && !consumedIndexes.size) {
-    return {
-      next: list,
-      remaining: selfPostedRecentsCache,
-      changed: false,
-      pendingChanged: false,
-      consumedAts: []
-    };
-  }
-
+  if (!matchedIds.size) return { next: list, changed: false, matchedItems: [] };
   let changed = false;
   const next = list.map((entry) => {
     const id = popupEntryStableId(entry, lid);
@@ -5274,24 +5305,10 @@ function reconcileStoredOwnPostedEntries(entries, liveId) {
     changed = true;
     return { ...entry, selfPosted: true };
   });
-
-  // 感度実測(2026-07-06): 照合成立=「押下→実フィード到着確定」の瞬間。consumedIndexes は
-  //   selfPostedRecentsCache 側の index なので、その .at(押下時刻)をここで拾って呼び出し側へ
-  //   渡す。revert/TTL失効で consumedIndexes に入らなかった pending は含まれない
-  //   (照合不成立では記録しない=嘘をつかない)。
-  /** @type {number[]} */
-  const consumedAts = [];
-  for (const i of consumedIndexes) {
-    const at = Number(selfPostedRecentsCache[i]?.at) || 0;
-    if (at > 0) consumedAts.push(at);
-  }
-
   return {
     next,
-    remaining: selfPostedRecentsCache.filter((_, i) => !consumedIndexes.has(i)),
     changed,
-    pendingChanged: consumedIndexes.size > 0,
-    consumedAts
+    matchedItems: selfPostedRecentsCache.filter((_, i) => consumedIndexes.has(i))
   };
 }
 
@@ -5315,17 +5332,8 @@ function buildDisplayCommentEntries(entries, liveId) {
   const viewerAvatarUrl = String(watchMetaCache.snapshot?.viewerAvatarUrl || '').trim();
 
   /** @type {PopupCommentEntry[]} */
-  const pending = selfPostedRecentsCache
-    .map((it, itemIndex) => ({ it, itemIndex }))
-    .filter(({ it, itemIndex }) => {
-      if (consumedIndexes.has(itemIndex)) return false;
-      return (
-        String(it?.liveId || '').trim().toLowerCase() === lid &&
-        Number(it?.at) > 0 &&
-        Boolean(String(it?.textNorm || '').trim())
-      );
-    })
-    .sort((a, b) => (Number(a.it?.at) || 0) - (Number(b.it?.at) || 0))
+  // 時間切れで届かなかった控えは、照合の窓が過ぎたら「送信中」で出さない(#1419 の残り)
+  const pending = selectPendingSelfPostedItems(selfPostedRecentsCache, lid, consumedIndexes, Date.now())
     .map(({ it, itemIndex }) => ({
       id: `pending-self:${lid}:${itemIndex}:${Number(it?.at) || 0}`,
       liveId: lid,
@@ -5406,7 +5414,7 @@ function triggerStoryFaceHop(avatarsEl) {
 function truncateText(value, max) {
   const s = String(value || '').trim();
   if (!s) return '';
-  return s.length > max ? `${s.slice(0, max)}…` : s;
+  return s.length > max ? `${safeSlice(s, max)}…` : s;
 }
 
 /**
@@ -6254,7 +6262,7 @@ function ensureStoryGlobalDismissHandlers() {
   if (storyGlobalDismissBound) return;
   storyGlobalDismissBound = true;
   document.addEventListener('keydown', (ev) => {
-    if (ev.key !== 'Escape') return;
+    if (ev.key !== 'Escape' || ev.isComposing || ev.keyCode === 229) return; // 変換取消の Esc は除く
     if (!STORY_GROWTH_STATE.pinnedCommentId) return;
     ev.preventDefault();
     clearPinnedStoryComment();
@@ -6534,7 +6542,8 @@ function renderStoryUserLane() {
     liveId,
     ownPostedCount: countOwnPostedEntries(storageCtx, liveId),
     nowMs: Date.now(),
-    isHttpUrl: isHttpOrHttpsUrl
+    isHttpUrl: isHttpOrHttpsUrl,
+    ownPostedUserIds: ownPostedUidSet // 2026-12-13: 自分が匿名(184)で送った集約を自分へ畳む(2枚に分かれない)
   });
   aggList = selfLane.aggregates;
   if (selfLane.viewerUserId) ownPostedUidSet.add(selfLane.viewerUserId);
@@ -6559,11 +6568,11 @@ function renderStoryUserLane() {
     // viewer uid と一致する自コメまで contamination guard で除外される(= りんくレーンに自コメが出ない)。
     // 同一 userId の storage エントリに1件でも self-posted があれば own-posted 扱い。
     // v0.1.773: 集約ごとの全件走査をやめ、事前計算した ownPostedUidSet の O(1) 参照に置換。
-    // ★2026-12-06: ニコ生のページの欄から送った自分のコメントは拡張の送信記録に無いが、コメント自体が
-    //   自分の数値IDを持つ。UID の一致は本人の確かな印(ギフト列と同じ)。配信者として見ているときは除く。
-    const ownPostedForUid =
-      ownPostedUidSet.has(uidRaw) ||
-      (Boolean(viewerUid) && uidRaw === viewerUid && uidRaw !== broadcasterUid);
+    // ★2026-12-06: ページの欄から送った自分のコメントは送信記録に無いが自分の UID を持つ。配信者視聴は除く。
+    // ★2026-12-13: 画面から読んだ行には自分の UID が推定で付くことがある(初見でコメント0なのに自分が出た)。
+    //   UID 一致は「この配信の通信(ndgr)の行」があるときだけ本人扱い(判定は lib に集約)。
+    const ownPostedForUid = isViewerOwnPostedLaneUid({ candidateUserId: uidRaw, viewerUserId: viewerUid,
+      broadcasterUserId: broadcasterUid, inOwnPostedSet: ownPostedUidSet.has(uidRaw), rows: storageCtx, liveId });
     // 配信者ID未確定で numeric userId 段を出すと配信者/周辺ユーザーを誤表示するので匿名段に倒す。
     // v0.1.775: own-posted(=自分)は確実に本人なので numeric でも通す(自分をアイコン列に出す)。
     if (!broadcasterUid && !ownPostedForUid && /^\d{5,14}$/.test(uidRaw)) continue;
@@ -6876,6 +6885,15 @@ function currentPassiveSurfaceLiveId() {
   return extractLiveIdFromUrl(INLINE_OWN_WATCH_URL) || String(watchPopupLastPaintedLiveId || '');
 }
 /**
+ * PR B1: 受動ビューが鏡を探す ID(先に見る順)。ch… で対応表が新しければ [lv…, ch…]、それ以外は [id]。
+ * @returns {string[]}
+ */
+function passiveLaneMirrorReadIds() {
+  const cur = currentPassiveSurfaceLiveId();
+  const c = chProgramReadIdCandidates(cur, _popupChRead.aliasBag(), Date.now());
+  return c.length ? c : [cur];
+}
+/**
  * ★2026-06-26: 受動ビュー(応援プレビュー dock=liveview)で応援レーン(りんく/こん太/広告/たぬ姉)を
  *   【鏡】から描く。passive は heavy comments を完走できず STORY_SOURCE_STATE.entries が空=
  *   renderStoryUserLane が即 return して応援レーンが出ない真因(council/liveview-all-lanes-SYNTHESIS.md)。
@@ -6891,14 +6909,19 @@ async function applyLaneMirrorForPassive() {
   let snap = null;
   try {
     // 2026-10-09: 配信別の鏡(v2)を優先(共通キーは別配信が最後に書くと自配信の鏡が消える)。
-    const _surfaceLid = currentPassiveSurfaceLiveId();
-    snap = pickLaneMirrorSnap(await chrome.storage.local.get(laneMirrorReadKeys(_surfaceLid)), _surfaceLid);
+    // PR B1: チャンネル放送(watch/ch…)は今の番組の lv… の配信別の鏡を先に、無ければ ch… の鏡(passiveLaneMirrorReadIds)。
+    const _surfaceLids = passiveLaneMirrorReadIds();
+    const _mirrorBag = await chrome.storage.local.get([...new Set(_surfaceLids.flatMap((id) => laneMirrorReadKeys(id)))]);
+    for (const _lid of _surfaceLids) {
+      snap = pickLaneMirrorSnap(_mirrorBag, _lid);
+      if (snap && laneMirrorKeyFor(_lid) && _mirrorBag[laneMirrorKeyFor(_lid)] === snap) break;
+    }
   } catch {
     return;
   }
   if (!snap || typeof snap !== 'object') return;
   // ★別配信の古い鏡は貼らない(①POP の applyLaneMirrorForMainPopupFallback と同じ判定・passive は素通しだった)。
-  if (shouldSkipMirrorForLiveId(snap.liveId, currentPassiveSurfaceLiveId())) return;
+  if (shouldSkipMirrorForLiveId(snap.liveId, currentPassiveSurfaceLiveId(), popupChAliasCtx())) return;
   try { paintLiveStatCardsAtmosphere(document, snap); } catch { /* 帯の失敗で欄を止めない */ } // 帯はどの画面でも出す(画面の種類で分けない・atmosphereEverySurface.test.js)
   const buckets = restoreLaneMirrorBuckets(snap);
   const totalCells =
@@ -7013,8 +7036,8 @@ async function applyLaneMirrorForMainPopupFallback(resolvedLid = '') {
   if (INLINE_PASSIVE || !hasExtensionContext()) return; // passive は専用経路がある
   // v0.1.986: lid は呼び出し側(独立 tick)が解決した値を優先(refresh 未完走でも &lv= 等から取れる)。
   let lid = String(resolvedLid || '').trim().toLowerCase();
-  if (!/^lv\d{1,15}$/.test(lid)) lid = String(watchPopupLastPaintedLiveId || '').trim().toLowerCase();
-  if (!/^lv\d{1,15}$/.test(lid)) return;
+  if (!isBroadcastId(lid)) lid = String(watchPopupLastPaintedLiveId || '').trim().toLowerCase();
+  if (!isBroadcastId(lid)) return;
   const els = getStoryUserLaneEls();
   if (!els) return;
   // (1) heavy が既にレーンを描いていたら何もしない(良い描画を鏡で上書きしない)。
@@ -7081,7 +7104,7 @@ async function applyLaneMirrorForMainPopupFallback(resolvedLid = '') {
 async function renderStoryUserLaneFromLightCommentsForCurrentLive(lid) {
   if (INLINE_PASSIVE || !hasExtensionContext()) return; // passive は専用経路
   const live = String(lid || '').trim().toLowerCase();
-  if (!/^lv\d{1,15}$/.test(live)) return;
+  if (!isBroadcastId(live)) return;
   const els = getStoryUserLaneEls();
   if (!els) return;
   // 既に現配信のレーンが描けているなら何もしない(heavy の良い描画を上書きしない・冪等)。
@@ -7151,7 +7174,7 @@ async function applyCommentTimelineMirrorForPassive() {
   } catch {
     return;
   }
-  if (shouldSkipMirrorForLiveId(snap && snap.liveId, currentPassiveSurfaceLiveId())) return; // ★別配信の鏡を貼らない
+  if (shouldSkipMirrorForLiveId(snap && snap.liveId, currentPassiveSurfaceLiveId(), popupChAliasCtx())) return; // ★別配信の鏡を貼らない
   const rows = restoreCommentTimelineRows(snap);
   if (!rows.length) return; // データ無し=popup の空状態(placeholder)のまま(死に画面にしない)
   // v0.1.1226: ①と同一の純関数で選ぶ。バケット丸めが決定的=同じ7秒窓なら①と同じ1件になる。
@@ -7206,7 +7229,7 @@ async function applyNorthStarMirrorForPassive() {
     return;
   }
   if (!snap || typeof snap !== 'object') return;
-  if (shouldSkipMirrorForLiveId(snap.liveId, currentPassiveSurfaceLiveId())) return; // ★別配信の鏡を貼らない
+  if (shouldSkipMirrorForLiveId(snap.liveId, currentPassiveSurfaceLiveId(), popupChAliasCtx())) return; // ★別配信の鏡を貼らない
   const contribRows = restoreNorthStarMirrorRows(snap, 'contributionRanking');
   const adRows = restoreNorthStarMirrorRows(snap, 'adRanking');
   // v0.1.1022(明滅根治): sig から capturedAt を外す(先頭行の名前も入れ順位入れ替わりを検知・時刻では再描画しない)。
@@ -7254,7 +7277,7 @@ async function applyStatCardsMirrorForPassive() {
   try {
     const bag = await chrome.storage.local.get(KEY_STAT_CARDS_MIRROR);
     const snap = bag && bag[KEY_STAT_CARDS_MIRROR];
-    if (shouldSkipMirrorForLiveId(snap && snap.liveId, currentPassiveSurfaceLiveId())) return; // ★別配信の鏡を貼らない
+    if (shouldSkipMirrorForLiveId(snap && snap.liveId, currentPassiveSurfaceLiveId(), popupChAliasCtx())) return; // ★別配信の鏡を貼らない
     _statCardsMirrorPassivePaint(snap);
   } catch { /* no-op */ }
 }
@@ -7274,7 +7297,7 @@ async function applyTopSupportersMirrorForPassive() {
     const bag = await chrome.storage.local.get(KEY_TOP_SUPPORTERS_MIRROR);
     snap = bag && bag[KEY_TOP_SUPPORTERS_MIRROR];
   } catch { return; }
-  if (shouldSkipMirrorForLiveId(snap && snap.liveId, currentPassiveSurfaceLiveId())) return; // ★別配信の鏡を貼らない
+  if (shouldSkipMirrorForLiveId(snap && snap.liveId, currentPassiveSurfaceLiveId(), popupChAliasCtx())) return; // ★別配信の鏡を貼らない
   const rooms = snap && Array.isArray(snap.rooms) ? snap.rooms : [];
   if (!rooms.length) return;
   const sig = topSupportersMirrorSig(snap);
@@ -7398,7 +7421,7 @@ const _laneMirrorPacer = createLaneMirrorPacer({ onFlush: (input) => publishLane
  *   pickedLength: number, totalCandidates: number }} input */
 function publishLaneMirror(input) {
   if (INLINE_PASSIVE) return; // 受動ビュー: 鏡を上書きしない
-  const atmSnap = liveAtmosphereSnapshotFrom(STORY_SOURCE_STATE, input && input.liveId); try { paintLiveStatCardsAtmosphere(document, atmSnap ? { atmosphere: atmSnap } : (input && input.buckets), atmSnap ? { peopleRows: STORY_SOURCE_STATE.storageRowsForCurrentLive } : {}); } catch { /* 帯の失敗で欄を止めない */ } // v0.1.2318: 帯は記録したコメント(最後の500件)から・結果を鏡に載せて会場とそろえる。ニコ生の POP も他サービスと同じく出す(画面の種類で分けない)
+  const atmSnap = liveAtmosphereSnapshotFrom(STORY_SOURCE_STATE, input && input.liveId); try { paintLiveStatCardsAtmosphere(document, atmSnap ? { atmosphere: atmSnap } : (input && input.buckets), atmSnap ? { peopleRows: STORY_SOURCE_STATE.storageRowsForCurrentLive } : {}); } catch { /* 帯の失敗で欄を止めない */ } try{noteWarmPaint()}catch{/* */} // v0.1.2318: 帯は記録したコメント(最後の500件)から・結果を鏡に載せて会場とそろえる。ニコ生の POP も他サービスと同じく出す(画面の種類で分けない)
   try {
     const now = Date.now();
     if (!_laneMirrorPacer.gate(input)) return; // ★v0.1.1973: 人が多い配信は間隔を空ける
@@ -7467,7 +7490,7 @@ function publishTopSupportersMirror(liveId, rooms, provisional = false) {
     const now = Date.now();
     const lid = String(liveId || '').trim().toLowerCase();
     const arr = Array.isArray(rooms) ? rooms : [];
-    if (!/^lv\d{1,15}$/.test(lid) || !arr.length) return;
+    if (!isBroadcastId(lid) || !arr.length) return; // ch(チャンネル放送)も鏡を出す
     const cells = buildTopSupportersMirrorCells(arr);
     // v0.1.1710: 暫定供給(読み込み中の直近コメントだけで組んだ順位)の印も載せる(診断の値の突き合わせが偽の🔴を出さないため)。
     mergeAndScheduleFlush('topSupporters', { liveId: lid, capturedAt: now, rooms: cells, provisional: provisional === true }, lid, now);
@@ -7489,7 +7512,7 @@ function publishGiftHistoryMirror(liveId, ctx) {
   try {
     const now = Date.now();
     const lid = String(liveId || '').trim().toLowerCase();
-    if (!/^lv\d{1,15}$/.test(lid)) return;
+    if (!isBroadcastId(lid)) return; // ch(チャンネル放送)も鏡を出す
     const snap = buildGiftHistoryMirrorSnapshot(ctx, { liveId: lid, nowMs: now });
     if (!snap) return;
     mergeAndScheduleFlush('giftHistory', snap, lid, now);
@@ -7512,7 +7535,7 @@ function publishSessionSummaryMirror(liveId, rows) {
   try {
     const now = Date.now();
     const lid = String(liveId || '').trim().toLowerCase();
-    if (!/^lv\d{1,15}$/.test(lid)) return;
+    if (!isBroadcastId(lid)) return; // ch(チャンネル放送)も鏡を出す
     const snap = buildSessionSummaryMirrorSnapshot(rows, { liveId: lid, nowMs: now });
     if (!snap) return;
     mergeAndScheduleFlush('sessionSummary', snap, lid, now);
@@ -7535,7 +7558,7 @@ function publishRoomHeatMirror(liveId, vals) {
   try {
     const now = Date.now();
     const lid = String(liveId || '').trim().toLowerCase();
-    if (!/^lv\d{1,15}$/.test(lid)) return;
+    if (!isBroadcastId(lid)) return; // ch(チャンネル放送)も鏡を出す
     const snap = buildRoomHeatMirrorSnapshot(vals, { liveId: lid, nowMs: now });
     if (!snap) return;
     mergeAndScheduleFlush('roomHeat', snap, lid, now);
@@ -9791,8 +9814,8 @@ function applyPanelMetricsFromContent(summary, lv) {
 async function applyLightweightPanelSummaryCards(resolvedLid = '') {
   // v0.1.992: lid は呼び出し側(独立 tick)が解決した値を優先(embed_watch で refresh 未完走でも &lv= から取れる)。
   let lid = String(resolvedLid || '').trim().toLowerCase();
-  if (!/^lv\d{1,15}$/.test(lid)) lid = String(watchPopupLastPaintedLiveId || '').trim().toLowerCase();
-  if (!/^lv\d{1,15}$/.test(lid)) return;
+  if (!isBroadcastId(lid)) lid = String(watchPopupLastPaintedLiveId || '').trim().toLowerCase();
+  if (!isBroadcastId(lid)) return;
   if (!hasExtensionContext()) return;
   const pKey = panelSummaryStorageKey(lid);
   const reqGen = watchPopupRefreshGeneration;
@@ -10675,7 +10698,7 @@ function applyRecordingRecoveryHint(snap, currentLid) {
   const off = Number.isFinite(Number(snap.official)) ? Number(snap.official) : null;
   const countNote =
     rec != null && off != null
-      ? `（記録${rec.toLocaleString()}／公式${off.toLocaleString()}）`
+      ? `（記録${rec.toLocaleString('ja-JP')}／公式${off.toLocaleString('ja-JP')}）`
       : '';
   // recovered=false（既定）は検知のみ（取り込みに手を出さない）。
   el.textContent =
@@ -11774,8 +11797,7 @@ async function computeGiftHistoryNorthStarRoomsContext(liveId, opts = {}) {
   let giftEvents = [];
   try {
     const evBag = await chrome.storage.local.get(`nls_gift_events_${lid}`);
-    const v = evBag[`nls_gift_events_${lid}`];
-    if (Array.isArray(v)) giftEvents = /** @type {any} */ (v);
+    giftEvents = readStoredGiftEvents(evBag[`nls_gift_events_${lid}`]);
   } catch {
     /* no-op */
   }
@@ -12024,7 +12046,7 @@ async function refreshNorthStarAdRankingLane(liveId) {
   let nicoadApiRows = null;
   let nicoadApiCapturedAt = null;
   let nicoadApiResult = null; // ★v1343: 取得の成否(成功0件と失敗を分ける)
-  if (/^lv\d{1,15}$/.test(lidForApi) && body instanceof HTMLElement) {
+  if (isBroadcastId(lidForApi) && body instanceof HTMLElement) { // チャンネル放送(ch…)の鏡も読む
     try {
       const apiKey = `nls_nicoad_api_ranking_${lidForApi}`;
       const apiBag = await chrome.storage.local.get([apiKey]);
@@ -12837,7 +12859,8 @@ async function refreshSupportActivityTimeline(liveId) {
   }
   const myEpoch = supportTimelineRefreshEpoch;
   const lid = String(liveId || '').trim().toLowerCase();
-  if (!/^lv\d{1,15}$/.test(lid)) {
+  // チャンネル放送(ch…)もコメント・ギフトは ch… のキーで保存されている=同じく読む。
+  if (!isBroadcastId(lid)) {
     // watch 未解決はタイムラインを畳んで空に(誤誘導しない)。
     body.innerHTML = buildSupportTimelineBodyHtml([]);
     if (meta instanceof HTMLElement) meta.hidden = true;
@@ -12853,7 +12876,7 @@ async function refreshSupportActivityTimeline(liveId) {
     // v0.1.509: 本体は全チャンク＋テールを連結（取りこぼし・チャンク移行後対応）。
     comments = await readAllCommentsForLive(lid);
     const bag = await chrome.storage.local.get([giftEventsKey]);
-    giftEvents = Array.isArray(bag[giftEventsKey]) ? bag[giftEventsKey] : [];
+    giftEvents = readStoredGiftEvents(bag[giftEventsKey]);
   } catch {
     /* best-effort: 空のまま */
   }
@@ -13039,7 +13062,9 @@ let _kokenGiftPopupSyncInFlight = false;
 async function syncKokenGiftHistoryForPopup(liveId, opts = {}) {
   if (INLINE_PASSIVE) return; // 受動ビュー: koken 外部 fetch/giftPersist 書込しない
   const lid = String(liveId || '').trim().toLowerCase();
-  if (!/^lv\d{1,15}$/.test(lid)) return;
+  // 読む ID が ch… でも、新しい対応表に今の番組(lv…)があれば lv… で叩き ch… のキー(画面が読む所)に書く(API は lv… だけ)
+  const target = resolveKokenGiftHistoryTarget(lid, canonicalBroadcastId(lid, popupChAliasCtx().aliasBag, Date.now()));
+  if (!target) return;
   const now = Date.now();
   if (_kokenGiftPopupSyncInFlight) return;
   if (!opts.force && now - _kokenGiftPopupSyncLastAt < KOKEN_GIFT_POPUP_SYNC_MIN_GAP_MS) return;
@@ -13051,11 +13076,11 @@ async function syncKokenGiftHistoryForPopup(liveId, opts = {}) {
     const bag = await chrome.storage.local.get([giftSubKey, giftThrowsKey]);
     const giftSubAppHistoryRaw =
       bag[giftSubKey] && typeof bag[giftSubKey] === 'object' ? bag[giftSubKey] : null;
-    const jsonPages = await fetchKokenGiftHistoryAllViaExtension(lid);
+    const jsonPages = await fetchKokenGiftHistoryAllViaExtension(target.apiLv);
     const { subApp, throws } = buildKokenGiftPersistPayload(
       jsonPages,
       giftSubAppHistoryRaw,
-      { now: Date.now(), liveId: lid }
+      { now: Date.now(), liveId: target.apiLv }
     );
     /** @type {Record<string, unknown>} */
     const giftPersist = {};
@@ -13656,7 +13681,7 @@ async function requestInterceptCacheFromOpenTab(watchUrl, opts = {}) {
       );
       if (!res) return null;
       if (res.ok === true) {
-        if (!responseAlignedWithWatchUrl(res, watchUrl)) {
+        if (!responseAlignedWithWatchUrl(res, watchUrl, popupChAliasCtx())) {
           return {
             ok: false,
             items: [],
@@ -14761,6 +14786,7 @@ async function applyLastBroadcastReviewToEmptyState(reviewGeneration = watchPopu
       void resizePopupWindowForState({ emptyState: true, hasHistory: false });
       return;
     }
+    const session = await loadLastBroadcastSession(db, view.liveId, (k) => storageGetSafe(k, {})); if (reviewGeneration !== watchPopupRefreshGeneration) return;
 
     // 履歴あり: cards に流し込む。
     root.classList.remove('nl-empty-no-history');
@@ -14769,7 +14795,7 @@ async function applyLastBroadcastReviewToEmptyState(reviewGeneration = watchPopu
     // indicator
     if (indicator) indicator.hidden = false;
     if (indicatorLeadEl) {
-      indicatorLeadEl.textContent = formatLastBroadcastIndicator(view.capturedAt);
+      indicatorLeadEl.textContent = formatLastBroadcastIndicator(session.startAt ?? view.capturedAt, undefined, session.endAt);
     }
     if (indicatorTitleEl) {
       const titleText = view.broadcastTitle || `${view.liveId}（タイトル未取得）`;
@@ -14799,13 +14825,13 @@ async function applyLastBroadcastReviewToEmptyState(reviewGeneration = watchPopu
         : null;
     setCountDisplay(view.commentStorageCount, snapForOfficial);
 
-    // 推定同時接続: peak を表示。null なら fallback（取得不可）に倒す。
+    // 推定同時接続: 配信全体の peak（最後の sample ではない・マーケと同じ規則）。null なら（取得不可）。
     if (concurrentEst) {
       if (
-        typeof view.peakConcurrentEstimate === 'number' &&
-        Number.isFinite(view.peakConcurrentEstimate)
+        typeof session.peakConcurrent === 'number' &&
+        Number.isFinite(session.peakConcurrent)
       ) {
-        concurrentEst.textContent = view.peakConcurrentEstimate.toLocaleString('ja-JP');
+        concurrentEst.textContent = session.peakConcurrent.toLocaleString('ja-JP');
         concurrentEst.classList.remove('is-placeholder');
       } else {
         concurrentEst.textContent = '（取得不可）';
@@ -14959,7 +14985,9 @@ async function refresh() {
         KEY_COMMENT_PANEL_STATUS,
         KEY_MARKETING_EXPORT_MASK_LABELS,
         KEY_ANONYMOUS_IDENTICON_ENABLED,
-        KEY_FOLD_ANONYMOUS_IN_RANK_STRIP
+        KEY_FOLD_ANONYMOUS_IN_RANK_STRIP,
+        // PR B1: チャンネル放送(watch/ch…)の対応表(読む ID を決める。同じ 1 回の get に載せる=get を増やさない)
+        KEY_CH_PROGRAM_ALIAS
       ]),
       1500,
       'refresh_open_bag_timeout'
@@ -14980,6 +15008,7 @@ async function refresh() {
    */
   const openBag = openBagRaw || lastGoodRefreshOpenBag || {};
   if (openBagRaw) lastGoodRefreshOpenBag = openBagRaw;
+  if (openBagRaw) _popupChRead.setAliasBag(openBagRaw[KEY_CH_PROGRAM_ALIAS]);
   const lastFocusedNormalActiveTab =
     lastFocusedNormal?.tabs?.find((t) => t?.active) ?? null;
   if (INLINE_SIDE_PANEL || !INLINE_MODE) noteVideoPageTabForSidePanel(tabs[0] || null); // v0.1.2241: 前面タブを動画カードの照合へ(問い合わせは増やさない)
@@ -15070,7 +15099,9 @@ async function refresh() {
       .filter(Boolean)
   );
   const onNicoUserProfilePage = activeProfileUserIds.size > 0;
-  const resolvedLv = extractLiveIdFromUrl(url);
+  // PR B1: URL の生の ID(ch… のこともある)から、読む保存キーの ID を決める(今の番組の lv… に新しいデータがあれば lv…)。
+  //   表示・保存キー・エラー帯の照合はすべてこの ID(下の lv も同じ)。lv… の URL・対応が無いときは storage を読まない。
+  const resolvedLv = await _popupChRead.resolve(extractLiveIdFromUrl(url) || '');
   const viewerLvForError =
     isNicoLiveWatchUrl(url) && resolvedLv ? resolvedLv : '';
   const commentPanelPayload = parseCommentPanelStatusPayload(
@@ -15299,7 +15330,8 @@ async function refresh() {
         const openCandidates = await collectWatchTabCandidates('');
         postTarget = resolveCommentPostWatchTarget(
           openCandidates,
-          exportBtn.dataset.liveId || ''
+          exportBtn.dataset.liveId || '',
+          popupChAliasCtx()
         );
       } catch {
         /* best-effort: 失敗時は従来どおり no_watch */
@@ -15363,7 +15395,7 @@ async function refresh() {
     return;
   }
 
-  const lv = extractLiveIdFromUrl(url);
+  const lv = resolvedLv; // PR B1: 読む ID(上で決めた)。URL は url のまま(照合は popupChAliasCtx で両辺を引き直す)
   if (lv) {
     resetPerBroadcastPopupCachesIfLiveIdChanged(lv);
   }
@@ -15662,7 +15694,7 @@ async function refresh() {
     ? Promise.resolve(/** @type {unknown[]|null} */ (null))
     : canReuseHeavyChunkRead // IndexedDB の記録は、使い回す全件の続き(新しい行)だけ読んで足す(lib/commentDb.js)
     ? (idbMode ? extendRowsWithNewerCommentDbRows({ rows: cachedHeavy.arr, total: currentChunkTotal, readAfter: (id) => readNewerCommentDbRowsForLive(lv, id) }) : Promise.resolve(/** @type {unknown[]} */ (cachedHeavy.arr)))
-    : sessionCachePromise.then((sessArr) => (Array.isArray(sessArr) && sessArr.length > 0 ? sessArr : readHeavyFromStoreGuarded()));
+    : sessionCachePromise.then((sessArr) => rowsFromSessionCommentCacheHit({ sessionRows: sessArr, idbMode, total: currentChunkTotal, readAfter: (id) => readNewerCommentDbRowsForLive(lv, id), readAll: readHeavyFromStoreGuarded })); // 写しより新しい行も足す(lib/commentDb.js)
   // v0.1.650: heavy 全件配列を chrome.storage.session に mirror して popup 再オープンを
   //   跨がせる(「開いた瞬間に全部」の本体)。paint の世代チェック(refreshGen)や再描画の
   //   early-return とは独立に、heavy 配列が取れた時点で必ず1回 persist する(描画経路に
@@ -16376,7 +16408,7 @@ async function refresh() {
     const fetchedSnapshotAligned =
       snapResult.snapshot == null
         ? true
-        : snapshotLooksAlignedWithWatchUrl(snapResult.snapshot, url, url);
+        : snapshotLooksAlignedWithWatchUrl(snapResult.snapshot, url, url, popupChAliasCtx());
     /*
      * 0.1.94 race fix: snapshot は generation を超える永続キャッシュなので、
      *   `isFreshRefresh()` の bail-out より先に merge する。INLINE モード
@@ -16602,14 +16634,19 @@ async function refresh() {
         STORY_AVATAR_DIAG_STATE.interceptWithAvatar = 0;
       }
       const reconciledOwnPosted = reconcileStoredOwnPostedEntries(arr, lv);
-      // 感度実測(2026-07-06): 照合成立=画面反映(echo)確定の瞬間。consumedAts は
-      //   押下時刻(appendSelfPostedComment 時点の Date.now())なので、ここで
-      //   echoMs = 今 - 押下時刻 を出す。複数件が同時に照合成立した場合は時刻昇順に
-      //   1件ずつ EMA へ通す(古いものから均す=直近値が最後に残る)。
-      if (reconciledOwnPosted.consumedAts.length > 0) {
+      if (reconciledOwnPosted.changed) arr = reconciledOwnPosted.next;
+      // 感度実測(2026-07-06): 照合成立=画面反映(echo)確定の瞬間。押下時刻(at)から echoMs を出す。
+      //   控えは content が保存するまで残るので、同じ控えを refresh のたびに数えないよう1件1回だけ。
+      const echoAts = [];
+      for (const it of reconciledOwnPosted.matchedItems) {
+        const k = selfPostedItemKey(it);
+        if (selfPostedEchoMeasured.has(k)) continue;
+        selfPostedEchoMeasured.add(k);
+        if (Number(it.at) > 0) echoAts.push(Number(it.at));
+      }
+      if (echoAts.length > 0) {
         const echoNow = Date.now();
-        const sortedAts = [...reconciledOwnPosted.consumedAts].sort((a, b) => a - b);
-        for (const at of sortedAts) {
+        for (const at of echoAts.sort((a, b) => a - b)) {
           const echoMs = Math.max(0, echoNow - at);
           _commentPostDiagCounters.lastEchoMs = echoMs;
           _commentPostDiagCounters.avgEchoMs = computeCommentEchoAverage(
@@ -16618,22 +16655,6 @@ async function refresh() {
           );
         }
         publishCommentPostDiag();
-      }
-      if (reconciledOwnPosted.changed || reconciledOwnPosted.pendingChanged) {
-        arr = reconciledOwnPosted.next;
-        selfPostedRecentsCache = reconciledOwnPosted.remaining;
-        // 0.1.28 (AC): 同上。stale 世代の writeback を抑止。
-        if (refreshGen !== watchPopupRefreshGeneration) return;
-        // v0.1.437: storage.set ハング根治。
-        await refreshTaskGuarded(
-          storageSetSafe({
-            ...(commentsChunked ? {} : { [key]: arr }),
-            [KEY_SELF_POSTED_RECENTS]: { items: selfPostedRecentsCache }
-          }),
-          1500,
-          'refresh_self_posted_storage_set_timeout',
-          false
-        );
       }
       if (refreshGen !== watchPopupRefreshGeneration) return;
       // v0.1.437: sendMessageToWatchTabs は内部で tabsSendMessageWithRetry 等が裸 await。
@@ -16714,9 +16735,19 @@ async function collectDataBackedWatchLvs(openWatchUrls) {
   // 多タブ時は storage.get が詰まりやすいので、開いている watch 数に応じて待ちを伸ばす。
   const dataBackedLvsTimeoutMs = Math.min(2800, 900 + lvs.length * 350);
   // 各 lv の記録キー / snapshot キーだけを読む（小さく有界）。
+  // PR B1: URL が watch/ch… のタブは、今の番組の lv… のキーも見る(どちらかにデータがあれば、その URL は「データあり」)。
+  //   liveIdsWithData は【URL の生の ID】の集合のまま返す(pickWatchUrlFromMultipleSources は URL の ID と突き合わせる)。
+  const nowForAlias = Date.now();
+  /** @type {Map<string, string[]>} 生の ID → 見る ID(lv…, ch… の順) */
+  const lvToReadIds = new Map(
+    lvs.map((lv) => {
+      const c = chProgramReadIdCandidates(lv, _popupChRead.aliasBag(), nowForAlias);
+      return [lv, c.length ? c : [lv]];
+    })
+  );
   /** @type {string[]} */
   const keys = [];
-  for (const lv of lvs) {
+  for (const lv of [...new Set([...lvToReadIds.values()].flat())]) {
     keys.push(commentsStorageKey(lv));
     keys.push(watchSnapshotStorageKey(lv));
     // v0.1.509: チャンク移行後の放送は本体が main ではなくチャンクに在るので index も見る（軽い）。
@@ -16735,18 +16766,22 @@ async function collectDataBackedWatchLvs(openWatchUrls) {
   }
   /** @type {string[]} */
   const withData = [];
-  for (const lv of lvs) {
-    const comments = bag[commentsStorageKey(lv)];
-    const chunkIdx = bag[chunkIndexKey(lv)];
+  /** @param {string} id */
+  const idHasData = (id) => {
+    const comments = bag[commentsStorageKey(id)];
+    const chunkIdx = bag[chunkIndexKey(id)];
     const hasComments =
       (Array.isArray(comments) && comments.length > 0) ||
-      (isChunkIndex(chunkIdx, lv) && Number(/** @type {any} */ (chunkIdx).total) > 0);
-    const snap = bag[watchSnapshotStorageKey(lv)];
+      (isChunkIndex(chunkIdx, id) && Number(/** @type {any} */ (chunkIdx).total) > 0);
+    const snap = bag[watchSnapshotStorageKey(id)];
     const hasSnap =
       snap != null &&
       typeof snap === 'object' &&
-      String(/** @type {any} */ (snap).liveId || '').trim().toLowerCase() === lv;
-    if (hasComments || hasSnap) withData.push(lv);
+      String(/** @type {any} */ (snap).liveId || '').trim().toLowerCase() === id;
+    return hasComments || hasSnap;
+  };
+  for (const lv of lvs) {
+    if ((lvToReadIds.get(lv) || [lv]).some(idHasData)) withData.push(lv);
   }
   return { candidateUrls: [...lvToUrl.values()], liveIdsWithData: withData };
 }
@@ -17119,7 +17154,7 @@ async function tabsSendMessageWithRetry(tabId, message, retryOpts = {}) {
 
 /**
  * @param {string} watchUrl
- * @returns {Promise<{ snapshot: WatchPageSnapshot|null, error: string }>}
+ * @returns {Promise<{ snapshot: WatchPageSnapshot|null, error: string, final?: boolean }>}
  */
 async function requestWatchPageSnapshotFromOpenTabOnce(watchUrl) {
   const candidates = await collectWatchTabCandidates(watchUrl);
@@ -17127,6 +17162,7 @@ async function requestWatchPageSnapshotFromOpenTabOnce(watchUrl) {
   if (!candidates.length) {
     return {
       snapshot: null,
+      final: true, // タブが無いのは待っても同じ=やり直さない(popupWatchSnapshotRetry.js)
       error: 'watchタブが見つからないため、head情報は取得できませんでした。'
     };
   }
@@ -17148,7 +17184,8 @@ async function requestWatchPageSnapshotFromOpenTabOnce(watchUrl) {
             snapshotLooksAlignedWithWatchUrl(
               fastRes.snapshot,
               watchUrl,
-              candidate.url
+              candidate.url,
+              popupChAliasCtx()
             )
           ) {
             return {
@@ -17180,7 +17217,7 @@ async function requestWatchPageSnapshotFromOpenTabOnce(watchUrl) {
             { frameId: fid, maxAttempts: 5, delayMs: 90 }
           );
           if (res?.ok && res.snapshot) {
-            if (!snapshotLooksAlignedWithWatchUrl(res.snapshot, watchUrl, candidate.url)) {
+            if (!snapshotLooksAlignedWithWatchUrl(res.snapshot, watchUrl, candidate.url, popupChAliasCtx())) {
               continue;
             }
             const merged = mergeViewerProbeIntoSnapshot(
@@ -17218,7 +17255,7 @@ async function requestWatchPageSnapshotFromOpenTabOnce(watchUrl) {
  *
  * @param {string} watchUrl
  * @param {{ maxAttempts?: number, baseDelayMs?: number }} [opts]
- * @returns {Promise<{ snapshot: WatchPageSnapshot|null, error: string }>}
+ * @returns {Promise<{ snapshot: WatchPageSnapshot|null, error: string, final?: boolean }>}
  */
 async function requestWatchPageSnapshotFromOpenTab(watchUrl, opts = {}) {
   return retrySnapshotRequestUntilReady(
@@ -17469,7 +17506,8 @@ async function forceRefetchAllCommenterFollowProfiles(liveId, onStatus) {
   const setStatus =
     typeof onStatus === 'function' ? (s) => { try { onStatus(String(s || '')); } catch { /* no-op */ } } : () => {};
   const lid = String(liveId || '').trim().toLowerCase();
-  if (!/^lv\d{1,15}$/.test(lid)) {
+  // チャンネル放送(ch…)も通す: コメントは ch… のキー、フォロー取得は数値 uid だけで叩く。
+  if (!isBroadcastId(lid)) {
     setStatus('現在の watch タブの配信 ID が不明です。watch ページを開いてから試してください。');
     return { totalCommenters: 0, fetched: 0, errors: 0 };
   }
@@ -17575,7 +17613,7 @@ async function resolveSnapshotForHtmlExport(watchUrl) {
     w &&
     snap &&
     typeof snap === 'object' &&
-    snapshotLooksAlignedWithWatchUrl(snap, w, w)
+    snapshotLooksAlignedWithWatchUrl(snap, w, w, popupChAliasCtx())
   ) {
     return {
       snapshot: /** @type {WatchPageSnapshot} */ (snap),
@@ -18556,7 +18594,7 @@ async function collectAiShareDevMonitorPayloadBundle(watchUrl) {
       watchSnapshotMeta: (() => {
         const snap = watchMetaCache?.snapshot;
         if (!snap || typeof snap !== 'object') return null;
-        if (!snapshotLooksAlignedWithWatchUrl(snap, watchUrl, watchUrl)) {
+        if (!snapshotLooksAlignedWithWatchUrl(snap, watchUrl, watchUrl, popupChAliasCtx())) {
           return null;
         }
         return {
@@ -18931,7 +18969,7 @@ async function collectAiShareDevMonitorPayloadBundle(watchUrl) {
                 )
               );
               if (res?.ok && res.diagnostics) {
-                if (!responseAlignedWithWatchUrl(res, watchUrl)) {
+                if (!responseAlignedWithWatchUrl(res, watchUrl, popupChAliasCtx())) {
                   lastErr = `live_mismatch (resp=${String(res.liveId || '')}, frameId=${fid})`;
                   continue;
                 }
@@ -20012,7 +20050,9 @@ async function initPopup() {
 
   const persistInlinePanelStorageWriteFailure = async (kind) => {
     const watchUrlForErr = String(exportBtn?.dataset?.watchUrl || '').trim();
-    const resolvedFromBtn = extractLiveIdFromUrl(watchUrlForErr);
+    // PR B1: エラー帯は読む ID(refresh が決めた viewerLvForError)と照合するので、同じ ID で書く。
+    //   ch… の URL でも今の番組の lv… を読んでいるときは lv…(popupChReadIdFor。決めていなければ URL の ID のまま)。
+    const resolvedFromBtn = popupChReadIdFor(extractLiveIdFromUrl(watchUrlForErr));
     const lid = String(
       isNicoLiveWatchUrl(watchUrlForErr) && resolvedFromBtn ? resolvedFromBtn : ''
     )
@@ -20302,6 +20342,7 @@ async function initPopup() {
   });
 
   wireMoodPrefsControls(document);
+  wireEmotionColorControls(document);
   // 2026-12-08: ネガティブ寄りの人の BAN・タイムアウト(正本 moderationActions.js)。配信のタブの入口へ渡す(YouTube 系は ytNicoShim が受ける)
   wireModerationActions(document, {
     sendToWatchTab: async (msg) => {
@@ -20557,7 +20598,8 @@ async function initPopup() {
       return;
     }
     const lvPost = String(exportBtn.dataset.liveId || '').trim().toLowerCase();
-    let optimisticLogged = false;
+    /** @type {ReturnType<typeof appendSelfPostedComment>} */
+    let appended = null;
     COMMENT_POST_UI_STATE.submitting = true;
     clearCommentPostNotice();
     paintCommentComposeUi();
@@ -20566,11 +20608,11 @@ async function initPopup() {
     triggerOpSoundHandlePress();
     try {
       if (lvPost && toggle.checked) {
-        void appendSelfPostedComment(lvPost, text).then((at) => {
-          if (typeof at === 'number') markCommentPostOptimisticPaint(at);
-          requestSelfCommentInstantPaint();
-        });
-        optimisticLogged = true;
+        appended = appendSelfPostedComment(lvPost, text);
+        if (appended) markCommentPostOptimisticPaint(appended.item.at);
+        requestSelfCommentInstantPaint();
+        // 控えが裏方に載ってから送る。届いた自分のコメントが控えより先に保存されると印が付かない(#1354)。
+        if (appended) await appended.sent;
       }
       // v0.1.396: context が切れていたら、送信中…固定を解きつつ復帰バナーを出す。
       if (!hasExtensionContext()) {
@@ -20625,15 +20667,16 @@ async function initPopup() {
       // 感度パッチ(2026-07-06): revert は「明確な失敗(ok===false かつ timedOutでない)」の
       //   ときだけ行う。タイムアウト/応答不明では楽観表示を取り消さない(ニコ生には届いている
       //   可能性があるコメントをレーンから消すと「一瞬載って消える」症状になるため)。
-      if (optimisticLogged && lvPost && shouldRevertOptimisticPost(result)) {
-        await revertLastSelfPostedComment(lvPost, text);
+      if (appended && shouldRevertOptimisticPost(result)) {
+        await revertSelfPostedItem(appended.item);
         _commentPostDiagCounters.revertCount += 1;
         publishCommentPostDiag();
-        optimisticLogged = false;
+        appended = null;
         // comment-post-speed-DESIGN.md §D: 「消す側」も表示側と同じ即時化で対にする
         // (表示だけ速くなり失敗コメの残留が相対的に悪化するのを防ぐ)。
         requestSelfCommentInstantPaint();
       }
+      if (appended && shouldMarkOptimisticPostUnconfirmed(result)) markSelfPostedItemUnconfirmed(appended.item, requestSelfCommentInstantPaint);
       if (result.timedOut) {
         // 「不明」を失敗と断定しない文言(既に withCommentPostDeadline が組み立て済み)。
         setCommentPostNotice(result.error || COMMENT_POST_TIMEOUT_MESSAGE, 'idle');
@@ -20657,8 +20700,8 @@ async function initPopup() {
       _commentPostDiagCounters.lastOutcome = 'fail';
       _commentPostDiagCounters.lastEventAt = Date.now();
       publishCommentPostDiag();
-      if (optimisticLogged && lvPost) {
-        await revertLastSelfPostedComment(lvPost, text).catch(() => {});
+      if (appended) {
+        await revertSelfPostedItem(appended.item).catch(() => {});
         _commentPostDiagCounters.revertCount += 1;
         publishCommentPostDiag();
         // comment-post-speed-DESIGN.md §D: 例外経路でも「消す側」を即時化で対にする。
@@ -21300,7 +21343,7 @@ async function initPopup() {
 
     // Esc キーで閉じる（document-level なので popup 内のどこからでも効く）
     document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || e.isComposing || e.keyCode === 229) return; // 変換取消の Esc で閉じて入力欄から外さない
       if (cheerPaletteEl.hidden) return;
       e.stopPropagation();
       closeCheerPalette();
@@ -21523,7 +21566,7 @@ async function initPopup() {
             INLINE_OWN_WATCH_URL ||
             String(exportBtn?.dataset?.watchUrl || '').trim() ||
             '';
-          if (/^lv\d{1,15}$/.test(lidPoll) && pollUrl) {
+          if (isBroadcastId(lidPoll) && pollUrl) { // ch(チャンネル放送)も速報を要求する
             void requestPanelMetricsFromWatchTab(pollUrl, lidPoll).then((m) => {
               if (m) applyPanelMetricsFromContent(m, lidPoll);
               else void applyLightweightPanelSummaryCards(lidPoll); // 要求を省いたとき(panelMetricsRequestPolicy)は storage の panel_summary で数字カードを更新
@@ -21555,7 +21598,7 @@ async function initPopup() {
     if (!hasExtensionContext()) return;
     if (_panelHidden()) return;
     const lid = String(watchPopupLastPaintedLiveId || '').trim().toLowerCase();
-    if (!/^lv\d{1,15}$/.test(lid)) return;
+    if (!isBroadcastId(lid)) return; // ch… も通す(叩く番組 lv… は syncKokenGiftHistoryForPopup が決める)
     void syncKokenGiftHistoryForPopup(lid);
   }, GIFT_HISTORY_AUTO_SYNC_MS);
 
@@ -21609,27 +21652,15 @@ async function initPopup() {
     //   この値が【別タブの配信】で揺れ、embedded panel が自分の lv で描かず probe=0 のまま残った
     //   (実機 v0.1.987・2配信視聴で再現: watchSnapshotMeta=しすたー なのに probe 全0)。
     //   解決順: ①自タブ &lv=(embedded) → ②自タブ snapshot.liveId → ③watchPopupLastPaintedLiveId(standalone popup)。
-    let lid = '';
-    let lidSource = '';
-    {
-      const ownM = String(INLINE_OWN_WATCH_URL || '').match(/lv\d{1,15}/);
-      if (ownM) {
-        lid = ownM[0].toLowerCase();
-        lidSource = LANE_TICK_LID_SOURCES.INLINE;
-      }
-    }
-    if (!/^lv\d{1,15}$/.test(lid)) {
-      const snapLv = String(watchMetaCache?.snapshot?.liveId || '').trim().toLowerCase();
-      if (/^lv\d{1,15}$/.test(snapLv)) {
-        lid = snapLv;
-        lidSource = LANE_TICK_LID_SOURCES.SNAPSHOT;
-      }
-    }
-    if (!/^lv\d{1,15}$/.test(lid)) {
-      lid = String(watchPopupLastPaintedLiveId || '').trim().toLowerCase();
-      lidSource = LANE_TICK_LID_SOURCES.LAST_PAINTED;
-    }
-    if (!/^lv\d{1,15}$/.test(lid)) {
+    //   ch…(チャンネル枠)も通す(正本 resolveLaneTickLiveId)。lv 限定だとチャンネル放送では毎回 lid-miss。
+    const { lid, lidSource } = resolveLaneTickLiveId({
+      inlineOwnWatchUrl: INLINE_OWN_WATCH_URL,
+      snapshotLiveId: watchMetaCache?.snapshot?.liveId,
+      lastPaintedLiveId: watchPopupLastPaintedLiveId,
+      // PR B1: 自タブの URL が watch/ch… のときは refresh が決めた読む ID(今の番組の lv… にデータがあれば lv…)で描く。
+      readIdFor: popupChReadIdFor
+    });
+    if (!lid) {
       recordLaneTick(_laneTickProbe, LANE_TICK_REASONS.LID_MISS);
       return;
     }
@@ -21740,6 +21771,8 @@ async function initPopup() {
   //     polling と無関係に【初回1回 + onChanged 駆動】で呼ぶ。storage read のみ=passive 原則を守る
   //     (書かない/注入しない/fetch しない)。popup の refresh()/paint には触れない(v0.1.948 地雷回避)。
   if (INLINE_PASSIVE) {
+    // PR B1: 受動ビューは refresh を走らせないので、チャンネル放送の対応表をここで 1 回読む(鏡の配信照合・今の番組の鏡探し)。
+    void loadChProgramAliasBag().then((b) => { if (b != null) { _popupChRead.setAliasBag(b); void applyLaneMirrorForPassive(); } });
     // 初回: 上段3カード(panel_summary)・応援レーン(KEY_LANE_MIRROR 鏡)・コメントティッカー
     //   (KEY_COMMENT_TIMELINE_MIRROR 鏡)を read だけして即描く。
     setTimeout(() => {
@@ -21761,7 +21794,10 @@ async function initPopup() {
         const changedKeys = Object.keys(changes);
         // 表示中の配信(lv)の panel_summary / watch_snapshot 変化時だけ上段3カードを埋め直す(キー完全一致)。
         // 応援レーン鏡(本物 popup が watch タブで publish)が更新されたら鏡から描き直す。
-        if (changedKeys.includes(KEY_LANE_MIRROR) || changedKeys.includes(laneMirrorKeyFor(currentPassiveSurfaceLiveId()))) {
+        // PR B1: 対応表が変わったら覚え直す(今の番組の lv… の鏡も探す)。
+        if (changedKeys.includes(KEY_CH_PROGRAM_ALIAS)) _popupChRead.setAliasBag(changes[KEY_CH_PROGRAM_ALIAS]?.newValue);
+        if (changedKeys.includes(KEY_LANE_MIRROR) || changedKeys.includes(laneMirrorKeyFor(currentPassiveSurfaceLiveId())) ||
+          passiveLaneMirrorReadIds().some((id) => changedKeys.includes(laneMirrorKeyFor(id))) || changedKeys.includes(KEY_CH_PROGRAM_ALIAS)) {
           void applyLaneMirrorForPassive();
         }
         // コメントティッカー鏡が更新されたら鏡から最新コメントを描き直す(=コメントが進む)。

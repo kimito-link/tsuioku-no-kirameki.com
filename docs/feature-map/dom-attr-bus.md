@@ -67,7 +67,9 @@
 | `data-nl-metric` | extension/popup/nicoEstimatedSpendChip.js<br>lib/platform/platformMetricChrome.js | extension/popup/nicoEstimatedSpendChip.js<br>lib/platform/platformMetricChrome.js |
 | `data-nl-mkt-gate-disabled` | lib/marketingExportGate.js | lib/marketingExportGate.js |
 | `data-nl-mkt-gate-lv` | lib/marketingExportGate.js | lib/marketingExportGate.js |
+| `data-nl-mkt-gate-panel-lv` | lib/marketingExportGate.js | lib/marketingExportGate.js |
 | `data-nl-mkt-title` | lib/marketingExportGate.js | lib/marketingExportGate.js |
+| `data-nl-mod` | lib/atmosphereBalanceRender.js | extension/popup/wireModerationActions.js |
 | `data-nl-mood` | lib/atmosphereBalanceRender.js | lib/atmosphereBalanceRender.js |
 | `data-nl-nvv-bound` | extension/hydrateNicoVideoVenueMore.js | extension/hydrateNicoVideoVenueMore.js |
 | `data-nl-nvv-feed` | extension/hydrateNicoVideoVenueMore.js | extension/hydrateNicoVideoVenueMore.js |
@@ -97,6 +99,7 @@
 | `data-nl-status-publisher` | extension/statusPublisherHost.js | extension/statusPublisherHost.js |
 | `data-nl-story-growth-bound` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-support-wired` | extension/popup-entry.js | — |
+| `data-nl-surface-people` | extension/viewerBehaviorBoardPaint.js | extension/viewerBehaviorBoardPaint.js |
 | `data-nl-tag-sig` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-ticker-key` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-timeline-docked` | extension/popup-entry.js | extension/popup-entry.js |
@@ -113,7 +116,7 @@
 | `data-nl-video-source` | extension/viewerBehaviorBoardPaint.js | extension/viewerBehaviorBoardPaint.js |
 | `data-nl-video-top-stats` | — | extension/viewerBehaviorBoardPaint.js<br>lib/platform/platformMetricChrome.js |
 | `data-nl-video-voice-disabled` | extension/viewerBehaviorBoardPaint.js | extension/viewerBehaviorBoardPaint.js<br>lib/platform/platformMetricChrome.js<br>lib/voiceButtonLabel.js |
-| `data-nl-video-watch` | extension/viewerBehaviorBoardPaint.js | extension/popup/wirePanelVoiceReadingButton.js<br>extension/viewerBehaviorBoardPaint.js<br>lib/marketingExportGate.js |
+| `data-nl-video-watch` | extension/viewerBehaviorBoardPaint.js | extension/popup/wirePanelVoiceReadingButton.js<br>extension/popup-entry.js<br>extension/viewerBehaviorBoardPaint.js<br>lib/marketingExportGate.js |
 | `data-nl-vod-feed` | lib/videoWatch/vodVenueCommentFeed.js | lib/videoWatch/vodVenueCommentFeed.js |
 | `data-nl-voice-label` | extension/popup/wirePanelVoiceReadingButton.js | lib/voiceButtonLabel.js |
 | `data-nl-whats-new-wired` | extension/whatsNewNoticeUi.js | extension/whatsNewNoticeUi.js |

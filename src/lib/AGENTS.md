@@ -65,6 +65,7 @@ I/O が要るときは **呼び出し側（`src/extension/*-entry.js`）に置�
 | **計測・診断** | `consoleErrorBuffer` `devMonitorTrendSession` `globalFetchRateLimiter` `interceptVisitorProbeDebug` `mainThreadBlockerBoot` `nameplateToggleBoot` `nicoCommentPanelAssetLauncher` `watchPopupLoadDiagnostics` | 測る対象がブラウザの状態そのもの |
 
 ★純粋にできたら `scripts/check-layer.mjs` の `IMPURE_BASELINE` から**消してよい**（減る方向は緑）。
+サブフォルダの分は、消したら [`scripts/layer-subfolder-baseline.json`](../../scripts/layer-subfolder-baseline.json) からも消す（残すと stale-baseline で赤）。
 
 ## ファイルの書き出し（★形式は1つだけ）
 
@@ -101,8 +102,17 @@ I/O が要るときは **呼び出し側（`src/extension/*-entry.js`）に置�
 npm run check:layer
 ```
 
-★**新しく純粋でないファイルが増えたときだけ赤くなる**（既存42件は許容）。
+直下のファイルは、新しく純粋でないものが増えたときだけ赤になる（既存42件は許容。減る分はそのまま緑）。
 `npm run verify:cc` にも入っているので、出荷前に自動で走る。
+
+### サブフォルダも同じルール
+
+検査は `src/lib` の中のフォルダも再帰して見る。対象外は今までどおり `*.test.js` だけ。コメントと文字列の中は見ない。
+
+サブフォルダで今ある副作用の正本は [`scripts/layer-subfolder-baseline.json`](../../scripts/layer-subfolder-baseline.json)（パスと理由の一覧）。直下の42件とは別。
+
+- 一覧に無いファイルが副作用を持つと赤になる。一覧へ足して増やさない。
+- 一覧のファイルから副作用が消えると `stale-baseline` で赤になる。その行を消す。一覧は減る方向だけ。
 
 ★**なぜベースライン方式か**: このリポで生き残った仕掛けは全てこの形
 （未記入数のラチェット / バンドル予算 / storage断線検出）。

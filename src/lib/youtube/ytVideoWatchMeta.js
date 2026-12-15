@@ -10,8 +10,21 @@
 
 import { countUnreadReplies, parseYtReplyCountLabel } from './ytReplyCount.js';
 import { parseCompactMetricCount } from '../videoWatch/videoOfficialMetricsExtras.js';
+import { localeAmountNumber, parsePurchaseAmount } from './ytChatParse.js';
+import { JA_COMPOUND_COUNT_SOURCE, parseJaCompoundCount } from '../jaCompoundCount.js';
 
 const VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
+// 「1万2345 回視聴」「1億2000万回視聴」。頭の「1万」や下の「2345」だけで読まない。
+const JA_COMPOUND_VIEWS_RE = new RegExp(`(${JA_COMPOUND_COUNT_SOURCE})\\s*回`);
+// コメント件数の数の部分。「1万2345」を先に丸ごと合わせ、無ければ今までの数(と後ろの単位)。
+const COMMENT_NUM = `(${JA_COMPOUND_COUNT_SOURCE}|[0-9][0-9,]*(?:\\.[0-9]+)?)`;
+const COMMENT_HEADER_JA_RE = new RegExp(`(${JA_COMPOUND_COUNT_SOURCE}|[0-9][0-9,]*)\\s*件のコメント`);
+const SHORTS_COMMENT_LABEL_RES = [
+  new RegExp(`${COMMENT_NUM}\\s*(万|億|[kmb])?\\s*件のコメント`, 'i'),
+  new RegExp(`コメント\\s*${COMMENT_NUM}\\s*(万|億|[kmb])?\\s*件?`, 'i'),
+  new RegExp(`${COMMENT_NUM}\\s*(万|億|[kmb])?\\s*comments?`, 'i'),
+  new RegExp(`comments?\\s*${COMMENT_NUM}\\s*(万|億|[kmb])?`, 'i'),
+];
 
 /** 画面のコメントを一度に読む件数。これを超える分は呼び出し側が手を返してから続きを読む。 */
 export const YT_DOM_SCAN_CHUNK = 80;
@@ -111,6 +124,9 @@ export function parseYtViewCountFromText(raw) {
   if (/視聴中|watching now|watching$/i.test(text) && !/回視聴|views/i.test(text)) return null;
   if (/人が視聴|watching/i.test(text) && !/回視聴|views/i.test(text)) return null;
 
+  const jaCompound = text.match(JA_COMPOUND_VIEWS_RE);
+  const compoundViews = jaCompound ? parseJaCompoundCount(jaCompound[1]) : null;
+  if (compoundViews) return compoundViews.value;
   const jaMan = text.match(/([\d.,]+)\s*万\s*回/);
   if (jaMan) {
     const n = Number(String(jaMan[1]).replace(/,/g, ''));
@@ -421,7 +437,7 @@ export function ytShouldCollectWatchPageComments(contentKind, isLive) {
 }
 
 /**
- * @typedef {{ channelId: string, handle: string, name: string, amount: number | null, currency: string, avatarUrl?: string, commentId?: string, commentCount?: number, creatorHeart?: boolean, creatorReply?: boolean, pending?: boolean, postedAtMs?: number | null, pageAgeMs?: number | null }} YtVideoCommentAuthor
+ * @typedef {{ channelId: string, handle: string, name: string, amount: number | null, currency: string, avatarUrl?: string, commentId?: string, commentCount?: number, creatorHeart?: boolean, creatorReply?: boolean, pending?: boolean, postedAtMs?: number | null, pageAgeMs?: number | null, verified?: boolean }} YtVideoCommentAuthor
  */
 
 /**
@@ -459,20 +475,15 @@ export function parseYtPaidCommentAmount(node) {
     if (cur && Number.isFinite(n) && n > 0) return { amount: n, currency: cur };
     return null;
   }
-  const m = text.match(/^\s*([¥￥$€£]|USD|JPY|EUR|GBP)?\s*([\d,]+(?:\.\d+)?)\s*([A-Z]{3})?\s*$/i);
-  if (!m) return null;
-  const n = Number(String(m[2]).replace(/,/g, ''));
-  if (!Number.isFinite(n) || n <= 0) return null;
-  const sym = String(m[1] || '').toUpperCase();
-  const cur =
-    String(m[3] || '').toUpperCase() ||
-    (sym === '¥' || sym === '￥' || sym === 'JPY' ? 'JPY' : '') ||
-    (sym === '$' || sym === 'USD' ? 'USD' : '') ||
-    (sym === '€' || sym === 'EUR' ? 'EUR' : '') ||
-    (sym === '£' || sym === 'GBP' ? 'GBP' : '') ||
-    String(node.currency || '').trim().toUpperCase();
-  if (!cur) return null;
-  return { amount: n, currency: cur };
+  // 記号の読み方はライブチャットと同じ表(parsePurchaseAmount)にそろえる。
+  //   以前はここだけ ¥ $ € £ しか知らず、NT$・HK$・CA$・A$・R$・₩・₹ などのスーパーサンクスが消えていた
+  const parsed = parsePurchaseAmount(text);
+  if (parsed.currency && parsed.amount > 0) return parsed;
+  // 数字だけ(「500」)で、通貨は別の欄にあるとき
+  const n = /^\d[\d.,\s\u202f]*$/.test(text) ? localeAmountNumber(text) : Number.NaN;
+  const cur = String(node.currency || '').trim().toUpperCase();
+  if (cur && Number.isFinite(n) && n > 0) return { amount: n, currency: cur };
+  return null;
 }
 
 /**
@@ -513,6 +524,7 @@ export function mergeYtVideoCommentAuthors(fromPage, fromDom, limit = 80) {
         channelId: d.channelId || hit.channelId,
         handle: d.handle || hit.handle,
         ...(d.avatarUrl || hit.avatarUrl ? { avatarUrl: d.avatarUrl || hit.avatarUrl } : {}),
+        ...(d.verified || hit.verified ? { verified: true } : {}),
         ...(d.postedAtMs || hit.postedAtMs ? { postedAtMs: d.postedAtMs || hit.postedAtMs } : {}),
         ...(d.pageAgeMs != null || hit.pageAgeMs != null ? { pageAgeMs: d.pageAgeMs != null ? d.pageAgeMs : hit.pageAgeMs } : {}),
       });
@@ -735,9 +747,18 @@ function ytCommentAvatarUrlFromEl(el) {
   return /^https:\/\//i.test(url) ? url : fromImg;
 }
 
-/** @param {ParentNode | Element | null | undefined} root @param {string} sel */
-function queryDeep(root, sel) {
-  if (!root || typeof root.querySelector !== 'function') return null;
+const QUERY_DEEP_CHILD_CAP = 12;
+
+/**
+ * 自分の shadow に加え、子の shadow を深さ 2・子 12 件まで見る。
+ * コメント要素の中だけ。ページ全体は歩かない。
+ * @param {ParentNode | Element | null | undefined} root
+ * @param {string} sel
+ * @param {number} [depth]
+ * @returns {Element | null}
+ */
+function queryDeep(root, sel, depth = 2) {
+  if (!root || depth < 0 || typeof root.querySelector !== 'function') return null;
   try {
     const hit = root.querySelector(sel);
     if (hit) return hit;
@@ -751,6 +772,14 @@ function queryDeep(root, sel) {
       if (hit) return hit;
     } catch {
       /* shadow が読めなくても外の DOM は使う */
+    }
+    if (depth > 0) {
+      const kids = /** @type {any} */ (sr).children;
+      const n = Math.min(kids?.length || 0, QUERY_DEEP_CHILD_CAP);
+      for (let i = 0; i < n; i += 1) {
+        const hit = queryDeep(kids[i], sel, depth - 1);
+        if (hit) return hit;
+      }
     }
   }
   return null;
@@ -802,6 +831,29 @@ function ytCommentThreadRoots(root) {
     for (let i = 0; i < scopes.length; i += 1) collectQueryAll(scopes[i], YT_COMMENT_THREAD_SEL, threads, 1);
   }
   return [...new Set(threads)];
+}
+
+/**
+ * コメント欄の印。light DOM の querySelectorAll では見えない shadow のスレッドと本文の数。
+ * ホストは 40 件まで。ページ全体は歩かない。
+ * @param {ParentNode | null | undefined} root
+ * @returns {string}
+ */
+export function ytCommentDomMark(root) {
+  if (!root || typeof root.querySelectorAll !== 'function') return '0|0';
+  const threads = ytCommentThreadRoots(root);
+  const hosts = threads.length ? threads : ytCommentHostElements(root);
+  const cap = Math.min(hosts.length, 40);
+  let texts = 0;
+  for (let i = 0; i < cap; i += 1) {
+    /** @type {Element[]} */
+    const bodies = [];
+    collectQueryAll(hosts[i], '#content-text', bodies, 2);
+    for (let j = 0; j < bodies.length; j += 1) {
+      if (String(bodies[j].textContent || '').trim()) texts += 1;
+    }
+  }
+  return `${threads.length || hosts.length}|${texts}`;
 }
 
 /**
@@ -929,7 +981,19 @@ export function ytVideoCommentAuthorsFromDom(root, opts = {}) {
     let channelId = '';
     let handle = '';
     let commentId = String(el.getAttribute?.('comment-id') || el.getAttribute?.('data-comment-id') || '').trim();
-    const links = el.querySelectorAll('a[href]');
+    /** @type {Element[]} */
+    const links = [];
+    if (typeof el.querySelectorAll === 'function') {
+      try {
+        const light = el.querySelectorAll('a[href]');
+        for (let j = 0; j < light.length; j += 1) links.push(light[j]);
+      } catch {
+        /* 読めないときは shadow 側だけ */
+      }
+    }
+    // 本文と同じく、作者リンクが view-model の shadow の中だけでも ID を落とさない。
+    // 名前だけ残って id が空だと、横の欄は匿名1枚になり会場の席にならない。
+    if (!links.length) collectQueryAll(el, 'a[href]', links, 2);
     for (let j = 0; j < links.length; j += 1) {
       const href = String(links[j].getAttribute?.('href') || '');
       if (!channelId) {
@@ -965,6 +1029,7 @@ export function ytVideoCommentAuthorsFromDom(root, opts = {}) {
     const publishedText = String(publishedEl?.getAttribute?.('aria-label') || publishedEl?.getAttribute?.('title') || publishedEl?.textContent || '').trim();
     const postedAtMs = parseYtCommentPublishedAtMs(publishedText, nowMs);
     const pageAgeMs = parseYtCommentAgeMs(publishedText);
+    const verified = ytCommentAuthorMark(el) === 'verified';
     const key = channelId || handle || (name ? `name:${name}` : '');
     if (!key) continue;
     const prev = byKey.get(key);
@@ -983,8 +1048,10 @@ export function ytVideoCommentAuthorsFromDom(root, opts = {}) {
         pending,
         postedAtMs,
         pageAgeMs,
+        ...(verified ? { verified: true } : {}),
       });
     } else {
+      if (verified) prev.verified = true;
       prev.commentCount = (Number(prev.commentCount) || 1) + 1;
       if (paid && (!prev.amount || paid.amount > prev.amount)) {
         prev.amount = paid.amount;
@@ -1047,9 +1114,13 @@ export function ytVideoCommentsFromDom(root, opts = {}) {
     if (visited >= budget) break;
     visited += 1;
     const th = hosts[i];
-    const rawVms = th.querySelectorAll
-      ? th.querySelectorAll('ytd-comment-view-model, ytd-comment-renderer, yt-comment-view-model')
-      : [];
+    /** @type {Element[]} */
+    const rawVms = [];
+    collectQueryAll(th, YT_COMMENT_VM_SEL, rawVms, 2);
+    if (!rawVms.length) {
+      const one = queryDeep(th, YT_COMMENT_VM_SEL);
+      if (one) rawVms.push(one);
+    }
     /** 未閉じの返信ブロックで、後続スレッドまで巻き込まれないようにする */
     const list = [];
     const source = rawVms.length ? rawVms : [th];
@@ -1102,8 +1173,17 @@ function ytCommentRecordFromViewModel(el, opts = {}) {
       try { commentId = decodeURIComponent(lc[1]); } catch { commentId = lc[1]; }
     }
   }
-  /** @type {ArrayLike<Element>} */
-  const links = el.querySelectorAll ? el.querySelectorAll('a[href]') : [];
+  /** @type {Element[]} */
+  const links = [];
+  if (typeof el.querySelectorAll === 'function') {
+    try {
+      const light = el.querySelectorAll('a[href]');
+      for (let j = 0; j < light.length; j += 1) links.push(light[j]);
+    } catch {
+      /* 読めないときは shadow 側だけ */
+    }
+  }
+  if (!links.length) collectQueryAll(el, 'a[href]', links, 2);
   for (let j = 0; j < links.length; j += 1) {
     const href = String(links[j].getAttribute?.('href') || '');
     if (!channelId) {
@@ -1139,6 +1219,7 @@ function ytCommentRecordFromViewModel(el, opts = {}) {
   const publishedEl = queryDeep(el, '#published-time-text, #published-time-text a, .published-time-text, yt-formatted-string#published-time-text');
   const publishedText = String(publishedEl?.getAttribute?.('aria-label') || publishedEl?.getAttribute?.('title') || publishedEl?.textContent || '').trim();
   const postedAtMs = parseYtCommentPublishedAtMs(publishedText, opts.nowMs);
+  const mark = ytCommentAuthorMark(el);
   const replyLevel = Number(opts.replyLevel) > 0 ? 1 : 0;
   let parentId = String(opts.parentId || '').trim();
   if (replyLevel > 0 && !parentId) parentId = parentYtCommentId(commentId);
@@ -1152,10 +1233,27 @@ function ytCommentRecordFromViewModel(el, opts = {}) {
     handle,
     avatarUrl,
     isCreator,
+    ...(mark === 'verified' ? { verified: true } : mark === 'artist' ? { artist: true } : {}),
     replyLevel,
     postedAtMs,
     ...ytCommentExtrasFromViewModel(el, publishedText),
   };
+}
+
+/**
+ * 2026-12-09: 名前の横の印。投稿者の灰色の札の中の丸いチェック(実ページ kKl0E22tU78 の ytd-author-comment-badge-renderer #icon)か、
+ *   ふつうの人の名前のバッジ(ytd-badge-supported-renderer の aria-label「確認済み」/「公式アーティスト チャンネル」)。無ければ ''。
+ * @param {Element} el
+ * @returns {'' | 'verified' | 'artist'}
+ */
+export function ytCommentAuthorMark(el) {
+  const badge = queryDeep(el, 'ytd-channel-name ytd-badge-supported-renderer:not([hidden]) [aria-label], #header-author ytd-badge-supported-renderer:not([hidden]) [aria-label]');
+  const label = String(badge?.getAttribute?.('aria-label') || '');
+  if (/アーティスト|artist/i.test(label)) return 'artist';
+  if (/確認済み|verified/i.test(label)) return 'verified';
+  // 投稿者の札の中の印: 丸いチェック(M12 1C… の円)だけを確認済みにする(ほかの形は推測しない)
+  const d = String(queryDeep(el, 'ytd-author-comment-badge-renderer #icon path')?.getAttribute?.('d') || '');
+  return /^M12 1C/.test(d) ? 'verified' : '';
 }
 
 /**
@@ -1289,9 +1387,9 @@ export function ytCommentCountFromDom(root) {
     : [];
   for (let i = 0; i < els.length; i += 1) {
     const text = String(els[i]?.textContent || '').replace(/\s+/g, ' ').trim();
-    const m = text.match(/([0-9][0-9,]*)\s*件のコメント/) || text.match(/([0-9][0-9,]*)\s*Comments/i);
+    const m = text.match(COMMENT_HEADER_JA_RE) || text.match(/([0-9][0-9,]*)\s*Comments/i);
     if (!m) continue;
-    const n = Number(String(m[1]).replace(/,/g, ''));
+    const n = parseJaCompoundCount(m[1])?.value ?? Number(String(m[1]).replace(/,/g, ''));
     if (Number.isFinite(n) && n >= 0 && n <= 50_000_000) return Math.floor(n);
   }
   return ytShortsCommentCountFromDom(root);
@@ -1389,11 +1487,12 @@ function commentCountFromShortsCommentButton(el) {
   const aria = String(el.getAttribute?.('aria-label') || el.getAttribute?.('title') || '');
   const text = String(el.textContent || '').replace(/\s+/g, ' ').trim();
   if (isShortsLikeActionLabel(aria) || isShortsLikeActionLabel(text)) return null;
-  const labeled =
-    aria.match(/([0-9][0-9,]*(?:\.[0-9]+)?)\s*(万|億|[kmb])?\s*件のコメント/i)
-    || aria.match(/コメント\s*([0-9][0-9,]*(?:\.[0-9]+)?)\s*(万|億|[kmb])?\s*件?/i)
-    || aria.match(/([0-9][0-9,]*(?:\.[0-9]+)?)\s*(万|億|[kmb])?\s*comments?/i)
-    || aria.match(/comments?\s*([0-9][0-9,]*(?:\.[0-9]+)?)\s*(万|億|[kmb])?/i);
+  /** @type {RegExpMatchArray | null} */
+  let labeled = null;
+  for (const re of SHORTS_COMMENT_LABEL_RES) {
+    labeled = aria.match(re);
+    if (labeled) break;
+  }
   if (labeled) {
     const n = parseCompactMetricCount(`${labeled[1]}${labeled[2] || ''}`);
     if (n != null && n <= 50_000_000) return n;

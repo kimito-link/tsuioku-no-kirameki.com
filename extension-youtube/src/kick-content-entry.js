@@ -760,11 +760,12 @@ function startReader(slug, key, ids) {
 
   void connect();
   return () => {
+    // 最後の束は stopped を立てる前に送る(flush は stopped のとき何もしない)
+    if (flushTimer) clearTimeout(flushTimer);
+    void flush();
     stopped = true;
     if (reconnectTimer) clearTimeout(reconnectTimer);
-    if (flushTimer) clearTimeout(flushTimer);
     clearInterval(pingTimer);
-    void flush();
     try {
       ws?.close();
     } catch {

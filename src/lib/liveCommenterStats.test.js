@@ -56,3 +56,24 @@ describe('summarizeRecordedCommenters', () => {
     expect(r.distinctAvatarUrls).toBe(2);
   });
 });
+
+describe('summarizeRecordedCommenters（配信者本人の除外）', () => {
+  it('broadcasterUserId を渡すと、その人のコメント（アイコンも）を数えない', () => {
+    const r = summarizeRecordedCommenters(
+      [
+        { userId: '111', avatarUrl: 'https://example.com/a.png' },
+        { userId: '999', avatarUrl: 'https://example.com/caster.png' },
+        { userId: ' 999 ' }
+      ],
+      { broadcasterUserId: '999' }
+    );
+    expect(r.uniqueKnownUserIds).toBe(1);
+    expect(r.totalComments).toBe(1);
+    expect(r.distinctAvatarUrls).toBe(1);
+  });
+
+  it('broadcasterUserId が空なら誰も除かない（配信者不明のとき）', () => {
+    const r = summarizeRecordedCommenters([{ userId: '111' }, { userId: '999' }], { broadcasterUserId: '  ' });
+    expect(r.uniqueKnownUserIds).toBe(2);
+  });
+});

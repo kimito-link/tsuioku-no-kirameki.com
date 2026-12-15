@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { enrichUserLaneAggregatesWithProfileAndDisplay } from './userLaneCandidatesFromStorage.js';
+import { countRowReads } from '../../tests/helpers/countRowReads.js';
 import {
   pickBetterInterceptNickname,
   pickGiftRankDisplayNicknameWithUidFallback
@@ -142,7 +143,9 @@ describe('enrichUserLaneAggregatesWithProfileAndDisplay: 索引化しても出�
 });
 
 describe('性能: ユーザー×コメントの総当たりをしない', () => {
-  it('★3,000人×30,000件が 250ms 以内(総当たりだと約9千万回の走査で超える)', () => {
+  // ★時間ではなく、行を読んだ回数で固定する(2026-12-15)。以前は「250ms 以内」で、普段 70ms 前後と余裕が小さく、
+  //   テスト全体の実行中(CPU が混む)には落ちうる。総当たりは「3,000人×30,000件 ≒ 9千万回」行を読むので、回数で見分けられる。
+  it('★3,000人×30,000件でも、行を読む回数は件数に比例する(総当たりだと約9千万回)', () => {
     const U = 3000;
     const E = 30000;
     const entries = [];
@@ -151,10 +154,16 @@ describe('性能: ユーザー×コメントの総当たりをしない', () => 
     for (let u = 0; u < U; u += 1) {
       aggregates.push(Object.freeze({ userId: String(1000 + u), nickname: '', avatarUrl: '', avatarObserved: false, liveId: 'lv1' }));
     }
+    const countedEntries = countRowReads(entries);
+    const countedAggregates = countRowReads(aggregates);
     const t0 = performance.now();
-    const out = enrichUserLaneAggregatesWithProfileAndDisplay(aggregates, entries, {});
+    const out = enrichUserLaneAggregatesWithProfileAndDisplay(countedAggregates.rows, countedEntries.rows, {});
     const ms = performance.now() - t0;
     expect(out.length).toBe(U);
-    expect(ms).toBeLessThan(250);
+    // 今はコメント1件あたり約4回・ユーザー1人あたり約9回。
+    expect(countedEntries.total()).toBeLessThan(E * 20);
+    expect(countedAggregates.total()).toBeLessThan(U * 30);
+    // 時間は桁違いの退行だけを捕まえる目安
+    expect(ms).toBeLessThan(2000);
   });
 });

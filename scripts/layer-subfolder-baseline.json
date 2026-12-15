@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "entries": [
+    {
+      "path": "src/lib/kick/kkVodCommentSeed.js",
+      "reason": "fetch。Kick の録画チャットを読む"
+    },
+    {
+      "path": "src/lib/niconico/nicoVideoCommentWalk.js",
+      "reason": "fetch。ニコニコ動画の過去コメントを読む"
+    },
+    {
+      "path": "src/lib/tiktok/ttVodCommentFeed.js",
+      "reason": "fetch。TikTok の動画コメントを読む"
+    },
+    {
+      "path": "src/lib/twitcasting/tcVodCommentWalk.js",
+      "reason": "fetch。ツイキャス録画のコメント一覧を読む"
+    },
+    {
+      "path": "src/lib/whowatch/wwArchiveSeed.js",
+      "reason": "fetch。ふわっちの終わった配信のコメントを読む"
+    },
+    {
+      "path": "src/lib/youtube/ytPageViewerReader.js",
+      "reason": "window と document。YouTube のページから同時視聴者数を読む"
+    },
+    {
+      "path": "src/lib/youtube/ytSplitPersistStore.js",
+      "reason": "indexedDB。声の割り当てと配信のまとめを保存する"
+    }
+  ]
+}

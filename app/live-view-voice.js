@@ -62,6 +62,8 @@ export function createPhoneVoice(a) {
   /** @type {Set<(no: string, durationMs: number) => void>} */
   const playListeners = new Set();
   const notify = () => listeners.forEach((f) => { try { f(); } catch { /* 描き直しの失敗は無視 */ } });
+  /** 音が起きたら(止まっていた間にたまった声を)すぐ鳴らす。次の取得(3秒)まで黙らない。 */
+  const onStateChange = () => { notify(); playNext(); };
 
   function unlock() {
     if (!Ctx) return false;
@@ -70,8 +72,13 @@ export function createPhoneVoice(a) {
         const session = /** @type {any} */ (globalThis.navigator)?.audioSession;
         if (session && session.type !== 'playback') session.type = 'playback';
       } catch { /* 無い端末では何もしない */ }
-      if (!ctx) ctx = new Ctx();
-      if (ctx.state === 'suspended') void ctx.resume();
+      if (!ctx) {
+        ctx = new Ctx();
+        // 別アプリから戻ると止まる(suspended / iPhone は interrupted)。止まった・動いたをボタンの表示に出す。
+        try { if (typeof ctx.addEventListener === 'function') ctx.addEventListener('statechange', onStateChange); } catch { /* 知らせが無い端末 */ }
+      }
+      // resume は後から効く。起きたらボタンの「タップで…」を消す。
+      if (ctx.state !== 'running') Promise.resolve(ctx.resume()).then(onStateChange, () => {});
       const src = ctx.createBufferSource();
       src.buffer = ctx.createBuffer(1, 1, 22050);
       src.connect(ctx.destination);
@@ -243,8 +250,9 @@ export function mountPhoneVoiceUi(voice) {
     ev.stopImmediatePropagation();
     press();
   }, true);
-  const wakeOnce = () => { voice.wake(); paint(); };
-  document.addEventListener('pointerdown', wakeOnce, { once: true, capture: true });
+  // ON のまま開いたとき・別アプリから戻って音が止まったとき: 次のタップ(どこでも)で音を起こす。
+  const wakeIfStopped = () => { if (voice.isOn() && !voice.isReady()) { voice.wake(); paint(); } };
+  document.addEventListener('pointerdown', wakeIfStopped, { capture: true });
   voice.onChange(paint);
   paint();
   addToPhoneDock(btn, PHONE_DOCK_ORDER.voice);

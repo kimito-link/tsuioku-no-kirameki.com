@@ -13,7 +13,7 @@ function thread(id, withSrc = true) {
 describe('v0.1.2249 YouTube 動画のコメント読み直しを、変わらないときは省く', () => {
   it('印: スレッド数・コメント数・最後の lc・顔の src 数', () => {
     document.body.innerHTML = thread('A') + thread('B', false);
-    expect(ytCommentScanSignature(document)).toBe('2|2|A,B|1|0');
+    expect(ytCommentScanSignature(document)).toBe('2|2|A,B|1|0|2|0');
   });
   it('同じ並びなら2回目以降は読まない・増えたら読む・動画が変われば読む', () => {
     document.body.innerHTML = thread('A');
@@ -47,12 +47,12 @@ describe('v0.1.2249 YouTube 動画のコメント読み直しを、変わらな�
   });
   it('本文が後から入ったら印が変わり、既存の周期で読み直す', () => {
     document.body.innerHTML = `<ytd-comment-thread-renderer><ytd-comment-view-model><div id="author-thumbnail"><img src="https://yt3.ggpht.com/a"></div><a href="/watch?v=x&lc=A">t</a><yt-attributed-string id="content-text"></yt-attributed-string></ytd-comment-view-model></ytd-comment-thread-renderer>`;
-    expect(ytCommentScanSignature(document)).toBe('1|1|A|1|0');
+    expect(ytCommentScanSignature(document)).toBe('1|1|A|1|0|1|0');
     const g = createYtCommentScanGate();
     let n = 0;
     g.read(document, 'v1', () => ++n);
     document.querySelector('#content-text').textContent = '最高でした';
-    expect(ytCommentScanSignature(document)).toBe('1|1|A|1|1');
+    expect(ytCommentScanSignature(document)).toBe('1|1|A|1|1|1|1');
     expect(g.read(document, 'v1', () => ++n)).toBe(2);
   });
   it('投稿者はいるのに本文が無いときは、5秒空けば読み直す。本文が入ったら省く', () => {
@@ -78,8 +78,8 @@ describe('v0.1.2249 YouTube 動画のコメント読み直しを、変わらな�
     const abc = ytCommentScanSignature(document);
     document.body.innerHTML = mk(['B', 'A', 'C']);
     const bac = ytCommentScanSignature(document);
-    expect(abc).toBe('3|3|A,B,C|3|0');
-    expect(bac).toBe('3|3|B,A,C|3|0');
+    expect(abc).toBe('3|3|A,B,C|3|0|3|0');
+    expect(bac).toBe('3|3|B,A,C|3|0|3|0');
     expect(abc).not.toBe(bac);
     const g = createYtCommentScanGate();
     let n = 0;

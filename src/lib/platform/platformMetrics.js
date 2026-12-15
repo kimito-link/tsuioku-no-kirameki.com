@@ -14,6 +14,7 @@ import { officialMetricsFromFacts, officialMetricValue, OFFICIAL_METRIC_LABELS, 
 import { isVideoVenueContentKind } from '../videoWatch/videoVenueKind.js';
 import { platformOfStreamKey, STREAM_PLATFORMS } from './streamPlatform.js';
 import { isTcTeaBombRow } from '../twitcasting/tcItemTally.js';
+import { isYtMemberMilestoneRow, YT_MEMBER_MILESTONE_LABEL } from '../youtube/ytMembershipEvent.js';
 import { FOLLOWER_NOUN, followerKpiLabels } from './followerCountSample.js';
 import {
   estimateYoutubeSupportSpendJpy,
@@ -136,6 +137,8 @@ export const PLATFORM_CAPABILITIES = Object.freeze({
     giftUsersLabel: 'スーパーチャット・ギフトのユーザー（簡易）',
     supportArrival: Object.freeze([
       arrivalSpec('superchat', ['superchat'], 'スーパーチャット', 'money'),
+      // メンバー歴(続けている人のお知らせ・subEvent=resub)を先に拾う。subEvent の無い古い行は今まで通り加入
+      arrivalSpec('member_milestone', ['membership'], YT_MEMBER_MILESTONE_LABEL, 'none', { subEvent: 'resub' }),
       arrivalSpec('member', ['membership'], 'メンバー加入', 'none'),
       arrivalSpec('member_gift', ['membership_gift'], 'メンバーギフト', 'pieces'),
     ]),
@@ -569,6 +572,8 @@ export function createSupportTally() {
     membershipCount: 0,
     /** そのうち Twitch の継続(再サブ・subEvent=resub)。受信の時点で区別している分だけ */
     resubCount: 0,
+    /** YouTube のメンバー歴(マイルストーン・subEvent=resub)の件数。新しい加入ではないので membershipCount には入れない */
+    memberMilestoneCount: 0,
     membershipGiftCount: 0,
     raidCount: 0,
     raidViewers: 0,
@@ -691,6 +696,7 @@ export function addSupportTallyRow(t, item) {
   if (kind === 'superchat') t.superchatCount += 1;
   else if (kind === 'sticker') t.stickerCount += 1;
   else if (kind === 'yt_gift') t.ytGiftCount += 1;
+  else if (kind === 'membership' && isYtMemberMilestoneRow(rec)) t.memberMilestoneCount += 1;
   else if (kind === 'membership') {
     t.membershipCount += 1;
     if (rec.subEvent === 'resub') t.resubCount += 1;
@@ -1023,6 +1029,9 @@ function supportChipsBase(id, support) {
     const members = num(support.membershipCount) || 0;
     const memberGifts = num(support.membershipGiftCount) || 0;
     if (members > 0) out.push(chip('members', 'メンバー加入', `${formatInt(members)}人`, '', RECORDED));
+    // メンバー歴(「メンバー歴 12 か月」のチャット)は続けている人のお知らせ。加入とは別に数える
+    const milestones = num(support.memberMilestoneCount) || 0;
+    if (milestones > 0) out.push(chip('memberMilestones', YT_MEMBER_MILESTONE_LABEL, `${formatInt(milestones)}件`, '', `${RECORDED}メンバー歴（続けているメンバーのお知らせ）は、メンバー加入には数えていません。`));
     if (memberGifts > 0) out.push(chip('memberGifts', 'メンバーギフト', `${formatInt(memberGifts)}件`, '', RECORDED));
     // YouTube の「ギフト」(ジュエル)。会場では投げと効果音が出るのに、どの数字にも入っていなかった(v0.1.2227)。値段は出ないので件数だけ
     const ytGifts = num(support.ytGiftCount) || 0;
@@ -1168,6 +1177,38 @@ function officialChips(id, official) {
   return out.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
 }
 
+/** 横の欄のこん太カードで、動画・録画の再生回数に使う見出し。 */
+export const SIDE_PANEL_PLAYBACK_LABEL = '再生回数';
+
+/**
+ * 横の欄のこん太カードに出す数。正本はここ。
+ * 動画・録画は公式の再生回数だけ。無ければ出さない。ライブの同時の数に再生回数は入れない。
+ * ABEMA のライブだけ、ページの視聴数を見出し「視聴数」で出す。
+ * @param {string} platformId
+ * @param {any} facts
+ * @param {unknown} officialViewerCount
+ * @returns {{ kind: 'playback'|'live'|'empty', label: string, unit: string, value: number|null, text: string }}
+ */
+export function sidePanelKontaCount(platformId, facts, officialViewerCount) {
+  const id = resolvePlatformId(platformId);
+  const cap = platformCapability(id);
+  const liveLabel = String(cap.concurrentLabel || '視聴者数');
+  const liveUnit = 'countUnit' in cap ? String(cap.countUnit) : '人';
+  if (isVideoVenueContentKind(facts?.contentKind)) {
+    const views = num(facts?.viewCount);
+    if (views == null) return { kind: 'empty', label: SIDE_PANEL_PLAYBACK_LABEL, unit: '回', value: null, text: '' };
+    return { kind: 'playback', label: SIDE_PANEL_PLAYBACK_LABEL, unit: '回', value: views, text: formatInt(views) };
+  }
+  if ('headlineCount' in cap && cap.headlineCount === 'views') {
+    const views = num(facts?.viewCount);
+    if (views != null && views > 0) return { kind: 'live', label: liveLabel, unit: liveUnit, value: views, text: formatInt(views) };
+    return { kind: 'live', label: liveLabel, unit: liveUnit, value: null, text: '' };
+  }
+  const viewers = num(officialViewerCount);
+  if (viewers != null && viewers > 0) return { kind: 'live', label: liveLabel, unit: liveUnit, value: viewers, text: formatInt(viewers) };
+  return { kind: 'live', label: liveLabel, unit: liveUnit, value: null, text: '' };
+}
+
 /**
  * 公式の小さいチップ(経過以外)。ABEMA のコメント数は公式の数があるときだけ。
  * @param {string} platformId
@@ -1208,11 +1249,9 @@ export function panelExtraChips(platformId, facts) {
       title: OFFICIAL,
     });
   }
-  // v0.1.2265: アーカイブ(live_replay)の再生数。読めたときだけ(同時の札は横の欄で隠す)。どのサービスも同じ
+  // アーカイブの再生回数はこん太カード(sidePanelKontaCount)に出す。チップを足すと二重になる。
+  // 終わった配信では、読めない数は待っても埋まらない。「読み込み中」のまま止めずに出さない
   if (facts?.contentKind === 'live_replay') {
-    const v = num(facts?.viewCount);
-    if (v != null) chips.unshift({ key: 'views', label: '再生', text: formatInt(v), unit: '回', placeholder: false, title: OFFICIAL });
-    // 終わった配信では、読めない数は待っても埋まらない。「読み込み中」のまま止めずに出さない
     for (let i = chips.length - 1; i >= 0; i -= 1) if (chips[i].placeholder === true) chips.splice(i, 1);
   }
   if (id === 'youtube' && facts?.contentKind === 'video') {

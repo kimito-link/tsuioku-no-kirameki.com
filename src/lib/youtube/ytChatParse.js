@@ -2,6 +2,8 @@
 // @layer L0 — 純粋計算（ブラウザ グローバル API 直接参照禁止。渡された要素オブジェクトのみ読む）
 
 import { safeHttpUrl } from '../htmlText.js';
+import { JA_COMPOUND_COUNT_SOURCE, parseJaCompoundCount } from '../jaCompoundCount.js';
+import { ytMembershipEventFromHeader } from './ytMembershipEvent.js';
 
 const BASE64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
@@ -25,6 +27,8 @@ const CURRENCY_PREFIX_MAP = [
   ['₱', 'PHP'],
   ['₫', 'VND'],
   ['฿', 'THB'],
+  // イスラエル(Super Chat の対象国)。ja・en-US とも「₪1,234.50」、he-IL は「‏1,234.50 ‏₪」(Intl.NumberFormat で確認)
+  ['₪', 'ILS'],
 ];
 
 /**
@@ -96,30 +100,57 @@ export function extractChannelIdFromContextMenuParams(params) {
 }
 
 /**
- * スパチャ・ステッカーの金額表記（例: `￥500`, `$10.00`, `NT$150.00`, `SGD 20.00`）を
- * 数値と通貨コードに分解する。通貨換算は行わない。
+ * 表示の言語で書き方が違う金額の数字を読む（「5.00」「5,00」「1,000」「1.000,50」「1 000」）。
+ * 最後の区切りの後ろが3桁ちょうどなら桁区切り、それ以外は小数点とみなす。
+ * @param {string} raw
+ * @returns {number}
+ */
+export function localeAmountNumber(raw) {
+  const t = String(raw || '').replace(/[\s\u202f]/g, '');
+  if (!/^\d[\d.,]*$/.test(t)) return Number.NaN;
+  const last = Math.max(t.lastIndexOf(','), t.lastIndexOf('.'));
+  if (last < 0) return Number(t);
+  const tail = t.slice(last + 1);
+  const head = t.slice(0, last).replace(/[.,]/g, '');
+  const other = t[last] === ',' ? '.' : ',';
+  // 後ろが3桁で、もう片方の区切りが前に無い: 「1,000」「1.000」「1,000,000」は桁区切り
+  if (tail.length === 3 && !t.slice(0, last).includes(other)) return Number(head + tail);
+  return Number(`${head}.${tail}`);
+}
+
+/**
+ * スパチャ・ステッカー・スーパーサンクスの金額表記（例: `￥500`, `$10.00`, `NT$150.00`, `SGD 20.00`,
+ * `1.234,56 €`, `500 JPY`）を数値と通貨コードに分解する。通貨換算は行わない。
+ * 金額の文字を読むのはこの関数だけ（記号の表 CURRENCY_PREFIX_MAP を1か所で持つ）。
  *
  * @param {string} raw
  * @returns {{ amount: number, currency: string }}
  */
 export function parsePurchaseAmount(raw) {
-  const s = String(raw || '').replace(/\u00a0/g, ' ').trim();
+  // 右から左の言語(ヘブライ語・アラビア語)は金額と記号の前に向きの印(U+200F 等)が付く
+  const s = String(raw || '').replace(/\u00a0/g, ' ').replace(/[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g, '').trim();
   if (!s) return { amount: 0, currency: '' };
 
   let currency = '';
   let rest = s;
 
-  // 1) ISO 3文字通貨コード先頭（例: "SGD 20.00", "CHF 10.00", "JPY 500"）
-  const isoMatch = rest.match(/^([A-Z]{3})\s*([0-9.,]+)$/);
+  // 1) ISO 3文字通貨コード（先頭: "SGD 20.00", "JPY 500" / 後ろ: "500 JPY", "20.00 SGD"）
+  const isoMatch = rest.match(/^([A-Z]{3})\s*(\d[\d.,\s]*)$/) || rest.match(/^(\d[\d.,\s]*?)\s*([A-Z]{3})$/);
   if (isoMatch) {
-    currency = isoMatch[1];
-    rest = isoMatch[2];
+    const headIsCode = /^[A-Z]/.test(isoMatch[1]);
+    currency = headIsCode ? isoMatch[1] : isoMatch[2];
+    rest = headIsCode ? isoMatch[2] : isoMatch[1];
   } else {
-    // 2) 通貨記号プレフィックス
+    // 2) 通貨記号プレフィックス。3) 欧州などの「1.000,00 €」のように後ろに付く記号
     for (const [symbol, code] of CURRENCY_PREFIX_MAP) {
       if (rest.startsWith(symbol)) {
         currency = code;
         rest = rest.slice(symbol.length).trim();
+        break;
+      }
+      if (rest.endsWith(symbol) && /\d\s*$/.test(rest.slice(0, -symbol.length))) {
+        currency = code;
+        rest = rest.slice(0, -symbol.length).trim();
         break;
       }
     }
@@ -127,8 +158,7 @@ export function parsePurchaseAmount(raw) {
 
   if (!currency) return { amount: 0, currency: '' };
 
-  const numStr = rest.replace(/,/g, '').trim();
-  const amount = Number.parseFloat(numStr);
+  const amount = localeAmountNumber(rest);
   if (!Number.isFinite(amount) || amount <= 0) {
     return { amount: 0, currency: '' };
   }
@@ -290,6 +320,11 @@ export function extractYtWatchConcurrentViewersFromText(rawText) {
 
   // 数字は「3桁区切り」か「9桁まで」だけ(長い数字の連なりを1つの数と読み違えない・2026-11-03 実機で 12,345,678,901,234… と出た)
   const NUM = '(?<![0-9,.])((?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,9})(?:\\.[0-9]+)?)';
+  // 「1万2345 人が視聴中」は丸ごと読む(下の「2345」だけにしない)。
+  const jaCompound = parseJaCompoundCount(
+    normalized.match(new RegExp(`(${JA_COMPOUND_COUNT_SOURCE})\\s*人(?:が)?\\s*視聴中`))?.[1],
+  );
+  if (jaCompound) return jaCompound.value <= YT_MAX_PLAUSIBLE_VIEWERS ? jaCompound.value : null;
   const jaMatch = normalized.match(new RegExp(`${NUM}\\s*(万|億)?\\s*人(?:が)?\\s*視聴中`));
   if (jaMatch) {
     const base = Number.parseFloat(jaMatch[1].replace(/,/g, ''));
@@ -363,7 +398,9 @@ function extractChannelId(el, name) {
  *   amount: number,
  *   currency: string,
  *   badges: string[],
- *   ts: string
+ *   ts: string,
+ *   subEvent?: 'sub' | 'resub',
+ *   subMonths?: number
  * } | null}
  */
 export function parseYtChatElement(el) {
@@ -409,9 +446,18 @@ export function parseYtChatElement(el) {
       text = extractMessageTextWithEmoji(msgEl);
     }
 
+    // 加入とメンバー歴(マイルストーン)は同じ renderer。上の行(#header-primary-text)が空なら加入(ytMembershipEvent.js)
+    /** @type {{ subEvent?: 'sub' | 'resub', subMonths?: number }} */
+    let memberEvent = {};
+    let memberHead = '';
+    if (kind === 'membership') {
+      memberHead = extractMessageTextWithEmoji(el.querySelector?.('#header-primary-text')).replace(/\s+/g, ' ').trim();
+      memberEvent = ytMembershipEventFromHeader(memberHead);
+    }
+
     if (!text && kind === 'membership') {
-      const subEl = el.querySelector?.('#header-subtext, #header-primary-text');
-      text = extractMessageTextWithEmoji(subEl);
+      // 一言の無いメンバー歴は「メンバー歴 N か月」、加入は歓迎の一文(下の行は段階の名前なのでメンバー歴には使わない)
+      text = memberHead || extractMessageTextWithEmoji(el.querySelector?.('#header-subtext'));
     } else if (!text && kind === 'membership_gift') {
       const giftEl = el.querySelector?.('#primary-text, #header-primary-text');
       text = extractMessageTextWithEmoji(giftEl);
@@ -478,6 +524,7 @@ export function parseYtChatElement(el) {
       badges,
       ts,
       ...(kind === 'yt_gift' ? { giftName, giftImageUrl } : {}),
+      ...(kind === 'membership' ? memberEvent : {}),
     };
   } catch {
     return null;

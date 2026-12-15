@@ -41,3 +41,20 @@ export function isMarketingExportTabFinished(tabUrl) {
     return true;
   }
 }
+
+/** @typedef {'wait'|'done'|'error'|'lock'} MarketingExportStage */
+
+/**
+ * タブに出る題名。いまの画面に合わせる(終わったのに「準備中…」のままだと、タブを見ただけでは分からない)。
+ * 'wait' は marketing-export.html の <title> と同じ。
+ * @param {MarketingExportStage} stage
+ * @returns {string}
+ */
+export function marketingExportTabTitle(stage) {
+  const head =
+    stage === 'done' ? 'マーケ分析ができました'
+      : stage === 'error' ? 'マーケ分析でエラー'
+        : stage === 'lock' ? 'マーケ分析はサポーター向けです'
+          : 'マーケ分析を準備中…';
+  return `${head} — 君斗りんくの追憶のきらめき`;
+}

@@ -349,6 +349,8 @@ function startReader(roomId, key, bc) {
     saveDiagSoon();
   };
 
+  // 一度でもつながったか(つなぎ直しのときだけ過去分を読み直すため)
+  let opened = false;
   const connect = () => {
     if (stopped) return;
     const url = srSocketUrl(bc.bcsvrHost);
@@ -372,6 +374,9 @@ function startReader(roomId, key, bc) {
       } catch {
         /* no-op */
       }
+      // つなぎ直せたら、切れていた間の分を読み直す(同じ id は重ねない)。初めての分は始めに読んでいる
+      if (opened) void loadBacklog();
+      opened = true;
       saveDiagSoon();
     };
     ws.onmessage = (ev) => onFrame(typeof ev.data === 'string' ? ev.data : '');
@@ -421,11 +426,13 @@ function startReader(roomId, key, bc) {
   })();
 
   return () => {
+    // 最後の束は stopped を立てる前に送る(flush は stopped のとき何もしない)
+    if (flushTimer) clearTimeout(flushTimer);
+    flush();
     stopped = true;
     if (reconnectTimer) clearTimeout(reconnectTimer);
     clearInterval(pingTimer);
     boardSched.stop();
-    flush();
     try {
       ws?.close();
     } catch {

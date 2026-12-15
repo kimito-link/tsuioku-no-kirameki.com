@@ -45,5 +45,6 @@ describe('視聴ページの content script は固まり計器を持つ', () => 
     expect(src).not.toContain('[STORAGE_KEYS.STREAM_SUMMARIES]: summaries');
     expect(src).toContain('publishOneSummary');
     expect(src).toContain('persistChangedVoices');
+    expect(src).toContain('ytVoiceLruTakeWrites(voiceAssignMem)');
   });
 });

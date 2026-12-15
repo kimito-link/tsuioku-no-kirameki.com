@@ -27,6 +27,7 @@
  */
 
 import { createArrivalNoticeGate, niconicoArrivalSentence } from './arrivalNoticeRows.js';
+import { YT_MEMBER_MILESTONE_LABEL } from './youtube/ytMembershipEvent.js';
 
 /** 記録の行の kind のうち、有料の応援(ギフト等)。どのサービスの入口もこの名前で書く。 */
 const PAID_ROW_KINDS = new Set(['superchat', 'sticker', 'superthanks', 'membership', 'membership_gift', 'yt_gift']);
@@ -77,6 +78,8 @@ export function recordRowSupportLabel(row) {
   const plat = recordRowPlatform(c);
   // Twitch は受信の時点で新しいサブスクと継続(再サブ)を区別している(twIrcParse.js の subEvent)
   if (plat === 'twitch' && kind === 'membership' && c.subEvent === 'resub') return '再サブ';
+  // YouTube のメンバー歴(「メンバー歴 12 か月」のチャット)は加入ではない(ytMembershipEvent.js)
+  if (plat === 'youtube' && kind === 'membership' && c.subEvent === 'resub') return YT_MEMBER_MILESTONE_LABEL;
   return SUPPORT_ROW_LABEL[plat]?.[kind] || '';
 }
 

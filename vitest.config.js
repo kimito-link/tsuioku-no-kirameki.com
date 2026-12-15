@@ -6,6 +6,20 @@ const maxWorkers = Math.max(1, Math.min(4, os.cpus()?.length || 4));
 export default defineConfig({
   test: {
     environment: 'node',
+    // ★happy-dom のテストで、HTML に書いた iframe・CSS・script を本物のネットから取りに行かない(2026-12-11)。
+    //   mirrorSanitize.test.js の evil.example や giftPanelShape.test.js の gift.nicovideo.jp に
+    //   CI のたびに通信が出て、失敗のログ(ECONNREFUSED・AbortError)が流れていた。
+    //   読み込みは「成功した扱い」にするので、load イベントを待つコードの動きは変わらない。
+    environmentOptions: {
+      happyDOM: {
+        settings: {
+          disableIframePageLoading: true,
+          disableCSSFileLoading: true,
+          disableJavaScriptFileLoading: true,
+          handleDisabledFileLoadingAsSuccess: true
+        }
+      }
+    },
     globalSetup: ['./scripts/vitest-ensure-dist.mjs'],
     // Windows + Claude Code ターミナルで threads プールがハングして見える退行対策
     pool: 'forks',

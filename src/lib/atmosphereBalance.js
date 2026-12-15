@@ -19,6 +19,7 @@ import { durationMsOf, toEpochMs } from './timeAuthority.js';
 import { isAnonymousViewer } from './viewerBehavior.js';
 import { isYtGiftOnlyCommentRow } from './youtube/ytGiftOnlyRow.js';
 import { isPaidRecordKind } from './commentRecordBreakdown.js';
+import { niconicoArrivalSentence } from './arrivalNoticeRows.js';
 
 /** 空気の帯の順(左から。気になる声は件数があるときだけ出す)。 */
 export const ATMOSPHERE_BAND_IDS = Object.freeze(['cheer', 'fun', 'daily', 'ask', 'harsh']);
@@ -171,37 +172,228 @@ function isRowPaid(r) {
   return !!r && (r.paid === true || isPaidRecordKind(r.ytKind || r.kind));
 }
 
-/** @type {{ rows: unknown[] | null, len: number, out: unknown[] }} */
-const postedOrderMemo = { rows: null, len: -1, out: [] };
+/**
+ * 書かれた順に並べた結果の控え。横の欄は4万行の記録と500行の直近を交互に並べるので、1つだけだと
+ * 毎回上書きされて控えが効かなかった(2026-12-11 計測: 3,492回のうち使い回し0回)。呼び出しごとに数個持つ。
+ * rows: 並べた配列(同じ物) / len: そのときの長さ / out: 並べた結果 / keys: out の各行の並べる値
+ * counts: 軸を決めた数 / rule: 選んだ軸
+ * @typedef {{ rows: unknown[], len: number, out: unknown[], keys: number[], counts: { numbered: number, written: number, elapsed: number, absolute: number }, rule: string }} PostedOrderMemo
+ */
+/** @type {PostedOrderMemo[]} 新しく使った順 */
+const postedOrderMemos = [];
+const POSTED_ORDER_MEMO_SLOTS = 4;
+
+/** これより小さい数は時点(epoch)ではなく経過。commentTimeOf と同じ境目。 */
+const YEAR_2000_MS = Date.parse('2000-01-01T00:00:00Z');
 
 /**
- * 記録の配列を「書かれた順」(正本 commentTimeOf)に並べ直す。
- * 配列の並びは画面ごとに違う(過去ログの取り込みは古いコメントを後ろに足す・読み込み途中の画面は一部だけ)ので、
- * 「直近 N 件」を配列の後ろから取ると、同じ配信で画面ごとに別のコメントを数えていた(2026-12-08 ニコ生実測で針が 10〜17 ポイントずれ、向きが逆になった)。
- * 時刻の軸(再生位置か時刻か)は多いほうにそろえ、軸の違う行・時刻の無い行は古い側に置く。同じ配列なら並べ直しを使い回す。
+ * ニコ生のコメント番号。数字だけ(isOfficialCommentNo と同じ)。
+ * 他サービスは初めて見た順の番号を commentNo に入れる(書かれた順ではない)。
+ * 書かれた時刻(ytPostedAt / postedAtMs)を持つ行は番号にしない。
+ * @param {unknown} row
+ * @returns {number | null}
+ */
+function nicoPostedNo(row) {
+  if (row == null || typeof row !== 'object') return null;
+  const o = /** @type {any} */ (row);
+  if (o.ytPostedAt != null || o.postedAtMs != null) return null;
+  const s = String(o.commentNo ?? '').trim();
+  if (!/^\d+$/.test(s)) return null;
+  const n = Number(s);
+  return Number.isSafeInteger(n) ? n : null;
+}
+
+/**
+ * 他サービスの「書かれた時刻」。受け取った時刻(capturedAt)とは別。
+ * 開いたときに残っていた分は、受け取った時刻がいまになる。
+ * @param {unknown} row
+ * @returns {number | null}
+ */
+function writtenAtMs(row) {
+  if (row == null || typeof row !== 'object') return null;
+  const o = /** @type {any} */ (row);
+  for (const key of ['ytPostedAt', 'postedAtMs']) {
+    if (o[key] == null || o[key] === '') continue;
+    const ms = toEpochMs(o[key]);
+    if (ms >= YEAR_2000_MS) return ms;
+  }
+  return null;
+}
+
+/**
+ * 記録の配列を書かれた順に並べ直す。場の空気の「直近」はこの順だけを使う。
+ * 視聴ページの欄は受け取った時刻だけ、別の窓は再生位置だけを持つ。受け取った時刻で並べると、
+ * 読み足した序盤が直近に入り、温度が 3〜4 ポイントずれる(2026-12-08 ニコ生実測)。
+ * ニコ生はコメント番号(両画面が持つ)。他サービスは書かれた時刻。どちらも無ければ再生位置、
+ * それも無ければ受け取った時刻。番号や書かれた時刻が過半数のときだけ、その軸にする
+ * (数件の番号で残りの直近を古い側へ落とさない)。軸の無い行は古い側。同じ配列なら並べ直しを使い回す。
  * @param {unknown[]} rows
  */
 export function rowsInPostedOrder(rows) {
-  if (postedOrderMemo.rows === rows && postedOrderMemo.len === rows.length) return postedOrderMemo.out;
-  /** @type {{ r: unknown, i: number, t: { axis: string, ms: number } | null }[]} */
-  const keyed = rows.map((r, i) => ({ r, i, t: commentTimeOf(r) }));
-  let elapsed = 0;
-  let absolute = 0;
-  for (const k of keyed) {
-    if (k.t?.axis === 'elapsed') elapsed += 1;
-    else if (k.t?.axis === 'absolute') absolute += 1;
+  for (const m of postedOrderMemos) {
+    if (m.rows === rows && m.len === rows.length) {
+      touchPostedOrderMemo(m);
+      return m.out;
+    }
   }
-  const axis = elapsed >= absolute ? 'elapsed' : 'absolute';
+  // 横の欄は描き直しのたびに「前の記録+新しい行」の配列を作る(4万行で毎回並べ直すと、
+  //   描き直し1回で数十〜百ms・ごみ集めも重くなり、同じ拡張の記録の書き込みまで遅れた=2026-12-11 計測)。
+  //   前の配列の行がそのまま先頭に並んでいれば、新しい行だけ並べて前の結果と合わせる(全部並べ直したのと同じ順)。
+  const grown = postedOrderGrownFrom(rows);
+  if (grown) return grown;
+  /** @type {{ r: unknown, i: number, t: { axis: string, ms: number } | null, no: number | null, written: number | null }[]} */
+  const keyed = rows.map((r, i) => ({ r, i, t: commentTimeOf(r), no: nicoPostedNo(r), written: writtenAtMs(r) }));
+  const counts = { numbered: 0, written: 0, elapsed: 0, absolute: 0 };
+  for (const k of keyed) addPostedOrderCounts(counts, k);
+  const rule = postedOrderRule(counts, rows.length);
+  const keyOf = (/** @type {typeof keyed[number]} */ k) => postedOrderKey(rule, k);
   keyed.sort((a, b) => {
-    const ta = a.t && a.t.axis === axis ? a.t.ms : -Infinity;
-    const tb = b.t && b.t.axis === axis ? b.t.ms : -Infinity;
+    const ta = keyOf(a);
+    const tb = keyOf(b);
     return ta === tb ? a.i - b.i : ta - tb;
   });
   const out = keyed.map((k) => k.r);
-  postedOrderMemo.rows = rows;
-  postedOrderMemo.len = rows.length;
-  postedOrderMemo.out = out;
+  rememberPostedOrder(null, { rows, len: rows.length, out, keys: keyed.map(keyOf), counts, rule });
   return out;
+}
+
+/**
+ * @param {{ numbered: number, written: number, elapsed: number, absolute: number }} counts
+ * @param {{ t: { axis: string, ms: number } | null, no: number | null, written: number | null }} k
+ */
+function addPostedOrderCounts(counts, k) {
+  if (k.no != null) counts.numbered += 1;
+  if (k.written != null) counts.written += 1;
+  if (k.t?.axis === 'elapsed') counts.elapsed += 1;
+  else if (k.t?.axis === 'absolute') counts.absolute += 1;
+}
+
+/**
+ * 番号や書かれた時刻が過半数のときだけ、その軸にする。それ以外は多い方の時刻の軸。
+ * @param {{ numbered: number, written: number, elapsed: number, absolute: number }} c
+ * @param {number} n
+ */
+function postedOrderRule(c, n) {
+  if (c.numbered * 2 >= n && c.numbered >= c.elapsed) return 'no';
+  if (c.written * 2 >= n && c.written >= c.elapsed) return 'written';
+  return c.elapsed >= c.absolute ? 'elapsed' : 'absolute';
+}
+
+/**
+ * @param {string} rule
+ * @param {{ t: { axis: string, ms: number } | null, no: number | null, written: number | null }} k
+ */
+function postedOrderKey(rule, k) {
+  if (rule === 'no') return k.no ?? -Infinity;
+  if (rule === 'written') return k.written ?? -Infinity;
+  return k.t && k.t.axis === rule ? k.t.ms : -Infinity;
+}
+
+/** @param {PostedOrderMemo} m */
+function touchPostedOrderMemo(m) {
+  const at = postedOrderMemos.indexOf(m);
+  if (at > 0) {
+    postedOrderMemos.splice(at, 1);
+    postedOrderMemos.unshift(m);
+  }
+}
+
+/**
+ * @param {PostedOrderMemo | null} replace 元にした控え(あれば置き換える)
+ * @param {PostedOrderMemo} next
+ */
+function rememberPostedOrder(replace, next) {
+  const at = replace ? postedOrderMemos.indexOf(replace) : -1;
+  if (at >= 0) postedOrderMemos.splice(at, 1);
+  postedOrderMemos.unshift(next);
+  if (postedOrderMemos.length > POSTED_ORDER_MEMO_SLOTS) postedOrderMemos.length = POSTED_ORDER_MEMO_SLOTS;
+}
+
+/**
+ * 前に並べた配列の行が同じ順で先頭にあり、後ろに行が増えただけなら、増えた行だけ並べて合わせる。
+ * 軸が変わる・並べる値が数でない行があるときは null(全部並べ直す)。
+ * @param {unknown[]} rows
+ * @returns {unknown[] | null}
+ */
+function postedOrderGrownFrom(rows) {
+  for (const m of postedOrderMemos) {
+    const out = postedOrderGrownFromMemo(rows, m);
+    if (out) return out;
+  }
+  return null;
+}
+
+/**
+ * @param {unknown[]} rows
+ * @param {PostedOrderMemo} m
+ * @returns {unknown[] | null}
+ */
+function postedOrderGrownFromMemo(rows, m) {
+  const prev = m.rows;
+  const prevLen = m.len;
+  // 同じ配列に足された(中身が入れ替わったかもしれない)ときは全部並べ直す。
+  if (prev === rows || prevLen <= 0 || rows.length < prevLen || prev.length < prevLen) return null;
+  if (rows[0] !== prev[0]) return null;
+  for (let i = 1; i < prevLen; i += 1) if (rows[i] !== prev[i]) return null;
+  /** @type {{ r: unknown, i: number, t: { axis: string, ms: number } | null, no: number | null, written: number | null }[]} */
+  const tail = [];
+  const counts = { ...m.counts };
+  for (let i = prevLen; i < rows.length; i += 1) {
+    const r = rows[i];
+    const k = { r, i, t: commentTimeOf(r), no: nicoPostedNo(r), written: writtenAtMs(r) };
+    addPostedOrderCounts(counts, k);
+    tail.push(k);
+  }
+  const rule = postedOrderRule(counts, rows.length);
+  if (rule !== m.rule) return null;
+  const tailKeys = tail.map((k) => postedOrderKey(rule, k));
+  for (const v of tailKeys) if (Number.isNaN(v)) return null;
+  const order = tail.map((_, j) => j).sort((a, b) => (tailKeys[a] === tailKeys[b] ? a - b : tailKeys[a] - tailKeys[b]));
+  const prevOut = m.out;
+  const prevKeys = m.keys;
+  /** @type {unknown[]} */
+  const out = new Array(rows.length);
+  /** @type {number[]} */
+  const keys = new Array(rows.length);
+  // 同じ値なら前からある行(配列で先にある)が先=全部並べ直したときの順と同じ。
+  let a = 0;
+  let b = 0;
+  let w = 0;
+  while (a < prevOut.length || b < order.length) {
+    if (b >= order.length || (a < prevOut.length && prevKeys[a] <= tailKeys[order[b]])) {
+      out[w] = prevOut[a];
+      keys[w] = prevKeys[a];
+      a += 1;
+    } else {
+      out[w] = tail[order[b]].r;
+      keys[w] = tailKeys[order[b]];
+      b += 1;
+    }
+    w += 1;
+  }
+  rememberPostedOrder(m, { rows, len: rows.length, out, keys, counts, rule });
+  return out;
+}
+
+/**
+ * コメントの配列だけ書かれた順にする。鏡のセルや本文の配列はそのまま。
+ * @param {unknown[]} input
+ */
+function commentListInPostedOrder(input) {
+  if (input.length < 2) return input;
+  let comments = 0;
+  for (let i = 0; i < input.length; i += 1) {
+    const r = input[i];
+    if (!r || typeof r !== 'object') continue;
+    const o = /** @type {any} */ (r);
+    if (o.atmosphere || o.link || o.gift || o.konta || o.tanu || o.ad) continue;
+    if (Array.isArray(o.recentTexts) || Array.isArray(o.comments) || Array.isArray(o.rows)) continue;
+    if (o.text != null || o.body != null || o.message != null || o.comment != null || o.commentNo != null || o.vpos != null || o.ytPostedAt != null || o.postedAtMs != null || o.capturedAt != null) {
+      comments += 1;
+    }
+  }
+  if (comments * 2 < input.length) return input;
+  return rowsInPostedOrder(input);
 }
 
 /**
@@ -216,14 +408,16 @@ export function recentAtmosphereRows(rows, cap = ATMOSPHERE_LIVE_TEXT_CAP) {
   if (!Array.isArray(rows) || rows.length === 0) return [];
   const n = Number.isFinite(Number(cap)) && Number(cap) > 0 ? Math.floor(Number(cap)) : ATMOSPHERE_LIVE_TEXT_CAP;
   const ordered = rowsInPostedOrder(rows);
-  const start = ordered.length > n ? ordered.length - n : 0;
   /** @type {{ text: string, userId: string, name: string, isAnonymous?: boolean }[]} */
   const out = [];
-  for (let i = start; i < ordered.length; i += 1) {
+  // 新しい方から数えて cap 件。数えない行(来場のお知らせなど)で枠が埋まらないよう、選ぶ前に外す。
+  for (let i = ordered.length - 1; i >= 0 && out.length < n; i -= 1) {
     const r = /** @type {any} */ (ordered[i]);
     if (!r || typeof r !== 'object') continue;
     // ギフトの名前だけの行(「音符(アニメ) ×10」「ギフト」)は言葉ではないので、気持ちの分類にも入れない(人の広がりには数える)。
     //   話題からは paid の印で外れる(下)。2026-12-05 PC 実配信: SHOWROOM で分類の9割が「ふだん」になっていた。
+    // 来場のお知らせ(「「○○」が好きな1人が来場しました」)は人の言葉ではない。「好き」で応援に数えて赤に振れていた(2026-12-08 ニコ生実測)。
+    if (niconicoArrivalSentence(r)) continue;
     const text = isYtGiftOnlyCommentRow(r) ? '' : commentTextOf(r);
     const userId = str(r.userId ?? r.uid ?? '').trim();
     if (!text && !userId) continue;
@@ -234,7 +428,7 @@ export function recentAtmosphereRows(rows, cap = ATMOSPHERE_LIVE_TEXT_CAP) {
     if (isRowPaid(r)) /** @type {any} */ (row).paid = true;
     out.push(row);
   }
-  return out;
+  return out.reverse();
 }
 
 /**
@@ -386,7 +580,9 @@ export function normalizeAtmosphereComments(source) {
     const walk = (/** @type {unknown} */ input, /** @type {string} */ inheritedId, /** @type {string} */ inheritedName, /** @type {boolean | null} */ inheritedAnon, /** @type {string} */ inheritedRelation, laneCell = false) => {
       if (input == null) return;
       if (Array.isArray(input)) {
-        for (const item of input) walk(item, inheritedId, inheritedName, inheritedAnon, inheritedRelation, laneCell);
+        // 直近の切り方はここだけ。画面が配列の後ろを「新しい」とみなしても、書かれた順で揃う。
+        const list = commentListInPostedOrder(input);
+        for (const item of list) walk(item, inheritedId, inheritedName, inheritedAnon, inheritedRelation, laneCell);
         return;
       }
       if (typeof input === 'string') {
@@ -443,6 +639,7 @@ export function normalizeAtmosphereComments(source) {
         return;
       }
 
+      if (niconicoArrivalSentence(o)) return;
       const text = commentTextOf(o);
       if (text || userId) {
         const row = rowOf(text, userId, name, anon, relation, commentTimeOf(o));
@@ -728,8 +925,6 @@ function pickHint(m) {
   return 'いまの空気を大切にすると、続きやすくなります。';
 }
 
-
-const YEAR_2000_MS = Date.parse('2000-01-01T00:00:00Z');
 
 /** @param {string} text @returns {string} 8種類のどれか(分からなければ plain) */
 function kindOfText(text) {

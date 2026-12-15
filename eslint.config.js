@@ -461,7 +461,8 @@ export default [
     // v0.1.1871: 公式ギフト欄の作りを読み取りだけで記録する計器(import 1行+起動1行)=+2。中身は lib の giftPanelShape.js。
     // v0.1.1874: ギフトの子の窓で番組ギフトのタブへ切り替える合図の受け手(起動1行)=+1。中身は lib の venueComposeBox.js。
     // v0.1.1875: 会場のギフトのアイテムの帯(import 1行)=+1。読む・置く・押すは lib の giftItemsMirror.js。
-    rules: { 'max-lines': ['error', { max: 19580, skipBlankLines: false, skipComments: false }] }
+    // スクロールキーの判定を lib(domHarvestScrollDefer.js の isPageScrollKeyEvent)へ移した(−16行)。
+    rules: { 'max-lines': ['error', { max: 19564, skipBlankLines: false, skipComments: false }] }
   },
   {
     // 安全網のみ。分割は別地図。
@@ -526,7 +527,9 @@ export default [
     // v0.1.1740: スマホの読み上げ(返事の voiceWanted で声を作って送る・+6行)。判定と順番は lib(phoneVoiceSender.js)、配線は phoneVoicePublisher.js。
     // v0.1.1757: スマホへ新着を3秒ごとに送る係の配線(+4行: import・生成・返事を渡す・統計)。本体は liveEventsPublisher.js / lib の liveEventSender.js。
     // v0.1.1823: 「👥 ファンにも公開」の配線(+3行: import・スイッチに渡す・同意 OFF で止める)。本体は fanLinkClient.js / statusSmartphoneCard.js。
-    rules: { 'max-lines': ['error', { max: 4607, skipBlankLines: false, skipComments: false }] }
+    // 2026-12-14(ch→lv PR B1): チャンネル放送の読む ID の配線(+5行: import・注記・入れ物・配信一覧を通す関数・空行 / +2行: タブの地図に引き直した lv… の鍵)。
+    //   決め方は lib の chProgramReadId.js、storage の読みは chProgramReadIdStore.js。
+    rules: { 'max-lines': ['error', { max: 4611, skipBlankLines: false, skipComments: false }] }
   },
   {
     // extension/ 直下の素のスクリプト(esbuild を通さず同梱する .js)。background.js と

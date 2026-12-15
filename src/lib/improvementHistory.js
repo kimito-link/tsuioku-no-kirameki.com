@@ -5999,5 +5999,2801 @@ export const IMPROVEMENT_HISTORY = Object.freeze([
     version: '0.1.2410', metric: 'feel-wrong-people', value: 0,
     source: '[auto] measure-feel/2・CPU 4倍・3回の中央値(同時)・95ab6c66b',
     note: '自動リリース 0.1.2410（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2411', metric: 'bundle-kb', value: 1986,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2411（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2411', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2411（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2411', metric: 'cross-checked-claims', value: 23,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2411（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2411', metric: 'feel-new-to-badge-ms', value: 1296,
+    source: '[auto] measure-feel/2・CPU 4倍・3回の中央値(同時)・d88b59d21',
+    note: '自動リリース 0.1.2411（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2411', metric: 'feel-press-ms', value: 64,
+    source: '[auto] measure-feel/2・CPU 4倍・3回の中央値(同時)・d88b59d21',
+    note: '自動リリース 0.1.2411（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2411', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/2・CPU 4倍・3回の中央値(同時)・d88b59d21',
+    note: '自動リリース 0.1.2411（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2411', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/2・CPU 4倍・3回の中央値(同時)・d88b59d21',
+    note: '自動リリース 0.1.2411（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2412', metric: 'bundle-kb', value: 1985,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2412（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2412', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2412（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2412', metric: 'cross-checked-claims', value: 21,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2412（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2412', metric: 'feel-new-to-badge-ms', value: 1482,
+    source: '[auto] measure-feel/2・CPU 4倍・3回の中央値(同時)・40800b34c',
+    note: '自動リリース 0.1.2412（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2412', metric: 'feel-press-ms', value: 72,
+    source: '[auto] measure-feel/2・CPU 4倍・3回の中央値(同時)・40800b34c',
+    note: '自動リリース 0.1.2412（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2412', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/2・CPU 4倍・3回の中央値(同時)・40800b34c',
+    note: '自動リリース 0.1.2412（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2412', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/2・CPU 4倍・3回の中央値(同時)・40800b34c',
+    note: '自動リリース 0.1.2412（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2413', metric: 'bundle-kb', value: 1986,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2413（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2413', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2413（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2413', metric: 'cross-checked-claims', value: 21,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2413（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2414', metric: 'bundle-kb', value: 1992,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2414（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2414', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2414（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2414', metric: 'cross-checked-claims', value: 19,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2414（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2414', metric: 'feel-new-to-badge-ms', value: 1396,
+    source: '[auto] measure-feel/2・CPU 4倍・3回の中央値(同時)・499ca15cb',
+    note: '自動リリース 0.1.2414（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2414', metric: 'feel-press-ms', value: 104,
+    source: '[auto] measure-feel/2・CPU 4倍・3回の中央値(同時)・499ca15cb',
+    note: '自動リリース 0.1.2414（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2414', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/2・CPU 4倍・3回の中央値(同時)・499ca15cb',
+    note: '自動リリース 0.1.2414（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2414', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/2・CPU 4倍・3回の中央値(同時)・499ca15cb',
+    note: '自動リリース 0.1.2414（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2415', metric: 'bundle-kb', value: 1991,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2415（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2415', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2415（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2415', metric: 'cross-checked-claims', value: 17,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2415（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2415', metric: 'feel-new-to-badge-ms', value: 1245,
+    source: '[auto] measure-feel/2・CPU 4倍・3回の中央値(同時)・41191ebe9',
+    note: '自動リリース 0.1.2415（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2415', metric: 'feel-press-ms', value: 64,
+    source: '[auto] measure-feel/2・CPU 4倍・3回の中央値(同時)・41191ebe9',
+    note: '自動リリース 0.1.2415（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2415', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/2・CPU 4倍・3回の中央値(同時)・41191ebe9',
+    note: '自動リリース 0.1.2415（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2415', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/2・CPU 4倍・3回の中央値(同時)・41191ebe9',
+    note: '自動リリース 0.1.2415（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2416', metric: 'bundle-kb', value: 1992,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2416（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2416', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2416（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2416', metric: 'cross-checked-claims', value: 17,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2416（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2416', metric: 'feel-new-to-badge-ms', value: 1242,
+    source: '[auto] measure-feel/2・CPU 4倍・3回の中央値(同時)・1e9c9d176',
+    note: '自動リリース 0.1.2416（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2416', metric: 'feel-press-ms', value: 64,
+    source: '[auto] measure-feel/2・CPU 4倍・3回の中央値(同時)・1e9c9d176',
+    note: '自動リリース 0.1.2416（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2416', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/2・CPU 4倍・3回の中央値(同時)・1e9c9d176',
+    note: '自動リリース 0.1.2416（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2416', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/2・CPU 4倍・3回の中央値(同時)・1e9c9d176',
+    note: '自動リリース 0.1.2416（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2417', metric: 'bundle-kb', value: 1995,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2417（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2417', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2417（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2417', metric: 'cross-checked-claims', value: 17,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2417（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2417', metric: 'feel-new-to-badge-ms', value: 1388,
+    source: '[auto] measure-feel/2・CPU 4倍・3回の中央値(同時)・99dfc29e6',
+    note: '自動リリース 0.1.2417（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2417', metric: 'feel-press-ms', value: 104,
+    source: '[auto] measure-feel/2・CPU 4倍・3回の中央値(同時)・99dfc29e6',
+    note: '自動リリース 0.1.2417（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2417', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/2・CPU 4倍・3回の中央値(同時)・99dfc29e6',
+    note: '自動リリース 0.1.2417（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2417', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/2・CPU 4倍・3回の中央値(同時)・99dfc29e6',
+    note: '自動リリース 0.1.2417（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2418', metric: 'bundle-kb', value: 2002,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2418（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2418', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2418（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2418', metric: 'cross-checked-claims', value: 17,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2418（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2418', metric: 'feel-new-to-badge-ms', value: 1431,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・88a106d93',
+    note: '自動リリース 0.1.2418（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2418', metric: 'feel-press-ms', value: 112,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・88a106d93',
+    note: '自動リリース 0.1.2418（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2418', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・88a106d93',
+    note: '自動リリース 0.1.2418（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2418', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・88a106d93',
+    note: '自動リリース 0.1.2418（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2419', metric: 'bundle-kb', value: 2002,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2419（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2419', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2419（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2419', metric: 'cross-checked-claims', value: 17,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2419（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2419', metric: 'feel-new-to-badge-ms', value: 1468,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・0ebe85c2d',
+    note: '自動リリース 0.1.2419（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2419', metric: 'feel-press-ms', value: 64,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・0ebe85c2d',
+    note: '自動リリース 0.1.2419（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2419', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・0ebe85c2d',
+    note: '自動リリース 0.1.2419（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2419', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・0ebe85c2d',
+    note: '自動リリース 0.1.2419（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2420', metric: 'bundle-kb', value: 2002,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2420（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2420', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2420（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2420', metric: 'cross-checked-claims', value: 16,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2420（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2420', metric: 'feel-new-to-badge-ms', value: 1496,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・8ce2a4391',
+    note: '自動リリース 0.1.2420（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2420', metric: 'feel-press-ms', value: 176,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・8ce2a4391',
+    note: '自動リリース 0.1.2420（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2420', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・8ce2a4391',
+    note: '自動リリース 0.1.2420（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2420', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・8ce2a4391',
+    note: '自動リリース 0.1.2420（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2421', metric: 'bundle-kb', value: 2003,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2421（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2421', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2421（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2421', metric: 'cross-checked-claims', value: 13,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2421（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2422', metric: 'bundle-kb', value: 2009,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2422（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2422', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2422（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2422', metric: 'cross-checked-claims', value: 12,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2422（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2422', metric: 'feel-new-to-badge-ms', value: 1307,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・28f91d740',
+    note: '自動リリース 0.1.2422（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2422', metric: 'feel-press-ms', value: 56,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・28f91d740',
+    note: '自動リリース 0.1.2422（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2422', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・28f91d740',
+    note: '自動リリース 0.1.2422（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2422', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・28f91d740',
+    note: '自動リリース 0.1.2422（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2423', metric: 'bundle-kb', value: 2009,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2423（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2423', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2423（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2423', metric: 'cross-checked-claims', value: 12,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2423（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2423', metric: 'feel-new-to-badge-ms', value: 1390,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・c4dba3df9',
+    note: '自動リリース 0.1.2423（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2423', metric: 'feel-press-ms', value: 88,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・c4dba3df9',
+    note: '自動リリース 0.1.2423（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2423', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・c4dba3df9',
+    note: '自動リリース 0.1.2423（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2423', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・c4dba3df9',
+    note: '自動リリース 0.1.2423（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2424', metric: 'bundle-kb', value: 2009,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2424（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2424', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2424（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2424', metric: 'cross-checked-claims', value: 11,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2424（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2424', metric: 'feel-new-to-badge-ms', value: 1529,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・2dadde4e5',
+    note: '自動リリース 0.1.2424（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2424', metric: 'feel-press-ms', value: 80,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・2dadde4e5',
+    note: '自動リリース 0.1.2424（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2424', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・2dadde4e5',
+    note: '自動リリース 0.1.2424（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2424', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・2dadde4e5',
+    note: '自動リリース 0.1.2424（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2425', metric: 'bundle-kb', value: 2009,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2425（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2425', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2425（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2425', metric: 'cross-checked-claims', value: 11,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2425（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2425', metric: 'feel-new-to-badge-ms', value: 1197,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・aac90dade',
+    note: '自動リリース 0.1.2425（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2425', metric: 'feel-press-ms', value: 40,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・aac90dade',
+    note: '自動リリース 0.1.2425（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2425', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・aac90dade',
+    note: '自動リリース 0.1.2425（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2425', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・aac90dade',
+    note: '自動リリース 0.1.2425（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2426', metric: 'bundle-kb', value: 2010,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2426（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2426', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2426（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2426', metric: 'cross-checked-claims', value: 11,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2426（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2426', metric: 'feel-new-to-badge-ms', value: 1503,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・83734df93',
+    note: '自動リリース 0.1.2426（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2426', metric: 'feel-press-ms', value: 88,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・83734df93',
+    note: '自動リリース 0.1.2426（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2426', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・83734df93',
+    note: '自動リリース 0.1.2426（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2426', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・83734df93',
+    note: '自動リリース 0.1.2426（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2427', metric: 'bundle-kb', value: 2025,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2427（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2427', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2427（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2427', metric: 'cross-checked-claims', value: 11,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2427（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2427', metric: 'feel-new-to-badge-ms', value: 577,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・d1878d9c6',
+    note: '自動リリース 0.1.2427（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2427', metric: 'feel-press-ms', value: 56,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・d1878d9c6',
+    note: '自動リリース 0.1.2427（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2427', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・d1878d9c6',
+    note: '自動リリース 0.1.2427（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2427', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・d1878d9c6',
+    note: '自動リリース 0.1.2427（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2428', metric: 'bundle-kb', value: 2026,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2428（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2428', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2428（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2428', metric: 'cross-checked-claims', value: 11,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2428（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2428', metric: 'feel-new-to-badge-ms', value: 686,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・f00e0ffca',
+    note: '自動リリース 0.1.2428（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2428', metric: 'feel-press-ms', value: 56,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・f00e0ffca',
+    note: '自動リリース 0.1.2428（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2428', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・f00e0ffca',
+    note: '自動リリース 0.1.2428（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2428', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・f00e0ffca',
+    note: '自動リリース 0.1.2428（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2429', metric: 'bundle-kb', value: 2028,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2429（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2429', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2429（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2429', metric: 'cross-checked-claims', value: 11,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2429（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2429', metric: 'feel-new-to-badge-ms', value: 382,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・271c2f751',
+    note: '自動リリース 0.1.2429（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2429', metric: 'feel-press-ms', value: 72,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・271c2f751',
+    note: '自動リリース 0.1.2429（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2429', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・271c2f751',
+    note: '自動リリース 0.1.2429（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2429', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・271c2f751',
+    note: '自動リリース 0.1.2429（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2430', metric: 'bundle-kb', value: 2028,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2430（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2430', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2430（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2430', metric: 'cross-checked-claims', value: 11,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2430（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2430', metric: 'feel-new-to-badge-ms', value: 1304,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・a8c972fbe',
+    note: '自動リリース 0.1.2430（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2430', metric: 'feel-press-ms', value: 88,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・a8c972fbe',
+    note: '自動リリース 0.1.2430（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2430', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・a8c972fbe',
+    note: '自動リリース 0.1.2430（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2430', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・a8c972fbe',
+    note: '自動リリース 0.1.2430（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2431', metric: 'bundle-kb', value: 2026,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2431（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2431', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2431（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2431', metric: 'cross-checked-claims', value: 11,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2431（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2431', metric: 'feel-new-to-badge-ms', value: 780,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・19b39957c',
+    note: '自動リリース 0.1.2431（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2431', metric: 'feel-press-ms', value: 64,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・19b39957c',
+    note: '自動リリース 0.1.2431（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2431', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・19b39957c',
+    note: '自動リリース 0.1.2431（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2431', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・19b39957c',
+    note: '自動リリース 0.1.2431（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2432', metric: 'bundle-kb', value: 2026,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2432（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2432', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2432（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2432', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2432（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2432', metric: 'feel-new-to-badge-ms', value: 1653,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・ecca3aa44',
+    note: '自動リリース 0.1.2432（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2432', metric: 'feel-press-ms', value: 104,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・ecca3aa44',
+    note: '自動リリース 0.1.2432（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2432', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・ecca3aa44',
+    note: '自動リリース 0.1.2432（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2432', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・ecca3aa44',
+    note: '自動リリース 0.1.2432（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2433', metric: 'bundle-kb', value: 2031,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2433（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2433', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2433（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2433', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2433（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2433', metric: 'feel-new-to-badge-ms', value: 1143,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・118bea15a',
+    note: '自動リリース 0.1.2433（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2433', metric: 'feel-press-ms', value: 64,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・118bea15a',
+    note: '自動リリース 0.1.2433（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2433', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・118bea15a',
+    note: '自動リリース 0.1.2433（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2433', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・118bea15a',
+    note: '自動リリース 0.1.2433（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2434', metric: 'bundle-kb', value: 2031,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2434（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2434', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2434（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2434', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2434（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2434', metric: 'feel-new-to-badge-ms', value: 831,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・c803334b6',
+    note: '自動リリース 0.1.2434（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2434', metric: 'feel-press-ms', value: 64,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・c803334b6',
+    note: '自動リリース 0.1.2434（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2434', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・c803334b6',
+    note: '自動リリース 0.1.2434（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2434', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・c803334b6',
+    note: '自動リリース 0.1.2434（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2435', metric: 'bundle-kb', value: 2033,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2435（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2435', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2435（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2435', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2435（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2435', metric: 'feel-new-to-badge-ms', value: 1307,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・0c06ea247',
+    note: '自動リリース 0.1.2435（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2435', metric: 'feel-press-ms', value: 72,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・0c06ea247',
+    note: '自動リリース 0.1.2435（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2435', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・0c06ea247',
+    note: '自動リリース 0.1.2435（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2435', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・0c06ea247',
+    note: '自動リリース 0.1.2435（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2436', metric: 'bundle-kb', value: 2034,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2436（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2436', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2436（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2436', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2436（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2436', metric: 'feel-new-to-badge-ms', value: 817,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・f50aa040a',
+    note: '自動リリース 0.1.2436（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2436', metric: 'feel-press-ms', value: 56,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・f50aa040a',
+    note: '自動リリース 0.1.2436（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2436', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・f50aa040a',
+    note: '自動リリース 0.1.2436（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2436', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・f50aa040a',
+    note: '自動リリース 0.1.2436（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2437', metric: 'bundle-kb', value: 2035,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2437（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2437', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2437（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2437', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2437（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2437', metric: 'feel-new-to-badge-ms', value: 1021,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・7c4cf2c23',
+    note: '自動リリース 0.1.2437（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2437', metric: 'feel-press-ms', value: 56,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・7c4cf2c23',
+    note: '自動リリース 0.1.2437（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2437', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・7c4cf2c23',
+    note: '自動リリース 0.1.2437（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2437', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・7c4cf2c23',
+    note: '自動リリース 0.1.2437（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2438', metric: 'bundle-kb', value: 2033,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2438（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2438', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2438（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2438', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2438（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2438', metric: 'feel-new-to-badge-ms', value: 948,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・41e647e78',
+    note: '自動リリース 0.1.2438（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2438', metric: 'feel-press-ms', value: 64,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・41e647e78',
+    note: '自動リリース 0.1.2438（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2438', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・41e647e78',
+    note: '自動リリース 0.1.2438（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2438', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・41e647e78',
+    note: '自動リリース 0.1.2438（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2439', metric: 'bundle-kb', value: 2033,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2439（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2439', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2439（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2439', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2439（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2439', metric: 'feel-new-to-badge-ms', value: 1249,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・0eb044f76',
+    note: '自動リリース 0.1.2439（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2439', metric: 'feel-press-ms', value: 64,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・0eb044f76',
+    note: '自動リリース 0.1.2439（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2439', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・0eb044f76',
+    note: '自動リリース 0.1.2439（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2439', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・0eb044f76',
+    note: '自動リリース 0.1.2439（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2440', metric: 'bundle-kb', value: 2033,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2440（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2440', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2440（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2440', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2440（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2440', metric: 'feel-new-to-badge-ms', value: 626,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・8503b9b1e',
+    note: '自動リリース 0.1.2440（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2440', metric: 'feel-press-ms', value: 48,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・8503b9b1e',
+    note: '自動リリース 0.1.2440（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2440', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・8503b9b1e',
+    note: '自動リリース 0.1.2440（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2440', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・8503b9b1e',
+    note: '自動リリース 0.1.2440（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2441', metric: 'bundle-kb', value: 2032,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2441（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2441', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2441（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2441', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2441（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2441', metric: 'feel-new-to-badge-ms', value: 774,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・7ae9c8a60',
+    note: '自動リリース 0.1.2441（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2441', metric: 'feel-press-ms', value: 64,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・7ae9c8a60',
+    note: '自動リリース 0.1.2441（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2441', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・7ae9c8a60',
+    note: '自動リリース 0.1.2441（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2441', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・7ae9c8a60',
+    note: '自動リリース 0.1.2441（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2442', metric: 'bundle-kb', value: 2032,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2442（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2442', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2442（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2442', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2442（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2442', metric: 'feel-new-to-badge-ms', value: 1122,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・4e83b1705',
+    note: '自動リリース 0.1.2442（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2442', metric: 'feel-press-ms', value: 64,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・4e83b1705',
+    note: '自動リリース 0.1.2442（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2442', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・4e83b1705',
+    note: '自動リリース 0.1.2442（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2442', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・4e83b1705',
+    note: '自動リリース 0.1.2442（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2443', metric: 'bundle-kb', value: 2032,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2443（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2443', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2443（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2443', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2443（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2443', metric: 'feel-new-to-badge-ms', value: 525,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・372cea456',
+    note: '自動リリース 0.1.2443（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2443', metric: 'feel-press-ms', value: 64,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・372cea456',
+    note: '自動リリース 0.1.2443（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2443', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・372cea456',
+    note: '自動リリース 0.1.2443（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2443', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・372cea456',
+    note: '自動リリース 0.1.2443（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2444', metric: 'bundle-kb', value: 2032,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2444（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2444', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2444（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2444', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2444（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2444', metric: 'feel-new-to-badge-ms', value: 1131,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・2b6934105',
+    note: '自動リリース 0.1.2444（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2444', metric: 'feel-press-ms', value: 72,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・2b6934105',
+    note: '自動リリース 0.1.2444（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2444', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・2b6934105',
+    note: '自動リリース 0.1.2444（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2444', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・2b6934105',
+    note: '自動リリース 0.1.2444（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2445', metric: 'bundle-kb', value: 2032,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2445（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2445', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2445（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2445', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2445（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2445', metric: 'feel-new-to-badge-ms', value: 841,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・63bd2af62',
+    note: '自動リリース 0.1.2445（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2445', metric: 'feel-press-ms', value: 56,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・63bd2af62',
+    note: '自動リリース 0.1.2445（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2445', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・63bd2af62',
+    note: '自動リリース 0.1.2445（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2445', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・63bd2af62',
+    note: '自動リリース 0.1.2445（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2446', metric: 'bundle-kb', value: 2034,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2446（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2446', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2446（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2446', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2446（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2446', metric: 'feel-new-to-badge-ms', value: 924,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・fa8b8d8e6',
+    note: '自動リリース 0.1.2446（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2446', metric: 'feel-press-ms', value: 56,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・fa8b8d8e6',
+    note: '自動リリース 0.1.2446（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2446', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・fa8b8d8e6',
+    note: '自動リリース 0.1.2446（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2446', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・fa8b8d8e6',
+    note: '自動リリース 0.1.2446（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2447', metric: 'bundle-kb', value: 2021,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2447（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2447', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2447（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2447', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2447（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2447', metric: 'feel-new-to-badge-ms', value: 926,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・87d05f170',
+    note: '自動リリース 0.1.2447（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2447', metric: 'feel-press-ms', value: 64,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・87d05f170',
+    note: '自動リリース 0.1.2447（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2447', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・87d05f170',
+    note: '自動リリース 0.1.2447（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2447', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・87d05f170',
+    note: '自動リリース 0.1.2447（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2448', metric: 'bundle-kb', value: 2022,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2448（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2448', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2448（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2448', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2448（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2448', metric: 'feel-new-to-badge-ms', value: 904,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・09f22b11c',
+    note: '自動リリース 0.1.2448（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2448', metric: 'feel-press-ms', value: 72,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・09f22b11c',
+    note: '自動リリース 0.1.2448（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2448', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・09f22b11c',
+    note: '自動リリース 0.1.2448（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2448', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・09f22b11c',
+    note: '自動リリース 0.1.2448（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2449', metric: 'bundle-kb', value: 2021,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2449（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2449', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2449（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2449', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2449（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2449', metric: 'feel-new-to-badge-ms', value: 802,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・3569e75cc',
+    note: '自動リリース 0.1.2449（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2449', metric: 'feel-press-ms', value: 56,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・3569e75cc',
+    note: '自動リリース 0.1.2449（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2449', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・3569e75cc',
+    note: '自動リリース 0.1.2449（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2449', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・3569e75cc',
+    note: '自動リリース 0.1.2449（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2450', metric: 'bundle-kb', value: 2020,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2450（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2450', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2450（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2450', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2450（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2450', metric: 'feel-new-to-badge-ms', value: 1000,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・f423660bb',
+    note: '自動リリース 0.1.2450（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2450', metric: 'feel-press-ms', value: 72,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・f423660bb',
+    note: '自動リリース 0.1.2450（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2450', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・f423660bb',
+    note: '自動リリース 0.1.2450（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2450', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・f423660bb',
+    note: '自動リリース 0.1.2450（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2451', metric: 'bundle-kb', value: 2020,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2451（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2451', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2451（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2451', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2451（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2451', metric: 'feel-new-to-badge-ms', value: 504,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・f353b8530',
+    note: '自動リリース 0.1.2451（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2451', metric: 'feel-press-ms', value: 64,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・f353b8530',
+    note: '自動リリース 0.1.2451（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2451', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・f353b8530',
+    note: '自動リリース 0.1.2451（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2451', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・f353b8530',
+    note: '自動リリース 0.1.2451（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2452', metric: 'bundle-kb', value: 2020,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2452（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2452', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2452（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2452', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2452（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2452', metric: 'feel-new-to-badge-ms', value: 335,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・a6c0015b9',
+    note: '自動リリース 0.1.2452（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2452', metric: 'feel-press-ms', value: 64,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・a6c0015b9',
+    note: '自動リリース 0.1.2452（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2452', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・a6c0015b9',
+    note: '自動リリース 0.1.2452（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2452', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・a6c0015b9',
+    note: '自動リリース 0.1.2452（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2453', metric: 'bundle-kb', value: 2017,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2453（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2453', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2453（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2453', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2453（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2453', metric: 'feel-new-to-badge-ms', value: 505,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・6a058f7c5',
+    note: '自動リリース 0.1.2453（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2453', metric: 'feel-press-ms', value: 56,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・6a058f7c5',
+    note: '自動リリース 0.1.2453（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2453', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・6a058f7c5',
+    note: '自動リリース 0.1.2453（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2453', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・6a058f7c5',
+    note: '自動リリース 0.1.2453（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2454', metric: 'bundle-kb', value: 2017,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2454（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2454', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2454（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2454', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2454（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2454', metric: 'feel-new-to-badge-ms', value: 1055,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・b74292712',
+    note: '自動リリース 0.1.2454（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2454', metric: 'feel-press-ms', value: 72,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・b74292712',
+    note: '自動リリース 0.1.2454（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2454', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・b74292712',
+    note: '自動リリース 0.1.2454（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2454', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・b74292712',
+    note: '自動リリース 0.1.2454（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2455', metric: 'bundle-kb', value: 2016,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2455（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2455', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2455（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2455', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2455（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2455', metric: 'feel-new-to-badge-ms', value: 1190,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・bd4ab2709',
+    note: '自動リリース 0.1.2455（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2455', metric: 'feel-press-ms', value: 72,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・bd4ab2709',
+    note: '自動リリース 0.1.2455（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2455', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・bd4ab2709',
+    note: '自動リリース 0.1.2455（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2455', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・bd4ab2709',
+    note: '自動リリース 0.1.2455（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2456', metric: 'bundle-kb', value: 2015,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2456（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2456', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2456（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2456', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2456（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2456', metric: 'feel-new-to-badge-ms', value: 528,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・45e08ad7c',
+    note: '自動リリース 0.1.2456（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2456', metric: 'feel-press-ms', value: 72,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・45e08ad7c',
+    note: '自動リリース 0.1.2456（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2456', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・45e08ad7c',
+    note: '自動リリース 0.1.2456（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2456', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・45e08ad7c',
+    note: '自動リリース 0.1.2456（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2457', metric: 'bundle-kb', value: 2014,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2457（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2457', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2457（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2457', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2457（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2457', metric: 'feel-new-to-badge-ms', value: 1082,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・7fc8559c3',
+    note: '自動リリース 0.1.2457（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2457', metric: 'feel-press-ms', value: 88,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・7fc8559c3',
+    note: '自動リリース 0.1.2457（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2457', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・7fc8559c3',
+    note: '自動リリース 0.1.2457（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2457', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・7fc8559c3',
+    note: '自動リリース 0.1.2457（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2458', metric: 'bundle-kb', value: 2015,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2458（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2458', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2458（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2458', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2458（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2458', metric: 'feel-new-to-badge-ms', value: 1021,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・c9f457f94',
+    note: '自動リリース 0.1.2458（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2458', metric: 'feel-press-ms', value: 88,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・c9f457f94',
+    note: '自動リリース 0.1.2458（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2458', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・c9f457f94',
+    note: '自動リリース 0.1.2458（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2458', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・c9f457f94',
+    note: '自動リリース 0.1.2458（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2459', metric: 'bundle-kb', value: 2015,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2459（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2459', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2459（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2459', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2459（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2459', metric: 'feel-new-to-badge-ms', value: 872,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・5bef48a04',
+    note: '自動リリース 0.1.2459（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2459', metric: 'feel-press-ms', value: 64,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・5bef48a04',
+    note: '自動リリース 0.1.2459（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2459', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・5bef48a04',
+    note: '自動リリース 0.1.2459（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2459', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・5bef48a04',
+    note: '自動リリース 0.1.2459（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2460', metric: 'bundle-kb', value: 2016,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2460（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2460', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2460（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2460', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2460（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2460', metric: 'feel-new-to-badge-ms', value: 871,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・7fc07ef23',
+    note: '自動リリース 0.1.2460（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2460', metric: 'feel-press-ms', value: 64,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・7fc07ef23',
+    note: '自動リリース 0.1.2460（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2460', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・7fc07ef23',
+    note: '自動リリース 0.1.2460（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2460', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・7fc07ef23',
+    note: '自動リリース 0.1.2460（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2461', metric: 'bundle-kb', value: 2017,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2461（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2461', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2461（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2461', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2461（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2461', metric: 'feel-new-to-badge-ms', value: 751,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・1fed4ba1b',
+    note: '自動リリース 0.1.2461（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2461', metric: 'feel-press-ms', value: 48,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・1fed4ba1b',
+    note: '自動リリース 0.1.2461（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2461', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・1fed4ba1b',
+    note: '自動リリース 0.1.2461（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2461', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・1fed4ba1b',
+    note: '自動リリース 0.1.2461（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2462', metric: 'bundle-kb', value: 2016,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2462（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2462', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2462（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2462', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2462（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2462', metric: 'feel-new-to-badge-ms', value: 788,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・e6a9ea7f5',
+    note: '自動リリース 0.1.2462（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2462', metric: 'feel-press-ms', value: 64,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・e6a9ea7f5',
+    note: '自動リリース 0.1.2462（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2462', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・e6a9ea7f5',
+    note: '自動リリース 0.1.2462（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2462', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・e6a9ea7f5',
+    note: '自動リリース 0.1.2462（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2463', metric: 'bundle-kb', value: 2016,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2463（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2463', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2463（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2463', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2463（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2463', metric: 'feel-new-to-badge-ms', value: 852,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・bfc43dc78',
+    note: '自動リリース 0.1.2463（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2463', metric: 'feel-press-ms', value: 56,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・bfc43dc78',
+    note: '自動リリース 0.1.2463（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2463', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・bfc43dc78',
+    note: '自動リリース 0.1.2463（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2463', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・bfc43dc78',
+    note: '自動リリース 0.1.2463（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2464', metric: 'bundle-kb', value: 2017,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2464（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2464', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2464（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2464', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2464（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2464', metric: 'feel-new-to-badge-ms', value: 1328,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・e8e8cdb46',
+    note: '自動リリース 0.1.2464（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2464', metric: 'feel-press-ms', value: 112,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・e8e8cdb46',
+    note: '自動リリース 0.1.2464（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2464', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・e8e8cdb46',
+    note: '自動リリース 0.1.2464（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2464', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・e8e8cdb46',
+    note: '自動リリース 0.1.2464（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2465', metric: 'bundle-kb', value: 2017,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2465（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2465', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2465（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2465', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2465（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2465', metric: 'feel-new-to-badge-ms', value: 769,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・7af8a00a0',
+    note: '自動リリース 0.1.2465（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2465', metric: 'feel-press-ms', value: 64,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・7af8a00a0',
+    note: '自動リリース 0.1.2465（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2465', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・7af8a00a0',
+    note: '自動リリース 0.1.2465（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2465', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・7af8a00a0',
+    note: '自動リリース 0.1.2465（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2466', metric: 'bundle-kb', value: 2017,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2466（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2466', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2466（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2466', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2466（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2466', metric: 'feel-new-to-badge-ms', value: 639,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・6eb0d2d35',
+    note: '自動リリース 0.1.2466（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2466', metric: 'feel-press-ms', value: 64,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・6eb0d2d35',
+    note: '自動リリース 0.1.2466（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2466', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・6eb0d2d35',
+    note: '自動リリース 0.1.2466（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2466', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・6eb0d2d35',
+    note: '自動リリース 0.1.2466（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2467', metric: 'bundle-kb', value: 2017,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2467（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2467', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2467（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2467', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2467（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2467', metric: 'feel-new-to-badge-ms', value: 822,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・b5f098255',
+    note: '自動リリース 0.1.2467（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2467', metric: 'feel-press-ms', value: 48,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・b5f098255',
+    note: '自動リリース 0.1.2467（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2467', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・b5f098255',
+    note: '自動リリース 0.1.2467（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2467', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・b5f098255',
+    note: '自動リリース 0.1.2467（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2468', metric: 'bundle-kb', value: 2019,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2468（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2468', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2468（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2468', metric: 'cross-checked-claims', value: 10,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2468（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2468', metric: 'feel-new-to-badge-ms', value: 1030,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・15d077dcd',
+    note: '自動リリース 0.1.2468（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2468', metric: 'feel-press-ms', value: 64,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・15d077dcd',
+    note: '自動リリース 0.1.2468（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2468', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・15d077dcd',
+    note: '自動リリース 0.1.2468（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2468', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・15d077dcd',
+    note: '自動リリース 0.1.2468（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2469', metric: 'bundle-kb', value: 2019,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2469（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2469', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2469（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2469', metric: 'cross-checked-claims', value: 9,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2469（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2469', metric: 'feel-new-to-badge-ms', value: 1066,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・cacfc3723',
+    note: '自動リリース 0.1.2469（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2469', metric: 'feel-press-ms', value: 88,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・cacfc3723',
+    note: '自動リリース 0.1.2469（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2469', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・cacfc3723',
+    note: '自動リリース 0.1.2469（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2469', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・cacfc3723',
+    note: '自動リリース 0.1.2469（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2470', metric: 'bundle-kb', value: 2019,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2470（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2470', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2470（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2470', metric: 'cross-checked-claims', value: 9,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2470（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2470', metric: 'feel-new-to-badge-ms', value: 883,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・5d5631556',
+    note: '自動リリース 0.1.2470（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2470', metric: 'feel-press-ms', value: 56,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・5d5631556',
+    note: '自動リリース 0.1.2470（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2470', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・5d5631556',
+    note: '自動リリース 0.1.2470（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2470', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・5d5631556',
+    note: '自動リリース 0.1.2470（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2471', metric: 'bundle-kb', value: 2018,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2471（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2471', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2471（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2471', metric: 'cross-checked-claims', value: 9,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2471（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2471', metric: 'feel-new-to-badge-ms', value: 782,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・9a3bf706b',
+    note: '自動リリース 0.1.2471（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2471', metric: 'feel-press-ms', value: 88,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・9a3bf706b',
+    note: '自動リリース 0.1.2471（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2471', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・9a3bf706b',
+    note: '自動リリース 0.1.2471（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2471', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・9a3bf706b',
+    note: '自動リリース 0.1.2471（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2472', metric: 'bundle-kb', value: 2044,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2472（.pending-changelog のメモから）',
+    accept: 'チャンネル放送(ch…)対応などの機能追加で増えた分(2018→2041KB・りんく承認 2026-12-15)'
+  }),
+  Object.freeze({
+    version: '0.1.2472', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2472（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2472', metric: 'cross-checked-claims', value: 9,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2472（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2472', metric: 'feel-new-to-badge-ms', value: 866,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・b184632fe',
+    note: '自動リリース 0.1.2472（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2472', metric: 'feel-press-ms', value: 64,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・b184632fe',
+    note: '自動リリース 0.1.2472（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2472', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・b184632fe',
+    note: '自動リリース 0.1.2472（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2472', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・b184632fe',
+    note: '自動リリース 0.1.2472（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2473', metric: 'bundle-kb', value: 2046,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2473（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2473', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2473（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2473', metric: 'cross-checked-claims', value: 9,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2473（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2473', metric: 'feel-new-to-badge-ms', value: 1043,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・b5a3a7144',
+    note: '自動リリース 0.1.2473（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2473', metric: 'feel-press-ms', value: 72,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・b5a3a7144',
+    note: '自動リリース 0.1.2473（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2473', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・b5a3a7144',
+    note: '自動リリース 0.1.2473（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2473', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・b5a3a7144',
+    note: '自動リリース 0.1.2473（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2474', metric: 'bundle-kb', value: 2046,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2474（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2474', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2474（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2474', metric: 'cross-checked-claims', value: 9,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2474（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2474', metric: 'feel-new-to-badge-ms', value: 988,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・12ea04d98',
+    note: '自動リリース 0.1.2474（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2474', metric: 'feel-press-ms', value: 80,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・12ea04d98',
+    note: '自動リリース 0.1.2474（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2474', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・12ea04d98',
+    note: '自動リリース 0.1.2474（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2474', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・12ea04d98',
+    note: '自動リリース 0.1.2474（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2475', metric: 'bundle-kb', value: 2047,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2475（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2475', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2475（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2475', metric: 'cross-checked-claims', value: 9,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2475（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2475', metric: 'feel-new-to-badge-ms', value: 759,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・99138f64e',
+    note: '自動リリース 0.1.2475（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2475', metric: 'feel-press-ms', value: 56,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・99138f64e',
+    note: '自動リリース 0.1.2475（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2475', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・99138f64e',
+    note: '自動リリース 0.1.2475（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2475', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・99138f64e',
+    note: '自動リリース 0.1.2475（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2476', metric: 'bundle-kb', value: 2047,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2476（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2476', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2476（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2476', metric: 'cross-checked-claims', value: 9,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2476（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2476', metric: 'feel-new-to-badge-ms', value: 1067,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・17bdf285c',
+    note: '自動リリース 0.1.2476（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2476', metric: 'feel-press-ms', value: 80,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・17bdf285c',
+    note: '自動リリース 0.1.2476（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2476', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・17bdf285c',
+    note: '自動リリース 0.1.2476（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2476', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・17bdf285c',
+    note: '自動リリース 0.1.2476（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2477', metric: 'bundle-kb', value: 2047,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2477（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2477', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2477（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2477', metric: 'cross-checked-claims', value: 9,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2477（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2477', metric: 'feel-new-to-badge-ms', value: 514,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・4dfa0bc01',
+    note: '自動リリース 0.1.2477（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2477', metric: 'feel-press-ms', value: 64,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・4dfa0bc01',
+    note: '自動リリース 0.1.2477（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2477', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・4dfa0bc01',
+    note: '自動リリース 0.1.2477（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2477', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・4dfa0bc01',
+    note: '自動リリース 0.1.2477（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2478', metric: 'bundle-kb', value: 2049,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2478（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2478', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2478（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2478', metric: 'cross-checked-claims', value: 9,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2478（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2478', metric: 'feel-new-to-badge-ms', value: 1254,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・0c28c27ab',
+    note: '自動リリース 0.1.2478（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2478', metric: 'feel-press-ms', value: 112,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・0c28c27ab',
+    note: '自動リリース 0.1.2478（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2478', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・0c28c27ab',
+    note: '自動リリース 0.1.2478（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2478', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・0c28c27ab',
+    note: '自動リリース 0.1.2478（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2479', metric: 'bundle-kb', value: 2049,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2479（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2479', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2479（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2479', metric: 'cross-checked-claims', value: 9,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2479（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2479', metric: 'feel-new-to-badge-ms', value: 889,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・08d2938f5',
+    note: '自動リリース 0.1.2479（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2479', metric: 'feel-press-ms', value: 88,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・08d2938f5',
+    note: '自動リリース 0.1.2479（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2479', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・08d2938f5',
+    note: '自動リリース 0.1.2479（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2479', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・08d2938f5',
+    note: '自動リリース 0.1.2479（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2480', metric: 'bundle-kb', value: 2051,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2480（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2480', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2480（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2480', metric: 'cross-checked-claims', value: 9,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2480（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2480', metric: 'feel-new-to-badge-ms', value: 690,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・97f1f4b48',
+    note: '自動リリース 0.1.2480（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2480', metric: 'feel-press-ms', value: 48,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・97f1f4b48',
+    note: '自動リリース 0.1.2480（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2480', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・97f1f4b48',
+    note: '自動リリース 0.1.2480（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2480', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・97f1f4b48',
+    note: '自動リリース 0.1.2480（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2481', metric: 'bundle-kb', value: 2050,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2481（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2481', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2481（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2481', metric: 'cross-checked-claims', value: 9,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2481（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2481', metric: 'feel-new-to-badge-ms', value: 722,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・2cf9aeeac',
+    note: '自動リリース 0.1.2481（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2481', metric: 'feel-press-ms', value: 64,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・2cf9aeeac',
+    note: '自動リリース 0.1.2481（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2481', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・2cf9aeeac',
+    note: '自動リリース 0.1.2481（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2481', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・2cf9aeeac',
+    note: '自動リリース 0.1.2481（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2482', metric: 'bundle-kb', value: 2054,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2482（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2482', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2482（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2482', metric: 'cross-checked-claims', value: 9,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2482（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2482', metric: 'feel-new-to-badge-ms', value: 710,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・9b6e4401f',
+    note: '自動リリース 0.1.2482（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2482', metric: 'feel-press-ms', value: 64,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・9b6e4401f',
+    note: '自動リリース 0.1.2482（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2482', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・9b6e4401f',
+    note: '自動リリース 0.1.2482（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2482', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・9b6e4401f',
+    note: '自動リリース 0.1.2482（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2483', metric: 'bundle-kb', value: 2057,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2483（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2483', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2483（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2483', metric: 'cross-checked-claims', value: 9,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2483（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2483', metric: 'feel-new-to-badge-ms', value: 1059,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・747769fe6',
+    note: '自動リリース 0.1.2483（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2483', metric: 'feel-press-ms', value: 48,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・747769fe6',
+    note: '自動リリース 0.1.2483（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2483', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・747769fe6',
+    note: '自動リリース 0.1.2483（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2483', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・747769fe6',
+    note: '自動リリース 0.1.2483（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2484', metric: 'bundle-kb', value: 2057,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2484（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2484', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2484（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2484', metric: 'cross-checked-claims', value: 9,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2484（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2484', metric: 'feel-new-to-badge-ms', value: 1306,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・e65416e36',
+    note: '自動リリース 0.1.2484（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2484', metric: 'feel-press-ms', value: 80,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・e65416e36',
+    note: '自動リリース 0.1.2484（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2484', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・e65416e36',
+    note: '自動リリース 0.1.2484（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2484', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・e65416e36',
+    note: '自動リリース 0.1.2484（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2485', metric: 'bundle-kb', value: 2059,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2485（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2485', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2485（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2485', metric: 'cross-checked-claims', value: 9,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2485（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2485', metric: 'feel-new-to-badge-ms', value: 780,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・46e54bbc4',
+    note: '自動リリース 0.1.2485（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2485', metric: 'feel-press-ms', value: 56,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・46e54bbc4',
+    note: '自動リリース 0.1.2485（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2485', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・46e54bbc4',
+    note: '自動リリース 0.1.2485（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2485', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・46e54bbc4',
+    note: '自動リリース 0.1.2485（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2486', metric: 'bundle-kb', value: 2059,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2486（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2486', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2486（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2486', metric: 'cross-checked-claims', value: 9,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2486（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2486', metric: 'feel-new-to-badge-ms', value: 569,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・9b68fb42d',
+    note: '自動リリース 0.1.2486（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2486', metric: 'feel-press-ms', value: 48,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・9b68fb42d',
+    note: '自動リリース 0.1.2486（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2486', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・9b68fb42d',
+    note: '自動リリース 0.1.2486（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2486', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・9b68fb42d',
+    note: '自動リリース 0.1.2486（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2487', metric: 'bundle-kb', value: 2062,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2487（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2487', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2487（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2487', metric: 'cross-checked-claims', value: 9,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2487（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2487', metric: 'feel-new-to-badge-ms', value: 817,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・d36474467',
+    note: '自動リリース 0.1.2487（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2487', metric: 'feel-press-ms', value: 48,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・d36474467',
+    note: '自動リリース 0.1.2487（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2487', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・d36474467',
+    note: '自動リリース 0.1.2487（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2487', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・d36474467',
+    note: '自動リリース 0.1.2487（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2488', metric: 'bundle-kb', value: 2062,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2488（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2488', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2488（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2488', metric: 'cross-checked-claims', value: 9,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2488（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2488', metric: 'feel-new-to-badge-ms', value: 1078,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・98a4e0752',
+    note: '自動リリース 0.1.2488（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2488', metric: 'feel-press-ms', value: 48,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・98a4e0752',
+    note: '自動リリース 0.1.2488（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2488', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・98a4e0752',
+    note: '自動リリース 0.1.2488（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2488', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・98a4e0752',
+    note: '自動リリース 0.1.2488（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2489', metric: 'bundle-kb', value: 2062,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2489（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2489', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2489（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2489', metric: 'cross-checked-claims', value: 9,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2489（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2489', metric: 'feel-new-to-badge-ms', value: 1229,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・3a2e57f5f',
+    note: '自動リリース 0.1.2489（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2489', metric: 'feel-press-ms', value: 64,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・3a2e57f5f',
+    note: '自動リリース 0.1.2489（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2489', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・3a2e57f5f',
+    note: '自動リリース 0.1.2489（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2489', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・3a2e57f5f',
+    note: '自動リリース 0.1.2489（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2490', metric: 'bundle-kb', value: 2063,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2490（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2490', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2490（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2490', metric: 'cross-checked-claims', value: 9,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2490（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2490', metric: 'feel-new-to-badge-ms', value: 583,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・fecbf064a',
+    note: '自動リリース 0.1.2490（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2490', metric: 'feel-press-ms', value: 56,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・fecbf064a',
+    note: '自動リリース 0.1.2490（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2490', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・fecbf064a',
+    note: '自動リリース 0.1.2490（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2490', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・fecbf064a',
+    note: '自動リリース 0.1.2490（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2491', metric: 'bundle-kb', value: 2067,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2491（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2491', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2491（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2491', metric: 'cross-checked-claims', value: 9,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2491（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2491', metric: 'feel-new-to-badge-ms', value: 803,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・fc93cd21b',
+    note: '自動リリース 0.1.2491（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2491', metric: 'feel-press-ms', value: 80,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・fc93cd21b',
+    note: '自動リリース 0.1.2491（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2491', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・fc93cd21b',
+    note: '自動リリース 0.1.2491（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2491', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・fc93cd21b',
+    note: '自動リリース 0.1.2491（.pending-changelog のメモから）'
   })
 ]);

@@ -13,7 +13,7 @@ import { escapeHtml as esc, safeHttpUrl, formatNumberJa as num } from '../lib/ht
 import {
   watchUrlOf, jstClock, elapsedText, freshness, estimateConcurrentForLive, sortByEstimatedConcurrent,
   cacheBust, supporterRows, commentRows, isBlankIcon, createRowChangeTracker, rowKey,
-  LIVE_ID_RE, pinLiveFirst, mergePinnedLive, liveShareText
+  LIVE_ID_RE, pinLiveFirst, mergePinnedLive, liveShareText, minutesAgoText
 } from '../lib/liveRankingView.js';
 import { buildXIntentUrl } from '../lib/xIntentUrl.js';
 import { buildRecentCardHtml } from '../lib/liveRecentHoverCard.js';
@@ -26,6 +26,7 @@ import {
 import { toEpochMs } from '../lib/timeAuthority.js';
 import { buildPlatformSectionHtml, platformsErrorHtml } from '../lib/livePlatformsHtml.js';
 import { mountDirectComments } from './liveDirectComments.js';
+import { ShownError, shownErrorMessage } from '../lib/shownError.js';
 import { pickMovers, buildMoversHtml, recentCommentPulse } from '../lib/liveMovers.js';
 
 const elList = /** @type {HTMLElement} */ (document.getElementById('list'));
@@ -281,7 +282,12 @@ function renderHead(l, rankNo, capturedAt, nowMs) {
     ? '<div class="now now--ended"><b>終了</b><span>この配信は終わっています</span></div>'
     : `<div class="now"><b>${now ? `約${num(now)}人` : '—'}</b><span>推定同時視聴</span></div>`;
 
-  return `<div class="live__head">${shot}<div class="live__info"><div class="streamer">${iconHtml}${nameHtml}</div>`
+  // ★2026-12-13 その配信者の応援者順位(/live/total/?streamer=)へ。ID が数字の配信者だけ。
+  const sid = String(s.id || '');
+  const toTotal = /^[1-9]\d{0,17}$/.test(sid)
+    ? `<a class="to-total" href="/live/total/?streamer=${esc(sid)}">応援者順位</a>`
+    : '';
+  return `<div class="live__head">${shot}<div class="live__info"><div class="streamer">${iconHtml}${nameHtml}${toTotal}</div>`
     + `<h2><a href="${esc(wurl)}" target="_blank" rel="noopener noreferrer">${esc(l.title || l.liveId)}</a></h2>`
     + `${times}${urlHtml}</div>${nowHtml}</div>`;
 }
@@ -419,6 +425,7 @@ function showState(msg) {
  *   - 画面には「最終更新 N 秒前」と「次の自動更新まで N 秒」を出す(止まっているときに黙らない)
  */
 const AUTO_REFRESH_MS = 60000;
+const OFFLINE_MSG = '読み込めませんでした。電波のよい所で少し待つと、次の自動更新でもう一度読み込みます。';
 const elRefreshBtns = /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('[data-refresh]'));
 const elCountdown = /** @type {HTMLElement|null} */ (document.getElementById('refreshCountdown'));
 let _loading = false;
@@ -471,7 +478,7 @@ async function withPinnedLive(data) {
       break;
     }
   }
-  if (!data) throw new Error('この配信の情報を取れませんでした。URL を確かめて、少し待ってから「いま更新」を押してください。');
+  if (!data) throw new ShownError('この配信の情報を取れませんでした。URL を確かめて、少し待ってから「いま更新」を押してください。');
   return data;
 }
 
@@ -487,13 +494,14 @@ function load(opts) {
     .then((r) => {
       // ★v0.1.1822: 貼られた配信(?lv=)だけは、一覧がまだ無くても出す。
       if (r.status === 404 && PINNED_LV) return null;
-      if (r.status === 404) throw new Error('まだ集計されていません。しばらくお待ちください。');
-      if (!r.ok) throw new Error(`読み込みに失敗しました (${r.status})`);
+      if (r.status === 404) throw new ShownError('まだ集計されていません。しばらくお待ちください。');
+      if (!r.ok) throw new ShownError(`読み込みに失敗しました (${r.status})`);
       return r.json();
     })
     .then(withPinnedLive)
     .then((data) => { _lastCapturedAt = Number(data && data.capturedAt) || _lastCapturedAt; render(data); prewarmRecent(data); })
-    .catch((e) => showState(String(e && e.message ? e.message : e)))
+    // 電波が無いと「Failed to fetch」など英語が出ていた。こちらで書いた文言だけ出し、ほかは日本語で案内する。
+    .catch((e) => showState(shownErrorMessage(e, OFFLINE_MSG)))
     .finally(() => { setBusy(false); _nextAutoAt = Date.now() + AUTO_REFRESH_MS; });
 }
 
@@ -511,7 +519,7 @@ function loadPlatforms() {
   _platformsLoading = true;
   return fetch('/api/live-platforms', { cache: 'no-store' })
     .then((r) => {
-      if (!r.ok) throw new Error(`ほかの配信サービスの一覧を読み込めませんでした (${r.status})。次の自動更新でもう一度試します。`);
+      if (!r.ok) throw new ShownError(`ほかの配信サービスの一覧を読み込めませんでした (${r.status})。次の自動更新でもう一度試します。`);
       return r.json();
     })
     .then((data) => {
@@ -521,7 +529,7 @@ function loadPlatforms() {
       bindImgFallback(elPlatforms);
     })
     // ★前回の表示が残っているなら消さない(一時的な失敗で空にしない)。
-    .catch((e) => { if (!elPlatforms.children.length) elPlatforms.innerHTML = platformsErrorHtml(String(e && e.message ? e.message : e), FACE.tanuHalf); })
+    .catch((e) => { if (!elPlatforms.children.length) elPlatforms.innerHTML = platformsErrorHtml(shownErrorMessage(e, 'ほかの配信サービスの一覧を読み込めませんでした。次の自動更新でもう一度試します。'), FACE.tanuHalf); })
     .finally(() => { _platformsLoading = false; _nextPlatformsAt = Date.now() + AUTO_REFRESH_MS; });
 }
 
@@ -577,7 +585,7 @@ function tickCountdown() {
   if (!elCountdown) return;
   const left = Math.max(0, Math.ceil((_nextAutoAt - Date.now()) / 1000));
   const ago = _lastCapturedAt ? Math.max(0, Math.round((Date.now() - _lastCapturedAt) / 1000)) : null;
-  elCountdown.textContent = (_loading ? '更新中…' : `次の自動更新まで ${left} 秒`) + (ago != null ? `・データは ${ago < 60 ? `${ago} 秒前` : `${Math.floor(ago / 60)} 分前`}の収集` : '');
+  elCountdown.textContent = (_loading ? '更新中…' : `次の自動更新まで ${left} 秒`) + (ago != null ? `・データは ${ago < 60 ? `${ago}秒前` : minutesAgoText(ago / 60)}の収集` : '');
 }
 
 for (const b of elRefreshBtns) b.addEventListener('click', () => load({ refresh: true }));
@@ -596,7 +604,9 @@ loadPlatforms();
 setInterval(() => { if (!document.hidden && Date.now() >= _nextAutoAt) load({ refresh: true }); }, 1000);
 setInterval(() => { if (!document.hidden && Date.now() >= _nextPlatformsAt) loadPlatforms(); }, 1000);
 setInterval(tickCountdown, 1000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { load({ refresh: true }); loadPlatforms(); } });
+// ★裏タブから戻ったら、次の自動更新の時刻を過ぎているものだけすぐ取り直す。数秒の切り替えのたびに
+//   refresh=1(サーバーで集め直す・1〜5秒)を投げない=サーバーの手間も「次の自動更新まで」の数字も守る。
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; const now = Date.now(); if (now >= _nextAutoAt) load({ refresh: true }); if (now >= _nextPlatformsAt) loadPlatforms(); });
 
 /*
  * ★ホバーで「その時点の発言」(2026-09-15 ユーザー要望「live はホバーしたときだけその時の発言を出す」)

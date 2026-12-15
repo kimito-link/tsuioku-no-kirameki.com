@@ -2,7 +2,7 @@
 //
 // ■ 良い版の条件(全部そろったときだけ印を付ける)
 //   ・版上げの検査(tests・lint・typecheck・build・改善台帳・版の照合)が通っている … 版上げの手順がここまで来た時点で通っている
-//   ・体感の数4つが全部測れている(1つでも未測定なら付けない)
+//   ・体感の数が全部測れている(1つでも未測定なら付けない。記録・会場・スクロール・点滅を含む)
 //   ・正解と違う表示 0人、意味のない変化 0回
 //   ・時間の2つ(新着が札に出るまで・押してから反応まで)が悪の線を超えていない
 // 線の正本は scripts/measure-feel.mjs の FEEL_BUDGET。ここは線を持たない。
@@ -40,7 +40,7 @@ export function knownGoodVerdict(feel) {
 /** 印に添える文。数字と測った条件だけを書く(合否の言葉は足さない)。 */
 export function knownGoodBody(feel, { version, sha }) {
   const lines = [
-    `版 ${version}(${sha})で、版上げの検査が通り、体感の数4つが全部測れて、止める線を超えなかった。`,
+    `版 ${version}(${sha})で、版上げの検査が通り、体感の数${Object.keys(FEEL_BUDGET).length}項目が全部測れて、止める線を超えなかった。`,
     '',
     `測り方: ${feel.instrument || 'measure-feel'}・CPU ${feel.throttle}倍遅い条件・${feel.runs}回の中央値${feel.parallel ? '(同時)' : ''}`,
     '',

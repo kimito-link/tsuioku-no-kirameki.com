@@ -89,7 +89,7 @@ import {
   voicePriorityForImportance,
   applyVoicePersonModeImportance
 } from './voiceBusyPriority.js';
-import { voiceSpeakerKeyForItem } from './voiceAssignment.js';
+import { hasExplicitVoiceAssignment, voiceAssignmentMap, voiceSpeakerKeyForItem } from './voiceAssignment.js';
 import {
   KEY_VOICE_NARROW_MODE, KEY_VOICE_WEAK_PC, prepareVoiceStyleIds, rememberWeakVoicePc, forgetWeakVoicePcIfFast
 } from './voiceNarrowing.js';
@@ -491,8 +491,7 @@ export class VoicePlayer {
     } catch {
       bag = {};
     }
-    const rawAssignments = bag[this.VOICE_ASSIGNMENTS_KEY];
-    this.assignments = (!rawAssignments || typeof rawAssignments !== 'object' || Array.isArray(rawAssignments)) ? {} : rawAssignments;
+    this.assignments = voiceAssignmentMap(bag[this.VOICE_ASSIGNMENTS_KEY]);
     this.readNameEnabled = bag[this.VOICE_READ_NAME_KEY] === true;
     this.volumePercent = normalizeVoiceVolumePercent(bag[KEY_VOICE_VOLUME_PERCENT]);
     this.ngKeys = voiceNgKeySet(bag[COMEVIEW_NG_STORAGE_KEY]);
@@ -528,6 +527,15 @@ export class VoicePlayer {
         if (sy) setVoiceSymbolSkip(sy.newValue);
         const ch = changes && changes[KEY_VOICE_CHORUS_ENABLED];
         if (ch) this.chorusEnabled = isVoiceChorusEnabled(ch.newValue);
+        // 2026-12-13: コメビュで変えた人ごとの声・名前読みも、開いたままの会場へ次の声から反映する
+        //   (起動時に1回読むだけだったので、会場を開き直すまで名前読みの ON/OFF が効かなかった)。
+        const as = changes && changes[KEY_VOICE_ASSIGNMENTS];
+        if (as) this.assignments = voiceAssignmentMap(as.newValue);
+        const rn = changes && changes[KEY_VOICE_READ_NAME_ENABLED];
+        if (rn) {
+          const nextReadName = rn.newValue === true;
+          if (nextReadName !== this.readNameEnabled) { this.readNameEnabled = nextReadName; this._emitToggle(); }
+        }
         const en = changes && changes[KEY_VOICE_READING_ENABLED];
         if (!en) return;
         const next = en.newValue === true;
@@ -1284,13 +1292,14 @@ export class VoicePlayer {
     // v0.1.1224: 失敗理由を計器へ(_synthesizeTracked が onFailure を渡す)。
     const abort = new AbortController();
     this._synthAborts.add(abort);
+    const explicit = hasExplicitVoiceAssignment(item.userKey, this.assignments);
     const promise = this._synthesizeTracked(
       text,
       {
         ...assigned,
         speedOffset: assigned.speedOffset + effBoost
       },
-      { stream, signal: abort.signal }
+      { stream, signal: abort.signal, explicit }
     ).catch(() => null).finally(() => { this._synthAborts.delete(abort); });
     // v0.1.1089(voice-tempo-realtime-SYNTHESIS §3 Phase 2): 合成起動時点のspeedBoostを保存する。
     //   このWAVは既にこの速度で焼き固まっているため、再生直前に「今」の混雑度と比較して
@@ -1354,7 +1363,8 @@ export class VoicePlayer {
         },
         onTiming: (t) => { timing = t || {}; },
         ...(extra.stream === true ? { stream: true } : {}),
-        ...(extra.signal ? { signal: extra.signal } : {})
+        ...(extra.signal ? { signal: extra.signal } : {}),
+        ...(extra.explicit === true ? { explicit: true } : {})
       });
     } catch (err) {
       started = Promise.reject(err);
@@ -1893,7 +1903,7 @@ export class VoicePlayer {
               ...assigned,
               speedOffset: assigned.speedOffset + effBoostNow
             },
-            { signal: inlineAbort.signal }
+            { signal: inlineAbort.signal, explicit: hasExplicitVoiceAssignment(item.userKey, this.assignments) }
           ).finally(() => { this._synthAborts.delete(inlineAbort); });
           this._rememberClip(voiceClipKey(assigned, inlineText), effBoostNow, inlinePromise.catch(() => null));
         }

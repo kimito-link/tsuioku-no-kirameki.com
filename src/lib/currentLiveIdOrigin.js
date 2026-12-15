@@ -29,11 +29,13 @@
  *
  * @module currentLiveIdOrigin
  */
+import { isBroadcastId } from './broadcastUrl.js';
 
 /** @param {unknown} v @returns {string} 小文字化した lv(不正なら空) */
 function normLv(v) {
   const s = String(v ?? '').trim().toLowerCase();
-  return /^lv\d{1,15}$/.test(s) ? s : '';
+  // ch…(チャンネル枠)も放送 ID として通す(正本は broadcastUrl.js)。lv だけだと ch の配信が「無い」扱いになる。
+  return isBroadcastId(s) ? s : '';
 }
 
 /**

@@ -48,7 +48,7 @@ export function withCommentPostDeadline(promise, ms = COMMENT_POST_DEADLINE_MS) 
 }
 
 /**
- * revertLastSelfPostedComment を呼んでよいかを判定する純関数。
+ * revertSelfPostedItem を呼んでよいかを判定する純関数。
  * 「明確な失敗(result.ok===false かつ timedOut でない)」のときだけ true。
  * タイムアウト/応答不明では楽観表示を取り消さない
  * (ニコ生に届いている可能性があるコメントをレーンから消すと「一瞬載って消える」症状になる)。
@@ -60,4 +60,18 @@ export function shouldRevertOptimisticPost(result) {
   if (!result || typeof result !== 'object') return false;
   if (result.ok !== false) return false;
   return result.timedOut !== true;
+}
+
+/**
+ * 送った控えに「届いたか分からない」印を付けるかを判定する純関数(#1366 の 1)。
+ * 時間切れ(応答不明)のときだけ true。控えは取り消さない(届いている可能性がある)が、
+ * 届いていなかったときに他人の同じ短文へ印を付け続けないよう、照合の窓を短くする
+ * (selfPostedMatcher.js の SELF_POST_UNCONFIRMED_LATE_MS)。
+ *
+ * @param {CommentPostOutcome|null|undefined} result
+ * @returns {boolean}
+ */
+export function shouldMarkOptimisticPostUnconfirmed(result) {
+  if (!result || typeof result !== 'object') return false;
+  return result.ok === false && result.timedOut === true;
 }

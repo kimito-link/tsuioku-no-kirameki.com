@@ -34,8 +34,11 @@ void startAnonNumberClient();
 chrome.storage.local.get(KEY_MOOD_LIGHT_NEGATIVE).then(applyStoredMoodPrefs, () => {});
 import { aggregateMarketingReport } from '../lib/marketingAggregate.js';
 import { applyStoredMoodPrefs, KEY_MOOD_LIGHT_NEGATIVE } from '../lib/moodPrefs.js';
+import { loadEmotionColorOverridesOnce } from './emotionColorOverrideLoad.js';
+loadEmotionColorOverridesOnce();
 import { buildMarketingDashboardHtmlAsync, yieldBetweenMarketingSteps } from '../lib/marketingChartsHtml.js';
-import { buildMediaKitDocument, pickLivesForBroadcaster } from '../lib/mediaKitExport.js';
+import { buildMediaKitDocument } from '../lib/mediaKitExport.js';
+import { hasBroadcasterKey, listPastSameBroadcasterLiveIds } from '../lib/pastSameBroadcasterLiveIds.js';
 import {
   attachCommenterFollowToReport,
   buildHtmlReportDocument,
@@ -56,6 +59,7 @@ import {
   normalizeMarketingExportMaskLabels
 } from '../lib/storageKeys.js';
 import { giftHistoryThrowsStorageKey } from '../lib/kokenGiftHistoryApi.js';
+import { aggregationBroadcasterUserId } from '../lib/excludeBroadcasterFromCommentEntries.js';
 import { adObservationStorageKey } from '../lib/adObservationLog.js';
 import { speechStorageKey } from '../lib/platform/speechTranscript.js';
 import { STREAM_PLATFORMS } from '../lib/platform/streamPlatform.js';
@@ -70,7 +74,8 @@ import { BROADCAST_SUMMARY_MAX_PER_LIVE, openBroadcastSessionSummaryDb, listBroa
 import { listRecentUniqueBroadcastLiveIds } from '../lib/recentBroadcastLiveIds.js';
 import { marketingViewFor, platformIdFromExportRows } from '../lib/platform/marketingPlatformPlan.js';
 import { isVideoReportKind } from '../lib/platform/marketingVideoChapter.js';
-import { isNicoVideoMarketingId } from '../lib/niconico/nicoVideoMarketingSource.js';
+import { isMarketingExportProgramId, isNicoVideoMarketingId } from '../lib/niconico/nicoVideoMarketingSource.js';
+import { isBroadcastId } from '../lib/broadcastUrl.js';
 import { videoCardExportComments, videoCardExportSnapshot, videoCardForMarketingId } from '../lib/videoWatch/videoCardMarketingSource.js';
 import { ytLvMetaForLv } from '../lib/youtube/ytLvKeyBridge.js';
 import { eventScoreRankingStorageKey } from '../lib/eventScoreRankingRelay.js';
@@ -80,7 +85,7 @@ import { NICO_USER_PROFILE_FETCH_MESSAGE_TYPE, normalizeNicoUserProfileResponse 
 import { buildMarketingReportDownloadFilename } from '../lib/exportDownloadFilename.js';
 import { createExportStageProfiler, logExportStageProfileIfEnabled } from '../lib/exportStageProfiler.js';
 import { playReportCompleteVoiceSequence } from '../lib/reportCompleteVoice.js';
-import { isContextInvalidatedError as isExtensionContextInvalidatedError } from '../lib/reportSilentError.js';
+import { marketingExportErrorText } from '../lib/marketingExportErrorText.js';
 import { triggerAnchorBlobDownload } from '../lib/blobDownload.js';
 import { createObjectUrlRevokeQueue } from '../lib/objectUrlRevokeQueue.js';
 import { pickCommentsForExport } from '../lib/pickCommentsForExport.js';
@@ -97,8 +102,9 @@ import { readStoredExportComments, exportCommentsFromStoredRows } from '../lib/y
 import { videoArchiveKey, mergeArchivedExportComments } from '../lib/videoWatch/videoCommentArchive.js';
 import { mergeYtThreadsOntoComments } from '../lib/youtube/ytVideoCommentThreadSnapshot.js';
 import { youtubeTabMatchesVideo } from '../lib/youtube/youtubeExportTabMatch.js';
-import { MARKETING_EXPORT_STATE_PARAM, withMarketingExportState } from '../lib/marketingExportTabState.js';
-import { followerSamplesStorageKey, readStoredFollowerSamples } from '../lib/platform/followerSampleStore.js';
+import { MARKETING_EXPORT_STATE_PARAM, marketingExportTabTitle, withMarketingExportState } from '../lib/marketingExportTabState.js';
+import { followerEndedAtForExport, followerSamplesStorageKey, readStoredFollowerSamples } from '../lib/platform/followerSampleStore.js';
+import { readStoredGiftEvents } from '../lib/giftItemlessCollapse.js';
 
 /**
  * @typedef {{
@@ -122,18 +128,12 @@ import { followerSamplesStorageKey, readStoredFollowerSamples } from '../lib/pla
 
 // ── stage 1: URL からの liveId 取得(live-view-entry.js の liveIdFromUrl と同型) ──
 
-/** @param {unknown} id @returns {boolean} */
-function isExportProgramId(id) {
-  const lv = String(id || '').trim().toLowerCase();
-  return /^lv\d{1,15}$/.test(lv) || /^(sm|so|nm)\d+$/.test(lv);
-}
-
 function liveIdFromUrl() {
   try {
     const lv = String(new URLSearchParams(location.search).get('lv') || '')
       .trim()
       .toLowerCase();
-    return isExportProgramId(lv) ? lv : '';
+    return isMarketingExportProgramId(lv) ? lv : ''; // チャンネル放送(ch…)も開く
   } catch {
     return '';
   }
@@ -453,6 +453,7 @@ function applyWaitLine(line) {
 }
 
 function startWaitCharCycle() {
+  stopWaitCharCycle(); // 二重に回さない
   const lines = exportWaitLinesForKind('marketing');
   if (!lines.length) return;
   waitCycleIdx = 0;
@@ -506,6 +507,7 @@ function markTabFinished(state) {
 function showDoneStage(text) {
   stopWaitCharCycle();
   markTabFinished('done');
+  document.title = marketingExportTabTitle('done');
   const wait = document.getElementById('mktWaitStage');
   const done = document.getElementById('mktDoneStage');
   const doneText = document.getElementById('mktDoneText');
@@ -519,6 +521,7 @@ function showDoneStage(text) {
 function showErrorStage(text, showRetry) {
   stopWaitCharCycle();
   markTabFinished('error');
+  document.title = marketingExportTabTitle('error');
   const wait = document.getElementById('mktWaitStage');
   const err = document.getElementById('mktErrorStage');
   const errText = document.getElementById('mktErrorText');
@@ -531,6 +534,9 @@ function showErrorStage(text, showRetry) {
       err?.classList.remove('is-visible');
       if (wait) wait.style.display = 'flex';
       clearTabFinished();
+      document.title = marketingExportTabTitle('wait');
+      // 待っている間のキャラの台詞をもう一度動かす(止めたままだと、やり直しても固まって見える)
+      startWaitCharCycle();
       void runExport(liveIdFromUrl());
     };
   }
@@ -554,9 +560,6 @@ const SUPPORTER_CODE_MESSAGES = Object.freeze({
   device_limit:
     'このコードは別の PC で使われています(1つのコードで使えるのは1台です)。PC を移すときは、サポーターのページの「この PC に移す」を押してから、もう一度貼り付けてください。'
 });
-
-/** ニコ生で同じ配信者の過去の配信を探すとき、新しい順に見る配信の数(配信者の判定は1配信5行だけ読む)。 */
-const PAST_SAME_BROADCASTER_SCAN_LIMIT = 40;
 
 /**
  * 関所の判定(書き出しが終わった画面の「お試し あと N 日」に使う)。判定に失敗したときは null=何も出さない。
@@ -632,7 +635,7 @@ async function paintLockPitch(lid) {
       platformId = 'youtube';
     }
   }
-  if (!platformId && /^lv\d+$/i.test(lid)) platformId = 'niconico';
+  if (!platformId && isBroadcastId(lid)) platformId = 'niconico'; // ch(チャンネル放送)もニコ生
   const pitch = supporterLockPitch(platformId);
   const title = document.getElementById('mktLockTitle');
   const text = document.getElementById('mktLockText');
@@ -656,6 +659,7 @@ async function paintLockPitch(lid) {
 /** @param {string} lid */
 function showLockStage(lid) {
   stopWaitCharCycle();
+  document.title = marketingExportTabTitle('lock');
   const wait = document.getElementById('mktWaitStage');
   const lock = document.getElementById('mktLockStage');
   const msg = document.getElementById('mktLockMsg');
@@ -680,6 +684,7 @@ function showLockStage(lid) {
       if (r === 'ok' || r === 'offline_open') {
         lock?.classList.remove('is-visible');
         if (wait) wait.style.display = 'flex';
+        document.title = marketingExportTabTitle('wait');
         startWaitCharCycle();
         void runExport(lid);
       }
@@ -691,11 +696,13 @@ function showLockStage(lid) {
 // ── stage 4: メイン処理(既存パイプラインを呼び出し順序・引数不変で実行) ──
 
 /**
- * 保存済みの人数の標本を読む。通信はしない。配信要約の全件も読まない。
+ * 保存済みの人数の標本と、その配信の終わった時刻を読む。通信はしない。配信要約の全件も読まない。
  * 小さい鍵の読みは時間で空にしない（保存済みなら書き出しに出す）。
- * 鍵が空のときだけ、その配信の標本をサービスワーカーのメモリに聞く。
+ * 鍵が空のとき、または疑似 lv(終わった時刻は配信要約にある)のとき、サービスワーカーのメモリに聞く。
+ * 終わった時刻は読む側の判定(終わって10分を過ぎた人数は増えた人数に使わない)に渡す。保存は書き換えない。
  * @param {string} lid
  * @param {Record<string, any> | null | undefined} snapshot
+ * @returns {Promise<{ samples: unknown[], endedAtMs: number | null }>}
  */
 async function followerSamplesForExport(lid, snapshot) {
   /** @type {Record<string, unknown> | null} */
@@ -706,20 +713,24 @@ async function followerSamplesForExport(lid, snapshot) {
     bag = null;
   }
   const stored = readStoredFollowerSamples(lid, snapshot, bag);
-  if (stored.length) return stored;
-  try {
-    const res = await withTimeout(
-      chrome.runtime.sendMessage({ type: 'YT_GET_FOLLOWER_SAMPLES', liveId: lid }),
-      2500,
-      'follower_samples_timeout'
-    );
-    const samples = res && Array.isArray(/** @type {{ samples?: unknown }} */ (res).samples)
-      ? /** @type {{ samples: unknown[] }} */ (res).samples
-      : [];
-    return samples;
-  } catch {
-    return [];
+  /** @type {{ samples?: unknown, endedAt?: unknown } | null} */
+  let fromWorker = null;
+  if (!stored.length || isYtPseudoLvShape(lid)) {
+    try {
+      fromWorker = await withTimeout(
+        chrome.runtime.sendMessage({ type: 'YT_GET_FOLLOWER_SAMPLES', liveId: lid }),
+        2500,
+        'follower_samples_timeout'
+      );
+    } catch {
+      fromWorker = null;
+    }
   }
+  const workerSamples = Array.isArray(fromWorker?.samples) ? /** @type {unknown[]} */ (fromWorker.samples) : [];
+  return {
+    samples: stored.length ? stored : workerSamples,
+    endedAtMs: followerEndedAtForExport(lid, snapshot, fromWorker?.endedAt),
+  };
 }
 
 
@@ -848,6 +859,8 @@ async function runExport(lid) {
     if (videoCardWrap && !snapshot) snapshot = /** @type {WatchMetaSnapshot|null} */ (/** @type {unknown} */ (videoCardExportSnapshot(videoCardWrap)));
   }
 
+  // 人数の標本と終わった時刻は、ほかの読み込みと並べて先に聞いておく(裏方への問い合わせで書き出しを待たせない)
+  const followerRead = followerSamplesForExport(lid, snapshot);
   const mktProf = createExportStageProfiler();
   setWaitStageText('分析中… (1/3) データ取得', 10);
   try {
@@ -908,7 +921,7 @@ async function runExport(lid) {
       comments = mergeYtThreadsOntoComments(comments, pageExportSnap.commentThreads, lid);
     }
     const giftUsersForMarketing = Array.isArray(data[gKey]) ? data[gKey] : [];
-    const giftEventsForMarketing = Array.isArray(data[giftEventsKey]) ? data[giftEventsKey] : [];
+    const giftEventsForMarketing = readStoredGiftEvents(data[giftEventsKey]);
     const giftHistoryThrowsForMarketing = Array.isArray(data[giftThrowsKey]) ? data[giftThrowsKey] : [];
     const giftSubAppHistoryRaw =
       data[giftSubKey] && typeof data[giftSubKey] === 'object' ? data[giftSubKey] : null;
@@ -919,7 +932,7 @@ async function runExport(lid) {
     }
     mktProf.mark('read');
     const heavyMkt = comments.length > HTML_REPORT_HEAVY_COMMENT_THRESHOLD;
-    const reportBroadcasterUid = String(snapshot?.broadcasterUserId || '').trim();
+    const reportBroadcasterUid = aggregationBroadcasterUserId(snapshot); // ポップアップ・HTML レポートと同じ配信者の決め方
     // スナップショットが無い(配信中に横の欄を開かなかった)ときは、記録の行のサービスで決める(Twitch 等を YouTube の言葉で出さない)
     const platformHint = String(snapshot?.platform || (isYtPseudoLvShape(lid) ? platformIdFromExportRows(comments) || 'youtube' : '')).trim();
     const marketingView = marketingViewFor(platformHint || undefined);
@@ -956,7 +969,7 @@ async function runExport(lid) {
     setWaitStageText('分析中… (2/3) 集計・画像準備', 35);
     await yieldToBrowserPaint();
     const kind = /** @type {{contentKind?: string}|undefined} */ (facts)?.contentKind;
-    const contentKind = kind === 'live_replay' || kind === 'live' || (!marketingView && /^lv\d+$/.test(lid) && !isYtPseudoLvShape(lid))
+    const contentKind = kind === 'live_replay' || kind === 'live' || (!marketingView && isBroadcastId(lid) && !isYtPseudoLvShape(lid))
       ? 'live' : kind;
     const report = aggregateMarketingReport(comments, lid, { broadcasterUserId: reportBroadcasterUid, contentKind });
     mktProf.mark('aggregate');
@@ -989,38 +1002,40 @@ async function runExport(lid) {
           const pastLimit = comments.length > 8000 ? 4 : 8;
           const currentMeta = marketingView ? ytLvMetaForLv(lid) : null;
           // ニコ生で配信者が分かるときは、多めに遡って同じ配信者の配信を探す(他の人の配信の常連を混ぜない)。
-          const nicoByBroadcaster = !marketingView && Boolean(reportBroadcasterUid);
-          let recentLiveIds = await listRecentUniqueBroadcastLiveIds(sumDb, {
-            limit: nicoByBroadcaster ? PAST_SAME_BROADCASTER_SCAN_LIMIT : pastLimit,
-            excludeLiveId: lid,
-            // ニコ生は絞らない。他サービスは、配信キーが分かって同じサービスのときだけ混ぜる。
-            ...(marketingView
-              ? {
-                  acceptLiveId: (id) => {
-                    const meta = ytLvMetaForLv(id);
-                    if (!meta || meta.platform !== marketingView.id) return false;
-                    if (currentMeta?.channelId && meta.channelId && currentMeta.channelId !== meta.channelId) return false;
-                    return true;
-                  },
-                }
-              : {}),
-          });
-          if (nicoByBroadcaster && recentLiveIds.length) {
-            // 配信者の判定は数行で足りる(メディアキットと同じ pickLivesForBroadcaster)。
-            const probeRows = await Promise.all(
-              recentLiveIds.map((id) => listBroadcastSessionSummaryForLive(sumDb, id, 5).catch(() => /** @type {unknown[]} */ ([])))
-            );
-            const probe = new Map(recentLiveIds.map((id, i) => [id, probeRows[i] || []]));
-            const same = pickLivesForBroadcaster(recentLiveIds, probe, {
-              broadcasterUserId: reportBroadcasterUid,
+          //   選び方は HTML レポートの「きらめきの賞」と同じ正本(pastSameBroadcasterLiveIds.js)。
+          //   チャンネル放送(userId が取れない)は配信者ページ(ch.nicovideo.jp/…)で同じチャンネルの番組を拾う。
+          const nicoBroadcasterKey = { broadcasterUserId: reportBroadcasterUid, broadcasterPageUrl: snapshot?.broadcasterPageUrl };
+          const nicoByBroadcaster = !marketingView && hasBroadcasterKey(nicoBroadcasterKey);
+          /** @type {string[]} */
+          let recentLiveIds;
+          if (nicoByBroadcaster) {
+            const { scannedLiveIds, sameLiveIds } = await listPastSameBroadcasterLiveIds(sumDb, {
+              ...nicoBroadcasterKey,
               currentLiveId: lid,
               limit: pastLimit,
-            }).filter((id) => String(id).toLowerCase() !== String(lid).toLowerCase());
-            pastSameBroadcasterLiveIds = same;
+            });
+            pastSameBroadcasterLiveIds = sameLiveIds;
             // 同じ配信者の配信が1つも無いときは、今までどおり直近の配信で突き合わせる。
-            recentLiveIds = same.length ? same : recentLiveIds.slice(0, pastLimit);
-          } else if (marketingView && currentMeta?.channelId) {
-            pastSameBroadcasterLiveIds = recentLiveIds.filter((id) => ytLvMetaForLv(id)?.channelId === currentMeta.channelId);
+            recentLiveIds = sameLiveIds.length ? sameLiveIds : scannedLiveIds.slice(0, pastLimit);
+          } else {
+            recentLiveIds = await listRecentUniqueBroadcastLiveIds(sumDb, {
+              limit: pastLimit,
+              excludeLiveId: lid,
+              // ニコ生は絞らない。他サービスは、配信キーが分かって同じサービスのときだけ混ぜる。
+              ...(marketingView
+                ? {
+                    acceptLiveId: (id) => {
+                      const meta = ytLvMetaForLv(id);
+                      if (!meta || meta.platform !== marketingView.id) return false;
+                      if (currentMeta?.channelId && meta.channelId && currentMeta.channelId !== meta.channelId) return false;
+                      return true;
+                    },
+                  }
+                : {}),
+            });
+            if (marketingView && currentMeta?.channelId) {
+              pastSameBroadcasterLiveIds = recentLiveIds.filter((id) => ytLvMetaForLv(id)?.channelId === currentMeta.channelId);
+            }
           }
           if (!recentLiveIds.length) return [];
           const pastArrays = await Promise.all(recentLiveIds.map((id) => readAllCommentsForLive(id)));
@@ -1088,8 +1103,8 @@ async function runExport(lid) {
     // v0.1.1712〜: メディアキットを分析レポートの1章として同じ HTML に入れる(タブ・iframe は使わない)。失敗・打ち切りでも分析レポートは必ず出す(fail-soft)。
     //   応援者の名前は、分析レポートと同じ「共有用に伏せる」設定に従う。
     setWaitStageText('メディアキットをまとめています…', 85);
+    const { samples: followerSamples, endedAtMs: followerEndedAtMs } = await followerRead;
     let mediaKitHtml = '';
-    const followerSamples = await followerSamplesForExport(lid, snapshot);
     try {
       const kit = await withTimeout(
         buildMediaKitDocument({
@@ -1106,6 +1121,7 @@ async function runExport(lid) {
           broadcasterUserId: String(snapshot?.broadcasterUserId || '').trim(),
           currentLiveId: lid,
           followerSamples,
+          followerEndedAtMs,
           platformId: marketingView ? marketingView.id : 'niconico'
         }),
         60_000,
@@ -1150,6 +1166,7 @@ async function runExport(lid) {
       programStartAtMs: Number(snapshot?.programStartAtMs || snapshot?.startAtMs) || undefined,
       ...(videoReportForMkt ? { videoReport: videoReportForMkt } : {}),
       followerSamples,
+      followerEndedAtMs,
       maskShareLabels: maskShareLabels,
       anonymousIdenticonResolver: getCachedAnonymousIdenticonDataUrl,
       liveIcons,
@@ -1216,15 +1233,8 @@ async function runExport(lid) {
     const msg = String(
       e && typeof e === 'object' && 'message' in e ? /** @type {{ message?: unknown }} */ (e).message : e || 'marketing_dl_error'
     );
-    if (isExtensionContextInvalidatedError(msg)) {
-      showErrorStage(
-        '拡張が更新されました。\nこのタブを閉じて、拡張のポップアップから開き直してください。'
-      );
-    } else if (msg === 'marketing_storage_timeout') {
-      showErrorStage('分析がタイムアウトしました。', true);
-    } else {
-      showErrorStage(`エラー: ${msg}`, true);
-    }
+    const shown = marketingExportErrorText(msg);
+    showErrorStage(shown.text, shown.retry);
   }
 }
 

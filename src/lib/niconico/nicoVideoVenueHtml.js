@@ -11,9 +11,11 @@
  *   横の欄のカードの中に出す。描いた席の数と色は計器(pageCaptureGauge.js)へ「出ている数」として渡す(作った数ではない)。
  */
 import { buildVideoVenueGridModel, videoSeatEligibleAuthorCount, VIDEO_GRID_LEGEND } from '../videoVenueGrid.js';
+import { EMOTION_COMPACT_CLASS, isGrayEmotionDisplay } from '../commentEmotionHeatmap.js';
 import { resolveViewerBehaviorAvatarUrl } from '../viewerBehavior.js';
 import { isSafeForeignProfileUrl } from '../personDisplayResolver.js';
 import { COMMENT_TOPICS_CSS } from '../commentTopics.js';
+import { videoAuthorLineHtml, videoAuthorFaceInitial, VIDEO_REPLY_AUTHOR_CSS } from '../videoWatch/videoReplyAuthor.js';
 
 /** 横の欄は狭いので、席は一度にこの数だけ描く。続きはボタンで同じ数ずつ足す(全員を一度に DOM にしない) */
 export const NICO_VIDEO_VENUE_SEATS_SHOWN = 24;
@@ -91,7 +93,7 @@ export function nicoVideoVenueInnerHtml(venue, platform = 'niconico') {
     const avatar = resolveViewerBehaviorAvatarUrl(s.userId, s.avatarUrl, platform);
     const faceImg = avatar
       ? `<img class="nlsb-nvv__face" src="${esc(avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" width="28" height="28">`
-      : `<span class="nlsb-nvv__face nlsb-nvv__face--none" aria-hidden="true">${esc(String(s.name || '?').slice(0, 1))}</span>`;
+      : `<span class="nlsb-nvv__face nlsb-nvv__face--none" aria-hidden="true">${esc(videoAuthorFaceInitial(s.name))}</span>`;
     // v0.1.2308: ライブの席と同じく、顔と名前を押すとその人のアカウントを開く(サービスごとに安全な住所だけ)
     const href = seatProfileHref(s, platform);
     const face = href ? `<a class="nlsb-nvv__face-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer" title="${esc(s.name || '')}">${faceImg}</a>` : faceImg;
@@ -103,26 +105,26 @@ export function nicoVideoVenueInnerHtml(venue, platform = 'niconico') {
     const repliesList = Array.isArray(s.replies) ? s.replies : [];
     const replyTotal = Number(s.replyCount) > 0 ? Math.floor(Number(s.replyCount)) : repliesList.length;
     const repliesHtml = replyTotal > 0
-      ? `<div class="nlsb-nvv__replies" aria-label="このコメントへの返信">` +
+      ? `<div class="nlsb-nvv__replies nl-reply-surface" aria-label="このコメントへの返信">` +
         `<span class="nlsb-nvv__replies-head">↳ 返信 ${esc(replyTotal.toLocaleString('ja-JP'))} 件</span>` +
         (repliesList.length
           ? `<ul class="nlsb-nvv__replies-list">` +
             repliesList.slice(0, 3).map((/** @type {any} */ r) =>
+              // 2026-12-09: 返した人の顔・名前(@ハンドル)・✓・投稿者の札(会場・人ごと欄と同じ部品)
               `<li class="nlsb-nvv__reply">` +
-              (r.kind === 'creator' ? `<span class="nlsb-nvv__reply-tag">投稿者</span>` : '') +
-              `<span class="nlsb-nvv__reply-author">${esc(r.name || '視聴者')}</span>` +
+              videoAuthorLineHtml({ ...r, isCreator: r.kind === 'creator', channelId: r.id }, platform) +
               (r.text ? `<span class="nlsb-nvv__reply-text">${esc(r.text)}</span>` : '') +
               `</li>`
             ).join('') +
-            (replyTotal > 3 ? `<li class="nlsb-nvv__reply nlsb-nvv__reply--more">ほか ${(replyTotal - 3).toLocaleString('ja-JP')} 件</li>` : '') +
+            (replyTotal > Math.min(3, repliesList.length) ? `<li class="nlsb-nvv__reply nlsb-nvv__reply--more nl-reply-more">ほか ${(replyTotal - Math.min(3, repliesList.length)).toLocaleString('ja-JP')} 件</li>` : '') +
             `</ul>`
           : '') +
         `</div>`
       : '';
     return (
-      `<li class="nlsb-nvv__seat" data-emotion="${esc(s.emotion.kind)}" data-sentiment="${esc(s.sentiment)}">` +
+      `<li class="nlsb-nvv__seat${isGrayEmotionDisplay(s.emotion) ? ` ${EMOTION_COMPACT_CLASS}` : ''}" data-emotion="${esc(s.emotion.kind)}" data-sentiment="${esc(s.sentiment)}">` +
       face +
-      `<div class="nlsb-nvv__bubble" style="border-color:${esc(s.emotion.color)}">` +
+      `<div class="nlsb-nvv__bubble" style="--tone:${esc(s.emotion.color)}">` +
       `<span class="nlsb-nvv__ico" style="background:${esc(s.emotion.color)};color:${ink}" title="${esc(s.emotion.label)}">${esc(s.emotion.icon)}</span>` +
       nameHtml +
       `<span class="nlsb-nvv__text">${esc(s.text)}</span>` +
@@ -147,7 +149,10 @@ export function nicoVideoVenueInnerHtml(venue, platform = 'niconico') {
   );
 }
 
-/** 横の欄の CSS(popup.html に置く・クラス名だけ。ユーザーの文字は入れない) */
+/** 横の欄の CSS(popup.html に置く・クラス名だけ。ユーザーの文字は入れない)
+ *  2026-12-13(りんく「追憶でふきだしがついていないユーザーがいる」): 灰(ふつう・疑問)の席は顔・名前・時刻を隠し、
+ *  枠も地も消して暗い欄に本文だけを置いていたため、その人だけ吹き出しの無い文字の行に見えた。
+ *  灰の席も顔・名前・時刻つきの吹き出しにする。灰は枠を細く(1px)・文字を太くしない・印を出さないだけで落ち着かせる。 */
 export const NICO_VIDEO_VENUE_CSS = `
 .nlsb-nvv{margin:8px 0;padding:8px;border-radius:10px;background:#141d2a;color:#f4f1ea}
 .nlsb-nvv__mood{display:flex;flex-direction:column;gap:4px;margin-bottom:6px}
@@ -158,19 +163,17 @@ export const NICO_VIDEO_VENUE_CSS = `
 .nlsb-nvv__seats{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .nlsb-nvv__seat{display:flex;gap:6px;align-items:flex-start}
 .nlsb-nvv__face{width:28px;height:28px;border-radius:50%;flex:none;object-fit:cover;background:#2a3445;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
-.nlsb-nvv__bubble{position:relative;flex:1;min-width:0;padding:4px 8px 4px 24px;border:2px solid #f3efe6;border-radius:10px;background:#fffdf8;color:#1d2330;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.nlsb-nvv__bubble{position:relative;flex:1;min-width:0;padding:4px 8px 4px 24px;border:2px solid color-mix(in srgb,var(--tone,#f3efe6) 70%,#fffdf8);border-radius:10px;background:color-mix(in srgb,var(--tone,#fffdf8) 8%,#fffdf8);color:#1d2330;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
 .nlsb-nvv__ico{position:absolute;left:4px;top:4px;width:16px;height:16px;border-radius:50%;font-size:10px;line-height:16px;text-align:center}
 .nlsb-nvv__name{display:block;font-size:10px;color:#5b6475;font-weight:700}
 .nlsb-nvv__text{display:block}
-.nlsb-nvv__meta{display:block;font-size:10px;color:#7a8191}
-.nlsb-nvv__replies{margin-top:4px;padding:4px 6px;border-left:2px solid #93c5fd;background:rgba(59,130,246,.06);border-radius:4px;font-size:11px;line-height:1.35}
+.nlsb-nvv__meta{display:block;font-size:10px;color:#5f6878}
+.nlsb-nvv__replies{margin-top:4px;padding:4px 6px;border-left:2px solid #93c5fd;font-size:11px;line-height:1.35}
 .nlsb-nvv__replies-head{display:block;font-size:10px;font-weight:700;color:#1d4ed8;margin-bottom:2px}
 .nlsb-nvv__replies-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
-.nlsb-nvv__reply{display:flex;flex-wrap:wrap;gap:4px;align-items:baseline}
-.nlsb-nvv__reply-tag{display:inline-block;padding:0 4px;border-radius:4px;background:#dbeafe;color:#1e40af;font-size:9px;font-weight:700}
-.nlsb-nvv__reply-author{font-weight:700;color:#334155;font-size:10px}
-.nlsb-nvv__reply-text{color:#1f2937}
-.nlsb-nvv__reply--more{font-size:10px;color:#64748b}
+.nlsb-nvv__reply{display:flex;flex-direction:column;gap:1px}
+.nlsb-nvv__reply-text{color:#1f2937;padding-left:22px}
+.nlsb-nvv__reply--more{font-size:10px}
 .nlsb-nvv__legend{margin:6px 0 0;font-size:10px;color:#c9cfda}
 .nlsb-nvv__more{margin:8px 0 0}
 .nlsb-nvv__more button{display:block;width:100%;box-sizing:border-box;margin:0;padding:10px 12px;min-height:40px;border:1px solid rgba(255,216,138,.85);border-radius:999px;background:linear-gradient(180deg,rgba(255,196,77,.95),rgba(240,160,40,.95));color:#2a1a00;box-shadow:0 2px 6px rgba(0,0,0,.25);font:inherit;font-size:13px;font-weight:700;text-decoration:none;cursor:pointer}
@@ -185,4 +188,9 @@ export const NICO_VIDEO_VENUE_CSS = `
 .nlsb-related__thumb{flex:none;border-radius:4px;object-fit:cover}
 .nlsb-related__title{font-weight:600;line-height:1.3}
 .nlsb-related__ch,.nlsb-related__meta{opacity:.75}
-` + COMMENT_TOPICS_CSS;
+.nlsb-nvv__seat.nl-emotion-compact .nlsb-nvv__ico{display:none}
+.nlsb-nvv__seat.nl-emotion-compact .nlsb-nvv__bubble{padding:4px 8px;border-width:1px}
+.nlsb-nvv__seat.nl-emotion-compact .nlsb-nvv__text{font-weight:500;color:#3b4556}
+.nlsb-nvv__seat:not(.nl-emotion-compact) .nlsb-nvv__bubble{border-width:2px}
+.nlsb-nvv__seat:not(.nl-emotion-compact) .nlsb-nvv__text{font-weight:700}
+` + COMMENT_TOPICS_CSS + VIDEO_REPLY_AUTHOR_CSS;

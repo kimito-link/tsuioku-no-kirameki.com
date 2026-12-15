@@ -51,6 +51,24 @@ export function isNiconicoAnonymousUserId(userId) {
 }
 
 /**
+ * 保存されたコメント行が 184(匿名)か（★保存行の 184 判定の正本・2026-12-15）。
+ *   - userId があれば userId で決める(`isNiconicoAnonymousUserId`)。数値 ID なら is184:true が残っていても 184 ではない。
+ *   - userId が無い行だけ、保存された `is184` の印を使う。
+ * 旧い decodeChat は Chat の field 7(公式の定義では Chat.Modifier・その field 1 は表示位置 naka/shita/ue)を
+ * 184 の印と読んでいたため、下・上に出たコメント(運営・コマンド付きなど)の行に is184:true が保存されている。
+ * 公式の定義に 184 の印は無く、184 は hashed_user_id(a: など)だけがあって raw_user_id が無い形で分かる。
+ * @param {unknown} row
+ * @returns {boolean}
+ */
+export function isStoredComment184(row) {
+  if (!row || typeof row !== 'object') return false;
+  const r = /** @type {{ userId?: unknown, is184?: unknown }} */ (row);
+  const uid = String(r.userId ?? '').trim();
+  if (uid) return isNiconicoAnonymousUserId(uid);
+  return r.is184 === true;
+}
+
+/**
  * ニコ生が匿名コメントに付けることがある「user + 英数字」形式の自動表示名。
  * 実質プロフィールではないので応援段の「強い表示名」には使わない。
  * @param {unknown} nickname

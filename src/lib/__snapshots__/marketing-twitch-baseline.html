@@ -532,6 +532,56 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 .mkt-atm-eb__n{margin:0;text-align:right;font-variant-numeric:tabular-nums;font-size:.82rem;font-weight:700;color:#cbd5e1}
 .mkt-atm-barnote{margin:.4rem 0 .8rem;color:#cbd5e1;font-size:.86rem;line-height:1.55}
 
+  .nlsb-atm__thermo { position: relative; height: 22px; margin: 2px 0 0; }
+  .nlsb-atm__track {
+    position: absolute;
+    left: 11px;
+    right: 11px;
+    top: 7px;
+    height: 8px;
+    border-radius: 99px;
+  }
+  .nlsb-atm__needle {
+    position: absolute;
+    top: 1px;
+    /* 帯の両端(顔の中心)を 0 と 1 にする。帯は左右 11px 内側にある */
+    left: calc(11px + var(--nl-needle, 0.5) * (100% - 22px));
+    z-index: 3;
+    width: 4px;
+    height: 20px;
+    margin-left: -2px;
+    border-radius: 2px;
+    background: #fff;
+    box-shadow: 0 0 0 1.5px rgb(0 0 0 / 75%);
+    transition: left 1.5s ease;
+  }
+  .nlsb-atm__face {
+    position: absolute;
+    top: 0;
+    z-index: 2;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 35%);
+  }
+  .nlsb-atm__face.is-neg { left: 0; }
+  .nlsb-atm__face.is-mid { left: 50%; margin-left: -11px; }
+  .nlsb-atm__face.is-pos { right: 0; }
+  .nlsb-atm__temp { flex: 0 0 auto; font-weight: 800; white-space: nowrap; }
+  .nlsb-atm__temp.is-neg { color: #7ea8f5; }
+  .nlsb-atm__temp.is-mid { color: #cbd5e1; }
+  .nlsb-atm__temp.is-pos { color: #f2545b; }
+  .nlsb-atm--light .nlsb-atm__temp.is-pos, .mkt-shell--warm .nlsb-atm__temp.is-pos { color: #c8323a; }
+  .nlsb-atm--light .nlsb-atm__temp.is-neg, .mkt-shell--warm .nlsb-atm__temp.is-neg { color: #2f6fe0; }
+  .nlsb-atm--light .nlsb-atm__temp.is-mid, .mkt-shell--warm .nlsb-atm__temp.is-mid { color: #5a4a32; }
+  .nlsb-atm--slim .nlsb-atm__temp { font-size: 11px; }
+  .nlsb-atm.nlsb-atm--slim { flex-wrap: wrap; }
+  .nlsb-atm--slim .nlsb-atm__thermo { flex: 1 1 220px; width: auto; min-width: min(100%, 168px); height: 22px; margin: 0; }
+  .mkt-atm-mood + .nlsb-atm__thermo { margin: 0 0 .7rem; }
+
   .nlsb-topics{margin:0 0 8px;padding:8px 10px 9px;border-radius:12px;background:#fffaf3;border:1px solid #e0d0b0;color:#3a2a18}
   .nlsb-topics__k{font-size:11px;font-weight:800;letter-spacing:.04em;color:#8a5a00;margin:0 0 6px}
   .nlsb-topics__chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -789,7 +839,8 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 <h2>場の空気バランス</h2>
 <p class="mkt-note">本文のあるコメント 5 件を、会場と同じ気持ちの辞書で「応援・称賛」「笑い・盛り上がり」「共感・日常」「質問・反応」に束ねました。新しい分類は増やしていません。</p>
 <div class="mkt-atm-topics"><div class="nlsb-topics nlsb-topics--dark" data-topics="few"><div class="nlsb-topics__k">いまの話題</div><p class="nlsb-topics__empty">まだ話題が見えません</p><p class="nlsb-topics__why">コメントが増えると、よく出る言葉がここに並びます。</p></div></div>
-<p class="mkt-atm-mood">場の空気 · 落ち着いている</p>
+<p class="mkt-atm-mood">場の空気 · 落ち着いている · <span class="nlsb-atm__temp is-mid">どちらでもない</span></p>
+<div class="nlsb-atm__thermo" role="img" aria-label="場の空気はどちらでもない。左のこん太がネガティブ、真ん中のりんくがどちらでもない、右のたぬ姉がポジティブ" title="場の空気 どちらでもない"><span class="nlsb-atm__track" style="background:linear-gradient(90deg, #4c8dff 0%, #4c8dff 6%, #7ea8f5 28%, #a3acb8 50%, #ef8589 70.5%, #f2545b 91%, #f2545b 100%)"></span><span class="nlsb-atm__face is-neg" style="background-image:url(&quot;images/yukkuri-charactore-english/konta/kitsune-yukkuri-half-eyes-mouth-closed.thumb128.png&quot;)"></span><span class="nlsb-atm__face is-mid" style="background-image:url(&quot;images/yukkuri-charactore-english/link/link-yukkuri-normal-mouth-closed.thumb128.png&quot;)"></span><span class="nlsb-atm__face is-pos" style="background-image:url(&quot;images/yukkuri-charactore-english/tanunee/tanuki-yukkuri-smile-mouth-open.thumb128.png&quot;)"></span><span class="nlsb-atm__needle" style="--nl-needle:0.5"></span></div>
 <div class="mkt-atm-bar" role="img" aria-label="場の空気バランスの帯"><span class="nlsb-atm__seg" data-band="daily" style="flex-grow:1000;background:#a3acb8" title="共感・日常（ふつう） 100%"></span></div>
 <ul class="mkt-atm-legend"><li><span class="mkt-atm-swatch" style="background:#f2545b" title="応援"></span><span class="mkt-atm-swatch" style="background:#f16a6f" title="感動"></span><span>応援・称賛 0件（0%）</span><span class="mkt-atm-legend__kinds">応援 0・感動 0</span></li><li><span class="mkt-atm-swatch" style="background:#f07378" title="驚き"></span><span class="mkt-atm-swatch" style="background:#e28c91" title="楽しい"></span><span>笑い・盛り上がり 0件（0%）</span><span class="mkt-atm-legend__kinds">驚き 0・楽しい 0</span></li><li><span class="mkt-atm-swatch" style="background:#a3acb8" title="ふつう"></span><span class="mkt-atm-swatch" style="background:#88a9e4" title="少し気になる"></span><span>共感・日常 5件（100%）</span><span class="mkt-atm-legend__kinds">ふつう 5・少し気になる 0</span></li><li><span class="mkt-atm-swatch" style="background:#a3acb8" title="疑問"></span><span>質問・反応 0件（0%）</span></li></ul>
 <p class="mkt-atm-spread">落ち着いた空気 ・ 上位3人 100% ・ 1人あたり 1.7件</p>
@@ -839,8 +890,9 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
   if(!btn)return;
   btn.addEventListener('click',function(){
     var t="コメント量が少なめなので、代表コメントと時間帯の傾向だけを控えめに見ます。";
-    if(navigator.clipboard){navigator.clipboard.writeText(t).then(function(){btn.textContent='✅ コピーしました';setTimeout(function(){btn.textContent='📋 一言まとめをコピー';},2000);})}
-    else{var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();btn.textContent='✅ コピーしました';setTimeout(function(){btn.textContent='📋 一言まとめをコピー';},2000);}
+    function done(ok){btn.textContent=ok?'✅ コピーしました':'コピーできませんでした';setTimeout(function(){btn.textContent='📋 一言まとめをコピー';},2000);}
+    function fb(){var ok=false;try{var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove();}catch(e){}done(ok);}
+    if(navigator.clipboard){navigator.clipboard.writeText(t).then(function(){done(true);},fb);}else{fb();}
   });
 })();
 </script>
@@ -1471,7 +1523,7 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
 <section id="mkt-json" class="mkt-section mkt-section--embed" aria-label="JSON データ">
 <h2>表計算・ツール向け JSON</h2>
 <p class="mkt-note">手元用のため ID がそのまま入ります。第三者に渡すときは拡張の「伏せ字」チェック付きで書き出してください。 中身は <code>id="nl-marketing-export-v1"</code> の <code>script</code> 要素にあります（<code>schemaVersion</code>・<code>report</code> 形式）。</p>
-<script type="application/json" id="nl-marketing-export-v1">{"schemaVersion":1,"exportedAt":"2026-03-01T06:00:00.000Z","maskShareLabels":false,"slimForHeavyExport":false,"liveId":"lv900000000001","report":{"liveId":"lv900000000001","totalComments":5,"uniqueUsers":3,"identifiedUsers":3,"unattributedComments":0,"avgCommentsPerUser":1.7,"medianCommentsPerUser":2,"peakMinute":0,"peakMinuteCount":1,"durationMinutes":4,"commentsPerMinute":1.3,"topUsers":[{"userId":"8000000000","nickname":"viewer-0","avatarUrl":"","count":2,"firstAt":1772334000000,"lastAt":1772334180000,"accountStatus":0},{"userId":"8000000001","nickname":"viewer-1","avatarUrl":"","count":2,"firstAt":1772334060000,"lastAt":1772334240000,"accountStatus":0},{"userId":"8000000002","nickname":"viewer-2","avatarUrl":"","count":1,"firstAt":1772334120000,"lastAt":1772334120000,"accountStatus":0}],"allNumericCommenters":[{"userId":"8000000000","nickname":"viewer-0","avatarUrl":"","count":2,"firstAt":1772334000000,"lastAt":1772334180000,"accountStatus":0},{"userId":"8000000001","nickname":"viewer-1","avatarUrl":"","count":2,"firstAt":1772334060000,"lastAt":1772334240000,"accountStatus":0},{"userId":"8000000002","nickname":"viewer-2","avatarUrl":"","count":1,"firstAt":1772334120000,"lastAt":1772334120000,"accountStatus":0}],"timeline":[{"minute":0,"count":1,"uniqueUsers":1},{"minute":1,"count":1,"uniqueUsers":1},{"minute":2,"count":1,"uniqueUsers":1},{"minute":3,"count":1,"uniqueUsers":1},{"minute":4,"count":1,"uniqueUsers":1}],"segmentCounts":{"heavy":0,"mid":0,"light":2,"once":1},"segmentPcts":{"heavy":0,"mid":0,"light":66.7,"once":33.3},"hourDistribution":[0,0,0,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"textStats":{"avgChars":7,"medianChars":7,"withUrlCount":0,"withEmojiCount":0,"pctWithUrl":0,"pctWithEmoji":0},"selfPostedCount":0,"selfPostedPct":0,"is184":{"count184":0,"knownCount":0,"pctOfKnown":0},"premium":{"premiumCount":0,"standardCount":0,"knownCount":0,"pctPremiumOfKnown":0},"timelineCumulative":[1,2,3,4,5],"timelineRolling5Min":[1,2,3,4,5],"maxSilenceGapMs":60000,"vposThirds":null,"quarterEngagement":{"uniqueCommentersFirstQuarter":2,"uniqueCommentersLastQuarter":2,"uniqueCommentersBothQuarters":2,"skippedShortSpan":false},"interestArrivalSummary":{"totalArrivals":0,"uniqueTags":0,"messageCount":0,"topTags":[]},"supportRows":[{"id":"o5","liveId":"lv900000000001","commentNo":"6","text":"レイドで来ました","userId":"8000000002","nickname":"viewer-2","avatarUrl":"","capturedAt":1772334300000,"ytKind":"tw_raid","ytPlatform":"twitch","ytAmount":42,"ytCurrency":"","ytChannelId":"tw:viewer"}]},"platform":"twitch","idAliases":[{"userId":"8000000002","serviceId":"tw:viewer"}]}</script>
+<script type="application/json" id="nl-marketing-export-v1">{"schemaVersion":1,"exportedAt":"2026-03-01T06:00:00.000Z","maskShareLabels":false,"slimForHeavyExport":false,"liveId":"lv900000000001","report":{"liveId":"lv900000000001","totalComments":5,"uniqueUsers":3,"identifiedUsers":3,"unattributedComments":0,"avgCommentsPerUser":1.7,"medianCommentsPerUser":2,"peakMinute":0,"peakMinuteCount":1,"durationMinutes":4,"commentsPerMinute":1.3,"topUsers":[{"userId":"8000000000","nickname":"viewer-0","avatarUrl":"","count":2,"firstAt":1772334000000,"lastAt":1772334180000},{"userId":"8000000001","nickname":"viewer-1","avatarUrl":"","count":2,"firstAt":1772334060000,"lastAt":1772334240000},{"userId":"8000000002","nickname":"viewer-2","avatarUrl":"","count":1,"firstAt":1772334120000,"lastAt":1772334120000}],"allNumericCommenters":[{"userId":"8000000000","nickname":"viewer-0","avatarUrl":"","count":2,"firstAt":1772334000000,"lastAt":1772334180000},{"userId":"8000000001","nickname":"viewer-1","avatarUrl":"","count":2,"firstAt":1772334060000,"lastAt":1772334240000},{"userId":"8000000002","nickname":"viewer-2","avatarUrl":"","count":1,"firstAt":1772334120000,"lastAt":1772334120000}],"timeline":[{"minute":0,"count":1,"uniqueUsers":1},{"minute":1,"count":1,"uniqueUsers":1},{"minute":2,"count":1,"uniqueUsers":1},{"minute":3,"count":1,"uniqueUsers":1},{"minute":4,"count":1,"uniqueUsers":1}],"segmentCounts":{"heavy":0,"mid":0,"light":2,"once":1},"segmentPcts":{"heavy":0,"mid":0,"light":66.7,"once":33.3},"hourDistribution":[0,0,0,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"textStats":{"avgChars":7,"medianChars":7,"withUrlCount":0,"withEmojiCount":0,"pctWithUrl":0,"pctWithEmoji":0},"selfPostedCount":0,"selfPostedPct":0,"is184":{"count184":0,"knownCount":5,"pctOfKnown":0},"premium":{"premiumCount":0,"standardCount":0,"knownCount":0,"pctPremiumOfKnown":0},"timelineCumulative":[1,2,3,4,5],"timelineRolling5Min":[1,2,3,4,5],"maxSilenceGapMs":60000,"vposThirds":null,"quarterEngagement":{"uniqueCommentersFirstQuarter":2,"uniqueCommentersLastQuarter":2,"uniqueCommentersBothQuarters":2,"skippedShortSpan":false},"interestArrivalSummary":{"totalArrivals":0,"uniqueTags":0,"messageCount":0,"topTags":[]},"supportRows":[{"id":"o5","liveId":"lv900000000001","commentNo":"6","text":"レイドで来ました","userId":"8000000002","nickname":"viewer-2","avatarUrl":"","capturedAt":1772334300000,"ytKind":"tw_raid","ytPlatform":"twitch","ytAmount":42,"ytCurrency":"","ytChannelId":"tw:viewer"}]},"platform":"twitch","idAliases":[{"userId":"8000000002","serviceId":"tw:viewer"}]}</script>
 </section>
 </details>
 </main>

@@ -514,7 +514,12 @@ function storyLaneTileKey(p) {
 function applyStoryUserLaneWindow(laneEl, tileCount, wrapTileEl) {
   if (!laneEl || !laneEl.classList) return;
   const { windowed } = judgeLaneWindow({ tileCount, isVenue: !!wrapTileEl });
+  if (laneEl.classList.contains('nl-story-userlane--windowed') === windowed) return;
   laneEl.classList.toggle('nl-story-userlane--windowed', windowed);
+  // 窓の余白は窓かどうかで置き場所が変わる(padding ⇄ ::before/::after)。今の値を新しい置き場所へ移す
+  const st = laneEl.style;
+  const px = (/** @type {string} */ a, /** @type {string} */ b) => Number.parseFloat(a || b) || 0;
+  applyLaneWindowPadding(laneEl, px(st.paddingTop, st.getPropertyValue('--nl-vpad-top')), px(st.paddingBottom, st.getPropertyValue('--nl-vpad-bottom')));
 }
 
 function removeStoryUserLaneEmptyNotesUnder(root) {
@@ -861,8 +866,20 @@ function runOrCoalesceLanePaint(el, fn) {
   });
 }
 
-/** 段ごとに、実際に並んだタイルから測った1行の人数と行の高さ(幅が同じ間だけ使う)。 */
-const _laneGridMeasured = new WeakMap();
+/**
+ * 段ごとに、実際に並んだタイルから測った1行の人数と行の高さ(幅が同じ間だけ使う)。
+ *   段の要素ではなく「どの画面のどの段か」で覚える。動画の横の欄はコメントが届くたびに段を作り直すので、
+ *   要素に覚えさせると毎回見積もり(先頭の顔1枚の高さ)からやり直しになり、段が数百px 縮んで1〜2秒後に戻っていた
+ *   (2026-12-13 実 YouTube 動画で 100〜1,171px の縮み)。
+ * @type {Map<string, { width: number, cols: number, rowH: number }>}
+ */
+const _laneGridMeasured = new Map();
+
+/** @param {HTMLElement} el */
+function laneGridKey(el) {
+  const surface = typeof el.closest === 'function' && el.closest('.nlsb-viewer-behavior') ? 'video' : 'story';
+  return `${surface}:${laneNameOfEl(el)}`;
+}
 
 /**
  * 窓の範囲と上下の余白を決める行の人数・行の高さ。並べたあとに実測した値があればそれを使う。
@@ -873,36 +890,51 @@ const _laneGridMeasured = new WeakMap();
  * @param {{ width: number, rowH: number }} geo
  */
 function laneGridMetrics(el, itemCount, geo) {
-  const m = _laneGridMeasured.get(el);
+  const m = _laneGridMeasured.get(laneGridKey(el));
   if (!m || m.width !== geo.width) return gridMetrics(itemCount, geo.width, { rowH: geo.rowH });
   const rows = itemCount > 0 ? Math.ceil(itemCount / m.cols) : 0;
   return { cols: m.cols, rows, rowH: m.rowH, totalHeight: rows * m.rowH };
 }
 
 /**
- * 並べたタイルの中心の高さから1行の人数(いちばん多い行)と行の高さ(行の間隔の中央値)を測って控える。
+ * 並べたタイルを行に分け、1行の人数(いちばん多い行)と行の高さ(行の頭の間隔の平均)を測って控える。
+ *   行は「縦に重なるタイルどうし」でまとめる。上ぞろえ(動画の顔の列・align-items:flex-start)でも中央ぞろえでも、
+ *   同じ行のタイルは縦に重なり、次の行は前の行の下端より下から始まる。
+ *   2026-12-10(YouTube 動画の横の欄が振動): 中心の高さで行を分けていたため、上ぞろえの段で 👍・💬 の札が折り返して
+ *   背の高い顔が混ざると1行が2〜3行に数えられ、行の高さを 8px と測った。窓と余白が 3,300⇄500px と往復して揺れた。
  * @param {HTMLElement} el
  * @param {Array<HTMLElement|null>} tiles
  * @param {number} width
  */
 function noteLaneGridFromTiles(el, tiles, width) {
-  /** @type {Map<number, number>} */
-  const perRow = new Map();
+  const boxes = [];
   for (const t of tiles) {
     if (!t || !(t.offsetHeight > 0)) continue;
-    // 行の中は縦中央ぞろえ(align-items: center)なので、高さの違う顔でも中心の高さは同じ行でそろう
-    const mid = Math.round(t.offsetTop + t.offsetHeight / 2);
-    perRow.set(mid, (perRow.get(mid) || 0) + 1);
+    boxes.push({ top: t.offsetTop, bottom: t.offsetTop + t.offsetHeight });
   }
-  if (perRow.size < 3) return;
-  const tops = [...perRow.keys()].sort((a, b) => a - b);
-  const gaps = tops.slice(1).map((v, i) => v - tops[i]).sort((a, b) => a - b);
-  const rowH = gaps[Math.floor(gaps.length / 2)];
-  const cols = Math.max(...tops.slice(0, -1).map((t) => perRow.get(t) || 0));
+  boxes.sort((a, b) => a.top - b.top);
+  /** @type {{ top: number, bottom: number, n: number }[]} */
+  const rows = [];
+  for (const b of boxes) {
+    const row = rows[rows.length - 1];
+    if (row && b.top < row.bottom) {
+      row.n += 1;
+      if (b.bottom > row.bottom) row.bottom = b.bottom;
+    } else {
+      rows.push({ top: b.top, bottom: b.bottom, n: 1 });
+    }
+  }
+  if (rows.length < 3) return;
+  // 行の高さは最初の行の頭から最後の行の頭までの平均(位置は整数なので、間隔の中央値だと 82⇄83 と行き来して余白が揺れた)
+  const rowH = (rows[rows.length - 1].top - rows[0].top) / (rows.length - 1);
+  const cols = Math.max(...rows.slice(0, -1).map((r) => r.n));
   if (!(rowH > 0) || !(cols > 0)) return;
-  const prev = _laneGridMeasured.get(el);
-  if (prev && prev.width === width && prev.cols === cols && Math.abs(prev.rowH - rowH) < 1) return;
-  _laneGridMeasured.set(el, { width, cols, rowH });
+  const key = laneGridKey(el);
+  const prev = _laneGridMeasured.get(key);
+  // 同じ幅・同じ人数の間は、行の高さは大きい方だけを採る。見える行によって 👍・💬 の札の折り返しが違い、
+  //   測るたびに行の高さが上下すると、余白→見える範囲→測り直し が往復して段が揺れた(実 YouTube 動画で 40〜80ms おきに 385px)。
+  if (prev && prev.width === width && prev.cols === cols && rowH < prev.rowH + 1) return;
+  _laneGridMeasured.set(key, { width, cols, rowH });
 }
 
 /**

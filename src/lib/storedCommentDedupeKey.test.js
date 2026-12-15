@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { storedCommentDedupeKey, DEDUPE_TIME_BUCKET_MS } from './storedCommentDedupeKey.js';
+import { storedCommentDedupeKey, findNeighborBucketDedupeMatch, DEDUPE_TIME_BUCKET_MS } from './storedCommentDedupeKey.js';
 
 /**
  * ★このテストが守っている実害:
@@ -103,5 +103,50 @@ describe('storedCommentDedupeKey', () => {
       const k = storedCommentDedupeKey({ commentNo: 'abc', liveId: 'lv1', text: 'a' });
       expect(k.startsWith('t:')).toBe(true);
     });
+  });
+});
+
+/**
+ * ★このテストが守っている実害(2026-12-13):
+ *   キーは時刻を10分ごとに丸めるので、同じコメントの写し(数秒ずれ)が区切りの両側に落ちると別キーになり、
+ *   一覧に2回出て、その人の件数も1つ多くなっていた。前後のバケットを引いて拾う。
+ */
+describe('findNeighborBucketDedupeMatch(区切りの両側の同じ発言)', () => {
+  // 10分の区切りちょうど(DEDUPE_TIME_BUCKET_MS の倍数)
+  const EDGE = Math.ceil(1_700_000_000_000 / DEDUPE_TIME_BUCKET_MS) * DEDUPE_TIME_BUCKET_MS;
+  const base = { liveId: 'lv1', userId: 'u1', text: 'わこつ' };
+  /** @param {any[]} rows */
+  const index = (rows) => new Map(rows.map((r, i) => [storedCommentDedupeKey(r), i]));
+
+  it('区切りの1秒前と1秒後は別キーのまま(キー自体は変えない)', () => {
+    expect(storedCommentDedupeKey({ ...base, capturedAt: EDGE - 1000 })).not.toBe(
+      storedCommentDedupeKey({ ...base, capturedAt: EDGE + 1000 })
+    );
+  });
+
+  it('★区切りをまたいだ2秒差の写しは、前のバケットの行を見つける', () => {
+    const rows = [{ ...base, capturedAt: EDGE - 1000 }];
+    expect(findNeighborBucketDedupeMatch({ ...base, capturedAt: EDGE + 1000 }, index(rows), (i) => rows[i])).toBe(0);
+  });
+
+  it('★後ろのバケットの行も見つける(新しい写しが先に並んだとき)', () => {
+    const rows = [{ ...base, capturedAt: EDGE + 1000 }];
+    expect(findNeighborBucketDedupeMatch({ ...base, capturedAt: EDGE - 1000 }, index(rows), (i) => rows[i])).toBe(0);
+  });
+
+  it('隣のバケットでも10分以上離れていれば別の発言(再発言を消さない)', () => {
+    const rows = [{ ...base, capturedAt: EDGE - DEDUPE_TIME_BUCKET_MS + 1000 }];
+    expect(findNeighborBucketDedupeMatch({ ...base, capturedAt: EDGE + 1000 }, index(rows), (i) => rows[i])).toBeUndefined();
+  });
+
+  it('別の人・別の文言・番号つき・来場・時刻なしは対象外', () => {
+    const rows = [{ ...base, capturedAt: EDGE - 1000 }];
+    const m = index(rows);
+    const at = (/** @type {number} */ i) => rows[i];
+    expect(findNeighborBucketDedupeMatch({ ...base, userId: 'u2', capturedAt: EDGE + 1000 }, m, at)).toBeUndefined();
+    expect(findNeighborBucketDedupeMatch({ ...base, text: 'おつ', capturedAt: EDGE + 1000 }, m, at)).toBeUndefined();
+    expect(findNeighborBucketDedupeMatch({ ...base, commentNo: '12', capturedAt: EDGE + 1000 }, m, at)).toBeUndefined();
+    expect(findNeighborBucketDedupeMatch({ ...base, capturedAt: 0 }, m, at)).toBeUndefined();
+    expect(findNeighborBucketDedupeMatch(null, m, at)).toBeUndefined();
   });
 });

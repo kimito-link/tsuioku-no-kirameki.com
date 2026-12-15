@@ -50,3 +50,15 @@ describe('配線: content がゲートを通す', () => {
     expect(body.indexOf('chrome.storage.local.set')).toBeLessThan(body.indexOf('_timelineMirrorWriteAt.set'));
   });
 });
+
+describe('配線: チャンネル放送でもコメントタイムライン鏡を出す', () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const src = readFileSync(path.join(root, 'extension/content-entry.js'), 'utf8').replace(/\r\n/g, '\n');
+  const i = src.indexOf('async function publishCommentTimelineMirrorFromContent');
+  const body = src.slice(i, i + 600);
+  it('★入口の判定は共通の isBroadcastId(lv だけの正規表現で ch を落とさない)', () => {
+    expect(i).toBeGreaterThan(-1);
+    expect(body).toMatch(/if \(!isBroadcastId\(lid\)\) return;/);
+    expect(body).not.toMatch(/\^lv\\d/);
+  });
+});

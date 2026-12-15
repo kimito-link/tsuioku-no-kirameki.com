@@ -58,10 +58,16 @@ export function isThrottledExtraStorageKey(key) {
  */
 const SLOW_PATTERNS = Object.freeze([
   /^nls_live_broadcaster_ctx_v\d+$/i,
-  /^nls_live_ended_lv\d{1,15}$/i,
+  // チャンネル放送(ch…)の終了の印も同じ扱い(lv だけだと ch の印が高頻度側に回る)。
+  /^nls_live_ended_(?:lv|ch)\d{1,15}$/i,
   // 最後に視聴した URL(複数タブで書き合う・実機で698回/46分)。パネルの URL 解決は別経路でも追従する=3秒に1回で足りる。
   /^nls_last_watch_url$/i,
-  /^nls_event_dom_lv\d{1,15}$/i
+  // 演出 DOM もチャンネル放送(ch…)のタブは ch… のキーで書かれる(lv だけだと ch のキーが即時側に回る)。
+  /^nls_event_dom_(?:lv|ch)\d{1,15}$/i,
+  // 2026-12-14: チャンネル放送(ch…)→ 今の番組(lv…)の対応表。content が ch のタブで番組が変わったとき・6時間ごとに書く。
+  //   描き直しの材料になるのは次の段階(読み手を canonicalBroadcastId にそろえてから)。未知のキー=即時側に回すと、
+  //   ch のタブを開くたびにパネルが即時に丸ごと描き直すので、終了の印(nls_live_ended_ch…)と同じ遅い側へ。
+  /^nls_ch_program_alias_v\d+$/i
 ]);
 
 /**

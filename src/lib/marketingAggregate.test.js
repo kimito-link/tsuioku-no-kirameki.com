@@ -136,14 +136,15 @@ describe('aggregateMarketingReport', () => {
   });
 
   it('textStats・184・累積・沈黙・vpos 三分割', () => {
+    // 保存の形: is184 は true のときだけ付く(false は保存されない)。184 の母数は userId のある行。
     const comments = [
-      { ...c(1, 'a', 'short', 0), is184: true, vpos: 0 },
-      { ...c(2, 'a', 'https://x.test/y 😊', 30_000), is184: false, vpos: 100 },
-      { ...c(3, 'b', 'bb', 90_000), is184: false, vpos: 200 },
-      { ...c(4, 'b', 'cc', 120_000), is184: false, vpos: 500 },
-      { ...c(5, 'c', 'dd', 400_000), is184: false, vpos: 1000 },
-      { ...c(6, 'c', 'ee', 450_000), is184: false, vpos: 1500 },
-      { ...c(7, 'd', 'ff', 500_000), is184: false, vpos: 2000, selfPosted: true }
+      { ...c(1, 'a:AbCdEfGhIjKlMnOp', 'short', 0), is184: true, vpos: 0 },
+      { ...c(2, 'a', 'https://x.test/y 😊', 30_000), vpos: 100 },
+      { ...c(3, 'b', 'bb', 90_000), vpos: 200 },
+      { ...c(4, 'b', 'cc', 120_000), vpos: 500 },
+      { ...c(5, 'c', 'dd', 400_000), vpos: 1000 },
+      { ...c(6, 'c', 'ee', 450_000), vpos: 1500 },
+      { ...c(7, 'd', 'ff', 500_000), vpos: 2000, selfPosted: true }
     ];
     const r = aggregateMarketingReport(comments, 'lv1');
     expect(r.textStats.withUrlCount).toBeGreaterThanOrEqual(1);
@@ -160,17 +161,17 @@ describe('aggregateMarketingReport', () => {
     }
   });
 
-  it('プレミアム会員率は accountStatus(1=一般/2=プレミアム)の既知行のみで計算する', () => {
+  it('プレミアム会員率は accountStatus(公式の定義: 0=一般/1=プレミアム)の既知行のみで計算する', () => {
     const comments = [
-      { ...c(1, 'a', 'p1', 0), accountStatus: 2 },
-      { ...c(2, 'b', 'p2', 1000), accountStatus: 2 },
-      { ...c(3, 'c', 's1', 2000), accountStatus: 1 },
-      { ...c(4, 'd', 's2', 3000), accountStatus: 1 },
-      { ...c(5, 'e', 'unspecified', 4000), accountStatus: 0 },
+      { ...c(1, 'a', 'p1', 0), accountStatus: 1 },
+      { ...c(2, 'b', 'p2', 1000), accountStatus: 1 },
+      { ...c(3, 'c', 's1', 2000), accountStatus: 0 },
+      { ...c(4, 'd', 's2', 3000), accountStatus: 0 },
+      { ...c(5, 'e', 'undefined-enum', 4000), accountStatus: 2 },
       { ...c(6, 'f', 'noattr', 5000) }
     ];
     const r = aggregateMarketingReport(comments, 'lv1');
-    // 既知 = premium(2) + standard(2) = 4。未指定(0)/属性なしは母数から除外。
+    // 既知 = premium(2) + standard(2) = 4。定義に無い数(2)/属性なしは母数から除外。
     expect(r.premium.premiumCount).toBe(2);
     expect(r.premium.standardCount).toBe(2);
     expect(r.premium.knownCount).toBe(4);

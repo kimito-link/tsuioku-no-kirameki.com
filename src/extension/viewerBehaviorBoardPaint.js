@@ -18,6 +18,7 @@ import { ytVideoWatchCardHeadHtml, ytVideoWatchCardInnerHtml } from '../lib/yout
 import { nicoVideoWatchCardHeadHtml, nicoVideoWatchCardInnerHtml } from '../lib/niconico/nicoVideoWatchCard.js';
 import { vodVideoWatchCardHeadHtml, vodVideoWatchCardInnerHtml } from '../lib/videoWatch/videoWatchCard.js';
 import { videoTopStatsHtml, videoTopStatsModel, videoLoadState } from '../lib/videoWatch/videoTopStats.js';
+import { shouldMarkVideoWatch, videoSurfacePeople } from '../lib/videoWatch/videoSurfaceRoster.js';
 import { VIDEO_COMMENT_FEED_BAR_CSS } from '../lib/videoWatch/videoCommentFeedBar.js';
 import { COMMENT_TOPIC_TAG_CSS } from '../lib/commentTopicLabel.js';
 import { VENUE_STAT_STRIP_CSS } from '../lib/venueStatStrip.js';
@@ -67,6 +68,12 @@ export function viewerBehaviorBoardStyleText(rootSel, _placement = 'overlay') {
     rootSel + ' .nlsb-person-detail__name{font-weight:700;}' +
     rootSel + ' .nlsb-person-detail__replies{margin:6px 0;}' +
     rootSel + ' .nlsb-person-detail__replies ul{margin:0;padding-left:1.2em;}' +
+    // 2026-12-09: 返信はコメントの下にぶら下げる(顔・名前・@ハンドル・✓の1行+本文)
+    rootSel + ' .nlsb-person-detail__reply-texts{list-style:none;margin:2px 0 4px;padding:0 0 0 8px;border-left:2px solid #93c5fd;}' +
+    rootSel + ' .nlsb-person-detail__reply-line{margin:3px 0;}' +
+    rootSel + ' .nlsb-person-detail__reply-body{display:block;padding-left:22px;}' +
+    rootSel + ' .nlsb-person-detail__name--head .nl-reply-author__face{width:28px;height:28px;font-size:13px;}' +
+    rootSel + ' .nlsb-person-detail__name--head .nl-reply-author__name{font-size:13px;}' +
     rootSel + ' .nlsb-person-detail__comeview{margin:6px 0 0;padding:4px 8px;font:inherit;font-size:12px;cursor:pointer;}' +
     rootSel + ' .nlsb-viewer-behavior--video .nlsb-viewer-behavior__pending-toggle{margin:0 0 6px;}' +
     rootSel + ' .nlsb-viewer-behavior__scope{font-size:11px;color:#5a4a32;}' +
@@ -74,10 +81,11 @@ export function viewerBehaviorBoardStyleText(rootSel, _placement = 'overlay') {
     rootSel + ' .nlsb-viewer-behavior__totals{font-size:12px;}' +
     rootSel + ' .nl-story-userlane-stack{display:flex;flex-direction:column;gap:6px;margin:6px 0;}' +
     rootSel + ' .nl-story-userlane{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start;}' +
-    rootSel + ' .nl-story-userlane-cell{position:relative;display:inline-flex;flex-direction:column;align-items:center;width:52px;padding:0;border:0;background:transparent;cursor:pointer;text-decoration:none;color:inherit;}' +
+    // 2026-12-13(YouTube 動画で顔の列が揺れる): 顔の高さは 👍・💬 の札の有無と折り返しで 59〜76px とばらばらだった。
+    //   見える範囲だけ顔を置く段は「行数×行の高さ」で上下の余白を決めるので、高さがそろわないと余白と実際がずれて段が伸び縮みした。
+    //   札が2行に折り返しても収まる高さに全員そろえる。
+    rootSel + ' .nl-story-userlane-cell{position:relative;display:inline-flex;flex-direction:column;align-items:center;width:52px;height:78px;overflow:hidden;padding:0;border:0;background:transparent;cursor:pointer;text-decoration:none;color:inherit;}' +
     rootSel + ' .nl-story-userlane-reactions{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin-top:1px;font-size:9px;line-height:1.15;}' +
-    rootSel + ' .nl-story-userlane-like-badge,' + rootSel + ' .nl-story-userlane-reply-badge{display:inline-block;padding:0 3px;border-radius:6px;background:rgba(251,191,36,.18);color:#5a4a32;font-weight:700;white-space:nowrap;}' +
-    rootSel + ' .nl-story-userlane-reply-badge{background:rgba(59,130,246,.16);color:#1d4ed8;}' +
     rootSel + ' .nl-story-userlane-avatar,.nl-story-userlane-cell img{width:40px;height:40px;object-fit:cover;border-radius:10px;display:block;}' +
     rootSel + ' .nl-story-userlane-meta{font-size:10px;line-height:1.2;text-align:center;max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +
     rootSel + ' [data-live-lane-host]{max-height:none;overflow:visible;}' +
@@ -281,6 +289,9 @@ export function paintViewerBehaviorBoardEl(opts = {}) {
     if (opts.board) {
       try {
         el.__nlsbBoard = opts.board;
+        const people = opts.board.contentKind === 'video' ? videoSurfacePeople(opts.board.rows).length : 0;
+        if (people > 0) el.dataset.nlSurfacePeople = String(people);
+        else delete el.dataset.nlSurfacePeople;
         hydrateViewerBehaviorLiveLayout(el, opts.board, { document: doc });
         hydrateNicoVideoVenueMore(el, { onReachEnd: (intent) => askVideoCommentsMore(el, intent), hasMoreFeed: () => hasMoreVideoComments(el) });
       } catch { /* 帯とレーンが出せなくても要約は残す */ }
@@ -382,7 +393,8 @@ export const VIDEO_WATCH_HIDE_LIVE_STATS_CSS =
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"] #postCommentBtn,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"] #postStatus,` +
   `html[${VIDEO_WATCH_ROOT_ATTR}="1"] .nl-record-nav-hint{display:none !important;}` +
-  // 記録の無い録画・ニコ動の動画では、マーケHTML・スクショ・再読み込み・コメビュは、この動画を対象にできない
+  // 記録の無い録画・ニコ動の動画では、スクショ・再読み込みは、この動画を対象にできない。
+  // コメビュは、その動画の保存行を開く（読み上げは過去のコメントなので押せないまま）。
   //   (v0.1.2288: ニコ動の動画のマーケHTML は、動画のカードから作れるので押せる。押せるかは marketingExportGate.js だけが決める・v0.1.2290)
   //   (v0.1.2291: 録画も同じ。マーケHTML のボタンは CSS で押せなくしない＝押せる/押せないは disabled だけ)
   //   (どれもライブの watch・記録の行を前提にしている)。押せない見た目にして、「0件です」や前の配信の画面を開かない。
@@ -410,6 +422,13 @@ export function applyVideoWatchRootMark(doc, on, source = '') {
     else root.removeAttribute(VIDEO_WATCH_SOURCE_ATTR);
   }
   const cur = root.getAttribute(VIDEO_WATCH_ROOT_ATTR) === '1';
+  // 印が付いたままでも、隠す style が消えていたら戻す。無いと再読み込み後に同接が見える。
+  if (on && !doc.getElementById(VIDEO_WATCH_HIDE_STYLE_ID)) {
+    const st = doc.createElement('style');
+    st.id = VIDEO_WATCH_HIDE_STYLE_ID;
+    st.textContent = VIDEO_WATCH_HIDE_LIVE_STATS_CSS;
+    (doc.head || root).appendChild(st);
+  }
   const voice = /** @type {HTMLButtonElement|null} */ (doc.getElementById('openComeviewVoiceBtn'));
   if (voice?.tagName === 'BUTTON') {
     if (on && !voice.disabled) {
@@ -424,17 +443,8 @@ export function applyVideoWatchRootMark(doc, on, source = '') {
     syncVoiceButtonLabel(voice); // v0.1.2317: 押せないあいだは「読み上げを止めます」でなく押せない理由
   }
   if (cur === on) return;
-  if (on) {
-    if (!doc.getElementById(VIDEO_WATCH_HIDE_STYLE_ID)) {
-      const st = doc.createElement('style');
-      st.id = VIDEO_WATCH_HIDE_STYLE_ID;
-      st.textContent = VIDEO_WATCH_HIDE_LIVE_STATS_CSS;
-      (doc.head || root).appendChild(st);
-    }
-    root.setAttribute(VIDEO_WATCH_ROOT_ATTR, '1');
-  } else {
-    root.removeAttribute(VIDEO_WATCH_ROOT_ATTR);
-  }
+  if (on) root.setAttribute(VIDEO_WATCH_ROOT_ATTR, '1');
+  else root.removeAttribute(VIDEO_WATCH_ROOT_ATTR);
 }
 
 /**
@@ -577,9 +587,10 @@ export function installViewerBehaviorBoardFromStorage(opts) {
             && (ytSum.isLive === true || ytSum.contentKind === 'live' || ytSum.contentKind === 'live_replay');
           const ytHold = pageTabService === 'youtube' && pageTabId != null && ytVideoHold.tabId === pageTabId
             && now - ytVideoHold.at < 20_000 && !ytLiveNow;
-          if (pageTabService === 'youtube' && pageTabId != null && ((!!html && !!pageTabKey) || ytKindVideo)) ytVideoHold = { tabId: pageTabId, at: now };
+          if (pageTabService === 'youtube' && pageTabId != null && (!!html || ytKindVideo)) ytVideoHold = { tabId: pageTabId, at: now };
           else if (ytLiveNow) ytVideoHold = { tabId: null, at: 0 };
-          applyVideoWatchRootMark(doc, (!!html && !!pageTabKey) || urlIsVideoOnly || ytKindVideo || ytHold, planned.source !== 'none' ? planned.source : (urlIsVideoOnly ? (pageTabService === 'niconico' ? 'niconico-video' : 'vod-video') : (ytKindVideo || ytHold ? 'youtube-video' : '')));
+          const markVideo = shouldMarkVideoWatch({ html, urlIsVideoOnly, ytKindVideo, ytHold });
+          applyVideoWatchRootMark(doc, markVideo, planned.source !== 'none' ? planned.source : (urlIsVideoOnly ? (pageTabService === 'niconico' ? 'niconico-video' : 'vod-video') : (ytKindVideo || ytHold || !!html ? 'youtube-video' : '')));
           const paintOpts = {
             document: doc,
             html,
@@ -651,7 +662,7 @@ export function installViewerBehaviorBoardFromStorage(opts) {
       pageTabId = key && tab && typeof tab.id === 'number' ? tab.id : null;
       if (!changed && !forceRefresh) return;
       refresh();
-      if (changed) askPageToReread(); // 移った直後に1回。その後は既存の見回りの合図(pulseVideoPageTabForSidePanel)だけ
+      if (changed) askPageToReread(); // 移った直後に1回。再読み込みだけでは続き読みをやり直さない
     } catch {
       /* 前面タブが読めなくても、今までの照合で塗る */
     }
@@ -710,7 +721,7 @@ export function installViewerBehaviorBoardFromStorage(opts) {
         if (changeInfo && changeInfo.url) {
           if (!trackedNonYtVideo(tab)) take(tab);
         } else if (changeInfo?.status === 'complete') {
-          // 同じ URL の再読み込みでも、ライブ側の再描画後に動画の印を必ず戻す。
+          // 同じ URL の再読み込みでも、動画の印と隠す style を戻す。
           if (trackedNonYtVideo(tab)) return;
           if (!tab || tab.active === false) return;
           if (ownWindowId != null && tab.windowId != null && tab.windowId !== ownWindowId) return;

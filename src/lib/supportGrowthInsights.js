@@ -15,6 +15,7 @@ import {
 import { detectCommentPropagation, detectCommentSyncBursts } from './commentEchoDetector.js';
 import { buildConcurrentTimelineSeries } from './concurrentTimelineSeries.js';
 import { analyzeConcurrentPeak } from './concurrentPeakAnalysis.js';
+import { safeSlice } from './htmlText.js';
 
 /**
  * @typedef {import('./marketingAggregate.js').MarketingReport} MarketingReport
@@ -153,7 +154,7 @@ function safeNick(nick, mask) {
 function safeCommentSnippet(text, mask) {
   const t = String(text || '').replace(/\s+/g, ' ').trim();
   if (!t) return '';
-  const slice = t.length > 48 ? `${t.slice(0, 47)}…` : t;
+  const slice = t.length > 48 ? `${safeSlice(t, 47)}…` : t;
   if (!mask) return slice;
   return maskLabelForShare(slice.length > 12 ? slice : `${slice}••`);
 }

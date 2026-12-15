@@ -886,7 +886,7 @@ describe('buildMarketingDashboardHtml', () => {
     expect(html).toContain('累積コメント数と5分窓');
     expect(html).toContain('再生位置（vpos）の三分割');
     expect(html).toContain('自分投稿（selfPosted）');
-    expect(html).toContain('184（既知のみ）');
+    expect(html).toContain('184（ID のある行のみ）');
   });
 
   it('commentsForAnalytics があると配信内容の流れを時間帯別に出す', () => {

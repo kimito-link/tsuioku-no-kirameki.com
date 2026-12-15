@@ -2,6 +2,8 @@
 // @layer L0 — 純粋計算（副作用・ブラウザ API なし）
 
 import { formatNumberJa, safeHttpUrl } from '../htmlText.js';
+import { jpyPerCurrencyUnit } from '../estimatedViewerSpend.js';
+import { isYtMemberMilestoneRow } from './ytMembershipEvent.js';
 
 const ZERO_DECIMAL_CURRENCIES = new Set(['JPY', 'KRW', 'TWD', 'VND']);
 
@@ -52,6 +54,29 @@ export function formatYtCurrencyAmount(amount, currency) {
 }
 
 /**
+ * 応援者を金額で並べるときの物差し（円のめやす）。通貨ごとの合計を円に直して足す。
+ * 違う通貨の数字をそのまま足すと ₩10,000（約 1,000 円）が ¥5,000 より上に来てしまうため。
+ * 円レートの無い通貨は、その数字のまま足す（以前と同じ扱い）。
+ * @param {{ amountsByCurrency?: Record<string, number>, superchatTotalAmount?: number } | null | undefined} entry
+ * @returns {number}
+ */
+export function ytPaidAmountJpyForSort(entry) {
+  const amounts = entry && typeof entry === 'object' ? entry.amountsByCurrency : null;
+  if (!amounts || typeof amounts !== 'object' || Object.keys(amounts).length === 0) {
+    const raw = Number(entry?.superchatTotalAmount || 0);
+    return Number.isFinite(raw) && raw > 0 ? raw : 0;
+  }
+  let total = 0;
+  for (const [code, rawVal] of Object.entries(amounts)) {
+    const val = Number(rawVal);
+    if (!Number.isFinite(val) || val <= 0) continue;
+    const rate = jpyPerCurrencyUnit(code);
+    total += rate == null ? val : val * rate;
+  }
+  return total;
+}
+
+/**
  * 差分更新用の応援者ランキング累積状態（accumulator）を生成する。
  * 1万件超の配信でも storage 変化のたびに全件再走査せず、新着バッチだけを O(ΔN) で加算できるようにする。
  */
@@ -73,6 +98,8 @@ export function createYtSupportRankingAccumulator() {
     sticker: 0,
     membership: 0,
     membershipGift: 0,
+    /** メンバー歴(マイルストーン)のチャット。新しい加入ではないので membership には入れない */
+    memberMilestone: 0,
   };
   /** @type {Record<string, any[]>} */
   const byCurrency = {};
@@ -118,7 +145,8 @@ export function createYtSupportRankingAccumulator() {
       const sorted = Array.from(commenterMap.values()).sort((a, b) => {
         if (b.commentCount !== a.commentCount) return b.commentCount - a.commentCount;
         if (b.superchatTotalAmount !== a.superchatTotalAmount) {
-          return b.superchatTotalAmount - a.superchatTotalAmount;
+          const paidDiff = ytPaidAmountJpyForSort(b) - ytPaidAmountJpyForSort(a);
+          if (paidDiff !== 0) return paidDiff;
         }
         const aMemGift = a.giftCount + a.membershipCount;
         const bMemGift = b.giftCount + b.membershipCount;
@@ -177,10 +205,12 @@ export function applyYtSupportRankingDelta(accumulator, newItems) {
     if (!item || typeof item !== 'object') continue;
     const kind = String(item.kind || '');
     if (kind === 'follow' || item.commentType === 'followNotice') continue;
+    // メンバー歴(続けている人のお知らせ)は加入の数にも応援者の並びにも入れない。メンバーの印だけ付ける
+    const isMilestone = isYtMemberMilestoneRow(item);
     const isSupportKind =
       kind === 'superchat' ||
       kind === 'sticker' ||
-      kind === 'membership' ||
+      (kind === 'membership' && !isMilestone) ||
       kind === 'membership_gift';
     const badges = Array.isArray(item.badges) ? item.badges : [];
     const isMemberBadge = badges.includes('member');
@@ -243,7 +273,7 @@ export function applyYtSupportRankingDelta(accumulator, newItems) {
     }
     if (kind === 'superchat') commenter.superchatCount += 1;
     else if (kind === 'sticker') commenter.stickerCount += 1;
-    else if (kind === 'membership') commenter.membershipCount += 1;
+    else if (kind === 'membership' && !isMilestone) commenter.membershipCount += 1;
     else if (kind === 'membership_gift') commenter.giftCount += 1;
     if (isPaid) {
       commenter.superchatTotalAmount =
@@ -274,7 +304,11 @@ export function applyYtSupportRankingDelta(accumulator, newItems) {
       }
     }
 
-    if (isSupportKind || isMemberBadge) {
+    if (isMilestone) {
+      acc.counts.memberMilestone += 1;
+      rankingChanged = true;
+    }
+    if (isSupportKind || isMemberBadge || isMilestone) {
       if (!acc.supporterChannelIds.has(channelId)) {
         acc.supporterChannelIds.add(channelId);
         supporterSetChanged = true;

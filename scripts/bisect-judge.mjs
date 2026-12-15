@@ -30,6 +30,8 @@ export const FEEL_KEYS = Object.freeze({
   'feel-press-ms': 'pressToPaintMs',
   'feel-idle-changes': 'idleChangesPerMin',
   'feel-wrong-people': 'wrongPeople',
+  'feel-video-surface-miss': 'videoSurfaceMiss',
+  'feel-marketing-repaints': 'marketingRepaints',
 });
 
 /** 測った数を 0/1/125 にする。good と bad の間の真ん中3分の1は境界(125)。 */

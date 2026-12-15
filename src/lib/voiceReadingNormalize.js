@@ -15,6 +15,17 @@ export const VOICE_REPEAT_KEEP = 4;
 /** 笑いの w(半角・全角)。前後が英字でない 2 文字以上、または和文(かな・漢字・全角)の直後で文末の 1 文字。 */
 const LAUGH_W_RE = /(?<![A-Za-zＡ-Ｚａ-ｚ])[wWｗＷ]{2,}(?![A-Za-zＡ-Ｚａ-ｚ])/g;
 const LAUGH_W_TAIL_RE = /(?<=[\u3040-\u30ff\u3400-\u9fff\uff01-\uff9f])[wWｗＷ](?=[\s!！?？。、…]*$)/;
+/**
+ * 2026-12-13: 空白で区切った笑いの w(「w w w w」)。2つ以上の w の塊が空白だけで並んでいるとき(前後が英字でない)。
+ *   空白を詰めて「wwww」にしてから LAUGH_W_RE に渡す(前: 「w w w」に縮めるだけで「ダブリュー」と読んでいた)。
+ */
+const SPACED_LAUGH_W_RE = /(?<![A-Za-zＡ-Ｚａ-ｚ])[wWｗＷ]+(?:[ \t\u3000]+[wWｗＷ]+)+(?![A-Za-zＡ-Ｚａ-ｚ])/g;
+
+/**
+ * 2026-12-14 #1337: 言い換えた笑い(わら)・拍手(パチパチ)のすぐ後ろの w / 笑。英単語(わらwiki)・漢字の言葉(わら笑顔)の頭は除く。
+ *   1つの「わら」にする(わらわら+わら は下の「言葉の繰り返しは2回まで」で わらわら にそろう)。
+ */
+const LAUGH_AFTER_WORD_RE = /(?<=わら|パチパチ)(?:[wWｗＷ]|笑)+(?![A-Za-zＡ-Ｚａ-ｚ\p{Script=Han}])/gu;
 
 /** 拍手の 8(3 文字以上)。前後が数字・単位・小数点でないときだけ。 */
 const CLAP_8_RE = /(?<![0-9０-９.,，．])[8８]{3,}(?![0-9０-９.,，．円万億人位点個回件年月日時分秒%％ptPT])/g;
@@ -101,13 +112,21 @@ const KAOMOJI_RE = /((?<![A-Za-z])[mｍ]|[ヾ＼\\٩σง])?[(（ʕ]([^()（）�
  * @param {string} s
  */
 export function stripKaomoji(s) {
-  return String(s ?? '').replace(KAOMOJI_RE, (m, _armL, inner) => {
+  const strip = (/** @type {string} */ t) => t.replace(KAOMOJI_RE, (m, _armL, inner) => {
     if (!KAOMOJI_INNER_RE.test(inner)) return m;
     if (!Array.from(inner).some((c) => KAOMOJI_MARK.includes(c))) return m;
     if (/[A-Za-z]{2,}/.test(inner)) return m;
     if ((inner.match(/\p{Script=Katakana}/gu) || []).length >= 2) return m;
     return ' ';
   });
+  // 2026-12-14 #1337: 入れ子の顔文字(「((・ω)・)」)は、内側を消すと外側が顔文字になる。変わらなくなるまで繰り返す
+  //   (消すたびに必ず短くなるので、いつか止まる)。
+  let out = String(s ?? '');
+  for (let prev = ''; prev !== out; ) {
+    prev = out;
+    out = strip(out);
+  }
+  return out;
 }
 
 /**
@@ -157,7 +176,8 @@ export function normalizeVoiceSlang(s) {
     .replace(/(?<![0-9:])([0-9]{1,2}):00(?![0-9:])/g, '$1時')
     .replace(/(?<![0-9:])([0-9]{1,2}):([0-5][0-9])(?![0-9:])/g, '$1時$2分')
     .replace(/(?<![0-9.])([0-9]+)h(?![A-Za-z])/g, '$1時間')
-    .replace(/[¥￥]\s?([0-9][0-9,]*)/g, '$1円');
+    // 2026-12-14 #1337: 「¥¥500」のように円の印が重なっても1つにまとめる(前: 2回目で「500円円」になった)。
+    .replace(/[¥￥][\s¥￥]*([0-9][0-9,]*)/g, '$1円');
 }
 
 /** スマホの読み上げ(live-view-native-voice.js)と同じ言い方: 3つ以上は「わらわら」・1〜2つは「わら」。 */
@@ -172,29 +192,51 @@ const laughWord = (/** @type {string} */ m) => (Array.from(m).length >= 3 ? 'わ
 export function normalizeVoiceReadingBody(text, opts = {}) {
   let s = String(text ?? '');
   if (!s) return '';
-  s = s.replace(/(?:https?:\/\/|www\.)[^\s]+/gi, typeof opts.urlWord === 'string' ? opts.urlWord : 'URL省略');
-  s = s.replace(YT_EMOJI_SHORTCUT_RE, ' ').replace(YT_EMOJI_NAME_RE, ' ');
-  // 2026-12-05 TikTok: 絵のスタンプは記録で「[スタンプ]」にしている(画面では絵)。声では読まない(PC 実測で「[スタンプ][スタンプ]…」と読んでいた)
-  s = s.replace(/\[スタンプ\]/g, ' ');
-  // 2026-12-05: 返信の宛先・アンカー。「@user-ab1cd2ef」(YouTube の自動ハンドル)は読まず、「@たろう」は名前だけ、「>>12」は「12番」。
-  s = s.replace(BARE_URL_RE, typeof opts.urlWord === 'string' ? opts.urlWord : 'URL省略');
+  // 2026-12-14 #1337: 半角カナ・全角英数は最初にそろえる(前: 「:a８:」は1回目の最後で「:a8:」になり、2回目でスタンプ名として消えた)。
+  s = normalizeVoiceWidth(s);
+  // 2026-12-05: 返信の宛先。「@user-ab1cd2ef」(YouTube の自動ハンドル)は読まず、「@たろう」は名前だけ。
+  //   2026-12-14 #1337: 「@」は URL・スタンプ名を探す「前」に外す(前: 「@taroyoutu.be/abc」は1回目に英字のまま読み、2回目で URL省略になった)。
   s = s
     .replace(/[@＠]user-[a-z0-9]{4,}/gi, ' ')
     .replace(/[@＠]([A-Za-z][A-Za-z0-9]*)(?:[_.-]?[0-9]+)?(?![A-Za-z0-9])/g, '$1')
-    .replace(/[@＠](?=\S)/g, '')
-    .replace(/[>＞]{2}\s*([0-9０-９]+)/g, '$1番');
+    .replace(/[@＠](?=\S)/g, '');
+  s = s.replace(/(?:https?:\/\/|www\.)[^\s]+/gi, typeof opts.urlWord === 'string' ? opts.urlWord : 'URL省略');
+  // 2026-12-05 TikTok: 絵のスタンプは記録で「[スタンプ]」にしている(画面では絵)。声では読まない(PC 実測で「[スタンプ][スタンプ]…」と読んでいた)
+  s = s.replace(/\[スタンプ\]/g, ' ');
   if (typeof opts.skipSymbols === 'boolean' ? opts.skipSymbols : symbolSkipDefault) s = normalizeVoiceSymbols(stripKaomoji(s));
-  s = normalizeVoiceSlang(normalizeVoiceWidth(s));
+  // 2026-12-14 #1337: スタンプ名・スキームの無い URL は、丸数字・絵文字を直した「あと」で探す
+  //   (前: 「:a①:」「①.com/」は1回目で「:a1:」「1.com/」になり、2回目で消えた・URL省略になった)。
+  s = s.replace(YT_EMOJI_SHORTCUT_RE, ' ').replace(YT_EMOJI_NAME_RE, ' ');
+  s = s.replace(BARE_URL_RE, typeof opts.urlWord === 'string' ? opts.urlWord : 'URL省略');
+  // 2026-12-05: アンカー「>>12」は「12番」。2026-12-14 #1337: 絵文字を消した「あと」で探す(前: 「>>😂12」は2回目で「12番」になった)。
+  //   「>>>12」のように3つ以上並んでも1つのアンカーにする。
+  s = s.replace(/[>＞]{2,}\s*([0-9０-９]+)/g, '$1番');
+  // 2026-12-14 #1337: 消した跡の空白(2つ並び)・改行・タブを、言い換え(笑い・お金など)の「前」に1つの空白へそろえる
+  //   (前: 「88888 (´・ω・`) 88888 88888」は空白が並んで繰り返しを数え損ね、「w(改行)w」は笑いと分からなかった)。
+  s = normalizeVoiceSlang(s.replace(/\s+/g, ' '));
+  s = s.replace(SPACED_LAUGH_W_RE, (m) => m.replace(/[ \t\u3000]+/g, ''));
   s = s.replace(LAUGH_W_RE, laughWord).replace(LAUGH_W_TAIL_RE, 'わら');
   // 2026-10-28: コメント全体が w 1文字なら笑い(VOICEVOX は全角「ｗ」を「ダブリュウ」と読む・PC 実測)。
   if (/^\s*[wWｗＷ]\s*$/.test(s)) s = 'わら';
   s = s.replace(CLAP_8_RE, 'パチパチ');
-  // 同じ文字の連打を縮める(サロゲートペア・絵文字も1文字として数える)。
-  //   2026-12-05: 数字は縮めない(「1000000円」が「10000円」=100万が1万に聞こえていた)。
-  s = s.replace(/(\P{Nd})\1{4,}/gsu, (_m, ch) => ch.repeat(VOICE_REPEAT_KEEP));
-  // 2026-12-05: 2〜6文字の言葉の繰り返し(「かわいいかわいいかわいいかわいい」)は2回までにする。
-  s = s.replace(/(\P{Nd}{2,6}?)\1{2,}/gsu, (m, unit) => (/^[\s\p{P}]+$/u.test(unit) ? m : unit + unit));
+  // 2026-12-14 #1337: 笑い・拍手を言葉にした「あと」で、すぐ後ろに残った w / 笑 も笑いにする
+  //   (前: 「www笑」→「わらわら ワライ」・「8888w」→「パチパチ ダブリュー」。2回通すと直る=1回で仕上がっていなかった)。
+  s = s.replace(LAUGH_AFTER_WORD_RE, 'わら');
+  // 言い換えで出た空白(orz など)もそろえてから、繰り返しを数える。
   s = s.replace(/\s+/g, ' ').trim();
+  // 2026-12-14 #1337: 末尾に空白を1つ足して数える(「パチパチ パチパチ パチパチ」の最後の1つも「パチパチ 」として数える)。
+  //   縮めた結果がまた縮められる形(「わらわらわら わらわらわら わらわらわら」)もあるので、変わらなくなるまで繰り返す
+  //   (縮めるたびに必ず短くなるので、いつか止まる)。
+  s = `${s} `;
+  for (let prev = ''; prev !== s; ) {
+    prev = s;
+    // 同じ文字の連打を縮める(サロゲートペア・絵文字も1文字として数える)。
+    //   2026-12-05: 数字は縮めない(「1000000円」が「10000円」=100万が1万に聞こえていた)。
+    s = s.replace(/(\P{Nd})\1{4,}/gsu, (_m, ch) => ch.repeat(VOICE_REPEAT_KEEP));
+    // 2026-12-05: 2〜6文字の言葉の繰り返し(「かわいいかわいいかわいいかわいい」)は2回までにする。
+    s = s.replace(/(\P{Nd}{2,6}?)\1{2,}/gsu, (m, unit) => (/^[\s\p{P}]+$/u.test(unit) ? m : unit + unit));
+  }
+  s = s.trim();
   // 2026-10-28: 文字も数字も無い(絵文字・記号・顔文字だけ)なら読まない。VOICEVOX は 0 モーラ=無音を返すだけで、
   //   その間ほかのコメントを待たせていた(PC 実測: 😂😂・👏・！？・…・♪♪・(^^) はすべて 0 モーラ)。
   return /[\p{L}\p{N}]/u.test(s) ? s : '';

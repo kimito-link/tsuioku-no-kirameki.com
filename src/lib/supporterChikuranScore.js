@@ -6,7 +6,7 @@
  * chrome.storage / DOM / network には触れない。
  */
 
-import { isNiconicoAnonymousUserId } from './nicoAnonymousDisplay.js';
+import { isNiconicoAnonymousUserId, isStoredComment184 } from './nicoAnonymousDisplay.js';
 import { isTcBroadcastScopedAnonComment, isTcBroadcastScopedAnonPersonKey } from './twitcasting/tcParse.js';
 
 export const SUPPORTER_CHIKURAN_ANONYMOUS_KEY = '__supporter_chikuran_anonymous__';
@@ -154,7 +154,9 @@ function sanitizeHttpUrl(value) {
 function isAnonymousSupporter(uid, name, raw) {
   const lower = uid.toLowerCase();
   const row = /** @type {{ is184?: unknown, isAnonymous?: unknown }} */ (raw || {});
-  if (row.is184 === true || row.isAnonymous === true) return true;
+  if (row.isAnonymous === true) return true;
+  // 184 の印は保存行の正本で読む(userId があれば userId で決める。数値 ID に残った旧い is184:true は匿名にしない)。
+  if (isStoredComment184({ userId: uid, is184: row.is184 })) return true;
   if (!uid && (!name || /^(名無し|匿名|anonymous)$/i.test(name))) return true;
   // v0.1.1559: 匿名判定は正本(a: と、タイムシフトの a: 無し hashed 形)。内部キー(__anon_/__gift_sender_)は下で別途。
   if (isNiconicoAnonymousUserId(uid)) return true;
@@ -172,7 +174,8 @@ function dayKey(value) {
   const at = positiveTimestamp(value);
   if (!at) return '';
   try {
-    return new Date(at).toISOString().slice(0, 10);
+    // 日本時間で日付を切る（UTC だと朝9時で日がまたがってしまう）
+    return new Date(at + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
   } catch {
     return '';
   }

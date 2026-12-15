@@ -256,6 +256,7 @@ function sync() {
       getVideoBoard: videoBoardSource,
       ...(twVodFeed ? { videoCommentFeed: twVodFeed } : {}),
       statPlatform: STAT_PLATFORM,
+      isLivePage: isCurrentWatchLiveNow,
       // ニコニコ動画は会場から発言する口が無いので入力欄を出さない(押しても送れない欄を置かない)
       ...(IS_NICO_VIDEO_PAGE ? {} : { postComment: (/** @type {string} */ text) => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: mountedVid, text }) }),
       postReasonText: (reason) => ytCommentSendReasonText(reason, '', PAGE_PLATFORM?.id || ''),
@@ -266,6 +267,7 @@ function sync() {
       getVideoBoard: videoBoardSource,
       ...(ytCommentFeed ? { videoCommentFeed: ytCommentFeed } : {}),
       statPlatform: STAT_PLATFORM,
+      isLivePage: isCurrentWatchLiveNow,
       postComment: (text) => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: mountedVid, text }),
       postReasonText: ytCommentSendReasonText,
       // 0.1.113: 💲 スーパーチャットの窓を開く(ニコ生版 v0.1.1870 のギフトと同じ。支払いは YouTube 本体で利用者がする)。

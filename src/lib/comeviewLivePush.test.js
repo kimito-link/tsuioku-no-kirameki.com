@@ -6,6 +6,7 @@ import {
   COMEVIEW_LIVE_PORT_NAME,
   COMEVIEW_LIVE_PUSH_MAX_ROWS,
   COMEVIEW_LIVE_ROWS_TYPE,
+  comeviewLiveIdFromUrl,
   parseComeviewLiveMessage,
   pickComeviewPushRows,
   pickWatchTabIdForLive,
@@ -87,5 +88,58 @@ describe('配線(watch タブ → コメビュの読み上げ)', () => {
   it('コメビュ: 近道と storage 経由の両方を、同じ番号の表で1回だけ読む', () => {
     expect(cv).toMatch(/items = takeUnreadVoiceItems\(items, _voiceReadNos, commentNoOfComeviewRow\);/);
     expect(COMEVIEW_LIVE_PORT_NAME).toBe('nls-comeview-live-v1');
+  });
+});
+
+/*
+ * ★チャンネル放送(live.nicovideo.jp/watch/ch…)。content は ch… のまま記録する(nls_ctail_ch… など)のに、
+ *   コメビュは lv だけを拾っていたので、チャンネル放送では「配信を探しています…」のまま何も出なかった。
+ */
+describe('チャンネル放送(ch…)でもコメビュが配信を追う', () => {
+  const CH = 'ch2646436';
+  const CH_URL = `https://live.nicovideo.jp/watch/${CH}`;
+
+  it('comeviewLiveIdFromUrl: watch URL から lv… も ch… も取る・ほかは空', () => {
+    expect(comeviewLiveIdFromUrl(CH_URL)).toBe(CH);
+    expect(comeviewLiveIdFromUrl(`${CH_URL}?ref=top`)).toBe(CH);
+    expect(comeviewLiveIdFromUrl('https://live.nicovideo.jp/watch/LV350000001')).toBe('lv350000001');
+    expect(comeviewLiveIdFromUrl('https://live.nicovideo.jp/watch/lv912345678901')).toBe('lv912345678901');
+    expect(comeviewLiveIdFromUrl('https://live.nicovideo.jp/')).toBe('');
+    expect(comeviewLiveIdFromUrl('')).toBe('');
+    expect(comeviewLiveIdFromUrl(null)).toBe('');
+    expect(comeviewLiveIdFromUrl('https://live.nicovideo.jp/watch/lv1234567890123456')).toBe('');
+  });
+
+  it('pickWatchTabIdForLive: ch… の watch タブへ繋ぐ(lv のタブとは混ぜない)', () => {
+    const tabs = [
+      { id: 1, url: 'https://live.nicovideo.jp/watch/lv350000001', lastAccessed: 50 },
+      { id: 2, url: CH_URL, lastAccessed: 10 },
+      { id: 3, url: `${CH_URL}?ref=x`, lastAccessed: 20 },
+      { id: 4, url: 'https://live.nicovideo.jp/watch/ch2646437', lastAccessed: 99 }
+    ];
+    expect(pickWatchTabIdForLive(tabs, CH)).toBe(3);
+    expect(pickWatchTabIdForLive(tabs, 'lv350000001')).toBe(1);
+  });
+
+  it('parseComeviewLiveMessage: ch… の新着も読み上げの近道へ通す', () => {
+    const r = parseComeviewLiveMessage({ type: COMEVIEW_LIVE_ROWS_TYPE, liveId: 'CH2646436', rows: [{ commentNo: '7' }] });
+    expect(r).toEqual({ liveId: CH, rows: [{ commentNo: '7' }] });
+  });
+
+  it('配線: コメビュの起動・追従・切替と、会場から開く裏方が同じ規約(lv… / ch…)を使う', () => {
+    const HERE = dirname(fileURLToPath(import.meta.url));
+    const cv = readFileSync(join(HERE, '..', 'extension', 'comeview-entry.js'), 'utf8');
+    expect(cv).toMatch(/return readBroadcastIdParam\(window\.location\.search\);/);
+    expect(cv).toMatch(/return comeviewLiveIdFromUrl\(bag\?\.\[KEY_LAST_WATCH_URL\]\);/);
+    expect(cv).toMatch(/const next = comeviewLiveIdFromUrl\(changes\[KEY_LAST_WATCH_URL\]\.newValue\);/);
+    expect(cv).toMatch(/if \(!isBroadcastId\(lv\) \|\| lv === _liveId\) return;/);
+    expect(cv).not.toContain('.match(/lv' + String.fromCharCode(92) + 'd{1,15}/)');
+    const sw = readFileSync(join(HERE, '..', '..', 'extension', 'background.js'), 'utf8');
+    const m = sw.match(/const COMEVIEW_LV_RE = \/(.+)\/;/);
+    expect(m).toBeTruthy();
+    const re = new RegExp(/** @type {RegExpMatchArray} */ (m)[1]);
+    expect(re.test(CH)).toBe(true);
+    expect(re.test('lv350000001')).toBe(true);
+    expect(re.test('ch2646436"><x')).toBe(false);
   });
 });

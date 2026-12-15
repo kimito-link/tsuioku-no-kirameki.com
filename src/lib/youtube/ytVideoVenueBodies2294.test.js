@@ -71,7 +71,7 @@ describe('1・2. 横の欄: YouTube の通常動画でも、席に本文と気�
     const texts = [...html.matchAll(/<span class="nlsb-nvv__text">([^<]*)<\/span>/g)].map((m) => m[1].trim());
     expect(texts.length).toBe(card.venue.seatCount);
     expect(texts.every(Boolean)).toBe(true);
-    const tones = [...html.matchAll(/<div class="nlsb-nvv__bubble" style="border-color:(#[0-9a-f]{6})">/gi)];
+    const tones = [...html.matchAll(/<div class="nlsb-nvv__bubble" style="--tone:(#[0-9a-f]{6})">/gi)];
     expect(tones.length).toBe(card.venue.seatCount);
     expect(html).toContain('会場の空気（1席＝1目盛り）');
     // 顔の並び(前からある)も残す

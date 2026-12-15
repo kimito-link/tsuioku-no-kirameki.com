@@ -211,6 +211,55 @@ export function failingContrastKeys(css, file) {
 }
 
 /**
+ * :hover で背景だけを固定色に変え、文字色を書かない規則の検査。
+ * 元の規則にも固定の文字色が無い（テーマの --nl-text を継承する）と、ダーク系の枠では
+ * 「明るい背景＋明るい文字」になり、マウスを乗せた瞬間に文字が消える
+ * （2026-12-15 `#userRoomList li.room-card:hover { background: #eef6ff }` の実損）。
+ * 上の failingContrastKeys は同じ規則に文字色と背景が揃うときしか測れないので、その抜けを埋める。
+ * @param {string} css
+ * @param {string} file
+ * @param {readonly string[]} themeTextColors 各テーマの --nl-text（固定色）
+ * @returns {string[]} 不合格キー（file|hover-bg-theme-text|selector|text|background|ratio）
+ */
+export function hoverBackgroundThemeTextKeys(css, file, themeTextColors) {
+  const rules = [...css.matchAll(/([^{}@]+)\{([^{}]*)\}/g)].map((m) => ({
+    selectors: m[1].split(',').map((sel) => sel.replace(/\s+/g, ' ').trim()),
+    body: m[2]
+  }));
+  /** @param {string} sel */
+  const baseColor = (sel) => {
+    let found = '';
+    for (const r of rules) if (r.selectors.includes(sel)) found = decl(r.body, 'color') || found;
+    return found;
+  };
+  /** @type {string[]} */
+  const keys = [];
+  for (const r of rules) {
+    const bgRaw = (decl(r.body, 'background-color') || decl(r.body, 'background')).split('!')[0].trim();
+    if (!bgRaw || decl(r.body, 'color') || /var\(|gradient\(|url\(|color-mix\(/i.test(bgRaw)) continue;
+    const bg = parseCssColor(bgRaw.split(/\s+/)[0]);
+    if (!bg || bg.a < 0.5) continue;
+    for (const sel of r.selectors) {
+      if (!sel.includes(':hover')) continue;
+      const base = sel.replace(/:hover/g, '').trim();
+      // BEM の修飾子（.x--link）は元の部品（.x）と同じ要素に付くので、その文字色も見る
+      const own = baseColor(base) || baseColor(base.replace(/--[\w-]+$/, ''));
+      // 元の規則が固定色・inherit・currentColor を持つなら、テーマに揺れない（別の検査の範囲）
+      if (own && !/var\(/i.test(own)) continue;
+      for (const text of themeTextColors) {
+        const fg = parseCssColor(text);
+        if (!fg) continue;
+        const ratio = contrastRatio(fg, bg);
+        if (ratio + 1e-6 >= 3) continue;
+        keys.push(`${file}|hover-bg-theme-text|${sel.slice(0, 160)}|${text}|${bgRaw}|${ratio.toFixed(2)}<3`);
+      }
+    }
+  }
+  keys.sort();
+  return keys;
+}
+
+/**
  * @param {readonly string[]} current
  * @param {readonly string[]} baseline
  * @returns {{ ok: boolean, novel: { key: string, current: number, baseline: number }[], currentTotal: number, baselineTotal: number }}
@@ -238,4 +287,36 @@ export function judgeContrastRatchet(current, baseline) {
     currentTotal: current.length,
     baselineTotal: baseline.length
   };
+}
+
+/**
+ * 2026-12-10(りんく「このみずらさは」「全体でみて」): 画面に実際に出ている文字1つの読みやすさ。
+ * CSS の同じ規則だけを見る failingContrastKeys では、親から受け継いだ地(透明な吹き出しの下の暗い欄など)が見えない。
+ * 実ブラウザで読んだ「文字色」「内側から順の地の色」をここで重ねて比べる(数え方の正本)。
+ * @param {{ fg: number[], bgs: number[][][], opacity?: number, fontSize?: number, fontWeight?: number, glyph?: boolean }} item
+ *   色は [r,g,b,a](0〜255・a は 0〜1)。bgs は文字の要素から外側への層。1層は色の候補の並び
+ *   (単色は1つ・グラデーションは止まりの色それぞれ=いちばん読みにくい組で判定)。最後まで透けたら白の上
+ * @returns {{ ratio: number, need: number, ok: boolean }}
+ */
+export function renderedTextContrast(item) {
+  const toC = (/** @type {number[]} */ v) => ({ r: v[0], g: v[1], b: v[2], a: v[3] == null ? 1 : v[3] });
+  /** @type {{ r: number, g: number, b: number, a: number }[]} */
+  let backs = [{ r: 255, g: 255, b: 255, a: 1 }];
+  for (const layer of [...(item.bgs || [])].reverse()) {
+    /** @type {{ r: number, g: number, b: number, a: number }[]} */
+    const next = [];
+    for (const raw of layer) {
+      const c = toC(raw);
+      for (const b of backs) next.push(c.a <= 0 ? b : c.a >= 1 ? c : composite(c, b));
+    }
+    backs = next.slice(0, 16);
+  }
+  const f = toC(item.fg);
+  const op = item.opacity == null ? 1 : item.opacity;
+  const ratio = Math.min(...backs.map((b) => contrastRatio({ ...f, a: f.a * op }, b)));
+  const size = Number(item.fontSize) || 16;
+  const bold = (Number(item.fontWeight) || 400) >= 700;
+  // WCAG: 大きい文字(24px 以上・太字は約 18.66px 以上)と文字でない印(glyph)は 3、それ以外は 4.5
+  const need = item.glyph || size >= 24 || (bold && size >= 18.66) ? 3 : 4.5;
+  return { ratio, need, ok: ratio + 1e-6 >= need };
 }

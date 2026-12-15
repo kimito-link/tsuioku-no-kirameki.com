@@ -43,3 +43,29 @@ describe('isLiveEndedFlag', () => {
     expect(isLiveEndedFlag({})).toBe(false);
   });
 });
+
+import { buildLiveEndedFlagOnEnd } from './liveEndedFlag.js';
+
+describe('buildLiveEndedFlagOnEnd(配信終了時に書く印)', () => {
+  it('★チャンネル放送(ch…)でも終了の印を作る(キーは nls_live_ended_ch…)', () => {
+    expect(buildLiveEndedFlagOnEnd({ liveId: 'CH2646436', nowMs: 10_000, programBeginAtMs: 4_000 })).toEqual({
+      liveId: 'ch2646436',
+      endedAt: 10_000,
+      elapsedSecAtEnd: 6
+    });
+    expect(liveEndedStorageKey('CH2646436')).toBe('nls_live_ended_ch2646436');
+  });
+  it('lv も従来どおり作る(begin 不明なら elapsedSecAtEnd は null)', () => {
+    expect(buildLiveEndedFlagOnEnd({ liveId: 'lv351581496', nowMs: 5_000 })).toEqual({
+      liveId: 'lv351581496',
+      endedAt: 5_000,
+      elapsedSecAtEnd: null
+    });
+  });
+  it('放送 ID でないもの・時刻不正は作らない', () => {
+    for (const id of ['', null, 'syn-live-001', 'co123', 'lv', 'ch']) {
+      expect(buildLiveEndedFlagOnEnd({ liveId: id, nowMs: 5_000 })).toBe(null);
+    }
+    expect(buildLiveEndedFlagOnEnd({ liveId: 'ch1', nowMs: NaN })).toBe(null);
+  });
+});

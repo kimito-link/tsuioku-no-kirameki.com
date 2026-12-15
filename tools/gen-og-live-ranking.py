@@ -141,7 +141,11 @@ def main():
     char(img, "link", "link-yukkuri-smile-mouth-open.png", 156, (200, 424))
 
     out = os.path.join(OUT_DIR, "og-live-ranking.png")
-    img.save(out, "PNG", optimize=True)
+    # 256色に減色して保存（2026-12-08）。フルカラーだと 193KB、減色で 54KB。見た目は変わらない。
+    # kimito.link の公開ページのリンクカードでこの画像がそのまま読まれ、表示を重くしていた。
+    img.convert("RGB").quantize(
+        colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG
+    ).save(out, "PNG", optimize=True)
 
     # 確認用: セーフ枠(上下左右 8% 内側)
     g = img.copy()

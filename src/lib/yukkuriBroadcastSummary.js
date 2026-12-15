@@ -10,6 +10,7 @@
  *
  * 純関数化してテスト可能にする：scrape 結果と最終値だけ渡せば dialog が決まる。
  */
+import { safeSlice } from './htmlText.js';
 
 /**
  * @typedef {'rinku'|'konta'|'tanunee'} YukkuriCharacter
@@ -56,7 +57,7 @@ function trimToTitle(s) {
   const t = String(s || '').trim();
   if (!t) return '';
   if (t.length <= 60) return t;
-  return `${t.slice(0, 58)}…`;
+  return `${safeSlice(t, 58)}…`;
 }
 
 /**

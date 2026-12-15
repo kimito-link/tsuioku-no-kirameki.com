@@ -11,6 +11,7 @@
  *     - 'neutral'  … 2-4 コメ
  *     - 'unknown'  … quality 判定オフ時
  */
+import { safeSlice } from './htmlText.js';
 
 /**
  * @typedef {{ capturedAt?: any, text?: any }} SilenceCommentInput
@@ -92,8 +93,8 @@ export function detectCommentSilenceZones(comments, opts = {}) {
       durationMs: gap,
       quality,
       afterCount,
-      beforeText: String(prev.text || '').slice(0, 60),
-      afterText: String(cur.text || '').slice(0, 60)
+      beforeText: safeSlice(prev.text || '', 60),
+      afterText: safeSlice(cur.text || '', 60)
     });
   }
   return zones;

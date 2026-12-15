@@ -36,17 +36,16 @@
  *
  * ■ 掟
  *   - 純関数。chrome API も DOM も触らない(タブ一覧は呼び出し側が渡す)。
- *   - lv の書式は sidepanelIframeSrc.js / background.js と同一規約
- *     (`lv` + 1〜15桁)。ここで独自に緩めない。
+ *   - 配信IDの書式は sidepanelIframeSrc.js / background.js と同一規約
+ *     (`lv` または `ch`(チャンネル枠) + 1〜15桁。正本は broadcastUrl.js の isBroadcastId)。
+ *     ch を落とすと、チャンネル放送のタブでパネルが別の配信を掴む。
  *
  * @module sidePanelLvFromTabs
  */
+import { isBroadcastId } from './broadcastUrl.js';
 
-/** background.js の SIDE_PANEL_LV_RE / sidepanelIframeSrc.js の LV_RE と同一規約。 */
-const LV_RE = /^lv\d{1,15}$/;
-
-/** watch URL から配信IDを抜く。ニコ生の watch ページの形。 */
-const WATCH_URL_RE = /\/watch\/(lv\d{1,15})(?:[/?#]|$)/;
+/** watch URL から配信IDを抜く。ニコ生の watch ページの形(lv… / ch…=チャンネル枠)。 */
+const WATCH_URL_RE = /\/watch\/((?:lv|ch)\d{1,15})(?:[/?#]|$)/;
 
 /**
  * @typedef {{
@@ -74,7 +73,7 @@ export function pickLvFromTabs(tabs) {
     const m = WATCH_URL_RE.exec(url);
     if (!m) continue;
     const lv = m[1];
-    if (LV_RE.test(lv)) found.add(lv);
+    if (isBroadcastId(lv)) found.add(lv);
   }
   if (found.size === 0) return { lv: '', reason: 'none' };
   // ★複数の配信を同時に開いているときは【選ばない】。
@@ -91,7 +90,7 @@ export function pickLvFromTabs(tabs) {
  */
 export function lvFromWatchUrl(url) {
   const m = WATCH_URL_RE.exec(String(url ?? ''));
-  return m && LV_RE.test(m[1]) ? m[1] : '';
+  return m && isBroadcastId(m[1]) ? m[1] : '';
 }
 
 /**
@@ -106,7 +105,7 @@ export function pickPanelLv(s) {
   const a = s && typeof s === 'object' ? s : /** @type {any} */ ({});
   const active = lvFromWatchUrl(a.activeUrl);
   if (active) return { lv: active, reason: 'active' };
-  const cur = typeof a.currentLv === 'string' && LV_RE.test(a.currentLv) ? a.currentLv : '';
+  const cur = typeof a.currentLv === 'string' && isBroadcastId(a.currentLv) ? a.currentLv : '';
   if (cur) return { lv: cur, reason: 'keep' };
   const p = pickLvFromTabs(a.watchTabs);
   return { lv: p.lv, reason: p.reason };

@@ -312,7 +312,7 @@ import {
   endVenueDrag,
   resolveVenueTapTarget,
   canOpenVenueSpeechPanel
-} from '../lib/venueDragScroll.js';
+} from '../lib/venueDragScroll.js'; import { wireVenueKeyScroll, VENUE_KEY_SCROLL_CSS } from './venueKeyScroll.js'; // マウスなしで会場を動かす(矢印キー・先頭へ戻る)
 import { buildVenueRoster, formatVenueRosterSummary } from '../lib/venueRoster.js';
 import { measureVenueBubble, applyVenueBubble, VENUE_BUBBLE_OBSTACLE_WEIGHTS, layerSizeCached } from './venueBubblePlacer.js'; import { createVenueBubbleSeatWait, createVenueBubblePlaceBatch, reactVenueSeatToSpeech } from './venueBubbleSeatWait.js'; // 席待ちの吹き出し(2026-12-06)
 import { coveredBubbleIndexes } from '../lib/bubblePlacement.js';
@@ -357,6 +357,7 @@ import { resolvePickupSpeaker } from '../lib/venuePickupSpeaker.js';
 // キャラライブの「本当に見えているか」実測計器(2026-08-25)。推測で3回外した反省で追加。
 import { collectCharaLiveCensus, charaLiveVerdict } from '../lib/charaLiveCensus.js';
 import { parseGiftCommentText, parseNicoadCommentText } from '../lib/parseGiftComment.js';
+import { giftThrowIdentityKey } from '../lib/giftEventStore.js';
 import {
   resolveGiftProjectile,
   resolveGiftThrowPath,
@@ -396,15 +397,19 @@ import { wireVoiceQualitySetting } from './voiceQualitySetting.js';
 import { chromeVoiceEngineLink, createVoicevoxWarmup, wireVoiceWarmupHooks, withVoiceWarmup } from '../lib/voiceWarmup.js';
 import { startVoiceReaderLease, VOICE_READER_PRIO_VISIBLE, VOICE_READER_PRIO_HEADLESS } from '../lib/voiceReaderLease.js';
 import { createBrowserStreamedAudio } from './voiceStreamAudio.js';
-import { createVenueComposeBox, createVenueGiftButton, createVenueGiftStrip } from '../lib/venueComposeBox.js';
+import { createVenueComposeBox, createVenueGiftButton, createVenueGiftStrip, paintVenueComposeWarmInvite } from '../lib/venueComposeBox.js';
+import { readPaintedMoodTemp } from '../lib/atmosphereBalanceRender.js';
 import { clearVenueComposerPass, venueToggleShouldUntuck } from '../lib/venueTuckState.js';
 import { createVenueBubbleVoiceSyncState, startVenueSpeechBubbleVoice, summarizeBubbleVoiceSync } from '../lib/venueBubbleVoiceSync.js';
 // 2026-11-09 りんく「これを会場モードでもいれたほうが利便性たかい」: パネルの数字カード(記録・推定同時接続ほか)を会場のヘッダーにも出す。
 import { KEY_STAT_CARDS_MIRROR } from '../lib/statCardsMirrorKey.js';
 import { createVenueVideoGrid, VENUE_VIDEO_GRID_CSS } from './venueVideoGrid.js';
-import { createVenueOfficialBoard, VENUE_OFFICIAL_BOARD_CSS } from './venueOfficialBoard.js'; import { buildVenueStatStripModel, createVenueStatStrip, VENUE_STAT_STRIP_CSS, VENUE_STAT_STRIP_FACE_PATHS, venueVoicePageGate } from '../lib/venueStatStrip.js'; import { venuePlatformOfLiveId } from '../lib/platform/venuePagePlatform.js';
+import { createVenueOfficialBoard, VENUE_OFFICIAL_BOARD_CSS } from './venueOfficialBoard.js'; import { VENUE_FIT_CSS, venueBoxMaxHeightCss } from '../lib/venueFit.js'; import { buildVenueStatStripModel, createVenueStatStrip, VENUE_STAT_STRIP_CSS, VENUE_STAT_STRIP_FACE_PATHS, venueVoicePageGate } from '../lib/venueStatStrip.js'; import { venuePlatformOfLiveId } from '../lib/platform/venuePagePlatform.js';
 import { createVenueStatSelfPoller, createStatMirrorLiveness, requestWatchSnapshotViaTabs } from '../lib/venueStatCardsSelf.js';
 import { reusedRuntimeUrl } from '../lib/intlReuse.js'; import { mountVenueFirstHint } from './venueFirstHint.js'; // 初回だけ「記録しています」の吹き出し
+import { bindEmotionColorOverrideStorage } from './emotionColorOverrideBind.js';
+
+bindEmotionColorOverrideStorage();
 
 const ROOT_ID = 'nlsb-venue-root';
 const STYLE_ID = 'nlsb-venue-style';
@@ -848,7 +853,7 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
        この fallback がそのまま効く。55vh のままだと「注入が失敗したときだけ
        映像が余計に潰れる」= 直したはずの症状が経路によって復活する。
        CSS 既定は常に【安全な側】に置く。 */
-    max-height: var(--nlsb-venue-max-h, 48vh);
+    max-height: var(--nlsb-venue-max-h, ${venueBoxMaxHeightCss()}); /* 2026-12-10: 低い窓では 400px の床(venueFit.js) */
     min-height: 0;
     box-sizing: border-box;
     grid-template-areas:
@@ -1616,7 +1621,7 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
      *   --nlsb-venue-max-h は stage に注入する(パネルは stage の子。seating の inline に置くとパネルから見えない)。
      *   短い窓で負になっても 160px は確保(中身は .nlsb-roster-list がスクロール)。
      */
-    max-height: max(160px, calc(92vh - var(--nlsb-venue-max-h, 48vh) - 88px));
+    max-height: max(160px, calc(92vh - var(--nlsb-venue-max-h, ${venueBoxMaxHeightCss()}) - 88px));
     z-index: 6;
     display: flex;
     flex-direction: column;
@@ -2427,7 +2432,7 @@ function ensureVenueStyle() {
   if (document.getElementById(STYLE_ID)) return;
   const style = document.createElement('style');
   style.id = STYLE_ID;
-  style.textContent = VENUE_CSS + VENUE_STAT_STRIP_CSS + VENUE_BUSY_CALM_CSS;
+  style.textContent = VENUE_CSS + VENUE_STAT_STRIP_CSS + VENUE_BUSY_CALM_CSS + VENUE_KEY_SCROLL_CSS + VENUE_FIT_CSS; // 窓の大きさに合わせる決まりは最後に置く(同じ詳細度なら後勝ち)
   (document.head || document.documentElement).appendChild(style);
 }
 
@@ -2582,7 +2587,7 @@ function hasVenueExtensionContext() {
 
 /**
  * ニコ生 watch ページに独立 fixed レイヤーの会場モード UI を1個だけ追加する。
- * @param {{ standalone?: boolean, postComment?: (text: string) => Promise<any>, postReasonText?: (reason: string) => string, openGift?: () => Promise<{ ok?: boolean, reason?: string }>, giftLabel?: string, giftReasonText?: (reason: string) => string, giftItems?: { subscribe: (cb: (items: any[]) => void) => void, press: (key: string, o?: { direct?: boolean }) => any }, getStatCardsSource?: () => any, statPlatform?: string, getVideoBoard?: () => any, videoCommentFeed?: any }} options
+ * @param {{ standalone?: boolean, postComment?: (text: string) => Promise<any>, postReasonText?: (reason: string) => string, openGift?: () => Promise<{ ok?: boolean, reason?: string }>, giftLabel?: string, giftReasonText?: (reason: string) => string, giftItems?: { subscribe: (cb: (items: any[]) => void) => void, press: (key: string, o?: { direct?: boolean }) => any }, getStatCardsSource?: () => any, statPlatform?: string, getVideoBoard?: () => any, videoCommentFeed?: any, isLivePage?: () => boolean }} options
  */
 export function mountVenueBarButton(options = {}) {
   const isStandalone = !!options.standalone;
@@ -2991,7 +2996,7 @@ export function mountVenueBarButton(options = {}) {
     storage: typeof chrome !== 'undefined' ? chrome.storage : null
   });
   // seating は下端のひな壇だけ(header + seats)。PICK UP は映像の上端の吹き出し(v0.1.1869・stageLayout へ)。
-  seating.append(header, topBar, seatsHost);
+  seating.append(header, topBar, seatsHost, wireVenueKeyScroll(seatsHost)); // 2本指スクロールはそのまま・矢印キーと「先頭へ戻る」を足す
   // center は CSS で display:none(撤去)だが、互換のため DOM には残す。
   // 3キャラ常駐は配信画面の「まわり(左右の縁)」に出す(会場の席とは重ねない=邪魔にしない)。
   //   stageLayout 基準=映像セーフエリアの高さに合わせて左右に配置できる。
@@ -3716,6 +3721,7 @@ export function mountVenueBarButton(options = {}) {
       const model = buildVenueStatStripModel(statCardsMirrorSnap, { liveId, nowMs: Date.now(), recordedCount, selfSnap: statCardsSelfSnap, mirrorLive: statMirrorLiveness.isLive(Date.now(), liveId), platform: options.statPlatform || venuePlatformOfLiveId(liveId) });
       statStrip.paint(model, [laneMirrorSnap, videoBoardForStrip(), (/** @type {any} */ (laneMirrorSnap))?.atmosphere ? null : (pickupRing.length ? pickupRing : null)]);
       { const gate = venueVoicePageGate(model.contentKind, options.statPlatform, location.href); if (gate !== null) voicePlayer.setPageAllowed(gate); } // v0.1.2265: 種類が分かるまで前の許可を使わない(ニコ生は種類なしでも許可)
+      try { if (composeBox) paintVenueComposeWarmInvite(composeBox, readPaintedMoodTemp(statStrip.el.parentElement), Date.now(), typeof options.isLivePage !== 'function' || options.isLivePage() !== false); } catch { /* 一言で帯を止めない */ }
       videoGrid?.sync(model.contentKind); // v0.1.2270(TNKC-50): 動画のページだけ席+吹き出し(ニコ生版は options が無いので何もしない)
       if (open) statSelfPoller.tick(Date.now(), { liveId, mirrorFresh: model.source === 'mirror' && statMirrorLiveness.isLive(Date.now(), liveId), recordedCount }); if (open && model.source === 'mirror') timeshift.source({ snapshot: (/** @type {any} */ (statCardsMirrorSnap))?.nicoTimeshiftSnapshot || null });
     } catch { /* 帯の失敗で会場を止めない */ }
@@ -4956,7 +4962,7 @@ export function mountVenueBarButton(options = {}) {
       img.alt = '';
       img.decoding = 'async';
       img.src = srcImg.src;
-      el.append(img);
+      el.append(img); venueAvatarLoadGuard.followRealFace(img, srcImg); // 2026-12-10: 席が確かめ中のゆっくり顔でも、本人の顔が届いたら飛ぶ顔も差し替える
     } else if (srcEl instanceof HTMLElement) {
       // 画像でない(ゆっくり顔の合成DOM等)ならクローンで見た目を保つ。
       const clone = /** @type {HTMLElement} */ (srcEl.cloneNode(true));
@@ -5143,8 +5149,7 @@ export function mountVenueBarButton(options = {}) {
       const point = Number(ev.point) || 0;
       // v0.1.783: NDGR event 経路は item_id を持つ → 実画像で投げられる。
       const itemId = String(ev.itemId || '').trim();
-      const key = `${uid}|${ev.capturedAt || ''}|${item}|${point}`;
-      if (thrownGiftEventKeys.has(key)) continue;
+      const key = giftThrowIdentityKey(ev); if (thrownGiftEventKeys.has(key)) continue; // 本文の1件にあとで NDGR が組になっても同じ鍵=2回投げない・2回読まない
       thrownGiftEventKeys.add(key);
       // seen 集合の暴走防止(直近のみ保持)。
       if (thrownGiftEventKeys.size > 400) {
@@ -5614,7 +5619,7 @@ export function mountVenueBarButton(options = {}) {
     //   ここは呼び出し署名を変えずに残す(参加者数は将来の密度表現で使う余地がある)。
     // v0.1.1653: 注入先を seating から stage へ。カスタムプロパティは継承するので seating の max-height(var(--nlsb-venue-max-h,48vh))は
     //   そのまま効き、stage の子であるパネル(.nlsb-roster-panel)の max-height からも同じ値が見える(会場の箱の上端と同じ基準)。
-    const nextMaxH = `${resolveVenueMaxHeightVh(seating.participantCount)}vh`;
+    const nextMaxH = venueBoxMaxHeightCss(resolveVenueMaxHeightVh(seating.participantCount)); // 2026-12-10: 低い窓の床は venueFit.js
     if (stage.style.getPropertyValue('--nlsb-venue-max-h') !== nextMaxH) stage.style.setProperty('--nlsb-venue-max-h', nextMaxH);
     // 会議確定B(横スクロール根絶+映像セーフエリア): 論理席は維持しつつ、同時表示は
     //   行に収まる数に絞る。縮小でなく表示人数を減らす(名前/ID/サムネを潰さない)。

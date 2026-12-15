@@ -134,6 +134,12 @@ const targets = [
     target: 'chrome111'
   },
   {
+    // 自分の投稿の控え(nls_self_posted_recents)を書くのは裏方だけ(lib/selfPostedRecentsOwner.js)。background.js が importScripts で読む。
+    entryPoints: ['src/extension/self-posted-sw-entry.js'],
+    outfile: 'extension/dist/self-posted-sw.js',
+    target: 'chrome111'
+  },
+  {
     entryPoints: ['src/extension/content-entry.js'],
     outfile: 'extension/dist/content.js',
     target: 'chrome100'
@@ -299,6 +305,12 @@ const targets = [
     //   app/ は vercel.json の rewrite 対象外なので主ドメインからも /app/dist/live-ranking.js で読める。
     entryPoints: ['src/extension/live-ranking-entry.js'],
     outfile: 'app/dist/live-ranking.js',
+    target: 'es2020'
+  },
+  {
+    // 2026-12-10 /live/total/ 総合ランキング(ギフト・広告・コメントを配信をまたいで足した順位)。
+    entryPoints: ['src/extension/live-total-entry.js'],
+    outfile: 'app/dist/live-total.js',
     target: 'es2020'
   }
 ];

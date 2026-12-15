@@ -114,7 +114,8 @@ describe('配線(会場・コメビュ・ポップアップ)', () => {
     // 2026-10-26: 鳴らす直前の大きさを計器(measureVoiceWavLevel)で測るため、一度 loud に受けてから Blob にする。
     expect(read('src/lib/voicePlayer.js')).toMatch(/const loud = applyVoiceVolumeToWav\(whole, this\.volumePercent\);[\s\S]{0,120}new Blob\(\[loud\]/);
     expect(read('src/extension/comeview-entry.js')).toMatch(/const loud = applyVoiceVolumeToWav\(wav, _voiceVolumePercent\);[\s\S]{0,160}new Blob\(\[loud\]/);
-    expect(read('src/extension/comeview-entry.js')).toMatch(/changes\[KEY_VOICE_VOLUME_PERCENT\]/);
+    // 2026-12-14: コメビュは読み上げ設定を1つのキー一覧(COMEVIEW_VOICE_SETTING_KEYS)で起動時も onChanged でも当てる。
+    expect(read('src/extension/comeview-entry.js')).toMatch(/COMEVIEW_VOICE_SETTING_KEYS = \[[^\]]*KEY_VOICE_VOLUME_PERCENT/);
     expect(read('src/extension/venueBar.js')).toMatch(/storageOnChanged: .*chrome\.storage\.onChanged/);
   });
   it('ポップアップにスライダーがあり、配線が呼ばれている', () => {

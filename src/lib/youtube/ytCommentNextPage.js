@@ -98,6 +98,9 @@ export function ytCommentRowFromEntity(entity, nowMs = Date.now(), heartState = 
     handle,
     avatarUrl,
     isCreator: author.isCreator === true,
+    // 2026-12-09(りんく「本人のサムネ・アカウント情報も」): ページのデータの「確認済み」(✓)。返信の行で名前の横に出す
+    ...(author.isVerified === true ? { verified: true } : {}),
+    ...(author.isArtist === true ? { artist: true } : {}),
     replyLevel,
     postedAtMs: parseYtCommentPublishedAtMs(timeText, nowMs),
   };

@@ -9,6 +9,7 @@ import {
   collectNumericCommentersFromComments,
   buildCommenterFollowRows,
   buildCommenterFollowLiveSnapshot,
+  normalizeCommenterFollowLiveSnapshot,
   COMMENTER_FOLLOW_TTL_MS
 } from './commenterFollowCache.js';
 
@@ -192,5 +193,26 @@ describe('buildCommenterFollowRows + live snapshot', () => {
     expect(snap?.liveId).toBe('lv123');
     expect(snap?.totalNumericCommenters).toBe(2);
     expect(snap?.withFollowData).toBe(1);
+  });
+
+  it('チャンネル放送(ch…)の配信も同じ形で組み立て、読み直せる', () => {
+    const rows = buildCommenterFollowRows(
+      [{ userId: '11', commentCount: 3, nickname: 'A', avatarUrl: '' }],
+      { '11': { followerCount: 7, followeeCount: 1, fetchedAt: 1000 } },
+      {}
+    );
+    const snap = buildCommenterFollowLiveSnapshot('CH2646436', rows, 2000);
+    expect(snap?.liveId).toBe('ch2646436');
+    expect(snap?.withFollowData).toBe(1);
+    const back = normalizeCommenterFollowLiveSnapshot(JSON.parse(JSON.stringify(snap)));
+    expect(back?.liveId).toBe('ch2646436');
+    expect(back?.rows[0]).toMatchObject({ userId: '11', commentCount: 3, followerCount: 7 });
+  });
+
+  it('放送 ID でないもの(空・co…・数字だけ)は組み立てない・読まない', () => {
+    for (const id of ['', 'co123', '12345', 'ch']) {
+      expect(buildCommenterFollowLiveSnapshot(id, [], 1)).toBeNull();
+      expect(normalizeCommenterFollowLiveSnapshot({ liveId: id, capturedAt: 1, rows: [] })).toBeNull();
+    }
   });
 });

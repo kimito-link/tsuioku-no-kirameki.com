@@ -129,6 +129,8 @@ export function isValidGiftUser(u) {
   if (r.itemName != null && typeof r.itemName !== 'string') return false;
   if (typeof r.itemId === 'string' && r.itemId.length > 256) return false;
   if (typeof r.itemName === 'string' && r.itemName.length > 256) return false;
+  // messageId: 任意 / 文字列(NDGR meta.id。再送の重複判定に使う)
+  if (r.messageId != null && (typeof r.messageId !== 'string' || r.messageId.length > 256)) return false;
   return true;
 }
 

@@ -33,7 +33,9 @@ export function createYtVenueCommentFeed(deps) {
       if (!vid) return null;
       if (store.videoId() !== vid || store.size() === 0) {
         const st = store.videoId() === vid ? store.state() : null;
-        return st && (st.loading || st.error || st.done) ? { ...st, loaded: store.size(), total: store.total() } : {};
+        // 0件のまま done にすると「0件読み込み済み 続きはもうありません」になる。読み込み中と失敗だけ伝える。
+        if (st && (st.loading || st.error)) return { ...st, loaded: 0, total: store.total(), done: false };
+        return {};
       }
       return { loaded: store.size(), total: store.total(), ...store.state(), full: store.full() };
     },

@@ -65,7 +65,7 @@ import { formatPriceLabel, formatTrialBillingNotice } from './supporter-pricing.
   const remembered = resolveReferralCode(storage(), params.get('ref'));
   if (remembered && $('refCode')) $('refCode').value = remembered;
 
-  // ギフトパス: 「初月無料」はサーバーが Stripe のクーポンを確かめて gift を返したときだけ出す
+  // ギフトパス: 「2か月目無料」はサーバーが Stripe のクーポンを確かめて gift を返したときだけ出す
   //   （出したのに割引なしの決済画面になるのを防ぐ・2026-11-30）。確かめられないときは何も言わない。
   let giftSeq = 0;
   function refreshGiftNote() {
@@ -76,8 +76,8 @@ import { formatPriceLabel, formatTrialBillingNotice } from './supporter-pricing.
     if (!code) return;
     post('offer', { ref: code }).then(function (j) {
       if (seq !== giftSeq) return;
-      if (j && j.gift === 'first_month_free') {
-        show($('giftNote'), 'この紹介コードで、月額プランの最初の1か月が無料になります（紹介してくれた人からのギフトです・お一人さま1回まで）。年額プランの料金は変わりません。');
+      if (j && j.gift === 'second_month_free') {
+        show($('giftNote'), 'この紹介コードで月額プランに申し込むと、最初の1か月分（980円）のお支払いのあと、2か月目が無料になります（紹介してくれた人からのギフトです・お一人さま1回まで）。年額プランの料金は変わりません。');
       }
     }, function () { /* 確かめられないときは無料と言わない */ });
   }
@@ -116,12 +116,15 @@ import { formatPriceLabel, formatTrialBillingNotice } from './supporter-pricing.
   });
 
   const sessionId = params.get('session_id');
+  /** 支払い後に発行されたコード。画面の文字(確認中・エラー文)ではなくこれだけをコピーする。 */
+  let issuedCode = '';
   if (sessionId) {
     $('joinView').hidden = true;
     $('doneView').hidden = false;
     $('code').textContent = '確認しています…';
     post('claim', { sessionId: sessionId }).then(function (j) {
       if (j && j.code) {
+        issuedCode = String(j.code);
         $('code').textContent = j.code;
         $('portalCode').value = j.code;
         $('moveCode').value = j.code;
@@ -139,9 +142,29 @@ import { formatPriceLabel, formatTrialBillingNotice } from './supporter-pricing.
     }, function () { $('code').textContent = errorText(null); });
   }
 
+  // コードのコピー: 写せなかったときも「コピーしました」のまま黙らない。確認中・エラーの文言はコードではないので写さない。
   $('copyBtn').addEventListener('click', function () {
-    const t = $('code').textContent || '';
-    if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { $('copyBtn').textContent = 'コピーしました'; });
+    const btn = $('copyBtn');
+    function done(text) { btn.textContent = text; setTimeout(function () { btn.textContent = 'コードをコピー'; }, 2500); }
+    if (!issuedCode) { done('まだコードがありません'); return; }
+    function fallback() {
+      let ok = false;
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = issuedCode;
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand('copy');
+        ta.remove();
+      } catch { ok = false; }
+      if (!ok) { try { globalThis.getSelection().selectAllChildren($('code')); } catch { /* 選べなければ表示だけ */ } }
+      done(ok ? 'コピーしました' : 'コピーできませんでした。コードを選んだので手で写してください');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(issuedCode).then(function () { done('コピーしました'); }, fallback);
+    } else {
+      fallback();
+    }
   });
 
   $('portalBtn').addEventListener('click', function () {

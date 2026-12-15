@@ -80,11 +80,16 @@ describe('videoVenueGrid (v0.1.2270・TNKC-50)', () => {
     expect(buildVideoVenueGridModel({ contentKind: 'live', rows: [{ id: 'u1', name: 'a', comments: [{ text: '最高' }] }] })).toBeNull();
   });
 
-  it('skips anonymous and people without text; caps seats', () => {
+  it('本文が無くてもコメントした人は席に残し、本文も件数も無い人は席にしない', () => {
     const people = Array.from({ length: 10 }, (_, i) => person(`p${i}`, i, { text: i === 3 ? '' : `c${i}` }, i));
     const model = buildVideoVenueGridModel(videoBoard(people), { nowMs: NOW, maxSeats: 5 });
     expect(model.seatCount).toBe(5);
-    expect(model.bands.flatMap((b) => b.seats.map((s) => s.userId))).not.toContain('p3');
+    const bare = buildVideoVenueGridModel({
+      contentKind: 'video',
+      platform: 'youtube',
+      rows: [{ id: 'bare', name: 'bare', comments: [{ text: '' }] }],
+    }, { nowMs: NOW });
+    expect(bare.seatCount).toBe(0);
   });
 
   it('signature changes only when shown content changes', () => {

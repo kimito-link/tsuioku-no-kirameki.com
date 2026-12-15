@@ -23,6 +23,8 @@ import {
   buildYtReportFilename,
 } from '../../src/lib/youtube/ytReportHtml.js';
 import { formatRelativeTimeJa } from '../../src/lib/supportActivityTimeline.js';
+import { ytMembershipRowLabel } from '../../src/lib/youtube/ytMembershipEvent.js';
+import { ytReplayStreamStartedAt } from '../../src/lib/youtube/ytPostedAt.js';
 import { VOICE_GPU_TIP_TEXT, VOICE_LIGHT_ACTIVE_TEXT } from '../../src/lib/voiceLagNotice.js';
 import { getYtStreamCommentsByVideoId, getYtStreamCommentsSince } from './ytIdbStore.js';
 import { screenshotErrorMessage } from '../../src/lib/captureErrors.js';
@@ -300,7 +302,7 @@ function createChatItemElement(item) {
   } else if (kind === 'membership') {
     const pill = document.createElement('span');
     pill.className = 'member-pill';
-    pill.textContent = 'メンバー加入';
+    pill.textContent = ytMembershipRowLabel(item);
     head.appendChild(pill);
   } else if (kind === 'membership_gift') {
     const pill = document.createElement('span');
@@ -532,7 +534,7 @@ async function showStoryUserDetail(user) {
       const li = document.createElement('li');
       const when = formatRelativeTimeJa(Number(r.recordedAt || 0), Date.now());
       const amount = Number(r.amount || 0) > 0 ? `【${r.currency || ''} ${formatNumberJa(r.amount)}】` : '';
-      li.textContent = `${when ? `${when} ` : ''}${amount}${String(r.text || (r.kind === 'membership' ? '（メンバー加入）' : ''))}`;
+      li.textContent = `${when ? `${when} ` : ''}${amount}${String(r.text || (r.kind === 'membership' ? `（${ytMembershipRowLabel(r)}）` : ''))}`;
       frag.appendChild(li);
     }
     listEl.appendChild(frag);
@@ -614,7 +616,7 @@ function renderSupportTimeline() {
               ? 'メンバーシップギフト'
               : r.kind === 'follow'
                 ? 'フォロー'
-                : 'メンバー加入';
+                : ytMembershipRowLabel(r);
       row.appendChild(item);
       if (Number(r.amount || 0) > 0) {
         const pt = document.createElement('span');
@@ -1103,13 +1105,14 @@ function downloadBlob(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-/** 選んでいる配信の要約と全記録を読む。 */
+/** 選んでいる配信の要約と全記録と、リプレイの行の書かれた時刻に使う開始時刻(マーケ出力と同じ決め方)を読む。 */
 async function loadSelectedStreamForExport() {
   const data = await chrome.storage.local.get([STORAGE_KEYS.STREAM_SUMMARIES]);
   const summaries = data[STORAGE_KEYS.STREAM_SUMMARIES] || {};
   const summary = selectedVideoId ? summaries[selectedVideoId] || null : null;
   const items = selectedVideoId ? await getYtStreamCommentsByVideoId(selectedVideoId) : [];
-  return { summary, items };
+  const streamStartedAt = selectedVideoId ? await ytReplayStreamStartedAt(items, selectedVideoId, () => summaries) : 0;
+  return { summary, items, streamStartedAt };
 }
 
 
@@ -1158,9 +1161,9 @@ function bindComposeAndExportEvents() {
   document.getElementById('exportJson')?.addEventListener('click', async () => {
     setComposeStatus('HTML レポートを作っています…', '');
     try {
-      const { summary, items } = await loadSelectedStreamForExport();
+      const { summary, items, streamStartedAt } = await loadSelectedStreamForExport();
       const now = Date.now();
-      const html = buildYtCommentLogReportHtml({ summary, items, nowMs: now });
+      const html = buildYtCommentLogReportHtml({ summary, items, streamStartedAt, nowMs: now });
       downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), buildYtReportFilename('html', summary, now));
       setComposeStatus(`HTML レポートを保存しました（${formatNumberJa(items.length)}件）`, 'ok');
     } catch (e) {
@@ -1171,9 +1174,9 @@ function bindComposeAndExportEvents() {
   document.getElementById('exportMarketingQuickBtn')?.addEventListener('click', async () => {
     setComposeStatus('マーケ分析を作っています…', '');
     try {
-      const { summary, items } = await loadSelectedStreamForExport();
+      const { summary, items, streamStartedAt } = await loadSelectedStreamForExport();
       const now = Date.now();
-      const html = buildYtMarketingReportHtml({ summary, items, nowMs: now });
+      const html = buildYtMarketingReportHtml({ summary, items, streamStartedAt, nowMs: now });
       downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), buildYtReportFilename('marketing', summary, now));
       setComposeStatus('マーケ分析を保存しました', 'ok');
     } catch (e) {

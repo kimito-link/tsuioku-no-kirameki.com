@@ -738,8 +738,13 @@ export function analyzeCommenterFollowTimingByCommentWindow(rows, deltas, opts =
   }
 
   const firstTimes = timedRows.map((row) => Number(row.firstAt));
-  const minAt = Math.min(...firstTimes);
-  const maxAt = Math.max(...firstTimes);
+  // コメンターが十数万人いると Math.min(...firstTimes) は引数が多すぎて落ちるので、1 件ずつ比べる
+  let minAt = firstTimes[0];
+  let maxAt = firstTimes[0];
+  for (const t of firstTimes) {
+    if (t < minAt) minAt = t;
+    if (t > maxAt) maxAt = t;
+  }
   const spanMs =
     Number.isFinite(Number(opts.durationMs)) && Number(opts.durationMs) > 0
       ? Number(opts.durationMs)
@@ -1109,7 +1114,9 @@ function buildSupporterPowerOutputs(rows, opts) {
  */
 function csvCell(v) {
   if (v === undefined || v === null) return '';
-  const s = String(v);
+  let s = String(v);
+  // 表示名は誰でも付けられる。「=」などで始まると Excel が式として動かすので、頭に「'」を足して文字のまま開かせる
+  if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = `'${s}`;
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 

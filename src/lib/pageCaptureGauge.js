@@ -471,7 +471,7 @@ export function collectPageCaptureGaugeInput(p, cardWrap) {
   if (!contentKind && seatsDiag && seatsDiag.contentKind) contentKind = String(seatsDiag.contentKind);
   const isVideo = contentKind === 'video';
   const isLive = contentKind === 'live' || contentKind === 'live_replay';
-  // 動画・録画の「取れた投稿者」は、会場の席と同じく本文のある人だけ(本文の無い行を人数差にしない)
+  // 動画・録画の「取れた投稿者」は会場の席と同じ(本文がある人、または commentCount > 0 の人)
   if (isVideo && hasRowSource) capturedFaces = videoSeatEligibleAuthorCount(rows);
   // v0.1.2280: ニコ動の動画は会場を横の欄のカードの中に描く(card.venue)。会場の計器が無いときは、そのカードが描いた席を「出ている数」に
   const cardVenue = !seatsDiag && isVideo && card?.venue && typeof card.venue === 'object' ? card.venue : null;

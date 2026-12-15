@@ -18,6 +18,8 @@ import {
   contrastRatio,
   parseCssColor
 } from './cssContrastRatchet.js';
+import { hoverBackgroundThemeTextKeys } from './cssContrastRatchet.js';
+import { FRAME_PRESETS } from './popupFramePresets.js';
 import { loadSurfaces } from '../../scripts/check-forbidden-wording.mjs';
 
 const root = process.cwd();
@@ -137,14 +139,27 @@ describe('文字コントラストのラチェット', () => {
     expect(judgeContrastRatchet(['a', 'c'], ['a']).ok).toBe(false);
   });
 
+  it('ホバーで背景だけ固定色にし文字をテーマ任せにすると、ダーク枠の組を不合格にする', () => {
+    const themes = ['#1f2937', '#e5e7eb'];
+    // 2026-12-15 の実損: 部屋カードのホバーが #eef6ff 固定で、ダーク枠の明るい文字が消えた
+    expect(hoverBackgroundThemeTextKeys('li{background:var(--s)} li:hover{background:#eef6ff}', 't.css', themes)).toHaveLength(1);
+    // テーマ変数から作る背景・文字色を自分で持つ部品・BEM 修飾子の元が文字色を持つものは対象外
+    expect(hoverBackgroundThemeTextKeys('li:hover{background:color-mix(in srgb, var(--a) 10%, var(--s))}', 't.css', themes)).toHaveLength(0);
+    expect(hoverBackgroundThemeTextKeys('b{color:#000} b:hover{background:#eee}', 't.css', themes)).toHaveLength(0);
+    expect(hoverBackgroundThemeTextKeys('.x{color:#fff} .x--link:hover{background:#a01822}', 't.css', themes)).toHaveLength(0);
+  });
+
   it('いまの不合格数は baseline を超えない', () => {
-    const current = CONTRAST_CSS_FILES.flatMap((file) =>
-      failingContrastKeys(cssFromHtml(readFileSync(resolve(root, file), 'utf8')), file)
-    );
+    const themeText = [...new Set(Object.values(FRAME_PRESETS).map((p) => p.vars['--nl-text']).filter(Boolean))];
+    const current = CONTRAST_CSS_FILES.flatMap((file) => {
+      const css = cssFromHtml(readFileSync(resolve(root, file), 'utf8'));
+      const hover = file.startsWith('extension/yt-') ? [] : hoverBackgroundThemeTextKeys(css, file, themeText);
+      return [...failingContrastKeys(css, file), ...hover];
+    });
     const baseline = JSON.parse(readFileSync(resolve(root, 'scripts/css-contrast-baseline.json'), 'utf8')).keys;
     const judged = judgeContrastRatchet(current, baseline);
     expect(judged.novel).toEqual([]);
     expect(judged.currentTotal).toBeLessThanOrEqual(judged.baselineTotal);
-    expect(judged.baselineTotal).toBe(26);
+    expect(judged.baselineTotal).toBe(16);
   });
 });

@@ -139,6 +139,69 @@ describe('createSupportAvatarLoadGuard', () => {
     expect(g.pickDisplaySrc(REMOTE)).toBe(REMOTE);
   });
 
+  // 2026-12-10: YouTube 動画で、本人の顔が届くのが 3 秒を超えるとゆっくり顔のまま戻らなかった(退化を止める門)
+  it('時間切れのあとに届いた顔は、本物の顔に差し替わり、次の描画でも本物のまま', () => {
+    vi.useFakeTimers();
+    const YT = 'https://yt3.ggpht.com/abcdefghijklmnop=s88-c-k-c0x00ffffff-no-rj';
+    const g = createSupportAvatarLoadGuard({ fallbackSrc: FALLBACK, timeoutMs: 3000, sharedMemory: false });
+    const img = document.createElement('img');
+    img.src = g.pickDisplaySrc(YT);
+    const probe = g.noteRemoteAttempt(img, YT);
+    vi.advanceTimersByTime(3001);
+    expect(img.getAttribute('src')).toBe(FALLBACK);
+    probe.dispatchEvent(new Event('load'));
+    expect(img.getAttribute('src')).toBe(YT);
+    expect(g.pickDisplaySrc(YT)).toBe(YT);
+  });
+
+  it('時間切れのあとに届いた顔は、別の人に替わった img には貼らない', () => {
+    vi.useFakeTimers();
+    const A = 'https://yt3.ggpht.com/aaaaaaaaaaaaaaaa=s88-c-k-c0x00ffffff-no-rj';
+    const B = 'https://yt3.ggpht.com/bbbbbbbbbbbbbbbb=s88-c-k-c0x00ffffff-no-rj';
+    const g = createSupportAvatarLoadGuard({ fallbackSrc: FALLBACK, timeoutMs: 3000 });
+    const img = document.createElement('img');
+    const probeA = g.noteRemoteAttempt(img, A);
+    vi.advanceTimersByTime(3001);
+    g.noteRemoteAttempt(img, B);
+    probeA.dispatchEvent(new Event('load'));
+    expect(img.getAttribute('src')).not.toBe(A);
+    expect(g.pickDisplaySrc(A)).toBe(A);
+  });
+
+  it('時間切れのあとに error が来たら失敗で確定する(ゆっくり顔のまま)', () => {
+    vi.useFakeTimers();
+    const g = createSupportAvatarLoadGuard({ fallbackSrc: FALLBACK, timeoutMs: 3000 });
+    const img = document.createElement('img');
+    const probe = g.noteRemoteAttempt(img, REMOTE);
+    vi.advanceTimersByTime(3001);
+    probe.dispatchEvent(new Event('error'));
+    expect(g.pickDisplaySrc(REMOTE)).toBe(FALLBACK);
+    expect(g.getDiagnostics().failedError).toBe(1);
+  });
+
+  it('入場で飛ばす顔の複製は、席が確かめ中のゆっくり顔でも本人の顔が届いたら差し替わる', () => {
+    const g = createSupportAvatarLoadGuard({ fallbackSrc: FALLBACK, sharedMemory: false });
+    const seat = document.createElement('img');
+    seat.src = g.pickDisplaySrc(REMOTE);
+    const probe = g.noteRemoteAttempt(seat, REMOTE);
+    const copy = document.createElement('img');
+    copy.setAttribute('src', seat.getAttribute('src'));
+    document.body.append(copy);
+    const created = [];
+    const orig = globalThis.Image;
+    globalThis.Image = class extends orig { constructor() { super(); created.push(this); } };
+    try { g.followRealFace(copy, seat); } finally { globalThis.Image = orig; }
+    expect(copy.getAttribute('src')).toBe(FALLBACK);
+    created[0].dispatchEvent(new Event('load'));
+    expect(copy.getAttribute('src')).toBe(REMOTE);
+    probe.dispatchEvent(new Event('load'));
+    const copy2 = document.createElement('img');
+    copy2.src = FALLBACK;
+    g.followRealFace(copy2, seat);
+    expect(copy2.getAttribute('src')).toBe(REMOTE);
+    copy.remove();
+  });
+
   it('同一 img で URL が変わるとき古いプローブがキャンセルされる', () => {
     const REMOTE2 = 'https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/s/2/222222222.jpg';
     const g = createSupportAvatarLoadGuard({ fallbackSrc: FALLBACK });

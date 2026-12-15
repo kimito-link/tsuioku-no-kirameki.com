@@ -32,10 +32,10 @@
  * @module sidePanelPrearm
  */
 
-/** 配信IDの書式規約(background.js / sidePanelLvFromTabs.js と同一)。 */
-const LV_RE = /^lv\d{1,15}$/;
-/** watch URL から配信IDを抜く。 */
-const WATCH_URL_RE = /\/watch\/(lv\d{1,15})(?:[/?#]|$)/;
+import { isBroadcastId } from './broadcastUrl.js';
+
+/** watch URL から配信ID(lv / ch=チャンネル枠)を抜く(background.js / sidePanelLvFromTabs.js と同一)。 */
+const WATCH_URL_RE = /\/watch\/((?:lv|ch)\d{1,15})(?:[/?#]|$)/;
 
 /**
  * @typedef {{
@@ -62,7 +62,7 @@ export function decidePrearm(tab) {
   if (!m) return { prearm: false, lv: '', path: '', reason: 'not-watch' };
   const lv = m[1];
   // ★書式を必ず通す(生値を path に載せない = injection 面を作らない)
-  if (!LV_RE.test(lv)) return { prearm: false, lv: '', path: '', reason: 'bad-lv' };
+  if (!isBroadcastId(lv)) return { prearm: false, lv: '', path: '', reason: 'bad-lv' };
   return { prearm: true, lv, path: `sidepanel.html?lv=${lv}`, reason: 'ok' };
 }
 

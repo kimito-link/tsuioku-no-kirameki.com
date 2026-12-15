@@ -30,7 +30,8 @@ describe('★popup の本体キー書き戻しはチャンク運用で止まる'
   });
 
   it('書き込み箇所を機械で拾えている(0件なら検査が空振り=構造が変わった)', () => {
-    expect(hits.length).toBeGreaterThanOrEqual(6);
+    // #1354 で自己投稿照合の書き戻しを無くしたので5か所。
+    expect(hits.length).toBeGreaterThanOrEqual(5);
   });
 
   it('すべての書き込み行が、同じ行か直前6行以内に commentsChunked / mainWriteAllowed の判定を持つ', () => {
@@ -48,12 +49,12 @@ describe('★popup の本体キー書き戻しはチャンク運用で止まる'
     expect(src).toMatch(/const \{ refreshGen, commentsKey, getArr, setArr, paint, mainWriteAllowed \} = ctx;/);
   });
 
-  it('自己投稿照合は main だけ止め、KEY_SELF_POSTED_RECENTS の書き込み(消費)は残す', () => {
-    const at = src.indexOf("'refresh_self_posted_storage_set_timeout'");
+  it('自己投稿照合は画面に印を付けるだけで、本体キーも控えも書かない(#1354)', () => {
+    expect(src).not.toContain('refresh_self_posted_storage_set_timeout');
+    const at = src.indexOf('const reconciledOwnPosted = reconcileStoredOwnPostedEntries(arr, lv);');
     expect(at).toBeGreaterThan(-1);
-    const block = src.slice(src.lastIndexOf('storageSetSafe({', at), at);
-    expect(block).toContain('[KEY_SELF_POSTED_RECENTS]: { items: selfPostedRecentsCache }');
-    expect(block).toMatch(/commentsChunked \? \{\} : \{ \[key\]: arr \}/);
+    const block = src.slice(at, src.indexOf("type: 'NLS_THUMB_STATS'", at));
+    expect(block).not.toMatch(/storageSetSafe|sendSelfPostedOps/);
   });
 
   it('既存の2か所のガード(v0.1.509)は不変', () => {

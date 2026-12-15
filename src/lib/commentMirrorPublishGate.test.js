@@ -57,3 +57,22 @@ describe('createCommentMirrorPublishGate — 状態込みゲート(v0.1.1018)', 
     expect(g.decide({ liveId: 'lv1', hasComments: true, provisional: true, nowMs: 100200 })).toBe(false);
   });
 });
+
+describe('createCommentMirrorPublishGate — チャンネル放送(watch/ch…)', () => {
+  it('ch の配信もコメント鏡を出す(lv だけに絞るとポップアップを開いている間プレビューにコメントが流れない)', () => {
+    const g = createCommentMirrorPublishGate();
+    expect(g.decide({ liveId: 'ch2646436', hasComments: true, provisional: false, nowMs: 100000 })).toBe(true);
+    expect(g.decide({ liveId: 'CH2646436', hasComments: true, provisional: false, nowMs: 104000 })).toBe(true);
+  });
+  it('ch でも全件鏡の直後の暫定30件は見送る(provisional ガードは lv と同じに効く)', () => {
+    const g = createCommentMirrorPublishGate({ minGapMs: 0 });
+    expect(g.decide({ liveId: 'ch2646436', hasComments: true, provisional: false, nowMs: 100000 })).toBe(true);
+    expect(g.decide({ liveId: 'ch2646436', hasComments: true, provisional: true, nowMs: 101000 })).toBe(false);
+  });
+  it('lv/ch 以外の ID は従来どおり見送る', () => {
+    const g = createCommentMirrorPublishGate({ minGapMs: 0 });
+    for (const liveId of ['', 'ch', 'co123', 'ch12a', 'xch1']) {
+      expect(g.decide({ liveId, hasComments: true, provisional: false, nowMs: 100000 })).toBe(false);
+    }
+  });
+});

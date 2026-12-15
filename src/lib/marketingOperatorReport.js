@@ -25,6 +25,7 @@ import {
   resolveAudienceWholeSize,
 } from './audienceEngagementGap.js';
 import { isTwLogin } from './twitch/twIrcParse.js';
+import { isStoredComment184 } from './nicoAnonymousDisplay.js';
 import { isKickSlug } from './kick/kickChatParse.js';
 
 
@@ -47,7 +48,10 @@ export const OPERATOR_SECTION_ORDER = Object.freeze([
 function uidOf(c) {
   if (!c || typeof c !== 'object') return '';
   const row = /** @type {any} */ (c);
-  if (row.is184 === true || row.isAnonymous === true) return '';
+  if (row.isAnonymous === true) return '';
+  // is184 の印は見ない: userId があれば人の鍵は userId(匿名 a: もこの配信の中では同じ人)。
+  // 旧い取り込みは表示位置(下・上)を is184 と読み、数値 ID の人にも印を付けていた(2026-12-15)。
+  // userId の無い行は印があっても無くても '' で、保存行の正本 isStoredComment184 と食い違わない。
   return String(row.userId || row.ytChannelId || row.channelId || '').trim();
 }
 
@@ -127,8 +131,11 @@ function isOperatorPersonComparable(person) {
   if (!person || typeof person !== 'object') return false;
   if (person.comparable === true) return true;
   if (person.comparable === false) return false;
-  if (person.is184 === true || person.isAnonymous === true) return false;
+  if (person.isAnonymous === true) return false;
   const uid = String(person.uid || person.userId || person.ytChannelId || person.channelId || '').trim();
+  // is184 の印は userId と照らして使う(保存行の正本 isStoredComment184)。数値 ID に残った旧い印
+  // (表示位置の読み違い・2026-12-15)では「匿名」にしない。印は通信のニコ生の行にしか付かない。
+  if (person.is184 === true && isStoredComment184({ userId: uid, is184: true })) return false;
   return !!uid && !uid.startsWith('__row:');
 }
 
@@ -281,8 +288,13 @@ export function commentPeakBuckets(comments, opts = {}) {
     }
     return [];
   }
-  const min = Math.min(...times);
-  const max = Math.max(...times);
+  // 十数万コメントの枠で Math.min(...times) は引数が多すぎて落ちるので、1 件ずつ比べる
+  let min = times[0];
+  let max = times[0];
+  for (const t of times) {
+    if (t < min) min = t;
+    if (t > max) max = t;
+  }
   const span = Math.max(1, Math.ceil((max - min + 1) / bucketMs));
   const n = Math.min(span, cap);
   const width = Math.max(bucketMs, Math.ceil((max - min + 1) / n));

@@ -11,7 +11,7 @@
  * 依存はすべて既存 lib（`storedCommentDedupeKey` / `storedCommentDedupeMerge`）から import。
  */
 
-import { storedCommentDedupeKey } from './storedCommentDedupeKey.js';
+import { storedCommentDedupeKey, findNeighborBucketDedupeMatch } from './storedCommentDedupeKey.js';
 import { mergeStoredCommentDedupeVariants } from './storedCommentDedupeMerge.js';
 
 /**
@@ -54,7 +54,8 @@ export function normalizeStoredCommentEntries(entries) {
     //   同じコメントが別行として数えられていた(＝「記録101%」の残り火)。時点の解釈は
     //   ここでは一切行わず storedCommentDedupeKey に委ねる。
     const key = storedCommentDedupeKey(entry);
-    const existingIndex = indexByKey.get(key);
+    // ★2026-12-13: 10分の区切りの両側に落ちた同じ発言も畳む(findNeighborBucketDedupeMatch の冒頭)。
+    const existingIndex = indexByKey.get(key) ?? findNeighborBucketDedupeMatch(entry, indexByKey, (i) => out[i]);
     if (existingIndex == null) {
       indexByKey.set(key, out.length);
       out.push(entry);
@@ -94,7 +95,8 @@ export function createStoredCommentEntriesFolder() {
       const list = Array.isArray(rows) ? rows : [];
       for (const entry of list) {
         const key = storedCommentDedupeKey(entry);
-        const existingIndex = indexByKey.get(key);
+        // normalizeStoredCommentEntries と同じ決め方(区切りの両側の同じ発言も畳む)。
+        const existingIndex = indexByKey.get(key) ?? findNeighborBucketDedupeMatch(entry, indexByKey, (i) => out[i]);
         if (existingIndex == null) {
           indexByKey.set(key, out.length);
           out.push(entry);

@@ -23,6 +23,8 @@ on:
           - feel-press-ms
           - feel-idle-changes
           - feel-wrong-people
+          - feel-video-surface-miss
+          - feel-marketing-repaints
           - test
       good_value:
         description: 良い側の数（体感の数で判定するとき）
@@ -77,7 +79,7 @@ jobs:
       - name: 今の版の判定と計器を写す
         run: |
           mkdir -p .bisect-tools
-          cp scripts/bisect-judge.mjs scripts/measure-feel.mjs .bisect-tools/
+          cp scripts/bisect-judge.mjs scripts/measure-feel.mjs scripts/video-surface-gate.mjs .bisect-tools/
           cp package-lock.json node_modules/.bisect-lock
           if [ "$METRIC" = "test" ]; then
             test -f "$TEST_PATH"

@@ -436,7 +436,7 @@ describe('billingApi: 紹介料', () => {
     expect(p0.allow_promotion_codes).toBe('true');
   });
 
-  it('ギフトパス: クーポンが設定された環境では Checkout に discounts を載せる', async () => {
+  it('ギフトパス: クーポンが設定された環境では、申し込みに2か月目無料の印を付ける（初月は割引しない）', async () => {
     const base = await setup();
     const stripe = fakeStripe({ ...base.state, coupons: { tsuioku_gift_1m: { id: 'tsuioku_gift_1m', valid: true, duration: 'once', percent_off: 100 } } });
     const svc = createBillingService({
@@ -446,15 +446,15 @@ describe('billingApi: 紹介料', () => {
       nowMs: () => NOW,
       verifyReferrer: async () => true
     });
-    expect((await svc.offer({ ref: 'RH-1' })).body.gift).toBe('first_month_free');
+    expect((await svc.offer({ ref: 'RH-1' })).body.gift).toBe('second_month_free');
     expect((await svc.offer({})).body.gift).toBeNull();
     const r = await svc.checkout({ plan: 'monthly', ref: 'RH-1' });
-    expect(r.body.gift).toBe('first_month_free');
+    expect(r.body.gift).toBe('second_month_free');
     const p = stripe.createCheckout.mock.calls[0][0];
-    expect(p.discounts).toEqual([{ coupon: 'tsuioku_gift_1m' }]);
+    // 2か月目無料: 申し込みでは割引を付けない（初月は払う）。印だけ付けて、最初の支払いのあと webhook がクーポンを付ける
+    expect(p.discounts).toBeUndefined();
     expect(p.allow_promotion_codes).toBeUndefined();
-    expect(p.subscription_data.metadata).toEqual({ source: 'tsuioku', ref: 'RH-1', gift: 'first_month_free' });
-    expect(stripeForm(p).get('discounts[0][coupon]')).toBe('tsuioku_gift_1m');
+    expect(p.subscription_data.metadata).toEqual({ source: 'tsuioku', ref: 'RH-1', gift: 'second_month_free' });
     const plain = await svc.checkout({ plan: 'monthly' });
     expect(plain.body.gift).toBeNull();
     expect(stripe.createCheckout.mock.calls[1][0].discounts).toBeUndefined();
@@ -517,7 +517,7 @@ describe('billingApi: 紹介料', () => {
       nowMs: () => NOW,
       verifyReferrer
     });
-    expect((await svc.offer({ ref: 'RH-REAL' })).body.gift).toBe('first_month_free');
+    expect((await svc.offer({ ref: 'RH-REAL' })).body.gift).toBe('second_month_free');
     expect((await svc.offer({ ref: 'abc' })).body.gift).toBeNull();
     const fake = await svc.checkout({ plan: 'monthly', ref: 'abc' });
     expect(fake.status).toBe(200);
@@ -528,7 +528,7 @@ describe('billingApi: 紹介料', () => {
     // コードは metadata に残す（紹介料は台帳が判断する）
     expect(p.subscription_data.metadata).toEqual({ source: 'tsuioku', ref: 'abc' });
     const real = await svc.checkout({ plan: 'monthly', ref: 'RH-REAL' });
-    expect(real.body.gift).toBe('first_month_free');
+    expect(real.body.gift).toBe('second_month_free');
     // 年額・コードなしは台帳に聞かない
     verifyReferrer.mockClear();
     await svc.checkout({ plan: 'yearly', ref: 'RH-REAL' });
@@ -554,10 +554,10 @@ describe('billingApi: 紹介料', () => {
     expect((await svc.offer({ ref: 'rh-new' })).body.gift).toBeNull(); // 1分は覚えている
     expect(verifyReferrer).toHaveBeenCalledTimes(1);
     t += 60 * 1000 + 1;
-    expect((await svc.offer({ ref: 'RH-NEW' })).body.gift).toBe('first_month_free');
+    expect((await svc.offer({ ref: 'RH-NEW' })).body.gift).toBe('second_month_free');
     t += 9 * 60 * 1000;
     realNow = false;
-    expect((await svc.offer({ ref: 'RH-NEW' })).body.gift).toBe('first_month_free'); // 10分以内
+    expect((await svc.offer({ ref: 'RH-NEW' })).body.gift).toBe('second_month_free'); // 10分以内
     expect(verifyReferrer).toHaveBeenCalledTimes(2);
     const boom = createBillingService({
       upstash: base.up.fn,
@@ -776,5 +776,63 @@ describe('billingApi: ギフトパス(初月無料)は1人1回(2026-12-05)', () 
     state.sub = giftSub('sub_g6', 'cus_g6', 'pm_missing');
     state.email = 'someone@example.com';
     expect((await svc.claim({ sessionId: 'cs_test_gift0006' })).body.giftHold).toBeUndefined();
+  });
+});
+
+describe('billingApi: 紹介ギフト「2か月目無料」(2026-12-09・初月は払う)', () => {
+  async function svcWithCoupon() {
+    const { env } = await keyEnv();
+    const up = memUpstash();
+    const state = { sub: null, pms: { pm_A: { card: { fingerprint: 'Fp1aBcDeFgHiJkLm' } }, pm_A2: { card: { fingerprint: 'Fp1aBcDeFgHiJkLm' } } }, coupons: { gift1: { id: 'gift1', valid: true, duration: 'once', percent_off: 100 } } };
+    const stripe = { ...fakeStripe(state), updateSubscription: vi.fn(async (id, p) => ({ id, ...p })) };
+    const svc = createBillingService({
+      upstash: up.fn, stripe, nowMs: () => NOW,
+      env: { ...env, STRIPE_PRICE_MONTHLY: 'price_m', STRIPE_REFERRAL_FIRST_MONTH_COUPON: 'gift1' },
+      verifyReferrer: async () => true
+    });
+    return { svc, state, stripe, up };
+  }
+  const s2 = (id, pm, md = {}) => sub('active', { id, customer: `cus_${id}`, default_payment_method: pm, items: { data: [{ price: { id: 'price_m' } }] }, metadata: { source: 'tsuioku', ref: 'RH-1', gift: 'second_month_free', ...md } });
+  const paid = (subId, yen, n = 1) => JSON.stringify({ id: `evt_${subId}_${yen}_${n}`, type: 'invoice.paid', data: { object: { id: `in_${subId}_${yen}_${n}`, subscription: subId, amount_paid: yen, customer_email: 'fan@example.com' } } });
+
+  it('最初の有料の支払い(980円)のあとにクーポンを付ける。0円の請求・付けたあとは付けない', async () => {
+    const { svc, state, stripe } = await svcWithCoupon();
+    state.sub = s2('sub_a', 'pm_A');
+    let raw = paid('sub_a', 0);
+    await svc.webhook({ rawBody: raw, signature: signed(raw) });
+    expect(stripe.updateSubscription).not.toHaveBeenCalled();
+    raw = paid('sub_a', 980);
+    expect((await svc.webhook({ rawBody: raw, signature: signed(raw) })).status).toBe(200);
+    expect(stripe.updateSubscription).toHaveBeenCalledWith('sub_a', { coupon: 'gift1', metadata: { gift_applied: 'second_month' } });
+    state.sub = s2('sub_a', 'pm_A', { gift_applied: 'second_month' });
+    raw = paid('sub_a', 980, 3);
+    await svc.webhook({ rawBody: raw, signature: signed(raw) });
+    expect(stripe.updateSubscription).toHaveBeenCalledTimes(1);
+  });
+
+  it('同じカードで2人目 → クーポンは付けない(1人1回)。ギフトの印が無い契約にも付けない', async () => {
+    const { svc, state, stripe } = await svcWithCoupon();
+    state.sub = s2('sub_a', 'pm_A');
+    let raw = paid('sub_a', 980);
+    await svc.webhook({ rawBody: raw, signature: signed(raw) });
+    state.sub = s2('sub_b', 'pm_A2');
+    raw = paid('sub_b', 980);
+    await svc.webhook({ rawBody: raw, signature: signed(raw) });
+    expect(stripe.updateSubscription).toHaveBeenLastCalledWith('sub_b', { metadata: { gift_applied: 'repeat' } });
+    stripe.updateSubscription.mockClear();
+    state.sub = sub('active', { id: 'sub_c', customer: 'cus_c', items: { data: [{ price: { id: 'price_m' } }] }, metadata: { source: 'tsuioku' } });
+    raw = paid('sub_c', 980);
+    await svc.webhook({ rawBody: raw, signature: signed(raw) });
+    expect(stripe.updateSubscription).not.toHaveBeenCalled();
+  });
+
+  it('クーポンを付けるのに失敗しても、支払いの記録(webhook)は成功で返す', async () => {
+    const { svc, state, stripe } = await svcWithCoupon();
+    stripe.updateSubscription.mockRejectedValueOnce(new Error('stripe_403'));
+    state.sub = s2('sub_a', 'pm_A');
+    const raw = paid('sub_a', 980);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect((await svc.webhook({ rawBody: raw, signature: signed(raw) })).status).toBe(200);
+    warn.mockRestore();
   });
 });

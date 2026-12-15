@@ -36,8 +36,26 @@ export function wireModerationActions(doc, io) {
   let onRun = null;
   /** @type {(() => void | Promise<void>) | null} */
   let onUndo = null;
-  runBtn.addEventListener('click', () => void onRun?.());
-  undoBtn.addEventListener('click', () => void onUndo?.());
+  // 送っている間はもう一度押しても送らない(返事を待つ間に押し直すと、BAN のコマンドが何回も打たれる)
+  let busy = false;
+  /**
+   * @param {HTMLButtonElement} btn
+   * @param {() => (() => void | Promise<void>) | null} pick
+   */
+  const once = (btn, pick) => async () => {
+    const fn = pick();
+    if (busy || !fn) return;
+    busy = true;
+    btn.disabled = true;
+    try {
+      await fn();
+    } finally {
+      busy = false;
+      btn.disabled = false;
+    }
+  };
+  runBtn.addEventListener('click', once(runBtn, () => onRun));
+  undoBtn.addEventListener('click', once(undoBtn, () => onUndo));
 
   /**
    * run がある窓は「やめる」+実行、無い窓は「閉じる」(+取り消せるときは「取り消す」)。

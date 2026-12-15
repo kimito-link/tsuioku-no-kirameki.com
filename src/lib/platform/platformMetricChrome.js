@@ -7,7 +7,7 @@
  */
 
 import { syncVoiceButtonLabel } from '../voiceButtonLabel.js';
-import { panelExtraChips, platformSectionPlan, foreignPanelCopy, rewriteForeignWording, streamAgeTitle, LOADING, CHANNEL_OFFLINE_TITLE, VIEWERS_UNAVAILABLE_TITLE, SNAPSHOT_FETCH_FAILED_TITLE, PLATFORM_CAPABILITIES } from './platformMetrics.js';
+import { panelExtraChips, platformSectionPlan, foreignPanelCopy, rewriteForeignWording, streamAgeTitle, LOADING, CHANNEL_OFFLINE_TITLE, VIEWERS_UNAVAILABLE_TITLE, SNAPSHOT_FETCH_FAILED_TITLE, PLATFORM_CAPABILITIES, sidePanelKontaCount, SIDE_PANEL_PLAYBACK_LABEL } from './platformMetrics.js';
 
 /** 数でない値の札。ニコ生の「（接続中…）」「（取得不可）」「推定中」「計測中…」や最初の「—」は、ほかのサービスでは「読み込み中」にする。 */
 const NOT_A_COUNT = /^(?:—|-|（接続中…）|（取得不可）|（数字非公開）|推定中|計測中…|)$/u;
@@ -180,6 +180,8 @@ export function buildForeignCapabilityCss() {
     'html.nl-cap-foreign:not([data-nl-platform-ready]) #noWatchRankingHint{visibility:hidden;}',
     `${labelSel}{font-size:0!important;line-height:1.2!important;overflow:visible!important;color:transparent!important;}`,
     afters,
+    // 動画・録画は能力表の同時の見出しではなく「再生回数」。::after は文字を隠したあとに出るので、ここが画面の見出し。!important は足さない。
+    'html.nl-cap-foreign[data-nl-video-page="1"] #watchConcurrentCard .nl-live-stat-label::after{content:"再生回数";font-size:10.5px;font-weight:700;line-height:1.2;color:var(--nl-muted,#8b8494);}',
     // 数が来る前の「人」「直接値」を出さない（YouTube だけだった隠しを全サービスへ）
     'html.nl-cap-foreign.nl-count-loading #watchConcurrentSub{font-size:0!important;color:transparent!important;}',
     // なふだはニコ生の公式設定。他のサービスでは説明もボタンも出さない。
@@ -386,32 +388,24 @@ function rewriteForeignPanelWords(root, copy) {
 }
 
 /**
+ * こん太カードの見出しと数。動画・録画は再生回数。ライブは能力表の同時の見出し。
+ * 数の正本は sidePanelKontaCount。ここではその結果をカードに書く。
  * @param {ParentNode} root
- * @param {{ platform?: string, facts?: any, officialBoard?: boolean }} state
+ * @param {{ id: string, concurrentLabel?: string }} plan
+ * @param {any} facts
+ * @returns {{ videoPage: boolean }}
  */
-export function applyPlatformMetricChrome(root, state) {
-  if (!root || typeof root.querySelector !== 'function') return;
-  const plan = platformSectionPlan(String(state?.platform || ''), { officialBoard: state?.officialBoard === true });
-  if (plan.native) return;
-  const copy = foreignPanelCopy(plan.id);
-  markCapability(root, plan.id, plan.subBoard === true, plan.commentPost === true, copy ? copy.showGiftUsers !== true : false);
-  if (plan.nameplate !== true) rewriteForeignPanelWords(root, copy);
-  const facts = state?.facts && typeof state.facts === 'object' ? state.facts : {};
-  // v0.1.2265: アーカイブ(終わったライブ)は「いま何人」も「開始からの経過」も無い。会場の帯と同じく、
-  //   同時の札と経過は隠し、再生数が読めたら「再生」のチップで出す(どのサービスも同じ・ライブは変えない)
-  const replay = facts.contentKind === 'live_replay';
-
-  const vis = root.querySelector('.nl-live-stat-card--visitors');
-  if (vis) hideEl(vis);
-
-  // v0.1.2329(りんく「動画なのに同時視聴者数に再生数が出ていた」): 動画のページ、または出ている数が動画の再生数そのものなら、
-  //   見出しを「再生数」・単位を「回」にする(数は作らない・ライブはそのまま)
+function paintSidePanelCount(root, plan, facts) {
+  const decision = sidePanelKontaCount(plan.id, facts, facts?.viewers);
   const est = root.querySelector('#watchConcurrentEst');
   const sub = root.querySelector('#watchConcurrentSub');
-  const vc = Number(facts.viewCount);
+  const vc = Number(facts?.viewCount);
   const estNum = est ? Number(String(est.textContent || '').replace(/[,，\s]/g, '')) : NaN;
-  const videoPage = facts.contentKind === 'video' || (plan.id === 'youtube' && vc > 0 && estNum === vc);
-  const concText = videoPage ? '再生数' : plan.concurrentLabel;
+  const playbackKind = decision.kind === 'playback' || decision.kind === 'empty';
+  // 種類が付く前でも、出ている数が再生回数そのものなら同時の見出しにしない
+  const leak = plan.id === 'youtube' && !playbackKind && facts?.contentKind !== 'live' && facts?.isLive !== true && vc > 0 && estNum === vc;
+  const videoPage = playbackKind || leak;
+  const concText = videoPage ? SIDE_PANEL_PLAYBACK_LABEL : String(decision.label || plan.concurrentLabel || '');
   const docEl = root.nodeType === 9 ? /** @type {Document} */ (root).documentElement : root.ownerDocument?.documentElement;
   if (docEl && (docEl.dataset.nlVideoPage === '1') !== videoPage) {
     if (videoPage) docEl.dataset.nlVideoPage = '1';
@@ -420,16 +414,53 @@ export function applyPlatformMetricChrome(root, state) {
   const concLabel = root.querySelector('#watchConcurrentCard .nl-live-stat-label');
   if (concLabel && concLabel.textContent !== concText) concLabel.textContent = concText;
   const concCard = root.querySelector('#watchConcurrentCard');
-  if (concCard) setAttrIfDiff(concCard, 'title', videoPage ? '動画のページが出している公式の再生回数です。' : '配信ページが出している公式の数です。');
-  replayHide(concCard, replay);
-  replayVoiceOff(root, replay);
+  if (concCard) setAttrIfDiff(concCard, 'title', videoPage ? 'ページに出ている再生回数です' : '配信ページが出している公式の数です。');
+  if (playbackKind) replayHide(concCard, decision.kind !== 'playback');
+  else replayHide(concCard, false);
   const concIcon = root.querySelector('#watchConcurrentCard .nl-live-stat-icon');
   if (concIcon) {
     setAttrIfDiff(concIcon, 'title', concText);
     setAttrIfDiff(concIcon, 'aria-label', concText);
   }
+  if (decision.kind === 'playback' && est && decision.text && est.textContent !== decision.text) {
+    est.textContent = decision.text;
+    if (est.classList.contains('is-placeholder')) est.classList.remove('is-placeholder');
+  } else if (decision.kind === 'empty' && est && est.textContent !== '') {
+    est.textContent = '';
+    if (!est.classList.contains('is-placeholder')) est.classList.add('is-placeholder');
+  }
+  if (decision.kind === 'empty' && sub && sub.textContent !== '') sub.textContent = '';
+  else if (sub && videoPage && sub.textContent !== '回') sub.textContent = '回';
+  const loading = root.querySelector('#watchConcurrentLoading');
+  if (loading) setAttrIfDiff(loading, 'aria-label', `${concText}を読み込み中`);
+  return { videoPage };
+}
+
+/**
+ * @param {ParentNode} root
+ * @param {{ platform?: string, facts?: any, officialBoard?: boolean }} state
+ */
+export function applyPlatformMetricChrome(root, state) {
+  if (!root || typeof root.querySelector !== 'function') return;
+  const plan = platformSectionPlan(String(state?.platform || ''), { officialBoard: state?.officialBoard === true });
+  const facts = state?.facts && typeof state.facts === 'object' ? state.facts : {};
+  const painted = paintSidePanelCount(root, plan, facts);
+  if (plan.native) return;
+  const copy = foreignPanelCopy(plan.id);
+  markCapability(root, plan.id, plan.subBoard === true, plan.commentPost === true, copy ? copy.showGiftUsers !== true : false);
+  if (plan.nameplate !== true) rewriteForeignPanelWords(root, copy);
+  // アーカイブは「いま何人」も「開始からの経過」も無い。再生回数はこん太カードに出す。経過は隠す。
+  const replay = facts.contentKind === 'live_replay';
+
+  const vis = root.querySelector('.nl-live-stat-card--visitors');
+  if (vis) hideEl(vis);
+
+  const est = root.querySelector('#watchConcurrentEst');
+  const sub = root.querySelector('#watchConcurrentSub');
+  replayVoiceOff(root, replay);
   // 数が来る前の札(開いた直後の「—」・ニコ生の「（接続中…）」等)を「読み込み中」に。数そのものと「N分前」は触らない。
-  if (est && !replay) {
+  // 動画・録画は再生回数が無ければカードを隠すので、「読み込み中」に書き換えない。
+  if (est && !painted.videoPage) {
     const t = String(est.textContent || '').trim();
     // v0.1.2317: 配信していないチャンネル(facts.offline・横の欄の描画が付けた理由の title)は、待っても数が来ないので「読み込み中」でなく「—」
     // ページから同時視聴者数が読めない(facts.viewersUnavailable)・取得失敗の札も「読み込み中」に戻さない
@@ -453,14 +484,11 @@ export function applyPlatformMetricChrome(root, state) {
       if (sub && sub.textContent !== '') sub.textContent = '';
     }
   }
-  if (sub) {
+  if (sub && !painted.videoPage) {
     const st = String(sub.textContent || '').trim();
     // ニコ生の同接の説明（直接値・推定）を、他のサービスの人数の横に残さない
-    if (st === '直接値' || st === '材料待ち' || st.includes('推定')) sub.textContent = '';
-    else if (videoPage && estNum > 0 && st !== '回') sub.textContent = '回';
+    if (st === '直接値' || st === '材料待ち' || st === '回' || st.includes('推定')) sub.textContent = '';
   }
-  const loading = root.querySelector('#watchConcurrentLoading');
-  if (loading) setAttrIfDiff(loading, 'aria-label', `${plan.concurrentLabel}を読み込み中`);
 
   for (const id of ['officialStatNicoViewers', 'officialStatNicoComments', 'officialStatNicoAdPts', 'officialStatNicoGiftPts']) {
     const val = root.querySelector(`#${id}`);

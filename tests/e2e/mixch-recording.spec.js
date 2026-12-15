@@ -19,6 +19,7 @@ import { captureSupportEvidence } from './supportEvidence.js';
 import { expectVenueBasics } from './venueProbe.js';
 import { paintedText } from './paintedText.js';
 import { withRecordingDiag } from './recordingDiag.js';
+import { readRecordRows, recordRowLine } from './readRecordRows.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const extensionPath = path.resolve(__dirname, '../../extension');
@@ -145,22 +146,7 @@ async function extWorker(context) {
 }
 
 /** @param {any} sw */
-const readRows = (sw) =>
-  sw.evaluate(
-    (/** @type {string} */ key) =>
-      new Promise((resolve) => {
-        const req = indexedDB.open('yt_kirameki_db');
-        req.onsuccess = () => {
-          const db = req.result;
-          if (!db.objectStoreNames.contains('comments')) return resolve([]);
-          const all = db.transaction('comments').objectStore('comments').index('by_videoId').getAll(IDBKeyRange.only(key));
-          all.onsuccess = () => resolve(all.result.map((/** @type {any} */ r) => `${r.kind}:${r.channelId}:${r.name}:${r.text}:${r.amount}:${r.currency}:${r.iconUrl ? 'face' : '-'}`).sort());
-          all.onerror = () => resolve([]);
-        };
-        req.onerror = () => resolve([]);
-      }),
-    KEY,
-  );
+const readRows = async (sw) => (await readRecordRows(sw, KEY)).map(recordRowLine).sort();
 
 test.describe(() => {
   const title = 'ミクチャのコメント・ギフト・公式の順位を記録し、送信も届く';

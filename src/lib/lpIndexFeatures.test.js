@@ -20,7 +20,28 @@ describe('lpIndexFeatures', () => {
   it('やさしい注意POPの LP 見本と用語アンカー', () => {
     expect(html).toContain('data-lp-feature="kindness-nudge-mock"');
     expect(html).toContain('id="extension-guide-kindness-nudge"');
-    expect(html).toMatch(/やさしい注意|ソフトなお知らせ|一呼吸/);
+    expect(html).toMatch(/やさしい注意/);
+    expect(html).toContain('立ち止まれる');
+  });
+
+  it('やさしい注意の説明は、コメントを止めるとは書かない', () => {
+    const slice = (start, end) => {
+      const i = html.indexOf(start);
+      const j = html.indexOf(end, i + start.length);
+      expect(i).toBeGreaterThanOrEqual(0);
+      expect(j).toBeGreaterThan(i);
+      return html.slice(i, j);
+    };
+    const chunks = [
+      slice('data-lp-feature="kindness-nudge-mock"', 'lp-site-look-mock__comment-roadmap'),
+      slice('id="lp-comment-compose-guide"', 'id="lp-voice-comment"'),
+      slice('id="extension-guide-comment-voice"', 'id="extension-guide-kindness-nudge"'),
+      slice('id="extension-guide-kindness-nudge"', 'id="extension-guide-marketing-export"')
+    ];
+    for (const chunk of chunks) {
+      expect(chunk).toContain('立ち止まれる');
+      expect(chunk).not.toMatch(/止める|止めない|ブロックはしない/);
+    }
   });
 
   it('マーケ分析の深掘りと JSON 用語', () => {

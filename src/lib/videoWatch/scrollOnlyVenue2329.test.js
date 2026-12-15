@@ -139,7 +139,7 @@ describe('動画のページの「同時視聴者数」は「再生数」に', (
   it('YouTube で出ている数が再生数と同じなら、見出しは再生数・単位は回', () => {
     document.body.innerHTML = '<div id="watchConcurrentCard"><img class="nl-live-stat-icon"><div class="nl-live-stat-label">同時視聴者数</div><div id="watchConcurrentEst">18,668</div><div id="watchConcurrentSub"></div></div>';
     applyPlatformMetricChrome(document, { platform: 'youtube', facts: { viewCount: 18668 } });
-    expect(document.querySelector('.nl-live-stat-label')?.textContent).toBe('再生数');
+    expect(document.querySelector('.nl-live-stat-label')?.textContent).toBe('再生回数');
     expect(document.querySelector('#watchConcurrentSub')?.textContent).toBe('回');
     expect(document.documentElement.dataset.nlVideoPage).toBe('1');
   });

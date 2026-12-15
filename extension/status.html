@@ -42,18 +42,18 @@
         color-scheme: light;
         --nl-bg: #fff7ec;          /* DESIGN.md colors.bg ── クリーム地 */
         --nl-text: #4a3b34;        /* colors.text ── 暖かいダークブラウン(冷たい黒を置換) */
-        --nl-text-soft: #8a7568;   /* colors.textSoft */
+        --nl-text-soft: #6f5a4e;   /* colors.textSoft */
         --nl-border: #e3c9b5;      /* colors.border ── 暖色ベージュ枠(薄すぎ #f0e0d2 から濃く=境界が見える) */
         --nl-card-bg: #fffdf9;     /* colors.cardBg ── クリーム白(純白を避ける) */
-        --nl-accent: #f06aa0;      /* colors.accent ── 桜ピンク */
+        --nl-accent: #c8317a;      /* colors.accent ── 桜ピンク */
         --nl-mono: ui-monospace, 'SFMono-Regular', 'Menlo', 'Consolas', monospace;
         /* 応援レーン鏡(.nl-story-userlane-*)が参照する変数。popup.html から移植。
            無いと color-mix/背景/枠が壊れて装飾無し(裸要素)になる(v0.1.900 で踏んだ)。
            --nl-user-accent は popup では動的設定=status に無いので --nl-accent と同じ固定値で代替。 */
         --nl-surface: #fffdf9;     /* colors.surface */
         --nl-text-sub: #7a6458;    /* colors.textSub */
-        --nl-muted: #9c8678;       /* colors.muted */
-        --nl-user-accent: #f06aa0; /* colors.userAccent(popup 互換・固定) */
+        --nl-muted: #735e52;       /* colors.muted */
+        --nl-user-accent: #c8317a; /* colors.userAccent(popup 互換・固定) */
         /* 数字カード鏡(.nl-live-stat-card のグラデ終端)が参照する。これだけ status に無く
            フォールバックも無い=裸化(v0.1.900 の轍)防止に light/dark 両方へ追加。popup.html から。 */
         --nl-bg-soft: #fff1f4;     /* colors.bgSoft ── 桜寄りの淡いピンク地 */
@@ -65,13 +65,13 @@
         :root {
           --nl-bg: #fff7ec;
           --nl-text: #4a3b34;
-          --nl-text-soft: #8a7568;
+          --nl-text-soft: #6f5a4e;
           --nl-border: #e3c9b5;
           --nl-card-bg: #fffdf9;
           --nl-surface: #fffdf9;
           --nl-text-sub: #7a6458;
-          --nl-muted: #9c8678;
-          --nl-user-accent: #f06aa0;
+          --nl-muted: #735e52;
+          --nl-user-accent: #c8317a;
           --nl-bg-soft: #fff1f4;
         }
       }
@@ -180,7 +180,7 @@
       }
       .y-row .bubble strong { color: var(--nl-accent); }
       /* リンクは冷たい青(#7fa8e0)をやめ、暖色(テラコッタ寄りオレンジ)に。strong の桜ピンクと区別。 */
-      .y-row .bubble a { color: #d2733a; font-weight: 700; }
+      .y-row .bubble a { color: #a8551f; font-weight: 700; }
       /* 吹き出しのしっぽ(キャラ側へ三角) */
       .y-row:not(.reverse) .bubble::after {
         content: "";
@@ -550,7 +550,7 @@
         margin: 0 0 5px; padding: 0 2px;
       }
       .hc-group-title { font-size: 13px; font-weight: 700; color: var(--nl-fg, #33506e); }
-      .hc-group-hint { font-size: 11px; font-weight: 400; color: #7a8aa0; }
+      .hc-group-hint { font-size: 11px; font-weight: 400; color: #56677d; }
       .hc-group-badge {
         font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px;
       }
@@ -569,22 +569,22 @@
       .hc-label { font-size: 11px; color: var(--nl-text-soft); }
       .hc-val { font-size: 17px; font-weight: 700; margin-top: 1px; }
       .hc-ok { border-color: rgb(47 125 74 / 35%); }
-      .hc-ok .hc-val { color: #2f9e57; }
+      .hc-ok .hc-val { color: #237a43; }
       /* v0.1.845 進行中(backfill中/取得中)=正常な途中。穏やかな青で「順調」を伝える(黄=異常と分離)。 */
       .hc-processing { border-color: rgb(56 150 200 / 40%); background: rgb(56 150 200 / 8%); }
       .hc-processing .hc-val { color: #3a90c8; }
       .hc-warn { border-color: #e0a93f; background: rgb(224 169 63 / 8%); }
-      .hc-warn .hc-val { color: #c8861f; }
+      .hc-warn .hc-val { color: #8a5a0f; }
       .hc-bad { border-color: #d4495f; background: rgb(212 73 95 / 10%); }
       .hc-bad .hc-val { color: #d4495f; }
-      .hc-na { opacity: 0.72; }  /* 対象外セルも枠が消えない程度に(0.55 は薄すぎた)。 */
+      .hc-na { border-style: dashed; }  /* 対象外セル: 薄くせず枠の線で区別する(半透明だと文字が読めなかった・2026-12-10)。 */
       .hc-na .hc-val { color: var(--nl-text-soft); font-weight: 400; }
       /* v0.1.856 ファーストビューの「原因が全部わかる共有」大ボタン(一番目立つ位置)。 */
       .share-hero { margin: 0 0 14px; }
       .share-hero-btn {
         width: 100%; padding: 14px 16px; font-size: 16px; font-weight: 700;
         /* 冷たい青ボタンを桜ピンク→オレンジの暖色グラデに(DESIGN.md)。 */
-        color: #fff; background: linear-gradient(135deg, #f06aa0, #ff9d5c); border: none;
+        color: #fff; background: linear-gradient(135deg, #c8317a, #c2410c); border: none;
         border-radius: 12px; cursor: pointer; line-height: 1.4;
         box-shadow: 0 4px 16px rgb(240 106 160 / 30%);
       }
@@ -604,8 +604,8 @@
       .health-idnote { display: block; font-size: 12px; font-weight: 500; line-height: 1.5;
         margin-top: 6px; padding: 6px 10px; border-radius: 6px; white-space: pre-wrap;
         background: #eef4fb; color: #33506e; border: 1px solid #cfe0f2; }
-      .hv-ok { color: #2f9e57; border-color: rgb(47 125 74 / 35%); background: rgb(47 125 74 / 6%); }
-      .hv-warn { color: #c8861f; border-color: #e0a93f; background: rgb(224 169 63 / 8%); }
+      .hv-ok { color: #237a43; border-color: rgb(47 125 74 / 35%); background: rgb(47 125 74 / 6%); }
+      .hv-warn { color: #8a5a0f; border-color: #e0a93f; background: rgb(224 169 63 / 8%); }
       .hv-bad { color: #d4495f; border-color: #d4495f; background: rgb(212 73 95 / 10%); }
 
       /* ============================================================================
@@ -682,6 +682,21 @@
       #sceneStoryUserLaneTanu.nl-story-userlane--windowed {
         max-height: min(42vh, 380px);
         overflow-y: auto;
+      }
+      /* 窓の中の見えない行の余白(virtualFaceLaneDom.js applyLaneWindowPadding)。padding だと箱が max-height を超えて伸びる。
+         行の間の gap(この画面は 6px)を負の margin で打ち消し、高さがそのまま余白になるようにする。 */
+      #sceneStoryUserLaneTanu.nl-story-userlane--windowed::before,
+      #sceneStoryUserLaneTanu.nl-story-userlane--windowed::after {
+        content: '';
+        flex: 0 0 100%;
+      }
+      #sceneStoryUserLaneTanu.nl-story-userlane--windowed::before {
+        height: var(--nl-vpad-top, 0);
+        margin-bottom: -6px;
+      }
+      #sceneStoryUserLaneTanu.nl-story-userlane--windowed::after {
+        height: var(--nl-vpad-bottom, 0);
+        margin-top: -6px;
       }
       .nl-story-userlane-cell {
         display: inline-flex;

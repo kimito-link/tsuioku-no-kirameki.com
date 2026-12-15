@@ -78,7 +78,9 @@ describe('ニコ生以外(ytNicoShim が決め手を登録している)', () => 
     const uid = numericUidForYtKey('handle:@SK-dt8bb');
     const el = tile(uid, { title: 'SK-dt8bb（@SK-dt8bb）', meta: { idLine: uid, nameLine: '@SK-dt8bb' } });
     expect(el.getAttribute('href')).toBe('https://www.youtube.com/@SK-dt8bb');
-    expect(el.querySelector('.nl-story-userlane-meta__id').textContent).toBe('@SK-dt8bb');
+    // 2026-12-10(りんく「名前が2重にでてる」): 名前の行も @SK-dt8bb なので ID の行は空(personTileLines)
+    expect(el.querySelector('.nl-story-userlane-meta__id').textContent).toBe('');
+    expect(el.querySelector('.nl-story-userlane-meta__name').textContent).toBe('@SK-dt8bb');
     expect(el.title).toBe('SK-dt8bb（@SK-dt8bb）');
     NO_8(el); NO_NICO(el);
   });
@@ -182,10 +184,10 @@ describe('ニコ生以外(ytNicoShim が決め手を登録している)', () => 
 });
 
 describe('人物タイルの 1 行目=名前・2 行目=公開ラベル(今までの画面の直しと同じ形をタイルを作る時点で)', () => {
-  it('idLine が内部IDで、名前と公開ラベルが分かる人は 名前 / @ハンドル', () => {
+  it('idLine が内部IDで、名前が @ハンドルと同じ人は @ハンドルを1回だけ出す(2026-12-10 名前の2重表示)', () => {
     const uid = numericUidForYtKey('handle:@SK-dt8bb');
     const el = tile(uid, { title: 'SK-dt8bb', meta: { idLine: uid, nameLine: 'SK-dt8bb' } });
-    expect(el.querySelector('.nl-story-userlane-meta__id').textContent).toBe('SK-dt8bb');
+    expect(el.querySelector('.nl-story-userlane-meta__id').textContent).toBe('');
     expect(el.querySelector('.nl-story-userlane-meta__name').textContent).toBe('@SK-dt8bb');
     expect(el.title).toBe('SK-dt8bb');
   });

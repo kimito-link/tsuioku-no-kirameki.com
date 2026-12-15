@@ -24,6 +24,9 @@ import { KEY_LIVEVIEW_PUBLISH_PAYLOAD } from '../lib/storageKeys.js';
 import { buildStatusShareUrls } from '../lib/statusShareUrls.js';
 import { buildParityBadge } from '../lib/parityVerdict.js';
 import { checkPublishTarget } from '../lib/liveviewPublishTarget.js';
+import { copyTextWithFallback } from '../lib/copyTextWithFallback.js';
+import { publishFailMessage } from '../lib/publishFailMessage.js';
+import { readBroadcastIdParam } from '../lib/broadcastUrl.js'; // ch…(チャンネル放送)も受ける
 // 根2対策(council/diagnostics-completeness-root-SYNTHESIS.md 第3段): この公開ボタンの送信結果を【storage】に
 //   記録する。従来 status の自己診断は globalThis 集計しか見ず、ここ(別ページ=別 globalThis)で送っても
 //   「押したのに未送信」と誤報していた。storage に1件書けば status から読める。
@@ -45,16 +48,9 @@ function recordPublishOutcomeToStorage(outcome) {
   }
 }
 
-/** URL の ?lv= から live id を取り出す(検証付き)。不正なら ''。 */
+/** URL の ?lv= から放送 ID(lv… / チャンネル放送の ch…)を取り出す(検証付き)。不正なら ''。 */
 function liveIdFromUrl() {
-  try {
-    const lv = String(new URLSearchParams(location.search).get('lv') || '')
-      .trim()
-      .toLowerCase();
-    return /^lv\d{1,15}$/.test(lv) ? lv : '';
-  } catch {
-    return '';
-  }
+  return readBroadcastIdParam(globalThis.location?.search);
 }
 
 /**
@@ -125,12 +121,14 @@ function setupPublishButton() {
     copyBtn.type = 'button';
     copyBtn.textContent = '📋 URLをコピー';
     copyBtn.addEventListener('click', async () => {
-      const prev = copyBtn.textContent;
-      try {
-        await navigator.clipboard.writeText(publicUrl);
+      const prev = '📋 URLをコピー'; // 連打しても「✓ コピーしました」のまま戻らなくならないよう、元の文言に戻す
+      // writeText が断られても(窓にフォーカスが無いなど)予備のコピーで写す。それも無理なら URL を選んでおく。
+      const r = await copyTextWithFallback(publicUrl);
+      if (r === 'clipboard' || r === 'execCommand') {
         copyBtn.textContent = '✓ コピーしました';
-      } catch {
-        copyBtn.textContent = '× コピー不可(手動で選択)';
+      } else {
+        try { globalThis.getSelection()?.selectAllChildren(urlBox); } catch { /* 選べなければ表示だけ */ }
+        copyBtn.textContent = '× コピー不可(URLを選んだので手で写してください)';
       }
       setTimeout(() => { copyBtn.textContent = prev; }, 1800);
     });
@@ -170,14 +168,14 @@ function setupPublishButton() {
       });
       if (!res.ok) {
         recordPublishOutcomeToStorage({ ok: false, httpStatus: res.status, error: `送信失敗 (HTTP ${res.status})`, liveId: sentLiveId });
-        showError(`送信失敗 (HTTP ${res.status})`);
+        showError(publishFailMessage(res.status));
         return;
       }
       recordPublishOutcomeToStorage({ ok: true, httpStatus: res.status, liveId: sentLiveId });
       showSuccess(liveViewUrl);
     } catch (err) {
       recordPublishOutcomeToStorage({ ok: false, httpStatus: null, error: '通信エラー: ' + String((err && err.message) || err) });
-      showError('通信エラー: ' + String((err && err.message) || err));
+      showError(publishFailMessage(null));
     } finally {
       btn.textContent = prev;
       btn.disabled = false;

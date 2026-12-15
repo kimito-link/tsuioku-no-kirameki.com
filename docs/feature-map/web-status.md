@@ -17,6 +17,7 @@ graph LR
   n_web_status --> n_src_lib_backfillRinkuNarration_js["lib/backfillRinkuNarration.js"]:::shared
   n_web_status --> n_src_lib_liveElapsedExtrapolate_js["lib/liveElapsedExtrapolate.js"]
   n_web_status --> n_src_lib_perfDiag_js["lib/perfDiag.js"]:::shared
+  n_web_status --> n_src_lib_phoneFetchErrorText_js["lib/phoneFetchErrorText.js"]
   n_web_status --> n_src_lib_repaintReasonCensus_js["lib/repaintReasonCensus.js"]:::shared
   n_web_status --> n_src_lib_statusFormat_js["lib/statusFormat.js"]:::shared
   n_web_status --> n_src_lib_timingConstants_js["lib/timingConstants.js"]:::shared

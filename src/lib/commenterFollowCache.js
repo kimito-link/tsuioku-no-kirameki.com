@@ -9,6 +9,8 @@
  *   ・純関数のみ（chrome 依存なし）。content/popup から呼ぶ。
  */
 
+import { isBroadcastId } from './broadcastUrl.js';
+
 /** フォローキャッシュの保持上限（chrome.storage.local 容量対策） */
 export const COMMENTER_FOLLOW_CACHE_MAX = 8000;
 /**
@@ -299,7 +301,7 @@ export function buildCommenterFollowRows(stats, followMap, profileMap = {}) {
  */
 export function buildCommenterFollowLiveSnapshot(liveId, rows, capturedAt) {
   const lid = String(liveId || '').trim().toLowerCase();
-  if (!/^lv\d{1,15}$/.test(lid) || !Array.isArray(rows)) return null;
+  if (!isBroadcastId(lid) || !Array.isArray(rows)) return null; // ch(チャンネル放送)の配信も同じ形で保存する
   const at = Number.isFinite(Number(capturedAt)) && Number(capturedAt) > 0
     ? Number(capturedAt)
     : Date.now();
@@ -328,7 +330,7 @@ export function normalizeCommenterFollowLiveSnapshot(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const o = /** @type {Record<string, unknown>} */ (raw);
   const lid = String(o.liveId || '').trim().toLowerCase();
-  if (!/^lv\d{1,15}$/.test(lid)) return null;
+  if (!isBroadcastId(lid)) return null;
   const capturedAt = Number(o.capturedAt);
   if (!Number.isFinite(capturedAt) || capturedAt <= 0) return null;
   const srcRows = Array.isArray(o.rows) ? o.rows : [];

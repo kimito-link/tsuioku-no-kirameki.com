@@ -7,6 +7,7 @@
 //   既存 lib のみ(URL/Set は組み込み)=罠ゼロ。
 
 import { escapeHtml, escapeAttr } from './htmlEscape.js';
+import { safeSlice } from './htmlText.js';
 import { isHttpOrHttpsUrl } from './supportGrowthTileSrc.js';
 
 /**
@@ -31,7 +32,7 @@ export function buildExternalLinksSectionHtml(noopenerLinks) {
         label = href;
       }
     }
-    if (label.length > 60) label = `${label.slice(0, 57)}…`;
+    if (label.length > 60) label = `${safeSlice(label, 57)}…`;
     chips.push(
       `<a class="tag-chip nl-user-profile-link" href="${escapeAttr(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>`
     );

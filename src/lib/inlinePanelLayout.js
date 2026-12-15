@@ -175,3 +175,11 @@ export function effectiveInlinePanelPlacement(storedPlacement, viewportInnerWidt
   }
   return s;
 }
+
+export {
+  INLINE_PANEL_TOOLBAR_VISIBLE_PX,
+  inlinePanelToolbarOffscreen,
+  INLINE_PANEL_VENUE_CLEAR_PX,
+  dockHostBottomCss,
+  shouldRescueAnchoredToolbar,
+} from './inlinePanelToolbarDock.js';

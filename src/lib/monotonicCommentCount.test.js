@@ -154,3 +154,22 @@ describe('forgetMonotonicCommentCountForLive (genuine switch のみ 0 から)', 
     expect(resolveMonotonicCommentCountForLive(m, 'lv1', 50)).toBe(100); // 消えていない
   });
 });
+
+describe('チャンネル放送(ch…)も同じ単調ゲートに通す', () => {
+  it('ch の放送 ID を正規化して受け付ける', () => {
+    expect(normalizeMonotonicLiveId('  CH2646485 ')).toBe('ch2646485');
+    expect(normalizeMonotonicLiveId('chabc')).toBe('');
+  });
+  it('★ch でも低い値が来たら件数を後ろに戻さない(単一 state)', () => {
+    const s = createMonotonicCommentCountState();
+    expect(resolveMonotonicCommentCount(s, 'ch2646485', 7851)).toBe(7851);
+    expect(resolveMonotonicCommentCount(s, 'ch2646485', 7782)).toBe(7851);
+  });
+  it('★ch でも低い値が来たら件数を後ろに戻さない(per-live)', () => {
+    const m = createMonotonicCommentCountMap();
+    expect(resolveMonotonicCommentCountForLive(m, 'ch2646485', 120)).toBe(120);
+    expect(resolveMonotonicCommentCountForLive(m, 'CH2646485', 90)).toBe(120);
+    forgetMonotonicCommentCountForLive(m, 'ch2646485');
+    expect(resolveMonotonicCommentCountForLive(m, 'ch2646485', 5)).toBe(5);
+  });
+});

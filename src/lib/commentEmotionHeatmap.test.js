@@ -151,13 +151,28 @@ it('plain: timestamp only', () => {
   const r = classifyCommentEmotion('1:05 のところ');
   expect(r.kind).toBe('plain'); expect(r.score).toBe(0);
 });
-it('plain: 悪くない does not trigger harsh', () => {
-  const r = classifyCommentEmotion('悪くない');
-  expect(r.kind).toBe('plain'); expect(r.score).toBe(0);
+it('悪くない・つまらなくないは応援側（否定の否定）', () => {
+  expect(classifyCommentEmotion('悪くない').legacySentiment).toBe('positive');
+  expect(classifyCommentEmotion('わるくない').legacySentiment).toBe('positive');
+  expect(classifyCommentEmotion('ひどくない').legacySentiment).toBe('positive');
+  expect(classifyCommentEmotion('つまらなくない').legacySentiment).toBe('positive');
+  expect(classifyCommentEmotion('好きじゃない').legacySentiment).toBe('negative');
+  expect(classifyCommentEmotion('つまらない').legacySentiment).toBe('negative');
 });
-it('plain variants: わるくない / ひどくない', () => {
-  expect(classifyCommentEmotion('わるくない').kind).toBe('plain');
-  expect(classifyCommentEmotion('ひどくない').kind).toBe('plain');
+it('書き方が違っても同じ悪口・区切りで別の語はふつう', () => {
+  for (const t of ['きっしょ', 'キッショ', 'きっっっしょ', '卑怯者', 'デブ', 'キモイ', 'ｷﾓｲ']) {
+    expect(classifyCommentEmotion(t).kind).toBe('harsh');
+  }
+  expect(classifyCommentEmotion('きもち').kind).toBe('plain');
+  expect(classifyCommentEmotion('神社に行った').kind).toBe('plain');
+  expect(classifyCommentEmotion('デブュー').kind).toBe('plain');
+  expect(classifyCommentEmotion('気持ち悪い').kind).toBe('harsh');
+  expect(classifyCommentEmotion('うまくない').kind).toBe('harsh');
+  expect(classifyCommentEmotion('ゴミの日は火曜').kind).toBe('plain');
+  expect(classifyCommentEmotion('カッコイイ').legacySentiment).toBe('positive');
+  expect(classifyCommentEmotion('ブス').kind).toBe('harsh');
+  expect(classifyCommentEmotion('サブスク').kind).toBe('plain');
+  expect(classifyCommentEmotion('サブスク入ろうかな？').kind).toBe('ask');
 });
 it('fun despite 音が小さい: 音が小さいけど内容は最高', () => {
   const r = classifyCommentEmotion('音が小さいけど内容は最高');

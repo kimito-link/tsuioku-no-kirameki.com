@@ -4,6 +4,7 @@
 // 時刻は timestampUsec(書かれた本当の時刻)をそのまま postedAtMs に入れる。
 
 import { parsePurchaseAmount } from './ytChatParse.js';
+import { ytMembershipEventFromHeader } from './ytMembershipEvent.js';
 
 /** @param {any} t */
 function plainText(t) {
@@ -15,6 +16,10 @@ function plainText(t) {
       if (typeof r?.text === 'string') return r.text;
       const em = r?.emoji;
       if (em) {
+        // ふつうの絵文字は emojiId がその字そのもの(🙏)。チャット欄の画面(img の alt)と同じく字で残す。
+        //   名前(:folded_hands:)で残すと、あとから埋めた分だけ「folded_hands」と文字で出ていた
+        const eid = typeof em.emojiId === 'string' ? em.emojiId.trim() : '';
+        if (eid && em.isCustomEmoji !== true && !eid.includes('/') && !/^[\x20-\x7e]+$/.test(eid)) return eid;
         const sc = Array.isArray(em.shortcuts) && em.shortcuts[0] ? String(em.shortcuts[0]) : '';
         if (sc) return sc.replace(/^:|:$/g, '');
         const label = em.image?.accessibility?.accessibilityData?.label;
@@ -67,7 +72,11 @@ export function ytReplayItemToRecord(item) {
     const name = plainText(head.authorName).trim();
     const channelId = String(r.authorExternalChannelId || head.authorExternalChannelId || '').trim();
     let text = plainText(r.message);
-    if (!text && kind === 'membership') text = plainText(r.headerSubtext) || plainText(r.headerPrimaryText);
+    // 加入とメンバー歴は同じ renderer。headerPrimaryText(「Member for 6 months」)があればメンバー歴(ytMembershipEvent.js)
+    const memberHead = kind === 'membership' ? plainText(r.headerPrimaryText).replace(/\s+/g, ' ').trim() : '';
+    const memberEvent = kind === 'membership' ? ytMembershipEventFromHeader(memberHead) : {};
+    // 一言の無いメンバー歴は「メンバー歴 N か月」(headerSubtext は段階の名前)。加入は歓迎の一文
+    if (!text && kind === 'membership') text = memberHead || plainText(r.headerSubtext);
     if (!text && kind === 'membership_gift') text = plainText(head.primaryText);
     if (!text && kind === 'sticker') {
       text = String(r.sticker?.accessibility?.accessibilityData?.label || '') || 'スーパーステッカー';
@@ -93,6 +102,7 @@ export function ytReplayItemToRecord(item) {
       ts: '',
       postedAtMs,
       backfill: true,
+      ...memberEvent,
     };
   }
   return null;

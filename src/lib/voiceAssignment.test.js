@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   assignVoiceForUser,
   resolveVoiceForUser,
+  hasExplicitVoiceAssignment,
   voiceSpeakerKeyForItem
 } from './voiceAssignment.js';
 
@@ -101,6 +102,13 @@ describe('resolveVoiceForUser', () => {
     expect(
       resolveVoiceForUser('u:123', { 'u:123': { styleId: 7 } }, styles)
     ).toEqual({ styleId: 7, pitchOffset: 0, speedOffset: 0 });
+  });
+
+  it('hasExplicitVoiceAssignment は有効な styleId の手動指定だけ true を返す', () => {
+    expect(hasExplicitVoiceAssignment('10000001', { '10000001': { styleId: 14 } })).toBe(true);
+    expect(hasExplicitVoiceAssignment('10000001', { '10000001': { styleId: 'bad' } })).toBe(false);
+    expect(hasExplicitVoiceAssignment('10000001', { '10000002': { styleId: 14 } })).toBe(false);
+    expect(hasExplicitVoiceAssignment('toString', {})).toBe(false);
   });
 });
 

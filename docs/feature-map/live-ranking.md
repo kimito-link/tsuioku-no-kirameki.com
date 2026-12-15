@@ -22,12 +22,17 @@ graph LR
   n_live_ranking --> n_src_lib_anonNumberLedger_js["lib/anonNumberLedger.js"]:::shared
   n_live_ranking --> n_src_lib_anonNumberRegistry_js["lib/anonNumberRegistry.js"]:::shared
   n_live_ranking --> n_src_lib_anonymousIdenticon_js["lib/anonymousIdenticon.js"]:::shared
+  n_live_ranking --> n_src_lib_avatarFallbackFromUrl_js["lib/avatarFallbackFromUrl.js"]:::shared
+  n_live_ranking --> n_src_lib_broadcastUrl_js["lib/broadcastUrl.js"]:::shared
   n_live_ranking --> n_src_lib_comeviewRows_js["lib/comeviewRows.js"]:::shared
   n_live_ranking --> n_src_lib_commentDeltaTier_js["lib/commentDeltaTier.js"]:::shared
   n_live_ranking --> n_src_lib_concurrentEstimate_js["lib/concurrentEstimate.js"]:::shared
   n_live_ranking --> n_src_lib_deriveAvatarUrlFromUid_js["lib/deriveAvatarUrlFromUid.js"]:::shared
   n_live_ranking --> n_src_lib_embeddedDataExtract_js["lib/embeddedDataExtract.js"]:::shared
   n_live_ranking --> n_src_lib_giftDeltaFallback_js["lib/giftDeltaFallback.js"]:::shared
+  n_live_ranking --> n_src_lib_giftDisplayNickname_js["lib/giftDisplayNickname.js"]:::shared
+  n_live_ranking --> n_src_lib_giftEventStore_js["lib/giftEventStore.js"]:::shared
+  n_live_ranking --> n_src_lib_giftItemlessCollapse_js["lib/giftItemlessCollapse.js"]:::shared
   n_live_ranking --> n_src_lib_htmlText_js["lib/htmlText.js"]:::shared
   n_live_ranking --> n_src_lib_kickLivestreams_js["lib/kickLivestreams.js"]
   n_live_ranking --> n_src_lib_kokenContributionRankingApi_js["lib/kokenContributionRankingApi.js"]:::shared
@@ -48,12 +53,7 @@ graph LR
   n_live_ranking --> n_src_lib_parseArrivalComment_js["lib/parseArrivalComment.js"]:::shared
   n_live_ranking --> n_src_lib_phoneBlocklist_js["lib/phoneBlocklist.js"]
   n_live_ranking --> n_src_lib_phoneVoice_js["lib/phoneVoice.js"]:::shared
-  n_live_ranking --> n_src_lib_protobufVarint_js["lib/protobufVarint.js"]:::shared
-  n_live_ranking --> n_src_lib_timeAuthority_js["lib/timeAuthority.js"]:::shared
-  n_live_ranking --> n_src_lib_voiceAssignment_js["lib/voiceAssignment.js"]:::shared
-  n_live_ranking --> n_src_lib_voiceReadingNormalize_js["lib/voiceReadingNormalize.js"]:::shared
-  n_live_ranking --> n_src_lib_xIntentUrl_js["lib/xIntentUrl.js"]
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 1 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 9 ファイル省略（全件は storage-bus.md / metafile 参照）。

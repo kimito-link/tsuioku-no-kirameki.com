@@ -25,6 +25,10 @@
 import { pbForEach, decodeChunkedMessage } from './ndgrDecode.js';
 import { splitLengthDelimitedMessagesWithTail } from './lengthDelimitedStream.js';
 
+/**
+ * @typedef {{ name: string, itemName: string, point: number|null, atMs: number, userId?: string, itemId?: string, messageId?: string }} NdgrGiftRow
+ */
+
 /** 同時に読む segment の上限(1本は約16秒の窓。普段は1〜2本しか重ならない)。 */
 export const NDGR_FOLLOW_MAX_INFLIGHT = 3;
 /** view に next が無かったとき・失敗したときに待つ時間。 */
@@ -162,12 +166,16 @@ export function ndgrCommentsFromSegment(bytes) {
 }
 
 /**
- * segment の中身からギフトだけを取り出す(Gift の型どおり。名前もアイテム名も無い壊れた1件は捨てる)。
+ * segment の中身からギフトだけを取り出す(Gift の型どおり。名前もアイテム名も pt も無い壊れた1件は捨てる)。
+ *   #1334: NDGR は1回の投げごとに「アイテム無しの1件」と「アイテム付きの1件」を送る。ここでは両方そのまま返し、
+ *   1回=1行にするのは画面側(giftItemlessCollapse.takeDirectGiftRows)。組にする決まりに送り主の番号・
+ *   アイテムIDを使うので、それも返す。匿名の人のアイテム無しの1件(名前も空)も pt があれば返す
+ *   (片割れが来なければ、それが1回のギフト)。
  * @param {Uint8Array} bytes
- * @returns {{ name: string, itemName: string, point: number|null, atMs: number }[]}
+ * @returns {NdgrGiftRow[]}
  */
 export function ndgrGiftsFromSegment(bytes) {
-  /** @type {{ name: string, itemName: string, point: number|null, atMs: number }[]} */
+  /** @type {NdgrGiftRow[]} */
   const rows = [];
   for (const fr of splitLengthDelimitedMessagesWithTail(bytes).frames) {
     let gifts;
@@ -181,9 +189,12 @@ export function ndgrGiftsFromSegment(bytes) {
     for (const g of gifts) {
       const itemName = String(g.itemName || '').trim();
       const name = String(g.advertiserName || '').trim();
-      if (!itemName && !name) continue;
       const point = typeof g.point === 'number' && Number.isFinite(g.point) ? g.point : null;
-      rows.push({ name, itemName, point, atMs });
+      if (!itemName && !name && !(point != null && point > 0)) continue;
+      const userId = String(g.advertiserUserId || '').trim();
+      const itemId = String(g.itemId || '').trim();
+      const messageId = String(g.messageId || '').trim();
+      rows.push({ name, itemName, point, atMs, ...(userId ? { userId } : {}), ...(itemId ? { itemId } : {}), ...(messageId ? { messageId } : {}) });
     }
   }
   return rows;
@@ -204,7 +215,7 @@ function viewAt(viewUri, at) {
  *   viewUri: string,
  *   fetchBytes: (url: string) => Promise<{ status: number, bytes: Uint8Array }>,
  *   onComments: (rows: { no: string, text: string, name: string, userId: string, atMs: number }[]) => void,
- *   onGifts?: (rows: { name: string, itemName: string, point: number|null, atMs: number }[]) => void,
+ *   onGifts?: (rows: NdgrGiftRow[]) => void,
  *   signal?: AbortSignal,
  *   sleep?: (ms: number) => Promise<void>
  * }} opts

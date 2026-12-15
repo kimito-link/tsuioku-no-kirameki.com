@@ -12,7 +12,7 @@
 import { createSidepanelIframeLoader, IFRAME_START_MAX_WAIT_MS } from '../lib/sidepanelIframeLoader.js';
 import { buildSidePanelIframeSrc, readSidePanelLv, nextSidepanelIframeSrc } from '../lib/sidepanelIframeSrc.js';
 import { SIDE_PANEL_WATCH_TAB_QUERY, pickPanelLv } from '../lib/sidePanelLvFromTabs.js';
-import { isYtPanelTabUrl, ytPanelStreamKeyOfUrl, ytPanelSiteOfUrl, buildYtPanelSrc } from '../lib/youtube/ytPanelRoute.js';
+import { videoIdentityFromUrl } from '../lib/videoWatch/videoIdentity.js';
 
 /** 親の最初の描画(first-paint)が出るか、上限の時間が来たら解決する関門。タイマーで見る(rAF は隠れた文書で止まるので使わない)。 */
 function firstPaintOrTimeout() {
@@ -63,8 +63,15 @@ try {
         // 2026-11-05 同梱した YouTube 版: YouTube のタブで開いたら中身は YouTube 版(ytPanelRoute.js)
         //   0.1.1949: どの配信かを src に焼く(&stream=)。配信ページでなければ配信なしの YouTube 版
         const activeUrl = activeTabs && activeTabs[0] && activeTabs[0].url;
-        if (isYtPanelTabUrl(activeUrl)) return buildYtPanelSrc(ytPanelStreamKeyOfUrl(activeUrl), ytPanelSiteOfUrl(activeUrl));
-        const picked = pickPanelLv({ activeUrl: activeTabs && activeTabs[0] && activeTabs[0].url, currentLv: shownLv(), watchTabs });
+        // 録画・動画もライブも、付け替えの正本は nextSidepanelIframeSrc の1つ。
+        // ここで配信キーを別途組むと、見逃しがライブのキーで開く。
+        const next = nextSidepanelIframeSrc({
+          tabUrl: activeUrl, currentSrc: '', nicoBase: base, shownLv: shownLv(),
+        });
+        if (next) return next;
+        const ident = videoIdentityFromUrl(activeUrl);
+        if (ident && ident.service !== 'youtube') return '';
+        const picked = pickPanelLv({ activeUrl, currentLv: shownLv(), watchTabs });
         return picked.lv ? buildSidePanelIframeSrc(base, `?lv=${picked.lv}`) : '';
       },
       gatePromise: firstPaintOrTimeout(),

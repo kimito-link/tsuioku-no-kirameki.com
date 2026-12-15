@@ -290,4 +290,36 @@ describe('顔レーンの見える行だけ描画', () => {
       }
     }
   });
+  it('上ぞろえの段で背の高い顔(👍・💬 の札の折り返し)が混ざっても、1行を2行に数えず行の高さを正しく測る(動画の横の欄の振動)', async () => {
+    const els = makeEls();
+    document.body.appendChild(els.laneLink);
+    stubScrollGeometry(els.laneLink, { width: 360, height: 400 });
+    // 実際は1行6人・行の高さ86px。上ぞろえ(頭がそろう)で、顔の高さは 72px と 80px(札が折り返した人)が混ざる
+    const proto = window.HTMLElement.prototype;
+    const idx = (el) => Number(el.getAttribute && el.getAttribute('data-lane-index'));
+    const tileH = (i) => (i % 4 === 0 ? 80 : 72);
+    const saved = ['offsetTop', 'offsetHeight'].map((k) => [k, Object.getOwnPropertyDescriptor(proto, k)]);
+    Object.defineProperty(proto, 'offsetTop', { configurable: true, get() { const i = idx(this); return Number.isInteger(i) ? Math.floor(i / 6) * 86 : 0; } });
+    Object.defineProperty(proto, 'offsetHeight', { configurable: true, get() { const i = idx(this); return Number.isInteger(i) ? tileH(i) : 0; } });
+    try {
+      const lane = els.laneLink;
+      paintStoryUserLaneDomFilled(els, FACES, { link: people(600), gift: [], ad: [], konta: [], tanu: [] }, 600, IO, {});
+      lane.scrollTop = 86 * 30;
+      lane.dispatchEvent(new Event('scroll'));
+      await flushFrames();
+      const firstIndex = Number(lane.querySelector('.nl-story-userlane-cell')?.getAttribute('data-lane-index'));
+      expect(firstIndex % 6).toBe(0);
+      expect(Number.parseFloat(lane.style.paddingTop)).toBe((firstIndex / 6) * 86);
+      // 同じ位置で描き直しても余白は変わらない(往復しない)
+      const pad = lane.style.paddingTop;
+      lane.dispatchEvent(new Event('scroll'));
+      await flushFrames();
+      expect(lane.style.paddingTop).toBe(pad);
+    } finally {
+      for (const [k, d] of saved) {
+        if (d) Object.defineProperty(proto, k, d);
+        else delete proto[k];
+      }
+    }
+  });
 });

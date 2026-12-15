@@ -7,6 +7,7 @@
 // YouTube の応援（スーパーチャット通貨別・メンバー）を主役にした章立てで出す。
 
 import { escapeHtml, formatNumberJa } from '../htmlText.js';
+import { ytMembershipRowLabel } from './ytMembershipEvent.js';
 import {
   buildCommentVelocityTimeline,
   buildLaughterDensityTimeline,
@@ -14,6 +15,7 @@ import {
 import { detectCommentSilenceZones } from '../commentSilenceZones.js';
 import { formatBucketMsJa, formatLongGapJa, maxOfList } from '../marketingTimeSpan.js';
 import { aggregateYtSupportRanking, buildYtChannelUrl } from './ytSupportRanking.js';
+import { ytReplayPostedAt } from './ytPostedAt.js';
 
 /**
  * @typedef {{
@@ -44,6 +46,25 @@ function attr(v) {
 function safeImg(url) {
   const s = String(url || '').trim();
   return /^https:\/\/[^\s"'<>]+$/i.test(s) ? s : '';
+}
+
+/**
+ * アーカイブのチャットのリプレイの行の時刻を「書かれた時刻」(配信の開始 + 動画の中の経過時間)にした写しを返す。
+ * マーケ出力(exportStoredComments.js)と同じ決め方(ytReplayPostedAt)。開始時刻が分からない(0)・リプレイでない行は
+ * 受け取った時刻(recordedAt)のまま。渡した行は書き換えない。
+ * @param {any[]} items
+ * @param {number | undefined} streamStartedAt ms(ytReplayStreamStartedAt で決めたもの・0 = 分からない)
+ * @returns {any[]}
+ */
+function rowsAtPostedTime(items, streamStartedAt) {
+  const list = Array.isArray(items) ? items : [];
+  const start = Number(streamStartedAt);
+  if (!(start > 0)) return list;
+  return list.map((it) =>
+    it && typeof it === 'object' && it.replay
+      ? { ...it, recordedAt: ytReplayPostedAt(String(it.ts || ''), start, Number(it.recordedAt || 0)) }
+      : it,
+  );
 }
 
 /**
@@ -106,7 +127,9 @@ export function buildYtReportFilename(kind, summary, nowMs) {
     .replace(/[\\/:*?"<>|]/g, '')
     .replace(/[^\S ]/g, ' ')
     .replace(/\s+/g, '_')
-    .slice(0, 40);
+    .slice(0, 40)
+    // 40字目で絵文字が半分に切れると前半だけが残り、保存名に「�」が出る。切れ端は落とす
+    .replace(/[\uD800-\uDBFF]$/, '');
   const head = kind === 'marketing' ? 'yt-marketing' : 'yt-comments';
   return `${head}-${stamp}-${title || 'youtube'}.html`;
 }
@@ -240,13 +263,14 @@ function velocitySvg(buckets, step = '1分') {
 
 /**
  * 📊 マーケ（分析レポート）。
- * @param {{ summary?: YtReportSummary | null, items: any[], nowMs?: number }} input
+ * @param {{ summary?: YtReportSummary | null, items: any[], streamStartedAt?: number, nowMs?: number }} input
+ *   streamStartedAt: 配信の開始時刻(リプレイの行を書かれた時刻にする・0 / 無し = 受け取った時刻のまま)
  * @returns {string}
  */
 export function buildYtMarketingReportHtml(input) {
   const nowMs = Number.isFinite(input?.nowMs) ? Number(input.nowMs) : Date.now();
   const summary = input?.summary || null;
-  const items = Array.isArray(input?.items) ? input.items : [];
+  const items = rowsAtPostedTime(input?.items, input?.streamStartedAt);
   const ranking = aggregateYtSupportRanking(items);
   const comments = toYtAnalyticsComments(items);
   const velocity = buildCommentVelocityTimeline(comments, { bucketMs: 60_000, rollingWindowMin: 5 });
@@ -355,7 +379,7 @@ export function buildYtMarketingReportHtml(input) {
     .slice(0, 30);
   body +=
     '<section><h2>メンバー加入・メンバーシップギフト</h2>' +
-    `<p class="note">メンバー加入 ${formatNumberJa(ranking.counts.membership)}件・ギフト ${formatNumberJa(ranking.counts.membershipGift)}件</p>` +
+    `<p class="note">メンバー加入 ${formatNumberJa(ranking.counts.membership)}件・ギフト ${formatNumberJa(ranking.counts.membershipGift)}件${Number(ranking.counts.memberMilestone) > 0 ? `・メンバー歴 ${formatNumberJa(ranking.counts.memberMilestone)}件（加入には数えていません）` : ''}</p>` +
     (members.length
       ? '<table><thead><tr><th>人</th><th>加入</th><th>ギフト</th><th>コメント</th></tr></thead><tbody>' +
         members
@@ -403,13 +427,14 @@ export function buildYtMarketingReportHtml(input) {
 
 /**
  * 💾 HTML（記録レポート）: 記録した全コメントを、検索できる1枚の HTML にする。
- * @param {{ summary?: YtReportSummary | null, items: any[], nowMs?: number }} input
+ * @param {{ summary?: YtReportSummary | null, items: any[], streamStartedAt?: number, nowMs?: number }} input
+ *   streamStartedAt: 配信の開始時刻(リプレイの行を書かれた時刻にする・0 / 無し = 受け取った時刻のまま)
  * @returns {string}
  */
 export function buildYtCommentLogReportHtml(input) {
   const nowMs = Number.isFinite(input?.nowMs) ? Number(input.nowMs) : Date.now();
   const summary = input?.summary || null;
-  const items = (Array.isArray(input?.items) ? input.items : [])
+  const items = rowsAtPostedTime(input?.items, input?.streamStartedAt)
     .filter((it) => it && typeof it === 'object')
     .slice()
     .sort((a, b) => Number(a.recordedAt || 0) - Number(b.recordedAt || 0));
@@ -430,7 +455,8 @@ export function buildYtCommentLogReportHtml(input) {
     items
       .map((it) => {
         const kind = /** @type {keyof typeof KIND_LABEL} */ (String(it.kind || 'text'));
-        const label = KIND_LABEL[kind] || 'コメント';
+        // メンバー歴(「メンバー歴 12 か月」のチャット)は加入と同じ kind なので、行の呼び名を別に作る
+        const label = kind === 'membership' ? ytMembershipRowLabel(it) : KIND_LABEL[kind] || 'コメント';
         const amount = Number(it.amount || 0) > 0 ? ` ${escapeHtml(String(it.currency || ''))} ${escapeHtml(formatNumberJa(it.amount))}` : '';
         const cls = kind === 'superchat' || kind === 'sticker' ? 'pill paid' : kind === 'text' ? 'pill' : 'pill member';
         return (

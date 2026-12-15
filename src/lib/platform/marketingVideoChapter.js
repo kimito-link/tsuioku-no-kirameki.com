@@ -13,6 +13,7 @@
  */
 
 import { escapeHtml } from '../htmlEscape.js';
+import { safeSlice } from '../htmlText.js';
 import {
   OFFICIAL_METRIC_EXTRA_KEYS,
   OFFICIAL_METRIC_KEYS,
@@ -163,7 +164,7 @@ function percentText(ratio) {
 
 /** @param {string} text */
 function clip(text) {
-  return text.length > SAMPLE_TEXT_MAX ? `${text.slice(0, SAMPLE_TEXT_MAX)}…` : text;
+  return text.length > SAMPLE_TEXT_MAX ? `${safeSlice(text, SAMPLE_TEXT_MAX)}…` : text;
 }
 
 /**

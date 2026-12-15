@@ -1,4 +1,5 @@
 import { formatOfficialStreamAgeMinutes } from './formatOfficialStreamAgeMinutes.js';
+import { safeSlice } from './htmlText.js';
 
 /**
  * @typedef {{
@@ -66,7 +67,7 @@ function chipEventTitle(v) {
   const s = String(v || '').trim();
   if (s.length >= 4) {
     return {
-      text: s.length > 52 ? `${s.slice(0, 49)}…` : s,
+      text: s.length > 52 ? `${safeSlice(s, 49)}…` : s,
       isPlaceholder: false
     };
   }
@@ -181,7 +182,7 @@ export function buildOfficialNicoStatsStripDigest(snap) {
   }
   if (!eventTitle.isPlaceholder && eventTitle.text) {
     parts.push({
-      short: `題${eventTitle.text.length > 14 ? `${eventTitle.text.slice(0, 12)}…` : eventTitle.text}`,
+      short: `題${eventTitle.text.length > 14 ? `${safeSlice(eventTitle.text, 12)}…` : eventTitle.text}`,
       full: `イベント ${eventTitle.text}`
     });
   }
@@ -191,7 +192,7 @@ export function buildOfficialNicoStatsStripDigest(snap) {
     const shortJoined = parts.map((p) => p.short).join(' · ');
     summaryText = `本家寄せ: ${shortJoined}`;
     if (summaryText.length > 52) {
-      summaryText = `${summaryText.slice(0, 49)}…`;
+      summaryText = `${safeSlice(summaryText, 49)}…`;
     }
   } else {
     summaryText = '本家寄せ（WS / NDGR）· タップで各項目';

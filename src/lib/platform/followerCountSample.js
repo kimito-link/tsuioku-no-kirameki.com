@@ -9,10 +9,16 @@
  * 概数(1.2万など)は概数のまま覚え、増えた人数には使わない。
  */
 
+import { JA_COMPOUND_COUNT_SOURCE, parseJaCompoundCount } from '../jaCompoundCount.js';
+
 export const FOLLOWER_SAMPLE_INTERVAL_MS = 3 * 60 * 1000;
 export const FOLLOWER_SAMPLE_CAP = 160;
 const FORCE_GAP_MS = 15 * 1000;
+/** 配信が終わってから、終わりの人数として足してよい時間。ページを閉じたときの読みはこの中に入る。 */
+export const FOLLOWER_AFTER_END_GRACE_MS = 10 * 60 * 1000;
 const COUNT_MAX = 2_000_000_000;
+/** 「1万2345人」「1億2000万人」のような数(万・億と下の位が続く)。 */
+const JA_COMPOUND_RE = new RegExp(JA_COMPOUND_COUNT_SOURCE, 'u');
 
 /** 画面の言葉。サービスが使っている呼び方だけ。KPI の見出しと章は、この語から作る。 */
 export const FOLLOWER_NOUN = Object.freeze({
@@ -100,11 +106,20 @@ export function parseFollowerCountText(raw) {
   const viewerish = /視聴|コメント|comment|viewer/i.test(text);
   const followerish = /フォロワー|登録者|ファン|サポーター|follower|subscriber/i.test(text);
   if (viewerish && !followerish) return null;
-  const compactRe = /([\d]+(?:[.,]\d+)?)\s*(億|万|千|[kKmM])(?![a-zA-Z])/gu;
+  // 「1万2345人」は頭の「1万」だけで読まない。一の位まであれば正確な人数、万で終われば概数。
+  const compoundToken = JA_COMPOUND_RE.exec(text)?.[0];
+  const compound = compoundToken ? parseJaCompoundCount(compoundToken) : null;
+  if (compound && compound.value <= COUNT_MAX) {
+    return compound.exact
+      ? { count: compound.value, rounded: false }
+      : { count: compound.value, rounded: true, raw: compoundToken };
+  }
+  // 「1,234万」のように桁区切りのコンマがあるときは区切りとして読む(1.234万 と読まない)。それ以外のコンマは小数(1,2K)
+  const compactRe = /(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d+)?)\s*(億|万|千|[kKmM])(?![a-zA-Z])/gu;
   /** @type {{ count: number, rounded: boolean, raw?: string } | null} */
   let bestCompact = null;
   for (const compact of text.matchAll(compactRe)) {
-    const n = Number(compact[1].replace(',', '.'));
+    const n = Number(/^\d{1,3}(?:,\d{3})+/.test(compact[1]) ? compact[1].replace(/,/g, '') : compact[1].replace(',', '.'));
     const unit = compact[2];
     const mul = unit === '億' ? 100000000 : unit === '万' ? 10000 : unit === '千' ? 1000 : unit.toLowerCase() === 'k' ? 1000 : 1000000;
     const count = Math.round(n * mul);
@@ -140,12 +155,14 @@ export function isMisparsedExactCount(samples, count, rounded) {
 
 /**
  * ノード自身と、その短い親の文から人数を読む。概数があるときは、桁を落とした整数よりそちらを採る。
+ * ただし一の位までの数が概数と同じ人数を指す(丸めると概数になる)ときは、桁の多いその数を採る
+ * (aria-label の「1.2万」と本文の「1万2345」「12,345」)。食い違う数は別の数とみなして概数を残す。
  * @param {Element} el
  * @returns {{ count: number, rounded: boolean, raw?: string } | null}
  */
 function parseFollowerElement(el) {
-  /** @type {{ count: number, rounded: boolean, raw?: string } | null} */
-  let exact = null;
+  /** @type {Array<{ count: number, rounded: boolean, raw?: string }>} */
+  const exacts = [];
   /** @type {string[]} */
   const bits = [];
   try {
@@ -169,18 +186,77 @@ function parseFollowerElement(el) {
     const parsed = parseFollowerCountText(bit);
     if (!parsed) continue;
     if (parsed.rounded) rounded = preferPreciseCompact(rounded, parsed);
-    else if (!exact) exact = parsed;
+    else exacts.push(parsed);
   }
-  return rounded || exact;
+  if (!rounded) return exacts[0] || null;
+  return exacts.find((e) => isSameCountAsCompact(e.count, rounded)) || rounded;
+}
+
+/**
+ * 概数の表記の最後の桁の幅。「1.2万」→ 1000、「139K」→ 1000、「1,234万」→ 10000、「1億2000万」→ 10000。読めなければ null。
+ * @param {unknown} raw
+ * @returns {number | null}
+ */
+function compactStep(raw) {
+  const m = String(raw || '').replace(/\s+/g, '').match(/(?:\d{1,3}(?:,\d{3})+(?:\.(\d+))?|\d+(?:[.,](\d+))?)(億|万|千|[kKmM])$/u);
+  if (!m) return null;
+  const unit = m[3];
+  const mul = unit === '億' ? 100000000 : unit === '万' ? 10000 : unit === '千' || unit.toLowerCase() === 'k' ? 1000 : 1000000;
+  return mul / 10 ** (m[1] ?? m[2] ?? '').length;
+}
+
+/**
+ * 一の位までの数が、概数と同じ人数を指すか。ページは切り捨て(12,999 → 1.2万)も四捨五入(11,950 → 1.2万)もするので、
+ * 概数から半桁下〜1桁上の手前までを同じとみなす。表記が読めない概数とは比べない(同じとみなさない)。
+ * @param {number} count
+ * @param {{ count: number, raw?: string }} rounded
+ */
+function isSameCountAsCompact(count, rounded) {
+  const step = compactStep(rounded.raw);
+  if (step == null || !(step > 0) || !Number.isInteger(count)) return false;
+  return count >= rounded.count - step / 2 && count < rounded.count + step;
+}
+
+/**
+ * 配信が終わって時間が経ってから読んだ人数か。配信中(終わって10分まで)の標本がすでにあるときだけ true。
+ * あとからタイムシフト・アーカイブを開いたときの人数を、その配信の「増えた人数」に混ぜない。
+ * 配信中の標本が無い(終わってから初めて開いた)ときと、終わりの時刻が分からないときは false。
+ * @param {unknown} existing
+ * @param {number} at
+ * @param {unknown} endedAtMs
+ */
+export function isFollowerSampleLongAfterEnd(existing, at, endedAtMs) {
+  const end = Number(endedAtMs);
+  if (!Number.isFinite(end) || end <= 0) return false;
+  const limit = end + FOLLOWER_AFTER_END_GRACE_MS;
+  if (!(at > limit)) return false;
+  const prev = Array.isArray(existing) ? existing : [];
+  return prev.some((s) => {
+    const t = Number(/** @type {{ at?: unknown }} */ (s || {}).at);
+    return t > 0 && t <= limit;
+  });
+}
+
+/**
+ * 読むときの同じ判定。#1406 より前に保存した標本には、終わってから開いた日の人数が残っている。
+ * 配信中(終わって10分まで)の標本があるときだけ、終わって10分を過ぎた標本を外す。保存した配列は変えない。
+ * @param {unknown} samples
+ * @param {unknown} endedAtMs 配信が終わった時刻(分かるときだけ)
+ * @returns {unknown[]}
+ */
+export function followerSamplesWithinBroadcast(samples, endedAtMs) {
+  const list = Array.isArray(samples) ? samples : [];
+  return list.filter((s) => !isFollowerSampleLongAfterEnd(list, Number(/** @type {{ at?: unknown }} */ (asObj(s) || {}).at), endedAtMs));
 }
 
 /**
  * @param {unknown} existing
  * @param {unknown} sample
  * @param {number} [nowMs]
+ * @param {{ endedAtMs?: number | null }} [opts] endedAtMs: 配信が終わった時刻(分かるときだけ)
  * @returns {FollowerSample[]}
  */
-export function appendFollowerSample(existing, sample, nowMs = Date.now()) {
+export function appendFollowerSample(existing, sample, nowMs = Date.now(), opts = {}) {
   const prev = Array.isArray(existing) ? /** @type {FollowerSample[]} */ (existing) : [];
   const row = asObj(sample);
   if (!row) return prev;
@@ -189,6 +265,7 @@ export function appendFollowerSample(existing, sample, nowMs = Date.now()) {
   const atRaw = Number(row.at);
   const at = Number.isFinite(atRaw) && atRaw > 0 ? Math.floor(atRaw) : Math.floor(nowMs);
   if (!(at > 0)) return prev;
+  if (isFollowerSampleLongAfterEnd(prev, at, opts?.endedAtMs)) return prev;
   const rounded = row.rounded === true;
   if (isMisparsedExactCount(prev, count, rounded)) return prev;
   const source = row.source === 'exact-event' ? 'exact-event' : rounded ? 'rounded' : 'page-count';
@@ -620,7 +697,8 @@ function chooseOfficialCompact(token, fromCount, count) {
  */
 function formatJaCompactCount(count) {
   if (!Number.isFinite(count) || count < 0) return '';
-  if (count >= 100000000) return scaleCompact(count, 100000000, '億');
+  // 万で丸めると 10000万 になる数(99,995,000 以上)も億で書く
+  if (count >= 100000000 || Math.round(count / 100) >= 1000000) return scaleCompact(count, 100000000, '億');
   if (count >= 10000) return scaleCompact(count, 10000, '万');
   return Math.floor(count).toLocaleString('ja-JP');
 }
@@ -648,8 +726,9 @@ function seriesClock(ms) {
 /**
  * 人数の正本。保存した標本から、始まり・終わり・増減だけを返す。
  * 概数は delta を null にする（増えた人数は出さない）。標本が1件でも null にはしない。
- * @param {unknown} samples
- * @param {{ noun?: string, notation?: 'exact' | 'ja-compact' | string }} [opts]
+ * endedAtMs(配信が終わった時刻)が分かれば、終わって10分を過ぎた標本は使わない(followerSamplesWithinBroadcast)。
+ * @param {unknown} rawSamples
+ * @param {{ noun?: string, notation?: 'exact' | 'ja-compact' | string, endedAtMs?: number | null, supportAts?: number[], commentAts?: number[] }} [opts]
  * @returns {null | {
  *   start: { count: number, at: number, text: string },
  *   end: { count: number, at: number, text: string },
@@ -660,7 +739,8 @@ function seriesClock(ms) {
  *   windows: { t0: number, t1: number, delta: number, supportCount: number, commentCount: number }[],
  * }}
  */
-export function getFollowerSeries(samples, opts = {}) {
+export function getFollowerSeries(rawSamples, opts = {}) {
+  const samples = followerSamplesWithinBroadcast(rawSamples, opts.endedAtMs);
   const list = usableFollowerSamples(samples);
   if (!list.length) return null;
   const notation = opts.notation === 'ja-compact' ? 'ja-compact' : 'exact';

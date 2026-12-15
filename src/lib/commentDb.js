@@ -266,6 +266,29 @@ export async function extendRowsWithNewerCommentDbRows(args) {
 }
 
 /**
+ * ★2026-12-13: 横の欄を開き直したとき、chrome.storage.session の写し(sessionCommentCache.js)が当たった場合の描く行。
+ *   写しは「今の件数の8割以上」あれば使われる(isSessionCommentCacheFresh)。写しをそのまま描くと、写しを取ったあとに
+ *   増えたコメント(最大2割・3万行を超えた分も)が、次の読み直し(横の欄なら最大30秒後)まで流れ・人の一覧に出なかった。
+ *   IndexedDB の記録では、使い回し(extendRowsWithNewerCommentDbRows)と同じく写しの続き(id がその先の行)だけを読んで足す。
+ * @param {{
+ *   sessionRows: readonly unknown[]|null|undefined,
+ *   idbMode: boolean,
+ *   total: number|null|undefined,
+ *   readAfter: (afterId: number) => Promise<readonly unknown[]>,
+ *   readAll: () => Promise<readonly unknown[]|null>
+ * }} args
+ *   sessionRows: 写しの全件(無ければ null) / idbMode: 記録が IndexedDB か / total: 今の記録の件数 /
+ *   readAfter: id がそれより先の行を読む / readAll: 写しが無いときの全件読み
+ * @returns {Promise<readonly unknown[]|null>}
+ */
+export async function rowsFromSessionCommentCacheHit(args) {
+  const rows = Array.isArray(args?.sessionRows) ? args.sessionRows : [];
+  if (!rows.length) return args.readAll();
+  if (!args.idbMode) return rows;
+  return extendRowsWithNewerCommentDbRows({ rows, total: args.total, readAfter: args.readAfter });
+}
+
+/**
  * liveId の直近 n 件（capturedAt の新しい順に集めて、返却は古い→新しいの昇順）を返す。
  * パネルの ticker / サマリ初期表示用（全件読まない）。
  * @param {IDBDatabase} db

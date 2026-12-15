@@ -11,6 +11,7 @@
 import { nativeCurrencyUnitWord } from './nativeCurrencyUnits.js';
 import { niconicoArrivalSentence } from '../arrivalNoticeRows.js';
 import { platformCapability } from './platformMetrics.js';
+import { safeSlice } from '../htmlText.js';
 
 export const SUPPORT_ARRIVAL_ROW_CAP = 50;
 export const SUPPORT_ARRIVAL_WINDOW_MS = 60_000;
@@ -151,7 +152,7 @@ function contextText(row, platformId) {
 function clip(s) {
   const t = s.replace(/\s+/g, ' ').trim();
   if (!t) return '';
-  return t.length > EXCERPT_MAX ? `${t.slice(0, EXCERPT_MAX)}…` : t;
+  return t.length > EXCERPT_MAX ? `${safeSlice(t, EXCERPT_MAX)}…` : t;
 }
 
 /**

@@ -6,7 +6,8 @@ import {
   compactNicoLaneUserId,
   isNiconicoAutoUserPlaceholderNickname,
   isNiconicoGuestPlaceholderNickname,
-  anonymousNumberedDisplayName
+  anonymousNumberedDisplayName,
+  isStoredComment184
 } from './nicoAnonymousDisplay.js';
 import { anonymousDisplayLabel } from './nicoUserPage.js';
 
@@ -162,5 +163,28 @@ describe('anonymousNumberedDisplayName（匿名コメントに番号を出す・
     expect(anonymousNumberedDisplayName('12345', '')).toBe('');
     expect(anonymousNumberedDisplayName('12345', 'ゲスト')).toBe('');
     expect(anonymousNumberedDisplayName('', '')).toBe('');
+  });
+});
+
+// 2026-12-15: 旧い decodeChat は表示位置(下・上)を 184 と読んでいたので、保存済みの is184:true は数値 ID の人にも付いている。
+// 「この行は 184 か」は userId を正本にし、userId の無い行だけ保存された印に頼る。
+describe('isStoredComment184（保存行の 184 判定の正本）', () => {
+  it('★数値 ID の行は is184:true が残っていても 184 にしない', () => {
+    expect(isStoredComment184({ userId: '12345', is184: true })).toBe(false);
+    expect(isStoredComment184({ userId: 86255751, is184: true })).toBe(false);
+  });
+  it('★匿名 ID(a: 付き・タイムシフトの hashed 形)は印が無くても 184', () => {
+    expect(isStoredComment184({ userId: 'a:abc' })).toBe(true);
+    expect(isStoredComment184({ userId: 'sIEHqCaHKR_Pe1v1ZU61TnVABv8' })).toBe(true);
+  });
+  it('userId の無い行だけ保存された印を使う', () => {
+    expect(isStoredComment184({ userId: '', is184: true })).toBe(true);
+    expect(isStoredComment184({ userId: null, is184: true })).toBe(true);
+    expect(isStoredComment184({ userId: null })).toBe(false);
+    expect(isStoredComment184({ is184: 'true' })).toBe(false);
+  });
+  it('行が無いときは false', () => {
+    expect(isStoredComment184(null)).toBe(false);
+    expect(isStoredComment184(undefined)).toBe(false);
   });
 });

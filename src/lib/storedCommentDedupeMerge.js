@@ -2,7 +2,7 @@
  * popup normalizeStoredCommentEntries 用: 同一キー重複行のマージ（PII を増やさずフラグのみ統合）
  */
 
-import { normalizeCommentText } from './commentRecord.js';
+import { normalizeCommentText, isOfficialCommentNo, isServerCommentRow, mergeNdgrIntoDomRow } from './commentRecord.js';
 
 /** @param {string} text */
 function storyCommentTextPenalty(text) {
@@ -22,6 +22,13 @@ function storyCommentTextPenalty(text) {
  * @returns {Record<string, unknown>}
  */
 export function mergeStoredCommentDedupeVariants(prev, next) {
+  // ★同じ公式番号の画面の行と通信の行は、どちらが先でも通信の版(本文・vpos・時刻)に、画面だけの名前・顔を残す
+  //   (ndgrSameNoUpgrade.js)。id と並びは先の行のまま。
+  const prevServer = isServerCommentRow(prev);
+  if (prevServer !== isServerCommentRow(next) && isOfficialCommentNo(prev.commentNo) && String(prev.commentNo).trim() === String(next.commentNo ?? '').trim()) {
+    const merged = prevServer ? mergeNdgrIntoDomRow(next, prev) : mergeNdgrIntoDomRow(prev, next);
+    return { ...merged, ...('id' in prev ? { id: prev.id } : {}), ...(prev.selfPosted || next.selfPosted ? { selfPosted: true } : {}) };
+  }
   const prevText = normalizeCommentText(prev.text);
   const nextText = normalizeCommentText(next.text);
   const preferNextText =

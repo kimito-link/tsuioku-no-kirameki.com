@@ -21,8 +21,10 @@
 import '../lib/extDocBusyCensusBoot.js';
 // 匿名の「匿名N」番号の台帳(放送ごと・登場順)を読む。import するだけで起動。
 import './anonNumberClientBoot.js';
+import { onAnonNumbersChanged } from '../lib/anonNumberRegistry.js';
 import {
   commentsStorageKey,
+  KEY_CH_PROGRAM_ALIAS,
   KEY_COMEVIEW_WINDOW_GEOMETRY,
   KEY_LAST_WATCH_URL,
   KEY_USER_COMMENT_PROFILE_CACHE
@@ -36,6 +38,7 @@ import {
 import { KEY_VOICE_PERSON_MODES, setVoicePersonMode, voicePersonModeControlHtml, voicePersonModeForItem, voicePersonModeMap } from '../lib/voicePersonMode.js';
 import { resolvePersonDisplay } from '../lib/personDisplayResolver.js';
 import { escapeHtml } from '../lib/htmlText.js';
+import { copyTextWithFallback } from '../lib/copyTextWithFallback.js';
 import { setVoiceSymbolSkip } from '../lib/voiceReadingNormalize.js';
 import {
   buildComeviewWindowOptions,
@@ -79,7 +82,8 @@ import {
   upsertComeviewUserNote,
   resolveComeviewDisplayName,
   formatComeviewTime,
-  COMEVIEW_USER_NOTES_KEY
+  COMEVIEW_USER_NOTES_KEY,
+  comeviewVoiceReadName
 } from '../lib/comeviewUserNotes.js';
 import {
   comeviewTimelineItemSignature,
@@ -95,10 +99,13 @@ import {
   pickUnseenComeviewGifts,
   isComeviewNearBottom
 } from '../lib/comeviewInstantRender.js';
-import { takeUnreadVoiceItems } from '../lib/comeviewLivePush.js';
+import { takeUnreadVoiceItems, comeviewLiveIdFromUrl } from '../lib/comeviewLivePush.js';
+import { isBroadcastId, readBroadcastIdParam } from '../lib/broadcastUrl.js';
+import { chProgramReadIdCandidates, chProgramReadProbeKeys } from '../lib/chProgramReadId.js';
+import { resolveChProgramReadId } from './chProgramReadIdStore.js';
 import { wireVoiceQualitySetting } from './voiceQualitySetting.js';
 import { createComeviewLivePushClient } from './comeviewLivePushClient.js';
-import { resolveVoiceForUser, voiceSpeakerKeyForItem } from '../lib/voiceAssignment.js';
+import { hasExplicitVoiceAssignment, resolveVoiceForUser, voiceSpeakerKeyForItem } from '../lib/voiceAssignment.js';
 import {
   buildMergedVoiceText,
   buildVoiceReadingText,
@@ -187,6 +194,7 @@ import {
   VOICE_LOADING_FLICKER_GUARD_MS
 } from '../lib/voiceLoadingState.js';
 import { isYtGiftOnlyCommentRow } from '../lib/youtube/ytGiftOnlyRow.js';
+import { readStoredGiftEvents } from '../lib/giftItemlessCollapse.js';
 
 /** POP のタイムラインと同じ既定アバター(extension ルート相対・popup.html と同一)。 */
 const DEFAULT_TILE_IMG =
@@ -231,8 +239,17 @@ const VOICE_READING_ENABLED_KEY = KEY_VOICE_READING_ENABLED;
 const VOICE_ASSIGNMENTS_KEY = KEY_VOICE_ASSIGNMENTS;
 /** v0.1.699: 名前(ハンドルネーム)も読むか。既定OFF=本文だけ読む(ユーザー要望)。 */
 const VOICE_READ_NAME_KEY = KEY_VOICE_READ_NAME_ENABLED;
+/** 読み上げの設定キー(起動時に読み、onChanged でも追従する・applyVoiceSettings が当てる)。ON/OFF は別扱い。 */
+const COMEVIEW_VOICE_SETTING_KEYS = [
+  VOICE_ASSIGNMENTS_KEY, VOICE_READ_NAME_KEY, KEY_VOICE_VOLUME_PERCENT, KEY_VOICE_PERSON_MODES, KEY_VOICE_SKIP_SYMBOLS
+];
 
 let _liveId = '';
+/** URL 由来の生の ID(ch… のこともある)。_liveId は読む ID(resolveComeviewReadId の答え)。 */
+let _liveIdRaw = '';
+/** 最後に読んだ対応表(onChanged で「今の番組の lv… に記録が来た」を見分けるのに使う)。 */
+let _cvChAliasBag = null;
+
 /** v0.1.1861: 配信者(混雑時でも読む)。content が書く nls_live_broadcaster_ctx_v1 の写し。 */
 let _broadcasterCtx = normalizeBroadcasterCtx(null);
 /** v0.1.1861: 「その配信で初めてのコメント」を覚える(会場 VoicePlayer と同じ部品)。 */
@@ -474,15 +491,9 @@ const CV_ACTION_ICONS = {
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 9V4h1a1 1 0 0 0 0-2H7a1 1 0 0 0 0 2h1v5l-2 3v2h5v6l1 1 1-1v-6h5v-2l-2-3z"/></svg>'
 };
 
+// ?lv= は lv… も ch…(チャンネル枠)も受ける(会場・自窓の「コメビュを開く」がそのまま渡す)。
 function resolveLiveIdFromUrl() {
-  try {
-    const p = new URLSearchParams(window.location.search).get('lv') || '';
-    const m = String(p).trim().toLowerCase().match(/lv\d{1,15}/);
-    if (m) return m[0];
-  } catch {
-    /* no-op */
-  }
-  return '';
+  return readBroadcastIdParam(window.location.search);
 }
 
 async function resolveLiveIdFromStorage() {
@@ -506,9 +517,7 @@ async function resolveLiveIdFromStorage() {
       () => chrome.storage.local.get(KEY_LAST_WATCH_URL),
       COMEVIEW_BOOT_READ_TIMEOUT_MS
     );
-    const url = String(bag?.[KEY_LAST_WATCH_URL] || '');
-    const m = url.toLowerCase().match(/lv\d{1,15}/);
-    if (m) return m[0];
+    return comeviewLiveIdFromUrl(bag?.[KEY_LAST_WATCH_URL]);
   } catch {
     /* timeout/失敗は空で続行(起動を止めない) */
   }
@@ -548,9 +557,49 @@ function paintCvLiveMeta() {
     .catch(() => { /* 番号のまま */ });
 }
 
+/**
+ * 2026-12-14(PR B1): コメビュが読む ID を決める。URL(?lv= / nls_last_watch_url)の生の ID が ch… で、
+ *   対応表(nls_ch_program_alias_v1)が新しく、今の番組の lv… のキーにデータがあれば lv…、無ければ ch…(今までどおり)。
+ *   決め方は src/lib/chProgramReadId.js(popup・状態の画面と同じ 1 か所)。読めない・遅いときは生の ID のまま。
+ * @param {string} raw
+ * @returns {Promise<string>}
+ */
+async function resolveComeviewReadId(raw) {
+  const id = String(raw || '').trim().toLowerCase();
+  if (!isBroadcastId(id)) return id;
+  try {
+    const r = await runStorageOpWithTimeout(
+      () => resolveChProgramReadId(id, { prevReadId: id === _liveIdRaw ? _liveId : '' }),
+      COMEVIEW_BOOT_READ_TIMEOUT_MS
+    );
+    _cvChAliasBag = r?.aliasBag ?? _cvChAliasBag;
+    return r?.readId || id;
+  } catch {
+    return id;
+  }
+}
+
+/**
+ * ch… の配信を ch… のキーで読んでいる間に、今の番組の lv… に記録が来た(PR B2 以降は content がそこへ書く)・
+ *   対応表が変わったら、読む ID を決め直す。
+ * @param {Record<string, unknown>} changes
+ */
+function maybeReResolveComeviewReadId(changes) {
+  if (!_liveIdRaw || !_liveIdRaw.startsWith('ch')) return;
+  let hit = !!changes[KEY_CH_PROGRAM_ALIAS];
+  if (!hit) {
+    const cands = chProgramReadIdCandidates(_liveIdRaw, _cvChAliasBag, Date.now());
+    hit = chProgramReadProbeKeys(cands.filter((c) => c !== _liveId)).some((k) => !!changes[k]);
+  }
+  if (hit) void switchToLiveId(_liveIdRaw);
+}
+
 async function switchToLiveId(nextLiveId) {
-  const lv = String(nextLiveId || '').trim().toLowerCase();
-  if (!/^lv\d{1,15}$/.test(lv) || lv === _liveId) return;
+  const raw = String(nextLiveId || '').trim().toLowerCase();
+  if (!isBroadcastId(raw)) return;
+  const lv = await resolveComeviewReadId(raw);
+  _liveIdRaw = raw;
+  if (!isBroadcastId(lv) || lv === _liveId) return;
   _liveId = lv;
   paintCvLiveMeta();
   // 前配信の表示・既読・読み上げキューをリセットして新配信を一から読む。
@@ -949,7 +998,8 @@ function synthesizeVoiceTracked(text, voice, extra = {}) {
     onFailure: (info) => recordVoiceSynthFailureReason(info),
     onTiming: (t) => { timing = t || {}; },
     ...(extra.stream === true ? { stream: true } : {}),
-    ...(extra.signal ? { signal: extra.signal } : {})
+    ...(extra.signal ? { signal: extra.signal } : {}),
+    ...(extra.explicit === true ? { explicit: true } : {})
   }).then(
     (wav) => {
       settle();
@@ -1037,7 +1087,7 @@ function ensureVoicePrefetch(item, generation) {
       ...assigned,
       speedOffset: assigned.speedOffset + boostAtSynth
     },
-    { stream, signal: abort.signal }
+    { stream, signal: abort.signal, explicit: hasExplicitVoiceAssignment(item.userKey, _voiceAssignments) }
   ).catch(() => null).finally(() => { _voiceSynthAborts.delete(abort); });
   _voicePrefetches.set(item, { generation, promise, boostAtSynth, abort });
   return promise;
@@ -1224,7 +1274,7 @@ async function drainVoiceQueue() {
               ...assigned,
               speedOffset: assigned.speedOffset + boostAtSynth
             },
-            { signal: inlineAbort.signal }
+            { signal: inlineAbort.signal, explicit: hasExplicitVoiceAssignment(item.userKey, _voiceAssignments) }
           ).finally(() => { _voiceSynthAborts.delete(inlineAbort); });
       _voiceDiag.lastSynthMs = Math.max(0, Date.now() - _synthStart);
       markVoicePhase('synth_done'); // v0.1.895: 合成は通過した(ここで止まれば下の continue/再生で詰まり)。
@@ -1465,10 +1515,8 @@ function enqueueVoiceTimelineItems(items) {
     // 2026-12-05 聞き分け: 「読まない」にした人は声にしない(一覧はそのまま・会場 VoicePlayer と同じ部品)。
     const personMode = voicePersonModeForItem(item, _voicePersonModes);
     if (personMode === 'mute') { notifyVoiceItemDropped(item); continue; }
-    // v0.1.699: 名前読みは既定OFF(本文だけ)。ONのときだけ「名前、本文」。
-    const name = _voiceReadNameEnabled
-      ? String(item.nickname || '').trim()
-      : '';
+    // v0.1.699: 名前読みは既定OFF(本文だけ)。ONのときだけ「名前、本文」。名前は一覧と同じくニックネームを先に(comeviewVoiceReadName)。
+    const name = _voiceReadNameEnabled ? comeviewVoiceReadName(item, noteForTimelineItem(item)) : '';
     let body = '';
     if (item.kind === 'gift') {
       const count = item.gift?.count > 1 ? `を${item.gift.count}個` : 'を';
@@ -1564,6 +1612,25 @@ function enqueueVoiceTimelineItems(items) {
   if (_voiceQueue.length) void drainVoiceQueue();
 }
 
+/**
+ * 2026-12-14: 読み上げの設定(人ごとの声・名前読み・音量・人ごとの読み方・記号)を【1か所】で当てる。
+ *   起動時の読み込みと、ポップアップ・会場・もう1つのコメビュで変えたとき(onChanged)の両方がここを通る。
+ *   名前読みの ON/OFF だけ onChanged に無く、別の窓で切り替えても、このコメビュを開き直すまで前の設定で読んでいた。
+ *   キーの一覧も1つ(COMEVIEW_VOICE_SETTING_KEYS)なので、起動時だけ読んで追従しない設定が二度とできない。
+ * @param {Record<string, unknown>} values 変わったキーだけ(起動時は全キー)。値が undefined なら既定へ戻す。
+ */
+function applyVoiceSettings(values) {
+  const has = (/** @type {string} */ k) => Object.prototype.hasOwnProperty.call(values, k);
+  if (has(VOICE_ASSIGNMENTS_KEY)) _voiceAssignments = normalizeVoiceAssignments(values[VOICE_ASSIGNMENTS_KEY]);
+  if (has(KEY_VOICE_VOLUME_PERCENT)) _voiceVolumePercent = normalizeVoiceVolumePercent(values[KEY_VOICE_VOLUME_PERCENT]);
+  if (has(KEY_VOICE_PERSON_MODES)) _voicePersonModes = voicePersonModeMap(values[KEY_VOICE_PERSON_MODES]);
+  if (has(KEY_VOICE_SKIP_SYMBOLS)) setVoiceSymbolSkip(values[KEY_VOICE_SKIP_SYMBOLS]);
+  if (has(VOICE_READ_NAME_KEY)) {
+    _voiceReadNameEnabled = values[VOICE_READ_NAME_KEY] === true;
+    updateVoiceToggle();
+  }
+}
+
 async function initializeVoiceReading() {
   if (isObsMode()) return;
   let bag = {};
@@ -1572,26 +1639,15 @@ async function initializeVoiceReading() {
     //   既定(読み上げOFF・割当なし)で始まり、後で設定変更を onChanged が拾う。
     bag = await runStorageOpWithTimeout(
       () =>
-        chrome.storage.local.get([
-          VOICE_READING_ENABLED_KEY,
-          VOICE_ASSIGNMENTS_KEY,
-          VOICE_READ_NAME_KEY,
-          KEY_VOICE_VOLUME_PERCENT,
-          KEY_VOICE_PERSON_MODES,
-          KEY_VOICE_SKIP_SYMBOLS
-        ]),
+        chrome.storage.local.get([VOICE_READING_ENABLED_KEY, ...COMEVIEW_VOICE_SETTING_KEYS]),
       COMEVIEW_BOOT_READ_TIMEOUT_MS
     );
   } catch {
     bag = {};
   }
   if (!bag || typeof bag !== 'object') bag = {};
-  _voiceAssignments = normalizeVoiceAssignments(bag[VOICE_ASSIGNMENTS_KEY]);
-  _voiceReadNameEnabled = bag[VOICE_READ_NAME_KEY] === true;
-  _voiceVolumePercent = normalizeVoiceVolumePercent(bag[KEY_VOICE_VOLUME_PERCENT]);
-  _voicePersonModes = voicePersonModeMap(bag[KEY_VOICE_PERSON_MODES]);
-  setVoiceSymbolSkip(bag[KEY_VOICE_SKIP_SYMBOLS]);
-  updateVoiceToggle();
+  const boot = /** @type {Record<string, unknown>} */ (bag);
+  applyVoiceSettings(Object.fromEntries(COMEVIEW_VOICE_SETTING_KEYS.map((k) => [k, boot[k]])));
   // ?voice=1 で起動された(パネルの「読み上げ」ボタン経由)場合は、保存状態に関わらず読み上げON。
   let forceVoiceOn = false;
   try {
@@ -1645,26 +1701,9 @@ function initial(name) {
 }
 
 function copyTextToClipboard(text) {
-  const t = String(text || '');
-  if (!t) return;
-  try {
-    void navigator.clipboard.writeText(t);
-    return;
-  } catch {
-    /* fallthrough */
-  }
-  try {
-    const ta = document.createElement('textarea');
-    ta.value = t;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    document.execCommand('copy');
-    ta.remove();
-  } catch {
-    /* no-op */
-  }
+  // writeText は Promise で失敗する(窓にフォーカスが無い・OBS など)。同期の try では拾えず
+  // 予備のコピーに進まなかったので、待って失敗を拾う lib の copyTextWithFallback に任せる。
+  return copyTextWithFallback(String(text || ''));
 }
 
 // ── NG(非表示)管理 ─────────────────────────────────────────────
@@ -1765,12 +1804,13 @@ function noteForTimelineItem(item) {
 /**
  * ニックネーム・ラベルが変わったとき、出ている行の名前の所だけ書き直す(行を作り直さない=顔の画像がちらつかない)。
  */
-function refreshRenderedRowNotes() {
+function refreshRenderedRowNotes(/** @type {ReadonlySet<string>|null} */ onlyUserIds = null) {
   const listEl = document.getElementById('cvList');
   if (!listEl) return;
   for (const element of listEl.querySelectorAll('[data-cv-key]')) {
     const item = _timelineItemsByKey.get(element.getAttribute('data-cv-key') || '');
     if (!item) continue;
+    if (onlyUserIds && !onlyUserIds.has(String(item.userId || '').trim())) continue;
     const nameEl = element.querySelector('.nl-tl-row__name, .nl-tl-gift__name');
     if (!nameEl) continue;
     const template = document.createElement('template');
@@ -1779,6 +1819,11 @@ function refreshRenderedRowNotes() {
     if (fresh && fresh.innerHTML !== nameEl.innerHTML) nameEl.innerHTML = fresh.innerHTML;
   }
 }
+
+// 匿名の番号が台帳に届いたら(来た直後の人は届く前の仮の番号で描かれている)、その人の行の名前だけ書き直す。
+onAnonNumbersChanged((addedIds) => {
+  if (addedIds.size) refreshRenderedRowNotes(addedIds);
+});
 
 // ── 画面内パネル(ユーザー詳細/NG 管理) ─────────────────────────
 function openPanel(title) {
@@ -1863,7 +1908,11 @@ async function showUserDetail(row) {
     cp.className = 'cv-panel-unng';
     cp.textContent = 'コピー';
     cp.title = copyValue === shownId ? 'ID を写す' : 'この人のページの URL を写す';
-    cp.addEventListener('click', () => copyTextToClipboard(copyValue));
+    cp.addEventListener('click', async () => {
+      const r = await copyTextToClipboard(copyValue);
+      cp.textContent = r === 'clipboard' || r === 'execCommand' ? 'コピーしました' : 'コピーできませんでした';
+      setTimeout(() => { cp.textContent = 'コピー'; }, 1500);
+    });
     idLine.appendChild(cp);
   }
   const pageUrl = foreign ? String(foreign.href || '') : comeviewUserPageUrl(row.userId);
@@ -2483,7 +2532,7 @@ async function performFullRefresh(forceBottom) {
   const prevTailRows = _tailRows;
   const prevGiftRows = _giftRows;
   _tailRows = Array.isArray(bag[tKey]) ? bag[tKey] : [];
-  _giftRows = Array.isArray(bag[giftKey]) ? bag[giftKey] : [];
+  _giftRows = readStoredGiftEvents(bag[giftKey]);
   _userNotes = normalizeComeviewUserNotes(bag[COMEVIEW_USER_NOTES_KEY]);
   _profileCache = normalizeUserCommentProfileMap(bag[KEY_USER_COMMENT_PROFILE_CACHE]);
   renderPin(bag[pinKey]);
@@ -2605,7 +2654,7 @@ function capComeviewHotTail(rows) {
 
 function processHotSnapshots(nextTail, nextGifts) {
   const tail = capComeviewHotTail(nextTail);
-  const gifts = Array.isArray(nextGifts) ? nextGifts : [];
+  const gifts = readStoredGiftEvents(nextGifts);
   if (_paused || document.hidden || _fullRefreshRunning) {
     _deferredTailRows = tail;
     _deferredGiftRows = gifts;
@@ -2664,7 +2713,7 @@ async function pollHotSnapshots() {
     const bag = await chrome.storage.local.get([tKey, giftKey]);
     processHotSnapshots(
       Array.isArray(bag[tKey]) ? bag[tKey] : [],
-      Array.isArray(bag[giftKey]) ? bag[giftKey] : []
+      bag[giftKey]
     );
   } catch {
     /* 次の onChanged / poll で再試行 */
@@ -2829,7 +2878,7 @@ function createHoverBar() {
         hideHoverBar();
         break;
       case 'copy':
-        copyTextToClipboard(buildComeviewCopyText(row));
+        void copyTextToClipboard(buildComeviewCopyText(row));
         hideHoverBar();
         break;
       case 'pin':
@@ -2871,10 +2920,10 @@ function wireStorageChanges() {
     const pinKey = _liveId ? comeviewPinStorageKey(_liveId) : '';
     // 配信切替に追従(?lv= 明示窓は固定)。watch タブが別配信へ移ったら自動で新配信を読む。
     if (!_explicitLiveId && changes[KEY_LAST_WATCH_URL]) {
-      const url = String(changes[KEY_LAST_WATCH_URL].newValue || '');
-      const m = url.toLowerCase().match(/lv\d{1,15}/);
-      if (m && m[0] !== _liveId) void switchToLiveId(m[0]);
+      const next = comeviewLiveIdFromUrl(changes[KEY_LAST_WATCH_URL].newValue);
+      if (next && next !== _liveId && next !== _liveIdRaw) void switchToLiveId(next);
     }
+    maybeReResolveComeviewReadId(changes);
     if (changes[KEY_LIVE_BROADCASTER_CTX]) {
       _broadcasterCtx = normalizeBroadcasterCtx(changes[KEY_LIVE_BROADCASTER_CTX].newValue);
     }
@@ -2902,15 +2951,10 @@ function wireStorageChanges() {
         void requestFullRefresh();
       }
     }
-    if (changes[KEY_VOICE_PERSON_MODES]) _voicePersonModes = voicePersonModeMap(changes[KEY_VOICE_PERSON_MODES].newValue);
-    if (changes[KEY_VOICE_SKIP_SYMBOLS]) setVoiceSymbolSkip(changes[KEY_VOICE_SKIP_SYMBOLS].newValue);
-    if (changes[KEY_VOICE_VOLUME_PERCENT]) {
-      _voiceVolumePercent = normalizeVoiceVolumePercent(changes[KEY_VOICE_VOLUME_PERCENT].newValue);
-    }
-    if (!isObsMode() && changes[VOICE_ASSIGNMENTS_KEY]) {
-      _voiceAssignments = normalizeVoiceAssignments(
-        changes[VOICE_ASSIGNMENTS_KEY].newValue
-      );
+    if (!isObsMode()) {
+      applyVoiceSettings(Object.fromEntries(
+        COMEVIEW_VOICE_SETTING_KEYS.filter((k) => changes[k]).map((k) => [k, changes[k].newValue])
+      ));
     }
     if (!isObsMode() && changes[VOICE_READING_ENABLED_KEY]) {
       const nextEnabled = changes[VOICE_READING_ENABLED_KEY].newValue === true;
@@ -3129,7 +3173,8 @@ async function main() {
    */
   wireButtons();
   wireStorageChanges();
-  _liveId = urlLiveId || (await resolveLiveIdFromStorage());
+  _liveIdRaw = urlLiveId || (await resolveLiveIdFromStorage());
+  _liveId = await resolveComeviewReadId(_liveIdRaw);
   // ★liveId が取れないのは「無い」ではなく「まだ来ていない」ことがある(storage混雑)。
   //   断定せず、待てば来ると伝える(onChanged が拾ったら switchToLiveId が上書きする)。
   paintCvLiveMeta();

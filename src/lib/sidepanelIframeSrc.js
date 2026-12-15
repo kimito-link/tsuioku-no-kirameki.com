@@ -17,7 +17,8 @@
  *     多段の経路のどこか1段で値が落ちると、下流は「無かった」ようにしか見えない。
  *
  * ■ 掟
- *   - lv の形式は `lv` + 1〜15桁の数字だけを通す(background.js の SIDE_PANEL_LV_RE と同値)。
+ *   - 配信IDは `lv` / `ch`(チャンネル枠) + 1〜15桁の数字だけを通す(background.js の SIDE_PANEL_LV_RE と同値・
+ *     正本は broadcastUrl.js の isBroadcastId)。
  *     不正値は**足さない**(付けるくらいなら無いほうが安全＝popup 側の従来経路に落ちる)。
  *   - 既存クエリ(inline/dock)は壊さない。lv だけを足す。
  *   - DOM も location も触らない(呼び出し側が渡す=テスト可能)。
@@ -25,6 +26,7 @@
  * @module sidepanelIframeSrc
  */
 import { videoPanelSrcForTab } from './videoWatch/videoPanelRoute.js';
+import { videoIdentityFromUrl } from './videoWatch/videoIdentity.js';
 import {
   isYtPanelSrc,
   isYtPanelTabUrl,
@@ -34,25 +36,17 @@ import {
   readYtPanelStreamKey,
 } from './youtube/ytPanelRoute.js';
 import { lvFromWatchUrl } from './sidePanelLvFromTabs.js';
-
-/** background.js の SIDE_PANEL_LV_RE と同じ規約(ズレると片方だけ通る穴になる)。 */
-const LV_RE = /^lv\d{1,15}$/;
+import { readBroadcastIdParam } from './broadcastUrl.js';
 
 /**
  * sidepanel.html の `?lv=` から、iframe へ渡す lv を取り出す。
+ * 中身は broadcastUrl.js の readBroadcastIdParam そのもの(判定を二重に持たない)。
  *
  * @param {string} search sidepanel.html 自身の location.search（`?` 付き/無しどちらも可）
- * @returns {string} 正規化した lv（`lv123` 形式・小文字）。取れない/不正なら空文字。
+ * @returns {string} 正規化した配信ID（`lv123` / `ch456` 形式・小文字）。取れない/不正なら空文字。
  */
 export function readSidePanelLv(search) {
-  try {
-    const raw = String(new URLSearchParams(String(search || '')).get('lv') || '')
-      .trim()
-      .toLowerCase();
-    return LV_RE.test(raw) ? raw : '';
-  } catch {
-    return '';
-  }
+  return readBroadcastIdParam(search, 'lv');
 }
 
 /**
@@ -84,6 +78,12 @@ export function nextSidepanelIframeSrc(p = {}) {
   const nicoBase = String(p.nicoBase || '');
   const vsrc = videoPanelSrcForTab(tabUrl, currentSrc, nicoBase);
   if (vsrc) return vsrc;
+  // 動画・録画は、この先の配信キー判定に落とさない。
+  // ABEMA の見逃しはチャンネル解析が p- 付きの配信キーを返すので、
+  // 同じサイトの中身のまま再読み込み(status=complete)するとライブの src に付け替わっていた。
+  // YouTube の通常動画は配信キー yt:<id> で今までどおり付け替える。
+  const ident = videoIdentityFromUrl(tabUrl);
+  if (ident && ident.service && ident.service !== 'youtube') return null;
   if (isYtPanelTabUrl(tabUrl)) {
     const k = ytPanelStreamKeyOfUrl(tabUrl);
     if (!isYtPanelSrc(currentSrc) || (k && k !== readYtPanelStreamKey(currentSrc))) {

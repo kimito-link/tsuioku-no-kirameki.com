@@ -7,6 +7,7 @@ import {
 } from '../../src/lib/youtube/ytChatParse.js';
 import { openChatItemMenuForAuthor } from '../../src/extension/ytChatModerationMenu.js';
 import { ytReplayResponseToRecords } from '../../src/lib/youtube/ytReplayChatJson.js';
+import { pickYtReplayAllChatContinuation } from '../../src/lib/youtube/ytReplayAllChatContinuation.js';
 import { classifyYtChatInputBlock } from '../../src/lib/youtube/ytChatInputBlock.js';
 import { createYtEchoDedupe } from '../../src/lib/youtube/ytChatEchoDedupe.js';
 import {
@@ -32,6 +33,7 @@ import { ytRelatedVideosFromDom, ytWatchHeadFromDom, countYtRelatedLiveVideos } 
 import { hypePointsFromDom, hypeRankFromRootAttr } from '../../src/lib/videoWatch/videoOfficialMetrics.js';
 import { createYtCommentFeedStore, mergeYtFeedAndDomComments, ytAuthorsFromCommentRows, YT_COMMENT_FEED_MAX, YT_COMMENT_FEED_LOAD_EVENT, YT_COMMENT_FEED_TAB_MSG } from '../../src/lib/youtube/ytCommentFeedStore.js';
 import { countYtCommentPageSignals } from '../../src/lib/pageCaptureGauge.js';
+import { commentFeedSurfaceState } from '../../src/lib/videoWatch/videoSurfaceRoster.js';
 import { ytVideoIdFromChatFrameUrl } from '../../src/lib/youtube/ytChatContinuationVideoId.js';
 import { relativeStreamStartedAtMs, startMsFromTimestampBlob } from '../../src/lib/youtube/ytStreamStart.js';
 import { followerSampleFromDom } from '../../src/lib/platform/followerCountSample.js';
@@ -905,9 +907,18 @@ function setupWatchPageMetaObserver() {
         sameSends = 0;
       }
     }
-    const feedState = collectVideoComments && commentFeed.videoId() === videoId && commentFeed.size() > 0
-      ? { loaded: commentFeed.size(), total: commentFeed.total(), ...commentFeed.state(), full: commentFeed.full() }
+    const domBodies = Array.isArray(videoComments)
+      ? videoComments.reduce((n, c) => n + (String(c?.text || '').trim() ? 1 : 0), 0)
+      : 0;
+    const rawFeed = collectVideoComments && commentFeed.videoId() === videoId
+      ? {
+        loaded: commentFeed.size(),
+        total: commentFeed.total(),
+        ...commentFeed.state(),
+        full: commentFeed.full(),
+      }
       : null;
+    const feedState = commentFeedSurfaceState(rawFeed, domBodies);
     // v0.1.2367: 右の関連動画の「N人が視聴中」はライブ・動画の両方で数える(既存の送付周期のみ・新しいタイマーなし)
     const relatedVideos = ytRelatedVideosFromDom(document);
     const relatedLiveCount = relatedVideos.length ? countYtRelatedLiveVideos(relatedVideos) : null;
@@ -1888,7 +1899,9 @@ function setupArchiveBackfillRunner() {
       // ★ページの初めの方に部品の名前だけが並ぶ一覧("liveChatRenderer","…")があるので、中身の付いた所を探す(0.1.43)
       const at = html.indexOf('"liveChatRenderer":{');
       const tail = at >= 0 ? html.slice(at, at + 20000) : '';
-      let cont = (tail.match(/"reloadContinuationData":\{"continuation":"([^"]+)"/) || [])[1] || '';
+      // ★「上位のチャットのリプレイ」ではなく「チャットのリプレイ」(全部)の続きを使う。ライブの記録(setupAutoAllChat)とそろえ、
+      //   YouTube が上位で隠したメッセージも埋める。一覧が読めなければ今までどおり最初の続き。
+      let cont = pickYtReplayAllChatContinuation(html);
       if (!cont || !/"isReplay":true/.test(tail) || !clientVersion) {
         // 終わった直後はアーカイブの処理中でチャットがまだ無い→あとで試し直す
         await ask({ type: 'YT_BACKFILL_DONE', payload: { videoId, status: 'not_ready', calls, added, reason: cont ? 'no_replay' : 'no_continuation' } });

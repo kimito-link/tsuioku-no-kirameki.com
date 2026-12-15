@@ -152,7 +152,8 @@ describe('3. タップで書いたこと・いいね・返信が出る', () => {
     expect(t).toContain('投稿者がハート');
     expect(t).toContain('固定');
     expect(t).toMatch(/返信 54件/);
-    expect(t).toMatch(/視聴者の返信 KviBaba/);
+    // 2026-12-09: 返信はコメントの下にぶら下げ、返した人を @ハンドルで出す
+    expect(t).toMatch(/返信 54件[\s\S]*@KviBaba ヒカキンさん、皆さん/);
     expect(t).toMatch(/あと53件は未読み込み/);
     // 返信だけ書いた人も、書いたことが出る
     const kvi = rows.find((r) => /KviBaba/.test(r.name));

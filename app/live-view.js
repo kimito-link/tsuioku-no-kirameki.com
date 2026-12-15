@@ -67,6 +67,7 @@ import { paintLiveStatCardsAtmosphere } from '../src/lib/atmosphereBalanceRender
 import { buildStatCardsMirrorSignature } from '../src/lib/statCardsMirror.js';
 import { buildChikuranCardModel } from '../src/lib/chikuranCard.js';
 import { extrapolateLiveForDisplay } from '../src/lib/liveElapsedExtrapolate.js';
+import { phoneFetchErrorText, PHONE_BAD_DATA_TEXT } from '../src/lib/phoneFetchErrorText.js';
 import { buildChikuranHeaderDom } from '../src/lib/chikuranHeaderDom.js';
 import { anonymousIdenticonDataUrl } from '../src/lib/anonymousIdenticon.js';
 // 公式値レーン(ギフト貢献度ランキング/広告ランキング)を本物の strip 描画で出す。popup と同じ lib を再利用(似せて自作しない)。
@@ -853,13 +854,13 @@ async function fetchSnapshot(token) {
     return null;
   }
   if (!res.ok) {
-    showError(`取得に失敗しました (HTTP ${res.status})`);
+    showError(phoneFetchErrorText(res.status));
     return null;
   }
   const json = await res.json();
   const data = json?.data;
   if (!data || typeof data !== 'object') {
-    showError('データの形式が不正です。');
+    showError(PHONE_BAD_DATA_TEXT);
     return null;
   }
   _lastEtag = res.headers.get('ETag') || '';
@@ -997,6 +998,9 @@ function onRealtimeRows(liveId, rows) {
 }
 
 async function refresh(token) {
+  // 最初の取得が失敗した(まだ送っていない・電波が無い)まま取り直しで届いたときは、ここで画面を起動する。
+  //   放送を見ていない鏡だと配信の切り替え(読み直し)も起きず、読み込みの幕のまま止まっていた。
+  if (!_bootStarted) return bootWithSnapshot(token);
   const jsonBlob = await fetchSnapshot(token);
   if (jsonBlob === SNAPSHOT_NOT_MODIFIED) {
     // 中身は同じ=塗り直さない。ただし「何秒前の状態か」のバナーだけは時間とともに進める(古さを隠さない)。
@@ -1149,8 +1153,9 @@ function bootstrap() {
     //   PC は鏡を送ってから声を作るので、取り直せば必ず載っている(実機で欄の一致が17回中7回だった)。
     if (!pickSpokenTickerRow(restoreCommentTimelineRows(_lastTimelineSnap), _spokenNo)) refresh(token).catch(() => {});
   });
-  bootWithSnapshot(token).catch((err) => {
-    showError('通信エラー: ' + String((err && err.message) || err));
+  // 「Failed to fetch」のような英語は出さない。取り直しは下の周期が続け、届けば幕が消える。
+  bootWithSnapshot(token).catch(() => {
+    showError('通信できませんでした。電波のよい所で少し待つと、自動で取り直します。');
   });
   startPolling(token);
   // v0.1.1758: サーバーに Ably のキーがあれば、新着を3秒ごとに受け取る(無ければ何もしない=ポーリングだけ)。

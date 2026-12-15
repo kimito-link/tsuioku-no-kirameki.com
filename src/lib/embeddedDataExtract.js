@@ -5,6 +5,8 @@
  * site.relive.webSocketUrl / program.statistics.watchCount 等が格納されている。
  */
 
+import { isBroadcastId } from './broadcastUrl.js';
+
 const _embeddedDataCache = new WeakMap();
 
 /**
@@ -172,4 +174,43 @@ export function describeEmbeddedProgramElapsed(props) {
   const endMs = pickProgramEndAt(props);
   if (beginMs == null || endMs == null || endMs < beginMs) return { ended: true, elapsedMin: null };
   return { ended: true, elapsedMin: Math.round((endMs - beginMs) / 60000) };
+}
+
+/**
+ * 終わった番組(status ENDED)の終了時刻。配信中・予定の endTime(延長で動く)は返さない。
+ * @param {Record<string, any> | null | undefined} props
+ * @returns {number | null}
+ */
+export function pickEndedProgramEndAt(props) {
+  if (pickProgramStatus(props) !== 'ENDED') return null;
+  return pickProgramEndAt(props);
+}
+
+/**
+ * 外部 API(koken・nicoad の貢献度ランキング)に渡す番組 ID(lv…)を、タブの放送 ID から決める。
+ *
+ * チャンネル放送は `watch/ch…` の URL でも開ける。拡張はその ch… を放送 ID として保存キーに使うが、
+ * koken / nicoad の API は番組 ID(lv…)しか受けない。ch… のまま渡すと、チャンネル放送では
+ * 貢献度ランキングを一度も取りに行かず、パネルのランキングが空のままになっていた。
+ *
+ * - 放送 ID が lv… ならそのまま返す。
+ * - ch… なら埋め込みデータの `program.nicoliveProgramId`(無ければ `program.id`)を返す。
+ *   ただし `socialGroup.id` がその ch… と同じときだけ(SPA で別ページの埋め込みデータが残っていても
+ *   よその番組を叩かない)。
+ * - 決められなければ空文字(呼び出し側は取りに行かない)。
+ * @param {Record<string, any> | null | undefined} props
+ * @param {unknown} broadcastId タブの放送 ID(lv… / ch…)
+ * @returns {string} 小文字の lv… または空文字
+ */
+export function pickApiProgramLvForBroadcastId(props, broadcastId) {
+  const id = String(broadcastId ?? '').trim().toLowerCase();
+  if (!isBroadcastId(id)) return '';
+  if (!id.startsWith('ch')) return id;
+  if (!props || typeof props !== 'object') return '';
+  const sgId = String(props?.socialGroup?.id ?? '').trim().toLowerCase();
+  if (sgId !== id) return '';
+  const program = props?.program;
+  const declared = String(program?.nicoliveProgramId || program?.id || '').trim().toLowerCase();
+  if (!isBroadcastId(declared) || declared.startsWith('ch')) return '';
+  return declared;
 }

@@ -10,6 +10,7 @@ import { broadcasterHeadHtml, vodOwnerPage } from '../broadcasterHead.js';
 import { normalizeVideoFacts, videoFactsLineHtml } from '../videoWatch/videoFacts.js';
 import { attachRepliesToPeople, buildViewerBehaviorBoard, viewerBehaviorBoardInnerHtml, VIEWER_BEHAVIOR_GRID_CAP } from '../viewerBehavior.js';
 import { videoCommentRowsForStore, videoCommentReadCount } from '../videoWatch/videoCommentRows.js';
+import { videoSurfaceRecordedCount } from '../videoWatch/videoSurfaceRoster.js';
 import { NICO_VIDEO_COMMENT_ROWS_CAP } from './nicoVideoComments.js';
 import { isNicoNumericUserId } from './nicoVideoWatchMeta.js';
 import { attachVideoCommentsToPeople } from '../videoWatch/videoCommentDetail.js';
@@ -138,7 +139,7 @@ export function buildNicoVideoWatchCardModel(input) {
         cap: NICO_VIDEO_COMMENT_ROWS_CAP,
       },
     ),
-    readComments: videoCommentReadCount(src.videoComments),
+    readComments: videoSurfaceRecordedCount(behavior.rows, videoCommentReadCount(src.videoComments)),
     // 2026-12-07: 過去ログの読み込みの状態(nicoVideoCommentWalk.js の feedState)。横の欄の「読み込み中 / 最後まで読み込み済み」に使う
     ...(src.commentFeed && typeof src.commentFeed === 'object' ? { commentFeed: src.commentFeed } : {}),
     // v0.1.2280: ページに出ている「この動画へのギフトの合計」(ページが読んだ totalGiftPoint)。読めなければ出さない

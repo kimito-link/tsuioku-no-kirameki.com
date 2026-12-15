@@ -124,3 +124,106 @@ describe('mergeTailRowsIntoDisplay: 変わらないなら同じ物を返す(v0.1
     expect(out[0]).toEqual({ ...b[0], userId: null });
   });
 });
+
+describe('mergeTailRowsIntoDisplay: 10分の区切りをまたいだ同じ発言(2026-12-13)', () => {
+  const EDGE = Math.ceil(T0 / 600_000) * 600_000 + 600_000;
+  it('★本体の行と tail の写しが区切りの両側に落ちても1行に畳む(一覧に2回出さない)', () => {
+    const a = { liveId: LV, userId: 'u1', text: 'こんにちは', capturedAt: EDGE - 1000 };
+    const b = { userId: 'u1', text: 'こんにちは', nickname: 'nick1', capturedAt: EDGE + 1000 };
+    const out = mergeTailRowsIntoDisplay([a], [b], { liveId: LV });
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ capturedAt: EDGE - 1000, nickname: 'nick1' });
+  });
+
+  it('区切りをまたいでも10分以上離れていれば別の発言として残す', () => {
+    const a = { liveId: LV, userId: 'u1', text: '草', capturedAt: EDGE - 9 * 60_000 };
+    const b = { liveId: LV, userId: 'u1', text: '草', capturedAt: EDGE + 2 * 60_000 };
+    expect(mergeTailRowsIntoDisplay([a], [b], { liveId: LV })).toHaveLength(2);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 性質テスト(2026-12-14): テールを足しても「行が消えない・二重にならない・同じ物を返す」ことを乱数でまとめて確かめる。
+//   重なりは本体の末尾にしか起きない前提(このファイルの冒頭)なので、本体は見る範囲(tail*2+64 件)に収まる長さで作る。
+// ─────────────────────────────────────────────────────────────────────────────
+
+function seededRandom(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * 本体(番号 1..n の薄い行)と、末尾と重なるテール(重なり分は豊かな行・続きは新しい番号)を作る。
+ * テールの中では番号が重ならない(テール同士の重複はこの関数の対象外=冒頭の規則)。
+ */
+function randomBaseAndTail(seed) {
+  const rnd = seededRandom(seed);
+  const n = 5 + Math.floor(rnd() * 40);
+  const overlap = Math.floor(rnd() * Math.min(n, 20));
+  const fresh = Math.floor(rnd() * 20);
+  const base = Array.from({ length: n }, (_, i) => thin(i + 1));
+  const tail = [];
+  for (let k = n - overlap + 1; k <= n; k += 1) tail.push(rnd() < 0.5 ? rich(k) : thin(k));
+  for (let k = n + 1; k <= n + fresh; k += 1) tail.push(rich(k));
+  return { base, tail };
+}
+
+const PROP_SEEDS = Array.from({ length: 40 }, (_, i) => 500 + i * 13);
+
+describe('mergeTailRowsIntoDisplay の性質(乱数の本体とテールで確かめる)', () => {
+  it('★同じテールをもう一度足しても変わらない(2回目は1回目の配列そのものを返す)', () => {
+    for (const seed of PROP_SEEDS) {
+      const { base, tail } = randomBaseAndTail(seed);
+      const once = mergeTailRowsIntoDisplay(base, tail, { liveId: LV });
+      const twice = mergeTailRowsIntoDisplay(once, tail, { liveId: LV });
+      expect(twice, `seed=${seed}`).toBe(once);
+    }
+  });
+
+  it('★本体とテールのどの番号も、結果にちょうど1回ずつ出る(消えない・二重にならない)', () => {
+    for (const seed of PROP_SEEDS) {
+      const { base, tail } = randomBaseAndTail(seed);
+      const out = mergeTailRowsIntoDisplay(base, tail, { liveId: LV });
+      const want = [...new Set([...base, ...tail].map((r) => Number(r.commentNo)))].sort((a, b) => a - b);
+      expect(out.map((r) => Number(r.commentNo)), `seed=${seed}`).toEqual(want);
+    }
+  });
+
+  it('★本体の行は並びも中身も保ったまま先頭に残り、補われるのは ID・名前・アイコンだけ', () => {
+    for (const seed of PROP_SEEDS) {
+      const { base, tail } = randomBaseAndTail(seed);
+      const out = mergeTailRowsIntoDisplay(base, tail, { liveId: LV });
+      base.forEach((b, i) => {
+        expect(out[i], `seed=${seed} i=${i}`).toMatchObject({ id: b.id, commentNo: b.commentNo, text: b.text, capturedAt: b.capturedAt });
+      });
+    }
+  });
+
+  it('テールを2回に分けて足しても、1回でまとめて足したのと同じ行になる', () => {
+    for (const seed of PROP_SEEDS) {
+      const { base, tail } = randomBaseAndTail(seed);
+      const cut = Math.floor(seededRandom(seed + 1)() * (tail.length + 1));
+      const together = mergeTailRowsIntoDisplay(base, tail, { liveId: LV });
+      const stepwise = mergeTailRowsIntoDisplay(
+        mergeTailRowsIntoDisplay(base, tail.slice(0, cut), { liveId: LV }),
+        tail.slice(cut),
+        { liveId: LV }
+      );
+      expect(stepwise, `seed=${seed} cut=${cut}`).toEqual(together);
+    }
+  });
+
+  it('番号の無いテール行も、同じテールを2回足して二重にならない(同じ人・同じ文言・近い時刻)', () => {
+    const noNo = (n, uid) => ({ id: `t-${n}`, liveId: LV, commentNo: '', userId: uid, text: `free ${n}`, capturedAt: T0 + n * 1000 });
+    const base = [noNo(1, 'u1'), noNo(2, 'u2')];
+    const tail = [noNo(2, 'u2'), noNo(3, 'u3')];
+    const once = mergeTailRowsIntoDisplay(base, tail, { liveId: LV });
+    expect(once.map((r) => r.text)).toEqual(['free 1', 'free 2', 'free 3']);
+    expect(mergeTailRowsIntoDisplay(once, tail, { liveId: LV })).toBe(once);
+  });
+});

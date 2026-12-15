@@ -21,12 +21,13 @@ import { setYtLvMetaResolver } from '../../src/lib/youtube/ytLvKeyBridge.js';
 import { marketingViewFor } from '../../src/lib/platform/marketingPlatformPlan.js';
 import { makeYtDefaultIconJudge, YT_DEFAULT_ICON_STORE_KEY } from './ytDefaultIcon.js';
 import { countYtStreamComments, getYtStreamCommentsByVideoId, getYtStreamCommentsSince } from './ytIdbStore.js';
-import { exportCommentsFromStoredRows, setStoredExportCommentReader } from '../../src/lib/youtube/exportStoredComments.js';
+import { makeYtStoredExportReader, setStoredExportCommentReader } from '../../src/lib/youtube/exportStoredComments.js';
 import { buildCommentSummary, summaryStorageKey } from '../../src/lib/commentSummary.js';
+import { buildPanelLiveSummary, panelSummaryStorageKey } from '../../src/lib/panelLiveSummary.js';
 import { summaryStorageKey as ytSummaryStorageKey, videoIdFromSummaryStorageKey } from '../../src/lib/youtube/ytSplitPersist.js';
 import { startPageStallWatch } from '../../src/lib/stallTrace.js';
 import { normalizeCaptureErrorCode } from '../../src/lib/captureErrors.js';
-import { ytPostedAtFromClock, ytReplayPostedAt } from '../../src/lib/youtube/ytPostedAt.js';
+import { ytPostedAtFromClock, ytReplayPostedAt, ytReplayStreamStartedAt, ytTrustedStreamStartedAt } from '../../src/lib/youtube/ytPostedAt.js';
 import { buildGiftThrowLedgerTableSectionHtml, buildGiftThrowLedgerTableRowHtml } from '../../src/lib/giftThrowLedgerTableHtml.js';
 import { ytWording, ytWordingTopFanToSuperChatRank, ytWordingSuperChatRankToTopFan, ytWordingForPlatform, ytWordingPlatformFixed, ytWordingPlatformOfficial, ytGiftUnitWording, venueOfficialBoardWords } from '../../src/lib/youtube/ytWording.js';
 import { ytSuperChatTierColor, ytSuperChatFromRowText } from '../../src/lib/youtube/ytSuperChatTier.js';
@@ -37,6 +38,7 @@ import { platformOfStreamKey, platformOfPersonKey, platformChannelOfUrl, platfor
 import { videoIdentityFromUrl } from '../../src/lib/videoWatch/videoIdentity.js';
 import { explicitVideoKeyFromComeviewSearch } from '../../src/lib/videoWatch/videoComeviewRoute.js';
 import { vodPageHrefFromPageKey, vodIdentityFromPageKey } from '../../src/lib/videoWatch/vodWatchUrl.js';
+import { platformOfRecordKey } from '../../src/lib/platform/recordKeyPlatform.js';
 import { shouldAcceptYtLiveRows } from '../../src/lib/youtube/ytLiveRowsAccept.js';
 import { splitTextByEmotes, isEmoteName, isSafeEmoteUrl } from '../../src/lib/platform/streamEmotes.js';
 import { buildYtGiftBags } from './ytGiftToNico.js';
@@ -120,6 +122,10 @@ const COMMENTS_PREFIX = 'nls_comments_';
 // これが無いと、控えのまま件数も最新コメントも止まる(0.1.11 までの「リアルタイムで反映されない」)。
 const TAIL_PREFIX = 'nls_ctail_';
 const SUMMARY_PREFIX = summaryStorageKey('');
+const PANEL_SUMMARY_PREFIX = panelSummaryStorageKey('');
+/** 記録件数の数え(配信ごと・5秒は使い回す)。会場は1秒前後で読み直すので、毎回 IndexedDB を数えない。 */
+const recordCountCache = new Map();
+const RECORD_COUNT_TTL_MS = 5000;
 // ニコ生版のテールは最新 TAIL_MAX_ROWS(2,000)件まで(commentTailBuffer.js)。会場は読んだコメントを最新 4,000 件まで覚えて
 //   (venueSpeech.js SEEN_CAP)、それより古いものは忘れる。YouTube 版がテールに全件(例 7,451件)を渡すと、忘れた古いコメントを
 //   新しいと思って何度も吹き出し・読み上げていた(2026-11-04 りんく実機「同じ言葉を連呼」「吹き出しが出すぎ」・計器 1分2,051件)。
@@ -557,21 +563,23 @@ export function ytRecordToNicoEntry(r, i, lv, personKey, stableNo) {
  * @param {string} tabTitle
  */
 /**
- * 配信の開始時刻。前の動画の開始時刻がそのまま移ってしまった記録(古い版で記録したもの)は信じない:
- * 自分より先に記録を始めた別の動画と同じ開始時刻なら、それは前の動画のもの。
+ * 配信の開始時刻(決め方は ytPostedAt.js の ytTrustedStreamStartedAt・前の動画の開始時刻が移った記録は信じない)。
  * @param {any} sum
  * @param {string} videoId
- * @param {Record<string, any>} [all]
+ * @param {Record<string, any>} [all] 省略時は手元の一覧(knownSummaries)
  */
 function ytTrustedStartedAt(sum, videoId, all) {
-  const t = Number(sum?.startedAt || 0);
-  if (!(t > 0)) return 0;
-  const mine = Number(sum?.createdAt || 0);
-  for (const [vid, other] of Object.entries(all || knownSummaries || {})) {
-    if (vid === videoId) continue;
-    if (Number(other?.startedAt) === t && Number(other?.createdAt || 0) <= mine) return 0;
-  }
-  return t;
+  return ytTrustedStreamStartedAt(sum, videoId, all || knownSummaries || {});
+}
+
+/**
+ * リプレイの行の開始時刻に使う全部の配信のまとめ。画面の組み立てと書き出しの読み口で同じものを読む。
+ * 0.1.2057: 配信のまとめは配信ごとの鍵に移った。手元の一覧(knownSummaries)を先に使う。
+ * @returns {Promise<Record<string, any> | undefined>}
+ */
+async function ytSummariesForStart() {
+  if (knownSummaries && Object.keys(knownSummaries).length) return knownSummaries;
+  return (await real.storage.local.get(KEY_YT_SUMMARIES))?.[KEY_YT_SUMMARIES];
 }
 
 /**
@@ -1422,17 +1430,8 @@ async function buildCommentsForLvUncached(lv) {
   let streamStartedAt = 0;
   if (list.some((r) => r?.replay)) {
     replayVideoIds.add(vid);
-    try {
-      // 0.1.2057: 配信のまとめは配信ごとの鍵に移った。手元の一覧(knownSummaries)を先に使う
-      const all =
-        knownSummaries && Object.keys(knownSummaries).length
-          ? knownSummaries
-          : (await real.storage.local.get(KEY_YT_SUMMARIES))?.[KEY_YT_SUMMARIES];
-      const sum = all?.[vid];
-      streamStartedAt = ytTrustedStartedAt(sum, vid, all);
-    } catch {
-      /* 分からなければ受け取った時刻 */
-    }
+    // 分からなければ 0(受け取った時刻)。書き出しの読み口も同じ部品で決める
+    streamStartedAt = await ytReplayStreamStartedAt(list, vid, ytSummariesForStart);
   }
   let rowsMade = 0;
   /**
@@ -1526,7 +1525,8 @@ let knownSummaries = {};
 setYtLvMetaResolver((lv) => {
   const key = videoIdForPseudoLv(lv);
   if (!key) return null;
-  const plat = platformOfStreamKey(key);
+  // 2026-12-10: 録画の鍵(twvod:… など)も、その鍵のサービス(前は YouTube になり、録画の分析に他の配信の人が混ざる余地があった)
+  const plat = platformOfRecordKey(key);
   const sum = knownSummaries[key];
   return {
     platform: plat?.id || 'youtube',
@@ -1597,7 +1597,7 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
     /** @type {any} */ (globalThis).__nlPlatformOfLv = (/** @type {string} */ lv) => {
       const vid = videoIdForPseudoLv(lv);
       if (!vid) return '';
-      return vodIdentityFromPageKey(vid)?.platform || platformOfStreamKey(vid)?.id || 'youtube';
+      return platformOfRecordKey(vid)?.id || 'youtube';
     };
   } catch { /* 分からなければ鏡のサービス名のまま */ }
   // コメビュの見出しは配信の番号(lv)を出す。ニコ生以外は疑似 lv(lv9…)で意味が無いので、配信の題に置き換える口
@@ -1613,13 +1613,13 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
   } catch { /* 見出しが番号のままでも動く */ }
   // 書き出しは、視聴タブが開いていても画面用の組み立て(人物・アイコン)を待たない。
   // 保存した行をそのまま写す。組み立てはコメントが多いと30秒で打ち切られ、報告が出なかった。
-  setStoredExportCommentReader(async (lv) => {
-    await knownVideosReady;
-    const vid = videoIdForPseudoLv(lv);
-    if (!vid) return null;
-    const raw = await withVideoRows(await getYtStreamCommentsByVideoId(vid), vid);
-    return exportCommentsFromStoredRows(Array.isArray(raw) ? raw : [], String(lv || ''));
-  });
+  // アーカイブのリプレイの行は、画面と同じ開始時刻で書かれた時刻にする(行には開始時刻が無く、見た時刻になっていた)。
+  setStoredExportCommentReader(makeYtStoredExportReader({
+    ready: () => knownVideosReady,
+    videoIdOf: videoIdForPseudoLv,
+    readRows: async (vid) => withVideoRows(await getYtStreamCommentsByVideoId(vid), vid),
+    readSummaries: ytSummariesForStart,
+  }));
   /**
    * 配信のまとめの一覧を { yt_stream_summaries: {...} } の形で返す。
    * 0.1.2057: 裏方は一覧を丸ごと書かなくなった(配信ごとの小さい鍵 ytm:sum:v1:<id> と IndexedDB)。
@@ -1745,6 +1745,26 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
             }
           } catch {
             /* 数えられなければ今までどおり(全件の読み出しを待つ) */
+          }
+          continue;
+        }
+        // 記録件数の正本(nls_panel_summary_<lv>)にも答える。ニコ生版は視聴ページが書くが、他サービスは誰も書かない。
+        //   会場の数字の帯は「記録」をこれと横の欄の鏡から出すので、横の欄が別の配信を見ている(=終わった配信の会場)と
+        //   記録が「—」のままだった(2026-12-05 実配信確認)。件数は IndexedDB で数えるだけ。
+        if (IS_VENUE_CONTEXT && !YT_SHIM_IN_PAGE && k.startsWith(PANEL_SUMMARY_PREFIX)) {
+          const lv = k.slice(PANEL_SUMMARY_PREFIX.length).toLowerCase();
+          const vid = videoIdForPseudoLv(lv);
+          if (!vid || isProbe || bag[k]) continue;
+          try {
+            const hit = recordCountCache.get(vid);
+            let n = hit && Date.now() - hit.at < RECORD_COUNT_TTL_MS ? hit.n : null;
+            if (n == null) {
+              n = await countYtStreamComments(vid);
+              recordCountCache.set(vid, { n, at: Date.now() });
+            }
+            if (n > 0) bag[k] = buildPanelLiveSummary({ liveId: lv, recordedCount: n });
+          } catch {
+            /* 数えられなければ今までどおり(横の欄の鏡だけで出す) */
           }
           continue;
         }
@@ -2403,7 +2423,8 @@ function ytFixPseudoLvText(text) {
  */
 function streamLabelForText(key) {
   if (!key) return '';
-  const plat = platformOfStreamKey(key);
+  // 録画の鍵(twvod:… など)も人が読める名前にする(前は鍵がそのまま文に出ていた)
+  const plat = platformOfRecordKey(key);
   if (!plat) return key;
   const sum = /** @type {any} */ (knownSummaries)?.[key];
   const title = String(sum?.title || '').trim();
@@ -2578,7 +2599,8 @@ function marketingWordingPick() {
   const id = mediaKitWordingPlatformId({
     exportLv: marketingExportLv(),
     videoIdForLv: (lv) => videoIdForPseudoLv(lv),
-    platformOfKey: (key) => platformOfStreamKey(key),
+    // 2026-12-10: 録画の鍵(twvod:… など)も、その鍵のサービス。前は Twitch・Kick の録画の分析が YouTube の言葉で出ていた
+    platformOfKey: (key) => platformOfRecordKey(key),
   });
   if (!id) return { hold: true };
   if (id === 'youtube' || id === 'niconico') return { hold: false, id, platform: null };
@@ -2600,12 +2622,14 @@ function screenPlatformBase() {
     // 0.1.2103: 聞いてきた配信が分からない(記録の無い配信)ときは、外枠が焼いたタブのサービス。
     //   null(=YouTube)のままだと、ツイキャスの配信外ページでも「YouTube のトップファン」の説明が出ていた(2026-11-12 PC 実測)。
     //   配信が分かっているときはその配信のサービス(前に記録した YouTube の配信を見せているなら YouTube の言葉のまま)
-    return vid ? platformOfStreamKey(vid) : PANEL_TAB_PLATFORM;
+    // 2026-12-10: 録画の鍵(twvod:… など)も、その鍵のサービス。配信キーしか見ていなかったので Twitch の録画が YouTube 扱いになり、
+    //   再読み込みのあと横の欄に「同時視聴者数」が出ていた(2026-12-09 PC 実測)
+    return vid ? platformOfRecordKey(vid) : PANEL_TAB_PLATFORM;
   }
   // 画面がまだコメントを聞いてくる前(最初の描画)は、外枠が src に焼いた配信のサービス(0.1.1949)→ タブのサービス(0.1.2103)。
   //   無ければ最近記録が増えた配信
   if (PANEL_STREAM_KEY || PANEL_TAB_PLATFORM) return PANEL_TAB_PLATFORM;
-  return platformOfStreamKey(newestVideoIdOf(knownSummaries));
+  return platformOfRecordKey(newestVideoIdOf(knownSummaries));
 }
 
 /** @type {ReturnType<typeof createEventStandingController> | null} */

@@ -47,8 +47,10 @@ function userIdFromNicoUserIconHttpUrl(url) {
  *   accountStatus?: number|null,
  *   is184?: boolean,
  *   arrivalCapture?: 'ndgr'|'dom',
- *   ndgrMessageId?: string
+ *   ndgrMessageId?: string,
+ *   ndgrUpgrade?: boolean
  * }} StoredComment
+ * ndgrUpgrade: 同じ番号の画面の行が先に保存されたあとに足した通信の行(読む側で画面の行へ畳む・件数に数えない)。
  */
 
 /**
@@ -66,7 +68,7 @@ export function normalizeCommentText(value) {
 
 /**
  * @param {string} liveId
- * @param {{ commentNo?: string, text?: string, capturedAt?: number, userId?: string|null }} rec
+ * @param {{ commentNo?: string, text?: string, capturedAt?: number, userId?: string|null, vpos?: number|null }} rec
  *
  * 0.1.46 (AB): commentNo 欠落時の dedupe key に userId を含める。
  *   旧コードは `${liveId}||${text}|${sec}` で、複数ユーザーが同じ 1 秒内に
@@ -88,9 +90,29 @@ export function buildDedupeKey(liveId, rec) {
   if (no) {
     return `${liveId}|${no}|${text}`;
   }
-  const sec = Math.floor(Number(rec.capturedAt || 0) / 1000);
   const uid = String(rec.userId ?? '').trim();
+  // ★2026-12-14(匿名の二重記録): 番号の無い行で、人(userId)と vpos(配信開始からの位置)があれば、それで決める。
+  //   vpos はサーバーが振る値なので、ライブの流れ(feed)と過去の取り込み(backfill)で同じ。
+  //   以前は取り込み時刻の「秒」を鍵にしていたため、feed(保存した瞬間)と backfill(配信開始+vpos)で
+  //   秒がずれ、同じ匿名コメントが2行に記録されていた。NDGR の受信時の畳み込み(ndgrFlushDedupKey の
+  //   `a:userId\t本文\tvpos`)と同じ決め方。vpos や userId が無い行(来場通知など)は従来どおり秒で決める。
+  const vpos = commentVposForDedupe(rec.vpos);
+  if (uid && vpos != null) {
+    return `${liveId}||${text}|v${vpos}|${uid}`;
+  }
+  const sec = Math.floor(Number(rec.capturedAt || 0) / 1000);
   return `${liveId}||${text}|${sec}|${uid}`;
+}
+
+/**
+ * 重複判定に使える vpos(0 以上の整数)か。使えなければ null。
+ * @param {unknown} v
+ * @returns {number|null}
+ */
+function commentVposForDedupe(v) {
+  if (v == null || v === '') return null;
+  const n = Number(v);
+  return Number.isInteger(n) && n >= 0 ? n : null;
 }
 
 /**
@@ -101,6 +123,52 @@ export function buildDedupeKey(liveId, rec) {
  */
 export function isOfficialCommentNo(commentNo) {
   return /^\d+$/.test(String(commentNo ?? '').trim());
+}
+
+/**
+ * 通信(NDGR・過去ログ)から来た行か。通常コメントの通信の行は arrivalCapture を持たず vpos を持つ
+ * (ndgrChatRows.js)。画面(DOM)から読んだ行は vpos を持たない。
+ * @param {unknown} row
+ * @returns {boolean}
+ */
+export function isServerCommentRow(row) {
+  const r = /** @type {{ arrivalCapture?: unknown, vpos?: unknown, ndgrUpgrade?: unknown }} */ (row || {});
+  if (r.arrivalCapture === 'ndgr' || r.ndgrUpgrade === true) return true;
+  return r.arrivalCapture !== 'dom' && commentVposForDedupe(r.vpos) != null;
+}
+
+/** 同じ番号の通信の行を1回だけ通すための2つ目の鍵(保存の鍵 `liveId|番号` の後ろに付ける)。 */
+export const NDGR_UPGRADE_KEY_SUFFIX = '|ndgr';
+
+/**
+ * 画面の行に、同じ番号の通信の行を重ねた1行。本文・vpos・184・アカウント種別・時刻・人は通信の方、
+ * 通信に無い名前・顔は画面の方を残す。id と並びは画面の行のまま。
+ * @template {Record<string, any>} T
+ * @param {T} domRow
+ * @param {Record<string, any>} ndgrRow
+ * @returns {T}
+ */
+export function mergeNdgrIntoDomRow(domRow, ndgrRow) {
+  const n = ndgrRow || {};
+  /** @type {Record<string, any>} */
+  const out = { ...domRow, arrivalCapture: 'ndgr' };
+  delete out.ndgrUpgrade;
+  const text = normalizeCommentText(n.text);
+  if (text) out.text = text;
+  const uid = String(n.userId ?? '').trim();
+  if (uid) out.userId = uid;
+  if (String(n.nickname ?? '').trim()) out.nickname = String(n.nickname);
+  const av = clampAvatarUrl(n.avatarUrl);
+  if (isHttpOrHttpsUrl(av)) out.avatarUrl = av;
+  if (n.vpos != null) out.vpos = n.vpos;
+  if (n.is184) out.is184 = true;
+  if (n.accountStatus != null) out.accountStatus = n.accountStatus;
+  const cap = Number(n.capturedAt);
+  if (Number.isFinite(cap) && cap > 0) out.capturedAt = cap;
+  if (String(n.ndgrMessageId ?? '').trim()) out.ndgrMessageId = String(n.ndgrMessageId).trim();
+  if (n.avatarObserved) out.avatarObserved = true;
+  if (n.selfPosted) out.selfPosted = true;
+  return /** @type {T} */ (out);
 }
 
 /**
@@ -180,7 +248,8 @@ function storedCommentDedupeKey(lid, ex) {
     //   key が常に空 uid で組まれ、incoming 側に uid を足しても seed と一致せず
     //   コメ被り検出が機能しないままだった。incoming 側（mergeNewComments）と
     //   必ず同時に揃える。
-    userId: ex.userId
+    userId: ex.userId,
+    vpos: ex.vpos
   });
 }
 
@@ -366,31 +435,17 @@ export function patchExistingComment(existing, incoming) {
 }
 
 /**
- * 同じ公式番号で本文が違う2行のどちらを残すか。通信(ndgr)の行は公式の本文なので、既存が通信でなければ
- * 本文と人の情報を通信の行で置き換える。それ以外(既存が通信・どちらも画面)は先に記録した行のまま。
- * id と記録時刻は既存のまま(並びと顔を動かさない)。
+ * 同じ公式番号の2行のどちらを残すか。通信の行(isServerCommentRow)は公式の本文・vpos・時刻を持つので、
+ * 既存が画面の行なら通信の行を重ねる(mergeNdgrIntoDomRow)。それ以外(既存が通信・どちらも画面)は先に記録した行のまま。
+ * id と並びは既存のまま。時刻は通信の行が持っていれば通信の方(タイムシフトで書かれた時刻・#1451)。
  * @param {StoredComment} existing
- * @param {{ text?: string, userId?: string|null, nickname?: string, avatarUrl?: string|null, arrivalCapture?: 'ndgr'|'dom', ndgrMessageId?: string, is184?: boolean, accountStatus?: number|null, vpos?: number|null }} incoming
- * @param {string} incomingText 正規化済み
+ * @param {Record<string, any>} incoming
  * @returns {StoredComment|null} 置き換えた行。置き換えないときは null
  */
-export function preferNdgrTextForSameNo(existing, incoming, incomingText) {
-  if (incoming?.arrivalCapture !== 'ndgr') return null;
-  if (existing?.arrivalCapture === 'ndgr') return null;
-  if (!incomingText) return null;
-  const rawAv = clampAvatarUrl(incoming.avatarUrl);
-  const avatarUrl = isHttpOrHttpsUrl(rawAv) ? rawAv : '';
-  const uid = incoming.userId ? String(incoming.userId).trim() : '';
-  /** @type {StoredComment} */
-  const out = { ...existing, text: incomingText, arrivalCapture: 'ndgr' };
-  if (uid) out.userId = uid;
-  if (incoming.nickname) out.nickname = String(incoming.nickname);
-  if (avatarUrl) out.avatarUrl = avatarUrl;
-  if (incoming.is184) out.is184 = true;
-  if (incoming.accountStatus != null) out.accountStatus = incoming.accountStatus;
-  if (incoming.vpos != null) out.vpos = incoming.vpos;
-  if (String(incoming.ndgrMessageId ?? '').trim()) out.ndgrMessageId = String(incoming.ndgrMessageId).trim();
-  return out;
+export function preferNdgrTextForSameNo(existing, incoming) {
+  if (!isServerCommentRow(incoming) || isServerCommentRow(existing)) return null;
+  if (!normalizeCommentText(incoming?.text)) return null;
+  return mergeNdgrIntoDomRow(existing, incoming);
 }
 
 /**
@@ -436,22 +491,22 @@ export function mergeNewComments(liveId, existing, incoming) {
       //   後付けする属性取り違え）が起きていた。buildDedupeKey は commentNo がある
       //   行では uid を無視する（番号が一意）ので NDGR/DOM 経路は不変。seed 側
       //   storedCommentDedupeKey と必ず同時に揃える。
-      userId: row.userId
+      userId: row.userId,
+      vpos: row.vpos
     });
 
     const idx = keyToIndex.get(key);
     if (idx != null && idx >= 0 && idx < next.length) {
       const before = /** @type {StoredComment} */ (next[idx]);
-      // ★同じ公式番号で本文が違う行(画面から読んだ行の取り違え・絵文字の欠けなど)は、
-      //   人の情報を混ぜない。通信(ndgr)の本文が来たときだけ、それを正として置き換える。
-      if (commentNo && normalizeCommentText(before.text) !== text) {
-        const fixed = preferNdgrTextForSameNo(before, row, text);
-        if (fixed) {
-          next[idx] = fixed;
-          storageTouched = true;
-        }
+      // ★同じ公式番号で画面の行が先なら、通信の行(本文・vpos・時刻)を正として重ねる(本文が同じでも)。
+      //   本文が違う行(画面から読んだ行の取り違え・絵文字の欠けなど)は、それ以外では人の情報を混ぜない。
+      const fixed = isOfficialCommentNo(commentNo) ? preferNdgrTextForSameNo(before, row) : null;
+      if (fixed) {
+        next[idx] = fixed;
+        storageTouched = true;
         continue;
       }
+      if (commentNo && normalizeCommentText(before.text) !== text) continue;
       const result = patchExistingComment(before, row);
       if (result.touched) {
         next[idx] = result.entry;
@@ -531,7 +586,10 @@ export function buildCommentDedupeState(liveId, existing) {
   for (let i = 0; i < rows.length; i += 1) {
     const ex = /** @type {StoredComment} */ (rows[i]);
     if (!ex) continue;
-    keySet.add(storedCommentDedupeKey(lid, ex));
+    const key = storedCommentDedupeKey(lid, ex);
+    keySet.add(key);
+    // 通信の版が保存済みの番号には2つ目の鍵も入れる(同じ番号の通信の行をもう通さない)。
+    if (isOfficialCommentNo(ex.commentNo) && isServerCommentRow(ex)) keySet.add(key + NDGR_UPGRADE_KEY_SUFFIX);
     if (!String(ex.commentNo ?? '').trim()) {
       loneDedupe.add(
         normalizeCommentText(ex.text),
@@ -587,11 +645,19 @@ export function mergeNewCommentsIncremental(liveId, state, incoming) {
       commentNo,
       text,
       capturedAt: capForDedupe,
-      userId: row.userId
+      userId: row.userId,
+      vpos: row.vpos
     });
-    if (keySet.has(key)) continue; // 既出（patch はチャンクモードでは永続化しないので skip）
-    keySet.add(key);
-    addedKeys.push(key);
+    // ★同じ公式番号で画面の行が先に保存済みなら、通信の行を1回だけ「印付きの行」として通す
+    //   (追記専用のチャンクは過去の行を直せないため。読む側 foldNdgrUpgradeRows が画面の行へ畳む)。
+    const server = isOfficialCommentNo(commentNo) && isServerCommentRow(row);
+    const upKey = server ? key + NDGR_UPGRADE_KEY_SUFFIX : '';
+    const upgrade = server && keySet.has(key) && !keySet.has(upKey);
+    if (keySet.has(key) && !upgrade) continue; // 既出（patch はチャンクモードでは永続化しないので skip）
+    for (const k of upgrade ? [upKey] : server ? [key, upKey] : [key]) {
+      keySet.add(k);
+      addedKeys.push(k);
+    }
     const rawAv = String(row.avatarUrl || '').trim();
     const validAvatar = isHttpOrHttpsUrl(rawAv) ? rawAv : '';
     const entry = createCommentEntry({
@@ -609,6 +675,7 @@ export function mergeNewCommentsIncremental(liveId, state, incoming) {
       arrivalCapture: row.arrivalCapture,
       ndgrMessageId: row.ndgrMessageId
     });
+    if (upgrade) Object.assign(entry, { ndgrUpgrade: true });
     added.push(entry);
     if (!commentNo) {
       const lt = normalizeCommentText(entry.text);

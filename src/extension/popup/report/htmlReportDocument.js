@@ -6,13 +6,14 @@
 //   readAllCommentsForLive 等の共有ヘルパ)は deps 引数として注入する。
 
 import { isHttpOrHttpsUrl } from '../../../lib/supportGrowthTileSrc.js';
+import { isBroadcastId } from '../../../lib/broadcastUrl.js';
 import { formatDateTime } from '../../../lib/formatDateTime.js';
 import {
   BROADCAST_SUMMARY_MAX_PER_LIVE,
   openBroadcastSessionSummaryDb,
   listBroadcastSessionSummaryForLive
 } from '../../../lib/broadcastSessionSummaryDb.js';
-import { listRecentUniqueBroadcastLiveIds } from '../../../lib/recentBroadcastLiveIds.js';
+import { hasBroadcasterKey, listPastSameBroadcasterLiveIds } from '../../../lib/pastSameBroadcasterLiveIds.js';
 import {
   broadcasterNameCellHtml,
   buildBroadcasterProfileReportRowsHtml
@@ -83,6 +84,7 @@ import {
   listYukkuriCharacterImagePaths,
   yukkuriBroadcastSummaryEmbeddedCss
 } from '../../../lib/yukkuriBroadcastSummary.js';
+import { MOOD_THERMO_FACES } from '../../../lib/atmosphereBalanceRender.js';
 import { giftUsersStorageKey } from '../../../lib/storageKeys.js';
 import {
   normalizeCommenterFollowMap,
@@ -108,6 +110,11 @@ import {
   NICO_USER_PROFILE_FETCH_MESSAGE_TYPE
 } from '../../../lib/nicoUserProfileApi.js';
 import { NICO_USER_FOLLOWING_FETCH_MESSAGE_TYPE } from '../../../lib/nicoUserFollowingApi.js';
+import { giftThrowerSourcesFromBag, giftThrowerStorageKeys } from '../../../lib/giftThrowerSources.js';
+import {
+  aggregationBroadcasterUserId,
+  excludeBroadcasterFromCommentEntries
+} from '../../../lib/excludeBroadcasterFromCommentEntries.js';
 import {
   KEY_COMMENTER_FOLLOW_CACHE,
   KEY_COMMENTER_FOLLOWING_LIST_CACHE,
@@ -161,7 +168,7 @@ export async function buildYukkuriImageDataUrlMap() {
   _yukkuriImageDataUrlMapPromise = (async () => {
     /** @type {Record<string, string>} */
     const out = {};
-    const paths = listYukkuriCharacterImagePaths();
+    const paths = [...listYukkuriCharacterImagePaths(), ...Object.values(MOOD_THERMO_FACES)];
     await Promise.all(
       paths.map(async (p) => {
         try {
@@ -289,7 +296,7 @@ async function resolveBroadcasterUserIdForReport(liveId, report, deps) {
   const fromWatch = String(deps.watchMetaSnapshot?.broadcasterUserId || '').trim();
   if (/^\d{1,18}$/.test(fromWatch)) return fromWatch;
   const lid = String(liveId || '').trim().toLowerCase();
-  if (!/^lv\d{1,15}$/.test(lid)) return '';
+  if (!isBroadcastId(lid)) return '';
   try {
     const bag = await chrome.storage.local.get(watchSnapshotStorageKey(lid)).catch(() => ({}));
     const snap = bag?.[watchSnapshotStorageKey(lid)];
@@ -321,7 +328,7 @@ async function attachCommenterFollowingListToReport(
   try {
     if (!report) return;
     const lid = String(liveId || report.liveId || '').trim().toLowerCase();
-    if (!/^lv\d{1,15}$/.test(lid)) return;
+    if (!isBroadcastId(lid)) return; // ch(チャンネル放送)のフォロー一覧も ch… のキーにある
 
     const bag = await chrome.storage.local
       .get([KEY_COMMENTER_FOLLOWING_LIST_CACHE, commenterFollowLiveStorageKey(lid)])
@@ -432,13 +439,13 @@ export async function attachCommenterFollowToReport(report, liveId, opts = {}, d
     if (!report) return;
     const lid = String(liveId || report.liveId || '').trim().toLowerCase();
     const keys = [KEY_COMMENTER_FOLLOW_CACHE];
-    if (/^lv\d{1,15}$/.test(lid)) keys.push(commenterFollowLiveStorageKey(lid));
+    if (isBroadcastId(lid)) keys.push(commenterFollowLiveStorageKey(lid));
     const bag = await chrome.storage.local.get(keys).catch(() => ({}));
     const followMap = normalizeCommenterFollowMap(bag?.[KEY_COMMENTER_FOLLOW_CACHE]);
     if (!cacheOnly) {
       await backfillCommenterFollowProfilesForReport(report, followMap, deps);
     }
-    const liveSnapshot = /^lv\d{1,15}$/.test(lid)
+    const liveSnapshot = isBroadcastId(lid)
       ? normalizeCommenterFollowLiveSnapshot(bag?.[commenterFollowLiveStorageKey(lid)])
       : null;
     if (liveSnapshot) report.commenterFollowDataset = liveSnapshot;
@@ -527,7 +534,7 @@ export async function buildHtmlReportDocument(
 
   const lidForSummary = String(liveId || '').trim().toLowerCase();
   /** 来場 KPI 用。画像 fetch と並列で IDB 読み（ネットワーク不要・DL 体感を増やさない）。 */
-  const sessionSummaryPromise = /^lv\d{1,15}$/.test(lidForSummary)
+  const sessionSummaryPromise = isBroadcastId(lidForSummary)
     ? (async () => {
         try {
           const db = await openBroadcastSessionSummaryDb();
@@ -538,14 +545,14 @@ export async function buildHtmlReportDocument(
       })()
     : Promise.resolve([]);
 
-  const giftParticipationPromise = /^lv\d{1,15}$/.test(lidForSummary)
+  const giftParticipationPromise = isBroadcastId(lidForSummary)
     ? chrome.storage.local
-        .get([giftUsersStorageKey(lidForSummary), `nls_gift_events_${lidForSummary}`])
+        .get(giftThrowerStorageKeys(lidForSummary))
         .catch(() => ({}))
     : Promise.resolve({});
 
   const reportPrepPromise = Promise.all([
-    /^lv\d{1,15}$/.test(lidForSummary)
+    isBroadcastId(lidForSummary)
       ? deps.readOfficialEventDomBundleFromStorage(lidForSummary)
       : Promise.resolve(null),
     deps.resolveBroadcasterProfileModel(snapshot, liveId),
@@ -608,9 +615,7 @@ export async function buildHtmlReportDocument(
   // 0.1.17 (R): 配信者本人 userId をスナップショットから取得し、応援コメント集計
   // から除外。HTML レポートのユーザー別テーブル / サムネ付き一覧 / 全コメント一覧
   // 全てに反映（配信者は応援される側で、応援する側ではない）。
-  const reportBroadcasterUserId = String(
-    snapshot?.broadcasterUserId || ''
-  ).trim();
+  const reportBroadcasterUserId = aggregationBroadcasterUserId(snapshot);
   // 0.1.78: HTML レポート側でも broadcaster icon の取り違えを補正
   // 0.1.172: text 空（ギフト送信のみ等）のユーザーを「ユーザー別件数」から除外
   const htmlHeavyExport = comments.length > HTML_REPORT_HEAVY_COMMENT_THRESHOLD;
@@ -702,10 +707,9 @@ export async function buildHtmlReportDocument(
   });
 
   // 0.1.17 (R): 配信者本人のコメントは「応援コメント一覧」から除外（応援者ではない）。
+  //   ポップアップの「記録した投稿者」と同じ除外(excludeBroadcasterFromCommentEntries)。
   const commentsForReport = reportBroadcasterUserId
-    ? comments.filter(
-        (c) => String(c?.userId || '').trim() !== reportBroadcasterUserId
-      )
+    ? excludeBroadcasterFromCommentEntries(comments, reportBroadcasterUserId)
     : comments;
 
   const sessionSummaryRows = await sessionSummaryPromise;
@@ -722,21 +726,13 @@ export async function buildHtmlReportDocument(
     },
     { broadcasterUserId: reportBroadcasterUserId, liveId }
   );
-  let giftUsersForParticipation = [];
-  let giftEventsForParticipation = [];
-  try {
-    const gKey = giftUsersStorageKey(lidForSummary);
-    const evKey = `nls_gift_events_${lidForSummary}`;
-    const partBag = await giftParticipationPromise;
-    giftUsersForParticipation = Array.isArray(partBag[gKey]) ? partBag[gKey] : [];
-    giftEventsForParticipation = Array.isArray(partBag[evKey]) ? partBag[evKey] : [];
-  } catch {
-    giftUsersForParticipation = [];
-    giftEventsForParticipation = [];
-  }
+  // ポップアップのギフト一覧・マーケ分析と同じ3つの記録(送り主一覧・個別イベント・公式履歴)から数える
+  const giftSourcesForParticipation = giftThrowerSourcesFromBag(
+    await giftParticipationPromise.catch(() => ({})),
+    lidForSummary
+  );
   const supportParticipationBase = resolveMarketingSupportParticipationCounts({
-    giftUsers: giftUsersForParticipation,
-    giftEvents: giftEventsForParticipation,
+    ...giftSourcesForParticipation,
     adContributionRanking: Array.isArray(eventDomBundleForReport?.adContributionRanking)
       ? eventDomBundleForReport.adContributionRanking
       : [],
@@ -771,14 +767,23 @@ export async function buildHtmlReportDocument(
   // v0.1.469: きらめきの賞 — 単一ランキングを多軸の賞に変える。誰も負けない設計。
   // v0.1.477: returningUserKeys / firstTimeUserKeys を IDB + storage から実際に取得。
   //   過去配信のコメント userId と aggregatedRooms.userKey を照合して判定する。
-  //   過去履歴なし（初回配信）のときは全員をはじまり扱い。
+  // 2026-12-15: 「過去配信」は同じ配信者の配信だけ(マーケ出力と同じ正本 pastSameBroadcasterLiveIds.js)。
+  //   旧: 直近 12 配信を誰の配信でもそのまま使い、他の人の配信を見た後は常連が「はじまり」、
+  //   よそでだけ見かけた人が「かよい」になっていた。配信者が分からない・同じ配信者の過去の配信が
+  //   見つからないときは、かよい/はじまりを付けない(全員はじまり扱いにもしない=間違った賞を出さない)。
   let kiramekiReturningUserKeys = [];
   let kiramekiFirstTimeUserKeys = [];
   try {
     const lid = String(liveId || '').trim().toLowerCase();
+    // チャンネル放送(ch…)は userId が取れないので、配信者ページ(ch.nicovideo.jp/…)で同じチャンネルの番組を探す。
+    const kiramekiBroadcasterKey = {
+      broadcasterUserId: reportBroadcasterUserId,
+      broadcasterPageUrl: snapshot?.broadcasterPageUrl
+    };
     if (
       lid &&
-      /^lv\d{1,15}$/.test(lid) &&
+      isBroadcastId(lid) && // ch(チャンネル放送)も過去の配信と照らしてかよい/はじまりを出す
+      hasBroadcasterKey(kiramekiBroadcasterKey) &&
       commentsForReport.length <= HTML_REPORT_HEAVY_COMMENT_THRESHOLD
     ) {
       // この過去スキャンは「きらめきの賞」かよい/はじまり判定 *専用* の任意処理。
@@ -790,21 +795,22 @@ export async function buildHtmlReportDocument(
       await deps.withTimeout(
         (async () => {
           const sumDb = await openBroadcastSessionSummaryDb();
-          const pastLiveIds = await listRecentUniqueBroadcastLiveIds(sumDb, {
-            limit: 12,
-            excludeLiveId: lid
+          // 40 配信まで遡り、同じ配信者の配信を新しい順に最大 12(読む量は旧と同じ上限)。
+          const { sameLiveIds: pastLiveIds } = await listPastSameBroadcasterLiveIds(sumDb, {
+            ...kiramekiBroadcasterKey,
+            currentLiveId: lid,
+            limit: 12
           });
+          if (pastLiveIds.length === 0) return;
           const pastUserIdSet = new Set();
-          if (pastLiveIds.length > 0) {
-            // v0.1.509: 過去配信もチャンク移行後対応＋テール込みで userId を集める。
-            const pastArrays = await Promise.all(
-              pastLiveIds.map((id) => deps.readAllCommentsForLive(id))
-            );
-            for (const cs of pastArrays) {
-              for (const c of Array.isArray(cs) ? cs : []) {
-                const uid = String(/** @type {any} */ (c)?.userId || '').trim();
-                if (uid) pastUserIdSet.add(uid);
-              }
+          // v0.1.509: 過去配信もチャンク移行後対応＋テール込みで userId を集める。
+          const pastArrays = await Promise.all(
+            pastLiveIds.map((id) => deps.readAllCommentsForLive(id))
+          );
+          for (const cs of pastArrays) {
+            for (const c of Array.isArray(cs) ? cs : []) {
+              const uid = String(/** @type {any} */ (c)?.userId || '').trim();
+              if (uid) pastUserIdSet.add(uid);
             }
           }
           const currentUserKeys = aggregatedRooms
@@ -1623,7 +1629,7 @@ export async function buildHtmlReportDocument(
       ${embed ? '' : eventRankingSectionHtml}
 
       <div class="search-box">
-        <input id="q" type="search" placeholder="タイトル・配信者・タグ・メタ・script・コメントを横断検索（例: 珈琲 / まめ。２ / コーヒー / og:title）">
+        <input id="q" type="search" aria-label="記録を横断検索" placeholder="タイトル・配信者・タグ・メタ・script・コメントを横断検索（例: 珈琲 / まめ。２ / コーヒー / og:title）">
         <div id="searchResult" class="hint">検索対象: <span id="totalCount">0</span> 件</div>
       </div>
 

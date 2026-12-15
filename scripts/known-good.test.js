@@ -8,6 +8,9 @@ const feel = (over = {}) => ({
     pressToPaintMs: { value: 80, runs: [64, 80, 96] },
     idleChangesPerMin: { value: 0, runs: [0, 0, 0] },
     wrongPeople: { value: 0, runs: [0, 0, 0] },
+    videoSurfaceMiss: { value: 0, runs: [0, 0, 0] },
+    videoScrollMiss: { value: 0, runs: [0, 0, 0] },
+    marketingRepaints: { value: 0, runs: [0, 0, 0] },
     ...over,
   },
 });

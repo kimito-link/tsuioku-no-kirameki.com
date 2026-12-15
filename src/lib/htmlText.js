@@ -10,6 +10,7 @@
  *   従い、ここを正本(ESTABLISH_REHOME)にする。★新しく同じものを書かず、ここを import する。
  *
  * ■ この箱に入るもの: 「文字列 → HTML に安全に置ける文字列」の変換だけ。
+ *   (短く切るときに絵文字を割らない safeSlice も、化けた文字を画面に置かないためにここに置く)
  *   URL の意味的な検疫(ニコ生ユーザーページだけ通す等)は各 API モジュールの責務で、ここには入れない。
  */
 
@@ -57,3 +58,19 @@ export function formatNumberJa(n) {
   return JA_NUMBER_FORMAT ? JA_NUMBER_FORMAT.format(x) : x.toLocaleString('ja-JP');
 }
 
+/**
+ * `String(s).slice(0, end)` と同じ。ただし絵文字(2つで1文字)の途中で切らない。
+ * `slice(0, n)` は、切れ目が絵文字の真ん中に来ると半分だけ残って「�」や □ に化ける。
+ * 長さの数え方は slice と同じ(UTF-16 の単位)のまま、切れ目が真ん中なら 1 つ手前で切る。
+ * @param {unknown} s
+ * @param {number} end
+ * @returns {string}
+ */
+export function safeSlice(s, end) {
+  const t = String(s ?? '');
+  const n = Math.max(0, Math.floor(Number(end) || 0));
+  if (t.length <= n) return t;
+  const code = t.charCodeAt(n - 1);
+  // 切れ目のすぐ前が上位サロゲートなら、その対は残さない
+  return code >= 0xd800 && code <= 0xdbff ? t.slice(0, n - 1) : t.slice(0, n);
+}

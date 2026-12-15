@@ -55,7 +55,7 @@ describe('mlfY1WYFpEc の公開キャプチャで返信を分ける (0.1.2237)',
     const detail = buildViewerBehaviorPersonDetail(row);
     expect(detail.viewerReplies.some((r) => r.name === '@mickx_dreamer_YT')).toBe(true);
     expect(viewerBehaviorPersonDetailInnerHtml(detail)).toContain('@mickx_dreamer_YT');
-    expect(viewerBehaviorPersonDetailInnerHtml(detail)).toContain('視聴者の返信');
+    expect(viewerBehaviorPersonDetailInnerHtml(detail)).toContain('data-reply-creator="0"');
     expect(viewerBehaviorPersonDetailInnerHtml(detail)).toMatch(/投稿者の返信[\s\S]*なし/);
   });
 

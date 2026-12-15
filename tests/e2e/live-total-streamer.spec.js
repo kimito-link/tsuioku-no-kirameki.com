@@ -1,0 +1,194 @@
+/**
+ * /live/total/ で配信者を選ぶと、その配信者の応援者だけの順位に切り替わる。
+ * ?streamer= で開いても同じ人が選ばれ、まだ数えていない配信者は案内が出る。
+ * /live/ の配信カードからその配信者の順位へ行ける。
+ * 拡張は使わない。順位 API はフィクスチャで返す。
+ */
+import { test, expect } from '@playwright/test';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const NOW = Date.now();
+
+function board(rows) {
+  const r = rows.map(([uid, name, value], i) => ({ rank: i + 1, uid, name, value }));
+  return { key: 'all', people: r.length, rows: r };
+}
+
+function boards(gift, ad, comment) {
+  const one = (rows) => ({ week: { ...board(rows), key: '2026-12-07' }, month: { ...board(rows), key: '2026-12' }, all: board(rows) });
+  return { gift: one(gift), ad: one(ad), comment: one(comment) };
+}
+
+const TOTAL = {
+  ok: true, since: NOW - 3 * 86400000, at: NOW,
+  boards: boards([['11', '全体の一番', 9000]], [], [['12', '全体のコメント', 300]])
+};
+const STREAMERS = {
+  ok: true,
+  streamers: [
+    { id: '91000001', name: '配信者あかね', at: NOW, icon: '' },
+    { id: '91000002', name: '配信者そら', at: NOW - 1000, icon: '' }
+  ]
+};
+const BY_STREAMER = {
+  91000001: {
+    ok: true, streamer: { id: '91000001', name: '配信者あかね', icon: '' }, since: NOW - 86400000, at: NOW,
+    boards: boards([['21', 'あかね推し', 1200], ['22', 'ふたりめ', 300]], [['23', '広告の人', 500]], [['24', 'よく話す人', 88]])
+  }
+};
+
+const LIVES = {
+  ok: true, capturedAt: NOW, lives: [{
+    liveId: 'lv350000001', title: 'テスト配信', watchCount: 10, commentCount: 5, beginTime: Math.floor(NOW / 1000) - 600, endTime: 0,
+    watchUrl: 'https://live.nicovideo.jp/watch/lv350000001',
+    streamer: { id: '91000001', name: '配信者あかね', pageUrl: 'https://www.nicovideo.jp/user/91000001', icon50: '', icon150: '' },
+    thumbnail: { large: '', middle: '', small: '', micro: '' },
+    giftTotal: 100, adTotal: 0,
+    gift: { rankers: [{ rank: 1, supporterId: '21', supporterName: 'あかね推し', contribution: 100 }] },
+    ad: { ranking: [] }
+  }]
+};
+
+function mapPath(pathname) {
+  if (pathname === '/live' || pathname === '/live/') return 'tsuioku-no-kirameki/live/index.html';
+  if (pathname === '/live/total' || pathname === '/live/total/') return 'tsuioku-no-kirameki/live/total/index.html';
+  if (pathname.startsWith('/assets/') || pathname.startsWith('/images/')) return `tsuioku-no-kirameki${pathname}`;
+  if (pathname.startsWith('/app/') || pathname.startsWith('/extension/')) return pathname.slice(1);
+  return null;
+}
+
+function json(res, code, body) {
+  res.writeHead(code, { 'content-type': 'application/json; charset=utf-8' });
+  res.end(JSON.stringify(body));
+}
+
+function startServer() {
+  return new Promise((resolve, reject) => {
+    const server = createServer(async (req, res) => {
+      const url = new URL(req.url || '/', 'http://127.0.0.1');
+      if (url.pathname === '/api/live-ranking') {
+        const q = url.searchParams;
+        if (q.get('total') === '1') {
+          if (q.get('streamers') === '1') return json(res, 200, STREAMERS);
+          const sid = q.get('streamer');
+          if (sid) return BY_STREAMER[sid] ? json(res, 200, BY_STREAMER[sid]) : json(res, 404, { ok: false, error: 'not collected yet' });
+          return json(res, 200, TOTAL);
+        }
+        return json(res, 200, LIVES);
+      }
+      if (url.pathname.startsWith('/api/')) return json(res, 200, { ok: true });
+      const rel = mapPath(url.pathname);
+      if (!rel) {
+        res.writeHead(404);
+        res.end('no');
+        return;
+      }
+      try {
+        const body = await readFile(path.join(repoRoot, rel));
+        const type = rel.endsWith('.css') ? 'text/css; charset=utf-8'
+          : rel.endsWith('.js') ? 'text/javascript; charset=utf-8'
+            : rel.endsWith('.png') ? 'image/png'
+              : 'text/html; charset=utf-8';
+        res.writeHead(200, { 'content-type': type });
+        res.end(body);
+      } catch {
+        res.writeHead(404);
+        res.end('no');
+      }
+    });
+    server.listen(0, '127.0.0.1', () => resolve(server));
+    server.on('error', reject);
+  });
+}
+
+/** @type {import('node:http').Server} */
+let server;
+let base = '';
+
+test.beforeAll(async () => {
+  server = /** @type {any} */ (await startServer());
+  base = `http://127.0.0.1:${/** @type {any} */ (server.address()).port}`;
+});
+
+test.afterAll(async () => {
+  await new Promise((r) => server.close(r));
+});
+
+test('配信者を選ぶと、その配信者の応援者だけの順位に変わり URL に残る', async ({ page }) => {
+  await page.goto(`${base}/live/total/`);
+  await expect(page.locator('#total-root')).toContainText('全体の一番');
+  const sel = page.locator('#streamer');
+  await expect(sel.locator('option')).toHaveText(['全体（集めた配信の合計）', '配信者あかね', '配信者そら']);
+  await sel.selectOption('91000001');
+  await expect(page.locator('.total-head')).toContainText('配信者あかねの応援者');
+  await expect(page.locator('#total-root')).toContainText('あかね推し');
+  await expect(page.locator('#total-root')).toContainText('1,200pt');
+  await expect(page.locator('#total-root')).not.toContainText('全体の一番');
+  expect(new URL(page.url()).searchParams.get('streamer')).toBe('91000001');
+  await page.locator('label:has-text("全期間")').click();
+  await expect(page.locator('#total-root')).toContainText('よく話す人');
+  await sel.selectOption('');
+  await expect(page.locator('#total-root')).toContainText('全体の一番');
+  expect(new URL(page.url()).searchParams.get('streamer')).toBeNull();
+});
+
+test('?streamer= で開くとその人が選ばれ、まだ数えていない人は案内が出る', async ({ page }) => {
+  await page.goto(`${base}/live/total/?streamer=91000001`);
+  await expect(page.locator('.total-head')).toContainText('配信者あかねの応援者');
+  await expect(page.locator('#streamer')).toHaveValue('91000001');
+  await page.locator('#streamer').selectOption('91000002');
+  await expect(page.locator('#meta')).toContainText('この配信者はまだ数えていません');
+  await expect(page.locator('#total-root')).toBeEmpty();
+});
+
+test('/live/ の配信カードから、その配信者の応援者順位へ行ける', async ({ page }) => {
+  await page.goto(`${base}/live/`);
+  const link = page.locator('.streamer .to-total').first();
+  await expect(link).toHaveText('応援者順位');
+  await expect(link).toHaveAttribute('href', '/live/total/?streamer=91000001');
+});
+
+test('配信者の順位は X でシェアでき、全体の順位には出ない', async ({ page }) => {
+  await page.goto(`${base}/live/total/`);
+  await expect(page.locator('#total-root')).toContainText('全体の一番');
+  await expect(page.locator('#total-share')).toBeHidden();
+  await expect(page).toHaveTitle('総合ランキング（ギフト・広告・コメント）― 追憶のきらめき');
+  await page.locator('#streamer').selectOption('91000001');
+  await expect(page).toHaveTitle('配信者あかねの応援者ランキング（ギフト・広告・コメント）― 追憶のきらめき');
+  const share = page.locator('#total-share .share-x');
+  await expect(share).toBeVisible();
+  await expect(share).toHaveText('この順位を X でシェア');
+  await expect(share).toHaveAttribute('href', /streamer%3D91000001/);
+  await expect(share).toHaveAttribute('target', '_blank');
+  const href = new URL(String(await share.getAttribute('href')));
+  expect(href.origin + href.pathname).toBe('https://x.com/intent/post');
+  expect(href.searchParams.get('url')).toBe('https://tsuioku-no-kirameki.com/live/total/?streamer=91000001');
+  expect(href.searchParams.get('text')).toContain('配信者あかねの応援者（今週）');
+  expect(href.searchParams.get('text')).toContain('ギフト1位 あかね推しさん');
+  await page.locator('label:has-text("全期間")').click();
+  await expect(share).toHaveAttribute('href', /%E5%85%A8%E6%9C%9F%E9%96%93/);
+  await page.locator('#streamer').selectOption('91000002');
+  await expect(page.locator('#meta')).toContainText('この配信者はまだ数えていません');
+  await expect(page.locator('#total-share')).toBeHidden();
+});
+
+test('期間は URL に残り、?period= で開くとその期間で出て、シェアの URL にも付く', async ({ page }) => {
+  await page.goto(`${base}/live/total/?streamer=91000001&period=all`);
+  await expect(page.locator('.total-head')).toContainText('配信者あかねの応援者');
+  await expect(page.locator('input[name="period"][value="all"]')).toBeChecked();
+  await expect(page.locator('.total-head')).toContainText('全期間');
+  await expect(page.locator('#total-root')).toContainText('よく話す人');
+  const share = page.locator('#total-share .share-x');
+  const href = new URL(String(await share.getAttribute('href')));
+  expect(href.searchParams.get('url')).toBe('https://tsuioku-no-kirameki.com/live/total/?streamer=91000001&period=all');
+  expect(href.searchParams.get('text')).toContain('（全期間）');
+  await page.locator('label:has-text("今月")').click();
+  expect(new URL(page.url()).searchParams.get('period')).toBe('month');
+  expect(new URL(page.url()).searchParams.get('streamer')).toBe('91000001');
+  await page.locator('label:has-text("今週")').click();
+  expect(new URL(page.url()).searchParams.get('period')).toBeNull();
+});

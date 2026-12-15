@@ -6,6 +6,7 @@ import { nicoTimeshiftSnapshotFields } from '../lib/niconico/nicoTimeshift.js';
 import {
   extractLiveIdFromDom,
   extractLiveIdFromUrl,
+  isBroadcastId,
   isNicoLiveWatchUrl,
   isNicoVideoJpHost
 } from '../lib/broadcastUrl.js'; import { nonYoutubeVideoPageUrl } from '../lib/videoWatch/videoIdentity.js';
@@ -33,6 +34,7 @@ import {
   KEY_INLINE_FLOATING_ANCHOR,
   INLINE_FLOATING_ANCHOR_BOTTOM_LEFT,
   KEY_LAST_WATCH_URL,
+  KEY_CH_PROGRAM_ALIAS,
   KEY_POPUP_FRAME,
   KEY_POPUP_FRAME_CUSTOM,
   KEY_RECORDING,
@@ -76,6 +78,8 @@ import {
   KEY_PROFILE_RESOLVE_STATE
 } from '../lib/storageKeys.js';
 import { saveBroadcasterProfileAndFollowerSample } from '../lib/platform/followerSampleStore.js';
+import { applyFollowEntriesToBag, applyResolvedProfilesToBag, createProfileCacheChainWriter } from '../lib/profileCacheChainWriter.js';
+import { SELF_POST_NATIVE_DEDUPE_MS, sendSelfPostedRecentsOps } from '../lib/selfPostedRecentsOwner.js';
 import {
   pickLargestVisibleVideo,
   captureVideoToPngDataUrl
@@ -113,7 +117,7 @@ import {
 import {
   tailStorageKey,
   selectNewTailRows,
-  appendToTail,
+  appendToTailWithNdgrUpgrades,
   shouldCompactTail,
   countCommentNoLessRows,
   collectCommentNoKeys,
@@ -185,11 +189,7 @@ import {
   upsertUserCommentProfileFromEntry,
   upsertUserCommentProfileFromIntercept
 } from '../lib/userCommentProfileCache.js';
-import {
-  recordProfileResult,
-  shouldResolveProfile,
-  pruneProfileResolveMap
-} from '../lib/profileResolveState.js';
+import { shouldResolveProfile } from '../lib/profileResolveState.js';
 import { deriveAvatarUrlFromUid } from '../lib/deriveAvatarUrlFromUid.js';
 import {
   normalizeCommenterFollowMap,
@@ -219,7 +219,8 @@ import {
 } from '../lib/officialEventDomBundle.js';
 import { determineNorthStarLaneState } from '../lib/northStarLaneReason.js';
 import { makeLaneResult } from '../lib/northStarLaneResult.js';
-import { liveEndedStorageKey, buildLiveEndedFlag } from '../lib/liveEndedFlag.js';
+import { liveEndedStorageKey, buildLiveEndedFlagOnEnd, isLiveEndedFlagFromEarlierProgram } from '../lib/liveEndedFlag.js';
+import { mergeChProgramAlias, shouldWriteChProgramAlias } from '../lib/chProgramAlias.js';
 import {
   scrapeContributionRankingFromDom,
   hasContributionRankingDomSignal,
@@ -237,8 +238,9 @@ import {
   EVENT_SCORE_RANKING_STORAGE_PREFIX,
   validateEventScoreRankingRelayPayload
 } from '../lib/eventScoreRankingRelay.js';
-import { pickPrunableStorageKeys } from '../lib/prunableStorageKeys.js';
+import { pickPrunableStorageKeys, staleLiveEndedKeys, stalePerLiveCapturedAtKeys } from '../lib/prunableStorageKeys.js';
 import { pruneStaleHighlightLedgers } from '../lib/highlightLedger.js';
+import { pruneDerivedCaches, shouldRunDerivedCachePrune } from '../lib/derivedCachePrune.js';
 // ★v0.1.1393: 公式「なふだを表示」トグルをPOPから操作する(探し方は lib 側=テスト可能)。
 import {
   findNameplateToggle, readToggleState, decideNameplateClick
@@ -402,6 +404,7 @@ import {
 import { observeAdRanking, adObservationStorageKey } from '../lib/adObservationLog.js';
 import {
   normalizeEventParticipationResponse,
+  pickEventParticipationOnAir,
   eventParticipationStorageKey,
   EVENT_PARTICIPATION_STORAGE_PREFIX,
   EVENT_PARTICIPATION_FETCH_MESSAGE_TYPE
@@ -410,7 +413,8 @@ import {
   giftHistoryThrowsStorageKey,
   buildGiftSubAppPayloadFromDomRelay,
   buildKokenGiftPersistPayload,
-  mergeGiftSubAppHistoryPayload
+  mergeGiftSubAppHistoryPayload,
+  resolveKokenGiftHistoryTarget
 } from '../lib/kokenGiftHistoryApi.js';
 import { fetchKokenGiftHistoryAllViaExtension } from '../lib/kokenGiftHistoryFetchClient.js';
 import { shouldRunExternalFetchWhileHidden } from '../lib/hiddenTabExternalFetchGate.js';
@@ -432,12 +436,22 @@ import { NICO_USER_FOLLOWING_FETCH_MESSAGE_TYPE } from '../lib/nicoUserFollowing
 import { extractNicoUserBroadcastStats } from '../lib/nicoUserProfilePage.js';
 import { normalizeBroadcasterProfileModel } from '../lib/broadcasterProfileCard.js';
 import { appendGiftEvents } from '../lib/giftEventStore.js';
+import { claimGiftCommentThrowKeys, countGiftNoticeRowsTogether, giftNoticeRowFacts } from '../lib/giftCommentThrowKey.js';
+import { createItemlessGiftHold } from '../lib/giftItemlessHold.js';
+import { createGiftStorageRmw } from '../lib/giftStorageRmw.js';
 import { resolveGiftSenderBucketKey } from '../lib/giftSenderObservation.js';
-import { resolveWatchPageContext } from '../lib/watchContext.js';
+import { resolveWatchPageContext, withStorageLiveId } from '../lib/watchContext.js';
+import {
+  chStorageIsHolding,
+  chStorageNeedsProgramLookup,
+  decideChStorageLiveId,
+  pickStorageWatchUrl,
+  storageIdForUrlId
+} from '../lib/chStorageLiveId.js';
 import { buildStorageWriteErrorPayload } from '../lib/storageErrorState.js';
 import {
   computeInlinePanelLayout,
-  effectiveInlinePanelPlacement,
+  effectiveInlinePanelPlacement, shouldRescueAnchoredToolbar, dockHostBottomCss, INLINE_PANEL_VENUE_CLEAR_PX,
   INLINE_VIEWPORT_BESIDE_MIN_WIDTH,
   selectBestPlayerRectIndex
 } from '../lib/inlinePanelLayout.js';
@@ -477,7 +491,10 @@ import {
   pickProgramBeginAt,
   pickPlanningEventId,
   pickIsEventParticipating,
-  describeEmbeddedProgramElapsed
+  describeEmbeddedProgramElapsed,
+  pickApiProgramLvForBroadcastId,
+  pickEndedProgramEndAt,
+  pickProgramStatus
 } from '../lib/embeddedDataExtract.js';
 import { countRecentActiveUsers } from '../lib/concurrentEstimate.js';
 import {
@@ -516,6 +533,7 @@ import {
 import { crawlNdgrForward } from '../lib/ndgrForwardCrawl.js';
 import { computeBackfillFlushThreshold } from '../lib/backfillFlushThreshold.js';
 import {
+  isPageScrollKeyEvent,
   shouldDeferDomHarvestDuringScroll,
   shouldDeferVisibleScanDuringScroll
 } from '../lib/domHarvestScrollDefer.js';
@@ -540,10 +558,13 @@ import {
   isBackfillAutoJustEnabledFromChange
 } from '../lib/backfillOptIn.js';
 import { deriveBackfillCapturedAt } from '../lib/backfillCapturedAt.js';
+import { stampNdgrRowsCapturedAt } from '../lib/ndgrChatCapturedAt.js';
+import { countRecordRows, settleFoldedTail, mergeFreshIntoRecentRing } from '../lib/ndgrSameNoUpgrade.js';
 import {
   isSwBackfillStagedForLive,
   swBackfillStagedKey
 } from '../lib/swBackfillStaging.js';
+import { foldSwBackfillStagingOnce } from '../lib/swBackfillStagingFold.js';
 import {
   KEY_BACKFILL_SW_MODE,
   shouldTriggerSwBackfill
@@ -551,7 +572,7 @@ import {
 import {
   backfillHeartbeatKey,
   buildBackfillHeartbeat,
-  mergeHeartbeatLidIndex,
+  mergeHeartbeatLidIndex, heartbeatKeysDroppedFromIndex,
   KEY_BACKFILL_HEARTBEAT_INDEX,
   KEY_BACKFILL_BG_KICK_ENABLED
 } from '../lib/backfillHeartbeat.js';
@@ -586,7 +607,7 @@ import {
   isExtensionContextAlive
 } from '../lib/reportSilentError.js';
 import { cleanNdgrChatRows } from '../lib/cleanNdgrChatRows.js';
-import { arrivalCaptureExtras, ndgrFlushDedupKey } from '../lib/ndgrFlushDedupKey.js';
+import { foldNdgrFlushRows } from '../lib/ndgrFlushDedupKey.js';
 import { stampArrivalCapture } from '../lib/arrivalNoticeRows.js';
 import {
   parseGiftCommentText,
@@ -641,7 +662,7 @@ import { DEEP_HARVEST_REASONS } from '../lib/deepHarvestReason.js';
 import { formatPipelinePhase } from '../lib/commentPipelineLog.js';
 import { planDeepExportSweep } from '../lib/deepExportPolicy.js';
 import { applyInlineHostPlacementReset } from '../lib/inlineHostLayoutReset.js';
-import { filterValidSelfPostedRecents } from '../lib/selfPostedMatcher.js';
+import { filterValidSelfPostedRecents, pickSelfPostedMarks } from '../lib/selfPostedMatcher.js';
 import {
   mergeNdgrBacklogWithCap,
   shouldDeferNdgrFlushUntilLiveId
@@ -766,11 +787,6 @@ let lastTabVisibleHarvestAt = 0;
  */
 const RANKING_VISIBLE_RETRY_MIN_MS = 60_000;
 let lastRankingVisibleRetryAt = 0;
-const MAX_SELF_POSTED_ITEMS = 48;
-const SELF_POST_RECENT_TTL_MS = 24 * 60 * 60 * 1000;
-const SELF_POST_NATIVE_DEDUPE_MS = 5000;
-const SELF_POST_MATCH_LATE_MS = 10 * 60 * 1000;
-const SELF_POST_MATCH_EARLY_MS = 30 * 1000;
 const AUTO_BACKUP_LIVES_MAX = 40;
 const SNAPSHOT_LINK_RELS = new Set([
   'alternate',
@@ -1301,6 +1317,7 @@ const inlineHostLeave = createInlineHostLeaveClock({
  *   autoOpenLastStatus: string,
  *   giftSenders: Map<string, { count: number, lastAt: number }>,
  *   giftCommentObservations: Map<string, { sender: string, item: string, point: number, firstObservedAt: number }>,
+ *   giftCommentThrowSeen: Map<string, { nos: Set<string>, count: number }>,
  *   giftCommentHarvestRunCount: number,
  *   giftCommentHarvestLastAt: number
  * }}
@@ -1329,6 +1346,7 @@ function getRankingLifetimeDiag() {
       giftSenders: new Map(),
       /** @type {Map<string, { sender: string, item: string, point: number, firstObservedAt: number }>} */
       giftCommentObservations: new Map(),
+      giftCommentThrowSeen: new Map(),
       giftCommentHarvestRunCount: 0,
       giftCommentHarvestLastAt: 0
     };
@@ -1372,83 +1390,61 @@ function recordGiftSenderObservation(userId, nickname) {
   }
 }
 
+// v0.1.786 の有界化 + 同じキーへの更新を順番に流す(NDGR とコメント本文のギフトの上書き消失を防ぐ)。
+const boundedGiftStorageRmw = createGiftStorageRmw({
+  get: (key) => chrome.storage.local.get(key),
+  set: (items) => chrome.storage.local.set(items),
+  timeoutMs: GIFT_STORAGE_RMW_TIMEOUT_MS
+});
+
 /**
- * v0.1.786 記録停止/会場空/状態ページ固まりの根治: ギフトの storage 更新(get→merge→set)を
- *   有界化する共通ヘルパー。
- *
- * 真因(最強モード会議7体一致+司令塔の実コード裏取り): ギフトの read-modify-write は3経路
- *   (v0.1.780 コメント由来 nls_gift_events / v0.1.207 NDGR nls_gift_events / v0.1.214 NDGR
- *   nls_gift_users)とも【生の chrome.storage.local.get/set で有界化されていなかった】。共有
- *   chrome.storage.local(単一 LevelDB・全 watch タブ+popup+status+会場で共有)が多タブで stall
- *   すると、これらの get/set の await が【reject でなく永久 pending】化し、storage 操作キューの
- *   スロットを解放せず居座る。コメント persist 本体は runStorageOpWithTimeout で有界化済み(timeout→
- *   requeue で回復)だが、ギフト経路だけが無界で、永久 pending を積み上げて共有 storage を飢餓させ、
- *   記録 persist / 会場 roster / status の read を巻き込んで止めていた(=3症状同時)。
- *   ※ 配列肥大は無関係(appendGiftEvents は500・mergeGiftUsers は2000で cap 済み)=会議の「肥大化」説は
- *     司令塔が cap を確認して棄却。真因は【無界 pending の積み上げ】。
- *
- * 修正: get と set の両方を runStorageOpWithTimeout で有界化。timeout したら静かに諦める
- *   (ギフトは記録本体より優先度が低い・次のギフトで再試行される)。これでギフト経路が永久 pending
- *   スロットを握り続けるのを止め、共有 storage の飢餓を断つ。
- *
- * @param {string} storageKey
- * @param {(existing: any[]) => { next: any[], storageTouched: boolean }} mergeFn
- * @param {(err: unknown) => void} [onError]
- * @returns {Promise<void>}
+ * NDGR のギフトを2つの保存先へ書く(送り主一覧 nls_gift_users_<lv> と個別 event nls_gift_events_<lv>)。
+ * v0.1.786: 有界化(boundedGiftStorageRmw)。生 get/set だと共有 storage stall で永久 pending 化する。
+ * @param {string} lidForGift
+ * @param {Array<Record<string, any>>} users
+ * @param {number} at 届いた時刻(待たせたアイテム無しの1件は待つ前の時刻)
  */
-async function boundedGiftStorageRmw(storageKey, mergeFn, onError) {
-  try {
-    const bag = await runStorageOpWithTimeout(
-      () => chrome.storage.local.get(storageKey),
-      GIFT_STORAGE_RMW_TIMEOUT_MS
-    );
-    const existing = Array.isArray(bag[storageKey]) ? bag[storageKey] : [];
-    const { next, storageTouched } = mergeFn(existing);
-    if (!storageTouched) return;
-    await runStorageOpWithTimeout(
-      () => chrome.storage.local.set({ [storageKey]: next }),
-      GIFT_STORAGE_RMW_TIMEOUT_MS
-    );
-  } catch (err) {
-    // STORAGE_OP_TIMED_OUT(共有 storage stall)は静かに諦める=スロットを解放して飢餓を断つ。
-    //   次のギフトで再試行される。それ以外の実エラーだけ onError へ。
-    if (err === STORAGE_OP_TIMED_OUT) return;
-    if (typeof onError === 'function') onError(err);
-  }
+function writeNdgrGiftUsers(lidForGift, users, at) {
+  if (!lidForGift || !users.length || !hasExtensionContext()) return;
+  /** @param {unknown} err */
+  const onGiftWriteError = (err) => {
+    if (!isContextInvalidatedError(err) && hasExtensionContext()) {
+      setStorageLocalSilent({ [KEY_STORAGE_WRITE_ERROR]: buildStorageWriteErrorPayload(lidForGift, err) }, { warn: false });
+    }
+  };
+  void boundedGiftStorageRmw(giftUsersStorageKey(lidForGift), (existing) => mergeGiftUsers(existing, /** @type {any} */ (users)), onGiftWriteError);
+  void boundedGiftStorageRmw(`nls_gift_events_${lidForGift}`, (existing) => appendGiftEvents(existing, users, at), onGiftWriteError);
 }
+
+/** #1334: 1回の投げで先に届く「アイテム無しの1件」を、片割れが来るまで少し待たせる(giftItemlessHold)。 */
+const ndgrGiftItemlessHold = createItemlessGiftHold({ onFlush: writeNdgrGiftUsers });
 
 /**
  * 0.1.176: パース済ギフトコメントを lifetime に蓄積する共通関数。
- * DOM 経路と NDGR 経路の両方から呼ばれる。rawText を key に重複排除。
- *
+ * DOM 経路と NDGR 経路の両方から呼ばれる。本文+コメント番号で重複排除(同じギフトの2回投げも2件)。
  * 0.1.177: rank（順位プレフィックス由来）も保存して診断 JSON で使う。
- *
  * @param {{ sender: string, item: string, point: number, rank?: number }} parsed
  * @param {string} rawText
+ * @param {unknown} [commentNo] 分かるときのコメント番号(無ければ本文だけで1回と数える)
+ * @param {number} [seenTogether] #1341: 番号の無い同じ本文の行が、1回の走査で同じコメント欄にいくつ並んでいたか
  */
-function recordGiftCommentObservation(parsed, rawText) {
+function recordGiftCommentObservation(parsed, rawText, commentNo, seenTogether) {
   const _d = getRankingLifetimeDiag();
-  const key = String(rawText || '').trim();
-  if (!key) return;
-  if (_d.giftCommentObservations.has(key)) return;
-  /** @type {{ sender: string, item: string, point: number, rank?: number, firstObservedAt: number }} */
-  const entry = {
-    sender: parsed.sender,
-    item: parsed.item,
-    point: parsed.point,
-    firstObservedAt: Date.now()
-  };
-  if (typeof parsed.rank === 'number' && Number.isFinite(parsed.rank)) {
-    entry.rank = parsed.rank;
+  const keys = claimGiftCommentThrowKeys(_d.giftCommentThrowSeen, rawText, commentNo, seenTogether).filter((k) => !_d.giftCommentObservations.has(k));
+  if (!keys.length) return;
+  for (const key of keys) {
+    /** @type {{ sender: string, item: string, point: number, rank?: number, firstObservedAt: number }} */
+    const entry = { sender: parsed.sender, item: parsed.item, point: parsed.point, firstObservedAt: Date.now() };
+    if (typeof parsed.rank === 'number' && Number.isFinite(parsed.rank)) entry.rank = parsed.rank;
+    _d.giftCommentObservations.set(key, entry);
   }
-  _d.giftCommentObservations.set(key, entry);
   // v0.1.780: 会場の投げ演出は nls_gift_events_<lv> を主トリガにするが、NDGR 構造化 gift event は
   //   配信によって来ない(実機 gifts:0・giftPoints はある)。DOM スキャンで拾えたギフトコメントも
   //   同じ storage へ append し、会場が確実に投げられるようにする(唯一拾えている経路を会場へ流す)。
   //   userId は gift コメントからは取れない(名無しが多い)→空のまま=会場側は crowdBubbleAnchor 起点。
   if (liveId && hasExtensionContext()) {
     const eventsKey = `nls_gift_events_${liveId}`;
-    const incoming = [{ userId: '', nickname: parsed.sender, itemName: parsed.item, point: parsed.point }];
+    const incoming = keys.map(() => ({ userId: '', nickname: parsed.sender, itemName: parsed.item, point: parsed.point }));
     // v0.1.786: 有界化(boundedGiftStorageRmw)で永久 pending スロットの積み上げを防ぐ。
     void boundedGiftStorageRmw(
       eventsKey,
@@ -1538,11 +1534,13 @@ function harvestGiftCommentsFromCommentTableDom() {
     const giftRows = document.querySelectorAll('[data-comment-type="gift"]');
     probe.giftRowCount = giftRows.length;
     let sampled = 0;
+    /** @type {{ p: NonNullable<ReturnType<typeof parseGiftCommentText>>, text: string, commentNo: unknown, group: unknown }[]} */
+    const found = [];
     for (const row of giftRows) {
       if (!(row instanceof HTMLElement)) continue;
       if (isInsideRecommendedLiveSection(row)) continue;
-      const textEl = row.querySelector('.comment-text');
-      const trimmed = (textEl?.textContent || '').trim();
+      const facts = giftNoticeRowFacts(row);
+      const trimmed = facts.text;
       if (sampled < 3 && trimmed) {
         probe.giftRowSamples.push(trimmed.slice(0, 100));
         sampled += 1;
@@ -1551,9 +1549,12 @@ function harvestGiftCommentsFromCommentTableDom() {
       const p = parseGiftCommentText(trimmed);
       if (p) {
         probe.parsedCount += 1;
-        recordGiftCommentObservation(p, trimmed);
+        // #1341: 実配信のギフト通知は番号セルが空。同じコメント欄(grid)に同じ本文の行がいくつ並ぶかで数える。
+        found.push({ p, ...facts });
       }
     }
+    const together = countGiftNoticeRowsTogether(found);
+    for (const f of found) recordGiftCommentObservation(f.p, f.text, f.commentNo, together.get(f.text) || 1);
   } catch { /* no-op */ }
 
   /** @type {any} */ (globalThis).__nls_gift_comment_scan_probe__ = {
@@ -1647,6 +1648,132 @@ function detectWatchProgramEndedFromDom() {
   return candidates.some((t) => isWatchProgramEndedText(t));
 }
 
+/** ch タブで「前の番組の終了の印」を確かめ済みの番組(`ch…|lv…`)。同じ番組では 1 回だけ読む。 */
+let earlierProgramEndedMarkerCheckedFor = '';
+
+/**
+ * チャンネル放送(ch…)のタブで、先週など【前の番組】が終わったときの印(nls_live_ended_ch…)が
+ * 残っていたら消す(2026-12-14)。`watch/ch…` は毎回そのチャンネルの今の番組を出すので、
+ * 残った印のせいで今日の放送が開いた瞬間から「終了」扱い・経過時間が先週の値で止まっていた。
+ * 番組 ID(lv…)は埋め込みデータから socialGroup の一致を確かめて決める(決められなければ何もしない)。
+ */
+function maybeDropEarlierProgramEndedMarker() {
+  const lid = chStorageState ? chStorageState.ch : String(liveId || '').trim().toLowerCase(); // B2: liveId は lv… のことがあるので URL の ch…
+  if (!lid.startsWith('ch') || !isBroadcastId(lid)) return;
+  let props = null;
+  try {
+    props = extractEmbeddedDataProps(document);
+  } catch {
+    props = null;
+  }
+  const programLv = pickApiProgramLvForBroadcastId(props, lid);
+  if (!programLv) return;
+  maybePublishChProgramAlias(lid, programLv, props);
+  maybeSwitchChProgramOnPatrol(lid, programLv);
+  const checkedFor = `${lid}|${programLv}`;
+  if (earlierProgramEndedMarkerCheckedFor === checkedFor) return;
+  earlierProgramEndedMarkerCheckedFor = checkedFor;
+  const beginAtMs = pickProgramBeginAt(props);
+  const key = liveEndedStorageKey(lid);
+  try {
+    chrome.storage.local
+      .get(key)
+      .then((bag) => {
+        if (!isLiveEndedFlagFromEarlierProgram(bag?.[key], { programLv, programBeginAtMs: beginAtMs })) return;
+        return chrome.storage.local.remove(key);
+      })
+      .catch(() => {});
+  } catch {
+    /* context invalidated 時は無視 */
+  }
+}
+
+/*
+ * PR B2(2026-12-14): ch のタブの保存 ID。決め方は src/lib/chStorageLiveId.js(番組が分かれば lv…・起動時は最大 5 秒待ち・
+ * 分からなければ ch…・同じ URL のまま番組が替われば新しい lv…)。開いた URL のままのときだけ埋め込みデータを信用する。
+ */
+let chStorageState = /** @type {import('../lib/chStorageLiveId.js').ChStorageState | null} */ (null);
+let watchUrlBroadcastId = '', chStorageBootUrlId = /** @type {string | null} */ (null), chStorageUrlStable = true;
+
+/** @param {string|null} urlId タブの URL の放送 ID @returns {string|null} 保存 ID(番組を待っている間は null) */
+function resolveContentStorageLiveId(urlId) {
+  const id = String(urlId || '').trim().toLowerCase();
+  if (chStorageBootUrlId == null) chStorageBootUrlId = id;
+  else if (id !== chStorageBootUrlId) chStorageUrlStable = false;
+  watchUrlBroadcastId = id;
+  let props = null;
+  try { if (chStorageNeedsProgramLookup(id, chStorageState)) props = extractEmbeddedDataProps(document); } catch { props = null; }
+  const d = decideChStorageLiveId({
+    urlId: id,
+    programLv: props ? pickApiProgramLvForBroadcastId(props, id) : '',
+    state: chStorageState,
+    nowMs: Date.now(),
+    trusted: chStorageUrlStable && id === chStorageBootUrlId,
+    allowHold: liveId == null
+  });
+  chStorageState = d.state;
+  if (d.kind === 'lv') maybePublishChProgramAlias(id, String(d.storageId), props); // 対応表を lv… の最初の書き込みより先に
+  return d.storageId;
+}
+
+/** 起動時: ch のタブで番組が決まるまで(最大 CH_STORAGE_HOLD_MS)待ってから記録を始める(1 番組を ch…/lv… に割らない)。 */
+async function waitForChStorageDecision() {
+  for (let i = 0; i < 40 && liveId == null && chStorageIsHolding(chStorageState); i += 1) {
+    await new Promise((r) => setTimeout(r, 250));
+    syncLiveIdFromLocation();
+  }
+}
+
+/** 見回り: 同じ ch の URL のまま番組が替わったら(終了→次の枠)新しい lv… へ(syncLiveIdFromLocation が別の配信としてリセット)。 */
+function maybeSwitchChProgramOnPatrol(lid, programLv) {
+  if (!chStorageState || chStorageState.ch !== lid || !chStorageUrlStable) return;
+  const d = decideChStorageLiveId({ urlId: lid, programLv, state: chStorageState, nowMs: Date.now() });
+  chStorageState = d.state;
+  if (d.kind === 'program_change') syncLiveIdFromLocation();
+}
+
+/** ch→lv の対応を最後に書いた番組(`ch…|lv…`)と時刻。番組が変わったとき・6 時間ごとにだけ書く。 */
+let chProgramAliasWrittenFor = '';
+let chProgramAliasWrittenAt = 0;
+
+/**
+ * チャンネル放送(ch…)のタブで決めた「今の番組(lv…)」を対応表(nls_ch_program_alias_v1)に残す(2026-12-14・土台)。
+ * 読む側はまだ使わない(保存キーは今までどおり ch…)。次の段階で全部の読み手を broadcastUrl.js の
+ * canonicalBroadcastId にそろえてから切り替える。programLv は呼び出し側が socialGroup を確かめて決めたもの。
+ * @param {string} lid タブの放送 ID(ch…)
+ * @param {string} programLv 今の番組(lv…)
+ * @param {unknown} props 埋め込みデータ(開始時刻を読む)
+ */
+function maybePublishChProgramAlias(lid, programLv, props) {
+  const nowMs = Date.now();
+  if (
+    !shouldWriteChProgramAlias({
+      ch: lid,
+      lv: programLv,
+      lastWrittenFor: chProgramAliasWrittenFor,
+      lastWrittenAt: chProgramAliasWrittenAt,
+      nowMs
+    })
+  ) {
+    return;
+  }
+  chProgramAliasWrittenFor = `${lid}|${programLv}`;
+  chProgramAliasWrittenAt = nowMs;
+  const beginAtMs = pickProgramBeginAt(props);
+  try {
+    chrome.storage.local
+      .get(KEY_CH_PROGRAM_ALIAS)
+      .then((bag) =>
+        chrome.storage.local.set({
+          [KEY_CH_PROGRAM_ALIAS]: mergeChProgramAlias(bag?.[KEY_CH_PROGRAM_ALIAS], lid, { lv: programLv, beginAtMs }, nowMs)
+        })
+      )
+      .catch(() => {});
+  } catch {
+    /* context invalidated 時は無視 */
+  }
+}
+
 function maybeRunEndedBulkHarvest() {
   if (!hasExtensionContext()) return;
   const now = Date.now();
@@ -1658,24 +1785,25 @@ function maybeRunEndedBulkHarvest() {
   //   tabs.query には残るため、「視聴中」で更新が止まった終了枠を区別できるようにする)。
   if (endedDetected) {
     const endedLv = String(liveId || '').trim().toLowerCase();
-    if (/^lv\d{1,15}$/.test(endedLv)) {
-      // ★v0.1.1535: 終了時の経過秒を凍結(begin 既知時のみ)。伸び続ける「配信時間46時間」を止める。
-      const bms = programBeginAtMs;
-      const elapsedSecAtEnd = (typeof bms === 'number' && Number.isFinite(bms) && bms > 0) ? Math.max(0, Math.floor((now - bms) / 1000)) : null;
-      try {
-        chrome.storage.local
-          .set({
-            [liveEndedStorageKey(endedLv)]: buildLiveEndedFlag({
-              liveId: endedLv,
-              endedAt: now,
-              elapsedSecAtEnd
-            })
-          })
-          .catch(() => {});
-      } catch {
-        /* context invalidated 時は無視 */
+    if (isBroadcastId(endedLv)) {
+      // チャンネル放送(ch…)も印を書く(lv だけだと終了後も「視聴中」と経過時間が伸び続けていた)。
+      //   どの番組(lv…)が終わったかも入れる(ch… のキーは毎週別の番組を指すため)。
+      const endedFlag = buildLiveEndedFlagOnEnd({
+        liveId: endedLv,
+        nowMs: now,
+        programBeginAtMs,
+        programLv: endedLv.startsWith('ch') ? resolveApiProgramLvForLiveId(endedLv) : endedLv
+      });
+      if (endedFlag) {
+        try {
+          chrome.storage.local.set({ [liveEndedStorageKey(endedLv)]: endedFlag }).catch(() => {});
+        } catch {
+          /* context invalidated 時は無視 */
+        }
       }
     }
+  } else {
+    maybeDropEarlierProgramEndedMarker();
   }
   if (
     !shouldRunEndedBulkHarvest({
@@ -1926,48 +2054,27 @@ async function flushNdgrChatRowsBatch(batch) {
   });
   if (!filteredBatch.length) return;
   batch = filteredBatch;
-  const byKey = new Map();
-  for (const r of batch) {
-    if (!r || typeof r !== 'object') continue;
-    const no = String(r.commentNo ?? '').trim();
-    const text = normalizeCommentText(r.text);
-    const uid = String(r.userId || '').trim();
-    // v0.1.836 匿名(184)救済: 本文必須は維持しつつ、番号無しでも識別子(userId)があれば通す。
-    //   重複排除キーは行種で分岐(番号あり=従来と同値・番号無し=識別子+本文+位置)。
-    //   識別不能(番号も識別子も無い)行はキー null=受理しない。来場通知だけ本文と時刻で受理する。
-    if (!text) continue;
-    const capNum = Number(r.capturedAt);
-    const hasCap = Number.isFinite(capNum) && capNum > 0;
-    const k = ndgrFlushDedupKey({ commentNo: no, text, userId: uid, vpos: r.vpos, capturedAt: hasCap ? capNum : undefined });
-    if (!k) continue;
-    const nick = String(r.nickname || '').trim();
-    const prev = byKey.get(k);
-    const mUid = uid || String(prev?.userId || '').trim();
-    const mNick = nick || String(prev?.nickname || '').trim();
-    const vpos = prev && prev.vpos != null ? prev.vpos : r.vpos;
-    const prevCap = Number(prev?.capturedAt);
-    const keepCap = Number.isFinite(prevCap) && prevCap > 0 ? prevCap : (hasCap ? capNum : 0);
-    byKey.set(k, {
-      commentNo: no,
-      text,
-      userId: mUid || null,
-      ...(mNick ? { nickname: mNick } : {}),
-      ...(vpos != null ? { vpos } : {}),
-      ...(keepCap > 0 ? { capturedAt: keepCap } : {}),
-      ...arrivalCaptureExtras(r, prev)
-    });
-  }
-  const merged = [...byKey.values()].map((r) => {
-    const uid = String(r.userId || '').trim();
-    const nick = anonymousNicknameFallback(uid, r.nickname);
-    return nick ? { ...r, nickname: nick } : r;
-  });
+  // 重複を1行にし保存の形へ作り直す(184・アカウント種別も残す)。中身は lib の foldNdgrFlushRows。
+  const merged = foldNdgrFlushRows(batch);
   for (const r of merged) {
     const u = String(r.userId || '').trim();
     const n = String(r.nickname || '').trim();
     if (u && n) interceptedNicknames.set(u, n);
   }
-  await persistCommentRows(merged, { source: COMMENT_INGEST_SOURCE.NDGR });
+  // タイムシフト等で「見た時刻」が入らないよう、書かれた時刻(backfill と同じ 基準時刻+vpos)を入れる。
+  maybeFillProgramBeginFromEmbeddedData();
+  const stamped = stampNdgrRowsCapturedAt(merged, { programStartMs: programBeginAtMs, programEnded: isProgramEndedForNdgrVpos(), nowMs: Date.now() });
+  await persistCommentRows(stamped, { source: COMMENT_INGEST_SOURCE.NDGR });
+}
+
+/** NDGR 行の時刻用: 番組が終わっている(埋め込みデータの status か画面の終了表示)か。 */
+function isProgramEndedForNdgrVpos() {
+  if (_lastEndedDetected) return true;
+  try {
+    return pickProgramStatus(extractEmbeddedDataProps(document)) === 'ENDED';
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -2073,35 +2180,12 @@ async function flushInterceptViewerJoin(viewers) {
     }
   }
   try {
-    const bag = await chrome.storage.local.get(KEY_USER_COMMENT_PROFILE_CACHE);
-    const profileMap = normalizeUserCommentProfileMap(bag[KEY_USER_COMMENT_PROFILE_CACHE]);
-    let cacheTouched = false;
-    for (const v of applied) {
-      const uid = String(v.userId || '').trim();
-      if (!uid) continue;
-      const nick = String(v.nickname || '').trim();
-      const iconUrl = isHttpAvatarUrl(v.iconUrl)
-        ? String(v.iconUrl || '').trim()
-        : '';
-      if (
-        upsertUserCommentProfileFromEntry(profileMap, {
-          userId: uid,
-          nickname: nick,
-          avatarUrl: iconUrl
-        }, {
-          broadcasterUid: broadcasterUidCache,
-          broadcasterIconUrl: broadcasterIconUrlCache
-        })
-      ) {
-        cacheTouched = true;
-      }
-    }
-    if (cacheTouched) {
-      await chrome.storage.local.set({ [KEY_USER_COMMENT_PROFILE_CACHE]: profileMap });
-    }
+    // 記録チェーンに並べて読み直してから足す(並走した入室・コメント記録・解決の分を古い地図で消さない)。
+    const entries = applied.map((v) => ({ userId: String(v.userId || '').trim(), nickname: String(v.nickname || '').trim(), avatarUrl: isHttpAvatarUrl(v.iconUrl) ? String(v.iconUrl || '').trim() : '' }));
+    await profileCacheWriter.upsertProfiles(entries, { broadcasterUid: broadcasterUidCache, broadcasterIconUrl: broadcasterIconUrlCache });
     await chrome.storage.local.remove(KEY_STORAGE_WRITE_ERROR);
   } catch (err) {
-    if (isContextInvalidatedError(err) || !hasExtensionContext()) return;
+    if (err === STORAGE_OP_TIMED_OUT || isContextInvalidatedError(err) || !hasExtensionContext()) return;
     try {
       await chrome.storage.local.set({
         [KEY_STORAGE_WRITE_ERROR]: buildStorageWriteErrorPayload(liveId, err)
@@ -2449,7 +2533,7 @@ window.addEventListener('message', (e) => {
         const text = String(/** @type {any} */ (x).text ?? '').trim();
         if (!text) continue;
         const p = parseGiftCommentText(text);
-        if (p) recordGiftCommentObservation(p, text);
+        if (p) recordGiftCommentObservation(p, text, /** @type {any} */ (x).commentNo ?? /** @type {any} */ (x).no);
       }
       const cleaned = cleanNdgrChatRows(raw);
       if (cleaned.length) schedulePersistNdgrChatRows(cleaned);
@@ -2470,35 +2554,9 @@ window.addEventListener('message', (e) => {
       }
     }
     if (Array.isArray(raw) && raw.length && liveId && hasExtensionContext()) {
-      const lidForGift = liveId;
-      // v0.1.786: NDGR ギフトの storage 更新も有界化(boundedGiftStorageRmw)。生 get/set のままだと
-      //   共有 storage stall で永久 pending 化しスロットを握り続け、記録/会場/status を巻き込んで止める。
-      /** @param {unknown} err */
-      const onGiftWriteError = (err) => {
-        if (!isContextInvalidatedError(err) && hasExtensionContext()) {
-          setStorageLocalSilent(
-            { [KEY_STORAGE_WRITE_ERROR]: buildStorageWriteErrorPayload(lidForGift, err) },
-            { warn: false }
-          );
-        }
-      };
-      // 既存: throwCount 集約版（nls_gift_users_<liveId>）
-      void boundedGiftStorageRmw(
-        giftUsersStorageKey(lidForGift),
-        (existing) => mergeGiftUsers(existing, raw),
-        onGiftWriteError
-      );
-
-      // v0.1.207 Phase A: 個別 event の時系列ストア（nls_gift_events_<liveId>）
-      // proto 準拠 decoder（v0.1.204 Patch B）+ payload 拡張（v0.1.205 prep
-      // Patch C-1）で取れる itemId / itemName / point / message /
-      // contributionRank を保存。popup の ranking / 履歴 / avatar 補完で
-      // 使う（DOM 統合は v0.1.208 以降の別 PR）。
-      void boundedGiftStorageRmw(
-        `nls_gift_events_${lidForGift}`,
-        (existing) => appendGiftEvents(existing, raw, Date.now()),
-        onGiftWriteError
-      );
+      // #1334: アイテム無しの1件は片割れ(アイテム付き)を少し待つ。今保存してよいものだけ書く。
+      const pass = ndgrGiftItemlessHold.take(liveId, raw);
+      if (pass.length) writeNdgrGiftUsers(liveId, pass, Date.now());
     }
     return;
   }
@@ -3947,7 +4005,9 @@ function ensureInlinePopupIframe(host) {
       )
         .trim()
         .toLowerCase();
-      if (/^lv\d+$/.test(ownLv)) u.searchParams.set('lv', ownLv); else { const videoPage = nonYoutubeVideoPageUrl(window.location.href); if (videoPage) u.searchParams.set('nlpage', videoPage); }
+      // チャンネル放送（/watch/ch…）も自タブ ID として渡す。lv だけに絞ると ch タブの
+      //   パネルが自分の ID を持てず、前面の別タブの放送を表示してしまう。
+      if (isBroadcastId(ownLv)) u.searchParams.set('lv', ownLv); else { const videoPage = nonYoutubeVideoPageUrl(window.location.href); if (videoPage) u.searchParams.set('nlpage', videoPage); }
       // v0.1.1092: コメント即時プッシュレーン(storage迂回)の照合 nonce。lv と同じく
       //   自タブ内で完結する経路で iframe へ渡す(postMessage 側は data.nonce で照合する)。
       u.searchParams.set(NLS_LIVE_COMMENT_PUSH_NONCE_PARAM, ensureInstantPushNonce());
@@ -4428,7 +4488,7 @@ function ensureInlinePanelCloseButton(host) {
 
  *   `ensureInlineHostReflowListener` の resize listener で再呼び出しして追従する。
  */
-function renderInlinePanelDockBottomHost() {
+function renderInlinePanelDockBottomHost(bottomOffsetPx = 0) {
   if (inlineHostLeave.blockShow()) return;
   const host = ensureInlinePopupHost();
   clearInlineHostFloatingLayout(host);
@@ -4477,7 +4537,7 @@ function renderInlinePanelDockBottomHost() {
   host.style.position = 'fixed';
   host.style.left = '0';
   host.style.right = '0';
-  host.style.bottom = 'env(safe-area-inset-bottom, 0px)';
+  host.style.bottom = dockHostBottomCss(bottomOffsetPx);
   host.style.top = '';
   host.style.width = '100%';
   host.style.maxWidth = '100%';
@@ -5729,6 +5789,7 @@ function renderInlineHostAnchoredToVideo(video) {
       iframe.style.removeProperty('max-height');
     }
   }
+  if (shouldRescueAnchoredToolbar({ beside: !!besideFlexRowColumn, insertAfter, bodyFallback: !!hostAttachFallbackBody, scrollHeight: document.documentElement.scrollHeight, venueOpen: document.documentElement.classList.contains('nlsb-venue-open'), viewportHeight: viewport.innerHeight })) { publishInlinePanelLayoutRenderSnapshot(false, false, null); renderInlinePanelDockBottomHost(INLINE_PANEL_VENUE_CLEAR_PX); return; }
   // ★v0.1.1255: 4行に分かれていた「見せる」を1操作に(片方だけ書く事故を構造的に断つ)。
   setInlineHostVisible(host, true, 'anchored_show');
   publishInlinePanelLayoutRenderSnapshot(
@@ -6140,7 +6201,7 @@ function buildGiftDiagnosticsBundle() {
   const aligned =
     !lid ||
     !urlLv ||
-    lid === String(urlLv).trim().toLowerCase();
+    lid === storageIdForUrlId(urlLv, chStorageState);
 
   const ndgrAttr = document.documentElement?.getAttribute('data-nls-ndgr') || '';
   const pickNum = (letter) => {
@@ -8880,58 +8941,34 @@ function readCommentEditorText(el) {
   return '';
 }
 
-/** @param {string} rawText */
+/**
+ * ページの入力欄から送ったコメントを、押した瞬間に控えへ足す(返り値は足した控え・重複なら null)。
+ * 欄が空くのを待ってから足すと、届いた自分のコメントが先に保存されて印が付かないことがある(#1354)。
+ * @param {string} rawText
+ */
 async function rememberNativeSelfPostedComment(rawText) {
   const lid = String(liveId || '').trim().toLowerCase();
   const textNorm = normalizeCommentText(rawText);
-  if (!lid || !textNorm || !hasExtensionContext()) return;
+  if (!lid || !textNorm || !hasExtensionContext()) return null;
   const now = Date.now();
   if (
     lastNativeSelfPost.liveId === lid &&
     lastNativeSelfPost.textNorm === textNorm &&
     now - lastNativeSelfPost.at < SELF_POST_NATIVE_DEDUPE_MS
   ) {
-    return;
+    return null;
   }
   lastNativeSelfPost = { liveId: lid, textNorm, at: now };
-  try {
-    const bag = await chrome.storage.local.get(KEY_SELF_POSTED_RECENTS);
-    const raw = bag[KEY_SELF_POSTED_RECENTS];
-    const items =
-      raw && typeof raw === 'object' && Array.isArray(raw.items) ? raw.items : [];
-    const next = items.filter(
-      (x) =>
-        x &&
-        typeof x.liveId === 'string' &&
-        typeof x.textNorm === 'string' &&
-        typeof x.at === 'number' &&
-        now - x.at < SELF_POST_RECENT_TTL_MS
-    );
-    const duplicated = next.some(
-      (it) =>
-        String(it.liveId || '').trim().toLowerCase() === lid &&
-        String(it.textNorm || '') === textNorm &&
-        Math.abs(now - (Number(it.at) || 0)) < SELF_POST_NATIVE_DEDUPE_MS
-    );
-    if (duplicated) return;
-    /** @type {{liveId: string, at: number, textNorm: string, textRaw?: string}} */
-    const item = { liveId: lid, at: now, textNorm };
-    // popup 側の appendSelfPostedComment と同じく、pending 表示の改行・空白保持の
-    // ため生本文を optional で保持する（filterValidSelfPostedRecents が pass-through）。
-    if (typeof rawText === 'string' && rawText) item.textRaw = rawText;
-    next.push(item);
-    while (next.length > MAX_SELF_POSTED_ITEMS) next.shift();
-    await chrome.storage.local.set({
-      [KEY_SELF_POSTED_RECENTS]: { items: next }
-    });
-  } catch {
-    // no-op
-  }
+  const item = { liveId: lid, at: now, textNorm };
+  // 控えを書くのは裏方だけ。popup・別タブと同時でも消えないよう「足す」操作を送る(selfPostedRecentsOwner.js)。
+  await sendSelfPostedRecentsOps((m) => chrome.runtime.sendMessage(m), [
+    { kind: 'append', liveId: lid, at: now, textNorm, textRaw: rawText, dedupeMs: SELF_POST_NATIVE_DEDUPE_MS }
+  ]);
+  return item;
 }
 
 /**
- * 送信操作後に入力欄が空になる/変化したことを確認してから self-posted 履歴へ積む。
- * 「Enter しただけ」「送信失敗」を減らすための遅延確認。
+ * 送信操作の瞬間に控えへ足し、入力欄が最後まで送った文のまま(送れていない)なら控えを取り消す。
  *
  * @param {HTMLElement} editor
  * @param {string} rawText
@@ -8940,22 +8977,30 @@ function scheduleNativeSelfPostedConfirm(editor, rawText) {
   const expected = normalizeCommentText(rawText);
   const lid = String(liveId || '').trim().toLowerCase();
   if (!expected || !lid || !recording) return;
+  const remembered = rememberNativeSelfPostedComment(rawText);
   const probes = [...COMMENT_SUBMIT_CONFIRM_PROBE_MS];
+  const lastProbe = probes[probes.length - 1];
   let done = false;
   for (const delayMs of probes) {
     setTimeout(() => {
       if (done) return;
       if (!hasExtensionContext()) return;
-      if (!recording) return;
-      if (String(liveId || '').trim().toLowerCase() !== lid) return;
       const currentEditor =
         editor.isConnected && isVisibleElement(editor)
           ? editor
           : findCommentEditorElement();
       const currentText = normalizeCommentText(readCommentEditorText(currentEditor));
-      if (currentText && currentText === expected) return;
+      if (!currentText || currentText !== expected) {
+        done = true;
+        return;
+      }
+      if (delayMs !== lastProbe) return;
       done = true;
-      void rememberNativeSelfPostedComment(rawText);
+      void remembered.then((item) => {
+        if (!item) return;
+        if (lastNativeSelfPost.at === item.at) lastNativeSelfPost = { liveId: '', textNorm: '', at: 0 };
+        return sendSelfPostedRecentsOps((m) => chrome.runtime.sendMessage(m), [{ kind: 'remove', items: [item] }]);
+      });
     }, delayMs);
   }
 }
@@ -10856,102 +10901,6 @@ function enrichRowsWithInterceptedUserIds(rows) {
 }
 
 /**
- * self-posted 保留キューと、今回新規保存されたコメントを 1対1 で突き合わせて確定させる。
- * 確定した分は entry.selfPosted=true を焼き込み、保留キューから消費する。
- *
- * @param {{ id?: string, text?: string, capturedAt?: number, selfPosted?: boolean }[]} added
- * @param {{ liveId?: string, at?: number, textNorm?: string }[]} pendingItems
- * @param {string} lid
- * @returns {{ markedIds: Set<string>, remainingItems: { liveId?: string, at?: number, textNorm?: string }[], changed: boolean }}
- */
-function consumeMatchedSelfPostedRecents(added, pendingItems, lid) {
-  const live = String(lid || '').trim().toLowerCase();
-  const rows = Array.isArray(added) ? added : [];
-  const items = Array.isArray(pendingItems) ? pendingItems : [];
-  if (!live || !rows.length || !items.length) {
-    return { markedIds: new Set(), remainingItems: items, changed: false };
-  }
-
-  const recents = items
-    .map((it, itemIndex) => ({
-      itemIndex,
-      liveId: String(it?.liveId || '').trim().toLowerCase(),
-      at: Number(it?.at) || 0,
-      textNorm: String(it?.textNorm || '')
-    }))
-    .filter((it) => it.liveId === live && it.at > 0 && it.textNorm)
-    .sort((a, b) => a.at - b.at || a.itemIndex - b.itemIndex);
-  if (!recents.length) {
-    return { markedIds: new Set(), remainingItems: items, changed: false };
-  }
-
-  /** @type {Map<string, { id: string, capturedAt: number, index: number }[]>} */
-  const byText = new Map();
-  for (let i = 0; i < rows.length; i += 1) {
-    const entry = rows[i];
-    if (entry?.selfPosted) continue;
-    const textNorm = normalizeCommentText(entry?.text);
-    const id = String(entry?.id || '').trim();
-    if (!textNorm || !id) continue;
-    const bucket = byText.get(textNorm) || [];
-    bucket.push({
-      id,
-      capturedAt: Number(entry?.capturedAt || 0),
-      index: i
-    });
-    byText.set(textNorm, bucket);
-  }
-  for (const bucket of byText.values()) {
-    bucket.sort((a, b) => {
-      if (a.capturedAt !== b.capturedAt) return a.capturedAt - b.capturedAt;
-      return a.index - b.index;
-    });
-  }
-
-  const markedIds = new Set();
-  const consumedIndexes = new Set();
-  for (const recent of recents) {
-    const bucket = byText.get(recent.textNorm);
-    if (!bucket?.length) continue;
-    let best = null;
-    let bestScore = Number.POSITIVE_INFINITY;
-    let bestIndex = Number.POSITIVE_INFINITY;
-    for (const candidate of bucket) {
-      if (markedIds.has(candidate.id)) continue;
-      const cap = candidate.capturedAt;
-      if (
-        cap < recent.at - SELF_POST_MATCH_EARLY_MS ||
-        cap > recent.at + SELF_POST_MATCH_LATE_MS
-      ) {
-        continue;
-      }
-      const delta = cap - recent.at;
-      const score =
-        Math.abs(delta) +
-        (delta >= 0 ? 0 : SELF_POST_MATCH_EARLY_MS + 1);
-      if (score < bestScore || (score === bestScore && candidate.index < bestIndex)) {
-        best = candidate;
-        bestScore = score;
-        bestIndex = candidate.index;
-      }
-    }
-    if (!best) continue;
-    markedIds.add(best.id);
-    consumedIndexes.add(recent.itemIndex);
-  }
-
-  if (!markedIds.size && !consumedIndexes.size) {
-    return { markedIds, remainingItems: items, changed: false };
-  }
-
-  return {
-    markedIds,
-    remainingItems: items.filter((_, i) => !consumedIndexes.has(i)),
-    changed: true
-  };
-}
-
-/**
  * @param {unknown} raw
  * @returns {{ lives: Record<string, { liveId: string, commentCount: number, updatedAt: number, lastCommentAt: number, watchUrl: string, lastBackupAt: number, lastBackedUpdatedAt: number, lastBackupCount: number }> }}
  */
@@ -10960,6 +10909,16 @@ function consumeMatchedSelfPostedRecents(added, pendingItems, lid) {
 
 /** NDGR・MutationObserver・deep harvest が同時に来ても storage の merge が壊れないよう直列化 */
 let persistCommentRowsChain = Promise.resolve();
+/** 名前・アイコン/フォロー/解決状態のキャッシュは記録(persistCommentRowsImpl)も書くので、同じチェーンで読み直して足す */
+const profileCacheWriter = createProfileCacheChainWriter({
+  get: (keys) => chrome.storage.local.get(keys),
+  set: (items) => chrome.storage.local.set(items),
+  enqueue: (job) => {
+    const run = persistCommentRowsChain.then(() => runStorageOpWithTimeout(job, INGEST_TIMING.persistWriteTimeoutMs * 4));
+    persistCommentRowsChain = run.catch(() => {});
+    return run;
+  }
+});
 
 /**
  * v0.1.225 観測強化: source 別 persist 件数の累積 counter（AI 共有診断用）
@@ -11304,7 +11263,7 @@ async function seedTailFromMain(lid) {
     liveDedupeStateLiveId = lid;
   }
   if (main) {
-    tailMainCount = main.length;
+    tailMainCount = countRecordRows(main);
     tailKnownCommentNoKeys = collectCommentNoKeys(lid, main);
     // v0.1.1011: 記録全件(main + テール)の uid/commentNo 集計を1回だけ作って running を seed する。
     //   以後の incrementalMode は accumulateSavedCommentsUidStats で added だけ加算=母数を全件に保つ
@@ -11315,7 +11274,7 @@ async function seedTailFromMain(lid) {
   } else {
     // メイン件数は近似（content 側の interval 計算・ログ用途のみ。表示は popup の直読みが担う）。
     const approx = Number(observedRecordedCommentCount) || 0;
-    tailMainCount = Math.max(0, approx - persistedTail.length);
+    tailMainCount = Math.max(0, approx - countRecordRows(persistedTail));
     tailKnownCommentNoKeys = new Set();
     // 全件 main を読めなかった(timeout 等)= running を seed できない=null にして従来の差分集計へフォールバック。
     _savedCommentsUidStatsRunning = null;
@@ -11324,7 +11283,7 @@ async function seedTailFromMain(lid) {
     tailKnownCommentNoKeys.add(k);
   }
   tailRowsBuffer = persistedTail;
-  observedRecordedCommentCount = tailMainCount + tailRowsBuffer.length;
+  observedRecordedCommentCount = tailMainCount + countRecordRows(tailRowsBuffer);
   lastTailCompactAt = Date.now();
   tailSeededLiveId = lid;
   // シードで保存済み件数が分かった瞬間に、状態ページと会場帯の正本(panel_summary)へ書く。
@@ -11347,7 +11306,9 @@ let _backfillPriorityBoostUntil = 0;
  */
 function buildPanelSummaryPayloadForCurrentLive(nowMs = Date.now()) {
   const lid = String(liveId || '').trim().toLowerCase();
-  if (!/^lv\d{1,15}$/.test(lid)) return null;
+  // ch…(チャンネル枠)も書く。lv 限定だとチャンネル放送では panel_summary が一度も書かれず、
+  //   パネル上段の数字カード(記録/同接/来場)が「—」のまま残る。
+  if (!isBroadcastId(lid)) return null;
   const WS_STALE_MS = 120_000;
   /** @type {number|null} */
   let viewerCountFromDom = null;
@@ -11558,7 +11519,7 @@ function writeLiveEventsTailIfWanted(snap, sig, nowMs) {
 async function publishCommentTimelineMirrorFromContent(nowMs) {
   try {
     const lid = String(liveId || '').trim().toLowerCase();
-    if (!/^lv\d{1,15}$/.test(lid)) return;
+    if (!isBroadcastId(lid)) return; // チャンネル放送(ch…)も鏡を出す(lv だけだと popup を閉じた間タイムラインが止まる)
     const ring = Array.isArray(recentCommentRing) ? recentCommentRing : [];
     if (!ring.length) return;
     const snap = buildCommentTimelineMirrorSnapshot({
@@ -11596,6 +11557,7 @@ async function publishCommentTimelineMirrorFromContent(nowMs) {
 /**
  * バッチ（新規コメント行）をテールへ安く追記し、heartbeat（最終取り込みログ）を更新する。
  * @param {ParsedCommentRow[]} rows
+ * @returns {Promise<boolean>} 自分の投稿の控えと合う行が入った(すぐ畳み込んで印を保存する・#1354)
  */
 async function bufferRowsToTail(rows) {
   const enriched = enrichRowsWithInterceptedUserIds(rows);
@@ -11610,10 +11572,10 @@ async function bufferRowsToTail(rows) {
   );
   if (!fresh.length) {
     console.debug(formatPipelinePhase('tail_skip', { reason: 'no new rows' }));
-    return;
+    return false;
   }
   const tailLenBefore = tailRowsBuffer.length;
-  tailRowsBuffer = appendToTail(tailRowsBuffer, fresh);
+  tailRowsBuffer = appendToTailWithNdgrUpgrades(tailRowsBuffer, fresh); // 同じ番号の画面の行はその場で通信の版へ
   for (const k of keys) tailKnownCommentNoKeys.add(k);
   // v0.1.696: クランプで古い行が落ちたら、既知キーを生存行から再構築する(毒の解除)。
   //   落ちた行のキーが残ると同じ行は再取得でも門前払い=永久欠落していた。再構築でmain畳み込み
@@ -11624,15 +11586,10 @@ async function bufferRowsToTail(rows) {
       dropped: tailLenBefore + fresh.length - TAIL_MAX_ROWS
     }));
   }
-  observedRecordedCommentCount = tailMainCount + tailRowsBuffer.length;
+  observedRecordedCommentCount = tailMainCount + countRecordRows(tailRowsBuffer);
 
   // v0.1.508: 直近コメントリングを更新（テール畳み込みと独立。サマリ 0 秒表示用）。
-  recentCommentRing = recentCommentRing.concat(fresh);
-  if (recentCommentRing.length > SUMMARY_RECENT_ROWS_MAX) {
-    recentCommentRing = recentCommentRing.slice(
-      recentCommentRing.length - SUMMARY_RECENT_ROWS_MAX
-    );
-  }
+  recentCommentRing = mergeFreshIntoRecentRing(recentCommentRing, fresh, SUMMARY_RECENT_ROWS_MAX);
 
   const tKey = tailStorageKey(liveId);
   // v0.1.508: パネルが本体巨大配列を読まずに即描画できる軽量サマリ（件数・公式比・直近 N 件）。
@@ -11653,11 +11610,22 @@ async function bufferRowsToTail(rows) {
   const pKey = panelSummaryStorageKey(liveId);
   /** @type {Record<string, unknown>|null} */
   let ingestLogPayload = null;
+  let selfPostedArrived = false;
   try {
     const logBag = await runStorageOpWithTimeout(
-      () => chrome.storage.local.get(KEY_COMMENT_INGEST_LOG),
+      () => chrome.storage.local.get([KEY_COMMENT_INGEST_LOG, KEY_SELF_POSTED_RECENTS]),
       INGEST_TIMING.persistWriteTimeoutMs
     );
+    // 印を付けるのは畳み込み(persistCommentRowsImpl)。ここでは合う行が来たかだけ見る。
+    //   大きな配信・静かな配信では畳み込みが遅く、そのあいだコメビュに印が出なかった。
+    const pending = filterValidSelfPostedRecents(logBag[KEY_SELF_POSTED_RECENTS]);
+    selfPostedArrived =
+      pending.length > 0 && pickSelfPostedMarks(
+        fresh.map((r, i) => ({ id: `tail${i}`, text: r.text, capturedAt: r.capturedAt })),
+        pending,
+        liveId,
+        normalizeCommentText
+      ).markedIds.size > 0;
     ingestLogPayload = maybeAppendCommentIngestLog(logBag[KEY_COMMENT_INGEST_LOG], {
       t: now,
       liveId: String(liveId || '').trim().toLowerCase(),
@@ -11698,6 +11666,7 @@ async function bufferRowsToTail(rows) {
     //   メイン正本は無事なので記録は失われない。
     console.debug(formatPipelinePhase('tail_write_timeout', {}));
   }
+  return selfPostedArrived;
 }
 
 /**
@@ -11713,7 +11682,7 @@ async function compactTailIntoMain(opts = {}) {
   lastImplMainCount = -1;
   const result = await persistCommentRowsImpl(
     /** @type {ParsedCommentRow[]} */ (foldRows),
-    { source: opts.reason || 'compact', __isCompaction: true, __noRequeue: true, __tailFoldCount: snapshotLen }
+    { source: opts.reason || 'compact', __isCompaction: true, __noRequeue: true, __tailFoldCount: countRecordRows(foldRows) }
   );
   // liveId が畳み込み中に変わったらテール操作は中止（別放送のバッファを壊さない）。
   if (liveId !== lid) return;
@@ -11724,9 +11693,9 @@ async function compactTailIntoMain(opts = {}) {
     return;
   }
   if (lastImplMainCount >= 0) tailMainCount = lastImplMainCount;
-  // 畳み込み済みの先頭 snapshotLen 件を除去（await 中に届いた新規行は残す）。
-  tailRowsBuffer = tailRowsBuffer.slice(snapshotLen);
-  observedRecordedCommentCount = tailMainCount + tailRowsBuffer.length;
+  // 畳み込み済みの先頭 snapshotLen 件を除去（await 中に届いた新規行と、await 中に通信の版へ直った行は残す）。
+  tailRowsBuffer = settleFoldedTail(tailRowsBuffer, foldRows);
+  observedRecordedCommentCount = tailMainCount + countRecordRows(tailRowsBuffer);
   lastTailCompactAt = Date.now();
   try {
     await runStorageOpWithTimeout(
@@ -11785,7 +11754,7 @@ async function flushBatchViaOffscreen(lid, enriched, batch) {
   }
   if (!rawRows.length) return true;
 
-  const watchUrl = typeof location !== 'undefined' ? String(location.href || '') : '';
+  const watchUrl = pickStorageWatchUrl(typeof location !== 'undefined' ? String(location.href || '') : '', watchUrlBroadcastId, lid);
   /** @type {ParsedCommentRow[]} */
   const failedOriginals = [];
   for (let i = 0; i < rawRows.length; i += CDB_SEND_CHUNK) {
@@ -11872,7 +11841,7 @@ async function flushBatchViaCommentDb(batch) {
   }
   if (!rows.length) return;
 
-  const watchUrl = typeof location !== 'undefined' ? String(location.href || '') : '';
+  const watchUrl = pickStorageWatchUrl(typeof location !== 'undefined' ? String(location.href || '') : '', watchUrlBroadcastId, lid);
   /** @type {ParsedCommentRow[]} */
   const failedOriginals = [];
   for (let i = 0; i < rows.length; i += CDB_SEND_CHUNK) {
@@ -11954,18 +11923,19 @@ async function flushBatchViaTail(batch) {
   // v0.1.2230: 直行でもテール⊥メインを保つ(今のテールを同じ書き込みに載せ、成功したら外し、直行行のキーを既知へ足す=「記録」二重計上の根治)。
   if (batch.length >= TAIL_BULK_BYPASS_MIN_ROWS) {
     const plan = planMainWriteWithTailFold(batch, tailRowsBuffer);
+    const foldedTail = tailRowsBuffer.slice(0, plan.foldLen);
     // 直行分のうちメイン∪テールに無かった行(=新着)。成功後の直近リングと軽量サマリ用。
     const bulkFresh = selectNewTailRows(lid, enrichRowsWithInterceptedUserIds(batch), tailKnownCommentNoKeys).fresh;
-    const result = await persistCommentRowsImpl(/** @type {ParsedCommentRow[]} */ (plan.rows), { source: 'bulk_bypass', __isCompaction: true, __tailFoldCount: plan.foldLen });
+    const result = await persistCommentRowsImpl(/** @type {ParsedCommentRow[]} */ (plan.rows), { source: 'bulk_bypass', __isCompaction: true, __tailFoldCount: countRecordRows(foldedTail) });
     if (liveId === lid && result && result.ok === true && lastImplMainCount >= 0) {
       tailMainCount = lastImplMainCount;
-      const settled = settleTailAfterMainWrite(lid, { tail: tailRowsBuffer, foldLen: plan.foldLen, writtenRows: batch, knownKeys: tailKnownCommentNoKeys, mainCount: tailMainCount });
+      const settled = settleTailAfterMainWrite(lid, { tail: tailRowsBuffer, foldLen: plan.foldLen, foldedRows: foldedTail, writtenRows: batch, knownKeys: tailKnownCommentNoKeys, mainCount: tailMainCount });
       tailRowsBuffer = settled.tail;
       tailKnownCommentNoKeys = settled.knownKeys;
       observedRecordedCommentCount = settled.recordedCount;
       if (plan.foldLen) lastTailCompactAt = Date.now();
       // 件数が変わったので、テール追記と同じ軽量サマリ(nls_csummary)も書く(書かないと件数と直近コメントが直行前のまま残る)。
-      if (bulkFresh.length) recentCommentRing = recentCommentRing.concat(bulkFresh).slice(-SUMMARY_RECENT_ROWS_MAX);
+      if (bulkFresh.length) recentCommentRing = mergeFreshIntoRecentRing(recentCommentRing, bulkFresh, SUMMARY_RECENT_ROWS_MAX);
       const now = Date.now();
       const official = officialCommentCount != null && Number.isFinite(officialCommentCount) ? officialCommentCount : null;
       const summaryPayload = buildCommentSummary({ liveId: lid, recordedCount: recordedCountForDisplay(lid), officialCount: official, lastIngestAt: now, recentRows: recentCommentRing, nowMs: now });
@@ -11979,7 +11949,7 @@ async function flushBatchViaTail(batch) {
     }
     return;
   }
-  await bufferRowsToTail(batch);
+  const selfPostedArrived = await bufferRowsToTail(batch);
   let hidden = false;
   try {
     hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
@@ -11992,6 +11962,7 @@ async function flushBatchViaTail(batch) {
   //   loneDedupe(text|uid|sec)で正す（capturedAt スタンプは loneDedupe を壊すので不可）。
   const commentNoLessInTail = countCommentNoLessRows(tailRowsBuffer);
   if (
+    selfPostedArrived ||
     shouldCompactTail({
       tailLength: tailRowsBuffer.length,
       sinceLastCompactMs: Date.now() - lastTailCompactAt,
@@ -12001,8 +11972,9 @@ async function flushBatchViaTail(batch) {
     })
   ) {
     await compactTailIntoMain({
-      reason:
-        commentNoLessInTail >= COMMENT_NO_LESS_COMPACT_MIN
+      reason: selfPostedArrived
+        ? 'compact_self_posted'
+        : commentNoLessInTail >= COMMENT_NO_LESS_COMPACT_MIN
           ? 'compact_noless'
           : hidden
             ? 'compact_hidden'
@@ -12247,6 +12219,7 @@ function maybeRunRecordingStallWatchdog() {
 /**
  * @param {ParsedCommentRow[]|null|undefined} rows
  * @param {{ source?: string }} [opts] ndgr | mutation | deep | visible
+ * @returns {boolean} false=記録の関門で落とした(保存できる行があったのに記録しなかった)
  */
 function persistCommentRows(rows, opts = {}) {
   // v0.1.362: ギフトのシステム行（「○○さんがギフト「XXX（Npt）」を贈りました」）を
@@ -12269,7 +12242,7 @@ function persistCommentRows(rows, opts = {}) {
     if (gate.failures.length && filtered.length) {
       lastPersistGateFailures = gate.failures;
     }
-    return;
+    return !filtered.length;
   }
   lastPersistGateFailures = [];
   // v0.1.225 観測強化: source 別 persist 件数を累積（AI 共有診断 commentIngestBySource）
@@ -12301,6 +12274,7 @@ function persistCommentRows(rows, opts = {}) {
   }
   // P5b(2026-10-29): コメビュの読み上げへも storage を待たずに流す(コメビュが port を開いている時だけ・費用ゼロ)。
   try { pushLiveCommentsToComeview(liveId || '', filtered); } catch { /* no-op: 記録に影響させない */ }
+  return true;
 }
 
 /** v0.1.795: SW staging 畳み込みの最終チェック時刻(過剰な storage 読みを抑制)。 */
@@ -12310,7 +12284,8 @@ const SW_STAGING_FOLD_CHECK_MIN_MS = 10_000;
 /** v0.1.795: 同時実行ガード(前回の畳み込みが await 中に次 tick が重ならないように)。 */
 let _swStagingFoldInFlight = false;
 /** v0.1.797: 背面 kick OFF 時の畳み込みを live ごと1回に戻すための latch(記録ホットパスに
- *  10秒ごとの storage 読みを足さない=v0.1.795 反映後の記録停止の疑いを断つ)。 */
+ *  10秒ごとの storage 読みを足さない=v0.1.795 反映後の記録停止の疑いを断つ)。
+ *  取り置きが新しく書かれた(storage.onChanged)・畳み込みで残りが出た・失敗したときは解く。 */
 let _swStagingFoldedForLiveId = '';
 
 /**
@@ -12318,10 +12293,10 @@ let _swStagingFoldedForLiveId = '';
  *
  * v0.1.795: かつては「live ごとに一度だけ」(latch)だったが、SW alarm 駆動で背面 backfill が
  *   走行中ずっと staging を書き続けるようになったため、【繰り返し】畳み込めるよう作り替えた。
- * v0.1.797: 背面 kick が OFF(既定)のときは SW が staging を書かない→繰り返しチェックは無駄な
- *   storage 読みを記録ホットパスに足すだけ。OFF のときは v0.1.795 以前と同じ【live ごと1回】の
- *   latch に戻し(残置 staging の取りこぼしだけ防ぐ)、ON のときだけ 10秒ごとの繰り返しチェックに
- *   する。これで記録(コア機能)に余計な I/O を足さない。
+ * v0.1.797: 背面 kick が OFF(既定)のときは【live ごと1回】の latch(記録 I/O を増やさない)。
+ *   ON のときだけ 10秒ごとの繰り返しチェック。
+ * 畳み込みは foldSwBackfillStagingOnce: flush の間に SW が書き足した行は消さずに残し、
+ *   記録の関門で落とされたら取り置きを消さない(以前はキーを丸ごと消していた)。
  */
 async function maybeFoldSwBackfillStaging() {
   const lid = String(liveId || '').trim().toLowerCase();
@@ -12334,29 +12309,34 @@ async function maybeFoldSwBackfillStaging() {
     return;
   }
   if (_swStagingFoldInFlight) return;
-  if (_backfillBgKickEnabled) {
-    // ON: 走行中に SW が staging を書き続けるので 10秒ごとに繰り返しチェック。
-    const now = Date.now();
-    if (now - _swStagingFoldLastCheckAt < SW_STAGING_FOLD_CHECK_MIN_MS) return;
-    _swStagingFoldLastCheckAt = now;
-  } else {
-    // OFF(既定): SW は staging を書かない。残置分だけを live ごと1回だけ拾う(記録 I/O を増やさない)。
-    if (_swStagingFoldedForLiveId === lid) return;
-    _swStagingFoldedForLiveId = lid;
-  }
+  if (!_backfillBgKickEnabled && _swStagingFoldedForLiveId === lid) return;
+  const now = Date.now();
+  if (now - _swStagingFoldLastCheckAt < SW_STAGING_FOLD_CHECK_MIN_MS) return;
+  _swStagingFoldLastCheckAt = now;
+  _swStagingFoldedForLiveId = lid;
   _swStagingFoldInFlight = true;
-  const key = swBackfillStagedKey(lid);
   try {
-    const bag = await chrome.storage.local.get(key);
-    const staged = bag?.[key];
-    if (!isSwBackfillStagedForLive(staged, lid)) return;
-    persistCommentRows(staged.rows, {
-      source: COMMENT_INGEST_SOURCE.BACKFILL
+    const result = await foldSwBackfillStagingOnce({
+      lid,
+      storageKey: swBackfillStagedKey(lid),
+      storage: {
+        get: async (key) => (await chrome.storage.local.get(key))?.[key],
+        set: (key, value) => chrome.storage.local.set({ [key]: value }),
+        remove: (key) => chrome.storage.local.remove(key)
+      },
+      persistRows: (rows) =>
+        persistCommentRows(/** @type {ParsedCommentRow[]} */ (rows), {
+          source: COMMENT_INGEST_SOURCE.BACKFILL
+        }),
+      flush: () => persistCoalescer.flush()
     });
-    await persistCoalescer.flush();
-    await chrome.storage.local.remove(key);
+    // 残り(flush 中に SW が書いた行)や関門落ちは次のチェックで拾い直す(10秒の間隔は守る)。
+    if (result.outcome === 'remainder' || result.outcome === 'rejected') {
+      _swStagingFoldedForLiveId = '';
+    }
   } catch {
-    /* flush/read/remove failure: staged payload remains for the next check */
+    /* flush/read/write failure: staged payload remains for the next check */
+    _swStagingFoldedForLiveId = '';
   } finally {
     _swStagingFoldInFlight = false;
   }
@@ -12614,12 +12594,12 @@ async function persistCommentRowsImpl(rows, opts = {}) {
     let { next, storageTouched } = mergedRows;
     const incrementalTotal = incrementalMode
       ? (liveChunkIndex ? Math.max(0, Number(liveChunkIndex.total) || 0) : 0) +
-        (incrementalAdded || []).length
+        countRecordRows(incrementalAdded) // 印付きの通信の行は数えない(ndgrSameNoUpgrade.js)
       : next.length;
     const knownStored = knownStoredFloor({
       savedTotals: [_savedCommentsUidStatsRunning?.totalSaved, _lastSavedCommentsUidStats?.totalSaved],
       tailMainCount,
-      tailLength: Array.isArray(tailRowsBuffer) ? tailRowsBuffer.length : 0,
+      tailLength: countRecordRows(tailRowsBuffer),
       tailFoldCount: opts?.__tailFoldCount
     });
     const effectiveTotalCount = Math.max(incrementalTotal, knownStored);
@@ -12636,7 +12616,9 @@ async function persistCommentRowsImpl(rows, opts = {}) {
       added: added.length,
       storageTouched
     }));
-    const consumed = consumeMatchedSelfPostedRecents(added, pendingItems, liveId);
+    // 印を付けて控えを使うのはここだけ(selfPostedMatcher.js#pickSelfPostedMarks・#1354)。
+    //   チャンク保存は追記する行(added)にしか書けないので added だけ、全件保存は届くのが控えより先だった行も見る。
+    const consumed = pickSelfPostedMarks(chunkMode ? added : next, pendingItems, liveId, normalizeCommentText);
     if (consumed.markedIds.size) {
       next = next.map((entry) => {
         const id = String(entry?.id || '').trim();
@@ -12645,7 +12627,7 @@ async function persistCommentRowsImpl(rows, opts = {}) {
       });
       storageTouched = true;
     }
-    const pendingTouched = consumed.changed;
+    const pendingTouched = consumed.usedItems.length > 0;
 
     let profileMap = normalizeUserCommentProfileMap(
       bag[KEY_USER_COMMENT_PROFILE_CACHE]
@@ -12862,9 +12844,6 @@ async function persistCommentRowsImpl(rows, opts = {}) {
               },
               [KEY_AUTO_BACKUP_STATE]: autoBackupState,
               ...(ingestLogPayload ? { [KEY_COMMENT_INGEST_LOG]: ingestLogPayload } : {}),
-              ...(pendingTouched
-                ? { [KEY_SELF_POSTED_RECENTS]: { items: consumed.remainingItems } }
-                : {}),
               ...(cacheTouched
                 ? { [KEY_USER_COMMENT_PROFILE_CACHE]: profileMap }
                 : {})
@@ -12872,6 +12851,10 @@ async function persistCommentRowsImpl(rows, opts = {}) {
           INGEST_TIMING.persistWriteTimeoutMs
         );
         if (chunkMode && chunkCommentWrite) liveChunkIndex = chunkCommentWrite.index;
+        // 使った控えは行を書けてから裏方に消してもらう(控えを書くのは裏方だけ。待つのは次の記録が古い控えで二度合わせないため)。
+        if (pendingTouched) {
+          await sendSelfPostedRecentsOps((m) => chrome.runtime.sendMessage(m), [{ kind: 'remove', items: consumed.usedItems }], 1500);
+        }
       } catch (err) {
         if (err === STORAGE_OP_TIMED_OUT) {
           // v0.1.502: 本体データ書き込みが多タブ stall で詰まった。未永続 rows を再エンキューし
@@ -12986,7 +12969,9 @@ function syncLiveIdFromLocation() {
   const href = window.location.href;
   if (isNicoLiveWatchUrl(href)) {
     rememberWatchPageUrl();
-    const ctx = resolveWatchPageContext(href, liveId);
+    const urlCtx = resolveWatchPageContext(href, liveId);
+    // PR B2: ch のタブは番組(lv…)が分かればそのキーに書く。liveIdSwitched は保存 ID どうしで求め直す(番組が替わったときだけ true)。
+    const ctx = withStorageLiveId(urlCtx, liveId, resolveContentStorageLiveId(urlCtx.liveId));
     // v0.1.247: liveIdChanged ではなく liveIdSwitched で判定するように変更。
     //   `liveIdChanged` は「prev と liveId が違う」だけの粗い判定で、SPA navigation
     //   中の一時的 URL parse 失敗 (lv → null) でも true になっていた。これで
@@ -13044,7 +13029,7 @@ function syncLiveIdFromLocation() {
       // 2026-07-06: SPA 遷移で別配信へ移動したことをインラインパネル iframe へ通知する。
       //   iframe の src(lv=)は書き換えない(isLvOnlyIframeSrcDiff で再ロードを抑止済み)ため、
       //   ここで postMessage しないと popup-entry.js 側は永久に旧 lv のまま固まる。
-      notifyInlineIframeOfChannelSwitch(ctx.liveId);
+      notifyInlineIframeOfChannelSwitch(urlCtx.liveId || ctx.liveId); // ch のタブはパネルの URL を watch/ch… のまま(読むキーはパネルが決める)
     } else {
       liveId = ctx.liveId;
       reconnectMutationObserver();
@@ -13105,6 +13090,8 @@ function syncLiveIdFromLocation() {
     }
     return;
   }
+  chStorageUrlStable = chStorageBootUrlId == null; // watch でない所を通った=開いた URL のままではない(埋め込みデータを信用しない)
+  if (chStorageBootUrlId == null) chStorageBootUrlId = '';
 
   let isTop = true;
   try {
@@ -13900,25 +13887,8 @@ function attachUserScrollListeners() {
   if (typeof document !== 'undefined' && document && document.addEventListener) {
     document.addEventListener('scroll', noteScrollEventMaybeFromUser, opts);
   }
-  window.addEventListener(
-    'keydown',
-    (ev) => {
-      const k = ev && ev.key;
-      if (
-        k === 'PageUp' ||
-        k === 'PageDown' ||
-        k === 'Home' ||
-        k === 'End' ||
-        k === 'ArrowUp' ||
-        k === 'ArrowDown' ||
-        k === ' ' ||
-        k === 'Spacebar'
-      ) {
-        noteUserInitiatedScroll();
-      }
-    },
-    opts
-  );
+  // 入力欄で打つスペース(変換)や↑↓は画面を動かさないので数えない(判定は lib)
+  window.addEventListener('keydown', (ev) => { if (isPageScrollKeyEvent(ev)) noteUserInitiatedScroll(); }, opts);
 }
 
 async function readCommentPanelAutoRestoreFromStorage() {
@@ -14650,6 +14620,12 @@ async function start() {
       _backfillBgKickEnabled = changes[KEY_BACKFILL_BG_KICK_ENABLED].newValue === true;
     }
 
+    // SW が今の配信の取り置きを書き足したら、kick OFF の1回 latch を解いて次の tick で畳み込む。
+    const swStagedKey = liveId ? swBackfillStagedKey(liveId) : '';
+    if (swStagedKey && changes[swStagedKey] && isSwBackfillStagedForLive(changes[swStagedKey].newValue, liveId || '')) {
+      _swStagingFoldedForLiveId = '';
+    }
+
     // v0.1.513: インクリメンタル dedupe flag の同期。OFF→ON / ON→OFF どちらでも、
     //   持っている dedupe 状態を一旦破棄して次フラッシュで安全に再シードさせる。
     if (changes[KEY_INCREMENTAL_DEDUP_ENABLED]) {
@@ -14797,6 +14773,7 @@ async function start() {
     }
   });
 
+  await waitForChStorageDecision(); // ch のタブ: 番組(lv…)が決まってから記録の始動に入る(最大 5 秒)
   if (recording && liveId) {
     pendingRoots.add(document.body);
     scheduleFlush();
@@ -15073,7 +15050,7 @@ async function start() {
           return;
         }
         const lid = String(liveId || '').trim().toLowerCase();
-        if (!/^lv\d{1,15}$/.test(lid)) return;
+        if (!isBroadcastId(lid)) return; // チャンネル放送(ch…)も貢献度ランキングを取りに行く
         try {
           chrome.storage.local
             .get([kokenContribStorageKey(lid), giftSubAppHistoryStorageKey(lid)])
@@ -15215,7 +15192,8 @@ let _followingListFetchedThisLive = 0;
  */
 function runExternalApiFetchesAsTabLeader(opts = {}) {
   const lid = String(liveId || '').trim().toLowerCase();
-  if (!/^lv\d{1,15}$/.test(lid)) return Promise.resolve();
+  // チャンネル放送(ch…)も通す。lv しか受けない API は各関数が自分で弾くか、番組 ID(lv…)に直して叩く。
+  if (!isBroadcastId(lid)) return Promise.resolve();
   // v0.1.801: autopatrol(背景巡回・使い捨て)タブでは per-live 鏡(koken/nicoad/参加/ギフト履歴/audition/
   //   プロフィール)を fetch・保存しない=過去配信キャッシュ無界蓄積の発生源を断つ。autopatrol は較正だけで良い。
   if (isAutopatrolTab()) return Promise.resolve();
@@ -15245,6 +15223,22 @@ function runExternalApiFetchesAsTabLeader(opts = {}) {
 }
 
 /**
+ * koken / nicoad の貢献度ランキング API に渡す番組 ID(lv…)。lid が lv… ならそのまま、
+ * チャンネル放送(ch…)なら watch ページの埋め込みデータから番組 ID を引く(決められなければ空文字)。
+ * @param {string} lid タブの放送 ID(保存キーに使う方)
+ * @returns {string}
+ */
+function resolveApiProgramLvForLiveId(lid) {
+  let props = null;
+  try {
+    if (typeof document !== 'undefined') props = extractEmbeddedDataProps(document);
+  } catch {
+    props = null;
+  }
+  return pickApiProgramLvForBroadcastId(props, lid);
+}
+
+/**
  * koken 公式ギフト貢献度ランキング 無認証 API を SW 経由で取得し、専用 storage
  * キー（kokenContribStorageKey）に保存する。核心（視聴中に画面で見る「1位…
  * 5,105」公式貢献度ランキングの popup 鏡）は、当該ランキングが watch 本体 DOM に
@@ -15271,7 +15265,10 @@ function maybeFetchKokenContribRankingMirrorOnce() {
     const lid = String(liveId || '')
       .trim()
       .toLowerCase();
-    if (!/^lv\d{1,15}$/.test(lid)) return;
+    if (!isBroadcastId(lid)) return;
+    // API は番組 ID(lv…)しか受けない。ch… のタブは埋め込みデータの番組 ID で叩き、保存キーは lid のまま。
+    const apiLv = resolveApiProgramLvForLiveId(lid);
+    if (!apiLv) return;
     const now = Date.now();
     if (now - _kokenContribApiLastAttemptAt < KOKEN_CONTRIB_API_MIN_GAP_MS) return;
     _kokenContribApiLastAttemptAt = now;
@@ -15279,7 +15276,7 @@ function maybeFetchKokenContribRankingMirrorOnce() {
     _externalFetchProbe.kokenSent += 1;
     _externalFetchProbe.kokenLastAgoBase = now;
     chrome.runtime.sendMessage(
-      { type: KOKEN_CONTRIB_FETCH_MESSAGE_TYPE, liveId: lid },
+      { type: KOKEN_CONTRIB_FETCH_MESSAGE_TYPE, liveId: apiLv },
       (resp) => {
         // lastError を読まないと unchecked エラーが console に出る。読むだけ。
         const le = chrome.runtime.lastError;
@@ -15360,7 +15357,10 @@ function maybeFetchNicoadContribRankingMirrorOnce() {
     const lid = String(liveId || '')
       .trim()
       .toLowerCase();
-    if (!/^lv\d{1,15}$/.test(lid)) return;
+    if (!isBroadcastId(lid)) return;
+    // koken と同じ: API へは番組 ID(lv…)、保存キーは lid のまま。
+    const apiLv = resolveApiProgramLvForLiveId(lid);
+    if (!apiLv) return;
     const now = Date.now();
     if (now - _nicoadContribApiLastAttemptAt < NICOAD_CONTRIB_API_MIN_GAP_MS) return;
     _nicoadContribApiLastAttemptAt = now;
@@ -15373,7 +15373,7 @@ function maybeFetchNicoadContribRankingMirrorOnce() {
       /* no-op */
     }
     chrome.runtime.sendMessage(
-      { type: NICOAD_CONTRIB_FETCH_MESSAGE_TYPE, liveId: lid },
+      { type: NICOAD_CONTRIB_FETCH_MESSAGE_TYPE, liveId: apiLv },
       (resp) => {
         const le = chrome.runtime.lastError;
         // v0.1.616: 観測。
@@ -15507,6 +15507,8 @@ function maybeFetchEventParticipationMirrorOnce() {
             .set({
               [eventParticipationStorageKey(selfLid)]: {
                 rows,
+                // #1358: popup「参加者全員の順位を見る」の「配信中」の印（uid → 放送 lv）。
+                onAir: pickEventParticipationOnAir(resp.json),
                 capturedAt: Date.now(),
                 liveId: selfLid,
                 planningEventId: eventId
@@ -15580,15 +15582,15 @@ function maybeFetchKokenGiftHistoryMirrorOnce() {
   try {
     if (!hasExtensionContext()) return;
     if (typeof window !== 'undefined' && window.self !== window.top) return;
-    const lid = String(liveId || '')
-      .trim()
-      .toLowerCase();
-    if (!/^lv\d{1,15}$/.test(lid)) return;
+    const lid = String(liveId || '').trim().toLowerCase();
+    // ch のタブで ch… に退避中でも、番組(socialGroup 確認済み)が分かっていれば その lv… で叩き、保存は lid(読み手が読むキー)へ
+    const target = resolveKokenGiftHistoryTarget(lid, chStorageState?.committed === lid ? chStorageState.programLv : '');
+    if (!target) return;
     const now = Date.now();
     if (now - _kokenGiftHistoryApiLastAttemptAt < KOKEN_GIFT_HISTORY_API_MIN_GAP_MS) return;
     _kokenGiftHistoryApiLastAttemptAt = now;
     void (async () => {
-      const jsonPages = await fetchKokenGiftHistoryAllViaExtension(lid, {
+      const jsonPages = await fetchKokenGiftHistoryAllViaExtension(target.apiLv, {
         timeoutMs: 8000,
         maxPages: 15
       });
@@ -15605,7 +15607,7 @@ function maybeFetchKokenGiftHistoryMirrorOnce() {
           bag[subKey] && typeof bag[subKey] === 'object' ? bag[subKey] : null;
         const { subApp, throws } = buildKokenGiftPersistPayload(jsonPages, prevSub, {
           now: Date.now(),
-          liveId: lid
+          liveId: target.apiLv
         });
         /** @type {Record<string, unknown>} */
         const persist = {};
@@ -15663,7 +15665,10 @@ function maybeFetchBroadcasterProfileMirrorOnce() {
       if (curLid !== lid) return; // 応答到着までに別 lv へ遷移していたら stale 書込しない
       const model = normalizeBroadcasterProfileModel(merged);
       if (!model) return;
-      void saveBroadcasterProfileAndFollowerSample(chrome.storage.local, lid, model, isContextInvalidatedError);
+      // 終わった番組を開き直したとき(タイムシフト)の人数は、配信中の標本に足さない(増えた人数を配信の外の日まで伸ばさない)。
+      let programEndAtMs = null;
+      try { programEndAtMs = pickEndedProgramEndAt(extractEmbeddedDataProps(document)); } catch { programEndAtMs = null; }
+      void saveBroadcasterProfileAndFollowerSample(chrome.storage.local, lid, model, isContextInvalidatedError, { programEndAtMs });
     };
 
     // nvapi /v1/users/<id>（LV/プレミアム/フォロー/フォロワー/アイコン/表示名）。
@@ -15867,7 +15872,7 @@ async function maybeResolveNamedUserProfilesOnce() {
     if (!hasExtensionContext()) return;
     if (typeof window !== 'undefined' && window.self !== window.top) return;
     const lid = String(liveId || '').trim().toLowerCase();
-    if (!/^lv\d{1,15}$/.test(lid)) return;
+    if (!isBroadcastId(lid)) return; // ch(チャンネル放送)も: コメントは ch… のキー・プロフィール API は数値 uid だけ
 
     const commentsKey = commentsStorageKey(lid);
     const giftsKey = giftUsersStorageKey(lid);
@@ -15880,14 +15885,14 @@ async function maybeResolveNamedUserProfilesOnce() {
     const profileMap = normalizeUserCommentProfileMap(
       bag[KEY_USER_COMMENT_PROFILE_CACHE]
     );
-    let resolveStateMap = bag[KEY_PROFILE_RESOLVE_STATE] || {};
+    const resolveStateMap = bag[KEY_PROFILE_RESOLVE_STATE] || {};
     // フォロー/フォロワー横断キャッシュ（数値 uid キー・TTL 付き）。同じ nvapi 応答から拾う。
     const followMap = normalizeCommenterFollowMap(bag[KEY_COMMENTER_FOLLOW_CACHE]);
     const followNow = Date.now();
     // v0.1.807: chunk モード対応。旧 main キー直読みだと chunk 配信で comments 空=候補ゼロで
     //   profile(nickname/avatar)解決が走らない断線だった。readChunkedComments で chunk→main を読む。
     const chunkRead = await readChunkedComments(lid, commentsKey, chunkGetMany);
-    let comments = Array.isArray(chunkRead?.rows) ? chunkRead.rows : [];
+    const comments = Array.isArray(chunkRead?.rows) ? chunkRead.rows : [];
     const giftUsers = Array.isArray(bag[giftsKey]) ? bag[giftsKey] : [];
 
     /** @type {string[]} */
@@ -15952,55 +15957,26 @@ async function maybeResolveNamedUserProfilesOnce() {
         }
       });
 
-    let cacheTouched = false;
-    let followTouched = false;
-    let resolveStateTouched = false;
+    /** @type {{ uid: string, status: number|null, at: number, profile: any }[]} */
+    const results = [];
     for (const uid of candidates) {
       const { profile: p, status } = await askOne(uid);
-      
-      resolveStateMap = recordProfileResult(resolveStateMap, uid, status, Date.now());
-      resolveStateTouched = true;
-
       // v0.1.720: 即時生成 CDN URL のフォールバック (プロフ取得後、avatarUrlがなければ補完)
       if (p && !p.avatarUrl && typeof p.userId === 'string' && /^[0-9]+$/.test(p.userId)) {
         p.avatarUrl = deriveAvatarUrlFromUid(p.userId);
       }
-
-      if (!p) continue;
-      if (upsertUserCommentProfileFromEntry(profileMap, p, broadcasterCtx)) {
-        cacheTouched = true;
-      }
-      // 同じ nvapi 応答からフォロー/フォロワー/プレミアム/LV を follow キャッシュへ。
-      const followEntry = commenterFollowEntryFromProfile(p, Date.now());
-      if (followEntry && upsertCommenterFollowEntry(followMap, uid, followEntry)) {
-        followTouched = true;
-      }
+      results.push({ uid, status, at: Date.now(), profile: p });
     }
-    if (!cacheTouched && !followTouched && !resolveStateTouched) return;
-
     const curLid = String(liveId || '').trim().toLowerCase();
     if (curLid !== lid) return;
-
-    if (resolveStateTouched) {
-      resolveStateMap = pruneProfileResolveMap(resolveStateMap, Date.now());
-    }
-
-    /** @type {Record<string, unknown>} */
-    const save = {};
-    if (resolveStateTouched) {
-      save[KEY_PROFILE_RESOLVE_STATE] = resolveStateMap;
-    }
-    if (cacheTouched) {
-      const pruned = pruneUserCommentProfileMap(profileMap);
-      const applied = applyUserCommentProfileMapToEntries(comments, pruned);
-      if (applied.patched > 0) comments = applied.next;
-      save[KEY_USER_COMMENT_PROFILE_CACHE] = pruned;
-      if (applied.patched > 0 && chunkRead?.fromChunks !== true) save[commentsKey] = comments; // v0.1.1701: チャンクから読んだ配列は本体キー(複製)へ書き戻さない
-    }
-    if (followTouched) {
-      save[KEY_COMMENTER_FOLLOW_CACHE] = followMap;
-    }
-    if (Object.keys(save).length) await chrome.storage.local.set(save);
+    // 通信の前に読んだ地図は古い(その間にコメント記録・入室が足した分がある)。記録チェーンの中で
+    //   名前・アイコン/フォロー/解決状態を読み直して、取れた分だけ足して書く(profileCacheChainWriter.js)。
+    //   v0.1.1701: チャンクから読んだ配列は本体キー(複製)へ書き戻さない=本体キーはチャンク化前の配信だけ読み直す。
+    const commentsKeyToPatch = chunkRead?.fromChunks !== true ? commentsKey : null;
+    await profileCacheWriter.rmw(
+      [KEY_USER_COMMENT_PROFILE_CACHE, KEY_COMMENTER_FOLLOW_CACHE, KEY_PROFILE_RESOLVE_STATE, ...(commentsKeyToPatch ? [commentsKeyToPatch] : [])],
+      (fresh) => applyResolvedProfilesToBag(fresh, { results, ctx: broadcasterCtx, commentsKey: commentsKeyToPatch, now: Date.now() })
+    );
   } catch (err) {
     if (!isContextInvalidatedError(err)) {
       /* best-effort */
@@ -16018,7 +15994,7 @@ async function maybeFetchCommenterFollowBatchOnce() {
     if (!hasExtensionContext()) return;
     if (typeof window !== 'undefined' && window.self !== window.top) return;
     const lid = String(liveId || '').trim().toLowerCase();
-    if (!/^lv\d{1,15}$/.test(lid)) return;
+    if (!isBroadcastId(lid)) return; // ch(チャンネル放送)も: コメントは ch… のキー・プロフィール API は数値 uid だけ
     const now = Date.now();
     if (now - _commenterFollowFetchLastAt < COMMENTER_FOLLOW_FETCH_MIN_GAP_MS) return;
     _commenterFollowFetchLastAt = now;
@@ -16068,13 +16044,14 @@ async function maybeFetchCommenterFollowBatchOnce() {
         }
       });
 
-    let followTouched = false;
+    /** @type {{ uid: string, entry: import('../lib/commenterFollowCache.js').CommenterFollowEntry }[]} */
+    const fetched = [];
     for (const uid of toFetch) {
       const p = await askOne(uid);
       if (!p) continue;
       const followEntry = commenterFollowEntryFromProfile(p, Date.now());
       if (followEntry && upsertCommenterFollowEntry(followMap, uid, followEntry)) {
-        followTouched = true;
+        fetched.push({ uid, entry: followEntry });
       }
       if (upsertUserCommentProfileFromEntry(profileMap, p, {
         broadcasterUid: broadcasterUidCache,
@@ -16091,10 +16068,9 @@ async function maybeFetchCommenterFollowBatchOnce() {
     const snapshot = buildCommenterFollowLiveSnapshot(lid, rows, Date.now());
     if (!snapshot) return;
 
-    /** @type {Record<string, unknown>} */
-    const save = { [commenterFollowLiveStorageKey(lid)]: snapshot };
-    if (followTouched) save[KEY_COMMENTER_FOLLOW_CACHE] = followMap;
-    await chrome.storage.local.set(save);
+    await chrome.storage.local.set({ [commenterFollowLiveStorageKey(lid)]: snapshot });
+    // 同時に走る名前解決もフォローキャッシュを書くので、記録チェーンの中で読み直して取れた分だけ足す。
+    if (fetched.length) await profileCacheWriter.rmw([KEY_COMMENTER_FOLLOW_CACHE], (fresh) => applyFollowEntriesToBag(fresh, fetched));
   } catch (err) {
     if (!isContextInvalidatedError(err)) {
       /* best-effort */
@@ -16120,7 +16096,7 @@ async function maybeFetchCommenterFollowingListBatchOnce() {
     if (!hasExtensionContext()) return;
     if (typeof window !== 'undefined' && window.self !== window.top) return;
     const lid = String(liveId || '').trim().toLowerCase();
-    if (!/^lv\d{1,15}$/.test(lid)) return;
+    if (!isBroadcastId(lid)) return; // ch(チャンネル放送)も: コメントは ch… のキー・プロフィール API は数値 uid だけ
     const now = Date.now();
     if (now - _commenterFollowingListFetchLastAt < COMMENTER_FOLLOWING_LIST_FETCH_MIN_GAP_MS) return;
     if (lid !== _followingListCountLiveId) {
@@ -17739,7 +17715,7 @@ function maybeRearmBackfillForGapCatchup() {
       return;
     }
     const lid = String(liveId || '').trim();
-    if (!/^lv\d{1,15}$/.test(lid.toLowerCase())) return;
+    if (!isBroadcastId(lid)) return;
     const now = Date.now();
     const gapCooldown =
       now < _backfillPriorityBoostUntil
@@ -17853,7 +17829,7 @@ function writeBackfillHeartbeat() {
     if (now - _backfillHeartbeatLastWriteAt < BACKFILL_HEARTBEAT_WRITE_MIN_MS) return;
     _backfillHeartbeatLastWriteAt = now;
     const lid = String(liveId || '').trim().toLowerCase();
-    if (!/^lv\d{1,15}$/.test(lid)) return;
+    if (!isBroadcastId(lid)) return;
     // 前面(focused)判定は v0.1.758 と同じ規約(hasFocus 優先・無ければ visibility)。
     const foreground =
       typeof document === 'undefined' ||
@@ -17877,12 +17853,12 @@ function writeBackfillHeartbeat() {
       try {
         const bag = await chrome.storage.local.get(KEY_BACKFILL_HEARTBEAT_INDEX);
         const next = mergeHeartbeatLidIndex(bag?.[KEY_BACKFILL_HEARTBEAT_INDEX], lid);
-        const prev = Array.isArray(bag?.[KEY_BACKFILL_HEARTBEAT_INDEX])
-          ? bag[KEY_BACKFILL_HEARTBEAT_INDEX]
-          : [];
+        const prev = Array.isArray(bag?.[KEY_BACKFILL_HEARTBEAT_INDEX]) ? bag[KEY_BACKFILL_HEARTBEAT_INDEX] : [];
         // 末尾(最近書いた lid)が既に自分なら書き直さない(無駄 write 抑制)。
         if (next[next.length - 1] !== prev[prev.length - 1] || next.length !== prev.length) {
           setStorageLocalSilent({ [KEY_BACKFILL_HEARTBEAT_INDEX]: next });
+          const dropped = heartbeatKeysDroppedFromIndex(prev, next); // 上限で索引から押し出された配信の分は誰も読まないので消す
+          if (dropped.length) await chrome.storage.local.remove(dropped);
         }
       } catch {
         /* no-op: 索引更新失敗は致命でない */
@@ -18070,7 +18046,7 @@ function maybeAutoStartBackfill() {
   // feat/multitab-scale-globalcap: 別放送どうしの同時フルバックフィルをグローバルロックで抑止。
   //   fail-open（Web Locks 非対応なら従来動作）。手動ボタン経路は gate しない。詳細は git 履歴。
   const lid = String(liveId || '').trim().toLowerCase();
-  if (!/^lv\d{1,15}$/.test(lid)) return;
+  if (!isBroadcastId(lid)) return;
   // v0.1.663: Nスロットプール（N配信まで並走・N=1で従来の単一ロックと同値）。PR3: per-lvロックと
   //   二段構え。runIfTabLeader の {ran} は per-lv ロック成否のみ＝スロット成否は slotRes で受ける。
   //   waiter 登録/解除はリーダータブが担う。詳細は git 履歴参照。
@@ -18221,7 +18197,7 @@ function maybeStartNdgrForwardCrawl() {
   //   onVisibilityChange が hidden 化で abort → グローバルロック解放）。
   if (typeof document !== 'undefined' && document.hidden) return;
   const lid = String(liveId || '').trim().toLowerCase();
-  if (!/^lv\d{1,15}$/.test(lid)) return;
+  if (!isBroadcastId(lid)) return;
   if (_ndgrForwardRunningLiveId === liveId && _ndgrForwardAbort) return; // 走行中
   // 旧 per-liveId ロックをグローバル（ライブ非依存）に変更し、全タブ横断で同時 1 本に絞る。
   //   backfill とは別ロック（GLOBAL_FORWARD_LOCK）なので相互に締め出さない。
@@ -18660,6 +18636,9 @@ async function readPrunableStorageBagCheap() {
   return bag && typeof bag === 'object' ? bag : {};
 }
 
+/** 写し・計器の掃除(lib/derivedCachePrune.js)を前回いつ行ったか。 */
+let _derivedCachePruneAt = 0;
+
 async function persistOfficialEventDomBundleNow() {
   if (!hasExtensionContext()) return;
   // v0.1.801「過去配信キャッシュの無界蓄積」根治(会議4役一致+司令塔裏取り): autopatrol(背景巡回)で
@@ -18741,111 +18720,24 @@ async function persistOfficialEventDomBundleNow() {
         } catch { /* best-effort */ }
       }
       try { await pruneStaleHighlightLedgers(all, lid, Date.now(), (ks) => chrome.storage.local.remove(ks)); } catch { /* best-effort */ } // 配信別ハイライト台帳(24h・現lv保護)
-      // 核心: koken API 鏡の専用キー（kokenContribStorageKey）も同規約で cleanup
-      // （現 lv は保護、別 lv で 24h 超 or capturedAt 不明は prune）。キー累積防止。
       try {
-        const KOKEN_TTL_MS = 24 * 60 * 60 * 1000;
-        const nowMs = Date.now();
-        const curLid = String(lid || '').trim().toLowerCase();
-        const staleKokenKeys = Object.keys(all).filter((k) => {
-          if (!k.startsWith(KOKEN_CONTRIB_STORAGE_PREFIX)) return false;
-          const klv = k.slice(KOKEN_CONTRIB_STORAGE_PREFIX.length);
-          if (klv && curLid && klv === curLid) return false;
-          const v = all[k];
-          const cap =
-            v && typeof v === 'object' && typeof v.capturedAt === 'number'
-              ? v.capturedAt
-              : 0;
-          return cap === 0 || nowMs - cap >= KOKEN_TTL_MS;
-        });
-        if (staleKokenKeys.length) {
-          await chrome.storage.local.remove(staleKokenKeys);
-        }
+        // 配信終了の印(24h・現在の配信は保護)。消す人が居ないと視聴した配信の数だけ増え続ける。
+        const staleEnded = staleLiveEndedKeys(all, lid, Date.now());
+        if (staleEnded.length) await chrome.storage.local.remove(staleEnded);
       } catch { /* best-effort */ }
-      // nicoad API 鏡の専用キー（nicoadContribStorageKey = nls_nicoad_api_ranking_）も
-      // 同規約で cleanup（現 lv 保護・別 lv で 24h 超 or capturedAt 不明は prune）。
-      try {
-        const NICOAD_TTL_MS = 24 * 60 * 60 * 1000;
-        const nowMs = Date.now();
-        const curLid = String(lid || '').trim().toLowerCase();
-        const staleNicoadKeys = Object.keys(all).filter((k) => {
-          if (!k.startsWith(NICOAD_CONTRIB_STORAGE_PREFIX)) return false;
-          const klv = k.slice(NICOAD_CONTRIB_STORAGE_PREFIX.length);
-          if (klv && curLid && klv === curLid) return false;
-          const v = all[k];
-          const cap =
-            v && typeof v === 'object' && typeof v.capturedAt === 'number'
-              ? v.capturedAt
-              : 0;
-          return cap === 0 || nowMs - cap >= NICOAD_TTL_MS;
-        });
-        if (staleNicoadKeys.length) {
-          await chrome.storage.local.remove(staleNicoadKeys);
-        }
-      } catch { /* best-effort */ }
-      // 第2弾: 参加配信者一覧の専用キー（eventParticipationStorageKey =
-      // nls_event_participation_<lv>）も koken/nicoad と同規約で cleanup
-      // （現 lv 保護・別 lv で 24h 超 or capturedAt 不明は prune）。
-      try {
-        const EVENT_PARTICIPATION_TTL_MS = 24 * 60 * 60 * 1000;
-        const nowMs = Date.now();
-        const curLid = String(lid || '').trim().toLowerCase();
-        const staleEventPartKeys = Object.keys(all).filter((k) => {
-          if (!k.startsWith(EVENT_PARTICIPATION_STORAGE_PREFIX)) return false;
-          const klv = k.slice(EVENT_PARTICIPATION_STORAGE_PREFIX.length);
-          if (klv && curLid && klv === curLid) return false;
-          const v = all[k];
-          const cap =
-            v && typeof v === 'object' && typeof v.capturedAt === 'number'
-              ? v.capturedAt
-              : 0;
-          return cap === 0 || nowMs - cap >= EVENT_PARTICIPATION_TTL_MS;
-        });
-        if (staleEventPartKeys.length) {
-          await chrome.storage.local.remove(staleEventPartKeys);
-        }
-      } catch { /* best-effort */ }
-      // イベント💎順位 relay キャッシュ（nls_event_score_ranking_<lv>）も同規約で cleanup
-      try {
-        const EVENT_SCORE_RANKING_TTL_MS = 24 * 60 * 60 * 1000;
-        const nowMs = Date.now();
-        const curLid = String(lid || '').trim().toLowerCase();
-        const staleEvtScoreKeys = Object.keys(all).filter((k) => {
-          if (!k.startsWith(EVENT_SCORE_RANKING_STORAGE_PREFIX)) return false;
-          const klv = k.slice(EVENT_SCORE_RANKING_STORAGE_PREFIX.length);
-          if (klv && curLid && klv === curLid) return false;
-          const v = all[k];
-          const cap =
-            v && typeof v === 'object' && typeof v.capturedAt === 'number'
-              ? v.capturedAt
-              : 0;
-          return cap === 0 || nowMs - cap >= EVENT_SCORE_RANKING_TTL_MS;
-        });
-        if (staleEvtScoreKeys.length) {
-          await chrome.storage.local.remove(staleEvtScoreKeys);
-        }
-      } catch { /* best-effort */ }
-      // 応援者ランキング（イベント投票）キャッシュ（nls_event_voting_ranking_<lv>）も同規約で cleanup
-      try {
-        const EVENT_VOTING_RANKING_TTL_MS = 24 * 60 * 60 * 1000;
-        const nowMs = Date.now();
-        const curLid = String(lid || '').trim().toLowerCase();
-        const VOTING_PREFIX = 'nls_event_voting_ranking_';
-        const staleVotingKeys = Object.keys(all).filter((k) => {
-          if (!k.startsWith(VOTING_PREFIX)) return false;
-          const klv = k.slice(VOTING_PREFIX.length);
-          if (klv && curLid && klv === curLid) return false;
-          const v = all[k];
-          const cap =
-            v && typeof v === 'object' && typeof v.capturedAt === 'number'
-              ? v.capturedAt
-              : 0;
-          return cap === 0 || nowMs - cap >= EVENT_VOTING_RANKING_TTL_MS;
-        });
-        if (staleVotingKeys.length) {
-          await chrome.storage.local.remove(staleVotingKeys);
-        }
-      } catch { /* best-effort */ }
+      // 配信ごとに増える写し・計器(応援レーンの鏡・広告の写し・計器など)。10分に1回・古い順に上限つき・今の配信は保護。
+      if (shouldRunDerivedCachePrune(_derivedCachePruneAt, Date.now())) {
+        _derivedCachePruneAt = Date.now();
+        try { await pruneDerivedCaches(chrome.storage.local, lid, Date.now()); } catch { /* best-effort */ }
+      }
+      // koken / nicoad API 鏡・参加配信者一覧・イベント💎順位・応援者ランキング(イベント投票)の配信別キーも同規約で cleanup
+      // （現 lv は保護、別 lv で 24h 超 or capturedAt 不明は prune）。キー累積防止。判定は stalePerLiveCapturedAtKeys。
+      for (const px of [KOKEN_CONTRIB_STORAGE_PREFIX, NICOAD_CONTRIB_STORAGE_PREFIX, EVENT_PARTICIPATION_STORAGE_PREFIX, EVENT_SCORE_RANKING_STORAGE_PREFIX, 'nls_event_voting_ranking_']) {
+        try {
+          const stale = stalePerLiveCapturedAtKeys(all, px, lid, Date.now(), 24 * 60 * 60 * 1000);
+          if (stale.length) await chrome.storage.local.remove(stale);
+        } catch { /* best-effort */ }
+      }
       const nicoadLvs = Object.keys(all)
         .filter((k) => k.startsWith('nls_nicoad_ranking_'))
         .map((k) => k.slice('nls_nicoad_ranking_'.length));

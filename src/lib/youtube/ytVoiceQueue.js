@@ -3,6 +3,7 @@
 
 import { resolveVoiceForUser } from '../voiceAssignment.js';
 import { VOICE_CAPPED_STYLE_IDS, VOICE_NARROW_STYLE_IDS } from '../voiceNarrowing.js';
+import { isYtMemberMilestoneRow, ytMembershipRowLabel } from './ytMembershipEvent.js';
 
 export const YT_VOICE_MODES = Object.freeze({
   ALL: 'all',
@@ -33,6 +34,7 @@ export function buildYtVoiceUserKey(channelId) {
 
 /**
  * チャンネルIDに対して決定論的に VOICEVOX styleId を割り当てる（同じ人には毎回同じ声）。
+ * 割り当てにある人はその声、無い人はハッシュの声。割り当ては書き換えない(返す assignments は渡したもの)。
  *
  * @param {string} channelId
  * @param {{
@@ -61,16 +63,9 @@ export function resolveYtVoiceForChannel(channelId, opts = {}) {
   const reused = Object.prototype.hasOwnProperty.call(currentMap, userKey);
   const res = resolveVoiceForUser(userKey, currentMap, availableStyleIds);
 
-  const nextAssignments = reused
-    ? currentMap
-    : {
-        ...currentMap,
-        [userKey]: {
-          styleId: res.styleId,
-          pitchOffset: res.pitchOffset,
-          speedOffset: res.speedOffset,
-        },
-      };
+  // 2026-12-15: 覚えていない人を割り当てに足さない(足すたびに全体を写すと人数に比例して重く、終わりが無い)。
+  //   声はハッシュで決まるので保存は要らない。最近の人の控えは ytVoiceAssignLru.js が上限つきで持つ。
+  const nextAssignments = currentMap;
 
   return {
     userKey,
@@ -154,6 +149,12 @@ export function formatYtSpeechText(item) {
   }
   if (kind === 'sticker') {
     return name ? `${name}さん、スーパーステッカーありがとうございます。` : 'スーパーステッカーありがとうございます。';
+  }
+  if (kind === 'membership' && isYtMemberMilestoneRow(item)) {
+    // メンバー歴(続けている人)を「メンバー加入ありがとう」と読まない。一言の無い行の本文は上の行そのままなので重ねない
+    const label = ytMembershipRowLabel(item);
+    const own = /^(?:メンバー歴|Member for)/i.test(body) ? '' : body;
+    return name ? `${name}さん、${label}ありがとうございます。${own}` : own || `${label}ありがとうございます。`;
   }
   if (kind === 'membership') {
     return name ? `${name}さん、メンバー加入ありがとうございます。${body}` : body || 'メンバー加入ありがとうございます。';

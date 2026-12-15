@@ -154,4 +154,24 @@ describe('buildHtmlReportDocument (characterization)', () => {
     expect(html).toContain('id="q"');
     expect(html).toContain('id="sec-user-summary"');
   });
+
+  // チャンネル放送(watch/ch…)は ch の ID で保存される。レポートが lv だけを通していたため、
+  // 保存済みのギフト参加・公式の来場/コメント数・来場推移を読まず、その章が空のまま出ていた。
+  it('チャンネル放送(ch…)でもギフト参加と公式の来場・コメント数を読みにいく', async () => {
+    const deps = makeDeps();
+    await buildHtmlReportDocument(
+      makeComments(3),
+      { ...snapshot, url: 'https://live.nicovideo.jp/watch/ch2646485' },
+      '',
+      'ch2646485',
+      'https://live.nicovideo.jp/watch/ch2646485',
+      null,
+      deps
+    );
+    expect(deps.readOfficialEventDomBundleFromStorage).toHaveBeenCalledWith('ch2646485');
+    const getCalls = /** @type {any} */ (globalThis.chrome).storage.local.get.mock.calls.map((c) => c[0]);
+    const askedKeys = getCalls.flatMap((k) => (Array.isArray(k) ? k : [k]));
+    expect(askedKeys).toContain('nls_gift_users_ch2646485');
+    expect(askedKeys).toContain('nls_gift_events_ch2646485');
+  });
 });

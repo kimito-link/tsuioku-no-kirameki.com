@@ -165,13 +165,15 @@ const STORAGE_DISCONNECT_BASELINE = new Set([
   'KEY_VOICE_SKIP_SYMBOLS', 'KEY_VOICE_PERSON_MODES',
   // 0.1.2057: 書き手は background-entry.js の set({ nls_stall_summary_v1: ... })(連想配列の鍵なので走査が拾えない)・読み手は status-entry.js
   'nls_stall_summary_v1',
+  // 2026-12-09 場の空気の設定: 書き手は src/extension/popup/wireMoodPrefsControls.js(set の鍵が計算式)・読み手は lib の moodPrefs.js。片側に見える偽陽性。
+  'KEY_MOOD_SHOW_NEGATIVE_PEOPLE',
   'KEY_ANONYMOUS_IDENTICON_ENABLED', 'KEY_AUTOPATROL_ENABLED', 'KEY_AUTOPATROL_STATE',
   'KEY_BACKFILL_AUTO_DISABLED', 'KEY_BACKFILL_BG_KICK_ENABLED', 'KEY_BACKFILL_SW_MODE',
-  'KEY_CALM_PANEL_MOTION', 'KEY_CDB_OFFSCREEN_ENABLED', 'KEY_COMMENTER_FOLLOWING_LIST_CACHE',
+  'KEY_CALM_PANEL_MOTION', 'KEY_CDB_OFFSCREEN_ENABLED',
   'KEY_COMMENT_IDB_ENABLED', 'KEY_COMMENT_PANEL_AUTO_RESTORE', 'KEY_DEEP_HARVEST_QUIET_UI',
   'KEY_FOLD_ANONYMOUS_IN_RANK_STRIP', 'KEY_INCREMENTAL_DEDUP_ENABLED', 'KEY_INLINE_FLOATING_ANCHOR',
-  'KEY_INLINE_PANEL_AUTOSHOW_ENABLED', 'KEY_INLINE_PANEL_PLACEMENT_USER_EXPLICIT',
-  'KEY_INLINE_PANEL_VIEWPORT_WIDE_POLICY', 'KEY_INLINE_PANEL_WIDTH_MODE', 'KEY_LAST_WATCH_URL',
+  'KEY_INLINE_PANEL_PLACEMENT_USER_EXPLICIT',
+  'KEY_INLINE_PANEL_VIEWPORT_WIDE_POLICY', 'KEY_INLINE_PANEL_WIDTH_MODE',
   'KEY_MARKETING_EXPORT_MASK_LABELS', 'KEY_NDGR_DETERMINISTIC_BACKFILL', 'KEY_NDGR_FORWARD_ENABLED',
   'KEY_PAINT_PERF_RING_V1', 'KEY_PROFILE_RESOLVE_STATE', 'KEY_RECORDING', 'KEY_STORY_GROWTH_COLLAPSED',
   // v0.1.1271: 会場モードのボタンを出すか。producer=popup-entry.js(トグル保存)/
@@ -180,8 +182,8 @@ const STORAGE_DISCONNECT_BASELINE = new Set([
   //   KEY_RECORDING(同じく readRecordingFlag 経由)と全く同型。
   'KEY_VENUE_BUTTON_VISIBLE',
   'KEY_SUPPORT_CELEBRATION_STATE', 'KEY_SW_PROGRESS', 'KEY_THUMB_AUTO', 'KEY_THUMB_INTERVAL_MS',
-  'fn:backfillHeartbeatKey', 'fn:chunkMigratedKey', 'fn:comeviewPinStorageKey', 'fn:commentDbSummaryKey',
-  'fn:eventDomStorageKey', 'fn:giftSubAppHistoryStorageKey', 'fn:perfDiagStorageKey', 'fn:tailStorageKey',
+  'fn:backfillHeartbeatKey', 'fn:chunkMigratedKey', 'fn:commentDbSummaryKey',
+  'fn:perfDiagStorageKey', 'fn:tailStorageKey',
   // v0.1.1057: イベント順位変動→効果音の判定ロジックを popup-entry.js から
   //   src/lib/officialEventRankSoundEffect.js へ切り出したところ、producer(venueBar.js)/
   //   consumer(officialEventRankSoundEffect.js経由でpopup-entry.jsから到達)が別ファイルに
@@ -194,34 +196,19 @@ const STORAGE_DISCONNECT_BASELINE = new Set([
   //   producer=comeview-entry.js だが、別名(VOICE_ASSIGNMENTS_KEY / VOICE_READ_NAME_KEY)で set するため
   //   静的解析が書き手を取りこぼす偽陽性(読み手が KEY_ 名で get したので今回初めて片側だけ見えた)。
   'KEY_VOICE_ASSIGNMENTS', 'KEY_VOICE_READ_NAME_ENABLED',
-  // v0.1.991: 応援レーン(アイコン列)を heavy 非依存で起動する renderStoryUserLaneFromLightCommentsForCurrentLive が
-  //   nls_csummary_<lv> を read。producer は content-entry.js(記録のたびに書く)=popup は consumer のみ=意図的な分離。
-  'fn:summaryStorageKey',
   // content の producer は literal(`nls_gift_history_throws_${lid}`)で書くため、関数名キーの静的解析が
   // producer を取りこぼす偽陽性(実書込は content-entry.js・popup/live-view が読む。2026-06-21 確認)。
   'fn:giftHistoryThrowsStorageKey',
   'fn:watchSnapshotStorageKey', 'nls_backfill_progress_v1', 'nls_mcp_live_latest_v1',
-  // v0.1.1090: ギフト個別イベント欠落配信のデルタ補完検知(giftDeltaFallback.js)向け。
-  //   producer=content-entry.js(setStorageLocalSilentの引数内でofficialGiftPointsAggregateStorageKey(liveId)
-  //   を直接呼ぶ=検出対象)。consumer=venueBar.js は先に変数へ束ねてから chrome.storage.local.get([...])/
-  //   changes[key] で参照するため、fn:tailStorageKey/fn:commentDbSummaryKeyと同型の静的解析の
-  //   取りこぼし(呼び出しがget/set呼び出しの引数領域の外)。経路自体は実在。
-  'fn:officialGiftPointsAggregateStorageKey',
-  // v0.1.1382: コメント書込モード計器(丸ごと書き戻し か チャンク追記か)。
-  //   producer=content-entry.js:12542(storage.local.set の中で直接書く=検出される)。
-  //   consumer=sidepanel-entry.js:644 は `chrome?.storage?.local?.get?.(KEY)` と
-  //   **オプショナルチェーン呼び出し**で読むため、静的解析が consumer 側を取りこぼす偽陽性。
-  //   ★経路は実在する(2026-08-12 に両側を目視確認・配線テスト
-  //   src/lib/commentChunkModeFailOpen.wiring.test.js が producer/consumer の両方を断言する)。
-  'KEY_COMMENT_WRITE_MODE_DIAG',
   // v0.1.1384: 拡張更新時の自動タブリロードの実行痕跡。
   //   producer=extension/background.js:833(SW 側の素のスクリプト=この検査の走査対象外)。
   //   consumer=src/extension/status-entry.js:829(extras で1キーだけ読み、速報の行に出す)。
   //   ★経路は実在する(2026-08-13 に両側を目視確認・配線テスト
   //   src/lib/autoTabReloadTrace.wiring.test.js が producer/consumer の両方を断言する)。
   'nls_last_auto_tab_reload',
-  // popup が optional-chaining + computed key で set するため producer を静的解析が取りこぼす偽陽性
-  // (実書込は popup-entry.js:collectAiShareDevMonitorPayloadBundle・status-entry.js が読む。2026-06-18 確認)
+  // 書き手は popup-entry.js(collectAiShareDevMonitorPayloadBundle・`chrome?.storage?.local?.set`)。
+  //   読み手は status 側が src/lib/statusCoreBatch.js の keys 配列変数経由で読むため、get の引数に識別子が現れず取りこぼす偽陽性。
+  //   (2026-12-14: 解析が ?. を拾えるようになり、片側が「読む人だけ」から「書く人だけ」に入れ替わった)
   'KEY_AI_SHARE_POPUP_DIAG',
   // 応援レーンの鏡(2026-06-23): PR1 で popup が producer のみ。status の consumer は後続 PR で繋ぐ
   //   (POP に並ぶべきものを診断にそっくり映す土台)。繋いだらこの行を外す。
@@ -304,6 +291,27 @@ const STORAGE_DISCONNECT_BASELINE = new Set([
   'KEY_VOD_VIDEO_WATCH_CARD',
   // v0.1.2370: 関数でキーを作る(followerSampleStore.js が書き、marketing-export-entry.js が同じ関数で読む)。この解析は関数経由の対を結べない。
   'fn:followerSamplesStorageKey',
+  // 自分の投稿の控え: 書き手は裏方ただ1人(src/lib/selfPostedRecentsOwner.js が作った中身を self-posted-sw-entry.js が set)。
+  //   set の引数に識別子が現れないので取りこぼす偽陽性。読み手は popup/content。selfPostedRecentsSingleWriter.wiring.test.js が照合する。
+  'KEY_SELF_POSTED_RECENTS',
+  // ── 2026-12-14: 解析が「`chrome.storage.local` と `.get(`/`.set(` が別の行」「`?.`」「直前で変数に束ねたキー」を
+  //   拾えるようになって新しく見えた片側。1件ずつ grep で書き手と読み手を確かめた。
+  // 会場が「いま開いている」印。書き手は venueBar.js(`chrome.storage.local` の次の行で `.set(...)`)。
+  //   読み手は src/lib/venueOpenCache.js が引数で受けた `local.get([...])` と storage.onChanged で読むため取りこぼす偽陽性。
+  //   venueLiveOpenWiring.wiring.test.js が書き手と読み手の両方を照合する。
+  'KEY_VENUE_LIVE_OPEN',
+  // サイドパネルの自己診断。書き手は sidepanel-entry.js(`chrome?.storage?.local?.set`)。
+  //   読み手は status-entry.js が src/lib/statusExtrasBatch.js の EXTRAS_BATCH_KEYS 配列変数経由で読む(KEY_SCORE_ANNOUNCE_DIAG と同型)。
+  //   sidepanelSelfDiagOverlay.wiring.test.js(書き手)と sidepanelSelfDiagPipeline.test.js(読み手)が照合する。
+  'KEY_SIDEPANEL_SELF_DIAG',
+  // 記録監視メーターの左下オーバーレイ(開発用)。読み手は content-entry.js だけで、書き手は拡張の中に無い。
+  //   開発者が DevTools で手で true を入れたときだけ出す意図的な片側(v0.1.693 から既定 OFF・「途中経過を見せない」方針)。
+  'KEY_DEV_MONITOR_OVERLAY',
+  // ニコニ広告ランキングの控え。書き手は content-entry.js(nicoadContribStorageKey(lid) で set・検出される)。
+  //   読み手は popup-entry.js・marketing-export-entry.js・src/lib/reportPreviewPublish.js がテンプレート文字列
+  //   `nls_nicoad_api_ranking_${lid}` でキーを作り、nico-timeshift-surface.js は引数で受けた store.get で読むため取りこぼす偽陽性。
+  //   nicoadContribStorage.wiring.test.js が書き手・読み手・接頭辞の一致を照合する。
+  'fn:nicoadContribStorageKey',
 ]);
 
 /**
@@ -496,12 +504,50 @@ function extractStorageAccess(text) {
   const producers = new Set();
   const consumers = new Set();
 
+  /*
+   * ★キーを先に変数へ入れてから get/set する書き方も拾う(2026-12-14)。
+   *   例: `const sKey = eventScoreRankingStorageKey(lid); await chrome.storage.local.get([sKey]);`
+   *   これを拾わないと「読む人がいない」と誤判定する(実際 popup が読んでいた)。
+   *   ★誤って繋がない(=本物の断線を隠さない)ため、呼び出しの直前 KEY_VAR_WINDOW 文字以内にある
+   *   【いちばん近い】束縛だけを使う(関数の中の近くで作った変数だけ=ほぼ同じスコープ)。
+   */
+  /** @type {{ name: string, fn: string, index: number }[]} */
+  const keyVarBindings = [];
+  //   ★束縛の右辺は名前が …StorageKey で終わる関数だけ(…Key 一般まで広げると
+  //   resolveGiftSenderBucketKey のような storage と無関係な関数を誤ってキー扱いする)。
+  for (const m of text.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*([a-z][A-Za-z0-9]*StorageKey)\s*\(/g)) {
+    if (m[2] === 'localStorageKey') continue;
+    keyVarBindings.push({ name: m[1], fn: `fn:${m[2]}`, index: m.index });
+  }
+  const KEY_VAR_WINDOW = 2000;
+  /**
+   * @param {string} name
+   * @param {number} callIdx
+   * @returns {string|null}
+   */
+  const resolveKeyVar = (name, callIdx) => {
+    let best = null;
+    for (const b of keyVarBindings) {
+      if (b.index >= callIdx) break;
+      if (b.name === name && callIdx - b.index <= KEY_VAR_WINDOW) best = b.fn;
+    }
+    return best;
+  };
+
   /**
    * 引数領域の文字列からキー名(KEY_定数 / 接頭辞付きリテラル / 動的キー関数)を target へ。
    * @param {string} argRegion
    * @param {Set<string>} target
+   * @param {number} callIdx 呼び出し頭の位置(変数の束縛を探す起点)
    */
-  const harvestKeys = (argRegion, target) => {
+  const harvestKeys = (argRegion, target, callIdx) => {
+    // 直前で束ねたキー変数(const sKey = xxxStorageKey(...))
+    if (keyVarBindings.length) {
+      for (const im of argRegion.matchAll(/(?<![\w$.])([A-Za-z_$][\w$]*)(?![\w$])/g)) {
+        const fn = resolveKeyVar(im[1], callIdx);
+        if (fn) target.add(fn);
+      }
+    }
     // KEY_xxx 識別子(末尾まで=途切れさせない)
     for (const km of argRegion.matchAll(/\bKEY_[A-Z0-9_]+\b/g)) target.add(km[0]);
     // 'nls_...' / "cdb_..." などの直書きキーリテラル(storage キーらしい接頭辞のみ)
@@ -525,9 +571,11 @@ function extractStorageAccess(text) {
   //     「書き手が見えない」誤検知になる(実際は producer/consumer とも実在)。
   /** @type {{ re: RegExp, role: 'producer'|'consumer' }[]} */
   const patterns = [
-    { re: /chrome\.storage\.local\.get\s*\(/g, role: 'consumer' },
-    { re: /chrome\.storage\.local\.(?:set|remove)\s*\(/g, role: 'producer' },
+    { re: /chrome\s*\??\.\s*storage\s*\??\.\s*local\s*\??\.\s*get\s*(?:\?\.\s*)?\(/g, role: 'consumer' },
+    { re: /chrome\s*\??\.\s*storage\s*\??\.\s*local\s*\??\.\s*(?:set|remove)\s*(?:\?\.\s*)?\(/g, role: 'producer' },
     { re: /\bsetStorageLocalSilent\s*\(/g, role: 'producer' },
+    // content-entry.js のギフト用 read-modify-write(src/lib/giftStorageRmw.js)。第1引数のキーへ set する。
+    { re: /\bboundedGiftStorageRmw\s*\(/g, role: 'producer' },
     { re: /\bsafeStorageLocalGet\s*\(/g, role: 'consumer' },
     { re: /\bsafeStorageLocalSet\s*\(/g, role: 'producer' },
     { re: /\bsafeStorageLocalRemove\s*\(/g, role: 'producer' }
@@ -536,7 +584,7 @@ function extractStorageAccess(text) {
     const target = role === 'consumer' ? consumers : producers;
     while (re.exec(text) !== null) {
       const argRegion = sliceBalancedArgs(text, re.lastIndex - 1);
-      harvestKeys(argRegion, target);
+      harvestKeys(argRegion, target, re.lastIndex);
     }
   }
   return { producers, consumers };

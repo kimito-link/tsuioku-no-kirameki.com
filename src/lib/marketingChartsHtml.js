@@ -17,6 +17,7 @@ import {
 } from './marketingTimeSpan.js';
 import { emotionColorOf, SENTIMENT_EMOTION_KIND, compareEmotionWarmFirst } from './commentEmotionHeatmap.js';
 import { escapeAttr, escapeHtml } from './htmlEscape.js';
+import { safeSlice } from './htmlText.js';
 import { maskLabelForShare } from './privacyDisplay.js';
 import { yukkuriBroadcastSummaryEmbeddedCss } from './yukkuriBroadcastSummary.js';
 import { mangaBroadcastSummaryEmbeddedCss } from './mangaBroadcastSummary.js';
@@ -52,6 +53,7 @@ import {
 const MARKETING_TAKE_HOME_PLATFORMS = new Set(['youtube', 'twitch', 'kick', 'twitcasting', 'mixch', 'tiktok', 'showroom', 'whowatch']);
 import { buildCommenterFollowAnalytics } from './commenterFollowAnalytics.js';
 import { buildUserProfileLinkedLabelHtml } from './userProfileLinkHtml.js';
+import { memberAccountBadgeHtml } from './accountStatusKind.js';
 import {
   buildBroadcasterProfileMarketingCardHtml,
   BROADCASTER_PROFILE_MARKETING_CSS
@@ -239,7 +241,7 @@ function sectionContentShape(r, view = null) {
       icon: '🙋'
     },
     {
-      label: '184（既知のみ）',
+      label: '184（ID のある行のみ）',
       value:
         i.knownCount > 0
           ? `${i.pctOfKnown}%（${i.count184}/${i.knownCount}件）`
@@ -261,7 +263,7 @@ function sectionContentShape(r, view = null) {
     }
   ];
   const shown = view
-    ? cards.filter((c) => c.label !== '184（既知のみ）' && c.label !== 'プレミアム会員（既知のみ）')
+    ? cards.filter((c) => c.label !== '184（ID のある行のみ）' && c.label !== 'プレミアム会員（既知のみ）')
     : cards;
   const inner = shown
     .map(
@@ -270,7 +272,7 @@ function sectionContentShape(r, view = null) {
     )
     .join('');
   return `<section class="mkt-section"><h2>コメント本文・属性の傾向</h2>
-<p class="mkt-note">${view ? '記録された本文のみを対象。' : '記録された本文のみを対象。184・プレミアム会員は、その属性が記録に付いている行だけ（既知のみ）で割合を計算します。一般/プレミアムが取れるのは主に NDGR 取り込み行で、DOM のみの行は母数から除外されます。'}</p>
+<p class="mkt-note">${view ? '記録された本文のみを対象。' : '記録された本文のみを対象。184 は userId が記録された行を母数に、匿名 ID（a: 付き・タイムシフトの匿名）の割合を計算します（ID の無い行は母数から除外）。プレミアム会員は、その属性が記録に付いている行だけ（既知のみ）で割合を計算します。一般/プレミアムが取れるのは主に NDGR 取り込み行で、DOM のみの行は母数から除外されます。'}</p>
 <div class="mkt-kpi-grid">${inner}</div></section>`;
 }
 
@@ -2132,11 +2134,14 @@ export function buildAudienceParticipationLeadSectionHtml(gap, r, opts = {}) {
       ? `来場 ${formatEventRankingNumber(totalVisitors)} 人 — コメント ${formatEventRankingNumber(uniqueCommenters)}人（${commentParticipationPct}%）· ギフト ${formatEventRankingNumber(uniqueGiftThrowers)}人（${giftPct}%）· 広告 ${formatEventRankingNumber(uniqueAdContributors)}人（${adPct}%）`
       : `${formatEventRankingNumber(uniqueCommenters)} 人がコメント（来場者数は未取得）· ギフト ${formatEventRankingNumber(uniqueGiftThrowers)}人 · 広告 ${formatEventRankingNumber(uniqueAdContributors)}人`;
 
+  // 匿名の送り主も人数に入る(ポップアップのギフト一覧と同じ数え方)。内訳を添えて数の中身を見せる
+  const anonGiftThrowers = Math.max(0, Math.floor(Number(support.anonymousGiftThrowers) || 0));
+  const giftAnonNote = anonGiftThrowers > 0 ? `（うち匿名 ${formatEventRankingNumber(anonGiftThrowers)} 人）` : '';
   const giftHint =
     uniqueGiftThrowers > 0
       ? totalVisitors > 0
-        ? `来場の ${giftPct}% がギフト（記録ベース）`
-        : '手元記録のギフト送り主'
+        ? `来場の ${giftPct}% がギフト（記録ベース）${giftAnonNote}`
+        : `手元記録のギフト送り主${giftAnonNote}`
       : 'ギフト記録なし（履歴タブ・NDGR待ち）';
   const adHint =
     uniqueAdContributors > 0
@@ -3193,6 +3198,7 @@ function buildSectionRevealScriptHtml() {
  *   htmlReportHtml?: string,
  *   programStartAtMs?: number,
  *   followerSamples?: unknown[],
+ *   followerEndedAtMs?: number | null,
  *   speechLog?: unknown,
  *   slimForHeavyExport?: boolean,
  *   platform?: string,
@@ -3718,7 +3724,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   // v0.1.1854: りんく「作戦会議とか定型文はいらない・もっと有益なデータに」。どの配信でも同じになる案内・助言・声かけ例の章
   //   (このページでできること/りんく達から/分析スキル/ハーネス/作戦会議・応援が増えそうな時間・初見さん・切り抜き・お返し・お願い・注意/
   //   ファネル優先度・層別の使い方/各グラフ後の助言カード)は出さない。数字の章を「要点→視聴維持→流れ→応援者→ギフト→過去比較→記録」の順に並べる。
-  const followerSeries = followerSeriesForPlatform(view ? view.id : 'niconico', opts.followerSamples);
+  const followerSeries = followerSeriesForPlatform(view ? view.id : 'niconico', opts.followerSamples, { endedAtMs: opts.followerEndedAtMs });
   const estimatedViewerSpendDisps = (() => {
     if (!view) {
       const nicoGiftPts =
@@ -3745,7 +3751,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     giftEvents: view ? [] : giftEventsForAnalytics,
     startedAtMs: typeof opts.programStartAtMs === 'number' ? opts.programStartAtMs : undefined,
     maskShare,
-    ...(Array.isArray(opts.followerSamples) && opts.followerSamples.length ? { followerSamples: opts.followerSamples } : {}),
+    ...(Array.isArray(opts.followerSamples) && opts.followerSamples.length ? { followerSamples: opts.followerSamples, followerEndedAtMs: opts.followerEndedAtMs } : {}),
     speechLog: opts.speechLog,
   });
   const speechReactionHtml = sectionSpeechReactionHtml({
@@ -3756,7 +3762,10 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     maskShare,
   });
   yield;
-  const atmosphereHtml = yield* sectionAtmosphereBalanceSteps(commentsForSeries, { maskShare });
+  const atmosphereHtml = yield* sectionAtmosphereBalanceSteps(commentsForSeries, {
+    maskShare,
+    imageDataUrlMap: opts.yukkuriImageDataUrlMap,
+  });
   yield;
   const contentKind = String(opts.contentKind || /** @type {{ contentKind?: string }|null} */ (pageFacts)?.contentKind || '').trim();
   const officialGiftPtsRaw = !view
@@ -4047,7 +4056,7 @@ function sectionBroadcasterExternalLinks(links) {
         label = href;
       }
     }
-    if (label.length > 60) label = `${label.slice(0, 57)}…`;
+    if (label.length > 60) label = `${safeSlice(label, 57)}…`;
     chips.push(
       `<a class="mkt-ext-link-chip" href="${escapeAttr(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>`
     );
@@ -4354,12 +4363,12 @@ function sectionHeroCard(r, summaryLine, maskShare, gap) {
   const participation = gap ? resolveCommentParticipation(r, gap) : null;
   const participationLine =
     participation && participation.totalVisitors > 0
-      ? `来場${participation.totalVisitors.toLocaleString()}人中${participation.uniqueCommenters.toLocaleString()}人がコメント（${participation.commentParticipationPct}%）`
+      ? `来場${participation.totalVisitors.toLocaleString('ja-JP')}人中${participation.uniqueCommenters.toLocaleString('ja-JP')}人がコメント（${participation.commentParticipationPct}%）`
       : '';
   const participantPeople = resolveParticipantPeople(r);
   // v0.1.2263: 7日を超える幅(動画のコメント)は「何百万分」にせず「コメントの期間 11年3日」(marketingTimeSpan.js)
   const span = marketingSpanDisplay(r.durationMinutes);
-  const baseLine = `${r.totalComments.toLocaleString()}件 / ${participantPeople.people.toLocaleString()}人 / ${span.text}`;
+  const baseLine = `${r.totalComments.toLocaleString('ja-JP')}件 / ${participantPeople.people.toLocaleString('ja-JP')}人 / ${span.text}`;
   const copyText = maskShare
     ? participationLine ? `${participationLine} · ${baseLine}` : baseLine
     : (summaryLine || (participationLine ? `${participationLine} · ${baseLine}` : baseLine));
@@ -4368,27 +4377,28 @@ function sectionHeroCard(r, summaryLine, maskShare, gap) {
   var btn=document.getElementById('${copyId}');
   if(!btn)return;
   btn.addEventListener('click',function(){
-    var t=${JSON.stringify(copyText)};
-    if(navigator.clipboard){navigator.clipboard.writeText(t).then(function(){btn.textContent='✅ コピーしました';setTimeout(function(){btn.textContent='📋 一言まとめをコピー';},2000);})}
-    else{var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();btn.textContent='✅ コピーしました';setTimeout(function(){btn.textContent='📋 一言まとめをコピー';},2000);}
+    var t=${JSON.stringify(copyText).replace(/</g, '\\u003c')};
+    function done(ok){btn.textContent=ok?'✅ コピーしました':'コピーできませんでした';setTimeout(function(){btn.textContent='📋 一言まとめをコピー';},2000);}
+    function fb(){var ok=false;try{var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove();}catch(e){}done(ok);}
+    if(navigator.clipboard){navigator.clipboard.writeText(t).then(function(){done(true);},fb);}else{fb();}
   });
 })();
 </script>`;
   const participationStat =
     participation && participation.totalVisitors > 0
-      ? `<span class="mkt-hero-stat mkt-hero-stat--participation"><span class="mkt-hero-stat__val">${escapeHtml(`${participation.uniqueCommenters.toLocaleString()}/${participation.totalVisitors.toLocaleString()}`)}</span><span class="mkt-hero-stat__label">コメント参加（${escapeHtml(String(participation.commentParticipationPct))}%）</span></span>
+      ? `<span class="mkt-hero-stat mkt-hero-stat--participation"><span class="mkt-hero-stat__val">${escapeHtml(`${participation.uniqueCommenters.toLocaleString('ja-JP')}/${participation.totalVisitors.toLocaleString('ja-JP')}`)}</span><span class="mkt-hero-stat__label">コメント参加（${escapeHtml(String(participation.commentParticipationPct))}%）</span></span>
 <span class="mkt-hero-stat__sep">·</span>`
       : '';
   return `<section class="mkt-section mkt-hero-card" aria-label="配信ハイライト">
 <div class="mkt-hero-summary">${escapeHtml(copyText)}</div>
 <div class="mkt-hero-stats">
-${participationStat}<span class="mkt-hero-stat"><span class="mkt-hero-stat__val">${escapeHtml(r.totalComments.toLocaleString())}</span><span class="mkt-hero-stat__label">コメント</span></span>
+${participationStat}<span class="mkt-hero-stat"><span class="mkt-hero-stat__val">${escapeHtml(r.totalComments.toLocaleString('ja-JP'))}</span><span class="mkt-hero-stat__label">コメント</span></span>
 <span class="mkt-hero-stat__sep">·</span>
-<span class="mkt-hero-stat"><span class="mkt-hero-stat__val">${escapeHtml(participantPeople.people.toLocaleString())}</span><span class="mkt-hero-stat__label">参加者</span></span>
+<span class="mkt-hero-stat"><span class="mkt-hero-stat__val">${escapeHtml(participantPeople.people.toLocaleString('ja-JP'))}</span><span class="mkt-hero-stat__label">参加者</span></span>
 <span class="mkt-hero-stat__sep">·</span>
 <span class="mkt-hero-stat"><span class="mkt-hero-stat__val">${escapeHtml(span.value)}</span><span class="mkt-hero-stat__label">${escapeHtml(span.label)}</span></span>
 </div>
-${participantPeople.unattributed > 0 ? `<div class="mkt-hero-note">※ID不明のコメント ${escapeHtml(participantPeople.unattributed.toLocaleString())}件は、誰の発言か分からないため参加者の人数に含めていません</div>` : ''}
+${participantPeople.unattributed > 0 ? `<div class="mkt-hero-note">※ID不明のコメント ${escapeHtml(participantPeople.unattributed.toLocaleString('ja-JP'))}件は、誰の発言か分からないため参加者の人数に含めていません</div>` : ''}
 <button id="${copyId}" class="mkt-hero-copy">📋 一言まとめをコピー</button>
 ${copyScript}
 </section>`;
@@ -4421,20 +4431,20 @@ function sectionKpi(r, gap, followerSeries, estimatedSpends) {
   if (participation && participation.totalVisitors > 0) {
     cards.push({
       label: 'コメントした人',
-      value: `${participation.uniqueCommenters.toLocaleString()}人`,
-      sub: `来場 ${participation.totalVisitors.toLocaleString()}人のうち ${participation.commentParticipationPct}%`,
+      value: `${participation.uniqueCommenters.toLocaleString('ja-JP')}人`,
+      sub: `来場 ${participation.totalVisitors.toLocaleString('ja-JP')}人のうち ${participation.commentParticipationPct}%`,
       icon: '🗣️'
     });
   } else if (participation && participation.uniqueCommenters > 0) {
     cards.push({
       label: 'コメントした人',
-      value: `${participation.uniqueCommenters.toLocaleString()}人`,
+      value: `${participation.uniqueCommenters.toLocaleString('ja-JP')}人`,
       icon: '🗣️'
     });
   }
   cards.push(
-    { label: '総コメント数', value: r.totalComments.toLocaleString(), icon: '💬' },
-    { label: 'ユニークユーザー', value: resolveParticipantPeople(r).people.toLocaleString(), icon: '👥' },
+    { label: '総コメント数', value: r.totalComments.toLocaleString('ja-JP'), icon: '💬' },
+    { label: 'ユニークユーザー', value: resolveParticipantPeople(r).people.toLocaleString('ja-JP'), icon: '👥' },
     ...(spanKpi.long ? [] : [{ label: 'コメント/分', value: String(r.commentsPerMinute), icon: '⚡' }]),
     { label: '平均コメント/人', value: String(r.avgCommentsPerUser), icon: '📈' },
     { label: '中央値/人', value: String(r.medianCommentsPerUser), icon: '📊' },
@@ -4555,17 +4565,6 @@ function sectionSegment(r) {
 <svg viewBox="0 0 200 200" class="mkt-pie">${paths}</svg>
 <div class="mkt-seg-legend">${legend}</div>
 </div></section>`;
-}
-
-/**
- * accountStatus（2=プレミアム / 1=一般）から会員種別バッジ HTML を返す。不明は空。
- * @param {number|undefined} accountStatus
- * @returns {string}
- */
-function memberAccountBadgeHtml(accountStatus) {
-  if (accountStatus === 2) return '<span class="mkt-acct-badge mkt-acct-badge--prem">プレミアム</span>';
-  if (accountStatus === 1) return '<span class="mkt-acct-badge mkt-acct-badge--reg">一般</span>';
-  return '';
 }
 
 /**
@@ -4848,6 +4847,9 @@ function commenterFollowCsvDownloadScriptHtml(buttonId) {
   function csvCell(value){
     if(value===undefined||value===null)return '';
     var s=String(value);
+    // 頭が = + - @ タブ CR(文字の番号 61 43 45 64 9 13)なら Excel が式にするので「'」を足す
+    var k=s.charCodeAt(0);
+    if((k===61||k===43||k===45||k===64||k===9||k===13)&&!/^-?[0-9]+([.][0-9]+)?$/.test(s))s="'"+s;
     return /[",\\r\\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
   }
   function toInt(value){

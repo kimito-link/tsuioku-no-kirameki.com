@@ -372,11 +372,13 @@ function startReader(user, movieId, key) {
   void loadBoard();
 
   return () => {
+    // 最後の束は stopped を立てる前に送る(flush は stopped のとき何もしない)
+    if (flushTimer) clearTimeout(flushTimer);
+    flush();
     stopped = true;
     if (reconnectTimer) clearTimeout(reconnectTimer);
     clearInterval(silenceTimer);
     clearInterval(boardTimer);
-    flush();
     try {
       ws?.close();
     } catch {

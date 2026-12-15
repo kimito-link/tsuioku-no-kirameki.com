@@ -15,6 +15,7 @@
  *
  * ■ 規則(新しい判定は作らない=既存の正本を再利用)
  *   - キー: storedCommentDedupeKey(commentNo があれば no:<n>、無ければ 同じ人×同じ文言×10分バケット。来場は時刻そのもの)
+ *     区切りの両側に落ちた同じ発言は findNeighborBucketDedupeMatch(前後のバケット・10分未満の差)で拾う
  *   - 重複は捨てずに mergeStoredCommentDedupeVariants で統合する(summary の薄い行に tail の userId 等を補う)
  *   - 重なりは base の【末尾】にしか起きない(畳み込み直後はテールが末尾へ移る・summary は小さい)ので、
  *     base の末尾 tail.length*2+64 件だけ索引にする=数万件の配信でも毎回 O(N) にしない
@@ -23,7 +24,7 @@
  * @module mergeTailRowsIntoDisplay
  */
 
-import { storedCommentDedupeKey } from './storedCommentDedupeKey.js';
+import { storedCommentDedupeKey, findNeighborBucketDedupeMatch } from './storedCommentDedupeKey.js';
 import { mergeStoredCommentDedupeVariants } from './storedCommentDedupeMerge.js';
 
 /** base の末尾をどれだけ見るか: tail の2倍+余裕。 */
@@ -47,11 +48,13 @@ export function mergeTailRowsIntoDisplay(base, tail, opts) {
   if (baseRows.length === 0) return tailRows.slice();
 
   const lid = String((opts && opts.liveId) || '').trim().toLowerCase();
+  /** @param {any} row */
+  const withLive = (row) => (row && typeof row === 'object' && !row.liveId && lid ? { ...row, liveId: lid } : row);
+  const customKeyOf = Boolean(opts && typeof opts.keyOf === 'function');
   const keyOf =
     opts && typeof opts.keyOf === 'function'
       ? opts.keyOf
-      : /** @param {any} row */ (row) =>
-          storedCommentDedupeKey(row && typeof row === 'object' && !row.liveId && lid ? { ...row, liveId: lid } : row);
+      : /** @param {any} row */ (row) => storedCommentDedupeKey(withLive(row));
 
   const from = Math.max(0, baseRows.length - (tailRows.length * 2 + LOOKBACK_EXTRA));
   /** @type {Map<string, number>} */
@@ -70,7 +73,12 @@ export function mergeTailRowsIntoDisplay(base, tail, opts) {
       touched = true;
       continue;
     }
-    const hit = indexByKey.get(keyOf(row));
+    // ★2026-12-13: 10分の区切りの両側に落ちた同じ発言も畳む(findNeighborBucketDedupeMatch の冒頭)。
+    const hit =
+      indexByKey.get(keyOf(row)) ??
+      (customKeyOf ? undefined : findNeighborBucketDedupeMatch(withLive(row), indexByKey, (i) => out[i])) ??
+      // 印付きの通信の行(ndgrSameNoUpgrade.js)は、画面の行が見る範囲より前にあっても探して重ねる。
+      (/** @type {any} */ (row).ndgrUpgrade === true ? findSameNoBefore(out, from, String(/** @type {any} */ (row).commentNo ?? '').trim()) : undefined);
     if (hit == null) {
       out.push(row);
       touched = true;
@@ -85,6 +93,21 @@ export function mergeTailRowsIntoDisplay(base, tail, opts) {
   }
   // ★v0.1.2023: 何も足さず何も変わらなかったら base そのものを返す(中身は同じ。下流の「同じ配列なら作り直さない」記憶を外さない)。
   return touched ? out : baseRows;
+}
+
+/**
+ * base の from より前から、同じ番号の行を探す(印付きの通信の行用。めったに通らない)。
+ * @param {any[]} rows
+ * @param {number} from
+ * @param {string} no
+ * @returns {number|undefined}
+ */
+function findSameNoBefore(rows, from, no) {
+  if (!no) return undefined;
+  for (let i = from - 1; i >= 0; i -= 1) {
+    if (String(rows[i]?.commentNo ?? '').trim() === no) return i;
+  }
+  return undefined;
 }
 
 /**

@@ -1,11 +1,17 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   computeInlinePanelLayout,
   computeInlinePanelSizeAndOffset,
+  dockHostBottomCss,
   effectiveInlinePanelPlacement,
+  inlinePanelToolbarOffscreen,
+  INLINE_PANEL_TOOLBAR_VISIBLE_PX,
+  INLINE_PANEL_VENUE_CLEAR_PX,
   INLINE_VIEWPORT_BESIDE_MIN_WIDTH,
   isValidBroadcastPlayerRect,
-  selectBestPlayerRectIndex
+  selectBestPlayerRectIndex,
+  shouldRescueAnchoredToolbar
 } from './inlinePanelLayout.js';
 
 const VP = { innerWidth: 1280, innerHeight: 720 };
@@ -219,4 +225,96 @@ describe('effectiveInlinePanelPlacement', () => {
       expect(effectiveInlinePanelPlacement(stored, vw)).toBe(expected);
     }
   );
+});
+
+describe('inlinePanelToolbarOffscreen', () => {
+  it('視聴ページで測った位置(上端 1036・高さ 900)はボタン列が画面の外', () => {
+    expect(inlinePanelToolbarOffscreen({ panelTop: 1036, viewportHeight: 900 })).toBe(true);
+  });
+
+  it('上端が画面内に収まっていれば下付きのまま(公式配信で見えていた 729)', () => {
+    expect(inlinePanelToolbarOffscreen({ panelTop: 729, viewportHeight: 900 })).toBe(false);
+  });
+
+  it('ボタン列の高さぶんだけ画面に入っていれば押せる', () => {
+    const vh = 900;
+    expect(
+      inlinePanelToolbarOffscreen({
+        panelTop: vh - INLINE_PANEL_TOOLBAR_VISIBLE_PX,
+        viewportHeight: vh
+      })
+    ).toBe(false);
+    expect(
+      inlinePanelToolbarOffscreen({
+        panelTop: vh - INLINE_PANEL_TOOLBAR_VISIBLE_PX + 1,
+        viewportHeight: vh
+      })
+    ).toBe(true);
+  });
+
+  it('矩形が取れない・高さが 0 のときは今の配置を崩さない', () => {
+    expect(inlinePanelToolbarOffscreen({ panelTop: NaN, viewportHeight: 900 })).toBe(false);
+    expect(inlinePanelToolbarOffscreen({ panelTop: 2000, viewportHeight: 0 })).toBe(false);
+    expect(inlinePanelToolbarOffscreen({})).toBe(false);
+  });
+
+  it('埋め込みの描画がこの判定で画面下固定に戻す', () => {
+    const src = readFileSync(new URL('../extension/content-entry.js', import.meta.url), 'utf8');
+    const dock = readFileSync(new URL('./inlinePanelToolbarDock.js', import.meta.url), 'utf8');
+    expect(src).toContain('shouldRescueAnchoredToolbar(');
+    expect(src).toContain('renderInlinePanelDockBottomHost(INLINE_PANEL_VENUE_CLEAR_PX)');
+    expect(src).toContain('dockHostBottomCss(');
+    expect(dock).toContain('inlinePanelToolbarOffscreen(');
+  });
+});
+
+describe('shouldRescueAnchoredToolbar', () => {
+  const el = (top, bottom) => ({ getBoundingClientRect: () => ({ top, bottom }) });
+
+  it('横付きは挿入点の上端で判定する', () => {
+    expect(shouldRescueAnchoredToolbar({
+      beside: true,
+      insertAfter: el(1036, 1200),
+      viewportHeight: 900
+    })).toBe(true);
+  });
+
+  it('下付きでボタン列が画面内なら移さない', () => {
+    expect(shouldRescueAnchoredToolbar({
+      beside: false,
+      insertAfter: el(400, 729),
+      viewportHeight: 900
+    })).toBe(false);
+  });
+
+  it('挿入点が無いときは文書の高さで判定する', () => {
+    expect(shouldRescueAnchoredToolbar({
+      bodyFallback: true,
+      scrollHeight: 2000,
+      viewportHeight: 900
+    })).toBe(true);
+  });
+
+  it('会場を開いているあいだと矩形が画面外でも移さない', () => {
+    expect(shouldRescueAnchoredToolbar({
+      beside: true,
+      insertAfter: el(1036, 1200),
+      venueOpen: true,
+      viewportHeight: 900
+    })).toBe(false);
+  });
+
+  it('矩形の取得に失敗したら今の配置を崩さない', () => {
+    expect(shouldRescueAnchoredToolbar({
+      insertAfter: { getBoundingClientRect: () => { throw new Error('rect'); } },
+      viewportHeight: 900
+    })).toBe(false);
+  });
+
+  it('画面下固定は会場ボタンの分だけ上げ、指定が無ければセーフエリアだけ', () => {
+    expect(INLINE_PANEL_VENUE_CLEAR_PX).toBe(76);
+    expect(dockHostBottomCss(76)).toBe('calc(76px + env(safe-area-inset-bottom, 0px))');
+    expect(dockHostBottomCss(0)).toBe('env(safe-area-inset-bottom, 0px)');
+    expect(dockHostBottomCss(undefined)).toBe('env(safe-area-inset-bottom, 0px)');
+  });
 });

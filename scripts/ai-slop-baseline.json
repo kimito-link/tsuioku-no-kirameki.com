@@ -100,14 +100,14 @@
     "color-comma": 2
   },
   "src/extension/venueVideoGrid.js": {
-    "color-comma": 19,
+    "color-comma": 18,
     "supported-fallback": 1
   },
   "src/extension/venueVoicePerson.js": {
     "color-comma": 3
   },
   "src/extension/viewerBehaviorBoardPaint.js": {
-    "color-comma": 6
+    "color-comma": 4
   },
   "src/lib/atmosphereBalanceRender.js": {
     "color-comma": 19
@@ -160,7 +160,7 @@
     "supported-fallback": 1
   },
   "src/lib/niconico/nicoVideoVenueHtml.js": {
-    "color-comma": 6
+    "color-comma": 5
   },
   "src/lib/panelCoverCulprit.js": {
     "color-comma": 2

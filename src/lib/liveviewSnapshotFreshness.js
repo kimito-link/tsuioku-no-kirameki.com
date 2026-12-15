@@ -76,7 +76,11 @@ export function formatSnapshotStalenessBanner(ev) {
   const e = ev && typeof ev === 'object' ? ev : null;
   if (!e || e.fresh || !e.hasTimestamp || e.ageMs == null) return '';
   const sec = Math.round(e.ageMs / 1000);
-  const ago = sec < 90 ? `${sec}秒前` : `${Math.round(sec / 60)}分前`;
+  // PC が一晩スリープしたあとも「720分前」でなく「12時間前」と読めるよう、時間・日にも上げる
+  const min = Math.round(sec / 60);
+  const hour = Math.round(min / 60);
+  const ago =
+    sec < 90 ? `${sec}秒前` : min < 90 ? `${min}分前` : hour < 48 ? `${hour}時間前` : `${Math.round(hour / 24)}日前`;
   // ★v0.1.1729: 送信は自動(同意済みなら配信中ずっと)になったので、ボタンを押す案内ではなく「止まっている可能性」を伝える。
   return `この画面は${ago}の状態です。PC 側の送信が止まっている可能性があります(サイドパネルを閉じた・PC がスリープした・配信を閉じた など)。`;
 }

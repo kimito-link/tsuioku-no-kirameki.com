@@ -22,7 +22,7 @@ export const PULSE_MAX_INTERVAL_MS = 20_000;
 /**
  * 収集ペイロードの 1 配信 → 標本。at は data.capturedAt(サーバの収集時刻)。
  * ★数字が 0 は「0 件」と「取れなかった(api の numAt は欠測を 0 で返す)」を区別できない。
- *   ここでは値をそのまま持ち、表示側が「latest.comment===0 なら速度を出さない」で扱う。
+ *   ここでは値をそのまま持ち、器(createMotionTrack の push)が「前に数があったのに 0」を欠測として前の数を持ち越す。
  * @returns {MotionSample|null} capturedAt が読めなければ null(push しない)
  */
 /** @param {any} live @param {unknown} capturedAt */
@@ -76,6 +76,15 @@ export function createMotionTrack() {
     push(s, receivedAtMs) {
       if (!s) return false;
       if (latest && s.at <= latest.at) return false;           // ★重複・逆行は捨てる
+      // ★どの数も積み上がるだけ。前に数があったのに 0 が来たら「取れなかった」(api の numAt は欠測を 0 で返す)。
+      //   0 に向けて減らしたり、次に戻った分を速さに数えたりしないよう、前の数を持ち越す
+      if (latest) {
+        const prior = latest;
+        if (MOTION_KINDS.some((k) => s[k] === 0 && prior[k] > 0)) {
+          s = { ...s };
+          for (const k of MOTION_KINDS) if (s[k] === 0 && prior[k] > 0) s[k] = prior[k];
+        }
+      }
       /** @type {Partial<Record<MotionKind, number>>} */ const snapshot = {};
       for (const k of MOTION_KINDS) snapshot[k] = valueAt(k, receivedAtMs); // いま画面に出ている値から始める(後ろへ飛ばない)
       prev = latest;

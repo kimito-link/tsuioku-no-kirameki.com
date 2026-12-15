@@ -14,6 +14,8 @@
  * @module commentMirrorPublishGate
  */
 
+import { isBroadcastId } from './broadcastUrl.js';
+
 const DEFAULT_GUARD_MS = 30_000;
 
 /**
@@ -62,7 +64,7 @@ export function createCommentMirrorPublishGate(opts = {}) {
     decide: (p) => {
       const now = Number(p?.nowMs) || 0;
       const lid = String(p?.liveId || '').trim().toLowerCase();
-      if (!/^lv\d{1,15}$/.test(lid) || p?.hasComments !== true) return false;
+      if (!isBroadcastId(lid) || p?.hasComments !== true) return false; // ch(チャンネル放送)も鏡を出す
       const provisional = p?.provisional === true;
       if (shouldSkipProvisionalCommentMirror({ provisional, liveId: lid, lastFull, nowMs: now, guardMs })) return false;
       if (minGapMs > 0 && now - lastWriteAt < minGapMs) return false;

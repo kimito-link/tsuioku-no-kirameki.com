@@ -165,12 +165,12 @@ describe('mergeInstantPushBuffer', () => {
     expect(out).toEqual([{ commentNo: '1', text: 'first' }]);
   });
 
-  it('commentNo 無し行は dedupe 対象外(複数許容)', () => {
-    const out = mergeInstantPushBuffer([], [], [
-      { text: 'anon-1' },
-      { text: 'anon-2' }
-    ]);
-    expect(out).toHaveLength(2);
+  it('commentNo 無し行は先出しに入れない(正規の行で置き換えられず重なって残るため)', () => {
+    const notice = { text: '「バーチャルYouTuber」が好きな1人が来場しました', capturedAt: 1 };
+    let buf = [];
+    for (let i = 0; i < 20; i++) buf = mergeInstantPushBuffer(buf, [], [notice, { commentNo: String(i + 1), text: 'x' }]);
+    expect(buf.every((e) => e.commentNo)).toBe(true);
+    expect(composeDisplayEntriesWithInstantPush([], [notice, { commentNo: '9', text: 'y' }])).toEqual([{ commentNo: '9', text: 'y' }]);
   });
 
   it('maxBuffered を超えたら古い順に間引く', () => {
@@ -229,14 +229,12 @@ describe('v0.1.1815: 確定済み一覧のキー集合の使い回しは結果�
   };
   function refMerge(existing, confirmed, incoming, max = 300) {
     const ck = new Set((Array.isArray(confirmed) ? confirmed : []).map(key).filter(Boolean));
-    const out = (Array.isArray(existing) ? existing : []).filter((e) => !(key(e) && ck.has(key(e))));
-    const seen = new Set(out.map(key).filter(Boolean));
+    const out = (Array.isArray(existing) ? existing : []).filter((e) => key(e) && !ck.has(key(e)));
+    const seen = new Set(out.map(key));
     for (const inc of Array.isArray(incoming) ? incoming : []) {
       const k = key(inc);
-      if (k) {
-        if (seen.has(k) || ck.has(k)) continue;
-        seen.add(k);
-      }
+      if (!k || seen.has(k) || ck.has(k)) continue;
+      seen.add(k);
       out.push(inc);
     }
     return out.length > max ? out.slice(out.length - max) : out;
@@ -246,7 +244,7 @@ describe('v0.1.1815: 確定済み一覧のキー集合の使い回しは結果�
     const b = Array.isArray(buffer) ? buffer : [];
     if (!b.length) return c;
     const ck = new Set(c.map(key).filter(Boolean));
-    const extra = b.filter((e) => !(key(e) && ck.has(key(e))));
+    const extra = b.filter((e) => key(e) && !ck.has(key(e)));
     return extra.length ? [...c, ...extra] : c;
   }
 

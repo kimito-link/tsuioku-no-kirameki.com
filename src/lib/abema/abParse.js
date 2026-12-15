@@ -864,6 +864,13 @@ export function abMessagesNearPlayhead(messages, win = {}) {
   });
 }
 
+/** 予備の key の短い指紋（FNV-1a） @param {string} s */
+function keyHash(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i += 1) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return (h >>> 0).toString(36);
+}
+
 /**
  * 記録の 1 件。投稿時刻は createdAtMs。無いときはいま。
  * speak が false の過去分は skipVoice（記録はする。読み上げと PICK UP には流さない）。
@@ -873,8 +880,12 @@ export function abMessagesNearPlayhead(messages, win = {}) {
 export function abCommentRow(msg, ctx) {
   if (!msg || !msg.key || !msg.userId || !msg.text) return null;
   if (!USER_ID_RE.test(msg.userId)) return null;
-  const idPart = String(msg.key).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 80);
+  const rawKey = String(msg.key);
+  let idPart = rawKey.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 80);
   if (idPart.length < 4) return null;
+  // 本文から作った予備の key は日本語が全部「_」になり、同じ人の「草」と「笑」が同じ id になる。
+  // id や arin に使わない文字があるときだけ、元の key の短い指紋を足して分ける。
+  if (/[^A-Za-z0-9_.:-]/.test(rawKey)) idPart = `${idPart.slice(0, 60)}_${keyHash(rawKey)}`;
   const now = Number(ctx.nowMs) > 0 ? Number(ctx.nowMs) : Date.now();
   const created = clockMs(msg.createdAtMs);
   return {

@@ -26,7 +26,7 @@ function nicoComment(i) {
     capturedAt: T0 + (i % 24) * MIN + (i % 7) * 1000,
     vpos: 1000 + i * 400,
     is184: i % 6 === 0,
-    accountStatus: i % 4 === 0 ? 2 : 1,
+    accountStatus: i % 4 === 0 ? 1 : 0,
     selfPosted: i === 0,
   };
 }

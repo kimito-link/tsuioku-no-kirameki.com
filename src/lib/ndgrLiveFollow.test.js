@@ -179,7 +179,9 @@ describe('ndgrGiftsFromSegment', () => {
       ...chatMessage({ no: 1, text: 'こんばんは', atMs: 1000 }),
       ...giftMessage({ name: 'こん太', itemName: 'きらきら', point: 500, atMs: 2000 })
     ]);
-    expect(ndgrGiftsFromSegment(bytes)).toEqual([{ name: 'こん太', itemName: 'きらきら', point: 500, atMs: 2000 }]);
+    expect(ndgrGiftsFromSegment(bytes)).toEqual([
+      { name: 'こん太', itemName: 'きらきら', point: 500, atMs: 2000, userId: '123', itemId: 'item-1' }
+    ]);
     expect(ndgrCommentsFromSegment(bytes).map((r) => r.text)).toEqual(['こんばんは']);
   });
 

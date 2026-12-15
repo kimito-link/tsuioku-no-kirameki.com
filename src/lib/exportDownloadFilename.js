@@ -36,7 +36,6 @@ export function formatBroadcastDateYmdJst(value) {
 export function sanitizeLiveIdForFilename(liveId) {
   const raw = String(liveId || 'unknown').trim().toLowerCase();
   const safe = raw.replace(/[/\\:*?"<>|]/g, '').replace(/\.\./g, '').slice(0, 32);
-  if (/^lv\d{1,15}$/.test(safe)) return safe;
   if (safe) return safe;
   return 'unknown';
 }
