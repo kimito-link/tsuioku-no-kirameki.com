@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 19 / 1646 件
+## ⚠️ 役割コメントが無いソース 19 / 1647 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1307,7 +1307,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3472)
+- 📁 **src/** (3475)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1747,7 +1747,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3051)
+  - 📁 **lib/** (3054)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2073,7 +2073,7 @@
       - `wwArchiveSeed2366.test.js`
       - `wwParse.js` — ふわっち(whowatch.tv)の配信とコメントを、YouTube 版の記録と同じ形にする(純関数)
       - `wwParse.test.js`
-    - 📁 **youtube/** (209)
+    - 📁 **youtube/** (212)
       - 📁 **fixtures/** (10)
         - 📁 **real-dom/** (9)
           - `README.md`
@@ -2159,6 +2159,9 @@
       - `ytLvKeyBridge.js` — 疑似 lv → 配信キー。マーケの過去比較が他サービスの配信を混ぜないために使う。
       - `ytMembershipEvent.js` — YouTube のメンバー加入と、メンバー歴(マイルストーン)のチャットを見分ける純関数。
       - `ytMembershipEvent.test.js`
+      - `ytMembershipGift.js` — YouTube のメンバーシップギフト(贈った人のお知らせ)の件数を読む純関数。
+      - `ytMembershipGift.test.js`
+      - `ytMembershipGiftTally.test.js`
       - `ytMergedIsolation.js` — 本体の拡張に同梱した YouTube 版を、ニコ生版から切り離す仕切り(2026-11-05 本体統合)。
       - `ytMergedIsolation.test.js`
       - `ytNicoShim.test.js`
