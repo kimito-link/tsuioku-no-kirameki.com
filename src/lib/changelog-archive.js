@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2468',
+    date: '2026-12-14',
+    summary: '連投しても自分のコメントの印が消えにくく',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      '横の欄やポップアップから続けてコメントを送ったとき、届いた自分のコメントに「自分のコメント」の印が付かないことがあったのを直しました',
+      'ページの入力欄と横の欄から同時に送ったときや、2つの配信を同時に記録しているときも、自分の投稿の控えが上書きで消えないようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2467',
     date: '2026-12-14',
     summary: '別の窓で変えた名前読みにコメビュが追従',
