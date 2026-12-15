@@ -8,7 +8,8 @@ import {
   VOICE_REMOTE_QUIET_MS,
   VOICE_BUSY_PING_INTERVAL_MS,
   VOICE_STREAM_GATE_MAX_MS,
-  VOICE_WARMUP_QUERY_TIMEOUT_MS
+  VOICE_WARMUP_QUERY_TIMEOUT_MS,
+  VOICE_EXPLICIT_INIT_WAIT_MS
 } from './voiceWarmup.js';
 import { knownVoiceStylePeak, resetVoiceStylePeaksForTest, StreamedVoice } from './voiceStream.js';
 
@@ -472,5 +473,67 @@ describe('v0.1.1772: 温まっていない声は借りて今すぐ読み、本�
     await vi.advanceTimersByTimeAsync(VOICE_BUSY_PING_INTERVAL_MS);
     expect(ping).toHaveBeenCalledTimes(4);
     wireVoiceWarmupHooks(w, () => idle, () => ({}), null);
+  });
+
+  it('人が明示的に選んだ未温めの声(explicit)は別の声を借りず指定の声で合成する(自動割り当ては従来どおり借りる)', async () => {
+    const inited = [];
+    const w = createVoiceWarmup({
+      initSpeaker: async (id) => { inited.push(id); return true; }
+    });
+    w.markWarm(3);
+    const seen = [];
+    const timings = [];
+    const synth = vi.fn(async (_text, voice, opts) => {
+      seen.push({ styleId: voice.styleId, hasExplicit: 'explicit' in opts });
+      opts.onTiming?.({ queryMs: 20, synthMs: 30 });
+      return new ArrayBuffer(4);
+    });
+    const f = withVoiceWarmup(w, synth);
+
+    // 自動割り当て(explicit なし): 温まった声 3 を借りる(混雑時の速さの仕組みは維持)
+    await f('自動', { styleId: 20 }, { onTiming: (x) => timings.push(x) });
+    expect(seen[0]).toEqual({ styleId: 3, hasExplicit: false });
+    expect(timings[0].borrowed).toBe(true);
+
+    // 明示指定(explicit: true): 借りずに 14 を初期化して 14 のまま合成する
+    await f('指定', { styleId: 14 }, { explicit: true, onTiming: (x) => timings.push(x) });
+    expect(inited).toEqual([14]);
+    expect(seen[1]).toEqual({ styleId: 14, hasExplicit: false });
+    expect(timings[1].borrowed).toBe(false);
+    expect(w.isWarm(14)).toBe(true);
+  });
+
+  it('明示指定の声の初期化が長引いても上限(VOICE_EXPLICIT_INIT_WAIT_MS)で待ちを打ち切り指定の声で進める', async () => {
+    vi.useFakeTimers();
+    const stuck = deferred();
+    const w = createVoiceWarmup({ initSpeaker: async () => stuck.promise });
+    w.markWarm(3);
+    const seen = [];
+    const synth = vi.fn(async (_text, voice) => {
+      seen.push(voice.styleId);
+      return new ArrayBuffer(4);
+    });
+    const f = withVoiceWarmup(w, synth);
+    const p = f('待ちすぎない', { styleId: 14 }, { explicit: true });
+    await vi.advanceTimersByTimeAsync(VOICE_EXPLICIT_INIT_WAIT_MS - 1);
+    expect(seen).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
+    await p;
+    expect(seen).toEqual([14]);
+    stuck.resolve(true);
+  });
+
+  it('明示指定の初期化待ち中に signal が中断されたら合成を呼ばずに終える', async () => {
+    const stuck = deferred();
+    const w = createVoiceWarmup({ initSpeaker: async () => stuck.promise });
+    w.markWarm(3);
+    const synth = vi.fn(async () => new ArrayBuffer(4));
+    const ac = new AbortController();
+    const p = withVoiceWarmup(w, synth)('中断', { styleId: 14 }, { explicit: true, signal: ac.signal });
+    ac.abort();
+    const res = await p;
+    expect(res).toBeNull();
+    expect(synth).not.toHaveBeenCalled();
+    stuck.resolve(true);
   });
 });

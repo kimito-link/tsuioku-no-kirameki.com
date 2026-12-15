@@ -89,7 +89,7 @@ import {
   voicePriorityForImportance,
   applyVoicePersonModeImportance
 } from './voiceBusyPriority.js';
-import { voiceAssignmentMap, voiceSpeakerKeyForItem } from './voiceAssignment.js';
+import { hasExplicitVoiceAssignment, voiceAssignmentMap, voiceSpeakerKeyForItem } from './voiceAssignment.js';
 import {
   KEY_VOICE_NARROW_MODE, KEY_VOICE_WEAK_PC, prepareVoiceStyleIds, rememberWeakVoicePc, forgetWeakVoicePcIfFast
 } from './voiceNarrowing.js';
@@ -1292,13 +1292,14 @@ export class VoicePlayer {
     // v0.1.1224: 失敗理由を計器へ(_synthesizeTracked が onFailure を渡す)。
     const abort = new AbortController();
     this._synthAborts.add(abort);
+    const explicit = hasExplicitVoiceAssignment(item.userKey, this.assignments);
     const promise = this._synthesizeTracked(
       text,
       {
         ...assigned,
         speedOffset: assigned.speedOffset + effBoost
       },
-      { stream, signal: abort.signal }
+      { stream, signal: abort.signal, explicit }
     ).catch(() => null).finally(() => { this._synthAborts.delete(abort); });
     // v0.1.1089(voice-tempo-realtime-SYNTHESIS §3 Phase 2): 合成起動時点のspeedBoostを保存する。
     //   このWAVは既にこの速度で焼き固まっているため、再生直前に「今」の混雑度と比較して
@@ -1362,7 +1363,8 @@ export class VoicePlayer {
         },
         onTiming: (t) => { timing = t || {}; },
         ...(extra.stream === true ? { stream: true } : {}),
-        ...(extra.signal ? { signal: extra.signal } : {})
+        ...(extra.signal ? { signal: extra.signal } : {}),
+        ...(extra.explicit === true ? { explicit: true } : {})
       });
     } catch (err) {
       started = Promise.reject(err);
@@ -1901,7 +1903,7 @@ export class VoicePlayer {
               ...assigned,
               speedOffset: assigned.speedOffset + effBoostNow
             },
-            { signal: inlineAbort.signal }
+            { signal: inlineAbort.signal, explicit: hasExplicitVoiceAssignment(item.userKey, this.assignments) }
           ).finally(() => { this._synthAborts.delete(inlineAbort); });
           this._rememberClip(voiceClipKey(assigned, inlineText), effBoostNow, inlinePromise.catch(() => null));
         }

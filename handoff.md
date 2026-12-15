@@ -1,5 +1,17 @@
 <!-- claude-projects-attribution: {"github_login":"kimito-link"} -->
 
+# Handoff — Issue #1281 未温めの明示指定声への切替直後1件目を指定声で読む
+
+STATUS: 作業ブランチ `fix/voice-switch-first-line-1281` にローカル commit 済み。グローバルルールに従い `git push`・PR 作成は Claude Code 検品待ちで停止。
+FILES_CHANGED: src/lib/voiceWarmup.js, src/lib/voiceAssignment.js, src/lib/voicePlayer.js, src/extension/comeview-entry.js, src/lib/voiceWarmup.test.js, src/lib/voiceAssignment.test.js, tests/e2e/venue-voice-switch-1281.spec.js, .pending-changelog/voice-switch-first-line-1281.md, extension/dist/*, extension/background.js, app/dist/live-view.js, .dist-fingerprint.json, handoff.md
+TESTS_RUN: vitest (voiceWarmup / voiceAssignment / voicePlayer / comeviewVoiceParity.wiring / voiceAllPlatformsParity.wiring), Playwright headless E2E (`PW_HEADLESS=1 E2E_NO_WEBSERVER=1 npx playwright test tests/e2e/venue-voice-switch-1281.spec.js`), `npm run build`, `npm run check:dist-fresh`, `npm run lint`, `npm run typecheck`, `npm run check:ai-slop`, `npm run check:layer`, `node scripts/release-from-pending.mjs --dry-run`
+TEST_RESULT: vitest 5 files / 122 passed (0 failed), E2E 修正前 FAIL (`speaker: 3` vs `14`) → 修正後 1 passed (8→14 0ms 3/3 回合格・15.4s), build/dist-fresh OK (`c1540e483b19`), lint 0 errors, typecheck 0 errors, check:ai-slop OK (491/491), check:layer 合格, release-from-pending --dry-run OK
+REMAINING_RISKS: 実 VOICEVOX エンジン上で未初期化話者が 4 秒を超えて応答しない場合は `VOICE_EXPLICIT_INIT_WAIT_MS` (4000ms) で初期化待ちを打ち切って指定 `styleId` のまま `/audio_query` に進む（他の読み上げを止めないための上限）。
+NEXT_ACTION: Claude Code が `git diff master..HEAD` を検品し、`git push -u origin fix/voice-switch-first-line-1281` および PR 作成を実行する。
+WORKED_BY: antigravity / Gemini 4 Neon (Medium)
+
+---
+
 # Handoff — ライブ会場の感情色分け完成＋口コミ1行空気バー (v0.1.2363)
 
 STATUS: 作業ブランチ `feat/live-venue-emotion-2363`（worktree: tsuioku-live-color-wt）にローカル commit 済み。グローバルルールに従い `git push`・draft PR 作成は Claude Code 検品待ちで停止。

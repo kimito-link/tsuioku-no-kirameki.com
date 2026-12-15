@@ -105,7 +105,7 @@ import { chProgramReadIdCandidates, chProgramReadProbeKeys } from '../lib/chProg
 import { resolveChProgramReadId } from './chProgramReadIdStore.js';
 import { wireVoiceQualitySetting } from './voiceQualitySetting.js';
 import { createComeviewLivePushClient } from './comeviewLivePushClient.js';
-import { resolveVoiceForUser, voiceSpeakerKeyForItem } from '../lib/voiceAssignment.js';
+import { hasExplicitVoiceAssignment, resolveVoiceForUser, voiceSpeakerKeyForItem } from '../lib/voiceAssignment.js';
 import {
   buildMergedVoiceText,
   buildVoiceReadingText,
@@ -998,7 +998,8 @@ function synthesizeVoiceTracked(text, voice, extra = {}) {
     onFailure: (info) => recordVoiceSynthFailureReason(info),
     onTiming: (t) => { timing = t || {}; },
     ...(extra.stream === true ? { stream: true } : {}),
-    ...(extra.signal ? { signal: extra.signal } : {})
+    ...(extra.signal ? { signal: extra.signal } : {}),
+    ...(extra.explicit === true ? { explicit: true } : {})
   }).then(
     (wav) => {
       settle();
@@ -1086,7 +1087,7 @@ function ensureVoicePrefetch(item, generation) {
       ...assigned,
       speedOffset: assigned.speedOffset + boostAtSynth
     },
-    { stream, signal: abort.signal }
+    { stream, signal: abort.signal, explicit: hasExplicitVoiceAssignment(item.userKey, _voiceAssignments) }
   ).catch(() => null).finally(() => { _voiceSynthAborts.delete(abort); });
   _voicePrefetches.set(item, { generation, promise, boostAtSynth, abort });
   return promise;
@@ -1273,7 +1274,7 @@ async function drainVoiceQueue() {
               ...assigned,
               speedOffset: assigned.speedOffset + boostAtSynth
             },
-            { signal: inlineAbort.signal }
+            { signal: inlineAbort.signal, explicit: hasExplicitVoiceAssignment(item.userKey, _voiceAssignments) }
           ).finally(() => { _voiceSynthAborts.delete(inlineAbort); });
       _voiceDiag.lastSynthMs = Math.max(0, Date.now() - _synthStart);
       markVoicePhase('synth_done'); // v0.1.895: 合成は通過した(ここで止まれば下の continue/再生で詰まり)。
