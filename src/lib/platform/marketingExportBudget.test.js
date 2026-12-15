@@ -45,14 +45,19 @@ describe('Twitch の書き出し', () => {
         noun: 'フォロワー',
       });
     }
-    const started = performance.now();
-    const report = aggregateMarketingReport(comments, 'lv900000000001');
-    const html = buildMarketingDashboardHtml(report, {
+    /** @param {any[]} list */
+    const exportOnce = (list) => buildMarketingDashboardHtml(aggregateMarketingReport(list, 'lv900000000001'), {
       platform: 'twitch',
-      commentsForAnalytics: comments,
+      commentsForAnalytics: list,
       followerSamples,
       programStartAtMs: t0,
     });
+    // ★先に小さい書き出しを1回して、初回だけの読み込み・コンパイルの時間を測る範囲から外す(2026-12-15)。
+    //   初回は約0.5秒・2回目からは約0.17秒で、テスト全体の実行中(CPU が混む)は初回の分が何倍にも伸びて上限に近づく。
+    //   上限(3秒)は変えない。数千件で総当たりのような退行があれば、2回目でも上限を超える。
+    exportOnce(comments.slice(0, 400));
+    const started = performance.now();
+    const html = exportOnce(comments);
     const ms = performance.now() - started;
     expect(html).toContain('id="mkt-support-arrival"');
     expect(html).toContain('フォロワー');

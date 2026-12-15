@@ -22,6 +22,16 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2483',
+    date: '2026-12-15',
+    summary: '前回の配信の同時接続が、配信中の一番多い数に',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      '配信が終わった後の「前回の配信」の推定同時接続が、終わり際の数(例 12 人)ではなく、配信中に一番多かった数(例 85 人)になりました。マーケ分析の同時接続グラフの山頂と同じ数です',
+      '「前回（23:58 〜）」と最後の記録の時刻を開始のように出していたのを、「前回（22:10 〜 23:58）」のように記録の始まりから終わりまで出すようにしました(終了の時刻が分かればそこまで)',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2482',
     date: '2026-12-15',
     summary: 'きらめきの賞のかよい/はじまりを同じ配信者だけで判定',
@@ -250,15 +260,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       '2回目のギフトが別の人の投げとして分かれて数えられることがあったのを直し、同じ人の回数とptにまとめるようにしました',
       '「www笑」「8888w」の後ろの w や 笑 も、まとめて「わら」と読むようになりました',
       '絵文字や顔文字をはさんで同じ言葉が3回続いても、2回までに縮めて読むようになりました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2463',
-    date: '2026-12-14',
-    summary: 'チャンネル放送でも応援演出が watch 画面に出ます',
-    platforms: Object.freeze(['niconico']),
-    items: Object.freeze([
-      'チャンネル放送(ch…)で watch 画面に埋め込んだパネルから、応援の演出が watch 画面側にも届くようになりました',
     ]),
   })
 ]);

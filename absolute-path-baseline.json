@@ -232,12 +232,6 @@
       "count": 1
     },
     {
-      "file": "app/dist/live-view.js",
-      "kind": "windows-drive",
-      "pathHash": "c3dd67d10ad102782b807085ce59dad22937b854292a762fd884028a22a5b0fa",
-      "count": 1
-    },
-    {
       "file": "bug-investigation-handoff-DESIGN.md",
       "kind": "windows-drive",
       "pathHash": "5825146c0f00ed70d7f2d5b5b6ad91c8e7a7d188e4936f6e23a0a2076f4d40c5",
@@ -1048,21 +1042,9 @@
       "count": 1
     },
     {
-      "file": "extension/dist/marketing-export.js",
-      "kind": "windows-drive",
-      "pathHash": "c3dd67d10ad102782b807085ce59dad22937b854292a762fd884028a22a5b0fa",
-      "count": 1
-    },
-    {
       "file": "extension/dist/popup.js",
       "kind": "unc",
       "pathHash": "d5575b526f180a1db6bb580b075b5ef2bdb6409d8642da9272a793abc2d42a4e",
-      "count": 1
-    },
-    {
-      "file": "extension/dist/popup.js",
-      "kind": "windows-drive",
-      "pathHash": "c3dd67d10ad102782b807085ce59dad22937b854292a762fd884028a22a5b0fa",
       "count": 1
     },
     {
@@ -1102,18 +1084,6 @@
       "count": 1
     },
     {
-      "file": "extension/dist/yt-marketing-export.js",
-      "kind": "windows-drive",
-      "pathHash": "c3dd67d10ad102782b807085ce59dad22937b854292a762fd884028a22a5b0fa",
-      "count": 1
-    },
-    {
-      "file": "extension/dist/yt-mx-content.js",
-      "kind": "windows-drive",
-      "pathHash": "2b5692df3fc0338588e2c544dcd6de461bcb371547276cdbd40dbdf1a1cd0198",
-      "count": 2
-    },
-    {
       "file": "extension/dist/yt-sidepanel.js",
       "kind": "unc",
       "pathHash": "d5575b526f180a1db6bb580b075b5ef2bdb6409d8642da9272a793abc2d42a4e",
@@ -1124,24 +1094,6 @@
       "kind": "unix-root",
       "pathHash": "2d5782b38879b68d97aeb7fd3d44eba1e54235a99396a5e612a531d1496e48aa",
       "count": 1
-    },
-    {
-      "file": "extension/dist/yt-sidepanel.js",
-      "kind": "windows-drive",
-      "pathHash": "c3dd67d10ad102782b807085ce59dad22937b854292a762fd884028a22a5b0fa",
-      "count": 1
-    },
-    {
-      "file": "extension/dist/yt-tc-content.js",
-      "kind": "windows-drive",
-      "pathHash": "19898b9a4aff22641079c78f6762f437935c5ea0faa57c9aabe9764887af8680",
-      "count": 1
-    },
-    {
-      "file": "extension/dist/yt-tc-content.js",
-      "kind": "windows-drive",
-      "pathHash": "2b5692df3fc0338588e2c544dcd6de461bcb371547276cdbd40dbdf1a1cd0198",
-      "count": 2
     },
     {
       "file": "extension/dist/yt-venue-inline.js",
