@@ -10132,6 +10132,16 @@
       ]
     },
     {
+      "file": "src/lib/ndgrChatCapturedAt.js",
+      "featureCount": 1,
+      "features": [
+        "content"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)"
+      ]
+    },
+    {
       "file": "src/lib/ndgrFlushDedupKey.js",
       "featureCount": 1,
       "features": [
@@ -12139,6 +12149,16 @@
       ],
       "labels": [
         "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/swBackfillStagingFold.js",
+      "featureCount": 1,
+      "features": [
+        "content"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)"
       ]
     },
     {

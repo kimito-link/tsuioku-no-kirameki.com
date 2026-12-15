@@ -51,7 +51,7 @@
   - `src/lib/ndgrViewBasePick.js`
 - **コメント重複除去(NDGR)** — 再送/再接続/relay overlap の重複を liveId+messageId の canonical key で排除
   - `src/lib/ndgrMessageDedupe.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 68</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 70</summary>
 
 - `extension-youtube/content-chat.js` — YouTube Live チャット欄 DOM の監視・コメント取得バンドル
 - `extension-youtube/src/background-nico-relay.js` — ニコ生版 extension/background.js の、会場とコメビュが頼る受け口の写し(手を加えない)。
@@ -96,6 +96,7 @@
 - `src/lib/interceptVisitorProbeDebug.js` — TAKT B フォールバック: 来場・入室信号の観測用。既定 OFF。
 - `src/lib/mcpBridge/buildLiveMcpSnapshot.js` — L0 Evidence（拡張の観測データ）→ L1 Canonical Snapshot 変換。
 - `src/lib/ndgrBacklog.js` — NDGR flush を liveId 確定まで遅延するかを判定する純関数。
+- `src/lib/ndgrChatCapturedAt.js` — プレイヤーの NDGR から来たコメント行に「書かれた時刻」を入れる純関数。
 - `src/lib/ndgrChatRows.js` — NDGR decodeChat の結果を mergeNewComments 向け行に変換する。
 - `src/lib/ndgrDecode.js` — NDGR (のどぐろ) Protobuf 軽量デコーダー
 - `src/lib/ndgrFlushDedupKey.js` — NDGR フラッシュ時の重複排除キーを作る純関数(v0.1.836)。
@@ -116,6 +117,7 @@
 - `src/lib/storyGrowthCellSwap.js` — アイコングリッドの「既存マスの中身がすり替わった回数」を観測する純関数(v0.1.1215)。
 - `src/lib/storyGrowthChurn.js` — アイコングリッド(story growth)の「作り直し」を観測する純関数(v0.1.1208)。
 - `src/lib/swBackfillStaging.js` — Service Worker backfill の取り置きペイロードを扱う純関数群。
+- `src/lib/swBackfillStagingFold.js` — SW backfill の取り置き(nls_swbf_staged_<lv>)を content が記録へ畳み込む1回分の手順。
 - `src/lib/swBackfillTrigger.js` — SW backfill モード(実験)の起動判定純関数。
 - `src/lib/twitch/twUsersIconLookup.js` — Twitch の公開顔画像の取得（ライブと録画で同じ安全な口）。
 - `src/lib/userIdPreference.js` — コメント記録まわり: userId の「観測強度」（数字 ID を匿名系より優先する等）
@@ -1909,7 +1911,8 @@
 ### 💾 記録件数 (1版)
 - `v0.1.2480` 2026-12-15 — 「1万2345」のような数を少なく読まないように
 
-### 📥 コメント取得 (2版)
+### 📥 コメント取得 (3版)
+- `v0.1.2486` 2026-12-15 — 背面での過去ログ取得で一部の行が消える問題を直しました
 - `v0.1.2482` 2026-12-15 — きらめきの賞のかよい/はじまりを同じ配信者だけで判定
 - `v0.1.2472` 2026-12-15 — 番号の無い匿名コメントが2回記録されるのを直す
 
@@ -1928,13 +1931,12 @@
 ### 🎈 吹き出し (1版)
 - `v0.1.2481` 2026-12-15 — フォロワー数の正確な数が概数に負けないように
 
-### 🎁 ギフト (6版)
+### 🎁 ギフト (5版)
 - `v0.1.2485` 2026-12-15 — ポップアップの人数がレポートと同じ数になりました
 - `v0.1.2484` 2026-12-15 — レポートとマーケ分析のコメント速度と区間をそろえました
 - `v0.1.2472` 2026-12-15 — 番号の無い匿名コメントが2回記録されるのを直す
 - `v0.1.2470` 2026-12-14 — 同じギフトの2回目の通知も数えるようにしました
 - `v0.1.2469` 2026-12-14 — 1回のギフトが2回分に数えられる不具合を直しました
-- `v0.1.2466` 2026-12-14 — 海外通貨のスパチャ額の読み取りと並び順を直しました
 
 ### 🔊 読み上げ (3版)
 - `v0.1.2477` 2026-12-15 — 読み上げの声の覚え書きが増え続けないようにしました
