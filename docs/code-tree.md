@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 19 / 1643 件
+## ⚠️ 役割コメントが無いソース 19 / 1646 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1307,7 +1307,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3465)
+- 📁 **src/** (3471)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1344,7 +1344,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (216)
+  - 📁 **extension/** (217)
     - 📁 **popup/** (36)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1523,6 +1523,7 @@
     - `venueClientWidthCache.test.js`
     - `venueFirstHint.js` — 初めて配信ページを開いた人に、一度だけ「記録しています・ここが会場モード」と知らせる吹き出し。
     - `venueFirstHint.test.js`
+    - `venueKeyScroll.js` — 2026-12-16 りんく(タッチパッドのノートPC)「マウスなしでも会場を動かせるように」。
     - `venueLaneEmptyKeep.wiring.test.js`
     - `venueOfficialBoard.js` — 会場の「応援者トップ」の右に、そのサービス公式の応援ランキング(上位3人)を出す(DOM の配線)。
     - `venueOfficialBoard.test.js`
@@ -1746,7 +1747,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3045)
+  - 📁 **lib/** (3050)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2072,7 +2073,7 @@
       - `wwArchiveSeed2366.test.js`
       - `wwParse.js` — ふわっち(whowatch.tv)の配信とコメントを、YouTube 版の記録と同じ形にする(純関数)
       - `wwParse.test.js`
-    - 📁 **youtube/** (203)
+    - 📁 **youtube/** (208)
       - 📁 **fixtures/** (10)
         - 📁 **real-dom/** (9)
           - `README.md`
@@ -2086,6 +2087,7 @@
           - `mlfY1WYFpEc.reply-viewer.json`
         - `ytNextComments2026-11-30.js` — 2026-11-30 PC 実測(REOL ヒビカセ・ログインなし)の /youtubei/v1/next 応答を、記録用の値を消して縮めたもの。
       - `exportStoredComments.js` — 疑似 lv の書き出しは、画面用の組み立て（人物・アイコン・ランキング）を待たない。
+      - `exportStoredReplayStart.test.js`
       - `foreignSeatIdLeak2268.test.js`
       - `pfLastStreamUrl.test.js`
       - `youtubeExportTabMatch.extra.test.js`
@@ -2155,6 +2157,8 @@
       - `ytLiveRowsAccept.test.js`
       - `ytLvKeyBridge.extra.test.js`
       - `ytLvKeyBridge.js` — 疑似 lv → 配信キー。マーケの過去比較が他サービスの配信を混ぜないために使う。
+      - `ytMembershipEvent.js` — YouTube のメンバー加入と、メンバー歴(マイルストーン)のチャットを見分ける純関数。
+      - `ytMembershipEvent.test.js`
       - `ytMergedIsolation.js` — 本体の拡張に同梱した YouTube 版を、ニコ生版から切り離す仕切り(2026-11-05 本体統合)。
       - `ytMergedIsolation.test.js`
       - `ytNicoShim.test.js`
@@ -2191,6 +2195,8 @@
       - `ytRelatedChipSnapshot.test.js`
       - `ytRelatedVideos.js` — YouTube の動画ページ右の「関連動画(おすすめ)」を読んで、横の欄に出す(v0.1.2308)。
       - `ytRelatedVideos.test.js`
+      - `ytReplayAllChatContinuation.js` — 終わった配信の視聴ページの HTML から、アーカイブのチャットを「全部」読むための続き(continuation)を選ぶ純関数。
+      - `ytReplayAllChatContinuation.test.js`
       - `ytReplayChatJson.js` — アーカイブのチャットのリプレイ(get_live_chat_replay の返事)を、
       - `ytReplayChatJson.test.js`
       - `ytReplayVideoVenueComments.test.js`
@@ -4863,7 +4869,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (140)
+- 📁 **tests/** (141)
   - 📁 **contract/** (10)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -4875,7 +4881,7 @@
     - `scanSourceFs.test.js`
     - `storyDiagMirrorPublish.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (125)
+  - 📁 **e2e/** (126)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -4993,6 +4999,7 @@
     - `twitch-recording.spec.js`
     - `venue-entry-effect.spec.js`
     - `venue-fit.spec.js`
+    - `venue-keyboard-scroll.spec.js`
     - `venue-pickup-drag.spec.js`
     - `venue-pickup-resize.spec.js`
     - `venue-pickup-width.spec.js`

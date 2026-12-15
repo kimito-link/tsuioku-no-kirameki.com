@@ -407,7 +407,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 385</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 386</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -472,6 +472,7 @@
 - `src/extension/venueBubbleSeatWait.js` — 会場で「まだ席の無い人」が話したとき、席の作り直しをその場でせず、
 - `src/extension/venueClientWidthCache.js` — 要素の clientWidth を「大きさが変わったときだけ」測り直す(2026-12-06 遅い PC)。
 - `src/extension/venueFirstHint.js` — 初めて配信ページを開いた人に、一度だけ「記録しています・ここが会場モード」と知らせる吹き出し。
+- `src/extension/venueKeyScroll.js` — 2026-12-16 りんく(タッチパッドのノートPC)「マウスなしでも会場を動かせるように」。
 - `src/extension/venueOfficialBoard.js` — 会場の「応援者トップ」の右に、そのサービス公式の応援ランキング(上位3人)を出す(DOM の配線)。
 - `src/extension/venuePickupDrag.js` — v0.1.1899 PICK UP の吹き出しをドラッグで動かし、位置を覚える(りんく「ドラッグでうごかせるようにしておきたい」)。
 - `src/extension/venueSeatFaceBox.js` — 会場の席の顔(<img>)を小さな箱で包み、顔画像が届くたび・顔の見た目が切り替わるたびに会場全体が組み直されるのを止める
@@ -916,7 +917,7 @@
   - `app/supporter.html`
   - `app/referral-passthrough.js`
   - `tsuioku-no-kirameki/tokushoho.html`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 73</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 74</summary>
 
 - `extension-youtube/marketing-export-guard.js` — マーケ分析タブ(marketing-export.html)の「何があっても開く」保険。
 - `extension-youtube/marketing-export.js` — ニコ生版 marketing-export-entry.js(本物)+ YouTube の記録を読む入口のバンドル
@@ -989,6 +990,7 @@
 - `src/lib/youtube/ytLvKeyBridge.js` — 疑似 lv → 配信キー。マーケの過去比較が他サービスの配信を混ぜないために使う。
 - `src/lib/youtube/ytPanelExportTarget.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/youtube/ytRankLinesHtml.js` — 応援ユーザーの順位カード(`.nl-top-support-rank__line`)の HTML を YouTube 用に組む純関数。
+- `src/lib/youtube/ytReplayAllChatContinuation.js` — 終わった配信の視聴ページの HTML から、アーカイブのチャットを「全部」読むための続き(continuation)を選ぶ純関数。
 - `src/lib/youtube/ytReportHtml.js` — YouTube 版の「💾 HTML（記録レポート）」と「📊 マーケ（分析レポート）」を組み立てる純粋関数
 - `src/shared/html/escape.js` — ユーザー由来文字列を HTML 断片に埋め込む前にエスケープする（XSS 対策の共通実装）。
 
@@ -1412,7 +1414,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 489</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 490</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1865,6 +1867,7 @@
 - `src/lib/youtube/ytCommentScanGate.js` — v0.1.2249: YouTube 動画のコメント欄の読み直し(既存の 5 秒ごとの sendMeta)を、変わっていないときは省く。
 - `src/lib/youtube/ytCommentSendReason.js` — YouTube のチャットへ送れなかった理由コード(content-chat-entry が返す)を日本語にする。
 - `src/lib/youtube/ytLiveRowOrder.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/youtube/ytMembershipEvent.js` — YouTube のメンバー加入と、メンバー歴(マイルストーン)のチャットを見分ける純関数。
 - `src/lib/youtube/ytMergedIsolation.js` — 本体の拡張に同梱した YouTube 版を、ニコ生版から切り離す仕切り(2026-11-05 本体統合)。
 - `src/lib/youtube/ytPageMeta.js` — YouTube 視聴ページの URL / 配信者アイコン URL を扱う純粋関数
 - `src/lib/youtube/ytPageViewerReader.js` — YouTube のページ自身の世界で、同時視聴者数を data 属性に置く。
@@ -1928,7 +1931,8 @@
 - `v0.1.2482` 2026-12-15 — きらめきの賞のかよい/はじまりを同じ配信者だけで判定
 - `v0.1.2472` 2026-12-15 — 番号の無い匿名コメントが2回記録されるのを直す
 
-### 🏟 会場・席 (3版)
+### 🏟 会場・席 (4版)
+- `v0.1.2491` 2026-12-16 — 会場をマウスなしでも動かせるようになりました
 - `v0.1.2484` 2026-12-15 — レポートとマーケ分析のコメント速度と区間をそろえました
 - `v0.1.2476` 2026-12-15 — YouTube版で見た配信の数だけ保存が増えるのを止める
 - `v0.1.2472` 2026-12-15 — 番号の無い匿名コメントが2回記録されるのを直す
@@ -1941,7 +1945,8 @@
 - `v0.1.2484` 2026-12-15 — レポートとマーケ分析のコメント速度と区間をそろえました
 - `v0.1.2472` 2026-12-15 — 番号の無い匿名コメントが2回記録されるのを直す
 
-### 🔊 読み上げ (2版)
+### 🔊 読み上げ (3版)
+- `v0.1.2491` 2026-12-16 — 会場をマウスなしでも動かせるようになりました
 - `v0.1.2477` 2026-12-15 — 読み上げの声の覚え書きが増え続けないようにしました
 - `v0.1.2472` 2026-12-15 — 番号の無い匿名コメントが2回記録されるのを直す
 
@@ -1950,14 +1955,14 @@
 - `v0.1.2474` 2026-12-15 — あとから開いた配信の人数を増えた人数に混ぜない
 - `v0.1.2472` 2026-12-15 — 番号の無い匿名コメントが2回記録されるのを直す
 
-### ⚡ 描画・性能 (1版)
+### ⚡ 描画・性能 (2版)
+- `v0.1.2491` 2026-12-16 — 会場をマウスなしでも動かせるようになりました
 - `v0.1.2472` 2026-12-15 — 番号の無い匿名コメントが2回記録されるのを直す
 
-### その他 (7版)
+### その他 (6版)
 - `v0.1.2489` 2026-12-16 — プレミアム会員と一般会員の印を正しく付けます
 - `v0.1.2483` 2026-12-15 — 前回の配信の同時接続が、配信中の一番多い数に
 - `v0.1.2479` 2026-12-15 — 届かなかった送信が「送信中」のまま残らないようにしました
 - `v0.1.2478` 2026-12-15 — 時間切れの送信で他人のコメントに自分の印が付く不具合を直しました
 - `v0.1.2475` 2026-12-15 — 前に記録した配信も、増えた人数を配信中の分で出す
 - `v0.1.2473` 2026-12-15 — フォロー先の控えが増え続けるのを止める
-- `v0.1.2471` 2026-12-14 — 連投しても自分のコメントの印が消えないように
