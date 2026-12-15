@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2456',
+    date: '2026-12-14',
+    summary: 'ページで送った自分のコメントの印が消えないように',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      '記録中にページの入力欄から送ったコメントが、届いても自分のコメントだと分からなくなることがあったのを直しました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2455',
     date: '2026-12-14',
     summary: '会場やパネルのアイコンが白いまま残るのを直しました',
