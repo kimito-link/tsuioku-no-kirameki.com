@@ -22,6 +22,16 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2473',
+    date: '2026-12-15',
+    summary: 'フォロー先の控えが増え続けるのを止める',
+    items: Object.freeze([
+      'レポートの「フォロー先一覧分析」に使うフォロー先の控えが、見た配信の数だけ増え続けていたのを、最近取った人の分だけ(最大300人・30日以内)残すようにしました',
+      'フォロー先を非公開にしている人の印は別に長く残すので、その人に何度も問い合わせることはありません',
+      '片づけた人の控えは、次にその人がコメントの多い人に入ったときに取り直します',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2472',
     date: '2026-12-15',
     summary: '番号の無い匿名コメントが2回記録されるのを直す',
@@ -252,16 +262,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     items: Object.freeze([
       'ギフトが続けて届いたとき、先に届いた分が上書きされて記録から消えることがあったのを直しました',
       '通信がつながり直したときに、同じギフトが二重に記録されて回数やptが増えることがあったのを直しました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2453',
-    date: '2026-12-14',
-    summary: '同じギフトが2回数えられないように',
-    platforms: Object.freeze(['niconico']),
-    items: Object.freeze([
-      '同じ1回のギフトが、送り主別の一覧で2人に分かれて回数とポイントが倍になることがあったのを直しました',
-      'コメント欄の「〜さんがギフトを贈りました」と配信の受信データの両方から届いても、1回として数えます',
     ]),
   })
 ]);

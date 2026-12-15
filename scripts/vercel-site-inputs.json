@@ -206,6 +206,7 @@
     "src/lib/commenterFollowAnalytics.js",
     "src/lib/commenterFollowCache.js",
     "src/lib/commenterFollowingListCache.js",
+    "src/lib/commenterFollowingListCap.js",
     "src/lib/commenterHistoricalAnalytics.js",
     "src/lib/commenterSurvivalCurve.js",
     "src/lib/compactLaneAvatarUrl.js",
