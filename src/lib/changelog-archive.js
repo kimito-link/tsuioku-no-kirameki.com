@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2466',
+    date: '2026-12-14',
+    summary: '海外通貨のスパチャ額の読み取りと並び順を直しました',
+    platforms: Object.freeze(['youtube']),
+    items: Object.freeze([
+      '動画のスーパーサンクスで NT$・HK$・CA$・A$・R$・₩・₹ などの金額が消えていたのを、ライブのスパチャと同じ表で読むようにしました',
+      '応援者のアイコン列（ギフト段）で、ウォンなど違う通貨の数字をそのまま円と比べていたのを、円のめやすで並べるようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2465',
     date: '2026-12-14',
     summary: '同じギフトの2回投げが1回になるのを直しました',
