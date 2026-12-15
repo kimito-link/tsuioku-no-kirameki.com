@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2463',
+    date: '2026-12-14',
+    summary: 'チャンネル放送でも応援演出が watch 画面に出ます',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      'チャンネル放送(ch…)で watch 画面に埋め込んだパネルから、応援の演出が watch 画面側にも届くようになりました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2462',
     date: '2026-12-14',
     summary: 'チャンネル放送でも応援ライブビューを開けます',
