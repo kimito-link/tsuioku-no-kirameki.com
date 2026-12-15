@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 19 / 1639 件
+## ⚠️ 役割コメントが無いソース 19 / 1641 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1307,7 +1307,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3452)
+- 📁 **src/** (3458)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1344,7 +1344,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (212)
+  - 📁 **extension/** (214)
     - 📁 **popup/** (36)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1439,6 +1439,7 @@
     - `liveviewUrlCopyFallback.wiring.test.js`
     - `marketing-export-entry.js` — マーケ分析レポートの別タブ化(marketing-export.html)のエントリ。
     - `native-voice-sw-entry.js` — ⚠️ 役割コメント無し
+    - `ndgrChatCapturedAt.wiring.test.js`
     - `ndgrHiddenFlush.wiring.test.js`
     - `ndgrStatisticsPointsSanityGuard.wiring.test.js`
     - `ndgrViewBasePick.wiring.test.js`
@@ -1504,6 +1505,7 @@
     - `storyDiagTotalSourcePopupEntry.wiring.test.js`
     - `storyGrowthSameUserBlurb.wiring.test.js`
     - `supporterCodeCopy.test.js`
+    - `swBackfillStagingFold.wiring.test.js`
     - `symptomVerdictsOnScreen.wiring.test.js`
     - `venue-crowd-worker-entry.js` — 会場の群衆(光の海)を別スレッドで描く専用 Worker(2026-12-06 遅い PC)。
     - `venue-entry.js` — 会場モード(standalone)のエントリ。venueBar をページに mount するだけの薄い起動点。
@@ -1742,7 +1744,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3036)
+  - 📁 **lib/** (3040)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3556,6 +3558,8 @@
     - `ndgrBacklog.extra.test.js`
     - `ndgrBacklog.js` — NDGR flush を liveId 確定まで遅延するかを判定する純関数。
     - `ndgrBacklog.test.js`
+    - `ndgrChatCapturedAt.js` — プレイヤーの NDGR から来たコメント行に「書かれた時刻」を入れる純関数。
+    - `ndgrChatCapturedAt.test.js`
     - `ndgrChatRows.js` — NDGR decodeChat の結果を mergeNewComments 向け行に変換する。
     - `ndgrChatRows.test.js`
     - `ndgrDecode.js` — NDGR (のどぐろ) Protobuf 軽量デコーダー
@@ -4313,6 +4317,8 @@
     - `supportersParity.wiring.test.js`
     - `swBackfillStaging.js` — Service Worker backfill の取り置きペイロードを扱う純関数群。
     - `swBackfillStaging.test.js`
+    - `swBackfillStagingFold.js` — SW backfill の取り置き(nls_swbf_staged_<lv>)を content が記録へ畳み込む1回分の手順。
+    - `swBackfillStagingFold.test.js`
     - `swBackfillTrigger.js` — SW backfill モード(実験)の起動判定純関数。
     - `swBackfillTrigger.test.js`
     - `swCommentChunkKeyMirror.test.js`
