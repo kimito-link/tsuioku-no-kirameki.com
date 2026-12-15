@@ -3,7 +3,7 @@
 //   2本指スクロールは会場(.nlsb-seats)の overflow-y:auto のまま効く。ここで足すのは2つ:
 //   - 会場を押したあと、矢印キー・PageUp/Down・Home/End で動かす(ページ側のショートカット=YouTube の矢印で早送り等へは渡さない)
 //   - 下へ進んだら「先頭へ戻る」ボタンを出す
-//   - 席が溢れているとき、動かし方の案内を1行出す。一度自分で動かしたら次からは出さない(りんく「操作指示がわかりやすくないと気がつかない」)
+//   - 席が溢れているとき、席の下に動かし方の案内を1行出す(席に重ねない)。一度自分で動かしたら次からは出さない(りんく「操作指示がわかりやすくないと気がつかない」)
 //   動かす量の決まりは venueDragScroll.js の venueKeyScrollDelta(ドラッグと同じ正本ファイル)。
 import { venueKeyScrollDelta, VENUE_KEY_STEP_PX } from '../lib/venueDragScroll.js';
 
@@ -25,20 +25,18 @@ export const VENUE_KEY_SCROLL_CSS = `
   }
   .nlsb-seats-hint {
     display: none;
-    position: absolute;
-    left: 12px;
-    bottom: 10px;
-    z-index: 3;
-    margin: 0;
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: rgb(0 0 0 / 65%);
-    color: #e6f0ff;
+    flex: none;
+    margin: 2px 0 0 12px;
+    color: #c8d6ea;
     font-size: 11px;
-    pointer-events: none;
+    line-height: 1.2;
   }
   .nlsb-seats.nlsb-can-pan ~ .nlsb-seats-hint:not([hidden]) {
     display: block;
+  }
+  /* 低い窓では席が1段ぶんしか無いので、案内の1行に席を譲る */
+  @media (height < 700px) {
+    .nlsb-seats.nlsb-can-pan ~ .nlsb-seats-hint:not([hidden]) { display: none; }
   }
 `;
 
@@ -56,8 +54,10 @@ export function wireVenueKeyScroll(seatsHost) {
     e.stopPropagation();
     const max = Math.max(0, seatsHost.scrollHeight - seatsHost.clientHeight);
     const top = Math.min(max, Math.max(0, seatsHost.scrollTop + delta));
-    // 矢印は押しっぱなしで続けて動くので即座に、大きく飛ぶときだけなめらかに
-    seatsHost.scrollTo({ top, behavior: Math.abs(delta) <= VENUE_KEY_STEP_PX ? 'auto' : 'smooth' });
+    // 矢印は押しっぱなしで続けて動くので即座に、PageUp/Down だけなめらかに。
+    // Home/End も即座に: なめらかだと押した瞬間の端を目指すので、途中で席が増えると端の手前で止まる
+    const smooth = Number.isFinite(delta) && Math.abs(delta) > VENUE_KEY_STEP_PX;
+    seatsHost.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
   });
 
   const button = document.createElement('button');
@@ -73,14 +73,21 @@ export function wireVenueKeyScroll(seatsHost) {
   hint.className = 'nlsb-seats-hint';
   hint.textContent = 'ドラッグ・2本指スクロール・↑↓キーで上下に動かせます';
   const storage = globalThis.chrome?.storage?.local;
-  storage?.get(HINT_SEEN_KEY).then((v) => { if (v?.[HINT_SEEN_KEY]) hint.hidden = true; }).catch(() => {});
+  // 既読の人に一瞬出さないよう、未読と分かってから出す。拡張の更新直後は get/set が同期で投げるので try で包む
+  hint.hidden = true;
+  let moved = false;
+  try {
+    storage?.get(HINT_SEEN_KEY).then((v) => { if (!v?.[HINT_SEEN_KEY] && !moved) hint.hidden = false; }).catch(() => {});
+  } catch { /* 案内が出ないだけ */ }
 
   seatsHost.addEventListener('scroll', () => {
     const away = seatsHost.scrollTop > TOP_BUTTON_AFTER_PX;
     if (button.hidden === away) button.hidden = !away;
-    if (away && !hint.hidden) {
+    // 溢れが少なく「先頭へ戻る」が出ない会場でも、少しでも動かしたら消す
+    if (seatsHost.scrollTop > 0 && !moved) {
+      moved = true;
       hint.hidden = true;
-      storage?.set({ [HINT_SEEN_KEY]: true }).catch(() => {});
+      try { storage?.set({ [HINT_SEEN_KEY]: true }).catch(() => {}); } catch { /* 次も出るだけ */ }
     }
   }, { passive: true });
   return [button, hint];
