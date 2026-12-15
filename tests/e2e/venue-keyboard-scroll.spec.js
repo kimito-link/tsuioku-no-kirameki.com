@@ -3,6 +3,7 @@
  *   - 2本指スクロール(wheel)で席が動く
  *   - 会場を押したあと矢印キー・End・Home で動き、ページ側(YouTube の矢印=早送り等)へキーが渡らない
  *   - 下へ進むと「先頭へ戻る」が出て、押すと先頭に戻る
+ *   - 縦のスクロールバーが見えている(2026-12-16 りんく「スクロールもあったほうがいい」)
  * 正本: src/lib/venueDragScroll.js(venueKeyScrollDelta)・src/extension/venueKeyScroll.js
  */
 import { test, expect } from './fixtures.js';
@@ -35,6 +36,10 @@ test('会場は2本指スクロール・矢印キー・先頭へ戻るで動か�
     window.__pageKeys = [];
     document.addEventListener('keydown', (e) => window.__pageKeys.push(e.key));
   });
+
+  // 縦のスクロールバーが場所を取っている(=見えている)。横は出さない
+  expect(await seats.evaluate((el) => el.offsetWidth - el.clientWidth)).toBeGreaterThan(0);
+  expect(await seats.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 
   // 2本指スクロール
   const box = await seats.boundingBox();

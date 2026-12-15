@@ -16,7 +16,7 @@ export const VENUE_KEY_SCROLL_CSS = `
   }
   .nlsb-seats-top-btn {
     position: absolute;
-    right: 12px;
+    right: 20px; /* 縦のスクロールバーに重ねない */
     bottom: 10px;
     z-index: 3;
   }
