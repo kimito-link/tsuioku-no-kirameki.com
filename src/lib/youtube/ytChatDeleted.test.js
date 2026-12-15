@@ -2,7 +2,18 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
 import 'fake-indexeddb/auto';
-import { ytChatElementIsDeleted, ytIsDeletedRow, ytRowsWithoutDeleted, ytMarkRowDeleted } from './ytChatDeleted.js';
+import {
+  ytChatElementIsDeleted,
+  ytIsDeletedRow,
+  ytIsHiddenDeletedRow,
+  ytRowsWithoutDeleted,
+  ytMarkRowDeleted,
+  ytDropRowsFromLiveCache,
+  ytChatDeletedHintKey,
+  ytChatDeletedHintPks,
+  ytMergeChatDeletedHint,
+  YT_CHAT_DELETED_HINT_MAX,
+} from './ytChatDeleted.js';
 
 // YouTube のチャットで消された(本人の取り消し・モデレーターの削除・投稿者の非表示)コメントは、
 //   行の要素に is-deleted が付き、本文(#message)は隠れて #deleted-state に「[メッセージが削除されました]」等が出る。
@@ -79,5 +90,88 @@ describe('保存の層: 消されたコメントに印を付け、読み出し�
     // 2回目は印を付け直さない(最初に見た時刻を残す)
     expect(await s.markYtStreamCommentsDeletedIdb('vidDel', ['m2'], 1765000099999)).toBe(0);
     expect((await s.getYtCommentsByPks(['vidDel::m2']))[0].deletedAt).toBe(1765000000000);
+  });
+});
+
+describe('「記録 N 件」の速い数: 読み出しと同じ決まりで印の付いた行を外す(行は読まずに数える)', () => {
+  beforeEach(() => {
+    globalThis.indexedDB = new IDBFactory();
+  });
+
+  it('印の付いたふつうの行は数から外し、印の付いたスパチャの行は数に残す', async () => {
+    const s = await freshStore();
+    await s.appendYtStreamCommentsIdb('vidCnt', [
+      { id: 'm1', name: '@a', text: 'こんにちは' },
+      { id: 'm2', name: '@b', text: 'ひどい言葉' },
+      { id: 'm3', name: '@c', text: '応援', kind: 'superchat', amount: 500, currency: 'JPY' },
+    ]);
+    /** @type {string[]} */
+    const hidden = [];
+    expect(await s.markYtStreamCommentsDeletedIdb('vidCnt', ['m2', 'm3'], 1765000000000, hidden)).toBe(2);
+    // 数から外れるのはお金の無い行だけ(読み出しと同じ決まり)
+    expect(hidden).toEqual(['vidCnt::m2']);
+    expect(await s.countYtStreamComments('vidCnt', hidden)).toBe(2);
+    expect(await s.countYtStreamComments('vidCnt', hidden)).toBe((await s.getYtStreamCommentsByVideoId('vidCnt')).length);
+    // 控えに無い・別の配信の・印の無い pk を渡しても引かない(控えは手がかりで、数は記録で確かめる)
+    expect(await s.countYtStreamComments('vidCnt', ['vidCnt::m1', 'vidCnt::m3', 'other::m2', 'vidCnt::nope'])).toBe(3);
+    // 二重に渡しても1回だけ引く
+    expect(await s.countYtStreamComments('vidCnt', ['vidCnt::m2', 'vidCnt::m2'])).toBe(2);
+  });
+
+  it('控え(印を付けた行の pk の一覧)は重ねて足し、同じ pk は1つ、上限を超えたら古い方から落とす', () => {
+    expect(ytChatDeletedHintKey('vidX')).toBe('yt_chat_deleted_vidX');
+    const a = ytMergeChatDeletedHint(undefined, ['v::a', 'v::b'], 10);
+    expect(ytChatDeletedHintPks(a)).toEqual(['v::a', 'v::b']);
+    const b = ytMergeChatDeletedHint(a, ['v::b', 'v::c'], 20);
+    expect(ytChatDeletedHintPks(b)).toEqual(['v::a', 'v::b', 'v::c']);
+    expect(b.at).toBe(20);
+    const many = Array.from({ length: YT_CHAT_DELETED_HINT_MAX + 5 }, (_, i) => `v::${i}`);
+    const c = ytMergeChatDeletedHint(b, many, 30);
+    expect(ytChatDeletedHintPks(c).length).toBe(YT_CHAT_DELETED_HINT_MAX);
+    expect(ytChatDeletedHintPks(c).at(-1)).toBe(`v::${YT_CHAT_DELETED_HINT_MAX + 4}`);
+    expect(ytChatDeletedHintPks(null)).toEqual([]);
+    expect(ytChatDeletedHintPks({ pks: ['ok', 3, ''] })).toEqual(['ok']);
+  });
+});
+
+describe('横の欄の控え: 消された知らせが届いたら、もう出している行から外す(全件を読み直さない)', () => {
+  const row = (id, extra = {}) => ({ pk: `vidP::${id}`, id, recordedAt: Number(id.slice(1)), ...extra });
+
+  it('知らせの pk の行を控えから外し、番号を進めて並べ直しと集計の数え直しを促す。お金の行は知らせに無いので残る', () => {
+    const m1 = row('m1');
+    const m2 = row('m2', { text: 'ひどい言葉' });
+    const m3 = row('m3', { kind: 'superchat', amount: 500 });
+    const cache = {
+      byPk: new Map([[m1.pk, m1], [m2.pk, m2], [m3.pk, m3]]),
+      ver: 4,
+      sorted: [m1, m2, m3],
+      sortedVer: 4,
+      pending: [m3],
+      replaced: false,
+      replaceSeq: 1,
+    };
+    expect(ytDropRowsFromLiveCache(cache, ['vidP::m2'])).toBe(1);
+    expect([...cache.byPk.keys()]).toEqual(['vidP::m1', 'vidP::m3']);
+    expect(cache.ver).toBe(5);
+    expect(cache.replaceSeq).toBe(2);
+    // 並べた配列は作り直させる(外した行を出し続けない)
+    expect(cache.sorted).toBeUndefined();
+    expect(cache.pending).toEqual([]);
+  });
+
+  it('控えに無い pk・空の知らせ・控えが無いときは何も変えない', () => {
+    const m1 = row('m1');
+    const cache = { byPk: new Map([[m1.pk, m1]]), ver: 2, sorted: [m1], sortedVer: 2 };
+    expect(ytDropRowsFromLiveCache(cache, ['vidP::zz'])).toBe(0);
+    expect(ytDropRowsFromLiveCache(cache, [])).toBe(0);
+    expect(cache.ver).toBe(2);
+    expect(cache.sorted).toEqual([m1]);
+    expect(ytDropRowsFromLiveCache(undefined, ['vidP::m1'])).toBe(0);
+  });
+
+  it('お金の無い印の行だけが「外す行」(読み出し・数・横の欄で同じ決まり)', () => {
+    expect(ytIsHiddenDeletedRow({ deletedAt: 1 })).toBe(true);
+    expect(ytIsHiddenDeletedRow({ deletedAt: 1, amount: 500 })).toBe(false);
+    expect(ytIsHiddenDeletedRow({ amount: 0 })).toBe(false);
   });
 });

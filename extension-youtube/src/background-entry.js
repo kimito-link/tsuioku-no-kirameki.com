@@ -58,6 +58,7 @@ import {
   markYtStreamCommentsDeletedIdb,
 } from './ytIdbStore.js';
 import { createYtViewerSampler } from '../../src/lib/youtube/ytViewerSampler.js';
+import { YT_CHAT_DELETED_ROWS, ytChatDeletedHintKey, ytMergeChatDeletedHint } from '../../src/lib/youtube/ytChatDeleted.js';
 import { pickSwitchLeakPks } from '../../src/lib/youtube/ytSwitchLeakCleanup.js';
 import { pickYtCrossVideoDuplicates } from '../../src/lib/youtube/ytCrossVideoDuplicates.js';
 // ニコ生版の background にある、会場とコメビュの受け口(VOICEVOX 中継・読み手の取り合い・窓を開く)の写し
@@ -1962,7 +1963,32 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     const p = message.payload || {};
     const vid = String(p.videoId || extractVideoIdFromSender(sender) || '').trim();
     const ids = Array.isArray(p.ids) ? p.ids.map(String).slice(0, 500) : [];
-    runSerialized(() => (vid && ids.length ? markYtStreamCommentsDeletedIdb(vid, ids, Date.now()) : 0))
+    const tabId = sender?.tab?.id;
+    runSerialized(async () => {
+      if (!vid || !ids.length) return 0;
+      /** @type {string[]} */
+      const hidden = [];
+      const marked = await markYtStreamCommentsDeletedIdb(vid, ids, Date.now(), hidden);
+      if (hidden.length) {
+        // 「記録 N 件」の速い数のための控え(行を読まずに数える数から引く・ytIdbStore.countYtStreamComments)
+        try {
+          const key = ytChatDeletedHintKey(vid);
+          const bag = await chrome.storage.local.get(key);
+          await chrome.storage.local.set({ [key]: ytMergeChatDeletedHint(bag?.[key], hidden, Date.now()) });
+        } catch {
+          /* 控えが書けなくても印は付いている(速い数が多めに出るだけ) */
+        }
+        // 開いている画面(横の欄・別窓の会場・コメビュ)と、この視聴ページの中の会場へ、もう出している行から外すよう知らせる
+        const notice = { type: YT_CHAT_DELETED_ROWS, videoId: vid, pks: hidden };
+        try {
+          void Promise.resolve(chrome.runtime.sendMessage(notice)).catch(() => {});
+          if (typeof tabId === 'number') void Promise.resolve(chrome.tabs.sendMessage(tabId, notice, { frameId: 0 })).catch(() => {});
+        } catch {
+          /* 届かなくても画面はときどきの全件の読み直し(30秒〜5分ごと)で外れる */
+        }
+      }
+      return marked;
+    })
       .then((marked) => sendResponse({ ok: true, marked }))
       .catch((err) => sendResponse({ ok: false, error: String(err) }));
     return true;
