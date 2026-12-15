@@ -55,6 +55,7 @@ import {
   readAllYtCommentKeys,
   deleteYtCommentPksAcrossVideos,
   getYtCommentsByPks,
+  markYtStreamCommentsDeletedIdb,
 } from './ytIdbStore.js';
 import { createYtViewerSampler } from '../../src/lib/youtube/ytViewerSampler.js';
 import { pickSwitchLeakPks } from '../../src/lib/youtube/ytSwitchLeakCleanup.js';
@@ -1956,6 +1957,16 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
+  // 2026-12-15: チャット欄で消されたコメントに印を付ける(行は消さず、読み出しで外す・ytChatDeleted.js)。保存と同じ列で、先に届いた保存のあとに
+  if (message.type === 'YT_CHAT_DELETED') {
+    const p = message.payload || {};
+    const vid = String(p.videoId || extractVideoIdFromSender(sender) || '').trim();
+    const ids = Array.isArray(p.ids) ? p.ids.map(String).slice(0, 500) : [];
+    runSerialized(() => (vid && ids.length ? markYtStreamCommentsDeletedIdb(vid, ids, Date.now()) : 0))
+      .then((marked) => sendResponse({ ok: true, marked }))
+      .catch((err) => sendResponse({ ok: false, error: String(err) }));
+    return true;
+  }
   if (message.type === 'YT_CHAT_ITEMS') {
     // 2026-11-05 りんく「もっとリアルタイムに」: 同じタブの視聴ページの会場へ、保存より先にそのまま届ける。
     //   保存(下の runSerialized)は他の仕事と1列に並ぶので、そこを待つと吹き出しが数秒遅れていた(PC 実測 中央値3.9秒)。

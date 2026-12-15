@@ -6,6 +6,7 @@ import {
   extractYtWatchConcurrentViewersFromText,
 } from '../../src/lib/youtube/ytChatParse.js';
 import { openChatItemMenuForAuthor } from '../../src/extension/ytChatModerationMenu.js';
+import { ytChatElementIsDeleted } from '../../src/lib/youtube/ytChatDeleted.js';
 import { ytReplayResponseToRecords } from '../../src/lib/youtube/ytReplayChatJson.js';
 import { pickYtReplayAllChatContinuation } from '../../src/lib/youtube/ytReplayAllChatContinuation.js';
 import { classifyYtChatInputBlock } from '../../src/lib/youtube/ytChatInputBlock.js';
@@ -1081,6 +1082,8 @@ function setupLiveChatObserver() {
   const seenIds = new Set();
   /** @type {Set<string>} */
   const seenWithIconIds = new Set();
+  /** @type {Set<string>} 消されたのを見て印の依頼を送った id(ytChatDeleted.js) */
+  const deletedSentIds = new Set();
   /** @type {any[]} */
   let pendingBatch = [];
   /** @type {any} */
@@ -1249,6 +1252,18 @@ function setupLiveChatObserver() {
       return;
     }
     const rawId = String(el.getAttribute?.('id') || '').trim();
+    // 消されたコメント(is-deleted): 新しく記録しない。記録済みなら行は残して印を付けてもらう(1回だけ・ytChatDeleted.js)
+    if (ytChatElementIsDeleted(el)) {
+      const delId = rawId || parseYtChatElement(el)?.id || '';
+      if (!delId || deletedSentIds.has(delId)) return;
+      if (deletedSentIds.size > MAX_SEEN_IDS) deletedSentIds.clear();
+      deletedSentIds.add(delId);
+      rememberId(delId);
+      rememberIconId(delId);
+      pendingBatch = pendingBatch.filter((r) => r.id !== delId);
+      if (boundVideoId) safeSendMessage({ type: 'YT_CHAT_DELETED', payload: { videoId: boundVideoId, ids: [delId] } });
+      return;
+    }
     if (rawId && seenWithIconIds.has(rawId)) return;
 
     const parsed = parseYtChatElement(el);
