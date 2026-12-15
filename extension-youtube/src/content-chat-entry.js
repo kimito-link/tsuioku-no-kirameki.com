@@ -7,6 +7,7 @@ import {
 } from '../../src/lib/youtube/ytChatParse.js';
 import { openChatItemMenuForAuthor } from '../../src/extension/ytChatModerationMenu.js';
 import { ytReplayResponseToRecords } from '../../src/lib/youtube/ytReplayChatJson.js';
+import { pickYtReplayAllChatContinuation } from '../../src/lib/youtube/ytReplayAllChatContinuation.js';
 import { classifyYtChatInputBlock } from '../../src/lib/youtube/ytChatInputBlock.js';
 import { createYtEchoDedupe } from '../../src/lib/youtube/ytChatEchoDedupe.js';
 import {
@@ -1898,7 +1899,9 @@ function setupArchiveBackfillRunner() {
       // ★ページの初めの方に部品の名前だけが並ぶ一覧("liveChatRenderer","…")があるので、中身の付いた所を探す(0.1.43)
       const at = html.indexOf('"liveChatRenderer":{');
       const tail = at >= 0 ? html.slice(at, at + 20000) : '';
-      let cont = (tail.match(/"reloadContinuationData":\{"continuation":"([^"]+)"/) || [])[1] || '';
+      // ★「上位のチャットのリプレイ」ではなく「チャットのリプレイ」(全部)の続きを使う。ライブの記録(setupAutoAllChat)とそろえ、
+      //   YouTube が上位で隠したメッセージも埋める。一覧が読めなければ今までどおり最初の続き。
+      let cont = pickYtReplayAllChatContinuation(html);
       if (!cont || !/"isReplay":true/.test(tail) || !clientVersion) {
         // 終わった直後はアーカイブの処理中でチャットがまだ無い→あとで試し直す
         await ask({ type: 'YT_BACKFILL_DONE', payload: { videoId, status: 'not_ready', calls, added, reason: cont ? 'no_replay' : 'no_continuation' } });
