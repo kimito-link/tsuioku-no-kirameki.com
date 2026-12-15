@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2458',
+    date: '2026-12-14',
+    summary: 'チャンネル放送でもパネルのレーンと数字が更新',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      'チャンネル放送のページで、パネルの応援レーンやランキングの列が自動で更新されなかったのを直しました',
+      'チャンネル放送のページで、パネル上段の記録・同接・来場の数字が「—」のまま残ることがあったのを直しました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2457',
     date: '2026-12-14',
     summary: 'チャンネル放送の裏タブで別の配信を出さない',
