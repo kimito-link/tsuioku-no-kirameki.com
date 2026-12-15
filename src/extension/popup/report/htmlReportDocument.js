@@ -13,7 +13,7 @@ import {
   openBroadcastSessionSummaryDb,
   listBroadcastSessionSummaryForLive
 } from '../../../lib/broadcastSessionSummaryDb.js';
-import { listRecentUniqueBroadcastLiveIds } from '../../../lib/recentBroadcastLiveIds.js';
+import { hasBroadcasterKey, listPastSameBroadcasterLiveIds } from '../../../lib/pastSameBroadcasterLiveIds.js';
 import {
   broadcasterNameCellHtml,
   buildBroadcasterProfileReportRowsHtml
@@ -774,14 +774,23 @@ export async function buildHtmlReportDocument(
   // v0.1.469: きらめきの賞 — 単一ランキングを多軸の賞に変える。誰も負けない設計。
   // v0.1.477: returningUserKeys / firstTimeUserKeys を IDB + storage から実際に取得。
   //   過去配信のコメント userId と aggregatedRooms.userKey を照合して判定する。
-  //   過去履歴なし（初回配信）のときは全員をはじまり扱い。
+  // 2026-12-15: 「過去配信」は同じ配信者の配信だけ(マーケ出力と同じ正本 pastSameBroadcasterLiveIds.js)。
+  //   旧: 直近 12 配信を誰の配信でもそのまま使い、他の人の配信を見た後は常連が「はじまり」、
+  //   よそでだけ見かけた人が「かよい」になっていた。配信者が分からない・同じ配信者の過去の配信が
+  //   見つからないときは、かよい/はじまりを付けない(全員はじまり扱いにもしない=間違った賞を出さない)。
   let kiramekiReturningUserKeys = [];
   let kiramekiFirstTimeUserKeys = [];
   try {
     const lid = String(liveId || '').trim().toLowerCase();
+    // チャンネル放送(ch…)は userId が取れないので、配信者ページ(ch.nicovideo.jp/…)で同じチャンネルの番組を探す。
+    const kiramekiBroadcasterKey = {
+      broadcasterUserId: reportBroadcasterUserId,
+      broadcasterPageUrl: snapshot?.broadcasterPageUrl
+    };
     if (
       lid &&
       isBroadcastId(lid) && // ch(チャンネル放送)も過去の配信と照らしてかよい/はじまりを出す
+      hasBroadcasterKey(kiramekiBroadcasterKey) &&
       commentsForReport.length <= HTML_REPORT_HEAVY_COMMENT_THRESHOLD
     ) {
       // この過去スキャンは「きらめきの賞」かよい/はじまり判定 *専用* の任意処理。
@@ -793,21 +802,22 @@ export async function buildHtmlReportDocument(
       await deps.withTimeout(
         (async () => {
           const sumDb = await openBroadcastSessionSummaryDb();
-          const pastLiveIds = await listRecentUniqueBroadcastLiveIds(sumDb, {
-            limit: 12,
-            excludeLiveId: lid
+          // 40 配信まで遡り、同じ配信者の配信を新しい順に最大 12(読む量は旧と同じ上限)。
+          const { sameLiveIds: pastLiveIds } = await listPastSameBroadcasterLiveIds(sumDb, {
+            ...kiramekiBroadcasterKey,
+            currentLiveId: lid,
+            limit: 12
           });
+          if (pastLiveIds.length === 0) return;
           const pastUserIdSet = new Set();
-          if (pastLiveIds.length > 0) {
-            // v0.1.509: 過去配信もチャンク移行後対応＋テール込みで userId を集める。
-            const pastArrays = await Promise.all(
-              pastLiveIds.map((id) => deps.readAllCommentsForLive(id))
-            );
-            for (const cs of pastArrays) {
-              for (const c of Array.isArray(cs) ? cs : []) {
-                const uid = String(/** @type {any} */ (c)?.userId || '').trim();
-                if (uid) pastUserIdSet.add(uid);
-              }
+          // v0.1.509: 過去配信もチャンク移行後対応＋テール込みで userId を集める。
+          const pastArrays = await Promise.all(
+            pastLiveIds.map((id) => deps.readAllCommentsForLive(id))
+          );
+          for (const cs of pastArrays) {
+            for (const c of Array.isArray(cs) ? cs : []) {
+              const uid = String(/** @type {any} */ (c)?.userId || '').trim();
+              if (uid) pastUserIdSet.add(uid);
             }
           }
           const currentUserKeys = aggregatedRooms

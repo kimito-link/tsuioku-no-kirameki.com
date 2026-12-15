@@ -3,6 +3,7 @@ import {
   openBroadcastSessionSummaryDb
 } from './broadcastSessionSummaryDb.js';
 import { listRecentUniqueBroadcastLiveIds } from './recentBroadcastLiveIds.js';
+import { pickLivesForBroadcaster } from './pastSameBroadcasterLiveIds.js';
 import {
   buildMediaKitStats,
   buildMediaKitSupporters,
@@ -21,30 +22,8 @@ export const MEDIA_KIT_LIVE_LIMIT = 60;
  */
 export const MEDIA_KIT_SCAN_LIVE_LIMIT = 300;
 
-/**
- * v0.1.1857: 配信者で絞る。summary の行(どれか1行でも)の broadcasterUserId が一致する配信だけ残す。
- * 配信者が分からない(broadcasterUserId が空)ときは、今の配信(currentLiveId)だけにする
- * (他の配信者の数字を1人の実績として混ぜて出さない)。
- * @param {string[]} liveIds 新しい順
- * @param {Map<string, unknown[]>} rowsByLiveId
- * @param {{ broadcasterUserId?: string, currentLiveId?: string, limit: number }} opts
- * @returns {string[]}
- */
-export function pickLivesForBroadcaster(liveIds, rowsByLiveId, opts) {
-  const uid = String(opts.broadcasterUserId || '').trim();
-  const current = String(opts.currentLiveId || '').trim().toLowerCase();
-  /** @type {string[]} */
-  const out = [];
-  for (const lid of liveIds) {
-    if (out.length >= opts.limit) break;
-    const rows = rowsByLiveId.get(lid) || [];
-    const match = uid
-      ? rows.some((row) => String(/** @type {any} */ (row)?.broadcasterUserId ?? '').trim() === uid)
-      : lid === current;
-    if (match || (current && lid === current)) out.push(lid);
-  }
-  return out;
-}
+// v0.1.1857 の配信者での絞り込みは、HTML レポート・マーケ出力と同じ正本(pastSameBroadcasterLiveIds.js)を使う。
+export { pickLivesForBroadcaster };
 
 /** 応援者表彰のためのコメント全件読みを打ち切るまでの時間(取れた配信ぶんだけで出す)。 */
 export const MEDIA_KIT_SUPPORTER_SCAN_TIMEOUT_MS = 15_000;

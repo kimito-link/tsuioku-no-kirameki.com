@@ -1,0 +1,134 @@
+/**
+ * 「同じ配信者の過去の配信」を選ぶ(HTML レポートの「きらめきの賞」かよい/はじまりと、マーケ出力の共通の正本)。
+ *
+ * なぜ要るか(2026-12-15):
+ *   記録は「このPCで見た配信」全部なので、直近の配信には他の配信者の配信が混ざる。
+ *   HTML レポートは直近 12 配信をそのまま「過去」にしていたため、他の人の配信を見た後だと
+ *   配信者 A の常連が「はじまり」、よそでだけ見かけた人が「かよい」になっていた。
+ *   マーケ出力は 40 配信まで遡って同じ配信者の配信だけを拾っていた(同じ紙面で食い違っていた)。
+ *   → 選び方をここ 1 つにそろえる。
+ *
+ * 配信者の見分け方:
+ *   - userId(数値)が分かれば userId で比べる。
+ *   - userId が無い(チャンネル放送 /watch/ch… は userId が取れない)ときは配信者ページ
+ *     (ch.nicovideo.jp/<チャンネル>)で比べる。番組ごとに lv… が変わっても同じチャンネルの番組を拾える。
+ *   - どちらも分からなければ「分からない」=過去の配信は 0(他の人の配信を過去として使わない)。
+ *
+ * DB は呼び出し側が開いて渡す(この箱は IDB を開かない)。読む関数は差し替えできる(テスト用)。
+ */
+import { listRecentUniqueBroadcastLiveIds } from './recentBroadcastLiveIds.js';
+import { listBroadcastSessionSummaryForLive } from './broadcastSessionSummaryDb.js';
+
+/** 同じ配信者の配信を探すために遡る配信数(新しい順)。 */
+export const PAST_SAME_BROADCASTER_SCAN_LIMIT = 40;
+
+/** 配信者を見分けるのに読む要約の行数(1 配信あたり。数行で足りる)。 */
+export const PAST_SAME_BROADCASTER_PROBE_ROWS = 5;
+
+/**
+ * 配信者ページ URL を比べられる形にする(https・ホスト小文字・クエリ/# と末尾の / を落とす)。http(s) 以外は ''。
+ * @param {unknown} url
+ * @returns {string}
+ */
+export function normalizeBroadcasterPageUrl(url) {
+  const s = String(url ?? '').trim();
+  const m = s.match(/^https?:\/\/([^/?#\s]+)([^?#\s]*)/i);
+  if (!m) return '';
+  return `https://${m[1].toLowerCase()}${m[2].replace(/\/+$/, '')}`;
+}
+
+/**
+ * @typedef {{ broadcasterUserId?: unknown, broadcasterPageUrl?: unknown }} BroadcasterKey
+ */
+
+/**
+ * @param {BroadcasterKey} key
+ * @returns {{ uid: string, pageUrl: string }}
+ */
+function keyOf(key) {
+  return {
+    uid: String(key?.broadcasterUserId ?? '').trim(),
+    pageUrl: normalizeBroadcasterPageUrl(key?.broadcasterPageUrl)
+  };
+}
+
+/**
+ * 配信者が分かるか(userId か配信者ページのどちらかがある)。
+ * @param {BroadcasterKey} key
+ * @returns {boolean}
+ */
+export function hasBroadcasterKey(key) {
+  const k = keyOf(key);
+  return Boolean(k.uid || k.pageUrl);
+}
+
+/**
+ * v0.1.1857: 配信者で絞る。summary の行(どれか1行でも)の配信者が一致する配信だけ残す。
+ * userId があれば userId、無ければ配信者ページで比べる。
+ * どちらも分からないときは、今の配信(currentLiveId)だけにする
+ * (他の配信者の数字を1人の実績として混ぜて出さない・メディアキット)。
+ * @param {string[]} liveIds 新しい順
+ * @param {Map<string, unknown[]>} rowsByLiveId
+ * @param {{ broadcasterUserId?: string, broadcasterPageUrl?: string, currentLiveId?: string, limit: number }} opts
+ * @returns {string[]}
+ */
+export function pickLivesForBroadcaster(liveIds, rowsByLiveId, opts) {
+  const { uid, pageUrl } = keyOf(opts);
+  const current = String(opts.currentLiveId || '').trim().toLowerCase();
+  /** @param {unknown} row */
+  const rowMatches = (row) => {
+    const r = /** @type {any} */ (row);
+    if (uid) return String(r?.broadcasterUserId ?? '').trim() === uid;
+    return normalizeBroadcasterPageUrl(r?.broadcasterPageUrl) === pageUrl;
+  };
+  /** @type {string[]} */
+  const out = [];
+  for (const lid of liveIds) {
+    if (out.length >= opts.limit) break;
+    const rows = rowsByLiveId.get(lid) || [];
+    const match = uid || pageUrl ? rows.some(rowMatches) : lid === current;
+    if (match || (current && lid === current)) out.push(lid);
+  }
+  return out;
+}
+
+/**
+ * 同じ配信者の過去の配信(今の配信を除く・新しい順・最大 limit)。
+ * scannedLiveIds は遡って調べた配信(他の人の配信も含む。マーケ出力の「見つからないとき」の扱い用)。
+ * 配信者が分からないときは何も読まず両方空。
+ *
+ * @param {IDBDatabase} db
+ * @param {BroadcasterKey & {
+ *   currentLiveId: string,
+ *   limit: number,
+ *   scanLimit?: number,
+ *   listLiveIds?: (db: IDBDatabase, opts: { limit: number, excludeLiveId: string }) => Promise<string[]>,
+ *   listSummaryForLive?: (db: IDBDatabase, liveId: string, limit: number) => Promise<unknown[]>
+ * }} opts
+ * @returns {Promise<{ scannedLiveIds: string[], sameLiveIds: string[] }>}
+ */
+export async function listPastSameBroadcasterLiveIds(db, opts) {
+  const { uid, pageUrl } = keyOf(opts);
+  if (!uid && !pageUrl) return { scannedLiveIds: [], sameLiveIds: [] };
+  const current = String(opts.currentLiveId || '').trim().toLowerCase();
+  const listLiveIds = opts.listLiveIds || listRecentUniqueBroadcastLiveIds;
+  const listSummaryForLive = opts.listSummaryForLive || listBroadcastSessionSummaryForLive;
+  const scannedLiveIds = await listLiveIds(db, {
+    limit: opts.scanLimit || PAST_SAME_BROADCASTER_SCAN_LIMIT,
+    excludeLiveId: current
+  });
+  if (!scannedLiveIds.length) return { scannedLiveIds, sameLiveIds: [] };
+  const probeRows = await Promise.all(
+    scannedLiveIds.map((id) =>
+      listSummaryForLive(db, id, PAST_SAME_BROADCASTER_PROBE_ROWS).catch(() => /** @type {unknown[]} */ ([]))
+    )
+  );
+  const probe = new Map(scannedLiveIds.map((id, i) => [id, probeRows[i] || []]));
+  const sameLiveIds = pickLivesForBroadcaster(scannedLiveIds, probe, {
+    broadcasterUserId: uid,
+    broadcasterPageUrl: pageUrl,
+    currentLiveId: current,
+    limit: opts.limit
+  }).filter((id) => String(id).toLowerCase() !== current);
+  return { scannedLiveIds, sameLiveIds };
+}

@@ -37,7 +37,8 @@ import { applyStoredMoodPrefs, KEY_MOOD_LIGHT_NEGATIVE } from '../lib/moodPrefs.
 import { loadEmotionColorOverridesOnce } from './emotionColorOverrideLoad.js';
 loadEmotionColorOverridesOnce();
 import { buildMarketingDashboardHtmlAsync, yieldBetweenMarketingSteps } from '../lib/marketingChartsHtml.js';
-import { buildMediaKitDocument, pickLivesForBroadcaster } from '../lib/mediaKitExport.js';
+import { buildMediaKitDocument } from '../lib/mediaKitExport.js';
+import { hasBroadcasterKey, listPastSameBroadcasterLiveIds } from '../lib/pastSameBroadcasterLiveIds.js';
 import {
   attachCommenterFollowToReport,
   buildHtmlReportDocument,
@@ -559,9 +560,6 @@ const SUPPORTER_CODE_MESSAGES = Object.freeze({
     'このコードは別の PC で使われています(1つのコードで使えるのは1台です)。PC を移すときは、サポーターのページの「この PC に移す」を押してから、もう一度貼り付けてください。'
 });
 
-/** ニコ生で同じ配信者の過去の配信を探すとき、新しい順に見る配信の数(配信者の判定は1配信5行だけ読む)。 */
-const PAST_SAME_BROADCASTER_SCAN_LIMIT = 40;
-
 /**
  * 関所の判定(書き出しが終わった画面の「お試し あと N 日」に使う)。判定に失敗したときは null=何も出さない。
  * @type {{ reason?: string, trialDaysLeft?: number, firstSeenAtMs?: number | null } | null}
@@ -1003,38 +1001,40 @@ async function runExport(lid) {
           const pastLimit = comments.length > 8000 ? 4 : 8;
           const currentMeta = marketingView ? ytLvMetaForLv(lid) : null;
           // ニコ生で配信者が分かるときは、多めに遡って同じ配信者の配信を探す(他の人の配信の常連を混ぜない)。
-          const nicoByBroadcaster = !marketingView && Boolean(reportBroadcasterUid);
-          let recentLiveIds = await listRecentUniqueBroadcastLiveIds(sumDb, {
-            limit: nicoByBroadcaster ? PAST_SAME_BROADCASTER_SCAN_LIMIT : pastLimit,
-            excludeLiveId: lid,
-            // ニコ生は絞らない。他サービスは、配信キーが分かって同じサービスのときだけ混ぜる。
-            ...(marketingView
-              ? {
-                  acceptLiveId: (id) => {
-                    const meta = ytLvMetaForLv(id);
-                    if (!meta || meta.platform !== marketingView.id) return false;
-                    if (currentMeta?.channelId && meta.channelId && currentMeta.channelId !== meta.channelId) return false;
-                    return true;
-                  },
-                }
-              : {}),
-          });
-          if (nicoByBroadcaster && recentLiveIds.length) {
-            // 配信者の判定は数行で足りる(メディアキットと同じ pickLivesForBroadcaster)。
-            const probeRows = await Promise.all(
-              recentLiveIds.map((id) => listBroadcastSessionSummaryForLive(sumDb, id, 5).catch(() => /** @type {unknown[]} */ ([])))
-            );
-            const probe = new Map(recentLiveIds.map((id, i) => [id, probeRows[i] || []]));
-            const same = pickLivesForBroadcaster(recentLiveIds, probe, {
-              broadcasterUserId: reportBroadcasterUid,
+          //   選び方は HTML レポートの「きらめきの賞」と同じ正本(pastSameBroadcasterLiveIds.js)。
+          //   チャンネル放送(userId が取れない)は配信者ページ(ch.nicovideo.jp/…)で同じチャンネルの番組を拾う。
+          const nicoBroadcasterKey = { broadcasterUserId: reportBroadcasterUid, broadcasterPageUrl: snapshot?.broadcasterPageUrl };
+          const nicoByBroadcaster = !marketingView && hasBroadcasterKey(nicoBroadcasterKey);
+          /** @type {string[]} */
+          let recentLiveIds;
+          if (nicoByBroadcaster) {
+            const { scannedLiveIds, sameLiveIds } = await listPastSameBroadcasterLiveIds(sumDb, {
+              ...nicoBroadcasterKey,
               currentLiveId: lid,
               limit: pastLimit,
-            }).filter((id) => String(id).toLowerCase() !== String(lid).toLowerCase());
-            pastSameBroadcasterLiveIds = same;
+            });
+            pastSameBroadcasterLiveIds = sameLiveIds;
             // 同じ配信者の配信が1つも無いときは、今までどおり直近の配信で突き合わせる。
-            recentLiveIds = same.length ? same : recentLiveIds.slice(0, pastLimit);
-          } else if (marketingView && currentMeta?.channelId) {
-            pastSameBroadcasterLiveIds = recentLiveIds.filter((id) => ytLvMetaForLv(id)?.channelId === currentMeta.channelId);
+            recentLiveIds = sameLiveIds.length ? sameLiveIds : scannedLiveIds.slice(0, pastLimit);
+          } else {
+            recentLiveIds = await listRecentUniqueBroadcastLiveIds(sumDb, {
+              limit: pastLimit,
+              excludeLiveId: lid,
+              // ニコ生は絞らない。他サービスは、配信キーが分かって同じサービスのときだけ混ぜる。
+              ...(marketingView
+                ? {
+                    acceptLiveId: (id) => {
+                      const meta = ytLvMetaForLv(id);
+                      if (!meta || meta.platform !== marketingView.id) return false;
+                      if (currentMeta?.channelId && meta.channelId && currentMeta.channelId !== meta.channelId) return false;
+                      return true;
+                    },
+                  }
+                : {}),
+            });
+            if (marketingView && currentMeta?.channelId) {
+              pastSameBroadcasterLiveIds = recentLiveIds.filter((id) => ytLvMetaForLv(id)?.channelId === currentMeta.channelId);
+            }
           }
           if (!recentLiveIds.length) return [];
           const pastArrays = await Promise.all(recentLiveIds.map((id) => readAllCommentsForLive(id)));
