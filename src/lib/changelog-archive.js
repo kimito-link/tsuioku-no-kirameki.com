@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2470',
+    date: '2026-12-14',
+    summary: '同じギフトの2回目の通知も数えるようにしました',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      '同じ人が同じギフトを2回贈ったとき、コメント欄の通知だけからでも2回として数えるようにしました',
+      '同じ通知を何度読み直しても、スクロールで行が描き直されても回数は増えません',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2469',
     date: '2026-12-14',
     summary: '1回のギフトが2回分に数えられる不具合を直しました',
