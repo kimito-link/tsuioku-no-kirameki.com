@@ -12,6 +12,8 @@
 export const FOLLOWER_SAMPLE_INTERVAL_MS = 3 * 60 * 1000;
 export const FOLLOWER_SAMPLE_CAP = 160;
 const FORCE_GAP_MS = 15 * 1000;
+/** 配信が終わってから、終わりの人数として足してよい時間。ページを閉じたときの読みはこの中に入る。 */
+export const FOLLOWER_AFTER_END_GRACE_MS = 10 * 60 * 1000;
 const COUNT_MAX = 2_000_000_000;
 
 /** 画面の言葉。サービスが使っている呼び方だけ。KPI の見出しと章は、この語から作る。 */
@@ -176,12 +178,33 @@ function parseFollowerElement(el) {
 }
 
 /**
+ * 配信が終わって時間が経ってから読んだ人数か。配信中(終わって10分まで)の標本がすでにあるときだけ true。
+ * あとからタイムシフト・アーカイブを開いたときの人数を、その配信の「増えた人数」に混ぜない。
+ * 配信中の標本が無い(終わってから初めて開いた)ときと、終わりの時刻が分からないときは false。
+ * @param {unknown} existing
+ * @param {number} at
+ * @param {unknown} endedAtMs
+ */
+export function isFollowerSampleLongAfterEnd(existing, at, endedAtMs) {
+  const end = Number(endedAtMs);
+  if (!Number.isFinite(end) || end <= 0) return false;
+  const limit = end + FOLLOWER_AFTER_END_GRACE_MS;
+  if (!(at > limit)) return false;
+  const prev = Array.isArray(existing) ? existing : [];
+  return prev.some((s) => {
+    const t = Number(/** @type {{ at?: unknown }} */ (s || {}).at);
+    return t > 0 && t <= limit;
+  });
+}
+
+/**
  * @param {unknown} existing
  * @param {unknown} sample
  * @param {number} [nowMs]
+ * @param {{ endedAtMs?: number | null }} [opts] endedAtMs: 配信が終わった時刻(分かるときだけ)
  * @returns {FollowerSample[]}
  */
-export function appendFollowerSample(existing, sample, nowMs = Date.now()) {
+export function appendFollowerSample(existing, sample, nowMs = Date.now(), opts = {}) {
   const prev = Array.isArray(existing) ? /** @type {FollowerSample[]} */ (existing) : [];
   const row = asObj(sample);
   if (!row) return prev;
@@ -190,6 +213,7 @@ export function appendFollowerSample(existing, sample, nowMs = Date.now()) {
   const atRaw = Number(row.at);
   const at = Number.isFinite(atRaw) && atRaw > 0 ? Math.floor(atRaw) : Math.floor(nowMs);
   if (!(at > 0)) return prev;
+  if (isFollowerSampleLongAfterEnd(prev, at, opts?.endedAtMs)) return prev;
   const rounded = row.rounded === true;
   if (isMisparsedExactCount(prev, count, rounded)) return prev;
   const source = row.source === 'exact-event' ? 'exact-event' : rounded ? 'rounded' : 'page-count';

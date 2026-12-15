@@ -71,7 +71,7 @@ export function readStoredFollowerSamples(lid, snapshot, bag) {
  * @typedef {{ get: (key: string) => Promise<Record<string, unknown>>, set: (bag: Record<string, unknown>) => Promise<unknown> }} SampleStorage
  */
 
-/** @type {{ storage: SampleStorage, lid: string, count: number, at: number } | null} */
+/** @type {{ storage: SampleStorage, lid: string, count: number, at: number, endedAtMs: number | null } | null} */
 let lastNico = null;
 
 /**
@@ -91,7 +91,7 @@ function armPagehide() {
   g.addEventListener('pagehide', () => {
     const remembered = lastNico;
     if (!remembered) return;
-    void flushFollowerEnd(remembered.storage, remembered.lid, remembered.count, Date.now());
+    void flushFollowerEnd(remembered.storage, remembered.lid, remembered.count, Date.now(), remembered.endedAtMs);
   });
 }
 
@@ -101,8 +101,9 @@ function armPagehide() {
  * @param {number} count
  * @param {number} at
  * @param {boolean} [force]
+ * @param {number | null} [endedAtMs]
  */
-async function writeSample(storage, lid, count, at, force) {
+async function writeSample(storage, lid, count, at, force, endedAtMs) {
   const key = followerSamplesStorageKey(lid);
   const bag = await storage.get(key);
   const next = appendFollowerSample(bag?.[key], {
@@ -112,7 +113,7 @@ async function writeSample(storage, lid, count, at, force) {
     source: 'page-count',
     noun: 'フォロワー',
     ...(force ? { force: true } : {}),
-  }, at);
+  }, at, { endedAtMs });
   if (next === bag?.[key]) return;
   await storage.set({ [key]: next });
 }
@@ -122,10 +123,11 @@ async function writeSample(storage, lid, count, at, force) {
  * @param {string} lid
  * @param {number} count
  * @param {number} at
+ * @param {number | null} endedAtMs
  */
-async function flushFollowerEnd(storage, lid, count, at) {
+async function flushFollowerEnd(storage, lid, count, at, endedAtMs) {
   try {
-    await writeSample(storage, lid, count, at, true);
+    await writeSample(storage, lid, count, at, true, endedAtMs);
   } catch {
     /* ページを離れるときの書き足しは失敗しても記録本体は残る */
   }
@@ -133,16 +135,19 @@ async function flushFollowerEnd(storage, lid, count, at) {
 
 /**
  * プロフィールの保存と、フォロワー数が整数のときの標本を1回で書く。
+ * 終わった番組(programEndAtMs あり)を開き直したときは、配信中の標本に人数を足さない(プロフィールは書く)。
  * @param {SampleStorage} storage
  * @param {string} lid
  * @param {Record<string, unknown>} model
  * @param {(err: unknown) => boolean} [isInvalid]
+ * @param {{ programEndAtMs?: number | null }} [opts]
  */
-export async function saveBroadcasterProfileAndFollowerSample(storage, lid, model, isInvalid) {
+export async function saveBroadcasterProfileAndFollowerSample(storage, lid, model, isInvalid, opts = {}) {
   const capturedAt = Date.now();
   const count = followerOf(model);
+  const endedAtMs = Number.isFinite(Number(opts?.programEndAtMs)) && Number(opts?.programEndAtMs) > 0 ? Number(opts?.programEndAtMs) : null;
   if (count != null) {
-    lastNico = { storage, lid, count, at: capturedAt };
+    lastNico = { storage, lid, count, at: capturedAt, endedAtMs };
     armPagehide();
   }
   /** @type {Record<string, unknown>} */
@@ -157,7 +162,7 @@ export async function saveBroadcasterProfileAndFollowerSample(storage, lid, mode
         rounded: false,
         source: 'page-count',
         noun: 'フォロワー',
-      }, capturedAt);
+      }, capturedAt, { endedAtMs });
     } catch {
       /* 標本が読めなくてもプロフィールは書く */
     }
