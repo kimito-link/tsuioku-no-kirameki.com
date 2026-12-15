@@ -22,6 +22,18 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2490',
+    date: '2026-12-16',
+    summary: '下や上に出たコメントを匿名と数えなくなりました',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      '生放送のコメントで、画面の下や上に出たコメント(運営やコマンド付きのものなど)を匿名(184)と記録していたのを直しました',
+      '匿名(184)かどうかは、公式の決まりどおり番号IDが無く匿名のIDだけがあるコメントで決めます',
+      '以前に記録したコメントでも、番号IDのある人はマーケ書き出しの184の割合に入れません(HTMLレポートの匿名の数と同じ決まり)',
+      '番号IDのある人が下や上にコメントしても、運営者向けレポートや応援ランキングで匿名にまとめなくなりました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2489',
     date: '2026-12-16',
     summary: 'プレミアム会員と一般会員の印を正しく付けます',
@@ -245,16 +257,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     platforms: Object.freeze(['niconico']),
     items: Object.freeze([
       '横の欄から続けて送ったコメントや、ページの欄と同時に送ったコメントにも「自分のコメント」の印が残るようにしました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2470',
-    date: '2026-12-14',
-    summary: '同じギフトの2回目の通知も数えるようにしました',
-    platforms: Object.freeze(['niconico']),
-    items: Object.freeze([
-      '同じ人が同じギフトを2回贈ったとき、コメント欄の通知だけからでも2回として数えるようにしました',
-      '同じ通知を何度読み直しても、スクロールで行が描き直されても回数は増えません',
     ]),
   })
 ]);
