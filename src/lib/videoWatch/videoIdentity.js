@@ -82,6 +82,19 @@ export function videoIdentityFromUrl(href) {
 }
 
 /**
+ * YouTube 以外の動画ページならその URL、それ以外は空。
+ * ライブも YouTube も空(YouTube は /watch?v= がライブと動画で同じ形)。
+ * @param {unknown} href
+ * @returns {string}
+ */
+export function nonYoutubeVideoPageUrl(href) {
+  const url = String(href || '').trim();
+  const id = videoIdentityFromUrl(url);
+  if (!id || id.service === 'youtube') return '';
+  return url;
+}
+
+/**
  * 横の欄から見た「いま前に出ているタブ」の本当の URL。
  * YouTube 系の横の欄はタブの URL をニコ生の疑似 lv に写す(ytNicoShim の mapTab)が、本物を __ytUrl に残している。
  * @param {{ url?: string, pendingUrl?: string, __ytUrl?: string } | null | undefined} tab
