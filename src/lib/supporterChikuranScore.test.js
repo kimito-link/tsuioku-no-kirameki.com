@@ -84,6 +84,23 @@ describe('buildSupporterChikuranRows', () => {
     expect(out.totals.anonymousIncluded).toBe(true);
   });
 
+  it('★数値 ID の人の行に旧い取り込みの is184:true が残っていても、匿名応援に畳まず本人の行にする', () => {
+    const out = buildSupporterChikuranRows(
+      {
+        comments: [
+          { liveId: 'lv1', userId: '12345', nickname: '下コメの人', is184: true, capturedAt: NOW - minute },
+          { liveId: 'lv1', userId: 'a:abc', nickname: '', capturedAt: NOW - 2 * minute }
+        ]
+      },
+      { liveId: 'lv1', nowMs: NOW }
+    );
+    const named = out.rows.find((r) => r.userId === '12345');
+    expect(named).toBeTruthy();
+    expect(named?.identityKind).not.toBe('anonymous');
+    const anon = out.rows.find((r) => r.supporterKey === SUPPORTER_CHIKURAN_ANONYMOUS_KEY);
+    expect(anon?.commentCount).toBe(1);
+  });
+
   it('公式ギフト貢献度と観測ギフトptは二重加算せず大きい方を使う', () => {
     const out = buildSupporterChikuranRows(
       {
