@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2462',
+    date: '2026-12-14',
+    summary: 'チャンネル放送でも応援ライブビューを開けます',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      'チャンネル放送(ch…)の配信でも、応援ライブビューが開いて記録が表示されるようになりました',
+      '状態ページの配信カードに、チャンネル放送でも「応援ライブビューを開く」ボタンが出るようになりました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2461',
     date: '2026-12-14',
     summary: 'チャンネル放送のタブでもサイドパネルが配信を見つけます',

@@ -250,7 +250,7 @@
 
 - **応援レーン集約(誰が候補か)** — 保存コメント行を userId 単位に畳み込みレーン候補を作る唯一の集約正本(popup/venue 共通)
   - `src/lib/userLaneCandidatesFromStorage.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 127</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 128</summary>
 
 - `api/event-ranking.js` — イベント💎ランキングの「公式更新以降 +X」「推定イベントpt」用のサーバ側スナップショット（2026-11-21）。
 - `scripts/council-trial.mjs` — 会議メンバー候補を「本番と同じ条件」で一斉に試す使い捨て計器。
@@ -335,6 +335,7 @@
 - `src/lib/nicoUserFollowingApi.js` — nvapi /v1/users/{uid}/following/users の URL 構築とレスポンス正規化。
 - `src/lib/officialContributionRankingResolver.js` — 公式貢献度ランキングの取得経路（Koken API / DOM bundle / iframe storage）から
 - `src/lib/officialDomRankingRowsToStripRooms.js` — 公式イベント DOM バンドルの貢献度／広告ランキング行を、
+- `src/lib/pastSameBroadcasterLiveIds.js` — 「同じ配信者の過去の配信」を選ぶ(HTML レポートの「きらめきの賞」かよい/はじまりと、マーケ出力の共通の正本)。
 - `src/lib/personProfiles.js` — 人物プロファイル畳み込み（person-tile-unify 第1コミット・2026-06-17）。
 - `src/lib/pickBroadcasterNameForReputation.js` — 評判チェック用に「配信者名」を解決する純関数 (PR R4)
 - `src/lib/platform/followerCountSample.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1945,6 +1946,7 @@
 - `v0.1.2470` 2026-12-14 — 同じギフトの2回目の通知も数えるようにしました
 
 ### その他 (8版)
+- `v0.1.2482` 2026-12-15 — きらめきの賞のかよい/はじまりを同じ配信者だけで判定
 - `v0.1.2479` 2026-12-15 — 届かなかった送信が「送信中」のまま残らないようにしました
 - `v0.1.2478` 2026-12-15 — 時間切れの送信で他人のコメントに自分の印が付く不具合を直しました
 - `v0.1.2475` 2026-12-15 — 前に記録した配信も、増えた人数を配信中の分で出す
@@ -1952,4 +1954,3 @@
 - `v0.1.2471` 2026-12-14 — 連投しても自分のコメントの印が消えないように
 - `v0.1.2468` 2026-12-14 — 連投しても自分のコメントの印が消えにくく
 - `v0.1.2463` 2026-12-14 — チャンネル放送でも応援演出が watch 画面に出ます
-- `v0.1.2462` 2026-12-14 — チャンネル放送でも応援ライブビューを開けます

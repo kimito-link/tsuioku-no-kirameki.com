@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 19 / 1635 件
+## ⚠️ 役割コメントが無いソース 19 / 1636 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1307,7 +1307,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3442)
+- 📁 **src/** (3445)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1344,16 +1344,17 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (211)
-    - 📁 **popup/** (35)
+  - 📁 **extension/** (212)
+    - 📁 **popup/** (36)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
         - `devMonitorExport.test.js`
         - `frameTheme.js` — frameTheme — popup の「配色プリセット/枠テーマ」一式。
         - `frameTheme.test.js`
-      - 📁 **report/** (2)
+      - 📁 **report/** (3)
         - `htmlReportDocument.js` — HTMLレポート(振り返り用の保存HTML)組み立てクラスタ。
         - `htmlReportDocument.test.js`
+        - `htmlReportKiramekiPast.test.js`
       - `attachAiDiagButtonHandler.js` — attachAiDiagButtonHandler — 「AIで診断」ボタンの delegated listener を張る。
       - `attachAiDiagButtonHandler.test.js`
       - `broadcasterCasterThumb.js` — 「配信者」カード／バナーのサムネ。ゆっくり顔へ倒さず、本人アイコンか中立な「未取得」を使う。
@@ -1741,7 +1742,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3027)
+  - 📁 **lib/** (3029)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3739,6 +3740,8 @@
     - `parseInterestArrivalComment.test.js`
     - `passiveMirrorLiveIdGuard.js` — 受動ビュー(status 埋め込み / live-view)が「別配信の古い鏡」を貼らないための判定。
     - `passiveMirrorLiveIdGuard.test.js`
+    - `pastSameBroadcasterLiveIds.js` — 「同じ配信者の過去の配信」を選ぶ(HTML レポートの「きらめきの賞」かよい/はじまりと、マーケ出力の共通の正本)。
+    - `pastSameBroadcasterLiveIds.test.js`
     - `pendingChangelog.js` — 版番号を「master へマージした直後」に決めるための純関数（v0.1.2373 で導入）。
     - `pendingChangelog.test.js`
     - `perfDiag.js` — 複数タブ paint 負荷の診断スナップショット。

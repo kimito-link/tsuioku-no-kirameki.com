@@ -22,6 +22,17 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2482',
+    date: '2026-12-15',
+    summary: 'きらめきの賞のかよい/はじまりを同じ配信者だけで判定',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      'HTML レポートの「かよいのきらめき」「はじまりのきらめき」が、他の配信者の配信を見た後でも、その配信者の過去の配信に来ていたかで決まるようになりました(マーケ出力と同じ選び方)',
+      'チャンネル放送でも、同じチャンネルの過去の番組と照らして判定します。マーケ出力の「いつも来てくれるのに、今回は見かけなかった人」も、同じチャンネルの記録が足りればチャンネル放送で出ます',
+      '配信者が分からないときや、同じ配信者の過去の配信が記録に無いときは、間違った賞を出さないよう、かよい/はじまりを付けません',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2481',
     date: '2026-12-15',
     summary: 'フォロワー数の正確な数が概数に負けないように',
@@ -246,16 +257,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     platforms: Object.freeze(['niconico']),
     items: Object.freeze([
       'チャンネル放送(ch…)で watch 画面に埋め込んだパネルから、応援の演出が watch 画面側にも届くようになりました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2462',
-    date: '2026-12-14',
-    summary: 'チャンネル放送でも応援ライブビューを開けます',
-    platforms: Object.freeze(['niconico']),
-    items: Object.freeze([
-      'チャンネル放送(ch…)の配信でも、応援ライブビューが開いて記録が表示されるようになりました',
-      '状態ページの配信カードに、チャンネル放送でも「応援ライブビューを開く」ボタンが出るようになりました',
     ]),
   })
 ]);

@@ -488,6 +488,7 @@
     "src/lib/parseArrivalComment.js",
     "src/lib/parseGiftComment.js",
     "src/lib/passiveMirrorLiveIdGuard.js",
+    "src/lib/pastSameBroadcasterLiveIds.js",
     "src/lib/perfDiag.js",
     "src/lib/personDisplayResolver.js",
     "src/lib/personTileDom.js",
