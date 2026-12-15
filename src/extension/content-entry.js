@@ -493,7 +493,8 @@ import {
   pickIsEventParticipating,
   describeEmbeddedProgramElapsed,
   pickApiProgramLvForBroadcastId,
-  pickEndedProgramEndAt
+  pickEndedProgramEndAt,
+  pickProgramStatus
 } from '../lib/embeddedDataExtract.js';
 import { countRecentActiveUsers } from '../lib/concurrentEstimate.js';
 import {
@@ -557,6 +558,7 @@ import {
   isBackfillAutoJustEnabledFromChange
 } from '../lib/backfillOptIn.js';
 import { deriveBackfillCapturedAt } from '../lib/backfillCapturedAt.js';
+import { stampNdgrRowsCapturedAt } from '../lib/ndgrChatCapturedAt.js';
 import {
   isSwBackfillStagedForLive,
   swBackfillStagedKey
@@ -2091,7 +2093,20 @@ async function flushNdgrChatRowsBatch(batch) {
     const n = String(r.nickname || '').trim();
     if (u && n) interceptedNicknames.set(u, n);
   }
-  await persistCommentRows(merged, { source: COMMENT_INGEST_SOURCE.NDGR });
+  // タイムシフト等で「見た時刻」が入らないよう、書かれた時刻(backfill と同じ 基準時刻+vpos)を入れる。
+  maybeFillProgramBeginFromEmbeddedData();
+  const stamped = stampNdgrRowsCapturedAt(merged, { programStartMs: programBeginAtMs, programEnded: isProgramEndedForNdgrVpos(), nowMs: Date.now() });
+  await persistCommentRows(stamped, { source: COMMENT_INGEST_SOURCE.NDGR });
+}
+
+/** NDGR 行の時刻用: 番組が終わっている(埋め込みデータの status か画面の終了表示)か。 */
+function isProgramEndedForNdgrVpos() {
+  if (_lastEndedDetected) return true;
+  try {
+    return pickProgramStatus(extractEmbeddedDataProps(document)) === 'ENDED';
+  } catch {
+    return false;
+  }
 }
 
 /**
