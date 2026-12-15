@@ -13,7 +13,6 @@ import {
 } from './check-layer.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const checker = fileURLToPath(new URL('./check-layer.mjs', import.meta.url));
 
 /**
  * @param {Record<string, string>} files
@@ -105,26 +104,46 @@ describe('src/lib サブフォルダの層検査', () => {
   });
 
   it('実ツリーのサブフォルダに chrome.* を足すと check が落ち、消すと通る', () => {
-    const dir = path.join(repoRoot, 'src', 'lib', '__layer_poison_test__');
-    const file = path.join(dir, 'poison.js');
-    const run = () => spawnSync(process.execPath, [checker, '--check'], {
-      cwd: repoRoot,
-      encoding: 'utf8',
-      timeout: 30000
-    });
+    /*
+     * ★実ツリー(src/lib)へ毒を書かない。os.tmpdir() に「検査器・ベースライン・src/lib の走査対象」を
+     *   写した作業場を作り、写した検査器をそこで走らせる(検査器は自分の置き場所から根を決める)。
+     *   以前は src/lib/__layer_poison_test__/ に書いて消していたため、並行して src を走査する
+     *   見張りテスト(broadcastIdGateGuard など)が「一覧に出たのに読むと無い」で時々落ちていた。
+     */
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'layer-poison-'));
     try {
+      const copy = (rel, filter) => fs.cpSync(path.join(repoRoot, rel), path.join(root, rel), { recursive: true, filter });
+      copy('scripts/check-layer.mjs');
+      copy('scripts/lib/instrument-core.mjs');
+      copy('scripts/layer-subfolder-baseline.json');
+      copy('src/lib', (src) => {
+        const st = fs.statSync(src);
+        return st.isDirectory() || (src.endsWith('.js') && !src.endsWith('.test.js'));
+      });
+      const dir = path.join(root, 'src', 'lib', '__layer_poison_test__');
+      const run = () => spawnSync(process.execPath, [path.join(root, 'scripts', 'check-layer.mjs'), '--check'], {
+        cwd: root,
+        encoding: 'utf8',
+        timeout: 30000
+      });
+      const clean = run();
+      expect(clean.status, clean.stdout + clean.stderr).toBe(0);
+      expect(clean.stdout).toContain('合格');
       fs.mkdirSync(dir, { recursive: true });
-      fs.writeFileSync(file, 'export const x = () => chrome.runtime.getURL("/");\n');
+      fs.writeFileSync(path.join(dir, 'poison.js'), 'export const x = () => chrome.runtime.getURL("/");\n');
       const bad = run();
       expect(bad.status).toBe(1);
       expect(bad.stdout).toContain('src/lib/__layer_poison_test__/poison.js');
       expect(bad.stdout).toContain('chrome.runtime');
       expect(bad.stdout).not.toContain('stale-baseline:');
-    } finally {
       fs.rmSync(dir, { recursive: true, force: true });
+      const good = run();
+      expect(good.status).toBe(0);
+      expect(good.stdout).toContain('合格');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
     }
-    const good = run();
-    expect(good.status).toBe(0);
-    expect(good.stdout).toContain('合格');
-  }, 30000);
+    expect(fs.existsSync(path.join(repoRoot, 'src', 'lib', '__layer_poison_test__')), '実ツリーに毒が残っていない').toBe(false);
+  }, 60000);
+
 });

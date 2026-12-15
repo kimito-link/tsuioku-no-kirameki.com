@@ -26,10 +26,11 @@
  *   unused   … 製品のコードから呼ばれていない
  *   mixed    … 同じファイルに複数ある(note に role: 関数名)
  */
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { readDirEntriesIfPresent, readSourceIfPresent } from '../../tests/helpers/scanSourceFs.js';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -117,7 +118,8 @@ const INVENTORY = Object.freeze([
 
 /** @param {string} dir @param {string[]} out */
 function walk(dir, out) {
-  for (const e of readdirSync(dir, { withFileTypes: true })) {
+  // 走査中に消えたもの(他のテストの一時ファイルなど)は対象外として飛ばす
+  for (const e of readDirEntriesIfPresent(dir)) {
     const p = path.join(dir, e.name);
     if (e.isDirectory()) {
       if (e.name === 'dist' || e.name === 'node_modules') continue;
@@ -138,7 +140,9 @@ function countAll() {
   for (const f of files) {
     const rel = path.relative(repoRoot, f).split(path.sep).join('/');
     if (rel === 'src/lib/broadcastUrl.js') continue;
-    const lines = readFileSync(f, 'utf8').split(/\r?\n/);
+    const text = readSourceIfPresent(f);
+    if (text === null) continue;
+    const lines = text.split(/\r?\n/);
     for (const line of lines) {
       const t = line.trim();
       if (t.startsWith('*') || t.startsWith('//') || t.startsWith('/*')) continue;
