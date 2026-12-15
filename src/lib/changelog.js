@@ -22,6 +22,16 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2488',
+    date: '2026-12-16',
+    summary: '通信で届いたコメントに184と会員種別の印を残します',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      '生放送で公式のデータ（NDGR）から届いたコメントに、184（匿名）と会員種別（一般／プレミアム）の印が付いたまま保存されるようになりました',
+      'マーケ書き出しの「184」「プレミアム会員」の割合と応援者の会員種別の印に、これまで抜けていた生放送のコメントが入ります',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2487',
     date: '2026-12-16',
     summary: '画面で先に読んだコメントも公式の本文と時刻に直ります',
@@ -246,16 +256,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       'コメビュにギフトの行が2行出ていたのを、本当のギフト名の1行だけにしました',
       '会場の投げ演出・効果音・読み上げが1回のギフトで2回出ていたのを1回にしました',
       '同じ人が続けて2回贈ったときは、今までどおり2回として数えます',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2468',
-    date: '2026-12-14',
-    summary: '連投しても自分のコメントの印が消えにくく',
-    platforms: Object.freeze(['niconico']),
-    items: Object.freeze([
-      '横の欄やポップアップから続けてコメントを送ったとき、届いた自分のコメントに「自分のコメント」の印が付かないことがあったのを直しました',
-      'ページの入力欄と横の欄から同時に送ったときや、2つの配信を同時に記録しているときも、自分の投稿の控えが上書きで消えないようにしました',
     ]),
   })
 ]);
