@@ -19,8 +19,9 @@
  * data/ の実装詳細を直接触る）が混入したら、ここで静的に落ちるようにする余地がある。
  */
 
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { readSourceIfPresent } from '../helpers/scanSourceFs.js';
 import { dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -142,7 +143,9 @@ describe('layer-dependency contract', () => {
       // テストファイル自身は除外（test 内で ui/components を require する等があり得る）
       if (rel.endsWith('.test.js')) continue;
       const abs = resolve(REPO_ROOT, rel);
-      const source = readFileSync(abs, 'utf8');
+      // 走査中に消えたもの(他のテストの一時ファイルなど)は対象外として飛ばす
+      const source = readSourceIfPresent(abs);
+      if (source === null) continue;
       const current = layerOf(abs);
       for (const spec of extractImportSources(source)) {
         const target = resolveImportTarget(abs, spec);
@@ -180,7 +183,9 @@ describe('layer-dependency contract', () => {
     for (const rel of files) {
       if (rel.endsWith('.test.js')) continue;
       const abs = resolve(REPO_ROOT, rel);
-      const source = readFileSync(abs, 'utf8');
+      // 走査中に消えたもの(他のテストの一時ファイルなど)は対象外として飛ばす
+      const source = readSourceIfPresent(abs);
+      if (source === null) continue;
       // 明確に DOM/BOM に依存するシンボル
       const matches = [
         ...source.matchAll(

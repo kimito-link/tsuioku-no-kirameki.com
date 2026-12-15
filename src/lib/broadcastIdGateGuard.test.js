@@ -19,10 +19,10 @@
  *   ギフトのパス、タイムシフトの `/watch/lv…`、YouTube の擬似 lv、数字に lv を付ける補助、サーバ側の集計など。
  *   理由は各行に 1 行で書く。
  */
-import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { readDirEntriesIfPresent, readSourceIfPresent } from '../../tests/helpers/scanSourceFs.js';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -114,7 +114,8 @@ const ALLOWLIST = Object.freeze([
 
 /** @param {string} dir @param {string[]} out */
 function walk(dir, out) {
-  for (const e of readdirSync(dir, { withFileTypes: true })) {
+  // 走査中に消えたもの(他のテストの一時ファイルなど)は対象外として飛ばす
+  for (const e of readDirEntriesIfPresent(dir)) {
     const p = path.join(dir, e.name);
     if (e.isDirectory()) {
       if (e.name === 'node_modules' || e.name === 'dist') continue;
@@ -161,7 +162,9 @@ function scanRepoUncached() {
   const found = new Map();
   for (const f of files) {
     const rel = path.relative(repoRoot, f).split(path.sep).join('/');
-    const { counts, hits } = scanBroadcastIdGates(readFileSync(f, 'utf8'));
+    const text = readSourceIfPresent(f);
+    if (text === null) continue;
+    const { counts, hits } = scanBroadcastIdGates(text);
     for (const [pattern, count] of Object.entries(counts)) {
       found.set(`${rel}\t${pattern}`, { count, hits: hits.filter((h) => h.pattern === pattern) });
     }
