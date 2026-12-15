@@ -4,7 +4,6 @@
 
 import { isAnonymousStyleNicoUserId } from '../domain/user/identity.js';
 import { parseNicoadCommentText } from './parseGiftComment.js';
-import { buildGiftThrowerLaneEntries } from './userLaneMergeGiftThrowers.js';
 import { computeCommentParticipationPct } from './audienceEngagementGap.js';
 
 /**
@@ -16,25 +15,54 @@ function isNumericUserId(uid) {
 }
 
 /**
+ * アイテムを投げた人の人数（ポップアップ「N 人を記録中」とマーケ・HTML レポート「アイテムを投げた人」の正本）。
+ *
+ * - 番号ID（数値）の人: 送り主一覧・個別イベント・公式履歴をまとめて1人ずつ。
+ * - 匿名の人: 送り主一覧と公式履歴のキー（`a:hash` や、IDが無いときの `__anon_<名前>`）で1人ずつ。
+ *   匿名でもアイテムを投げた本人なので人数に入れる（広告した人も匿名を名前で数えている）。
+ *   `__anon_<名前>` は同じ名前の匿名が1人にまとまる（少なめに出る側）。
+ * - 個別イベントの ID 無しは数えない（イベント1回ごとに別人扱いになり、多く出るため）。
+ *
+ * @param {readonly { userId?: unknown }[]|null|undefined} giftUsers
+ * @param {readonly { userId?: unknown }[]|null|undefined} [giftEvents]
+ * @param {readonly { userId?: unknown }[]|null|undefined} [giftHistoryThrows]
+ * @returns {{ total: number, identified: number, anonymous: number }}
+ */
+export function summarizeGiftThrowers(giftUsers, giftEvents, giftHistoryThrows) {
+  /** @type {Set<string>} */
+  const identified = new Set();
+  /** @type {Set<string>} */
+  const anonymous = new Set();
+  for (const list of [giftUsers, giftHistoryThrows]) {
+    if (!Array.isArray(list)) continue;
+    for (const raw of list) {
+      const uid = String(raw?.userId || '').trim();
+      if (!uid) continue;
+      if (isNumericUserId(uid)) identified.add(uid);
+      else anonymous.add(uid);
+    }
+  }
+  if (Array.isArray(giftEvents)) {
+    for (const raw of giftEvents) {
+      const uid = String(raw?.userId || '').trim();
+      if (isNumericUserId(uid)) identified.add(uid);
+    }
+  }
+  return {
+    total: identified.size + anonymous.size,
+    identified: identified.size,
+    anonymous: anonymous.size
+  };
+}
+
+/**
  * @param {readonly { userId?: unknown }[]|null|undefined} giftUsers
  * @param {readonly { userId?: unknown }[]|null|undefined} [giftEvents]
  * @param {readonly { userId?: unknown }[]|null|undefined} [giftHistoryThrows]
  * @returns {number}
  */
 export function countUniqueGiftThrowers(giftUsers, giftEvents, giftHistoryThrows) {
-  /** @type {Set<string>} */
-  const keys = new Set();
-  for (const row of buildGiftThrowerLaneEntries(giftUsers, {})) {
-    if (row.userId) keys.add(row.userId);
-  }
-  for (const list of [giftEvents, giftHistoryThrows]) {
-    if (!Array.isArray(list)) continue;
-    for (const raw of list) {
-      const uid = String(raw?.userId || '').trim();
-      if (isNumericUserId(uid)) keys.add(uid);
-    }
-  }
-  return keys.size;
+  return summarizeGiftThrowers(giftUsers, giftEvents, giftHistoryThrows).total;
 }
 
 /**
@@ -79,13 +107,14 @@ export function countUniqueAdContributors(adContributionRanking, comments) {
  * }} input
  * @returns {{
  *   uniqueGiftThrowers: number,
+ *   anonymousGiftThrowers: number,
  *   uniqueAdContributors: number,
  *   giftParticipationPct: number,
  *   adParticipationPct: number
  * }}
  */
 export function resolveMarketingSupportParticipationCounts(input = {}) {
-  const uniqueGiftThrowers = countUniqueGiftThrowers(
+  const gift = summarizeGiftThrowers(
     input.giftUsers,
     input.giftEvents,
     input.giftHistoryThrows
@@ -95,7 +124,8 @@ export function resolveMarketingSupportParticipationCounts(input = {}) {
     input.comments
   );
   return {
-    uniqueGiftThrowers,
+    uniqueGiftThrowers: gift.total,
+    anonymousGiftThrowers: gift.anonymous,
     uniqueAdContributors,
     giftParticipationPct: 0,
     adParticipationPct: 0

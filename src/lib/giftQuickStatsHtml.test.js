@@ -14,11 +14,25 @@ describe('buildGiftQuickStatsHtml', () => {
   });
 
   it('見出しに総数を出し、ul を作る', () => {
-    const html = buildGiftQuickStatsHtml([u(), u({ userId: '2' })]);
-    expect(html).toContain('2 名を記録中（直近順に最大15件）');
+    const html = buildGiftQuickStatsHtml([u(), u({ userId: '23456' })]);
+    expect(html).toContain('アイテムを投げた人 2 人を記録中（直近順に最大15件）');
     const doc = wrap(html);
     expect(doc.querySelector('ul.nl-gift-quick-list')).not.toBeNull();
     expect(doc.querySelectorAll('li').length).toBe(2);
+  });
+
+  it('匿名の送り主がいるときは「うち匿名 N 人」と添える', () => {
+    const html = buildGiftQuickStatsHtml([u(), u({ userId: '__anon_ななし' }), u({ userId: 'a:hash' })]);
+    expect(html).toContain('アイテムを投げた人 3 人を記録中（うち匿名 2 人・IDの無い人は名前ごとに1人／直近順に最大15件）');
+  });
+
+  it('個別イベント・公式履歴にしかいない番号IDも人数に入る（マーケと同じ数）', () => {
+    const html = buildGiftQuickStatsHtml([u()], {
+      giftEvents: [{ userId: '67890' }],
+      giftHistoryThrows: [{ userId: '12345' }, { userId: '24680' }]
+    });
+    expect(html).toContain('アイテムを投げた人 3 人を記録中');
+    expect(wrap(html).querySelectorAll('li').length).toBe(1);
   });
 
   it('capturedAt 降順で並ぶ', () => {
@@ -32,9 +46,9 @@ describe('buildGiftQuickStatsHtml', () => {
   });
 
   it('top15 まで（総数は全件を表示）', () => {
-    const many = Array.from({ length: 20 }, (_, i) => u({ userId: `u${i}`, capturedAt: i }));
+    const many = Array.from({ length: 20 }, (_, i) => u({ userId: String(10000 + i), capturedAt: i }));
     const html = buildGiftQuickStatsHtml(many);
-    expect(html).toContain('20 名を記録中');
+    expect(html).toContain('20 人を記録中');
     expect(wrap(html).querySelectorAll('li').length).toBe(15);
   });
 

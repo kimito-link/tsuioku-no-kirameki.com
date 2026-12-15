@@ -3,6 +3,7 @@
  */
 
 import { isHttpOrHttpsUrl } from './supportGrowthTileSrc.js';
+import { excludeBroadcasterFromCommentEntries } from './excludeBroadcasterFromCommentEntries.js';
 
 /**
  * @param {{ userId?: string|null|number, text?: string }|null|undefined} row
@@ -17,7 +18,12 @@ export function normalizedUserIdFromRow(row) {
 }
 
 /**
+ * 配信者本人のコメントは数えない（HTML レポート・マーケ分析と同じ決まり。
+ *   配信者の特定は aggregationBroadcasterUserId、除外は excludeBroadcasterFromCommentEntries）。
+ *   broadcasterUserId が空（配信者不明）のときは誰も除かない。
+ *
  * @param {readonly { userId?: string|null|number, avatarUrl?: string|null }[]} rows
+ * @param {{ broadcasterUserId?: string }} [opts]
  * @returns {{
  *   totalComments: number,
  *   uniqueKnownUserIds: number,
@@ -25,8 +31,11 @@ export function normalizedUserIdFromRow(row) {
  *   distinctAvatarUrls: number
  * }}
  */
-export function summarizeRecordedCommenters(rows) {
-  const list = Array.isArray(rows) ? rows : [];
+export function summarizeRecordedCommenters(rows, opts = {}) {
+  const all = Array.isArray(rows) ? rows : [];
+  const bUid = String(opts?.broadcasterUserId ?? '').trim();
+  // 配信者不明なら写しを作らない(コメントが多い配信で毎回の描画に全件コピーを足さない)
+  const list = bUid ? excludeBroadcasterFromCommentEntries(/** @type {any[]} */ (all), bUid) : all;
   let commentsWithoutUserId = 0;
   const set = new Set();
   const avatars = new Set();
