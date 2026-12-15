@@ -109,6 +109,9 @@ import {
   stillOnFollowerLive,
 } from '../../src/lib/platform/followerEndRead.js';
 import { swStaleDecision } from '../../src/lib/swStaleCheck.js';
+import { pruneYtDerivedCaches } from '../../src/lib/youtube/ytDerivedCachePrune.js';
+import { shouldRunDerivedCachePrune } from '../../src/lib/derivedCachePrune.js';
+import { buildYtRecordWriteError, isYtRecordWriteError, ytStorageWriteErrorKey } from '../../src/lib/youtube/ytRecordWriteError.js';
 /** @type {Map<string, string>} 配信 → 最後に書いた公式ランキングの指紋(0.1.1959) */
 const lastLeaderboardSig = new Map();
 /** @type {Map<string, string>} 配信キー → 前に置いた2つめの順位表の印 */
@@ -130,6 +133,49 @@ const mxGiftImages = createMxGiftImageResolver({
 const YT_MERGED = typeof NL_YT_MERGED !== 'undefined' && NL_YT_MERGED === true;
 /** 横の欄の「記録を ON / OFF」(OFF＝見るだけ・保存しない)。読めなければ ON(ytRecordingSetting.js) */
 const ytRecordingOn = () => readYtRecordingEnabled((k) => chrome.storage.local.get(k), YT_MERGED);
+
+// 2026-12-15「100年後も安全」: 横の欄・会場(ニコ生版の写し)が配信ごとに書く写し・計器(応援レーンの鏡 1つ最大 512KB など)は、
+//   ニコ生版の掃除(視聴ページの content)に当たらず、見た配信の数だけ増え続けていた。コメントが届く口から 10 分に1回だけ、
+//   今の配信を守って古い分を消す(src/lib/youtube/ytDerivedCachePrune.js)。コメントの記録・配信のまとめは対象外。
+let ytDerivedPruneAt = 0;
+let ytDerivedPruneBusy = false;
+/** @param {string} videoId コメントが届いた配信(守る) */
+function maybePruneYtDerivedCaches(videoId) {
+  const now = Date.now();
+  if (ytDerivedPruneBusy || !shouldRunDerivedCachePrune(ytDerivedPruneAt, now)) return;
+  ytDerivedPruneAt = now;
+  ytDerivedPruneBusy = true;
+  const protectedLiveIds = [videoId, activeVideoMem].filter(Boolean).map((v) => computePseudoLvForVideoId(String(v)));
+  void pruneYtDerivedCaches(chrome.storage.local, { merged: YT_MERGED, protectedLiveIds, nowMs: now })
+    .catch(() => [])
+    .finally(() => {
+      ytDerivedPruneBusy = false;
+    });
+}
+
+// 2026-12-15: コメントの記録(IndexedDB)がやり直しても書けない(容量の上限など)とき、横の欄の「保存に失敗しました」の帯へ出す
+//   (src/lib/youtube/ytRecordWriteError.js)。書けたら記録係が書いた印だけを消す(画面が書いた別の失敗は残す)。
+/** 記録係の印が残っているかもしれない(起動直後は分からないので1回は確かめる) */
+let ytRecordWriteErrorMaybeShown = true;
+/** 帯の印を最後に書いた時刻(束ごとに書き直すと、そのたびに画面が描き直すので 30 秒に1回まで) */
+let ytRecordWriteErrorAt = 0;
+/** @param {unknown} err */
+function noteYtRecordWriteFailed(err) {
+  ytRecordWriteErrorMaybeShown = true;
+  const now = Date.now();
+  if (now - ytRecordWriteErrorAt < 30_000 && now >= ytRecordWriteErrorAt) return;
+  ytRecordWriteErrorAt = now;
+  void Promise.resolve(chrome.storage.local.set({ [ytStorageWriteErrorKey(YT_MERGED)]: buildYtRecordWriteError(err) })).catch(() => {});
+}
+function noteYtRecordWriteOk() {
+  if (!ytRecordWriteErrorMaybeShown) return;
+  ytRecordWriteErrorMaybeShown = false;
+  ytRecordWriteErrorAt = 0;
+  const key = ytStorageWriteErrorKey(YT_MERGED);
+  void Promise.resolve(chrome.storage.local.get(key))
+    .then((bag) => (isYtRecordWriteError(bag?.[key]) ? chrome.storage.local.remove(key) : undefined))
+    .catch(() => {});
+}
 
 // パネルを閉じていても同接を1分ごとに記録する(マーケの同接推移カーブ・ytViewerSampler.js)
 const ytViewerSampler = createYtViewerSampler({ merged: YT_MERGED });
@@ -1927,6 +1973,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     } catch {
       /* 直接届けられなくても、保存からいつもどおり届く */
     }
+    try {
+      maybePruneYtDerivedCaches(String(message.payload?.videoId || extractVideoIdFromSender(sender) || '').trim());
+    } catch {
+      /* 片付けの失敗で記録を止めない */
+    }
     runSerialized(async () => {
       const payload = message.payload || {};
       const videoId =
@@ -2037,9 +2088,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           void chrome.storage.local.set({
             yt_ingest_diag: { at: Date.now(), ok: false, videoId, error: String(err2 || err).slice(0, 200) },
           });
+          noteYtRecordWriteFailed(err2 || err);
           throw err2;
         }
       }
+      noteYtRecordWriteOk();
       rememberYtCommentOwners(videoId, idbResult);
       // ライブでは視聴者の行動ボード／投稿者索引を storage に書かない（横の欄のちらつき防止）。
       // ライブ配信では視聴者の行動ボードを storage に書かない（0.1.2235 のちらつき対策。書く関数は 0.1.2244 で外した）。

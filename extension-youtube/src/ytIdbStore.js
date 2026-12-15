@@ -219,6 +219,11 @@ function appendYtChunkTx(db, vid, records, opts, countAtEnd) {
     tx.onerror = () => {
       reject(tx.error || new Error('idb_append_failed'));
     };
+    // 最後の確定で止められた(空き不足・容量の上限=QuotaExceededError)ときは abort だけが来る。error しか見ないと
+    //   この約束が永久に返らず、裏方のやり直しも失敗の記録も動かないまま記録が黙って止まる(2026-12-15)。
+    tx.onabort = () => {
+      reject(tx.error || new Error('idb_append_aborted'));
+    };
   });
 }
 
@@ -396,6 +401,7 @@ export async function deleteYtCommentsByPks(videoId, pks) {
     };
     tx.oncomplete = () => resolve(total);
     tx.onerror = () => reject(tx.error || new Error('idb_delete_failed'));
+    tx.onabort = () => reject(tx.error || new Error('idb_delete_aborted'));
   });
 }
 
@@ -420,6 +426,7 @@ export async function readAllYtCommentKeys() {
     req.onerror = () => reject(req.error || new Error('idb_cursor_failed'));
     tx.oncomplete = () => resolve(out);
     tx.onerror = () => reject(tx.error || new Error('idb_cursor_failed'));
+    tx.onabort = () => reject(tx.error || new Error('idb_cursor_aborted'));
   });
 }
 
@@ -448,6 +455,7 @@ export async function deleteYtCommentPksAcrossVideos(pks, videoIds) {
     }
     tx.oncomplete = () => resolve(out);
     tx.onerror = () => reject(tx.error || new Error('idb_delete_failed'));
+    tx.onabort = () => reject(tx.error || new Error('idb_delete_aborted'));
   });
   /** @type {Record<string, number>} */
   const totals = await new Promise((resolve, reject) => {
@@ -463,6 +471,7 @@ export async function deleteYtCommentPksAcrossVideos(pks, videoIds) {
     }
     tx.oncomplete = () => resolve(t);
     tx.onerror = () => reject(tx.error || new Error('idb_count_failed'));
+    tx.onabort = () => reject(tx.error || new Error('idb_count_aborted'));
   });
   return { totals, removed };
 }
@@ -487,6 +496,7 @@ export async function getYtCommentsByPks(pks) {
     }
     tx.oncomplete = () => resolve(out);
     tx.onerror = () => reject(tx.error || new Error('idb_get_failed'));
+    tx.onabort = () => reject(tx.error || new Error('idb_get_aborted'));
   });
 }
 
@@ -525,6 +535,7 @@ export async function scanYtCommentsByVideoIdPrefix(prefix, opts = {}) {
     req.onerror = () => reject(req.error || new Error('idb_cursor_failed'));
     tx.oncomplete = () => resolve({ counts, lastAt });
     tx.onerror = () => reject(tx.error || new Error('idb_cursor_failed'));
+    tx.onabort = () => reject(tx.error || new Error('idb_cursor_aborted'));
   });
 }
 
@@ -557,5 +568,6 @@ export async function deleteOldestYtCommentsOfVideo(videoId, limit = Number.POSI
     req.onerror = () => reject(req.error || new Error('idb_cursor_failed'));
     tx.oncomplete = () => resolve(removed);
     tx.onerror = () => reject(tx.error || new Error('idb_delete_failed'));
+    tx.onabort = () => reject(tx.error || new Error('idb_delete_aborted'));
   });
 }
