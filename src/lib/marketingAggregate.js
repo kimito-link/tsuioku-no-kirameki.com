@@ -9,7 +9,8 @@ import { extractNiconicoUserIdFromIconUrl } from '../shared/avatar/avatarUrlGuar
 import { isSameAvatarUrl } from './avatarUrlCompare.js';
 import { parseArrivalCommentText } from './parseArrivalComment.js';
 import { createArrivalNoticeGate } from './arrivalNoticeRows.js';
-import { isSupportEventRow } from './estimatedViewerSpend.js';
+import { isMarketingSupportRow, paceFromViewerComments } from './viewerCommentPace.js';
+export { isMarketingSupportRow };
 import { isNiconicoAnonymousUserId } from './nicoAnonymousDisplay.js';
 
 /**
@@ -164,19 +165,6 @@ function scrubMarketingTopUserAvatars(users, ctx) {
 }
 
 /**
- * レイド・加入・ギフトなど、発言ではない行。ニコ生のコメントには ytKind が無いので false。
- * @param {unknown} c
- */
-export function isMarketingSupportRow(c) {
-  if (!c || typeof c !== 'object') return false;
-  const k = /** @type {{ ytKind?: unknown }} */ (c).ytKind;
-  if (k == null || k === '') return false;
-  // 値段の分からないギフト(kind=text・名前あり)も、会場で投げの演出が出る応援なので振り返りに入れる(isSupportEventRow・v0.1.2227)
-  if (String(k) === 'text') return isSupportEventRow(c);
-  return true;
-}
-
-/**
  * 応援の行が1件も無ければ、渡された配列そのものを返す（ニコ生は追加のコピーをしない）。
  * @param {unknown[]} comments
  */
@@ -292,9 +280,11 @@ export function aggregateMarketingReport(comments, liveId, opts = {}) {
    *   8 万コメント超の人気配信者 zone でマーケ分析が無症状失敗する。
    *   reduce 化で大規模配列でも安全に min/max を取る。
    */
-  let minT = 0;
-  let maxT = 0;
-  if (timestamps.length) {
+  // 区間と CPM は HTML レポートと同じ決まり（viewerCommentPace.js）。記録時刻の無い行は区間に入れない。
+  const pace = paceFromViewerComments(engagementComments);
+  let minT = pace.firstCapturedAt ?? 0;
+  let maxT = pace.lastCapturedAt ?? 0;
+  if (pace.firstCapturedAt == null && timestamps.length) {
     minT = timestamps[0];
     maxT = timestamps[0];
     for (let i = 1; i < timestamps.length; i++) {
@@ -303,8 +293,7 @@ export function aggregateMarketingReport(comments, liveId, opts = {}) {
       if (t > maxT) maxT = t;
     }
   }
-  const durationMs = maxT - minT;
-  const durationMinutes = Math.max(1, Math.round(durationMs / 60000));
+  const durationMinutes = pace.durationWholeMinutes;
 
   /** @type {Map<number, { count: number, uids: Set<string> }>} */
   const bucketMap = new Map();
@@ -399,8 +388,7 @@ export function aggregateMarketingReport(comments, liveId, opts = {}) {
     peakMinute,
     peakMinuteCount,
     durationMinutes,
-    commentsPerMinute:
-      Math.round((engagementComments.length / durationMinutes) * 10) / 10,
+    commentsPerMinute: pace.commentsPerMinute,
     topUsers: users.slice(0, 30),
     allNumericCommenters: users.filter((u) => /^\d{1,18}$/.test(String(u.userId || ''))),
     timeline,
