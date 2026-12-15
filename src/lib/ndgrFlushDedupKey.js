@@ -1,3 +1,5 @@
+import { normalizeCommentText } from './commentRecord.js';
+import { anonymousNicknameFallback } from './nicoAnonymousDisplay.js';
 import { parseArrivalCommentText } from './parseArrivalComment.js';
 import { toEpochMs } from './timeAuthority.js';
 
@@ -57,4 +59,65 @@ export function ndgrFlushDedupKey(row) {
   const vpos =
     row.vpos == null || row.vpos === '' ? '' : String(row.vpos).trim();
   return `a:${uid}\t${text}\t${vpos}`;
+}
+
+/**
+ * アカウント種別(NDGR field 4)は 0 以上の整数だけ残す。ページから届く行なので型を確かめる。
+ * @param {unknown} v
+ * @returns {number|null}
+ */
+function pickAccountStatus(v) {
+  return typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : null;
+}
+
+/**
+ * flushNdgrChatRowsBatch の畳み込み(重複を1行にし、保存に渡す形へ作り直す)。
+ * 作り直すときに 184(is184)とアカウント種別(accountStatus)を落としていたので、ここで残す。
+ * 保存の形は createCommentEntry と同じ(is184 は true のときだけ、accountStatus は付いているときだけ)。
+ * @param {unknown[]} batch
+ * @returns {{ commentNo: string, text: string, userId: string|null, nickname?: string, vpos?: number|null, accountStatus?: number, is184?: true, capturedAt?: number, arrivalCapture?: 'ndgr'|'dom', ndgrMessageId?: string }[]}
+ */
+export function foldNdgrFlushRows(batch) {
+  /** @type {Map<string, any>} */
+  const byKey = new Map();
+  for (const raw of Array.isArray(batch) ? batch : []) {
+    if (!raw || typeof raw !== 'object') continue;
+    const r = /** @type {any} */ (raw);
+    const no = String(r.commentNo ?? '').trim();
+    const text = normalizeCommentText(r.text);
+    const uid = String(r.userId || '').trim();
+    // v0.1.836 匿名(184)救済: 本文必須は維持しつつ、番号無しでも識別子(userId)があれば通す。
+    //   重複排除キーは行種で分岐(番号あり=従来と同値・番号無し=識別子+本文+位置)。
+    //   識別不能(番号も識別子も無い)行はキー null=受理しない。来場通知だけ本文と時刻で受理する。
+    if (!text) continue;
+    const capNum = Number(r.capturedAt);
+    const hasCap = Number.isFinite(capNum) && capNum > 0;
+    const k = ndgrFlushDedupKey({ commentNo: no, text, userId: uid, vpos: r.vpos, capturedAt: hasCap ? capNum : undefined });
+    if (!k) continue;
+    const nick = String(r.nickname || '').trim();
+    const prev = byKey.get(k);
+    const mUid = uid || String(prev?.userId || '').trim();
+    const mNick = nick || String(prev?.nickname || '').trim();
+    const vpos = prev && prev.vpos != null ? prev.vpos : r.vpos;
+    const prevCap = Number(prev?.capturedAt);
+    const keepCap = Number.isFinite(prevCap) && prevCap > 0 ? prevCap : (hasCap ? capNum : 0);
+    const prevStatus = pickAccountStatus(prev?.accountStatus);
+    const accountStatus = prevStatus != null ? prevStatus : pickAccountStatus(r.accountStatus);
+    const is184 = r.is184 === true || prev?.is184 === true;
+    byKey.set(k, {
+      commentNo: no,
+      text,
+      userId: mUid || null,
+      ...(mNick ? { nickname: mNick } : {}),
+      ...(vpos != null ? { vpos } : {}),
+      ...(accountStatus != null ? { accountStatus } : {}),
+      ...(is184 ? { is184: true } : {}),
+      ...(keepCap > 0 ? { capturedAt: keepCap } : {}),
+      ...arrivalCaptureExtras(r, prev)
+    });
+  }
+  return [...byKey.values()].map((r) => {
+    const nick = anonymousNicknameFallback(String(r.userId || '').trim(), r.nickname);
+    return nick ? { ...r, nickname: nick } : r;
+  });
 }
