@@ -76,7 +76,9 @@ export function mergeTailRowsIntoDisplay(base, tail, opts) {
     // ★2026-12-13: 10分の区切りの両側に落ちた同じ発言も畳む(findNeighborBucketDedupeMatch の冒頭)。
     const hit =
       indexByKey.get(keyOf(row)) ??
-      (customKeyOf ? undefined : findNeighborBucketDedupeMatch(withLive(row), indexByKey, (i) => out[i]));
+      (customKeyOf ? undefined : findNeighborBucketDedupeMatch(withLive(row), indexByKey, (i) => out[i])) ??
+      // 印付きの通信の行(ndgrSameNoUpgrade.js)は、画面の行が見る範囲より前にあっても探して重ねる。
+      (/** @type {any} */ (row).ndgrUpgrade === true ? findSameNoBefore(out, from, String(/** @type {any} */ (row).commentNo ?? '').trim()) : undefined);
     if (hit == null) {
       out.push(row);
       touched = true;
@@ -91,6 +93,21 @@ export function mergeTailRowsIntoDisplay(base, tail, opts) {
   }
   // ★v0.1.2023: 何も足さず何も変わらなかったら base そのものを返す(中身は同じ。下流の「同じ配列なら作り直さない」記憶を外さない)。
   return touched ? out : baseRows;
+}
+
+/**
+ * base の from より前から、同じ番号の行を探す(印付きの通信の行用。めったに通らない)。
+ * @param {any[]} rows
+ * @param {number} from
+ * @param {string} no
+ * @returns {number|undefined}
+ */
+function findSameNoBefore(rows, from, no) {
+  if (!no) return undefined;
+  for (let i = from - 1; i >= 0; i -= 1) {
+    if (String(rows[i]?.commentNo ?? '').trim() === no) return i;
+  }
+  return undefined;
 }
 
 /**

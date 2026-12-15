@@ -24,7 +24,8 @@
  * @module commentTailBuffer
  */
 
-import { buildDedupeKey } from './commentRecord.js';
+import { buildDedupeKey, isOfficialCommentNo, isServerCommentRow, NDGR_UPGRADE_KEY_SUFFIX } from './commentRecord.js';
+import { countRecordRows, mergeNdgrUpgradesIntoRows, settleFoldedTail } from './ndgrSameNoUpgrade.js';
 import { parseArrivalCommentText } from './parseArrivalComment.js';
 
 /** テール畳み込みの件数しきい値（これ以上テールに溜まったら畳み込む） */
@@ -107,7 +108,10 @@ export function collectCommentNoKeys(liveId, entries) {
   if (!Array.isArray(entries)) return out;
   for (const e of entries) {
     const k = commentNoDedupeKey(liveId, e);
-    if (k) out.add(k);
+    if (!k) continue;
+    out.add(k);
+    // 通信の版がある番号は2つ目の鍵も(同じ番号の通信の行をもう通さない・ndgrSameNoUpgrade.js)。
+    if (isOfficialCommentNo(e?.commentNo) && isServerCommentRow(e)) out.add(k + NDGR_UPGRADE_KEY_SUFFIX);
   }
   return out;
 }
@@ -147,13 +151,19 @@ export function selectNewTailRows(liveId, candidates, knownKeys, nowMs = Date.no
     if (!text) continue;
     const key = commentNoDedupeKey(liveId, raw);
     if (key) {
-      if (seen.has(key) || localSeen.has(key)) continue;
-      localSeen.add(key);
+      const known = (/** @type {string} */ k) => seen.has(k) || localSeen.has(k);
+      // ★同じ公式番号で画面の行が先なら、通信の行を1回だけ印付きで通す(ndgrSameNoUpgrade.js)。
+      const server = isOfficialCommentNo(raw?.commentNo) && isServerCommentRow(raw);
+      const upKey = key + NDGR_UPGRADE_KEY_SUFFIX;
+      const upgrade = server && known(key) && !known(upKey);
+      if (known(key) && !upgrade) continue;
+      const newKeys = upgrade ? [upKey] : server ? [key, upKey] : [key];
+      for (const k of newKeys) localSeen.add(k);
       const cap = Number(raw?.capturedAt);
       const stamped =
         Number.isFinite(cap) && cap > 0 ? raw : { ...raw, capturedAt: nowMs };
-      fresh.push(stamped);
-      keys.push(key);
+      fresh.push(upgrade ? { ...stamped, ndgrUpgrade: true } : stamped);
+      keys.push(...newKeys);
     } else {
       // commentNo 欠落: cheap dedupe しない（匿名の連投をここで畳まない）。
       // 来場文だけ、時刻が無ければ受信時刻を残す。表示のときに「今」を打たないため。
@@ -183,6 +193,17 @@ export function appendToTail(currentTail, freshRows) {
     return next.slice(next.length - TAIL_MAX_ROWS);
   }
   return next;
+}
+
+/**
+ * appendToTail の前に、印付きの通信の行をテール内の同じ番号の画面の行へ重ねる(テールに同じ番号を2行置かない)。
+ * @param {Array<object>|unknown} currentTail
+ * @param {Array<object>} freshRows
+ * @returns {Array<object>}
+ */
+export function appendToTailWithNdgrUpgrades(currentTail, freshRows) {
+  if (!Array.isArray(freshRows) || freshRows.length === 0) return Array.isArray(currentTail) ? currentTail : [];
+  return appendToTail([], mergeNdgrUpgradesIntoRows(currentTail, freshRows));
 }
 
 /**
@@ -220,19 +241,21 @@ export function planMainWriteWithTailFold(batch, tail) {
  *   foldLen: number,
  *   writtenRows: Array<object>|unknown,
  *   knownKeys: Set<string>|unknown,
- *   mainCount: number
- * }} args
+ *   mainCount: number,
+ *   foldedRows?: Array<object>
+ * }} args foldedRows = 書き込みに載せたテール先頭の写し(あれば settleFoldedTail で外す)
  * @returns {{ tail: Array<object>, knownKeys: Set<string>, recordedCount: number }}
- *   recordedCount = mainCount + 残ったテール長(テール⊥メインなので二重にならない)
+ *   recordedCount = mainCount + 残ったテールの記録行(テール⊥メインなので二重にならない・印付きの通信の行は数えない)
  */
 export function settleTailAfterMainWrite(liveId, args) {
   const t = Array.isArray(args?.tail) ? args.tail : [];
   const foldLen = Math.max(0, Math.min(t.length, Math.floor(Number(args?.foldLen) || 0)));
-  const nextTail = foldLen ? t.slice(foldLen) : t;
+  const folded = Array.isArray(args?.foldedRows) ? args.foldedRows : null;
+  const nextTail = folded ? settleFoldedTail(t, folded) : foldLen ? t.slice(foldLen) : t;
   const knownKeys = args?.knownKeys instanceof Set ? args.knownKeys : new Set();
   for (const k of collectCommentNoKeys(liveId, args?.writtenRows)) knownKeys.add(k);
   const mainCount = Math.max(0, Math.floor(Number(args?.mainCount) || 0));
-  return { tail: nextTail, knownKeys, recordedCount: mainCount + nextTail.length };
+  return { tail: nextTail, knownKeys, recordedCount: mainCount + countRecordRows(nextTail) };
 }
 
 /**
