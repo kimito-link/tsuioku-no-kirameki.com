@@ -148,6 +148,7 @@ import {
   resetVoiceWarmMeasure
 } from '../lib/voiceStageTiming.js';
 import { decideVoiceGpuTip, decideVoiceLagNotice } from '../lib/voiceLagNotice.js';
+import { mountVoicevoxGuideHint } from './voicevoxGuideHint.js'; // VOICEVOX への案内(読み上げボタンの横)
 import { LIGHT_VOICE_MAX_CHARS, shouldFallbackToLightWhenEngineMissing } from '../lib/voiceLightFallback.js';
 import { createLightSpeaker, speakLightVoiceLine } from '../lib/voiceLightSpeaker.js';
 import {
@@ -347,6 +348,8 @@ let _voiceSynthInFlight = 0;
  *   判定・一言・1行読む口は会場と共通(voiceLightFallback / voiceLagNotice / voiceLightSpeaker)。
  */
 let _voiceEngineMissing = false;
+/** 2026-12-16: VOICEVOX への案内(読み上げボタンの横)。文言・条件は voicevoxGuide.js が正本。 */
+let _cvVoicevoxGuide = null;
 const _voiceLightSpeaker = createLightSpeaker();
 /** @param {boolean} on */
 function setVoiceEngineMissing(on) {
@@ -421,6 +424,7 @@ let _voiceDrainStuckTimer = null;
 
 /** _voiceDiag を storage へ(min-gap で間引き)。失敗は握る=発話を止めない。 */
 function publishVoiceDiag() {
+  try { _cvVoicevoxGuide?.update(_voiceDiag); } catch { /* 案内の失敗で読み上げを止めない */ }
   _voiceDiagPublisher.request();
 }
 
@@ -2994,6 +2998,7 @@ function wireButtons() {
         void enableVoiceReading();
       }
     });
+    _cvVoicevoxGuide = mountVoicevoxGuideHint(btnVoice, { diag: _voiceDiag, onDiag: publishVoiceDiag, variant: 'inline' });
   }
   // v0.1.699: 名前読みトグル(既定OFF・読み上げON時のみ表示)。
   const btnVoiceName = document.getElementById('cvBtnVoiceName');

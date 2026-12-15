@@ -407,6 +407,7 @@ import { createVenueVideoGrid, VENUE_VIDEO_GRID_CSS } from './venueVideoGrid.js'
 import { createVenueOfficialBoard, VENUE_OFFICIAL_BOARD_CSS } from './venueOfficialBoard.js'; import { VENUE_FIT_CSS, venueBoxMaxHeightCss } from '../lib/venueFit.js'; import { buildVenueStatStripModel, createVenueStatStrip, VENUE_STAT_STRIP_CSS, VENUE_STAT_STRIP_FACE_PATHS, venueVoicePageGate } from '../lib/venueStatStrip.js'; import { venuePlatformOfLiveId } from '../lib/platform/venuePagePlatform.js';
 import { createVenueStatSelfPoller, createStatMirrorLiveness, requestWatchSnapshotViaTabs } from '../lib/venueStatCardsSelf.js';
 import { reusedRuntimeUrl } from '../lib/intlReuse.js'; import { mountVenueFirstHint } from './venueFirstHint.js'; // 初回だけ「記録しています」の吹き出し
+import { mountVoicevoxGuideHint } from './voicevoxGuideHint.js'; // VOICEVOX への案内(会場ボタンの横)
 import { bindEmotionColorOverrideStorage } from './emotionColorOverrideBind.js';
 
 bindEmotionColorOverrideStorage();
@@ -3382,10 +3383,15 @@ export function mountVenueBarButton(options = {}) {
   const venueVoiceWarmup = createVoicevoxWarmup(); // 初めての声を合成前に読み込む(voiceWarmup.js)
   wireVoiceQualitySetting(); // 2026-10-29: 声の音質(既定16kHz・高音質24kHz)
   const hiddenSpeechBuf = createVenueHiddenSpeechBuffer({ maxKeep: 3 });
+  /** @type {{ update: (state?: any) => void, destroy: () => void } | null} */
+  let venueVoicevoxGuide = null;
   const voicePlayer = new VoicePlayer({
     storage: typeof chrome !== 'undefined' && chrome.storage ? chrome.storage.local : null,
     storageOnChanged: typeof chrome !== 'undefined' && chrome.storage ? chrome.storage.onChanged : null, // P2: 音量の追従
-    onDiag: publishVenueVoiceDiag,
+    onDiag: (/** @type {import('../lib/voiceDiag.js').VoiceDiagState} */ diag) => {
+      publishVenueVoiceDiag(diag);
+      venueVoicevoxGuide?.update(diag);
+    },
     onToggle: (/** @type {boolean} */ enabled, /** @type {boolean} */ readNameEnabled, /** @type {boolean} */ toggleBusy) => {
       pickupVoice.noteWanted(enabled);
       if (!open) voicePlayer.diag.venueGate = enabled ? 'headless' : (voicePlayer.readingWanted ? 'headless-waiting-engine' : 'panel-closed');
@@ -3427,6 +3433,9 @@ export function mountVenueBarButton(options = {}) {
     fetchSynthesizeVoice: withVoiceWarmup(venueVoiceWarmup, synthesizeVoice), // 初めての声は合成の前に読み込む
     resolveVoice: resolveVoiceForUser
   });
+  // 2026-12-16: VOICEVOX への案内(会場を閉じていても見える・venueFirstHint と同じ置き方)。
+  venueVoicevoxGuide = mountVoicevoxGuideHint(toggle, { diag: voicePlayer.diag, onDiag: publishVenueVoiceDiag, avoidSelector: '#nlsb-first-hint' });
+  venueVoicevoxGuide?.update();
   wireVoiceWarmupHooks(venueVoiceWarmup, () => !voicePlayer.playing && voicePlayer.queue.length === 0, () => voicePlayer.diag, chromeVoiceEngineLink()); // 裏の読み込みは両ページとも手が空いた時だけ
   wireVenueVoiceTestHook(voicePlayer); // 読み上げ試験の入口(開発版だけ)+鳴らない理由の計器(voiceTestHook.js)
   // v0.1.1794: 同じ配信をコメビュでも読んでいる時は、先に読み始めた方だけが読む(開いて ON の間だけ名乗る・voiceReaderLease.js)。
