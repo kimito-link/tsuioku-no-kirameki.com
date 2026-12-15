@@ -410,7 +410,8 @@ export function paintNorthStarLanes(ranking) {
     'giftHistory',
     members,
     (p) => p.giftCount + p.membershipCount,
-    (p) => (p.giftCount > 0 ? `🎁${p.giftCount}回` : `加入${p.membershipCount}回`),
+    // giftCount は贈ったメンバーシップの件数(お知らせの回数ではない・ytMembershipGift.js)
+    (p) => (p.giftCount > 0 ? `🎁${p.giftCount}件` : `加入${p.membershipCount}回`),
     'ユーザー別（多い順・最大10）',
     'メンバー加入・メンバーシップギフトが届くと、ここに並びます。',
   );

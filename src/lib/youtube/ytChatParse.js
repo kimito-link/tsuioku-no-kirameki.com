@@ -4,6 +4,7 @@
 import { safeHttpUrl } from '../htmlText.js';
 import { JA_COMPOUND_COUNT_SOURCE, parseJaCompoundCount } from '../jaCompoundCount.js';
 import { ytMembershipEventFromHeader } from './ytMembershipEvent.js';
+import { parseYtMembershipGiftCount } from './ytMembershipGift.js';
 
 const BASE64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
@@ -400,7 +401,8 @@ function extractChannelId(el, name) {
  *   badges: string[],
  *   ts: string,
  *   subEvent?: 'sub' | 'resub',
- *   subMonths?: number
+ *   subMonths?: number,
+ *   giftCount?: number
  * } | null}
  */
 export function parseYtChatElement(el) {
@@ -488,6 +490,12 @@ export function parseYtChatElement(el) {
       }
     }
 
+    // まとめて贈ったメンバーシップギフトの件数(「10 件の…ギフトを贈りました」)。読めなければ付けない=1件(ytMembershipGift.js)
+    const giftCount = kind === 'membership_gift'
+      ? parseYtMembershipGiftCount(text) ||
+        parseYtMembershipGiftCount(el.querySelector?.('#primary-text, #header-primary-text')?.textContent)
+      : 0;
+
     let amount = 0;
     let currency = '';
     if (kind === 'superchat' || kind === 'sticker') {
@@ -525,6 +533,7 @@ export function parseYtChatElement(el) {
       ts,
       ...(kind === 'yt_gift' ? { giftName, giftImageUrl } : {}),
       ...(kind === 'membership' ? memberEvent : {}),
+      ...(giftCount > 0 ? { giftCount } : {}),
     };
   } catch {
     return null;

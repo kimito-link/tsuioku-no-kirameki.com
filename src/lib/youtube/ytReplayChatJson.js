@@ -5,6 +5,7 @@
 
 import { parsePurchaseAmount } from './ytChatParse.js';
 import { ytMembershipEventFromHeader } from './ytMembershipEvent.js';
+import { parseYtMembershipGiftCount } from './ytMembershipGift.js';
 
 /** @param {any} t */
 function plainText(t) {
@@ -78,6 +79,8 @@ export function ytReplayItemToRecord(item) {
     // 一言の無いメンバー歴は「メンバー歴 N か月」(headerSubtext は段階の名前)。加入は歓迎の一文
     if (!text && kind === 'membership') text = memberHead || plainText(r.headerSubtext);
     if (!text && kind === 'membership_gift') text = plainText(head.primaryText);
+    // まとめて贈った件数(「Sent 10 〇〇 gift memberships」)。読めなければ付けない=1件(ytMembershipGift.js)
+    const giftCount = kind === 'membership_gift' ? parseYtMembershipGiftCount(plainText(head.primaryText)) : 0;
     if (!text && kind === 'sticker') {
       text = String(r.sticker?.accessibility?.accessibilityData?.label || '') || 'スーパーステッカー';
     }
@@ -103,6 +106,7 @@ export function ytReplayItemToRecord(item) {
       postedAtMs,
       backfill: true,
       ...memberEvent,
+      ...(giftCount > 0 ? { giftCount } : {}),
     };
   }
   return null;
