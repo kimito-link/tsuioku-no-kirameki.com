@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 19 / 1636 件
+## ⚠️ 役割コメントが無いソース 19 / 1638 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1307,7 +1307,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3447)
+- 📁 **src/** (3449)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1742,7 +1742,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3031)
+  - 📁 **lib/** (3033)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -4619,6 +4619,8 @@
     - `viewerCelebrationMatch.extra.test.js`
     - `viewerCelebrationMatch.js` — 視聴者本人のギフト／広告システムコメント判定（ニコ生の表記揺れに耐える）。
     - `viewerCelebrationMatch.test.js`
+    - `viewerCommentPace.js` — 「記録できた区間の長さ」と「1分あたりのコメント（CPM）」の正本。
+    - `viewerCommentPace.test.js`
     - `viewerCountProbeMerge.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `viewerCountProbeMerge.test.js`
     - `viewerRetentionEstimate.extra.test.js`
@@ -4845,7 +4847,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (139)
+- 📁 **tests/** (140)
   - 📁 **contract/** (10)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -4989,7 +4991,8 @@
     - `youtube-concurrent-viewers.spec.js`
     - `youtube-video-board-2263.spec.js`
     - `youtube-video-reply-thread.spec.js`
-  - 📁 **helpers/** (4)
+  - 📁 **helpers/** (5)
+    - `countRowReads.js` — countRowReads — 速さのテストを「時間」ではなく「行を読んだ回数」で固定するための道具。
     - `laneCssSource.js` — laneCssSource — 応援レーン(タイル)CSS を3ファイル(popup.html / venueBar.js / app/live-view.html)から
     - `laneImportContract.js` — 応援レーンの「輸入契約」(テスト専用の定数・実装コードは import しない)。
     - `scanSourceFs.js` — scanSourceFs — ソースを走査する見張りテスト用の「途中で消えたファイルは飛ばす」読み取り。

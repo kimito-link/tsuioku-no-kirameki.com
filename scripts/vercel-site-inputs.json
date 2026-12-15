@@ -725,6 +725,7 @@
     "src/lib/viewerAvatarContaminationStrip.js",
     "src/lib/viewerBehavior.js",
     "src/lib/viewerCelebrationMatch.js",
+    "src/lib/viewerCommentPace.js",
     "src/lib/viewerCountProbeMerge.js",
     "src/lib/viewerRetentionEstimate.js",
     "src/lib/viewerRetentionSectionHtml.js",
