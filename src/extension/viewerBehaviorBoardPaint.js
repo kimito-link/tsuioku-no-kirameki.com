@@ -266,7 +266,7 @@ export function hasMoreVideoComments(el) {
 }
 
 /**
- * @param {{ document?: Document | null, html?: string, hide?: boolean, placement?: 'overlay' | 'flow', board?: any, collapsed?: boolean, mountParent?: Element | null }} [opts]
+ * @param {{ document?: Document | null, html?: string, hide?: boolean, placement?: 'overlay' | 'flow', board?: any, card?: any, collapsed?: boolean, mountParent?: Element | null }} [opts]
  */
 export function paintViewerBehaviorBoardEl(opts = {}) {
   const doc = opts.document || (typeof document !== 'undefined' ? document : null);
