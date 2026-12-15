@@ -563,6 +563,7 @@ import {
   isSwBackfillStagedForLive,
   swBackfillStagedKey
 } from '../lib/swBackfillStaging.js';
+import { foldSwBackfillStagingOnce } from '../lib/swBackfillStagingFold.js';
 import {
   KEY_BACKFILL_SW_MODE,
   shouldTriggerSwBackfill
@@ -12255,6 +12256,7 @@ function maybeRunRecordingStallWatchdog() {
 /**
  * @param {ParsedCommentRow[]|null|undefined} rows
  * @param {{ source?: string }} [opts] ndgr | mutation | deep | visible
+ * @returns {boolean} false=記録の関門で落とした(保存できる行があったのに記録しなかった)
  */
 function persistCommentRows(rows, opts = {}) {
   // v0.1.362: ギフトのシステム行（「○○さんがギフト「XXX（Npt）」を贈りました」）を
@@ -12277,7 +12279,7 @@ function persistCommentRows(rows, opts = {}) {
     if (gate.failures.length && filtered.length) {
       lastPersistGateFailures = gate.failures;
     }
-    return;
+    return !filtered.length;
   }
   lastPersistGateFailures = [];
   // v0.1.225 観測強化: source 別 persist 件数を累積（AI 共有診断 commentIngestBySource）
@@ -12309,6 +12311,7 @@ function persistCommentRows(rows, opts = {}) {
   }
   // P5b(2026-10-29): コメビュの読み上げへも storage を待たずに流す(コメビュが port を開いている時だけ・費用ゼロ)。
   try { pushLiveCommentsToComeview(liveId || '', filtered); } catch { /* no-op: 記録に影響させない */ }
+  return true;
 }
 
 /** v0.1.795: SW staging 畳み込みの最終チェック時刻(過剰な storage 読みを抑制)。 */
@@ -12318,7 +12321,8 @@ const SW_STAGING_FOLD_CHECK_MIN_MS = 10_000;
 /** v0.1.795: 同時実行ガード(前回の畳み込みが await 中に次 tick が重ならないように)。 */
 let _swStagingFoldInFlight = false;
 /** v0.1.797: 背面 kick OFF 時の畳み込みを live ごと1回に戻すための latch(記録ホットパスに
- *  10秒ごとの storage 読みを足さない=v0.1.795 反映後の記録停止の疑いを断つ)。 */
+ *  10秒ごとの storage 読みを足さない=v0.1.795 反映後の記録停止の疑いを断つ)。
+ *  取り置きが新しく書かれた(storage.onChanged)・畳み込みで残りが出た・失敗したときは解く。 */
 let _swStagingFoldedForLiveId = '';
 
 /**
@@ -12326,10 +12330,10 @@ let _swStagingFoldedForLiveId = '';
  *
  * v0.1.795: かつては「live ごとに一度だけ」(latch)だったが、SW alarm 駆動で背面 backfill が
  *   走行中ずっと staging を書き続けるようになったため、【繰り返し】畳み込めるよう作り替えた。
- * v0.1.797: 背面 kick が OFF(既定)のときは SW が staging を書かない→繰り返しチェックは無駄な
- *   storage 読みを記録ホットパスに足すだけ。OFF のときは v0.1.795 以前と同じ【live ごと1回】の
- *   latch に戻し(残置 staging の取りこぼしだけ防ぐ)、ON のときだけ 10秒ごとの繰り返しチェックに
- *   する。これで記録(コア機能)に余計な I/O を足さない。
+ * v0.1.797: 背面 kick が OFF(既定)のときは【live ごと1回】の latch(記録 I/O を増やさない)。
+ *   ON のときだけ 10秒ごとの繰り返しチェック。
+ * 畳み込みは foldSwBackfillStagingOnce: flush の間に SW が書き足した行は消さずに残し、
+ *   記録の関門で落とされたら取り置きを消さない(以前はキーを丸ごと消していた)。
  */
 async function maybeFoldSwBackfillStaging() {
   const lid = String(liveId || '').trim().toLowerCase();
@@ -12342,29 +12346,34 @@ async function maybeFoldSwBackfillStaging() {
     return;
   }
   if (_swStagingFoldInFlight) return;
-  if (_backfillBgKickEnabled) {
-    // ON: 走行中に SW が staging を書き続けるので 10秒ごとに繰り返しチェック。
-    const now = Date.now();
-    if (now - _swStagingFoldLastCheckAt < SW_STAGING_FOLD_CHECK_MIN_MS) return;
-    _swStagingFoldLastCheckAt = now;
-  } else {
-    // OFF(既定): SW は staging を書かない。残置分だけを live ごと1回だけ拾う(記録 I/O を増やさない)。
-    if (_swStagingFoldedForLiveId === lid) return;
-    _swStagingFoldedForLiveId = lid;
-  }
+  if (!_backfillBgKickEnabled && _swStagingFoldedForLiveId === lid) return;
+  const now = Date.now();
+  if (now - _swStagingFoldLastCheckAt < SW_STAGING_FOLD_CHECK_MIN_MS) return;
+  _swStagingFoldLastCheckAt = now;
+  _swStagingFoldedForLiveId = lid;
   _swStagingFoldInFlight = true;
-  const key = swBackfillStagedKey(lid);
   try {
-    const bag = await chrome.storage.local.get(key);
-    const staged = bag?.[key];
-    if (!isSwBackfillStagedForLive(staged, lid)) return;
-    persistCommentRows(staged.rows, {
-      source: COMMENT_INGEST_SOURCE.BACKFILL
+    const result = await foldSwBackfillStagingOnce({
+      lid,
+      storageKey: swBackfillStagedKey(lid),
+      storage: {
+        get: async (key) => (await chrome.storage.local.get(key))?.[key],
+        set: (key, value) => chrome.storage.local.set({ [key]: value }),
+        remove: (key) => chrome.storage.local.remove(key)
+      },
+      persistRows: (rows) =>
+        persistCommentRows(/** @type {ParsedCommentRow[]} */ (rows), {
+          source: COMMENT_INGEST_SOURCE.BACKFILL
+        }),
+      flush: () => persistCoalescer.flush()
     });
-    await persistCoalescer.flush();
-    await chrome.storage.local.remove(key);
+    // 残り(flush 中に SW が書いた行)や関門落ちは次のチェックで拾い直す(10秒の間隔は守る)。
+    if (result.outcome === 'remainder' || result.outcome === 'rejected') {
+      _swStagingFoldedForLiveId = '';
+    }
   } catch {
-    /* flush/read/remove failure: staged payload remains for the next check */
+    /* flush/read/write failure: staged payload remains for the next check */
+    _swStagingFoldedForLiveId = '';
   } finally {
     _swStagingFoldInFlight = false;
   }
@@ -14646,6 +14655,12 @@ async function start() {
     // v0.1.796: 背面 backfill kick(既定 OFF)の同期。true でハートビート書き込みが復活(次 tick から)。
     if (changes[KEY_BACKFILL_BG_KICK_ENABLED]) {
       _backfillBgKickEnabled = changes[KEY_BACKFILL_BG_KICK_ENABLED].newValue === true;
+    }
+
+    // SW が今の配信の取り置きを書き足したら、kick OFF の1回 latch を解いて次の tick で畳み込む。
+    const swStagedKey = liveId ? swBackfillStagedKey(liveId) : '';
+    if (swStagedKey && changes[swStagedKey] && isSwBackfillStagedForLive(changes[swStagedKey].newValue, liveId || '')) {
+      _swStagingFoldedForLiveId = '';
     }
 
     // v0.1.513: インクリメンタル dedupe flag の同期。OFF→ON / ON→OFF どちらでも、
