@@ -3,6 +3,8 @@ import { createHash } from 'node:crypto';
 const TOKEN_END = new Set(['"', "'", '`', '<', '>', '(', ')', '[', ']']);
 const KINDS = new Set(['windows-drive', 'unc', 'file-uri', 'unix-root']);
 const START = /file:\/\/(?=\/?[^/\s"'`<>])|\\{2,}\?\\+[A-Za-z]:\\+|[A-Za-z]:(?:\\+|\/+)|\\{2,}[\p{L}\p{N}_.-]+\\+|\/[A-Za-z]\/(?=(?:Users|Windows|Program Files|ProgramData|tmp|temp)(?:\/|$))|\/(?:Users|home|tmp|private|Volumes|mnt|media|workspace|workspaces|root|opt|etc|var|usr|srv|Applications|Library|System|bin|sbin|dev|proc|run)(?=\/|$|[\s"'`])/giu;
+// One backslash then u/x and hex digits is a JS string escape (esbuild writes non-ASCII as \uXXXX), not a separator.
+const JS_ESCAPE_AFTER_DRIVE = /^(?:u[0-9A-Fa-f]{4}|u\{[0-9A-Fa-f]{1,6}\}|x[0-9A-Fa-f]{2})/;
 const WEB_URI = /(?:https?|chrome-extension|moz-extension|chrome|data):[^\s"'`<>]+/gi;
 
 /** Machine-local paths only; web origins and ordinary root-relative web routes are not filesystem paths. */
@@ -32,6 +34,9 @@ export function findAbsolutePaths(text) {
       }
       if (kind === 'unix-root' && /[\w:/]/.test(prev)) continue;
       if (kind === 'windows-drive' && /[\w.+-]/.test(prev)) continue;
+      // Only a lone backslash can be the escape's own; two or more leave an escaped, real separator before it.
+      if (kind === 'windows-drive' && m[0].length === 3 && m[0][2] === '\\'
+          && JS_ESCAPE_AFTER_DRIVE.test(line.slice(start + 3))) continue;
       // A forward slash after a ternary/object key in minified JS is commonly a regex, not a drive.
       if (kind === 'windows-drive' && m[0].includes('/') && prev && !/[\s"'`(=<]/.test(prev)) continue;
       if (kind === 'windows-drive' && m[0].includes('/') && !/["'`]/.test(prev) && line.slice(0, start).includes('?')
