@@ -331,6 +331,34 @@ describe('ytChatParse', () => {
     expect(parsed.name).toBe('@gift_sponsor');
     expect(parsed.text).toContain('5 件の');
     expect(parsed.badges).toContain('member');
+    expect(parsed.giftCount).toBe(5);
+  });
+
+  it('メンバーシップギフトの件数(10件)を giftCount にする。読めない文なら giftCount を付けない(1件として数える)', () => {
+    const ten = parseYtChatElement(htmlToElement(`
+      <yt-live-chat-sponsorships-gift-purchase-announcement-renderer id="ChwKGkNGiftPurchaseTen" data-author-external-channel-id="UC5555555555555555555555">
+        <yt-live-chat-sponsorships-header-renderer id="header">
+          <div id="content">
+            <span id="author-name">@ten_gifter</span>
+            <yt-formatted-string id="primary-text">10 件の「りんくちゃんねる」のメンバーシップ ギフトを贈りました</yt-formatted-string>
+          </div>
+        </yt-live-chat-sponsorships-header-renderer>
+      </yt-live-chat-sponsorships-gift-purchase-announcement-renderer>
+    `));
+    expect(ten).toMatchObject({ kind: 'membership_gift', name: '@ten_gifter', giftCount: 10 });
+    const en = parseYtChatElement(htmlToElement(`
+      <yt-live-chat-sponsorships-gift-purchase-announcement-renderer id="ChwKGkNGiftPurchaseOne">
+        <div id="content"><span id="author-name">@one</span><span id="primary-text">Sent 1 Channel Name gift membership</span></div>
+      </yt-live-chat-sponsorships-gift-purchase-announcement-renderer>
+    `));
+    expect(en?.giftCount).toBe(1);
+    const unknown = parseYtChatElement(htmlToElement(`
+      <yt-live-chat-sponsorships-gift-purchase-announcement-renderer id="ChwKGkNGiftPurchaseUnknown">
+        <div id="content"><span id="author-name">@who</span><span id="primary-text">メンバーシップ ギフトを贈りました</span></div>
+      </yt-live-chat-sponsorships-gift-purchase-announcement-renderer>
+    `));
+    expect(unknown?.kind).toBe('membership_gift');
+    expect(unknown?.giftCount).toBeUndefined();
   });
 
   it('returns null for engagement / system messages or invalid elements without throwing', () => {
@@ -378,6 +406,7 @@ describe('ytChatParse', () => {
     const parsed = parseYtChatElement(giftVmEl);
     expect(parsed).not.toBeNull();
     expect(parsed.kind).toBe('membership_gift');
+    expect(parsed.giftCount).toBe(10);
     expect(parsed.name).toBe('@gift_vm_sender');
     expect(parsed.iconUrl).toBe('https://yt4.ggpht.com/gift-vm-author-avatar=s64-c-k-c0x00ffffff-no-rj');
   });
@@ -396,6 +425,7 @@ describe('ytChatParse', () => {
     const parsed = parseYtChatElement(el);
     expect(parsed.kind).toBe('yt_gift');
     expect(parsed.giftName).toBe('ハイ');
+    expect(parsed.giftCount).toBeUndefined();
     expect(parsed.giftImageUrl).toBe('https://www.gstatic.com/youtube/img/pdg/gift/assets/yes_jp.png');
   });
 

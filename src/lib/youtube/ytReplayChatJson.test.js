@@ -118,3 +118,36 @@ describe('ytReplayItemToRecord メンバー加入とメンバー歴', () => {
     expect(rec?.subMonths).toBeUndefined();
   });
 });
+
+describe('ytReplayItemToRecord メンバーシップギフトの件数', () => {
+  /** @param {any[]} runs */
+  const giftItem = (runs) => ({
+    liveChatSponsorshipsGiftPurchaseAnnouncementRenderer: {
+      id: 'G1',
+      timestampUsec: '1762212485000000',
+      authorExternalChannelId: 'UCgggggggggggggggggggggg',
+      header: {
+        liveChatSponsorshipsHeaderRenderer: {
+          authorName: { simpleText: '@gifter' },
+          primaryText: { runs },
+        },
+      },
+    },
+  });
+
+  it('header の primaryText の runs から件数を読む(英語・日本語)', () => {
+    // runs の分け方は holodata/masterchat の parseLiveChatSponsorshipsGiftPurchaseAnnouncementRenderer(runs[1] が件数)と同じ
+    expect(ytReplayItemToRecord(giftItem([{ text: 'Gifted ' }, { text: '10' }, { text: ' ' }, { text: 'りんくちゃんねる' }, { text: ' memberships' }])))
+      .toMatchObject({ kind: 'membership_gift', name: '@gifter', giftCount: 10 });
+    expect(ytReplayItemToRecord(giftItem([{ text: 'Sent ' }, { text: '1' }, { text: ' ' }, { text: 'りんくちゃんねる' }, { text: ' gift membership' }])))
+      .toMatchObject({ giftCount: 1 });
+    expect(ytReplayItemToRecord(giftItem([{ text: '10 件の「りんくちゃんねる」のメンバーシップ ギフトを贈りました' }])))
+      .toMatchObject({ giftCount: 10 });
+  });
+
+  it('件数が読めなければ giftCount を付けない(1件として数える)', () => {
+    const rec = ytReplayItemToRecord(giftItem([{ text: 'メンバーシップ ギフトを贈りました' }]));
+    expect(rec?.kind).toBe('membership_gift');
+    expect(rec?.giftCount).toBeUndefined();
+  });
+});

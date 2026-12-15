@@ -307,7 +307,7 @@ function createChatItemElement(item) {
   } else if (kind === 'membership_gift') {
     const pill = document.createElement('span');
     pill.className = 'member-pill';
-    pill.textContent = 'ギフト';
+    pill.textContent = Number(item.giftCount) > 1 ? `ギフト ×${Math.floor(Number(item.giftCount))}` : 'ギフト';
     head.appendChild(pill);
   }
 
@@ -613,7 +613,7 @@ function renderSupportTimeline() {
           : r.kind === 'sticker'
             ? 'スーパーステッカー'
             : r.kind === 'membership_gift'
-              ? 'メンバーシップギフト'
+              ? Number(r.giftCount) > 1 ? `メンバーシップギフト ×${Math.floor(Number(r.giftCount))}` : 'メンバーシップギフト'
               : r.kind === 'follow'
                 ? 'フォロー'
                 : ytMembershipRowLabel(r);
