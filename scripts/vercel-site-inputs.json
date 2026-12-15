@@ -429,6 +429,7 @@
     "src/lib/ndgrChatRows.js",
     "src/lib/ndgrDecode.js",
     "src/lib/ndgrLiveFollow.js",
+    "src/lib/ndgrSameNoUpgrade.js",
     "src/lib/newVsRepeatBasis.js",
     "src/lib/nicoAnonymousDisplay.js",
     "src/lib/nicoUserFollowingApi.js",

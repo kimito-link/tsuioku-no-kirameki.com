@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2467',
+    date: '2026-12-14',
+    summary: '別の窓で変えた名前読みにコメビュが追従',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      '会場やもう1つのコメビュで名前読みを切り替えると、開いたままのコメビュも次の声からその設定で読むようにしました',
+      'コメビュの「名前読み」ボタンの表示も、別の窓で変えた設定に合わせて描き直すようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2466',
     date: '2026-12-14',
     summary: '海外通貨のスパチャ額の読み取りと並び順を直しました',

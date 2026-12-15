@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 19 / 1641 件
+## ⚠️ 役割コメントが無いソース 19 / 1642 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1307,7 +1307,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3458)
+- 📁 **src/** (3461)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1344,7 +1344,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (214)
+  - 📁 **extension/** (215)
     - 📁 **popup/** (36)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1441,6 +1441,7 @@
     - `native-voice-sw-entry.js` — ⚠️ 役割コメント無し
     - `ndgrChatCapturedAt.wiring.test.js`
     - `ndgrHiddenFlush.wiring.test.js`
+    - `ndgrSameNoUpgrade.wiring.test.js`
     - `ndgrStatisticsPointsSanityGuard.wiring.test.js`
     - `ndgrViewBasePick.wiring.test.js`
     - `nico-timeshift-surface.js` — 終了確認済みニコ生の表示。既存の再描画/読込から呼ぶだけ。新しい監視・タイマー・通信・storage書込なし。
@@ -1744,7 +1745,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3040)
+  - 📁 **lib/** (3042)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3574,6 +3575,8 @@
     - `ndgrLiveFollow.test.js`
     - `ndgrMessageDedupe.js` — v0.1.238: NDGR Message ID dedupe
     - `ndgrMessageDedupe.test.js`
+    - `ndgrSameNoUpgrade.js` — 同じ公式番号のコメントが「画面(DOM)の行 → 通信(NDGR)の行」の順で届いたときの扱い(純関数)。
+    - `ndgrSameNoUpgrade.test.js`
     - `ndgrUnknownSamplesBudget.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `ndgrUnknownSamplesBudget.test.js`
     - `ndgrViewBasePick.js` — ndgrViewBasePick — 過去ログ一括取得(backfill)が使う NDGR view base の選び方(純関数・v0.1.1560)。

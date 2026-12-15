@@ -22,6 +22,16 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2487',
+    date: '2026-12-16',
+    summary: '画面で先に読んだコメントも公式の本文と時刻に直ります',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      '同じ番号のコメントを画面から先に読んだときも、あとから届いた公式のデータで本文（絵文字など）と書かれた時刻を直すようになりました',
+      '直しても記録の件数は増えません（同じコメントは1件のまま数えます）',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2486',
     date: '2026-12-15',
     summary: '背面での過去ログ取得で一部の行が消える問題を直しました',
@@ -246,16 +256,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     items: Object.freeze([
       '横の欄やポップアップから続けてコメントを送ったとき、届いた自分のコメントに「自分のコメント」の印が付かないことがあったのを直しました',
       'ページの入力欄と横の欄から同時に送ったときや、2つの配信を同時に記録しているときも、自分の投稿の控えが上書きで消えないようにしました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2467',
-    date: '2026-12-14',
-    summary: '別の窓で変えた名前読みにコメビュが追従',
-    platforms: Object.freeze(['niconico']),
-    items: Object.freeze([
-      '会場やもう1つのコメビュで名前読みを切り替えると、開いたままのコメビュも次の声からその設定で読むようにしました',
-      'コメビュの「名前読み」ボタンの表示も、別の窓で変えた設定に合わせて描き直すようにしました',
     ]),
   })
 ]);
