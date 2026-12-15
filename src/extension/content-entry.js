@@ -607,7 +607,7 @@ import {
   isExtensionContextAlive
 } from '../lib/reportSilentError.js';
 import { cleanNdgrChatRows } from '../lib/cleanNdgrChatRows.js';
-import { arrivalCaptureExtras, ndgrFlushDedupKey } from '../lib/ndgrFlushDedupKey.js';
+import { foldNdgrFlushRows } from '../lib/ndgrFlushDedupKey.js';
 import { stampArrivalCapture } from '../lib/arrivalNoticeRows.js';
 import {
   parseGiftCommentText,
@@ -2054,42 +2054,8 @@ async function flushNdgrChatRowsBatch(batch) {
   });
   if (!filteredBatch.length) return;
   batch = filteredBatch;
-  const byKey = new Map();
-  for (const r of batch) {
-    if (!r || typeof r !== 'object') continue;
-    const no = String(r.commentNo ?? '').trim();
-    const text = normalizeCommentText(r.text);
-    const uid = String(r.userId || '').trim();
-    // v0.1.836 匿名(184)救済: 本文必須は維持しつつ、番号無しでも識別子(userId)があれば通す。
-    //   重複排除キーは行種で分岐(番号あり=従来と同値・番号無し=識別子+本文+位置)。
-    //   識別不能(番号も識別子も無い)行はキー null=受理しない。来場通知だけ本文と時刻で受理する。
-    if (!text) continue;
-    const capNum = Number(r.capturedAt);
-    const hasCap = Number.isFinite(capNum) && capNum > 0;
-    const k = ndgrFlushDedupKey({ commentNo: no, text, userId: uid, vpos: r.vpos, capturedAt: hasCap ? capNum : undefined });
-    if (!k) continue;
-    const nick = String(r.nickname || '').trim();
-    const prev = byKey.get(k);
-    const mUid = uid || String(prev?.userId || '').trim();
-    const mNick = nick || String(prev?.nickname || '').trim();
-    const vpos = prev && prev.vpos != null ? prev.vpos : r.vpos;
-    const prevCap = Number(prev?.capturedAt);
-    const keepCap = Number.isFinite(prevCap) && prevCap > 0 ? prevCap : (hasCap ? capNum : 0);
-    byKey.set(k, {
-      commentNo: no,
-      text,
-      userId: mUid || null,
-      ...(mNick ? { nickname: mNick } : {}),
-      ...(vpos != null ? { vpos } : {}),
-      ...(keepCap > 0 ? { capturedAt: keepCap } : {}),
-      ...arrivalCaptureExtras(r, prev)
-    });
-  }
-  const merged = [...byKey.values()].map((r) => {
-    const uid = String(r.userId || '').trim();
-    const nick = anonymousNicknameFallback(uid, r.nickname);
-    return nick ? { ...r, nickname: nick } : r;
-  });
+  // 重複を1行にし保存の形へ作り直す(184・アカウント種別も残す)。中身は lib の foldNdgrFlushRows。
+  const merged = foldNdgrFlushRows(batch);
   for (const r of merged) {
     const u = String(r.userId || '').trim();
     const n = String(r.nickname || '').trim();
