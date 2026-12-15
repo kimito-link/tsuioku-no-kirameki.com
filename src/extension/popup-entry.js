@@ -17,7 +17,6 @@ import { createChProgramReadIdCache, loadChProgramAliasBag } from './chProgramRe
 import { createVideoLoadDoneCue } from '../lib/videoWatch/videoLoadDoneCue.js';
 import { installViewerBehaviorBoardFromStorage, noteVideoPageTabForSidePanel, pulseVideoPageTabForSidePanel, videoPageIdentityForSidePanel } from './viewerBehaviorBoardPaint.js';
 import { comeviewPathForPanelIdentity } from '../lib/videoWatch/videoComeviewRoute.js';
-import { nonYoutubeVideoPageUrl } from '../lib/videoWatch/videoIdentity.js';
 import { marketingExportLidForPanel } from '../lib/niconico/nicoVideoMarketingSource.js';
 import { shouldSkipMirrorForLiveId } from '../lib/passiveMirrorLiveIdGuard.js';
 import { resolveOfficialPoints } from '../lib/resolveOfficialPoints.js';
@@ -2948,8 +2947,7 @@ function syncLiveStatThreeCardsCharLoadingOverlays() {
  *   同じ配信で前に数えた分類と今の記録の数字から内訳を出し直す(内訳が記録に置いていかれない)。
  */
 function setCountDisplay(value, watchSnapshot = null, breakdown = undefined, countOpts = undefined) {
-  // 動画のあいだ応援件数は隠し、#count は動画カードの記録件数のままにする(ライブの「-」で上書きしない)。
-  if (document.documentElement?.getAttribute('data-nl-video-watch') === '1') return;
+  if (document.documentElement?.getAttribute('data-nl-video-watch') === '1') return; // 動画のあいだ #count は動画カードの記録件数のまま
   /** @type {number|null} */
   let recordedNum = null;
   let text = '';
@@ -21909,13 +21907,10 @@ if (typeof window !== 'undefined') {
 // ライブ配信には視聴者の行動ボードを出さない（0.1.2236: ちらつき防止。動画のサイドパネルだけ出す）。
 try {
   if (INLINE_SIDE_PANEL || !INLINE_MODE) { // v0.1.2263: ツールバーのポップアップも動画ページなら動画の形(ライブは動画カードが無いので不変)
-    const bakedVideoPageUrl = nonYoutubeVideoPageUrl(new URLSearchParams(window.location.search).get('nlpage'));
     installViewerBehaviorBoardFromStorage({
-      document,
+      document, embeddedVideoUrl: new URLSearchParams(window.location.search).get('nlpage') || '', // 動画ページの入口が焼いた URL
       storage: typeof chrome !== 'undefined' ? chrome.storage : undefined,
-      embeddedVideoUrl: bakedVideoPageUrl,
       getUrl: () => {
-        if (bakedVideoPageUrl) return bakedVideoPageUrl;
         if (typeof INLINE_OWN_WATCH_URL === 'string' && INLINE_OWN_WATCH_URL) return INLINE_OWN_WATCH_URL;
         try {
           const fromState = String((typeof COMMENT_POST_UI_STATE !== 'undefined' && COMMENT_POST_UI_STATE && COMMENT_POST_UI_STATE.watchUrl) || '').trim();

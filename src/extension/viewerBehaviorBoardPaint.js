@@ -13,7 +13,7 @@ import { withVideoBoardScrollAnchor } from './popup/videoBoardScrollAnchor.js';
 import { VIEWER_BEHAVIOR_PENDING_WORD } from '../lib/viewerBehavior.js';
 import { reactionHeatCss } from '../lib/videoWatch/reactionHeat.js';
 import { wireVideoLanePersonDetail } from './wireVideoLanePersonDetail.js';
-import { videoIdentityFromUrl, videoCardWrapMatchesIdentity, videoPageUrlOfTab } from '../lib/videoWatch/videoIdentity.js';
+import { videoIdentityFromUrl, videoCardWrapMatchesIdentity, videoPageUrlOfTab, nonYoutubeVideoPageUrl } from '../lib/videoWatch/videoIdentity.js';
 import { ytVideoWatchCardHeadHtml, ytVideoWatchCardInnerHtml } from '../lib/youtube/ytVideoWatchCard.js';
 import { nicoVideoWatchCardHeadHtml, nicoVideoWatchCardInnerHtml } from '../lib/niconico/nicoVideoWatchCard.js';
 import { vodVideoWatchCardHeadHtml, vodVideoWatchCardInnerHtml } from '../lib/videoWatch/videoWatchCard.js';
@@ -531,7 +531,7 @@ export function installViewerBehaviorBoardFromStorage(opts) {
   /** この欄に焼いた動画(YouTube 以外)。あるあいだは別のタブで印を消さない */
   let embeddedVideoKey = '';
   let embeddedVideoService = '';
-  const bakedUrl = String(opts.embeddedVideoUrl || '').trim();
+  const bakedUrl = nonYoutubeVideoPageUrl(String(opts.embeddedVideoUrl || ''));
   const bakedId = videoIdentityFromUrl(bakedUrl);
   if (bakedId && bakedId.service !== 'youtube') {
     embeddedVideoKey = bakedId.key;
@@ -559,7 +559,7 @@ export function installViewerBehaviorBoardFromStorage(opts) {
             paintViewerBehaviorBoardEl({ document: doc, hide: true });
             return;
           }
-          const url = pageTabUrl || String(opts.getUrl ? opts.getUrl() : '') || String(bag?.[KEY_LAST_WATCH_URL] || '');
+          const url = pageTabUrl || bakedUrl || String(opts.getUrl ? opts.getUrl() : '') || String(bag?.[KEY_LAST_WATCH_URL] || '');
           const planned = planViewerBehaviorBoardPaint({
             url,
             sources: opts.sources,

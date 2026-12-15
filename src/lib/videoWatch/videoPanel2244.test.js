@@ -215,7 +215,7 @@ describe('① 横の欄を開いたまま同じタブでページを移っても
     const content = readFileSync(join(ROOT, 'src/extension/content-entry.js'), 'utf8');
     expect(content).toContain("u.searchParams.set('nlpage', videoPage)");
     const popup = readFileSync(join(ROOT, 'src/extension/popup-entry.js'), 'utf8');
-    expect(popup).toContain('embeddedVideoUrl: bakedVideoPageUrl');
+    expect(popup).toContain("embeddedVideoUrl: new URLSearchParams(window.location.search).get('nlpage')");
 
     const doc = freshDoc();
     const extTab = { id: 1, windowId: 1, active: true, url: 'chrome-extension://abc/popup.html?inline=1' };
