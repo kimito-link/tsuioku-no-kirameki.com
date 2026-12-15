@@ -76,3 +76,41 @@ export function ytReplayPostedAt(ts, streamStartedAt, recordedAt) {
   if (!(start > 0) || off == null) return Number(recordedAt);
   return start + Math.max(0, off) * 1000;
 }
+
+/**
+ * 配信の開始時刻(配信のまとめの startedAt)。前の動画の開始時刻がそのまま移ってしまった記録(古い版で記録したもの)は信じない:
+ * 自分より先に記録を始めた別の動画と同じ開始時刻なら、それは前の動画のもの。
+ * @param {any} sum 配信のまとめの1件
+ * @param {string} videoId
+ * @param {Record<string, any>} [all] 全部の配信のまとめ
+ * @returns {number} ms(信じられなければ 0)
+ */
+export function ytTrustedStreamStartedAt(sum, videoId, all) {
+  const t = Number(sum?.startedAt || 0);
+  if (!(t > 0)) return 0;
+  const mine = Number(sum?.createdAt || 0);
+  for (const [vid, other] of Object.entries(all || {})) {
+    if (vid === videoId) continue;
+    if (Number(other?.startedAt) === t && Number(other?.createdAt || 0) <= mine) return 0;
+  }
+  return t;
+}
+
+/**
+ * リプレイの行の「書かれた時刻」に使う配信の開始時刻。画面の組み立てと書き出しで同じ決め方にする。
+ * リプレイの行が無いときは配信のまとめを読まない。分からない・読めないときは 0(受け取った時刻のまま)。
+ * @param {unknown} rows 記録の行
+ * @param {string} videoId
+ * @param {() => Promise<Record<string, any> | null | undefined> | Record<string, any> | null | undefined} readSummaries 全部の配信のまとめ
+ * @returns {Promise<number>}
+ */
+export async function ytReplayStreamStartedAt(rows, videoId, readSummaries) {
+  const list = Array.isArray(rows) ? rows : [];
+  if (!list.some((r) => r && typeof r === 'object' && r.replay)) return 0;
+  try {
+    const all = (await readSummaries()) || {};
+    return ytTrustedStreamStartedAt(all[videoId], videoId, all);
+  } catch {
+    return 0;
+  }
+}

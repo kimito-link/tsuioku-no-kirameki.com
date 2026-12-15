@@ -215,10 +215,14 @@ describe('2万件超の書き出しは保存層から、組み立てを待たな
     expect(storedAt).toBeGreaterThan(0);
     expect(timeoutAt).toBeGreaterThan(storedAt);
     const shim = readFileSync(new URL('../../extension-youtube/src/ytNicoShim.js', import.meta.url), 'utf8');
-    const reg = shim.indexOf('setStoredExportCommentReader(async');
+    const reg = shim.indexOf('setStoredExportCommentReader(makeYtStoredExportReader(');
     const slice = shim.slice(reg, reg + 500);
     expect(slice).toContain('getYtStreamCommentsByVideoId');
-    expect(slice).toContain('exportCommentsFromStoredRows');
+    // 写しは makeYtStoredExportReader の中(exportCommentsFromStoredRows で保存層の行を写す)
+    expect(slice).toContain('makeYtStoredExportReader');
+    const lib = readFileSync(new URL('./youtube/exportStoredComments.js', import.meta.url), 'utf8');
+    const fac = lib.slice(lib.indexOf('export function makeYtStoredExportReader'));
+    expect(fac).toContain('exportCommentsFromStoredRows(rows');
     expect(slice).not.toContain('buildCommentsForLv');
   });
 });
