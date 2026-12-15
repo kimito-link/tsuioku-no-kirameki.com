@@ -3,11 +3,14 @@
 //   2本指スクロールは会場(.nlsb-seats)の overflow-y:auto のまま効く。ここで足すのは2つ:
 //   - 会場を押したあと、矢印キー・PageUp/Down・Home/End で動かす(ページ側のショートカット=YouTube の矢印で早送り等へは渡さない)
 //   - 下へ進んだら「先頭へ戻る」ボタンを出す
+//   - 席が溢れているとき、動かし方の案内を1行出す。一度自分で動かしたら次からは出さない(りんく「操作指示がわかりやすくないと気がつかない」)
 //   動かす量の決まりは venueDragScroll.js の venueKeyScrollDelta(ドラッグと同じ正本ファイル)。
 import { venueKeyScrollDelta, VENUE_KEY_STEP_PX } from '../lib/venueDragScroll.js';
 
 /** 「先頭へ戻る」を出す位置(px)。1段目が見えなくなったくらい。 */
 const TOP_BUTTON_AFTER_PX = 40;
+/** 案内を一度見て自分で動かしたか(chrome.storage.local) */
+const HINT_SEEN_KEY = 'nls_venue_scroll_hint_seen';
 
 export const VENUE_KEY_SCROLL_CSS = `
   .nlsb-seats:focus-visible {
@@ -20,11 +23,28 @@ export const VENUE_KEY_SCROLL_CSS = `
     bottom: 10px;
     z-index: 3;
   }
+  .nlsb-seats-hint {
+    display: none;
+    position: absolute;
+    left: 12px;
+    bottom: 10px;
+    z-index: 3;
+    margin: 0;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 65%);
+    color: #e6f0ff;
+    font-size: 11px;
+    pointer-events: none;
+  }
+  .nlsb-seats.nlsb-can-pan ~ .nlsb-seats-hint:not([hidden]) {
+    display: block;
+  }
 `;
 
 /**
  * @param {HTMLElement} seatsHost 会場の席(縦にスクロールする箱)
- * @returns {HTMLButtonElement} 「先頭へ戻る」ボタン(呼び出し側が席の箱の親に置く)
+ * @returns {HTMLElement[]} 「先頭へ戻る」ボタンと動かし方の案内(呼び出し側が席の箱のすぐ後ろに置く)
  */
 export function wireVenueKeyScroll(seatsHost) {
   seatsHost.tabIndex = 0;
@@ -49,9 +69,19 @@ export function wireVenueKeyScroll(seatsHost) {
     seatsHost.scrollTo({ top: 0, behavior: 'smooth' });
     seatsHost.focus({ preventScroll: true });
   });
+  const hint = document.createElement('p');
+  hint.className = 'nlsb-seats-hint';
+  hint.textContent = 'ドラッグ・2本指スクロール・↑↓キーで上下に動かせます';
+  const storage = globalThis.chrome?.storage?.local;
+  storage?.get(HINT_SEEN_KEY).then((v) => { if (v?.[HINT_SEEN_KEY]) hint.hidden = true; }).catch(() => {});
+
   seatsHost.addEventListener('scroll', () => {
     const away = seatsHost.scrollTop > TOP_BUTTON_AFTER_PX;
     if (button.hidden === away) button.hidden = !away;
+    if (away && !hint.hidden) {
+      hint.hidden = true;
+      storage?.set({ [HINT_SEEN_KEY]: true }).catch(() => {});
+    }
   }, { passive: true });
-  return button;
+  return [button, hint];
 }

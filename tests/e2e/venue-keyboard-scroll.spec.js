@@ -3,6 +3,7 @@
  *   - 2本指スクロール(wheel)で席が動く
  *   - 会場を押したあと矢印キー・End・Home で動き、ページ側(YouTube の矢印=早送り等)へキーが渡らない
  *   - 下へ進むと「先頭へ戻る」が出て、押すと先頭に戻る
+ *   - 動かし方の案内が出て、一度動かすと消え、開き直しても出ない
  *   - 縦のスクロールバーが見えている(2026-12-16 りんく「スクロールもあったほうがいい」)
  * 正本: src/lib/venueDragScroll.js(venueKeyScrollDelta)・src/extension/venueKeyScroll.js
  */
@@ -41,12 +42,18 @@ test('会場は2本指スクロール・矢印キー・先頭へ戻るで動か�
   expect(await seats.evaluate((el) => el.offsetWidth - el.clientWidth)).toBeGreaterThan(0);
   expect(await seats.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 
+  const hint = page.locator('.nlsb-seats-hint');
+  await expect(hint).toBeVisible();
+  await expect(hint).toContainText('↑↓キー');
+
   // 2本指スクロール
   const box = await seats.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.wheel(0, 300);
   await expect.poll(scrollTop).toBeGreaterThan(200);
   await expect(topBtn).toBeVisible();
+
+  await expect(hint).toBeHidden();
 
   // 先頭へ戻る
   await topBtn.click();
@@ -69,4 +76,11 @@ test('会場は2本指スクロール・矢印キー・先頭へ戻るで動か�
   // 会場が動かすキーでないもの(左右)はページ側に渡す
   await page.keyboard.press('ArrowRight');
   expect(await page.evaluate(() => window.__pageKeys)).toEqual(['ArrowRight']);
+
+  // 一度動かしたら、開き直しても案内は出ない
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await openInlineVenue(page);
+  await expect.poll(() => seats.evaluate((el) => el.scrollHeight - el.clientHeight), { timeout: 30_000 }).toBeGreaterThan(400);
+  await page.waitForTimeout(500);
+  await expect(hint).toBeHidden();
 });

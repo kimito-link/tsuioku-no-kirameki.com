@@ -2991,7 +2991,7 @@ export function mountVenueBarButton(options = {}) {
     storage: typeof chrome !== 'undefined' ? chrome.storage : null
   });
   // seating は下端のひな壇だけ(header + seats)。PICK UP は映像の上端の吹き出し(v0.1.1869・stageLayout へ)。
-  seating.append(header, topBar, seatsHost, wireVenueKeyScroll(seatsHost)); // 2本指スクロールはそのまま・矢印キーと「先頭へ戻る」を足す
+  seating.append(header, topBar, seatsHost, ...wireVenueKeyScroll(seatsHost)); // 2本指スクロールはそのまま・矢印キーと「先頭へ戻る」を足す
   // center は CSS で display:none(撤去)だが、互換のため DOM には残す。
   // 3キャラ常駐は配信画面の「まわり(左右の縁)」に出す(会場の席とは重ねない=邪魔にしない)。
   //   stageLayout 基準=映像セーフエリアの高さに合わせて左右に配置できる。
