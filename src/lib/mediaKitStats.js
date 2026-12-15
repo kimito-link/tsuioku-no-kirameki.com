@@ -165,6 +165,7 @@ function giftEventsForLive(giftEventsByLive, liveId) {
  *   nowMs?: number,
  *   windowsDays?: number[],
  *   followerSamples?: unknown[],
+ *   followerEndedAtMs?: number | null,
  *   platformId?: string
  * }} input
  * @returns {{
@@ -204,7 +205,8 @@ export function buildMediaKitStats(input = {}) {
     .map((value) => Math.floor(Number(value)))
     .filter((value, index, all) => value > 0 && all.indexOf(value) === index);
   const grouped = groupSummaryRows(summaryRows);
-  const liveSeries = followerSeriesForPlatform(String(input.platformId || 'niconico'), input.followerSamples);
+  // 配信が終わった時刻が分かれば、終わって10分を過ぎてから読んだ人数(#1406 より前に保存した分)は使わない
+  const liveSeries = followerSeriesForPlatform(String(input.platformId || 'niconico'), input.followerSamples, { endedAtMs: input.followerEndedAtMs });
   const liveTexts = liveSeries ? followerKpiTexts(liveSeries) : null;
 
   const windows = windowsDays.map((days) => {

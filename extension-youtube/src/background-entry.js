@@ -1386,15 +1386,20 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     ensureSummaryMem()
       .then((summaries) => {
         let samples = /** @type {unknown[]} */ ([]);
+        /** @type {number | null} */
+        let endedAt = null;
         if (lv && summaries) {
           for (const [vid, sum] of Object.entries(summaries)) {
             if (computePseudoLvForVideoId(vid).toLowerCase() !== lv) continue;
             const rows = /** @type {{ followerSamples?: unknown }} */ (sum)?.followerSamples;
             if (Array.isArray(rows) && rows.length) samples = rows;
+            // 書き出しは、終わって10分を過ぎてから読んだ人数を増えた人数に使わない(読む側の判定)
+            const end = Number(/** @type {{ endedAt?: unknown }} */ (sum)?.endedAt);
+            if (Number.isFinite(end) && end > 0) endedAt = end;
             break;
           }
         }
-        sendResponse({ ok: true, samples });
+        sendResponse({ ok: true, samples, endedAt });
       })
       .catch(() => sendResponse({ ok: false, samples: [] }));
     return true;

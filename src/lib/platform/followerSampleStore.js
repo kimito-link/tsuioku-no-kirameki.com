@@ -44,13 +44,31 @@ export function followerSamplesExportEntry(videoId, summary) {
  * 通信はしない。標本が無いサービス（ABEMA）は null。
  * @param {string} platformId
  * @param {unknown} samples
- * @param {{ supportAts?: number[], commentAts?: number[] }} [opts]
+ * @param {{ supportAts?: number[], commentAts?: number[], endedAtMs?: number | null }} [opts] endedAtMs: 配信が終わった時刻(分かるときだけ)
  */
 export function followerSeriesForPlatform(platformId, samples, opts = {}) {
   const notation = followerNotationOf(platformId);
   if (!notation) return null;
   const noun = /** @type {Record<string, string>} */ (FOLLOWER_NOUN)[platformId] || 'フォロワー';
   return getFollowerSeries(samples, { ...opts, noun, notation });
+}
+
+/**
+ * 書き出しが人数を読むときに使う、その配信の終わった時刻。分からなければ null。
+ * ニコ生はその番組の埋め込みデータが ENDED と言ったときの endTime(スナップショットの nicoTimeshift)。
+ * YouTube などの疑似 lv は配信要約の endedAt(裏方のメモリから)。
+ * @param {string} lid
+ * @param {{ nicoTimeshift?: { liveId?: unknown, status?: unknown, endAtMs?: unknown } } | null | undefined} snapshot
+ * @param {unknown} summaryEndedAt
+ * @returns {number | null}
+ */
+export function followerEndedAtForExport(lid, snapshot, summaryEndedAt) {
+  const id = String(lid || '').trim().toLowerCase();
+  const proof = snapshot?.nicoTimeshift;
+  const fromNico = proof && proof.status === 'ENDED' && String(proof.liveId || '').toLowerCase() === id ? Number(proof.endAtMs) : NaN;
+  if (id && Number.isFinite(fromNico) && fromNico > 0) return fromNico;
+  const fromSummary = Number(summaryEndedAt);
+  return summaryEndedAt != null && Number.isFinite(fromSummary) && fromSummary > 0 ? fromSummary : null;
 }
 
 /**
@@ -79,7 +97,10 @@ let lastNico = null;
  * @returns {number | null}
  */
 function followerOf(model) {
-  const n = Number(/** @type {{ followerCount?: unknown }} */ (model || {}).followerCount);
+  const raw = /** @type {{ followerCount?: unknown }} */ (model || {}).followerCount;
+  // null・欠け・空文字は「分からない」。Number(null) の 0 を 0人の標本にしない(増えた人数が大きく狂う)。
+  if (typeof raw !== 'number' && !(typeof raw === 'string' && /^\d{1,10}$/.test(raw))) return null;
+  const n = Number(raw);
   if (!Number.isInteger(n) || n < 0 || n > COUNT_MAX) return null;
   return n;
 }

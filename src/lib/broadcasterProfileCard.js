@@ -49,6 +49,8 @@ function httpUrl(v) {
 
 /** @param {unknown} v @returns {number|null} */
 function nonNegInt(v) {
+  // null・空文字・真偽値は「無い」(Number(null) の 0 を 0 にしない)
+  if (typeof v !== 'number' && (typeof v !== 'string' || !v.trim())) return null;
   const n = Number(v);
   return Number.isFinite(n) && n >= 0 ? Math.trunc(n) : null;
 }

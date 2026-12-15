@@ -3194,6 +3194,7 @@ function buildSectionRevealScriptHtml() {
  *   htmlReportHtml?: string,
  *   programStartAtMs?: number,
  *   followerSamples?: unknown[],
+ *   followerEndedAtMs?: number | null,
  *   speechLog?: unknown,
  *   slimForHeavyExport?: boolean,
  *   platform?: string,
@@ -3719,7 +3720,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   // v0.1.1854: りんく「作戦会議とか定型文はいらない・もっと有益なデータに」。どの配信でも同じになる案内・助言・声かけ例の章
   //   (このページでできること/りんく達から/分析スキル/ハーネス/作戦会議・応援が増えそうな時間・初見さん・切り抜き・お返し・お願い・注意/
   //   ファネル優先度・層別の使い方/各グラフ後の助言カード)は出さない。数字の章を「要点→視聴維持→流れ→応援者→ギフト→過去比較→記録」の順に並べる。
-  const followerSeries = followerSeriesForPlatform(view ? view.id : 'niconico', opts.followerSamples);
+  const followerSeries = followerSeriesForPlatform(view ? view.id : 'niconico', opts.followerSamples, { endedAtMs: opts.followerEndedAtMs });
   const estimatedViewerSpendDisps = (() => {
     if (!view) {
       const nicoGiftPts =
@@ -3746,7 +3747,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     giftEvents: view ? [] : giftEventsForAnalytics,
     startedAtMs: typeof opts.programStartAtMs === 'number' ? opts.programStartAtMs : undefined,
     maskShare,
-    ...(Array.isArray(opts.followerSamples) && opts.followerSamples.length ? { followerSamples: opts.followerSamples } : {}),
+    ...(Array.isArray(opts.followerSamples) && opts.followerSamples.length ? { followerSamples: opts.followerSamples, followerEndedAtMs: opts.followerEndedAtMs } : {}),
     speechLog: opts.speechLog,
   });
   const speechReactionHtml = sectionSpeechReactionHtml({
