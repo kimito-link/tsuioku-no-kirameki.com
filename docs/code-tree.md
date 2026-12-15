@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 19 / 1631 件
+## ⚠️ 役割コメントが無いソース 19 / 1633 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1307,7 +1307,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3428)
+- 📁 **src/** (3433)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1741,7 +1741,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3013)
+  - 📁 **lib/** (3018)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2066,7 +2066,7 @@
       - `wwArchiveSeed2366.test.js`
       - `wwParse.js` — ふわっち(whowatch.tv)の配信とコメントを、YouTube 版の記録と同じ形にする(純関数)
       - `wwParse.test.js`
-    - 📁 **youtube/** (195)
+    - 📁 **youtube/** (200)
       - 📁 **fixtures/** (10)
         - 📁 **real-dom/** (9)
           - `README.md`
@@ -2122,6 +2122,8 @@
       - `ytCrossVideoDuplicates.js` — 別の配信の記録に紛れ込んだコメントを見分ける純関数(片付け用)。
       - `ytCrossVideoDuplicates.test.js`
       - `ytDefaultIcon.test.js`
+      - `ytDerivedCachePrune.js` — 【層】L0 判定層(純粋関数・storage は呼び出し側が渡す)
+      - `ytDerivedCachePrune.test.js`
       - `ytExportRowsVideoBound2266.test.js`
       - `ytFullRefreshInterval.extra.test.js`
       - `ytFullRefreshInterval.js` — YouTube 系の横の欄・会場が「記録を全件読み直す」間隔(v0.1.1969)。
@@ -2132,6 +2134,7 @@
       - `ytGiftToNico.test.js`
       - `ytHashedUidHover2265.test.js`
       - `ytHypeRelatedWire2367.test.js`
+      - `ytIdbStoreAbort.test.js`
       - `ytIdbStoreChunkedRead.test.js`
       - `ytIdbStoreOwner.test.js`
       - `ytLaneAssign.extra.test.js`
@@ -2174,6 +2177,8 @@
       - `ytRankLinesHtml.js` — 応援ユーザーの順位カード(`.nl-top-support-rank__line`)の HTML を YouTube 用に組む純関数。
       - `ytRankLinesHtml.test.js`
       - `ytRealShortsDom2265.test.js`
+      - `ytRecordWriteError.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+      - `ytRecordWriteError.test.js`
       - `ytRecordingSetting.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `ytRecordingSetting.test.js`
       - `ytRelatedChipSnapshot.js` — YouTube 動画ページの右側チップと、いま画面に出ている関連動画を、

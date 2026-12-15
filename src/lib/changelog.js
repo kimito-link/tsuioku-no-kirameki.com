@@ -22,6 +22,16 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2476',
+    date: '2026-12-15',
+    summary: 'YouTube版で見た配信の数だけ保存が増えるのを止める',
+    platforms: Object.freeze(['youtube', 'twitch', 'kick', 'abema', 'showroom', 'mixch', 'whowatch', 'twitcasting', 'tiktok']),
+    items: Object.freeze([
+      'YouTube 版の横の欄・会場が配信ごとに残していた応援レーンの写しや計器を、古くなったら(多くは1日)片づけるようにしました(今見ている配信の分と、記録したコメントは消しません)',
+      'パソコンの空きが無いなどでコメントを記録できなくなったとき、黙って止まらず、横の欄に「保存に失敗しました」と出るようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2475',
     date: '2026-12-15',
     summary: '前に記録した配信も、増えた人数を配信中の分で出す',
@@ -253,15 +263,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     items: Object.freeze([
       'チャンネル放送のページを裏のタブで開いていると、ページ内パネルが前面のタブの別の配信を表示することがあったのを直しました',
       'チャンネル放送のページで別の配信へ移ったときも、パネルが新しい配信へ切り替わるようにしました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2456',
-    date: '2026-12-14',
-    summary: 'ページで送った自分のコメントの印が消えないように',
-    platforms: Object.freeze(['niconico']),
-    items: Object.freeze([
-      '記録中にページの入力欄から送ったコメントが、届いても自分のコメントだと分からなくなることがあったのを直しました',
     ]),
   })
 ]);
