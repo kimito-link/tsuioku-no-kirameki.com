@@ -294,6 +294,7 @@
     "src/lib/giftSubAppRelayDiag.js",
     "src/lib/giftThrowLedgerTableHtml.js",
     "src/lib/giftThrowProjectile.js",
+    "src/lib/giftThrowerSources.js",
     "src/lib/globalBackfillQueue.js",
     "src/lib/gzipBody.js",
     "src/lib/heavyCachePreserve.js",

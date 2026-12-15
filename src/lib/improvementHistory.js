@@ -8550,5 +8550,40 @@ export const IMPROVEMENT_HISTORY = Object.freeze([
     version: '0.1.2484', metric: 'feel-wrong-people', value: 0,
     source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・e65416e36',
     note: '自動リリース 0.1.2484（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2485', metric: 'bundle-kb', value: 2059,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2485（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2485', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2485（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2485', metric: 'cross-checked-claims', value: 9,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2485（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2485', metric: 'feel-new-to-badge-ms', value: 780,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・46e54bbc4',
+    note: '自動リリース 0.1.2485（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2485', metric: 'feel-press-ms', value: 56,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・46e54bbc4',
+    note: '自動リリース 0.1.2485（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2485', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・46e54bbc4',
+    note: '自動リリース 0.1.2485（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2485', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/3・CPU 4倍・3回の中央値(同時)・46e54bbc4',
+    note: '自動リリース 0.1.2485（.pending-changelog のメモから）'
   })
 ]);
