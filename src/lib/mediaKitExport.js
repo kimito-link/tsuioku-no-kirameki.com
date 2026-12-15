@@ -65,6 +65,7 @@ export const MEDIA_KIT_SUPPORTER_SCAN_TIMEOUT_MS = 15_000;
  *   broadcasterUserId?: string,
  *   currentLiveId?: string,
  *   followerSamples?: unknown[],
+ *   followerEndedAtMs?: number | null,
  *   platformId?: string,
  *   openDb?: () => Promise<IDBDatabase>,
  *   listLiveIds?: (db: IDBDatabase, opts: { limit: number }) => Promise<string[]>,
@@ -145,6 +146,7 @@ export async function buildMediaKitDocument(deps) {
     nowMs,
     windowsDays: [30, 60, 90],
     followerSamples: deps.followerSamples,
+    followerEndedAtMs: deps.followerEndedAtMs,
     platformId: deps.platformId
   });
 

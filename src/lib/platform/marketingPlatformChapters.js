@@ -711,7 +711,7 @@ function followerBlockHtml(series) {
 
 /**
  * 応援が届いた瞬間。応援も人数の標本も無ければ空（章を出さない）。
- * @param {{ platformId: string, comments?: unknown[], giftEvents?: unknown[] | null, startedAtMs?: number, maskShare?: boolean, cap?: number, followerSamples?: unknown[], speechLog?: unknown }} input
+ * @param {{ platformId: string, comments?: unknown[], giftEvents?: unknown[] | null, startedAtMs?: number, maskShare?: boolean, cap?: number, followerSamples?: unknown[], followerEndedAtMs?: number | null, speechLog?: unknown }} input
  */
 export function sectionSupportArrivalHtml(input) {
   const speech = readSpeechLog(input?.speechLog);
@@ -727,6 +727,7 @@ export function sectionSupportArrivalHtml(input) {
   const series = followerSeriesForPlatform(platformId, input?.followerSamples, {
     supportAts: times.supportAts,
     commentAts: times.commentAts,
+    endedAtMs: input?.followerEndedAtMs,
   });
   const followHtml = series ? followerBlockHtml(series) : '';
   // 応援が無く、人数の標本（正確な2件、または概数の説明）も無ければ章を出さない。

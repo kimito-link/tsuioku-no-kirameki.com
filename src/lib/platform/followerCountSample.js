@@ -198,6 +198,18 @@ export function isFollowerSampleLongAfterEnd(existing, at, endedAtMs) {
 }
 
 /**
+ * 読むときの同じ判定。#1406 より前に保存した標本には、終わってから開いた日の人数が残っている。
+ * 配信中(終わって10分まで)の標本があるときだけ、終わって10分を過ぎた標本を外す。保存した配列は変えない。
+ * @param {unknown} samples
+ * @param {unknown} endedAtMs 配信が終わった時刻(分かるときだけ)
+ * @returns {unknown[]}
+ */
+export function followerSamplesWithinBroadcast(samples, endedAtMs) {
+  const list = Array.isArray(samples) ? samples : [];
+  return list.filter((s) => !isFollowerSampleLongAfterEnd(list, Number(/** @type {{ at?: unknown }} */ (asObj(s) || {}).at), endedAtMs));
+}
+
+/**
  * @param {unknown} existing
  * @param {unknown} sample
  * @param {number} [nowMs]
@@ -674,8 +686,9 @@ function seriesClock(ms) {
 /**
  * 人数の正本。保存した標本から、始まり・終わり・増減だけを返す。
  * 概数は delta を null にする（増えた人数は出さない）。標本が1件でも null にはしない。
- * @param {unknown} samples
- * @param {{ noun?: string, notation?: 'exact' | 'ja-compact' | string }} [opts]
+ * endedAtMs(配信が終わった時刻)が分かれば、終わって10分を過ぎた標本は使わない(followerSamplesWithinBroadcast)。
+ * @param {unknown} rawSamples
+ * @param {{ noun?: string, notation?: 'exact' | 'ja-compact' | string, endedAtMs?: number | null, supportAts?: number[], commentAts?: number[] }} [opts]
  * @returns {null | {
  *   start: { count: number, at: number, text: string },
  *   end: { count: number, at: number, text: string },
@@ -686,7 +699,8 @@ function seriesClock(ms) {
  *   windows: { t0: number, t1: number, delta: number, supportCount: number, commentCount: number }[],
  * }}
  */
-export function getFollowerSeries(samples, opts = {}) {
+export function getFollowerSeries(rawSamples, opts = {}) {
+  const samples = followerSamplesWithinBroadcast(rawSamples, opts.endedAtMs);
   const list = usableFollowerSamples(samples);
   if (!list.length) return null;
   const notation = opts.notation === 'ja-compact' ? 'ja-compact' : 'exact';

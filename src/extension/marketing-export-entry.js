@@ -101,7 +101,7 @@ import { videoArchiveKey, mergeArchivedExportComments } from '../lib/videoWatch/
 import { mergeYtThreadsOntoComments } from '../lib/youtube/ytVideoCommentThreadSnapshot.js';
 import { youtubeTabMatchesVideo } from '../lib/youtube/youtubeExportTabMatch.js';
 import { MARKETING_EXPORT_STATE_PARAM, marketingExportTabTitle, withMarketingExportState } from '../lib/marketingExportTabState.js';
-import { followerSamplesStorageKey, readStoredFollowerSamples } from '../lib/platform/followerSampleStore.js';
+import { followerEndedAtForExport, followerSamplesStorageKey, readStoredFollowerSamples } from '../lib/platform/followerSampleStore.js';
 import { readStoredGiftEvents } from '../lib/giftItemlessCollapse.js';
 
 /**
@@ -697,11 +697,13 @@ function showLockStage(lid) {
 // ── stage 4: メイン処理(既存パイプラインを呼び出し順序・引数不変で実行) ──
 
 /**
- * 保存済みの人数の標本を読む。通信はしない。配信要約の全件も読まない。
+ * 保存済みの人数の標本と、その配信の終わった時刻を読む。通信はしない。配信要約の全件も読まない。
  * 小さい鍵の読みは時間で空にしない（保存済みなら書き出しに出す）。
- * 鍵が空のときだけ、その配信の標本をサービスワーカーのメモリに聞く。
+ * 鍵が空のとき、または疑似 lv(終わった時刻は配信要約にある)のとき、サービスワーカーのメモリに聞く。
+ * 終わった時刻は読む側の判定(終わって10分を過ぎた人数は増えた人数に使わない)に渡す。保存は書き換えない。
  * @param {string} lid
  * @param {Record<string, any> | null | undefined} snapshot
+ * @returns {Promise<{ samples: unknown[], endedAtMs: number | null }>}
  */
 async function followerSamplesForExport(lid, snapshot) {
   /** @type {Record<string, unknown> | null} */
@@ -712,20 +714,24 @@ async function followerSamplesForExport(lid, snapshot) {
     bag = null;
   }
   const stored = readStoredFollowerSamples(lid, snapshot, bag);
-  if (stored.length) return stored;
-  try {
-    const res = await withTimeout(
-      chrome.runtime.sendMessage({ type: 'YT_GET_FOLLOWER_SAMPLES', liveId: lid }),
-      2500,
-      'follower_samples_timeout'
-    );
-    const samples = res && Array.isArray(/** @type {{ samples?: unknown }} */ (res).samples)
-      ? /** @type {{ samples: unknown[] }} */ (res).samples
-      : [];
-    return samples;
-  } catch {
-    return [];
+  /** @type {{ samples?: unknown, endedAt?: unknown } | null} */
+  let fromWorker = null;
+  if (!stored.length || isYtPseudoLvShape(lid)) {
+    try {
+      fromWorker = await withTimeout(
+        chrome.runtime.sendMessage({ type: 'YT_GET_FOLLOWER_SAMPLES', liveId: lid }),
+        2500,
+        'follower_samples_timeout'
+      );
+    } catch {
+      fromWorker = null;
+    }
   }
+  const workerSamples = Array.isArray(fromWorker?.samples) ? /** @type {unknown[]} */ (fromWorker.samples) : [];
+  return {
+    samples: stored.length ? stored : workerSamples,
+    endedAtMs: followerEndedAtForExport(lid, snapshot, fromWorker?.endedAt),
+  };
 }
 
 
@@ -854,6 +860,8 @@ async function runExport(lid) {
     if (videoCardWrap && !snapshot) snapshot = /** @type {WatchMetaSnapshot|null} */ (/** @type {unknown} */ (videoCardExportSnapshot(videoCardWrap)));
   }
 
+  // 人数の標本と終わった時刻は、ほかの読み込みと並べて先に聞いておく(裏方への問い合わせで書き出しを待たせない)
+  const followerRead = followerSamplesForExport(lid, snapshot);
   const mktProf = createExportStageProfiler();
   setWaitStageText('分析中… (1/3) データ取得', 10);
   try {
@@ -1094,8 +1102,8 @@ async function runExport(lid) {
     // v0.1.1712〜: メディアキットを分析レポートの1章として同じ HTML に入れる(タブ・iframe は使わない)。失敗・打ち切りでも分析レポートは必ず出す(fail-soft)。
     //   応援者の名前は、分析レポートと同じ「共有用に伏せる」設定に従う。
     setWaitStageText('メディアキットをまとめています…', 85);
+    const { samples: followerSamples, endedAtMs: followerEndedAtMs } = await followerRead;
     let mediaKitHtml = '';
-    const followerSamples = await followerSamplesForExport(lid, snapshot);
     try {
       const kit = await withTimeout(
         buildMediaKitDocument({
@@ -1112,6 +1120,7 @@ async function runExport(lid) {
           broadcasterUserId: String(snapshot?.broadcasterUserId || '').trim(),
           currentLiveId: lid,
           followerSamples,
+          followerEndedAtMs,
           platformId: marketingView ? marketingView.id : 'niconico'
         }),
         60_000,
@@ -1156,6 +1165,7 @@ async function runExport(lid) {
       programStartAtMs: Number(snapshot?.programStartAtMs || snapshot?.startAtMs) || undefined,
       ...(videoReportForMkt ? { videoReport: videoReportForMkt } : {}),
       followerSamples,
+      followerEndedAtMs,
       maskShareLabels: maskShareLabels,
       anonymousIdenticonResolver: getCachedAnonymousIdenticonDataUrl,
       liveIcons,

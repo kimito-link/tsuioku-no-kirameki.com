@@ -56,6 +56,8 @@ function sanitizeHttpUrl(value) {
  * @returns {number|null}
  */
 function asPosIntOrNull(v) {
+  // null・空文字・真偽値は「無い」。Number(null) の 0 をフォロワー数 0 人にしない。
+  if (typeof v !== 'number' && (typeof v !== 'string' || !v.trim())) return null;
   const n = typeof v === 'number' ? v : Number(v);
   return Number.isFinite(n) && n >= 0 ? Math.trunc(n) : null;
 }
