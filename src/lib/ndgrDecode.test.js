@@ -311,7 +311,7 @@ describe('decodeChat', () => {
     }
   });
 
-  it('is184 is false for a numeric user without modifier', () => {
+  it('is184 defaults to false when modifier absent', () => {
     const buf = new Uint8Array([
       ...strField(1, 'normal'),
       ...varintField(5, 400),
