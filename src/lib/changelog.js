@@ -22,6 +22,16 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2477',
+    date: '2026-12-15',
+    summary: '読み上げの声の覚え書きが増え続けないようにしました',
+    platforms: Object.freeze(['youtube', 'twitch', 'kick', 'abema', 'showroom', 'mixch', 'whowatch', 'twitcasting', 'tiktok']),
+    items: Object.freeze([
+      'コメントした人ごとの読み上げの声を、最近来た人だけ覚えるようにしました(長く使っても重くなりません)',
+      '前から使っている人の声はそのままで、しばらく来ていない人も同じ声で読まれます',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2476',
     date: '2026-12-15',
     summary: 'YouTube版で見た配信の数だけ保存が増えるのを止める',
@@ -253,16 +263,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     items: Object.freeze([
       'チャンネル放送のページで、パネルの応援レーンやランキングの列が自動で更新されなかったのを直しました',
       'チャンネル放送のページで、パネル上段の記録・同接・来場の数字が「—」のまま残ることがあったのを直しました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2457',
-    date: '2026-12-14',
-    summary: 'チャンネル放送の裏タブで別の配信を出さない',
-    platforms: Object.freeze(['niconico']),
-    items: Object.freeze([
-      'チャンネル放送のページを裏のタブで開いていると、ページ内パネルが前面のタブの別の配信を表示することがあったのを直しました',
-      'チャンネル放送のページで別の配信へ移ったときも、パネルが新しい配信へ切り替わるようにしました',
     ]),
   })
 ]);
