@@ -3,6 +3,7 @@
 
 import { safeHttpUrl } from '../htmlText.js';
 import { JA_COMPOUND_COUNT_SOURCE, parseJaCompoundCount } from '../jaCompoundCount.js';
+import { ytMembershipEventFromHeader } from './ytMembershipEvent.js';
 
 const BASE64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
@@ -26,6 +27,8 @@ const CURRENCY_PREFIX_MAP = [
   ['₱', 'PHP'],
   ['₫', 'VND'],
   ['฿', 'THB'],
+  // イスラエル(Super Chat の対象国)。ja・en-US とも「₪1,234.50」、he-IL は「‏1,234.50 ‏₪」(Intl.NumberFormat で確認)
+  ['₪', 'ILS'],
 ];
 
 /**
@@ -124,7 +127,8 @@ export function localeAmountNumber(raw) {
  * @returns {{ amount: number, currency: string }}
  */
 export function parsePurchaseAmount(raw) {
-  const s = String(raw || '').replace(/\u00a0/g, ' ').trim();
+  // 右から左の言語(ヘブライ語・アラビア語)は金額と記号の前に向きの印(U+200F 等)が付く
+  const s = String(raw || '').replace(/\u00a0/g, ' ').replace(/[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g, '').trim();
   if (!s) return { amount: 0, currency: '' };
 
   let currency = '';
@@ -394,7 +398,9 @@ function extractChannelId(el, name) {
  *   amount: number,
  *   currency: string,
  *   badges: string[],
- *   ts: string
+ *   ts: string,
+ *   subEvent?: 'sub' | 'resub',
+ *   subMonths?: number
  * } | null}
  */
 export function parseYtChatElement(el) {
@@ -440,9 +446,18 @@ export function parseYtChatElement(el) {
       text = extractMessageTextWithEmoji(msgEl);
     }
 
+    // 加入とメンバー歴(マイルストーン)は同じ renderer。上の行(#header-primary-text)が空なら加入(ytMembershipEvent.js)
+    /** @type {{ subEvent?: 'sub' | 'resub', subMonths?: number }} */
+    let memberEvent = {};
+    let memberHead = '';
+    if (kind === 'membership') {
+      memberHead = extractMessageTextWithEmoji(el.querySelector?.('#header-primary-text')).replace(/\s+/g, ' ').trim();
+      memberEvent = ytMembershipEventFromHeader(memberHead);
+    }
+
     if (!text && kind === 'membership') {
-      const subEl = el.querySelector?.('#header-subtext, #header-primary-text');
-      text = extractMessageTextWithEmoji(subEl);
+      // 一言の無いメンバー歴は「メンバー歴 N か月」、加入は歓迎の一文(下の行は段階の名前なのでメンバー歴には使わない)
+      text = memberHead || extractMessageTextWithEmoji(el.querySelector?.('#header-subtext'));
     } else if (!text && kind === 'membership_gift') {
       const giftEl = el.querySelector?.('#primary-text, #header-primary-text');
       text = extractMessageTextWithEmoji(giftEl);
@@ -509,6 +524,7 @@ export function parseYtChatElement(el) {
       badges,
       ts,
       ...(kind === 'yt_gift' ? { giftName, giftImageUrl } : {}),
+      ...(kind === 'membership' ? memberEvent : {}),
     };
   } catch {
     return null;

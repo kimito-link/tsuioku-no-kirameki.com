@@ -14,6 +14,7 @@ import { officialMetricsFromFacts, officialMetricValue, OFFICIAL_METRIC_LABELS, 
 import { isVideoVenueContentKind } from '../videoWatch/videoVenueKind.js';
 import { platformOfStreamKey, STREAM_PLATFORMS } from './streamPlatform.js';
 import { isTcTeaBombRow } from '../twitcasting/tcItemTally.js';
+import { isYtMemberMilestoneRow, YT_MEMBER_MILESTONE_LABEL } from '../youtube/ytMembershipEvent.js';
 import { FOLLOWER_NOUN, followerKpiLabels } from './followerCountSample.js';
 import {
   estimateYoutubeSupportSpendJpy,
@@ -136,6 +137,8 @@ export const PLATFORM_CAPABILITIES = Object.freeze({
     giftUsersLabel: 'スーパーチャット・ギフトのユーザー（簡易）',
     supportArrival: Object.freeze([
       arrivalSpec('superchat', ['superchat'], 'スーパーチャット', 'money'),
+      // メンバー歴(続けている人のお知らせ・subEvent=resub)を先に拾う。subEvent の無い古い行は今まで通り加入
+      arrivalSpec('member_milestone', ['membership'], YT_MEMBER_MILESTONE_LABEL, 'none', { subEvent: 'resub' }),
       arrivalSpec('member', ['membership'], 'メンバー加入', 'none'),
       arrivalSpec('member_gift', ['membership_gift'], 'メンバーギフト', 'pieces'),
     ]),
@@ -569,6 +572,8 @@ export function createSupportTally() {
     membershipCount: 0,
     /** そのうち Twitch の継続(再サブ・subEvent=resub)。受信の時点で区別している分だけ */
     resubCount: 0,
+    /** YouTube のメンバー歴(マイルストーン・subEvent=resub)の件数。新しい加入ではないので membershipCount には入れない */
+    memberMilestoneCount: 0,
     membershipGiftCount: 0,
     raidCount: 0,
     raidViewers: 0,
@@ -691,6 +696,7 @@ export function addSupportTallyRow(t, item) {
   if (kind === 'superchat') t.superchatCount += 1;
   else if (kind === 'sticker') t.stickerCount += 1;
   else if (kind === 'yt_gift') t.ytGiftCount += 1;
+  else if (kind === 'membership' && isYtMemberMilestoneRow(rec)) t.memberMilestoneCount += 1;
   else if (kind === 'membership') {
     t.membershipCount += 1;
     if (rec.subEvent === 'resub') t.resubCount += 1;
@@ -1023,6 +1029,9 @@ function supportChipsBase(id, support) {
     const members = num(support.membershipCount) || 0;
     const memberGifts = num(support.membershipGiftCount) || 0;
     if (members > 0) out.push(chip('members', 'メンバー加入', `${formatInt(members)}人`, '', RECORDED));
+    // メンバー歴(「メンバー歴 12 か月」のチャット)は続けている人のお知らせ。加入とは別に数える
+    const milestones = num(support.memberMilestoneCount) || 0;
+    if (milestones > 0) out.push(chip('memberMilestones', YT_MEMBER_MILESTONE_LABEL, `${formatInt(milestones)}件`, '', `${RECORDED}メンバー歴（続けているメンバーのお知らせ）は、メンバー加入には数えていません。`));
     if (memberGifts > 0) out.push(chip('memberGifts', 'メンバーギフト', `${formatInt(memberGifts)}件`, '', RECORDED));
     // YouTube の「ギフト」(ジュエル)。会場では投げと効果音が出るのに、どの数字にも入っていなかった(v0.1.2227)。値段は出ないので件数だけ
     const ytGifts = num(support.ytGiftCount) || 0;

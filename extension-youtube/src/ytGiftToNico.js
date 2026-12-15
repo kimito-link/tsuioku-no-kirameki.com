@@ -13,6 +13,7 @@
 
 import { jpyPerCurrencyUnit, isSupportEventRow, SUPPORT_EVENT_KINDS } from '../../src/lib/estimatedViewerSpend.js';
 import { NATIVE_CURRENCY_UNITS } from '../../src/lib/platform/nativeCurrencyUnits.js';
+import { isYtMemberMilestoneRow, YT_MEMBER_MILESTONE_LABEL } from '../../src/lib/youtube/ytMembershipEvent.js';
 
 /** 目安のレート(1単位 → 円)。ECB 基準為替に無い通貨と、数の単位(Bits 等)だけに使う。知らない通貨はそのままの数を使う。 */
 const JPY_PER_UNIT = /** @type {Record<string, number>} */ ({
@@ -151,7 +152,10 @@ export function buildYtGiftBags(entries, lv, opts = {}) {
     const uid = String(e.userId || '').trim();
     const nickname = String(e.nickname || '').trim();
     const kind = String(e.ytKind || '');
-    const baseItemName = PLATFORM_ITEM_NAME[String(e.ytPlatform || '')]?.[kind] || ITEM_NAME[kind] || 'ギフト';
+    // YouTube のメンバー歴(「メンバー歴 12 か月」のチャット)はメンバー加入と分ける
+    const baseItemName = isYtMemberMilestoneRow(e)
+      ? YT_MEMBER_MILESTONE_LABEL
+      : PLATFORM_ITEM_NAME[String(e.ytPlatform || '')]?.[kind] || ITEM_NAME[kind] || 'ギフト';
     const amountLabel = ytAmountLabel(Number(e.ytAmount || 0), String(e.ytCurrency || ''));
     // 投げ一覧の「アイテム」に元の金額を添える(例: スーパーチャット $5.00)。種類ごとの合計は元の名前で数える
     // YouTube の新しい「ギフト」(ジュエルのスタンプ)はギフトの名前と絵がある(例: ハイ)。金額は出ないので pt は 0

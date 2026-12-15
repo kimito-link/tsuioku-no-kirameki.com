@@ -91,3 +91,16 @@ describe('buildYtReportFilename', () => {
     expect(name).toContain(`${'あ'.repeat(38)}🎤.html`);
   });
 });
+
+describe('メンバー歴(subEvent=resub)の行', () => {
+  it('まとめの「メンバー加入」に入れず別に書き、コメント一覧の種類は「メンバー歴 N か月」', () => {
+    const items = [
+      ...sampleItems(),
+      { id: 'ms1', channelId: UC(5), name: 'user5', iconUrl: '', text: '1年！', kind: 'membership', subEvent: 'resub', subMonths: 12, amount: 0, currency: '', badges: ['member'], recordedAt: t0 + 50_000 },
+    ];
+    const report = buildYtMarketingReportHtml({ summary: { title: 'T' }, items, nowMs: t0 + 3_600_000 });
+    expect(report).toContain('メンバー加入 1件・ギフト 0件・メンバー歴 1件（加入には数えていません）');
+    const log = buildYtCommentLogReportHtml({ summary: { title: 'T' }, items, nowMs: t0 });
+    expect(log).toContain('メンバー歴 12 か月');
+  });
+});

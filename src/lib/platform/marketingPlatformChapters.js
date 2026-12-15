@@ -15,6 +15,7 @@ import { isMarketingSupportRow } from '../marketingAggregate.js';
 import { GIFT_MOMENT_FORBIDDEN_WORDS } from '../giftMomentAnalytics.js';
 import { panelExtraChips } from './platformMetrics.js';
 import { analyzeSupportArrivals } from './supportArrival.js';
+import { isYtMemberMilestoneRow, ytMembershipRowLabel, YT_MEMBER_MILESTONE_LABEL } from '../youtube/ytMembershipEvent.js';
 import { followerKpiTexts } from './followerCountSample.js';
 import { splitKpiText, orderKpiCards, kpiCardHtml } from '../kpiValueSplit.js';
 import { followerSeriesForPlatform } from './followerSampleStore.js';
@@ -227,7 +228,10 @@ export function sectionPlatformDedicatedHtml(comments, view, pageCount, pageFact
       if (Number.isFinite(amt) && amt > 0) hostViewers += Math.floor(amt);
     }
     if (kind === 'membership') {
-      if (c.subEvent === 'resub') resubs += 1;
+      // YouTube は加入も sub を持つが、「新しいサブスク」は Twitch の言葉。YouTube はメンバー歴だけ別に数える(加入は今まで通り出さない)
+      if (view.id === 'youtube') {
+        if (isYtMemberMilestoneRow(c)) resubs += 1;
+      } else if (c.subEvent === 'resub') resubs += 1;
       else if (c.subEvent === 'sub') subs += 1;
       const m = Number(c.subMonths);
       if (m > 0) months.push(Math.floor(m));
@@ -280,10 +284,10 @@ export function sectionPlatformDedicatedHtml(comments, view, pageCount, pageFact
     if (giftRows > 0) cards.push(['ギフトの件数（記録）', `${giftRows.toLocaleString('ja-JP')}件`]);
   } else if (giftRows > 0) cards.push([`${view.giftWord || 'ギフト'}の件数（記録）`, `${giftRows.toLocaleString('ja-JP')}件`]);
   if (subs > 0) cards.push(['新しいサブスク', `${subs}件`]);
-  if (resubs > 0) cards.push(['継続のサブスク', `${resubs}件`]);
+  if (resubs > 0) cards.push([view.id === 'youtube' ? YT_MEMBER_MILESTONE_LABEL : '継続のサブスク', `${resubs}件`]);
   if (giftSubs > 0) cards.push(['ギフトサブ', `${giftSubs}件`]);
   if (giftPieces > 0 && giftPieces !== giftSubs) cards.push(['贈った件数（記録）', `${giftPieces}件`]);
-  if (months.length) cards.push(['サブスク月数（記録にあるもの）', months.join('、')]);
+  if (months.length) cards.push([view.id === 'youtube' ? 'メンバー歴の月数（記録にあるもの）' : 'サブスク月数（記録にあるもの）', months.join('、')]);
   if (tiers.size) cards.push(['段階（記録）', [...tiers].join('、')]);
   if (recipients.length) cards.push(['受け取った人（記録にある名前）', recipients.join('、')]);
   if (raids > 0) cards.push(['レイド', raidViewers > 0 ? `${raids}回 / ${raidViewers}人` : `${raids}回`]);
@@ -417,7 +421,7 @@ function sampleNear(samples, at, before) {
 /**
  * 記録の時刻から、そのサービスの山を1回の走査で出す。無い列は作らない。
  * @param {Array<Record<string, unknown>>} comments
- * @param {{ moments?: {
+ * @param {{ id?: string, moments?: {
  *   title: string,
  *   besideSpeech?: boolean,
  *   speech?: boolean,
@@ -478,7 +482,9 @@ export function sectionStreamerMomentsHtml(comments, view, sessionRows, pageCoun
         bucket.set(minute, prev);
       } else if (spec.mode === 'times' && slot.times.length < MOMENT_LIST_CAP) {
         let tag = spec.label;
-        if (c.subEvent === 'sub') tag = '新しいサブスク';
+        if (view?.id === 'youtube') {
+          if (isYtMemberMilestoneRow(c)) tag = ytMembershipRowLabel(c);
+        } else if (c.subEvent === 'sub') tag = '新しいサブスク';
         else if (c.subEvent === 'resub') tag = '継続のサブスク';
         slot.times.push({ at, tag });
       } else if (spec.mode === 'text' && slot.texts.length < 4) {

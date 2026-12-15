@@ -7,6 +7,7 @@
 // YouTube の応援（スーパーチャット通貨別・メンバー）を主役にした章立てで出す。
 
 import { escapeHtml, formatNumberJa } from '../htmlText.js';
+import { ytMembershipRowLabel } from './ytMembershipEvent.js';
 import {
   buildCommentVelocityTimeline,
   buildLaughterDensityTimeline,
@@ -357,7 +358,7 @@ export function buildYtMarketingReportHtml(input) {
     .slice(0, 30);
   body +=
     '<section><h2>メンバー加入・メンバーシップギフト</h2>' +
-    `<p class="note">メンバー加入 ${formatNumberJa(ranking.counts.membership)}件・ギフト ${formatNumberJa(ranking.counts.membershipGift)}件</p>` +
+    `<p class="note">メンバー加入 ${formatNumberJa(ranking.counts.membership)}件・ギフト ${formatNumberJa(ranking.counts.membershipGift)}件${Number(ranking.counts.memberMilestone) > 0 ? `・メンバー歴 ${formatNumberJa(ranking.counts.memberMilestone)}件（加入には数えていません）` : ''}</p>` +
     (members.length
       ? '<table><thead><tr><th>人</th><th>加入</th><th>ギフト</th><th>コメント</th></tr></thead><tbody>' +
         members
@@ -432,7 +433,8 @@ export function buildYtCommentLogReportHtml(input) {
     items
       .map((it) => {
         const kind = /** @type {keyof typeof KIND_LABEL} */ (String(it.kind || 'text'));
-        const label = KIND_LABEL[kind] || 'コメント';
+        // メンバー歴(「メンバー歴 12 か月」のチャット)は加入と同じ kind なので、行の呼び名を別に作る
+        const label = kind === 'membership' ? ytMembershipRowLabel(it) : KIND_LABEL[kind] || 'コメント';
         const amount = Number(it.amount || 0) > 0 ? ` ${escapeHtml(String(it.currency || ''))} ${escapeHtml(formatNumberJa(it.amount))}` : '';
         const cls = kind === 'superchat' || kind === 'sticker' ? 'pill paid' : kind === 'text' ? 'pill' : 'pill member';
         return (

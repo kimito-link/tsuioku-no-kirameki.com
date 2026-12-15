@@ -18,6 +18,15 @@ describe('buildYtGiftBags', () => {
     expect(g.giftUsers.find((u) => u.userId === '8000000001')?.throwCount).toBe(2);
     expect(g.subApp?.history.length).toBe(3);
   });
+  it('YouTube のメンバー歴(subEvent=resub)は「メンバー歴」、加入と古い行は「メンバー加入」と出す', () => {
+    const g = buildYtGiftBags([
+      { id: 'j', userId: '8000000011', nickname: '@j', ytKind: 'membership', subEvent: 'sub', capturedAt: 1000 },
+      { id: 'm', userId: '8000000012', nickname: '@m', ytKind: 'membership', subEvent: 'resub', subMonths: 12, capturedAt: 2000 },
+      { id: 'o', userId: '8000000013', nickname: '@o', ytKind: 'membership', capturedAt: 3000 },
+      { id: 't', userId: '8000000014', nickname: '@t', ytKind: 'membership', subEvent: 'resub', ytPlatform: 'twitch', capturedAt: 4000 },
+    ], 'lv1', { now: 5000 });
+    expect(g.subApp?.history.map((h) => h.itemName)).toEqual(['サブスク', 'メンバー加入', 'メンバー歴', 'メンバー加入']);
+  });
   it('有料の応援が無ければ空', () => {
     const g = buildYtGiftBags([{ id: 'x', userId: '1', ytKind: 'text' }], 'lv1');
     expect(g.count).toBe(0);

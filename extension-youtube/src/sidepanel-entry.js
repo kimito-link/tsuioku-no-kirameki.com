@@ -23,6 +23,7 @@ import {
   buildYtReportFilename,
 } from '../../src/lib/youtube/ytReportHtml.js';
 import { formatRelativeTimeJa } from '../../src/lib/supportActivityTimeline.js';
+import { ytMembershipRowLabel } from '../../src/lib/youtube/ytMembershipEvent.js';
 import { VOICE_GPU_TIP_TEXT, VOICE_LIGHT_ACTIVE_TEXT } from '../../src/lib/voiceLagNotice.js';
 import { getYtStreamCommentsByVideoId, getYtStreamCommentsSince } from './ytIdbStore.js';
 import { screenshotErrorMessage } from '../../src/lib/captureErrors.js';
@@ -300,7 +301,7 @@ function createChatItemElement(item) {
   } else if (kind === 'membership') {
     const pill = document.createElement('span');
     pill.className = 'member-pill';
-    pill.textContent = 'メンバー加入';
+    pill.textContent = ytMembershipRowLabel(item);
     head.appendChild(pill);
   } else if (kind === 'membership_gift') {
     const pill = document.createElement('span');
@@ -532,7 +533,7 @@ async function showStoryUserDetail(user) {
       const li = document.createElement('li');
       const when = formatRelativeTimeJa(Number(r.recordedAt || 0), Date.now());
       const amount = Number(r.amount || 0) > 0 ? `【${r.currency || ''} ${formatNumberJa(r.amount)}】` : '';
-      li.textContent = `${when ? `${when} ` : ''}${amount}${String(r.text || (r.kind === 'membership' ? '（メンバー加入）' : ''))}`;
+      li.textContent = `${when ? `${when} ` : ''}${amount}${String(r.text || (r.kind === 'membership' ? `（${ytMembershipRowLabel(r)}）` : ''))}`;
       frag.appendChild(li);
     }
     listEl.appendChild(frag);
@@ -614,7 +615,7 @@ function renderSupportTimeline() {
               ? 'メンバーシップギフト'
               : r.kind === 'follow'
                 ? 'フォロー'
-                : 'メンバー加入';
+                : ytMembershipRowLabel(r);
       row.appendChild(item);
       if (Number(r.amount || 0) > 0) {
         const pt = document.createElement('span');
