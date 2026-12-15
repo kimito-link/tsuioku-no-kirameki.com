@@ -19,6 +19,7 @@
  */
 import { AD_OBS_STORAGE_PREFIX } from './adObservationLog.js';
 import { LIVE_ENDED_PREFIX } from './liveEndedFlag.js';
+import { LANE_MIRROR_V2_PREFIX, LANE_RECEIPT_V1_PREFIX, NICOAD_RANKING_SCRAPE_PREFIX } from './derivedCachePrune.js';
 
 
 /**
@@ -36,7 +37,7 @@ export const PRUNABLE_STORAGE_KEY_PREFIXES = Object.freeze([
   'nls_event_participation_',
   'nls_event_score_ranking_',
   'nls_event_voting_ranking_',
-  'nls_nicoad_ranking_',
+  NICOAD_RANKING_SCRAPE_PREFIX,
   'nls_broadcaster_profile_',
   'nls_commenter_follow_live_',
   // ★v0.1.1301(Codex レビュー指摘・重大度中): 応援レーン鏡を配信ごとキーへ分離した
@@ -46,8 +47,10 @@ export const PRUNABLE_STORAGE_KEY_PREFIXES = Object.freeze([
   //   ★どちらの値も capturedAt を持つ(laneMirror.js buildLaneMirrorSnapshot /
   //     buildLaneReceipt)ので、既存の prune 判定がそのまま使える。
   //   ★現在視聴中の lv は pruneStaleEventDomLvs が別枠で保護する。
-  'nls_lane_mirror_v2_',
-  'nls_lane_receipt_v1_',
+  //   ★2026-12-15: 実際には消す処理が無かった(pruneStaleEventDomLvs は nls_event_dom_ だけ)。
+  //     鏡・受領証・nls_nicoad_ranking_ を実際に消すのは derivedCachePrune.js(24h・10分に1回)。
+  LANE_MIRROR_V2_PREFIX,
+  LANE_RECEIPT_V1_PREFIX,
   // 2026-10-09: ハイライト台帳も配信ごとキーへ分離(highlightLedgerKeyFor)。視聴した配信の数だけ増えるので同じ巡回で掃除する。
   //   値は capturedAt(最後のハイライト時刻)を持つので既存の prune 判定がそのまま使える。現在視聴中の lv は別枠で保護される。
   'nls_highlight_ledger_v1_',
