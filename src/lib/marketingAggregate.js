@@ -12,8 +12,10 @@ import { createArrivalNoticeGate } from './arrivalNoticeRows.js';
 import { isMarketingSupportRow, paceFromViewerComments } from './viewerCommentPace.js';
 export { isMarketingSupportRow };
 import { isNiconicoAnonymousUserId } from './nicoAnonymousDisplay.js';
+import { accountKind, strongerAccountStatus } from './accountStatusKind.js';
 
 /**
+ * accountStatus は accountStatusKind.js の読み方(1=プレミアム / 0=一般 / 無し=不明)。
  * @typedef {{
  *   userId: string,
  *   nickname: string,
@@ -233,12 +235,8 @@ export function aggregateMarketingReport(comments, liveId, opts = {}) {
     const t = c.capturedAt || 0;
     timestamps.push(t);
 
-    // accountStatus（NDGR field 4）: 2=プレミアム / 1=一般 / 0・null=不明。
+    // アカウント種別は accountStatusKind.js の読み方(1=プレミアム / 0=一般 / 無し=不明)。
     // ユーザー単位では「最も強い既知の属性」を採用する（premium が一度でも付けば premium）。
-    const rowAccount =
-      typeof c.accountStatus === 'number' && (c.accountStatus === 1 || c.accountStatus === 2)
-        ? c.accountStatus
-        : 0;
     const existing = userMap.get(uid);
     if (existing) {
       existing.count++;
@@ -246,8 +244,10 @@ export function aggregateMarketingReport(comments, liveId, opts = {}) {
       if (!existing.avatarUrl && c.avatarUrl) existing.avatarUrl = c.avatarUrl;
       if (t < existing.firstAt) existing.firstAt = t;
       if (t > existing.lastAt) existing.lastAt = t;
-      if (rowAccount > (existing.accountStatus || 0)) existing.accountStatus = rowAccount;
+      const stronger = strongerAccountStatus(existing.accountStatus, c.accountStatus);
+      if (stronger !== undefined) existing.accountStatus = stronger;
     } else {
+      const accountStatus = strongerAccountStatus(undefined, c.accountStatus);
       userMap.set(uid, {
         userId: uid,
         nickname: c.nickname || '',
@@ -255,7 +255,7 @@ export function aggregateMarketingReport(comments, liveId, opts = {}) {
         count: 1,
         firstAt: t,
         lastAt: t,
-        accountStatus: rowAccount
+        ...(accountStatus !== undefined ? { accountStatus } : {})
       });
     }
   }
@@ -613,8 +613,8 @@ function compute184Stats(filtered) {
 }
 
 /**
- * accountStatus（NDGR field 4）の enum: 1=一般 / 2=プレミアム。0=未指定・null は
- * 「不明」として母数から除外する（DOM 取り込み行は accountStatus を持たないことが多い）。
+ * アカウント種別(accountStatusKind.js): 1=プレミアム / 0=一般。数が無い行(画面だけの行・
+ * 直す前に保存された通信の行)は「不明」として母数から除外する。母数は一般も数えるので常に100%にはならない。
  * @param {StoredComment[]} filtered
  * @returns {MarketingPremiumStats}
  */
@@ -622,9 +622,9 @@ function computePremiumStats(filtered) {
   let premiumCount = 0;
   let standardCount = 0;
   for (const c of filtered) {
-    const s = c.accountStatus;
-    if (s === 2) premiumCount += 1;
-    else if (s === 1) standardCount += 1;
+    const kind = accountKind(c);
+    if (kind === 'premium') premiumCount += 1;
+    else if (kind === 'standard') standardCount += 1;
   }
   const knownCount = premiumCount + standardCount;
   return {

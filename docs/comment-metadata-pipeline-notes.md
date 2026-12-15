@@ -147,13 +147,27 @@
 
 ---
 
-## 9. NDGR `account_status`（継続調査）
+## 9. NDGR `account_status`（アカウント種別）
 
-**目的**: コメント行の「プレミアム会員か」等の比率集計に使う前に、**プロトコル上の意味と実測表示の対応**を固定する。
+**公式の定義**: [n-air-app/nicolive-comment-protobuf](https://github.com/n-air-app/nicolive-comment-protobuf) の `proto/dwango/nicolive/chat/data/atoms.proto`（`syntax = "proto3"`）。
+
+```proto
+message Chat {
+  enum AccountStatus {
+    Standard = 0;
+    Premium = 1;
+  }
+  AccountStatus account_status = 4;
+}
+```
+
+`account_status` に `optional` は付いていないので、proto3 の決まりで既定値 0（Standard＝一般）は通信に**載らない**。一般の人の Chat は field 4 が無いまま届き、プレミアムの人だけ 1 が届く。
 
 | 状態 | 実装・メモ |
 |------|------------|
-| 保存 | `src/lib/ndgrDecode.js` の `decodeChat` が modifier 由来の数値を `accountStatus` として `commentRecord.js` の行に載せる（未取得は `undefined`）。 |
-| 意味付け | **公式 proto / 実機ログの突き合わせが未完了**。ニコ生 UI のバッジ（プレミアム等）と 1 対 1 で対応すると決め打ちしないこと。 |
-| 追従タスク | `SimpleNotificationV2` 等のフィールド追加・リネームがあれば `ndgrDecode` / `ndgrChatRows` を更新し、本節の対応表を更新する。 |
-| 分析利用 | ダッシュボードの「プレミアム比率」等は、**対応表が確定するまで集計対象に含めないか、ラベルに「未検証」と明記**する。 |
+| 解読（書く側） | `src/lib/ndgrDecode.js` の `decodeChat` が Chat の field 4（varint）を `accountStatus` にする。field 4 が無ければ **0（一般）を明示**する（proto3 の既定値）。来場通知から作る行は Chat ではないので `null` のまま。 |
+| 保存 | `ndgrChatsToMergeRows` → `cleanNdgrChatRows` → `foldNdgrFlushRows`（#1457）→ `createCommentEntry` / コメントDB が 0 も 1 もそのまま残す。過去ログ巡回（backfill）も同じ解読を通る。画面（DOM）から読んだ行には付かない。ほかに `accountStatus` を作る経路は無い（旧来の XML/WebSocket の `premium` 属性を読む経路はこの拡張に無い。動画のコメント API の会員情報は行に載せていない）。 |
+| 読み方（正本） | `src/lib/accountStatusKind.js`。**1 = プレミアム / 0 = 一般 / 数が無い = 不明**。2 以上は定義に無いので不明。読む側（マーケの「プレミアム会員（既知のみ）」・応援者とコメントした人の「プレミアム」「一般」の印）はここだけを通す。 |
+| 古い保存データ | #1457 より前の生放送の行は、畳み込みで種別が落ちていたので数が無い（プレミアムの人も）。だから「数が無い通信の行＝一般」とは読まず、不明にする。過去ログ巡回の行と #1457 の後の行は解読したままの数（プレミアム＝1）を持っていたので、新しい読み方でそのまま正しい。以前の読み方（1＝一般・2＝プレミアム）ではプレミアムの人を「一般」と数えていた。2 を保存する経路は無かった。#1457〜この直しの間の一般の人の行は数が無いので不明のまま。 |
+| 割合の母数 | 種別が分かる行（0 か 1）だけ。一般（0）も母数に入るので、#1436 の 184 のような「常に 100%」にはならない。 |
+| 追従タスク | proto に値が増えた・リネームされたら `ndgrDecode` / `accountStatusKind.js` と本節を更新する。実機の会員種別との突き合わせは verify issue で行う。 |

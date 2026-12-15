@@ -53,6 +53,7 @@ import {
 const MARKETING_TAKE_HOME_PLATFORMS = new Set(['youtube', 'twitch', 'kick', 'twitcasting', 'mixch', 'tiktok', 'showroom', 'whowatch']);
 import { buildCommenterFollowAnalytics } from './commenterFollowAnalytics.js';
 import { buildUserProfileLinkedLabelHtml } from './userProfileLinkHtml.js';
+import { memberAccountBadgeHtml } from './accountStatusKind.js';
 import {
   buildBroadcasterProfileMarketingCardHtml,
   BROADCASTER_PROFILE_MARKETING_CSS
@@ -4564,17 +4565,6 @@ function sectionSegment(r) {
 <svg viewBox="0 0 200 200" class="mkt-pie">${paths}</svg>
 <div class="mkt-seg-legend">${legend}</div>
 </div></section>`;
-}
-
-/**
- * accountStatus（2=プレミアム / 1=一般）から会員種別バッジ HTML を返す。不明は空。
- * @param {number|undefined} accountStatus
- * @returns {string}
- */
-function memberAccountBadgeHtml(accountStatus) {
-  if (accountStatus === 2) return '<span class="mkt-acct-badge mkt-acct-badge--prem">プレミアム</span>';
-  if (accountStatus === 1) return '<span class="mkt-acct-badge mkt-acct-badge--reg">一般</span>';
-  return '';
 }
 
 /**
