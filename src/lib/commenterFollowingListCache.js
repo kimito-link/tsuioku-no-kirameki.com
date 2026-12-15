@@ -3,6 +3,8 @@
  * chrome 依存なし。content / popup / 分析 HTML から利用。
  */
 
+import { capFollowingListMap } from './commenterFollowingListCap.js';
+
 /**
  * 再取得を抑止する鮮度。
  *
@@ -150,16 +152,23 @@ export function normalizeFollowingListMap(raw) {
 }
 
 /**
+ * uid の行を入れ、横断キャッシュ全体に上限をかける(commenterFollowingListCap.js)。
+ * 書く所(content の配信中取得・HTML レポート)はどちらもこれを通してから storage へ書くので、
+ * 上限は「書くとき」に毎回かかる(隣の upsertCommenterFollowEntry の 8000 件と同じ作り)。
+ * 入れた行は取った時刻がいちばん新しいので、上限で押し出されない。
  * @param {Record<string, CommenterFollowingListEntry>} map
  * @param {string} uid
  * @param {CommenterFollowingListEntry} entry
+ * @param {{ nowMs?: number }} [opts] 上限の古さを測る今の時刻(既定は entry.fetchedAt)
  * @returns {boolean}
  */
-export function upsertFollowingListEntry(map, uid, entry) {
+export function upsertFollowingListEntry(map, uid, entry, opts = {}) {
   const id = String(uid || '').trim();
   if (!/^\d{1,18}$/.test(id) || !entry) return false;
   if (!map || typeof map !== 'object') return false;
   map[id] = entry;
+  const nowMs = Number(opts.nowMs) > 0 ? Number(opts.nowMs) : Number(entry.fetchedAt);
+  capFollowingListMap(map, { nowMs, retryTtlMs: COMMENTER_FOLLOWING_LIST_TTL_MS });
   return true;
 }
 

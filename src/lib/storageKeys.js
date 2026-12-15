@@ -337,6 +337,8 @@ export const KEY_VIEWER_BEHAVIOR_BOARD = 'nls_viewer_behavior_board_v1';
  * v0.1.541: コメンター（数値 userId）のフォロー先 userId リスト横断キャッシュ。
  * nvapi /v1/users/{uid}/following/users（非公式・ログイン Cookie 必須）。
  * 値: { [userId]: { userIds, totalCount?, fetchedAt, status, truncated, pageCount } }
+ * 上限(書くときに毎回・commenterFollowingListCap.js): 中身のある行は新しい順に 300 名・ID 合計 3 万・30 日まで。
+ * forbidden の印(再取得を止める役)は別枠で 3000 名・180 日まで。error / login_required は 12h まで。
  */
 export const KEY_COMMENTER_FOLLOWING_LIST_CACHE = 'nls_commenter_following_list_v1';
 
