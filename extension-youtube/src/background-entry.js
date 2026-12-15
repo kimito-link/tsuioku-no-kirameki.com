@@ -15,9 +15,15 @@ import {
   YT_VOICE_MODES,
   YT_VOICE_AUTO_SELECT_QUEUE_THRESHOLD,
   YT_DEFAULT_STYLE_IDS,
-  resolveYtVoiceForChannel,
   enqueueYtVoiceItem,
 } from '../../src/lib/youtube/ytVoiceQueue.js';
+import {
+  createYtVoiceAssignLru,
+  ytVoiceLruHasWrites,
+  ytVoiceLruResolve,
+  ytVoiceLruRestoreWrites,
+  ytVoiceLruTakeWrites,
+} from '../../src/lib/youtube/ytVoiceAssignLru.js';
 import { mergeYtStreamSummary, prepareYtCommentsForIdb } from '../../src/lib/youtube/ytStreamStorePolicy.js';
 import { classifyYtWatchContentKind, summarizeChannelRecordedLives } from '../../src/lib/youtube/ytVideoWatchMeta.js';
 import { peopleInChannelCommenterIndex } from '../../src/lib/youtube/ytChannelCommenterIndex.js';
@@ -83,7 +89,6 @@ import { normalizeSubBoardPayload, subBoardSig, SUB_BOARD_KEY_PREFIX } from '../
 import { ytVoiceAssignPersistDecision, YT_VOICE_ASSIGN_PERSIST_MS } from '../../src/lib/youtube/ytVoiceAssignPersist.js';
 import { decideActiveVideoIdWrite } from '../../src/lib/youtube/ytActiveVideoId.js';
 import {
-  changedVoicePersonWrites,
   slimSummaryForStorage,
   storageJsonBytes,
   summaryChromeWriteDue,
@@ -94,6 +99,7 @@ import {
 import { capStallPage, freshStallRows } from '../../src/lib/stallTrace.js';
 import {
   appendStallRows,
+  deleteVoicePeople,
   putSummary,
   putVoicePeople,
   readAllSummaries,
@@ -320,7 +326,9 @@ const DEFAULT_VOICE_SETTINGS = Object.freeze({
  * ★v0.1.1968: 人ごとの声の割り当て(yt_voice_assignments・数百KB)の控え。束ごとに storage から読み書きすると
  *   onChanged で全ページへ新旧の値が配られ横の欄が数分止まった(PC 実測)。控えを正にし、変わったときだけ
  *   最短30秒に1回書く(src/lib/youtube/ytVoiceAssignPersist.js)。
- * @type {Record<string, any> | null}
+ * ★2026-12-15: 来た人を全員覚え続けていた(人数に比例して重く、終わりが無い)。最近来た人だけ上限つきで覚え、
+ *   それより前の人はハッシュの声にする(src/lib/youtube/ytVoiceAssignLru.js)。書くのは変わった人と忘れた人だけ。
+ * @type {import('../../src/lib/youtube/ytVoiceAssignLru.js').YtVoiceLru | null}
  */
 let voiceAssignMem = null;
 /**
@@ -381,7 +389,7 @@ function scheduleVoiceAssignFlush() {
       voiceAssignDiag.flush++;
       if (voiceAssignWrittenAt) voiceAssignDiag.gaps = [...voiceAssignDiag.gaps.slice(-19), Date.now() - voiceAssignWrittenAt];
       voiceAssignWrittenAt = Date.now();
-      await persistChangedVoices(voiceAssignMem);
+      await persistChangedVoices();
     }).catch(() => {
       voiceAssignDirty = true;
     });
@@ -406,8 +414,6 @@ let summaryRetireStarted = false;
 const summaryChromeAt = new Map();
 /** 配信ごとの、chrome.storage に最後に書いたまとめの数字(再生・コメント数・種別) @type {Map<string, string>} */
 const summaryChromeSig = new Map();
-/** @type {Record<string, string>} userKey → 最後に書いた JSON */
-const voiceSavedJson = {};
 let activeVideoMem = '';
 let activeVideoSetAt = 0;
 
@@ -496,23 +502,22 @@ try {
 }
 
 /**
- * @param {Record<string, any>} assignments
+ * 声の控えの書き出し待ち(変わった人・忘れた人)だけを IndexedDB へ書く。全員を比べ直さない。
+ * 書けなかった分は書き出し待ちへ戻し、次の機会に書く。
  */
-async function persistChangedVoices(assignments) {
-  const next = assignments && typeof assignments === 'object' ? assignments : {};
-  /** @type {Record<string, unknown>} */
-  const prev = {};
-  for (const [k, json] of Object.entries(voiceSavedJson)) {
-    try { prev[k] = JSON.parse(json); } catch { /* 壊れた1人は比べない */ }
+async function persistChangedVoices() {
+  if (!voiceAssignMem || !ytVoiceLruHasWrites(voiceAssignMem)) return;
+  const writes = ytVoiceLruTakeWrites(voiceAssignMem);
+  try {
+    if (Object.keys(writes.put).length) {
+      const res = await putVoicePeople(writes.put);
+      if (!verifiedBeforeRetire(res)) throw new Error('voice_put_unverified');
+    }
+    if (writes.remove.length) await deleteVoicePeople(writes.remove);
+  } catch {
+    ytVoiceLruRestoreWrites(voiceAssignMem, writes);
+    voiceAssignDirty = true;
   }
-  const changed = changedVoicePersonWrites(prev, next);
-  if (!changed.length) return;
-  /** @type {Record<string, unknown>} */
-  const batch = {};
-  for (const row of changed) batch[row.userKey] = row.body;
-  const res = await putVoicePeople(batch);
-  if (!verifiedBeforeRetire(res)) return;
-  for (const row of changed) voiceSavedJson[row.userKey] = JSON.stringify(row.body);
 }
 
 /** 書き出し用に置いた人数の標本の署名。同じ標本では保存しない。 @type {Map<string, string>} */
@@ -735,7 +740,7 @@ function scheduleYtChatSummaryFlush(patch) {
         await publishOneSummary(videoId, summaries[videoId]);
         if (row.voiceQueue) updates[STORAGE_KEYS.VOICE_QUEUE] = row.voiceQueue;
         if (row.voiceState) updates[STORAGE_KEYS.VOICE_STATE] = row.voiceState;
-        if (row.assignments) await persistChangedVoices(row.assignments);
+        if (row.assignments) await persistChangedVoices();
       }
       if (Object.keys(updates).length) await chrome.storage.local.set(updates);
     });
@@ -1996,8 +2001,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         try {
           const fromDb = await readAllVoices();
           if (fromDb && Object.keys(fromDb).length) {
-            voiceAssignMem = fromDb;
-            for (const [k, body] of Object.entries(fromDb)) voiceSavedJson[k] = JSON.stringify(body);
+            voiceAssignMem = createYtVoiceAssignLru(fromDb);
             if (!voiceAssignWrittenAt) voiceAssignWrittenAt = Date.now();
           }
         } catch {
@@ -2026,20 +2030,20 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         // すぐ書かないよう「いま書いた」扱いにする(作り直しが続くと書き込みが束ごとに戻るため・v0.1.1970)
         if (!voiceAssignWrittenAt) voiceAssignWrittenAt = Date.now();
       }
-      const assignmentsAtStart = voiceAssignMem || data[STORAGE_KEYS.VOICE_ASSIGNMENTS] || {};
       if (!voiceAssignMem && data[STORAGE_KEYS.VOICE_ASSIGNMENTS]) {
-        voiceAssignMem = data[STORAGE_KEYS.VOICE_ASSIGNMENTS];
+        const legacyAssignments = data[STORAGE_KEYS.VOICE_ASSIGNMENTS];
+        voiceAssignMem = createYtVoiceAssignLru(legacyAssignments);
         try {
-          const migrated = await putVoicePeople(voiceAssignMem);
+          const migrated = await putVoicePeople(legacyAssignments);
           if (verifiedBeforeRetire(migrated)) {
-            for (const [k, body] of Object.entries(voiceAssignMem)) voiceSavedJson[k] = JSON.stringify(body);
             await chrome.storage.local.remove(STORAGE_KEYS.VOICE_ASSIGNMENTS);
           }
         } catch {
           /* 読み戻せなければ古い塊は残す */
         }
       }
-      let assignments = assignmentsAtStart;
+      if (!voiceAssignMem) voiceAssignMem = createYtVoiceAssignLru({});
+      const voiceLru = voiceAssignMem;
       let voiceQueue = Array.isArray(data[STORAGE_KEYS.VOICE_QUEUE])
         ? data[STORAGE_KEYS.VOICE_QUEUE]
         : [];
@@ -2059,11 +2063,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       const enrichedIncoming = [];
       for (const rawItem of incoming) {
         if (!rawItem || !rawItem.id) continue;
-        const voice = resolveYtVoiceForChannel(rawItem.channelId || rawItem.name || 'anonymous', {
-          availableStyleIds: settings.availableStyleIds,
-          assignments,
-        });
-        assignments = voice.assignments;
+        const voice = ytVoiceLruResolve(voiceLru, rawItem.channelId || rawItem.name || 'anonymous', settings.availableStyleIds, Date.now());
 
         enrichedIncoming.push({
           ...rawItem,
@@ -2112,13 +2112,15 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
             mode: settings.mode,
             broadcasterName,
             availableStyleIds: settings.availableStyleIds,
-            assignments,
+            // 声は上で控えから決めた分を使う(この1人分だけ渡す・割り当て全体は渡さない)
+            assignments: newItem.voiceUserKey
+              ? { [newItem.voiceUserKey]: { styleId: newItem.voiceStyleId, pitchOffset: newItem.pitchOffset, speedOffset: newItem.speedOffset } }
+              : {},
           });
           voiceQueue = enq.queue;
           if (voiceQueue.length > prevLen) {
             enqueuedAny = true;
           }
-          assignments = enq.assignments;
           voiceState = {
             ...voiceState,
             effectiveMode: enq.effectiveMode,
@@ -2129,13 +2131,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       }
 
       // 声の割り当ては控えを正にし、変わったときだけ最短30秒に1回書く(v0.1.1968)
-      voiceAssignMem = assignments;
-      if (assignments !== assignmentsAtStart) voiceAssignDirty = true;
+      if (ytVoiceLruHasWrites(voiceLru)) voiceAssignDirty = true;
       const assignWrite = ytVoiceAssignPersistDecision({ dirty: voiceAssignDirty, lastWrittenAt: voiceAssignWrittenAt, now: Date.now() });
-      /** @type {any | null} */
-      let assignNow = null;
+      let assignNow = false;
       if (assignWrite === 'now') {
-        assignNow = assignments;
+        assignNow = true;
         voiceAssignDirty = false;
         voiceAssignDiag.now++;
         if (voiceAssignWrittenAt) voiceAssignDiag.gaps = [...voiceAssignDiag.gaps.slice(-19), Date.now() - voiceAssignWrittenAt];

@@ -90,6 +90,20 @@ export async function putVoicePeople(people) {
   return { stored: wrote.length, readBack, skipped };
 }
 
+/**
+ * 忘れた人(上限つきの控えから外れた人)の声を消す。消した後はハッシュの声になる(ytVoiceAssignLru.js)。
+ * @param {readonly string[]} userKeys
+ * @returns {Promise<number>} 消そうとした件数
+ */
+export async function deleteVoicePeople(userKeys) {
+  const keys = (userKeys || []).filter((k) => typeof k === 'string' && k && k.length <= 180);
+  if (!keys.length) return 0;
+  await withStore(STORE_VOICE, 'readwrite', (store) => {
+    for (const k of keys) store.delete(k);
+  });
+  return keys.length;
+}
+
 /** @returns {Promise<Record<string, unknown>>} */
 export async function readAllVoices() {
   /** @type {Record<string, unknown>} */

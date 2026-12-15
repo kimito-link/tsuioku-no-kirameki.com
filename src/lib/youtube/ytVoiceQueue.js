@@ -33,6 +33,7 @@ export function buildYtVoiceUserKey(channelId) {
 
 /**
  * チャンネルIDに対して決定論的に VOICEVOX styleId を割り当てる（同じ人には毎回同じ声）。
+ * 割り当てにある人はその声、無い人はハッシュの声。割り当ては書き換えない(返す assignments は渡したもの)。
  *
  * @param {string} channelId
  * @param {{
@@ -61,16 +62,9 @@ export function resolveYtVoiceForChannel(channelId, opts = {}) {
   const reused = Object.prototype.hasOwnProperty.call(currentMap, userKey);
   const res = resolveVoiceForUser(userKey, currentMap, availableStyleIds);
 
-  const nextAssignments = reused
-    ? currentMap
-    : {
-        ...currentMap,
-        [userKey]: {
-          styleId: res.styleId,
-          pitchOffset: res.pitchOffset,
-          speedOffset: res.speedOffset,
-        },
-      };
+  // 2026-12-15: 覚えていない人を割り当てに足さない(足すたびに全体を写すと人数に比例して重く、終わりが無い)。
+  //   声はハッシュで決まるので保存は要らない。最近の人の控えは ytVoiceAssignLru.js が上限つきで持つ。
+  const nextAssignments = currentMap;
 
   return {
     userKey,
