@@ -15,6 +15,7 @@ graph LR
   n_comeview["コメビュ(別窓)"]
   n_comeview --> n_src_extension_anonNumberClient_js["extension/anonNumberClient.js"]:::shared
   n_comeview --> n_src_extension_anonNumberClientBoot_js["extension/anonNumberClientBoot.js"]:::shared
+  n_comeview --> n_src_extension_chProgramReadIdStore_js["extension/chProgramReadIdStore.js"]:::shared
   n_comeview --> n_src_extension_comeviewLivePushClient_js["extension/comeviewLivePushClient.js"]
   n_comeview --> n_src_extension_venuePickupVoice_js["extension/venuePickupVoice.js"]:::shared
   n_comeview --> n_src_extension_venueVoicePerson_js["extension/venueVoicePerson.js"]:::shared
@@ -36,6 +37,8 @@ graph LR
   n_comeview --> n_src_lib_avatarPartsComposer_js["lib/avatarPartsComposer.js"]:::shared
   n_comeview --> n_src_lib_broadcastContext_js["lib/broadcastContext.js"]:::shared
   n_comeview --> n_src_lib_broadcastNarrativeBuilder_js["lib/broadcastNarrativeBuilder.js"]:::shared
+  n_comeview --> n_src_lib_broadcastUrl_js["lib/broadcastUrl.js"]:::shared
+  n_comeview --> n_src_lib_chProgramReadId_js["lib/chProgramReadId.js"]:::shared
   n_comeview --> n_src_lib_comeviewActions_js["lib/comeviewActions.js"]:::shared
   n_comeview --> n_src_lib_comeviewInstantRender_js["lib/comeviewInstantRender.js"]
   n_comeview --> n_src_lib_comeviewLivePush_js["lib/comeviewLivePush.js"]:::shared
@@ -50,10 +53,7 @@ graph LR
   n_comeview --> n_src_lib_commentKindnessNudge_js["lib/commentKindnessNudge.js"]:::shared
   n_comeview --> n_src_lib_commentMetaLine_js["lib/commentMetaLine.js"]:::shared
   n_comeview --> n_src_lib_commentRecord_js["lib/commentRecord.js"]:::shared
-  n_comeview --> n_src_lib_commentRecordBreakdown_js["lib/commentRecordBreakdown.js"]:::shared
-  n_comeview --> n_src_lib_commentTailBuffer_js["lib/commentTailBuffer.js"]:::shared
-  n_comeview --> n_src_lib_commentTopicLabel_js["lib/commentTopicLabel.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 85 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 91 ファイル省略（全件は storage-bus.md / metafile 参照）。
