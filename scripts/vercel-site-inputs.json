@@ -668,6 +668,7 @@
     "src/lib/supporterPowerScoring.js",
     "src/lib/supporterRanking.js",
     "src/lib/supportersGiftsSection.js",
+    "src/lib/swBackfillStaging.js",
     "src/lib/thumbSettings.js",
     "src/lib/tiktok/ttParse.js",
     "src/lib/tiktok/ttProto.js",
