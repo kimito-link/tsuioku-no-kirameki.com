@@ -22,6 +22,16 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2514',
+    date: '2026-12-17',
+    summary: 'YouTube のマーケ分析のメンバーギフトを横の欄の数にそろえました',
+    platforms: Object.freeze(['youtube']),
+    items: Object.freeze([
+      'YouTube のマーケ分析「この配信の記録」で、メンバーシップギフトを Twitch の言葉「ギフトサブ」ではなく横の欄と同じ「メンバーギフト」で出すようにしました',
+      '10件まとめて贈ったギフトは、マーケ分析でも 1件ではなく横の欄と同じ 10件と数えるようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2513',
     date: '2026-12-17',
     summary: 'マーケ分析で配信者本人を数えないようにしました',
@@ -228,18 +238,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       '横の欄・会場に出ていたコメントが YouTube のチャットで消されたら、開き直さなくてもすぐ一覧から外れるようにしました',
       '横の欄を開いた直後に出る記録の件数も、消されたコメントを除いた数にそろえました',
       'スーパーチャットなど受け取ったお金のあるコメントは、消されても今まで通り残します',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2494',
-    date: '2026-12-16',
-    summary: 'YouTube で消されたコメントを数えなくなります',
-    platforms: Object.freeze(['youtube']),
-    items: Object.freeze([
-      'YouTube のチャットで消されたコメント（本人の取り消し・モデレーターの削除）を、新しいコメントとして記録しないようにしました',
-      '記録したあとで消されたコメントは、記録から消さずに「消された」印を付け、コメント数・コメントした人・応援者ランキング・HTML レポート・マーケ分析の数から外します',
-      'スーパーチャットなど受け取ったお金のあるコメントは、消されても金額の合計に残します',
-      '印の無い以前の記録は、今まで通り数えます',
     ]),
   })
 ]);

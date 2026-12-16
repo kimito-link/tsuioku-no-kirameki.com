@@ -24,6 +24,18 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2494',
+    date: '2026-12-16',
+    summary: 'YouTube で消されたコメントを数えなくなります',
+    platforms: Object.freeze(['youtube']),
+    items: Object.freeze([
+      'YouTube のチャットで消されたコメント（本人の取り消し・モデレーターの削除）を、新しいコメントとして記録しないようにしました',
+      '記録したあとで消されたコメントは、記録から消さずに「消された」印を付け、コメント数・コメントした人・応援者ランキング・HTML レポート・マーケ分析の数から外します',
+      'スーパーチャットなど受け取ったお金のあるコメントは、消されても金額の合計に残します',
+      '印の無い以前の記録は、今まで通り数えます',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2493',
     date: '2026-12-16',
     summary: 'YouTube のメンバーギフトを件数で数えます',
