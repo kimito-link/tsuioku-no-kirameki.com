@@ -254,7 +254,7 @@
 
 - **応援レーン集約(誰が候補か)** — 保存コメント行を userId 単位に畳み込みレーン候補を作る唯一の集約正本(popup/venue 共通)
   - `src/lib/userLaneCandidatesFromStorage.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 128</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 129</summary>
 
 - `api/event-ranking.js` — イベント💎ランキングの「公式更新以降 +X」「推定イベントpt」用のサーバ側スナップショット（2026-11-21）。
 - `scripts/council-trial.mjs` — 会議メンバー候補を「本番と同じ条件」で一斉に試す使い捨て計器。
@@ -379,6 +379,7 @@
 - `src/lib/youtube/ytChannelCommenterIndex.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/youtube/ytChatEchoDedupe.js` — 自分の送ったコメントが「2回」記録・読み上げされるのを防ぐ(0.1.1905・2026-11-06 りんく実機)。
 - `src/lib/youtube/ytConcurrentViewers.js` — YouTube の同時視聴者数を、ページの埋め込みと updated_metadata から読む（純関数）
+- `src/lib/youtube/ytOwnChannelCount.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/youtube/ytSupportRanking.js` — YouTube Live 配信ごとの応援者ランキング集計・差分更新（通貨別・純関数）
 - `src/lib/yukkuriBroadcastSummary.js` — 放送終了後の HTML レポート / マーケ分析の頭にくる「ゆっくり解説風」要約セクション。
 - `src/server/eventRankingSnapshot.js` — イベント💎ランキングの「サーバ側スナップショット」純関数群（2026-11-21 Phase 2）。
@@ -407,7 +408,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 394</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 396</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -460,6 +461,7 @@
 - `src/extension/hydrateNicoVideoVenueMore.js` — 横の欄の気持ちの色の一覧を、押した分だけ足して描く(v0.1.2308)。
 - `src/extension/live-total-entry.js` — `/live/total/` 総合ランキング(ニコ生・ギフト/広告/コメント)の描画。
 - `src/extension/pageCaptureGaugePaint.js` — 詳しい状況の取り込み計器を、既存の再描画の中で描く(新しいタイマーなし)。
+- `src/extension/popup/influenceLane.js` — ポップアップの顔レーンへ、影響力の印を付ける。
 - `src/extension/popup/nlMainScrollGuard.js` — `.nl-main` のユーザー操作・最下部貼り付き状態を管理し、refresh で閲覧位置を奪わないようにする。
 - `src/extension/popup/renderAcquisitionDashboard.js` — renderAcquisitionDashboard — 開発者モニタの「データ取得率」ダッシュボードを描く。
 - `src/extension/popup/videoBoardScrollAnchor.js` — 動画ボード(#nlsb-viewer-behavior-board)や「▼ 続きを見る」の追記で
@@ -474,6 +476,7 @@
 - `src/extension/venueDockLayout.js` — タイトルと応援者を席の上、操作と発言欄を箱の下に置く。
 - `src/extension/venueFirstHint.js` — 初めて配信ページを開いた人に、一度だけ「記録しています・ここが会場モード」と知らせる吹き出し。
 - `src/extension/venueHeaderFoldMount.js` — 「ほか N件」の開閉をこの PC に残す。ボタンと件数は lib の venueHeaderFold.js。
+- `src/extension/venueInfluenceMark.js` — 会場の吹き出しへ、影響力の印を付ける。初めて付いた5秒だけ色を濃くし、読み上げは設定がオンのときだけ。
 - `src/extension/venueKeyScroll.js` — 2026-12-16 りんく(タッチパッドのノートPC)「マウスなしでも会場を動かせるように」。
 - `src/extension/venueOfficialBoard.js` — 会場の「応援者トップ」の右に、そのサービス公式の応援ランキング(上位3人)を出す(DOM の配線)。
 - `src/extension/venuePickupDrag.js` — v0.1.1899 PICK UP の吹き出しをドラッグで動かし、位置を覚える(りんく「ドラッグでうごかせるようにしておきたい」)。
@@ -816,7 +819,7 @@
   - `src/lib/voicePlayer.js`
   - `src/lib/voiceReadQueue.js`
   - `src/lib/voiceAgeGate.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 85</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 86</summary>
 
 - `app/live-view-demo-voice.js` — スマホ版デモ(/live-view?v=demo)の読み上げ。この端末のブラウザの声(speechSynthesis)で、デモのコメントを読む。
 - `app/live-view-dock.js` — 2026-12-05: スマホ WEB版の丸ボタン(🗣 読み上げ・🎪 会場・🔇 音・🚫 非表示・🔔 通知・📤 共有・✍ コメント)を
@@ -836,6 +839,7 @@
 - `scripts/verify-voice-isolated-extension.mjs` — 偽エンジンだけを向く拡張の一時コピーで、既存のverify:extensionを実行する。
 - `scripts/voice-reading-corpus.mjs` — 配信コメントでよく出る書き方の見本(読み上げの読み間違いを洗い出す計器の入力)。
 - `src/extension/phoneVoicePublisher.js` — v0.1.1740: status.html?publisher=1 の「スマホへ声を送る係」の配線(本物の VOICEVOX・WebCodecs・chrome.storage・fetch)。
+- `src/extension/popup/wireInfluenceAnnounce.js` — 影響力のある視聴者の人数を読み上げるか。既定はオフ。
 - `src/extension/popup/wirePanelVoiceReadingButton.js` — パネルの「読み上げ」を会場と同じ ON/OFF にする。
 - `src/extension/popup/wireVoiceChorusToggle.js` — ポップアップの「合唱」の配線(2026-11-12)。
 - `src/extension/popup/wireVoiceGpuTip.js` — ポップアップの読み上げ欄に出す「VOICEVOX を GPU にすると速くなる」案内の配線(2026-11-03 りんく「POP とか会場モードに記載すべき」)。
@@ -1425,7 +1429,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 493</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 495</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1566,6 +1570,7 @@
 - `src/extension/anonNumberClientBoot.js` — 匿名番号の台帳を読む係(anonNumberClient.js)を、各拡張文書で1行 import するだけで起動する。
 - `src/extension/cloak-failsafe-entry.js` — 幕(cloak)を外す【最速の保険】だけを担う極小エントリ。
 - `src/extension/emotionColorOverrideLoad.js` — 直した言葉の色を、開いたときに1回だけ読む。
+- `src/extension/influenceCacheClient.js` — 影響力の人数を、この PC の控えへ書く。コメント本文は受け取らない。
 - `src/extension/nico-video-watch-entry.js` — ニコニコ動画の通常動画（sm / so / nm）向けの小さい入口。
 - `src/extension/offscreen-entry.js` — feat/multitab-scale-globalcap（2026-05-31）: コメント IDB の「常駐・単一書き手」を担う
 - `src/extension/orphanTabAutoReloadHost.js` — 放送ページ(content script の一番外側)で、拡張の入れ替え後に古い版のまま止まったページを自分で読み込み直す見回りを始める。
@@ -1663,6 +1668,7 @@
 - `src/lib/improvementHistory.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/improvementLedger.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/improvementStaleness.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/influentialViewer.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/initShadeDismissPolicy.js` — 初回ロードの幕(シェード)を【いつ畳むか】を決める純関数。
 - `src/lib/initShadeFailsafe.js` — 初回ロード幕(.nl-init-shade)の CSS フェイルセーフとクラスの乖離を断つ純関数。
 - `src/lib/instrumentSpec.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1927,7 +1933,8 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (4版)
+### 💾 記録件数 (5版)
+- `v0.1.2504` 2026-12-16 — 保存が混み合っても古いコメントが消えないように
 - `v0.1.2496` 2026-12-16 — 会場に縦のスクロールバーを付けました
 - `v0.1.2495` 2026-12-16 — YouTube で消されたコメントがすぐ一覧から外れます
 - `v0.1.2493` 2026-12-16 — YouTube のメンバーギフトを件数で数えます
@@ -1946,6 +1953,7 @@
 - `v0.1.2485` 2026-12-15 — ポップアップの人数がレポートと同じ数になりました
 
 ### 🏟 会場・席 (8版)
+- `v0.1.2504` 2026-12-16 — 保存が混み合っても古いコメントが消えないように
 - `v0.1.2503` 2026-12-16 — 保存が混み合った時のギフトが消えないように
 - `v0.1.2501` 2026-12-16 — メディアキットの応援者から配信者本人を外しました
 - `v0.1.2500` 2026-12-16 — 応援タイムラインの「◯日前」の誤表示を直しました
@@ -1953,16 +1961,18 @@
 - `v0.1.2496` 2026-12-16 — 会場に縦のスクロールバーを付けました
 - `v0.1.2495` 2026-12-16 — YouTube で消されたコメントがすぐ一覧から外れます
 - `v0.1.2491` 2026-12-16 — 会場をマウスなしでも動かせるようになりました
-- `v0.1.2484` 2026-12-15 — レポートとマーケ分析のコメント速度と区間をそろえました
 
-### 🎁 ギフト (5版)
+### 🎈 吹き出し (1版)
+- `v0.1.2504` 2026-12-16 — 保存が混み合っても古いコメントが消えないように
+
+### 🎁 ギフト (4版)
 - `v0.1.2503` 2026-12-16 — 保存が混み合った時のギフトが消えないように
 - `v0.1.2502` 2026-12-16 — ギフト取得の詰まり警告と時間帯の図を直しました
 - `v0.1.2493` 2026-12-16 — YouTube のメンバーギフトを件数で数えます
 - `v0.1.2485` 2026-12-15 — ポップアップの人数がレポートと同じ数になりました
-- `v0.1.2484` 2026-12-15 — レポートとマーケ分析のコメント速度と区間をそろえました
 
-### 🔊 読み上げ (3版)
+### 🔊 読み上げ (4版)
+- `v0.1.2504` 2026-12-16 — 保存が混み合っても古いコメントが消えないように
 - `v0.1.2501` 2026-12-16 — メディアキットの応援者から配信者本人を外しました
 - `v0.1.2497` 2026-12-16 — パソコンの声のとき VOICEVOX の案内を出します
 - `v0.1.2491` 2026-12-16 — 会場をマウスなしでも動かせるようになりました
