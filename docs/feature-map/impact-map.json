@@ -3070,6 +3070,20 @@
       ]
     },
     {
+      "file": "src/lib/influentialViewer.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/instantPushDiag.js",
       "featureCount": 3,
       "features": [
@@ -3449,6 +3463,20 @@
     },
     {
       "file": "src/lib/platform/followerCountSample.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/platform/followerSampleStore.js",
       "featureCount": 3,
       "features": [
         "content",
@@ -4529,6 +4557,18 @@
     },
     {
       "file": "src/extension/venueHeaderFoldMount.js",
+      "featureCount": 2,
+      "features": [
+        "content",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/extension/venueInfluenceMark.js",
       "featureCount": 2,
       "features": [
         "content",
@@ -5665,18 +5705,6 @@
       "labels": [
         "Web版 追憶のきらめき ランキング(/live/)",
         "状態速報ページ"
-      ]
-    },
-    {
-      "file": "src/lib/platform/followerSampleStore.js",
-      "featureCount": 2,
-      "features": [
-        "content",
-        "popup"
-      ],
-      "labels": [
-        "記録エンジン(watchページ常駐)",
-        "ポップアップ(応援レーン)"
       ]
     },
     {
@@ -6936,6 +6964,16 @@
       ]
     },
     {
+      "file": "src/extension/influenceCacheClient.js",
+      "featureCount": 1,
+      "features": [
+        "content"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)"
+      ]
+    },
+    {
       "file": "src/extension/live-ranking-entry.js",
       "featureCount": 1,
       "features": [
@@ -7076,6 +7114,16 @@
       ]
     },
     {
+      "file": "src/extension/popup/influenceLane.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/extension/popup/init/devMonitorExport.js",
       "featureCount": 1,
       "features": [
@@ -7157,6 +7205,16 @@
     },
     {
       "file": "src/extension/popup/wireEmotionColorControls.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/extension/popup/wireInfluenceAnnounce.js",
       "featureCount": 1,
       "features": [
         "popup"
@@ -9343,6 +9401,26 @@
       ],
       "labels": [
         "状態速報ページ"
+      ]
+    },
+    {
+      "file": "src/lib/influenceMomentAnalytics.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/influenceMomentSection.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
       ]
     },
     {
@@ -13177,6 +13255,16 @@
     },
     {
       "file": "src/lib/youtube/ytSplitPersist.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/youtube/ytSupportRanking.js",
       "featureCount": 1,
       "features": [
         "popup"
