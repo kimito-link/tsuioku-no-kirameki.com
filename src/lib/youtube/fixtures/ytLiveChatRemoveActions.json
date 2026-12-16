@@ -1,0 +1,27 @@
+{
+  "_note": "YouTube のチャット欄が受け取る操作(yt-action 'yt-live-chat-actions' の args[0])の形。名前と欄は xenova/chat-downloader(sites/youtube.py の _KNOWN_REMOVE_ACTION_TYPES・_KNOWN_REPLACE_ACTION_TYPES)と LiveTL/HyperChat(src/ts/typings/ytc.d.ts)に合わせた。id・UC… は作り物。",
+  "added": [
+    { "addChatItemAction": { "item": { "liveChatTextMessageRenderer": { "id": "ChwKGkNKdWJhbm5lZDAx", "authorExternalChannelId": "UCbannedbannedbannedbann", "authorName": { "simpleText": "@spam" }, "message": { "runs": [{ "text": "宣伝1" }] }, "timestampUsec": "1765000000000000" } }, "clientId": "c1" } },
+    { "addChatItemAction": { "item": { "liveChatTextMessageRenderer": { "id": "ChwKGkNKdWZhbjAwMDAx", "authorExternalChannelId": "UCfanfanfanfanfanfanfanf", "authorName": { "simpleText": "@fan" }, "message": { "runs": [{ "text": "こんばんは" }] }, "timestampUsec": "1765000001000000" } } } },
+    { "addChatItemAction": { "item": { "liveChatPaidMessageRenderer": { "id": "ChwKGkNKdWJhbm5lZHBhaWQ", "authorExternalChannelId": "UCbannedbannedbannedbann", "authorName": { "simpleText": "@spam" }, "purchaseAmountText": { "simpleText": "¥500" }, "timestampUsec": "1765000002000000" } } } },
+    { "addChatItemAction": { "item": { "liveChatTextMessageRenderer": { "id": "ChwKGkNKdWJhbm5lZDAy", "authorExternalChannelId": "UCbannedbannedbannedbann", "authorName": { "simpleText": "@spam" }, "message": { "runs": [{ "text": "宣伝2" }] }, "timestampUsec": "1765000003000000" } } } }
+  ],
+  "removeOne": [
+    { "removeChatItemAction": { "targetItemId": "ChwKGkNKdWZhbjAwMDAx" } }
+  ],
+  "removeByAuthor": [
+    { "removeChatItemByAuthorAction": { "externalChannelId": "UCbannedbannedbannedbann" } }
+  ],
+  "markOne": [
+    { "markChatItemAsDeletedAction": { "deletedStateMessage": { "runs": [{ "text": "[メッセージが撤回されました]" }] }, "targetItemId": "ChwKGkNKdWZhbjAwMDAx" } }
+  ],
+  "markByAuthor": [
+    { "markChatItemsByAuthorAsDeletedAction": { "deletedStateMessage": { "runs": [{ "text": "[メッセージが削除されました]" }] }, "externalChannelId": "UCbannedbannedbannedbann" } }
+  ],
+  "replace": [
+    { "replaceChatItemAction": { "targetItemId": "ChwKGkNKdXRlbXAwMDAx", "replacementItem": { "liveChatTextMessageRenderer": { "id": "ChwKGkNKdXJlYWwwMDAx", "authorExternalChannelId": "UCfanfanfanfanfanfanfanf", "message": { "runs": [{ "text": "自分のコメント" }] } } } } }
+  ],
+  "replayWrapped": [
+    { "replayChatItemAction": { "actions": [{ "removeChatItemAction": { "targetItemId": "ChwKGkNKdXJlcGxheTAx" } }], "videoOffsetTimeMsec": "120000" } }
+  ]
+}

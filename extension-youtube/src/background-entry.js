@@ -56,6 +56,7 @@ import {
   deleteYtCommentPksAcrossVideos,
   getYtCommentsByPks,
   markYtStreamCommentsDeletedIdb,
+  markYtStreamCommentsDeletedByChannelIdb,
 } from './ytIdbStore.js';
 import { createYtViewerSampler } from '../../src/lib/youtube/ytViewerSampler.js';
 import { YT_CHAT_DELETED_ROWS, ytChatDeletedHintKey, ytMergeChatDeletedHint } from '../../src/lib/youtube/ytChatDeleted.js';
@@ -1963,12 +1964,15 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     const p = message.payload || {};
     const vid = String(p.videoId || extractVideoIdFromSender(sender) || '').trim();
     const ids = Array.isArray(p.ids) ? p.ids.map(String).slice(0, 500) : [];
+    // 人ごとの削除(非表示・タイムアウト・ブロック)は、もう記録したその人の行すべて(ytChatRemoval.js)
+    const channelIds = Array.isArray(p.channelIds) ? p.channelIds.map(String).filter((c) => /^UC[\w-]{22}$/.test(c)).slice(0, 50) : [];
     const tabId = sender?.tab?.id;
     runSerialized(async () => {
-      if (!vid || !ids.length) return 0;
+      if (!vid || (!ids.length && !channelIds.length)) return 0;
       /** @type {string[]} */
       const hidden = [];
-      const marked = await markYtStreamCommentsDeletedIdb(vid, ids, Date.now(), hidden);
+      const now = Date.now();
+      const marked = (await markYtStreamCommentsDeletedIdb(vid, ids, now, hidden)) + (await markYtStreamCommentsDeletedByChannelIdb(vid, channelIds, now, hidden));
       if (hidden.length) {
         // 「記録 N 件」の速い数のための控え(行を読まずに数える数から引く・ytIdbStore.countYtStreamComments)
         try {

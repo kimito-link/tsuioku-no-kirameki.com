@@ -26,7 +26,7 @@ describe('消されたコメント: 速い数と横の欄の配線', () => {
     const src = read('extension-youtube/src/background-entry.js');
     const at = src.indexOf("message.type === 'YT_CHAT_DELETED'");
     const block = src.slice(at, at + 2500);
-    expect(block).toMatch(/markYtStreamCommentsDeletedIdb\(vid, ids, Date\.now\(\), hidden\)/);
+    expect(block).toMatch(/markYtStreamCommentsDeletedIdb\(vid, ids, now, hidden\)/);
     expect(block).toMatch(/ytMergeChatDeletedHint\(/);
     expect(block).toMatch(/chrome\.runtime\.sendMessage\(notice\)/);
     expect(block).toMatch(/chrome\.tabs\.sendMessage\(tabId, notice, \{ frameId: 0 \}\)/);

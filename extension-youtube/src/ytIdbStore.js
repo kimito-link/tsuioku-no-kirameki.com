@@ -441,6 +441,45 @@ export async function markYtStreamCommentsDeletedIdb(videoId, ids, at, hiddenOut
 }
 
 /**
+ * 人ごとの削除(非表示・タイムアウト・ブロック): その配信で、もう記録した指定の人(UC…)の行すべてに印を付ける(行は消さない)。
+ *   付け方・数え方は markYtStreamCommentsDeletedIdb と同じ(ytChatDeleted.js)。
+ * @param {string} videoId
+ * @param {string[]} channelIds
+ * @param {number} at
+ * @param {string[]} [hiddenOut]
+ * @returns {Promise<number>}
+ */
+export async function markYtStreamCommentsDeletedByChannelIdb(videoId, channelIds, at, hiddenOut) {
+  const vid = String(videoId || '').trim();
+  const want = new Set((Array.isArray(channelIds) ? channelIds : []).map((c) => String(c || '').trim()).filter(Boolean));
+  if (!vid || !want.size) return 0;
+  const db = await openYtCommentsDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([STORE_COMMENTS], 'readwrite');
+    const store = tx.objectStore(STORE_COMMENTS);
+    let marked = 0;
+    const req = store.index(INDEX_BY_VIDEO_ID).openCursor(IDBKeyRange.only(vid));
+    req.onsuccess = () => {
+      const cur = req.result;
+      if (!cur) return;
+      const row = cur.value;
+      if (row && want.has(String(row.channelId || ''))) {
+        const next = ytMarkRowDeleted(row, at);
+        if (next) {
+          cur.update(next);
+          marked += 1;
+          if (Array.isArray(hiddenOut) && ytIsHiddenDeletedRow(next)) hiddenOut.push(String(next.pk));
+        }
+      }
+      cur.continue();
+    };
+    tx.oncomplete = () => resolve(marked);
+    tx.onerror = () => reject(tx.error || new Error('idb_mark_deleted_failed'));
+    tx.onabort = () => reject(tx.error || new Error('idb_mark_deleted_aborted'));
+  });
+}
+
+/**
  * 指定した pk の記録を消し、その配信の残りの件数を返す(切り替えで混ざった分の片付け用)。
  * @param {string} videoId
  * @param {string[]} pks
