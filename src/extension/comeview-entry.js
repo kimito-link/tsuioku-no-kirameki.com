@@ -27,8 +27,10 @@ import {
   KEY_CH_PROGRAM_ALIAS,
   KEY_COMEVIEW_WINDOW_GEOMETRY,
   KEY_LAST_WATCH_URL,
-  KEY_USER_COMMENT_PROFILE_CACHE
+  KEY_USER_COMMENT_PROFILE_CACHE,
+  watchSnapshotStorageKey
 } from '../lib/storageKeys.js';
+import { correctBeginBasedVposRowsForSnapshot } from '../lib/vposBase.js';
 import {
   KEY_VOICE_ASSIGNMENTS,
   KEY_VOICE_READ_NAME_ENABLED,
@@ -2187,8 +2189,11 @@ async function readCanonicalCommentsWithTotal(lv, recent) {
   }
   try {
     const tKey = tailStorageKey(lv);
-    const bag = await chrome.storage.local.get(tKey);
+    const snapKey = watchSnapshotStorageKey(lv);
+    const bag = await chrome.storage.local.get([tKey, snapKey]);
     rows = combineCanonicalComeviewRows(rows, Array.isArray(bag[tKey]) ? bag[tKey] : []);
+    // 配信開始に vpos を足して保存した行は、読むときだけ vposBaseTime 基準の時刻に(lib/vposBase.js・保存は書き換えない)
+    rows = correctBeginBasedVposRowsForSnapshot(rows, bag[snapKey], lv);
   } catch {
     /* テールは任意 */
   }
