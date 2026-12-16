@@ -5,6 +5,8 @@ const maxWorkers = Math.max(1, Math.min(4, os.cpus()?.length || 4));
 
 export default defineConfig({
   test: {
+    // 一時リポを作る検査は、全件と並走すると git の待ちだけで 5 秒を超える。
+    testTimeout: 60000,
     environment: 'node',
     // ★happy-dom のテストで、HTML に書いた iframe・CSS・script を本物のネットから取りに行かない(2026-12-11)。
     //   mirrorSanitize.test.js の evil.example や giftPanelShape.test.js の gift.nicovideo.jp に
