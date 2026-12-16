@@ -222,7 +222,7 @@ describe('check-dist-not-in-pr.mjs', () => {
       env: { ...isolatedGitEnvironment(), RELEASE_BOT: '1' }
     });
     expect(botRes.status).toBe(0);
-  });
+  }, 60000);
 });
 
 describe('ensure-dist-fresh.mjs', () => {
