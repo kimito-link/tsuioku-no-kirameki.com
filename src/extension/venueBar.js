@@ -2883,13 +2883,19 @@ export function mountVenueBarButton(options = {}) {
     window.clearTimeout(venueSwallow.timer);
     venueSwallow = null;
   };
+  /** @type {number | null} */
+  let venueDragPointerId = null;
   seatsHost.addEventListener('pointerdown', (e) => {
     // 左ボタンのみ。スクロールバー上のドラッグは OS に任せる(配信操作を邪魔しない)。
     if (e.button !== 0) return;
     clearVenueSwallow(); // 前のドラッグの飲み込みが残っていても、新しい操作の click は通す
     venueDrag = beginVenueDrag(e.clientY, seatsHost.scrollTop, e.pointerType);
     seatsHost.classList.add('nlsb-is-grabbing');
+    // 顔はリンクと画像。ブラウザの標準ドラッグが pointermove を奪うので、掴んで席の外でも動かす。
+    venueDragPointerId = e.pointerId;
+    try { seatsHost.setPointerCapture(e.pointerId); } catch { /* 掴めない環境でも席の中では動く */ }
   });
+  seatsHost.addEventListener('dragstart', (e) => { e.preventDefault(); });
   seatsHost.addEventListener('pointermove', (e) => {
     if (!venueDrag.active) return;
     const r = updateVenueDrag(venueDrag, e.clientY, venueDragMaxScroll());
@@ -2904,6 +2910,11 @@ export function mountVenueBarButton(options = {}) {
     const { state, wasDrag } = endVenueDrag(venueDrag);
     venueDrag = state;
     seatsHost.classList.remove('nlsb-is-grabbing');
+    if (venueDragPointerId != null) {
+      const id = venueDragPointerId;
+      venueDragPointerId = null;
+      try { if (seatsHost.hasPointerCapture(id)) seatsHost.releasePointerCapture(id); } catch { /* もう放している */ }
+    }
     if (wasDrag) {
       // 直後の click(席リンク)を1回だけ飲み込む(ドラッグで指を離した位置のリンクへ飛ばない)。
       clearVenueSwallow();
@@ -2918,8 +2929,12 @@ export function mountVenueBarButton(options = {}) {
     }
   };
   seatsHost.addEventListener('pointerup', endVenueDragHandler);
-  seatsHost.addEventListener('pointerleave', endVenueDragHandler);
   seatsHost.addEventListener('pointercancel', endVenueDragHandler);
+  seatsHost.addEventListener('lostpointercapture', endVenueDragHandler);
+  seatsHost.addEventListener('pointerleave', () => {
+    if (venueDragPointerId != null && seatsHost.hasPointerCapture(venueDragPointerId)) return;
+    endVenueDragHandler();
+  });
 
   // 中央の映像セーフエリア(UI を置かず、配信映像を常に見せる)。
   const safeArea = document.createElement('div');
