@@ -18,9 +18,9 @@ function flushBlock() {
 }
 
 describe('flushNdgrChatRowsBatch は NDGR 行に書かれた時刻を入れてから保存する', () => {
-  it('stampNdgrRowsCapturedAt を backfill と同じ programBeginAtMs で呼ぶ', () => {
+  it('stampNdgrRowsCapturedAt を backfill と同じ vpos の基準（currentVposBaseMs）で呼ぶ', () => {
     const block = flushBlock();
-    expect(block).toMatch(/stampNdgrRowsCapturedAt\(merged, \{[^}]*programStartMs: programBeginAtMs/);
+    expect(block).toMatch(/stampNdgrRowsCapturedAt\(merged, \{[^}]*programStartMs: currentVposBaseMs\(\)/);
   });
   it('番組が終わっているか（埋め込みデータ / 画面）を渡す', () => {
     const block = flushBlock();

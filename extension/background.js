@@ -2011,6 +2011,11 @@ async function runBackfillBgKickTick() {
             hb.programBeginAtMs != null && Number.isFinite(Number(hb.programBeginAtMs))
               ? Number(hb.programBeginAtMs)
               : null,
+          // vpos の基準(vposBaseTime)。無ければ SW 側で programBeginAtMs に落ちる(lib/vposBase.js)。
+          vposBaseAtMs:
+            hb.vposBaseAtMs != null && Number.isFinite(Number(hb.vposBaseAtMs))
+              ? Number(hb.vposBaseAtMs)
+              : null,
           deterministic: hb.deterministic === true,
           tabId: undefined,
           mirrorLegacyProgress: false,
