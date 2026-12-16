@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1668 件
+## ⚠️ 役割コメントが無いソース 18 / 1669 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1309,7 +1309,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3515)
+- 📁 **src/** (3518)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1763,7 +1763,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3080)
+  - 📁 **lib/** (3083)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3801,6 +3801,9 @@
     - `pendingChangelog.test.js`
     - `perfDiag.js` — 複数タブ paint 負荷の診断スナップショット。
     - `perfDiag.test.js`
+    - `persistRowLiveIdRoute.js` — 保存待ちのコメント行を【拾った配信】の記録へ書くための純関数群(storage は呼び出し側が渡す)。
+    - `persistRowLiveIdRoute.test.js`
+    - `persistRowLiveIdRoute.wiring.test.js`
     - `persistThrottle.js` — v0.1.431: 連続フラッシュの合間にイベントループへ制御を返す既定の yield。
     - `persistThrottle.test.js`
     - `persistableCommentRow.js` — v0.1.362: DOM ハーベスト経路で拾ったコメント行を `nls_comments_<lv>` に保存して
