@@ -93,6 +93,14 @@ describe('buildMediaKitHtml', () => {
     expect(doc.body.textContent).toContain('コメント数は公式表示値を優先');
   });
 
+  it('同時視聴者数の出所: ニコ生は推定値、ページに同接が出るサービスは分析レポートの「最大同接」と同じ数え方と書く', () => {
+    const nico = parse(buildMediaKitHtml(BASE_STATS, {})).body.textContent;
+    expect(nico).toContain('同時視聴者数は配信中サンプルの推定値です。公式の同時接続数ではありません。');
+    const yt = parse(buildMediaKitHtml(BASE_STATS, { omitVisitorTotal: true, platformId: 'youtube' })).body.textContent;
+    expect(yt).toContain('同時視聴者数は、配信ページに出ている同時視聴者数を配信中に記録した値です（読めなかったときだけ推定値）。分析レポートの「最大同接」と同じ数え方です。');
+    expect(yt).not.toContain('公式の同時接続数ではありません');
+  });
+
   it('欠損値はすべてハイフン表示にし、0と区別する', () => {
     const doc = parse(buildMediaKitHtml(BASE_STATS));
     const rows = [...doc.querySelectorAll('tbody tr')];
