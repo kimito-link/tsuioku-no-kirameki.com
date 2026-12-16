@@ -9,7 +9,7 @@ import {
   isBroadcastId,
   isNicoLiveWatchUrl,
   isNicoVideoJpHost
-} from '../lib/broadcastUrl.js';
+} from '../lib/broadcastUrl.js'; import { nonYoutubeVideoPageUrl } from '../lib/videoWatch/videoIdentity.js';
 import { mountVenueBarButton } from './venueBar.js';
 import { createPageWatchScheduler } from '../lib/pageWatchScheduler.js';
 import { isVenuePageHidden } from '../lib/venuePaintSchedule.js';
@@ -3997,7 +3997,7 @@ function ensureInlinePopupIframe(host) {
       //   「(取得中...)」で永続的に固まる（F5 でも背景のままなので直らない）。
       //   liveId 変数は background タブだと初期に未確定のことがある
       //   （tickFromInterval の syncLiveIdFromLocation が visible 時のみ走るため）。
-      //   自タブの URL は常に権威があり即座に取れるので window.location を最優先で読む。
+      //   自タブの URL は常に権威があり即座に取れるので window.location を最優先で読む。動画(lv が無い)は nlpage に焼く。
       const u = new URL(chrome.runtime.getURL('popup.html'));
       u.searchParams.set('inline', '1');
       const ownLv = String(
@@ -4007,7 +4007,7 @@ function ensureInlinePopupIframe(host) {
         .toLowerCase();
       // チャンネル放送（/watch/ch…）も自タブ ID として渡す。lv だけに絞ると ch タブの
       //   パネルが自分の ID を持てず、前面の別タブの放送を表示してしまう。
-      if (isBroadcastId(ownLv)) u.searchParams.set('lv', ownLv);
+      if (isBroadcastId(ownLv)) u.searchParams.set('lv', ownLv); else { const videoPage = nonYoutubeVideoPageUrl(window.location.href); if (videoPage) u.searchParams.set('nlpage', videoPage); }
       // v0.1.1092: コメント即時プッシュレーン(storage迂回)の照合 nonce。lv と同じく
       //   自タブ内で完結する経路で iframe へ渡す(postMessage 側は data.nonce で照合する)。
       u.searchParams.set(NLS_LIVE_COMMENT_PUSH_NONCE_PARAM, ensureInstantPushNonce());

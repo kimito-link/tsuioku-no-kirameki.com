@@ -13,11 +13,11 @@ import { withVideoBoardScrollAnchor } from './popup/videoBoardScrollAnchor.js';
 import { VIEWER_BEHAVIOR_PENDING_WORD } from '../lib/viewerBehavior.js';
 import { reactionHeatCss } from '../lib/videoWatch/reactionHeat.js';
 import { wireVideoLanePersonDetail } from './wireVideoLanePersonDetail.js';
-import { videoIdentityFromUrl, videoCardWrapMatchesIdentity, videoPageUrlOfTab } from '../lib/videoWatch/videoIdentity.js';
+import { videoIdentityFromUrl, videoCardWrapMatchesIdentity, videoPageUrlOfTab, nonYoutubeVideoPageUrl } from '../lib/videoWatch/videoIdentity.js';
 import { ytVideoWatchCardHeadHtml, ytVideoWatchCardInnerHtml } from '../lib/youtube/ytVideoWatchCard.js';
 import { nicoVideoWatchCardHeadHtml, nicoVideoWatchCardInnerHtml } from '../lib/niconico/nicoVideoWatchCard.js';
 import { vodVideoWatchCardHeadHtml, vodVideoWatchCardInnerHtml } from '../lib/videoWatch/videoWatchCard.js';
-import { videoTopStatsHtml, videoLoadState } from '../lib/videoWatch/videoTopStats.js';
+import { videoTopStatsHtml, videoTopStatsModel, videoLoadState } from '../lib/videoWatch/videoTopStats.js';
 import { shouldMarkVideoWatch, videoSurfacePeople } from '../lib/videoWatch/videoSurfaceRoster.js';
 import { VIDEO_COMMENT_FEED_BAR_CSS } from '../lib/videoWatch/videoCommentFeedBar.js';
 import { COMMENT_TOPIC_TAG_CSS } from '../lib/commentTopicLabel.js';
@@ -266,7 +266,7 @@ export function hasMoreVideoComments(el) {
 }
 
 /**
- * @param {{ document?: Document | null, html?: string, hide?: boolean, placement?: 'overlay' | 'flow', board?: any, collapsed?: boolean, mountParent?: Element | null }} [opts]
+ * @param {{ document?: Document | null, html?: string, hide?: boolean, placement?: 'overlay' | 'flow', board?: any, card?: any, collapsed?: boolean, mountParent?: Element | null }} [opts]
  */
 export function paintViewerBehaviorBoardEl(opts = {}) {
   const doc = opts.document || (typeof document !== 'undefined' ? document : null);
@@ -305,6 +305,8 @@ export function paintViewerBehaviorBoardEl(opts = {}) {
       if (img.complete && img.naturalWidth === 0) toFallback();
     }
     try { wireVideoLanePersonDetail(el, { board: opts.board, document: doc }); } catch { /* 詳細が出なくてもカードは残す */ }
+    // ライブの応援件数(#count)は動画では隠している。記録の件数を同じ要素へ写す(再読み込みの件数確認が読める)。
+    try { mirrorVideoRecordedToHeroCount(doc, opts.card); } catch { /* 件数が書けなくてもカードは残す */ }
     try { maybeAutoStartYtVideoFeed(el); } catch { /* 自動読み込みが始められなくてもカードは残す */ }
     if (opts.collapsed === true) {
       const section = el.querySelector('.nlsb-viewer-behavior');
@@ -482,6 +484,22 @@ export function planViewerBehaviorBoardPaint(input) {
   };
 }
 
+/**
+ * 動画カードの「記録」件数を、ライブ用ヒーロー #count へ写す。
+ * 動画のあいだ #count の親は隠れるが、件数の確認は #count の文字を読む。
+ * @param {Document} doc
+ * @param {any} card
+ */
+function mirrorVideoRecordedToHeroCount(doc, card) {
+  const el = doc?.getElementById?.('count');
+  if (!el) return;
+  const recorded = videoTopStatsModel(card)?.recorded;
+  if (recorded == null || !Number.isFinite(recorded)) return;
+  const text = String(Math.max(0, Math.floor(recorded)));
+  if (el.textContent !== text) el.textContent = text;
+  el.classList.remove('is-placeholder');
+}
+
 /** 視聴ページの入口(vod-video-watch / nico-video-watch)に「いまの DOM を読み直して」と頼む合図 */
 export const VIDEO_WATCH_REREAD_MESSAGE = 'NLS_VIDEO_WATCH_REREAD';
 
@@ -510,6 +528,15 @@ export function installViewerBehaviorBoardFromStorage(opts) {
   let refreshSequence = 0;
   /** v0.1.2329: 直前に YouTube の動画の形にしたタブと時刻(同じタブで次の曲へ移った直後も、ライブの形に倒さない) */
   let ytVideoHold = { tabId: /** @type {number|null} */ (null), at: 0 };
+  /** この欄に焼いた動画(YouTube 以外)。あるあいだは別のタブで印を消さない */
+  let embeddedVideoKey = '';
+  let embeddedVideoService = '';
+  const bakedUrl = nonYoutubeVideoPageUrl(String(opts.embeddedVideoUrl || ''));
+  const bakedId = videoIdentityFromUrl(bakedUrl);
+  if (bakedId && bakedId.service !== 'youtube') {
+    embeddedVideoKey = bakedId.key;
+    embeddedVideoService = bakedId.service;
+  }
 
   const refresh = () => {
     const sequence = ++refreshSequence;
@@ -532,7 +559,7 @@ export function installViewerBehaviorBoardFromStorage(opts) {
             paintViewerBehaviorBoardEl({ document: doc, hide: true });
             return;
           }
-          const url = pageTabUrl || String(opts.getUrl ? opts.getUrl() : '') || String(bag?.[KEY_LAST_WATCH_URL] || '');
+          const url = pageTabUrl || bakedUrl || String(opts.getUrl ? opts.getUrl() : '') || String(bag?.[KEY_LAST_WATCH_URL] || '');
           const planned = planViewerBehaviorBoardPaint({
             url,
             sources: opts.sources,
@@ -567,6 +594,7 @@ export function installViewerBehaviorBoardFromStorage(opts) {
           const paintOpts = {
             document: doc,
             html,
+            card: planned.wrap?.card,
             placement: opts.placement || 'flow',
             mountParent: opts.mountParent || (opts.placement === 'flow' ? doc.getElementById('nlPopupPrimary') : (doc.body || doc.documentElement)),
             hide: !html,
@@ -607,10 +635,24 @@ export function installViewerBehaviorBoardFromStorage(opts) {
   const notePageTab = (tab, forceRefresh = false) => {
     try {
       const url = videoPageUrlOfTab(tab);
+      if (!url) return;
+      // 拡張の画面や about:blank は前面タブ照会が拾うが、見ている動画は変わっていない。印は消さない。
+      let http = false;
+      try {
+        const p = new URL(url).protocol;
+        http = p === 'http:' || p === 'https:';
+      } catch { http = false; }
+      if (!http) return;
       const identity = videoIdentityFromUrl(url);
       const key = identity ? identity.key : '';
-      if (!url) return;
       const service = identity ? String(identity.service || '') : '';
+      if (embeddedVideoKey && (key !== embeddedVideoKey || service !== embeddedVideoService)) return;
+      // 保存の読みを待たずに隠す。再読み込み直後の数秒、ライブの「経過」「同時視聴者数」が見えるのを止める。
+      if (identity && service !== 'youtube') {
+        applyVideoWatchRootMark(doc, true, service === 'niconico' ? 'niconico-video' : 'vod-video');
+      } else if (!identity) {
+        applyVideoWatchRootMark(doc, false, '');
+      }
       const changed = key !== pageTabKey || service !== pageTabService ||
         (!key && !pageTabUrl && !!doc.querySelector('.nlsb-video-watch-card'));
       if (key !== pageTabKey || service !== pageTabService) pageCardWrap = null;
@@ -667,10 +709,20 @@ export function installViewerBehaviorBoardFromStorage(opts) {
           void Promise.resolve(tabsApi.get(info.tabId)).then(take, () => {});
         } catch { /* 次の知らせで追う */ }
       });
+      // 追跡中の録画・ニコ動は、前面でなくても再読み込みで印を戻す。YouTube はライブと同じ URL なので対象外。
+      const trackedNonYtVideo = (/** @type {any} */ tab) => {
+        if (pageTabId == null || !tab || tab.id !== pageTabId) return false;
+        const idn = videoIdentityFromUrl(videoPageUrlOfTab(tab));
+        if (!idn || idn.service === 'youtube') return false;
+        notePageTab(tab, true);
+        return true;
+      };
       tabsApi.onUpdated?.addListener?.((/** @type {any} */ _id, /** @type {any} */ changeInfo, /** @type {any} */ tab) => {
-        if (changeInfo && changeInfo.url) take(tab);
-        else if (changeInfo?.status === 'complete') {
+        if (changeInfo && changeInfo.url) {
+          if (!trackedNonYtVideo(tab)) take(tab);
+        } else if (changeInfo?.status === 'complete') {
           // 同じ URL の再読み込みでも、動画の印と隠す style を戻す。
+          if (trackedNonYtVideo(tab)) return;
           if (!tab || tab.active === false) return;
           if (ownWindowId != null && tab.windowId != null && tab.windowId !== ownWindowId) return;
           notePageTab(tab, true);
@@ -693,6 +745,7 @@ export function installViewerBehaviorBoardFromStorage(opts) {
   } catch {
     /* 監視できなくても初回の塗で足りる */
   }
+  if (embeddedVideoKey) notePageTab({ url: bakedUrl }, true);
   refresh();
   lastInstalledBoard = { refresh, notePageTab, askPageToReread, pageIdentity: () => (pageTabKey ? { service: pageTabService, key: pageTabKey, card: pageCardWrap } : null) };
   return lastInstalledBoard;

@@ -4,6 +4,7 @@
 import { formatNumberJa, safeHttpUrl } from '../htmlText.js';
 import { jpyPerCurrencyUnit } from '../estimatedViewerSpend.js';
 import { isYtMemberMilestoneRow } from './ytMembershipEvent.js';
+import { ytMembershipGiftUnits } from './ytMembershipGift.js';
 
 const ZERO_DECIMAL_CURRENCIES = new Set(['JPY', 'KRW', 'TWD', 'VND']);
 
@@ -214,6 +215,8 @@ export function applyYtSupportRankingDelta(accumulator, newItems) {
       kind === 'membership_gift';
     const badges = Array.isArray(item.badges) ? item.badges : [];
     const isMemberBadge = badges.includes('member');
+    // ギフトはお知らせの数ではなく贈ったメンバーシップの件数(giftCount)で数える。件数の無い以前の行は 1
+    const giftUnits = kind === 'membership_gift' ? ytMembershipGiftUnits(item) : 0;
 
     const channelId = String(item.channelId || item.name || '').trim();
     if (!channelId) continue;
@@ -274,7 +277,7 @@ export function applyYtSupportRankingDelta(accumulator, newItems) {
     if (kind === 'superchat') commenter.superchatCount += 1;
     else if (kind === 'sticker') commenter.stickerCount += 1;
     else if (kind === 'membership' && !isMilestone) commenter.membershipCount += 1;
-    else if (kind === 'membership_gift') commenter.giftCount += 1;
+    else if (kind === 'membership_gift') commenter.giftCount += giftUnits;
     if (isPaid) {
       commenter.superchatTotalAmount =
         Math.round((commenter.superchatTotalAmount + amount) * 100) / 100;
@@ -320,7 +323,7 @@ export function applyYtSupportRankingDelta(accumulator, newItems) {
     if (kind === 'superchat') acc.counts.superchat += 1;
     else if (kind === 'sticker') acc.counts.sticker += 1;
     else if (kind === 'membership') acc.counts.membership += 1;
-    else if (kind === 'membership_gift') acc.counts.membershipGift += 1;
+    else if (kind === 'membership_gift') acc.counts.membershipGift += giftUnits;
 
     let sup = acc.supporterMap.get(channelId);
     if (!sup) {
@@ -346,7 +349,7 @@ export function applyYtSupportRankingDelta(accumulator, newItems) {
     if (kind === 'superchat') sup.superchatCount += 1;
     else if (kind === 'sticker') sup.stickerCount += 1;
     else if (kind === 'membership') sup.membershipCount += 1;
-    else if (kind === 'membership_gift') sup.giftCount += 1;
+    else if (kind === 'membership_gift') sup.giftCount += giftUnits;
 
     if (isPaid) {
       acc.totalsByCurrency[currency] =

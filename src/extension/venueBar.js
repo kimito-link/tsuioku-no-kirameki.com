@@ -1174,10 +1174,10 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
      */
     overflow-x: hidden;
     overflow-y: auto;
-    /* v0.1.1129: 会場のスクロールバー非表示(ユーザー要望「会場モードはスクロールバーが
-       でてるのなくせないですか?」)。スクロール機能(ホイール/パン/タッチ)はそのまま=
-       バーの見た目だけ消す。①POPは触らない(会場スコープのみ)。 */
-    scrollbar-width: none;
+    /* 2026-12-16 りんく(タッチパッドのノートPC)「会場モードのスクロールもあったほうがいい・手で動かすのも残す」:
+       v0.1.1129 で消した縦のバーを細く薄く戻す。横は overflow-x:hidden なので縦1本だけ。 */
+    scrollbar-width: thin;
+    scrollbar-color: rgb(150 170 200 / 70%) transparent;
     /* 2026-06-14 会議(摩擦ゼロUI): 会場は左ドラッグでパンできる=grab カーソルで掴めると示す。
        席リンク(.nlsb-seat-link)上はリンクカーソルを優先(下のセレクタで上書き)。
        v0.1.738: パンできる(縦に溢れている)時だけ grab を出す=掴めるのに動かない誤解を防ぐ。
@@ -1190,11 +1190,6 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
     /* v0.1.1817: 客席を自分の層へ。毎フレーム変わる隣(群衆・ニコ生側)につられ481席を毎回描き直していた(実測 描画1,487→364ms/10秒) */
     contain: layout paint style;
     will-change: transform;
-  }
-  /* v0.1.1129: Chrome系のスクロールバー非表示(scrollbar-width:none の webkit 版)。 */
-  .nlsb-seats::-webkit-scrollbar {
-    width: 0;
-    height: 0;
   }
   .nlsb-seats.nlsb-mode-empty {
     display: grid;
@@ -2997,7 +2992,7 @@ export function mountVenueBarButton(options = {}) {
     storage: typeof chrome !== 'undefined' ? chrome.storage : null
   });
   // seating は下端のひな壇だけ(header + seats)。PICK UP は映像の上端の吹き出し(v0.1.1869・stageLayout へ)。
-  seating.append(header, topBar, seatsHost, wireVenueKeyScroll(seatsHost)); // 2本指スクロールはそのまま・矢印キーと「先頭へ戻る」を足す
+  seating.append(header, topBar, seatsHost, ...wireVenueKeyScroll(seatsHost)); // 2本指スクロールはそのまま・矢印キーと「先頭へ戻る」を足す
   // center は CSS で display:none(撤去)だが、互換のため DOM には残す。
   // 3キャラ常駐は配信画面の「まわり(左右の縁)」に出す(会場の席とは重ねない=邪魔にしない)。
   //   stageLayout 基準=映像セーフエリアの高さに合わせて左右に配置できる。

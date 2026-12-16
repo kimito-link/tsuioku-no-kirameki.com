@@ -1,4 +1,7 @@
 // sidepanel-entry.js — ニコ生版（extension/popup.html）と同一構成の YouTube Live サイドパネル UI（差分更新対応）
+// ★このファイルはどの束にも入っていない(使われていない)。YouTube 版の横の欄の本物は sidepanel-nico-entry.js
+//   (ニコ生版 popup-entry.js + ytNicoShim.js・scripts/youtube-build.mjs)。ここを直しても画面は変わらない。
+//   直すのは本物の経路。書き換えると src/lib/youtube/ytUnbuiltEntryGuard.test.js が止める。
 /* global window, chrome, document, performance, URL, Blob, fetch, setTimeout */
 
 import { ytCommentSendReasonText } from '../../src/lib/youtube/ytCommentSendReason.js';
@@ -307,7 +310,7 @@ function createChatItemElement(item) {
   } else if (kind === 'membership_gift') {
     const pill = document.createElement('span');
     pill.className = 'member-pill';
-    pill.textContent = 'ギフト';
+    pill.textContent = Number(item.giftCount) > 1 ? `ギフト ×${Math.floor(Number(item.giftCount))}` : 'ギフト';
     head.appendChild(pill);
   }
 
@@ -613,7 +616,7 @@ function renderSupportTimeline() {
           : r.kind === 'sticker'
             ? 'スーパーステッカー'
             : r.kind === 'membership_gift'
-              ? 'メンバーシップギフト'
+              ? Number(r.giftCount) > 1 ? `メンバーシップギフト ×${Math.floor(Number(r.giftCount))}` : 'メンバーシップギフト'
               : r.kind === 'follow'
                 ? 'フォロー'
                 : ytMembershipRowLabel(r);

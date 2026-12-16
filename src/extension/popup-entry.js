@@ -2947,6 +2947,7 @@ function syncLiveStatThreeCardsCharLoadingOverlays() {
  *   同じ配信で前に数えた分類と今の記録の数字から内訳を出し直す(内訳が記録に置いていかれない)。
  */
 function setCountDisplay(value, watchSnapshot = null, breakdown = undefined, countOpts = undefined) {
+  if (document.documentElement?.getAttribute('data-nl-video-watch') === '1') return; // 動画のあいだ #count は動画カードの記録件数のまま
   /** @type {number|null} */
   let recordedNum = null;
   let text = '';
@@ -21907,7 +21908,7 @@ if (typeof window !== 'undefined') {
 try {
   if (INLINE_SIDE_PANEL || !INLINE_MODE) { // v0.1.2263: ツールバーのポップアップも動画ページなら動画の形(ライブは動画カードが無いので不変)
     installViewerBehaviorBoardFromStorage({
-      document,
+      document, embeddedVideoUrl: new URLSearchParams(window.location.search).get('nlpage') || '', // 動画ページの入口が焼いた URL
       storage: typeof chrome !== 'undefined' ? chrome.storage : undefined,
       getUrl: () => {
         if (typeof INLINE_OWN_WATCH_URL === 'string' && INLINE_OWN_WATCH_URL) return INLINE_OWN_WATCH_URL;

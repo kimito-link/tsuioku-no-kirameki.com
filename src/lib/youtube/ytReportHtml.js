@@ -1,5 +1,7 @@
 // ytReportHtml.js — YouTube 版の「💾 HTML（記録レポート）」と「📊 マーケ（分析レポート）」を組み立てる純粋関数
 // @layer L0 — 純粋計算（副作用・ブラウザ API なし）。出力は保存用の1枚 HTML 文字列。
+// ★使っているのは、どの束にも入っていない extension-youtube/src/sidepanel-entry.js だけ(画面には出ない)。
+//   横の欄の「💾 HTML」の本物は popup-entry.js の downloadCommentsHtml、「📊 マーケHTML」は marketing-export-entry.js。
 //
 // ニコ生版のマーケ分析（src/lib/marketingChartsHtml.js）はギフト・広告・pt・184 など
 // ニコ生固有の項目が中心なので、そのまま流すと YouTube では「未取得」だらけになる。

@@ -770,6 +770,7 @@
     "src/lib/youtube/ytCommentFeedTabSignal.js",
     "src/lib/youtube/ytGiftOnlyRow.js",
     "src/lib/youtube/ytMembershipEvent.js",
+    "src/lib/youtube/ytMembershipGift.js",
     "src/lib/youtube/ytPageMeta.js",
     "src/lib/youtube/ytPostedAt.js",
     "src/lib/youtube/ytPseudoLv.js",

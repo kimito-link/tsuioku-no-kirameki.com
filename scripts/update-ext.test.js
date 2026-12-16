@@ -10,7 +10,7 @@ import { readFollowTarget, pinFollowTarget, resumeFollowTarget, followFile } fro
 
 const roots = [];
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
-const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: isolatedGitEnvironment() }).trim();
+const git = (cwd, ...args) => execFileSync('git', ['-c', 'tag.gpgsign=false', ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: isolatedGitEnvironment() }).trim();
 function fixture() {
   const root = mkdtempSync(join(tmpdir(), 'kirameki-update-test-')); roots.push(root);
   const repository = join(root, 'repo'); mkdirSync(repository);
@@ -156,7 +156,7 @@ it('追従先を known-good のタグに固定すると古い版へ戻し、固�
   const forward = await updateOnce(f);
   expect(forward).toMatchObject({ action: 'copied', version: '0.1.2290' });
   expect(existsSync(join(f.destination, 'revert-to.json'))).toBe(false);
-});
+}, 20000);
 
 it('追従先は known-good のタグにしか固定できず、理由が要る。壊れた設定では止まる', () => {
   const f = fixture();

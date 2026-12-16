@@ -1,9 +1,10 @@
 // ytIdbStore.js — YouTube Live コメントを配信(videoId)ごとに全件 IndexedDB へ記録・差分取得するストア
 /* global indexedDB, IDBKeyRange */
 
-import { prepareYtCommentsForIdb } from '../../src/lib/youtube/ytStreamStorePolicy.js';
+import { buildYtCommentPrimaryKey, prepareYtCommentsForIdb } from '../../src/lib/youtube/ytStreamStorePolicy.js';
 import { readYtRowsInChunks } from '../../src/lib/youtube/ytChunkedRead.js';
 import { YT_IDB_APPEND_CHUNK } from '../../src/lib/youtube/ytLiveRowOrder.js';
+import { ytIsHiddenDeletedRow, ytMarkRowDeleted, ytRowsWithoutDeleted } from '../../src/lib/youtube/ytChatDeleted.js';
 
 const DB_NAME = 'yt_kirameki_db';
 const DB_VERSION = 3;
@@ -287,7 +288,7 @@ export async function getYtStreamCommentsByVideoId(videoId) {
           };
           req.onerror = () => rej(req.error || new Error('idb_get_failed'));
         })
-      }).then(resolve, reject);
+      }).then((rows) => resolve(ytRowsWithoutDeleted(rows)), reject);
       return;
     }
 
@@ -296,7 +297,7 @@ export async function getYtStreamCommentsByVideoId(videoId) {
     req.onsuccess = () => {
       const list = Array.isArray(req.result) ? req.result : [];
       list.sort((a, b) => Number(a.recordedAt || 0) - Number(b.recordedAt || 0));
-      resolve(list);
+      resolve(ytRowsWithoutDeleted(list));
     };
     req.onerror = () => {
       reject(req.error || new Error('idb_get_failed'));
@@ -307,21 +308,44 @@ export async function getYtStreamCommentsByVideoId(videoId) {
 /**
  * その配信の記録の行数だけを数える(v0.1.1978)。行の中身は取り出さないので、8万行でもすぐ返る。
  *   横の欄が開いた直後に「記録 N 件」を出すために使う(全件の読み出しを待たない)。
+ * ★2026-12-15: 消されたコメント(ytChatDeleted.js)。hiddenPks(裏方の控え=印を付けて外した行の pk)の行だけを
+ *   同じ読み取りの中で引き、読み出しと同じ決まり(ytIsHiddenDeletedRow)に当たる分を数から引く。
+ *   控えは手がかりで、記録に無い・別の配信の・印の無い pk は引かない。控えに無い印の行は引けない(数が多めに出る)。
  * @param {string} videoId
+ * @param {string[]} [hiddenPks]
  * @returns {Promise<number>}
  */
-export async function countYtStreamComments(videoId) {
+export async function countYtStreamComments(videoId, hiddenPks = []) {
   const vid = String(videoId || '').trim();
   if (!vid) return 0;
+  const hints = [...new Set((Array.isArray(hiddenPks) ? hiddenPks : []).filter((k) => typeof k === 'string' && k))];
   const db = await openYtCommentsDb();
   return new Promise((resolve, reject) => {
-    const store = db.transaction([STORE_COMMENTS], 'readonly').objectStore(STORE_COMMENTS);
+    const tx = db.transaction([STORE_COMMENTS], 'readonly');
+    const store = tx.objectStore(STORE_COMMENTS);
     // 全件読み(getYtStreamCommentsByVideoId)と同じ索引・同じ範囲で数える(数と中身がずれないように)
-    const req = store.indexNames.contains(INDEX_BY_VIDEO_ID_RECORDED_AT)
+    const byRecordedAt = store.indexNames.contains(INDEX_BY_VIDEO_ID_RECORDED_AT);
+    const req = byRecordedAt
       ? store.index(INDEX_BY_VIDEO_ID_RECORDED_AT).count(IDBKeyRange.bound([vid, 0], [vid, Number.MAX_SAFE_INTEGER]))
       : store.index(INDEX_BY_VIDEO_ID).count(IDBKeyRange.only(vid));
-    req.onsuccess = () => resolve(Number(req.result) || 0);
-    req.onerror = () => reject(req.error || new Error('idb_count_failed'));
+    let total = 0;
+    let hidden = 0;
+    req.onsuccess = () => {
+      total = Number(req.result) || 0;
+    };
+    for (const pk of hints) {
+      const g = store.get(pk);
+      g.onsuccess = () => {
+        const row = g.result;
+        if (!row || String(row.videoId || '') !== vid || !ytIsHiddenDeletedRow(row)) return;
+        // 上の数に入っている行だけ引く(時刻の無い行は索引に載らない)
+        if (byRecordedAt && !(typeof row.recordedAt === 'number' && row.recordedAt >= 0)) return;
+        hidden += 1;
+      };
+    }
+    tx.oncomplete = () => resolve(Math.max(0, total - hidden));
+    tx.onerror = () => reject(tx.error || req.error || new Error('idb_count_failed'));
+    tx.onabort = () => reject(tx.error || new Error('idb_count_aborted'));
   });
 }
 
@@ -353,7 +377,7 @@ export async function getYtStreamCommentsSince(videoId, afterRecordedAt = 0) {
       req.onsuccess = () => {
         const list = Array.isArray(req.result) ? req.result : [];
         list.sort((a, b) => Number(a.recordedAt || 0) - Number(b.recordedAt || 0));
-        resolve(lower > 0 ? list.filter((r) => Number(r?.recordedAt || 0) >= lower) : list);
+        resolve(ytRowsWithoutDeleted(lower > 0 ? list.filter((r) => Number(r?.recordedAt || 0) >= lower) : list));
       };
       req.onerror = () => reject(req.error || new Error('idb_get_since_failed'));
     });
@@ -378,6 +402,41 @@ export async function getYtStreamCommentsSince(videoId, afterRecordedAt = 0) {
       };
       req.onerror = () => rej(req.error || new Error('idb_get_since_failed'));
     })
+  }).then(ytRowsWithoutDeleted);
+}
+
+/**
+ * チャット欄で消されたコメントに印(deletedAt)を付ける。行は消さない(読み出しで外す・ytChatDeleted.js)。
+ *   記録に無い id・もう印のある行は何もしない。印を付けた件数を返す。
+ *   hiddenOut を渡すと、印を付けて読み出しから外れる行(お金の無い行)の pk を足す(速い数の控え・画面への知らせ用)。
+ * @param {string} videoId
+ * @param {string[]} ids
+ * @param {number} at
+ * @param {string[]} [hiddenOut]
+ * @returns {Promise<number>}
+ */
+export async function markYtStreamCommentsDeletedIdb(videoId, ids, at, hiddenOut) {
+  const vid = String(videoId || '').trim();
+  const list = (Array.isArray(ids) ? ids : []).map((id) => String(id || '').trim()).filter(Boolean);
+  if (!vid || !list.length) return 0;
+  const db = await openYtCommentsDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([STORE_COMMENTS], 'readwrite');
+    const store = tx.objectStore(STORE_COMMENTS);
+    let marked = 0;
+    for (const id of list) {
+      const g = store.get(buildYtCommentPrimaryKey(vid, id));
+      g.onsuccess = () => {
+        const next = ytMarkRowDeleted(g.result, at);
+        if (!next) return;
+        store.put(next);
+        marked += 1;
+        if (Array.isArray(hiddenOut) && ytIsHiddenDeletedRow(next)) hiddenOut.push(String(next.pk));
+      };
+    }
+    tx.oncomplete = () => resolve(marked);
+    tx.onerror = () => reject(tx.error || new Error('idb_mark_deleted_failed'));
+    tx.onabort = () => reject(tx.error || new Error('idb_mark_deleted_aborted'));
   });
 }
 

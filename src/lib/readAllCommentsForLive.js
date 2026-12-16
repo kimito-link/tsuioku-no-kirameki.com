@@ -16,6 +16,7 @@ import { commentsStorageKey } from './storageKeys.js';
 import { TAIL_MAX_ROWS, tailStorageKey } from './commentTailBuffer.js';
 import { mergeTailRowsIntoDisplay } from './mergeTailRowsIntoDisplay.js';
 import { parseArrivalCommentText } from './parseArrivalComment.js';
+import { ytExportRowsAtPostedTime } from './youtube/ytPostedAt.js';
 
 /** 書き出しの本体読み。視聴中は組み立てに数秒かかることがある。短い時間切れでテールだけに落ちない。 */
 export const EXPORT_COMMENT_READ_TIMEOUT_MS = 20_000;
@@ -177,5 +178,6 @@ export async function readCommentsForExport(lv, deps) {
   }
   // 視聴中の画面用テール(最新2000件)より、保存した本体の長い方を正本にする。短い方で上書きしない。
   const body = stored.rows.length >= dbRows.length ? stored.rows : dbRows;
-  return assembleExportComments(body, stored.tail, lv);
+  // アーカイブのチャットのリプレイの行は書かれた時刻にする(YouTube 版の横の欄の「💾 HTML」・ニコ生の行は触らない)
+  return ytExportRowsAtPostedTime(assembleExportComments(body, stored.tail, lv));
 }
