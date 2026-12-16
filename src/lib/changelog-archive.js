@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2498',
+    date: '2026-12-16',
+    summary: '公式番組のコメント時刻の10分ずれを直しました',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      '公式番組のタイムシフトや過去ログで、コメントが開場から開始までの差（多くは10分）だけ遅い時刻で保存されていたのを、書かれた時刻で保存するようにしました',
+      '公式番組の生放送で、自動で取り込んだ新しいコメントが10分先の時刻で保存されることがあったのを直しました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2497',
     date: '2026-12-16',
     summary: 'パソコンの声のとき VOICEVOX の案内を出します',
