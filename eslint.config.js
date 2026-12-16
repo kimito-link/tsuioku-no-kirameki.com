@@ -508,7 +508,7 @@ export default [
     // v0.1.2270(TNKC-50): 動画のページだけの席+吹き出しの配線(+10: import1行・CSS1行・作る7行・後始末1行)。中身は venueVideoGrid.js と lib の videoVenueGrid.js。
     files: ['src/extension/venueBar.js'],
     // 席のドラッグが顔のリンクに奪われないようにする(+15: 掴む・標準ドラッグを止める・席の外でも離すまで続ける)。
-    rules: { 'max-lines': ['error', { max: 7564, skipBlankLines: false, skipComments: false }] }
+    rules: { 'max-lines': ['error', { max: 7565, skipBlankLines: false, skipComments: false }] }
   },
   {
     // 安全網のみ。分割は別地図。

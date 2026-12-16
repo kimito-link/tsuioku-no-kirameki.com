@@ -2891,9 +2891,8 @@ export function mountVenueBarButton(options = {}) {
     clearVenueSwallow(); // 前のドラッグの飲み込みが残っていても、新しい操作の click は通す
     venueDrag = beginVenueDrag(e.clientY, seatsHost.scrollTop, e.pointerType);
     seatsHost.classList.add('nlsb-is-grabbing');
-    // 顔はリンクと画像。ブラウザの標準ドラッグが pointermove を奪うので、掴んで席の外でも動かす。
+    // 押した直後には掴まない。掴むと click の対象が席から会場へ変わり、短いタップで詳細が開かない。
     venueDragPointerId = e.pointerId;
-    try { seatsHost.setPointerCapture(e.pointerId); } catch { /* 掴めない環境でも席の中では動く */ }
   });
   seatsHost.addEventListener('dragstart', (e) => { e.preventDefault(); });
   seatsHost.addEventListener('pointermove', (e) => {
@@ -2901,6 +2900,8 @@ export function mountVenueBarButton(options = {}) {
     const r = updateVenueDrag(venueDrag, e.clientY, venueDragMaxScroll());
     venueDrag = r.state;
     if (venueDrag.moved) {
+      // 動いたあとだけ掴む。顔のリンクが標準ドラッグで pointermove を奪っても、席の外まで送れる。
+      try { seatsHost.setPointerCapture(e.pointerId); } catch { /* 掴めない環境でも席の中では動く */ }
       seatsHost.scrollTop = r.scrollTop;
       // ドラッグ中はテキスト選択を避ける。
       if (typeof e.preventDefault === 'function') e.preventDefault();
