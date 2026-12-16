@@ -257,7 +257,9 @@ describe('配信の山', () => {
       { ytKind: 'membership_gift', capturedAt: T0 + 60_000 },
     ], /** @type {NonNullable<ReturnType<typeof marketingViewFor>>} */ (marketingViewFor('kick')), [], 0);
     expect(kick).toContain('KICKs 20（この分の記録）');
-    expect(kick).toContain('サブスク（記録）');
+    // ギフトサブの行はサブスクと分けて件数つきで書く(件数の無い行は1件)
+    expect(kick).toContain('ギフトサブ 1件（記録）');
+    expect(kick).not.toContain(' サブスク（記録）');
     const mx = sectionStreamerMomentsHtml([
       { ytKind: 'mx_fan', capturedAt: T0 },
     ], /** @type {NonNullable<ReturnType<typeof marketingViewFor>>} */ (marketingViewFor('mixch')), [], 0);
