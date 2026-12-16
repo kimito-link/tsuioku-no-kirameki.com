@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2477',
+    date: '2026-12-15',
+    summary: '読み上げの声の覚え書きが増え続けないようにしました',
+    platforms: Object.freeze(['youtube', 'twitch', 'kick', 'abema', 'showroom', 'mixch', 'whowatch', 'twitcasting', 'tiktok']),
+    items: Object.freeze([
+      'コメントした人ごとの読み上げの声を、最近来た人だけ覚えるようにしました(長く使っても重くなりません)',
+      '前から使っている人の声はそのままで、しばらく来ていない人も同じ声で読まれます',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2476',
     date: '2026-12-15',
     summary: 'YouTube版で見た配信の数だけ保存が増えるのを止める',

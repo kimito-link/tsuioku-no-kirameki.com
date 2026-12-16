@@ -324,6 +324,7 @@ import {
 import { shouldSkipVenueSpeechPollRead, VENUE_SPEECH_POLL_INTERVAL_MS } from '../lib/venueSpeechPollGate.js'; import { applyVenueBusyCalm, isVenueBusyForCalm, VENUE_BUSY_CALM_CSS } from '../lib/venueBusyCalm.js'; import { resolveListRenderGapMs, resolveDecorFrameMs } from '../lib/renderCadence.js';
 import { readExtDocRecentLagMs } from '../lib/extDocBusyCensus.js';
 import { VoicePlayer } from '../lib/voicePlayer.js';
+import { attachVoiceLagGuide } from './voicevoxGuideMount.js';
 import { buildVenueGiftVoiceItem } from '../lib/venueGiftVoiceItem.js';
 import { KEY_VOICE_DIAG } from '../lib/voiceDiagKey.js';
 import { buildVoiceDiagSnapshot } from '../lib/voiceDiag.js';
@@ -2754,7 +2755,7 @@ export function mountVenueBarButton(options = {}) {
   voiceStatus.style.fontSize = '12px';
   voiceStatus.style.color = '#7a828e';
   const voiceLag = /** @type {HTMLSpanElement} */ (voiceStatus.cloneNode()); // P5: 読み上げの遅れの一言(文言と判定は lib の voiceLagNotice.js)
-  voiceLag.className = 'nlsb-voice-lag';
+  voiceLag.className = 'nlsb-voice-lag'; let voiceLagGuide = /** @type {{ setNotice: (notice: string, diag: any) => void } | null} */ (null);
   // 2026-11-01: GPU の案内(遅れの一言とは別の行・文言と判定は voiceLagNotice.decideVoiceGpuTip)。出すときだけ見える。
   const voiceGpuTip = Object.assign(/** @type {HTMLSpanElement} */ (voiceStatus.cloneNode()), { className: 'nlsb-voice-gpu-tip', hidden: true });
   voiceGpuTip.style.cssText += 'color:#b45309;font-weight:600;';
@@ -3419,7 +3420,7 @@ export function mountVenueBarButton(options = {}) {
       /** @type {'timeout'|'refused'|'http-error'|'no-fetch'|''} */ reason = ''
     ) => driveVoiceLoading(state, reason),
     onSkip: () => {},
-    onLagNotice: (/** @type {string} */ text) => { voiceLag.textContent = text; voiceLag.hidden = !text; },
+    onLagNotice: (/** @type {string} */ text) => { (voiceLagGuide || (voiceLagGuide = attachVoiceLagGuide(voiceLag, { storage: typeof chrome !== 'undefined' && chrome.storage ? chrome.storage.local : null }))).setNotice(text, voicePlayer.diag); },
     onGpuTip: (/** @type {string} */ text) => { voiceGpuTip.textContent = text; voiceGpuTip.title = text; voiceGpuTip.hidden = !text; },
     isObsMode: () => {
       return (window.name || '').includes('OBS') || window.location.search.includes('obs=');

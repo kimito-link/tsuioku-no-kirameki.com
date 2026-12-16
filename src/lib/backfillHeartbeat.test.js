@@ -43,6 +43,7 @@ describe('buildBackfillHeartbeat', () => {
     lid: 'lv350000001',
     viewBase: 'https://mpn.live.nicovideo.jp/api/view/v4/x',
     programBeginAtMs: 1_700_000_000_000,
+    vposBaseAtMs: 1_699_999_400_000,
     officialCount: 500,
     recordedCount: 100,
     deterministic: true,
@@ -56,6 +57,7 @@ describe('buildBackfillHeartbeat', () => {
       lid: 'lv350000001',
       viewBase: 'https://mpn.live.nicovideo.jp/api/view/v4/x',
       programBeginAtMs: 1_700_000_000_000,
+      vposBaseAtMs: 1_699_999_400_000,
       officialCount: 500,
       recordedCount: 100,
       deterministic: true,
@@ -85,6 +87,14 @@ describe('buildBackfillHeartbeat', () => {
     expect(buildBackfillHeartbeat({ ...base, programBeginAtMs: 'x' }).programBeginAtMs).toBeNull();
   });
 
+  it('vposBaseAtMs（vpos の基準）が無い/0 以下/不正は null（SW は配信開始へ落ちる）', () => {
+    const noBase = { ...base };
+    delete noBase.vposBaseAtMs;
+    expect(buildBackfillHeartbeat(noBase).vposBaseAtMs).toBeNull();
+    expect(buildBackfillHeartbeat({ ...base, vposBaseAtMs: 0 }).vposBaseAtMs).toBeNull();
+    expect(buildBackfillHeartbeat({ ...base, vposBaseAtMs: 'x' }).vposBaseAtMs).toBeNull();
+  });
+
   it('deterministic/foreground は true 厳密一致のみ true', () => {
     expect(buildBackfillHeartbeat({ ...base, deterministic: 1, foreground: 'yes' })).toMatchObject({
       deterministic: false,
@@ -100,6 +110,7 @@ describe('parseBackfillHeartbeat', () => {
       lid: 'lv1',
       viewBase: 'https://a/b',
       programBeginAtMs: 1,
+      vposBaseAtMs: 2,
       officialCount: 10,
       recordedCount: 2,
       deterministic: false,
