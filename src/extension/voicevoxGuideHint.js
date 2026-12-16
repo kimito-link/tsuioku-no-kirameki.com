@@ -27,6 +27,7 @@ const CSS = `
   background:#fff;color:#2b2b38;box-shadow:0 6px 18px rgb(0 0 0 / 25%);pointer-events:auto;
   font:12px/1.5 system-ui,-apple-system,"Hiragino Sans","Yu Gothic UI",sans-serif;text-align:left}
 .${BOX_CLASS}[hidden]{display:none}
+.${BOX_CLASS} .nlsx-voicevox-guide-body{display:flex;flex-direction:column;gap:2px;flex:1 1 auto;min-width:0}
 .${BOX_CLASS} a{color:#2563eb;white-space:nowrap}
 .${BOX_CLASS} button{flex:0 0 auto;border:0;background:transparent;color:#7a828e;font:700 12px/1 system-ui;cursor:pointer;padding:2px 4px}
 .${BOX_CLASS}.${INLINE_CLASS}{position:static;z-index:auto;max-width:260px;margin-left:6px;box-shadow:none;
@@ -101,7 +102,10 @@ export function mountVoicevoxGuideHint(anchor, deps = {}) {
     close.textContent = '×';
     close.title = '閉じる';
     close.setAttribute('aria-label', '閉じる');
-    box.append(text, link, close);
+    const body = doc.createElement('span');
+    body.className = 'nlsx-voicevox-guide-body';
+    body.append(text, link);
+    box.append(body, close);
     anchor.insertAdjacentElement('afterend', box);
 
     /**
