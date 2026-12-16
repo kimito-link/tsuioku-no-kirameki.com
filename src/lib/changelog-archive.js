@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2481',
+    date: '2026-12-15',
+    summary: 'フォロワー数の正確な数が概数に負けないように',
+    platforms: Object.freeze(['youtube', 'twitch', 'kick', 'tiktok', 'showroom', 'whowatch', 'abema']),
+    items: Object.freeze([
+      'ページの同じ所に「1.2万」と「1万2345」「12,345」の両方があるとき、概数の 12,000 ではなく正確な 12,345 を覚えるようにしました。配信中に増えた人数も出ます',
+      '2つの数が食い違うとき(別の数の吹き出しなど)や、概数しか無いときは今までどおり概数のままです',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2480',
     date: '2026-12-15',
     summary: '「1万2345」のような数を少なく読まないように',
