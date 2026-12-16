@@ -536,7 +536,8 @@ import { mergeTailRowsIntoDisplay } from '../lib/mergeTailRowsIntoDisplay.js';
 import {
   EXPORT_COMMENT_READ_TIMEOUT_MS,
   normalizeTailRowsForDisplay as normalizeTailRowsForDisplayShared,
-  readCommentsForExport
+  readCommentsForExport,
+  readAllCommentsForLive as readAllCommentsForLiveShared
 } from '../lib/readAllCommentsForLive.js';
 import {
   formatAiShareDiagnosticsMarkdown,
@@ -8477,38 +8478,12 @@ async function resolveCommentsForHtmlExport(liveId) {
 }
 
 async function readAllCommentsForLive(lv) {
-  // v0.1.514: IDB に当該 live のデータがあれば最優先（SW 集約書きの正本）。
-  const fromDb = await readAllCommentsFromCommentDb(lv);
-  if (Array.isArray(fromDb) && fromDb.length) return fromDb;
-  const mainKey = commentsStorageKey(lv);
-  let rows = [];
-  try {
-    const res = await readChunkedComments(lv, mainKey, (keys) =>
-      readStorageBagWithRetry(() => chrome.storage.local.get(keys), {
-        attempts: 3,
-        delaysMs: [0, 80, 200],
-        perAttemptTimeoutMs: 1200
-      })
-    );
-    rows = Array.isArray(res.rows) ? res.rows : [];
-  } catch {
-    rows = [];
-  }
-  try {
-    const tKey = tailStorageKey(lv);
-    const tailBag = await readStorageBagWithRetry(
-      () => chrome.storage.local.get([tKey]),
-      { attempts: 2, delaysMs: [0, 120], perAttemptTimeoutMs: 900 }
-    );
-    const tail = normalizeTailRowsForDisplay(
-      /** @type {Record<string, unknown>} */ (tailBag)[tKey],
-      lv
-    );
-    if (tail.length) rows = mergeTailRowsIntoDisplay(rows, tail, { liveId: lv });
-  } catch {
-    /* テールは任意（取れなければ本体のみ） */
-  }
-  return rows;
+  // 本体(IDB→チャンク)＋テール＋取り置き(nls_swbf_staged_<lv>・その配信のタブが畳み込む前の行)を共有の読みで。
+  return readAllCommentsForLiveShared(lv, {
+    readAllFromCommentDb: readAllCommentsFromCommentDb,
+    getMany: (keys) => readStorageBagWithRetry(() => chrome.storage.local.get(keys), { attempts: 3, delaysMs: [0, 80, 200], perAttemptTimeoutMs: 1200 }),
+    nowMs: Date.now()
+  });
 }
 
 // normalizeStoredCommentEntries は Track A(refactor Phase 4)で

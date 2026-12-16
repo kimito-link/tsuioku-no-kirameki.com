@@ -51,15 +51,16 @@ describe('normalizeTailRowsForDisplay', () => {
 });
 
 describe('readAllCommentsForLive (多段ソース優先順)', () => {
-  it('IDB に行があれば IDB を最優先(storage は読まない)', async () => {
-    let storageCalled = false;
+  it('IDB に行があれば IDB を最優先(本体・テールは読まない。読むのは取り置きのキーだけ)', async () => {
+    /** @type {string[]} */
+    const asked = [];
     const out = await readAllCommentsForLive(LV, {
       readAllFromCommentDb: async () => [{ text: 'fromIdb' }],
-      getMany: async () => { storageCalled = true; return {}; },
+      getMany: async (keys) => { asked.push(...keys); return {}; },
       nowMs: NOW
     });
     expect(out).toEqual([{ text: 'fromIdb' }]);
-    expect(storageCalled).toBe(false);
+    expect(asked).toEqual([`nls_swbf_staged_${LV}`]);
   });
 
   it('IDB 空(null)なら chrome.storage チャンク→テールを連結', async () => {

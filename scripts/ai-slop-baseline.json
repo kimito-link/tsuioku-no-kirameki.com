@@ -81,7 +81,7 @@
     "supported-fallback": 1
   },
   "src/extension/venueBar.js": {
-    "color-comma": 92,
+    "color-comma": 90,
     "fine-duration": 6,
     "fine-scale": 2,
     "media-minmax": 2

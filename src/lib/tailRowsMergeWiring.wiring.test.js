@@ -10,9 +10,11 @@ import { describe, expect, it } from 'vitest';
 const read = (rel) => readFileSync(path.join(process.cwd(), rel), 'utf8').replace(/\r\n/g, '\n');
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
 
+// popup の全件読み(readAllCommentsForLive)は共有の lib/readAllCommentsForLive.js へ任せた(取り置きも足す)ので、
+//   その1か所は lib 側で数える(合計 6 か所は変わらない)。
 const SITES = [
-  { file: 'src/extension/popup-entry.js', min: 4 },
-  { file: 'src/lib/readAllCommentsForLive.js', min: 2 }
+  { file: 'src/extension/popup-entry.js', min: 3 },
+  { file: 'src/lib/readAllCommentsForLive.js', min: 3 }
 ];
 
 describe('テールの連結は mergeTailRowsIntoDisplay を通す', () => {
