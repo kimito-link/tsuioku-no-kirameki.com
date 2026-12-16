@@ -2,13 +2,12 @@
 // 押した直後には掴まない。動いてから掴むので、短いタップは今までどおり詳細が開く。
 import { beginVenueDrag, endVenueDrag, initVenueDragState, updateVenueDrag } from '../lib/venueDragScroll.js';
 
-const VENUE_DRAG_SWALLOW_MS = 400;
-
 /**
  * @param {HTMLElement} seatsHost
  */
 export function bindVenueSeatDrag(seatsHost) {
   let venueDrag = initVenueDragState();
+  const VENUE_DRAG_SWALLOW_MS = 400;
   const venueDragMaxScroll = () => Math.max(0, seatsHost.scrollHeight - seatsHost.clientHeight);
   /*
    * v0.1.1646: ドラッグ直後の click を飲み込む仕掛けは、click が来ないと【残り続けて】次の正規クリックを1回食っていた
