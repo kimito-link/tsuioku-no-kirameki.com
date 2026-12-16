@@ -1,5 +1,6 @@
 /** ニコ生タイムシフトの表示モデル。終了証拠と番組IDが一致したときだけ既存記録を読む。I/Oなし。 */
-import { pickProgramStatus, pickProgramEndAt } from '../embeddedDataExtract.js';
+import { pickProgramStatus, pickProgramEndAt, pickProgramBeginAt } from '../embeddedDataExtract.js';
+import { pickEmbeddedVposBaseAt, vposToElapsedSinceBeginMs } from '../vposBase.js';
 import { normalizeVideoComment } from '../videoWatch/videoCommentDetail.js';
 import { classifyCommentEmotion, summarizeVenueMood } from '../commentEmotionHeatmap.js';
 import { commentSentiment } from '../commentSentiment.js';
@@ -33,6 +34,7 @@ export function nicoTimeshiftSnapshotFields(props, href, observed = {}) {
   const commentCount = timeshiftCount(program?.statistics?.commentCount);
   const received = typeof observed.updatedAt === 'number' && observed.updatedAt > 0 ? timeshiftCount(observed.commentCount) : null;
   return { officialCommentCount: commentCount ?? received, nicoTimeshift: { liveId: id, status: 'ENDED', source: 'embedded.program.status', endAtMs: pickProgramEndAt(props),
+    beginAtMs: pickProgramBeginAt(props), vposBaseAtMs: pickEmbeddedVposBaseAt(props),
     watchCount: timeshiftCount(program?.statistics?.watchCount), commentCount: timeshiftCount(program?.statistics?.commentCount) } };
 }
 
@@ -56,11 +58,11 @@ function personOf(row) {
   return { id, name, url: nicoUserPageUrl(id), avatarUrl: inline || resolveViewerBehaviorAvatarUrl(id, avatar, 'niconico'), fallback: faceForRowKey(`niconico:${id}`) };
 }
 
-/** @param {unknown} value */
-function playTime(value) {
+/** 再生位置 M:SS。配信開始から数える(vpos は vposBaseTime からなので、公式番組の開場ぶんを引く)。 @param {unknown} value @param {any} proof */
+function playTime(value, proof) {
   const n = timeshiftCount(value);
   if (n == null) return '';
-  const sec = Math.floor(n / 100);
+  const sec = Math.floor(/** @type {number} */ (vposToElapsedSinceBeginMs(n, proof?.vposBaseAtMs, proof?.beginAtMs)) / 1000);
   return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 }
 
@@ -88,7 +90,7 @@ export function buildNicoTimeshiftModel(input) {
     if (seen.has(key)) continue;
     seen.add(key);
     const ref = text.match(/(?:>>|＞＞)(\d{1,10})/)?.[1] || '';
-    const c = normalizeVideoComment({ commentId: key, text, name: person.name, userId: uid, timeText: playTime(r.vpos),
+    const c = normalizeVideoComment({ commentId: key, text, name: person.name, userId: uid, timeText: playTime(r.vpos, snap.nicoTimeshift),
       ...(ref ? { replyTo: `>>${ref}` } : {}),
       ...(typeof r.capturedAt === 'number' && r.capturedAt > 0 ? { at: r.capturedAt } : {}) });
     comments.push({ ...c, person, no, referenceNo: ref, emotion: classifyCommentEmotion(text), sentiment: commentSentiment(text) });

@@ -1,6 +1,7 @@
 /** @vitest-environment happy-dom */
 import { describe, it, expect } from 'vitest';
-import { buildVenueStatStripModel, createVenueStatStrip, VENUE_STAT_STRIP_STALE_MS } from './venueStatStrip.js';
+import { buildVenueStatStripModel, createVenueStatStrip, VENUE_STAT_STRIP_STALE_MS, VENUE_STAT_STRIP_CSS } from './venueStatStrip.js';
+import { statTextHasNoObtainableNumber } from './liveStatValuePlaceholder.js';
 import { buildStatCardsMirrorSnapshot } from './statCardsMirror.js';
 
 const NOW = 1_800_000_000_000;
@@ -92,6 +93,58 @@ describe('buildVenueStatStripModel', () => {
     const m = buildVenueStatStripModel({ liveId: 'lv123', capturedAt: NOW, concurrent: 'x', official: 5 }, { liveId: 'lv123', nowMs: NOW });
     expect(m.items).toHaveLength(9);
     expect(byKey(m).concurrent.text).toBe('—');
+  });
+});
+
+const VENUE_PLATFORMS = ['niconico', 'youtube', 'twitch', 'kick', 'abema', 'showroom', 'mixch', 'whowatch', 'twitcasting', 'tiktok'];
+
+describe('数字が取れない欄は出さない', () => {
+  it('ニコ生の受取が「—（公式の率が非公開）」のときはその欄を隠す。数のある欄は残す', () => {
+    const strip = createVenueStatStrip(document);
+    const model = buildVenueStatStripModel(mirror(), { liveId: 'lv123', nowMs: NOW, recordedCount: 12 });
+    strip.paint(model);
+    const take = strip.el.querySelector('[data-stat="estimatedStreamerTakeHome"]');
+    expect(take.hidden).toBe(true);
+    expect(take.querySelector('.nlsb-stat__val').textContent).toBe('—（公式の率が非公開）');
+    expect(strip.el.querySelector('[data-stat="records"]').hidden).toBe(false);
+    expect(strip.el.querySelector('[data-stat="giftPts"]').hidden).toBe(false);
+    expect(VENUE_STAT_STRIP_CSS).toContain('.nlsb-stat[hidden] { display: none; }');
+  });
+
+  it('どのサービスでも「—」だけの欄は隠し、読み込み中と数は出す', () => {
+    for (const platform of VENUE_PLATFORMS) {
+      const model = buildVenueStatStripModel(null, { liveId: 'lv1', nowMs: NOW, platform, recordedCount: 4 });
+      const strip = createVenueStatStrip(document, { platform });
+      strip.paint(model);
+      for (const it of model.items) {
+        const cell = strip.el.querySelector(`[data-stat="${it.key}"]`);
+        expect(cell, `${platform} ${it.key}`).toBeTruthy();
+        expect(cell.hidden, `${platform} ${it.label} ${it.text}`).toBe(statTextHasNoObtainableNumber(it.text));
+      }
+      expect(strip.el.querySelector('[data-stat="records"]').hidden).toBe(false);
+    }
+  });
+
+  it('あとから数が付いた欄は出す', () => {
+    const strip = createVenueStatStrip(document);
+    const hidden = {
+      source: 'none', stale: false, ageMs: null, contentKind: '',
+      items: [
+        { key: 'records', label: '記録', text: '—', unit: '', isPlaceholder: true, face: '' },
+        { key: 'estimatedStreamerTakeHome', label: '推定（配信者の受取）', text: '約¥2,400', unit: '', isPlaceholder: false, face: '' }
+      ]
+    };
+    strip.paint(hidden);
+    expect(strip.el.querySelector('[data-stat="records"]').hidden).toBe(true);
+    expect(strip.el.querySelector('[data-stat="estimatedStreamerTakeHome"]').hidden).toBe(false);
+    strip.paint({
+      ...hidden,
+      items: [
+        { key: 'records', label: '記録', text: '8', unit: '件', isPlaceholder: false, face: '' },
+        hidden.items[1]
+      ]
+    });
+    expect(strip.el.querySelector('[data-stat="records"]').hidden).toBe(false);
   });
 });
 

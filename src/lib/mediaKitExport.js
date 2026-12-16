@@ -64,6 +64,8 @@ export async function buildMediaKitDocument(deps) {
   let liveIds = [];
   /** @type {unknown[]} */
   let summaryRows = [];
+  /** @type {Record<string, string>} 配信ごとの配信者本人(応援者の集計から除く) */
+  const broadcasterUserIdByLive = {};
   try {
     db = await openDb();
     const filterByBroadcaster = deps.broadcasterUserId !== undefined || deps.currentLiveId !== undefined;
@@ -91,6 +93,15 @@ export async function buildMediaKitDocument(deps) {
     }
     const rowsByLiveId = await readRows(liveIds, 200);
     summaryRows = liveIds.flatMap((lid) => rowsByLiveId.get(lid) || []);
+    // 配信の記録にある配信者 → 無ければ渡された配信者(その配信者の配信だけに絞った後なので同じ人)。
+    const fallbackUid = String(deps.broadcasterUserId ?? '').trim();
+    for (const lid of liveIds) {
+      const rowUid = (rowsByLiveId.get(lid) || [])
+        .map((r) => String(/** @type {any} */ (r)?.broadcasterUserId ?? '').trim())
+        .find(Boolean);
+      const uid = rowUid || fallbackUid;
+      if (uid) broadcasterUserIdByLive[lid] = uid;
+    }
   } finally {
     try {
       db?.close();
@@ -160,6 +171,7 @@ export async function buildMediaKitDocument(deps) {
     liveIds,
     giftEventsByLive,
     commentRowsByLive,
+    broadcasterUserIdByLive,
     profileMap
   });
 

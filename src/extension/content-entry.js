@@ -9686,6 +9686,8 @@ function collectWatchPageSnapshot() {
     ...nicoTimeshiftSnapshotFields(embeddedProps, url, { commentCount: officialCommentCount, updatedAt: officialCommentStatsUpdatedAt }),
     totalComments: wsCommentCount,
     programStartAtMs: (programBeginAtMs > 0 ? programBeginAtMs : null) || ((() => { const b = embeddedProps ? pickProgramBeginAt(embeddedProps) : null; return b > 0 ? b : null; })()),
+    // vpos の基準(vposBaseTime)。分からなければ null(画面は今までどおり)。「配信開始から何分」を vpos から出す所が使う
+    vposBaseAtMs: (embeddedProps ? pickEmbeddedVposBaseAt(embeddedProps) : null) ?? (Number(vposBaseAtMs) > 0 ? vposBaseAtMs : null),
     streamAgeMin: (() => {
       // v0.1.1557: 終了済み枠(タイムシフト)は「開始〜終了」で固定。null は「—」(endTime 欠落)。
       const ended = describeEmbeddedProgramElapsed(embeddedProps);
