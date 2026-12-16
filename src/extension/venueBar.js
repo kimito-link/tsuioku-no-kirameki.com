@@ -2755,7 +2755,7 @@ export function mountVenueBarButton(options = {}) {
   voiceStatus.style.fontSize = '12px';
   voiceStatus.style.color = '#7a828e';
   const voiceLag = /** @type {HTMLSpanElement} */ (voiceStatus.cloneNode()); // P5: 読み上げの遅れの一言(文言と判定は lib の voiceLagNotice.js)
-  voiceLag.className = 'nlsb-voice-lag'; let voiceLagGuide = null;
+  voiceLag.className = 'nlsb-voice-lag'; let voiceLagGuide = /** @type {{ setNotice: (notice: string, diag: any) => void } | null} */ (null);
   // 2026-11-01: GPU の案内(遅れの一言とは別の行・文言と判定は voiceLagNotice.decideVoiceGpuTip)。出すときだけ見える。
   const voiceGpuTip = Object.assign(/** @type {HTMLSpanElement} */ (voiceStatus.cloneNode()), { className: 'nlsb-voice-gpu-tip', hidden: true });
   voiceGpuTip.style.cssText += 'color:#b45309;font-weight:600;';

@@ -24,6 +24,7 @@ const VENUE_GUIDE_CSS = [
   '.nlsb-voicevox-guide a:focus-visible,.nlsb-voicevox-guide button:focus-visible{outline:2px solid #0f6f9e;outline-offset:2px}'
 ].join('');
 
+/** @param {Document | null | undefined} doc */
 function ensureVenueGuideStyle(doc) {
   if (!doc || doc.getElementById('nlsb-voicevox-guide-style')) return;
   const style = doc.createElement('style');
@@ -126,6 +127,10 @@ export function attachVoiceLagGuide(voiceLag, opts = {}) {
   voiceLag.append(text, host);
   const guide = mountVoicevoxGuide(host, opts);
   return {
+    /**
+     * @param {string} notice
+     * @param {any} diag
+     */
     setNotice(notice, diag) {
       text.textContent = notice;
       voiceLag.hidden = !notice;
