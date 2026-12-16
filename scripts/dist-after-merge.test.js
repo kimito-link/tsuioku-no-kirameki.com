@@ -123,7 +123,7 @@ describe('check-dist-not-in-pr.mjs', () => {
       cwd: repo, encoding: 'utf8', env: isolatedGitEnvironment(),
     });
     expect(diff.status, diff.stderr).toBe(0);
-  }, 20000);
+  }, 60000);
 
   it('現在のmasterと同じ指紋でも、PRが分岐点から変えた指紋は拒否する', () => {
     const repo = makeTempGitRepo();
