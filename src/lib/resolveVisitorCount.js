@@ -55,6 +55,21 @@ export function resolveBroadcastVisitorCount(sources) {
 }
 
 /**
+ * 今見ている配信の来場(横の欄の「来場」チップ・「来場者数」カード)。視聴スナップショットの記録した値
+ *   (viewerCountFromDom・0 も 0 人)と watch ページの番組統計の値(programStats.watchCount・0 は「まだ入っていない」)の大きい方。
+ *   読み込み前の番組統計の 0 で、分かっている来場を 0 に上書きしない(resolveBroadcastVisitorCount と同じ決まり)。
+ * @param {{ viewerCountFromDom?: unknown }|null|undefined} snapshot
+ * @param {{ watchCount?: unknown }|null|undefined} programStats
+ * @returns {number|null}
+ */
+export function resolveSnapshotVisitorCount(snapshot, programStats) {
+  return resolveMaxSeenCumulativeCount({
+    watchPageCounts: [programStats?.watchCount],
+    recordedCounts: [snapshot?.viewerCountFromDom]
+  });
+}
+
+/**
  * 累計で減らない公式の数(来場・公式コメント数)を、その配信で見えたすべての値から1つに決める共通の決まり。
  *   watchPageCounts: watch ページの番組統計メニューの値。0 は「まだ入っていない」。
  *   recordedCounts: 記録した公式の値。0 も 0 のまま。

@@ -243,4 +243,36 @@ describe('buildHtmlReportDocument (characterization)', () => {
     // 匿名(a:)は今までどおり1人ずつの行
     expect(html.match(/<td>[^<]*（a:hash[12]）<\/td>/g) || []).toHaveLength(2);
   });
+
+  // 「今回の放送のおさらい・漫画版」は番組統計(programStats)の値をそのまま出していた。読み込み前の 0 や古い値で、
+  //   同じレポートの「来場者数」カード(500人)と食い違う「来場 0 人 / コメ 0 件」が出ていた。
+  it('漫画版の来場・コメ・記録件数は、同じレポートの他の章と同じ決まりで出す', async () => {
+    const rows = viewerParityRows();
+    const build = (/** @type {any} */ programStats) =>
+      buildHtmlReportDocument(
+        rows,
+        { ...snapshot, viewerCountFromDom: 500, officialCommentCount: 80 },
+        '',
+        'lv1',
+        'https://live.nicovideo.jp/watch/lv1',
+        null,
+        { ...makeDeps(), readOfficialEventDomBundleFromStorage: vi.fn(async () => ({ programStats })) }
+      );
+    const leadVisitors = (/** @type {string} */ h) =>
+      h.match(/mkt-participation-lead-card--visitors">[\s\S]*?__value">([^<]*)</)?.[1];
+
+    const loading = await build({ watchCount: 0, commentCount: 0 });
+    expect(leadVisitors(loading)).toBe('500人');
+    expect(loading).toContain('来場 500 人 / コメ 80 件で着地タヌ');
+    expect(loading).toContain('<div class="nl-manga-highlight__value">500 人</div><div class="nl-manga-highlight__label">来場者数</div>');
+    expect(loading).not.toContain('来場 0 人');
+    // 記録件数は「総コメント数」と同じ視聴者のコメント 6 件(来場のお知らせ・空の行・配信者を入れない。保存した行は 10)
+    expect(loading).toContain('<tr><th>総コメント数</th><td colspan="2">6</td></tr>');
+    expect(loading).toContain('こちらの記録は 6 件、捕捉率 8% です。');
+
+    // watch ページの値が記録より小さい(古い)ときも、見えた一番大きい値
+    const stale = await build({ watchCount: 300, commentCount: 60 });
+    expect(leadVisitors(stale)).toBe('500人');
+    expect(stale).toContain('来場 500 人 / コメ 80 件で着地タヌ');
+  });
 });

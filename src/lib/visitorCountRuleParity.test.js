@@ -3,8 +3,13 @@
 //   決まり(resolveBroadcastVisitorCount): 累計は減らない=見えた中で一番大きい値 / 最後の行に値が無くても隠さない /
 //   watch ページの番組統計の 0 は「まだ入っていない」/ 記録した公式の 0 は 0 人 / 何も無ければ未取得。
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { buildMediaKitStats } from './mediaKitStats.js';
-import { resolveVisitorCount } from './resolveVisitorCount.js';
+import { resolveSnapshotVisitorCount, resolveVisitorCount } from './resolveVisitorCount.js';
+import { mergeProgramStatsWatchIntoWatchMetaSnapshot } from './mergeProgramStatsWatchIntoWatchMetaSnapshot.js';
+import { buildOfficialNicoStatsStripDigest } from './officialNicoStatsStripDigest.js';
 import { analyzeAudienceEngagementGap } from './audienceEngagementGap.js';
 import { aggregateMarketingReport } from './marketingAggregate.js';
 import { buildAudienceParticipationLeadSectionHtml, buildMarketingDashboardHtml } from './marketingChartsHtml.js';
@@ -141,5 +146,41 @@ describe('来場は、どの画面でも同じ決まりで出す', () => {
     expect(s.reportCard).toBe('未取得');
     expect(s.marketingCard).toBe('未取得');
     expect(s.marketingSummary).toBe('未取得');
+  });
+});
+
+describe('横の欄の「来場」も同じ決まり(watch ページの番組統計の 0 は「まだ入っていない」)', () => {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  /** 横の欄が来場チップ・来場者数カードに渡すのと同じ順に部品を通す @param {any} snap @param {any} ps */
+  const sidePanel = (snap, ps) => {
+    const merged = /** @type {any} */ (mergeProgramStatsWatchIntoWatchMetaSnapshot(snap, ps));
+    const chip = buildOfficialNicoStatsStripDigest({ ...snap, liveId: LIVE, viewerCountFromDom: resolveSnapshotVisitorCount(snap, ps) });
+    const card = buildWatchMetaCardAudienceViewModel(/** @type {any} */ ({ liveId: LIVE, ...merged }), {
+      nowMs: NOW,
+      prevForReactions: { viewerCount: null, concurrentEstimated: null }
+    });
+    return { chip: chip?.viewers.text, card: card.visitor.text };
+  };
+
+  it('読み込み前の番組統計の 0 で、分かっている来場を 0 にしない', () => {
+    expect(sidePanel({ viewerCountFromDom: 1234 }, { watchCount: 0 })).toEqual({ chip: '1,234', card: '1,234' });
+    expect(sidePanel({}, { watchCount: 0 }).chip).toBe('—');
+  });
+
+  it('記録と watch ページの値は大きい方(累計は減らない)・記録した 0 は 0 人', () => {
+    expect(sidePanel({ viewerCountFromDom: 522 }, { watchCount: 927 })).toEqual({ chip: '927', card: '927' });
+    expect(sidePanel({ viewerCountFromDom: 960 }, { watchCount: 927 })).toEqual({ chip: '960', card: '960' });
+    expect(sidePanel({ viewerCountFromDom: 0 }, { watchCount: 0 })).toEqual({ chip: '0', card: '0' });
+  });
+
+  it('「来場」チップは同接の欄(officialViewerCount)より来場(累計)を先に出す', () => {
+    expect(buildOfficialNicoStatsStripDigest({ liveId: LIVE, officialViewerCount: 85, viewerCountFromDom: 3796 })?.viewers.text).toBe('3,796');
+    expect(buildOfficialNicoStatsStripDigest({ liveId: LIVE, officialViewerCount: 85 })?.viewers.text).toBe('85'); // 来場が無い古い記録だけ
+  });
+
+  it('横の欄は番組統計の watchCount をそのまま来場に入れず、同じ部品で決める', () => {
+    const src = readFileSync(path.join(here, '../extension/popup-entry.js'), 'utf8');
+    expect(src).toContain('viewerCountFromDom: resolveSnapshotVisitorCount(snapshot, ps)');
+    expect(src).not.toMatch(/\{ viewerCountFromDom: ps\.watchCount \}/);
   });
 });

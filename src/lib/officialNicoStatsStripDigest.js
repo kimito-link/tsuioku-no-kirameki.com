@@ -76,7 +76,8 @@ function chipEventTitle(v) {
 }
 
 /**
- * statistics の viewers を優先し、未取得時は watch ページ由来の来場者数（DOM/WS/embedded）にフォールバック。
+ * 「来場」チップは累計来場者数(viewerCountFromDom・「来場者数」カードと同じ値)を先に見る。
+ *   officialViewerCount は同接(その瞬間の人数)の欄なので、来場が無いときだけの古い記録の受け皿(resolveVisitorCount.js)。
  *
  * @param {{
  *   officialViewerCount?: unknown,
@@ -85,10 +86,10 @@ function chipEventTitle(v) {
  * @returns {unknown}
  */
 function pickViewerCountForOfficialStrip(snap) {
-  const o = snap?.officialViewerCount;
-  if (typeof o === 'number' && Number.isFinite(o) && o >= 0) return o;
   const d = snap?.viewerCountFromDom;
   if (typeof d === 'number' && Number.isFinite(d) && d >= 0) return d;
+  const o = snap?.officialViewerCount;
+  if (typeof o === 'number' && Number.isFinite(o) && o >= 0) return o;
   return null;
 }
 
