@@ -179,7 +179,7 @@ export function sectionPlatformDedicatedHtml(comments, view, pageCount, pageFact
   let hostViewers = 0;
   let subs = 0;
   let resubs = 0;
-  /** Twitch・Kick のギフトサブの件数(横の欄の「ギフトサブ N人」と同じ数) */
+  /** Twitch・Kick のギフトサブの件数(横の欄の「ギフトサブ N件」と同じ数) */
   let giftSubs = 0;
   /** YouTube のメンバーシップギフトの件数(giftCount を足す・横の欄の「メンバーギフト N件」と同じ数) */
   let ytMemberGifts = 0;
@@ -487,13 +487,13 @@ export function sectionStreamerMomentsHtml(comments, view, sessionRows, pageCoun
         bucket.set(minute, prev);
       } else if (spec.mode === 'times' && slot.times.length < MOMENT_LIST_CAP) {
         let tag = spec.label;
-        if (view?.id === 'youtube') {
+        if (kind === 'membership_gift') {
+          // 加入(YouTube「メンバー」・Kick「サブスク」)と分ける。まとめ贈りの1行は件数も書く(横の欄・「この配信の記録」と同じ数)
+          const word = view?.id === 'youtube' ? 'メンバーギフト' : 'ギフトサブ';
+          const units = ytMembershipGiftUnits({ giftCount: c.ytGiftCount, giftPartOf: c.giftPartOf });
+          tag = units > 0 ? `${word} ${units.toLocaleString('ja-JP')}件` : word;
+        } else if (view?.id === 'youtube') {
           if (isYtMemberMilestoneRow(c)) tag = ytMembershipRowLabel(c);
-          else if (kind === 'membership_gift') {
-            // 加入(「メンバー」)と分ける。10件まとめて贈った1行は件数も書く(横の欄の「メンバーギフト」と同じ数)
-            const units = ytMembershipGiftUnits({ giftCount: c.ytGiftCount, giftPartOf: c.giftPartOf });
-            tag = units > 0 ? `メンバーギフト ${units.toLocaleString('ja-JP')}件` : 'メンバーギフト';
-          }
         } else if (c.subEvent === 'sub') tag = '新しいサブスク';
         else if (c.subEvent === 'resub') tag = '継続のサブスク';
         slot.times.push({ at, tag });

@@ -1050,7 +1050,8 @@ function supportChipsBase(id, support) {
       chip('bits', 'Bits', bits.text, '', `${RECORDED}Bits は円にしていません。${bits.extra}`.trim()),
       // 2026-12-06: 新しいサブスクと継続(再サブ)を同じ枠の中で分ける(受信の subEvent で分かる分だけ)
       chip('subs', 'サブスク', resubs > 0 ? `${formatInt(subs)}（うち再サブ ${formatInt(resubs)}）` : formatInt(subs), '人', RECORDED),
-      chip('gifts', 'ギフトサブ', formatInt(num(support.membershipGiftCount) || 0), '人', RECORDED),
+      // 贈ったサブスクの数(5人へのまとめ贈り=5)。メンバーギフト・マーケの「ギフトサブ N件」と同じ「件」
+      chip('gifts', 'ギフトサブ', formatInt(num(support.membershipGiftCount) || 0), '件', RECORDED),
       chip(
         'raids',
         'レイド',
@@ -1071,7 +1072,7 @@ function supportChipsBase(id, support) {
     out.push(
       chip('kicks', 'KICKs', kicks.text, '', `${RECORDED}KICKs は円にしていません。${kicks.extra}`.trim()),
       chip('subs', 'サブスク', formatInt(num(support.membershipCount) || 0), '人', RECORDED),
-      chip('gifts', 'ギフトサブ', formatInt(num(support.membershipGiftCount) || 0), '人', RECORDED),
+      chip('gifts', 'ギフトサブ', formatInt(num(support.membershipGiftCount) || 0), '件', RECORDED),
       chip(
         'hosts',
         'ホスト',
