@@ -120,6 +120,7 @@ import { excludeBroadcasterFromRankedRooms } from '../lib/excludeBroadcasterFrom
 import { excludeBroadcasterFromCommentEntries } from '../lib/excludeBroadcasterFromCommentEntries.js';
 import { selectDisplayRecordedCount } from '../lib/displayRecordedCount.js';
 import { buildOfficialNicoStatsStripDigest } from '../lib/officialNicoStatsStripDigest.js';
+import { resolveSnapshotOfficialCommentCount } from '../lib/resolveOfficialCommentCount.js';
 
 import { GIFT_HISTORY_LANE_MAX } from '../lib/giftRankStripConfig.js';
 import { aggregateGiftHistoryByUser } from '../lib/officialEventBannerDom.js';
@@ -9634,9 +9635,7 @@ function paintOfficialNicoStatsStrip(snapshot) {
         ...(typeof ps.watchCount === 'number' && Number.isFinite(ps.watchCount)
           ? { viewerCountFromDom: ps.watchCount }
           : null),
-        ...(typeof ps.commentCount === 'number' && Number.isFinite(ps.commentCount)
-          ? { officialCommentCount: ps.commentCount }
-          : null),
+        officialCommentCount: resolveSnapshotOfficialCommentCount(snapshot, ps), // 記録した公式の値と watch の値(0 は未読込)の大きい方
         ...watchProgramPointsSnapshotFields(ps), // 広告pt・ギフトpt は digest が resolveOfficialPoints の決まり(watch の値>0→NDGR)で決める
         ...(typeof ps.timeshiftReservationCount === 'number' && Number.isFinite(ps.timeshiftReservationCount) && ps.timeshiftReservationCount >= 0 ? { officialTimeshiftReserves: ps.timeshiftReservationCount } : null)
       }

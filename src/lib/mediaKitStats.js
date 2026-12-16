@@ -8,7 +8,8 @@ import { isTcBroadcastScopedAnonComment } from './twitcasting/tcParse.js';
 import { followerKpiLabels, followerKpiTexts, getFollowerSeries } from './platform/followerCountSample.js';
 import { followerSeriesForPlatform } from './platform/followerSampleStore.js';
 import { excludeBroadcasterFromCommentEntries } from './excludeBroadcasterFromCommentEntries.js';
-import { resolveBroadcastVisitorCount } from './resolveVisitorCount.js';
+import { resolveBroadcastVisitorCount, resolveMaxSeenCumulativeCount } from './resolveVisitorCount.js';
+import { resolveBroadcastCommentCount, resolveBroadcastOfficialCommentCount } from './resolveOfficialCommentCount.js';
 import { buildConcurrentTimelineSeries } from './concurrentTimelineSeries.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -268,9 +269,12 @@ export function buildMediaKitStats(input = {}) {
       const visitors = resolveBroadcastVisitorCount({ recordedCounts: live.rows.map((r) => r.viewerCountFromDom) });
       if (visitors != null) visitorValues.push(visitors);
 
-      const officialComments = finiteNonNegative(live.finalRow.officialCommentCount);
-      const fallbackComments = finiteNonNegative(live.finalRow.commentStorageCount);
-      const comments = officialComments ?? fallbackComments;
+      // コメント数は公式コメント数(見えた一番大きい値)と手元の記録件数の大きい方。最後の行に公式の値が無くても隠さない
+      //   (HTML レポート・マーケと同じ resolveOfficialCommentCount.js の決まり)
+      const comments = resolveBroadcastCommentCount({
+        officialCount: resolveBroadcastOfficialCommentCount({ recordedCounts: live.rows.map((r) => r.officialCommentCount) }),
+        recordedCount: resolveMaxSeenCumulativeCount({ recordedCounts: live.rows.map((r) => r.commentStorageCount) })
+      });
       if (comments != null) commentValues.push(comments);
 
       const supporters = finiteNonNegative(live.finalRow.uniqueKnownCommenters);

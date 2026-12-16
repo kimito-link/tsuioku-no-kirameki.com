@@ -64,6 +64,7 @@ import { resolveReportUserThumbSrc as resolveReportUserThumbSrcBase } from './re
 import { categorizeUsersForThumbGrid } from './userThumbGrid.js';
 import { faceForRowKey } from './avatarFallbackFromUrl.js';
 import { recordedVisitorCountOf, resolveBroadcastVisitorCount } from './resolveVisitorCount.js';
+import { recordedOfficialCommentCountOf, resolveBroadcastOfficialCommentCount } from './resolveOfficialCommentCount.js';
 import { buildConcurrentTimelineSeries } from './concurrentTimelineSeries.js';
 import { sectionViewerSurgeHtml } from './viewerSurgeHtml.js';
 import { viewerSurgeReportSummary } from './viewerSurge.js';
@@ -2338,22 +2339,6 @@ function marketingPctLabel(value) {
 }
 
 /**
- * @param {readonly unknown[]} rows
- * @param {readonly string[]} keys
- */
-function maxMarketingField(rows, keys) {
-  let max = 0;
-  for (const raw of rows) {
-    const row = /** @type {Record<string, unknown>} */ (raw || {});
-    for (const key of keys) {
-      const n = positiveMarketingNumber(row[key]);
-      if (n > max) max = n;
-    }
-  }
-  return max;
-}
-
-/**
  * @param {unknown} row
  * @returns {{ name: string, point: number }}
  */
@@ -2411,11 +2396,6 @@ function buildMarketingGiftItemRows(giftEvents, officialGiftHistory) {
 function buildMarketingDataSummary(input) {
   const r = input.report;
   const programStats = input.programStats || {};
-  const maxSampleComments = maxMarketingField(input.sessionSummaryRows, [
-    'officialCommentCount',
-    'commentCount',
-    'comments'
-  ]);
   // 来場は累計=見えた一番大きい値。watch ページの 0 は「まだ入っていない」、記録した公式の 0 は 0 人(HTML レポート・メディアキットと同じ resolveBroadcastVisitorCount)
   const resolvedVisitors = resolveBroadcastVisitorCount({
     watchPageCounts: [programStats.watchCount, programStats.viewerCount],
@@ -2423,8 +2403,12 @@ function buildMarketingDataSummary(input) {
   });
   const officialVisitors = resolvedVisitors ?? 0;
   const officialVisitorsLabel = resolvedVisitors == null ? '未取得' : `${formatEventRankingNumber(resolvedVisitors)}人`;
-  const officialComments =
-    positiveMarketingNumber(programStats.commentCount) || maxSampleComments;
+  // 公式コメント数も累計=見えた一番大きい値。watch ページの 0 は「まだ入っていない」、記録した公式の 0 は 0 件(resolveOfficialCommentCount.js)
+  const resolvedOfficialComments = resolveBroadcastOfficialCommentCount({
+    watchPageCounts: [programStats.commentCount],
+    recordedCounts: input.sessionSummaryRows.map(recordedOfficialCommentCountOf)
+  });
+  const officialCommentsLabel = resolvedOfficialComments == null ? '未取得' : `${formatEventRankingNumber(resolvedOfficialComments)}件`;
   // 「公式番組統計」のギフト・「広告pt」はポップアップ・状態ページ・会場と同じ番組の pt(watch の値→無ければ NDGR・resolveOfficialPoints)。
   //   広告ランキングの「貢」の合計は別指標(ポップアップの広告ランキングも「一覧の「貢」合計」と分けて出す)。
   const officialGiftPoints = positiveMarketingNumber(input.officialPoints.giftPoints);
@@ -2454,8 +2438,8 @@ function buildMarketingDataSummary(input) {
     },
     {
       source: '来場・公式コメント',
-      status: resolvedVisitors != null || officialComments > 0 ? 'あり' : '未取得',
-      value: `${officialVisitorsLabel} / ${marketingMetricLabel(officialComments, '件')}`,
+      status: resolvedVisitors != null || resolvedOfficialComments != null ? 'あり' : '未取得',
+      value: `${officialVisitorsLabel} / ${officialCommentsLabel}`,
       detail: `時系列サンプル ${input.sessionSummaryRows.length}点`
     },
     {
@@ -3594,7 +3578,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     comments: currentCommentsForLayer,
     samples: sessionSummaryRows,
     watchPageVisitorCount: opts.officialEventDomBundle?.programStats?.watchCount ?? null,
-    officialCommentCount: opts.officialEventDomBundle?.programStats?.commentCount ?? null
+    watchPageCommentCount: opts.officialEventDomBundle?.programStats?.commentCount ?? null
   }, {
     broadcasterUserId
   });

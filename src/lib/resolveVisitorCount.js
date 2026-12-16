@@ -51,6 +51,19 @@ export function resolveVisitorCount(sources) {
  * @returns {number|null}
  */
 export function resolveBroadcastVisitorCount(sources) {
+  return resolveMaxSeenCumulativeCount(sources);
+}
+
+/**
+ * 累計で減らない公式の数(来場・公式コメント数)を、その配信で見えたすべての値から1つに決める共通の決まり。
+ *   watchPageCounts: watch ページの番組統計メニューの値。0 は「まだ入っていない」。
+ *   recordedCounts: 記録した公式の値。0 も 0 のまま。
+ *   見えた中で一番大きい値。どれも無ければ null(= 未取得)。
+ *
+ * @param {{ watchPageCounts?: unknown[], recordedCounts?: unknown[] }|null|undefined} sources
+ * @returns {number|null}
+ */
+export function resolveMaxSeenCumulativeCount(sources) {
   /** @type {number|null} */
   let best = null;
   /** @param {unknown} v @param {boolean} zeroIsMissing */
