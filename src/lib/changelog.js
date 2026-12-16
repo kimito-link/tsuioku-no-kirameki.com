@@ -22,6 +22,16 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2507',
+    date: '2026-12-16',
+    summary: '大きな配信でギフトと過去ログの古い分が消えないように',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      '1 配信でギフトが 500 件を超えると古いギフトから記録に残らなくなっていたのを直し、HTML レポート・ギフトの送り主ごとの合計・マーケ分析の書き出しに最初のギフトから全部出るようにしました',
+      'タブを閉じている間に取り置いた過去ログが 30,000 行を超えると古い行が記録にも書き出しにも出なくなっていたのを直し、超えた分も捨てずに残して記録へ入れるようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2506',
     date: '2026-12-16',
     summary: '前の配信の取り置きコメントも書き出しに出るように',
@@ -244,16 +254,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     items: Object.freeze([
       '生放送で公式のデータ（NDGR）から届いたコメントに、184（匿名）と会員種別（一般／プレミアム）の印が付いたまま保存されるようになりました',
       'マーケ書き出しの「184」「プレミアム会員」の割合と応援者の会員種別の印に、これまで抜けていた生放送のコメントが入ります',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2487',
-    date: '2026-12-16',
-    summary: '画面で先に読んだコメントも公式の本文と時刻に直ります',
-    platforms: Object.freeze(['niconico']),
-    items: Object.freeze([
-      '同じ番号のコメントを画面から先に読んだときも、あとから届いた公式のデータで本文（絵文字など）と書かれた時刻を直すようになりました',
-      '直しても記録の件数は増えません（同じコメントは1件のまま数えます）',
     ]),
   })
 ]);
