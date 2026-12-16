@@ -126,7 +126,9 @@
       .cv-voice-controls {
         display: inline-flex;
         align-items: center;
+        flex-wrap: wrap;
         gap: 6px;
+        max-width: 100%;
       }
       .cv-voice-status {
         max-width: 220px;
@@ -165,6 +167,40 @@
         white-space: normal;
       }
       .cv-voice-gpu-tip[hidden] { display: none; }
+      /* VOICEVOX が無いあいだ、遅れの一言の隣に置く入手案内。 */
+      .cv-voicevox-guide {
+        color: var(--cv-sub);
+        font-size: 12px;
+        line-height: 1.4;
+        min-width: 0;
+        max-width: 36em;
+      }
+      .cv-voicevox-guide a {
+        margin-left: 6px;
+        color: var(--cv-name);
+      }
+      .cv-toolbar .cv-voicevox-guide button {
+        margin-left: 6px;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        color: var(--cv-sub);
+        font: inherit;
+        font-weight: 400;
+        cursor: pointer;
+      }
+      .cv-voicevox-guide a:focus-visible,
+      .cv-toolbar .cv-voicevox-guide button:focus-visible {
+        outline: 2px solid var(--cv-name);
+        outline-offset: 2px;
+      }
+      @media (width <= 600px) {
+        .cv-voicevox-guide {
+          flex-basis: 100%;
+          max-width: 100%;
+        }
+      }
       body.is-obs .cv-voice-controls { display: none !important; }
 
       /* 高さは「残り全部」(flex の基準 0)。基準を中身の高さ(auto)にすると、1行足すたび・上の欄の文字が
@@ -757,6 +793,7 @@
         <span class="cv-voice-status" id="cvVoiceStatus" role="status"></span>
         <span class="cv-voice-skip" id="cvVoiceSkip" aria-live="polite"></span>
         <span class="cv-voice-skip" id="cvVoiceLag" aria-live="polite"></span>
+        <span class="cv-voicevox-guide" id="cvVoicevoxGuide" hidden>あとから起動すると8秒以内に VOICEVOX の声へ戻ります <a href="https://voicevox.hiroshiba.jp/" target="_blank" rel="noopener noreferrer">公式サイトから入手</a> <button type="button">閉じる</button></span>
         <span class="cv-voice-gpu-tip" id="cvVoiceGpuTip" role="note" hidden></span>
       </span>
       <button id="cvBtnNg" type="button" title="非表示にした人を管理" style="display: none;">NG 0</button>

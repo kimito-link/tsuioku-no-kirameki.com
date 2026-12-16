@@ -3,6 +3,7 @@
  */
 
 import { MARKETING_TIMELINE_MAX_MINUTES } from './marketingTimeSpan.js';
+import { vposToElapsedSinceBeginMs } from './vposBase.js';
 export { MARKETING_TIMELINE_MAX_MINUTES };
 import { normalizeLv } from '../shared/niconico/liveId.js';
 import { extractNiconicoUserIdFromIconUrl } from '../shared/avatar/avatarUrlGuard.js';
@@ -191,7 +192,8 @@ export function speechCommentsForMarketing(comments) {
  *
  * @param {StoredComment[]} comments
  * @param {string} liveId
- * @param {{ broadcasterUserId?: string, broadcasterIconUrl?: string, contentKind?: string }} [opts]
+ * @param {{ broadcasterUserId?: string, broadcasterIconUrl?: string, contentKind?: string, vposBaseAtMs?: number | null, programBeginAtMs?: number | null }} [opts]
+ *   vposBaseAtMs / programBeginAtMs: vpos の三分割を配信開始から数える基準(lib/vposBase.js。無ければ今までどおり)
  * @returns {MarketingReport}
  */
 export function aggregateMarketingReport(comments, liveId, opts = {}) {
@@ -298,7 +300,8 @@ export function aggregateMarketingReport(comments, liveId, opts = {}) {
   /** @type {Map<number, { count: number, uids: Set<string> }>} */
   const bucketMap = new Map();
   for (const c of engagementComments) {
-    const t = c.capturedAt || 0;
+    const t = Number(c.capturedAt) || 0;
+    if (!(t > 0)) continue; // 時刻の無い行(古い/取り込み)は1分ごとの山に入れない(件数の合計には入る)
     const minute = Math.floor((t - minT) / 60000);
     const uid = c.userId || `anon:${(c.commentNo || '').slice(0, 12)}`;
     let b = bucketMap.get(minute);
@@ -346,6 +349,7 @@ export function aggregateMarketingReport(comments, liveId, opts = {}) {
   /** @type {number[]} */
   const hourDistribution = new Array(24).fill(0);
   for (const t of timestamps) {
+    if (!(t > 0)) continue; // 時刻0は JST で「9時」に化ける。時刻の無い行は時間帯に入れない
     const h = new Date(t).getHours();
     hourDistribution[h]++;
   }
@@ -361,7 +365,7 @@ export function aggregateMarketingReport(comments, liveId, opts = {}) {
   const timelineCumulative = computeTimelineCumulative(timeline);
   const timelineRolling5Min = computeTimelineRolling5(timeline);
   const maxSilenceGapMs = computeMaxSilenceGapMs(timestamps);
-  const vposThirds = computeVposThirds(engagementComments);
+  const vposThirds = computeVposThirds(engagementComments, opts);
   const quarterEngagement = computeQuarterEngagement(engagementComments, minT, maxT);
 
   // v0.1.1668: 「人」として数えるのは userId のあるユーザーだけ。userId 空のコメントは、uniqueUsers では 1 コメント=1 人と
@@ -713,11 +717,16 @@ function computeQuarterEngagement(filtered, minT, maxT) {
   };
 }
 
-/** @param {StoredComment[]} filtered */
-function computeVposThirds(filtered) {
+/**
+ * 配信開始から最後のコメントまでを3等分(vpos は vposBaseTime からなので配信開始からの経過に直す・lib/vposBase.js)。
+ * @param {StoredComment[]} filtered
+ * @param {{ vposBaseAtMs?: number | null, programBeginAtMs?: number | null }} [bases]
+ */
+function computeVposThirds(filtered, bases = {}) {
   const vps = filtered
     .map((c) => c.vpos)
-    .filter((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0);
+    .filter((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0)
+    .map((v) => /** @type {number} */ (vposToElapsedSinceBeginMs(v, bases?.vposBaseAtMs, bases?.programBeginAtMs)));
   if (vps.length < 5) return null;
   // 0.1.48 (AD): スタックオーバーフロー対策（reduce 化）
   let maxV = vps[0];

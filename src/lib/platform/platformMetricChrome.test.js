@@ -164,7 +164,9 @@ describe('applyPlatformMetricChrome', () => {
       facts: { official: { level: 3 }, support: tallySupportItems([{ kind: 'superchat', amount: 400, currency: 'MXCOIN', channelId: 'mx:1', giftName: 'バラ' }]) },
     });
     const after = [...root.querySelectorAll('[data-nl-metric]')].map((el) => el.getAttribute('data-nl-metric'));
-    expect(after).toEqual(['estimatedViewerSpend', 'estimatedStreamerTakeHome', 'nativeTotal', 'paidGifts', 'level']);
+    // ミクチャは取り分の率が非公開なので、数の無い受取の欄は出さない
+    expect(after).toEqual(['estimatedViewerSpend', 'nativeTotal', 'paidGifts', 'level']);
+    expect(root.querySelector('[data-nl-metric="estimatedStreamerTakeHome"]')).toBeNull();
     expect(root.querySelector('[data-nl-metric="estimatedViewerSpend"] .nl-official-nico-stats__val').textContent).toBe('約¥480');
   });
 

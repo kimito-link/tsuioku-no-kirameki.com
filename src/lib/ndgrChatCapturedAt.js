@@ -7,7 +7,8 @@
  *   グラフに山ができ、正しい時刻で入る過去ログ（backfill）とも順番が食い違っていた。
  *
  * 式は backfill / forward と同じ deriveBackfillCapturedAt（基準時刻 + vpos[1/100 秒]）だけを使う。
- * 基準時刻も backfill と同じ programBeginAtMs を渡す（経路ごとに時刻がずれないように）。
+ * 基準時刻も backfill と同じ vpos の基準（vposBase.js: vposBaseTime → 無ければ配信開始）を渡す
+ * （経路ごとに時刻がずれないように）。
  *
  * 守り:
  *   - 基準時刻が分からない・vpos が無い → null（呼び出し側は従来どおり今の時刻）。
@@ -31,7 +32,7 @@ export const NDGR_VPOS_LIVE_MAX_PAST_MS = 10 * 60 * 1000;
 /**
  * @param {object} [args]
  * @param {unknown} [args.vpos] NDGR chat の vpos（1/100 秒）
- * @param {unknown} [args.programStartMs] 基準時刻（backfill と同じ programBeginAtMs）
+ * @param {unknown} [args.programStartMs] vpos の基準（backfill と同じ。vposBase.js）
  * @param {boolean} [args.programEnded] 番組が終わっている（タイムシフト・終了済み）と分かっているか
  * @param {unknown} [args.nowMs] 今の時刻
  * @returns {number|null} 書かれた時刻（Unix ミリ秒）。決められなければ null。

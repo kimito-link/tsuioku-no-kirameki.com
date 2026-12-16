@@ -4,7 +4,7 @@
  * - 初回インストール/ブラウザ起動時: 既存 watch タブへ注入して即利用可能にする
  * - 拡張更新時: 既存 watch タブをリロードし、古い extension context を残さない
  */
-// nls-sw-fingerprint: 231502ddc7b7
+// nls-sw-fingerprint: b2a686523a3a
 
 // @ts-nocheck — service worker; Chrome API と動的インデックスが多く checkJs コストが高い
 // 2026-12-07: Chrome が「この service worker はもう止まった」と判断した後に届いた API 呼び出しは、
@@ -2010,6 +2010,11 @@ async function runBackfillBgKickTick() {
           programBeginAtMs:
             hb.programBeginAtMs != null && Number.isFinite(Number(hb.programBeginAtMs))
               ? Number(hb.programBeginAtMs)
+              : null,
+          // vpos の基準(vposBaseTime)。無ければ SW 側で programBeginAtMs に落ちる(lib/vposBase.js)。
+          vposBaseAtMs:
+            hb.vposBaseAtMs != null && Number.isFinite(Number(hb.vposBaseAtMs))
+              ? Number(hb.vposBaseAtMs)
               : null,
           deterministic: hb.deterministic === true,
           tabId: undefined,

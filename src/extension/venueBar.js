@@ -2,7 +2,7 @@
 // v0.1.1287: combineCanonicalComeviewRows = チャンクとテールを commentNo で重複排除して合流する
 //   純関数(comeview と同じ正本)。会場の発言パネルがテールを読むために使う。
 import { createNicoTimeshiftSurface } from './nico-timeshift-surface.js';
-import { createVenueInfluenceMark, VENUE_INFLUENCE_CSS } from './venueInfluenceMark.js';
+import { noteVenueBubbleSpeech, unwireVenueInfluence, wireVenueInfluence } from './venueInfluenceMark.js';
 import { attachBubbleEmotionTone, applyEmotionTone, seatEmotionKindFor } from '../lib/commentEmotionHeatmap.js'; import { buildCommentTopicLabeler, boardCommentTexts, commentTopicTagHtml, COMMENT_TOPIC_TAG_CSS } from '../lib/commentTopicLabel.js';
 import { isGenericComeviewName, combineCanonicalComeviewRows } from '../lib/comeviewRows.js';
 import {
@@ -307,13 +307,9 @@ import {
   partitionThumbnailFirst, stabilizeVenueDisplayOrder
 } from '../lib/venueViewport.js';
 import {
-  initVenueDragState,
-  beginVenueDrag,
-  updateVenueDrag,
-  endVenueDrag,
   resolveVenueTapTarget,
   canOpenVenueSpeechPanel
-} from '../lib/venueDragScroll.js'; import { wireVenueKeyScroll, VENUE_KEY_SCROLL_CSS } from './venueKeyScroll.js'; // マウスなしで会場を動かす(矢印キー・先頭へ戻る)
+} from '../lib/venueDragScroll.js'; import { bindVenueSeatDrag } from './venueSeatDrag.js'; import { wireVenueKeyScroll, VENUE_KEY_SCROLL_CSS } from './venueKeyScroll.js'; // マウスなしで会場を動かす(矢印キー・先頭へ戻る)
 import { buildVenueRoster, formatVenueRosterSummary } from '../lib/venueRoster.js';
 import { measureVenueBubble, applyVenueBubble, VENUE_BUBBLE_OBSTACLE_WEIGHTS, layerSizeCached } from './venueBubblePlacer.js'; import { createVenueBubbleSeatWait, createVenueBubblePlaceBatch, reactVenueSeatToSpeech } from './venueBubbleSeatWait.js'; // 席待ちの吹き出し(2026-12-06)
 import { coveredBubbleIndexes } from '../lib/bubblePlacement.js';
@@ -324,7 +320,7 @@ import {
 } from '../lib/venueHeat.js';
 import { shouldSkipVenueSpeechPollRead, VENUE_SPEECH_POLL_INTERVAL_MS } from '../lib/venueSpeechPollGate.js'; import { applyVenueBusyCalm, isVenueBusyForCalm, VENUE_BUSY_CALM_CSS } from '../lib/venueBusyCalm.js'; import { resolveListRenderGapMs, resolveDecorFrameMs } from '../lib/renderCadence.js';
 import { readExtDocRecentLagMs } from '../lib/extDocBusyCensus.js';
-import { VoicePlayer } from '../lib/voicePlayer.js';
+import { VoicePlayer } from '../lib/voicePlayer.js'; import { attachVoiceLagGuide } from './voicevoxGuideMount.js';
 import { buildVenueGiftVoiceItem } from '../lib/venueGiftVoiceItem.js';
 import { KEY_VOICE_DIAG } from '../lib/voiceDiagKey.js';
 import { buildVoiceDiagSnapshot } from '../lib/voiceDiag.js';
@@ -406,6 +402,9 @@ import { createVenueBubbleVoiceSyncState, startVenueSpeechBubbleVoice, summarize
 import { KEY_STAT_CARDS_MIRROR } from '../lib/statCardsMirrorKey.js';
 import { createVenueVideoGrid, VENUE_VIDEO_GRID_CSS } from './venueVideoGrid.js';
 import { createVenueOfficialBoard, VENUE_OFFICIAL_BOARD_CSS } from './venueOfficialBoard.js'; import { VENUE_FIT_CSS, venueBoxMaxHeightCss } from '../lib/venueFit.js'; import { buildVenueStatStripModel, createVenueStatStrip, VENUE_STAT_STRIP_CSS, VENUE_STAT_STRIP_FACE_PATHS, venueVoicePageGate } from '../lib/venueStatStrip.js'; import { venuePlatformOfLiveId } from '../lib/platform/venuePagePlatform.js';
+import { VENUE_HEADER_FOLD_CSS } from '../lib/venueHeaderFold.js'; import { mountVenueHeaderFold } from './venueHeaderFoldMount.js'; import { placeVenueDock, VENUE_DOCK_LAYOUT_CSS } from './venueDockLayout.js';
+import { VENUE_SCALE_CSS } from '../lib/venueScale.js';
+import { mountVenueUserScale } from './venueUserScale.js';
 import { createVenueStatSelfPoller, createStatMirrorLiveness, requestWatchSnapshotViaTabs } from '../lib/venueStatCardsSelf.js';
 import { reusedRuntimeUrl } from '../lib/intlReuse.js'; import { mountVenueFirstHint } from './venueFirstHint.js'; // 初回だけ「記録しています」の吹き出し
 import { bindEmotionColorOverrideStorage } from './emotionColorOverrideBind.js';
@@ -858,10 +857,11 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
     min-height: 0;
     box-sizing: border-box;
     grid-template-areas:
-      "header"
-      "topbar"
-      "seats";
-    grid-template-rows: auto auto minmax(0, 1fr);
+      "top"
+      "seats"
+      "dock"
+      "compose";
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
     overflow: hidden;
     position: relative; /* 3キャラ常駐レイヤー(.nlsb-residents)の絶対配置の基準 */
     border: 1px solid rgba(255, 255, 255, 0.1);
@@ -1001,13 +1001,12 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
     }
   }
   .nlsb-header {
-    grid-area: header;
-    position: sticky;
-    top: 0;
+    grid-area: dock;
+    position: relative;
     z-index: 1;
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-start;
     min-height: 38px;
     box-sizing: border-box;
     padding: 7px 14px;
@@ -1015,8 +1014,8 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
     /* v0.1.1647: 狭い幅(サイドパネル等)で右端のボタンが画面外へ出ないよう折り返す。 */
     flex-wrap: wrap;
     row-gap: 6px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    background: rgba(14, 19, 27, 0.55);
+    border-top: 1px solid rgb(255 255 255 / 8%);
+    background: rgb(14 19 27 / 55%);
   }
   /* 2026-07-01 会議(venue-role-separation フェーズ2): ひな壇上部「応援者トップNバー」。
      密集会場でも上位が必ず大きく見える。高さ固定=下の席を揺らさない(v0.1.1026 高さ振動対策)。 */
@@ -1121,7 +1120,7 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
        折り返して収める。min-width:0 で親の幅に従う。 */
     flex: 0 1 auto;
     flex-wrap: wrap;
-    justify-content: flex-end;
+    justify-content: flex-start;
     min-width: 0;
     max-width: 100%;
   }
@@ -2183,7 +2182,7 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
     white-space: normal;
     animation: nlsb-bubble-pop 160ms ease-out;
     transition: opacity ${BUBBLE_FADE_MS}ms ease;
-  }${VENUE_INFLUENCE_CSS}
+  }
   .nlsb-bubble::after {
     position: absolute;
     top: 100%;
@@ -2428,7 +2427,7 @@ function ensureVenueStyle() {
   if (document.getElementById(STYLE_ID)) return;
   const style = document.createElement('style');
   style.id = STYLE_ID;
-  style.textContent = VENUE_CSS + VENUE_STAT_STRIP_CSS + VENUE_BUSY_CALM_CSS + VENUE_KEY_SCROLL_CSS + VENUE_FIT_CSS; // 窓の大きさに合わせる決まりは最後に置く(同じ詳細度なら後勝ち)
+  style.textContent = VENUE_CSS + VENUE_STAT_STRIP_CSS + VENUE_HEADER_FOLD_CSS + VENUE_BUSY_CALM_CSS + VENUE_DOCK_LAYOUT_CSS + VENUE_KEY_SCROLL_CSS + VENUE_SCALE_CSS + VENUE_FIT_CSS; // 窓の大きさに合わせる決まりは最後に置く(同じ詳細度なら後勝ち)
   (document.head || document.documentElement).appendChild(style);
 }
 
@@ -2755,7 +2754,7 @@ export function mountVenueBarButton(options = {}) {
   voiceStatus.style.fontSize = '12px';
   voiceStatus.style.color = '#7a828e';
   const voiceLag = /** @type {HTMLSpanElement} */ (voiceStatus.cloneNode()); // P5: 読み上げの遅れの一言(文言と判定は lib の voiceLagNotice.js)
-  voiceLag.className = 'nlsb-voice-lag';
+  voiceLag.className = 'nlsb-voice-lag'; let voiceLagGuide = /** @type {{ setNotice: (notice: string, diag: any) => void } | null} */ (null);
   // 2026-11-01: GPU の案内(遅れの一言とは別の行・文言と判定は voiceLagNotice.decideVoiceGpuTip)。出すときだけ見える。
   const voiceGpuTip = Object.assign(/** @type {HTMLSpanElement} */ (voiceStatus.cloneNode()), { className: 'nlsb-voice-gpu-tip', hidden: true });
   voiceGpuTip.style.cssText += 'color:#b45309;font-weight:600;';
@@ -2808,10 +2807,11 @@ export function mountVenueBarButton(options = {}) {
   note.textContent = `全コメント集計・最大${VENUE_FULLSCREEN_MAX_SEATS}席`;
   // v0.1.772: 閉じるボタンをヘッダー右端に並べる(会場の操作ボタンを一箇所に集約)。
   //   OBS キャプチャ時は close.style.display='none' 済みなので append しても表示されない。
+  const venueScaleButton = mountVenueUserScale(seating, document);
   if (venueWindowBtn) {
-    headerRight.append(...(giftStrip ? [giftStrip] : []), ...(giftBtn ? [giftBtn] : []), ...(tuckBtn ? [tuckBtn] : []), rosterBtn, diagBtn, comeviewBtn, voiceBtn, voiceStatus, voiceLag, voiceGpuTip, venueWindowBtn, note, close);
+    headerRight.append(venueScaleButton, ...(giftStrip ? [giftStrip] : []), ...(giftBtn ? [giftBtn] : []), ...(tuckBtn ? [tuckBtn] : []), rosterBtn, diagBtn, comeviewBtn, voiceBtn, voiceStatus, voiceLag, voiceGpuTip, venueWindowBtn, note, close);
   } else {
-    headerRight.append(...(giftStrip ? [giftStrip] : []), ...(giftBtn ? [giftBtn] : []), ...(tuckBtn ? [tuckBtn] : []), rosterBtn, diagBtn, comeviewBtn, voiceBtn, voiceStatus, voiceLag, voiceGpuTip, note, close);
+    headerRight.append(venueScaleButton, ...(giftStrip ? [giftStrip] : []), ...(giftBtn ? [giftBtn] : []), ...(tuckBtn ? [tuckBtn] : []), rosterBtn, diagBtn, comeviewBtn, voiceBtn, voiceStatus, voiceLag, voiceGpuTip, note, close);
   }
   // 2026-11-09: パネルの数字カードと同じ数字の帯(ヘッダーの2行目・値は数字カードの鏡をそのまま出す=lib の venueStatStrip.js)。
   const statStrip = createVenueStatStrip(document, {
@@ -2822,7 +2822,9 @@ export function mountVenueBarButton(options = {}) {
       tanu: resolveVenueAssetUrl(VENUE_STAT_STRIP_FACE_PATHS.tanu)
     }
   });
-  header.append(title, ...(composeBox ? [composeBox] : []), headerRight, statStrip.el); // v0.1.1868 発言欄は中央
+  const headerFold = mountVenueHeaderFold(document, hasVenueExtensionContext);
+  header.append(headerRight, headerFold.el, statStrip.el);
+  headerFold.paint();
 
   // 2026-07-01 会議(venue-role-separation フェーズ2 = 可視性回復): ひな壇の【上】に固定高の
   //   「応援者トップN」バー。868人の密集会場でも上位が必ず大きく見える(席の🥇🥈🥉が小さすぎる
@@ -2864,63 +2866,8 @@ export function mountVenueBarButton(options = {}) {
   emptyMessage.textContent = 'まだ名前付きの参加者がいません';
   seatsHost.appendChild(emptyMessage);
 
-  // 2026-06-14 会議(星野ロミ・摩擦ゼロUI): 会場を左ドラッグでパン(縦スクロール)できるように。
-  //   純ロジックは venueDragScroll(テスト済)。ここは pointer イベントの薄い配線だけ。
-  //   ドラッグ判定(moved)が立ったら席リンクの click を1回だけ抑止し、誤遷移を防ぐ。
-  let venueDrag = initVenueDragState();
-  const venueDragMaxScroll = () => Math.max(0, seatsHost.scrollHeight - seatsHost.clientHeight);
-  /*
-   * v0.1.1646: ドラッグ直後の click を飲み込む仕掛けは、click が来ないと【残り続けて】次の正規クリックを1回食っていた
-   *   (ボタンを会場の外で離す=pointerleave、pointercancel、タッチのネイティブスクロールで終わる場合は click が来ない)。
-   *   ・寿命を持たせる: 飲み込みは短時間(VENUE_DRAG_SWALLOW_MS)だけ。click は pointerup の直後に来るので十分。
-   *   ・次の pointerdown でも必ず外す。
-   */
-  const VENUE_DRAG_SWALLOW_MS = 400;
-  /** @type {{ fn: (ev: Event) => void, timer: number }|null} */
-  let venueSwallow = null;
-  const clearVenueSwallow = () => {
-    if (!venueSwallow) return;
-    seatsHost.removeEventListener('click', venueSwallow.fn, true);
-    window.clearTimeout(venueSwallow.timer);
-    venueSwallow = null;
-  };
-  seatsHost.addEventListener('pointerdown', (e) => {
-    // 左ボタンのみ。スクロールバー上のドラッグは OS に任せる(配信操作を邪魔しない)。
-    if (e.button !== 0) return;
-    clearVenueSwallow(); // 前のドラッグの飲み込みが残っていても、新しい操作の click は通す
-    venueDrag = beginVenueDrag(e.clientY, seatsHost.scrollTop, e.pointerType);
-    seatsHost.classList.add('nlsb-is-grabbing');
-  });
-  seatsHost.addEventListener('pointermove', (e) => {
-    if (!venueDrag.active) return;
-    const r = updateVenueDrag(venueDrag, e.clientY, venueDragMaxScroll());
-    venueDrag = r.state;
-    if (venueDrag.moved) {
-      seatsHost.scrollTop = r.scrollTop;
-      // ドラッグ中はテキスト選択を避ける。
-      if (typeof e.preventDefault === 'function') e.preventDefault();
-    }
-  });
-  const endVenueDragHandler = () => {
-    const { state, wasDrag } = endVenueDrag(venueDrag);
-    venueDrag = state;
-    seatsHost.classList.remove('nlsb-is-grabbing');
-    if (wasDrag) {
-      // 直後の click(席リンク)を1回だけ飲み込む(ドラッグで指を離した位置のリンクへ飛ばない)。
-      clearVenueSwallow();
-      /** @param {Event} ev */
-      const swallow = (ev) => {
-        ev.stopPropagation();
-        if (typeof ev.preventDefault === 'function') ev.preventDefault();
-        clearVenueSwallow();
-      };
-      venueSwallow = { fn: swallow, timer: window.setTimeout(clearVenueSwallow, VENUE_DRAG_SWALLOW_MS) };
-      seatsHost.addEventListener('click', swallow, true);
-    }
-  };
-  seatsHost.addEventListener('pointerup', endVenueDragHandler);
-  seatsHost.addEventListener('pointerleave', endVenueDragHandler);
-  seatsHost.addEventListener('pointercancel', endVenueDragHandler);
+  // 左ドラッグで会場を送る。掴み方は venueSeatDrag.js。短いタップは席の詳細のまま。
+  bindVenueSeatDrag(seatsHost);
 
   // 中央の映像セーフエリア(UI を置かず、配信映像を常に見せる)。
   const safeArea = document.createElement('div');
@@ -2992,7 +2939,7 @@ export function mountVenueBarButton(options = {}) {
     storage: typeof chrome !== 'undefined' ? chrome.storage : null
   });
   // seating は下端のひな壇だけ(header + seats)。PICK UP は映像の上端の吹き出し(v0.1.1869・stageLayout へ)。
-  seating.append(header, topBar, seatsHost, ...wireVenueKeyScroll(seatsHost)); // 2本指スクロールはそのまま・矢印キーと「先頭へ戻る」を足す
+  placeVenueDock({ seating, title, topBar, seatsHost, scrollBits: wireVenueKeyScroll(seatsHost), header, composeBox }); // 席を先に見せ、操作と発言欄は下
   // center は CSS で display:none(撤去)だが、互換のため DOM には残す。
   // 3キャラ常駐は配信画面の「まわり(左右の縁)」に出す(会場の席とは重ねない=邪魔にしない)。
   //   stageLayout 基準=映像セーフエリアの高さに合わせて左右に配置できる。
@@ -3344,7 +3291,7 @@ export function mountVenueBarButton(options = {}) {
     const view = resolveVoiceLoadingView(state, 'venue', reason);
     voiceStatus.classList.toggle('is-loading', view.kind === 'loading');
     voiceStatus.classList.toggle('is-error', view.kind === 'error');
-    voiceStatus.textContent = view.text;
+    voiceStatus.textContent = view.text; headerFold.paint();
   };
   const driveVoiceLoading = (
     /** @type {string} */ state,
@@ -3357,7 +3304,7 @@ export function mountVenueBarButton(options = {}) {
     if (state === 'checking') {
       // 遅延ガード: すぐには描かない。180ms 後にまだ checking のままなら初めて演出を出す。
       voiceStatus.classList.remove('is-loading', 'is-error');
-      voiceStatus.textContent = '';
+      voiceStatus.textContent = ''; headerFold.paint();
       voiceLoadingTimer = window.setTimeout(() => {
         voiceLoadingTimer = 0;
         if (shouldRenderLoading('checking', VOICE_LOADING_FLICKER_GUARD_MS)) renderVoiceLoading('checking', '');
@@ -3397,15 +3344,15 @@ export function mountVenueBarButton(options = {}) {
       if (!msg) return; // 空クリアは onLoadingState('ready') 側でやる(driver の class も外す)
       voiceStatus.classList.remove('is-loading');
       voiceStatus.classList.toggle('is-error', /見つかりません|ブロック|つながっていません/.test(msg));
-      voiceStatus.textContent = msg;
+      voiceStatus.textContent = msg; headerFold.paint();
     },
     onLoadingState: (
       /** @type {string} */ state,
       /** @type {'timeout'|'refused'|'http-error'|'no-fetch'|''} */ reason = ''
     ) => driveVoiceLoading(state, reason),
     onSkip: () => {},
-    onLagNotice: (/** @type {string} */ text) => { voiceLag.textContent = text; voiceLag.hidden = !text; },
-    onGpuTip: (/** @type {string} */ text) => { voiceGpuTip.textContent = text; voiceGpuTip.title = text; voiceGpuTip.hidden = !text; },
+    onLagNotice: (/** @type {string} */ text) => { (voiceLagGuide || (voiceLagGuide = attachVoiceLagGuide(voiceLag, { storage: typeof chrome !== 'undefined' && chrome.storage ? chrome.storage.local : null }))).setNotice(text, voicePlayer.diag); headerFold.paint(); },
+    onGpuTip: (/** @type {string} */ text) => { voiceGpuTip.textContent = text; voiceGpuTip.title = text; voiceGpuTip.hidden = !text; headerFold.paint(); },
     isObsMode: () => {
       return (window.name || '').includes('OBS') || window.location.search.includes('obs=');
     },
@@ -3716,7 +3663,7 @@ export function mountVenueBarButton(options = {}) {
       officialBoard.tick(); // 2026-12-06: 公式の応援ランキング(15秒に1回まで・横の欄と同じキー)
       const model = buildVenueStatStripModel(statCardsMirrorSnap, { liveId, nowMs: Date.now(), recordedCount, selfSnap: statCardsSelfSnap, mirrorLive: statMirrorLiveness.isLive(Date.now(), liveId), platform: options.statPlatform || venuePlatformOfLiveId(liveId) });
       statStrip.paint(model, [laneMirrorSnap, videoBoardForStrip(), (/** @type {any} */ (laneMirrorSnap))?.atmosphere ? null : (pickupRing.length ? pickupRing : null)]);
-      { const gate = venueVoicePageGate(model.contentKind, options.statPlatform, location.href); if (gate !== null) voicePlayer.setPageAllowed(gate); } // v0.1.2265: 種類が分かるまで前の許可を使わない(ニコ生は種類なしでも許可)
+      { const gate = venueVoicePageGate(model.contentKind, options.statPlatform, location.href); if (gate !== null) voicePlayer.setPageAllowed(gate); } headerFold.paint(); // v0.1.2265: 種類が分かるまで前の許可を使わない(ニコ生は種類なしでも許可)
       try { if (composeBox) paintVenueComposeWarmInvite(composeBox, readPaintedMoodTemp(statStrip.el.parentElement), Date.now(), typeof options.isLivePage !== 'function' || options.isLivePage() !== false); } catch { /* 一言で帯を止めない */ }
       videoGrid?.sync(model.contentKind); // v0.1.2270(TNKC-50): 動画のページだけ席+吹き出し(ニコ生版は options が無いので何もしない)
       if (open) statSelfPoller.tick(Date.now(), { liveId, mirrorFresh: model.source === 'mirror' && statMirrorLiveness.isLive(Date.now(), liveId), recordedCount }); if (open && model.source === 'mirror') timeshift.source({ snapshot: (/** @type {any} */ (statCardsMirrorSnap))?.nicoTimeshiftSnapshot || null });
@@ -4520,7 +4467,6 @@ export function mountVenueBarButton(options = {}) {
       reactVenueSeatToSpeech(node.seat, streakGlowStage(b.streakCount)); if (b.emotion) applyEmotionTone(node.seat, b.text, { emotion: b.emotion });
     } else b.fallbackAnchor = crowdBubbleAnchor(b.speakerKey);
     bubblePlaceBatch.add(b); } }); const bubblePlaceBatch = createVenueBubblePlaceBatch({ placeMany: placeNewBubbles }); // 置くのは枠ごとに1回まとめて(測る組み直しを1回に)
-  const venueInfluence = createVenueInfluenceMark({ getVoicePlayer: () => voicePlayer, getLiveId: () => activeLiveId || liveIdFromPathname() });
   /**
    * @param {{ speakerKey: string, text: string, userId?: string, name?: string, voiceText?: string, segments?: unknown }} speech
    */
@@ -4592,12 +4538,11 @@ export function mountVenueBarButton(options = {}) {
 
     element.setAttribute('aria-hidden', 'true');
     // 会議確定A: 席ノードでなく最上位レイヤーへ描く(overflow:hidden に切られない)。
-    bubbleLayer.appendChild(element);
+    bubbleLayer.appendChild(noteVenueBubbleSpeech(element, speech));
 
     // v0.1.755 リアルタイム完璧化: 流速可変の基準寿命(速い配信は短命=次々入れ替え、過疎は長く)。
     //   その上で連続発言の人は少し長く残す(会話の連鎖)。max で「連続発言は流速可変より短くしない」。
     const now = Date.now();
-    venueInfluence.attach(element, speech, now);
     recordBubbleFlow(now);
     const ratePerSec = currentBubbleFlowPerSec(now);
     const flowBase = resolveBubbleFlowLifetimeMs(ratePerSec, BUBBLE_LIFETIME_MS);
@@ -7065,7 +7010,6 @@ export function mountVenueBarButton(options = {}) {
   };
 
   const handleStorageChange = (/** @type {any} */ changes, /** @type {string} */ areaName) => {
-    if (areaName === 'local') venueInfluence.noteStorage(changes);
     if (areaName !== 'local' || !open) return; timeshift.storageChanges(changes, areaName);
     const liveId = liveIdFromPathname();
     if (!liveId) return;
@@ -7212,7 +7156,7 @@ export function mountVenueBarButton(options = {}) {
     clearInterval(speechTimer);
     speechTimer = 0;
     if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged) {
-      chrome.storage.onChanged.removeListener(handleStorageChange);
+      chrome.storage.onChanged.removeListener(handleStorageChange); unwireVenueInfluence();
     }
   };
 
@@ -7238,7 +7182,7 @@ export function mountVenueBarButton(options = {}) {
 
   const startSpeechPolling = () => {
     if (speechTimer) return;
-    _speechTailPushAt = 0; void pollSpeech(); // v0.1.2212: 開いた直後は必ず1回読む(開く前に貯まったギフトpt・テールを拾う)
+    wireVenueInfluence({ bubbleLayer, getVoicePlayer: () => voicePlayer, getLiveId: () => activeLiveId || liveIdFromPathname() }); _speechTailPushAt = 0; void pollSpeech(); // v0.1.2212: 開いた直後は必ず1回読む(開く前に貯まったギフトpt・テールを拾う)
     speechTimer = window.setInterval(() => {
       if (isPageHidden() && !voicePlayer.readingWanted) return;
       void pollSpeech();
@@ -7246,7 +7190,6 @@ export function mountVenueBarButton(options = {}) {
     if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged) {
       chrome.storage.onChanged.addListener(handleStorageChange);
     }
-    venueInfluence.load();
   };
 
   /**

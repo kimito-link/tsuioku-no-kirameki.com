@@ -561,6 +561,7 @@ import {
 } from '../lib/backfillOptIn.js';
 import { deriveBackfillCapturedAt } from '../lib/backfillCapturedAt.js';
 import { stampNdgrRowsCapturedAt } from '../lib/ndgrChatCapturedAt.js';
+import { pickEmbeddedVposBaseAt, resolveVposBaseMs } from '../lib/vposBase.js';
 import { countRecordRows, settleFoldedTail, mergeFreshIntoRecentRing } from '../lib/ndgrSameNoUpgrade.js';
 import {
   isSwBackfillStagedForLive,
@@ -879,6 +880,9 @@ function recordedCountForDisplay(lid) {
 /** WebSocket schedule メッセージから取得した配信開始時刻 (epoch ms) */
 /** @type {number|null} */
 let programBeginAtMs = null;
+/** vpos の基準(埋め込みデータの program.vposBaseTime・epoch ms)。公式番組は開始より前。currentVposBaseMs() で読む */
+/** @type {number|null} */
+let vposBaseAtMs = null;
 /**
  * Mutation から flush までの差分ノード集合（`Set<Element|Node>`）。
  * 上限は持たないが、極端バースト時はメモリ一時増の可能性がある。
@@ -2063,9 +2067,8 @@ async function flushNdgrChatRowsBatch(batch) {
     const n = String(r.nickname || '').trim();
     if (u && n) interceptedNicknames.set(u, n);
   }
-  // タイムシフト等で「見た時刻」が入らないよう、書かれた時刻(backfill と同じ 基準時刻+vpos)を入れる。
-  maybeFillProgramBeginFromEmbeddedData();
-  const stamped = stampNdgrRowsCapturedAt(merged, { programStartMs: programBeginAtMs, programEnded: isProgramEndedForNdgrVpos(), nowMs: Date.now() });
+  // タイムシフト等で「見た時刻」が入らないよう、書かれた時刻(backfill と同じ vpos の基準+vpos)を入れる。
+  const stamped = stampNdgrRowsCapturedAt(merged, { programStartMs: currentVposBaseMs(), programEnded: isProgramEndedForNdgrVpos(), nowMs: Date.now() });
   await persistCommentRows(stamped, { source: COMMENT_INGEST_SOURCE.NDGR });
 }
 
@@ -2286,6 +2289,16 @@ function maybeFillProgramBeginFromEmbeddedData() {
   if (t != null && Number.isFinite(t) && t > 0) {
     programBeginAtMs = t;
   }
+}
+
+/** vpos(1/100 秒)を実時刻に直す基準: 埋め込みデータの vposBaseTime → 無ければ配信開始(lib/vposBase.js)。 */
+function currentVposBaseMs() {
+  if (!(Number(vposBaseAtMs) > 0)) {
+    const t = pickEmbeddedVposBaseAt(extractEmbeddedDataProps(document));
+    if (t != null) vposBaseAtMs = t;
+  }
+  maybeFillProgramBeginFromEmbeddedData();
+  return resolveVposBaseMs(vposBaseAtMs, programBeginAtMs);
 }
 
 /** @param {number} at */
@@ -9675,6 +9688,8 @@ function collectWatchPageSnapshot() {
     ...nicoTimeshiftSnapshotFields(embeddedProps, url, { commentCount: officialCommentCount, updatedAt: officialCommentStatsUpdatedAt }),
     totalComments: wsCommentCount,
     programStartAtMs: (programBeginAtMs > 0 ? programBeginAtMs : null) || ((() => { const b = embeddedProps ? pickProgramBeginAt(embeddedProps) : null; return b > 0 ? b : null; })()),
+    // vpos の基準(vposBaseTime)。分からなければ null(画面は今までどおり)。「配信開始から何分」を vpos から出す所が使う
+    vposBaseAtMs: (embeddedProps ? pickEmbeddedVposBaseAt(embeddedProps) : null) ?? (Number(vposBaseAtMs) > 0 ? vposBaseAtMs : null),
     streamAgeMin: (() => {
       // v0.1.1557: 終了済み枠(タイムシフト)は「開始〜終了」で固定。null は「—」(endTime 欠落)。
       const ended = describeEmbeddedProgramElapsed(embeddedProps);
@@ -13021,6 +13036,7 @@ function syncLiveIdFromLocation() {
       wsViewerCountUpdatedAt = 0;
       resetOfficialStatsState();
       programBeginAtMs = null;
+      vposBaseAtMs = null;
       ndgrLastReceivedAt = 0;
       liveId = ctx.liveId;
       reconnectMutationObserver();
@@ -13133,6 +13149,7 @@ function syncLiveIdFromLocation() {
       wsViewerCountUpdatedAt = 0;
       resetOfficialStatsState();
       programBeginAtMs = null;
+      vposBaseAtMs = null;
       ndgrLastReceivedAt = 0;
       liveId = next;
       reconnectMutationObserver();
@@ -17120,7 +17137,7 @@ async function runNdgrBackfillOnce(ctx = {}) {
     viewBaseOverride = null,        // null なら readNdgrViewBaseUri() を呼ぶ
     officialCountOverride = null,   // null なら officialCommentCount を使う
     recordedCountOverride = null,   // null なら observedRecordedCommentCount を使う
-    programBeginAtMsOverride = null, // null なら programBeginAtMs を使う
+    programBeginAtMsOverride = null, // null なら vpos の基準(currentVposBaseMs)を使う
     onProgress = null,              // null なら publishBackfillProgress() を呼ぶ
     onPersist = null,               // null なら persistCommentRows() を呼ぶ
   } = ctx;
@@ -17221,7 +17238,7 @@ async function runNdgrBackfillOnce(ctx = {}) {
   _backfillLastProgressAt = Date.now();
   onProgress ? onProgress({ ..._backfillProgress }) : publishBackfillProgress();
 
-  const _pbMs = programBeginAtMsOverride ?? programBeginAtMs;
+  const _pbMs = programBeginAtMsOverride ?? currentVposBaseMs();
   const startMs = _pbMs != null && Number.isFinite(_pbMs) && _pbMs > 0 ? _pbMs : null;
 
   // v0.1.456 レジューム: 前回この配信で到達した最古コメント vpos を読み、crawl の
@@ -17485,7 +17502,7 @@ async function runNdgrBackfillOnce(ctx = {}) {
       // 行に整形し、各行に過去コメント実時刻 capturedAt を付与する。
       const rows = ndgrChatsToMergeRows(ev.chats);
       for (const row of rows) {
-        // 過去コメントの実時刻 ≒ 配信開始 + vpos（センチ秒）。コメント一覧は
+        // 過去コメントの実時刻 = vpos の基準(vposBaseTime) + vpos（センチ秒）。コメント一覧は
         // capturedAt 昇順/降順で並ぶ（popup-entry / commentVelocityTimeline 等）ので、
         // 実時刻を入れることで過去ログが時系列の正しい位置に並ぶ。
         // ⚠️ 配信開始(programBeginAtMs)が取れない稀なケースは capturedAt を載せず、
@@ -17852,6 +17869,7 @@ function writeBackfillHeartbeat() {
       lid,
       viewBase,
       programBeginAtMs,
+      vposBaseAtMs: currentVposBaseMs(),
       officialCount: officialCommentCount,
       recordedCount: observedRecordedCommentCount,
       deterministic: _ndgrDeterministicBackfillEnabled,
@@ -17987,6 +18005,7 @@ function maybeAutoStartBackfill() {
         lid: lidSw,
         viewBase: readNdgrViewBaseUri(),
         programBeginAtMs,
+        vposBaseAtMs: currentVposBaseMs(),
         deterministic: _ndgrDeterministicBackfillEnabled,
         officialCount: Number(officialCommentCount) || null, // PR1-b-4: SW 側リトライの gap 判定用
         mirrorLegacyProgress: true
@@ -18142,10 +18161,7 @@ async function runNdgrForwardCrawlOnce() {
     document.addEventListener('visibilitychange', onVisibilityChange);
   } catch { /* no-op */ }
 
-  const startMs =
-    programBeginAtMs != null && Number.isFinite(programBeginAtMs) && programBeginAtMs > 0
-      ? programBeginAtMs
-      : null;
+  const startMs = currentVposBaseMs();
 
   try {
     const gen = crawlNdgrForward({
@@ -18170,7 +18186,7 @@ async function runNdgrForwardCrawlOnce() {
       // ev.chats は生 NdgrChat[]。ndgrChatsToMergeRows で gift guard + vpos 保持の行へ整形。
       const rows = ndgrChatsToMergeRows(ev.chats);
       for (const row of rows) {
-        // ライブ新着の実時刻 ≒ 配信開始 + vpos（センチ秒）。傍受/DOM 経路と時系列を揃える。
+        // ライブ新着の実時刻 = vpos の基準 + vpos（センチ秒）。傍受/DOM 経路と時系列を揃える。
         const cap = deriveBackfillCapturedAt({ vpos: row.vpos, programStartMs: startMs });
         if (cap != null) row.capturedAt = cap;
       }

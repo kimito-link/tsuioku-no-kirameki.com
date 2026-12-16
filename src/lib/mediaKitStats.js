@@ -7,6 +7,7 @@ import { isGenericComeviewName } from './comeviewRows.js';
 import { isTcBroadcastScopedAnonComment } from './twitcasting/tcParse.js';
 import { followerKpiLabels, followerKpiTexts, getFollowerSeries } from './platform/followerCountSample.js';
 import { followerSeriesForPlatform } from './platform/followerSampleStore.js';
+import { excludeBroadcasterFromCommentEntries } from './excludeBroadcasterFromCommentEntries.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -346,9 +347,12 @@ export function buildMediaKitStats(input = {}) {
  *   liveIds?: string[],
  *   giftEventsByLive?: Record<string, unknown[]>|Map<string, unknown[]>,
  *   commentRowsByLive?: Record<string, unknown[]>,
+ *   broadcasterUserIdByLive?: Record<string, string>,
  *   profileMap?: Record<string, { nickname?: unknown }>,
  *   topN?: number
  * }} input
+ *   broadcasterUserIdByLive: 配信ごとの配信者本人の userId。その人のコメントはコメント応援・常連に数えない
+ *     (配信者は応援される側。HTML レポート・マーケ分析と同じ決まり)。無い配信は誰も除かない。
  * @returns {{
  *   giftTop: Array<{ userId: string, name: string, points: number, count: number }>,
  *   commentTop: Array<{ userId: string, name: string, count: number, liveCount: number }>,
@@ -411,10 +415,14 @@ export function buildMediaKitSupporters(input = {}) {
   /** @type {Map<string, { userId: string, name: string, count: number, lives: Set<string> }>} */
   const commentByUid = new Map();
   let sampledLives = 0;
+  const broadcasterByLive =
+    input.broadcasterUserIdByLive && typeof input.broadcasterUserIdByLive === 'object'
+      ? input.broadcasterUserIdByLive
+      : {};
   for (const [liveId, rows] of Object.entries(commentRowsByLive)) {
     if (!Array.isArray(rows)) continue;
     sampledLives += 1;
-    for (const row of rows) {
+    for (const row of excludeBroadcasterFromCommentEntries(/** @type {any[]} */ (rows), broadcasterByLive[liveId] || '')) {
       if (!row || typeof row !== 'object') continue;
       const record = /** @type {{ userId?: unknown, nickname?: unknown, name?: unknown }} */ (row);
       const uid = cleanText(record.userId);

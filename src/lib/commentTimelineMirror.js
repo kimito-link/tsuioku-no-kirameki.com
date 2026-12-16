@@ -18,6 +18,7 @@
  * @module commentTimelineMirror
  */
 import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
+import { vposToWallMs } from './vposBase.js';
 
 /** 鏡に載せる最新件数の上限(純Webで「流れ」を見せるのに十分・容量を抑える)。 */
 export const TIMELINE_MIRROR_CAP = 60;
@@ -32,12 +33,30 @@ function s(v) {
   return String(v == null ? '' : v).trim();
 }
 
+/**
+ * コメント・ギフトの行の実時刻(epoch ms)。at → date → capturedAt の順に、正の数の最初の値。
+ *   vpos は「基準からの 1/100 秒」で時刻ではない(通信の行は vpos=60000 のような小さな数を持つ)。
+ *   時刻の欄が無いときだけ、基準が分かれば vposToWallMs で直す。基準が無ければ使わない。取れなければ 0。
+ * @param {unknown} row
+ * @param {unknown} [vposBaseMs] vpos の基準(epoch ms)
+ * @returns {number}
+ */
+export function pickRowWallMs(row, vposBaseMs) {
+  if (!row || typeof row !== 'object') return 0;
+  for (const v of [row.at, row.date, row.capturedAt]) {
+    const n = v == null || v === '' ? NaN : Number(v);
+    if (Number.isFinite(n) && n > 0) return n;
+  }
+  return vposToWallMs(row.vpos, vposBaseMs) ?? 0;
+}
+
 /** コメント1件 → 鏡 row(最小フィールド)。表示名/本文/顔/時刻のみ。null は捨てる。 */
 function toTimelineRow(item, resolveName, resolveAvatar, asGift = false) {
   const it = item && typeof item === 'object' ? item : null;
   if (!it) return null;
   // v0.1.1736: 保存されたギフト(nls_gift_events_<lv>・giftEventStore.normalizeGiftEvent)は at ではなく capturedAt を持つ。
-  const at = Number(it.at ?? it.date ?? it.vpos ?? it.capturedAt ?? 0);
+  // 通信(NDGR)の行の vpos は時刻ではない(以前は vpos を時刻にして「2万日前」・並びの先頭へ落ちていた)。
+  const at = pickRowWallMs(it);
   const text = s(it.text).slice(0, TIMELINE_TEXT_MAX);
   const userId = s(it.userId);
   // name/avatar は「既に手元で解決済みの値」を呼び出し側から渡す(新たな名寄せ・fetch はしない)。
@@ -52,7 +71,7 @@ function toTimelineRow(item, resolveName, resolveAvatar, asGift = false) {
   //   実測: 1回144KBのうち137KB(95%)がこれで、全拡張画面へ全文配信されていた。一致するときだけ省く=別の絵(合成した顔など)は残す。
   const avatarSlim = userId && avatarUrl.startsWith('data:image/svg+xml') && avatarUrl === anonymousIdenticonDataUrl(userId) ? '' : avatarUrl;
   const row = {
-    at: Number.isFinite(at) && at > 0 ? at : 0,
+    at,
     name,
     text,
     avatarUrl: avatarSlim,
@@ -109,8 +128,7 @@ export function buildCommentTimelineMirrorSnapshot(args) {
     if (!o) return -1;
     // 本文がある行は必ず載る。本文が無い行だけ、名前と顔まで見て決める。
     if (!NON_SPACE_RE.test(String(o.text == null ? '' : o.text)) && !toTimelineRow(o, a.resolveName, a.resolveAvatar, gift)) return -1;
-    const at0 = Number(o.at ?? o.date ?? o.vpos ?? o.capturedAt ?? 0);
-    return Number.isFinite(at0) && at0 > 0 ? at0 : 0;
+    return pickRowWallMs(o);
   };
   let totalSeen = 0;
   let sorted = true;

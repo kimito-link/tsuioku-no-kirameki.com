@@ -460,7 +460,7 @@ function sectionVposThirds(r) {
     .join('');
   return `<section class="mkt-section">
 <h2>再生位置（vpos）の三分割</h2>
-<p class="mkt-note">vpos が付いたコメントが5件以上あるときだけ表示。最大 vpos を3等分して早・中・遅に振り分けています（アーカイブ視聴の目安）。</p>
+<p class="mkt-note">vpos が付いたコメントが5件以上あるときだけ表示。配信開始から最後のコメントまでを3等分して早・中・遅に振り分けています（アーカイブ視聴の目安）。</p>
 <div class="mkt-chart-wrap">
 <svg viewBox="0 0 ${W} ${H}" class="mkt-svg mkt-svg--vpos" aria-label="vpos 三分割">${bars}</svg>
 </div>
@@ -3199,6 +3199,7 @@ function buildSectionRevealScriptHtml() {
  *   mediaKitHtml?: string,
  *   htmlReportHtml?: string,
  *   programStartAtMs?: number,
+ *   vposBaseAtMs?: number,
  *   followerSamples?: unknown[],
  *   followerEndedAtMs?: number | null,
  *   influenceCache?: unknown,
@@ -3778,6 +3779,9 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   yield;
   const atmosphereHtml = yield* sectionAtmosphereBalanceSteps(commentsForSeries, {
     maskShare,
+    // 時間帯の区切りは配信開始から(vpos は vposBaseTime から数える・lib/vposBase.js)
+    vposBaseAtMs: opts.vposBaseAtMs,
+    programBeginAtMs: opts.programStartAtMs,
     imageDataUrlMap: opts.yukkuriImageDataUrlMap,
   });
   yield;

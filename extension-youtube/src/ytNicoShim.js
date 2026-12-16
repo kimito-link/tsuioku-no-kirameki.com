@@ -525,6 +525,7 @@ export function ytRecordToNicoEntry(r, i, lv, personKey, stableNo) {
     // チャット欄の時刻表示から求めた「書かれた時刻」(受け取った時刻とずれるのは開いたときに残っていた分)
     // リプレイ(アーカイブ)は時刻表示が経過時間なので、配信の開始時刻 + 経過時間にする
     ytPostedAt: postedAt,
+    ...(r?.replay ? { ytReplay: true } : {}), // 書き出しだけ capturedAt を ytPostedAt にする印(ytExportRowsAtPostedTime)
     ytKind: String(r?.kind || 'text'),
     ...(platformOfPersonKey(channelId)
       ? {

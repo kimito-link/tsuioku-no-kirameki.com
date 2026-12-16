@@ -22,6 +22,7 @@ graph LR
   n_comeview --> n_src_extension_voiceQualitySetting_js["extension/voiceQualitySetting.js"]:::shared
   n_comeview --> n_src_extension_voiceStreamAudio_js["extension/voiceStreamAudio.js"]:::shared
   n_comeview --> n_src_extension_voiceTestHook_js["extension/voiceTestHook.js"]:::shared
+  n_comeview --> n_src_extension_voicevoxGuideMount_js["extension/voicevoxGuideMount.js"]:::shared
   n_comeview --> n_src_lib_anomalyVerdict_js["lib/anomalyVerdict.js"]:::shared
   n_comeview --> n_src_lib_anonNumberLedger_js["lib/anonNumberLedger.js"]:::shared
   n_comeview --> n_src_lib_anonNumberRegistry_js["lib/anonNumberRegistry.js"]:::shared
@@ -52,8 +53,7 @@ graph LR
   n_comeview --> n_src_lib_commentEmotionHeatmap_js["lib/commentEmotionHeatmap.js"]:::shared
   n_comeview --> n_src_lib_commentKindnessNudge_js["lib/commentKindnessNudge.js"]:::shared
   n_comeview --> n_src_lib_commentMetaLine_js["lib/commentMetaLine.js"]:::shared
-  n_comeview --> n_src_lib_commentRecord_js["lib/commentRecord.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 94 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 98 ファイル省略（全件は storage-bus.md / metafile 参照）。

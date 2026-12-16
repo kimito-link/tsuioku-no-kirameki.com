@@ -748,6 +748,7 @@
     "src/lib/voiceQuality.js",
     "src/lib/voiceReadingNormalize.js",
     "src/lib/voiceVolume.js",
+    "src/lib/vposBase.js",
     "src/lib/watchAudienceCopy.js",
     "src/lib/watchCelebrationOverlay.js",
     "src/lib/watchConcurrentEstimateUiCopy.js",
