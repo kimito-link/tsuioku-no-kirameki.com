@@ -35,14 +35,14 @@ export function venueHeaderFoldLabel(count, open) {
 
 /**
  * いましまってある(またはしまえる)件数。
- * 数字のチップは1つずつ。場の空気は出ているときだけ1件。
+ * 数字のチップは、数字が無くて hidden の欄を除いて1つずつ。場の空気は出ているときだけ1件。
  * 読み上げの案内は文字がある行だけ(空や hidden は数えない)。
  * 折りたたみの display は見ない(しまったままでも件数は残す)。
  * @param {ParentNode | null | undefined} header
  */
 export function countVenueHeaderFoldItems(header) {
   if (!header || typeof header.querySelectorAll !== 'function') return 0;
-  let n = header.querySelectorAll('.nlsb-stat').length;
+  let n = header.querySelectorAll('.nlsb-stat:not([hidden])').length;
   const atm = header.querySelector('.nlsb-atm');
   if (atm && /** @type {HTMLElement} */ (atm).hidden !== true) n += 1;
   for (const sel of ['.nlsb-voice-status', '.nlsb-voice-lag', '.nlsb-voice-gpu-tip']) {
