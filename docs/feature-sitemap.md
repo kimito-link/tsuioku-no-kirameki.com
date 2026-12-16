@@ -410,7 +410,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 397</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 398</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -566,12 +566,13 @@
 - `src/lib/giftRankStripConfig.js` — ギフト貢献／応援ストリップに並べる行の上限。
 - `src/lib/giftSenderObservation.js` — v0.1.214: anonymous gift（userId 空）も nickname を bucket key にして
 - `src/lib/giftSidebarRankTabPick.js` — ギフトサイドバー内から「貢献度ランキング」タブ相当の要素を選ぶ。
-- `src/lib/giftStorageRmw.js` — 読み込みが timeout したときに読み直すまでの待ち(ms)。長さ = 読み直す回数。
+- `src/lib/giftStorageRmw.js` — あふれた分の置き場: 鍵ごとに置き場の鍵と足し方(個別ギフト 500 件・送り主一覧 2,000 人)。
 - `src/lib/giftSubAppFrameSource.js` — v0.1.230: iframe relay の送信元 frame URL を意味のあるカテゴリに分類する純関数群。
 - `src/lib/giftSubAppHistoryBlocksHtml.js` — ギフトサブアプリ履歴パネル（renderGiftSubAppHistoryPanel の本体ブロック群）の HTML を組む純関数。
 - `src/lib/giftSubAppIframeDomShape.js` — gift sub-app iframe（gift/koken/audition.nicovideo.jp）内の scrape が 0 件の
 - `src/lib/giftThrowerSources.js` — 「アイテムを投げた人」を数えるための3つの記録（送り主一覧・個別イベント・公式履歴）を
 - `src/lib/giftThrowLedgerTableHtml.js` — ギフト投げ一覧テーブル HTML（マーケ #mkt-gift-ledger と同型・popup 用 nl- クラス）。
+- `src/lib/giftUsersArchive.js` — 送り主一覧(nls_gift_users_<lv>)の「古い人の置き場」(nls_giftusr_old_<lv>)。
 - `src/lib/hiddenLanePublishGate.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/highlightLedger.js` — 配信採点「発表演出」用のハイライト台帳(council/broadcast-scoring-SYNTHESIS.md §2.2・SC2)。
 - `src/lib/highlightLedgerKey.js` — 配信採点「発表演出」用のハイライト台帳(実際に画面に出た演出だけを記録する最小台帳)の
@@ -1943,16 +1944,14 @@
 - `v0.1.2495` 2026-12-16 — YouTube で消されたコメントがすぐ一覧から外れます
 - `v0.1.2493` 2026-12-16 — YouTube のメンバーギフトを件数で数えます
 
-### 📥 コメント取得 (5版)
+### 📥 コメント取得 (4版)
 - `v0.1.2507` 2026-12-16 — 大きな配信でギフトと過去ログの古い分が消えないように
 - `v0.1.2502` 2026-12-16 — ギフト取得の詰まり警告と時間帯の図を直しました
 - `v0.1.2498` 2026-12-16 — 公式番組のコメント時刻の10分ずれを直しました
 - `v0.1.2490` 2026-12-16 — 下や上に出たコメントを匿名と数えなくなりました
-- `v0.1.2488` 2026-12-16 — 通信で届いたコメントに184と会員種別の印を残します
 
-### 🙂 匿名(184) (2版)
+### 🙂 匿名(184) (1版)
 - `v0.1.2490` 2026-12-16 — 下や上に出たコメントを匿名と数えなくなりました
-- `v0.1.2488` 2026-12-16 — 通信で届いたコメントに184と会員種別の印を残します
 
 ### 🏟 会場・席 (9版)
 - `v0.1.2505` 2026-12-16 — 分かっている人数を顔と席に出します
@@ -1968,7 +1967,8 @@
 ### 🎈 吹き出し (1版)
 - `v0.1.2504` 2026-12-16 — 保存が混み合っても古いコメントが消えないように
 
-### 🎁 ギフト (4版)
+### 🎁 ギフト (5版)
+- `v0.1.2508` 2026-12-16 — 大きな配信でギフトの送り主が数から消えないように
 - `v0.1.2507` 2026-12-16 — 大きな配信でギフトと過去ログの古い分が消えないように
 - `v0.1.2503` 2026-12-16 — 保存が混み合った時のギフトが消えないように
 - `v0.1.2502` 2026-12-16 — ギフト取得の詰まり警告と時間帯の図を直しました

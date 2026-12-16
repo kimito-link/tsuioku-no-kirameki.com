@@ -5254,6 +5254,18 @@
       ]
     },
     {
+      "file": "src/lib/giftUsersArchive.js",
+      "featureCount": 2,
+      "features": [
+        "content",
+        "popup"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/lib/globalBackfillQueue.js",
       "featureCount": 2,
       "features": [

@@ -213,7 +213,7 @@
 | `fn:followerSamplesStorageKey` | — | extension/marketing-export-entry.js<br>extension/popup/influenceLane.js |
 | `fn:giftHistoryThrowsStorageKey` | — | extension/content-entry.js<br>extension/marketing-export-entry.js<br>extension/popup-entry.js |
 | `fn:giftSubAppHistoryStorageKey` | extension/content-entry.js | extension/content-entry.js<br>extension/marketing-export-entry.js<br>extension/popup-entry.js<br>extension/venueBar.js |
-| `fn:giftUsersStorageKey` | extension/content-entry.js | extension/content-entry.js<br>extension/marketing-export-entry.js<br>extension/popup/report/htmlReportDocument.js<br>extension/popup-entry.js<br>lib/broadcastSessionSummaryFlush.js |
+| `fn:giftUsersStorageKey` | extension/content-entry.js | extension/content-entry.js<br>extension/marketing-export-entry.js<br>extension/popup-entry.js |
 | `fn:iframeOfficialDomStorageKey` | extension/content-entry.js | extension/popup-entry.js |
 | `fn:kokenContribStorageKey` | extension/content-entry.js | extension/content-entry.js<br>extension/popup-entry.js |
 | `fn:liveEndedStorageKey` | extension/content-entry.js | extension/content-entry.js<br>extension/status-entry.js |
