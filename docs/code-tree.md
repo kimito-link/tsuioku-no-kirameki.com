@@ -1309,7 +1309,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3546)
+- 📁 **src/** (3547)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1766,7 +1766,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3108)
+  - 📁 **lib/** (3109)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3565,6 +3565,7 @@
     - `mediaKitExport.js` — ⚠️ 役割コメント無し
     - `mediaKitExport.test.js`
     - `mediaKitExportWiring.wiring.test.js`
+    - `mediaKitHeadlineParity.test.js`
     - `mediaKitHtml.js` — 追憶メディアキットの共有用 single-file HTML。
     - `mediaKitHtml.test.js`
     - `mediaKitStats.js` — 追憶メディアキット向けの期間集計。
