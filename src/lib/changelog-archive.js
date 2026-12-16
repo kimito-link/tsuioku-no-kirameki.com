@@ -24,6 +24,14 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2497',
+    date: '2026-12-16',
+    summary: 'パソコンの声のとき VOICEVOX の案内を出します',
+    items: Object.freeze([
+      'VOICEVOX が見つからずパソコンの声で読んでいるあいだ、公式サイトから入手できることを案内します。あとから起動すると8秒以内にその声へ戻ります。閉じると次からは出ません',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2496',
     date: '2026-12-16',
     summary: '会場に縦のスクロールバーを付けました',
