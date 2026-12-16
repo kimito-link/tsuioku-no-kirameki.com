@@ -5,6 +5,7 @@ import {
   applyPopInfluenceLabels,
   formatInfluenceCount,
   influenceAnnounceEnabled,
+  influenceKeysForPerson,
   influenceAnnounceText,
   influenceCacheFresh,
   isInfluentialViewer,
@@ -103,6 +104,37 @@ describe('24時間の控え', () => {
     expect(planInfluenceReads(['nico:1', 'nico:2', 'nico:3'], {}, now, { limit: 2 })).toEqual(['nico:1', 'nico:2']);
     const fresh = writeInfluenceCache({}, 'nico:1', 8000, now);
     expect(planInfluenceReads(['nico:1', 'nico:9'], fresh, now)).toEqual(['nico:9']);
+  });
+});
+
+describe('画面の人の控えキー', () => {
+  const own = 'UCownchannelownchannelow';
+
+  it('YouTube の仮の数字はニコニコの人数にしない', () => {
+    const entry = { userId: '8123456789', ytChannelId: own, ytKind: 'text' };
+    expect(influenceKeysForPerson(entry)).toEqual([`yt:${own}`]);
+    const person = { entry };
+    const counts = { 'nico:8123456789': 999999, [`yt:${own}`]: 12000 };
+    applyPopInfluenceLabels([person], (key) => counts[key], 10000);
+    expect(person.influenceLabel).toBe('1.2万');
+  });
+
+  it('Twitch は tw: の人数を使う', () => {
+    const entry = { userId: '8345678901', ytChannelId: 'tw:58355428' };
+    expect(influenceKeysForPerson(entry)).toEqual(['tw:58355428']);
+    const person = { entry };
+    applyPopInfluenceLabels([person], (key) => (key === 'tw:58355428' ? 20000 : 8000), 1000);
+    expect(person.influenceLabel).toBe('2万');
+  });
+
+  it('ニコニコの数字IDはそのまま引く', () => {
+    expect(influenceKeysForPerson({ userId: '1572' })).toEqual(['nico:1572']);
+  });
+
+  it('人数の控えが無い人は印を付けない', () => {
+    const person = { entry: { userId: '1572' } };
+    applyPopInfluenceLabels([person], () => undefined, 10000);
+    expect(person.influenceLabel).toBeUndefined();
   });
 });
 

@@ -266,6 +266,7 @@ export function influenceCacheKey(platform, id) {
 
 /**
  * コメント行から、控えを引くキー。本人の欄だけ見る。
+ * 他サービスの行は仮の数字 ID をニコニコの番号にしない（別の人の人数を出さない）。
  * @param {unknown} entry
  * @returns {string[]}
  */
@@ -276,19 +277,31 @@ export function influenceKeysForPerson(entry) {
   const add = (/** @type {string} */ key) => {
     if (key && !keys.includes(key)) keys.push(key);
   };
-  for (const raw of [row.userId, row.channelId, row.id]) {
+  const absorb = (/** @type {unknown} */ raw) => {
     const s = String(raw ?? '').trim();
-    if (!s) continue;
+    if (!s) return;
     const prefixed = /^(nico|yt|tw|ww|sr|mx):/i.exec(s);
     if (prefixed) {
       add(influenceCacheKey(prefixed[1], s.slice(prefixed[0].length)));
-      continue;
+      return;
     }
     if (/^UC[A-Za-z0-9_-]{22}$/.test(s)) add(influenceCacheKey('yt', s));
-    else if (/^\d{1,18}$/.test(s)) add(influenceCacheKey('nico', s));
+  };
+  for (const raw of [row.ytChannelId, row.channelId, row.userId, row.id]) absorb(raw);
+  const namedPlatform = keys.some((key) => /^(?:yt|tw|ww|sr|mx):/.test(key));
+  const foreign = namedPlatform || Boolean(row.ytKind || row.ytPlatform || row.ytChannelId);
+  if (!foreign) {
+    for (const raw of [row.userId, row.channelId, row.id]) {
+      const s = String(raw ?? '').trim();
+      if (/^\d{1,18}$/.test(s)) add(influenceCacheKey('nico', s));
+    }
   }
   const login = String(row.login ?? '').trim().toLowerCase();
-  if (/^[a-z0-9_]{3,25}$/.test(login)) add(`tw:@${login}`);
+  if (/^[a-z0-9_]{3,25}$/.test(login)) {
+    const hasTw = keys.some((key) => key.startsWith('tw:'));
+    const hasOther = keys.some((key) => /^(?:nico|yt|ww|sr|mx):/.test(key));
+    if (hasTw || !hasOther) add(`tw:@${login}`);
+  }
   return keys;
 }
 

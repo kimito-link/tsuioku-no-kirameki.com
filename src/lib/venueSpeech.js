@@ -202,7 +202,7 @@ export function pickNewVenueSpeech(rows, state = {}, opts = {}) {
       key: s.key,
       speakerKey,
       userId: String(s.row.userId ?? '').trim(),
-      channelId: String(s.row.channelId ?? '').trim(),
+      channelId: String(s.row.channelId || s.row.ytChannelId || '').trim(),
       login: String(s.row.login ?? '').trim(),
       name: String(s.row.name ?? '').trim(),
       text: s.text,
