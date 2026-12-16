@@ -52,7 +52,8 @@ describe('popup: 応援タイムラインとフォロー再取得ボタン', () 
     expect(b).toContain('if (!isBroadcastId(lid)) {');
     expect(b).not.toMatch(LV_ONLY);
     expect(b).toContain('readAllCommentsForLive(lid)');
-    expect(b).toContain('`nls_gift_events_${lid}`');
+    // 個別ギフトは 500 件からあふれた古い分の置き場と合わせて読む(giftEventsKeysWithArchive)
+    expect(b).toContain('giftEventsKeysWithArchive(lid)');
   });
   it('forceRefetchAllCommenterFollowProfiles は ch… で「配信 ID が不明」と言わない', () => {
     const b = bodyOf(popup, 'forceRefetchAllCommenterFollowProfiles');

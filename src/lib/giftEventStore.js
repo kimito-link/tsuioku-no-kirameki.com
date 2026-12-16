@@ -49,16 +49,22 @@ import { isPlausibleGiftDisplayText } from './giftDisplayNickname.js';
  * @typedef {{
  *   next: StoredGiftEvent[],
  *   added: StoredGiftEvent[],
- *   storageTouched: boolean
+ *   storageTouched: boolean,
+ *   overflow?: StoredGiftEvent[]
  * }} GiftEventAppendResult
  */
 
 import { scrubGiftRankingNickname } from './giftDisplayNickname.js';
 
+/**
+ * nls_gift_events_<lv> に置く件数の上限(画面・演出が見る新しい側)。超えた古い分は捨てずに overflow で返し、
+ * 呼び出し側(giftStorageRmw)が置き場(nls_giftev_old_<lv>・giftEventsArchive.js)へ移す。
+ * 上限を超えたら上限の 1/5(500 件なら 100 件)をまとめて移す=置き場の書き直しは 100 ギフトに 1 回。
+ */
 const DEFAULT_MAX_EVENTS = 500;
 
 /**
- * 既存 events リストに新 event を追加。容量超過時は FIFO で古いものを削る。
+ * 既存 events リストに新 event を追加。容量超過時は古い分を overflow として返す(捨てない)。
  *
  * @param {StoredGiftEvent[]|null|undefined} existing
  * @param {IncomingGiftEvent[]|null|undefined} incoming
@@ -159,8 +165,9 @@ export function appendGiftEvents(
     return { next: base, added: [], storageTouched: false };
   }
   const cap = positiveIntOr(maxEvents, DEFAULT_MAX_EVENTS);
-  const trimmed = result.length > cap ? result.slice(-cap) : result;
-  return { next: trimmed, added, storageTouched: true };
+  if (result.length <= cap) return { next: result, added, storageTouched: true };
+  const keep = cap - Math.floor(cap / 5);
+  return { next: result.slice(-keep), added, storageTouched: true, overflow: result.slice(0, result.length - keep) };
 }
 
 /**

@@ -101,7 +101,7 @@ describe('appendGiftEvents', () => {
     expect(r.added[0].message).toBe('');
   });
 
-  it('FIFO trims when exceeding maxEvents', () => {
+  it('上限を超えた古い分は overflow で返す(黙って捨てない)', () => {
     const existing = [];
     for (let i = 0; i < 10; i++) {
       existing.push({
@@ -124,8 +124,10 @@ describe('appendGiftEvents', () => {
       NOW,
       5
     );
-    expect(r.next).toHaveLength(5);
-    // 古い 7 件は drop され、最新 5 件 (u8, u9, new1, new2 + 1) が残るが順序は append
+    // 上限 5 を超えたら 1/5(1 件)の余裕を残して 4 件にし、古い 8 件は捨てずに overflow で返す(置き場へ移す分)
+    expect(r.next).toHaveLength(4);
+    expect(r.overflow).toHaveLength(8);
+    expect([...r.overflow, ...r.next].map((e) => e.userId)).toEqual(['u0', 'u1', 'u2', 'u3', 'u4', 'u5', 'u6', 'u7', 'u8', 'u9', 'new1', 'new2']);
     expect(r.next[r.next.length - 1].userId).toBe('new2');
     expect(r.next[r.next.length - 2].userId).toBe('new1');
   });
