@@ -620,9 +620,12 @@ export async function buildHtmlReportDocument(
   // 0.1.78: HTML レポート側でも broadcaster icon の取り違えを補正
   // 0.1.172: text 空（ギフト送信のみ等）のユーザーを「ユーザー別件数」から除外
   const htmlHeavyExport = comments.length > HTML_REPORT_HEAVY_COMMENT_THRESHOLD;
+  // 人ごとの件数も視聴者のコメントだけ(isViewerCommentRow・「総コメント数」「コメントした人」と同じ決まり)。
+  //   来場のお知らせは ID が無く、「ID未取得」の1人に足されて人数と件数を水増ししていた。
+  const viewerCommentsForRooms = comments.filter(isViewerCommentRow);
   const aggregatedRoomsAll = sanitizeRoomAvatarsForBroadcaster(
     aggregateCommentsByUser(
-      comments,
+      viewerCommentsForRooms,
       htmlHeavyExport
         ? {
             requireText: true,
@@ -655,7 +658,7 @@ export async function buildHtmlReportDocument(
       userKeyToTotalChars.set(room.userKey, Number.isFinite(tc) ? tc : 0);
     }
   } else {
-    for (const c of comments) {
+    for (const c of viewerCommentsForRooms) {
       const uid = c?.userId ? String(c.userId).trim() : '';
       if (reportBroadcasterUserId && uid === reportBroadcasterUserId) continue;
       const userKey = uid || UNKNOWN_USER_KEY;
@@ -666,6 +669,11 @@ export async function buildHtmlReportDocument(
   // C-7 pure refactor (v0.1.636): 行ビルダを reportUserRoomTableHtml.js に抽出（挙動不変・test 済）。
   //   閉包依存4つ（userKeyToTotalChars/displayUserLabel/buildUserProfileLinkedLabelHtml/
   //   resolveReportUserThumbSrc+identiconResolver）を全て引数化して非決定を排除。
+  // 人数は ID のある人だけ(「コメントした人」・マーケの identifiedUsers と同じ。匿名 a: も1人ずつ)。ID の無いコメントは表の1行に残す。
+  const unknownRoomCount = aggregatedRooms.find((r) => r.userKey === UNKNOWN_USER_KEY)?.count || 0;
+  const userRoomCountLabel = `${aggregatedRooms.length - (unknownRoomCount > 0 ? 1 : 0)}${
+    unknownRoomCount > 0 ? `（ID 未取得のコメント ${unknownRoomCount} 件は人数に入れない）` : ''
+  }`;
   const roomRows = buildReportUserRoomRows(aggregatedRooms, {
     userKeyToTotalChars,
     displayUserLabel,
@@ -1676,7 +1684,7 @@ export async function buildHtmlReportDocument(
               <tr class="search-item" data-search="${escapeAttr(String(snapshot?.url || watchUrl || '').toLowerCase())}"><th>URL</th><td class="mono">${safeWatchUrl}</td></tr>
               <tr class="search-item" data-search="${escapeAttr(String(snapshot?.title || '').toLowerCase())}"><th>Titleタグ</th><td>${safeTitle}</td></tr>
               <tr><th>保存コメント数</th><td>${comments.length}</td></tr>
-              <tr><th>ユーザー別件数</th><td>${aggregatedRooms.length}${htmlHeavyExport ? '（表示は上位ルームのみ）' : ''}</td></tr>
+              <tr><th>ユーザー別件数</th><td>${userRoomCountLabel}${htmlHeavyExport ? '（表示は上位ルームのみ）' : ''}</td></tr>
               <tr><th>本文の平均字数</th><td>${reportBody.averageChars}</td></tr>
               <tr><th>本文の中央値字数</th><td>${reportBody.medianChars}</td></tr>
               <tr><th>本文の最大字数</th><td>${reportBody.maxChars}</td></tr>

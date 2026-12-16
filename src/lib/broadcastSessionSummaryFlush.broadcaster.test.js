@@ -51,4 +51,20 @@ describe('maybeFlushBroadcastSessionSummarySample の既知の投稿者数', () 
     });
     expect(appended[0].uniqueKnownCommenters).toBe(3);
   });
+
+  it('本文が空の行の人・来場のお知らせは「既知の投稿者」に数えない。保存した件数は今までどおり全部', async () => {
+    await maybeFlushBroadcastSessionSummarySample({
+      liveId: 'lv900003',
+      watchUrl: 'https://live.nicovideo.jp/watch/lv900003',
+      comments: [
+        ...rows('lv900003'),
+        createCommentEntry({ liveId: 'lv900003', commentNo: '4', text: '', userId: '503', capturedAt: t0 + 3000 }),
+        createCommentEntry({ liveId: 'lv900003', commentNo: '5', text: '「ゲーム」が好きな1人が来場しました', capturedAt: t0 + 4000 })
+      ],
+      snapshot: { broadcasterUserId: '111', broadcasterName: '配信者A' },
+      recording: true
+    });
+    expect(appended[0].uniqueKnownCommenters).toBe(2);
+    expect(appended[0].commentStorageCount).toBe(5);
+  });
 });

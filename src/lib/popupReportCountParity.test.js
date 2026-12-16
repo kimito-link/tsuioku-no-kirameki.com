@@ -9,7 +9,7 @@ import { aggregateMarketingReport } from './marketingAggregate.js';
 import { aggregationBroadcasterUserId } from './excludeBroadcasterFromCommentEntries.js';
 import { buildGiftQuickStatsHtml } from './giftQuickStatsHtml.js';
 import { resolveMarketingSupportParticipationCounts } from './marketingSupportParticipationCounts.js';
-import { buildAudienceParticipationLeadSectionHtml } from './marketingChartsHtml.js';
+import { buildAudienceParticipationLeadSectionHtml, buildMarketingDashboardHtml } from './marketingChartsHtml.js';
 
 const nowMs = 1_700_000_000_000;
 const prevForReactions = { viewerCount: null, concurrentEstimated: null };
@@ -67,5 +67,50 @@ describe('ポップアップとレポート・マーケの人数が揃う', () =
     const card = new DOMParser().parseFromString(lead, 'text/html').querySelector('.mkt-participation-lead-card--gift');
     expect(card?.querySelector('.mkt-participation-lead-card__value')?.textContent).toBe('7人');
     expect(card?.querySelector('.mkt-participation-lead-card__hint')?.textContent).toBe('手元記録のギフト送り主（うち匿名 3 人）');
+  });
+});
+
+// 視聴者のコメント 6 件・配信者 1 件・来場のお知らせ 2 件・本文が空の行 1 件の配信(PR #1548 と同じ記録)。
+//   人とコメントの数は、マーケ分析の「総コメント数」と同じ決まり(viewerCommentPace.js の isViewerCommentRow)で数える。
+//   来場のお知らせと本文が空の行は、ポップアップでもマーケ分析の「手元記録」でも数えない。
+describe('来場のお知らせ・本文が空の行があっても、ポップアップとマーケ分析の数がそろう', () => {
+  const t0 = Date.parse('2026-05-29T12:00:00.000Z');
+  const rows = [
+    { liveId: 'lv1', userId: '1001', text: 'こんばんは', capturedAt: t0 + 60_000 },
+    { liveId: 'lv1', userId: '1002', text: 'わこつ', capturedAt: t0 + 120_000 },
+    { liveId: 'lv1', userId: 'a:hash1', text: '初見です', capturedAt: t0 + 180_000 },
+    { liveId: 'lv1', userId: 'a:hash2', text: 'きたよ', capturedAt: t0 + 200_000 },
+    { liveId: 'lv1', userId: '1001', text: '888888', capturedAt: t0 + 240_000, selfPosted: true },
+    { liveId: 'lv1', userId: null, text: 'IDなしのコメント', capturedAt: t0 + 250_000 },
+    { liveId: 'lv1', userId: '999', text: 'ありがとう！', capturedAt: t0 + 260_000 }, // 配信者
+    { liveId: 'lv1', userId: null, text: '「ゲーム」が好きな1人が来場しました', capturedAt: t0 },
+    { liveId: 'lv1', userId: null, text: '「歌ってみた」が好きな2人が来場しました', capturedAt: t0 + 600_000 },
+    { liveId: 'lv1', userId: '1003', text: '', capturedAt: t0 + 300_000 } // 本文が空(ギフトだけ等)
+  ];
+  const snapshot = { liveId: 'lv1', viewerCountFromDom: 10, recentActiveUsers: 1, broadcasterUserId: '999' };
+  const mkt = aggregateMarketingReport(rows, 'lv1', { broadcasterUserId: '999' });
+  const gap = analyzeAudienceEngagementGap({ liveId: 'lv1', comments: rows }, { broadcasterUserId: '999', liveId: 'lv1' });
+
+  it('ポップアップ「ユニーク利用者」は本文が空の行の人を数えない(レポートの「コメントした人」・マーケと同じ 4)', () => {
+    const vm = buildWatchMetaCardAudienceViewModel(snapshot, { nowMs, prevForReactions, commentEntries: rows });
+    expect(mkt.identifiedUsers).toBe(4);
+    expect(gap.uniqueCommenters).toBe(4);
+    expect(vm.uniqueUsers.text).toBe('4');
+    // 「ID未取得コメント N 件」も来場のお知らせを数えない(マーケの ID 空のコメントと同じ 1)
+    expect(mkt.unattributedComments).toBe(1);
+    expect(vm.commentsNoId.text).toBe('1');
+  });
+
+  it('マーケ分析の「コメント数」カードの「手元記録 N件」は来場のお知らせを数えない(同じページの「総コメント数」と同じ 6)', () => {
+    expect(mkt.totalComments).toBe(6);
+    expect(gap.recordedCommentCount).toBe(6);
+    // 来場者数が分かるときだけ「来場→コメント変換率」の章(カード)が出る
+    const html = buildMarketingDashboardHtml(mkt, {
+      commentsForAnalytics: rows,
+      broadcasterUserId: '999',
+      officialEventDomBundle: { programStats: { watchCount: 50 } }
+    });
+    expect(html).toContain('手元記録 6件');
+    expect(html).not.toContain('手元記録 8件');
   });
 });

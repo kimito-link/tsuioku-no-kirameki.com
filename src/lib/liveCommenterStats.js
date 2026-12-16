@@ -4,6 +4,7 @@
 
 import { isHttpOrHttpsUrl } from './supportGrowthTileSrc.js';
 import { excludeBroadcasterFromCommentEntries } from './excludeBroadcasterFromCommentEntries.js';
+import { isViewerCommentRow } from './viewerCommentPace.js';
 
 /**
  * @param {{ userId?: string|null|number, text?: string }|null|undefined} row
@@ -21,6 +22,9 @@ export function normalizedUserIdFromRow(row) {
  * 配信者本人のコメントは数えない（HTML レポート・マーケ分析と同じ決まり。
  *   配信者の特定は aggregationBroadcasterUserId、除外は excludeBroadcasterFromCommentEntries）。
  *   broadcasterUserId が空（配信者不明）のときは誰も除かない。
+ * 数えるのは視聴者のコメントだけ（マーケ分析の「総コメント数」・HTML レポートの「コメントした人」と同じ決まり、
+ *   viewerCommentPace.js の isViewerCommentRow）。本文が空の行（ギフトだけ等）の人・来場のお知らせは数えない。
+ *   保存した件数（記録の数）は呼び出し側が rows.length で数える（ここでは変えない）。
  *
  * @param {readonly { userId?: string|null|number, avatarUrl?: string|null }[]} rows
  * @param {{ broadcasterUserId?: string }} [opts]
@@ -39,7 +43,10 @@ export function summarizeRecordedCommenters(rows, opts = {}) {
   let commentsWithoutUserId = 0;
   const set = new Set();
   const avatars = new Set();
+  let totalComments = 0;
   for (const row of list) {
+    if (!isViewerCommentRow(row)) continue;
+    totalComments += 1;
     const uid = normalizedUserIdFromRow(row);
     if (!uid) commentsWithoutUserId += 1;
     else set.add(uid);
@@ -50,7 +57,7 @@ export function summarizeRecordedCommenters(rows, opts = {}) {
     if (isHttpOrHttpsUrl(av)) avatars.add(av);
   }
   return {
-    totalComments: list.length,
+    totalComments,
     uniqueKnownUserIds: set.size,
     commentsWithoutUserId,
     distinctAvatarUrls: avatars.size

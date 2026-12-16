@@ -4,6 +4,8 @@
  * HTML / マーケ分析向けの純関数。DOM / storage / network には触れない。
  */
 
+import { isViewerCommentRow } from './viewerCommentPace.js';
+
 /**
  * @typedef {{
  *   liveId?: string,
@@ -370,7 +372,8 @@ export function analyzeAudienceEngagementGap(input, options = {}) {
   for (const raw of Array.isArray(input?.comments) ? input.comments : []) {
     if (!rowMatchesLive(raw, liveId)) continue;
     const row = /** @type {Record<string, unknown>} */ (raw || {});
-    if (!cleanString(row.text)) continue;
+    // 視聴者のコメントだけ（マーケ分析の「総コメント数」と同じ決まり）。来場のお知らせ・本文が空の行は「手元記録」にも人にも数えない。
+    if (!isViewerCommentRow(row)) continue;
     const uid = cleanString(row.userId);
     if (broadcasterUserId && uid === broadcasterUserId) continue;
     comments.push(row);
