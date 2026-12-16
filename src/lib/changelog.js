@@ -22,6 +22,17 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2515',
+    date: '2026-12-17',
+    summary: 'マーケ分析のギフトサブの数を横の欄にそろえました',
+    platforms: Object.freeze(['twitch', 'kick', 'youtube']),
+    items: Object.freeze([
+      'Twitch のマーケ分析「この配信の記録」で、まとめ贈りの受け取った人ごとの行まで1件ずつ数えていたので、横の欄と同じく贈ったギフトサブの数にしました',
+      '同じ数を2枚に分けて出していた「贈った件数（記録）」のカードをやめ、「ギフトサブ N件」の1枚にしました（Kick も同じです）',
+      'YouTube の「スーパーチャットとメンバーの時刻」で、メンバーシップギフトを加入と同じ「メンバー」と書いていたので「メンバーギフト N件」と分けました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2514',
     date: '2026-12-17',
     summary: 'YouTube のマーケ分析のメンバーギフトを横の欄の数にそろえました',
@@ -227,17 +238,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       '動画を見ているあいだ、記録件数が「-」に変わらず動画の件数のまま出ます',
       'YouTube のアーカイブのチャットのリプレイを記録した配信で、横の欄の「💾 HTML」のコメントの時刻が「見た時刻」になっていたのを、「配信の開始 + 動画の中の経過時間」(書かれた時刻)にしました',
       '横の欄の「💾 HTML」のコメント一覧も、動画を戻して見た区間があっても書かれた時刻の順に並ぶようになりました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2495',
-    date: '2026-12-16',
-    summary: 'YouTube で消されたコメントがすぐ一覧から外れます',
-    platforms: Object.freeze(['youtube']),
-    items: Object.freeze([
-      '横の欄・会場に出ていたコメントが YouTube のチャットで消されたら、開き直さなくてもすぐ一覧から外れるようにしました',
-      '横の欄を開いた直後に出る記録の件数も、消されたコメントを除いた数にそろえました',
-      'スーパーチャットなど受け取ったお金のあるコメントは、消されても今まで通り残します',
     ]),
   })
 ]);
