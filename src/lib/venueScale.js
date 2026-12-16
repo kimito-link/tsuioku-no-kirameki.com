@@ -39,7 +39,10 @@ export function stepVenueScaleIndex(index, direction) {
 }
 
 export const VENUE_SCALE_CSS = `
-  .nlsb-seating { zoom: var(--nlsb-venue-user-zoom, 1); }
+  .nlsb-seating {
+    zoom: var(--nlsb-venue-user-zoom, 1);
+    width: calc(100% / var(--nlsb-venue-user-zoom, 1));
+  }
 `;
 
 /**
@@ -75,10 +78,16 @@ export function createVenueScaleControl(seating, opts) {
     e.stopPropagation();
     commit((index + 1) % VENUE_SCALE_STEPS.length);
   });
+  let wheelLockUntil = 0;
   seating.addEventListener('wheel', (e) => {
     if (!e.ctrlKey) return;
     e.preventDefault();
-    commit(stepVenueScaleIndex(index, e.deltaY < 0 ? 1 : -1));
+    const now = Date.now();
+    if (now < wheelLockUntil) return;
+    const next = stepVenueScaleIndex(index, e.deltaY < 0 ? 1 : -1);
+    if (next === index) return;
+    wheelLockUntil = now + 180;
+    commit(next);
   }, { passive: false });
   return {
     button: btn,

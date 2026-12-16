@@ -18,6 +18,7 @@ describe('会場の大きさ', () => {
     expect(stepVenueScaleIndex(3, 1)).toBe(3);
     expect(stepVenueScaleIndex(0, -1)).toBe(0);
     expect(VENUE_SCALE_CSS).toContain('zoom: var(--nlsb-venue-user-zoom, 1)');
+    expect(VENUE_SCALE_CSS).toContain('width: calc(100% / var(--nlsb-venue-user-zoom, 1))');
   });
 
   it('ボタンは文字だけ。押すと段が進み、Ctrl+ホイールは端で止まる。Ctrl が無ければ動かない', () => {
@@ -43,6 +44,23 @@ describe('会場の大きさ', () => {
     wheel(10, false);
     expect(ctl.button.textContent).toBe('大きさ 特大');
     ctl.setId('s');
+    expect(ctl.button.textContent).toBe('大きさ 特大');
+  });
+
+  it('Ctrl+ホイールの連打は1段だけ進み、少し待てば次の段へ進む', async () => {
+    const seating = document.createElement('div');
+    const ctl = createVenueScaleControl(seating, { doc: document });
+    const wheel = (deltaY) => {
+      const ev = new WheelEvent('wheel', { deltaY, cancelable: true });
+      Object.defineProperty(ev, 'ctrlKey', { value: true });
+      seating.dispatchEvent(ev);
+    };
+    wheel(-10);
+    expect(ctl.button.textContent).toBe('大きさ 大');
+    wheel(-10);
+    expect(ctl.button.textContent).toBe('大きさ 大');
+    await new Promise((r) => setTimeout(r, 200));
+    wheel(-10);
     expect(ctl.button.textContent).toBe('大きさ 特大');
   });
 
