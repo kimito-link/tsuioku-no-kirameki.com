@@ -1135,6 +1135,32 @@
         border-color: color-mix(in srgb, #8d6e63 55%, var(--nl-border) 45%);
       }
 
+      .nl-influence-face {
+        position: relative;
+        display: inline-grid;
+        flex-shrink: 0;
+      }
+
+      .nl-influence-face > .nl-story-userlane-avatar {
+        grid-area: 1 / 1;
+      }
+
+      .nl-influence-tag {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        max-width: 100%;
+        overflow: hidden;
+        padding: 0 2px;
+        border-radius: 3px;
+        background: #8a6410;
+        color: #fff8e6;
+        font-size: 9px;
+        line-height: 1.2;
+        font-weight: 700;
+        pointer-events: none;
+      }
+
       /*
        * ★inline（動画埋め込み）は変数を上書きする＝セレクタを増やさない。
        *   ★v0.1.1496: 38px → 44px。タイル幅は meta の max-width:min(142px,34vw) が
@@ -12339,6 +12365,22 @@
                 </select>
                 <span class="nl-record-sub__hint"
                   >高音質は声が少しくっきりしますが、作るのに時間がかかります。グラボのある速いPCで、こもって聞こえるときに。次の声から効きます。</span>
+              </span>
+            </label>
+          </div>
+          <!-- 影響力のある視聴者の人数を、初めて印が付いたときだけ読む。既定オフ。
+               配線は popup/wireInfluenceAnnounce.js、決め方は lib の influentialViewer.js。 -->
+          <div class="nl-record-sub">
+            <label for="influenceAnnounceToggle" class="nl-record-sub__label">
+              <input
+                type="checkbox"
+                id="influenceAnnounceToggle"
+                aria-label="影響力のある視聴者の人数を一度だけ読み上げる"
+              />
+              <span>
+                影響力のある視聴者の人数を一度だけ読み上げる
+                <span class="nl-record-sub__hint"
+                  >初めて目印が付いた人の人数だけ読みます。最初はオフです。</span>
               </span>
             </label>
           </div>

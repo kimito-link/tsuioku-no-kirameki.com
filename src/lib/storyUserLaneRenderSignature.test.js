@@ -94,4 +94,27 @@ describe('buildStoryUserLaneRenderSignature', () => {
   it('堅牢性: 非オブジェクト入力でも投げない', () => {
     expect(typeof buildStoryUserLaneRenderSignature(null)).toBe('string');
   });
+
+  it('人数の印が空のときは今までの文字列のまま。印があると変わる', () => {
+    const base = {
+      liveId: 'lv1',
+      colorScheme: 'light',
+      picked: [pick()],
+      giftPicks: [],
+      sourceEntryCount: 1,
+      stableIdOf
+    };
+    const plain = buildStoryUserLaneRenderSignature(base);
+    const empty = buildStoryUserLaneRenderSignature({
+      ...base,
+      picked: [pick({ influenceLabel: '' })]
+    });
+    const marked = buildStoryUserLaneRenderSignature({
+      ...base,
+      picked: [pick({ influenceLabel: '1.2万' })]
+    });
+    expect(empty).toBe(plain);
+    expect(marked).not.toBe(plain);
+    expect(marked.endsWith(['1.2万'].join(FIELD) + '|G:0') || marked.includes('1.2万')).toBe(true);
+  });
 });

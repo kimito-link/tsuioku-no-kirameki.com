@@ -432,6 +432,8 @@ import {
   NICO_USER_PROFILE_FETCH_MESSAGE_TYPE,
   NICO_USER_PROFILE_PAGE_FETCH_MESSAGE_TYPE
 } from '../lib/nicoUserProfileApi.js';
+import { influenceCacheKey } from '../lib/influentialViewer.js';
+import { rememberInfluenceCounts } from './influenceCacheClient.js';
 import { NICO_USER_FOLLOWING_FETCH_MESSAGE_TYPE } from '../lib/nicoUserFollowingApi.js';
 import { extractNicoUserBroadcastStats } from '../lib/nicoUserProfilePage.js';
 import { normalizeBroadcasterProfileModel } from '../lib/broadcasterProfileCard.js';
@@ -16046,9 +16048,18 @@ async function maybeFetchCommenterFollowBatchOnce() {
 
     /** @type {{ uid: string, entry: import('../lib/commenterFollowCache.js').CommenterFollowEntry }[]} */
     const fetched = [];
+    /** @type {{ key: string, count: number | null }[]} */
+    const influencePairs = [];
     for (const uid of toFetch) {
       const p = await askOne(uid);
       if (!p) continue;
+      const influenceKey = influenceCacheKey('nico', uid);
+      if (influenceKey) {
+        influencePairs.push({
+          key: influenceKey,
+          count: Number.isInteger(p.followerCount) && p.followerCount >= 0 ? p.followerCount : null
+        });
+      }
       const followEntry = commenterFollowEntryFromProfile(p, Date.now());
       if (followEntry && upsertCommenterFollowEntry(followMap, uid, followEntry)) {
         fetched.push({ uid, entry: followEntry });
@@ -16061,6 +16072,7 @@ async function maybeFetchCommenterFollowBatchOnce() {
       }
     }
 
+    if (influencePairs.length) void rememberInfluenceCounts(influencePairs);
     const curLid = String(liveId || '').trim().toLowerCase();
     if (curLid !== lid) return;
 

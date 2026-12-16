@@ -104,6 +104,17 @@ describe('buildPersonTileEl', () => {
     expect(meta?.children[1]).toBe(nameRow);
   });
 
+  it('人数の印が無いときは顔の直下に何も足さない。印があるときだけ右下に出す', () => {
+    const plain = buildPersonTileEl(makeItem(), makeIo());
+    expect(plain.querySelector('.nl-influence-tag')).toBeNull();
+    expect(plain.children[0].tagName).toBe('IMG');
+    const marked = buildPersonTileEl(makeItem({ influenceLabel: '1.2万' }), makeIo());
+    const tag = marked.querySelector('.nl-influence-tag');
+    expect(tag?.textContent).toBe('1.2万');
+    expect(marked.children[0].className).toBe('nl-influence-face');
+    expect(marked.querySelector('img')?.className).toBe('nl-story-userlane-avatar');
+  });
+
   it('表示 src は pickDisplaySrc の戻りを使い、noteRemoteAttempt にはリクエスト元を渡す', () => {
     const note = vi.fn();
     const io = makeIo({

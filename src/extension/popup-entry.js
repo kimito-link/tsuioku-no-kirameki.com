@@ -978,7 +978,7 @@ import { wireVoiceVolumeSlider } from './popup/wireVoiceVolumeSlider.js';
 import { wireVoiceGpuTip } from './popup/wireVoiceGpuTip.js';
 import { wireVoiceNarrowSelect } from './popup/wireVoiceNarrowSelect.js';
 import { wireVoiceQualitySelect } from './popup/wireVoiceQualitySelect.js';
-import { wireVoiceChorusToggle } from './popup/wireVoiceChorusToggle.js';
+import { wireVoiceChorusToggle } from './popup/wireVoiceChorusToggle.js'; import { stampStoryLaneInfluence, startInfluenceMarkWatch, wireInfluenceAnnounce } from './popup/influenceLane.js';
 import { wireVoiceSkipSymbolsToggle } from './popup/wireVoiceSkipSymbolsToggle.js';
 import {
   applyPopupFrameFallback,
@@ -6697,8 +6697,7 @@ function renderStoryUserLane() {
     : [];
   buckets.ad = [...adPicks];
   // v0.1.1562: 鍵(laneSig / picked)は従来の buckets から作る=stats では再描画しない。鏡と paint にだけ stats 付きを渡す。
-  const bucketsWithStats = withLaneTileStats(buckets);
-
+  const bucketsWithStats = withLaneTileStats(buckets); stampStoryLaneInfluence(picked, STORY_SOURCE_STATE.liveId);
   const laneSig = storyUserLaneRenderSignature(
     liveId,
     laneScheme,
@@ -19962,7 +19961,7 @@ async function initPopup() {
   }); // 2026-11-03: 遅い PC なら GPU の案内
   wireVoiceNarrowSelect(document, { get: safeStorageLocalGet, set: safeStorageLocalSet }); // P3: 声の絞り込み
   wireVoiceQualitySelect(document, { get: safeStorageLocalGet, set: safeStorageLocalSet }); // 声の音質(既定16kHz)
-  wireVoiceChorusToggle(document, { get: safeStorageLocalGet, set: safeStorageLocalSet }); // 合唱(既定 ON)
+  wireVoiceChorusToggle(document, { get: safeStorageLocalGet, set: safeStorageLocalSet }); wireInfluenceAnnounce(document, { get: safeStorageLocalGet, set: safeStorageLocalSet }); startInfluenceMarkWatch({ getLiveId: () => STORY_SOURCE_STATE?.liveId, renderLane: () => renderStoryUserLane() }); // 合唱は既定 ON。影響力の人数の読み上げは既定オフ
   wireVoiceSkipSymbolsToggle(document, { get: safeStorageLocalGet, set: safeStorageLocalSet }); // 記号・絵文字は読まない(既定 ON・2026-12-05 聞き分け)
   const effectSoundToggle = /** @type {HTMLInputElement|null} */ ($('effectSoundToggle'));
   effectSoundToggle?.addEventListener('change', async () => {

@@ -2,6 +2,7 @@
 // v0.1.1287: combineCanonicalComeviewRows = チャンクとテールを commentNo で重複排除して合流する
 //   純関数(comeview と同じ正本)。会場の発言パネルがテールを読むために使う。
 import { createNicoTimeshiftSurface } from './nico-timeshift-surface.js';
+import { createVenueInfluenceMark, VENUE_INFLUENCE_CSS } from './venueInfluenceMark.js';
 import { attachBubbleEmotionTone, applyEmotionTone, seatEmotionKindFor } from '../lib/commentEmotionHeatmap.js'; import { buildCommentTopicLabeler, boardCommentTexts, commentTopicTagHtml, COMMENT_TOPIC_TAG_CSS } from '../lib/commentTopicLabel.js';
 import { isGenericComeviewName, combineCanonicalComeviewRows } from '../lib/comeviewRows.js';
 import {
@@ -2182,7 +2183,7 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
     white-space: normal;
     animation: nlsb-bubble-pop 160ms ease-out;
     transition: opacity ${BUBBLE_FADE_MS}ms ease;
-  }
+  }${VENUE_INFLUENCE_CSS}
   .nlsb-bubble::after {
     position: absolute;
     top: 100%;
@@ -4519,6 +4520,7 @@ export function mountVenueBarButton(options = {}) {
       reactVenueSeatToSpeech(node.seat, streakGlowStage(b.streakCount)); if (b.emotion) applyEmotionTone(node.seat, b.text, { emotion: b.emotion });
     } else b.fallbackAnchor = crowdBubbleAnchor(b.speakerKey);
     bubblePlaceBatch.add(b); } }); const bubblePlaceBatch = createVenueBubblePlaceBatch({ placeMany: placeNewBubbles }); // 置くのは枠ごとに1回まとめて(測る組み直しを1回に)
+  const venueInfluence = createVenueInfluenceMark({ getVoicePlayer: () => voicePlayer, getLiveId: () => activeLiveId || liveIdFromPathname() });
   /**
    * @param {{ speakerKey: string, text: string, userId?: string, name?: string, voiceText?: string, segments?: unknown }} speech
    */
@@ -4595,6 +4597,7 @@ export function mountVenueBarButton(options = {}) {
     // v0.1.755 リアルタイム完璧化: 流速可変の基準寿命(速い配信は短命=次々入れ替え、過疎は長く)。
     //   その上で連続発言の人は少し長く残す(会話の連鎖)。max で「連続発言は流速可変より短くしない」。
     const now = Date.now();
+    venueInfluence.attach(element, speech, now);
     recordBubbleFlow(now);
     const ratePerSec = currentBubbleFlowPerSec(now);
     const flowBase = resolveBubbleFlowLifetimeMs(ratePerSec, BUBBLE_LIFETIME_MS);
@@ -7062,6 +7065,7 @@ export function mountVenueBarButton(options = {}) {
   };
 
   const handleStorageChange = (/** @type {any} */ changes, /** @type {string} */ areaName) => {
+    if (areaName === 'local') venueInfluence.noteStorage(changes);
     if (areaName !== 'local' || !open) return; timeshift.storageChanges(changes, areaName);
     const liveId = liveIdFromPathname();
     if (!liveId) return;
@@ -7242,6 +7246,7 @@ export function mountVenueBarButton(options = {}) {
     if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged) {
       chrome.storage.onChanged.addListener(handleStorageChange);
     }
+    venueInfluence.load();
   };
 
   /**

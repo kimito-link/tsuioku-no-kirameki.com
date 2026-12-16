@@ -41,7 +41,8 @@ import {
   parseTwVodComments,
   shouldStopTwVodBackfill,
 } from '../../src/lib/twitch/twGql.js';
-import { fetchTwUsersIcons, planTwUsersIconQuery } from '../../src/lib/twitch/twUsersIconLookup.js';
+import { fetchTwUsersFaceBundle, planTwUsersIconQuery } from '../../src/lib/twitch/twUsersIconLookup.js';
+import { rememberInfluenceCounts } from '../../src/extension/influenceCacheClient.js';
 import { runBackfillLoop } from '../../src/lib/platform/historyBackfill.js';
 import { createPageWatchScheduler, shouldReconnectSilentSocket } from '../../src/lib/pageWatchScheduler.js';
 import { isVenuePageHidden } from '../../src/lib/venuePaintSchedule.js';
@@ -236,7 +237,15 @@ async function lookupIcons(logins) {
   for (const l of q.logins) iconPending.add(l);
   diag.iconAsked += q.logins.length;
   try {
-    const found = await fetchTwUsersIcons(q.logins, gql);
+    const bundle = await fetchTwUsersFaceBundle(q.logins, gql);
+    const found = bundle.icons;
+    /** @type {{ key: string, count: number | null }[]} */
+    const influencePairs = [];
+    for (const row of bundle.followers.values()) {
+      if (row.id) influencePairs.push({ key: `tw:${row.id}`, count: row.count });
+      if (row.login) influencePairs.push({ key: `tw:@${row.login}`, count: row.count });
+    }
+    if (influencePairs.length) void rememberInfluenceCounts(influencePairs);
     for (const l of q.logins) {
       const url = found.get(l) || '';
       iconByLogin.set(l, url);

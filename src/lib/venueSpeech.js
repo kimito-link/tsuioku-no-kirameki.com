@@ -103,7 +103,7 @@ export function liveFeedSpeechRows(rows) {
  *   seenKeys=既に処理済みのコメントキー集合 / primed=初回シード済みか(false なら初回=吹き出さない)
  * @param {{ maxEmit?: number, primeEmit?: number, oldNoGap?: number, emoteDict?: Record<string, string> }} [opts] maxEmit=1回の抽出で返す最大件数(同時多発の洪水を防ぐ・既定8)/ primeEmit=初回に出す直近件数(既定0=初回無音)。emoteDict=覚えた絵文字(名前を文字に戻さない)
  * @returns {{
- *   speeches: Array<{ key: string, speakerKey: string, userId: string, name: string, text: string, voiceText: string, segments: unknown, capturedAt: number }>,
+ *   speeches: Array<{ key: string, speakerKey: string, userId: string, channelId: string, login: string, name: string, text: string, voiceText: string, segments: unknown, capturedAt: number }>,
  *   seenKeys: Set<string>,
  *   primed: boolean,
  *   freshCount?: number,
@@ -190,7 +190,7 @@ export function pickNewVenueSpeech(rows, state = {}, opts = {}) {
   }
 
   // 2回目以降(or 初回の直近 N 件): まだ見ていないキーだけを新着として返す。
-  /** @type {Array<{ key: string, speakerKey: string, userId: string, name: string, text: string, voiceText: string, segments: unknown, capturedAt: number }>} */
+  /** @type {Array<{ key: string, speakerKey: string, userId: string, channelId: string, login: string, name: string, text: string, voiceText: string, segments: unknown, capturedAt: number }>} */
   const fresh = [];
   for (const s of speakable) {
     if (seen.has(s.key)) continue;
@@ -202,6 +202,8 @@ export function pickNewVenueSpeech(rows, state = {}, opts = {}) {
       key: s.key,
       speakerKey,
       userId: String(s.row.userId ?? '').trim(),
+      channelId: String(s.row.channelId ?? '').trim(),
+      login: String(s.row.login ?? '').trim(),
       name: String(s.row.name ?? '').trim(),
       text: s.text,
       voiceText: s.voiceText,

@@ -1,0 +1,92 @@
+/* global chrome */
+/**
+ * ポップアップの顔レーンへ、影響力の印を付ける。
+ * 人数の控えは保存の変化で覚え、描画のたびに保存は読まない。
+ */
+import { wireInfluenceAnnounce } from './wireInfluenceAnnounce.js';
+import {
+  INFLUENCE_CACHE_KEY,
+  applyPopInfluenceLabels,
+  normalizeInfluenceCache,
+  readInfluenceCount,
+} from '../../lib/influentialViewer.js';
+import { followerCountForDisplay } from '../../lib/platform/followerCountSample.js';
+import { followerSamplesStorageKey } from '../../lib/platform/followerSampleStore.js';
+
+export { wireInfluenceAnnounce };
+
+/** @type {Record<string, { count: number | null, at: number }>} */
+let influenceCountMap = {};
+/** @type {number | null} */
+let influenceStreamerCount = null;
+let influenceLiveSeen = '';
+let influencePaintTimer = 0;
+/** @type {() => unknown} */
+let getLiveId = () => '';
+/** @type {() => void} */
+let renderLane = () => {};
+let watchStarted = false;
+
+/**
+ * @param {Array<{ entry?: unknown, influenceLabel?: string }> | null | undefined} picked
+ * @param {unknown} liveId
+ */
+export function stampStoryLaneInfluence(picked, liveId) {
+  const lid = String(liveId || '').trim().toLowerCase();
+  if (lid && lid !== influenceLiveSeen) {
+    influenceLiveSeen = lid;
+    influenceStreamerCount = null;
+    const sampleKey = followerSamplesStorageKey(lid);
+    try {
+      chrome.storage.local.get([sampleKey, INFLUENCE_CACHE_KEY]).then((bag) => {
+        if (influenceLiveSeen !== lid) return;
+        influenceCountMap = normalizeInfluenceCache(bag?.[INFLUENCE_CACHE_KEY]);
+        const shown = followerCountForDisplay(bag?.[sampleKey]);
+        influenceStreamerCount = shown && Number.isInteger(shown.count) ? shown.count : null;
+        scheduleInfluencePaint();
+      }).catch(() => {});
+    } catch { /* 拡張が無い */ }
+  }
+  applyPopInfluenceLabels(
+    picked,
+    (key) => readInfluenceCount(influenceCountMap, key, Date.now()),
+    influenceStreamerCount
+  );
+}
+
+function scheduleInfluencePaint() {
+  if (influencePaintTimer) return;
+  influencePaintTimer = setTimeout(() => {
+    influencePaintTimer = 0;
+    try { renderLane(); } catch { /* 画面が無い */ }
+  }, 1000);
+}
+
+/**
+ * @param {{ getLiveId?: () => unknown, renderLane?: () => void }} [hooks]
+ */
+export function startInfluenceMarkWatch(hooks = {}) {
+  if (typeof hooks.getLiveId === 'function') getLiveId = hooks.getLiveId;
+  if (typeof hooks.renderLane === 'function') renderLane = hooks.renderLane;
+  if (watchStarted) return;
+  watchStarted = true;
+  try {
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area !== 'local') return;
+      let dirty = false;
+      if (changes[INFLUENCE_CACHE_KEY]) {
+        influenceCountMap = normalizeInfluenceCache(changes[INFLUENCE_CACHE_KEY].newValue);
+        dirty = true;
+      }
+      const lid = String(getLiveId() || influenceLiveSeen || '').trim().toLowerCase();
+      const sampleKey = lid ? followerSamplesStorageKey(lid) : '';
+      if (sampleKey && changes[sampleKey]) {
+        const shown = followerCountForDisplay(changes[sampleKey].newValue);
+        influenceStreamerCount = shown && Number.isInteger(shown.count) ? shown.count : null;
+        influenceLiveSeen = lid;
+        dirty = true;
+      }
+      if (dirty) scheduleInfluencePaint();
+    });
+  } catch { /* 拡張が無い */ }
+}

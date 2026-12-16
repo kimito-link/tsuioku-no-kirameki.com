@@ -151,7 +151,8 @@ describe('twUsersIconLookup（Twitch ライブと録画で同じ公開顔取得�
     expect(entry).toContain('twVodIconLookup.request');
     expect(entry).not.toMatch(/fetch\(|XMLHttpRequest|MutationObserver|setInterval|setTimeout/);
     const tw = readFileSync(join(ROOT, '../extension-youtube/src/tw-content-entry.js'), 'utf8');
-    expect(tw).toContain('fetchTwUsersIcons');
+    expect(tw).toContain('fetchTwUsersFaceBundle');
+    expect(tw).toContain('bundle.icons');
     expect(tw).toContain(`const TW_LATE_ICONS_KEY = '${TW_LIVE_ICONS_KEY}';`);
     expect(tw).toMatch(/if \(rememberLiveIcon\(lateIcons, l, url\)\) saveLateIconsSoon\(late \? TW_LATE_SAVE_MS : TW_KEEP_SAVE_MS\)/);
     const manifest = readFileSync(join(ROOT, '../extension/manifest.json'), 'utf8');

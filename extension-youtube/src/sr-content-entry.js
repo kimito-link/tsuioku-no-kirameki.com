@@ -22,11 +22,14 @@ import {
   parseSrGiftList,
   parseSrComment,
   parseSrGift,
+  srUserProfileUrl,
+  followerCountFromSrUserProfile,
   srLogRows,
   parseSrRanking,
   buildSrStreamKey,
 } from '../../src/lib/showroom/srParse.js';
 import { startPageStallWatch } from '../../src/lib/stallTrace.js';
+import { scheduleInfluenceRead } from '../../src/extension/influenceCacheClient.js';
 try {
   const stallRoot = /** @type {any} */ (globalThis);
   if (!stallRoot.__nlStallWatch) {
@@ -277,6 +280,17 @@ function startReader(roomId, key, bc) {
       if (!r.amount) diag.unknownGifts += 1;
     } else diag.comments += 1;
     pending.push(r);
+    if (typeof r.channelId === 'string' && /^sr:\d{1,20}$/.test(r.channelId)) {
+      const uid = r.channelId.slice(3);
+      scheduleInfluenceRead(r.channelId, async () => {
+        const url = srUserProfileUrl(uid);
+        if (!url) return null;
+        const res = await fetch(url, { credentials: 'omit', headers: { Accept: 'application/json' }, signal: platformFetchTimeoutSignal() });
+        if (res.status === 404) return null;
+        if (!res.ok) throw new Error('sr_user');
+        return followerCountFromSrUserProfile(await res.json());
+      });
+    }
     if (!flushTimer) flushTimer = setTimeout(flush, FLUSH_MS);
   };
 

@@ -38,6 +38,9 @@ import { commentFeedSurfaceState } from '../../src/lib/videoWatch/videoSurfaceRo
 import { ytVideoIdFromChatFrameUrl } from '../../src/lib/youtube/ytChatContinuationVideoId.js';
 import { relativeStreamStartedAtMs, startMsFromTimestampBlob } from '../../src/lib/youtube/ytStreamStart.js';
 import { followerSampleFromDom } from '../../src/lib/platform/followerCountSample.js';
+import { ownChannelSubscriberCount, ytOwnChannelBrowseBody } from '../../src/lib/youtube/ytOwnChannelCount.js';
+import { scheduleInfluenceRead } from '../../src/extension/influenceCacheClient.js';
+import { platformFetchTimeoutSignal } from '../../src/lib/platform/fetchTimeout.js';
 import { startPageStallWatch } from '../../src/lib/stallTrace.js';
 import { captureYtFrameInPage } from '../../src/lib/platform/ytFrameCapture.js';
 import { withRevealedVenueOfficialComposer } from '../../src/lib/venueRevealOfficialComposer.js';
@@ -60,6 +63,45 @@ try {
 
 /** チャットを自動で「すべて」に切り替えるか（サイドパネルの設定・既定オン） */
 const AUTO_ALL_CHAT_KEY = 'yt_auto_all_chat_v1';
+
+/** 今のページに書いてある innertube。コメント本文は送らない。 */
+let ytInnertube = null;
+function ytPageInnertube() {
+  if (ytInnertube) return ytInnertube;
+  const nodes = document.querySelectorAll('script:not([src])');
+  let n = 0;
+  for (const node of nodes) {
+    if (++n > 30) break;
+    const text = node.textContent || '';
+    if (!text || !text.includes('INNERTUBE_API_KEY')) continue;
+    const apiKey = (text.match(/"INNERTUBE_API_KEY":"([^"]+)"/) || [])[1] || '';
+    const clientVersion = (text.match(/"INNERTUBE_CONTEXT_CLIENT_VERSION":"([^"]+)"/) || [])[1] || '';
+    if (apiKey && clientVersion) {
+      ytInnertube = { apiKey, clientVersion };
+      return ytInnertube;
+    }
+  }
+  return null;
+}
+
+/** @param {string} channelId */
+function noteYtViewerCount(channelId) {
+  if (!/^UC[A-Za-z0-9_-]{22}$/.test(String(channelId || ''))) return;
+  scheduleInfluenceRead(`yt:${channelId}`, async () => {
+    const page = ytPageInnertube();
+    const body = page ? ytOwnChannelBrowseBody(channelId, page.clientVersion) : null;
+    if (!page || !body) return null;
+    const res = await fetch(`https://www.youtube.com/youtubei/v1/browse?prettyPrint=false&key=${encodeURIComponent(page.apiKey)}`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: platformFetchTimeoutSignal(),
+    });
+    if (!res.ok) throw new Error('yt_browse');
+    return ownChannelSubscriberCount(await res.json(), channelId);
+  });
+}
 
 const CHAT_ITEM_SELECTOR = [
   'yt-live-chat-text-message-renderer',
@@ -1299,6 +1341,7 @@ function setupLiveChatObserver() {
         setTimeout(() => inspectElement(el, retryCount + 1), 200 * (retryCount + 1));
       }
       pendingBatch.push(isReplay ? { ...parsed, replay: true, seenAt: Date.now() } : { ...parsed, seenAt: Date.now() });
+      noteYtViewerCount(parsed.channelId);
       queueFlush();
       return;
     }
