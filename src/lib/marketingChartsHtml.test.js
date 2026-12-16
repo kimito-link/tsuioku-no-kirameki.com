@@ -568,6 +568,40 @@ describe('buildMarketingDashboardHtml', () => {
     expect(section).not.toContain('https://example.test/avatar.jpg');
   });
 
+  it('総合サマリの「広告pt」はポップアップ・状態ページと同じ番組の広告pt(一覧の「貢」合計は別に添える)', async () => {
+    const { resolveOfficialPoints } = await import('./resolveOfficialPoints.js');
+    const base = Date.now() - 1_200_000;
+    /** @type {import('./commentRecord.js').StoredComment[]} */
+    const comments = [
+      { id: 'a1', liveId: 'lv777', commentNo: '1', text: 'わこつ', userId: '88210441', nickname: 'a', capturedAt: base, vpos: 0, is184: false, selfPosted: false }
+    ];
+    const adRows = [
+      { userId: '30000001', name: 'X', contribution: 600 },
+      { userId: '30000002', name: 'Y', contribution: 500 },
+      { userId: '', name: '名無し', contribution: 300 }
+    ];
+    const section = (/** @type {Record<string, unknown>} */ extra) =>
+      buildMarketingDashboardHtml(aggregateMarketingReport(comments, 'lv777'), {
+        commentsForAnalytics: comments,
+        officialAdPointsNdgr: 1150,
+        ...extra
+      }).match(/<section class="mkt-section mkt-section--data-summary"[\s\S]*?<\/section>/)?.[0] || '';
+    // watch の広告pt があるとき: ポップアップの「広告pt」(resolveOfficialPoints)と同じ 1,200。貢の合計 1,400 ではない
+    const programStats = { adPoints: 1200 };
+    const popupAdPts = resolveOfficialPoints({ domValue: programStats.adPoints, ndgrValue: 1150 });
+    const withDom = section({ officialEventDomBundle: /** @type {any} */ ({ programStats, adContributionRanking: adRows }) });
+    expect(withDom).toMatch(new RegExp(`広告pt</span>\\s*<strong class="mkt-data-card__value">${popupAdPts.toLocaleString('ja-JP')}pt</strong>\\s*<span class="mkt-data-card__hint">一覧の「貢」合計 1,400（3件）</span>`));
+    expect(withDom).not.toContain('1,400pt');
+    expect(withDom).toContain('広告 1,200pt / 一覧の「貢」合計 1,400（3件）');
+    expect(withDom).toContain('、広告 1,200pt');
+    // watch の値が無いときは NDGR の値(ポップアップ・状態ページと同じ順)
+    const ndgrOnly = section({ officialEventDomBundle: /** @type {any} */ ({ adContributionRanking: adRows }) });
+    expect(ndgrOnly).toMatch(/広告pt<\/span>\s*<strong class="mkt-data-card__value">1,150pt/);
+    // どちらも無ければ未取得(貢の合計で埋めない)
+    const none = section({ officialAdPointsNdgr: null, officialEventDomBundle: /** @type {any} */ ({ adContributionRanking: adRows }) });
+    expect(none).toMatch(/広告pt<\/span>\s*<strong class="mkt-data-card__value">未取得/);
+  });
+
   it('総合サマリに最大同接と平均を出す(YouTube は来場が無く同接だけ・v0.1.1892)', () => {
     const base = Date.now() - 1_200_000;
     /** @type {import('./commentRecord.js').StoredComment[]} */
