@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1669 件
+## ⚠️ 役割コメントが無いソース 18 / 1670 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1309,7 +1309,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3519)
+- 📁 **src/** (3522)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1763,7 +1763,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3084)
+  - 📁 **lib/** (3087)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3032,6 +3032,8 @@
     - `giftEffectDiagKey.js` — ギフト/広告の「検知→演出(投擲)→効果音」が揃っているかの観測値を venueBar.js が書き、
     - `giftEventStore.js` — v0.1.206 Phase A: NDGR gift event の時系列ストア（純関数）。
     - `giftEventStore.test.js`
+    - `giftEventsArchive.js` — 個別ギフト(nls_gift_events_<lv>)の「古い分の置き場」(nls_giftev_old_<lv>)。
+    - `giftEventsArchive.test.js`
     - `giftHistoryMirror.js` — 投げ一覧(giftHistory・koken API)の「鏡」スナップショット純関数
     - `giftHistoryMirror.test.js`
     - `giftHistoryMirrorKey.js` — 投げ一覧(giftHistory・koken API)鏡の storage キー正本
@@ -4372,6 +4374,7 @@
     - `swBackfillStaging.test.js`
     - `swBackfillStagingFold.js` — SW backfill の取り置き(nls_swbf_staged_<lv>)を content が記録へ畳み込む1回分の手順。
     - `swBackfillStagingFold.test.js`
+    - `swBackfillStagingSpill.test.js`
     - `swBackfillTrigger.js` — SW backfill モード(実験)の起動判定純関数。
     - `swBackfillTrigger.test.js`
     - `swCommentChunkKeyMirror.test.js`

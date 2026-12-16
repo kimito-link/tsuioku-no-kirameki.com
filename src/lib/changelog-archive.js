@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2487',
+    date: '2026-12-16',
+    summary: '画面で先に読んだコメントも公式の本文と時刻に直ります',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      '同じ番号のコメントを画面から先に読んだときも、あとから届いた公式のデータで本文（絵文字など）と書かれた時刻を直すようになりました',
+      '直しても記録の件数は増えません（同じコメントは1件のまま数えます）',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2486',
     date: '2026-12-15',
     summary: '背面での過去ログ取得で一部の行が消える問題を直しました',

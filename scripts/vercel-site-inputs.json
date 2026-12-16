@@ -279,6 +279,7 @@
     "src/lib/giftEffectDiag.js",
     "src/lib/giftEffectDiagKey.js",
     "src/lib/giftEventStore.js",
+    "src/lib/giftEventsArchive.js",
     "src/lib/giftHistoryMirror.js",
     "src/lib/giftHistoryMirrorKey.js",
     "src/lib/giftHistoryNorthStarPaintKey.js",
