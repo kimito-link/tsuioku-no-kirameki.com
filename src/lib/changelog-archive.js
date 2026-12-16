@@ -24,6 +24,17 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2495',
+    date: '2026-12-16',
+    summary: 'YouTube で消されたコメントがすぐ一覧から外れます',
+    platforms: Object.freeze(['youtube']),
+    items: Object.freeze([
+      '横の欄・会場に出ていたコメントが YouTube のチャットで消されたら、開き直さなくてもすぐ一覧から外れるようにしました',
+      '横の欄を開いた直後に出る記録の件数も、消されたコメントを除いた数にそろえました',
+      'スーパーチャットなど受け取ったお金のあるコメントは、消されても今まで通り残します',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2494',
     date: '2026-12-16',
     summary: 'YouTube で消されたコメントを数えなくなります',

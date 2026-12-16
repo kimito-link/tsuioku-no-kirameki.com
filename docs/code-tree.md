@@ -1309,7 +1309,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3544)
+- 📁 **src/** (3545)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1766,7 +1766,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3106)
+  - 📁 **lib/** (3107)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1994,7 +1994,8 @@
       - `tcParse.test.js`
       - `tcVodCommentWalk.js` — ツイキャス録画ページで、ページ自身が出すコメント一覧を最後までたどる(v0.1.2331)。
       - `tcVodCommentWalk.test.js`
-    - 📁 **twitch/** (14)
+    - 📁 **twitch/** (15)
+      - `twGiftSubMarketingParity.test.js`
       - `twGql.js` — twitch.tv の画面自身が使っている GQL の応答を「形から検証して」読む(純関数)
       - `twGql.test.js`
       - `twHermes.js` — twitch.tv のページ自身が使う通知の口(Hermes)の1通を読む(純関数)
