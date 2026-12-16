@@ -24,6 +24,26 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2477',
+    date: '2026-12-15',
+    summary: '読み上げの声の覚え書きが増え続けないようにしました',
+    platforms: Object.freeze(['youtube', 'twitch', 'kick', 'abema', 'showroom', 'mixch', 'whowatch', 'twitcasting', 'tiktok']),
+    items: Object.freeze([
+      'コメントした人ごとの読み上げの声を、最近来た人だけ覚えるようにしました(長く使っても重くなりません)',
+      '前から使っている人の声はそのままで、しばらく来ていない人も同じ声で読まれます',
+    ]),
+  }),
+  Object.freeze({
+    version: '0.1.2476',
+    date: '2026-12-15',
+    summary: 'YouTube版で見た配信の数だけ保存が増えるのを止める',
+    platforms: Object.freeze(['youtube', 'twitch', 'kick', 'abema', 'showroom', 'mixch', 'whowatch', 'twitcasting', 'tiktok']),
+    items: Object.freeze([
+      'YouTube 版の横の欄・会場が配信ごとに残していた応援レーンの写しや計器を、古くなったら(多くは1日)片づけるようにしました(今見ている配信の分と、記録したコメントは消しません)',
+      'パソコンの空きが無いなどでコメントを記録できなくなったとき、黙って止まらず、横の欄に「保存に失敗しました」と出るようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2475',
     date: '2026-12-15',
     summary: '前に記録した配信も、増えた人数を配信中の分で出す',

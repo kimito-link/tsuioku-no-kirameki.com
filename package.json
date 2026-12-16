@@ -1,6 +1,6 @@
 {
   "name": "nicolivelog",
-  "version": "0.1.2495",
+  "version": "0.1.2497",
   "private": true,
   "description": "ニコ生コメント記録プロトタイプ（拡張）",
   "type": "module",
@@ -30,6 +30,8 @@
     "check:chrome-load-path:selftest": "node scripts/check-chrome-load-path.mjs --selftest",
     "check:tracked-imports": "node scripts/check-tracked-imports.mjs",
     "check:tracked-imports:selftest": "node scripts/check-tracked-imports.mjs --selftest",
+    "check:unbuilt-edits": "node scripts/check-unbuilt-edits.mjs --base origin/master",
+    "check:unbuilt-edits:selftest": "node scripts/check-unbuilt-edits.mjs --selftest",
     "check:agent-bootstrap": "node scripts/check-agent-bootstrap.mjs",
     "check:agent-bootstrap:selftest": "node scripts/check-agent-bootstrap.mjs --selftest",
     "check:no-personal-contact": "node scripts/check-no-personal-contact.mjs",

@@ -2636,6 +2636,20 @@
       ]
     },
     {
+      "file": "src/extension/voicevoxGuideMount.js",
+      "featureCount": 3,
+      "features": [
+        "comeview",
+        "content",
+        "venue"
+      ],
+      "labels": [
+        "コメビュ(別窓)",
+        "記録エンジン(watchページ常駐)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/abema/abParse.js",
       "featureCount": 3,
       "features": [
@@ -4261,6 +4275,20 @@
     },
     {
       "file": "src/lib/voiceTestRun.js",
+      "featureCount": 3,
+      "features": [
+        "comeview",
+        "content",
+        "venue"
+      ],
+      "labels": [
+        "コメビュ(別窓)",
+        "記録エンジン(watchページ常駐)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/voicevoxGuide.js",
       "featureCount": 3,
       "features": [
         "comeview",
@@ -6534,6 +6562,18 @@
       ]
     },
     {
+      "file": "src/lib/videoWatch/videoIdentity.js",
+      "featureCount": 2,
+      "features": [
+        "content",
+        "popup"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/lib/viewerCelebrationMatch.js",
       "featureCount": 2,
       "features": [
@@ -6559,6 +6599,18 @@
     },
     {
       "file": "src/lib/watchCelebrationOverlay.js",
+      "featureCount": 2,
+      "features": [
+        "content",
+        "popup"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/youtube/ytPageMeta.js",
       "featureCount": 2,
       "features": [
         "content",
@@ -12540,16 +12592,6 @@
       ]
     },
     {
-      "file": "src/lib/videoWatch/videoIdentity.js",
-      "featureCount": 1,
-      "features": [
-        "popup"
-      ],
-      "labels": [
-        "ポップアップ(応援レーン)"
-      ]
-    },
-    {
       "file": "src/lib/videoWatch/videoLoadDoneCue.js",
       "featureCount": 1,
       "features": [
@@ -12981,16 +13023,6 @@
     },
     {
       "file": "src/lib/youtube/ytMembershipGift.js",
-      "featureCount": 1,
-      "features": [
-        "popup"
-      ],
-      "labels": [
-        "ポップアップ(応援レーン)"
-      ]
-    },
-    {
-      "file": "src/lib/youtube/ytPageMeta.js",
       "featureCount": 1,
       "features": [
         "popup"

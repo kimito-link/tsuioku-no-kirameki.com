@@ -122,6 +122,8 @@ const targets = [
     outfile: 'extension/dist/backfill-sw.js',
     target: 'chrome111'
   },
+  // 止めてある(0.1.2136・PR #660): ローカル補助アプリ(Native Messaging)連携。background.js は読み込まず、
+  //   manifest に nativeMessaging 権限も無い。研究用に束だけ作る。つなぐなら権限を戻す=ストア掲載が変わる。
   { entryPoints: ['src/extension/native-voice-sw-entry.js'], outfile: 'extension/dist/native-voice-sw.js', target: 'chrome111' },
   { entryPoints: ['src/extension/voice-native-guide-entry.js'], outfile: 'extension/dist/voice-native-guide.js', target: 'chrome111' },
   { entryPoints: ['src/extension/welcome-entry.js'], outfile: 'extension/dist/welcome.js', target: 'chrome111' },
