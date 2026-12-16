@@ -179,8 +179,8 @@ export function sectionPlatformDedicatedHtml(comments, view, pageCount, pageFact
   let hostViewers = 0;
   let subs = 0;
   let resubs = 0;
+  /** Twitch・Kick のギフトサブの件数(横の欄の「ギフトサブ N人」と同じ数) */
   let giftSubs = 0;
-  let giftPieces = 0;
   /** YouTube のメンバーシップギフトの件数(giftCount を足す・横の欄の「メンバーギフト N件」と同じ数) */
   let ytMemberGifts = 0;
   let memberBadges = 0;
@@ -242,13 +242,11 @@ export function sectionPlatformDedicatedHtml(comments, view, pageCount, pageFact
       if (tier) tiers.add(tier);
     }
     if (kind === 'membership_gift') {
-      // YouTube は1行で10件まとめて贈れる(#1478)。「ギフトサブ」は Twitch の言葉なので、横の欄と同じく件数を足して数える
-      if (view.id === 'youtube') ytMemberGifts += ytMembershipGiftUnits({ giftCount: c.ytGiftCount, giftPartOf: c.giftPartOf });
-      else {
-        giftSubs += 1;
-        const pieces = Number(c.ytGiftCount);
-        if (pieces > 0) giftPieces += Math.floor(pieces);
-      }
+      // 横の欄と同じ決まりで、贈ったサブスク・メンバーシップの数を足す(まとめ贈りは件数・受け取った人の行 giftPartOf は 0)。
+      //   YouTube は「メンバーギフト」、Twitch・Kick は「ギフトサブ」の言葉で出す
+      const units = ytMembershipGiftUnits({ giftCount: c.ytGiftCount, giftPartOf: c.giftPartOf });
+      if (view.id === 'youtube') ytMemberGifts += units;
+      else giftSubs += units;
       const tier = String(c.subTier || '').trim();
       if (tier) tiers.add(tier);
       if (Array.isArray(c.giftRecipients)) {
@@ -293,8 +291,7 @@ export function sectionPlatformDedicatedHtml(comments, view, pageCount, pageFact
   if (subs > 0) cards.push(['新しいサブスク', `${subs}件`]);
   if (resubs > 0) cards.push([view.id === 'youtube' ? YT_MEMBER_MILESTONE_LABEL : '継続のサブスク', `${resubs}件`]);
   if (ytMemberGifts > 0) cards.push(['メンバーギフト', `${ytMemberGifts.toLocaleString('ja-JP')}件`]);
-  if (giftSubs > 0) cards.push(['ギフトサブ', `${giftSubs}件`]);
-  if (giftPieces > 0 && giftPieces !== giftSubs) cards.push(['贈った件数（記録）', `${giftPieces}件`]);
+  if (giftSubs > 0) cards.push(['ギフトサブ', `${giftSubs.toLocaleString('ja-JP')}件`]);
   if (months.length) cards.push([view.id === 'youtube' ? 'メンバー歴の月数（記録にあるもの）' : 'サブスク月数（記録にあるもの）', months.join('、')]);
   if (tiers.size) cards.push(['段階（記録）', [...tiers].join('、')]);
   if (recipients.length) cards.push(['受け取った人（記録にある名前）', recipients.join('、')]);
@@ -492,6 +489,11 @@ export function sectionStreamerMomentsHtml(comments, view, sessionRows, pageCoun
         let tag = spec.label;
         if (view?.id === 'youtube') {
           if (isYtMemberMilestoneRow(c)) tag = ytMembershipRowLabel(c);
+          else if (kind === 'membership_gift') {
+            // 加入(「メンバー」)と分ける。10件まとめて贈った1行は件数も書く(横の欄の「メンバーギフト」と同じ数)
+            const units = ytMembershipGiftUnits({ giftCount: c.ytGiftCount, giftPartOf: c.giftPartOf });
+            tag = units > 0 ? `メンバーギフト ${units.toLocaleString('ja-JP')}件` : 'メンバーギフト';
+          }
         } else if (c.subEvent === 'sub') tag = '新しいサブスク';
         else if (c.subEvent === 'resub') tag = '継続のサブスク';
         slot.times.push({ at, tag });

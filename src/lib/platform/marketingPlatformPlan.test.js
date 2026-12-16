@@ -103,8 +103,9 @@ describe('サービスごとの記録の章', () => {
     expect(tw).toContain('<span class="mkt-kpi__val">1件</span><span class="mkt-kpi__label">連続視聴の記念</span><span class="mkt-kpi__sub">12回</span>');
     expect(tw).toContain('継続のサブスク');
     expect(tw).toContain('Tier 1');
-    expect(tw).toContain('贈った件数（記録）');
-    expect(tw).toContain('5件');
+    // まとめ贈り 5件は「ギフトサブ 5件」の1枚(横の欄と同じ数・「贈った件数（記録）」は出さない)
+    expect(tw).toContain('<span class="mkt-kpi__val">5件</span><span class="mkt-kpi__label">ギフトサブ</span>');
+    expect(tw).not.toContain('贈った件数（記録）');
     expect(tw).not.toContain('フォロー');
 
     const kick = sectionPlatformDedicatedHtml([
