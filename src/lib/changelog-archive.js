@@ -24,6 +24,18 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2493',
+    date: '2026-12-16',
+    summary: 'YouTube のメンバーギフトを件数で数えます',
+    platforms: Object.freeze(['youtube']),
+    items: Object.freeze([
+      'YouTube で 10 件まとめて贈られたメンバーシップギフトを、1件と数えていたのを直しました',
+      '横の欄の「メンバーギフト N件」・HTML レポート・応援者ランキングは贈られたメンバーシップの件数になります',
+      '応援が届いた瞬間に「10件」、チャットの一覧に「ギフト ×10」、投げ一覧に「メンバーシップギフト ×10」と出します',
+      '件数の分からない以前の記録は、今まで通り1件として数えます',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2492',
     date: '2026-12-16',
     summary: 'アーカイブのチャットの横の欄の書き出しの時刻を直しました',
