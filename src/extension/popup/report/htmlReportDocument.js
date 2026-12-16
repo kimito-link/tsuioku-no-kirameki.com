@@ -592,24 +592,6 @@ export async function buildHtmlReportDocument(
   // 支援物資・外部リンク（配信ページの noopenerLinks。http/https のみ・最大20件）。
   // v0.1.812: 外部リンクセクション生成は純関数 buildExternalLinksSectionHtml(src/lib)へ抽出(挙動不変)。
   const externalLinksHtml = buildExternalLinksSectionHtml(snapshot?.noopenerLinks);
-  // 漫画コマ風の「番組のおさらい」セクション。レスポンシブ（clamp + container query）。
-  const mangaReportPanels = buildMangaBroadcastPanels({
-    bundle: eventDomBundleForReport,
-    broadcastTitle: String(snapshot?.broadcastTitle || snapshot?.title || ''),
-    broadcasterName: String(snapshot?.broadcasterName || ''),
-    broadcasterUserId: String(
-      broadcasterProfileModel?.userId || snapshot?.broadcasterUserId || ''
-    ),
-    recordedCommentCount: Array.isArray(comments) ? comments.length : 0,
-    streamAgeMin:
-      typeof snapshot?.streamAgeMin === 'number' && snapshot.streamAgeMin >= 0
-        ? snapshot.streamAgeMin
-        : undefined
-  });
-  const yukkuriReportHtml = renderMangaBroadcastPanelsHtml(mangaReportPanels, {
-    heading: '今回の放送のおさらい・漫画版',
-    imageDataUrlMap: yukkuriReportImageMap
-  });
   const yukkuriReportCss =
     yukkuriBroadcastSummaryEmbeddedCss() + mangaBroadcastSummaryEmbeddedCss() + KIRAMEKI_AWARDS_CSS;
 
@@ -736,6 +718,24 @@ export async function buildHtmlReportDocument(
     },
     { broadcasterUserId: reportBroadcasterUserId, liveId }
   );
+  // 漫画コマ風の「番組のおさらい」セクション。レスポンシブ（clamp + container query）。
+  const mangaReportPanels = buildMangaBroadcastPanels({
+    bundle: eventDomBundleForReport,
+    broadcastTitle: String(snapshot?.broadcastTitle || snapshot?.title || ''),
+    broadcasterName: String(snapshot?.broadcasterName || ''),
+    broadcasterUserId: String(
+      broadcasterProfileModel?.userId || snapshot?.broadcasterUserId || ''
+    ),
+    audienceGap: audienceGapForReport, // 来場・コメ・記録件数は下の章と同じ数(番組統計の読み込み前の 0 を出さない)
+    streamAgeMin:
+      typeof snapshot?.streamAgeMin === 'number' && snapshot.streamAgeMin >= 0
+        ? snapshot.streamAgeMin
+        : undefined
+  });
+  const yukkuriReportHtml = renderMangaBroadcastPanelsHtml(mangaReportPanels, {
+    heading: '今回の放送のおさらい・漫画版',
+    imageDataUrlMap: yukkuriReportImageMap
+  });
   // ポップアップのギフト一覧・マーケ分析と同じ3つの記録(送り主一覧・個別イベント・公式履歴)から数える
   const giftSourcesForParticipation = giftThrowerSourcesFromBag(
     await giftParticipationPromise.catch(() => ({})),

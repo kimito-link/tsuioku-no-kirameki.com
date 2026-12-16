@@ -41,4 +41,16 @@ describe('mergeProgramStatsWatchIntoWatchMetaSnapshot', () => {
       mergeProgramStatsWatchIntoWatchMetaSnapshot(snap, { watchCount: NaN })
     ).toBe(snap);
   });
+
+  it('🐛 番組統計の watchCount 0(読み込み前)で分かっている来場を 0 に上書きしない', () => {
+    const snap = { liveId: 'lv1', viewerCountFromDom: 1234 };
+    expect(mergeProgramStatsWatchIntoWatchMetaSnapshot(snap, { watchCount: 0 })).toBe(snap);
+    const empty = { liveId: 'lv1' };
+    expect(mergeProgramStatsWatchIntoWatchMetaSnapshot(empty, { watchCount: 0 })).toBe(empty);
+  });
+
+  it('来場は累計で減らない: 記録した値の方が大きければそのまま', () => {
+    const snap = { liveId: 'lv1', viewerCountFromDom: 960 };
+    expect(mergeProgramStatsWatchIntoWatchMetaSnapshot(snap, { watchCount: 927 })).toBe(snap);
+  });
 });

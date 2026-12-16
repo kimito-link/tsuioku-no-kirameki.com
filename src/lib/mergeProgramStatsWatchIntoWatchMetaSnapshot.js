@@ -1,3 +1,5 @@
+import { resolveSnapshotVisitorCount } from './resolveVisitorCount.js';
+
 /**
  * 公式 DOM bundle の programStats.watchCount（累計来場）を snapshot に補完する。
  *
@@ -11,8 +13,9 @@
  * niconico プレイヤー DOM の watchCount は公式の正本（リアルタイム data-value）であり、
  * WS 由来の viewerCountFromDom より信頼できる。よって watchCount があるときはそれを
  * **優先**して viewerCountFromDom を上書きし、カードとチップを同一の正本値に揃える。
- * （チップ側 pickViewerCountForOfficialStrip も officialViewerCount=watchCount を最優先する
- *  ため、両者が watchCount に一致する。）
+ * 2026-12: 番組統計の watchCount の 0 は「まだ入っていない」(本家は読み込み前を 0 で出す)。0 で分かっている来場を
+ *  上書きしない。来場は累計で減らないので、記録した値と watch の値の大きい方にそろえる(resolveSnapshotVisitorCount・
+ *  レポートの resolveBroadcastVisitorCount と同じ決まり)。チップ側 pickViewerCountForOfficialStrip も来場(累計)を先に見る。
  *
  * @param {Record<string, unknown>|null|undefined} snapshot
  * @param {Record<string, unknown>|null|undefined} programStats
@@ -24,13 +27,9 @@ export function mergeProgramStatsWatchIntoWatchMetaSnapshot(
 ) {
   if (!snapshot || typeof snapshot !== 'object') return snapshot;
   if (!programStats || typeof programStats !== 'object') return snapshot;
-  const wc = programStats.watchCount;
-  if (typeof wc !== 'number' || !Number.isFinite(wc) || wc < 0) return snapshot;
-  const vcd = snapshot.viewerCountFromDom;
-  // 既に同値なら新オブジェクトを作らない（無駄な再描画を避ける）。
-  if (typeof vcd === 'number' && Number.isFinite(vcd) && vcd === wc) {
-    return snapshot;
-  }
-  // 公式 watchCount を正本として優先（カードとチップを揃える）。
+  // 来場は累計で減らない: 記録した値と watch の値(0 は読み込み前)の大きい方(resolveSnapshotVisitorCount)。
+  const wc = resolveSnapshotVisitorCount(snapshot, programStats);
+  // 決まらない・既に同値なら新オブジェクトを作らない（無駄な再描画を避ける）。
+  if (wc == null || snapshot.viewerCountFromDom === wc) return snapshot;
   return { ...snapshot, viewerCountFromDom: wc };
 }

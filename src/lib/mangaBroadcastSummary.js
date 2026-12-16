@@ -15,6 +15,8 @@ import {
 } from './yukkuriBroadcastSummary.js';
 import { buildUserProfileLinkedLabelHtml } from './userProfileLinkHtml.js';
 import { safeSlice } from './htmlText.js';
+import { resolveBroadcastVisitorCount } from './resolveVisitorCount.js';
+import { resolveBroadcastCommentCount, resolveBroadcastOfficialCommentCount } from './resolveOfficialCommentCount.js';
 
 /**
  * @typedef {'rinku'|'konta'|'tanunee'} MangaCharacter
@@ -86,8 +88,11 @@ function trimToTitle(s) {
  *   broadcasterName?: string,
  *   broadcasterUserId?: string,
  *   recordedCommentCount?: number,
- *   streamAgeMin?: number
+ *   streamAgeMin?: number,
+ *   audienceGap?: import('./audienceEngagementGap.js').AudienceEngagementGap|null
  * }} input
+ *   audienceGap: HTML レポートの他の章と同じ数(analyzeAudienceEngagementGap の結果)。渡されたら来場・コメ・記録件数はこれを使う。
+ *   無ければ番組統計の値を同じ決まり(resolveBroadcastVisitorCount / resolveOfficialCommentCount.js・0 は「まだ入っていない」)で読む。
  * @returns {MangaPanel[]}
  */
 export function buildMangaBroadcastPanels(input) {
@@ -101,10 +106,22 @@ export function buildMangaBroadcastPanels(input) {
     : [];
   const titleRaw = trimToTitle(input?.broadcastTitle || '');
   const broadcaster = String(input?.broadcasterName || '').trim();
-  const recorded =
-    typeof input?.recordedCommentCount === 'number' && Number.isFinite(input.recordedCommentCount)
+  const gap = input?.audienceGap || null;
+  const recorded = gap
+    ? gap.recordedCommentCount
+    : typeof input?.recordedCommentCount === 'number' && Number.isFinite(input.recordedCommentCount)
       ? Math.max(0, Math.floor(input.recordedCommentCount))
       : null;
+  // 来場・公式コメント数・コメント数は HTML レポートの他の章と同じ決まりで出す(番組統計の 0 をそのまま出さない)
+  const visitors = gap
+    ? (gap.visitorCountKnown ? gap.totalVisitors : null)
+    : resolveBroadcastVisitorCount({ watchPageCounts: [ws?.watchCount] });
+  const officialComments = gap
+    ? (gap.officialCommentCountKnown ? gap.officialCommentCount : null)
+    : resolveBroadcastOfficialCommentCount({ watchPageCounts: [ws?.commentCount] });
+  const commentTotal = gap
+    ? (gap.officialCommentCountKnown || gap.recordedCommentCount > 0 ? gap.effectiveCommentCount : null)
+    : resolveBroadcastCommentCount({ officialCount: officialComments, recordedCount: recorded || null });
   const streamAgeMin =
     typeof input?.streamAgeMin === 'number' && Number.isFinite(input.streamAgeMin)
       ? Math.max(0, Math.floor(input.streamAgeMin))
@@ -141,10 +158,10 @@ export function buildMangaBroadcastPanels(input) {
   }
 
   // ───── コマ 2：数字の振り返り（来場・コメ・経過）─────
-  if (ws || streamAgeMin != null) {
+  if (ws || visitors != null || commentTotal != null || streamAgeMin != null) {
     const segs = [];
-    if (ws?.watchCount != null) segs.push(`来場 ${fmtNum(ws.watchCount)} 人`);
-    if (ws?.commentCount != null) segs.push(`コメ ${fmtNum(ws.commentCount)} 件`);
+    if (visitors != null) segs.push(`来場 ${fmtNum(visitors)} 人`);
+    if (commentTotal != null) segs.push(`コメ ${fmtNum(commentTotal)} 件`);
     if (streamAgeMin != null) {
       const h = Math.floor(streamAgeMin / 60);
       const m = streamAgeMin % 60;
@@ -153,10 +170,10 @@ export function buildMangaBroadcastPanels(input) {
     }
     /** @type {{value:string,label:string}|null} */
     let hl = null;
-    if (typeof ws?.watchCount === 'number') {
-      hl = { value: `${fmtNum(ws.watchCount)} 人`, label: '来場者数' };
-    } else if (typeof ws?.commentCount === 'number') {
-      hl = { value: `${fmtNum(ws.commentCount)} 件`, label: '本家コメ数' };
+    if (visitors != null) {
+      hl = { value: `${fmtNum(visitors)} 人`, label: '来場者数' };
+    } else if (commentTotal != null) {
+      hl = { value: `${fmtNum(commentTotal)} 件`, label: 'コメント数' };
     }
     panels.push({
       sceneId: 'numbers',
@@ -177,8 +194,8 @@ export function buildMangaBroadcastPanels(input) {
   }
 
   // ───── コマ 3：捕捉率（こん太の評価）─────
-  if (recorded != null && ws && ws.commentCount && ws.commentCount > 0) {
-    const ratio = Math.round((recorded / ws.commentCount) * 100);
+  if (recorded != null && officialComments != null && officialComments > 0) {
+    const ratio = Math.round((recorded / officialComments) * 100);
     const isGood = ratio >= 30;
     panels.push({
       sceneId: 'capture',
