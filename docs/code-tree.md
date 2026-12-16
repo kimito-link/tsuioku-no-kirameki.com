@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1671 件
+## ⚠️ 役割コメントが無いソース 18 / 1672 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1309,7 +1309,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3548)
+- 📁 **src/** (3550)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1766,7 +1766,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3110)
+  - 📁 **lib/** (3112)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2682,6 +2682,7 @@
     - `commentCountProvenance.extra.test.js`
     - `commentCountProvenance.js` — 「数字の出どころ（何を数えているか）」を状態速報に事実として出す（council/comment-count-provenance-question.txt）。
     - `commentCountProvenance.test.js`
+    - `commentCountRuleParity.test.js`
     - `commentDb.js` — v0.1.514: コメント本体の保存先を `chrome.storage.local`（値まるごと structured clone・
     - `commentDb.test.js`
     - `commentDeltaTier.extra.test.js`
@@ -4061,6 +4062,7 @@
     - `resolveKiramekiReturningAndFirstTimeUserKeys.extra.test.js`
     - `resolveKiramekiReturningAndFirstTimeUserKeys.js` — 「きらめきの賞」のかよい / はじまり判定用 userKey 分類（純関数）。
     - `resolveKiramekiReturningAndFirstTimeUserKeys.test.js`
+    - `resolveOfficialCommentCount.js` — 1つの配信の「公式コメント数」と「コメント数」の単一定義(メディアキット・HTML レポート・マーケ分析・状態ページ・横の欄)。
     - `resolveOfficialPoints.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `resolveOfficialPoints.test.js`
     - `resolveVisitorCount.extra.test.js`

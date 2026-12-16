@@ -587,6 +587,7 @@
     "src/lib/reportUserRoomTableHtml.js",
     "src/lib/reportUserThumb.js",
     "src/lib/resolveKiramekiReturningAndFirstTimeUserKeys.js",
+    "src/lib/resolveOfficialCommentCount.js",
     "src/lib/resolveOfficialPoints.js",
     "src/lib/resolveVisitorCount.js",
     "src/lib/roomCardInnerHtml.js",
