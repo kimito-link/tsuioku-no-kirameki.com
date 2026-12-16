@@ -56,6 +56,8 @@ export const VENUE_SEAT_FACE_BOX_CSS = `
     font-size: 9px;
     line-height: 1.2;
     font-weight: 700;
+    max-width: 100%;
+    overflow: hidden;
     white-space: nowrap;
     pointer-events: none;
   }

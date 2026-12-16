@@ -224,7 +224,7 @@ function syncLaneTierStatsInPlace(laneEl, items) {
     //   別人の値を貼らないよう、タイルに刻んだ照合キー(dataset.userKey)と一致するときだけ書く。
     //   (laneContentLod.wiring.test.js が「最初の continue;」までを文字列スキャンするので、ここでは continue を使わない)
     const sameWho = !node || !node.dataset || node.dataset.userKey === venueLaneParityKey(items[i]);
-    if (sameWho) applyLaneTileStatsAttr(node, items[i]);
+    if (sameWho) { applyLaneTileStatsAttr(node, items[i]); syncPersonTileInfluence(node, items[i]); }
   }
 }
 

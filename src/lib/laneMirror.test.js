@@ -172,6 +172,48 @@ describe('restoreLaneMirrorBuckets(round-trip)', () => {
     expect(restored.gift).toEqual([]);
   });
 
+  it('他サービスの本人IDだけ extId で往復し、contentHash は変えない', () => {
+    const base = {
+      liveId: 'lv1',
+      buckets: {
+        link: [{
+          displaySrc: 'https://cdn/yt.jpg', title: 'ゆ',
+          meta: { idLine: 'yt', nameLine: 'ゆ' },
+          entry: { userId: '8345678901' }
+        }],
+        konta: [], tanu: [], gift: [], ad: []
+      }
+    };
+    const plain = buildLaneMirrorSnapshot(base, { nowMs: 1 });
+    const foreign = buildLaneMirrorSnapshot({
+      ...base,
+      buckets: {
+        ...base.buckets,
+        link: [{
+          ...base.buckets.link[0],
+          entry: { userId: '8345678901', ytChannelId: 'tw:58355428', channelId: 'junk' }
+        }]
+      }
+    }, { nowMs: 1 });
+    expect(plain.link[0].extId).toBeUndefined();
+    expect(foreign.link[0].extId).toBe('tw:58355428');
+    expect(foreign.contentHash).toBe(plain.contentHash);
+    expect(restoreLaneMirrorBuckets(foreign).link[0].entry).toEqual({
+      userId: '8345678901', ytChannelId: 'tw:58355428'
+    });
+    const junk = buildLaneMirrorSnapshot({
+      ...base,
+      buckets: {
+        ...base.buckets,
+        link: [{ ...base.buckets.link[0], entry: { userId: '8345678901', channelId: 'not-a-platform' } }]
+      }
+    }, { nowMs: 1 });
+    expect(junk.link[0].extId).toBeUndefined();
+    expect(restoreLaneMirrorBuckets({
+      link: [{ displaySrc: '', title: '', idLine: '', nameLine: '', userId: '1', extId: '<script>', recentTexts: [] }]
+    }).link[0].entry).toEqual({ userId: '1' });
+  });
+
   it('null/壊れ入力でも例外を投げず空 buckets を返す', () => {
     const r = restoreLaneMirrorBuckets(null);
     expect(r.link).toEqual([]);

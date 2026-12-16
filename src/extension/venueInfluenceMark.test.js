@@ -140,6 +140,40 @@ describe('会場の人数', () => {
     expect(mark.speechCountHtml('missing')).toBe('');
   });
 
+  it('仮の数字でも席に残した他サービスのIDで人数を出す', () => {
+    const now = Date.now();
+    const mark = createVenueInfluenceMark({ getLiveId: () => 'lv1' });
+    mark.noteStorage({
+      [INFLUENCE_CACHE_KEY]: {
+        newValue: {
+          'nico:8345678901': { count: 999999, at: now },
+          'tw:58355428': { count: 2512627, at: now },
+          'yt:UCownchannelownchannelow': { count: 12000, at: now },
+        },
+      },
+      [followerSamplesStorageKey('lv1')]: { newValue: [{ at: now, count: 100000, rounded: false }] },
+    });
+    const twitch = { entry: { userId: '8345678901', ytChannelId: 'tw:58355428' } };
+    const yt = { entry: { userId: '8123456789', ytChannelId: 'UCownchannelownchannelow' } };
+    const unknown = { entry: { userId: '8000000001', ytChannelId: 'sr:missing' } };
+    mark.stamp([twitch, yt, unknown]);
+    expect(twitch.influenceLabel).toBe('251.2万');
+    expect(twitch.influenceGold).toBe(true);
+    expect(yt.influenceLabel).toBe('1.2万');
+    expect(unknown.influenceLabel).toBeUndefined();
+    const tile = faceTile().cell;
+    mark.beginTiles();
+    mark.noteTile(tile, twitch);
+    mark.noteSpeechUid('8345678901');
+    expect(mark.speechCountHtml('8345678901')).toBe('<span class="nlsb-speech-count is-gold">251.2万</span>');
+    expect(mark.speechCountHtml('missing')).toBe('');
+    const panel = document.createElement('div');
+    panel.innerHTML = '<span class="nlsb-roster-title"><a href="https://www.twitch.tv/x">なな</a> の発言</span>';
+    mark.paintCounts(panel);
+    expect(panel.querySelector('.nlsb-speech-count')?.textContent).toBe('251.2万');
+    expect(panel.querySelector('.nlsb-speech-count')?.className).toBe('nlsb-speech-count is-gold');
+  });
+
   it('読み上げの設定だけでは席を更新しない', () => {
     const mark = createVenueInfluenceMark({ getLiveId: () => 'lv1' });
     expect(mark.noteStorage({ [INFLUENCE_ANNOUNCE_KEY]: { newValue: true } })).toBe(false);

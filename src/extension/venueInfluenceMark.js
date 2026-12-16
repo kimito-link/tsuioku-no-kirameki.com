@@ -70,15 +70,16 @@ function escapeHtml(value) {
 /**
  * @param {ParentNode | null | undefined} panel
  * @param {string} uid
- * @param {(entry: { userId: string, channelId: string }) => { label: string, gold: boolean } | null} markFor
+ * @param {(entry: unknown) => { label: string, gold: boolean } | null} markFor
+ * @param {unknown} entry
  */
-function refreshSpeechCount(panel, uid, markFor) {
+function refreshSpeechCount(panel, uid, markFor, entry) {
   if (!panel || !uid || typeof panel.querySelector !== 'function') return;
   const root = /** @type {HTMLElement} */ (panel);
   if (root.hidden) return;
   const title = panel.querySelector('.nlsb-roster-title');
   if (!title) return;
-  const mark = markFor({ userId: uid, channelId: uid });
+  const mark = markFor(entry && typeof entry === 'object' ? entry : { userId: uid, channelId: uid });
   let el = title.querySelector('.nlsb-speech-count');
   if (!mark) {
     if (el) el.remove();
@@ -130,8 +131,25 @@ export function createVenueInfluenceMark(hooks) {
   /** @type {Record<string, number>} */
   let influenceHighlightMem = {};
   let speechUid = '';
+  /** @type {unknown} */
+  let speechEntry = null;
   /** @type {{ tile: HTMLElement, person: unknown }[]} */
   let tileRefs = [];
+
+  /**
+   * タップした席の本人。仮の数字だけに戻すと、他サービスの人数をニコニコの番号で引く。
+   * @param {string} uid
+   */
+  const entryForSpeech = (uid) => {
+    if (!uid) return null;
+    for (const ref of tileRefs) {
+      const person = ref?.person;
+      const entry = person && typeof person === 'object' ? /** @type {{ entry?: unknown }} */ (person).entry : null;
+      const row = entry && typeof entry === 'object' ? /** @type {{ userId?: unknown }} */ (entry) : null;
+      if (row && String(row.userId || '') === uid) return row;
+    }
+    return null;
+  };
 
   /**
    * @param {{ userId?: unknown, channelId?: unknown, ytChannelId?: unknown, login?: unknown, id?: unknown } | null | undefined} entry
@@ -197,13 +215,16 @@ export function createVenueInfluenceMark(hooks) {
     /** @param {unknown} uid */
     noteSpeechUid(uid) {
       speechUid = String(uid || '');
+      speechEntry = speechUid ? entryForSpeech(speechUid) : null;
     },
     /**
      * 発言パネルの見出しに足す人数。控えに無ければ空。
      * @param {unknown} uid
      */
     speechCountHtml(uid) {
-      const mark = markFor({ userId: uid, channelId: uid });
+      const id = String(uid || '');
+      const entry = id && id === speechUid && speechEntry ? speechEntry : { userId: id, channelId: id };
+      const mark = markFor(entry);
       if (!mark) return '';
       const cls = mark.gold ? 'nlsb-speech-count is-gold' : 'nlsb-speech-count';
       return `<span class="${cls}">${escapeHtml(mark.label)}</span>`;
@@ -223,7 +244,7 @@ export function createVenueInfluenceMark(hooks) {
      * @param {ParentNode | null | undefined} panel
      */
     paintCounts(panel) {
-      refreshSpeechCount(panel, speechUid, markFor);
+      refreshSpeechCount(panel, speechUid, markFor, speechEntry);
       patchInfluenceTiles(tileRefs, markFor);
     },
     /**
