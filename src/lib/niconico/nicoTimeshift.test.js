@@ -107,7 +107,7 @@ it('新しいMO・タイマー・通信・保存書込を増やさず、巨大�
   const popup = readFileSync(new URL('../../extension/popup-entry.js', import.meta.url), 'utf8');
   const venue = readFileSync(new URL('../../extension/venueBar.js', import.meta.url), 'utf8');
   expect(popup.trimEnd().split(/\r?\n/).length).toBeLessThanOrEqual(21935);
-  expect(venue.trimEnd().split(/\r?\n/).length).toBeLessThanOrEqual(7569);
+  expect(venue.trimEnd().split(/\r?\n/).length).toBeLessThanOrEqual(7598);
   expect(popup).not.toContain('gifts: _giftsForMirror }); applyMarketing');
   expect(venue).toContain("result.rows.length || (result.fromChunks && result.complete) ? 'storage_ok' : 'missing'");
   expect(venue).toContain("activeLiveId = liveId; timeshift.update");

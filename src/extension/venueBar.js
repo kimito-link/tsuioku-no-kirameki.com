@@ -859,10 +859,12 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
     min-height: 0;
     box-sizing: border-box;
     grid-template-areas:
-      "header"
+      "title"
       "topbar"
-      "seats";
-    grid-template-rows: auto auto minmax(0, 1fr);
+      "seats"
+      "dock"
+      "compose";
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
     overflow: hidden;
     position: relative; /* 3キャラ常駐レイヤー(.nlsb-residents)の絶対配置の基準 */
     border: 1px solid rgba(255, 255, 255, 0.1);
@@ -1001,14 +1003,38 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
       100% { transform: translate(calc(-50% + var(--nlsb-gift-dx)), calc(-50% + var(--nlsb-gift-dy))) scale(1); opacity: 0; }
     }
   }
+  .nlsb-titlebar {
+    grid-area: title;
+    display: flex;
+    align-items: center;
+    min-height: 32px;
+    box-sizing: border-box;
+    padding: 6px 14px;
+    border-bottom: 1px solid rgb(255 255 255 / 8%);
+    background: rgb(14 19 27 / 55%);
+  }
+  .nlsb-seating > .nlsb-compose {
+    grid-area: compose;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px 14px 8px;
+    border-top: 1px solid rgb(255 255 255 / 8%);
+  }
+  .nlsb-seating > .nlsb-seats-top-btn { grid-area: seats; }
+  .nlsb-seating > .nlsb-seats-hint {
+    grid-area: seats;
+    align-self: end;
+    justify-self: start;
+    width: auto;
+    pointer-events: none;
+  }
   .nlsb-header {
-    grid-area: header;
-    position: sticky;
-    top: 0;
+    grid-area: dock;
+    position: relative;
     z-index: 1;
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-start;
     min-height: 38px;
     box-sizing: border-box;
     padding: 7px 14px;
@@ -1016,8 +1042,8 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
     /* v0.1.1647: 狭い幅(サイドパネル等)で右端のボタンが画面外へ出ないよう折り返す。 */
     flex-wrap: wrap;
     row-gap: 6px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    background: rgba(14, 19, 27, 0.55);
+    border-top: 1px solid rgb(255 255 255 / 8%);
+    background: rgb(14 19 27 / 55%);
   }
   /* 2026-07-01 会議(venue-role-separation フェーズ2): ひな壇上部「応援者トップNバー」。
      密集会場でも上位が必ず大きく見える。高さ固定=下の席を揺らさない(v0.1.1026 高さ振動対策)。 */
@@ -1122,7 +1148,7 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
        折り返して収める。min-width:0 で親の幅に従う。 */
     flex: 0 1 auto;
     flex-wrap: wrap;
-    justify-content: flex-end;
+    justify-content: flex-start;
     min-width: 0;
     max-width: 100%;
   }
@@ -2830,7 +2856,10 @@ export function mountVenueBarButton(options = {}) {
       chrome.storage.local.set({ [KEY_VENUE_HEADER_EXTRAS]: open }).catch(() => {});
     }
   });
-  header.append(title, ...(composeBox ? [composeBox] : []), headerRight, headerFold.el, statStrip.el); // v0.1.1868 発言欄は中央
+  const titlebar = document.createElement('div');
+  titlebar.className = 'nlsb-titlebar';
+  titlebar.append(title);
+  header.append(headerRight, headerFold.el, statStrip.el);
   headerFold.paint();
   if (hasVenueExtensionContext()) {
     chrome.storage.local.get(KEY_VENUE_HEADER_EXTRAS).then((bag) => {
@@ -3007,7 +3036,7 @@ export function mountVenueBarButton(options = {}) {
     storage: typeof chrome !== 'undefined' ? chrome.storage : null
   });
   // seating は下端のひな壇だけ(header + seats)。PICK UP は映像の上端の吹き出し(v0.1.1869・stageLayout へ)。
-  seating.append(header, topBar, seatsHost, ...wireVenueKeyScroll(seatsHost)); // 2本指スクロールはそのまま・矢印キーと「先頭へ戻る」を足す
+  seating.append(titlebar, topBar, seatsHost, ...wireVenueKeyScroll(seatsHost), header, ...(composeBox ? [composeBox] : [])); // 席を先に見せ、操作と発言欄は下
   // center は CSS で display:none(撤去)だが、互換のため DOM には残す。
   // 3キャラ常駐は配信画面の「まわり(左右の縁)」に出す(会場の席とは重ねない=邪魔にしない)。
   //   stageLayout 基準=映像セーフエリアの高さに合わせて左右に配置できる。
