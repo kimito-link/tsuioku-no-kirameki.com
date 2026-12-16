@@ -1,0 +1,16 @@
+{
+  "bashOutputMaxChars": 12000,
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/check-agent-context.mjs\" --include-user --hook",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
