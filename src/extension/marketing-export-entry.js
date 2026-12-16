@@ -117,6 +117,7 @@ import { readStoredGiftEvents } from '../lib/giftItemlessCollapse.js';
  *   streamAgeMin?: number,
  *   startAtMs?: number,
  *   programStartAtMs?: number,
+ *   vposBaseAtMs?: number | null,
  *   platform?: string,
  *   slotViewCount?: number,
  *   thumbnailUrl?: string,
@@ -971,7 +972,10 @@ async function runExport(lid) {
     const kind = /** @type {{contentKind?: string}|undefined} */ (facts)?.contentKind;
     const contentKind = kind === 'live_replay' || kind === 'live' || (!marketingView && isBroadcastId(lid) && !isYtPseudoLvShape(lid))
       ? 'live' : kind;
-    const report = aggregateMarketingReport(comments, lid, { broadcasterUserId: reportBroadcasterUid, contentKind });
+    // vpos は vposBaseTime から数える。配信開始から数えるための基準(公式番組は開場が開始より前・lib/vposBase.js)
+    const reportProgramStartAtMs = Number(snapshot?.programStartAtMs || snapshot?.startAtMs) || undefined;
+    const reportVposBaseAtMs = Number(snapshot?.vposBaseAtMs) || undefined;
+    const report = aggregateMarketingReport(comments, lid, { broadcasterUserId: reportBroadcasterUid, contentKind, vposBaseAtMs: reportVposBaseAtMs, programBeginAtMs: reportProgramStartAtMs });
     mktProf.mark('aggregate');
 
     /** 同じ配信者の配信だと確かめられた過去の配信(分からなければ undefined=「今回は見かけなかった人」を出さない)。 @type {string[] | undefined} */
@@ -1163,7 +1167,8 @@ async function runExport(lid) {
       mediaKitHtml,
       htmlReportHtml,
       ...(marketingView ? { platform: marketingView.id, pageCount: marketingPageCount, pageFacts: marketingPageFacts } : (marketingPageFacts ? { pageFacts: marketingPageFacts } : {})),
-      programStartAtMs: Number(snapshot?.programStartAtMs || snapshot?.startAtMs) || undefined,
+      programStartAtMs: reportProgramStartAtMs,
+      vposBaseAtMs: reportVposBaseAtMs,
       ...(videoReportForMkt ? { videoReport: videoReportForMkt } : {}),
       followerSamples,
       followerEndedAtMs,
