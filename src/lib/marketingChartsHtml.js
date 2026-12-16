@@ -18,7 +18,7 @@ import {
 import { emotionColorOf, SENTIMENT_EMOTION_KIND, compareEmotionWarmFirst } from './commentEmotionHeatmap.js';
 import { escapeAttr, escapeHtml } from './htmlEscape.js';
 import { safeSlice } from './htmlText.js';
-import { resolveOfficialPoints } from './resolveOfficialPoints.js';
+import { resolveSnapshotOfficialPoints } from './resolveOfficialPoints.js';
 import { maskLabelForShare } from './privacyDisplay.js';
 import { yukkuriBroadcastSummaryEmbeddedCss } from './yukkuriBroadcastSummary.js';
 import { mangaBroadcastSummaryEmbeddedCss } from './mangaBroadcastSummary.js';
@@ -2402,7 +2402,7 @@ function buildMarketingGiftItemRows(giftEvents, officialGiftHistory) {
  *   giftContributionRanking: readonly unknown[],
  *   adContributionRanking: readonly unknown[],
  *   programStats: Record<string, unknown> | null,
- *   officialAdPointsNdgr?: unknown,
+ *   officialPoints: { adPoints: number|null, giftPoints: number|null },
  *   eventRanking: EventRankingReportModel | null | undefined
  * }} input
  */
@@ -2426,10 +2426,10 @@ function buildMarketingDataSummary(input) {
     maxSampleVisitors;
   const officialComments =
     positiveMarketingNumber(programStats.commentCount) || maxSampleComments;
-  const officialGiftPoints = positiveMarketingNumber(programStats.giftPoints);
-  // 「広告pt」はポップアップ・状態ページ・会場の「広告pt」と同じ番組の広告pt(watch の値→無ければ NDGR・resolveOfficialPoints)。
+  // 「公式番組統計」のギフト・「広告pt」はポップアップ・状態ページ・会場と同じ番組の pt(watch の値→無ければ NDGR・resolveOfficialPoints)。
   //   広告ランキングの「貢」の合計は別指標(ポップアップの広告ランキングも「一覧の「貢」合計」と分けて出す)。
-  const programAdPoints = resolveOfficialPoints({ domValue: programStats.adPoints, ndgrValue: input.officialAdPointsNdgr });
+  const officialGiftPoints = positiveMarketingNumber(input.officialPoints.giftPoints);
+  const programAdPoints = input.officialPoints.adPoints;
   const adPointTotal = sumMarketingPoints(input.adContributionRanking);
   const adRankingSumLabel = `一覧の「貢」合計 ${input.adContributionRanking.length ? formatEventRankingNumber(adPointTotal) : '—'}（${input.adContributionRanking.length}件）`;
   const giftContributionPointTotal = sumMarketingPoints(input.giftContributionRanking);
@@ -3194,7 +3194,7 @@ function buildSectionRevealScriptHtml() {
  *   giftSubAppHistory?: { history?: readonly unknown[], totalCounts?: readonly unknown[] } | null,
  *   adObservations?: Record<string, { firstAt?: number, firstTotal?: number, lastAt?: number, lastDelta?: number, lastTotal?: number, n?: number }> | null,
  *   officialEventDomBundle?: import('./officialEventDomBundle.js').OfficialEventDomBundle | null,
- *   officialAdPointsNdgr?: number | null,
+ *   officialPointsSnapshot?: Record<string, unknown> | null,
  *   broadcastTitle?: string,
  *   broadcasterName?: string,
  *   broadcasterProfile?: import('./broadcasterProfileCard.js').BroadcasterProfileModel | null,
@@ -3510,6 +3510,8 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     ? opts.officialEventDomBundle.adContributionRanking
     : [];
   yield;
+  // 番組の広告pt・ギフトpt(横の欄・状態ページ・会場と同じ決まり。総合サマリ・推定の支出・運営向けの数が使う)
+  const nicoOfficialPoints = resolveSnapshotOfficialPoints(opts.officialPointsSnapshot, opts.officialEventDomBundle?.programStats);
   const giftMomentum = analyzeGiftMomentum({
     comments: currentCommentsForLayer,
     giftUsers: giftUsersForSg,
@@ -3518,7 +3520,8 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     officialGiftHistory: officialGiftHistoryForAnalytics,
     giftContributionRanking: giftContributionRankingForAnalytics,
     adContributionRanking: adContributionRankingForAnalytics,
-    programStats: opts.officialEventDomBundle?.programStats || null
+    programStats: opts.officialEventDomBundle?.programStats || null,
+    officialPointsSnapshot: opts.officialPointsSnapshot || null
   }, {
     broadcasterUserId
   });
@@ -3625,7 +3628,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     giftContributionRanking: giftContributionRankingForAnalytics,
     adContributionRanking: adContributionRankingForAnalytics,
     programStats: opts.officialEventDomBundle?.programStats || null,
-    officialAdPointsNdgr: opts.officialAdPointsNdgr,
+    officialPoints: nicoOfficialPoints,
     eventRanking: opts.eventRanking || null
   });
 
@@ -3751,7 +3754,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   const estimatedViewerSpendDisps = (() => {
     if (!view) {
       const nicoGiftPts =
-        positiveMarketingNumber(opts.officialEventDomBundle?.programStats?.giftPoints) ||
+        positiveMarketingNumber(nicoOfficialPoints.giftPoints) ||
         positiveMarketingNumber(giftMomentum?.totals?.totalPoints);
       const nicoTh = formatStreamerTakeHomeDisplay('niconico', null);
       return [...formatEstimatedViewerSpendDisplays(estimateNiconicoGiftSpendJpy(nicoGiftPts)),
@@ -3795,7 +3798,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   yield;
   const contentKind = String(opts.contentKind || /** @type {{ contentKind?: string }|null} */ (pageFacts)?.contentKind || '').trim();
   const officialGiftPtsRaw = !view
-    ? (positiveMarketingNumber(opts.officialEventDomBundle?.programStats?.giftPoints) ||
+    ? (positiveMarketingNumber(nicoOfficialPoints.giftPoints) ||
       positiveMarketingNumber(opts.officialGiftPts))
     : positiveMarketingNumber(opts.officialGiftPts);
   const operatorModel = buildOperatorReportModel({
@@ -4477,7 +4480,7 @@ function sectionKpi(r, gap, followerSeries, estimatedSpends) {
     // v0.1.2263: 7日を超える幅は「配信時間 N分」「ピーク分 N分目」を出さない(何百万分になる)。期間を年・日で
     spanKpi.long
       ? { label: 'コメントの期間', value: spanKpi.value, icon: '⏱️' }
-      : { label: '配信時間', value: `${r.durationMinutes} 分`, icon: '⏱️' },
+      : { label: '記録できた区間の長さ', value: `${r.durationMinutes} 分`, icon: '⏱️' }, // 最初と最後の記録コメントの間(HTML レポートと同じ名前)
     ...(spanKpi.long ? [] : [{ label: 'ピーク分', value: `${r.peakMinute} 分目`, sub: `${r.peakMinuteCount} コメント`, icon: '🔥' }])
   );
   // 値の無い「—」のカードは後ろへ(いちばん見たい数字を先に)

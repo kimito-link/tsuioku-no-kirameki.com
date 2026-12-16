@@ -9,6 +9,7 @@ import { anonymousDisplayLabel, nicoUserPageUrl } from '../nicoUserPage.js';
 import { resolveViewerBehaviorAvatarUrl } from '../viewerBehavior.js';
 import { faceForRowKey } from '../avatarFallbackFromUrl.js';
 import { buildPageCaptureGauge } from '../pageCaptureGauge.js';
+import { resolveSnapshotOfficialPoints } from '../resolveOfficialPoints.js';
 
 export const TIMESHIFT_ROWS_CAP = 200;
 export const TIMESHIFT_PEOPLE_CAP = 24;
@@ -120,6 +121,7 @@ export function buildNicoTimeshiftModel(input) {
     return { person: personOf({ userId: uid || '', nickname: a.name }), points: timeshiftCount(a.contribution) };
   });
   const captured = known ? comments.length : null;
+  const programPts = resolveSnapshotOfficialPoints(snap); // 横の欄・状態ページと同じ決まり(watch の値→NDGR)
   const identified = [...people.values()].filter((p) => p.id).length;
   const unknownAuthor = comments.some((c) => !c.person.id);
   const capturedFaces = known && !unknownAuthor ? identified : null;
@@ -134,7 +136,7 @@ export function buildNicoTimeshiftModel(input) {
   return { liveId: id, people: shownPeople, comments, shown, support, ads, gauge, known, limited: source.length > TIMESHIFT_ROWS_CAP || people.size > TIMESHIFT_PEOPLE_CAP,
     official: { visitors: timeshiftCount(snap.nicoTimeshift.watchCount),
       comments: timeshiftCount(snap.nicoTimeshift.commentCount) ?? (typeof snap.officialCommentStatsUpdatedAt === 'number' && snap.officialCommentStatsUpdatedAt > 0 ? timeshiftCount(snap.officialCommentCount) : null),
-      gifts: timeshiftCount(snap.officialGiftPointsNdgr), ads: timeshiftCount(snap.officialAdPointsNdgr) } };
+      gifts: timeshiftCount(programPts.giftPoints), ads: timeshiftCount(programPts.adPoints) } };
 }
 
 /** 既存の数字カード鏡へ終了証拠と公式値だけを相乗り。 @param {any} snapshot @param {string} liveId */
@@ -142,5 +144,6 @@ export function nicoTimeshiftMirrorFields(snapshot, liveId) {
   if (!isConfirmedNicoTimeshift(snapshot, liveId)) return {};
   return { nicoTimeshiftSnapshot: { liveId, nicoTimeshift: snapshot.nicoTimeshift,
     officialCommentStatsUpdatedAt: timeshiftCount(snapshot.officialCommentStatsUpdatedAt), officialCommentCount: timeshiftCount(snapshot.officialCommentCount),
-    officialGiftPointsNdgr: timeshiftCount(snapshot.officialGiftPointsNdgr), officialAdPointsNdgr: timeshiftCount(snapshot.officialAdPointsNdgr) } };
+    officialGiftPointsNdgr: timeshiftCount(snapshot.officialGiftPointsNdgr), officialAdPointsNdgr: timeshiftCount(snapshot.officialAdPointsNdgr),
+    officialGiftPointsWatch: timeshiftCount(snapshot.officialGiftPointsWatch), officialAdPointsWatch: timeshiftCount(snapshot.officialAdPointsWatch) } };
 }

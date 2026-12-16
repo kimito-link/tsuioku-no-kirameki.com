@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { resolveOfficialPoints } from './resolveOfficialPoints.js';
+import { resolveSnapshotOfficialPoints } from './resolveOfficialPoints.js';
 import { isBroadcastId } from './broadcastUrl.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -101,10 +101,10 @@ describe('広告レーン: 出荷バンドルを実行して鏡に積まれる�
         status: input?.status ?? null,
         rows: Array.isArray(input?.rows) ? input.rows : null
       }),
-      // v0.1.1720: 広告pt の DOM↔NDGR 優先順位を解決する純関数(resolveOfficialPoints.js)。
+      // v0.1.1720: 広告pt の watch↔NDGR 優先順位を解決する純関数(resolveOfficialPoints.js の resolveSnapshotOfficialPoints)。
       //   出荷バンドルは module スコープで import 済みだが、関数本体だけを切り出す
       //   このハーネスには入らないので、makeLaneResult と同じ理由で実関数を渡す。
-      resolveOfficialPoints,
+      resolveSnapshotOfficialPoints,
       // API 鏡の直読みはチャンネル放送(ch…)も通す(放送 ID の正本 isBroadcastId)。上と同じ理由で実関数を渡す。
       isBroadcastId
     };

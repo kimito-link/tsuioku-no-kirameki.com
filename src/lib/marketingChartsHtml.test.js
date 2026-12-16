@@ -335,6 +335,15 @@ describe('buildMarketingDashboardHtml', () => {
     expect(html).toContain(String(r.totalComments));
   });
 
+  it('KPI の長さは HTML レポートと同じ名前「記録できた区間の長さ」(最初と最後の記録コメントの間・数は変えない)', () => {
+    const r = minimal();
+    const html = buildMarketingDashboardHtml(r);
+    const kpi = html.slice(html.indexOf('KPI サマリ'));
+    expect(kpi).toContain('記録できた区間の長さ');
+    expect(kpi).toContain(`${r.durationMinutes} 分`);
+    expect(kpi).not.toMatch(/>配信時間</);
+  });
+
   it('タイムラインの SVG が含まれる', () => {
     const html = buildMarketingDashboardHtml(minimal());
     expect(html).toContain('コメントタイムライン');
@@ -583,7 +592,7 @@ describe('buildMarketingDashboardHtml', () => {
     const section = (/** @type {Record<string, unknown>} */ extra) =>
       buildMarketingDashboardHtml(aggregateMarketingReport(comments, 'lv777'), {
         commentsForAnalytics: comments,
-        officialAdPointsNdgr: 1150,
+        officialPointsSnapshot: { officialAdPointsNdgr: 1150 },
         ...extra
       }).match(/<section class="mkt-section mkt-section--data-summary"[\s\S]*?<\/section>/)?.[0] || '';
     // watch の広告pt があるとき: ポップアップの「広告pt」(resolveOfficialPoints)と同じ 1,200。貢の合計 1,400 ではない
@@ -598,7 +607,7 @@ describe('buildMarketingDashboardHtml', () => {
     const ndgrOnly = section({ officialEventDomBundle: /** @type {any} */ ({ adContributionRanking: adRows }) });
     expect(ndgrOnly).toMatch(/広告pt<\/span>\s*<strong class="mkt-data-card__value">1,150pt/);
     // どちらも無ければ未取得(貢の合計で埋めない)
-    const none = section({ officialAdPointsNdgr: null, officialEventDomBundle: /** @type {any} */ ({ adContributionRanking: adRows }) });
+    const none = section({ officialPointsSnapshot: null, officialEventDomBundle: /** @type {any} */ ({ adContributionRanking: adRows }) });
     expect(none).toMatch(/広告pt<\/span>\s*<strong class="mkt-data-card__value">未取得/);
   });
 
