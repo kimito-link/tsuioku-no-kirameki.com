@@ -308,6 +308,28 @@
       ]
     },
     {
+      "file": "src/lib/broadcastUrl.js",
+      "featureCount": 7,
+      "features": [
+        "backfill-sw",
+        "comeview",
+        "content",
+        "live-ranking",
+        "popup",
+        "status",
+        "venue"
+      ],
+      "labels": [
+        "バックフィル SW",
+        "コメビュ(別窓)",
+        "記録エンジン(watchページ常駐)",
+        "Web版 追憶のきらめき ランキング(/live/)",
+        "ポップアップ(応援レーン)",
+        "状態速報ページ",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/commentRecord.js",
       "featureCount": 7,
       "features": [
@@ -457,26 +479,6 @@
         "状態速報ページ",
         "会場モード(standalone)",
         "Web版 状態(スマホ)"
-      ]
-    },
-    {
-      "file": "src/lib/broadcastUrl.js",
-      "featureCount": 6,
-      "features": [
-        "comeview",
-        "content",
-        "live-ranking",
-        "popup",
-        "status",
-        "venue"
-      ],
-      "labels": [
-        "コメビュ(別窓)",
-        "記録エンジン(watchページ常駐)",
-        "Web版 追憶のきらめき ランキング(/live/)",
-        "ポップアップ(応援レーン)",
-        "状態速報ページ",
-        "会場モード(standalone)"
       ]
     },
     {
@@ -742,6 +744,24 @@
         "記録エンジン(watchページ常駐)",
         "ポップアップ(応援レーン)",
         "状態速報ページ",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/embeddedDataExtract.js",
+      "featureCount": 5,
+      "features": [
+        "backfill-sw",
+        "content",
+        "live-ranking",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "バックフィル SW",
+        "記録エンジン(watchページ常駐)",
+        "Web版 追憶のきらめき ランキング(/live/)",
+        "ポップアップ(応援レーン)",
         "会場モード(standalone)"
       ]
     },
@@ -1412,22 +1432,6 @@
         "記録エンジン(watchページ常駐)",
         "ポップアップ(応援レーン)",
         "状態速報ページ",
-        "会場モード(standalone)"
-      ]
-    },
-    {
-      "file": "src/lib/embeddedDataExtract.js",
-      "featureCount": 4,
-      "features": [
-        "content",
-        "live-ranking",
-        "popup",
-        "venue"
-      ],
-      "labels": [
-        "記録エンジン(watchページ常駐)",
-        "Web版 追憶のきらめき ランキング(/live/)",
-        "ポップアップ(応援レーン)",
         "会場モード(standalone)"
       ]
     },
@@ -6595,6 +6599,18 @@
       "labels": [
         "記録エンジン(watchページ常駐)",
         "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/vposBase.js",
+      "featureCount": 2,
+      "features": [
+        "backfill-sw",
+        "content"
+      ],
+      "labels": [
+        "バックフィル SW",
+        "記録エンジン(watchページ常駐)"
       ]
     },
     {
