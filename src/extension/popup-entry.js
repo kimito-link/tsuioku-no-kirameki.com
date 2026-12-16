@@ -87,7 +87,7 @@ import { shouldDeferLanePaintForBigRecord, shouldYieldForBigRecord, yieldToMainT
 import { canAppendStoryGrowthCells, canTrimStoryGrowthCells } from '../lib/storyGrowthAppendPlan.js';
 // v0.1.1248: refresh() の自己フィードバックループ(ちらつきの真因)を断つ判定と理由別内訳。
 import { isAllSelfWrittenRenderArtifacts, stripSelfWrittenRenderArtifacts } from '../lib/selfWrittenStorageKeys.js';
-import { isSlowStorageKey, isThrottledExtraStorageKey } from '../lib/storageTriggerPolicy.js';
+import { isInfluenceCacheStorageKey, isSlowStorageKey, isThrottledExtraStorageKey } from '../lib/storageTriggerPolicy.js';
 import { addRepaintReason } from '../lib/repaintReasonCensus.js';
 import { deriveCommentPostUiState } from '../lib/commentPostUi.js';
 import { commentPlaceholderWithWarmInvite, stepCommentWarmInvite } from '../lib/commentWarmInvite.js';
@@ -18463,7 +18463,8 @@ function isHighFrequencyCommentRelatedStorageKey(key) {
  */
 function scheduleCoalescedStorageRefresh(changes, runRefresh) {
   const keys = Object.keys(changes || {});
-  if (!keys.length) return;
+  // 人数の控えだけ。顔の印は別のlistenerが塗る。全体を描き直すと最下部の位置がずれる。
+  if (!keys.length || keys.every((k) => isInfluenceCacheStorageKey(k))) return;
   // v0.1.1248: refresh の自己フィードバックループ(ちらつきの真因)を断つ。自己書き込み
   //   キー"だけ"なら止める。外部由来が1つでも混ざれば従来どおり(正本=selfWrittenStorageKeys.js)。
   if (isAllSelfWrittenRenderArtifacts(keys)) {
