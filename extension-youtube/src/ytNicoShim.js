@@ -1630,6 +1630,11 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
     videoIdOf: videoIdForPseudoLv,
     readRows: async (vid) => withVideoRows(await getYtStreamCommentsByVideoId(vid), vid),
     readSummaries: ytSummariesForStart,
+    // 配信者本人の行は横の欄と同じ配信者の ID に(マーケ分析でも配信者を数えない・exportStoredComments.js)
+    broadcasterOf: (vid) => {
+      const userId = String(ytSummaryToNicoSnapshot(knownSummaries?.[vid] || {}, vid, '', knownSummaries).broadcasterUserId || '');
+      return userId ? { personKey: ytKeyForNumericUid(userId), userId } : null;
+    },
   }));
   /**
    * 配信のまとめの一覧を { yt_stream_summaries: {...} } の形で返す。
