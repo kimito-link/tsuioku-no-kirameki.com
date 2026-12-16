@@ -22,6 +22,14 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2497',
+    date: '2026-12-16',
+    summary: 'パソコンの声のとき VOICEVOX の案内を出します',
+    items: Object.freeze([
+      'VOICEVOX が見つからずパソコンの声で読んでいるあいだ、公式サイトから入手できることを案内します。あとから起動すると8秒以内にその声へ戻ります。閉じると次からは出ません',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2496',
     date: '2026-12-16',
     summary: '会場に縦のスクロールバーを付けました',
@@ -234,16 +242,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     items: Object.freeze([
       '横の欄からの送信が時間切れになり実は届いていなかったとき、あとで他の人が書いた同じ短い文(8888・草など)に「自分のコメント」の印が付くことがありました。送ってから2分を過ぎた同じ文には付けません',
       '時間切れでも数秒で実際に届いていた自分のコメントには、今までどおり「自分のコメント」の印が付きます',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2477',
-    date: '2026-12-15',
-    summary: '読み上げの声の覚え書きが増え続けないようにしました',
-    platforms: Object.freeze(['youtube', 'twitch', 'kick', 'abema', 'showroom', 'mixch', 'whowatch', 'twitcasting', 'tiktok']),
-    items: Object.freeze([
-      'コメントした人ごとの読み上げの声を、最近来た人だけ覚えるようにしました(長く使っても重くなりません)',
-      '前から使っている人の声はそのままで、しばらく来ていない人も同じ声で読まれます',
     ]),
   })
 ]);

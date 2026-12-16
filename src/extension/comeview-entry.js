@@ -148,6 +148,7 @@ import {
   resetVoiceWarmMeasure
 } from '../lib/voiceStageTiming.js';
 import { decideVoiceGpuTip, decideVoiceLagNotice } from '../lib/voiceLagNotice.js';
+import { mountVoicevoxGuide } from './voicevoxGuideMount.js';
 import { LIGHT_VOICE_MAX_CHARS, shouldFallbackToLightWhenEngineMissing } from '../lib/voiceLightFallback.js';
 import { createLightSpeaker, speakLightVoiceLine } from '../lib/voiceLightSpeaker.js';
 import {
@@ -754,6 +755,26 @@ function stopVoicePlayback() {
 
 /** P5: 読み上げが大きく遅れているときの一言(会場の VoicePlayer と同じ判定=voiceLagNotice.js)。 */
 let _voiceLagNoticeShown = false;
+/** @type {{ paint: (diag: { engineMissingLight?: boolean, lightVoiceActive?: boolean } | null) => void } | null} */
+let _voicevoxGuide = null;
+function paintVoicevoxGuide() {
+  if (!_voicevoxGuide) {
+    let host = document.getElementById('cvVoicevoxGuide');
+    if (!host) {
+      const lag = document.getElementById('cvVoiceLag');
+      if (!lag || !lag.parentNode) return;
+      host = document.createElement('span');
+      host.id = 'cvVoicevoxGuide';
+      host.className = 'cv-voicevox-guide';
+      host.hidden = true;
+      lag.insertAdjacentElement('afterend', host);
+    }
+    const storage = typeof chrome !== 'undefined' && chrome.storage ? chrome.storage.local : null;
+    _voicevoxGuide = mountVoicevoxGuide(host, { storage });
+  }
+  _voicevoxGuide.paint(_voiceDiag);
+}
+
 function updateVoiceLagNotice() {
   const r = decideVoiceLagNotice(_voiceLagNoticeShown, { ..._voiceDiag, queueNow: _voiceQueue.length }, { gpuCapable: _voiceGpuCapable });
   if (r.shown === _voiceLagNoticeShown && !r.shown) return;
@@ -761,6 +782,7 @@ function updateVoiceLagNotice() {
   const el = document.getElementById('cvVoiceLag');
   if (el) el.textContent = r.text;
   updateVoiceGpuTip();
+  paintVoicevoxGuide();
 }
 
 /** 2026-11-01: GPU の案内(遅れの一言とは別の行・会場と同じ判定=voiceLagNotice.decideVoiceGpuTip)。 */

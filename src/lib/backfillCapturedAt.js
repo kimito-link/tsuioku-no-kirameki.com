@@ -8,9 +8,10 @@
  *   そこで、コメントが実際に流れた時刻に近い値を capturedAt に入れる。
  *
  * 算出の優先:
- *   1) programStartMs（配信開始の Unix ミリ秒）+ vpos。
- *      niconico の vpos は「配信開始からの経過センチ秒（1/100 秒）」なので、
- *      実時刻 ≒ programStartMs + vpos * 10[ms]。これが最も正確。
+ *   1) programStartMs（vpos の基準の Unix ミリ秒）+ vpos。
+ *      niconico の vpos は「program.vposBaseTime からの経過センチ秒（1/100 秒）」。
+ *      公式番組では vposBaseTime が開始より前（開場）なので、呼び出し側は配信開始ではなく
+ *      vposBase.js の基準（vposBaseTime → 無ければ配信開始）を渡す。式は vposToWallMs。
  *   2) programStartMs が無い場合は、その segment を取得したときの巡回 at（Unix 秒）を
  *      ミリ秒化した粗い値。segment 単位の時刻なので分解能は粗いが、Date.now() より
  *      遥かにマシ（過去は過去の位置に並ぶ）。
@@ -21,22 +22,18 @@
  * @module backfillCapturedAt
  */
 
-/** vpos の単位（センチ秒）をミリ秒へ。 */
-const VPOS_CENTISECONDS_TO_MS = 10;
+import { vposToWallMs } from './vposBase.js';
 
 /**
  * @param {object} args
- * @param {number|null|undefined} [args.vpos] NDGR chat の vpos（配信開始からのセンチ秒）。
- * @param {number|null|undefined} [args.programStartMs] 配信開始の Unix ミリ秒。
+ * @param {number|null|undefined} [args.vpos] NDGR chat の vpos（vposBaseTime からのセンチ秒）。
+ * @param {number|null|undefined} [args.programStartMs] vpos の基準の Unix ミリ秒（vposBase.js）。
  * @param {number|null|undefined} [args.segmentAtSec] その segment を取得した巡回 at（Unix 秒）。
  * @returns {number|null} 推定 capturedAt（Unix ミリ秒）。算出不能なら null。
  */
 export function deriveBackfillCapturedAt({ vpos, programStartMs, segmentAtSec } = {}) {
-  const start = toFiniteNumber(programStartMs);
-  const v = toFiniteNumber(vpos);
-  if (start != null && start > 0 && v != null && v >= 0) {
-    return Math.round(start + v * VPOS_CENTISECONDS_TO_MS);
-  }
+  const wall = vposToWallMs(vpos, programStartMs);
+  if (wall != null) return wall;
   const atSec = toFiniteNumber(segmentAtSec);
   if (atSec != null && atSec > 0) {
     // 秒 → ミリ秒。NDGR の at は Unix 秒なので 1000 倍。

@@ -42,6 +42,7 @@ graph LR
   n_venue --> n_src_extension_voiceQualitySetting_js["extension/voiceQualitySetting.js"]:::shared
   n_venue --> n_src_extension_voiceStreamAudio_js["extension/voiceStreamAudio.js"]:::shared
   n_venue --> n_src_extension_voiceTestHook_js["extension/voiceTestHook.js"]:::shared
+  n_venue --> n_src_extension_voicevoxGuideMount_js["extension/voicevoxGuideMount.js"]:::shared
   n_venue --> n_src_lib_abema_abParse_js["lib/abema/abParse.js"]:::shared
   n_venue --> n_src_lib_accountStatusKind_js["lib/accountStatusKind.js"]:::shared
   n_venue --> n_src_lib_adObservationLog_js["lib/adObservationLog.js"]:::shared
@@ -52,8 +53,7 @@ graph LR
   n_venue --> n_src_lib_appendOnlyRowsFold_js["lib/appendOnlyRowsFold.js"]:::shared
   n_venue --> n_src_lib_arrivalEffect_js["lib/arrivalEffect.js"]:::shared
   n_venue --> n_src_lib_arrivalNoticeRows_js["lib/arrivalNoticeRows.js"]:::shared
-  n_venue --> n_src_lib_atmosphereBalance_js["lib/atmosphereBalance.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 299 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 301 ファイル省略（全件は storage-bus.md / metafile 参照）。
