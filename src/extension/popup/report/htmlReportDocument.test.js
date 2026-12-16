@@ -172,6 +172,7 @@ describe('buildHtmlReportDocument (characterization)', () => {
     const getCalls = /** @type {any} */ (globalThis.chrome).storage.local.get.mock.calls.map((c) => c[0]);
     const askedKeys = getCalls.flatMap((k) => (Array.isArray(k) ? k : [k]));
     expect(askedKeys).toContain('nls_gift_users_ch2646485');
+    expect(askedKeys).toContain('nls_giftusr_old_ch2646485'); // 2,000 人からあふれた古い人の置き場
     expect(askedKeys).toContain('nls_gift_events_ch2646485');
   });
 });

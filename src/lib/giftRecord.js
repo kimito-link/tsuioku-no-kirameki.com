@@ -105,14 +105,16 @@ export function mergeGiftUserThrowEvents(existing, incoming) {
  * v0.1.234: ストレージ肥大化 / DoS 対策の cap。1 配信あたりの unique user 上限。
  * 通常配信では 2000 を超えることはまずないが、`NLS_INTERCEPT_GIFT_USERS` を
  * 任意 JS が偽装して unique user を流し込めば storage が無制限に膨らむ。
- * cap を超えたら古い `capturedAt` の entry から drop する（FIFO）。
+ * 2026-12-16: 上限は「毎ギフト書き直して会場・コメビュ・ポップアップへ届く新しい側」の大きさとして残す。
+ *   超えたら古い `capturedAt` の人から上限の 1/5 をまとめて `overflow` で返し(黙って捨てない)、
+ *   呼び出し側(giftStorageRmw)が置き場(nls_giftusr_old_<lv>・giftUsersArchive.js)へ移す。
  */
 export const MAX_GIFT_USERS_PER_LIVE = 2000;
 
 /**
  * @param {StoredGiftUser[]} existing
  * @param {{ userId: string, nickname?: string }[]} incoming
- * @returns {{ next: StoredGiftUser[], added: StoredGiftUser[], storageTouched: boolean }}
+ * @returns {{ next: StoredGiftUser[], added: StoredGiftUser[], storageTouched: boolean, overflow?: StoredGiftUser[] }}
  */
 export function mergeGiftUsers(existing, incoming) {
   /** @type {Map<string, StoredGiftUser>} */
@@ -160,14 +162,15 @@ export function mergeGiftUsers(existing, incoming) {
   }
 
   if (added.length) storageTouched = true;
-  let next = [...byId.values()];
-  // v0.1.234: cap を超えたら古い capturedAt の entry から drop（FIFO 風 LRU）
+  const next = [...byId.values()];
+  // 上限を超えたら古い capturedAt の人から、上限の 1/5 の余裕ができるまでを overflow で返す
+  //   (置き場の書き直しを新しい人 400 人に 1 回にする)。
   if (next.length > MAX_GIFT_USERS_PER_LIVE) {
-    next = next
-      .slice()
-      .sort((a, b) => (b.capturedAt || 0) - (a.capturedAt || 0))
-      .slice(0, MAX_GIFT_USERS_PER_LIVE);
-    storageTouched = true;
+    const keep = MAX_GIFT_USERS_PER_LIVE - Math.floor(MAX_GIFT_USERS_PER_LIVE / 5);
+    const oldestFirst = next.slice().sort((a, b) => (a.capturedAt || 0) - (b.capturedAt || 0));
+    const overflow = oldestFirst.slice(0, next.length - keep);
+    const moved = new Set(overflow);
+    return { next: next.filter((u) => !moved.has(u)), added, storageTouched: true, overflow };
   }
   return { next, added, storageTouched };
 }

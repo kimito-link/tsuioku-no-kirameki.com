@@ -6,18 +6,20 @@
 import { giftUsersStorageKey } from './storageKeys.js';
 import { giftHistoryThrowsStorageKey } from './kokenGiftHistoryApi.js';
 import { readFullStoredGiftEvents, giftEventsArchiveKey } from './giftEventsArchive.js';
+import { readFullStoredGiftUsers, giftUsersArchiveKey } from './giftUsersArchive.js';
 
 // 合計・レポート・書き出しが個別ギフトを置き場(500 件からあふれた古い分)と合わせて読むための口。
 export { giftEventsKeysWithArchive, readFullStoredGiftEventsFromBag } from './giftEventsArchive.js';
 
 /**
  * @param {unknown} liveId
- * @returns {{ users: string, events: string, eventsArchive: string, history: string }}
+ * @returns {{ users: string, usersArchive: string, events: string, eventsArchive: string, history: string }}
  */
 function giftThrowerKeys(liveId) {
   const id = String(liveId ?? '').trim().toLowerCase();
   return {
     users: giftUsersStorageKey(id),
+    usersArchive: giftUsersArchiveKey(id), // 2,000 人からあふれた古い人の置き場
     events: `nls_gift_events_${id}`,
     eventsArchive: giftEventsArchiveKey(id),
     history: giftHistoryThrowsStorageKey(id)
@@ -30,7 +32,7 @@ function giftThrowerKeys(liveId) {
  */
 export function giftThrowerStorageKeys(liveId) {
   const k = giftThrowerKeys(liveId);
-  return [k.users, k.events, k.eventsArchive, k.history];
+  return [k.users, k.usersArchive, k.events, k.eventsArchive, k.history];
 }
 
 /**
@@ -45,10 +47,9 @@ export function giftThrowerStorageKeys(liveId) {
 export function giftThrowerSourcesFromBag(bag, liveId) {
   const k = giftThrowerKeys(liveId);
   const b = bag && typeof bag === 'object' ? bag : {};
-  const users = b[k.users];
   const history = b[k.history];
   return {
-    giftUsers: Array.isArray(users) ? users : [],
+    giftUsers: readFullStoredGiftUsers(b[k.users], b[k.usersArchive]),
     giftEvents: readFullStoredGiftEvents(b[k.events], b[k.eventsArchive]),
     giftHistoryThrows: Array.isArray(history) ? history : []
   };

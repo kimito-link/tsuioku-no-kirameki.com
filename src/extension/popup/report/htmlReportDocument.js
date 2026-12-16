@@ -85,7 +85,7 @@ import {
   yukkuriBroadcastSummaryEmbeddedCss
 } from '../../../lib/yukkuriBroadcastSummary.js';
 import { MOOD_THERMO_FACES } from '../../../lib/atmosphereBalanceRender.js';
-import { giftUsersStorageKey } from '../../../lib/storageKeys.js';
+import { giftUsersKeysWithArchive, readFullStoredGiftUsersFromBag } from '../../../lib/giftUsersArchive.js';
 import {
   normalizeCommenterFollowMap,
   normalizeCommenterFollowLiveSnapshot,
@@ -940,9 +940,9 @@ export async function buildHtmlReportDocument(
   let nextMemoSectionHtml = '';
   try {
     const lidKey = String(liveId || '').trim();
-    const gk = giftUsersStorageKey(lidKey);
-    const giftBag = await chrome.storage.local.get(gk);
-    const giftUsers = Array.isArray(giftBag[gk]) ? giftBag[gk] : [];
+    // 2,000 人からあふれた古い人の置き場と合わせて読む
+    const giftBag = await chrome.storage.local.get(giftUsersKeysWithArchive(lidKey));
+    const giftUsers = readFullStoredGiftUsersFromBag(giftBag, lidKey);
     const mr = htmlHeavyExport
       ? participationSummaryReport
       : aggregateMarketingReport(comments, lidKey, {
