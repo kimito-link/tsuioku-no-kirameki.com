@@ -73,12 +73,14 @@ describe('会場の大きさ', () => {
   });
 
   it('保存キーの文字列は storageKeys だけ。会場は CSS 変数を足す', () => {
-    const root = path.resolve('src/extension/venueBar.js');
-    const src = readFileSync(root, 'utf8');
-    expect(src).toContain('createVenueScaleControl');
+    const src = readFileSync(path.resolve('src/extension/venueBar.js'), 'utf8');
+    const mount = readFileSync(path.resolve('src/extension/venueUserScale.js'), 'utf8');
+    expect(mount).toContain('createVenueScaleControl');
+    expect(src).toContain('mountVenueUserScale');
     expect(src).toContain('VENUE_SCALE_CSS');
-    expect(src).toContain('KEY_VENUE_USER_SCALE');
+    expect(mount).toContain('KEY_VENUE_USER_SCALE');
     expect(src).not.toContain('nls_venue_user_scale_v1');
+    expect(mount).not.toContain('nls_venue_user_scale_v1');
     expect(src).toContain('VENUE_KEY_SCROLL_CSS + VENUE_SCALE_CSS + VENUE_FIT_CSS');
   });
 });
