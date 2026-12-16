@@ -3812,6 +3812,20 @@
       ]
     },
     {
+      "file": "src/lib/swBackfillStaging.js",
+      "featureCount": 3,
+      "features": [
+        "backfill-sw",
+        "content",
+        "popup"
+      ],
+      "labels": [
+        "バックフィル SW",
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/lib/tiktok/ttParse.js",
       "featureCount": 3,
       "features": [
@@ -5981,18 +5995,6 @@
       "labels": [
         "コメビュ(別窓)",
         "ポップアップ(応援レーン)"
-      ]
-    },
-    {
-      "file": "src/lib/swBackfillStaging.js",
-      "featureCount": 2,
-      "features": [
-        "backfill-sw",
-        "content"
-      ],
-      "labels": [
-        "バックフィル SW",
-        "記録エンジン(watchページ常駐)"
       ]
     },
     {
