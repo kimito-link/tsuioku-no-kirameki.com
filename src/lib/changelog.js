@@ -22,6 +22,16 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2513',
+    date: '2026-12-17',
+    summary: 'マーケ分析で配信者本人を数えないようにしました',
+    platforms: Object.freeze(['youtube', 'twitch', 'kick']),
+    items: Object.freeze([
+      'YouTube などのマーケ分析の「総コメント数」「ユニーク」に配信者本人のコメントが入り、横の欄の数より多く出ていたのを直しました',
+      'コメントの多い人の一覧や1分あたりのコメント数も、横の欄と同じく配信者本人を外して数えるようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2512',
     date: '2026-12-17',
     summary: 'マーケ分析の長さの名前をレポートとそろえました',
@@ -230,18 +240,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       '記録したあとで消されたコメントは、記録から消さずに「消された」印を付け、コメント数・コメントした人・応援者ランキング・HTML レポート・マーケ分析の数から外します',
       'スーパーチャットなど受け取ったお金のあるコメントは、消されても金額の合計に残します',
       '印の無い以前の記録は、今まで通り数えます',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2493',
-    date: '2026-12-16',
-    summary: 'YouTube のメンバーギフトを件数で数えます',
-    platforms: Object.freeze(['youtube']),
-    items: Object.freeze([
-      'YouTube で 10 件まとめて贈られたメンバーシップギフトを、1件と数えていたのを直しました',
-      '横の欄の「メンバーギフト N件」・HTML レポート・応援者ランキングは贈られたメンバーシップの件数になります',
-      '応援が届いた瞬間に「10件」、チャットの一覧に「ギフト ×10」、投げ一覧に「メンバーシップギフト ×10」と出します',
-      '件数の分からない以前の記録は、今まで通り1件として数えます',
     ]),
   })
 ]);
