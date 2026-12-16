@@ -16,6 +16,7 @@ import { GIFT_MOMENT_FORBIDDEN_WORDS } from '../giftMomentAnalytics.js';
 import { panelExtraChips } from './platformMetrics.js';
 import { analyzeSupportArrivals } from './supportArrival.js';
 import { isYtMemberMilestoneRow, ytMembershipRowLabel, YT_MEMBER_MILESTONE_LABEL } from '../youtube/ytMembershipEvent.js';
+import { ytMembershipGiftUnits } from '../youtube/ytMembershipGift.js';
 import { followerKpiTexts } from './followerCountSample.js';
 import { splitKpiText, orderKpiCards, kpiCardHtml } from '../kpiValueSplit.js';
 import { followerSeriesForPlatform } from './followerSampleStore.js';
@@ -180,6 +181,8 @@ export function sectionPlatformDedicatedHtml(comments, view, pageCount, pageFact
   let resubs = 0;
   let giftSubs = 0;
   let giftPieces = 0;
+  /** YouTube のメンバーシップギフトの件数(giftCount を足す・横の欄の「メンバーギフト N件」と同じ数) */
+  let ytMemberGifts = 0;
   let memberBadges = 0;
   let milestoneMax = 0;
   /** ギフト・アイテムの名前がある応援の行数(件数のカード・v0.1.2207) */
@@ -239,9 +242,13 @@ export function sectionPlatformDedicatedHtml(comments, view, pageCount, pageFact
       if (tier) tiers.add(tier);
     }
     if (kind === 'membership_gift') {
-      giftSubs += 1;
-      const pieces = Number(c.ytGiftCount);
-      if (pieces > 0) giftPieces += Math.floor(pieces);
+      // YouTube は1行で10件まとめて贈れる(#1478)。「ギフトサブ」は Twitch の言葉なので、横の欄と同じく件数を足して数える
+      if (view.id === 'youtube') ytMemberGifts += ytMembershipGiftUnits({ giftCount: c.ytGiftCount, giftPartOf: c.giftPartOf });
+      else {
+        giftSubs += 1;
+        const pieces = Number(c.ytGiftCount);
+        if (pieces > 0) giftPieces += Math.floor(pieces);
+      }
       const tier = String(c.subTier || '').trim();
       if (tier) tiers.add(tier);
       if (Array.isArray(c.giftRecipients)) {
@@ -285,6 +292,7 @@ export function sectionPlatformDedicatedHtml(comments, view, pageCount, pageFact
   } else if (giftRows > 0) cards.push([`${view.giftWord || 'ギフト'}の件数（記録）`, `${giftRows.toLocaleString('ja-JP')}件`]);
   if (subs > 0) cards.push(['新しいサブスク', `${subs}件`]);
   if (resubs > 0) cards.push([view.id === 'youtube' ? YT_MEMBER_MILESTONE_LABEL : '継続のサブスク', `${resubs}件`]);
+  if (ytMemberGifts > 0) cards.push(['メンバーギフト', `${ytMemberGifts.toLocaleString('ja-JP')}件`]);
   if (giftSubs > 0) cards.push(['ギフトサブ', `${giftSubs}件`]);
   if (giftPieces > 0 && giftPieces !== giftSubs) cards.push(['贈った件数（記録）', `${giftPieces}件`]);
   if (months.length) cards.push([view.id === 'youtube' ? 'メンバー歴の月数（記録にあるもの）' : 'サブスク月数（記録にあるもの）', months.join('、')]);
