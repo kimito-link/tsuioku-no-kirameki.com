@@ -107,8 +107,13 @@ export function mountVoicevoxGuide(host, opts = {}) {
   return {
     paint(diag) {
       lastDiag = diag || null;
-      if (shouldShowVoicevoxGuide(lastDiag, false)) ensureSeen();
-      else apply();
+      // 閉じた印は、出すかもしれないときだけ1回読む。読み終わったあとは毎回出し直す
+      // （つながって案内が消えたあと、また見つからなくなっても、閉じていなければ戻す）。
+      if (!known && shouldShowVoicevoxGuide(lastDiag, false)) {
+        ensureSeen();
+        return;
+      }
+      apply();
     }
   };
 }
