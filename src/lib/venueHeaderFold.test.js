@@ -135,10 +135,13 @@ describe('createVenueHeaderFold', () => {
 describe('会場への配線', () => {
   it('venueBar が開閉と CSS と保存キーを使う', () => {
     const src = readFileSync(path.resolve('src/extension/venueBar.js'), 'utf8');
-    expect(src).toContain('createVenueHeaderFold');
+    const mount = readFileSync(path.resolve('src/extension/venueHeaderFoldMount.js'), 'utf8');
+    expect(mount).toContain('createVenueHeaderFold');
+    expect(src).toContain('mountVenueHeaderFold');
     expect(src).toContain('VENUE_HEADER_FOLD_CSS');
-    expect(src).toContain('KEY_VENUE_HEADER_EXTRAS');
+    expect(mount).toContain('KEY_VENUE_HEADER_EXTRAS');
     expect(src).toContain('headerFold.paint()');
     expect(src).not.toContain("'nls_venue_header_extras_v1'");
+    expect(mount).not.toContain("'nls_venue_header_extras_v1'");
   });
 });
