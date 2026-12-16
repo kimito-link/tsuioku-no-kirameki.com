@@ -763,7 +763,7 @@ import { buildDevMonitorVizHtml } from '../lib/devMonitorVizHtml.js';
 import { buildGiftSubAppHistoryBlocksHtml } from '../lib/giftSubAppHistoryBlocksHtml.js';
 import { buildDevMonitorGiftRankingExtrasHtml } from '../lib/devMonitorGiftRankingExtrasHtml.js';
 import { buildGiftQuickStatsHtml } from '../lib/giftQuickStatsHtml.js';
-import { giftThrowerSourcesFromBag, giftThrowerStorageKeys } from '../lib/giftThrowerSources.js';
+import { giftEventsKeysWithArchive, giftThrowerSourcesFromBag, giftThrowerStorageKeys, readFullStoredGiftEventsFromBag } from '../lib/giftThrowerSources.js';
 import { buildStoryUserLaneRenderSignature } from '../lib/storyUserLaneRenderSignature.js';
 import { buildEventSelfStatusHeaderHtml } from '../lib/eventSelfStatusHeaderHtml.js'; import { refreshEventLiveBoardAsync, isEventLiveBoardActive } from './popup/eventLiveBoardPopup.js';
 import { topSupportRankLineModels } from '../lib/topSupportRankStripLines.js';
@@ -11768,8 +11768,7 @@ async function computeGiftHistoryNorthStarRoomsContext(liveId, opts = {}) {
   /** @type {Array<{userId?:string;nickname?:string;point?:number;capturedAt?:number}>} */
   let giftEvents = [];
   try {
-    const evBag = await chrome.storage.local.get(`nls_gift_events_${lid}`);
-    giftEvents = readStoredGiftEvents(evBag[`nls_gift_events_${lid}`]);
+    giftEvents = readFullStoredGiftEventsFromBag(await chrome.storage.local.get(giftEventsKeysWithArchive(lid)), lid); // 500件からあふれた古い分の置き場も合わせて合計
   } catch {
     /* no-op */
   }
@@ -12844,11 +12843,9 @@ async function refreshSupportActivityTimeline(liveId) {
   /** @type {any[]} */
   let giftEvents = [];
   try {
-    const giftEventsKey = `nls_gift_events_${lid}`;
     // v0.1.509: 本体は全チャンク＋テールを連結（取りこぼし・チャンク移行後対応）。
     comments = await readAllCommentsForLive(lid);
-    const bag = await chrome.storage.local.get([giftEventsKey]);
-    giftEvents = readStoredGiftEvents(bag[giftEventsKey]);
+    giftEvents = readFullStoredGiftEventsFromBag(await chrome.storage.local.get(giftEventsKeysWithArchive(lid)), lid); // 置き場(500件超の古い分)も
   } catch {
     /* best-effort: 空のまま */
   }

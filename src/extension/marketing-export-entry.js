@@ -105,7 +105,7 @@ import { youtubeTabMatchesVideo } from '../lib/youtube/youtubeExportTabMatch.js'
 import { MARKETING_EXPORT_STATE_PARAM, marketingExportTabTitle, withMarketingExportState } from '../lib/marketingExportTabState.js';
 import { followerEndedAtForExport, followerSamplesStorageKey, readStoredFollowerSamples } from '../lib/platform/followerSampleStore.js';
 import { INFLUENCE_CACHE_KEY, normalizeInfluenceCache } from '../lib/influentialViewer.js';
-import { readStoredGiftEvents } from '../lib/giftItemlessCollapse.js';
+import { giftEventsArchiveKey, readFullStoredGiftEvents } from '../lib/giftEventsArchive.js';
 
 /**
  * @typedef {{
@@ -869,6 +869,7 @@ async function runExport(lid) {
     await yieldToBrowserPaint();
     const gKey = giftUsersStorageKey(lid);
     const giftEventsKey = `nls_gift_events_${lid}`;
+    const giftEventsArchKey = giftEventsArchiveKey(lid); // 500 件からあふれた古い分の置き場
     const giftThrowsKey = giftHistoryThrowsStorageKey(lid);
     const giftSubKey = giftSubAppHistoryStorageKey(lid);
     // v0.1.1673: 広告の「気づいた時刻」(拡張が配信中に記録・読むだけ。無ければレポートに章が出ないだけ)。
@@ -907,7 +908,7 @@ async function runExport(lid) {
     try {
       data = /** @type {Record<string, any>} */ (
         await withTimeout(
-          chrome.storage.local.get([gKey, giftEventsKey, giftThrowsKey, giftSubKey, adObsKey, speechKey, INFLUENCE_CACHE_KEY]),
+          chrome.storage.local.get([gKey, giftEventsKey, giftEventsArchKey, giftThrowsKey, giftSubKey, adObsKey, speechKey, INFLUENCE_CACHE_KEY]),
           4_000,
           'gift_storage_timeout'
         )
@@ -923,7 +924,7 @@ async function runExport(lid) {
       comments = mergeYtThreadsOntoComments(comments, pageExportSnap.commentThreads, lid);
     }
     const giftUsersForMarketing = Array.isArray(data[gKey]) ? data[gKey] : [];
-    const giftEventsForMarketing = readStoredGiftEvents(data[giftEventsKey]);
+    const giftEventsForMarketing = readFullStoredGiftEvents(data[giftEventsKey], data[giftEventsArchKey]);
     const giftHistoryThrowsForMarketing = Array.isArray(data[giftThrowsKey]) ? data[giftThrowsKey] : [];
     const giftSubAppHistoryRaw =
       data[giftSubKey] && typeof data[giftSubKey] === 'object' ? data[giftSubKey] : null;

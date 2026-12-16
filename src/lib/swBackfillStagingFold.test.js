@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  buildSwBackfillStagedPayload,
+  buildSwBackfillStagedWrite,
   swBackfillStagedKey
 } from './swBackfillStaging.js';
 import {
@@ -31,17 +31,14 @@ function createFakeStorage(initial = {}) {
 
 /** SW の writeStagedRows と同じ read-merge-write を同期的に再現する。 */
 function swWriteStaged(storage, newRows, now = 2000) {
-  storage.data[KEY] = JSON.parse(
-    JSON.stringify(
-      buildSwBackfillStagedPayload({
-        lid: LID,
-        existingStaged: storage.data[KEY],
-        newRows,
-        stopReason: '',
-        now
-      })
-    )
-  );
+  const { items } = buildSwBackfillStagedWrite({
+    lid: LID,
+    existingStaged: storage.data[KEY],
+    newRows,
+    stopReason: '',
+    now
+  });
+  Object.assign(storage.data, JSON.parse(JSON.stringify(items)));
 }
 
 const rowsOf = (...nos) => nos.map((n) => ({ commentNo: String(n), text: `c${n}` }));

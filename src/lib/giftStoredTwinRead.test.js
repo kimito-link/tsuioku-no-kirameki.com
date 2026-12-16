@@ -182,6 +182,12 @@ describe('保存されたギフトを読むところは、みんな readStoredGi
     .map((p) => ({ rel: path.relative(root, p).split(path.sep).join('/'), src: fs.readFileSync(p, 'utf8') }))
     .filter((f) => f.src.includes('`nls_gift_events_${'));
 
+  it('置き場と合わせて読む口(giftEventsArchive)も readStoredGiftEvents を通す', () => {
+    const src = fs.readFileSync(path.join(root, 'lib/giftEventsArchive.js'), 'utf8');
+    expect(src).toMatch(/import \{[^}]*\breadStoredGiftEvents\b[^}]*\} from '\.\/giftItemlessCollapse\.js'/);
+    expect(src.match(/return readStoredGiftEvents\(/g)).toHaveLength(2);
+  });
+
   it('読むところが見つかる(この検査が空振りしていない)', () => {
     expect(readers.length).toBeGreaterThanOrEqual(6);
   });
@@ -189,8 +195,10 @@ describe('保存されたギフトを読むところは、みんな readStoredGi
   for (const { rel, src } of readers) {
     if (NOT_READERS.has(rel)) continue;
     it(`${rel} は readStoredGiftEvents を通して読む`, () => {
-      expect(src).toMatch(/import \{[^}]*\breadStoredGiftEvents\b[^}]*\} from '[./]+(?:lib\/)?giftItemlessCollapse\.js'/);
-      expect(src).toMatch(/readStoredGiftEvents\(/);
+      // 置き場(500 件からあふれた古い分)と合わせて読む readFullStoredGiftEvents* も、中で readStoredGiftEvents を通す。
+      const direct = /import \{[^}]*\breadStoredGiftEvents\b[^}]*\} from '[./]+(?:lib\/)?giftItemlessCollapse\.js'/.test(src) && /readStoredGiftEvents\(/.test(src);
+      const full = /import \{[^}]*\breadFullStoredGiftEvents(?:FromBag)?\b[^}]*\} from '[./]+(?:lib\/)?(?:giftEventsArchive|giftThrowerSources)\.js'/.test(src) && /readFullStoredGiftEvents(?:FromBag)?\(/.test(src);
+      expect(direct || full).toBe(true);
       // 生の配列を Array.isArray だけで読む書き方を残さない
       expect(src).not.toMatch(/Array\.isArray\([a-zA-Z]+\[(?:giftEventsKey|evKey|giftKey)\]\) \? [a-zA-Z]+\[(?:giftEventsKey|evKey|giftKey)\]/);
     });

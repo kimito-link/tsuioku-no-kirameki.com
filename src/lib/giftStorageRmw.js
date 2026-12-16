@@ -1,4 +1,5 @@
 import { STORAGE_OP_TIMED_OUT, runStorageOpWithTimeout } from './storageOpTimeout.js';
+import { appendGiftEventsArchive, giftEventsArchiveKeyForEventsKey } from './giftEventsArchive.js';
 
 /** 読み込みが timeout したときに読み直すまでの待ち(ms)。長さ = 読み直す回数。 */
 export const GIFT_READ_RETRY_DELAYS_MS = Object.freeze([1000, 3000]);
@@ -24,13 +25,17 @@ export const GIFT_READ_RETRY_DELAYS_MS = Object.freeze([1000, 3000]);
  *   無いと全員が同じ古い配列を読み、最後に set した1件以外が上書きで消えていた。前の更新が timeout・
  *   失敗しても列は止めない(各段は有界化済みなので列が永久に詰まることもない)。
  *
+ * 2026-12-16: 個別ギフト(nls_gift_events_<lv>)の 500 件からあふれた古い分(mergeFn の overflow)は、
+ *   置き場(nls_giftev_old_<lv>・giftEventsArchive.js)へ移して同じ set で書く(以前は黙って捨てていた)。
+ *   置き場が読めなければ新しい側を削らずに書く(次にあふれたとき、まとめて移す)。
+ *
  * @param {{
  *   get: (key: string) => Promise<Record<string, unknown>>,
  *   set: (items: Record<string, unknown>) => Promise<void>,
  *   timeoutMs: number,
  *   readRetryDelaysMs?: number[]
  * }} deps
- * @returns {(storageKey: string, mergeFn: (existing: any[]) => { next: any[], storageTouched: boolean }, onError?: (err: unknown) => void) => Promise<void>}
+ * @returns {(storageKey: string, mergeFn: (existing: any[]) => { next: any[], storageTouched: boolean, overflow?: any[] }, onError?: (err: unknown) => void) => Promise<void>}
  */
 export function createGiftStorageRmw(deps) {
   /** @type {Map<string, Promise<void>>} キーごとの列の末尾 */
@@ -53,14 +58,32 @@ export function createGiftStorageRmw(deps) {
     }
   };
 
-  /** @type {(storageKey: string, mergeFn: (existing: any[]) => { next: any[], storageTouched: boolean }, onError?: (err: unknown) => void) => Promise<void>} */
+  /**
+   * あふれた分を置き場へ足した書き込みを作る。置き場が読めなければ新しい側を削らない(捨てない)。
+   * @param {string} storageKey @param {any[]} next @param {any[]|undefined} overflow
+   * @returns {Promise<Record<string, unknown>>}
+   */
+  const withArchive = async (storageKey, next, overflow) => {
+    const archiveKey = giftEventsArchiveKeyForEventsKey(storageKey);
+    if (!Array.isArray(overflow) || !overflow.length) return { [storageKey]: next };
+    if (!archiveKey) return { [storageKey]: overflow.concat(next) };
+    try {
+      const bag = await readWithRetry(archiveKey);
+      return { [storageKey]: next, [archiveKey]: appendGiftEventsArchive(bag?.[archiveKey], overflow) };
+    } catch {
+      return { [storageKey]: overflow.concat(next) };
+    }
+  };
+
+  /** @type {(storageKey: string, mergeFn: (existing: any[]) => { next: any[], storageTouched: boolean, overflow?: any[] }, onError?: (err: unknown) => void) => Promise<void>} */
   const runOnce = async (storageKey, mergeFn, onError) => {
     try {
       const bag = await readWithRetry(storageKey);
       const existing = Array.isArray(bag?.[storageKey]) ? bag[storageKey] : [];
-      const { next, storageTouched } = mergeFn(/** @type {any[]} */ (existing));
+      const { next, storageTouched, overflow } = mergeFn(/** @type {any[]} */ (existing));
       if (!storageTouched) return;
-      await runStorageOpWithTimeout(() => deps.set({ [storageKey]: next }), deps.timeoutMs);
+      const items = await withArchive(storageKey, next, overflow);
+      await runStorageOpWithTimeout(() => deps.set(items), deps.timeoutMs);
     } catch (err) {
       if (err === STORAGE_OP_TIMED_OUT) return;
       if (typeof onError === 'function') onError(err);

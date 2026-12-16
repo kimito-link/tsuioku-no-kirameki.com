@@ -11,7 +11,8 @@ import { ndgrChatsToMergeRows } from '../lib/ndgrChatRows.js';
 import { deriveBackfillCapturedAt } from '../lib/backfillCapturedAt.js';
 import { resolveVposBaseMs } from '../lib/vposBase.js';
 import {
-  buildSwBackfillStagedPayload,
+  buildSwBackfillStagedWrite,
+  isSwBackfillStagedForLive,
   swBackfillStagedKey
 } from '../lib/swBackfillStaging.js';
 import { KEY_BACKFILL_PROGRESS } from '../lib/storageKeys.js';
@@ -103,36 +104,33 @@ async function sendRowsToTab(tabId, lid, rows) {
   if (!response?.ok) throw new Error('backfill row delivery failed');
 }
 
+// 取り置き本体が 30,000 行を超えた古い行は spill の鍵へ移る(buildSwBackfillStagedWrite)。items を1回で書く。
 async function writeStagedRows(lid, stagedRows, stopReason) {
+  const key = swBackfillStagedKey(lid);
   if (!stagedRows.length) {
-    const key = swBackfillStagedKey(lid);
     const bag = await chrome.storage.local.get(key);
-    if (!Array.isArray(bag?.[key]?.rows) || bag[key].rows.length === 0) {
-      return false;
-    }
-    await chrome.storage.local.set({
-      [key]: buildSwBackfillStagedPayload({
-        lid,
-        existingStaged: bag[key],
-        newRows: [],
-        stopReason,
-        now: Date.now()
-      })
+    if (!isSwBackfillStagedForLive(bag?.[key], lid)) return false;
+    const { items } = buildSwBackfillStagedWrite({
+      lid,
+      existingStaged: bag[key],
+      newRows: [],
+      stopReason,
+      now: Date.now()
     });
+    await chrome.storage.local.set(items);
     return true;
   }
 
-  const key = swBackfillStagedKey(lid);
   const pendingCount = stagedRows.length;
   const bag = await chrome.storage.local.get(key);
-  const payload = buildSwBackfillStagedPayload({
+  const { items } = buildSwBackfillStagedWrite({
     lid,
     existingStaged: bag?.[key],
     newRows: stagedRows.slice(0, pendingCount),
     stopReason,
     now: Date.now()
   });
-  await chrome.storage.local.set({ [key]: payload });
+  await chrome.storage.local.set(items);
   stagedRows.splice(0, pendingCount);
   return true;
 }

@@ -11,7 +11,7 @@
  *
  * @module persistRowLiveIdRoute
  */
-import { buildSwBackfillStagedPayload, isSwBackfillStagedForLive } from './swBackfillStaging.js';
+import { buildSwBackfillStagedWrite, isSwBackfillStagedForLive } from './swBackfillStaging.js';
 
 /**
  * @param {unknown} v
@@ -86,13 +86,18 @@ export async function parkRowsForCapturedLive({ lid, rows, storageKey, storage, 
   if (!id || !Array.isArray(rows) || !rows.length) return 0;
   const existing = await storage.get(storageKey);
   const keep = isSwBackfillStagedForLive(existing, id) ? existing : null;
-  const payload = buildSwBackfillStagedPayload({
+  const { payload, items } = buildSwBackfillStagedWrite({
     lid: id,
     existingStaged: keep,
     newRows: rows,
     stopReason: keep ? /** @type {{ stopReason?: unknown }} */ (keep).stopReason : '',
     now
   });
+  // 30,000 行からあふれた古い行(spill)を先に書き、本体(spill の鍵を覚える)を後に書く。
+  //   本体の書き込みが失敗しても spill は残るだけ(呼び出し側が行を持ち直す=重なっても捨てない)。
+  for (const [key, value] of Object.entries(items)) {
+    if (value !== payload) await storage.set(key, value);
+  }
   await storage.set(storageKey, payload);
   return payload.rows.length;
 }

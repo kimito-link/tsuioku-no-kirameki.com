@@ -17,7 +17,7 @@ import { TAIL_MAX_ROWS, tailStorageKey } from './commentTailBuffer.js';
 import { mergeTailRowsIntoDisplay } from './mergeTailRowsIntoDisplay.js';
 import { parseArrivalCommentText } from './parseArrivalComment.js';
 import { ytExportRowsAtPostedTime } from './youtube/ytPostedAt.js';
-import { isSwBackfillStagedForLive, swBackfillStagedKey } from './swBackfillStaging.js';
+import { isSwBackfillStagedForLive, swBackfillSpillRows, swBackfillStagedKey, swBackfillStagedSpillKeys } from './swBackfillStaging.js';
 
 /** 書き出しの本体読み。視聴中は組み立てに数秒かかることがある。短い時間切れでテールだけに落ちない。 */
 export const EXPORT_COMMENT_READ_TIMEOUT_MS = 20_000;
@@ -81,6 +81,9 @@ export function mergeStagedRowsIntoDisplay(rows, staged, lv, nowMs) {
   return mergeTailRowsIntoDisplay(Array.isArray(rows) ? rows : [], add, { liveId: lv, lookbackAll: true });
 }
 
+/** @param {unknown} r */
+const commentNoOf = (r) => (r && typeof r === 'object' ? String(/** @type {any} */ (r).commentNo ?? '').trim() : '');
+
 /**
  * @param {string} lv
  * @param {unknown[]} rows
@@ -91,7 +94,17 @@ async function withStagedRows(lv, rows, getMany, nowMs) {
   try {
     const key = swBackfillStagedKey(lv);
     const bag = await getMany([key]);
-    return mergeStagedRowsIntoDisplay(rows, bag ? bag[key] : null, lv, nowMs);
+    const staged = bag ? bag[key] : null;
+    // 本体の 30,000 行からあふれた古い行(spill の鍵)も、古い順に本体の前へつないで重ねる。
+    const spillKeys = isSwBackfillStagedForLive(staged, lv) ? swBackfillStagedSpillKeys(staged, lv) : [];
+    if (!spillKeys.length) return mergeStagedRowsIntoDisplay(rows, staged, lv, nowMs);
+    const spillBag = (await getMany(spillKeys)) || {};
+    const spillRows = spillKeys.flatMap((k) => swBackfillSpillRows(spillBag[k], lv));
+    // spill へ移した後に同じ番号がもう一度取り置かれていたら、新しい側(本体)の1行だけにする。
+    const baseNos = new Set(/** @type {{ rows: unknown[] }} */ (staged).rows.map(commentNoOf).filter(Boolean));
+    const older = spillRows.filter((r) => { const no = commentNoOf(r); if (!no) return true; if (baseNos.has(no)) return false; baseNos.add(no); return true; });
+    const all = older.concat(/** @type {{ rows: unknown[] }} */ (staged).rows);
+    return mergeStagedRowsIntoDisplay(rows, { .../** @type {object} */ (staged), rows: all }, lv, nowMs);
   } catch {
     return rows; // 取り置きは任意(読めなければ本体のみ)
   }
