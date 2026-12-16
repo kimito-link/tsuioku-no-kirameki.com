@@ -407,7 +407,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 392</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 394</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -480,6 +480,7 @@
 - `src/extension/venueSeatDrag.js` — 席の上を押したまま動かすと会場が縦に送れる。判定は lib の venueDragScroll.js。
 - `src/extension/venueSeatFaceBox.js` — 会場の席の顔(<img>)を小さな箱で包み、顔画像が届くたび・顔の見た目が切り替わるたびに会場全体が組み直されるのを止める
 - `src/extension/venueSeatingBackdropDom.js` — 会場の席の箱(.nlsb-seating)のうち、下が映像でない所だけ濃い面を敷く(判定は src/lib/venueSeatingBackdrop.js)。
+- `src/extension/venueUserScale.js` — 会場の「大きさ」をボタンと Ctrl+ホイールで変え、選んだ段をこの PC に残す。
 - `src/extension/venueVideoGrid.js` — 会場モードの「動画のページ」だけに出す、席+吹き出し(DOM の配線)。
 - `src/extension/viewerBehaviorBoardPaint.js` — 視聴者の行動ボードを、既にある storage の変化だけを見て塗る。
 - `src/extension/viewerBehaviorLiveLayout.js` — 視聴者の行動を、配信モードと同じ数字の帯と、同じ応援アイコン列で描く。
@@ -559,7 +560,7 @@
 - `src/lib/giftRankStripConfig.js` — ギフト貢献／応援ストリップに並べる行の上限。
 - `src/lib/giftSenderObservation.js` — v0.1.214: anonymous gift（userId 空）も nickname を bucket key にして
 - `src/lib/giftSidebarRankTabPick.js` — ギフトサイドバー内から「貢献度ランキング」タブ相当の要素を選ぶ。
-- `src/lib/giftStorageRmw.js` — ギフトの storage 更新(get→merge→set)を有界化する共通ヘルパー(content-entry から移設)。
+- `src/lib/giftStorageRmw.js` — 読み込みが timeout したときに読み直すまでの待ち(ms)。長さ = 読み直す回数。
 - `src/lib/giftSubAppFrameSource.js` — v0.1.230: iframe relay の送信元 frame URL を意味のあるカテゴリに分類する純関数群。
 - `src/lib/giftSubAppHistoryBlocksHtml.js` — ギフトサブアプリ履歴パネル（renderGiftSubAppHistoryPanel の本体ブロック群）の HTML を組む純関数。
 - `src/lib/giftSubAppIframeDomShape.js` — gift sub-app iframe（gift/koken/audition.nicovideo.jp）内の scrape が 0 件の
@@ -747,6 +748,7 @@
 - `src/lib/venueResidents.js` — 会場モードの常駐3キャラ(りんく・こん太・たぬ姉)の描画モデル(純関数)。
 - `src/lib/venueRevealOfficialComposer.js` — 会場モードから公式のコメント欄へ送るとき、公式の欄へ操作を通す。
 - `src/lib/venueRoster.js` — 2026-06-14 ユーザー要望「今会場にいるメンバーを視覚的に確認できるボタン・AIも人間も検証
+- `src/lib/venueScale.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/venueSeatDomState.js` — 【層】L0 判定層(DOM を触るが「値が違うときだけ書く」だけの薄い部品。chrome.*・storage・fetch は無い)
 - `src/lib/venueSeatingBackdrop.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/venueSeatLinkParity.js` — 会場タイルの「リンク欠落」実害確定計器(診断先行アプローチ)。
@@ -1943,7 +1945,8 @@
 - `v0.1.2488` 2026-12-16 — 通信で届いたコメントに184と会員種別の印を残します
 - `v0.1.2485` 2026-12-15 — ポップアップの人数がレポートと同じ数になりました
 
-### 🏟 会場・席 (7版)
+### 🏟 会場・席 (8版)
+- `v0.1.2503` 2026-12-16 — 保存が混み合った時のギフトが消えないように
 - `v0.1.2501` 2026-12-16 — メディアキットの応援者から配信者本人を外しました
 - `v0.1.2500` 2026-12-16 — 応援タイムラインの「◯日前」の誤表示を直しました
 - `v0.1.2499` 2026-12-16 — 数字が無い欄は会場に出さないようにしました
@@ -1952,7 +1955,8 @@
 - `v0.1.2491` 2026-12-16 — 会場をマウスなしでも動かせるようになりました
 - `v0.1.2484` 2026-12-15 — レポートとマーケ分析のコメント速度と区間をそろえました
 
-### 🎁 ギフト (4版)
+### 🎁 ギフト (5版)
+- `v0.1.2503` 2026-12-16 — 保存が混み合った時のギフトが消えないように
 - `v0.1.2502` 2026-12-16 — ギフト取得の詰まり警告と時間帯の図を直しました
 - `v0.1.2493` 2026-12-16 — YouTube のメンバーギフトを件数で数えます
 - `v0.1.2485` 2026-12-15 — ポップアップの人数がレポートと同じ数になりました
@@ -1970,8 +1974,7 @@
 - `v0.1.2496` 2026-12-16 — 会場に縦のスクロールバーを付けました
 - `v0.1.2491` 2026-12-16 — 会場をマウスなしでも動かせるようになりました
 
-### その他 (4版)
+### その他 (3版)
 - `v0.1.2494` 2026-12-16 — YouTube で消されたコメントを数えなくなります
 - `v0.1.2492` 2026-12-16 — アーカイブのチャットの横の欄の書き出しの時刻を直しました
 - `v0.1.2489` 2026-12-16 — プレミアム会員と一般会員の印を正しく付けます
-- `v0.1.2483` 2026-12-15 — 前回の配信の同時接続が、配信中の一番多い数に
