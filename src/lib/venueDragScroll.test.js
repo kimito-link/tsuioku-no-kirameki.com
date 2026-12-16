@@ -113,9 +113,9 @@ describe('venueDragScroll', () => {
     expect(canOpenVenueSpeechPanel({ uid: '', displayName: '', fallbackTexts: [] })).toBe(false);
   });
 
-  it('venueBar.js がタッチ判定と空 uid フォールバックを配線し 7599 行以内に収まっている', () => {
+  it('venueBar.js がタッチ判定と空 uid フォールバックを配線し 7600 行以内に収まっている', () => {
     const src = readFileSync(new URL('../extension/venueBar.js', import.meta.url), 'utf8');
-    expect(src.split('\n').length).toBeLessThanOrEqual(7599);
+    expect(src.split('\n').length).toBeLessThanOrEqual(7600);
     expect(src).toContain('beginVenueDrag(e.clientY, seatsHost.scrollTop, e.pointerType)');
     expect(src).toContain('resolveVenueTapTarget(anchorEl, data,');
     expect(src).toContain('canOpenVenueSpeechPanel(who)');

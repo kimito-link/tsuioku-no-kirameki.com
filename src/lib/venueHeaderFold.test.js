@@ -117,6 +117,19 @@ describe('createVenueHeaderFold', () => {
     expect(countVenueHeaderFoldItems(header)).toBe(statCount);
     expect(fold.el.textContent).toBe(`▴ ほか ${statCount}件`);
   });
+
+  it('数字が無くて hidden の欄は件数に入れない', () => {
+    const { header, strip } = mountHeader();
+    const fold = createVenueHeaderFold(document);
+    header.appendChild(fold.el);
+    const hidden = strip.el.querySelector('.nlsb-stat');
+    if (!(hidden instanceof HTMLElement)) throw new Error('stat missing');
+    hidden.hidden = true;
+    fold.paint();
+    const visible = header.querySelectorAll('.nlsb-stat:not([hidden])').length;
+    expect(countVenueHeaderFoldItems(header)).toBe(visible + 2);
+    expect(fold.el.textContent).toBe(`▾ ほか ${visible + 2}件`);
+  });
 });
 
 describe('会場への配線', () => {

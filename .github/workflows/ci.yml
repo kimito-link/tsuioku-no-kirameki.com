@@ -67,12 +67,19 @@ jobs:
           npm run tree-map:check
           npm run site-health:check
           npm run check:tracked-imports
+          npm run check:unbuilt-edits:selftest
           npm run check:forbidden-wording
           npm run check:css-contrast
           npm run check:agent-bootstrap
 
       - name: Verify (tests, lint, typecheck, build)
         run: npm run verify
+
+      # 2026-12-15 #1473: どの束にも入っていない sidepanel-entry.js・ytReportHtml.js だけを直し、利用者に何も届かなかった。
+      #   束に入っているかは、直前の npm run verify の build が書いた .dist-fingerprint.json(esbuild の metafile)で決める。
+      - name: PR が どの束にも入らないファイルを書き換えていないか
+        if: github.event_name == 'pull_request'
+        run: node scripts/check-unbuilt-edits.mjs --base HEAD^1
 
   e2e:
     needs: test-and-build
