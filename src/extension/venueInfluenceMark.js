@@ -129,3 +129,79 @@ export function createVenueInfluenceMark(hooks) {
     },
   };
 }
+
+const INFLUENCE_STYLE_ID = 'nlsb-influence-style';
+/** @type {WeakMap<object, any>} */
+const SPEECH_ON_BUBBLE = new WeakMap();
+/** @type {{ listener: (changes: any, areaName: string) => void, load: () => void } | null} */
+let wiredInfluence = null;
+
+/**
+ * 吹き出しに発言者を覚えて、層へ足した瞬間に印を付けられるようにする。
+ * 受け取った要素をそのまま返す(会場側の appendChild の型を保つ)。
+ * @template {object} T
+ * @param {T} element
+ * @param {any} speech
+ * @returns {T}
+ */
+export function noteVenueBubbleSpeech(element, speech) {
+  SPEECH_ON_BUBBLE.set(element, speech);
+  return element;
+}
+
+function ensureInfluenceStyle() {
+  const doc = typeof document !== 'undefined' ? document : null;
+  if (!doc || doc.getElementById(INFLUENCE_STYLE_ID)) return;
+  const style = doc.createElement('style');
+  style.id = INFLUENCE_STYLE_ID;
+  style.textContent = VENUE_INFLUENCE_CSS;
+  (doc.head || doc.documentElement).appendChild(style);
+}
+
+/**
+ * 会場本体に印の処理を置かず、吹き出し層と人数の控えへ配線する。
+ * @param {{
+ *   bubbleLayer: { appendChild: (node: any) => any },
+ *   getVoicePlayer?: () => { enabled?: boolean, enqueue?: (items: unknown[]) => void },
+ *   getLiveId?: () => unknown
+ * }} opts
+ */
+export function wireVenueInfluence(opts) {
+  if (!wiredInfluence) {
+    const mark = createVenueInfluenceMark(opts);
+    ensureInfluenceStyle();
+    const layer = opts.bubbleLayer;
+    if (layer) {
+      const orig = layer.appendChild.bind(layer);
+      layer.appendChild = (node) => {
+        const out = orig(node);
+        const speech = node ? SPEECH_ON_BUBBLE.get(node) : undefined;
+        if (speech) mark.attach(/** @type {HTMLElement} */ (node), speech, Date.now());
+        return out;
+      };
+    }
+    wiredInfluence = {
+      load: () => mark.load(),
+      listener: (changes, areaName) => {
+        if (areaName === 'local') mark.noteStorage(changes);
+      },
+    };
+  }
+  try {
+    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged) {
+      chrome.storage.onChanged.removeListener(wiredInfluence.listener);
+      chrome.storage.onChanged.addListener(wiredInfluence.listener);
+    }
+  } catch { /* 拡張が無い */ }
+  wiredInfluence.load();
+}
+
+/** 会場の読み上げを止めたとき、人数の控えの購読も外す。 */
+export function unwireVenueInfluence() {
+  if (!wiredInfluence) return;
+  try {
+    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged) {
+      chrome.storage.onChanged.removeListener(wiredInfluence.listener);
+    }
+  } catch { /* 拡張が無い */ }
+}
