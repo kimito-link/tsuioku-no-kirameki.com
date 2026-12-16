@@ -4516,6 +4516,18 @@
       ]
     },
     {
+      "file": "src/extension/venueHeaderFoldMount.js",
+      "featureCount": 2,
+      "features": [
+        "content",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/extension/venueKeyScroll.js",
       "featureCount": 2,
       "features": [
@@ -6149,6 +6161,18 @@
     },
     {
       "file": "src/lib/venueGiftVoiceItem.js",
+      "featureCount": 2,
+      "features": [
+        "content",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/venueHeaderFold.js",
       "featureCount": 2,
       "features": [
         "content",
