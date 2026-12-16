@@ -569,6 +569,7 @@ import {
   swBackfillStagedKey
 } from '../lib/swBackfillStaging.js';
 import { foldSwBackfillStagingOnce } from '../lib/swBackfillStagingFold.js';
+import { createPersistRowLiveIdTags, normalizePersistLiveId, partitionRowsByCapturedLiveId, parkRowsForCapturedLive } from '../lib/persistRowLiveIdRoute.js';
 import {
   KEY_BACKFILL_SW_MODE,
   shouldTriggerSwBackfill
@@ -10987,6 +10988,8 @@ let tailMainCount = 0;
 /** メインへ未畳み込みの enriched 生行（in-memory・テールキーと同期） */
 /** @type {Array<object>} */
 let tailRowsBuffer = [];
+/** 保存待ちの行 → 拾った配信(書く瞬間の liveId ではなく、拾った配信の記録へ書く・persistRowLiveIdRoute.js)。 */
+const persistRowLiveIdTags = createPersistRowLiveIdTags();
 /** 直近に畳み込んだ時刻 */
 let lastTailCompactAt = Date.now();
 /** persistCommentRowsImpl が compaction 後に書き込んだメイン件数を受け渡す（同期更新） */
@@ -12031,6 +12034,40 @@ async function flushCommentTailNow(opts = {}) {
   await guarded;
 }
 
+/** 今の配信でない行を、その配信の取り置き(nls_swbf_staged_<lv>)へ足す。その配信を開いたタブが畳み込む。書けなければ持ち直す(捨てない)。 */
+async function parkPersistRowsForLive(lid, rows) {
+  const storage = { get: async (/** @type {string} */ key) => (await chrome.storage.local.get(key))?.[key], set: (/** @type {string} */ key, /** @type {unknown} */ value) => chrome.storage.local.set({ [key]: value }) };
+  try {
+    await runStorageOpWithTimeout(() => parkRowsForCapturedLive({ lid, rows, storageKey: swBackfillStagedKey(lid), storage, now: Date.now() }), INGEST_TIMING.persistWriteTimeoutMs * 2);
+    console.debug(formatPipelinePhase('park_other_live', { liveId: lid, rows: rows.length }));
+    _swStagingFoldedForLiveId = ''; // 同じ配信へ戻ったとき(liveId が一瞬空になっただけ等)、1回 latch に阻まれず畳み込む
+  } catch {
+    retainPersistRowsUntilWritten(rows);
+  }
+}
+
+/** 書けなかった行を少し後にコアレッサへ戻す(拾った配信の印は付いたまま=次も同じ配信へ書く)。 */
+function retainPersistRowsUntilWritten(/** @type {unknown[]} */ rows) {
+  setTimeout(() => {
+    try { persistCoalescer.enqueue(rows); } catch { /* no-op */ }
+  }, 800);
+}
+
+/**
+ * コアレッサ flush: 行を拾った配信で分け、今の配信の行だけ記録へ、他の配信の行はその配信の取り置きへ。
+ * (以前は書く瞬間の liveId へ全部書いたので、配信を移った直後に前の配信のコメントが混ざっていた)
+ * @param {ParsedCommentRow[]} batch
+ */
+async function flushBatchByCapturedLiveId(batch) {
+  const lid = normalizePersistLiveId(liveId);
+  const { current, parked } = partitionRowsByCapturedLiveId(batch, lid, persistRowLiveIdTags.lidOf);
+  for (const [own, rows] of parked) await parkPersistRowsForLive(own, rows);
+  if (!current.length) return;
+  await flushBatchViaTail(/** @type {ParsedCommentRow[]} */ (current));
+  // 書いている間に配信が替わると、flushBatchViaTail は書かずに抜けることがある。二重は畳み込みで消えるので取り置く。
+  if (lid && normalizePersistLiveId(liveId) !== lid) await parkPersistRowsForLive(lid, current);
+}
+
 const MIN_PERSIST_INTERVAL_MS = INGEST_TIMING.coalescerMinMs;
 const PERSIST_BURST_THRESHOLD = INGEST_TIMING.coalescerBurstThreshold;
 // 複数 watch タブの巨大書込で共有レンダラを固めないよう、保存件数に応じて間隔を伸ばす。
@@ -12042,7 +12079,7 @@ const persistCoalescer = createPersistCoalescer(
     // storage 操作は個別 timeout 済みで、通常はこのガード前に完了する。
     const guarded = persistCommentRowsChain.then(() =>
       runStorageOpWithTimeout(
-        () => flushBatchViaTail(batch),
+        () => flushBatchByCapturedLiveId(batch),
         INGEST_TIMING.persistWriteTimeoutMs * 4
       ).catch((err) => {
         if (err === STORAGE_OP_TIMED_OUT) {
@@ -12273,6 +12310,7 @@ function persistCommentRows(rows, opts = {}) {
     _commentIngestSourceCounters.unknown += incBy;
   }
   stampArrivalCapture(filtered, sourceKey);
+  persistRowLiveIdTags.tag(filtered, liveId); // 再投入の行は最初に拾った配信のまま(上書きしない)
   persistCoalescer.enqueue(/** @type {ParsedCommentRow[]} */ (filtered));
   try { noteAnonIdsForNumbering(liveId || '', filtered); } catch { /* 匿名の番号を登場順に振る台帳へ(anonNumberClient.js)。記録に影響させない */ }
   // v0.1.752 会場リアルタイム化: 会場(同一 content script)へ新着を in-memory で即流す。
@@ -12440,7 +12478,8 @@ async function readStorageBagWithRetryMeta(readFn, opts = {}) {
 function requeuePersistAfterStorageStall(rows, opts = {}) {
   if (!rows?.length) return;
   const retryCount = Math.max(0, Number(opts?.retryCount) || 0);
-  if (retryCount >= 2) return;
+  // 打ち切っても捨てない(今は retryCount がコアレッサを通ると消えるので、ここには届かない)。
+  if (retryCount >= 2) return retainPersistRowsUntilWritten(rows);
   const delay = 400 + retryCount * 400;
   setTimeout(() => {
     persistCommentRows(rows, { source: opts?.source, retryCount: retryCount + 1 });
@@ -12464,6 +12503,7 @@ async function persistCommentRowsImpl(rows, opts = {}) {
   ) {
     return { ok: false, wrote: false, count: 0 };
   }
+  persistRowLiveIdTags.tag(rows, liveId); // 時間切れで再投入した行を、移った先の配信へ書かない
   // v0.1.487: スクロール中は重い read/merge/write を後ろ倒しし、体感のカクつきを抑える。
   // v0.1.497: 判定を lastGenuineUserScrollAt（wheel/touch/キーのみ）に変更。以前は
   //   lastUserInitiatedScrollAt を見ていたが、これは scroll イベント（capture）でも更新され、
@@ -12532,6 +12572,8 @@ async function persistCommentRowsImpl(rows, opts = {}) {
             retryCount: retryCount + 1
           });
         }, delay);
+      } else if (!opts?.__noRequeue) {
+        retainPersistRowsUntilWritten(rows); // 打ち切っても捨てない(上と同じく今は届かない)
       }
     };
     let existing;
