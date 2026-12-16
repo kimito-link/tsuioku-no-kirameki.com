@@ -406,8 +406,7 @@ import { KEY_STAT_CARDS_MIRROR } from '../lib/statCardsMirrorKey.js';
 import { createVenueVideoGrid, VENUE_VIDEO_GRID_CSS } from './venueVideoGrid.js';
 import { createVenueOfficialBoard, VENUE_OFFICIAL_BOARD_CSS } from './venueOfficialBoard.js'; import { VENUE_FIT_CSS, venueBoxMaxHeightCss } from '../lib/venueFit.js'; import { buildVenueStatStripModel, createVenueStatStrip, VENUE_STAT_STRIP_CSS, VENUE_STAT_STRIP_FACE_PATHS, venueVoicePageGate } from '../lib/venueStatStrip.js'; import { venuePlatformOfLiveId } from '../lib/platform/venuePagePlatform.js';
 import { createVenueStatSelfPoller, createStatMirrorLiveness, requestWatchSnapshotViaTabs } from '../lib/venueStatCardsSelf.js';
-import { reusedRuntimeUrl } from '../lib/intlReuse.js'; import { mountVenueFirstHint } from './venueFirstHint.js'; // 初回だけ「記録しています」の吹き出し
-import { mountVoicevoxGuideHint } from './voicevoxGuideHint.js'; // VOICEVOX への案内(会場ボタンの横)
+import { reusedRuntimeUrl } from '../lib/intlReuse.js'; import { mountVenueFirstHint } from './venueFirstHint.js'; import { mountVoicevoxGuideHint } from './voicevoxGuideHint.js'; // 初回だけ「記録しています」の吹き出し・VOICEVOX への案内
 import { bindEmotionColorOverrideStorage } from './emotionColorOverrideBind.js';
 
 bindEmotionColorOverrideStorage();
@@ -3378,16 +3377,11 @@ export function mountVenueBarButton(options = {}) {
   const venueVoiceWarmup = createVoicevoxWarmup(); // 初めての声を合成前に読み込む(voiceWarmup.js)
   wireVoiceQualitySetting(); // 2026-10-29: 声の音質(既定16kHz・高音質24kHz)
   const hiddenSpeechBuf = createVenueHiddenSpeechBuffer({ maxKeep: 3 });
-  /** @type {{ update: (state?: any) => void, destroy: () => void } | null} */
-  let venueVoicevoxGuide = null;
+  let venueVoicevoxGuide = /** @type {{ update: (state?: any) => void } | null} */ (null);
   const voicePlayer = new VoicePlayer({
     storage: typeof chrome !== 'undefined' && chrome.storage ? chrome.storage.local : null,
     storageOnChanged: typeof chrome !== 'undefined' && chrome.storage ? chrome.storage.onChanged : null, // P2: 音量の追従
-    onDiag: (/** @type {import('../lib/voiceDiag.js').VoiceDiagState} */ diag) => {
-      // 案内の表示回数を先に数え、その値を同じ書き込みに載せる(3秒後の trailing まで待たない)。
-      venueVoicevoxGuide?.update(diag);
-      publishVenueVoiceDiag(diag);
-    },
+    onDiag: (/** @type {import('../lib/voiceDiag.js').VoiceDiagState} */ diag) => { venueVoicevoxGuide?.update(diag); publishVenueVoiceDiag(diag); }, // 案内の表示回数を同じ書き込みに載せる
     onToggle: (/** @type {boolean} */ enabled, /** @type {boolean} */ readNameEnabled, /** @type {boolean} */ toggleBusy) => {
       pickupVoice.noteWanted(enabled);
       if (!open) voicePlayer.diag.venueGate = enabled ? 'headless' : (voicePlayer.readingWanted ? 'headless-waiting-engine' : 'panel-closed');
@@ -3429,9 +3423,7 @@ export function mountVenueBarButton(options = {}) {
     fetchSynthesizeVoice: withVoiceWarmup(venueVoiceWarmup, synthesizeVoice), // 初めての声は合成の前に読み込む
     resolveVoice: resolveVoiceForUser
   });
-  // 2026-12-16: VOICEVOX への案内(会場を閉じていても見える・venueFirstHint と同じ置き方)。
-  venueVoicevoxGuide = mountVoicevoxGuideHint(toggle, { diag: voicePlayer.diag, onDiag: publishVenueVoiceDiag, avoidSelector: '#nlsb-first-hint' });
-  venueVoicevoxGuide?.update();
+  venueVoicevoxGuide = mountVoicevoxGuideHint(toggle, { diag: voicePlayer.diag, onDiag: publishVenueVoiceDiag, avoidSelector: '#nlsb-first-hint' }); venueVoicevoxGuide?.update(); // VOICEVOX への案内(会場を閉じていても見える)
   wireVoiceWarmupHooks(venueVoiceWarmup, () => !voicePlayer.playing && voicePlayer.queue.length === 0, () => voicePlayer.diag, chromeVoiceEngineLink()); // 裏の読み込みは両ページとも手が空いた時だけ
   wireVenueVoiceTestHook(voicePlayer); // 読み上げ試験の入口(開発版だけ)+鳴らない理由の計器(voiceTestHook.js)
   // v0.1.1794: 同じ配信をコメビュでも読んでいる時は、先に読み始めた方だけが読む(開いて ON の間だけ名乗る・voiceReaderLease.js)。
@@ -7394,11 +7386,7 @@ export function mountVenueBarButton(options = {}) {
     try {
       document.documentElement.classList.toggle('nlsb-venue-open', open);
     } catch { /* documentElement 不在環境でも会場は止めない */ }
-    // 開いている間は帯に同じ一言が出るので案内を出さない。閉じたときに改めて判定して出す。
-    //   離脱(bfcache)の setOpen(false) では、見ていない案内の表示回数を数えないよう触らない。
-    if (!open && !isPageHidden()) {
-      try { venueVoicevoxGuide?.update(voicePlayer.diag); } catch { /* 案内の失敗で会場を止めない */ }
-    }
+    if (!open && !isPageHidden()) venueVoicevoxGuide?.update(voicePlayer.diag); // 開いている間は帯に同じ一言。閉じたら判定(離脱では数えない)
     toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
     stage.setAttribute('aria-hidden', open ? 'false' : 'true');
     // キャラライブは会場と同じ寿命。閉じている間は描画も止める(CPU を食わせない)。

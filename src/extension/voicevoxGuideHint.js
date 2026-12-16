@@ -277,7 +277,8 @@ export function mountVoicevoxGuideHint(anchor, deps = {}) {
       })();
     }
 
-    return { update, destroy };
+    // 案内の失敗で会場・コメビュを止めない(呼び出し側に try を書かせない)。
+    return { update: (/** @type {any} */ st) => { try { update(st); } catch { /* no-op */ } }, destroy };
   } catch {
     return null;
   }

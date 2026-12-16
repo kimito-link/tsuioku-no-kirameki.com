@@ -506,9 +506,8 @@ export default [
     // v0.1.2045: 会場の数字の帯に、ページのサービス名を渡す配線(+1)。出し分けは lib の venueStatStrip.js。
     // v0.1.2270(TNKC-50): 動画のページだけの席+吹き出しの配線(+10: import1行・CSS1行・作る7行・切替時の後始末1行)。中身は venueVideoGrid.js と lib の videoVenueGrid.js。
     // v0.1.2270(TNKC-50): 動画のページだけの席+吹き出しの配線(+10: import1行・CSS1行・作る7行・後始末1行)。中身は venueVideoGrid.js と lib の videoVenueGrid.js。
-    // 2026-12-16: VOICEVOX への案内(会場ボタンの横)の配線と、そのレビュー指摘の修正(閉じたときの再判定・onDiag の順・離脱を見ない)で 7569 行。中身は extension/voicevoxGuideHint.js と lib の voicevoxGuide.js。
     files: ['src/extension/venueBar.js'],
-    rules: { 'max-lines': ['error', { max: 7569, skipBlankLines: false, skipComments: false }] }
+    rules: { 'max-lines': ['error', { max: 7555, skipBlankLines: false, skipComments: false }] }
   },
   {
     // 安全網のみ。分割は別地図。
