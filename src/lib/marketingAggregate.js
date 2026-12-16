@@ -300,7 +300,8 @@ export function aggregateMarketingReport(comments, liveId, opts = {}) {
   /** @type {Map<number, { count: number, uids: Set<string> }>} */
   const bucketMap = new Map();
   for (const c of engagementComments) {
-    const t = c.capturedAt || 0;
+    const t = Number(c.capturedAt) || 0;
+    if (!(t > 0)) continue; // 時刻の無い行(古い/取り込み)は1分ごとの山に入れない(件数の合計には入る)
     const minute = Math.floor((t - minT) / 60000);
     const uid = c.userId || `anon:${(c.commentNo || '').slice(0, 12)}`;
     let b = bucketMap.get(minute);
@@ -348,6 +349,7 @@ export function aggregateMarketingReport(comments, liveId, opts = {}) {
   /** @type {number[]} */
   const hourDistribution = new Array(24).fill(0);
   for (const t of timestamps) {
+    if (!(t > 0)) continue; // 時刻0は JST で「9時」に化ける。時刻の無い行は時間帯に入れない
     const h = new Date(t).getHours();
     hourDistribution[h]++;
   }

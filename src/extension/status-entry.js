@@ -285,6 +285,7 @@ import { acquireStatusPublisherLock, isStatusPublisherMode } from '../lib/status
 import { shouldRunPublisherTick, statusRefreshIntervalMs } from '../lib/statusRefreshInterval.js';
 // ★v0.1.1389: 33セルを症状の言葉(コメント記録/人の識別/レーン/公式値/演出/健全性)で枠に分ける。
 import { groupHealthCells, summarizeGroup } from '../lib/healthCellGroups.js';
+import { liveElapsedMsFromLives } from '../lib/statusLiveElapsed.js';
 
 /** 自動更新間隔(ms)。 */
 // v0.1.1698: 見えない送信担当(?publisher=1)は10秒周期(送信間隔120秒に影響しない)。通常の状態画面は従来どおり2秒。
@@ -2124,11 +2125,8 @@ function renderAll({ extrasAgeMs, lvList, summaries, fastDiag, popupDiag, backfi
    *   → [[unwired-judgement-is-systemic-2026-08-12]]
    */
   const _popupSnapForCells = popupDiag?.popup ?? popupDiag;
-  const _liveElapsedMs = (() => {
-    // 「取得中」が詰まりかどうかは配信の経過時間で決まる(giftAdPipelineCensus)。
-    const openedAt = Number(livesData?.[0]?.openTime || livesData?.[0]?.startedAt || 0);
-    return openedAt > 0 ? Math.max(0, Date.now() - openedAt) : 0;
-  })();
+  // 「取得中」が詰まりかどうかは配信の経過時間で決まる(giftAdPipelineCensus)。経過は elapsedSec(秒)だけにある。
+  const _liveElapsedMs = liveElapsedMsFromLives(livesData);
   const _mirrorAgeMs = (() => {
     const cap = Number(laneMirror?.capturedAt || 0);
     return cap > 0 ? Math.max(0, Date.now() - cap) : 0;

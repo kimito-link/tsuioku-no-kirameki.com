@@ -370,3 +370,40 @@ describe('aggregateMarketingReport - liveId 表記 / avatar 補正', () => {
     });
   });
 });
+
+describe('時刻の無い行は時間帯の図に入れない(古い/取り込みの行・JST で9時に化けていた)', () => {
+  function rowAt(no, uid, capturedAt) {
+    return { id: `t-${no}`, liveId: 'lv1', commentNo: String(no), text: `c${no}`, userId: uid, nickname: '', avatarUrl: '', selfPosted: false, capturedAt };
+  }
+  const d = new Date();
+  const at10 = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 10, 15).getTime();
+  const at11 = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 11, 15).getTime();
+  const comments = [rowAt(1, 'u1', at10), rowAt(2, 'u2', at11), rowAt(3, 'u3', undefined)];
+
+  it('★10時と11時に1件ずつ・時刻0(JST なら9時)のマスは0・時間帯の合計は2', () => {
+    const r = aggregateMarketingReport(comments, 'lv1');
+    expect(r.hourDistribution[10]).toBe(1);
+    expect(r.hourDistribution[11]).toBe(1);
+    expect(r.hourDistribution[new Date(0).getHours()]).toBe(0);
+    expect(r.hourDistribution.reduce((a, b) => a + b, 0)).toBe(2);
+  });
+
+  it('★1分ごとの山にも時刻の無い行を入れない(合計2)・時間に依らない合計は3のまま', () => {
+    const r = aggregateMarketingReport(comments, 'lv1');
+    expect(r.timeline.reduce((a, b) => a + b.count, 0)).toBe(2);
+    expect(r.totalComments).toBe(3);
+  });
+
+  it('★7日を超える記録でも、時刻の無い行の塊を「一番多い分」にしない', () => {
+    const day = 24 * 60 * 60 * 1000;
+    const long = [
+      rowAt(1, 'u1', at10 - 8 * day),
+      rowAt(2, 'u2', at10),
+      rowAt(3, 'u3', undefined),
+      rowAt(4, 'u4', undefined)
+    ];
+    const r = aggregateMarketingReport(long, 'lv1');
+    expect(r.peakMinute).toBeGreaterThanOrEqual(0);
+    expect(r.peakMinuteCount).toBe(1);
+  });
+});
