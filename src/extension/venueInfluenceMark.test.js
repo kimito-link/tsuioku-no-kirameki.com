@@ -1,0 +1,103 @@
+/** @vitest-environment happy-dom */
+import { describe, expect, it } from 'vitest';
+import { createVenueInfluenceMark } from './venueInfluenceMark.js';
+import { INFLUENCE_ANNOUNCE_KEY, INFLUENCE_CACHE_KEY } from '../lib/influentialViewer.js';
+import { followerSamplesStorageKey } from '../lib/platform/followerSampleStore.js';
+
+function faceTile() {
+  const cell = document.createElement('span');
+  cell.className = 'nl-story-userlane-cell';
+  const img = document.createElement('img');
+  img.className = 'nl-story-userlane-avatar';
+  cell.appendChild(img);
+  return { cell, img };
+}
+
+describe('会場の人数', () => {
+  it('控えにある人は全員出し、金色は影響力のある人だけ', () => {
+    const now = Date.now();
+    const mark = createVenueInfluenceMark({ getLiveId: () => 'lv1' });
+    expect(mark.noteStorage({
+      [INFLUENCE_CACHE_KEY]: {
+        newValue: {
+          'nico:40': { count: 40, at: now },
+          'nico:12000': { count: 12000, at: now },
+          'nico:9': { count: null, at: now },
+          'yt:UCownchannelownchannelow': { count: 46900000, at: now },
+          'tw:@twitch': { count: 2512627, at: now },
+          'ww:44510063': { count: 957, at: now },
+          'sr:room40': { count: 40, at: now },
+          'mx:18873012': { count: 3745, at: now },
+        },
+      },
+      [followerSamplesStorageKey('lv1')]: {
+        newValue: [{ at: now, count: 100000, rounded: false }],
+      },
+    })).toBe(true);
+
+    expect(mark.markFor({ userId: '40' })).toEqual({ label: '40', gold: false });
+    expect(mark.markFor({ userId: '12000' })).toEqual({ label: '1.2万', gold: true });
+    expect(mark.markFor({ userId: '9' })).toBeNull();
+    expect(mark.markFor({ userId: 'missing' })).toBeNull();
+    expect(mark.markFor({ ytChannelId: 'UCownchannelownchannelow' })).toEqual({ label: '4690万', gold: true });
+    expect(mark.markFor({ login: 'twitch' })).toEqual({ label: '251.2万', gold: true });
+    expect(mark.markFor({ userId: 'ww:44510063' })).toEqual({ label: '957', gold: false });
+    expect(mark.markFor({ userId: 'sr:room40' })).toEqual({ label: '40', gold: false });
+    expect(mark.markFor({ userId: 'mx:18873012' })).toEqual({ label: '3745', gold: false });
+
+    const quiet = faceTile();
+    const gold = faceTile();
+    const none = faceTile();
+    const people = [
+      { tile: quiet.cell, person: { entry: { userId: '40' } } },
+      { tile: gold.cell, person: { entry: { userId: '12000' } } },
+      { tile: none.cell, person: { entry: { userId: '9' } } },
+    ];
+    mark.patchTiles(people);
+    expect(quiet.cell.querySelector('.nl-influence-tag')?.textContent).toBe('40');
+    expect(quiet.cell.querySelector('.nl-influence-tag')?.className).toBe('nl-influence-tag is-quiet');
+    expect(gold.cell.querySelector('.nl-influence-tag')?.textContent).toBe('1.2万');
+    expect(gold.cell.querySelector('.nl-influence-tag')?.className).toBe('nl-influence-tag');
+    expect(none.cell.querySelector('.nl-influence-tag')).toBeNull();
+    expect(quiet.cell.querySelector('img')).toBe(quiet.img);
+    mark.patchTiles(people);
+    expect(quiet.cell.querySelectorAll('.nl-influence-tag')).toHaveLength(1);
+    expect(gold.cell.querySelectorAll('.nl-influence-tag')).toHaveLength(1);
+    expect(quiet.cell.querySelector('img')).toBe(quiet.img);
+
+    const panel = document.createElement('div');
+    panel.innerHTML = '<span class="nlsb-roster-title"><a href="/user/40">なな</a> の発言</span>';
+    mark.noteSpeechUid('40');
+    mark.paintCounts(panel);
+    expect(panel.querySelector('.nlsb-speech-count')?.textContent).toBe('40');
+    expect(panel.querySelector('.nlsb-speech-count')?.className).toBe('nlsb-speech-count');
+    expect(mark.speechCountHtml('12000')).toBe('<span class="nlsb-speech-count is-gold">1.2万</span>');
+    expect(mark.speechCountHtml('missing')).toBe('');
+  });
+
+  it('読み上げの設定だけでは席を更新しない', () => {
+    const mark = createVenueInfluenceMark({ getLiveId: () => 'lv1' });
+    expect(mark.noteStorage({ [INFLUENCE_ANNOUNCE_KEY]: { newValue: true } })).toBe(false);
+  });
+
+  it('席の数字は控えの人数を付け、上限は無い', () => {
+    const now = Date.now();
+    const mark = createVenueInfluenceMark({ getLiveId: () => 'lv1' });
+    /** @type {Record<string, { count: number, at: number }>} */
+    const cache = {};
+    /** @type {Array<{ entry: { userId: string }, influenceLabel?: string, influenceGold?: boolean }>} */
+    const items = Array.from({ length: 12 }, (_, i) => {
+      const userId = String(20000 + i);
+      cache[`nico:${userId}`] = { count: i === 11 ? 40 : 20000, at: now };
+      return { entry: { userId } };
+    });
+    mark.noteStorage({
+      [INFLUENCE_CACHE_KEY]: { newValue: cache },
+      [followerSamplesStorageKey('lv1')]: { newValue: [{ at: now, count: 100000, rounded: false }] },
+    });
+    mark.stamp(items);
+    expect(items.filter((item) => item.influenceLabel)).toHaveLength(12);
+    expect(items[0].influenceGold).toBe(true);
+    expect(items[11]).toMatchObject({ influenceLabel: '40', influenceGold: false });
+  });
+});

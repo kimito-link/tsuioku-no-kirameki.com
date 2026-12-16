@@ -38,11 +38,31 @@ export const VENUE_SEAT_FACE_BOX_CSS = `
   }
   .${VENUE_SEAT_FACE_BOX_CLASS}__in > .nl-influence-face {
     display: block;
+    position: relative;
     width: 100%;
     height: 100%;
   }
   .${VENUE_SEAT_FACE_BOX_CLASS}__in > .nl-influence-face > .nl-story-userlane-avatar {
     display: block;
+  }
+  .${VENUE_SEAT_FACE_BOX_CLASS}__in .nl-influence-tag {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    padding: 0 2px;
+    border-radius: 3px;
+    background: #8a6410;
+    color: #fff8e6;
+    font-size: 9px;
+    line-height: 1.2;
+    font-weight: 700;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .${VENUE_SEAT_FACE_BOX_CLASS}__in .nl-influence-tag.is-quiet {
+    background: #3c4450;
+    color: #f4f6f8;
+    font-weight: 500;
   }
 `;
 

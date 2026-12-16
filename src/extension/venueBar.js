@@ -4151,8 +4151,7 @@ export function mountVenueBarButton(options = {}) {
   /** v0.1.1645: 発言パネルを開くたびに進める世代。読込(非同期)が戻ったとき、世代が違えば捨てる。 */
   let speechOpenGen = 0;
   const closeSpeechPanel = () => {
-    speechOpenGen += 1; // 読込中に閉じた/別の人を開いた場合、古い読込の結果を捨てさせる
-    speechPanel.hidden = true;
+    speechOpenGen += 1; venueInfluence.noteSpeechUid(''); speechPanel.hidden = true; // 読込中に閉じた/別の人を開いた場合、古い読込の結果を捨てさせる
     document.removeEventListener('click', onSpeechOutsideClick, true);
   };
   /**
@@ -4187,7 +4186,7 @@ export function mountVenueBarButton(options = {}) {
     return (
       `<div class="nlsb-roster-head">` +
       avatar +
-      `<span class="nlsb-roster-title">${linked} の発言${escapeHtml(countNote || '')}</span>` +
+      `<span class="nlsb-roster-title">${linked}${venueInfluence.speechCountHtml(uid)} の発言${escapeHtml(countNote || '')}</span>` +
       noteHtml +
       `<button type="button" class="nlsb-roster-close" aria-label="閉じる">✕</button>` +
       `</div>`
@@ -4240,7 +4239,7 @@ export function mountVenueBarButton(options = {}) {
     if (!canOpenVenueSpeechPanel(who)) return; // uid も名前もコメントも無い空席は開かない
     const avatarSrc = String(who?.avatarSrc || '').trim();
     const statsText = String(who?.statsText || '');
-    const gen = (speechOpenGen += 1);
+    const gen = (speechOpenGen += 1); venueInfluence.noteSpeechUid(uid);
     const head = buildSpeechPanelHeadHtml(uid, name, avatarSrc, '', '');
     speechPanel.innerHTML = `${head}${venueVoicePersonHtml(speechPanel, uid, String(who?.displayName || ''), () => voicePlayer)}<div class="nlsb-roster-list"><div class="nlsb-roster-empty">読み込み中…</div></div>`;
     speechPanel.hidden = false;
@@ -4521,7 +4520,7 @@ export function mountVenueBarButton(options = {}) {
       reactVenueSeatToSpeech(node.seat, streakGlowStage(b.streakCount)); if (b.emotion) applyEmotionTone(node.seat, b.text, { emotion: b.emotion });
     } else b.fallbackAnchor = crowdBubbleAnchor(b.speakerKey);
     bubblePlaceBatch.add(b); } }); const bubblePlaceBatch = createVenueBubblePlaceBatch({ placeMany: placeNewBubbles }); // 置くのは枠ごとに1回まとめて(測る組み直しを1回に)
-  const venueInfluence = createVenueInfluenceMark({ getVoicePlayer: () => voicePlayer, getLiveId: () => activeLiveId || liveIdFromPathname() });
+  const venueInfluence = createVenueInfluenceMark({ getVoicePlayer: () => voicePlayer, getLiveId: () => activeLiveId || liveIdFromPathname(), onCounts: () => venueInfluence.paintCounts(speechPanel) });
   /**
    * @param {{ speakerKey: string, text: string, userId?: string, name?: string, voiceText?: string, segments?: unknown }} speech
    */
@@ -5855,7 +5854,7 @@ export function mountVenueBarButton(options = {}) {
           invalidateStoryUserLaneTierKey(/** @type {any} */ (_laneElByTier)[tierNow]);
         }
       }
-      _seatOwnerTierPrev = seatOwnerTier;
+      _seatOwnerTierPrev = seatOwnerTier; venueInfluence.stamp(visibleLaneItems);
       paintStoryUserLaneDomFilled(
         venueLaneEls,
         venueStoryFaces,
@@ -5929,7 +5928,7 @@ export function mountVenueBarButton(options = {}) {
     // ★venue-exact-parity-SPEC §5-3: 席なし(=uid で席に結びつかなかった)件数を既存ループの
     //   分岐で数える(新規ループを作らない=§7 の予算表)。「段img 19 − 席16 = 3」を
     //   説明済みの差分にするための数値であり、異常ではない(席は装飾・段が正本)。
-    let unseatedThisPaint = 0;
+    let unseatedThisPaint = 0; venueInfluence.beginTiles();
     for (const item of visibleLaneItems) {
       // v0.1.1111: 席なしアイテム(-1)は席装飾の対象外(wrapTileEl と同じ規則で席0を誤装飾しない)。
       const seatIndexRaw = Number(item?._venueSeatIndex);
@@ -5950,7 +5949,7 @@ export function mountVenueBarButton(options = {}) {
       const displayName = seatTitleFor(uid, venueParticipantDisplayName(rawName || item?.title, uid, options.statPlatform)
         || (uid ? anonymousDisplayLabel(uid) : anonymousDisplayLabel(participant.key || `会場${seatIndex + 1}`)));
       const tile = node.seat.querySelector('.nl-story-userlane-cell');
-      if (tile instanceof HTMLElement) node.tile = tile;
+      if (tile instanceof HTMLElement) { node.tile = tile; venueInfluence.noteTile(tile, item); }
       const seatLinkOn = seatLinkFor(uid, isNumericNicoUserId(uid) && nicoUserPageUrl(uid) !== '');
       if (node.next) node.next.link = seatLinkOn;
       // 観測のみ(DOM/データ不変・失敗は握る=描画を止めない)。tileは直前で取得済み=新規クエリ0。
@@ -7066,7 +7065,7 @@ export function mountVenueBarButton(options = {}) {
   };
 
   const handleStorageChange = (/** @type {any} */ changes, /** @type {string} */ areaName) => {
-    if (areaName === 'local') venueInfluence.noteStorage(changes);
+    if (areaName === 'local' && venueInfluence.noteStorage(changes)) venueInfluence.paintCounts(speechPanel);
     if (areaName !== 'local' || !open) return; timeshift.storageChanges(changes, areaName);
     const liveId = liveIdFromPathname();
     if (!liveId) return;

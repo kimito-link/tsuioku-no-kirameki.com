@@ -59,7 +59,7 @@ export function buildStoryUserLaneRenderSignature(input) {
       String(p.profileTier)
     ];
     const influence = String(p.influenceLabel || '');
-    if (influence) fields.push(influence);
+    if (influence) fields.push(`${p.influenceGold ? 'g' : 'q'}:${influence}`);
     return fields.join(FIELD_SEP);
   });
   return `${lid}|${scheme}|${picked.length}${ROW_SEP}${parts.join(ROW_SEP)}${giftSeg}`;

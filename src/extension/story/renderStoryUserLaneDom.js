@@ -21,7 +21,7 @@ import {
 // v0.1.1562: タイル 3 行目(🎁📣💬)の文字列化(純関数・葉lib)。値の合成は popup 側で 1 回だけ行い鏡で運ぶ。
 import { formatLaneTilePulse, formatLaneTileStats } from '../../lib/laneTileStats.js';
 import { buildStoryUserLaneStackAriaLabel } from '../../lib/supportVisualStoryCopy.js';
-import { buildPersonTileEl } from '../../lib/personTileDom.js';
+import { buildPersonTileEl, syncPersonTileInfluence } from '../../lib/personTileDom.js';
 import { setHiddenIfChanged } from '../../lib/domWriteIfChanged.js';
 import { createViewportGate } from '../../lib/avatarPartsComposer.js';
 import { judgeLaneWindow } from '../../lib/laneWindowVerdict.js';
@@ -789,6 +789,7 @@ function makeOrReuseLaneTile(p, i, io, wrapTileEl, reusePool, tileKey, _el) {
   let tileEl;
   if (reused) {
     applyLaneTileStatsAttr(reused, p);
+    syncPersonTileInfluence(reused, p);
     tileEl = reused;
   } else {
     tileEl = buildPersonTileEl(p, io);
@@ -1248,6 +1249,7 @@ function fillLaneTier(el, items, io, wrapTileEl, onSettled, carry) {
     const reused = reuseList && reuseList.length ? reuseList.shift() : null;
     if (reused) {
       applyLaneTileStatsAttr(reused, p);
+      syncPersonTileInfluence(reused, p);
       tileNodes[i] = reused;
       order.push(typeof wrapTileEl === 'function' ? wrapTileEl(reused, p, i) : reused);
       continue;

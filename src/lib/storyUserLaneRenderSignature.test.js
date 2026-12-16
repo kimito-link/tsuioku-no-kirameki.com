@@ -115,6 +115,12 @@ describe('buildStoryUserLaneRenderSignature', () => {
     });
     expect(empty).toBe(plain);
     expect(marked).not.toBe(plain);
-    expect(marked.endsWith(['1.2万'].join(FIELD) + '|G:0') || marked.includes('1.2万')).toBe(true);
+    expect(marked.includes('1.2万')).toBe(true);
+    const gold = buildStoryUserLaneRenderSignature({
+      ...base,
+      picked: [pick({ influenceLabel: '1.2万', influenceGold: true })]
+    });
+    expect(gold).not.toBe(marked);
+    expect(gold.includes('g:1.2万')).toBe(true);
   });
 });
