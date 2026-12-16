@@ -125,7 +125,8 @@ import {
   settleTailAfterMainWrite,
   knownStoredFloor,
   BIG_MAIN_THRESHOLD,
-  TAIL_MAX_ROWS,
+  tailOverflowDroppedCount,
+  tailOverflowErrorMessage,
   TAIL_BULK_BYPASS_MIN_ROWS,
   COMMENT_NO_LESS_COMPACT_MIN
 } from '../lib/commentTailBuffer.js';
@@ -11595,11 +11596,12 @@ async function bufferRowsToTail(rows) {
   // v0.1.696: クランプで古い行が落ちたら、既知キーを生存行から再構築する(毒の解除)。
   //   落ちた行のキーが残ると同じ行は再取得でも門前払い=永久欠落していた。再構築でmain畳み込み
   //   済みキーは失うが、その再流入は下流のchunk側dedupeが弾くので正しさは保たれる。
-  if (tailLenBefore + fresh.length > TAIL_MAX_ROWS && tailRowsBuffer.length === TAIL_MAX_ROWS) {
+  // 落とすのは安全の天井(TAIL_HARD_MAX_ROWS)を超えたときだけ。落としたら保存失敗の帯に出す(黙って捨てない)。
+  const tailDropped = tailOverflowDroppedCount(tailLenBefore, fresh.length, tailRowsBuffer.length);
+  if (tailDropped > 0) {
     tailKnownCommentNoKeys = collectCommentNoKeys(liveId, tailRowsBuffer);
-    console.debug(formatPipelinePhase('tail_clamp_rebuild', {
-      dropped: tailLenBefore + fresh.length - TAIL_MAX_ROWS
-    }));
+    console.debug(formatPipelinePhase('tail_clamp_rebuild', { dropped: tailDropped }));
+    reportSilentErrorToStorage('tailOverflow', new Error(tailOverflowErrorMessage(tailDropped)));
   }
   observedRecordedCommentCount = tailMainCount + countRecordRows(tailRowsBuffer);
 

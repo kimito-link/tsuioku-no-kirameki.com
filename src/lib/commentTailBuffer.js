@@ -34,8 +34,19 @@ export const TAIL_COMPACT_COUNT = 200;
 /** テール畳み込みの時間しきい値（テールが空でなければ最低この間隔で畳み込む） */
 export const TAIL_COMPACT_INTERVAL_MS = 10_000;
 
-/** テールに保持してよい上限（安全弁: 異常時でもテール set が肥大化しないように） */
+/**
+ * テールの「目安の上限」。畳み込みはこれより前に必ず走る(BIG でも TAIL_COMPACT_COUNT_BIG)。
+ * 超えるのは畳み込みが失敗し続けているとき(storage の timeout 等)だけ。そのときも行は落とさない
+ * (テールの行はまだメインに無い=落とすと記録が消える)。落とすのは TAIL_HARD_MAX_ROWS を超えたときだけ。
+ */
 export const TAIL_MAX_ROWS = 2_000;
+
+/**
+ * テールの「安全の天井」。畳み込みが長く失敗し続けても、ここまでは未畳み込みの行を全部持つ。
+ * 超えた分だけ古い側を落とし、呼び元は tailOverflowDroppedCount で数えて保存失敗の帯に出す(黙って捨てない)。
+ * 代償: テール set は毎回全件なので、天井付近では 1 回の set が目安の 5 倍重くなる(失敗が続く間だけ)。
+ */
+export const TAIL_HARD_MAX_ROWS = 10_000;
 
 /**
  * v0.1.998: tail 内の commentNo 欠落行がこの件数に達したら早めに畳み込む（表示カウントの
@@ -188,11 +199,33 @@ export function appendToTail(currentTail, freshRows) {
   const base = Array.isArray(currentTail) ? currentTail : [];
   if (!Array.isArray(freshRows) || freshRows.length === 0) return base;
   const next = base.concat(freshRows);
-  if (next.length > TAIL_MAX_ROWS) {
-    // 安全弁: 異常に溜まった場合は古い側を落とす（畳み込みが追いついていない時のみ到達）。
-    return next.slice(next.length - TAIL_MAX_ROWS);
+  if (next.length > TAIL_HARD_MAX_ROWS) {
+    // 安全の天井: 畳み込みが長く失敗し続けたときだけ到達。落とした件数は tailOverflowDroppedCount で数えて画面に出す。
+    return next.slice(next.length - TAIL_HARD_MAX_ROWS);
   }
   return next;
+}
+
+/**
+ * appendToTail が天井で落とした件数(0=落としていない)。印付きの通信の行が重なって短くなった分は数えない。
+ * @param {number} beforeLen 追記前のテール長
+ * @param {number} freshLen 追記した行数
+ * @param {number} afterLen 追記後のテール長
+ * @returns {number}
+ */
+export function tailOverflowDroppedCount(beforeLen, freshLen, afterLen) {
+  const want = Math.max(0, Number(beforeLen) || 0) + Math.max(0, Number(freshLen) || 0);
+  if (want <= TAIL_HARD_MAX_ROWS || Number(afterLen) !== TAIL_HARD_MAX_ROWS) return 0;
+  return want - TAIL_HARD_MAX_ROWS;
+}
+
+/**
+ * 天井で落としたときに保存失敗の帯へ出す文言。
+ * @param {number} dropped
+ * @returns {string}
+ */
+export function tailOverflowErrorMessage(dropped) {
+  return `保存が続けて失敗し、まだ保存できていないコメント ${Math.max(0, Math.floor(Number(dropped) || 0))} 件を保持しきれませんでした`;
 }
 
 /**
