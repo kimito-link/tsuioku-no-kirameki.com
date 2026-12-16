@@ -810,7 +810,7 @@
   - `src/lib/voicePlayer.js`
   - `src/lib/voiceReadQueue.js`
   - `src/lib/voiceAgeGate.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 83</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 85</summary>
 
 - `app/live-view-demo-voice.js` — スマホ版デモ(/live-view?v=demo)の読み上げ。この端末のブラウザの声(speechSynthesis)で、デモのコメントを読む。
 - `app/live-view-dock.js` — 2026-12-05: スマホ WEB版の丸ボタン(🗣 読み上げ・🎪 会場・🔇 音・🚫 非表示・🔔 通知・📤 共有・✍ コメント)を
@@ -842,6 +842,7 @@
 - `src/extension/voiceQualitySetting.js` — 読み上げの声の音質の設定を、この画面の合成へ効かせる(2026-10-29)。
 - `src/extension/voiceStreamAudio.js` — 少しずつ届く声(StreamedVoice)をブラウザで鳴らす部品(会場・コメビュ共通・2026-10-26)。
 - `src/extension/voiceTestHook.js` — 読み上げ試験(voiceTestRun.js)の入口をコメビュ・会場につなぐ(開発版だけ・2026-10-26)。
+- `src/extension/voicevoxGuideMount.js` — 既存の読み上げ案内の隣へ、小さな VOICEVOX 案内を入れる。
 - `src/lib/phoneVoice.js` — v0.1.1740: スマホの読み上げ(PC の VOICEVOX の声を届ける)の決まりごと(純関数)。
 - `src/lib/phoneVoiceEncode.js` — v0.1.1740: PC の VOICEVOX の声(WAV)を、スマホへ送る小さな Ogg Opus にする。
 - `src/lib/phoneVoiceSender.js` — v0.1.1740: PC 側の「スマホへ声を送る係」。status.html?publisher=1 の送信の返事が voiceWanted:true の間だけ動く。
@@ -888,6 +889,7 @@
 - `src/lib/voiceTestRun.js` — 読み上げを「決まった形のコメント」で流して測る試験(開発版だけ・2026-10-26)。
 - `src/lib/voiceVolume.js` — 読み上げの音量(ピーク正規化 + 利用者の音量設定)。DOM も chrome API も触らない純関数。
 - `src/lib/voicevoxClient.js` — ローカル VOICEVOX エンジン(127.0.0.1:50021)へ音声合成をリクエストするクライアント。
+- `src/lib/voicevoxGuide.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/voiceWarmup.js` — VOICEVOX の声を使う前に温めておく(2026-10-26・VOICEVOX 0.26 の計測から)。
 - `src/lib/youtube/ytVoiceAssignLru.js` — YouTube 系の「人ごとの声」を、最近来た人だけ上限つきで覚える(純ロジック)。
 - `src/lib/youtube/ytVoiceAssignPersist.js` — YouTube 系(YouTube・Twitch・Kick ほか)の「人ごとの声の割り当て」(yt_voice_assignments)を
@@ -1951,8 +1953,8 @@
 - `v0.1.2484` 2026-12-15 — レポートとマーケ分析のコメント速度と区間をそろえました
 
 ### 🔊 読み上げ (2版)
+- `v0.1.2497` 2026-12-16 — パソコンの声のとき VOICEVOX の案内を出します
 - `v0.1.2491` 2026-12-16 — 会場をマウスなしでも動かせるようになりました
-- `v0.1.2477` 2026-12-15 — 読み上げの声の覚え書きが増え続けないようにしました
 
 ### ⚡ 描画・性能 (2版)
 - `v0.1.2496` 2026-12-16 — 会場に縦のスクロールバーを付けました
