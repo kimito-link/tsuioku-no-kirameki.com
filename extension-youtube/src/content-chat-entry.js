@@ -10,7 +10,8 @@ import { ytChatElementIsDeleted } from '../../src/lib/youtube/ytChatDeleted.js';
 import { ytReplayResponseToRecords } from '../../src/lib/youtube/ytReplayChatJson.js';
 import { pickYtReplayAllChatContinuation } from '../../src/lib/youtube/ytReplayAllChatContinuation.js';
 import { classifyYtChatInputBlock } from '../../src/lib/youtube/ytChatInputBlock.js';
-import { createYtEchoDedupe } from '../../src/lib/youtube/ytChatEchoDedupe.js';
+import { createYtEchoDedupe, createYtEchoAlias } from '../../src/lib/youtube/ytChatEchoDedupe.js';
+import { YT_CHAT_REMOVED_EVENT, parseYtChatRemovedDetail } from '../../src/lib/youtube/ytChatRemoval.js';
 import {
   parseYtVideoIdFromUrl,
   isYtWatchLikeUrl,
@@ -1150,6 +1151,7 @@ function setupLiveChatObserver() {
   const echoWaited = new WeakSet();
   /** @type {any[]} */
   let echoDropRecent = [];
+  const echoAlias = createYtEchoAlias();
 
   const rememberId = (id) => {
     seenIds.add(id);
@@ -1318,6 +1320,7 @@ function setupLiveChatObserver() {
     }
 
     if (!seenIds.has(parsed.id)) {
+      const echoPrevId = !isReplay && parsed.kind === 'text' ? echoDedupe.lastIdFor(parsed) : '';
       const echo = !isReplay && parsed.kind === 'text' ? echoDedupe.classify(parsed, el, { waited: echoWaited.has(el) }) : 'new';
       if (echo === 'wait') {
         echoWaited.add(el);
@@ -1327,6 +1330,7 @@ function setupLiveChatObserver() {
       rememberId(parsed.id);
       if (echo === 'echo') {
         rememberIconId(parsed.id); // 同じコメントの差し替え: 送らず、後で顔が入っても送り直さない
+        echoAlias.note(parsed.id, echoPrevId);
         echoDropTotal += 1;
         echoDropRecent = [...echoDropRecent, { at: Date.now(), who: String(parsed.name || '').slice(0, 40), text: String(parsed.text || '').slice(0, 40), id: String(parsed.id).slice(0, 60) }].slice(-10);
         try {
@@ -1398,6 +1402,29 @@ function setupLiveChatObserver() {
   };
 
   scanAllExisting(document);
+
+  // 行ごと取り除かれたコメント(モデレーターの削除・人ごとの削除)は is-deleted が付かないので、ページの世界が
+  //   YouTube 自身の知らせから読んで渡す(ytChatRemoval.js)。自分のコメントの差し替えと見分けるため少し待ってから印を頼む。
+  const markRemoved = (/** @type {string} */ vid, /** @type {{ ids: string[], channelIds: string[] }} */ r) => {
+    const ids = echoAlias.resolve(r.ids).filter((id) => !deletedSentIds.has(id));
+    if (deletedSentIds.size > MAX_SEEN_IDS) deletedSentIds.clear();
+    for (const id of ids) {
+      deletedSentIds.add(id);
+      rememberId(id);
+      rememberIconId(id);
+    }
+    if (ids.length) {
+      const drop = new Set(ids);
+      pendingBatch = pendingBatch.filter((row) => !drop.has(row.id));
+    }
+    if (vid && (ids.length || r.channelIds.length)) safeSendMessage({ type: 'YT_CHAT_DELETED', payload: { videoId: vid, ids, channelIds: r.channelIds } });
+  };
+  document.addEventListener(YT_CHAT_REMOVED_EVENT, (/** @type {any} */ ev) => {
+    const r = parseYtChatRemovedDetail(ev?.detail);
+    if (!r.ids.length && !r.channelIds.length) return;
+    const vid = boundVideoId;
+    setTimeout(() => markRemoved(vid, r), 3000);
+  });
 
   let lastChatScrollAt = 0;
   const noteChatScroll = () => {

@@ -59,5 +59,54 @@ export function createYtEchoDedupe(o = {}) {
       }
       return verdict;
     },
+    /**
+     * 同じ人・同じ文で最後に覚えた行の id(classify の前に呼ぶ=差し替えなら仮の行の id)。
+     * @param {{ channelId?: string, name?: string, text?: string, kind?: string }} parsed
+     * @returns {string}
+     */
+    lastIdFor(parsed) {
+      const key = ytEchoKey(parsed);
+      return key ? String(last.get(key)?.id || '') : '';
+    },
+  };
+}
+
+/**
+ * 差し替え(仮の行→本物の行)で、記録に残したのは仮の行の id。チャット欄から「消された」と知らせが来たとき、
+ *   仮の行の id なら差し替えなので消したことにせず、本物の行の id なら記録に残した仮の行の id に読み替える(ytChatRemoval.js)。
+ * @param {number} [max]
+ */
+export function createYtEchoAlias(max = MAX_KEYS) {
+  /** @type {Map<string, string>} 本物の行の id → 仮の行の id */
+  const realToTemp = new Map();
+  /** @type {Set<string>} */
+  const temps = new Set();
+  return {
+    /** @param {string} realId @param {string} tempId */
+    note(realId, tempId) {
+      const r = String(realId || '');
+      const t = String(tempId || '');
+      if (!r || !t || r === t) return;
+      realToTemp.set(r, t);
+      temps.add(t);
+      if (realToTemp.size > max) {
+        const first = realToTemp.keys().next().value;
+        if (first !== undefined) {
+          temps.delete(String(realToTemp.get(first) || ''));
+          realToTemp.delete(first);
+        }
+      }
+    },
+    /** @param {string[]} ids @returns {string[]} 印を付ける記録の id */
+    resolve(ids) {
+      /** @type {Set<string>} */
+      const out = new Set();
+      for (const raw of Array.isArray(ids) ? ids : []) {
+        const id = String(raw || '');
+        if (!id || temps.has(id)) continue;
+        out.add(realToTemp.get(id) || id);
+      }
+      return [...out];
+    },
   };
 }
