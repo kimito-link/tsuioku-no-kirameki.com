@@ -4,11 +4,12 @@ name: PR version policy
 # PR では版を上げず、.pending-changelog/ にユーザー向けのメモだけを置く（決まりは .pending-changelog/README.md）。
 # 判定の本体: scripts/check-pr-version-policy.mjs → src/lib/pendingChangelog.js judgePrVersionPolicy
 #
-# pull_request_target にする理由: 検査のスクリプトは向き先（master）のものを使う。
-# PR 側のファイルを実行しないので、PR の中で検査を外せない。
-# 作者・題名は GitHub のイベントから渡す（ラベルや題名だけでは release-bot にならない）。
+# pull_request のままにする。pull_request_target へ移すと、その変更自身の PR では
+# 既定ブランチに workflow が無いので検査が起動しない。
+# 検査スクリプトは向き先のコミットを checkout して実行する。PR がスクリプトを書き換えても、
+# この workflow を残している限り判定は master 側のまま。作者と題名は GitHub のイベントから渡す。
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened, edited, labeled, unlabeled]
 
 permissions:
