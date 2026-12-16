@@ -20,6 +20,7 @@ import { isAnonymousViewer } from './viewerBehavior.js';
 import { isYtGiftOnlyCommentRow } from './youtube/ytGiftOnlyRow.js';
 import { isPaidRecordKind } from './commentRecordBreakdown.js';
 import { niconicoArrivalSentence } from './arrivalNoticeRows.js';
+import { vposToElapsedSinceBeginMs } from './vposBase.js';
 
 /** 空気の帯の順(左から。気になる声は件数があるときだけ出す)。 */
 export const ATMOSPHERE_BAND_IDS = Object.freeze(['cheer', 'fun', 'daily', 'ask', 'harsh']);
@@ -571,9 +572,10 @@ export function precomputedAtmosphereIn(source) {
 /**
  * レーンの鏡・横の欄の人ごとの行・マーケHTMLのコメント列など、形の違う入力を同じ行にそろえる。
  * @param {unknown} source
+ * @param {VposElapsedBases | null} [bases] ニコ生の vpos を「配信開始から」にする基準(commentTimeOf)
  * @returns {AtmosphereComment[]}
  */
-export function normalizeAtmosphereComments(source) {
+export function normalizeAtmosphereComments(source, bases = null) {
   /** @type {AtmosphereComment[]} */
   const out = [];
   try {
@@ -642,7 +644,7 @@ export function normalizeAtmosphereComments(source) {
       if (niconicoArrivalSentence(o)) return;
       const text = commentTextOf(o);
       if (text || userId) {
-        const row = rowOf(text, userId, name, anon, relation, commentTimeOf(o));
+        const row = rowOf(text, userId, name, anon, relation, commentTimeOf(o, bases));
         if (isRowPaid(o)) row.paid = true;
         out.push(row);
       }
@@ -941,10 +943,15 @@ function kindOfText(text) {
  * コメント1件から、再生位置(経過)か投稿・記録時刻かを読み取る。
  * 時点(capturedAt / postedAt など)の解釈は timeAuthority に委ねる。
  * 再生位置などの経過は durationMsOf で読む。分からないときは null。
+ * ニコ生の vpos は vposBaseTime から数える。bases があれば配信開始(beginTime)からの経過に直す
+ * (公式番組は開場が開始より前で、そのままだと10分ほど長く見える)。無ければ今までどおり vpos × 10ms。
  * @param {unknown} row
+ * @param {VposElapsedBases | null} [bases]
  * @returns {{ axis: 'elapsed' | 'absolute', ms: number } | null}
+ *
+ * @typedef {{ vposBaseAtMs?: number | null, programBeginAtMs?: number | null }} VposElapsedBases
  */
-export function commentTimeOf(row) {
+export function commentTimeOf(row, bases = null) {
   if (row == null || typeof row !== 'object') return null;
   const o = /** @type {any} */ (row);
 
@@ -965,8 +972,9 @@ export function commentTimeOf(row) {
   if (o.vpos != null && o.vpos !== '') {
     const vpos = durationMsOf(o.vpos);
     if (vpos != null && vpos < YEAR_2000_MS) {
-      // ニコ生の vpos は 1/100 秒。実時刻 ≒ 開始 + vpos * 10ms。
-      return { axis: 'elapsed', ms: Math.floor(vpos * 10) };
+      // ニコ生の vpos は 1/100 秒・vposBaseTime から。配信開始からの経過にそろえる(lib/vposBase.js)。
+      const ms = vposToElapsedSinceBeginMs(vpos, bases?.vposBaseAtMs, bases?.programBeginAtMs);
+      if (ms != null) return { axis: 'elapsed', ms };
     }
   }
 
@@ -1130,6 +1138,7 @@ function pickTimelineBuckets(rangeSpan) {
 /**
  * 時刻付きコメントを最大6区間に分け、山場を決める。足りないときは null(図は出さない)。
  * @param {unknown} source
+ * @param {VposElapsedBases | null} [bases] ニコ生の vpos を「配信開始から」にする基準
  * @returns {AtmosphereTimeline | null}
  *
  * @typedef {{
@@ -1155,9 +1164,9 @@ function pickTimelineBuckets(rangeSpan) {
  *   summary: string,
  * }} AtmosphereTimeline
  */
-export function computeAtmosphereTimeline(source) {
+export function computeAtmosphereTimeline(source, bases = null) {
   try {
-    const comments = normalizeAtmosphereComments(source);
+    const comments = normalizeAtmosphereComments(source, bases);
     const timedAll = comments.filter((c) => c.text && c.atMs != null && Number.isFinite(c.atMs) && c.atMs >= 0 && c.timeAxis);
     const elapsed = timedAll.filter((c) => c.timeAxis === 'elapsed');
     const absolute = timedAll.filter((c) => c.timeAxis === 'absolute');

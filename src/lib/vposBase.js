@@ -90,3 +90,24 @@ export function resolveVposBaseMs(vposBaseAtMs, programBeginAtMs) {
   if (b != null && b > 0) return b;
   return null;
 }
+
+/**
+ * vpos → 「配信開始から何ミリ秒」。画面の「配信開始から N 分」・時間帯の区切りはこれで数える
+ * (配信開始からの経過 = 記録時刻 − beginTime の画面と同じ原点)。
+ *   vpos は vposBaseTime から数えるので、配信開始との差(vposBase − begin。公式番組は −600 秒など)を足す。
+ *   開始前(開場中)の書き込みは 0 に寄せる。どちらかの基準が分からなければ今までどおり vpos × 10ms。
+ *   vpos が無い・負なら null。二つの vpos の差・並べ替えだけなら、この関数は要らない。
+ * @param {unknown} vpos 1/100 秒
+ * @param {unknown} vposBaseMs vpos の基準(epoch ms・program.vposBaseTime)
+ * @param {unknown} beginMs 配信開始(epoch ms・program.beginTime)
+ * @returns {number|null}
+ */
+export function vposToElapsedSinceBeginMs(vpos, vposBaseMs, beginMs) {
+  const v = finiteOrNull(vpos);
+  if (v == null || v < 0) return null;
+  const raw = v * VPOS_CENTISECONDS_TO_MS;
+  const base = finiteOrNull(vposBaseMs);
+  const begin = finiteOrNull(beginMs);
+  if (base == null || !(base > 0) || begin == null || !(begin > 0)) return Math.floor(raw);
+  return Math.max(0, Math.floor(raw + base - begin));
+}
