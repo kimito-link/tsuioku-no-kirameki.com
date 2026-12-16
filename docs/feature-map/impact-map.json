@@ -10974,6 +10974,16 @@
       ]
     },
     {
+      "file": "src/lib/persistRowLiveIdRoute.js",
+      "featureCount": 1,
+      "features": [
+        "content"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)"
+      ]
+    },
+    {
       "file": "src/lib/persistThrottle.js",
       "featureCount": 1,
       "features": [
