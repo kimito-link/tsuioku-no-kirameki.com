@@ -12,7 +12,8 @@
  *
  * 比べるのは「分岐点（merge-base）」と PR の先頭。master が先に進んでいても、PR が版を上げたとは数えない。
  *
- * 入力（環境変数）: PR_BASE_REF（例 master）, PR_BASE_SHA, PR_HEAD_SHA, PR_LABELS（JSON 配列 または カンマ区切り）
+ * 入力（環境変数）: PR_BASE_REF（例 master）, PR_BASE_SHA, PR_HEAD_SHA, PR_LABELS（JSON 配列 または カンマ区切り）,
+ *   PR_AUTHOR（pull_request.user.login）, PR_AUTHOR_ID（pull_request.user.id）, PR_TITLE
  * 使い方（手元）: PR_BASE_REF=master PR_BASE_SHA=origin/master PR_HEAD_SHA=HEAD node scripts/check-pr-version-policy.mjs
  */
 import { execFileSync } from 'node:child_process';
@@ -61,7 +62,10 @@ const result = judgePrVersionPolicy({
   changedFiles,
   baseVersions: versionsAt(mergeBase),
   headVersions: versionsAt(headSha),
-  addedNotes: addedNoteNames.map((name) => ({ name, text: show(headSha, name) }))
+  addedNotes: addedNoteNames.map((name) => ({ name, text: show(headSha, name) })),
+  authorLogin: process.env.PR_AUTHOR || '',
+  authorId: process.env.PR_AUTHOR_ID || '',
+  title: process.env.PR_TITLE || ''
 });
 
 for (const n of result.notes) console.log(`ℹ ${n}`);
