@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1672 件
+## ⚠️ 役割コメントが無いソース 18 / 1673 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1309,7 +1309,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3550)
+- 📁 **src/** (3553)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1766,7 +1766,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3112)
+  - 📁 **lib/** (3115)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2102,8 +2102,8 @@
       - `wwArchiveSeed2366.test.js`
       - `wwParse.js` — ふわっち(whowatch.tv)の配信とコメントを、YouTube 版の記録と同じ形にする(純関数)
       - `wwParse.test.js`
-    - 📁 **youtube/** (221)
-      - 📁 **fixtures/** (10)
+    - 📁 **youtube/** (224)
+      - 📁 **fixtures/** (11)
         - 📁 **real-dom/** (9)
           - `README.md`
           - `SIk45QZsnDM.playability.json`
@@ -2114,6 +2114,7 @@
           - `mlfY1WYFpEc.player.json`
           - `mlfY1WYFpEc.reply-abingdonboyse.json`
           - `mlfY1WYFpEc.reply-viewer.json`
+        - `ytLiveChatRemoveActions.json`
         - `ytNextComments2026-11-30.js` — 2026-11-30 PC 実測(REOL ヒビカセ・ログインなし)の /youtubei/v1/next 応答を、記録用の値を消して縮めたもの。
       - `exportStoredComments.js` — 疑似 lv の書き出しは、画面用の組み立て（人物・アイコン・ランキング）を待たない。
       - `exportStoredReplayStart.test.js`
@@ -2140,6 +2141,8 @@
       - `ytChatInputBlock.test.js`
       - `ytChatParse.js` — YouTube Live チャット DOM 1要素の取得・正規化パーサー（純関数）
       - `ytChatParse.test.js`
+      - `ytChatRemoval.js` — 【この箱の仕事】YouTube のチャット欄で、モデレーターが消したコメントと、非表示・タイムアウト・ブロックされた人のコメントを、
+      - `ytChatRemoval.test.js`
       - `ytChunkedRead.js` — 配信の記録を「少しずつ」読む(v0.1.1977)。
       - `ytChunkedRead.test.js`
       - `ytCommentEntities2252.test.js`
