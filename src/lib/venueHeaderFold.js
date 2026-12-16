@@ -85,7 +85,10 @@ export function createVenueHeaderFold(doc, opts = {}) {
   return {
     el: btn,
     paint,
-    /** 保存の復元。利用者のクリックの後には呼ばない(呼び出し側が touched を見る)。 */
+    /**
+     * 保存の復元。利用者のクリックの後には呼ばない(呼び出し側が touched を見る)。
+     * @param {unknown} next
+     */
     setOpen(next) {
       open = next === true;
       paint();
