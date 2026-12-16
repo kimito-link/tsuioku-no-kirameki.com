@@ -63,6 +63,7 @@ describe('会場の席の顔の箱(遅い PC で顔が届くたびに全体を�
   it('内箱は組み直しの区切り(大きさ固定・contain size layout・自分の層)で、影を切る paint は入れない', () => {
     expect(VENUE_SEAT_FACE_BOX_CSS).toMatch(/__in \{[^}]*position: relative;[^}]*contain: size layout style;/);
     expect(VENUE_SEAT_FACE_BOX_CSS).not.toMatch(/contain:[^;]*paint/);
+    expect(VENUE_SEAT_FACE_BOX_CSS).toMatch(/\.nl-influence-tag \{[^}]*max-width: 100%;[^}]*overflow: hidden;/);
     // 匿名(小さい顔)の大きさの規則と同じ変数で内箱も小さくする
     expect(VENUE_SEAT_FACE_BOX_CSS).toMatch(/data-thumb="0"\] \.nlsb-face-box__in \{\s*width: var\(--nl-lane-avatar-anon\);/);
   });

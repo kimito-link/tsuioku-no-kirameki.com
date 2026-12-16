@@ -11,6 +11,7 @@
  * DOM/chrome 非依存=単体テスト可能。venueBar.js が snap/candidates/seats を渡す。
  */
 
+import { mirrorPlatformId } from './laneMirror.js';
 import { speechEvidenceFromCandidate, speechEvidenceFromMirrorCell } from './speechEvidence.js';
 import {
   VENUE_LANE_MIRROR_SOFT_WINDOW_MS,
@@ -190,13 +191,14 @@ export function composeVenueLaneBuckets(input) {
       const cell = arr[i] || {};
       const uid = String(cell?.entry?.userId || '').trim();
       const seatIdxRaw = uid && seatIndexByUid.has(uid) ? Number(seatIndexByUid.get(uid)) : -1;
+      const extId = mirrorPlatformId(cell?.entry, uid);
       rows.push({
         entryIndex: i,
         profileTier: TIER_PROFILE[tier] || 1,
         thumbScore: isHttpUrl(cell?.displaySrc) ? 2 : 0,
         displaySrc: String(cell?.displaySrc || ''),
         title: String(cell?.title || ''),
-        entry: { userId: uid },
+        entry: extId ? { userId: uid, ytChannelId: extId } : { userId: uid },
         meta: {
           idLine: String(cell?.meta?.idLine || ''),
           nameLine: String(cell?.meta?.nameLine || '')

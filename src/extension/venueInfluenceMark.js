@@ -5,6 +5,8 @@
 import {
   INFLUENCE_ANNOUNCE_KEY,
   INFLUENCE_CACHE_KEY,
+  applyPopInfluenceLabels,
+  followerCountMark,
   formatInfluenceCount,
   influenceAnnounceEnabled,
   influenceAnnounceText,
@@ -14,6 +16,7 @@ import {
   noteInfluenceHighlight,
   readInfluenceCount,
 } from '../lib/influentialViewer.js';
+import { syncPersonTileInfluence } from '../lib/personTileDom.js';
 import { followerCountForDisplay } from '../lib/platform/followerCountSample.js';
 import { followerSamplesStorageKey } from '../lib/platform/followerSampleStore.js';
 
@@ -36,12 +39,87 @@ export const VENUE_INFLUENCE_CSS = `
   .nlsb-influence-tag.is-fresh {
     background: #c4922a;
     color: #1c1408;
+  }
+  .nlsb-speech-count {
+    margin-left: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #d7dde6;
+  }
+  .nlsb-speech-count.is-gold {
+    padding: 0 4px;
+    border-radius: 3px;
+    background: #8a6410;
+    color: #fff8e6;
+    font-weight: 700;
   }`;
+
+/**
+ * @param {unknown} value
+ */
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (ch) => {
+    if (ch === '&') return '&amp;';
+    if (ch === '<') return '&lt;';
+    if (ch === '>') return '&gt;';
+    if (ch === '"') return '&quot;';
+    return '&#39;';
+  });
+}
+
+/**
+ * @param {ParentNode | null | undefined} panel
+ * @param {string} uid
+ * @param {(entry: unknown) => { label: string, gold: boolean } | null} markFor
+ * @param {unknown} entry
+ */
+function refreshSpeechCount(panel, uid, markFor, entry) {
+  if (!panel || !uid || typeof panel.querySelector !== 'function') return;
+  const root = /** @type {HTMLElement} */ (panel);
+  if (root.hidden) return;
+  const title = panel.querySelector('.nlsb-roster-title');
+  if (!title) return;
+  const mark = markFor(entry && typeof entry === 'object' ? entry : { userId: uid, channelId: uid });
+  let el = title.querySelector('.nlsb-speech-count');
+  if (!mark) {
+    if (el) el.remove();
+    return;
+  }
+  if (!el) {
+    el = root.ownerDocument.createElement('span');
+    const nameLink = title.querySelector('a, span');
+    if (nameLink) nameLink.insertAdjacentElement('afterend', el);
+    else title.prepend(el);
+  }
+  el.className = mark.gold ? 'nlsb-speech-count is-gold' : 'nlsb-speech-count';
+  if (el.textContent !== mark.label) el.textContent = mark.label;
+}
+
+/**
+ * @param {Array<{ tile?: HTMLElement, person?: { entry?: unknown } }> | null | undefined} refs
+ * @param {(entry: unknown) => { label: string, gold: boolean } | null} markFor
+ */
+function patchInfluenceTiles(refs, markFor) {
+  if (!Array.isArray(refs)) return;
+  for (const ref of refs) {
+    const tile = ref?.tile;
+    if (!(tile instanceof HTMLElement)) continue;
+    const person = ref?.person;
+    const source = person && typeof person === 'object' && /** @type {{ entry?: unknown }} */ (person).entry
+      ? /** @type {{ entry?: unknown }} */ (person).entry
+      : person;
+    const mark = markFor(source);
+    syncPersonTileInfluence(tile, mark
+      ? { influenceLabel: mark.label, influenceGold: mark.gold }
+      : { influenceLabel: '', influenceGold: false });
+  }
+}
 
 /**
  * @param {{
  *   getVoicePlayer?: () => { enabled?: boolean, enqueue?: (items: unknown[]) => void },
- *   getLiveId?: () => unknown
+ *   getLiveId?: () => unknown,
+ *   onCounts?: () => void
  * }} hooks
  */
 export function createVenueInfluenceMark(hooks) {
@@ -52,6 +130,39 @@ export function createVenueInfluenceMark(hooks) {
   let influenceAnnounceOn = false;
   /** @type {Record<string, number>} */
   let influenceHighlightMem = {};
+  let speechUid = '';
+  /** @type {unknown} */
+  let speechEntry = null;
+  /** @type {{ tile: HTMLElement, person: unknown }[]} */
+  let tileRefs = [];
+
+  /**
+   * タップした席の本人。仮の数字だけに戻すと、他サービスの人数をニコニコの番号で引く。
+   * @param {string} uid
+   */
+  const entryForSpeech = (uid) => {
+    if (!uid) return null;
+    for (const ref of tileRefs) {
+      const person = ref?.person;
+      const entry = person && typeof person === 'object' ? /** @type {{ entry?: unknown }} */ (person).entry : null;
+      const row = entry && typeof entry === 'object' ? /** @type {{ userId?: unknown }} */ (entry) : null;
+      if (row && String(row.userId || '') === uid) return row;
+    }
+    return null;
+  };
+
+  /**
+   * @param {{ userId?: unknown, channelId?: unknown, ytChannelId?: unknown, login?: unknown, id?: unknown } | null | undefined} entry
+   * @returns {{ label: string, gold: boolean } | null}
+   */
+  const markFor = (entry) => {
+    const keys = influenceKeysForPerson(entry);
+    for (const key of keys) {
+      const n = readInfluenceCount(influenceCountMap, key, Date.now());
+      if (typeof n === 'number') return followerCountMark(n, influenceStreamerCount);
+    }
+    return null;
+  };
 
   /**
    * @param {any} speech
@@ -68,10 +179,17 @@ export function createVenueInfluenceMark(hooks) {
   };
 
   return {
-    /** @param {Record<string, { newValue?: unknown }> | null | undefined} changes */
+    /**
+     * @param {Record<string, { newValue?: unknown }> | null | undefined} changes
+     * @returns {boolean} 人数の控えか配信者の人数が変わった
+     */
     noteStorage(changes) {
-      if (!changes) return;
-      if (changes[INFLUENCE_CACHE_KEY]) influenceCountMap = normalizeInfluenceCache(changes[INFLUENCE_CACHE_KEY].newValue);
+      if (!changes) return false;
+      let dirty = false;
+      if (changes[INFLUENCE_CACHE_KEY]) {
+        influenceCountMap = normalizeInfluenceCache(changes[INFLUENCE_CACHE_KEY].newValue);
+        dirty = true;
+      }
       if (Object.prototype.hasOwnProperty.call(changes, INFLUENCE_ANNOUNCE_KEY)) {
         influenceAnnounceOn = influenceAnnounceEnabled(changes[INFLUENCE_ANNOUNCE_KEY]?.newValue);
       }
@@ -80,7 +198,61 @@ export function createVenueInfluenceMark(hooks) {
       if (sampleKey && changes[sampleKey]) {
         const shown = followerCountForDisplay(changes[sampleKey].newValue);
         influenceStreamerCount = shown && Number.isInteger(shown.count) ? shown.count : null;
+        dirty = true;
       }
+      return dirty;
+    },
+    /** 席のタイルへ、控えにある人数を付ける。新しい通信はしない。 @param {unknown[]} items */
+    stamp(items) {
+      applyPopInfluenceLabels(
+        items,
+        (key) => readInfluenceCount(influenceCountMap, key, Date.now()),
+        influenceStreamerCount
+      );
+    },
+    /** タップした人の人数。控えに無ければ null。 */
+    markFor,
+    /** @param {unknown} uid */
+    noteSpeechUid(uid) {
+      speechUid = String(uid || '');
+      speechEntry = speechUid ? entryForSpeech(speechUid) : null;
+    },
+    /**
+     * 発言パネルの見出しに足す人数。控えに無ければ空。
+     * @param {unknown} uid
+     */
+    speechCountHtml(uid) {
+      const id = String(uid || '');
+      const entry = id && id === speechUid && speechEntry ? speechEntry : { userId: id, channelId: id };
+      const mark = markFor(entry);
+      if (!mark) return '';
+      const cls = mark.gold ? 'nlsb-speech-count is-gold' : 'nlsb-speech-count';
+      return `<span class="${cls}">${escapeHtml(mark.label)}</span>`;
+    },
+    beginTiles() {
+      tileRefs = [];
+    },
+    /**
+     * @param {HTMLElement} tile
+     * @param {unknown} person
+     */
+    noteTile(tile, person) {
+      if (tile instanceof HTMLElement) tileRefs.push({ tile, person });
+    },
+    /**
+     * 開いている発言パネルと、覚えている席の数字だけを追従する。
+     * @param {ParentNode | null | undefined} panel
+     */
+    paintCounts(panel) {
+      refreshSpeechCount(panel, speechUid, markFor, speechEntry);
+      patchInfluenceTiles(tileRefs, markFor);
+    },
+    /**
+     * 既にある席の数字だけを追従する。席の作り直しはしない。
+     * @param {Array<{ tile?: HTMLElement, person?: { entry?: unknown } }> | null | undefined} refs
+     */
+    patchTiles(refs) {
+      patchInfluenceTiles(refs, markFor);
     },
     load() {
       const lid = String(hooks.getLiveId?.() || '').trim().toLowerCase();
@@ -95,6 +267,7 @@ export function createVenueInfluenceMark(hooks) {
             const shown = followerCountForDisplay(bag?.[sampleKey]);
             influenceStreamerCount = shown && Number.isInteger(shown.count) ? shown.count : null;
           }
+          try { hooks.onCounts?.(); } catch { /* 画面が無い */ }
         }).catch(() => {});
       } catch { /* 拡張が無い */ }
     },
@@ -135,6 +308,48 @@ const INFLUENCE_STYLE_ID = 'nlsb-influence-style';
 const SPEECH_ON_BUBBLE = new WeakMap();
 /** @type {{ listener: (changes: any, areaName: string) => void, load: () => void } | null} */
 let wiredInfluence = null;
+/** @type {{ getVoicePlayer?: () => any, getLiveId?: () => unknown, speechPanel?: ParentNode | null }} */
+const influenceHooks = {};
+/** @type {ReturnType<typeof createVenueInfluenceMark> | null} */
+let sharedMark = null;
+
+function venueMark() {
+  if (!sharedMark) {
+    sharedMark = createVenueInfluenceMark({
+      getVoicePlayer: () => influenceHooks.getVoicePlayer?.(),
+      getLiveId: () => influenceHooks.getLiveId?.(),
+      onCounts: () => sharedMark?.paintCounts(influenceHooks.speechPanel),
+    });
+  }
+  return sharedMark;
+}
+
+/** @param {unknown} uid */
+export function noteVenueSpeechUid(uid) {
+  venueMark().noteSpeechUid(uid);
+}
+
+/** @param {unknown} uid */
+export function venueSpeechCountHtml(uid) {
+  return venueMark().speechCountHtml(uid);
+}
+
+/** @param {unknown[]} items */
+export function stampVenueLane(items) {
+  venueMark().stamp(items);
+}
+
+export function beginVenueTiles() {
+  venueMark().beginTiles();
+}
+
+/**
+ * @param {HTMLElement} tile
+ * @param {unknown} person
+ */
+export function noteVenueTile(tile, person) {
+  venueMark().noteTile(tile, person);
+}
 
 /**
  * 吹き出しに発言者を覚えて、層へ足した瞬間に印を付けられるようにする。
@@ -163,12 +378,16 @@ function ensureInfluenceStyle() {
  * @param {{
  *   bubbleLayer: { appendChild: (node: any) => any },
  *   getVoicePlayer?: () => { enabled?: boolean, enqueue?: (items: unknown[]) => void },
- *   getLiveId?: () => unknown
+ *   getLiveId?: () => unknown,
+ *   speechPanel?: ParentNode | null
  * }} opts
  */
 export function wireVenueInfluence(opts) {
+  if (typeof opts.getVoicePlayer === 'function') influenceHooks.getVoicePlayer = opts.getVoicePlayer;
+  if (typeof opts.getLiveId === 'function') influenceHooks.getLiveId = opts.getLiveId;
+  influenceHooks.speechPanel = opts.speechPanel || null;
+  const mark = venueMark();
   if (!wiredInfluence) {
-    const mark = createVenueInfluenceMark(opts);
     ensureInfluenceStyle();
     const layer = opts.bubbleLayer;
     if (layer) {
@@ -183,7 +402,7 @@ export function wireVenueInfluence(opts) {
     wiredInfluence = {
       load: () => mark.load(),
       listener: (changes, areaName) => {
-        if (areaName === 'local') mark.noteStorage(changes);
+        if (areaName === 'local' && mark.noteStorage(changes)) mark.paintCounts(influenceHooks.speechPanel);
       },
     };
   }

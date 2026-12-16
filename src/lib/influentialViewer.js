@@ -1,6 +1,6 @@
 /**
  * 【層】L0 判定層(純粋関数・I/O禁止)
- * 【この箱に入るもの】影響力のしきい値、人数の短い表示、同時8人、24時間の控え、混雑時の見送り、読み上げの既定
+ * 【この箱に入るもの】影響力のしきい値、人数の短い表示、24時間の控え、混雑時の見送り、読み上げの既定
  * 【この箱に入らないもの】fetch / storage / chrome.* / DOM
  * 【書けるstorageキー】なし(キー名の定数だけ。読み書きは拡張側)
  * 【正本宣言】人数が取れない人は印を出さない。数は作らない。
@@ -9,7 +9,6 @@
  */
 
 export const INFLUENCE_MIN_FOLLOWERS = 5000;
-export const INFLUENCE_POP_CAP = 8;
 export const INFLUENCE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 export const INFLUENCE_HIGHLIGHT_MS = 5000;
 export const INFLUENCE_CACHE_MAX = 4000;
@@ -44,7 +43,7 @@ export function formatInfluenceCount(count) {
 }
 
 /**
- * しきい値を超えた人だけ短い人数。超えていなければ空。
+ * しきい値を超えた人だけ短い人数。超えていなければ空。読み上げの文はこちらだけを使う。
  * @param {unknown} viewerCount
  * @param {unknown} streamerCount
  */
@@ -54,42 +53,30 @@ export function influenceLabelFor(viewerCount, streamerCount) {
 }
 
 /**
- * ポップアップに同時に出す人。人数の多い順、同数は id 順。上限は 8。
- * @param {Array<{ id?: unknown, count?: unknown }> | null | undefined} people
+ * 分かっている人数の出し方。金色は影響力のある人だけ。人数が作れなければ null。
+ * 配信者の人数が不明でも、視聴者の人数は出す(金色にはしない)。
+ * @param {unknown} viewerCount
  * @param {unknown} streamerCount
- * @param {number} [cap]
- * @returns {string[]}
+ * @returns {{ label: string, gold: boolean } | null}
  */
-export function pickPopInfluenceIds(people, streamerCount, cap = INFLUENCE_POP_CAP) {
-  const limit = Number.isInteger(cap) && cap > 0 ? cap : INFLUENCE_POP_CAP;
-  /** @type {{ id: string, count: number }[]} */
-  const rows = [];
-  const seen = new Set();
-  for (const person of Array.isArray(people) ? people : []) {
-    const id = String(person?.id || '');
-    if (!id || seen.has(id)) continue;
-    if (!isInfluentialViewer(person?.count, streamerCount)) continue;
-    seen.add(id);
-    rows.push({ id, count: /** @type {number} */ (person.count) });
-  }
-  rows.sort((a, b) => b.count - a.count || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  return rows.slice(0, limit).map((row) => row.id);
+export function followerCountMark(viewerCount, streamerCount) {
+  const label = formatInfluenceCount(viewerCount);
+  if (!label) return null;
+  return { label, gold: isInfluentialViewer(viewerCount, streamerCount) };
 }
 
 /**
- * レーンに出ている人へ印の文字を付ける。付かない人は文字を持たない(描画の照合を変えない)。
- * @param {Array<{ entry?: unknown, influenceLabel?: string }> | null | undefined} picked
+ * レーンに出ている人へ、分かっている人数を付ける。上限は無い。
+ * 金色(influenceGold)は影響力のある人だけ。人数が無い人は文字を持たない。
+ * @param {Array<{ entry?: unknown, influenceLabel?: string, influenceGold?: boolean }> | null | undefined} picked
  * @param {(key: string) => number | null | undefined} countOf
  * @param {unknown} streamerCount
  */
 export function applyPopInfluenceLabels(picked, countOf, streamerCount) {
   const list = Array.isArray(picked) ? picked : [];
-  /** @type {{ person: any, id: string, count: number }[]} */
-  const qualified = [];
   for (const person of list) {
-    if (person && Object.prototype.hasOwnProperty.call(person, 'influenceLabel')) delete person.influenceLabel;
-    const keys = influenceKeysForPerson(person?.entry);
-    if (!keys.length || typeof countOf !== 'function') continue;
+    if (!person || typeof person !== 'object') continue;
+    const keys = typeof countOf === 'function' ? influenceKeysForPerson(person.entry) : [];
     let count;
     for (const key of keys) {
       const n = countOf(key);
@@ -98,14 +85,14 @@ export function applyPopInfluenceLabels(picked, countOf, streamerCount) {
         break;
       }
     }
-    if (typeof count !== 'number' || !isInfluentialViewer(count, streamerCount)) continue;
-    qualified.push({ person, id: keys[0], count });
-  }
-  const keep = new Set(pickPopInfluenceIds(qualified, streamerCount));
-  for (const row of qualified) {
-    if (!keep.has(row.id)) continue;
-    const label = formatInfluenceCount(row.count);
-    if (label) row.person.influenceLabel = label;
+    const mark = typeof count === 'number' ? followerCountMark(count, streamerCount) : null;
+    if (!mark) {
+      if (Object.prototype.hasOwnProperty.call(person, 'influenceLabel')) delete person.influenceLabel;
+      if (Object.prototype.hasOwnProperty.call(person, 'influenceGold')) delete person.influenceGold;
+      continue;
+    }
+    person.influenceLabel = mark.label;
+    person.influenceGold = mark.gold;
   }
 }
 

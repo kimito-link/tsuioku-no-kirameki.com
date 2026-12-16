@@ -3,6 +3,7 @@ import {
   INFLUENCE_CACHE_TTL_MS,
   INFLUENCE_HIGHLIGHT_MS,
   applyPopInfluenceLabels,
+  followerCountMark,
   formatInfluenceCount,
   influenceAnnounceEnabled,
   influenceKeysForPerson,
@@ -10,7 +11,6 @@ import {
   influenceCacheFresh,
   isInfluentialViewer,
   noteInfluenceHighlight,
-  pickPopInfluenceIds,
   planInfluenceReads,
   readInfluenceCount,
   shouldDeferInfluenceRead,
@@ -57,25 +57,33 @@ describe('人数の短い表示', () => {
   });
 });
 
-describe('同時8人', () => {
-  it('しきい値を超えた人のうち人数の多い8人だけ', () => {
-    const people = Array.from({ length: 10 }, (_, i) => ({ id: `p${i}`, count: 5000 + i * 1000 }));
-    people.push({ id: 'small', count: 100 });
-    const ids = pickPopInfluenceIds(people, 1000);
-    expect(ids).toHaveLength(8);
-    expect(ids[0]).toBe('p9');
-    expect(ids).not.toContain('p0');
-    expect(ids).not.toContain('small');
+describe('分かっている人数は全員', () => {
+  it('金色は影響力のある人だけ。少ない人数も出す。上限は無い', () => {
+    const picked = Array.from({ length: 12 }, (_, i) => ({ entry: { userId: String(10000 + i) } }));
+    const counts = Object.fromEntries(picked.map((p, i) => [`nico:${p.entry.userId}`, i === 11 ? 40 : 20000 - i]));
+    applyPopInfluenceLabels(picked, (key) => counts[key], 100000);
+    expect(picked.filter((p) => p.influenceLabel)).toHaveLength(12);
+    expect(picked[0].influenceLabel).toBe('2万');
+    expect(picked[0].influenceGold).toBe(true);
+    expect(picked[11].influenceLabel).toBe('40');
+    expect(picked[11].influenceGold).toBe(false);
+    expect(followerCountMark(40, 100000)).toEqual({ label: '40', gold: false });
+    expect(followerCountMark(12000, 100000)).toEqual({ label: '1.2万', gold: true });
   });
 
-  it('レーンへ付ける文字も8人まで', () => {
-    const picked = Array.from({ length: 10 }, (_, i) => ({ entry: { userId: String(10000 + i) } }));
-    const counts = Object.fromEntries(picked.map((p, i) => [`nico:${p.entry.userId}`, 20000 - i]));
-    applyPopInfluenceLabels(picked, (key) => counts[key], 1000);
-    const labeled = picked.filter((p) => p.influenceLabel);
-    expect(labeled).toHaveLength(8);
-    expect(labeled[0].influenceLabel).toBe('2万');
-    expect(picked[9].influenceLabel).toBeUndefined();
+  it('配信者の人数が不明でも視聴者の人数は出し、金色にはしない', () => {
+    const person = { entry: { userId: '1572' } };
+    applyPopInfluenceLabels([person], () => 1572, null);
+    expect(person.influenceLabel).toBe('1572');
+    expect(person.influenceGold).toBe(false);
+  });
+
+  it('控えが null の人は人数を作らない', () => {
+    const person = { entry: { userId: '1572' }, influenceLabel: '9', influenceGold: true };
+    applyPopInfluenceLabels([person], () => null, 10000);
+    expect(person.influenceLabel).toBeUndefined();
+    expect(person.influenceGold).toBeUndefined();
+    expect(followerCountMark(null, 10000)).toBeNull();
   });
 });
 

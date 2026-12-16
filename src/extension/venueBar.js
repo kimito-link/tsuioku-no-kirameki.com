@@ -2,7 +2,7 @@
 // v0.1.1287: combineCanonicalComeviewRows = チャンクとテールを commentNo で重複排除して合流する
 //   純関数(comeview と同じ正本)。会場の発言パネルがテールを読むために使う。
 import { createNicoTimeshiftSurface } from './nico-timeshift-surface.js';
-import { noteVenueBubbleSpeech, unwireVenueInfluence, wireVenueInfluence } from './venueInfluenceMark.js';
+import { beginVenueTiles, noteVenueBubbleSpeech, noteVenueSpeechUid, noteVenueTile, stampVenueLane, unwireVenueInfluence, venueSpeechCountHtml, wireVenueInfluence } from './venueInfluenceMark.js';
 import { attachBubbleEmotionTone, applyEmotionTone, seatEmotionKindFor } from '../lib/commentEmotionHeatmap.js'; import { buildCommentTopicLabeler, boardCommentTexts, commentTopicTagHtml, COMMENT_TOPIC_TAG_CSS } from '../lib/commentTopicLabel.js';
 import { isGenericComeviewName, combineCanonicalComeviewRows } from '../lib/comeviewRows.js';
 import {
@@ -4097,8 +4097,7 @@ export function mountVenueBarButton(options = {}) {
   /** v0.1.1645: 発言パネルを開くたびに進める世代。読込(非同期)が戻ったとき、世代が違えば捨てる。 */
   let speechOpenGen = 0;
   const closeSpeechPanel = () => {
-    speechOpenGen += 1; // 読込中に閉じた/別の人を開いた場合、古い読込の結果を捨てさせる
-    speechPanel.hidden = true;
+    speechOpenGen += 1; noteVenueSpeechUid(''); speechPanel.hidden = true; // 読込中に閉じた/別の人を開いた場合、古い読込の結果を捨てさせる
     document.removeEventListener('click', onSpeechOutsideClick, true);
   };
   /**
@@ -4133,7 +4132,7 @@ export function mountVenueBarButton(options = {}) {
     return (
       `<div class="nlsb-roster-head">` +
       avatar +
-      `<span class="nlsb-roster-title">${linked} の発言${escapeHtml(countNote || '')}</span>` +
+      `<span class="nlsb-roster-title">${linked}${venueSpeechCountHtml(uid)} の発言${escapeHtml(countNote || '')}</span>` +
       noteHtml +
       `<button type="button" class="nlsb-roster-close" aria-label="閉じる">✕</button>` +
       `</div>`
@@ -4186,7 +4185,7 @@ export function mountVenueBarButton(options = {}) {
     if (!canOpenVenueSpeechPanel(who)) return; // uid も名前もコメントも無い空席は開かない
     const avatarSrc = String(who?.avatarSrc || '').trim();
     const statsText = String(who?.statsText || '');
-    const gen = (speechOpenGen += 1);
+    const gen = (speechOpenGen += 1); noteVenueSpeechUid(uid);
     const head = buildSpeechPanelHeadHtml(uid, name, avatarSrc, '', '');
     speechPanel.innerHTML = `${head}${venueVoicePersonHtml(speechPanel, uid, String(who?.displayName || ''), () => voicePlayer)}<div class="nlsb-roster-list"><div class="nlsb-roster-empty">読み込み中…</div></div>`;
     speechPanel.hidden = false;
@@ -5799,7 +5798,7 @@ export function mountVenueBarButton(options = {}) {
           invalidateStoryUserLaneTierKey(/** @type {any} */ (_laneElByTier)[tierNow]);
         }
       }
-      _seatOwnerTierPrev = seatOwnerTier;
+      _seatOwnerTierPrev = seatOwnerTier; stampVenueLane(visibleLaneItems);
       paintStoryUserLaneDomFilled(
         venueLaneEls,
         venueStoryFaces,
@@ -5873,7 +5872,7 @@ export function mountVenueBarButton(options = {}) {
     // ★venue-exact-parity-SPEC §5-3: 席なし(=uid で席に結びつかなかった)件数を既存ループの
     //   分岐で数える(新規ループを作らない=§7 の予算表)。「段img 19 − 席16 = 3」を
     //   説明済みの差分にするための数値であり、異常ではない(席は装飾・段が正本)。
-    let unseatedThisPaint = 0;
+    let unseatedThisPaint = 0; beginVenueTiles();
     for (const item of visibleLaneItems) {
       // v0.1.1111: 席なしアイテム(-1)は席装飾の対象外(wrapTileEl と同じ規則で席0を誤装飾しない)。
       const seatIndexRaw = Number(item?._venueSeatIndex);
@@ -5894,7 +5893,7 @@ export function mountVenueBarButton(options = {}) {
       const displayName = seatTitleFor(uid, venueParticipantDisplayName(rawName || item?.title, uid, options.statPlatform)
         || (uid ? anonymousDisplayLabel(uid) : anonymousDisplayLabel(participant.key || `会場${seatIndex + 1}`)));
       const tile = node.seat.querySelector('.nl-story-userlane-cell');
-      if (tile instanceof HTMLElement) node.tile = tile;
+      if (tile instanceof HTMLElement) { node.tile = tile; noteVenueTile(tile, item); }
       const seatLinkOn = seatLinkFor(uid, isNumericNicoUserId(uid) && nicoUserPageUrl(uid) !== '');
       if (node.next) node.next.link = seatLinkOn;
       // 観測のみ(DOM/データ不変・失敗は握る=描画を止めない)。tileは直前で取得済み=新規クエリ0。
@@ -7182,7 +7181,7 @@ export function mountVenueBarButton(options = {}) {
 
   const startSpeechPolling = () => {
     if (speechTimer) return;
-    wireVenueInfluence({ bubbleLayer, getVoicePlayer: () => voicePlayer, getLiveId: () => activeLiveId || liveIdFromPathname() }); _speechTailPushAt = 0; void pollSpeech(); // v0.1.2212: 開いた直後は必ず1回読む(開く前に貯まったギフトpt・テールを拾う)
+    wireVenueInfluence({ bubbleLayer, speechPanel, getVoicePlayer: () => voicePlayer, getLiveId: () => activeLiveId || liveIdFromPathname() }); _speechTailPushAt = 0; void pollSpeech(); // v0.1.2212: 開いた直後は必ず1回読む(開く前に貯まったギフトpt・テールを拾う)
     speechTimer = window.setInterval(() => {
       if (isPageHidden() && !voicePlayer.readingWanted) return;
       void pollSpeech();

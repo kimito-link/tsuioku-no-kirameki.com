@@ -1107,8 +1107,6 @@
         position: absolute;
         right: 0;
         bottom: 0;
-        max-width: 100%;
-        overflow: hidden;
         padding: 0 2px;
         border-radius: 3px;
         background: #8a6410;
@@ -1116,7 +1114,16 @@
         font-size: 9px;
         line-height: 1.2;
         font-weight: 700;
+        max-width: 100%;
+        overflow: hidden;
+        white-space: nowrap;
         pointer-events: none;
+      }
+
+      .nl-influence-tag.is-quiet {
+        background: #3c4450;
+        color: #f4f6f8;
+        font-weight: 500;
       }
 
       /* ★v0.1.1496: 38px → 44px。popup.html と同値（行数が増えない上限）。 */
