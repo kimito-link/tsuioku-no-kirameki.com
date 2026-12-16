@@ -109,7 +109,9 @@ describe('buildMediaKitStats', () => {
     expect(d90.giftCount).toBe(3);
   });
 
-  it('コメントは公式値を優先し、0は取得済みの値として保持する', () => {
+  // 2026-12-16: コメント数は公式コメント数と手元の記録件数の大きい方(resolveOfficialCommentCount.js・HTML レポートと同じ)。
+  //   旧: 公式値を優先(公式 0・記録 88 → 0)。公式の値は遅れて届くので、記録が上回るのは普通(commentCountProvenance.js)
+  it('コメントは公式値と記録件数の大きい方、0は取得済みの値として保持する', () => {
     const stats = buildMediaKitStats({
       nowMs: NOW,
       windowsDays: [30],
@@ -120,7 +122,7 @@ describe('buildMediaKitStats', () => {
           officialViewerCount: 0,
           viewerCountFromDom: 0,
           officialCommentCount: 0,
-          commentStorageCount: 88,
+          commentStorageCount: 0,
           uniqueKnownCommenters: 0
         })
       ],

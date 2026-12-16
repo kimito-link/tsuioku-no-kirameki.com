@@ -732,7 +732,7 @@ export async function buildHtmlReportDocument(
       snapshot,
       watchPageVisitorCount: eventDomBundleForReport?.programStats?.watchCount ?? null, // 来場は記録・時系列と合わせて一番大きい値(resolveBroadcastVisitorCount)
       visitorCount: snapshot?.viewerCountFromDom ?? null,
-      officialCommentCount: eventDomBundleForReport?.programStats?.commentCount ?? null
+      watchPageCommentCount: eventDomBundleForReport?.programStats?.commentCount ?? null // 公式コメント数も記録・時系列と合わせて一番大きい値(resolveOfficialCommentCount.js)
     },
     { broadcasterUserId: reportBroadcasterUserId, liveId }
   );

@@ -6,6 +6,7 @@
 
 import { isViewerCommentRow } from './viewerCommentPace.js';
 import { recordedVisitorCountOf, resolveBroadcastVisitorCount } from './resolveVisitorCount.js';
+import { recordedOfficialCommentCountOf, resolveBroadcastCommentCount, resolveBroadcastOfficialCommentCount } from './resolveOfficialCommentCount.js';
 
 /**
  * @typedef {{
@@ -15,10 +16,12 @@ import { recordedVisitorCountOf, resolveBroadcastVisitorCount } from './resolveV
  *   samples?: readonly unknown[],
  *   visitorCount?: number|null,
  *   watchPageVisitorCount?: number|null,
- *   officialCommentCount?: number|null
+ *   officialCommentCount?: number|null,
+ *   watchPageCommentCount?: number|null
  * }} AudienceEngagementInput
  *   visitorCount: 記録した来場(視聴スナップショットの viewerCountFromDom。0 も 0 人)。
  *   watchPageVisitorCount: watch ページの番組統計メニューの来場(programStats.watchCount。0 は「まだ入っていない」)。
+ *   officialCommentCount: 記録した公式コメント数(0 も 0 件)。watchPageCommentCount: 番組統計メニューのコメント数(0 は「まだ入っていない」)。
  *
  * @typedef {{
  *   liveId?: string,
@@ -42,6 +45,7 @@ import { recordedVisitorCountOf, resolveBroadcastVisitorCount } from './resolveV
  *   totalVisitors: number,
  *   visitorCountKnown: boolean,
  *   officialCommentCount: number,
+ *   officialCommentCountKnown: boolean,
  *   recordedCommentCount: number,
  *   effectiveCommentCount: number,
  *   uniqueCommenters: number,
@@ -220,19 +224,6 @@ export function formatAudienceShareSubtext(numerator, whole) {
 }
 
 /**
- * @param {Record<string, unknown>|null|undefined} snapshot
- * @returns {number}
- */
-function officialCommentCountFromSnapshot(snapshot) {
-  if (!snapshot || typeof snapshot !== 'object') return 0;
-  return (
-    nonNegativeNumber(snapshot.officialCommentCount) ||
-    nonNegativeNumber(snapshot.commentCount) ||
-    nonNegativeNumber(snapshot.comments)
-  );
-}
-
-/**
  * @param {unknown} sample
  * @returns {{ at: number, visitors: number, comments: number }|null}
  */
@@ -377,15 +368,14 @@ export function analyzeAudienceEngagementGap(input, options = {}) {
   }
 
   const samples = Array.isArray(input?.samples) ? input.samples : [];
-  let sampleMaxComments = 0;
   /** @type {unknown[]} */
   const recordedVisitorCounts = [input?.visitorCount, recordedVisitorCountOf(input?.snapshot)];
+  /** @type {unknown[]} */
+  const recordedOfficialComments = [input?.officialCommentCount, recordedOfficialCommentCountOf(input?.snapshot)];
   for (const raw of samples) {
     if (!rowMatchesLive(raw, liveId)) continue;
     recordedVisitorCounts.push(recordedVisitorCountOf(raw));
-    const s = normalizeSample(raw);
-    if (!s) continue;
-    if (s.comments > sampleMaxComments) sampleMaxComments = s.comments;
+    recordedOfficialComments.push(recordedOfficialCommentCountOf(raw));
   }
 
   // 来場は累計=見えた一番大きい値。watch ページの 0 は「まだ入っていない」、記録した公式の 0 は 0 人(resolveVisitorCount.js・メディアキットと同じ決まり)
@@ -394,12 +384,15 @@ export function analyzeAudienceEngagementGap(input, options = {}) {
     recordedCounts: recordedVisitorCounts
   });
   const totalVisitors = resolvedVisitors ?? 0;
-  const officialCommentCount =
-    nonNegativeNumber(input?.officialCommentCount) ||
-    officialCommentCountFromSnapshot(input?.snapshot) ||
-    sampleMaxComments;
+  // 公式コメント数も累計=見えた一番大きい値、コメント数は公式と手元の記録件数の大きい方(resolveOfficialCommentCount.js・メディアキットと同じ決まり)
+  const resolvedOfficialComments = resolveBroadcastOfficialCommentCount({
+    watchPageCounts: [input?.watchPageCommentCount],
+    recordedCounts: recordedOfficialComments
+  });
+  const officialCommentCount = resolvedOfficialComments ?? 0;
   const recordedCommentCount = comments.length;
-  const effectiveCommentCount = Math.max(officialCommentCount, recordedCommentCount);
+  const effectiveCommentCount =
+    resolveBroadcastCommentCount({ officialCount: resolvedOfficialComments, recordedCount: recordedCommentCount }) ?? 0;
   const uniqueCommenters = unique.size;
 
   const commentsPer100Visitors = ratioPer100(effectiveCommentCount, totalVisitors);
@@ -430,6 +423,7 @@ export function analyzeAudienceEngagementGap(input, options = {}) {
     totalVisitors: Math.round(totalVisitors),
     visitorCountKnown: resolvedVisitors != null,
     officialCommentCount: Math.round(officialCommentCount),
+    officialCommentCountKnown: resolvedOfficialComments != null,
     recordedCommentCount,
     effectiveCommentCount: Math.round(effectiveCommentCount),
     uniqueCommenters,

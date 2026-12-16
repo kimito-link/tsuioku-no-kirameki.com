@@ -220,6 +220,7 @@ import {
 } from '../lib/statusFormat.js';
 import { backfillLiveThroughputLine } from '../lib/backfillRinkuNarration.js';
 import { resolveVisitorCount } from '../lib/resolveVisitorCount.js';
+import { resolveBroadcastOfficialCommentCount } from '../lib/resolveOfficialCommentCount.js';
 import { resolveSnapshotOfficialPoints } from '../lib/resolveOfficialPoints.js';
 import { PERF_DIAG_PREFIX, isPerfDiag } from '../lib/perfDiag.js';
 import { LIVE_ENDED_PREFIX, isLiveEndedFlag, liveEndedStorageKey } from '../lib/liveEndedFlag.js';
@@ -1653,7 +1654,7 @@ async function recordAndAnalyzeTrendSafe(lvList, summaries) {
       const snap = summaries[WATCH_SNAPSHOT_PREFIX + lv];
       // v0.1.1728: 未観測の記録件数は 0 に潰さず生のまま渡す(合計/率の扱いは sumTrendKpiTotals が正本)。
       const rec = s?.recordedCount;
-      const off = Number(s?.officialCount ?? snap?.officialCommentCount) || 0;
+      const off = resolveBroadcastOfficialCommentCount({ recordedCounts: [s?.officialCount, snap?.officialCommentCount] }) ?? 0;
       kpiRows.push({ recordedCount: rec, officialCount: off });
       const w = Number(snap?.viewerCountFromDom);
       if (Number.isFinite(w)) { watch += w; hasWatch = true; }
@@ -3542,10 +3543,10 @@ function summarizeOneLive(lv, summary, snapshot, perfDiag, endedFlag) {
   // v0.1.1727(B3 項目4 第1版): 未観測(panel_summary がまだ無い/値が無い)を 0 件に潰さない(§3.6)。
   //   null は「まだ分からない」=表示は「—」・率は出さない。観測した 0 は 0 のまま。
   const recordedCount = numOrNull(s?.recordedCount);
-  // 公式コメ数は panel_summary.officialCount にあるが、snapshot.officialCommentCount も
-  //   読みに行く(片方しか入っていないケースに耐える)。
+  // 公式コメ数は panel_summary.officialCount と snapshot.officialCommentCount の、見えた一番大きい値
+  //   (片方しか入っていないケースに耐える・古い方を先に採らない。決まりは resolveOfficialCommentCount.js)。
   const officialCommentCount =
-    numOrNull(s?.officialCount) ?? numOrNull(snap?.officialCommentCount);
+    resolveBroadcastOfficialCommentCount({ recordedCounts: [s?.officialCount, snap?.officialCommentCount] });
   // v0.1.646: 「来場」は累計来場者数。officialViewerCount は同接(direct)で意味が違うため
   //   来場枠から外す(これを先頭 fallback にしていたため、同接が取れた瞬間だけ来場が
   //   同接値=少ない数に化け「5,088 vs 5,164」のズレになっていた)。popup の
