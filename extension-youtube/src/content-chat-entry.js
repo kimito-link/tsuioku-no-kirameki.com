@@ -90,7 +90,8 @@ function noteYtViewerCount(channelId) {
   scheduleInfluenceRead(`yt:${channelId}`, async () => {
     const page = ytPageInnertube();
     const body = page ? ytOwnChannelBrowseBody(channelId, page.clientVersion) : null;
-    if (!page || !body) return null;
+    // ページの鍵がまだ無いのは「この人に人数が無い」ではない。24時間の控えには残さない。
+    if (!page || !body) return undefined;
     const res = await fetch(`https://www.youtube.com/youtubei/v1/browse?prettyPrint=false&key=${encodeURIComponent(page.apiKey)}`, {
       method: 'POST',
       credentials: 'include',

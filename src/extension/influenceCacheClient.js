@@ -1,11 +1,13 @@
 /**
  * 影響力の人数を、この PC の控えへ書く。コメント本文は受け取らない。
  * 読みに行くのは呼び出し側が渡した関数だけ。同時には1人。画面が隠れている間は待つ。
+ * 24時間以内の控え（無かった人も含む）がある人は、取りに行かない。
  */
 import {
   INFLUENCE_CACHE_KEY,
   INFLUENCE_CACHE_MAX,
   normalizeInfluenceCache,
+  readInfluenceCount,
   shouldDeferInfluenceRead,
   writeInfluenceCache,
 } from '../lib/influentialViewer.js';
@@ -15,16 +17,57 @@ const QUEUE_MAX = 40;
 const queue = [];
 /** @type {Set<string>} */
 const attempted = new Set();
+/** @type {Record<string, { count: number | null, at: number }> | null} */
+let mem = null;
+/** @type {Promise<Record<string, { count: number | null, at: number }> | null> | null} */
+let loading = null;
+let writeChain = Promise.resolve();
 let running = false;
+
+function storeOrNull() {
+  const store = globalThis.chrome?.storage?.local;
+  if (!store?.get || !store?.set) return null;
+  return store;
+}
+
+/** 読みと書きを同じ列に並べ、読みの結果で直前の書きを消さない。 */
+function currentMap() {
+  if (mem) return Promise.resolve(mem);
+  if (!loading) {
+    const job = writeChain.then(async () => {
+      if (mem) return mem;
+      const store = storeOrNull();
+      if (!store) {
+        mem = {};
+        return mem;
+      }
+      const bag = await store.get(INFLUENCE_CACHE_KEY);
+      if (!mem) mem = normalizeInfluenceCache(bag?.[INFLUENCE_CACHE_KEY]);
+      return mem;
+    });
+    writeChain = job.then(() => {}, () => {});
+    loading = job.finally(() => { loading = null; });
+  }
+  return loading;
+}
 
 /**
  * @param {Array<{ key?: unknown, count?: unknown }> | null | undefined} pairs
  */
-export async function rememberInfluenceCounts(pairs) {
+export function rememberInfluenceCounts(pairs) {
+  const job = writeChain.then(() => writePairs(pairs));
+  writeChain = job.then(() => {}, () => {});
+  return job;
+}
+
+/**
+ * @param {Array<{ key?: unknown, count?: unknown }> | null | undefined} pairs
+ */
+async function writePairs(pairs) {
   const list = (Array.isArray(pairs) ? pairs : []).filter((row) => row && String(row.key || ''));
   if (!list.length) return;
-  const store = globalThis.chrome?.storage?.local;
-  if (!store?.get || !store?.set) return;
+  const store = storeOrNull();
+  if (!store) return;
   const now = Date.now();
   const bag = await store.get(INFLUENCE_CACHE_KEY);
   let map = normalizeInfluenceCache(bag?.[INFLUENCE_CACHE_KEY]);
@@ -32,21 +75,28 @@ export async function rememberInfluenceCounts(pairs) {
     const count = row.count === null || typeof row.count === 'number' ? row.count : null;
     map = writeInfluenceCache(map, String(row.key), count, now);
   }
+  mem = map;
   await store.set({ [INFLUENCE_CACHE_KEY]: map });
 }
 
 /**
- * まだ読んでいない人を、空いたときに1人ずつ読む。
- * load は人数か null を返す。失敗したらこのページではやり直さない。
+ * まだ控えていない人を、空いたときに1人ずつ読む。
+ * load は人数か null を返す。undefined は「まだ聞けていない」で、控えにも試みにも残さない。
+ * 失敗したらこのページではやり直さない。
  * @param {unknown} key
- * @param {() => Promise<number | null>} load
+ * @param {() => Promise<number | null | undefined>} load
  * @param {{ busy?: () => boolean }} [opts]
  */
 export function scheduleInfluenceRead(key, load, opts = {}) {
   const id = String(key || '');
   if (!id || attempted.has(id) || queue.some((job) => job.key === id)) return;
+  if (mem && readInfluenceCount(mem, id, Date.now()) !== undefined) {
+    attempted.add(id);
+    return;
+  }
   if (attempted.size >= INFLUENCE_CACHE_MAX || queue.length >= QUEUE_MAX) return;
   if (typeof load !== 'function') return;
+  if (!mem) void currentMap();
   queue.push({ key: id, load, busy: opts.busy });
   void drain();
 }
@@ -65,9 +115,15 @@ async function drain() {
       }
       queue.shift();
       attempted.add(job.key);
+      let map = null;
+      try { map = await currentMap(); } catch { map = null; }
+      if (map && readInfluenceCount(map, job.key, Date.now()) !== undefined) continue;
       try {
         const count = await job.load();
-        if (count === undefined) continue;
+        if (count === undefined) {
+          attempted.delete(job.key);
+          continue;
+        }
         await rememberInfluenceCounts([{ key: job.key, count: count == null ? null : count }]);
       } catch {
         /* 失敗した人はこのページでは読み直さない。数は作らない */
