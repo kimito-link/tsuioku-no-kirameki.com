@@ -10,13 +10,15 @@ import { fileURLToPath } from 'node:url';
  *   クロージャ内なので実行時テストは書けない=文字列スキャンで「時間で外れる」「次の pointerdown で外れる」を固定する。
  */
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const src = readFileSync(path.join(repoRoot, 'src/extension/venueBar.js'), 'utf8').replace(/\r\n/g, '\n');
+const bar = readFileSync(path.join(repoRoot, 'src/extension/venueBar.js'), 'utf8').replace(/\r\n/g, '\n');
+const src = readFileSync(path.join(repoRoot, 'src/extension/venueSeatDrag.js'), 'utf8').replace(/\r\n/g, '\n');
 const a = src.indexOf('let venueDrag = initVenueDragState();');
 const b = src.indexOf('seatsHost.addEventListener(\'pointercancel\', endVenueDragHandler);', a);
 const block = src.slice(a, b);
 
 describe('ドラッグ直後の click 飲み込みの寿命', () => {
   it('★範囲の切り出しが空でない(0件で緑にしない)', () => {
+    expect(bar).toContain('bindVenueSeatDrag(seatsHost)');
     expect(a).toBeGreaterThan(0);
     expect(b).toBeGreaterThan(a);
     expect(block.length).toBeGreaterThan(500);

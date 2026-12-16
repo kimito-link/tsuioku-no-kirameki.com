@@ -6,6 +6,7 @@
  * DOM は引数の root だけを触る。src/lib 直下の純粋性検査の対象外(platform/)。
  */
 
+import { statTextHasNoObtainableNumber } from '../liveStatValuePlaceholder.js';
 import { syncVoiceButtonLabel } from '../voiceButtonLabel.js';
 import { panelExtraChips, platformSectionPlan, foreignPanelCopy, rewriteForeignWording, streamAgeTitle, LOADING, CHANNEL_OFFLINE_TITLE, VIEWERS_UNAVAILABLE_TITLE, SNAPSHOT_FETCH_FAILED_TITLE, PLATFORM_CAPABILITIES, sidePanelKontaCount, SIDE_PANEL_PLAYBACK_LABEL } from './platformMetrics.js';
 
@@ -519,7 +520,7 @@ export function applyPlatformMetricChrome(root, state) {
       //   回り続けていた(手元計測: 何もしていない5秒で 299回・DOM の変化 8,045件・ニコ生以外の全サービス)。
       if (row.lastElementChild !== ageChip) row.appendChild(ageChip);
     }
-    const extras = panelExtraChips(plan.id, facts);
+    const extras = panelExtraChips(plan.id, facts).filter((chip) => !statTextHasNoObtainableNumber(chip.text));
     const want = new Set(extras.map((c) => c.key));
     for (const el of row.querySelectorAll('[data-nl-metric]')) {
       if (!want.has(el.getAttribute('data-nl-metric') || '')) el.remove();

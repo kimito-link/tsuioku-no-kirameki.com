@@ -223,10 +223,9 @@ test.describe(() => {
     for (const want of ['今月のフォロワーランキング', 'げっかんいちい', '12,345 pt', '今日のフォロワーランキング', 'きょうのいちい', '229 pt']) {
       await expect.poll(bodyText, { timeout: 30_000 }).toContain(want);
     }
-    // v0.1.2227(2026-11-25 りんくさん決定): 受取（推定）の欄はどのサービスも同じ場所。ふわっちは値段も取り分も非公開なので
-    //   「—（公式の率が非公開）」だけ。金額(約¥)や視聴者の購入額の推定は作らない
-    expect(await chip('estimatedStreamerTakeHome')).toMatch(/^推定（配信者の受取）—（公式の率が非公開）\|/);
-    expect((await shownText()).replaceAll('推定（配信者の受取）', '')).not.toMatch(/推定|約¥|広告pt|来場者数/);
+    // ふわっちは値段も取り分も非公開なので、数の無い受取の欄は出さない。金額も作らない
+    expect(await chip('estimatedStreamerTakeHome')).toBe('');
+    expect(await shownText()).not.toMatch(/推定|約¥|広告pt|来場者数/);
 
     // 配信が終わったと分かったら、終わった時刻を送って読むのをやめる
     ended = true;

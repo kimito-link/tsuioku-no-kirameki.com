@@ -306,13 +306,9 @@ import {
   partitionThumbnailFirst, stabilizeVenueDisplayOrder
 } from '../lib/venueViewport.js';
 import {
-  initVenueDragState,
-  beginVenueDrag,
-  updateVenueDrag,
-  endVenueDrag,
   resolveVenueTapTarget,
   canOpenVenueSpeechPanel
-} from '../lib/venueDragScroll.js'; import { wireVenueKeyScroll, VENUE_KEY_SCROLL_CSS } from './venueKeyScroll.js'; // マウスなしで会場を動かす(矢印キー・先頭へ戻る)
+} from '../lib/venueDragScroll.js'; import { bindVenueSeatDrag } from './venueSeatDrag.js'; import { wireVenueKeyScroll, VENUE_KEY_SCROLL_CSS } from './venueKeyScroll.js'; // マウスなしで会場を動かす(矢印キー・先頭へ戻る)
 import { buildVenueRoster, formatVenueRosterSummary } from '../lib/venueRoster.js';
 import { measureVenueBubble, applyVenueBubble, VENUE_BUBBLE_OBSTACLE_WEIGHTS, layerSizeCached } from './venueBubblePlacer.js'; import { createVenueBubbleSeatWait, createVenueBubblePlaceBatch, reactVenueSeatToSpeech } from './venueBubbleSeatWait.js'; // 席待ちの吹き出し(2026-12-06)
 import { coveredBubbleIndexes } from '../lib/bubblePlacement.js';
@@ -2868,63 +2864,8 @@ export function mountVenueBarButton(options = {}) {
   emptyMessage.textContent = 'まだ名前付きの参加者がいません';
   seatsHost.appendChild(emptyMessage);
 
-  // 2026-06-14 会議(星野ロミ・摩擦ゼロUI): 会場を左ドラッグでパン(縦スクロール)できるように。
-  //   純ロジックは venueDragScroll(テスト済)。ここは pointer イベントの薄い配線だけ。
-  //   ドラッグ判定(moved)が立ったら席リンクの click を1回だけ抑止し、誤遷移を防ぐ。
-  let venueDrag = initVenueDragState();
-  const venueDragMaxScroll = () => Math.max(0, seatsHost.scrollHeight - seatsHost.clientHeight);
-  /*
-   * v0.1.1646: ドラッグ直後の click を飲み込む仕掛けは、click が来ないと【残り続けて】次の正規クリックを1回食っていた
-   *   (ボタンを会場の外で離す=pointerleave、pointercancel、タッチのネイティブスクロールで終わる場合は click が来ない)。
-   *   ・寿命を持たせる: 飲み込みは短時間(VENUE_DRAG_SWALLOW_MS)だけ。click は pointerup の直後に来るので十分。
-   *   ・次の pointerdown でも必ず外す。
-   */
-  const VENUE_DRAG_SWALLOW_MS = 400;
-  /** @type {{ fn: (ev: Event) => void, timer: number }|null} */
-  let venueSwallow = null;
-  const clearVenueSwallow = () => {
-    if (!venueSwallow) return;
-    seatsHost.removeEventListener('click', venueSwallow.fn, true);
-    window.clearTimeout(venueSwallow.timer);
-    venueSwallow = null;
-  };
-  seatsHost.addEventListener('pointerdown', (e) => {
-    // 左ボタンのみ。スクロールバー上のドラッグは OS に任せる(配信操作を邪魔しない)。
-    if (e.button !== 0) return;
-    clearVenueSwallow(); // 前のドラッグの飲み込みが残っていても、新しい操作の click は通す
-    venueDrag = beginVenueDrag(e.clientY, seatsHost.scrollTop, e.pointerType);
-    seatsHost.classList.add('nlsb-is-grabbing');
-  });
-  seatsHost.addEventListener('pointermove', (e) => {
-    if (!venueDrag.active) return;
-    const r = updateVenueDrag(venueDrag, e.clientY, venueDragMaxScroll());
-    venueDrag = r.state;
-    if (venueDrag.moved) {
-      seatsHost.scrollTop = r.scrollTop;
-      // ドラッグ中はテキスト選択を避ける。
-      if (typeof e.preventDefault === 'function') e.preventDefault();
-    }
-  });
-  const endVenueDragHandler = () => {
-    const { state, wasDrag } = endVenueDrag(venueDrag);
-    venueDrag = state;
-    seatsHost.classList.remove('nlsb-is-grabbing');
-    if (wasDrag) {
-      // 直後の click(席リンク)を1回だけ飲み込む(ドラッグで指を離した位置のリンクへ飛ばない)。
-      clearVenueSwallow();
-      /** @param {Event} ev */
-      const swallow = (ev) => {
-        ev.stopPropagation();
-        if (typeof ev.preventDefault === 'function') ev.preventDefault();
-        clearVenueSwallow();
-      };
-      venueSwallow = { fn: swallow, timer: window.setTimeout(clearVenueSwallow, VENUE_DRAG_SWALLOW_MS) };
-      seatsHost.addEventListener('click', swallow, true);
-    }
-  };
-  seatsHost.addEventListener('pointerup', endVenueDragHandler);
-  seatsHost.addEventListener('pointerleave', endVenueDragHandler);
-  seatsHost.addEventListener('pointercancel', endVenueDragHandler);
+  // 左ドラッグで会場を送る。掴み方は venueSeatDrag.js。短いタップは席の詳細のまま。
+  bindVenueSeatDrag(seatsHost);
 
   // 中央の映像セーフエリア(UI を置かず、配信映像を常に見せる)。
   const safeArea = document.createElement('div');
