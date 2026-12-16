@@ -626,6 +626,12 @@ export function isEffectSoundEnabled(raw) {
  */
 export const KEY_VENUE_BUTTON_VISIBLE = 'nls_venue_button_visible_v1';
 
+/**
+ * 会場ヘッダーの数字・場の空気・読み上げ案内を開いたままにするか。
+ * true = 開いている。未保存と false はしまったまま(席を優先する既定)。
+ */
+export const KEY_VENUE_HEADER_EXTRAS = 'nls_venue_header_extras_v1';
+
 /** @param {unknown} raw */
 export function isVenueButtonVisible(raw) {
   return raw !== false;
