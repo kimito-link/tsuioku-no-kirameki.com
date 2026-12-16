@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2492',
+    date: '2026-12-16',
+    summary: 'アーカイブのチャットの横の欄の書き出しの時刻を直しました',
+    platforms: Object.freeze(['youtube']),
+    items: Object.freeze([
+      'YouTube のアーカイブのチャットのリプレイを記録した配信で、横の欄の「💾 HTML」「📊 マーケ」の時刻が「見た時刻」になっていたのを、マーケ出力と同じ「配信の開始 + 動画の中の経過時間」(書かれた時刻)にしました',
+      '横の欄の「💾 HTML」のコメント一覧も、書かれた時刻の順に並ぶようになりました(戻して見た区間があっても動画の中の順のまま)',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2491',
     date: '2026-12-16',
     summary: '会場をマウスなしでも動かせるようになりました',

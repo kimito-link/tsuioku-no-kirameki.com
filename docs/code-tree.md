@@ -1309,7 +1309,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3525)
+- 📁 **src/** (3542)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1346,7 +1346,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (232)
+  - 📁 **extension/** (234)
     - 📁 **popup/** (38)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1456,6 +1456,7 @@
     - `nico-timeshift-surface.test.js`
     - `nico-video-watch-entry.js` — ニコニコ動画の通常動画（sm / so / nm）向けの小さい入口。
     - `noSpeechNote.wiring.test.js`
+    - `officialPoints.wiring.test.js`
     - `offscreen-entry.js` — feat/multitab-scale-globalcap（2026-05-31）: コメント IDB の「常駐・単一書き手」を担う
     - `orphanTabAutoReloadHost.js` — 放送ページ(content script の一番外側)で、拡張の入れ替え後に古い版のまま止まったページを自分で読み込み直す見回りを始める。
     - `page-intercept-entry.js` — MAIN world エントリ（esbuild で単一 IIFE にバンドルされる）
@@ -1528,6 +1529,7 @@
     - `venueBubbleSeatWait.test.js`
     - `venueClientWidthCache.js` — 要素の clientWidth を「大きさが変わったときだけ」測り直す(2026-12-06 遅い PC)。
     - `venueClientWidthCache.test.js`
+    - `venueDockLayout.extra.test.js`
     - `venueDockLayout.js` — タイトルと応援者を席の上、操作と発言欄を箱の下に置く。
     - `venueFirstHint.js` — 初めて配信ページを開いた人に、一度だけ「記録しています・ここが会場モード」と知らせる吹き出し。
     - `venueFirstHint.test.js`
@@ -1764,7 +1766,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3089)
+  - 📁 **lib/** (3104)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1845,7 +1847,7 @@
       - `mxParse.js` — ミクチャ(mixch.tv)の配信・コメント・ギフトを、YouTube 版の記録と同じ形にする(純関数)
       - `mxParse.test.js`
       - `mxSendPath.wiring.test.js`
-    - 📁 **niconico/** (19)
+    - 📁 **niconico/** (20)
       - 📁 **fixtures/** (2)
         - 📁 **real-dom/** (2)
           - `README.md`
@@ -1864,10 +1866,11 @@
       - `nicoVideoVenueHtml.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchCard.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchCard.test.js`
+      - `nicoVideoWatchMeta.extra.test.js`
       - `nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchMeta.test.js`
       - `nicoVideoWatchSm9RealDom.test.js`
-    - 📁 **platform/** (88)
+    - 📁 **platform/** (89)
       - 📁 **__fixtures__/** (1)
         - `eventStanding.2026-11-21.json`
       - `backlogOnReopen.wiring.test.js`
@@ -1881,6 +1884,7 @@
       - `fetchTimeout.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `fetchTimeout.test.js`
       - `followerAfterEnd.test.js`
+      - `followerCountSample.extra.test.js`
       - `followerCountSample.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `followerCountSample.test.js`
       - `followerCountThousandsUnit.test.js`
@@ -2005,7 +2009,7 @@
       - `twVodCommentSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
       - `twVodCommentSeed2365.test.js`
       - `twVodMore2369.test.js`
-    - 📁 **videoWatch/** (78)
+    - 📁 **videoWatch/** (84)
       - 📁 **fixtures/** (2)
         - `twitcasting-movie-843232645-comment-items.slim.html`
         - `twitch-vod-2940252213-replay-chat.slim.html`
@@ -2030,16 +2034,20 @@
       - `videoAuthorFaceInitial.test.js`
       - `videoBoardArchiveHydrate.js` — 会場(視聴ページの中・別窓)の動画の席を、横の欄と同じ記録の箱から戻す。
       - `videoBoardContract2263.test.js`
+      - `videoCardMarketingSource.extra.test.js`
       - `videoCardMarketingSource.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `videoComeviewRoute.js` — 動画・録画の横の欄から、その動画に固定したコメビュを開く経路。
       - `videoComeviewRoute.test.js`
       - `videoCommentArchive.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `videoCommentArchive.test.js`
       - `videoCommentArchiveIdb.test.js`
+      - `videoCommentDetail.extra.test.js`
       - `videoCommentDetail.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+      - `videoCommentFeedBar.extra.test.js`
       - `videoCommentFeedBar.js` — 動画のコメントを「全部読む」ときの1行(会場・横の欄で同じ文)。純関数。
       - `videoCommentRows.extra.test.js`
       - `videoCommentRows.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+      - `videoFacts.extra.test.js`
       - `videoFacts.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `videoFacts.test.js`
       - `videoFactsRegression2263.test.js`
@@ -2064,6 +2072,7 @@
       - `videoReplyAuthor.test.js`
       - `videoReplyVisual.test.js`
       - `videoSidePanelFacesFirst.test.js`
+      - `videoSurfaceRoster.extra.test.js`
       - `videoSurfaceRoster.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `videoSurfaceRoster.test.js`
       - `videoTopStats.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -2082,6 +2091,7 @@
       - `vodHandle.extra.test.js`
       - `vodHandle.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `vodVenueCommentFeed.js` — 【層】L1 小さな橋(DOM の属性とイベントだけ・通信/タイマー/Observer/storage は持たない)
+      - `vodWatchUrl.extra.test.js`
       - `vodWatchUrl.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `vodWatchUrl.test.js`
       - `ytHypeRank2375.test.js`
@@ -3168,7 +3178,9 @@
     - `inferBroadcasterUserIdFromComments.test.js`
     - `influenceMomentAnalytics.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `influenceMomentAnalytics.test.js`
+    - `influenceMomentSection.extra.test.js`
     - `influenceMomentSection.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `influentialViewer.extra.test.js`
     - `influentialViewer.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `influentialViewer.test.js`
     - `initShadeDismissPolicy.js` — 初回ロードの幕(シェード)を【いつ畳むか】を決める純関数。
@@ -3434,6 +3446,7 @@
     - `liveStatCardsAtmosphere.wiring.test.js`
     - `liveStatValuePlaceholder.extra.test.js`
     - `liveStatValuePlaceholder.js` — `.nl-live-stat-value` 向け: 数字表示かプレースホルダー文言かを判定（0.1.68 の極太フォント切替と共通）。
+    - `liveStatValuePlaceholder.more.test.js`
     - `liveStatValuePlaceholder.test.js`
     - `liveTallyLoop.js` — コメント集計の「くり返しモード」(scripts/live-comment-tally.mjs --loop-seconds)の純ロジック。
     - `liveTallyLoop.test.js`
@@ -3726,6 +3739,7 @@
     - `officialEventRankSoundEffect.test.js`
     - `officialNicoStatsStripDigest.js` — text: string,
     - `officialNicoStatsStripDigest.test.js`
+    - `officialPointsParity.test.js`
     - `officialStatsWindow.js` — at?: number|null,
     - `officialStatsWindow.test.js`
     - `oggOpusMux.js` — v0.1.1740: Opus の音のかたまり(パケット)を Ogg に包む(純関数)。
@@ -4534,6 +4548,7 @@
     - `venueGiftThrowsWiring.test.js`
     - `venueGiftVoiceItem.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `venueGiftVoiceItem.test.js`
+    - `venueHeaderFold.extra.test.js`
     - `venueHeaderFold.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `venueHeaderFold.test.js`
     - `venueHeaderWrap.wiring.test.js`
@@ -4615,6 +4630,7 @@
     - `venueRoster.js` — 2026-06-14 ユーザー要望「今会場にいるメンバーを視覚的に確認できるボタン・AIも人間も検証
     - `venueRoster.test.js`
     - `venueRowSpeechCarry.test.js`
+    - `venueScale.extra.test.js`
     - `venueScale.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `venueScale.test.js`
     - `venueSeatDomState.js` — 【層】L0 判定層(DOM を触るが「値が違うときだけ書く」だけの薄い部品。chrome.*・storage・fetch は無い)
@@ -4679,6 +4695,7 @@
     - `versionMismatch.test.js`
     - `videoCapture.js` — watch ページの video から PNG を取るためのユーティリティ。
     - `videoCapture.test.js`
+    - `videoVenueGrid.extra.test.js`
     - `videoVenueGrid.js` — 会場モードの「動画のページ」だけに出す、席+吹き出しの並び(純関数・DOM なし・通信なし)。
     - `videoVenueGrid.test.js`
     - `videoVenueGrid.wiring.test.js`
