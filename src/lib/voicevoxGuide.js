@@ -37,16 +37,19 @@ export const VOICEVOX_GUIDE_MIN_LIGHT_READS = 3;
  * VOICEVOX への案内を出すか。
  *   - engineMissingLight === true(VOICEVOX が見つからない)のときだけ。
  *   - 一度閉じたら(seen)出さない。
- *   - PC の声で VOICEVOX_GUIDE_MIN_LIGHT_READS 件以上読んでから。
+ *   - engineMissingLight が false→true になった時点(lightReadBaseline)から
+ *     PC の声で VOICEVOX_GUIDE_MIN_LIGHT_READS 件以上読んでから。
+ *     混雑で PC の声に切り替わっていた分(lightReadBaseline より前)は数えない。
  *   - 混雑で PC の声に切り替わっただけ(lightVoiceActive)では出さない(引数に来ても見ない)。
  *   - engineMissingLight が false に戻ったら false=自動で消す。
  *
- * @param {{ engineMissingLight?: unknown, lightReadCount?: unknown, seen?: unknown }} [state]
+ * @param {{ engineMissingLight?: unknown, lightReadCount?: unknown, lightReadBaseline?: unknown, seen?: unknown }} [state]
  * @returns {boolean}
  */
 export function shouldShowVoicevoxGuide(state = {}) {
   if (state.seen === true) return false;
   if (state.engineMissingLight !== true) return false;
   const reads = Number(state.lightReadCount);
-  return Number.isFinite(reads) && reads >= VOICEVOX_GUIDE_MIN_LIGHT_READS;
+  const baseline = Number(state.lightReadBaseline) || 0;
+  return Number.isFinite(reads) && reads - baseline >= VOICEVOX_GUIDE_MIN_LIGHT_READS;
 }

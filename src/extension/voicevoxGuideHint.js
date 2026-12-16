@@ -4,6 +4,8 @@
  * 文言・URL・出す条件・保存鍵は ../lib/voicevoxGuide.js が正本(ここに直書きしない)。
  * 閉じたら chrome.storage.local に「見た」を保存し、二度と出さない。
  * VOICEVOX に戻った(engineMissingLight が false)ら、閉じなくても自動で消す。
+ *
+ * 出さない間(会場を開いている・初回の吹き出しがまだ出ている)は、表示回数を数えない。
  */
 
 import {
@@ -16,6 +18,8 @@ import {
 
 const STYLE_ID = 'nlsx-voicevox-guide-style';
 const BOX_CLASS = 'nlsx-voicevox-guide';
+const INLINE_CLASS = 'nlsx-voicevox-guide--inline';
+const VENUE_OPEN_CLASS = 'nlsb-venue-open';
 
 const CSS = `
 .${BOX_CLASS}{position:fixed;right:20px;bottom:82px;z-index:2147483001;max-width:300px;box-sizing:border-box;
@@ -23,18 +27,28 @@ const CSS = `
   background:#fff;color:#2b2b38;box-shadow:0 6px 18px rgb(0 0 0 / 25%);pointer-events:auto;
   font:12px/1.5 system-ui,-apple-system,"Hiragino Sans","Yu Gothic UI",sans-serif;text-align:left}
 .${BOX_CLASS}[hidden]{display:none}
-.${BOX_CLASS}.nlsx-voicevox-guide--stacked{bottom:164px}
 .${BOX_CLASS} a{color:#2563eb;white-space:nowrap}
 .${BOX_CLASS} button{flex:0 0 auto;border:0;background:transparent;color:#7a828e;font:700 12px/1 system-ui;cursor:pointer;padding:2px 4px}
-.${BOX_CLASS}.nlsx-voicevox-guide--inline{position:static;z-index:auto;max-width:260px;margin-left:6px;box-shadow:none}
-html.nlsb-venue-open .${BOX_CLASS}{display:none}
+.${BOX_CLASS}.${INLINE_CLASS}{position:static;z-index:auto;max-width:260px;margin-left:6px;box-shadow:none;
+  background:var(--cv-row, #fff);color:var(--cv-text, #2b2b38);border-color:var(--cv-border, rgb(0 0 0 / 20%))}
+.${BOX_CLASS}.${INLINE_CLASS} a{color:var(--cv-accent, #2563eb)}
+.${BOX_CLASS}.${INLINE_CLASS} button{color:var(--cv-sub, #7a828e)}
+html.${VENUE_OPEN_CLASS} .${BOX_CLASS}{display:none}
 @media (width <= 600px){.${BOX_CLASS}{max-width:240px}}
 `;
 
 /**
  * 案内を anchor の直後に置く。出す/消すは update で切り替える。
  * @param {HTMLElement | null | undefined} anchor
- * @param {{ storage?: any, diag?: any, onDiag?: ((diag: any) => void) | null, variant?: 'inline', seen?: unknown, avoidSelector?: string }} [deps]
+ * @param {{
+ *   storage?: any,
+ *   diag?: any,
+ *   onDiag?: ((diag: any) => void) | null,
+ *   variant?: 'inline',
+ *   seen?: unknown,
+ *   avoidSelector?: string,
+ *   duplicateSelector?: string
+ * }} [deps] avoidSelector: 出ている間は待つ要素(初回の吹き出し)／duplicateSelector: 出している間だけ隠す同じ一言
  * @returns {{ update: (state?: any) => void, destroy: () => void } | null}
  */
 export function mountVoicevoxGuideHint(anchor, deps = {}) {
@@ -47,8 +61,21 @@ export function mountVoicevoxGuideHint(anchor, deps = {}) {
 
     let seen = deps.seen === true;
     let ready = !storage;
+    /** 一度でも条件を満たして出したか(会場を開いている間に消しても数え直さない)。 */
     let shown = false;
     let destroyed = false;
+    /** storage を読んでいる間に来た state(読み込み後にもう一度 update する)。 @type {any} */
+    let pendingState;
+    /** engineMissingLight が false→true になった時点の PC の声の件数(そこからの差分で出す)。 */
+    let lightReadBaseline = 0;
+    let wasEngineMissing = false;
+    /** 最後に見た「VOICEVOX に戻った回数」(増えたときだけ recover を数える)。 */
+    let lastRecoverTotal = 0;
+    /** 出している間だけ隠している、同じ一言の要素(#cvVoiceLag など)。 @type {HTMLElement | null} */
+    let hiddenDuplicate = null;
+    /** @type {MutationObserver | null} */
+    let avoidObserver = null;
+    let avoidTimer = 0;
 
     if (!doc.getElementById(STYLE_ID)) {
       const style = doc.createElement('style');
@@ -57,8 +84,9 @@ export function mountVoicevoxGuideHint(anchor, deps = {}) {
       doc.head?.appendChild(style);
     }
 
-    const box = doc.createElement('div');
-    box.className = BOX_CLASS + (deps.variant === 'inline' ? ' nlsx-voicevox-guide--inline' : '');
+    const inline = deps.variant === 'inline';
+    const box = doc.createElement(inline ? 'span' : 'div');
+    box.className = BOX_CLASS + (inline ? ` ${INLINE_CLASS}` : '');
     box.hidden = true;
 
     const text = doc.createElement('span');
@@ -76,9 +104,42 @@ export function mountVoicevoxGuideHint(anchor, deps = {}) {
     box.append(text, link, close);
     anchor.insertAdjacentElement('afterend', box);
 
+    /**
+     * 案内と同じ一言が別にも出ているとき、出している間だけ隠す。
+     * @param {boolean} on
+     */
+    const syncDuplicate = (on) => {
+      if (!deps.duplicateSelector) return;
+      try {
+        if (!on) {
+          if (hiddenDuplicate) {
+            hiddenDuplicate.hidden = false;
+            hiddenDuplicate = null;
+          }
+          return;
+        }
+        const el = /** @type {HTMLElement | null} */ (doc.querySelector(deps.duplicateSelector));
+        if (el) {
+          el.hidden = true;
+          hiddenDuplicate = el;
+        }
+      } catch {
+        /* 隠せなくても案内は出す(二重に見えるだけ) */
+      }
+    };
+
+    /**
+     * 見た目だけ切り替える(shown=数えたか、は変えない)。
+     * @param {boolean} on
+     */
+    const paint = (on) => {
+      if (box.isConnected) box.hidden = !on;
+      syncDuplicate(on);
+    };
+
     const hide = () => {
       shown = false;
-      if (box.isConnected) box.hidden = true;
+      paint(false);
     };
 
     /** @param {string} key */
@@ -91,9 +152,22 @@ export function mountVoicevoxGuideHint(anchor, deps = {}) {
       }
     };
 
+    const stopAvoidWatch = () => {
+      if (avoidObserver) {
+        try { avoidObserver.disconnect(); } catch { /* no-op */ }
+        avoidObserver = null;
+      }
+      if (avoidTimer) {
+        clearTimeout(avoidTimer);
+        avoidTimer = 0;
+      }
+    };
+
     const destroy = () => {
       destroyed = true;
+      stopAvoidWatch();
       try { box.remove(); } catch { /* no-op */ }
+      syncDuplicate(false);
     };
 
     link.addEventListener('click', () => bump('voicevoxGuideLinkClickTotal'));
@@ -109,33 +183,76 @@ export function mountVoicevoxGuideHint(anchor, deps = {}) {
       }
     });
 
+    /** 初回の吹き出しが消えたら、待っていた案内を出す(消えるまで観測する)。 */
+    const watchAvoid = () => {
+      if (!deps.avoidSelector || avoidObserver || destroyed) return;
+      const MO = doc.defaultView?.MutationObserver || (typeof MutationObserver !== 'undefined' ? MutationObserver : null); // slop-ok: 古い埋め込みでは観測できず、次の更新で出す
+      if (!MO) return;
+      const parent = anchor.parentElement || doc.body;
+      if (!parent) return;
+      try {
+        avoidObserver = new MO(() => {
+          if (doc.querySelector(deps.avoidSelector)) return;
+          stopAvoidWatch();
+          update(pendingState);
+        });
+        avoidObserver.observe(parent, { childList: true });
+        avoidTimer = setTimeout(stopAvoidWatch, 30000);
+      } catch {
+        avoidObserver = null;
+      }
+    };
+
     /** @param {any} [state] */
     const update = (state) => {
       if (destroyed) return;
-      if (state?.seen === true) seen = true;
+      if (state !== undefined) pendingState = state;
+      const s = state !== undefined ? state : pendingState;
+      const engineMissingLight = typeof s?.engineMissingLight === 'boolean'
+        ? s.engineMissingLight
+        : diag?.engineMissingLight === true;
+      const lightReadCount = Number(s?.lightReadCount ?? s?.lightSpokenTotal ?? diag?.lightSpokenTotal) || 0;
+      const recoverTotal = Number(s?.engineMissingRecoverTotal ?? diag?.engineMissingRecoverTotal) || 0;
+
+      // 混雑の PC の声も同じ計器に乗るので、エンジン不在に切り替わった時点を基準にする。
+      //   storage を読んでいる間でも数える(読み込み後に初めて来た state で基準を作らない)。
+      if (engineMissingLight && !wasEngineMissing) lightReadBaseline = lightReadCount;
+      if (!engineMissingLight) lightReadBaseline = 0;
+      wasEngineMissing = engineMissingLight;
+
+      if (s?.seen === true) seen = true;
       if (!ready || seen) {
-        if (shown) hide();
+        if (shown || !box.hidden) hide();
         return;
       }
-      if (deps.avoidSelector) {
-        box.classList.toggle('nlsx-voicevox-guide--stacked', !!doc.querySelector(deps.avoidSelector));
+
+      let blocked = false;
+      try {
+        blocked = doc.documentElement.classList.contains(VENUE_OPEN_CLASS);
+      } catch { /* 会場の印が読めない環境でも案内は出す */ }
+      if (!blocked && deps.avoidSelector) {
+        try { blocked = !!doc.querySelector(deps.avoidSelector); } catch { blocked = false; }
       }
-      const engineMissingLight = typeof state?.engineMissingLight === 'boolean'
-        ? state.engineMissingLight
-        : diag?.engineMissingLight === true;
-      const lightReadCount = Number(state?.lightReadCount ?? diag?.lightSpokenTotal) || 0;
-      if (shouldShowVoicevoxGuide({ engineMissingLight, lightReadCount, seen })) {
+      if (blocked && deps.avoidSelector) watchAvoid();
+
+      if (!blocked && shouldShowVoicevoxGuide({ engineMissingLight, lightReadCount, lightReadBaseline, seen })) {
         if (!shown) {
           shown = true;
-          box.hidden = false;
           bump('voicevoxGuideShownTotal');
         }
+        paint(true);
+        lastRecoverTotal = recoverTotal;
         return;
       }
-      if (shown) {
-        hide();
+
+      paint(false);
+      if (shown && !blocked) {
+        shown = false;
         // 閉じたのではなく、VOICEVOX に戻って消えた回数だけ数える。
-        if (engineMissingLight === false) bump('voicevoxGuideRecoverTotal');
+        if (recoverTotal > lastRecoverTotal) bump('voicevoxGuideRecoverTotal');
+        lastRecoverTotal = recoverTotal;
+      } else if (!shown) {
+        lastRecoverTotal = recoverTotal;
       }
     };
 
@@ -152,7 +269,7 @@ export function mountVoicevoxGuideHint(anchor, deps = {}) {
           /* 読めなくても、閉じたときに保存はする */
         }
         ready = true;
-        update();
+        update(pendingState);
       })();
     }
 

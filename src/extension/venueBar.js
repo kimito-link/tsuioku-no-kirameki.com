@@ -3389,8 +3389,9 @@ export function mountVenueBarButton(options = {}) {
     storage: typeof chrome !== 'undefined' && chrome.storage ? chrome.storage.local : null,
     storageOnChanged: typeof chrome !== 'undefined' && chrome.storage ? chrome.storage.onChanged : null, // P2: 音量の追従
     onDiag: (/** @type {import('../lib/voiceDiag.js').VoiceDiagState} */ diag) => {
-      publishVenueVoiceDiag(diag);
+      // 案内の表示回数を先に数え、その値を同じ書き込みに載せる(3秒後の trailing まで待たない)。
       venueVoicevoxGuide?.update(diag);
+      publishVenueVoiceDiag(diag);
     },
     onToggle: (/** @type {boolean} */ enabled, /** @type {boolean} */ readNameEnabled, /** @type {boolean} */ toggleBusy) => {
       pickupVoice.noteWanted(enabled);
@@ -7398,6 +7399,11 @@ export function mountVenueBarButton(options = {}) {
     try {
       document.documentElement.classList.toggle('nlsb-venue-open', open);
     } catch { /* documentElement 不在環境でも会場は止めない */ }
+    // 開いている間は帯に同じ一言が出るので案内を出さない。閉じたときに改めて判定して出す。
+    //   離脱(bfcache)の setOpen(false) では、見ていない案内の表示回数を数えないよう触らない。
+    if (!open && !isPageHidden()) {
+      try { venueVoicevoxGuide?.update(voicePlayer.diag); } catch { /* 案内の失敗で会場を止めない */ }
+    }
     toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
     stage.setAttribute('aria-hidden', open ? 'false' : 'true');
     // キャラライブは会場と同じ寿命。閉じている間は描画も止める(CPU を食わせない)。

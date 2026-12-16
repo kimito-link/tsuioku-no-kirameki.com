@@ -38,6 +38,15 @@ describe('voicevoxGuide: VOICEVOX への案内を出す条件', () => {
     expect(shouldShowVoicevoxGuide({ engineMissingLight: false, lightReadCount: 10 })).toBe(false);
   });
 
+  it('エンジン不在に切り替わった時点を基準にし、混雑で読んだ分は数えない', () => {
+    // 不在に切り替わる前に混雑で5件読んでいた → そこから3件で出す(合計ではなく差分)。
+    expect(shouldShowVoicevoxGuide({ engineMissingLight: true, lightReadCount: 7, lightReadBaseline: 5 })).toBe(false);
+    expect(shouldShowVoicevoxGuide({ engineMissingLight: true, lightReadCount: 8, lightReadBaseline: 5 })).toBe(true);
+    expect(shouldShowVoicevoxGuide({ engineMissingLight: true, lightReadCount: 5, lightReadBaseline: 5 })).toBe(false);
+    // 基準が無い(0)なら、不在になってから3件で出す。
+    expect(shouldShowVoicevoxGuide({ engineMissingLight: true, lightReadCount: 3 })).toBe(true);
+  });
+
   it('保存鍵・文言・URL は決めた通り', () => {
     expect(KEY_VOICEVOX_GUIDE_SEEN).toBe('nls_voicevox_guide_seen_v1');
     expect(VOICEVOX_GUIDE_TEXT).toBe('いまは PC の声で読んでいます。VOICEVOX を起動すると自動で切り替わります。');
@@ -80,5 +89,58 @@ describe('voicevoxGuide: 2画面の配線(会場・コメビュ)', () => {
       expect(hint).toContain(key);
       expect(read('./voiceDiag.js')).toContain(key);
     }
+  });
+
+  it('会場を開いている間は出さない(html.nlsb-venue-open)・閉じたら再判定する', () => {
+    expect(hint).toContain('nlsb-venue-open');
+    const setOpen = venue.slice(venue.indexOf('const setOpen = (nextOpen, persist) => {'));
+    expect(setOpen).toContain('venueVoicevoxGuide?.update(voicePlayer.diag)');
+    // 固定オフセットの退避(#nlsb-first-hint の高さ決め打ち)は捨てた。
+    expect(hint).not.toContain('--stacked');
+    expect(hint).not.toContain('bottom:164px');
+    // 初回の吹き出しがある間は待つ(消えたら出す)。
+    expect(hint).toContain('avoidSelector');
+  });
+
+  it('読み上げ OFF・動画切替でも案内を消し、戻った回数が増えたときだけ recover を数える', () => {
+    const player = read('./voicePlayer.js');
+    const disable = player.slice(player.indexOf('  disable({ persist = true } = {}) {'), player.indexOf('  _scheduleEngineRetry(serial) {'));
+    expect(disable).toContain('this._emitDiag()');
+    const pageGate = player.slice(player.indexOf('  setPageAllowed(allowed) {'), player.indexOf('   * エンジンへつなぐ。'));
+    expect(pageGate).toContain('this._emitDiag()');
+    const cvDisable = comeview.slice(comeview.indexOf('function disableVoiceReading({ persist = true } = {}) {'));
+    expect(cvDisable.slice(0, 700)).toContain('_cvVoicevoxGuide?.update(_voiceDiag)');
+    expect(hint).toContain('lastRecoverTotal');
+    expect(hint).toContain('recoverTotal > lastRecoverTotal');
+  });
+
+  it('コメビュは二重に出さない(<span>・#cvVoiceLag を隠す・flex-wrap)・再入を切る', () => {
+    expect(comeview).toContain("duplicateSelector: '#cvVoiceLag'");
+    expect(comeview).toContain('onDiag: () => _voiceDiagPublisher.request()');
+    expect(hint).toContain("inline ? 'span' : 'div'");
+    const html = readFileSync(new URL('../../extension/comeview.html', import.meta.url), 'utf8');
+    expect(html).toMatch(/\.cv-voice-controls \{[^}]*flex-wrap: wrap;/);
+  });
+
+  it('コメビュの inline は既存の色の変数を使う(NO-AI-SLOP §1)', () => {
+    expect(hint).toContain('var(--cv-row,');
+    expect(hint).toContain('var(--cv-text,');
+    expect(hint).toContain('var(--cv-border,');
+    expect(hint).toContain('var(--cv-accent,');
+  });
+
+  it('storage 読み込み前の state を取りこぼさない・lightSpokenTotal も見る', () => {
+    expect(hint).toContain('pendingState');
+    expect(hint).toContain('update(pendingState)');
+    expect(hint).toContain('s?.lightReadCount ?? s?.lightSpokenTotal');
+  });
+
+  it('会場は案内の update を publish より先に呼ぶ(初回の書き込みに回数を載せる)', () => {
+    const onDiag = venue.slice(venue.indexOf('onDiag: (/** @type {import(\'../lib/voiceDiag.js\').VoiceDiagState} */ diag) => {'));
+    const updateAt = onDiag.indexOf('venueVoicevoxGuide?.update(diag)');
+    const publishAt = onDiag.indexOf('publishVenueVoiceDiag(diag)');
+    expect(updateAt).toBeGreaterThan(-1);
+    expect(publishAt).toBeGreaterThan(-1);
+    expect(updateAt).toBeLessThan(publishAt);
   });
 });

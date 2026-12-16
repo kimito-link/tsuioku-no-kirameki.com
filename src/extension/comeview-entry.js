@@ -783,6 +783,7 @@ function disableVoiceReading({ persist = true } = {}) {
   _voiceReadingWanted = false;
   _voiceReadingEnabled = false;
   setVoiceEngineMissing(false);
+  try { _cvVoicevoxGuide?.update(_voiceDiag); } catch { /* 案内の失敗で読み上げを止めない */ }
   if (_voiceEngineRetryTimer) {
     clearTimeout(_voiceEngineRetryTimer);
     _voiceEngineRetryTimer = 0;
@@ -2998,7 +2999,8 @@ function wireButtons() {
         void enableVoiceReading();
       }
     });
-    _cvVoicevoxGuide = mountVoicevoxGuideHint(btnVoice, { diag: _voiceDiag, onDiag: publishVoiceDiag, variant: 'inline' });
+    // onDiag は publishVoiceDiag を呼び直さず、書き込みの予約だけにする(update→bump→publish の再入を切る)。
+    _cvVoicevoxGuide = mountVoicevoxGuideHint(btnVoice, { diag: _voiceDiag, onDiag: () => _voiceDiagPublisher.request(), variant: 'inline', duplicateSelector: '#cvVoiceLag' });
   }
   // v0.1.699: 名前読みトグル(既定OFF・読み上げON時のみ表示)。
   const btnVoiceName = document.getElementById('cvBtnVoiceName');

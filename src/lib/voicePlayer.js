@@ -726,6 +726,7 @@ export class VoicePlayer {
     this._lastSilenceRecoveryAt = 0;
     if (this._silenceTimer) { clearTimeout(this._silenceTimer); this._silenceTimer = 0; }
     this.onLoadingState('idle');
+    this._emitDiag(); // 読み上げ OFF で engineMissingLight が false に戻ったことを案内へ届ける(残さない)
     this._emitToggle();
     if (persist && this.storage) {
       this.storage.set({ [this.VOICE_READING_ENABLED_KEY]: false }).catch(() => {});
@@ -845,6 +846,7 @@ export class VoicePlayer {
       this.stop();
       this.flushPendingQueue();
       this.onLoadingState('idle');
+      this._emitDiag(); // 動画へ移って engineMissingLight が false に戻ったことを案内へ届ける(残さない)
       this._emitToggle();
       return;
     }
