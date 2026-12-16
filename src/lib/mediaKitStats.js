@@ -8,6 +8,8 @@ import { isTcBroadcastScopedAnonComment } from './twitcasting/tcParse.js';
 import { followerKpiLabels, followerKpiTexts, getFollowerSeries } from './platform/followerCountSample.js';
 import { followerSeriesForPlatform } from './platform/followerSampleStore.js';
 import { excludeBroadcasterFromCommentEntries } from './excludeBroadcasterFromCommentEntries.js';
+import { resolveVisitorCount } from './resolveVisitorCount.js';
+import { buildConcurrentTimelineSeries } from './concurrentTimelineSeries.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -252,9 +254,8 @@ export function buildMediaKitStats(input = {}) {
     let durationMinutes = 0;
 
     for (const live of lives) {
-      const samples = live.rows
-        .map((row) => finiteNonNegative(row.peakConcurrentEstimate))
-        .filter((value) => value != null);
+      // 同接は1行ごとに「公式の同接 → 無ければ推定」。マーケ分析の「最大同接」・同接推移カーブと同じ決まり(concurrentTimelineSeries.js)
+      const samples = buildConcurrentTimelineSeries(/** @type {import('./concurrentTimelineSeries.js').ConcurrentTimelineRow[]} */ (live.rows)).points.map((point) => point.value);
       if (samples.length) {
         concurrentSamples.push(.../** @type {number[]} */ (samples));
         liveConcurrentAverages.push(
@@ -262,9 +263,8 @@ export function buildMediaKitStats(input = {}) {
         );
       }
 
-      const officialVisitors = finiteNonNegative(live.finalRow.officialViewerCount);
-      const fallbackVisitors = finiteNonNegative(live.finalRow.viewerCountFromDom);
-      const visitors = officialVisitors ?? fallbackVisitors;
+      // 来場は累計来場者数(viewerCountFromDom)。officialViewerCount は同接なので来場に入れない(resolveVisitorCount.js・状態ページと同じ決まり)
+      const visitors = finiteNonNegative(resolveVisitorCount({ viewerCountFromDom: live.finalRow.viewerCountFromDom }));
       if (visitors != null) visitorValues.push(visitors);
 
       const officialComments = finiteNonNegative(live.finalRow.officialCommentCount);
