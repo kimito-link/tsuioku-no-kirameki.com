@@ -1309,7 +1309,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3524)
+- 📁 **src/** (3525)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1346,7 +1346,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (231)
+  - 📁 **extension/** (232)
     - 📁 **popup/** (38)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1444,6 +1444,7 @@
     - `liveviewLateBoot.wiring.test.js`
     - `liveviewUrlCopyFallback.wiring.test.js`
     - `marketing-export-entry.js` — マーケ分析レポートの別タブ化(marketing-export.html)のエントリ。
+    - `marketingAdPoints.wiring.test.js`
     - `native-voice-sw-entry.js` — 止めてある(0.1.2136・PR #660): ローカル補助アプリ(Native Messaging)連携の裏方。本物の VOICEVOX で
     - `ndgrChatCapturedAt.wiring.test.js`
     - `ndgrFlushRowAttrs.wiring.test.js`
