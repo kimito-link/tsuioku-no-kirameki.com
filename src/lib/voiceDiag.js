@@ -71,6 +71,10 @@ export const VOICE_DIAG_FRESH_MS = 60_000;
  *   engineMissingLightTotal: number, // 2026-12-05計器: VOICEVOX が見つからず PC の声に切り替えた回数
  *   engineMissingRecoverTotal: number, // 2026-12-05計器: PC の声の間に VOICEVOX がつながって戻った回数
  *   engineMissingDropTotal: number,  // 2026-12-05計器: VOICEVOX が無く PC の声も鳴らせず捨てた件数
+ *   voicevoxGuideShownTotal: number, // 2026-12-16計器: VOICEVOX への案内(voicevoxGuide.js)を出した回数
+ *   voicevoxGuideLinkClickTotal: number, // 同上: 「VOICEVOX を入れる」のリンクを押した回数
+ *   voicevoxGuideDismissTotal: number, // 同上: 案内を閉じた回数
+ *   voicevoxGuideRecoverTotal: number, // 同上: 案内を出した後に VOICEVOX に戻って案内が消えた回数
  *   synthNullTotal: number,      // 2026-08-01計器: 合成がnullで返り読まれずに消えた累計
  *   synthNullNearTimeout: number,// 同上のうち時間切れ(8000ms上限付近)由来の件数
  *   audioBlockedTotal: number,   // v0.1.1327計器: ブラウザの自動再生ブロック(NotAllowedError)で鳴らせなかった累計
@@ -210,6 +214,10 @@ export function makeInitialVoiceDiag() {
     engineMissingLightTotal: 0,
     engineMissingRecoverTotal: 0,
     engineMissingDropTotal: 0,
+    voicevoxGuideShownTotal: 0,
+    voicevoxGuideLinkClickTotal: 0,
+    voicevoxGuideDismissTotal: 0,
+    voicevoxGuideRecoverTotal: 0,
     // v0.1.1213: 合成が null で返って消えた件(時間切れ内訳つき)。
     synthNullTotal: 0,
     synthNullNearTimeout: 0,
@@ -410,6 +418,10 @@ export function buildVoiceDiagSnapshot(diag, nowMs, liveId) {
     engineMissingLightTotal: num(d.engineMissingLightTotal, base.engineMissingLightTotal),
     engineMissingRecoverTotal: num(d.engineMissingRecoverTotal, base.engineMissingRecoverTotal),
     engineMissingDropTotal: num(d.engineMissingDropTotal, base.engineMissingDropTotal),
+    voicevoxGuideShownTotal: num(d.voicevoxGuideShownTotal, base.voicevoxGuideShownTotal),
+    voicevoxGuideLinkClickTotal: num(d.voicevoxGuideLinkClickTotal, base.voicevoxGuideLinkClickTotal),
+    voicevoxGuideDismissTotal: num(d.voicevoxGuideDismissTotal, base.voicevoxGuideDismissTotal),
+    voicevoxGuideRecoverTotal: num(d.voicevoxGuideRecoverTotal, base.voicevoxGuideRecoverTotal),
     upstreamEmaMs: num(d.upstreamEmaMs, base.upstreamEmaMs),
     lastUpstreamMs: num(d.lastUpstreamMs, base.lastUpstreamMs),
     queueWaitEmaMs: num(d.queueWaitEmaMs, base.queueWaitEmaMs),
