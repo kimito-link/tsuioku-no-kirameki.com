@@ -62,6 +62,20 @@ describe('YouTube は聞いたチャンネル自身の登録者数だけ', () =>
     expect(ownChannelSubscriberCount(json, OWN)).toBeNull();
   });
 
+  it('本人の id が無いヘッダは、登録者数が書いてあっても使わない', () => {
+    const json = page('チャンネル登録者数 1.2万人', 'チャンネル登録者数 9億人');
+    delete json.metadata;
+    expect(ownChannelSubscriberCount(json, OWN)).toBeNull();
+    const old = {
+      header: {
+        c4TabbedHeaderRenderer: {
+          subscriberCountText: { simpleText: 'チャンネル登録者数 4690万人' },
+        },
+      },
+    };
+    expect(ownChannelSubscriberCount(old, OWN)).toBeNull();
+  });
+
   it('問い合わせの本体はチャンネル id だけで、コメントを入れない', () => {
     const body = ytOwnChannelBrowseBody(OWN, '2.20261214.11.00');
     expect(body?.browseId).toBe(OWN);

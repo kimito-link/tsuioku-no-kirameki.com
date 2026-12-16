@@ -147,6 +147,8 @@ describe('各サービスの本人の人数', () => {
   it('SHOWROOM は部屋がある人の follower_num だけ', () => {
     expect(followerCountFromSrUserProfile({ room_profile: null, fan_level: 42 })).toBeNull();
     expect(followerCountFromSrUserProfile({ room_profile: { follower_num: 40 } })).toBe(40);
+    expect(followerCountFromSrUserProfile({ user_id: 8, room_profile: { follower_num: 40 } }, '8')).toBe(40);
+    expect(followerCountFromSrUserProfile({ user_id: 9, room_profile: { follower_num: 40 } }, '8')).toBeNull();
   });
 
   it('ミクチャは本人の fan だけ。ファン一覧の点数は見ない', () => {

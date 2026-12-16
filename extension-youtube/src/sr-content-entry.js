@@ -288,7 +288,7 @@ function startReader(roomId, key, bc) {
         const res = await fetch(url, { credentials: 'omit', headers: { Accept: 'application/json' }, signal: platformFetchTimeoutSignal() });
         if (res.status === 404) return null;
         if (!res.ok) throw new Error('sr_user');
-        return followerCountFromSrUserProfile(await res.json());
+        return followerCountFromSrUserProfile(await res.json(), uid);
       });
     }
     if (!flushTimer) flushTimer = setTimeout(flush, FLUSH_MS);

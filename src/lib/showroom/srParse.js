@@ -54,11 +54,21 @@ export function srUserProfileUrl(userId) {
 
 /**
  * 部屋がある人の follower_num だけ。部屋が無い人・fan_level は人数にしない。
+ * 応答に user_id があり、聞いた人と違うときは使わない。
  * @param {unknown} json
+ * @param {unknown} [userId]
  * @returns {number | null}
  */
-export function followerCountFromSrUserProfile(json) {
-  const room = json && typeof json === 'object' ? /** @type {Record<string, any>} */ (json).room_profile : null;
+export function followerCountFromSrUserProfile(json, userId) {
+  const root = json && typeof json === 'object' && !Array.isArray(json)
+    ? /** @type {Record<string, any>} */ (json)
+    : null;
+  if (!root) return null;
+  if (userId != null && String(userId) !== '') {
+    const claimed = root.user_id ?? root.userId;
+    if (claimed != null && String(claimed) !== String(userId)) return null;
+  }
+  const room = root.room_profile;
   if (!room || typeof room !== 'object' || Array.isArray(room)) return null;
   const n = room.follower_num;
   return Number.isInteger(n) && n >= 0 && n <= 2_000_000_000 ? n : null;

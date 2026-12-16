@@ -30,7 +30,7 @@ export function ytOwnChannelBrowseBody(browseId, clientVersion) {
 
 /**
  * browse 応答から、聞いたチャンネル自身の登録者数。おすすめや棚の数は見ない。
- * 本人と違う externalId なら null。
+ * 新しいヘッダは externalId が本人のときだけ。古いヘッダは channelId が本人のときだけ。
  * @param {unknown} json
  * @param {unknown} browseId
  * @returns {number | null}
@@ -40,11 +40,10 @@ export function ownChannelSubscriberCount(json, browseId) {
   if (!UC_RE.test(want) || !json || typeof json !== 'object') return null;
   const root = /** @type {Record<string, any>} */ (json);
   const external = root.metadata?.channelMetadataRenderer?.externalId;
-  if (typeof external === 'string' && external && external !== want) return null;
-
   const header = root.header;
   if (!header || typeof header !== 'object') return null;
-  const fromPage = textsFromPageHeader(header.pageHeaderRenderer);
+  // 新しいヘッダに本人の id は無い。metadata の externalId が聞いた人と一致するときだけ使う。
+  const fromPage = external === want ? textsFromPageHeader(header.pageHeaderRenderer) : [];
   const fromC4 = textsFromC4Header(header.c4TabbedHeaderRenderer, want);
   for (const text of [...fromPage, ...fromC4]) {
     if (!/登録者|subscriber/i.test(text)) continue;
@@ -85,7 +84,7 @@ function textsFromC4Header(c4, browseId) {
   if (!c4 || typeof c4 !== 'object') return [];
   const row = /** @type {Record<string, any>} */ (c4);
   const id = String(row.channelId || row.navigationEndpoint?.browseEndpoint?.browseId || '');
-  if (id && id !== browseId) return [];
+  if (id !== browseId) return [];
   const sub = row.subscriberCountText;
   const text = sub?.simpleText || (Array.isArray(sub?.runs) ? sub.runs.map((/** @type {any} */ r) => r?.text || '').join('') : '');
   return text ? [String(text)] : [];
