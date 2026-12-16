@@ -730,7 +730,8 @@ export async function buildHtmlReportDocument(
       liveId, comments: commentsForReport,
       samples: sessionSummaryRows,
       snapshot,
-      visitorCount: eventDomBundleForReport?.programStats?.watchCount ?? snapshot?.viewerCountFromDom ?? null,
+      watchPageVisitorCount: eventDomBundleForReport?.programStats?.watchCount ?? null, // 来場は記録・時系列と合わせて一番大きい値(resolveBroadcastVisitorCount)
+      visitorCount: snapshot?.viewerCountFromDom ?? null,
       officialCommentCount: eventDomBundleForReport?.programStats?.commentCount ?? null
     },
     { broadcasterUserId: reportBroadcasterUserId, liveId }
