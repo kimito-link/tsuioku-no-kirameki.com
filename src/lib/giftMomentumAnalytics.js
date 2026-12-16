@@ -6,6 +6,7 @@
  * 時刻分析は capturedAt を持つライブ受信イベントを優先し、無ければ giftUsers の
  * 検知時刻を近似値として使う。
  */
+import { resolveSnapshotOfficialPoints } from './resolveOfficialPoints.js';
 
 /**
  * @typedef {import('./commentRecord.js').StoredComment} StoredComment
@@ -332,6 +333,7 @@ function senderEvidence(row) {
  *   giftContributionRanking?: Array<{ userId?: string, name?: string, nickname?: string, contribution?: number, score?: number, rank?: number, isAnonymous?: boolean }>,
  *   adContributionRanking?: Array<{ userId?: string, name?: string, nickname?: string, contribution?: number, score?: number, rank?: number, isAnonymous?: boolean }>,
  *   programStats?: { giftPoints?: number|null } | null,
+ *   officialPointsSnapshot?: Record<string, unknown> | null,
  * }} input
  * @param {{ broadcasterUserId?: string, nowMs?: number, maxSenders?: number, maxTimingWindows?: number }} [options]
  * @returns {GiftMomentumAnalysis}
@@ -548,7 +550,8 @@ export function analyzeGiftMomentum(input, options = {}) {
     maxTimingWindows
   });
 
-  const officialGiftPoints = nonNegativeNumber(input?.programStats?.giftPoints);
+  // 「公式ギフト累計」は横の欄のギフトpt と同じ決まり(watch の値→NDGR・resolveOfficialPoints.js)。
+  const officialGiftPoints = nonNegativeNumber(resolveSnapshotOfficialPoints(input?.officialPointsSnapshot, input?.programStats).giftPoints);
   const topShare = senderRows[0]?.sharePct || 0;
   const insightLines = buildInsightLines({
     senderRows,

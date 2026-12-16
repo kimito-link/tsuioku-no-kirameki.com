@@ -14,11 +14,11 @@ describe('resolveOfficialPoints', () => {
     ).toBe(9800);
   });
 
-  it('DOM 値が 0(観測済みゼロ)なら 0 を採り NDGR に落ちない', () => {
-    // 0 は「未取得」ではなく有効な観測値。>= 0 を満たすので DOM 優先を維持する。
-    expect(
-      resolveOfficialPoints({ domValue: 0, ndgrValue: 9800 })
-    ).toBe(0);
+  it('DOM 値が 0 は「まだ入っていない」扱いで NDGR に落ちる(本家は本当の 0 を数字で出さず「-」)', () => {
+    expect(resolveOfficialPoints({ domValue: 0, ndgrValue: 9800 })).toBe(9800);
+    expect(resolveOfficialPoints({ domValue: 0, ndgrValue: 0 })).toBe(0);
+    // NDGR も無ければ 0 と言わず未取得
+    expect(resolveOfficialPoints({ domValue: 0, ndgrValue: null })).toBeNull();
   });
 
   it('status-entry の旧実装(NDGR 先頭 fallback)とは逆=DOM を先に見る(逆転の根治)', () => {
@@ -48,5 +48,21 @@ describe('resolveOfficialPoints', () => {
 
   it('Infinity は有限でないので採らない', () => {
     expect(resolveOfficialPoints({ domValue: Infinity, ndgrValue: 50 })).toBe(50);
+  });
+});
+
+describe('resolveSnapshotOfficialPoints / watchProgramPointsSnapshotFields', () => {
+  it('watch の値は programStats を先に、無ければ視聴スナップショットに相乗りした値を見る', async () => {
+    const { resolveSnapshotOfficialPoints, watchProgramPointsSnapshotFields } = await import('./resolveOfficialPoints.js');
+    const snap = { officialAdPointsNdgr: 1150, officialGiftPointsNdgr: 7300, ...watchProgramPointsSnapshotFields({ adPoints: 1200, giftPoints: 7400 }) };
+    expect(snap).toMatchObject({ officialAdPointsWatch: 1200, officialGiftPointsWatch: 7400 });
+    expect(resolveSnapshotOfficialPoints(snap)).toEqual({ adPoints: 1200, giftPoints: 7400 });
+    expect(resolveSnapshotOfficialPoints(snap, { adPoints: 1300, giftPoints: 0 })).toEqual({ adPoints: 1300, giftPoints: 7400 });
+    expect(resolveSnapshotOfficialPoints({ officialAdPointsNdgr: 5 })).toEqual({ adPoints: 5, giftPoints: null });
+    expect(resolveSnapshotOfficialPoints(null)).toEqual({ adPoints: null, giftPoints: null });
+    // 古いスナップショットの名前(officialAdPoints)も NDGR 側の控えとして読む(帯の digest と同じ)
+    expect(resolveSnapshotOfficialPoints({ officialAdPoints: 40 }).adPoints).toBe(40);
+    expect(watchProgramPointsSnapshotFields(null)).toEqual({});
+    expect(watchProgramPointsSnapshotFields({ adPoints: null, giftPoints: -1 })).toEqual({});
   });
 });

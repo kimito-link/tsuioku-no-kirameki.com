@@ -511,6 +511,7 @@ import {
 } from '../lib/concurrentCalibrationLog.js';
 import { summarizeOfficialCommentHistory } from '../lib/officialStatsWindow.js';
 import { buildWatchSnapshotOfficialFields } from '../lib/watchSnapshotOfficialFields.js';
+import { watchProgramPointsSnapshotFields } from '../lib/resolveOfficialPoints.js';
 import { mergeUserIdForEnrichment } from '../lib/userIdPreference.js';
 import {
   COMMENT_INGEST_SOURCE,
@@ -9687,6 +9688,7 @@ function collectWatchPageSnapshot() {
       officialNdgrStatsUpdatedAt
     }),
     ...(typeof lastOfficialEventDomBundle?.programStats?.timeshiftReservationCount === 'number' && Number.isFinite(lastOfficialEventDomBundle.programStats.timeshiftReservationCount) ? { officialTimeshiftReserves: lastOfficialEventDomBundle.programStats.timeshiftReservationCount } : null),
+    ...watchProgramPointsSnapshotFields(lastOfficialEventDomBundle?.programStats), // 広告pt・ギフトpt の watch の値(状態ページ・会場・マーケ・タイムシフトが resolveOfficialPoints の決まりで読む)
     ...nicoTimeshiftSnapshotFields(embeddedProps, url, { commentCount: officialCommentCount, updatedAt: officialCommentStatsUpdatedAt }),
     totalComments: wsCommentCount,
     programStartAtMs: (programBeginAtMs > 0 ? programBeginAtMs : null) || ((() => { const b = embeddedProps ? pickProgramBeginAt(embeddedProps) : null; return b > 0 ? b : null; })()),

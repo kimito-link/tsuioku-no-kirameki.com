@@ -19,7 +19,7 @@ import { installViewerBehaviorBoardFromStorage, noteVideoPageTabForSidePanel, pu
 import { comeviewPathForPanelIdentity } from '../lib/videoWatch/videoComeviewRoute.js';
 import { marketingExportLidForPanel } from '../lib/niconico/nicoVideoMarketingSource.js';
 import { shouldSkipMirrorForLiveId } from '../lib/passiveMirrorLiveIdGuard.js';
-import { resolveOfficialPoints } from '../lib/resolveOfficialPoints.js';
+import { resolveSnapshotOfficialPoints, watchProgramPointsSnapshotFields } from '../lib/resolveOfficialPoints.js';
 // v0.1.1057: HTMLレポート組み立てクラスタを popup/report/ へ切り出し(max-linesラチェット対応・挙動不変)。
 import {
   buildYukkuriImageDataUrlMap,
@@ -9637,10 +9637,7 @@ function paintOfficialNicoStatsStrip(snapshot) {
         ...(typeof ps.commentCount === 'number' && Number.isFinite(ps.commentCount)
           ? { officialCommentCount: ps.commentCount }
           : null),
-        ...(typeof ps.adPoints === 'number' && Number.isFinite(ps.adPoints) && ps.adPoints > 0
-          ? { officialAdPointsNdgr: ps.adPoints }
-          : null),
-        ...(typeof ps.giftPoints === 'number' && Number.isFinite(ps.giftPoints) && ps.giftPoints > 0 ? { officialGiftPointsNdgr: ps.giftPoints } : null),
+        ...watchProgramPointsSnapshotFields(ps), // 広告pt・ギフトpt は digest が resolveOfficialPoints の決まり(watch の値>0→NDGR)で決める
         ...(typeof ps.timeshiftReservationCount === 'number' && Number.isFinite(ps.timeshiftReservationCount) && ps.timeshiftReservationCount >= 0 ? { officialTimeshiftReserves: ps.timeshiftReservationCount } : null)
       }
     : snapshot;
@@ -9673,11 +9670,7 @@ function paintOfficialNicoStatsStrip(snapshot) {
   applyChip('officialStatNicoAdPts', digest.adPts);
   applyChip('officialStatNicoGiftPts', digest.giftPts); syncNicoEstimatedViewerSpendChip($('officialStatNicoGiftPts'), digest.giftPts); syncNicoExtraOfficialChips($('officialStatNicoGiftPts'), { timeshiftReserves: digest.timeshiftReserves, followers: digest.followers });
 
-  // v0.1.1720: pt 優先順位は resolveOfficialPoints.js に集約(DOM 優先・status と共有)。
-  const adPtsNum = resolveOfficialPoints({
-    domValue: ps?.adPoints,
-    ndgrValue: snapshot?.officialAdPointsNdgr
-  });
+  const adPtsNum = resolveSnapshotOfficialPoints(snapshot, ps).adPoints; // pt の決まりは resolveOfficialPoints.js の1か所
   trackAdPointsForCelebration(adPtsNum);
 }
 
@@ -9704,11 +9697,9 @@ function paintOfficialNdgrGiftCard(snap) {
       : typeof b === 'number' && Number.isFinite(b)
         ? b
         : null;
-  const ap = pickNum(programStats?.adPoints, snap.officialAdPointsNdgr);
-  const gp = pickNum(
-    balloon?.programTotalPoints,
-    pickNum(programStats?.giftPoints, snap.officialGiftPointsNdgr)
-  );
+  const programPts = resolveSnapshotOfficialPoints(snap, programStats); // 横の欄の帯と同じ決まり(watch の値>0→NDGR)
+  const ap = programPts.adPoints;
+  const gp = pickNum(balloon?.programTotalPoints, programPts.giftPoints);
   const ev = pickNum(balloon?.eventTotalScore, snap.officialEventGiftScoreNdgr);
   const rk = pickNum(banner?.rank, snap.officialNicoEventRank);
   const titleFromBanner = String(banner?.title || '').trim();
@@ -11980,11 +11971,8 @@ async function refreshNorthStarAdRankingLane(liveId) {
       if (Number.isFinite(c) && c > 0) rankingSum += c;
     }
     const ps = bundle?.programStats || null;
-    // v0.1.1720: pt 優先順位は resolveOfficialPoints.js に集約(DOM 優先・status と共有)。
-    const programAdPts = resolveOfficialPoints({
-      domValue: ps?.adPoints,
-      ndgrValue: snap?.officialAdPointsNdgr
-    });
+    // v0.1.1720: pt 優先順位は resolveOfficialPoints.js に集約(watch の値>0→NDGR・status と共有)。
+    const programAdPts = resolveSnapshotOfficialPoints(snap, ps).adPoints;
     const beforeNoteHtml = buildNorthStarAdRankingStatsHtml({
       programAdPts,
       rankingContributionSum: rankingSum,
@@ -12049,11 +12037,8 @@ async function refreshNorthStarAdRankingLane(liveId) {
       if (Number.isFinite(c) && c > 0) rankingSum += c;
     }
     const ps = bundle?.programStats || null;
-    // v0.1.1720: pt 優先順位は resolveOfficialPoints.js に集約(DOM 優先・status と共有)。
-    const programAdPts = resolveOfficialPoints({
-      domValue: ps?.adPoints,
-      ndgrValue: snap?.officialAdPointsNdgr
-    });
+    // v0.1.1720: pt 優先順位は resolveOfficialPoints.js に集約(watch の値>0→NDGR・status と共有)。
+    const programAdPts = resolveSnapshotOfficialPoints(snap, ps).adPoints;
     const beforeNoteHtml = buildNorthStarAdRankingStatsHtml({
       programAdPts,
       rankingContributionSum: rankingSum,
@@ -12556,11 +12541,8 @@ async function refreshNorthStarGiftHistoryLaneAsync(liveId) {
   const lid = String(liveId || '').trim().toLowerCase();
   const bundle = _lastOfficialEventDomBundle;
   const snap = watchMetaCache.snapshot;
-  // v0.1.1720: pt 優先順位は resolveOfficialPoints.js に集約(DOM 優先・status と共有)。
-  const officialGiftPts = resolveOfficialPoints({
-    domValue: bundle?.programStats?.giftPoints,
-    ndgrValue: snap?.officialGiftPointsNdgr
-  });
+  // v0.1.1720: pt 優先順位は resolveOfficialPoints.js に集約(watch の値>0→NDGR・status と共有)。
+  const officialGiftPts = resolveSnapshotOfficialPoints(snap, bundle?.programStats).giftPoints;
   syncGiftHistoryHeaderProgramPt(officialGiftPts);
   const ctxRaw = await computeGiftHistoryNorthStarRoomsContext(liveId, {
     officialProgramGiftPts: officialGiftPts
@@ -12769,11 +12751,8 @@ function syncGiftHistoryHeaderProgramPt(value) {
 function refreshNorthStarProgramPointsLane() {
   const bundle = _lastOfficialEventDomBundle;
   const snap = watchMetaCache.snapshot;
-  // v0.1.1720: pt 優先順位は resolveOfficialPoints.js に集約(DOM 優先・status と共有)。
-  const value = resolveOfficialPoints({
-    domValue: bundle?.programStats?.giftPoints,
-    ndgrValue: snap?.officialGiftPointsNdgr
-  });
+  // v0.1.1720: pt 優先順位は resolveOfficialPoints.js に集約(watch の値>0→NDGR・status と共有)。
+  const value = resolveSnapshotOfficialPoints(snap, bundle?.programStats).giftPoints;
   // ギフト履歴ヘッダの inline 累計pt を同期（独立レーンは CSS で非表示・下記は従来通り）。
   syncGiftHistoryHeaderProgramPt(value);
   const fallback = buildNorthStarProgramPointsFallbackHtml(value);
