@@ -7,15 +7,17 @@ import path from 'node:path';
  * 「ほか N件」は .nlsb-header のまま（操作の箱）なので、しまった数字も下に残る。
  */
 const src = readFileSync(path.resolve('src/extension/venueBar.js'), 'utf8');
+const dock = readFileSync(path.resolve('src/extension/venueDockLayout.js'), 'utf8');
 const compose = readFileSync(path.resolve('src/lib/venueComposeBox.js'), 'utf8');
 
 describe('会場の操作は下、席は上', () => {
   it('タイトル、応援者トップ、席、操作、発言欄の順', () => {
-    expect(src).toContain('grid-area: top');
+    expect(dock).toContain('grid-area: top');
     expect(src).toContain('grid-area: dock');
     expect(src).toContain('"top"\n      "seats"\n      "dock"\n      "compose"');
-    expect(src).toContain('seating.append(toprow, seatsHost, ...wireVenueKeyScroll(seatsHost), header, ...(composeBox ? [composeBox] : []));');
-    expect(src).toContain('toprow.append(title, topBar)');
+    expect(dock).toContain('parts.seating.append(toprow, parts.seatsHost, ...parts.scrollBits, parts.header, ...(parts.composeBox ? [parts.composeBox] : []));');
+    expect(dock).toContain('toprow.append(parts.title, parts.topBar)');
+    expect(src).toContain('placeVenueDock({ seating, title, topBar, seatsHost, scrollBits: wireVenueKeyScroll(seatsHost), header, composeBox })');
     expect(src).toContain('header.append(headerRight, headerFold.el, statStrip.el)');
     expect(src).not.toContain('order:-1');
     expect(compose).not.toContain('order:-1');

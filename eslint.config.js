@@ -506,10 +506,8 @@ export default [
     // v0.1.2045: 会場の数字の帯に、ページのサービス名を渡す配線(+1)。出し分けは lib の venueStatStrip.js。
     // v0.1.2270(TNKC-50): 動画のページだけの席+吹き出しの配線(+10: import1行・CSS1行・作る7行・切替時の後始末1行)。中身は venueVideoGrid.js と lib の videoVenueGrid.js。
     // v0.1.2270(TNKC-50): 動画のページだけの席+吹き出しの配線(+10: import1行・CSS1行・作る7行・後始末1行)。中身は venueVideoGrid.js と lib の videoVenueGrid.js。
-    // 会場ヘッダーの「ほか N件」(+14: import 2行・ボタンを作って保存を読む 12行・件数の塗り直し)。しまう対象と文言は lib の venueHeaderFold.js。
     files: ['src/extension/venueBar.js'],
-    // 操作と発言欄を下へ(+29)。開閉は .nlsb-header のまま。
-    rules: { 'max-lines': ['error', { max: 7608, skipBlankLines: false, skipComments: false }] }
+    rules: { 'max-lines': ['error', { max: 7555, skipBlankLines: false, skipComments: false }] }
   },
   {
     // 安全網のみ。分割は別地図。
