@@ -42,7 +42,7 @@ export function createVenueComposeBox(post, opts = {}) {
   // 2026-11-05 りんく「中央でもよい・小さすぎる」: 帯の一番上に1段まるごと使って中央に置く(右のボタン群の幅に左右されない)。
   form.style.cssText =
     'position:relative;display:flex;align-items:center;justify-content:center;gap:6px;margin:0;' +
-    'flex:1 1 100%;order:-1;min-width:0;';
+    'flex:1 1 auto;width:100%;min-width:0;';
   const input = doc.createElement('input');
   input.type = 'text';
   input.className = 'nlsb-compose-input';

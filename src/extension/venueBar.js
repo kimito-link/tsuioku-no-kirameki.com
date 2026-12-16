@@ -402,7 +402,7 @@ import { createVenueBubbleVoiceSyncState, startVenueSpeechBubbleVoice, summarize
 import { KEY_STAT_CARDS_MIRROR } from '../lib/statCardsMirrorKey.js';
 import { createVenueVideoGrid, VENUE_VIDEO_GRID_CSS } from './venueVideoGrid.js';
 import { createVenueOfficialBoard, VENUE_OFFICIAL_BOARD_CSS } from './venueOfficialBoard.js'; import { VENUE_FIT_CSS, venueBoxMaxHeightCss } from '../lib/venueFit.js'; import { buildVenueStatStripModel, createVenueStatStrip, VENUE_STAT_STRIP_CSS, VENUE_STAT_STRIP_FACE_PATHS, venueVoicePageGate } from '../lib/venueStatStrip.js'; import { venuePlatformOfLiveId } from '../lib/platform/venuePagePlatform.js';
-import { VENUE_HEADER_FOLD_CSS } from '../lib/venueHeaderFold.js'; import { mountVenueHeaderFold } from './venueHeaderFoldMount.js';
+import { VENUE_HEADER_FOLD_CSS } from '../lib/venueHeaderFold.js'; import { mountVenueHeaderFold } from './venueHeaderFoldMount.js'; import { placeVenueDock, VENUE_DOCK_LAYOUT_CSS } from './venueDockLayout.js';
 import { createVenueStatSelfPoller, createStatMirrorLiveness, requestWatchSnapshotViaTabs } from '../lib/venueStatCardsSelf.js';
 import { reusedRuntimeUrl } from '../lib/intlReuse.js'; import { mountVenueFirstHint } from './venueFirstHint.js'; // 初回だけ「記録しています」の吹き出し
 import { bindEmotionColorOverrideStorage } from './emotionColorOverrideBind.js';
@@ -855,10 +855,11 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
     min-height: 0;
     box-sizing: border-box;
     grid-template-areas:
-      "header"
-      "topbar"
-      "seats";
-    grid-template-rows: auto auto minmax(0, 1fr);
+      "top"
+      "seats"
+      "dock"
+      "compose";
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
     overflow: hidden;
     position: relative; /* 3キャラ常駐レイヤー(.nlsb-residents)の絶対配置の基準 */
     border: 1px solid rgba(255, 255, 255, 0.1);
@@ -998,13 +999,12 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
     }
   }
   .nlsb-header {
-    grid-area: header;
-    position: sticky;
-    top: 0;
+    grid-area: dock;
+    position: relative;
     z-index: 1;
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-start;
     min-height: 38px;
     box-sizing: border-box;
     padding: 7px 14px;
@@ -1012,8 +1012,8 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
     /* v0.1.1647: 狭い幅(サイドパネル等)で右端のボタンが画面外へ出ないよう折り返す。 */
     flex-wrap: wrap;
     row-gap: 6px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    background: rgba(14, 19, 27, 0.55);
+    border-top: 1px solid rgb(255 255 255 / 8%);
+    background: rgb(14 19 27 / 55%);
   }
   /* 2026-07-01 会議(venue-role-separation フェーズ2): ひな壇上部「応援者トップNバー」。
      密集会場でも上位が必ず大きく見える。高さ固定=下の席を揺らさない(v0.1.1026 高さ振動対策)。 */
@@ -1118,7 +1118,7 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
        折り返して収める。min-width:0 で親の幅に従う。 */
     flex: 0 1 auto;
     flex-wrap: wrap;
-    justify-content: flex-end;
+    justify-content: flex-start;
     min-width: 0;
     max-width: 100%;
   }
@@ -2425,7 +2425,7 @@ function ensureVenueStyle() {
   if (document.getElementById(STYLE_ID)) return;
   const style = document.createElement('style');
   style.id = STYLE_ID;
-  style.textContent = VENUE_CSS + VENUE_STAT_STRIP_CSS + VENUE_HEADER_FOLD_CSS + VENUE_BUSY_CALM_CSS + VENUE_KEY_SCROLL_CSS + VENUE_FIT_CSS; // 窓の大きさに合わせる決まりは最後に置く(同じ詳細度なら後勝ち)
+  style.textContent = VENUE_CSS + VENUE_STAT_STRIP_CSS + VENUE_HEADER_FOLD_CSS + VENUE_BUSY_CALM_CSS + VENUE_KEY_SCROLL_CSS + VENUE_DOCK_LAYOUT_CSS + VENUE_FIT_CSS; // 窓の大きさに合わせる決まりは最後に置く(同じ詳細度なら後勝ち)
   (document.head || document.documentElement).appendChild(style);
 }
 
@@ -2819,9 +2819,8 @@ export function mountVenueBarButton(options = {}) {
       tanu: resolveVenueAssetUrl(VENUE_STAT_STRIP_FACE_PATHS.tanu)
     }
   });
-  // 数字の帯・場の空気・読み上げの長い案内は既定でしまう。保存は venueHeaderFoldMount.js。
   const headerFold = mountVenueHeaderFold(document, hasVenueExtensionContext);
-  header.append(title, ...(composeBox ? [composeBox] : []), headerRight, headerFold.el, statStrip.el); // v0.1.1868 発言欄は中央
+  header.append(headerRight, headerFold.el, statStrip.el);
   headerFold.paint();
 
   // 2026-07-01 会議(venue-role-separation フェーズ2 = 可視性回復): ひな壇の【上】に固定高の
@@ -2937,7 +2936,7 @@ export function mountVenueBarButton(options = {}) {
     storage: typeof chrome !== 'undefined' ? chrome.storage : null
   });
   // seating は下端のひな壇だけ(header + seats)。PICK UP は映像の上端の吹き出し(v0.1.1869・stageLayout へ)。
-  seating.append(header, topBar, seatsHost, ...wireVenueKeyScroll(seatsHost)); // 2本指スクロールはそのまま・矢印キーと「先頭へ戻る」を足す
+  placeVenueDock({ seating, title, topBar, seatsHost, scrollBits: wireVenueKeyScroll(seatsHost), header, composeBox }); // 席を先に見せ、操作と発言欄は下
   // center は CSS で display:none(撤去)だが、互換のため DOM には残す。
   // 3キャラ常駐は配信画面の「まわり(左右の縁)」に出す(会場の席とは重ねない=邪魔にしない)。
   //   stageLayout 基準=映像セーフエリアの高さに合わせて左右に配置できる。
