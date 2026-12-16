@@ -38,6 +38,7 @@ import {
   summarizeIdentifierStats
 } from '../../../lib/broadcastReportSummary.js';
 import { formatBroadcastDurationLabel } from '../../../lib/broadcastDurationLabel.js';
+import { isViewerCommentRow } from '../../../lib/viewerCommentPace.js';
 import {
   buildMangaBroadcastPanels,
   renderMangaBroadcastPanelsHtml,
@@ -891,10 +892,12 @@ export async function buildHtmlReportDocument(
    *  - id    : 184 / 数値ID / 自コメ / その他 件数 + 比率
    * いずれも pure helper（broadcastReportSummary.js / vitest 全件カバー）。
    * commentsForReport（配信者本人を除外したリスト）に対して計算する。
+   * 字数と内訳は視聴者のコメントだけ（来場通知・空の行を数えない）。マーケ分析の「総コメント数」と同じ決まり(isViewerCommentRow)。
    */
   const reportTiming = summarizeBroadcastTiming({ snapshot, comments: commentsForReport });
-  const reportBody = summarizeCommentBodyStats(commentsForReport);
-  const reportId = summarizeIdentifierStats(commentsForReport);
+  const viewerCommentsForReport = commentsForReport.filter(isViewerCommentRow);
+  const reportBody = summarizeCommentBodyStats(viewerCommentsForReport);
+  const reportId = summarizeIdentifierStats(viewerCommentsForReport);
   const formatTimingDate = (ms) =>
     typeof ms === 'number' && Number.isFinite(ms) && ms > 0 ? formatDateTime(ms) : '-';
   const formatPct = (ratio) =>
@@ -1721,7 +1724,7 @@ export async function buildHtmlReportDocument(
         </section>
         <section class="card" id="sec-id-breakdown">
           <h2>内訳統計（無料）</h2>
-          <p class="guide-lead">記録したコメントの内訳を、登場した識別子の種類別にまとめたのだ。匿名（184）と数値ID、自分のコメントの比率がわかるのだ。</p>
+          <p class="guide-lead">記録したコメントの内訳を、登場した識別子の種類別にまとめたのだ。匿名（184）と数値ID、自分のコメントの比率がわかるのだ。来場のお知らせと配信者のコメントは入れないのだ。</p>
           <table>
             <thead><tr><th>種別</th><th>件数</th><th>比率</th></tr></thead>
             <tbody>
