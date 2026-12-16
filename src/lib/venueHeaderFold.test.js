@@ -67,7 +67,7 @@ describe('createVenueHeaderFold', () => {
     header.appendChild(fold.el);
     fold.paint();
 
-    const statCount = strip.el.querySelectorAll('.nlsb-stat').length;
+    const statCount = strip.el.querySelectorAll('.nlsb-stat:not([hidden])').length;
     expect(statCount).toBeGreaterThan(0);
     expect(countVenueHeaderFoldItems(header)).toBe(statCount + 2);
     expect(fold.el.textContent).toBe(`▾ ほか ${statCount + 2}件`);
@@ -113,7 +113,7 @@ describe('createVenueHeaderFold', () => {
     expect(fold.isOpen()).toBe(true);
     expect(fold.touched()).toBe(false);
     expect(changes).toEqual([]);
-    const statCount = header.querySelectorAll('.nlsb-stat').length;
+    const statCount = header.querySelectorAll('.nlsb-stat:not([hidden])').length;
     expect(countVenueHeaderFoldItems(header)).toBe(statCount);
     expect(fold.el.textContent).toBe(`▴ ほか ${statCount}件`);
   });
