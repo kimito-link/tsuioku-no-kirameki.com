@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1650 件
+## ⚠️ 役割コメントが無いソース 18 / 1652 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1309,7 +1309,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3480)
+- 📁 **src/** (3484)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1346,7 +1346,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (217)
+  - 📁 **extension/** (219)
     - 📁 **popup/** (36)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1560,6 +1560,8 @@
     - `voiceTestHook.js` — 読み上げ試験(voiceTestRun.js)の入口をコメビュ・会場につなぐ(開発版だけ・2026-10-26)。
     - `voiceTestHook.test.js`
     - `voiceTogglePanel.wiring.test.js`
+    - `voicevoxGuideMount.js` — 既存の読み上げ案内の隣へ、小さな VOICEVOX 案内を入れる。
+    - `voicevoxGuideMount.test.js`
     - `welcome-entry.js` — はじめにページ(extension/welcome.html)。読むだけのページなので、全拡張文書共通の忙しさ台帳だけ載せる。
     - `whatsNewNoticeUi.js` — ポップアップ／横の欄に「この版で変わったこと」を出す。
     - `whatsNewNoticeUi.test.js`
@@ -1749,7 +1751,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3059)
+  - 📁 **lib/** (3061)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -4782,6 +4784,8 @@
     - `voiceWarmup.test.js`
     - `voicevoxClient.js` — ローカル VOICEVOX エンジン(127.0.0.1:50021)へ音声合成をリクエストするクライアント。
     - `voicevoxClient.test.js`
+    - `voicevoxGuide.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `voicevoxGuide.test.js`
     - `waitAndSendExtensionMessage.extra.test.js`
     - `waitAndSendExtensionMessage.js` — Wait for the extension messaging endpoint to become ready, then send
     - `watchAudienceCopy.js` — watch パネル「観客メモ」用の短文・ツールチップ文言（DOM 非依存）。

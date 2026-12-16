@@ -95,6 +95,7 @@ export function isBackfillHeartbeatKey(key) {
  *   lid: unknown,
  *   viewBase?: unknown,
  *   programBeginAtMs?: unknown,
+ *   vposBaseAtMs?: unknown,
  *   officialCount?: unknown,
  *   recordedCount?: unknown,
  *   deterministic?: unknown,
@@ -103,7 +104,7 @@ export function isBackfillHeartbeatKey(key) {
  * }} args
  * @returns {{
  *   v: 1, lid: string, viewBase: string,
- *   programBeginAtMs: number|null, officialCount: number|null,
+ *   programBeginAtMs: number|null, vposBaseAtMs: number|null, officialCount: number|null,
  *   recordedCount: number, deterministic: boolean, foreground: boolean, ts: number
  * }}
  */
@@ -111,6 +112,7 @@ export function buildBackfillHeartbeat({
   lid,
   viewBase,
   programBeginAtMs,
+  vposBaseAtMs,
   officialCount,
   recordedCount,
   deterministic,
@@ -140,6 +142,11 @@ export function buildBackfillHeartbeat({
       const n = finiteOrNull(programBeginAtMs);
       return n != null && n > 0 ? Math.floor(n) : null;
     })(),
+    // vpos の基準(vposBaseTime)。SW の backfill が時刻と再シードに使う(無ければ programBeginAtMs)。
+    vposBaseAtMs: (() => {
+      const n = finiteOrNull(vposBaseAtMs);
+      return n != null && n > 0 ? Math.floor(n) : null;
+    })(),
     officialCount: (() => {
       const n = finiteOrNull(officialCount);
       return n != null && n >= 0 ? Math.floor(n) : null;
@@ -166,6 +173,7 @@ export function parseBackfillHeartbeat(raw) {
     lid,
     viewBase: o.viewBase,
     programBeginAtMs: o.programBeginAtMs,
+    vposBaseAtMs: o.vposBaseAtMs,
     officialCount: o.officialCount,
     recordedCount: o.recordedCount,
     deterministic: o.deterministic,
