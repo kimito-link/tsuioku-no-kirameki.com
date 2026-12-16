@@ -599,8 +599,9 @@ export function sectionAtmosphereBalanceHtml(source, opts = {}) {
 /**
  * {@link sectionAtmosphereBalanceHtml} と同じ章を、重い集計(気持ちの分類・話題・時間の流れ)の合間で止まれる形で作る。
  * マーケ分析レポートが、遅い PC でこの章の間ずっと固まらないように(中身・順番は同じ)。
+ * vposBaseAtMs / programBeginAtMs: 時間帯の区切りをニコ生の配信開始から数える基準(無ければ今までどおり)。
  * @param {unknown} source
- * @param {{ heading?: string, maskShare?: boolean, imageDataUrlMap?: Record<string, string> | null }} [opts]
+ * @param {{ heading?: string, maskShare?: boolean, imageDataUrlMap?: Record<string, string> | null, vposBaseAtMs?: number | null, programBeginAtMs?: number | null }} [opts]
  * @returns {Generator<undefined, string, unknown>}
  */
 export function* sectionAtmosphereBalanceSteps(source, opts = {}) {
@@ -638,7 +639,7 @@ export function* sectionAtmosphereBalanceSteps(source, opts = {}) {
   const intro = bal.classified > 0
     ? `本文のあるコメント ${bal.classified.toLocaleString('ja-JP')} 件を、会場と同じ気持ちの辞書で「応援・称賛」「笑い・盛り上がり」「共感・日常」「質問・反応」に束ねました。新しい分類は増やしていません。`
     : '本文のあるコメントが、まだ記録にありません。';
-  const timelineHtml = atmosphereTimelineInnerHtml(computeAtmosphereTimeline(source));
+  const timelineHtml = atmosphereTimelineInnerHtml(computeAtmosphereTimeline(source, { vposBaseAtMs: opts.vposBaseAtMs, programBeginAtMs: opts.programBeginAtMs }));
   yield;
   const emotionItems = ['cheer', 'fun', 'daily', 'ask', 'harsh'].map((id) => {
     const meta = ATMOSPHERE_BANDS[id];
