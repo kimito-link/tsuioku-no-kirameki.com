@@ -352,6 +352,28 @@
       ]
     },
     {
+      "file": "src/lib/embeddedDataExtract.js",
+      "featureCount": 7,
+      "features": [
+        "backfill-sw",
+        "comeview",
+        "content",
+        "live-ranking",
+        "popup",
+        "status",
+        "venue"
+      ],
+      "labels": [
+        "バックフィル SW",
+        "コメビュ(別窓)",
+        "記録エンジン(watchページ常駐)",
+        "Web版 追憶のきらめき ランキング(/live/)",
+        "ポップアップ(応援レーン)",
+        "状態速報ページ",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/extProcessCensusKey.js",
       "featureCount": 7,
       "features": [
@@ -622,6 +644,26 @@
       ]
     },
     {
+      "file": "src/lib/vposBase.js",
+      "featureCount": 6,
+      "features": [
+        "backfill-sw",
+        "comeview",
+        "content",
+        "popup",
+        "status",
+        "venue"
+      ],
+      "labels": [
+        "バックフィル SW",
+        "コメビュ(別窓)",
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "状態速報ページ",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/domain/user/identity.js",
       "featureCount": 5,
       "features": [
@@ -744,24 +786,6 @@
         "記録エンジン(watchページ常駐)",
         "ポップアップ(応援レーン)",
         "状態速報ページ",
-        "会場モード(standalone)"
-      ]
-    },
-    {
-      "file": "src/lib/embeddedDataExtract.js",
-      "featureCount": 5,
-      "features": [
-        "backfill-sw",
-        "content",
-        "live-ranking",
-        "popup",
-        "venue"
-      ],
-      "labels": [
-        "バックフィル SW",
-        "記録エンジン(watchページ常駐)",
-        "Web版 追憶のきらめき ランキング(/live/)",
-        "ポップアップ(応援レーン)",
         "会場モード(standalone)"
       ]
     },
@@ -3186,6 +3210,20 @@
       ]
     },
     {
+      "file": "src/lib/liveStatValuePlaceholder.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/marketingAggregate.js",
       "featureCount": 3,
       "features": [
@@ -4503,6 +4541,18 @@
     },
     {
       "file": "src/extension/venuePickupDrag.js",
+      "featureCount": 2,
+      "features": [
+        "content",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/extension/venueSeatDrag.js",
       "featureCount": 2,
       "features": [
         "content",
@@ -6599,18 +6649,6 @@
       "labels": [
         "記録エンジン(watchページ常駐)",
         "ポップアップ(応援レーン)"
-      ]
-    },
-    {
-      "file": "src/lib/vposBase.js",
-      "featureCount": 2,
-      "features": [
-        "backfill-sw",
-        "content"
-      ],
-      "labels": [
-        "バックフィル SW",
-        "記録エンジン(watchページ常駐)"
       ]
     },
     {
@@ -9875,16 +9913,6 @@
       ],
       "labels": [
         "状態速報ページ"
-      ]
-    },
-    {
-      "file": "src/lib/liveStatValuePlaceholder.js",
-      "featureCount": 1,
-      "features": [
-        "popup"
-      ],
-      "labels": [
-        "ポップアップ(応援レーン)"
       ]
     },
     {
