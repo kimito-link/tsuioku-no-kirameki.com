@@ -8,7 +8,7 @@ import { isTcBroadcastScopedAnonComment } from './twitcasting/tcParse.js';
 import { followerKpiLabels, followerKpiTexts, getFollowerSeries } from './platform/followerCountSample.js';
 import { followerSeriesForPlatform } from './platform/followerSampleStore.js';
 import { excludeBroadcasterFromCommentEntries } from './excludeBroadcasterFromCommentEntries.js';
-import { resolveVisitorCount } from './resolveVisitorCount.js';
+import { resolveBroadcastVisitorCount } from './resolveVisitorCount.js';
 import { buildConcurrentTimelineSeries } from './concurrentTimelineSeries.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -263,8 +263,9 @@ export function buildMediaKitStats(input = {}) {
         );
       }
 
-      // 来場は累計来場者数(viewerCountFromDom)。officialViewerCount は同接なので来場に入れない(resolveVisitorCount.js・状態ページと同じ決まり)
-      const visitors = finiteNonNegative(resolveVisitorCount({ viewerCountFromDom: live.finalRow.viewerCountFromDom }));
+      // 来場は累計来場者数(viewerCountFromDom)。officialViewerCount は同接なので来場に入れない。
+      //   累計は減らないので、その配信で見えた一番大きい値(最後の行に値が無くても隠さない。HTML レポート・マーケと同じ resolveBroadcastVisitorCount)
+      const visitors = resolveBroadcastVisitorCount({ recordedCounts: live.rows.map((r) => r.viewerCountFromDom) });
       if (visitors != null) visitorValues.push(visitors);
 
       const officialComments = finiteNonNegative(live.finalRow.officialCommentCount);

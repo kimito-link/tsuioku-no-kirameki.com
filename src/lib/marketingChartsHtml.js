@@ -63,6 +63,7 @@ import { UNKNOWN_USER_KEY } from './userRooms.js';
 import { resolveReportUserThumbSrc as resolveReportUserThumbSrcBase } from './reportUserThumb.js';
 import { categorizeUsersForThumbGrid } from './userThumbGrid.js';
 import { faceForRowKey } from './avatarFallbackFromUrl.js';
+import { recordedVisitorCountOf, resolveBroadcastVisitorCount } from './resolveVisitorCount.js';
 import { buildConcurrentTimelineSeries } from './concurrentTimelineSeries.js';
 import { sectionViewerSurgeHtml } from './viewerSurgeHtml.js';
 import { viewerSurgeReportSummary } from './viewerSurge.js';
@@ -2119,10 +2120,11 @@ export function buildAudienceParticipationLeadSectionHtml(gap, r, opts = {}) {
       'silent-crowd': '静かな観客が多い'
     }[level] || '判定不可';
 
-  const visitorsValue =
-    totalVisitors > 0 ? `${formatEventRankingNumber(totalVisitors)}人` : '未取得';
+  // 記録した公式の来場が 0 人なら「0人」(未取得と分ける・resolveBroadcastVisitorCount)。参加率は 0 人では出せない
+  const visitorsKnown = totalVisitors > 0 || gap?.visitorCountKnown === true;
+  const visitorsValue = visitorsKnown ? `${formatEventRankingNumber(totalVisitors)}人` : '未取得';
   const visitorsHint =
-    totalVisitors > 0
+    visitorsKnown
       ? '公式または配信中サンプルの累計来場'
       : '配信ページを開いたまま記録すると取得できます';
 
@@ -2130,12 +2132,12 @@ export function buildAudienceParticipationLeadSectionHtml(gap, r, opts = {}) {
   const commentersHint =
     totalVisitors > 0
       ? `来場の ${commentParticipationPct}% がコメント`
-      : '手元記録の発言者数（来場者数が未取得のため参加率は出せません）';
+      : `手元記録の発言者数（来場者数が${visitorsValue}のため参加率は出せません）`;
 
   const headline =
     totalVisitors > 0
       ? `来場 ${formatEventRankingNumber(totalVisitors)} 人 — コメント ${formatEventRankingNumber(uniqueCommenters)}人（${commentParticipationPct}%）· ギフト ${formatEventRankingNumber(uniqueGiftThrowers)}人（${giftPct}%）· 広告 ${formatEventRankingNumber(uniqueAdContributors)}人（${adPct}%）`
-      : `${formatEventRankingNumber(uniqueCommenters)} 人がコメント（来場者数は未取得）· ギフト ${formatEventRankingNumber(uniqueGiftThrowers)}人 · 広告 ${formatEventRankingNumber(uniqueAdContributors)}人`;
+      : `${formatEventRankingNumber(uniqueCommenters)} 人がコメント（来場者数は${visitorsValue}）· ギフト ${formatEventRankingNumber(uniqueGiftThrowers)}人 · 広告 ${formatEventRankingNumber(uniqueAdContributors)}人`;
 
   // 匿名の送り主も人数に入る(ポップアップのギフト一覧と同じ数え方)。内訳を添えて数の中身を見せる
   const anonGiftThrowers = Math.max(0, Math.floor(Number(support.anonymousGiftThrowers) || 0));
@@ -2160,7 +2162,7 @@ export function buildAudienceParticipationLeadSectionHtml(gap, r, opts = {}) {
       : '');
 
   const noteHtml =
-    totalVisitors <= 0
+    !visitorsKnown
       ? '<p class="mkt-spec-note">来場者数が取れていないため「来場 X 人中 Y 人がコメント」は表示できません。視聴ページを開いた状態で配信を記録し、再出力してください。</p>'
       : '';
 
@@ -2409,21 +2411,18 @@ function buildMarketingGiftItemRows(giftEvents, officialGiftHistory) {
 function buildMarketingDataSummary(input) {
   const r = input.report;
   const programStats = input.programStats || {};
-  const maxSampleVisitors = maxMarketingField(input.sessionSummaryRows, [
-    'viewerCountFromDom',
-    'totalVisitors',
-    'watchCount',
-    'visitorCount'
-  ]);
   const maxSampleComments = maxMarketingField(input.sessionSummaryRows, [
     'officialCommentCount',
     'commentCount',
     'comments'
   ]);
-  const officialVisitors =
-    positiveMarketingNumber(programStats.watchCount) ||
-    positiveMarketingNumber(programStats.viewerCount) ||
-    maxSampleVisitors;
+  // 来場は累計=見えた一番大きい値。watch ページの 0 は「まだ入っていない」、記録した公式の 0 は 0 人(HTML レポート・メディアキットと同じ resolveBroadcastVisitorCount)
+  const resolvedVisitors = resolveBroadcastVisitorCount({
+    watchPageCounts: [programStats.watchCount, programStats.viewerCount],
+    recordedCounts: input.sessionSummaryRows.map(recordedVisitorCountOf)
+  });
+  const officialVisitors = resolvedVisitors ?? 0;
+  const officialVisitorsLabel = resolvedVisitors == null ? '未取得' : `${formatEventRankingNumber(resolvedVisitors)}人`;
   const officialComments =
     positiveMarketingNumber(programStats.commentCount) || maxSampleComments;
   // 「公式番組統計」のギフト・「広告pt」はポップアップ・状態ページ・会場と同じ番組の pt(watch の値→無ければ NDGR・resolveOfficialPoints)。
@@ -2455,8 +2454,8 @@ function buildMarketingDataSummary(input) {
     },
     {
       source: '来場・公式コメント',
-      status: officialVisitors > 0 || officialComments > 0 ? 'あり' : '未取得',
-      value: `${marketingMetricLabel(officialVisitors, '人')} / ${marketingMetricLabel(officialComments, '件')}`,
+      status: resolvedVisitors != null || officialComments > 0 ? 'あり' : '未取得',
+      value: `${officialVisitorsLabel} / ${marketingMetricLabel(officialComments, '件')}`,
       detail: `時系列サンプル ${input.sessionSummaryRows.length}点`
     },
     {
@@ -2525,7 +2524,7 @@ function buildMarketingDataSummary(input) {
       main:
         participationVisitors > 0
           ? `来場 ${formatEventRankingNumber(participationVisitors)}人中 ${formatEventRankingNumber(participationUnique)}人がコメント（${participationPct}%）`
-          : `来場 ${marketingMetricLabel(input.audienceGap.totalVisitors || officialVisitors, '人')}`,
+          : `来場 ${officialVisitorsLabel}`,
       sub: `100人あたりコメント ${input.audienceGap.commentsPer100Visitors}件`,
       reading: input.audienceGap.level === 'silent-crowd' ? '来場はあるが発言転換が弱い' : '来場から発言への流れを見る'
     },
@@ -3594,7 +3593,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     liveId: r.liveId,
     comments: currentCommentsForLayer,
     samples: sessionSummaryRows,
-    visitorCount: opts.officialEventDomBundle?.programStats?.watchCount ?? null,
+    watchPageVisitorCount: opts.officialEventDomBundle?.programStats?.watchCount ?? null,
     officialCommentCount: opts.officialEventDomBundle?.programStats?.commentCount ?? null
   }, {
     broadcasterUserId
