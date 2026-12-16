@@ -120,6 +120,7 @@ import { giftUsersArchiveKey, readFullStoredGiftUsers } from '../lib/giftUsersAr
  *   startAtMs?: number,
  *   programStartAtMs?: number,
  *   vposBaseAtMs?: number | null,
+ *   officialAdPointsNdgr?: number | null,
  *   platform?: string,
  *   slotViewCount?: number,
  *   thumbnailUrl?: string,
@@ -1193,6 +1194,7 @@ async function runExport(lid) {
       adObservations: data[adObsKey],
       speechLog: data[speechKey],
       officialEventDomBundle: bundleForMkt,
+      officialAdPointsNdgr: snapshot?.officialAdPointsNdgr, // 「広告pt」を横の欄と同じ値に(watch の値が無いとき)
       broadcastTitle: String(snapshot?.broadcastTitle || snapshot?.title || ''),
       broadcasterName: String(snapshot?.broadcasterName || ''),
       broadcasterProfile: broadcasterProfileForMkt,

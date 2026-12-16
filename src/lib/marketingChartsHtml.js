@@ -18,6 +18,7 @@ import {
 import { emotionColorOf, SENTIMENT_EMOTION_KIND, compareEmotionWarmFirst } from './commentEmotionHeatmap.js';
 import { escapeAttr, escapeHtml } from './htmlEscape.js';
 import { safeSlice } from './htmlText.js';
+import { resolveOfficialPoints } from './resolveOfficialPoints.js';
 import { maskLabelForShare } from './privacyDisplay.js';
 import { yukkuriBroadcastSummaryEmbeddedCss } from './yukkuriBroadcastSummary.js';
 import { mangaBroadcastSummaryEmbeddedCss } from './mangaBroadcastSummary.js';
@@ -2401,6 +2402,7 @@ function buildMarketingGiftItemRows(giftEvents, officialGiftHistory) {
  *   giftContributionRanking: readonly unknown[],
  *   adContributionRanking: readonly unknown[],
  *   programStats: Record<string, unknown> | null,
+ *   officialAdPointsNdgr?: unknown,
  *   eventRanking: EventRankingReportModel | null | undefined
  * }} input
  */
@@ -2425,7 +2427,11 @@ function buildMarketingDataSummary(input) {
   const officialComments =
     positiveMarketingNumber(programStats.commentCount) || maxSampleComments;
   const officialGiftPoints = positiveMarketingNumber(programStats.giftPoints);
+  // 「広告pt」はポップアップ・状態ページ・会場の「広告pt」と同じ番組の広告pt(watch の値→無ければ NDGR・resolveOfficialPoints)。
+  //   広告ランキングの「貢」の合計は別指標(ポップアップの広告ランキングも「一覧の「貢」合計」と分けて出す)。
+  const programAdPoints = resolveOfficialPoints({ domValue: programStats.adPoints, ndgrValue: input.officialAdPointsNdgr });
   const adPointTotal = sumMarketingPoints(input.adContributionRanking);
+  const adRankingSumLabel = `一覧の「貢」合計 ${input.adContributionRanking.length ? formatEventRankingNumber(adPointTotal) : '—'}（${input.adContributionRanking.length}件）`;
   const giftContributionPointTotal = sumMarketingPoints(input.giftContributionRanking);
   const availableSourceCount = [
     r.totalComments > 0,
@@ -2478,8 +2484,8 @@ function buildMarketingDataSummary(input) {
     },
     {
       source: 'ニコニ広告',
-      status: input.adContributionRanking.length ? 'あり' : '未取得',
-      value: `${input.adContributionRanking.length}行 / ${marketingMetricLabel(adPointTotal, 'pt')}`,
+      status: input.adContributionRanking.length || programAdPoints ? 'あり' : '未取得',
+      value: `広告 ${marketingMetricLabel(programAdPoints, 'pt')} / ${adRankingSumLabel}`,
       detail: '広告ランキングはギフトとは別の応援シグナル'
     },
     {
@@ -2548,7 +2554,7 @@ function buildMarketingDataSummary(input) {
     {
       area: '支援',
       main: `送り主 ${input.giftMomentum.totals.senderCount}名 / 応援者候補 ${input.supporterChikuran.totals.supporterCount}名`,
-      sub: `ギフト ${marketingMetricLabel(input.giftMomentum.totals.totalPoints, 'pt')}、広告 ${marketingMetricLabel(adPointTotal, 'pt')}`,
+      sub: `ギフト ${marketingMetricLabel(input.giftMomentum.totals.totalPoints, 'pt')}、広告 ${marketingMetricLabel(programAdPoints, 'pt')}`,
       reading: 'コメント以外の応援量'
     },
     {
@@ -2620,8 +2626,8 @@ function buildMarketingDataSummary(input) {
     },
     {
       label: '広告pt',
-      value: marketingMetricLabel(adPointTotal, 'pt'),
-      hint: `${input.adContributionRanking.length}行`
+      value: marketingMetricLabel(programAdPoints, 'pt'),
+      hint: adRankingSumLabel
     },
     {
       label: '過去比較素材',
@@ -3188,6 +3194,7 @@ function buildSectionRevealScriptHtml() {
  *   giftSubAppHistory?: { history?: readonly unknown[], totalCounts?: readonly unknown[] } | null,
  *   adObservations?: Record<string, { firstAt?: number, firstTotal?: number, lastAt?: number, lastDelta?: number, lastTotal?: number, n?: number }> | null,
  *   officialEventDomBundle?: import('./officialEventDomBundle.js').OfficialEventDomBundle | null,
+ *   officialAdPointsNdgr?: number | null,
  *   broadcastTitle?: string,
  *   broadcasterName?: string,
  *   broadcasterProfile?: import('./broadcasterProfileCard.js').BroadcasterProfileModel | null,
@@ -3618,6 +3625,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     giftContributionRanking: giftContributionRankingForAnalytics,
     adContributionRanking: adContributionRankingForAnalytics,
     programStats: opts.officialEventDomBundle?.programStats || null,
+    officialAdPointsNdgr: opts.officialAdPointsNdgr,
     eventRanking: opts.eventRanking || null
   });
 
