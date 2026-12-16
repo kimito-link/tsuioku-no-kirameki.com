@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1652 件
+## ⚠️ 役割コメントが無いソース 18 / 1660 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1309,7 +1309,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3484)
+- 📁 **src/** (3501)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1346,7 +1346,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (219)
+  - 📁 **extension/** (225)
     - 📁 **popup/** (36)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1523,8 +1523,10 @@
     - `venueBubbleSeatWait.test.js`
     - `venueClientWidthCache.js` — 要素の clientWidth を「大きさが変わったときだけ」測り直す(2026-12-06 遅い PC)。
     - `venueClientWidthCache.test.js`
+    - `venueDockLayout.js` — タイトルと応援者を席の上、操作と発言欄を箱の下に置く。
     - `venueFirstHint.js` — 初めて配信ページを開いた人に、一度だけ「記録しています・ここが会場モード」と知らせる吹き出し。
     - `venueFirstHint.test.js`
+    - `venueHeaderFoldMount.js` — 「ほか N件」の開閉をこの PC に残す。ボタンと件数は lib の venueHeaderFold.js。
     - `venueKeyScroll.js` — 2026-12-16 りんく(タッチパッドのノートPC)「マウスなしでも会場を動かせるように」。
     - `venueLaneEmptyKeep.wiring.test.js`
     - `venueOfficialBoard.js` — 会場の「応援者トップ」の右に、そのサービス公式の応援ランキング(上位3人)を出す(DOM の配線)。
@@ -1532,12 +1534,14 @@
     - `venuePickupDrag.js` — v0.1.1899 PICK UP の吹き出しをドラッグで動かし、位置を覚える(りんく「ドラッグでうごかせるようにしておきたい」)。
     - `venuePickupVoice.js` — 会場の PICK UP を、声が鳴り始めたコメントへ切り替える配線。
     - `venueSeatDisplayOrder.wiring.test.js`
+    - `venueSeatDrag.js` — 席の上を押したまま動かすと会場が縦に送れる。判定は lib の venueDragScroll.js。
     - `venueSeatFaceBox.js` — 会場の席の顔(<img>)を小さな箱で包み、顔画像が届くたび・顔の見た目が切り替わるたびに会場全体が組み直されるのを止める
     - `venueSeatFaceBox.test.js`
     - `venueSeatingBackdropDom.js` — 会場の席の箱(.nlsb-seating)のうち、下が映像でない所だけ濃い面を敷く(判定は src/lib/venueSeatingBackdrop.js)。
     - `venueSpeechPanelRowsMax.wiring.test.js`
     - `venueSpeechPanelTailRead.test.js`
     - `venueSpeechPanelUserKey.wiring.test.js`
+    - `venueUserScale.js` — 会場の「大きさ」をボタンと Ctrl+ホイールで変え、選んだ段をこの PC に残す。
     - `venueVideoGrid.allComments2302.test.js`
     - `venueVideoGrid.js` — 会場モードの「動画のページ」だけに出す、席+吹き出し(DOM の配線)。
     - `venueVideoGrid.review2271.test.js`
@@ -1562,6 +1566,8 @@
     - `voiceTogglePanel.wiring.test.js`
     - `voicevoxGuideMount.js` — 既存の読み上げ案内の隣へ、小さな VOICEVOX 案内を入れる。
     - `voicevoxGuideMount.test.js`
+    - `vposBase.wiring.test.js`
+    - `vposElapsed.wiring.test.js`
     - `welcome-entry.js` — はじめにページ(extension/welcome.html)。読むだけのページなので、全拡張文書共通の忙しさ台帳だけ載せる。
     - `whatsNewNoticeUi.js` — ポップアップ／横の欄に「この版で変わったこと」を出す。
     - `whatsNewNoticeUi.test.js`
@@ -1751,7 +1757,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3061)
+  - 📁 **lib/** (3072)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2490,6 +2496,7 @@
     - `broadcastScorePanelViewModel.js` — SC2(council/broadcast-scoring-SYNTHESIS.md §5)のpopupスコアパネル配線から、
     - `broadcastScorePanelViewModel.test.js`
     - `broadcastSessionSummaryDb.js` — 配信セッション単位の軽量サマリ（ポップアップの IndexedDB）
+    - `broadcastSessionSummaryFlush.broadcaster.test.js`
     - `broadcastSessionSummaryFlush.js` — サマリ IndexedDB への間欠フラッシュ（ポップアップから呼ぶ）
     - `broadcastSessionSummaryFlush.test.js`
     - `broadcastUrl.dom.test.js`
@@ -3058,7 +3065,7 @@
     - `giftSenderObservation.test.js`
     - `giftSidebarRankTabPick.js` — ギフトサイドバー内から「貢献度ランキング」タブ相当の要素を選ぶ。
     - `giftSidebarRankTabPick.test.js`
-    - `giftStorageRmw.js` — ギフトの storage 更新(get→merge→set)を有界化する共通ヘルパー(content-entry から移設)。
+    - `giftStorageRmw.js` — 読み込みが timeout したときに読み直すまでの待ち(ms)。長さ = 読み直す回数。
     - `giftStorageRmw.test.js`
     - `giftStoredTwinRead.test.js`
     - `giftSubAppFrameSource.js` — v0.1.230: iframe relay の送信元 frame URL を意味のあるカテゴリに分類する純関数群。
@@ -4175,6 +4182,8 @@
     - `statusFormatAgoDays.test.js`
     - `statusIngestLog.test.js`
     - `statusInitCost.wiring.test.js`
+    - `statusLiveElapsed.js` — status の「配信の経過時間[ms]」を livesData から作る(純関数)。
+    - `statusLiveElapsed.test.js`
     - `statusMindmapModel.js` — status.html「全体マインドマップ」のツリーモデルを組み立てる純関数(2026-06-18 ユーザー要望)。
     - `statusMindmapModel.test.js`
     - `statusMindmapSignature.js` — マインドマップの再描画を止める署名を作る純関数。
@@ -4478,6 +4487,7 @@
     - `venueDisplayRows.extra.test.js`
     - `venueDisplayRows.js` — 会場モードの「空っぽ・途中で消える・ちらつき」根治の正本(2026-06-15・会議+根本原因調査)。
     - `venueDisplayRows.test.js`
+    - `venueDockLayout.wiring.test.js`
     - `venueDomCensus.js` — 会場5段の【実DOM国勢調査(census)】。
     - `venueDomCensus.test.js`
     - `venueDragScroll.js` — 2026-06-14 会議(星野ロミ・摩擦ゼロUI): 会場を左ドラッグでパン(縦スクロール)する純ロジック。
@@ -4500,6 +4510,8 @@
     - `venueGiftThrowsWiring.test.js`
     - `venueGiftVoiceItem.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `venueGiftVoiceItem.test.js`
+    - `venueHeaderFold.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `venueHeaderFold.test.js`
     - `venueHeaderWrap.wiring.test.js`
     - `venueHeadlessVoice.wiring.test.js`
     - `venueHeadlessVoiceItem.js` — 【層】L0 判定層(ブラウザI/Oは呼び出し側へ委譲)
@@ -4579,6 +4591,8 @@
     - `venueRoster.js` — 2026-06-14 ユーザー要望「今会場にいるメンバーを視覚的に確認できるボタン・AIも人間も検証
     - `venueRoster.test.js`
     - `venueRowSpeechCarry.test.js`
+    - `venueScale.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `venueScale.test.js`
     - `venueSeatDomState.js` — 【層】L0 判定層(DOM を触るが「値が違うときだけ書く」だけの薄い部品。chrome.*・storage・fetch は無い)
     - `venueSeatDomState.test.js`
     - `venueSeatLinkParity.js` — 会場タイルの「リンク欠落」実害確定計器(診断先行アプローチ)。
@@ -4786,6 +4800,9 @@
     - `voicevoxClient.test.js`
     - `voicevoxGuide.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `voicevoxGuide.test.js`
+    - `vposBase.js` — ニコ生の vpos（1/100 秒）を実時刻に直す決まりの置き場（1か所）。
+    - `vposBase.test.js`
+    - `vposElapsed.test.js`
     - `waitAndSendExtensionMessage.extra.test.js`
     - `waitAndSendExtensionMessage.js` — Wait for the extension messaging endpoint to become ready, then send
     - `watchAudienceCopy.js` — watch パネル「観客メモ」用の短文・ツールチップ文言（DOM 非依存）。

@@ -9,6 +9,7 @@ import {
 import { resolveConcurrentViewers } from './concurrentEstimate.js';
 import { shouldShowConcurrentEstimate } from './popupConcurrentEstimateGate.js';
 import { summarizeRecordedCommenters } from './liveCommenterStats.js';
+import { aggregationBroadcasterUserId } from './excludeBroadcasterFromCommentEntries.js';
 import { giftUsersStorageKey } from './storageKeys.js';
 import { readStorageBagWithRetry } from './userCommentProfileCache.js';
 
@@ -217,7 +218,10 @@ export async function maybeFlushBroadcastSessionSummarySample(input) {
   lastFlushAt = now;
 
   const comments = Array.isArray(input.comments) ? input.comments : [];
-  const st = summarizeRecordedCommenters(comments);
+  // 配信者本人は「既知の投稿者」(メディアキットの応援者数の元)に数えない。保存件数は今までどおり全部。
+  const st = summarizeRecordedCommenters(comments, {
+    broadcasterUserId: aggregationBroadcasterUserId(input.snapshot)
+  });
 
   let giftUserCount = 0;
   try {

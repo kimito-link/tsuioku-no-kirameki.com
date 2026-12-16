@@ -23,9 +23,11 @@ graph LR
   n_backfill_sw --> n_src_lib_backfillRetryBackoff_js["lib/backfillRetryBackoff.js"]:::shared
   n_backfill_sw --> n_src_lib_backfillSlotPool_js["lib/backfillSlotPool.js"]:::shared
   n_backfill_sw --> n_src_lib_backfillTransientRetry_js["lib/backfillTransientRetry.js"]:::shared
+  n_backfill_sw --> n_src_lib_broadcastUrl_js["lib/broadcastUrl.js"]:::shared
   n_backfill_sw --> n_src_lib_comeviewRows_js["lib/comeviewRows.js"]:::shared
   n_backfill_sw --> n_src_lib_commentRecord_js["lib/commentRecord.js"]:::shared
   n_backfill_sw --> n_src_lib_deriveAvatarUrlFromUid_js["lib/deriveAvatarUrlFromUid.js"]:::shared
+  n_backfill_sw --> n_src_lib_embeddedDataExtract_js["lib/embeddedDataExtract.js"]:::shared
   n_backfill_sw --> n_src_lib_extDocBusyCensus_js["lib/extDocBusyCensus.js"]:::shared
   n_backfill_sw --> n_src_lib_extProcessCensusKey_js["lib/extProcessCensusKey.js"]:::shared
   n_backfill_sw --> n_src_lib_lengthDelimitedStream_js["lib/lengthDelimitedStream.js"]:::shared
@@ -44,6 +46,7 @@ graph LR
   n_backfill_sw --> n_src_lib_swCrawlSlots_js["lib/swCrawlSlots.js"]
   n_backfill_sw --> n_src_lib_timeAuthority_js["lib/timeAuthority.js"]:::shared
   n_backfill_sw --> n_src_lib_userIdPreference_js["lib/userIdPreference.js"]:::shared
+  n_backfill_sw --> n_src_lib_vposBase_js["lib/vposBase.js"]:::shared
   n_backfill_sw --> n_src_shared_avatar_clampAvatarUrl_js["shared/avatar/clampAvatarUrl.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
