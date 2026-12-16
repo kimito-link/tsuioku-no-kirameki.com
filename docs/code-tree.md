@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 19 / 1650 件
+## ⚠️ 役割コメントが無いソース 18 / 1650 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -36,7 +36,6 @@
 - `scripts/check-absolute-paths.mjs`
 - `scripts/lib/absolute-path-policy.mjs`
 - `scripts/lib/e2e-flake-policy.mjs`
-- `src/extension/native-voice-sw-entry.js`
 - `src/extension/statusOtherServicesDump.js`
 - `src/extension/voice-native-guide-entry.js`
 - `src/lib/laneDomSelfMeasure.js`
@@ -1441,7 +1440,7 @@
     - `liveviewLateBoot.wiring.test.js`
     - `liveviewUrlCopyFallback.wiring.test.js`
     - `marketing-export-entry.js` — マーケ分析レポートの別タブ化(marketing-export.html)のエントリ。
-    - `native-voice-sw-entry.js` — ⚠️ 役割コメント無し
+    - `native-voice-sw-entry.js` — 止めてある(0.1.2136・PR #660): ローカル補助アプリ(Native Messaging)連携の裏方。本物の VOICEVOX で
     - `ndgrChatCapturedAt.wiring.test.js`
     - `ndgrFlushRowAttrs.wiring.test.js`
     - `ndgrHiddenFlush.wiring.test.js`
