@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import {
   computeScrollDeltaToRevealInParent,
   isNlMainNearBottom,
-  decideNlMainScrollAfterRefresh
+  decideNlMainScrollAfterRefresh,
+  nextPinnedToBottom
 } from './nlMainScrollReveal.js';
 
 describe('computeScrollDeltaToRevealInParent', () => {
@@ -117,6 +118,14 @@ describe('isNlMainNearBottom / decideNlMainScrollAfterRefresh', () => {
         prevScrollHeight: 2000
       })
     ).toEqual({ action: 'none' });
+  });
+
+  it('底に着いたら貼り、利用者が離したら外し、描画で伸びただけなら貼ったままにする', () => {
+    expect(nextPinnedToBottom({ wasPinned: false, nearBottom: true, userGesture: false })).toBe(true);
+    expect(nextPinnedToBottom({ wasPinned: true, nearBottom: false, userGesture: true })).toBe(false);
+    expect(nextPinnedToBottom({ wasPinned: true, nearBottom: false, userGesture: false, layoutShift: true })).toBe(true);
+    expect(nextPinnedToBottom({ wasPinned: true, nearBottom: false, userGesture: false, layoutShift: false })).toBe(false);
+    expect(nextPinnedToBottom({ wasPinned: false, nearBottom: false, userGesture: false })).toBe(false);
   });
 
   it('standalone(inlineMode=false)でも途中スクロール時は自動スクロールしない', () => {
