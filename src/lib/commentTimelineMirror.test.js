@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   isStoredTimelineMirrorNewer,
+  pickRowWallMs,
   TIMELINE_MIRROR_CAP,
   buildCommentTimelineMirrorSnapshot,
   isTimelineMirrorRowRenderable,
@@ -278,5 +279,52 @@ describe('isStoredTimelineMirrorNewer(v0.1.1753: 古い鏡で新しい鏡を巻�
     expect(isStoredTimelineMirrorNewer({ liveId: 'lv1', capturedAt: 5 }, { liveId: 'lv1', capturedAt: 5 })).toBe(false);
     expect(isStoredTimelineMirrorNewer(null, { liveId: 'lv1', capturedAt: 1 })).toBe(false);
     expect(isStoredTimelineMirrorNewer({ liveId: 'lv1', capturedAt: 5 }, null)).toBe(false);
+  });
+});
+
+describe('通信(NDGR)の行の時刻 — vpos を時刻にしない', () => {
+  const T = 1_765_000_000_000;
+  it('{vpos: 60000, capturedAt: T} の行は at=T で載る(60000 ではない)', () => {
+    const snap = buildCommentTimelineMirrorSnapshot({
+      liveId: 'lv1',
+      comments: [{ text: 'a', userId: 'u1', vpos: 60000, capturedAt: T }],
+      capturedAt: T + 1
+    });
+    expect(snap.rows[0].at).toBe(T);
+  });
+  it('画面の行(capturedAt だけ)と通信の行が混ざっても時刻順に並び、新しい通信の行が最新に残る', () => {
+    const snap = buildCommentTimelineMirrorSnapshot({
+      liveId: 'lv1',
+      comments: [
+        { text: 'dom-old', userId: 'u1', capturedAt: T },
+        { text: 'ndgr-new', userId: 'u2', vpos: 360000, capturedAt: T + 5000 }
+      ],
+      capturedAt: T + 6000,
+      cap: 1
+    });
+    expect(snap.rows.map((r) => r.text)).toEqual(['ndgr-new']);
+    expect(snap.rows[0].at).toBe(T + 5000);
+  });
+});
+
+describe('pickRowWallMs(行の実時刻・vpos をそのまま時刻にしない)', () => {
+  const T = 1_765_000_000_000;
+  it('通信の行 {vpos, capturedAt} は capturedAt(vpos=60000 を時刻にしない)', () => {
+    expect(pickRowWallMs({ vpos: 60000, capturedAt: T })).toBe(T);
+  });
+  it('基準を渡しても、時刻の欄があればそちらを使う', () => {
+    expect(pickRowWallMs({ vpos: 60000, capturedAt: T }, T - 3_600_000)).toBe(T);
+  });
+  it('時刻の欄が無く基準があれば 基準+vpos×10ms、基準が無ければ 0', () => {
+    expect(pickRowWallMs({ vpos: 60000 }, T)).toBe(T + 600_000);
+    expect(pickRowWallMs({ vpos: 60000 })).toBe(0);
+  });
+  it('at → date → capturedAt の順。0・負・数でない値は飛ばす', () => {
+    expect(pickRowWallMs({ at: 5, date: 6, capturedAt: 7 })).toBe(5);
+    expect(pickRowWallMs({ date: 6, capturedAt: 7, vpos: 1 })).toBe(6);
+    expect(pickRowWallMs({ at: 0, capturedAt: T })).toBe(T);
+    expect(pickRowWallMs({ at: 'x', capturedAt: T })).toBe(T);
+    expect(pickRowWallMs(null)).toBe(0);
+    expect(pickRowWallMs({})).toBe(0);
   });
 });
