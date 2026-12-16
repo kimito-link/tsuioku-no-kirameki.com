@@ -10,7 +10,7 @@ import { resolveConcurrentViewers } from './concurrentEstimate.js';
 import { shouldShowConcurrentEstimate } from './popupConcurrentEstimateGate.js';
 import { summarizeRecordedCommenters } from './liveCommenterStats.js';
 import { aggregationBroadcasterUserId } from './excludeBroadcasterFromCommentEntries.js';
-import { giftUsersStorageKey } from './storageKeys.js';
+import { giftUsersKeysWithArchive, readFullStoredGiftUsersFromBag } from './giftUsersArchive.js';
 import { readStorageBagWithRetry } from './userCommentProfileCache.js';
 
 const FLUSH_MIN_INTERVAL_MS = 60_000;
@@ -226,13 +226,12 @@ export async function maybeFlushBroadcastSessionSummarySample(input) {
   let giftUserCount = 0;
   try {
     if (typeof chrome !== 'undefined' && chrome.storage?.local?.get) {
-      const key = giftUsersStorageKey(lid);
+      // 2,000 人からあふれた古い人の置き場(nls_giftusr_old_<lv>)と合わせて数える
       const bag = await readStorageBagWithRetry(
-        async () => await chrome.storage.local.get(key),
+        async () => await chrome.storage.local.get(giftUsersKeysWithArchive(lid)),
         { attempts: 4, delaysMs: [0, 50, 120, 280] }
       );
-      const raw = bag[key];
-      giftUserCount = Array.isArray(raw) ? raw.length : 0;
+      giftUserCount = readFullStoredGiftUsersFromBag(bag, lid).length;
     }
   } catch (err) {
     console.warn(

@@ -1,5 +1,12 @@
 import { STORAGE_OP_TIMED_OUT, runStorageOpWithTimeout } from './storageOpTimeout.js';
 import { appendGiftEventsArchive, giftEventsArchiveKeyForEventsKey } from './giftEventsArchive.js';
+import { appendGiftUsersArchive, giftUsersArchiveKeyForUsersKey } from './giftUsersArchive.js';
+
+/** あふれた分の置き場: 鍵ごとに置き場の鍵と足し方(個別ギフト 500 件・送り主一覧 2,000 人)。 */
+const ARCHIVES = [
+  { keyFor: giftEventsArchiveKeyForEventsKey, append: appendGiftEventsArchive },
+  { keyFor: giftUsersArchiveKeyForUsersKey, append: appendGiftUsersArchive }
+];
 
 /** 読み込みが timeout したときに読み直すまでの待ち(ms)。長さ = 読み直す回数。 */
 export const GIFT_READ_RETRY_DELAYS_MS = Object.freeze([1000, 3000]);
@@ -28,6 +35,8 @@ export const GIFT_READ_RETRY_DELAYS_MS = Object.freeze([1000, 3000]);
  * 2026-12-16: 個別ギフト(nls_gift_events_<lv>)の 500 件からあふれた古い分(mergeFn の overflow)は、
  *   置き場(nls_giftev_old_<lv>・giftEventsArchive.js)へ移して同じ set で書く(以前は黙って捨てていた)。
  *   置き場が読めなければ新しい側を削らずに書く(次にあふれたとき、まとめて移す)。
+ *   送り主一覧(nls_gift_users_<lv>)の 2,000 人からあふれた古い人も同じく置き場(nls_giftusr_old_<lv>・
+ *   giftUsersArchive.js)へ移す。
  *
  * @param {{
  *   get: (key: string) => Promise<Record<string, unknown>>,
@@ -64,12 +73,13 @@ export function createGiftStorageRmw(deps) {
    * @returns {Promise<Record<string, unknown>>}
    */
   const withArchive = async (storageKey, next, overflow) => {
-    const archiveKey = giftEventsArchiveKeyForEventsKey(storageKey);
     if (!Array.isArray(overflow) || !overflow.length) return { [storageKey]: next };
-    if (!archiveKey) return { [storageKey]: overflow.concat(next) };
+    const archive = ARCHIVES.find((a) => a.keyFor(storageKey));
+    if (!archive) return { [storageKey]: overflow.concat(next) };
+    const archiveKey = archive.keyFor(storageKey);
     try {
       const bag = await readWithRetry(archiveKey);
-      return { [storageKey]: next, [archiveKey]: appendGiftEventsArchive(bag?.[archiveKey], overflow) };
+      return { [storageKey]: next, [archiveKey]: archive.append(bag?.[archiveKey], overflow) };
     } catch {
       return { [storageKey]: overflow.concat(next) };
     }

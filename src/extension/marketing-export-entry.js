@@ -106,6 +106,7 @@ import { MARKETING_EXPORT_STATE_PARAM, marketingExportTabTitle, withMarketingExp
 import { followerEndedAtForExport, followerSamplesStorageKey, readStoredFollowerSamples } from '../lib/platform/followerSampleStore.js';
 import { INFLUENCE_CACHE_KEY, normalizeInfluenceCache } from '../lib/influentialViewer.js';
 import { giftEventsArchiveKey, readFullStoredGiftEvents } from '../lib/giftEventsArchive.js';
+import { giftUsersArchiveKey, readFullStoredGiftUsers } from '../lib/giftUsersArchive.js';
 
 /**
  * @typedef {{
@@ -868,6 +869,7 @@ async function runExport(lid) {
   try {
     await yieldToBrowserPaint();
     const gKey = giftUsersStorageKey(lid);
+    const gArchKey = giftUsersArchiveKey(lid); // 2,000 人からあふれた古い人の置き場
     const giftEventsKey = `nls_gift_events_${lid}`;
     const giftEventsArchKey = giftEventsArchiveKey(lid); // 500 件からあふれた古い分の置き場
     const giftThrowsKey = giftHistoryThrowsStorageKey(lid);
@@ -908,7 +910,7 @@ async function runExport(lid) {
     try {
       data = /** @type {Record<string, any>} */ (
         await withTimeout(
-          chrome.storage.local.get([gKey, giftEventsKey, giftEventsArchKey, giftThrowsKey, giftSubKey, adObsKey, speechKey, INFLUENCE_CACHE_KEY]),
+          chrome.storage.local.get([gKey, gArchKey, giftEventsKey, giftEventsArchKey, giftThrowsKey, giftSubKey, adObsKey, speechKey, INFLUENCE_CACHE_KEY]),
           4_000,
           'gift_storage_timeout'
         )
@@ -923,7 +925,7 @@ async function runExport(lid) {
     if (pageExportSnap.commentThreads.length) {
       comments = mergeYtThreadsOntoComments(comments, pageExportSnap.commentThreads, lid);
     }
-    const giftUsersForMarketing = Array.isArray(data[gKey]) ? data[gKey] : [];
+    const giftUsersForMarketing = readFullStoredGiftUsers(data[gKey], data[gArchKey]);
     const giftEventsForMarketing = readFullStoredGiftEvents(data[giftEventsKey], data[giftEventsArchKey]);
     const giftHistoryThrowsForMarketing = Array.isArray(data[giftThrowsKey]) ? data[giftThrowsKey] : [];
     const giftSubAppHistoryRaw =
