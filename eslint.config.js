@@ -509,7 +509,7 @@ export default [
     // 会場ヘッダーの「ほか N件」(+14: import 2行・ボタンを作って保存を読む 12行・件数の塗り直し)。しまう対象と文言は lib の venueHeaderFold.js。
     files: ['src/extension/venueBar.js'],
     // 操作と発言欄を下へ(+29)。開閉は .nlsb-header のまま。
-    rules: { 'max-lines': ['error', { max: 7599, skipBlankLines: false, skipComments: false }] }
+    rules: { 'max-lines': ['error', { max: 7608, skipBlankLines: false, skipComments: false }] }
   },
   {
     // 安全網のみ。分割は別地図。

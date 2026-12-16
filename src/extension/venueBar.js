@@ -860,12 +860,11 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
     min-height: 0;
     box-sizing: border-box;
     grid-template-areas:
-      "title"
-      "topbar"
+      "top"
       "seats"
       "dock"
       "compose";
-    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
     overflow: hidden;
     position: relative; /* 3キャラ常駐レイヤー(.nlsb-residents)の絶対配置の基準 */
     border: 1px solid rgba(255, 255, 255, 0.1);
@@ -1004,21 +1003,31 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
       100% { transform: translate(calc(-50% + var(--nlsb-gift-dx)), calc(-50% + var(--nlsb-gift-dy))) scale(1); opacity: 0; }
     }
   }
-  .nlsb-titlebar {
-    grid-area: title;
+  .nlsb-toprow {
+    grid-area: top;
     display: flex;
     align-items: center;
-    min-height: 32px;
+    min-width: 0;
     box-sizing: border-box;
-    padding: 6px 14px;
     border-bottom: 1px solid rgb(255 255 255 / 8%);
     background: rgb(14 19 27 / 55%);
+  }
+  .nlsb-toprow > .nlsb-title {
+    flex: 0 1 180px;
+    padding: 4px 8px 4px 14px;
+    min-width: 0;
+  }
+  .nlsb-toprow > .nlsb-topbar {
+    flex: 1 1 auto;
+    min-width: 0;
+    border-bottom: 0;
+    background: transparent;
   }
   .nlsb-seating > .nlsb-compose {
     grid-area: compose;
     width: 100%;
     box-sizing: border-box;
-    padding: 6px 14px 8px;
+    padding: 2px 14px 4px;
     border-top: 1px solid rgb(255 255 255 / 8%);
   }
   .nlsb-seating > .nlsb-seats-top-btn { grid-area: seats; }
@@ -2857,9 +2866,6 @@ export function mountVenueBarButton(options = {}) {
       chrome.storage.local.set({ [KEY_VENUE_HEADER_EXTRAS]: open }).catch(() => {});
     }
   });
-  const titlebar = document.createElement('div');
-  titlebar.className = 'nlsb-titlebar';
-  titlebar.append(title);
   header.append(headerRight, headerFold.el, statStrip.el);
   headerFold.paint();
   if (hasVenueExtensionContext()) {
@@ -3037,7 +3043,10 @@ export function mountVenueBarButton(options = {}) {
     storage: typeof chrome !== 'undefined' ? chrome.storage : null
   });
   // seating は下端のひな壇だけ(header + seats)。PICK UP は映像の上端の吹き出し(v0.1.1869・stageLayout へ)。
-  seating.append(titlebar, topBar, seatsHost, ...wireVenueKeyScroll(seatsHost), header, ...(composeBox ? [composeBox] : [])); // 席を先に見せ、操作と発言欄は下
+  const toprow = document.createElement('div');
+  toprow.className = 'nlsb-toprow';
+  toprow.append(title, topBar);
+  seating.append(toprow, seatsHost, ...wireVenueKeyScroll(seatsHost), header, ...(composeBox ? [composeBox] : [])); // 席を先に見せ、操作と発言欄は下
   // center は CSS で display:none(撤去)だが、互換のため DOM には残す。
   // 3キャラ常駐は配信画面の「まわり(左右の縁)」に出す(会場の席とは重ねない=邪魔にしない)。
   //   stageLayout 基準=映像セーフエリアの高さに合わせて左右に配置できる。

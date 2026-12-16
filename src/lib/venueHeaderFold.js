@@ -101,9 +101,9 @@ export function createVenueHeaderFold(doc, opts = {}) {
 /** 会場の style に足す。発言欄・操作ボタン・応援者トップは隠さない。 */
 export const VENUE_HEADER_FOLD_CSS = `
   .nlsb-header-fold {
-    flex: 1 1 100%;
-    order: 9;
-    align-self: stretch;
+    flex: 0 0 auto;
+    order: 0;
+    align-self: center;
     margin: 0;
     padding: 1px 2px;
     border: 0;
