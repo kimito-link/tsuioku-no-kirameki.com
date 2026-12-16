@@ -33,8 +33,9 @@ const LOOKBACK_EXTRA = 64;
 /**
  * @param {unknown} base 本体(またはサマリ由来)の表示行
  * @param {unknown} tail テール(未畳み込みの新着)の表示行
- * @param {{ liveId?: string, keyOf?: (row: any) => string }} [opts]
+ * @param {{ liveId?: string, keyOf?: (row: any) => string, lookbackAll?: boolean }} [opts]
  *   liveId: tail の行に liveId が無いとき(書き出し側の生の行)に、キー計算だけ補う。keyOf はテスト用の差し替え。
+ *   lookbackAll: base の全件を索引にする(取り置きの行は記録のどこと重なるか分からない=SW の遡り取得。readAllCommentsForLive.js)。
  * @returns {any[]} 新しい配列(引数は変更しない)。tail が空、または足す行も変わる行も無いなら base をそのまま返す。
  *
  * ■ v0.1.2023(大きな記録の描き直し): 全件が読めたあとも、テール(直近2,000行)は読み直しのたびに【新しい物】で届く。
@@ -56,7 +57,7 @@ export function mergeTailRowsIntoDisplay(base, tail, opts) {
       ? opts.keyOf
       : /** @param {any} row */ (row) => storedCommentDedupeKey(withLive(row));
 
-  const from = Math.max(0, baseRows.length - (tailRows.length * 2 + LOOKBACK_EXTRA));
+  const from = opts && opts.lookbackAll ? 0 : Math.max(0, baseRows.length - (tailRows.length * 2 + LOOKBACK_EXTRA));
   /** @type {Map<string, number>} */
   const indexByKey = new Map();
   for (let i = from; i < baseRows.length; i += 1) {
