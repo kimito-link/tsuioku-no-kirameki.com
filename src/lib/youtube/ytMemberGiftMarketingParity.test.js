@@ -79,13 +79,14 @@ describe('YouTube メンバーギフト: 横の欄とマーケ分析で同じ言
 });
 
 describe('Twitch・Kick のギフトサブの言葉は今まで通り', () => {
-  it('Twitch: 5人へのまとめ贈り → 「ギフトサブ」「贈った件数（記録）」のまま', () => {
+  // 数は横の欄と同じ「贈った件数」にした(twGiftSubMarketingParity.test.js)。「贈った件数（記録）」の2枚目は出さない
+  it('Twitch: 5人へのまとめ贈り → 「ギフトサブ 5件」の1枚', () => {
     const comments = [
       { ytKind: 'membership_gift', ytGiftCount: 5, subTier: 'Tier 1', userId: 'tw:1', ytPlatform: 'twitch', capturedAt: T0 },
     ];
     const html = sectionPlatformDedicatedHtml(comments, marketingViewFor('twitch'), 0);
-    expect(cardValue(html, 'ギフトサブ')).toBe('1件');
-    expect(cardValue(html, '贈った件数（記録）')).toBe('5件');
+    expect(cardValue(html, 'ギフトサブ')).toBe('5件');
+    expect(cardValue(html, '贈った件数（記録）')).toBeNull();
     expect(html).not.toContain('メンバーギフト');
   });
 
