@@ -2,7 +2,7 @@
 // v0.1.1287: combineCanonicalComeviewRows = チャンクとテールを commentNo で重複排除して合流する
 //   純関数(comeview と同じ正本)。会場の発言パネルがテールを読むために使う。
 import { createNicoTimeshiftSurface } from './nico-timeshift-surface.js';
-import { createVenueInfluenceMark, VENUE_INFLUENCE_CSS } from './venueInfluenceMark.js';
+import { beginVenueTiles, noteVenueBubbleSpeech, noteVenueSpeechUid, noteVenueTile, stampVenueLane, unwireVenueInfluence, venueSpeechCountHtml, wireVenueInfluence } from './venueInfluenceMark.js';
 import { attachBubbleEmotionTone, applyEmotionTone, seatEmotionKindFor } from '../lib/commentEmotionHeatmap.js'; import { buildCommentTopicLabeler, boardCommentTexts, commentTopicTagHtml, COMMENT_TOPIC_TAG_CSS } from '../lib/commentTopicLabel.js';
 import { isGenericComeviewName, combineCanonicalComeviewRows } from '../lib/comeviewRows.js';
 import {
@@ -324,8 +324,7 @@ import {
 } from '../lib/venueHeat.js';
 import { shouldSkipVenueSpeechPollRead, VENUE_SPEECH_POLL_INTERVAL_MS } from '../lib/venueSpeechPollGate.js'; import { applyVenueBusyCalm, isVenueBusyForCalm, VENUE_BUSY_CALM_CSS } from '../lib/venueBusyCalm.js'; import { resolveListRenderGapMs, resolveDecorFrameMs } from '../lib/renderCadence.js';
 import { readExtDocRecentLagMs } from '../lib/extDocBusyCensus.js';
-import { VoicePlayer } from '../lib/voicePlayer.js';
-import { attachVoiceLagGuide } from './voicevoxGuideMount.js';
+import { VoicePlayer } from '../lib/voicePlayer.js'; import { attachVoiceLagGuide } from './voicevoxGuideMount.js';
 import { buildVenueGiftVoiceItem } from '../lib/venueGiftVoiceItem.js';
 import { KEY_VOICE_DIAG } from '../lib/voiceDiagKey.js';
 import { buildVoiceDiagSnapshot } from '../lib/voiceDiag.js';
@@ -2184,7 +2183,7 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
     white-space: normal;
     animation: nlsb-bubble-pop 160ms ease-out;
     transition: opacity ${BUBBLE_FADE_MS}ms ease;
-  }${VENUE_INFLUENCE_CSS}
+  }
   .nlsb-bubble::after {
     position: absolute;
     top: 100%;
@@ -4151,7 +4150,7 @@ export function mountVenueBarButton(options = {}) {
   /** v0.1.1645: 発言パネルを開くたびに進める世代。読込(非同期)が戻ったとき、世代が違えば捨てる。 */
   let speechOpenGen = 0;
   const closeSpeechPanel = () => {
-    speechOpenGen += 1; venueInfluence.noteSpeechUid(''); speechPanel.hidden = true; // 読込中に閉じた/別の人を開いた場合、古い読込の結果を捨てさせる
+    speechOpenGen += 1; noteVenueSpeechUid(''); speechPanel.hidden = true; // 読込中に閉じた/別の人を開いた場合、古い読込の結果を捨てさせる
     document.removeEventListener('click', onSpeechOutsideClick, true);
   };
   /**
@@ -4186,7 +4185,7 @@ export function mountVenueBarButton(options = {}) {
     return (
       `<div class="nlsb-roster-head">` +
       avatar +
-      `<span class="nlsb-roster-title">${linked}${venueInfluence.speechCountHtml(uid)} の発言${escapeHtml(countNote || '')}</span>` +
+      `<span class="nlsb-roster-title">${linked}${venueSpeechCountHtml(uid)} の発言${escapeHtml(countNote || '')}</span>` +
       noteHtml +
       `<button type="button" class="nlsb-roster-close" aria-label="閉じる">✕</button>` +
       `</div>`
@@ -4239,7 +4238,7 @@ export function mountVenueBarButton(options = {}) {
     if (!canOpenVenueSpeechPanel(who)) return; // uid も名前もコメントも無い空席は開かない
     const avatarSrc = String(who?.avatarSrc || '').trim();
     const statsText = String(who?.statsText || '');
-    const gen = (speechOpenGen += 1); venueInfluence.noteSpeechUid(uid);
+    const gen = (speechOpenGen += 1); noteVenueSpeechUid(uid);
     const head = buildSpeechPanelHeadHtml(uid, name, avatarSrc, '', '');
     speechPanel.innerHTML = `${head}${venueVoicePersonHtml(speechPanel, uid, String(who?.displayName || ''), () => voicePlayer)}<div class="nlsb-roster-list"><div class="nlsb-roster-empty">読み込み中…</div></div>`;
     speechPanel.hidden = false;
@@ -4520,7 +4519,6 @@ export function mountVenueBarButton(options = {}) {
       reactVenueSeatToSpeech(node.seat, streakGlowStage(b.streakCount)); if (b.emotion) applyEmotionTone(node.seat, b.text, { emotion: b.emotion });
     } else b.fallbackAnchor = crowdBubbleAnchor(b.speakerKey);
     bubblePlaceBatch.add(b); } }); const bubblePlaceBatch = createVenueBubblePlaceBatch({ placeMany: placeNewBubbles }); // 置くのは枠ごとに1回まとめて(測る組み直しを1回に)
-  const venueInfluence = createVenueInfluenceMark({ getVoicePlayer: () => voicePlayer, getLiveId: () => activeLiveId || liveIdFromPathname(), onCounts: () => venueInfluence.paintCounts(speechPanel) });
   /**
    * @param {{ speakerKey: string, text: string, userId?: string, name?: string, voiceText?: string, segments?: unknown }} speech
    */
@@ -4592,12 +4590,11 @@ export function mountVenueBarButton(options = {}) {
 
     element.setAttribute('aria-hidden', 'true');
     // 会議確定A: 席ノードでなく最上位レイヤーへ描く(overflow:hidden に切られない)。
-    bubbleLayer.appendChild(element);
+    bubbleLayer.appendChild(noteVenueBubbleSpeech(element, speech));
 
     // v0.1.755 リアルタイム完璧化: 流速可変の基準寿命(速い配信は短命=次々入れ替え、過疎は長く)。
     //   その上で連続発言の人は少し長く残す(会話の連鎖)。max で「連続発言は流速可変より短くしない」。
     const now = Date.now();
-    venueInfluence.attach(element, speech, now);
     recordBubbleFlow(now);
     const ratePerSec = currentBubbleFlowPerSec(now);
     const flowBase = resolveBubbleFlowLifetimeMs(ratePerSec, BUBBLE_LIFETIME_MS);
@@ -5854,7 +5851,7 @@ export function mountVenueBarButton(options = {}) {
           invalidateStoryUserLaneTierKey(/** @type {any} */ (_laneElByTier)[tierNow]);
         }
       }
-      _seatOwnerTierPrev = seatOwnerTier; venueInfluence.stamp(visibleLaneItems);
+      _seatOwnerTierPrev = seatOwnerTier; stampVenueLane(visibleLaneItems);
       paintStoryUserLaneDomFilled(
         venueLaneEls,
         venueStoryFaces,
@@ -5928,7 +5925,7 @@ export function mountVenueBarButton(options = {}) {
     // ★venue-exact-parity-SPEC §5-3: 席なし(=uid で席に結びつかなかった)件数を既存ループの
     //   分岐で数える(新規ループを作らない=§7 の予算表)。「段img 19 − 席16 = 3」を
     //   説明済みの差分にするための数値であり、異常ではない(席は装飾・段が正本)。
-    let unseatedThisPaint = 0; venueInfluence.beginTiles();
+    let unseatedThisPaint = 0; beginVenueTiles();
     for (const item of visibleLaneItems) {
       // v0.1.1111: 席なしアイテム(-1)は席装飾の対象外(wrapTileEl と同じ規則で席0を誤装飾しない)。
       const seatIndexRaw = Number(item?._venueSeatIndex);
@@ -5949,7 +5946,7 @@ export function mountVenueBarButton(options = {}) {
       const displayName = seatTitleFor(uid, venueParticipantDisplayName(rawName || item?.title, uid, options.statPlatform)
         || (uid ? anonymousDisplayLabel(uid) : anonymousDisplayLabel(participant.key || `会場${seatIndex + 1}`)));
       const tile = node.seat.querySelector('.nl-story-userlane-cell');
-      if (tile instanceof HTMLElement) { node.tile = tile; venueInfluence.noteTile(tile, item); }
+      if (tile instanceof HTMLElement) { node.tile = tile; noteVenueTile(tile, item); }
       const seatLinkOn = seatLinkFor(uid, isNumericNicoUserId(uid) && nicoUserPageUrl(uid) !== '');
       if (node.next) node.next.link = seatLinkOn;
       // 観測のみ(DOM/データ不変・失敗は握る=描画を止めない)。tileは直前で取得済み=新規クエリ0。
@@ -7065,7 +7062,6 @@ export function mountVenueBarButton(options = {}) {
   };
 
   const handleStorageChange = (/** @type {any} */ changes, /** @type {string} */ areaName) => {
-    if (areaName === 'local' && venueInfluence.noteStorage(changes)) venueInfluence.paintCounts(speechPanel);
     if (areaName !== 'local' || !open) return; timeshift.storageChanges(changes, areaName);
     const liveId = liveIdFromPathname();
     if (!liveId) return;
@@ -7212,7 +7208,7 @@ export function mountVenueBarButton(options = {}) {
     clearInterval(speechTimer);
     speechTimer = 0;
     if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged) {
-      chrome.storage.onChanged.removeListener(handleStorageChange);
+      chrome.storage.onChanged.removeListener(handleStorageChange); unwireVenueInfluence();
     }
   };
 
@@ -7238,7 +7234,7 @@ export function mountVenueBarButton(options = {}) {
 
   const startSpeechPolling = () => {
     if (speechTimer) return;
-    _speechTailPushAt = 0; void pollSpeech(); // v0.1.2212: 開いた直後は必ず1回読む(開く前に貯まったギフトpt・テールを拾う)
+    wireVenueInfluence({ bubbleLayer, speechPanel, getVoicePlayer: () => voicePlayer, getLiveId: () => activeLiveId || liveIdFromPathname() }); _speechTailPushAt = 0; void pollSpeech(); // v0.1.2212: 開いた直後は必ず1回読む(開く前に貯まったギフトpt・テールを拾う)
     speechTimer = window.setInterval(() => {
       if (isPageHidden() && !voicePlayer.readingWanted) return;
       void pollSpeech();
@@ -7246,7 +7242,6 @@ export function mountVenueBarButton(options = {}) {
     if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged) {
       chrome.storage.onChanged.addListener(handleStorageChange);
     }
-    venueInfluence.load();
   };
 
   /**

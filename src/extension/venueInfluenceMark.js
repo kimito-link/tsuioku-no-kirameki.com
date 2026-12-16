@@ -281,3 +281,125 @@ export function createVenueInfluenceMark(hooks) {
     },
   };
 }
+
+const INFLUENCE_STYLE_ID = 'nlsb-influence-style';
+/** @type {WeakMap<object, any>} */
+const SPEECH_ON_BUBBLE = new WeakMap();
+/** @type {{ listener: (changes: any, areaName: string) => void, load: () => void } | null} */
+let wiredInfluence = null;
+/** @type {{ getVoicePlayer?: () => any, getLiveId?: () => unknown, speechPanel?: ParentNode | null }} */
+const influenceHooks = {};
+/** @type {ReturnType<typeof createVenueInfluenceMark> | null} */
+let sharedMark = null;
+
+function venueMark() {
+  if (!sharedMark) {
+    sharedMark = createVenueInfluenceMark({
+      getVoicePlayer: () => influenceHooks.getVoicePlayer?.(),
+      getLiveId: () => influenceHooks.getLiveId?.(),
+      onCounts: () => sharedMark?.paintCounts(influenceHooks.speechPanel),
+    });
+  }
+  return sharedMark;
+}
+
+/** @param {unknown} uid */
+export function noteVenueSpeechUid(uid) {
+  venueMark().noteSpeechUid(uid);
+}
+
+/** @param {unknown} uid */
+export function venueSpeechCountHtml(uid) {
+  return venueMark().speechCountHtml(uid);
+}
+
+/** @param {unknown[]} items */
+export function stampVenueLane(items) {
+  venueMark().stamp(items);
+}
+
+export function beginVenueTiles() {
+  venueMark().beginTiles();
+}
+
+/**
+ * @param {HTMLElement} tile
+ * @param {unknown} person
+ */
+export function noteVenueTile(tile, person) {
+  venueMark().noteTile(tile, person);
+}
+
+/**
+ * 吹き出しに発言者を覚えて、層へ足した瞬間に印を付けられるようにする。
+ * 受け取った要素をそのまま返す(会場側の appendChild の型を保つ)。
+ * @template {object} T
+ * @param {T} element
+ * @param {any} speech
+ * @returns {T}
+ */
+export function noteVenueBubbleSpeech(element, speech) {
+  SPEECH_ON_BUBBLE.set(element, speech);
+  return element;
+}
+
+function ensureInfluenceStyle() {
+  const doc = typeof document !== 'undefined' ? document : null;
+  if (!doc || doc.getElementById(INFLUENCE_STYLE_ID)) return;
+  const style = doc.createElement('style');
+  style.id = INFLUENCE_STYLE_ID;
+  style.textContent = VENUE_INFLUENCE_CSS;
+  (doc.head || doc.documentElement).appendChild(style);
+}
+
+/**
+ * 会場本体に印の処理を置かず、吹き出し層と人数の控えへ配線する。
+ * @param {{
+ *   bubbleLayer: { appendChild: (node: any) => any },
+ *   getVoicePlayer?: () => { enabled?: boolean, enqueue?: (items: unknown[]) => void },
+ *   getLiveId?: () => unknown,
+ *   speechPanel?: ParentNode | null
+ * }} opts
+ */
+export function wireVenueInfluence(opts) {
+  if (typeof opts.getVoicePlayer === 'function') influenceHooks.getVoicePlayer = opts.getVoicePlayer;
+  if (typeof opts.getLiveId === 'function') influenceHooks.getLiveId = opts.getLiveId;
+  influenceHooks.speechPanel = opts.speechPanel || null;
+  const mark = venueMark();
+  if (!wiredInfluence) {
+    ensureInfluenceStyle();
+    const layer = opts.bubbleLayer;
+    if (layer) {
+      const orig = layer.appendChild.bind(layer);
+      layer.appendChild = (node) => {
+        const out = orig(node);
+        const speech = node ? SPEECH_ON_BUBBLE.get(node) : undefined;
+        if (speech) mark.attach(/** @type {HTMLElement} */ (node), speech, Date.now());
+        return out;
+      };
+    }
+    wiredInfluence = {
+      load: () => mark.load(),
+      listener: (changes, areaName) => {
+        if (areaName === 'local' && mark.noteStorage(changes)) mark.paintCounts(influenceHooks.speechPanel);
+      },
+    };
+  }
+  try {
+    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged) {
+      chrome.storage.onChanged.removeListener(wiredInfluence.listener);
+      chrome.storage.onChanged.addListener(wiredInfluence.listener);
+    }
+  } catch { /* 拡張が無い */ }
+  wiredInfluence.load();
+}
+
+/** 会場の読み上げを止めたとき、人数の控えの購読も外す。 */
+export function unwireVenueInfluence() {
+  if (!wiredInfluence) return;
+  try {
+    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged) {
+      chrome.storage.onChanged.removeListener(wiredInfluence.listener);
+    }
+  } catch { /* 拡張が無い */ }
+}

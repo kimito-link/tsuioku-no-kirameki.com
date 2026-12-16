@@ -9,6 +9,7 @@ import {
 } from '../lib/ndgrBackfillCrawl.js';
 import { ndgrChatsToMergeRows } from '../lib/ndgrChatRows.js';
 import { deriveBackfillCapturedAt } from '../lib/backfillCapturedAt.js';
+import { resolveVposBaseMs } from '../lib/vposBase.js';
 import {
   buildSwBackfillStagedPayload,
   swBackfillStagedKey
@@ -140,12 +141,15 @@ async function runCrawl({
   lid,
   viewBase,
   programBeginAtMs,
+  vposBaseAtMs,
   deterministic,
   tabId,
   mirrorLegacyProgress,
   officialCount
 }, state) {
   const { ac } = state;
+  // vpos(1/100 秒)の基準: content が読んだ vposBaseTime → 無ければ配信開始(lib/vposBase.js)。
+  const vposBaseMs = resolveVposBaseMs(vposBaseAtMs, programBeginAtMs);
   const batch = [];
   const stagedRows = [];
   let stagingMode = false;
@@ -194,7 +198,7 @@ async function runCrawl({
       viewBase,
       fetchBinary: swFetchBinary,
       programStartSec:
-        programBeginAtMs != null ? Math.floor(programBeginAtMs / 1000) : null,
+        vposBaseMs != null ? Math.floor(vposBaseMs / 1000) : null,
       resumeFromVpos: null,
       signal: ac.signal
     });
@@ -215,7 +219,7 @@ async function runCrawl({
       for (const row of rows) {
         const capturedAt = deriveBackfillCapturedAt({
           vpos: row.vpos,
-          programStartMs: programBeginAtMs
+          programStartMs: vposBaseMs
         });
         if (capturedAt != null) row.capturedAt = capturedAt;
       }
@@ -321,6 +325,7 @@ async function runCrawl({
         lid,
         viewBase,
         programBeginAtMs,
+        vposBaseAtMs,
         deterministic,
         tabId,
         mirrorLegacyProgress,
@@ -442,6 +447,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     lid: msg.lid,
     viewBase: msg.viewBase,
     programBeginAtMs: msg.programBeginAtMs,
+    vposBaseAtMs: msg.vposBaseAtMs,
     deterministic: msg.deterministic === true,
     tabId: sender?.tab?.id,
     mirrorLegacyProgress: msg.mirrorLegacyProgress === true,
