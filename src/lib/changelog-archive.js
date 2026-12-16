@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2488',
+    date: '2026-12-16',
+    summary: '通信で届いたコメントに184と会員種別の印を残します',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      '生放送で公式のデータ（NDGR）から届いたコメントに、184（匿名）と会員種別（一般／プレミアム）の印が付いたまま保存されるようになりました',
+      'マーケ書き出しの「184」「プレミアム会員」の割合と応援者の会員種別の印に、これまで抜けていた生放送のコメントが入ります',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2487',
     date: '2026-12-16',
     summary: '画面で先に読んだコメントも公式の本文と時刻に直ります',
