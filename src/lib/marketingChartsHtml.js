@@ -3545,12 +3545,12 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     sampled: opts.slimForHeavyExport === true
   });
   const giftMomentNextLines = giftMomentsAnalysis && giftMomentsAnalysis.axisOk ? buildGiftMomentNextActions(giftMomentsAnalysis.summary) : [];
+  yield;
   const influenceMomentsHtml = renderInfluenceMomentSection(analyzeInfluenceMoments({
     platformId: view ? view.id : 'niconico',
     comments: allCommentsRaw,
     influenceCache: opts.influenceCache,
     followerSamples: opts.followerSamples,
-    programStartAtMs: opts.programStartAtMs,
     endedAtMs: opts.followerEndedAtMs,
     broadcasterUserId,
     now: Date.now(),

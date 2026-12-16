@@ -36,6 +36,7 @@ export const INFLUENCE_MOMENT_PLATFORM = Object.freeze({
  * @typedef {{
  *   at: number,
  *   userId: string,
+ *   serviceId: string,
  *   nickname: string,
  *   login: string,
  *   avatarUrl: string,
@@ -124,25 +125,6 @@ function latestIn(samples, start, end) {
 }
 
 /**
- * [start, end) で最初の標本。
- * @param {ExactSample[]} samples
- * @param {number} start
- * @param {number} end
- */
-function earliestIn(samples, start, end) {
-  let lo = 0;
-  let hi = samples.length;
-  while (lo < hi) {
-    const m = (lo + hi) >> 1;
-    if (samples[m].at < start) lo = m + 1;
-    else hi = m;
-  }
-  const row = samples[lo];
-  if (!row || row.at >= end) return null;
-  return row;
-}
-
-/**
  * @param {{ at: number }[]} rows 時刻順
  * @param {number} x
  */
@@ -178,11 +160,11 @@ function sameBroadcaster(row, broadcaster) {
 }
 
 /**
+ * @param {string[]} keys
  * @param {unknown} row
  * @param {string} prefix
  */
-function personKey(row, prefix) {
-  const keys = influenceKeysForPerson(row);
+function personKey(keys, row, prefix) {
   for (const key of keys) {
     if (key.startsWith(prefix)) return key;
   }
@@ -195,14 +177,13 @@ function personKey(row, prefix) {
 }
 
 /**
- * @param {unknown} row
+ * @param {string[]} keys
  * @param {unknown} cache
  * @param {number} now
  * @param {string} prefix
  * @returns {number | null}
  */
-function viewerCount(row, cache, now, prefix) {
-  const keys = influenceKeysForPerson(row);
+function viewerCount(keys, cache, now, prefix) {
   for (const key of keys) {
     if (!key.startsWith(prefix)) continue;
     const n = readInfluenceCount(cache, key, now);
@@ -225,7 +206,6 @@ function httpAvatar(url) {
  *   comments?: readonly unknown[] | null,
  *   influenceCache?: unknown,
  *   followerSamples?: unknown,
- *   programStartAtMs?: unknown,
  *   endedAtMs?: unknown,
  *   broadcasterUserId?: unknown,
  *   now?: unknown,
@@ -241,6 +221,8 @@ export function analyzeInfluenceMoments(input) {
   const prefix = `${code}:`;
   const comments = Array.isArray(input?.comments) ? input.comments : [];
   const now = typeof input?.now === 'number' && Number.isFinite(input.now) ? input.now : Date.now();
+  const cache = input?.influenceCache;
+  if (!cache || typeof cache !== 'object' || Array.isArray(cache) || Object.keys(cache).length === 0) return empty;
   const exact = exactSamples(input?.followerSamples, input?.endedAtMs);
   const broadcaster = String(input?.broadcasterUserId || '').trim();
 
@@ -253,9 +235,10 @@ export function analyzeInfluenceMoments(input) {
     if (sameBroadcaster(row, broadcaster)) continue;
     const at = toEpochMs(/** @type {{ capturedAt?: unknown }} */ (row).capturedAt);
     if (!(at > 0)) continue;
-    const key = personKey(row, prefix);
+    const keys = influenceKeysForPerson(row);
+    const key = personKey(keys, row, prefix);
     indexed.push({ at, key });
-    const count = viewerCount(row, input?.influenceCache, now, prefix);
+    const count = viewerCount(keys, cache, now, prefix);
     if (count == null || !key) continue;
     const streamer = latestAtMost(exact, at);
     if (!streamer || !isInfluentialViewer(count, streamer.count)) continue;
@@ -264,27 +247,31 @@ export function analyzeInfluenceMoments(input) {
   indexed.sort((a, b) => a.at - b.at);
   hits.sort((a, b) => a.at - b.at || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
 
-  let spanStart = Infinity;
-  let spanEnd = -Infinity;
-  const take = (/** @type {unknown} */ t) => {
-    if (typeof t !== 'number' || !Number.isFinite(t) || t <= 0) return;
-    if (t < spanStart) spanStart = t;
-    if (t > spanEnd) spanEnd = t;
-  };
-  take(input?.programStartAtMs);
-  take(input?.endedAtMs);
-  for (const row of indexed) take(row.at);
-  for (const sample of exact) take(sample.at);
-  const spanOk = spanStart !== Infinity && spanEnd - spanStart >= INFLUENCE_MOMENT_WINDOW_MS;
+  // 記録の範囲は視聴者コメントの最初から最後まで。番組の開始・終了やフォロワー標本では伸ばさない。
+  const spanStart = indexed.length ? indexed[0].at : Infinity;
+  const spanEnd = indexed.length ? indexed[indexed.length - 1].at : -Infinity;
+  const spanOk = spanEnd - spanStart >= INFLUENCE_MOMENT_WINDOW_MS * 2;
+  const fitsAt = (/** @type {number} */ at) =>
+    spanOk && at - INFLUENCE_MOMENT_WINDOW_MS >= spanStart && at + INFLUENCE_MOMENT_WINDOW_MS <= spanEnd;
 
-  /** @type {Map<string, number>} */
-  const lastAt = new Map();
+  /** @type {Map<string, { at: number, fits: boolean, lastAt: number, idx: number }>} */
+  const kept = new Map();
   /** @type {typeof hits} */
   const clustered = [];
   for (const hit of hits) {
-    const prev = lastAt.get(hit.key);
-    if (prev != null && hit.at - prev < INFLUENCE_MOMENT_WINDOW_MS) continue;
-    lastAt.set(hit.key, hit.at);
+    const fits = fitsAt(hit.at);
+    const prev = kept.get(hit.key);
+    // 直前のコメントから5分未満は同じまとまり。代表は、窓が揃った最初のコメント。
+    if (prev && hit.at - prev.lastAt < INFLUENCE_MOMENT_WINDOW_MS) {
+      prev.lastAt = hit.at;
+      if (!prev.fits && fits) {
+        clustered[prev.idx] = hit;
+        prev.at = hit.at;
+        prev.fits = true;
+      }
+      continue;
+    }
+    kept.set(hit.key, { at: hit.at, fits, lastAt: hit.at, idx: clustered.length });
     clustered.push(hit);
   }
   clustered.sort((a, b) => b.count - a.count || a.at - b.at);
@@ -293,17 +280,15 @@ export function analyzeInfluenceMoments(input) {
 
   /** @type {InfluenceMoment[]} */
   const moments = picked.map((hit) => {
-    const beforeLo = hit.at - INFLUENCE_MOMENT_WINDOW_MS;
-    const afterHi = hit.at + INFLUENCE_MOMENT_WINDOW_MS;
-    const fits = spanOk && beforeLo >= spanStart && afterHi <= spanEnd;
     return {
       at: hit.at,
-      userId: String(hit.row.userId || hit.row.channelId || hit.row.ytChannelId || '').trim(),
+      userId: String(hit.row.userId || '').trim(),
+      serviceId: String(hit.row.ytChannelId || hit.row.channelId || '').trim(),
       nickname: String(hit.row.nickname || hit.row.name || '').trim().slice(0, 80),
       login: String(hit.row.login || '').trim(),
       avatarUrl: httpAvatar(hit.row.avatarUrl),
       followerCount: hit.count,
-      change: fits ? windowChange(hit.at, indexed, exact) : null,
+      change: fitsAt(hit.at) ? windowChange(hit.at, indexed, exact) : null,
     };
   });
   return { platformId, noun: nounFor(platformId), moments, omitted };
@@ -319,7 +304,7 @@ function windowChange(at, indexed, exact) {
   const after = countBetween(indexed, at, at + INFLUENCE_MOMENT_WINDOW_MS);
   const before = countBetween(indexed, beforeLo, at);
   const streamerBefore = latestIn(exact, beforeLo, at);
-  const streamerAfter = earliestIn(exact, at, at + INFLUENCE_MOMENT_WINDOW_MS);
+  const streamerAfter = latestIn(exact, at, at + INFLUENCE_MOMENT_WINDOW_MS);
   return {
     commentsBefore: before.comments,
     commentsAfter: after.comments,

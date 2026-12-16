@@ -60,6 +60,7 @@ function run(over = {}) {
       row(11, '6', 'F'),
       row(12, '7', 'G'),
       row(13, '8', 'H'),
+      row(15, '9', '端'),
     ],
     ...over,
   });
@@ -95,7 +96,12 @@ describe('影響力のある人のコメント前後', () => {
 
   it('コメントの瞬間は後の窓に入り、前の窓には入らない', () => {
     const result = run({
-      comments: [row(10, '42', '花子'), row(10, '9', '同時')],
+      comments: [
+        row(5 - 1 / 60, '1', '端'),
+        row(10, '42', '花子'),
+        row(10, '9', '同時'),
+        row(15, '2', '端'),
+      ],
     });
     expect(result.moments[0].change?.commentsBefore).toBe(0);
     expect(result.moments[0].change?.commentsAfter).toBe(2);
@@ -154,6 +160,7 @@ describe('影響力のある人のコメント前後', () => {
         row(5, '1', 'A'),
         { capturedAt: T0 + 6 * MIN, text: TEXT },
         row(10, '42', '花子'),
+        row(15, '9', '端'),
       ],
     });
     expect(result.moments[0].change?.commentsBefore).toBe(2);
@@ -180,7 +187,12 @@ describe('影響力のある人のコメント前後', () => {
   it('配信者本人は対象にせず、前後の件数にも入れない', () => {
     const result = run({
       broadcasterUserId: '42',
-      comments: [row(10, '42', '配信者'), row(11, '6', 'F')],
+      comments: [
+        row(5 - 1 / 60, '1', '端'),
+        row(10, '42', '配信者'),
+        row(11, '6', 'F'),
+        row(16, '2', '端'),
+      ],
       influenceCache: { ...cache('nico:42', 12_000), ...cache('nico:6', 12_000) },
     });
     expect(result.moments.map((m) => m.userId)).toEqual(['6']);
@@ -251,7 +263,100 @@ describe('影響力のある人のコメント前後', () => {
     });
     expect(yt.moments).toHaveLength(1);
     expect(yt.moments[0].followerCount).toBe(20_000);
+    expect(yt.moments[0].serviceId).toBe(id);
+    expect(yt.moments[0].userId).toBe('999');
     expect(yt.noun).toBe('チャンネル登録者');
+  });
+
+  it('番組の長さとフォロワー標本では、コメントの記録より窓を広げない', () => {
+    const result = run({
+      programStartAtMs: T0,
+      endedAtMs: T0 + 120 * MIN,
+      followerSamples: [
+        { at: T0, count: 100_000, rounded: false },
+        { at: T0 + 40 * MIN, count: 100_040, rounded: false },
+      ],
+      comments: [row(10, '42', '花子'), row(12, '2', 'B')],
+    });
+    expect(result.moments).toHaveLength(1);
+    expect(result.moments[0].followerCount).toBe(12_000);
+    expect(result.moments[0].change).toBeNull();
+  });
+
+  it('記録の端にあるコメントは前後を出さない', () => {
+    const comments = [row(0, '1', '始'), row(30, '2', '終')];
+    const nearStart = run({ comments: [...comments, row(2, '42', '花子')] });
+    expect(nearStart.moments[0].at).toBe(T0 + 2 * MIN);
+    expect(nearStart.moments[0].change).toBeNull();
+    const nearEnd = run({ comments: [...comments, row(27, '42', '花子')] });
+    expect(nearEnd.moments[0].change).toBeNull();
+    const middle = run({ comments: [...comments, row(10, '42', '花子')] });
+    expect(middle.moments[0].change?.commentsBefore).toBe(0);
+    expect(middle.moments[0].change?.commentsAfter).toBe(1);
+  });
+
+  it('近い別の人は、それぞれの窓で境界を1回数える', () => {
+    const result = run({
+      influenceCache: { ...cache('nico:42', 12_000), ...cache('nico:43', 15_000) },
+      comments: [
+        row(0, '1', '始'),
+        row(10, '42', 'A'),
+        row(12, '43', 'B'),
+        row(15, '2', '境'),
+        row(30, '3', '終'),
+      ],
+    });
+    const a = result.moments.find((m) => m.userId === '42');
+    const b = result.moments.find((m) => m.userId === '43');
+    expect(a?.change).toMatchObject({ commentsBefore: 0, commentsAfter: 2 });
+    expect(b?.change).toMatchObject({ commentsBefore: 1, commentsAfter: 2 });
+  });
+
+  it('同じ人の端のコメントのあとに窓が揃えば、揃う方を出す', () => {
+    const result = run({
+      comments: [row(0, '1', '始'), row(2, '42', '花子'), row(6, '42', '花子'), row(30, '2', '終')],
+    });
+    expect(result.moments).toHaveLength(1);
+    expect(result.moments[0].at).toBe(T0 + 6 * MIN);
+    expect(result.moments[0].change).not.toBeNull();
+  });
+
+  it('同じ人が5分未満で続くコメントは、最初の1件から離れても1件にまとめる', () => {
+    const edge = run({
+      comments: [
+        row(0, '1', '始'),
+        row(1, '42', '花子'),
+        row(4, '42', '花子'),
+        row(7, '42', '花子'),
+        row(30, '2', '終'),
+      ],
+    });
+    expect(edge.moments).toHaveLength(1);
+    expect(edge.moments[0].at).toBe(T0 + 7 * MIN);
+    expect(edge.moments[0].change).not.toBeNull();
+    const inside = run({
+      comments: [
+        row(0, '1', '始'),
+        row(10, '42', '花子'),
+        row(14, '42', '花子'),
+        row(18, '42', '花子'),
+        row(30, '2', '終'),
+      ],
+    });
+    expect(inside.moments).toHaveLength(1);
+    expect(inside.moments[0].at).toBe(T0 + 10 * MIN);
+  });
+
+  it('配信者の人数は、前後の窓にある最後の正確な標本だけ使う', () => {
+    const result = run({
+      followerSamples: [
+        { at: T0 + 6 * MIN, count: 100_000, rounded: false },
+        { at: T0 + 10.5 * MIN, count: 100_010, rounded: false },
+        { at: T0 + 14 * MIN, count: 100_050, rounded: false },
+      ],
+    });
+    expect(result.moments[0].change?.streamerBefore).toBe(100_000);
+    expect(result.moments[0].change?.streamerAfter).toBe(100_050);
   });
 });
 
@@ -284,8 +389,10 @@ describe('影響力のある人のコメント章', () => {
 
     const noPeople = renderInfluenceMomentSection(run({
       comments: [
+        row(5, '1', 'A'),
         { capturedAt: T0 + 6 * MIN, text: TEXT },
         row(10, '42', '花子'),
+        row(15, '9', '端'),
       ],
       followerSamples: [{ at: T0, count: 100_000, rounded: false }],
     }), {});
@@ -320,5 +427,92 @@ describe('影響力のある人のコメント章', () => {
     expect(section).toContain('花子さんがコメントした');
     expect(section).toContain('前後の変化');
     expect(section).not.toContain(TEXT);
+  });
+
+  it('他サービスの仮の数字はニコニコのページにしない', () => {
+    const id = `UC${'b'.repeat(22)}`;
+    const yt = renderInfluenceMomentSection(analyzeInfluenceMoments({
+      platformId: 'youtube',
+      now: NOW,
+      followerSamples: [{ at: T0, count: 80_000, rounded: false }],
+      influenceCache: { [`yt:${id}`]: { count: 20_000, at: NOW - 1000 } },
+      comments: [{
+        capturedAt: T0 + 10 * MIN,
+        userId: '8123456789',
+        ytChannelId: id,
+        ytKind: 'text',
+        nickname: '花',
+        text: TEXT,
+      }],
+    }), {});
+    expect(yt).toContain('>花</a>さんがコメントした');
+    expect(yt).toContain(`https://www.youtube.com/channel/${id}`);
+    expect(yt).not.toContain('nicovideo.jp');
+    expect(yt).not.toContain('8123456789');
+    expect(yt).not.toContain(TEXT);
+    const tw = renderInfluenceMomentSection(analyzeInfluenceMoments({
+      platformId: 'twitch',
+      now: NOW,
+      followerSamples: [{ at: T0, count: 10_000, rounded: false }],
+      influenceCache: { 'tw:99': { count: 8000, at: NOW - 1000 } },
+      comments: [{
+        capturedAt: T0 + MIN,
+        userId: '8123456789',
+        ytChannelId: 'tw:99',
+        login: 'fan',
+        ytKind: 'text',
+        nickname: '花',
+        text: TEXT,
+      }],
+    }), {});
+    expect(tw).toContain('https://www.twitch.tv/fan');
+    expect(tw).not.toContain('nicovideo.jp');
+    expect(tw).not.toContain('8123456789');
+  });
+
+  it('動画でも印のあるサービスに章が出て、印の無いサービスには出ない', () => {
+    const id = `UC${'c'.repeat(22)}`;
+    const comments = [];
+    for (let m = 0; m <= 20; m += 1) {
+      comments.push({
+        capturedAt: T0 + m * MIN,
+        userId: m === 10 ? '8123456789' : String(500 + m),
+        ytChannelId: m === 10 ? id : '',
+        ytKind: 'text',
+        ytPlatform: 'youtube',
+        nickname: m === 10 ? '花' : `人${m}`,
+        text: TEXT,
+      });
+    }
+    const html = buildMarketingDashboardHtml(aggregateMarketingReport(comments, 'yt-video', { contentKind: 'video' }), {
+      platform: 'youtube',
+      contentKind: 'video',
+      commentsForAnalytics: comments,
+      influenceCache: { [`yt:${id}`]: { count: 20_000, at: Date.now() - 1000 } },
+      followerSamples: [
+        { at: T0, count: 80_000, rounded: false },
+        { at: T0 + 12 * MIN, count: 80_010, rounded: false },
+      ],
+      programStartAtMs: T0,
+      followerEndedAtMs: T0 + 60 * MIN,
+      broadcastTitle: 'テスト動画',
+    });
+    const start = html.indexOf('id="mkt-influence-moments"');
+    const section = html.slice(start, html.indexOf('</section>', start));
+    expect(start).toBeGreaterThan(-1);
+    expect(section).toContain('>花</a>さんがコメントした');
+    expect(section).toContain('前後の変化');
+    expect(section).not.toContain(TEXT);
+    expect(section).not.toContain('nicovideo.jp');
+    expect(section).not.toContain('8123456789');
+    const kick = buildMarketingDashboardHtml(aggregateMarketingReport(comments, 'kick-v', { contentKind: 'video' }), {
+      platform: 'kick',
+      contentKind: 'video',
+      commentsForAnalytics: comments,
+      influenceCache: { [`yt:${id}`]: { count: 20_000, at: Date.now() - 1000 } },
+      followerSamples: [{ at: T0, count: 80_000, rounded: false }],
+      broadcastTitle: 'kick',
+    });
+    expect(kick).not.toContain('id="mkt-influence-moments"');
   });
 });

@@ -8,12 +8,15 @@
  * influenceMomentSection.js — マーケレポートの章。記録が無い欄は出さない。
  */
 
-import { escapeHtml } from './htmlEscape.js';
+import { escapeAttr, escapeHtml } from './htmlEscape.js';
 import { formatInfluencePace, INFLUENCE_MOMENT_WINDOW_MS } from './influenceMomentAnalytics.js';
 import { operatorDisplayName } from './marketingOperatorReport.js';
+import { isSafeForeignProfileUrl } from './personDisplayResolver.js';
 import { FOLLOWER_NOUN } from './platform/followerCountSample.js';
 import { resolveReportUserThumbSrc } from './reportUserThumb.js';
+import { isTwLogin } from './twitch/twIrcParse.js';
 import { buildUserProfileLinkedLabelHtml } from './userProfileLinkHtml.js';
+import { buildYtChannelUrl } from './youtube/ytSupportRanking.js';
 
 /**
  * @param {number} ms
@@ -43,6 +46,22 @@ function formatChange(before, after) {
 }
 
 /**
+ * ニコニコ以外の仮の数字 ID を、ニコニコのユーザーページにはしない。
+ * @param {string} platformId
+ * @param {import('./influenceMomentAnalytics.js').InfluenceMoment} moment
+ * @param {string} name
+ */
+function personLabelHtml(platformId, moment, name) {
+  if (platformId === 'niconico' || platformId === '') return buildUserProfileLinkedLabelHtml(moment.userId, name);
+  const label = escapeHtml(name);
+  let href = '';
+  if (platformId === 'youtube') href = buildYtChannelUrl(moment.serviceId);
+  else if (platformId === 'twitch' && isTwLogin(moment.login)) href = `https://www.twitch.tv/${moment.login.toLowerCase()}`;
+  if (!href || !isSafeForeignProfileUrl(href, platformId)) return label;
+  return `<a href="${escapeAttr(href)}" target="_blank" rel="noopener noreferrer" class="nl-user-profile-link">${label}</a>`;
+}
+
+/**
  * @param {import('./influenceMomentAnalytics.js').InfluenceMomentAnalysis | null | undefined} analysis
  * @param {{ maskShare?: boolean, identiconResolver?: (uid: string, size?: number) => string }} [opts]
  * @returns {string}
@@ -66,7 +85,7 @@ export function renderInfluenceMomentSection(analysis, opts = {}) {
       },
       { platformId, maskShare },
     );
-    const nameHtml = maskShare ? escapeHtml(name) : buildUserProfileLinkedLabelHtml(m.userId, name);
+    const nameHtml = maskShare ? escapeHtml(name) : personLabelHtml(platformId, m, name);
     const thumbSrc = maskShare
       ? ''
       : resolveReportUserThumbSrc({
