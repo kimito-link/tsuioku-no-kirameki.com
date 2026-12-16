@@ -114,6 +114,8 @@ import {
 } from './commenterCulturalAnalytics.js';
 import { analyzeGiftMomentum } from './giftMomentumAnalytics.js';
 import { analyzeGiftMoments, buildGiftMomentNextActions } from './giftMomentAnalytics.js';
+import { analyzeInfluenceMoments } from './influenceMomentAnalytics.js';
+import { renderInfluenceMomentSection } from './influenceMomentSection.js';
 import { adRowUid } from './adObservationLog.js';
 import {
   buildMarketingGiftThrowLedger,
@@ -3199,6 +3201,7 @@ function buildSectionRevealScriptHtml() {
  *   programStartAtMs?: number,
  *   followerSamples?: unknown[],
  *   followerEndedAtMs?: number | null,
+ *   influenceCache?: unknown,
  *   speechLog?: unknown,
  *   slimForHeavyExport?: boolean,
  *   platform?: string,
@@ -3542,6 +3545,16 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     sampled: opts.slimForHeavyExport === true
   });
   const giftMomentNextLines = giftMomentsAnalysis && giftMomentsAnalysis.axisOk ? buildGiftMomentNextActions(giftMomentsAnalysis.summary) : [];
+  const influenceMomentsHtml = renderInfluenceMomentSection(analyzeInfluenceMoments({
+    platformId: view ? view.id : 'niconico',
+    comments: allCommentsRaw,
+    influenceCache: opts.influenceCache,
+    followerSamples: opts.followerSamples,
+    programStartAtMs: opts.programStartAtMs,
+    endedAtMs: opts.followerEndedAtMs,
+    broadcasterUserId,
+    now: Date.now(),
+  }), { maskShare, identiconResolver });
   yield;
   const adObservedHtml = view && view.hide.has('mkt-ad-observed') ? '' : sectionAdObserved(
     opts.adObservations,
@@ -3634,6 +3647,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     { id: 'mkt-participation-lead', label: '来場とコメント参加' },
     { id: 'mkt-viewer-retention', label: '視聴維持率（最後まで見たか）' },
     { id: 'mkt-gift-moments', label: 'ギフトの瞬間' },
+    { id: 'mkt-influence-moments', label: '影響力のある人のコメント' },
     { id: 'mkt-ad-observed', label: '広告の気づいた時刻' },
     { id: 'mkt-data-summary', label: 'マーケ総合サマリ' },
     { id: 'mkt-audience-gap', label: '来場→コメント変換率' },
@@ -3843,7 +3857,7 @@ ${view && view.hide.has('mkt-supporter-power') ? '' : sectionSupporterPowerDiagn
 ${idWrap('mkt-thumb-grid', sectionUsersWithThumbnails(r, maskShare, identiconResolver, broadcasterUserId, view))}`;
   yield;
   bodyHtml += `
-${view && view.hide.has('mkt-gift-moments') ? '' : idWrap('mkt-gift-moments', sectionGiftMoments(giftMomentsAnalysis, giftMomentNextLines, maskShare, identiconResolver, view))}
+${view && view.hide.has('mkt-gift-moments') ? '' : idWrap('mkt-gift-moments', sectionGiftMoments(giftMomentsAnalysis, giftMomentNextLines, maskShare, identiconResolver, view))}${influenceMomentsHtml ? `\n${idWrap('mkt-influence-moments', influenceMomentsHtml)}` : ''}
 ${view && view.hide.has('mkt-gift-deep') ? '' : sectionGiftMomentum(giftMomentum, maskShare, identiconResolver)}
 ${view && view.hide.has('mkt-gift-ledger') ? '' : sectionGiftThrowLedger(giftThrowLedger, maskShare, identiconResolver, view)}`;
   yield;

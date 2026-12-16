@@ -104,6 +104,7 @@ import { mergeYtThreadsOntoComments } from '../lib/youtube/ytVideoCommentThreadS
 import { youtubeTabMatchesVideo } from '../lib/youtube/youtubeExportTabMatch.js';
 import { MARKETING_EXPORT_STATE_PARAM, marketingExportTabTitle, withMarketingExportState } from '../lib/marketingExportTabState.js';
 import { followerEndedAtForExport, followerSamplesStorageKey, readStoredFollowerSamples } from '../lib/platform/followerSampleStore.js';
+import { INFLUENCE_CACHE_KEY, normalizeInfluenceCache } from '../lib/influentialViewer.js';
 import { readStoredGiftEvents } from '../lib/giftItemlessCollapse.js';
 
 /**
@@ -905,7 +906,7 @@ async function runExport(lid) {
     try {
       data = /** @type {Record<string, any>} */ (
         await withTimeout(
-          chrome.storage.local.get([gKey, giftEventsKey, giftThrowsKey, giftSubKey, adObsKey, speechKey]),
+          chrome.storage.local.get([gKey, giftEventsKey, giftThrowsKey, giftSubKey, adObsKey, speechKey, INFLUENCE_CACHE_KEY]),
           4_000,
           'gift_storage_timeout'
         )
@@ -1167,6 +1168,7 @@ async function runExport(lid) {
       ...(videoReportForMkt ? { videoReport: videoReportForMkt } : {}),
       followerSamples,
       followerEndedAtMs,
+      influenceCache: normalizeInfluenceCache(data[INFLUENCE_CACHE_KEY]),
       maskShareLabels: maskShareLabels,
       anonymousIdenticonResolver: getCachedAnonymousIdenticonDataUrl,
       liveIcons,
