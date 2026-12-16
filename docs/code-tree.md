@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1654 件
+## ⚠️ 役割コメントが無いソース 18 / 1657 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1309,7 +1309,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3490)
+- 📁 **src/** (3496)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1346,7 +1346,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (222)
+  - 📁 **extension/** (224)
     - 📁 **popup/** (36)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1523,8 +1523,10 @@
     - `venueBubbleSeatWait.test.js`
     - `venueClientWidthCache.js` — 要素の clientWidth を「大きさが変わったときだけ」測り直す(2026-12-06 遅い PC)。
     - `venueClientWidthCache.test.js`
+    - `venueDockLayout.js` — タイトルと応援者を席の上、操作と発言欄を箱の下に置く。
     - `venueFirstHint.js` — 初めて配信ページを開いた人に、一度だけ「記録しています・ここが会場モード」と知らせる吹き出し。
     - `venueFirstHint.test.js`
+    - `venueHeaderFoldMount.js` — 「ほか N件」の開閉をこの PC に残す。ボタンと件数は lib の venueHeaderFold.js。
     - `venueKeyScroll.js` — 2026-12-16 りんく(タッチパッドのノートPC)「マウスなしでも会場を動かせるように」。
     - `venueLaneEmptyKeep.wiring.test.js`
     - `venueOfficialBoard.js` — 会場の「応援者トップ」の右に、そのサービス公式の応援ランキング(上位3人)を出す(DOM の配線)。
@@ -1754,7 +1756,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3064)
+  - 📁 **lib/** (3068)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2493,6 +2495,7 @@
     - `broadcastScorePanelViewModel.js` — SC2(council/broadcast-scoring-SYNTHESIS.md §5)のpopupスコアパネル配線から、
     - `broadcastScorePanelViewModel.test.js`
     - `broadcastSessionSummaryDb.js` — 配信セッション単位の軽量サマリ（ポップアップの IndexedDB）
+    - `broadcastSessionSummaryFlush.broadcaster.test.js`
     - `broadcastSessionSummaryFlush.js` — サマリ IndexedDB への間欠フラッシュ（ポップアップから呼ぶ）
     - `broadcastSessionSummaryFlush.test.js`
     - `broadcastUrl.dom.test.js`
@@ -4481,6 +4484,7 @@
     - `venueDisplayRows.extra.test.js`
     - `venueDisplayRows.js` — 会場モードの「空っぽ・途中で消える・ちらつき」根治の正本(2026-06-15・会議+根本原因調査)。
     - `venueDisplayRows.test.js`
+    - `venueDockLayout.wiring.test.js`
     - `venueDomCensus.js` — 会場5段の【実DOM国勢調査(census)】。
     - `venueDomCensus.test.js`
     - `venueDragScroll.js` — 2026-06-14 会議(星野ロミ・摩擦ゼロUI): 会場を左ドラッグでパン(縦スクロール)する純ロジック。
@@ -4503,6 +4507,8 @@
     - `venueGiftThrowsWiring.test.js`
     - `venueGiftVoiceItem.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `venueGiftVoiceItem.test.js`
+    - `venueHeaderFold.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `venueHeaderFold.test.js`
     - `venueHeaderWrap.wiring.test.js`
     - `venueHeadlessVoice.wiring.test.js`
     - `venueHeadlessVoiceItem.js` — 【層】L0 判定層(ブラウザI/Oは呼び出し側へ委譲)
