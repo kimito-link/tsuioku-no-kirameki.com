@@ -403,6 +403,8 @@ import { KEY_STAT_CARDS_MIRROR } from '../lib/statCardsMirrorKey.js';
 import { createVenueVideoGrid, VENUE_VIDEO_GRID_CSS } from './venueVideoGrid.js';
 import { createVenueOfficialBoard, VENUE_OFFICIAL_BOARD_CSS } from './venueOfficialBoard.js'; import { VENUE_FIT_CSS, venueBoxMaxHeightCss } from '../lib/venueFit.js'; import { buildVenueStatStripModel, createVenueStatStrip, VENUE_STAT_STRIP_CSS, VENUE_STAT_STRIP_FACE_PATHS, venueVoicePageGate } from '../lib/venueStatStrip.js'; import { venuePlatformOfLiveId } from '../lib/platform/venuePagePlatform.js';
 import { VENUE_HEADER_FOLD_CSS } from '../lib/venueHeaderFold.js'; import { mountVenueHeaderFold } from './venueHeaderFoldMount.js'; import { placeVenueDock, VENUE_DOCK_LAYOUT_CSS } from './venueDockLayout.js';
+import { VENUE_SCALE_CSS } from '../lib/venueScale.js';
+import { mountVenueUserScale } from './venueUserScale.js';
 import { createVenueStatSelfPoller, createStatMirrorLiveness, requestWatchSnapshotViaTabs } from '../lib/venueStatCardsSelf.js';
 import { reusedRuntimeUrl } from '../lib/intlReuse.js'; import { mountVenueFirstHint } from './venueFirstHint.js'; // 初回だけ「記録しています」の吹き出し
 import { bindEmotionColorOverrideStorage } from './emotionColorOverrideBind.js';
@@ -2425,7 +2427,7 @@ function ensureVenueStyle() {
   if (document.getElementById(STYLE_ID)) return;
   const style = document.createElement('style');
   style.id = STYLE_ID;
-  style.textContent = VENUE_CSS + VENUE_STAT_STRIP_CSS + VENUE_HEADER_FOLD_CSS + VENUE_BUSY_CALM_CSS + VENUE_KEY_SCROLL_CSS + VENUE_DOCK_LAYOUT_CSS + VENUE_FIT_CSS; // 窓の大きさに合わせる決まりは最後に置く(同じ詳細度なら後勝ち)
+  style.textContent = VENUE_CSS + VENUE_STAT_STRIP_CSS + VENUE_HEADER_FOLD_CSS + VENUE_BUSY_CALM_CSS + VENUE_DOCK_LAYOUT_CSS + VENUE_KEY_SCROLL_CSS + VENUE_SCALE_CSS + VENUE_FIT_CSS; // 窓の大きさに合わせる決まりは最後に置く(同じ詳細度なら後勝ち)
   (document.head || document.documentElement).appendChild(style);
 }
 
@@ -2805,10 +2807,11 @@ export function mountVenueBarButton(options = {}) {
   note.textContent = `全コメント集計・最大${VENUE_FULLSCREEN_MAX_SEATS}席`;
   // v0.1.772: 閉じるボタンをヘッダー右端に並べる(会場の操作ボタンを一箇所に集約)。
   //   OBS キャプチャ時は close.style.display='none' 済みなので append しても表示されない。
+  const venueScaleButton = mountVenueUserScale(seating, document);
   if (venueWindowBtn) {
-    headerRight.append(...(giftStrip ? [giftStrip] : []), ...(giftBtn ? [giftBtn] : []), ...(tuckBtn ? [tuckBtn] : []), rosterBtn, diagBtn, comeviewBtn, voiceBtn, voiceStatus, voiceLag, voiceGpuTip, venueWindowBtn, note, close);
+    headerRight.append(venueScaleButton, ...(giftStrip ? [giftStrip] : []), ...(giftBtn ? [giftBtn] : []), ...(tuckBtn ? [tuckBtn] : []), rosterBtn, diagBtn, comeviewBtn, voiceBtn, voiceStatus, voiceLag, voiceGpuTip, venueWindowBtn, note, close);
   } else {
-    headerRight.append(...(giftStrip ? [giftStrip] : []), ...(giftBtn ? [giftBtn] : []), ...(tuckBtn ? [tuckBtn] : []), rosterBtn, diagBtn, comeviewBtn, voiceBtn, voiceStatus, voiceLag, voiceGpuTip, note, close);
+    headerRight.append(venueScaleButton, ...(giftStrip ? [giftStrip] : []), ...(giftBtn ? [giftBtn] : []), ...(tuckBtn ? [tuckBtn] : []), rosterBtn, diagBtn, comeviewBtn, voiceBtn, voiceStatus, voiceLag, voiceGpuTip, note, close);
   }
   // 2026-11-09: パネルの数字カードと同じ数字の帯(ヘッダーの2行目・値は数字カードの鏡をそのまま出す=lib の venueStatStrip.js)。
   const statStrip = createVenueStatStrip(document, {

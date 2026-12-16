@@ -85,7 +85,8 @@ describe('createGiftStorageRmw', () => {
         return store.get(key);
       },
       set: store.set,
-      timeoutMs: 5000
+      timeoutMs: 5000,
+      readRetryDelaysMs: [0, 0]
     });
     const inc = [{ userId: '', nickname: 'C', itemName: 'ハート', point: 1 }];
     await Promise.all([
@@ -93,7 +94,8 @@ describe('createGiftStorageRmw', () => {
       rmw(KEY, (ex) => appendGiftEvents(ex, inc, Date.now()), (e) => errors.push(e))
     ]);
     expect(errors).toEqual([]);
-    expect(/** @type {any[]} */ (store.data[KEY])).toHaveLength(1);
+    // 2026-12-16: 以前は 1(読み込みが timeout した1件目が消えていた)。同じ物の2回投げは両方残るのが正しい。
+    expect(/** @type {any[]} */ (store.data[KEY])).toHaveLength(2);
   });
 
   it('timeout 以外のエラーは onError に渡す', async () => {
@@ -240,5 +242,57 @@ describe('createGiftStorageRmw: 待ち時間がばらばらでも消えない・
     await rmw(KEY, (ex) => appendGiftEvents(ex, [{ userId: '3', itemId: 'g', itemName: 'ハート', point: 1 }], Date.now()));
     const bag = await store.get(KEY);
     expect(/** @type {any[]} */ (bag[KEY])).toHaveLength(1);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 2026-12-16: 読み込みが timeout したギフトは、次のギフトでは書かれない(次のギフトは自分の分だけを足す)。
+//   以前は timeout を「静かに諦め」ていたので、共有 storage が詰まった数秒のあいだに届いたギフトが
+//   記録から跡形もなく消えていた。読み込みの timeout は何も書いていないので、読み直してやり直す。
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('createGiftStorageRmw: 読み込みが timeout したギフトを消さない', () => {
+  it('★読み込みが1回 timeout しても、そのギフトは読み直して保存される(次のギフトも残る)', async () => {
+    const store = makeYieldingStore();
+    let failGets = 1;
+    const errors = /** @type {unknown[]} */ ([]);
+    const rmw = createGiftStorageRmw({
+      get: async (key) => {
+        if (failGets > 0) {
+          failGets -= 1;
+          throw STORAGE_OP_TIMED_OUT;
+        }
+        return store.get(key);
+      },
+      set: store.set,
+      timeoutMs: 5000,
+      readRetryDelaysMs: [0, 0]
+    });
+    const inc = (n) => (ex) => appendGiftEvents(ex, [{ userId: '1', nickname: 'A', itemId: 'g', itemName: 'ハート', point: 100, messageId: n }], Date.now());
+    await Promise.all([rmw(KEY, inc('m1'), (e) => errors.push(e)), rmw(KEY, inc('m2'), (e) => errors.push(e))]);
+    expect(errors).toEqual([]);
+    expect(/** @type {any[]} */ (store.data[KEY]).map((e) => e.messageId)).toEqual(['m1', 'm2']);
+  });
+
+  it('★読み込みが何度やり直しても timeout するときは、黙らず onError に知らせる(画面の「保存に失敗しました」)', async () => {
+    const errors = /** @type {unknown[]} */ ([]);
+    let gets = 0;
+    let sets = 0;
+    const rmw = createGiftStorageRmw({
+      get: async () => {
+        gets += 1;
+        throw STORAGE_OP_TIMED_OUT;
+      },
+      set: async () => {
+        sets += 1;
+      },
+      timeoutMs: 5000,
+      readRetryDelaysMs: [0, 0]
+    });
+    await rmw(KEY, () => ({ next: [1], storageTouched: true }), (e) => errors.push(e));
+    expect(gets).toBe(3);
+    expect(sets).toBe(0);
+    expect(errors).toHaveLength(1);
+    expect(String(/** @type {Error} */ (errors[0]).message)).toContain('ギフト');
   });
 });
