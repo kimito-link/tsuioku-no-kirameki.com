@@ -508,6 +508,7 @@ export default [
     // v0.1.2270(TNKC-50): 動画のページだけの席+吹き出しの配線(+10: import1行・CSS1行・作る7行・後始末1行)。中身は venueVideoGrid.js と lib の videoVenueGrid.js。
     files: ['src/extension/venueBar.js'],
     // 会場の「大きさ」(+13: import 2行・ボタンを作って保存を読む 11行)。段と zoom は lib の venueScale.js。
+    // master の読み上げ案内を取り込んだ分(+1)。中身は voicevoxGuideMount.js。
     rules: { 'max-lines': ['error', { max: 7563, skipBlankLines: false, skipComments: false }] }
   },
   {
