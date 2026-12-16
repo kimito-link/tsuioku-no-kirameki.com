@@ -34,6 +34,12 @@ export const LABEL_STACKED = 'stacked-pr';
 export const LABEL_NO_CHANGELOG = 'no-changelog';
 /** 版上げコミットの印。release-on-master.yml はこの印のあるコミットでは動かない。 */
 export const RELEASE_COMMIT_MARK = '[release-bot]';
+/**
+ * GitHub Actions のボット。login も user id も GitHub が付ける（人間の PR では名乗れない）。
+ * id は https://github.com/github-actions[bot] の固定値。
+ */
+export const RELEASE_BOT_LOGIN = 'github-actions[bot]';
+export const RELEASE_BOT_USER_ID = 41898282;
 
 /**
  * @typedef {{ summary: string, items: string[], platforms?: string[] }} PendingNote
@@ -267,6 +273,31 @@ export function isUserFacingPath(p) {
 }
 
 /**
+ * release-on-master が自分で開いた PR か。
+ * 題名の印だけ、ラベルだけ、では通さない。作者は GitHub が付ける login と user id の両方。
+ * @param {{ authorLogin?: unknown, authorId?: unknown, title?: unknown }} input
+ */
+export function isReleaseBotPullRequest(input) {
+  const login = String(input?.authorLogin ?? '').trim();
+  const id = Number(input?.authorId);
+  const title = String(input?.title ?? '');
+  return login === RELEASE_BOT_LOGIN && id === RELEASE_BOT_USER_ID && title.includes(RELEASE_COMMIT_MARK);
+}
+
+/**
+ * 版を付けた時点の master と、今の master。違うなら PR を作らず先頭から取り直す。
+ * @param {{ builtFromSha?: unknown, masterSha?: unknown }} input
+ * @returns {{ action: 'publish' | 'retry', reason: string }}
+ */
+export function planReleaseRetry(input) {
+  const built = String(input?.builtFromSha ?? '').trim();
+  const now = String(input?.masterSha ?? '').trim();
+  if (!built || !now) return { action: 'retry', reason: 'sha が空なので先頭から取り直す' };
+  if (built !== now) return { action: 'retry', reason: 'master が進んだので先頭から取り直す' };
+  return { action: 'publish', reason: 'master は版を付けた位置のまま' };
+}
+
+/**
  * PR の版ポリシー判定。
  * @param {{
  *   baseRef: string,
@@ -276,6 +307,9 @@ export function isUserFacingPath(p) {
  *   headVersions: { package: string|null, manifest: string|null, changelog: string|null },
  *   addedNotes: PendingNoteFile[],
  *   defaultBranch?: string,
+ *   authorLogin?: string,
+ *   authorId?: number | string,
+ *   title?: string,
  * }} input
  * @returns {{ ok: boolean, violations: string[], notes: string[] }}
  */
@@ -286,6 +320,10 @@ export function judgePrVersionPolicy(input) {
   const violations = [];
   /** @type {string[]} */
   const notes = [];
+  if (isReleaseBotPullRequest(input)) {
+    notes.push('release-bot 自身の PR なので版ポリシーの対象外。人間の PR は題名に印があっても対象のまま');
+    return { ok: true, violations, notes };
+  }
   if (input.baseRef !== def) {
     if (labels.has(LABEL_STACKED)) {
       notes.push(`向き先が ${input.baseRef}（${LABEL_STACKED} ラベルで許可）。master に向け直したときにもう一度検査する`);

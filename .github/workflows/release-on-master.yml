@@ -37,6 +37,12 @@ jobs:
           ref: master
           fetch-depth: 0
 
+      # 待ちの間に master が進んでいても、起動時のコミットではなく今の先頭で版を付ける。
+      - name: master の先頭を取り直す
+        run: |
+          git fetch origin master
+          git reset --hard origin/master
+
       # 日本語のパスを引用符・8進エスケープにしない（ubuntu の git は既定 quotepath=true で、
       # git ls-files から作る地図が壊れたままリリースのコミットに入るため）
       - name: git で日本語のパスをそのまま読む
@@ -167,16 +173,36 @@ jobs:
           BODY: ${{ steps.commit.outputs.body }}
         run: |
           br="$BR"
+          # master が進んでいたら、古い dist の PR は残さず枝を捨て、この workflow を先頭からもう一度起動する。
+          # push が GITHUB_TOKEN だと次の workflow が起きないので、ここで自分を起動する。
+          retry_from_master() {
+            echo "::warning::$1"
+            if [ -n "${pr:-}" ]; then
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$pr" -f state=closed --silent || true
+            fi
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$br" --silent || true
+            gh workflow run release-on-master.yml --ref master \
+              || echo "::warning::取り直しを起動できなかった。次の master への push が版を付ける"
+            exit 0
+          }
+          # 進んだかの判定は planReleaseRetry（単体テストと同じ）。
+          master_moved() {
+            local built="$1" now="$2" plan
+            plan="$(BUILT_FROM="$built" MASTER_SHA="$now" node --input-type=module -e "
+              import { planReleaseRetry } from './src/lib/pendingChangelog.js';
+              const r = planReleaseRetry({ builtFromSha: process.env.BUILT_FROM, masterSha: process.env.MASTER_SHA });
+              process.stdout.write(r.action);
+            ")"
+            [ "$plan" != "publish" ]
+          }
           # release/<版> は使い捨ての枝。前の回が失敗して同じ名前の枝が残っていると押し返され、
           # 以後ずっと版が付かなくなる(2026-12-05 実例)。force-push はしないので、先に消してから送る。
           gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$br" --silent || true
           git push origin "HEAD:refs/heads/$br"
           base="$(git rev-parse HEAD~1)"
           now="$(git ls-remote origin refs/heads/master | cut -f1)"
-          if [ "$base" != "$now" ]; then
-            echo "::warning::master が先に進んでいた（$base → $now）。待っている次の回がメモを集め直して版を付ける"
-            gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$br" || true
-            exit 0
+          if master_moved "$base" "$now"; then
+            retry_from_master "master が先に進んでいた（$base → $now）。先頭から取り直す"
           fi
           if ! pr="$(gh api "repos/$GITHUB_REPOSITORY/pulls" \
             -f title="$TITLE" \
@@ -207,11 +233,9 @@ jobs:
             sleep 15
             approve_waiting
             # 待っている間に master が進んだら、この PR は古い dist を含むので閉じて次の回に任せる
-            if [ "$(git ls-remote origin refs/heads/master | cut -f1)" != "$base" ]; then
-              echo "::warning::検査待ちの間に master が進んだ。PR #$pr を閉じ、待っている次の回に任せる"
-              gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$pr" -f state=closed --silent || true
-              gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$br" --silent || true
-              exit 0
+            now="$(git ls-remote origin refs/heads/master | cut -f1)"
+            if master_moved "$base" "$now"; then
+              retry_from_master "検査待ちの間に master が進んだ。PR #$pr を閉じ、先頭から取り直す"
             fi
             bad="$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?check_name=no-regression" \
               --jq '[.check_runs[] | select(.status == "completed" and .conclusion != "success")] | length')"
