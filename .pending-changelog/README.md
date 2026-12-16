@@ -25,6 +25,7 @@ platforms: youtube
 ## PR の検査（`pr-version-policy.yml`）
 
 - master 向けの PR で版（package / manifest / changelog 先頭）を変えていたら赤
+- 自動リリース自身の PR（作者が github-actions[bot] で、題名に [release-bot] がある）だけ対象外。題名だけの人間の PR は赤のまま
 - `src/` や `extension*` を変えたのにメモが無いと赤。見た目が変わらない PR（文書・テスト・CI だけ）は `no-changelog` ラベル
 - 向き先が master 以外だと赤。PR を重ねるときだけ `stacked-pr` ラベル
 
