@@ -33,6 +33,25 @@ describe('会場の席の顔の箱(遅い PC で顔が届くたびに全体を�
     expect(cell.querySelector('img')).toBe(img);
   });
 
+  it('人数の印で顔が包まれていても、印ごと箱の中へ移し、二重には包まない', () => {
+    const { cell, img, meta } = tile();
+    const face = document.createElement('span');
+    face.className = 'nl-influence-face';
+    const tag = document.createElement('span');
+    tag.className = 'nl-influence-tag';
+    tag.textContent = '1.2万';
+    cell.insertBefore(face, img);
+    face.append(img, tag);
+    boxVenueSeatFace(cell);
+    expect(cell.firstElementChild.className).toBe('nlsb-face-box');
+    expect(img.parentElement).toBe(face);
+    expect(face.parentElement.className).toBe('nlsb-face-box__in');
+    expect(tag.parentElement).toBe(face);
+    expect(cell.lastElementChild).toBe(meta);
+    boxVenueSeatFace(cell);
+    expect(cell.querySelectorAll('.nlsb-face-box').length).toBe(1);
+  });
+
   it('顔の img が無いタイル・空は触らない', () => {
     const span = document.createElement('span');
     span.appendChild(document.createElement('span'));

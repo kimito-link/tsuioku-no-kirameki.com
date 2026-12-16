@@ -51,13 +51,16 @@ export function buildStoryUserLaneRenderSignature(input) {
   }
   const parts = picked.map((/** @type {any} */ p) => {
     const sid = stableIdOf(p.entry);
-    return [
+    const fields = [
       sid,
       p.displaySrc,
       p.meta.idLine,
       p.meta.nameLine,
       String(p.profileTier)
-    ].join(FIELD_SEP);
+    ];
+    const influence = String(p.influenceLabel || '');
+    if (influence) fields.push(influence);
+    return fields.join(FIELD_SEP);
   });
   return `${lid}|${scheme}|${picked.length}${ROW_SEP}${parts.join(ROW_SEP)}${giftSeg}`;
 }

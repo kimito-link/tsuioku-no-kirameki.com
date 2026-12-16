@@ -1093,6 +1093,32 @@
         border-color: color-mix(in srgb, #8d6e63 55%, var(--nl-border) 45%);
       }
 
+      .nl-influence-face {
+        position: relative;
+        display: inline-grid;
+        flex-shrink: 0;
+      }
+
+      .nl-influence-face > .nl-story-userlane-avatar {
+        grid-area: 1 / 1;
+      }
+
+      .nl-influence-tag {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        max-width: 100%;
+        overflow: hidden;
+        padding: 0 2px;
+        border-radius: 3px;
+        background: #8a6410;
+        color: #fff8e6;
+        font-size: 9px;
+        line-height: 1.2;
+        font-weight: 700;
+        pointer-events: none;
+      }
+
       /* ★v0.1.1496: 38px → 44px。popup.html と同値（行数が増えない上限）。 */
       html.nl-inline body .nl-story-body {
         --nl-lane-avatar: 44px;

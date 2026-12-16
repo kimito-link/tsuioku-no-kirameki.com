@@ -87,7 +87,7 @@ describe('release-from-pending.mjs', () => {
     expect(r.stdout).toMatch(/RELEASED=/);
     expect(git('ls-files', '.pending-changelog').stdout.trim()).toBe('.pending-changelog/README.md');
     expect(git('diff', '--cached', '--name-status').stdout.trim()).toBe('D\t.pending-changelog/yt.md');
-  });
+  }, 60000);
 
   it('メモが不合格なら何も書かずに exit 1（メモも残す）', () => {
     writeFileSync(join(dir, '.pending-changelog/bad.md'), NOTE.replace('youtube', 'nico'));

@@ -36,23 +36,39 @@ export const VENUE_SEAT_FACE_BOX_CSS = `
   .${VENUE_SEAT_FACE_BOX_CLASS}__in > .nl-story-userlane-avatar {
     display: block;
   }
+  .${VENUE_SEAT_FACE_BOX_CLASS}__in > .nl-influence-face {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .${VENUE_SEAT_FACE_BOX_CLASS}__in > .nl-influence-face > .nl-story-userlane-avatar {
+    display: block;
+  }
 `;
 
 /**
- * タイルの直下にある顔の <img> を箱で包む。もう包んであれば何もしない(使い回したタイルで毎回呼んでよい)。
- * 同じ <img> を動かすだけ=読み込み中の画像・失敗時の代わりの顔への差し替え(load/error)はそのまま効く。
+ * タイルの直下にある顔を箱で包む。もう包んであれば何もしない(使い回したタイルで毎回呼んでよい)。
+ * 人数の印(.nl-influence-face)が顔を包んでいるときは、印ごと箱の中へ移す。
+ * 印のまま flex の子に残すと、画像が届くたびに会場全体の組み直しが戻る。
+ * 同じ要素を動かすだけ=読み込み中の画像・失敗時の代わりの顔への差し替え(load/error)はそのまま効く。
  * @param {Element|null|undefined} tileEl
  * @returns {void}
  */
 export function boxVenueSeatFace(tileEl) {
-  const img = tileEl && tileEl.firstElementChild;
+  const first = tileEl && tileEl.firstElementChild;
+  if (!first || first.classList.contains(VENUE_SEAT_FACE_BOX_CLASS)) return;
+  const face = first.classList.contains('nl-influence-face') ? first : null;
+  const img = face
+    ? Array.from(face.children).find((el) => el.tagName === 'IMG' && el.classList.contains('nl-story-userlane-avatar'))
+    : first;
   if (!img || img.tagName !== 'IMG' || !img.classList.contains('nl-story-userlane-avatar')) return;
+  const node = face || img;
   const doc = tileEl.ownerDocument;
   const box = doc.createElement('span');
   box.className = VENUE_SEAT_FACE_BOX_CLASS;
   const inner = doc.createElement('span');
   inner.className = `${VENUE_SEAT_FACE_BOX_CLASS}__in`;
-  tileEl.insertBefore(box, img);
+  tileEl.insertBefore(box, node);
   box.appendChild(inner);
-  inner.appendChild(img);
+  inner.appendChild(node);
 }

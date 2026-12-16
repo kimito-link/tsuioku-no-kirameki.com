@@ -8,7 +8,8 @@
 //   - 記録は YouTube 版と同じ口(YT_STREAM_META / YT_CHAT_ITEMS)へ送る。配信キーは 'ww.<配信の番号>.<配信者の user id>'。
 //   - 配信が終わったと分かったら(live_status 等)、終わった時刻を送って読むのをやめる。
 
-import { parseWwLiveIdFromUrl, wwLiveApiUrl, wwUserProfileUrl, parseWwLive, parseWwComment, buildWwStreamKey, wwFollowerRankingUrl, parseWwFollowerRanking } from '../../src/lib/whowatch/wwParse.js';
+import { parseWwLiveIdFromUrl, wwLiveApiUrl, wwUserProfileUrl, parseWwLive, parseWwComment, buildWwStreamKey, wwFollowerRankingUrl, parseWwFollowerRanking, followerCountFromWwProfile, followerCountFromWwUser } from '../../src/lib/whowatch/wwParse.js';
+import { rememberInfluenceCounts, scheduleInfluenceRead } from '../../src/extension/influenceCacheClient.js';
 import { wwEventInfoUrl, parseWwEventInfo, parseWwLiveStats, mergePlatformStats } from '../../src/lib/platform/platformStats.js';
 import { followerSampleFromDom, followerSampleFromWhowatch, followerSampleFromWhowatchProfile } from '../../src/lib/platform/followerCountSample.js';
 import { createSlowFollowerFetch } from '../../src/lib/platform/slowFollowerFetch.js';
@@ -401,6 +402,18 @@ function startReader(liveId) {
         diag.paidPoints += r.amount;
       }
       if (r.iconUrl) diag.withIcon += 1;
+      const onUser = followerCountFromWwUser(c?.user);
+      if (onUser != null && r.channelId) void rememberInfluenceCounts([{ key: r.channelId, count: onUser }]);
+      else if (typeof r.channelId === 'string' && /^ww:\d{1,20}$/.test(r.channelId)) {
+        const uid = r.channelId.slice(3);
+        scheduleInfluenceRead(r.channelId, async () => {
+          const url = wwUserProfileUrl(uid);
+          if (!url) return null;
+          const res = await fetch(url, { credentials: 'omit', headers: { Accept: 'application/json' }, signal: platformFetchTimeoutSignal() });
+          if (!res.ok) throw new Error('ww_profile');
+          return followerCountFromWwProfile(await res.json(), uid);
+        }, { busy: () => document.hidden === true });
+      }
       items.push(isInitialHistory ? { ...r, skipVoice: true } : r);
     }
     if (isInitialHistory) {

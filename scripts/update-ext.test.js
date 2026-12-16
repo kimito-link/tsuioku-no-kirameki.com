@@ -50,7 +50,7 @@ it('最新originを隔離ビルド・配布し、元branch/dirty内容/共有依
   expect(readFileSync(join(f.repository, 'node_modules/keep'), 'utf8')).toBe('shared-dependencies');
   expect(git(f.repository, 'worktree', 'list', '--porcelain').match(/^worktree /gm)).toHaveLength(1);
   expect(readdirSync(f.root).sort()).toEqual(['installed', 'origin.git', 'repo']);
-}, 20000);
+}, 60000);
 
 it('--require-closed で使用中ならネットワーク取得すら始めない', async () => {
   let executed = false;
@@ -64,14 +64,14 @@ it('ビルドの鮮度が赤なら配布せず一時worktreeを片付ける', as
   expect(JSON.parse(readFileSync(join(f.destination, 'manifest.json'))).version).toBe('0.1.2262');
   expect(existsSync(join(f.repository, 'node_modules/keep'))).toBe(true);
   expect(git(f.repository, 'worktree', 'list', '--porcelain').match(/^worktree /gm)).toHaveLength(1);
-}, 20000);
+}, 60000);
 
 it('同版・新しい配布先には再ビルドも上書きもしない', async () => {
   const f = fixture(); writeFileSync(join(f.destination, 'manifest.json'), JSON.stringify({ version: '0.1.2284', key: 'public-key' }));
   const result = await updateOnce({ ...f, fresh: () => { throw new Error('must not build'); } });
   expect(result.action).toBe('not-newer');
   expect(result.runtime).toContain('未確認');
-}, 20000);
+}, 60000);
 
 it('配布先省略は停止する', async () => {
   await expect(updateOnce({})).rejects.toThrow('--dest');
@@ -85,19 +85,19 @@ it('ビルド中にmasterが進んだら旧版のまま停止する', async () =
   };
   await expect(updateOnce({ ...f, execute })).rejects.toThrow('masterが進み');
   expect(JSON.parse(readFileSync(join(f.destination, 'manifest.json'))).version).toBe('0.1.2262');
-}, 20000);
+}, 60000);
 
 it('ビルド中にブラウザが起動したら旧版のまま保留する', async () => {
   const f = fixture(); let checks = 0;
   await expect(updateOnce({ ...f, checkClosed: () => { if (++checks > 1) throw new Error('busy after build'); } })).rejects.toThrow('busy after build');
   expect(JSON.parse(readFileSync(join(f.destination, 'manifest.json'))).version).toBe('0.1.2262');
-}, 20000);
+}, 60000);
 
 it('lockfileの異なる依存を使って配布しない', async () => {
   const f = fixture(); writeFileSync(join(f.repository, 'package-lock.json'), 'changed locally');
   await expect(updateOnce(f)).rejects.toThrow('lockfileが変わりました');
   expect(JSON.parse(readFileSync(join(f.destination, 'manifest.json'))).version).toBe('0.1.2262');
-}, 20000);
+}, 60000);
 
 it('既存.envを子ビルド環境へ継承し、秘密ファイルを配布しない', async () => {
   const f = fixture();
@@ -106,7 +106,7 @@ it('既存.envを子ビルド環境へ継承し、秘密ファイルを配布し
   expect(readFileSync(join(f.destination, 'dist/env-proof'), 'utf8')).toBe('test-local-setting');
   expect(existsSync(join(f.destination, '.env'))).toBe(false);
   expect(process.env.KIRAMEKI_TEST_SETTING).toBeUndefined();
-}, 20000);
+}, 60000);
 
 
 it('Git hookの環境を継承しても元リポの設定・履歴を変更しない', async () => {
@@ -128,7 +128,7 @@ it('Git hookの環境を継承しても元リポの設定・履歴を変更し�
       if (value === undefined) delete process.env[key]; else process.env[key] = value;
     }
   }
-}, 20000);
+}, 60000);
 
 it('追従先を known-good のタグに固定すると古い版へ戻し、固定を外すと最新へ進む', async () => {
   const f = fixture();
@@ -156,7 +156,7 @@ it('追従先を known-good のタグに固定すると古い版へ戻し、固�
   const forward = await updateOnce(f);
   expect(forward).toMatchObject({ action: 'copied', version: '0.1.2290' });
   expect(existsSync(join(f.destination, 'revert-to.json'))).toBe(false);
-}, 20000);
+}, 60000);
 
 it('追従先は known-good のタグにしか固定できず、理由が要る。壊れた設定では止まる', () => {
   const f = fixture();

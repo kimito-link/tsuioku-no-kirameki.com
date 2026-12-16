@@ -54,17 +54,19 @@ describe('配線', () => {
     const i = src.indexOf('function isHighFrequencyCommentRelatedStorageKey');
     const body = src.slice(i, src.indexOf('\n}\n', i));
     expect(body).toMatch(/return isThrottledExtraStorageKey\(k\);\s*$/);
-    expect(src).toMatch(/import \{ isSlowStorageKey, isThrottledExtraStorageKey \} from '\.\.\/lib\/storageTriggerPolicy\.js';/);
+    expect(src).toMatch(/import \{ isInfluenceCacheStorageKey, isSlowStorageKey, isThrottledExtraStorageKey \} from '\.\.\/lib\/storageTriggerPolicy\.js';/);
   });
   it('★遅い側の判定結果が schedule に渡されている(結果が使われている)', () => {
     const i = src.indexOf('function scheduleCoalescedStorageRefresh');
     const body = src.slice(i, src.indexOf('\n}\n', i));
+    expect(body).toMatch(/keys\.every\(\(k\) => isInfluenceCacheStorageKey\(k\)\)/);
     expect(body).toMatch(/const allSlow = keysForFreq\.length > 0 && keysForFreq\.every\(\(k\) => isSlowStorageKey\(k\)\);/);
     expect(body).toMatch(/\{ allHighFreq, allSlow, initialDone: refreshEverStarted \}/);
   });
 });
 
-import { isSlowStorageKey } from './storageTriggerPolicy.js';
+import { INFLUENCE_CACHE_KEY } from './influentialViewer.js';
+import { isInfluenceCacheStorageKey, isSlowStorageKey } from './storageTriggerPolicy.js';
 import { createCoalescedRefreshScheduler } from './popupStorageRefreshCoalesce.js';
 
 describe('設計V3b: 遅い側(3秒に1回)のキー', () => {
@@ -145,6 +147,14 @@ describe('v0.1.1952: YouTube 系の記録係の書き込みはニコ生版の nl
   it('設定のキーは即時側のまま', () => {
     expect(isThrottledExtraStorageKey('yt_voice_settings')).toBe(false);
     expect(isThrottledExtraStorageKey('yt_stream_summaries_x')).toBe(false);
+  });
+});
+
+describe('影響力の人数の控え', () => {
+  it('控えのキーだけはパネル全体の描き直しにしない', () => {
+    expect(isInfluenceCacheStorageKey(INFLUENCE_CACHE_KEY)).toBe(true);
+    expect(isInfluenceCacheStorageKey('nls_comments_lv1')).toBe(false);
+    expect(isInfluenceCacheStorageKey('nls_influence_announce')).toBe(false);
   });
 });
 

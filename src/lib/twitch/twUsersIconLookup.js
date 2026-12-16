@@ -6,7 +6,7 @@
  *   タイマーと MutationObserver は持たない。呼び出し側の既存の走査に乗る。
  */
 
-import { TW_GQL_URL, TW_WEB_CLIENT_ID, buildTwUsersIconQuery, parseTwUsersIcons } from './twGql.js';
+import { TW_GQL_URL, TW_WEB_CLIENT_ID, buildTwUsersIconQuery, parseTwUsersFollowerCounts, parseTwUsersIcons } from './twGql.js';
 import { platformFetchTimeoutSignal } from '../platform/fetchTimeout.js';
 import { rememberLiveIcon, mergeLiveIconStore } from '../platform/liveIconStore.js';
 import { TW_LIVE_ICONS_KEY } from '../videoWatch/twVodLiveIcons.js';
@@ -79,10 +79,21 @@ export async function postTwGql(body, fetchFn = globalThis.fetch) {
  * @returns {Promise<Map<string, string>>}
  */
 export async function fetchTwUsersIcons(logins, gqlFn) {
+  const bundle = await fetchTwUsersFaceBundle(logins, gqlFn);
+  return bundle.icons;
+}
+
+/**
+ * 顔とフォロワー数を、同じ問い合わせ1回で読む。
+ * @param {string[]} logins
+ * @param {(body: any) => Promise<any>} gqlFn
+ * @returns {Promise<{ icons: Map<string, string>, followers: Map<string, { id: string, login: string, count: number | null }> }>}
+ */
+export async function fetchTwUsersFaceBundle(logins, gqlFn) {
   const q = buildTwUsersIconQuery(logins);
-  if (!q.logins.length) return new Map();
+  if (!q.logins.length) return { icons: new Map(), followers: new Map() };
   const json = await gqlFn({ query: q.query });
-  return parseTwUsersIcons(json);
+  return { icons: parseTwUsersIcons(json), followers: parseTwUsersFollowerCounts(json) };
 }
 
 /**

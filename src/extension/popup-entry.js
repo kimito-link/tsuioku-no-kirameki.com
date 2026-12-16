@@ -87,7 +87,7 @@ import { shouldDeferLanePaintForBigRecord, shouldYieldForBigRecord, yieldToMainT
 import { canAppendStoryGrowthCells, canTrimStoryGrowthCells } from '../lib/storyGrowthAppendPlan.js';
 // v0.1.1248: refresh() の自己フィードバックループ(ちらつきの真因)を断つ判定と理由別内訳。
 import { isAllSelfWrittenRenderArtifacts, stripSelfWrittenRenderArtifacts } from '../lib/selfWrittenStorageKeys.js';
-import { isSlowStorageKey, isThrottledExtraStorageKey } from '../lib/storageTriggerPolicy.js';
+import { isInfluenceCacheStorageKey, isSlowStorageKey, isThrottledExtraStorageKey } from '../lib/storageTriggerPolicy.js';
 import { addRepaintReason } from '../lib/repaintReasonCensus.js';
 import { deriveCommentPostUiState } from '../lib/commentPostUi.js';
 import { commentPlaceholderWithWarmInvite, stepCommentWarmInvite } from '../lib/commentWarmInvite.js';
@@ -978,7 +978,7 @@ import { wireVoiceVolumeSlider } from './popup/wireVoiceVolumeSlider.js';
 import { wireVoiceGpuTip } from './popup/wireVoiceGpuTip.js';
 import { wireVoiceNarrowSelect } from './popup/wireVoiceNarrowSelect.js';
 import { wireVoiceQualitySelect } from './popup/wireVoiceQualitySelect.js';
-import { wireVoiceChorusToggle } from './popup/wireVoiceChorusToggle.js';
+import { wireVoiceChorusToggle } from './popup/wireVoiceChorusToggle.js'; import { stampStoryLaneInfluence, startInfluenceMarkWatch, wireInfluenceAnnounce } from './popup/influenceLane.js';
 import { wireVoiceSkipSymbolsToggle } from './popup/wireVoiceSkipSymbolsToggle.js';
 import {
   applyPopupFrameFallback,
@@ -6697,8 +6697,7 @@ function renderStoryUserLane() {
     : [];
   buckets.ad = [...adPicks];
   // v0.1.1562: 鍵(laneSig / picked)は従来の buckets から作る=stats では再描画しない。鏡と paint にだけ stats 付きを渡す。
-  const bucketsWithStats = withLaneTileStats(buckets);
-
+  const bucketsWithStats = withLaneTileStats(buckets); stampStoryLaneInfluence(picked, STORY_SOURCE_STATE.liveId);
   const laneSig = storyUserLaneRenderSignature(
     liveId,
     laneScheme,
@@ -18464,7 +18463,8 @@ function isHighFrequencyCommentRelatedStorageKey(key) {
  */
 function scheduleCoalescedStorageRefresh(changes, runRefresh) {
   const keys = Object.keys(changes || {});
-  if (!keys.length) return;
+  // 人数の控えだけ。顔の印は別のlistenerが塗る。全体を描き直すと最下部の位置がずれる。
+  if (!keys.length || keys.every((k) => isInfluenceCacheStorageKey(k))) return;
   // v0.1.1248: refresh の自己フィードバックループ(ちらつきの真因)を断つ。自己書き込み
   //   キー"だけ"なら止める。外部由来が1つでも混ざれば従来どおり(正本=selfWrittenStorageKeys.js)。
   if (isAllSelfWrittenRenderArtifacts(keys)) {
@@ -19962,7 +19962,7 @@ async function initPopup() {
   }); // 2026-11-03: 遅い PC なら GPU の案内
   wireVoiceNarrowSelect(document, { get: safeStorageLocalGet, set: safeStorageLocalSet }); // P3: 声の絞り込み
   wireVoiceQualitySelect(document, { get: safeStorageLocalGet, set: safeStorageLocalSet }); // 声の音質(既定16kHz)
-  wireVoiceChorusToggle(document, { get: safeStorageLocalGet, set: safeStorageLocalSet }); // 合唱(既定 ON)
+  wireVoiceChorusToggle(document, { get: safeStorageLocalGet, set: safeStorageLocalSet }); wireInfluenceAnnounce(document, { get: safeStorageLocalGet, set: safeStorageLocalSet }); startInfluenceMarkWatch({ getLiveId: () => STORY_SOURCE_STATE?.liveId, renderLane: () => renderStoryUserLane() }); // 合唱は既定 ON。影響力の人数の読み上げは既定オフ
   wireVoiceSkipSymbolsToggle(document, { get: safeStorageLocalGet, set: safeStorageLocalSet }); // 記号・絵文字は読まない(既定 ON・2026-12-05 聞き分け)
   const effectSoundToggle = /** @type {HTMLInputElement|null} */ ($('effectSoundToggle'));
   effectSoundToggle?.addEventListener('change', async () => {

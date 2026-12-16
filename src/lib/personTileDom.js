@@ -176,7 +176,18 @@ export function buildPersonTileEl(p, io) {
   metaEl.appendChild(idRow);
   metaEl.appendChild(nameRow);
 
-  cell.appendChild(img);
+  const influence = String(p.influenceLabel || '').trim();
+  if (influence) {
+    const face = document.createElement('span');
+    face.className = 'nl-influence-face';
+    const tag = document.createElement('span');
+    tag.className = 'nl-influence-tag';
+    tag.textContent = influence;
+    face.append(img, tag);
+    cell.appendChild(face);
+  } else {
+    cell.appendChild(img);
+  }
   cell.appendChild(metaEl);
   return cell;
 }

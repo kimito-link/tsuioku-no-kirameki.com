@@ -71,7 +71,7 @@ export function buildTwStreamInfoMinimalQuery(login) {
 /** @param {string[]} logins 最大 100 人 */
 export function buildTwUsersIconQuery(logins) {
   const ls = [...new Set((logins || []).map((x) => String(x || '').toLowerCase()).filter((x) => /^[a-z0-9_]{3,25}$/.test(x)))].slice(0, 100);
-  return { query: `query{users(logins:${JSON.stringify(ls)}){login profileImageURL(width:70)}}`, logins: ls };
+  return { query: `query{users(logins:${JSON.stringify(ls)}){id login profileImageURL(width:70) followers{totalCount}}}`, logins: ls };
 }
 
 /** 画像 URL は Twitch の CDN だけ受け取る @param {unknown} u */
@@ -119,6 +119,29 @@ export function parseTwUsersIcons(json) {
     if (!u || typeof u.login !== 'string') continue; // 退会した人は null で来る
     const url = safeTwImageUrl(u.profileImageURL);
     if (url) out.set(u.login.toLowerCase(), url);
+  }
+  return out;
+}
+
+/**
+ * 顔の問い合わせと同じ応答から、聞いた人自身のフォロワー数。おすすめ欄は見ない。
+ * @param {any} json
+ * @returns {Map<string, { id: string, login: string, count: number | null }>} login → 人数
+ */
+export function parseTwUsersFollowerCounts(json) {
+  /** @type {Map<string, { id: string, login: string, count: number | null }>} */
+  const out = new Map();
+  const arr = json?.data?.users;
+  if (!Array.isArray(arr)) return out;
+  for (const u of arr) {
+    if (!u || typeof u !== 'object') continue;
+    const login = typeof u.login === 'string' ? u.login.toLowerCase() : '';
+    const id = /^\d{1,20}$/.test(String(u.id || '')) ? String(u.id) : '';
+    if (!login && !id) continue;
+    const raw = u.followers && typeof u.followers === 'object' ? u.followers.totalCount : undefined;
+    const count = Number.isInteger(raw) && raw >= 0 && raw <= 2_000_000_000 ? raw : null;
+    if (raw === undefined && !id) continue;
+    out.set(login || id, { id, login, count });
   }
   return out;
 }

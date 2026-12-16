@@ -29,7 +29,10 @@ import {
   mxIconsFromRanking,
   mxProfileUrl,
   parseMxProfileIcon,
+  mxUserUrl,
+  followerCountFromMxUser,
 } from '../../src/lib/mixch/mxParse.js';
+import { scheduleInfluenceRead } from '../../src/extension/influenceCacheClient.js';
 import { startPageStallWatch } from '../../src/lib/stallTrace.js';
 try {
   const stallRoot = /** @type {any} */ (globalThis);
@@ -360,6 +363,16 @@ function startReader(userId, sessionId, key, socketUrl, onViewers) {
     if (!r) {
       if (kind === 0 || raw?.item_id != null) diag.dropped += 1;
       return;
+    }
+    if (typeof r.channelId === 'string' && /^mx:\d{1,15}$/.test(r.channelId)) {
+      const uid = r.channelId.slice(3);
+      scheduleInfluenceRead(r.channelId, async () => {
+        const url = mxUserUrl(uid);
+        if (!url) return null;
+        const res = await fetch(url, { credentials: 'omit', headers: { Accept: 'application/json' }, signal: platformFetchTimeoutSignal() });
+        if (!res.ok) throw new Error('mx_user');
+        return followerCountFromMxUser(await res.json(), uid);
+      }, { busy: () => profileInFlight >= 4 });
     }
     if (seen.has(r.id)) return;
     seen.add(r.id);

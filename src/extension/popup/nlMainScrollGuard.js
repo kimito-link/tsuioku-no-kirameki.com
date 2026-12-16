@@ -1,4 +1,4 @@
-import { isNlMainNearBottom, decideNlMainScrollAfterRefresh } from '../../lib/nlMainScrollReveal.js';
+import { isNlMainNearBottom, decideNlMainScrollAfterRefresh, nextPinnedToBottom } from '../../lib/nlMainScrollReveal.js';
 
 /**
  * `.nl-main` のユーザー操作・最下部貼り付き状態を管理し、refresh で閲覧位置を奪わないようにする。
@@ -10,7 +10,9 @@ export function createNlMainScrollGuard() {
     pinnedToBottom: false,
     lastScrollHeight: 0,
     programmaticTop: /** @type {number|null} */ (null),
-    programmaticUntilMs: 0
+    programmaticUntilMs: 0,
+    gestureUntilMs: 0,
+    lastSeenScrollHeight: 0
   };
 
   /** @param {HTMLElement} main @param {number} nextTop */
@@ -26,17 +28,21 @@ export function createNlMainScrollGuard() {
     if (!main || state.wired) return;
     state.wired = true;
     state.lastScrollHeight = main.scrollHeight;
-    const markMoved = () => {
+    state.lastSeenScrollHeight = main.scrollHeight;
+    const markGesture = () => {
       state.userMoved = true;
+      state.gestureUntilMs = Date.now() + 700;
     };
-    main.addEventListener('wheel', markMoved, { passive: true });
-    main.addEventListener('touchstart', markMoved, { passive: true });
-    main.addEventListener('pointerdown', markMoved, { passive: true });
-    main.addEventListener('keydown', markMoved, { passive: true });
+    main.addEventListener('wheel', markGesture, { passive: true });
+    main.addEventListener('touchstart', markGesture, { passive: true });
+    main.addEventListener('pointerdown', markGesture, { passive: true });
+    main.addEventListener('keydown', markGesture, { passive: true });
     main.addEventListener(
       'scroll',
       () => {
         const now = Date.now();
+        const layoutShift = main.scrollHeight !== state.lastSeenScrollHeight;
+        state.lastSeenScrollHeight = main.scrollHeight;
         if (
           state.programmaticTop != null &&
           now <= state.programmaticUntilMs &&
@@ -46,12 +52,25 @@ export function createNlMainScrollGuard() {
           return;
         }
         state.programmaticTop = null;
-        if (main.scrollTop > 0) state.userMoved = true;
-        state.pinnedToBottom = isNlMainNearBottom({
+        const nearBottom = isNlMainNearBottom({
           scrollTop: main.scrollTop,
           scrollHeight: main.scrollHeight,
           clientHeight: main.clientHeight
         });
+        const userGesture = now <= state.gestureUntilMs;
+        state.pinnedToBottom = nextPinnedToBottom({
+          wasPinned: state.pinnedToBottom,
+          nearBottom,
+          userGesture,
+          layoutShift
+        });
+        if (nearBottom) state.gestureUntilMs = 0;
+        if (main.scrollTop > 0) state.userMoved = true;
+        // アイコン列の伸びはブラウザの位置合わせが拾わないことがある。
+        // 底を見ていたなら、その伸びで空いた分だけ底へ戻す。
+        if (state.pinnedToBottom && !nearBottom) {
+          setProgrammaticTop(main, main.scrollHeight - main.clientHeight);
+        }
       },
       { passive: true }
     );

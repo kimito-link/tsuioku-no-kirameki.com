@@ -46,6 +46,33 @@ export function srRoomProfileUrl(roomId) {
   const id = String(roomId || '');
   return /^\d{1,20}$/.test(id) ? `${SR_ORIGIN}/api/room/profile?room_id=${id}` : '';
 }
+/** 視聴者のプロフィール。部屋が無い人は room_profile が null。 @param {unknown} userId */
+export function srUserProfileUrl(userId) {
+  const id = String(userId || '');
+  return /^\d{1,20}$/.test(id) ? `${SR_ORIGIN}/api/user/profile?user_id=${id}` : '';
+}
+
+/**
+ * 部屋がある人の follower_num だけ。部屋が無い人・fan_level は人数にしない。
+ * 応答に user_id があり、聞いた人と違うときは使わない。
+ * @param {unknown} json
+ * @param {unknown} [userId]
+ * @returns {number | null}
+ */
+export function followerCountFromSrUserProfile(json, userId) {
+  const root = json && typeof json === 'object' && !Array.isArray(json)
+    ? /** @type {Record<string, any>} */ (json)
+    : null;
+  if (!root) return null;
+  if (userId != null && String(userId) !== '') {
+    const claimed = root.user_id ?? root.userId;
+    if (claimed != null && String(claimed) !== String(userId)) return null;
+  }
+  const room = root.room_profile;
+  if (!room || typeof room !== 'object' || Array.isArray(room)) return null;
+  const n = room.follower_num;
+  return Number.isInteger(n) && n >= 0 && n <= 2_000_000_000 ? n : null;
+}
 /** @param {'live_info' | 'comment_log' | 'gift_log' | 'gift_list' | 'stage_user_list' | 'summary_ranking' | 'polling'} what @param {string} roomId */
 export function srLiveApiUrl(what, roomId) {
   return /^\d{1,20}$/.test(String(roomId)) ? `${SR_ORIGIN}/api/live/${what}?room_id=${roomId}` : '';

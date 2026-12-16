@@ -312,6 +312,18 @@ describe('pickNewVenueSpeech: さかのぼって読み足した過去分(skipVoi
   });
 });
 
+describe('pickNewVenueSpeech 他サービスの本人', () => {
+  it('channelId が無い行は ytChannelId を吹き出しに渡す', () => {
+    const r = pickNewVenueSpeech(
+      [{ commentNo: 2, userId: '8345678901', ytChannelId: 'tw:58355428', name: 'ファン', text: 'わこつ' }],
+      { primed: true }
+    );
+    expect(r.speeches).toHaveLength(1);
+    expect(r.speeches[0].channelId).toBe('tw:58355428');
+    expect(r.speeches[0].userId).toBe('8345678901');
+  });
+});
+
 describe('pickNewVenueSpeech 既読行の絵文字解析を省く(v0.1.2372)', () => {
   it('2回目以降は既読の行で絵文字辞書を引かない・新着だけ引く', () => {
     let lookups = 0;

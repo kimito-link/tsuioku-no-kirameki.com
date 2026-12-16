@@ -37,6 +37,21 @@ export function isNlMainNearBottom(metrics, thresholdPx = NL_MAIN_BOTTOM_STICK_P
 }
 
 /**
+ * 最下部への貼り付きを次の状態にする。
+ * 底に着いたら貼る。利用者が動かして底から離れたら外す。
+ * アイコン列などが伸びただけのスクロールでは、見ていた底を離したことにしない。
+ * 高さが変わっただけなら貼り付きを保つ。高さはそのままで位置だけ変わったら、読み手が動いたものとして外す。
+ * @param {{ wasPinned?: boolean, nearBottom?: boolean, userGesture?: boolean, layoutShift?: boolean }} state
+ * @returns {boolean}
+ */
+export function nextPinnedToBottom(state) {
+  if (state?.nearBottom) return true;
+  if (state?.userGesture) return false;
+  if (state?.layoutShift) return Boolean(state?.wasPinned);
+  return false;
+}
+
+/**
  * refresh 完了後の `.nl-main` スクロール方針を決める純関数。
  *   - ユーザーが最下部を見ている間(pinnedToBottom)に内容が伸びたら最下部を維持する。
  *   - ユーザーがすでに移動したあと(userMoved)は、初回 refresh でも scrollTop=0 へ戻さない。
