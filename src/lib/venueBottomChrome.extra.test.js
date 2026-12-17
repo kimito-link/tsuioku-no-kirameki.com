@@ -61,8 +61,11 @@ describe('会場の上に残すのは顔の段と細い空気の帯だけ', () =
     expect(VENUE_DOCK_LAYOUT_CSS).toContain("'legend']:not(.is-open) { display: none; }");
   });
 
-  it('会場の地は後ろのページの文字が透けない濃さ', () => {
-    expect(VENUE_DOCK_LAYOUT_CSS).toContain('background: rgb(9 13 19 / 94%);');
+  it('並べ替えでは会場の地を塗りつぶさない(動画の上の半透明は文字の後ろの暗い帯で読ませる・12/17 会議)', () => {
+    expect(VENUE_DOCK_LAYOUT_CSS).not.toContain('background: rgb(9 13 19 / 94%);');
+  });
+  it('発言欄の無いページでも「ほか」の帯が一番下の段に出る', () => {
+    expect(VENUE_DOCK_LAYOUT_CSS).toMatch(/\.nlsb-seating > \.nlsb-foldbar\s*\{[^}]*grid-row:\s*-2;/);
   });
 
   it('「小」でも箱が窓より広くならず、縦スクロールバーの場所を空ける', () => {

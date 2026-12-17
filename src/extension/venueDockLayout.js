@@ -167,7 +167,8 @@ export const VENUE_DOCK_LAYOUT_CSS = `
   .nlsb-seating > .nlsb-header > .nlsb-fold-close { order: 4; }
   .nlsb-seating > .nlsb-header > .nlsb-atm--in-fold { display: none; }
   .nlsb-seating > .nlsb-foldbar {
-    grid-area: compose;
+    grid-row: -2;
+    grid-column: 1 / -1;
     display: flex;
     align-items: center;
     gap: 8px;
