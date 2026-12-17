@@ -134,7 +134,7 @@ describe('段階と CSS', () => {
     expect(VENUE_SCALE_CSS).toContain('.nlsb-seating');
     expect(VENUE_SCALE_CSS).toContain('zoom: var(--nlsb-venue-user-zoom, 1)');
     expect(VENUE_SCALE_CSS).toContain(
-      'width: calc(100% / var(--nlsb-venue-user-zoom, 1))'
+      'width: calc(100% / max(1, var(--nlsb-venue-user-zoom, 1)))'
     );
   });
 });

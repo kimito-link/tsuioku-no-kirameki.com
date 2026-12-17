@@ -18,7 +18,7 @@ describe('会場の大きさ', () => {
     expect(stepVenueScaleIndex(3, 1)).toBe(3);
     expect(stepVenueScaleIndex(0, -1)).toBe(0);
     expect(VENUE_SCALE_CSS).toContain('zoom: var(--nlsb-venue-user-zoom, 1)');
-    expect(VENUE_SCALE_CSS).toContain('width: calc(100% / var(--nlsb-venue-user-zoom, 1))');
+    expect(VENUE_SCALE_CSS).toContain('width: calc(100% / max(1, var(--nlsb-venue-user-zoom, 1)))');
   });
 
   it('ボタンは文字だけ。押すと段が進み、Ctrl+ホイールは端で止まる。Ctrl が無ければ動かない', () => {
