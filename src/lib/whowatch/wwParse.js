@@ -72,13 +72,14 @@ export function wwLiveApiUrl(liveId, lastUpdatedAt = 0, limit = 0) {
 }
 
 /**
- * プロフィールの人数。サイト自身が使う GET /users/<番号>/profile の follower_count。
+ * プロフィールの人数。サイト自身が使う GET api.whowatch.tv の users/<番号>/profile の follower_count。
  * 番号だけ（user_path の「w:」は入れない）。ログイン不要の公開 JSON。
  * @param {unknown} userId
  */
 export function wwUserProfileUrl(userId) {
   const id = String(userId || '');
-  return /^\d{1,20}$/.test(id) ? `${WW_API_ORIGIN}/users/${id}/profile` : '';
+  // 区切りは join で付ける(wwFollowerRankingUrl と同じ。束にすると絶対パスの検査が Mac のホームと読み違える)
+  return /^\d{1,20}$/.test(id) ? `${WW_API_ORIGIN}/${['users', id, 'profile'].join('/')}` : '';
 }
 
 /**

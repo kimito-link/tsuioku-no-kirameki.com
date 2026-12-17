@@ -1054,12 +1054,6 @@
       "count": 1
     },
     {
-      "file": "extension/dist/yt-background.js",
-      "kind": "unix-root",
-      "pathHash": "2840d0d2a8f227dd256e723464d9515383896ed581a3c3c9d2302c136e7d9993",
-      "count": 1
-    },
-    {
       "file": "extension/dist/yt-comeview.js",
       "kind": "unix-root",
       "pathHash": "2d5782b38879b68d97aeb7fd3d44eba1e54235a99396a5e612a531d1496e48aa",
@@ -1117,12 +1111,6 @@
       "file": "extension/dist/yt-venue.js",
       "kind": "windows-drive",
       "pathHash": "2159fb59a76766df0552ffe120132e6beb7940de1fe307104e0fafcac8f4d88d",
-      "count": 1
-    },
-    {
-      "file": "extension/dist/yt-ww-content.js",
-      "kind": "unix-root",
-      "pathHash": "2840d0d2a8f227dd256e723464d9515383896ed581a3c3c9d2302c136e7d9993",
       "count": 1
     },
     {
@@ -2491,18 +2479,6 @@
       "file": "src/lib/voiceStageTiming.js",
       "kind": "unix-root",
       "pathHash": "f688605755f5efd6c4b0f5cc9131bedb48fd2d1e8aeb186496f3c3477afd60d3",
-      "count": 1
-    },
-    {
-      "file": "src/lib/whowatch/wwParse.js",
-      "kind": "unix-root",
-      "pathHash": "2840d0d2a8f227dd256e723464d9515383896ed581a3c3c9d2302c136e7d9993",
-      "count": 1
-    },
-    {
-      "file": "src/lib/whowatch/wwParse.js",
-      "kind": "unix-root",
-      "pathHash": "3e44fb009899c0f900c1e74cd803b171d70a5d799d2cc933898d78e8d5fc17ca",
       "count": 1
     },
     {
