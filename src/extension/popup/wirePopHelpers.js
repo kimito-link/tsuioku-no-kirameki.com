@@ -127,7 +127,6 @@ function wireHoldScroll(btn, doc, dir) {
 export function applyPopScale(doc, id) {
   const step = popScaleStep(id);
   doc.documentElement.style.setProperty('--nl-pop-user-zoom', String(step.zoom));
-  doc.documentElement.setAttribute('data-nl-pop-scale', step.id);
   return step;
 }
 
