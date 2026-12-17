@@ -9,7 +9,7 @@ const readYt = (rel) => readFileSync(join(repo, 'extension-youtube/src', rel), '
 const readRepo = (rel) => readFileSync(join(repo, rel), 'utf8');
 
 describe('Twitch / Kick の送信と会場モードボタンの被り回避', () => {
-  it('Twitch も Kick も slateEditableInsert の共通の口を使い、textContent を直接代入しない', () => {
+  it('Twitch も Kick も slateEditableInsert を使い、textContent を直接代入しない', () => {
     for (const file of ['tw-content-entry.js', 'kick-content-entry.js']) {
       const src = readYt(file);
       expect(src).toContain("from '../../src/lib/chat/slateEditableInsert.js'");
