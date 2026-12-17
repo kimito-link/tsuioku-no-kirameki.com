@@ -31,6 +31,9 @@ export const POP_HELPERS_CSS = `
     line-height: 1.2;
     white-space: nowrap;
     border-radius: 8px;
+    border: 1px solid var(--nl-border, rgb(255 255 255 / 18%));
+    background: var(--nl-bg-soft, rgb(255 255 255 / 6%));
+    color: var(--nl-text, inherit);
     cursor: pointer;
     touch-action: manipulation;
     user-select: none;
@@ -130,13 +133,11 @@ export function applyPopScale(doc, id) {
   return step;
 }
 
-/** @param {HTMLElement} toolbar @param {string} id @param {string} text @param {string} title */
-function makeButton(toolbar, id, text, title) {
+/** @param {HTMLElement} toolbar @param {string} id */
+function makeButton(toolbar, id) {
   const b = toolbar.ownerDocument.createElement('button');
   b.type = 'button';
   b.id = id;
-  b.textContent = text;
-  b.title = title;
   return b;
 }
 
@@ -188,12 +189,24 @@ export function wirePopHelpers() {
   row.className = 'nl-pop-helpers';
   row.setAttribute('role', 'toolbar');
   row.setAttribute('aria-label', '横の欄の補助');
-  const up = makeButton(toolbar, 'nlPopSlowUpBtn', 'ゆっくり上へ', '横の欄を画面の半分ずつ上へ。押し続けるとゆっくり流れます');
-  const down = makeButton(toolbar, 'nlPopSlowDownBtn', 'ゆっくり下へ', '横の欄を画面の半分ずつ下へ。押し続けるとゆっくり流れます');
-  const top = makeButton(toolbar, 'nlPopTopBtn', 'TOPへ', '横の欄のいちばん上へすぐ戻る');
-  const close = makeButton(toolbar, 'nlPopCloseBtn', '閉じる', 'この横の欄(POP)を閉じる');
-  const venueOnly = makeButton(toolbar, 'nlPopVenueOnlyBtn', '会場モードのみにする', 'この横の欄を閉じて、ページの会場モードだけを開く');
-  const size = makeButton(toolbar, 'nlPopScaleBtn', '大きさ 普通', '横の欄の文字とタイルとコメントの大きさを変える（小→普通→大）');
+  const up = makeButton(toolbar, 'nlPopSlowUpBtn');
+  up.textContent = 'ゆっくり上へ';
+  up.title = '横の欄を画面の半分ずつ上へ。押し続けるとゆっくり流れます';
+  const down = makeButton(toolbar, 'nlPopSlowDownBtn');
+  down.textContent = 'ゆっくり下へ';
+  down.title = '横の欄を画面の半分ずつ下へ。押し続けるとゆっくり流れます';
+  const top = makeButton(toolbar, 'nlPopTopBtn');
+  top.textContent = 'TOPへ';
+  top.title = '横の欄のいちばん上へすぐ戻る';
+  const close = makeButton(toolbar, 'nlPopCloseBtn');
+  close.textContent = '閉じる';
+  close.title = 'この横の欄(POP)を閉じる';
+  const venueOnly = makeButton(toolbar, 'nlPopVenueOnlyBtn');
+  venueOnly.textContent = '会場モードのみにする';
+  venueOnly.title = 'この横の欄を閉じて、ページの会場モードだけを開く';
+  const size = makeButton(toolbar, 'nlPopScaleBtn');
+  size.textContent = '大きさ 普通';
+  size.title = '横の欄の文字とタイルとコメントの大きさを変える（小→普通→大）';
   row.append(up, down, top, close, venueOnly, size);
   toolbar.appendChild(row);
 
