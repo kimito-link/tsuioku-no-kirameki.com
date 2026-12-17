@@ -139,3 +139,53 @@ async function drain() {
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
+
+import { influenceCacheKey } from '../lib/influentialViewer.js';
+import { normalizeNicoUserProfileResponse } from '../lib/nicoUserProfileApi.js';
+import { wwUserProfileUrl, followerCountFromWwProfile } from '../lib/whowatch/wwParse.js';
+import { platformFetchTimeoutSignal } from '../lib/platform/fetchTimeout.js';
+
+/**
+ * 2026-12-17: ニコニコ動画のコメントした人（数字の ID の人だけ）のフォロワー数を、ライブと同じ公開プロフィールから控える。
+ * @param {any[]} authors
+ */
+export function scheduleNicoVideoCommenterFollowers(authors) {
+  for (const a of Array.isArray(authors) ? authors : []) {
+    const uid = String(a?.userId || a?.id || '').trim();
+    if (!/^\d{1,18}$/.test(uid)) continue;
+    const key = influenceCacheKey('nico', uid);
+    if (!key) continue;
+    scheduleInfluenceRead(key, async () => {
+      const res = await fetch('https://nvapi.nicovideo.jp/v1/users/' + encodeURIComponent(uid), {
+        method: 'GET',
+        headers: { 'X-Frontend-Id': '6', 'X-Frontend-Version': '0' },
+        credentials: 'omit',
+        signal: platformFetchTimeoutSignal(),
+      });
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error('nico_profile');
+      const p = normalizeNicoUserProfileResponse(await res.json());
+      if (!p) return null;
+      return Number.isInteger(p.followerCount) && p.followerCount >= 0 ? p.followerCount : null;
+    });
+  }
+}
+
+/**
+ * 2026-12-17: ふわっちの配信履歴のコメントした人のフォロワー数を、ライブと同じ公開プロフィールから控える。
+ * @param {any[]} authors
+ */
+export function scheduleWwArchiveCommenterFollowers(authors) {
+  for (const a of Array.isArray(authors) ? authors : []) {
+    const id = String(a?.id || '');
+    if (!/^ww:\d{1,20}$/.test(id)) continue;
+    const uid = id.slice(3);
+    scheduleInfluenceRead(id, async () => {
+      const url = wwUserProfileUrl(uid);
+      if (!url) return null;
+      const res = await fetch(url, { credentials: 'omit', headers: { Accept: 'application/json' }, signal: platformFetchTimeoutSignal() });
+      if (!res.ok) throw new Error('ww_profile');
+      return followerCountFromWwProfile(await res.json(), uid);
+    }, { busy: () => typeof document !== 'undefined' && document.hidden === true });
+  }
+}

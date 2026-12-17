@@ -4,6 +4,7 @@
 //   材料は呼び出し元(YouTube 版の venue-inline-entry)が渡す動画のボード(横の欄と同じ・新しい取得なし)。
 //   読むのは会場の既存の見回り(pollSpeech → paintStatStrip)に相乗りし、5秒に1回まで。
 //   ★新しいタイマー・Observer・通信は作らない。ライブの会場(getVideoBoard を渡さない・種類が live)は何も変えない。
+import { noteVenueTile } from './venueInfluenceMark.js';
 import { buildVideoVenueGridModel, pickVideoGridJumpTarget, isVideoSeatAuthor, VIDEO_GRID_LEGEND, videoGridEmptyHint } from '../lib/videoVenueGrid.js';
 import { applyEmotionTone } from '../lib/commentEmotionHeatmap.js';
 import { videoCommentFeedMore, videoCommentFeedBarHtml, VIDEO_COMMENT_FEED_BAR_CSS } from '../lib/videoWatch/videoCommentFeedBar.js';
@@ -584,6 +585,8 @@ export function createVenueVideoGrid(deps) {
       bubble.appendChild(text);
     }
     const tile = deps.buildTile({ key: seat.key, userId: seat.tileUserId, name: seat.name, avatar: seat.avatarUrl, lastAt: seat.lastAt });
+    // 2026-12-17: 動画の会場の席にも、分かっている登録者数・フォロワー数を付ける（ライブの席と同じ控え・同じ札）
+    if (tile instanceof HTMLElement) noteVenueTile(tile, { userId: seat.tileUserId });
     const metaLine = [seat.timeLabel, seat.likeLabel].filter(Boolean).join(' ');
     if (metaLine) {
       let idEl = tile.querySelector('.nl-story-userlane-meta__id');

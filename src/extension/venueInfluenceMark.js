@@ -349,6 +349,8 @@ export function beginVenueTiles() {
  */
 export function noteVenueTile(tile, person) {
   venueMark().noteTile(tile, person);
+  // 2026-12-17: 動画の会場の席は、覚えた直後に控えの人数を付ける（次の控えの変化を待たない）
+  venueMark().paintCounts(null);
 }
 
 /**

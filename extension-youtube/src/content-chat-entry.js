@@ -934,6 +934,11 @@ function setupWatchPageMetaObserver() {
     const videoAuthors = scan
       ? mergeYtVideoCommentAuthors(pageAuthors, scan.authors, YT_COMMENT_FEED_MAX)
       : [];
+    // 2026-12-17: 動画ページのコメントした人のチャンネル登録者数も、ライブのチャットと同じ読み方で控える
+    //   （POP・会場・レポートの「登録者数」と「影響力のある人」の正本 nls_influence_v1）。
+    if (collectVideoComments) {
+      for (const a of videoAuthors) noteYtViewerCount(String(a?.id || a?.channelId || ''));
+    }
     const pageSignals = scan ? scan.pageSignals : undefined;
     // v0.1.2308: 画面の見出しがまだ無ければ、ページの初期データの件数(ページの世界が写した印・この動画のときだけ)
     const ccInit = root?.getAttribute('data-nl-yt-comment-count-init-video-id') === videoId ? Number(root?.getAttribute('data-nl-yt-comment-count-init')) : NaN;
