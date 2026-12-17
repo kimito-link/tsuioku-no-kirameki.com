@@ -210,13 +210,13 @@ export function placeVenueDock(parts) {
   const toprow = parts.seating.ownerDocument.createElement('div');
   toprow.className = 'nlsb-toprow';
   toprow.append(parts.title, parts.topBar);
-  const isTopBtn = (n) => n instanceof Element && n.classList.contains('nlsb-seats-top-btn');
+  const isTopBtn = (/** @type {Node} */ n) => n instanceof Element && n.classList.contains('nlsb-seats-top-btn');
   const topBtn = parts.scrollBits.find(isTopBtn);
   parts.seating.append(toprow, parts.seatsHost, ...parts.scrollBits.filter((n) => !isTopBtn(n)), parts.header, ...(parts.composeBox ? [parts.composeBox] : []));
   // 「▲ 上へ」は下の操作の列の先頭に置く(席の上に重ねない)
   if (topBtn) {
     if (topBtn instanceof HTMLElement) topBtn.hidden = false;
-    parts.header.prepend(topBtn);
+    if (topBtn instanceof HTMLElement && parts.header instanceof HTMLElement) parts.header.prepend(topBtn);
   }
   arrangeVenueBottomChrome(parts.seating);
 }
@@ -290,11 +290,11 @@ export function arrangeVenueBottomChrome(seating) {
     if (close) { close.classList.add('nlsb-fold-tail'); header.append(close); }
   }
   const syncLiveMood = () => {
-    const videoHost = seating.querySelector(':scope > .nlsb-vgrid-mood');
+    const videoHost = /** @type {HTMLElement | null} */ (seating.querySelector(':scope > .nlsb-vgrid-mood'));
     const video = !!videoHost && !videoHost.hidden;
-    let atm = header.querySelector(':scope > .nlsb-atm') || seating.querySelector(':scope > .nlsb-atm');
-    const real = header.querySelector(':scope > .nlsb-atm:not(.nlsb-atm--neutral)') || seating.querySelector(':scope > .nlsb-atm:not(.nlsb-atm--neutral)');
-    const neutral = seating.querySelector(':scope > .nlsb-atm--neutral') || header.querySelector(':scope > .nlsb-atm--neutral');
+    let atm = /** @type {HTMLElement | null} */ (header.querySelector(':scope > .nlsb-atm') || seating.querySelector(':scope > .nlsb-atm'));
+    const real = /** @type {HTMLElement | null} */ (header.querySelector(':scope > .nlsb-atm:not(.nlsb-atm--neutral)') || seating.querySelector(':scope > .nlsb-atm:not(.nlsb-atm--neutral)'));
+    const neutral = /** @type {HTMLElement | null} */ (seating.querySelector(':scope > .nlsb-atm--neutral') || header.querySelector(':scope > .nlsb-atm--neutral'));
     if (real && neutral) neutral.remove();
     if (real) atm = real;
     else if (neutral) atm = neutral;
