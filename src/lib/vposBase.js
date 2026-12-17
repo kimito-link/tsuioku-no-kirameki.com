@@ -14,6 +14,7 @@
  */
 
 import { pickProgramBeginAt } from './embeddedDataExtract.js';
+import { toEpochMs } from './timeAuthority.js';
 
 /** vpos の単位（センチ秒）をミリ秒へ。 */
 export const VPOS_CENTISECONDS_TO_MS = 10;
@@ -110,4 +111,76 @@ export function vposToElapsedSinceBeginMs(vpos, vposBaseMs, beginMs) {
   const begin = finiteOrNull(beginMs);
   if (base == null || !(base > 0) || begin == null || !(begin > 0)) return Math.floor(raw);
   return Math.max(0, Math.floor(raw + base - begin));
+}
+
+/**
+ * 保存済みの行のうち「vpos を配信開始(beginTime)に足して時刻にした」と分かる行だけ、読むときに vposBaseTime 基準へ直す。
+ *   #1506 より前は全部の経路が配信開始に足していた(公式番組は開場ぶん=実測 600 秒遅い)。今も vposBaseTime が
+ *   読めなかったときは配信開始に落ちる(resolveVposBaseMs)。保存した行は書き換えない(読むときだけ・純関数)。
+ * 見分け方: 行の時刻 === 配信開始 + vpos×10ms(昔と同じ式でぴったり)。vposBaseTime で出した行は基準が違うので合わない
+ *   =二重に直さない(直した後も合わない)。基準が配信開始と同じ番組(ユーザー番組など)は何もしない。
+ *   番組の開始と vposBaseTime は、その番組の視聴スナップショット(nls_watch_snapshot_<lv>)の値。番組が違う・無い → 直さない。
+ * @param {unknown} snapshot
+ * @param {unknown} liveId
+ * @returns {{ vposBaseMs: number, beginMsList: number[], key: string } | null}
+ */
+export function beginBasedVposFixFromSnapshot(snapshot, liveId) {
+  if (!snapshot || typeof snapshot !== 'object') return null;
+  const snap = /** @type {Record<string, any>} */ (snapshot);
+  const lid = String(liveId ?? '').trim().toLowerCase();
+  if (!lid || String(snap.liveId ?? '').trim().toLowerCase() !== lid) return null;
+  const ts = snap.nicoTimeshift && typeof snap.nicoTimeshift === 'object' ? snap.nicoTimeshift : {};
+  const vposBaseMs = finiteOrNull(snap.vposBaseAtMs) ?? finiteOrNull(ts.vposBaseAtMs);
+  if (vposBaseMs == null || !(vposBaseMs > 0)) return null;
+  /** @type {number[]} */
+  const beginMsList = [];
+  for (const c of [snap.programStartAtMs, snap.startAtMs, ts.beginAtMs]) {
+    const b = finiteOrNull(c);
+    if (b != null && b > 0 && b !== vposBaseMs && !beginMsList.includes(b)) beginMsList.push(b);
+  }
+  if (!beginMsList.length) return null;
+  return { vposBaseMs, beginMsList, key: `${vposBaseMs}|${beginMsList.join(',')}` };
+}
+
+/** 同じ行・同じ基準なら同じ直した行を返す(画面の参照の比べを壊さない)。 @type {WeakMap<object, { key: string, out: object }>} */
+const beginBasedFixMemo = new WeakMap();
+
+/**
+ * @template T
+ * @param {T[]} rows
+ * @param {ReturnType<typeof beginBasedVposFixFromSnapshot>} fix
+ * @returns {T[]} 直す行が無ければ rows そのもの(入力は書き換えない)
+ */
+export function correctBeginBasedVposRows(rows, fix) {
+  if (!Array.isArray(rows) || !fix) return rows;
+  /** @type {T[] | null} */
+  let out = null;
+  for (let i = 0; i < rows.length; i += 1) {
+    const r = /** @type {any} */ (rows[i]);
+    if (!r || typeof r !== 'object') continue;
+    const v = finiteOrNull(r.vpos);
+    const cap = toEpochMs(r.capturedAt); // 行の時刻の読み方は timeAuthority に任せる
+    if (v == null || v < 0 || !(cap > 0) || !fix.beginMsList.some((b) => Math.round(b + v * VPOS_CENTISECONDS_TO_MS) === cap)) continue;
+    const memo = beginBasedFixMemo.get(r);
+    let fixed = memo && memo.key === fix.key ? memo.out : null;
+    if (!fixed) {
+      fixed = { ...r, capturedAt: vposToWallMs(v, fix.vposBaseMs) };
+      beginBasedFixMemo.set(r, { key: fix.key, out: fixed });
+    }
+    if (!out) out = rows.slice();
+    out[i] = /** @type {T} */ (fixed);
+  }
+  return out || rows;
+}
+
+/**
+ * 画面・書き出しが読む行に使う入口(その番組のスナップショットで直す)。
+ * @template T
+ * @param {T[]} rows
+ * @param {unknown} snapshot その番組の視聴スナップショット
+ * @param {unknown} liveId
+ * @returns {T[]}
+ */
+export function correctBeginBasedVposRowsForSnapshot(rows, snapshot, liveId) {
+  return correctBeginBasedVposRows(rows, beginBasedVposFixFromSnapshot(snapshot, liveId));
 }

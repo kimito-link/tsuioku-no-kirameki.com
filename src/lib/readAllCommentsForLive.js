@@ -12,7 +12,8 @@
  */
 
 import { readChunkedComments } from './commentChunkStore.js';
-import { commentsStorageKey } from './storageKeys.js';
+import { commentsStorageKey, watchSnapshotStorageKey } from './storageKeys.js';
+import { correctBeginBasedVposRowsForSnapshot } from './vposBase.js';
 import { TAIL_MAX_ROWS, tailStorageKey } from './commentTailBuffer.js';
 import { mergeTailRowsIntoDisplay } from './mergeTailRowsIntoDisplay.js';
 import { parseArrivalCommentText } from './parseArrivalComment.js';
@@ -85,16 +86,36 @@ export function mergeStagedRowsIntoDisplay(rows, staged, lv, nowMs) {
 const commentNoOf = (r) => (r && typeof r === 'object' ? String(/** @type {any} */ (r).commentNo ?? '').trim() : '');
 
 /**
+ * 取り置きを重ね、読んだ行の時刻を vpos の基準で読み直す(保存は書き換えない・lib/vposBase.js)。
+ *   取り置きと視聴スナップショット(その番組の vposBaseTime・開始)は1回の読みでまとめて取る。
  * @param {string} lv
  * @param {unknown[]} rows
  * @param {(keys: string[]) => Promise<Record<string, unknown>>} getMany
  * @param {number} nowMs
  */
 async function withStagedRows(lv, rows, getMany, nowMs) {
+  const key = swBackfillStagedKey(lv);
+  const snapKey = watchSnapshotStorageKey(lv);
+  /** @type {Record<string, unknown>} */
+  let bag = {};
   try {
-    const key = swBackfillStagedKey(lv);
-    const bag = await getMany([key]);
-    const staged = bag ? bag[key] : null;
+    bag = (await getMany([key, snapKey])) || {};
+  } catch {
+    return rows; // 取り置きは任意(読めなければ本体のみ)
+  }
+  const merged = await mergeStagedFromBag(lv, rows, bag[key], getMany, nowMs);
+  return correctBeginBasedVposRowsForSnapshot(merged, bag[snapKey], lv);
+}
+
+/**
+ * @param {string} lv
+ * @param {unknown[]} rows
+ * @param {unknown} staged
+ * @param {(keys: string[]) => Promise<Record<string, unknown>>} getMany
+ * @param {number} nowMs
+ */
+async function mergeStagedFromBag(lv, rows, staged, getMany, nowMs) {
+  try {
     // 本体の 30,000 行からあふれた古い行(spill の鍵)も、古い順に本体の前へつないで重ねる。
     const spillKeys = isSwBackfillStagedForLive(staged, lv) ? swBackfillStagedSpillKeys(staged, lv) : [];
     if (!spillKeys.length) return mergeStagedRowsIntoDisplay(rows, staged, lv, nowMs);
