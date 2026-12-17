@@ -51,7 +51,7 @@ export function bindVenueMoveDrag(seating) {
 
   let offset = { dx: 0, dy: 0 };
   const view = () => ({ width: doc.documentElement.clientWidth || window.innerWidth, height: doc.documentElement.clientHeight || window.innerHeight });
-  const apply = (next) => {
+  const apply = (/** @type {{ dx: number, dy: number }} */ next) => {
     offset = clampVenueMove(next, seating.getBoundingClientRect(), offset, view());
     if (offset.dx || offset.dy) seating.style.translate = offset.dx + 'px ' + offset.dy + 'px';
     else seating.style.removeProperty('translate');
@@ -72,7 +72,7 @@ export function bindVenueMoveDrag(seating) {
   let drag = null;
   // 上の段（持ち手・会場参加者・空いている所）と、その下の「会場の空気」の帯が持ち手
   const handles = () => [toprow, seating.querySelector(':scope > .nlsb-vgrid-mood')].filter((h) => h instanceof Element);
-  const startOk = (t) => handles().some((h) => isVenueMoveStart(t, /** @type {Element} */ (h)));
+  const startOk = (/** @type {EventTarget | null} */ t) => handles().some((h) => isVenueMoveStart(t, /** @type {Element} */ (h)));
   seating.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
     if (!startOk(/** @type {Element | null} */ (e.target))) return;
@@ -94,7 +94,7 @@ export function bindVenueMoveDrag(seating) {
     apply({ dx: drag.dx + mx, dy: drag.dy + my });
     e.preventDefault();
   });
-  const end = (e) => {
+  const end = (/** @type {PointerEvent} */ e) => {
     if (!drag || (e && e.pointerId !== drag.id)) return;
     const moved = drag.moved;
     drag = null;
