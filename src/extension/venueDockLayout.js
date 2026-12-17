@@ -162,10 +162,19 @@ export const VENUE_DOCK_LAYOUT_CSS = `
   .nlsb-seating > .nlsb-header > .nlsb-stat-strip { flex: 1 1 auto; min-width: 0; }
   .nlsb-seating > .nlsb-header > .nlsb-header-right > * { flex: 0 0 auto; }
   .nlsb-seating > .nlsb-header::before { content: ''; order: 3; flex: 1 0 100%; height: 0; margin: 0; }
-  .nlsb-seating > .nlsb-header > .nlsb-fold-tail { order: 2; }
+  /* 「ほか」を開いた並び: 1段目 数字・話題・VOICEVOX・別窓化・全コメント集計 → 2段目 操作の列(閉じるは最後) → 発言欄 */
+  .nlsb-seating > .nlsb-header > .nlsb-fold-tail { order: 1; }
+  .nlsb-seating > .nlsb-header > .nlsb-fold-close { order: 4; }
+  .nlsb-seating > .nlsb-header > .nlsb-atm--in-fold { display: none; }
+  .nlsb-seating > .nlsb-foldbar {
+    grid-area: compose;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 10px;
+  }
   .nlsb-seating > .nlsb-header > .nlsb-header-right > *,
   .nlsb-seating > .nlsb-header > .nlsb-seats-top-btn { order: 3; }
-  .nlsb-seating > .nlsb-header > .nlsb-atm--in-fold { order: 1; }
   /* ライブの「場の空気」: 顔の段の下の細い1行 */
   .nlsb-seating > .nlsb-atm {
     grid-area: mood;
@@ -277,7 +286,26 @@ export function arrangeVenueBottomChrome(seating) {
   const seats = seating.querySelector(':scope > .nlsb-seats');
   const compose = seating.querySelector(':scope > .nlsb-compose');
   const fold = header.querySelector(':scope > .nlsb-header-fold');
+  // 発言欄の無いページ(ニコ動の動画など)でも、下の端に「ほか」だけの帯を置いて開け閉めできるようにする
+  const placeFold = () => {
+    const f = seating.querySelector('.nlsb-header-fold');
+    if (!f) return;
+    const comp = seating.querySelector(':scope > .nlsb-compose');
+    let bar = seating.querySelector(':scope > .nlsb-foldbar');
+    if (comp) {
+      if (f.parentElement !== comp) comp.prepend(f);
+      if (bar) bar.remove();
+      return;
+    }
+    if (!bar) {
+      bar = seating.ownerDocument.createElement('div');
+      bar.className = 'nlsb-foldbar';
+      seating.append(bar);
+    }
+    if (f.parentElement !== bar) bar.prepend(f);
+  };
   if (fold && compose) compose.prepend(fold);
+  else placeFold();
   const right = header.querySelector(':scope > .nlsb-header-right');
   if (right) {
     for (const sel of ['.nlsb-voice-status', '.nlsb-voice-lag', '.nlsb-voice-gpu-tip']) {
@@ -289,7 +317,7 @@ export function arrangeVenueBottomChrome(seating) {
     const win = Array.from(right.children).find((c) => /別窓化/.test(c.textContent || ''));
     if (win) { win.classList.add('nlsb-fold-tail'); header.append(win); }
     const close = right.querySelector(':scope > .nlsb-close-btn');
-    if (close) { close.classList.add('nlsb-fold-tail'); header.append(close); }
+    if (close) { close.classList.add('nlsb-fold-close'); header.append(close); }
   }
   const syncLiveMood = () => {
     const videoHost = /** @type {HTMLElement | null} */ (seating.querySelector(':scope > .nlsb-vgrid-mood'));
@@ -323,6 +351,7 @@ export function arrangeVenueBottomChrome(seating) {
     }
   };
   syncLiveMood();
+  new MutationObserver(placeFold).observe(seating, { childList: true });
   new MutationObserver(syncLiveMood).observe(header, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
   new MutationObserver(syncLiveMood).observe(seating, { childList: true, attributes: true, attributeFilter: ['hidden'] });
 }
