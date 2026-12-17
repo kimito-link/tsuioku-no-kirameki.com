@@ -76,7 +76,7 @@
 - 🔵 **fn:commentDbSummaryKey** — 読む人だけ（書く経路が無い疑い）: src/extension/popup-entry.js
 - 🔵 **fn:followerSamplesStorageKey** — 読む人だけ（書く経路が無い疑い）: src/extension/marketing-export-entry.js, src/extension/popup/influenceLane.js
 - 🔵 **fn:giftHistoryThrowsStorageKey** — 読む人だけ（書く経路が無い疑い）: src/extension/content-entry.js, src/extension/marketing-export-entry.js, src/extension/popup-entry.js
-- 🔵 **fn:watchSnapshotStorageKey** — 読む人だけ（書く経路が無い疑い）: src/extension/marketing-export-entry.js, src/extension/popup/report/htmlReportDocument.js, src/extension/popup-entry.js
+- 🔵 **fn:watchSnapshotStorageKey** — 読む人だけ（書く経路が無い疑い）: src/extension/comeview-entry.js, src/extension/marketing-export-entry.js, src/extension/popup/report/htmlReportDocument.js, src/extension/popup-entry.js
 - 🔵 **nls_last_auto_tab_reload** — 読む人だけ（書く経路が無い疑い）: src/extension/status-entry.js
 - 🔵 **nls_mcp_live_latest_v1** — 読む人だけ（書く経路が無い疑い）: src/extension/popup/init/devMonitorExport.js
 - 🔵 **nls_stall_summary_v1** — 読む人だけ（書く経路が無い疑い）: src/extension/status-entry.js
@@ -224,7 +224,7 @@
 | `fn:speechStorageKey` | extension/speech-capture-entry.js | extension/marketing-export-entry.js<br>extension/speech-capture-entry.js |
 | `fn:summaryStorageKey` | extension/content-entry.js | extension/popup-entry.js |
 | `fn:tailStorageKey` | extension/content-entry.js | extension/comeview-entry.js<br>extension/content-entry.js<br>extension/popup-entry.js<br>extension/venueBar.js |
-| `fn:watchSnapshotStorageKey` | — | extension/marketing-export-entry.js<br>extension/popup/report/htmlReportDocument.js<br>extension/popup-entry.js |
+| `fn:watchSnapshotStorageKey` | — | extension/comeview-entry.js<br>extension/marketing-export-entry.js<br>extension/popup/report/htmlReportDocument.js<br>extension/popup-entry.js |
 | `nls_last_auto_tab_reload` | — | extension/status-entry.js |
 | `nls_mcp_live_latest_v1` | — | extension/popup/init/devMonitorExport.js |
 | `nls_stall_summary_v1` | — | extension/status-entry.js |
