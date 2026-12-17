@@ -971,6 +971,7 @@
 | `src/lib/diagnosticsTrust.js` | 1 | 状態速報ページ |
 | `src/lib/diagPaintDeferGate.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/diagWarnings.js` | 1 | 記録エンジン(watchページ常駐) |
+| `src/lib/displayEntriesMemo.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/domHarvestScrollDefer.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/domTreeCensus.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/effectDetailCells.js` | 1 | 状態速報ページ |
