@@ -355,6 +355,7 @@ function renderTop(data, ctx) {
       const memo = [];
       if (p.pending) memo.push('おへんじできるコメントあり');
       if (p.returning) memo.push('以前の配信でもコメント');
+      if (p.followerLabel) memo.push(String(p.followerLabel));
       const likeCell = hasLikes
         ? `<td class="num">${p.likeTotal != null ? Number(p.likeTotal).toLocaleString('ja-JP') : ''}</td>`
         : '';

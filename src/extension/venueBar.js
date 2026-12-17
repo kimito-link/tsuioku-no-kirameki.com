@@ -119,8 +119,10 @@ import {
   isEffectSoundEnabled,
   // v0.1.1090: 個別ギフトイベント欠落配信のデルタ補完検知(giftDeltaFallback.js)向け。
   officialGiftPointsAggregateStorageKey,
-  giftSubAppHistoryStorageKey
+  giftSubAppHistoryStorageKey,
+  watchSnapshotStorageKey
 } from '../lib/storageKeys.js';
+import { correctBeginBasedVposRowsForSnapshot } from '../lib/vposBase.js';
 import {
   EFFECT_SOUND_KINDS,
   playEffectSound,
@@ -403,7 +405,7 @@ import { KEY_STAT_CARDS_MIRROR } from '../lib/statCardsMirrorKey.js';
 import { createVenueVideoGrid, VENUE_VIDEO_GRID_CSS } from './venueVideoGrid.js';
 import { createVenueOfficialBoard, VENUE_OFFICIAL_BOARD_CSS } from './venueOfficialBoard.js'; import { VENUE_FIT_CSS, venueBoxMaxHeightCss } from '../lib/venueFit.js'; import { buildVenueStatStripModel, createVenueStatStrip, VENUE_STAT_STRIP_CSS, VENUE_STAT_STRIP_FACE_PATHS, venueVoicePageGate } from '../lib/venueStatStrip.js'; import { venuePlatformOfLiveId } from '../lib/platform/venuePagePlatform.js';
 import { VENUE_HEADER_FOLD_CSS } from '../lib/venueHeaderFold.js'; import { mountVenueHeaderFold } from './venueHeaderFoldMount.js'; import { placeVenueDock, VENUE_DOCK_LAYOUT_CSS } from './venueDockLayout.js'; import { bindVenueMoveDrag, VENUE_MOVE_DRAG_CSS } from './venueMoveDrag.js';
-import { VENUE_SCALE_CSS } from '../lib/venueScale.js';
+import { VENUE_SCALE_CSS } from '../lib/venueScale.js'; import { installInlinePanelKeyForward } from './popScrollKeyForwarders.js';
 import { mountVenueUserScale } from './venueUserScale.js';
 import { createVenueStatSelfPoller, createStatMirrorLiveness, requestWatchSnapshotViaTabs } from '../lib/venueStatCardsSelf.js';
 import { reusedRuntimeUrl } from '../lib/intlReuse.js'; import { mountVenueFirstHint } from './venueFirstHint.js'; // 初回だけ「記録しています」の吹き出し
@@ -4073,9 +4075,12 @@ export function mountVenueBarButton(options = {}) {
      */
     try {
       const tKey = tailStorageKey(lid);
+      const snapKey = watchSnapshotStorageKey(lid);
       // v0.1.1642: テールの読みにもタイムアウト(チャンクの 8 秒と同じ流儀)。保存領域が詰まっていても『読み込み中…』のまま固まらない。
-      const bag = await runStorageOpWithTimeout(() => chrome.storage.local.get(tKey), 8000);
+      const bag = await runStorageOpWithTimeout(() => chrome.storage.local.get([tKey, snapKey]), 8000);
       rows = combineCanonicalComeviewRows(rows, Array.isArray(bag?.[tKey]) ? bag[tKey] : []);
+      // 配信開始に vpos を足して保存した行は、読むときだけ vposBaseTime 基準の時刻に(「◯分前」がずれない・保存は書き換えない)
+      rows = correctBeginBasedVposRowsForSnapshot(rows, bag?.[snapKey], lid);
     } catch {
       /* テールは任意=読めなくてもチャンク分で動く */
     }
@@ -7495,3 +7500,4 @@ export function mountVenueStandalone(/** @type {string} */ liveId, /** @type {Re
   _forcedLiveId = liveId;
   mountVenueBarButton({ ...extra, standalone: true });
 }
+try { installInlinePanelKeyForward(); } catch { /* 転送できなくてもホイールは効く */ }

@@ -26,7 +26,7 @@ import {
   buildHtmlReportDocument
 } from './popup/report/htmlReportDocument.js';
 import { makeInitialMilestoneEffectDiag, buildMilestoneEffectDiagSnapshot } from '../lib/milestoneEffectDiag.js';
-import { KEY_MILESTONE_EFFECT_DIAG } from '../lib/milestoneEffectDiagKey.js'; import { installPanelWakeCurtain } from '../lib/panelWakeCurtainDom.js'; import { mountOuenBanner } from '../lib/ouenBannerDom.js'; import { wirePanelVoiceReadingButton } from './popup/wirePanelVoiceReadingButton.js'; import { wireMoodPrefsControls } from './popup/wireMoodPrefsControls.js'; import { wireEmotionColorControls } from './popup/wireEmotionColorControls.js'; import { wireModerationActions } from './popup/wireModerationActions.js'; import { paintLiveStatCardsAtmosphere } from '../lib/atmosphereBalanceRender.js'; import { liveAtmosphereSnapshotFrom } from '../lib/atmosphereBalance.js'; import { CHANNEL_OFFLINE_TITLE, VIEWERS_UNAVAILABLE_TITLE, SNAPSHOT_FETCH_FAILED_TITLE } from '../lib/platform/platformMetrics.js';
+import { KEY_MILESTONE_EFFECT_DIAG } from '../lib/milestoneEffectDiagKey.js'; import { installPanelWakeCurtain } from '../lib/panelWakeCurtainDom.js'; import { mountOuenBanner } from '../lib/ouenBannerDom.js'; import { wirePanelVoiceReadingButton } from './popup/wirePanelVoiceReadingButton.js'; import { wirePopKeyboardScroll } from './popup/wirePopKeyboardScroll.js'; import { wireMoodPrefsControls } from './popup/wireMoodPrefsControls.js'; import { wireEmotionColorControls } from './popup/wireEmotionColorControls.js'; import { wireModerationActions } from './popup/wireModerationActions.js'; import { paintLiveStatCardsAtmosphere } from '../lib/atmosphereBalanceRender.js'; import { liveAtmosphereSnapshotFrom } from '../lib/atmosphereBalance.js'; import { CHANNEL_OFFLINE_TITLE, VIEWERS_UNAVAILABLE_TITLE, SNAPSHOT_FETCH_FAILED_TITLE } from '../lib/platform/platformMetrics.js';
 // v0.1.1080: マイ効果音・ボイス/BGM/操作音の計器が直接 chrome.storage.local を叩くと、
 //   拡張リロード後の古い inline iframe で「Cannot read properties of undefined (reading 'local')」の
 //   同期 TypeError が uncaught のまま chrome://extensions に残る(.catch() は非同期 reject にしか
@@ -535,6 +535,8 @@ import { mergeProgramStatsWatchIntoWatchMetaSnapshot } from '../lib/mergeProgram
 import { buildWatchMetaCardAudienceViewModel } from '../lib/buildWatchMetaCardAudienceViewModel.js';
 import { createAppliedEntriesMemo } from '../lib/appliedEntriesMemo.js';
 import { mergeTailRowsIntoDisplay } from '../lib/mergeTailRowsIntoDisplay.js';
+import { correctBeginBasedVposRowsForSnapshot } from '../lib/vposBase.js';
+import { canReuseDisplayEntriesMemo, displayEntriesMemoKey } from '../lib/displayEntriesMemo.js';
 import {
   EXPORT_COMMENT_READ_TIMEOUT_MS,
   normalizeTailRowsForDisplay as normalizeTailRowsForDisplayShared,
@@ -563,7 +565,7 @@ import { createCommentMirrorPublishGate } from '../lib/commentMirrorPublishGate.
 import { createBooleanSettingController } from '../lib/popupBooleanSettingController.js';
 import { createBooleanSettingsRegistry } from '../lib/popupBooleanSettingsRegistry.js';
 // popupFramePresets / popupFrameCodec は Track B(4-1)で frameTheme.js だけが使うようになった。
-import { isPendingSelfPostEntry, selectPendingSelfPostedItems } from '../lib/popupEntryPendingSelfPost.js';
+import { isPendingSelfPostEntry, buildPendingSelfPostedRows } from '../lib/popupEntryPendingSelfPost.js';
 import {
   SELF_POST_RECENT_TTL_MS,
   SELF_POST_UNCONFIRMED_LATE_MS,
@@ -3664,7 +3666,7 @@ const watchMetaCache = {
 //   前回と完全一致なら前回結果を再利用する参照等価メモ化。arr は concat/enrich で必ず
 //   新配列参照になる設計なので、後追い昇格があれば arr 参照が変わり自動で再計算される
 //   (署名方式の「更新停止バグ」を構造的に回避)。スクロール中は arr が不変なことが多く効く。
-/** @type {{ arr: unknown[], lv: string, displayEntries: unknown[], broadcasterUid: string|null }|null} */
+/** @type {{ arr: unknown[], lv: string, timeKey: string, displayEntries: unknown[], broadcasterUid: string|null }|null} */
 let _displayEntriesMemo = null;
 
 // v0.1.725: paint コストを軽量記録(星野「中で測って外で読む」)。状態/間引きは lib に内包。
@@ -5321,38 +5323,14 @@ function reconcileStoredOwnPostedEntries(entries, liveId) {
  * @returns {PopupCommentEntry[]}
  */
 function buildDisplayCommentEntries(entries, liveId) {
-  const list = Array.isArray(entries)
-    ? entries.filter((entry) => Boolean(String(entry?.text || '').trim()))
-    : [];
+  // 配信開始に vpos を足して保存した行は、表示するときだけ vposBaseTime 基準の時刻に(lib/vposBase.js・保存は書き換えない)
+  const list = Array.isArray(entries) ? correctBeginBasedVposRowsForSnapshot(entries, watchMetaCache.snapshot, liveId).filter((entry) => Boolean(String(entry?.text || '').trim())) : [];
   const lid = String(liveId || '').trim().toLowerCase();
   if (!lid || !selfPostedRecentsCache.length) return list;
 
   const { consumedIndexes } = matchSelfPostedRecentsToEntries(list, lid);
-  const viewerUid = String(watchMetaCache.snapshot?.viewerUserId || '').trim();
-  const viewerNick = String(watchMetaCache.snapshot?.viewerNickname || '').trim();
-  const viewerAvatarUrl = String(watchMetaCache.snapshot?.viewerAvatarUrl || '').trim();
-
-  /** @type {PopupCommentEntry[]} */
-  // 時間切れで届かなかった控えは、照合の窓が過ぎたら「送信中」で出さない(#1419 の残り)
-  const pending = selectPendingSelfPostedItems(selfPostedRecentsCache, lid, consumedIndexes, Date.now())
-    .map(({ it, itemIndex }) => ({
-      id: `pending-self:${lid}:${itemIndex}:${Number(it?.at) || 0}`,
-      liveId: lid,
-      text: String(it?.textRaw || it?.textNorm || '').trim(),
-      userId: viewerUid || null,
-      nickname: viewerNick,
-      avatarUrl: isHttpOrHttpsUrl(viewerAvatarUrl) ? viewerAvatarUrl : '',
-      // pending entry は「viewer 自身が今送ったコメント」が確定しているので、
-      // linkPolicy の `avatarObserved` 経路を通して link 段に上げる。これがないと、
-      // snapshot 未取得 / viewerNick・viewerAvatarUrl 未取得の paint #1 タイミングで
-      // linkPolicy 不該当 → 防御的に tanu 段（匿名段）に落ちて、その後 paint #2 で
-      // りんく段に昇格する「自コメが一瞬たぬ姉段に出てから移動する」見え方になる
-      // （Self-comment M1）。匿名 ID の場合は linkPolicy 内で弾かれるので影響なし。
-      avatarObserved: true,
-      selfPosted: true,
-      capturedAt: Number(it?.at) || Date.now()
-    }));
-
+  // 時間切れで届かなかった控えは、照合の窓が過ぎたら「送信中」で出さない(#1419 の残り)。仮の行の中身は lib/popupEntryPendingSelfPost.js
+  const pending = buildPendingSelfPostedRows(selfPostedRecentsCache, lid, consumedIndexes, Date.now(), watchMetaCache.snapshot);
   if (!pending.length) return list;
   return [...list, ...pending];
 }
@@ -15972,11 +15950,8 @@ async function refresh() {
     //   配信者カードは watchMetaCache.snapshot.broadcaster* で別途描画=情報は失われない。
     // v0.1.649 PR6: arr 参照・lv が前回 paint と一致なら displayEntries 構築を skip(参照等価メモ化)。
     let displayEntriesBase;
-    if (
-      _displayEntriesMemo &&
-      _displayEntriesMemo.arr === arr &&
-      _displayEntriesMemo.lv === lv
-    ) {
+    const _dispKey = displayEntriesMemoKey(watchMetaCache.snapshot, lv, selfPostedRecentsCache, Date.now()); // 後から届いた視聴スナップショット・自分の送信の控え(lib/displayEntriesMemo.js)
+    if (canReuseDisplayEntriesMemo(_displayEntriesMemo, arr, lv, _dispKey)) {
       displayEntriesBase = /** @type {PopupCommentEntry[]} */ (_displayEntriesMemo.displayEntries);
     } else {
       const bcUid = resolveBroadcasterUidSticky(lv, arr, watchMetaCache.snapshot || {});
@@ -15985,6 +15960,7 @@ async function refresh() {
       _displayEntriesMemo = {
         arr,
         lv,
+        key: _dispKey,
         displayEntries: displayEntriesBase,
         broadcasterUid: bcUid,
         preExcludeLen: _preExcludeEntries.length
@@ -21088,6 +21064,7 @@ async function initPopup() {
   };
   $('openComeviewBtn')?.addEventListener('click', () => openComeviewWindow(false));
   wirePanelVoiceReadingButton($);
+  try { wirePopKeyboardScroll(document); } catch { /* キー操作の失敗で横の欄を止めない */ }
 
   // 0.1.69 (AY): empty state「前回の配信」cards から、その配信を新タブで開く。
   // dataset.watchUrl は applyLastBroadcastReviewToEmptyState(refreshGen) で設定される。

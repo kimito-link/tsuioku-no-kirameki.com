@@ -40,8 +40,6 @@ export const VENUE_DOCK_LAYOUT_CSS = `
       "dock"
       "compose";
     grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
-    /* 後ろのページの文字が透けて案内や吹き出しに重ならない濃さ(全サービス共通) */
-    background: rgb(9 13 19 / 94%);
   }
   .nlsb-seating > .nlsb-vgrid-mood {
     grid-area: mood;
@@ -186,6 +184,10 @@ export const VENUE_DOCK_LAYOUT_CSS = `
   .nlsb-seating > .nlsb-atm .nlsb-atm--neutral-bar { display: block; border-radius: 3px; background: #a3acb8; }
   .nlsb-seating > .nlsb-atm .nlsb-atm-slim__tag,
   .nlsb-seating > .nlsb-atm .nlsb-atm-slim__voice { font-size: 10px; }
+  /* 2026-12-17: どの大きさ(小・普通・大・特大)でも、コメントの所の縦スクロールバーの場所を空けて見えるようにする */
+  .nlsb-seats {
+    scrollbar-gutter: stable;
+  }
   .nlsb-seating > .nlsb-seats-hint {
     grid-area: seats;
     align-self: end;

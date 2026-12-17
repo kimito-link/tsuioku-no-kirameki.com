@@ -50,10 +50,10 @@ graph LR
   n_popup --> n_src_extension_popup_wireModerationActions_js["extension/popup/wireModerationActions.js"]
   n_popup --> n_src_extension_popup_wireMoodPrefsControls_js["extension/popup/wireMoodPrefsControls.js"]
   n_popup --> n_src_extension_popup_wirePanelVoiceReadingButton_js["extension/popup/wirePanelVoiceReadingButton.js"]
+  n_popup --> n_src_extension_popup_wirePopKeyboardScroll_js["extension/popup/wirePopKeyboardScroll.js"]
   n_popup --> n_src_extension_popup_wireVoiceChorusToggle_js["extension/popup/wireVoiceChorusToggle.js"]
   n_popup --> n_src_extension_popup_wireVoiceGpuTip_js["extension/popup/wireVoiceGpuTip.js"]
-  n_popup --> n_src_extension_popup_wireVoiceNarrowSelect_js["extension/popup/wireVoiceNarrowSelect.js"]
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 668 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 671 ファイル省略（全件は storage-bus.md / metafile 参照）。

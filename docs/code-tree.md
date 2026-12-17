@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1672 件
+## ⚠️ 役割コメントが無いソース 18 / 1680 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1309,7 +1309,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3550)
+- 📁 **src/** (3571)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1346,8 +1346,8 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (234)
-    - 📁 **popup/** (38)
+  - 📁 **extension/** (238)
+    - 📁 **popup/** (40)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
         - `devMonitorExport.test.js`
@@ -1379,6 +1379,8 @@
       - `wireModerationActions.test.js`
       - `wireMoodPrefsControls.js` — 詳細設定「場の空気」の2つのチェック(正本の値は moodPrefs.js)。
       - `wirePanelVoiceReadingButton.js` — パネルの「読み上げ」を会場と同じ ON/OFF にする。
+      - `wirePopKeyboardScroll.js` — 横の欄(POP)をキーボードで上下できるようにする。
+      - `wirePopKeyboardScroll.test.js`
       - `wireVoiceChorusToggle.js` — ポップアップの「合唱」の配線(2026-11-12)。
       - `wireVoiceGpuTip.js` — ポップアップの読み上げ欄に出す「VOICEVOX を GPU にすると速くなる」案内の配線(2026-11-03 りんく「POP とか会場モードに記載すべき」)。
       - `wireVoiceGpuTip.test.js`
@@ -1484,6 +1486,7 @@
     - `phoneVoice.wiring.test.js`
     - `phoneVoicePublisher.js` — v0.1.1740: status.html?publisher=1 の「スマホへ声を送る係」の配線(本物の VOICEVOX・WebCodecs・chrome.storage・fetch)。
     - `phoneVoiceResumePlay.test.js`
+    - `popScrollKeyForwarders.js` — 横の欄(POP)の外で押されたスクロールキーを、POP の中へ転送する。
     - `popup-entry.js` — ポップアップ UI 本体。応援レーン描画・HTMLレポート生成・各種診断/共有のまとめ役。
     - `popupAvatarRetry.wiring.test.js`
     - `popupBackfillCompleteState.wiring.test.js`
@@ -1538,6 +1541,7 @@
     - `venueInfluenceMark.test.js`
     - `venueKeyScroll.js` — 2026-12-16 りんく(タッチパッドのノートPC)「マウスなしでも会場を動かせるように」。
     - `venueLaneEmptyKeep.wiring.test.js`
+    - `venueMoveDrag.js` — 会場の箱を上の持ち手で動かす配線。位置の計算は lib の venueMoveDrag.js。
     - `venueOfficialBoard.js` — 会場の「応援者トップ」の右に、そのサービス公式の応援ランキング(上位3人)を出す(DOM の配線)。
     - `venueOfficialBoard.test.js`
     - `venuePickupDrag.js` — v0.1.1899 PICK UP の吹き出しをドラッグで動かし、位置を覚える(りんく「ドラッグでうごかせるようにしておきたい」)。
@@ -1766,7 +1770,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3112)
+  - 📁 **lib/** (3129)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2102,8 +2106,8 @@
       - `wwArchiveSeed2366.test.js`
       - `wwParse.js` — ふわっち(whowatch.tv)の配信とコメントを、YouTube 版の記録と同じ形にする(純関数)
       - `wwParse.test.js`
-    - 📁 **youtube/** (221)
-      - 📁 **fixtures/** (10)
+    - 📁 **youtube/** (224)
+      - 📁 **fixtures/** (11)
         - 📁 **real-dom/** (9)
           - `README.md`
           - `SIk45QZsnDM.playability.json`
@@ -2114,6 +2118,7 @@
           - `mlfY1WYFpEc.player.json`
           - `mlfY1WYFpEc.reply-abingdonboyse.json`
           - `mlfY1WYFpEc.reply-viewer.json`
+        - `ytLiveChatRemoveActions.json`
         - `ytNextComments2026-11-30.js` — 2026-11-30 PC 実測(REOL ヒビカセ・ログインなし)の /youtubei/v1/next 応答を、記録用の値を消して縮めたもの。
       - `exportStoredComments.js` — 疑似 lv の書き出しは、画面用の組み立て（人物・アイコン・ランキング）を待たない。
       - `exportStoredReplayStart.test.js`
@@ -2140,6 +2145,8 @@
       - `ytChatInputBlock.test.js`
       - `ytChatParse.js` — YouTube Live チャット DOM 1要素の取得・正規化パーサー（純関数）
       - `ytChatParse.test.js`
+      - `ytChatRemoval.js` — 【この箱の仕事】YouTube のチャット欄で、モデレーターが消したコメントと、非表示・タイムアウト・ブロックされた人のコメントを、
+      - `ytChatRemoval.test.js`
       - `ytChunkedRead.js` — 配信の記録を「少しずつ」読む(v0.1.1977)。
       - `ytChunkedRead.test.js`
       - `ytCommentEntities2252.test.js`
@@ -2673,6 +2680,8 @@
     - `comeviewVoiceSettingsFollow.wiring.test.js`
     - `comeviewWindowGeometry.js` — コメビュ別窓／OBS窓の「大きさと位置を覚える」純関数。
     - `comeviewWindowGeometry.test.js`
+    - `comeviewWindowPlacement.js` — 会場の「コメビュ」で開く別窓の位置と高さ。
+    - `comeviewWindowPlacement.test.js`
     - `commentChunkModeFailOpen.wiring.test.js`
     - `commentChunkStore.js` — v0.1.509: コメント本体の「追記専用チャンク分割」純関数群＋ストレージ orchestration。
     - `commentChunkStore.test.js`
@@ -2801,6 +2810,7 @@
     - `commenterFollowingListCap.wiring.test.js`
     - `commenterHistoricalAnalytics.js` — 過去 N 配信 × 現在配信のコメンターを横断分析する純粋関数群。
     - `commenterHistoricalAnalytics.test.js`
+    - `commenterInfluence20261217.test.js`
     - `commenterSurvivalCurve.extra.test.js`
     - `commenterSurvivalCurve.js` — コメンター生存曲線（B6）。
     - `commenterSurvivalCurve.test.js`
@@ -2902,6 +2912,8 @@
     - `diagnosticsTrust.js` — 「この診断の信頼性」メタ診断（council/diagnostics-completeness-root-SYNTHESIS.md 第1段）。
     - `diagnosticsTrust.test.js`
     - `diagnosticsTrustBootGrace.test.js`
+    - `displayEntriesMemo.js` — 横の欄・ポップアップの「表示用の行」(buildDisplayCommentEntries の結果)を使い回してよいか。
+    - `displayEntriesMemo.test.js`
     - `displayRecordedCount.js` — 「画面に出す記録件数」の正本を1つに固定する純関数(v0.1.839・第1)。
     - `displayRecordedCount.test.js`
     - `distFingerprint.js` — 「この dist はこのソースから build されたものか」を判定する純関数。
@@ -3878,6 +3890,8 @@
     - `pollUntil.extra.test.js`
     - `pollUntil.js` — 再読み込み直後など DOM が遅れて現れるまで待つ（純粋な間隔ポーリング）
     - `pollUntil.test.js`
+    - `popScrollKeyForward.js` — 横の欄(POP)の外に焦点があるときのスクロールキーを、POP の中へ転送する決まり。
+    - `popScrollKeyForward.test.js`
     - `popupAiDiagOrchestrator.js` — v0.1.211: popup「AI 診断」ボタンのオーケストレータ純関数。
     - `popupAiDiagOrchestrator.test.js`
     - `popupAvatarResolver.js` — v0.1.206 Phase B: popup 表示の avatar URL を統一的に解決する純関数。
@@ -4544,6 +4558,7 @@
     - `venueEntryQueue.js` — venueEntryQueue — 会場「入場演出」の差分検出と間引き（純ロジック・DOM を触らない）。
     - `venueEntryQueue.test.js`
     - `venueEscapeKey.wiring.test.js`
+    - `venueFaceNameLabel.extra.test.js`
     - `venueFit.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `venueFit.test.js`
     - `venueFullscreenWiring.wiring.test.js`
@@ -4605,6 +4620,8 @@
     - `venueMirrorIntakePipeline.test.js`
     - `venueModeCensus.js` — 会場モード専用の計器(純関数)。
     - `venueModeCensus.test.js`
+    - `venueMoveDrag.js` — 会場の箱を上の持ち手で動かすときの位置の計算（純粋）。
+    - `venueMoveDrag.test.js`
     - `venueOfficialBoardView.js` — 会場の「応援者トップ」の横に出す、そのサービス公式の応援ランキング(上位)の見た目の材料。
     - `venueOfficialBoardView.test.js`
     - `venueOpenCache.js` — 「会場モードが開いているか」を安く保持する。
@@ -4652,6 +4669,7 @@
     - `venueSeatsDiag.test.js`
     - `venueSeatsDiagKey.js` — 会場モードの「座席健全度」観測値を会場(venueBar.js)が書き、status が読む storage キー。
     - `venueSendDoesNotClose.test.js`
+    - `venueSmallScrollbar.extra.test.js`
     - `venueSpeech.js` — v0.1.711: ライブ会場モードの「発言→吹き出し」純関数。
     - `venueSpeech.test.js`
     - `venueSpeechCensus.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -4702,6 +4720,7 @@
     - `versionMismatch.test.js`
     - `videoCapture.js` — watch ページの video から PNG を取るためのユーティリティ。
     - `videoCapture.test.js`
+    - `videoReportConsistency20261217.test.js`
     - `videoVenueGrid.extra.test.js`
     - `videoVenueGrid.js` — 会場モードの「動画のページ」だけに出す、席+吹き出しの並び(純関数・DOM なし・通信なし)。
     - `videoVenueGrid.test.js`
@@ -4851,6 +4870,8 @@
     - `voicevoxGuide.test.js`
     - `vposBase.js` — ニコ生の vpos（1/100 秒）を実時刻に直す決まりの置き場（1か所）。
     - `vposBase.test.js`
+    - `vposBaseLegacyReaders.test.js`
+    - `vposBaseLegacyRows.test.js`
     - `vposElapsed.test.js`
     - `waitAndSendExtensionMessage.extra.test.js`
     - `waitAndSendExtensionMessage.js` — Wait for the extension messaging endpoint to become ready, then send

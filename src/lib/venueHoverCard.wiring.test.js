@@ -245,7 +245,9 @@ describe('会場ホバープレビューカードの配線(配線忘れ=CI赤)',
       const body = venueBarSrc.slice(fnAt, fnEnd);
       // 素の chrome.storage.local.get(tKey) を await しない(タイムアウトの外に出さない)。
       expect(body).not.toContain('await chrome.storage.local.get(tKey)');
-      expect(body).toContain('runStorageOpWithTimeout(() => chrome.storage.local.get(tKey), 8000)');
+      expect(body).not.toContain('await chrome.storage.local.get([tKey');
+      // 2026-12-17: 視聴スナップショットも同じ1回で読む(時刻を直すため)。タイムアウトの中なのは同じ
+      expect(body).toContain('runStorageOpWithTimeout(() => chrome.storage.local.get([tKey, snapKey]), 8000)');
     });
 
     it('uid が無い人(広告主等)ではパネルを開かない(発言記録に紐づかない)', () => {

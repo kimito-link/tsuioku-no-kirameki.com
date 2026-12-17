@@ -13,6 +13,10 @@ import { createSidepanelIframeLoader, IFRAME_START_MAX_WAIT_MS } from '../lib/si
 import { buildSidePanelIframeSrc, readSidePanelLv, nextSidepanelIframeSrc } from '../lib/sidepanelIframeSrc.js';
 import { SIDE_PANEL_WATCH_TAB_QUERY, pickPanelLv } from '../lib/sidePanelLvFromTabs.js';
 import { videoIdentityFromUrl } from '../lib/videoWatch/videoIdentity.js';
+import { installSidepanelOuterKeyForward } from './popScrollKeyForwarders.js';
+
+// 外側に焦点があるときも PageDown などで中の横の欄を動かせるようにする。
+installSidepanelOuterKeyForward();
 
 /** 親の最初の描画(first-paint)が出るか、上限の時間が来たら解決する関門。タイマーで見る(rAF は隠れた文書で止まるので使わない)。 */
 function firstPaintOrTimeout() {

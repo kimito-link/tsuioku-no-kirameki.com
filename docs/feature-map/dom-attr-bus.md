@@ -38,7 +38,7 @@
 - 🟠 **data-nls-page-intercept-referrer** — 書く人だけ: extension/page-intercept-entry.js
 - 🟠 **data-nls-warmup-state** — 書く人だけ: extension/content-entry.js
 - 🔵 **data-nl-page-count-only** — 読む人だけ: extension/popup-entry.js
-- 🔵 **data-nl-src** — 読む人だけ: extension/sidepanel-iframe-boot-entry.js
+- 🔵 **data-nl-src** — 読む人だけ: extension/popScrollKeyForwarders.js, extension/sidepanel-iframe-boot-entry.js
 - 🔵 **data-nl-trio-slot** — 読む人だけ: extension/popup-entry.js, lib/platform/platformMetricChrome.js
 - 🔵 **data-nl-video-top-stats** — 読む人だけ: extension/viewerBehaviorBoardPaint.js, lib/platform/platformMetricChrome.js
 - 🔵 **data-nls-busy** — 読む人だけ: lib/venueBusyCalm.js
@@ -85,6 +85,9 @@
 | `data-nl-pickup-uid` | lib/venuePickupBanner.js | extension/venuePickupDrag.js<br>lib/venuePickupBanner.js |
 | `data-nl-platform-hide` | lib/platform/platformMetricChrome.js | extension/popup-entry.js<br>lib/platform/platformMetricChrome.js |
 | `data-nl-platform-ready` | lib/platform/platformMetricChrome.js | lib/platform/platformMetricChrome.js |
+| `data-nl-pop-inline-keys` | extension/popScrollKeyForwarders.js | extension/popScrollKeyForwarders.js |
+| `data-nl-pop-keys` | extension/popup/wirePopKeyboardScroll.js | extension/popup/wirePopKeyboardScroll.js |
+| `data-nl-pop-outer-keys` | extension/popScrollKeyForwarders.js | extension/popScrollKeyForwarders.js |
 | `data-nl-popup-content-painted` | extension/popup-entry.js | — |
 | `data-nl-popup-primary-cloak` | lib/cloakNotForSidePanel.js | extension/sidepanel-entry.js |
 | `data-nl-profile-href` | extension/venueVideoGrid.js | extension/venueVideoGrid.js |
@@ -95,7 +98,7 @@
 | `data-nl-scroll-perf-bound` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-set-label` | lib/platform/platformMetricChrome.js | lib/platform/platformMetricChrome.js |
 | `data-nl-set-sub` | lib/platform/platformMetricChrome.js | lib/platform/platformMetricChrome.js |
-| `data-nl-src` | — | extension/sidepanel-iframe-boot-entry.js |
+| `data-nl-src` | — | extension/popScrollKeyForwarders.js<br>extension/sidepanel-iframe-boot-entry.js |
 | `data-nl-status-publisher` | extension/statusPublisherHost.js | extension/statusPublisherHost.js |
 | `data-nl-story-growth-bound` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-support-wired` | extension/popup-entry.js | — |
