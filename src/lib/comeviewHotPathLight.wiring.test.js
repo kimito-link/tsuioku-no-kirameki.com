@@ -34,7 +34,8 @@ describe('コメビュの新着の描き足しが軽い', () => {
 
   it('新着を探すテールは最新 TAIL_MAX_ROWS 件まで', () => {
     expect(body('capComeviewHotTail')).toMatch(/TAIL_MAX_ROWS/);
-    expect(body('processHotSnapshots')).toMatch(/const tail = capComeviewHotTail\(nextTail\)/);
+    // 2026-12-17: 最新 TAIL_MAX_ROWS 件に絞ってから時刻を直す(fixTailTimes・vposBaseLegacyReaders.test.js)
+    expect(body('processHotSnapshots')).toMatch(/const tail = fixTailTimes\(capComeviewHotTail\(nextTail\)\)/);
   });
 
   it('一度に多く届いても、画面に残る件数(TIMELINE_LIMIT)より多くは作らない・読み上げには全件回す', () => {
