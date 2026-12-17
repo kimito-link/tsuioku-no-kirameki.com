@@ -1,5 +1,5 @@
 // tw-content-entry.js — Twitch の視聴ページ(www.twitch.tv/<チャンネル>)で、チャットを読んで記録に渡す入口。
-/* global chrome, WebSocket, location, setTimeout, clearTimeout, window, fetch, document, HTMLTextAreaElement, Event */
+/* global chrome, WebSocket, location, setTimeout, clearTimeout, window, fetch, document */
 //
 // ★設計(council/twitch-support-PLAN.md)
 //   - 読むのは Twitch 公式の読み取り専用 IRC(ログイン無し・justinfanNNNN)。DOM より壊れにくい。
@@ -65,10 +65,10 @@ import { platformFetchTimeoutSignal } from '../../src/lib/platform/fetchTimeout.
 import { followerSampleFromDom } from '../../src/lib/platform/followerCountSample.js';
 import { createSlowFollowerFetch } from '../../src/lib/platform/slowFollowerFetch.js';
 import { withRevealedVenueOfficialComposer } from '../../src/lib/venueRevealOfficialComposer.js';
-import { insertTextIntoSlateEditable, slateEditableLooksAccepted } from '../../src/lib/chat/slateEditableInsert.js';
 import { readSlateCommentConfirmText } from '../../src/lib/chat/slateSendConfirm.js';
 import { waitUntilEditorReflectsSubmit } from '../../src/lib/commentSubmitConfirm.js';
 import { rememberLiveIcon, mergeLiveIconStore } from '../../src/lib/platform/liveIconStore.js';
+import { chatEditableHasExactText, findUsableChatInput, insertTextIntoChatEditableAsync, waitForUsableChatInput } from '../../src/lib/chat/slateEditableInsert.js';
 
 const IRC_URL = 'wss://irc-ws.chat.twitch.tv:443';
 const META_EVERY_MS = 30_000;
@@ -889,28 +889,18 @@ try {
         return { ok: false, reason: 'not-signed-in' };
       }
       return await withRevealedVenueOfficialComposer(document, async () => {
-      let input = /** @type {HTMLElement | null} */ (document.querySelector(TW_INPUT_SEL));
-      for (let i = 0; !input && i < 6; i += 1) {
-        await sleep(250);
-        input = /** @type {HTMLElement | null} */ (document.querySelector(TW_INPUT_SEL));
-      }
+      // 欄は作り直されることがある(再接続・絵文字の窓)。触れる欄が出るまで最大3秒待ち、見えない予備の欄は拾わない
+      const input = (await waitForUsableChatInput(() => findUsableChatInput(document, TW_INPUT_SEL), { sleep })).input;
       if (!input) {
         const reason = twInputBlockReason();
         noteSendFail(reason);
         return { ok: false, reason };
       }
-      if (input instanceof HTMLTextAreaElement) {
-        input.focus();
-        const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;
-        setter?.call(input, text);
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-      } else {
-        const inserted = insertTextIntoSlateEditable(input, text);
-        if (!inserted.ok || !slateEditableLooksAccepted(input, text)) {
-          const reason = inserted.ok ? 'value-not-set' : inserted.reason;
-          noteSendFail(reason);
-          return { ok: false, reason };
-        }
+      // 2026-12-17: 欄が文と同じになるまで待ってから判断する(Kick の Lexical は反映が1拍遅れる)。共通の口で入れる
+      const inserted = await insertTextIntoChatEditableAsync(input, text, { sleep });
+      if (!inserted.ok) {
+        noteSendFail(inserted.reason);
+        return { ok: false, reason: inserted.reason };
       }
       await sleep(120);
       const btn = /** @type {HTMLButtonElement | null} */ (document.querySelector(TW_SEND_SEL));
@@ -922,7 +912,7 @@ try {
         noteSendFail('send-disabled');
         return { ok: false, reason: 'send-disabled' };
       }
-      if (!(input instanceof HTMLTextAreaElement) && !slateEditableLooksAccepted(input, text)) {
+      if (!chatEditableHasExactText(input, text)) {
         noteSendFail('value-not-set');
         return { ok: false, reason: 'value-not-set' };
       }
