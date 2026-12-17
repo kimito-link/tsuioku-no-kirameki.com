@@ -726,13 +726,13 @@ describe('influenceKeysForPerson', () => {
   it('接頭辞付きの id はそのサービスのキーにし、接頭辞の大小は問わない', () => {
     expect(influenceKeysForPerson({ userId: 'nico:12345' })).toEqual(['nico:12345']);
     expect(influenceKeysForPerson({ channelId: `yt:${YT_ID}` })).toEqual([`yt:${YT_ID}`]);
-    expect(influenceKeysForPerson({ userId: 'tw:Sample_Login' })).toEqual(['tw:sample_login']);
+    expect(influenceKeysForPerson({ userId: 'tw:Sample_Login' })).toEqual(['tw:sample_login', 'tw:@sample_login']);
     expect(influenceKeysForPerson({ userId: 'ww:SampleId' })).toEqual(['ww:SampleId']);
     expect(influenceKeysForPerson({ userId: 'sr:SampleId' })).toEqual(['sr:SampleId']);
     expect(influenceKeysForPerson({ userId: 'mx:SampleId' })).toEqual(['mx:SampleId']);
     expect(influenceKeysForPerson({ userId: 'NICO:12345' })).toEqual(['nico:12345']);
-    expect(influenceKeysForPerson({ userId: 'Tw:Sample_Login' })).toEqual(['tw:sample_login']);
-    expect(influenceKeysForPerson({ userId: ' tw: Sample_Login ' })).toEqual(['tw:sample_login']);
+    expect(influenceKeysForPerson({ userId: 'Tw:Sample_Login' })).toEqual(['tw:sample_login', 'tw:@sample_login']);
+    expect(influenceKeysForPerson({ userId: ' tw: Sample_Login ' })).toEqual(['tw:sample_login', 'tw:@sample_login']);
   });
 
   it('接頭辞付きの欄は ytChannelId・channelId・userId・id の順に並ぶ', () => {
@@ -760,7 +760,7 @@ describe('influenceKeysForPerson', () => {
   it('他サービス（yt/tw/ww/sr/mx）の行の仮の数字 ID を nico: にしない', () => {
     for (const platform of ['yt', 'tw', 'ww', 'sr', 'mx']) {
       expect(influenceKeysForPerson({ channelId: `${platform}:sample_id`, userId: '12345', id: '67890' }))
-        .toEqual([`${platform}:sample_id`]);
+        .toEqual(platform === 'tw' ? ['tw:sample_id', 'tw:@sample_id'] : [`${platform}:sample_id`]);
     }
   });
 
@@ -803,7 +803,7 @@ describe('influenceKeysForPerson', () => {
     expect(influenceKeysForPerson({ id: 'tw:Sample_Login', login: 'sample_login' }))
       .toEqual(['tw:sample_login', 'tw:@sample_login']);
     expect(influenceKeysForPerson({ id: 'tw:other_login', login: 'sample_login' }))
-      .toEqual(['tw:other_login', 'tw:@sample_login']);
+      .toEqual(['tw:other_login', 'tw:@other_login', 'tw:@sample_login']);
     expect(influenceKeysForPerson({ id: 'tw:@Sample_Login', login: 'sample_login' }))
       .toEqual(['tw:@sample_login']);
   });

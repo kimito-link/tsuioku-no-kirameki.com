@@ -5,6 +5,7 @@
  */
 
 import { toEpochMs } from './timeAuthority.js';
+import { influenceKeysForPerson, readInfluenceCount, formatInfluenceCount } from './influentialViewer.js';
 import { isYtPseudoLvShape } from './youtube/ytPseudoLv.js';
 import { isSiteDefaultSilhouetteUrl } from './avatarFallbackFromUrl.js';
 import { isMarketingSupportRow, speechCommentsForMarketing } from './marketingAggregate.js';
@@ -543,6 +544,33 @@ export function inferOperatorPlatform(input) {
   return given;
 }
 
+
+/**
+ * 2026-12-17: コメントした人の登録者数・フォロワー数（控え nls_influence_v1 にあるときだけ。無ければ空で、数は作らない）。
+ * @param {{ uid?: string, login?: string, comments?: any[] }} p
+ * @param {unknown} cache
+ * @param {string} platformId
+ */
+function commenterFollowerLabel(p, cache, platformId) {
+  if (!cache || typeof cache !== 'object') return '';
+  const keys = [];
+  const add = (/** @type {string[]} */ ks) => { for (const k of ks) if (k && !keys.includes(k)) keys.push(k); };
+  add(influenceKeysForPerson({ userId: p.uid, login: p.login }));
+  for (const c of Array.isArray(p.comments) ? p.comments : []) {
+    add(influenceKeysForPerson({ userId: c?.userId, channelId: c?.channelId, ytChannelId: c?.ytChannelId, login: c?.login }));
+  }
+  for (const k of keys) {
+    const n = readInfluenceCount(/** @type {any} */ (cache), k, Date.now());
+    if (typeof n === 'number') {
+      const label = formatInfluenceCount(n);
+      if (!label) return '';
+      const noun = platformId === 'youtube' ? '登録者' : 'フォロワー';
+      return `${noun} ${label}`;
+    }
+  }
+  return '';
+}
+
 export function buildOperatorReportModel(input) {
   const liveId = String(input?.liveId || '').trim();
   const platformId = inferOperatorPlatform({ platformId: input?.platformId, comments: input?.comments, liveId }) || 'niconico';
@@ -705,6 +733,7 @@ export function buildOperatorReportModel(input) {
       commentCount: p.comments.filter((c) => !isMarketingSupportRow(c)).length,
       likeTotal: sumKnownLikes(p.comments),
       giftLabel: p.giftRows.length ? summarizeGiftRows(p.giftRows, giftWord, view) : '',
+      followerLabel: commenterFollowerLabel(p, input?.influenceCache, platformId),
       returning: p.returning,
       pending: useReplyThanks && pending.some((t) => t.channelId && uidOf({ userId: t.channelId }) === p.uid),
     }));
@@ -719,7 +748,8 @@ export function buildOperatorReportModel(input) {
   const giftCards = buildGiftCards({ support, giftWord, view, officialGiftPts: input?.officialGiftPts, estimates });
 
   const speechTimes = speech.filter((c) => capturedAtOf(c));
-  const useDayBuckets = isVideo && daySpan(speechTimes) >= 2;
+  // 2026-12-17: 動画・録画は 1 日に収まっていても「何時ごろ」は読んだ時刻で、意味がない。日で出す。
+  const useDayBuckets = isVideo;
   const peaks = useDayBuckets ? dayPeakBuckets(speechTimes) : commentPeakBuckets(speech);
   const peakNote = peaks.length
     ? peakSummary(peaks, useDayBuckets)
@@ -1112,16 +1142,6 @@ function measuredPositiveCount(v) {
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : null;
 }
 
-function daySpan(comments) {
-  const days = new Set();
-  for (const c of comments) {
-    const at = capturedAtOf(c);
-    if (!at) continue;
-    const d = new Date(at);
-    days.add(`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`);
-  }
-  return days.size;
-}
 
 function dayPeakBuckets(comments) {
   /** @type {Map<string, { startAt: number, count: number, label: string }>} */
@@ -1136,7 +1156,12 @@ function dayPeakBuckets(comments) {
     if (!prev) map.set(key, { startAt, count: 1, label: formatDay(startAt) });
     else prev.count += 1;
   }
-  return [...map.values()].sort((a, b) => a.startAt - b.startAt);
+  const out = [...map.values()].sort((a, b) => a.startAt - b.startAt);
+  // 動画のコメントは何年にもわたる。「12月17日」だけだと年が違っても同じ日に見えるので、年をまたぐときは年を付ける。
+  if (out.length && new Date(out[0].startAt).getFullYear() !== new Date(out[out.length - 1].startAt).getFullYear()) {
+    for (const b of out) b.label = `${new Date(b.startAt).getFullYear()}年${b.label}`;
+  }
+  return out;
 }
 
 function peakSummary(buckets, useDay) {
