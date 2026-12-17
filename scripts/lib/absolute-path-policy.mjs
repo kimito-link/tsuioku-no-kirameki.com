@@ -33,6 +33,8 @@ export function findAbsolutePaths(text) {
         if (parts && parts[1].length < 2 * parts[2].length) continue;
       }
       if (kind === 'unix-root' && /[\w:/]/.test(prev)) continue;
+      // Mac のホームは大文字の Users。小文字の users は API の URL の一部(ふわっちの users の下のプロフィール、ミクチャの users の下の ranking)で、機械のパスではない。
+      if (kind === 'unix-root' && /^\/(?:[A-Za-z]\/)?us[e]rs(?:\/|$)/.test(m[0])) continue;
       if (kind === 'windows-drive' && /[\w.+-]/.test(prev)) continue;
       // Only a lone backslash can be the escape's own; two or more leave an escaped, real separator before it.
       if (kind === 'windows-drive' && m[0].length === 3 && m[0][2] === '\\'
