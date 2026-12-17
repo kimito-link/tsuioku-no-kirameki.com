@@ -141,6 +141,7 @@ function makeButton(toolbar, id, text, title) {
 }
 
 /** POP を閉じる。サイドパネル・別窓は自分の窓を閉じ、ページ内パネルはページに閉じてもらう。 */
+/** @param {Document} doc */
 async function closePop(doc) {
   const search = doc.defaultView?.location?.search || '';
   let parentPath = '';
