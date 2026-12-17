@@ -31,6 +31,14 @@ describe('machine-local absolute path detection', () => {
   ])('detects a complete path without logging its value %#', (value, kind) => {
     expect(findAbsolutePaths(JSON.stringify(value))).toEqual([{ line: 1, column: 2, kind, value: JSON.stringify(value).slice(1, -1) }]);
   });
+  it('API の URL の小文字の users は拾わず、Mac のホームの大文字の Users は今まで通り拾う', () => {
+    const lower = ['users', '${id}', 'profile'].join('/');
+    expect(findAbsolutePaths('`${WW_API_ORIGIN}/' + lower + '`')).toEqual([]);
+    expect(findAbsolutePaths('GET /' + ['users', '<n>', 'profile'].join('/'))).toEqual([]);
+    expect(findAbsolutePaths('`${MX}/api-web/live/events/${eventId}/' + ['users', 'ranking'].join('/') + '`')).toEqual([]);
+    expect(findAbsolutePaths(JSON.stringify(unix))).toHaveLength(1);
+    expect(findAbsolutePaths('/' + ['Users', 'fictional'].join('/'))).toHaveLength(1);
+  });
   it('keeps escaped quotes inside an existing literal in its exact fingerprint', () => {
     const value = unix + '/it' + slash + "'" + 's/file';
     expect(findAbsolutePaths("'" + value + "'")[0].value).toBe(value);
