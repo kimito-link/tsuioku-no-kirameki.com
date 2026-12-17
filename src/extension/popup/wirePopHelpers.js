@@ -18,6 +18,7 @@ export const POP_HELPERS_CSS = `
     flex-wrap: nowrap;
     gap: 3px;
     margin-top: 2px;
+    container-type: inline-size;
   }
   .nl-compose-quick-toolbar .nl-pop-helpers button {
     flex: 1 1 auto;
@@ -33,6 +34,15 @@ export const POP_HELPERS_CSS = `
     cursor: pointer;
     touch-action: manipulation;
     user-select: none;
+  }
+  /* 狭い横の欄(幅 360 前後)でも1行に収める。 */
+  @container (max-width: 380px) {
+    .nl-compose-quick-toolbar .nl-pop-helpers button {
+      font-size: 9px;
+      letter-spacing: -0.05em;
+      padding: 3px 0;
+    }
+    .nl-pop-helpers { gap: 2px; }
   }
   /* 大きさ: スクロールする .nl-main ではなく中身(.nl-popup-primary)に zoom を掛ける。
      スクロールする箱そのものは等倍のままなので、どの大きさでもホイールとキーが効く。 */
