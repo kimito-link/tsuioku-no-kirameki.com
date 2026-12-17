@@ -406,6 +406,7 @@ import { createVenueVideoGrid, VENUE_VIDEO_GRID_CSS } from './venueVideoGrid.js'
 import { createVenueOfficialBoard, VENUE_OFFICIAL_BOARD_CSS } from './venueOfficialBoard.js'; import { VENUE_FIT_CSS, venueBoxMaxHeightCss } from '../lib/venueFit.js'; import { buildVenueStatStripModel, createVenueStatStrip, VENUE_STAT_STRIP_CSS, VENUE_STAT_STRIP_FACE_PATHS, venueVoicePageGate } from '../lib/venueStatStrip.js'; import { venuePlatformOfLiveId } from '../lib/platform/venuePagePlatform.js';
 import { VENUE_HEADER_FOLD_CSS } from '../lib/venueHeaderFold.js'; import { mountVenueHeaderFold } from './venueHeaderFoldMount.js'; import { placeVenueDock, VENUE_DOCK_LAYOUT_CSS } from './venueDockLayout.js';
 import { VENUE_SCALE_CSS } from '../lib/venueScale.js';
+import { installVenuePopToggleMessage } from './venuePopToggleMessage.js';
 import { mountVenueUserScale } from './venueUserScale.js';
 import { createVenueStatSelfPoller, createStatMirrorLiveness, requestWatchSnapshotViaTabs } from '../lib/venueStatCardsSelf.js';
 import { reusedRuntimeUrl } from '../lib/intlReuse.js'; import { mountVenueFirstHint } from './venueFirstHint.js'; // 初回だけ「記録しています」の吹き出し
@@ -7499,3 +7500,4 @@ export function mountVenueStandalone(/** @type {string} */ liveId, /** @type {Re
   _forcedLiveId = liveId;
   mountVenueBarButton({ ...extra, standalone: true });
 }
+installVenuePopToggleMessage(); // 横の欄の「会場」ボタンから開け閉めする
