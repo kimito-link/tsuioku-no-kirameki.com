@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2506',
+    date: '2026-12-16',
+    summary: '前の配信の取り置きコメントも書き出しに出るように',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      'ページを読み直さずに次の配信へ移ったときに取り置いた前の配信のコメントが、その配信のページを開かなくても HTML レポートとマーケ分析の書き出しに出るようになりました',
+      'チャンネルの番組で次の枠に替わったときも、前の枠のコメントが書き出しから抜けたままにならないようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2505',
     date: '2026-12-16',
     summary: '分かっている人数を顔と席に出します',
