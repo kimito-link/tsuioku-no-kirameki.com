@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { canReuseDisplayEntriesMemo, displayEntriesTimeKey } from './displayEntriesMemo.js';
+import { canReuseDisplayEntriesMemo, displayEntriesMemoKey, displayEntriesTimeKey } from './displayEntriesMemo.js';
+import { buildPendingSelfPostedRows } from './popupEntryPendingSelfPost.js';
+import { SELF_POST_UNCONFIRMED_LATE_MS, matchSelfPostedRecents, prepareSelfPostedMatchRecents } from './selfPostedMatcher.js';
 import { correctBeginBasedVposRowsForSnapshot } from './vposBase.js';
 import { pickRowWallMs } from './commentTimelineMirror.js';
 
@@ -26,10 +28,10 @@ const lateSnap = { liveId: LV, programStartAtMs: BEGIN_MS, vposBaseAtMs: VPOS_BA
  * @param {any} snapshot watchMetaCache.snapshot
  */
 function paint(state, arr, snapshot) {
-  const timeKey = displayEntriesTimeKey(snapshot, LV);
-  if (canReuseDisplayEntriesMemo(state.memo, arr, LV, timeKey)) return state.memo.displayEntries;
+  const key = displayEntriesMemoKey(snapshot, LV, [], 0);
+  if (canReuseDisplayEntriesMemo(state.memo, arr, LV, key)) return state.memo.displayEntries;
   const displayEntries = correctBeginBasedVposRowsForSnapshot(arr, snapshot, LV);
-  state.memo = { arr, lv: LV, displayEntries, timeKey };
+  state.memo = { arr, lv: LV, displayEntries, key };
   return displayEntries;
 }
 
@@ -66,13 +68,95 @@ describe('表示用の行の記憶: 視聴スナップショットが後から�
   });
 });
 
+
+/**
+ * 自分の送信の控え(selfPostedRecentsCache)と視聴スナップショットの自分の名前・アイコンから作る仮の行「送信中」。
+ * popup-entry.js の paintWatchPopupUiBody → buildDisplayCommentEntries と同じ手順(記憶の鍵も同じ関数)。
+ * 同じ配列が続くのは 2 万行以上の記録の描き直し(appliedEntriesMemo)と、1 回の描き直しの中の何度かの描画。
+ * @param {{ memo: any }} state
+ * @param {any[]} arr
+ * @param {any} snapshot
+ * @param {any[]} recents
+ * @param {number} now
+ */
+function paintWithSelf(state, arr, snapshot, recents, now) {
+  const key = displayEntriesMemoKey(snapshot, LV, recents, now);
+  if (canReuseDisplayEntriesMemo(state.memo, arr, LV, key)) return state.memo.displayEntries;
+  const list = correctBeginBasedVposRowsForSnapshot(arr, snapshot, LV);
+  let displayEntries = list;
+  if (recents.length) {
+    const matchRows = list.map((r, index) => ({ id: r.commentNo, textNorm: r.text, capturedAt: r.capturedAt, index }));
+    const { consumedIndexes } = matchSelfPostedRecents(matchRows, prepareSelfPostedMatchRecents(recents, LV));
+    displayEntries = [...list, ...buildPendingSelfPostedRows(recents, LV, consumedIndexes, now, snapshot)];
+  }
+  state.memo = { arr, lv: LV, displayEntries, key };
+  return displayEntries;
+}
+const T0 = BEGIN_MS + 3_600_000;
+const sent = (/** @type {number} */ at, extra = {}) => ({ liveId: LV, at, textNorm: 'こんにちは', textRaw: 'こんにちは', ...extra });
+const pendingOf = (/** @type {any[]} */ rows) => rows.filter((r) => String(r.id || '').startsWith('pending-self:'));
+
+describe('表示用の行の記憶: 自分の送信の仮の行「送信中」', () => {
+  it('送信した直後: 行の配列が変わらなくても「送信中」の行が出る', () => {
+    const arr = [oldRow(1, 60000)];
+    const state = { memo: null };
+    expect(pendingOf(paintWithSelf(state, arr, lateSnap, [], T0))).toHaveLength(0);
+    const after = paintWithSelf(state, arr, lateSnap, [sent(T0 + 1000)], T0 + 1100);
+    expect(pendingOf(after)).toHaveLength(1);
+    expect(pendingOf(after)[0].text).toBe('こんにちは');
+  });
+
+  it('送信に失敗して控えを取り消したら、配列が同じでも「送信中」の行は消える', () => {
+    const arr = [oldRow(1, 60000)];
+    const state = { memo: null };
+    expect(pendingOf(paintWithSelf(state, arr, lateSnap, [sent(T0)], T0 + 100))).toHaveLength(1);
+    expect(pendingOf(paintWithSelf(state, arr, lateSnap, [], T0 + 200))).toHaveLength(0);
+  });
+
+  it('時間切れで届かなかった送信: 窓が過ぎた直後の描き直しで「送信中」が消える(#1419 の残りを記憶が止めない)', () => {
+    const arr = [oldRow(1, 60000)];
+    const state = { memo: null };
+    const recents = [sent(T0, { unconfirmed: true })];
+    expect(pendingOf(paintWithSelf(state, arr, lateSnap, recents, T0 + 10_000))).toHaveLength(1);
+    expect(pendingOf(paintWithSelf(state, arr, lateSnap, recents, T0 + SELF_POST_UNCONFIRMED_LATE_MS + 1000))).toHaveLength(0);
+  });
+
+  it('自分の ID・アイコンが後から届いたら、「送信中」の行にも載る(配列が同じでも)', () => {
+    const arr = [oldRow(1, 60000)];
+    const state = { memo: null };
+    const recents = [sent(T0)];
+    const first = pendingOf(paintWithSelf(state, arr, lateSnap, recents, T0 + 100))[0];
+    expect(first.userId).toBe(null);
+    expect(first.avatarUrl).toBe('');
+    const withViewer = { ...lateSnap, viewerUserId: '12345678', viewerNickname: 'りんく', viewerAvatarUrl: 'https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/1234/12345678.jpg' };
+    const second = pendingOf(paintWithSelf(state, arr, withViewer, recents, T0 + 200))[0];
+    expect(second.userId).toBe('12345678');
+    expect(second.nickname).toBe('りんく');
+    expect(second.avatarUrl).toBe(withViewer.viewerAvatarUrl);
+  });
+
+  it('変わっていなければ作り直さない(控えが無い配信は、自分の名前・アイコンが変わっても使い回す)', () => {
+    const arr = [oldRow(1, 60000)];
+    const state = { memo: null };
+    const recents = [sent(T0)];
+    const a = paintWithSelf(state, arr, lateSnap, recents, T0 + 100);
+    expect(paintWithSelf(state, arr, { ...lateSnap }, [...recents], T0 + 5000)).toBe(a);
+    const none = { memo: null };
+    const b = paintWithSelf(none, arr, lateSnap, [], T0);
+    expect(paintWithSelf(none, arr, { ...lateSnap, viewerNickname: 'りんく' }, [], T0 + 1)).toBe(b);
+    expect(paintWithSelf(none, arr, lateSnap, [{ ...sent(T0), liveId: 'lv1' }], T0 + 2)).toBe(b);
+  });
+});
+
 describe('popup-entry.js の配線', () => {
   const here = path.dirname(fileURLToPath(import.meta.url));
   const src = fs.readFileSync(path.join(here, '../extension/popup-entry.js'), 'utf8');
-  it('表示用の行の記憶は、直す材料の印も比べる(buildDisplayCommentEntries と同じ watchMetaCache.snapshot から)', () => {
-    expect(src).toContain('const _dispTimeKey = displayEntriesTimeKey(watchMetaCache.snapshot, lv);');
-    expect(src).toContain('if (canReuseDisplayEntriesMemo(_displayEntriesMemo, arr, lv, _dispTimeKey)) {');
-    expect(src).toMatch(/_displayEntriesMemo = \{\s*arr,\s*lv,\s*timeKey: _dispTimeKey,/);
+  it('表示用の行の記憶は、直す材料の印と自分の送信の控えの印も比べる(buildDisplayCommentEntries と同じ物から)', () => {
+    expect(src).toContain('const _dispKey = displayEntriesMemoKey(watchMetaCache.snapshot, lv, selfPostedRecentsCache, Date.now());');
+    expect(src).toContain('if (canReuseDisplayEntriesMemo(_displayEntriesMemo, arr, lv, _dispKey)) {');
+    expect(src).toMatch(/_displayEntriesMemo = \{\s*arr,\s*lv,\s*key: _dispKey,/);
     expect(src).not.toContain('_displayEntriesMemo.arr === arr');
+    const fn = src.slice(src.indexOf('function buildDisplayCommentEntries'), src.indexOf('function storyGrowthAvatarSrcCandidate'));
+    expect(fn).toContain('buildPendingSelfPostedRows(selfPostedRecentsCache, lid, consumedIndexes, Date.now(), watchMetaCache.snapshot)');
   });
 });
