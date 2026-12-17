@@ -269,7 +269,10 @@ export function influenceKeysForPerson(entry) {
     if (!s) return;
     const prefixed = /^(nico|yt|tw|ww|sr|mx):/i.exec(s);
     if (prefixed) {
-      add(influenceCacheKey(prefixed[1], s.slice(prefixed[0].length)));
+      const body = s.slice(prefixed[0].length).trim();
+      add(influenceCacheKey(prefixed[1], body));
+      // 2026-12-17: Twitch の人数は tw:@login でも控える。録画の行の id は tw:<login> なので、そちらの控えも引く。
+      if (prefixed[1].toLowerCase() === 'tw' && !body.startsWith('@') && !/^\d+$/.test(body)) add(`tw:@${body.toLowerCase()}`);
       return;
     }
     if (/^UC[A-Za-z0-9_-]{22}$/.test(s)) add(influenceCacheKey('yt', s));

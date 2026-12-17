@@ -16,6 +16,7 @@
 //      YouTube 版の裏方の名前(YT_OPEN_…)に変える。
 
 import { SUPPORTER_SHARED_KEY_PREFIX } from '../supporterAccess.js';
+import { INFLUENCE_CACHE_KEY, INFLUENCE_ANNOUNCE_KEY } from '../influentialViewer.js';
 import { SPEECH_STORAGE_PREFIX } from '../platform/speechTranscript.js';
 import { KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS } from '../storageKeys.js';
 
@@ -72,7 +73,10 @@ export const YT_MERGED_SHARED_KEY_PREFIXES = Object.freeze([SUPPORTER_SHARED_KEY
  *   ニコ動の入口(nico-video-watch.js)が読み書きする投稿者の索引も素のキーのまま通す(仕切ると「ライブにも来た人」が消える)。
  *   この索引を読み書きするのはニコ動の入口だけ(YouTube 版の画面は読まない)。
  */
-export const YT_MERGED_SHARED_KEYS = Object.freeze([KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS]);
+// 2026-12-17: コメントした人の登録者数・フォロワー数の控え(nls_influence_v1)も、書く入口(ニコ生の content.js は素のキー、
+//   動画ページの入口・他サービスの入口は「ytm:」付き)と読む画面(popup.html は素、yt-sidepanel.html は「ytm:」付き)が
+//   食い違って POP・会場・レポートに出なかったので、置き場を素のキー 1 つに決める。
+export const YT_MERGED_SHARED_KEYS = Object.freeze([KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS, INFLUENCE_CACHE_KEY, INFLUENCE_ANNOUNCE_KEY]);
 
 /** @param {string} s */
 function isSharedKey(s) {
