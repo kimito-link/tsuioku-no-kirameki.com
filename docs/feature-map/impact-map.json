@@ -11146,6 +11146,16 @@
       ]
     },
     {
+      "file": "src/lib/platform/fetchTimeout.js",
+      "featureCount": 1,
+      "features": [
+        "content"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)"
+      ]
+    },
+    {
       "file": "src/lib/platform/marketingPlatformChapters.js",
       "featureCount": 1,
       "features": [
