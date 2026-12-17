@@ -52,6 +52,12 @@ export function installInlinePanelKeyForward() {
       if (!ifr || e.source !== ifr.contentWindow) return;
       over = d.over === true;
     });
+    // パネルから外へ出ると、中の pointerleave は届かないことがある。親ページに pointer の動きが届けば、ポインタはパネルの外にある。
+    document.addEventListener('pointermove', (e) => {
+      if (!over) return;
+      const host = document.getElementById('nls-inline-popup-host');
+      if (!host || !(e.target instanceof Node) || !host.contains(e.target)) over = false;
+    }, { passive: true, capture: true });
     document.addEventListener('keydown', (e) => {
       if (!shouldForwardPopScrollKey(e)) return;
       const host = document.getElementById('nls-inline-popup-host');
