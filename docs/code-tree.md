@@ -1309,7 +1309,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3554)
+- 📁 **src/** (3556)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1766,7 +1766,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3116)
+  - 📁 **lib/** (3118)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -4655,6 +4655,7 @@
     - `venueSeatsDiag.test.js`
     - `venueSeatsDiagKey.js` — 会場モードの「座席健全度」観測値を会場(venueBar.js)が書き、status が読む storage キー。
     - `venueSendDoesNotClose.test.js`
+    - `venueSmallScrollbar.extra.test.js`
     - `venueSpeech.js` — v0.1.711: ライブ会場モードの「発言→吹き出し」純関数。
     - `venueSpeech.test.js`
     - `venueSpeechCensus.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -4854,6 +4855,7 @@
     - `voicevoxGuide.test.js`
     - `vposBase.js` — ニコ生の vpos（1/100 秒）を実時刻に直す決まりの置き場（1か所）。
     - `vposBase.test.js`
+    - `vposBaseLegacyReaders.test.js`
     - `vposBaseLegacyRows.test.js`
     - `vposElapsed.test.js`
     - `waitAndSendExtensionMessage.extra.test.js`
