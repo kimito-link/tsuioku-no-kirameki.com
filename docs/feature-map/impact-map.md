@@ -1210,6 +1210,7 @@
 | `src/lib/pickBroadcasterNameForReputation.js` | 1 | 状態速報ページ |
 | `src/lib/pickCommentsForExport.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/pickCountToShow.js` | 1 | ポップアップ(応援レーン) |
+| `src/lib/platform/fetchTimeout.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/platform/marketingPlatformChapters.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/platform/marketingVideoChapter.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/platform/speechTranscript.js` | 1 | ポップアップ(応援レーン) |

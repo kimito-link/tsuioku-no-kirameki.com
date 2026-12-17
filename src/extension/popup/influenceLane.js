@@ -19,6 +19,7 @@ let influenceCountMap = {};
 /** @type {number | null} */
 let influenceStreamerCount = null;
 let influenceLiveSeen = '';
+let influenceCacheLoadedOnce = false;
 let influencePaintTimer = 0;
 /** @type {() => unknown} */
 let getLiveId = () => '';
@@ -32,6 +33,16 @@ let watchStarted = false;
  */
 export function stampStoryLaneInfluence(picked, liveId) {
   const lid = String(liveId || '').trim().toLowerCase();
+  // 2026-12-17: 動画ページの横の欄は配信 ID を渡さない。そのときも人数の控えは 1 度読む
+  if (!lid && !influenceCacheLoadedOnce) {
+    influenceCacheLoadedOnce = true;
+    try {
+      chrome.storage.local.get([INFLUENCE_CACHE_KEY]).then((bag) => {
+        influenceCountMap = normalizeInfluenceCache(bag?.[INFLUENCE_CACHE_KEY]);
+        scheduleInfluencePaint();
+      }).catch(() => {});
+    } catch { /* 拡張が無い */ }
+  }
   if (lid && lid !== influenceLiveSeen) {
     influenceLiveSeen = lid;
     influenceStreamerCount = null;

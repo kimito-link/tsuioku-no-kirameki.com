@@ -76,7 +76,7 @@ import { marketingViewFor, platformIdFromExportRows } from '../lib/platform/mark
 import { isVideoReportKind } from '../lib/platform/marketingVideoChapter.js';
 import { isMarketingExportProgramId, isNicoVideoMarketingId } from '../lib/niconico/nicoVideoMarketingSource.js';
 import { isBroadcastId } from '../lib/broadcastUrl.js';
-import { videoCardExportComments, videoCardExportSnapshot, videoCardForMarketingId } from '../lib/videoWatch/videoCardMarketingSource.js';
+import { alignVideoReportWithCard, videoCardExportComments, videoCardExportSnapshot, videoCardForMarketingId } from '../lib/videoWatch/videoCardMarketingSource.js';
 import { ytLvMetaForLv } from '../lib/youtube/ytLvKeyBridge.js';
 import { eventScoreRankingStorageKey } from '../lib/eventScoreRankingRelay.js';
 import { buildEventRankingReportModel } from '../lib/eventRankingReportModel.js';
@@ -306,7 +306,7 @@ function fetchBroadcasterProfileFresh(uid) {
 }
 
 /** @param {WatchMetaSnapshot|null} snapshot @param {string} liveId */
-async function resolveBroadcasterProfileModel(snapshot, liveId) {
+async function resolveBroadcasterProfileModel(snapshot, liveId, isVideoReport = false) {
   const lid = String(liveId || '').trim().toLowerCase();
   let stored = null;
   try {
@@ -319,6 +319,17 @@ async function resolveBroadcasterProfileModel(snapshot, liveId) {
     stored = null;
   }
   const raw = mergeBroadcasterProfileRaw(snapshot, stored);
+  if (isVideoReport && String(snapshot?.platform || '') !== 'niconico') {
+    // 動画・録画: 保存したプロフィール(登録者の標本を書くときにできる)の名前・住所を混ぜず、スナップショット(=動画のカードにそろえた値)を使う。
+    //   数値 ID は YouTube などの仮の番号なので、ニコ生の公式プロフィールを取りに行かない。
+    return normalizeBroadcasterProfileModel({
+      // 仮の番号をニコ生のユーザーページへのリンクにしない(ニコ動の動画だけ番号がニコ生の ID)
+      broadcasterUserId: /^https:\/\/www\.nicovideo\.jp\//.test(String(snapshot?.broadcasterPageUrl || '')) || /^(sm|so|nm)\d+$/.test(String(snapshot?.platformFacts?.videoId || '')) ? snapshot?.broadcasterUserId || '' : '',
+      broadcasterName: snapshot?.broadcasterName || '',
+      broadcasterIconUrl: snapshot?.broadcasterIconUrl || '',
+      broadcasterPageUrl: snapshot?.broadcasterPageUrl || '',
+    });
+  }
   // v0.1.1670: 配信者の数値ID があれば、公式プロフィールを取り直して重ねる(名前・アイコン・自己紹介・SNS・経験値・フォロワー等)。
   const uid = String(raw.broadcasterUserId || '').trim();
   if (/^\d{1,18}$/.test(uid)) {
@@ -862,6 +873,10 @@ async function runExport(lid) {
     }
     if (videoCardWrap && !snapshot) snapshot = /** @type {WatchMetaSnapshot|null} */ (/** @type {unknown} */ (videoCardExportSnapshot(videoCardWrap)));
   }
+  // 2026-12-17: 動画・録画のレポートの配信者・題・登録者数は、横の欄と同じ動画のカードにそろえる(alignVideoReportWithCard)。
+  //   watch のスナップショットがあると、カードの頭(表示名・チャンネルの住所・アイコン)がレポートに届いていなかった。
+  const videoAlign = alignVideoReportWithCard(snapshot, videoCardWrap);
+  if (videoAlign.isVideo) snapshot = /** @type {WatchMetaSnapshot|null} */ (videoAlign.snapshot);
 
   // 人数の標本と終わった時刻は、ほかの読み込みと並べて先に聞いておく(裏方への問い合わせで書き出しを待たせない)
   const followerRead = followerSamplesForExport(lid, snapshot);
@@ -1088,7 +1103,7 @@ async function runExport(lid) {
           return null;
         }
       })(),
-      resolveBroadcasterProfileModel(snapshot, lid)
+      resolveBroadcasterProfileModel(snapshot, lid, videoAlign.isVideo)
     ]);
     mktProf.mark('parallel_io');
 
@@ -1112,7 +1127,13 @@ async function runExport(lid) {
     // v0.1.1712〜: メディアキットを分析レポートの1章として同じ HTML に入れる(タブ・iframe は使わない)。失敗・打ち切りでも分析レポートは必ず出す(fail-soft)。
     //   応援者の名前は、分析レポートと同じ「共有用に伏せる」設定に従う。
     setWaitStageText('メディアキットをまとめています…', 85);
-    const { samples: followerSamples, endedAtMs: followerEndedAtMs } = await followerRead;
+    const followerReadResult = await followerRead;
+    // 動画・録画の登録者数は、ページの公式の数(動画のカード→スナップショット)だけを使う。標本には別のチャンネルの数が混ざることがある。
+    //   公式の数が無ければ出さない(標本で埋めない)。
+    const followerSamples = videoAlign.isVideo
+      ? (videoAlign.followerCount != null ? [{ at: 1, count: videoAlign.followerCount, rounded: false, source: 'page-count' }] : [])
+      : followerReadResult.samples;
+    const followerEndedAtMs = videoAlign.isVideo ? null : followerReadResult.endedAtMs;
     let mediaKitHtml = '';
     try {
       const kit = await withTimeout(
