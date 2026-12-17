@@ -51,7 +51,7 @@ describe('normalizeTailRowsForDisplay', () => {
 });
 
 describe('readAllCommentsForLive (多段ソース優先順)', () => {
-  it('IDB に行があれば IDB を最優先(本体・テールは読まない。読むのは取り置きのキーだけ)', async () => {
+  it('IDB に行があれば IDB を最優先(本体・テールは読まない。読むのは取り置きと視聴スナップショット(時刻の読み直し)のキーだけ)', async () => {
     /** @type {string[]} */
     const asked = [];
     const out = await readAllCommentsForLive(LV, {
@@ -60,7 +60,7 @@ describe('readAllCommentsForLive (多段ソース優先順)', () => {
       nowMs: NOW
     });
     expect(out).toEqual([{ text: 'fromIdb' }]);
-    expect(asked).toEqual([`nls_swbf_staged_${LV}`]);
+    expect(asked).toEqual([`nls_swbf_staged_${LV}`, `nls_watch_snapshot_${LV}`]);
   });
 
   it('IDB 空(null)なら chrome.storage チャンク→テールを連結', async () => {

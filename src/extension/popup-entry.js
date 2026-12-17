@@ -535,6 +535,7 @@ import { mergeProgramStatsWatchIntoWatchMetaSnapshot } from '../lib/mergeProgram
 import { buildWatchMetaCardAudienceViewModel } from '../lib/buildWatchMetaCardAudienceViewModel.js';
 import { createAppliedEntriesMemo } from '../lib/appliedEntriesMemo.js';
 import { mergeTailRowsIntoDisplay } from '../lib/mergeTailRowsIntoDisplay.js';
+import { correctBeginBasedVposRowsForSnapshot } from '../lib/vposBase.js';
 import {
   EXPORT_COMMENT_READ_TIMEOUT_MS,
   normalizeTailRowsForDisplay as normalizeTailRowsForDisplayShared,
@@ -5321,9 +5322,8 @@ function reconcileStoredOwnPostedEntries(entries, liveId) {
  * @returns {PopupCommentEntry[]}
  */
 function buildDisplayCommentEntries(entries, liveId) {
-  const list = Array.isArray(entries)
-    ? entries.filter((entry) => Boolean(String(entry?.text || '').trim()))
-    : [];
+  // 配信開始に vpos を足して保存した行は、表示するときだけ vposBaseTime 基準の時刻に(lib/vposBase.js・保存は書き換えない)
+  const list = Array.isArray(entries) ? correctBeginBasedVposRowsForSnapshot(entries, watchMetaCache.snapshot, liveId).filter((entry) => Boolean(String(entry?.text || '').trim())) : [];
   const lid = String(liveId || '').trim().toLowerCase();
   if (!lid || !selfPostedRecentsCache.length) return list;
 
