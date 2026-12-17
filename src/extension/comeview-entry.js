@@ -284,6 +284,10 @@ let _fullRefreshForceBottom = false;
 let _fullRefreshRunning = false;
 /** @type {Array<Record<string, unknown>>} */
 let _tailRows = [];
+/** その配信の視聴スナップショット(テールの時刻を読むときだけ vposBaseTime 基準に直す・保存は書き換えない) */
+let _watchSnapshot = null;
+/** @param {unknown[]} rows */
+const fixTailTimes = (rows) => correctBeginBasedVposRowsForSnapshot(/** @type {any[]} */ (rows), _watchSnapshot, _liveId);
 /** @type {Array<Record<string, unknown>>} */
 let _giftRows = [];
 /** @type {Array<Record<string, unknown>>|null} */
@@ -614,6 +618,7 @@ async function switchToLiveId(nextLiveId) {
   void _livePush.ensure(); // P5b: 新しい配信の watch タブへ繋ぎ直す
   _seenGiftAtBySig.clear();
   _tailRows = [];
+  _watchSnapshot = null;
   _giftRows = [];
   _canonicalReconciled = false;
   _voiceQueue = [];
@@ -2532,6 +2537,7 @@ async function performFullRefresh(forceBottom) {
   const tKey = tailStorageKey(lv);
   const giftKey = `nls_gift_events_${lv}`;
   const pinKey = comeviewPinStorageKey(lv);
+  const snapKey = watchSnapshotStorageKey(lv);
   let bag = {};
   try {
     // v0.1.784 コメビュ凍結の根治: performFullRefresh は requestFullRefresh の while ループ内で
@@ -2547,6 +2553,7 @@ async function performFullRefresh(forceBottom) {
         tKey,
         giftKey,
         pinKey,
+        snapKey,
         COMEVIEW_USER_NOTES_KEY,
         KEY_USER_COMMENT_PROFILE_CACHE
       ]),
@@ -2558,7 +2565,8 @@ async function performFullRefresh(forceBottom) {
 
   const prevTailRows = _tailRows;
   const prevGiftRows = _giftRows;
-  _tailRows = Array.isArray(bag[tKey]) ? bag[tKey] : [];
+  _watchSnapshot = bag[snapKey] || null;
+  _tailRows = fixTailTimes(Array.isArray(bag[tKey]) ? bag[tKey] : []);
   _giftRows = readStoredGiftEvents(bag[giftKey]);
   _userNotes = normalizeComeviewUserNotes(bag[COMEVIEW_USER_NOTES_KEY]);
   _profileCache = normalizeUserCommentProfileMap(bag[KEY_USER_COMMENT_PROFILE_CACHE]);
@@ -2680,7 +2688,8 @@ function capComeviewHotTail(rows) {
 }
 
 function processHotSnapshots(nextTail, nextGifts) {
-  const tail = capComeviewHotTail(nextTail);
+  // テールの時刻も正本と同じく読むときだけ直す。前のテールも同じ基準で直してから比べる(基準が後から届いても全部を新着と数えない)
+  const tail = fixTailTimes(capComeviewHotTail(nextTail));
   const gifts = readStoredGiftEvents(nextGifts);
   if (_paused || document.hidden || _fullRefreshRunning) {
     _deferredTailRows = tail;
@@ -2692,7 +2701,7 @@ function processHotSnapshots(nextTail, nextGifts) {
   //   コメント=commentNo(テール/IDB/再キャプチャで唯一安定)・ギフト=内容sig±90秒。
   //   capturedAt 違いの再キャプチャ複製や、整合リフレッシュ済み行の再appendを防ぐ。
   const addedComments = filterUnseenComeviewComments(
-    pickAppendedComeviewSnapshotRows(_tailRows, tail, 'comment'),
+    pickAppendedComeviewSnapshotRows(fixTailTimes(_tailRows), tail, 'comment'),
     _seenCommentNos
   );
   const addedGifts = pickUnseenComeviewGifts(
@@ -2945,6 +2954,8 @@ function wireStorageChanges() {
     const tKey = _liveId ? tailStorageKey(_liveId) : '';
     const giftKey = _liveId ? `nls_gift_events_${_liveId}` : '';
     const pinKey = _liveId ? comeviewPinStorageKey(_liveId) : '';
+    const snapKey = _liveId ? watchSnapshotStorageKey(_liveId) : '';
+    if (snapKey && changes[snapKey]) _watchSnapshot = changes[snapKey].newValue || null;
     // 配信切替に追従(?lv= 明示窓は固定)。watch タブが別配信へ移ったら自動で新配信を読む。
     if (!_explicitLiveId && changes[KEY_LAST_WATCH_URL]) {
       const next = comeviewLiveIdFromUrl(changes[KEY_LAST_WATCH_URL].newValue);
