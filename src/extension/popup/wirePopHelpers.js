@@ -36,7 +36,7 @@ export const POP_HELPERS_CSS = `
     user-select: none;
   }
   /* 狭い横の欄(幅 360 前後)でも1行に収める。 */
-  @container (max-width: 380px) {
+  @container (width <= 380px) {
     .nl-compose-quick-toolbar .nl-pop-helpers button {
       font-size: 9px;
       letter-spacing: -0.05em;
