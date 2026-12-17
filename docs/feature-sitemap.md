@@ -410,7 +410,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 400</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 406</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -463,10 +463,12 @@
 - `src/extension/hydrateNicoVideoVenueMore.js` — 横の欄の気持ちの色の一覧を、押した分だけ足して描く(v0.1.2308)。
 - `src/extension/live-total-entry.js` — `/live/total/` 総合ランキング(ニコ生・ギフト/広告/コメント)の描画。
 - `src/extension/pageCaptureGaugePaint.js` — 詳しい状況の取り込み計器を、既存の再描画の中で描く(新しいタイマーなし)。
+- `src/extension/popScrollKeyForwarders.js` — 横の欄(POP)の外で押されたスクロールキーを、POP の中へ転送する。
 - `src/extension/popup/influenceLane.js` — ポップアップの顔レーンへ、影響力の印を付ける。
 - `src/extension/popup/nlMainScrollGuard.js` — `.nl-main` のユーザー操作・最下部貼り付き状態を管理し、refresh で閲覧位置を奪わないようにする。
 - `src/extension/popup/renderAcquisitionDashboard.js` — renderAcquisitionDashboard — 開発者モニタの「データ取得率」ダッシュボードを描く。
 - `src/extension/popup/videoBoardScrollAnchor.js` — 動画ボード(#nlsb-viewer-behavior-board)や「▼ 続きを見る」の追記で
+- `src/extension/popup/wirePopKeyboardScroll.js` — 横の欄(POP)をキーボードで上下できるようにする。
 - `src/extension/story/laneContentLod.js` — 応援レーンの【中身LOD】— 枠は残す。中身だけ空にする。
 - `src/extension/story/virtualFaceLaneDom.js` — 顔グリッド仮想化の DOM 取り付け（スクロール枠の計測・余白・聞き取り）。
 - `src/extension/venue-crowd-worker-entry.js` — 会場の群衆(光の海)を別スレッドで描く専用 Worker(2026-12-06 遅い PC)。
@@ -480,6 +482,7 @@
 - `src/extension/venueHeaderFoldMount.js` — 「ほか N件」の開閉をこの PC に残す。ボタンと件数は lib の venueHeaderFold.js。
 - `src/extension/venueInfluenceMark.js` — 会場の吹き出しへ、影響力の印を付ける。初めて付いた5秒だけ色を濃くし、読み上げは設定がオンのときだけ。
 - `src/extension/venueKeyScroll.js` — 2026-12-16 りんく(タッチパッドのノートPC)「マウスなしでも会場を動かせるように」。
+- `src/extension/venueMoveDrag.js` — 会場の箱を上の持ち手で動かす配線。位置の計算は lib の venueMoveDrag.js。
 - `src/extension/venueOfficialBoard.js` — 会場の「応援者トップ」の右に、そのサービス公式の応援ランキング(上位3人)を出す(DOM の配線)。
 - `src/extension/venuePickupDrag.js` — v0.1.1899 PICK UP の吹き出しをドラッグで動かし、位置を覚える(りんく「ドラッグでうごかせるようにしておきたい」)。
 - `src/extension/venueSeatDrag.js` — 席の上を押したまま動かすと会場が縦に送れる。判定は lib の venueDragScroll.js。
@@ -526,6 +529,7 @@
 - `src/lib/comeviewTimelineDiff.js` — コメビュの「整合(reconcile)」を差分で描くための純関数。
 - `src/lib/comeviewUserNotes.js` — v0.1.667: コメビュのユーザー詳細(わんコメ式 ニックネーム/ラベル/メモ)の純ロジック。
 - `src/lib/comeviewWindowGeometry.js` — コメビュ別窓／OBS窓の「大きさと位置を覚える」純関数。
+- `src/lib/comeviewWindowPlacement.js` — 会場の「コメビュ」で開く別窓の位置と高さ。
 - `src/lib/commentKindnessDisplayModel.js` — やさしさナッジ（コメント送信前の言い換え促し）の「表示モデル」を導出する純関数。
 - `src/lib/commentPostWatchTarget.js` — コメント送信コンテキストだけを、表示用の「実質アクティブ watch」判定から分離して解決する。
 - `src/lib/commentSummary.js` — v0.1.508: コメント記録の「軽量サマリ（0 秒表示）」純関数群。
@@ -659,6 +663,7 @@
 - `src/lib/phoneVenueModel.js` — v0.1.1739: スマホの「かんたん会場モード」の中身(純関数)。
 - `src/lib/pickTickerHighlight.js` — コメントティッカーに「留める1件」を選ぶ純関数(v0.1.1226)。
 - `src/lib/platform/venuePagePlatform.js` — 視聴ページの中の会場(yt-venue-inline.js)が、いまどのサービスのページで動いているか(純関数)
+- `src/lib/popScrollKeyForward.js` — 横の欄(POP)の外に焦点があるときのスクロールキーを、POP の中へ転送する決まり。
 - `src/lib/popupAvatarResolver.js` — v0.1.206 Phase B: popup 表示の avatar URL を統一的に解決する純関数。
 - `src/lib/popupCelebrationGate.js` — popup / watch 埋め込みパネル再描画時の応援演出ゲート（単一の開幕判定）。
 - `src/lib/popupContextBarModel.js` — popup 上部の接続コンテキスト表示・復旧バー表示・stat 表面状態の純粋ロジック。
@@ -744,6 +749,7 @@
 - `src/lib/venueMirrorAvatarEnrich.js` — 会場行の avatar を「①の実描画鏡(laneMirror)が解決済みの顔URL」で
 - `src/lib/venueMirrorIntakeDiag.js` — venueMirrorIntakeDiag — 会場が鏡を「受け取れているか」を経路ごとに数える純関数(v0.1.1317)。
 - `src/lib/venueModeCensus.js` — 会場モード専用の計器(純関数)。
+- `src/lib/venueMoveDrag.js` — 会場の箱を上の持ち手で動かすときの位置の計算（純粋）。
 - `src/lib/venueOfficialBoardView.js` — 会場の「応援者トップ」の横に出す、そのサービス公式の応援ランキング(上位)の見た目の材料。
 - `src/lib/venueOpenCache.js` — 「会場モードが開いているか」を安く保持する。
 - `src/lib/venueOpenLatency.js` — 会場モードの「開いてから見えるまで」を分解して観測する純関数(v0.1.1207)。
@@ -1946,14 +1952,15 @@
 - `v0.1.2515` 2026-12-17 — マーケ分析のギフトサブの数を横の欄にそろえました
 - `v0.1.2510` 2026-12-16 — ポップアップとレポートの人数・件数がそろいました
 
-### 📥 コメント取得 (5版)
+### 📥 コメント取得 (4版)
 - `v0.1.2519` 2026-12-17 — コメント数をどの画面でも同じ決まりで数えます
 - `v0.1.2518` 2026-12-17 — 来場者数をどの画面でも同じ決まりで数えます
 - `v0.1.2512` 2026-12-17 — マーケ分析の長さの名前をレポートとそろえました
 - `v0.1.2510` 2026-12-16 — ポップアップとレポートの人数・件数がそろいました
-- `v0.1.2507` 2026-12-16 — 大きな配信でギフトと過去ログの古い分が消えないように
 
-### 🏟 会場・席 (10版)
+### 🏟 会場・席 (12版)
+- `v0.1.2528` 2026-12-17 — 会場を上の持ち手で動かせるようになりました
+- `v0.1.2527` 2026-12-17 — コメビュを開いても会場の下の操作が押せます
 - `v0.1.2526` 2026-12-17 — 大きな記録でも送った直後の「送信中」の行が出ます
 - `v0.1.2525` 2026-12-17 — 動画のマーケレポートを横の欄とそろえ、コメントした人の人数を出す
 - `v0.1.2523` 2026-12-17 — コメビュの新着と会場の発言一覧も時刻を直します
@@ -1965,13 +1972,11 @@
 - `v0.1.2510` 2026-12-16 — ポップアップとレポートの人数・件数がそろいました
 - `v0.1.2509` 2026-12-16 — レポートの総コメント数がマーケ分析とそろいました
 
-### 🎁 ギフト (6版)
+### 🎁 ギフト (4版)
 - `v0.1.2516` 2026-12-17 — ギフトサブの時刻と単位を見やすくしました
 - `v0.1.2515` 2026-12-17 — マーケ分析のギフトサブの数を横の欄にそろえました
 - `v0.1.2514` 2026-12-17 — YouTube のマーケ分析のメンバーギフトを横の欄の数にそろえました
 - `v0.1.2512` 2026-12-17 — マーケ分析の長さの名前をレポートとそろえました
-- `v0.1.2508` 2026-12-16 — 大きな配信でギフトの送り主が数から消えないように
-- `v0.1.2507` 2026-12-16 — 大きな配信でギフトと過去ログの古い分が消えないように
 
 ### 🧊 storage安定 (1版)
 - `v0.1.2521` 2026-12-17 — モデレーターが消したYouTubeコメントを数えない

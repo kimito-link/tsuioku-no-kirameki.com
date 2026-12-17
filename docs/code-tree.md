@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1674 件
+## ⚠️ 役割コメントが無いソース 18 / 1680 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1309,7 +1309,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3561)
+- 📁 **src/** (3571)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1346,8 +1346,8 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (234)
-    - 📁 **popup/** (38)
+  - 📁 **extension/** (238)
+    - 📁 **popup/** (40)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
         - `devMonitorExport.test.js`
@@ -1379,6 +1379,8 @@
       - `wireModerationActions.test.js`
       - `wireMoodPrefsControls.js` — 詳細設定「場の空気」の2つのチェック(正本の値は moodPrefs.js)。
       - `wirePanelVoiceReadingButton.js` — パネルの「読み上げ」を会場と同じ ON/OFF にする。
+      - `wirePopKeyboardScroll.js` — 横の欄(POP)をキーボードで上下できるようにする。
+      - `wirePopKeyboardScroll.test.js`
       - `wireVoiceChorusToggle.js` — ポップアップの「合唱」の配線(2026-11-12)。
       - `wireVoiceGpuTip.js` — ポップアップの読み上げ欄に出す「VOICEVOX を GPU にすると速くなる」案内の配線(2026-11-03 りんく「POP とか会場モードに記載すべき」)。
       - `wireVoiceGpuTip.test.js`
@@ -1484,6 +1486,7 @@
     - `phoneVoice.wiring.test.js`
     - `phoneVoicePublisher.js` — v0.1.1740: status.html?publisher=1 の「スマホへ声を送る係」の配線(本物の VOICEVOX・WebCodecs・chrome.storage・fetch)。
     - `phoneVoiceResumePlay.test.js`
+    - `popScrollKeyForwarders.js` — 横の欄(POP)の外で押されたスクロールキーを、POP の中へ転送する。
     - `popup-entry.js` — ポップアップ UI 本体。応援レーン描画・HTMLレポート生成・各種診断/共有のまとめ役。
     - `popupAvatarRetry.wiring.test.js`
     - `popupBackfillCompleteState.wiring.test.js`
@@ -1538,6 +1541,7 @@
     - `venueInfluenceMark.test.js`
     - `venueKeyScroll.js` — 2026-12-16 りんく(タッチパッドのノートPC)「マウスなしでも会場を動かせるように」。
     - `venueLaneEmptyKeep.wiring.test.js`
+    - `venueMoveDrag.js` — 会場の箱を上の持ち手で動かす配線。位置の計算は lib の venueMoveDrag.js。
     - `venueOfficialBoard.js` — 会場の「応援者トップ」の右に、そのサービス公式の応援ランキング(上位3人)を出す(DOM の配線)。
     - `venueOfficialBoard.test.js`
     - `venuePickupDrag.js` — v0.1.1899 PICK UP の吹き出しをドラッグで動かし、位置を覚える(りんく「ドラッグでうごかせるようにしておきたい」)。
@@ -1766,7 +1770,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3123)
+  - 📁 **lib/** (3129)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2676,6 +2680,8 @@
     - `comeviewVoiceSettingsFollow.wiring.test.js`
     - `comeviewWindowGeometry.js` — コメビュ別窓／OBS窓の「大きさと位置を覚える」純関数。
     - `comeviewWindowGeometry.test.js`
+    - `comeviewWindowPlacement.js` — 会場の「コメビュ」で開く別窓の位置と高さ。
+    - `comeviewWindowPlacement.test.js`
     - `commentChunkModeFailOpen.wiring.test.js`
     - `commentChunkStore.js` — v0.1.509: コメント本体の「追記専用チャンク分割」純関数群＋ストレージ orchestration。
     - `commentChunkStore.test.js`
@@ -3884,6 +3890,8 @@
     - `pollUntil.extra.test.js`
     - `pollUntil.js` — 再読み込み直後など DOM が遅れて現れるまで待つ（純粋な間隔ポーリング）
     - `pollUntil.test.js`
+    - `popScrollKeyForward.js` — 横の欄(POP)の外に焦点があるときのスクロールキーを、POP の中へ転送する決まり。
+    - `popScrollKeyForward.test.js`
     - `popupAiDiagOrchestrator.js` — v0.1.211: popup「AI 診断」ボタンのオーケストレータ純関数。
     - `popupAiDiagOrchestrator.test.js`
     - `popupAvatarResolver.js` — v0.1.206 Phase B: popup 表示の avatar URL を統一的に解決する純関数。
@@ -4612,6 +4620,8 @@
     - `venueMirrorIntakePipeline.test.js`
     - `venueModeCensus.js` — 会場モード専用の計器(純関数)。
     - `venueModeCensus.test.js`
+    - `venueMoveDrag.js` — 会場の箱を上の持ち手で動かすときの位置の計算（純粋）。
+    - `venueMoveDrag.test.js`
     - `venueOfficialBoardView.js` — 会場の「応援者トップ」の横に出す、そのサービス公式の応援ランキング(上位)の見た目の材料。
     - `venueOfficialBoardView.test.js`
     - `venueOpenCache.js` — 「会場モードが開いているか」を安く保持する。
