@@ -71,10 +71,38 @@ export function videoCardExportComments(wrap, liveId, opts = {}) {
   if (!card) return [];
   const lid = String(liveId || '').trim().toLowerCase();
   if (Array.isArray(card.videoRows) && card.videoRows.length) {
+    // 2026-12-17: ニコニコ動画の videoRows は名前が空で、投稿者は nvc: の番号しか持たない。
+    //   同じカードの人ごとの行(behavior.rows)が持つ名前と数字の ID を、コメントの番号で引き当てる（横の欄と同じ名前）。
+    const byComment = new Map();
+    for (const p of Array.isArray(card.behavior?.rows) ? card.behavior.rows : []) {
+      if (!p || typeof p !== 'object' || !Array.isArray(p.comments)) continue;
+      for (const c of p.comments) {
+        const cid = String(c?.id || '').trim();
+        if (cid && !byComment.has(cid)) byComment.set(cid, p);
+        for (const rep of Array.isArray(c?.replies) ? c.replies : []) {
+          const rid = String(rep?.id || '').trim();
+          if (rid && !byComment.has(rid)) byComment.set(rid, p);
+        }
+      }
+    }
     return card.videoRows
       .filter((/** @type {any} */ r) => r && typeof r === 'object' && String(r.text || '').trim())
       .slice(-VIDEO_ROWS_CAP)
-      .map((/** @type {any} */ r, /** @type {number} */ i) => exportCommentFromStoredRow(r, i, lid));
+      .map((/** @type {any} */ r, /** @type {number} */ i) => {
+        const out = exportCommentFromStoredRow(r, i, lid);
+        if (String(out.nickname || '').trim()) return out;
+        const p = byComment.get(String(r.id || '').trim());
+        // 人ごとの行に無い古いコメントも、投稿者がハッシュ(nvc:)なら画面と同じ「名無しさん」
+        if (!p) return /^nvc:/.test(String(r.channelId || '')) ? { ...out, nickname: '名無しさん', name: '名無しさん' } : out;
+        const name = String(p.name || '').trim().slice(0, 80);
+        const pid = String(p.id || '').trim();
+        return {
+          ...out,
+          ...(name ? { nickname: name, name } : {}),
+          ...(/^\d{1,18}$/.test(pid) ? { userId: pid, channelId: pid } : {}),
+          ...(!out.avatarUrl && /^https:\/\//i.test(String(p.avatarUrl || '')) ? { avatarUrl: String(p.avatarUrl) } : {}),
+        };
+      });
   }
   const now = Number(opts.nowMs) > 0 ? Math.floor(Number(opts.nowMs)) : Number(wrap.at) > 0 ? Math.floor(Number(wrap.at)) : 0;
   const people = Array.isArray(card.behavior?.rows) ? card.behavior.rows : [];
@@ -182,4 +210,67 @@ export function videoPageMarketingId(identity) {
   if (!cardOf(wrap) || videoCardKey(wrap) !== String(identity.key || '').trim()) return '';
   if (videoCardCommentRowCount(wrap) < 1) return '';
   return videoCardMarketingId(wrap);
+}
+
+/**
+ * ページの題から、タブの題に付く飾り(先頭の通知の数「(21) 」と、末尾の「 - YouTube」などのサービス名)を外す。
+ * @param {unknown} title
+ */
+export function cleanVideoPageTitle(title) {
+  return String(title || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^\(\d+\+?\)\s*/, '')
+    .replace(/\s+[-|｜]\s*(YouTube|Twitch|ニコニコ動画|ニコニコ|Niconico|TWITCASTING|TwitCasting|ツイキャス|Kick|KICK|TikTok|SHOWROOM|OPENREC.*|ABEMA|ミクチャ.*|ふわっち|WhoWatch|whowatch)\s*$/i, '')
+    .trim();
+}
+
+/**
+ * 動画・録画のマーケHTML の「誰の・何の動画か」と登録者数を、横の欄が見ている動画のカードにそろえる。
+ *   watch のスナップショットは配信のまとめ(summary)から作るので、YouTube の動画では配信者名が空のとき @ハンドルで埋まり
+ *   (表示名と違う)、登録者の標本にはページ送りの途中で別のチャンネルの数が混ざることがあった(2026-12-17 りんく
+ *   「レポートがあってない」: 表示名 hyu rhtgy・登録者 326 人の動画で、レポートは @ハンドル・14.1万人)。
+ *   ライブのスナップショット(contentKind が video / live_replay でない)は変えない。
+ * @param {any} snapshot
+ * @param {any} wrap この ID の動画のカード(無ければ null)
+ * @returns {{ snapshot: any, isVideo: boolean, followerCount: number | null, profile: null | { nickname: string, avatarUrl: string, pageUrl: string } }}
+ */
+export function alignVideoReportWithCard(snapshot, wrap) {
+  const snap = snapshot && typeof snapshot === 'object' ? snapshot : null;
+  const kind = String(snap?.platformFacts?.contentKind || '').trim();
+  const card = cardOf(wrap);
+  const cardIsVideo = !!card && (card.kind === 'video' || !!card.platform);
+  const isVideo = kind === 'video' || kind === 'live_replay' || (!kind && cardIsVideo && !!snap?.platformFacts);
+  if (!snap || !isVideo) return { snapshot, isVideo: false, followerCount: null, profile: null };
+  const head = cardIsVideo && card.head && typeof card.head === 'object' ? card.head : null;
+  const channelName = String(head?.channelName || (cardIsVideo ? card.ownerName : '') || '').trim();
+  const channelUrl = String(head?.channelUrl || '').trim();
+  const channelIcon = String(head?.channelIconUrl || (cardIsVideo ? card.ownerIconUrl : '') || '').trim();
+  const cardTitle = cleanVideoPageTitle(head?.title || (cardIsVideo ? card.title : '') || '');
+  const facts = cardIsVideo && card.facts && typeof card.facts === 'object' ? card.facts : {};
+  const cardFollowers = videoMetricCount(facts.followers);
+  const snapFollowers = videoMetricCount(snap.platformFacts?.followerCount);
+  const followerCount = cardFollowers ?? snapFollowers;
+  const next = {
+    ...snap,
+    title: cardTitle || cleanVideoPageTitle(snap.title),
+    broadcastTitle: cardTitle || cleanVideoPageTitle(snap.broadcastTitle || snap.title),
+    ...(channelName ? { broadcasterName: channelName } : {}),
+    ...(channelUrl ? { broadcasterPageUrl: channelUrl } : {}),
+    ...(/^https:\/\//.test(channelIcon) ? { broadcasterIconUrl: channelIcon } : {}),
+    ...(head ? { videoHead: { channelName: String(head.channelName || ''), channelUrl, subscribersText: String(head.subscribersText || ''), description: String(head.description || '') } } : {}),
+    ...(Array.isArray(cardIsVideo ? card.related : null) && card.related.length && !Array.isArray(snap.relatedVideos) ? { relatedVideos: card.related } : {}),
+    platformFacts: {
+      ...(snap.platformFacts && typeof snap.platformFacts === 'object' ? snap.platformFacts : {}),
+      ...(followerCount != null ? { followerCount } : {}),
+    },
+  };
+  return {
+    snapshot: next,
+    isVideo: true,
+    followerCount,
+    profile: channelName || channelUrl || channelIcon
+      ? { nickname: channelName, avatarUrl: /^https:\/\//.test(channelIcon) ? channelIcon : '', pageUrl: channelUrl }
+      : null,
+  };
 }

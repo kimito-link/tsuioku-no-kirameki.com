@@ -234,7 +234,23 @@ export function mergeArchivedExportComments(primary, archived) {
     if (id) ids.add(id);
     sigs.add(`${String(c.userId || '')}\u0000${String(c.text || '')}`);
   }
-  const out = [...arch];
+  // 2026-12-17: 控えの行に名前が無いとき(ニコニコ動画は控えの名前が空)、カードの同じコメントの名前・数字の ID を使う
+  const baseById = new Map();
+  for (const c of base) {
+    if (!c || typeof c !== 'object') continue;
+    const id = String(c.commentId || c.id || '');
+    if (id && !baseById.has(id)) baseById.set(id, c);
+  }
+  const out = arch.map((c) => {
+    if (String(c.nickname || c.name || '').trim()) return c;
+    const b = baseById.get(String(c.commentId || c.id || ''));
+    if (!b || !String(b.nickname || b.name || '').trim()) {
+      return /^nvc:/.test(String(c.channelId || c.userId || '')) ? { ...c, nickname: '名無しさん', name: '名無しさん' } : c;
+    }
+    const name = String(b.nickname || b.name).trim();
+    const bid = String(b.userId || '').trim();
+    return { ...c, nickname: name, name, ...(/^\d{1,18}$/.test(bid) ? { userId: bid, channelId: bid } : {}) };
+  });
   for (const c of base) {
     if (!c || typeof c !== 'object') continue;
     const id = String(c.commentId || c.id || '');

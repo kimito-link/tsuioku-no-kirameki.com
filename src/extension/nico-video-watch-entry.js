@@ -22,6 +22,7 @@ import { compactVideoWatchCardForStorage } from '../lib/videoWatch/videoWatchCar
 import { createNicoVideoCommentWalk, nicoWalkRowKey } from '../lib/niconico/nicoVideoCommentWalk.js';
 import { publishVodFeedState, onVodFeedRequest } from '../lib/videoWatch/vodVenueCommentFeed.js';
 import { createVodAutoFeedGuard } from '../lib/videoWatch/vodAutoFeed.js';
+import { scheduleNicoVideoCommenterFollowers } from './influenceCacheClient.js';
 
 /** 横の欄(viewerBehaviorBoardPaint.js)が既存の見回りで送る「読み直して」の合図 */
 const VIDEO_WATCH_REREAD_MESSAGE = 'NLS_VIDEO_WATCH_REREAD';
@@ -230,6 +231,17 @@ const rememberedIds = new Set();
  * @param {string} videoId
  * @param {any[]} authors
  */
+/**
+ * 2026-12-17: ニコニコ動画のコメントした人のフォロワー数も、ライブと同じプロフィール取得（裏方経由）で控える。
+ * 数字の ID の人だけ。取れなければ何も出さない（数は作らない）。
+ * @param {any[]} authors
+ */
+
+/**
+ * @param {string} ownerId
+ * @param {string} videoId
+ * @param {any[]} authors
+ */
 function rememberVideoCommenters(ownerId, videoId, authors) {
   const owner = String(ownerId || '').trim();
   const vid = String(videoId || '').trim();
@@ -317,6 +329,7 @@ function refresh() {
         }
       }
       rememberVideoCommenters(meta.ownerId, videoId, authors);
+      scheduleNicoVideoCommenterFollowers(card?.behavior?.rows || authors);
     } catch {
       /* カードが出せなくても視聴は続く */
     }

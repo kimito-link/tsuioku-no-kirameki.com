@@ -3743,20 +3743,20 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
       return [...formatEstimatedViewerSpendDisplays(estimateNiconicoGiftSpendJpy(nicoGiftPts)),
         { key: nicoTh.key, label: nicoTh.label, text: nicoTh.text, title: nicoTh.title, note: nicoTh.note, sourceUrl: '', asOf: '' }];
     }
-    const viewer = formatEstimatedViewerSpendDisplays(estimateViewerSpendFromComments(view.id, commentsRaw));
+    const viewer = formatEstimatedViewerSpendDisplays(estimateViewerSpendFromComments(view.id, allCommentsRaw));
     // 配信者の受取（推定）。公式の率・単価があるサービス(YouTube・Kick・Twitch)だけ金額、ほかは理由つきの「—」(v0.1.2227)
     if (!MARKETING_TAKE_HOME_PLATFORMS.has(view.id)) return viewer;
-    const th = formatStreamerTakeHomeDisplay(view.id, estimateStreamerTakeHomeFromComments(view.id, commentsRaw));
+    const th = formatStreamerTakeHomeDisplay(view.id, estimateStreamerTakeHomeFromComments(view.id, allCommentsRaw));
     return [...viewer, { key: th.key, label: th.label, text: th.text, title: th.title, note: th.note, sourceUrl: th.sourceUrl, asOf: th.asOf }];
   })();
   // v0.1.2207: 前回までの配信との応援の比較(同じサービスの直近 4 配信まで・同じ式)。重い書き出しでは計算しない。
   const supportCompare = view && opts.slimForHeavyExport !== true
-    ? buildSupportCompareRows(view.id, commentsRaw, pastBroadcasts)
+    ? buildSupportCompareRows(view.id, allCommentsRaw, pastBroadcasts)
     : null;
   yield;
   const supportArrivalHtml = sectionSupportArrivalHtml({
     platformId: view ? view.id : 'niconico',
-    comments: commentsRaw,
+    comments: allCommentsRaw,
     giftEvents: view ? [] : giftEventsForAnalytics,
     startedAtMs: typeof opts.programStartAtMs === 'number' ? opts.programStartAtMs : undefined,
     maskShare,
@@ -3766,7 +3766,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   const speechReactionHtml = sectionSpeechReactionHtml({
     platformId: view ? view.id : 'niconico',
     speechLog: opts.speechLog,
-    comments: commentsRaw,
+    comments: allCommentsRaw,
     giftEvents: view ? [] : giftEventsForAnalytics,
     maskShare,
   });
@@ -3788,7 +3788,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     liveId: r.liveId,
     platformId: view ? view.id : 'niconico',
     contentKind,
-    comments: commentsRaw,
+    comments: allCommentsRaw,
     pastBroadcasts,
     // 同じ配信者の配信だと確かめられた過去の配信(「今回は見かけなかった人」はこれだけで数える)。
     pastSameBroadcasterLiveIds: Array.isArray(opts.pastSameBroadcasterLiveIds) ? opts.pastSameBroadcasterLiveIds : undefined,
@@ -3796,7 +3796,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     pageCount,
     visitorCount: view ? undefined : (audienceGap && audienceGap.totalVisitors > 0 ? audienceGap.totalVisitors : opts.visitorCount),
     concurrentPeak: concurrentPeak && Number(concurrentPeak.peakValue) > 0 ? concurrentPeak.peakValue : undefined,
-    viewerSurge: view ? viewerSurgeReportSummary({ platformId: view.id, sessionRows: sessionSummaryRows, comments: commentsRaw }) : null,
+    viewerSurge: view ? viewerSurgeReportSummary({ platformId: view.id, sessionRows: sessionSummaryRows, comments: allCommentsRaw }) : null,
     officialGiftPts: officialGiftPtsRaw || undefined,
     relatedChip: opts.relatedChip || null,
     videoThreads: Array.isArray(opts.videoThreads) ? opts.videoThreads : [],
@@ -3804,13 +3804,15 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     broadcasterUserId,
     broadcasterName: String(opts.broadcasterName || ''),
     liveIcons: opts.liveIcons && typeof opts.liveIcons === 'object' ? opts.liveIcons : undefined,
+    // 2026-12-17: 「よく書いてくれた人」に、分かっているコメントした人の登録者数・フォロワー数を出す
+    influenceCache: opts.influenceCache,
   });
   yield;
   let bodyHtml = `${atmosphereHtml}\n${supportArrivalHtml ? `${supportArrivalHtml}\n` : ''}${speechReactionHtml ? `${speechReactionHtml}\n` : ''}__NL_TOC_PLACEHOLDER__
-${sectionHeroCard(r, broadcastNarrative?.summaryLine || '', maskShare, view ? null : audienceGap) + (view ? sectionPlatformDedicatedHtml(commentsRaw, view, pageCount, pageFacts, { estimatedSpends: estimatedViewerSpendDisps, supportCompare, ...(videoChapterWord ? { programWord: videoChapterWord } : {}) }) + sectionSupportFlowHtml(commentsRaw, view, { maskShare }) + sectionStreamerMomentsHtml(commentsRaw, view, sessionSummaryRows, pageCount) : '')}
+${sectionHeroCard(r, broadcastNarrative?.summaryLine || '', maskShare, view ? null : audienceGap) + (view ? sectionPlatformDedicatedHtml(allCommentsRaw, view, pageCount, pageFacts, { estimatedSpends: estimatedViewerSpendDisps, supportCompare, ...(videoChapterWord ? { programWord: videoChapterWord } : {}) }) + sectionSupportFlowHtml(allCommentsRaw, view, { maskShare }) + sectionStreamerMomentsHtml(allCommentsRaw, view, sessionSummaryRows, pageCount) : '')}
 ${idWrap('mkt-kpi', sectionKpi(r, view ? null : audienceGap, followerSeries, view ? [] : estimatedViewerSpendDisps))}
 ${view ? sectionPlatformSummaryHtml(r, view, concurrentSeries, concurrentPeak, pageCount) : sectionMarketingDataSummary(marketingDataSummary)}
-${view ? sectionParticipationForPlatform(r, view, pageCount) : sectionAudienceParticipationLead(audienceGap, r, supportParticipation)}${view ? sectionViewerSurgeHtml({ platformId: view.id, concurrentLabel: view.concurrentLabel, sessionRows: sessionSummaryRows, comments: commentsRaw }) : ''}
+${view ? sectionParticipationForPlatform(r, view, pageCount) : sectionAudienceParticipationLead(audienceGap, r, supportParticipation)}${view ? sectionViewerSurgeHtml({ platformId: view.id, concurrentLabel: view.concurrentLabel, sessionRows: sessionSummaryRows, comments: allCommentsRaw }) : ''}
 ${view && view.hide.has('mkt-audience-gap') ? '' : sectionAudienceEngagementGap(audienceGap, r)}`;
   yield;
   bodyHtml += `
