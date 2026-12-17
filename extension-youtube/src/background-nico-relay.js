@@ -1,3 +1,4 @@
+import { comeviewWindowPlacement } from '../../src/lib/comeviewWindowPlacement.js';
 // background-nico-relay.js — ニコ生版 extension/background.js の、会場とコメビュが頼る受け口の写し(手を加えない)。
 //   視聴ページの会場(content script)とコメビュは、VOICEVOX への中継・読み手の取り合い・コメビュ/会場の窓を開く を
 //   service worker に頼む。YouTube 版の background にはこれが無く、返事の無い頼みになっていた(2026-11-04)。
@@ -42,7 +43,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   const url = lv ? `${base}?lv=${lv}` : base;
   (async () => {
     try {
-      await chrome.windows.create({ url, type: 'popup', width: 400, height: 640 });
+      let place = {};
+      try {
+        const pw = sender.tab && sender.tab.windowId != null ? await chrome.windows.get(sender.tab.windowId) : null;
+        place = comeviewWindowPlacement(pw, { width: 400, height: 640 });
+      } catch {
+        /* 元の窓が取れなければ今までどおり Chrome の既定位置 */
+      }
+      await chrome.windows.create({ url, type: 'popup', ...place, width: place.width || 400, height: place.height || 640 });
       reply({ ok: true });
     } catch (err) {
       reply({ ok: false, error: String(err && err.message) });
