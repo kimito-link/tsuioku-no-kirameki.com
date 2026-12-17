@@ -38,7 +38,7 @@ describe('会場の上に残すのは顔の段と細い空気の帯だけ', () =
   it('空気の帯は顔の段の下、案内と読み込みの様子は操作の列の上の1行へ移る', () => {
     const t = build();
     const kids = Array.from(t.seating.children).map((c) => c.className.split(' ')[0]);
-    expect(kids.indexOf('nlsb-vgrid-mood')).toBe(kids.indexOf('nlsb-toprow') + 1);
+    expect(kids.indexOf('nlsb-vgrid-mood')).toBeGreaterThan(kids.indexOf('nlsb-toprow'));
     expect(kids.indexOf('nlsb-vgrid-mood')).toBeLessThan(kids.indexOf('nlsb-seats'));
     expect(kids.indexOf('nlsb-vgrid-meta')).toBeGreaterThan(kids.indexOf('nlsb-seats'));
     expect(kids.indexOf('nlsb-vgrid-meta')).toBeLessThan(kids.indexOf('nlsb-header'));

@@ -14,7 +14,7 @@
 export const VENUE_HEADER_EXTRAS_OPEN_CLASS = 'is-extras-open';
 
 /** しまう対象。数字のチップは帯の中を1件ずつ数える。 */
-const FOLD_BLOCK_SELECTOR = '.nlsb-stat-strip, .nlsb-atm--in-fold, .nlsb-voice-status, .nlsb-voice-lag, .nlsb-voice-gpu-tip';
+const FOLD_BLOCK_SELECTOR = '.nlsb-stat-strip, .nlsb-atm, .nlsb-voice-status, .nlsb-voice-lag, .nlsb-voice-gpu-tip';
 
 /**
  * 保存値を「開いている」に読む。true だけ開く。未保存はしまったまま。

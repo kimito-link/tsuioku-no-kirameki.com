@@ -39,7 +39,7 @@ describe('placeVenueDock の並び', () => {
 
     placeVenueDock(parts);
 
-    const children = [...parts.seating.children];
+    const children = [...parts.seating.children].filter((c) => !c.classList.contains('nlsb-atm--neutral')); // ライブで空気がまだ無いときは細い neutral の帯を足す
     expect(children).toHaveLength(5);
     expect(children[0].tagName).toBe('DIV');
     expect(children[0].className).toBe('nlsb-toprow');
@@ -85,7 +85,7 @@ describe('placeVenueDock の並び', () => {
 
     placeVenueDock(parts);
 
-    const children = [...parts.seating.children];
+    const children = [...parts.seating.children].filter((c) => !c.classList.contains('nlsb-atm--neutral')); // ライブで空気がまだ無いときは細い neutral の帯を足す
     expect(children).toHaveLength(6);
     expect(children[0].className).toBe('nlsb-toprow');
     expect(children.slice(1)).toEqual([
@@ -104,7 +104,7 @@ describe('placeVenueDock の並び', () => {
 
     expect(() => placeVenueDock(parts)).not.toThrow();
 
-    const children = [...parts.seating.children];
+    const children = [...parts.seating.children].filter((c) => !c.classList.contains('nlsb-atm--neutral')); // ライブで空気がまだ無いときは細い neutral の帯を足す
     expect(children).toHaveLength(4);
     expect(children[0].className).toBe('nlsb-toprow');
     expect(children.slice(1)).toEqual([parts.seatsHost, hint, parts.header]);
@@ -117,7 +117,7 @@ describe('placeVenueDock の並び', () => {
 
     expect(() => placeVenueDock(parts)).not.toThrow();
 
-    const children = [...parts.seating.children];
+    const children = [...parts.seating.children].filter((c) => !c.classList.contains('nlsb-atm--neutral')); // ライブで空気がまだ無いときは細い neutral の帯を足す
     expect(children).toHaveLength(4);
     expect(children[0].className).toBe('nlsb-toprow');
     expect(children.slice(1)).toEqual([parts.seatsHost, parts.header, parts.composeBox]);
@@ -129,7 +129,7 @@ describe('placeVenueDock の並び', () => {
 
     placeVenueDock(parts);
 
-    const children = [...parts.seating.children];
+    const children = [...parts.seating.children].filter((c) => !c.classList.contains('nlsb-atm--neutral')); // ライブで空気がまだ無いときは細い neutral の帯を足す
     expect(children).toHaveLength(3);
     expect(children[0].className).toBe('nlsb-toprow');
     expect(children.slice(1)).toEqual([parts.seatsHost, parts.header]);
