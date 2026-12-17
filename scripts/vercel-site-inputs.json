@@ -235,6 +235,7 @@
     "src/lib/diagFlushThrottle.js",
     "src/lib/diagPaintDeferGate.js",
     "src/lib/diagSchemaCopy.js",
+    "src/lib/displayEntriesMemo.js",
     "src/lib/displayRecordedCount.js",
     "src/lib/domTreeCensus.js",
     "src/lib/domWriteIfChanged.js",

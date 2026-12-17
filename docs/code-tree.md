@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1673 件
+## ⚠️ 役割コメントが無いソース 18 / 1674 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1309,7 +1309,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3554)
+- 📁 **src/** (3558)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1766,7 +1766,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3116)
+  - 📁 **lib/** (3120)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2905,6 +2905,8 @@
     - `diagnosticsTrust.js` — 「この診断の信頼性」メタ診断（council/diagnostics-completeness-root-SYNTHESIS.md 第1段）。
     - `diagnosticsTrust.test.js`
     - `diagnosticsTrustBootGrace.test.js`
+    - `displayEntriesMemo.js` — 横の欄・ポップアップの「表示用の行」(buildDisplayCommentEntries の結果)を使い回してよいか。
+    - `displayEntriesMemo.test.js`
     - `displayRecordedCount.js` — 「画面に出す記録件数」の正本を1つに固定する純関数(v0.1.839・第1)。
     - `displayRecordedCount.test.js`
     - `distFingerprint.js` — 「この dist はこのソースから build されたものか」を判定する純関数。
@@ -4655,6 +4657,7 @@
     - `venueSeatsDiag.test.js`
     - `venueSeatsDiagKey.js` — 会場モードの「座席健全度」観測値を会場(venueBar.js)が書き、status が読む storage キー。
     - `venueSendDoesNotClose.test.js`
+    - `venueSmallScrollbar.extra.test.js`
     - `venueSpeech.js` — v0.1.711: ライブ会場モードの「発言→吹き出し」純関数。
     - `venueSpeech.test.js`
     - `venueSpeechCensus.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -4854,6 +4857,7 @@
     - `voicevoxGuide.test.js`
     - `vposBase.js` — ニコ生の vpos（1/100 秒）を実時刻に直す決まりの置き場（1か所）。
     - `vposBase.test.js`
+    - `vposBaseLegacyReaders.test.js`
     - `vposBaseLegacyRows.test.js`
     - `vposElapsed.test.js`
     - `waitAndSendExtensionMessage.extra.test.js`

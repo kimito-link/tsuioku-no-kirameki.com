@@ -536,6 +536,7 @@ import { buildWatchMetaCardAudienceViewModel } from '../lib/buildWatchMetaCardAu
 import { createAppliedEntriesMemo } from '../lib/appliedEntriesMemo.js';
 import { mergeTailRowsIntoDisplay } from '../lib/mergeTailRowsIntoDisplay.js';
 import { correctBeginBasedVposRowsForSnapshot } from '../lib/vposBase.js';
+import { canReuseDisplayEntriesMemo, displayEntriesTimeKey } from '../lib/displayEntriesMemo.js';
 import {
   EXPORT_COMMENT_READ_TIMEOUT_MS,
   normalizeTailRowsForDisplay as normalizeTailRowsForDisplayShared,
@@ -3665,7 +3666,7 @@ const watchMetaCache = {
 //   前回と完全一致なら前回結果を再利用する参照等価メモ化。arr は concat/enrich で必ず
 //   新配列参照になる設計なので、後追い昇格があれば arr 参照が変わり自動で再計算される
 //   (署名方式の「更新停止バグ」を構造的に回避)。スクロール中は arr が不変なことが多く効く。
-/** @type {{ arr: unknown[], lv: string, displayEntries: unknown[], broadcasterUid: string|null }|null} */
+/** @type {{ arr: unknown[], lv: string, timeKey: string, displayEntries: unknown[], broadcasterUid: string|null }|null} */
 let _displayEntriesMemo = null;
 
 // v0.1.725: paint コストを軽量記録(星野「中で測って外で読む」)。状態/間引きは lib に内包。
@@ -15972,11 +15973,8 @@ async function refresh() {
     //   配信者カードは watchMetaCache.snapshot.broadcaster* で別途描画=情報は失われない。
     // v0.1.649 PR6: arr 参照・lv が前回 paint と一致なら displayEntries 構築を skip(参照等価メモ化)。
     let displayEntriesBase;
-    if (
-      _displayEntriesMemo &&
-      _displayEntriesMemo.arr === arr &&
-      _displayEntriesMemo.lv === lv
-    ) {
+    const _dispTimeKey = displayEntriesTimeKey(watchMetaCache.snapshot, lv); // 後から届いた視聴スナップショットで時刻を直す(lib/displayEntriesMemo.js)
+    if (canReuseDisplayEntriesMemo(_displayEntriesMemo, arr, lv, _dispTimeKey)) {
       displayEntriesBase = /** @type {PopupCommentEntry[]} */ (_displayEntriesMemo.displayEntries);
     } else {
       const bcUid = resolveBroadcasterUidSticky(lv, arr, watchMetaCache.snapshot || {});
@@ -15985,6 +15983,7 @@ async function refresh() {
       _displayEntriesMemo = {
         arr,
         lv,
+        timeKey: _dispTimeKey,
         displayEntries: displayEntriesBase,
         broadcasterUid: bcUid,
         preExcludeLen: _preExcludeEntries.length
