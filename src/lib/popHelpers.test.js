@@ -3,13 +3,16 @@ import { nextPopScaleId, popScaleStep, pickVenueTargetTabIds, KEY_POP_USER_SCALE
 import { VENUE_SCALE_STEPS } from './venueScale.js';
 
 describe('横の欄の補助ボタンの純関数', () => {
-  it('大きさは会場と同じ段を順に回り、特大の次は小', () => {
+  it('大きさは 小→普通→大 を順に回り、大の次は小', () => {
     expect(popScaleStep('m').label).toBe('普通');
     expect(nextPopScaleId('s')).toBe('m');
     expect(nextPopScaleId('m')).toBe('l');
-    expect(nextPopScaleId('l')).toBe('xl');
-    expect(nextPopScaleId('xl')).toBe('s');
-    expect(nextPopScaleId('unknown')).toBe(VENUE_SCALE_STEPS[2].id);
+    expect(nextPopScaleId('l')).toBe('s');
+    expect(nextPopScaleId('unknown')).toBe('s');
+  });
+  it('昔の控えの特大は大として読む', () => {
+    expect(popScaleStep('xl').id).toBe('l');
+    expect(VENUE_SCALE_STEPS.length).toBeGreaterThan(3);
   });
 
   it('大きさのキーは素のキー1つ', () => {

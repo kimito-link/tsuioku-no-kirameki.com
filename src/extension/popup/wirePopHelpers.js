@@ -4,7 +4,7 @@
  *   TOPへ … いちばん上へすぐ戻る。
  *   閉じる … POP を閉じる(サイドパネル・ページ内パネル・別窓)。
  *   会場モードのみにする … POP を閉じて、ページの会場モードだけを開く。
- *   大きさ … 会場と同じ段(小・普通・大・特大)。開き直しても残る。
+ *   大きさ … 小・普通・大 を順に回る。開き直しても残る。
  * ボタン列(.nl-compose-quick-toolbar)の最後に入れ、列ごと上部へ移るので一緒に上に出る。
  * popup-entry の行数を増やさないため、ここへ出す。
  */
@@ -15,16 +15,17 @@ export const POP_HELPERS_CSS = `
   .nl-pop-helpers {
     flex: 1 0 100%;
     display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
+    flex-wrap: nowrap;
+    gap: 3px;
     margin-top: 2px;
   }
   .nl-compose-quick-toolbar .nl-pop-helpers button {
     flex: 1 1 auto;
     min-width: 0;
-    min-height: 34px;
-    padding: 4px 8px;
-    font-size: 12px;
+    min-height: 28px;
+    padding: 3px 1px;
+    font-size: 10px;
+    letter-spacing: -0.02em;
     font-weight: 700;
     line-height: 1.2;
     white-space: nowrap;
@@ -182,7 +183,7 @@ export function wirePopHelpers() {
   const top = makeButton(toolbar, 'nlPopTopBtn', 'TOPへ', '横の欄のいちばん上へすぐ戻る');
   const close = makeButton(toolbar, 'nlPopCloseBtn', '閉じる', 'この横の欄(POP)を閉じる');
   const venueOnly = makeButton(toolbar, 'nlPopVenueOnlyBtn', '会場モードのみにする', 'この横の欄を閉じて、ページの会場モードだけを開く');
-  const size = makeButton(toolbar, 'nlPopScaleBtn', '大きさ 普通', '横の欄の文字とタイルとコメントの大きさを変える（小→普通→大→特大）');
+  const size = makeButton(toolbar, 'nlPopScaleBtn', '大きさ 普通', '横の欄の文字とタイルとコメントの大きさを変える（小→普通→大）');
   row.append(up, down, top, close, venueOnly, size);
   toolbar.appendChild(row);
 

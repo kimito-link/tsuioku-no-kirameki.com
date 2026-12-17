@@ -9,15 +9,23 @@ import { VENUE_SCALE_STEPS, venueScaleIndex } from './venueScale.js';
 export const KEY_POP_USER_SCALE = 'nls_pop_user_scale_v1';
 export const POP_VENUE_MESSAGE = 'NLS_POP_VENUE_TOGGLE';
 
-/** 大きさの段を1つ進める(特大の次は小)。 @param {unknown} id */
+// 横の欄の大きさは 小・普通・大 の3段(りんくさん指定 2026-12-17)。特大は使わない。
+export const POP_SCALE_IDS = Object.freeze(['s', 'm', 'l']);
+
+/** 大きさの段を1つ進める(大の次は小)。 @param {unknown} id */
 export function nextPopScaleId(id) {
-  const i = venueScaleIndex(id);
-  return VENUE_SCALE_STEPS[(i + 1) % VENUE_SCALE_STEPS.length].id;
+  const i = POP_SCALE_IDS.indexOf(String(id));
+  return POP_SCALE_IDS[(i + 1) % POP_SCALE_IDS.length];
 }
 
 /** @param {unknown} id */
 export function popScaleStep(id) {
-  return VENUE_SCALE_STEPS[venueScaleIndex(id)];
+  const s = String(id);
+  // 昔の控えが「特大」なら「大」として読む。
+  const want = s === 'xl' ? 'l' : s;
+  const i = venueScaleIndex(want);
+  const step = VENUE_SCALE_STEPS[i];
+  return POP_SCALE_IDS.includes(step.id) ? step : VENUE_SCALE_STEPS[venueScaleIndex('m')];
 }
 
 /**
