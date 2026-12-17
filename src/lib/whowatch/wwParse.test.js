@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { findAbsolutePaths } from '../../../scripts/lib/absolute-path-policy.mjs';
 import {
   parseWwItemPoints,
   isWwLiveId,
@@ -44,6 +45,21 @@ describe('ふわっちの URL', () => {
     expect(isWwApiUrl(wwUserProfileUrl('348122'))).toBe(true);
     expect(isWwApiUrl('https://api.whowatch.tv/users/1')).toBe(false);
     expect(isWwApiUrl('https://api.whowatch.tv.evil.com/lives/1')).toBe(false);
+  });
+  it('プロフィールの URL は以前のテンプレートと1文字も変わらず、束にしても絶対パスの検査に掛からない', () => {
+    // 以前の書き方(テンプレート文字列で origin の直後に users/番号/profile を続けた形)をそのまま再現して比べる
+    const before = (/** @type {unknown} */ userId) => {
+      const id = String(userId || '');
+      return /^\d{1,20}$/.test(id) ? 'https://api.whowatch.tv/users/' + id + '/profile' : '';
+    };
+    const ids = ['348122', '0', '007', '1', '9'.repeat(20), 348122, '1'.repeat(21), '', null, undefined, 'w:mippeko33', '12/34', '12 34', '１２３', '-1', '1e3', '..', '%2F'];
+    for (const id of ids) expect(wwUserProfileUrl(id)).toBe(before(id));
+    expect(wwUserProfileUrl('007')).toBe('https://api.whowatch.tv/users/007/profile');
+    expect(wwUserProfileUrl(348122)).toBe('https://api.whowatch.tv/users/348122/profile');
+    expect(wwUserProfileUrl('12/34')).toBe('');
+    // 束(extension/dist)に入るのは関数の本文。そこに Mac のホームに見える斜線が無いこと
+    expect(findAbsolutePaths(wwUserProfileUrl.toString())).toEqual([]);
+    expect(findAbsolutePaths(wwFollowerRankingUrl.toString())).toEqual([]);
   });
   it('番号と user_path の見分け', () => {
     expect(isWwLiveId('123')).toBe(true);
