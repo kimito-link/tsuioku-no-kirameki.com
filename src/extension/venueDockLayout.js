@@ -30,6 +30,10 @@ export const VENUE_DOCK_LAYOUT_CSS = `
     border-top: 1px solid rgb(255 255 255 / 8%);
   }
   .nlsb-seating > .nlsb-seats-top-btn { grid-area: seats; }
+  /* 2026-12-17: 後ろのページの文字が透けて案内や吹き出しに重ならない濃さ(全サービス共通) */
+  .nlsb-seating {
+    background: rgb(9 13 19 / 94%);
+  }
   .nlsb-seating > .nlsb-seats-hint {
     grid-area: seats;
     align-self: end;
