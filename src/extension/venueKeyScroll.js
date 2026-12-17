@@ -7,8 +7,6 @@
 //   動かす量の決まりは venueDragScroll.js の venueKeyScrollDelta(ドラッグと同じ正本ファイル)。
 import { venueKeyScrollDelta, VENUE_KEY_STEP_PX } from '../lib/venueDragScroll.js';
 
-/** 「先頭へ戻る」を出す位置(px)。1段目が見えなくなったくらい。 */
-const TOP_BUTTON_AFTER_PX = 40;
 /** 案内を一度見て自分で動かしたか(chrome.storage.local) */
 const HINT_SEEN_KEY = 'nls_venue_scroll_hint_seen';
 
