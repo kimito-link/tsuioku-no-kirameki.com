@@ -41,7 +41,8 @@ export function stepVenueScaleIndex(index, direction) {
 export const VENUE_SCALE_CSS = `
   .nlsb-seating {
     zoom: var(--nlsb-venue-user-zoom, 1);
-    width: calc(100% / var(--nlsb-venue-user-zoom, 1));
+    /* 2026-12-17: 「小」(0.85) では幅を広げない。広げると zoom を掛けても箱が窓より広くなり、右の縦スクロールバーが画面の外へ出ていた */
+    width: calc(100% / max(1, var(--nlsb-venue-user-zoom, 1)));
   }
 `;
 

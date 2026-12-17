@@ -14,7 +14,7 @@
 export const VENUE_HEADER_EXTRAS_OPEN_CLASS = 'is-extras-open';
 
 /** しまう対象。数字のチップは帯の中を1件ずつ数える。 */
-const FOLD_BLOCK_SELECTOR = '.nlsb-stat-strip, .nlsb-atm, .nlsb-voice-status, .nlsb-voice-lag, .nlsb-voice-gpu-tip';
+const FOLD_BLOCK_SELECTOR = '.nlsb-stat-strip, .nlsb-atm--in-fold, .nlsb-voice-status, .nlsb-voice-lag, .nlsb-voice-gpu-tip';
 
 /**
  * 保存値を「開いている」に読む。true だけ開く。未保存はしまったまま。
@@ -66,7 +66,9 @@ export function createVenueHeaderFold(doc, opts = {}) {
 
   const paint = () => {
     const header = btn.closest('.nlsb-header');
-    if (header) header.classList.toggle(VENUE_HEADER_EXTRAS_OPEN_CLASS, open);
+    const host = btn.closest('.nlsb-seating') || header;
+    if (host) host.classList.toggle(VENUE_HEADER_EXTRAS_OPEN_CLASS, open);
+    if (header && header !== host) header.classList.toggle(VENUE_HEADER_EXTRAS_OPEN_CLASS, open);
     const label = venueHeaderFoldLabel(header ? countVenueHeaderFoldItems(header) : 0, open);
     if (btn.textContent !== label) btn.textContent = label;
     const tip = open ? '数字と案内をしまう' : '数字と案内を出す';

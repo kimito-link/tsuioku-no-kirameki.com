@@ -63,8 +63,9 @@ export function wireVenueKeyScroll(seatsHost) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'nlsb-comeview-btn nlsb-seats-top-btn';
-  button.textContent = '先頭へ戻る';
-  button.hidden = true;
+  button.textContent = '▲ 上へ';
+  button.title = '先頭へ戻る';
+  button.hidden = false;
   button.addEventListener('click', () => {
     seatsHost.scrollTo({ top: 0, behavior: 'smooth' });
     seatsHost.focus({ preventScroll: true });
@@ -81,8 +82,6 @@ export function wireVenueKeyScroll(seatsHost) {
   } catch { /* 案内が出ないだけ */ }
 
   seatsHost.addEventListener('scroll', () => {
-    const away = seatsHost.scrollTop > TOP_BUTTON_AFTER_PX;
-    if (button.hidden === away) button.hidden = !away;
     // 溢れが少なく「先頭へ戻る」が出ない会場でも、少しでも動かしたら消す
     if (seatsHost.scrollTop > 0 && !moved) {
       moved = true;

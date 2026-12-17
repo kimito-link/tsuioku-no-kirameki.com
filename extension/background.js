@@ -2258,6 +2258,19 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 /*   直接呼べない(会議 Codex 指摘)ので SW 経由。status.html の btnComeview と同型。 */
 /*   ?lv= を付けて配信を固定(comeview 側は無指定なら nls_last_watch_url で自己解決)。*/
 /* ------------------------------------------------------------------ */
+// 2026-12-17 りんく: コメビュの別窓は元の窓の右上に寄せ、会場の下の操作の段を空けて出す(正本 src/lib/comeviewWindowPlacement.js と同じ決まり)
+function comeviewWindowPlacement(parent, size) {
+  const width = (size && size.width) || 400;
+  const height = (size && size.height) || 640;
+  const pw = Number(parent && parent.width);
+  const ph = Number(parent && parent.height);
+  if (!(pw > 0 && ph > 0)) return { width, height };
+  const pl = Number(parent && parent.left) || 0;
+  const pt = Number(parent && parent.top) || 0;
+  const w = Math.min(width, pw);
+  const h = Math.max(Math.min(height, 320), Math.min(height, ph - 190));
+  return { width: Math.round(w), height: Math.round(h), left: Math.round(pl + pw - w), top: Math.round(Math.max(0, pt)) };
+}
 const OPEN_COMEVIEW_MESSAGE_TYPE = 'NLS_OPEN_COMEVIEW';
 // ch…(チャンネル枠)も通す(src/lib/broadcastUrl.js の isBroadcastId と同じ規約)。ch… が渡されたら捨てずに ?lv= へ載せる(無指定だとコメビュは nls_last_watch_url で自己解決)。
 const COMEVIEW_LV_RE = /^(lv|ch)\d{1,15}$/;
@@ -2285,7 +2298,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   const url = lv ? `${base}?lv=${lv}` : base;
   (async () => {
     try {
-      await chrome.windows.create({ url, type: 'popup', width: 400, height: 640 });
+      let place = {};
+      try {
+        const pw = sender.tab && sender.tab.windowId != null ? await chrome.windows.get(sender.tab.windowId) : null;
+        place = comeviewWindowPlacement(pw, { width: 400, height: 640 });
+      } catch {
+        /* 元の窓が取れなければ今までどおり Chrome の既定位置 */
+      }
+      await chrome.windows.create({ url, type: 'popup', ...place, width: place.width || 400, height: place.height || 640 });
       reply({ ok: true });
     } catch (err) {
       reply({ ok: false, error: String(err && err.message) });

@@ -40,22 +40,22 @@ describe('placeVenueDock の並び', () => {
     placeVenueDock(parts);
 
     const children = [...parts.seating.children];
-    expect(children).toHaveLength(6);
+    expect(children).toHaveLength(5);
     expect(children[0].tagName).toBe('DIV');
     expect(children[0].className).toBe('nlsb-toprow');
     expect(children.slice(1)).toEqual([
       parts.seatsHost,
-      topBtn,
       hint,
       parts.header,
       parts.composeBox,
     ]);
     // 参照そのものが移っている（作り直しではない）。
     expect(children[1]).toBe(parts.seatsHost);
-    expect(children[2]).toBe(topBtn);
-    expect(children[3]).toBe(hint);
-    expect(children[4]).toBe(parts.header);
-    expect(children[5]).toBe(parts.composeBox);
+    expect(children[2]).toBe(hint);
+    expect(children[3]).toBe(parts.header);
+    expect(children[4]).toBe(parts.composeBox);
+    // 2026-12-17: 「▲ 上へ」は下の操作の列の先頭
+    expect(parts.header.firstChild).toBe(topBtn);
   });
 
   it('.nlsb-toprow の中は title → topBar の順で、同じ要素が入る', () => {
@@ -86,16 +86,16 @@ describe('placeVenueDock の並び', () => {
     placeVenueDock(parts);
 
     const children = [...parts.seating.children];
-    expect(children).toHaveLength(7);
+    expect(children).toHaveLength(6);
     expect(children[0].className).toBe('nlsb-toprow');
     expect(children.slice(1)).toEqual([
       parts.seatsHost,
       hint,
       extra,
-      topBtn,
       parts.header,
       parts.composeBox,
     ]);
+    expect(parts.header.firstChild).toBe(topBtn);
   });
 
   it('composeBox が null のときは足さず、落ちない', () => {
@@ -105,9 +105,10 @@ describe('placeVenueDock の並び', () => {
     expect(() => placeVenueDock(parts)).not.toThrow();
 
     const children = [...parts.seating.children];
-    expect(children).toHaveLength(5);
+    expect(children).toHaveLength(4);
     expect(children[0].className).toBe('nlsb-toprow');
-    expect(children.slice(1)).toEqual([parts.seatsHost, topBtn, hint, parts.header]);
+    expect(children.slice(1)).toEqual([parts.seatsHost, hint, parts.header]);
+    expect(parts.header.firstChild).toBe(topBtn);
     expect(children[children.length - 1]).toBe(parts.header);
   });
 
@@ -154,11 +155,12 @@ describe('placeVenueDock の並び', () => {
     const toprow = parts.seating.children[0];
     expect(parts.title.parentNode).toBe(toprow);
     expect(parts.topBar.parentNode).toBe(toprow);
-    for (const node of [parts.seatsHost, ...parts.scrollBits, parts.header, parts.composeBox]) {
+    for (const node of [parts.seatsHost, ...parts.scrollBits.slice(1), parts.header, parts.composeBox]) {
       expect(node.parentNode).toBe(parts.seating);
     }
+    expect(parts.scrollBits[0].parentNode).toBe(parts.header);
     expect(parts.seatsHost.textContent).toBe('席テスト');
-    expect(parts.header.textContent).toBe('操作テスト');
+    expect(parts.header.textContent).toContain('操作テスト');
     expect(parts.composeBox.textContent).toBe('発言テスト');
   });
 });

@@ -10,6 +10,7 @@ import { videoCommentFeedMore, videoCommentFeedBarHtml, VIDEO_COMMENT_FEED_BAR_C
 import { setHiddenIfChanged, setTextIfChanged, setAttrIfChanged } from '../lib/domWriteIfChanged.js';
 import { isSafeForeignProfileUrl } from '../lib/personDisplayResolver.js';
 import { isVideoVenueContentKind } from '../lib/videoWatch/videoVenueKind.js';
+import { placeVideoGridChrome } from './venueDockLayout.js';
 import { VIDEO_WATCH_CARD_KEYS } from '../lib/storageKeys.js';
 import { videoAuthorLineHtml, videoAuthorFaceInitial, VIDEO_REPLY_AUTHOR_CSS } from '../lib/videoWatch/videoReplyAuthor.js';
 import { applyReactionHeat, createReactionHeatStepper, reactionHeatCss, reactionHeatScore } from '../lib/videoWatch/reactionHeat.js';
@@ -290,6 +291,7 @@ export function createVenueVideoGrid(deps) {
   videoGridMore.hidden = true;
   videoGridHost.append(videoGridCaption, videoGridFeed, videoGridMood, videoGridBody, videoGridMore);
   if (typeof deps.getVideoBoard === 'function') deps.seatsHost.appendChild(videoGridHost); // ニコ生版の会場には何も足さない
+  if (typeof deps.getVideoBoard === 'function') placeVideoGridChrome(videoGridHost);
   //   材料は呼び出し元(YouTube 版の venue-inline-entry)が渡す動画のボード(横の欄と同じ・新しい取得なし)。
   //   読むのは既存の見回り(pollSpeech → paintStatStrip)に相乗りし、5秒に1回まで。新しいタイマー・Observer は作らない。
   let videoGridOn = false;
@@ -489,8 +491,7 @@ export function createVenueVideoGrid(deps) {
     videoGridJumpKey = '';
     videoGridJumpName = '';
     videoGridBody.replaceChildren();
-    videoGridMood.replaceChildren();
-    videoGridMood.hidden = true;
+    paintNeutralVideoGridMood();
     const hint = videoGridEmptyHint({
       emptyHint: board && board.emptyHint,
       sourceUrl: (board && board.sourceUrl) || (typeof location !== 'undefined' ? location.href : ''),
@@ -501,6 +502,7 @@ export function createVenueVideoGrid(deps) {
     const st = feedState();
     const loading = !!(st && st.loading) || (!!videoGridPrimedKey && !!st && !st.done && !st.error && !(Number(st.loaded) > 0) && !st.full);
     videoGridCaption.replaceChildren(document.createTextNode(loading ? VIDEO_GRID_LOADING_CAPTION : hint));
+    videoGridCaption.dataset.guide = 'hint';
     if (!videoGridOn) setVideoGridOn(true);
     else syncVenueTitle();
   };
@@ -511,6 +513,7 @@ export function createVenueVideoGrid(deps) {
       document.createElement('br'),
       document.createTextNode(VIDEO_GRID_LEGEND)
     );
+    videoGridCaption.dataset.guide = 'legend';
   };
   /** 描いた席の上限ではなく、読み込んだ人の数。 */
   const videoGridHeadCount = () => Math.max(videoGridSeatCount, videoGridTotal);
@@ -698,6 +701,25 @@ export function createVenueVideoGrid(deps) {
     unit.append(bubble, tile);
     return unit;
   };
+  /** 2026-12-17: コメントが少ない・無いときも、上の細い「会場の空気」の帯は消さずに neutral で出す */
+  const paintNeutralVideoGridMood = () => {
+    const strip = document.createElement('div');
+    strip.className = 'nlsb-vgrid-mood-strip';
+    strip.setAttribute('aria-hidden', 'true');
+    const bit = document.createElement('span');
+    bit.style.background = '#a3acb8';
+    strip.appendChild(bit);
+    const lab = document.createElement('div');
+    lab.className = 'nlsb-vgrid-mood-label';
+    const main = document.createElement('span');
+    main.textContent = '会場の空気（1席＝1目盛り）';
+    const sub = document.createElement('span');
+    sub.className = 'sub';
+    sub.textContent = 'まだコメントなし';
+    lab.append(main, sub);
+    videoGridMood.replaceChildren(strip, lab);
+    videoGridMood.hidden = false;
+  };
   /** @param {import('../lib/videoVenueGrid.js').VideoGridModel} model */
   const paintVideoGrid = (model) => {
     if (model.sig === videoGridSig && videoGridOn) { videoGridSeatCount = model.seatCount; syncVenueTitle(); return; }
@@ -724,8 +746,7 @@ export function createVenueVideoGrid(deps) {
       videoGridMood.replaceChildren(strip, lab);
       videoGridMood.hidden = false;
     } else {
-      videoGridMood.replaceChildren();
-      videoGridMood.hidden = true;
+      paintNeutralVideoGridMood();
     }
     const seats = model.bands.flatMap((b) => b.seats);
     // 顔の温度(反応の多さ)の段は、いま並んでいる全員の数から決める
