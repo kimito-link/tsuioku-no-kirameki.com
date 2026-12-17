@@ -30,6 +30,10 @@ export const VENUE_DOCK_LAYOUT_CSS = `
     border-top: 1px solid rgb(255 255 255 / 8%);
   }
   .nlsb-seating > .nlsb-seats-top-btn { grid-area: seats; }
+  /* 2026-12-17: どの大きさ(小・普通・大・特大)でも、コメントの所の縦スクロールバーの場所を空けて見えるようにする */
+  .nlsb-seats {
+    scrollbar-gutter: stable;
+  }
   .nlsb-seating > .nlsb-seats-hint {
     grid-area: seats;
     align-self: end;
