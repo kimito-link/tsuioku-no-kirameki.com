@@ -59,7 +59,10 @@ describe('自分の投稿の控え(nls_self_posted_recents)を書くのは裏方
   it('時間切れの仮の行「送信中」は、照合と同じ窓が過ぎたら出さない。窓が過ぎた直後に描き直す(#1419 の残り)', () => {
     const popup = read('src/extension/popup-entry.js');
     const fn = popup.slice(popup.indexOf('function buildDisplayCommentEntries'), popup.indexOf('function storyGrowthAvatarSrcCandidate'));
-    expect(fn).toContain('selectPendingSelfPostedItems(selfPostedRecentsCache, lid, consumedIndexes, Date.now())');
+    expect(fn).toContain('buildPendingSelfPostedRows(selfPostedRecentsCache, lid, consumedIndexes, Date.now(), watchMetaCache.snapshot)');
+    expect(read('src/lib/popupEntryPendingSelfPost.js')).toContain('selectPendingSelfPostedItems(recents, liveId, consumedIndexes, now)');
+    // 描き直しが表示用の行の記憶で止まらないよう、窓の過ぎ方も記憶の鍵に入る(displayEntriesMemo.js)
+    expect(read('src/lib/displayEntriesMemo.js')).toContain('isUnconfirmedSelfPostedRecentExpired(it, now)');
     const mark = popup.slice(popup.indexOf('function markSelfPostedItemUnconfirmed'), popup.indexOf('function markSelfPostedItemUnconfirmed') + 600);
     expect(mark).toContain('setTimeout(repaint, SELF_POST_UNCONFIRMED_LATE_MS + 1000)');
     // 窓の正本は照合と同じ定数(selfPostedMatcher.js)。仮の行を選ぶ関数はそれを使う。
