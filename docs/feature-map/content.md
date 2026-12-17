@@ -26,6 +26,7 @@ graph LR
   n_content --> n_src_extension_influenceCacheClient_js["extension/influenceCacheClient.js"]
   n_content --> n_src_extension_nico_timeshift_surface_js["extension/nico-timeshift-surface.js"]:::shared
   n_content --> n_src_extension_orphanTabAutoReloadHost_js["extension/orphanTabAutoReloadHost.js"]
+  n_content --> n_src_extension_popScrollKeyForwarders_js["extension/popScrollKeyForwarders.js"]:::shared
   n_content --> n_src_extension_story_laneContentLod_js["extension/story/laneContentLod.js"]:::shared
   n_content --> n_src_extension_story_renderStoryUserLaneDom_js["extension/story/renderStoryUserLaneDom.js"]:::shared
   n_content --> n_src_extension_story_virtualFaceLaneDom_js["extension/story/virtualFaceLaneDom.js"]:::shared
@@ -52,8 +53,7 @@ graph LR
   n_content --> n_src_extension_voiceTestHook_js["extension/voiceTestHook.js"]:::shared
   n_content --> n_src_extension_voicevoxGuideMount_js["extension/voicevoxGuideMount.js"]:::shared
   n_content --> n_src_lib_abema_abParse_js["lib/abema/abParse.js"]:::shared
-  n_content --> n_src_lib_accountStatusKind_js["lib/accountStatusKind.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 523 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 525 ファイル省略（全件は storage-bus.md / metafile 参照）。
