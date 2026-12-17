@@ -119,8 +119,10 @@ import {
   isEffectSoundEnabled,
   // v0.1.1090: 個別ギフトイベント欠落配信のデルタ補完検知(giftDeltaFallback.js)向け。
   officialGiftPointsAggregateStorageKey,
-  giftSubAppHistoryStorageKey
+  giftSubAppHistoryStorageKey,
+  watchSnapshotStorageKey
 } from '../lib/storageKeys.js';
+import { correctBeginBasedVposRowsForSnapshot } from '../lib/vposBase.js';
 import {
   EFFECT_SOUND_KINDS,
   playEffectSound,
@@ -4072,9 +4074,12 @@ export function mountVenueBarButton(options = {}) {
      */
     try {
       const tKey = tailStorageKey(lid);
+      const snapKey = watchSnapshotStorageKey(lid);
       // v0.1.1642: テールの読みにもタイムアウト(チャンクの 8 秒と同じ流儀)。保存領域が詰まっていても『読み込み中…』のまま固まらない。
-      const bag = await runStorageOpWithTimeout(() => chrome.storage.local.get(tKey), 8000);
+      const bag = await runStorageOpWithTimeout(() => chrome.storage.local.get([tKey, snapKey]), 8000);
       rows = combineCanonicalComeviewRows(rows, Array.isArray(bag?.[tKey]) ? bag[tKey] : []);
+      // 配信開始に vpos を足して保存した行は、読むときだけ vposBaseTime 基準の時刻に(「◯分前」がずれない・保存は書き換えない)
+      rows = correctBeginBasedVposRowsForSnapshot(rows, bag?.[snapKey], lid);
     } catch {
       /* テールは任意=読めなくてもチャンク分で動く */
     }
