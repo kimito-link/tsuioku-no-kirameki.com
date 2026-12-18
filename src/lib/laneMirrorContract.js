@@ -89,9 +89,9 @@ export const LANE_MIRROR_CONSUMERS = Object.freeze([
   Object.freeze({
     file: 'src/extension/venueBar.js',
     role: 'reader',
-    // ★v0.1.1111 で「会場の正本に昇格」。会場は鏡があれば鏡の5段をそのまま使い、
-    //   無ければ fallback(席から組む)へ落ちる。fallback は gift/ad を作れない(原理)。
-    note: '会場モードの正本(v0.1.1111)。鏡が無い/古すぎると fallback へ降格'
+    // ★v0.1.1111 で「会場の正本に昇格」。鏡が無い間の fallback は席レーンに加え、
+    //   会場が直接読む公式/記録済みギフト・広告ソースを使う。
+    note: '会場モードの正本(v0.1.1111)。鏡が無ければ独立取得したギフト/広告を含む fallback'
   }),
   Object.freeze({
     file: 'src/lib/mirrorBundleFlushScheduler.js',
