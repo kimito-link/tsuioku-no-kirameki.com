@@ -96,6 +96,93 @@ describe('insertTextIntoChatEditableAsync', () => {
     expect(await insertTextIntoChatEditableAsync(null, 'x')).toEqual({ ok: false, reason: 'empty' });
     expect(await insertTextIntoChatEditableAsync(mountEditable(), '  ')).toEqual({ ok: false, reason: 'empty' });
   });
+
+  it('Slate の空プレースホルダがあっても余計な delete を打たず、1回で入れる', async () => {
+    const el = mountEditable();
+    const ph = document.createElement('span');
+    ph.setAttribute('data-slate-placeholder', 'true');
+    ph.textContent = 'メッセージを送信';
+    el.appendChild(ph);
+    const cmds = [];
+    document.execCommand = vi.fn((cmd, _ui, value) => {
+      cmds.push(cmd);
+      if (cmd === 'insertText') {
+        ph.remove();
+        el.appendChild(document.createTextNode(String(value)));
+      }
+      return true;
+    });
+    const res = await insertTextIntoChatEditableAsync(el, 'わこつ', { sleep: nap });
+    expect(res).toEqual({ ok: true, via: 'execCommand' });
+    expect(cmds).toEqual(['insertText']);
+    expect(el.textContent).toBe('わこつ');
+  });
+
+  it('未フォーカスの Lexical 欄は focus 後に1拍おいてから insertText を打つ', async () => {
+    const other = document.createElement('input');
+    document.body.appendChild(other);
+    other.focus();
+    const el = mountEditable();
+    el.innerHTML = '<p><br></p>';
+    /** @type {string[]} */
+    const order = [];
+    el.addEventListener('focus', () => order.push('focus'));
+    document.execCommand = vi.fn((cmd, _ui, value) => {
+      order.push(`cmd:${cmd}`);
+      if (cmd === 'insertText') el.textContent = String(value);
+      return true;
+    });
+    const sleep = async () => { order.push('tick'); };
+    const res = await insertTextIntoChatEditableAsync(el, 'テスト', { sleep });
+    expect(res).toEqual({ ok: true, via: 'execCommand' });
+    expect(order.indexOf('focus')).toBeGreaterThanOrEqual(0);
+    expect(order.indexOf('tick')).toBeGreaterThan(order.indexOf('focus'));
+    expect(order.indexOf('cmd:insertText')).toBeGreaterThan(order.indexOf('tick'));
+  });
+
+  it('非同期で消える欄でも、消え切るのを待ってから paste するので二重に入らない', async () => {
+    const el = mountEditable();
+    /** @type {Array<() => void>} */
+    const delayed = [];
+    document.execCommand = vi.fn((cmd, _ui, value) => {
+      if (cmd === 'insertText') el.textContent = String(value) + String(value);
+      if (cmd === 'delete') delayed.push(() => { el.textContent = ''; });
+      return true;
+    });
+    el.addEventListener('paste', (ev) => {
+      const add = /** @type {ClipboardEvent} */ (ev).clipboardData?.getData('text/plain') || '';
+      el.textContent = (el.textContent || '') + add;
+    });
+    let step = 0;
+    const sleep = async () => {
+      step += 1;
+      if (step >= 2 && delayed.length) delayed.shift()();
+    };
+    const res = await insertTextIntoChatEditableAsync(el, 'abc', { sleep, waitMs: 60, stepMs: 30 });
+    expect(res).toEqual({ ok: true, via: 'paste' });
+    expect(el.textContent).toBe('abc');
+  });
+
+  it('入力途中で欄が DOM から外れたら即座に input-hidden で止める', async () => {
+    const el = mountEditable();
+    document.execCommand = vi.fn(() => {
+      el.remove();
+      return true;
+    });
+    const res = await insertTextIntoChatEditableAsync(el, 'abc', { sleep: nap, waitMs: 600, stepMs: 30 });
+    expect(res).toEqual({ ok: false, reason: 'input-hidden' });
+  });
+
+  it('textarea は InputEvent(insertText) も飛ばす(SHOWROOM・ニコ生と共通)', async () => {
+    const ta = document.createElement('textarea');
+    document.body.appendChild(ta);
+    /** @type {Event[]} */
+    const events = [];
+    ta.addEventListener('input', (e) => events.push(e));
+    const res = await insertTextIntoChatEditableAsync(ta, 'こんにちは', { sleep: nap });
+    expect(res).toEqual({ ok: true, via: 'value' });
+    expect(events.some((e) => /** @type {any} */ (e).inputType === 'insertText' && /** @type {any} */ (e).data === 'こんにちは')).toBe(true);
+  });
 });
 
 describe('chatEditableHasExactText', () => {

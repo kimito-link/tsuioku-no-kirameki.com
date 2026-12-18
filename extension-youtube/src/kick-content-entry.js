@@ -874,7 +874,7 @@ async function check() {
 
 // ---- サイドパネル・会場からのコメント送信 ----
 // Kick 本体の入力欄に書いて送信ボタンを押す(Twitch と同じ考え方)。入力欄は contenteditable(Lexical)。
-//   文字入れは slateEditableInsert.js（beforeinput + insertText、だめなら paste）。textContent の直接代入はしない。ボタンが無ければ Enter。
+//   文字入れは slateEditableInsert.js の共通口(insertTextIntoChatEditableAsync)。textContent の直接代入はしない。ボタンが無ければ Enter。
 const KK_INPUT_SEL = '#message-input, [data-testid="chat-input"], #chatroom-footer [contenteditable="true"], [data-lexical-editor="true"], textarea[placeholder*="message" i]';
 const KK_SEND_SEL = '#send-message-button, [data-testid="send-message-button"], #chatroom-footer button[aria-label*="send" i], button[aria-label*="Send message" i]';
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
@@ -925,13 +925,20 @@ try {
       }
       return await withRevealedVenueOfficialComposer(document, async () => {
       // 欄は作り直されることがある(再接続・絵文字の窓)。触れる欄が出るまで最大3秒待ち、見えない予備の欄は拾わない
-      const input = (await waitForUsableChatInput(() => findUsableChatInput(document, KK_INPUT_SEL), { sleep })).input;
+      let input = (await waitForUsableChatInput(() => findUsableChatInput(document, KK_INPUT_SEL), { sleep })).input;
       if (!input) {
         noteSendFail('no-input');
         return { ok: false, reason: 'no-input' };
       }
       // 2026-12-17: 欄が文と同じになるまで待ってから判断する(Kick の Lexical は反映が1拍遅れる)。共通の口で入れる
-      const inserted = await insertTextIntoChatEditableAsync(input, text, { sleep });
+      let inserted = await insertTextIntoChatEditableAsync(input, text, { sleep });
+      if (!inserted.ok && !input.isConnected) {
+        const fresh = (await waitForUsableChatInput(() => findUsableChatInput(document, KK_INPUT_SEL), { sleep, timeoutMs: 1500 })).input;
+        if (fresh) {
+          input = fresh;
+          inserted = await insertTextIntoChatEditableAsync(input, text, { sleep });
+        }
+      }
       if (!inserted.ok) {
         noteSendFail(inserted.reason);
         return { ok: false, reason: inserted.reason };
@@ -955,7 +962,7 @@ try {
       // Twitch と同じ。Kick も入力欄が差し替わる・クリアが遅いことがあるので、今の欄を待ち見て判断する。
       const ok = await waitUntilEditorReflectsSubmit({
         expectedNormalized: text,
-        readNormalized: () => readSlateCommentConfirmText(input, document.querySelector(KK_INPUT_SEL)),
+        readNormalized: () => readSlateCommentConfirmText(input, findUsableChatInput(document, KK_INPUT_SEL)),
       });
       try {
         void chrome.storage.local.set({ yt_diag_kk_send_last: { at: Date.now(), ok, len: text.length, channel: diag.channel, via: btn ? 'button' : 'enter' } });

@@ -164,6 +164,33 @@ function normEditableText(s) {
 }
 
 /**
+ * 欄の中の「利用者の文字」だけを読む(Slate の [data-slate-placeholder] は空扱いのため除く)。
+ * @param {Element} el
+ * @returns {string}
+ */
+function editableUserText(el) {
+  if (!el) return '';
+  if (typeof el.querySelector === 'function' && el.querySelector('[data-slate-placeholder]')) {
+    /** @type {string[]} */
+    const parts = [];
+    const walk = (/** @type {Node} */ node) => {
+      if (node.nodeType === 3) {
+        parts.push(String(node.nodeValue || ''));
+        return;
+      }
+      if (node.nodeType === 1) {
+        const elem = /** @type {Element} */ (node);
+        if (elem.hasAttribute('data-slate-placeholder')) return;
+        for (const child of elem.childNodes) walk(child);
+      }
+    };
+    walk(el);
+    return normEditableText(parts.join(''));
+  }
+  return normEditableText(String(el.textContent || ''));
+}
+
+/**
  * 欄の文字が、送りたい文と同じか(含むだけでは同じとしない。重なって入った文を送らないため)。
  * @param {Element | null | undefined} el
  * @param {string} text
@@ -175,10 +202,10 @@ export function chatEditableHasExactText(el, text) {
   if (!want) return false;
   if (slatePlaceholderIsVisible(el)) return false;
   const anyEl = /** @type {any} */ (el);
-  const raw = typeof anyEl.value === 'string' && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT')
-    ? anyEl.value
-    : String(el.textContent || '');
-  return normEditableText(raw) === want;
+  if (typeof anyEl.value === 'string' && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT')) {
+    return normEditableText(anyEl.value) === want;
+  }
+  return editableUserText(el) === want;
 }
 
 /**
@@ -197,10 +224,21 @@ export function chatInputIsUsable(el) {
       /* 計算できなければ下の判定へ */
     }
   }
-  // 大きさ 0(祖先が display:none など)。レイアウトの無い環境(テストの DOM)では html 自体も 0 なので、そのときは見ない
+  // 大きさ 0(祖先が display:none や幅・高さ 0)。レイアウトの無い環境(テストの DOM)では html 自体も 0 なので、そのときは見ない
   const html = el.ownerDocument && el.ownerDocument.documentElement;
-  const hasLayout = !!(html && typeof html.getClientRects === 'function' && html.getClientRects().length > 0);
-  if (hasLayout && typeof el.getClientRects === 'function' && el.getClientRects().length === 0) return false;
+  const hasLayout = !!(
+    html &&
+    typeof html.getClientRects === 'function' &&
+    html.getClientRects().length > 0 &&
+    (typeof html.getBoundingClientRect !== 'function' || html.getBoundingClientRect().width > 0)
+  );
+  if (hasLayout) {
+    if (typeof el.getClientRects === 'function' && el.getClientRects().length === 0) return false;
+    if (typeof el.getBoundingClientRect === 'function') {
+      const rect = el.getBoundingClientRect();
+      if (rect && (rect.width <= 0 || rect.height <= 0)) return false;
+    }
+  }
   return true;
 }
 
@@ -245,23 +283,75 @@ export async function waitForUsableChatInput(find, opts = {}) {
 }
 
 /**
+ * 欄へフォーカスし、空のブロック(<p><br></p> 等・Lexical)なら内側へカーソルを置き、文字があれば全選択する。
  * @param {HTMLElement} el
  */
-function clearEditable(el) {
-  focusAndSelectContents(el);
-  try {
-    el.ownerDocument.execCommand('delete', false);
-  } catch {
-    /* 消せなくても次の入れ方で全選択して上書きする */
+function focusAndPrepareSelection(el) {
+  if (typeof el.focus === 'function') el.focus();
+  const doc = el.ownerDocument;
+  const view = (doc && doc.defaultView) || (typeof globalThis !== 'undefined' ? globalThis : undefined);
+  const sel = (doc && typeof doc.getSelection === 'function' && doc.getSelection())
+    || (view && typeof view.getSelection === 'function' && view.getSelection());
+  if (!sel || !doc || typeof doc.createRange !== 'function') return;
+  const range = doc.createRange();
+  const hasUserText = editableUserText(el).length > 0;
+  const firstBlock = !hasUserText && el.childElementCount === 1 ? el.firstElementChild : null;
+  if (firstBlock && !firstBlock.hasAttribute('data-slate-placeholder') && /^(P|DIV)$/i.test(firstBlock.tagName)) {
+    range.setStart(firstBlock, 0);
+    range.collapse(true);
+  } else {
+    range.selectNodeContents(el);
   }
+  sel.removeAllRanges();
+  sel.addRange(range);
 }
 
 /**
- * @param {Element} el
- * @returns {string}
+ * 会場や横の欄から送った直後は、公式の欄にフォーカスも選択も乗っていない。
+ * Lexical / Slate は selectionchange・focus を非同期で取り込むため、1拍置いてから文字入れへ進む。
+ * @param {HTMLElement} el
+ * @param {(ms: number) => Promise<unknown>} nap
+ * @param {number} stepMs
  */
-function editableTextOf(el) {
-  return normEditableText(String(el.textContent || ''));
+async function focusAndSettleEditableAsync(el, nap, stepMs) {
+  const doc = el.ownerDocument;
+  const wasFocused = !!(doc && doc.activeElement === el);
+  focusAndPrepareSelection(el);
+  if (!wasFocused) await nap(stepMs);
+}
+
+/**
+ * 残った文字を消し、非同期の反映(Lexical)が終わるまで短く待つ。消え切らずに次の入れ方を重ねる(2回・3回入る)のを防ぐ。
+ * @param {HTMLElement} el
+ * @param {(ms: number) => Promise<unknown>} nap
+ * @param {number} stepMs
+ */
+async function clearEditableAsync(el, nap, stepMs) {
+  if (!el.isConnected || !editableUserText(el)) return;
+  focusAndSelectContents(el);
+  try {
+    el.ownerDocument.execCommand('selectAll', false);
+    el.ownerDocument.execCommand('delete', false);
+  } catch {
+    /* 消せなくても下の beforeinput へ進む */
+  }
+  const clearWait = Math.min(180, Math.max(stepMs * 4, 60));
+  for (let t = 0; t <= clearWait; t += stepMs) {
+    if (!el.isConnected || !editableUserText(el)) return;
+    await nap(stepMs);
+  }
+  if (!el.isConnected || !editableUserText(el)) return;
+  focusAndSelectContents(el);
+  try {
+    el.dispatchEvent(new InputEvent('beforeinput', {
+      bubbles: true,
+      cancelable: true,
+      inputType: 'deleteContentBackward',
+    }));
+  } catch {
+    /* InputEvent 非対応 */
+  }
+  await nap(stepMs);
 }
 
 /**
@@ -271,7 +361,7 @@ function editableTextOf(el) {
 /**
  * 公式の欄へ文字を入れ、欄が文と同じになったのを確かめてから返す。
  *   入れ方は execCommand → paste → beforeinput の順。1つ試すごとに waitMs まで反映を待つ(Lexical は非同期)。
- *   文が重なって入ったら消して次へ。最後まで同じにならなければ value-not-set(欄は空に戻す)。
+ *   文が重なって入ったら消え切るのを待ってから次へ。最後まで同じにならなければ value-not-set(欄は空に戻す)。
  * @param {HTMLElement | null | undefined} el
  * @param {string} text
  * @param {{ waitMs?: number, stepMs?: number, allowHidden?: boolean, sleep?: (ms: number) => Promise<unknown> }} [opts]
@@ -289,14 +379,21 @@ export async function insertTextIntoChatEditableAsync(el, text, opts = {}) {
 
   if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) {
     for (let attempt = 0; attempt < 2; attempt += 1) {
+      if (!el.isConnected) return { ok: false, reason: 'input-hidden' };
       el.focus();
       const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
       const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
       if (setter) setter.call(el, want);
       else el.value = want;
       el.dispatchEvent(new Event('input', { bubbles: true }));
+      try {
+        el.dispatchEvent(new InputEvent('input', { bubbles: true, cancelable: true, inputType: 'insertText', data: want }));
+      } catch {
+        /* InputEvent 非対応でも Event('input') は飛ばしてある */
+      }
       el.dispatchEvent(new Event('change', { bubbles: true }));
       for (let t = 0; t <= waitMs; t += stepMs) {
+        if (!el.isConnected) return { ok: false, reason: 'input-hidden' };
         if (normEditableText(el.value) === wantN) return { ok: true, via: 'value' };
         await nap(stepMs);
       }
@@ -307,34 +404,54 @@ export async function insertTextIntoChatEditableAsync(el, text, opts = {}) {
   /** @type {Array<['execCommand' | 'paste' | 'beforeinput', () => void]>} */
   const ways = [
     ['execCommand', () => {
-      focusAndSelectContents(el);
+      focusAndPrepareSelection(el);
       try {
         el.ownerDocument.execCommand('insertText', false, want);
       } catch {
         /* 非対応なら次へ */
       }
     }],
-    ['paste', () => insertViaPaste(el, want)],
+    ['paste', () => {
+      focusAndPrepareSelection(el);
+      try {
+        const dt = new DataTransfer();
+        dt.setData('text/plain', want);
+        el.dispatchEvent(new ClipboardEvent('paste', {
+          clipboardData: dt,
+          bubbles: true,
+          cancelable: true,
+        }));
+      } catch {
+        /* DataTransfer / ClipboardEvent 非対応 */
+      }
+    }],
     ['beforeinput', () => {
-      focusAndSelectContents(el);
+      focusAndPrepareSelection(el);
       dispatchBeforeInput(el, want);
     }],
   ];
   for (const [via, apply] of ways) {
-    if (editableTextOf(el) && editableTextOf(el) !== wantN) {
-      clearEditable(el);
-      await nap(stepMs);
+    if (!el.isConnected) return { ok: false, reason: 'input-hidden' };
+    const existing = editableUserText(el);
+    if (existing && existing !== wantN) {
+      await clearEditableAsync(el, nap, stepMs);
+      if (!el.isConnected) return { ok: false, reason: 'input-hidden' };
     }
     if (chatEditableHasExactText(el, want)) return { ok: true, via };
+    await focusAndSettleEditableAsync(el, nap, stepMs);
+    if (!el.isConnected) return { ok: false, reason: 'input-hidden' };
     apply();
     for (let t = 0; t <= waitMs; t += stepMs) {
+      if (!el.isConnected) return { ok: false, reason: 'input-hidden' };
       if (chatEditableHasExactText(el, want)) return { ok: true, via };
-      const now = editableTextOf(el);
+      const now = editableUserText(el);
       // 文が重なった(例: 2回分入った)なら待っても直らない。消して次の入れ方へ
       if (now.length > wantN.length && now.includes(wantN)) break;
       await nap(stepMs);
     }
   }
-  if (editableTextOf(el) && !chatEditableHasExactText(el, want)) clearEditable(el);
+  if (el.isConnected && editableUserText(el) && !chatEditableHasExactText(el, want)) {
+    await clearEditableAsync(el, nap, stepMs);
+  }
   return { ok: false, reason: 'value-not-set' };
 }

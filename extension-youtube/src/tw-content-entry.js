@@ -840,7 +840,7 @@ async function check() {
 
 // ---- サイドパネル・会場からのコメント送信 ----
 // Twitch 本体の入力欄に書いて送信ボタンを押す(YouTube 版の setupCommentSendBridge と同じ考え方。ログイン・送れるかは Twitch 本体が決める)。
-//   入力欄は Slate(contenteditable)。文字入れは slateEditableInsert.js（beforeinput + insertText、だめなら paste）。textContent の直接代入はしない。
+//   入力欄は Slate(contenteditable)。文字入れは slateEditableInsert.js の共通口(insertTextIntoChatEditableAsync)。textContent の直接代入はしない。
 const TW_INPUT_SEL = '[data-a-target="chat-input"] [contenteditable="true"], [data-a-target="chat-input"][contenteditable="true"], textarea[data-a-target="chat-input"]';
 const TW_SEND_SEL = 'button[data-a-target="chat-send-button"]';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -890,14 +890,21 @@ try {
       }
       return await withRevealedVenueOfficialComposer(document, async () => {
       // 欄は作り直されることがある(再接続・絵文字の窓)。触れる欄が出るまで最大3秒待ち、見えない予備の欄は拾わない
-      const input = (await waitForUsableChatInput(() => findUsableChatInput(document, TW_INPUT_SEL), { sleep })).input;
+      let input = (await waitForUsableChatInput(() => findUsableChatInput(document, TW_INPUT_SEL), { sleep })).input;
       if (!input) {
         const reason = twInputBlockReason();
         noteSendFail(reason);
         return { ok: false, reason };
       }
       // 2026-12-17: 欄が文と同じになるまで待ってから判断する(Kick の Lexical は反映が1拍遅れる)。共通の口で入れる
-      const inserted = await insertTextIntoChatEditableAsync(input, text, { sleep });
+      let inserted = await insertTextIntoChatEditableAsync(input, text, { sleep });
+      if (!inserted.ok && !input.isConnected) {
+        const fresh = (await waitForUsableChatInput(() => findUsableChatInput(document, TW_INPUT_SEL), { sleep, timeoutMs: 1500 })).input;
+        if (fresh) {
+          input = fresh;
+          inserted = await insertTextIntoChatEditableAsync(input, text, { sleep });
+        }
+      }
       if (!inserted.ok) {
         noteSendFail(inserted.reason);
         return { ok: false, reason: inserted.reason };
@@ -921,7 +928,7 @@ try {
       //   書き込んだ欄だけを 400ms 見て判断しない（外れた欄に文字が残ると誤って still-in-box になる）。
       const ok = await waitUntilEditorReflectsSubmit({
         expectedNormalized: text,
-        readNormalized: () => readSlateCommentConfirmText(input, document.querySelector(TW_INPUT_SEL)),
+        readNormalized: () => readSlateCommentConfirmText(input, findUsableChatInput(document, TW_INPUT_SEL)),
       });
       try {
         void chrome.storage.local.set({ yt_diag_tw_send_last: { at: Date.now(), ok, len: text.length, channel: diag.channel } });
