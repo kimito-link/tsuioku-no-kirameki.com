@@ -22,6 +22,14 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2529',
+    date: '2026-12-18',
+    summary: '空状態のポップアップで高さ調整を待つ',
+    items: Object.freeze([
+      '履歴がないポップアップでも、画面の内容に合わせた高さになってから表示されます',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2528',
     date: '2026-12-17',
     summary: '会場を上の持ち手で動かせるようになりました',

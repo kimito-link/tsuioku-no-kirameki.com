@@ -14694,7 +14694,7 @@ async function applyLastBroadcastReviewToEmptyState(reviewGeneration = watchPopu
   if (typeof indexedDB === 'undefined') {
     hideReview();
     root.classList.add('nl-empty-no-history');
-    void resizePopupWindowForState({ emptyState: true, hasHistory: false });
+    await resizePopupWindowForState({ emptyState: true, hasHistory: false });
     return;
   }
 
@@ -14707,14 +14707,14 @@ async function applyLastBroadcastReviewToEmptyState(reviewGeneration = watchPopu
     if (!view) {
       hideReview();
       root.classList.add('nl-empty-no-history');
-      void resizePopupWindowForState({ emptyState: true, hasHistory: false });
+      await resizePopupWindowForState({ emptyState: true, hasHistory: false });
       return;
     }
     const session = await loadLastBroadcastSession(db, view.liveId, (k) => storageGetSafe(k, {})); if (reviewGeneration !== watchPopupRefreshGeneration) return;
 
     // 履歴あり: cards に流し込む。
     root.classList.remove('nl-empty-no-history');
-    void resizePopupWindowForState({ emptyState: true, hasHistory: true });
+    await resizePopupWindowForState({ emptyState: true, hasHistory: true });
 
     // indicator
     if (indicator) indicator.hidden = false;
@@ -14789,7 +14789,7 @@ async function applyLastBroadcastReviewToEmptyState(reviewGeneration = watchPopu
     }
     hideReview();
     root.classList.add('nl-empty-no-history');
-    void resizePopupWindowForState({ emptyState: true, hasHistory: false });
+    await resizePopupWindowForState({ emptyState: true, hasHistory: false });
   } finally {
     try {
       db?.close();
