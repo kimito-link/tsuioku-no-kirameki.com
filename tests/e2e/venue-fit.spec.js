@@ -11,7 +11,7 @@
 import { test, expect } from './fixtures.js';
 import { E2E_MOCK_WATCH_URL } from './constants.js';
 import { openInlineVenue } from './venueProbe.js';
-import { findVenueOverlaps, resolveVenueBoxMaxHeightPx, resolveVenueFit } from '../../src/lib/venueFit.js';
+import { findVenueClippings, findVenueOverlaps, resolveVenueBoxMaxHeightPx, resolveVenueFit } from '../../src/lib/venueFit.js';
 
 const LV = 'lv888888888';
 const SIZES = [
@@ -59,6 +59,10 @@ function readBoxes(page) {
       }
       return { x: x1, y: y1, width: Math.max(0, x2 - x1), height: Math.max(0, y2 - y1) };
     };
+    const rawRect = (el) => {
+      const r = el.getBoundingClientRect();
+      return { x: r.left, y: r.top, width: r.width, height: r.height };
+    };
     const one = (/** @type {string} */ s) => { const e = document.querySelector(s); return e && !e.closest('[hidden]') ? visibleRect(e) : null; };
     const strip = document.querySelector('.nlsb-stat-strip');
     return {
@@ -67,6 +71,11 @@ function readBoxes(page) {
       topbar: one('.nlsb-topbar'),
       label: one('.nlsb-topbar-label'),
       official: one('.nlsb-topbar-official'),
+      topbarClippings: Array.from(document.querySelectorAll('.nlsb-topbar-label, .nlsb-topbar-official, .nlsb-topbar-cell')).map((el, i) => ({
+        name: el.classList.contains('nlsb-topbar-label') ? 'label' : el.classList.contains('nlsb-topbar-official') ? 'official' : `cell${i}`,
+        rect: rawRect(el),
+        containerRect: visibleRect(el)
+      })),
       seats: one('.nlsb-seats'),
       cells: Array.from(document.querySelectorAll('.nlsb-topbar-cell')).map((c) => visibleRect(c)),
       // 席の顔(全体が見えているものだけ数える)。説明の行だけ見えて顔が0、を赤にする(12/13 Twitch 実ページ)
@@ -111,6 +120,9 @@ test('会場は窓の大きさに合わせて、部品が重ならず席が見�
       ...b.cells.map((rect, i) => ({ name: `cell${i}`, rect }))
     ];
     for (const o of findVenueOverlaps(topRow)) problems.push(`${at} 応援者トップで ${o.a} と ${o.b} が重なる(${o.overlapPx}px²)`);
+    for (const c of findVenueClippings(b.topbarClippings)) {
+      problems.push(`${at} 応援者トップの ${c.name} が上下に見切れる`);
+    }
     for (const o of findVenueOverlaps([{ name: 'header', rect: b.header }, { name: 'topbar', rect: b.topbar }, { name: 'seats', rect: b.seats }])) {
       problems.push(`${at} 会場の段で ${o.a} と ${o.b} が重なる`);
     }

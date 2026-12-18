@@ -9,7 +9,8 @@
 //   - 題: meta og:title(テロップは og:description)
 //   ページの数はそのまま使う(推定は出さない)。読めない数は入れない。
 
-import { safeTcImageUrl } from './tcParse.js';
+import { isTcUser, safeTcImageUrl } from './tcParse.js';
+import { parseFollowerCountText } from '../platform/followerCountSample.js';
 
 /**
  * 録画ページがメンバーシップ限定の鍵で閉じているか(入会していない人には動画もコメントも出ない)。
@@ -169,6 +170,62 @@ export function parseTcSupporterDoc(doc) {
 /** サポーターランキングのページの URL(0 ページ目) @param {string} user */
 export function tcSupporterUrl(user) {
   return /^(?:[a-z]{1,3}:)?[a-z0-9_]{1,40}$/i.test(String(user || '')) ? `https://twitcasting.tv/${String(user).toLowerCase()}/supporter` : '';
+}
+
+/**
+ * 視聴者の公開プロフィールページの URL（ログイン不要）。匿名仮 ID（c:tw*・twitcastinguest・予約語）は ''。
+ * @param {unknown} user
+ */
+export function tcUserProfileUrl(user) {
+  const s = String(user || '').trim().replace(/^@/, '').toLowerCase();
+  if (!isTcUser(s) || s === 'twitcastinguest' || /^c:tw\d{1,3}$/.test(s)) return '';
+  return `https://twitcasting.tv/${encodeURIComponent(s).replace(/%3A/gi, ':')}`;
+}
+
+/**
+ * ツイキャス公開プロフィール HTML（https://twitcasting.tv/<screen>）から、本人照合のうえサポーター数を読む。
+ *   実測（2026-12-18・ログイン不要）:
+ *     `<a href="/<screen>/backers/">サポーター<span class='tw-user-nav-list-count'>28,807.0k</span></a>`
+ *     英語 UI: `<a href="/<screen>/backers/">Fans<span class='tw-user-nav-list-count'>28,807.0k</span></a>`
+ *   リンク先の user が問い合わせた expectedUser と一致しない場合は別人扱いとして null（数は作らない）。
+ * @param {unknown} html
+ * @param {unknown} expectedUser
+ * @returns {number | null}
+ */
+export function supporterCountFromTcProfileHtml(html, expectedUser) {
+  const body = typeof html === 'string' ? html : '';
+  const want = String(expectedUser || '').trim().replace(/^@/, '').toLowerCase();
+  if (!body || !isTcUser(want) || want === 'twitcastinguest' || /^c:tw\d{1,3}$/.test(want)) return null;
+  // 1) 新ナビ: <a href="/<user>/backers/">...<span class='tw-user-nav-list-count'>...</span></a>
+  const backersRe = /<a\b[^>]*\bhref=["']\/([^/"'?#]+)\/backers\/?(?:[?#][^"']*)?["'][^>]*>([\s\S]{0,400}?)<\/a>/gi;
+  let m;
+  while ((m = backersRe.exec(body)) !== null) {
+    let hrefUser = m[1];
+    try { hrefUser = decodeURIComponent(hrefUser); } catch { /* そのまま */ }
+    if (hrefUser.trim().toLowerCase() !== want) continue;
+    const countSpan = /class=["'][^"']*tw-user-nav-list-count[^"']*["'][^>]*>([^<]{1,40})</i.exec(m[2]);
+    const rawText = countSpan ? countSpan[1] : m[2].replace(/<[^>]+>/g, ' ');
+    const parsed = parseFollowerCountText(rawText);
+    if (parsed && Number.isInteger(parsed.count) && parsed.count >= 0) return parsed.count;
+  }
+  // 2) 旧ナビ（.tw-user-nav-stat）のフォールバック。本人のページである印を必ず確認する
+  const bcAttr = /\bdata-broadcaster-(?:screen-name|id)=["']([^"']+)["']/i.exec(body);
+  const navUser = /class=["'][^"']*tw-user-nav2-user[^"']*["'][^>]*href=["']\/([^/"'?#]+)["']/i.exec(body);
+  let claimed = (bcAttr?.[1] || navUser?.[1] || '').trim();
+  try { claimed = decodeURIComponent(claimed); } catch { /* そのまま */ }
+  if (claimed.toLowerCase() !== want) return null;
+  const statBlock = /class=["'][^"']*tw-user-nav-stat[^"']*["'][^>]*>([\s\S]{0,1500}?)<\/ul>/i.exec(body);
+  if (statBlock) {
+    const liRe = /<li\b[^>]*>([\s\S]{0,300}?)<\/li>/gi;
+    let li;
+    while ((li = liRe.exec(statBlock[1])) !== null) {
+      const text = li[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!text || text.length > 60 || !text.includes('サポーター') || text.includes('サポート中')) continue;
+      const parsed = parseFollowerCountText(text);
+      if (parsed && Number.isInteger(parsed.count) && parsed.count >= 0) return parsed.count;
+    }
+  }
+  return null;
 }
 
 /**

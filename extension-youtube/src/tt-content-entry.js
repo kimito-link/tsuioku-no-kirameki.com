@@ -52,6 +52,7 @@ import { platformFetchTimeoutSignal } from '../../src/lib/platform/fetchTimeout.
 import { followerSampleFromDom, followerSampleFromTikTokRoom } from '../../src/lib/platform/followerCountSample.js';
 import { withRevealedVenueOfficialComposer } from '../../src/lib/venueRevealOfficialComposer.js';
 import { resetStreamDiag } from '../../src/lib/tiktok/ttDiag.js';
+import { scheduleTtCommenterFollowers } from '../../src/extension/influenceCacheClient.js';
 import { findUsableChatInput, insertTextIntoChatEditableAsync, waitForUsableChatInput } from '../../src/lib/chat/slateEditableInsert.js';
 
 const META_EVERY_MS = 30_000;
@@ -257,6 +258,7 @@ function startReader(uniqueId, roomId, key) {
       diag.giftCoin += r.amount;
       if (r.giftName === 'ギフト' || /^[\x20-\x7e]+$/.test(r.giftName)) diag.unknownGiftNames += 1;
     } else diag.comments += 1;
+    scheduleTtCommenterFollowers([r]);
     pending.push(r);
     if (!flushTimer) flushTimer = setTimeout(flush, FLUSH_MS);
   };

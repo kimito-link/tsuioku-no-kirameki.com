@@ -227,6 +227,13 @@ describe('コメビュのニックネームとラベル(noteOf・2026-12-05)', (
     const html = buildTimelineRowHtml(/** @type {any} */ (gift), { noteOf: () => ({ nickname: '', label: '初見' }) });
     expect(html).toContain('<span class="nl-tl-gift__name">たろう<span class="nl-tl-note-label">初見</span></span>');
   });
+  it('影響力の人数はコールバックが返した値だけエスケープして表示する', () => {
+    const html = buildTimelineRowHtml(/** @type {any} */ (row), {
+      influenceOf: () => ({ label: '<1.2万>' }),
+    });
+    expect(html).toContain('&lt;1.2万&gt;');
+    expect(html).not.toContain('<1.2万>');
+  });
   it('noteOf が無い・空・例外のときは今までと同じ', () => {
     const plain = buildTimelineRowHtml(/** @type {any} */ (row));
     expect(buildTimelineRowHtml(/** @type {any} */ (row), { noteOf: () => null })).toBe(plain);
