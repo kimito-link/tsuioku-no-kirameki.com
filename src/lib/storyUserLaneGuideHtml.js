@@ -169,18 +169,12 @@ export function buildStoryUserLaneEmptyNoteGiftHtml() {
 }
 
 /**
- * ★v0.1.1280: 会場が fallback 経路(①パネルの鏡が無い/古すぎる)のときの gift 段。
- *
- *   会場の fallback は【席から】段を組むが、①の gift/ad 段は tier 判定を通さない
- *   後付け(popup-entry.js の buckets.gift = giftPicks)なので、席からは導出できない。
- *   = fallback は構造上ギフト段を作れない。
- *   それを「いまの記録では該当者がいません」と断定するのは【知らないことの断定】＝嘘。
- *   → 「分からない」と正直に言い、どうすれば見えるかを示す。
+ * 会場fallbackが利用できる記録済みギフト・公式ランキングを表示できない場合の案内。
  */
 export function buildVenueFallbackGiftEmptyNoteHtml() {
   return storyUserLaneEmptyNoteTwoLines(
-    'ギフト段は①パネル（こん太のパネル）から受け取っています。いまは受け取れていないので、居るかどうか分かりません。',
-    '①パネルを開いたままにすると、数十秒で反映されます。'
+    'ギフト記録・公式ランキングをまだ表示できていません。',
+    '記録または公式ランキングに応援者が含まれると、ここに表示されます。'
   );
 }
 
