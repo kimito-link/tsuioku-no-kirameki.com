@@ -925,6 +925,7 @@
 | `src/lib/celebrationCommentScanSeed.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/changelog.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/channelBroadcasterMeta.js` | 1 | 記録エンジン(watchページ常駐) |
+| `src/lib/chat/slateEditableInsert.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/cheerPalette.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/chikuranCard.js` | 1 | 状態速報ページ |
 | `src/lib/chikuranHeaderDom.js` | 1 | 状態速報ページ |

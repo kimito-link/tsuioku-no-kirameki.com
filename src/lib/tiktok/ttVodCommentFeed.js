@@ -20,7 +20,7 @@ export const TT_VOD_MAX_ROWS = 20_000;
 export const TT_VOD_RETRY_GAP_MS = 10_000;
 
 /**
- * @typedef {{ commentId: string, uid: string, uniqueId: string, nickname: string, avatarUrl: string, text: string, postedAtMs: number, likeCount?: number, replyCount?: number }} TtVodRow
+ * @typedef {{ commentId: string, uid: string, uniqueId: string, nickname: string, avatarUrl: string, text: string, postedAtMs: number, likeCount?: number, replyCount?: number, followerCount?: number }} TtVodRow
  */
 
 /** @param {string} videoId @param {number} cursor */
@@ -50,6 +50,9 @@ export function ttVodRowsFromCommentList(json) {
     const t = Number(c.create_time);
     const digg = Number(c.digg_count);
     const repTotal = Number(c.reply_comment_total);
+    const fcRaw = u?.follower_count;
+    const fcNum = typeof fcRaw === 'number' ? fcRaw : (typeof fcRaw === 'string' && /^\d{1,10}$/.test(fcRaw.trim()) ? Number(fcRaw.trim()) : NaN);
+    const followerCount = Number.isInteger(fcNum) && fcNum >= 0 && fcNum <= 2_000_000_000 ? fcNum : null;
     rows.push({
       commentId,
       uid,
@@ -60,6 +63,7 @@ export function ttVodRowsFromCommentList(json) {
       postedAtMs: t > 1e12 ? Math.floor(t) : t > 1e9 ? Math.floor(t * 1000) : 0,
       ...(Number.isFinite(digg) && digg > 0 ? { likeCount: Math.floor(digg) } : {}),
       ...(Number.isFinite(repTotal) && repTotal > 0 ? { replyCount: Math.floor(repTotal) } : {}),
+      ...(followerCount != null ? { followerCount } : {}),
     });
   }
   const total = Number(json?.total);

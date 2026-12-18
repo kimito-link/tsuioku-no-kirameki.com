@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ownChannelSubscriberCount, ytOwnChannelBrowseBody } from './ytOwnChannelCount.js';
+import { ownChannelSubscriberCount, resolveBrowseIdFromYtResolveUrl, ytOwnChannelBrowseBody, ytOwnChannelResolveBody } from './ytOwnChannelCount.js';
 
 const OWN = 'UCownchannelownchannelow';
 
@@ -83,5 +83,15 @@ describe('YouTube は聞いたチャンネル自身の登録者数だけ', () =>
     expect(text).not.toContain('わこつ');
     expect(text).not.toContain('comment');
     expect(ytOwnChannelBrowseBody('not-a-channel', '2.20261214.11.00')).toBeNull();
+  });
+
+  it('動画コメントの @handle を解決する本体と本人の browseId だけを受け取る', () => {
+    expect(ytOwnChannelResolveBody('@sample_channel', '2.20261214.11.00')).toEqual({
+      context: { client: { clientName: 'WEB', clientVersion: '2.20261214.11.00', hl: 'ja', gl: 'JP' } },
+      url: 'https://www.youtube.com/@sample_channel',
+    });
+    expect(ytOwnChannelResolveBody('bad handle', '2.20261214.11.00')).toBeNull();
+    expect(resolveBrowseIdFromYtResolveUrl({ endpoint: { browseEndpoint: { browseId: OWN } } })).toBe(OWN);
+    expect(resolveBrowseIdFromYtResolveUrl({ endpoint: { browseEndpoint: { browseId: 'UCbad' } } })).toBe('');
   });
 });

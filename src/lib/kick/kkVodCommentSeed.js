@@ -107,7 +107,7 @@ export function parseKickVideo(json) {
 }
 
 /**
- * @typedef {{ commentId: string, slug: string, name: string, avatarUrl: string, text: string, offsetSec: number, createdAtMs: number, timeText?: string }} KkVodSeedRow
+ * @typedef {{ commentId: string, userId?: string, slug: string, name: string, avatarUrl: string, text: string, offsetSec: number, createdAtMs: number, timeText?: string }} KkVodSeedRow
  */
 
 /**
@@ -134,8 +134,11 @@ export function kickVodRowsFromHistory(json, vodStartMs) {
     if (!isKickSlug(slug) || !name) continue;
     const createdAtMs = parseKickTime(m.created_at);
     if (!(createdAtMs > 0)) continue;
+    const rawUid = String(sender.id ?? '').trim();
+    const userId = /^\d{1,20}$/.test(rawUid) ? rawUid : '';
     out.push({
       commentId: id.slice(0, 80),
+      ...(userId ? { userId } : {}),
       slug,
       name: name.slice(0, 80),
       avatarUrl: safeKickImageUrl(sender.profile_pic ?? sender.profilepic),

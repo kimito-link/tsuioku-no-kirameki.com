@@ -16,9 +16,21 @@ export const INFLUENCE_CACHE_KEY = 'nls_influence_v1';
 export const INFLUENCE_ANNOUNCE_KEY = 'nls_influence_announce';
 
 const COUNT_MAX = 2_000_000_000;
-export const INFLUENCE_PLATFORM_CODES = Object.freeze(['nico', 'yt', 'tw', 'ww', 'sr', 'mx', 'kk']);
+export const INFLUENCE_PLATFORM_CODES = Object.freeze(['nico', 'yt', 'tw', 'ww', 'sr', 'mx', 'kk', 'tc', 'tt']);
 const PLATFORMS = new Set(INFLUENCE_PLATFORM_CODES);
-const PERSON_IDENTITY_FIELDS = Object.freeze(['ytChannelId', 'channelId', 'login', 'ytKind', 'ytPlatform']);
+const PLATFORM_PREFIX_RE = /^(nico|yt|tw|ww|sr|mx|kk|tc|tt):/i;
+const FOREIGN_PLATFORM_PREFIX_RE = /^(?:yt|tw|ww|sr|mx|kk|tc|tt|ab):/i;
+const LOWERCASE_PLATFORMS = new Set(['tw', 'kk', 'tc', 'tt']);
+const PERSON_IDENTITY_FIELDS = Object.freeze(['ytChannelId', 'channelId', 'login', 'handle', 'ytKind', 'ytPlatform']);
+
+/**
+ * ツイキャス匿名の仮 ID（配信内だけの席キー・共有アカウント c:tw*・匿名ギフト送信者）か。
+ * @param {string} body
+ */
+function isTcAnonBody(body) {
+  const s = body.trim().toLowerCase();
+  return !s || s === 'twitcastinguest' || /^n:匿名(?:#\d+)?$/.test(s) || /^c:tw\d{1,3}$/.test(s);
+}
 
 /**
  * 影響力キャッシュ照合に必要な本人識別フィールド（非空のものだけ）を写す。
@@ -46,7 +58,7 @@ export function copyPersonIdentityFields(target, source) {
  */
 export function isInfluencePrefixedId(raw) {
   const s = String(raw || '').trim();
-  return /^(?:nico|yt|tw|ww|sr|mx|kk):/i.test(s) || /^UC[A-Za-z0-9_-]{22}$/.test(s);
+  return PLATFORM_PREFIX_RE.test(s) || /^UC[A-Za-z0-9_-]{22}$/.test(s);
 }
 
 /**
@@ -279,7 +291,11 @@ export function influenceCacheKey(platform, id) {
   const p = String(platform || '').trim().toLowerCase();
   const body = String(id || '').trim();
   if (!PLATFORMS.has(p) || !body) return '';
-  return `${p}:${p === 'tw' || p === 'kk' ? body.toLowerCase() : body}`;
+  if (p === 'tc' && isTcAnonBody(body)) return '';
+  if (LOWERCASE_PLATFORMS.has(p) || (p === 'yt' && body.startsWith('@'))) {
+    return `${p}:${body.toLowerCase()}`;
+  }
+  return `${p}:${body}`;
 }
 
 /**
@@ -295,38 +311,77 @@ export function influenceKeysForPerson(entry) {
   const add = (/** @type {string} */ key) => {
     if (key && !keys.includes(key)) keys.push(key);
   };
+  let sawForeignPrefix = false;
   const absorb = (/** @type {unknown} */ raw) => {
     const s = String(raw ?? '').trim();
     if (!s) return;
-    const prefixed = /^(nico|yt|tw|ww|sr|mx|kk):/i.exec(s);
+    if (/^ab:/i.test(s)) {
+      sawForeignPrefix = true;
+      return;
+    }
+    const prefixed = PLATFORM_PREFIX_RE.exec(s);
     if (prefixed) {
       const code = prefixed[1].toLowerCase();
       const body = s.slice(prefixed[0].length).trim();
+      if (code !== 'nico') sawForeignPrefix = true;
+      if (code === 'tc') {
+        const clean = body.startsWith('@') ? body.slice(1).trim() : body;
+        if (!isTcAnonBody(clean)) add(influenceCacheKey('tc', clean));
+        return;
+      }
       add(influenceCacheKey(code, body));
       // 2026-12-17: Twitch の人数は tw:@login でも控える。録画の行の id は tw:<login> なので、そちらの控えも引く。
       if (code === 'tw' && !body.startsWith('@') && !/^\d+$/.test(body)) add(`tw:@${body.toLowerCase()}`);
       if (code === 'kk' && !body.startsWith('@') && !/^\d+$/.test(body) && /^[a-z0-9][a-z0-9_-]{1,24}$/i.test(body)) {
         add(`kk:@${body.toLowerCase()}`);
       }
+      if (code === 'tt' && !body.startsWith('@') && !/^\d+$/.test(body) && /^[A-Za-z0-9_.]{2,24}$/.test(body) && !/^\.+$/.test(body)) {
+        add(`tt:@${body.toLowerCase()}`);
+      }
       return;
     }
     if (/^UC[A-Za-z0-9_-]{22}$/.test(s)) add(influenceCacheKey('yt', s));
   };
   for (const raw of [row.ytChannelId, row.channelId, row.userId, row.id]) absorb(raw);
-  const namedPlatform = keys.some((key) => /^(?:yt|tw|ww|sr|mx|kk):/.test(key));
+  const namedPlatform = sawForeignPrefix || keys.some((key) => FOREIGN_PLATFORM_PREFIX_RE.test(key));
   const foreign = namedPlatform || Boolean(row.ytKind || row.ytPlatform || row.ytChannelId);
-  if (!foreign) {
+  // YouTube 動画の DOM コメント投稿者は @handle だけ（UC... 無し）のことがある。他サービス接頭辞が無い @handle は yt:@handle として照合する。
+  const hasNonYtPlatform = sawForeignPrefix || keys.some((key) => /^(?:nico|tw|ww|sr|mx|kk|tc|tt):/.test(key));
+  if (!hasNonYtPlatform) {
+    const handleFields = [row.handle, row.channelId, row.id, row.userId];
+    if (row.ytKind) handleFields.push(row.login);
+    for (const raw of handleFields) {
+      const s = String(raw ?? '').trim();
+      if (/^@[^\s/?#]{1,100}$/.test(s)) add(influenceCacheKey('yt', s));
+    }
+  }
+  const hasForeignNow = foreign || keys.some((key) => FOREIGN_PLATFORM_PREFIX_RE.test(key));
+  if (!hasForeignNow) {
     for (const raw of [row.userId, row.channelId, row.id]) {
       const s = String(raw ?? '').trim();
       if (/^\d{1,18}$/.test(s)) add(influenceCacheKey('nico', s));
     }
   }
   const login = String(row.login ?? '').trim().toLowerCase();
+  const handleBody = String(row.handle ?? '').trim().replace(/^@/, '').toLowerCase();
   const hasKk = keys.some((key) => key.startsWith('kk:'));
-  if (hasKk && /^[a-z0-9][a-z0-9_-]{1,24}$/.test(login)) add(`kk:@${login}`);
+  if (hasKk) {
+    if (/^[a-z0-9][a-z0-9_-]{1,24}$/.test(login)) add(`kk:@${login}`);
+    if (/^[a-z0-9][a-z0-9_-]{1,24}$/.test(handleBody)) add(`kk:@${handleBody}`);
+  }
+  const hasTc = keys.some((key) => key.startsWith('tc:'));
+  if (hasTc) {
+    if (/^(?:[a-z]{1,3}:)?[a-z0-9_]{1,40}$/.test(login) && !isTcAnonBody(login)) add(influenceCacheKey('tc', login));
+    if (/^(?:[a-z]{1,3}:)?[a-z0-9_]{1,40}$/.test(handleBody) && !isTcAnonBody(handleBody)) add(influenceCacheKey('tc', handleBody));
+  }
+  const hasTt = keys.some((key) => key.startsWith('tt:'));
+  if (hasTt) {
+    if (/^[a-z0-9_.]{2,24}$/.test(login) && !/^\.+$/.test(login)) add(`tt:@${login}`);
+    if (/^[a-z0-9_.]{2,24}$/.test(handleBody) && !/^\.+$/.test(handleBody)) add(`tt:@${handleBody}`);
+  }
   if (/^[a-z0-9_]{3,25}$/.test(login)) {
     const hasTw = keys.some((key) => key.startsWith('tw:'));
-    const hasOther = keys.some((key) => /^(?:nico|yt|ww|sr|mx|kk):/.test(key));
+    const hasOther = sawForeignPrefix || keys.some((key) => /^(?:nico|yt|ww|sr|mx|kk|tc|tt):/.test(key));
     if (hasTw || !hasOther) add(`tw:@${login}`);
   }
   return keys;
