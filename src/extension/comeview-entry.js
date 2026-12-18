@@ -1,4 +1,6 @@
 // @ts-nocheck — comeview UI: read-only DOM/Chrome API。popup と独立。
+import { invalidateVoiceAssignmentPrefetches } from '../lib/voiceAssignmentPrefetch.js';
+import { createVoicePersonSelect } from './voicePersonSelect.js';
 /**
  * v0.1.652: 独自コメビュ「KIRAMEKI Comment View」(comeview.html)。
  * v0.1.676: ユーザー指示「(自前描画をやめて)そのまま一旦は POP にすればいい」に従い、
@@ -1650,7 +1652,11 @@ function enqueueVoiceTimelineItems(items) {
  */
 function applyVoiceSettings(values) {
   const has = (/** @type {string} */ k) => Object.prototype.hasOwnProperty.call(values, k);
-  if (has(VOICE_ASSIGNMENTS_KEY)) _voiceAssignments = normalizeVoiceAssignments(values[VOICE_ASSIGNMENTS_KEY]);
+  if (has(VOICE_ASSIGNMENTS_KEY)) {
+    const next = normalizeVoiceAssignments(values[VOICE_ASSIGNMENTS_KEY]);
+    invalidateVoiceAssignmentPrefetches(_voicePrefetches, _voiceAssignments, next);
+    _voiceAssignments = next;
+  }
   if (has(KEY_VOICE_VOLUME_PERCENT)) _voiceVolumePercent = normalizeVoiceVolumePercent(values[KEY_VOICE_VOLUME_PERCENT]);
   if (has(KEY_VOICE_PERSON_MODES)) _voicePersonModes = voicePersonModeMap(values[KEY_VOICE_PERSON_MODES]);
   if (has(KEY_VOICE_SKIP_SYMBOLS)) setVoiceSymbolSkip(values[KEY_VOICE_SKIP_SYMBOLS]);
@@ -2012,6 +2018,7 @@ async function showUserDetail(row) {
   voiceBox.className = 'cv-detail-voice';
   const paintVoice = () => {
     voiceBox.innerHTML = voicePersonModeControlHtml(voicePersonModeForItem(voiceWho, _voicePersonModes), escapeHtml);
+    voiceBox.querySelector(".nlsb-voice-person").append(createVoicePersonSelect(voiceWho));
   };
   paintVoice();
   voiceBox.addEventListener('click', (e) => {

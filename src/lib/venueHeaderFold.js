@@ -65,8 +65,11 @@ export function createVenueHeaderFold(doc, opts = {}) {
   let touched = false;
 
   const paint = () => {
-    const header = btn.closest('.nlsb-header');
-    if (header) header.classList.toggle(VENUE_HEADER_EXTRAS_OPEN_CLASS, open);
+    // 「ほか」が下の発言欄や帯へ移っても、数字の段(.nlsb-header)を開け閉めし、件数もそこから数える
+    const host = btn.closest('.nlsb-seating') || btn.closest('.nlsb-header');
+    const header = btn.closest('.nlsb-header') || (host ? host.querySelector(':scope > .nlsb-header') : null);
+    if (host) host.classList.toggle(VENUE_HEADER_EXTRAS_OPEN_CLASS, open);
+    if (header && header !== host) header.classList.toggle(VENUE_HEADER_EXTRAS_OPEN_CLASS, open);
     const label = venueHeaderFoldLabel(header ? countVenueHeaderFoldItems(header) : 0, open);
     if (btn.textContent !== label) btn.textContent = label;
     const tip = open ? '数字と案内をしまう' : '数字と案内を出す';
