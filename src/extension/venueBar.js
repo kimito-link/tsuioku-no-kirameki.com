@@ -1550,41 +1550,6 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
     color: var(--nl-surface);
     font-weight: 800;
   }
-  .nlsb-story-diag .nl-story-diag__more {
-    margin: 0;
-    padding: 4px 8px 6px;
-    border: 1px solid color-mix(in srgb, var(--nl-surface) 22%, transparent);
-    border-radius: 8px;
-    background: color-mix(in srgb, var(--nl-text) 84%, var(--nl-surface));
-  }
-  .nlsb-story-diag .nl-story-diag__summary {
-    cursor: pointer;
-    color: var(--nl-surface);
-    font-size: 10px;
-    font-weight: 700;
-    list-style-position: inside; /* v0.1.2021: outside だと三角が枠の左へはみ出す */
-  }
-  .nlsb-story-diag .nl-story-diag__body {
-    margin-top: 6px;
-    padding-top: 6px;
-    border-top: 1px solid color-mix(in srgb, var(--nl-surface) 18%, transparent);
-    color: var(--nl-surface);
-    font-size: 10px;
-    line-height: 1.4;
-  }
-  .nlsb-story-diag .nl-story-diag__list {
-    margin: 0 0 6px;
-    padding-left: 1.1em;
-  }
-  .nlsb-story-diag .nl-story-diag__list li {
-    margin-bottom: 4px;
-  }
-  .nlsb-story-diag .nl-story-diag__technical {
-    margin: 0;
-    color: var(--nl-surface);
-    font-size: 10px;
-    overflow-wrap: anywhere;
-  }
   .nlsb-seat {
     position: relative;
     display: inline-flex;

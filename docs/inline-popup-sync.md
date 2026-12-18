@@ -15,14 +15,11 @@
 - `popup-entry.js` は**最初の** `refresh()` が初回ペイント（`markPopupRefreshContentPainted`）まで進んだタイミングで一度だけ解除し、以降の `safeRefresh` では再クロークしません（定期更新で UI が一瞬消えるのを避けるため）。
 - E2E は `data-nl-popup-content-painted='1'` のあと、`data-nl-popup-primary-cloak` が付かないことを確認します。
 
-## 応援ビジュアル（`nls_support_visual_expanded`）
+## 応援ユーザー一覧
 
-- 開閉状態はストレージキー **`nls_support_visual_expanded`** に保存されます。
-- **`chrome.storage.onChanged` から `details.open` を自動同期しない**設計です。インラインとポップアップの両方が同じキーを購読していると、一方の `open` 代入がもう一方で `toggle` を連鎖させ、二重の永続化や見た目のちらつきの原因になるためです。
-- 同期の実際の挙動:
-  - 各ドキュメントは、**初回** `loadPopupFrameSettings` 完了後に `applySupportVisualExpandedFromStorage` でストレージから開閉を反映します。
-  - 以降は **ユーザーが `<summary>` でトグルしたときだけ** ストレージへ書き戻します。
-- そのため、**インラインとポップアップを同時に開いていると、応援ビジュアルの開閉表示が一瞬だけ食い違う**ことがあります。必要なら将来、`runtime.sendMessage` などで明示同期する別 PR を検討してください。
+- 顔アイコンのレーンは、ポップアップとインライン表示の両方で常時表示します。
+- 旧ストレージキー `nls_support_visual_expanded` は参照せず、保存済みの値も表示に影響しません。
+- 成長グリッドの表示/非表示は別設定 `nls_story_growth_collapsed` で管理します。
 
 ## その他の共有キー
 

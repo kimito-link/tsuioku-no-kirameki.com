@@ -8,19 +8,11 @@ import { E2E_MOCK_WATCH_URL as MOCK_WATCH } from './constants.js';
 const KEY_RECORDING = 'nls_recording_enabled';
 const KEY_LAST_WATCH_URL = 'nls_last_watch_url';
 const STORAGE_COMMENTS = 'nls_comments_lv888888888';
-const KEY_SUPPORT_VISUAL_EXPANDED = 'nls_support_visual_expanded';
 
 /** ポップアップ初期化（storage 反映・refresh）が終わるまで待つ */
 async function waitForPopupInteractive(popup) {
   await dismissExtensionUsageTermsGate(popup);
   await expect(popup.locator('.nl-stats-bar')).toBeVisible({ timeout: 15_000 });
-  await expect(popup.locator('#supportVisualDetails')).toBeAttached({
-    timeout: 15_000
-  });
-  /* 応援トグルは applySupportVisualExpandedFromStorage 後に結線される */
-  await expect(popup.locator('html[data-nl-support-wired]')).toBeAttached({
-    timeout: 15_000
-  });
   /* v0.1.230: 初期ロード shade（NL_INIT_SHADE_MIN_VISIBLE_MS=800ms 表示後に
      dismiss）が elementFromPoint テスト等を阻害しないよう、消えるまで待つ。
      shade 要素は dismissInitialLoadShade で remove() される or
@@ -34,40 +26,6 @@ async function waitForPopupInteractive(popup) {
     null,
     { timeout: 5_000 }
   );
-}
-
-/** #supportVisualDetails の open 状態が期待値になるまで待つ */
-async function expectDetailsOpen(popup, open, message) {
-  await expect
-    .poll(
-      async () =>
-        popup.locator('#supportVisualDetails').evaluate((el) => el.open),
-      { timeout: 8000, message: message || `details.open === ${open}` }
-    )
-    .toBe(open);
-}
-
-/** 応援ビジュアル本文が .nl-main の表示範囲と交差している */
-async function expectSupportBodyVisibleInMain(popup) {
-  await expect
-    .poll(
-      async () =>
-        popup.evaluate(() => {
-          const main = document.querySelector('.nl-main');
-          const body = document.querySelector('.nl-support-visual-details__body');
-          if (!main || !body) return false;
-          const mainRect = main.getBoundingClientRect();
-          const bodyRect = body.getBoundingClientRect();
-          const topVisible = bodyRect.top < mainRect.bottom;
-          const bottomVisible = bodyRect.bottom > mainRect.top;
-          return topVisible && bottomVisible;
-        }),
-      {
-        timeout: 10_000,
-        message: 'details body should intersect .nl-main viewport after scroll'
-      }
-    )
-    .toBe(true);
 }
 
 test.describe('popup layout', () => {
@@ -132,7 +90,7 @@ test.describe('popup layout', () => {
         '.nl-comment-compose--primary',
         '.nl-compose-quick-toolbar',
         '#exportMarketingQuickBtn',
-        '#supportVisualDetails',
+        '#sceneStoryUserLaneStack',
         '#userRoomList'
       ];
       const required = requiredSelectors.map((selector) => {
@@ -290,7 +248,7 @@ test.describe('popup layout', () => {
     await expect(winKbd.first()).toBeVisible();
   });
 
-  test('応援ビジュアルは既定で閉じ、summary で開閉してグリッドが見える', async ({
+  test('応援ユーザー一覧は常時表示し、内訳・用語の開閉UIを出さない', async ({
     context
   }) => {
     let sw = context.serviceWorkers()[0];
@@ -299,13 +257,10 @@ test.describe('popup layout', () => {
     }
     const extensionId = new URL(sw.url()).hostname;
 
-    /* 応援グリッドは「1 件以上のコメントが入ったときに行が伸びる」のがそもそもの UX。
-     * 未記録の状態では .nl-story-growth が 0 行 0 高になり gauge が invisible になるため、
-     * 「details を開けば見える」契約を検証するために、295 行目以降の scroll テストと同じく
-     * 実録画フロー（recording ON + lastWatchUrl + watch タブ + per-live 行）を seed する。
-     * details 既定の開閉状態自体は expandedKey を消すことで担保する（既存テストと同じ方針）。 */
+    /* 応援グリッドは記録があるときに行が伸びるため、実録画フロー
+     *（recording ON + lastWatchUrl + watch タブ + per-live 行）を seed する。 */
     await sw.evaluate(
-      async ({ recordingKey, lastWatchKey, commentsKey, watchUrl, expandedKey }) => {
+      async ({ recordingKey, lastWatchKey, commentsKey, watchUrl }) => {
         const rows = Array.from({ length: 3 }, (_, idx) => ({
           id: `lv888888888::${idx + 1}`,
           liveId: 'lv888888888',
@@ -314,7 +269,6 @@ test.describe('popup layout', () => {
           text: `mock row ${idx + 1}`,
           capturedAt: Date.now() - idx * 1000
         }));
-        await chrome.storage.local.remove(expandedKey);
         await chrome.storage.local.set({
           [recordingKey]: true,
           [lastWatchKey]: watchUrl,
@@ -325,8 +279,7 @@ test.describe('popup layout', () => {
         recordingKey: KEY_RECORDING,
         lastWatchKey: KEY_LAST_WATCH_URL,
         commentsKey: STORAGE_COMMENTS,
-        watchUrl: MOCK_WATCH,
-        expandedKey: KEY_SUPPORT_VISUAL_EXPANDED
+        watchUrl: MOCK_WATCH
       }
     );
 
@@ -341,194 +294,129 @@ test.describe('popup layout', () => {
     await focusMockWatchThenReloadPopup(watch, popup);
     await waitForPopupInteractive(popup);
 
-    await expectDetailsOpen(popup, false, 'initially details closed');
-
-    await popup.locator('#supportVisualDetailsSummary').click();
-    await expectDetailsOpen(popup, true, 'after summary click, details should open');
+    await expect(popup.locator('#supportVisualDetails')).toHaveCount(0);
+    await expect(popup.locator('#supportVisualDetailsSummary')).toHaveCount(0);
+    await expect(popup.locator('.nl-story-diag__more')).toHaveCount(0);
+    await expect(popup.getByText('内訳・用語（詳しく見る）')).toHaveCount(0);
+    await expect(popup.locator('#sceneStoryUserLaneStack')).toBeVisible({
+      timeout: 8000
+    });
+    await expect(
+      popup.locator(
+        '#sceneStoryUserLaneLink img, #sceneStoryUserLaneKonta img, #sceneStoryUserLaneTanu img'
+      ).first()
+    ).toBeVisible({ timeout: 8000 });
     await expect(popup.locator('#sceneStoryGauge')).toBeVisible({ timeout: 8000 });
-
-    await popup.locator('#supportVisualDetailsSummary').click();
-    await expectDetailsOpen(popup, false, 'after second summary click, details should close');
-
-    await popup.locator('#supportVisualDetailsSummary').click();
-    await expectDetailsOpen(popup, true, 'after third summary click, details should open');
-    await expect(popup.locator('#sceneStoryGauge')).toBeVisible({ timeout: 8000 });
-  });
-
-  test('応援 summary にフォーカスして Space で開き、グリッドが見える', async ({
-    context
-  }) => {
-    let sw = context.serviceWorkers()[0];
-    if (!sw) {
-      sw = await context.waitForEvent('serviceworker', { timeout: 60_000 });
-    }
-    const extensionId = new URL(sw.url()).hostname;
-
-    /* 同上: 0 件だと gauge 高さ 0 で invisible 扱いになるため、実録画相当の seed を入れる。 */
-    await sw.evaluate(
-      async ({ recordingKey, lastWatchKey, commentsKey, watchUrl, expandedKey }) => {
-        const rows = Array.from({ length: 3 }, (_, idx) => ({
-          id: `lv888888888::${idx + 1}`,
-          liveId: 'lv888888888',
-          commentNo: String(idx + 1),
-          userId: `user_visible_${idx + 1}`,
-          text: `mock row ${idx + 1}`,
-          capturedAt: Date.now() - idx * 1000
-        }));
-        await chrome.storage.local.remove(expandedKey);
-        await chrome.storage.local.set({
-          [recordingKey]: true,
-          [lastWatchKey]: watchUrl,
-          [commentsKey]: rows
-        });
-      },
-      {
-        recordingKey: KEY_RECORDING,
-        lastWatchKey: KEY_LAST_WATCH_URL,
-        commentsKey: STORAGE_COMMENTS,
-        watchUrl: MOCK_WATCH,
-        expandedKey: KEY_SUPPORT_VISUAL_EXPANDED
-      }
-    );
-
-    const watch = await context.newPage();
-    await watch.goto(MOCK_WATCH, { waitUntil: 'load', timeout: 60_000 });
-
-    const popup = await context.newPage();
-    await popup.goto(`chrome-extension://${extensionId}/popup.html`, {
-      waitUntil: 'domcontentloaded',
-      timeout: 60_000
-    });
-    await focusMockWatchThenReloadPopup(watch, popup);
-    await waitForPopupInteractive(popup);
-    await expectDetailsOpen(popup, false, 'keyboard test: start closed');
-
-    await popup.locator('#supportVisualDetailsSummary').focus();
-    await popup.keyboard.press('Space');
-    await expectDetailsOpen(popup, true, 'after Space on summary, details should open');
-    await expect(popup.locator('#sceneStoryGauge')).toBeVisible({ timeout: 8000 });
-  });
-
-  test('応援 summary で開いたあと details body が .nl-main ビューポート内にスクロールされる', async ({
-    context
-  }) => {
-    let sw = context.serviceWorkers()[0];
-    if (!sw) {
-      sw = await context.waitForEvent('serviceworker', { timeout: 60_000 });
-    }
-    const extensionId = new URL(sw.url()).hostname;
-
-    await sw.evaluate(
-      async ({ recordingKey, lastWatchKey, commentsKey, watchUrl, expandedKey }) => {
-        const rows = Array.from({ length: 14 }, (_, idx) => ({
-          id: `lv888888888::${idx + 1}`,
-          liveId: 'lv888888888',
-          commentNo: String(idx + 1),
-          userId: `user_${idx % 18}`,
-          text: `mock row ${idx + 1}`,
-          capturedAt: Date.now() - idx * 1000
-        }));
-        await chrome.storage.local.set({
-          [recordingKey]: true,
-          [lastWatchKey]: watchUrl,
-          [commentsKey]: rows,
-          [expandedKey]: false
-        });
-      },
-      {
-        recordingKey: KEY_RECORDING,
-        lastWatchKey: KEY_LAST_WATCH_URL,
-        commentsKey: STORAGE_COMMENTS,
-        watchUrl: MOCK_WATCH,
-        expandedKey: KEY_SUPPORT_VISUAL_EXPANDED
-      }
-    );
-
-    const watch = await context.newPage();
-    await watch.goto(MOCK_WATCH, { waitUntil: 'load', timeout: 60_000 });
-
-    const popup = await context.newPage();
-    await popup.goto(`chrome-extension://${extensionId}/popup.html`, {
-      waitUntil: 'domcontentloaded',
-      timeout: 60_000
-    });
-    await focusMockWatchThenReloadPopup(watch, popup);
-    await waitForPopupInteractive(popup);
-
-    await expectDetailsOpen(popup, false, 'scroll test: start with details closed');
-
-    await popup.locator('#supportVisualDetailsSummary').click();
-    await expectDetailsOpen(popup, true, 'scroll test: open before measuring viewport');
-    await expectSupportBodyVisibleInMain(popup);
-  });
-
-  test('応援 summary 中心の elementFromPoint が summary（またはその子）を返し、1クリックで開く', async ({
-    context
-  }) => {
-    let sw = context.serviceWorkers()[0];
-    if (!sw) {
-      sw = await context.waitForEvent('serviceworker', { timeout: 60_000 });
-    }
-    const extensionId = new URL(sw.url()).hostname;
-
-    await sw.evaluate(
-      async ({ recordingKey, lastWatchKey, commentsKey, watchUrl, expandedKey }) => {
-        const rows = Array.from({ length: 14 }, (_, idx) => ({
-          id: `lv888888888::${idx + 1}`,
-          liveId: 'lv888888888',
-          commentNo: String(idx + 1),
-          userId: `user_${idx % 18}`,
-          text: `mock row ${idx + 1}`,
-          capturedAt: Date.now() - idx * 1000
-        }));
-        await chrome.storage.local.set({
-          [recordingKey]: true,
-          [lastWatchKey]: watchUrl,
-          [commentsKey]: rows,
-          [expandedKey]: false
-        });
-      },
-      {
-        recordingKey: KEY_RECORDING,
-        lastWatchKey: KEY_LAST_WATCH_URL,
-        commentsKey: STORAGE_COMMENTS,
-        watchUrl: MOCK_WATCH,
-        expandedKey: KEY_SUPPORT_VISUAL_EXPANDED
-      }
-    );
-
-    const watch = await context.newPage();
-    await watch.goto(MOCK_WATCH, { waitUntil: 'load', timeout: 60_000 });
-
-    const popup = await context.newPage();
-    await popup.goto(`chrome-extension://${extensionId}/popup.html`, {
-      waitUntil: 'domcontentloaded',
-      timeout: 60_000
-    });
-    await focusMockWatchThenReloadPopup(watch, popup);
-    await waitForPopupInteractive(popup);
-
-    /* 先頭ブロックが増えたとき summary が .nl-main 外に出ると elementFromPoint が外れる */
-    await popup.locator('#supportVisualDetailsSummary').scrollIntoViewIfNeeded();
-
-    const hit = await popup.evaluate(() => {
-      const el = document.getElementById('supportVisualDetailsSummary');
-      if (!el) return { ok: false, reason: 'no-summary' };
-      const r = el.getBoundingClientRect();
-      const x = r.left + r.width / 2;
-      const y = r.top + r.height / 2;
-      const top = document.elementFromPoint(x, y);
-      const inside =
-        top instanceof Node && (top === el || el.contains(top));
+    const position = await popup.evaluate(() => {
+      const stack = document.getElementById('sceneStoryUserLaneStack');
+      const meter = stack?.closest('.nl-story-meter-wrap');
       return {
-        ok: inside,
-        topTag: top && /** @type {Element} */ (top).tagName,
-        topId: top && 'id' in top ? /** @type {HTMLElement} */ (top).id : ''
+        previousSibling: meter?.previousElementSibling?.id ?? null,
+        top: stack?.getBoundingClientRect().top ?? -1
       };
     });
-    expect(hit.ok).toBe(true);
+    expect(position.previousSibling).toBe('sceneStorySub');
+    expect(position.top).toBeGreaterThanOrEqual(0);
 
-    await popup.locator('#supportVisualDetailsSummary').click();
-    await expectDetailsOpen(popup, true, 'hit-test: one click should open details');
+    const videoId = 'SYNTHSCRL01';
+    const streamUrl = `https://www.youtube.com/watch?v=${videoId}`;
+    await context.route(/https:\/\/www\.youtube\.com\/.*/, async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'text/html; charset=utf-8',
+        body: `<!doctype html><html><head><link rel="canonical" href="${streamUrl}"></head><body></body></html>`
+      });
+    });
+    await sw.evaluate(async ({ videoId, streamUrl }) => {
+      const db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open('yt_kirameki_db', 3);
+        request.onupgradeneeded = () => {
+          const database = request.result;
+          const store = database.objectStoreNames.contains('comments')
+            ? request.transaction.objectStore('comments')
+            : database.createObjectStore('comments', { keyPath: 'pk' });
+          if (!store.indexNames.contains('by_videoId')) {
+            store.createIndex('by_videoId', 'videoId', { unique: false });
+          }
+          if (!store.indexNames.contains('by_id')) {
+            store.createIndex('by_id', 'id', { unique: false });
+          }
+          if (!store.indexNames.contains('by_videoId_recordedAt')) {
+            store.createIndex('by_videoId_recordedAt', ['videoId', 'recordedAt'], {
+              unique: false
+            });
+          }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const transaction = db.transaction('comments', 'readwrite');
+      transaction.objectStore('comments').put({
+        pk: `${videoId}::support-ui-user`,
+        id: 'support-ui-user',
+        videoId,
+        channelId: 'UC_SUPPORT_UI_TEST',
+        name: 'Support UI Test',
+        text: 'side panel lane',
+        kind: 'text',
+        amount: 0,
+        currency: '',
+        iconUrl: '',
+        recordedAt: Date.now(),
+        timestampText: '00:01'
+      });
+      await new Promise((resolve, reject) => {
+        transaction.oncomplete = resolve;
+        transaction.onerror = () => reject(transaction.error);
+      });
+      db.close();
+      const summary = {
+        videoId,
+        title: 'Support UI Test',
+        channelName: 'Test Channel',
+        platform: 'youtube',
+        url: streamUrl,
+        contentKind: 'live',
+        isLive: true,
+        itemCount: 1,
+        commentCount: 1,
+        uniqueUsers: 1,
+        concurrentViewers: 0,
+        lastCommentAt: Date.now(),
+        updatedAt: Date.now()
+      };
+      const all = (await chrome.storage.local.get('yt_stream_summaries'))
+        .yt_stream_summaries || {};
+      all[videoId] = summary;
+      await chrome.storage.local.set({
+        yt_stream_summaries: all,
+        [`ytm:sum:v1:${encodeURIComponent(videoId)}`]: summary,
+        yt_last_stream_url: { url: streamUrl, videoId, updatedAt: Date.now() }
+      });
+    }, { videoId, streamUrl });
+
+    const ytWatch = await context.newPage();
+    await ytWatch.goto(streamUrl, { waitUntil: 'domcontentloaded' });
+    const sidepanel = await context.newPage();
+    await sidepanel.goto(
+      `chrome-extension://${extensionId}/yt-sidepanel.html?inline=1&dock=sidepanel&stream=${encodeURIComponent(`yt:${videoId}`)}&site=youtube`,
+      { waitUntil: 'domcontentloaded' }
+    );
+    await expect(sidepanel.locator('#sceneStoryUserLaneStack')).toBeVisible({
+      timeout: 20_000
+    });
+    await expect(sidepanel.locator('#supportVisualDetails')).toHaveCount(0);
+    await expect(sidepanel.locator('.nl-story-diag__more')).toHaveCount(0);
+    await expect(sidepanel.getByText('内訳・用語（詳しく見る）')).toHaveCount(0);
+    await expect(sidepanel.locator('#sceneStoryGauge')).toBeVisible({ timeout: 8_000 });
+    await expect(sidepanel.locator('#sceneStoryGrowth img').first()).toBeVisible({
+      timeout: 8_000
+    });
+    const sidepanelPosition = await sidepanel.evaluate(() => {
+      const stack = document.getElementById('sceneStoryUserLaneStack');
+      const meter = stack?.closest('.nl-story-meter-wrap');
+      return meter?.previousElementSibling?.id ?? null;
+    });
+    expect(sidepanelPosition).toBe('sceneStorySub');
   });
 });
