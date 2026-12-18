@@ -125,6 +125,7 @@ function patchInfluenceTiles(refs, markFor) {
 export function createVenueInfluenceMark(hooks) {
   /** @type {Record<string, { count: number | null, at: number }>} */
   let influenceCountMap = {};
+  let influenceCacheRevision = 0;
   /** @type {number | null} */
   let influenceStreamerCount = null;
   let influenceAnnounceOn = false;
@@ -144,8 +145,10 @@ export function createVenueInfluenceMark(hooks) {
     if (!uid) return null;
     for (const ref of tileRefs) {
       const person = ref?.person;
-      const entry = person && typeof person === 'object' ? /** @type {{ entry?: unknown }} */ (person).entry : null;
-      const row = entry && typeof entry === 'object' ? /** @type {{ userId?: unknown }} */ (entry) : null;
+      const source = person && typeof person === 'object' && /** @type {{ entry?: unknown }} */ (person).entry
+        ? /** @type {{ entry?: unknown }} */ (person).entry
+        : person;
+      const row = source && typeof source === 'object' ? /** @type {{ userId?: unknown }} */ (source) : null;
       if (row && String(row.userId || '') === uid) return row;
     }
     return null;
@@ -187,6 +190,7 @@ export function createVenueInfluenceMark(hooks) {
       if (!changes) return false;
       let dirty = false;
       if (changes[INFLUENCE_CACHE_KEY]) {
+        influenceCacheRevision += 1;
         influenceCountMap = normalizeInfluenceCache(changes[INFLUENCE_CACHE_KEY].newValue);
         dirty = true;
       }
@@ -259,9 +263,13 @@ export function createVenueInfluenceMark(hooks) {
       const keys = [INFLUENCE_CACHE_KEY, INFLUENCE_ANNOUNCE_KEY];
       const sampleKey = lid ? followerSamplesStorageKey(lid) : '';
       if (sampleKey) keys.push(sampleKey);
+      const revision = influenceCacheRevision;
       try {
         chrome.storage.local.get(keys).then((bag) => {
-          influenceCountMap = normalizeInfluenceCache(bag?.[INFLUENCE_CACHE_KEY]);
+          if (revision === influenceCacheRevision) {
+            influenceCacheRevision += 1;
+            influenceCountMap = normalizeInfluenceCache(bag?.[INFLUENCE_CACHE_KEY]);
+          }
           influenceAnnounceOn = influenceAnnounceEnabled(bag?.[INFLUENCE_ANNOUNCE_KEY]);
           if (sampleKey) {
             const shown = followerCountForDisplay(bag?.[sampleKey]);

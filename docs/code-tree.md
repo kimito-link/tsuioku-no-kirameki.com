@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1680 件
+## ⚠️ 役割コメントが無いソース 18 / 1682 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1309,7 +1309,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3571)
+- 📁 **src/** (3579)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1346,7 +1346,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (238)
+  - 📁 **extension/** (242)
     - 📁 **popup/** (40)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1430,6 +1430,7 @@
     - `hydrateNicoVideoVenueMore.js` — 横の欄の気持ちの色の一覧を、押した分だけ足して描く(v0.1.2308)。
     - `influenceCacheClient.js` — 影響力の人数を、この PC の控えへ書く。コメント本文は受け取らない。
     - `influenceCacheClient.test.js`
+    - `influenceVisible.test.js`
     - `ingestHeartbeatAgo.wiring.test.js`
     - `inlineHostMoveProbe.wiring.test.js`
     - `inputAccessibleName.wiring.test.js`
@@ -1556,6 +1557,7 @@
     - `venueSpeechPanelUserKey.wiring.test.js`
     - `venueUserScale.js` — 会場の「大きさ」をボタンと Ctrl+ホイールで変え、選んだ段をこの PC に残す。
     - `venueVideoGrid.allComments2302.test.js`
+    - `venueVideoGrid.influenceVisible.test.js`
     - `venueVideoGrid.js` — 会場モードの「動画のページ」だけに出す、席+吹き出し(DOM の配線)。
     - `venueVideoGrid.review2271.test.js`
     - `venueVideoGrid.review2275.test.js`
@@ -1572,6 +1574,8 @@
     - `viewerBehaviorRelationLabel2246.test.js`
     - `vod-video-watch-entry.js` — Twitch VOD・Kick VOD・ツイキャス録画・ABEMA エピソード・TikTok 通常動画向けの小さい入口。
     - `voice-native-guide-entry.js` — ⚠️ 役割コメント無し
+    - `voicePersonSelect.js` — 同じ画面で続けて選んでも、後の保存が先の保存を追い越さない。
+    - `voicePersonSelect.test.js`
     - `voiceQualitySetting.js` — 読み上げの声の音質の設定を、この画面の合成へ効かせる(2026-10-29)。
     - `voiceStreamAudio.js` — 少しずつ届く声(StreamedVoice)をブラウザで鳴らす部品(会場・コメビュ共通・2026-10-26)。
     - `voiceTestHook.js` — 読み上げ試験(voiceTestRun.js)の入口をコメビュ・会場につなぐ(開発版だけ・2026-10-26)。
@@ -1770,7 +1774,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3129)
+  - 📁 **lib/** (3133)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -4517,6 +4521,7 @@
     - `venueAvatarReport.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `venueAvatarReport.test.js`
     - `venueAvatarSvgOnly.wiring.test.js`
+    - `venueBottomChrome.extra.test.js`
     - `venueBubbleBurst.js` — 会場の吹き出しが「一気に出る」瞬間を数える計器(観測のみ・2026-11-04)。
     - `venueBubbleBurst.test.js`
     - `venueBubbleChurn.js` — 会場「応援TOP」吹き出しchurnの実測計器(診断先行アプローチ)。
@@ -4573,6 +4578,7 @@
     - `venueHeaderFold.extra.test.js`
     - `venueHeaderFold.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `venueHeaderFold.test.js`
+    - `venueHeaderFoldOutside.extra.test.js`
     - `venueHeaderWrap.wiring.test.js`
     - `venueHeadlessVoice.wiring.test.js`
     - `venueHeadlessVoiceItem.js` — 【層】L0 判定層(ブラウザI/Oは呼び出し側へ委譲)
@@ -4757,6 +4763,8 @@
     - `voiceAllPlatformsParity.wiring.test.js`
     - `voiceAssignment.js` — コメント者ごとに読み上げ声(styleId/ピッチ/速度オフセット)を決定論的に割り当てる純ロジック。
     - `voiceAssignment.test.js`
+    - `voiceAssignmentPrefetch.js` — 未再生の作り置きだけ捨てる。再生中の音声はこの表から既に外れている。
+    - `voiceAssignmentPrefetch.test.js`
     - `voiceBubbleRealtimeParity.js` — 「読み上げ」と「吹き出し(画面表示)」が
     - `voiceBubbleRealtimeParity.test.js`
     - `voiceBusyPriority.js` — v0.1.1861: 読み上げが混んでいる時は「大事なもの」だけ読む(ニコ生版・会場とコメビュで共用)。

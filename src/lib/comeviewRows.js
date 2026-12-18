@@ -10,6 +10,8 @@
 //   - 前回表示済みとの「差分(新着)」だけを抽出(全消し再構築しない=軽さの心臓)
 //   - 表示は最新 N 件に cap(普段使いで延々開いても重くならない)
 
+import { copyPersonIdentityFields } from './influentialViewer.js';
+
 /** コメビュに保持・表示する最大件数(普段使いで延々開いても軽い)。 */
 export const COMEVIEW_MAX_ROWS = 50;
 
@@ -135,7 +137,7 @@ export function dedupeWeakComeviewRows(rows) {
  * 表示に使う最小フィールドへ正規化する純関数。
  *
  * @param {Record<string, unknown>} raw
- * @returns {{ id: string, no: number|null, name: string, text: string, userId: string, avatar: string, selfPosted: boolean, capturedAt: number|null }|null}
+ * @returns {{ id: string, no: number|null, name: string, text: string, userId: string, avatar: string, selfPosted: boolean, capturedAt: number|null, ytChannelId?: string, channelId?: string, login?: string, ytKind?: string, ytPlatform?: string }|null}
  */
 export function normalizeComeviewRow(raw) {
   if (!raw || typeof raw !== 'object') return null;
@@ -153,7 +155,8 @@ export function normalizeComeviewRow(raw) {
       : r.id
         ? `id:${String(r.id)}`
         : `c:${String(r.userId ?? '')}:${text}:${capturedAt ?? ''}`;
-  return {
+  /** @type {{ id: string, no: number|null, name: string, text: string, userId: string, avatar: string, selfPosted: boolean, capturedAt: number|null, ytChannelId?: string, channelId?: string, login?: string, ytKind?: string, ytPlatform?: string }} */
+  const row = {
     id,
     no,
     name: String(r.name ?? r.nickname ?? '').trim(),
@@ -163,6 +166,7 @@ export function normalizeComeviewRow(raw) {
     selfPosted: !!r.selfPosted,
     capturedAt
   };
+  return copyPersonIdentityFields(row, r);
 }
 
 /**
