@@ -40,6 +40,7 @@ import { followerSampleFromDom, followerSampleFromTcDocument } from '../platform
  *   commentsFound: boolean,
  *   commentsVerified: boolean,
  *   facts?: { commentTotal?: unknown, publishDate?: unknown, length?: unknown, likes?: unknown, shares?: unknown, bookmarks?: unknown, followers?: unknown, mp?: unknown },
+ *   broadcasterCount?: { count: number, rounded: boolean, raw?: string, noun?: string, source?: string },
  *   pageSignals?: VodPageSignals,
  *   access?: 'members',
  * }} VodDomRead
@@ -951,7 +952,11 @@ function readTiktokUnverified(doc, seedRows) {
  */
 export function readVodWatchDom(doc, page, extra) {
   const platform = String(page?.platform || '');
-  if (platform === 'twitcasting') return readTwitcasting(doc, page?.ownerId, extra?.tcRows);
+  if (platform === 'twitcasting') {
+    const read = readTwitcasting(doc, page?.ownerId, extra?.tcRows);
+    const broadcasterCount = doc ? followerSampleFromTcDocument(doc) : null;
+    return broadcasterCount ? { ...read, broadcasterCount } : read;
+  }
   const ld = jsonLdVideos(doc)[0];
   const title = titleFromDoc(doc, platform);
   const pageOwner = vodOwnerFromPage(doc, platform, String(page?.ownerId || ''));
@@ -989,22 +994,21 @@ export function readVodWatchDom(doc, page, extra) {
   } else if (platform === 'twitch') {
     authors = readTwitchVodReplayChat(doc, extra?.twSeedRows);
     commentsVerified = true;
-    const f = doc ? followerSampleFromDom(doc, 'twitch') : null;
-    if (f && Number.isFinite(f.count)) facts = { ...(facts || {}), followers: f.count };
   } else if (platform === 'kick') {
     const kick = readKickVodReplayChat(doc, extra?.kkSeedRows);
     authors = kick.authors;
     pageSignals = kick.pageSignals;
     commentsVerified = authors.length > 0;
-    const f = doc ? followerSampleFromDom(doc, 'kick') : null;
-    if (f && Number.isFinite(f.count)) facts = { ...(facts || {}), followers: f.count };
   }
+  const broadcasterCount = doc ? followerSampleFromDom(doc, platform) : null;
+  if (broadcasterCount) facts = { ...(facts || {}), followers: broadcasterCount.count };
   // ABEMA の実測 HTML（2026-11-26・未ログイン）にはコメント投稿者が無かった。
   return {
     title,
     ownerName,
     ...(pageOwner.id ? { ownerId: pageOwner.id } : {}),
     ...(ownerIconUrl ? { ownerIconUrl } : {}),
+    ...(broadcasterCount ? { broadcasterCount } : {}),
     ...(description ? { description } : {}),
     viewCount,
     authors,

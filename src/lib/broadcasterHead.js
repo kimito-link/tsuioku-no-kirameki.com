@@ -7,6 +7,7 @@
  */
 
 import { officialDomRankBadgeThumb } from './topSupportRankStripLines.js';
+import { FOLLOWER_NOUN, formatFollowerSampleText, parseFollowerCountText } from './platform/followerCountSample.js';
 
 /** @param {unknown} s */
 function esc(s) {
@@ -21,6 +22,30 @@ function esc(s) {
 function httpsOrEmpty(v) {
   const s = String(v ?? '').trim();
   return /^https:\/\//i.test(s) ? s : '';
+}
+
+/**
+ * Official broadcaster count shared by live and recorded-video cards.
+ * @param {unknown} raw
+ * @param {unknown} platform
+ * @returns {string}
+ */
+export function broadcasterCountText(raw, platform) {
+  const sample = typeof raw === 'string'
+    ? parseFollowerCountText(raw)
+    : raw && typeof raw === 'object'
+      ? /** @type {Record<string, unknown>} */ (raw)
+      : null;
+  const count = sample && typeof sample.count === 'number' && Number.isInteger(sample.count) && sample.count >= 0
+    ? sample.count
+    : null;
+  if (count == null) return '';
+  const rounded = sample.rounded === true;
+  const rawCount = typeof sample.raw === 'string' ? sample.raw.slice(0, 80) : undefined;
+  const noun = /** @type {Record<string, string>} */ (FOLLOWER_NOUN)[String(platform || '').trim()] || 'フォロワー';
+  const formatted = formatFollowerSampleText({ count, rounded, ...(rawCount ? { raw: rawCount } : {}) }, 'ja-compact');
+  const value = rounded ? formatted : formatted.replace(/人$/, '');
+  return value ? `${noun} ${value}` : '';
 }
 
 /**
@@ -72,7 +97,7 @@ export function casterFallbackIcon(name) {
 
 /**
  * 配信者カードの HTML。名前が無ければ空(題だけの行は動画のカード側で出す)。
- * @param {{ name?: unknown, pageUrl?: unknown, iconUrl?: unknown, followLabel?: unknown, sub?: unknown, title?: unknown } | null | undefined} head
+ * @param {{ name?: unknown, pageUrl?: unknown, iconUrl?: unknown, followLabel?: unknown, sub?: unknown, count?: unknown, platform?: unknown, title?: unknown } | null | undefined} head
  * @returns {string}
  */
 export function broadcasterHeadHtml(head) {
@@ -80,14 +105,17 @@ export function broadcasterHeadHtml(head) {
   if (!name) return '';
   const pageUrl = httpsOrEmpty(head?.pageUrl);
   const iconUrl = httpsOrEmpty(head?.iconUrl);
-  const sub = String(head?.sub ?? '').trim();
+  const count = broadcasterCountText(head?.count, head?.platform);
+  const sub = count ? '' : String(head?.sub ?? '').trim();
   const title = casterTitleText(name, head?.title);
   const followLabel = String(head?.followLabel ?? '').trim() || 'チャンネルを見る';
   const fallback = casterFallbackIcon(name);
   const icon = `<img class="nl-caster-banner__icon" src="${esc(iconUrl || fallback)}" alt="" width="40" height="40" decoding="async" referrerpolicy="no-referrer" data-fallback-src="${esc(fallback)}" />`;
   const text =
     `<span class="nl-caster-banner__text">` +
-    `<span class="nl-caster-banner__name">${esc(name)}</span>` +
+    `<span class="nl-caster-banner__name-row"><span class="nl-caster-banner__name">${esc(name)}</span>` +
+    (count ? `<span class="nl-caster-banner__count">${esc(count)}</span>` : '') +
+    `</span>` +
     (sub ? `<span class="nl-caster-banner__sub">${esc(sub)}</span>` : '') +
     (title ? `<span class="nl-caster-banner__title">${esc(title)}</span>` : '') +
     `</span>`;

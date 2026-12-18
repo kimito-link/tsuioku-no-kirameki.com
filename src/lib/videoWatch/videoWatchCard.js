@@ -49,10 +49,11 @@ function vodHandleOf(id) {
  *   ownerId?: string,
  *   ownerName?: string,
  *   ownerIconUrl?: string,
+ *   broadcasterCount?: unknown,
  *   description?: string,
  *   videoAuthors?: readonly any[],
  *   videoComments?: readonly any[],
- *   facts?: { commentTotal?: unknown, publishDate?: unknown, length?: unknown },
+ *   facts?: { commentTotal?: unknown, publishDate?: unknown, length?: unknown, followers?: unknown },
  *   pageSignals?: any,
  *   access?: string,
  *   nowMs?: number,
@@ -68,6 +69,12 @@ export function buildVodVideoWatchCardModel(input) {
     ? Math.floor(Number(src.viewCount))
     : null;
   const authors = Array.isArray(src.videoAuthors) ? src.videoAuthors : [];
+  const facts = normalizeVideoFacts(src.facts);
+  const broadcasterCount = src.broadcasterCount && typeof src.broadcasterCount === 'object'
+    ? src.broadcasterCount
+    : facts?.followers != null
+      ? { count: facts.followers, rounded: false }
+      : null;
   const visiblePeople = attachRepliesToPeople(authors.map((a) => ({
     id: String(a?.id || a?.userId || a?.channelId || '').trim(),
     name: String(a?.name || '').trim(),
@@ -127,10 +134,11 @@ export function buildVodVideoWatchCardModel(input) {
     ownerIconUrl: /^https:\/\//.test(String(src.ownerIconUrl || '').trim())
       ? String(src.ownerIconUrl).trim().slice(0, 500)
       : '',
+    broadcasterCount,
     videoAuthorCount: authors.length,
     recordedSummary,
     ...(emptyHint ? { emptyHint } : {}),
-    facts: normalizeVideoFacts(src.facts),
+    facts,
     behavior,
     // v0.1.2280: 計器(pageCaptureGauge.js)の「画面」の列と、このサービスに無い項目
     ...(src.pageSignals && typeof src.pageSignals === 'object' && (platform === 'twitcasting' || platform === 'kick') ? { pageSignals: src.pageSignals } : {}),
@@ -188,6 +196,8 @@ export function vodVideoWatchCardHeadHtml(model) {
     pageUrl: ownerPage.pageUrl,
     iconUrl: model.ownerIconUrl,
     followLabel: ownerPage.followLabel,
+    count: model.broadcasterCount,
+    platform: model.platform,
     title: model.title,
   });
   if (card) return card;

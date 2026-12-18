@@ -38,6 +38,18 @@ describe('buildYtVideoWatchCardModel', () => {
 });
 
 describe('ytVideoWatchCardInnerHtml', () => {
+  it('公式のチャンネル登録者数を共通ヘッダーに表示する', () => {
+    const html = ytVideoWatchCardInnerHtml(buildYtVideoWatchCardModel({
+      videoId: 'abcdefghijk',
+      head: {
+        channelName: 'Channel',
+        channelUrl: 'https://www.youtube.com/@channel',
+        subscribersText: 'チャンネル登録者数 13.9万人',
+      },
+    }));
+    expect(html).toContain('class="nl-caster-banner__count">チャンネル登録者 13.9万人</span>');
+  });
+
   it('見出しと再生と名前を出し、HTML は逃がす。禁止ワードは使わない', () => {
     const html = ytVideoWatchCardInnerHtml(
       buildYtVideoWatchCardModel({

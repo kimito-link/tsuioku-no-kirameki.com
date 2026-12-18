@@ -158,6 +158,32 @@
       ]
     },
     {
+      "file": "src/lib/influentialViewer.js",
+      "featureCount": 9,
+      "features": [
+        "backfill-sw",
+        "comeview",
+        "content",
+        "live-ranking",
+        "offscreen",
+        "page-intercept",
+        "popup",
+        "status",
+        "venue"
+      ],
+      "labels": [
+        "バックフィル SW",
+        "コメビュ(別窓)",
+        "記録エンジン(watchページ常駐)",
+        "Web版 追憶のきらめき ランキング(/live/)",
+        "コメント IDB 書き手",
+        "ページ傍受",
+        "ポップアップ(応援レーン)",
+        "状態速報ページ",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/nicoAnonymousDisplay.js",
       "featureCount": 9,
       "features": [
@@ -2684,6 +2710,20 @@
       ]
     },
     {
+      "file": "src/extension/voicePersonSelect.js",
+      "featureCount": 3,
+      "features": [
+        "comeview",
+        "content",
+        "venue"
+      ],
+      "labels": [
+        "コメビュ(別窓)",
+        "記録エンジン(watchページ常駐)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/extension/voiceStreamAudio.js",
       "featureCount": 3,
       "features": [
@@ -2741,6 +2781,20 @@
     },
     {
       "file": "src/lib/accountStatusKind.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/adLanePicksFromRooms.js",
       "featureCount": 3,
       "features": [
         "content",
@@ -3118,7 +3172,49 @@
       ]
     },
     {
-      "file": "src/lib/influentialViewer.js",
+      "file": "src/lib/giftEventsArchive.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/giftLaneOfficialFill.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/giftThrowerSources.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/giftUsersArchive.js",
       "featureCount": 3,
       "features": [
         "content",
@@ -3161,6 +3257,20 @@
     },
     {
       "file": "src/lib/kick/kickChatParse.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/kokenGiftHistoryApi.js",
       "featureCount": 3,
       "features": [
         "content",
@@ -4014,6 +4124,20 @@
       ]
     },
     {
+      "file": "src/lib/userLaneMergeGiftThrowers.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/userProfileLinkHtml.js",
       "featureCount": 3,
       "features": [
@@ -4248,6 +4372,20 @@
       "labels": [
         "記録エンジン(watchページ常駐)",
         "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/voiceAssignmentPrefetch.js",
+      "featureCount": 3,
+      "features": [
+        "comeview",
+        "content",
+        "venue"
+      ],
+      "labels": [
+        "コメビュ(別窓)",
+        "記録エンジン(watchページ常駐)",
         "会場モード(standalone)"
       ]
     },
@@ -5256,18 +5394,6 @@
       ]
     },
     {
-      "file": "src/lib/giftEventsArchive.js",
-      "featureCount": 2,
-      "features": [
-        "content",
-        "popup"
-      ],
-      "labels": [
-        "記録エンジン(watchページ常駐)",
-        "ポップアップ(応援レーン)"
-      ]
-    },
-    {
       "file": "src/lib/giftHistoryMirrorKey.js",
       "featureCount": 2,
       "features": [
@@ -5340,18 +5466,6 @@
       ]
     },
     {
-      "file": "src/lib/giftUsersArchive.js",
-      "featureCount": 2,
-      "features": [
-        "content",
-        "popup"
-      ],
-      "labels": [
-        "記録エンジン(watchページ常駐)",
-        "ポップアップ(応援レーン)"
-      ]
-    },
-    {
       "file": "src/lib/globalBackfillQueue.js",
       "featureCount": 2,
       "features": [
@@ -5389,18 +5503,6 @@
     },
     {
       "file": "src/lib/instantCommentPush.js",
-      "featureCount": 2,
-      "features": [
-        "content",
-        "popup"
-      ],
-      "labels": [
-        "記録エンジン(watchページ常駐)",
-        "ポップアップ(応援レーン)"
-      ]
-    },
-    {
-      "file": "src/lib/kokenGiftHistoryApi.js",
       "featureCount": 2,
       "features": [
         "content",
@@ -6277,6 +6379,18 @@
     },
     {
       "file": "src/lib/venueEntryQueue.js",
+      "featureCount": 2,
+      "features": [
+        "content",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/venueFallbackSupportPicks.js",
       "featureCount": 2,
       "features": [
         "content",
@@ -7567,16 +7681,6 @@
     },
     {
       "file": "src/lib/acquisitionDashboardChart.js",
-      "featureCount": 1,
-      "features": [
-        "popup"
-      ],
-      "labels": [
-        "ポップアップ(応援レーン)"
-      ]
-    },
-    {
-      "file": "src/lib/adLanePicksFromRooms.js",
       "featureCount": 1,
       "features": [
         "popup"
@@ -9216,16 +9320,6 @@
       ]
     },
     {
-      "file": "src/lib/giftLaneOfficialFill.js",
-      "featureCount": 1,
-      "features": [
-        "popup"
-      ],
-      "labels": [
-        "ポップアップ(応援レーン)"
-      ]
-    },
-    {
       "file": "src/lib/giftMomentumAnalytics.js",
       "featureCount": 1,
       "features": [
@@ -9333,16 +9427,6 @@
       ],
       "labels": [
         "記録エンジン(watchページ常駐)"
-      ]
-    },
-    {
-      "file": "src/lib/giftThrowerSources.js",
-      "featureCount": 1,
-      "features": [
-        "popup"
-      ],
-      "labels": [
-        "ポップアップ(応援レーン)"
       ]
     },
     {
@@ -12787,16 +12871,6 @@
     },
     {
       "file": "src/lib/userLaneDiagSnapshot.js",
-      "featureCount": 1,
-      "features": [
-        "popup"
-      ],
-      "labels": [
-        "ポップアップ(応援レーン)"
-      ]
-    },
-    {
-      "file": "src/lib/userLaneMergeGiftThrowers.js",
       "featureCount": 1,
       "features": [
         "popup"

@@ -241,6 +241,7 @@ function refresh() {
     ownerId: page.ownerId || read.ownerId || '',
     ownerName: read.ownerName,
     ownerIconUrl: /** @type {any} */ (read).ownerIconUrl || ownerIconFromLive,
+    broadcasterCount: /** @type {any} */ (read).broadcasterCount,
     description: /** @type {any} */ (read).description || '',
     videoAuthors: read.authors,
     facts: read.facts,

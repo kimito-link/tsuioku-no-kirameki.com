@@ -1,5 +1,5 @@
 // content-chat-entry.js — YouTube Live チャット欄 DOM の監視・コメント取得 Content Script
-/* global chrome, window, document, InputEvent, setTimeout, clearTimeout, setInterval, NodeFilter, HTMLElement */
+/* global chrome, window, document, setTimeout, clearTimeout, setInterval, NodeFilter, HTMLElement */
 
 import {
   parseYtChatElement,
@@ -51,6 +51,7 @@ import { createPageWatchScheduler } from '../../src/lib/pageWatchScheduler.js';
 import { isVenuePageHidden } from '../../src/lib/venuePaintSchedule.js';
 import { startOrphanTabAutoReloadInPage } from '../../src/extension/orphanTabAutoReloadHost.js';
 import { isExtensionContextAlive } from '../../src/lib/reportSilentError.js';
+import { findUsableChatInput, insertTextIntoChatEditableAsync, waitForUsableChatInput } from '../../src/lib/chat/slateEditableInsert.js';
 try {
   const stallRoot = /** @type {any} */ (globalThis);
   if (!stallRoot.__nlStallWatch && isYtWatchLikeUrl(String(location.href || ''))) {
@@ -1591,12 +1592,8 @@ function setupCommentSendBridge() {
         const INPUT_SEL =
           'yt-live-chat-text-input-field-renderer #input[contenteditable], #input.yt-live-chat-text-input-field-renderer, yt-live-chat-message-input-renderer #input[contenteditable]';
       return await withRevealedVenueOfficialComposer(document, async () => {
-        let input = /** @type {HTMLElement | null} */ (document.querySelector(INPUT_SEL));
         // 0.1.1912: チャット欄を読み込み直した直後は入力欄がまだ無いことがある。少しだけ待ってから理由を判定する。
-        for (let i = 0; !input && i < 6; i += 1) {
-          await sleep(250);
-          input = /** @type {HTMLElement | null} */ (document.querySelector(INPUT_SEL));
-        }
+        const input = (await waitForUsableChatInput(() => findUsableChatInput(document, INPUT_SEL), { sleep })).input;
         if (!input) {
           // 0.1.109: ログインしていないチャットは入力欄の部品ごと無く、下の帯(#input-panel)に「ログインしてチャットを始める」の
           //   リンクだけがある(PC の別ブラウザで確認 2026-11-05)。
@@ -1619,18 +1616,9 @@ function setupCommentSendBridge() {
           }
           return { ok: false, reason: block.reason, note: block.note };
         }
-        input.focus();
-        try {
-          document.execCommand('selectAll', false);
-          document.execCommand('delete', false);
-          document.execCommand('insertText', false, text);
-        } catch {
-          // ignore
-        }
-        if (String(input.textContent || '').trim() !== text) {
-          input.textContent = text;
-          input.dispatchEvent(new InputEvent('input', { bubbles: true, data: text, inputType: 'insertText' }));
-        }
+        // 入ったのを確かめてから押す(共通の口)。入らなければ送らずに理由を返す
+        const inserted = await insertTextIntoChatEditableAsync(input, text, { sleep });
+        if (!inserted.ok) return { ok: false, reason: inserted.reason };
         await sleep(120);
         const btn = /** @type {HTMLButtonElement | null} */ (
           document.querySelector(
