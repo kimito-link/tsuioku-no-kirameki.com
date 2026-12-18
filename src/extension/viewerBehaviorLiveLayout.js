@@ -3,7 +3,7 @@
  * タイルは buildPersonTileEl、段の描画は paintStoryUserLaneDomFilled をそのまま使う（似せて自作しない）。
  */
 import { paintStoryUserLaneDomFilled } from './story/renderStoryUserLaneDom.js';
-import { stampStoryLaneInfluence } from './popup/influenceLane.js';
+import { stampStoryLaneInfluence, updateStoryLaneInfluenceCache } from './popup/influenceLane.js';
 import { INFLUENCE_CACHE_KEY } from '../lib/influentialViewer.js';
 import { createVenueStatStrip } from '../lib/venueStatStrip.js';
 import { ATMOSPHERE_LIVE_PANEL_LIGHT_CLASS, ensureAtmosphereCompactStyle, ensureAtmosphereHost, paintAtmosphereHost } from '../lib/atmosphereBalanceRender.js';
@@ -358,7 +358,7 @@ export function hydrateViewerBehaviorLiveLayout(host, board, opts = {}) {
   for (const [k, v] of reactionsByUserKey) if (k.startsWith('u:')) heatScores.push(reactionHeatScore(v));
   const heatStep = createReactionHeatStepper(heatScores);
   // 2026-12-17: 動画ページの横の欄の顔にも、分かっている登録者数・フォロワー数を付ける（ライブのレーンと同じ控え・同じ札）
-  stampStoryLaneInfluence([].concat(buckets.link || [], buckets.gift || [], buckets.ad || [], buckets.konta || [], buckets.tanu || []), '');
+  stampStoryLaneInfluence([].concat(buckets.link || [], buckets.gift || [], buckets.ad || [], buckets.konta || [], buckets.tanu || []), '', scheduleVideoLaneInfluencePaint);
   if (host instanceof Element) watchVideoLaneInfluence(host);
   paintStoryUserLaneDomFilled(els, FACES, buckets, n, LANE_IO, {
     guides: false,
@@ -422,17 +422,23 @@ function watchVideoLaneInfluence(host) {
   try {
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area !== 'local' || !changes[INFLUENCE_CACHE_KEY]) return;
-      if (videoLaneWatchTimer) return;
-      videoLaneWatchTimer = setTimeout(() => {
-        videoLaneWatchTimer = 0;
-        for (const h of Array.from(document.querySelectorAll('[data-live-lane-host]'))) {
-          const box = h.parentElement;
-          const saved = (box && videoLaneHosts.get(box)) || videoLaneHosts.get(h);
-          if (saved) {
-            try { hydrateViewerBehaviorLiveLayout(box, saved.board, saved.opts); } catch { /* 次の描き直し */ }
-          }
-        }
-      }, 1200);
+      updateStoryLaneInfluenceCache(changes[INFLUENCE_CACHE_KEY].newValue);
+      scheduleVideoLaneInfluencePaint();
     });
   } catch { /* 拡張が無い */ }
+}
+
+function scheduleVideoLaneInfluencePaint() {
+  if (videoLaneWatchTimer) return;
+  videoLaneWatchTimer = setTimeout(() => {
+    videoLaneWatchTimer = 0;
+    for (const h of Array.from(document.querySelectorAll('[data-live-lane-host]'))) {
+      let box = h;
+      while (box && !videoLaneHosts.has(box)) box = box.parentElement;
+      const saved = box && videoLaneHosts.get(box);
+      if (saved) {
+        try { hydrateViewerBehaviorLiveLayout(box, saved.board, saved.opts); } catch { /* 次の描き直し */ }
+      }
+    }
+  }, 1200);
 }

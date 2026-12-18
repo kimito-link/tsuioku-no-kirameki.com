@@ -23,6 +23,7 @@
 
 import { speechEvidenceFromRoster } from './speechEvidence.js';
 import { hasRealThumbnail, VENUE_FULLSCREEN_MAX_SEATS } from './venueSeats.js';
+import { copyPersonIdentityFields } from './influentialViewer.js';
 import { mergeRecentTexts, pushRecentText } from './recentTextRing.js';
 
 /** 常連/支援者(=保持窓を延長する軸)の発言数しきい値。これ以上 or ギフト有りで vip。 */
@@ -84,7 +85,7 @@ export function touchRoster(roster, row, nowMs, opts = {}) {
 
   let e = roster.get(userId);
   if (!e) {
-    e = {
+    e = copyPersonIdentityFields({
       userId,
       name: incomingName,
       avatar: incomingAvatar,
@@ -105,11 +106,12 @@ export function touchRoster(roster, row, nowMs, opts = {}) {
       lastTextAt: isGift ? 0 : now,
       giftCount: isGift ? 1 : 0,
       vip: false
-    };
+    }, row);
     e.vip = isRosterEntryVip(e);
     roster.set(userId, e);
     return e;
   }
+  copyPersonIdentityFields(e, row);
   // 既存: 加算・lastSeen更新(firstSeen不変)・name/avatar はベター選択。
   e.lastSeen = Math.max(e.lastSeen || 0, now);
   e.commentCount = (e.commentCount || 0) + 1;
@@ -192,7 +194,7 @@ export function rosterToVenueRows(roster) {
   const out = [];
   for (const e of roster.values()) {
     const giftCount = Math.max(0, Math.floor(Number(e.giftCount) || 0));
-    out.push({
+    out.push(copyPersonIdentityFields({
       userId: e.userId,
       name: String(e.name || ''),
       avatar: String(e.avatar || ''),
@@ -207,7 +209,7 @@ export function rosterToVenueRows(roster) {
       preHasGift: giftCount > 0,
       preGiftCount: giftCount,
       speech: speechEvidenceFromRoster(e) // 発言の証拠(2026-10-16)
-    });
+    }, e));
   }
   out.sort((a, b) => (b.capturedAt || 0) - (a.capturedAt || 0));
   return out;
@@ -230,7 +232,7 @@ export function hydrateRosterFromCandidates(roster, candidates, opts = {}) {
     if (!userId) continue;
     if (roster.has(userId)) continue; // 非clobber: ライブ済みは触らない(冪等)
     const lastSeen = Math.max(0, Number(c._laneSortAt) || 0);
-    const e = {
+    const e = copyPersonIdentityFields({
       userId,
       name: String(c.nickname ?? '').trim(),
       avatar: String(c.avatarUrl ?? '').trim(),
@@ -247,7 +249,7 @@ export function hydrateRosterFromCandidates(roster, candidates, opts = {}) {
       realComments: Number.isFinite(Number(c.commentCount)) ? Math.max(0, Math.floor(Number(c.commentCount))) : null,
       giftCount: Math.max(0, Math.floor(Number(c.giftCount) || 0)),
       vip: false
-    };
+    }, c);
     e.vip = isRosterEntryVip(e);
     roster.set(userId, e);
   }

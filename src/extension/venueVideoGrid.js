@@ -586,7 +586,7 @@ export function createVenueVideoGrid(deps) {
     }
     const tile = deps.buildTile({ key: seat.key, userId: seat.tileUserId, name: seat.name, avatar: seat.avatarUrl, lastAt: seat.lastAt });
     // 2026-12-17: 動画の会場の席にも、分かっている登録者数・フォロワー数を付ける（ライブの席と同じ控え・同じ札）
-    if (tile instanceof HTMLElement) noteVenueTile(tile, { userId: seat.tileUserId });
+    if (tile instanceof HTMLElement) noteVenueTile(tile, { userId: seat.tileUserId, channelId: seat.userId });
     const metaLine = [seat.timeLabel, seat.likeLabel].filter(Boolean).join(' ');
     if (metaLine) {
       let idEl = tile.querySelector('.nl-story-userlane-meta__id');
@@ -603,6 +603,7 @@ export function createVenueVideoGrid(deps) {
     // ホバーカード・押したときの発言パネル(ライブの席と同じ口)。手元のコメントをそのまま渡す=新しい取得なし
     deps.hoverDataByEl.set(tile, {
       uid: seat.tileUserId,
+      channelId: seat.userId,
       displayName: seat.name || deps.displayName(seat.name, seat.tileUserId),
       count: seat.count,
       hasGift: false,

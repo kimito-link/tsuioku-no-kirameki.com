@@ -278,7 +278,7 @@ test('Kick のチャットを記録し、送信も届く', async ({ context, rt 
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({
-          id: CHANNEL_ID, user_id: 66, slug: SLUG, chatroom: { id: CHATROOM },
+          id: CHANNEL_ID, user_id: 66, slug: SLUG, followers_count: 999999, chatroom: { id: CHATROOM },
           user: { username: 'テストきっく', profile_pic: 'https://files.kick.com/images/user/66/profile_image/b.webp' },
           livestream: { id: Number(STREAM_ID), is_live: true, session_title: 'テスト配信', viewer_count: 12, start_time: '2026-11-08 09:00:00' },
         }),
@@ -286,7 +286,19 @@ test('Kick のチャットを記録し、送信も届く', async ({ context, rt 
     }
     if (slug === 'late-fan') await new Promise((r) => setTimeout(r, 1200));
     const pic = slug === 'fan-a' ? 'https://files.kick.com/images/user/1001/profile_image/a.webp' : slug === 'late-fan' ? LATE_ICON : null;
-    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ slug, chatroom: { id: 1 }, user: { username: slug, profile_pic: pic } }) });
+    const uidBySlug = { 'fan-a': 1001, 'late-fan': 1006, new_sub: 9999 };
+    const followersBySlug = { 'fan-a': 12345, 'late-fan': 678, new_sub: 54321 };
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        slug,
+        user_id: uidBySlug[slug],
+        followers_count: followersBySlug[slug],
+        chatroom: { id: 1 },
+        user: { id: uidBySlug[slug], username: slug, profile_pic: pic },
+      }),
+    });
   });
   await context.route('https://files.kick.com/**', (route) => route.fulfill({ status: 404, body: '' }));
   // 絵文字の画像(1×1 の PNG)。顔は 404 のまま(あとから足したルートが先に効く)
@@ -309,6 +321,21 @@ test('Kick のチャットを記録し、送信も届く', async ({ context, rt 
       return { gifts: d.gifts, subs: d.subs, kicks: d.kicks, wsState: d.wsState, late: b.yt_kk_icons?.['late-fan'] || '', provider: d.provider, deleted: d.deleted, rewards: d.rewards, subscribed: d.subscribed, boardFrom: d.boardFrom };
     }, { timeout: 15_000 })
     .toEqual({ gifts: 5, subs: 2, kicks: 502, wsState: 'open', late: LATE_ICON, provider: 'centrifugo', deleted: 1, rewards: 1, subscribed: 4, boardFrom: 'socket' });
+
+  // 既存アイコン取得応答の followers_count を本人照合して nls_influence_v1 へ保存(別人不一致・配信者転用は不可)
+  await expect
+    .poll(async () => {
+      const b = await sw.evaluate(async () => chrome.storage.local.get('nls_influence_v1'));
+      const m = b.nls_influence_v1 || {};
+      return {
+        fanAId: m['kk:1001']?.count ?? null,
+        fanASlug: m['kk:@fan-a']?.count ?? null,
+        lateId: m['kk:1006']?.count ?? null,
+        mismatchId: m['kk:1007']?.count ?? null,
+        mismatchSlug: m['kk:@new_sub']?.count ?? null,
+      };
+    }, { timeout: 15_000 })
+    .toEqual({ fanAId: 12345, fanASlug: 12345, lateId: 678, mismatchId: null, mismatchSlug: null });
 
   // 公式の Kicks ランキング(開いた時点は API・以後はソケット)が、YouTube のトップファンと同じ置き場に入る
   const board = await sw.evaluate(async (key) => (await chrome.storage.local.get(`yt_leaderboard_${key}`))[`yt_leaderboard_${key}`], KEY);

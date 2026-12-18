@@ -17,6 +17,7 @@ import {
 import { isAvatarObservedInCommentProfileMap } from './popupAvatarResolver.js';
 import { createLaneAggregatesMemo, createLaneAggregatesMemoDiag } from './laneAggregatesMemo.js';
 import { createAppendOnlyRowsFold } from './appendOnlyRowsFold.js';
+import { copyPersonIdentityFields } from './influentialViewer.js';
 
 /** コメント行を userId ごとに束ねる(元の配列順のまま)。enrichUserLaneAggregatesWithProfileAndDisplay が使う。 */
 const hitsByUidFold = createAppendOnlyRowsFold({
@@ -213,7 +214,7 @@ export function createUserLaneCandidateFolder(liveId, opts, filterByLive) {
       if (recentTexts[recentTexts.length - 1] === t) continue;
       recentTexts.push(t);
     }
-    return {
+    const out = {
       userId,
       nickname,
       avatarUrl,
@@ -224,6 +225,8 @@ export function createUserLaneCandidateFolder(liveId, opts, filterByLive) {
       recentTexts,
       _laneSortAt: lastCapturedAt
     };
+    for (const g of chronological) copyPersonIdentityFields(out, g);
+    return out;
   };
 
   const freezeOut = () => {
@@ -234,7 +237,7 @@ export function createUserLaneCandidateFolder(liveId, opts, filterByLive) {
     }
     built.sort((a, b) => (b._laneSortAt || 0) - (a._laneSortAt || 0));
     return /** @type {readonly Readonly<UserLaneCandidateFromStorage>[]} */ (Object.freeze(
-      built.map((row) => Object.freeze({
+      built.map((row) => Object.freeze(copyPersonIdentityFields({
         userId: row.userId,
         nickname: row.nickname,
         avatarUrl: row.avatarUrl,
@@ -244,7 +247,7 @@ export function createUserLaneCandidateFolder(liveId, opts, filterByLive) {
         giftCount: row.giftCount,
         recentTexts: Object.freeze(row.recentTexts || []),
         _laneSortAt: row._laneSortAt
-      }))
+      }, row)))
     ));
   };
 
