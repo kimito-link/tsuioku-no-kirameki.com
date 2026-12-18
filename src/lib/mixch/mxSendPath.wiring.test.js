@@ -12,8 +12,9 @@ describe('ミクチャの送りは SHOWROOM / YouTube と同じ共通経路', ()
     expect(src).toContain('for (let i = 0; !input && i < 6; i += 1)');
     expect(src).toContain('await sleep(250)');
     expect(src).toContain('input = findMxCommentInput(document)');
-    expect(src).toContain("Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(input, text)");
-    expect(src).toContain("input.dispatchEvent(new Event('input', { bubbles: true }))");
+    // 2026-12-17: 値の口(setter)と input/change の合図は、全サービス共通の insertTextIntoChatEditableAsync の中で行い、入ったか確かめる
+    expect(src).toContain('await insertTextIntoChatEditableAsync(input, text, { sleep, allowHidden: true })');
+    expect(src).toContain('reason: inserted.reason');
   });
 
   it('0.1.2184 で足した独自の MutationObserver 待ちは使わない', () => {

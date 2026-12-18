@@ -12,6 +12,8 @@ export const YT_COMMENT_SEND_REASON_JA = Object.freeze({
   'send-disabled': 'YouTube 側で送信できない状態です（低速モード・メンバー限定など）。',
   'still-in-box': '送信ボタンを押しましたが、文字が入力欄に残っています。YouTube 側の画面を確認してください。',
   'value-not-set': '公式の入力欄に文字を入れられませんでした。YouTube 側の画面を確認してください。',
+  // 2026-12-17: 欄はあるが隠れている(チャット欄が閉じている・窓が狭い)。入れられない理由を分けて出す
+  'input-hidden': '公式の入力欄が隠れていて文字を入れられませんでした。YouTube 側でチャット欄を開いてください。',
   empty: 'コメントが空です。',
 });
 
