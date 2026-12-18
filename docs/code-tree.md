@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1682 件
+## ⚠️ 役割コメントが無いソース 18 / 1683 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1309,7 +1309,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3579)
+- 📁 **src/** (3581)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1774,7 +1774,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3133)
+  - 📁 **lib/** (3135)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -4564,6 +4564,8 @@
     - `venueEntryQueue.test.js`
     - `venueEscapeKey.wiring.test.js`
     - `venueFaceNameLabel.extra.test.js`
+    - `venueFallbackSupportPicks.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `venueFallbackSupportPicks.test.js`
     - `venueFit.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `venueFit.test.js`
     - `venueFullscreenWiring.wiring.test.js`

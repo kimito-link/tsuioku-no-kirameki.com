@@ -1,5 +1,5 @@
 // ww-content-entry.js — ふわっちの視聴ページ(whowatch.tv/viewer/<配信の番号>)で、配信とコメントを読んで記録に渡す入口。
-/* global chrome, location, setTimeout, clearTimeout, window, fetch, document, HTMLTextAreaElement, HTMLInputElement, Event, KeyboardEvent */
+/* global chrome, location, setTimeout, clearTimeout, window, fetch, document, KeyboardEvent */
 //
 // ★設計(council/whowatch-support-PLAN.md・Kick の kick-content-entry.js と同じ形)
 //   - 読むのはふわっちのページ自身が使う API(GET api.whowatch.tv/lives/<番号>?last_updated_at=<前回>)。ログイン不要の推定。
@@ -21,6 +21,7 @@ import { createPageWatchScheduler } from '../../src/lib/pageWatchScheduler.js';
 import { isVenuePageHidden } from '../../src/lib/venuePaintSchedule.js';
 import { isExtensionContextAlive } from '../../src/lib/reportSilentError.js';
 import { startOrphanTabAutoReloadInPage } from '../../src/extension/orphanTabAutoReloadHost.js';
+import { findUsableChatInput, insertTextIntoChatEditableAsync, waitForUsableChatInput } from '../../src/lib/chat/slateEditableInsert.js';
 try {
   const stallRoot = /** @type {any} */ (globalThis);
   if (!stallRoot.__nlStallWatch) {
@@ -519,11 +520,7 @@ try {
       const text = String(msg.text || '').replace(/\s+/g, ' ').trim().slice(0, 200);
       if (!text) return { ok: false, reason: 'empty' };
       return await withRevealedVenueOfficialComposer(document, async () => {
-      let input = /** @type {HTMLTextAreaElement | HTMLInputElement | null} */ (document.querySelector(WW_INPUT_SEL));
-      for (let i = 0; !input && i < 6; i += 1) {
-        await sleep(250);
-        input = /** @type {any} */ (document.querySelector(WW_INPUT_SEL));
-      }
+      const input = /** @type {HTMLTextAreaElement | HTMLInputElement | null} */ ((await waitForUsableChatInput(() => findUsableChatInput(document, WW_INPUT_SEL), { sleep })).input);
       if (wwSignedOut(input)) {
         noteSendFail('not-signed-in');
         return { ok: false, reason: 'not-signed-in' };
@@ -532,10 +529,12 @@ try {
         noteSendFail('no-input');
         return { ok: false, reason: 'no-input' };
       }
-      input.focus();
-      const proto = input instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
-      Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(input, text);
-      input.dispatchEvent(new Event('input', { bubbles: true }));
+      // 入ったのを確かめてから押す(共通の口)。入らなければ送らずに理由を返す
+      const inserted = await insertTextIntoChatEditableAsync(input, text, { sleep });
+      if (!inserted.ok) {
+        noteSendFail(inserted.reason);
+        return { ok: false, reason: inserted.reason };
+      }
       await sleep(120);
       const form = input.closest('form');
       const btn = /** @type {HTMLButtonElement | null} */ (

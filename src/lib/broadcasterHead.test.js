@@ -1,5 +1,33 @@
 import { describe, expect, it } from 'vitest';
-import { broadcasterHeadHtml, casterTitleText, vodOwnerPage } from './broadcasterHead.js';
+import { broadcasterCountText, broadcasterHeadHtml, casterTitleText, vodOwnerPage } from './broadcasterHead.js';
+
+describe('broadcasterCountText: 公式人数の共通表示', () => {
+  it.each([
+    ['niconico', { count: 872, rounded: false }, 'フォロワー 872'],
+    ['youtube', 'チャンネル登録者数 13.9万人', 'チャンネル登録者 13.9万人'],
+    ['twitch', { count: 12345, rounded: false }, 'フォロワー 12,345'],
+    ['kick', { count: 12345, rounded: false }, 'フォロワー 12,345'],
+    ['twitcasting', { count: 321, rounded: false }, 'サポーター 321'],
+    ['whowatch', { count: 456, rounded: false }, 'フォロワー 456'],
+    ['showroom', { count: 567, rounded: false }, 'フォロワー 567'],
+    ['mixch', { count: 678, rounded: false }, 'ファン 678'],
+    ['tiktok', { count: 789, rounded: false }, 'フォロワー 789'],
+    ['abema', { count: 901, rounded: false }, 'フォロワー 901'],
+  ])('%s の公式人数を表示する', (platform, sample, expected) => {
+    expect(broadcasterCountText(sample, platform)).toBe(expected);
+    expect(broadcasterHeadHtml({ name: '配信者', platform, count: sample })).toContain(`class="nl-caster-banner__count">${expected}</span>`);
+  });
+
+  it('人数を持たないサービスと不正値は出さない', () => {
+    expect(broadcasterCountText(null, 'abema')).toBe('');
+    expect(broadcasterCountText({ count: -1 }, 'twitch')).toBe('');
+    expect(broadcasterHeadHtml({ name: '配信者', platform: 'abema', count: null })).not.toContain('nl-caster-banner__count');
+  });
+
+  it('TikTok の英語概数を日本語の公式人数表記にする', () => {
+    expect(broadcasterCountText('98M Followers', 'tiktok')).toBe('フォロワー 9800万人');
+  });
+});
 
 describe('broadcasterHeadHtml: POP の一番上の配信者カード', () => {
   it('アイコン・名前・登録者数・題・ボタンを1枚に出す', () => {
