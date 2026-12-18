@@ -4,9 +4,9 @@ const KEY_RECORDING = 'nls_recording_enabled';
 const KEY_LAST_WATCH_URL = 'nls_last_watch_url';
 const STORAGE_COMMENTS = 'nls_comments_lv888888888';
 
-async function waitForPopupWired(popup) {
+async function waitForPopupReady(popup) {
   await dismissExtensionUsageTermsGate(popup);
-  await expect(popup.locator('html[data-nl-support-wired]')).toBeAttached({
+  await expect(popup.locator('.nl-stats-bar')).toBeVisible({
     timeout: 15_000
   });
 }
@@ -58,7 +58,16 @@ test.describe('compose quick toolbar (UD + compact)', () => {
       timeout: 60_000
     });
     await focusMockWatchThenReloadPopup(watch, popup);
-    await waitForPopupWired(popup);
+    await waitForPopupReady(popup);
+
+    await expect(popup.locator('#sceneStoryUserLaneStack')).toBeVisible({
+      timeout: 8_000
+    });
+    await expect(
+      popup.locator(
+        '#sceneStoryUserLaneLink img, #sceneStoryUserLaneKonta img, #sceneStoryUserLaneTanu img'
+      ).first()
+    ).toBeVisible({ timeout: 8_000 });
 
     const compose = popup.locator('.nl-comment-compose--primary');
     await expect(compose).toBeVisible();
@@ -109,9 +118,7 @@ test.describe('compose quick toolbar (UD + compact)', () => {
       return { detailsCount, rows, allOk: rows.every((r) => r.ok) };
     });
 
-    expect(audit.detailsCount, 'primary compose should have exactly one details').toBe(
-      1
-    );
+    expect(audit.detailsCount, 'primary compose keeps its export details').toBe(1);
     expect(audit.allOk, JSON.stringify(audit.rows)).toBe(true);
   });
 });
