@@ -2,6 +2,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { wireVenueVoicePerson } from './venueVoicePerson.js';
 
+vi.mock('../lib/voicevoxClient.js', () => ({ listVoicevoxStyles: async () => [] }));
+
 const esc = (/** @type {string} */ s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const flush = () => new Promise((r) => setTimeout(r, 0));
 

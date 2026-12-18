@@ -74,6 +74,49 @@ export function parseKickUserIcon(json) {
 }
 
 /**
+ * @param {unknown} v
+ * @returns {number | null}
+ */
+function kickFollowerInt(v) {
+  const n = typeof v === 'number'
+    ? v
+    : (typeof v === 'string' && /^\d{1,10}$/.test(v.trim()) ? Number(v.trim()) : NaN);
+  return Number.isInteger(n) && n >= 0 && n <= 2_000_000_000 ? n : null;
+}
+
+/**
+ * /api/v2/channels/<slug> の既存アイコン取得応答から、本人を検証して顔とフォロワー数を読む。
+ * 問い合わせた slug と応答の slug が一致しない場合、または確定済みの userId と食い違う場合は別人扱いとして人数を捨てる。
+ * @param {unknown} json
+ * @param {unknown} expectedSlug
+ * @param {unknown} [expectedUserId]
+ * @returns {{ iconUrl: string, verified: boolean, slug: string, userId: string, followerCount: number | null }}
+ */
+export function parseKickUserProfile(json, expectedSlug, expectedUserId = '') {
+  const iconUrl = parseKickUserIcon(json);
+  const o = obj(json);
+  const reqSlug = String(expectedSlug ?? '').trim().toLowerCase();
+  if (!o || !isKickSlug(reqSlug)) {
+    return { iconUrl, verified: false, slug: '', userId: '', followerCount: null };
+  }
+  const resSlug = String(o.slug || '').trim().toLowerCase();
+  if (!resSlug || resSlug !== reqSlug) {
+    return { iconUrl, verified: false, slug: '', userId: '', followerCount: null };
+  }
+  const user = obj(o.user);
+  const rawUid = String(o.user_id ?? user?.id ?? '').trim();
+  const resUserId = /^\d{1,20}$/.test(rawUid) ? rawUid : '';
+  const reqUid = String(expectedUserId ?? '').trim();
+  if (/^\d{1,20}$/.test(reqUid) && (!resUserId || resUserId !== reqUid)) {
+    return { iconUrl, verified: false, slug: '', userId: '', followerCount: null };
+  }
+  const followerCount = kickFollowerInt(o.followers_count)
+    ?? kickFollowerInt(o.followersCount)
+    ?? kickFollowerInt(user?.followers_count);
+  return { iconUrl, verified: true, slug: resSlug, userId: resUserId, followerCount };
+}
+
+/**
  * Kick 公式の Kicks ランキング → 順位表の行(YouTube のトップファンと同じ口 YT_LEADERBOARD に渡す形)。
  *   ソケットの KicksLeaderboardUpdated は gifts_lifetime/gifts_month/gifts_week、
  *   API(web.kick.com/api/v1/kicks/<id>/leaderboard)は kicks_gifts_lifetime 等(2026-11-08 PC 実測)。
