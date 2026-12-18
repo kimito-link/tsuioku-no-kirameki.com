@@ -1,5 +1,6 @@
 // @ts-nocheck — VoicePlayer は依存注入(deps)クラス。型は呼び出し側の配線で担保。
 //   comeview-entry.js と同じ方針(@ts-nocheck)。ロジックは変更しない。
+import { invalidateVoiceAssignmentPrefetches } from './voiceAssignmentPrefetch.js';
 import { buildVoiceReadingText, buildMergedVoiceText } from './voicevoxClient.js';
 import { createVoicePipelineState, setVoicePipelineCapacity, noteVoicePipelineStart, noteVoicePipelineResult, voicePipelinePendingLimit, VOICE_PIPELINE_MAX_AGE_MS, VOICE_PIPELINE_FILL_WAIT_MS } from './voiceSynthPipeline.js';
 import { voiceEngineDeviceNote } from './voiceLoadingState.js';
@@ -530,7 +531,11 @@ export class VoicePlayer {
         // 2026-12-13: コメビュで変えた人ごとの声・名前読みも、開いたままの会場へ次の声から反映する
         //   (起動時に1回読むだけだったので、会場を開き直すまで名前読みの ON/OFF が効かなかった)。
         const as = changes && changes[KEY_VOICE_ASSIGNMENTS];
-        if (as) this.assignments = voiceAssignmentMap(as.newValue);
+        if (as) {
+          const next = voiceAssignmentMap(as.newValue);
+          invalidateVoiceAssignmentPrefetches(this.prefetches, this.assignments, next);
+          this.assignments = next;
+        }
         const rn = changes && changes[KEY_VOICE_READ_NAME_ENABLED];
         if (rn) {
           const nextReadName = rn.newValue === true;

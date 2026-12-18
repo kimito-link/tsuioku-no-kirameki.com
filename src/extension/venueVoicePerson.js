@@ -1,3 +1,4 @@
+import { createVoicePersonSelect } from './voicePersonSelect.js';
 /**
  * venueVoicePerson.js — 会場の発言パネル(席のアイコンを押すと開く)の「この人の読み上げ ふつう/読まない/先に読む」。
  *
@@ -48,17 +49,26 @@ export const VENUE_VOICE_PERSON_CSS = `
  *   getPlayer: () => any,
  *   storageGet: (key: string) => Promise<Record<string, unknown>|null|undefined>,
  *   storageSet: (items: Record<string, unknown>) => Promise<unknown>,
+ *   voiceSelectDeps?: Parameters<typeof createVoicePersonSelect>[1],
  *   escapeHtml: (s: string) => string
  * }} deps
  * @returns {{ setWho: (uid: string, name: string) => void, html: () => string }}
  */
 export function wireVenueVoicePerson(deps) {
   let who = { uid: '', name: '' };
+  let renderSerial = 0;
   const html = () => {
     /** @type {Map<string, 'mute'|'first'>|null} */
     let modes = null;
     try { modes = deps.getPlayer()?.personModes || null; } catch { /* 読み上げの用意前でも「ふつう」で出す */ }
-    return voicePersonModeControlHtml(voicePersonModeForItem({ userId: who.uid, nickname: who.name }, modes), deps.escapeHtml);
+    const target = { userId: who.uid, nickname: who.name };
+    const serial = ++renderSerial;
+    queueMicrotask(() => {
+      if (serial !== renderSerial) return;
+      const slot = deps.panel.querySelector('[data-voice-select-slot]');
+      if (slot) slot.replaceWith(createVoicePersonSelect(target, deps.voiceSelectDeps));
+    });
+    return voicePersonModeControlHtml(voicePersonModeForItem(target, modes), deps.escapeHtml).replace('</div>', '<span data-voice-select-slot></span></div>');
   };
   deps.panel.addEventListener('click', (e) => {
     const btn = /** @type {HTMLElement|null} */ (/** @type {any} */ (e.target)?.closest?.('[data-voice-person-mode]'));
