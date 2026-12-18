@@ -668,6 +668,7 @@
     "src/lib/supportGrowthTileSrc.js",
     "src/lib/supportTimelineGuard.js",
     "src/lib/supportTimelineHtml.js",
+    "src/lib/supportVisualExpanded.js",
     "src/lib/supportVisualStoryCopy.js",
     "src/lib/supporterChikuranScore.js",
     "src/lib/supporterLicense.js",
