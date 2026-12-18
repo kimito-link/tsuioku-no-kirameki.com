@@ -7,7 +7,7 @@ FILES_CHANGED: extension-youtube/src/kick-content-entry.js, src/extension/popup/
 TESTS_RUN: `npm run build`, `npm run typecheck`, `eslint --no-cache .`, `npm run check:forbidden-wording`, `npm run check:dist-fresh`, `npm run check:no-secrets`, `npm run check:ai-slop`, `npm run check:layer`, `npm run check:css-contrast`, `npm run tree-map:check`, `npm run layer-map:check`, `git diff --check`, `node scripts/release-from-pending.mjs --dry-run`, `npm run test:cc`, Playwright headless E2E (`tests/e2e/kick-recording.spec.js`), Playwright headless 会場全10プラットフォーム検証＋公開実ページ20区分確認
 TEST_RESULT: build OK (`38fd3d2c427a`), typecheck 0 errors, eslint 0 errors, check:forbidden-wording OK (46 allowlist・新規なし), check:dist-fresh OK, check:no-secrets OK, check:ai-slop OK (489/489), check:layer 合格, check:css-contrast OK (16/16), tree-map:check / layer-map:check OK, git diff --check OK, release-from-pending --dry-run OK, vitest 全 2,073 files / 29,667 passed (0 failed, 1 skipped, 6 todo), E2E `kick-recording.spec.js` 2 passed (18.3s・`kk:1001`/`kk:@fan-a` 保存・`user_id` 不一致破棄・配信者 `999999` 非転用を実証), Headless 会場全10プラットフォーム合成検証 10/10 合格（当初発見した鏡なし会場での他サービスID欠落→ニコニコ仮数字誤爆を `copyPersonIdentityFields` 共通1本で根治済み）, 公開実ページ確認で ニコ動(`sm9` 28人)・Twitch録画(114人)・SHOWROOMライブ(9人) の実取得を確認
 REMAINING_RISKS: ツイキャス・TikTok・ABEMA（ライブ/動画）および Kick 録画は投稿者本人のフォロワー数取得経路自体が未対応のため表示しない（誤爆・数値捏造なし）。SHOWROOM・ミクチャ・ABEMA の動画・録画はコメント取得自体が未対応。未追跡の一時ファイル（`build-influence-before.log`・`council/codex-prompt-*.md`）およびビルド生成物（`extension/dist/*`・`app/dist/*`・`.dist-fingerprint.json`・`extension/background.js`）は PR ルールどおり未コミット。
-NEXT_ACTION: Claude Code が `git diff origin/master..HEAD` を検品し、`git push -u origin codex/influence-voice-usable` および PR 作成（`C:/tmp/agy-influence-voice-result.md` の PR 本文ドラフト使用）→ CI 緑確認後にマージする。
+NEXT_ACTION: Claude Code が `git diff origin/master..HEAD` を検品し、`git push -u origin codex/influence-voice-usable` および PR 作成（`一時確認レポート` の PR 本文ドラフト使用）→ CI 緑確認後にマージする。
 WORKED_BY: antigravity / Gemini 4 Neon (High)
 
 ---
@@ -36,7 +36,7 @@ WORKED_BY: antigravity / Gemini 4 Neon (Medium)
 
 ---
 
-_Requested by **りんく** · [project thread](https://claude.ai/code/project/chan_0156DiwJETNymYoDji7fmUqo?thread=cmsg_0156DiwJETNymYoDji7fmUqo19628oFJc2WRRV7rgfqxyr)_
+_Requested by **りんく** · [project thread](http一時確認レポート)_
 
 # Handoff — ニコ動の動画ページを YouTube 動画と同じ見え方に (v0.1.2280)
 
@@ -135,7 +135,7 @@ MACHINE_NOTES: worktree=..\_worktrees\tsuioku-no-kirameki.com\support-summary-al
 401のエラー文の伏せ字と一致＝**キーは正しく渡っている**。
 
 **人がやること（急ぎではない）**:
-**https://cloud.sambanova.ai/apis** で再発行し `SAMBANOVA_API_KEY` を差し替えるだけ。
+**http一時確認レポート で再発行し `SAMBANOVA_API_KEY` を差し替えるだけ。
 **LINEUP側の変更は不要**。この枠は weight4（予備）。
 ★LINEUPからこの行を消さないこと（再発行すれば同じ行のまま復活する）。
 
@@ -169,4 +169,4 @@ lead を返すのは `nvidia/nemotron-3-ultra-550b-a55b:free` だけ＝**既に�
 
 <!-- COMMANDER-NOTES:END -->
 
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
+🤖 Generated with [Claude Code](http一時確認レポート)
