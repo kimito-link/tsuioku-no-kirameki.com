@@ -32,6 +32,7 @@ import { createPageWatchScheduler } from '../../src/lib/pageWatchScheduler.js';
 import { isVenuePageHidden } from '../../src/lib/venuePaintSchedule.js';
 import { startOrphanTabAutoReloadInPage } from '../../src/extension/orphanTabAutoReloadHost.js';
 import { installWatchFrameCaptureListener } from '../../src/lib/platform/watchFrameCapture.js';
+import { scheduleTcCommenterSupporters } from '../../src/extension/influenceCacheClient.js';
 import { findUsableChatInput, insertTextIntoChatEditableAsync, waitForUsableChatInput } from '../../src/lib/chat/slateEditableInsert.js';
 // v0.1.2317: 横の欄の「📷 スクショ」の答え口(ツイキャスは yt-page-boot を載せないのでここで付ける)
 installWatchFrameCaptureListener();
@@ -212,6 +213,7 @@ function startReader(user, movieId, key) {
       diag.giftItems += r.amount;
     } else diag.comments += 1;
     if (r.iconUrl) diag.withIcon += 1;
+    scheduleTcCommenterSupporters([r]);
     pending.push(r);
     if (!flushTimer) flushTimer = setTimeout(flush, FLUSH_MS);
     return true;

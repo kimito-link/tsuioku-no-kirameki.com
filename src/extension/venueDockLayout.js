@@ -12,9 +12,11 @@ export const VENUE_DOCK_LAYOUT_CSS = `
     background: rgb(14 19 27 / 55%);
   }
   .nlsb-toprow > .nlsb-title {
-    flex: 0 1 180px;
+    flex: 0 0 auto;
+    max-width: min(180px, 28%);
     padding: 4px 8px 4px 14px;
     min-width: 0;
+    line-height: 1.3;
   }
   .nlsb-toprow > .nlsb-topbar {
     flex: 1 1 auto;
@@ -119,8 +121,9 @@ export const VENUE_DOCK_LAYOUT_CSS = `
   }
   .nlsb-toprow .nlsb-topbar-cell .nl-story-userlane-meta {
     box-sizing: border-box;
-    max-width: 56px;
-    padding: 0 3px;
+    width: 100%;
+    max-width: 58px;
+    padding: 1px 3px;
     border-radius: 4px;
     background: rgb(9 13 19 / 92%);
     color: #f2f6fb;

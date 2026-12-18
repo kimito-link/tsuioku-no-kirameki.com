@@ -11,6 +11,36 @@
 import { parseFollowerCountText } from '../platform/followerCountSample.js';
 
 const UC_RE = /^UC[A-Za-z0-9_-]{22}$/;
+const HANDLE_RE = /^@[^\s/?#]{1,100}$/;
+
+/**
+ * navigation/resolve_url に渡す本体。@ハンドルから本人の UC... を引く（動画コメント欄 DOM 向け）。
+ * @param {unknown} handle
+ * @param {unknown} clientVersion
+ * @returns {{ context: { client: { clientName: string, clientVersion: string, hl: string, gl: string } }, url: string } | null}
+ */
+export function ytOwnChannelResolveBody(handle, clientVersion) {
+  const raw = String(handle || '').trim();
+  const h = raw.startsWith('@') ? raw : (raw ? `@${raw}` : '');
+  const version = String(clientVersion || '').trim();
+  if (!HANDLE_RE.test(h) || !version || version.length > 40) return null;
+  return {
+    context: { client: { clientName: 'WEB', clientVersion: version, hl: 'ja', gl: 'JP' } },
+    url: `https://www.youtube.com/${encodeURIComponent(h).replace(/^%40/, '@')}`,
+  };
+}
+
+/**
+ * navigation/resolve_url 応答から本人の browseId (UC...) だけを取る。取れなければ ''。
+ * @param {unknown} json
+ * @returns {string}
+ */
+export function resolveBrowseIdFromYtResolveUrl(json) {
+  if (!json || typeof json !== 'object') return '';
+  const root = /** @type {Record<string, any>} */ (json);
+  const id = String(root.endpoint?.browseEndpoint?.browseId || '').trim();
+  return UC_RE.test(id) ? id : '';
+}
 
 /**
  * browse に渡す本体。チャンネル id だけ。コメントは入れない。

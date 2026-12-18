@@ -4,7 +4,7 @@
  */
 import { paintStoryUserLaneDomFilled } from './story/renderStoryUserLaneDom.js';
 import { stampStoryLaneInfluence, updateStoryLaneInfluenceCache } from './popup/influenceLane.js';
-import { INFLUENCE_CACHE_KEY } from '../lib/influentialViewer.js';
+import { INFLUENCE_CACHE_KEY, copyPersonIdentityFields } from '../lib/influentialViewer.js';
 import { createVenueStatStrip } from '../lib/venueStatStrip.js';
 import { ATMOSPHERE_LIVE_PANEL_LIGHT_CLASS, ensureAtmosphereCompactStyle, ensureAtmosphereHost, paintAtmosphereHost } from '../lib/atmosphereBalanceRender.js';
 import { VIEWER_BEHAVIOR_FALLBACK_AVATAR, compareVideoPageAge, resolveViewerBehaviorAvatarUrl, viewerBehaviorGiftBadge, viewerRelationLabel } from '../lib/viewerBehavior.js';
@@ -86,7 +86,9 @@ export function viewerBehaviorRowsToLaneBuckets(board, opts = {}) {
       displaySrc: src || VIEWER_BEHAVIOR_FALLBACK_AVATAR,
       title: String(row.name || ''),
       meta: { idLine, nameLine: String(row.name || '') },
-      entry: { userId: row.isAnonymous ? '' : String(row.id || ''), nickname: String(row.name || ''), avatarUrl: src },
+      entry: row.isAnonymous
+        ? { userId: '', nickname: String(row.name || ''), avatarUrl: src }
+        : copyPersonIdentityFields({ userId: String(row.id || ''), nickname: String(row.name || ''), avatarUrl: src }, row),
       commentCount: Number(row.commentCount) || 0,
       pending: row.pending === true,
       factLine: String(row.factLine || ''),
