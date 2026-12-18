@@ -11,6 +11,7 @@ import {
   probeVoicevoxAlive,
   isWhisperStyleName,
   listVoicevoxStyleIds,
+  listVoicevoxStyles,
   probeVoicevoxGpuCapable,
   synthesizeVoice,
   warmupVoicevoxQuery
@@ -489,4 +490,14 @@ describe('probeVoicevoxGpuCapable', () => {
     expect(fetchFn.mock.calls[0][0]).toBe('http://x:1/supported_devices');
     expect(fetchFn.mock.calls[0][1]?.method).toBe('GET');
   });
+});
+
+it('選択用の話者名は取得した名前とスタイル名を保ち、壊れた行とささやきを除く', async () => {
+  const fetchFn = vi.fn().mockResolvedValue({ ok: true, json: async () => [
+    null, { name: '試験話者', styles: [null, { id: -1, name: '不正' }, { id: 7, name: '通常' }, { id: 8, name: 'ささやき' }] },
+    { name: '別話者', styles: [{ id: 7, name: '重複' }, { id: 9, name: '通常' }] }
+  ] });
+  expect(await listVoicevoxStyles({ fetchFn })).toEqual([
+    { id: 7, name: '試験話者（通常）' }, { id: 9, name: '別話者（通常）' }
+  ]);
 });

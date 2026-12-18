@@ -1,3 +1,4 @@
+import { invalidateVoiceAssignmentPrefetches } from './voiceAssignmentPrefetch.js';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -53,13 +54,13 @@ describe('applyVoiceSettings の動き', () => {
     const body = `${applySrc}\napplyVoiceSettings(values);\nreturn { _voiceAssignments, _voiceVolumePercent, _voicePersonModes, _voiceReadNameEnabled };`;
     const fn = new Function(
       'values', 'state', 'VOICE_ASSIGNMENTS_KEY', 'VOICE_READ_NAME_KEY', 'KEY_VOICE_VOLUME_PERCENT', 'KEY_VOICE_PERSON_MODES', 'KEY_VOICE_SKIP_SYMBOLS',
-      'normalizeVoiceAssignments', 'normalizeVoiceVolumePercent', 'voicePersonModeMap', 'setVoiceSymbolSkip', 'updateVoiceToggle',
+      'normalizeVoiceAssignments', 'normalizeVoiceVolumePercent', 'voicePersonModeMap', 'setVoiceSymbolSkip', 'updateVoiceToggle', 'invalidateVoiceAssignmentPrefetches', '_voicePrefetches',
       `let { _voiceAssignments, _voiceVolumePercent, _voicePersonModes, _voiceReadNameEnabled } = state;\n${body}`
     );
     const out = fn(
       values, state, 'assign', 'readName', 'volume', 'person', 'symbols',
       (/** @type {unknown} */ v) => `A:${String(v)}`, (/** @type {unknown} */ v) => `V:${String(v)}`, (/** @type {unknown} */ v) => `P:${String(v)}`,
-      (/** @type {unknown} */ v) => { state.symbols = `S:${String(v)}`; }, () => { state.toggles += 1; }
+      (/** @type {unknown} */ v) => { state.symbols = `S:${String(v)}`; }, () => { state.toggles += 1; }, invalidateVoiceAssignmentPrefetches, new Map()
     );
     return { ...out, symbols: state.symbols, toggles: state.toggles };
   }
