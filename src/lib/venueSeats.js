@@ -19,6 +19,7 @@
 //
 import { SPEECH_UNKNOWN, mergeSpeechEvidence, speechEvidenceFromCandidate, speechEvidenceFromRow } from './speechEvidence.js';
 import { deriveAvatarUrlFromUid } from './deriveAvatarUrlFromUid.js';
+import { copyPersonIdentityFields } from './influentialViewer.js';
 
 // このファイルは席割りの核ロジックだけ(DOM/storage/chrome.* 非依存・テスト可能・Web/OBS版で共用):
 //   - 参加者(アクション行)を一意キー(venueParticipantKey)でまとめ、最終発言時刻・発言数・ギフト数を集計
@@ -121,16 +122,16 @@ export function venueParticipantKey(row, isGenericName, _promoteUserIds) {
  * 正規化済み発言行の配列(昇順=古い→新しい)から、会場参加者を集計する純関数。
  * 同一参加者はまとめ、最終発言・最新本文・発言数・ギフト有無を持つ。
  *
- * @param {Array<{ userId?: string, name?: string, text?: string, avatar?: string, capturedAt?: number|null, isGift?: boolean, preCount?: number, preHasGift?: boolean, preGiftCount?: number, recentTexts?: string[], speech?: import('./speechEvidence.js').SpeechEvidence }>} rows
+ * @param {Array<{ userId?: string, name?: string, text?: string, avatar?: string, capturedAt?: number|null, isGift?: boolean, preCount?: number, preHasGift?: boolean, preGiftCount?: number, recentTexts?: string[], speech?: import('./speechEvidence.js').SpeechEvidence, ytChannelId?: string, channelId?: string, login?: string, ytKind?: string, ytPlatform?: string }>} rows
  * @param {{ isGenericName?: (name: string) => boolean, promoteUserIds?: Set<string>|null }} [opts]
- * @returns {Array<{ key: string, name: string, userId: string, avatar: string, lastText: string, lastAt: number, count: number, hasGift: boolean, giftCount: number, firstAt: number, recentTexts: string[], speech: import('./speechEvidence.js').SpeechEvidence }>}
+ * @returns {Array<{ key: string, name: string, userId: string, avatar: string, lastText: string, lastAt: number, count: number, hasGift: boolean, giftCount: number, firstAt: number, recentTexts: string[], speech: import('./speechEvidence.js').SpeechEvidence, ytChannelId?: string, channelId?: string, login?: string, ytKind?: string, ytPlatform?: string }>}
  *   参加者配列(初出順=安定。席割りはこの順を尊重しつつ優先度で並べ替える)
  */
 export function collectVenueParticipants(rows, opts = {}) {
   const list = Array.isArray(rows) ? rows : [];
   const isGenericName = opts.isGenericName;
   const promoteUserIds = opts.promoteUserIds instanceof Set ? opts.promoteUserIds : null;
-  /** @type {Map<string, { key: string, name: string, userId: string, avatar: string, lastText: string, lastAt: number, count: number, hasGift: boolean, giftCount: number, firstAt: number, order: number, recentTexts: string[], speech: import('./speechEvidence.js').SpeechEvidence }>} */
+  /** @type {Map<string, { key: string, name: string, userId: string, avatar: string, lastText: string, lastAt: number, count: number, hasGift: boolean, giftCount: number, firstAt: number, order: number, recentTexts: string[], speech: import('./speechEvidence.js').SpeechEvidence, ytChannelId?: string, channelId?: string, login?: string, ytKind?: string, ytPlatform?: string }>} */
   const byKey = new Map();
   let order = 0;
   for (const r of list) {
@@ -163,8 +164,10 @@ export function collectVenueParticipants(rows, opts = {}) {
       if (name && !existing.name) existing.name = name;
       const avatar = String(r?.avatar || '').trim();
       if (avatar && !existing.avatar) existing.avatar = avatar;
+      copyPersonIdentityFields(existing, r);
     } else {
-      byKey.set(key, {
+      /** @type {{ key: string, name: string, userId: string, avatar: string, lastText: string, lastAt: number, count: number, hasGift: boolean, giftCount: number, firstAt: number, order: number, recentTexts: string[], speech: import('./speechEvidence.js').SpeechEvidence, ytChannelId?: string, channelId?: string, login?: string, ytKind?: string, ytPlatform?: string }} */
+      const created = copyPersonIdentityFields({
         key,
         name: String(r?.name || '').trim(),
         userId: String(r?.userId || '').trim(),
@@ -178,7 +181,8 @@ export function collectVenueParticipants(rows, opts = {}) {
         giftCount: preGiftCount,
         speech: r?.speech || speechEvidenceFromRow(r) || SPEECH_UNKNOWN, // 発言の証拠(2026-10-16・表示用。count は並び/VIP 用)
         order: order++
-      });
+      }, r);
+      byKey.set(key, created);
     }
   }
   const out = Array.from(byKey.values());
@@ -881,7 +885,7 @@ export function venueRowsFromUserLaneCandidates(candidates) {
     if (!userId) continue;
     const preCount = Math.max(1, Math.floor(Number(c.commentCount) || 0) || 1);
     const giftCount = Math.max(0, Math.floor(Number(c.giftCount) || 0));
-    out.push({
+    out.push(copyPersonIdentityFields({
       userId,
       name: String(c.nickname || '').trim(),
       avatar: String(c.avatarUrl || '').trim(),
@@ -898,7 +902,7 @@ export function venueRowsFromUserLaneCandidates(candidates) {
       preGiftCount: giftCount,
       // 2026-10-16(発言の証拠): 表示用の『発言したか』は preCount(下駄込み)でなくこちらを見る(正本=speechEvidence.js)。
       speech: speechEvidenceFromCandidate(c)
-    });
+    }, c));
   }
   return out;
 }
