@@ -1,5 +1,5 @@
 // mx-content-entry.js — ミクチャの配信ページ(mixch.tv/u/<番号>/live)で、コメントとギフトを読んで記録に渡す入口。
-/* global chrome, WebSocket, location, setTimeout, clearTimeout, window, fetch, document, HTMLInputElement, HTMLTextAreaElement, Event, KeyboardEvent */
+/* global chrome, WebSocket, location, setTimeout, clearTimeout, window, fetch, document, KeyboardEvent */
 //
 // ★設計(council/mixch-support-PLAN.md・SHOWROOM の sr-content-entry.js と同じ形)
 //   - 形は 2026-11-08 の PC 実測(本物・ログインなし)から。ページ自身と同じ口を読む:
@@ -57,6 +57,7 @@ import { platformFetchTimeoutSignal } from '../../src/lib/platform/fetchTimeout.
 import { findPageButton } from '../../src/lib/platform/pageControlPick.js';
 import { describeMxCommentInputLookup, findMxCommentComposerToReveal, findMxCommentInput, findMxSendButton } from '../../src/lib/mixch/mxCommentInput.js';
 import { withRevealedVenueOfficialComposer } from '../../src/lib/venueRevealOfficialComposer.js';
+import { insertTextIntoChatEditableAsync } from '../../src/lib/chat/slateEditableInsert.js';
 
 const META_EVERY_MS = 30_000;
 const BOARD_EVERY_MS = 120_000;
@@ -729,11 +730,12 @@ try {
       try { input.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch { /* 送れればよい */ }
       // 窓が狭いとミクチャがコメント欄を小さくする。小さくても隠れていても、見えているかの閾値では落とさない。
       const inputShown = input.getClientRects().length > 0;
-      input.focus();
-      const proto = input instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
-      Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(input, text);
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      input.dispatchEvent(new Event('change', { bubbles: true }));
+      // 入ったのを確かめてから押す(共通の口)。ミクチャは欄が小さく隠れていることがあるので、見えるかでは落とさない
+      const inserted = await insertTextIntoChatEditableAsync(input, text, { sleep, allowHidden: true });
+      if (!inserted.ok) {
+        noteSendFail(inserted.reason);
+        return { ok: false, reason: inserted.reason };
+      }
       await sleep(150);
       const btn = findMxSendButton(document, input) || findSendButton(input);
       if (btn && (btn.disabled || btn.getAttribute('aria-disabled') === 'true')) {

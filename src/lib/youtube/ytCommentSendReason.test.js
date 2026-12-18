@@ -20,5 +20,8 @@ describe('YouTube へ送れなかった理由の日本語', () => {
     const k = ytCommentSendReasonText('value-not-set', '', 'kick');
     expect(k).toContain('Kick 側');
     expect(k).not.toContain('YouTube');
+    const kh = ytCommentSendReasonText('input-hidden', '', 'kick');
+    expect(kh).toContain('隠れていて');
+    expect(kh).toContain('Kick 側');
   });
 });
