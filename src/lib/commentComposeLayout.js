@@ -132,7 +132,7 @@ export const COMMENT_COMPOSE_LAYOUT_CSS = `
 .nlsb-compose-status[hidden] {
   display: none;
 }
-@media (max-width: 420px) {
+@media (width <= 420px) {
   .nl-compose-send-actions {
     gap: 6px;
   }
@@ -153,7 +153,7 @@ export const COMMENT_COMPOSE_LAYOUT_CSS = `
     flex-basis: calc(100% - 72px);
   }
 }
-@media (max-width: 290px) {
+@media (width <= 290px) {
   .nlsb-compose-field,
   .nlsb-compose-send {
     flex-basis: 100%;

@@ -2288,7 +2288,7 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
   .nlsb-crowd-canvas.nlsb-is-visible {
     opacity: 1;
   }
-  @media (max-width: 900px) {
+  @media (width <= 900px) {
     /* ★2026-08-11: fixed 化に伴い、狭い窓では少し内側+上に寄せる。
        ニコ生の右下UI(コメント入力欄まわり)と重なって押せなくなるのを避ける。 */
     .nlsb-toggle {
