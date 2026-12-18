@@ -49,11 +49,11 @@ graph LR
   n_content --> n_src_extension_venueUserScale_js["extension/venueUserScale.js"]:::shared
   n_content --> n_src_extension_venueVideoGrid_js["extension/venueVideoGrid.js"]:::shared
   n_content --> n_src_extension_venueVoicePerson_js["extension/venueVoicePerson.js"]:::shared
+  n_content --> n_src_extension_voicePersonSelect_js["extension/voicePersonSelect.js"]:::shared
   n_content --> n_src_extension_voiceQualitySetting_js["extension/voiceQualitySetting.js"]:::shared
   n_content --> n_src_extension_voiceStreamAudio_js["extension/voiceStreamAudio.js"]:::shared
   n_content --> n_src_extension_voiceTestHook_js["extension/voiceTestHook.js"]:::shared
-  n_content --> n_src_extension_voicevoxGuideMount_js["extension/voicevoxGuideMount.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 527 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 529 ファイル省略（全件は storage-bus.md / metafile 参照）。

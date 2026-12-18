@@ -43,6 +43,7 @@ import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
 // v0.1.1137(lanescene-structural-review MVP): 一致証明の contentHash は capturedAt 確定前の
 //   確定フィールド(userId/displaySrc/title)のみで計算する(揺れるフィールドを混ぜない=既知地雷)。
 import { laneSceneContentHash } from './laneSceneEnvelope.js';
+import { isInfluencePrefixedId } from './influentialViewer.js';
 
 const LANE_MIRROR_TIERS = /** @type {const} */ (['link', 'gift', 'ad', 'konta', 'tanu']);
 
@@ -60,7 +61,7 @@ export function mirrorPlatformId(entry, userId) {
   const raw = String(row.ytChannelId || row.channelId || '').trim();
   const uid = String(userId || '').trim();
   if (!raw || raw === uid || raw.length > 80) return '';
-  if (/^(?:nico|yt|tw|ww|sr|mx):/i.test(raw) || /^UC[A-Za-z0-9_-]{22}$/.test(raw)) return raw;
+  if (isInfluencePrefixedId(raw)) return raw;
   return '';
 }
 /** 1スナップショットの上限(これを超えたら各段 cap を半減して作り直す)。 */

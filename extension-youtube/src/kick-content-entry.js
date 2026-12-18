@@ -30,13 +30,15 @@ import {
   shouldStopKickBackfill,
   kickChannelApiUrl,
   parseKickChannel,
-  parseKickUserIcon,
+  parseKickUserProfile,
   parseKickKicksLeaderboard,
   kickKicksLeaderboardUrl,
   pickKickSubsBoard,
   kickSubsLeaderboardUrl,
   kickEmoteCatalogUrl,
 } from '../../src/lib/kick/kickApi.js';
+import { influenceCacheKey } from '../../src/lib/influentialViewer.js';
+import { rememberInfluenceCounts } from '../../src/extension/influenceCacheClient.js';
 import { followerSampleFromDom, followerSampleFromKickChannel, followerSampleFromKickEvent } from '../../src/lib/platform/followerCountSample.js';
 import { kickEmotesFromCatalog, kickEmotesFromDom } from '../../src/lib/platform/streamEmotes.js';
 import { runBackfillLoop } from '../../src/lib/platform/historyBackfill.js';
@@ -318,6 +320,8 @@ let iconPauseMs = 0;
 let iconPumpTimer = 0;
 /** @type {Map<string, number>} slug → 取れなかった時刻 */
 const iconFailedAt = new Map();
+/** @type {Map<string, string>} slug → チャットで確認した本人の数字 userId（本人照合用） */
+const iconExpectedUserId = new Map();
 function pumpIcons() {
   const now = Date.now();
   if (iconRunning < ICON_PARALLEL && iconQueue.length && now < iconNextAt) {
@@ -336,9 +340,20 @@ function pumpIcons() {
     iconNextAt = Date.now() + ICON_GAP_MS;
     void (async () => {
       try {
-        const url = parseKickUserIcon(await getJson(kickChannelApiUrl(slug)));
+        const expectedUid = iconExpectedUserId.get(slug) || '';
+        const profile = parseKickUserProfile(await getJson(kickChannelApiUrl(slug)), slug, expectedUid);
+        const url = profile.iconUrl;
         iconBySlug.set(slug, url);
         if (url) diag.iconFound += 1;
+        if (profile.verified) {
+          /** @type {{ key: string, count: number | null }[]} */
+          const pairs = [];
+          const uidKey = profile.userId ? influenceCacheKey('kk', profile.userId) : '';
+          const slugKey = profile.slug ? influenceCacheKey('kk', `@${profile.slug}`) : '';
+          if (uidKey) pairs.push({ key: uidKey, count: profile.followerCount });
+          if (slugKey) pairs.push({ key: slugKey, count: profile.followerCount });
+          if (pairs.length) void rememberInfluenceCounts(pairs);
+        }
         const late = lateWanted.delete(slug) && !!url;
         if (late) diag.iconLate += 1;
         if (rememberLiveIcon(lateIcons, slug, url)) saveLateIconsSoon(late ? LATE_SAVE_MS : KEEP_SAVE_MS);
@@ -420,6 +435,12 @@ function startReader(slug, key, ids) {
     const batch = pending;
     pending = [];
     const need = [...new Set(batch.map((r) => r.login).filter((l) => l && !iconBySlug.has(l)))];
+    for (const r of batch) {
+      if (!r.login) continue;
+      const uid = idBySlug.get(r.login) || (/^kk:(\d{1,20})$/.exec(String(r.channelId || ''))?.[1] || '');
+      if (uid) iconExpectedUserId.set(r.login, uid);
+    }
+    if (iconExpectedUserId.size > 20000) iconExpectedUserId.clear();
     if (need.length) await Promise.race([lookupIcons(need), new Promise((r) => setTimeout(r, ICON_WAIT_MS))]);
     const items = batch.map((r) => ({ ...r, iconUrl: iconBySlug.get(r.login) || '' }));
     for (const r of items) if (!r.iconUrl && r.login && !iconBySlug.has(r.login)) lateWanted.add(r.login);
