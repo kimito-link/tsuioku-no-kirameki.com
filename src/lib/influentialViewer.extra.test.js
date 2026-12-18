@@ -672,6 +672,8 @@ describe('influenceCacheKey', () => {
     expect(influenceCacheKey('ww', 'SampleId')).toBe('ww:SampleId');
     expect(influenceCacheKey('sr', 'SampleId')).toBe('sr:SampleId');
     expect(influenceCacheKey('mx', 'SampleId')).toBe('mx:SampleId');
+    expect(influenceCacheKey('kk', 'Sample_Slug')).toBe('kk:sample_slug');
+    expect(influenceCacheKey('KK', '@Sample-Slug')).toBe('kk:@sample-slug');
   });
 
   it('サービス名の大文字と前後の空白を揃え、id の前後の空白も落とす', () => {
@@ -757,11 +759,12 @@ describe('influenceKeysForPerson', () => {
     }
   });
 
-  it('他サービス（yt/tw/ww/sr/mx）の行の仮の数字 ID を nico: にしない', () => {
-    for (const platform of ['yt', 'tw', 'ww', 'sr', 'mx']) {
+  it('他サービス（yt/tw/ww/sr/mx/kk）の行の仮の数字 ID を nico: にしない', () => {
+    for (const platform of ['yt', 'tw', 'ww', 'sr', 'mx', 'kk']) {
       expect(influenceKeysForPerson({ channelId: `${platform}:sample_id`, userId: '12345', id: '67890' }))
-        .toEqual(platform === 'tw' ? ['tw:sample_id', 'tw:@sample_id'] : [`${platform}:sample_id`]);
+        .toEqual(platform === 'tw' || platform === 'kk' ? [`${platform}:sample_id`, `${platform}:@sample_id`] : [`${platform}:sample_id`]);
     }
+    expect(influenceKeysForPerson({ channelId: 'kk:名前だけ', userId: '12345' })).toEqual(['kk:名前だけ']);
   });
 
   it('YouTube の行を示す欄があれば、数字 ID を nico: にしない', () => {

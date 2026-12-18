@@ -16,7 +16,38 @@ export const INFLUENCE_CACHE_KEY = 'nls_influence_v1';
 export const INFLUENCE_ANNOUNCE_KEY = 'nls_influence_announce';
 
 const COUNT_MAX = 2_000_000_000;
-const PLATFORMS = new Set(['nico', 'yt', 'tw', 'ww', 'sr', 'mx']);
+export const INFLUENCE_PLATFORM_CODES = Object.freeze(['nico', 'yt', 'tw', 'ww', 'sr', 'mx', 'kk']);
+const PLATFORMS = new Set(INFLUENCE_PLATFORM_CODES);
+const PERSON_IDENTITY_FIELDS = Object.freeze(['ytChannelId', 'channelId', 'login', 'ytKind', 'ytPlatform']);
+
+/**
+ * 影響力キャッシュ照合に必要な本人識別フィールド（非空のものだけ）を写す。
+ * 該当フィールドが無い行にはキーを追加しない。
+ * @template {Record<string, any>} T
+ * @param {T} target
+ * @param {unknown} source
+ * @returns {T}
+ */
+export function copyPersonIdentityFields(target, source) {
+  if (!target || typeof target !== 'object' || !source || typeof source !== 'object') return target;
+  const dst = /** @type {Record<string, unknown>} */ (target);
+  const src = /** @type {Record<string, unknown>} */ (source);
+  for (const field of PERSON_IDENTITY_FIELDS) {
+    if (dst[field]) continue;
+    const v = String(src[field] ?? '').trim();
+    if (v) dst[field] = v;
+  }
+  return target;
+}
+
+/**
+ * 影響力キャッシュで扱うサービス接頭辞付き ID（または YouTube の UC…）か。
+ * @param {unknown} raw
+ */
+export function isInfluencePrefixedId(raw) {
+  const s = String(raw || '').trim();
+  return /^(?:nico|yt|tw|ww|sr|mx|kk):/i.test(s) || /^UC[A-Za-z0-9_-]{22}$/.test(s);
+}
 
 /**
  * 視聴者の人数が、配信者の 10% 以上かつ 5,000 以上か。
@@ -248,7 +279,7 @@ export function influenceCacheKey(platform, id) {
   const p = String(platform || '').trim().toLowerCase();
   const body = String(id || '').trim();
   if (!PLATFORMS.has(p) || !body) return '';
-  return `${p}:${p === 'tw' ? body.toLowerCase() : body}`;
+  return `${p}:${p === 'tw' || p === 'kk' ? body.toLowerCase() : body}`;
 }
 
 /**
@@ -267,18 +298,22 @@ export function influenceKeysForPerson(entry) {
   const absorb = (/** @type {unknown} */ raw) => {
     const s = String(raw ?? '').trim();
     if (!s) return;
-    const prefixed = /^(nico|yt|tw|ww|sr|mx):/i.exec(s);
+    const prefixed = /^(nico|yt|tw|ww|sr|mx|kk):/i.exec(s);
     if (prefixed) {
+      const code = prefixed[1].toLowerCase();
       const body = s.slice(prefixed[0].length).trim();
-      add(influenceCacheKey(prefixed[1], body));
+      add(influenceCacheKey(code, body));
       // 2026-12-17: Twitch の人数は tw:@login でも控える。録画の行の id は tw:<login> なので、そちらの控えも引く。
-      if (prefixed[1].toLowerCase() === 'tw' && !body.startsWith('@') && !/^\d+$/.test(body)) add(`tw:@${body.toLowerCase()}`);
+      if (code === 'tw' && !body.startsWith('@') && !/^\d+$/.test(body)) add(`tw:@${body.toLowerCase()}`);
+      if (code === 'kk' && !body.startsWith('@') && !/^\d+$/.test(body) && /^[a-z0-9][a-z0-9_-]{1,24}$/i.test(body)) {
+        add(`kk:@${body.toLowerCase()}`);
+      }
       return;
     }
     if (/^UC[A-Za-z0-9_-]{22}$/.test(s)) add(influenceCacheKey('yt', s));
   };
   for (const raw of [row.ytChannelId, row.channelId, row.userId, row.id]) absorb(raw);
-  const namedPlatform = keys.some((key) => /^(?:yt|tw|ww|sr|mx):/.test(key));
+  const namedPlatform = keys.some((key) => /^(?:yt|tw|ww|sr|mx|kk):/.test(key));
   const foreign = namedPlatform || Boolean(row.ytKind || row.ytPlatform || row.ytChannelId);
   if (!foreign) {
     for (const raw of [row.userId, row.channelId, row.id]) {
@@ -287,9 +322,11 @@ export function influenceKeysForPerson(entry) {
     }
   }
   const login = String(row.login ?? '').trim().toLowerCase();
+  const hasKk = keys.some((key) => key.startsWith('kk:'));
+  if (hasKk && /^[a-z0-9][a-z0-9_-]{1,24}$/.test(login)) add(`kk:@${login}`);
   if (/^[a-z0-9_]{3,25}$/.test(login)) {
     const hasTw = keys.some((key) => key.startsWith('tw:'));
-    const hasOther = keys.some((key) => /^(?:nico|yt|ww|sr|mx):/.test(key));
+    const hasOther = keys.some((key) => /^(?:nico|yt|ww|sr|mx|kk):/.test(key));
     if (hasTw || !hasOther) add(`tw:@${login}`);
   }
   return keys;

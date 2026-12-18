@@ -20,6 +20,7 @@ let influenceCountMap = {};
 let influenceStreamerCount = null;
 let influenceLiveSeen = '';
 let influenceCacheLoadedOnce = false;
+let influenceCacheRevision = 0;
 let influencePaintTimer = 0;
 /** @type {() => unknown} */
 let getLiveId = () => '';
@@ -30,16 +31,19 @@ let watchStarted = false;
 /**
  * @param {Array<{ entry?: unknown, influenceLabel?: string }> | null | undefined} picked
  * @param {unknown} liveId
+ * @param {() => void} [onLoaded]
  */
-export function stampStoryLaneInfluence(picked, liveId) {
+export function stampStoryLaneInfluence(picked, liveId, onLoaded) {
   const lid = String(liveId || '').trim().toLowerCase();
   // 2026-12-17: 動画ページの横の欄は配信 ID を渡さない。そのときも人数の控えは 1 度読む
   if (!lid && !influenceCacheLoadedOnce) {
     influenceCacheLoadedOnce = true;
+    const revision = influenceCacheRevision;
     try {
       chrome.storage.local.get([INFLUENCE_CACHE_KEY]).then((bag) => {
-        influenceCountMap = normalizeInfluenceCache(bag?.[INFLUENCE_CACHE_KEY]);
-        scheduleInfluencePaint();
+        if (revision === influenceCacheRevision) updateStoryLaneInfluenceCache(bag?.[INFLUENCE_CACHE_KEY]);
+        if (onLoaded) onLoaded();
+        else scheduleInfluencePaint();
       }).catch(() => {});
     } catch { /* 拡張が無い */ }
   }
@@ -47,10 +51,11 @@ export function stampStoryLaneInfluence(picked, liveId) {
     influenceLiveSeen = lid;
     influenceStreamerCount = null;
     const sampleKey = followerSamplesStorageKey(lid);
+    const revision = influenceCacheRevision;
     try {
       chrome.storage.local.get([sampleKey, INFLUENCE_CACHE_KEY]).then((bag) => {
         if (influenceLiveSeen !== lid) return;
-        influenceCountMap = normalizeInfluenceCache(bag?.[INFLUENCE_CACHE_KEY]);
+        if (revision === influenceCacheRevision) updateStoryLaneInfluenceCache(bag?.[INFLUENCE_CACHE_KEY]);
         const shown = followerCountForDisplay(bag?.[sampleKey]);
         influenceStreamerCount = shown && Number.isInteger(shown.count) ? shown.count : null;
         scheduleInfluencePaint();
@@ -62,6 +67,12 @@ export function stampStoryLaneInfluence(picked, liveId) {
     (key) => readInfluenceCount(influenceCountMap, key, Date.now()),
     influenceStreamerCount
   );
+}
+
+/** @param {unknown} value */
+export function updateStoryLaneInfluenceCache(value) {
+  influenceCacheRevision += 1;
+  influenceCountMap = normalizeInfluenceCache(value);
 }
 
 function scheduleInfluencePaint() {
@@ -85,7 +96,7 @@ export function startInfluenceMarkWatch(hooks = {}) {
       if (area !== 'local') return;
       let dirty = false;
       if (changes[INFLUENCE_CACHE_KEY]) {
-        influenceCountMap = normalizeInfluenceCache(changes[INFLUENCE_CACHE_KEY].newValue);
+        updateStoryLaneInfluenceCache(changes[INFLUENCE_CACHE_KEY].newValue);
         dirty = true;
       }
       const lid = String(getLiveId() || influenceLiveSeen || '').trim().toLowerCase();

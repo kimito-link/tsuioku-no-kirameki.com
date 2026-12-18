@@ -15,7 +15,8 @@ describe('会場の操作は下、席は上', () => {
     expect(dock).toContain('grid-area: top');
     expect(src).toContain('grid-area: dock');
     expect(src).toContain('"top"\n      "seats"\n      "dock"\n      "compose"');
-    expect(dock).toContain('parts.seating.append(toprow, parts.seatsHost, ...parts.scrollBits, parts.header, ...(parts.composeBox ? [parts.composeBox] : []));');
+    expect(dock).toContain('parts.seating.append(toprow, parts.seatsHost, ...parts.scrollBits.filter((n) => !isTopBtn(n)), parts.header, ...(parts.composeBox ? [parts.composeBox] : []));');
+    expect(dock).toContain('parts.header.prepend(topBtn);');
     expect(dock).toContain('toprow.append(parts.title, parts.topBar)');
     expect(src).toContain('placeVenueDock({ seating, title, topBar, seatsHost, scrollBits: wireVenueKeyScroll(seatsHost), header, composeBox })');
     expect(src).toContain('header.append(headerRight, headerFold.el, statStrip.el)');
