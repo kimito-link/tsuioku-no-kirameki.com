@@ -502,8 +502,8 @@ function youtubeOwnerFollowerSample(doc, noun) {
 }
 
 /**
- * ツイキャスの配信ページ .tw-user-nav-stat のうち「サポーター」の行だけ。
- * 「サポート中」は別の数なので使わない。API の supporter_count は取りに行かない。
+ * ツイキャスの配信ページで「サポーター / Fans」と表示された行だけ。
+ * Archive や Community の数は使わない。API の supporter_count は取りに行かない。
  * @param {ParentNode | null | undefined} doc
  */
 export function followerSampleFromTcDocument(doc) {
@@ -511,13 +511,13 @@ export function followerSampleFromTcDocument(doc) {
   /** @type {Element[]} */
   let nodes = [];
   try {
-    nodes = Array.from(doc.querySelectorAll('.tw-user-nav-stat li')).slice(0, 12);
+    nodes = Array.from(doc.querySelectorAll('.tw-user-nav-stat li, .tw-user-nav2-secondary-item')).slice(0, 12);
   } catch {
     return null;
   }
   for (const el of nodes) {
     const text = String(el.textContent || '').replace(/\s+/g, ' ').trim();
-    if (!text || text.length > 40 || !text.includes('サポーター') || text.includes('サポート中')) continue;
+    if (!text || text.length > 40 || !/(?:サポーター|\bfans?(?=\s|[\d,]|$))/i.test(text) || text.includes('サポート中')) continue;
     const parsed = parseFollowerCountText(text);
     if (!parsed || parsed.rounded) continue;
     return sampleOf(parsed, FOLLOWER_NOUN.twitcasting, 'page-count');
@@ -602,14 +602,20 @@ export function analyzeFollowerGrowth(samples, opts = {}) {
 /**
  * 欄に出す人数。桁を落とした整数は使わず、正確な最後の標本、無ければ概数の最後を返す。
  * @param {unknown} samples
- * @returns {{ count: number, at: number, rounded: boolean } | null}
+ * @returns {{ at: number, count: number, rounded: boolean, noun: string, raw: string, source: string } | null}
  */
-export function followerCountForDisplay(samples) {
+export function followerSampleForDisplay(samples) {
   const list = usableFollowerSamples(samples);
   if (!list.length) return null;
   const exact = list.filter((s) => !s.rounded);
   const pick = exact.length ? exact[exact.length - 1] : list[list.length - 1];
-  return { count: pick.count, at: pick.at, rounded: pick.rounded === true };
+  return pick;
+}
+
+/** @param {unknown} samples */
+export function followerCountForDisplay(samples) {
+  const pick = followerSampleForDisplay(samples);
+  return pick ? { count: pick.count, at: pick.at, rounded: pick.rounded === true } : null;
 }
 
 /**

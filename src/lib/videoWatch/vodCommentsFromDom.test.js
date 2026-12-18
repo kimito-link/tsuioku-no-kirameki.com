@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Window } from 'happy-dom';
 import { readVodWatchDom, countTwitchVodPageSignals, twitchVodSupportHintsFromText } from './vodCommentsFromDom.js';
+import { buildVodVideoWatchCardModel, vodVideoWatchCardHeadHtml } from './videoWatchCard.js';
 
 /** 既存 tcPageInfo.test.js と同じ実測コメント一覧の形（2026-11-16） */
 const TC_MOVIE_COMMENTS = `<div class="tw-comment-history">
@@ -30,6 +31,34 @@ function docOf(html) {
 }
 
 describe('VOD ページの DOM から題とコメント投稿者を読む', () => {
+  it('Twitch の公式プロフィール人数を読み、共通の動画配信者カードへ渡す', () => {
+    const doc = docOf('<span data-a-target="followers-count">1,234 followers</span>');
+    const read = readVodWatchDom(doc, { platform: 'twitch', ownerId: 'channel' });
+    const card = buildVodVideoWatchCardModel({
+      platform: 'twitch',
+      pageKey: 'video-1',
+      ownerId: 'channel',
+      ownerName: 'Channel',
+      broadcasterCount: read.broadcasterCount,
+    });
+    expect(read.broadcasterCount).toMatchObject({ count: 1234, rounded: false });
+    expect(vodVideoWatchCardHeadHtml(card)).toContain('フォロワー 1,234');
+  });
+
+  it('ツイキャス録画は公式プロフィールのサポーター数を共有カードへ渡す', () => {
+    const doc = docOf('<ul class="tw-user-nav-stat"><li>サポーター 1,234</li></ul>');
+    const read = readVodWatchDom(doc, { platform: 'twitcasting', ownerId: 'channel' });
+    const card = buildVodVideoWatchCardModel({
+      platform: 'twitcasting',
+      pageKey: 'movie-1',
+      ownerId: 'channel',
+      ownerName: 'Channel',
+      broadcasterCount: read.broadcasterCount,
+    });
+    expect(read.broadcasterCount).toMatchObject({ count: 1234, noun: 'サポーター' });
+    expect(vodVideoWatchCardHeadHtml(card)).toContain('サポーター 1,234');
+  });
+
   it('ツイキャスは、既に描かれているコメント一覧（実測の形）から投稿者を読む', () => {
     const doc = docOf(
       `<meta property="og:title" content="Romi の録画">` +

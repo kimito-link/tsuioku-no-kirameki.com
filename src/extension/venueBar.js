@@ -33,6 +33,14 @@ import {
   normalizeBroadcasterCtx,
   isBroadcasterCtxUsableForGuard
 } from '../lib/broadcastContext.js';
+import { giftThrowerSourcesFromBag, giftThrowerStorageKeys } from '../lib/giftThrowerSources.js';
+import { kokenContribStorageKey } from '../lib/kokenContributionRankingApi.js';
+import { pickKokenStorageRows } from '../lib/officialContributionRankingResolver.js';
+import { NICOAD_CONTRIB_DEFAULT_LIMIT } from '../lib/nicoadContributionRankingApi.js';
+import {
+  buildVenueFallbackSupportPicks,
+  composeVenueFallbackLaneBuckets
+} from '../lib/venueFallbackSupportPicks.js';
 import { readChunkedComments, chunkIndexKey, chunkStorageKey, isChunkIndex } from '../lib/commentChunkStore.js';
 import { extractUserCommentRows, comeviewUserKeyForRow } from '../lib/comeviewActions.js';
 import {
@@ -194,7 +202,7 @@ import {
   observeVenueMirrorAccept,
   formatVenueMirrorIntakeLine
 } from '../lib/venueMirrorIntakeDiag.js';
-// fallback 経路で「ギフト段が作れない」ことを正直に伝える文言(①③と同じ正本ファイル)。
+// fallback 経路で取得済みソースが空のときの案内(①③と同じ正本ファイル)。
 import { buildVenueFallbackGiftEmptyNoteHtml } from '../lib/storyUserLaneGuideHtml.js';
 // v0.1.1111 会場=①レーン鏡映(メンバー完全一致): ①の実paint鏡(KEY_LANE_MIRROR)を会場の正本に昇格。
 //   設計正本=memory/reference_pop_venue_parity_SYNTHESIS.md(P層=鏡そのまま/T層=cap溢れの尾/X層=直近発言者)。
@@ -442,11 +450,6 @@ const VENUE_LAYOUT_CLASSES = [
 // v0.1.1127 Patch B: mirror mode の会場は①POP完全一致のため、v0.1.1120で外した
 // キャラ案内帯/空段ノート/フッターを意図的に戻す。不要ならこの1行を false に戻す。
 const VENUE_LANE_GUIDES_EXACT_COPY = true;
-/*
- * ★v0.1.1280: fallback 経路(①の鏡が無い/古すぎる)のときだけ差し替える gift 段の空文言。
- *   fallback は席から段を組むため構造上ギフト段を作れない=「該当者がいません」は嘘になる。
- *   文言の正本は①③と同じ storyUserLaneGuideHtml.js(エスケープ処理も共有する)。
- */
 const VENUE_FALLBACK_GIFT_EMPTY_HTML = buildVenueFallbackGiftEmptyNoteHtml();
 
 /**
@@ -3553,6 +3556,9 @@ export function mountVenueBarButton(options = {}) {
   let laneMirrorSnap = null;
   /** @type {Partial<import('../lib/laneMirror.js').LaneMirrorSnapshot>|null} */
   let laneMirrorPaintSnap = null;
+  /** @type {{ liveId: string, gift: any[], ad: any[] }} */
+  let venueFallbackSupportPicks = { liveId: '', gift: [], ad: [] };
+  let venueFallbackSupportReadSeq = 0;
   /**
    * 関所が直近に落としたセル数(段別の不変条件違反)。既存の診断行に併記するだけで
    * 新しい観測系統は作らない。通常は 0。0 でなければ①側が契約違反の鏡を書いている。
@@ -5703,7 +5709,13 @@ export function mountVenueBarButton(options = {}) {
           seatIndexByUid: venueSeatIndexByUid(visibleSeats)
         })
       : null;
-    const laneBuckets = laneComposed ? laneComposed.buckets : fallbackLaneBuckets;
+    const fallbackSupport =
+      venueFallbackSupportPicks.liveId === String(activeLiveId || '').trim().toLowerCase()
+        ? venueFallbackSupportPicks
+        : null;
+    const laneBuckets = laneComposed
+      ? laneComposed.buckets
+      : composeVenueFallbackLaneBuckets(fallbackLaneBuckets, fallbackSupport);
     const visibleLaneItems = flattenVenueLaneBuckets(laneBuckets);
     // v0.1.1207: 会場が実際に描いた瞬間と、そのとき人が居たかを刻む。
     //   「出ない」報告が仕様(匿名主体で0人)か不具合かを、体感でなく数字で分けるため。
@@ -5821,14 +5833,8 @@ export function mountVenueBarButton(options = {}) {
           // v0.1.1133: fallback でも同じ共有rendererの案内文言を出す。fallback は件数だけ
           //   seating.participantCount に差し替え、a:匿名ルール等の説明文は①POPと同じ正本に揃える。
           guides: VENUE_LANE_GUIDES_EXACT_COPY,
-          /*
-           * ★v0.1.1280: fallback 経路のときだけ gift 段の空文言を差し替える。
-           *   fallback は席から段を組むため【構造上 gift 段を作れない】(①の gift/ad は
-           *   tier 判定を通さない後付けで、席からは導出できない)。
-           *   それを「いまの記録では該当者がいません」と断定するのは嘘なので、
-           *   「①パネルが必要」であることを正直に言う。
-           *   ★mirror 経路(鏡がある)ときは渡さない=鏡が空だと知っている=従来の断定でよい。
-           */
+          // mirror がない間もギフト・広告は storage から独立して供給する。
+          // 空案内は mirror と違い、会場が利用できる記録・公式ランキングが無い場合に限る。
           emptyTextOverrides: isLaneMirrorPaintMode
             ? undefined
             : { gift: VENUE_FALLBACK_GIFT_EMPTY_HTML },
@@ -6308,24 +6314,9 @@ export function mountVenueBarButton(options = {}) {
   };
 
   /**
-   * v0.1.1111 会場=①レーン鏡映: baseRows の供給合成。鏡が使える(同一配信・180s以内・非空)なら
-   *   P層=鏡の順序そのままの行 + T層=鏡に居ない集計候補(=①のcap外)を末尾へ。使えなければ
-   *   fallbackRows(従来経路)をそのまま返す=①未描画/開直後でも会場は空白にならない(L8)。
-   *   使った鏡は laneMirrorPaintSnap に固定(renderSeats の段割当・一致判定と同一snap=TOCTOU排除)。
-   *
-   * v0.1.1136 C2(scroll-whiteout-freeze設計とは別件・venue-pop-parity-loop-root-cause設計C2):
-   *   reason='stale'(同一配信・鏡はあるが180s窓超え)のときは fallback へ切替えず、直近の鏡
-   *   (laneMirrorSnap自体・古いだけで実在する)を使い続ける。これにより配信のコメント速度が
-   *   遅い時間帯で「鏡モード⇔fallbackモード」を数分おきに往復してりんく段が総入替=出たり
-   *   消えたりする(diff-skipキーがモードごとに変わるため)実害を止める。fallback降格は
-   *   liveIdMismatch/absent/empty のときだけ(=鏡が本当に使えない・別配信・鏡が届く前)。
-   *
-   * v0.1.1195(venue-avatar-stale-mirror-DESIGN.md 根治2・二段窓): 上記C2は「数分規模の一時的な
-   *   遅れ」を想定した判断であり、popupが数時間開かれないケースは想定の外だった(実測: 鏡stale
-   *   21437s=約6時間の間、その間に来た新規参加者が段に一切現れない)。そこでHARD窓(15分)を
-   *   足し、超えた鏡は reason='staleHard' として fallback へ降格させる。staleButUsable は
-   *   reason==='stale' の厳密一致なので、この行を変えずに 'staleHard' が自動的に降格する。
-   *   SOFT(3分)帯の挙動は1バイトも変わらない=C2のちらつき防止はそのまま維持される。
+   * 鏡が同一配信で使える間はその行と順序を優先し、未収載候補を末尾に足す。
+   * soft-stale はちらつきを避けて維持し、hard-stale・不在・別配信なら席fallbackへ降格する。
+   * 鏡を laneMirrorPaintSnap に固定し、段割当と行の一致判定で同じ snapshot を使う。
    * @param {ReadonlyArray<{userId?: unknown}>} candidates 集計候補(preCount join 用)
    * @param {VenueRow[]} fallbackRows 従来経路の行(venueRowsFromUserLaneCandidates の出力)
    * @returns {VenueRow[]}
@@ -6407,6 +6398,54 @@ export function mountVenueBarButton(options = {}) {
       typeof requestAnimationFrame === 'function' ? requestAnimationFrame(run) : (run(), 0);
   };
 
+  const refreshVenueFallbackSupportPicks = async (/** @type {string} */ liveId, repaint = true) => {
+    const lid = String(liveId || '').trim().toLowerCase();
+    if (!lid) return;
+    const seq = ++venueFallbackSupportReadSeq;
+    const adKey = `nls_nicoad_api_ranking_${lid}`;
+    const keys = [...giftThrowerStorageKeys(lid), kokenContribStorageKey(lid), adKey];
+    try {
+      const bag = await runStorageOpWithTimeout(
+        () => chrome.storage.local.get(keys),
+        5000
+      );
+      if (!open || seq !== venueFallbackSupportReadSeq || liveIdFromPathname() !== lid) return;
+      const sources = giftThrowerSourcesFromBag(bag, lid);
+      const adValue = bag?.[adKey];
+      const adRecord =
+        adValue && typeof adValue === 'object' && !Array.isArray(adValue)
+          ? /** @type {Record<string, unknown>} */ (adValue)
+          : null;
+      const adRows =
+        adRecord &&
+        String(adRecord.liveId || '').trim().toLowerCase() === lid &&
+        Array.isArray(adRecord.rows)
+          ? adRecord.rows
+          : [];
+      venueFallbackSupportPicks = {
+        liveId: lid,
+        ...buildVenueFallbackSupportPicks({
+          liveId: lid,
+          giftUsers: sources.giftUsers,
+          giftRankingRows: pickKokenStorageRows(
+            bag?.[kokenContribStorageKey(lid)],
+            lid
+          ) || [],
+          adRankingRows: adRows,
+          profileAvatarMap,
+          adLimit: NICOAD_CONTRIB_DEFAULT_LIMIT
+        })
+      };
+      if (repaint) scheduleLaneMirrorRecommit();
+    } catch (err) {
+      if (isContextInvalidatedError(err) || !hasVenueExtensionContext()) {
+        markContextInvalidated();
+        return;
+      }
+      console.warn('[venue] failed to read fallback gift/ad rankings', err);
+    }
+  };
+
   /**
    * 配信が替わった: 前の配信の席・順位・集計・在席・鏡を持ち越さない(意図的な空表示)。
    * @param {string} liveId
@@ -6428,6 +6467,8 @@ export function mountVenueBarButton(options = {}) {
     liveRoster.clear(); // v0.1.754: 別配信の在席を持ち越さない
     // v0.1.1111: 別配信の鏡/暫定(X層)を持ち越さない(鏡はliveId不一致でも弾かれるが明示クリア)。
     laneMirrorPaintSnap = null;
+    venueFallbackSupportReadSeq += 1;
+    venueFallbackSupportPicks = { liveId: '', gift: [], ad: [] };
     // ★v0.1.1534: 空keepガードの基準 lid もクリア(前配信のタイルを新配信で残さない)。
     _venueStoryUserLaneLastTiledLid = '';
     venueTransientFirstSeen.clear();
@@ -6583,6 +6624,8 @@ export function mountVenueBarButton(options = {}) {
       // v0.1.1110: 補強は commitDisplay(全描画の関所)が毎回行う。ここでは閉包キャッシュの
       //   更新だけ(読めなかった時は前回のキャッシュを null で潰さない)。
       if (profileMap) profileAvatarMap = profileMap;
+      await refreshVenueFallbackSupportPicks(liveId, false);
+      if (!open || liveIdFromPathname() !== liveId) return;
       // commitDisplay 経由=空(0件)なら前回の非空表示を維持し、会場を空で再描画しない。
       commitDisplay(baseRows);
     } catch (err) {
@@ -7019,6 +7062,14 @@ export function mountVenueBarButton(options = {}) {
     if (areaName !== 'local' || !open) return; timeshift.storageChanges(changes, areaName);
     const liveId = liveIdFromPathname();
     if (!liveId) return;
+    const supportSourceKeys = [
+      ...giftThrowerStorageKeys(liveId),
+      kokenContribStorageKey(liveId),
+      `nls_nicoad_api_ranking_${liveId}`
+    ];
+    if (supportSourceKeys.some((key) => changes[key])) {
+      void refreshVenueFallbackSupportPicks(liveId);
+    }
     const tailKey = tailStorageKey(liveId);
     const summaryKey = commentDbSummaryKey(liveId);
     // v0.1.756 リアルタイム完璧化: tail が変わったら newValue を【その場で直接】processSpeechRows へ渡し、storage の再取得
