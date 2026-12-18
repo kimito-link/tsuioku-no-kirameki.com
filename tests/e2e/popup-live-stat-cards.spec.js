@@ -2,6 +2,7 @@ import {
   test,
   expect,
   dismissExtensionUsageTermsGate,
+  waitForPopupContentPainted,
   focusMockWatchThenReloadPopup
 } from './fixtures.js';
 import { E2E_MOCK_WATCH_URL as MOCK_WATCH } from './constants.js';
@@ -58,9 +59,7 @@ test.describe('popup live stat cards', () => {
     });
     await focusMockWatchThenReloadPopup(watch, popup);
     await dismissExtensionUsageTermsGate(popup);
-    await expect(popup.locator('html[data-nl-support-wired]')).toBeAttached({
-      timeout: 20_000
-    });
+    await waitForPopupContentPainted(popup, 20_000);
 
     await expect(popup.locator('#liveStatCards')).toBeVisible();
 

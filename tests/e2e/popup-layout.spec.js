@@ -2,6 +2,7 @@ import {
   test,
   expect,
   dismissExtensionUsageTermsGate,
+  waitForPopupContentPainted,
   focusMockWatchThenReloadPopup
 } from './fixtures.js';
 import { E2E_MOCK_WATCH_URL as MOCK_WATCH } from './constants.js';
@@ -13,19 +14,13 @@ const STORAGE_COMMENTS = 'nls_comments_lv888888888';
 async function waitForPopupInteractive(popup) {
   await dismissExtensionUsageTermsGate(popup);
   await expect(popup.locator('.nl-stats-bar')).toBeVisible({ timeout: 15_000 });
-  /* v0.1.230: 初期ロード shade（NL_INIT_SHADE_MIN_VISIBLE_MS=800ms 表示後に
-     dismiss）が elementFromPoint テスト等を阻害しないよう、消えるまで待つ。
-     shade 要素は dismissInitialLoadShade で remove() される or
-     class に nl-init-shade--done が付く。 */
-  await popup.waitForFunction(
-    () => {
-      const shade = document.getElementById('nlInitialLoadShade');
-      if (!shade) return true;
-      return shade.classList.contains('nl-init-shade--done');
-    },
-    null,
-    { timeout: 5_000 }
-  );
+  // 視聴タブが前面でも、描画フレームに頼らず起動時の幕が外れるまで待つ。
+  await Promise.all([
+    waitForPopupContentPainted(popup),
+    expect(popup.locator('#nlInitialLoadShade:not(.nl-init-shade--done)')).toHaveCount(0, {
+      timeout: 5_000
+    })
+  ]);
 }
 
 test.describe('popup layout', () => {
