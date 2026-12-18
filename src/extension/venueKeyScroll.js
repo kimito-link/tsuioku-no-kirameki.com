@@ -26,10 +26,15 @@ export const VENUE_KEY_SCROLL_CSS = `
   .nlsb-seats-hint {
     display: none;
     flex: none;
-    margin: 2px 0 0 12px;
-    color: #c8d6ea;
+    z-index: 2;
+    margin: 0 0 6px 12px;
+    padding: 3px 10px;
+    border: 1px solid rgb(255 255 255 / 20%);
+    border-radius: 999px;
+    background: rgb(9 13 19 / 88%);
+    color: #eef4fc;
     font-size: 11px;
-    line-height: 1.2;
+    line-height: 1.3;
   }
   .nlsb-seats.nlsb-can-pan ~ .nlsb-seats-hint:not([hidden]) {
     display: block;

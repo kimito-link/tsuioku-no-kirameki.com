@@ -102,6 +102,49 @@ export function findVenueOverlaps(boxes, tolerancePx = 1) {
   return out;
 }
 
+/**
+ * @typedef {{ name: string, rect: { x: number, y: number, width: number, height: number }, containerRect?: { x: number, y: number, width: number, height: number }, scrollHeight?: number, clientHeight?: number }} VenueClipTarget
+ */
+
+/**
+ * 親枠から上下にはみ出して切れている要素、または overflow:hidden で中身が縦に溢れている要素を返す(計器用)。
+ * 1px 以下の丸め誤差は見切れとみなさない。
+ * @param {VenueClipTarget[]} items
+ * @param {number} [tolerancePx=1]
+ * @returns {{ name: string, clippedTop: number, clippedBottom: number, selfOverflowY: number }[]}
+ */
+export function findVenueClippings(items, tolerancePx = 1) {
+  const list = Array.isArray(items) ? items : [];
+  const out = [];
+  for (const item of list) {
+    if (!item || !item.rect || item.rect.width <= 0 || item.rect.height <= 0) continue;
+    let clippedTop = 0;
+    let clippedBottom = 0;
+    if (
+      item.containerRect &&
+      Number.isFinite(item.containerRect.y) &&
+      Number.isFinite(item.containerRect.height) &&
+      item.containerRect.height >= 0
+    ) {
+      clippedTop = Math.max(0, item.containerRect.y - item.rect.y);
+      clippedBottom = Math.max(0, (item.rect.y + item.rect.height) - (item.containerRect.y + item.containerRect.height));
+    }
+    const selfOverflowY =
+      typeof item.scrollHeight === 'number' && typeof item.clientHeight === 'number'
+        ? Math.max(0, item.scrollHeight - item.clientHeight)
+        : 0;
+    if (clippedTop > tolerancePx || clippedBottom > tolerancePx || selfOverflowY > tolerancePx) {
+      out.push({
+        name: item.name,
+        clippedTop: Math.round(clippedTop * 10) / 10,
+        clippedBottom: Math.round(clippedBottom * 10) / 10,
+        selfOverflowY: Math.round(selfOverflowY * 10) / 10
+      });
+    }
+  }
+  return out;
+}
+
 export const VENUE_FIT_CSS = `
   /* 2026-12-10 venueFit.js: 会場を窓の大きさに合わせる(全サービス共通・正本は src/lib/venueFit.js)。 */
   /* 窓と同じ大きさの会場の土台(.nlsb-root・fixed で inset 0・余白なし)を物差しにする。
@@ -118,12 +161,12 @@ export const VENUE_FIT_CSS = `
     overflow: hidden;
   }
   .nlsb-topbar-list {
-    align-self: stretch;
+    align-self: center;
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: thin;
   }
-  /* 縦書きの見出し「応援者トップ」が 72px の帯で2列に折れないように。 */
+  /* 縦書きの見出し「応援者トップ」が帯で2列に折れないように。 */
   .nlsb-topbar-label {
     font-size: 10px;
     letter-spacing: 0;
@@ -161,6 +204,7 @@ export const VENUE_FIT_CSS = `
       white-space: nowrap;
     }
     .nlsb-topbar {
+      min-height: 80px;
       padding: 4px 8px;
       gap: 6px;
     }

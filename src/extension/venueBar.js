@@ -1020,19 +1020,26 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
     background: rgb(14 19 27 / 55%);
   }
   /* 2026-07-01 会議(venue-role-separation フェーズ2): ひな壇上部「応援者トップNバー」。
-     密集会場でも上位が必ず大きく見える。高さ固定=下の席を揺らさない(v0.1.1026 高さ振動対策)。 */
+     密集会場でも上位が必ず大きく見える。2026-12-18: 固定 height:72px + content-box で 2行目やメダルが
+     切れていたため、box-sizing:border-box と min-height による自然高さ(折り返し・ズーム・横スクロールバーでも見切れない)へ統一。 */
+  .nlsb-topbar,
+  .nlsb-topbar *,
+  .nlsb-topbar *::before,
+  .nlsb-topbar *::after {
+    box-sizing: border-box;
+  }
   .nlsb-topbar {
     grid-area: topbar;
     display: flex;
     align-items: center;
     gap: 10px;
     box-sizing: border-box;
-    height: 72px;
-    padding: 4px 14px;
+    min-height: 84px;
+    padding: 6px 14px;
     overflow-x: auto;
     overflow-y: hidden;
-    background: linear-gradient(180deg, rgba(255, 210, 110, 0.10), rgba(14, 19, 27, 0.0));
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    background: linear-gradient(180deg, rgb(255 210 110 / 10%), rgb(14 19 27 / 0%));
+    border-bottom: 1px solid rgb(255 255 255 / 6%);
     scrollbar-width: thin;
   }
   .nlsb-topbar[hidden] { display: none; }
@@ -1053,11 +1060,12 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
     gap: 10px;
     flex: 1 1 auto;
     min-width: 0;
+    padding: 2px 2px 4px;
   }
   .nlsb-topbar-cell {
     position: relative;
     flex: 0 0 auto;
-    width: 56px;
+    width: 58px;
   }
   /* トップバーのアバターは席より大きく主役感を出す(顔=買った本物タイル buildPersonTileEl 流用)。 */
   .nlsb-topbar-cell .nl-story-userlane-cell {
@@ -1072,10 +1080,10 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
     height: 44px;
     border-radius: 50%;
     object-fit: cover;
-    border: 2px solid rgba(255, 255, 255, 0.25);
+    border: 2px solid rgb(255 255 255 / 25%);
   }
   .nlsb-topbar-cell .nl-story-userlane-meta {
-    max-width: 56px;
+    max-width: 58px;
     overflow: hidden;
     font-size: 9px;
     line-height: 1.15;
@@ -1090,12 +1098,12 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
   .nlsb-topbar-cell[data-venue-rank='3'] .nl-story-userlane-avatar { border-color: #e0a878; }
   .nlsb-topbar-cell[data-venue-rank]::after {
     position: absolute;
-    top: -4px;
-    right: 2px;
+    top: 0;
+    right: 0;
     z-index: 2;
-    font-size: 15px;
+    font-size: 14px;
     line-height: 1;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+    text-shadow: 0 1px 2px rgb(0 0 0 / 55%);
     pointer-events: none;
   }
   .nlsb-topbar-cell[data-venue-rank='1']::after { content: '🥇'; }
@@ -1117,7 +1125,7 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
   .nlsb-header-right {
     display: flex;
     align-items: center;
-    gap: 6px 12px;
+    gap: 6px 8px;
     /* v0.1.1647: 縮めない(0 0 auto)と幅855px のまま画面外へはみ出し『✕閉じる』が押せなかった(表示幅640px以下で実測)。
        折り返して収める。min-width:0 で親の幅に従う。 */
     flex: 0 1 auto;
@@ -1448,17 +1456,17 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
   }
   .nlsb-venue-lane-stack .nl-story-userlane-guide__line {
     display: flex;
-    align-items: flex-start;
-    /* 顔アイコンを display:none にしたぶん、左の余白は不要(v0.1.1199)。 */
-    gap: 0;
-    padding: 5px 8px;
+    align-items: center;
+    /* 2026-12-18: v0.1.1220 で顔アイコンを復活した後に gap:0 が残っていたため popup と同じ 7px へ揃える。 */
+    gap: 7px;
+    padding: 6px 10px;
     border-radius: 10px;
     background: linear-gradient(180deg, #fffaf0, #fff4db);
     border: 1px solid #f5d28d;
     color: #6b4f18;
     font-size: 10px;
     font-weight: 700;
-    line-height: 1.38;
+    line-height: 1.45;
     box-shadow: 0 1px 5px rgb(148 101 14 / 9%);
     min-width: 0;
   }
@@ -2747,12 +2755,10 @@ export function mountVenueBarButton(options = {}) {
   const voiceBtn = document.createElement('button');
   voiceBtn.type = 'button';
   voiceBtn.className = 'nlsb-comeview-btn nlsb-voice-btn';
-  voiceBtn.style.marginLeft = '8px';
   voiceBtn.textContent = '🔈 読み上げ: OFF';
   
   const voiceStatus = document.createElement('span');
   voiceStatus.className = 'nlsb-voice-status';
-  voiceStatus.style.marginLeft = '8px';
   voiceStatus.style.fontSize = '12px';
   voiceStatus.style.color = '#7a828e';
   const voiceLag = /** @type {HTMLSpanElement} */ (voiceStatus.cloneNode()); // P5: 読み上げの遅れの一言(文言と判定は lib の voiceLagNotice.js)
@@ -2775,7 +2781,6 @@ export function mountVenueBarButton(options = {}) {
     venueWindowBtn.className = 'nlsb-comeview-btn'; // スタイル流用
     venueWindowBtn.textContent = '↗ 別窓化';
     venueWindowBtn.title = '会場モードを別ウィンドウ(OBS等用)で開く';
-    venueWindowBtn.style.marginLeft = '8px';
     venueWindowBtn.addEventListener('click', () => {
       try {
         chrome.runtime.sendMessage({ type: 'NLS_OPEN_VENUE', liveId: liveIdFromPathname(), ...(options.statPlatform ? { platform: String(options.statPlatform) } : {}) }); // 2026-12-05: 別窓にもサービスを渡す(最初からそのサービスの数字の帯)
