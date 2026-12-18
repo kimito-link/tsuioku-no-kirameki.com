@@ -173,7 +173,13 @@ export function createVenueInfluenceMark(hooks) {
    */
   const labelFor = (speech, now) => {
     if (!Number.isInteger(influenceStreamerCount)) return '';
-    const keys = influenceKeysForPerson({ userId: speech?.userId, channelId: speech?.channelId, login: speech?.login });
+    const keys = influenceKeysForPerson({
+      userId: speech?.userId,
+      channelId: speech?.channelId,
+      ytChannelId: speech?.ytChannelId,
+      login: speech?.login,
+      handle: speech?.handle,
+    });
     for (const key of keys) {
       const n = readInfluenceCount(influenceCountMap, key, now);
       if (typeof n === 'number' && isInfluentialViewer(n, influenceStreamerCount)) return formatInfluenceCount(n);
