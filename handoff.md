@@ -4,10 +4,10 @@
 
 STATUS: 作業ブランチ `codex/voice-individual-usable` にローカル commit 済み。グローバルルール（`~/.gemini/AGENTS.md`）に従い `git push`・PR 作成・マージは Claude Code 検品待ちで停止。
 FILES_CHANGED: src/extension/voicePersonSelect.js, src/extension/voicePersonSelect.test.js, src/extension/venueVoicePerson.js, src/extension/venueVoicePerson.test.js, src/extension/comeview-entry.js, src/lib/voiceAssignmentPrefetch.js, src/lib/voiceAssignmentPrefetch.test.js, src/lib/voicePlayer.js, src/lib/voicePlayer.test.js, src/lib/voicevoxClient.js, src/lib/voicevoxClient.test.js, src/lib/comeviewVoiceSettingsFollow.wiring.test.js, .pending-changelog/voice-individual-usable.md, docs/layer-map.html, handoff.md
-TESTS_RUN: `npm run build`, `npm run typecheck`, `eslint --no-cache .`, `npm run check:forbidden-wording`, `npm run check:dist-fresh`, `npm run check:no-secrets`, `npm run check:ai-slop`, `npm run check:layer`, `npm run check:css-contrast`, `npm run tree-map:check`, `npm run layer-map:check`, `node scripts/release-from-pending.mjs --dry-run`, `npm run test:cc`, Playwright headless E2E (`tests/e2e/venue-voice-person.spec.js`), 起動中 VOICEVOX (`http://127.0.0.1:50021`) を使った headless 実地確認（全10プラットフォームの会場・コメビュ共通 UI・選択→保存→復元→実合成→自動戻し）
+TESTS_RUN: `npm run build`, `npm run typecheck`, `eslint --no-cache .`, `npm run check:forbidden-wording`, `npm run check:dist-fresh`, `npm run check:no-secrets`, `npm run check:ai-slop`, `npm run check:layer`, `npm run check:css-contrast`, `npm run tree-map:check`, `npm run layer-map:check`, `node scripts/release-from-pending.mjs --dry-run`, `npm run test:cc`, Playwright headless E2E (`tests/e2e/venue-voice-person.spec.js`), 起動中 VOICEVOX (`htt一時確認レポート`) を使った headless 実地確認（全10プラットフォームの会場・コメビュ共通 UI・選択→保存→復元→実合成→自動戻し）
 TEST_RESULT: build OK (`e0f1990f755a`), typecheck 0 errors, eslint 0 errors, check:forbidden-wording OK (46 allowlist・新規なし), check:dist-fresh OK, check:no-secrets OK, check:ai-slop OK (489/489), check:layer 合格, check:css-contrast OK (16/16), tree-map:check / layer-map:check OK, release-from-pending --dry-run OK, vitest 全 2,073 files / 29,679 passed (0 failed, 1 skipped, 6 todo), E2E `venue-voice-person.spec.js` 1 passed (2.2s), 実 VOICEVOX 44話者128スタイル（ささやき除外後 120＋自動=121候補）で選択(`styleId:0` 四国めたん（あまあま）→`styleId:2` 四国めたん（ノーマル）)→保存→復元→実合成(RIFF WAV 93,228B / 88,620B)→「自動」解除および他9サービス(`youtube`/`twitch`/`kick`/`twitcasting`/`whowatch`/`showroom`/`mixch`/`tiktok`/`abema`)の `yt-comeview.html`⇔`yt-venue.html` 同期 10/10 合格
 REMAINING_RISKS: 録画ページの人物詳細やコメント未対応サービス（SHOWROOM/ミクチャ/ABEMA 録画）ではコメント記録自体が未対応だが、会場・コメビュに載る全10プラットフォームのコメント人物には共通 UI 1本で適用される。未追跡の一時ドラフト `council/codex-prompt-voice-individual.md`・`council/voice-individual-ui-preview.html`・`council/voice-individual-ui-spec.md` およびビルド生成物（`extension/dist/*`・`app/dist/*`・`.dist-fingerprint.json`・`extension/background.js`）は PR ルールどおり未コミット。
-NEXT_ACTION: Claude Code が `git diff origin/master..HEAD` を検品し、`git push -u origin codex/voice-individual-usable` および PR 作成（`C:/tmp/agy-influence-voice-result.md` の PR 本文ドラフト使用）→ CI 緑確認後にマージする。
+NEXT_ACTION: Claude Code が `git diff origin/master..HEAD` を検品し、`git push -u origin codex/voice-individual-usable` および PR 作成（`一時確認レポート` の PR 本文ドラフト使用）→ CI 緑確認後にマージする。
 WORKED_BY: antigravity / Gemini 4 Neon (High)
 
 ---
@@ -36,7 +36,7 @@ WORKED_BY: antigravity / Gemini 4 Neon (Medium)
 
 ---
 
-_Requested by **りんく** · [project thread](https://claude.ai/code/project/chan_0156DiwJETNymYoDji7fmUqo?thread=cmsg_0156DiwJETNymYoDji7fmUqo19628oFJc2WRRV7rgfqxyr)_
+_Requested by **りんく** · [project thread](http一時確認レポート)_
 
 # Handoff — ニコ動の動画ページを YouTube 動画と同じ見え方に (v0.1.2280)
 
@@ -135,7 +135,7 @@ MACHINE_NOTES: worktree=..\_worktrees\tsuioku-no-kirameki.com\support-summary-al
 401のエラー文の伏せ字と一致＝**キーは正しく渡っている**。
 
 **人がやること（急ぎではない）**:
-**https://cloud.sambanova.ai/apis** で再発行し `SAMBANOVA_API_KEY` を差し替えるだけ。
+**http一時確認レポート で再発行し `SAMBANOVA_API_KEY` を差し替えるだけ。
 **LINEUP側の変更は不要**。この枠は weight4（予備）。
 ★LINEUPからこの行を消さないこと（再発行すれば同じ行のまま復活する）。
 
@@ -169,4 +169,4 @@ lead を返すのは `nvidia/nemotron-3-ultra-550b-a55b:free` だけ＝**既に�
 
 <!-- COMMANDER-NOTES:END -->
 
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
+🤖 Generated with [Claude Code](http一時確認レポート)
