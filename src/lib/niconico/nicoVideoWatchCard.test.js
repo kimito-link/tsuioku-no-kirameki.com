@@ -82,4 +82,14 @@ describe('buildNicoVideoWatchCardModel', () => {
     expect(html).toContain('https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/s/12/123456.jpg');
     expect(html).toContain('投稿者A');
   });
+
+  it('ニコニコ動画の公式フォロワー数を共有ヘッダーに表示する', () => {
+    const html = nicoVideoWatchCardInnerHtml(buildNicoVideoWatchCardModel({
+      videoId: 'sm9',
+      ownerId: '123456',
+      ownerName: '投稿者A',
+      facts: { followers: 872 },
+    }));
+    expect(html).toContain('class="nl-caster-banner__count">フォロワー 872</span>');
+  });
 });
