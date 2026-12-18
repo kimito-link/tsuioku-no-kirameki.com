@@ -268,7 +268,8 @@ export function ytVideoWatchCardHeadHtml(model) {
     pageUrl: /^https:\/\/www\.youtube\.com\//.test(String(head.channelUrl || '')) ? head.channelUrl : '',
     iconUrl: head.channelIconUrl,
     followLabel: 'チャンネルを見る',
-    sub: head.subscribersText,
+    count: head.subscribersText,
+    platform: 'youtube',
     title: head.title,
   });
   return card || (head.title ? `<p class="nlsb-video-watch-card__video-title">${escHtml(head.title)}</p>` : '');
