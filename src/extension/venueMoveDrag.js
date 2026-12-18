@@ -36,8 +36,9 @@ export const VENUE_MOVE_DRAG_CSS = `
 
 /**
  * @param {HTMLElement} seating 会場の箱
+ * @param {{ button: HTMLButtonElement, isMaximized: () => boolean }} maximize
  */
-export function bindVenueMoveDrag(seating) {
+export function bindVenueMoveDrag(seating, maximize) {
   const toprow = seating.querySelector(':scope > .nlsb-toprow');
   if (!(toprow instanceof HTMLElement) || toprow.querySelector('.nlsb-move-grip')) return;
   const doc = seating.ownerDocument;
@@ -52,7 +53,8 @@ export function bindVenueMoveDrag(seating) {
   let offset = { dx: 0, dy: 0 };
   const view = () => ({ width: doc.documentElement.clientWidth || window.innerWidth, height: doc.documentElement.clientHeight || window.innerHeight });
   const apply = (/** @type {{ dx: number, dy: number }} */ next) => {
-    offset = clampVenueMove(next, seating.getBoundingClientRect(), offset, view());
+    // 最大化中は CSS が translate を無効にする。通常時の位置は元の高さに戻ってから画面内に収める。
+    offset = maximize.isMaximized() ? next : clampVenueMove(next, seating.getBoundingClientRect(), offset, view());
     if (offset.dx || offset.dy) seating.style.translate = offset.dx + 'px ' + offset.dy + 'px';
     else seating.style.removeProperty('translate');
   };
@@ -70,11 +72,15 @@ export function bindVenueMoveDrag(seating) {
 
   /** @type {{ id: number, x: number, y: number, dx: number, dy: number, moved: boolean } | null} */
   let drag = null;
+  maximize.button.addEventListener('click', () => {
+    drag = null;
+    if (!maximize.isMaximized()) apply(offset);
+  });
   // 上の段（持ち手・会場参加者・空いている所）と、その下の「会場の空気」の帯が持ち手
   const handles = () => [toprow, seating.querySelector(':scope > .nlsb-vgrid-mood')].filter((h) => h instanceof Element);
   const startOk = (/** @type {EventTarget | null} */ t) => handles().some((h) => isVenueMoveStart(t, /** @type {Element} */ (h)));
   seating.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || maximize.isMaximized()) return;
     if (!startOk(/** @type {Element | null} */ (e.target))) return;
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: offset.dx, dy: offset.dy, moved: false };
     if (e.target instanceof Element && e.target.closest('.nlsb-move-grip')) {
@@ -104,6 +110,7 @@ export function bindVenueMoveDrag(seating) {
   seating.addEventListener('pointercancel', end);
   grip.addEventListener('dblclick', (e) => {
     e.preventDefault();
+    if (maximize.isMaximized()) return;
     apply({ dx: 0, dy: 0 });
     save();
   });
