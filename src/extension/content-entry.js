@@ -14,6 +14,7 @@ import { mountVenueBarButton } from './venueBar.js';
 import { createPageWatchScheduler } from '../lib/pageWatchScheduler.js';
 import { isVenuePageHidden } from '../lib/venuePaintSchedule.js';
 import { openOfficialGiftPanel, GIFT_ITEMS_TAB_REQ_KEY, startGiftItemsTabResponder } from '../lib/venueComposeBox.js';
+import { insertTextIntoChatEditableAsync } from '../lib/chat/slateEditableInsert.js';
 import { startGiftPanelRecorder } from '../lib/giftPanelShape.js';
 import { startGiftItemsPublisher, subscribeGiftItems, requestGiftItemPress, chromeGiftStore, waitGiftPressResult, giftPressOutcome } from '../lib/giftItemsMirror.js';
 import {
@@ -8578,43 +8579,6 @@ function findCommentEditorElement() {
 }
 
 /**
- * @param {HTMLTextAreaElement|HTMLInputElement|HTMLElement} el
- * @param {string} text
- */
-function setEditorText(el, text) {
-  if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) {
-    const proto = Object.getPrototypeOf(el);
-    const desc = Object.getOwnPropertyDescriptor(proto, 'value');
-    if (desc?.set) {
-      desc.set.call(el, text);
-    } else {
-      el.value = text;
-    }
-    el.dispatchEvent(new Event('input', { bubbles: true }));
-    try {
-      el.dispatchEvent(
-        new InputEvent('input', {
-          bubbles: true,
-          cancelable: true,
-          inputType: 'insertText',
-          data: text
-        })
-      );
-    } catch {
-      // InputEvent 非対応環境
-    }
-    el.dispatchEvent(new Event('change', { bubbles: true }));
-    return;
-  }
-
-  if (el.isContentEditable) {
-    el.focus();
-    el.textContent = text;
-    el.dispatchEvent(new InputEvent('input', { bubbles: true, data: text }));
-  }
-}
-
-/**
  * @param {ParentNode} root
  * @returns {HTMLElement|null}
  */
@@ -8797,10 +8761,16 @@ async function postCommentFromContentAsync(rawText, opts = {}) {
     }
 
     try {
-      if (editor instanceof HTMLElement) {
-        editor.focus();
+      const inserted = await insertTextIntoChatEditableAsync(editor, text, { allowHidden: true });
+      if (!inserted.ok) {
+        return (result = {
+          ok: false,
+          error:
+            inserted.reason === 'input-hidden'
+              ? '公式の入力欄が隠れていて文字を入れられませんでした。視聴ページでコメント欄を開いてください。'
+              : '公式の入力欄に文字を入れられませんでした。視聴ページの画面を確認してください。'
+        });
       }
-      setEditorText(editor, text);
       if (fastSubmit) {
         await new Promise((r) => requestAnimationFrame(r));
       } else {

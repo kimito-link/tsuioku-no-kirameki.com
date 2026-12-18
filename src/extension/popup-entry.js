@@ -122,6 +122,9 @@ import { selectDisplayRecordedCount } from '../lib/displayRecordedCount.js';
 import { buildOfficialNicoStatsStripDigest } from '../lib/officialNicoStatsStripDigest.js';
 import { resolveSnapshotOfficialCommentCount } from '../lib/resolveOfficialCommentCount.js';
 import { resolveSnapshotVisitorCount } from '../lib/resolveVisitorCount.js';
+import { followerSampleForDisplay } from '../lib/platform/followerCountSample.js';
+import { followerSamplesStorageKey } from '../lib/platform/followerSampleStore.js';
+import { broadcasterCountText, casterTitleText } from '../lib/broadcasterHead.js';
 
 import { GIFT_HISTORY_LANE_MAX } from '../lib/giftRankStripConfig.js';
 import { aggregateGiftHistoryByUser } from '../lib/officialEventBannerDom.js';
@@ -550,7 +553,6 @@ import {
   isLiveStatValueAwaitingData
 } from '../lib/watchMetaCardStateGate.js';
 import { resolveBroadcasterFollowTarget } from '../lib/broadcasterFollowTarget.js';
-import { casterTitleText } from '../lib/broadcasterHead.js';
 import { retrySnapshotRequestUntilReady } from '../lib/popupWatchSnapshotRetry.js';
 import { buildCommentTickerNameHref } from '../lib/commentTickerNameLink.js';
 import { buildCommentTickerLatestHtml } from '../lib/commentTickerLatestHtml.js';
@@ -3656,6 +3658,8 @@ const watchMetaCache = {
   /** @type {{ lv: string, arr: unknown[], chunkTotal: number|null, readAtMs?: number }|null} */
   lastCommentsArr: null
 };
+let casterFollowerSamples = { liveId: '', key: '', samples: null, requestId: 0 };
+let casterFollowerStorageWatchStarted = false;
 
 // v0.1.649 スクロール根治 PR6: displayEntries 構築(buildDisplayCommentEntries +
 //   excludeBroadcaster + inferBroadcasterUserIdFromComments)は arr 全件 O(N)×3 で、
@@ -9848,14 +9852,23 @@ function renderWatchMetaCard(rawSnapshot, commentEntries = []) {
   const casterBanner = $('casterBanner');
   const casterIcon = /** @type {HTMLImageElement|null} */ ($('casterBannerIcon'));
   const casterNameEl = $('casterBannerName');
+  const casterCountEl = $('casterBannerCount');
   const casterLink = /** @type {HTMLAnchorElement|null} */ ($('casterBannerLink'));
   const casterFollow = /** @type {HTMLAnchorElement|null} */ ($('casterBannerFollow'));
   // 0.1.20 (U): 公式チャンネル（運営・業者）放送でも banner を出すため、
   // 数値 uid だけでなく channel pageUrl からも判定する純粋関数を経由する。
   const followTarget = resolveBroadcasterFollowTarget(snapshot);
   if (casterBanner && casterNameEl && followTarget.kind !== 'none') {
+    const followerSample = ensureCasterFollowerSamples(snapshot);
+    const countText = followerSample
+      ? broadcasterCountText(followerSample, String(snapshot.platform || snapshot.platformId || 'niconico'))
+      : '';
     const lvSuffix = followTarget.level != null ? ` LV${followTarget.level}` : '';
     setTextIfChanged(casterNameEl, followTarget.name + lvSuffix);
+    if (casterCountEl) {
+      setTextIfChanged(casterCountEl, countText);
+      setHiddenIfChanged(casterCountEl, !countText);
+    }
     if (casterLink) setAttrIfChanged(casterLink, 'href', followTarget.pageUrl);
     if (casterFollow) {
       setAttrIfChanged(casterFollow, 'href', followTarget.pageUrl);
@@ -10004,6 +10017,47 @@ function renderWatchMetaCard(rawSnapshot, commentEntries = []) {
 
   setHiddenIfChanged(wrap, false);
   syncLiveStatThreeCardsCharLoadingOverlays();
+}
+
+function ensureCasterFollowerSamples(snapshot) {
+  const liveId = String(snapshot?.liveId || '').trim().toLowerCase();
+  if (!liveId) return null;
+  const key = followerSamplesStorageKey(liveId);
+  if (casterFollowerSamples.liveId !== liveId || casterFollowerSamples.key !== key) {
+    const requestId = casterFollowerSamples.requestId + 1;
+    casterFollowerSamples = { liveId, key, samples: null, requestId };
+    void safeStorageLocalGet(key).then((bag) => {
+      if (casterFollowerSamples.liveId !== liveId || casterFollowerSamples.requestId !== requestId) return;
+      casterFollowerSamples.samples = bag?.[key] ?? null;
+      rerenderCasterFollowerCount(liveId);
+    }).catch((error) => {
+      console.warn('[popup] 配信者人数の保存データを読めませんでした', error);
+    });
+  }
+  return followerSampleForDisplay(casterFollowerSamples.samples);
+}
+
+function rerenderCasterFollowerCount(liveId) {
+  const snapshot = watchMetaCache.snapshot;
+  if (!snapshot || String(snapshot.liveId || '').trim().toLowerCase() !== liveId) return;
+  const entries = watchMetaCache.lastCommentsArr?.lv === liveId && Array.isArray(watchMetaCache.lastCommentsArr.arr)
+    ? watchMetaCache.lastCommentsArr.arr
+    : [];
+  renderWatchMetaCard(snapshot, entries);
+}
+
+function watchCasterFollowerSamplesOnce() {
+  if (casterFollowerStorageWatchStarted) return;
+  casterFollowerStorageWatchStarted = true;
+  try {
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area !== 'local' || !casterFollowerSamples.key || !changes[casterFollowerSamples.key]) return;
+      casterFollowerSamples.samples = changes[casterFollowerSamples.key].newValue ?? null;
+      rerenderCasterFollowerCount(casterFollowerSamples.liveId);
+    });
+  } catch (error) {
+    console.warn('[popup] 配信者人数の更新監視を開始できませんでした', error);
+  }
 }
 
 /** @param {string} viewerLiveId 現在表示中の lv（小文字想定）・無ければ空 */
@@ -19160,6 +19214,7 @@ function bridgeToolbarPopupToInlinePanel() {
 }
 
 async function initPopup() {
+  watchCasterFollowerSamplesOnce();
   // v0.1.1691: 前回までの合成済みの顔を、最初の描きより前に(非同期で)メモリへ先読みする=応援マス/レーンが最初から本顔で出る。
   void hydrateRecentAnonymousFaces();
   // feat/multitab-scale-globalcap: ビルドバッジは「ローカル値（manifest + NL_BUILD_ID）」だけで
