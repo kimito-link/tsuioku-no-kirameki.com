@@ -51,14 +51,20 @@ test('会場は2本指スクロール・矢印キー・先頭へ戻るで動か�
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.wheel(0, 300);
   await expect.poll(scrollTop).toBeGreaterThan(200);
-  await expect(topBtn).toBeVisible();
 
   await expect(hint).toBeHidden();
 
-  // 先頭へ戻る
+  // A案: 既定は発言欄と「ほか」だけ。「▲ 上へ」は「ほか」を開いた操作の列に出る
+  await expect(topBtn).toBeHidden();
+  const foldBtn = page.locator('.nlsb-seating .nlsb-header-fold');
+  await expect(foldBtn).toBeVisible();
+  await foldBtn.click();
+  await expect(topBtn).toBeVisible();
+
+  // 先頭へ戻る（「▲ 上へ」は操作の列に残ったまま、席の先頭へ戻って焦点が移る）
   await topBtn.click();
   await expect.poll(scrollTop).toBe(0);
-  await expect(topBtn).toBeHidden();
+  await expect(topBtn).toBeVisible();
   await expect(seats).toBeFocused();
 
   // 矢印キー・End・Home

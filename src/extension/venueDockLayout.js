@@ -194,10 +194,6 @@ export const VENUE_DOCK_LAYOUT_CSS = `
   .nlsb-seating > .nlsb-atm .nlsb-atm--neutral-bar { display: block; border-radius: 3px; background: #a3acb8; }
   .nlsb-seating > .nlsb-atm .nlsb-atm-slim__tag,
   .nlsb-seating > .nlsb-atm .nlsb-atm-slim__voice { font-size: 10px; }
-  /* 2026-12-17: どの大きさ(小・普通・大・特大)でも、コメントの所の縦スクロールバーの場所を空けて見えるようにする */
-  .nlsb-seats {
-    scrollbar-gutter: stable;
-  }
   .nlsb-seating > .nlsb-seats-hint {
     grid-area: seats;
     align-self: end;
