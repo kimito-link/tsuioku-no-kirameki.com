@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2511',
+    date: '2026-12-16',
+    summary: 'マーケ分析の広告ptが横の欄とそろいました',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      'マーケ分析の総合サマリの「広告pt」が、広告ランキングの「貢」の合計を出していて、横の欄・状態ページの「広告pt」と違う数になっていたのを直しました。横の欄と同じ番組の広告ptを出します',
+      '広告ランキングの「貢」の合計は、横の欄の広告ランキングと同じ「一覧の「貢」合計」の名前で、広告ptの下に小さく添えます',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2510',
     date: '2026-12-16',
     summary: 'ポップアップとレポートの人数・件数がそろいました',

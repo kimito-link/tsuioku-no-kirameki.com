@@ -10,7 +10,7 @@ import { sanitizeLaneMirrorForRead } from './laneMirrorContract.js';
  *   KEY_LANE_MIRROR は1本しかないので、配信Bの①が publish すると配信Aの鏡が消える。
  *   読み手は liveId 照合で弾くしかない(laneMirrorContract.js:158「別配信の①が最後に
  *   書いた鏡を掴みうる」)= 配信A側では「鏡なし」になり fallback へ降格し、
- *   fallback は gift/ad 段を作れない(原理)=段が消える。
+ *   fallback に独立した供給元が無ければ gift/ad 段が消える。
  *
  * ■ ここで測ること
  *   配信ごとキーなら、Bを書いてもAが生き残る。旧キーでは生き残らない(=対比で示す)。
