@@ -30,7 +30,8 @@ export const COMMENT_COMPOSE_LAYOUT_CSS = `
   right: 12px;
   bottom: 7px;
   z-index: 1;
-  color: #64748b;
+  background: rgb(255 255 255 / 96%);
+  color: #5b6475;
   font-size: 11px;
   font-weight: 600;
   line-height: 1;
