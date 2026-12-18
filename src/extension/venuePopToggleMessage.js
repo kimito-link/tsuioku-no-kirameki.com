@@ -6,6 +6,12 @@ import { POP_VENUE_MESSAGE } from '../lib/popHelpers.js';
 
 export function installVenuePopToggleMessage() {
   try {
+    // ニコ生など all_frames: true の子フレームが先に { ok: false } を返してトップ枠の応答を奪うのを防ぐ。
+    if (typeof window !== 'undefined' && window.top !== window) return;
+    if (typeof document !== 'undefined' && document.documentElement) {
+      if (document.documentElement.hasAttribute('data-nl-pop-venue-msg')) return;
+      document.documentElement.setAttribute('data-nl-pop-venue-msg', '1');
+    }
     chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       if (!msg || msg.type !== POP_VENUE_MESSAGE) return false;
       if (msg.action === 'close-inline') {
@@ -17,7 +23,11 @@ export function installVenuePopToggleMessage() {
         return false;
       }
       const toggle = /** @type {HTMLElement|null} */ (document.querySelector('.nlsb-toggle'));
-      if (!toggle) { sendResponse({ ok: false }); return false; }
+      const root = toggle?.closest('#nlsb-venue-root');
+      if (!toggle || (root instanceof HTMLElement && root.hidden)) {
+        sendResponse({ ok: false });
+        return false;
+      }
       const isOpen = () => document.documentElement.classList.contains('nlsb-venue-open')
         || toggle.getAttribute('aria-expanded') === 'true';
       if (msg.action === 'open' && !isOpen()) toggle.click();

@@ -24,7 +24,7 @@ export const POP_HELPERS_CSS = `
     flex: 1 1 auto;
     min-width: 0;
     min-height: 28px;
-    padding: 3px 1px;
+    padding: 3px 2px;
     font-size: 10px;
     letter-spacing: -0.02em;
     font-weight: 700;
@@ -37,6 +37,13 @@ export const POP_HELPERS_CSS = `
     cursor: pointer;
     touch-action: manipulation;
     user-select: none;
+    &:hover {
+      border-color: var(--nl-accent, #0a74b4);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--nl-accent, #0a74b4);
+      outline-offset: 1px;
+    }
   }
   /* 狭い横の欄(幅 360 前後)でも1行に収める。 */
   @container (width <= 380px) {
@@ -143,11 +150,13 @@ function makeButton(toolbar, id) {
 
 /** POP を閉じる。サイドパネル・別窓は自分の窓を閉じ、ページ内パネルはページに閉じてもらう。 */
 /** @param {Document} doc */
-async function closePop(doc) {
-  const search = doc.defaultView?.location?.search || '';
+export async function closePop(doc) {
+  const win = doc.defaultView;
+  const search = win?.location?.search || '';
   let parentPath = '';
-  try { parentPath = doc.defaultView?.parent?.location?.pathname || ''; } catch { parentPath = ''; }
-  const inSidePanel = /[?&]dock=sidepanel/.test(search) || /sidepanel\.html/.test(parentPath);
+  try { parentPath = win?.parent?.location?.pathname || ''; } catch { parentPath = ''; }
+  const selfPath = win?.location?.pathname || '';
+  const inSidePanel = /[?&]dock=sidepanel/.test(search) || /sidepanel\.html/.test(parentPath) || /sidepanel\.html/.test(selfPath);
   if (inSidePanel) {
     try {
       const sp = /** @type {any} */ (chrome).sidePanel;
@@ -156,25 +165,39 @@ async function closePop(doc) {
         await sp.close({ windowId: w.id });
         return true;
       }
-    } catch { /* 古い Chrome では閉じられない */ }
+    } catch { /* sidePanel.close 非対応・失敗時は下の window.close へ */ }
+    // Chrome 114+ のサイドパネルはトップ窓(sidepanel.html / yt-sidepanel.html)の window.close() でも閉じられる。
+    try {
+      const topWin = win?.top && win.top !== win ? win.top : win;
+      if (topWin && typeof topWin.close === 'function') {
+        topWin.close();
+        return true;
+      }
+    } catch { /* 閉じられない環境だけ案内へ */ }
     return false;
   }
-  if (/[?&]inline=1/.test(search) && doc.defaultView !== doc.defaultView?.top) {
+  if (/[?&]inline=1/.test(search) && win !== win?.top) {
     const res = await askWatchTabs({ type: POP_VENUE_MESSAGE, action: 'close-inline' });
     if (res) return true;
   }
-  try { doc.defaultView?.close(); return true; } catch { return false; }
+  try { win?.close(); return true; } catch { return false; }
 }
 
 /** @param {Record<string, unknown>} message */
 async function askWatchTabs(message) {
-  let tabs = [];
-  try { tabs = await chrome.tabs.query({}); } catch { return null; }
-  for (const tabId of pickVenueTargetTabIds(tabs)) {
-    try {
-      const res = await chrome.tabs.sendMessage(tabId, message);
-      if (res && res.ok) return res;
-    } catch { /* 会場の無いタブ */ }
+  /** @type {Set<number>} */
+  const tried = new Set();
+  for (const query of [{ currentWindow: true }, {}]) {
+    let tabs = [];
+    try { tabs = await chrome.tabs.query(query); } catch { continue; }
+    for (const tabId of pickVenueTargetTabIds(tabs)) {
+      if (tried.has(tabId)) continue;
+      tried.add(tabId);
+      try {
+        const res = await chrome.tabs.sendMessage(tabId, message);
+        if (res && res.ok) return res;
+      } catch { /* 会場の無いタブ */ }
+    }
   }
   return null;
 }
@@ -187,7 +210,7 @@ export function wirePopHelpers() {
   const row = doc.createElement('div');
   row.id = 'nlPopHelpers';
   row.className = 'nl-pop-helpers';
-  row.setAttribute('role', 'toolbar');
+  row.setAttribute('role', 'group');
   row.setAttribute('aria-label', '横の欄の補助');
   const up = makeButton(toolbar, 'nlPopSlowUpBtn');
   up.textContent = 'ゆっくり上へ';
@@ -198,16 +221,16 @@ export function wirePopHelpers() {
   const top = makeButton(toolbar, 'nlPopTopBtn');
   top.textContent = 'TOPへ';
   top.title = '横の欄のいちばん上へすぐ戻る';
+  const size = makeButton(toolbar, 'nlPopScaleBtn');
+  size.textContent = '大きさ 普通';
+  size.title = '横の欄の文字とタイルとコメントの大きさを変える（小→普通→大）';
   const close = makeButton(toolbar, 'nlPopCloseBtn');
   close.textContent = '閉じる';
   close.title = 'この横の欄(POP)を閉じる';
   const venueOnly = makeButton(toolbar, 'nlPopVenueOnlyBtn');
   venueOnly.textContent = '会場モードのみにする';
   venueOnly.title = 'この横の欄を閉じて、ページの会場モードだけを開く';
-  const size = makeButton(toolbar, 'nlPopScaleBtn');
-  size.textContent = '大きさ 普通';
-  size.title = '横の欄の文字とタイルとコメントの大きさを変える（小→普通→大）';
-  row.append(up, down, top, close, venueOnly, size);
+  row.append(up, down, top, size, close, venueOnly);
   toolbar.appendChild(row);
 
   wireHoldScroll(/** @type {HTMLButtonElement} */ (up), doc, -1);
