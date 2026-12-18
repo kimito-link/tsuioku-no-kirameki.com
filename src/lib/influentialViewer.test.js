@@ -20,6 +20,8 @@ import { followerCountFromWwProfile, followerCountFromWwUser } from './whowatch/
 import { followerCountFromSrUserProfile } from './showroom/srParse.js';
 import { followerCountFromMxUser } from './mixch/mxParse.js';
 import { parseTwUsersFollowerCounts } from './twitch/twGql.js';
+import { parseKickUserProfile } from './kick/kickApi.js';
+import { mirrorPlatformId } from './laneMirror.js';
 
 describe('影響力のしきい値', () => {
   it('配信者の10%以上かつ5,000人以上のときだけ印を付ける', () => {
@@ -135,6 +137,18 @@ describe('画面の人の控えキー', () => {
     expect(person.influenceLabel).toBe('2万');
   });
 
+  it('Kick は kk: の人数を使い、ニコニコや Twitch へ誤爆しない', () => {
+    const entry = { userId: '8345678901', ytChannelId: 'kk:58355428', login: 'kick_fan' };
+    expect(influenceKeysForPerson(entry)).toEqual(['kk:58355428', 'kk:@kick_fan']);
+    expect(mirrorPlatformId(entry, '8345678901')).toBe('kk:58355428');
+    expect(mirrorPlatformId({ channelId: 'kk:@kick_fan' }, '8345678901')).toBe('kk:@kick_fan');
+    const person = { entry };
+    const counts = { 'nico:8345678901': 999999, 'tw:@kick_fan': 888888, 'kk:58355428': 15000 };
+    applyPopInfluenceLabels([person], (key) => counts[key], 10000);
+    expect(person.influenceLabel).toBe('1.5万');
+    expect(person.influenceGold).toBe(true);
+  });
+
   it('ニコニコの数字IDはそのまま引く', () => {
     expect(influenceKeysForPerson({ userId: '1572' })).toEqual(['nico:1572']);
   });
@@ -205,5 +219,36 @@ describe('各サービスの本人の人数', () => {
     });
     expect(counts.get('twitch')).toEqual({ id: '12826', login: 'twitch', count: 2512607 });
     expect([...counts.keys()]).toEqual(['twitch']);
+  });
+
+  it('Kick は既存アイコン応答の slug と userId を本人照合し、不一致や配信者の人数は捨てる', () => {
+    const ok = parseKickUserProfile({
+      slug: 'Kick_Fan',
+      user_id: 777,
+      followers_count: 12345,
+      user: { id: 777, profile_pic: 'https://files.kick.com/images/user/777/profile_image/a.webp' },
+    }, 'kick_fan', '777');
+    expect(ok).toEqual({
+      iconUrl: 'https://files.kick.com/images/user/777/profile_image/a.webp',
+      verified: true,
+      slug: 'kick_fan',
+      userId: '777',
+      followerCount: 12345,
+    });
+    // 配信者など別人の slug 応答は転用しない
+    const wrongSlug = parseKickUserProfile({ slug: 'broadcaster_slug', user_id: 1, followers_count: 999999 }, 'kick_fan', '777');
+    expect(wrongSlug.verified).toBe(false);
+    expect(wrongSlug.followerCount).toBeNull();
+    // slug が一致してもチャット確認済みの userId と食い違えば捨てる
+    const wrongUid = parseKickUserProfile({ slug: 'kick_fan', user_id: 999, followers_count: 55555 }, 'kick_fan', '777');
+    expect(wrongUid.verified).toBe(false);
+    expect(wrongUid.followerCount).toBeNull();
+    // expectedUserId 指定時に応答から userId が欠けている場合も捨てる
+    const missingUid = parseKickUserProfile({ slug: 'kick_fan', followers_count: 55555 }, 'kick_fan', '777');
+    expect(missingUid.verified).toBe(false);
+    expect(missingUid.followerCount).toBeNull();
+    // 0人は有効、負数や文字列ノイズは null
+    expect(parseKickUserProfile({ slug: 'kick_fan', user_id: 777, followers_count: 0 }, 'kick_fan', '777').followerCount).toBe(0);
+    expect(parseKickUserProfile({ slug: 'kick_fan', user_id: 777, followers_count: -5 }, 'kick_fan', '777').followerCount).toBeNull();
   });
 });
