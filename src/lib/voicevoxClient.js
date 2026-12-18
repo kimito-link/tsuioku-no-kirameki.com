@@ -473,9 +473,9 @@ export function isWhisperStyleName(styleName) {
 
 /**
  * @param {{ fetchFn?: FetchFn, timeoutMs?: number, baseUrl?: string }} [opts]
- * @returns {Promise<number[]>}
+ * @returns {Promise<{ id: number, name: string }[]>}
  */
-export async function listVoicevoxStyleIds(opts = {}) {
+export async function listVoicevoxStyles(opts = {}) {
   const fetchFn = opts.fetchFn || proxyFetchFn;
   if (typeof fetchFn !== 'function') return [];
   const baseUrl = String(opts.baseUrl || VOICEVOX_BASE_URL).replace(/\/+$/, '');
@@ -502,13 +502,20 @@ export async function listVoicevoxStyleIds(opts = {}) {
         //   VOICEVOX の「ささやき」「ウィスパー」スタイルは小さく聞き取りにくいので読み上げ候補から除外。
         if (isWhisperStyleName(style?.name)) continue;
         seen.add(id);
-        ids.push(id);
+        const speakerName = typeof speaker.name === 'string' ? speaker.name.trim() : '';
+        const styleName = typeof style.name === 'string' ? style.name.trim() : '';
+        ids.push({ id, name: speakerName && styleName ? `${speakerName}（${styleName}）` : '' });
       }
     }
     return ids;
   } catch {
     return [];
   }
+}
+
+/** @param {{ fetchFn?: FetchFn, timeoutMs?: number, baseUrl?: string }} [opts] */
+export async function listVoicevoxStyleIds(opts = {}) {
+  return (await listVoicevoxStyles(opts)).map((style) => style.id);
 }
 
 /** 2026-10-26: このエンジンが少しずつ受け取りに対応しているか。'unknown' の間は使わない。 */

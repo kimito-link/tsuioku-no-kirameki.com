@@ -1,3 +1,4 @@
+import { resolveVoiceForUser } from './voiceAssignment.js';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { VoicePlayer, VOICE_ALIVE_RETRY_BACKOFF_MS } from './voicePlayer.js';
 import { StreamedVoice } from './voiceStream.js';
@@ -459,15 +460,27 @@ describe('VoicePlayer', () => {
   it('2026-12-13: コメビュで人ごとの声を変えたら、開いたままの会場も次の声から追従する', async () => {
     let listener = null;
     player.storageOnChanged = { addListener: (fn) => { listener = fn; } };
-    mockStorage.get.mockResolvedValue({ nls_voice_assignments_v1: { 'u:a1': { speaker: 2 } } });
+    mockStorage.get.mockResolvedValue({ nls_voice_assignments_v1: { a1: { styleId: 2 } } });
     await player.initialize();
-    expect(player.assignments).toEqual({ 'u:a1': { speaker: 2 } });
-    listener({ nls_voice_assignments_v1: { newValue: { 'u:a1': { speaker: 3 } } } }, 'local');
-    expect(player.assignments).toEqual({ 'u:a1': { speaker: 3 } });
+    expect(player.assignments).toEqual({ a1: { styleId: 2 } });
+    const item = { userKey: 'a1', text: '合成試験', enqueuedAt: Date.now() };
+    const abort = new AbortController();
+    player.prefetches.set(item, { abort, generation: player.generation, promise: Promise.resolve(new ArrayBuffer(8)) });
+    const stopCurrent = vi.fn();
+    player.stopCurrent = stopCurrent;
+    listener({ nls_voice_assignments_v1: { newValue: { a1: { styleId: 3 } } } }, 'local');
+    expect(abort.signal.aborted).toBe(true);
+    expect(player.prefetches.has(item)).toBe(false);
+    expect(stopCurrent).not.toHaveBeenCalled();
+    player.resolveVoice = resolveVoiceForUser;
+    await player._ensurePrefetch(item, player.generation);
+    expect(player.fetchSynthesizeVoice.mock.calls.at(-1)[1].styleId).toBe(3);
+
+    expect(player.assignments).toEqual({ a1: { styleId: 3 } });
     // 壊れた値・消した値は「割り当て無し」に戻す(起動時と同じ扱い)
     listener({ nls_voice_assignments_v1: { newValue: [1, 2] } }, 'local');
     expect(player.assignments).toEqual({});
-    listener({ nls_voice_assignments_v1: { oldValue: { 'u:a1': { speaker: 3 } } } }, 'local');
+    listener({ nls_voice_assignments_v1: { oldValue: { a1: { styleId: 3 } } } }, 'local');
     expect(player.assignments).toEqual({});
   });
 
