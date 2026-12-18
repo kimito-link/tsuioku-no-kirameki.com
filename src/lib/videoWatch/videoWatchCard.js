@@ -73,6 +73,8 @@ export function buildVodVideoWatchCardModel(input) {
     name: String(a?.name || '').trim(),
     // v0.1.2280: ツイキャス・Kick の録画はハンドル(@screen / @slug)が分かる。計器の並び比べと詳細に使う
     ...(platform === 'twitcasting' || platform === 'kick' ? (vodHandleOf(a?.id) ? { handle: vodHandleOf(a?.id) } : {}) : {}),
+    ...(a?.login ? { login: String(a.login).trim() } : {}),
+    ...(a?.channelId ? { channelId: String(a.channelId).trim() } : {}),
     avatarUrl: String(a?.avatarUrl || '').trim(),
     commentCount: Number(a?.commentCount) > 0 ? Math.floor(Number(a.commentCount)) : 1,
     giftCount: a?.giftCount,

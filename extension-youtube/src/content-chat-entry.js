@@ -39,8 +39,9 @@ import { commentFeedSurfaceState } from '../../src/lib/videoWatch/videoSurfaceRo
 import { ytVideoIdFromChatFrameUrl } from '../../src/lib/youtube/ytChatContinuationVideoId.js';
 import { relativeStreamStartedAtMs, startMsFromTimestampBlob } from '../../src/lib/youtube/ytStreamStart.js';
 import { followerSampleFromDom } from '../../src/lib/platform/followerCountSample.js';
-import { ownChannelSubscriberCount, ytOwnChannelBrowseBody } from '../../src/lib/youtube/ytOwnChannelCount.js';
-import { scheduleInfluenceRead } from '../../src/extension/influenceCacheClient.js';
+import { ownChannelSubscriberCount, ytOwnChannelBrowseBody, ytOwnChannelResolveBody, resolveBrowseIdFromYtResolveUrl } from '../../src/lib/youtube/ytOwnChannelCount.js';
+import { influenceCacheKey } from '../../src/lib/influentialViewer.js';
+import { rememberInfluenceCounts, scheduleInfluenceRead } from '../../src/extension/influenceCacheClient.js';
 import { platformFetchTimeoutSignal } from '../../src/lib/platform/fetchTimeout.js';
 import { startPageStallWatch } from '../../src/lib/stallTrace.js';
 import { captureYtFrameInPage } from '../../src/lib/platform/ytFrameCapture.js';
@@ -72,7 +73,7 @@ function ytPageInnertube() {
   const nodes = document.querySelectorAll('script:not([src])');
   let n = 0;
   for (const node of nodes) {
-    if (++n > 30) break;
+    if (++n > 80) break;
     const text = node.textContent || '';
     if (!text || !text.includes('INNERTUBE_API_KEY')) continue;
     const apiKey = (text.match(/"INNERTUBE_API_KEY":"([^"]+)"/) || [])[1] || '';
@@ -85,14 +86,39 @@ function ytPageInnertube() {
   return null;
 }
 
-/** @param {string} channelId */
-function noteYtViewerCount(channelId) {
-  if (!/^UC[A-Za-z0-9_-]{22}$/.test(String(channelId || ''))) return;
-  scheduleInfluenceRead(`yt:${channelId}`, async () => {
+/**
+ * @param {string} channelId
+ * @param {string} [handle]
+ */
+function noteYtViewerCount(channelId, handle = '') {
+  const cid = /^UC[A-Za-z0-9_-]{22}$/.test(String(channelId || '').trim()) ? String(channelId).trim() : '';
+  const rawHandle = String(handle || '').trim();
+  const normHandle = /^@[^\s/?#]{1,100}$/.test(rawHandle) ? rawHandle : '';
+  const handleKey = normHandle ? influenceCacheKey('yt', normHandle) : '';
+  const primaryKey = cid ? influenceCacheKey('yt', cid) : handleKey;
+  if (!primaryKey) return;
+  scheduleInfluenceRead(primaryKey, async () => {
     const page = ytPageInnertube();
-    const body = page ? ytOwnChannelBrowseBody(channelId, page.clientVersion) : null;
     // ページの鍵がまだ無いのは「この人に人数が無い」ではない。24時間の控えには残さない。
-    if (!page || !body) return undefined;
+    if (!page) return undefined;
+    let resolvedId = cid;
+    if (!resolvedId && normHandle) {
+      const resolveBody = ytOwnChannelResolveBody(normHandle, page.clientVersion);
+      if (!resolveBody) return null;
+      const rRes = await fetch(`https://www.youtube.com/youtubei/v1/navigation/resolve_url?prettyPrint=false&key=${encodeURIComponent(page.apiKey)}`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(resolveBody),
+        signal: platformFetchTimeoutSignal(),
+      });
+      if (rRes.status === 404) return null;
+      if (!rRes.ok) throw new Error('yt_resolve_url');
+      resolvedId = resolveBrowseIdFromYtResolveUrl(await rRes.json());
+      if (!resolvedId) return null;
+    }
+    const body = ytOwnChannelBrowseBody(resolvedId, page.clientVersion);
+    if (!body) return undefined;
     const res = await fetch(`https://www.youtube.com/youtubei/v1/browse?prettyPrint=false&key=${encodeURIComponent(page.apiKey)}`, {
       method: 'POST',
       credentials: 'include',
@@ -100,8 +126,16 @@ function noteYtViewerCount(channelId) {
       body: JSON.stringify(body),
       signal: platformFetchTimeoutSignal(),
     });
+    if (res.status === 404) return null;
     if (!res.ok) throw new Error('yt_browse');
-    return ownChannelSubscriberCount(await res.json(), channelId);
+    const count = ownChannelSubscriberCount(await res.json(), resolvedId);
+    /** @type {{ key: string, count: number | null }[]} */
+    const extra = [];
+    const ucKey = influenceCacheKey('yt', resolvedId);
+    if (ucKey && ucKey !== primaryKey) extra.push({ key: ucKey, count });
+    if (handleKey && handleKey !== primaryKey) extra.push({ key: handleKey, count });
+    if (extra.length) void rememberInfluenceCounts(extra);
+    return count;
   });
 }
 
@@ -937,7 +971,12 @@ function setupWatchPageMetaObserver() {
     // 2026-12-17: 動画ページのコメントした人のチャンネル登録者数も、ライブのチャットと同じ読み方で控える
     //   （POP・会場・レポートの「登録者数」と「影響力のある人」の正本 nls_influence_v1）。
     if (collectVideoComments) {
-      for (const a of videoAuthors) noteYtViewerCount(String(a?.id || a?.channelId || ''));
+      for (const a of videoAuthors) {
+        const rawId = String(a?.id || '').trim();
+        const cid = String(a?.channelId || (rawId.startsWith('UC') ? rawId : '')).trim();
+        const handle = String(a?.handle || (rawId.startsWith('@') ? rawId : '')).trim();
+        noteYtViewerCount(cid, handle);
+      }
     }
     const pageSignals = scan ? scan.pageSignals : undefined;
     // v0.1.2308: 画面の見出しがまだ無ければ、ページの初期データの件数(ページの世界が写した印・この動画のときだけ)
@@ -1351,7 +1390,7 @@ function setupLiveChatObserver() {
         setTimeout(() => inspectElement(el, retryCount + 1), 200 * (retryCount + 1));
       }
       pendingBatch.push(isReplay ? { ...parsed, replay: true, seenAt: Date.now() } : { ...parsed, seenAt: Date.now() });
-      noteYtViewerCount(parsed.channelId);
+      noteYtViewerCount(parsed.channelId, String(parsed.name || '').startsWith('@') ? parsed.name : '');
       queueFlush();
       return;
     }

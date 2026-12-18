@@ -516,6 +516,7 @@ export function ytRecordToNicoEntry(r, i, lv, personKey, stableNo) {
     text: String(r?.text || ''),
     userId: numericUidForYtKey(key),
     ytChannelId: /^UC/.test(key) ? key : channelId,
+    ...(r?.login ? { login: String(r.login) } : {}),
     nickname: name,
     // 会場の吹き出しの発言者名は row.name を読む(venueSpeech.js)。ニコ生版の行は nickname だけなので名前のある人も
     //   「匿名NNN」と出ていた(ニコ生は匿名の人が多く目立たない)。YouTube は全員に名前があるので、同じ名前を name にも入れる。

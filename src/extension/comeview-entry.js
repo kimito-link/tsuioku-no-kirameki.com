@@ -59,6 +59,13 @@ import {
 import { combineCanonicalComeviewRows } from '../lib/comeviewRows.js';
 import { buildSupportActivityTimeline } from '../lib/supportActivityTimeline.js';
 import { buildTimelineRowHtml, timelineDisplayName } from '../lib/supportTimelineHtml.js';
+import {
+  INFLUENCE_CACHE_KEY,
+  formatInfluenceCount,
+  influenceKeysForPerson,
+  normalizeInfluenceCache,
+  readInfluenceCount
+} from '../lib/influentialViewer.js';
 import { buildCommentTopicLabeler } from '../lib/commentTopicLabel.js';
 import {
   normalizeUserCommentProfileMap,
@@ -464,6 +471,8 @@ let _ngKeys = new Set();
 let _userNotes = {};
 /** @type {Record<string,{nickname?:string,avatarUrl?:string}>} プロフィールキャッシュ(POPと同一情報源)。 */
 let _profileCache = {};
+/** @type {Record<string,{count:number|null,at:number}>} 影響力の人数キャッシュ。 */
+let _influenceCountMap = {};
 /** @type {Set<string>} 行単位で隠したシグネチャ(この窓だけ・セッション限り)。 */
 const _hiddenSigs = new Set();
 /**
@@ -2263,8 +2272,18 @@ function timelineRowHtml(item) {
     now: Date.now(),
     showMeta: true,
     topicOf: comeviewTopicOf(),
-    noteOf: noteForTimelineItem
+    noteOf: noteForTimelineItem,
+    influenceOf: influenceForTimelineItem
   });
+}
+
+function influenceForTimelineItem(item) {
+  const now = Date.now();
+  for (const key of influenceKeysForPerson(item)) {
+    const count = readInfluenceCount(_influenceCountMap, key, now);
+    if (typeof count === 'number') return { label: formatInfluenceCount(count) };
+  }
+  return null;
 }
 
 function rememberTimelineElement(element, item, animate) {
@@ -2555,7 +2574,8 @@ async function performFullRefresh(forceBottom) {
         pinKey,
         snapKey,
         COMEVIEW_USER_NOTES_KEY,
-        KEY_USER_COMMENT_PROFILE_CACHE
+        KEY_USER_COMMENT_PROFILE_CACHE,
+        INFLUENCE_CACHE_KEY
       ]),
       FULL_REFRESH_STORAGE_TIMEOUT_MS
     );
@@ -2570,6 +2590,7 @@ async function performFullRefresh(forceBottom) {
   _giftRows = readStoredGiftEvents(bag[giftKey]);
   _userNotes = normalizeComeviewUserNotes(bag[COMEVIEW_USER_NOTES_KEY]);
   _profileCache = normalizeUserCommentProfileMap(bag[KEY_USER_COMMENT_PROFILE_CACHE]);
+  _influenceCountMap = normalizeInfluenceCache(bag[INFLUENCE_CACHE_KEY]);
   renderPin(bag[pinKey]);
 
   // v0.1.784: 正本読み(IDB countCommentsForLiveDb/readAllCommentsFromDb + chunk get + tail get)も
@@ -2976,6 +2997,10 @@ function wireStorageChanges() {
       _profileCache = normalizeUserCommentProfileMap(
         changes[KEY_USER_COMMENT_PROFILE_CACHE].newValue
       );
+    }
+    if (changes[INFLUENCE_CACHE_KEY]) {
+      _influenceCountMap = normalizeInfluenceCache(changes[INFLUENCE_CACHE_KEY].newValue);
+      refreshRenderedRowNotes();
     }
     if (changes[COMEVIEW_NG_STORAGE_KEY]) {
       const next = normalizeComeviewNgList(

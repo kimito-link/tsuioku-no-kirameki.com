@@ -11,8 +11,13 @@
  *   既存の走査に乗せる。入口自身に fetch / タイマー / Observer は書かない。
  */
 import { KEY_VOD_VIDEO_WATCH_CARD } from '../lib/storageKeys.js';
-import { rememberInfluenceCounts } from './influenceCacheClient.js';
-import { scheduleWwArchiveCommenterFollowers } from './influenceCacheClient.js';
+import {
+  rememberInfluenceCounts,
+  scheduleWwArchiveCommenterFollowers,
+  scheduleKkVodCommenterFollowers,
+  scheduleTcCommenterSupporters,
+  scheduleTtCommenterFollowers,
+} from './influenceCacheClient.js';
 import { isVodVideoWatchUrl, vodWatchPageFromUrl, venueVideoPageFromUrl } from '../lib/videoWatch/vodWatchUrl.js';
 import { readVodWatchDom, countTwitchVodPageSignals } from '../lib/videoWatch/vodCommentsFromDom.js';
 import { buildVodVideoWatchCardModel, vodCommentsInPageOrder } from '../lib/videoWatch/videoWatchCard.js';
@@ -212,8 +217,11 @@ function refresh() {
   const isWwArchive = page.platform === 'whowatch';
   if (isWwArchive) void wwArchiveSeed.ensure(page.videoId); // 1録画につき1回(失敗のあと1回だけ読み直す)
   const read = readVodWatchDom(document, page, isTcMovie ? { tcRows: tcVodWalk.rows(page.ownerId, page.videoId) } : isTwVod ? { twSeedRows: twVodSeed.rows(page.videoId) } : isWwArchive ? { wwSeedRows: wwArchiveSeed.rows(page.videoId) } : isKkVod ? { kkSeedRows: kkVodSeed.rows(page.videoId) } : isTtVideo ? { ttSeedRows: ttVodFeed.rows(page.videoId) } : undefined);
-  // 2026-12-17: ふわっちの配信履歴でも、ライブと同じ公開プロフィールからコメントした人のフォロワー数を控える
+  // 2026-12-17/18: 録画・動画ページでも、コメントした人のフォロワー数・サポーター数を公開情報から控える
   if (isWwArchive) scheduleWwArchiveCommenterFollowers(read.authors);
+  if (isKkVod) scheduleKkVodCommenterFollowers(read.authors);
+  if (isTcMovie) scheduleTcCommenterSupporters(read.authors);
+  if (isTtVideo) scheduleTtCommenterFollowers(read.authors);
   const tw = fillVodAvatarsFromLiveIcons(page.platform, read.authors, liveIcons);
   if (tw) read.authors = tw.authors;
   // キャッシュを読んだあと、未取得の login だけを既存の走査に乗せて一度まとめて取る（新しいタイマーは無い）
