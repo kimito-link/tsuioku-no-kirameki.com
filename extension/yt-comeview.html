@@ -362,10 +362,10 @@
       body.is-obs .cv-pinbar .cv-pin-name { color: #8fd6ff; }
       body.is-obs .cv-pin-close { display: none; }
 
-      /* 画面内パネル(この人の発言/NG 管理)。 */
+      /* 画面内パネル(この人の発言/NG 管理)。ツールバーが狭い幅で折り返しても途中を切らないよう全面オーバーレイ。 */
       .cv-panel {
         position: absolute;
-        inset: 44px 8px 8px;
+        inset: 8px;
         background: var(--cv-bg);
         border: 1px solid var(--cv-border);
         border-radius: 12px;
