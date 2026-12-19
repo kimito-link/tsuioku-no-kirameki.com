@@ -184,6 +184,7 @@
 | `KEY_VENUE_LIVE_OPEN` | extension/venueBar.js | — |
 | `KEY_VENUE_MAXIMIZED` | extension/venueMaximize.js | extension/venueMaximize.js |
 | `KEY_VENUE_PICKUP_POS` | extension/venuePickupDrag.js | extension/venuePickupDrag.js |
+| `KEY_VENUE_PICKUP_SCALE` | extension/venuePickupDrag.js | extension/venuePickupDrag.js |
 | `KEY_VENUE_SEATS_DIAG` | extension/venueBar.js | extension/status-entry.js |
 | `KEY_VENUE_USER_SCALE` | extension/venueUserScale.js | extension/venueUserScale.js |
 | `KEY_VOD_VIDEO_WATCH_CARD` | — | extension/marketing-export-entry.js |

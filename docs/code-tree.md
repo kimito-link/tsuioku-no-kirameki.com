@@ -5002,7 +5002,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (143)
+- 📁 **tests/** (144)
   - 📁 **contract/** (11)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5015,7 +5015,7 @@
     - `storyDiagMirrorPublish.test.js`
     - `streamerFollowerCountWiring.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (127)
+  - 📁 **e2e/** (128)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5137,6 +5137,7 @@
     - `venue-keyboard-scroll.spec.js`
     - `venue-pickup-drag.spec.js`
     - `venue-pickup-resize.spec.js`
+    - `venue-pickup-size.spec.js`
     - `venue-pickup-width.spec.js`
     - `venue-stat-strip.spec.js`
     - `venue-voice-person.spec.js`
