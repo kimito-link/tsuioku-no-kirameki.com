@@ -1,3 +1,4 @@
+/* global atob, fetch, TextDecoder, TextEncoder, crypto, URL, Response, Headers -- Cloudflare Workers の実行環境にある */
 /**
  * og-image Worker — 配信ごとの OGP カード画像を R2 に置き、配る(2026-12-19)。
  *
