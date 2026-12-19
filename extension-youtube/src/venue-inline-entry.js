@@ -33,6 +33,7 @@ import { hypePointsFromDom, hypeRankFromRootAttr } from '../../src/lib/videoWatc
 import { videoBoardFromWatchCard } from '../../src/lib/youtube/ytVenueStandaloneVideo.js';
 import { createVideoBoardArchiveHydrator, readVideoArchiveViaRuntime } from '../../src/lib/videoWatch/videoBoardArchiveHydrate.js';
 import { videoIdentityFromUrl } from '../../src/lib/videoWatch/videoIdentity.js';
+import { canPostVideoComment, postVideoComment } from '../../src/lib/videoWatch/videoCommentPost.js';
 import { venueVideoPageFromUrl, venueVideoSummarySeed, vodWatchPageFromUrl } from '../../src/lib/videoWatch/vodWatchUrl.js';
 import { applyVenueToggleClearance } from '../../src/lib/venueToggleClearance.js';
 import { reattachVenueOverlayHost } from '../../src/lib/venueOverlayHost.js';
@@ -199,6 +200,45 @@ function isCurrentWatchLiveNow() {
   if (root?.getAttribute('data-nl-yt-content-kind') === 'live' && (!kindVid || kindVid === vid)) return true;
   return false;
 }
+/**
+ * 2026-12-19: 動画・録画のページなら、送り先はチャット欄でなくその動画のコメント欄(videoCommentPost.js)。
+ *   YouTube は /watch?v= がライブと動画で同じ形なので、ライブ中ならチャット欄(従来どおり)。
+ * @returns {import('../../src/lib/videoWatch/videoIdentity.js').VideoIdentity | null}
+ */
+function videoCommentTarget() {
+  const id = videoIdentityFromUrl(location.href);
+  if (!id) return null;
+  if (id.service === 'youtube' && isCurrentWatchLiveNow()) return null;
+  return id;
+}
+/** 会場に入力欄を出すか(公式にコメント欄が無い録画では出さない) */
+function venueCanPostHere() {
+  const id = videoCommentTarget();
+  return !id || canPostVideoComment(id.service);
+}
+/** @param {string} text */
+function postFromVenue(text) {
+  const id = videoCommentTarget();
+  if (id) return postVideoComment(document, id.service, text);
+  return chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: mountedVid, text });
+}
+// 横の欄の「コメント送信」も、動画を開いているタブではこのページの動画のコメント欄へ書く(background の relayToChatFrame が先に聞く)
+try {
+  chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+    if (!msg || msg.type !== 'NL_POST_VIDEO_COMMENT') return undefined;
+    const id = videoCommentTarget();
+    if (!id || id.key !== String(msg.videoKey || '')) {
+      sendResponse({ ok: false, reason: 'not-video' });
+      return false;
+    }
+    postVideoComment(document, id.service, String(msg.text || ''))
+      .then((r) => sendResponse(r))
+      .catch((err) => sendResponse({ ok: false, reason: String(err).slice(0, 80) }));
+    return true;
+  });
+} catch {
+  /* 拡張が切れていれば会場の欄だけ使う */
+}
 /** スーパーチャットボタンはライブ中だけ出す。動画・リプレイでは公式の Super Thanks を開く口が無いので出さない(venueBar は触らない) */
 function syncVenueGiftButton() {
   const btn = document.querySelector('#nlsb-venue-root .nlsb-gift-open');
@@ -257,9 +297,9 @@ function sync() {
       ...(twVodFeed ? { videoCommentFeed: twVodFeed } : {}),
       statPlatform: STAT_PLATFORM,
       isLivePage: isCurrentWatchLiveNow,
-      // ニコニコ動画は会場から発言する口が無いので入力欄を出さない(押しても送れない欄を置かない)
-      ...(IS_NICO_VIDEO_PAGE ? {} : { postComment: (/** @type {string} */ text) => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: mountedVid, text }) }),
-      postReasonText: (reason) => ytCommentSendReasonText(reason, '', PAGE_PLATFORM?.id || ''),
+      // 動画・録画は動画のコメント欄へ書く。公式にコメント欄が無い録画(Twitch・Kick・ツイキャス等)は入力欄を出さない(押しても送れない欄を置かない)
+      ...(venueCanPostHere() ? { postComment: postFromVenue } : {}),
+      postReasonText: (reason) => ytCommentSendReasonText(reason, '', STAT_PLATFORM),
     });
   if (!document.getElementById('nlsb-venue-root'))
     mountVenueBarButton({
@@ -268,7 +308,7 @@ function sync() {
       ...(ytCommentFeed ? { videoCommentFeed: ytCommentFeed } : {}),
       statPlatform: STAT_PLATFORM,
       isLivePage: isCurrentWatchLiveNow,
-      postComment: (text) => chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: mountedVid, text }),
+      postComment: postFromVenue,
       postReasonText: ytCommentSendReasonText,
       // 0.1.113: 💲 スーパーチャットの窓を開く(ニコ生版 v0.1.1870 のギフトと同じ。支払いは YouTube 本体で利用者がする)。
       openGift: () => chrome.runtime.sendMessage({ type: 'YT_OPEN_SUPERCHAT', videoId: mountedVid }),
