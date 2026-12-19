@@ -177,7 +177,9 @@ describe('会場の人数', () => {
   it('応援者トップの顔にも人数を付け、控えが変わったら追従する', () => {
     const now = Date.now();
     const mark = createVenueInfluenceMark({ getLiveId: () => 'lv1' });
-    const top = { userId: '8123456789', ytChannelId: 'UCtopsupportertopsupport' };
+    // 応援者トップの人は仮の番号しか持たない。UC… はレーンの行から借りる
+    const top = { userId: '8123456789', name: 'たろう' };
+    mark.stamp([{ entry: { userId: '8123456789', ytChannelId: 'UCtopsupportertopsupport' } }]);
     const tile = faceTile().cell;
     mark.setTopTiles([{ tile, person: top }]);
     expect(tile.querySelector('.nl-influence-tag')).toBeNull();
