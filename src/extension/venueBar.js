@@ -1270,7 +1270,7 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
     padding-right: 4px;
   }
   .nlsb-venue-lane-stack .nl-story-userlane-cell[data-thumb="0"] .nl-story-userlane-meta {
-    font-size: 9px;
+    font-size: 10px;
     max-width: 72px;
   }
   /* v0.1.1565: ギフト増分バッジ「+1,200pt」(popup.html の同名規則の写し) */
@@ -1288,7 +1288,7 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
     pointer-events: none;
     padding: 0 5px;
     border-radius: 999px;
-    font-size: 9px;
+    font-size: 10px;
     font-weight: 800;
     line-height: 14px;
     font-variant-numeric: tabular-nums;
@@ -1327,7 +1327,7 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
   /* v0.1.1562: タイル 3 行目「🎁pt 📣pt 💬件」(popup.html の同名規則の写し) */
   .nlsb-venue-lane-stack .nl-story-userlane-meta[data-stats]::after {
     content: attr(data-stats);
-    font-size: 9px;
+    font-size: 10px;
     font-weight: 700;
     line-height: 1.2;
     color: var(--nl-lane-stats);

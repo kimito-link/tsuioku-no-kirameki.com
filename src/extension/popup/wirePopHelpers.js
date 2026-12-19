@@ -12,24 +12,25 @@ import { KEY_POP_USER_SCALE, POP_VENUE_MESSAGE, nextPopScaleId, popScaleStep, pi
 
 const STYLE_ID = 'nl-pop-helpers-style';
 export const POP_HELPERS_CSS = `
+  /* 6つを1行に詰めると狭い欄で 9px になり読めなかった(2026-12-20)。狭い欄は3つずつ2行にする。 */
   .nl-pop-helpers {
     flex: 1 0 100%;
-    display: flex;
-    flex-wrap: nowrap;
-    gap: 3px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
     margin-top: 2px;
-    container-type: inline-size;
+  }
+  @media (width >= 760px) {
+    .nl-pop-helpers { grid-template-columns: repeat(6, 1fr); }
   }
   .nl-compose-quick-toolbar .nl-pop-helpers button {
-    flex: 1 1 auto;
     min-width: 0;
-    min-height: 28px;
-    padding: 3px 2px;
-    font-size: 10px;
-    letter-spacing: -0.02em;
+    min-height: 30px;
+    padding: 4px;
+    font-size: 12px;
     font-weight: 700;
     line-height: 1.2;
-    white-space: nowrap;
+    text-wrap: balance;
     border-radius: 8px;
     border: 1px solid var(--nl-border, rgb(255 255 255 / 18%));
     background: var(--nl-bg-soft, rgb(255 255 255 / 6%));
@@ -44,15 +45,6 @@ export const POP_HELPERS_CSS = `
       outline: 2px solid var(--nl-accent, #0a74b4);
       outline-offset: 1px;
     }
-  }
-  /* 狭い横の欄(幅 360 前後)でも1行に収める。 */
-  @container (width <= 380px) {
-    .nl-compose-quick-toolbar .nl-pop-helpers button {
-      font-size: 9px;
-      letter-spacing: -0.05em;
-      padding: 3px 0;
-    }
-    .nl-pop-helpers { gap: 2px; }
   }
   /* 大きさ: スクロールする .nl-main ではなく中身(.nl-popup-primary)に zoom を掛ける。
      スクロールする箱そのものは等倍のままなので、どの大きさでもホイールとキーが効く。 */
