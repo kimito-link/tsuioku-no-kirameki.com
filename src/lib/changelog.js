@@ -22,6 +22,15 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2535',
+    date: '2026-12-19',
+    summary: 'YouTube の顔に影響力の数字が出るように',
+    items: Object.freeze([
+      'YouTube ライブの横の欄で、登録者数などの影響力の数字が顔に出るようにしました',
+      'ギフトを投げた人の顔でも、チャンネルを見分けて数字を出すようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2534',
     date: '2026-12-19',
     summary: '共有カードの画像が安定して出るようになりました',
@@ -228,17 +237,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     items: Object.freeze([
       'Kick のマーケ分析「KICKs とサブスクの時刻」で、まとめ贈りのギフトサブもサブスクと同じ言葉だったので「ギフトサブ N件」と分けて書くようにしました',
       'Twitch と Kick の横の欄のギフトサブの数を「人」ではなくマーケ分析と同じ「件」で出すようにしました（数は贈ったサブスクの数で、変わりません）',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2515',
-    date: '2026-12-17',
-    summary: 'マーケ分析のギフトサブの数を横の欄にそろえました',
-    platforms: Object.freeze(['twitch', 'kick', 'youtube']),
-    items: Object.freeze([
-      'Twitch のマーケ分析「この配信の記録」で、まとめ贈りの受け取った人ごとの行まで1件ずつ数えていたので、横の欄と同じく贈ったギフトサブの数にしました',
-      '同じ数を2枚に分けて出していた「贈った件数（記録）」のカードをやめ、「ギフトサブ N件」の1枚にしました（Kick も同じです）',
-      'YouTube の「スーパーチャットとメンバーの時刻」で、メンバーシップギフトを加入と同じ「メンバー」と書いていたので「メンバーギフト N件」と分けました',
     ]),
   })
 ]);
