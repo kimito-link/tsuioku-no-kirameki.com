@@ -434,7 +434,7 @@ import {
   NICO_USER_PROFILE_FETCH_MESSAGE_TYPE,
   NICO_USER_PROFILE_PAGE_FETCH_MESSAGE_TYPE
 } from '../lib/nicoUserProfileApi.js';
-import { influenceCacheKey } from '../lib/influentialViewer.js';
+import { INFLUENCE_CACHE_KEY, influenceCacheKey, influencePairsFromFollowCache, normalizeInfluenceCache } from '../lib/influentialViewer.js';
 import { rememberInfluenceCounts } from './influenceCacheClient.js';
 import { NICO_USER_FOLLOWING_FETCH_MESSAGE_TYPE } from '../lib/nicoUserFollowingApi.js';
 import { extractNicoUserBroadcastStats } from '../lib/nicoUserProfilePage.js';
@@ -16040,7 +16040,8 @@ async function maybeFetchCommenterFollowBatchOnce() {
     //   でコメントを読む(正本=council/profile-avatar-resolution-broken-SYNTHESIS.md)。
     const bag = await chrome.storage.local.get([
       KEY_USER_COMMENT_PROFILE_CACHE,
-      KEY_COMMENTER_FOLLOW_CACHE
+      KEY_COMMENTER_FOLLOW_CACHE,
+      INFLUENCE_CACHE_KEY
     ]);
     const chunkRead = await readChunkedComments(lid, commentsKey, chunkGetMany);
     const comments = Array.isArray(chunkRead?.rows) ? chunkRead.rows : [];
@@ -16051,6 +16052,9 @@ async function maybeFetchCommenterFollowBatchOnce() {
       excludeUserId: broadcasterUid
     });
     if (!stats.length) return;
+    // フォローの控えで人数が分かっている人は、取り直さずに影響力の控えへ写す(写さないと顔に数字が出ない)
+    const knownPairs = influencePairsFromFollowCache(stats.map((s) => s.userId), followMap, normalizeInfluenceCache(bag[INFLUENCE_CACHE_KEY]), now);
+    if (knownPairs.length) void rememberInfluenceCounts(knownPairs);
 
     const toFetch = pickFollowUidsToFetch(
       stats.map((s) => s.userId),

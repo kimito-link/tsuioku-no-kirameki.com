@@ -19,7 +19,9 @@ import { isHttpOrHttpsUrl, isAnonymousStyleNicoUserId } from './supportGrowthTil
  *   idTitle: string,
  *   idShort: string,
  *   nameLine: string,
- *   fullLabelForTitle: string
+ *   fullLabelForTitle: string,
+ *   influenceLabel?: string,
+ *   influenceGold?: boolean
  * }} TopSupportRankLineModel
  */
 
@@ -65,10 +67,15 @@ export function buildTopSupportRankLinesHtml(models, opts = {}) {
       const linkHref = isLinkable
         ? `https://www.nicovideo.jp/user/${escapeAttr(m.userKey)}`
         : '';
+      // 顔の右下に影響力の人数(顔のレーンと同じ札)
+      const influence = String(m.influenceLabel || '').trim();
+      const influenceHtml = influence
+        ? `<span class="nl-influence-tag${m.influenceGold === true ? '' : ' is-quiet'}">${escapeHtml(influence)}</span>`
+        : '';
       const innerHtml = `${placeHtml}
         <span class="nl-top-support-rank__count">${m.count}件</span>
         <span class="nl-top-support-rank__thumb-wrap">
-          <img class="nl-top-support-rank__thumb" src="${escapeAttr(displayThumb)}" alt="${nameText}" decoding="async"${thumbRp} />
+          <img class="nl-top-support-rank__thumb" src="${escapeAttr(displayThumb)}" alt="${nameText}" decoding="async"${thumbRp} />${influenceHtml}
         </span>
         ${idBlock}
         <span class="nl-top-support-rank__name">${nameText}</span>`;

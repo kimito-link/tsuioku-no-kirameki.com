@@ -406,3 +406,28 @@ function scaleFloor(count, unit, name) {
   const frac = tenths % 10;
   return frac === 0 ? `${whole}${name}` : `${whole}.${frac}${name}`;
 }
+
+/**
+ * フォローの控えには人数があるのに、影響力の控えに無い人を拾う(フォローの控えのほうが先に取れていた人)。
+ * @param {Iterable<unknown>} uids
+ * @param {Record<string, { followerCount?: unknown }> | null | undefined} followMap
+ * @param {unknown} influenceMap
+ * @param {number} now
+ * @param {number} [limit]
+ * @returns {{ key: string, count: number }[]}
+ */
+export function influencePairsFromFollowCache(uids, followMap, influenceMap, now, limit = 200) {
+  /** @type {{ key: string, count: number }[]} */
+  const out = [];
+  const follow = followMap && typeof followMap === 'object' ? followMap : {};
+  for (const raw of uids || []) {
+    const uid = String(raw ?? '').trim();
+    const count = follow[uid]?.followerCount;
+    if (!isCount(count)) continue;
+    const key = influenceCacheKey('nico', uid);
+    if (!key || readInfluenceCount(influenceMap, key, now) !== undefined) continue;
+    out.push({ key, count: /** @type {number} */ (count) });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
