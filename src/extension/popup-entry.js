@@ -10204,6 +10204,13 @@ function renderTopSupportRankStrip(stripRooms) {
       ? (uid) => getCachedAnonymousIdenticonDataUrl(uid)
       : undefined
   });
+  const influenceRows = models.map((m) => ({ entry: { userId: m.userKey } }));
+  stampStoryLaneInfluence(influenceRows, STORY_SOURCE_STATE.liveId);
+  models.forEach((m, i) => {
+    const row = /** @type {{ influenceLabel?: string, influenceGold?: boolean }} */ (influenceRows[i]);
+    m.influenceLabel = row.influenceLabel || '';
+    m.influenceGold = row.influenceGold === true;
+  });
   // C-7 pure refactor: models→行 HTML 組み立ては topSupportRankLinesHtml.js に抽出（挙動不変・test 済）。
   //   サムネ表示 src 解決(storyAvatarLoadGuard.pickDisplaySrc)は注入し、生成後の DOM 配線は popup に残す。
   const html = buildTopSupportRankLinesHtml(models, {
