@@ -105,7 +105,7 @@ describe('src/lib サブフォルダの層検査', () => {
 
   it('実ツリーのサブフォルダに chrome.* を足すと check が落ち、消すと通る', () => {
     /*
-     * ★実ツリー(src/lib)へ毒を書かない。os.tmpdir() に「検査器・ベースライン・src/lib の走査対象」を
+     * ★実ツリー(src/lib)へ毒を書かない。os.tmpdir() に検査器・ベースライン・最小限の src/lib を用意し、
      *   写した作業場を作り、写した検査器をそこで走らせる(検査器は自分の置き場所から根を決める)。
      *   以前は src/lib/__layer_poison_test__/ に書いて消していたため、並行して src を走査する
      *   見張りテスト(broadcastIdGateGuard など)が「一覧に出たのに読むと無い」で時々落ちていた。
@@ -116,10 +116,16 @@ describe('src/lib サブフォルダの層検査', () => {
       copy('scripts/check-layer.mjs');
       copy('scripts/lib/instrument-core.mjs');
       copy('scripts/layer-subfolder-baseline.json');
-      copy('src/lib', (src) => {
-        const st = fs.statSync(src);
-        return st.isDirectory() || (src.endsWith('.js') && !src.endsWith('.test.js'));
-      });
+      const baseline = JSON.parse(fs.readFileSync(path.join(repoRoot, 'scripts', 'layer-subfolder-baseline.json'), 'utf8'));
+      for (const entry of baseline.entries) {
+        const source = path.join(repoRoot, entry.path);
+        const target = path.join(root, entry.path);
+        fs.mkdirSync(path.dirname(target), { recursive: true });
+        fs.copyFileSync(source, target);
+      }
+      const lib = path.join(root, 'src', 'lib');
+      fs.mkdirSync(lib, { recursive: true });
+      fs.writeFileSync(path.join(lib, 'fixture.js'), 'export const fixture = true;\n');
       const dir = path.join(root, 'src', 'lib', '__layer_poison_test__');
       const run = () => spawnSync(process.execPath, [path.join(root, 'scripts', 'check-layer.mjs'), '--check'], {
         cwd: root,
