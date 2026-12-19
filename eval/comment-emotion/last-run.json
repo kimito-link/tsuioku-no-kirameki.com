@@ -1,0 +1,616 @@
+{
+  "set": {
+    "n": 300,
+    "counts": {
+      "positive": 100,
+      "neutral": 100,
+      "negative": 100
+    },
+    "note": "自作。実在のコメントは含まない。"
+  },
+  "current": {
+    "accuracy": 53,
+    "grayRate": 73,
+    "missGray": 62.5,
+    "perClass": {
+      "positive": {
+        "recall": 40,
+        "precision": 80
+      },
+      "neutral": {
+        "recall": 94,
+        "precision": 42.9
+      },
+      "negative": {
+        "recall": 25,
+        "precision": 80.6
+      }
+    },
+    "surfaces": {
+      "known": {
+        "n": 65,
+        "accuracy": 100,
+        "missGray": 0
+      },
+      "variant": {
+        "n": 36,
+        "accuracy": 11.1,
+        "missGray": 86.1
+      },
+      "novel": {
+        "n": 189,
+        "accuracy": 45.5,
+        "missGray": 89.5
+      },
+      "trap": {
+        "n": 10,
+        "accuracy": 40,
+        "missGray": null
+      }
+    },
+    "matrix": {
+      "positive": {
+        "positive": 40,
+        "neutral": 56,
+        "negative": 4
+      },
+      "neutral": {
+        "positive": 4,
+        "neutral": 94,
+        "negative": 2
+      },
+      "negative": {
+        "positive": 6,
+        "neutral": 69,
+        "negative": 25
+      }
+    },
+    "usPerComment": 6.8,
+    "novelNegMiss": [
+      "きっしょ",
+      "きしょい",
+      "きんもい",
+      "きえろ",
+      "しね",
+      "氏ね",
+      "カス",
+      "卑怯",
+      "卑怯者",
+      "ひきょう",
+      "デブ",
+      "ブス",
+      "無能",
+      "ざこ",
+      "雑魚",
+      "ダサい",
+      "つまんね",
+      "寒い",
+      "最低",
+      "ずるい"
+    ],
+    "novelPosMiss": [
+      "すき",
+      "すきぃ",
+      "えぐい",
+      "よき",
+      "尊い",
+      "てぇてぇ",
+      "エモい",
+      "天才",
+      "優勝",
+      "勝ち確",
+      "やばい",
+      "きたあああ",
+      "おつ",
+      "おつかれさま",
+      "うぽつ",
+      "乙",
+      "わろた",
+      "www",
+      "wwwww",
+      "GG"
+    ],
+    "variantNegMiss": [
+      "キッショ",
+      "クソ",
+      "キモイ",
+      "ｷﾓｲ",
+      "きっっっしょ",
+      "キショイ",
+      "ウザイ",
+      "キエロ",
+      "シネ",
+      "ヒキョウ",
+      "デブすぎ",
+      "ブスい",
+      "ザコ",
+      "ダサイ",
+      "サイテー"
+    ],
+    "traps": [
+      "きもち → negative",
+      "神社に行った → positive",
+      "神奈川から → positive",
+      "ゴミの日は火曜 → negative",
+      "好きな色は青 → positive",
+      "視聴者888人 → positive"
+    ]
+  },
+  "probes": [
+    {
+      "text": "きっしょ",
+      "kind": "plain",
+      "three": "neutral",
+      "color": "#a3acb8"
+    },
+    {
+      "text": "卑怯者",
+      "kind": "plain",
+      "three": "neutral",
+      "color": "#a3acb8"
+    },
+    {
+      "text": "デブ",
+      "kind": "plain",
+      "three": "neutral",
+      "color": "#a3acb8"
+    },
+    {
+      "text": "きもい",
+      "kind": "harsh",
+      "three": "negative",
+      "color": "#4c8dff"
+    },
+    {
+      "text": "きもち",
+      "kind": "harsh",
+      "three": "negative",
+      "color": "#4c8dff"
+    },
+    {
+      "text": "気持ちいい",
+      "kind": "plain",
+      "three": "neutral",
+      "color": "#a3acb8"
+    },
+    {
+      "text": "気持ち悪い",
+      "kind": "plain",
+      "three": "neutral",
+      "color": "#a3acb8"
+    },
+    {
+      "text": "カワイイ",
+      "kind": "cheer",
+      "three": "positive",
+      "color": "#f2545b"
+    },
+    {
+      "text": "えぐい",
+      "kind": "plain",
+      "three": "neutral",
+      "color": "#a3acb8"
+    },
+    {
+      "text": "やばい",
+      "kind": "plain",
+      "three": "neutral",
+      "color": "#a3acb8"
+    },
+    {
+      "text": "神社に行った",
+      "kind": "cheer",
+      "three": "positive",
+      "color": "#f2545b"
+    },
+    {
+      "text": "好きじゃない",
+      "kind": "cheer",
+      "three": "positive",
+      "color": "#f2545b"
+    },
+    {
+      "text": "悪くない",
+      "kind": "plain",
+      "three": "neutral",
+      "color": "#a3acb8"
+    }
+  ],
+  "sequences": [
+    {
+      "id": "kissho-x12",
+      "want": "neg",
+      "got": "mid",
+      "temp": 0,
+      "label": "どちらでもない",
+      "ifAllHarsh": {
+        "temp": -0.7,
+        "label": "ネガティブ"
+      },
+      "hit": false
+    },
+    {
+      "id": "hikyo-x12",
+      "want": "neg",
+      "got": "mid",
+      "temp": 0,
+      "label": "どちらでもない",
+      "ifAllHarsh": {
+        "temp": -0.7,
+        "label": "ネガティブ"
+      },
+      "hit": false
+    },
+    {
+      "id": "debu-x12",
+      "want": "neg",
+      "got": "mid",
+      "temp": 0,
+      "label": "どちらでもない",
+      "ifAllHarsh": {
+        "temp": -0.7,
+        "label": "ネガティブ"
+      },
+      "hit": false
+    },
+    {
+      "id": "kimoi-x12",
+      "want": "neg",
+      "got": "neg",
+      "temp": -0.7,
+      "label": "ネガティブ",
+      "ifAllHarsh": {
+        "temp": -0.7,
+        "label": "ネガティブ"
+      },
+      "hit": true
+    },
+    {
+      "id": "saiaku-x12",
+      "want": "neg",
+      "got": "neg",
+      "temp": -0.7,
+      "label": "ネガティブ",
+      "ifAllHarsh": {
+        "temp": -0.7,
+        "label": "ネガティブ"
+      },
+      "hit": true
+    },
+    {
+      "id": "kawaii-x12",
+      "want": "pos",
+      "got": "pos",
+      "temp": 0.66,
+      "label": "ポジティブ",
+      "ifAllHarsh": {
+        "temp": -0.7,
+        "label": "ネガティブ"
+      },
+      "hit": true
+    },
+    {
+      "id": "hello-x12",
+      "want": "mid",
+      "got": "mid",
+      "temp": 0,
+      "label": "どちらでもない",
+      "ifAllHarsh": {
+        "temp": -0.7,
+        "label": "ネガティブ"
+      },
+      "hit": true
+    },
+    {
+      "id": "kawaii6-kissho6",
+      "want": "mid",
+      "got": "pos",
+      "temp": 0.55,
+      "label": "ポジティブ",
+      "ifAllHarsh": {
+        "temp": -0.7,
+        "label": "ネガティブ"
+      },
+      "hit": false
+    },
+    {
+      "id": "kawaii6-kimoi6",
+      "want": "mid",
+      "got": "mid",
+      "temp": -0.02,
+      "label": "どちらでもない",
+      "ifAllHarsh": {
+        "temp": -0.7,
+        "label": "ネガティブ"
+      },
+      "hit": true
+    },
+    {
+      "id": "hello30-kissho12",
+      "want": "neg",
+      "got": "mid",
+      "temp": 0,
+      "label": "どちらでもない",
+      "ifAllHarsh": {
+        "temp": -0.82,
+        "label": "ネガティブ"
+      },
+      "hit": false
+    }
+  ],
+  "l11": {
+    "accuracy": 38.3,
+    "grayRate": 93,
+    "missGray": 90,
+    "perClass": {
+      "positive": {
+        "recall": 14,
+        "precision": 77.8
+      },
+      "neutral": {
+        "recall": 99,
+        "precision": 35.5
+      },
+      "negative": {
+        "recall": 2,
+        "precision": 66.7
+      }
+    },
+    "surfaces": {
+      "known": {
+        "n": 65,
+        "accuracy": 33.8,
+        "missGray": 72.9
+      },
+      "variant": {
+        "n": 36,
+        "accuracy": 0,
+        "missGray": 100
+      },
+      "novel": {
+        "n": 189,
+        "accuracy": 44.4,
+        "missGray": 96.2
+      },
+      "trap": {
+        "n": 10,
+        "accuracy": 90,
+        "missGray": null
+      }
+    },
+    "matrix": {
+      "positive": {
+        "positive": 14,
+        "neutral": 85,
+        "negative": 1
+      },
+      "neutral": {
+        "positive": 1,
+        "neutral": 99,
+        "negative": 0
+      },
+      "negative": {
+        "positive": 3,
+        "neutral": 95,
+        "negative": 2
+      }
+    }
+  },
+  "redesign": {
+    "accuracy": 79.3,
+    "grayRate": 50.7,
+    "missGray": 28,
+    "perClass": {
+      "positive": {
+        "recall": 74,
+        "precision": 94.9
+      },
+      "neutral": {
+        "recall": 96,
+        "precision": 63.2
+      },
+      "negative": {
+        "recall": 68,
+        "precision": 97.1
+      }
+    },
+    "surfaces": {
+      "known": {
+        "n": 65,
+        "accuracy": 78.5,
+        "missGray": 22
+      },
+      "variant": {
+        "n": 36,
+        "accuracy": 83.3,
+        "missGray": 16.7
+      },
+      "novel": {
+        "n": 189,
+        "accuracy": 79.9,
+        "missGray": 35.2
+      },
+      "trap": {
+        "n": 10,
+        "accuracy": 60,
+        "missGray": null
+      }
+    },
+    "matrix": {
+      "positive": {
+        "positive": 74,
+        "neutral": 26,
+        "negative": 0
+      },
+      "neutral": {
+        "positive": 2,
+        "neutral": 96,
+        "negative": 2
+      },
+      "negative": {
+        "positive": 2,
+        "neutral": 30,
+        "negative": 68
+      }
+    },
+    "usPerComment": 8.4,
+    "stems": 85,
+    "knownWrong": [
+      "可愛すぎ [positive→neutral]",
+      "ありがとう [positive→neutral]",
+      "ありがとうございます [positive→neutral]",
+      "応援してる [positive→neutral]",
+      "楽しい [positive→neutral]",
+      "nice [positive→neutral]",
+      "すげえ [positive→neutral]",
+      "消えろ [negative→neutral]",
+      "帰れ [negative→neutral]",
+      "飽きた [negative→positive]",
+      "残念 [negative→neutral]",
+      "微妙 [negative→neutral]",
+      "最悪 [negative→neutral]",
+      "嫌い [negative→neutral]"
+    ]
+  },
+  "dictionary": {
+    "source": "東北大学 日本語評価極性辞書 ver.1.0（oseti の JSON。測定のみ、同梱しない）",
+    "words2": 10950,
+    "words3": 6264,
+    "jsonBytes": 426871,
+    "passMs": 64,
+    "min2": {
+      "accuracy": 47.3,
+      "grayRate": 70.3,
+      "missGray": 65,
+      "perClass": {
+        "positive": {
+          "recall": 27,
+          "precision": 65.9
+        },
+        "neutral": {
+          "recall": 81,
+          "precision": 38.4
+        },
+        "negative": {
+          "recall": 34,
+          "precision": 70.8
+        }
+      },
+      "surfaces": {
+        "known": {
+          "n": 65,
+          "accuracy": 41.5,
+          "missGray": 61
+        },
+        "variant": {
+          "n": 36,
+          "accuracy": 25,
+          "missGray": 72.2
+        },
+        "novel": {
+          "n": 189,
+          "accuracy": 52.9,
+          "missGray": 64.8
+        },
+        "trap": {
+          "n": 10,
+          "accuracy": 60,
+          "missGray": null
+        }
+      },
+      "matrix": {
+        "positive": {
+          "positive": 27,
+          "neutral": 66,
+          "negative": 7
+        },
+        "neutral": {
+          "positive": 12,
+          "neutral": 81,
+          "negative": 7
+        },
+        "negative": {
+          "positive": 2,
+          "neutral": 64,
+          "negative": 34
+        }
+      }
+    },
+    "min3": {
+      "accuracy": 36.3,
+      "grayRate": 94,
+      "missGray": 93,
+      "perClass": {
+        "positive": {
+          "recall": 8,
+          "precision": 72.7
+        },
+        "neutral": {
+          "recall": 96,
+          "precision": 34
+        },
+        "negative": {
+          "recall": 5,
+          "precision": 71.4
+        }
+      },
+      "surfaces": {
+        "known": {
+          "n": 65,
+          "accuracy": 18.5,
+          "missGray": 89.8
+        },
+        "variant": {
+          "n": 36,
+          "accuracy": 8.3,
+          "missGray": 91.7
+        },
+        "novel": {
+          "n": 189,
+          "accuracy": 45,
+          "missGray": 95.2
+        },
+        "trap": {
+          "n": 10,
+          "accuracy": 90,
+          "missGray": null
+        }
+      },
+      "matrix": {
+        "positive": {
+          "positive": 8,
+          "neutral": 91,
+          "negative": 1
+        },
+        "neutral": {
+          "positive": 3,
+          "neutral": 96,
+          "negative": 1
+        },
+        "negative": {
+          "positive": 0,
+          "neutral": 95,
+          "negative": 5
+        }
+      }
+    }
+  },
+  "linear": {
+    "nfkc": {
+      "cvAccuracy": 59,
+      "cvMissGray": 19,
+      "familyHoldoutAccuracy": 45.3,
+      "familyHoldoutMissGray": 26.5,
+      "weightBytes": 50544,
+      "predictUs": 0.4
+    },
+    "folded": {
+      "cvAccuracy": 64.3,
+      "cvMissGray": 19.5,
+      "familyHoldoutAccuracy": 41.3,
+      "familyHoldoutMissGray": 39,
+      "weightBytes": 44400,
+      "predictUs": 0.5
+    }
+  }
+}
