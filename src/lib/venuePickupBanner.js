@@ -31,6 +31,7 @@ export const VENUE_PICKUP_VW_GUTTER = 32;
  * ニコ生・YouTube の本編映像（おおよそ 600px 以上）だけ、映像の幅に合わせる。
  */
 import { applyEmotionTone, EMOTION_TONE_CSS } from './commentEmotionHeatmap.js';
+import { faceSrcFor, noteFaceFailed, noteFaceLoaded } from './faceImg.js';
 
 export const VENUE_PICKUP_MAIN_VIDEO_MIN_PX = 480;
 
@@ -278,15 +279,19 @@ export function applyVenuePickupView(els, view) {
     }
   }
   if (els.face) {
-    // サムネ: 発言者がいれば出す。画像が壊れていたら代替顔(identicon)へ1回だけ差し替える(白丸・壊れ画像を出さない)。
-    if (sp && sp.avatar) {
+    // 同じ値の src 再代入でも読み込みと onerror が起き、404 の人は発言のたびに点滅していた。出す src は faceImg.js で決め、変わったときだけ書く。
+    const src = sp ? faceSrcFor(sp) : '';
+    if (src) {
       els.face.removeAttribute('hidden');
+      els.face.onload = () => noteFaceLoaded(sp.uid, els.face.getAttribute('src') || '');
       els.face.onerror = () => {
         els.face.onerror = null;
-        if (sp.fallbackAvatar && sp.fallbackAvatar !== sp.avatar) els.face.setAttribute('src', String(sp.fallbackAvatar));
+        const failed = els.face.getAttribute('src') || '';
+        noteFaceFailed(failed);
+        if (sp.fallbackAvatar && sp.fallbackAvatar !== failed) els.face.setAttribute('src', String(sp.fallbackAvatar));
         else els.face.setAttribute('hidden', '');
       };
-      els.face.setAttribute('src', String(sp.avatar));
+      if (els.face.getAttribute('src') !== src) els.face.setAttribute('src', src);
     } else {
       els.face.setAttribute('hidden', '');
       els.face.removeAttribute('src');

@@ -54,7 +54,7 @@ describe('枠への配線(リング→選定→表示)', () => {
     expect(buildVenuePickupView(pickTickerHighlightEntry(r1, NOW)).meta).toBe('n');
   });
   it('★DOM: サムネ(src)・meta のリンク(href)が付き、匿名では href を外す・サムネ無しは隠す', () => {
-    const mk = () => ({ className: '', textContent: '', dataset: {}, children: [], attrs: {}, append(...k) { this.children.push(...k); }, setAttribute(a, v) { this.attrs[a] = String(v); }, removeAttribute(a) { delete this.attrs[a]; } });
+    const mk = () => ({ className: '', textContent: '', dataset: {}, children: [], attrs: {}, append(...k) { this.children.push(...k); }, setAttribute(a, v) { this.attrs[a] = String(v); }, removeAttribute(a) { delete this.attrs[a]; }, getAttribute(a) { return a in this.attrs ? this.attrs[a] : null; } });
     const els = createVenuePickupBanner(/** @type {any} */ ({ createElement: mk }));
     expect(els.face.attrs.hidden).toBe(''); // 初期は隠す
     applyVenuePickupView(els, buildVenuePickupView(pickTickerHighlightEntry(ring, NOW)));
