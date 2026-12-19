@@ -45,7 +45,13 @@ export const VENUE_SEAT_FACE_BOX_CSS = `
   .${VENUE_SEAT_FACE_BOX_CLASS}__in > .nl-influence-face > .nl-story-userlane-avatar {
     display: block;
   }
-  .${VENUE_SEAT_FACE_BOX_CLASS}__in .nl-influence-tag {
+  /* 応援者トップの顔も同じ札(顔の右下に重ねる。名前の行を押し出さない) */
+  .nlsb-topbar-cell .nl-influence-face {
+    display: inline-block;
+    position: relative;
+    line-height: 0;
+  }
+  :is(.${VENUE_SEAT_FACE_BOX_CLASS}__in, .nlsb-topbar-cell) .nl-influence-tag {
     position: absolute;
     right: 0;
     bottom: 0;
@@ -61,7 +67,7 @@ export const VENUE_SEAT_FACE_BOX_CSS = `
     white-space: nowrap;
     pointer-events: none;
   }
-  .${VENUE_SEAT_FACE_BOX_CLASS}__in .nl-influence-tag.is-quiet {
+  :is(.${VENUE_SEAT_FACE_BOX_CLASS}__in, .nlsb-topbar-cell) .nl-influence-tag.is-quiet {
     background: #3c4450;
     color: #f4f6f8;
     font-weight: 500;
