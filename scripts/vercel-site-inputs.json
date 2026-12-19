@@ -270,7 +270,6 @@
     "src/lib/extDocBusyCensusBoot.js",
     "src/lib/extProcessCensusKey.js",
     "src/lib/externalLinksSectionHtml.js",
-    "src/lib/faceImg.js",
     "src/lib/fanLink.js",
     "src/lib/flickerMeter.js",
     "src/lib/flickerMeterBoot.js",
