@@ -409,7 +409,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 409</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 411</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -481,6 +481,7 @@
 - `src/extension/venueHeaderFoldMount.js` — 「ほか N件」の開閉をこの PC に残す。ボタンと件数は lib の venueHeaderFold.js。
 - `src/extension/venueInfluenceMark.js` — 会場の吹き出しへ、影響力の印を付ける。初めて付いた5秒だけ色を濃くし、読み上げは設定がオンのときだけ。
 - `src/extension/venueKeyScroll.js` — 2026-12-16 りんく(タッチパッドのノートPC)「マウスなしでも会場を動かせるように」。
+- `src/extension/venueMaximize.js` — 会場の「最大化」をボタンで切り替え、選んだ状態をこの PC に残す。
 - `src/extension/venueMoveDrag.js` — 会場の箱を上の持ち手で動かす配線。位置の計算は lib の venueMoveDrag.js。
 - `src/extension/venueOfficialBoard.js` — 会場の「応援者トップ」の右に、そのサービス公式の応援ランキング(上位3人)を出す(DOM の配線)。
 - `src/extension/venuePickupDrag.js` — v0.1.1899 PICK UP の吹き出しをドラッグで動かし、位置を覚える(りんく「ドラッグでうごかせるようにしておきたい」)。
@@ -747,6 +748,7 @@
 - `src/lib/venueLiveCommentRoute.js` — 【層】L0 判定層(ブラウザI/Oは呼び出し側へ委譲)
 - `src/lib/venueLiveOpenFlag.js` — 「会場モードがいま開いているか」を鏡の供給側へ伝える値。
 - `src/lib/venueLiveRoster.js` — v0.1.754 会場の3時間安定化(星野ロミ・メソッド会議の本質解・6体ほぼ全会一致):
+- `src/lib/venueMaximize.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/venueMirrorAvatarEnrich.js` — 会場行の avatar を「①の実描画鏡(laneMirror)が解決済みの顔URL」で
 - `src/lib/venueMirrorIntakeDiag.js` — venueMirrorIntakeDiag — 会場が鏡を「受け取れているか」を経路ごとに数える純関数(v0.1.1317)。
 - `src/lib/venueModeCensus.js` — 会場モード専用の計器(純関数)。
@@ -1397,7 +1399,7 @@
   - `tsuioku-no-kirameki/assets/js/kouhaku-board.js`
   - `.github/workflows/kouhaku-ranking.yml`
   - `vercel.json`
-- **ランキング(/live/)の配信ごと OGP** — vercel.json が「?lv= あり∧カード用クローラー UA」だけ /api/live-og へ rewrite。api は live:ranking:latest から該当配信を引き、数字(来場・コメント・ギフト・広告)を description と焼いた JPEG に出す(0/欠落は省く)。焼き画像がある lv(HEXISTS)は og:image=/api/live-og-image?lv=(1200x630・配信サムネ＋数字帯)、無ければサムネ直。画像は GitHub Actions(og ジョブ)が live-og-bake.mjs→og-live-compose.py(Pillow)で焼き、base64 を Upstash(live:og:img・TTL 1h)へ POST(?ingest=og-image)。api はニコ生へ fetch しない・リダイレクト無し・no-store。人間は静的 /live/。支援者名・コメント本文・個別ポイントは出さない(v0.1.1519)
+- **ランキング(/live/)の配信ごと OGP** — vercel.json が「?lv= あり∧カード用クローラー UA」だけ /api/live-og へ rewrite。api は live:ranking:latest から該当配信を引き、数字(来場・コメント・ギフト・広告)を description と焼いた JPEG に出す(0/欠落は省く)。焼き画像がある lv(R2 の置き場へ HEAD)は og:image=/api/live-og-image?lv=(1200x630・配信サムネ＋数字帯・R2 へ 302)、無ければサムネ直。画像は GitHub Actions(og ジョブ)が live-og-bake.mjs→og-live-compose.py(Pillow)で焼き、OIDC 認証で R2(og.tsuioku-no-kirameki.com・workers/og-image・30 日で消える)へ PUT。api はニコ生へ fetch しない・no-store。人間は静的 /live/。支援者名・コメント本文・個別ポイントは出さない(v0.1.1519)
   - `api/live-og.js`
   - `api/live-og-image.js`
   - `src/lib/liveOgHtml.js`
@@ -1406,6 +1408,7 @@
   - `scripts/live-og-bake.mjs`
   - `tools/og-live-compose.py`
   - `.github/workflows/live-ranking.yml`
+  - `workers/og-image/worker.js`
   - `vercel.json`
 - **dist 鮮度ゲート(buildId無限差分ループ根治)** — pre-pushのbuild再実行でbuildIdタイムスタンプが毎回変わりdist差分が無限に再発していた問題を根治。esbuildのmetafileから実際のバンドル入力のgit blob shaを集めた指紋(.dist-fingerprint.json・buildIdを含まない)をbuild.mjsが書き、pre-commit(--index)/pre-push(--pushed)/CI(--ref HEAD)がこの指紋だけを照合してbuildを再実行しない。NL_BUILD_ID(buildAgeCell.jsが依存する時刻計器)は無変更。council-fable設計(docs/dist-fingerprint-gate-DESIGN.md・v0.1.1538)
   - `src/lib/distFingerprint.js`
@@ -1964,7 +1967,8 @@
 - `v0.1.2519` 2026-12-17 — コメント数をどの画面でも同じ決まりで数えます
 - `v0.1.2518` 2026-12-17 — 来場者数をどの画面でも同じ決まりで数えます
 
-### 🏟 会場・席 (14版)
+### 🏟 会場・席 (15版)
+- `v0.1.2534` 2026-12-19 — 共有カードの画像が安定して出るようになりました
 - `v0.1.2533` 2026-12-19 — 横の欄(POP)の右はしに縦スクロールバーを見えるように戻した
 - `v0.1.2532` 2026-12-19 — 会場や横の欄から送るとき、ときどき文字が入らない不具合を直しました
 - `v0.1.2531` 2026-12-19 — 会場fallbackでもギフト・広告の応援者を表示
@@ -1980,11 +1984,10 @@
 - `v0.1.2518` 2026-12-17 — 来場者数をどの画面でも同じ決まりで数えます
 - `v0.1.2517` 2026-12-17 — メディアキットの同接と来場を分析レポートとそろえました
 
-### 🎁 ギフト (4版)
+### 🎁 ギフト (3版)
 - `v0.1.2531` 2026-12-19 — 会場fallbackでもギフト・広告の応援者を表示
 - `v0.1.2516` 2026-12-17 — ギフトサブの時刻と単位を見やすくしました
 - `v0.1.2515` 2026-12-17 — マーケ分析のギフトサブの数を横の欄にそろえました
-- `v0.1.2514` 2026-12-17 — YouTube のマーケ分析のメンバーギフトを横の欄の数にそろえました
 
 ### 🔊 読み上げ (1版)
 - `v0.1.2530` 2026-12-18 — 会場はコメントした人が主役に。下は発言欄と「ほか」だけになりました
