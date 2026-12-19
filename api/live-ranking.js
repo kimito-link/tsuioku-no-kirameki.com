@@ -27,7 +27,9 @@
  *   MAX_LIVES は実測(30本OK)の範囲内に収める。★実測していない数字へ広げない。
  */
 
+import { createHash } from 'node:crypto';
 import { clientRateLimit, isSharedKey, sendServerError } from '../src/server/apiGuard.js';
+import { cachedRead } from '../src/server/upstashReadCache.js';
 import { pickTotalsInput, applyTotals, publicBoards, TOTAL_KINDS } from '../src/server/supporterTotals.js';
 import {
   mergeLvMap, streamerMetaFromLives, deltasByStreamer, applyStreamerRecord, nextStreamerIndex,
@@ -74,6 +76,20 @@ export const TTL_SECONDS = 60 * 60; // 1 時間(収集が止まっても古い�
  *   ★文字列を 2 箇所に書かないよう export し、api/live-og.js・api/live-og-image.js から import する。
  */
 export const OG_IMAGE_KEY = 'live:og:img';
+/**
+ * ★2026-12-19: 焼いた画像ごとの指紋(sha256)。前回と同じ画像を書き直さないために使う(通信量削減)。
+ *   画像本体(live:og:img)とは別キー。値は小さい(lv ごとに 64 字)。
+ */
+export const OG_IMAGE_SHA_KEY = 'live:og:img:sha';
+/**
+ * ★2026-12-19: 閲覧者向けの読み取りを関数インスタンスのメモリに持つ時間。
+ *   収集は実測 8 分おき・コメント集計は約 1 分おきなので、30 秒持っても画面の新しさはほぼ変わらない。
+ */
+export const PUBLIC_READ_CACHE_MS = 30_000;
+/** 置き場が失敗(403/5xx)したとき、前回値を返してよい長さ。 */
+export const PUBLIC_READ_STALE_MS = 30 * 60_000;
+/** 閲覧者向け公開読み取りの CDN 指定。 */
+export const PUBLIC_READ_CDN = 'public, max-age=0, s-maxage=30, stale-while-revalidate=300';
 /**
  * ★2026-12-10 総合ランキング(配信をまたいだ人ごとの合計・ギフト/広告/コメント)。
  *   足し算は src/server/supporterTotals.js(純関数)。ここは読み書きだけ。
@@ -596,7 +612,7 @@ async function attachComments(payload) {
   if (!payload || !Array.isArray(payload.lives)) return payload;
   let stored = null;
   try {
-    const raw = await upstash(['GET', COMMENTS_KEY]);
+    const raw = (await cachedRead(COMMENTS_KEY, () => upstash(['GET', COMMENTS_KEY]), { ttlMs: PUBLIC_READ_CACHE_MS, staleMs: PUBLIC_READ_STALE_MS })).value;
     stored = raw ? JSON.parse(raw) : null;
   } catch {
     stored = null;
@@ -704,8 +720,8 @@ async function updateStreamerTotals(payload, deltas, nowMs) {
  */
 async function handleStreamerTotal(req, res) {
   if (String(req.query?.streamers || '') === '1') {
-    const raw = await upstash(['HGET', TOTAL_STREAMER_KEY, 'index']);
-    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60');
+    const raw = (await cachedRead(TOTAL_STREAMER_KEY + ':index', () => upstash(['HGET', TOTAL_STREAMER_KEY, 'index']), { ttlMs: PUBLIC_READ_CACHE_MS, staleMs: PUBLIC_READ_STALE_MS })).value;
+    res.setHeader('Cache-Control', PUBLIC_READ_CDN);
     res.status(200).json({ ok: true, streamers: publicStreamerList(parseJsonOrNull(raw)) });
     return;
   }
@@ -714,13 +730,13 @@ async function handleStreamerTotal(req, res) {
     res.status(400).json({ ok: false, error: 'bad streamer' });
     return;
   }
-  const rec = parseJsonOrNull(await upstash(['HGET', TOTAL_STREAMER_KEY, `s:${id}`]));
+  const rec = parseJsonOrNull((await cachedRead(TOTAL_STREAMER_KEY + ':s:' + id, () => upstash(['HGET', TOTAL_STREAMER_KEY, `s:${id}`]), { ttlMs: PUBLIC_READ_CACHE_MS, staleMs: PUBLIC_READ_STALE_MS })).value);
   if (!rec || !(Number(rec.since) > 0)) {
-    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60');
+    res.setHeader('Cache-Control', PUBLIC_READ_CDN);
     res.status(404).json({ ok: false, error: 'not collected yet' });
     return;
   }
-  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60');
+  res.setHeader('Cache-Control', PUBLIC_READ_CDN);
   res.status(200).json({
     ok: true,
     streamer: { id, name: String(rec.name || ''), icon: String(rec.icon || '') },
@@ -732,7 +748,7 @@ async function handleStreamerTotal(req, res) {
 
 /** GET /api/live-ranking?total=1 — 総合ランキング(上位だけ)。 */
 async function handleTotal(res) {
-  const raw = await upstash(['HMGET', TOTAL_BOARDS_KEY, ...TOTAL_KINDS, 'meta']);
+  const raw = (await cachedRead(TOTAL_BOARDS_KEY + ':boards', () => upstash(['HMGET', TOTAL_BOARDS_KEY, ...TOTAL_KINDS, 'meta']), { ttlMs: PUBLIC_READ_CACHE_MS, staleMs: PUBLIC_READ_STALE_MS })).value;
   const vals = Array.isArray(raw) ? raw : [];
   const meta = parseJsonOrNull(vals[TOTAL_KINDS.length]);
   if (!meta || !(Number(meta.since) > 0)) {
@@ -743,8 +759,8 @@ async function handleTotal(res) {
   /** @type {Record<string, any>} */
   const boards = {};
   TOTAL_KINDS.forEach((k, i) => { boards[k] = publicBoards(parseJsonOrNull(vals[i]), nowMs); });
-  // ★中身は5分おきにしか変わらない。CDN に1分持たせて、見る人が増えても置き場を叩く回数を抑える。
-  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60');
+  // ★中身は5分おきにしか変わらない。CDN に持たせて、見る人が増えても置き場を叩く回数を抑える。
+  res.setHeader('Cache-Control', PUBLIC_READ_CDN);
   res.status(200).json({ ok: true, since: Number(meta.since), at: Number(meta.at) || 0, boards });
 }
 
@@ -844,15 +860,57 @@ export default async function handler(req, res) {
         res.status(502).json({ ok: false, error: 'zero images — not stored' });
         return;
       }
-      const tmp = `${OG_IMAGE_KEY}:tmp`;
-      // ★HSET の引数は [key, f1, v1, f2, v2, ...]。tmp に全 field を 1 コマンドで書く。
-      const hsetArgs = ['HSET', tmp];
-      for (const [f, val] of Object.entries(fields)) hsetArgs.push(f, val);
-      await upstash(hsetArgs);
-      await upstash(['EXPIRE', tmp, String(TTL_SECONDS)]);
-      // ★RENAME で本番キーへ丸ごと差し替え(TTL を引き継ぐ・前回の配信は消える)。
-      await upstash(['RENAME', tmp, OG_IMAGE_KEY]);
-      res.status(200).json({ ok: true, stored: true, images: stored });
+      // ★2026-12-19 通信量削減: 以前は毎回 tmp に全画像(実測 約 2.4MB)を書いて RENAME していた。
+      //   前回と同じ画像(指紋が同じ)は書き直さず、変わった画像だけ HSET する。
+      //   前回あって今回無い配信は HDEL で消す(=丸ごと差し替えと同じ結果)。
+      //   指紋が読めない・壊れているときは全部書く(安全側)。
+      const shaOf = (v) => createHash('sha256').update(v).digest('hex');
+      const ids = Object.keys(fields);
+      /** @type {Record<string, string>} */
+      let prevSha = {};
+      /** @type {string[]} */
+      let prevIds = [];
+      try {
+        const [shaRaw, keysRaw] = await Promise.all([
+          upstash(['HGETALL', OG_IMAGE_SHA_KEY]),
+          upstash(['HKEYS', OG_IMAGE_KEY])
+        ]);
+        if (Array.isArray(shaRaw)) {
+          for (let i = 0; i + 1 < shaRaw.length; i += 2) prevSha[String(shaRaw[i])] = String(shaRaw[i + 1]);
+        } else if (shaRaw && typeof shaRaw === 'object') {
+          for (const [k, v] of Object.entries(shaRaw)) prevSha[k] = String(v);
+        }
+        prevIds = Array.isArray(keysRaw) ? keysRaw.map(String) : [];
+      } catch {
+        prevSha = {};
+        prevIds = [];
+      }
+      const present = new Set(prevIds);
+      /** @type {Record<string, string>} */
+      const nextSha = {};
+      const changed = [];
+      for (const id of ids) {
+        const sha = shaOf(fields[id]);
+        nextSha[id] = sha;
+        if (!(prevSha[id] === sha && present.has(id))) changed.push(id);
+      }
+      if (changed.length) {
+        const hsetArgs = ['HSET', OG_IMAGE_KEY];
+        for (const id of changed) hsetArgs.push(id, fields[id]);
+        await upstash(hsetArgs);
+      }
+      const incoming = new Set(ids);
+      const gone = prevIds.filter((id) => !incoming.has(id));
+      if (gone.length) await upstash(['HDEL', OG_IMAGE_KEY, ...gone]);
+      await upstash(['EXPIRE', OG_IMAGE_KEY, String(TTL_SECONDS)]);
+      // 指紋は毎回書き直す(小さい)。前回の指紋にあって今回無いものは一緒に消す。
+      const shaSet = ['HSET', OG_IMAGE_SHA_KEY];
+      for (const id of ids) shaSet.push(id, nextSha[id]);
+      await upstash(shaSet);
+      const shaGone = Object.keys(prevSha).filter((id) => !incoming.has(id));
+      if (shaGone.length) await upstash(['HDEL', OG_IMAGE_SHA_KEY, ...shaGone]);
+      await upstash(['EXPIRE', OG_IMAGE_SHA_KEY, String(TTL_SECONDS)]);
+      res.status(200).json({ ok: true, stored: true, images: stored, written: changed.length, unchanged: stored - changed.length });
       return;
     }
 
@@ -957,7 +1015,7 @@ export default async function handler(req, res) {
       return;
     }
 
-    const raw = await upstash(['GET', STORE_KEY]);
+    const raw = (await cachedRead(STORE_KEY, () => upstash(['GET', STORE_KEY]), { ttlMs: PUBLIC_READ_CACHE_MS, staleMs: PUBLIC_READ_STALE_MS })).value;
     if (!raw) {
       // ★「まだ集めていない」を「壊れている」と混ぜない(3値の掟と同じ思想)。
       res.status(404).json({ ok: false, error: 'not collected yet' });
@@ -970,6 +1028,7 @@ export default async function handler(req, res) {
       res.status(500).json({ ok: false, error: 'broken payload' });
       return;
     }
+    res.setHeader('Cache-Control', PUBLIC_READ_CDN);
     res.status(200).json(await attachComments(data));
   } catch (e) {
     sendServerError(res, 'live-ranking', e);

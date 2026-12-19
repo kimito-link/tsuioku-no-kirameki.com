@@ -19,6 +19,7 @@
  */
 
 import { upstash, OG_IMAGE_KEY } from './live-ranking.js';
+import { cachedRead } from '../src/server/upstashReadCache.js';
 import { LIVE_ID_RE } from '../src/lib/liveRankingView.js';
 
 /** サムネが引けないとき・不正 lv のときに倒す先(第1段の生成物・実在)。 */
@@ -42,7 +43,8 @@ export default async function handler(req, res) {
 
   let entry = null;
   try {
-    const raw = await upstash(['HGET', OG_IMAGE_KEY, lv]);
+    // ★2026-12-19: 画像 1 枚(数十〜百 KB)を毎回読まず、5 分はメモリの前回値を使う。上限 40 枚。
+    const raw = (await cachedRead(OG_IMAGE_KEY + ':' + lv, () => upstash(['HGET', OG_IMAGE_KEY, lv]), { ttlMs: 5 * 60_000, staleMs: 60 * 60_000, maxEntries: 40 })).value;
     entry = raw ? JSON.parse(raw) : null;
   } catch {
     // Redis 障害・壊れた JSON はすべてフォールバック PNG へ。
@@ -67,6 +69,6 @@ export default async function handler(req, res) {
   }
 
   res.setHeader('Content-Type', 'image/jpeg');
-  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300, stale-while-revalidate=3600');
   res.status(200).end(buf);
 }
