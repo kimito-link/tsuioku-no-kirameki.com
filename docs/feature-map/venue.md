@@ -5,8 +5,8 @@
 
 ## storage の出入り
 
-- 書くキー: `KEY_GIFT_EFFECT_DIAG`, `KEY_VENUE_EFFECT_SOUND_PRESENCE`, `KEY_VENUE_HEADER_EXTRAS`, `KEY_VENUE_LIVE_OPEN`, `KEY_VENUE_PICKUP_POS`, `KEY_VENUE_SEATS_DIAG`, `KEY_VENUE_USER_SCALE`, `KEY_VOICE_DIAG`
-- 読むキー: `KEY_EFFECT_SOUND_ENABLED`, `KEY_LANE_MIRROR`, `KEY_LIVE_BROADCASTER_CTX`, `KEY_USER_COMMENT_PROFILE_CACHE`, `KEY_VENUE_HEADER_EXTRAS`, `KEY_VENUE_PICKUP_POS`, `KEY_VENUE_USER_SCALE`, `KEY_VOICE_QUALITY`, `fn:adObservationStorageKey`, `fn:giftSubAppHistoryStorageKey`, `fn:officialGiftPointsAggregateStorageKey`, `fn:tailStorageKey`, `fn:watchSnapshotStorageKey`
+- 書くキー: `KEY_GIFT_EFFECT_DIAG`, `KEY_VENUE_EFFECT_SOUND_PRESENCE`, `KEY_VENUE_HEADER_EXTRAS`, `KEY_VENUE_LIVE_OPEN`, `KEY_VENUE_MAXIMIZED`, `KEY_VENUE_PICKUP_POS`, `KEY_VENUE_SEATS_DIAG`, `KEY_VENUE_USER_SCALE`, `KEY_VOICE_DIAG`
+- 読むキー: `KEY_EFFECT_SOUND_ENABLED`, `KEY_LANE_MIRROR`, `KEY_LIVE_BROADCASTER_CTX`, `KEY_USER_COMMENT_PROFILE_CACHE`, `KEY_VENUE_HEADER_EXTRAS`, `KEY_VENUE_MAXIMIZED`, `KEY_VENUE_PICKUP_POS`, `KEY_VENUE_USER_SCALE`, `KEY_VOICE_QUALITY`, `fn:adObservationStorageKey`, `fn:giftSubAppHistoryStorageKey`, `fn:officialGiftPointsAggregateStorageKey`, `fn:tailStorageKey`, `fn:watchSnapshotStorageKey`
 
 ## 構成ファイル（import 到達・最大40件表示）
 
@@ -36,6 +36,7 @@ graph LR
   n_venue --> n_src_extension_venueHeaderFoldMount_js["extension/venueHeaderFoldMount.js"]:::shared
   n_venue --> n_src_extension_venueInfluenceMark_js["extension/venueInfluenceMark.js"]:::shared
   n_venue --> n_src_extension_venueKeyScroll_js["extension/venueKeyScroll.js"]:::shared
+  n_venue --> n_src_extension_venueMaximize_js["extension/venueMaximize.js"]:::shared
   n_venue --> n_src_extension_venueMoveDrag_js["extension/venueMoveDrag.js"]:::shared
   n_venue --> n_src_extension_venueOfficialBoard_js["extension/venueOfficialBoard.js"]:::shared
   n_venue --> n_src_extension_venuePickupDrag_js["extension/venuePickupDrag.js"]:::shared
@@ -52,8 +53,7 @@ graph LR
   n_venue --> n_src_extension_voiceStreamAudio_js["extension/voiceStreamAudio.js"]:::shared
   n_venue --> n_src_extension_voiceTestHook_js["extension/voiceTestHook.js"]:::shared
   n_venue --> n_src_extension_voicevoxGuideMount_js["extension/voicevoxGuideMount.js"]:::shared
-  n_venue --> n_src_lib_abema_abParse_js["lib/abema/abParse.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 334 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 336 ファイル省略（全件は storage-bus.md / metafile 参照）。

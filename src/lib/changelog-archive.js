@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2514',
+    date: '2026-12-17',
+    summary: 'YouTube のマーケ分析のメンバーギフトを横の欄の数にそろえました',
+    platforms: Object.freeze(['youtube']),
+    items: Object.freeze([
+      'YouTube のマーケ分析「この配信の記録」で、メンバーシップギフトを Twitch の言葉「ギフトサブ」ではなく横の欄と同じ「メンバーギフト」で出すようにしました',
+      '10件まとめて贈ったギフトは、マーケ分析でも 1件ではなく横の欄と同じ 10件と数えるようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2513',
     date: '2026-12-17',
     summary: 'マーケ分析で配信者本人を数えないようにしました',

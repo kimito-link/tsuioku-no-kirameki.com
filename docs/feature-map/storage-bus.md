@@ -182,6 +182,7 @@
 | `KEY_VENUE_EFFECT_SOUND_PRESENCE` | extension/venueBar.js | — |
 | `KEY_VENUE_HEADER_EXTRAS` | extension/venueHeaderFoldMount.js | extension/venueHeaderFoldMount.js |
 | `KEY_VENUE_LIVE_OPEN` | extension/venueBar.js | — |
+| `KEY_VENUE_MAXIMIZED` | extension/venueMaximize.js | extension/venueMaximize.js |
 | `KEY_VENUE_PICKUP_POS` | extension/venuePickupDrag.js | extension/venuePickupDrag.js |
 | `KEY_VENUE_SEATS_DIAG` | extension/venueBar.js | extension/status-entry.js |
 | `KEY_VENUE_USER_SCALE` | extension/venueUserScale.js | extension/venueUserScale.js |
