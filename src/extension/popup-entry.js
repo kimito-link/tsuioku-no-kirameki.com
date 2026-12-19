@@ -6688,7 +6688,7 @@ function renderStoryUserLane() {
     : [];
   buckets.ad = [...adPicks];
   // v0.1.1562: 鍵(laneSig / picked)は従来の buckets から作る=stats では再描画しない。鏡と paint にだけ stats 付きを渡す。
-  const bucketsWithStats = withLaneTileStats(buckets); stampStoryLaneInfluence([].concat(bucketsWithStats.link, bucketsWithStats.gift, bucketsWithStats.ad, bucketsWithStats.konta, bucketsWithStats.tanu), STORY_SOURCE_STATE.liveId);
+  const bucketsWithStats = withLaneTileStats(buckets); stampStoryLaneInfluence([].concat(bucketsWithStats.link, bucketsWithStats.gift, bucketsWithStats.ad, bucketsWithStats.konta, bucketsWithStats.tanu), STORY_SOURCE_STATE.liveId); readMissingRankInfluence([].concat(bucketsWithStats.link, bucketsWithStats.gift, bucketsWithStats.ad, bucketsWithStats.konta).map((r) => ({ userKey: String(r?.entry?.userId || '') }))); // レーンの顔も、控えの無いニコニコの人は取りにいく
   const laneSig = storyUserLaneRenderSignature(
     liveId,
     laneScheme,
