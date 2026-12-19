@@ -2815,7 +2815,7 @@ export function mountVenueBarButton(options = {}) {
     const videoEl = largestVisibleVideo(isStandalone ? [safeArea] : undefined);
     const video = videoEl ? videoEl.getBoundingClientRect() : null;
     const at = venuePickupPlacement(video, stageLayout.getBoundingClientRect());
-    const width = venuePickupDisplayWidth(video ? video.width : 0, window.innerWidth);
+    const width = pickupDrag.scaleWidth(venuePickupDisplayWidth(video ? video.width : 0, window.innerWidth)); // 大きさのボタンで広げた分(venuePickupDrag.js)
     if (width > 0) pickupEls.root.style.setProperty('width', `${width}px`, 'important');
     else pickupEls.root.style.removeProperty('width');
     pickupDrag.watch(videoEl);
