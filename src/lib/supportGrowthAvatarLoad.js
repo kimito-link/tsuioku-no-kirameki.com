@@ -12,10 +12,11 @@ import { isSiteDefaultSilhouetteUrl, noAvatarFace } from './avatarFallbackFromUr
 export { avatarFallbackFaceForUrl } from './avatarFallbackFromUrl.js';
 
 /**
+ * 覚え(failedKeys / succeededKeys)の鍵。ガードの外(faceImg.js)からも同じ鍵で引けるように出す。
  * @param {string} url
  * @returns {string}
  */
-function defaultUrlKey(url) {
+export function avatarUrlKey(url) {
   const s = String(url || '').trim();
   if (!s) return '';
   try {
@@ -124,7 +125,7 @@ export function createSupportAvatarLoadGuard(options) {
     return noAvatarFace() || s;
   };
   const urlKeyFn =
-    typeof options?.urlKey === 'function' ? options.urlKey : defaultUrlKey;
+    typeof options?.urlKey === 'function' ? options.urlKey : avatarUrlKey;
   // venue-avatar-stale-mirror-DESIGN.md §C-1b/§G-7: 既定は null=従来の恒久負キャッシュ
   //   (popup互換)。指定した呼び出し元(会場)だけがopt-inでTTL+バックオフ再プローブを得る。
   const retryPolicy =
