@@ -228,12 +228,14 @@ export const ATMOSPHERE_COMPACT_CSS = `
     font-size: 11px;
     font-weight: 800;
   }
-  .nlsb-atm--slim .nlsb-atm-slim__chips {
+  .nlsb-atm--slim .nlsb-atm-slim__chips,
+  .nlsb-header > .nlsb-atm-slim__chips {
     flex: 0 0 auto;
     display: inline-flex;
     gap: 4px;
   }
-  .nlsb-atm--slim .nlsb-atm-slim__chip {
+  .nlsb-atm--slim .nlsb-atm-slim__chip,
+  .nlsb-header > .nlsb-atm-slim__chips > .nlsb-atm-slim__chip {
     padding: 1px 7px;
     border-radius: 999px;
     background: rgba(255, 216, 138, 0.14);

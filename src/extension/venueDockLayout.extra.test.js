@@ -1,6 +1,6 @@
 /** @vitest-environment happy-dom */
 import { describe, expect, it } from 'vitest';
-import { placeVenueDock, VENUE_DOCK_LAYOUT_CSS } from './venueDockLayout.js';
+import { arrangeVenueBottomChrome, placeVenueDock, VENUE_DOCK_LAYOUT_CSS } from './venueDockLayout.js';
 
 /**
  * venueDockLayout.extra.test.js
@@ -187,5 +187,29 @@ describe('VENUE_DOCK_LAYOUT_CSS', () => {
     expect(VENUE_DOCK_LAYOUT_CSS.match(/grid-area:\s*seats;/g)).toHaveLength(2);
     expect(VENUE_DOCK_LAYOUT_CSS.match(/grid-area:\s*top;/g)).toHaveLength(1);
     expect(VENUE_DOCK_LAYOUT_CSS.match(/grid-area:\s*compose;/g)).toHaveLength(1);
+  });
+});
+
+describe('arrangeVenueBottomChrome の話題チップ', () => {
+  it('場の空気が描き直されても、「ほか」の話題チップは増えず最新の1組だけ', async () => {
+    const seating = el('div', 'nlsb-seating');
+    const header = el('div', 'nlsb-header');
+    header.append(el('div', 'nlsb-stat-strip'));
+    const atm = el('div', 'nlsb-atm nlsb-atm--slim');
+    const chipsHtml = (w) => `<span class="nlsb-atm-slim__tag">場の空気</span><span class="nlsb-atm-slim__chips"><span class="nlsb-atm-slim__chip">${w}</span></span>`;
+    atm.innerHTML = chipsHtml('オーイエス');
+    seating.append(header, atm, el('div', 'nlsb-seats'));
+    document.body.append(seating);
+    arrangeVenueBottomChrome(seating);
+    for (const w of ['ハイエース', 'イキ魔界', 'オーイエス']) {
+      atm.innerHTML = chipsHtml(w);
+      header.querySelector('.nlsb-stat-strip').textContent = w; // 数字の帯の描き直し(header の中の変化)で並べ直しが走る
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    const moved = header.querySelectorAll(':scope > .nlsb-atm-slim__chips');
+    expect(moved.length).toBe(1);
+    expect(moved[0].textContent).toBe('オーイエス');
+    expect(atm.querySelector('.nlsb-atm-slim__chips')).toBeNull();
+    seating.remove();
   });
 });
