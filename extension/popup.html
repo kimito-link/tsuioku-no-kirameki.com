@@ -8601,26 +8601,6 @@
         line-height: 1.4;
       }
 
-      .nl-compose-send-row {
-        margin-top: 8px;
-        display: flex;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 6px;
-      }
-
-      .nl-compose-send-actions {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: stretch;
-        gap: 8px;
-      }
-
-      .nl-compose-send-row #postCommentBtn {
-        flex: 1 1 132px;
-        min-width: min(100%, 132px);
-      }
-
       /* 0.1.12 (C): 盛り上げワード パレット。デフォルトはアイコンボタン 1 個だけで
          レイアウトを変えない。押下時のみ chip ポップオーバーが上方向に開く。 */
       .nl-cheer-palette-wrapper {
@@ -8872,12 +8852,6 @@
 
       .nl-compose-send-row #postStatus {
         min-width: 0;
-      }
-
-      .nl-compose-send-actions .nl-compose-quick-toolbar {
-        flex: 1 1 220px;
-        min-width: min(100%, 200px);
-        margin-top: 0;
       }
 
       .nl-compose-quick-toolbar {
@@ -12830,7 +12804,10 @@
         class="nl-comment-compose nl-comment-compose--primary"
         aria-label="コメント投稿"
       >
-        <textarea id="commentInput" maxlength="250" placeholder="ここにコメントを書いて送信" aria-label="コメント本文（250文字まで）"></textarea>
+        <div class="nl-comment-compose__field">
+          <textarea id="commentInput" maxlength="75" placeholder="ここにコメントを書いて送信" aria-label="コメント本文（75文字まで）"></textarea>
+          <output class="nl-comment-compose__counter" id="commentCharCounter" aria-label="残り文字数">残り 75</output>
+        </div>
         <div
           id="commentKindnessPopover"
           class="nl-comment-kindness"

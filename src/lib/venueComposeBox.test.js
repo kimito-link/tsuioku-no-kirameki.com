@@ -35,6 +35,26 @@ describe('会場から発言する入力欄', () => {
     await tick();
     expect(post).not.toHaveBeenCalled();
   });
+  it('公式コメント欄の maxlength を使って上限と残り文字数を表示する', () => {
+    document.body.innerHTML = '<textarea aria-label="コメント本文" maxlength="69"></textarea>';
+    const form = createVenueComposeBox(async () => ({ ok: true }), { doc: document, platform: 'youtube' });
+    document.body.append(form);
+    const input = /** @type {HTMLInputElement} */ (form.querySelector('.nlsb-compose-input'));
+    const counter = form.querySelector('.nlsb-compose-counter');
+    expect(input.maxLength).toBe(69);
+    expect(counter?.textContent).toBe('残り 69');
+    input.value = 'hello';
+    input.dispatchEvent(new Event('input'));
+    expect(counter?.textContent).toBe('残り 64');
+    document.body.innerHTML = '';
+  });
+  it('上限の分からないサービスには数字を表示しない', () => {
+    document.body.innerHTML = '';
+    const form = createVenueComposeBox(async () => ({ ok: true }), { doc: document, platform: 'tiktok' });
+    const input = /** @type {HTMLInputElement} */ (form.querySelector('.nlsb-compose-input'));
+    expect(input.maxLength).toBe(-1);
+    expect(form.querySelector('.nlsb-compose-counter')?.hidden).toBe(true);
+  });
   it('打っているキーは会場やページへ伝えない', () => {
     const form = createVenueComposeBox(async () => ({ ok: true }));
     document.body.append(form);
