@@ -634,6 +634,9 @@ export const KEY_VENUE_HEADER_EXTRAS = 'nls_venue_header_extras_v1';
 /** 会場の箱の大きさ。小・普通・大・特大の id。未保存は普通（今までと同じ高さ）。 */
 export const KEY_VENUE_USER_SCALE = 'nls_venue_user_scale_v1';
 
+/** 会場を高さ全部に広げる最大化フラグ。true = 最大化。未保存と false は既定の高さ。 */
+export const KEY_VENUE_MAXIMIZED = 'nls_venue_maximized_v1';
+
 /** @param {unknown} raw */
 export function isVenueButtonVisible(raw) {
   return raw !== false;
