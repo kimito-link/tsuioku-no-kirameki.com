@@ -52,6 +52,15 @@ export const VENUE_INFLUENCE_CSS = `
     background: #8a6410;
     color: #fff8e6;
     font-weight: 700;
+  }
+  .nl-reply-author .nlsb-speech-count {
+    flex: none;
+    margin-left: 2px;
+    font-size: 10px;
+    color: #475569;
+  }
+  .nl-reply-author .nlsb-speech-count.is-gold {
+    color: #fff8e6;
   }`;
 
 /**
@@ -96,6 +105,30 @@ function refreshSpeechCount(panel, uid, markFor, entry) {
 }
 
 /**
+ * 返信した人の名前の後ろに人数を付ける。控えに無ければ外す。
+ * @param {Array<{ line: HTMLElement, person: unknown }>} refs
+ * @param {(entry: unknown) => { label: string, gold: boolean } | null} markFor
+ */
+function patchReplyLines(refs, markFor) {
+  for (const ref of refs) {
+    const name = ref.line.querySelector('.nl-reply-author__name');
+    if (!name) continue;
+    const mark = markFor(ref.person);
+    let el = name.nextElementSibling?.classList.contains('nlsb-speech-count') ? name.nextElementSibling : null;
+    if (!mark) {
+      if (el) el.remove();
+      continue;
+    }
+    if (!el) {
+      el = ref.line.ownerDocument.createElement('span');
+      name.insertAdjacentElement('afterend', el);
+    }
+    el.className = mark.gold ? 'nlsb-speech-count is-gold' : 'nlsb-speech-count';
+    if (el.textContent !== mark.label) el.textContent = mark.label;
+  }
+}
+
+/**
  * @param {Array<{ tile?: HTMLElement, person?: { entry?: unknown } }> | null | undefined} refs
  * @param {(entry: unknown) => { label: string, gold: boolean } | null} markFor
  */
@@ -136,6 +169,8 @@ export function createVenueInfluenceMark(hooks) {
   let speechEntry = null;
   /** @type {{ tile: HTMLElement, person: unknown }[]} */
   let tileRefs = [];
+  /** @type {{ line: HTMLElement, person: unknown }[]} */
+  let replyRefs = [];
   /** @type {Array<{ tile: HTMLElement, person: unknown }>} */
   let topTileRefs = [];
   /** レーンの行は YouTube の UC… などの ID を持つ。応援者トップの人は持たないので、同じ人の行から借りる */
@@ -257,6 +292,16 @@ export function createVenueInfluenceMark(hooks) {
     },
     beginTiles() {
       tileRefs = [];
+      replyRefs = [];
+    },
+    /**
+     * @param {HTMLElement} line 返信の1行
+     * @param {unknown} person
+     */
+    noteReplyLine(line, person) {
+      if (!(line instanceof HTMLElement)) return;
+      replyRefs.push({ line, person });
+      patchReplyLines([{ line, person }], markFor);
     },
     /** @param {Array<{ tile: HTMLElement, person: unknown }>} refs 応援者トップの顔(席とは別に作り直される) */
     setTopTiles(refs) {
@@ -278,6 +323,7 @@ export function createVenueInfluenceMark(hooks) {
       refreshSpeechCount(panel, speechUid, markFor, speechEntry);
       patchInfluenceTiles(tileRefs, markFor);
       patchInfluenceTiles(topRefsWithLaneIds(), markFor);
+      patchReplyLines(replyRefs, markFor);
     },
     /**
      * 既にある席の数字だけを追従する。席の作り直しはしない。
@@ -392,6 +438,15 @@ export function noteVenueTile(tile, person) {
   venueMark().noteTile(tile, person);
   // 2026-12-17: 動画の会場の席は、覚えた直後に控えの人数を付ける（次の控えの変化を待たない）
   venueMark().paintCounts(null);
+}
+
+/**
+ * 動画の会場の返信の1行を覚え、控えにある人数を名前の後ろに付ける。
+ * @param {HTMLElement} line
+ * @param {unknown} person
+ */
+export function noteVenueReplyLine(line, person) {
+  venueMark().noteReplyLine(line, person);
 }
 
 /**

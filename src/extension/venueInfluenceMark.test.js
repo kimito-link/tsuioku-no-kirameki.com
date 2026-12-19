@@ -191,6 +191,25 @@ describe('会場の人数', () => {
     expect(tile.querySelector('.nl-influence-tag')?.textContent).toBe('1.2万');
   });
 
+  it('返信した人の名前の後ろにも人数を付け、控えが変わったら追従する', () => {
+    const now = Date.now();
+    const mark = createVenueInfluenceMark({ getLiveId: () => 'lv1' });
+    const line = document.createElement('div');
+    line.innerHTML = '<span class="nl-reply-author"><span class="nl-reply-author__face"></span><a class="nl-reply-author__name" href="#">はなこ</a></span>';
+    mark.beginTiles();
+    mark.noteReplyLine(line, { channelId: 'UCreplyauthorreplyauthor', ytPlatform: 'youtube' });
+    expect(line.querySelector('.nlsb-speech-count')).toBeNull();
+    mark.noteStorage({
+      [INFLUENCE_CACHE_KEY]: { newValue: { 'yt:UCreplyauthorreplyauthor': { count: 1234567, at: now } } },
+      [followerSamplesStorageKey('lv1')]: { newValue: [{ at: now, count: 100000, rounded: false }] },
+    });
+    mark.paintCounts(null);
+    const tag = line.querySelector('.nl-reply-author__name + .nlsb-speech-count');
+    expect(tag?.textContent).toBe('123.4万');
+    mark.paintCounts(null);
+    expect(line.querySelectorAll('.nlsb-speech-count')).toHaveLength(1);
+  });
+
   it('読み上げの設定だけでは席を更新しない', () => {
     const mark = createVenueInfluenceMark({ getLiveId: () => 'lv1' });
     expect(mark.noteStorage({ [INFLUENCE_ANNOUNCE_KEY]: { newValue: true } })).toBe(false);

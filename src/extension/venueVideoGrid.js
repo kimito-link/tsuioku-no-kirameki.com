@@ -4,7 +4,7 @@
 //   材料は呼び出し元(YouTube 版の venue-inline-entry)が渡す動画のボード(横の欄と同じ・新しい取得なし)。
 //   読むのは会場の既存の見回り(pollSpeech → paintStatStrip)に相乗りし、5秒に1回まで。
 //   ★新しいタイマー・Observer・通信は作らない。ライブの会場(getVideoBoard を渡さない・種類が live)は何も変えない。
-import { noteVenueTile } from './venueInfluenceMark.js';
+import { noteVenueReplyLine, noteVenueTile } from './venueInfluenceMark.js';
 import { boxVenueSeatFace } from './venueSeatFaceBox.js';
 import { copyPersonIdentityFields } from '../lib/influentialViewer.js';
 import { buildVideoVenueGridModel, pickVideoGridJumpTarget, isVideoSeatAuthor, VIDEO_GRID_LEGEND, videoGridEmptyHint } from '../lib/videoVenueGrid.js';
@@ -678,6 +678,7 @@ export function createVenueVideoGrid(deps) {
         // 名前のリンクを押しても席の「押したら発言パネル」にしない
         for (const a of line.querySelectorAll('a')) a.addEventListener('click', (e) => e.stopPropagation());
         repBox.appendChild(line);
+        if (r.kind !== 'creator') noteVenueReplyLine(line, { ...r, channelId: r.id, ytPlatform: platform === 'youtube' ? 'youtube' : undefined });
       }
       // 書いた行の数だけ引く(返信の行がまだ読めていない人は「ほか」でなく見出しの件数だけ)
       const rest = seat.replyCount - Math.min(3, list.length);
