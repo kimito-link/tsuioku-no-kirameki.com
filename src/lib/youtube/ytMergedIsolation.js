@@ -18,8 +18,9 @@
 import { SUPPORTER_SHARED_KEY_PREFIX } from '../supporterAccess.js';
 import { INFLUENCE_CACHE_KEY, INFLUENCE_ANNOUNCE_KEY } from '../influentialViewer.js';
 import { SPEECH_STORAGE_PREFIX } from '../platform/speechTranscript.js';
-import { KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS } from '../storageKeys.js';
+import { KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS, KEY_VENUE_PICKUP_SCALE } from '../storageKeys.js';
 import { KEY_POP_USER_SCALE } from '../popHelpers.js';
+import { KEY_VENUE_WINDOW_GEOMETRY } from '../venueWindowGeometry.js';
 
 export const YT_MERGED_KEY_PREFIX = 'ytm:';
 export const YT_OWN_IDB_NAME = 'yt_kirameki_db';
@@ -78,7 +79,9 @@ export const YT_MERGED_SHARED_KEY_PREFIXES = Object.freeze([SUPPORTER_SHARED_KEY
 //   動画ページの入口・他サービスの入口は「ytm:」付き)と読む画面(popup.html は素、yt-sidepanel.html は「ytm:」付き)が
 //   食い違って POP・会場・レポートに出なかったので、置き場を素のキー 1 つに決める。
 // 横の欄の「大きさ」も素のキー1つ(仕切りで開き直したあと普通に戻っていた)。
-export const YT_MERGED_SHARED_KEYS = Object.freeze([KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS, INFLUENCE_CACHE_KEY, INFLUENCE_ANNOUNCE_KEY, KEY_POP_USER_SCALE]);
+// 会場の PICK UP の大きさも素のキー1つ(目の悪い人が一度決めたら、どのサービスの会場でも同じ大きさ)。
+// 会場の別ウィンドウの形も、開く側(SW)と覚える側(画面)で同じ置き場にする。
+export const YT_MERGED_SHARED_KEYS = Object.freeze([KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS, INFLUENCE_CACHE_KEY, INFLUENCE_ANNOUNCE_KEY, KEY_POP_USER_SCALE, KEY_VENUE_PICKUP_SCALE, KEY_VENUE_WINDOW_GEOMETRY]);
 
 /** @param {string} s */
 function isSharedKey(s) {

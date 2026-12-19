@@ -820,3 +820,13 @@ describe('influenceKeysForPerson', () => {
       .toEqual(['tw:@sample_login']);
   });
 });
+
+describe('influencePairsFromFollowCache', () => {
+  it('フォローの控えにだけ人数がある人を写す', async () => {
+    const { influencePairsFromFollowCache } = await import('./influentialViewer.js');
+    const now = Date.now();
+    const follow = { 55462986: { followerCount: 8 }, 111: { followerCount: 5 }, 222: {} };
+    const influence = { 'nico:111': { count: 5, at: now } };
+    expect(influencePairsFromFollowCache(['55462986', '111', '222', '333'], follow, influence, now)).toEqual([{ key: 'nico:55462986', count: 8 }]);
+  });
+});

@@ -4,7 +4,7 @@
  * - 初回インストール/ブラウザ起動時: 既存 watch タブへ注入して即利用可能にする
  * - 拡張更新時: 既存 watch タブをリロードし、古い extension context を残さない
  */
-// nls-sw-fingerprint: e8f875f65ba2
+// nls-sw-fingerprint: 7cae940f9dc3
 
 // @ts-nocheck — service worker; Chrome API と動的インデックスが多く checkJs コストが高い
 // 2026-12-07: Chrome が「この service worker はもう止まった」と判断した後に届いた API 呼び出しは、
@@ -2370,6 +2370,27 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 });
 
 const OPEN_VENUE_MESSAGE_TYPE = 'NLS_OPEN_VENUE';
+// src/lib/venueWindowGeometry.js と同じ判定(background は import 不可の手書き)。直すときは両方。
+const VENUE_WINDOW_GEOMETRY_KEY = 'nls_venue_window_geometry_v1';
+function buildVenueWindowOptions(url, saved) {
+  const o = saved && typeof saved === 'object' ? saved : {};
+  const int = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : null);
+  const w = int(o.width);
+  const h = int(o.height);
+  const left = int(o.left);
+  const top = int(o.top);
+  const opts = {
+    url,
+    type: 'popup',
+    width: w !== null && w >= 320 && w <= 8000 ? w : 1000,
+    height: h !== null && h >= 240 && h <= 8000 ? h : 720
+  };
+  if (left !== null && top !== null && Math.abs(left) < 8000 && Math.abs(top) < 8000) {
+    opts.left = left;
+    opts.top = top;
+  }
+  return opts;
+}
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || msg.type !== OPEN_VENUE_MESSAGE_TYPE) return undefined;
@@ -2393,8 +2414,15 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   const url = lv ? `${base}?lv=${lv}` : base;
   (async () => {
     try {
-      // 映像セーフエリア＋ひな壇を確保するため、少し広めのウィンドウで開く
-      await chrome.windows.create({ url, type: 'popup', width: 1000, height: 720 });
+      // 映像セーフエリア＋ひな壇を確保するため、少し広めのウィンドウで開く。
+      // 2026-12-19: 前に置いた場所と大きさで開く(別のモニターにも)。判定は src/lib/venueWindowGeometry.js の写し。
+      let g = null;
+      try {
+        g = (await chrome.storage.local.get(VENUE_WINDOW_GEOMETRY_KEY))[VENUE_WINDOW_GEOMETRY_KEY];
+      } catch {
+        /* 読めなければ今までの大きさ */
+      }
+      await chrome.windows.create(buildVenueWindowOptions(url, g));
       reply({ ok: true });
     } catch (err) {
       reply({ ok: false, error: String(err && err.message) });

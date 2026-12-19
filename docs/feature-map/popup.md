@@ -30,6 +30,7 @@ graph LR
   n_popup --> n_src_extension_chProgramReadIdStore_js["extension/chProgramReadIdStore.js"]:::shared
   n_popup --> n_src_extension_emotionColorOverrideBind_js["extension/emotionColorOverrideBind.js"]:::shared
   n_popup --> n_src_extension_hydrateNicoVideoVenueMore_js["extension/hydrateNicoVideoVenueMore.js"]
+  n_popup --> n_src_extension_influenceCacheClient_js["extension/influenceCacheClient.js"]:::shared
   n_popup --> n_src_extension_nico_timeshift_surface_js["extension/nico-timeshift-surface.js"]:::shared
   n_popup --> n_src_extension_pageCaptureGaugePaint_js["extension/pageCaptureGaugePaint.js"]
   n_popup --> n_src_extension_popup_attachAiDiagButtonHandler_js["extension/popup/attachAiDiagButtonHandler.js"]
@@ -52,8 +53,7 @@ graph LR
   n_popup --> n_src_extension_popup_wirePanelVoiceReadingButton_js["extension/popup/wirePanelVoiceReadingButton.js"]
   n_popup --> n_src_extension_popup_wirePopHelpers_js["extension/popup/wirePopHelpers.js"]
   n_popup --> n_src_extension_popup_wirePopKeyboardScroll_js["extension/popup/wirePopKeyboardScroll.js"]
-  n_popup --> n_src_extension_popup_wireVoiceChorusToggle_js["extension/popup/wireVoiceChorusToggle.js"]
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 675 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 679 ファイル省略（全件は storage-bus.md / metafile 参照）。
