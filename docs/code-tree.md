@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 20 / 1695 件
+## ⚠️ 役割コメントが無いソース 20 / 1696 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1311,7 +1311,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3605)
+- 📁 **src/** (3608)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1783,7 +1783,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3150)
+  - 📁 **lib/** (3153)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3027,6 +3027,8 @@
     - `externalFetchCells.test.js`
     - `externalLinksSectionHtml.js` — v0.1.812(星野ロミ式コンポーネント化・第5弾): buildHtmlReportDocument 内の
     - `externalLinksSectionHtml.test.js`
+    - `faceImg.js` — 顔の img に何を出すかを1か所で決める(PICK UP の顔・応援の段の顔)。
+    - `faceImg.test.js`
     - `failOpenGuardCensus.test.js`
     - `fanLink.extra.test.js`
     - `fanLink.js` — 【層】L0 判定層(純粋関数)
@@ -4667,6 +4669,7 @@
     - `venuePanelLifecycle.wiring.test.js`
     - `venuePickupBanner.js` — 会場モードの「ピックアップ枠」(BSP風・v0.1.1230)。
     - `venuePickupBanner.test.js`
+    - `venuePickupBannerFace.test.js`
     - `venuePickupPlayback.js` — 会場の PICK UP を「声が鳴り始めたコメント」に合わせる判定(純粋)。
     - `venuePickupPlayback.test.js`
     - `venuePickupRing.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -5007,7 +5010,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (145)
+- 📁 **tests/** (146)
   - 📁 **contract/** (11)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5020,7 +5023,7 @@
     - `storyDiagMirrorPublish.test.js`
     - `streamerFollowerCountWiring.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (129)
+  - 📁 **e2e/** (130)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5057,6 +5060,7 @@
     - `event-current-rank-display.spec.js`
     - `extension-interaction.spec.js`
     - `extension-recording.spec.js`
+    - `face-flicker-gate.spec.js`
     - `fixtures.js` — e2e テスト共通の土台(拡張をロードした Chromium 起動・test/expect の再エクスポート)。
     - `gift-history-live-source.spec.js`
     - `gift-history-points-ranking.spec.js`
