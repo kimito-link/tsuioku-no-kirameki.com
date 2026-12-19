@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 18 / 1683 件
+## ⚠️ 役割コメントが無いソース 20 / 1689 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -38,6 +38,8 @@
 - `scripts/lib/e2e-flake-policy.mjs`
 - `src/extension/statusOtherServicesDump.js`
 - `src/extension/voice-native-guide-entry.js`
+- `src/lib/commentCharacterLimit.js`
+- `src/lib/commentComposeLayout.js`
 - `src/lib/laneDomSelfMeasure.js`
 - `src/lib/liveLaneBuckets.js`
 - `src/lib/marketingAggregate.js`
@@ -1309,7 +1311,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3583)
+- 📁 **src/** (3594)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1346,8 +1348,8 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (242)
-    - 📁 **popup/** (40)
+  - 📁 **extension/** (245)
+    - 📁 **popup/** (42)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
         - `devMonitorExport.test.js`
@@ -1379,6 +1381,8 @@
       - `wireModerationActions.test.js`
       - `wireMoodPrefsControls.js` — 詳細設定「場の空気」の2つのチェック(正本の値は moodPrefs.js)。
       - `wirePanelVoiceReadingButton.js` — パネルの「読み上げ」を会場と同じ ON/OFF にする。
+      - `wirePopHelpers.js` — 横の欄(POP)の補助ボタン列(りんくさん指定 2026-12-17):
+      - `wirePopHelpers.test.js`
       - `wirePopKeyboardScroll.js` — 横の欄(POP)をキーボードで上下できるようにする。
       - `wirePopKeyboardScroll.test.js`
       - `wireVoiceChorusToggle.js` — ポップアップの「合唱」の配線(2026-11-12)。
@@ -1547,6 +1551,7 @@
     - `venueOfficialBoard.test.js`
     - `venuePickupDrag.js` — v0.1.1899 PICK UP の吹き出しをドラッグで動かし、位置を覚える(りんく「ドラッグでうごかせるようにしておきたい」)。
     - `venuePickupVoice.js` — 会場の PICK UP を、声が鳴り始めたコメントへ切り替える配線。
+    - `venuePopToggleMessage.js` — 横の欄(POP)の補助ボタンから、ページの会場モードを開く・ページ内パネルを閉じる。
     - `venueSeatDisplayOrder.wiring.test.js`
     - `venueSeatDrag.js` — 席の上を押したまま動かすと会場が縦に送れる。判定は lib の venueDragScroll.js。
     - `venueSeatFaceBox.js` — 会場の席の顔(<img>)を小さな箱で包み、顔画像が届くたび・顔の見た目が切り替わるたびに会場全体が組み直されるのを止める
@@ -1774,7 +1779,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3137)
+  - 📁 **lib/** (3143)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2688,9 +2693,12 @@
     - `comeviewWindowGeometry.test.js`
     - `comeviewWindowPlacement.js` — 会場の「コメビュ」で開く別窓の位置と高さ。
     - `comeviewWindowPlacement.test.js`
+    - `commentCharacterLimit.js` — ⚠️ 役割コメント無し
+    - `commentCharacterLimit.test.js`
     - `commentChunkModeFailOpen.wiring.test.js`
     - `commentChunkStore.js` — v0.1.509: コメント本体の「追記専用チャンク分割」純関数群＋ストレージ orchestration。
     - `commentChunkStore.test.js`
+    - `commentComposeLayout.js` — ⚠️ 役割コメント無し
     - `commentComposeShortcuts.extra.test.js`
     - `commentComposeShortcuts.js` — コメント欄の Enter 系キーで送信するか／既定動作に任せるか。
     - `commentComposeShortcuts.test.js`
@@ -3896,6 +3904,9 @@
     - `pollUntil.extra.test.js`
     - `pollUntil.js` — 再読み込み直後など DOM が遅れて現れるまで待つ（純粋な間隔ポーリング）
     - `pollUntil.test.js`
+    - `popHelpers.js` — 横の欄(POP)の補助ボタン列の純関数。
+    - `popHelpers.test.js`
+    - `popInnerScrollbar.test.js`
     - `popScrollKeyForward.js` — 横の欄(POP)の外に焦点があるときのスクロールキーを、POP の中へ転送する決まり。
     - `popScrollKeyForward.test.js`
     - `popupAiDiagOrchestrator.js` — v0.1.211: popup「AI 診断」ボタンのオーケストレータ純関数。
@@ -4382,8 +4393,6 @@
     - `supportTimelineGuard.test.js`
     - `supportTimelineHtml.js` — 応援タイムラインの行 HTML を純粋に組み立てる（v0.1.340）。
     - `supportTimelineHtml.test.js`
-    - `supportVisualExpanded.js` — 応援ビジュアル（アイコン列・グリッド・診断）の開閉を storage に保存するときの正規化。
-    - `supportVisualExpanded.test.js`
     - `supportVisualStoryCopy.js` — アイコン列・診断ブロックで共有する文言（二重定義防止）。
     - `supportVisualStoryCopy.test.js`
     - `supporterAccess.js` — 【層】L1 拡張の画面から呼ぶ部品(chrome.storage と fetch を外から受け取る=試験で差し替えられる)
@@ -4701,6 +4710,8 @@
     - `venueStoryDiagMirrorPanel.js` — ⚠️ 役割コメント無し
     - `venueStoryDiagMirrorPanel.test.js`
     - `venueTanuLane.wiring.test.js`
+    - `venueTextBand.js` — 動画の上で半透明の会場の文字を読ませる「文字の後ろの暗い帯」。
+    - `venueTextBand.test.js`
     - `venueTileCountCensus.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `venueTileCountCensus.test.js`
     - `venueTileCountCensusWiring.wiring.test.js`
@@ -4937,7 +4948,7 @@
     - `yieldToBrowserPaint.js` — 【層】L0 判定層(依存ゼロ・chrome.* 非依存)
     - `yukkuriBroadcastSummary.js` — 放送終了後の HTML レポート / マーケ分析の頭にくる「ゆっくり解説風」要約セクション。
     - `yukkuriBroadcastSummary.test.js`
-  - 📁 **server/** (30)
+  - 📁 **server/** (32)
     - `apiGuard.js` — global process -- サーバー(Vercel 関数)専用の部品。api/ と同じく env を読む
     - `apiGuard.test.js`
     - `billingApi.js` — global process, Buffer -- サーバー(Vercel 関数)専用の部品。api/ と同じく env を読む
@@ -4968,6 +4979,8 @@
     - `streamerTotals.test.js`
     - `supporterTotals.js` — 総合ランキング(ニコ生・ギフト/広告/コメント)の足し算。純関数だけ(I/O は api/live-ranking.js)。
     - `supporterTotals.test.js`
+    - `upstashBandwidth.test.js`
+    - `upstashReadCache.js` — Upstash 読み取りの「関数インスタンス内メモリキャッシュ」(2026-12-19・Upstash 無料枠 月10GB 超過の対策)。
   - 📁 **shared/** (7)
     - 📁 **avatar/** (3)
       - `avatarUrlGuard.js` — avatar URL 比較・抽出・整合性判定の純粋関数群（shared レイヤ）。
@@ -4983,7 +4996,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (142)
+- 📁 **tests/** (143)
   - 📁 **contract/** (11)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -4996,7 +5009,7 @@
     - `storyDiagMirrorPublish.test.js`
     - `streamerFollowerCountWiring.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (126)
+  - 📁 **e2e/** (127)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5020,6 +5033,7 @@
     - `card-count-no-overflow.spec.js`
     - `card-freshness-note.spec.js`
     - `comeview-all-platforms.spec.js`
+    - `comment-compose-responsive.spec.js`
     - `comment-post.spec.js`
     - `comment-send-ctx-invalidated-recovery.spec.js`
     - `comment-ticker-render.spec.js`
