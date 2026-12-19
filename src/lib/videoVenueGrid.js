@@ -275,6 +275,7 @@ export function buildVideoVenueGridModel(board, opts = {}) {
           text: safeSlice(String(x.text || '').replace(/\s+/g, ' ').trim(), 140),
           kind: /** @type {'creator' | 'viewer'} */ (x.kind === 'creator' || x.isCreator === true ? 'creator' : 'viewer'),
           ...(String(x.handle || '').trim() ? { handle: String(x.handle).trim() } : {}),
+          ...(/^https:\/\//i.test(String(x.channelUrl || '')) ? { channelUrl: String(x.channelUrl).trim() } : {}),
           ...(/^https:\/\//i.test(String(x.avatarUrl || '')) ? { avatarUrl: String(x.avatarUrl) } : {}),
           ...(x.verified === true ? { verified: true } : {}),
         }));

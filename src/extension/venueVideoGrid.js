@@ -221,7 +221,8 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
   }
   .nlsb-vgrid .nlsb-vgrid-replies-head { font-weight: 700; color: #1d4ed8; margin-bottom: 2px; }
   .nlsb-vgrid .nlsb-vgrid-reply { margin-top: 3px; overflow-wrap: anywhere; }
-  .nlsb-vgrid .nlsb-vgrid-reply-text { display: block; padding-left: 22px; }
+  .nlsb-vgrid .nlsb-vgrid-reply .nl-reply-author__face { width: 28px; height: 28px; font-size: 13px; }
+  .nlsb-vgrid .nlsb-vgrid-reply-text { display: block; padding-left: 32px; }
   .nlsb-vgrid .nlsb-vgrid-replies-more { font-size: 10px; }
 ` + VIDEO_COMMENT_FEED_BAR_CSS + reactionHeatCss('.nlsb-vgrid') + VIDEO_REPLY_AUTHOR_CSS;
 
@@ -675,7 +676,7 @@ export function createVenueVideoGrid(deps) {
           }, { once: true });
         }
         // 名前のリンクを押しても席の「押したら発言パネル」にしない
-        line.querySelector('a')?.addEventListener('click', (e) => e.stopPropagation());
+        for (const a of line.querySelectorAll('a')) a.addEventListener('click', (e) => e.stopPropagation());
         repBox.appendChild(line);
       }
       // 書いた行の数だけ引く(返信の行がまだ読めていない人は「ほか」でなく見出しの件数だけ)

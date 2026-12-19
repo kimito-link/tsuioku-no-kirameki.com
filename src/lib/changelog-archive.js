@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2516',
+    date: '2026-12-17',
+    summary: 'ギフトサブの時刻と単位を見やすくしました',
+    platforms: Object.freeze(['twitch', 'kick']),
+    items: Object.freeze([
+      'Kick のマーケ分析「KICKs とサブスクの時刻」で、まとめ贈りのギフトサブもサブスクと同じ言葉だったので「ギフトサブ N件」と分けて書くようにしました',
+      'Twitch と Kick の横の欄のギフトサブの数を「人」ではなくマーケ分析と同じ「件」で出すようにしました（数は贈ったサブスクの数で、変わりません）',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2515',
     date: '2026-12-17',
     summary: 'マーケ分析のギフトサブの数を横の欄にそろえました',
