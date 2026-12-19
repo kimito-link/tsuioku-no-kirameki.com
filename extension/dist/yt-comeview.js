@@ -19,6 +19,7 @@ ${sourceCol}
 .nl-reply-surface .nl-reply-more{color:#475569}
 .nl-reply-author{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:100%;vertical-align:middle}
 .nl-reply-author__face{flex:none;width:18px;height:18px;border-radius:50%;object-fit:cover;background:#cbd5e1;color:#334155;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;line-height:1}
+.nl-reply-author__face-link{flex:none;display:inline-flex;border-radius:50%}
 .nl-reply-author__name{font-weight:700;font-size:11px;color:#334155;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 a.nl-reply-author__name:hover{text-decoration:underline}
 .nl-reply-author--owner .nl-reply-author__name{padding:0 6px;border-radius:99px;background:#606060;color:#fff}
@@ -64,7 +65,8 @@ a.nl-reply-author__name:hover{text-decoration:underline}
 .nlsb-nvv__replies-head{display:block;font-size:10px;font-weight:700;color:#1d4ed8;margin-bottom:2px}
 .nlsb-nvv__replies-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
 .nlsb-nvv__reply{display:flex;flex-direction:column;gap:1px}
-.nlsb-nvv__reply-text{color:#1f2937;padding-left:22px}
+.nlsb-nvv__reply .nl-reply-author__face{width:28px;height:28px;font-size:13px}
+.nlsb-nvv__reply-text{color:#1f2937;padding-left:32px}
 .nlsb-nvv__reply--more{font-size:10px}
 .nlsb-nvv__legend{margin:6px 0 0;font-size:10px;color:#c9cfda}
 .nlsb-nvv__more{margin:8px 0 0}
