@@ -24,6 +24,17 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2515',
+    date: '2026-12-17',
+    summary: 'マーケ分析のギフトサブの数を横の欄にそろえました',
+    platforms: Object.freeze(['twitch', 'kick', 'youtube']),
+    items: Object.freeze([
+      'Twitch のマーケ分析「この配信の記録」で、まとめ贈りの受け取った人ごとの行まで1件ずつ数えていたので、横の欄と同じく贈ったギフトサブの数にしました',
+      '同じ数を2枚に分けて出していた「贈った件数（記録）」のカードをやめ、「ギフトサブ N件」の1枚にしました（Kick も同じです）',
+      'YouTube の「スーパーチャットとメンバーの時刻」で、メンバーシップギフトを加入と同じ「メンバー」と書いていたので「メンバーギフト N件」と分けました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2514',
     date: '2026-12-17',
     summary: 'YouTube のマーケ分析のメンバーギフトを横の欄の数にそろえました',
