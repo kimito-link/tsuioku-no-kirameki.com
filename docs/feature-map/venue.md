@@ -40,6 +40,7 @@ graph LR
   n_venue --> n_src_extension_venueOfficialBoard_js["extension/venueOfficialBoard.js"]:::shared
   n_venue --> n_src_extension_venuePickupDrag_js["extension/venuePickupDrag.js"]:::shared
   n_venue --> n_src_extension_venuePickupVoice_js["extension/venuePickupVoice.js"]:::shared
+  n_venue --> n_src_extension_venuePopToggleMessage_js["extension/venuePopToggleMessage.js"]:::shared
   n_venue --> n_src_extension_venueSeatDrag_js["extension/venueSeatDrag.js"]:::shared
   n_venue --> n_src_extension_venueSeatFaceBox_js["extension/venueSeatFaceBox.js"]:::shared
   n_venue --> n_src_extension_venueSeatingBackdropDom_js["extension/venueSeatingBackdropDom.js"]:::shared
@@ -52,8 +53,7 @@ graph LR
   n_venue --> n_src_extension_voiceTestHook_js["extension/voiceTestHook.js"]:::shared
   n_venue --> n_src_extension_voicevoxGuideMount_js["extension/voicevoxGuideMount.js"]:::shared
   n_venue --> n_src_lib_abema_abParse_js["lib/abema/abParse.js"]:::shared
-  n_venue --> n_src_lib_accountStatusKind_js["lib/accountStatusKind.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 329 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 334 ファイル省略（全件は storage-bus.md / metafile 参照）。
