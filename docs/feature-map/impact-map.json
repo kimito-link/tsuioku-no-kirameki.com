@@ -4752,6 +4752,18 @@
       ]
     },
     {
+      "file": "src/extension/influenceCacheClient.js",
+      "featureCount": 2,
+      "features": [
+        "content",
+        "popup"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/extension/popScrollKeyForwarders.js",
       "featureCount": 2,
       "features": [
@@ -4981,6 +4993,18 @@
     },
     {
       "file": "src/extension/venueVideoGrid.js",
+      "featureCount": 2,
+      "features": [
+        "content",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/extension/venueWindowRemember.js",
       "featureCount": 2,
       "features": [
         "content",
@@ -5592,6 +5616,18 @@
       ]
     },
     {
+      "file": "src/lib/kick/kickApi.js",
+      "featureCount": 2,
+      "features": [
+        "content",
+        "popup"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/lib/kokenGiftHistoryFetchClient.js",
       "featureCount": 2,
       "features": [
@@ -6012,6 +6048,18 @@
       ]
     },
     {
+      "file": "src/lib/platform/fetchTimeout.js",
+      "featureCount": 2,
+      "features": [
+        "content",
+        "popup"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/lib/platform/venuePagePlatform.js",
       "featureCount": 2,
       "features": [
@@ -6277,6 +6325,18 @@
     },
     {
       "file": "src/lib/thumbSettings.js",
+      "featureCount": 2,
+      "features": [
+        "content",
+        "popup"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/twitcasting/tcPageInfo.js",
       "featureCount": 2,
       "features": [
         "content",
@@ -6996,6 +7056,18 @@
       ]
     },
     {
+      "file": "src/lib/venueWindowGeometry.js",
+      "featureCount": 2,
+      "features": [
+        "content",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/versionMismatch.js",
       "featureCount": 2,
       "features": [
@@ -7277,16 +7349,6 @@
       ],
       "labels": [
         "ポップアップ(応援レーン)"
-      ]
-    },
-    {
-      "file": "src/extension/influenceCacheClient.js",
-      "featureCount": 1,
-      "features": [
-        "content"
-      ],
-      "labels": [
-        "記録エンジン(watchページ常駐)"
       ]
     },
     {
@@ -10030,16 +10092,6 @@
       ]
     },
     {
-      "file": "src/lib/kick/kickApi.js",
-      "featureCount": 1,
-      "features": [
-        "content"
-      ],
-      "labels": [
-        "記録エンジン(watchページ常駐)"
-      ]
-    },
-    {
       "file": "src/lib/kickLivestreams.js",
       "featureCount": 1,
       "features": [
@@ -11407,16 +11459,6 @@
       ],
       "labels": [
         "ポップアップ(応援レーン)"
-      ]
-    },
-    {
-      "file": "src/lib/platform/fetchTimeout.js",
-      "featureCount": 1,
-      "features": [
-        "content"
-      ],
-      "labels": [
-        "記録エンジン(watchページ常駐)"
       ]
     },
     {
@@ -12941,16 +12983,6 @@
     },
     {
       "file": "src/lib/trimMap.js",
-      "featureCount": 1,
-      "features": [
-        "content"
-      ],
-      "labels": [
-        "記録エンジン(watchページ常駐)"
-      ]
-    },
-    {
-      "file": "src/lib/twitcasting/tcPageInfo.js",
       "featureCount": 1,
       "features": [
         "content"
