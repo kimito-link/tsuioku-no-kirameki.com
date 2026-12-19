@@ -19,7 +19,7 @@ async function extensionIdFromContext(context) {
 }
 
 test.describe('popup compose / toolbar-only visibility', () => {
-  test('通常ポップアップでは data-nl-toolbar-only のコメント補助セクションが表示される', async ({
+  test('通常ポップアップではコメント補助セクションと投稿欄が表示される', async ({
     context
   }) => {
     let sw = context.serviceWorkers()[0];
@@ -54,18 +54,15 @@ test.describe('popup compose / toolbar-only visibility', () => {
     });
     await focusMockWatchThenReloadPopup(watch, popup);
     await dismissExtensionUsageTermsGate(popup);
-    await expect(popup.locator('html[data-nl-support-wired]')).toBeAttached({
+    await expect(popup.locator('.nl-stats-bar')).toBeVisible({
       timeout: 15_000
     });
 
-    const display = await popup.evaluate(() => {
-      const el = document.querySelector(
-        'section.nl-comment-compose[data-nl-toolbar-only]'
-      );
-      return el ? globalThis.getComputedStyle(el).display : null;
-    });
-    expect(display, '補助セクションが DOM にある').not.toBeNull();
-    expect(display).not.toBe('none');
+    await expect(
+      popup.locator('section.nl-comment-compose[data-nl-toolbar-only]')
+    ).toBeVisible();
+    await expect(popup.locator('#commentInput')).toBeVisible();
+    await expect(popup.locator('#postCommentBtn')).toBeVisible();
   });
 
   test('inline=1 では data-nl-toolbar-only セクションが非表示', async ({

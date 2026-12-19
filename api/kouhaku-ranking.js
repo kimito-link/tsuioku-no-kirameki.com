@@ -99,7 +99,7 @@ export default async function handler(req, res) {
     return;
   }
 
-  res.setHeader('Cache-Control', 'public, max-age=120');
+  res.setHeader('Cache-Control', 'public, max-age=120, s-maxage=120, stale-while-revalidate=600');
   const event = resolveEvent(query);
   if (!event) {
     res.status(404).json({ ok: false, error: 'unknown-event' });

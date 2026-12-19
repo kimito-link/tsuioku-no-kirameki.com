@@ -252,7 +252,6 @@ import {
   KEY_ANONYMOUS_IDENTICON_ENABLED,
   KEY_FOLD_ANONYMOUS_IN_RANK_STRIP,
   KEY_STORY_GROWTH_COLLAPSED,
-  KEY_SUPPORT_VISUAL_EXPANDED,
   KEY_SUPPORT_TIMELINE_OPEN,
   KEY_USAGE_TERMS_ACK,
   KEY_VOICE_AUTOSEND,
@@ -475,7 +474,6 @@ import {
   summarizeGiftSubAppHistory,
   formatGiftSubAppHistorySummaryLabel
 } from '../lib/formatGiftSubAppHistory.js';
-import { normalizeSupportVisualExpanded, trackSummaryUserToggle } from '../lib/supportVisualExpanded.js';
 import { computeScrollDeltaToRevealInParent } from '../lib/nlMainScrollReveal.js';
 import { createNlMainScrollGuard } from './popup/nlMainScrollGuard.js';
 import { commentComposeKeyAction } from '../lib/commentComposeShortcuts.js';
@@ -13836,15 +13834,6 @@ async function applyRegisteredBooleanSettingsFromStorage() {
   popupBooleanSettingsRegistry.applyFromBag(bag);
 }
 
-/** storage 反映中は details の toggle で永続化しない */
-let suppressSupportVisualTogglePersist = false;
-
-/** toggle handler 自身が persist 中 → onChanged の safeRefresh を抑制 */
-let ownSupportVisualPersistInFlight = false;
-
-/** loadPopupFrameSettings.finally が複数回走る／同一ページで init が重なるとリスナーが二重になり、1クリックで2回トグルして見た目が変わらない */
-let supportVisualUiWired = false;
-
 const _nlMainScrollGuard = createNlMainScrollGuard();
 
 /**
@@ -13901,81 +13890,6 @@ function scrollNorthStarForCharaTrioSlot(slotId) {
   }
 }
 
-/** 開いた直後のレイアウト確定後にコールバック（1フレームでは高さ未反映のことがある） */
-function afterNextLayout(cb) {
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      cb();
-    });
-  });
-}
-
-/** @type {ResizeObserver|null} */
-let supportVisualScrollObserver = null;
-/** @type {number} */
-let supportVisualScrollRaf = 0;
-/** @type {ReturnType<typeof globalThis.setTimeout>|null} */
-let supportVisualResizeDebounceTimer = null;
-
-/**
- * details 展開後、コンテンツ body の高さ変化に追従してスクロール補正する。
- * 応援ビジュアル展開時の body 高さ変化（アイコングリッドの一括再描画など）にも追従できるよう
- * ResizeObserver で監視し、一定時間後に自動 disconnect する。
- * （毎フレーム runScroll すると scrollTop 変更 → 再レイアウト → ResizeObserver のループになりやすいのでデバウンスする）
- * @param {HTMLDetailsElement|null} details
- */
-function scheduleScrollOpenSupportVisualDetails(details) {
-  if (!details) return;
-  cleanupSupportVisualScrollObserver();
-  const body = details.querySelector('.nl-support-visual-details__body');
-  const target = /** @type {HTMLElement} */ (body || details);
-
-  const runScroll = () => {
-    if (!details.open) return;
-    const detailsEl = /** @type {HTMLElement} */ (details);
-    scrollNlMainToRevealElement(detailsEl);
-    scrollNlMainToRevealElement(target);
-  };
-
-  const scheduleScrollFromResize = () => {
-    if (supportVisualResizeDebounceTimer != null) {
-      globalThis.clearTimeout(supportVisualResizeDebounceTimer);
-    }
-    supportVisualResizeDebounceTimer = globalThis.setTimeout(() => {
-      supportVisualResizeDebounceTimer = null;
-      if (supportVisualScrollRaf) return;
-      supportVisualScrollRaf = globalThis.requestAnimationFrame(() => {
-        supportVisualScrollRaf = 0;
-        runScroll();
-      });
-    }, 120);
-  };
-
-  supportVisualScrollObserver = new ResizeObserver(() => scheduleScrollFromResize());
-  supportVisualScrollObserver.observe(target);
-
-  afterNextLayout(runScroll);
-
-  globalThis.setTimeout(() => {
-    cleanupSupportVisualScrollObserver();
-  }, 800);
-}
-
-function cleanupSupportVisualScrollObserver() {
-  if (supportVisualResizeDebounceTimer != null) {
-    globalThis.clearTimeout(supportVisualResizeDebounceTimer);
-    supportVisualResizeDebounceTimer = null;
-  }
-  if (supportVisualScrollRaf) {
-    globalThis.cancelAnimationFrame(supportVisualScrollRaf);
-    supportVisualScrollRaf = 0;
-  }
-  if (supportVisualScrollObserver) {
-    supportVisualScrollObserver.disconnect();
-    supportVisualScrollObserver = null;
-  }
-}
-
 function setUsageTermsGateDismissedUi() {
   document.documentElement.setAttribute('data-nl-usage-terms-ack', '1');
 }
@@ -13997,24 +13911,6 @@ async function applyUsageTermsGateState() {
     await storageSetSafe({ [KEY_USAGE_TERMS_ACK]: true });
   } catch {
     // no-op
-  }
-}
-
-async function applySupportVisualExpandedFromStorage() {
-  const details = /** @type {HTMLDetailsElement|null} */ ($('supportVisualDetails'));
-  if (!details) return;
-  const bag = await storageGetSafe(KEY_SUPPORT_VISUAL_EXPANDED, {});
-  const raw = bag[KEY_SUPPORT_VISUAL_EXPANDED];
-  const open = normalizeSupportVisualExpanded(raw, { inlineMode: INLINE_MODE });
-  /* 同じ値への再代入でも toggle が飛ぶ環境があり、永続化ハンドラが二重に走る */
-  if (details.open === open) {
-    return;
-  }
-  suppressSupportVisualTogglePersist = true;
-  try {
-    details.open = open;
-  } finally {
-    suppressSupportVisualTogglePersist = false;
   }
 }
 
@@ -15965,11 +15861,10 @@ async function refresh() {
     STORY_AVATAR_DIAG_STATE.panelAgeSec = _paintTotal.panelAgeSec;
     STORY_AVATAR_DIAG_STATE.diagRegressions = _storyDiagMonotonicState.diagRegressions;
     // v0.1.639 スクロール根治 PR4: withUid/withAvatar/uniqueAvatar/resolvedAvatar の
-    //   全件 O(N) 集計群は、storyAvatarDiag の折りたたみ「内訳・用語(詳しく見る)」内の技術行
-    //   (formatStoryAvatarDiagLine)と dev monitor(PR1 でゲート済)でしか読まれない。どちらも
-    //   スクロール中は見えない/閉じているので、スクロール中(かつ同 liveId 描画済=初回/配信切替は
-    //   除外)はこの O(N) 群をスキップする。module 状態なので前回値が残る=畳まれた詳細を後で
-    //   開いた時は次の非スクロール paint で最新化される。
+    //   全件 O(N) 集計群は、AI 共有用の技術行(formatStoryAvatarDiagLine)と dev monitor で使う。
+    //   画面上では dev monitor を開いたときだけ見えるため、スクロール中(かつ同 liveId 描画済=
+    //   初回/配信切替は除外)はこの O(N) 群をスキップする。module 状態なので前回値が残り、
+    //   次の非スクロール paint で最新化される。
     const diagPaintDeferActive = (() => {
       const ul = /** @type {HTMLElement|null} */ ($('userRoomList'));
       const alreadyPainted =
@@ -15980,8 +15875,8 @@ async function refresh() {
       });
     })();
     // v0.1.649 スクロール根治 PR5: selfSaved/selfPendingMatched も
-    //   storyAvatarDiagLine(折りたたみ「詳しく見る」内の技術行)でしか読まれず、
-    //   スクロール中は見えない。13875 群(withUid 等)と全く同じ性質なのに defer 対象外で
+    //   storyAvatarDiagLine の技術行でしか読まれず、スクロール中は見えない。
+    //   13875 群(withUid 等)と全く同じ性質なのに defer 対象外で
     //   毎 paint(450ms)走っていた arr 全件 O(N) ×2 を、同じ diagPaintDeferActive 配下へ移す。
     //   module 状態なので前回値が残り、詳細を後で開いた時は次の非スクロール paint で最新化。
     //   selfPending は arr 非依存(recents 由来・軽い)なので defer 外に残す。
@@ -19402,12 +19297,6 @@ async function initPopup() {
     })
     ?.catch(() => {});
   ensureStoryGrowthColorSchemeListener();
-  if (INLINE_EMBED_WATCH) {
-    const supportVisualDetails = /** @type {HTMLDetailsElement|null} */ (
-      $('supportVisualDetails')
-    );
-    if (supportVisualDetails) supportVisualDetails.open = true;
-  }
   void applyUsageTermsGateState();
   // v0.1.1678: 起動時の画像(PNG約24枚)の base64 化=先読みはやめた。パネルを開くたびに拡張プロセスの
   //   メインスレッドを使い、GC 圧も作っていた(実機データのプロファイルで上位)。書き出しが要るとき
@@ -20819,63 +20708,6 @@ async function initPopup() {
     })();
   });
 
-  /**
-   * 応援ビジュアルの storage 永続化・スクロール補正は details の toggle に結線する。
-   * applySupportVisualExpandedFromStorage の await 後に一度だけ実行（loadPopupFrameSettings.finally 内）。
-   */
-  const wireSupportVisualUi = () => {
-    if (supportVisualUiWired) return;
-    supportVisualUiWired = true;
-
-    const supportVisualDetails = /** @type {HTMLDetailsElement|null} */ ($('supportVisualDetails'));
-
-    /* 開閉は <summary> のネイティブ挙動のみ。v0.1.2317: 横の欄は、押して開いたときだけ下へスクロール(保存の戻しで 2,000px 下で開いていた) */
-    if (supportVisualDetails) {
-      const byUser = trackSummaryUserToggle(supportVisualDetails);
-      supportVisualDetails.ontoggle = () => {
-      if (suppressSupportVisualTogglePersist) return;
-      const open = Boolean(supportVisualDetails?.open);
-      if (open) {
-        if (byUser()) scheduleScrollOpenSupportVisualDetails(supportVisualDetails);
-      } else {
-        cleanupSupportVisualScrollObserver();
-      }
-      void (async () => {
-        const prev = !open;
-        ownSupportVisualPersistInFlight = true;
-        try {
-          const bag = await storageGetSafe(KEY_SUPPORT_VISUAL_EXPANDED, {});
-          const rawStored = bag[KEY_SUPPORT_VISUAL_EXPANDED];
-          /* undefined は「未設定」とみなし必ず set。boolean が既に同値なら他フレームが先に書いたエコーで二重 set しない */
-          if (
-            (rawStored === true || rawStored === false) &&
-            rawStored === open
-          ) {
-            return;
-          }
-          const ok = await storageSetSafe({
-            [KEY_SUPPORT_VISUAL_EXPANDED]: open
-          });
-          if (!ok) {
-            suppressSupportVisualTogglePersist = true;
-            try {
-              if (supportVisualDetails) supportVisualDetails.open = prev;
-            } finally {
-              suppressSupportVisualTogglePersist = false;
-            }
-          }
-        } finally {
-          /* onChanged は set の解決後に届くことがあり、直後に false にすると競合する */
-          globalThis.setTimeout(() => {
-            ownSupportVisualPersistInFlight = false;
-          }, 0);
-        }
-      })();
-    };
-    }
-
-  };
-
   voiceDeviceSel?.addEventListener('change', async () => {
     try {
       await storageSetSafe({
@@ -21402,9 +21234,6 @@ async function initPopup() {
       void (async () => {
         await wireSupportTimelineOpenPersistence().catch(() => {});
         const refreshDone = safeRefresh();
-        await applySupportVisualExpandedFromStorage().catch(() => {});
-        wireSupportVisualUi();
-        document.documentElement.setAttribute('data-nl-support-wired', '');
         void applyThumbSelectFromStorage().catch(() => {});
         // registry 登録済みのブール設定を storage から一括同期
         // （voiceAutosend / commentEnterSend / anonymousIdenticon / foldAnonymousInRankStrip）
@@ -21443,23 +21272,12 @@ async function initPopup() {
         if (changes[KEY_STORY_GROWTH_COLLAPSED]) {
           applyStoryGrowthCollapsedFromStorage().catch(() => {});
         }
-        const skipVisualExternalSync =
-          changes[KEY_SUPPORT_VISUAL_EXPANDED] && ownSupportVisualPersistInFlight;
-        /*
-         * onChanged から apply すると、インライン iframe とツールバーポップアップが同一 storage を共有する際に
-         * 他文脈の変更で余分な details.open 代入 → toggle → 二重 persist / 見た目が元に戻る原因になる。
-         * 開閉状態は各ドキュメントのユーザー操作と、loadPopupFrameSettings.finally の初回 apply のみで同期する。
-         */
         const changedKeys = Object.keys(changes);
-        const onlyVisualExpanded =
-          changedKeys.length === 1 && changedKeys[0] === KEY_SUPPORT_VISUAL_EXPANDED;
-        if (!skipVisualExternalSync || !onlyVisualExpanded) {
-          // ★v0.1.1340: どのキーが引き金かまで名指しする(内訳が読めないと原因が特定できない)。
-          const trigTag = buildStorageRefreshTriggerTag(changedKeys);
-          scheduleCoalescedStorageRefresh(changes, () => {
-            tagRefreshReason(trigTag); safeRefresh();
-          });
-        }
+        // ★v0.1.1340: どのキーが引き金かまで名指しする(内訳が読めないと原因が特定できない)。
+        const trigTag = buildStorageRefreshTriggerTag(changedKeys);
+        scheduleCoalescedStorageRefresh(changes, () => {
+          tagRefreshReason(trigTag); safeRefresh();
+        });
       };
       stCh.addListener(onStorageChanged);
       window.addEventListener(
