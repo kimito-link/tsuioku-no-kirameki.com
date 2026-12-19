@@ -217,6 +217,32 @@ export const VENUE_TOPBAR_CSS = `/* 2026-07-01 会議(venue-role-separation フ�
     white-space: nowrap;
     text-overflow: ellipsis;
   }
+  /* 影響力の数字は顔の右下に重ねる(席と同じ札)。包みに大きさが無いと数字が顔の下へ落ちて並びが崩れる。 */
+  .nlsb-topbar-cell .nl-influence-face {
+    position: relative;
+    display: block;
+    width: 44px;
+    height: 44px;
+  }
+  .nlsb-topbar-cell .nl-influence-tag {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    padding: 0 3px;
+    border-radius: 3px;
+    background: #8a6410;
+    color: #fff8e6;
+    font-size: 10px;
+    line-height: 1.2;
+    font-weight: 700;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .nlsb-topbar-cell .nl-influence-tag.is-quiet {
+    background: #3c4450;
+    color: #f4f6f8;
+    font-weight: 500;
+  }
   /* 上位3位は金・銀・銅の縁 + 順位バッジ(席と同じ🥇🥈🥉)。静的=ピカピカしない。 */
   .nlsb-topbar-cell[data-venue-rank] .nl-story-userlane-avatar { border-width: 3px; }
   .nlsb-topbar-cell[data-venue-rank='1'] .nl-story-userlane-avatar { border-color: #ffcf5a; }
