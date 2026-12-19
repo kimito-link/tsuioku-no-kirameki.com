@@ -986,7 +986,7 @@ import { wireVoiceVolumeSlider } from './popup/wireVoiceVolumeSlider.js';
 import { wireVoiceGpuTip } from './popup/wireVoiceGpuTip.js';
 import { wireVoiceNarrowSelect } from './popup/wireVoiceNarrowSelect.js';
 import { wireVoiceQualitySelect } from './popup/wireVoiceQualitySelect.js';
-import { wireVoiceChorusToggle } from './popup/wireVoiceChorusToggle.js'; import { stampStoryLaneInfluence, startInfluenceMarkWatch, wireInfluenceAnnounce } from './popup/influenceLane.js';
+import { wireVoiceChorusToggle } from './popup/wireVoiceChorusToggle.js'; import { stampStoryLaneInfluence, startInfluenceMarkWatch, wireInfluenceAnnounce } from './popup/influenceLane.js'; import { scheduleInfluenceRead } from './influenceCacheClient.js';
 import { wireVoiceSkipSymbolsToggle } from './popup/wireVoiceSkipSymbolsToggle.js';
 import {
   applyPopupFrameFallback,
@@ -10181,7 +10181,60 @@ function bindOnErrorHandlersWithin(root) {
  * 応援カード直下に、上位ユーザーの順位・件数・サムネ・ID・表示名を出す（記録コメントの集計）。
  * @param {{ userKey: string, nickname: string, count: number, avatarUrl?: string }[]} stripRooms
  */
+/** @type {unknown[]} */
+let lastTopSupportRankRooms = [];
+
+/** @type {Map<HTMLElement, [any[], any]>} */
+const rankPaintArgsByEl = new Map();
+
+/** 人数の控えが変わったら、順位の行も描き直す(顔の札を付け直す) */
+function repaintTopSupportRankStrip() {
+  if (lastTopSupportRankRooms.length) renderTopSupportRankStrip(lastTopSupportRankRooms);
+  for (const [el, [rooms, opts]] of rankPaintArgsByEl) {
+    if (el.isConnected) paintTopSupportRankStyleIntoElement(el, rooms, opts);
+    else rankPaintArgsByEl.delete(el);
+  }
+}
+
+/**
+ * 順位の行の人の影響力の札(顔のレーンと同じ決め方)。
+ * @param {string} userKey
+ * @returns {{ label: string, gold: boolean } | null}
+ */
+function rankInfluenceMark(userKey) {
+  const row = /** @type {{ entry: { userId: string }, influenceLabel?: string, influenceGold?: boolean }} */ ({ entry: { userId: String(userKey || '') } });
+  stampStoryLaneInfluence([row], STORY_SOURCE_STATE.liveId);
+  return row.influenceLabel ? { label: row.influenceLabel, gold: row.influenceGold === true } : null;
+}
+
+/**
+ * 順位に居るのに人数の控えが無いニコニコの人を、空いたときに1人ずつ読む(今の配信でコメントしていない人も居るため)。
+ * @param {{ userKey: string }[]} models
+ */
+function readMissingRankInfluence(models) {
+  if (INLINE_PASSIVE) return;
+  for (const m of models) {
+    const uid = String(m.userKey || '').trim();
+    if (!/^\d{1,18}$/.test(uid)) continue;
+    // 読めなかった人はこの画面では読み直さない(reject)。人数が無いと分かった人は null で控える
+    scheduleInfluenceRead(`nico:${uid}`, () => new Promise((resolve, reject) => {
+      try {
+        chrome.runtime.sendMessage({ type: NICO_USER_PROFILE_FETCH_MESSAGE_TYPE, uid }, (r) => {
+          if (chrome.runtime.lastError || !r || r.ok !== true || r.json == null) return reject(new Error('profile'));
+          let profile = null;
+          try { profile = normalizeNicoUserProfileResponse(r.json); } catch { profile = null; }
+          const n = profile?.followerCount;
+          resolve(Number.isInteger(n) && n >= 0 ? n : null);
+        });
+      } catch (err) {
+        reject(err);
+      }
+    }));
+  }
+}
+
 function renderTopSupportRankStrip(stripRooms) {
+  lastTopSupportRankRooms = stripRooms;
   const strip = /** @type {HTMLElement|null} */ ($('topSupportRankStrip'));
   if (!strip) return;
   if (!stripRooms.length) {
@@ -10204,13 +10257,12 @@ function renderTopSupportRankStrip(stripRooms) {
       ? (uid) => getCachedAnonymousIdenticonDataUrl(uid)
       : undefined
   });
-  const influenceRows = models.map((m) => ({ entry: { userId: m.userKey } }));
-  stampStoryLaneInfluence(influenceRows, STORY_SOURCE_STATE.liveId);
-  models.forEach((m, i) => {
-    const row = /** @type {{ influenceLabel?: string, influenceGold?: boolean }} */ (influenceRows[i]);
-    m.influenceLabel = row.influenceLabel || '';
-    m.influenceGold = row.influenceGold === true;
-  });
+  for (const m of models) {
+    const mark = rankInfluenceMark(m.userKey);
+    m.influenceLabel = mark?.label || '';
+    m.influenceGold = mark?.gold === true;
+  }
+  readMissingRankInfluence(models);
   // C-7 pure refactor: models→行 HTML 組み立ては topSupportRankLinesHtml.js に抽出（挙動不変・test 済）。
   //   サムネ表示 src 解決(storyAvatarLoadGuard.pickDisplaySrc)は注入し、生成後の DOM 配線は popup に残す。
   const html = buildTopSupportRankLinesHtml(models, {
@@ -11972,8 +12024,11 @@ async function computeGiftHistoryNorthStarRoomsContext(liveId, opts = {}) {
  * }} opts
  */
 function paintTopSupportRankStyleIntoElement(el, rooms, opts) {
+  rankPaintArgsByEl.set(el, [rooms, opts]);
   renderTopSupportRankStripInto(el, rooms, {
     ...opts,
+    influenceOf: rankInfluenceMark,
+    onModels: readMissingRankInfluence,
     // popup の本物の依存をそのまま注入(スタブは作らない=挙動ズレが起きない)。
     colorScheme: getStoryColorScheme(),
     defaultThumbSrc: STORY_GRID_DEFAULT_TILE_IMG,
@@ -19847,7 +19902,7 @@ async function initPopup() {
   }); // 2026-11-03: 遅い PC なら GPU の案内
   wireVoiceNarrowSelect(document, { get: safeStorageLocalGet, set: safeStorageLocalSet }); // P3: 声の絞り込み
   wireVoiceQualitySelect(document, { get: safeStorageLocalGet, set: safeStorageLocalSet }); // 声の音質(既定16kHz)
-  wireVoiceChorusToggle(document, { get: safeStorageLocalGet, set: safeStorageLocalSet }); wireInfluenceAnnounce(document, { get: safeStorageLocalGet, set: safeStorageLocalSet }); startInfluenceMarkWatch({ getLiveId: () => STORY_SOURCE_STATE?.liveId, renderLane: () => renderStoryUserLane() }); // 合唱は既定 ON。影響力の人数の読み上げは既定オフ
+  wireVoiceChorusToggle(document, { get: safeStorageLocalGet, set: safeStorageLocalSet }); wireInfluenceAnnounce(document, { get: safeStorageLocalGet, set: safeStorageLocalSet }); startInfluenceMarkWatch({ getLiveId: () => STORY_SOURCE_STATE?.liveId, renderLane: () => { renderStoryUserLane(); repaintTopSupportRankStrip(); } }); // 合唱は既定 ON。影響力の人数の読み上げは既定オフ
   wireVoiceSkipSymbolsToggle(document, { get: safeStorageLocalGet, set: safeStorageLocalSet }); // 記号・絵文字は読まない(既定 ON・2026-12-05 聞き分け)
   const effectSoundToggle = /** @type {HTMLInputElement|null} */ ($('effectSoundToggle'));
   effectSoundToggle?.addEventListener('change', async () => {
