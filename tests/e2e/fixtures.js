@@ -114,6 +114,16 @@ export async function dismissExtensionUsageTermsGate(popup) {
 }
 
 /**
+ * 視聴タブの有無にかかわらず、ポップアップ本体の描画を待つ。
+ * @param {import('@playwright/test').Page} popup
+ */
+export async function waitForPopupContentPainted(popup, timeout = 15_000) {
+  await expect(popup.locator('html')).toHaveAttribute('data-nl-popup-content-painted', '1', {
+    timeout
+  });
+}
+
+/**
  * standalone で `popup.html` を開くと、そのタブがアクティブになり
  * `pickWatchUrlFromMultipleSources` が拡張 URL 扱い → `nl-empty-state` が付き
  * `.nl-comment-compose` が CSS で隠れる。mock watch タブを前面にしてから

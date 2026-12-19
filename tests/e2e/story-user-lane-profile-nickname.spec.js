@@ -120,12 +120,6 @@ test.describe('応援レーン: プロファイル表示名（stamp / nicolive �
     await dismissExtensionUsageTermsGate(popup);
     await openNlPopupSettings(popup);
 
-    const supportVisualDetails = popup.locator('#supportVisualDetails');
-    if (!(await supportVisualDetails.evaluate((el) => el.open))) {
-      await popup.locator('#supportVisualDetailsSummary').click();
-    }
-    await expect(supportVisualDetails).toHaveJSProperty('open', true);
-
     const nameCells = popup.locator('.nl-story-userlane-meta__name');
     await expect(nameCells.filter({ hasText: 'Chiharu' }).first()).toBeVisible({
       timeout: 20_000
@@ -148,12 +142,6 @@ test.describe('応援レーン: プロファイル表示名（stamp / nicolive �
     await focusMockWatchThenReloadPopup(watch, popup);
     await dismissExtensionUsageTermsGate(popup);
     await openNlPopupSettings(popup);
-
-    const supportVisualDetails = popup.locator('#supportVisualDetails');
-    if (!(await supportVisualDetails.evaluate((el) => el.open))) {
-      await popup.locator('#supportVisualDetailsSummary').click();
-    }
-    await expect(supportVisualDetails).toHaveJSProperty('open', true);
 
     await expect(
       popup.locator('.nl-story-userlane-meta__name').filter({ hasText: '自分プロフィール名' }).first()

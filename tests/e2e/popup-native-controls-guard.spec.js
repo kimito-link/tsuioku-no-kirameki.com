@@ -3,7 +3,13 @@
 // 背景(v0.1.2021): コメビュ・読み上げ・なふだ等のボタンに CSS が1行も無く、ブラウザ既定の灰色の
 // ボタンのまま出ていた。操作ボタン列が上部へ移った後は、マーケとスクショが1行ずつ占有していた。
 // 人の目に頼らず、計算後のスタイルと位置で検出する。
-import { test, expect, dismissExtensionUsageTermsGate, focusMockWatchThenReloadPopup } from './fixtures.js';
+import {
+  test,
+  expect,
+  dismissExtensionUsageTermsGate,
+  focusMockWatchThenReloadPopup,
+  waitForPopupContentPainted
+} from './fixtures.js';
 import { E2E_MOCK_WATCH_URL as MOCK_WATCH } from './constants.js';
 
 const KEY_RECORDING = 'nls_recording_enabled';
@@ -13,7 +19,7 @@ const KEY_LAST_WATCH_URL = 'nls_last_watch_url';
  * @param {import('@playwright/test').BrowserContext} context
  * @param {number} width
  */
-async function openWiredPopup(context, width) {
+async function openPaintedPopup(context, width) {
   let sw = context.serviceWorkers()[0];
   if (!sw) sw = await context.waitForEvent('serviceworker', { timeout: 60_000 });
   const extensionId = new URL(sw.url()).hostname;
@@ -33,13 +39,13 @@ async function openWiredPopup(context, width) {
   });
   await focusMockWatchThenReloadPopup(watch, popup);
   await dismissExtensionUsageTermsGate(popup);
-  await expect(popup.locator('html[data-nl-support-wired]')).toBeAttached({ timeout: 15_000 });
+  await waitForPopupContentPainted(popup);
   return popup;
 }
 
 test.describe('パネルの部品はブラウザ既定の見た目のまま出ない', () => {
   test('ボタンに見た目の指定がある・三角が枠の中に収まる', async ({ context }) => {
-    const popup = await openWiredPopup(context, 400);
+    const popup = await openPaintedPopup(context, 400);
     const found = await popup.evaluate(() => {
       /** @type {string[]} */
       const nativeButtons = [];
@@ -74,7 +80,7 @@ test.describe('パネルの部品はブラウザ既定の見た目のまま出�
   // v0.1.2031: 「ギフトランキング取得を開始」の説明文が白い字のままで、明るい背景では読めなかった(比 1.03)。
   // 背景と字の明るさの比が 1.5 未満(ほぼ見えない)の文字が無いことを守る。絵や模様の上の字は測らない。
   test('背景に溶けて読めない文字が無い', async ({ context }) => {
-    const popup = await openWiredPopup(context, 400);
+    const popup = await openPaintedPopup(context, 400);
     const invisible = await popup.evaluate(() => {
       for (const d of document.querySelectorAll('details')) d.open = true;
       // 既定では隠れている案内も測る(色の指定は出ていなくても決まっている)。
@@ -149,7 +155,7 @@ test.describe('パネルの部品はブラウザ既定の見た目のまま出�
 
   for (const width of [400, 320]) {
     test(`上部の操作ボタン列は幅 ${width}px で2行以内・高さがそろう`, async ({ context }) => {
-      const popup = await openWiredPopup(context, width);
+      const popup = await openPaintedPopup(context, width);
       const toolbar = popup.locator('.nl-compose-quick-toolbar');
       await expect(toolbar).toHaveAttribute('data-nl-hoisted', 'top');
       const rects = await toolbar.evaluate((el) =>

@@ -55,22 +55,24 @@ describe('renderVenueStoryDiagMirrorPanel', () => {
     expect(second.changed).toBe(false);
     expect(host.hidden).toBe(false);
     expect(host.innerHTML).toBe(html);
-    expect(host.textContent).toContain('①の診断(内訳 4秒前)');
+    expect(host.textContent).toContain('①の診断 (4秒前)');
     expect(host.innerHTML).toContain('nl-story-diag--compact');
-    expect(host.innerHTML).toContain('nl-story-diag--verbose');
-    expect(host.innerHTML).toContain('ニコの「user 英数字」仮名は強い表示名に入りません');
+    expect(host.innerHTML).not.toContain('nl-story-diag--verbose');
+    expect(host.textContent).not.toContain('ユーザーレーンの候補');
+    expect(host.textContent).not.toContain('ユーザーID');
   });
 
-  it('Kick と Twitch の会場では、ニコ生だけの仮名の注記を出さない', () => {
+  it('YouTube の会場でも記録件数だけを表示する', () => {
     const host = document.createElement('div');
-    const kick = { ...SNAP, liveId: 'kk.westcol.1' };
-    renderVenueStoryDiagMirrorPanel(host, kick, { liveId: 'kk.westcol.1', nowMs: 14_000, lastSig: '' });
-    expect(host.innerHTML).toContain('ユーザーレーンの候補');
-    expect(host.innerHTML).not.toContain('ニコの「user 英数字」仮名は強い表示名に入りません');
-    const tw = document.createElement('div');
-    const twitch = { ...SNAP, liveId: 'tw.examplechan.1' };
-    renderVenueStoryDiagMirrorPanel(tw, twitch, { liveId: 'tw.examplechan.1', nowMs: 14_000, lastSig: '' });
-    expect(tw.innerHTML).not.toContain('user 英数字');
+    const youtube = { ...SNAP, liveId: 'yt:video123', platform: 'youtube' };
+    renderVenueStoryDiagMirrorPanel(host, youtube, {
+      liveId: 'yt:video123',
+      nowMs: 14_000,
+      lastSig: ''
+    });
+    expect(host.textContent).toContain('12');
+    expect(host.textContent).not.toContain('内訳');
+    expect(host.textContent).not.toContain('ユーザーレーンの候補');
   });
 
   it('liveId が会場対象配信と不一致なら非表示(panelSummary 未指定=挙動不変)', () => {
@@ -101,8 +103,8 @@ describe('renderVenueStoryDiagMirrorPanel', () => {
     expect(result.changed).toBe(true);
     expect(host.hidden).toBe(false);
     expect(host.innerHTML).toContain('記録している応援コメント <strong>400</strong> 件です');
-    expect(host.innerHTML).toContain('内訳は①ポップアップを開くと表示されます');
     expect(host.innerHTML).not.toContain('nl-story-diag--verbose');
+    expect(host.textContent).not.toContain('内訳');
   });
 
   it('鏡が別配信でも panelSummary が現配信一致なら件数行だけ描画する', () => {
@@ -151,31 +153,14 @@ describe('renderVenueStoryDiagMirrorPanel', () => {
   });
 });
 
-it('正本12894件を使っても、鏡の確認対象1件の内訳は1件のまま出す', () => {
+it('正本の件数だけを表示し、確認対象やユーザー情報の内訳を出さない', () => {
   const host = document.createElement('div');
   const breakdown = { total: 1, withUid: 1, withAvatar: 0, uniqueAvatar: 0, resolvedAvatar: 0, resolvedUniqueAvatar: 0 };
   renderVenueStoryDiagMirrorPanel(host, { ...SNAP, total: 1, withUid: 99, breakdown }, {
     liveId: 'lv123', nowMs: 14000, panelSummary: { liveId: 'lv123', recordedCount: 12894, updatedAt: 13000 },
   });
   expect(host.textContent).toContain('12894');
-  expect(host.textContent).toContain('今回確認した 1 件');
-  expect(host.textContent).toContain('ユーザーID 1/1');
-  expect(host.textContent).not.toContain('99/12894');
-  expect(host.textContent).not.toContain('12894 件のうち');
-});
-
-it('鏡の新しい送信時刻で、古い内訳を新しく見せない', () => {
-  const host = document.createElement('div');
-  renderVenueStoryDiagMirrorPanel(host, { ...SNAP, capturedAt: 73000,
-    breakdown: { ...SNAP.breakdown, sampledAt: 1000 } }, { liveId: 'lv123', nowMs: 74000 });
-  expect(host.querySelector('.nlsb-story-diag__head').textContent).toContain('内訳 1分前');
-});
-
-it('数値と送信時刻が同じでも、集計時刻が更新されたら会場の表示を更新する', () => {
-  const host = document.createElement('div');
-  const opts = { liveId: 'lv123', nowMs: 74000 };
-  const first = renderVenueStoryDiagMirrorPanel(host, { ...SNAP, breakdown: { ...SNAP.breakdown, sampledAt: 1000 } }, opts);
-  const second = renderVenueStoryDiagMirrorPanel(host, { ...SNAP, breakdown: { ...SNAP.breakdown, sampledAt: 73000 } }, { ...opts, lastSig: first.sig });
-  expect(second.changed).toBe(true);
-  expect(host.querySelector('.nlsb-story-diag__head').textContent).toContain('内訳 1秒前');
+  expect(host.textContent).not.toContain('今回確認した');
+  expect(host.textContent).not.toContain('ユーザーID');
+  expect(host.textContent).not.toContain('ユーザーレーンの候補');
 });

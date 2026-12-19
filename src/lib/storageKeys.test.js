@@ -4,7 +4,6 @@ import {
   KEY_COMMENT_ENTER_SEND,
   KEY_ANONYMOUS_IDENTICON_ENABLED,
   KEY_STORY_GROWTH_COLLAPSED,
-  KEY_SUPPORT_VISUAL_EXPANDED,
   KEY_USAGE_TERMS_ACK,
   KEY_NL_ENTITLEMENT_TIER,
   KEY_LAST_WATCH_URL,
@@ -74,7 +73,6 @@ describe('storage key constants', () => {
     expect(KEY_COMMENT_ENTER_SEND).toMatch(/^nls_/);
     expect(KEY_ANONYMOUS_IDENTICON_ENABLED).toMatch(/^nls_/);
     expect(KEY_STORY_GROWTH_COLLAPSED).toMatch(/^nls_/);
-    expect(KEY_SUPPORT_VISUAL_EXPANDED).toMatch(/^nls_/);
     expect(KEY_USAGE_TERMS_ACK).toMatch(/^nls_/);
     expect(KEY_NL_ENTITLEMENT_TIER).toMatch(/^nls_/);
     expect(KEY_INLINE_PANEL_PLACEMENT).toMatch(/^nls_/);

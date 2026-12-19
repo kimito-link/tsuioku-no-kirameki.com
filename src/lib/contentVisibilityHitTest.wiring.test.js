@@ -10,11 +10,7 @@ import { fileURLToPath } from 'node:url';
  *   `content-visibility: auto` はスキップ中の subtree を【ヒットテスト対象から外す】。
  *   そのため中の button/summary を狙ったクリックが親に吸われ、1クリックで開かない。
  *   実測(同じ点・同じ瞬間で両方向を確認):
- *     .nl-stats                  auto → elementFromPoint=SECTION / visible → DETAILS ✅
- *     .nl-support-visual-details auto → elementFromPoint=DETAILS / visible → SUMMARY ✅
- *
- * ★当初「<summary> は details の直接の子だから当たり判定は残る」と考えたが【誤り】。
- *   subtree 全体がスキップされるので summary 自身も当たらない。実測で判明した。
+ *     .nl-stats                  auto → elementFromPoint=SECTION / visible → 子要素 ✅
  *
  * ■ このテストの役割
  *   速さのための省略(content-visibility)が、当たり判定という【機能】を黙って削るのを止める。
@@ -77,7 +73,7 @@ function collectContentVisibilityBlocks(html) {
 const ALLOWED_SELECTORS = ['.nl-story-growth-icon', '.nl-story-growth-cell'];
 
 describe('content-visibility: auto の適用先', () => {
-  it('★クリック対象を含む器(.nl-stats / .nl-support-visual-details)には掛けない', () => {
+  it('★クリック対象を含む .nl-stats には掛けない', () => {
     // CSS宣言ブロック単位で「セレクタ群 { ... content-visibility: auto ... }」を拾う。
     // ★正規表現を popup.html 全体(22k行)に当てると数秒かかり、フルラン時に
     //   タイムアウトで落ちることがある(単体では緑=テスト隔離の罠)。
@@ -89,12 +85,11 @@ describe('content-visibility: auto の適用先', () => {
       // コメント行は除外(説明文に .nl-stats と書いてあるだけのものを拾わない)
       const sel = selectorPart.replace(/\/\*[\s\S]*?\*\//g, '');
       if (/\.nl-stats\b/.test(sel)) offenders.push('.nl-stats');
-      if (/\.nl-support-visual-details\b/.test(sel)) offenders.push('.nl-support-visual-details');
     }
     expect(
       offenders,
       `content-visibility:auto が当たり判定を消す器に掛かっている: ${offenders.join(', ')}。` +
-        'この器は button/summary を含むのでクリックが親に吸われる(e2e popup-layout:465 が赤になる)'
+        'この器は button/details を含むのでクリックが親に吸われる'
     ).toEqual([]);
   });
 

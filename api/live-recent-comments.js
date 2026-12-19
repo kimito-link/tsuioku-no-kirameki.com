@@ -20,6 +20,7 @@
  */
 
 import { upstash } from './live-ranking.js';
+import { cachedRead } from '../src/server/upstashReadCache.js';
 import { fetchViewUri, fetchWatchHtml } from '../src/server/nicoliveGuest.js';
 import { extractEmbeddedData } from '../src/lib/nicoliveRankingPick.js';
 import { pickWsUrlFromEmbeddedData, pickProgramBeginAt } from '../src/lib/embeddedDataExtract.js';
@@ -94,7 +95,8 @@ async function fetchBinary(url, o) {
 async function targetUidsFor(lv) {
   const set = new Set();
   try {
-    const raw = await upstash(['GET', COMMENTS_KEY]);
+    // ★2026-12-19: 集計まるごとを毎回読まず、30 秒はメモリの前回値を使う(通信量削減)。
+    const raw = (await cachedRead(COMMENTS_KEY, () => upstash(['GET', COMMENTS_KEY]), { ttlMs: 30_000, staleMs: 30 * 60_000 })).value;
     const stored = raw ? JSON.parse(raw) : null;
     const byLive = stored && stored.byLive && typeof stored.byLive === 'object' ? stored.byLive : null;
     const entry = byLive && Object.prototype.hasOwnProperty.call(byLive, lv) ? byLive[lv] : null;
