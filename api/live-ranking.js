@@ -27,7 +27,6 @@
  *   MAX_LIVES は実測(30本OK)の範囲内に収める。★実測していない数字へ広げない。
  */
 
-import { createHash } from 'node:crypto';
 import { clientRateLimit, isSharedKey, sendServerError } from '../src/server/apiGuard.js';
 import { cachedRead } from '../src/server/upstashReadCache.js';
 import { pickTotalsInput, applyTotals, publicBoards, TOTAL_KINDS } from '../src/server/supporterTotals.js';
@@ -68,19 +67,6 @@ const PUBLIC_REFRESH_MIN_MS = 60 * 1000;
 const REFRESH_LOCK_KEY = 'live:ranking:refresh-lock';
 const REFRESH_LOCK_TTL_SECONDS = 30;
 export const TTL_SECONDS = 60 * 60; // 1 時間(収集が止まっても古い値が残り続けないように)
-/**
- * ★2026-09-15 追加(第2段・v0.1.1519): 焼いた OGP カード画像(配信サムネ＋数字帯)の置き場。
- *   ハッシュ 1 本(field=`lvNNN`・value=JSON 文字列 `{type,w,h,b64}`)。
- *   ★性質で分けた別キー(ここは「当方が焼いた画像バイト」で、COMMENTS_KEY/STORE_KEY とは別)。
- *   投入は §7 の HSET(tmp)→EXPIRE→RENAME で丸ごと原子的に差し替える(半端な状態を読ませない)。
- *   ★文字列を 2 箇所に書かないよう export し、api/live-og.js・api/live-og-image.js から import する。
- */
-export const OG_IMAGE_KEY = 'live:og:img';
-/**
- * ★2026-12-19: 焼いた画像ごとの指紋(sha256)。前回と同じ画像を書き直さないために使う(通信量削減)。
- *   画像本体(live:og:img)とは別キー。値は小さい(lv ごとに 64 字)。
- */
-export const OG_IMAGE_SHA_KEY = 'live:og:img:sha';
 /**
  * ★2026-12-19: 閲覧者向けの読み取りを関数インスタンスのメモリに持つ時間。
  *   収集は実測 8 分おき・コメント集計は約 1 分おきなので、30 秒持っても画面の新しさはほぼ変わらない。
@@ -450,35 +436,6 @@ export async function collect() {
   };
 }
 
-/**
- * ★2026-09-15(第2段): 焼いた OGP 画像 1 枚ぶんを【許可した形だけ】に検疫する(設計 §7)。
- *   通らなければ null(その配信は hash に入らない=クローラーはサムネ直へ fail-soft)。
- *   ・type は image/jpeg のみ(X は png/jpeg のみ・本設計は jpeg で焼く)
- *   ・w=1200, h=630 固定(liveOgHtml が og:image:width/height を定数で出す不変式の担保)
- *   ・b64 は base64 文字だけ・≤ 400,000 字(1 枚 300KB 相当の base64 上限・§6)
- *   ・デコード先頭 3 バイトが FF D8 FF(JPEG のマジックナンバー・中身が本当に JPEG か)
- * @param {unknown} v
- * @returns {{ type: string, w: number, h: number, b64: string }|null}
- */
-function sanitizeOgImageEntry(v) {
-  if (!v || typeof v !== 'object') return null;
-  const src = /** @type {any} */ (v);
-  if (String(src.type) !== 'image/jpeg') return null;
-  if (Number(src.w) !== 1200 || Number(src.h) !== 630) return null;
-  const b64 = String(src.b64 == null ? '' : src.b64);
-  if (!b64 || b64.length > 400000) return null;
-  if (!/^[A-Za-z0-9+/=]+$/.test(b64)) return null;
-  // ★先頭 3 バイトだけデコードして JPEG のマジックナンバーを確かめる(全体をデコードしない)。
-  let head;
-  try {
-    head = Buffer.from(b64.slice(0, 8), 'base64');
-  } catch {
-    return null;
-  }
-  if (head.length < 3 || head[0] !== 0xff || head[1] !== 0xd8 || head[2] !== 0xff) return null;
-  return { type: 'image/jpeg', w: 1200, h: 630, b64 };
-}
-
 /** ★api/status.js の readBody と同じ(Vercel は req.body を自動 parse することがある)。 */
 export function readBody(req) {
   if (req.body && typeof req.body === 'object') return req.body;
@@ -830,87 +787,6 @@ export default async function handler(req, res) {
         }
       }
       res.status(200).json({ ok: true, stored: true, lives: Object.keys(byLive).length, stateLives });
-      return;
-    }
-
-    // ★焼いた OGP カード画像の投入(GitHub Actions の scripts/live-og-bake.mjs だけが叩く・第2段)。
-    //   ★body の各 lv を検疫し、通ったものだけを OG_IMAGE_KEY へ【丸ごと原子的に】差し替える
-    //     (HSET tmp → EXPIRE → RENAME・設計 §6/§7)。前回の配信も半端な状態も残さない。
-    if (req.method === 'POST' && String(req.query?.ingest || '') === 'og-image') {
-      if (!isSharedKey(req.headers)) {
-        res.status(401).json({ ok: false, error: 'unauthorized' });
-        return;
-      }
-      const body = readBody(req);
-      if (!body || typeof body !== 'object' || !body.images || typeof body.images !== 'object') {
-        res.status(400).json({ ok: false, error: 'bad body' });
-        return;
-      }
-      /** @type {Record<string, string>} field=lvNNN(小文字) → JSON 文字列 {type,w,h,b64} */
-      const fields = {};
-      for (const [id, v] of Object.entries(body.images)) {
-        if (!/^lv\d{6,15}$/i.test(String(id))) continue;
-        const entry = sanitizeOgImageEntry(v);
-        if (entry) fields[String(id).toLowerCase()] = JSON.stringify(entry);
-      }
-      const stored = Object.keys(fields).length;
-      // ★★通った画像が 0 なら保存しない(空で上書きしない・COMMENTS_KEY 側と同じ掟)。
-      //   保存すると良い画像を空で潰し、TTL ぶんクローラーがサムネ直に落ちる。
-      if (stored === 0) {
-        res.status(502).json({ ok: false, error: 'zero images — not stored' });
-        return;
-      }
-      // ★2026-12-19 通信量削減: 以前は毎回 tmp に全画像(実測 約 2.4MB)を書いて RENAME していた。
-      //   前回と同じ画像(指紋が同じ)は書き直さず、変わった画像だけ HSET する。
-      //   前回あって今回無い配信は HDEL で消す(=丸ごと差し替えと同じ結果)。
-      //   指紋が読めない・壊れているときは全部書く(安全側)。
-      const shaOf = (v) => createHash('sha256').update(v).digest('hex');
-      const ids = Object.keys(fields);
-      /** @type {Record<string, string>} */
-      let prevSha = {};
-      /** @type {string[]} */
-      let prevIds = [];
-      try {
-        const [shaRaw, keysRaw] = await Promise.all([
-          upstash(['HGETALL', OG_IMAGE_SHA_KEY]),
-          upstash(['HKEYS', OG_IMAGE_KEY])
-        ]);
-        if (Array.isArray(shaRaw)) {
-          for (let i = 0; i + 1 < shaRaw.length; i += 2) prevSha[String(shaRaw[i])] = String(shaRaw[i + 1]);
-        } else if (shaRaw && typeof shaRaw === 'object') {
-          for (const [k, v] of Object.entries(shaRaw)) prevSha[k] = String(v);
-        }
-        prevIds = Array.isArray(keysRaw) ? keysRaw.map(String) : [];
-      } catch {
-        prevSha = {};
-        prevIds = [];
-      }
-      const present = new Set(prevIds);
-      /** @type {Record<string, string>} */
-      const nextSha = {};
-      const changed = [];
-      for (const id of ids) {
-        const sha = shaOf(fields[id]);
-        nextSha[id] = sha;
-        if (!(prevSha[id] === sha && present.has(id))) changed.push(id);
-      }
-      if (changed.length) {
-        const hsetArgs = ['HSET', OG_IMAGE_KEY];
-        for (const id of changed) hsetArgs.push(id, fields[id]);
-        await upstash(hsetArgs);
-      }
-      const incoming = new Set(ids);
-      const gone = prevIds.filter((id) => !incoming.has(id));
-      if (gone.length) await upstash(['HDEL', OG_IMAGE_KEY, ...gone]);
-      await upstash(['EXPIRE', OG_IMAGE_KEY, String(TTL_SECONDS)]);
-      // 指紋は毎回書き直す(小さい)。前回の指紋にあって今回無いものは一緒に消す。
-      const shaSet = ['HSET', OG_IMAGE_SHA_KEY];
-      for (const id of ids) shaSet.push(id, nextSha[id]);
-      await upstash(shaSet);
-      const shaGone = Object.keys(prevSha).filter((id) => !incoming.has(id));
-      if (shaGone.length) await upstash(['HDEL', OG_IMAGE_SHA_KEY, ...shaGone]);
-      await upstash(['EXPIRE', OG_IMAGE_SHA_KEY, String(TTL_SECONDS)]);
-      res.status(200).json({ ok: true, stored: true, images: stored, written: changed.length, unchanged: stored - changed.length });
       return;
     }
 

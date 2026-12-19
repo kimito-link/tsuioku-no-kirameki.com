@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cachedRead, clearReadCache } from './upstashReadCache.js';
-import liveRanking, { OG_IMAGE_KEY, OG_IMAGE_SHA_KEY, STORE_KEY } from '../../api/live-ranking.js';
+import liveRanking, { STORE_KEY } from '../../api/live-ranking.js';
 import liveOgImage from '../../api/live-og-image.js';
 
 describe('cachedRead: メモリキャッシュと置き場障害時の前回値', () => {
@@ -67,7 +67,7 @@ const mkRes = () => {
   const r = { code: 0, body: undefined, headers: {}, ended: undefined };
   r.setHeader = (k, v) => { r.headers[k] = v; };
   r.status = (c) => { r.code = c; return { json: (b) => { r.body = b; }, end: (b) => { r.ended = b; } }; };
-  r.redirect = () => {};
+  r.redirect = (c, u) => { r.code = c; r.location = u; };
   return r;
 };
 
@@ -115,62 +115,24 @@ function clearReadCacheKeepForStale() {
   vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60_000);
 }
 
-const jpegB64 = (fill) => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(3000, fill)]).toString('base64');
-
-describe('OGP 画像の投入: 前回と同じ画像は書き直さない', () => {
-  let db; let log;
-  const post = async (images) => {
-    const r = mkRes();
-    await liveRanking({ method: 'POST', headers: { 'x-share-key': 'secret' }, query: { ingest: 'og-image' }, body: { images } }, r);
-    return r;
-  };
-  beforeEach(() => {
-    clearReadCache();
-    db = new Map(); log = [];
-    vi.stubGlobal('fetch', mockKv(db, log));
-    process.env.KV_REST_API_URL = 'https://kv.example';
-    process.env.KV_REST_API_TOKEN = 't';
-    process.env.STATUS_INGEST_KEY = 'secret';
-  });
-
-  it('同じ画像の 2 回目は画像本体を Upstash に送らない。変わった画像だけ書く。消えた配信は消す', async () => {
-    const a = { type: 'image/jpeg', w: 1200, h: 630, b64: jpegB64(1) };
-    const b = { type: 'image/jpeg', w: 1200, h: 630, b64: jpegB64(2) };
-    const r1 = await post({ lv349000001: a, lv349000002: b });
-    expect(r1.code).toBe(200);
-    expect(r1.body.written).toBe(2);
-    log = [];
-    const r2 = await post({ lv349000001: a, lv349000002: b });
-    expect(r2.body).toMatchObject({ stored: true, images: 2, written: 0, unchanged: 2 });
-    const imageWrites = log.filter((x) => x.op === 'HSET' && x.key === OG_IMAGE_KEY);
-    expect(imageWrites.length).toBe(0);
-    expect(log.reduce((s, x) => s + x.sent, 0)).toBeLessThan(2000);
-    const c = { type: 'image/jpeg', w: 1200, h: 630, b64: jpegB64(3) };
-    const r3 = await post({ lv349000001: c });
-    expect(r3.body).toMatchObject({ written: 1 });
-    expect([...db.get(OG_IMAGE_KEY).keys()]).toEqual(['lv349000001']);
-    expect(JSON.parse(db.get(OG_IMAGE_KEY).get('lv349000001')).b64).toBe(c.b64);
-    expect([...db.get(OG_IMAGE_SHA_KEY).keys()]).toEqual(['lv349000001']);
-  });
-});
-
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
-describe('/api/live-og-image: 同じ画像は 5 分メモリから返す', () => {
-  it('2 回目は Upstash を読まない', async () => {
-    clearReadCache();
-    const db = new Map(); const log = [];
-    db.set(OG_IMAGE_KEY, new Map([['lv349000001', JSON.stringify({ type: 'image/jpeg', w: 1200, h: 630, b64: jpegB64(7) })]]));
-    vi.stubGlobal('fetch', mockKv(db, log));
-    process.env.KV_REST_API_URL = 'https://kv.example';
-    process.env.KV_REST_API_TOKEN = 't';
-    const r1 = mkRes();
-    await liveOgImage({ method: 'GET', headers: {}, query: { lv: 'lv349000001' } }, r1);
-    expect(r1.code).toBe(200);
-    expect(r1.headers['Cache-Control']).toContain('s-maxage=300');
-    const r2 = mkRes();
-    await liveOgImage({ method: 'GET', headers: {}, query: { lv: 'lv349000001' } }, r2);
-    expect(r2.code).toBe(200);
-    expect(log.filter((x) => x.op === 'HGET').length).toBe(1);
+describe('/api/live-og-image: 画像は R2 の置き場へ渡し、Upstash を読まない', () => {
+  it('正しい lv は og ドメインの画像へ 302。fetch は一度も呼ばない', async () => {
+    const f = vi.fn();
+    vi.stubGlobal('fetch', f);
+    const r = mkRes();
+    await liveOgImage({ method: 'GET', headers: {}, query: { lv: 'LV349000001' } }, r);
+    expect(r.code).toBe(302);
+    expect(r.location).toBe('https://og.tsuioku-no-kirameki.com/og/lv349000001.jpg');
+    expect(r.headers['Cache-Control']).toContain('s-maxage=300');
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it('不正な lv は汎用カードへ 302', async () => {
+    const r = mkRes();
+    await liveOgImage({ method: 'GET', headers: {}, query: { lv: 'x' } }, r);
+    expect(r.code).toBe(302);
+    expect(r.location).toBe('/images/og-live-ranking.png');
   });
 });

@@ -10,7 +10,8 @@
  *        → 配信サムネ(thumbnail.large)を fetch(取れない配信はその run で焼かない=サムネ直へ fail-soft)
  *        → plan.json に書く
  *   3. `python3 tools/og-live-compose.py plan.json outdir` を spawnSync(Python は plan の文字列を描くだけ)。
- *   4. 焼けた JPEG を base64 → 1 body にまとめて POST(`?ingest=og-image`・`x-share-key`)。
+ *   4. 焼けた JPEG を 1 枚ずつ R2 の置き場(og.tsuioku-no-kirameki.com・workers/og-image)へ PUT。
+ *      認証は GitHub Actions の OIDC トークン。同じ画像(ETag=md5)は送らない(2026-12-19・Upstash から移した)。
  *
  * ■ ★秘密を出さない / サムネ URL も出さない(設計 §8)
  *   viewUri / token は扱わない(サムネ URL だけ使う)。★そのサムネ URL も【ログに出さない】。
@@ -21,14 +22,14 @@
  *   名前の切り詰め上限  → src/lib/liveRankingView.js の SHARE_NAME_MAX
  *
  * ■ 使い方
- *   node scripts/live-og-bake.mjs                 … 焼いて POST する(cron の本番動作)
- *   node scripts/live-og-bake.mjs --dry-run       … POST せず outdir に JPEG を残す
+ *   node scripts/live-og-bake.mjs                 … 焼いて置く(cron の本番動作)
+ *   node scripts/live-og-bake.mjs --dry-run       … 置かずに outdir に JPEG を残す
  *   node scripts/live-og-bake.mjs --lv lvNNNNNN   … その配信だけ
  *   node scripts/live-og-bake.mjs --limit 3       … 先頭 N 配信だけ
  *
  * ■ 終了コード
- *   0 … POST が 200 かつ stored:true(--dry-run は焼けたら 0)。
- *   1 … 焼けた枚数 0、または POST が 200 でない(::error::)。
+ *   0 … 1 枚以上置けた、または全部前回と同じだった(--dry-run は焼けたら 0)。
+ *   1 … 焼けた枚数 0、または 1 枚も置けなかった(::error::)。
  *
  * ■ Python の起動
  *   既定は `python3`(CI=Linux)。環境変数 OG_PYTHON で差し替えられる(ローカル Windows は `python`)。
@@ -37,6 +38,7 @@
  */
 
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
@@ -51,7 +53,10 @@ const COMPOSE_PY = join(REPO_ROOT, 'tools', 'og-live-compose.py');
 
 /** ★連絡先を名乗る(tally と同じ形・相手が止められるように)。 */
 const UA = 'tsuioku-no-kirameki.com live-ranking (admin@kimito-link.com)';
-/** GET 元・POST 先。環境変数で差し替えられる(検証で別環境を指せるように)。 */
+/** 焼いた画像の置き場(R2・workers/og-image)。 */
+const OG_BASE = process.env.OG_IMAGE_BASE || 'https://og.tsuioku-no-kirameki.com';
+const OG_AUDIENCE = 'tsuioku-og';
+/** GET 元。環境変数で差し替えられる(検証で別環境を指せるように)。 */
 const API_BASE = process.env.LIVE_RANKING_API || 'https://app.tsuioku-no-kirameki.com/api/live-ranking';
 /** Python の実行コマンド(CI=python3 / ローカル Windows=python)。 */
 const PYTHON = process.env.OG_PYTHON || 'python3';
@@ -217,8 +222,7 @@ async function main() {
   const composeLog = String(py.stdout || '').trim().split('\n').filter(Boolean).pop() || '{}';
   console.log(composeLog);
 
-  // ★焼けた JPEG を base64 にして投入 body を作る。
-  /** @type {Record<string, { type: string, w: number, h: number, b64: string }>} */
+  /** @type {Record<string, Buffer>} 焼けた JPEG(lv → バイト) */
   const images = {};
   let totalBytes = 0;
   for (const p of planLives) {
@@ -226,7 +230,7 @@ async function main() {
     const buf = readFileSync(p.outPath);
     if (!buf.length) continue;
     totalBytes += buf.length;
-    images[p.lv] = { type: 'image/jpeg', w: 1200, h: 630, b64: buf.toString('base64') };
+    images[p.lv] = buf;
   }
 
   const baked = Object.keys(images).length;
@@ -253,29 +257,54 @@ async function main() {
     return;
   }
 
-  const key = process.env.STATUS_INGEST_KEY || '';
-  if (!key) {
-    console.log('::error::STATUS_INGEST_KEY がありません');
+  // ★R2 の置き場(workers/og-image)へ 1 枚ずつ PUT する。認証は GitHub Actions の OIDC トークン(共有の鍵を持たない)。
+  //   同じ画像(ETag=md5 が同じ)は送らない。
+  const reqUrl = process.env.ACTIONS_ID_TOKEN_REQUEST_URL || '';
+  const reqTok = process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN || '';
+  if (!reqUrl || !reqTok) {
+    console.log('::error::OIDC トークンを取れません(workflow に permissions: id-token: write が要ります)');
     process.exitCode = 1;
     return;
   }
-  let res;
+  let idToken = '';
   try {
-    res = await fetch(`${API_BASE}?ingest=og-image`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-share-key': key, 'user-agent': UA },
-      body: JSON.stringify({ v: 1, images }),
-      signal: AbortSignal.timeout(30_000)
-    });
+    const t = await fetch(`${reqUrl}&audience=${OG_AUDIENCE}`, { headers: { authorization: `Bearer ${reqTok}` }, signal: AbortSignal.timeout(15_000) });
+    idToken = String((await t.json()).value || '');
   } catch (e) {
-    console.log(`::error::POST に失敗しました: ${String(e && e.message ? e.message : e)}`);
+    console.log(`::error::OIDC トークンの取得に失敗しました: ${String(e && e.message ? e.message : e)}`);
+  }
+  if (!idToken) {
     process.exitCode = 1;
     return;
   }
-  const text = await res.text();
-  console.log(`POST HTTP ${res.status} ${text.slice(0, 300)}`);
-  if (res.status !== 200 || !text.includes('"stored":true')) {
-    console.log(`::error::保存されませんでした (HTTP ${res.status})`);
+  let written = 0;
+  let unchanged = 0;
+  let failed = 0;
+  for (const [lv, buf] of Object.entries(images)) {
+    const url = `${OG_BASE}/og/${lv}.jpg`;
+    const md5 = createHash('md5').update(buf).digest('hex');
+    try {
+      const head = await fetch(url, { method: 'HEAD', redirect: 'manual', signal: AbortSignal.timeout(10_000) });
+      if (head.status === 200 && String(head.headers.get('etag') || '').replace(/"/g, '') === md5) {
+        unchanged++;
+        continue;
+      }
+      const put = await fetch(url, {
+        method: 'PUT',
+        headers: { authorization: `Bearer ${idToken}`, 'content-type': 'image/jpeg', 'user-agent': UA },
+        body: buf,
+        signal: AbortSignal.timeout(30_000)
+      });
+      if (put.status === 200) written++;
+      else { failed++; console.log(`PUT ${lv} HTTP ${put.status}`); }
+    } catch (e) {
+      failed++;
+      console.log(`PUT ${lv} 失敗: ${String(e && e.message ? e.message : e)}`);
+    }
+  }
+  console.log(JSON.stringify({ kind: 'og-put', written, unchanged, failed }));
+  if (failed > 0 && written + unchanged === 0) {
+    console.log('::error::1 枚も保存できませんでした');
     process.exitCode = 1;
   }
 }
