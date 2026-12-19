@@ -129,5 +129,19 @@ test('返信は親の下に、返した人の顔・@ハンドル・✓つきで�
   expect(hkUnit?.more).toContain('ほか 53 件');
   const unitEl = page.locator('.nlsb-vgrid-unit', { has: page.locator('.nlsb-vgrid-reply') }).first();
   await unitEl.scrollIntoViewIfNeeded();
+  // 2026-12-19(りんく「サムネだしてちゃんと会場モードみたいにそのアカウントにとべるように」):
+  //   返信した人の顔は見分けられる大きさで、押すと名前と同じその人のアカウントへ
+  const face = await unitEl.locator('.nlsb-vgrid-reply').first().evaluate((line) => {
+    const img = line.querySelector('.nl-reply-author__face');
+    const r = img ? img.getBoundingClientRect() : null;
+    return {
+      w: r ? Math.round(r.width) : 0,
+      faceHref: img?.closest('a')?.getAttribute('href') || '',
+      nameHref: line.querySelector('a.nl-reply-author__name')?.getAttribute('href') || '',
+    };
+  });
+  expect(face.w).toBeGreaterThanOrEqual(26);
+  expect(face.faceHref).toMatch(/^https:\/\/www\.youtube\.com\//);
+  expect(face.faceHref).toBe(face.nameHref);
   await shot(unitEl, 'a-venue.png');
 });
