@@ -4,6 +4,8 @@ import {
   ttRoomInfoUrl,
   parseTtRoomInfo,
   parseTtRoomInfoFromSigiState,
+  ttUserProfileUrl,
+  parseTtUserProfileHtml,
   parseTtPushFrame,
   parseTtResponse,
   parseTtChat,
@@ -76,6 +78,27 @@ describe('TikTok の URL・配信キー', () => {
     expect(safeTtImageUrl(GIMG)).toBe(GIMG);
     expect(safeTtImageUrl('http://p16-webcast.tiktokcdn.com/a.png')).toBe('');
     expect(safeTtImageUrl('https://example.com/a.png')).toBe('');
+  });
+  it('プロフィール HTML は本人の uniqueId と userId を照合する', () => {
+    const profile = {
+      __DEFAULT_SCOPE__: {
+        'webapp.user-detail': {
+          userInfo: {
+            user: { id: '7000000000000000001', uniqueId: 'Some.User' },
+            stats: { followerCount: '12345' },
+          },
+        },
+      },
+    };
+    const html = `<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__">${JSON.stringify(profile)}</script>`;
+    expect(ttUserProfileUrl('@Some.User')).toBe('https://www.tiktok.com/@some.user');
+    expect(parseTtUserProfileHtml(html, 'some.user', '7000000000000000001')).toEqual({
+      userId: '7000000000000000001',
+      uniqueId: 'some.user',
+      followerCount: 12345,
+    });
+    expect(parseTtUserProfileHtml(html, 'other.user')).toBeNull();
+    expect(parseTtUserProfileHtml(html, 'some.user', '7000000000000000002')).toBeNull();
   });
 });
 

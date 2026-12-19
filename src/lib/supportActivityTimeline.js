@@ -14,6 +14,7 @@
  */
 
 import { commentMetaLineOf } from './commentMetaLine.js';
+import { copyPersonIdentityFields } from './influentialViewer.js';
 
 /** @param {any} c */
 function metaLineOrEmpty(c) {
@@ -90,7 +91,7 @@ function normalizeComments(comments) {
     const key =
       safeStr(c.id, 80) ||
       `c:${commentNo || 'x'}:${userId || 'anon'}:${at}`;
-    out.push({
+    out.push(copyPersonIdentityFields({
       kind: 'comment',
       at,
       key,
@@ -102,7 +103,7 @@ function normalizeComments(comments) {
       selfPosted: c.selfPosted === true,
       // v0.1.2272(TNKC-49): コメントの下の小さな 1 行(返信先・👍・一言つきのギフト)。無ければ付けない
       ...(metaLineOrEmpty(c) ? { meta: metaLineOrEmpty(c) } : {})
-    });
+    }, c));
   }
   return out;
 }
@@ -127,7 +128,7 @@ function normalizeGifts(gifts) {
     const point = Number.isFinite(pointN) && pointN >= 0 ? Math.floor(pointN) : 0;
     // ギフトは id を持たないので 送信者+item+時刻+連番 で一意化（同時刻同item衝突回避）。
     const key = `g:${userId || 'anon'}:${itemId || 'x'}:${at}:${i}`;
-    out.push({
+    out.push(copyPersonIdentityFields({
       kind: 'gift',
       at,
       key,
@@ -140,7 +141,7 @@ function normalizeGifts(gifts) {
       message: safeStr(g.message, 300),
       // v0.1.342: 送信者アバター（呼出側が rememberedAvatarUrlForUserId で enrich して渡す）。
       avatarUrl: safeStr(g.avatarUrl, 400)
-    });
+    }, g));
   }
   return out;
 }

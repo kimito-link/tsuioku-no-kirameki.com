@@ -1,6 +1,6 @@
 /** @vitest-environment happy-dom */
 import { describe, it, expect } from 'vitest';
-import { readTcPageInfo, tcFractionOf, tcIntOf, parseTcSupporterDoc, tcSupporterUrl, tcMovieCommentUrl, parseTcMovieCommentDoc } from './tcPageInfo.js';
+import { readTcPageInfo, tcFractionOf, tcIntOf, parseTcSupporterDoc, tcSupporterUrl, tcUserProfileUrl, supporterCountFromTcProfileHtml, tcMovieCommentUrl, parseTcMovieCommentDoc } from './tcPageInfo.js';
 import { parseTcEvent } from './tcParse.js';
 
 // 2026-11-12 の PC 実測の形(値は差し替え)
@@ -91,6 +91,16 @@ describe('サポーターランキング', () => {
   it('URL', () => {
     expect(tcSupporterUrl('C:Abc')).toBe('https://twitcasting.tv/c:abc/supporter');
     expect(tcSupporterUrl('../x')).toBe('');
+  });
+});
+
+describe('視聴者の公開サポーター数', () => {
+  it('本人のプロフィール URL とサポーター数だけを使う', () => {
+    expect(tcUserProfileUrl('C:Sample_User')).toBe('https://twitcasting.tv/c:sample_user');
+    expect(tcUserProfileUrl('c:tw1')).toBe('');
+    const html = `<a href="/c:sample_user/backers/">サポーター<span class="tw-user-nav-list-count">12,345</span></a>`;
+    expect(supporterCountFromTcProfileHtml(html, 'c:sample_user')).toBe(12345);
+    expect(supporterCountFromTcProfileHtml(html, 'other_user')).toBeNull();
   });
 });
 
