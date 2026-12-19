@@ -16,7 +16,6 @@
 - 🟠 **data-nl-caster-head** — 書く人だけ: lib/broadcasterHead.js
 - 🟠 **data-nl-popup-content-painted** — 書く人だけ: extension/popup-entry.js
 - 🟠 **data-nl-score-final** — 書く人だけ: lib/broadcastScoreHtml.js
-- 🟠 **data-nl-support-wired** — 書く人だけ: extension/popup-entry.js
 - 🟠 **data-nl-toolbar-only** — 書く人だけ: extension/popup-entry.js
 - 🟠 **data-nl-usage-terms-ack** — 書く人だけ: extension/popup-entry.js, lib/cloakNotForSidePanel.js
 - 🟠 **data-nl-video-metric** — 書く人だけ: lib/videoWatch/videoTopStats.js
@@ -101,7 +100,6 @@
 | `data-nl-src` | — | extension/popScrollKeyForwarders.js<br>extension/sidepanel-iframe-boot-entry.js |
 | `data-nl-status-publisher` | extension/statusPublisherHost.js | extension/statusPublisherHost.js |
 | `data-nl-story-growth-bound` | extension/popup-entry.js | extension/popup-entry.js |
-| `data-nl-support-wired` | extension/popup-entry.js | — |
 | `data-nl-surface-people` | extension/viewerBehaviorBoardPaint.js | extension/viewerBehaviorBoardPaint.js |
 | `data-nl-tag-sig` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-ticker-key` | extension/popup-entry.js | extension/popup-entry.js |
