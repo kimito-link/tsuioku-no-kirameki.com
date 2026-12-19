@@ -2,6 +2,7 @@ import {
   test,
   expect,
   dismissExtensionUsageTermsGate,
+  waitForPopupContentPainted,
   focusMockWatchThenReloadPopup
 } from './fixtures.js';
 import { E2E_MOCK_WATCH_URL as MOCK_WATCH } from './constants.js';
@@ -42,9 +43,7 @@ test('応援タイムライン: 開いた状態が reload 後も保持される�
   });
   await dismissExtensionUsageTermsGate(popup);
   await focusMockWatchThenReloadPopup(watch, popup);
-  await expect(popup.locator('html[data-nl-support-wired]')).toBeAttached({
-    timeout: 20_000
-  });
+  await waitForPopupContentPainted(popup, 20_000);
 
   const details = popup.locator('#supportTimelineDetails');
   await expect(details).toBeAttached();
@@ -69,9 +68,7 @@ test('応援タイムライン: 開いた状態が reload 後も保持される�
   // reload して、開いたままであることを確認。
   await popup.reload({ waitUntil: 'domcontentloaded', timeout: 60_000 });
   await dismissExtensionUsageTermsGate(popup);
-  await expect(popup.locator('html[data-nl-support-wired]')).toBeAttached({
-    timeout: 20_000
-  });
+  await waitForPopupContentPainted(popup, 20_000);
   await expect
     .poll(async () => popup.locator('#supportTimelineDetails').evaluate((el) => el.open), {
       timeout: 8000,
@@ -93,9 +90,7 @@ test('応援タイムライン: 開いた状態が reload 後も保持される�
     .toBe(false);
   await popup.reload({ waitUntil: 'domcontentloaded', timeout: 60_000 });
   await dismissExtensionUsageTermsGate(popup);
-  await expect(popup.locator('html[data-nl-support-wired]')).toBeAttached({
-    timeout: 20_000
-  });
+  await waitForPopupContentPainted(popup, 20_000);
   await popup.waitForTimeout(1000);
   expect(
     await popup.locator('#supportTimelineDetails').evaluate((el) => el.open)

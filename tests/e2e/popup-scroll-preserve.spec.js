@@ -162,8 +162,6 @@ test.describe('POP スクロール位置の保護', () => {
       await chrome.storage.local.set({
         nls_usage_terms_ack_v1: true,
         'ytm:nls_usage_terms_ack_v1': true,
-        nls_support_visual_expanded: true,
-        'ytm:nls_support_visual_expanded': true,
         yt_stream_summaries: {},
         yt_last_stream_url: null,
       });
@@ -272,7 +270,7 @@ test.describe('POP スクロール位置の保護', () => {
         nls_usage_terms_ack_v1: true,
         nls_recording_enabled: true,
         nls_last_watch_url: `https://live.nicovideo.jp/watch/${lv}`,
-        nls_support_visual_expanded: true,
+
         [`nls_comments_${lv}`]: comments,
       });
     }, { lv, comments: mkNico(60) });
@@ -347,8 +345,6 @@ test.describe('POP スクロール位置の保護', () => {
       await chrome.storage.local.set({
         nls_usage_terms_ack_v1: true,
         'ytm:nls_usage_terms_ack_v1': true,
-        nls_support_visual_expanded: true,
-        'ytm:nls_support_visual_expanded': true,
         yt_stream_summaries: {},
         yt_last_stream_url: null,
       });

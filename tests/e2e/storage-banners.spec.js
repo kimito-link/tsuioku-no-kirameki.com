@@ -1,14 +1,17 @@
-import { test, expect, dismissExtensionUsageTermsGate } from './fixtures.js';
+import {
+  test,
+  expect,
+  dismissExtensionUsageTermsGate,
+  waitForPopupContentPainted
+} from './fixtures.js';
 import { E2E_MOCK_WATCH_URL as MOCK_WATCH } from './constants.js';
 const KEY_LAST_WATCH_URL = 'nls_last_watch_url';
 const KEY_STORAGE_WRITE_ERROR = 'nls_storage_write_error';
 const KEY_COMMENT_PANEL_STATUS = 'nls_comment_panel_status';
 
-async function waitForPopupWired(popup) {
+async function waitForPopupReady(popup) {
   await dismissExtensionUsageTermsGate(popup);
-  await expect(popup.locator('html[data-nl-support-wired]')).toBeAttached({
-    timeout: 15_000
-  });
+  await waitForPopupContentPainted(popup);
 }
 
 test.describe('popup storage banners', () => {
@@ -25,7 +28,7 @@ test.describe('popup storage banners', () => {
       waitUntil: 'domcontentloaded',
       timeout: 60_000
     });
-    await waitForPopupWired(popup);
+    await waitForPopupReady(popup);
 
     await popup.evaluate(
       async ({ lastUrl, keyErr, mockWatch, payload }) => {
@@ -64,7 +67,7 @@ test.describe('popup storage banners', () => {
       waitUntil: 'domcontentloaded',
       timeout: 60_000
     });
-    await waitForPopupWired(popup);
+    await waitForPopupReady(popup);
 
     await popup.evaluate(
       async ({ lastUrl, keyPanel, mockWatch, payload }) => {
