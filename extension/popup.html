@@ -485,18 +485,31 @@
         overflow-x: hidden;
         overflow-y: auto;
         -webkit-overflow-scrolling: touch;
-        /* グリッド列幅の振れ抑制はメイン列側の gutter に寄せる(スクロールバー非表示化後も維持) */
+        /* グリッド列幅の振れ抑制はメイン列側の gutter に寄せる */
         scrollbar-gutter: stable;
         border: none;
         outline: none;
         box-shadow: none;
-        /* 2026-07-14(venue-lobby-removal Patch 3): レーン内スクロール撤去に伴い、
-         * 縦スクロールは .nl-main 一本化。バーは非表示にしつつ操作自体は維持する。 */
-        scrollbar-width: none;
+        /* 2026-12-19: 横の欄(POP)の縦スクロールバーを見えるように戻す。
+         * 2026-07-14 に非表示にしていたが、バーが見えないとマウスの無いノートPCで
+         * ブラウザ側のスクロールバーでしか上下できない、という報告が続いたため。
+         * 縦スクロールは今まで通り .nl-main 一本。 */
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in srgb, var(--nl-text, #1f2937) 45%, transparent) color-mix(in srgb, var(--nl-text, #1f2937) 8%, transparent);
       }
 
       html.nl-inline body .nl-main::-webkit-scrollbar {
-        display: none;
+        display: block;
+        width: 10px;
+      }
+      html.nl-inline body .nl-main::-webkit-scrollbar-track {
+        background: color-mix(in srgb, var(--nl-text, #1f2937) 8%, transparent);
+      }
+      html.nl-inline body .nl-main::-webkit-scrollbar-thumb {
+        background: color-mix(in srgb, var(--nl-text, #1f2937) 45%, transparent);
+        border-radius: 10px;
+        border: 2px solid transparent;
+        background-clip: padding-box;
       }
 
       /* フォーカスが内側にあっても「大きな枠」だけ消す（各コントロールの :focus-visible は維持） */
