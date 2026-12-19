@@ -10989,6 +10989,79 @@
         background: #c0392b;
         color: #fff;
       }
+
+      /* 右下の鉛筆 → すぐ書ける下の欄(composeQuickSheet.js) */
+      .nl-compose-fab {
+        position: fixed;
+        right: 16px;
+        bottom: 16px;
+        z-index: 40;
+        display: grid;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        padding: 0;
+        border: none;
+        border-radius: 50%;
+        background: #0f9f6f;
+        color: #fff;
+        box-shadow: 0 4px 12px rgb(15 23 42 / 25%);
+        cursor: pointer;
+
+        &:hover {
+          background: #0c8a60;
+        }
+
+        &[hidden] {
+          display: none;
+        }
+      }
+
+      .nl-compose-sheet {
+        position: fixed;
+        inset: auto 8px 8px;
+        z-index: 41;
+        width: auto;
+        max-width: none;
+        margin: 0;
+        padding: 10px 12px 12px;
+        border: 1px solid var(--nl-border);
+        border-radius: var(--nl-radius);
+        background: var(--nl-surface);
+        color: var(--nl-text);
+        box-shadow: 0 -4px 18px rgb(15 23 42 / 18%);
+      }
+
+      .nl-compose-sheet__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 6px;
+
+        & h2 {
+          margin: 0;
+          font-size: 15px;
+        }
+      }
+
+      .nl-compose-sheet__close {
+        width: 32px;
+        height: 32px;
+        border: none;
+        background: none;
+        color: var(--nl-text-sub);
+        font-size: 20px;
+        line-height: 1;
+        cursor: pointer;
+      }
+
+      .nl-compose-sheet__body {
+        position: relative;
+        margin: 0;
+        padding: 0;
+        border: none;
+        box-shadow: none;
+      }
     </style>
     <!--
       ★v0.1.1354: 幕(cloak)を外す【最速の保険】。dist/popup.js(2.3MB)より前に必ず走る。
@@ -13777,6 +13850,17 @@
           <button class="nl-mini-btn nl-mod-dialog__danger" type="button" data-mod-run></button>
         </div>
       </form>
+    </dialog>
+
+    <button type="button" id="composeQuickOpenBtn" class="nl-compose-fab" title="コメントを書く" aria-label="コメントを書く">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>
+    </button>
+    <dialog id="composeQuickSheet" class="nl-compose-sheet" aria-labelledby="composeQuickTitle">
+      <div class="nl-compose-sheet__head">
+        <h2 id="composeQuickTitle">コメントを書く</h2>
+        <button type="button" id="composeQuickCloseBtn" class="nl-compose-sheet__close" aria-label="閉じる">×</button>
+      </div>
+      <div id="composeQuickBody" class="nl-comment-compose nl-compose-sheet__body"></div>
     </dialog>
 
     <script src="dist/popup.js"></script>
