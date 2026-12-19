@@ -677,6 +677,8 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
   }
   /* v0.1.1230 ピックアップ枠。中身は VENUE_PICKUP_CSS(親の 100% ではなく窓の幅)。 */
   ${VENUE_PICKUP_CSS}${SEATING_BACKDROP_CSS}
+  /* 別ウィンドウには下に避けるページの操作が無いので、窓の下まで使う */
+  .nlsb-root.nlsb-standalone .nlsb-stage { padding-bottom: 16px; }
   .nlsb-stage {
     position: fixed;
     inset: 0;
@@ -2520,7 +2522,7 @@ export function mountVenueBarButton(options = {}) {
 
   const root = document.createElement('div');
   root.id = ROOT_ID;
-  root.className = 'nlsb-root nlsb-full';
+  root.className = isStandalone ? 'nlsb-root nlsb-full nlsb-standalone' : 'nlsb-root nlsb-full';
 
   const toggle = document.createElement('button');
   toggle.type = 'button';
@@ -2830,8 +2832,9 @@ export function mountVenueBarButton(options = {}) {
   });
   // seating は下端のひな壇だけ(header + seats)。PICK UP は映像の上端の吹き出し(v0.1.1869・stageLayout へ)。
   placeVenueDock({ seating, title, topBar, seatsHost, scrollBits: wireVenueKeyScroll(seatsHost), header, composeBox }); // 席を先に見せ、操作と発言欄は下
-  bindVenueMoveDrag(seating, venueMaximize, venueWindowBtn); // 上の持ち手で会場ごと動かす
+  // 上の持ち手で会場ごと動かす。別ウィンドウは窓そのものを動かせば済み、窓いっぱいの会場を中で動かすと端が欠けるだけなので出さない
   if (isStandalone) rememberVenueWindowGeometry(); // 別ウィンドウは置いた場所と大きさを覚える
+  else bindVenueMoveDrag(seating, venueMaximize, venueWindowBtn);
   // center は CSS で display:none(撤去)だが、互換のため DOM には残す。
   // 3キャラ常駐は配信画面の「まわり(左右の縁)」に出す(会場の席とは重ねない=邪魔にしない)。
   //   stageLayout 基準=映像セーフエリアの高さに合わせて左右に配置できる。
