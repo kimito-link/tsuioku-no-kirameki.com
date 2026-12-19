@@ -19,6 +19,7 @@ import { SUPPORTER_SHARED_KEY_PREFIX } from '../supporterAccess.js';
 import { INFLUENCE_CACHE_KEY, INFLUENCE_ANNOUNCE_KEY } from '../influentialViewer.js';
 import { SPEECH_STORAGE_PREFIX } from '../platform/speechTranscript.js';
 import { KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS } from '../storageKeys.js';
+import { KEY_POP_USER_SCALE } from '../popHelpers.js';
 
 export const YT_MERGED_KEY_PREFIX = 'ytm:';
 export const YT_OWN_IDB_NAME = 'yt_kirameki_db';
@@ -76,7 +77,8 @@ export const YT_MERGED_SHARED_KEY_PREFIXES = Object.freeze([SUPPORTER_SHARED_KEY
 // 2026-12-17: コメントした人の登録者数・フォロワー数の控え(nls_influence_v1)も、書く入口(ニコ生の content.js は素のキー、
 //   動画ページの入口・他サービスの入口は「ytm:」付き)と読む画面(popup.html は素、yt-sidepanel.html は「ytm:」付き)が
 //   食い違って POP・会場・レポートに出なかったので、置き場を素のキー 1 つに決める。
-export const YT_MERGED_SHARED_KEYS = Object.freeze([KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS, INFLUENCE_CACHE_KEY, INFLUENCE_ANNOUNCE_KEY]);
+// 横の欄の「大きさ」も素のキー1つ(仕切りで開き直したあと普通に戻っていた)。
+export const YT_MERGED_SHARED_KEYS = Object.freeze([KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS, INFLUENCE_CACHE_KEY, INFLUENCE_ANNOUNCE_KEY, KEY_POP_USER_SCALE]);
 
 /** @param {string} s */
 function isSharedKey(s) {
