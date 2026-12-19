@@ -288,7 +288,7 @@ export default async function handler(req, res) {
       getJson(`evr:${key}:anchor`),
       getJson(`evr:${key}:baselines`)
     ]);
-    res.setHeader('Cache-Control', 'public, max-age=60');
+    res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=60, stale-while-revalidate=300');
     res.status(200).json({
       ...buildPublicPayload({
         key,
