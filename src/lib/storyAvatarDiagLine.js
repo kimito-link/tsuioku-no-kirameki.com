@@ -1,10 +1,9 @@
 /**
  * 応援グリッド用・診断表示（PII なし・件数のみ）。
- * ユーザー向けは平易な文＋折りたたみの詳細。
+ * ユーザー向けは記録件数だけを表示し、詳細診断は開発者モニター用。
  */
 
 import { escapeHtml } from './htmlEscape.js';
-import { SUPPORT_VISUAL_DEV_MONITOR_SUMMARY_LABEL } from './supportVisualStoryCopy.js';
 
 /**
  * @typedef {{
@@ -230,7 +229,7 @@ export function buildStoryAvatarDiagVerboseHtml(s, opts = {}) {
 }
 
 /**
- * ユーザー向け HTML（グリッド直上は短い文のみ。細かい内訳は buildStoryAvatarDiagVerboseHtml）。
+ * ユーザー向け HTML（グリッド直上は記録件数だけを表示）。
  * @param {StoryAvatarDiagSnapshot} s
  * @returns {string|null}
  */
@@ -245,30 +244,9 @@ export function buildStoryAvatarDiagHtml(s) {
     );
   }
 
-  const technical = formatStoryAvatarDiagLine(s);
-  const glossary =
-    '<ul class="nl-story-diag__list">' +
-    '<li><strong>保存アイコン</strong>：このPCの記録に、アイコンのURLとして残っている件数です。</li>' +
-    '<li><strong>表示アイコン</strong>：利用者IDなどから表示用のURLを判定できた件数です。画像の読み込み成功数ではありません。</li>' +
-    '<li><strong>ページから拾った補助</strong>：ニコ生のページが読み取る通信から、拡張が利用者表示を補うために使う情報です（本文は保存しません）。</li>' +
-    '<li><strong>一時対応表</strong>：開いている watch タブのメモリ上だけにある対応表で、キャッシュとは別です。</li>' +
-    '<li><strong>ユーザーレーンの段</strong>：記録コメントの表示名・サムネURL・成長タイル用の解決結果から「強い名前」「個人サムネ」を判定しています。公式の仮名のままだとこん太・たぬ姉に寄りやすいです。</li>' +
-    '</ul>';
-
-  const compactLead =
-    `記録している応援コメント <strong>${totalNum}</strong> 件です。` +
-    `件数の内訳（アイコン・ユーザーID・レーン・取り込みなど）は、下の「${SUPPORT_VISUAL_DEV_MONITOR_SUMMARY_LABEL}」を開くと読めます。`;
-
   return (
     `<div class="nl-story-diag nl-story-diag--compact">` +
-    `<p class="nl-story-diag__lead">${compactLead}</p>` +
-    `<details class="nl-story-diag__more">` +
-    `<summary class="nl-story-diag__summary">内訳・用語（詳しく見る）</summary>` +
-    `<div class="nl-story-diag__body">` +
-    glossary +
-    (technical
-      ? `<p class="nl-story-diag__technical">${escapeHtml(technical)}</p>`
-      : '') +
-    `</div></details></div>`
+    `<p class="nl-story-diag__lead">記録している応援コメント <strong>${totalNum}</strong> 件です。</p>` +
+    `</div>`
   );
 }

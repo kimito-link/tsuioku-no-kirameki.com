@@ -108,13 +108,15 @@ describe('buildStoryAvatarDiagHtml', () => {
     expect(html).toContain('0</strong> 件です');
   });
 
-  it('コンパクトなリードと折りたたみを含む（長い内訳は verbose 側）', () => {
+  it('コンパクト表示に件数だけを出し、内訳・用語の開閉 UI は出さない', () => {
     const h = buildStoryAvatarDiagHtml(base);
     expect(h).toContain('nl-story-diag__lead');
     expect(h).toContain('nl-story-diag--compact');
     expect(h).toContain('記録している応援コメント');
-    expect(h).toContain('詳しい状況（開発・切り分け用）');
-    expect(h).toContain('内訳・用語（詳しく見る）');
+    expect(h).toContain('<strong>10</strong> 件です');
+    expect(h).not.toContain('<details');
+    expect(h).not.toContain('内訳・用語（詳しく見る）');
+    expect(h).not.toContain('保存アイコン');
     expect(h).not.toContain('視聴ページの通信から拾った利用者情報');
   });
 
@@ -144,7 +146,7 @@ describe('buildStoryAvatarDiagHtml', () => {
     };
     const h = buildStoryAvatarDiagHtml(lane);
     expect(h).not.toContain('ユーザーレーンの候補');
-    expect(h).toContain('ユーザーレーンの段');
+    expect(h).not.toContain('ユーザーレーンの段');
     const v = buildStoryAvatarDiagVerboseHtml(lane);
     expect(v).toContain('ユーザーレーンの候補');
     expect(v).toContain('りんく列相当 <strong>0</strong>');

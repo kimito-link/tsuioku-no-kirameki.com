@@ -28,7 +28,7 @@ function imageId(query) {
 function sendJpeg(res, bytes, head) {
   res.setHeader('Content-Type', 'image/jpeg');
   res.setHeader('Content-Length', String(bytes.length));
-  res.setHeader('Cache-Control', 'public, max-age=3600');
+  res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.status(200).end(head ? undefined : bytes);
 }

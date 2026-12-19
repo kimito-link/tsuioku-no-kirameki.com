@@ -8,7 +8,7 @@
  *   node scripts/check-ai-slop.mjs --selftest
  */
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SLOP_RULES, countSlop } from './lib/ai-slop-rules.mjs';
@@ -22,7 +22,7 @@ const SKIP = /\/dist\/|__snapshots__|fixtures|\.test\.|\.spec\.|\.d\.ts$/;
 function targetFiles() {
   return execFileSync('git', ['ls-files', ...SCOPE], { cwd: ROOT, encoding: 'utf8' })
     .split('\n')
-    .filter((f) => /\.(css|html|js|mjs|ts)$/.test(f) && !SKIP.test(f) && !isDistGenerated(f));
+    .filter((f) => /\.(css|html|js|mjs|ts)$/.test(f) && !SKIP.test(f) && !isDistGenerated(f) && existsSync(resolve(ROOT, f)));
 }
 
 function scan() {

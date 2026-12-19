@@ -3,8 +3,8 @@
  *
  * 背景(スクロール重さ根治 PR4・[[reference_scroll_5yr_architecture_plan]]):
  *   paintWatchPopupUi 冒頭の withUid/withAvatar/uniqueAvatar/resolvedAvatar は全件 O(N)。
- *   これらは storyAvatarDiag の折りたたみ詳細(formatStoryAvatarDiagLine)と dev monitor
- *   (別途ゲート済)でしか読まれず、スクロール中は見えない。よってスクロール中(かつ同 liveId が
+ *   これらは AI 共有の技術診断(formatStoryAvatarDiagLine)と dev monitor
+ *   (別途ゲート済)で使い、スクロール中は見えない。よってスクロール中(かつ同 liveId が
  *   既に描画済=初回/配信切替は除外)はスキップしてメインスレッドを空ける。
  *
  *   既存 _perfDeferActive(renderUserRooms/renderCharacterScene の白フラッシュ対策)と同じ

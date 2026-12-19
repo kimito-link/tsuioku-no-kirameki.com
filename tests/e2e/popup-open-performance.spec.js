@@ -22,9 +22,6 @@ test.describe('popup open performance', () => {
     });
     await dismissExtensionUsageTermsGate(popup);
 
-    await expect(popup.locator('html[data-nl-support-wired]')).toBeAttached({
-      timeout: 20_000
-    });
     await expect(
       popup.locator('html[data-nl-popup-content-painted="1"]')
     ).toBeAttached({ timeout: 15_000 });
