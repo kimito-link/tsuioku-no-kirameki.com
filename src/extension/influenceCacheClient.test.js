@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { INFLUENCE_CACHE_KEY } from '../lib/influentialViewer.js';
-import { rememberInfluenceCounts, scheduleInfluenceRead } from './influenceCacheClient.js';
+import { rememberInfluenceCounts, scheduleInfluenceRead, scheduleTtCommenterFollowers } from './influenceCacheClient.js';
 
 function memoryStorage(initial) {
   const data = { ...initial };
+  let writeCount = 0;
   const storage = {
     async get(key) {
       await new Promise((resolve) => setTimeout(resolve, 5));
@@ -15,10 +16,11 @@ function memoryStorage(initial) {
     },
     async set(obj) {
       await new Promise((resolve) => setTimeout(resolve, 5));
+      writeCount += 1;
       Object.assign(data, obj);
     },
   };
-  return { storage, data };
+  return { storage, data, get writeCount() { return writeCount; } };
 }
 
 function waitFor(pred) {
@@ -62,6 +64,32 @@ describe('影響力の控え', () => {
       expect(bag['nico:a'].count).toBe(10);
       expect(bag['nico:b'].count).toBe(20);
       expect(bag['nico:fresh'].count).toBe(8000);
+    } finally {
+      if (prev === undefined) delete globalThis.chrome;
+      else globalThis.chrome = prev;
+    }
+  });
+
+  it('TikTok は同じコメント投稿者の既知フォロワー数を一度だけ控える', async () => {
+    const prev = globalThis.chrome;
+    const mem = memoryStorage({});
+    globalThis.chrome = { storage: { local: mem.storage } };
+    const author = {
+      channelId: 'tt:7000000000000000999',
+      login: 'test_creator',
+      followerCount: 12345,
+    };
+    try {
+      scheduleTtCommenterFollowers([author]);
+      await waitFor(() => {
+        const bag = mem.data[INFLUENCE_CACHE_KEY];
+        return bag?.['tt:7000000000000000999']?.count === 12345
+          && bag?.['tt:@test_creator']?.count === 12345;
+      });
+      const writesAfterFirstRead = mem.writeCount;
+      scheduleTtCommenterFollowers([author]);
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      expect(mem.writeCount).toBe(writesAfterFirstRead);
     } finally {
       if (prev === undefined) delete globalThis.chrome;
       else globalThis.chrome = prev;

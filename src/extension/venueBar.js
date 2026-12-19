@@ -411,7 +411,10 @@ import { createVenueBubbleVoiceSyncState, startVenueSpeechBubbleVoice, summarize
 // 2026-11-09 りんく「これを会場モードでもいれたほうが利便性たかい」: パネルの数字カード(記録・推定同時接続ほか)を会場のヘッダーにも出す。
 import { KEY_STAT_CARDS_MIRROR } from '../lib/statCardsMirrorKey.js';
 import { createVenueVideoGrid, VENUE_VIDEO_GRID_CSS } from './venueVideoGrid.js';
-import { createVenueOfficialBoard, VENUE_OFFICIAL_BOARD_CSS } from './venueOfficialBoard.js'; import { VENUE_FIT_CSS, venueBoxMaxHeightCss } from '../lib/venueFit.js'; import { buildVenueStatStripModel, createVenueStatStrip, VENUE_STAT_STRIP_CSS, VENUE_STAT_STRIP_FACE_PATHS, venueVoicePageGate } from '../lib/venueStatStrip.js'; import { venuePlatformOfLiveId } from '../lib/platform/venuePagePlatform.js';
+import { createVenueOfficialBoard, VENUE_OFFICIAL_BOARD_CSS } from './venueOfficialBoard.js';
+import { VENUE_FIT_CSS, VENUE_TOPBAR_CSS, venueBoxMaxHeightCss } from '../lib/venueFit.js';
+import { buildVenueStatStripModel, createVenueStatStrip, VENUE_STAT_STRIP_CSS, VENUE_STAT_STRIP_FACE_PATHS, venueVoicePageGate } from '../lib/venueStatStrip.js';
+import { venuePlatformOfLiveId } from '../lib/platform/venuePagePlatform.js';
 import { VENUE_HEADER_FOLD_CSS } from '../lib/venueHeaderFold.js'; import { mountVenueHeaderFold } from './venueHeaderFoldMount.js'; import { placeVenueDock, VENUE_DOCK_LAYOUT_CSS } from './venueDockLayout.js'; import { bindVenueMoveDrag, VENUE_MOVE_DRAG_CSS } from './venueMoveDrag.js';
 import { VENUE_SCALE_CSS } from '../lib/venueScale.js'; import { installInlinePanelKeyForward } from './popScrollKeyForwarders.js'; import { installVenuePopToggleMessage } from './venuePopToggleMessage.js';
 import { mountVenueUserScale } from './venueUserScale.js';
@@ -1022,88 +1025,7 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
     border-top: 1px solid rgb(255 255 255 / 8%);
     background: rgb(14 19 27 / 55%);
   }
-  /* 2026-07-01 会議(venue-role-separation フェーズ2): ひな壇上部「応援者トップNバー」。
-     密集会場でも上位が必ず大きく見える。高さ固定=下の席を揺らさない(v0.1.1026 高さ振動対策)。 */
-  .nlsb-topbar {
-    grid-area: topbar;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    box-sizing: border-box;
-    height: 72px;
-    padding: 4px 14px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    background: linear-gradient(180deg, rgba(255, 210, 110, 0.10), rgba(14, 19, 27, 0.0));
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-    scrollbar-width: thin;
-  }
-  .nlsb-topbar[hidden] { display: none; }
-  .nlsb-topbar-label {
-    flex: 0 0 auto;
-    font-size: 11px;
-    font-weight: 700;
-    color: #ffd88a;
-    letter-spacing: 0.04em;
-    writing-mode: vertical-rl;
-    text-orientation: upright;
-    line-height: 1;
-    opacity: 0.9;
-  }
-  .nlsb-topbar-list {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-  .nlsb-topbar-cell {
-    position: relative;
-    flex: 0 0 auto;
-    width: 56px;
-  }
-  /* トップバーのアバターは席より大きく主役感を出す(顔=買った本物タイル buildPersonTileEl 流用)。 */
-  .nlsb-topbar-cell .nl-story-userlane-cell {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    width: 100%;
-  }
-  .nlsb-topbar-cell .nl-story-userlane-avatar {
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 2px solid rgba(255, 255, 255, 0.25);
-  }
-  .nlsb-topbar-cell .nl-story-userlane-meta {
-    max-width: 56px;
-    overflow: hidden;
-    font-size: 9px;
-    line-height: 1.15;
-    text-align: center;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-  /* 上位3位は金・銀・銅の縁 + 順位バッジ(席と同じ🥇🥈🥉)。静的=ピカピカしない。 */
-  .nlsb-topbar-cell[data-venue-rank] .nl-story-userlane-avatar { border-width: 3px; }
-  .nlsb-topbar-cell[data-venue-rank='1'] .nl-story-userlane-avatar { border-color: #ffcf5a; }
-  .nlsb-topbar-cell[data-venue-rank='2'] .nl-story-userlane-avatar { border-color: #d8dde6; }
-  .nlsb-topbar-cell[data-venue-rank='3'] .nl-story-userlane-avatar { border-color: #e0a878; }
-  .nlsb-topbar-cell[data-venue-rank]::after {
-    position: absolute;
-    top: -4px;
-    right: 2px;
-    z-index: 2;
-    font-size: 15px;
-    line-height: 1;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
-    pointer-events: none;
-  }
-  .nlsb-topbar-cell[data-venue-rank='1']::after { content: '🥇'; }
-  .nlsb-topbar-cell[data-venue-rank='2']::after { content: '🥈'; }
-  .nlsb-topbar-cell[data-venue-rank='3']::after { content: '🥉'; }
+  ${VENUE_TOPBAR_CSS}
   .nlsb-title {
     overflow: hidden;
     font-size: 13px;
@@ -1120,7 +1042,7 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
   .nlsb-header-right {
     display: flex;
     align-items: center;
-    gap: 6px 12px;
+    gap: 6px 8px;
     /* v0.1.1647: 縮めない(0 0 auto)と幅855px のまま画面外へはみ出し『✕閉じる』が押せなかった(表示幅640px以下で実測)。
        折り返して収める。min-width:0 で親の幅に従う。 */
     flex: 0 1 auto;
@@ -1451,17 +1373,17 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
   }
   .nlsb-venue-lane-stack .nl-story-userlane-guide__line {
     display: flex;
-    align-items: flex-start;
-    /* 顔アイコンを display:none にしたぶん、左の余白は不要(v0.1.1199)。 */
-    gap: 0;
-    padding: 5px 8px;
+    align-items: center;
+    /* 2026-12-18: v0.1.1220 で顔アイコンを復活した後に gap:0 が残っていたため popup と同じ 7px へ揃える。 */
+    gap: 7px;
+    padding: 6px 10px;
     border-radius: 10px;
     background: linear-gradient(180deg, #fffaf0, #fff4db);
     border: 1px solid #f5d28d;
     color: #6b4f18;
     font-size: 10px;
     font-weight: 700;
-    line-height: 1.38;
+    line-height: 1.45;
     box-shadow: 0 1px 5px rgb(148 101 14 / 9%);
     min-width: 0;
   }
@@ -2288,7 +2210,7 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
   .nlsb-crowd-canvas.nlsb-is-visible {
     opacity: 1;
   }
-  @media (max-width: 900px) {
+  @media (width <= 900px) {
     /* ★2026-08-11: fixed 化に伴い、狭い窓では少し内側+上に寄せる。
        ニコ生の右下UI(コメント入力欄まわり)と重なって押せなくなるのを避ける。 */
     .nlsb-toggle {
@@ -2750,12 +2672,10 @@ export function mountVenueBarButton(options = {}) {
   const voiceBtn = document.createElement('button');
   voiceBtn.type = 'button';
   voiceBtn.className = 'nlsb-comeview-btn nlsb-voice-btn';
-  voiceBtn.style.marginLeft = '8px';
   voiceBtn.textContent = '🔈 読み上げ: OFF';
   
   const voiceStatus = document.createElement('span');
   voiceStatus.className = 'nlsb-voice-status';
-  voiceStatus.style.marginLeft = '8px';
   voiceStatus.style.fontSize = '12px';
   voiceStatus.style.color = '#7a828e';
   const voiceLag = /** @type {HTMLSpanElement} */ (voiceStatus.cloneNode()); // P5: 読み上げの遅れの一言(文言と判定は lib の voiceLagNotice.js)
@@ -2778,7 +2698,6 @@ export function mountVenueBarButton(options = {}) {
     venueWindowBtn.className = 'nlsb-comeview-btn'; // スタイル流用
     venueWindowBtn.textContent = '↗ 別窓化';
     venueWindowBtn.title = '会場モードを別ウィンドウ(OBS等用)で開く';
-    venueWindowBtn.style.marginLeft = '8px';
     venueWindowBtn.addEventListener('click', () => {
       try {
         chrome.runtime.sendMessage({ type: 'NLS_OPEN_VENUE', liveId: liveIdFromPathname(), ...(options.statPlatform ? { platform: String(options.statPlatform) } : {}) }); // 2026-12-05: 別窓にもサービスを渡す(最初からそのサービスの数字の帯)
@@ -2805,7 +2724,7 @@ export function mountVenueBarButton(options = {}) {
   }
   const giftBtn = !isStandalone && typeof options.openGift === 'function' ? createVenueGiftButton(options.openGift, { label: options.giftLabel, reasonText: options.giftReasonText, tuck: (on, note) => setTucked(on, note), stripHint: !!options.giftItems }) : null; // v0.1.1870 公式のギフト画面を開く(lib の venueComposeBox.js)
   const giftStrip = !isStandalone && options.giftItems ? createVenueGiftStrip({ ...options.giftItems, tuck: (on, note) => setTucked(on, note) }) : null; // v0.1.1875 公式と同じアイテムの帯(lib の venueComposeBox.js)
-  const composeBox = !isStandalone && typeof options.postComment === 'function' ? createVenueComposeBox(options.postComment, { reasonText: options.postReasonText }) : null; // v0.1.1867 会場から発言(lib の venueComposeBox.js)
+  const composeBox = !isStandalone && typeof options.postComment === 'function' ? createVenueComposeBox(options.postComment, { platform: options.statPlatform || '', reasonText: options.postReasonText }) : null; // v0.1.1867 会場から発言(lib の venueComposeBox.js)
   const note = document.createElement('div');
   note.className = 'nlsb-note';
   // 2026-06-22 会場「全員500人」: 席上限の表示も実定数に追従させる(150 固定の取り残しを是正)。
