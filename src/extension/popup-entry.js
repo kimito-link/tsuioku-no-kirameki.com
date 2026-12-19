@@ -83,6 +83,8 @@ import { buildStorageWriteErrorPayload } from '../lib/storageErrorState.js';
 import { createCoalescedRefreshScheduler } from '../lib/popupStorageRefreshCoalesce.js';
 import { createRefreshCoalescer } from '../lib/refreshCoalescer.js';
 import { shouldSkipLaneSecondRender } from '../lib/laneSecondRenderPolicy.js';
+import { paintCommentCharacterCounter } from '../lib/commentCharacterLimit.js';
+import { installCommentComposeLayoutStyles } from '../lib/commentComposeLayout.js';
 import { shouldDeferLanePaintForBigRecord, shouldYieldForBigRecord, yieldToMainThread } from '../lib/bigRecordYield.js';
 import { canAppendStoryGrowthCells, canTrimStoryGrowthCells } from '../lib/storyGrowthAppendPlan.js';
 // v0.1.1248: refresh() の自己フィードバックループ(ちらつきの真因)を断つ判定と理由別内訳。
@@ -1068,6 +1070,8 @@ try {
  *   _debug?: Record<string, unknown>
  * }} WatchPageSnapshot
  */
+
+installCommentComposeLayoutStyles(document);
 
 /** @param {string} id */
 function $(id) {
@@ -3443,6 +3447,8 @@ function paintCommentComposeUi() {
   const commentInput = /** @type {HTMLTextAreaElement|null} */ ($('commentInput'));
   const postBtn = /** @type {HTMLButtonElement|null} */ ($('postCommentBtn'));
   const rawText = String(commentInput?.value || '');
+  const commentCounter = /** @type {HTMLElement|null} */ ($('commentCharCounter'));
+  if (commentInput && commentCounter) paintCommentCharacterCounter(commentInput, commentCounter);
   const kindnessView = paintCommentKindnessUi(rawText);
   let baseState = deriveCommentPostUiState({
     hasWatchUrl: Boolean(COMMENT_POST_UI_STATE.watchUrl),
@@ -20989,7 +20995,7 @@ async function initPopup() {
           return;
         }
           if ('partial' in msg && commentInput) {
-            commentInput.value = String(msg.partial || '').slice(0, 250);
+            commentInput.value = String(msg.partial || '').slice(0, commentInput.maxLength);
             paintCommentComposeUi();
             return;
           }
@@ -21001,7 +21007,7 @@ async function initPopup() {
         if (msg.done === true) {
           setVoiceListeningUi(false);
           const text = String(msg.text || '').trim();
-          if (commentInput) commentInput.value = text.slice(0, 250);
+          if (commentInput) commentInput.value = text.slice(0, commentInput.maxLength);
           paintCommentComposeUi();
           if (!text) {
             clearCommentPostNotice();
@@ -21280,10 +21286,10 @@ async function initPopup() {
       // input が読み取り専用（送信中など）なら挿入しない
       if (commentInput.readOnly || commentInput.disabled) return;
       const result = insertCommentTextAtCursor(commentInput, preset.text, {
-        maxLength: 250
+        maxLength: commentInput.maxLength
       });
       if (!result.ok) {
-        // 250 字超過 → 軽い通知だけ（既存のステータス枠を使い回す）
+        // 上限超過 → 軽い通知だけ（既存のステータス枠を使い回す）
         if (result.reason === 'exceeds_max_length') {
           setCommentPostNotice('文字数の上限を超えるため挿入できませんでした。', 'idle');
         }
