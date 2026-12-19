@@ -1,6 +1,7 @@
 // @ts-nocheck — popup UI; DOM/Chrome API が広く any 相当
 // popup-entry.js — ポップアップ UI 本体。応援レーン描画・HTMLレポート生成・各種診断/共有のまとめ役。
 // v0.1.1580: 拡張プロセスの忙しさ台帳(文書別・ページを開かなくても犯人を名指しする)。import するだけで起動。
+import { copyPersonIdentityFields } from '../lib/influentialViewer.js';
 import { createShortLivedMemo } from '../lib/shortLivedMemo.js';
 import { replayClassAnimation } from '../lib/replayClassAnimation.js';
 import { createElementValuesMemo } from '../lib/elementValuesMemo.js';
@@ -6584,6 +6585,7 @@ function renderStoryUserLane() {
       text: '',
       commentNo: ''
     };
+    copyPersonIdentityFields(e, agg); // YouTube などの UC…/handle を顔まで運ぶ(影響力の数字の照合に使う)
     if (
       shouldSkipStoryUserLaneCandidateByContamination({
         candidateUserId: uidRaw,
@@ -7800,6 +7802,7 @@ function buildStoryGiftThrowerLanePicks(giftUsers, liveId, storageCtx, limit) {
       text: '',
       commentNo: ''
     };
+    copyPersonIdentityFields(e, g);
     const dedupeKey = userLaneDedupeKey({
       userId: uidRaw,
       avatarHttpCandidate: '',
