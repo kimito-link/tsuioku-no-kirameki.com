@@ -7,7 +7,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
 
 /*
- * 2026-12-19 ユーザー報告「まだPOPの部分にサイドバーがない　ブラウザのスクロールバーつかわないと上下にスクロールできない」。
+ * 2026-12-19 ユーザー報告「まだPOPの部分にサイドバーがない ブラウザのスクロールバーつかわないと上下にスクロールできない」。
  * 横の欄(POP)の中身を動かす箱は .nl-main だけで、2026-07-14 から nl-inline(サイドパネル・ページ内パネル)では
  * その縦スクロールバーを scrollbar-width: none / ::-webkit-scrollbar display:none で消していた。
  * バーが見えないので、POP 自体をつかんで上下できなかった。見える細いバーに戻したことを固定する。
