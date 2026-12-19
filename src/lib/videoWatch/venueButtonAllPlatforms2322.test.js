@@ -149,10 +149,11 @@ describe('会場の中: ニコ動を YouTube と取り違えない・カード�
     const ask = bg.slice(bg.indexOf("message.type === 'YT_GET_STREAM_COMMENTS'"), bg.indexOf("message.type === 'YT_GET_EXT_ASSET'"));
     expect(ask).toContain('VIDEO_WATCH_CARD_KEYS.map((k) => bag?.[k])');
   });
-  it('ニコ動のページの会場は発言の欄を出さず(送る口が無い)、YouTube のコメントの読み込みも使わない', () => {
+  it('ニコ動のページの会場は動画のコメント欄へ書く(2026-12-19)・コメント欄の無い録画は発言の欄を出さない', () => {
     const src = read('../../../extension-youtube/src/venue-inline-entry.js');
     expect(src).toContain("const IS_TWITCH_PAGE = STAT_PLATFORM !== 'youtube';");
-    expect(src).toContain("...(IS_NICO_VIDEO_PAGE ? {} : { postComment:");
+    expect(src).toContain('...(venueCanPostHere() ? { postComment: postFromVenue } : {}),');
+    expect(src).toContain('if (id) return postVideoComment(document, id.service, text);');
   });
   it('同じページのニコ動の入口の投稿者の索引は仕切らない(「ライブにも来た人」を消さない)', () => {
     expect(YT_MERGED_SHARED_KEYS).toContain(KEY_NICO_CHANNEL_COMMENTERS);
