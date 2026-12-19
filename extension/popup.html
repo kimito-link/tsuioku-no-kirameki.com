@@ -11487,7 +11487,7 @@
         <p class="nl-extension-context-banner__body">
           <button
             type="button"
-            id="extensionContextBannerReload"
+            id="extensionContextBannerReload" title="パネルを開き直して、拡張の更新を反映します"
             class="nl-extension-context-banner__reload"
           >このパネルを再読み込み</button>
         </p>
@@ -12219,7 +12219,7 @@
           </p>
           <button
             type="button"
-            id="enableGiftRankingFetchBtn"
+            id="enableGiftRankingFetchBtn" title="ギフトを贈った人の順位を、この配信のページから読み取り始めます"
             class="nl-gift-ranking-prompt__btn"
           >
             ギフトランキング取得を開始（β）
@@ -12445,8 +12445,8 @@
           <div class="nl-record-sub">
             <div class="nl-record-sub__label" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
               <span>なふだ（放送者にあなたのアイコン・名前を見せる）</span>
-              <button type="button" id="nameplateOnBtn" class="nl-mini-btn">表示する</button>
-              <button type="button" id="nameplateOffBtn" class="nl-mini-btn">隠す</button>
+              <button type="button" id="nameplateOnBtn" title="あなたのアイコンと名前を配信者に見せます（公式の設定を切り替えます）" class="nl-mini-btn">表示する</button>
+              <button type="button" id="nameplateOffBtn" title="あなたのアイコンと名前を配信者に見せないようにします（公式の設定を切り替えます）" class="nl-mini-btn">隠す</button>
               <span class="nl-record-sub__hint" id="nameplateToggleNote"></span>
             </div>
             <div class="nl-record-sub__hint">
@@ -12528,17 +12528,17 @@
             <div class="nl-calib-actions">
               <button
                 type="button"
-                id="calibrationExportJsonBtn"
+                id="calibrationExportJsonBtn" title="同時に見ている人数の見積もりに使う記録を、ファイルに保存します"
                 class="nl-calib-actions__btn"
               >較正データ JSON</button>
               <button
                 type="button"
-                id="calibrationExportCsvBtn"
+                id="calibrationExportCsvBtn" title="同時に見ている人数の見積もりに使う記録を、表計算ソフトで開ける形で保存します"
                 class="nl-calib-actions__btn"
               >較正データ CSV</button>
               <button
                 type="button"
-                id="calibrationClearBtn"
+                id="calibrationClearBtn" title="このPCに貯めた、人数の見積もり用の記録を消します"
                 class="nl-calib-actions__btn nl-calib-actions__btn--danger"
               >較正データを消去</button>
             </div>
@@ -12711,10 +12711,10 @@
                 <label class="nl-emotion-color-label" for="emotionColorPhrase">この言葉の色（このPCだけ。外には送りません）</label>
                 <input id="emotionColorPhrase" type="text" maxlength="80" autocomplete="off" />
                 <div class="nl-emotion-color-actions">
-                  <button type="button" id="emotionColorCheer" class="nl-mini-btn">赤にする</button>
-                  <button type="button" id="emotionColorPlain" class="nl-mini-btn">灰にする</button>
-                  <button type="button" id="emotionColorHarsh" class="nl-mini-btn">青にする</button>
-                  <button type="button" id="emotionColorForget" class="nl-mini-btn">判定に戻す</button>
+                  <button type="button" id="emotionColorCheer" title="上の欄に書いた言葉を、うれしい言葉として赤で色分けします" class="nl-mini-btn">赤にする</button>
+                  <button type="button" id="emotionColorPlain" title="上の欄に書いた言葉を、どちらでもない言葉として灰色にします" class="nl-mini-btn">灰にする</button>
+                  <button type="button" id="emotionColorHarsh" title="上の欄に書いた言葉を、きつい言葉として青で色分けします" class="nl-mini-btn">青にする</button>
+                  <button type="button" id="emotionColorForget" title="上の欄に書いた言葉の色分けを、自動の判定に戻します" class="nl-mini-btn">判定に戻す</button>
                 </div>
                 <ul id="emotionColorRemembered" class="nl-emotion-color-remembered"></ul>
               </div>
@@ -12794,8 +12794,8 @@
         </div>
         <div class="nl-nameplate-inline__row">
           <span class="nl-nameplate-inline__label">なふだ</span>
-          <button type="button" id="nameplateOnBtnInline" class="nl-mini-btn">表示する</button>
-          <button type="button" id="nameplateOffBtnInline" class="nl-mini-btn">隠す</button>
+          <button type="button" id="nameplateOnBtnInline" title="あなたのアイコンと名前を配信者に見せます（公式の設定を切り替えます）" class="nl-mini-btn">表示する</button>
+          <button type="button" id="nameplateOffBtnInline" title="あなたのアイコンと名前を配信者に見せないようにします（公式の設定を切り替えます）" class="nl-mini-btn">隠す</button>
           <span class="nl-nameplate-inline__note" id="nameplateToggleNoteInline"></span>
         </div>
       </div>
@@ -12861,7 +12861,7 @@
                 hidden
               ></div>
             </div>
-            <button type="button" id="postCommentBtn" disabled aria-busy="false">
+            <button type="button" id="postCommentBtn" title="書いたコメントを配信に送ります" disabled aria-busy="false">
               コメント送信
             </button>
             <div
@@ -13147,7 +13147,7 @@
                     <div class="nl-story-growth-head">
                       <button
                         type="button"
-                        id="storyGrowthCollapseBtn"
+                        id="storyGrowthCollapseBtn" title="アイコンの列を閉じたり開いたりします"
                         class="nl-story-growth-collapse-btn"
                         aria-expanded="true"
                         aria-controls="storyGrowthCollapsible"
@@ -13538,13 +13538,13 @@
           >
             <option value="">既定（システムデフォルト）</option>
           </select>
-          <button type="button" id="voiceDeviceRefresh" class="nl-voice-device-btn">
+          <button type="button" id="voiceDeviceRefresh" title="つながっているマイクの一覧を読み込み直します" class="nl-voice-device-btn">
             一覧更新
           </button>
-          <button type="button" id="voiceMicCheck" class="nl-voice-device-btn">
+          <button type="button" id="voiceMicCheck" title="選んだマイクに声が届いているか、音の大きさで確かめます" class="nl-voice-device-btn">
             入力確認
           </button>
-          <button type="button" id="voiceSrCheck" class="nl-voice-device-btn">
+          <button type="button" id="voiceSrCheck" title="話した言葉がちゃんと文字になるか試します" class="nl-voice-device-btn">
             認識テスト
           </button>
         </div>
@@ -13564,7 +13564,7 @@
           </div>
         </div>
         <div class="nl-compose-actions">
-          <button type="button" id="voiceCommentBtn" disabled aria-pressed="false">
+          <button type="button" id="voiceCommentBtn" title="押してから話すと、声をコメントの文字にします" disabled aria-pressed="false">
             音声入力
           </button>
           <label class="nl-voice-autosend">
@@ -13667,7 +13667,7 @@
               <label><input type="radio" name="speechSource" value="mic" /> 自分のマイク</label>
             </div>
             <div class="nl-speech__row">
-              <button type="button" id="speechTranscriptToggle" class="nl-mini-btn">文字にする</button>
+              <button type="button" id="speechTranscriptToggle" title="配信の音か自分のマイクの声を文字に書き起こします。もう一度押すと止まります" class="nl-mini-btn">文字にする</button>
               <span id="speechTranscriptStatus" class="nl-speech__note" aria-live="polite"></span>
             </div>
             <ol id="speechTranscriptList" class="nl-speech__list"></ol>
@@ -13835,12 +13835,12 @@
                 </label>
               </div>
               <div class="nl-frame-custom-actions">
-                <button type="button" id="saveCustomFrame">カスタムを保存</button>
-                <button type="button" id="resetCustomFrame">色を初期化</button>
+                <button type="button" id="saveCustomFrame" title="選んだ3つの色を、自分の配色として残します">カスタムを保存</button>
+                <button type="button" id="resetCustomFrame" title="3つの色を最初の色に戻します">色を初期化</button>
               </div>
               <div class="nl-frame-share-inline">
-                <button type="button" id="copyFrameCode">配色コードをコピー</button>
-                <button type="button" id="toggleFrameCodeInput">コードを入力</button>
+                <button type="button" id="copyFrameCode" title="今の配色を文字にしてコピーします。ほかの人に渡すと同じ色にできます">配色コードをコピー</button>
+                <button type="button" id="toggleFrameCodeInput" title="ほかの人からもらった配色の文字を貼る欄を開きます">コードを入力</button>
               </div>
               <div class="nl-frame-share" id="frameShareBox" hidden>
                 <textarea
@@ -13850,7 +13850,7 @@
                   aria-label="配色の共有コード"
                 ></textarea>
                 <div class="nl-frame-share-actions">
-                  <button type="button" id="applyFrameCode">適用</button>
+                  <button type="button" id="applyFrameCode" title="貼った配色の文字を読み込んで、色を変えます">適用</button>
                 </div>
               </div>
               <p id="frameShareStatus"></p>
