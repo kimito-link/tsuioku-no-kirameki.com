@@ -1,4 +1,5 @@
 import { comeviewWindowPlacement } from '../../src/lib/comeviewWindowPlacement.js';
+import { buildVenueWindowOptions, KEY_VENUE_WINDOW_GEOMETRY } from '../../src/lib/venueWindowGeometry.js';
 // background-nico-relay.js — ニコ生版 extension/background.js の、会場とコメビュが頼る受け口の写し(手を加えない)。
 //   視聴ページの会場(content script)とコメビュは、VOICEVOX への中継・読み手の取り合い・コメビュ/会場の窓を開く を
 //   service worker に頼む。YouTube 版の background にはこれが無く、返事の無い頼みになっていた(2026-11-04)。
@@ -87,7 +88,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   (async () => {
     try {
       // 映像セーフエリア＋ひな壇を確保するため、少し広めのウィンドウで開く
-      await chrome.windows.create({ url, type: 'popup', width: 1000, height: 720 });
+      let g = null;
+      try {
+        g = (await chrome.storage.local.get(KEY_VENUE_WINDOW_GEOMETRY))[KEY_VENUE_WINDOW_GEOMETRY];
+      } catch {
+        /* 読めなければ今までの大きさ */
+      }
+      await chrome.windows.create(buildVenueWindowOptions(url, g)); // 前に置いた場所と大きさで開く
       reply({ ok: true });
     } catch (err) {
       reply({ ok: false, error: String(err && err.message) });

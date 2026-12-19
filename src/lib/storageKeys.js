@@ -606,6 +606,9 @@ export function devMonitorTrendStorageKey(liveId) {
 /** 会場の PICK UP 吹き出しをドラッグで置いた位置(会場に対する割合 {cx, top}・無ければ自動位置)。v0.1.1899 */
 export const KEY_VENUE_PICKUP_POS = 'nls_venue_pickup_pos_v1';
 
+/** 会場の PICK UP 吹き出しの大きさ(1=いつもの大きさ・上限は窓いっぱい)。全サービスで1つ。2026-12-19 */
+export const KEY_VENUE_PICKUP_SCALE = 'nls_venue_pickup_scale_v1';
+
 /** ギフト/広告/順位変動の効果音を鳴らすか(既定 true=ON)。 */
 export const KEY_EFFECT_SOUND_ENABLED = 'nls_effect_sound_enabled_v1';
 

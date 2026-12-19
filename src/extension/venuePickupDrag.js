@@ -7,13 +7,17 @@
  */
 import {
   VENUE_PICKUP_DRAG_THRESHOLD_PX,
+  VENUE_PICKUP_SCALE_MAX,
+  VENUE_PICKUP_SCALE_STEP,
+  normalizeVenuePickupScale,
+  venuePickupScaledWidth,
   clampVenuePickupPx,
   normalizeVenuePickupSavedPos,
   venuePickupPosToSave,
   venuePickupSavedPlacement,
   venuePickupViewportBounds
 } from '../lib/venuePickupBanner.js';
-import { KEY_VENUE_PICKUP_POS } from '../lib/storageKeys.js';
+import { KEY_VENUE_PICKUP_POS, KEY_VENUE_PICKUP_SCALE } from '../lib/storageKeys.js';
 import { safeStorageLocalGet, safeStorageLocalSet } from '../lib/safeStorageLocal.js';
 
 /**
@@ -23,7 +27,7 @@ import { safeStorageLocalGet, safeStorageLocalSet } from '../lib/safeStorageLoca
  * @param {(who: { uid: string, displayName: string, avatarSrc: string, fallbackTexts: string[] }) => void} [openWho]
  *   v0.1.1900 りんく「PICKUP がどんな人か知りたい場合すぐ ACCESS できるようにしたい・ドラッグと両立」:
  *   顔か名前をクリックしたら、その人の発言パネル(席のアイコンクリックと同じ)を開く。ドラッグした直後のクリックは開かない。
- * @returns {{ place: (at: { left:number, top:number } | null) => void, watch: (el: Element | null | undefined) => void, dragging: () => boolean, later: (fn: () => void, ms?: number) => void }}
+ * @returns {{ scaleWidth: (px: number) => number, place: (at: { left:number, top:number } | null) => void, watch: (el: Element | null | undefined) => void, dragging: () => boolean, later: (fn: () => void, ms?: number) => void }}
  */
 export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
   /** @type {{ cx:number, top:number } | null} */
@@ -83,7 +87,91 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
     background: 'rgba(31, 35, 40, 0.88)', color: '#fff', fontSize: '12px', fontWeight: '700', whiteSpace: 'nowrap',
     pointerEvents: 'none', opacity: '0', transition: 'opacity 0.2s'
   });
-  root.append(grip, hint);
+  // 2026-12-19 りんく「好きなだけ大きく・最大は画面いっぱい・目が悪い人でも」: 文字の大きさのボタン。
+  //   吹き出しと一緒に大きくなる(押しやすい)。大きさは KEY_VENUE_PICKUP_SCALE に覚え、全サービスの会場で同じ。
+  const sizeBar = root.ownerDocument.createElement('span');
+  sizeBar.className = 'nlsb-pickup__size';
+  Object.assign(sizeBar.style, { flex: '0 0 auto', display: 'flex', gap: '0.3em', marginLeft: 'auto', opacity: '0.55', transition: 'opacity 0.2s' });
+  const sizeBtn = (/** @type {string} */ label, /** @type {string} */ title) => {
+    const b = root.ownerDocument.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.title = title;
+    Object.assign(b.style, {
+      font: 'inherit', fontSize: 'min(0.75em, 22px)', fontWeight: '700', lineHeight: '1', padding: '0.3em 0.55em', borderRadius: '999px',
+      border: '1px solid rgb(31 35 40 / 30%)', background: '#fff', color: '#1f2328', cursor: 'pointer', whiteSpace: 'nowrap'
+    });
+    return b;
+  };
+  const smallerBtn = sizeBtn('A−', '文字を小さく');
+  const biggerBtn = sizeBtn('A＋', '文字を大きく(最大は画面いっぱい)');
+  const maxBtn = sizeBtn('最大', '画面いっぱいにする');
+  sizeBar.append(smallerBtn, biggerBtn, maxBtn);
+  grip.style.marginLeft = '0';
+  root.append(sizeBar, grip, hint);
+  root.addEventListener('pointerenter', () => { sizeBar.style.opacity = '1'; });
+  root.addEventListener('pointerleave', () => { sizeBar.style.opacity = '0.55'; });
+
+  /** 選んだ大きさ(覚える値)。scale は実際に出している大きさ=窓に収まるところまで締めたもの。 */
+  let desired = 1;
+  let scale = 1;
+  /** 同じ中身・同じ窓なら測り直さない。 */
+  let fittedFor = '';
+  /** fit の中の relayout が place をまた呼ぶので、入れ子にしない。 */
+  let fitting = false;
+  const applyScale = (/** @type {number} */ s) => {
+    scale = s;
+    root.style.setProperty('--nlsb-pickup-s', String(s));
+    root.toggleAttribute('data-big', s > 1);
+  };
+  /** 吹き出し(尻尾 20px 込み)が窓に収まり、横にもあふれていないか。 */
+  const fitsWindow = () => root.getBoundingClientRect().height + 20 <= window.innerHeight - 8 && root.scrollWidth <= root.clientWidth + 1;
+  const paintButtons = () => {
+    const atMax = desired >= VENUE_PICKUP_SCALE_MAX;
+    maxBtn.textContent = atMax ? '戻す' : '最大';
+    maxBtn.title = atMax ? 'いつもの大きさへ戻す' : '画面いっぱいにする';
+    smallerBtn.disabled = scale <= 1 && !atMax;
+    biggerBtn.disabled = atMax || scale < desired;
+  };
+  /** 選んだ大きさを、窓に収まるいちばん大きいところまでで出す(実際に置いて測る)。 */
+  const fit = () => {
+    if (root.hasAttribute('data-empty')) return;
+    const key = `${desired}|${root.dataset.nlPickupKey || ''}|${window.innerWidth}x${window.innerHeight}`;
+    if (key === fittedFor) return;
+    fittedFor = key;
+    applyScale(desired);
+    relayout();
+    if (desired > 1 && !fitsWindow()) {
+      let lo = 1;
+      let hi = desired;
+      for (let i = 0; i < 9; i += 1) {
+        applyScale((lo + hi) / 2);
+        relayout();
+        if (fitsWindow()) lo = scale; else hi = scale;
+      }
+      applyScale(Math.floor(lo * 100) / 100);
+      relayout();
+    }
+    paintButtons();
+  };
+  const choose = (/** @type {number} */ next) => {
+    desired = normalizeVenuePickupScale(next);
+    fittedFor = '';
+    fit();
+    void safeStorageLocalSet({ [KEY_VENUE_PICKUP_SCALE]: desired }).catch(() => {});
+  };
+  // 小さく/大きくは今出ている大きさから1段(最大のあとに「小さく」を押しても1段ずつ戻る)
+  smallerBtn.addEventListener('click', () => choose(scale / VENUE_PICKUP_SCALE_STEP));
+  biggerBtn.addEventListener('click', () => choose(scale * VENUE_PICKUP_SCALE_STEP));
+  maxBtn.addEventListener('click', () => {
+    choose(desired >= VENUE_PICKUP_SCALE_MAX ? 1 : VENUE_PICKUP_SCALE_MAX);
+  });
+  paintButtons();
+  void safeStorageLocalGet(KEY_VENUE_PICKUP_SCALE).then((bag) => {
+    desired = normalizeVenuePickupScale(bag?.[KEY_VENUE_PICKUP_SCALE]);
+    fittedFor = '';
+    fit();
+  }).catch(() => {});
   /** 顔・名前(=押すとこの人の発言が開く所)。指の形にして、触れたら言葉で案内する。 */
   const whoTargets = () => /** @type {HTMLElement[]} */ ([root.querySelector('.nlsb-pickup__face'), root.querySelector('.nlsb-pickup__meta')].filter(Boolean));
   if (openWho) {
@@ -124,6 +212,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
 
   root.addEventListener('pointerdown', (ev) => {
     if (ev.button !== 0) return;
+    if (ev.target instanceof Element && ev.target.closest('.nlsb-pickup__size')) return; // 大きさのボタンはドラッグにしない
     justDragged = false;
     // 名前リンクから始めてもドラッグできる(動かなければ click=発言パネル)。発言パネルが無い使い方だけ従来どおりリンク優先。
     if (!openWho && ev.target instanceof Element && ev.target.closest('a[href]')) return;
@@ -171,13 +260,15 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
   window.addEventListener('pointerup', endDrag);
   window.addEventListener('pointercancel', endDrag);
   root.addEventListener('dblclick', (ev) => {
-    if (ev.target instanceof Element && ev.target.closest('a[href]')) return;
+    if (ev.target instanceof Element && ev.target.closest('a[href], .nlsb-pickup__size')) return;
     if (openWho && ev.target instanceof Element && whoTargets().some((el) => el.contains(/** @type {Node} */ (ev.target)))) return; // 顔・名前はクリック=発言パネル
     savedPos = null;
     void safeStorageLocalSet({ [KEY_VENUE_PICKUP_POS]: null }).catch(() => {});
     relayout();
   });
   return {
+    /** 映像に合わせた幅を今の大きさに広げる(venueBar の placePickup が書く幅)。 */
+    scaleWidth: (px) => venuePickupScaledWidth(px, scale, window.innerWidth),
     /** 映像（別窓は中央の枠）の大きさが変わったら幅を計算し直す。同じ要素は一度だけ見る。 */
     watch(el) {
       if (!boxObserver || !el || el === watched) return;
@@ -188,9 +279,13 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
     /** 置く: ドラッグ中は触らない・保存位置があればそこ(窓の内側に締める)・無ければ自動位置 at(null=CSS の既定)。 */
     place(at) {
       if (drag) return;
+      if (!fitting && desired > 1) { fitting = true; try { fit(); } finally { fitting = false; } }
       const L = layoutEl.getBoundingClientRect();
-      const saved = venuePickupSavedPlacement(savedPos, L, root.getBoundingClientRect(), viewportBounds(L));
-      const pos = saved || at;
+      const box = root.getBoundingClientRect();
+      const saved = venuePickupSavedPlacement(savedPos, L, box, viewportBounds(L));
+      // 大きくしたときは自動位置も窓の内側に締める(映像の上端からだと下がはみ出す)
+      const auto = at || { left: box.left + box.width / 2 - L.left, top: box.top - L.top };
+      const pos = saved || (scale > 1 ? clampVenuePickupPx(auto.left, auto.top, L, box, viewportBounds(L)) : at);
       root.style.left = pos ? `${pos.left}px` : '';
       root.style.top = pos ? `${pos.top}px` : '';
       root.toggleAttribute('data-moved', !!saved);
