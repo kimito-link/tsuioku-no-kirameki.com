@@ -187,6 +187,9 @@ export const VENUE_TOPBAR_CSS = `/* 2026-07-01 会議(venue-role-separation フ�
     flex: 1 1 auto;
     min-width: 0;
     padding: 2px 2px 4px;
+    /* 狭い窓では右の公式の貢献度の下へ顔がもぐっていた。入りきらない顔は右端で薄くして切る */
+    overflow: hidden;
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
   }
   .nlsb-topbar-cell {
     position: relative;
