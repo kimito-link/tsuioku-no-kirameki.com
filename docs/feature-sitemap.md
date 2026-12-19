@@ -137,7 +137,7 @@
   - `src/lib/monotonicCommentCount.js`
 - **storage キー定義** — chrome.storage のキー名の正本(nls_comments_<lv> 等)
   - `src/lib/storageKeys.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 105</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 104</summary>
 
 - `extension-youtube/sidepanel.js` — ニコ生版 popup-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/src/pfEmoteStore.js` — Twitch/Kick の視聴ページ(content)で見た絵文字の「名前 → 画像」を storage に覚える。
@@ -220,7 +220,6 @@
 - `src/lib/storedCommentEntriesNormalize.js` — 保存済みコメント配列の重複潰し（純粋関数）。
 - `src/lib/storyDetailRelatedEntries.js` — ストーリー詳細／プレビュー脇の「同一ユーザーの直近」リスト用。
 - `src/lib/storyDiagMonotonic.js` — 診断カウンタchurn(内訳・用語の顔一覧が増減して見える)の根治。
-- `src/lib/supportVisualExpanded.js` — 応援ビジュアル（アイコン列・グリッド・診断）の開閉を storage に保存するときの正規化。
 - `src/lib/twitch/twVodCommentSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
 - `src/lib/userCommentProfileMerge.js` — 横の欄(popup)の描き直しごとに、記録の行から名前・顔の控えを学び、行を補い、控えを刈る1回分。
 - `src/lib/userProfileLinkHtml.js` — 応援コメントの各種 HTML 出力（マーケティング HTML・HTML 保存レポート等）で、
@@ -410,7 +409,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 407</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 408</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -775,6 +774,7 @@
 - `src/lib/venueSpeechStats.js` — 会場の発言パネルに出す「この人の応援(ギフト・広告)」の一行(純関数・DOM 非依存)。v0.1.1658。
 - `src/lib/venueSpeechStreak.js` — 「会話の連鎖」(2026-06-15 会議の最大多数決の本命・弱点A/C):
 - `src/lib/venueStatCardsSelf.js` — 会場が自分で作る「数字カードの写し」(2026-11-10 りんく「POPをひらかなくても数字がつくようにしてほしい」)。
+- `src/lib/venueTextBand.js` — 動画の上で半透明の会場の文字を読ませる「文字の後ろの暗い帯」。
 - `src/lib/venueTileCountCensus.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/venueToggleClearance.js` — Twitch / Kick / SHOWROOM / TikTok で、右下の「会場モード」ボタンが公式の送信ボタン・チャット入力欄に被らない位置へ退避する。
 - `src/lib/venueTuckState.js` — 会場の「しまう」と「送りのあいだ公式へ通す」の印を見分ける。
@@ -1445,7 +1445,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 496</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 497</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1926,6 +1926,7 @@
 - `src/lib/youtube/ytWording.js` — ニコ生版の画面をそのまま使う YouTube 版で、画面に出る「ニコニコの言葉」を YouTube の言葉に直す。
 - `src/server/apiGuard.js` — global process -- サーバー(Vercel 関数)専用の部品。api/ と同じく env を読む
 - `src/server/liveEventsApi.js` — global process, Buffer -- サーバー(Vercel 関数)専用の部品。api/ と同じく env を読む
+- `src/server/upstashReadCache.js` — Upstash 読み取りの「関数インスタンス内メモリキャッシュ」(2026-12-19・Upstash 無料枠 月10GB 超過の対策)。
 - `src/shared/niconico/liveId.js` — ニコ生 放送 ID（`lv…` / `ch…`（チャンネル枠））の正規化ユーティリティ。
 - `src/speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
 - `tests/e2e/constants.js` — E2E モック視聴ページ（playwright.config の webServer・manifest の host_permissions と一致させる）
@@ -1954,12 +1955,14 @@
 - `v0.1.2519` 2026-12-17 — コメント数をどの画面でも同じ決まりで数えます
 - `v0.1.2515` 2026-12-17 — マーケ分析のギフトサブの数を横の欄にそろえました
 
-### 📥 コメント取得 (3版)
+### 📥 コメント取得 (4版)
+- `v0.1.2533` 2026-12-19 — 横の欄(POP)の右はしに縦スクロールバーを見えるように戻した
 - `v0.1.2529` 2026-12-18 — 登録者数・フォロワー数の表示漏れを直し Kick にも対応しました
 - `v0.1.2519` 2026-12-17 — コメント数をどの画面でも同じ決まりで数えます
 - `v0.1.2518` 2026-12-17 — 来場者数をどの画面でも同じ決まりで数えます
 
-### 🏟 会場・席 (13版)
+### 🏟 会場・席 (14版)
+- `v0.1.2533` 2026-12-19 — 横の欄(POP)の右はしに縦スクロールバーを見えるように戻した
 - `v0.1.2532` 2026-12-19 — 会場や横の欄から送るとき、ときどき文字が入らない不具合を直しました
 - `v0.1.2531` 2026-12-19 — 会場fallbackでもギフト・広告の応援者を表示
 - `v0.1.2530` 2026-12-18 — 会場はコメントした人が主役に。下は発言欄と「ほか」だけになりました
@@ -1989,10 +1992,10 @@
 ### 🧊 storage安定 (1版)
 - `v0.1.2521` 2026-12-17 — モデレーターが消したYouTubeコメントを数えない
 
-### ⚡ 描画・性能 (1版)
+### ⚡ 描画・性能 (2版)
+- `v0.1.2533` 2026-12-19 — 横の欄(POP)の右はしに縦スクロールバーを見えるように戻した
 - `v0.1.2523` 2026-12-17 — コメビュの新着と会場の発言一覧も時刻を直します
 
-### その他 (3版)
+### その他 (2版)
 - `v0.1.2524` 2026-12-17 — 横の欄で番組の情報が後から届いても時刻を直します
 - `v0.1.2522` 2026-12-17 — 公式番組の昔のコメントの時刻が10分遅れなくなりました
-- `v0.1.2513` 2026-12-17 — マーケ分析で配信者本人を数えないようにしました
