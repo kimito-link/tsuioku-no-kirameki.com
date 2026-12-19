@@ -174,6 +174,21 @@ describe('会場の人数', () => {
     expect(panel.querySelector('.nlsb-speech-count')?.className).toBe('nlsb-speech-count is-gold');
   });
 
+  it('応援者トップの顔にも人数を付け、控えが変わったら追従する', () => {
+    const now = Date.now();
+    const mark = createVenueInfluenceMark({ getLiveId: () => 'lv1' });
+    const top = { userId: '8123456789', ytChannelId: 'UCtopsupportertopsupport' };
+    const tile = faceTile().cell;
+    mark.setTopTiles([{ tile, person: top }]);
+    expect(tile.querySelector('.nl-influence-tag')).toBeNull();
+    mark.noteStorage({
+      [INFLUENCE_CACHE_KEY]: { newValue: { 'yt:UCtopsupportertopsupport': { count: 12000, at: now } } },
+      [followerSamplesStorageKey('lv1')]: { newValue: [{ at: now, count: 100000, rounded: false }] },
+    });
+    mark.paintCounts(null);
+    expect(tile.querySelector('.nl-influence-tag')?.textContent).toBe('1.2万');
+  });
+
   it('読み上げの設定だけでは席を更新しない', () => {
     const mark = createVenueInfluenceMark({ getLiveId: () => 'lv1' });
     expect(mark.noteStorage({ [INFLUENCE_ANNOUNCE_KEY]: { newValue: true } })).toBe(false);

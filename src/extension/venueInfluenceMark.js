@@ -136,6 +136,8 @@ export function createVenueInfluenceMark(hooks) {
   let speechEntry = null;
   /** @type {{ tile: HTMLElement, person: unknown }[]} */
   let tileRefs = [];
+  /** @type {Array<{ tile: HTMLElement, person: unknown }>} */
+  let topTileRefs = [];
 
   /**
    * タップした席の本人。仮の数字だけに戻すと、他サービスの人数をニコニコの番号で引く。
@@ -242,6 +244,11 @@ export function createVenueInfluenceMark(hooks) {
     beginTiles() {
       tileRefs = [];
     },
+    /** @param {Array<{ tile: HTMLElement, person: unknown }>} refs 応援者トップの顔(席とは別に作り直される) */
+    setTopTiles(refs) {
+      topTileRefs = Array.isArray(refs) ? refs : [];
+      patchInfluenceTiles(topTileRefs, markFor);
+    },
     /**
      * @param {HTMLElement} tile
      * @param {unknown} person
@@ -256,6 +263,7 @@ export function createVenueInfluenceMark(hooks) {
     paintCounts(panel) {
       refreshSpeechCount(panel, speechUid, markFor, speechEntry);
       patchInfluenceTiles(tileRefs, markFor);
+      patchInfluenceTiles(topTileRefs, markFor);
     },
     /**
      * 既にある席の数字だけを追従する。席の作り直しはしない。
@@ -351,6 +359,11 @@ export function venueSpeechCountHtml(uid) {
 /** @param {unknown[]} items */
 export function stampVenueLane(items) {
   venueMark().stamp(items);
+}
+
+/** @param {Array<{ tile: HTMLElement, person: unknown }>} refs */
+export function noteVenueTopTiles(refs) {
+  venueMark().setTopTiles(refs);
 }
 
 export function beginVenueTiles() {
