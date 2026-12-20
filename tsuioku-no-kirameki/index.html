@@ -5737,7 +5737,8 @@
         border:1px solid rgb(138 90 10 / 18%);color:#7a4c06;font-size:.84rem;font-weight:700;letter-spacing:.04em}
       .lp-sb h1{margin:6px 0 8px;font-size:clamp(1.7rem,4vw,2.9rem);line-height:1.32}
       .lp-sb h1 strong{color:#8f2f2a}
-      .lp-sb-lead{margin:0;color:var(--text-secondary);font-size:clamp(1rem,2.6vw,1.1rem);line-height:1.85;max-width:38em}
+      .lp-sb-lead{margin:4px 0 0;display:flex;align-items:center;gap:14px;font-size:clamp(1.15rem,3.2vw,1.6rem);font-weight:800;line-height:1.45;color:var(--ink)}
+      .lp-sb-lead img{flex:none;width:clamp(96px,22vw,150px);height:auto;border-radius:10px;border:1px solid rgb(0 0 0 / 12%)}
       .lp-sb-lead strong{color:#8f2f2a}
       .lp-sb-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px;align-items:center}
       .lp-sb-btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border-radius:999px;
@@ -5834,15 +5835,15 @@
           <div class="lp-sb-hero">
             <div>
               <p class="lp-sb-eyebrow">配信者のための Chrome 拡張</p>
-              <h1 id="lp-sb-heading"><span class="lp-sb-nb">だれがコメントして、</span><span class="lp-sb-nb">だれがギフトを</span><span class="lp-sb-nb">くれたか。</span><br><strong><span class="lp-sb-nb">配信中に</span><span class="lp-sb-nb">その場で分かる。</span></strong></h1>
-              <p class="lp-sb-lead"><span class="lp-sb-nb">ライブも動画も、</span><span class="lp-sb-nb">コメント・ギフトを<strong>全部保存</strong>。</span></p>
+              <h1 id="lp-sb-heading"><span class="lp-sb-nb">だれが一番</span><span class="lp-sb-nb">応援してくれているか。</span><br><strong><span class="lp-sb-nb">配信中に</span><span class="lp-sb-nb">順位で分かる。</span></strong></h1>
+              <p class="lp-sb-lead"><img src="images/lp/feature-record.webp" width="600" height="420" alt="記録の画面。記録 1,280 件・来場者数 2,400 人・広告やギフトのポイントが並んでいる" decoding="async"><span><span class="lp-sb-nb">ライブも動画も、</span><span class="lp-sb-nb">コメント・ギフトを</span><strong class="lp-sb-nb">全部保存。</strong></span></p>
               <ul class="lp-sb-tiles">
                 <li><a href="#lp-fx-rank"><img src="images/lp/feature-rank.webp" alt="" decoding="async"><span>応援の順位</span></a></li>
                 <li><a href="#lp-fx-event"><img src="images/lp/feature-event.webp" alt="" decoding="async"><span>イベント順位</span></a></li>
                 <li><a href="#lp-fx-voice"><img src="images/lp/feature-voice.webp" alt="" decoding="async"><span>声で分かる</span></a></li>
                 <li><a href="#lp-fx-influence"><img src="images/lp/feature-influence.webp" alt="" decoding="async"><span>影響力</span></a></li>
                 <li><a href="#lp-fx-mood"><img src="images/lp/feature-mood.webp" alt="" decoding="async"><span>場の空気</span></a></li>
-                <li><a href="#lp-fx-record"><img src="images/lp/feature-record.webp" alt="" decoding="async"><span>全部記録</span></a></li>
+                <li><a href="#lp-fx-pickup"><img src="images/lp/feature-pickup.webp" alt="" decoding="async"><span>大きく表示</span></a></li>
               </ul>
               <div class="lp-sb-cta">
                 <a class="lp-sb-btn lp-sb-btn--main" href="https://chromewebstore.google.com/detail/cjbabignmmodaickpeckiojjabnlogdb" rel="noopener" data-lp-cta="sb-hero">Chrome に追加する（無料）</a>
@@ -5926,7 +5927,7 @@
                 <img src="images/lp/feature-report.webp" width="1046" height="292" alt="マーケ分析レポートの「コメントが集まった時間」。15分ごとの棒グラフで、いちばん多いのは 20:15ごろ（218件）と出ている" loading="lazy" decoding="async">
                 <p>自分の配信だけでなく、参考にしたい人の配信も、開いて見ているあいだのコメントとギフトを記録します。マーケ分析レポートで、コメントが集まった時間や、よく書いてくれた人を見られます（サポーター）。<a href="#marketing-features">レポートでできること</a></p>
               </article>
-              <article class="lp-sb-card">
+              <article class="lp-sb-card" id="lp-fx-pickup">
                 <h3><span>配信中</span>読ませたいコメントを画面いっぱいまで大きく</h3>
                 <img src="images/lp/feature-pickup.webp" width="720" height="450" alt="PICK UP で1件のコメントを画面いっぱいの大きな文字で出している" loading="lazy" decoding="async">
                 <p>会場の PICK UP で、1件のコメントを大きく出せます。A−・A＋・最大で、目が疲れていても読める大きさにできます。</p>
