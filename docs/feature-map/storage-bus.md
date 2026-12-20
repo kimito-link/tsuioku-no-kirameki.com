@@ -74,7 +74,7 @@
 - 🔵 **KEY_VOICE_SKIP_SYMBOLS** — 読む人だけ（書く経路が無い疑い）: src/extension/phoneVoicePublisher.js
 - 🔵 **KEY_YT_VIDEO_WATCH_CARD** — 読む人だけ（書く経路が無い疑い）: src/extension/marketing-export-entry.js
 - 🔵 **fn:commentDbSummaryKey** — 読む人だけ（書く経路が無い疑い）: src/extension/popup-entry.js
-- 🔵 **fn:followerSamplesStorageKey** — 読む人だけ（書く経路が無い疑い）: src/extension/marketing-export-entry.js, src/extension/popup/influenceLane.js
+- 🔵 **fn:followerSamplesStorageKey** — 読む人だけ（書く経路が無い疑い）: src/extension/marketing-export-entry.js, src/extension/popup/influenceLane.js, src/extension/popup-entry.js
 - 🔵 **fn:giftHistoryThrowsStorageKey** — 読む人だけ（書く経路が無い疑い）: src/extension/content-entry.js, src/extension/marketing-export-entry.js, src/extension/popup-entry.js
 - 🔵 **fn:watchSnapshotStorageKey** — 読む人だけ（書く経路が無い疑い）: src/extension/comeview-entry.js, src/extension/marketing-export-entry.js, src/extension/popup/report/htmlReportDocument.js, src/extension/popup-entry.js, src/extension/venueBar.js
 - 🔵 **nls_last_auto_tab_reload** — 読む人だけ（書く経路が無い疑い）: src/extension/status-entry.js
@@ -154,6 +154,7 @@
 | `KEY_PHONE_POST` | extension/phonePostRelay.js | extension/phonePostRelay.js |
 | `KEY_POPUP_FRAME` | extension/popup/init/frameTheme.js | extension/content-entry.js<br>extension/popup/init/frameTheme.js |
 | `KEY_POPUP_FRAME_CUSTOM` | extension/popup/init/frameTheme.js | extension/content-entry.js<br>extension/popup/init/frameTheme.js |
+| `KEY_POP_USER_SCALE` | extension/popup/wirePopHelpers.js | extension/popup/wirePopHelpers.js |
 | `KEY_PREVIEW_RENDER_ACK` | extension/popup-entry.js | extension/popup-entry.js |
 | `KEY_PROFILE_RESOLVE_STATE` | — | extension/content-entry.js |
 | `KEY_RECORDING` | — | extension/content-entry.js<br>extension/popup-entry.js |
@@ -181,7 +182,9 @@
 | `KEY_VENUE_EFFECT_SOUND_PRESENCE` | extension/venueBar.js | — |
 | `KEY_VENUE_HEADER_EXTRAS` | extension/venueHeaderFoldMount.js | extension/venueHeaderFoldMount.js |
 | `KEY_VENUE_LIVE_OPEN` | extension/venueBar.js | — |
+| `KEY_VENUE_MAXIMIZED` | extension/venueMaximize.js | extension/venueMaximize.js |
 | `KEY_VENUE_PICKUP_POS` | extension/venuePickupDrag.js | extension/venuePickupDrag.js |
+| `KEY_VENUE_PICKUP_SCALE` | extension/venuePickupDrag.js | extension/venuePickupDrag.js |
 | `KEY_VENUE_SEATS_DIAG` | extension/venueBar.js | extension/status-entry.js |
 | `KEY_VENUE_USER_SCALE` | extension/venueUserScale.js | extension/venueUserScale.js |
 | `KEY_VOD_VIDEO_WATCH_CARD` | — | extension/marketing-export-entry.js |
@@ -210,7 +213,7 @@
 | `fn:eventParticipationStorageKey` | extension/content-entry.js | extension/popup/eventLiveBoardPopup.js |
 | `fn:eventScoreRankingStorageKey` | extension/content-entry.js | extension/marketing-export-entry.js<br>extension/popup/eventLiveBoardPopup.js<br>extension/popup-entry.js |
 | `fn:eventVotingRankingStorageKey` | extension/content-entry.js | extension/popup-entry.js |
-| `fn:followerSamplesStorageKey` | — | extension/marketing-export-entry.js<br>extension/popup/influenceLane.js |
+| `fn:followerSamplesStorageKey` | — | extension/marketing-export-entry.js<br>extension/popup/influenceLane.js<br>extension/popup-entry.js |
 | `fn:giftHistoryThrowsStorageKey` | — | extension/content-entry.js<br>extension/marketing-export-entry.js<br>extension/popup-entry.js |
 | `fn:giftSubAppHistoryStorageKey` | extension/content-entry.js | extension/content-entry.js<br>extension/marketing-export-entry.js<br>extension/popup-entry.js<br>extension/venueBar.js |
 | `fn:giftUsersStorageKey` | extension/content-entry.js | extension/content-entry.js<br>extension/marketing-export-entry.js<br>extension/popup-entry.js |

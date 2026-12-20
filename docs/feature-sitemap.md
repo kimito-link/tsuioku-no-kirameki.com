@@ -220,13 +220,13 @@
 - `src/lib/storedCommentEntriesNormalize.js` — 保存済みコメント配列の重複潰し（純粋関数）。
 - `src/lib/storyDetailRelatedEntries.js` — ストーリー詳細／プレビュー脇の「同一ユーザーの直近」リスト用。
 - `src/lib/storyDiagMonotonic.js` — 診断カウンタchurn(内訳・用語の顔一覧が増減して見える)の根治。
-- `src/lib/supportVisualExpanded.js` — 応援ビジュアル（アイコン列・グリッド・診断）の開閉を storage に保存するときの正規化。
 - `src/lib/twitch/twVodCommentSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
 - `src/lib/userCommentProfileMerge.js` — 横の欄(popup)の描き直しごとに、記録の行から名前・顔の控えを学び、行を補い、控えを刈る1回分。
 - `src/lib/userProfileLinkHtml.js` — 応援コメントの各種 HTML 出力（マーケティング HTML・HTML 保存レポート等）で、
 - `src/lib/userRooms.js` — 保存済みコメントを「ユーザー＝ルーム」に集計（純関数）
 - `src/lib/videoWatch/readSavedVideoCard.js` — 動画別の保存済みカードを読む。共有の最新カードが別タブの動画でも件数を混ぜない。
 - `src/lib/videoWatch/videoCommentDetail.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/videoWatch/videoCommentPost.js` — 【層】L2 ページの欄へ書く層(渡された doc の入力欄へ文字を入れてボタンを押すだけ・通信・storage なし)
 - `src/lib/videoWatch/videoRecordedCard.js` — 動画・録画共通の累積記録。DOM の位置・表示人数上限を記録の身元や件数にしない。I/Oなし。
 - `src/lib/viewerCommentPace.js` — 「記録できた区間の長さ」と「1分あたりのコメント（CPM）」の正本。
 - `src/lib/whowatch/wwArchiveSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
@@ -410,7 +410,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 400</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 414</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -463,10 +463,12 @@
 - `src/extension/hydrateNicoVideoVenueMore.js` — 横の欄の気持ちの色の一覧を、押した分だけ足して描く(v0.1.2308)。
 - `src/extension/live-total-entry.js` — `/live/total/` 総合ランキング(ニコ生・ギフト/広告/コメント)の描画。
 - `src/extension/pageCaptureGaugePaint.js` — 詳しい状況の取り込み計器を、既存の再描画の中で描く(新しいタイマーなし)。
+- `src/extension/popScrollKeyForwarders.js` — 横の欄(POP)の外で押されたスクロールキーを、POP の中へ転送する。
 - `src/extension/popup/influenceLane.js` — ポップアップの顔レーンへ、影響力の印を付ける。
 - `src/extension/popup/nlMainScrollGuard.js` — `.nl-main` のユーザー操作・最下部貼り付き状態を管理し、refresh で閲覧位置を奪わないようにする。
 - `src/extension/popup/renderAcquisitionDashboard.js` — renderAcquisitionDashboard — 開発者モニタの「データ取得率」ダッシュボードを描く。
 - `src/extension/popup/videoBoardScrollAnchor.js` — 動画ボード(#nlsb-viewer-behavior-board)や「▼ 続きを見る」の追記で
+- `src/extension/popup/wirePopKeyboardScroll.js` — 横の欄(POP)をキーボードで上下できるようにする。
 - `src/extension/story/laneContentLod.js` — 応援レーンの【中身LOD】— 枠は残す。中身だけ空にする。
 - `src/extension/story/virtualFaceLaneDom.js` — 顔グリッド仮想化の DOM 取り付け（スクロール枠の計測・余白・聞き取り）。
 - `src/extension/venue-crowd-worker-entry.js` — 会場の群衆(光の海)を別スレッドで描く専用 Worker(2026-12-06 遅い PC)。
@@ -480,13 +482,17 @@
 - `src/extension/venueHeaderFoldMount.js` — 「ほか N件」の開閉をこの PC に残す。ボタンと件数は lib の venueHeaderFold.js。
 - `src/extension/venueInfluenceMark.js` — 会場の吹き出しへ、影響力の印を付ける。初めて付いた5秒だけ色を濃くし、読み上げは設定がオンのときだけ。
 - `src/extension/venueKeyScroll.js` — 2026-12-16 りんく(タッチパッドのノートPC)「マウスなしでも会場を動かせるように」。
+- `src/extension/venueMaximize.js` — 会場の「最大化」をボタンで切り替え、選んだ状態をこの PC に残す。
+- `src/extension/venueMoveDrag.js` — 会場の箱を上の持ち手で動かす配線。位置の計算は lib の venueMoveDrag.js。
 - `src/extension/venueOfficialBoard.js` — 会場の「応援者トップ」の右に、そのサービス公式の応援ランキング(上位3人)を出す(DOM の配線)。
 - `src/extension/venuePickupDrag.js` — v0.1.1899 PICK UP の吹き出しをドラッグで動かし、位置を覚える(りんく「ドラッグでうごかせるようにしておきたい」)。
+- `src/extension/venuePopToggleMessage.js` — 横の欄(POP)の補助ボタンから、ページの会場モードを開く・ページ内パネルを閉じる。
 - `src/extension/venueSeatDrag.js` — 席の上を押したまま動かすと会場が縦に送れる。判定は lib の venueDragScroll.js。
 - `src/extension/venueSeatFaceBox.js` — 会場の席の顔(<img>)を小さな箱で包み、顔画像が届くたび・顔の見た目が切り替わるたびに会場全体が組み直されるのを止める
 - `src/extension/venueSeatingBackdropDom.js` — 会場の席の箱(.nlsb-seating)のうち、下が映像でない所だけ濃い面を敷く(判定は src/lib/venueSeatingBackdrop.js)。
 - `src/extension/venueUserScale.js` — 会場の「大きさ」をボタンと Ctrl+ホイールで変え、選んだ段をこの PC に残す。
 - `src/extension/venueVideoGrid.js` — 会場モードの「動画のページ」だけに出す、席+吹き出し(DOM の配線)。
+- `src/extension/venueWindowRemember.js` — 別ウィンドウの会場が、置かれた場所と大きさを覚える配線。判定は lib の venueWindowGeometry.js。
 - `src/extension/viewerBehaviorBoardPaint.js` — 視聴者の行動ボードを、既にある storage の変化だけを見て塗る。
 - `src/extension/viewerBehaviorLiveLayout.js` — 視聴者の行動を、配信モードと同じ数字の帯と、同じ応援アイコン列で描く。
 - `src/extension/wireVideoLanePersonDetail.js` — 通常動画のサムネイルを押したとき、横の欄の中にその人の行動を出す。
@@ -526,6 +532,7 @@
 - `src/lib/comeviewTimelineDiff.js` — コメビュの「整合(reconcile)」を差分で描くための純関数。
 - `src/lib/comeviewUserNotes.js` — v0.1.667: コメビュのユーザー詳細(わんコメ式 ニックネーム/ラベル/メモ)の純ロジック。
 - `src/lib/comeviewWindowGeometry.js` — コメビュ別窓／OBS窓の「大きさと位置を覚える」純関数。
+- `src/lib/comeviewWindowPlacement.js` — 会場の「コメビュ」で開く別窓の位置と高さ。
 - `src/lib/commentKindnessDisplayModel.js` — やさしさナッジ（コメント送信前の言い換え促し）の「表示モデル」を導出する純関数。
 - `src/lib/commentPostWatchTarget.js` — コメント送信コンテキストだけを、表示用の「実質アクティブ watch」判定から分離して解決する。
 - `src/lib/commentSummary.js` — v0.1.508: コメント記録の「軽量サマリ（0 秒表示）」純関数群。
@@ -659,6 +666,7 @@
 - `src/lib/phoneVenueModel.js` — v0.1.1739: スマホの「かんたん会場モード」の中身(純関数)。
 - `src/lib/pickTickerHighlight.js` — コメントティッカーに「留める1件」を選ぶ純関数(v0.1.1226)。
 - `src/lib/platform/venuePagePlatform.js` — 視聴ページの中の会場(yt-venue-inline.js)が、いまどのサービスのページで動いているか(純関数)
+- `src/lib/popScrollKeyForward.js` — 横の欄(POP)の外に焦点があるときのスクロールキーを、POP の中へ転送する決まり。
 - `src/lib/popupAvatarResolver.js` — v0.1.206 Phase B: popup 表示の avatar URL を統一的に解決する純関数。
 - `src/lib/popupCelebrationGate.js` — popup / watch 埋め込みパネル再描画時の応援演出ゲート（単一の開幕判定）。
 - `src/lib/popupContextBarModel.js` — popup 上部の接続コンテキスト表示・復旧バー表示・stat 表面状態の純粋ロジック。
@@ -728,6 +736,7 @@
 - `src/lib/venueDisplayRows.js` — 会場モードの「空っぽ・途中で消える・ちらつき」根治の正本(2026-06-15・会議+根本原因調査)。
 - `src/lib/venueDomCensus.js` — 会場5段の【実DOM国勢調査(census)】。
 - `src/lib/venueEntryQueue.js` — venueEntryQueue — 会場「入場演出」の差分検出と間引き（純ロジック・DOM を触らない）。
+- `src/lib/venueFallbackSupportPicks.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/venueFit.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/venueGeometryVerdict.js` — 会場と①POPのタイル寸法差が「CSS不整合」か「測定対象ズレ」かを見分ける純関数(v0.1.1212)。
 - `src/lib/venueGiftThrowsForUser.js` — 会場の発言パネルに出す「この人のギフトの1回ごとの明細」を、別人のものを貼らないよう安全に作る(純関数)。v0.1.1659。
@@ -741,9 +750,11 @@
 - `src/lib/venueLiveCommentRoute.js` — 【層】L0 判定層(ブラウザI/Oは呼び出し側へ委譲)
 - `src/lib/venueLiveOpenFlag.js` — 「会場モードがいま開いているか」を鏡の供給側へ伝える値。
 - `src/lib/venueLiveRoster.js` — v0.1.754 会場の3時間安定化(星野ロミ・メソッド会議の本質解・6体ほぼ全会一致):
+- `src/lib/venueMaximize.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/venueMirrorAvatarEnrich.js` — 会場行の avatar を「①の実描画鏡(laneMirror)が解決済みの顔URL」で
 - `src/lib/venueMirrorIntakeDiag.js` — venueMirrorIntakeDiag — 会場が鏡を「受け取れているか」を経路ごとに数える純関数(v0.1.1317)。
 - `src/lib/venueModeCensus.js` — 会場モード専用の計器(純関数)。
+- `src/lib/venueMoveDrag.js` — 会場の箱を上の持ち手で動かすときの位置の計算（純粋）。
 - `src/lib/venueOfficialBoardView.js` — 会場の「応援者トップ」の横に出す、そのサービス公式の応援ランキング(上位)の見た目の材料。
 - `src/lib/venueOpenCache.js` — 「会場モードが開いているか」を安く保持する。
 - `src/lib/venueOpenLatency.js` — 会場モードの「開いてから見えるまで」を分解して観測する純関数(v0.1.1207)。
@@ -768,11 +779,13 @@
 - `src/lib/venueSpeechStats.js` — 会場の発言パネルに出す「この人の応援(ギフト・広告)」の一行(純関数・DOM 非依存)。v0.1.1658。
 - `src/lib/venueSpeechStreak.js` — 「会話の連鎖」(2026-06-15 会議の最大多数決の本命・弱点A/C):
 - `src/lib/venueStatCardsSelf.js` — 会場が自分で作る「数字カードの写し」(2026-11-10 りんく「POPをひらかなくても数字がつくようにしてほしい」)。
+- `src/lib/venueTextBand.js` — 動画の上で半透明の会場の文字を読ませる「文字の後ろの暗い帯」。
 - `src/lib/venueTileCountCensus.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/venueToggleClearance.js` — Twitch / Kick / SHOWROOM / TikTok で、右下の「会場モード」ボタンが公式の送信ボタン・チャット入力欄に被らない位置へ退避する。
 - `src/lib/venueTuckState.js` — 会場の「しまう」と「送りのあいだ公式へ通す」の印を見分ける。
 - `src/lib/venueViewport.js` — v0.1.715: 会場モードの「映像セーフエリア」と「同時表示人数」を決める純関数。
 - `src/lib/venueWatchPageVisibility.js` — 視聴ページ判定が一瞬でも外れると会場を閉じていたのを防ぐ。
+- `src/lib/venueWindowGeometry.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/venueYukkuriNamedCensus.js` — 「名前ありゆっくり顔」実害確定計器(診断先行アプローチ)。
 - `src/lib/verifiedAvatarRegistry.js` — 「推測URLだが**実際に画像が出た**」を覚えて、次から本物として扱う純関数群。
 - `src/lib/videoVenueGrid.js` — 会場モードの「動画のページ」だけに出す、席+吹き出しの並び(純関数・DOM なし・通信なし)。
@@ -807,6 +820,7 @@
 - `src/shared/avatar/avatarUrlGuard.js` — avatar URL 比較・抽出・整合性判定の純粋関数群（shared レイヤ）。
 - `src/shared/avatar/clampAvatarUrl.js` — avatar URL の長さ上限を一元適用する純関数（H2 / D-5 / S-13 の根治）。
 - `tests/e2e/helpers/renderedContrast.js` — 画面に実際に出ている文字を全部拾い、文字色と(受け継いだ)地の色を読む。
+- `tests/e2e/layoutAudit.js` — 画面の崩れを窓の大きさごとに見つける計器(2026-12-20 りんく「どのウィンドウサイズでみてもレスポンシブで綺麗に見えるか」
 - `tests/e2e/paintedText.js` — 拡張の画面(横の欄など)に「描かれた姿」の文字を読む(e2e の共通部品・2026-12-05)。
 - `tests/e2e/venueProbe.js` — 会場(視聴ページの中・.nlsb-toggle で開く)の状態を、全サービス共通の形で読み取る計器。
 - `tests/helpers/laneCssSource.js` — laneCssSource — 応援レーン(タイル)CSS を3ファイル(popup.html / venueBar.js / app/live-view.html)から
@@ -825,7 +839,7 @@
   - `src/lib/voicePlayer.js`
   - `src/lib/voiceReadQueue.js`
   - `src/lib/voiceAgeGate.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 86</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 88</summary>
 
 - `app/live-view-demo-voice.js` — スマホ版デモ(/live-view?v=demo)の読み上げ。この端末のブラウザの声(speechSynthesis)で、デモのコメントを読む。
 - `app/live-view-dock.js` — 2026-12-05: スマホ WEB版の丸ボタン(🗣 読み上げ・🎪 会場・🔇 音・🚫 非表示・🔔 通知・📤 共有・✍ コメント)を
@@ -855,6 +869,7 @@
 - `src/extension/popup/wireVoiceVolumeSlider.js` — ポップアップの「読み上げ音量」スライダーの配線(2026-10-22 P2・りんく要望「ボリューム調整を POP から」)。
 - `src/extension/venuePickupVoice.js` — 会場の PICK UP を、声が鳴り始めたコメントへ切り替える配線。
 - `src/extension/venueVoicePerson.js` — 会場の発言パネル(席のアイコンを押すと開く)の「この人の読み上げ ふつう/読まない/先に読む」。
+- `src/extension/voicePersonSelect.js` — 同じ画面で続けて選んでも、後の保存が先の保存を追い越さない。
 - `src/extension/voiceQualitySetting.js` — 読み上げの声の音質の設定を、この画面の合成へ効かせる(2026-10-29)。
 - `src/extension/voiceStreamAudio.js` — 少しずつ届く声(StreamedVoice)をブラウザで鳴らす部品(会場・コメビュ共通・2026-10-26)。
 - `src/extension/voiceTestHook.js` — 読み上げ試験(voiceTestRun.js)の入口をコメビュ・会場につなぐ(開発版だけ・2026-10-26)。
@@ -869,6 +884,7 @@
 - `src/lib/venueHeadlessVoiceItem.js` — 【層】L0 判定層(ブラウザI/Oは呼び出し側へ委譲)
 - `src/lib/venuePickupSpeaker.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/voiceAssignment.js` — コメント者ごとに読み上げ声(styleId/ピッチ/速度オフセット)を決定論的に割り当てる純ロジック。
+- `src/lib/voiceAssignmentPrefetch.js` — 未再生の作り置きだけ捨てる。再生中の音声はこの表から既に外れている。
 - `src/lib/voiceBubbleRealtimeParity.js` — 「読み上げ」と「吹き出し(画面表示)」が
 - `src/lib/voiceBusyPriority.js` — v0.1.1861: 読み上げが混んでいる時は「大事なもの」だけ読む(ニコ生版・会場とコメビュで共用)。
 - `src/lib/voiceButtonLabel.js` — v0.1.2317: 横の欄の「読み上げ」ボタンの説明(title・aria-label)を、押せるかどうかに合わせる。
@@ -1387,7 +1403,7 @@
   - `tsuioku-no-kirameki/assets/js/kouhaku-board.js`
   - `.github/workflows/kouhaku-ranking.yml`
   - `vercel.json`
-- **ランキング(/live/)の配信ごと OGP** — vercel.json が「?lv= あり∧カード用クローラー UA」だけ /api/live-og へ rewrite。api は live:ranking:latest から該当配信を引き、数字(来場・コメント・ギフト・広告)を description と焼いた JPEG に出す(0/欠落は省く)。焼き画像がある lv(HEXISTS)は og:image=/api/live-og-image?lv=(1200x630・配信サムネ＋数字帯)、無ければサムネ直。画像は GitHub Actions(og ジョブ)が live-og-bake.mjs→og-live-compose.py(Pillow)で焼き、base64 を Upstash(live:og:img・TTL 1h)へ POST(?ingest=og-image)。api はニコ生へ fetch しない・リダイレクト無し・no-store。人間は静的 /live/。支援者名・コメント本文・個別ポイントは出さない(v0.1.1519)
+- **ランキング(/live/)の配信ごと OGP** — vercel.json が「?lv= あり∧カード用クローラー UA」だけ /api/live-og へ rewrite。api は live:ranking:latest から該当配信を引き、数字(来場・コメント・ギフト・広告)を description と焼いた JPEG に出す(0/欠落は省く)。焼き画像がある lv(R2 の置き場へ HEAD)は og:image=/api/live-og-image?lv=(1200x630・配信サムネ＋数字帯・R2 へ 302)、無ければサムネ直。画像は GitHub Actions(og ジョブ)が live-og-bake.mjs→og-live-compose.py(Pillow)で焼き、OIDC 認証で R2(og.tsuioku-no-kirameki.com・workers/og-image・30 日で消える)へ PUT。api はニコ生へ fetch しない・no-store。人間は静的 /live/。支援者名・コメント本文・個別ポイントは出さない(v0.1.1519)
   - `api/live-og.js`
   - `api/live-og-image.js`
   - `src/lib/liveOgHtml.js`
@@ -1396,6 +1412,7 @@
   - `scripts/live-og-bake.mjs`
   - `tools/og-live-compose.py`
   - `.github/workflows/live-ranking.yml`
+  - `workers/og-image/worker.js`
   - `vercel.json`
 - **dist 鮮度ゲート(buildId無限差分ループ根治)** — pre-pushのbuild再実行でbuildIdタイムスタンプが毎回変わりdist差分が無限に再発していた問題を根治。esbuildのmetafileから実際のバンドル入力のgit blob shaを集めた指紋(.dist-fingerprint.json・buildIdを含まない)をbuild.mjsが書き、pre-commit(--index)/pre-push(--pushed)/CI(--ref HEAD)がこの指紋だけを照合してbuildを再実行しない。NL_BUILD_ID(buildAgeCell.jsが依存する時刻計器)は無変更。council-fable設計(docs/dist-fingerprint-gate-DESIGN.md・v0.1.1538)
   - `src/lib/distFingerprint.js`
@@ -1436,7 +1453,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 496</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 500</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1586,6 +1603,7 @@
 - `src/extension/popup/wireEmotionColorControls.js` — 場の空気の欄で、言葉の色をこのPCだけに覚える。
 - `src/extension/popup/wireModerationActions.js` — 横の欄「ネガティブ寄りの人」の BAN・タイムアウトのボタン(正本の判断は src/lib/moderationActions.js)。
 - `src/extension/popup/wireMoodPrefsControls.js` — 詳細設定「場の空気」の2つのチェック(正本の値は moodPrefs.js)。
+- `src/extension/popup/wirePopHelpers.js` — 横の欄(POP)の補助ボタン列(りんくさん指定 2026-12-17):
 - `src/extension/self-update-sw-entry.js` — 開発版の拡張が、拡張のフォルダの新しい版に自分で入れ替わる(v0.1.1802)。
 - `src/extension/self-update.d.ts` — self-update.js(キットの写し・無改変)の型。写しを型検査から外し、ここで形だけ示す。
 - `src/extension/self-update.js` — 開発中（展開して読み込んだ）拡張が、作業フォルダの新しい版に自分で入れ替わる。
@@ -1661,6 +1679,7 @@
 - `src/lib/extDocBusyCensus.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/extDocBusyCensusBoot.js` — 【層】L2 配線層(副作用あり・各拡張文書から1行 import で起動する)
 - `src/lib/externalLinksSectionHtml.js` — v0.1.812(星野ロミ式コンポーネント化・第5弾): buildHtmlReportDocument 内の
+- `src/lib/faceImg.js` — 顔の img に何を出すかを1か所で決める(PICK UP の顔・応援の段の顔)。
 - `src/lib/flickerMeterBoot.js` — 【層】L2 配線層(副作用あり・サイドパネルの popup から import するだけで起動する)
 - `src/lib/forbiddenWordingScan.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/formatDateTime.js` — 日時の数値（epoch ms）を日本語ロケールで `YYYY/MM/DD HH:MM:SS` 形式に整形する
@@ -1774,6 +1793,7 @@
 - `src/lib/platform/watchFrameCapture.js` — v0.1.2317: 横の欄の「📷 スクショ」を、YouTube・ニコ生以外の配信ページでも使えるようにする。
 - `src/lib/platform/ytFrameCapture.js` — YouTube 視聴ページの「📷 スクショ」の、動画の選び方・待ち方・タブ画面の切り出しの決まり。
 - `src/lib/pollUntil.js` — 再読み込み直後など DOM が遅れて現れるまで待つ（純粋な間隔ポーリング）
+- `src/lib/popHelpers.js` — 横の欄(POP)の補助ボタン列の純関数。
 - `src/lib/popupBooleanSettingController.js` — popup のブール設定 1 件を管理する純粋コントローラ。
 - `src/lib/popupBooleanSettingsRegistry.js` — popup のブール設定コントローラをまとめて扱うレジストリ。
 - `src/lib/popupCloakRevealTiming.js` — 幕(cloak)をいつ外してよいかを決める純関数(v0.1.1315)。
@@ -1917,6 +1937,7 @@
 - `src/lib/youtube/ytWording.js` — ニコ生版の画面をそのまま使う YouTube 版で、画面に出る「ニコニコの言葉」を YouTube の言葉に直す。
 - `src/server/apiGuard.js` — global process -- サーバー(Vercel 関数)専用の部品。api/ と同じく env を読む
 - `src/server/liveEventsApi.js` — global process, Buffer -- サーバー(Vercel 関数)専用の部品。api/ と同じく env を読む
+- `src/server/upstashReadCache.js` — Upstash 読み取りの「関数インスタンス内メモリキャッシュ」(2026-12-19・Upstash 無料枠 月10GB 超過の対策)。
 - `src/shared/niconico/liveId.js` — ニコ生 放送 ID（`lv…` / `ch…`（チャンネル枠））の正規化ユーティリティ。
 - `src/speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
 - `tests/e2e/constants.js` — E2E モック視聴ページ（playwright.config の webServer・manifest の host_permissions と一致させる）
@@ -1941,46 +1962,53 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (3版)
-- `v0.1.2519` 2026-12-17 — コメント数をどの画面でも同じ決まりで数えます
-- `v0.1.2515` 2026-12-17 — マーケ分析のギフトサブの数を横の欄にそろえました
-- `v0.1.2510` 2026-12-16 — ポップアップとレポートの人数・件数がそろいました
+### 💾 記録件数 (1版)
+- `v0.1.2537` 2026-12-20 — 応援件数の順位と取れた人に影響力の数字
 
-### 📥 コメント取得 (5版)
-- `v0.1.2519` 2026-12-17 — コメント数をどの画面でも同じ決まりで数えます
-- `v0.1.2518` 2026-12-17 — 来場者数をどの画面でも同じ決まりで数えます
-- `v0.1.2512` 2026-12-17 — マーケ分析の長さの名前をレポートとそろえました
-- `v0.1.2510` 2026-12-16 — ポップアップとレポートの人数・件数がそろいました
-- `v0.1.2507` 2026-12-16 — 大きな配信でギフトと過去ログの古い分が消えないように
+### 📥 コメント取得 (2版)
+- `v0.1.2533` 2026-12-19 — 横の欄(POP)の右はしに縦スクロールバーを見えるように戻した
+- `v0.1.2529` 2026-12-18 — 登録者数・フォロワー数の表示漏れを直し Kick にも対応しました
 
-### 🏟 会場・席 (10版)
+### 🏟 会場・席 (16版)
+- `v0.1.2539` 2026-12-20 — どの窓の大きさでも文字が読みやすくなりました
+- `v0.1.2538` 2026-12-20 — 会場の顔がちかちかしにくくなりました
+- `v0.1.2537` 2026-12-20 — 応援件数の順位と取れた人に影響力の数字
+- `v0.1.2536` 2026-12-19 — 返信した人の顔を大きくし、押すとその人へ
+- `v0.1.2534` 2026-12-19 — 共有カードの画像が安定して出るようになりました
+- `v0.1.2533` 2026-12-19 — 横の欄(POP)の右はしに縦スクロールバーを見えるように戻した
+- `v0.1.2532` 2026-12-19 — 会場や横の欄から送るとき、ときどき文字が入らない不具合を直しました
+- `v0.1.2531` 2026-12-19 — 会場fallbackでもギフト・広告の応援者を表示
+- `v0.1.2530` 2026-12-18 — 会場はコメントした人が主役に。下は発言欄と「ほか」だけになりました
+- `v0.1.2529` 2026-12-18 — 登録者数・フォロワー数の表示漏れを直し Kick にも対応しました
+- `v0.1.2528` 2026-12-17 — 会場を上の持ち手で動かせるようになりました
+- `v0.1.2527` 2026-12-17 — コメビュを開いても会場の下の操作が押せます
 - `v0.1.2526` 2026-12-17 — 大きな記録でも送った直後の「送信中」の行が出ます
 - `v0.1.2525` 2026-12-17 — 動画のマーケレポートを横の欄とそろえ、コメントした人の人数を出す
 - `v0.1.2523` 2026-12-17 — コメビュの新着と会場の発言一覧も時刻を直します
 - `v0.1.2520` 2026-12-17 — 漫画版と横の欄の来場をレポートと同じ決まりにします
-- `v0.1.2519` 2026-12-17 — コメント数をどの画面でも同じ決まりで数えます
-- `v0.1.2518` 2026-12-17 — 来場者数をどの画面でも同じ決まりで数えます
-- `v0.1.2517` 2026-12-17 — メディアキットの同接と来場を分析レポートとそろえました
-- `v0.1.2512` 2026-12-17 — マーケ分析の長さの名前をレポートとそろえました
-- `v0.1.2510` 2026-12-16 — ポップアップとレポートの人数・件数がそろいました
-- `v0.1.2509` 2026-12-16 — レポートの総コメント数がマーケ分析とそろいました
 
-### 🎁 ギフト (6版)
-- `v0.1.2516` 2026-12-17 — ギフトサブの時刻と単位を見やすくしました
-- `v0.1.2515` 2026-12-17 — マーケ分析のギフトサブの数を横の欄にそろえました
-- `v0.1.2514` 2026-12-17 — YouTube のマーケ分析のメンバーギフトを横の欄の数にそろえました
-- `v0.1.2512` 2026-12-17 — マーケ分析の長さの名前をレポートとそろえました
-- `v0.1.2508` 2026-12-16 — 大きな配信でギフトの送り主が数から消えないように
-- `v0.1.2507` 2026-12-16 — 大きな配信でギフトと過去ログの古い分が消えないように
+### 🎈 吹き出し (1版)
+- `v0.1.2537` 2026-12-20 — 応援件数の順位と取れた人に影響力の数字
+
+### 🎁 ギフト (3版)
+- `v0.1.2537` 2026-12-20 — 応援件数の順位と取れた人に影響力の数字
+- `v0.1.2535` 2026-12-19 — YouTube の顔に影響力の数字が出るように
+- `v0.1.2531` 2026-12-19 — 会場fallbackでもギフト・広告の応援者を表示
+
+### 🔊 読み上げ (1版)
+- `v0.1.2530` 2026-12-18 — 会場はコメントした人が主役に。下は発言欄と「ほか」だけになりました
+
+### 🪟 応援レーン・タイル (2版)
+- `v0.1.2537` 2026-12-20 — 応援件数の順位と取れた人に影響力の数字
+- `v0.1.2529` 2026-12-18 — 登録者数・フォロワー数の表示漏れを直し Kick にも対応しました
 
 ### 🧊 storage安定 (1版)
 - `v0.1.2521` 2026-12-17 — モデレーターが消したYouTubeコメントを数えない
 
-### ⚡ 描画・性能 (1版)
+### ⚡ 描画・性能 (2版)
+- `v0.1.2533` 2026-12-19 — 横の欄(POP)の右はしに縦スクロールバーを見えるように戻した
 - `v0.1.2523` 2026-12-17 — コメビュの新着と会場の発言一覧も時刻を直します
 
-### その他 (4版)
+### その他 (2版)
 - `v0.1.2524` 2026-12-17 — 横の欄で番組の情報が後から届いても時刻を直します
 - `v0.1.2522` 2026-12-17 — 公式番組の昔のコメントの時刻が10分遅れなくなりました
-- `v0.1.2513` 2026-12-17 — マーケ分析で配信者本人を数えないようにしました
-- `v0.1.2511` 2026-12-16 — マーケ分析の広告ptが横の欄とそろいました

@@ -74,14 +74,35 @@ test.describe('popup comment compose', () => {
     });
     await focusMockWatchThenReloadPopup(watch, popup);
     await dismissExtensionUsageTermsGate(popup);
+    await popup.setViewportSize({ width: 320, height: 800 });
 
     const postBtn = popup.locator('#postCommentBtn');
     const input = popup.locator('#commentInput');
     const status = popup.locator('#postStatus');
+    const counter = popup.locator('#commentCharCounter');
+    const responsive = await popup.evaluate(() => {
+      const fits = (el, parent) => {
+        const bounds = el.getBoundingClientRect();
+        const container = parent.getBoundingClientRect();
+        return bounds.left >= container.left - 1 && bounds.right <= container.right + 1;
+      };
+      return {
+        compose: document.querySelector('.nl-comment-compose').scrollWidth <= document.querySelector('.nl-comment-compose').clientWidth + 1,
+        send: fits(document.querySelector('#postCommentBtn'), document.querySelector('.nl-compose-send-actions')),
+        more: fits(document.querySelector('.nl-compose-primary-more'), document.querySelector('.nl-comment-compose')),
+      };
+    });
+    expect(responsive).toEqual({ compose: true, send: true, more: true });
 
     await expect(input).toHaveAttribute('placeholder', 'コメントを入力して送信');
+    await expect(input).toHaveAttribute('maxlength', '75');
+    await expect(counter).toHaveText('残り 75');
     await expect(postBtn).toBeDisabled();
 
+    await input.fill('12345');
+    await expect(counter).toHaveText('残り 70');
+    await input.fill('123456');
+    await expect(counter).toHaveText('残り 69');
     await input.fill('popup send ok');
     await expect(postBtn).toBeEnabled();
 

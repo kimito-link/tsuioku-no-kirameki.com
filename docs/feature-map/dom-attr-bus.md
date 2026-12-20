@@ -16,7 +16,6 @@
 - 🟠 **data-nl-caster-head** — 書く人だけ: lib/broadcasterHead.js
 - 🟠 **data-nl-popup-content-painted** — 書く人だけ: extension/popup-entry.js
 - 🟠 **data-nl-score-final** — 書く人だけ: lib/broadcastScoreHtml.js
-- 🟠 **data-nl-support-wired** — 書く人だけ: extension/popup-entry.js
 - 🟠 **data-nl-toolbar-only** — 書く人だけ: extension/popup-entry.js
 - 🟠 **data-nl-usage-terms-ack** — 書く人だけ: extension/popup-entry.js, lib/cloakNotForSidePanel.js
 - 🟠 **data-nl-video-metric** — 書く人だけ: lib/videoWatch/videoTopStats.js
@@ -38,7 +37,7 @@
 - 🟠 **data-nls-page-intercept-referrer** — 書く人だけ: extension/page-intercept-entry.js
 - 🟠 **data-nls-warmup-state** — 書く人だけ: extension/content-entry.js
 - 🔵 **data-nl-page-count-only** — 読む人だけ: extension/popup-entry.js
-- 🔵 **data-nl-src** — 読む人だけ: extension/sidepanel-iframe-boot-entry.js
+- 🔵 **data-nl-src** — 読む人だけ: extension/popScrollKeyForwarders.js, extension/sidepanel-iframe-boot-entry.js
 - 🔵 **data-nl-trio-slot** — 読む人だけ: extension/popup-entry.js, lib/platform/platformMetricChrome.js
 - 🔵 **data-nl-video-top-stats** — 読む人だけ: extension/viewerBehaviorBoardPaint.js, lib/platform/platformMetricChrome.js
 - 🔵 **data-nls-busy** — 読む人だけ: lib/venueBusyCalm.js
@@ -80,11 +79,15 @@
 | `data-nl-orig-sub` | lib/platform/platformMetricChrome.js | lib/platform/platformMetricChrome.js |
 | `data-nl-page-count-only` | — | extension/popup-entry.js |
 | `data-nl-pickup-avatar` | lib/venuePickupBanner.js | extension/venuePickupDrag.js<br>lib/venuePickupBanner.js |
-| `data-nl-pickup-key` | lib/venuePickupBanner.js | lib/venuePickupBanner.js |
+| `data-nl-pickup-key` | lib/venuePickupBanner.js | extension/venuePickupDrag.js<br>lib/venuePickupBanner.js |
 | `data-nl-pickup-name` | lib/venuePickupBanner.js | extension/venuePickupDrag.js<br>lib/venuePickupBanner.js |
 | `data-nl-pickup-uid` | lib/venuePickupBanner.js | extension/venuePickupDrag.js<br>lib/venuePickupBanner.js |
 | `data-nl-platform-hide` | lib/platform/platformMetricChrome.js | extension/popup-entry.js<br>lib/platform/platformMetricChrome.js |
 | `data-nl-platform-ready` | lib/platform/platformMetricChrome.js | lib/platform/platformMetricChrome.js |
+| `data-nl-pop-inline-keys` | extension/popScrollKeyForwarders.js | extension/popScrollKeyForwarders.js |
+| `data-nl-pop-keys` | extension/popup/wirePopKeyboardScroll.js | extension/popup/wirePopKeyboardScroll.js |
+| `data-nl-pop-outer-keys` | extension/popScrollKeyForwarders.js | extension/popScrollKeyForwarders.js |
+| `data-nl-pop-venue-msg` | extension/venuePopToggleMessage.js | extension/venuePopToggleMessage.js |
 | `data-nl-popup-content-painted` | extension/popup-entry.js | — |
 | `data-nl-popup-primary-cloak` | lib/cloakNotForSidePanel.js | extension/sidepanel-entry.js |
 | `data-nl-profile-href` | extension/venueVideoGrid.js | extension/venueVideoGrid.js |
@@ -95,10 +98,9 @@
 | `data-nl-scroll-perf-bound` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-set-label` | lib/platform/platformMetricChrome.js | lib/platform/platformMetricChrome.js |
 | `data-nl-set-sub` | lib/platform/platformMetricChrome.js | lib/platform/platformMetricChrome.js |
-| `data-nl-src` | — | extension/sidepanel-iframe-boot-entry.js |
+| `data-nl-src` | — | extension/popScrollKeyForwarders.js<br>extension/sidepanel-iframe-boot-entry.js |
 | `data-nl-status-publisher` | extension/statusPublisherHost.js | extension/statusPublisherHost.js |
 | `data-nl-story-growth-bound` | extension/popup-entry.js | extension/popup-entry.js |
-| `data-nl-support-wired` | extension/popup-entry.js | — |
 | `data-nl-surface-people` | extension/viewerBehaviorBoardPaint.js | extension/viewerBehaviorBoardPaint.js |
 | `data-nl-tag-sig` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-ticker-key` | extension/popup-entry.js | extension/popup-entry.js |
@@ -160,7 +162,7 @@
 | `data-nls-heat` | extension/venueBar.js | extension/venueBar.js |
 | `data-nls-hidden` | extension/content-entry.js | extension/content-entry.js<br>lib/inlineHostVisibilityIntent.js |
 | `data-nls-hidden-injected` | extension/content-entry.js | — |
-| `data-nls-inline-close` | extension/content-entry.js | extension/content-entry.js |
+| `data-nls-inline-close` | extension/content-entry.js | extension/content-entry.js<br>extension/venuePopToggleMessage.js |
 | `data-nls-intercept-visitor-probe` | extension/page-intercept-entry.js | — |
 | `data-nls-ld-stream` | extension/page-intercept-entry.js | extension/content-entry.js |
 | `data-nls-ndgr` | extension/page-intercept-entry.js | extension/content-entry.js |

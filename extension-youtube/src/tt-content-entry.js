@@ -1,5 +1,5 @@
 // tt-content-entry.js — TikTok LIVE の配信ページ(tiktok.com/@<名前>/live)で、コメントとギフトを読んで記録に渡す入口。
-/* global chrome, location, setTimeout, clearTimeout, setInterval, clearInterval, window, fetch, document, DecompressionStream, Blob, Response, KeyboardEvent, InputEvent */
+/* global chrome, location, setTimeout, clearTimeout, setInterval, clearInterval, window, fetch, document, DecompressionStream, Blob, Response, KeyboardEvent */
 //
 // ★設計(council/tiktok-support-PLAN.md・ミクチャの mx-content-entry.js と同じ形)
 //   - 形は 2026-11-09 の PC 実測(本物・ログイン済み)から。ソケットは X-Bogus 署名つきで自分では開けないので、
@@ -52,6 +52,8 @@ import { platformFetchTimeoutSignal } from '../../src/lib/platform/fetchTimeout.
 import { followerSampleFromDom, followerSampleFromTikTokRoom } from '../../src/lib/platform/followerCountSample.js';
 import { withRevealedVenueOfficialComposer } from '../../src/lib/venueRevealOfficialComposer.js';
 import { resetStreamDiag } from '../../src/lib/tiktok/ttDiag.js';
+import { scheduleTtCommenterFollowers } from '../../src/extension/influenceCacheClient.js';
+import { findUsableChatInput, insertTextIntoChatEditableAsync, waitForUsableChatInput } from '../../src/lib/chat/slateEditableInsert.js';
 
 const META_EVERY_MS = 30_000;
 const BOARD_EVERY_MS = 60_000;
@@ -256,6 +258,7 @@ function startReader(uniqueId, roomId, key) {
       diag.giftCoin += r.amount;
       if (r.giftName === 'ギフト' || /^[\x20-\x7e]+$/.test(r.giftName)) diag.unknownGiftNames += 1;
     } else diag.comments += 1;
+    scheduleTtCommenterFollowers([r]);
     pending.push(r);
     if (!flushTimer) flushTimer = setTimeout(flush, FLUSH_MS);
   };
@@ -605,11 +608,7 @@ try {
       const text = String(msg.text || '').replace(/\s+/g, ' ').trim().slice(0, 150);
       if (!text) return { ok: false, reason: 'empty' };
       return await withRevealedVenueOfficialComposer(document, async () => {
-      let input = /** @type {HTMLElement | null} */ (document.querySelector(INPUT_SEL));
-      for (let i = 0; !input && i < 6; i += 1) {
-        await sleep(250);
-        input = document.querySelector(INPUT_SEL);
-      }
+      const input = (await waitForUsableChatInput(() => findUsableChatInput(document, INPUT_SEL), { sleep })).input;
       if (!input) {
         noteSendFail('no-input');
         return { ok: false, reason: 'no-input' };
@@ -619,14 +618,11 @@ try {
         noteSendFail('not-signed-in');
         return { ok: false, reason: 'not-signed-in' };
       }
-      input.focus();
-      // contenteditable は値を入れる口が無いので、ページの入力と同じ insertText で入れる
-      try {
-        document.execCommand('selectAll', false);
-        document.execCommand('insertText', false, text);
-      } catch {
-        input.textContent = text;
-        input.dispatchEvent(new InputEvent('input', { bubbles: true, data: text, inputType: 'insertText' }));
+      // contenteditable は値を入れる口が無いので、ページの入力と同じ insertText で入れ、入ったのを確かめてから押す(共通の口)
+      const inserted = await insertTextIntoChatEditableAsync(input, text, { sleep });
+      if (!inserted.ok) {
+        noteSendFail(inserted.reason);
+        return { ok: false, reason: inserted.reason };
       }
       await sleep(150);
       const btn = /** @type {HTMLElement | null} */ (document.querySelector(SEND_SEL));

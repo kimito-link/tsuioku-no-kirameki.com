@@ -1,5 +1,5 @@
 // ab-content-entry.js — ABEMA の放送ページで、ページが受け取ったコメントを記録に渡す入口。
-/* global chrome, location, setTimeout, window, document, KeyboardEvent, InputEvent */
+/* global chrome, location, setTimeout, window, document, KeyboardEvent */
 //
 // ★写し役(ab-main-entry.js)の postMessage だけを読む。別ホストへ取りに行かない。
 //   記録は YT_STREAM_META / YT_CHAT_ITEMS。画面に出ている分は全部渡す。
@@ -41,6 +41,7 @@ import { createPageWatchScheduler } from '../../src/lib/pageWatchScheduler.js';
 import { isVenuePageHidden } from '../../src/lib/venuePaintSchedule.js';
 import { isExtensionContextAlive } from '../../src/lib/reportSilentError.js';
 import { startOrphanTabAutoReloadInPage } from '../../src/extension/orphanTabAutoReloadHost.js';
+import { insertTextIntoChatEditableAsync, waitForUsableChatInput } from '../../src/lib/chat/slateEditableInsert.js';
 
 const OUT = 'nl-ab-iso';
 const IN = 'nl-ab-main';
@@ -675,11 +676,7 @@ try {
       const text = String(msg.text || '').replace(/\s+/g, ' ').trim().slice(0, 150);
       if (!text) return { ok: false, reason: 'empty' };
       return await withRevealedVenueOfficialComposer(document, async () => {
-      let input = findComposer();
-      for (let i = 0; !input && i < 6; i += 1) {
-        await sleep(250);
-        input = findComposer();
-      }
+      const input = (await waitForUsableChatInput(() => findComposer(), { sleep })).input;
       if (!input) {
         noteSendFail('no-input');
         return { ok: false, reason: 'no-input' };
@@ -689,18 +686,11 @@ try {
         noteSendFail('not-signed-in');
         return { ok: false, reason: 'not-signed-in' };
       }
-      input.focus();
-      if (input instanceof HTMLTextAreaElement || input instanceof HTMLInputElement) {
-        input.value = text;
-        input.dispatchEvent(new InputEvent('input', { bubbles: true, data: text, inputType: 'insertText' }));
-      } else {
-        try {
-          document.execCommand('selectAll', false);
-          document.execCommand('insertText', false, text);
-        } catch {
-          input.textContent = text;
-          input.dispatchEvent(new InputEvent('input', { bubbles: true, data: text, inputType: 'insertText' }));
-        }
+      // 欄の種類(textarea・contenteditable)に合わせて入れ、入ったのを確かめてから押す(共通の口)
+      const inserted = await insertTextIntoChatEditableAsync(input, text, { sleep });
+      if (!inserted.ok) {
+        noteSendFail(inserted.reason);
+        return { ok: false, reason: inserted.reason };
       }
       await sleep(150);
       // 会場の「ここから発言」の送信ボタン(追憶自身の部品)は拾わない(pageControlPick.js・2026-11-12 ミクチャで実害)

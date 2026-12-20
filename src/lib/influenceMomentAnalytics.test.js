@@ -226,6 +226,7 @@ describe('影響力のある人のコメント前後', () => {
     expect(run({ platformId: 'twitcasting' }).moments).toEqual([]);
     const marked = [
       ['twitch', 'tw:99', { userId: '99', ytChannelId: 'tw:99', login: 'fan' }],
+      ['kick', 'kk:8', { userId: '8', ytChannelId: 'kk:8', login: 'kick_fan' }],
       ['whowatch', 'ww:8', { userId: '8', ytChannelId: 'ww:8' }],
       ['showroom', 'sr:8', { userId: '8', ytChannelId: 'sr:8' }],
       ['mixch', 'mx:8', { userId: '8', ytChannelId: 'mx:8' }],

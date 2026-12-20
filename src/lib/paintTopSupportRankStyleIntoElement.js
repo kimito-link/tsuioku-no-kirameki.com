@@ -101,6 +101,8 @@ function defaultColorScheme() {
  *   bindOnErrorHandlersWithin?: (root: HTMLElement) => void;
  *   upgradeAnonymousAvatarImageFromFallback?: (img: HTMLImageElement, userKey: string, thumbSrc: string, size: number) => void;
  *   paintGiftHistorySummaryGadget?: (el: HTMLElement, rooms: any[], unitSuffix: string, totals: { pointsSumAll: number; pointsSumDisplayed: number; officialProgramGiftPts: number|null }) => void;
+ *   influenceOf?: (userKey: string) => { label: string, gold: boolean } | null;
+ *   onModels?: (models: { userKey: string }[]) => void;
  * }} opts
  */
 export function renderTopSupportRankStripInto(el, rooms, opts) {
@@ -123,7 +125,9 @@ export function renderTopSupportRankStripInto(el, rooms, opts) {
     clearVerticalRail,
     bindOnErrorHandlersWithin: bindOnError,
     upgradeAnonymousAvatarImageFromFallback: upgradeAnon,
-    paintGiftHistorySummaryGadget
+    paintGiftHistorySummaryGadget,
+    influenceOf,
+    onModels
   } = opts;
   if (!(el instanceof HTMLElement)) return;
   if (isNorthStarBody) {
@@ -156,6 +160,13 @@ export function renderTopSupportRankStripInto(el, rooms, opts) {
     anonymousIdenticonResolver:
       typeof anonymousIdenticonResolver === 'function' ? anonymousIdenticonResolver : undefined
   });
+  // 顔の右下に影響力の人数(顔のレーンと同じ札)。配信者の行には付けない
+  const influenceTagHtml = (/** @type {{ userKey: string, isBroadcaster?: boolean }} */ m) => {
+    if (m.isBroadcaster || typeof influenceOf !== 'function') return '';
+    const mark = influenceOf(m.userKey);
+    return mark && mark.label ? `<span class="nl-influence-tag${mark.gold ? '' : ' is-quiet'}">${escapeHtml(mark.label)}</span>` : '';
+  };
+  if (typeof onModels === 'function') onModels(models);
   const html = models
     .map((m) => {
       const placeHtml =
@@ -198,7 +209,7 @@ export function renderTopSupportRankStripInto(el, rooms, opts) {
       const inner = `${placeHtml}
         <span class="nl-top-support-rank__count">${m.count}${escapeHtml(unitSuffix)}</span>
         <span class="nl-top-support-rank__thumb-wrap">
-          <img class="nl-top-support-rank__thumb" src="${escapeAttr(displayThumb)}" alt="${nameText}" decoding="async"${thumbRp} />
+          <img class="nl-top-support-rank__thumb" src="${escapeAttr(displayThumb)}" alt="${nameText}" decoding="async"${thumbRp} />${influenceTagHtml(m)}
         </span>
         ${idBlock}
         <span class="nl-top-support-rank__name">${nameText}</span>`;

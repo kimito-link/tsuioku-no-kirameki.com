@@ -22,21 +22,22 @@
  * @module api/live-og
  */
 
-import { upstash, STORE_KEY, OG_IMAGE_KEY, TOTAL_STREAMER_KEY } from './live-ranking.js';
+import { upstash, STORE_KEY, TOTAL_STREAMER_KEY } from './live-ranking.js';
+import { OG_IMAGE_BASE } from './live-og-image.js';
 import { buildLiveOgHtml } from '../src/lib/liveOgHtml.js';
 import { buildStreamerTotalOgHtml, streamerNameFromIndex } from '../src/lib/streamerTotalOgHtml.js';
 import { LIVE_ID_RE } from '../src/lib/liveRankingView.js';
 
 /**
- * 焼いた OGP 画像がこの lv にあるか(設計 §7)。★ニコ生へは fetch しない=Redis の HEXISTS だけ。
- *   Redis 障害・例外はすべて false(サムネ直へ fail-soft)。
+ * 焼いた OGP 画像がこの lv にあるか(設計 §7)。★ニコ生へは fetch しない=R2 の置き場へ HEAD するだけ。
+ *   無いと置き場は 302 を返す。障害・時間切れはすべて false(サムネ直へ fail-soft)。
  * @param {string} lv 正規化済み(小文字)。
  * @returns {Promise<boolean>}
  */
 async function hasBakedImage(lv) {
   try {
-    const r = await upstash(['HEXISTS', OG_IMAGE_KEY, lv]);
-    return Number(r) === 1;
+    const r = await fetch(`${OG_IMAGE_BASE}/og/${lv}.jpg`, { method: 'HEAD', redirect: 'manual', signal: AbortSignal.timeout(1500) });
+    return r.status === 200;
   } catch {
     return false;
   }

@@ -12,7 +12,13 @@ export const YT_COMMENT_SEND_REASON_JA = Object.freeze({
   'send-disabled': 'YouTube 側で送信できない状態です（低速モード・メンバー限定など）。',
   'still-in-box': '送信ボタンを押しましたが、文字が入力欄に残っています。YouTube 側の画面を確認してください。',
   'value-not-set': '公式の入力欄に文字を入れられませんでした。YouTube 側の画面を確認してください。',
+  // 2026-12-17: 欄はあるが隠れている(チャット欄が閉じている・窓が狭い)。入れられない理由を分けて出す
+  'input-hidden': '公式の入力欄が隠れていて文字を入れられませんでした。YouTube 側でチャット欄を開いてください。',
   empty: 'コメントが空です。',
+  // 2026-12-19: 動画・録画はチャット欄でなく動画のコメント欄へ書く(videoCommentPost.js)
+  'video-no-comment-box': 'この動画にはコメント欄がありません。',
+  'video-comments-off': 'この動画はコメントがオフになっています。',
+  'too-long': 'コメントが長すぎます(ニコニコ動画は 75 文字まで)。',
 });
 
 /**
@@ -24,7 +30,7 @@ export const YT_COMMENT_SEND_REASON_JA = Object.freeze({
 export function ytCommentSendReasonText(reason, note, platform) {
   const base0 = /** @type {Record<string,string>} */ (YT_COMMENT_SEND_REASON_JA)[String(reason || '')] || '';
   // Twitch/Kick の配信(council/twitch-support-PLAN.md・kick-support-PLAN.md)は同じ理由コードで、サービス名だけ変える
-  const svc = platform === 'twitch' ? 'Twitch' : platform === 'kick' ? 'Kick' : platform === 'whowatch' ? 'ふわっち' : platform === 'showroom' ? 'SHOWROOM' : platform === 'mixch' ? 'ミクチャ' : platform === 'tiktok' ? 'TikTok' : platform === 'abema' ? 'ABEMA' : platform === 'twitcasting' ? 'ツイキャス' : 'YouTube';
+  const svc = platform === 'twitch' ? 'Twitch' : platform === 'kick' ? 'Kick' : platform === 'whowatch' ? 'ふわっち' : platform === 'showroom' ? 'SHOWROOM' : platform === 'mixch' ? 'ミクチャ' : platform === 'tiktok' ? 'TikTok' : platform === 'abema' ? 'ABEMA' : platform === 'twitcasting' ? 'ツイキャス' : platform === 'niconico' ? 'ニコニコ動画' : 'YouTube';
   const base = svc !== 'YouTube' ? base0.replace(/YouTube/g, svc) : base0;
   const n = String(note || '').trim();
   if (base && n && reason === 'chat-restricted') return `${base}${svc} の案内:「${n}」`;

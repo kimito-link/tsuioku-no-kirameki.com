@@ -5,6 +5,8 @@ import {
   FOLLOWER_SAMPLE_INTERVAL_MS,
   analyzeFollowerGrowth,
   appendFollowerSample,
+  followerCountForDisplay,
+  followerSampleForDisplay,
   followerSampleFromDom,
   followerSampleFromKickChannel,
   followerSampleFromKickEvent,
@@ -37,6 +39,15 @@ describe('ページの人数の文字', () => {
     expect(parseFollowerCountText('2.1 万人が視聴中')).toBeNull();
     expect(parseFollowerCountText('コメント 1707')).toBeNull();
   });
+
+  it('ツイキャス英語 UI の Fans も公式サポーター数として読む', () => {
+    document.body.innerHTML = '<ul class="tw-user-nav2-secondary-nav"><li class="tw-user-nav2-secondary-item"><a>Archive<span>909</span></a></li><li class="tw-user-nav2-secondary-item"><a>Fans<span>515</span></a></li><li class="tw-user-nav2-secondary-item"><a>Community<span>6</span></a></li></ul>';
+    expect(followerSampleFromTcDocument(document)).toMatchObject({
+      count: 515,
+      rounded: false,
+      noun: 'サポーター',
+    });
+  });
 });
 
 describe('標本の間隔', () => {
@@ -48,6 +59,18 @@ describe('標本の間隔', () => {
     const next = appendFollowerSample(prev, { at: T0 + FOLLOWER_SAMPLE_INTERVAL_MS, count: 12, rounded: false, source: 'page-count' });
     expect(next).toHaveLength(2);
     expect(prev).toHaveLength(1);
+  });
+
+  describe('配信者カード用の標本選択', () => {
+    it('正確な最新値を概数より優先し、全フィールドを表示へ渡す', () => {
+      const samples = [
+        { at: T0, count: 12000, rounded: true, raw: '1.2万', noun: 'チャンネル登録者', source: 'page-count' },
+        { at: T0 + 1, count: 12345, rounded: false, noun: 'チャンネル登録者', source: 'api-count' },
+      ];
+      expect(followerSampleForDisplay(samples)).toMatchObject(samples[1]);
+      expect(followerCountForDisplay(samples)).toEqual({ count: 12345, at: T0 + 1, rounded: false });
+      expect(followerSampleForDisplay(null)).toBeNull();
+    });
   });
   it('増えた瞬間の合計は3分を待たず、同じ数の繰り返しは足さない', () => {
     const first = appendFollowerSample([], { at: T0, count: 100, rounded: false, source: 'exact-event' });

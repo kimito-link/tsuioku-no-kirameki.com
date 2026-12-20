@@ -53,7 +53,7 @@ export const VENUE_SEAT_FACE_BOX_CSS = `
     border-radius: 3px;
     background: #8a6410;
     color: #fff8e6;
-    font-size: 9px;
+    font-size: 10px;
     line-height: 1.2;
     font-weight: 700;
     max-width: 100%;

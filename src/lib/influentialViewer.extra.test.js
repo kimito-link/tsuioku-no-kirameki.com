@@ -672,6 +672,11 @@ describe('influenceCacheKey', () => {
     expect(influenceCacheKey('ww', 'SampleId')).toBe('ww:SampleId');
     expect(influenceCacheKey('sr', 'SampleId')).toBe('sr:SampleId');
     expect(influenceCacheKey('mx', 'SampleId')).toBe('mx:SampleId');
+    expect(influenceCacheKey('kk', 'Sample_Slug')).toBe('kk:sample_slug');
+    expect(influenceCacheKey('tc', 'C:Sample_User')).toBe('tc:c:sample_user');
+    expect(influenceCacheKey('tt', '@Sample.User')).toBe('tt:@sample.user');
+    expect(influenceCacheKey('tc', 'c:tw1')).toBe('');
+    expect(influenceCacheKey('KK', '@Sample-Slug')).toBe('kk:@sample-slug');
   });
 
   it('サービス名の大文字と前後の空白を揃え、id の前後の空白も落とす', () => {
@@ -727,6 +732,12 @@ describe('influenceKeysForPerson', () => {
     expect(influenceKeysForPerson({ userId: 'nico:12345' })).toEqual(['nico:12345']);
     expect(influenceKeysForPerson({ channelId: `yt:${YT_ID}` })).toEqual([`yt:${YT_ID}`]);
     expect(influenceKeysForPerson({ userId: 'tw:Sample_Login' })).toEqual(['tw:sample_login', 'tw:@sample_login']);
+    expect(influenceKeysForPerson({ channelId: 'tc:Sample_User', userId: '12345' })).toEqual(['tc:sample_user']);
+    expect(influenceKeysForPerson({ channelId: 'tc:c:tw1', userId: '12345' })).toEqual([]);
+    expect(influenceKeysForPerson({ channelId: 'ab:some_user', userId: '12345' })).toEqual([]);
+    expect(influenceKeysForPerson({ channelId: 'tt:7000000000000000999', userId: '7000000000000000999', login: 'Sample.User' }))
+      .toEqual(['tt:7000000000000000999', 'tt:@sample.user']);
+    expect(influenceKeysForPerson({ ytKind: 'text', login: '@sample_channel' })).toEqual(['yt:@sample_channel']);
     expect(influenceKeysForPerson({ userId: 'ww:SampleId' })).toEqual(['ww:SampleId']);
     expect(influenceKeysForPerson({ userId: 'sr:SampleId' })).toEqual(['sr:SampleId']);
     expect(influenceKeysForPerson({ userId: 'mx:SampleId' })).toEqual(['mx:SampleId']);
@@ -757,11 +768,12 @@ describe('influenceKeysForPerson', () => {
     }
   });
 
-  it('他サービス（yt/tw/ww/sr/mx）の行の仮の数字 ID を nico: にしない', () => {
-    for (const platform of ['yt', 'tw', 'ww', 'sr', 'mx']) {
+  it('他サービス（yt/tw/ww/sr/mx/kk/tc/tt）の行の仮の数字 ID を nico: にしない', () => {
+    for (const platform of ['yt', 'tw', 'ww', 'sr', 'mx', 'kk', 'tc', 'tt']) {
       expect(influenceKeysForPerson({ channelId: `${platform}:sample_id`, userId: '12345', id: '67890' }))
-        .toEqual(platform === 'tw' ? ['tw:sample_id', 'tw:@sample_id'] : [`${platform}:sample_id`]);
+        .toEqual(platform === 'tw' || platform === 'kk' || platform === 'tt' ? [`${platform}:sample_id`, `${platform}:@sample_id`] : [`${platform}:sample_id`]);
     }
+    expect(influenceKeysForPerson({ channelId: 'kk:名前だけ', userId: '12345' })).toEqual(['kk:名前だけ']);
   });
 
   it('YouTube の行を示す欄があれば、数字 ID を nico: にしない', () => {
@@ -806,5 +818,15 @@ describe('influenceKeysForPerson', () => {
       .toEqual(['tw:other_login', 'tw:@other_login', 'tw:@sample_login']);
     expect(influenceKeysForPerson({ id: 'tw:@Sample_Login', login: 'sample_login' }))
       .toEqual(['tw:@sample_login']);
+  });
+});
+
+describe('influencePairsFromFollowCache', () => {
+  it('フォローの控えにだけ人数がある人を写す', async () => {
+    const { influencePairsFromFollowCache } = await import('./influentialViewer.js');
+    const now = Date.now();
+    const follow = { 55462986: { followerCount: 8 }, 111: { followerCount: 5 }, 222: {} };
+    const influence = { 'nico:111': { count: 5, at: now } };
+    expect(influencePairsFromFollowCache(['55462986', '111', '222', '333'], follow, influence, now)).toEqual([{ key: 'nico:55462986', count: 8 }]);
   });
 });

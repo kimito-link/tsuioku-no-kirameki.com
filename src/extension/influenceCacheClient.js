@@ -143,6 +143,10 @@ function sleep(ms) {
 import { influenceCacheKey } from '../lib/influentialViewer.js';
 import { normalizeNicoUserProfileResponse } from '../lib/nicoUserProfileApi.js';
 import { wwUserProfileUrl, followerCountFromWwProfile } from '../lib/whowatch/wwParse.js';
+import { kickChannelApiUrl, parseKickUserProfile } from '../lib/kick/kickApi.js';
+import { isKickSlug } from '../lib/kick/kickChatParse.js';
+import { tcUserProfileUrl, supporterCountFromTcProfileHtml } from '../lib/twitcasting/tcPageInfo.js';
+import { isTtUniqueId, ttUserProfileUrl, parseTtUserProfileHtml } from '../lib/tiktok/ttParse.js';
 import { platformFetchTimeoutSignal } from '../lib/platform/fetchTimeout.js';
 
 /**
@@ -186,6 +190,119 @@ export function scheduleWwArchiveCommenterFollowers(authors) {
       const res = await fetch(url, { credentials: 'omit', headers: { Accept: 'application/json' }, signal: platformFetchTimeoutSignal() });
       if (!res.ok) throw new Error('ww_profile');
       return followerCountFromWwProfile(await res.json(), uid);
+    }, { busy: () => typeof document !== 'undefined' && document.hidden === true });
+  }
+}
+
+let kkVodPauseUntil = 0;
+
+/**
+ * 2026-12-18: Kick 録画のコメントした人のフォロワー数を、ライブと同じ公開チャンネル API から本人照合のうえ控える。
+ * @param {any[]} authors
+ */
+export function scheduleKkVodCommenterFollowers(authors) {
+  for (const a of Array.isArray(authors) ? authors : []) {
+    if (!a || typeof a !== 'object') continue;
+    const id = String(a.id || a.channelId || '').trim();
+    const rawSlug = /^kk:@([a-z0-9][a-z0-9_-]{1,24})$/i.exec(id)?.[1]
+      || String(a.login || a.handle || '').trim().replace(/^@/, '');
+    const slug = rawSlug.toLowerCase();
+    if (!isKickSlug(slug)) continue;
+    const rawUid = String(a.userId || '').trim() || (/^kk:(\d{1,20})$/i.exec(id)?.[1] || '');
+    const expectedUid = /^\d{1,20}$/.test(rawUid) ? rawUid : '';
+    const key = influenceCacheKey('kk', `@${slug}`);
+    if (!key) continue;
+    scheduleInfluenceRead(key, async () => {
+      if (Date.now() < kkVodPauseUntil) return undefined;
+      const url = kickChannelApiUrl(slug);
+      if (!url) return null;
+      const res = await fetch(url, {
+        credentials: 'include',
+        headers: { Accept: 'application/json' },
+        signal: platformFetchTimeoutSignal(),
+      });
+      if (res.status === 404) return null;
+      if (res.status === 429) {
+        kkVodPauseUntil = Date.now() + 30_000;
+        return undefined;
+      }
+      if (!res.ok) throw new Error(`kk_profile_${res.status}`);
+      const profile = parseKickUserProfile(await res.json(), slug, expectedUid);
+      if (!profile.verified) return null;
+      if (profile.userId) {
+        const uidKey = influenceCacheKey('kk', profile.userId);
+        if (uidKey) void rememberInfluenceCounts([{ key: uidKey, count: profile.followerCount }]);
+      }
+      return profile.followerCount;
+    }, { busy: () => typeof document !== 'undefined' && document.hidden === true });
+  }
+}
+
+/**
+ * 2026-12-18: ツイキャス（ライブ・録画共用）の記名コメントした人のサポーター数を、公開プロフィール HTML から本人照合のうえ控える。
+ * @param {any[]} entries
+ */
+export function scheduleTcCommenterSupporters(entries) {
+  for (const a of Array.isArray(entries) ? entries : []) {
+    if (!a || typeof a !== 'object') continue;
+    const rawId = String(a.channelId || a.id || a.userId || '').trim();
+    const fromPrefix = /^tc:(.+)$/i.exec(rawId)?.[1]?.trim() || '';
+    const screen = (fromPrefix || String(a.login || a.handle || '').trim()).replace(/^@/, '').toLowerCase();
+    const url = tcUserProfileUrl(screen);
+    const key = url ? influenceCacheKey('tc', screen) : '';
+    if (!url || !key) continue;
+    scheduleInfluenceRead(key, async () => {
+      const res = await fetch(url, { credentials: 'omit', signal: platformFetchTimeoutSignal() });
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error(`tc_profile_${res.status}`);
+      return supporterCountFromTcProfileHtml(await res.text(), screen);
+    }, { busy: () => typeof document !== 'undefined' && document.hidden === true });
+  }
+}
+
+/**
+ * 2026-12-18: TikTok（ライブ・動画共用）のコメントした人のフォロワー数を、受信済み実数または公開プロフィール HTML から本人照合のうえ控える。
+ * @param {any[]} entries
+ */
+export function scheduleTtCommenterFollowers(entries) {
+  for (const a of Array.isArray(entries) ? entries : []) {
+    if (!a || typeof a !== 'object') continue;
+    const rawId = String(a.channelId || a.id || '').trim();
+    const body = /^tt:(.+)$/i.exec(rawId)?.[1]?.trim() || '';
+    const rawUid = String(a.userId || '').trim() || (/^\d{1,20}$/.test(body) ? body : '');
+    const uid = /^\d{1,20}$/.test(rawUid) && rawUid !== '0' ? rawUid : '';
+    const rawUnique = String(a.login || a.uniqueId || '').trim()
+      || (!/^\d+$/.test(body) ? body.replace(/^@/, '') : '');
+    const uniqueId = isTtUniqueId(rawUnique) ? rawUnique.toLowerCase() : '';
+    if (typeof a.followerCount === 'number' && Number.isInteger(a.followerCount) && a.followerCount >= 0) {
+      const count = a.followerCount;
+      if (uid) {
+        const uk = influenceCacheKey('tt', uid);
+        if (uk) scheduleInfluenceRead(uk, async () => count, { busy: () => typeof document !== 'undefined' && document.hidden === true });
+      }
+      if (uniqueId) {
+        const hk = influenceCacheKey('tt', `@${uniqueId}`);
+        if (hk) scheduleInfluenceRead(hk, async () => count, { busy: () => typeof document !== 'undefined' && document.hidden === true });
+      }
+      continue;
+    }
+    if (!uniqueId) continue;
+    const url = ttUserProfileUrl(uniqueId);
+    const key = influenceCacheKey('tt', `@${uniqueId}`);
+    if (!url || !key) continue;
+    scheduleInfluenceRead(key, async () => {
+      const res = await fetch(url, { credentials: 'include', signal: platformFetchTimeoutSignal() });
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error(`tt_profile_${res.status}`);
+      const parsed = parseTtUserProfileHtml(await res.text(), uniqueId, uid);
+      if (parsed === undefined) return undefined;
+      if (!parsed) return null;
+      const resolvedUid = parsed.userId || uid;
+      if (resolvedUid) {
+        const uk = influenceCacheKey('tt', resolvedUid);
+        if (uk) void rememberInfluenceCounts([{ key: uk, count: parsed.followerCount }]);
+      }
+      return parsed.followerCount;
     }, { busy: () => typeof document !== 'undefined' && document.hidden === true });
   }
 }

@@ -51,6 +51,54 @@ export function ttLiveUrl(url) {
   return isTtUniqueId(s) ? `${TT_ORIGIN}/@${s}/live` : '';
 }
 
+/** 視聴者の公開プロフィールページの URL @param {unknown} uniqueId */
+export function ttUserProfileUrl(uniqueId) {
+  const s = String(uniqueId || '').trim().replace(/^@/, '').toLowerCase();
+  return isTtUniqueId(s) ? `${TT_ORIGIN}/@${s}` : '';
+}
+
+/**
+ * TikTok 公開プロフィール HTML（https://www.tiktok.com/@<uniqueId>）の __UNIVERSAL_DATA_FOR_REHYDRATION__ から
+ * 本人照合のうえフォロワー数を読む。
+ *   - 正常に取れたら非負整数。ユーザー不在・統計欠落なら null。
+ *   - スクリプト自体が無い（WAF チャレンジ等の短い応答）なら undefined（24時間キャッシュを null で汚さない）。
+ * @param {unknown} html
+ * @param {unknown} expectedUniqueId
+ * @param {unknown} [expectedUserId]
+ * @returns {{ userId: string, uniqueId: string, followerCount: number | null } | null | undefined}
+ */
+export function parseTtUserProfileHtml(html, expectedUniqueId, expectedUserId = '') {
+  const body = typeof html === 'string' ? html : '';
+  const wantUnique = String(expectedUniqueId || '').trim().replace(/^@/, '').toLowerCase();
+  if (!body || !isTtUniqueId(wantUnique)) return null;
+  const m = /<script\b[^>]*\bid=["']__UNIVERSAL_DATA_FOR_REHYDRATION__["'][^>]*>([\s\S]*?)<\/script>/i.exec(body);
+  if (!m) return undefined;
+  let parsed;
+  try {
+    parsed = JSON.parse(m[1]);
+  } catch {
+    return undefined;
+  }
+  const detail = obj(obj(obj(parsed)?.__DEFAULT_SCOPE__)?.['webapp.user-detail']);
+  if (!detail) return undefined;
+  const userInfo = obj(detail.userInfo);
+  const user = obj(userInfo?.user);
+  const stats = obj(userInfo?.stats);
+  if (!user) return null;
+  const resUnique = str(user.uniqueId).toLowerCase();
+  if (!resUnique || resUnique !== wantUnique) return null;
+  const rawUid = str(user.id);
+  const resUid = /^\d{1,20}$/.test(rawUid) && rawUid !== '0' ? rawUid : '';
+  const wantUid = String(expectedUserId || '').trim();
+  if (/^\d{1,20}$/.test(wantUid) && wantUid !== '0' && (!resUid || resUid !== wantUid)) return null;
+  const fcRaw = stats?.followerCount;
+  const fc = typeof fcRaw === 'number'
+    ? fcRaw
+    : (typeof fcRaw === 'string' && /^\d{1,10}$/.test(fcRaw.trim()) ? Number(fcRaw.trim()) : NaN);
+  const followerCount = Number.isInteger(fc) && fc >= 0 && fc <= 2_000_000_000 ? fc : null;
+  return { userId: resUid, uniqueId: resUnique, followerCount };
+}
+
 /** 画像の URL として使ってよいか(https・TikTok の画像置き場) @param {unknown} url */
 export function safeTtImageUrl(url) {
   const s = String(url || '').trim();
@@ -194,11 +242,20 @@ export function parseTtUser(u) {
     iconUrl = safeTtImageUrl(s);
     if (iconUrl) break;
   }
+  let followerCount = /** @type {number | null} */ (null);
+  if (u.has(22)) {
+    const fi = u.msg(22);
+    if (fi.has(2)) {
+      const n = fi.num(2);
+      if (Number.isInteger(n) && n >= 0 && n <= 2_000_000_000) followerCount = n;
+    }
+  }
   return {
     userId,
     nickname: u.str(3).replace(/\s+/g, ' ').trim().slice(0, 80),
     uniqueId: isTtUniqueId(uniqueRaw) ? uniqueRaw : '',
     iconUrl,
+    ...(followerCount != null ? { followerCount } : {}),
   };
 }
 
@@ -210,7 +267,7 @@ function commonTimeMs(m, nowMs) {
 }
 
 /**
- * @param {{ userId: string, nickname: string, uniqueId: string, iconUrl: string }} u
+ * @param {{ userId: string, nickname: string, uniqueId: string, iconUrl: string, followerCount?: number }} u
  * @param {number} postedAtMs
  * @param {string} uniqueIdOfStream
  */
@@ -225,6 +282,7 @@ function baseRow(u, postedAtMs, uniqueIdOfStream) {
     postedAtMs,
     channel: String(uniqueIdOfStream || ''),
     color: '',
+    ...(typeof u.followerCount === 'number' ? { followerCount: u.followerCount } : {}),
   };
 }
 

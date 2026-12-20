@@ -14,6 +14,7 @@ import { mountVenueBarButton } from './venueBar.js';
 import { createPageWatchScheduler } from '../lib/pageWatchScheduler.js';
 import { isVenuePageHidden } from '../lib/venuePaintSchedule.js';
 import { openOfficialGiftPanel, GIFT_ITEMS_TAB_REQ_KEY, startGiftItemsTabResponder } from '../lib/venueComposeBox.js';
+import { insertTextIntoChatEditableAsync } from '../lib/chat/slateEditableInsert.js';
 import { startGiftPanelRecorder } from '../lib/giftPanelShape.js';
 import { startGiftItemsPublisher, subscribeGiftItems, requestGiftItemPress, chromeGiftStore, waitGiftPressResult, giftPressOutcome } from '../lib/giftItemsMirror.js';
 import {
@@ -433,7 +434,7 @@ import {
   NICO_USER_PROFILE_FETCH_MESSAGE_TYPE,
   NICO_USER_PROFILE_PAGE_FETCH_MESSAGE_TYPE
 } from '../lib/nicoUserProfileApi.js';
-import { influenceCacheKey } from '../lib/influentialViewer.js';
+import { INFLUENCE_CACHE_KEY, influenceCacheKey, influencePairsFromFollowCache, normalizeInfluenceCache } from '../lib/influentialViewer.js';
 import { rememberInfluenceCounts } from './influenceCacheClient.js';
 import { NICO_USER_FOLLOWING_FETCH_MESSAGE_TYPE } from '../lib/nicoUserFollowingApi.js';
 import { extractNicoUserBroadcastStats } from '../lib/nicoUserProfilePage.js';
@@ -8578,43 +8579,6 @@ function findCommentEditorElement() {
 }
 
 /**
- * @param {HTMLTextAreaElement|HTMLInputElement|HTMLElement} el
- * @param {string} text
- */
-function setEditorText(el, text) {
-  if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) {
-    const proto = Object.getPrototypeOf(el);
-    const desc = Object.getOwnPropertyDescriptor(proto, 'value');
-    if (desc?.set) {
-      desc.set.call(el, text);
-    } else {
-      el.value = text;
-    }
-    el.dispatchEvent(new Event('input', { bubbles: true }));
-    try {
-      el.dispatchEvent(
-        new InputEvent('input', {
-          bubbles: true,
-          cancelable: true,
-          inputType: 'insertText',
-          data: text
-        })
-      );
-    } catch {
-      // InputEvent 非対応環境
-    }
-    el.dispatchEvent(new Event('change', { bubbles: true }));
-    return;
-  }
-
-  if (el.isContentEditable) {
-    el.focus();
-    el.textContent = text;
-    el.dispatchEvent(new InputEvent('input', { bubbles: true, data: text }));
-  }
-}
-
-/**
  * @param {ParentNode} root
  * @returns {HTMLElement|null}
  */
@@ -8797,10 +8761,16 @@ async function postCommentFromContentAsync(rawText, opts = {}) {
     }
 
     try {
-      if (editor instanceof HTMLElement) {
-        editor.focus();
+      const inserted = await insertTextIntoChatEditableAsync(editor, text, { allowHidden: true });
+      if (!inserted.ok) {
+        return (result = {
+          ok: false,
+          error:
+            inserted.reason === 'input-hidden'
+              ? '公式の入力欄が隠れていて文字を入れられませんでした。視聴ページでコメント欄を開いてください。'
+              : '公式の入力欄に文字を入れられませんでした。視聴ページの画面を確認してください。'
+        });
       }
-      setEditorText(editor, text);
       if (fastSubmit) {
         await new Promise((r) => requestAnimationFrame(r));
       } else {
@@ -16070,7 +16040,8 @@ async function maybeFetchCommenterFollowBatchOnce() {
     //   でコメントを読む(正本=council/profile-avatar-resolution-broken-SYNTHESIS.md)。
     const bag = await chrome.storage.local.get([
       KEY_USER_COMMENT_PROFILE_CACHE,
-      KEY_COMMENTER_FOLLOW_CACHE
+      KEY_COMMENTER_FOLLOW_CACHE,
+      INFLUENCE_CACHE_KEY
     ]);
     const chunkRead = await readChunkedComments(lid, commentsKey, chunkGetMany);
     const comments = Array.isArray(chunkRead?.rows) ? chunkRead.rows : [];
@@ -16081,6 +16052,9 @@ async function maybeFetchCommenterFollowBatchOnce() {
       excludeUserId: broadcasterUid
     });
     if (!stats.length) return;
+    // フォローの控えで人数が分かっている人は、取り直さずに影響力の控えへ写す(写さないと顔に数字が出ない)
+    const knownPairs = influencePairsFromFollowCache(stats.map((s) => s.userId), followMap, normalizeInfluenceCache(bag[INFLUENCE_CACHE_KEY]), now);
+    if (knownPairs.length) void rememberInfluenceCounts(knownPairs);
 
     const toFetch = pickFollowUidsToFetch(
       stats.map((s) => s.userId),

@@ -81,6 +81,7 @@ globalThis.__nlsMcpDiagServices = {
 /** 最後に「記録できた」を残した時刻(書きすぎないよう30秒に1回) */
 let lastIngestDiagAt = 0;
 import { parseYtVideoIdFromUrl } from '../../src/lib/youtube/ytPageMeta.js';
+import { videoIdentityFromUrl } from '../../src/lib/videoWatch/videoIdentity.js';
 import { readYtRecordingEnabled } from '../../src/lib/youtube/ytRecordingSetting.js';
 import { normalizeCaptureErrorCode } from '../../src/lib/captureErrors.js';
 import { platformOfStreamKey, isStreamTabToReload, STREAM_PLATFORM_TAB_URLS } from '../../src/lib/platform/streamPlatform.js';
@@ -920,7 +921,38 @@ async function speakLightTts(text, userKey) {
  * @param {string} text
  */
 async function relayCommentToChatFrame(videoId, text) {
+  const video = await relayToVideoCommentTab(videoId, text);
+  if (video) return video;
   return relayToChatFrame(videoId, { type: 'YT_SEND_COMMENT_TO_FRAME', videoId, text });
+}
+
+/**
+ * 2026-12-19: 動画・録画を開いているタブなら、チャット欄でなくその動画のコメント欄へ書く(ページ側は venue-inline-entry.js →
+ *   videoCommentPost.js)。ライブ中の YouTube などページが「動画ではない」と答えたら null(チャット欄へ送る従来の道へ)。
+ * @param {string} videoKey 動画の身元の鍵(videoIdentityFromUrl の key・YouTube は動画 id)
+ * @param {string} text
+ * @returns {Promise<{ ok: boolean, reason?: string } | null>}
+ */
+async function relayToVideoCommentTab(videoKey, text) {
+  if (!videoKey) return null;
+  let tabs = [];
+  try {
+    tabs = await chrome.tabs.query({});
+  } catch {
+    return null;
+  }
+  const hits = tabs
+    .filter((t) => typeof t.id === 'number' && videoIdentityFromUrl(String(t.url || ''))?.key === videoKey)
+    .sort((a, b) => Number(Boolean(b.active)) - Number(Boolean(a.active)));
+  for (const t of hits) {
+    try {
+      const res = await chrome.tabs.sendMessage(/** @type {number} */ (t.id), { type: 'NL_POST_VIDEO_COMMENT', videoKey, text }, { frameId: 0 });
+      if (res && res.reason !== 'not-video') return res;
+    } catch {
+      // そのタブに会場の入口がまだ無い(読み込み中)
+    }
+  }
+  return null;
 }
 
 /**

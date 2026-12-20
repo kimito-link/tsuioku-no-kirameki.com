@@ -125,6 +125,7 @@ function patchInfluenceTiles(refs, markFor) {
 export function createVenueInfluenceMark(hooks) {
   /** @type {Record<string, { count: number | null, at: number }>} */
   let influenceCountMap = {};
+  let influenceCacheRevision = 0;
   /** @type {number | null} */
   let influenceStreamerCount = null;
   let influenceAnnounceOn = false;
@@ -135,6 +136,16 @@ export function createVenueInfluenceMark(hooks) {
   let speechEntry = null;
   /** @type {{ tile: HTMLElement, person: unknown }[]} */
   let tileRefs = [];
+  /** @type {Array<{ tile: HTMLElement, person: unknown }>} */
+  let topTileRefs = [];
+  /** レーンの行は YouTube の UC… などの ID を持つ。応援者トップの人は持たないので、同じ人の行から借りる */
+  /** @type {Map<string, unknown>} */
+  let laneEntryByUid = new Map();
+  const topRefsWithLaneIds = () => topTileRefs.map((ref) => {
+    const p = /** @type {{ userId?: unknown } | null} */ (ref.person && typeof ref.person === 'object' ? ref.person : null);
+    const fromLane = p ? laneEntryByUid.get(String(p.userId || '')) : undefined;
+    return fromLane ? { tile: ref.tile, person: fromLane } : ref;
+  });
 
   /**
    * タップした席の本人。仮の数字だけに戻すと、他サービスの人数をニコニコの番号で引く。
@@ -144,8 +155,10 @@ export function createVenueInfluenceMark(hooks) {
     if (!uid) return null;
     for (const ref of tileRefs) {
       const person = ref?.person;
-      const entry = person && typeof person === 'object' ? /** @type {{ entry?: unknown }} */ (person).entry : null;
-      const row = entry && typeof entry === 'object' ? /** @type {{ userId?: unknown }} */ (entry) : null;
+      const source = person && typeof person === 'object' && /** @type {{ entry?: unknown }} */ (person).entry
+        ? /** @type {{ entry?: unknown }} */ (person).entry
+        : person;
+      const row = source && typeof source === 'object' ? /** @type {{ userId?: unknown }} */ (source) : null;
       if (row && String(row.userId || '') === uid) return row;
     }
     return null;
@@ -170,7 +183,13 @@ export function createVenueInfluenceMark(hooks) {
    */
   const labelFor = (speech, now) => {
     if (!Number.isInteger(influenceStreamerCount)) return '';
-    const keys = influenceKeysForPerson({ userId: speech?.userId, channelId: speech?.channelId, login: speech?.login });
+    const keys = influenceKeysForPerson({
+      userId: speech?.userId,
+      channelId: speech?.channelId,
+      ytChannelId: speech?.ytChannelId,
+      login: speech?.login,
+      handle: speech?.handle,
+    });
     for (const key of keys) {
       const n = readInfluenceCount(influenceCountMap, key, now);
       if (typeof n === 'number' && isInfluentialViewer(n, influenceStreamerCount)) return formatInfluenceCount(n);
@@ -187,6 +206,7 @@ export function createVenueInfluenceMark(hooks) {
       if (!changes) return false;
       let dirty = false;
       if (changes[INFLUENCE_CACHE_KEY]) {
+        influenceCacheRevision += 1;
         influenceCountMap = normalizeInfluenceCache(changes[INFLUENCE_CACHE_KEY].newValue);
         dirty = true;
       }
@@ -204,6 +224,12 @@ export function createVenueInfluenceMark(hooks) {
     },
     /** 席のタイルへ、控えにある人数を付ける。新しい通信はしない。 @param {unknown[]} items */
     stamp(items) {
+      laneEntryByUid = new Map();
+      for (const item of Array.isArray(items) ? items : []) {
+        const entry = item && typeof item === 'object' && /** @type {{ entry?: unknown }} */ (item).entry;
+        const uid = entry && typeof entry === 'object' ? String(/** @type {{ userId?: unknown }} */ (entry).userId || '') : '';
+        if (uid) laneEntryByUid.set(uid, entry);
+      }
       applyPopInfluenceLabels(
         items,
         (key) => readInfluenceCount(influenceCountMap, key, Date.now()),
@@ -232,6 +258,11 @@ export function createVenueInfluenceMark(hooks) {
     beginTiles() {
       tileRefs = [];
     },
+    /** @param {Array<{ tile: HTMLElement, person: unknown }>} refs 応援者トップの顔(席とは別に作り直される) */
+    setTopTiles(refs) {
+      topTileRefs = Array.isArray(refs) ? refs : [];
+      patchInfluenceTiles(topRefsWithLaneIds(), markFor);
+    },
     /**
      * @param {HTMLElement} tile
      * @param {unknown} person
@@ -246,6 +277,7 @@ export function createVenueInfluenceMark(hooks) {
     paintCounts(panel) {
       refreshSpeechCount(panel, speechUid, markFor, speechEntry);
       patchInfluenceTiles(tileRefs, markFor);
+      patchInfluenceTiles(topRefsWithLaneIds(), markFor);
     },
     /**
      * 既にある席の数字だけを追従する。席の作り直しはしない。
@@ -259,9 +291,13 @@ export function createVenueInfluenceMark(hooks) {
       const keys = [INFLUENCE_CACHE_KEY, INFLUENCE_ANNOUNCE_KEY];
       const sampleKey = lid ? followerSamplesStorageKey(lid) : '';
       if (sampleKey) keys.push(sampleKey);
+      const revision = influenceCacheRevision;
       try {
         chrome.storage.local.get(keys).then((bag) => {
-          influenceCountMap = normalizeInfluenceCache(bag?.[INFLUENCE_CACHE_KEY]);
+          if (revision === influenceCacheRevision) {
+            influenceCacheRevision += 1;
+            influenceCountMap = normalizeInfluenceCache(bag?.[INFLUENCE_CACHE_KEY]);
+          }
           influenceAnnounceOn = influenceAnnounceEnabled(bag?.[INFLUENCE_ANNOUNCE_KEY]);
           if (sampleKey) {
             const shown = followerCountForDisplay(bag?.[sampleKey]);
@@ -337,6 +373,11 @@ export function venueSpeechCountHtml(uid) {
 /** @param {unknown[]} items */
 export function stampVenueLane(items) {
   venueMark().stamp(items);
+}
+
+/** @param {Array<{ tile: HTMLElement, person: unknown }>} refs */
+export function noteVenueTopTiles(refs) {
+  venueMark().setTopTiles(refs);
 }
 
 export function beginVenueTiles() {

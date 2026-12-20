@@ -28,6 +28,7 @@
  */
 
 import { clientRateLimit, isSharedKey, sendServerError } from '../src/server/apiGuard.js';
+import { cachedRead } from '../src/server/upstashReadCache.js';
 import { pickTotalsInput, applyTotals, publicBoards, TOTAL_KINDS } from '../src/server/supporterTotals.js';
 import {
   mergeLvMap, streamerMetaFromLives, deltasByStreamer, applyStreamerRecord, nextStreamerIndex,
@@ -67,13 +68,14 @@ const REFRESH_LOCK_KEY = 'live:ranking:refresh-lock';
 const REFRESH_LOCK_TTL_SECONDS = 30;
 export const TTL_SECONDS = 60 * 60; // 1 時間(収集が止まっても古い値が残り続けないように)
 /**
- * ★2026-09-15 追加(第2段・v0.1.1519): 焼いた OGP カード画像(配信サムネ＋数字帯)の置き場。
- *   ハッシュ 1 本(field=`lvNNN`・value=JSON 文字列 `{type,w,h,b64}`)。
- *   ★性質で分けた別キー(ここは「当方が焼いた画像バイト」で、COMMENTS_KEY/STORE_KEY とは別)。
- *   投入は §7 の HSET(tmp)→EXPIRE→RENAME で丸ごと原子的に差し替える(半端な状態を読ませない)。
- *   ★文字列を 2 箇所に書かないよう export し、api/live-og.js・api/live-og-image.js から import する。
+ * ★2026-12-19: 閲覧者向けの読み取りを関数インスタンスのメモリに持つ時間。
+ *   収集は実測 8 分おき・コメント集計は約 1 分おきなので、30 秒持っても画面の新しさはほぼ変わらない。
  */
-export const OG_IMAGE_KEY = 'live:og:img';
+export const PUBLIC_READ_CACHE_MS = 30_000;
+/** 置き場が失敗(403/5xx)したとき、前回値を返してよい長さ。 */
+export const PUBLIC_READ_STALE_MS = 30 * 60_000;
+/** 閲覧者向け公開読み取りの CDN 指定。 */
+export const PUBLIC_READ_CDN = 'public, max-age=0, s-maxage=30, stale-while-revalidate=300';
 /**
  * ★2026-12-10 総合ランキング(配信をまたいだ人ごとの合計・ギフト/広告/コメント)。
  *   足し算は src/server/supporterTotals.js(純関数)。ここは読み書きだけ。
@@ -434,35 +436,6 @@ export async function collect() {
   };
 }
 
-/**
- * ★2026-09-15(第2段): 焼いた OGP 画像 1 枚ぶんを【許可した形だけ】に検疫する(設計 §7)。
- *   通らなければ null(その配信は hash に入らない=クローラーはサムネ直へ fail-soft)。
- *   ・type は image/jpeg のみ(X は png/jpeg のみ・本設計は jpeg で焼く)
- *   ・w=1200, h=630 固定(liveOgHtml が og:image:width/height を定数で出す不変式の担保)
- *   ・b64 は base64 文字だけ・≤ 400,000 字(1 枚 300KB 相当の base64 上限・§6)
- *   ・デコード先頭 3 バイトが FF D8 FF(JPEG のマジックナンバー・中身が本当に JPEG か)
- * @param {unknown} v
- * @returns {{ type: string, w: number, h: number, b64: string }|null}
- */
-function sanitizeOgImageEntry(v) {
-  if (!v || typeof v !== 'object') return null;
-  const src = /** @type {any} */ (v);
-  if (String(src.type) !== 'image/jpeg') return null;
-  if (Number(src.w) !== 1200 || Number(src.h) !== 630) return null;
-  const b64 = String(src.b64 == null ? '' : src.b64);
-  if (!b64 || b64.length > 400000) return null;
-  if (!/^[A-Za-z0-9+/=]+$/.test(b64)) return null;
-  // ★先頭 3 バイトだけデコードして JPEG のマジックナンバーを確かめる(全体をデコードしない)。
-  let head;
-  try {
-    head = Buffer.from(b64.slice(0, 8), 'base64');
-  } catch {
-    return null;
-  }
-  if (head.length < 3 || head[0] !== 0xff || head[1] !== 0xd8 || head[2] !== 0xff) return null;
-  return { type: 'image/jpeg', w: 1200, h: 630, b64 };
-}
-
 /** ★api/status.js の readBody と同じ(Vercel は req.body を自動 parse することがある)。 */
 export function readBody(req) {
   if (req.body && typeof req.body === 'object') return req.body;
@@ -596,7 +569,7 @@ async function attachComments(payload) {
   if (!payload || !Array.isArray(payload.lives)) return payload;
   let stored = null;
   try {
-    const raw = await upstash(['GET', COMMENTS_KEY]);
+    const raw = (await cachedRead(COMMENTS_KEY, () => upstash(['GET', COMMENTS_KEY]), { ttlMs: PUBLIC_READ_CACHE_MS, staleMs: PUBLIC_READ_STALE_MS })).value;
     stored = raw ? JSON.parse(raw) : null;
   } catch {
     stored = null;
@@ -704,8 +677,8 @@ async function updateStreamerTotals(payload, deltas, nowMs) {
  */
 async function handleStreamerTotal(req, res) {
   if (String(req.query?.streamers || '') === '1') {
-    const raw = await upstash(['HGET', TOTAL_STREAMER_KEY, 'index']);
-    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60');
+    const raw = (await cachedRead(TOTAL_STREAMER_KEY + ':index', () => upstash(['HGET', TOTAL_STREAMER_KEY, 'index']), { ttlMs: PUBLIC_READ_CACHE_MS, staleMs: PUBLIC_READ_STALE_MS })).value;
+    res.setHeader('Cache-Control', PUBLIC_READ_CDN);
     res.status(200).json({ ok: true, streamers: publicStreamerList(parseJsonOrNull(raw)) });
     return;
   }
@@ -714,13 +687,13 @@ async function handleStreamerTotal(req, res) {
     res.status(400).json({ ok: false, error: 'bad streamer' });
     return;
   }
-  const rec = parseJsonOrNull(await upstash(['HGET', TOTAL_STREAMER_KEY, `s:${id}`]));
+  const rec = parseJsonOrNull((await cachedRead(TOTAL_STREAMER_KEY + ':s:' + id, () => upstash(['HGET', TOTAL_STREAMER_KEY, `s:${id}`]), { ttlMs: PUBLIC_READ_CACHE_MS, staleMs: PUBLIC_READ_STALE_MS })).value);
   if (!rec || !(Number(rec.since) > 0)) {
-    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60');
+    res.setHeader('Cache-Control', PUBLIC_READ_CDN);
     res.status(404).json({ ok: false, error: 'not collected yet' });
     return;
   }
-  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60');
+  res.setHeader('Cache-Control', PUBLIC_READ_CDN);
   res.status(200).json({
     ok: true,
     streamer: { id, name: String(rec.name || ''), icon: String(rec.icon || '') },
@@ -732,7 +705,7 @@ async function handleStreamerTotal(req, res) {
 
 /** GET /api/live-ranking?total=1 — 総合ランキング(上位だけ)。 */
 async function handleTotal(res) {
-  const raw = await upstash(['HMGET', TOTAL_BOARDS_KEY, ...TOTAL_KINDS, 'meta']);
+  const raw = (await cachedRead(TOTAL_BOARDS_KEY + ':boards', () => upstash(['HMGET', TOTAL_BOARDS_KEY, ...TOTAL_KINDS, 'meta']), { ttlMs: PUBLIC_READ_CACHE_MS, staleMs: PUBLIC_READ_STALE_MS })).value;
   const vals = Array.isArray(raw) ? raw : [];
   const meta = parseJsonOrNull(vals[TOTAL_KINDS.length]);
   if (!meta || !(Number(meta.since) > 0)) {
@@ -743,8 +716,8 @@ async function handleTotal(res) {
   /** @type {Record<string, any>} */
   const boards = {};
   TOTAL_KINDS.forEach((k, i) => { boards[k] = publicBoards(parseJsonOrNull(vals[i]), nowMs); });
-  // ★中身は5分おきにしか変わらない。CDN に1分持たせて、見る人が増えても置き場を叩く回数を抑える。
-  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60');
+  // ★中身は5分おきにしか変わらない。CDN に持たせて、見る人が増えても置き場を叩く回数を抑える。
+  res.setHeader('Cache-Control', PUBLIC_READ_CDN);
   res.status(200).json({ ok: true, since: Number(meta.since), at: Number(meta.at) || 0, boards });
 }
 
@@ -814,45 +787,6 @@ export default async function handler(req, res) {
         }
       }
       res.status(200).json({ ok: true, stored: true, lives: Object.keys(byLive).length, stateLives });
-      return;
-    }
-
-    // ★焼いた OGP カード画像の投入(GitHub Actions の scripts/live-og-bake.mjs だけが叩く・第2段)。
-    //   ★body の各 lv を検疫し、通ったものだけを OG_IMAGE_KEY へ【丸ごと原子的に】差し替える
-    //     (HSET tmp → EXPIRE → RENAME・設計 §6/§7)。前回の配信も半端な状態も残さない。
-    if (req.method === 'POST' && String(req.query?.ingest || '') === 'og-image') {
-      if (!isSharedKey(req.headers)) {
-        res.status(401).json({ ok: false, error: 'unauthorized' });
-        return;
-      }
-      const body = readBody(req);
-      if (!body || typeof body !== 'object' || !body.images || typeof body.images !== 'object') {
-        res.status(400).json({ ok: false, error: 'bad body' });
-        return;
-      }
-      /** @type {Record<string, string>} field=lvNNN(小文字) → JSON 文字列 {type,w,h,b64} */
-      const fields = {};
-      for (const [id, v] of Object.entries(body.images)) {
-        if (!/^lv\d{6,15}$/i.test(String(id))) continue;
-        const entry = sanitizeOgImageEntry(v);
-        if (entry) fields[String(id).toLowerCase()] = JSON.stringify(entry);
-      }
-      const stored = Object.keys(fields).length;
-      // ★★通った画像が 0 なら保存しない(空で上書きしない・COMMENTS_KEY 側と同じ掟)。
-      //   保存すると良い画像を空で潰し、TTL ぶんクローラーがサムネ直に落ちる。
-      if (stored === 0) {
-        res.status(502).json({ ok: false, error: 'zero images — not stored' });
-        return;
-      }
-      const tmp = `${OG_IMAGE_KEY}:tmp`;
-      // ★HSET の引数は [key, f1, v1, f2, v2, ...]。tmp に全 field を 1 コマンドで書く。
-      const hsetArgs = ['HSET', tmp];
-      for (const [f, val] of Object.entries(fields)) hsetArgs.push(f, val);
-      await upstash(hsetArgs);
-      await upstash(['EXPIRE', tmp, String(TTL_SECONDS)]);
-      // ★RENAME で本番キーへ丸ごと差し替え(TTL を引き継ぐ・前回の配信は消える)。
-      await upstash(['RENAME', tmp, OG_IMAGE_KEY]);
-      res.status(200).json({ ok: true, stored: true, images: stored });
       return;
     }
 
@@ -957,7 +891,7 @@ export default async function handler(req, res) {
       return;
     }
 
-    const raw = await upstash(['GET', STORE_KEY]);
+    const raw = (await cachedRead(STORE_KEY, () => upstash(['GET', STORE_KEY]), { ttlMs: PUBLIC_READ_CACHE_MS, staleMs: PUBLIC_READ_STALE_MS })).value;
     if (!raw) {
       // ★「まだ集めていない」を「壊れている」と混ぜない(3値の掟と同じ思想)。
       res.status(404).json({ ok: false, error: 'not collected yet' });
@@ -970,6 +904,7 @@ export default async function handler(req, res) {
       res.status(500).json({ ok: false, error: 'broken payload' });
       return;
     }
+    res.setHeader('Cache-Control', PUBLIC_READ_CDN);
     res.status(200).json(await attachComments(data));
   } catch (e) {
     sendServerError(res, 'live-ranking', e);

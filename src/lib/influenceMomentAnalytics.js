@@ -29,6 +29,7 @@ export const INFLUENCE_MOMENT_PLATFORM = Object.freeze({
   whowatch: 'ww',
   showroom: 'sr',
   mixch: 'mx',
+  kick: 'kk',
 });
 
 /**

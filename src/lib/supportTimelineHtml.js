@@ -86,9 +86,10 @@ function commentTextShown(text, commentNo) {
 /**
  * TimelineItem 1 件を行 HTML に。
  * @param {import('./supportActivityTimeline.js').TimelineItem} item
- * @param {{ defaultAvatar?: string, now?: number, showMeta?: boolean, topicOf?: (text: string) => string, noteOf?: (item: any) => ({ nickname?: string, label?: string } | null | undefined) }} [opts]
+ * @param {{ defaultAvatar?: string, now?: number, showMeta?: boolean, topicOf?: (text: string) => string, noteOf?: (item: any) => ({ nickname?: string, label?: string } | null | undefined), influenceOf?: (item: any) => ({ label: string, gold?: boolean } | null | undefined) }} [opts]
  *   showMeta: コメビュだけ(コメントの下の小さな 1 行)
  *   noteOf: コメビュだけ。配信者が付けたニックネーム(名前の上書き)とラベル(名前の横の札)。2026-12-05 一覧に出ていなかったのを戻した
+ *   influenceOf: コメビュだけ。人数の控え(nls_influence_v1)にある登録者数・フォロワー数。無ければ出さない
  * @returns {string}
  */
 export function buildTimelineRowHtml(item, opts) {
@@ -101,6 +102,13 @@ export function buildTimelineRowHtml(item, opts) {
   const noteLabel = String(note?.label || '').trim();
   const shownName = noteNick || timelineDisplayName(item);
   const labelBlock = noteLabel ? `<span class="nl-tl-note-label">${escapeHtml(noteLabel)}</span>` : '';
+  /** @type {{ label: string, gold?: boolean } | null | undefined} */
+  let influence = null;
+  try { influence = typeof opts?.influenceOf === 'function' ? opts.influenceOf(item) : null; } catch { influence = null; }
+  const influenceLabel = String(influence?.label || '').trim();
+  const influenceBlock = influenceLabel
+    ? `<span class="nl-tl-influence${influence?.gold === true ? ' is-gold' : ''}">${escapeHtml(influenceLabel)}</span>`
+    : '';
   // v0.1.674: 行クリックでユーザー詳細(わんコメ式・名前付け/ラベル/メモ/発言一覧)を
   //   ポップアップで開けるよう、uid と表示名をデータ属性で持たせる(匿名にも付けられるのが肝)。
   const detailUid = String(item.userId || '').trim();
@@ -142,7 +150,7 @@ export function buildTimelineRowHtml(item, opts) {
       : `<span class="nl-tl-gift__icon" aria-hidden="true">🎁</span>`;
     const inner =
       avatarBlock +
-      `<span class="nl-tl-gift__name">${name}${labelBlock}</span>` +
+      `<span class="nl-tl-gift__name">${name}${labelBlock}${influenceBlock}</span>` +
       `<span class="nl-tl-gift__item">${itemName}</span>` +
       ptBlock +
       agoBlock;
@@ -172,7 +180,7 @@ export function buildTimelineRowHtml(item, opts) {
   const selfCls = (item.selfPosted ? ' nl-tl-row--self' : '') + (metaText ? ' nl-tl-row--meta' : '');
   const inner =
     avBlock +
-    `<span class="nl-tl-row__name">${name}${labelBlock}</span>` +
+    `<span class="nl-tl-row__name">${name}${labelBlock}${influenceBlock}</span>` +
     `<span class="nl-tl-row__text">${commentTopicTagHtml(typeof opts?.topicOf === 'function' ? opts.topicOf(item.text) : '')}${text}</span>` +
     (metaText ? `<span class="nl-tl-row__meta">${escapeHtml(metaText)}</span>` : '') +
     agoBlock;

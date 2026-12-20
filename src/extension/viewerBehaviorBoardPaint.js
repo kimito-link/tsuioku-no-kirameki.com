@@ -85,7 +85,7 @@ export function viewerBehaviorBoardStyleText(rootSel, _placement = 'overlay') {
     //   見える範囲だけ顔を置く段は「行数×行の高さ」で上下の余白を決めるので、高さがそろわないと余白と実際がずれて段が伸び縮みした。
     //   札が2行に折り返しても収まる高さに全員そろえる。
     rootSel + ' .nl-story-userlane-cell{position:relative;display:inline-flex;flex-direction:column;align-items:center;width:52px;height:78px;overflow:hidden;padding:0;border:0;background:transparent;cursor:pointer;text-decoration:none;color:inherit;}' +
-    rootSel + ' .nl-story-userlane-reactions{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin-top:1px;font-size:9px;line-height:1.15;}' +
+    rootSel + ' .nl-story-userlane-reactions{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin-top:1px;font-size: 10px;line-height:1.15;}' +
     rootSel + ' .nl-story-userlane-avatar,.nl-story-userlane-cell img{width:40px;height:40px;object-fit:cover;border-radius:10px;display:block;}' +
     rootSel + ' .nl-story-userlane-meta{font-size:10px;line-height:1.2;text-align:center;max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +
     rootSel + ' [data-live-lane-host]{max-height:none;overflow:visible;}' +

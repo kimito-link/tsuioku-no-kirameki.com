@@ -113,9 +113,18 @@ test.describe('HTML レポート イベント順位セクション（実拡張�
     });
     await focusMockWatchThenReloadPopup(watch, popup);
     await dismissExtensionUsageTermsGate(popup);
-    await expect(popup.locator('html[data-nl-support-wired]')).toBeAttached({
+    await expect(popup.locator('.nl-stats-bar')).toBeVisible({
       timeout: 20_000
     });
+    await expect(popup.locator('#exportJson')).toBeAttached();
+    await expect(popup.locator('#sceneStoryUserLaneStack')).toBeVisible({
+      timeout: 8_000
+    });
+    await expect(
+      popup.locator(
+        '#sceneStoryUserLaneLink img, #sceneStoryUserLaneKonta img, #sceneStoryUserLaneTanu img'
+      ).first()
+    ).toBeVisible({ timeout: 8_000 });
 
     // downloadCommentsHtml が作る Blob の本文を捕捉する（実ファイル download に依存しない）。
     // a.click() による実 download を抑止するため click も無効化する。

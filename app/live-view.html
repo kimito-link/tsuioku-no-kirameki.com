@@ -1241,16 +1241,16 @@
 
       .nl-story-userlane-guide__line {
         display: flex;
-        align-items: flex-start;
+        align-items: center;
         gap: 7px;
-        padding: 5px 8px;
+        padding: 6px 10px;
         border-radius: 10px;
         background: linear-gradient(180deg, #fffaf0, #fff4db);
         border: 1px solid #f5d28d;
         color: #6b4f18;
         font-size: 10px;
         font-weight: 700;
-        line-height: 1.38;
+        line-height: 1.45;
         box-shadow: 0 1px 5px rgb(148 101 14 / 9%);
         min-width: 0;
       }
@@ -1329,47 +1329,6 @@
         color: var(--nl-text);
       }
 
-      .nl-story-diag__more {
-        margin: 0;
-        border-radius: 8px;
-        border: 1px solid color-mix(in srgb, var(--nl-border) 80%, transparent);
-        background: color-mix(in srgb, var(--nl-surface) 92%, transparent);
-        padding: 4px 8px 6px;
-      }
-
-      .nl-story-diag__summary {
-        cursor: pointer;
-        font-size: clamp(9.5px, 2.6vw, 11px);
-        font-weight: 700;
-        color: var(--nl-muted);
-        list-style-position: outside;
-      }
-
-      .nl-story-diag__body {
-        margin-top: 6px;
-        padding-top: 6px;
-        border-top: 1px solid color-mix(in srgb, var(--nl-border) 65%, transparent);
-        font-size: clamp(9.5px, 2.5vw, 11px);
-        line-height: 1.4;
-        color: var(--nl-muted);
-      }
-
-      .nl-story-diag__list {
-        margin: 0 0 6px;
-        padding-left: 1.1em;
-      }
-
-      .nl-story-diag__list li {
-        margin-bottom: 4px;
-      }
-
-      .nl-story-diag__technical {
-        margin: 0;
-        font-size: clamp(9px, 2.4vw, 10.5px);
-        word-break: break-word;
-        color: var(--nl-text-sub);
-      }
-
       .nl-story-growth {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(var(--nl-story-icon-size), var(--nl-story-icon-size)));
@@ -1407,13 +1366,7 @@
         overflow: visible;
       }
 
-      /*
-       * ツールバーポップアップ: .nl-story-growth の「3行プレビュー」が details 展開後も効き、
-       * グリッドが縦に切れたままになる。展開中だけ十分な高さ＋内側スクロールに切り替える。
-       * （html.nl-inline より詳細度が高い open 単体セレクは使わない — 埋め込みの全表示を壊す）
-       */
-      html:not(.nl-inline) .nl-support-visual-details[open] .nl-story-growth {
-        /* 内側スクロールは .nl-main と二重になるためやめ、メイン列の1本スクロールに任せる */
+      html:not(.nl-inline) .nl-story-growth {
         height: auto;
         max-height: none;
         min-height: 0;
@@ -1684,9 +1637,8 @@
              ユーザー実機 18300件で再現)。親+各レーンの二重指定はネストして白化を悪化させる。
          新: レーンは6個程度で描画スキップの利得が小さい一方、白化リスクが大きいので
              content-visibility を外して常時描画にする(白化が構造的に起きなくなる)。
-             単発で重い .nl-stats / .nl-support-visual-details は従来どおり省略を残す。 */
-      .nl-stats,
-      .nl-support-visual-details {
+             単発で重い .nl-stats は従来どおり省略を残す。 */
+      .nl-stats {
         content-visibility: auto;
         contain-intrinsic-size: auto 240px;
       }
@@ -6109,7 +6061,7 @@
         ⭐文脈ゲートは html.nl-popup-window:not(.nl-empty-state) のみ＝action popup / inline は不変。
         会議結論: order は効かない(grid セル内)→DOM 移動 + .nl-main を flex 列化して残余高を割当。
         二重スクロール防止: タイムライン body の内側スクロール(max-height/overflow-y)を解除し、
-        .nl-main 1 本のスクロールに委ねる(既存 supportVisualDetails[open] と同思想)。
+        .nl-main 1 本のスクロールに委ねる。
       */
       html.nl-popup-window:not(.nl-empty-state) .nl-main {
         display: flex;
@@ -6359,109 +6311,6 @@
         grid-column: 1 / -1;
       }
 
-      /* 応援ビジュアル折りたたみ: 開閉・storage は popup-entry（wireSupportVisualUi）。白フラッシュ緩和は __body の背景と keyframes。 */
-      .nl-support-visual-details {
-        margin: 8px 0 0;
-        border: 1px solid color-mix(in srgb, var(--nl-border) 85%, transparent);
-        border-radius: 10px;
-        background: rgb(255 255 255 / 45%);
-        scroll-margin-block-start: 12px;
-      }
-
-      html.nl-inline body .nl-support-visual-details {
-        background: rgb(255 255 255 / 35%);
-      }
-
-      .nl-support-visual-details[open] {
-        border-color: color-mix(in srgb, var(--nl-accent) 26%, var(--nl-border));
-        box-shadow: 0 6px 22px rgb(0 0 0 / 8%);
-      }
-
-      .nl-support-visual-details[open] .nl-support-visual-details__summary {
-        background: color-mix(in srgb, var(--nl-accent) 7%, transparent);
-        border-radius: 9px 9px 0 0;
-      }
-
-      .nl-support-visual-details__summary {
-        cursor: default;
-        list-style: none;
-        padding: 10px 12px;
-        min-height: 44px;
-        box-sizing: border-box;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-size: clamp(11px, calc(var(--nl-base-font) * 0.86), 14px);
-        font-weight: 700;
-        color: var(--nl-accent);
-        line-height: 1.25;
-      }
-
-      .nl-support-visual-details__summary::-webkit-details-marker {
-        display: none;
-      }
-
-      .nl-support-visual-details__summary::before {
-        content: '';
-        width: 0.45em;
-        height: 0.45em;
-        border-right: 2px solid currentColor;
-        border-bottom: 2px solid currentColor;
-        transform: rotate(-45deg);
-        flex-shrink: 0;
-        margin-top: -0.15em;
-        transition: transform 0.15s ease;
-      }
-
-      .nl-support-visual-details[open] .nl-support-visual-details__summary::before {
-        transform: rotate(45deg);
-        margin-top: 0.1em;
-      }
-
-      .nl-support-visual-details__summary:focus-visible {
-        outline: 2px solid var(--nl-accent);
-        outline-offset: 2px;
-        border-radius: 9px;
-      }
-
-      .nl-support-visual-details__body {
-        padding: 0 10px 10px;
-        border-top: 1px solid color-mix(in srgb, var(--nl-border) 55%, transparent);
-        /* scrollIntoView / プログラムスクロール時にヘッダー直後で本文が隠れにくくする */
-        scroll-margin-block-start: 10px;
-        transform-origin: top center;
-        /* 開いた直後のレイアウト確定前に透過＋白ベースだけが見えてフラッシュしないよう不透明に寄せる */
-        background: color-mix(in srgb, var(--nl-surface) 94%, var(--nl-bg-soft) 6%);
-      }
-
-      html.nl-inline body .nl-support-visual-details__body {
-        background: color-mix(in srgb, var(--nl-surface) 90%, var(--nl-bg-soft) 10%);
-      }
-
-      .nl-support-visual-details[open] > .nl-support-visual-details__body {
-        animation: nl-support-visual-body-open 0.2s ease-out;
-      }
-
-      @keyframes nl-support-visual-body-open {
-        from {
-          opacity: 1;
-          transform: translateY(-3px);
-        }
-        to {
-          opacity: 1;
-          transform: none;
-        }
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        .nl-support-visual-details__summary::before {
-          transition: none;
-        }
-        .nl-support-visual-details[open] > .nl-support-visual-details__body {
-          animation: none;
-        }
-      }
-
       /* 収録・スクショ向け（storage: nls_calm_panel_motion、埋め込みは未設定時オン） */
       html.nl-calm-motion .nl-comment-ticker__scroll {
         animation: none;
@@ -6502,14 +6351,6 @@
       html.nl-calm-motion .nl-live-stat-icon.nl-chara-bounce-small,
       html.nl-calm-motion .nl-live-stat-icon.nl-chara-bounce-medium,
       html.nl-calm-motion .nl-live-stat-icon.nl-chara-bounce-big {
-        animation: none;
-      }
-
-      html.nl-calm-motion .nl-support-visual-details__summary::before {
-        transition: none;
-      }
-
-      html.nl-calm-motion .nl-support-visual-details[open] > .nl-support-visual-details__body {
         animation: none;
       }
 
@@ -9996,19 +9837,6 @@
         background: rgb(15 23 42 / 72%);
       }
 
-      html.nl-skin-panel-dark .nl-support-visual-details {
-        background: rgb(15 23 42 / 55%);
-        border-color: rgb(100 116 139 / 35%);
-      }
-
-      html.nl-skin-panel-dark .nl-support-visual-details[open] {
-        box-shadow: 0 8px 26px rgb(0 0 0 / 28%);
-      }
-
-      html.nl-skin-panel-dark .nl-support-visual-details__body {
-        background: rgb(15 23 42 / 82%);
-      }
-
       html.nl-skin-panel-dark .nl-story-userlane-guide__line {
         background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
         border-color: rgb(251 191 36 / 55%);
@@ -11924,15 +11752,7 @@
                 <span id="sceneStoryDelta" class="nl-story-delta" hidden></span>
               </div>
               <div id="sceneStorySub" class="nl-story-sub">応援コメントの増え方をここで見守るよ。</div>
-              <details id="supportVisualDetails" class="nl-support-visual-details">
-                <summary
-                  id="supportVisualDetailsSummary"
-                  class="nl-support-visual-details__summary"
-                >
-                  アイコン列・グリッド・診断を表示
-                </summary>
-                <div class="nl-support-visual-details__body">
-                  <div class="nl-story-meter-wrap">
+              <div class="nl-story-meter-wrap">
                     <div class="nl-story-growth-head">
                       <button
                         type="button"
@@ -12071,9 +11891,7 @@
                         1コメントごとに、りんくが左→右へ増えるよ
                       </div>
                     </div>
-                  </div>
-                </div>
-              </details>
+              </div>
               <div id="sceneStoryDetail" class="nl-story-detail" hidden>
                 <div class="nl-story-detail-head">
                   <img

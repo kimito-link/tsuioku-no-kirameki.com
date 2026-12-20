@@ -8,6 +8,7 @@ import { parseLikeText } from './likeText.js';
 import { commentMetaLineOf } from './commentMetaLine.js';
 import { isVideoReplyOnlyAuthor, videoRepliesReceivedBy } from './videoWatch/videoReplyAuthor.js';
 import { safeSlice } from './htmlText.js';
+import { copyPersonIdentityFields } from './influentialViewer.js';
 
 /** 「新しい」の段に入れる古さの上限(7日) */
 export const VIDEO_GRID_NEW_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -107,6 +108,9 @@ export function videoSeatEligibleAuthorCount(rows) {
  *   key: string,
  *   userId: string,
  *   tileUserId: string,
+ *   channelId?: string,
+ *   handle?: string,
+ *   login?: string,
  *   name: string,
  *   avatarUrl: string,
  *   channelUrl?: string,
@@ -242,7 +246,7 @@ export function buildVideoVenueGridModel(board, opts = {}) {
       .filter((/** @type {{ text: string }} */ x) => x.text)
       .slice(0, 5);
     /** @type {VideoGridSeat} */
-    const seat = {
+    const seat = copyPersonIdentityFields({
       key: `u:${String(r.id).trim()}`,
       userId: String(r.id).trim(),
       tileUserId: tileUserIdOf(r),
@@ -271,6 +275,7 @@ export function buildVideoVenueGridModel(board, opts = {}) {
           text: safeSlice(String(x.text || '').replace(/\s+/g, ' ').trim(), 140),
           kind: /** @type {'creator' | 'viewer'} */ (x.kind === 'creator' || x.isCreator === true ? 'creator' : 'viewer'),
           ...(String(x.handle || '').trim() ? { handle: String(x.handle).trim() } : {}),
+          ...(/^https:\/\//i.test(String(x.channelUrl || '')) ? { channelUrl: String(x.channelUrl).trim() } : {}),
           ...(/^https:\/\//i.test(String(x.avatarUrl || '')) ? { avatarUrl: String(x.avatarUrl) } : {}),
           ...(x.verified === true ? { verified: true } : {}),
         }));
@@ -292,7 +297,7 @@ export function buildVideoVenueGridModel(board, opts = {}) {
           ...(likeSum > 0 ? { likeTotal: likeSum } : {}),
         };
       })(),
-    };
+    }, r);
     let cur = bands[0];
     if (!cur) {
       cur = { band: 0, hint: '', seats: [] };

@@ -369,3 +369,21 @@ describe('ライブ吹き出し・PICK UP の感情色分け（applyEmotionTone 
     expect(VENUE_PICKUP_CSS).toContain('background: rgba(255, 152, 0, 0.9);');
   });
 });
+
+describe('PICK UP の大きさ(2026-12-19 目が悪い人でも)', () => {
+  it('保存値は 1〜上限に締め、壊れた値は 1', async () => {
+    const { normalizeVenuePickupScale, VENUE_PICKUP_SCALE_MAX } = await import('./venuePickupBanner.js');
+    expect(normalizeVenuePickupScale(undefined)).toBe(1);
+    expect(normalizeVenuePickupScale('abc')).toBe(1);
+    expect(normalizeVenuePickupScale(0.5)).toBe(1);
+    expect(normalizeVenuePickupScale(1.5625)).toBe(1.56);
+    expect(normalizeVenuePickupScale(999)).toBe(VENUE_PICKUP_SCALE_MAX);
+  });
+  it('映像に合わせた幅を大きさに合わせて広げ、窓の幅で止める', async () => {
+    const { venuePickupScaledWidth } = await import('./venuePickupBanner.js');
+    expect(venuePickupScaledWidth(0, 3, 1280)).toBe(0);
+    expect(venuePickupScaledWidth(860, 1, 1280)).toBe(860);
+    expect(venuePickupScaledWidth(600, 1.25, 1280)).toBe(750);
+    expect(venuePickupScaledWidth(860, 3, 1280)).toBe(1248);
+  });
+});

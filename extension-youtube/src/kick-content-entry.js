@@ -1,5 +1,5 @@
 // kick-content-entry.js — Kick の視聴ページ(kick.com/<チャンネル>)で、チャットを読んで記録に渡す入口。
-/* global chrome, crypto, WebSocket, location, setTimeout, clearTimeout, setInterval, clearInterval, window, fetch, document, HTMLTextAreaElement, Event, KeyboardEvent, MutationObserver */
+/* global chrome, crypto, WebSocket, location, setTimeout, clearTimeout, setInterval, clearInterval, window, fetch, document, KeyboardEvent, MutationObserver */
 //
 // ★設計(council/kick-support-PLAN.md・Twitch の tw-content-entry.js と同じ形)
 //   - 読むのは Kick のページ自身が使うリアルタイムの接続(ログイン無しで購読できる)。DOM より壊れにくい。
@@ -30,13 +30,15 @@ import {
   shouldStopKickBackfill,
   kickChannelApiUrl,
   parseKickChannel,
-  parseKickUserIcon,
+  parseKickUserProfile,
   parseKickKicksLeaderboard,
   kickKicksLeaderboardUrl,
   pickKickSubsBoard,
   kickSubsLeaderboardUrl,
   kickEmoteCatalogUrl,
 } from '../../src/lib/kick/kickApi.js';
+import { influenceCacheKey } from '../../src/lib/influentialViewer.js';
+import { rememberInfluenceCounts } from '../../src/extension/influenceCacheClient.js';
 import { followerSampleFromDom, followerSampleFromKickChannel, followerSampleFromKickEvent } from '../../src/lib/platform/followerCountSample.js';
 import { kickEmotesFromCatalog, kickEmotesFromDom } from '../../src/lib/platform/streamEmotes.js';
 import { runBackfillLoop } from '../../src/lib/platform/historyBackfill.js';
@@ -62,9 +64,9 @@ import {
 import { createEmoteSaver } from './pfEmoteStore.js';
 import { platformFetchTimeoutSignal } from '../../src/lib/platform/fetchTimeout.js';
 import { withRevealedVenueOfficialComposer } from '../../src/lib/venueRevealOfficialComposer.js';
-import { insertTextIntoSlateEditable, slateEditableLooksAccepted } from '../../src/lib/chat/slateEditableInsert.js';
 import { readSlateCommentConfirmText } from '../../src/lib/chat/slateSendConfirm.js';
 import { waitUntilEditorReflectsSubmit } from '../../src/lib/commentSubmitConfirm.js';
+import { chatEditableHasExactText, findUsableChatInput, insertTextIntoChatEditableAsync, waitForUsableChatInput } from '../../src/lib/chat/slateEditableInsert.js';
 // 視聴者数をページに合わせるため 10 秒おき(30 秒だとページの数から遅れていた・2026-11-11 PC 計測の Twitch と同じ)
 const META_EVERY_MS = 10_000;
 const FLUSH_MS = 150;
@@ -318,6 +320,8 @@ let iconPauseMs = 0;
 let iconPumpTimer = 0;
 /** @type {Map<string, number>} slug → 取れなかった時刻 */
 const iconFailedAt = new Map();
+/** @type {Map<string, string>} slug → チャットで確認した本人の数字 userId（本人照合用） */
+const iconExpectedUserId = new Map();
 function pumpIcons() {
   const now = Date.now();
   if (iconRunning < ICON_PARALLEL && iconQueue.length && now < iconNextAt) {
@@ -336,9 +340,20 @@ function pumpIcons() {
     iconNextAt = Date.now() + ICON_GAP_MS;
     void (async () => {
       try {
-        const url = parseKickUserIcon(await getJson(kickChannelApiUrl(slug)));
+        const expectedUid = iconExpectedUserId.get(slug) || '';
+        const profile = parseKickUserProfile(await getJson(kickChannelApiUrl(slug)), slug, expectedUid);
+        const url = profile.iconUrl;
         iconBySlug.set(slug, url);
         if (url) diag.iconFound += 1;
+        if (profile.verified) {
+          /** @type {{ key: string, count: number | null }[]} */
+          const pairs = [];
+          const uidKey = profile.userId ? influenceCacheKey('kk', profile.userId) : '';
+          const slugKey = profile.slug ? influenceCacheKey('kk', `@${profile.slug}`) : '';
+          if (uidKey) pairs.push({ key: uidKey, count: profile.followerCount });
+          if (slugKey) pairs.push({ key: slugKey, count: profile.followerCount });
+          if (pairs.length) void rememberInfluenceCounts(pairs);
+        }
         const late = lateWanted.delete(slug) && !!url;
         if (late) diag.iconLate += 1;
         if (rememberLiveIcon(lateIcons, slug, url)) saveLateIconsSoon(late ? LATE_SAVE_MS : KEEP_SAVE_MS);
@@ -420,6 +435,12 @@ function startReader(slug, key, ids) {
     const batch = pending;
     pending = [];
     const need = [...new Set(batch.map((r) => r.login).filter((l) => l && !iconBySlug.has(l)))];
+    for (const r of batch) {
+      if (!r.login) continue;
+      const uid = idBySlug.get(r.login) || (/^kk:(\d{1,20})$/.exec(String(r.channelId || ''))?.[1] || '');
+      if (uid) iconExpectedUserId.set(r.login, uid);
+    }
+    if (iconExpectedUserId.size > 20000) iconExpectedUserId.clear();
     if (need.length) await Promise.race([lookupIcons(need), new Promise((r) => setTimeout(r, ICON_WAIT_MS))]);
     const items = batch.map((r) => ({ ...r, iconUrl: iconBySlug.get(r.login) || '' }));
     for (const r of items) if (!r.iconUrl && r.login && !iconBySlug.has(r.login)) lateWanted.add(r.login);
@@ -853,7 +874,7 @@ async function check() {
 
 // ---- サイドパネル・会場からのコメント送信 ----
 // Kick 本体の入力欄に書いて送信ボタンを押す(Twitch と同じ考え方)。入力欄は contenteditable(Lexical)。
-//   文字入れは slateEditableInsert.js（beforeinput + insertText、だめなら paste）。textContent の直接代入はしない。ボタンが無ければ Enter。
+//   文字入れは slateEditableInsert.js の共通口(insertTextIntoChatEditableAsync)。textContent の直接代入はしない。ボタンが無ければ Enter。
 const KK_INPUT_SEL = '#message-input, [data-testid="chat-input"], #chatroom-footer [contenteditable="true"], [data-lexical-editor="true"], textarea[placeholder*="message" i]';
 const KK_SEND_SEL = '#send-message-button, [data-testid="send-message-button"], #chatroom-footer button[aria-label*="send" i], button[aria-label*="Send message" i]';
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
@@ -903,27 +924,24 @@ try {
         if (can !== true) return { ok: false, reason: can === false ? 'not-moderator' : 'mod-unknown' };
       }
       return await withRevealedVenueOfficialComposer(document, async () => {
-      let input = /** @type {HTMLElement | null} */ (document.querySelector(KK_INPUT_SEL));
-      for (let i = 0; !input && i < 6; i += 1) {
-        await sleep(250);
-        input = /** @type {HTMLElement | null} */ (document.querySelector(KK_INPUT_SEL));
-      }
+      // 欄は作り直されることがある(再接続・絵文字の窓)。触れる欄が出るまで最大3秒待ち、見えない予備の欄は拾わない
+      let input = (await waitForUsableChatInput(() => findUsableChatInput(document, KK_INPUT_SEL), { sleep })).input;
       if (!input) {
         noteSendFail('no-input');
         return { ok: false, reason: 'no-input' };
       }
-      if (input instanceof HTMLTextAreaElement) {
-        input.focus();
-        const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;
-        setter?.call(input, text);
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-      } else {
-        const inserted = insertTextIntoSlateEditable(input, text);
-        if (!inserted.ok || !slateEditableLooksAccepted(input, text)) {
-          const reason = inserted.ok ? 'value-not-set' : inserted.reason;
-          noteSendFail(reason);
-          return { ok: false, reason };
+      // 2026-12-17: 欄が文と同じになるまで待ってから判断する(Kick の Lexical は反映が1拍遅れる)。共通の口で入れる
+      let inserted = await insertTextIntoChatEditableAsync(input, text, { sleep });
+      if (!inserted.ok && !input.isConnected) {
+        const fresh = (await waitForUsableChatInput(() => findUsableChatInput(document, KK_INPUT_SEL), { sleep, timeoutMs: 1500 })).input;
+        if (fresh) {
+          input = fresh;
+          inserted = await insertTextIntoChatEditableAsync(input, text, { sleep });
         }
+      }
+      if (!inserted.ok) {
+        noteSendFail(inserted.reason);
+        return { ok: false, reason: inserted.reason };
       }
       await sleep(120);
       const btn = /** @type {HTMLButtonElement | null} */ (document.querySelector(KK_SEND_SEL));
@@ -931,7 +949,7 @@ try {
         noteSendFail('send-disabled');
         return { ok: false, reason: 'send-disabled' };
       }
-      if (!(input instanceof HTMLTextAreaElement) && !slateEditableLooksAccepted(input, text)) {
+      if (!chatEditableHasExactText(input, text)) {
         noteSendFail('value-not-set');
         return { ok: false, reason: 'value-not-set' };
       }
@@ -944,7 +962,7 @@ try {
       // Twitch と同じ。Kick も入力欄が差し替わる・クリアが遅いことがあるので、今の欄を待ち見て判断する。
       const ok = await waitUntilEditorReflectsSubmit({
         expectedNormalized: text,
-        readNormalized: () => readSlateCommentConfirmText(input, document.querySelector(KK_INPUT_SEL)),
+        readNormalized: () => readSlateCommentConfirmText(input, findUsableChatInput(document, KK_INPUT_SEL)),
       });
       try {
         void chrome.storage.local.set({ yt_diag_kk_send_last: { at: Date.now(), ok, len: text.length, channel: diag.channel, via: btn ? 'button' : 'enter' } });

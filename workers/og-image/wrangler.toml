@@ -1,0 +1,10 @@
+# 配信ごとの OGP カード画像を R2 から配る Worker(2026-12-19)。設定の控え。
+# 配るのは og.tsuioku-no-kirameki.com/og/lvNNN.jpg。30 日たった画像は R2 の lifecycle で消える。
+name = "tsuioku-og"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+routes = [{ pattern = "og.tsuioku-no-kirameki.com", custom_domain = true }]
+
+[[r2_buckets]]
+binding = "OG"
+bucket_name = "tsuioku-og"

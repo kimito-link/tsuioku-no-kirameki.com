@@ -102,6 +102,166 @@ export function findVenueOverlaps(boxes, tolerancePx = 1) {
   return out;
 }
 
+/**
+ * @typedef {{ name: string, rect: { x: number, y: number, width: number, height: number }, containerRect?: { x: number, y: number, width: number, height: number }, scrollHeight?: number, clientHeight?: number }} VenueClipTarget
+ */
+
+/**
+ * 親枠から上下にはみ出して切れている要素、または overflow:hidden で中身が縦に溢れている要素を返す(計器用)。
+ * 1px 以下の丸め誤差は見切れとみなさない。
+ * @param {VenueClipTarget[]} items
+ * @param {number} [tolerancePx=1]
+ * @returns {{ name: string, clippedTop: number, clippedBottom: number, selfOverflowY: number }[]}
+ */
+export function findVenueClippings(items, tolerancePx = 1) {
+  const list = Array.isArray(items) ? items : [];
+  const out = [];
+  for (const item of list) {
+    if (!item || !item.rect || item.rect.width <= 0 || item.rect.height <= 0) continue;
+    let clippedTop = 0;
+    let clippedBottom = 0;
+    if (
+      item.containerRect &&
+      Number.isFinite(item.containerRect.y) &&
+      Number.isFinite(item.containerRect.height) &&
+      item.containerRect.height >= 0
+    ) {
+      clippedTop = Math.max(0, item.containerRect.y - item.rect.y);
+      clippedBottom = Math.max(0, (item.rect.y + item.rect.height) - (item.containerRect.y + item.containerRect.height));
+    }
+    const selfOverflowY =
+      typeof item.scrollHeight === 'number' && typeof item.clientHeight === 'number'
+        ? Math.max(0, item.scrollHeight - item.clientHeight)
+        : 0;
+    if (clippedTop > tolerancePx || clippedBottom > tolerancePx || selfOverflowY > tolerancePx) {
+      out.push({
+        name: item.name,
+        clippedTop: Math.round(clippedTop * 10) / 10,
+        clippedBottom: Math.round(clippedBottom * 10) / 10,
+        selfOverflowY: Math.round(selfOverflowY * 10) / 10
+      });
+    }
+  }
+  return out;
+}
+
+export const VENUE_TOPBAR_CSS = `/* 2026-07-01 会議(venue-role-separation フェーズ2): ひな壇上部「応援者トップNバー」。
+     密集会場でも上位が必ず大きく見える。2026-12-18: 固定 height:72px + content-box で 2行目やメダルが
+     切れていたため、box-sizing:border-box と min-height による自然高さ(折り返し・ズーム・横スクロールバーでも見切れない)へ統一。 */
+  .nlsb-topbar,
+  .nlsb-topbar *,
+  .nlsb-topbar *::before,
+  .nlsb-topbar *::after {
+    box-sizing: border-box;
+  }
+  .nlsb-topbar {
+    grid-area: topbar;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-sizing: border-box;
+    min-height: 84px;
+    padding: 6px 14px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    background: linear-gradient(180deg, rgb(255 210 110 / 10%), rgb(14 19 27 / 0%));
+    border-bottom: 1px solid rgb(255 255 255 / 6%);
+    scrollbar-width: thin;
+  }
+  .nlsb-topbar[hidden] { display: none; }
+  .nlsb-topbar-label {
+    flex: 0 0 auto;
+    font-size: 11px;
+    font-weight: 700;
+    color: #ffd88a;
+    letter-spacing: 0.04em;
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    line-height: 1;
+    opacity: 0.9;
+  }
+  .nlsb-topbar-list {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 2px 2px 4px;
+  }
+  .nlsb-topbar-cell {
+    position: relative;
+    flex: 0 0 auto;
+    width: 58px;
+  }
+  /* トップバーのアバターは席より大きく主役感を出す(顔=買った本物タイル buildPersonTileEl 流用)。 */
+  .nlsb-topbar-cell .nl-story-userlane-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    width: 100%;
+  }
+  .nlsb-topbar-cell .nl-story-userlane-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid rgb(255 255 255 / 25%);
+  }
+  .nlsb-topbar-cell .nl-story-userlane-meta {
+    max-width: 58px;
+    overflow: hidden;
+    font-size: 10px;
+    line-height: 1.15;
+    text-align: center;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  /* 影響力の数字は顔の右下に重ねる(席と同じ札)。包みに大きさが無いと数字が顔の下へ落ちて並びが崩れる。 */
+  .nlsb-topbar-cell .nl-influence-face {
+    position: relative;
+    display: block;
+    width: 44px;
+    height: 44px;
+  }
+  .nlsb-topbar-cell .nl-influence-tag {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    padding: 0 3px;
+    border-radius: 3px;
+    background: #8a6410;
+    color: #fff8e6;
+    font-size: 10px;
+    line-height: 1.2;
+    font-weight: 700;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .nlsb-topbar-cell .nl-influence-tag.is-quiet {
+    background: #3c4450;
+    color: #f4f6f8;
+    font-weight: 500;
+  }
+  /* 上位3位は金・銀・銅の縁 + 順位バッジ(席と同じ🥇🥈🥉)。静的=ピカピカしない。 */
+  .nlsb-topbar-cell[data-venue-rank] .nl-story-userlane-avatar { border-width: 3px; }
+  .nlsb-topbar-cell[data-venue-rank='1'] .nl-story-userlane-avatar { border-color: #ffcf5a; }
+  .nlsb-topbar-cell[data-venue-rank='2'] .nl-story-userlane-avatar { border-color: #d8dde6; }
+  .nlsb-topbar-cell[data-venue-rank='3'] .nl-story-userlane-avatar { border-color: #e0a878; }
+  .nlsb-topbar-cell[data-venue-rank]::after {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 2;
+    font-size: 14px;
+    line-height: 1;
+    text-shadow: 0 1px 2px rgb(0 0 0 / 55%);
+    pointer-events: none;
+  }
+  .nlsb-topbar-cell[data-venue-rank='1']::after { content: '🥇'; }
+  .nlsb-topbar-cell[data-venue-rank='2']::after { content: '🥈'; }
+  .nlsb-topbar-cell[data-venue-rank='3']::after { content: '🥉'; }`;
+
 export const VENUE_FIT_CSS = `
   /* 2026-12-10 venueFit.js: 会場を窓の大きさに合わせる(全サービス共通・正本は src/lib/venueFit.js)。 */
   /* 窓と同じ大きさの会場の土台(.nlsb-root・fixed で inset 0・余白なし)を物差しにする。
@@ -118,12 +278,12 @@ export const VENUE_FIT_CSS = `
     overflow: hidden;
   }
   .nlsb-topbar-list {
-    align-self: stretch;
+    align-self: center;
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: thin;
   }
-  /* 縦書きの見出し「応援者トップ」が 72px の帯で2列に折れないように。 */
+  /* 縦書きの見出し「応援者トップ」が帯で2列に折れないように。 */
   .nlsb-topbar-label {
     font-size: 10px;
     letter-spacing: 0;
@@ -161,6 +321,7 @@ export const VENUE_FIT_CSS = `
       white-space: nowrap;
     }
     .nlsb-topbar {
+      min-height: 80px;
       padding: 4px 8px;
       gap: 6px;
     }

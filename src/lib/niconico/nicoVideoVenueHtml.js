@@ -172,7 +172,8 @@ export const NICO_VIDEO_VENUE_CSS = `
 .nlsb-nvv__replies-head{display:block;font-size:10px;font-weight:700;color:#1d4ed8;margin-bottom:2px}
 .nlsb-nvv__replies-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
 .nlsb-nvv__reply{display:flex;flex-direction:column;gap:1px}
-.nlsb-nvv__reply-text{color:#1f2937;padding-left:22px}
+.nlsb-nvv__reply .nl-reply-author__face{width:28px;height:28px;font-size:13px}
+.nlsb-nvv__reply-text{color:#1f2937;padding-left:32px}
 .nlsb-nvv__reply--more{font-size:10px}
 .nlsb-nvv__legend{margin:6px 0 0;font-size:10px;color:#c9cfda}
 .nlsb-nvv__more{margin:8px 0 0}
