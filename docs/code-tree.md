@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 20 / 1698 件
+## ⚠️ 役割コメントが無いソース 20 / 1702 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1089,7 +1089,7 @@
     - `verify-extension.mjs` — global Buffer, URL, chrome, console
     - `verify-host.mjs` — global process, Buffer, setTimeout, clearTimeout, URL, console
     - `verify-setup.ps1`
-- 📁 **scripts/** (192)
+- 📁 **scripts/** (196)
   - 📁 **audit/** (4)
     - `dead-selector-baseline.json`
     - `make-dead-selector-baseline.mjs` — 静的デッドセレクタ監査(static-dead-selectors.mjs)の基準値(dead-selector-baseline.json)を作る/更新する。
@@ -1221,6 +1221,10 @@
   - `loop-glossary-status-live.test.js`
   - `lp-changelog-page.mjs` — 紹介ページの「更新履歴（全版）」tsuioku-no-kirameki/changelog.html を changelog から書き直す。
   - `lp-optimize-images.mjs` — LP(tsuioku-no-kirameki/index.html)用に、拡張の元画像(1500x1500 の PNG・1枚 400〜520KB)を、
+  - `lp-shots-demo.mjs` — LP「できること」の実物画面(応援ランキング・場の空気・記録の数)を、WEB 版のデモ(/live-view?v=demo)から撮る。
+  - `lp-shots-report.mjs` — LP「できること」の feature-report.webp を撮る(マーケ分析レポートの実物の部品にデモの名前とコメントを入れる)。
+  - `lp-shots-venue.mjs` — LP「できること」の実物画面(会場: 声の選択・影響力の数字・PICK UP 最大)を、デモの名前で撮る。
+  - `lp-shots-video.mjs` — LP「できること」の実物画面(YouTube 動画の横の欄: 反応の多い人・おへんじ待ち)を、デモの名前で撮る。
   - `measure-atmosphere-gauge.mjs` — 場の空気のゲージを、横の欄(POP)と会場で同時に見る計器(2026-12-13)。
   - `measure-chat-input-widths.mjs` — 窓の幅で、各サービスの公式のコメント入力欄・送信ボタンが DOM にあるか/見えているかを測る計器。
   - `measure-comeview-load.mjs` — コメビュ(comeview.html / yt-comeview.html)を、にぎわう配信の記録+流れ続けるコメントの中で
@@ -1311,7 +1315,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3613)
+- 📁 **src/** (3614)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1786,7 +1790,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3155)
+  - 📁 **lib/** (3156)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2808,6 +2812,7 @@
     - `commentTopics.js` — 読み込んだコメントから「いまの話題」2〜3語を拾う純関数。
     - `commentTopics.test.js`
     - `commentTopicsCache2326.test.js`
+    - `commentTopicsDanmaku.test.js`
     - `commentVelocityTimeline.js` — コメントの時系列粒度集計と「笑い密度（L4 笑いの瞬間検出）」を純粋関数で計算する。
     - `commentVelocityTimeline.test.js`
     - `commentVelocityWindow.extra.test.js`
@@ -5183,7 +5188,7 @@
   - `kouhaku_og.py`
   - `og-live-compose.py`
   - `render-og.js` — 追憶の煌めき LP 用 OG 画像（1200×630）を生成する。
-- 📁 **tsuioku-no-kirameki/** (84)
+- 📁 **tsuioku-no-kirameki/** (93)
   - 📁 **articles/** (14)
     - 📁 **role-separation-design/** (2)
       - 📁 **img/** (1)
@@ -5213,11 +5218,20 @@
       - `kouhaku-app-cta.js` — global URL
       - `kouhaku-board.js` — 紅白の順位を、当サイトの /api/kouhaku-ranking だけから描く。
       - `site-chrome-lp.js` — 追憶のきらめき サイト共通の「ヘッダー(ロゴ＋ハンバーガー)・ドロワーメニュー・フッター」。
-  - 📁 **images/** (43)
-    - 📁 **lp/** (7)
+  - 📁 **images/** (52)
+    - 📁 **lp/** (16)
       - 📁 **phone/** (2)
         - `phone-start.webp`
         - `phone-supporters.webp`
+      - `feature-event.webp`
+      - `feature-influence.webp`
+      - `feature-mood.webp`
+      - `feature-pickup.webp`
+      - `feature-rank.webp`
+      - `feature-record.webp`
+      - `feature-report.webp`
+      - `feature-video.webp`
+      - `feature-voice.webp`
       - `kimito-link-color.webp`
       - `kimito-link-ginga-color.webp`
       - `kimito-maru-black.webp`

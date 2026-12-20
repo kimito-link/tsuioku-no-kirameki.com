@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2524',
+    date: '2026-12-17',
+    summary: '横の欄で番組の情報が後から届いても時刻を直します',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      '公式番組で10分遅い時刻のまま記録されていたコメントを、横の欄とポップアップを開いた後に番組の情報が届いたときも、その場で正しい時刻に直して出すようにしました',
+      '新しいコメントが来ない終わったタイムシフトでも、開き直さずに直った時刻が出ます。記録そのものは書き換えません',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2523',
     date: '2026-12-17',
     summary: 'コメビュの新着と会場の発言一覧も時刻を直します',

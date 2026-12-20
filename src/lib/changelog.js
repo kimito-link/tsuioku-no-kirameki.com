@@ -22,6 +22,16 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2544',
+    date: '2026-12-20',
+    summary: 'いまの話題と弾幕を分けて出します',
+    items: Object.freeze([
+      '同じ一文を何人もが送る弾幕は「弾幕『○○』12人」のように別に出し、いまの話題には混ぜません',
+      'いまの話題は、使った人の多い言葉と直近で増えた言葉から選びます。同じ人の連投は1人と数えます',
+      '会場では場の空気の1行にまとめ、「ほか」の中に同じ言葉を並べるのをやめました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2543',
     date: '2026-12-20',
     summary: 'マーケHTMLのフォロワーの呼び方をサービスに合わせました',
@@ -235,16 +245,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     items: Object.freeze([
       '動画ページのマーケレポートを横の欄と同じ数字・名前にそろえました',
       'コメントした人の登録者数・フォロワー数を POP・会場・レポートに出します（公開しているサービスだけ。数は作りません）',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2524',
-    date: '2026-12-17',
-    summary: '横の欄で番組の情報が後から届いても時刻を直します',
-    platforms: Object.freeze(['niconico']),
-    items: Object.freeze([
-      '公式番組で10分遅い時刻のまま記録されていたコメントを、横の欄とポップアップを開いた後に番組の情報が届いたときも、その場で正しい時刻に直して出すようにしました',
-      '新しいコメントが来ない終わったタイムシフトでも、開き直さずに直った時刻が出ます。記録そのものは書き換えません',
     ]),
   })
 ]);
