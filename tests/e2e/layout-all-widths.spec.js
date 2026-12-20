@@ -63,7 +63,7 @@ test('全画面 × 窓の幅6つで横スクロール・はみ出し・小さす
       await page.waitForTimeout(1200);
       const r = await page.evaluate(auditLayout);
       const where = `${path} ${width}x${height}`;
-      if (r.pageScrollX) problems.push(`${where}: ページが横に ${r.pageScrollX}px はみ出す`);
+      if (r.pageScrollX) problems.push(`${where}: ページが横に ${r.pageScrollX}px はみ出す(${r.scrollCulprits.join(' / ') || '原因の部品は見つからず'})`);
       for (const o of r.offscreen) problems.push(`${where}: ${o.el} が窓の外(${o.left}〜${o.right}px)`);
       for (const t of r.tinyText) problems.push(`${where}: ${t.el} の文字が ${t.fontSize}px「${t.text}」`);
       for (const i of r.inputOffCenter) problems.push(`${where}: ${i.el} の文字が縦の中央にない(上 ${i.paddingTop}px / 下 ${i.paddingBottom}px)`);
