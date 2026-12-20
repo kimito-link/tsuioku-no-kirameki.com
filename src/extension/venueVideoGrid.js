@@ -108,7 +108,7 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
   .nlsb-vgrid .nlsb-vgrid-ico {
     position: absolute; left: 5px; top: 6px;
     width: 13px; height: 13px; border-radius: 3px;
-    font-size: 9px; font-weight: 800; line-height: 13px; text-align: center;
+    font-size: 10px; font-weight: 800; line-height: 13px; text-align: center;
     color: #fff; background: var(--tone);
   }
   .nlsb-vgrid .nlsb-vgrid-bubble.light .nlsb-vgrid-ico { color: #3a2a10; }
@@ -692,7 +692,7 @@ export function createVenueVideoGrid(deps) {
     if ((seat.likeTotal && seat.likeTotal > 0) || (seat.replyCount && seat.replyCount > 0)) {
       const rx = document.createElement('span');
       rx.className = 'nl-story-userlane-reactions';
-      rx.style.cssText = 'display:flex;gap:2px;justify-content:center;font-size:9px;margin-top:1px;';
+      rx.style.cssText = 'display:flex;gap:2px;justify-content:center;font-size: 10px;margin-top:1px;';
       if (seat.likeTotal && seat.likeTotal > 0) {
         const lb = document.createElement('span');
         lb.className = 'nl-story-userlane-like-badge';

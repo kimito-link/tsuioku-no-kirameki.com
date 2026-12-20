@@ -211,7 +211,7 @@ export const VENUE_TOPBAR_CSS = `/* 2026-07-01 会議(venue-role-separation フ�
   .nlsb-topbar-cell .nl-story-userlane-meta {
     max-width: 58px;
     overflow: hidden;
-    font-size: 9px;
+    font-size: 10px;
     line-height: 1.15;
     text-align: center;
     white-space: nowrap;

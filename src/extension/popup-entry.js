@@ -12457,7 +12457,7 @@ function decorateEventVotingSupporterAccountBadges(body, rows) {
     badge.textContent = isPremium ? 'プレミアム' : '一般';
     badge.title = isPremium ? 'プレミアム会員' : '一般会員';
     badge.style.cssText =
-      'margin-inline-start:4px;padding:0 5px;border-radius:8px;font-size:9px;font-weight:700;' +
+      'margin-inline-start:4px;padding:0 5px;border-radius:8px;font-size: 10px;font-weight:700;' +
       'line-height:1.6;white-space:nowrap;vertical-align:middle;' +
       (isPremium
         ? 'color:#7a5200;background:linear-gradient(135deg,#ffe6a3,#ffcf5e);'

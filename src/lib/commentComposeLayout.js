@@ -38,6 +38,12 @@ export const COMMENT_COMPOSE_LAYOUT_CSS = `
   white-space: nowrap;
   pointer-events: none;
 }
+/* 会場の1行の欄は「ここから発言」と残り文字を縦の中央にそろえる(2026-12-20 りんく「中央がみやすい」) */
+.nlsb-compose-counter {
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+}
 .nl-compose-send-row,
 .nl-compose-send-actions {
   width: 100%;
@@ -96,7 +102,7 @@ export const COMMENT_COMPOSE_LAYOUT_CSS = `
   min-width: 0;
   height: 40px;
   box-sizing: border-box;
-  padding: 5px 70px 16px 14px;
+  padding: 0 70px 0 14px;
   border: 1px solid rgb(0 0 0 / 25%);
   border-radius: 17px;
   background: rgb(255 255 255 / 96%);
@@ -116,7 +122,7 @@ export const COMMENT_COMPOSE_LAYOUT_CSS = `
   position: absolute;
   inset: 0;
   z-index: 2;
-  display: none;
+  display: flex;
   align-items: center;
   box-sizing: border-box;
   padding: 0 14px;

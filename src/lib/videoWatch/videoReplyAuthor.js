@@ -138,7 +138,7 @@ a.nl-reply-author__name:hover{text-decoration:underline}
 .nl-reply-author--owner .nl-reply-author__name{padding:0 6px;border-radius:99px;background:#606060;color:#fff}
 .nl-reply-author__mark{flex:none;font-size:10px;color:#606060}
 .nl-reply-author__handle{font-size:10px;color:#475569;white-space:nowrap}
-.nl-reply-author__owner{flex:none;padding:0 4px;border-radius:4px;background:#dbeafe;color:#1e40af;font-size:9px;font-weight:700}
+.nl-reply-author__owner{flex:none;padding:0 4px;border-radius:4px;background:#dbeafe;color:#1e40af;font-size: 10px;font-weight:700}
 `;
 
 /**
