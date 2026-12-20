@@ -1291,18 +1291,32 @@ export function atmosphereSummaryLine(bal) {
 }
 
 /**
+ * 答えの集計を1行の文にする(「1番 12人／2番 8人」)。集計そのものは commentTopics.js(正本)が作る。
+ * @param {ReadonlyArray<{ label: string, people: number }> | null | undefined} answers
+ * @returns {string}
+ */
+export function formatAnswerTally(answers) {
+  if (!Array.isArray(answers) || answers.length < 2) return '';
+  return answers.map((a) => `${/^[1-9]$/.test(a.label) ? `${a.label}番` : a.label} ${Number(a.people) || 0}人`).join('／');
+}
+
+/**
  * 場の空気といまの話題を「口コミのような一言」にまとめる純関数(ライブ・動画共通・外部 AI なし)。
  * コメント本文そのものは出さず、抽出済みの話題語(2〜3語)と空気ラベルだけを使う。
  * 弾幕(3人以上が同じ一文を送ったもの)だけは一文を出す。会場の画面の中だけで使う(レポートには入らない)。
  * @param {AtmosphereBalance | null | undefined} bal
- * @param {{ status?: string, topics?: ReadonlyArray<{ word?: string }>, danmaku?: ReadonlyArray<{ text?: string, people?: number }> } | null | undefined} [topics]
+ * 答えの集計(直近で「1」「2」などを送った人数)も出す。
+ * @param {{ status?: string, topics?: ReadonlyArray<{ word?: string }>, danmaku?: ReadonlyArray<{ text?: string, people?: number }>, answers?: ReadonlyArray<{ label: string, people: number }> } | null | undefined} [topics]
  * @returns {string}
  */
 export function formatAtmosphereVoiceLine(bal, topics) {
   const line = atmosphereVoiceTopicLine(bal, topics);
+  if (!bal || bal.total <= 0) return line;
+  const tally = formatAnswerTally(topics && Array.isArray(topics.answers) ? topics.answers : null);
   const d = topics && Array.isArray(topics.danmaku) ? topics.danmaku[0] : null;
   const dText = str(d?.text).trim();
-  return dText && bal && bal.total > 0 ? `${line}・弾幕「${dText}」${Number(d?.people) || 0}人` : line;
+  // 集計は「いま」答えが集まっている数なので先頭に置く(会場の1行は狭いと後ろが切れる)
+  return `${tally ? `答え ${tally}・` : ''}${line}${dText ? `・弾幕「${dText}」${Number(d?.people) || 0}人` : ''}`;
 }
 
 /**
