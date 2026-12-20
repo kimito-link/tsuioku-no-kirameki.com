@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2525',
+    date: '2026-12-17',
+    summary: '動画のマーケレポートを横の欄とそろえ、コメントした人の人数を出す',
+    items: Object.freeze([
+      '動画ページのマーケレポートを横の欄と同じ数字・名前にそろえました',
+      'コメントした人の登録者数・フォロワー数を POP・会場・レポートに出します（公開しているサービスだけ。数は作りません）',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2524',
     date: '2026-12-17',
     summary: '横の欄で番組の情報が後から届いても時刻を直します',
