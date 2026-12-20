@@ -5749,6 +5749,20 @@
       .lp-sb-micro li::before{content:"✓ ";color:#2f7a4a;font-weight:800}
       .lp-sb-micro a{color:inherit}
       .lp-sb-kind{margin:12px 0 0;font-weight:700;color:var(--ink);font-size:clamp(.95rem,2.4vw,1.05rem)}
+      .lp-sb-points{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px;font-size:clamp(1rem,2.6vw,1.12rem);color:var(--ink)}
+      .lp-sb-points li{padding-left:1.1em;position:relative}
+      .lp-sb-points li::before{content:"";position:absolute;left:0;top:.6em;width:.5em;height:.5em;border-radius:50%;background:#8f2f2a}
+      .lp-sb-points strong{color:#8f2f2a}
+      .lp-fx-main{display:grid;gap:clamp(20px,4vw,36px);margin-top:8px}
+      .lp-fx-row{display:grid;gap:14px 28px;align-items:center;background:rgb(255 252 247 / 94%);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,28px)}
+      @media (width >= 860px){.lp-fx-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lp-fx-row:nth-child(even) > img{order:-1}}
+      .lp-fx-row h3{margin:0 0 10px;font-size:clamp(1.25rem,3vw,1.6rem);line-height:1.45;color:var(--ink)}
+      .lp-fx-row p{margin:0 0 8px;font-size:.95rem;line-height:1.8;color:var(--text-secondary)}
+      .lp-fx-row > img{display:block;width:auto;max-width:100%;max-height:420px;height:auto;justify-self:center;border-radius:12px;border:1px solid rgb(0 0 0 / 12%)}
+      .lp-fx-row p.lp-fx-tag{display:inline-block;margin:0 0 6px;padding:2px 10px;border-radius:999px;background:#fff6e4;color:#7a4c06;font-size:.8rem;font-weight:700}
+      .lp-fx-more-head{margin:clamp(24px,4vw,40px) 0 12px;font-size:clamp(1.15rem,2.8vw,1.4rem)}
+      .lp-fx-more{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+      .lp-fx-more img{object-fit:contain;max-height:220px;background:none}
       .lp-sb-shot{margin:0}
       .lp-sb-shot video{display:block;width:100%;height:auto;border-radius:14px;border:1px solid rgb(0 0 0 / 12%);background:#111}
       .lp-sb-shot figcaption{margin-top:8px;font-size:.84rem;color:var(--text-secondary);line-height:1.6}
@@ -5770,10 +5784,6 @@
       .lp-sb-card p{margin:0;font-size:.88rem;line-height:1.75;color:var(--text-secondary)}
       .lp-sb-card img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid rgb(0 0 0 / 10%);background:#111}
       .lp-sb-card a{color:#2f6688}
-      .lp-sb-new-strong{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px;grid-template-columns:1fr}
-      @media (width >= 760px){.lp-sb-new-strong{grid-template-columns:repeat(3,minmax(0,1fr))}}
-      .lp-sb-new-strong li{background:#fff6e4;border:1px solid rgb(138 90 10 / 20%);border-radius:14px;padding:12px 14px;font-size:.9rem;line-height:1.65;color:#5b4320}
-      .lp-sb-new-strong strong{display:block;color:var(--ink);font-size:.98rem}
       .lp-sb-new-note{margin:14px 0 0;font-size:.84rem;line-height:1.7;color:var(--text-secondary)}
       .lp-sb-steps{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:1fr;counter-reset:sbstep}
       @media (width >= 760px){.lp-sb-steps{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -5819,14 +5829,16 @@
           <div class="lp-sb-hero">
             <div>
               <p class="lp-sb-eyebrow">ライブ配信をしている人へ</p>
-              <p class="lp-sb-kind">来てくれた人が会場に並ぶ Chrome 拡張</p>
-              <h1 id="lp-sb-heading"><span class="lp-sb-nb">いま来てくれた人の</span><span class="lp-sb-nb">名前、</span><br><strong><span class="lp-sb-nb">すぐ呼べますか。</span></strong></h1>
-              <p class="lp-sb-lead">
-                コメントは流れて消えていきます。追憶は、だれがコメントして、だれがギフトをくれたかを<strong>アイコンで並べ</strong>、<strong>人ごとに違う声で読み上げます</strong>。いつもの配信ページを開くだけで始まります。
-              </p>
+              <p class="lp-sb-kind">コメントとギフトが配信中に見える Chrome 拡張</p>
+              <h1 id="lp-sb-heading"><span class="lp-sb-nb">だれがコメントして、</span><span class="lp-sb-nb">だれがギフトを</span><span class="lp-sb-nb">くれたか。</span><br><strong><span class="lp-sb-nb">配信中に</span><span class="lp-sb-nb">その場で分かる。</span></strong></h1>
+              <ul class="lp-sb-points">
+                <li><strong>応援の順位</strong>がその場で並ぶ</li>
+                <li><strong>常連さん</strong>は声だけで分かる</li>
+                <li><strong>場の空気</strong>が赤と青で分かる</li>
+              </ul>
               <div class="lp-sb-cta">
                 <a class="lp-sb-btn lp-sb-btn--main" href="https://chromewebstore.google.com/detail/cjbabignmmodaickpeckiojjabnlogdb" rel="noopener" data-lp-cta="sb-hero">Chrome に追加する（無料）</a>
-                <a class="lp-sb-btn lp-sb-btn--sub" href="#venue">動く画面を見る（声つき）</a>
+                <a class="lp-sb-btn lp-sb-btn--sub" href="#lp-sb-benefits">できることを画面で見る</a>
               </div>
               <ul class="lp-sb-micro">
                 <li>アカウント登録なし</li>
@@ -5842,50 +5854,63 @@
           </div>
 
           <section class="lp-sb-sec" id="lp-sb-benefits" aria-labelledby="lp-sb-benefits-heading">
-            <h2 id="lp-sb-benefits-heading">入れると変わること</h2>
-            <p class="lp-sb-sub">配信の前に準備することは、ほとんどありません。いつもの配信ページを開くだけです。</p>
-            <div class="lp-sb-benefits">
+            <h2 id="lp-sb-benefits-heading">できること</h2>
+            <p class="lp-sb-sub">どれも実際の画面です（名前と顔はデモ用）。準備はいりません。いつもの配信ページや動画を開くだけで動きます。</p>
+            <div class="lp-fx-main">
+              <article class="lp-fx-row">
+                <div>
+                  <p class="lp-fx-tag">配信中</p>
+                  <h3>だれが一番応援してくれているか、その場で順位に並ぶ</h3>
+                  <p>コメントの数とギフトで、応援してくれた人が配信中に順番に並びます。各サービスに公式の応援ランキングがあるときは、その呼び方と数字のまま出します。</p>
+                  <p>順位は配信を見ている人にも見えるので、自分の応援がちゃんと届いていることが伝わります。わんコメなど、配信が終わってから集計するツールとはここが違います。</p>
+                </div>
+                <img src="images/lp/feature-rank.webp" width="512" height="652" alt="応援ランキングの画面。1位から6位までの応援者がアイコン・名前・数字つきで並んでいる" loading="lazy" decoding="async">
+              </article>
+              <article class="lp-fx-row">
+                <div>
+                  <p class="lp-fx-tag">配信中</p>
+                  <h3>常連さんは、声だけでだれか分かる</h3>
+                  <p>コメントを人ごとに違う声で読み上げます。同じ人はいつ来ても同じ声なので、ゲーム中で画面を見ていなくても「あの人だ」と分かります（特許出願中）。</p>
+                  <p>よく来てくれる人は、会場で席を押すと、ずんだもんなど好きな声に変えられます。VOICEVOX に足した声も選べます。人ごとに「読まない」「先に読む」も選べます。</p>
+                </div>
+                <img src="images/lp/feature-voice.webp" width="562" height="190" alt="会場で席を押したときの画面。この人の読み上げを、ふつう・読まない・先に読むから選び、声をずんだもんに変えている" loading="lazy" decoding="async">
+              </article>
+              <article class="lp-fx-row">
+                <div>
+                  <p class="lp-fx-tag">配信中・動画</p>
+                  <h3>場の空気がポジティブ寄りかネガティブ寄りか、色で分かる</h3>
+                  <p>応援やほめ言葉は赤、ふつうは灰、きつい声は青で出します。温度計の針と画面のふちの色で、いまの向きがひと目で分かります。動画のコメントでも同じ色です。</p>
+                  <p>いじりを青に数えるか、強い言葉だけを青にするかは設定で選べます。</p>
+                </div>
+                <img src="images/lp/feature-mood.webp" width="784" height="322" alt="場の空気の温度計。針が赤いポジティブ側にあり、いまの話題の言葉が上に並んでいる" loading="lazy" decoding="async">
+              </article>
+            </div>
+            <h3 class="lp-fx-more-head">ほかにも</h3>
+            <div class="lp-fx-more">
               <article class="lp-sb-card">
-                <h3><span>名前を呼ぶ・お礼を言う</span>応援してくれた人に、その場でお礼が言える</h3>
-                <dl class="lp-sb-ba">
-                  <div class="lp-sb-before"><dt>いままで</dt><dd>流れていったコメントをさかのぼって、だれだったかを探していました。</dd></div>
-                  <div class="lp-sb-after"><dt>これから</dt><dd>コメントやギフトの多い人が、配信中にその場で順番に並びます。名前を呼ぶきっかけが、すぐ見つかります。</dd></div>
-                </dl>
+                <h3><span>配信中</span>読ませたいコメントを、画面いっぱいまで大きく</h3>
+                <img src="images/lp/feature-pickup.webp" width="720" height="450" alt="PICK UP で1件のコメントを画面いっぱいの大きな文字で出している" loading="lazy" decoding="async">
+                <p>会場の PICK UP で、1件のコメントを大きく出せます。A−・A＋・最大で、目が疲れていても読める大きさにできます。</p>
+              </article>
+              <article class="lp-sb-card">
+                <h3><span>配信中</span>フォロワーの多い人のコメントが、顔の数字で分かる</h3>
+                <img src="images/lp/feature-influence.webp" width="720" height="92" alt="会場の客席。アイコンの下に 1.2万・15.2万 などのフォロワー数が出ている" loading="lazy" decoding="async">
+                <p>コメントした人のフォロワー数・登録者数を、顔に小さく出します（数が取れるサービスだけ）。マーケ分析レポートでは、その人がコメントした前後5分の記録の数も並べます（サポーター）。</p>
+              </article>
+              <article class="lp-sb-card">
+                <h3><span>配信中</span>来てくれた人が客席に並ぶ会場モード</h3>
                 <img src="images/venue/venue-living-vip.jpg" width="900" height="330" alt="会場モードの客席。応援してくれた人の席が金色に光っている" loading="lazy" decoding="async">
-                <p>気になる人には、自分だけが見るニックネームやメモを付けられます（匿名の人にも付けられます）。</p>
+                <p>しゃべると吹き出しが出て、応援してくれた人の席は金色に光ります。OBS の透過コメビュで配信画面にも出せます。<a href="#venue">声つきの動画で見る</a></p>
               </article>
               <article class="lp-sb-card">
-                <h3><span>読み上げ</span>画面を見ていなくても、声で「あの人だ」とわかる</h3>
-                <dl class="lp-sb-ba">
-                  <div class="lp-sb-before"><dt>いままで</dt><dd>ゲームや作業の手を止めて、コメント欄を見に行っていました。</dd></div>
-                  <div class="lp-sb-after"><dt>これから</dt><dd>コメントを、人ごとに違う声で読み上げます。同じ人はいつ来ても同じ声なので、声だけでだれか分かります（特許出願中）。</dd></div>
-                </dl>
-                <p>読み上げには無料の VOICEVOX を使います。声はこのパソコンの中で作られ、インターネットには出ません。コメントが多いときは古いものを飛ばして「今」のコメントに追いつきます。<a href="#voice-reading">読み上げをくわしく見る</a></p>
+                <h3><span>配信のあと</span>コメントもギフトも、全部このパソコンに残る</h3>
+                <img src="images/lp/feature-record.webp" width="600" height="420" alt="記録の画面。記録 1,280 件・来場者数 2,400 人・広告やギフトのポイントが並んでいる" loading="lazy" decoding="async">
+                <p>配信中に追いきれなかった分もあとから補います。配信のあとに3つのレーンで振り返れて、次の配信の前に前回来てくれた人を見返せます。</p>
               </article>
               <article class="lp-sb-card">
-                <h3><span>会場モード</span>ひとりの配信でも、みんなで過ごしている感じに</h3>
-                <dl class="lp-sb-ba">
-                  <div class="lp-sb-before"><dt>いままで</dt><dd>コメントは、文字で横や下に流れていくだけでした。</dd></div>
-                  <div class="lp-sb-after"><dt>これから</dt><dd>来てくれた人がアイコンで客席に並び、しゃべると吹き出しが出ます。OBS の透過コメビュで、配信画面にも出せます。</dd></div>
-                </dl>
-                <img src="images/venue/venue-poster.jpg" width="600" height="820" alt="ニコニコ生放送の画面の下に会場モードが出ている実際の画面。客席のアイコンから吹き出しが出ている" loading="lazy" decoding="async" style="max-height:300px;object-fit:cover;object-position:bottom">
-                <p>無料のまま使えます（OBS の透過表示では、画面の隅に小さく「追憶のきらめき」と出ます）。<a href="#venue">会場モードを動画で見る</a></p>
-              </article>
-              <article class="lp-sb-card">
-                <h3><span>振り返り</span>配信のあとに、来てくれた人ともう一度会える</h3>
-                <dl class="lp-sb-ba">
-                  <div class="lp-sb-before"><dt>いままで</dt><dd>配信が終わると、コメントは流れたままで、見返すのがたいへんでした。</dd></div>
-                  <div class="lp-sb-after"><dt>これから</dt><dd>コメントはこのパソコンの中に自動で残り、配信のあとに 3 つのレーンで振り返れます。次の配信の前に、前回来てくれた人を見返せます。</dd></div>
-                </dl>
-                <p>配信中に追いきれなかった分も、あとから補って記録を育てます。スマホで見たいときは、Android アプリ（Google Play で配信中）もあります。<a href="#smartphone">スマホで見る</a></p>
-              </article>
-              <article class="lp-sb-card">
-                <h3><span>動画のコメントと返信</span>だれに返したか、まだ返していないのはだれか</h3>
-                <dl class="lp-sb-ba">
-                  <div class="lp-sb-before"><dt>いままで</dt><dd>動画の返信は、元のコメントと離れて新しい順に並び、どのコメントへの返事なのかを探していました。</dd></div>
-                  <div class="lp-sb-after"><dt>これから</dt><dd>返信は元のコメントの下に並びます。返した人の顔・@ハンドル・確認済みの印と、投稿者の返信には「投稿者」の札が付きます。</dd></div>
-                </dl>
-                <p>自分がどのコメントに返したかを一目で確かめられ、返していないコメントは「おへんじ待ち」でまとめて見られます。YouTube の動画で使えます。</p>
+                <h3><span>動画</span>まだ返していない人と、反応の多い人が分かる</h3>
+                <img src="images/lp/feature-video.webp" width="460" height="140" alt="動画のコメントした人の一覧。いいねと返信の多い人ほど顔の枠が濃く、おへんじ待ちだけ見るボタンがある" loading="lazy" decoding="async">
+                <p>ハートも返信もまだのコメントは「おへんじ待ち」でまとめて見られます。いいねや返信の多い人ほど顔の枠が濃くなります。このチャンネルの配信にも来てくれた人には「なじみ」の印が付きます（このパソコンで記録した分）。</p>
               </article>
             </div>
             <div class="lp-sb-cta">
@@ -5896,12 +5921,7 @@
 
           <section class="lp-sb-sec" id="lp-sb-new" aria-labelledby="lp-sb-new-heading" data-lp-feature="sb-new">
             <h2 id="lp-sb-new-heading">最近できるようになったこと</h2>
-            <p class="lp-sb-sub">配信しているその場で効くものを中心に、毎日少しずつ良くしています。土台になっている強みはこの 3 つです。</p>
-            <ul class="lp-sb-new-strong" aria-label="追憶のきらめきの強み">
-              <li><strong>配信中に、応援の順位が見える</strong>配信が終わってから集計を開くのではなく、その場で順番に並びます。</li>
-              <li><strong>人ごとに違う声で読み上げ</strong>同じ人はいつ来ても同じ声。声だけでだれか分かります（特許出願中）。</li>
-              <li><strong>配信が「会場」になる</strong>来てくれた人がアイコンで並び、しゃべると吹き出しが出ます。</li>
-            </ul>
+            <p class="lp-sb-sub">配信しているその場で効くものを中心に、毎日少しずつ良くしています。</p>
             <div class="lp-sb-benefits">
               <article class="lp-sb-card">
                 <h3><span>読み上げ</span>この人は先に読む、この人は読まない、を選べる</h3>
