@@ -49,11 +49,24 @@ describe('自分の投稿の控え(nls_self_posted_recents)を書くのは裏方
 
   it('横の欄の送信が時間切れ(応答不明)なら、控えに「届いたか分からない」印を付ける操作を裏方へ送る(#1366 の 1)', () => {
     const src = read('src/extension/popup-entry.js');
-    expect(src).toContain('if (appended && shouldMarkOptimisticPostUnconfirmed(result)) markSelfPostedItemUnconfirmed(appended.item);');
+    expect(src).toContain('if (appended && shouldMarkOptimisticPostUnconfirmed(result)) markSelfPostedItemUnconfirmed(appended.item, requestSelfCommentInstantPaint);');
     expect(src).toContain("void sendSelfPostedOps([{ kind: 'unconfirm', items: [item] }]);");
     expect(src).toContain('selfPostedRecentsCache = withSelfPostedUnconfirmed(selfPostedRecentsCache, [item]);');
     // 窓を短くするのは照合の正本(行を拾った時刻で見る)。content の記録は storage から読んだ印をそのまま渡す。
     expect(read('src/lib/selfPostedMatcher.js')).toContain('if (rec.unconfirmed === true) item.unconfirmed = true;');
+  });
+
+  it('時間切れの仮の行「送信中」は、照合と同じ窓が過ぎたら出さない。窓が過ぎた直後に描き直す(#1419 の残り)', () => {
+    const popup = read('src/extension/popup-entry.js');
+    const fn = popup.slice(popup.indexOf('function buildDisplayCommentEntries'), popup.indexOf('function storyGrowthAvatarSrcCandidate'));
+    expect(fn).toContain('buildPendingSelfPostedRows(selfPostedRecentsCache, lid, consumedIndexes, Date.now(), watchMetaCache.snapshot)');
+    expect(read('src/lib/popupEntryPendingSelfPost.js')).toContain('selectPendingSelfPostedItems(recents, liveId, consumedIndexes, now)');
+    // 描き直しが表示用の行の記憶で止まらないよう、窓の過ぎ方も記憶の鍵に入る(displayEntriesMemo.js)
+    expect(read('src/lib/displayEntriesMemo.js')).toContain('isUnconfirmedSelfPostedRecentExpired(it, now)');
+    const mark = popup.slice(popup.indexOf('function markSelfPostedItemUnconfirmed'), popup.indexOf('function markSelfPostedItemUnconfirmed') + 600);
+    expect(mark).toContain('setTimeout(repaint, SELF_POST_UNCONFIRMED_LATE_MS + 1000)');
+    // 窓の正本は照合と同じ定数(selfPostedMatcher.js)。仮の行を選ぶ関数はそれを使う。
+    expect(read('src/lib/popupEntryPendingSelfPost.js')).toContain("import { isUnconfirmedSelfPostedRecentExpired } from './selfPostedMatcher.js';");
   });
 
   it('content の入力欄からの送信と記録の消費も裏方へ送り、消費は行を書けたあと', () => {

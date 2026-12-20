@@ -16,6 +16,7 @@
  *
  * 未知のキーは従来どおり即時側(設定トグルの即時反映を壊さない)。ここに足すのは実測で名指しされたものだけ。
  */
+import { INFLUENCE_CACHE_KEY } from './influentialViewer.js';
 
 const THROTTLED_EXTRA_PATTERNS = Object.freeze([
   // 全員分のプロフィール表(約330KB)。popup 自身も書くため、変更のたびの即時描き直しは不要。
@@ -79,4 +80,14 @@ export function isSlowStorageKey(key) {
   const k = String(key == null ? '' : key);
   if (!k) return false;
   return SLOW_PATTERNS.some((re) => re.test(k));
+}
+
+/**
+ * 影響力の人数の控え。顔の印だけが読むので、これだけ変わってもパネル全体は描き直さない。
+ * 全体を描き直すと、最下部を見ている人の位置がずれる。
+ * @param {unknown} key
+ * @returns {boolean}
+ */
+export function isInfluenceCacheStorageKey(key) {
+  return String(key == null ? '' : key) === INFLUENCE_CACHE_KEY;
 }

@@ -5,6 +5,7 @@ import {
   MEDIA_KIT_SCAN_LIVE_LIMIT,
   pickLivesForBroadcaster
 } from './mediaKitExport.js';
+import { createCommentEntry } from './commentRecord.js';
 
 const db = { close: vi.fn() };
 const base = (over = {}) => ({
@@ -108,5 +109,50 @@ describe('pickLivesForBroadcaster', () => {
   });
   it('配信者が分からないときは今の配信だけ', () => {
     expect(pickLivesForBroadcaster(['lv1', 'lv2', 'lv4'], rows, { broadcasterUserId: '', currentLiveId: 'lv4', limit: 60 })).toEqual(['lv4']);
+  });
+});
+
+describe('buildMediaKitDocument の応援者に配信者本人を入れない', () => {
+  // 記録の行は createCommentEntry が作る形(liveId・commentNo・text・userId・nickname・capturedAt)。
+  //   配信者本人のコメントも同じ形で記録に入る(userId=配信者の uid・excludeBroadcasterFromCommentEntries の対象)。
+  const t0 = Date.UTC(2026, 9, 18, 12, 0, 0);
+  const rowsFor = (lid) => [
+    createCommentEntry({ liveId: lid, commentNo: '1', text: 'こんばんはー始めます', userId: '111', nickname: '配信者A', capturedAt: t0 }),
+    createCommentEntry({ liveId: lid, commentNo: '2', text: 'わこつ', userId: '501', nickname: 'たろう', capturedAt: t0 + 1000 }),
+    createCommentEntry({ liveId: lid, commentNo: '3', text: 'ありがとう〜', userId: '111', nickname: '配信者A', capturedAt: t0 + 2000 }),
+    createCommentEntry({ liveId: lid, commentNo: '4', text: '今日も見てます', userId: '111', nickname: '配信者A', capturedAt: t0 + 3000 }),
+    createCommentEntry({ liveId: lid, commentNo: '5', text: '8888', userId: '502', nickname: 'はなこ', capturedAt: t0 + 4000 })
+  ];
+  const deps = () => base({
+    listLiveIds: async () => ['lvA1', 'lvA2'],
+    listSummaryForLive: async (_db, lid) => [
+      { liveId: lid, broadcasterUserId: '111', broadcasterName: '配信者A', capturedAt: t0 }
+    ],
+    readAllCommentsForLive: async (lid) => rowsFor(lid),
+    broadcasterUserId: '111',
+    currentLiveId: 'lvA1'
+  });
+
+  it('「💬 コメント応援」に配信者本人が出ない', async () => {
+    const { html } = await buildMediaKitDocument(deps());
+    const col = html.slice(html.indexOf('💬 コメント応援'), html.indexOf('</div>', html.indexOf('💬 コメント応援')));
+    expect(col).toContain('たろう');
+    expect(col).not.toContain('配信者A');
+    expect(col).not.toContain('user/111');
+  });
+
+  it('「常連さん」と「集計できた応援者」に配信者本人を数えない', async () => {
+    const { html } = await buildMediaKitDocument(deps());
+    expect(html).toContain('🔁 常連さん(2配信以上): <strong>2人</strong> / 集計できた応援者 2人');
+  });
+
+  it('記録の配信者が分からない配信は誰も除かない(今までどおり)', async () => {
+    const { html } = await buildMediaKitDocument({
+      ...deps(),
+      listSummaryForLive: async (_db, lid) => [{ liveId: lid, capturedAt: t0 }],
+      broadcasterUserId: undefined,
+      currentLiveId: undefined
+    });
+    expect(html).toContain('集計できた応援者 3人');
   });
 });

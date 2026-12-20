@@ -333,6 +333,24 @@ export function mxProfileUrl(uid) {
   return isMxUserId(uid) ? `${MX_ORIGIN}/api-web/users/${uid}/profile` : '';
 }
 
+/** 本人のユーザー情報(fan がある口)。顔の小さい profile とは別。 @param {string} uid */
+export function mxUserUrl(uid) {
+  return isMxUserId(uid) ? `${MX_ORIGIN}/api-web/users/${uid}` : '';
+}
+
+/**
+ * 本人の fan。id が違う応答と、ファン一覧の点数は使わない。
+ * @param {unknown} json
+ * @param {string} uid
+ * @returns {number | null}
+ */
+export function followerCountFromMxUser(json, uid) {
+  const o = obj(json);
+  if (!o || str(o.id) !== String(uid)) return null;
+  const n = o.fan;
+  return Number.isInteger(n) && n >= 0 && n <= 2_000_000_000 ? n : null;
+}
+
 /**
  * /api-web/users/<id>/profile → 画像 URL(無い・形が違う・別の人の応答なら '')
  * @param {unknown} json

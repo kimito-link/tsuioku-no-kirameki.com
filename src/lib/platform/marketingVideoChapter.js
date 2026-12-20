@@ -233,7 +233,11 @@ export function sectionVideoPageChapterHtml(input) {
     const url = safeYt(head.channelUrl);
     headRows.push(['チャンネル', url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(head.channelName)}</a>` : escapeHtml(head.channelName)]);
   }
-  if (head?.subscribersText) headRows.push(['登録者', escapeHtml(head.subscribersText)]);
+  // 呼び方は同じ章の「ページの公式の数」と同じ正本(FOLLOWER_NOUN)。YouTube は今までどおり「登録者」。
+  if (head?.subscribersText) {
+    const followerNoun = platform === 'youtube' || !platform ? '登録者' : (/** @type {Record<string, string>} */ (FOLLOWER_NOUN)[platform] || '登録者');
+    headRows.push([followerNoun, escapeHtml(head.subscribersText)]);
+  }
   const headHtml = headRows.length || head?.description
     ? `<h3>${escapeHtml(`${word}の情報`)}</h3>` +
       (headRows.length ? `<div class="mkt-table-scroll"><table class="mkt-rank"><tbody>${headRows.map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${v}</td></tr>`).join('')}</tbody></table></div>` : '') +

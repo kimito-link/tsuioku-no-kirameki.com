@@ -11,6 +11,7 @@
 
 import { formatConcurrentEstimateText, isInsufficientConcurrentEstimate, resolveConcurrentViewers } from './concurrentEstimate.js';
 import { summarizeRecordedCommenters } from './liveCommenterStats.js';
+import { aggregationBroadcasterUserId } from './excludeBroadcasterFromCommentEntries.js';
 import { watchMetaConcurrentGateFromSnapshot } from './popupWatchMetaConcurrentGate.js';
 import { buildWatchAudienceNote } from './watchAudienceCopy.js';
 import {
@@ -468,14 +469,17 @@ export function buildWatchMetaCardAudienceViewModel(snapshot, opts) {
     };
   }
 
-  const st = summarizeRecordedCommenters(commentEntries);
+  // 配信者本人は数えない（HTML レポート・マーケの「コメントした人」と同じ決まり）
+  const st = summarizeRecordedCommenters(commentEntries, {
+    broadcasterUserId: aggregationBroadcasterUserId(snapshot)
+  });
 
   /** @type {WatchMetaLabeledTextVm} */
   let uniqueUsers;
   if (st.uniqueKnownUserIds > 0) {
     uniqueUsers = {
       text: st.uniqueKnownUserIds.toLocaleString('ja-JP'),
-      title: 'userId が取れたコメントについての distinct 数'
+      title: 'userId が取れたコメントについての distinct 数（配信者本人は数えない・HTML レポートの「コメントした人」と同じ決まり）'
     };
   } else if (st.distinctAvatarUrls > 0) {
     uniqueUsers = {

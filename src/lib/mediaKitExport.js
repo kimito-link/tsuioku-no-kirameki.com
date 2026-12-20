@@ -3,6 +3,7 @@ import {
   openBroadcastSessionSummaryDb
 } from './broadcastSessionSummaryDb.js';
 import { listRecentUniqueBroadcastLiveIds } from './recentBroadcastLiveIds.js';
+import { pickLivesForBroadcaster } from './pastSameBroadcasterLiveIds.js';
 import {
   buildMediaKitStats,
   buildMediaKitSupporters,
@@ -10,7 +11,7 @@ import {
 } from './mediaKitStats.js';
 import { buildMediaKitHtml } from './mediaKitHtml.js';
 import { broadcasterProfileStorageKey } from './storageKeys.js';
-import { readStoredGiftEvents } from './giftItemlessCollapse.js';
+import { giftEventsArchiveKey, readFullStoredGiftEvents } from './giftEventsArchive.js';
 
 /** メディアキットが遡る配信数の上限。 */
 export const MEDIA_KIT_LIVE_LIMIT = 60;
@@ -21,30 +22,8 @@ export const MEDIA_KIT_LIVE_LIMIT = 60;
  */
 export const MEDIA_KIT_SCAN_LIVE_LIMIT = 300;
 
-/**
- * v0.1.1857: 配信者で絞る。summary の行(どれか1行でも)の broadcasterUserId が一致する配信だけ残す。
- * 配信者が分からない(broadcasterUserId が空)ときは、今の配信(currentLiveId)だけにする
- * (他の配信者の数字を1人の実績として混ぜて出さない)。
- * @param {string[]} liveIds 新しい順
- * @param {Map<string, unknown[]>} rowsByLiveId
- * @param {{ broadcasterUserId?: string, currentLiveId?: string, limit: number }} opts
- * @returns {string[]}
- */
-export function pickLivesForBroadcaster(liveIds, rowsByLiveId, opts) {
-  const uid = String(opts.broadcasterUserId || '').trim();
-  const current = String(opts.currentLiveId || '').trim().toLowerCase();
-  /** @type {string[]} */
-  const out = [];
-  for (const lid of liveIds) {
-    if (out.length >= opts.limit) break;
-    const rows = rowsByLiveId.get(lid) || [];
-    const match = uid
-      ? rows.some((row) => String(/** @type {any} */ (row)?.broadcasterUserId ?? '').trim() === uid)
-      : lid === current;
-    if (match || (current && lid === current)) out.push(lid);
-  }
-  return out;
-}
+// v0.1.1857 の配信者での絞り込みは、HTML レポート・マーケ出力と同じ正本(pastSameBroadcasterLiveIds.js)を使う。
+export { pickLivesForBroadcaster };
 
 /** 応援者表彰のためのコメント全件読みを打ち切るまでの時間(取れた配信ぶんだけで出す)。 */
 export const MEDIA_KIT_SUPPORTER_SCAN_TIMEOUT_MS = 15_000;
@@ -85,6 +64,8 @@ export async function buildMediaKitDocument(deps) {
   let liveIds = [];
   /** @type {unknown[]} */
   let summaryRows = [];
+  /** @type {Record<string, string>} 配信ごとの配信者本人(応援者の集計から除く) */
+  const broadcasterUserIdByLive = {};
   try {
     db = await openDb();
     const filterByBroadcaster = deps.broadcasterUserId !== undefined || deps.currentLiveId !== undefined;
@@ -112,6 +93,15 @@ export async function buildMediaKitDocument(deps) {
     }
     const rowsByLiveId = await readRows(liveIds, 200);
     summaryRows = liveIds.flatMap((lid) => rowsByLiveId.get(lid) || []);
+    // 配信の記録にある配信者 → 無ければ渡された配信者(その配信者の配信だけに絞った後なので同じ人)。
+    const fallbackUid = String(deps.broadcasterUserId ?? '').trim();
+    for (const lid of liveIds) {
+      const rowUid = (rowsByLiveId.get(lid) || [])
+        .map((r) => String(/** @type {any} */ (r)?.broadcasterUserId ?? '').trim())
+        .find(Boolean);
+      const uid = rowUid || fallbackUid;
+      if (uid) broadcasterUserIdByLive[lid] = uid;
+    }
   } finally {
     try {
       db?.close();
@@ -122,7 +112,8 @@ export async function buildMediaKitDocument(deps) {
 
   const storageKeys = liveIds.flatMap((liveId) => [
     broadcasterProfileStorageKey(liveId),
-    `nls_gift_events_${liveId}`
+    `nls_gift_events_${liveId}`,
+    giftEventsArchiveKey(liveId) // 500 件からあふれた古い分の置き場
   ]);
   const bag = storageKeys.length ? await deps.storageGet(storageKeys) : {};
   const profileSnapshots = liveIds
@@ -136,7 +127,7 @@ export async function buildMediaKitDocument(deps) {
   for (const liveId of liveIds) {
     const value = bag[`nls_gift_events_${liveId}`];
     // #1361 より前の放送の「1回の投げ=2件」を1件にそろえて読む(保存は書き換えない)。
-    if (Array.isArray(value)) giftEventsByLive[liveId] = readStoredGiftEvents(value);
+    if (Array.isArray(value)) giftEventsByLive[liveId] = readFullStoredGiftEvents(value, bag[giftEventsArchiveKey(liveId)]);
   }
 
   const stats = buildMediaKitStats({
@@ -181,6 +172,7 @@ export async function buildMediaKitDocument(deps) {
     liveIds,
     giftEventsByLive,
     commentRowsByLive,
+    broadcasterUserIdByLive,
     profileMap
   });
 

@@ -55,8 +55,11 @@ import {
   readAllYtCommentKeys,
   deleteYtCommentPksAcrossVideos,
   getYtCommentsByPks,
+  markYtStreamCommentsDeletedIdb,
+  markYtStreamCommentsDeletedByChannelIdb,
 } from './ytIdbStore.js';
 import { createYtViewerSampler } from '../../src/lib/youtube/ytViewerSampler.js';
+import { YT_CHAT_DELETED_ROWS, ytChatDeletedHintKey, ytMergeChatDeletedHint } from '../../src/lib/youtube/ytChatDeleted.js';
 import { pickSwitchLeakPks } from '../../src/lib/youtube/ytSwitchLeakCleanup.js';
 import { pickYtCrossVideoDuplicates } from '../../src/lib/youtube/ytCrossVideoDuplicates.js';
 // ニコ生版の background にある、会場とコメビュの受け口(VOICEVOX 中継・読み手の取り合い・窓を開く)の写し
@@ -78,6 +81,7 @@ globalThis.__nlsMcpDiagServices = {
 /** 最後に「記録できた」を残した時刻(書きすぎないよう30秒に1回) */
 let lastIngestDiagAt = 0;
 import { parseYtVideoIdFromUrl } from '../../src/lib/youtube/ytPageMeta.js';
+import { videoIdentityFromUrl } from '../../src/lib/videoWatch/videoIdentity.js';
 import { readYtRecordingEnabled } from '../../src/lib/youtube/ytRecordingSetting.js';
 import { normalizeCaptureErrorCode } from '../../src/lib/captureErrors.js';
 import { platformOfStreamKey, isStreamTabToReload, STREAM_PLATFORM_TAB_URLS } from '../../src/lib/platform/streamPlatform.js';
@@ -917,7 +921,38 @@ async function speakLightTts(text, userKey) {
  * @param {string} text
  */
 async function relayCommentToChatFrame(videoId, text) {
+  const video = await relayToVideoCommentTab(videoId, text);
+  if (video) return video;
   return relayToChatFrame(videoId, { type: 'YT_SEND_COMMENT_TO_FRAME', videoId, text });
+}
+
+/**
+ * 2026-12-19: 動画・録画を開いているタブなら、チャット欄でなくその動画のコメント欄へ書く(ページ側は venue-inline-entry.js →
+ *   videoCommentPost.js)。ライブ中の YouTube などページが「動画ではない」と答えたら null(チャット欄へ送る従来の道へ)。
+ * @param {string} videoKey 動画の身元の鍵(videoIdentityFromUrl の key・YouTube は動画 id)
+ * @param {string} text
+ * @returns {Promise<{ ok: boolean, reason?: string } | null>}
+ */
+async function relayToVideoCommentTab(videoKey, text) {
+  if (!videoKey) return null;
+  let tabs = [];
+  try {
+    tabs = await chrome.tabs.query({});
+  } catch {
+    return null;
+  }
+  const hits = tabs
+    .filter((t) => typeof t.id === 'number' && videoIdentityFromUrl(String(t.url || ''))?.key === videoKey)
+    .sort((a, b) => Number(Boolean(b.active)) - Number(Boolean(a.active)));
+  for (const t of hits) {
+    try {
+      const res = await chrome.tabs.sendMessage(/** @type {number} */ (t.id), { type: 'NL_POST_VIDEO_COMMENT', videoKey, text }, { frameId: 0 });
+      if (res && res.reason !== 'not-video') return res;
+    } catch {
+      // そのタブに会場の入口がまだ無い(読み込み中)
+    }
+  }
+  return null;
 }
 
 /**
@@ -1956,6 +1991,44 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
+  // 2026-12-15: チャット欄で消されたコメントに印を付ける(行は消さず、読み出しで外す・ytChatDeleted.js)。保存と同じ列で、先に届いた保存のあとに
+  if (message.type === 'YT_CHAT_DELETED') {
+    const p = message.payload || {};
+    const vid = String(p.videoId || extractVideoIdFromSender(sender) || '').trim();
+    const ids = Array.isArray(p.ids) ? p.ids.map(String).slice(0, 500) : [];
+    // 人ごとの削除(非表示・タイムアウト・ブロック)は、もう記録したその人の行すべて(ytChatRemoval.js)
+    const channelIds = Array.isArray(p.channelIds) ? p.channelIds.map(String).filter((c) => /^UC[\w-]{22}$/.test(c)).slice(0, 50) : [];
+    const tabId = sender?.tab?.id;
+    runSerialized(async () => {
+      if (!vid || (!ids.length && !channelIds.length)) return 0;
+      /** @type {string[]} */
+      const hidden = [];
+      const now = Date.now();
+      const marked = (await markYtStreamCommentsDeletedIdb(vid, ids, now, hidden)) + (await markYtStreamCommentsDeletedByChannelIdb(vid, channelIds, now, hidden));
+      if (hidden.length) {
+        // 「記録 N 件」の速い数のための控え(行を読まずに数える数から引く・ytIdbStore.countYtStreamComments)
+        try {
+          const key = ytChatDeletedHintKey(vid);
+          const bag = await chrome.storage.local.get(key);
+          await chrome.storage.local.set({ [key]: ytMergeChatDeletedHint(bag?.[key], hidden, Date.now()) });
+        } catch {
+          /* 控えが書けなくても印は付いている(速い数が多めに出るだけ) */
+        }
+        // 開いている画面(横の欄・別窓の会場・コメビュ)と、この視聴ページの中の会場へ、もう出している行から外すよう知らせる
+        const notice = { type: YT_CHAT_DELETED_ROWS, videoId: vid, pks: hidden };
+        try {
+          void Promise.resolve(chrome.runtime.sendMessage(notice)).catch(() => {});
+          if (typeof tabId === 'number') void Promise.resolve(chrome.tabs.sendMessage(tabId, notice, { frameId: 0 })).catch(() => {});
+        } catch {
+          /* 届かなくても画面はときどきの全件の読み直し(30秒〜5分ごと)で外れる */
+        }
+      }
+      return marked;
+    })
+      .then((marked) => sendResponse({ ok: true, marked }))
+      .catch((err) => sendResponse({ ok: false, error: String(err) }));
+    return true;
+  }
   if (message.type === 'YT_CHAT_ITEMS') {
     // 2026-11-05 りんく「もっとリアルタイムに」: 同じタブの視聴ページの会場へ、保存より先にそのまま届ける。
     //   保存(下の runSerialized)は他の仕事と1列に並ぶので、そこを待つと吹き出しが数秒遅れていた(PC 実測 中央値3.9秒)。

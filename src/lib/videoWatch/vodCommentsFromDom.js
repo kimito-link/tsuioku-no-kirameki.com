@@ -40,6 +40,7 @@ import { followerSampleFromDom, followerSampleFromTcDocument } from '../platform
  *   commentsFound: boolean,
  *   commentsVerified: boolean,
  *   facts?: { commentTotal?: unknown, publishDate?: unknown, length?: unknown, likes?: unknown, shares?: unknown, bookmarks?: unknown, followers?: unknown, mp?: unknown },
+ *   broadcasterCount?: { count: number, rounded: boolean, raw?: string, noun?: string, source?: string },
  *   pageSignals?: VodPageSignals,
  *   access?: 'members',
  * }} VodDomRead
@@ -147,10 +148,11 @@ function viewCountFromLd(video) {
  *   seq?: number, text?: string, timeText?: string,
  *   replyTo?: string, replyToName?: string, replyToAuthor?: string,
  *   hasGift?: boolean, paid?: boolean, giftName?: string, giftLabel?: string, giftAmount?: number | null, amount?: number,
+ *   userId?: string, login?: string, followerCount?: number,
  * }[]} rows
  */
 function mergeAuthors(rows) {
-  /** @type {Map<string, { id: string, name: string, avatarUrl: string, postedAtMs: number, commentCount: number, commentId?: string, seq: number, off: number, giftCount?: number, comments?: { id: string, text: string, timeText: string, replyToName?: string, paid?: boolean, giftName?: string, amount?: number }[] }>} */
+  /** @type {Map<string, { id: string, name: string, avatarUrl: string, postedAtMs: number, commentCount: number, commentId?: string, seq: number, off: number, giftCount?: number, userId?: string, login?: string, followerCount?: number, comments?: { id: string, text: string, timeText: string, replyToName?: string, paid?: boolean, giftName?: string, amount?: number }[] }>} */
   const byId = new Map();
   for (const row of rows) {
     const id = String(row.id || '').trim();
@@ -185,11 +187,17 @@ function mergeAuthors(rows) {
         seq,
         off,
         giftCount: comment && comment.paid ? 1 : 0,
+        ...(row.userId ? { userId: String(row.userId).trim() } : {}),
+        ...(row.login ? { login: String(row.login).trim() } : {}),
+        ...(typeof row.followerCount === 'number' ? { followerCount: row.followerCount } : {}),
         ...(comment ? { comments: [comment] } : {}),
       });
       continue;
     }
     cur.commentCount += 1;
+    if (!cur.userId && row.userId) cur.userId = String(row.userId).trim();
+    if (!cur.login && row.login) cur.login = String(row.login).trim();
+    if (cur.followerCount == null && typeof row.followerCount === 'number') cur.followerCount = row.followerCount;
     if (comment && comment.paid) cur.giftCount = (Number(cur.giftCount) || 0) + 1;
     if (seq > cur.seq) cur.seq = seq;
     if (off > cur.off) cur.off = off;
@@ -629,7 +637,7 @@ export function kickVodSupportHintsFromText(raw) {
  *   重なったら DOM の行を捨て、種の行に DOM の時刻の文字を覚えさせる(コメントの id = 人・時刻の文字・本文を DOM と同じにし、
  *   DOM が流れて消えたあとも同じ id のまま)。DOM の行に公式のコメント id は無い(実測)。
  * @param {{ id: string, name: string, text?: string, timeText?: string }[]} domRows
- * @param {readonly { commentId: string, slug: string, name: string, avatarUrl?: string, text: string, offsetSec: number, createdAtMs?: number, timeText?: string }[] | undefined} seedRows
+ * @param {readonly { commentId: string, userId?: string, slug: string, name: string, avatarUrl?: string, text: string, offsetSec: number, createdAtMs?: number, timeText?: string }[] | undefined} seedRows
  */
 export function mergeKickVodSeedRows(domRows, seedRows) {
   if (!Array.isArray(seedRows) || !seedRows.length) return domRows;
@@ -658,6 +666,7 @@ export function mergeKickVodSeedRows(domRows, seedRows) {
     postedAtMs: 0,
     text: r.text,
     timeText: r.timeText || twitchVodOffsetText(r.offsetSec),
+    ...(r.userId ? { userId: String(r.userId) } : {}),
     ...kickVodSupportHintsFromText(r.text),
   }));
   const all = [...seed, ...rest];
@@ -925,6 +934,9 @@ function readTiktokUnverified(doc, seedRows) {
         postedAtMs: Number(r.postedAtMs) > 0 ? Math.floor(Number(r.postedAtMs)) : 0,
         commentId: String(r.commentId || ''),
         text: String(r.text || ''),
+        ...(r.uid ? { userId: String(r.uid) } : {}),
+        ...(r.uniqueId ? { login: String(r.uniqueId) } : {}),
+        ...(typeof r.followerCount === 'number' ? { followerCount: r.followerCount } : {}),
       });
     }
   }
@@ -940,7 +952,11 @@ function readTiktokUnverified(doc, seedRows) {
  */
 export function readVodWatchDom(doc, page, extra) {
   const platform = String(page?.platform || '');
-  if (platform === 'twitcasting') return readTwitcasting(doc, page?.ownerId, extra?.tcRows);
+  if (platform === 'twitcasting') {
+    const read = readTwitcasting(doc, page?.ownerId, extra?.tcRows);
+    const broadcasterCount = doc ? followerSampleFromTcDocument(doc) : null;
+    return broadcasterCount ? { ...read, broadcasterCount } : read;
+  }
   const ld = jsonLdVideos(doc)[0];
   const title = titleFromDoc(doc, platform);
   const pageOwner = vodOwnerFromPage(doc, platform, String(page?.ownerId || ''));
@@ -978,22 +994,21 @@ export function readVodWatchDom(doc, page, extra) {
   } else if (platform === 'twitch') {
     authors = readTwitchVodReplayChat(doc, extra?.twSeedRows);
     commentsVerified = true;
-    const f = doc ? followerSampleFromDom(doc, 'twitch') : null;
-    if (f && Number.isFinite(f.count)) facts = { ...(facts || {}), followers: f.count };
   } else if (platform === 'kick') {
     const kick = readKickVodReplayChat(doc, extra?.kkSeedRows);
     authors = kick.authors;
     pageSignals = kick.pageSignals;
     commentsVerified = authors.length > 0;
-    const f = doc ? followerSampleFromDom(doc, 'kick') : null;
-    if (f && Number.isFinite(f.count)) facts = { ...(facts || {}), followers: f.count };
   }
+  const broadcasterCount = doc ? followerSampleFromDom(doc, platform) : null;
+  if (broadcasterCount) facts = { ...(facts || {}), followers: broadcasterCount.count };
   // ABEMA の実測 HTML（2026-11-26・未ログイン）にはコメント投稿者が無かった。
   return {
     title,
     ownerName,
     ...(pageOwner.id ? { ownerId: pageOwner.id } : {}),
     ...(ownerIconUrl ? { ownerIconUrl } : {}),
+    ...(broadcasterCount ? { broadcasterCount } : {}),
     ...(description ? { description } : {}),
     viewCount,
     authors,

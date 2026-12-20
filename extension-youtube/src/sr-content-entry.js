@@ -1,5 +1,5 @@
 // sr-content-entry.js — SHOWROOM の部屋のページ(www.showroom-live.com/r/<room_url_key>)で、コメントとギフトを読んで記録に渡す入口。
-/* global chrome, WebSocket, location, setTimeout, clearTimeout, setInterval, clearInterval, window, fetch, document, HTMLInputElement, HTMLTextAreaElement, Event, InputEvent, KeyboardEvent */
+/* global chrome, WebSocket, location, setTimeout, clearTimeout, setInterval, clearInterval, window, fetch, document, KeyboardEvent */
 //
 // ★設計(council/showroom-support-PLAN.md・Kick の kick-content-entry.js と同じ形)
 //   - 形は 2026-11-08 の PC 実測(本物・ログインなし)から。ページ自身と同じ口を読む:
@@ -22,11 +22,14 @@ import {
   parseSrGiftList,
   parseSrComment,
   parseSrGift,
+  srUserProfileUrl,
+  followerCountFromSrUserProfile,
   srLogRows,
   parseSrRanking,
   buildSrStreamKey,
 } from '../../src/lib/showroom/srParse.js';
 import { startPageStallWatch } from '../../src/lib/stallTrace.js';
+import { scheduleInfluenceRead } from '../../src/extension/influenceCacheClient.js';
 try {
   const stallRoot = /** @type {any} */ (globalThis);
   if (!stallRoot.__nlStallWatch) {
@@ -52,6 +55,7 @@ import { findSrCommentInput, findSrSendButton } from '../../src/lib/showroom/srC
 import { readSrCommentConfirmText } from '../../src/lib/showroom/srSendConfirm.js';
 import { waitUntilEditorReflectsSubmit } from '../../src/lib/commentSubmitConfirm.js';
 import { withRevealedVenueOfficialComposer } from '../../src/lib/venueRevealOfficialComposer.js';
+import { insertTextIntoChatEditableAsync, waitForUsableChatInput } from '../../src/lib/chat/slateEditableInsert.js';
 
 const META_EVERY_MS = 30_000;
 const BOARD_EVERY_MS = 60_000;
@@ -277,6 +281,17 @@ function startReader(roomId, key, bc) {
       if (!r.amount) diag.unknownGifts += 1;
     } else diag.comments += 1;
     pending.push(r);
+    if (typeof r.channelId === 'string' && /^sr:\d{1,20}$/.test(r.channelId)) {
+      const uid = r.channelId.slice(3);
+      scheduleInfluenceRead(r.channelId, async () => {
+        const url = srUserProfileUrl(uid);
+        if (!url) return null;
+        const res = await fetch(url, { credentials: 'omit', headers: { Accept: 'application/json' }, signal: platformFetchTimeoutSignal() });
+        if (res.status === 404) return null;
+        if (!res.ok) throw new Error('sr_user');
+        return followerCountFromSrUserProfile(await res.json(), uid);
+      });
+    }
     if (!flushTimer) flushTimer = setTimeout(flush, FLUSH_MS);
   };
 
@@ -561,23 +576,6 @@ function noteSendFail(reason) {
 }
 
 /**
- * ニコ生の setEditorText と同じく、ページ側の状態に届くよう InputEvent も飛ばす。
- * @param {HTMLInputElement | HTMLTextAreaElement} el
- * @param {string} text
- */
-function fillSrCommentInput(el, text) {
-  const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
-  Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(el, text);
-  el.dispatchEvent(new Event('input', { bubbles: true }));
-  try {
-    el.dispatchEvent(new InputEvent('input', { bubbles: true, cancelable: true, inputType: 'insertText', data: text }));
-  } catch {
-    /* InputEvent 非対応でも Event('input') は飛ばしてある */
-  }
-  el.dispatchEvent(new Event('change', { bubbles: true }));
-}
-
-/**
  * @param {HTMLInputElement | HTMLTextAreaElement} el
  * @returns {{ disabled: boolean, via: 'button' | 'enter' }}
  */
@@ -609,24 +607,27 @@ try {
       // 会場の箱が公式の欄を覆っていると、文字は入っても送信が届かず still-in-box になる。
       //   会場の「ここから発言」もサイドパネルも同じ SR_SEND_COMMENT。送っているあいだだけ会場をしまう。
       return await withRevealedVenueOfficialComposer(document, async () => {
-      let input = findSrCommentInput(document);
-      for (let i = 0; !input && i < 6; i += 1) {
-        await sleep(250);
-        input = findSrCommentInput(document);
-      }
+      let input = /** @type {HTMLInputElement | HTMLTextAreaElement | null} */ ((await waitForUsableChatInput(() => findSrCommentInput(document), { sleep })).input);
       if (!input) {
         noteSendFail('no-input');
         return { ok: false, reason: 'no-input' };
       }
       try { input.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch { /* 送れればよい */ }
-      input.focus();
-      fillSrCommentInput(input, text);
+      // 入ったのを確かめてから押す(全サービス共通の口。InputEvent もこの中で飛ばす)
+      const inserted = await insertTextIntoChatEditableAsync(input, text, { sleep });
+      if (!inserted.ok) {
+        noteSendFail(inserted.reason);
+        return { ok: false, reason: inserted.reason };
+      }
       await sleep(150);
       // scroll や再描画で欄が差し替わっていることがある。今の公式の欄に文字が入ってから押す。
       let live = findSrCommentInput(document) || (input.isConnected ? input : null);
       if (live && String(live.value || '').trim() !== text) {
-        try { live.focus(); } catch { /* 入れられればよい */ }
-        fillSrCommentInput(live, text);
+        const retry = await insertTextIntoChatEditableAsync(live, text, { sleep });
+        if (!retry.ok) {
+          noteSendFail(retry.reason);
+          return { ok: false, reason: retry.reason };
+        }
         await sleep(150);
         live = findSrCommentInput(document) || (live.isConnected ? live : null);
       }

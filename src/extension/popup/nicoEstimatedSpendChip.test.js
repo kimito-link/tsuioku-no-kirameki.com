@@ -10,22 +10,19 @@ function row() {
 const keys = () => [...document.querySelectorAll('.nl-official-nico-stats__chip')].map((el) => el.getAttribute('data-nl-metric') || 'giftPts');
 
 describe('ニコ生の横欄の受取（推定）', () => {
-  it('ギフトptがあるとき: 推定の後ろに「—（公式の率が非公開）」(金額は作らない)', () => {
+  it('ギフトptがあるとき: 購入額は出し、数が取れない受取の欄は出さない', () => {
     const g = row();
     syncNicoEstimatedViewerSpendChip(g, { text: '1,200', isPlaceholder: false });
-    expect(keys()).toEqual(['giftPts', 'nicoEstimatedViewerSpend', 'nicoEstimatedStreamerTakeHome']);
-    const th = /** @type {HTMLElement} */ (document.querySelector('[data-nl-metric="nicoEstimatedStreamerTakeHome"]'));
-    expect(th.textContent).toBe('推定（配信者の受取）—（公式の率が非公開）');
-    expect(th.textContent).not.toContain('¥');
-    expect(th.getAttribute('title')).toContain('公式に公開していない');
-    // 2回目も増えない・並びも同じ
+    expect(keys()).toEqual(['giftPts', 'nicoEstimatedViewerSpend']);
+    expect(document.querySelector('[data-nl-metric="nicoEstimatedStreamerTakeHome"]')).toBeNull();
+    expect(document.body.textContent).not.toContain('公式の率が非公開');
     syncNicoEstimatedViewerSpendChip(g, { text: '1,300', isPlaceholder: false });
-    expect(keys()).toEqual(['giftPts', 'nicoEstimatedViewerSpend', 'nicoEstimatedStreamerTakeHome']);
+    expect(keys()).toEqual(['giftPts', 'nicoEstimatedViewerSpend']);
   });
-  it('ギフトptがまだ無いとき: 受取の欄だけ出す', () => {
+  it('ギフトptがまだ無いとき: 数の無い受取の欄も出さない', () => {
     const g = row();
     syncNicoEstimatedViewerSpendChip(g, { text: '—', isPlaceholder: true });
-    expect(keys()).toEqual(['giftPts', 'nicoEstimatedStreamerTakeHome']);
+    expect(keys()).toEqual(['giftPts']);
   });
   it('ほかのサービスへ切り替えたら(giftChip なし)ニコ生の受取の欄を外す(二重にしない)', () => {
     const g = row();

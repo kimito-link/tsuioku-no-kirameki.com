@@ -18,6 +18,18 @@ import { isolatedGitEnvironment } from './copy-ext.mjs';
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const CHECK_PR_SCRIPT = join(REPO, 'scripts', 'check-dist-not-in-pr.mjs');
 
+/**
+ * 検査スクリプトに渡す環境。CI の release/* PR では GITHUB_HEAD_REF が付き、
+ * 検査が自分を飛ばして緑を返すので、テストでは外す。
+ * @param {Record<string, string>} [extra]
+ */
+function checkEnv(extra = {}) {
+  const env = { ...isolatedGitEnvironment() };
+  delete env.GITHUB_HEAD_REF;
+  delete env.RELEASE_BOT;
+  return { ...env, ...extra };
+}
+
 /** @type {string[]} */
 const cleanupDirs = [];
 afterEach(() => {
@@ -115,15 +127,15 @@ describe('check-dist-not-in-pr.mjs', () => {
       '/** SW */\n// nls-sw-fingerprint: 111111111111\nconsole.log("source change");\n');
     git(repo, 'add', 'extension/background.js');
     const staged = spawnSync(process.execPath, [CHECK_PR_SCRIPT, '--staged'], {
-      cwd: repo, encoding: 'utf8', env: isolatedGitEnvironment(),
+      cwd: repo, encoding: 'utf8', env: checkEnv(),
     });
     expect(staged.status, staged.stderr).toBe(0);
     git(repo, 'commit', '-m', 'source only');
     const diff = spawnSync(process.execPath, [CHECK_PR_SCRIPT, '--base', 'origin/master'], {
-      cwd: repo, encoding: 'utf8', env: isolatedGitEnvironment(),
+      cwd: repo, encoding: 'utf8', env: checkEnv(),
     });
     expect(diff.status, diff.stderr).toBe(0);
-  });
+  }, 60000);
 
   it('現在のmasterと同じ指紋でも、PRが分岐点から変えた指紋は拒否する', () => {
     const repo = makeTempGitRepo();
@@ -133,7 +145,7 @@ describe('check-dist-not-in-pr.mjs', () => {
     git(repo, 'add', 'extension/background.js');
     git(repo, 'commit', '-m', 'source and stamp');
     const diff = spawnSync(process.execPath, [CHECK_PR_SCRIPT, '--base', 'origin/master'], {
-      cwd: repo, encoding: 'utf8', env: isolatedGitEnvironment(),
+      cwd: repo, encoding: 'utf8', env: checkEnv(),
     });
     expect(diff.status).toBe(1);
   });
@@ -152,7 +164,7 @@ describe('check-dist-not-in-pr.mjs', () => {
     const res = spawnSync(process.execPath, [CHECK_PR_SCRIPT, '--staged'], {
       cwd: repo,
       encoding: 'utf8',
-      env: isolatedGitEnvironment()
+      env: checkEnv()
     });
     expect(res.status, res.stderr).toBe(0);
     const staged = git(repo, 'diff', '--cached', '--name-only').split('\n').filter(Boolean);
@@ -167,7 +179,7 @@ describe('check-dist-not-in-pr.mjs', () => {
     const res = spawnSync(process.execPath, [CHECK_PR_SCRIPT, '--staged'], {
       cwd: repo,
       encoding: 'utf8',
-      env: isolatedGitEnvironment()
+      env: checkEnv()
     });
     expect(res.status).toBe(1);
     expect(git(repo, 'diff', '--cached', '--name-only')).toBe('');
@@ -184,7 +196,7 @@ describe('check-dist-not-in-pr.mjs', () => {
     const res = spawnSync(process.execPath, [CHECK_PR_SCRIPT, '--staged'], {
       cwd: repo,
       encoding: 'utf8',
-      env: isolatedGitEnvironment()
+      env: checkEnv()
     });
     expect(res.status).toBe(1);
     expect(res.stderr).toContain('nls-sw-fingerprint');
@@ -199,7 +211,7 @@ describe('check-dist-not-in-pr.mjs', () => {
     const okRes = spawnSync(process.execPath, [CHECK_PR_SCRIPT, '--base', 'origin/master'], {
       cwd: repo,
       encoding: 'utf8',
-      env: isolatedGitEnvironment()
+      env: checkEnv()
     });
     expect(okRes.status, okRes.stderr).toBe(0);
 
@@ -210,7 +222,7 @@ describe('check-dist-not-in-pr.mjs', () => {
     const ngRes = spawnSync(process.execPath, [CHECK_PR_SCRIPT, '--base', 'origin/master'], {
       cwd: repo,
       encoding: 'utf8',
-      env: isolatedGitEnvironment()
+      env: checkEnv()
     });
     expect(ngRes.status).toBe(1);
     expect(ngRes.stderr).toContain('extension/dist/popup.js');
@@ -219,10 +231,10 @@ describe('check-dist-not-in-pr.mjs', () => {
     const botRes = spawnSync(process.execPath, [CHECK_PR_SCRIPT, '--base', 'origin/master'], {
       cwd: repo,
       encoding: 'utf8',
-      env: { ...isolatedGitEnvironment(), RELEASE_BOT: '1' }
+      env: checkEnv({ RELEASE_BOT: '1' })
     });
     expect(botRes.status).toBe(0);
-  });
+  }, 60000);
 });
 
 describe('ensure-dist-fresh.mjs', () => {

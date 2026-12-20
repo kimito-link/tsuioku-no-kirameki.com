@@ -4,6 +4,10 @@
  * HTML / マーケ分析向けの純関数。DOM / storage / network には触れない。
  */
 
+import { isViewerCommentRow } from './viewerCommentPace.js';
+import { recordedVisitorCountOf, resolveBroadcastVisitorCount } from './resolveVisitorCount.js';
+import { recordedOfficialCommentCountOf, resolveBroadcastCommentCount, resolveBroadcastOfficialCommentCount } from './resolveOfficialCommentCount.js';
+
 /**
  * @typedef {{
  *   liveId?: string,
@@ -11,8 +15,13 @@
  *   snapshot?: Record<string, unknown>|null,
  *   samples?: readonly unknown[],
  *   visitorCount?: number|null,
- *   officialCommentCount?: number|null
+ *   watchPageVisitorCount?: number|null,
+ *   officialCommentCount?: number|null,
+ *   watchPageCommentCount?: number|null
  * }} AudienceEngagementInput
+ *   visitorCount: 記録した来場(視聴スナップショットの viewerCountFromDom。0 も 0 人)。
+ *   watchPageVisitorCount: watch ページの番組統計メニューの来場(programStats.watchCount。0 は「まだ入っていない」)。
+ *   officialCommentCount: 記録した公式コメント数(0 も 0 件)。watchPageCommentCount: 番組統計メニューのコメント数(0 は「まだ入っていない」)。
  *
  * @typedef {{
  *   liveId?: string,
@@ -34,7 +43,9 @@
  * @typedef {{
  *   level: 'unknown' | 'healthy' | 'quiet' | 'silent-crowd',
  *   totalVisitors: number,
+ *   visitorCountKnown: boolean,
  *   officialCommentCount: number,
+ *   officialCommentCountKnown: boolean,
  *   recordedCommentCount: number,
  *   effectiveCommentCount: number,
  *   uniqueCommenters: number,
@@ -213,33 +224,6 @@ export function formatAudienceShareSubtext(numerator, whole) {
 }
 
 /**
- * @param {Record<string, unknown>|null|undefined} snapshot
- * @returns {number}
- */
-function visitorCountFromSnapshot(snapshot) {
-  if (!snapshot || typeof snapshot !== 'object') return 0;
-  return (
-    nonNegativeNumber(snapshot.viewerCountFromDom) ||
-    nonNegativeNumber(snapshot.totalVisitors) ||
-    nonNegativeNumber(snapshot.watchCount) ||
-    nonNegativeNumber(snapshot.visitorCount)
-  );
-}
-
-/**
- * @param {Record<string, unknown>|null|undefined} snapshot
- * @returns {number}
- */
-function officialCommentCountFromSnapshot(snapshot) {
-  if (!snapshot || typeof snapshot !== 'object') return 0;
-  return (
-    nonNegativeNumber(snapshot.officialCommentCount) ||
-    nonNegativeNumber(snapshot.commentCount) ||
-    nonNegativeNumber(snapshot.comments)
-  );
-}
-
-/**
  * @param {unknown} sample
  * @returns {{ at: number, visitors: number, comments: number }|null}
  */
@@ -331,7 +315,7 @@ function classifyEngagementLevel(
  */
 function buildInsightLines(result) {
   if (result.level === 'unknown') {
-    return ['来場者数が未取得のため、来場とコメントの変換率は判定できません。'];
+    return [`来場者数が${result.visitorCountKnown ? '0人' : '未取得'}のため、来場とコメントの変換率は判定できません。`];
   }
   const lines = [];
   if (result.totalVisitors > 0 && result.uniqueCommenters > 0) {
@@ -370,7 +354,8 @@ export function analyzeAudienceEngagementGap(input, options = {}) {
   for (const raw of Array.isArray(input?.comments) ? input.comments : []) {
     if (!rowMatchesLive(raw, liveId)) continue;
     const row = /** @type {Record<string, unknown>} */ (raw || {});
-    if (!cleanString(row.text)) continue;
+    // 視聴者のコメントだけ（マーケ分析の「総コメント数」と同じ決まり）。来場のお知らせ・本文が空の行は「手元記録」にも人にも数えない。
+    if (!isViewerCommentRow(row)) continue;
     const uid = cleanString(row.userId);
     if (broadcasterUserId && uid === broadcasterUserId) continue;
     comments.push(row);
@@ -383,26 +368,31 @@ export function analyzeAudienceEngagementGap(input, options = {}) {
   }
 
   const samples = Array.isArray(input?.samples) ? input.samples : [];
-  let sampleMaxVisitors = 0;
-  let sampleMaxComments = 0;
+  /** @type {unknown[]} */
+  const recordedVisitorCounts = [input?.visitorCount, recordedVisitorCountOf(input?.snapshot)];
+  /** @type {unknown[]} */
+  const recordedOfficialComments = [input?.officialCommentCount, recordedOfficialCommentCountOf(input?.snapshot)];
   for (const raw of samples) {
     if (!rowMatchesLive(raw, liveId)) continue;
-    const s = normalizeSample(raw);
-    if (!s) continue;
-    if (s.visitors > sampleMaxVisitors) sampleMaxVisitors = s.visitors;
-    if (s.comments > sampleMaxComments) sampleMaxComments = s.comments;
+    recordedVisitorCounts.push(recordedVisitorCountOf(raw));
+    recordedOfficialComments.push(recordedOfficialCommentCountOf(raw));
   }
 
-  const totalVisitors =
-    nonNegativeNumber(input?.visitorCount) ||
-    visitorCountFromSnapshot(input?.snapshot) ||
-    sampleMaxVisitors;
-  const officialCommentCount =
-    nonNegativeNumber(input?.officialCommentCount) ||
-    officialCommentCountFromSnapshot(input?.snapshot) ||
-    sampleMaxComments;
+  // 来場は累計=見えた一番大きい値。watch ページの 0 は「まだ入っていない」、記録した公式の 0 は 0 人(resolveVisitorCount.js・メディアキットと同じ決まり)
+  const resolvedVisitors = resolveBroadcastVisitorCount({
+    watchPageCounts: [input?.watchPageVisitorCount],
+    recordedCounts: recordedVisitorCounts
+  });
+  const totalVisitors = resolvedVisitors ?? 0;
+  // 公式コメント数も累計=見えた一番大きい値、コメント数は公式と手元の記録件数の大きい方(resolveOfficialCommentCount.js・メディアキットと同じ決まり)
+  const resolvedOfficialComments = resolveBroadcastOfficialCommentCount({
+    watchPageCounts: [input?.watchPageCommentCount],
+    recordedCounts: recordedOfficialComments
+  });
+  const officialCommentCount = resolvedOfficialComments ?? 0;
   const recordedCommentCount = comments.length;
-  const effectiveCommentCount = Math.max(officialCommentCount, recordedCommentCount);
+  const effectiveCommentCount =
+    resolveBroadcastCommentCount({ officialCount: resolvedOfficialComments, recordedCount: recordedCommentCount }) ?? 0;
   const uniqueCommenters = unique.size;
 
   const commentsPer100Visitors = ratioPer100(effectiveCommentCount, totalVisitors);
@@ -431,7 +421,9 @@ export function analyzeAudienceEngagementGap(input, options = {}) {
   const result = {
     level,
     totalVisitors: Math.round(totalVisitors),
+    visitorCountKnown: resolvedVisitors != null,
     officialCommentCount: Math.round(officialCommentCount),
+    officialCommentCountKnown: resolvedOfficialComments != null,
     recordedCommentCount,
     effectiveCommentCount: Math.round(effectiveCommentCount),
     uniqueCommenters,

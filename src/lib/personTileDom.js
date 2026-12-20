@@ -26,6 +26,9 @@ import { nicoUserPageUrl } from './nicoUserPage.js';
 import { identiconFallbackForAvatarUrl } from './avatarFallbackFromUrl.js';
 import { resolvePersonDisplay } from './personDisplayResolver.js';
 
+/** 使い回したタイルで、人数が同じなら DOM を触らない。 */
+const influenceStamps = new WeakMap();
+
 /**
  * @typedef {{
  *   displaySrc: string,
@@ -178,5 +181,46 @@ export function buildPersonTileEl(p, io) {
 
   cell.appendChild(img);
   cell.appendChild(metaEl);
+  syncPersonTileInfluence(cell, p);
   return cell;
+}
+
+/**
+ * 使い回したタイルの人数だけを追従する。顔の img は取り替えない。
+ * 人数が無いときは札を外すだけ(顔の包みは動かさない)。
+ * @param {HTMLElement | null | undefined} tileEl
+ * @param {{ influenceLabel?: unknown, influenceGold?: unknown } | null | undefined} person
+ */
+export function syncPersonTileInfluence(tileEl, person) {
+  if (!tileEl || typeof tileEl.querySelector !== 'function') return;
+  const label = String(person?.influenceLabel || '').trim();
+  const gold = person?.influenceGold === true && label !== '';
+  const stamp = label ? (gold ? `g:${label}` : `q:${label}`) : '';
+  if (influenceStamps.get(tileEl) === stamp) return;
+  influenceStamps.set(tileEl, stamp);
+  const tag = tileEl.querySelector('.nl-influence-tag');
+  if (!label) {
+    if (tag) tag.remove();
+    return;
+  }
+  const cls = gold ? 'nl-influence-tag' : 'nl-influence-tag is-quiet';
+  if (tag) {
+    if (tag.textContent !== label) tag.textContent = label;
+    if (tag.className !== cls) tag.className = cls;
+    return;
+  }
+  const img = tileEl.querySelector('.nl-story-userlane-avatar');
+  if (!img || !img.parentElement) return;
+  const parent = img.parentElement;
+  let face = parent.classList.contains('nl-influence-face') ? parent : null;
+  if (!face) {
+    face = tileEl.ownerDocument.createElement('span');
+    face.className = 'nl-influence-face';
+    parent.insertBefore(face, img);
+    face.appendChild(img);
+  }
+  const el = tileEl.ownerDocument.createElement('span');
+  el.className = cls;
+  el.textContent = label;
+  face.appendChild(el);
 }

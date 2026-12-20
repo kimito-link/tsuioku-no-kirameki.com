@@ -11,3 +11,16 @@ export function isStatValuePlaceholderText(text) {
   if (!t) return true;
   return !/^~?[\d,，]+$/.test(t);
 }
+
+/**
+ * 数が取れないので、その欄自体を出さない。
+ * 空と「—」、および「—」で始まり数字が無い説明（公式の率が非公開）が対象。
+ * 「読み込み中」や「2時間36分」や「約¥1,200」は残す。
+ * @param {unknown} text
+ */
+export function statTextHasNoObtainableNumber(text) {
+  const t = String(text ?? '').trim();
+  if (!t || t === '—' || t === '-' || t === '–' || t === '−') return true;
+  if ((t.startsWith('—') || t.startsWith('-') || t.startsWith('–')) && !/[0-9０-９]/.test(t)) return true;
+  return false;
+}

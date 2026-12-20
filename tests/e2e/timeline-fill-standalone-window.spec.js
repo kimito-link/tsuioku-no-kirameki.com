@@ -2,6 +2,7 @@ import {
   test,
   expect,
   dismissExtensionUsageTermsGate,
+  waitForPopupContentPainted,
   focusMockWatchThenReloadPopup,
   applyStandaloneWindowClass
 } from './fixtures.js';
@@ -64,9 +65,7 @@ test('別ウィンドウ配信中: 応援タイムラインが下部常設+既�
   });
   await dismissExtensionUsageTermsGate(popup);
   await focusMockWatchThenReloadPopup(watch, popup);
-  await expect(popup.locator('html[data-nl-support-wired]')).toBeAttached({
-    timeout: 20_000
-  });
+  await waitForPopupContentPainted(popup, 20_000);
   await popup.waitForTimeout(2000);
 
   const probe = await popup.evaluate(() => {

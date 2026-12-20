@@ -454,8 +454,9 @@ export function chainLooksLikeStreamStart(chats, opts) {
  * @param {number} [opts.fetchGapMs] fetch 間の待機 ms。
  * @param {number} [opts.emptyReseedPauseMs] v0.1.761: 空区画/入口なしリトライ間の小休止 ms。
  *   前面タブは速度最優先で短く(BACKFILL_FOREGROUND_EMPTY_RESEED_PAUSE_MS)、裏は既定 150。
- * @param {number|null} [opts.programStartSec] 配信開始の unixtime（秒）。区画終端での
- *   再シード時刻を「配信開始 + 最古コメント vpos」で精密に算出するのに使う。不明なら
+ * @param {number|null} [opts.programStartSec] vpos の基準の unixtime（秒）。呼び出し側は
+ *   vposBase.js の基準（program.vposBaseTime → 無ければ配信開始）を渡す。区画終端での
+ *   再シード時刻を「基準 + 最古コメント vpos」で精密に算出するのに使う。不明なら
  *   固定窓で後退する（精度は落ちるが動作する）。
  * @param {number|null} [opts.resumeFromVpos] v0.1.456 レジューム: 前回到達した最古コメント
  *   vpos（センチ秒）。非 null かつ programStartSec が分かるとき、初回 seed 探索の候補先頭に

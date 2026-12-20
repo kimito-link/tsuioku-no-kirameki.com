@@ -1,3 +1,7 @@
+// 止めてある(0.1.2136・PR #660): ローカル補助アプリ(Native Messaging)連携の裏方。本物の VOICEVOX で
+//   速くならなかったので、background.js の importScripts と manifest の nativeMessaging 権限を外した。
+//   研究用(native/voice-bridge/)に残しているだけで、拡張からは読まれない=不具合ではない。
+//   つなぎ直すなら権限を manifest に戻す必要がある(ストア掲載が変わるので りんく の OK が要る)。
 import { createVoiceNativeBroker } from '../lib/voiceNativeBroker.js';
 import { VOICE_NATIVE_HOST,VOICE_NATIVE_MESSAGES } from '../lib/voiceNativeProtocol.js';
 import { KEY_VOICE_NATIVE_ENABLED } from '../lib/voiceKeys.js';

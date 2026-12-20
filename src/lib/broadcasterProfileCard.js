@@ -14,6 +14,7 @@
 
 import { escapeHtml, escapeAttr } from '../shared/html/escape.js';
 import { buildUserProfileLinkedLabelHtml } from './userProfileLinkHtml.js';
+import { FOLLOWER_NOUN } from './platform/followerCountSample.js';
 
 /**
  * @typedef {{
@@ -207,13 +208,26 @@ function jp(n) {
 }
 
 /**
- * マーケ分析（ダークテーマ）用の配信者プロフィールカード。
- * @param {BroadcasterProfileModel|null|undefined} model
+ * 配信者のフォロワー数の呼び方は、横の欄・KPI と同じ正本(FOLLOWER_NOUN)から引く。
+ * サービスが分からないときは今までどおり「フォロワー」。
+ * @param {unknown} platformId
  * @returns {string}
  */
-export function buildBroadcasterProfileMarketingCardHtml(model) {
+export function broadcasterFollowerNoun(platformId) {
+  const id = String(platformId || '').trim().toLowerCase();
+  return /** @type {Record<string, string>} */ (FOLLOWER_NOUN)[id] || 'フォロワー';
+}
+
+/**
+ * マーケ分析（ダークテーマ）用の配信者プロフィールカード。
+ * @param {BroadcasterProfileModel|null|undefined} model
+ * @param {{ platformId?: unknown }} [opts] platformId を渡すと、フォロワー数の呼び方をそのサービスの言葉にする
+ * @returns {string}
+ */
+export function buildBroadcasterProfileMarketingCardHtml(model, opts = {}) {
   if (!model) return '';
   const m = model;
+  const followerNoun = broadcasterFollowerNoun(opts?.platformId);
   const href = profileHref(m);
   const avatar = m.avatarUrl
     ? `<img class="mkt-bcaster__avatar" src="${escapeAttr(m.avatarUrl)}" alt="" width="56" height="56" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
@@ -228,7 +242,7 @@ export function buildBroadcasterProfileMarketingCardHtml(model) {
   }
   if (m.isPremium === true) chips.push('<span class="mkt-bcaster__chip mkt-bcaster__chip--prem">プレミアム会員</span>');
   else if (m.isPremium === false) chips.push('<span class="mkt-bcaster__chip mkt-bcaster__chip--reg">一般会員</span>');
-  if (m.followerCount != null) chips.push(`<span class="mkt-bcaster__chip">フォロワー ${escapeHtml(jp(m.followerCount))}</span>`);
+  if (m.followerCount != null) chips.push(`<span class="mkt-bcaster__chip">${escapeHtml(followerNoun)} ${escapeHtml(jp(m.followerCount))}</span>`);
   if (m.followeeCount != null) chips.push(`<span class="mkt-bcaster__chip">フォロー中 ${escapeHtml(jp(m.followeeCount))}</span>`);
   if (m.cumulativeBroadcastDays != null) {
     chips.push(`<span class="mkt-bcaster__chip">累計配信 ${escapeHtml(jp(m.cumulativeBroadcastDays))}日</span>`);

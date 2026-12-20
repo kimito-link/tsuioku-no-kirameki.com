@@ -33,8 +33,9 @@ const LOOKBACK_EXTRA = 64;
 /**
  * @param {unknown} base 本体(またはサマリ由来)の表示行
  * @param {unknown} tail テール(未畳み込みの新着)の表示行
- * @param {{ liveId?: string, keyOf?: (row: any) => string }} [opts]
+ * @param {{ liveId?: string, keyOf?: (row: any) => string, lookbackAll?: boolean }} [opts]
  *   liveId: tail の行に liveId が無いとき(書き出し側の生の行)に、キー計算だけ補う。keyOf はテスト用の差し替え。
+ *   lookbackAll: base の全件を索引にする(取り置きの行は記録のどこと重なるか分からない=SW の遡り取得。readAllCommentsForLive.js)。
  * @returns {any[]} 新しい配列(引数は変更しない)。tail が空、または足す行も変わる行も無いなら base をそのまま返す。
  *
  * ■ v0.1.2023(大きな記録の描き直し): 全件が読めたあとも、テール(直近2,000行)は読み直しのたびに【新しい物】で届く。
@@ -56,7 +57,7 @@ export function mergeTailRowsIntoDisplay(base, tail, opts) {
       ? opts.keyOf
       : /** @param {any} row */ (row) => storedCommentDedupeKey(withLive(row));
 
-  const from = Math.max(0, baseRows.length - (tailRows.length * 2 + LOOKBACK_EXTRA));
+  const from = opts && opts.lookbackAll ? 0 : Math.max(0, baseRows.length - (tailRows.length * 2 + LOOKBACK_EXTRA));
   /** @type {Map<string, number>} */
   const indexByKey = new Map();
   for (let i = from; i < baseRows.length; i += 1) {
@@ -76,7 +77,9 @@ export function mergeTailRowsIntoDisplay(base, tail, opts) {
     // ★2026-12-13: 10分の区切りの両側に落ちた同じ発言も畳む(findNeighborBucketDedupeMatch の冒頭)。
     const hit =
       indexByKey.get(keyOf(row)) ??
-      (customKeyOf ? undefined : findNeighborBucketDedupeMatch(withLive(row), indexByKey, (i) => out[i]));
+      (customKeyOf ? undefined : findNeighborBucketDedupeMatch(withLive(row), indexByKey, (i) => out[i])) ??
+      // 印付きの通信の行(ndgrSameNoUpgrade.js)は、画面の行が見る範囲より前にあっても探して重ねる。
+      (/** @type {any} */ (row).ndgrUpgrade === true ? findSameNoBefore(out, from, String(/** @type {any} */ (row).commentNo ?? '').trim()) : undefined);
     if (hit == null) {
       out.push(row);
       touched = true;
@@ -91,6 +94,21 @@ export function mergeTailRowsIntoDisplay(base, tail, opts) {
   }
   // ★v0.1.2023: 何も足さず何も変わらなかったら base そのものを返す(中身は同じ。下流の「同じ配列なら作り直さない」記憶を外さない)。
   return touched ? out : baseRows;
+}
+
+/**
+ * base の from より前から、同じ番号の行を探す(印付きの通信の行用。めったに通らない)。
+ * @param {any[]} rows
+ * @param {number} from
+ * @param {string} no
+ * @returns {number|undefined}
+ */
+function findSameNoBefore(rows, from, no) {
+  if (!no) return undefined;
+  for (let i = from - 1; i >= 0; i -= 1) {
+    if (String(rows[i]?.commentNo ?? '').trim() === no) return i;
+  }
+  return undefined;
 }
 
 /**

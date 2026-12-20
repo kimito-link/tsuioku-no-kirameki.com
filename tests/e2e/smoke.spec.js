@@ -2,6 +2,7 @@ import {
   test,
   expect,
   dismissExtensionUsageTermsGate,
+  waitForPopupContentPainted,
   focusMockWatchThenReloadPopup
 } from './fixtures.js';
 import { E2E_MOCK_WATCH_URL as MOCK_WATCH } from './constants.js';
@@ -60,9 +61,7 @@ test.describe('smoke', () => {
     });
     await focusMockWatchThenReloadPopup(watch, popup);
     await dismissExtensionUsageTermsGate(popup);
-    await expect(popup.locator('html[data-nl-support-wired]')).toBeAttached({
-      timeout: 15_000
-    });
+    await waitForPopupContentPainted(popup);
 
     await expect(popup.locator('.nl-main')).toBeVisible();
     await expect(popup.locator('.nl-stats')).toBeVisible();

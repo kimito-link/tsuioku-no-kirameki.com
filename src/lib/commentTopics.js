@@ -6,7 +6,8 @@
  * @module commentTopics
  */
 
-import { ATMOSPHERE_LIVE_TEXT_CAP, normalizeAtmosphereComments, registerAtmosphereTopicsAttach } from './atmosphereBalance.js';
+import { isVoiceQuestionText } from './voiceBusyPriority.js';
+import { ATMOSPHERE_LIVE_TEXT_CAP, formatAnswerTally, normalizeAtmosphereComments, registerAtmosphereTopicsAttach } from './atmosphereBalance.js';
 import { REACTION_TOKENS, STOPWORDS, tokenizeComment } from './broadcastNarrativeBuilder.js';
 import { STOP_WORDS, tokenizeSimple } from './commenterCulturalAnalytics.js';
 import { detectCommentKindnessNudge } from './commentKindnessNudge.js';
@@ -20,6 +21,19 @@ export const COMMENT_TOPICS_MIN_SHOW = 2;
 export const COMMENT_TOPICS_MIN_COMMENTS = 4;
 export const COMMENT_TOPICS_MIN_PEOPLE = 2;
 export const COMMENT_TOPICS_MAX_WORD_LEN = 12;
+/** 同じ一文をこの人数以上が送ったら「弾幕」。話題とは分けて出す(2026-12-20 りんく・話題に弾幕が並んだ)。 */
+export const COMMENT_DANMAKU_MIN_PEOPLE = 3;
+/** 弾幕として出す一文の最大の長さと、出す数 */
+export const COMMENT_DANMAKU_MAX_LEN = 40;
+export const COMMENT_DANMAKU_MAX_SHOW = 2;
+/** 新しい側のこの割合(と最低件数)を「直近」として、急に増えた言葉を上にする */
+export const COMMENT_TOPICS_RECENT_SHARE = 0.25;
+/** 答えの集計を出す最少の人数(直近で「1」「2」「A」などだけを送った人) */
+export const COMMENT_ANSWERS_MIN_PEOPLE = 5;
+/** 質問の一覧に出す数と、一文として出す長さの上限(長い質問は話題の語でまとめても一文は切って出す) */
+export const COMMENT_QUESTIONS_MAX_SHOW = 2;
+export const COMMENT_QUESTION_MAX_LEN = 40;
+export const COMMENT_TOPICS_RECENT_MIN = 20;
 /** 本文→語、語→除外か、の記憶の上限（超えたら作り直す）。 */
 export const COMMENT_TOPICS_TOKEN_MEMO_MAX = 4000;
 /** @type {Map<string, readonly string[]>} */
@@ -221,8 +235,14 @@ function applyPlaybackWindow(comments, playbackVposMs) {
 
 /**
  * @typedef {{ word: string, comments: number, people: number, phrase: boolean }} CommentTopic
+ * @typedef {{ text: string, people: number }} CommentDanmaku
+ * @typedef {{ label: string, people: number }} CommentAnswer
+ * @typedef {{ text: string, people: number }} CommentQuestion
  * @typedef {{
  *   topics: CommentTopic[],
+ *   danmaku: CommentDanmaku[],
+ *   answers: CommentAnswer[],
+ *   questions: CommentQuestion[],
  *   status: 'ready' | 'few',
  *   emptyTitle: string,
  *   emptyWhy: string,
@@ -257,8 +277,28 @@ export function peekPrecomputedTopics(source) {
             phrase: x.phrase === true,
           }))
         : [];
+      const danmaku = Array.isArray(raw.danmaku)
+        ? raw.danmaku
+          .filter((/** @type {any} */ x) => x && typeof x.text === 'string' && x.text)
+          .slice(0, COMMENT_DANMAKU_MAX_SHOW)
+          .map((/** @type {any} */ x) => ({ text: String(x.text), people: Number(x.people) || 0 }))
+        : [];
+      const answers = Array.isArray(raw.answers)
+        ? raw.answers
+          .filter((/** @type {any} */ x) => x && typeof x.label === 'string' && answerKeyOf(x.label) === x.label)
+          .map((/** @type {any} */ x) => ({ label: String(x.label), people: Number(x.people) || 0 }))
+        : [];
+      const questions = Array.isArray(raw.questions)
+        ? raw.questions
+          .filter((/** @type {any} */ x) => x && typeof x.text === 'string' && x.text)
+          .slice(0, COMMENT_QUESTIONS_MAX_SHOW)
+          .map((/** @type {any} */ x) => ({ text: String(x.text), people: Number(x.people) || 0 }))
+        : [];
       return {
         topics,
+        danmaku,
+        answers,
+        questions,
         status: status === 'ready' && topics.length >= COMMENT_TOPICS_MIN_SHOW ? 'ready' : 'few',
         emptyTitle: String(raw.emptyTitle || COMMENT_TOPICS_EMPTY_TITLE),
         emptyWhy: String(raw.emptyWhy || COMMENT_TOPICS_EMPTY_WHY),
@@ -294,6 +334,9 @@ export function serializeCommentTopics(result) {
       people: t.people,
       phrase: !!t.phrase,
     })),
+    danmaku: (result.danmaku || []).map((d) => ({ text: d.text, people: d.people })),
+    answers: (result.answers || []).map((a) => ({ label: a.label, people: a.people })),
+    questions: (result.questions || []).map((q) => ({ text: q.text, people: q.people })),
     status: result.status,
     emptyTitle: result.emptyTitle,
     emptyWhy: result.emptyWhy,
@@ -528,6 +571,36 @@ function harvestUrlIds(text, into) {
   }
 }
 
+/** @param {{ userId?: unknown, name?: unknown }} c @param {number} i */
+function personOf(c, i) {
+  return str(c.userId).trim() || (str(c.name).trim() ? `name:${fold(str(c.name))}` : `i:${i}`);
+}
+
+/**
+ * 弾幕として数える一文の鍵(空白を詰めて畳んだ本文)。笑いや拍手だけ・長すぎる・きつい言葉の一文は対象外で null。
+ * @param {unknown} rawText
+ * @returns {string | null}
+ */
+function danmakuKeyOf(rawText) {
+  const text = str(rawText).replace(/\s+/g, ' ').trim();
+  if (text.length < 2 || text.length > COMMENT_DANMAKU_MAX_LEN) return null;
+  const key = fold(text);
+  if (isReactionOnly(key) || isRepeatedChar(key) || isHarshTopicToken(key)) return null;
+  return key;
+}
+
+/**
+ * 答えとして数える本文なら選択肢の札(「1」〜「9」「A」〜「D」)。①・全角・「1番」「a!」も同じ札。それ以外は null。
+ * @param {unknown} rawText
+ * @returns {string | null}
+ */
+export function answerKeyOf(rawText) {
+  const t = fold(str(rawText)).replace(/\s+/g, '').replace(/(?:番|です|[!?。ーw~])+$/u, '');
+  if (/^[1-9]$/.test(t)) return t;
+  if (/^[a-d]$/.test(t)) return t.toUpperCase();
+  return null;
+}
+
 let _topicCacheSig = '';
 /** @type {CommentTopicsResult | null} */
 let _topicCache = null;
@@ -642,16 +715,98 @@ export function extractCommentTopics(source, opts = {}) {
     ? `再生位置の近くのコメントから（このPCの中だけ）`
     : `読み込んだ ${loaded.toLocaleString('ja-JP')} 件から（このPCの中だけ。公式の全件ではありません）`;
 
+  // 弾幕: 同じ一文を何人もが送ったもの。話題の数えから外し、別に返す(ニコ生では盛り上がりの印なので捨てない)。
+  /** @type {Map<string, { text: string, people: Set<string> }>} */
+  const lines = new Map();
+  // 直近: 新しい側の一部。話題の並べ方と答えの集計で使う。
+  const recentFrom = loaded - Math.min(loaded, Math.max(COMMENT_TOPICS_RECENT_MIN, Math.ceil(loaded * COMMENT_TOPICS_RECENT_SHARE)));
+
+  // 答えの集計: 直近で「1」「2」「A」などだけを送った人を、1人1票(あとから変えたらあとの答え)で数える。
+  /** @type {Map<string, string>} */
+  const answerOf = new Map();
+  for (let i = recentFrom; i < loaded; i += 1) {
+    const label = answerKeyOf(used[i].text);
+    if (label) answerOf.set(personOf(used[i], i), label);
+  }
+  /** @type {Map<string, number>} */
+  const answerCounts = new Map();
+  for (const label of answerOf.values()) answerCounts.set(label, (answerCounts.get(label) || 0) + 1);
+  /** @type {CommentAnswer[]} */
+  const answers = answerOf.size >= COMMENT_ANSWERS_MIN_PEOPLE && answerCounts.size >= 2
+    ? [...answerCounts.entries()].map(([label, people]) => ({ label, people })).sort((a, b) => a.label.localeCompare(b.label))
+    : [];
+  const answersSig = answers.map((a) => `${a.label}:${a.people}`).join(',');
+
+  // 質問: 直近の「？」「〜ですか」で終わる文。同じ話題の語を含む質問は1つにまとめて人数を数える(新しい一文を代表に)。
+  //   配信者が口で答えたかは記録に残らないので、流れて拾いにくい直近の質問を並べる。
+  /** @type {Map<string, { text: string, people: Set<string>, last: number }>} */
+  const asked = new Map();
+  for (let i = recentFrom; i < loaded; i += 1) {
+    const c = used[i];
+    if (answerKeyOf(c.text) || !isVoiceQuestionText(c.text)) continue;
+    const text = str(c.text).replace(/\s+/g, ' ').trim();
+    const k = topicKeysForText(text);
+    // まとめる鍵は話題の語(文まるごとの語は、中に別の語を含むので使わない)
+    const words = k.tokKeys.filter((t) => t.length >= 2 && !isBlockedTopicWord(t) && !blockedNames.has(t));
+    const key = words.find((t) => !words.some((o) => o !== t && t.includes(o))) || fold(text);
+    let cur = asked.get(key);
+    if (!cur) {
+      if (asked.size >= COMMENT_TOPICS_MAX_KEYS) continue;
+      cur = { text, people: new Set(), last: i };
+      asked.set(key, cur);
+    }
+    cur.text = text;
+    cur.last = i;
+    cur.people.add(personOf(c, i));
+  }
+  /** @type {CommentQuestion[]} */
+  const questions = [...asked.values()]
+    .sort((a, b) => b.people.size - a.people.size || b.last - a.last)
+    .slice(0, COMMENT_QUESTIONS_MAX_SHOW)
+    .map((q) => ({
+      text: q.text.length > COMMENT_QUESTION_MAX_LEN ? `${q.text.slice(0, COMMENT_QUESTION_MAX_LEN - 1)}…` : q.text,
+      people: q.people.size,
+    }));
+  const questionsSig = questions.map((q) => `${q.text}:${q.people}`).join(',');
+
+  used.forEach((c, i) => {
+    if (answerKeyOf(c.text)) return;
+    const key = danmakuKeyOf(c.text);
+    if (!key) return;
+    let cur = lines.get(key);
+    if (!cur) {
+      if (lines.size >= COMMENT_TOPICS_MAX_KEYS) return;
+      cur = { text: str(c.text).replace(/\s+/g, ' ').trim(), people: new Set() };
+      lines.set(key, cur);
+    }
+    cur.people.add(personOf(c, i));
+  });
+  /** @type {Set<string>} */
+  const danmakuKeys = new Set();
+  /** @type {CommentDanmaku[]} */
+  const danmakuAll = [];
+  for (const [key, v] of lines) {
+    if (v.people.size < COMMENT_DANMAKU_MIN_PEOPLE) continue;
+    danmakuKeys.add(key);
+    danmakuAll.push({ text: v.text, people: v.people.size });
+  }
+  danmakuAll.sort((a, b) => b.people - a.people || a.text.localeCompare(b.text, 'ja'));
+  const danmaku = danmakuAll.slice(0, COMMENT_DANMAKU_MAX_SHOW);
+  const danmakuSig = danmaku.map((d) => `${d.text}:${d.people}`).join(',');
+
   const few = (sigExtra = '') => {
     const r = /** @type {CommentTopicsResult} */ ({
       topics: [],
+      danmaku,
+      answers,
+      questions,
       status: 'few',
       emptyTitle: COMMENT_TOPICS_EMPTY_TITLE,
       emptyWhy: COMMENT_TOPICS_EMPTY_WHY,
       honest: loaded > 0 ? honest : '',
       loaded,
       usedPlaybackWindow,
-      sig: `few|${loaded}|${sigExtra}`,
+      sig: `few|${loaded}|${sigExtra}|d:${danmakuSig}|a:${answersSig}|q:${questionsSig}`,
     });
     _topicCacheSig = cacheKey;
     _topicCache = r;
@@ -660,61 +815,72 @@ export function extractCommentTopics(source, opts = {}) {
 
   if (loaded < COMMENT_TOPICS_MIN_COMMENTS) return few('short');
 
+  // 直近で使う人が多い言葉ほど上にする(配信全体で多い言葉より「いま」の話題)。
   /**
-   * @type {Map<string, { comments: number, people: Set<string>, phrase: boolean }>}
+   * @type {Map<string, { comments: number, people: Set<string>, recent: Set<string>, phrase: boolean }>}
    */
   const map = new Map();
-  /** 語の鍵(fold 済み)を数える @param {string} key @param {string} person @param {boolean} phrase */
-  const addKey = (key, person, phrase) => {
+  /** 語の鍵(fold 済み)を数える。人数は1人1回(連投しても増えない) */
+  const addKey = (/** @type {string} */ key, /** @type {string} */ person, /** @type {boolean} */ phrase, /** @type {boolean} */ isRecent) => {
     if (!key || isBlockedTopicWord(key) || blockedNames.has(key)) return;
     let cur = map.get(key);
     if (!cur) {
       if (map.size >= COMMENT_TOPICS_MAX_KEYS) return;
-      cur = { comments: 0, people: new Set(), phrase: false };
+      cur = { comments: 0, people: new Set(), recent: new Set(), phrase: false };
       map.set(key, cur);
     }
     cur.comments += 1;
     cur.people.add(person);
+    if (isRecent) cur.recent.add(person);
     if (phrase) cur.phrase = true;
   };
 
   used.forEach((c, i) => {
-    const person = str(c.userId).trim() || `name:${fold(c.name)}` || `i:${i}`;
-    // ★2026-12-06: 本文ごとの鍵(言い回し・語)は本文だけで決まるので覚えておく(読み直しのたびに500件ぶん
-    //   NFKC と小文字化をやり直していた・遅い PC の計測)。add を呼ぶ順と鍵は前と同じ。
+    if (answerKeyOf(c.text)) return; // 答えだけの一文は話題に数えない
+    const dk = danmakuKeyOf(c.text);
+    if (dk && danmakuKeys.has(dk)) return; // 弾幕の一文は話題に数えない
+    const person = personOf(c, i);
+    // ★2026-12-06: 本文ごとの鍵(言い回し・語)は本文だけで決まるので覚えておく(遅い PC の計測)。
     const k = topicKeysForText(c.text);
-    if (k.phraseKey !== null) addKey(k.phraseKey, person, true);
-    for (const key of k.tokKeys) addKey(key, person, false);
+    const isRecent = i >= recentFrom;
+    if (k.phraseKey !== null) addKey(k.phraseKey, person, true, isRecent);
+    for (const key of k.tokKeys) addKey(key, person, false, isRecent);
   });
 
+  // 並べ方: 人数(直近の人数を足して重くする)→ 人数 → 件数。長さや言い回しかどうかでは決めない
+  //   (旧版は言い回し優先・長い順で、短い一文のコピペが人数に関係なく上に来た・2026-12-20)。
   const rankedAll = [...map.entries()]
     .map(([word, v]) => ({
       word,
       comments: v.comments,
       people: v.people.size,
       phrase: v.phrase,
+      score: v.people.size + v.recent.size,
     }))
     .filter((t) => t.people >= COMMENT_TOPICS_MIN_PEOPLE)
     .sort((a, b) => (
-      Number(b.phrase) - Number(a.phrase)
-      || b.word.length - a.word.length
+      b.score - a.score
       || b.people - a.people
       || b.comments - a.comments
+      || b.word.length - a.word.length
       || a.word.localeCompare(b.word, 'ja')
     ));
-  /** @type {typeof rankedAll} */
+  /** @type {CommentTopic[]} */
   const ranked = [];
   for (const t of rankedAll) {
     if (ranked.some((k) => k.word.includes(t.word) || t.word.includes(k.word))) continue;
-    ranked.push(t);
+    ranked.push({ word: t.word, comments: t.comments, people: t.people, phrase: t.phrase });
     if (ranked.length >= COMMENT_TOPICS_MAX_SHOW) break;
   }
 
   if (ranked.length < COMMENT_TOPICS_MIN_SHOW) return few('thin');
 
-  const sig = `ready|${loaded}|${usedPlaybackWindow ? 1 : 0}|${ranked.map((t) => `${t.word}:${t.people}:${t.comments}`).join(',')}`;
+  const sig = `ready|${loaded}|${usedPlaybackWindow ? 1 : 0}|${ranked.map((t) => `${t.word}:${t.people}:${t.comments}`).join(',')}|d:${danmakuSig}|a:${answersSig}|q:${questionsSig}`;
   const ready = {
     topics: ranked,
+    danmaku,
+    answers,
+    questions,
     status: /** @type {const} */ ('ready'),
     emptyTitle: COMMENT_TOPICS_EMPTY_TITLE,
     emptyWhy: COMMENT_TOPICS_EMPTY_WHY,
@@ -762,7 +928,7 @@ export function keywordCategoryCommentCounts(source, opts = {}) {
 
 /**
  * @param {CommentTopicsResult} result
- * @param {{ theme?: 'light' | 'dark' }} [opts]
+ * @param {{ theme?: 'light' | 'dark', danmaku?: boolean, answers?: boolean, questions?: boolean }} [opts] false で弾幕・答えの集計・質問の行を出さない
  * @returns {string}
  */
 export function commentTopicsInnerHtml(result, opts = {}) {
@@ -771,15 +937,32 @@ export function commentTopicsInnerHtml(result, opts = {}) {
   const honest = result.honest
     ? `<p class="nlsb-topics__honest">${escapeHtml(result.honest)}</p>`
     : '';
+  // 弾幕は一文そのものなので、本文を埋め込まない場所(マーケ分析レポート)では出さない
+  const danmaku = opts.danmaku !== false && result && Array.isArray(result.danmaku) && result.danmaku.length
+    ? `<p class="nlsb-topics__danmaku"><span class="nlsb-topics__dk">弾幕</span>${result.danmaku.map((d) => `「${escapeHtml(d.text)}」${Number(d.people) || 0}人`).join('　')}</p>`
+    : '';
+  // 答えの集計は配信中の「いま」の数なので、配信のあとのレポートでは出さない
+  const tally = opts.answers !== false && result ? formatAnswerTally(result.answers) : '';
+  const answers = tally
+    ? `<p class="nlsb-topics__answers"><span class="nlsb-topics__ak">答えの集計</span>${escapeHtml(tally)}</p>`
+    : '';
+  // 質問は一文そのものなので、本文を埋め込まない場所(マーケ分析レポート)では出さない
+  const qs = opts.questions !== false && result && Array.isArray(result.questions) ? result.questions : [];
+  const questions = qs.length
+    ? `<p class="nlsb-topics__questions"><span class="nlsb-topics__qk">質問</span>${qs.map((q) => `「${escapeHtml(q.text)}」${q.people >= 2 ? `${q.people}人` : ''}`).join('　')}</p>`
+    : '';
   if (!result || result.status !== 'ready' || result.topics.length < COMMENT_TOPICS_MIN_SHOW) {
-    const why = result && result.emptyWhy
+    const why = result && result.emptyWhy && !danmaku && !answers && !questions
       ? `<p class="nlsb-topics__why">${escapeHtml(result.emptyWhy)}</p>`
       : '';
     return (
       `<div class="${wrap}" data-topics="few">` +
+      answers +
+      questions +
       `<div class="nlsb-topics__k">いまの話題</div>` +
       `<p class="nlsb-topics__empty">${escapeHtml((result && result.emptyTitle) || COMMENT_TOPICS_EMPTY_TITLE)}</p>` +
       why +
+      danmaku +
       `</div>`
     );
   }
@@ -788,8 +971,11 @@ export function commentTopicsInnerHtml(result, opts = {}) {
   )).join('');
   return (
     `<div class="${wrap}" data-topics="ready">` +
+    answers +
+    questions +
     `<div class="nlsb-topics__k">いまの話題</div>` +
     `<div class="nlsb-topics__chips">${chips}</div>` +
+    danmaku +
     honest +
     `</div>`
   );
@@ -812,6 +998,12 @@ export const COMMENT_TOPICS_CSS = `
   .nlsb-topics__empty{font-size:13px;font-weight:800;color:#3a2a18;margin:0 0 4px}
   .nlsb-topics__why{font-size:11px;color:#5a4a32;margin:0;line-height:1.45}
   .nlsb-topics__honest{margin:6px 0 0;font-size:10px;color:#7a6a58}
+  .nlsb-topics__danmaku{margin:6px 0 0;font-size:12px;font-weight:700;color:#3a2a18}
+  .nlsb-topics__answers{margin:0 0 8px;font-size:14px;font-weight:800;color:#1d2330}
+  .nlsb-topics__questions{margin:0 0 8px;font-size:13px;font-weight:700;color:#1d2330}
+  .nlsb-topics__dk,.nlsb-topics__ak,.nlsb-topics__qk{margin-right:6px;font-size:11px;font-weight:800;color:#8a5a00}
+  .nlsb-topics--dark .nlsb-topics__danmaku,.nlsb-topics--dark .nlsb-topics__answers,.nlsb-topics--dark .nlsb-topics__questions{color:#ffe7b0}
+  .nlsb-topics--dark .nlsb-topics__dk,.nlsb-topics--dark .nlsb-topics__ak,.nlsb-topics--dark .nlsb-topics__qk{color:#ffd88a}
   .nlsb-topics--dark{background:rgba(255,255,255,.06);border-color:rgba(255,216,138,.28);color:#f4f1ea}
   .nlsb-topics--dark .nlsb-topics__k{color:#ffd88a}
   .nlsb-topics--dark .nlsb-topics__chip{background:rgba(255,216,138,.14);border-color:rgba(255,216,138,.4);color:#ffe7b0;font-size:15px;padding:6px 14px}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  findVenueClippings,
   findVenueOverlaps,
   resolveVenueBoxMaxHeightPx,
   resolveVenueFit,
@@ -42,5 +43,48 @@ describe('findVenueOverlaps', () => {
   });
   it('接しているだけ・大きさ0は重なりではない', () => {
     expect(findVenueOverlaps([box('a', 0, 0, 100, 50), box('b', 100, 0, 50, 50), box('c', 10, 10, 0, 0)])).toEqual([]);
+  });
+});
+
+describe('findVenueClippings', () => {
+  it('上下のはみ出しと内側の縦 overflow を返す', () => {
+    expect(findVenueClippings([{
+      name: 'topbar',
+      rect: { x: 0, y: 8.25, width: 100, height: 104 },
+      containerRect: { x: 0, y: 10, width: 100, height: 100 },
+      scrollHeight: 104,
+      clientHeight: 100
+    }])).toEqual([{
+      name: 'topbar',
+      clippedTop: 1.8,
+      clippedBottom: 2.3,
+      selfOverflowY: 4
+    }]);
+  });
+
+  it('1px 以下の差とサイズ0の要素は見切れにしない', () => {
+    expect(findVenueClippings([
+      {
+        name: 'rounding',
+        rect: { x: 0, y: 9.5, width: 100, height: 100.5 },
+        containerRect: { x: 0, y: 10, width: 100, height: 100 },
+        scrollHeight: 100.5,
+        clientHeight: 100
+      },
+      { name: 'empty', rect: { x: 0, y: 0, width: 0, height: 10 } }
+    ])).toEqual([]);
+  });
+
+  it('完全に見えない要素も見切れとして返す', () => {
+    expect(findVenueClippings([{
+      name: 'hidden-cell',
+      rect: { x: 0, y: 20, width: 10, height: 10 },
+      containerRect: { x: 0, y: 30, width: 0, height: 0 }
+    }])).toEqual([{
+      name: 'hidden-cell',
+      clippedTop: 10,
+      clippedBottom: 0,
+      selfOverflowY: 0
+    }]);
   });
 });

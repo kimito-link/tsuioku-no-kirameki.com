@@ -1,5 +1,6 @@
 import { formatOfficialStreamAgeMinutes } from './formatOfficialStreamAgeMinutes.js';
 import { safeSlice } from './htmlText.js';
+import { resolveSnapshotOfficialPoints } from './resolveOfficialPoints.js';
 
 /**
  * @typedef {{
@@ -75,7 +76,8 @@ function chipEventTitle(v) {
 }
 
 /**
- * statistics の viewers を優先し、未取得時は watch ページ由来の来場者数（DOM/WS/embedded）にフォールバック。
+ * 「来場」チップは累計来場者数(viewerCountFromDom・「来場者数」カードと同じ値)を先に見る。
+ *   officialViewerCount は同接(その瞬間の人数)の欄なので、来場が無いときだけの古い記録の受け皿(resolveVisitorCount.js)。
  *
  * @param {{
  *   officialViewerCount?: unknown,
@@ -84,10 +86,10 @@ function chipEventTitle(v) {
  * @returns {unknown}
  */
 function pickViewerCountForOfficialStrip(snap) {
-  const o = snap?.officialViewerCount;
-  if (typeof o === 'number' && Number.isFinite(o) && o >= 0) return o;
   const d = snap?.viewerCountFromDom;
   if (typeof d === 'number' && Number.isFinite(d) && d >= 0) return d;
+  const o = snap?.officialViewerCount;
+  if (typeof o === 'number' && Number.isFinite(o) && o >= 0) return o;
   return null;
 }
 
@@ -106,6 +108,8 @@ function pickViewerCountForOfficialStrip(snap) {
  *   streamAgeMin?: number|null,
  *   officialAdPoints?: number|null,
  *   officialAdPointsNdgr?: number|null,
+ *   officialAdPointsWatch?: number|null,
+ *   officialGiftPointsWatch?: number|null,
  *   officialGiftPoints?: number|null,
  *   officialGiftPointsNdgr?: number|null,
  *   officialTimeshiftReserves?: number|null,
@@ -140,8 +144,10 @@ export function buildOfficialNicoStatsStripDigest(snap) {
   const viewers = chipNumber(pickViewerCountForOfficialStrip(snap));
   const comments = chipNumber(snap?.officialCommentCount);
   const streamAge = chipStreamAge(snap?.streamAgeMin);
-  const adPts = chipNumber(pickNum(snap?.officialAdPointsNdgr, snap?.officialAdPoints));
-  const giftPts = chipNumber(pickNum(snap?.officialGiftPointsNdgr, snap?.officialGiftPoints));
+  // 広告pt・ギフトpt は watch の値(officialXxxPointsWatch)→ NDGR の値。決まりは resolveOfficialPoints.js の1か所。
+  const programPts = resolveSnapshotOfficialPoints(/** @type {Record<string, unknown>} */ (snap));
+  const adPts = chipNumber(programPts.adPoints);
+  const giftPts = chipNumber(programPts.giftPoints);
   const timeshiftReserves = chipNumber(snap?.officialTimeshiftReserves);
   const followers = chipNumber(snap?.broadcasterFollowerCount);
   const eventGiftPts = chipNumber(

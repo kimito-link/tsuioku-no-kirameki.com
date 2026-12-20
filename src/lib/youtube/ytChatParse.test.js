@@ -136,6 +136,58 @@ const FIXTURE_MEMBERSHIP_ITEM = `
 </yt-live-chat-membership-item-renderer>
 `;
 
+// メンバー歴(マイルストーン)のチャット。加入と同じ renderer で、#header-primary-text に「メンバー歴 N か月」、
+//   #header-subtext にメンバーの段階の名前、#message に本人の一言が入る(加入は #header-primary-text が空)
+const FIXTURE_MEMBER_MILESTONE = `
+<yt-live-chat-membership-item-renderer class="style-scope yt-live-chat-item-list-renderer" id="ChwKGkNMilestoneSampleId12345" data-author-external-channel-id="UC5555555555555555555555" author-type="member" has-primary-header-text="">
+  <div id="card">
+    <div id="header">
+      <yt-img-shadow id="author-photo"><img id="img" src="https://yt4.ggpht.com/sample-milestone=s32"></yt-img-shadow>
+      <div id="header-content">
+        <div id="header-content-primary-column">
+          <div id="header-content-inner-column">
+            <yt-live-chat-author-chip>
+              <span id="author-name" class="member">@long_member_user</span>
+            </yt-live-chat-author-chip>
+          </div>
+          <div id="header-primary-text">メンバー歴 12 か月</div>
+          <div id="header-subtext">メンバー</div>
+        </div>
+        <span id="timestamp">11:12 AM</span>
+      </div>
+    </div>
+    <div id="content">
+      <div id="message">1年ありがとう！</div>
+    </div>
+  </div>
+</yt-live-chat-membership-item-renderer>
+`;
+
+// 加入: #header-primary-text は空、歓迎の一文は #header-subtext、本人の一言は無い
+const FIXTURE_MEMBER_JOIN_WELCOME = `
+<yt-live-chat-membership-item-renderer class="style-scope yt-live-chat-item-list-renderer" id="ChwKGkNJoinSampleId123456789" data-author-external-channel-id="UC6666666666666666666666" author-type="member">
+  <div id="card">
+    <div id="header">
+      <div id="header-content">
+        <div id="header-content-primary-column">
+          <div id="header-content-inner-column">
+            <yt-live-chat-author-chip>
+              <span id="author-name" class="member">@welcome_user</span>
+            </yt-live-chat-author-chip>
+          </div>
+          <div id="header-primary-text"></div>
+          <div id="header-subtext">〇〇へようこそ！</div>
+        </div>
+        <span id="timestamp">11:13 AM</span>
+      </div>
+    </div>
+    <div id="content">
+      <div id="message"></div>
+    </div>
+  </div>
+</yt-live-chat-membership-item-renderer>
+`;
+
 const FIXTURE_MEMBERSHIP_GIFT = `
 <ytd-sponsorships-live-chat-gift-purchase-announcement-renderer class="style-scope yt-live-chat-item-list-renderer" id="ChwKGkNGiftPurchaseSampleId12345" data-author-external-channel-id="UC4444444444444444444444">
   <ytd-sponsorships-live-chat-header-renderer id="header">
@@ -252,6 +304,24 @@ describe('ytChatParse', () => {
     expect(parsed.badges).toContain('member');
   });
 
+  it('メンバー歴(マイルストーン)は継続(resub)として月数つきで読む・本文は本人の一言', () => {
+    const parsed = parseYtChatElement(htmlToElement(FIXTURE_MEMBER_MILESTONE));
+    expect(parsed).toMatchObject({ kind: 'membership', subEvent: 'resub', subMonths: 12, text: '1年ありがとう！', name: '@long_member_user' });
+  });
+
+  it('一言の無いメンバー歴は「メンバー歴 N か月」を本文にする(段階の名前にしない)', () => {
+    const el = htmlToElement(FIXTURE_MEMBER_MILESTONE.replace('<div id="message">1年ありがとう！</div>', ''));
+    expect(parseYtChatElement(el)).toMatchObject({ kind: 'membership', subEvent: 'resub', subMonths: 12, text: 'メンバー歴 12 か月' });
+  });
+
+  it('加入(#header-primary-text が空)は sub・本文は歓迎の一文', () => {
+    const parsed = parseYtChatElement(htmlToElement(FIXTURE_MEMBER_JOIN_WELCOME));
+    expect(parsed).toMatchObject({ kind: 'membership', subEvent: 'sub', text: '〇〇へようこそ！' });
+    expect(parsed.subMonths).toBeUndefined();
+    // #header-primary-text が無い形の加入も sub
+    expect(parseYtChatElement(htmlToElement(FIXTURE_MEMBERSHIP_ITEM))).toMatchObject({ kind: 'membership', subEvent: 'sub' });
+  });
+
   it('parses membership gift purchase announcement renderer', () => {
     const el = htmlToElement(FIXTURE_MEMBERSHIP_GIFT);
     const parsed = parseYtChatElement(el);
@@ -261,6 +331,34 @@ describe('ytChatParse', () => {
     expect(parsed.name).toBe('@gift_sponsor');
     expect(parsed.text).toContain('5 件の');
     expect(parsed.badges).toContain('member');
+    expect(parsed.giftCount).toBe(5);
+  });
+
+  it('メンバーシップギフトの件数(10件)を giftCount にする。読めない文なら giftCount を付けない(1件として数える)', () => {
+    const ten = parseYtChatElement(htmlToElement(`
+      <yt-live-chat-sponsorships-gift-purchase-announcement-renderer id="ChwKGkNGiftPurchaseTen" data-author-external-channel-id="UC5555555555555555555555">
+        <yt-live-chat-sponsorships-header-renderer id="header">
+          <div id="content">
+            <span id="author-name">@ten_gifter</span>
+            <yt-formatted-string id="primary-text">10 件の「りんくちゃんねる」のメンバーシップ ギフトを贈りました</yt-formatted-string>
+          </div>
+        </yt-live-chat-sponsorships-header-renderer>
+      </yt-live-chat-sponsorships-gift-purchase-announcement-renderer>
+    `));
+    expect(ten).toMatchObject({ kind: 'membership_gift', name: '@ten_gifter', giftCount: 10 });
+    const en = parseYtChatElement(htmlToElement(`
+      <yt-live-chat-sponsorships-gift-purchase-announcement-renderer id="ChwKGkNGiftPurchaseOne">
+        <div id="content"><span id="author-name">@one</span><span id="primary-text">Sent 1 Channel Name gift membership</span></div>
+      </yt-live-chat-sponsorships-gift-purchase-announcement-renderer>
+    `));
+    expect(en?.giftCount).toBe(1);
+    const unknown = parseYtChatElement(htmlToElement(`
+      <yt-live-chat-sponsorships-gift-purchase-announcement-renderer id="ChwKGkNGiftPurchaseUnknown">
+        <div id="content"><span id="author-name">@who</span><span id="primary-text">メンバーシップ ギフトを贈りました</span></div>
+      </yt-live-chat-sponsorships-gift-purchase-announcement-renderer>
+    `));
+    expect(unknown?.kind).toBe('membership_gift');
+    expect(unknown?.giftCount).toBeUndefined();
   });
 
   it('returns null for engagement / system messages or invalid elements without throwing', () => {
@@ -286,6 +384,12 @@ describe('ytChatParse', () => {
     expect(parsePurchaseAmount('')).toEqual({ amount: 0, currency: '' });
   });
 
+  it('イスラエルのシェケル(₪)も読む(ja・en-US の書き方と、ヘブライ語の右から左の印つき)', () => {
+    expect(parsePurchaseAmount('₪1,234.50')).toEqual({ amount: 1234.5, currency: 'ILS' });
+    expect(parsePurchaseAmount('\u200f1,234.50 \u200f₪')).toEqual({ amount: 1234.5, currency: 'ILS' });
+    expect(parsePurchaseAmount('1.234,50 ₪')).toEqual({ amount: 1234.5, currency: 'ILS' });
+  });
+
   it('parses yt-gift-message-view-model and extracts author avatar instead of gift box illustration', () => {
     const giftVmEl = htmlToElement(`
       <yt-gift-message-view-model id="ChwKGkNGiftViewModelSample999">
@@ -302,6 +406,7 @@ describe('ytChatParse', () => {
     const parsed = parseYtChatElement(giftVmEl);
     expect(parsed).not.toBeNull();
     expect(parsed.kind).toBe('membership_gift');
+    expect(parsed.giftCount).toBe(10);
     expect(parsed.name).toBe('@gift_vm_sender');
     expect(parsed.iconUrl).toBe('https://yt4.ggpht.com/gift-vm-author-avatar=s64-c-k-c0x00ffffff-no-rj');
   });
@@ -320,6 +425,7 @@ describe('ytChatParse', () => {
     const parsed = parseYtChatElement(el);
     expect(parsed.kind).toBe('yt_gift');
     expect(parsed.giftName).toBe('ハイ');
+    expect(parsed.giftCount).toBeUndefined();
     expect(parsed.giftImageUrl).toBe('https://www.gstatic.com/youtube/img/pdg/gift/assets/yes_jp.png');
   });
 

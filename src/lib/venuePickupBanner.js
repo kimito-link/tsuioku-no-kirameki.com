@@ -31,6 +31,7 @@ export const VENUE_PICKUP_VW_GUTTER = 32;
  * ニコ生・YouTube の本編映像（おおよそ 600px 以上）だけ、映像の幅に合わせる。
  */
 import { applyEmotionTone, EMOTION_TONE_CSS } from './commentEmotionHeatmap.js';
+import { faceSrcFor, noteFaceFailed, noteFaceLoaded } from './faceImg.js';
 
 export const VENUE_PICKUP_MAIN_VIDEO_MIN_PX = 480;
 
@@ -49,20 +50,20 @@ export const VENUE_PICKUP_CSS = `
     zoom: 1 !important;
     box-sizing: border-box;
     flex-shrink: 0 !important;
-    width: min(${VENUE_PICKUP_MAX_PX}px, calc(100vw - ${VENUE_PICKUP_VW_GUTTER}px)) !important;
+    width: min(calc(${VENUE_PICKUP_MAX_PX}px * var(--nlsb-pickup-s, 1)), calc(100vw - ${VENUE_PICKUP_VW_GUTTER}px)) !important;
     min-width: min(${VENUE_PICKUP_MIN_PX}px, calc(100vw - ${VENUE_PICKUP_VW_GUTTER}px)) !important;
-    max-width: min(${VENUE_PICKUP_MAX_PX}px, calc(100vw - ${VENUE_PICKUP_VW_GUTTER}px)) !important;
+    max-width: calc(100vw - ${VENUE_PICKUP_VW_GUTTER}px) !important;
     display: flex;
     align-items: center;
-    gap: 12px;
-    min-height: 64px;
-    padding: 10px 22px;
-    border-radius: 28px;
+    gap: calc(12px * min(var(--nlsb-pickup-s, 1), 1.5));
+    min-height: calc(64px * var(--nlsb-pickup-s, 1));
+    padding: calc(10px * min(var(--nlsb-pickup-s, 1), 1.5)) calc(22px * min(var(--nlsb-pickup-s, 1), 1.5));
+    border-radius: calc(28px * min(var(--nlsb-pickup-s, 1), 1.5));
     border: 2px solid rgba(255, 176, 62, 0.9);
     background: #fffdf8;
     color: #1f2328;
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
-    font-size: 18px;
+    font-size: calc(18px * var(--nlsb-pickup-s, 1));
     line-height: 1.4;
     pointer-events: auto;
   }
@@ -72,7 +73,7 @@ export const VENUE_PICKUP_CSS = `
   html .nlsb-root .nlsb-pickup[data-empty='1'] { display: none; }
   .nlsb-pickup__badge {
     flex: 0 0 auto;
-    font-size: 10px;
+    font-size: calc(10px * min(var(--nlsb-pickup-s, 1), 2));
     font-weight: 700;
     letter-spacing: 0.04em;
     padding: 2px 6px;
@@ -117,9 +118,15 @@ export const VENUE_PICKUP_CSS = `
     min-width: 0 !important;
   }
   html .nlsb-root .nlsb-pickup .nlsb-pickup__face {
-    width: 44px !important;
-    height: 44px !important;
-    max-width: 44px !important;
+    width: calc(44px * min(var(--nlsb-pickup-s, 1), 2.5)) !important;
+    height: calc(44px * min(var(--nlsb-pickup-s, 1), 2.5)) !important;
+    max-width: calc(44px * min(var(--nlsb-pickup-s, 1), 2.5)) !important;
+  }
+  /* 大きくしたら長いコメントも折り返して全部読めるようにする */
+  html .nlsb-root .nlsb-pickup[data-big] .nlsb-pickup__main { flex: 1 1 0 !important; }
+  html .nlsb-root .nlsb-pickup[data-big] .nlsb-pickup__body {
+    white-space: normal !important;
+    overflow-wrap: anywhere;
   }
   html .nlsb-root .nlsb-pickup .nlsb-pickup__grip,
   html .nlsb-root .nlsb-pickup .nlsb-pickup__hint {
@@ -135,7 +142,7 @@ export const VENUE_PICKUP_CSS = `
   }
   .nlsb-pickup__meta {
     flex: 0 0 auto;
-    font-size: 12px;
+    font-size: calc(12px * var(--nlsb-pickup-s, 1));
     opacity: 0.75;
     color: inherit;
     text-decoration: none;
@@ -272,15 +279,19 @@ export function applyVenuePickupView(els, view) {
     }
   }
   if (els.face) {
-    // サムネ: 発言者がいれば出す。画像が壊れていたら代替顔(identicon)へ1回だけ差し替える(白丸・壊れ画像を出さない)。
-    if (sp && sp.avatar) {
+    // 同じ値の src 再代入でも読み込みと onerror が起き、404 の人は発言のたびに点滅していた。出す src は faceImg.js で決め、変わったときだけ書く。
+    const src = sp ? faceSrcFor(sp) : '';
+    if (src) {
       els.face.removeAttribute('hidden');
+      els.face.onload = () => noteFaceLoaded(sp.uid, els.face.getAttribute('src') || '');
       els.face.onerror = () => {
         els.face.onerror = null;
-        if (sp.fallbackAvatar && sp.fallbackAvatar !== sp.avatar) els.face.setAttribute('src', String(sp.fallbackAvatar));
+        const failed = els.face.getAttribute('src') || '';
+        noteFaceFailed(failed);
+        if (sp.fallbackAvatar && sp.fallbackAvatar !== failed) els.face.setAttribute('src', String(sp.fallbackAvatar));
         else els.face.setAttribute('hidden', '');
       };
-      els.face.setAttribute('src', String(sp.avatar));
+      if (els.face.getAttribute('src') !== src) els.face.setAttribute('src', src);
     } else {
       els.face.setAttribute('hidden', '');
       els.face.removeAttribute('src');
@@ -418,4 +429,36 @@ export function venuePickupPosToSave(px, layout) {
     cx: Math.round((px.left / layout.width) * 10000) / 10000,
     top: Math.round((px.top / layout.height) * 10000) / 10000
   });
+}
+
+/**
+ * PICK UP の大きさ(りんく 2026-12-19「好きなだけ大きく・最大は画面いっぱい・目が悪い人でも」)。
+ *   1 が今までの大きさ。上限は窓に収まるところ(venuePickupDrag.js が実際の高さを測って決める)。ここは保存値の形だけ見る。
+ */
+export const VENUE_PICKUP_SCALE_STEP = 1.25;
+export const VENUE_PICKUP_SCALE_MAX = 16;
+
+/**
+ * @param {unknown} raw 保存値
+ * @returns {number} 1〜VENUE_PICKUP_SCALE_MAX(壊れた値は 1)
+ */
+export function normalizeVenuePickupScale(raw) {
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return 1;
+  return Math.round(Math.min(VENUE_PICKUP_SCALE_MAX, Math.max(1, n)) * 100) / 100;
+}
+
+/**
+ * 映像に合わせた幅(venuePickupDisplayWidth)を大きさに合わせて広げる。窓の幅より広くはしない。
+ * @param {number} baseWidth 0 は「書けない」のまま返す
+ * @param {number} scale
+ * @param {number} viewportWidth
+ */
+export function venuePickupScaledWidth(baseWidth, scale, viewportWidth) {
+  const base = Number(baseWidth) || 0;
+  if (!(base > 0)) return 0;
+  const s = normalizeVenuePickupScale(scale);
+  const vw = Number(viewportWidth) || 0;
+  const scaled = Math.round(base * s);
+  return vw > 0 ? Math.min(scaled, Math.max(base, Math.round(vw - VENUE_PICKUP_VW_GUTTER))) : scaled;
 }

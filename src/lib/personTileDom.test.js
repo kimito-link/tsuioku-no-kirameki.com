@@ -1,6 +1,6 @@
 /** @vitest-environment happy-dom */
 import { describe, it, expect, vi } from 'vitest';
-import { buildPersonTileEl } from './personTileDom.js';
+import { buildPersonTileEl, syncPersonTileInfluence } from './personTileDom.js';
 
 /**
  * characterization test: buildPersonTileEl は renderStoryUserLaneDom.js:fillLaneTier の
@@ -102,6 +102,36 @@ describe('buildPersonTileEl', () => {
     // meta の子は id → name の順
     expect(meta?.children[0]).toBe(idRow);
     expect(meta?.children[1]).toBe(nameRow);
+  });
+
+  it('人数の印が無いときは顔の直下に何も足さない。印があるときだけ右下に出す', () => {
+    const plain = buildPersonTileEl(makeItem(), makeIo());
+    expect(plain.querySelector('.nl-influence-tag')).toBeNull();
+    expect(plain.children[0].tagName).toBe('IMG');
+    const marked = buildPersonTileEl(makeItem({ influenceLabel: '1.2万', influenceGold: true }), makeIo());
+    const tag = marked.querySelector('.nl-influence-tag');
+    expect(tag?.textContent).toBe('1.2万');
+    expect(tag?.className).toBe('nl-influence-tag');
+    expect(marked.children[0].className).toBe('nl-influence-face');
+    expect(marked.querySelector('img')?.className).toBe('nl-story-userlane-avatar');
+    const quiet = buildPersonTileEl(makeItem({ influenceLabel: '40', influenceGold: false }), makeIo());
+    expect(quiet.querySelector('.nl-influence-tag')?.className).toBe('nl-influence-tag is-quiet');
+    expect(quiet.querySelector('.nl-influence-tag')?.textContent).toBe('40');
+  });
+
+  it('使い回したタイルは同じ顔のまま人数だけ付く。不明なら札を外す', () => {
+    const cell = buildPersonTileEl(makeItem(), makeIo());
+    const img = cell.querySelector('img');
+    syncPersonTileInfluence(cell, { influenceLabel: '40', influenceGold: false });
+    expect(cell.querySelector('img')).toBe(img);
+    expect(cell.querySelector('.nl-influence-tag')?.textContent).toBe('40');
+    expect(cell.querySelector('.nl-influence-tag')?.className).toBe('nl-influence-tag is-quiet');
+    syncPersonTileInfluence(cell, { influenceLabel: '1.2万', influenceGold: true });
+    expect(cell.querySelector('img')).toBe(img);
+    expect(cell.querySelector('.nl-influence-tag')?.className).toBe('nl-influence-tag');
+    syncPersonTileInfluence(cell, {});
+    expect(cell.querySelector('.nl-influence-tag')).toBeNull();
+    expect(cell.querySelector('img')).toBe(img);
   });
 
   it('表示 src は pickDisplaySrc の戻りを使い、noteRemoteAttempt にはリクエスト元を渡す', () => {

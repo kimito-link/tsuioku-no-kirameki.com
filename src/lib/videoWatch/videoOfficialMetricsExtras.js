@@ -8,6 +8,8 @@
  *   ページ全文には掛けない（在庫の「アイテム」やチャンネルの「サポーター」を誤読しないため）。
  */
 
+import { JA_COMPOUND_COUNT_SOURCE, parseJaCompoundCount } from '../jaCompoundCount.js';
+
 /**
  * @typedef {number | null} MetricCount
  * @typedef {{
@@ -66,8 +68,8 @@ const UNIT_MULTIPLIERS = Object.freeze({
 });
 
 // 数値トークン: 整数部（カンマ区切り可）+ 任意の小数部 + 任意の単位。
-// 例: "5650" / "5,650" / "4.6万" / "12.3K"
-const NUMBER_TOKEN = String.raw`[0-9][0-9,]*(?:\.[0-9]+)?\s*(?:万|億|兆|[KMBT])?`;
+// 例: "5650" / "5,650" / "4.6万" / "12.3K"。「1万2345」「1億2000万」は丸ごと 1 つの数として先に合わせる。
+const NUMBER_TOKEN = `(?:${JA_COMPOUND_COUNT_SOURCE}|${String.raw`[0-9][0-9,]*(?:\.[0-9]+)?\s*(?:万|億|兆|[KMBT])?`})`;
 
 // 文字列を NFKC 正規化する。全角数字・全角カンマ・全角ピリオドを半角化する。
 // 文字列でなければ空文字列を返す（呼び出し側で null 判定できるようにするため）。
@@ -91,6 +93,7 @@ function isNonNegativeInteger(value) {
  * 1. コンパクトな指標表記を非負整数へ安全に変換する。
  * 例: "5650" -> 5650 / "5,650" -> 5650 / "4.6万" -> 46000 / "1.2億" -> 120000000
  *     "12.3K" -> 12300 / "1.5M" -> 1500000 / "2.1B" -> 2100000000 / "５６５０" -> 5650
+ *     "1万2345" -> 12345 / "1億2000万" -> 120000000（"1万12345" "1万 2345" は null）
  * 数値として読めない・空・負数の場合は null を返す（実測の 0 とは区別する）。
  * 単位なしの小数（"1.5"）は件数として曖昧なため null を返す。
  * 末尾の「件 / 回 / 人 / 個」は件数表記として読み飛ばす。
@@ -108,6 +111,10 @@ export function parseCompactMetricCount(text) {
   if (normalized === '') return null;
   // 負数は件数として無効。先頭のマイナス記号を明示的に弾く。
   if (normalized.startsWith('-') || normalized.startsWith('+')) return null;
+
+  // 「1万2345」「1億2000万回」は丸ごと読む。空白を挟んだ「1万 2345」はつなげない(空白を取る前に見る)。
+  const compound = parseJaCompoundCount(normalized.replace(/\s*(?:件|回|人|個)$/, ''));
+  if (compound) return compound.value;
 
   // 空白を取り除き、末尾の数え方の語を落としてから厳密に照合する。
   const compact = normalized.replace(/\s+/g, '').replace(/(?:件|回|人|個)$/, '');

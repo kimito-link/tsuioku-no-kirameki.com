@@ -12,7 +12,7 @@
     <link rel="icon" type="image/png" sizes="192x192" href="images/favicon-192.png">
 
 
-    <meta name="description" content="ニコ生・YouTube・Twitch・Kick・SHOWROOM・ふわっち・ミクチャ・TikTok LIVE・ツイキャス・ABEMA の10サービスに対応。応援コメントを取りこぼしにくく、あとから育つコメント記録へ。会場モード・OBS 透過のコメビュ・人ごとに違う声の読み上げ（VOICEVOX 連携）・マーケ分析レポートまで備えた Chrome 拡張（v0.1.2477）。">    <meta name="theme-color" content="#0a1228">
+    <meta name="description" content="ニコ生・YouTube・Twitch・Kick・SHOWROOM・ふわっち・ミクチャ・TikTok LIVE・ツイキャス・ABEMA の10サービスに対応。応援コメントを取りこぼしにくく、あとから育つコメント記録へ。会場モード・OBS 透過のコメビュ・人ごとに違う声の読み上げ（VOICEVOX 連携）・マーケ分析レポートまで備えた Chrome 拡張（v0.1.2544）。">    <meta name="theme-color" content="#0a1228">
 
     <link rel="manifest" href="site.webmanifest">
     <meta name="mobile-web-app-capable" content="yes">
@@ -27,7 +27,7 @@
     </script>
     <script type="application/ld+json">
 
-      {"@context":"https://schema.org","@type":"SoftwareApplication","name":"君斗りんくの追憶のきらめき","alternateName":"追憶のきらめき","operatingSystem":"Google Chrome","applicationCategory":"BrowserApplication","softwareVersion":"0.1.2477","url":"https://tsuioku-no-kirameki.com/","inLanguage":"ja-JP","description":"ニコ生・YouTube・Twitch・Kick・SHOWROOM・ふわっち・ミクチャ・TikTok LIVE・ツイキャス・ABEMA の10サービスで応援コメントを取りこぼしにくく記録する Chrome 拡張。会場モード・コメビュ（OBS 透過）・人ごとに違う声の読み上げ（VOICEVOX 連携）まで無料、配信後のマーケ分析レポート（サポーター）も搭載。","publisher":{"@type":"Organization","name":"Kimito-Link Project","url":"https://kimito-link.com/"},"offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"},"license":"https://opensource.org/licenses/MIT"}    </script>
+      {"@context":"https://schema.org","@type":"SoftwareApplication","name":"君斗りんくの追憶のきらめき","alternateName":"追憶のきらめき","operatingSystem":"Google Chrome","applicationCategory":"BrowserApplication","softwareVersion":"0.1.2544","url":"https://tsuioku-no-kirameki.com/","inLanguage":"ja-JP","description":"ニコ生・YouTube・Twitch・Kick・SHOWROOM・ふわっち・ミクチャ・TikTok LIVE・ツイキャス・ABEMA の10サービスで応援コメントを取りこぼしにくく記録する Chrome 拡張。会場モード・コメビュ（OBS 透過）・人ごとに違う声の読み上げ（VOICEVOX 連携）まで無料、配信後のマーケ分析レポート（サポーター）も搭載。","publisher":{"@type":"Organization","name":"Kimito-Link Project","url":"https://kimito-link.com/"},"offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"},"license":"https://opensource.org/licenses/MIT"}    </script>
 
 
     <meta property="og:type" content="website">
@@ -45,7 +45,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="君斗りんくの追憶のきらめき ― 取りこぼしにくく、あとから育つコメント記録へ">
 
-    <meta name="twitter:description" content="10の配信サービスに対応。応援コメントを取りこぼしにくく、あとから育つ記録へ。ライブ会場モード + OBS 透過コメビュ + VOICEVOX 読み上げ + マーケ分析（v0.1.2477）。">
+    <meta name="twitter:description" content="10の配信サービスに対応。応援コメントを取りこぼしにくく、あとから育つ記録へ。ライブ会場モード + OBS 透過コメビュ + VOICEVOX 読み上げ + マーケ分析（v0.1.2544）。">
 
     <meta name="twitter:image" content="https://tsuioku-no-kirameki.com/images/og-image.png">
     <meta name="twitter:image:alt" content="追憶のきらめき ― 流れ星みたいに消えていくコメントを、星座みたいに、つながりが残る世界へ。">
@@ -5498,7 +5498,7 @@
 
       /* ── In-app browser hint ── */
       .lp-inapp-hint{
-        display:block;
+        display:none;
         margin:0 max(var(--shell-pad), env(safe-area-inset-left,0px)) 0 max(var(--shell-pad), env(safe-area-inset-right,0px));
         padding:12px clamp(12px,3.5vw,16px);
         font-size:clamp(12px,3.1vw,13px);line-height:1.6;
@@ -5509,6 +5509,7 @@
         overflow-wrap:anywhere;word-break:break-word;
         position:relative;z-index:51
       }
+      .lp-inapp-ua .lp-inapp-hint{display:block}
       .lp-inapp-hint a{color:#e9d5ff;text-decoration:underline;font-weight:700}
       .lp-inapp-hint a:hover{color:#fff}
 
@@ -5730,13 +5731,18 @@
       .lp-sb-hero{display:grid;gap:clamp(18px,3vw,32px);align-items:center;
         background:rgb(255 252 247 / 94%);border:1px solid var(--line);border-radius:var(--r1);box-shadow:var(--shadow);
         padding:clamp(20px,4.5vw,40px)}
-      @media (width >= 960px){.lp-sb-hero{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}}
+      .lp-sb-hero{grid-template-areas:"copy" "tiles" "act" "shot"}
+      .lp-sb-copy{grid-area:copy}.lp-sb-act{grid-area:act}.lp-sb-act .lp-sb-cta{margin-top:0}.lp-sb-shot{grid-area:shot}.lp-sb-tiles{grid-area:tiles}
+      @media (width >= 960px){.lp-sb-hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"copy shot" "act shot" "tiles tiles";row-gap:20px}
+        .lp-sb-copy{align-self:end}.lp-sb-act{align-self:start}}
       .lp-sb-nb{display:inline-block}
       .lp-sb-eyebrow{display:inline-block;margin:0;padding:6px 12px;border-radius:999px;background:#fff6e4;
         border:1px solid rgb(138 90 10 / 18%);color:#7a4c06;font-size:.84rem;font-weight:700;letter-spacing:.04em}
-      .lp-sb h1{margin:14px 0 12px;font-size:clamp(1.7rem,4vw,2.9rem);line-height:1.32}
+      .lp-sb h1{margin:6px 0 8px;font-size:clamp(1.7rem,4vw,2.9rem);line-height:1.32}
       .lp-sb h1 strong{color:#8f2f2a}
-      .lp-sb-lead{margin:0;color:var(--text-secondary);font-size:clamp(1rem,2.6vw,1.1rem);line-height:1.85;max-width:38em}
+      .lp-sb-lead{margin:4px 0 0;display:flex;align-items:center;gap:14px;font-size:clamp(1.15rem,3.2vw,1.6rem);font-weight:800;line-height:1.45;color:var(--ink)}
+      .lp-sb-lead img{flex:none;width:clamp(96px,22vw,150px);height:auto;border-radius:10px;border:1px solid rgb(0 0 0 / 12%)}
+      .lp-sb-lead strong{color:#8f2f2a}
       .lp-sb-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px;align-items:center}
       .lp-sb-btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border-radius:999px;
         font-weight:800;text-decoration:none;font-size:1.02rem}
@@ -5746,11 +5752,31 @@
       .lp-sb-btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
       .lp-sb-micro{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.86rem;color:var(--text-secondary)}
       .lp-sb-micro li::before{content:"✓ ";color:#2f7a4a;font-weight:800}
-      .lp-sb-pf{margin:18px 0 0;font-size:.84rem;color:var(--text-secondary)}
-      .lp-sb-pf ul{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
-      .lp-sb-pf li{padding:4px 10px;border-radius:999px;background:rgb(132 184 207 / 18%);border:1px solid rgb(83 136 165 / 25%);color:var(--ink);font-size:.82rem}
+      .lp-sb-micro a{color:inherit}
+      .lp-sb-pf{margin:12px 0 0;font-size:.82rem;line-height:1.7;color:var(--text-secondary)}
+      .lp-sb-pf a{color:inherit;font-weight:700}
+      .lp-sb-tiles{list-style:none;margin:0;padding:0;display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+      @media (width >= 960px){.lp-sb-tiles{grid-template-columns:repeat(6,minmax(0,1fr))}}
+      .lp-sb-tiles a{display:flex;flex-direction:column;gap:6px;height:100%;padding:6px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);text-decoration:none;font-weight:700;font-size:.82rem;line-height:1.3;text-align:center}
+      @media (width >= 960px){.lp-sb-tiles a{font-size:.95rem;padding:8px 8px 10px}}
+      .lp-sb-tiles a:hover{border-color:#8f2f2a}
+      .lp-sb-tiles img{display:block;width:100%;aspect-ratio:1;object-fit:cover;object-position:top;border-radius:8px;background:#f4f1ec}
+      .lp-sb-tiles img[src$="voice.webp"],.lp-sb-tiles img[src$="mood.webp"]{object-position:center}
+      .lp-sb-tiles img[src$="influence.webp"]{object-position:20% center}
+      @media (width >= 960px){.lp-sb-tiles img{aspect-ratio:4/3;object-fit:contain;object-position:center;background:#f4f1ec}
+        .lp-sb-tiles img[src$="influence.webp"]{object-fit:cover;object-position:12% center}}
+      .lp-fx-main{display:grid;gap:clamp(20px,4vw,36px);margin-top:8px}
+      .lp-fx-row{display:grid;gap:14px 28px;align-items:center;background:rgb(255 252 247 / 94%);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,28px)}
+      @media (width >= 860px){.lp-fx-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lp-fx-row:nth-child(even) > img{order:-1}}
+      .lp-fx-row h3{margin:0 0 10px;font-size:clamp(1.25rem,3vw,1.6rem);line-height:1.45;color:var(--ink)}
+      .lp-fx-row p{margin:0 0 8px;font-size:.95rem;line-height:1.8;color:var(--text-secondary)}
+      .lp-fx-row > img{display:block;width:auto;max-width:100%;max-height:420px;height:auto;justify-self:center;border-radius:12px;border:1px solid rgb(0 0 0 / 12%)}
+      .lp-fx-row p.lp-fx-tag{display:inline-block;margin:0 0 6px;padding:2px 10px;border-radius:999px;background:#fff6e4;color:#7a4c06;font-size:.8rem;font-weight:700}
+      .lp-fx-more-head{margin:clamp(24px,4vw,40px) 0 12px;font-size:clamp(1.15rem,2.8vw,1.4rem)}
+      .lp-fx-more{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+      .lp-fx-more img{object-fit:contain;max-height:220px;background:none}
       .lp-sb-shot{margin:0}
-      .lp-sb-shot img{display:block;width:100%;height:auto;border-radius:14px;border:1px solid rgb(0 0 0 / 12%);background:#111}
+      .lp-sb-shot video{display:block;width:100%;height:auto;border-radius:14px;border:1px solid rgb(0 0 0 / 12%);background:#111}
       .lp-sb-shot figcaption{margin-top:8px;font-size:.84rem;color:var(--text-secondary);line-height:1.6}
       .lp-sb-sec{margin-top:clamp(28px,5vw,56px)}
       .lp-sb-sec > h2{margin:0 0 6px;font-size:clamp(1.45rem,3.4vw,2.1rem)}
@@ -5770,10 +5796,6 @@
       .lp-sb-card p{margin:0;font-size:.88rem;line-height:1.75;color:var(--text-secondary)}
       .lp-sb-card img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid rgb(0 0 0 / 10%);background:#111}
       .lp-sb-card a{color:#2f6688}
-      .lp-sb-new-strong{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px;grid-template-columns:1fr}
-      @media (width >= 760px){.lp-sb-new-strong{grid-template-columns:repeat(3,minmax(0,1fr))}}
-      .lp-sb-new-strong li{background:#fff6e4;border:1px solid rgb(138 90 10 / 20%);border-radius:14px;padding:12px 14px;font-size:.9rem;line-height:1.65;color:#5b4320}
-      .lp-sb-new-strong strong{display:block;color:var(--ink);font-size:.98rem}
       .lp-sb-new-note{margin:14px 0 0;font-size:.84rem;line-height:1.7;color:var(--text-secondary)}
       .lp-sb-steps{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:1fr;counter-reset:sbstep}
       @media (width >= 760px){.lp-sb-steps{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -5808,7 +5830,7 @@
            src="sound/yozora-small-yell.mp3"></audio>
     <!-- ★ヘッダー・ドロワー・フッターは共有コンポーネント(assets/js/site-chrome-lp.js)がここに同期的に差し込む。/live/ と共用。 -->
     <script src="assets/js/site-chrome-lp.js" data-part="header" data-base=""></script>
-    <p class="lp-inapp-hint" id="lp-inapp-hint" role="note">X（旧Twitter）アプリ内では、BGM やコンテンツの表示・操作に制限があることがあります。<strong>画面を一度タップ（クリック）する</strong>か、<a id="lp-inapp-open" href="https://tsuioku-no-kirameki.com/" target="_blank" rel="noopener noreferrer">ブラウザで開く</a>とよいです。</p>
+    <p class="lp-inapp-hint" id="lp-inapp-hint" role="note">SNS アプリの中で開いたときは、BGM やコンテンツの表示・操作に制限があることがあります。<strong>画面を一度タップ（クリック）する</strong>か、<a id="lp-inapp-open" href="https://tsuioku-no-kirameki.com/" target="_blank" rel="noopener noreferrer">ブラウザで開く</a>とよいです。</p>
 
 
     <main id="main-content">
@@ -5817,81 +5839,116 @@
       <section class="lp-sb" id="for-streamers" aria-labelledby="lp-sb-heading">
         <div class="shell">
           <div class="lp-sb-hero">
-            <div>
-              <p class="lp-sb-eyebrow">配信する人のための Chrome 拡張</p>
-              <h1 id="lp-sb-heading"><span class="lp-sb-nb">来てくれた人の</span><span class="lp-sb-nb">名前を、</span><br><strong><span class="lp-sb-nb">ちゃんと呼べる</span><span class="lp-sb-nb">配信に。</span></strong></h1>
-              <p class="lp-sb-lead">
-                だれがコメントして、だれがギフトをくれたか。配信しながら、その場で順番に見えます。
-                コメントは人ごとに違う声で読み上げ、記録はこのパソコンの中に残るので、配信のあとも振り返れます。
-              </p>
+            <div class="lp-sb-copy">
+              <p class="lp-sb-eyebrow">配信者のための Chrome 拡張</p>
+              <h1 id="lp-sb-heading"><span class="lp-sb-nb">だれが一番</span><span class="lp-sb-nb">応援してくれているか。</span><br><strong><span class="lp-sb-nb">配信中に</span><span class="lp-sb-nb">順位で分かる。</span></strong></h1>
+              <p class="lp-sb-lead"><img src="images/lp/feature-record.webp" width="600" height="420" alt="記録の画面。記録 1,280 件・来場者数 2,400 人・広告やギフトのポイントが並んでいる" decoding="async"><span><span class="lp-sb-nb">ライブも動画も、</span><span class="lp-sb-nb">コメント・ギフトを</span><strong class="lp-sb-nb">全部保存。</strong></span></p>
+            </div>
+            <ul class="lp-sb-tiles">
+              <li><a href="#lp-fx-rank"><img src="images/lp/feature-rank.webp" alt="" decoding="async"><span>応援の順位</span></a></li>
+              <li><a href="#lp-fx-event"><img src="images/lp/feature-event.webp" alt="" decoding="async"><span>イベント順位</span></a></li>
+              <li><a href="#lp-fx-voice"><img src="images/lp/feature-voice.webp" alt="" decoding="async"><span>声で分かる</span></a></li>
+              <li><a href="#lp-fx-influence"><img src="images/lp/feature-influence.webp" alt="" decoding="async"><span>影響力</span></a></li>
+              <li><a href="#lp-fx-mood"><img src="images/lp/feature-mood.webp" alt="" decoding="async"><span>場の空気</span></a></li>
+              <li><a href="#lp-fx-pickup"><img src="images/lp/feature-pickup.webp" alt="" decoding="async"><span>大きく表示</span></a></li>
+            </ul>
+            <div class="lp-sb-act">
               <div class="lp-sb-cta">
                 <a class="lp-sb-btn lp-sb-btn--main" href="https://chromewebstore.google.com/detail/cjbabignmmodaickpeckiojjabnlogdb" rel="noopener" data-lp-cta="sb-hero">Chrome に追加する（無料）</a>
-                <a class="lp-sb-btn lp-sb-btn--sub" href="#lp-sb-benefits">できることを見る</a>
+                <a class="lp-sb-btn lp-sb-btn--sub" href="#lp-sb-benefits">できることを画面で見る</a>
               </div>
-              <ul class="lp-sb-micro" aria-label="はじめる前に">
-                <li>記録・読み上げ・会場・コメビュは無料</li>
+              <ul class="lp-sb-micro">
                 <li>アカウント登録なし</li>
                 <li>記録はこのパソコンの中</li>
               </ul>
-              <div class="lp-sb-pf">
-                対応している 10 の配信サービス
-                <ul>
-                  <li>ニコニコ生放送</li><li>YouTube</li><li>Twitch</li><li>Kick</li><li>SHOWROOM</li>
-                  <li>ふわっち</li><li>ミクチャ</li><li>TikTok LIVE</li><li>ツイキャス</li><li>ABEMA</li>
-                </ul>
-              </div>
+              <p class="lp-sb-pf"><a href="#supported-platforms">対応</a>: ニコニコ生放送・YouTube・Twitch・Kick・SHOWROOM・ふわっち・ミクチャ・TikTok LIVE・ツイキャス・ABEMA</p>
             </div>
             <figure class="lp-sb-shot">
-              <img src="images/venue/venue-living-overview.jpg" width="900" height="374" alt="実際の会場モードの画面。来てくれた人のアイコンが客席に並び、応援してくれた人の席が金色に光っている" decoding="async" fetchpriority="high">
-              <figcaption>実際の画面（会場モード）。来てくれた人がアイコンで並び、応援してくれた人の席は金色に光ります。</figcaption>
+              <video src="images/venue/venue-living-overview.mp4" poster="images/venue/venue-living-overview.jpg" width="900" height="374" autoplay loop muted playsinline preload="metadata" aria-label="実際の会場モードの画面。来てくれた人のアイコンが客席に並び、応援してくれた人の席が金色に光っている"></video>
+              <figcaption>実際の画面（会場モード）。応援してくれた人の席が金色に光ります。</figcaption>
             </figure>
           </div>
 
           <section class="lp-sb-sec" id="lp-sb-benefits" aria-labelledby="lp-sb-benefits-heading">
-            <h2 id="lp-sb-benefits-heading">入れると変わること</h2>
-            <p class="lp-sb-sub">配信の前に準備することは、ほとんどありません。いつもの配信ページを開くだけです。</p>
-            <div class="lp-sb-benefits">
+            <h2 id="lp-sb-benefits-heading">できること</h2>
+            <p class="lp-sb-sub">どれも実際の画面です（名前と顔はデモ用）。準備はいりません。いつもの配信ページや動画を開くだけで動きます。</p>
+            <div class="lp-fx-main">
+              <article class="lp-fx-row" id="lp-fx-rank">
+                <div>
+                  <p class="lp-fx-tag">配信中</p>
+                  <h3>コメントとギフトの貢献度が順位で見えるから、もうひと押ししたくなる</h3>
+                  <p>コメントの数とギフトで、応援してくれた人が配信中に順番に並びます。各サービスに公式の応援ランキングがあるときは、その呼び方と数字のまま出します。</p>
+                  <p>順位は配信を見ている人にも見えます。自分の応援が届いていると分かり、「あと少しで上に行ける」と思えば、コメントやギフトにもうひと押ししたくなります。わんコメなど、配信が終わってから集計するツールとはここが違います。</p>
+                </div>
+                <img src="images/lp/feature-rank.webp" width="512" height="652" alt="応援ランキングの画面。1位から6位までの応援者がアイコン・名前・数字つきで並んでいる" loading="lazy" decoding="async">
+              </article>
+              <article class="lp-fx-row" id="lp-fx-event">
+                <div>
+                  <p class="lp-fx-tag">配信中</p>
+                  <h3>イベントの順位と「次の順位まであと何pt」が、その場で分かる</h3>
+                  <p>参加しているイベントのいまの順位・pt と、1つ上の順位まであと何 pt かが公式の数字のまま出ます。前の取得から何位上がったか、何 pt 増えたかも並びます。</p>
+                  <p>「あと 1,250pt で3位」と分かれば、その場でみんなに声をかけられます。ニコ生・SHOWROOM・ふわっち・ミクチャのイベントに対応しています。</p>
+                </div>
+                <img src="images/lp/feature-event.webp" width="752" height="681" alt="イベント順位の画面。公式4位・182,400pt・次の3位まであと 1,250pt と出て、参加者の一覧で自分の行が強調されている" loading="lazy" decoding="async">
+              </article>
+              <article class="lp-fx-row" id="lp-fx-voice">
+                <div>
+                  <p class="lp-fx-tag">配信中</p>
+                  <h3>常連さんは、声だけでだれか分かる</h3>
+                  <p>コメントを人ごとに違う声で読み上げます。同じ人はいつ来ても同じ声なので、ゲーム中で画面を見ていなくても「あの人だ」と分かります（特許出願中）。</p>
+                  <p>よく来てくれる人は、会場で席を押すと、ずんだもんなど好きな声に変えられます。VOICEVOX に足した声も選べます。人ごとに「読まない」「先に読む」も選べます。</p>
+                </div>
+                <img src="images/lp/feature-voice.webp" width="562" height="190" alt="会場で席を押したときの画面。この人の読み上げをふつう・読まない・先に読むから選び、声をずんだもんに変えている" loading="lazy" decoding="async">
+              </article>
+              <article class="lp-fx-row" id="lp-fx-influence">
+                <div>
+                  <p class="lp-fx-tag">配信中</p>
+                  <h3>影響力のある人がコメントしたら、顔の数字ですぐ分かる</h3>
+                  <p>会場の顔の下に、コメントした人のフォロワー数・登録者数が小さく出ます（数が取れるサービスだけ）。たくさんの人に見られている人が来てくれたことに、その場で気づけます。</p>
+                  <p>マーケ分析レポートでは、その人がコメントした前後5分のコメントの数も並べます（サポーター）。</p>
+                </div>
+                <img src="images/lp/feature-influence.webp" width="720" height="92" alt="会場の客席。アイコンの下に 1.2万・15.2万 などのフォロワー数が出ている" loading="lazy" decoding="async">
+              </article>
+              <article class="lp-fx-row" id="lp-fx-mood">
+                <div>
+                  <p class="lp-fx-tag">配信中・動画</p>
+                  <h3>場の空気がポジティブ寄りかネガティブ寄りか、色で分かる</h3>
+                  <p>応援やほめ言葉は赤、ふつうは灰、きつい声は青で出します。温度計の針と画面のふちの色で、いまの向きがひと目で分かります。動画のコメントでも同じ色です。</p>
+                  <p>いじりを青に数えるか、強い言葉だけを青にするかは設定で選べます。</p>
+                </div>
+                <img src="images/lp/feature-mood.webp" width="784" height="322" alt="場の空気の温度計。針が赤いポジティブ側にあり、いまの話題の言葉が上に並んでいる" loading="lazy" decoding="async">
+              </article>
+              <article class="lp-fx-row" id="lp-fx-record">
+                <div>
+                  <p class="lp-fx-tag">配信のあと</p>
+                  <h3>コメントもギフトも全部記録して、あとから振り返れる</h3>
+                  <p>配信中のコメント・ギフト・広告は、だれがいつ送ったかごとこのパソコンの中に全部残ります。配信中に追いきれなかった分もあとから補います。</p>
+                  <p>配信のあとに3つのレーンで見返せるので、読み逃したコメントへのお礼や、次の配信の前に前回来てくれた人の確認ができます。</p>
+                </div>
+                <img src="images/lp/feature-record.webp" width="600" height="420" alt="記録の画面。記録 1,280 件・来場者数 2,400 人・広告やギフトのポイントが並んでいる" loading="lazy" decoding="async">
+              </article>
+            </div>
+            <h3 class="lp-fx-more-head">ほかにも</h3>
+            <div class="lp-fx-more">
               <article class="lp-sb-card">
-                <h3><span>名前を呼ぶ・お礼を言う</span>応援してくれた人に、その場でお礼が言える</h3>
-                <dl class="lp-sb-ba">
-                  <div class="lp-sb-before"><dt>いままで</dt><dd>流れていったコメントをさかのぼって、だれだったかを探していました。</dd></div>
-                  <div class="lp-sb-after"><dt>これから</dt><dd>コメントやギフトの多い人が、配信中にその場で順番に並びます。名前を呼ぶきっかけが、すぐ見つかります。</dd></div>
-                </dl>
+                <h3><span>配信のあと</span>盛り上がっている人の配信も、見ながら記録して分析できる</h3>
+                <img src="images/lp/feature-report.webp" width="1046" height="292" alt="マーケ分析レポートの「コメントが集まった時間」。15分ごとの棒グラフで、いちばん多いのは 20:15ごろ（218件）と出ている" loading="lazy" decoding="async">
+                <p>自分の配信だけでなく、参考にしたい人の配信も、開いて見ているあいだのコメントとギフトを記録します。マーケ分析レポートで、コメントが集まった時間や、よく書いてくれた人を見られます（サポーター）。<a href="#marketing-features">レポートでできること</a></p>
+              </article>
+              <article class="lp-sb-card" id="lp-fx-pickup">
+                <h3><span>配信中</span>読ませたいコメントを画面いっぱいまで大きく</h3>
+                <img src="images/lp/feature-pickup.webp" width="720" height="450" alt="PICK UP で1件のコメントを画面いっぱいの大きな文字で出している" loading="lazy" decoding="async">
+                <p>会場の PICK UP で、1件のコメントを大きく出せます。A−・A＋・最大で、目が疲れていても読める大きさにできます。</p>
+              </article>
+              <article class="lp-sb-card">
+                <h3><span>配信中</span>来てくれた人が客席に並ぶ会場モード</h3>
                 <img src="images/venue/venue-living-vip.jpg" width="900" height="330" alt="会場モードの客席。応援してくれた人の席が金色に光っている" loading="lazy" decoding="async">
-                <p>気になる人には、自分だけが見るニックネームやメモを付けられます（匿名の人にも付けられます）。</p>
+                <p>しゃべると吹き出しが出て、応援してくれた人の席は金色に光ります。OBS の透過コメビュで配信画面にも出せます。<a href="#venue">声つきの動画で見る</a></p>
               </article>
               <article class="lp-sb-card">
-                <h3><span>読み上げ</span>画面を見ていなくても、声で「あの人だ」とわかる</h3>
-                <dl class="lp-sb-ba">
-                  <div class="lp-sb-before"><dt>いままで</dt><dd>ゲームや作業の手を止めて、コメント欄を見に行っていました。</dd></div>
-                  <div class="lp-sb-after"><dt>これから</dt><dd>コメントを、人ごとに違う声で読み上げます。同じ人はいつ来ても同じ声なので、声だけでだれか分かります（特許出願中）。</dd></div>
-                </dl>
-                <p>読み上げには無料の VOICEVOX を使います。声はこのパソコンの中で作られ、インターネットには出ません。コメントが多いときは古いものを飛ばして「今」のコメントに追いつきます。<a href="#voice-reading">読み上げをくわしく見る</a></p>
-              </article>
-              <article class="lp-sb-card">
-                <h3><span>会場モード</span>ひとりの配信でも、みんなで過ごしている感じに</h3>
-                <dl class="lp-sb-ba">
-                  <div class="lp-sb-before"><dt>いままで</dt><dd>コメントは、文字で横や下に流れていくだけでした。</dd></div>
-                  <div class="lp-sb-after"><dt>これから</dt><dd>来てくれた人がアイコンで客席に並び、しゃべると吹き出しが出ます。OBS の透過コメビュで、配信画面にも出せます。</dd></div>
-                </dl>
-                <img src="images/venue/venue-poster.jpg" width="600" height="820" alt="ニコニコ生放送の画面の下に会場モードが出ている実際の画面。客席のアイコンから吹き出しが出ている" loading="lazy" decoding="async" style="max-height:300px;object-fit:cover;object-position:bottom">
-                <p>無料のまま使えます（OBS の透過表示では、画面の隅に小さく「追憶のきらめき」と出ます）。<a href="#venue">会場モードを動画で見る</a></p>
-              </article>
-              <article class="lp-sb-card">
-                <h3><span>振り返り</span>配信のあとに、来てくれた人ともう一度会える</h3>
-                <dl class="lp-sb-ba">
-                  <div class="lp-sb-before"><dt>いままで</dt><dd>配信が終わると、コメントは流れたままで、見返すのがたいへんでした。</dd></div>
-                  <div class="lp-sb-after"><dt>これから</dt><dd>コメントはこのパソコンの中に自動で残り、配信のあとに 3 つのレーンで振り返れます。次の配信の前に、前回来てくれた人を見返せます。</dd></div>
-                </dl>
-                <p>配信中に追いきれなかった分も、あとから補って記録を育てます。スマホで見たいときは、Android アプリ（Google Play で配信中）もあります。<a href="#smartphone">スマホで見る</a></p>
-              </article>
-              <article class="lp-sb-card">
-                <h3><span>動画のコメントと返信</span>だれに返したか、まだ返していないのはだれか</h3>
-                <dl class="lp-sb-ba">
-                  <div class="lp-sb-before"><dt>いままで</dt><dd>動画の返信は、元のコメントと離れて新しい順に並び、どのコメントへの返事なのかを探していました。</dd></div>
-                  <div class="lp-sb-after"><dt>これから</dt><dd>返信は元のコメントの下に並びます。返した人の顔・@ハンドル・確認済みの印と、投稿者の返信には「投稿者」の札が付きます。</dd></div>
-                </dl>
-                <p>自分がどのコメントに返したかを一目で確かめられ、返していないコメントは「おへんじ待ち」でまとめて見られます。YouTube の動画で使えます。</p>
+                <h3><span>動画</span>まだ返していない人と、反応の多い人が分かる</h3>
+                <img src="images/lp/feature-video.webp" width="460" height="140" alt="動画のコメントした人の一覧。いいねと返信の多い人ほど顔の枠が濃く、おへんじ待ちだけ見るボタンがある" loading="lazy" decoding="async">
+                <p>ハートも返信もまだのコメントは「おへんじ待ち」でまとめて見られます。いいねや返信の多い人ほど顔の枠が濃くなります。このチャンネルの配信にも来てくれた人には「なじみ」の印が付きます（このパソコンで記録した分）。</p>
               </article>
             </div>
             <div class="lp-sb-cta">
@@ -5902,12 +5959,7 @@
 
           <section class="lp-sb-sec" id="lp-sb-new" aria-labelledby="lp-sb-new-heading" data-lp-feature="sb-new">
             <h2 id="lp-sb-new-heading">最近できるようになったこと</h2>
-            <p class="lp-sb-sub">配信しているその場で効くものを中心に、毎日少しずつ良くしています。土台になっている強みはこの 3 つです。</p>
-            <ul class="lp-sb-new-strong" aria-label="追憶のきらめきの強み">
-              <li><strong>配信中に、応援の順位が見える</strong>配信が終わってから集計を開くのではなく、その場で順番に並びます。</li>
-              <li><strong>人ごとに違う声で読み上げ</strong>同じ人はいつ来ても同じ声。声だけでだれか分かります（特許出願中）。</li>
-              <li><strong>配信が「会場」になる</strong>来てくれた人がアイコンで並び、しゃべると吹き出しが出ます。</li>
-            </ul>
+            <p class="lp-sb-sub">配信しているその場で効くものを中心に、毎日少しずつ良くしています。</p>
             <div class="lp-sb-benefits">
               <article class="lp-sb-card">
                 <h3><span>読み上げ</span>この人は先に読む、この人は読まない、を選べる</h3>
@@ -5929,6 +5981,7 @@
               <article class="lp-sb-card">
                 <h3><span>マーケ分析レポート（サポーター）</span>YouTube の動画も、1 ファイルで振り返れる</h3>
                 <p>YouTube の動画でも、マーケ分析レポートを開けるようになりました。動画の題・チャンネル・登録者数・概要に加えて、見ていたときに右に出ていた関連動画も、題とリンクつきの表で入ります。</p>
+                <p>ポップアップの「ユニーク利用者」とレポートの「コメントした人」が、同じ数になるようそろえました（v0.1.2510）。</p>
                 <p>レポートはサポーター（月額 980 円／年額 9,800 円・税込）の機能で、初めて開いた日から 14 日間は無料で試せます。記録・読み上げ・会場は今までどおり無料です。<a href="#supporter-pricing">料金を見る</a></p>
               </article>
             </div>
@@ -6710,7 +6763,7 @@
 
 
 
-      <section class="section" id="lp-whats-new" aria-labelledby="lp-whats-new-heading" data-whats-new-version="0.1.2477">
+      <section class="section" id="lp-whats-new" aria-labelledby="lp-whats-new-heading" data-whats-new-version="0.1.2544">
 
         <div class="shell">
           <div class="board lp-whats-new-box">
@@ -6718,16 +6771,86 @@
               <h2 id="lp-whats-new-heading">この版で変わったこと</h2>
               <p class="lp-whats-new-box__lead">
 
-                <a class="lp-whats-new-box__ver" href="/changelog.html#v0.1.2477"><strong>v0.1.2477</strong></a>
-                <span data-whats-new-summary>読み上げの声の覚え書きが増え続けないようにしました</span>
+                <a class="lp-whats-new-box__ver" href="/changelog.html#v0.1.2544"><strong>v0.1.2544</strong></a>
+                <span data-whats-new-summary>「1」「2」で答えた人数をその場で数えます</span>
               </p>
             </div>
                                     <ul class="lp-whats-new-box__items" data-whats-new-items>
-              <li>コメントした人ごとの読み上げの声を、最近来た人だけ覚えるようにしました(長く使っても重くなりません)</li>
-              <li>前から使っている人の声はそのままで、しばらく来ていない人も同じ声で読まれます</li>
+              <li>配信中に「1」「2」「A」などだけを送った人を、1人1票で数えて「答えの集計」として出します</li>
+              <li>会場では場の空気の1行の先頭に「答え 1番 12人／2番 8人」のように出ます</li>
+              <li>同じ一文を何人もが送る弾幕は「弾幕『○○』12人」のように別に出し、いまの話題には混ぜません</li>
+              <li>いまの話題は、使った人の多い言葉と直近で増えた言葉から選びます。同じ人の連投は1人と数えます</li>
+              <li>会場では場の空気の1行にまとめ、「ほか」の中に同じ言葉を並べるのをやめました</li>
             </ul>
             <p class="lp-whats-new-recent-lead">直近の版</p>
             <ul class="lp-whats-new-recent">
+              <li data-whats-new-recent="0.1.2543"><a href="/changelog.html#v0.1.2543"><strong>v0.1.2543</strong></a> マーケHTMLのフォロワーの呼び方をサービスに合わせました</li>
+              <li data-whats-new-recent="0.1.2542"><a href="/changelog.html#v0.1.2542"><strong>v0.1.2542</strong></a> ボタンに押すと何が起きるかの説明が付きました</li>
+              <li data-whats-new-recent="0.1.2541"><a href="/changelog.html#v0.1.2541"><strong>v0.1.2541</strong></a> 会場の顔の列と送信ボタンを窓の幅に合わせました</li>
+              <li data-whats-new-recent="0.1.2540"><a href="/changelog.html#v0.1.2540"><strong>v0.1.2540</strong></a> 右下の鉛筆ボタンですぐコメントを書けます</li>
+              <li data-whats-new-recent="0.1.2539"><a href="/changelog.html#v0.1.2539"><strong>v0.1.2539</strong></a> どの窓の大きさでも文字が読みやすくなりました</li>
+              <li data-whats-new-recent="0.1.2538"><a href="/changelog.html#v0.1.2538"><strong>v0.1.2538</strong></a> 会場の顔がちかちかしにくくなりました</li>
+              <li data-whats-new-recent="0.1.2537"><a href="/changelog.html#v0.1.2537"><strong>v0.1.2537</strong></a> 応援件数の順位と取れた人に影響力の数字</li>
+              <li data-whats-new-recent="0.1.2536"><a href="/changelog.html#v0.1.2536"><strong>v0.1.2536</strong></a> 返信した人の顔を大きくし、押すとその人へ</li>
+              <li data-whats-new-recent="0.1.2535"><a href="/changelog.html#v0.1.2535"><strong>v0.1.2535</strong></a> YouTube の顔に影響力の数字が出るように</li>
+              <li data-whats-new-recent="0.1.2534"><a href="/changelog.html#v0.1.2534"><strong>v0.1.2534</strong></a> 共有カードの画像が安定して出るようになりました</li>
+              <li data-whats-new-recent="0.1.2533"><a href="/changelog.html#v0.1.2533"><strong>v0.1.2533</strong></a> 横の欄(POP)の右はしに縦スクロールバーを見えるように戻した</li>
+              <li data-whats-new-recent="0.1.2532"><a href="/changelog.html#v0.1.2532"><strong>v0.1.2532</strong></a> 会場や横の欄から送るとき、ときどき文字が入らない不具合を直しました</li>
+              <li data-whats-new-recent="0.1.2531"><a href="/changelog.html#v0.1.2531"><strong>v0.1.2531</strong></a> 会場fallbackでもギフト・広告の応援者を表示</li>
+              <li data-whats-new-recent="0.1.2530"><a href="/changelog.html#v0.1.2530"><strong>v0.1.2530</strong></a> 会場はコメントした人が主役に。下は発言欄と「ほか」だけになりました</li>
+              <li data-whats-new-recent="0.1.2529"><a href="/changelog.html#v0.1.2529"><strong>v0.1.2529</strong></a> 登録者数・フォロワー数の表示漏れを直し Kick にも対応しました</li>
+              <li data-whats-new-recent="0.1.2528"><a href="/changelog.html#v0.1.2528"><strong>v0.1.2528</strong></a> 会場を上の持ち手で動かせるようになりました</li>
+              <li data-whats-new-recent="0.1.2527"><a href="/changelog.html#v0.1.2527"><strong>v0.1.2527</strong></a> コメビュを開いても会場の下の操作が押せます</li>
+              <li data-whats-new-recent="0.1.2526"><a href="/changelog.html#v0.1.2526"><strong>v0.1.2526</strong></a> 大きな記録でも送った直後の「送信中」の行が出ます</li>
+              <li data-whats-new-recent="0.1.2525"><a href="/changelog.html#v0.1.2525"><strong>v0.1.2525</strong></a> 動画のマーケレポートを横の欄とそろえ、コメントした人の人数を出す</li>
+              <li data-whats-new-recent="0.1.2524"><a href="/changelog.html#v0.1.2524"><strong>v0.1.2524</strong></a> 横の欄で番組の情報が後から届いても時刻を直します</li>
+              <li data-whats-new-recent="0.1.2523"><a href="/changelog.html#v0.1.2523"><strong>v0.1.2523</strong></a> コメビュの新着と会場の発言一覧も時刻を直します</li>
+              <li data-whats-new-recent="0.1.2522"><a href="/changelog.html#v0.1.2522"><strong>v0.1.2522</strong></a> 公式番組の昔のコメントの時刻が10分遅れなくなりました</li>
+              <li data-whats-new-recent="0.1.2521"><a href="/changelog.html#v0.1.2521"><strong>v0.1.2521</strong></a> モデレーターが消したYouTubeコメントを数えない</li>
+              <li data-whats-new-recent="0.1.2520"><a href="/changelog.html#v0.1.2520"><strong>v0.1.2520</strong></a> 漫画版と横の欄の来場をレポートと同じ決まりにします</li>
+              <li data-whats-new-recent="0.1.2519"><a href="/changelog.html#v0.1.2519"><strong>v0.1.2519</strong></a> コメント数をどの画面でも同じ決まりで数えます</li>
+              <li data-whats-new-recent="0.1.2518"><a href="/changelog.html#v0.1.2518"><strong>v0.1.2518</strong></a> 来場者数をどの画面でも同じ決まりで数えます</li>
+              <li data-whats-new-recent="0.1.2517"><a href="/changelog.html#v0.1.2517"><strong>v0.1.2517</strong></a> メディアキットの同接と来場を分析レポートとそろえました</li>
+              <li data-whats-new-recent="0.1.2516"><a href="/changelog.html#v0.1.2516"><strong>v0.1.2516</strong></a> ギフトサブの時刻と単位を見やすくしました</li>
+              <li data-whats-new-recent="0.1.2515"><a href="/changelog.html#v0.1.2515"><strong>v0.1.2515</strong></a> マーケ分析のギフトサブの数を横の欄にそろえました</li>
+              <li data-whats-new-recent="0.1.2514"><a href="/changelog.html#v0.1.2514"><strong>v0.1.2514</strong></a> YouTube のマーケ分析のメンバーギフトを横の欄の数にそろえました</li>
+              <li data-whats-new-recent="0.1.2513"><a href="/changelog.html#v0.1.2513"><strong>v0.1.2513</strong></a> マーケ分析で配信者本人を数えないようにしました</li>
+              <li data-whats-new-recent="0.1.2512"><a href="/changelog.html#v0.1.2512"><strong>v0.1.2512</strong></a> マーケ分析の長さの名前をレポートとそろえました</li>
+              <li data-whats-new-recent="0.1.2511"><a href="/changelog.html#v0.1.2511"><strong>v0.1.2511</strong></a> マーケ分析の広告ptが横の欄とそろいました</li>
+              <li data-whats-new-recent="0.1.2510"><a href="/changelog.html#v0.1.2510"><strong>v0.1.2510</strong></a> ポップアップとレポートの人数・件数がそろいました</li>
+              <li data-whats-new-recent="0.1.2509"><a href="/changelog.html#v0.1.2509"><strong>v0.1.2509</strong></a> レポートの総コメント数がマーケ分析とそろいました</li>
+              <li data-whats-new-recent="0.1.2508"><a href="/changelog.html#v0.1.2508"><strong>v0.1.2508</strong></a> 大きな配信でギフトの送り主が数から消えないように</li>
+              <li data-whats-new-recent="0.1.2507"><a href="/changelog.html#v0.1.2507"><strong>v0.1.2507</strong></a> 大きな配信でギフトと過去ログの古い分が消えないように</li>
+              <li data-whats-new-recent="0.1.2506"><a href="/changelog.html#v0.1.2506"><strong>v0.1.2506</strong></a> 前の配信の取り置きコメントも書き出しに出るように</li>
+              <li data-whats-new-recent="0.1.2505"><a href="/changelog.html#v0.1.2505"><strong>v0.1.2505</strong></a> 分かっている人数を顔と席に出します</li>
+              <li data-whats-new-recent="0.1.2504"><a href="/changelog.html#v0.1.2504"><strong>v0.1.2504</strong></a> 保存が混み合っても古いコメントが消えないように</li>
+              <li data-whats-new-recent="0.1.2503"><a href="/changelog.html#v0.1.2503"><strong>v0.1.2503</strong></a> 保存が混み合った時のギフトが消えないように</li>
+              <li data-whats-new-recent="0.1.2502"><a href="/changelog.html#v0.1.2502"><strong>v0.1.2502</strong></a> ギフト取得の詰まり警告と時間帯の図を直しました</li>
+              <li data-whats-new-recent="0.1.2501"><a href="/changelog.html#v0.1.2501"><strong>v0.1.2501</strong></a> メディアキットの応援者から配信者本人を外しました</li>
+              <li data-whats-new-recent="0.1.2500"><a href="/changelog.html#v0.1.2500"><strong>v0.1.2500</strong></a> 応援タイムラインの「◯日前」の誤表示を直しました</li>
+              <li data-whats-new-recent="0.1.2499"><a href="/changelog.html#v0.1.2499"><strong>v0.1.2499</strong></a> 数字が無い欄は会場に出さないようにしました</li>
+              <li data-whats-new-recent="0.1.2498"><a href="/changelog.html#v0.1.2498"><strong>v0.1.2498</strong></a> 公式番組のコメント時刻の10分ずれを直しました</li>
+              <li data-whats-new-recent="0.1.2497"><a href="/changelog.html#v0.1.2497"><strong>v0.1.2497</strong></a> パソコンの声のとき VOICEVOX の案内を出します</li>
+              <li data-whats-new-recent="0.1.2496"><a href="/changelog.html#v0.1.2496"><strong>v0.1.2496</strong></a> 会場に縦のスクロールバーを付けました</li>
+              <li data-whats-new-recent="0.1.2495"><a href="/changelog.html#v0.1.2495"><strong>v0.1.2495</strong></a> YouTube で消されたコメントがすぐ一覧から外れます</li>
+              <li data-whats-new-recent="0.1.2494"><a href="/changelog.html#v0.1.2494"><strong>v0.1.2494</strong></a> YouTube で消されたコメントを数えなくなります</li>
+              <li data-whats-new-recent="0.1.2493"><a href="/changelog.html#v0.1.2493"><strong>v0.1.2493</strong></a> YouTube のメンバーギフトを件数で数えます</li>
+              <li data-whats-new-recent="0.1.2492"><a href="/changelog.html#v0.1.2492"><strong>v0.1.2492</strong></a> アーカイブのチャットの横の欄の書き出しの時刻を直しました</li>
+              <li data-whats-new-recent="0.1.2491"><a href="/changelog.html#v0.1.2491"><strong>v0.1.2491</strong></a> 会場をマウスなしでも動かせるようになりました</li>
+              <li data-whats-new-recent="0.1.2490"><a href="/changelog.html#v0.1.2490"><strong>v0.1.2490</strong></a> 下や上に出たコメントを匿名と数えなくなりました</li>
+              <li data-whats-new-recent="0.1.2489"><a href="/changelog.html#v0.1.2489"><strong>v0.1.2489</strong></a> プレミアム会員と一般会員の印を正しく付けます</li>
+              <li data-whats-new-recent="0.1.2488"><a href="/changelog.html#v0.1.2488"><strong>v0.1.2488</strong></a> 通信で届いたコメントに184と会員種別の印を残します</li>
+              <li data-whats-new-recent="0.1.2487"><a href="/changelog.html#v0.1.2487"><strong>v0.1.2487</strong></a> 画面で先に読んだコメントも公式の本文と時刻に直ります</li>
+              <li data-whats-new-recent="0.1.2486"><a href="/changelog.html#v0.1.2486"><strong>v0.1.2486</strong></a> 背面での過去ログ取得で一部の行が消える問題を直しました</li>
+              <li data-whats-new-recent="0.1.2485"><a href="/changelog.html#v0.1.2485"><strong>v0.1.2485</strong></a> ポップアップの人数がレポートと同じ数になりました</li>
+              <li data-whats-new-recent="0.1.2484"><a href="/changelog.html#v0.1.2484"><strong>v0.1.2484</strong></a> レポートとマーケ分析のコメント速度と区間をそろえました</li>
+              <li data-whats-new-recent="0.1.2483"><a href="/changelog.html#v0.1.2483"><strong>v0.1.2483</strong></a> 前回の配信の同時接続が、配信中の一番多い数に</li>
+              <li data-whats-new-recent="0.1.2482"><a href="/changelog.html#v0.1.2482"><strong>v0.1.2482</strong></a> きらめきの賞のかよい/はじまりを同じ配信者だけで判定</li>
+              <li data-whats-new-recent="0.1.2481"><a href="/changelog.html#v0.1.2481"><strong>v0.1.2481</strong></a> フォロワー数の正確な数が概数に負けないように</li>
+              <li data-whats-new-recent="0.1.2480"><a href="/changelog.html#v0.1.2480"><strong>v0.1.2480</strong></a> 「1万2345」のような数を少なく読まないように</li>
+              <li data-whats-new-recent="0.1.2479"><a href="/changelog.html#v0.1.2479"><strong>v0.1.2479</strong></a> 届かなかった送信が「送信中」のまま残らないようにしました</li>
+              <li data-whats-new-recent="0.1.2478"><a href="/changelog.html#v0.1.2478"><strong>v0.1.2478</strong></a> 時間切れの送信で他人のコメントに自分の印が付く不具合を直しました</li>
+              <li data-whats-new-recent="0.1.2477"><a href="/changelog.html#v0.1.2477"><strong>v0.1.2477</strong></a> 読み上げの声の覚え書きが増え続けないようにしました</li>
               <li data-whats-new-recent="0.1.2476"><a href="/changelog.html#v0.1.2476"><strong>v0.1.2476</strong></a> YouTube版で見た配信の数だけ保存が増えるのを止める</li>
               <li data-whats-new-recent="0.1.2475"><a href="/changelog.html#v0.1.2475"><strong>v0.1.2475</strong></a> 前に記録した配信も、増えた人数を配信中の分で出す</li>
               <li data-whats-new-recent="0.1.2474"><a href="/changelog.html#v0.1.2474"><strong>v0.1.2474</strong></a> あとから開いた配信の人数を増えた人数に混ぜない</li>
@@ -6783,73 +6906,6 @@
               <li data-whats-new-recent="0.1.2424"><a href="/changelog.html#v0.1.2424"><strong>v0.1.2424</strong></a> 録画を開いた横の欄が、そのサービスの見出しで出ます</li>
               <li data-whats-new-recent="0.1.2423"><a href="/changelog.html#v0.1.2423"><strong>v0.1.2423</strong></a> ギフト・広告・コメントの総合ランキングを公開</li>
               <li data-whats-new-recent="0.1.2422"><a href="/changelog.html#v0.1.2422"><strong>v0.1.2422</strong></a> 終わった配信の会場でも記録の件数が出ます</li>
-              <li data-whats-new-recent="0.1.2421"><a href="/changelog.html#v0.1.2421"><strong>v0.1.2421</strong></a> 顔の画像が遅く届いても本人の顔に戻るようにしました</li>
-              <li data-whats-new-recent="0.1.2420"><a href="/changelog.html#v0.1.2420"><strong>v0.1.2420</strong></a> 気持ちの色を目にやさしく見やすくしました</li>
-              <li data-whats-new-recent="0.1.2419"><a href="/changelog.html#v0.1.2419"><strong>v0.1.2419</strong></a> 来たばかりの匿名さんの番号もすぐ正しくなります</li>
-              <li data-whats-new-recent="0.1.2418"><a href="/changelog.html#v0.1.2418"><strong>v0.1.2418</strong></a> 赤と青の色分けで拾える言葉が増えました</li>
-              <li data-whats-new-recent="0.1.2417"><a href="/changelog.html#v0.1.2417"><strong>v0.1.2417</strong></a> 動画の再生回数を正しい名前で出す</li>
-              <li data-whats-new-recent="0.1.2416"><a href="/changelog.html#v0.1.2416"><strong>v0.1.2416</strong></a> 灰のコメントを1行にして赤と青を見やすくした</li>
-              <li data-whats-new-recent="0.1.2415"><a href="/changelog.html#v0.1.2415"><strong>v0.1.2415</strong></a> 部品の検査がフォルダの奥まで届くようになりました</li>
-              <li data-whats-new-recent="0.1.2414"><a href="/changelog.html#v0.1.2414"><strong>v0.1.2414</strong></a> 直した言葉の色をこのPCだけが覚えるようになりました</li>
-              <li data-whats-new-recent="0.1.2413"><a href="/changelog.html#v0.1.2413"><strong>v0.1.2413</strong></a> 場の空気のバーに3人の顔と今の位置を出した</li>
-              <li data-whats-new-recent="0.1.2412"><a href="/changelog.html#v0.1.2412"><strong>v0.1.2412</strong></a> 場の空気が画面ごとにずれるのを直しました</li>
-              <li data-whats-new-recent="0.1.2411"><a href="/changelog.html#v0.1.2411"><strong>v0.1.2411</strong></a> 配信中にその場で BAN・タイムアウト</li>
-              <li data-whats-new-recent="0.1.2410"><a href="/changelog.html#v0.1.2410"><strong>v0.1.2410</strong></a> 人ごとのポジティブ・ネガティブが分かるように</li>
-              <li data-whats-new-recent="0.1.2409"><a href="/changelog.html#v0.1.2409"><strong>v0.1.2409</strong></a> 配信で話した内容を文字にして振り返れます</li>
-              <li data-whats-new-recent="0.1.2408"><a href="/changelog.html#v0.1.2408"><strong>v0.1.2408</strong></a> 場の空気が赤と青の温度計で一目で分かるように</li>
-              <li data-whats-new-recent="0.1.2407"><a href="/changelog.html#v0.1.2407"><strong>v0.1.2407</strong></a> ニコ動の「全部読む」が途中で止まらなくなりました</li>
-              <li data-whats-new-recent="0.1.2406"><a href="/changelog.html#v0.1.2406"><strong>v0.1.2406</strong></a> ニコ動の古いコメントを読み飛ばさなくなりました</li>
-              <li data-whats-new-recent="0.1.2405"><a href="/changelog.html#v0.1.2405"><strong>v0.1.2405</strong></a> 動画・録画のコメントを最後まで読みます</li>
-              <li data-whats-new-recent="0.1.2404"><a href="/changelog.html#v0.1.2404"><strong>v0.1.2404</strong></a> 会場の欄に下の文字が透けて重なるのを直しました</li>
-              <li data-whats-new-recent="0.1.2403"><a href="/changelog.html#v0.1.2403"><strong>v0.1.2403</strong></a> 横の欄を上へ戻すとき引っかかるのを直しました</li>
-              <li data-whats-new-recent="0.1.2402"><a href="/changelog.html#v0.1.2402"><strong>v0.1.2402</strong></a> 更新のときに拡張ページへエラーが出ないように</li>
-              <li data-whats-new-recent="0.1.2401"><a href="/changelog.html#v0.1.2401"><strong>v0.1.2401</strong></a> 人の多い配信で顔が揺れてちらつくのを直しました</li>
-              <li data-whats-new-recent="0.1.2400"><a href="/changelog.html#v0.1.2400"><strong>v0.1.2400</strong></a> 配信者と題を横の欄の一番上に出しました</li>
-              <li data-whats-new-recent="0.1.2399"><a href="/changelog.html#v0.1.2399"><strong>v0.1.2399</strong></a> 視聴者数が急に増えた時間帯を確かめられます</li>
-              <li data-whats-new-recent="0.1.2398"><a href="/changelog.html#v0.1.2398"><strong>v0.1.2398</strong></a> 顔の「+N件」が全員に付く不具合を直しました</li>
-              <li data-whats-new-recent="0.1.2397"><a href="/changelog.html#v0.1.2397"><strong>v0.1.2397</strong></a> 会場の顔にも返信の数が出るようにしました</li>
-              <li data-whats-new-recent="0.1.2396"><a href="/changelog.html#v0.1.2396"><strong>v0.1.2396</strong></a> 動画の読み込み完了が分かり、終わると音が鳴ります</li>
-              <li data-whats-new-recent="0.1.2395"><a href="/changelog.html#v0.1.2395"><strong>v0.1.2395</strong></a> 反応の多い人の顔に枠が付き、ひと目で分かります</li>
-              <li data-whats-new-recent="0.1.2394"><a href="/changelog.html#v0.1.2394"><strong>v0.1.2394</strong></a> 記録が多い配信で横の欄の話題の計算を軽くしました</li>
-              <li data-whats-new-recent="0.1.2393"><a href="/changelog.html#v0.1.2393"><strong>v0.1.2393</strong></a> 記録が混んでいてもコメビュの非表示がすぐ効くように</li>
-              <li data-whats-new-recent="0.1.2392"><a href="/changelog.html#v0.1.2392"><strong>v0.1.2392</strong></a> 記録の内訳を各サービスの言葉で分けました</li>
-              <li data-whats-new-recent="0.1.2391"><a href="/changelog.html#v0.1.2391"><strong>v0.1.2391</strong></a> 記録が多い配信で横の欄がさらに軽くなりました</li>
-              <li data-whats-new-recent="0.1.2390"><a href="/changelog.html#v0.1.2390"><strong>v0.1.2390</strong></a> スマホのホーム画面アイコンの指定を整えました</li>
-              <li data-whats-new-recent="0.1.2389"><a href="/changelog.html#v0.1.2389"><strong>v0.1.2389</strong></a> 横の欄のスクロール保護と数値・動画コメント表示を改善しました</li>
-              <li data-whats-new-recent="0.1.2388"><a href="/changelog.html#v0.1.2388"><strong>v0.1.2388</strong></a> 会場の観客の絵を別の処理で描くようにしました</li>
-              <li data-whats-new-recent="0.1.2387"><a href="/changelog.html#v0.1.2387"><strong>v0.1.2387</strong></a> 別窓の会場で最初からそのサービスの数字を出します</li>
-              <li data-whats-new-recent="0.1.2386"><a href="/changelog.html#v0.1.2386"><strong>v0.1.2386</strong></a> マーケ分析レポートがサービスに合った言葉で出ます</li>
-              <li data-whats-new-recent="0.1.2385"><a href="/changelog.html#v0.1.2385"><strong>v0.1.2385</strong></a> ライブ中の記録件数が上下しなくなりました</li>
-              <li data-whats-new-recent="0.1.2384"><a href="/changelog.html#v0.1.2384"><strong>v0.1.2384</strong></a> 更新の反映手順を整え、最新版を安定して届けられるようにしました</li>
-              <li data-whats-new-recent="0.1.2383"><a href="/changelog.html#v0.1.2383"><strong>v0.1.2383</strong></a> にぎやかな配信でもコメビュの件数がずれません</li>
-              <li data-whats-new-recent="0.1.2382"><a href="/changelog.html#v0.1.2382"><strong>v0.1.2382</strong></a> 公式ランキングを実際のページの表示に合わせました</li>
-              <li data-whats-new-recent="0.1.2381"><a href="/changelog.html#v0.1.2381"><strong>v0.1.2381</strong></a> コメビュで付けたニックネームとラベルが一覧に出るように</li>
-              <li data-whats-new-recent="0.1.2380"><a href="/changelog.html#v0.1.2380"><strong>v0.1.2380</strong></a> サポーターのコードを入れたとき確認中と分かるように</li>
-              <li data-whats-new-recent="0.1.2379"><a href="/changelog.html#v0.1.2379"><strong>v0.1.2379</strong></a> 配信コメントの読み間違いを減らしました</li>
-              <li data-whats-new-recent="0.1.2378"><a href="/changelog.html#v0.1.2378"><strong>v0.1.2378</strong></a> ミクチャ・SHOWROOM等の表示を実際の配信に合わせました</li>
-              <li data-whats-new-recent="0.1.2377"><a href="/changelog.html#v0.1.2377"><strong>v0.1.2377</strong></a> VOICEVOX が無くても PC の声で読み上げます</li>
-              <li data-whats-new-recent="0.1.2376"><a href="/changelog.html#v0.1.2376"><strong>v0.1.2376</strong></a> 入れた直後に使い方が分かるようにしました</li>
-              <li data-whats-new-recent="0.1.2375"><a href="/changelog.html#v0.1.2375"><strong>v0.1.2375</strong></a> 動画のコメントを下まで送ると続きも読みます</li>
-              <li data-whats-new-recent="0.1.2374"><a href="/changelog.html#v0.1.2374"><strong>v0.1.2374</strong></a> YouTube のハイプと関連欄のライブ件数を出せるようにしました</li>
-              <li data-whats-new-recent="0.1.2372"><a href="/changelog.html#v0.1.2372"><strong>v0.1.2372</strong></a> YouTube など大人数の会場が固まりにくくなりました</li>
-              <li data-whats-new-recent="0.1.2369"><a href="/changelog.html#v0.1.2369"><strong>v0.1.2369</strong></a> Twitch録画の続き読み込みと、コメントごとの話題の印</li>
-              <li data-whats-new-recent="0.1.2366"><a href="/changelog.html#v0.1.2366"><strong>v0.1.2366</strong></a> ふわっちの配信履歴でも、会場にコメントした人が並ぶように</li>
-              <li data-whats-new-recent="0.1.2365"><a href="/changelog.html#v0.1.2365"><strong>v0.1.2365</strong></a> Twitch の録画で会場にすぐ人が並び、動画の会場にも話題の1行バー</li>
-              <li data-whats-new-recent="0.1.2364"><a href="/changelog.html#v0.1.2364"><strong>v0.1.2364</strong></a> 失敗のあと続きを読み直し、画面の読み取りを小分けに</li>
-              <li data-whats-new-recent="0.1.2363"><a href="/changelog.html#v0.1.2363"><strong>v0.1.2363</strong></a> ライブ会場の気持ちの色分けと、口コミのような1行の空気バーを整えました</li>
-              <li data-whats-new-recent="0.1.2360"><a href="/changelog.html#v0.1.2360"><strong>v0.1.2360</strong></a> 内部の検査を強化しました</li>
-              <li data-whats-new-recent="0.1.2359"><a href="/changelog.html#v0.1.2359"><strong>v0.1.2359</strong></a> 動画の会場が開いてすぐ並び、最後まで増えるように</li>
-              <li data-whats-new-recent="0.1.2358"><a href="/changelog.html#v0.1.2358"><strong>v0.1.2358</strong></a> 品質の自動確認を足しました</li>
-              <li data-whats-new-recent="0.1.2357"><a href="/changelog.html#v0.1.2357"><strong>v0.1.2357</strong></a> 内部テストの追加のみ。動作の変更はありません</li>
-              <li data-whats-new-recent="0.1.2356"><a href="/changelog.html#v0.1.2356"><strong>v0.1.2356</strong></a> 内部テストを追加しました</li>
-              <li data-whats-new-recent="0.1.2355"><a href="/changelog.html#v0.1.2355"><strong>v0.1.2355</strong></a> テストの追加</li>
-              <li data-whats-new-recent="0.1.2353"><a href="/changelog.html#v0.1.2353"><strong>v0.1.2353</strong></a> 紹介ページの本文を更新しました</li>
-              <li data-whats-new-recent="0.1.2352"><a href="/changelog.html#v0.1.2352"><strong>v0.1.2352</strong></a> 内部テストを強化しました</li>
-              <li data-whats-new-recent="0.1.2351"><a href="/changelog.html#v0.1.2351"><strong>v0.1.2351</strong></a> マーケ分析レポートの割合と記録時刻の計算を改善しました</li>
-              <li data-whats-new-recent="0.1.2348"><a href="/changelog.html#v0.1.2348"><strong>v0.1.2348</strong></a> 全サービスのギフト・メンバー・サブスク自動文の色分け除外を拡張</li>
-              <li data-whats-new-recent="0.1.2347"><a href="/changelog.html#v0.1.2347"><strong>v0.1.2347</strong></a> 内部テストを強化しました</li>
-              <li data-whats-new-recent="0.1.2346"><a href="/changelog.html#v0.1.2346"><strong>v0.1.2346</strong></a> 最新版への更新内容をそろえました</li>
-              <li data-whats-new-recent="0.1.2345"><a href="/changelog.html#v0.1.2345"><strong>v0.1.2345</strong></a> マーケ分析レポートに、全体の何%とギフトの割合を戻す</li>
             </ul>
             <p class="lp-whats-new-all"><a href="/changelog.html">すべての版の更新履歴を見る</a>（版番号ごとに決まった場所があります）</p>
           </div>
@@ -11312,7 +11368,7 @@
 
     <script src="assets/js/app-store-badges.js"></script>
 
-    <script src="assets/js/site-chrome-lp.js" data-part="footer" data-base="" data-version="0.1.2477"></script>
+    <script src="assets/js/site-chrome-lp.js" data-part="footer" data-base="" data-version="0.1.2544"></script>
 
     <button type="button" id="lp-bgm-toggle" aria-label="音を再生">&#9835;</button>
 

@@ -13,10 +13,11 @@ describe('Twitch / Kick の送信と会場モードボタンの被り回避', ()
     for (const file of ['tw-content-entry.js', 'kick-content-entry.js']) {
       const src = readYt(file);
       expect(src).toContain("from '../../src/lib/chat/slateEditableInsert.js'");
-      expect(src).toContain('insertTextIntoSlateEditable(input, text)');
-      expect(src).toContain('slateEditableLooksAccepted(input, text)');
+      expect(src).toContain('insertTextIntoChatEditableAsync(input, text, { sleep })');
+      expect(src).toContain('chatEditableHasExactText(input, text)');
       expect(src).not.toMatch(/input\.textContent\s*=\s*text/);
       expect(src).toContain("reason: 'value-not-set'");
+      expect(src).toContain('reason: inserted.reason');
     }
   });
 

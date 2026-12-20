@@ -126,3 +126,14 @@ describe('buildTopSupportRankLinesHtml', () => {
     expect(buildTopSupportRankLinesHtml(null)).toBe('');
   });
 });
+
+describe('影響力の人数', () => {
+  const base = { count: 3, userKey: '55462986', isUnknown: false, placeNumber: 1, hasAccent: false, accentColorCss: null, thumbSrc: 'x.png', idTitle: '55462986', idShort: '55462986', nameLine: 'kent_110', fullLabelForTitle: 'kent_110' };
+  it('人数がある人は顔に札を付ける', () => {
+    expect(buildTopSupportRankLinesHtml([{ ...base, influenceLabel: '8' }])).toContain('<span class="nl-influence-tag is-quiet">8</span>');
+    expect(buildTopSupportRankLinesHtml([{ ...base, influenceLabel: '1.2万', influenceGold: true }])).toContain('<span class="nl-influence-tag">1.2万</span>');
+  });
+  it('人数が無い人は札を付けない', () => {
+    expect(buildTopSupportRankLinesHtml([base])).not.toContain('nl-influence-tag');
+  });
+});

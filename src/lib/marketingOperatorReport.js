@@ -5,6 +5,7 @@
  */
 
 import { toEpochMs } from './timeAuthority.js';
+import { influenceKeysForPerson, readInfluenceCount, formatInfluenceCount } from './influentialViewer.js';
 import { isYtPseudoLvShape } from './youtube/ytPseudoLv.js';
 import { isSiteDefaultSilhouetteUrl } from './avatarFallbackFromUrl.js';
 import { isMarketingSupportRow, speechCommentsForMarketing } from './marketingAggregate.js';
@@ -25,6 +26,7 @@ import {
   resolveAudienceWholeSize,
 } from './audienceEngagementGap.js';
 import { isTwLogin } from './twitch/twIrcParse.js';
+import { isStoredComment184 } from './nicoAnonymousDisplay.js';
 import { isKickSlug } from './kick/kickChatParse.js';
 
 
@@ -47,7 +49,10 @@ export const OPERATOR_SECTION_ORDER = Object.freeze([
 function uidOf(c) {
   if (!c || typeof c !== 'object') return '';
   const row = /** @type {any} */ (c);
-  if (row.is184 === true || row.isAnonymous === true) return '';
+  if (row.isAnonymous === true) return '';
+  // is184 の印は見ない: userId があれば人の鍵は userId(匿名 a: もこの配信の中では同じ人)。
+  // 旧い取り込みは表示位置(下・上)を is184 と読み、数値 ID の人にも印を付けていた(2026-12-15)。
+  // userId の無い行は印があっても無くても '' で、保存行の正本 isStoredComment184 と食い違わない。
   return String(row.userId || row.ytChannelId || row.channelId || '').trim();
 }
 
@@ -127,8 +132,11 @@ function isOperatorPersonComparable(person) {
   if (!person || typeof person !== 'object') return false;
   if (person.comparable === true) return true;
   if (person.comparable === false) return false;
-  if (person.is184 === true || person.isAnonymous === true) return false;
+  if (person.isAnonymous === true) return false;
   const uid = String(person.uid || person.userId || person.ytChannelId || person.channelId || '').trim();
+  // is184 の印は userId と照らして使う(保存行の正本 isStoredComment184)。数値 ID に残った旧い印
+  // (表示位置の読み違い・2026-12-15)では「匿名」にしない。印は通信のニコ生の行にしか付かない。
+  if (person.is184 === true && isStoredComment184({ userId: uid, is184: true })) return false;
   return !!uid && !uid.startsWith('__row:');
 }
 
@@ -536,6 +544,33 @@ export function inferOperatorPlatform(input) {
   return given;
 }
 
+
+/**
+ * 2026-12-17: コメントした人の登録者数・フォロワー数（控え nls_influence_v1 にあるときだけ。無ければ空で、数は作らない）。
+ * @param {{ uid?: string, login?: string, comments?: any[] }} p
+ * @param {unknown} cache
+ * @param {string} platformId
+ */
+function commenterFollowerLabel(p, cache, platformId) {
+  if (!cache || typeof cache !== 'object') return '';
+  const keys = [];
+  const add = (/** @type {string[]} */ ks) => { for (const k of ks) if (k && !keys.includes(k)) keys.push(k); };
+  add(influenceKeysForPerson({ userId: p.uid, login: p.login }));
+  for (const c of Array.isArray(p.comments) ? p.comments : []) {
+    add(influenceKeysForPerson({ userId: c?.userId, channelId: c?.channelId, ytChannelId: c?.ytChannelId, login: c?.login }));
+  }
+  for (const k of keys) {
+    const n = readInfluenceCount(/** @type {any} */ (cache), k, Date.now());
+    if (typeof n === 'number') {
+      const label = formatInfluenceCount(n);
+      if (!label) return '';
+      const noun = platformId === 'youtube' ? '登録者' : 'フォロワー';
+      return `${noun} ${label}`;
+    }
+  }
+  return '';
+}
+
 export function buildOperatorReportModel(input) {
   const liveId = String(input?.liveId || '').trim();
   const platformId = inferOperatorPlatform({ platformId: input?.platformId, comments: input?.comments, liveId }) || 'niconico';
@@ -698,6 +733,7 @@ export function buildOperatorReportModel(input) {
       commentCount: p.comments.filter((c) => !isMarketingSupportRow(c)).length,
       likeTotal: sumKnownLikes(p.comments),
       giftLabel: p.giftRows.length ? summarizeGiftRows(p.giftRows, giftWord, view) : '',
+      followerLabel: commenterFollowerLabel(p, input?.influenceCache, platformId),
       returning: p.returning,
       pending: useReplyThanks && pending.some((t) => t.channelId && uidOf({ userId: t.channelId }) === p.uid),
     }));
@@ -712,7 +748,8 @@ export function buildOperatorReportModel(input) {
   const giftCards = buildGiftCards({ support, giftWord, view, officialGiftPts: input?.officialGiftPts, estimates });
 
   const speechTimes = speech.filter((c) => capturedAtOf(c));
-  const useDayBuckets = isVideo && daySpan(speechTimes) >= 2;
+  // 2026-12-17: 動画・録画は 1 日に収まっていても「何時ごろ」は読んだ時刻で、意味がない。日で出す。
+  const useDayBuckets = isVideo;
   const peaks = useDayBuckets ? dayPeakBuckets(speechTimes) : commentPeakBuckets(speech);
   const peakNote = peaks.length
     ? peakSummary(peaks, useDayBuckets)
@@ -1105,16 +1142,6 @@ function measuredPositiveCount(v) {
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : null;
 }
 
-function daySpan(comments) {
-  const days = new Set();
-  for (const c of comments) {
-    const at = capturedAtOf(c);
-    if (!at) continue;
-    const d = new Date(at);
-    days.add(`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`);
-  }
-  return days.size;
-}
 
 function dayPeakBuckets(comments) {
   /** @type {Map<string, { startAt: number, count: number, label: string }>} */
@@ -1129,7 +1156,12 @@ function dayPeakBuckets(comments) {
     if (!prev) map.set(key, { startAt, count: 1, label: formatDay(startAt) });
     else prev.count += 1;
   }
-  return [...map.values()].sort((a, b) => a.startAt - b.startAt);
+  const out = [...map.values()].sort((a, b) => a.startAt - b.startAt);
+  // 動画のコメントは何年にもわたる。「12月17日」だけだと年が違っても同じ日に見えるので、年をまたぐときは年を付ける。
+  if (out.length && new Date(out[0].startAt).getFullYear() !== new Date(out[out.length - 1].startAt).getFullYear()) {
+    for (const b of out) b.label = `${new Date(b.startAt).getFullYear()}年${b.label}`;
+  }
+  return out;
 }
 
 function peakSummary(buckets, useDay) {

@@ -20,9 +20,11 @@ graph LR
   n_page_intercept --> n_src_lib_comeviewRows_js["lib/comeviewRows.js"]:::shared
   n_page_intercept --> n_src_lib_commentRecord_js["lib/commentRecord.js"]:::shared
   n_page_intercept --> n_src_lib_deriveAvatarUrlFromUid_js["lib/deriveAvatarUrlFromUid.js"]:::shared
+  n_page_intercept --> n_src_lib_influentialViewer_js["lib/influentialViewer.js"]:::shared
   n_page_intercept --> n_src_lib_interceptBinaryTextExtract_js["lib/interceptBinaryTextExtract.js"]
   n_page_intercept --> n_src_lib_interceptViewerJoinSignals_js["lib/interceptViewerJoinSignals.js"]
   n_page_intercept --> n_src_lib_interceptVisitorProbeDebug_js["lib/interceptVisitorProbeDebug.js"]
+  n_page_intercept --> n_src_lib_jaCompoundCount_js["lib/jaCompoundCount.js"]:::shared
   n_page_intercept --> n_src_lib_lengthDelimitedStream_js["lib/lengthDelimitedStream.js"]:::shared
   n_page_intercept --> n_src_lib_ndgrChatRows_js["lib/ndgrChatRows.js"]:::shared
   n_page_intercept --> n_src_lib_ndgrDecode_js["lib/ndgrDecode.js"]:::shared

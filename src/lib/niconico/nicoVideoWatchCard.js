@@ -178,6 +178,8 @@ export function nicoVideoWatchCardHeadHtml(model) {
     pageUrl: ownerPage.pageUrl,
     iconUrl: model.ownerIconUrl,
     followLabel: ownerPage.followLabel,
+    count: model.facts?.followers != null ? { count: model.facts.followers, rounded: false } : null,
+    platform: 'niconico',
     title: model.title,
   });
   if (card) return card;

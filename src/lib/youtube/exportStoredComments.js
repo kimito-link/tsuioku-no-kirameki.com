@@ -4,7 +4,7 @@
  * ニコ生の書き出し束はこの登録を使わない（登録が無ければ null）。
  */
 
-import { ytPostedAtFromClock, ytReplayPostedAt } from './ytPostedAt.js';
+import { ytPostedAtFromClock, ytReplayPostedAt, ytReplayStreamStartedAt } from './ytPostedAt.js';
 
 /** この件数ごとに画面へ制御を返す。10万件でも低スペックのPCを固めない。 */
 export const EXPORT_STORED_MAP_CHUNK = 500;
@@ -55,13 +55,15 @@ function inferPlatformFromChannelId(channelId) {
  * @param {Record<string, unknown>} row
  * @param {number} index
  * @param {string} liveId
+ * @param {{ streamStartedAt?: number }} [opts] streamStartedAt: 配信の開始時刻(リプレイの行の書かれた時刻に使う・0 = 分からない)
  */
-export function exportCommentFromStoredRow(row, index, liveId) {
+export function exportCommentFromStoredRow(row, index, liveId, opts) {
   const at = Number(row?.recordedAt || 0);
+  const start = Number(opts?.streamStartedAt) > 0 ? Number(opts?.streamStartedAt) : Number(row?._streamStartedAt || 0);
   const postedAt = Number(row?.postedAtMs) > 0
     ? Number(row.postedAtMs)
     : row?.replay
-      ? ytReplayPostedAt(String(row?.ts || ''), Number(row?._streamStartedAt || 0), at)
+      ? ytReplayPostedAt(String(row?.ts || ''), start, at)
       : ytPostedAtFromClock(String(row?.ts || ''), at);
   const backfilled = row?.skipVoice === true;
   const capturedAt = (row?.replay && postedAt > 0) || (backfilled && postedAt > 0 && postedAt < at)
@@ -148,8 +150,9 @@ function exportUserId(key) {
  * @param {unknown} rows
  * @param {string} lv
  * @param {() => Promise<void> | void} [pause]
+ * @param {{ streamStartedAt?: number }} [opts] 配信の開始時刻(リプレイの行の書かれた時刻に使う)
  */
-export async function exportCommentsFromStoredRows(rows, lv, pause) {
+export async function exportCommentsFromStoredRows(rows, lv, pause, opts) {
   const list = Array.isArray(rows) ? rows : [];
   const liveId = String(lv || '');
   /** @type {Array<Record<string, unknown>>} */
@@ -159,8 +162,61 @@ export async function exportCommentsFromStoredRows(rows, lv, pause) {
     : () => new Promise((resolve) => { setTimeout(resolve, 0); });
   for (let i = 0; i < list.length; i += 1) {
     const row = /** @type {Record<string, unknown>} */ (list[i] && typeof list[i] === 'object' ? list[i] : {});
-    out[i] = exportCommentFromStoredRow(row, i, liveId);
+    out[i] = exportCommentFromStoredRow(row, i, liveId, opts);
     if ((i + 1) % EXPORT_STORED_MAP_CHUNK === 0 && i + 1 < list.length) await wait();
   }
   return out;
+}
+
+/**
+ * 配信者本人の行の人の ID を、横の欄と同じ配信者の ID(スナップショットの broadcasterUserId)にそろえる。
+ *   書き出しの行の ID はチャンネル(UC… / tw:… など)なので、そのままだと数字の broadcasterUserId と合わず、
+ *   マーケ分析の「総コメント数」「ユニーク」などに配信者本人が入っていた(横の欄・HTML レポートは外している)。
+ *   外す決まりは今までどおり aggregationBroadcasterUserId(ID が同じ行を外す)。ここは ID の書き方だけをそろえる。
+ * @param {Array<Record<string, unknown>>} rows exportCommentsFromStoredRows の結果(中身を書き換える)
+ * @param {{ personKey?: unknown, userId?: unknown } | null | undefined} broadcaster personKey=行の ID(チャンネル)・userId=横の欄の配信者の ID
+ * @returns {Array<Record<string, unknown>>}
+ */
+export function alignBroadcasterUserId(rows, broadcaster) {
+  const list = Array.isArray(rows) ? rows : [];
+  const key = String(broadcaster?.personKey ?? '').trim();
+  const uid = String(broadcaster?.userId ?? '').trim();
+  if (!key || !uid || key === uid) return list;
+  for (const row of list) {
+    if (row && String(row.userId ?? '').trim() === key) row.userId = uid;
+  }
+  return list;
+}
+
+/**
+ * 疑似 lv の書き出しの読み口。保存層の行をそのまま写す(画面用の組み立てを待たない)。
+ * アーカイブのチャットのリプレイの行は、画面と同じ開始時刻で「書かれた時刻」にする(見た時刻にしない)。
+ * 配信者本人の行は、横の欄と同じ配信者の ID にする(broadcasterOf・alignBroadcasterUserId)。
+ * @param {{
+ *   ready: () => Promise<unknown> | unknown,
+ *   videoIdOf: (lv: string) => string,
+ *   readRows: (videoId: string) => Promise<unknown>,
+ *   readSummaries: () => Promise<Record<string, any> | null | undefined> | Record<string, any> | null | undefined,
+ *   broadcasterOf?: (videoId: string) => { personKey?: unknown, userId?: unknown } | null | undefined,
+ * }} deps
+ * @returns {(lv: string) => Promise<Array<Record<string, unknown>> | null>}
+ */
+export function makeYtStoredExportReader(deps) {
+  return async (lv) => {
+    await deps.ready();
+    const vid = deps.videoIdOf(lv);
+    if (!vid) return null;
+    const raw = await deps.readRows(vid);
+    const rows = Array.isArray(raw) ? raw : [];
+    const streamStartedAt = await ytReplayStreamStartedAt(rows, vid, deps.readSummaries);
+    const out = await exportCommentsFromStoredRows(rows, String(lv || ''), undefined, { streamStartedAt });
+    /** @type {{ personKey?: unknown, userId?: unknown } | null | undefined} */
+    let broadcaster = null;
+    try {
+      broadcaster = typeof deps.broadcasterOf === 'function' ? deps.broadcasterOf(vid) : null;
+    } catch {
+      broadcaster = null; // 配信者が分からなければ今までどおり(誰の ID も変えない)
+    }
+    return alignBroadcasterUserId(out, broadcaster);
+  };
 }

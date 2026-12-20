@@ -260,16 +260,55 @@ describe('decodeChat', () => {
     expect(chat.accountStatus).toBe(1);
   });
 
-  it('decodes modifier with anonymity (184) flag', () => {
+  // 公式の定義(n-air-app/nicolive-comment-protobuf atoms.proto)では field 7 は Chat.Modifier で、
+  // その field 1 は表示位置(naka=0・shita=1・ue=2)。184 の印ではない。
+  // 184 は「hashed_user_id(6)があって raw_user_id(5)が無い」ことで分かる。
+  it('★下に出るコメント(modifier.position=shita)でも数値 ID の人は 184 にしない', () => {
     const modifierPayload = new Uint8Array(varintField(1, 1));
     const buf = new Uint8Array([
-      ...strField(1, 'anonymous'),
+      ...strField(1, 'shita'),
       ...varintField(5, 300),
       ...lenDelimited(7, [...modifierPayload]),
       ...varintField(8, 3)
     ]);
     const chat = decodeChat(buf, 0, buf.length);
+    expect(chat.rawUserId).toBe(300);
+    expect(chat.is184).toBe(false);
+  });
+
+  it('★上に出るコメント(modifier.position=ue)でも数値 ID の人は 184 にしない', () => {
+    const modifierPayload = new Uint8Array(varintField(1, 2));
+    const buf = new Uint8Array([
+      ...strField(1, 'ue'),
+      ...varintField(5, 301),
+      ...lenDelimited(7, [...modifierPayload]),
+      ...varintField(8, 4)
+    ]);
+    expect(decodeChat(buf, 0, buf.length).is184).toBe(false);
+  });
+
+  it('★hashed_user_id だけ(raw_user_id 無し)のコメントは 184', () => {
+    const buf = new Uint8Array([
+      ...strField(1, 'anonymous'),
+      ...strField(6, 'a:AbCdEfGhIjKlMnOp'),
+      ...varintField(8, 5)
+    ]);
+    const chat = decodeChat(buf, 0, buf.length);
+    expect(chat.rawUserId).toBeNull();
+    expect(chat.hashedUserId).toBe('a:AbCdEfGhIjKlMnOp');
     expect(chat.is184).toBe(true);
+  });
+
+  it('★hashed_user_id だけなら、表示位置(modifier)が naka でも shita でも 184', () => {
+    for (const pos of [0, 1, 2]) {
+      const buf = new Uint8Array([
+        ...strField(1, 'anonymous'),
+        ...strField(6, 'sIEHqCaHKR_Pe1v1ZU61TnVABv8'),
+        ...lenDelimited(7, [...varintField(1, pos)]),
+        ...varintField(8, 6)
+      ]);
+      expect(decodeChat(buf, 0, buf.length).is184).toBe(true);
+    }
   });
 
   it('is184 defaults to false when modifier absent', () => {
@@ -277,18 +316,6 @@ describe('decodeChat', () => {
       ...strField(1, 'normal'),
       ...varintField(5, 400),
       ...varintField(8, 4)
-    ]);
-    const chat = decodeChat(buf, 0, buf.length);
-    expect(chat.is184).toBe(false);
-  });
-
-  it('is184 is false when modifier anonymity is 0', () => {
-    const modifierPayload = new Uint8Array(varintField(1, 0));
-    const buf = new Uint8Array([
-      ...strField(1, 'not184'),
-      ...varintField(5, 500),
-      ...lenDelimited(7, [...modifierPayload]),
-      ...varintField(8, 5)
     ]);
     const chat = decodeChat(buf, 0, buf.length);
     expect(chat.is184).toBe(false);
@@ -312,17 +339,18 @@ describe('decodeChat', () => {
     expect(chat.name).toBe('ニコ太郎');
     expect(chat.vpos).toBe(99999);
     expect(chat.accountStatus).toBe(2);
-    expect(chat.is184).toBe(true);
+    expect(chat.is184).toBe(false);
   });
 
-  it('vpos/accountStatus default to null when absent', () => {
+  // account_status は proto3 の enum(Standard=0・Premium=1)。0 は通信に載らないので、無ければ 0(一般)。
+  it('vpos defaults to null and accountStatus to 0 (proto3 Standard) when absent', () => {
     const buf = new Uint8Array([
       ...strField(1, 'minimal'),
       ...varintField(8, 10)
     ]);
     const chat = decodeChat(buf, 0, buf.length);
     expect(chat.vpos).toBeNull();
-    expect(chat.accountStatus).toBeNull();
+    expect(chat.accountStatus).toBe(0);
     expect(chat.is184).toBe(false);
   });
 });

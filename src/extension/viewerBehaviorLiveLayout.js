@@ -3,6 +3,8 @@
  * タイルは buildPersonTileEl、段の描画は paintStoryUserLaneDomFilled をそのまま使う（似せて自作しない）。
  */
 import { paintStoryUserLaneDomFilled } from './story/renderStoryUserLaneDom.js';
+import { stampStoryLaneInfluence, updateStoryLaneInfluenceCache } from './popup/influenceLane.js';
+import { INFLUENCE_CACHE_KEY, copyPersonIdentityFields } from '../lib/influentialViewer.js';
 import { createVenueStatStrip } from '../lib/venueStatStrip.js';
 import { ATMOSPHERE_LIVE_PANEL_LIGHT_CLASS, ensureAtmosphereCompactStyle, ensureAtmosphereHost, paintAtmosphereHost } from '../lib/atmosphereBalanceRender.js';
 import { VIEWER_BEHAVIOR_FALLBACK_AVATAR, compareVideoPageAge, resolveViewerBehaviorAvatarUrl, viewerBehaviorGiftBadge, viewerRelationLabel } from '../lib/viewerBehavior.js';
@@ -84,7 +86,9 @@ export function viewerBehaviorRowsToLaneBuckets(board, opts = {}) {
       displaySrc: src || VIEWER_BEHAVIOR_FALLBACK_AVATAR,
       title: String(row.name || ''),
       meta: { idLine, nameLine: String(row.name || '') },
-      entry: { userId: row.isAnonymous ? '' : String(row.id || ''), nickname: String(row.name || ''), avatarUrl: src },
+      entry: row.isAnonymous
+        ? { userId: '', nickname: String(row.name || ''), avatarUrl: src }
+        : copyPersonIdentityFields({ userId: String(row.id || ''), nickname: String(row.name || ''), avatarUrl: src }, row),
       commentCount: Number(row.commentCount) || 0,
       pending: row.pending === true,
       factLine: String(row.factLine || ''),
@@ -291,6 +295,7 @@ export function hydrateViewerBehaviorLiveLayout(host, board, opts = {}) {
   const stripHost = host.querySelector('[data-stat-strip-host]');
   const laneHost = host.querySelector('[data-live-lane-host]');
   if (!laneHost) return;
+  if (host instanceof Element) videoLaneHosts.set(host, { board, opts });
   if (stripHost) {
     const strip = createVenueStatStrip(doc, { platform: board.platform || 'youtube' });
     stripHost.replaceChildren(strip.el);
@@ -354,6 +359,9 @@ export function hydrateViewerBehaviorLiveLayout(host, board, opts = {}) {
   const heatScores = [];
   for (const [k, v] of reactionsByUserKey) if (k.startsWith('u:')) heatScores.push(reactionHeatScore(v));
   const heatStep = createReactionHeatStepper(heatScores);
+  // 2026-12-17: 動画ページの横の欄の顔にも、分かっている登録者数・フォロワー数を付ける（ライブのレーンと同じ控え・同じ札）
+  stampStoryLaneInfluence([].concat(buckets.link || [], buckets.gift || [], buckets.ad || [], buckets.konta || [], buckets.tanu || []), '', scheduleVideoLaneInfluencePaint);
+  if (host instanceof Element) watchVideoLaneInfluence(host);
   paintStoryUserLaneDomFilled(els, FACES, buckets, n, LANE_IO, {
     guides: false,
     wrapTileEl: (tileEl) => {
@@ -399,3 +407,40 @@ export function hydrateViewerBehaviorLiveLayout(host, board, opts = {}) {
   });
 }
 
+
+/** @type {WeakMap<Element, { board: any, opts: any }>} */
+const videoLaneHosts = new WeakMap();
+let videoLaneWatchStarted = false;
+let videoLaneWatchTimer = 0;
+
+/**
+ * 控えが増えたら、動画ページの横の欄を描き直す（控えは入口が少しずつ書く）。
+ * @param {Element} host
+ */
+function watchVideoLaneInfluence(host) {
+  if (!host) return;
+  if (videoLaneWatchStarted) return;
+  videoLaneWatchStarted = true;
+  try {
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area !== 'local' || !changes[INFLUENCE_CACHE_KEY]) return;
+      updateStoryLaneInfluenceCache(changes[INFLUENCE_CACHE_KEY].newValue);
+      scheduleVideoLaneInfluencePaint();
+    });
+  } catch { /* 拡張が無い */ }
+}
+
+function scheduleVideoLaneInfluencePaint() {
+  if (videoLaneWatchTimer) return;
+  videoLaneWatchTimer = setTimeout(() => {
+    videoLaneWatchTimer = 0;
+    for (const h of Array.from(document.querySelectorAll('[data-live-lane-host]'))) {
+      let box = h;
+      while (box && !videoLaneHosts.has(box)) box = box.parentElement;
+      const saved = box && videoLaneHosts.get(box);
+      if (saved) {
+        try { hydrateViewerBehaviorLiveLayout(box, saved.board, saved.opts); } catch { /* 次の描き直し */ }
+      }
+    }
+  }, 1200);
+}

@@ -1,5 +1,5 @@
 // tc-content-entry.js — ツイキャスの配信ページ(twitcasting.tv/<user>)で、コメントとギフトを読んで記録に渡す入口。
-/* global chrome, DOMParser, WebSocket, location, setTimeout, clearTimeout, setInterval, clearInterval, window, fetch, document, FormData, HTMLInputElement, HTMLTextAreaElement, Event, KeyboardEvent */
+/* global chrome, DOMParser, WebSocket, location, setTimeout, clearTimeout, setInterval, clearInterval, window, fetch, document, FormData, KeyboardEvent */
 //
 // ★設計(council/twitcasting-support-PLAN.md・ミクチャの mx-content-entry.js と同じ形)
 //   - ページ自身と同じ口を読む(ログイン不要):
@@ -32,6 +32,8 @@ import { createPageWatchScheduler } from '../../src/lib/pageWatchScheduler.js';
 import { isVenuePageHidden } from '../../src/lib/venuePaintSchedule.js';
 import { startOrphanTabAutoReloadInPage } from '../../src/extension/orphanTabAutoReloadHost.js';
 import { installWatchFrameCaptureListener } from '../../src/lib/platform/watchFrameCapture.js';
+import { scheduleTcCommenterSupporters } from '../../src/extension/influenceCacheClient.js';
+import { findUsableChatInput, insertTextIntoChatEditableAsync, waitForUsableChatInput } from '../../src/lib/chat/slateEditableInsert.js';
 // v0.1.2317: 横の欄の「📷 スクショ」の答え口(ツイキャスは yt-page-boot を載せないのでここで付ける)
 installWatchFrameCaptureListener();
 
@@ -211,6 +213,7 @@ function startReader(user, movieId, key) {
       diag.giftItems += r.amount;
     } else diag.comments += 1;
     if (r.iconUrl) diag.withIcon += 1;
+    scheduleTcCommenterSupporters([r]);
     pending.push(r);
     if (!flushTimer) flushTimer = setTimeout(flush, FLUSH_MS);
     return true;
@@ -524,19 +527,17 @@ try {
         return { ok: false, reason: 'not-signed-in' };
       }
       return await withRevealedVenueOfficialComposer(document, async () => {
-      let input = /** @type {HTMLInputElement | HTMLTextAreaElement | null} */ (document.querySelector(TC_INPUT_SEL));
-      for (let i = 0; !input && i < 6; i += 1) {
-        await sleep(250);
-        input = /** @type {any} */ (document.querySelector(TC_INPUT_SEL));
-      }
+      const input = /** @type {HTMLInputElement | HTMLTextAreaElement | null} */ ((await waitForUsableChatInput(() => findUsableChatInput(document, TC_INPUT_SEL), { sleep })).input);
       if (!input) {
         noteSendFail('no-input');
         return { ok: false, reason: 'no-input' };
       }
-      input.focus();
-      const proto = input instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
-      Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(input, text);
-      input.dispatchEvent(new Event('input', { bubbles: true }));
+      // 入ったのを確かめてから押す(共通の口)。入らなければ送らずに理由を返す
+      const inserted = await insertTextIntoChatEditableAsync(input, text, { sleep });
+      if (!inserted.ok) {
+        noteSendFail(inserted.reason);
+        return { ok: false, reason: inserted.reason };
+      }
       await sleep(150);
       const btn = findSendButton(input);
       if (btn && (btn.disabled || btn.getAttribute('aria-disabled') === 'true')) {

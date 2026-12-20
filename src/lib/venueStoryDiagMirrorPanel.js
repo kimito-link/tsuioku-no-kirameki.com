@@ -1,9 +1,7 @@
 import {
-  buildStoryAvatarDiagHtml,
-  buildStoryAvatarDiagVerboseHtml
+  buildStoryAvatarDiagHtml
 } from './storyAvatarDiagLine.js';
 import { resolveStoryDiagTotal } from './storyDiagTotalSource.js';
-import { includeNiconicoUserAliasNote } from './platform/platformMetrics.js';
 
 /** @param {unknown} value @returns {string} */
 function normalizeLiveId(value) {
@@ -54,18 +52,14 @@ function buildVenueStoryDiagMirrorHtml(snap, nowMs) {
   const s = /** @type {import('./storyAvatarDiagLine.js').StoryAvatarDiagSnapshot & { liveId?: string, capturedAt?: number }} */ (snap);
   const compactHtml = buildStoryAvatarDiagHtml(s);
   if (compactHtml == null) return { html: null, sig: '__hidden__' };
-  const verboseHtml = buildStoryAvatarDiagVerboseHtml(s, {
-    includeUserAliasNote: includeNiconicoUserAliasNote(s?.liveId)
-  });
   const sampledAt = Number(s?.breakdown?.sampledAt);
   const ageLabel = formatAgeLabel(storyDiagAgeSec(sampledAt > 0 ? sampledAt : s?.capturedAt, nowMs));
-  const sig = `${normalizeLiveId(s?.liveId)}|${finiteNumberOrZero(s?.capturedAt)}|${sampledAt}|${compactHtml}|${verboseHtml}`;
+  const sig = `${normalizeLiveId(s?.liveId)}|${finiteNumberOrZero(s?.capturedAt)}|${sampledAt}|${compactHtml}`;
   return {
     sig,
     html:
-      `<div class="nlsb-story-diag__head">①の診断(内訳 ${ageLabel})</div>` +
-      compactHtml +
-      (verboseHtml || '')
+      `<div class="nlsb-story-diag__head">①の診断 (${ageLabel})</div>` +
+      compactHtml
   };
 }
 
@@ -74,9 +68,8 @@ function buildVenueStoryDiagMirrorHtml(snap, nowMs) {
  * 件数行のみを描く簡易HTML(story-diag-realtime-sync-DESIGN.md §C-3)。
  * 入力の出どころ: panelSummary(nls_panel_summary_<lv>由来、①popup非依存でcontentが書く)。
  * 出力の使われ方: 鏡不在時のフォールバック描画(renderVenueStoryDiagMirrorPanel から)。
- * 担う責務: 件数行のみの表示。内訳(withUid等)は①でしか計算されないため、代わりに
- *   「内訳は①ポップアップを開くと表示されます」の案内文を出す(0埋めで誤読させない)。
- * 担わない責務: 内訳の算出・単調化(呼び出し側が resolveStoryDiagTotal 経由で解決済みの
+ * 担う責務: 件数行のみの表示。
+ * 担わない責務: 診断値の算出・単調化(呼び出し側が resolveStoryDiagTotal 経由で解決済みの
  *   total を渡す前提)。
  * @param {{ total: number, panelAgeSec: number|null }} resolved
  * @returns {{ html: string, sig: string }}
@@ -87,8 +80,7 @@ function buildVenueStoryDiagPanelOnlyHtml(resolved) {
     resolved.panelAgeSec == null ? '' : `(件数 ${formatAgeLabel(resolved.panelAgeSec)})`;
   const compactHtml =
     '<div class="nl-story-diag nl-story-diag--compact">' +
-    `<p class="nl-story-diag__lead">記録している応援コメント <strong>${totalNum}</strong> 件です。` +
-    '内訳は①ポップアップを開くと表示されます。</p></div>';
+    `<p class="nl-story-diag__lead">記録している応援コメント <strong>${totalNum}</strong> 件です。</p></div>`;
   const sig = `panelOnly|${totalNum}`;
   return {
     sig,
@@ -161,7 +153,7 @@ export function renderVenueStoryDiagMirrorPanel(host, snap, opts = {}) {
   // ★2026-12-05(会場の数字が 25,302→1→25,286 と跳ねた件): 鏡はどこかのポップアップが書いた1つの値で、
   //   手元の一覧が短いポップアップ(会場の中の欄など)が書くと total が 1・7・79 のような小さい数になる。
   //   件数の正本(panel summary・AGENTS.md §12.8)が同じ配信で使えるときは、件数だけ必ずそちらにする。
-  //   内訳は鏡のbreakdown（対象件数と同時に数えた値）を維持し、正本のtotalを分母にしない。
+  //   技術診断のbreakdownは鏡の値を維持し、正本のtotalと混ぜない。
   const built = buildVenueStoryDiagMirrorHtml(withCanonicalTotal(/** @type {Record<string, unknown>} */ (s), opts), opts.nowMs);
   if (built.html == null) {
     const fallback = tryBuildPanelOnlyFallback(opts);

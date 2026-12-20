@@ -74,6 +74,24 @@ describe('サービスごとの記録の章', () => {
     expect(sectionPlatformDedicatedHtml([{ ytKind: 'superchat', ytAmount: 1, ytCurrency: 'JPY' }], /** @type {never} */ (null), 0)).toBe('');
   });
 
+  it('YouTube のメンバー歴は「メンバー歴」と出し、Twitch の「新しいサブスク」「継続のサブスク」は使わない', () => {
+    const yt = sectionPlatformDedicatedHtml([
+      { ytKind: 'membership', subEvent: 'sub', text: 'ようこそ', userId: '1' },
+      { ytKind: 'membership', subEvent: 'resub', subMonths: 12, text: '1年', userId: '2' },
+    ], /** @type {NonNullable<ReturnType<typeof marketingViewFor>>} */ (marketingViewFor('youtube')), 0);
+    expect(yt).toContain('<span class="mkt-kpi__label">メンバー歴</span>');
+    expect(yt).toContain('メンバー歴の月数（記録にあるもの）');
+    expect(yt).not.toContain('サブスク');
+    const T0 = Date.parse('2026-03-01T03:00:00.000Z');
+    const view = /** @type {NonNullable<ReturnType<typeof marketingViewFor>>} */ (marketingViewFor('youtube'));
+    const moments = sectionStreamerMomentsHtml([
+      { ytKind: 'membership', subEvent: 'sub', capturedAt: T0 },
+      { ytKind: 'membership', subEvent: 'resub', subMonths: 6, capturedAt: T0 + 60_000 },
+    ], view, [], 0);
+    expect(moments).toContain('メンバー歴 6 か月');
+    expect(moments).not.toContain('サブスク');
+  });
+
   it('記録にある kind とページの数だけ出す', () => {
     const tw = sectionPlatformDedicatedHtml([
       { ytKind: 'tw_milestone', ytAmount: 12, text: '12回', userId: '1' },
@@ -85,8 +103,9 @@ describe('サービスごとの記録の章', () => {
     expect(tw).toContain('<span class="mkt-kpi__val">1件</span><span class="mkt-kpi__label">連続視聴の記念</span><span class="mkt-kpi__sub">12回</span>');
     expect(tw).toContain('継続のサブスク');
     expect(tw).toContain('Tier 1');
-    expect(tw).toContain('贈った件数（記録）');
-    expect(tw).toContain('5件');
+    // まとめ贈り 5件は「ギフトサブ 5件」の1枚(横の欄と同じ数・「贈った件数（記録）」は出さない)
+    expect(tw).toContain('<span class="mkt-kpi__val">5件</span><span class="mkt-kpi__label">ギフトサブ</span>');
+    expect(tw).not.toContain('贈った件数（記録）');
     expect(tw).not.toContain('フォロー');
 
     const kick = sectionPlatformDedicatedHtml([
@@ -238,7 +257,9 @@ describe('配信の山', () => {
       { ytKind: 'membership_gift', capturedAt: T0 + 60_000 },
     ], /** @type {NonNullable<ReturnType<typeof marketingViewFor>>} */ (marketingViewFor('kick')), [], 0);
     expect(kick).toContain('KICKs 20（この分の記録）');
-    expect(kick).toContain('サブスク（記録）');
+    // ギフトサブの行はサブスクと分けて件数つきで書く(件数の無い行は1件)
+    expect(kick).toContain('ギフトサブ 1件（記録）');
+    expect(kick).not.toContain(' サブスク（記録）');
     const mx = sectionStreamerMomentsHtml([
       { ytKind: 'mx_fan', capturedAt: T0 },
     ], /** @type {NonNullable<ReturnType<typeof marketingViewFor>>} */ (marketingViewFor('mixch')), [], 0);

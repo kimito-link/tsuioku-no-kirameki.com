@@ -3,15 +3,20 @@
  */
 
 import { MARKETING_TIMELINE_MAX_MINUTES } from './marketingTimeSpan.js';
+import { vposToElapsedSinceBeginMs } from './vposBase.js';
 export { MARKETING_TIMELINE_MAX_MINUTES };
 import { normalizeLv } from '../shared/niconico/liveId.js';
 import { extractNiconicoUserIdFromIconUrl } from '../shared/avatar/avatarUrlGuard.js';
 import { isSameAvatarUrl } from './avatarUrlCompare.js';
 import { parseArrivalCommentText } from './parseArrivalComment.js';
 import { createArrivalNoticeGate } from './arrivalNoticeRows.js';
-import { isSupportEventRow } from './estimatedViewerSpend.js';
+import { isMarketingSupportRow, paceFromViewerComments } from './viewerCommentPace.js';
+export { isMarketingSupportRow };
+import { isStoredComment184 } from './nicoAnonymousDisplay.js';
+import { accountKind, strongerAccountStatus } from './accountStatusKind.js';
 
 /**
+ * accountStatus は accountStatusKind.js の読み方(1=プレミアム / 0=一般 / 無し=不明)。
  * @typedef {{
  *   userId: string,
  *   nickname: string,
@@ -51,7 +56,7 @@ import { isSupportEventRow } from './estimatedViewerSpend.js';
  *   count184: number,
  *   knownCount: number,
  *   pctOfKnown: number
- * }} Marketing184Stats
+ * }} Marketing184Stats knownCount = userId のある行数（184 の母数）。pctOfKnown = count184 / knownCount（%）
  */
 
 /**
@@ -163,19 +168,6 @@ function scrubMarketingTopUserAvatars(users, ctx) {
 }
 
 /**
- * レイド・加入・ギフトなど、発言ではない行。ニコ生のコメントには ytKind が無いので false。
- * @param {unknown} c
- */
-export function isMarketingSupportRow(c) {
-  if (!c || typeof c !== 'object') return false;
-  const k = /** @type {{ ytKind?: unknown }} */ (c).ytKind;
-  if (k == null || k === '') return false;
-  // 値段の分からないギフト(kind=text・名前あり)も、会場で投げの演出が出る応援なので振り返りに入れる(isSupportEventRow・v0.1.2227)
-  if (String(k) === 'text') return isSupportEventRow(c);
-  return true;
-}
-
-/**
  * 応援の行が1件も無ければ、渡された配列そのものを返す（ニコ生は追加のコピーをしない）。
  * @param {unknown[]} comments
  */
@@ -200,7 +192,8 @@ export function speechCommentsForMarketing(comments) {
  *
  * @param {StoredComment[]} comments
  * @param {string} liveId
- * @param {{ broadcasterUserId?: string, broadcasterIconUrl?: string, contentKind?: string }} [opts]
+ * @param {{ broadcasterUserId?: string, broadcasterIconUrl?: string, contentKind?: string, vposBaseAtMs?: number | null, programBeginAtMs?: number | null }} [opts]
+ *   vposBaseAtMs / programBeginAtMs: vpos の三分割を配信開始から数える基準(lib/vposBase.js。無ければ今までどおり)
  * @returns {MarketingReport}
  */
 export function aggregateMarketingReport(comments, liveId, opts = {}) {
@@ -244,12 +237,8 @@ export function aggregateMarketingReport(comments, liveId, opts = {}) {
     const t = c.capturedAt || 0;
     timestamps.push(t);
 
-    // accountStatus（NDGR field 4）: 2=プレミアム / 1=一般 / 0・null=不明。
+    // アカウント種別は accountStatusKind.js の読み方(1=プレミアム / 0=一般 / 無し=不明)。
     // ユーザー単位では「最も強い既知の属性」を採用する（premium が一度でも付けば premium）。
-    const rowAccount =
-      typeof c.accountStatus === 'number' && (c.accountStatus === 1 || c.accountStatus === 2)
-        ? c.accountStatus
-        : 0;
     const existing = userMap.get(uid);
     if (existing) {
       existing.count++;
@@ -257,8 +246,10 @@ export function aggregateMarketingReport(comments, liveId, opts = {}) {
       if (!existing.avatarUrl && c.avatarUrl) existing.avatarUrl = c.avatarUrl;
       if (t < existing.firstAt) existing.firstAt = t;
       if (t > existing.lastAt) existing.lastAt = t;
-      if (rowAccount > (existing.accountStatus || 0)) existing.accountStatus = rowAccount;
+      const stronger = strongerAccountStatus(existing.accountStatus, c.accountStatus);
+      if (stronger !== undefined) existing.accountStatus = stronger;
     } else {
+      const accountStatus = strongerAccountStatus(undefined, c.accountStatus);
       userMap.set(uid, {
         userId: uid,
         nickname: c.nickname || '',
@@ -266,7 +257,7 @@ export function aggregateMarketingReport(comments, liveId, opts = {}) {
         count: 1,
         firstAt: t,
         lastAt: t,
-        accountStatus: rowAccount
+        ...(accountStatus !== undefined ? { accountStatus } : {})
       });
     }
   }
@@ -291,9 +282,11 @@ export function aggregateMarketingReport(comments, liveId, opts = {}) {
    *   8 万コメント超の人気配信者 zone でマーケ分析が無症状失敗する。
    *   reduce 化で大規模配列でも安全に min/max を取る。
    */
-  let minT = 0;
-  let maxT = 0;
-  if (timestamps.length) {
+  // 区間と CPM は HTML レポートと同じ決まり（viewerCommentPace.js）。記録時刻の無い行は区間に入れない。
+  const pace = paceFromViewerComments(engagementComments);
+  let minT = pace.firstCapturedAt ?? 0;
+  let maxT = pace.lastCapturedAt ?? 0;
+  if (pace.firstCapturedAt == null && timestamps.length) {
     minT = timestamps[0];
     maxT = timestamps[0];
     for (let i = 1; i < timestamps.length; i++) {
@@ -302,13 +295,13 @@ export function aggregateMarketingReport(comments, liveId, opts = {}) {
       if (t > maxT) maxT = t;
     }
   }
-  const durationMs = maxT - minT;
-  const durationMinutes = Math.max(1, Math.round(durationMs / 60000));
+  const durationMinutes = pace.durationWholeMinutes;
 
   /** @type {Map<number, { count: number, uids: Set<string> }>} */
   const bucketMap = new Map();
   for (const c of engagementComments) {
-    const t = c.capturedAt || 0;
+    const t = Number(c.capturedAt) || 0;
+    if (!(t > 0)) continue; // 時刻の無い行(古い/取り込み)は1分ごとの山に入れない(件数の合計には入る)
     const minute = Math.floor((t - minT) / 60000);
     const uid = c.userId || `anon:${(c.commentNo || '').slice(0, 12)}`;
     let b = bucketMap.get(minute);
@@ -356,6 +349,7 @@ export function aggregateMarketingReport(comments, liveId, opts = {}) {
   /** @type {number[]} */
   const hourDistribution = new Array(24).fill(0);
   for (const t of timestamps) {
+    if (!(t > 0)) continue; // 時刻0は JST で「9時」に化ける。時刻の無い行は時間帯に入れない
     const h = new Date(t).getHours();
     hourDistribution[h]++;
   }
@@ -371,7 +365,7 @@ export function aggregateMarketingReport(comments, liveId, opts = {}) {
   const timelineCumulative = computeTimelineCumulative(timeline);
   const timelineRolling5Min = computeTimelineRolling5(timeline);
   const maxSilenceGapMs = computeMaxSilenceGapMs(timestamps);
-  const vposThirds = computeVposThirds(engagementComments);
+  const vposThirds = computeVposThirds(engagementComments, opts);
   const quarterEngagement = computeQuarterEngagement(engagementComments, minT, maxT);
 
   // v0.1.1668: 「人」として数えるのは userId のあるユーザーだけ。userId 空のコメントは、uniqueUsers では 1 コメント=1 人と
@@ -398,8 +392,7 @@ export function aggregateMarketingReport(comments, liveId, opts = {}) {
     peakMinute,
     peakMinuteCount,
     durationMinutes,
-    commentsPerMinute:
-      Math.round((engagementComments.length / durationMinutes) * 10) / 10,
+    commentsPerMinute: pace.commentsPerMinute,
     topUsers: users.slice(0, 30),
     allNumericCommenters: users.filter((u) => /^\d{1,18}$/.test(String(u.userId || ''))),
     timeline,
@@ -598,11 +591,25 @@ function computeTextStats(filtered) {
   };
 }
 
-/** @param {StoredComment[]} filtered */
+/**
+ * 184（匿名）の割合。母数 = userId のある行（ID が無い行は 184 かどうか分からないので入れない）。
+ * 判定は HTML レポートの内訳「匿名（184 / a:プレフィックス）」と同じ保存行の正本 `isStoredComment184`
+ * （userId で決める: a: 付き・タイムシフトの a: 無し hashed 形）。旧い取り込みが表示位置(下・上)を
+ * is184 と読んで数値 ID の行にも印を付けていたので、印だけでは数えない(2026-12-15)。
+ * 従来は `typeof is184 === 'boolean'` を母数にしていたが、is184 は true のときだけ保存されるため
+ * 母数 = 184 件数になり、常に 100%（か「データなし」）になっていた。
+ * 返り値のキー名（knownCount / pctOfKnown）は埋め込み JSON の互換のため変えない。
+ * @param {StoredComment[]} filtered
+ */
 function compute184Stats(filtered) {
-  const known = filtered.filter((c) => typeof c.is184 === 'boolean');
-  const k = known.length;
-  const count184 = known.filter((c) => c.is184 === true).length;
+  let k = 0;
+  let count184 = 0;
+  for (const c of filtered) {
+    const uid = String(c.userId ?? '').trim();
+    if (!uid) continue;
+    k += 1;
+    if (isStoredComment184(c)) count184 += 1;
+  }
   return {
     count184,
     knownCount: k,
@@ -611,8 +618,8 @@ function compute184Stats(filtered) {
 }
 
 /**
- * accountStatus（NDGR field 4）の enum: 1=一般 / 2=プレミアム。0=未指定・null は
- * 「不明」として母数から除外する（DOM 取り込み行は accountStatus を持たないことが多い）。
+ * アカウント種別(accountStatusKind.js): 1=プレミアム / 0=一般。数が無い行(画面だけの行・
+ * 直す前に保存された通信の行)は「不明」として母数から除外する。母数は一般も数えるので常に100%にはならない。
  * @param {StoredComment[]} filtered
  * @returns {MarketingPremiumStats}
  */
@@ -620,9 +627,9 @@ function computePremiumStats(filtered) {
   let premiumCount = 0;
   let standardCount = 0;
   for (const c of filtered) {
-    const s = c.accountStatus;
-    if (s === 2) premiumCount += 1;
-    else if (s === 1) standardCount += 1;
+    const kind = accountKind(c);
+    if (kind === 'premium') premiumCount += 1;
+    else if (kind === 'standard') standardCount += 1;
   }
   const knownCount = premiumCount + standardCount;
   return {
@@ -710,11 +717,16 @@ function computeQuarterEngagement(filtered, minT, maxT) {
   };
 }
 
-/** @param {StoredComment[]} filtered */
-function computeVposThirds(filtered) {
+/**
+ * 配信開始から最後のコメントまでを3等分(vpos は vposBaseTime からなので配信開始からの経過に直す・lib/vposBase.js)。
+ * @param {StoredComment[]} filtered
+ * @param {{ vposBaseAtMs?: number | null, programBeginAtMs?: number | null }} [bases]
+ */
+function computeVposThirds(filtered, bases = {}) {
   const vps = filtered
     .map((c) => c.vpos)
-    .filter((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0);
+    .filter((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0)
+    .map((v) => /** @type {number} */ (vposToElapsedSinceBeginMs(v, bases?.vposBaseAtMs, bases?.programBeginAtMs)));
   if (vps.length < 5) return null;
   // 0.1.48 (AD): スタックオーバーフロー対策（reduce 化）
   let maxV = vps[0];

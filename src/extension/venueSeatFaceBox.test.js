@@ -33,6 +33,25 @@ describe('会場の席の顔の箱(遅い PC で顔が届くたびに全体を�
     expect(cell.querySelector('img')).toBe(img);
   });
 
+  it('人数の印で顔が包まれていても、印ごと箱の中へ移し、二重には包まない', () => {
+    const { cell, img, meta } = tile();
+    const face = document.createElement('span');
+    face.className = 'nl-influence-face';
+    const tag = document.createElement('span');
+    tag.className = 'nl-influence-tag';
+    tag.textContent = '1.2万';
+    cell.insertBefore(face, img);
+    face.append(img, tag);
+    boxVenueSeatFace(cell);
+    expect(cell.firstElementChild.className).toBe('nlsb-face-box');
+    expect(img.parentElement).toBe(face);
+    expect(face.parentElement.className).toBe('nlsb-face-box__in');
+    expect(tag.parentElement).toBe(face);
+    expect(cell.lastElementChild).toBe(meta);
+    boxVenueSeatFace(cell);
+    expect(cell.querySelectorAll('.nlsb-face-box').length).toBe(1);
+  });
+
   it('顔の img が無いタイル・空は触らない', () => {
     const span = document.createElement('span');
     span.appendChild(document.createElement('span'));
@@ -44,6 +63,7 @@ describe('会場の席の顔の箱(遅い PC で顔が届くたびに全体を�
   it('内箱は組み直しの区切り(大きさ固定・contain size layout・自分の層)で、影を切る paint は入れない', () => {
     expect(VENUE_SEAT_FACE_BOX_CSS).toMatch(/__in \{[^}]*position: relative;[^}]*contain: size layout style;/);
     expect(VENUE_SEAT_FACE_BOX_CSS).not.toMatch(/contain:[^;]*paint/);
+    expect(VENUE_SEAT_FACE_BOX_CSS).toMatch(/\.nl-influence-tag \{[^}]*max-width: 100%;[^}]*overflow: hidden;/);
     // 匿名(小さい顔)の大きさの規則と同じ変数で内箱も小さくする
     expect(VENUE_SEAT_FACE_BOX_CSS).toMatch(/data-thumb="0"\] \.nlsb-face-box__in \{\s*width: var\(--nl-lane-avatar-anon\);/);
   });

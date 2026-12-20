@@ -95,6 +95,8 @@ export function resolveViewerBehaviorAvatarUrl(id, avatarUrl, platform = '') {
  *   viewerReplies?: ViewerBehaviorReply[],
  *   comments?: any[],
  *   handle?: string,
+ *   channelId?: string,
+ *   login?: string,
  *   channelUrl?: string,
  *   verified?: boolean,
  *   pageOrder?: number,
@@ -142,6 +144,8 @@ export function resolveViewerBehaviorAvatarUrl(id, avatarUrl, platform = '') {
  *   viewerReplies?: ViewerBehaviorReply[],
  *   comments?: any[],
  *   handle?: string,
+ *   channelId?: string,
+ *   login?: string,
  *   channelUrl?: string,
  *   verified?: boolean,
  *   pageOrder?: number,
@@ -533,6 +537,8 @@ export function buildViewerBehaviorBoard(input) {
         viewerReplies: listRepliesOf(p).viewerReplies,
         comments: Array.isArray(p?.comments) ? mergeVideoCommentLists(p.comments, []) : [],
         handle: String(p?.handle || '').trim(),
+        channelId: String(p?.channelId || '').trim(),
+        login: String(p?.login || '').trim(),
         channelUrl: String(p?.channelUrl || '').trim(),
         verified: p?.verified === true,
         pageOrder: byId.size,
@@ -542,6 +548,8 @@ export function buildViewerBehaviorBoard(input) {
     }
     if (Array.isArray(p?.comments) && p.comments.length) prev.comments = mergeVideoCommentLists(prev.comments, p.comments);
     if (!prev.handle && p?.handle) prev.handle = String(p.handle).trim();
+    if (!prev.channelId && p?.channelId) prev.channelId = String(p.channelId).trim();
+    if (!prev.login && p?.login) prev.login = String(p.login).trim();
     if (p?.verified === true) prev.verified = true;
     prev.commentCount = (prev.commentCount || 0) + commentCount;
     if (giftCount != null) prev.giftCount = (prev.giftCount || 0) + giftCount;
@@ -573,6 +581,8 @@ export function buildViewerBehaviorBoard(input) {
     row.pageOrder = Number(person.pageOrder) || 0;
     if (Array.isArray(person.comments) && person.comments.length) row.comments = person.comments;
     if (person.handle) row.handle = person.handle;
+    if (person.channelId) row.channelId = person.channelId;
+    if (person.login) row.login = person.login;
     if (person.channelUrl) row.channelUrl = person.channelUrl;
     if (person.verified) row.verified = true;
     rows.push(row);

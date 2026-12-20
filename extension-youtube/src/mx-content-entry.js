@@ -1,5 +1,5 @@
 // mx-content-entry.js — ミクチャの配信ページ(mixch.tv/u/<番号>/live)で、コメントとギフトを読んで記録に渡す入口。
-/* global chrome, WebSocket, location, setTimeout, clearTimeout, window, fetch, document, HTMLInputElement, HTMLTextAreaElement, Event, KeyboardEvent */
+/* global chrome, WebSocket, location, setTimeout, clearTimeout, window, fetch, document, KeyboardEvent */
 //
 // ★設計(council/mixch-support-PLAN.md・SHOWROOM の sr-content-entry.js と同じ形)
 //   - 形は 2026-11-08 の PC 実測(本物・ログインなし)から。ページ自身と同じ口を読む:
@@ -29,7 +29,10 @@ import {
   mxIconsFromRanking,
   mxProfileUrl,
   parseMxProfileIcon,
+  mxUserUrl,
+  followerCountFromMxUser,
 } from '../../src/lib/mixch/mxParse.js';
+import { scheduleInfluenceRead } from '../../src/extension/influenceCacheClient.js';
 import { startPageStallWatch } from '../../src/lib/stallTrace.js';
 try {
   const stallRoot = /** @type {any} */ (globalThis);
@@ -54,6 +57,7 @@ import { platformFetchTimeoutSignal } from '../../src/lib/platform/fetchTimeout.
 import { findPageButton } from '../../src/lib/platform/pageControlPick.js';
 import { describeMxCommentInputLookup, findMxCommentComposerToReveal, findMxCommentInput, findMxSendButton } from '../../src/lib/mixch/mxCommentInput.js';
 import { withRevealedVenueOfficialComposer } from '../../src/lib/venueRevealOfficialComposer.js';
+import { insertTextIntoChatEditableAsync } from '../../src/lib/chat/slateEditableInsert.js';
 
 const META_EVERY_MS = 30_000;
 const BOARD_EVERY_MS = 120_000;
@@ -360,6 +364,16 @@ function startReader(userId, sessionId, key, socketUrl, onViewers) {
     if (!r) {
       if (kind === 0 || raw?.item_id != null) diag.dropped += 1;
       return;
+    }
+    if (typeof r.channelId === 'string' && /^mx:\d{1,15}$/.test(r.channelId)) {
+      const uid = r.channelId.slice(3);
+      scheduleInfluenceRead(r.channelId, async () => {
+        const url = mxUserUrl(uid);
+        if (!url) return null;
+        const res = await fetch(url, { credentials: 'omit', headers: { Accept: 'application/json' }, signal: platformFetchTimeoutSignal() });
+        if (!res.ok) throw new Error('mx_user');
+        return followerCountFromMxUser(await res.json(), uid);
+      }, { busy: () => profileInFlight >= 4 });
     }
     if (seen.has(r.id)) return;
     seen.add(r.id);
@@ -716,11 +730,12 @@ try {
       try { input.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch { /* 送れればよい */ }
       // 窓が狭いとミクチャがコメント欄を小さくする。小さくても隠れていても、見えているかの閾値では落とさない。
       const inputShown = input.getClientRects().length > 0;
-      input.focus();
-      const proto = input instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
-      Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(input, text);
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      input.dispatchEvent(new Event('change', { bubbles: true }));
+      // 入ったのを確かめてから押す(共通の口)。ミクチャは欄が小さく隠れていることがあるので、見えるかでは落とさない
+      const inserted = await insertTextIntoChatEditableAsync(input, text, { sleep, allowHidden: true });
+      if (!inserted.ok) {
+        noteSendFail(inserted.reason);
+        return { ok: false, reason: inserted.reason };
+      }
       await sleep(150);
       const btn = findMxSendButton(document, input) || findSendButton(input);
       if (btn && (btn.disabled || btn.getAttribute('aria-disabled') === 'true')) {

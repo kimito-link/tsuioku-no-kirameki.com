@@ -159,6 +159,23 @@ describe('composeVenueLaneBuckets', () => {
     expect(out.buckets.link[0].stats).toEqual(stats);
   });
 
+  it('他サービスの本人IDを席の entry に残す', () => {
+    const mb = {
+      link: [{
+        displaySrc: 'https://x/yt.jpg', title: 'ゆ',
+        meta: { idLine: 'yt', nameLine: 'ゆ' },
+        entry: { userId: '8345678901', ytChannelId: 'tw:58355428' }
+      }],
+      gift: [], ad: [], konta: [], tanu: []
+    };
+    const out = composeVenueLaneBuckets({
+      mirrorBuckets: mb,
+      seatIndexByUid: new Map([['8345678901', 0]])
+    });
+    expect(out.buckets.link[0].entry).toEqual({ userId: '8345678901', ytChannelId: 'tw:58355428' });
+    expect(out.buckets.link[0].entry.userId).toBe('8345678901');
+  });
+
   it('stats の無いセルには stats キーが生えない(今日と同じ形)', () => {
     const out = composeVenueLaneBuckets({ mirrorBuckets, seatIndexByUid });
     expect(out.buckets.link[0].stats).toBeUndefined();

@@ -1,14 +1,17 @@
 // content-chat-entry.js — YouTube Live チャット欄 DOM の監視・コメント取得 Content Script
-/* global chrome, window, document, InputEvent, setTimeout, clearTimeout, setInterval, NodeFilter, HTMLElement */
+/* global chrome, window, document, setTimeout, clearTimeout, setInterval, NodeFilter, HTMLElement */
 
 import {
   parseYtChatElement,
   extractYtWatchConcurrentViewersFromText,
 } from '../../src/lib/youtube/ytChatParse.js';
 import { openChatItemMenuForAuthor } from '../../src/extension/ytChatModerationMenu.js';
+import { ytChatElementIsDeleted } from '../../src/lib/youtube/ytChatDeleted.js';
 import { ytReplayResponseToRecords } from '../../src/lib/youtube/ytReplayChatJson.js';
+import { pickYtReplayAllChatContinuation } from '../../src/lib/youtube/ytReplayAllChatContinuation.js';
 import { classifyYtChatInputBlock } from '../../src/lib/youtube/ytChatInputBlock.js';
-import { createYtEchoDedupe } from '../../src/lib/youtube/ytChatEchoDedupe.js';
+import { createYtEchoDedupe, createYtEchoAlias } from '../../src/lib/youtube/ytChatEchoDedupe.js';
+import { YT_CHAT_REMOVED_EVENT, parseYtChatRemovedDetail } from '../../src/lib/youtube/ytChatRemoval.js';
 import {
   parseYtVideoIdFromUrl,
   isYtWatchLikeUrl,
@@ -36,6 +39,10 @@ import { commentFeedSurfaceState } from '../../src/lib/videoWatch/videoSurfaceRo
 import { ytVideoIdFromChatFrameUrl } from '../../src/lib/youtube/ytChatContinuationVideoId.js';
 import { relativeStreamStartedAtMs, startMsFromTimestampBlob } from '../../src/lib/youtube/ytStreamStart.js';
 import { followerSampleFromDom } from '../../src/lib/platform/followerCountSample.js';
+import { ownChannelSubscriberCount, ytOwnChannelBrowseBody, ytOwnChannelResolveBody, resolveBrowseIdFromYtResolveUrl } from '../../src/lib/youtube/ytOwnChannelCount.js';
+import { influenceCacheKey } from '../../src/lib/influentialViewer.js';
+import { rememberInfluenceCounts, scheduleInfluenceRead } from '../../src/extension/influenceCacheClient.js';
+import { platformFetchTimeoutSignal } from '../../src/lib/platform/fetchTimeout.js';
 import { startPageStallWatch } from '../../src/lib/stallTrace.js';
 import { captureYtFrameInPage } from '../../src/lib/platform/ytFrameCapture.js';
 import { withRevealedVenueOfficialComposer } from '../../src/lib/venueRevealOfficialComposer.js';
@@ -44,6 +51,7 @@ import { createPageWatchScheduler } from '../../src/lib/pageWatchScheduler.js';
 import { isVenuePageHidden } from '../../src/lib/venuePaintSchedule.js';
 import { startOrphanTabAutoReloadInPage } from '../../src/extension/orphanTabAutoReloadHost.js';
 import { isExtensionContextAlive } from '../../src/lib/reportSilentError.js';
+import { findUsableChatInput, insertTextIntoChatEditableAsync, waitForUsableChatInput } from '../../src/lib/chat/slateEditableInsert.js';
 try {
   const stallRoot = /** @type {any} */ (globalThis);
   if (!stallRoot.__nlStallWatch && isYtWatchLikeUrl(String(location.href || ''))) {
@@ -58,6 +66,79 @@ try {
 
 /** チャットを自動で「すべて」に切り替えるか（サイドパネルの設定・既定オン） */
 const AUTO_ALL_CHAT_KEY = 'yt_auto_all_chat_v1';
+
+/** 今のページに書いてある innertube。コメント本文は送らない。 */
+let ytInnertube = null;
+function ytPageInnertube() {
+  if (ytInnertube) return ytInnertube;
+  const nodes = document.querySelectorAll('script:not([src])');
+  let n = 0;
+  for (const node of nodes) {
+    if (++n > 80) break;
+    const text = node.textContent || '';
+    if (!text || !text.includes('INNERTUBE_API_KEY')) continue;
+    const apiKey = (text.match(/"INNERTUBE_API_KEY":"([^"]+)"/) || [])[1] || '';
+    const clientVersion = (text.match(/"INNERTUBE_CONTEXT_CLIENT_VERSION":"([^"]+)"/) || [])[1] || '';
+    if (apiKey && clientVersion) {
+      ytInnertube = { apiKey, clientVersion };
+      return ytInnertube;
+    }
+  }
+  return null;
+}
+
+/**
+ * @param {string} channelId
+ * @param {string} [handle]
+ */
+function noteYtViewerCount(channelId, handle = '') {
+  const cid = /^UC[A-Za-z0-9_-]{22}$/.test(String(channelId || '').trim()) ? String(channelId).trim() : '';
+  const rawHandle = String(handle || '').trim();
+  const normHandle = /^@[^\s/?#]{1,100}$/.test(rawHandle) ? rawHandle : '';
+  const handleKey = normHandle ? influenceCacheKey('yt', normHandle) : '';
+  const primaryKey = cid ? influenceCacheKey('yt', cid) : handleKey;
+  if (!primaryKey) return;
+  scheduleInfluenceRead(primaryKey, async () => {
+    const page = ytPageInnertube();
+    // ページの鍵がまだ無いのは「この人に人数が無い」ではない。24時間の控えには残さない。
+    if (!page) return undefined;
+    let resolvedId = cid;
+    if (!resolvedId && normHandle) {
+      const resolveBody = ytOwnChannelResolveBody(normHandle, page.clientVersion);
+      if (!resolveBody) return null;
+      const rRes = await fetch(`https://www.youtube.com/youtubei/v1/navigation/resolve_url?prettyPrint=false&key=${encodeURIComponent(page.apiKey)}`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(resolveBody),
+        signal: platformFetchTimeoutSignal(),
+      });
+      if (rRes.status === 404) return null;
+      if (!rRes.ok) throw new Error('yt_resolve_url');
+      resolvedId = resolveBrowseIdFromYtResolveUrl(await rRes.json());
+      if (!resolvedId) return null;
+    }
+    const body = ytOwnChannelBrowseBody(resolvedId, page.clientVersion);
+    if (!body) return undefined;
+    const res = await fetch(`https://www.youtube.com/youtubei/v1/browse?prettyPrint=false&key=${encodeURIComponent(page.apiKey)}`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: platformFetchTimeoutSignal(),
+    });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error('yt_browse');
+    const count = ownChannelSubscriberCount(await res.json(), resolvedId);
+    /** @type {{ key: string, count: number | null }[]} */
+    const extra = [];
+    const ucKey = influenceCacheKey('yt', resolvedId);
+    if (ucKey && ucKey !== primaryKey) extra.push({ key: ucKey, count });
+    if (handleKey && handleKey !== primaryKey) extra.push({ key: handleKey, count });
+    if (extra.length) void rememberInfluenceCounts(extra);
+    return count;
+  });
+}
 
 const CHAT_ITEM_SELECTOR = [
   'yt-live-chat-text-message-renderer',
@@ -888,6 +969,16 @@ function setupWatchPageMetaObserver() {
     const videoAuthors = scan
       ? mergeYtVideoCommentAuthors(pageAuthors, scan.authors, YT_COMMENT_FEED_MAX)
       : [];
+    // 2026-12-17: 動画ページのコメントした人のチャンネル登録者数も、ライブのチャットと同じ読み方で控える
+    //   （POP・会場・レポートの「登録者数」と「影響力のある人」の正本 nls_influence_v1）。
+    if (collectVideoComments) {
+      for (const a of videoAuthors) {
+        const rawId = String(a?.id || '').trim();
+        const cid = String(a?.channelId || (rawId.startsWith('UC') ? rawId : '')).trim();
+        const handle = String(a?.handle || (rawId.startsWith('@') ? rawId : '')).trim();
+        noteYtViewerCount(cid, handle);
+      }
+    }
     const pageSignals = scan ? scan.pageSignals : undefined;
     // v0.1.2308: 画面の見出しがまだ無ければ、ページの初期データの件数(ページの世界が写した印・この動画のときだけ)
     const ccInit = root?.getAttribute('data-nl-yt-comment-count-init-video-id') === videoId ? Number(root?.getAttribute('data-nl-yt-comment-count-init')) : NaN;
@@ -1080,6 +1171,8 @@ function setupLiveChatObserver() {
   const seenIds = new Set();
   /** @type {Set<string>} */
   const seenWithIconIds = new Set();
+  /** @type {Set<string>} 消されたのを見て印の依頼を送った id(ytChatDeleted.js) */
+  const deletedSentIds = new Set();
   /** @type {any[]} */
   let pendingBatch = [];
   /** @type {any} */
@@ -1103,6 +1196,7 @@ function setupLiveChatObserver() {
   const echoWaited = new WeakSet();
   /** @type {any[]} */
   let echoDropRecent = [];
+  const echoAlias = createYtEchoAlias();
 
   const rememberId = (id) => {
     seenIds.add(id);
@@ -1248,6 +1342,18 @@ function setupLiveChatObserver() {
       return;
     }
     const rawId = String(el.getAttribute?.('id') || '').trim();
+    // 消されたコメント(is-deleted): 新しく記録しない。記録済みなら行は残して印を付けてもらう(1回だけ・ytChatDeleted.js)
+    if (ytChatElementIsDeleted(el)) {
+      const delId = rawId || parseYtChatElement(el)?.id || '';
+      if (!delId || deletedSentIds.has(delId)) return;
+      if (deletedSentIds.size > MAX_SEEN_IDS) deletedSentIds.clear();
+      deletedSentIds.add(delId);
+      rememberId(delId);
+      rememberIconId(delId);
+      pendingBatch = pendingBatch.filter((r) => r.id !== delId);
+      if (boundVideoId) safeSendMessage({ type: 'YT_CHAT_DELETED', payload: { videoId: boundVideoId, ids: [delId] } });
+      return;
+    }
     if (rawId && seenWithIconIds.has(rawId)) return;
 
     const parsed = parseYtChatElement(el);
@@ -1259,6 +1365,7 @@ function setupLiveChatObserver() {
     }
 
     if (!seenIds.has(parsed.id)) {
+      const echoPrevId = !isReplay && parsed.kind === 'text' ? echoDedupe.lastIdFor(parsed) : '';
       const echo = !isReplay && parsed.kind === 'text' ? echoDedupe.classify(parsed, el, { waited: echoWaited.has(el) }) : 'new';
       if (echo === 'wait') {
         echoWaited.add(el);
@@ -1268,6 +1375,7 @@ function setupLiveChatObserver() {
       rememberId(parsed.id);
       if (echo === 'echo') {
         rememberIconId(parsed.id); // 同じコメントの差し替え: 送らず、後で顔が入っても送り直さない
+        echoAlias.note(parsed.id, echoPrevId);
         echoDropTotal += 1;
         echoDropRecent = [...echoDropRecent, { at: Date.now(), who: String(parsed.name || '').slice(0, 40), text: String(parsed.text || '').slice(0, 40), id: String(parsed.id).slice(0, 60) }].slice(-10);
         try {
@@ -1283,6 +1391,7 @@ function setupLiveChatObserver() {
         setTimeout(() => inspectElement(el, retryCount + 1), 200 * (retryCount + 1));
       }
       pendingBatch.push(isReplay ? { ...parsed, replay: true, seenAt: Date.now() } : { ...parsed, seenAt: Date.now() });
+      noteYtViewerCount(parsed.channelId, String(parsed.name || '').startsWith('@') ? parsed.name : '');
       queueFlush();
       return;
     }
@@ -1338,6 +1447,29 @@ function setupLiveChatObserver() {
   };
 
   scanAllExisting(document);
+
+  // 行ごと取り除かれたコメント(モデレーターの削除・人ごとの削除)は is-deleted が付かないので、ページの世界が
+  //   YouTube 自身の知らせから読んで渡す(ytChatRemoval.js)。自分のコメントの差し替えと見分けるため少し待ってから印を頼む。
+  const markRemoved = (/** @type {string} */ vid, /** @type {{ ids: string[], channelIds: string[] }} */ r) => {
+    const ids = echoAlias.resolve(r.ids).filter((id) => !deletedSentIds.has(id));
+    if (deletedSentIds.size > MAX_SEEN_IDS) deletedSentIds.clear();
+    for (const id of ids) {
+      deletedSentIds.add(id);
+      rememberId(id);
+      rememberIconId(id);
+    }
+    if (ids.length) {
+      const drop = new Set(ids);
+      pendingBatch = pendingBatch.filter((row) => !drop.has(row.id));
+    }
+    if (vid && (ids.length || r.channelIds.length)) safeSendMessage({ type: 'YT_CHAT_DELETED', payload: { videoId: vid, ids, channelIds: r.channelIds } });
+  };
+  document.addEventListener(YT_CHAT_REMOVED_EVENT, (/** @type {any} */ ev) => {
+    const r = parseYtChatRemovedDetail(ev?.detail);
+    if (!r.ids.length && !r.channelIds.length) return;
+    const vid = boundVideoId;
+    setTimeout(() => markRemoved(vid, r), 3000);
+  });
 
   let lastChatScrollAt = 0;
   const noteChatScroll = () => {
@@ -1460,12 +1592,8 @@ function setupCommentSendBridge() {
         const INPUT_SEL =
           'yt-live-chat-text-input-field-renderer #input[contenteditable], #input.yt-live-chat-text-input-field-renderer, yt-live-chat-message-input-renderer #input[contenteditable]';
       return await withRevealedVenueOfficialComposer(document, async () => {
-        let input = /** @type {HTMLElement | null} */ (document.querySelector(INPUT_SEL));
         // 0.1.1912: チャット欄を読み込み直した直後は入力欄がまだ無いことがある。少しだけ待ってから理由を判定する。
-        for (let i = 0; !input && i < 6; i += 1) {
-          await sleep(250);
-          input = /** @type {HTMLElement | null} */ (document.querySelector(INPUT_SEL));
-        }
+        const input = (await waitForUsableChatInput(() => findUsableChatInput(document, INPUT_SEL), { sleep })).input;
         if (!input) {
           // 0.1.109: ログインしていないチャットは入力欄の部品ごと無く、下の帯(#input-panel)に「ログインしてチャットを始める」の
           //   リンクだけがある(PC の別ブラウザで確認 2026-11-05)。
@@ -1488,18 +1616,9 @@ function setupCommentSendBridge() {
           }
           return { ok: false, reason: block.reason, note: block.note };
         }
-        input.focus();
-        try {
-          document.execCommand('selectAll', false);
-          document.execCommand('delete', false);
-          document.execCommand('insertText', false, text);
-        } catch {
-          // ignore
-        }
-        if (String(input.textContent || '').trim() !== text) {
-          input.textContent = text;
-          input.dispatchEvent(new InputEvent('input', { bubbles: true, data: text, inputType: 'insertText' }));
-        }
+        // 入ったのを確かめてから押す(共通の口)。入らなければ送らずに理由を返す
+        const inserted = await insertTextIntoChatEditableAsync(input, text, { sleep });
+        if (!inserted.ok) return { ok: false, reason: inserted.reason };
         await sleep(120);
         const btn = /** @type {HTMLButtonElement | null} */ (
           document.querySelector(
@@ -1898,7 +2017,9 @@ function setupArchiveBackfillRunner() {
       // ★ページの初めの方に部品の名前だけが並ぶ一覧("liveChatRenderer","…")があるので、中身の付いた所を探す(0.1.43)
       const at = html.indexOf('"liveChatRenderer":{');
       const tail = at >= 0 ? html.slice(at, at + 20000) : '';
-      let cont = (tail.match(/"reloadContinuationData":\{"continuation":"([^"]+)"/) || [])[1] || '';
+      // ★「上位のチャットのリプレイ」ではなく「チャットのリプレイ」(全部)の続きを使う。ライブの記録(setupAutoAllChat)とそろえ、
+      //   YouTube が上位で隠したメッセージも埋める。一覧が読めなければ今までどおり最初の続き。
+      let cont = pickYtReplayAllChatContinuation(html);
       if (!cont || !/"isReplay":true/.test(tail) || !clientVersion) {
         // 終わった直後はアーカイブの処理中でチャットがまだ無い→あとで試し直す
         await ask({ type: 'YT_BACKFILL_DONE', payload: { videoId, status: 'not_ready', calls, added, reason: cont ? 'no_replay' : 'no_continuation' } });

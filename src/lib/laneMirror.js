@@ -7,7 +7,7 @@
  *   5フィールドだけ(personTileDom.js)。鏡もこの5つだけ保存=最小化。
  * ★各段 cap で件数を抑え、全体が容量上限(JSON 512KB)を超えるなら cap を半減する二段ガード=status を重くしない。
  *
- * @typedef {{ displaySrc: string, title: string, idLine: string, nameLine: string, userId: string, recentTexts: string[], stats?: { c?: number, g?: number, a?: number }, pulse?: { g?: number, gt?: string, h?: number, ht?: string } }} LaneMirrorCell
+ * @typedef {{ displaySrc: string, title: string, idLine: string, nameLine: string, userId: string, recentTexts: string[], extId?: string, stats?: { c?: number, g?: number, a?: number }, pulse?: { g?: number, gt?: string, h?: number, ht?: string } }} LaneMirrorCell
  * @typedef {{ visible: number, tileW: number, tileH: number }} LaneMirrorDomTier
  * @typedef {{ measured: boolean,
  *   perTier: { link: LaneMirrorDomTier, gift: LaneMirrorDomTier, ad: LaneMirrorDomTier, konta: LaneMirrorDomTier, tanu: LaneMirrorDomTier },
@@ -43,8 +43,27 @@ import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
 // v0.1.1137(lanescene-structural-review MVP): 一致証明の contentHash は capturedAt 確定前の
 //   確定フィールド(userId/displaySrc/title)のみで計算する(揺れるフィールドを混ぜない=既知地雷)。
 import { laneSceneContentHash } from './laneSceneEnvelope.js';
+import { isInfluencePrefixedId } from './influentialViewer.js';
 
 const LANE_MIRROR_TIERS = /** @type {const} */ (['link', 'gift', 'ad', 'konta', 'tanu']);
+
+/**
+ * 鏡に載せる他サービスの本人ID。ニコニコの数字や空は載せない(仮の数字で別人の人数を引かないため)。
+ * contentHash には入れない。無いセルにはキー自体を付けない。
+ * @param {unknown} entry
+ * @param {unknown} userId
+ * @returns {string}
+ */
+export function mirrorPlatformId(entry, userId) {
+  const row = entry && typeof entry === 'object'
+    ? /** @type {{ ytChannelId?: unknown, channelId?: unknown }} */ (entry)
+    : {};
+  const raw = String(row.ytChannelId || row.channelId || '').trim();
+  const uid = String(userId || '').trim();
+  if (!raw || raw === uid || raw.length > 80) return '';
+  if (isInfluencePrefixedId(raw)) return raw;
+  return '';
+}
 /** 1スナップショットの上限(これを超えたら各段 cap を半減して作り直す)。 */
 const LANE_MIRROR_MAX_JSON_BYTES = 512 * 1024;
 
@@ -105,7 +124,7 @@ const LANE_MIRROR_RECENT_TEXTS = 3;
  * @returns {LaneMirrorCell|null}
  */
 function toMirrorCell(item) {
-  const it = /** @type {{ displaySrc?: unknown, title?: unknown, meta?: { idLine?: unknown, nameLine?: unknown }, entry?: { userId?: unknown }, recentTexts?: unknown, stats?: unknown, pulse?: unknown }} */ (
+  const it = /** @type {{ displaySrc?: unknown, title?: unknown, meta?: { idLine?: unknown, nameLine?: unknown }, entry?: { userId?: unknown, ytChannelId?: unknown, channelId?: unknown }, recentTexts?: unknown, stats?: unknown, pulse?: unknown }} */ (
     item && typeof item === 'object' ? item : {}
   );
   const displaySrc = String(it.displaySrc || '').trim();
@@ -138,6 +157,9 @@ function toMirrorCell(item) {
     : [];
   /** @type {LaneMirrorCell} */
   const cellOut = { displaySrc: slimSrc, title, idLine, nameLine, userId, recentTexts };
+  // 他サービスの本人ID。仮の数字だけだと会場がニコニコの人数を引く。空ならキーを付けない。
+  const extId = mirrorPlatformId(it.entry, userId);
+  if (extId) cellOut.extId = extId;
   // v0.1.1562: タイル 3 行目(🎁📣💬)の値。非 null のみ短縮キーで運ぶ(1セル ≤30B・全部無ければキー自体を付けない)。
   //   ★laneSceneContentHash には入れない(揺れるフィールドを scene 判定に混ぜない)。
   const stats = mirrorStatsOf(it.stats);
@@ -346,11 +368,12 @@ export function restoreLaneMirrorBuckets(snap) {
       const pulse = restoreMirrorPulse(cell.pulse);
       // 2026-10-12: 発言(ホバーカードの「セリフ」)も引き継ぐ。個別列挙で作り直す型なので、落とすと会場のカードだけ黙って空になる。
       const recentTexts = Array.isArray(cell.recentTexts) ? cell.recentTexts.filter((t) => typeof t === 'string' && t) : [];
+      const extId = mirrorPlatformId({ ytChannelId: cell.extId }, userId);
       return {
         displaySrc,
         title: String(cell.title || ''),
         meta: { idLine: String(cell.idLine || ''), nameLine: String(cell.nameLine || '') },
-        entry: { userId },
+        entry: extId ? { userId, ytChannelId: extId } : { userId },
         ...(stats ? { stats } : {}),
         ...(pulse ? { pulse } : {}),
         ...(recentTexts.length ? { recentTexts } : {})

@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 19 / 1634 件
+## ⚠️ 役割コメントが無いソース 20 / 1702 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -36,9 +36,10 @@
 - `scripts/check-absolute-paths.mjs`
 - `scripts/lib/absolute-path-policy.mjs`
 - `scripts/lib/e2e-flake-policy.mjs`
-- `src/extension/native-voice-sw-entry.js`
 - `src/extension/statusOtherServicesDump.js`
 - `src/extension/voice-native-guide-entry.js`
+- `src/lib/commentCharacterLimit.js`
+- `src/lib/commentComposeLayout.js`
 - `src/lib/laneDomSelfMeasure.js`
 - `src/lib/liveLaneBuckets.js`
 - `src/lib/marketingAggregate.js`
@@ -75,7 +76,7 @@
   - `kouhaku-og-image.js` — 共有用 JPEG。焼いた画像が Redis にあればそれを返し、無ければ同梱の紅白カードを返す。
   - `kouhaku-og.js` — 共有クローラー向けの HTML。保存済みの順位から見出しを作る。公式ページへは行かない。
   - `kouhaku-ranking.js` — 紅白歌枠合戦2026の公式イベントpt順位。
-  - `live-og-image.js` — /api/live-og-image — 焼いた OGP カード画像(配信サムネ＋数字帯)を返す薄い I/O 係(v0.1.1519)。
+  - `live-og-image.js` — /api/live-og-image — 焼いた OGP カード画像(配信サムネ＋数字帯)の入口(v0.1.1519)。
   - `live-og.js` — /api/live-og — 配信ごとの OGP カード用 HTML を返す薄い I/O 係(v0.1.1517)。
   - `live-platforms.js` — /api/live-platforms — /live/ の「ほかの配信サービス」セクション(Kick・後で YouTube)のデータ。
   - `live-ranking.js` — /live/ 用「支えた人ランキング」の収集・配信 Vercel Serverless Function。
@@ -1088,13 +1089,13 @@
     - `verify-extension.mjs` — global Buffer, URL, chrome, console
     - `verify-host.mjs` — global process, Buffer, setTimeout, clearTimeout, URL, console
     - `verify-setup.ps1`
-- 📁 **scripts/** (189)
+- 📁 **scripts/** (196)
   - 📁 **audit/** (4)
     - `dead-selector-baseline.json`
     - `make-dead-selector-baseline.mjs` — 静的デッドセレクタ監査(static-dead-selectors.mjs)の基準値(dead-selector-baseline.json)を作る/更新する。
     - `runtime-venue-audit.mjs` — 会場モード(src/extension/venueBar.js)の【実ブラウザ・ランタイム監査】。
     - `static-dead-selectors.mjs` — 「CSSはあるのに対応するクラス/ID/属性を作るコードが無い(デッドな規則)」と
-  - 📁 **lib/** (11)
+  - 📁 **lib/** (13)
     - `absolute-path-policy.mjs` — ⚠️ 役割コメント無し
     - `ai-slop-rules.mjs` — AI っぽいコードの機械で見つけられる部分。正本は docs/policies/NO-AI-SLOP.md。
     - `bot-generated-files.mjs` — 版上げ bot が master に入った【あと】で作り直す生成物の正本(2026-12-05)。
@@ -1106,6 +1107,8 @@
     - `follow-target.test.js`
     - `instrument-core.mjs` — ★検査・計器の共通土台（キット同梱・依存ゼロ・純Node）。
     - `today-jst.mjs` — 運用日（JST）を返す唯一の正本。
+    - `unbuilt-edits.mjs` — 「どの束にも入らないファイルだけを直した PR」を見つける純関数(I/O なし)。
+    - `unbuilt-edits.test.js`
   - 📁 **perf-ab/** (13)
     - `README.md`
     - `boot-profile.mjs` — パネル(popup)の【起動の瞬間】のメインスレッド CPU プロファイル。「押した瞬間の黒い幕」の原因探し用。
@@ -1168,6 +1171,7 @@
   - `check-pr-version-policy.mjs` — PR が「版はマージ後に付ける」決まりを守っているかを見る。
   - `check-root-cause-claim.mjs` — コミットメッセージの「根治」語を検査する。
   - `check-tracked-imports.mjs` — 「コミットし忘れた新規ファイルを import している」ことを機械的に検出するリリース工程ガード(2026-07-06)。
+  - `check-unbuilt-edits.mjs` — PR が「どの束にも入っていないファイル」を書き換えていたら止める。
   - `ci-safety.integration.test.js`
   - `copy-ext.mjs` — 検証した拡張を配布先(既定は defaultDestination())へ入れ替える。自己更新キットは無改変。
   - `copy-ext.test.js`
@@ -1217,6 +1221,10 @@
   - `loop-glossary-status-live.test.js`
   - `lp-changelog-page.mjs` — 紹介ページの「更新履歴（全版）」tsuioku-no-kirameki/changelog.html を changelog から書き直す。
   - `lp-optimize-images.mjs` — LP(tsuioku-no-kirameki/index.html)用に、拡張の元画像(1500x1500 の PNG・1枚 400〜520KB)を、
+  - `lp-shots-demo.mjs` — LP「できること」の実物画面(応援ランキング・場の空気・記録の数)を、WEB 版のデモ(/live-view?v=demo)から撮る。
+  - `lp-shots-report.mjs` — LP「できること」の feature-report.webp を撮る(マーケ分析レポートの実物の部品にデモの名前とコメントを入れる)。
+  - `lp-shots-venue.mjs` — LP「できること」の実物画面(会場: 声の選択・影響力の数字・PICK UP 最大)を、デモの名前で撮る。
+  - `lp-shots-video.mjs` — LP「できること」の実物画面(YouTube 動画の横の欄: 反応の多い人・おへんじ待ち)を、デモの名前で撮る。
   - `measure-atmosphere-gauge.mjs` — 場の空気のゲージを、横の欄(POP)と会場で同時に見る計器(2026-12-13)。
   - `measure-chat-input-widths.mjs` — 窓の幅で、各サービスの公式のコメント入力欄・送信ボタンが DOM にあるか/見えているかを測る計器。
   - `measure-comeview-load.mjs` — コメビュ(comeview.html / yt-comeview.html)を、にぎわう配信の記録+流れ続けるコメントの中で
@@ -1307,7 +1315,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3436)
+- 📁 **src/** (3614)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1344,21 +1352,23 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (211)
-    - 📁 **popup/** (35)
+  - 📁 **extension/** (252)
+    - 📁 **popup/** (42)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
         - `devMonitorExport.test.js`
         - `frameTheme.js` — frameTheme — popup の「配色プリセット/枠テーマ」一式。
         - `frameTheme.test.js`
-      - 📁 **report/** (2)
+      - 📁 **report/** (3)
         - `htmlReportDocument.js` — HTMLレポート(振り返り用の保存HTML)組み立てクラスタ。
         - `htmlReportDocument.test.js`
+        - `htmlReportKiramekiPast.test.js`
       - `attachAiDiagButtonHandler.js` — attachAiDiagButtonHandler — 「AIで診断」ボタンの delegated listener を張る。
       - `attachAiDiagButtonHandler.test.js`
       - `broadcasterCasterThumb.js` — 「配信者」カード／バナーのサムネ。ゆっくり顔へ倒さず、本人アイコンか中立な「未取得」を使う。
       - `eventLiveBoardPopup.dom.test.js`
       - `eventLiveBoardPopup.js` — 2026-11-21 Phase 2: popup のイベント💎ボード（いまの順位・pt・次の順位まで）。popup-entry.js は
+      - `influenceLane.js` — ポップアップの顔レーンへ、影響力の印を付ける。
       - `nicoEstimatedSpendChip.js` — ニコ生横欄（.nl-official-nico-stats__row）へ「推定（視聴者の購入額）」チップを同期する。
       - `nicoEstimatedSpendChip.test.js`
       - `nlMainScrollGuard.js` — `.nl-main` のユーザー操作・最下部貼り付き状態を管理し、refresh で閲覧位置を奪わないようにする。
@@ -1368,12 +1378,17 @@
       - `videoBoardScrollAnchor.test.js`
       - `viewerSurgeNote.js` — 横の欄の「視聴者数が急に増えたのに理由が記録に見当たらない」一言(判定は src/lib/viewerSurge.js)。
       - `wireEmotionColorControls.js` — 場の空気の欄で、言葉の色をこのPCだけに覚える。
+      - `wireInfluenceAnnounce.js` — 影響力のある視聴者の人数を読み上げるか。既定はオフ。
       - `wireLaneUserDetailOpen.js` — 応援レーン(story user lane)のタイルを押したら、その人の「この配信での発言一覧」を
       - `wireLaneUserDetailOpen.test.js`
       - `wireModerationActions.js` — 横の欄「ネガティブ寄りの人」の BAN・タイムアウトのボタン(正本の判断は src/lib/moderationActions.js)。
       - `wireModerationActions.test.js`
       - `wireMoodPrefsControls.js` — 詳細設定「場の空気」の2つのチェック(正本の値は moodPrefs.js)。
       - `wirePanelVoiceReadingButton.js` — パネルの「読み上げ」を会場と同じ ON/OFF にする。
+      - `wirePopHelpers.js` — 横の欄(POP)の補助ボタン列(りんくさん指定 2026-12-17):
+      - `wirePopHelpers.test.js`
+      - `wirePopKeyboardScroll.js` — 横の欄(POP)をキーボードで上下できるようにする。
+      - `wirePopKeyboardScroll.test.js`
       - `wireVoiceChorusToggle.js` — ポップアップの「合唱」の配線(2026-11-12)。
       - `wireVoiceGpuTip.js` — ポップアップの読み上げ欄に出す「VOICEVOX を GPU にすると速くなる」案内の配線(2026-11-03 りんく「POP とか会場モードに記載すべき」)。
       - `wireVoiceGpuTip.test.js`
@@ -1408,6 +1423,8 @@
     - `comeviewLivePushClient.js` — コメビュ側: 読み上げ中だけ watch タブへ port を開き、新着コメントを storage を待たずに受け取る(P5b・2026-10-29)。
     - `comeviewLivePushHost.js` — watch タブ(content script)側: コメビュが開いた port へ、新着コメントを storage を待たずに流す(P5b・2026-10-29)。
     - `commentTickerStarvation.wiring.test.js`
+    - `composeQuickSheet.js` — 右下の鉛筆ボタン → すぐ書ける下の欄(2026-12-20 りんく「押したらすぐ書き込める仕組み」)。
+    - `composeQuickSheet.test.js`
     - `content-boot.js` — 記録エンジン(content.js・約1.5MB)を、配信の視聴フレームだけに載せる。
     - `content-entry.js` — watch ページ常駐の記録エンジン本体。コメント取得(NDGR+DOM)・記録・バックフィル・パネル描画の中枢。
     - `copyLabelRestore.wiring.test.js`
@@ -1421,9 +1438,13 @@
     - `giftHistoryLaneStateWiring.test.js`
     - `heavyReuseNotDoubleGated.wiring.test.js`
     - `hydrateNicoVideoVenueMore.js` — 横の欄の気持ちの色の一覧を、押した分だけ足して描く(v0.1.2308)。
+    - `influenceCacheClient.js` — 影響力の人数を、この PC の控えへ書く。コメント本文は受け取らない。
+    - `influenceCacheClient.test.js`
+    - `influenceVisible.test.js`
     - `ingestHeartbeatAgo.wiring.test.js`
     - `inlineHostMoveProbe.wiring.test.js`
     - `inputAccessibleName.wiring.test.js`
+    - `laneInfluenceIdentity.wiring.test.js`
     - `laneMirrorRecordsLastTiled.wiring.test.js`
     - `live-ranking-entry.js` — `/live/`「追憶のきらめき ランキング」(tsuioku-no-kirameki/live/index.html)の描画。
     - `live-total-entry.js` — `/live/total/` 総合ランキング(ニコ生・ギフト/広告/コメント)の描画。
@@ -1437,14 +1458,19 @@
     - `liveviewLateBoot.wiring.test.js`
     - `liveviewUrlCopyFallback.wiring.test.js`
     - `marketing-export-entry.js` — マーケ分析レポートの別タブ化(marketing-export.html)のエントリ。
-    - `native-voice-sw-entry.js` — ⚠️ 役割コメント無し
+    - `marketingAdPoints.wiring.test.js`
+    - `native-voice-sw-entry.js` — 止めてある(0.1.2136・PR #660): ローカル補助アプリ(Native Messaging)連携の裏方。本物の VOICEVOX で
+    - `ndgrChatCapturedAt.wiring.test.js`
+    - `ndgrFlushRowAttrs.wiring.test.js`
     - `ndgrHiddenFlush.wiring.test.js`
+    - `ndgrSameNoUpgrade.wiring.test.js`
     - `ndgrStatisticsPointsSanityGuard.wiring.test.js`
     - `ndgrViewBasePick.wiring.test.js`
     - `nico-timeshift-surface.js` — 終了確認済みニコ生の表示。既存の再描画/読込から呼ぶだけ。新しい監視・タイマー・通信・storage書込なし。
     - `nico-timeshift-surface.test.js`
     - `nico-video-watch-entry.js` — ニコニコ動画の通常動画（sm / so / nm）向けの小さい入口。
     - `noSpeechNote.wiring.test.js`
+    - `officialPoints.wiring.test.js`
     - `offscreen-entry.js` — feat/multitab-scale-globalcap（2026-05-31）: コメント IDB の「常駐・単一書き手」を担う
     - `orphanTabAutoReloadHost.js` — 放送ページ(content script の一番外側)で、拡張の入れ替え後に古い版のまま止まったページを自分で読み込み直す見回りを始める。
     - `page-intercept-entry.js` — MAIN world エントリ（esbuild で単一 IIFE にバンドルされる）
@@ -1472,6 +1498,7 @@
     - `phoneVoice.wiring.test.js`
     - `phoneVoicePublisher.js` — v0.1.1740: status.html?publisher=1 の「スマホへ声を送る係」の配線(本物の VOICEVOX・WebCodecs・chrome.storage・fetch)。
     - `phoneVoiceResumePlay.test.js`
+    - `popScrollKeyForwarders.js` — 横の欄(POP)の外で押されたスクロールキーを、POP の中へ転送する。
     - `popup-entry.js` — ポップアップ UI 本体。応援レーン描画・HTMLレポート生成・各種診断/共有のまとめ役。
     - `popupAvatarRetry.wiring.test.js`
     - `popupBackfillCompleteState.wiring.test.js`
@@ -1486,6 +1513,7 @@
     - `self-update.js` — 開発中（展開して読み込んだ）拡張が、作業フォルダの新しい版に自分で入れ替わる。
     - `self-update.kit-test.mjs` — self-update.test.mjs — self-update.js の試験。拡張へ写すときは import 先のパスだけ直す。
     - `self-update.test.js`
+    - `selfExplanatoryControls.test.js`
     - `sidepanel-entry.js` — サイドパネルの自己診断だけを担う極小エントリ。
     - `sidepanel-iframe-boot-entry.js` — サイドパネルの iframe(中の popup)を「親の最初の描画のあと」に読み込ませ、見せる配信を決める【極小エントリ】。v0.1.1693 / v0.1.1696
     - `smartphoneFreshness.wiring.test.js`
@@ -1503,6 +1531,7 @@
     - `storyDiagTotalSourcePopupEntry.wiring.test.js`
     - `storyGrowthSameUserBlurb.wiring.test.js`
     - `supporterCodeCopy.test.js`
+    - `swBackfillStagingFold.wiring.test.js`
     - `symptomVerdictsOnScreen.wiring.test.js`
     - `venue-crowd-worker-entry.js` — 会場の群衆(光の海)を別スレッドで描く専用 Worker(2026-12-06 遅い PC)。
     - `venue-entry.js` — 会場モード(standalone)のエントリ。venueBar をページに mount するだけの薄い起動点。
@@ -1516,21 +1545,34 @@
     - `venueBubbleSeatWait.test.js`
     - `venueClientWidthCache.js` — 要素の clientWidth を「大きさが変わったときだけ」測り直す(2026-12-06 遅い PC)。
     - `venueClientWidthCache.test.js`
+    - `venueDockLayout.extra.test.js`
+    - `venueDockLayout.js` — タイトルと応援者を席の上、操作と発言欄を箱の下に置く。
     - `venueFirstHint.js` — 初めて配信ページを開いた人に、一度だけ「記録しています・ここが会場モード」と知らせる吹き出し。
     - `venueFirstHint.test.js`
+    - `venueHeaderFoldMount.js` — 「ほか N件」の開閉をこの PC に残す。ボタンと件数は lib の venueHeaderFold.js。
+    - `venueInfluenceMark.js` — 会場の吹き出しへ、影響力の印を付ける。初めて付いた5秒だけ色を濃くし、読み上げは設定がオンのときだけ。
+    - `venueInfluenceMark.test.js`
+    - `venueKeyScroll.js` — 2026-12-16 りんく(タッチパッドのノートPC)「マウスなしでも会場を動かせるように」。
     - `venueLaneEmptyKeep.wiring.test.js`
+    - `venueMaximize.js` — 会場の「最大化」をボタンで切り替え、選んだ状態をこの PC に残す。
+    - `venueMaximize.test.js`
+    - `venueMoveDrag.js` — 会場の箱を上の持ち手で動かす配線。位置の計算は lib の venueMoveDrag.js。
     - `venueOfficialBoard.js` — 会場の「応援者トップ」の右に、そのサービス公式の応援ランキング(上位3人)を出す(DOM の配線)。
     - `venueOfficialBoard.test.js`
     - `venuePickupDrag.js` — v0.1.1899 PICK UP の吹き出しをドラッグで動かし、位置を覚える(りんく「ドラッグでうごかせるようにしておきたい」)。
     - `venuePickupVoice.js` — 会場の PICK UP を、声が鳴り始めたコメントへ切り替える配線。
+    - `venuePopToggleMessage.js` — 横の欄(POP)の補助ボタンから、ページの会場モードを開く・ページ内パネルを閉じる。
     - `venueSeatDisplayOrder.wiring.test.js`
+    - `venueSeatDrag.js` — 席の上を押したまま動かすと会場が縦に送れる。判定は lib の venueDragScroll.js。
     - `venueSeatFaceBox.js` — 会場の席の顔(<img>)を小さな箱で包み、顔画像が届くたび・顔の見た目が切り替わるたびに会場全体が組み直されるのを止める
     - `venueSeatFaceBox.test.js`
     - `venueSeatingBackdropDom.js` — 会場の席の箱(.nlsb-seating)のうち、下が映像でない所だけ濃い面を敷く(判定は src/lib/venueSeatingBackdrop.js)。
     - `venueSpeechPanelRowsMax.wiring.test.js`
     - `venueSpeechPanelTailRead.test.js`
     - `venueSpeechPanelUserKey.wiring.test.js`
+    - `venueUserScale.js` — 会場の「大きさ」をボタンと Ctrl+ホイールで変え、選んだ段をこの PC に残す。
     - `venueVideoGrid.allComments2302.test.js`
+    - `venueVideoGrid.influenceVisible.test.js`
     - `venueVideoGrid.js` — 会場モードの「動画のページ」だけに出す、席+吹き出し(DOM の配線)。
     - `venueVideoGrid.review2271.test.js`
     - `venueVideoGrid.review2275.test.js`
@@ -1538,6 +1580,7 @@
     - `venueVoiceOnOpen.wiring.test.js`
     - `venueVoicePerson.js` — 会場の発言パネル(席のアイコンを押すと開く)の「この人の読み上げ ふつう/読まない/先に読む」。
     - `venueVoicePerson.test.js`
+    - `venueWindowRemember.js` — 別ウィンドウの会場が、置かれた場所と大きさを覚える配線。判定は lib の venueWindowGeometry.js。
     - `videoBoardSafety2263.test.js`
     - `viewerBehaviorBoardPaint.js` — 視聴者の行動ボードを、既にある storage の変化だけを見て塗る。
     - `viewerBehaviorLiveGate.test.js`
@@ -1547,11 +1590,17 @@
     - `viewerBehaviorRelationLabel2246.test.js`
     - `vod-video-watch-entry.js` — Twitch VOD・Kick VOD・ツイキャス録画・ABEMA エピソード・TikTok 通常動画向けの小さい入口。
     - `voice-native-guide-entry.js` — ⚠️ 役割コメント無し
+    - `voicePersonSelect.js` — 同じ画面で続けて選んでも、後の保存が先の保存を追い越さない。
+    - `voicePersonSelect.test.js`
     - `voiceQualitySetting.js` — 読み上げの声の音質の設定を、この画面の合成へ効かせる(2026-10-29)。
     - `voiceStreamAudio.js` — 少しずつ届く声(StreamedVoice)をブラウザで鳴らす部品(会場・コメビュ共通・2026-10-26)。
     - `voiceTestHook.js` — 読み上げ試験(voiceTestRun.js)の入口をコメビュ・会場につなぐ(開発版だけ・2026-10-26)。
     - `voiceTestHook.test.js`
     - `voiceTogglePanel.wiring.test.js`
+    - `voicevoxGuideMount.js` — 既存の読み上げ案内の隣へ、小さな VOICEVOX 案内を入れる。
+    - `voicevoxGuideMount.test.js`
+    - `vposBase.wiring.test.js`
+    - `vposElapsed.wiring.test.js`
     - `welcome-entry.js` — はじめにページ(extension/welcome.html)。読むだけのページなので、全拡張文書共通の忙しさ台帳だけ載せる。
     - `whatsNewNoticeUi.js` — ポップアップ／横の欄に「この版で変わったこと」を出す。
     - `whatsNewNoticeUi.test.js`
@@ -1741,7 +1790,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3021)
+  - 📁 **lib/** (3156)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1754,7 +1803,9 @@
       - `abCommentPanelOwnUi.test.js`
       - `abParse.js` — ABEMA の放送ページが受け取ったコメント JSON を、YouTube 版の記録と同じ形にする(純関数)
       - `abParse.test.js`
-    - 📁 **chat/** (6)
+    - 📁 **chat/** (8)
+      - `chatEditableInsertAsync.test.js`
+      - `chatInsertSharedPath.wiring.test.js`
       - `slateEditableInsert.edge.test.js`
       - `slateEditableInsert.js` — Slate(contenteditable) へ、公式チャットと同じ経路で文字を入れる。
       - `slateEditableInsert.test.js`
@@ -1768,11 +1819,12 @@
     - 📁 **fixtures/** (2)
       - `interceptLearn.sample.json`
       - `nicoliveVisitorJoinSignal.placeholder.json`
-    - 📁 **kick/** (8)
+    - 📁 **kick/** (9)
       - `kickApi.js` — kick.com のページ自身が使う API(/api/v2/channels/<slug>)の応答を、形を確かめて読む(純関数)
       - `kickChatHistory.test.js`
       - `kickChatParse.js` — Kick のチャット(ページ自身が使う Pusher)の1件を、YouTube 版の記録と同じ形にする(純関数)
       - `kickChatParse.test.js`
+      - `kickGiftSubMomentsParity.test.js`
       - `kickRealtime.js` — Kick のチャットの「つなぎ先」を決めて、届いた1通を読む(純関数)
       - `kickRealtime.test.js`
       - `kkVodCommentSeed.js` — 【層】L1 小さな状態(通信は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
@@ -1822,7 +1874,7 @@
       - `mxParse.js` — ミクチャ(mixch.tv)の配信・コメント・ギフトを、YouTube 版の記録と同じ形にする(純関数)
       - `mxParse.test.js`
       - `mxSendPath.wiring.test.js`
-    - 📁 **niconico/** (19)
+    - 📁 **niconico/** (20)
       - 📁 **fixtures/** (2)
         - 📁 **real-dom/** (2)
           - `README.md`
@@ -1841,10 +1893,11 @@
       - `nicoVideoVenueHtml.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchCard.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchCard.test.js`
+      - `nicoVideoWatchMeta.extra.test.js`
       - `nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchMeta.test.js`
       - `nicoVideoWatchSm9RealDom.test.js`
-    - 📁 **platform/** (87)
+    - 📁 **platform/** (89)
       - 📁 **__fixtures__/** (1)
         - `eventStanding.2026-11-21.json`
       - `backlogOnReopen.wiring.test.js`
@@ -1858,11 +1911,13 @@
       - `fetchTimeout.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `fetchTimeout.test.js`
       - `followerAfterEnd.test.js`
+      - `followerCountSample.extra.test.js`
       - `followerCountSample.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `followerCountSample.test.js`
       - `followerCountThousandsUnit.test.js`
       - `followerEndRead.js` — 【層】L0 判定層(純粋関数)と、裏方の1回読み
       - `followerEndRead.test.js`
+      - `followerExactOverRounded.test.js`
       - `followerNoticeExport.test.js`
       - `followerReadAfterEnd.test.js`
       - `followerSampleStore.js` — ニコ生の配信者プロフィール（すでに取っている nvapi）と、そのフォロワー数の標本を一緒に書く。
@@ -1966,7 +2021,8 @@
       - `tcParse.test.js`
       - `tcVodCommentWalk.js` — ツイキャス録画ページで、ページ自身が出すコメント一覧を最後までたどる(v0.1.2331)。
       - `tcVodCommentWalk.test.js`
-    - 📁 **twitch/** (14)
+    - 📁 **twitch/** (15)
+      - `twGiftSubMarketingParity.test.js`
       - `twGql.js` — twitch.tv の画面自身が使っている GQL の応答を「形から検証して」読む(純関数)
       - `twGql.test.js`
       - `twHermes.js` — twitch.tv のページ自身が使う通知の口(Hermes)の1通を読む(純関数)
@@ -1981,7 +2037,7 @@
       - `twVodCommentSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
       - `twVodCommentSeed2365.test.js`
       - `twVodMore2369.test.js`
-    - 📁 **videoWatch/** (78)
+    - 📁 **videoWatch/** (87)
       - 📁 **fixtures/** (2)
         - `twitcasting-movie-843232645-comment-items.slim.html`
         - `twitch-vod-2940252213-replay-chat.slim.html`
@@ -2006,16 +2062,22 @@
       - `videoAuthorFaceInitial.test.js`
       - `videoBoardArchiveHydrate.js` — 会場(視聴ページの中・別窓)の動画の席を、横の欄と同じ記録の箱から戻す。
       - `videoBoardContract2263.test.js`
+      - `videoCardMarketingSource.extra.test.js`
       - `videoCardMarketingSource.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `videoComeviewRoute.js` — 動画・録画の横の欄から、その動画に固定したコメビュを開く経路。
       - `videoComeviewRoute.test.js`
       - `videoCommentArchive.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `videoCommentArchive.test.js`
       - `videoCommentArchiveIdb.test.js`
+      - `videoCommentDetail.extra.test.js`
       - `videoCommentDetail.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+      - `videoCommentFeedBar.extra.test.js`
       - `videoCommentFeedBar.js` — 動画のコメントを「全部読む」ときの1行(会場・横の欄で同じ文)。純関数。
+      - `videoCommentPost.js` — 【層】L2 ページの欄へ書く層(渡された doc の入力欄へ文字を入れてボタンを押すだけ・通信・storage なし)
+      - `videoCommentPost.test.js`
       - `videoCommentRows.extra.test.js`
       - `videoCommentRows.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+      - `videoFacts.extra.test.js`
       - `videoFacts.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `videoFacts.test.js`
       - `videoFactsRegression2263.test.js`
@@ -2038,8 +2100,10 @@
       - `videoRecordedCardIdb.test.js`
       - `videoReplyAuthor.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `videoReplyAuthor.test.js`
+      - `videoReplyFaceLink.test.js`
       - `videoReplyVisual.test.js`
       - `videoSidePanelFacesFirst.test.js`
+      - `videoSurfaceRoster.extra.test.js`
       - `videoSurfaceRoster.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `videoSurfaceRoster.test.js`
       - `videoTopStats.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -2058,6 +2122,7 @@
       - `vodHandle.extra.test.js`
       - `vodHandle.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `vodVenueCommentFeed.js` — 【層】L1 小さな橋(DOM の属性とイベントだけ・通信/タイマー/Observer/storage は持たない)
+      - `vodWatchUrl.extra.test.js`
       - `vodWatchUrl.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `vodWatchUrl.test.js`
       - `ytHypeRank2375.test.js`
@@ -2066,8 +2131,8 @@
       - `wwArchiveSeed2366.test.js`
       - `wwParse.js` — ふわっち(whowatch.tv)の配信とコメントを、YouTube 版の記録と同じ形にする(純関数)
       - `wwParse.test.js`
-    - 📁 **youtube/** (203)
-      - 📁 **fixtures/** (10)
+    - 📁 **youtube/** (224)
+      - 📁 **fixtures/** (11)
         - 📁 **real-dom/** (9)
           - `README.md`
           - `SIk45QZsnDM.playability.json`
@@ -2078,8 +2143,10 @@
           - `mlfY1WYFpEc.player.json`
           - `mlfY1WYFpEc.reply-abingdonboyse.json`
           - `mlfY1WYFpEc.reply-viewer.json`
+        - `ytLiveChatRemoveActions.json`
         - `ytNextComments2026-11-30.js` — 2026-11-30 PC 実測(REOL ヒビカセ・ログインなし)の /youtubei/v1/next 応答を、記録用の値を消して縮めたもの。
       - `exportStoredComments.js` — 疑似 lv の書き出しは、画面用の組み立て（人物・アイコン・ランキング）を待たない。
+      - `exportStoredReplayStart.test.js`
       - `foreignSeatIdLeak2268.test.js`
       - `pfLastStreamUrl.test.js`
       - `youtubeExportTabMatch.extra.test.js`
@@ -2094,12 +2161,17 @@
       - `ytChannelCommenterIndex.test.js`
       - `ytChatContinuationVideoId.js` — チャット欄(/live_chat?continuation=…)の URL から、そのチャットが「どの配信のものか」を読む純関数。
       - `ytChatContinuationVideoId.test.js`
+      - `ytChatDeleted.js` — YouTube のチャットで消されたコメント(本人の取り消し・モデレーターの削除・投稿者の非表示)の扱い。
+      - `ytChatDeleted.test.js`
+      - `ytChatDeleted.wiring.test.js`
       - `ytChatEchoDedupe.js` — 自分の送ったコメントが「2回」記録・読み上げされるのを防ぐ(0.1.1905・2026-11-06 りんく実機)。
       - `ytChatEchoDedupe.test.js`
       - `ytChatInputBlock.js` — YouTube のチャット欄に入力欄が無いとき、その理由を見分ける(content-chat-entry の「ここから発言」用)。
       - `ytChatInputBlock.test.js`
       - `ytChatParse.js` — YouTube Live チャット DOM 1要素の取得・正規化パーサー（純関数）
       - `ytChatParse.test.js`
+      - `ytChatRemoval.js` — 【この箱の仕事】YouTube のチャット欄で、モデレーターが消したコメントと、非表示・タイムアウト・ブロックされた人のコメントを、
+      - `ytChatRemoval.test.js`
       - `ytChunkedRead.js` — 配信の記録を「少しずつ」読む(v0.1.1977)。
       - `ytChunkedRead.test.js`
       - `ytCommentEntities2252.test.js`
@@ -2149,6 +2221,12 @@
       - `ytLiveRowsAccept.test.js`
       - `ytLvKeyBridge.extra.test.js`
       - `ytLvKeyBridge.js` — 疑似 lv → 配信キー。マーケの過去比較が他サービスの配信を混ぜないために使う。
+      - `ytMemberGiftMarketingParity.test.js`
+      - `ytMembershipEvent.js` — YouTube のメンバー加入と、メンバー歴(マイルストーン)のチャットを見分ける純関数。
+      - `ytMembershipEvent.test.js`
+      - `ytMembershipGift.js` — YouTube のメンバーシップギフト(贈った人のお知らせ)の件数を読む純関数。
+      - `ytMembershipGift.test.js`
+      - `ytMembershipGiftTally.test.js`
       - `ytMergedIsolation.js` — 本体の拡張に同梱した YouTube 版を、ニコ生版から切り離す仕切り(2026-11-05 本体統合)。
       - `ytMergedIsolation.test.js`
       - `ytNicoShim.test.js`
@@ -2156,6 +2234,9 @@
       - `ytNicoShimHandleFirst.test.js`
       - `ytNicoShimHandleUrl.test.js`
       - `ytNicoShimPlaceholder.test.js`
+      - `ytOwnChannelCount.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+      - `ytOwnChannelCount.test.js`
+      - `ytOwnerExportParity.test.js`
       - `ytPageExportReady2265.test.js`
       - `ytPageMeta.js` — YouTube 視聴ページの URL / 配信者アイコン URL を扱う純粋関数
       - `ytPageMeta.test.js`
@@ -2185,6 +2266,8 @@
       - `ytRelatedChipSnapshot.test.js`
       - `ytRelatedVideos.js` — YouTube の動画ページ右の「関連動画(おすすめ)」を読んで、横の欄に出す(v0.1.2308)。
       - `ytRelatedVideos.test.js`
+      - `ytReplayAllChatContinuation.js` — 終わった配信の視聴ページの HTML から、アーカイブのチャットを「全部」読むための続き(continuation)を選ぶ純関数。
+      - `ytReplayAllChatContinuation.test.js`
       - `ytReplayChatJson.js` — アーカイブのチャットのリプレイ(get_live_chat_replay の返事)を、
       - `ytReplayChatJson.test.js`
       - `ytReplayVideoVenueComments.test.js`
@@ -2194,6 +2277,7 @@
       - `ytReportFilename.property.test.js`
       - `ytReportHtml.js` — YouTube 版の「💾 HTML（記録レポート）」と「📊 マーケ（分析レポート）」を組み立てる純粋関数
       - `ytReportHtml.test.js`
+      - `ytReportHtmlReplayStart.test.js`
       - `ytShimBuildReuse.wiring.test.js`
       - `ytShimCommentWrites.extra.test.js`
       - `ytShimCommentWrites.js` — YouTube 系(YouTube・Twitch・Kick ほか)の画面で、ニコ生版の部品がコメントの控え(nls_comments_<疑似lv> /
@@ -2203,6 +2287,7 @@
       - `ytShortsMetrics.edge2309.test.js`
       - `ytShortsMetrics2302.test.js`
       - `ytSideCommentFeed2308.test.js`
+      - `ytSidepanelHtmlReplayTime.test.js`
       - `ytSplitPersist.js` — 声の割り当てと配信のまとめを、人数や配信の数に比例して大きくなる1個の値で書き直さない。
       - `ytSplitPersist.test.js`
       - `ytSplitPersistStore.js` — 声の割り当て(人ごと)と配信のまとめ(配信ごと)の IndexedDB。
@@ -2227,6 +2312,7 @@
       - `ytTailAfterFull.js` — v0.1.1983: 全件を一度渡したあとのテール(新着の差分)を、短くして渡す。
       - `ytTailAfterFull.test.js`
       - `ytThreadSnapshotIdentity2265.test.js`
+      - `ytUnbuiltEntryGuard.test.js`
       - `ytUnreadReplies2269.test.js`
       - `ytUserLaneTiers.js` — ニコ生版「アイコン列」（りんく・ギフト・広告・こん太・たぬ姉の段）を YouTube の応援者に当てはめる純粋関数
       - `ytUserLaneTiers.test.js`
@@ -2275,6 +2361,8 @@
     - `AGENTS.md`
     - `aboutBlankGapVerdict.js` — ★about:blank の隙間(残り32ms)に対する【確定した判定】。
     - `aboutBlankGapVerdict.test.js`
+    - `accountStatusKind.js` — コメント行のアカウント種別(accountStatus)の読み方の正本。読む側はここだけを通す。
+    - `accountStatusKind.test.js`
     - `acquisitionDashboardChart.js` — 「データ取得率」ダッシュボードのチャート計算（純関数）。
     - `acquisitionDashboardChart.test.js`
     - `adLaneAvatarParity.test.js`
@@ -2463,6 +2551,7 @@
     - `broadcastScorePanelViewModel.js` — SC2(council/broadcast-scoring-SYNTHESIS.md §5)のpopupスコアパネル配線から、
     - `broadcastScorePanelViewModel.test.js`
     - `broadcastSessionSummaryDb.js` — 配信セッション単位の軽量サマリ（ポップアップの IndexedDB）
+    - `broadcastSessionSummaryFlush.broadcaster.test.js`
     - `broadcastSessionSummaryFlush.js` — サマリ IndexedDB への間欠フラッシュ（ポップアップから呼ぶ）
     - `broadcastSessionSummaryFlush.test.js`
     - `broadcastUrl.dom.test.js`
@@ -2616,15 +2705,21 @@
     - `comeviewVoiceSettingsFollow.wiring.test.js`
     - `comeviewWindowGeometry.js` — コメビュ別窓／OBS窓の「大きさと位置を覚える」純関数。
     - `comeviewWindowGeometry.test.js`
+    - `comeviewWindowPlacement.js` — 会場の「コメビュ」で開く別窓の位置と高さ。
+    - `comeviewWindowPlacement.test.js`
+    - `commentCharacterLimit.js` — ⚠️ 役割コメント無し
+    - `commentCharacterLimit.test.js`
     - `commentChunkModeFailOpen.wiring.test.js`
     - `commentChunkStore.js` — v0.1.509: コメント本体の「追記専用チャンク分割」純関数群＋ストレージ orchestration。
     - `commentChunkStore.test.js`
+    - `commentComposeLayout.js` — ⚠️ 役割コメント無し
     - `commentComposeShortcuts.extra.test.js`
     - `commentComposeShortcuts.js` — コメント欄の Enter 系キーで送信するか／既定動作に任せるか。
     - `commentComposeShortcuts.test.js`
     - `commentCountProvenance.extra.test.js`
     - `commentCountProvenance.js` — 「数字の出どころ（何を数えているか）」を状態速報に事実として出す（council/comment-count-provenance-question.txt）。
     - `commentCountProvenance.test.js`
+    - `commentCountRuleParity.test.js`
     - `commentDb.js` — v0.1.514: コメント本体の保存先を `chrome.storage.local`（値まるごと structured clone・
     - `commentDb.test.js`
     - `commentDeltaTier.extra.test.js`
@@ -2700,6 +2795,7 @@
     - `commentSummary.test.js`
     - `commentTailBuffer.js` — v0.1.505: コメント保存の「テールバッファ（追記式チャンク）」純関数群。
     - `commentTailBuffer.test.js`
+    - `commentTailOverflow.wiring.test.js`
     - `commentTickerLatestHtml.js` — コメントティッカー（最新 1 件）の表示 HTML を組み立てる純関数。
     - `commentTickerLatestHtml.test.js`
     - `commentTickerNameLink.js` — 最新コメントティッカーの名前部分に、ニコ動ユーザーページへのリンクを張るかの判定。
@@ -2716,6 +2812,7 @@
     - `commentTopics.js` — 読み込んだコメントから「いまの話題」2〜3語を拾う純関数。
     - `commentTopics.test.js`
     - `commentTopicsCache2326.test.js`
+    - `commentTopicsDanmaku.test.js`
     - `commentVelocityTimeline.js` — コメントの時系列粒度集計と「笑い密度（L4 笑いの瞬間検出）」を純粋関数で計算する。
     - `commentVelocityTimeline.test.js`
     - `commentVelocityWindow.extra.test.js`
@@ -2742,6 +2839,7 @@
     - `commenterFollowingListCap.wiring.test.js`
     - `commenterHistoricalAnalytics.js` — 過去 N 配信 × 現在配信のコメンターを横断分析する純粋関数群。
     - `commenterHistoricalAnalytics.test.js`
+    - `commenterInfluence20261217.test.js`
     - `commenterSurvivalCurve.extra.test.js`
     - `commenterSurvivalCurve.js` — コメンター生存曲線（B6）。
     - `commenterSurvivalCurve.test.js`
@@ -2843,6 +2941,8 @@
     - `diagnosticsTrust.js` — 「この診断の信頼性」メタ診断（council/diagnostics-completeness-root-SYNTHESIS.md 第1段）。
     - `diagnosticsTrust.test.js`
     - `diagnosticsTrustBootGrace.test.js`
+    - `displayEntriesMemo.js` — 横の欄・ポップアップの「表示用の行」(buildDisplayCommentEntries の結果)を使い回してよいか。
+    - `displayEntriesMemo.test.js`
     - `displayRecordedCount.js` — 「画面に出す記録件数」の正本を1つに固定する純関数(v0.1.839・第1)。
     - `displayRecordedCount.test.js`
     - `distFingerprint.js` — 「この dist はこのソースから build されたものか」を判定する純関数。
@@ -2935,6 +3035,8 @@
     - `externalFetchCells.test.js`
     - `externalLinksSectionHtml.js` — v0.1.812(星野ロミ式コンポーネント化・第5弾): buildHtmlReportDocument 内の
     - `externalLinksSectionHtml.test.js`
+    - `faceImg.js` — 顔の img に何を出すかを1か所で決める(PICK UP の顔・応援の段の顔)。
+    - `faceImg.test.js`
     - `failOpenGuardCensus.test.js`
     - `fanLink.extra.test.js`
     - `fanLink.js` — 【層】L0 判定層(純粋関数)
@@ -2989,6 +3091,8 @@
     - `giftEffectDiagKey.js` — ギフト/広告の「検知→演出(投擲)→効果音」が揃っているかの観測値を venueBar.js が書き、
     - `giftEventStore.js` — v0.1.206 Phase A: NDGR gift event の時系列ストア（純関数）。
     - `giftEventStore.test.js`
+    - `giftEventsArchive.js` — 個別ギフト(nls_gift_events_<lv>)の「古い分の置き場」(nls_giftev_old_<lv>)。
+    - `giftEventsArchive.test.js`
     - `giftHistoryMirror.js` — 投げ一覧(giftHistory・koken API)の「鏡」スナップショット純関数
     - `giftHistoryMirror.test.js`
     - `giftHistoryMirrorKey.js` — 投げ一覧(giftHistory・koken API)鏡の storage キー正本
@@ -3031,7 +3135,7 @@
     - `giftSenderObservation.test.js`
     - `giftSidebarRankTabPick.js` — ギフトサイドバー内から「貢献度ランキング」タブ相当の要素を選ぶ。
     - `giftSidebarRankTabPick.test.js`
-    - `giftStorageRmw.js` — ギフトの storage 更新(get→merge→set)を有界化する共通ヘルパー(content-entry から移設)。
+    - `giftStorageRmw.js` — あふれた分の置き場: 鍵ごとに置き場の鍵と足し方(個別ギフト 500 件・送り主一覧 2,000 人)。
     - `giftStorageRmw.test.js`
     - `giftStoredTwinRead.test.js`
     - `giftSubAppFrameSource.js` — v0.1.230: iframe relay の送信元 frame URL を意味のあるカテゴリに分類する純関数群。
@@ -3050,6 +3154,10 @@
     - `giftThrowLedgerTableHtml.test.js`
     - `giftThrowProjectile.js` — 会場モードの「ギフト/広告を投げ主のサムネから中央映像へ投げる」演出の純関数群。
     - `giftThrowProjectile.test.js`
+    - `giftThrowerSources.js` — 「アイテムを投げた人」を数えるための3つの記録（送り主一覧・個別イベント・公式履歴）を
+    - `giftThrowerSources.test.js`
+    - `giftUsersArchive.js` — 送り主一覧(nls_gift_users_<lv>)の「古い人の置き場」(nls_giftusr_old_<lv>)。
+    - `giftUsersOverflowKeep.test.js`
     - `globalBackfillQueue.js` — 多タブ時の NDGR バックフィル待ち行列・前面タブ優先（session 共有）。
     - `globalBackfillQueue.test.js`
     - `globalFetchRateLimiter.js` — v0.1.664 PR4: tokenBucket.js を用いた全タブ横断の fetch レートリミッター(土台)。
@@ -3116,6 +3224,13 @@
     - `inFlightGuard.test.js`
     - `inferBroadcasterUserIdFromComments.js` — snapshot の broadcasterUserId が空のとき、保存済みコメント内の表示名から
     - `inferBroadcasterUserIdFromComments.test.js`
+    - `influenceMomentAnalytics.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `influenceMomentAnalytics.test.js`
+    - `influenceMomentSection.extra.test.js`
+    - `influenceMomentSection.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `influentialViewer.extra.test.js`
+    - `influentialViewer.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `influentialViewer.test.js`
     - `initShadeDismissPolicy.js` — 初回ロードの幕(シェード)を【いつ畳むか】を決める純関数。
     - `initShadeDismissPolicy.test.js`
     - `initShadeDismissWiring.wiring.test.js`
@@ -3201,6 +3316,9 @@
     - `isInsideRecommendedLiveSection.test.js`
     - `isInsideRecommendedUserSection.js` — ニコニコ視聴ページ周辺に出る「おすすめユーザー／フォロー候補」系 UI の子孫かを粗く判定する。
     - `isInsideRecommendedUserSection.test.js`
+    - `jaCompoundCount.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `jaCompoundCount.test.js`
+    - `jaCompoundCountParsers.test.js`
     - `judgeConsistency.test.js`
     - `keyboardTypeDiagnostic.js` — L12: キーボード型診断（コメンターを 5 つの型に分類）。
     - `keyboardTypeDiagnostic.test.js`
@@ -3376,6 +3494,7 @@
     - `liveStatCardsAtmosphere.wiring.test.js`
     - `liveStatValuePlaceholder.extra.test.js`
     - `liveStatValuePlaceholder.js` — `.nl-live-stat-value` 向け: 数字表示かプレースホルダー文言かを判定（0.1.68 の極太フォント切替と共通）。
+    - `liveStatValuePlaceholder.more.test.js`
     - `liveStatValuePlaceholder.test.js`
     - `liveTallyLoop.js` — コメント集計の「くり返しモード」(scripts/live-comment-tally.mjs --loop-seconds)の純ロジック。
     - `liveTallyLoop.test.js`
@@ -3403,6 +3522,7 @@
     - `liveviewSnapshotFreshness.js` — 純Web応援ライブビューの「スナップショット丸ごと1枚の鮮度」判定（council/liveview-wholesale-root-SYNTHESIS.md 第1段）。
     - `liveviewSnapshotFreshness.test.js`
     - `loadLastBroadcastSummary.js` — 0.1.69 (AY): empty state（配信なし）popup で「前回の配信」cards を復元するために、
+    - `loadLastBroadcastSummary.session.test.js`
     - `loadLastBroadcastSummary.test.js`
     - `longTaskTracker.extra.test.js`
     - `longTaskTracker.js` — メインスレッドを長時間ブロックした「Long Task」を有界に記録する純関数群。
@@ -3437,6 +3557,7 @@
     - `mangaBroadcastSummary.test.js`
     - `manifestHostPermissions.test.js`
     - `manifestKnownKeys.test.js`
+    - `marketing184Stats.test.js`
     - `marketingAggregate.js` — ⚠️ 役割コメント無し
     - `marketingAggregate.test.js`
     - `marketingChartsHtml.js` — マーケ集計(MarketingReport)から HTMLレポート用のグラフ/チャート HTML を組み立てる。
@@ -3464,6 +3585,7 @@
     - `marketingGiftThrowLedger.test.js`
     - `marketingHeroCopyFallback.test.js`
     - `marketingHtmlAdvisorAvatars.js` — マーケ分析HTML内のキャラアイコン（単体HTMLで表示するため data URI）。
+    - `marketingHtmlFollowerNounParity.test.js`
     - `marketingNumberLocale.test.js`
     - `marketingOperatorDashboard.test.js`
     - `marketingOperatorMissedRegulars.test.js`
@@ -3488,6 +3610,7 @@
     - `mediaKitExport.js` — ⚠️ 役割コメント無し
     - `mediaKitExport.test.js`
     - `mediaKitExportWiring.wiring.test.js`
+    - `mediaKitHeadlineParity.test.js`
     - `mediaKitHtml.js` — 追憶メディアキットの共有用 single-file HTML。
     - `mediaKitHtml.test.js`
     - `mediaKitStats.js` — 追憶メディアキット向けの期間集計。
@@ -3547,12 +3670,15 @@
     - `ndgrBacklog.extra.test.js`
     - `ndgrBacklog.js` — NDGR flush を liveId 確定まで遅延するかを判定する純関数。
     - `ndgrBacklog.test.js`
+    - `ndgrChatCapturedAt.js` — プレイヤーの NDGR から来たコメント行に「書かれた時刻」を入れる純関数。
+    - `ndgrChatCapturedAt.test.js`
     - `ndgrChatRows.js` — NDGR decodeChat の結果を mergeNewComments 向け行に変換する。
     - `ndgrChatRows.test.js`
     - `ndgrDecode.js` — NDGR (のどぐろ) Protobuf 軽量デコーダー
     - `ndgrDecode.test.js`
     - `ndgrFlushDedupKey.js` — NDGR フラッシュ時の重複排除キーを作る純関数(v0.1.836)。
     - `ndgrFlushDedupKey.test.js`
+    - `ndgrFlushRowAttrs.test.js`
     - `ndgrForwardCrawl.js` — v0.1.511: NDGR コメントの「前方向（forward）継続取得」巡回エンジン（純ロジック）。
     - `ndgrForwardCrawl.test.js`
     - `ndgrHiddenFlushThreshold.js` — 裏タブで「コメントが数十秒遅れて出る」のを止める純関数。
@@ -3561,6 +3687,8 @@
     - `ndgrLiveFollow.test.js`
     - `ndgrMessageDedupe.js` — v0.1.238: NDGR Message ID dedupe
     - `ndgrMessageDedupe.test.js`
+    - `ndgrSameNoUpgrade.js` — 同じ公式番号のコメントが「画面(DOM)の行 → 通信(NDGR)の行」の順で届いたときの扱い(純関数)。
+    - `ndgrSameNoUpgrade.test.js`
     - `ndgrUnknownSamplesBudget.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `ndgrUnknownSamplesBudget.test.js`
     - `ndgrViewBasePick.js` — ndgrViewBasePick — 過去ログ一括取得(backfill)が使う NDGR view base の選び方(純関数・v0.1.1560)。
@@ -3661,6 +3789,7 @@
     - `officialEventRankSoundEffect.test.js`
     - `officialNicoStatsStripDigest.js` — text: string,
     - `officialNicoStatsStripDigest.test.js`
+    - `officialPointsParity.test.js`
     - `officialStatsWindow.js` — at?: number|null,
     - `officialStatsWindow.test.js`
     - `oggOpusMux.js` — v0.1.1740: Opus の音のかたまり(パケット)を Ogg に包む(純関数)。
@@ -3735,10 +3864,15 @@
     - `parseInterestArrivalComment.test.js`
     - `passiveMirrorLiveIdGuard.js` — 受動ビュー(status 埋め込み / live-view)が「別配信の古い鏡」を貼らないための判定。
     - `passiveMirrorLiveIdGuard.test.js`
+    - `pastSameBroadcasterLiveIds.js` — 「同じ配信者の過去の配信」を選ぶ(HTML レポートの「きらめきの賞」かよい/はじまりと、マーケ出力の共通の正本)。
+    - `pastSameBroadcasterLiveIds.test.js`
     - `pendingChangelog.js` — 版番号を「master へマージした直後」に決めるための純関数（v0.1.2373 で導入）。
     - `pendingChangelog.test.js`
     - `perfDiag.js` — 複数タブ paint 負荷の診断スナップショット。
     - `perfDiag.test.js`
+    - `persistRowLiveIdRoute.js` — 保存待ちのコメント行を【拾った配信】の記録へ書くための純関数群(storage は呼び出し側が渡す)。
+    - `persistRowLiveIdRoute.test.js`
+    - `persistRowLiveIdRoute.wiring.test.js`
     - `persistThrottle.js` — v0.1.431: 連続フラッシュの合間にイベントループへ制御を返す既定の yield。
     - `persistThrottle.test.js`
     - `persistableCommentRow.js` — v0.1.362: DOM ハーベスト経路で拾ったコメント行を `nls_comments_<lv>` に保存して
@@ -3788,6 +3922,11 @@
     - `pollUntil.extra.test.js`
     - `pollUntil.js` — 再読み込み直後など DOM が遅れて現れるまで待つ（純粋な間隔ポーリング）
     - `pollUntil.test.js`
+    - `popHelpers.js` — 横の欄(POP)の補助ボタン列の純関数。
+    - `popHelpers.test.js`
+    - `popInnerScrollbar.test.js`
+    - `popScrollKeyForward.js` — 横の欄(POP)の外に焦点があるときのスクロールキーを、POP の中へ転送する決まり。
+    - `popScrollKeyForward.test.js`
     - `popupAiDiagOrchestrator.js` — v0.1.211: popup「AI 診断」ボタンのオーケストレータ純関数。
     - `popupAiDiagOrchestrator.test.js`
     - `popupAvatarResolver.js` — v0.1.206 Phase B: popup 表示の avatar URL を統一的に解決する純関数。
@@ -3834,6 +3973,7 @@
     - `popupRankingFullCountStable.wiring.test.js`
     - `popupRecordedCountLoading.test.js`
     - `popupRefreshRenderCadence.test.js`
+    - `popupReportCountParity.test.js`
     - `popupStorageRefreshCoalesce.js` — popup / inline のコメント再描画スケジューラ。
     - `popupStorageRefreshCoalesce.test.js`
     - `popupVisibilityGate.js` — popup / inline コメント再描画の可視性ゲート（v0.1.440）。
@@ -3899,6 +4039,7 @@
     - `rankingVisibleRetryDecision.js` — 「タブが可視に復帰したとき、貢献度ランキング取得を再試行すべきか」を決める純関数。
     - `rankingVisibleRetryDecision.test.js`
     - `readAllCommentsForLive.js` — 放送の全コメントを「IndexedDB(SW集約書きの正本) → chrome.storage チャンク → テール」の
+    - `readAllCommentsForLive.stagedRows.test.js`
     - `readAllCommentsForLive.test.js`
     - `recentBroadcastLiveIds.js` — 最近の放送 liveId を `broadcastSessionSummary_v1` IDB から取得する純粋関数群。
     - `recentCommentsByUser.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -3970,6 +4111,8 @@
     - `resolveKiramekiReturningAndFirstTimeUserKeys.extra.test.js`
     - `resolveKiramekiReturningAndFirstTimeUserKeys.js` — 「きらめきの賞」のかよい / はじまり判定用 userKey 分類（純関数）。
     - `resolveKiramekiReturningAndFirstTimeUserKeys.test.js`
+    - `resolveOfficialCommentCount.js` — 1つの配信の「公式コメント数」と「コメント数」の単一定義(メディアキット・HTML レポート・マーケ分析・状態ページ・横の欄)。
+    - `resolveOfficialCommentCount.test.js`
     - `resolveOfficialPoints.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `resolveOfficialPoints.test.js`
     - `resolveVisitorCount.extra.test.js`
@@ -4012,9 +4155,11 @@
     - `selfActionCelebration.test.js`
     - `selfPostedMatcher.js` — 自己投稿コメント（self-posted recents）と、保存済みコメント一覧の
     - `selfPostedMatcher.test.js`
+    - `selfPostedPendingDisplay.test.js`
     - `selfPostedRecentsOwner.js` — 自分の投稿の控え(nls_self_posted_recents)の「書き手は裏方(service worker)ただ1人」にする入口。
     - `selfPostedRecentsOwner.test.js`
     - `selfPostedRecentsSingleWriter.wiring.test.js`
+    - `selfPostedTimedOutSend.test.js`
     - `selfWrittenCoversMirrorBundle.test.js`
     - `selfWrittenCoversNonCommentTriggers.test.js`
     - `selfWrittenStorageKeys.js` — refresh() 自身が書くキー(=再描画を誘発してはいけないキー)の判定。
@@ -4131,6 +4276,8 @@
     - `statusFormatAgoDays.test.js`
     - `statusIngestLog.test.js`
     - `statusInitCost.wiring.test.js`
+    - `statusLiveElapsed.js` — status の「配信の経過時間[ms]」を livesData から作る(純関数)。
+    - `statusLiveElapsed.test.js`
     - `statusMindmapModel.js` — status.html「全体マインドマップ」のツリーモデルを組み立てる純関数(2026-06-18 ユーザー要望)。
     - `statusMindmapModel.test.js`
     - `statusMindmapSignature.js` — マインドマップの再描画を止める署名を作る純関数。
@@ -4265,8 +4412,6 @@
     - `supportTimelineGuard.test.js`
     - `supportTimelineHtml.js` — 応援タイムラインの行 HTML を純粋に組み立てる（v0.1.340）。
     - `supportTimelineHtml.test.js`
-    - `supportVisualExpanded.js` — 応援ビジュアル（アイコン列・グリッド・診断）の開閉を storage に保存するときの正規化。
-    - `supportVisualExpanded.test.js`
     - `supportVisualStoryCopy.js` — アイコン列・診断ブロックで共有する文言（二重定義防止）。
     - `supportVisualStoryCopy.test.js`
     - `supporterAccess.js` — 【層】L1 拡張の画面から呼ぶ部品(chrome.storage と fetch を外から受け取る=試験で差し替えられる)
@@ -4299,6 +4444,9 @@
     - `supportersParity.wiring.test.js`
     - `swBackfillStaging.js` — Service Worker backfill の取り置きペイロードを扱う純関数群。
     - `swBackfillStaging.test.js`
+    - `swBackfillStagingFold.js` — SW backfill の取り置き(nls_swbf_staged_<lv>)を content が記録へ畳み込む1回分の手順。
+    - `swBackfillStagingFold.test.js`
+    - `swBackfillStagingSpill.test.js`
     - `swBackfillTrigger.js` — SW backfill モード(実験)の起動判定純関数。
     - `swBackfillTrigger.test.js`
     - `swCommentChunkKeyMirror.test.js`
@@ -4403,6 +4551,7 @@
     - `venueAvatarReport.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `venueAvatarReport.test.js`
     - `venueAvatarSvgOnly.wiring.test.js`
+    - `venueBottomChrome.extra.test.js`
     - `venueBubbleBurst.js` — 会場の吹き出しが「一気に出る」瞬間を数える計器(観測のみ・2026-11-04)。
     - `venueBubbleBurst.test.js`
     - `venueBubbleChurn.js` — 会場「応援TOP」吹き出しchurnの実測計器(診断先行アプローチ)。
@@ -4432,6 +4581,7 @@
     - `venueDisplayRows.extra.test.js`
     - `venueDisplayRows.js` — 会場モードの「空っぽ・途中で消える・ちらつき」根治の正本(2026-06-15・会議+根本原因調査)。
     - `venueDisplayRows.test.js`
+    - `venueDockLayout.wiring.test.js`
     - `venueDomCensus.js` — 会場5段の【実DOM国勢調査(census)】。
     - `venueDomCensus.test.js`
     - `venueDragScroll.js` — 2026-06-14 会議(星野ロミ・摩擦ゼロUI): 会場を左ドラッグでパン(縦スクロール)する純ロジック。
@@ -4443,6 +4593,9 @@
     - `venueEntryQueue.js` — venueEntryQueue — 会場「入場演出」の差分検出と間引き（純ロジック・DOM を触らない）。
     - `venueEntryQueue.test.js`
     - `venueEscapeKey.wiring.test.js`
+    - `venueFaceNameLabel.extra.test.js`
+    - `venueFallbackSupportPicks.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `venueFallbackSupportPicks.test.js`
     - `venueFit.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `venueFit.test.js`
     - `venueFullscreenWiring.wiring.test.js`
@@ -4454,6 +4607,10 @@
     - `venueGiftThrowsWiring.test.js`
     - `venueGiftVoiceItem.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `venueGiftVoiceItem.test.js`
+    - `venueHeaderFold.extra.test.js`
+    - `venueHeaderFold.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `venueHeaderFold.test.js`
+    - `venueHeaderFoldOutside.extra.test.js`
     - `venueHeaderWrap.wiring.test.js`
     - `venueHeadlessVoice.wiring.test.js`
     - `venueHeadlessVoiceItem.js` — 【層】L0 判定層(ブラウザI/Oは呼び出し側へ委譲)
@@ -4492,6 +4649,8 @@
     - `venueLiveRoster.js` — v0.1.754 会場の3時間安定化(星野ロミ・メソッド会議の本質解・6体ほぼ全会一致):
     - `venueLiveRoster.test.js`
     - `venueLowSpecPaint.wiring.test.js`
+    - `venueMaximize.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `venueMaximize.test.js`
     - `venueMirrorAdoptWiring.test.js`
     - `venueMirrorAgeNotice.test.js`
     - `venueMirrorAvatarEnrich.js` — 会場行の avatar を「①の実描画鏡(laneMirror)が解決済みの顔URL」で
@@ -4501,6 +4660,8 @@
     - `venueMirrorIntakePipeline.test.js`
     - `venueModeCensus.js` — 会場モード専用の計器(純関数)。
     - `venueModeCensus.test.js`
+    - `venueMoveDrag.js` — 会場の箱を上の持ち手で動かすときの位置の計算（純粋）。
+    - `venueMoveDrag.test.js`
     - `venueOfficialBoardView.js` — 会場の「応援者トップ」の横に出す、そのサービス公式の応援ランキング(上位)の見た目の材料。
     - `venueOfficialBoardView.test.js`
     - `venueOpenCache.js` — 「会場モードが開いているか」を安く保持する。
@@ -4518,6 +4679,7 @@
     - `venuePanelLifecycle.wiring.test.js`
     - `venuePickupBanner.js` — 会場モードの「ピックアップ枠」(BSP風・v0.1.1230)。
     - `venuePickupBanner.test.js`
+    - `venuePickupBannerFace.test.js`
     - `venuePickupPlayback.js` — 会場の PICK UP を「声が鳴り始めたコメント」に合わせる判定(純粋)。
     - `venuePickupPlayback.test.js`
     - `venuePickupRing.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -4533,6 +4695,9 @@
     - `venueRoster.js` — 2026-06-14 ユーザー要望「今会場にいるメンバーを視覚的に確認できるボタン・AIも人間も検証
     - `venueRoster.test.js`
     - `venueRowSpeechCarry.test.js`
+    - `venueScale.extra.test.js`
+    - `venueScale.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `venueScale.test.js`
     - `venueSeatDomState.js` — 【層】L0 判定層(DOM を触るが「値が違うときだけ書く」だけの薄い部品。chrome.*・storage・fetch は無い)
     - `venueSeatDomState.test.js`
     - `venueSeatLinkParity.js` — 会場タイルの「リンク欠落」実害確定計器(診断先行アプローチ)。
@@ -4545,6 +4710,7 @@
     - `venueSeatsDiag.test.js`
     - `venueSeatsDiagKey.js` — 会場モードの「座席健全度」観測値を会場(venueBar.js)が書き、status が読む storage キー。
     - `venueSendDoesNotClose.test.js`
+    - `venueSmallScrollbar.extra.test.js`
     - `venueSpeech.js` — v0.1.711: ライブ会場モードの「発言→吹き出し」純関数。
     - `venueSpeech.test.js`
     - `venueSpeechCensus.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -4566,6 +4732,8 @@
     - `venueStoryDiagMirrorPanel.js` — ⚠️ 役割コメント無し
     - `venueStoryDiagMirrorPanel.test.js`
     - `venueTanuLane.wiring.test.js`
+    - `venueTextBand.js` — 動画の上で半透明の会場の文字を読ませる「文字の後ろの暗い帯」。
+    - `venueTextBand.test.js`
     - `venueTileCountCensus.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `venueTileCountCensus.test.js`
     - `venueTileCountCensusWiring.wiring.test.js`
@@ -4583,6 +4751,8 @@
     - `venueWatchPageVisibility.js` — 視聴ページ判定が一瞬でも外れると会場を閉じていたのを防ぐ。
     - `venueWatchPageVisibility.test.js`
     - `venueWatchPageVisibility.wiring.test.js`
+    - `venueWindowGeometry.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `venueWindowGeometry.test.js`
     - `venueYukkuriNamedCensus.js` — 「名前ありゆっくり顔」実害確定計器(診断先行アプローチ)。
     - `venueYukkuriNamedCensus.test.js`
     - `vercelCsp.test.js`
@@ -4595,6 +4765,8 @@
     - `versionMismatch.test.js`
     - `videoCapture.js` — watch ページの video から PNG を取るためのユーティリティ。
     - `videoCapture.test.js`
+    - `videoReportConsistency20261217.test.js`
+    - `videoVenueGrid.extra.test.js`
     - `videoVenueGrid.js` — 会場モードの「動画のページ」だけに出す、席+吹き出しの並び(純関数・DOM なし・通信なし)。
     - `videoVenueGrid.test.js`
     - `videoVenueGrid.wiring.test.js`
@@ -4608,6 +4780,8 @@
     - `viewerCelebrationMatch.extra.test.js`
     - `viewerCelebrationMatch.js` — 視聴者本人のギフト／広告システムコメント判定（ニコ生の表記揺れに耐える）。
     - `viewerCelebrationMatch.test.js`
+    - `viewerCommentPace.js` — 「記録できた区間の長さ」と「1分あたりのコメント（CPM）」の正本。
+    - `viewerCommentPace.test.js`
     - `viewerCountProbeMerge.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `viewerCountProbeMerge.test.js`
     - `viewerRetentionEstimate.extra.test.js`
@@ -4622,11 +4796,14 @@
     - `virtualFaceGrid.extra.test.js`
     - `virtualFaceGrid.js` — 顔グリッドの「見える行だけ DOM に置く」計算と、既存のスクロール枠への取り付け。
     - `virtualFaceGrid.test.js`
+    - `visitorCountRuleParity.test.js`
     - `voiceAgeGate.js` — 読み上げアイテムが鮮度切れかどうか判定する純関数。
     - `voiceAgeGate.test.js`
     - `voiceAllPlatformsParity.wiring.test.js`
     - `voiceAssignment.js` — コメント者ごとに読み上げ声(styleId/ピッチ/速度オフセット)を決定論的に割り当てる純ロジック。
     - `voiceAssignment.test.js`
+    - `voiceAssignmentPrefetch.js` — 未再生の作り置きだけ捨てる。再生中の音声はこの表から既に外れている。
+    - `voiceAssignmentPrefetch.test.js`
     - `voiceBubbleRealtimeParity.js` — 「読み上げ」と「吹き出し(画面表示)」が
     - `voiceBubbleRealtimeParity.test.js`
     - `voiceBusyPriority.js` — v0.1.1861: 読み上げが混んでいる時は「大事なもの」だけ読む(ニコ生版・会場とコメビュで共用)。
@@ -4736,6 +4913,13 @@
     - `voiceWarmup.test.js`
     - `voicevoxClient.js` — ローカル VOICEVOX エンジン(127.0.0.1:50021)へ音声合成をリクエストするクライアント。
     - `voicevoxClient.test.js`
+    - `voicevoxGuide.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `voicevoxGuide.test.js`
+    - `vposBase.js` — ニコ生の vpos（1/100 秒）を実時刻に直す決まりの置き場（1か所）。
+    - `vposBase.test.js`
+    - `vposBaseLegacyReaders.test.js`
+    - `vposBaseLegacyRows.test.js`
+    - `vposElapsed.test.js`
     - `waitAndSendExtensionMessage.extra.test.js`
     - `waitAndSendExtensionMessage.js` — Wait for the extension messaging endpoint to become ready, then send
     - `watchAudienceCopy.js` — watch パネル「観客メモ」用の短文・ツールチップ文言（DOM 非依存）。
@@ -4788,7 +4972,7 @@
     - `yieldToBrowserPaint.js` — 【層】L0 判定層(依存ゼロ・chrome.* 非依存)
     - `yukkuriBroadcastSummary.js` — 放送終了後の HTML レポート / マーケ分析の頭にくる「ゆっくり解説風」要約セクション。
     - `yukkuriBroadcastSummary.test.js`
-  - 📁 **server/** (30)
+  - 📁 **server/** (32)
     - `apiGuard.js` — global process -- サーバー(Vercel 関数)専用の部品。api/ と同じく env を読む
     - `apiGuard.test.js`
     - `billingApi.js` — global process, Buffer -- サーバー(Vercel 関数)専用の部品。api/ と同じく env を読む
@@ -4819,6 +5003,8 @@
     - `streamerTotals.test.js`
     - `supporterTotals.js` — 総合ランキング(ニコ生・ギフト/広告/コメント)の足し算。純関数だけ(I/O は api/live-ranking.js)。
     - `supporterTotals.test.js`
+    - `upstashBandwidth.test.js`
+    - `upstashReadCache.js` — Upstash 読み取りの「関数インスタンス内メモリキャッシュ」(2026-12-19・Upstash 無料枠 月10GB 超過の対策)。
   - 📁 **shared/** (7)
     - 📁 **avatar/** (3)
       - `avatarUrlGuard.js` — avatar URL 比較・抽出・整合性判定の純粋関数群（shared レイヤ）。
@@ -4834,8 +5020,8 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (139)
-  - 📁 **contract/** (10)
+- 📁 **tests/** (148)
+  - 📁 **contract/** (11)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
     - `appPwa.test.js`
@@ -4845,8 +5031,9 @@
     - `releaseWorkflow.test.js`
     - `scanSourceFs.test.js`
     - `storyDiagMirrorPublish.test.js`
+    - `streamerFollowerCountWiring.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (125)
+  - 📁 **e2e/** (132)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -4870,6 +5057,7 @@
     - `card-count-no-overflow.spec.js`
     - `card-freshness-note.spec.js`
     - `comeview-all-platforms.spec.js`
+    - `comment-compose-responsive.spec.js`
     - `comment-post.spec.js`
     - `comment-send-ctx-invalidated-recovery.spec.js`
     - `comment-ticker-render.spec.js`
@@ -4882,6 +5070,7 @@
     - `event-current-rank-display.spec.js`
     - `extension-interaction.spec.js`
     - `extension-recording.spec.js`
+    - `face-flicker-gate.spec.js`
     - `fixtures.js` — e2e テスト共通の土台(拡張をロードした Chromium 起動・test/expect の再エクスポート)。
     - `gift-history-live-source.spec.js`
     - `gift-history-points-ranking.spec.js`
@@ -4897,6 +5086,8 @@
     - `kick-recording.spec.js`
     - `known-flakes.json`
     - `lane-wait-honest.spec.js`
+    - `layout-all-widths.spec.js`
+    - `layoutAudit.js` — 画面の崩れを窓の大きさごとに見つける計器(2026-12-20 りんく「どのウィンドウサイズでみてもレスポンシブで綺麗に見えるか」
     - `live-chat-check.spec.js`
     - `live-kouhaku-teams.spec.js`
     - `live-total-streamer.spec.js`
@@ -4964,8 +5155,11 @@
     - `twitch-recording.spec.js`
     - `venue-entry-effect.spec.js`
     - `venue-fit.spec.js`
+    - `venue-keyboard-scroll.spec.js`
+    - `venue-move-anywhere.spec.js`
     - `venue-pickup-drag.spec.js`
     - `venue-pickup-resize.spec.js`
+    - `venue-pickup-size.spec.js`
     - `venue-pickup-width.spec.js`
     - `venue-stat-strip.spec.js`
     - `venue-voice-person.spec.js`
@@ -4978,7 +5172,8 @@
     - `youtube-concurrent-viewers.spec.js`
     - `youtube-video-board-2263.spec.js`
     - `youtube-video-reply-thread.spec.js`
-  - 📁 **helpers/** (4)
+  - 📁 **helpers/** (5)
+    - `countRowReads.js` — countRowReads — 速さのテストを「時間」ではなく「行を読んだ回数」で固定するための道具。
     - `laneCssSource.js` — laneCssSource — 応援レーン(タイル)CSS を3ファイル(popup.html / venueBar.js / app/live-view.html)から
     - `laneImportContract.js` — 応援レーンの「輸入契約」(テスト専用の定数・実装コードは import しない)。
     - `scanSourceFs.js` — scanSourceFs — ソースを走査する見張りテスト用の「途中で消えたファイルは飛ばす」読み取り。
@@ -4993,7 +5188,7 @@
   - `kouhaku_og.py`
   - `og-live-compose.py`
   - `render-og.js` — 追憶の煌めき LP 用 OG 画像（1200×630）を生成する。
-- 📁 **tsuioku-no-kirameki/** (84)
+- 📁 **tsuioku-no-kirameki/** (93)
   - 📁 **articles/** (14)
     - 📁 **role-separation-design/** (2)
       - 📁 **img/** (1)
@@ -5023,11 +5218,20 @@
       - `kouhaku-app-cta.js` — global URL
       - `kouhaku-board.js` — 紅白の順位を、当サイトの /api/kouhaku-ranking だけから描く。
       - `site-chrome-lp.js` — 追憶のきらめき サイト共通の「ヘッダー(ロゴ＋ハンバーガー)・ドロワーメニュー・フッター」。
-  - 📁 **images/** (43)
-    - 📁 **lp/** (7)
+  - 📁 **images/** (52)
+    - 📁 **lp/** (16)
       - 📁 **phone/** (2)
         - `phone-start.webp`
         - `phone-supporters.webp`
+      - `feature-event.webp`
+      - `feature-influence.webp`
+      - `feature-mood.webp`
+      - `feature-pickup.webp`
+      - `feature-rank.webp`
+      - `feature-record.webp`
+      - `feature-report.webp`
+      - `feature-video.webp`
+      - `feature-voice.webp`
       - `kimito-link-color.webp`
       - `kimito-link-ginga-color.webp`
       - `kimito-maru-black.webp`
@@ -5097,3 +5301,7 @@
   - `sitemap.xml`
   - `terms.html`
   - `tokushoho.html`
+- 📁 **workers/** (2)
+  - 📁 **og-image/** (2)
+    - `worker.js` — global atob, fetch, TextDecoder, TextEncoder, crypto, URL, Response, Headers -- Cloudflare Workers の実行環境にある
+    - `wrangler.toml`

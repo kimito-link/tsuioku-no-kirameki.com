@@ -59,34 +59,40 @@ describe('summarizeBroadcastTiming', () => {
     expect(r.durationMinutes).toBe(2);
   });
 
-  it('CPM = 件数 / durationMinutes（small-burst でも 1 分扱い）', () => {
+  it('CPM = 件数 / durationMinutes（small-burst でも 1 分扱い・マーケ分析と同じ決まり）', () => {
     const comments = [
-      c({ at: t0 }),
-      c({ at: t0 + 30_000 }),
-      c({ at: t0 + 45_000 })
+      c({ at: t0, text: 'a' }),
+      c({ at: t0 + 30_000, text: 'b' }),
+      c({ at: t0 + 45_000, text: 'c' })
     ];
     const r = summarizeBroadcastTiming({ snapshot: null, comments });
     expect(r.durationMinutes).toBeCloseTo(0.75, 2);
-    // CPM = 3 / 0.75 = 4
-    expect(r.commentsPerMinute).toBe(4);
+    // 1分未満は1分として割る: 3 / 1 = 3
+    expect(r.commentsPerMinute).toBe(3);
   });
 
-  it('1 件だけのコメント → first=last / duration=0 / CPM=0', () => {
+  it('1 件だけのコメント → first=last / duration=0 / CPM=1（1分として割る）', () => {
     const r = summarizeBroadcastTiming({
       snapshot: null,
-      comments: [c({ at: t0 })]
+      comments: [c({ at: t0, text: 'a' })]
     });
     expect(r.durationMs).toBe(0);
+    expect(r.commentsPerMinute).toBe(1);
+  });
+
+  it('本文の空の行はコメントとして数えない', () => {
+    const r = summarizeBroadcastTiming({ snapshot: null, comments: [c({ at: t0 })] });
+    expect(r.firstCapturedAt).toBeNull();
     expect(r.commentsPerMinute).toBe(0);
   });
 
   it('破損 capturedAt（NaN/string/0）は除外して扱う', () => {
     const comments = [
-      c({ at: t0 }),
+      c({ at: t0, text: 'first' }),
       { capturedAt: NaN, text: 'bad', userId: '' },
       { capturedAt: 'abc', text: 'bad', userId: '' },
       { capturedAt: 0, text: 'zero', userId: '' },
-      c({ at: t0 + 60_000 })
+      c({ at: t0 + 60_000, text: 'last' })
     ];
     const r = summarizeBroadcastTiming({ snapshot: null, comments });
     expect(r.firstCapturedAt).toBe(t0);
@@ -148,6 +154,17 @@ describe('summarizeIdentifierStats', () => {
     expect(r.anonymous184Ratio).toBe(0.5);
     // 数値 ID 比率 = 3/6 = 50%
     expect(r.numericIdRatio).toBe(0.5);
+  });
+
+  it('★旧い取り込みで数値 ID の行に付いた is184:true は 184 に入れない(userId が正本)。ID の無い行だけ印を使う', () => {
+    const r = summarizeIdentifierStats([
+      { capturedAt: t0, text: '', userId: '12345', is184: true },
+      { capturedAt: t0, text: '', userId: 'a:abc' },
+      { capturedAt: t0, text: '', userId: '', is184: true }
+    ]);
+    expect(r.numericIdCount).toBe(1);
+    expect(r.anonymous184Count).toBe(2);
+    expect(r.otherCount).toBe(0);
   });
 
   it('userId 空 / null は other 扱い', () => {

@@ -58,6 +58,19 @@ export const VOICE_LIGHT_ACTIVE_TEXT = 'VOICEVOX が追いつかないので、�
 export const VOICE_ENGINE_MISSING_LIGHT_TEXT = 'VOICEVOX が見つからないので、いまは PC の声で読んでいます。VOICEVOX を起動すると自動でその声に切り替わります';
 
 /**
+ * 2026-12-15: 上の一言の隣に出す、VOICEVOX の入手案内。
+ *   出す条件は voicevoxGuide.js（engineMissingLight のあいだだけ。混雑の lightVoiceActive では出さない）。
+ *   「8秒以内」の裏取り: voicePlayer.VOICE_ENGINE_RETRY_MS は 8000。見つからない間は
+ *   _scheduleEngineRetry がその間隔で生存確認し、つながったら _setEngineMissing(false) で VOICEVOX の声へ戻る
+ *   （コメビュの scheduleVoiceEngineRetry も同じ定数）。起動ボタンは置かない。
+ */
+export const VOICEVOX_GUIDE_TEXT = 'あとから起動すると8秒以内に VOICEVOX の声へ戻ります';
+/** 入手先のリンク文言。飛び先は voicevoxGuide.VOICEVOX_OFFICIAL_URL だけ。 */
+export const VOICEVOX_GUIDE_LINK_LABEL = '公式サイトから入手';
+/** 一度押したら案内を出さない。 */
+export const VOICEVOX_GUIDE_CLOSE_LABEL = '閉じる';
+
+/**
  * 2026-11-09 りんく「この注意書きかいたほうがいい」: PC の声が Chrome に止められている間の一言。
  *   裏取り: speechSynthesis の失敗理由が 'not-allowed'(voiceLightSpeaker.lastError)のときだけ出す。
  *   Chrome は読み込み直したあと一度もクリックしていないページでは声を鳴らさない(自動再生の決まり)。

@@ -7,6 +7,7 @@ import {
   YT_IDB_APPEND_CHUNK,
   YT_NOTIFY_MIN_GAP_MS,
 } from './ytLiveRowOrder.js';
+import { countRowReads } from '../../../tests/helpers/countRowReads.js';
 
 const row = (id, at, extra = {}) => ({ id, pk: `v::${id}`, recordedAt: at, text: id, ...extra });
 
@@ -31,17 +32,24 @@ describe('mergeLiveRowsByRecordedAt', () => {
     expect(next.map((r) => r.text)).toEqual(['new', 'b']);
   });
 
-  it('4万件の末尾追加は50ms未満で、先頭の行はそのまま', () => {
+  // ★「全件を並べ直さない」は時間ではなく、もとの行を読んだ回数で固定する(2026-12-15)。
+  //   以前は「50ms未満」だったが、テスト全体の実行中は CPU が混んで時間の上限が当てにならない。
+  //   並べ直すと、もとの4万行の recordedAt を何万回も読む。末尾に足すだけなら最後の1行しか見ない。
+  it('4万件の末尾追加は、もとの行を並べ直さず(最後の行しか見ない)、先頭の行はそのまま', () => {
     const n = 40000;
-    const base = new Array(n);
-    for (let i = 0; i < n; i += 1) base[i] = row(`i${i}`, i);
+    const plain = new Array(n);
+    for (let i = 0; i < n; i += 1) plain[i] = row(`i${i}`, i);
+    const counted = countRowReads(plain);
+    const base = counted.rows;
     const pending = [row('new', n + 1)];
     const t0 = performance.now();
     const next = mergeLiveRowsByRecordedAt(base, pending);
+    const ms = performance.now() - t0;
     expect(next).toHaveLength(n + 1);
     expect(next[n].id).toBe('new');
     expect(next[0]).toBe(base[0]);
-    expect(performance.now() - t0).toBeLessThan(50);
+    expect(counted.total()).toBeLessThan(10);
+    expect(ms).toBeLessThan(2000);
   });
 });
 

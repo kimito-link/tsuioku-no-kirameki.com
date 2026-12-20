@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resolveVisitorCount } from './resolveVisitorCount.js';
+import { resolveBroadcastVisitorCount, resolveVisitorCount } from './resolveVisitorCount.js';
 
 describe('resolveVisitorCount', () => {
   it('viewerCountFromDom を最優先する', () => {
@@ -40,5 +40,23 @@ describe('resolveVisitorCount', () => {
 
   it('0 は有効値として返す(来場0人)', () => {
     expect(resolveVisitorCount({ viewerCountFromDom: 0, panelWatchCount: 99 })).toBe(0);
+  });
+});
+
+describe('resolveBroadcastVisitorCount(1配信の来場)', () => {
+  it('累計は減らない: 見えた中で一番大きい値。欠けた値は飛ばす', () => {
+    expect(resolveBroadcastVisitorCount({ recordedCounts: [120, 340, null, undefined] })).toBe(340);
+    expect(resolveBroadcastVisitorCount({ watchPageCounts: [300], recordedCounts: [360] })).toBe(360);
+  });
+
+  it('watch ページの 0 は「まだ入っていない」、記録した 0 は 0 人', () => {
+    expect(resolveBroadcastVisitorCount({ watchPageCounts: [0] })).toBeNull();
+    expect(resolveBroadcastVisitorCount({ watchPageCounts: [0], recordedCounts: [0] })).toBe(0);
+  });
+
+  it('何も無ければ null(未取得)。負の数・文字列・NaN は捨てる', () => {
+    expect(resolveBroadcastVisitorCount({})).toBeNull();
+    expect(resolveBroadcastVisitorCount(null)).toBeNull();
+    expect(resolveBroadcastVisitorCount({ recordedCounts: [-1, '500', NaN] })).toBeNull();
   });
 });

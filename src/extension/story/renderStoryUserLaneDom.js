@@ -21,7 +21,7 @@ import {
 // v0.1.1562: タイル 3 行目(🎁📣💬)の文字列化(純関数・葉lib)。値の合成は popup 側で 1 回だけ行い鏡で運ぶ。
 import { formatLaneTilePulse, formatLaneTileStats } from '../../lib/laneTileStats.js';
 import { buildStoryUserLaneStackAriaLabel } from '../../lib/supportVisualStoryCopy.js';
-import { buildPersonTileEl } from '../../lib/personTileDom.js';
+import { buildPersonTileEl, syncPersonTileInfluence } from '../../lib/personTileDom.js';
 import { setHiddenIfChanged } from '../../lib/domWriteIfChanged.js';
 import { createViewportGate } from '../../lib/avatarPartsComposer.js';
 import { judgeLaneWindow } from '../../lib/laneWindowVerdict.js';
@@ -45,6 +45,7 @@ import {
 import { compactLaneAvatarUrl } from '../../lib/compactLaneAvatarUrl.js';
 // v0.1.1113 実DOM census(Tri-Parity): タイルへ照合キーを恒久刻印するための純関数(葉lib同士=循環なし)。
 import { venueLaneParityKey } from '../../lib/venueLaneParity.js';
+import { laneThumbFlag } from '../../lib/faceImg.js';
 // 2026-07-20 診断先行(①POP「クリック不能な手カーソル」実害確定): タイル実体(span)なのに
 //   computed cursor が pointer になっている個体を数えるだけの計器(観測のみ・修正はしない)。
 import {
@@ -224,7 +225,7 @@ function syncLaneTierStatsInPlace(laneEl, items) {
     //   別人の値を貼らないよう、タイルに刻んだ照合キー(dataset.userKey)と一致するときだけ書く。
     //   (laneContentLod.wiring.test.js が「最初の continue;」までを文字列スキャンするので、ここでは continue を使わない)
     const sameWho = !node || !node.dataset || node.dataset.userKey === venueLaneParityKey(items[i]);
-    if (sameWho) applyLaneTileStatsAttr(node, items[i]);
+    if (sameWho) { applyLaneTileStatsAttr(node, items[i]); syncPersonTileInfluence(node, items[i]); }
   }
 }
 
@@ -789,6 +790,7 @@ function makeOrReuseLaneTile(p, i, io, wrapTileEl, reusePool, tileKey, _el) {
   let tileEl;
   if (reused) {
     applyLaneTileStatsAttr(reused, p);
+    syncPersonTileInfluence(reused, p);
     tileEl = reused;
   } else {
     tileEl = buildPersonTileEl(p, io);
@@ -803,8 +805,9 @@ function makeOrReuseLaneTile(p, i, io, wrapTileEl, reusePool, tileKey, _el) {
       });
     } catch { /* 計器失敗は描画を止めない */ }
     try {
-      tileEl.dataset.thumb = io.isHttpOrHttpsUrl(String((p && p.displaySrc) || '')) ? '1' : '0';
-      tileEl.dataset.userKey = venueLaneParityKey(p);
+      const userKey = venueLaneParityKey(p);
+      tileEl.dataset.thumb = laneThumbFlag(userKey, p && p.displaySrc);
+      tileEl.dataset.userKey = userKey;
     } catch { /* io 未注入等でも描画は止めない */ }
     applyLaneTileStatsAttr(tileEl, p);
     const img = tileEl.querySelector && tileEl.querySelector('img');
@@ -1233,8 +1236,9 @@ function fillLaneTier(el, items, io, wrapTileEl, onSettled, carry) {
         if (!hollowEl.parentNode) return;
         const realEl = buildPersonTileEl(p, io);
         try {
-          realEl.dataset.thumb = io.isHttpOrHttpsUrl(String((p && p.displaySrc) || '')) ? '1' : '0';
-          realEl.dataset.userKey = venueLaneParityKey(p);
+          const userKey = venueLaneParityKey(p);
+          realEl.dataset.thumb = laneThumbFlag(userKey, p && p.displaySrc);
+          realEl.dataset.userKey = userKey;
         } catch { /* 描画は止めない */ }
         applyLaneTileStatsAttr(realEl, p); // 置換時点の値(以後の更新は次の sync が追いつく)
         tileNodes[i] = realEl;
@@ -1248,6 +1252,7 @@ function fillLaneTier(el, items, io, wrapTileEl, onSettled, carry) {
     const reused = reuseList && reuseList.length ? reuseList.shift() : null;
     if (reused) {
       applyLaneTileStatsAttr(reused, p);
+      syncPersonTileInfluence(reused, p);
       tileNodes[i] = reused;
       order.push(typeof wrapTileEl === 'function' ? wrapTileEl(reused, p, i) : reused);
       continue;
@@ -1280,16 +1285,16 @@ function fillLaneTier(el, items, io, wrapTileEl, onSettled, carry) {
       /* 計器失敗は描画を止めない */
     }
     // ★v0.1.1049: サムネ持ち=大 / 匿名=小(ぎゅうぎゅう詰め)の CSS 出し分け用フラグ。
-    //   判定は displaySrc が http(s) か【のみ】(=実サムネ)。thumbScore は匿名でも 2 になり得る
-    //   (identicon 顔なのに大タイル)ため使わない。displaySrc は storyLaneTierBodyKey に含まれるので、
-    //   サイズが変わる瞬間=key が変わって再描画される瞬間が一致=diff-skip に余計な key 揺れを作らない。
+    //   判定は faceImg.js の laneThumbFlag(3か所共通)。thumbScore は匿名でも 2 になり得る(identicon 顔なのに大タイル)ため使わない。
+    //   一度本物の顔を出した人は '0' に戻さない(displaySrc が本物⇔仮で揺れて顔が 22px/27px を往復していた)。
     //   personTileDom.js(タイル正本・凍結)は不触=ここ(呼び出し側)で属性を付ける。
     try {
-      tileEl.dataset.thumb = io.isHttpOrHttpsUrl(String(p && p.displaySrc || '')) ? '1' : '0';
       // v0.1.1113 実DOM census(Tri-Parity): 実DOMをキー単位で突合するための恒久刻印。
       //   タイル正本(personTileDom)は凍結のため呼び出し側で付ける。''=無鍵(census が unkeyed に数える)。
       //   ★storyLaneTierBodyKey には入れない(diff-skip の key 揺れを作らない)。
-      tileEl.dataset.userKey = venueLaneParityKey(p);
+      const userKey = venueLaneParityKey(p);
+      tileEl.dataset.thumb = laneThumbFlag(userKey, p && p.displaySrc);
+      tileEl.dataset.userKey = userKey;
     } catch { /* io 未注入等でも描画は止めない */ }
     applyLaneTileStatsAttr(tileEl, p);
     tileNodes[i] = tileEl;

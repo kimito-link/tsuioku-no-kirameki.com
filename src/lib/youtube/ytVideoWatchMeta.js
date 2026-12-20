@@ -11,8 +11,20 @@
 import { countUnreadReplies, parseYtReplyCountLabel } from './ytReplyCount.js';
 import { parseCompactMetricCount } from '../videoWatch/videoOfficialMetricsExtras.js';
 import { localeAmountNumber, parsePurchaseAmount } from './ytChatParse.js';
+import { JA_COMPOUND_COUNT_SOURCE, parseJaCompoundCount } from '../jaCompoundCount.js';
 
 const VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
+// 「1万2345 回視聴」「1億2000万回視聴」。頭の「1万」や下の「2345」だけで読まない。
+const JA_COMPOUND_VIEWS_RE = new RegExp(`(${JA_COMPOUND_COUNT_SOURCE})\\s*回`);
+// コメント件数の数の部分。「1万2345」を先に丸ごと合わせ、無ければ今までの数(と後ろの単位)。
+const COMMENT_NUM = `(${JA_COMPOUND_COUNT_SOURCE}|[0-9][0-9,]*(?:\\.[0-9]+)?)`;
+const COMMENT_HEADER_JA_RE = new RegExp(`(${JA_COMPOUND_COUNT_SOURCE}|[0-9][0-9,]*)\\s*件のコメント`);
+const SHORTS_COMMENT_LABEL_RES = [
+  new RegExp(`${COMMENT_NUM}\\s*(万|億|[kmb])?\\s*件のコメント`, 'i'),
+  new RegExp(`コメント\\s*${COMMENT_NUM}\\s*(万|億|[kmb])?\\s*件?`, 'i'),
+  new RegExp(`${COMMENT_NUM}\\s*(万|億|[kmb])?\\s*comments?`, 'i'),
+  new RegExp(`comments?\\s*${COMMENT_NUM}\\s*(万|億|[kmb])?`, 'i'),
+];
 
 /** 画面のコメントを一度に読む件数。これを超える分は呼び出し側が手を返してから続きを読む。 */
 export const YT_DOM_SCAN_CHUNK = 80;
@@ -112,6 +124,9 @@ export function parseYtViewCountFromText(raw) {
   if (/視聴中|watching now|watching$/i.test(text) && !/回視聴|views/i.test(text)) return null;
   if (/人が視聴|watching/i.test(text) && !/回視聴|views/i.test(text)) return null;
 
+  const jaCompound = text.match(JA_COMPOUND_VIEWS_RE);
+  const compoundViews = jaCompound ? parseJaCompoundCount(jaCompound[1]) : null;
+  if (compoundViews) return compoundViews.value;
   const jaMan = text.match(/([\d.,]+)\s*万\s*回/);
   if (jaMan) {
     const n = Number(String(jaMan[1]).replace(/,/g, ''));
@@ -1372,9 +1387,9 @@ export function ytCommentCountFromDom(root) {
     : [];
   for (let i = 0; i < els.length; i += 1) {
     const text = String(els[i]?.textContent || '').replace(/\s+/g, ' ').trim();
-    const m = text.match(/([0-9][0-9,]*)\s*件のコメント/) || text.match(/([0-9][0-9,]*)\s*Comments/i);
+    const m = text.match(COMMENT_HEADER_JA_RE) || text.match(/([0-9][0-9,]*)\s*Comments/i);
     if (!m) continue;
-    const n = Number(String(m[1]).replace(/,/g, ''));
+    const n = parseJaCompoundCount(m[1])?.value ?? Number(String(m[1]).replace(/,/g, ''));
     if (Number.isFinite(n) && n >= 0 && n <= 50_000_000) return Math.floor(n);
   }
   return ytShortsCommentCountFromDom(root);
@@ -1472,11 +1487,12 @@ function commentCountFromShortsCommentButton(el) {
   const aria = String(el.getAttribute?.('aria-label') || el.getAttribute?.('title') || '');
   const text = String(el.textContent || '').replace(/\s+/g, ' ').trim();
   if (isShortsLikeActionLabel(aria) || isShortsLikeActionLabel(text)) return null;
-  const labeled =
-    aria.match(/([0-9][0-9,]*(?:\.[0-9]+)?)\s*(万|億|[kmb])?\s*件のコメント/i)
-    || aria.match(/コメント\s*([0-9][0-9,]*(?:\.[0-9]+)?)\s*(万|億|[kmb])?\s*件?/i)
-    || aria.match(/([0-9][0-9,]*(?:\.[0-9]+)?)\s*(万|億|[kmb])?\s*comments?/i)
-    || aria.match(/comments?\s*([0-9][0-9,]*(?:\.[0-9]+)?)\s*(万|億|[kmb])?/i);
+  /** @type {RegExpMatchArray | null} */
+  let labeled = null;
+  for (const re of SHORTS_COMMENT_LABEL_RES) {
+    labeled = aria.match(re);
+    if (labeled) break;
+  }
   if (labeled) {
     const n = parseCompactMetricCount(`${labeled[1]}${labeled[2] || ''}`);
     if (n != null && n <= 50_000_000) return n;

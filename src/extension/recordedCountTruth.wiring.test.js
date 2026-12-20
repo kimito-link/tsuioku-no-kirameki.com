@@ -20,7 +20,10 @@ describe('記録件数の二重計上 根治の配線', () => {
   it('大口直行はテールを同じ書き込みに載せ、成功後に settle でテールと既知キーを戻す', () => {
     const b = block('if (batch.length >= TAIL_BULK_BYPASS_MIN_ROWS) {');
     expect(b).toMatch(/planMainWriteWithTailFold\(batch, tailRowsBuffer\)/);
-    expect(b).toMatch(/__tailFoldCount:\s*plan\.foldLen/);
+    // 畳み込む件数は記録行の数(印付きの通信の行は数えない・ndgrSameNoUpgrade.js)
+    expect(b).toMatch(/const foldedTail = tailRowsBuffer\.slice\(0, plan\.foldLen\)/);
+    expect(b).toMatch(/__tailFoldCount:\s*countRecordRows\(foldedTail\)/);
+    expect(b).toMatch(/foldedRows: foldedTail/);
     expect(b).toMatch(/settleTailAfterMainWrite\(/);
     expect(b).toMatch(/tailKnownCommentNoKeys = settled\.knownKeys/);
     expect(b).toMatch(/observedRecordedCommentCount = settled\.recordedCount/);
@@ -29,7 +32,7 @@ describe('記録件数の二重計上 根治の配線', () => {
   });
 
   it('畳み込みは畳み込む件数を渡し、件数の床は knownStoredFloor で求める', () => {
-    expect(block('async function compactTailIntoMain(')).toMatch(/__tailFoldCount:\s*snapshotLen/);
+    expect(block('async function compactTailIntoMain(')).toMatch(/__tailFoldCount:\s*countRecordRows\(foldRows\)/);
     expect(block('const knownStored = ', 400)).toMatch(/knownStoredFloor\(\{[\s\S]*tailFoldCount:\s*opts\?\.__tailFoldCount/);
   });
 

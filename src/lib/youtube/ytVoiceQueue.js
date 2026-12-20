@@ -3,6 +3,7 @@
 
 import { resolveVoiceForUser } from '../voiceAssignment.js';
 import { VOICE_CAPPED_STYLE_IDS, VOICE_NARROW_STYLE_IDS } from '../voiceNarrowing.js';
+import { isYtMemberMilestoneRow, ytMembershipRowLabel } from './ytMembershipEvent.js';
 
 export const YT_VOICE_MODES = Object.freeze({
   ALL: 'all',
@@ -148,6 +149,12 @@ export function formatYtSpeechText(item) {
   }
   if (kind === 'sticker') {
     return name ? `${name}さん、スーパーステッカーありがとうございます。` : 'スーパーステッカーありがとうございます。';
+  }
+  if (kind === 'membership' && isYtMemberMilestoneRow(item)) {
+    // メンバー歴(続けている人)を「メンバー加入ありがとう」と読まない。一言の無い行の本文は上の行そのままなので重ねない
+    const label = ytMembershipRowLabel(item);
+    const own = /^(?:メンバー歴|Member for)/i.test(body) ? '' : body;
+    return name ? `${name}さん、${label}ありがとうございます。${own}` : own || `${label}ありがとうございます。`;
   }
   if (kind === 'membership') {
     return name ? `${name}さん、メンバー加入ありがとうございます。${body}` : body || 'メンバー加入ありがとうございます。';

@@ -1,0 +1,98 @@
+/**
+ * 拡張の全画面を窓の幅6つで開き、崩れを見つけたら部品の名前で赤にする計器
+ * (2026-12-20 りんく「どのウィンドウサイズでみてもレスポンシブで綺麗に見えるか」「テキストの位置」「文字サイズ」)。
+ * 見るもの(tests/e2e/layoutAudit.js): ページの横スクロール・窓からはみ出す部品・10px 未満の文字・1行の入力欄の文字が縦の中央にない。
+ * 会場(視聴ページの中)の重なりは venue-fit.spec.js が受け持つ。ここでは会場の送信欄の文字の位置だけ見る。
+ */
+import { test, expect } from './fixtures.js';
+import { E2E_MOCK_WATCH_URL } from './constants.js';
+import { openInlineVenue } from './venueProbe.js';
+import { auditLayout } from './layoutAudit.js';
+
+const PAGES = [
+  'popup.html',
+  'sidepanel.html',
+  'status.html',
+  'venue.html?lv=lv888888888',
+  'comeview.html',
+  'live-view.html',
+  'marketing-export.html',
+  'yt-sidepanel.html',
+  'yt-venue.html?lv=lv909222920668',
+  'yt-comeview.html',
+  'yt-marketing-export.html',
+  'voice-native-guide.html',
+  'welcome.html'
+];
+const SIZES = [
+  [320, 640],
+  [400, 800],
+  [600, 800],
+  [900, 700],
+  [1280, 800],
+  [1920, 1080]
+];
+
+async function extensionId(context) {
+  const sw = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker', { timeout: 60_000 }));
+  return { sw, id: new URL(sw.url()).hostname };
+}
+
+test('全画面 × 窓の幅6つで横スクロール・はみ出し・小さすぎる文字・入力欄の文字の位置が崩れない', async ({ context }) => {
+  test.setTimeout(600_000);
+  const { sw, id } = await extensionId(context);
+  await sw.evaluate(async () => {
+    const now = Date.now();
+    const rows = Array.from({ length: 40 }, (_, i) => ({
+      id: `c${i}`,
+      commentNo: String(i + 1),
+      text: `とてもながいコメントですよろしくおねがいしますこんにちは ${i}`,
+      liveId: 'lv888888888',
+      userId: String(100000 + (i % 20)),
+      nickname: `ユーザー名がちょっと長い人${i % 20}`,
+      capturedAt: now - (40 - i) * 1000
+    }));
+    await chrome.storage.local.set({ nls_comments_lv888888888: rows, nls_recording_enabled: true });
+  });
+  const page = await context.newPage();
+  const problems = [];
+  for (const path of PAGES) {
+    for (const [width, height] of SIZES) {
+      await page.setViewportSize({ width, height });
+      await page.goto(`chrome-extension://${id}/${path}`, { waitUntil: 'load', timeout: 30_000 });
+      await page.waitForTimeout(1200);
+      const r = await page.evaluate(auditLayout);
+      const where = `${path} ${width}x${height}`;
+      if (r.pageScrollX) problems.push(`${where}: ページが横に ${r.pageScrollX}px はみ出す(${r.scrollCulprits.join(' / ') || '原因の部品は見つからず'})`);
+      for (const o of r.offscreen) problems.push(`${where}: ${o.el} が窓の外(${o.left}〜${o.right}px)`);
+      for (const t of r.tinyText) problems.push(`${where}: ${t.el} の文字が ${t.fontSize}px「${t.text}」`);
+      for (const i of r.inputOffCenter) problems.push(`${where}: ${i.el} の文字が縦の中央にない(上 ${i.paddingTop}px / 下 ${i.paddingBottom}px)`);
+    }
+  }
+  expect(problems, problems.join('\n')).toEqual([]);
+});
+
+test('会場の送信欄は「ここから発言」と残り文字が縦の中央にある(窓の幅3つ)', async ({ context }) => {
+  const page = await context.newPage();
+  for (const [width, height] of [[480, 800], [900, 700], [1280, 800]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto(E2E_MOCK_WATCH_URL, { waitUntil: 'load', timeout: 60_000 });
+    await openInlineVenue(page);
+    const input = page.locator('.nlsb-compose-input').first();
+    await expect(input).toBeVisible({ timeout: 20_000 });
+    const m = await input.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      const box = el.getBoundingClientRect();
+      const counter = el.parentElement?.querySelector('.nlsb-compose-counter');
+      const cr = counter && !(/** @type {HTMLElement} */ (counter).hidden) ? counter.getBoundingClientRect() : null;
+      return {
+        top: parseFloat(cs.paddingTop),
+        bottom: parseFloat(cs.paddingBottom),
+        boxMid: box.top + box.height / 2,
+        counterMid: cr ? cr.top + cr.height / 2 : null
+      };
+    });
+    expect(Math.abs(m.top - m.bottom), `${width}px: 上 ${m.top} / 下 ${m.bottom}`).toBeLessThanOrEqual(4);
+    if (m.counterMid !== null) expect(Math.abs(m.counterMid - m.boxMid), `${width}px: 残り文字が中央からずれる`).toBeLessThanOrEqual(3);
+  }
+});

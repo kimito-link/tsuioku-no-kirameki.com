@@ -6,6 +6,8 @@
 import { stepCommentWarmInvite } from './commentWarmInvite.js';
 import { findGiftSidebarItemsTabElement } from './giftSidebarRankTabPick.js';
 import { withRevealedVenueOfficialComposer } from './venueRevealOfficialComposer.js';
+import { resolveCommentCharacterLimit, paintCommentCharacterCounter } from './commentCharacterLimit.js';
+import { installCommentComposeLayoutStyles } from './commentComposeLayout.js';
 
 /** 会場の送信欄の空きに出している案内。一言を出すあいだだけ差し替える。 */
 const VENUE_COMPOSE_PLACEHOLDER = 'ここから発言';
@@ -32,58 +34,59 @@ export function venueComposeResultText(res, reasonText) {
 
 /**
  * @param {(text: string) => Promise<VenuePostResult>} post
- * @param {{ doc?: Document, reasonText?: (reason: string, note: string) => string }} [opts]
+ * @param {{ doc?: Document, platform?: string, reasonText?: (reason: string, note: string) => string }} [opts]
  * @returns {HTMLFormElement}
  */
 export function createVenueComposeBox(post, opts = {}) {
   const doc = opts.doc || document;
+  installCommentComposeLayoutStyles(doc);
   const form = doc.createElement('form');
   form.className = 'nlsb-compose';
-  // 2026-11-05 りんく「中央でもよい・小さすぎる」: 帯の一番上に1段まるごと使って中央に置く(右のボタン群の幅に左右されない)。
-  form.style.cssText =
-    'position:relative;display:flex;align-items:center;justify-content:center;gap:6px;margin:0;' +
-    'flex:1 1 100%;order:-1;min-width:0;';
   const input = doc.createElement('input');
   input.type = 'text';
   input.className = 'nlsb-compose-input';
   input.placeholder = VENUE_COMPOSE_PLACEHOLDER;
-  input.maxLength = 200;
   input.autocomplete = 'off';
-  // 入力欄と結果の一言を重ねる枠(結果は入力欄の上に出し、打ち始めたら消える=周りのボタンを覆わない)。
-  const box = doc.createElement('div');
-  box.style.cssText = 'position:relative;flex:0 1 520px;min-width:0;display:flex;';
-  input.style.cssText =
-    'flex:1 1 auto;width:100%;min-width:0;height:34px;box-sizing:border-box;padding:4px 14px;border-radius:17px;' +
-    'border:1px solid rgba(0,0,0,0.25);background:rgba(255,255,255,0.96);color:#1f2328;font-size:14px;';
+  const field = doc.createElement('div');
+  field.className = 'nlsb-compose-field';
   const btn = doc.createElement('button');
   btn.type = 'submit';
   btn.className = 'nlsb-comeview-btn nlsb-compose-send';
   btn.textContent = '送信';
+  btn.title = '書いたコメントを配信に送ります';
   btn.disabled = true;
-  btn.style.minHeight = '34px';
+  const counter = doc.createElement('output');
+  counter.className = 'nlsb-compose-counter';
+  counter.hidden = true;
   const status = doc.createElement('span');
   status.className = 'nlsb-compose-status';
-  // 結果の一言は入力欄の上に重ねる(下に浮かせると右のボタンを覆った・帯に並べると入力欄が横へ跳ぶ)。
-  status.style.cssText =
-    'position:absolute;inset:0;z-index:2;display:none;align-items:center;box-sizing:border-box;padding:0 14px;' +
-    'border-radius:17px;border:1px solid currentColor;background:#fff;overflow:hidden;' +
-    'font-size:12px;font-weight:600;line-height:1.3;white-space:normal;pointer-events:none;';
+  // 結果の一言は入力欄の上に重ねる(見た目は commentComposeLayout.js の .nlsb-compose-status)。
   status.hidden = true;
+  let maxLength = /** @type {number | null} */ (null);
+  const refreshLimit = () => {
+    const next = resolveCommentCharacterLimit(doc, opts.platform || '');
+    if (next !== maxLength) {
+      maxLength = next;
+      if (next === null) input.removeAttribute('maxlength');
+      else input.maxLength = next;
+    }
+    paintCommentCharacterCounter(input, counter, maxLength);
+  };
+  refreshLimit();
   let clearTimer = 0;
   const hide = () => {
     status.hidden = true;
-    status.style.display = 'none';
     if (clearTimer) clearTimeout(clearTimer);
     clearTimer = 0;
   };
   let busy = false;
   const sync = () => {
     btn.disabled = busy || !input.value.trim();
+    paintCommentCharacterCounter(input, counter, maxLength);
   };
   /** @param {{ ok: boolean, text: string }} r */
   const show = (r) => {
     status.hidden = false;
-    status.style.display = 'flex';
     status.textContent = r.text;
     status.title = r.text;
     status.style.color = r.ok ? '#1a7f37' : '#cf222e';
@@ -112,9 +115,11 @@ export function createVenueComposeBox(post, opts = {}) {
     sync();
   };
   input.addEventListener('input', () => {
+    refreshLimit();
     hide();
     sync();
   });
+  input.addEventListener('focus', refreshLimit);
   for (const type of ['keydown', 'keyup', 'keypress']) {
     input.addEventListener(type, (ev) => {
       ev.stopPropagation();
@@ -127,8 +132,8 @@ export function createVenueComposeBox(post, opts = {}) {
     ev.preventDefault();
     void send();
   });
-  box.append(input, status);
-  form.append(box, btn);
+  field.append(input, counter, status);
+  form.append(field, btn);
   return form;
 }
 

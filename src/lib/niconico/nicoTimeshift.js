@@ -1,5 +1,6 @@
 /** ニコ生タイムシフトの表示モデル。終了証拠と番組IDが一致したときだけ既存記録を読む。I/Oなし。 */
-import { pickProgramStatus, pickProgramEndAt } from '../embeddedDataExtract.js';
+import { pickProgramStatus, pickProgramEndAt, pickProgramBeginAt } from '../embeddedDataExtract.js';
+import { pickEmbeddedVposBaseAt, vposToElapsedSinceBeginMs } from '../vposBase.js';
 import { normalizeVideoComment } from '../videoWatch/videoCommentDetail.js';
 import { classifyCommentEmotion, summarizeVenueMood } from '../commentEmotionHeatmap.js';
 import { commentSentiment } from '../commentSentiment.js';
@@ -8,6 +9,7 @@ import { anonymousDisplayLabel, nicoUserPageUrl } from '../nicoUserPage.js';
 import { resolveViewerBehaviorAvatarUrl } from '../viewerBehavior.js';
 import { faceForRowKey } from '../avatarFallbackFromUrl.js';
 import { buildPageCaptureGauge } from '../pageCaptureGauge.js';
+import { resolveSnapshotOfficialPoints } from '../resolveOfficialPoints.js';
 
 export const TIMESHIFT_ROWS_CAP = 200;
 export const TIMESHIFT_PEOPLE_CAP = 24;
@@ -33,6 +35,7 @@ export function nicoTimeshiftSnapshotFields(props, href, observed = {}) {
   const commentCount = timeshiftCount(program?.statistics?.commentCount);
   const received = typeof observed.updatedAt === 'number' && observed.updatedAt > 0 ? timeshiftCount(observed.commentCount) : null;
   return { officialCommentCount: commentCount ?? received, nicoTimeshift: { liveId: id, status: 'ENDED', source: 'embedded.program.status', endAtMs: pickProgramEndAt(props),
+    beginAtMs: pickProgramBeginAt(props), vposBaseAtMs: pickEmbeddedVposBaseAt(props),
     watchCount: timeshiftCount(program?.statistics?.watchCount), commentCount: timeshiftCount(program?.statistics?.commentCount) } };
 }
 
@@ -56,11 +59,11 @@ function personOf(row) {
   return { id, name, url: nicoUserPageUrl(id), avatarUrl: inline || resolveViewerBehaviorAvatarUrl(id, avatar, 'niconico'), fallback: faceForRowKey(`niconico:${id}`) };
 }
 
-/** @param {unknown} value */
-function playTime(value) {
+/** 再生位置 M:SS。配信開始から数える(vpos は vposBaseTime からなので、公式番組の開場ぶんを引く)。 @param {unknown} value @param {any} proof */
+function playTime(value, proof) {
   const n = timeshiftCount(value);
   if (n == null) return '';
-  const sec = Math.floor(n / 100);
+  const sec = Math.floor(/** @type {number} */ (vposToElapsedSinceBeginMs(n, proof?.vposBaseAtMs, proof?.beginAtMs)) / 1000);
   return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 }
 
@@ -88,7 +91,7 @@ export function buildNicoTimeshiftModel(input) {
     if (seen.has(key)) continue;
     seen.add(key);
     const ref = text.match(/(?:>>|＞＞)(\d{1,10})/)?.[1] || '';
-    const c = normalizeVideoComment({ commentId: key, text, name: person.name, userId: uid, timeText: playTime(r.vpos),
+    const c = normalizeVideoComment({ commentId: key, text, name: person.name, userId: uid, timeText: playTime(r.vpos, snap.nicoTimeshift),
       ...(ref ? { replyTo: `>>${ref}` } : {}),
       ...(typeof r.capturedAt === 'number' && r.capturedAt > 0 ? { at: r.capturedAt } : {}) });
     comments.push({ ...c, person, no, referenceNo: ref, emotion: classifyCommentEmotion(text), sentiment: commentSentiment(text) });
@@ -118,6 +121,7 @@ export function buildNicoTimeshiftModel(input) {
     return { person: personOf({ userId: uid || '', nickname: a.name }), points: timeshiftCount(a.contribution) };
   });
   const captured = known ? comments.length : null;
+  const programPts = resolveSnapshotOfficialPoints(snap); // 横の欄・状態ページと同じ決まり(watch の値→NDGR)
   const identified = [...people.values()].filter((p) => p.id).length;
   const unknownAuthor = comments.some((c) => !c.person.id);
   const capturedFaces = known && !unknownAuthor ? identified : null;
@@ -132,7 +136,7 @@ export function buildNicoTimeshiftModel(input) {
   return { liveId: id, people: shownPeople, comments, shown, support, ads, gauge, known, limited: source.length > TIMESHIFT_ROWS_CAP || people.size > TIMESHIFT_PEOPLE_CAP,
     official: { visitors: timeshiftCount(snap.nicoTimeshift.watchCount),
       comments: timeshiftCount(snap.nicoTimeshift.commentCount) ?? (typeof snap.officialCommentStatsUpdatedAt === 'number' && snap.officialCommentStatsUpdatedAt > 0 ? timeshiftCount(snap.officialCommentCount) : null),
-      gifts: timeshiftCount(snap.officialGiftPointsNdgr), ads: timeshiftCount(snap.officialAdPointsNdgr) } };
+      gifts: timeshiftCount(programPts.giftPoints), ads: timeshiftCount(programPts.adPoints) } };
 }
 
 /** 既存の数字カード鏡へ終了証拠と公式値だけを相乗り。 @param {any} snapshot @param {string} liveId */
@@ -140,5 +144,6 @@ export function nicoTimeshiftMirrorFields(snapshot, liveId) {
   if (!isConfirmedNicoTimeshift(snapshot, liveId)) return {};
   return { nicoTimeshiftSnapshot: { liveId, nicoTimeshift: snapshot.nicoTimeshift,
     officialCommentStatsUpdatedAt: timeshiftCount(snapshot.officialCommentStatsUpdatedAt), officialCommentCount: timeshiftCount(snapshot.officialCommentCount),
-    officialGiftPointsNdgr: timeshiftCount(snapshot.officialGiftPointsNdgr), officialAdPointsNdgr: timeshiftCount(snapshot.officialAdPointsNdgr) } };
+    officialGiftPointsNdgr: timeshiftCount(snapshot.officialGiftPointsNdgr), officialAdPointsNdgr: timeshiftCount(snapshot.officialAdPointsNdgr),
+    officialGiftPointsWatch: timeshiftCount(snapshot.officialGiftPointsWatch), officialAdPointsWatch: timeshiftCount(snapshot.officialAdPointsWatch) } };
 }

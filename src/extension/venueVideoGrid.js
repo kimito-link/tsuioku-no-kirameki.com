@@ -4,12 +4,16 @@
 //   材料は呼び出し元(YouTube 版の venue-inline-entry)が渡す動画のボード(横の欄と同じ・新しい取得なし)。
 //   読むのは会場の既存の見回り(pollSpeech → paintStatStrip)に相乗りし、5秒に1回まで。
 //   ★新しいタイマー・Observer・通信は作らない。ライブの会場(getVideoBoard を渡さない・種類が live)は何も変えない。
+import { noteVenueTile } from './venueInfluenceMark.js';
+import { boxVenueSeatFace } from './venueSeatFaceBox.js';
+import { copyPersonIdentityFields } from '../lib/influentialViewer.js';
 import { buildVideoVenueGridModel, pickVideoGridJumpTarget, isVideoSeatAuthor, VIDEO_GRID_LEGEND, videoGridEmptyHint } from '../lib/videoVenueGrid.js';
 import { applyEmotionTone } from '../lib/commentEmotionHeatmap.js';
 import { videoCommentFeedMore, videoCommentFeedBarHtml, VIDEO_COMMENT_FEED_BAR_CSS } from '../lib/videoWatch/videoCommentFeedBar.js';
 import { setHiddenIfChanged, setTextIfChanged, setAttrIfChanged } from '../lib/domWriteIfChanged.js';
 import { isSafeForeignProfileUrl } from '../lib/personDisplayResolver.js';
 import { isVideoVenueContentKind } from '../lib/videoWatch/videoVenueKind.js';
+import { placeVideoGridChrome } from './venueDockLayout.js';
 import { VIDEO_WATCH_CARD_KEYS } from '../lib/storageKeys.js';
 import { videoAuthorLineHtml, videoAuthorFaceInitial, VIDEO_REPLY_AUTHOR_CSS } from '../lib/videoWatch/videoReplyAuthor.js';
 import { applyReactionHeat, createReactionHeatStepper, reactionHeatCss, reactionHeatScore } from '../lib/videoWatch/reactionHeat.js';
@@ -104,7 +108,7 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
   .nlsb-vgrid .nlsb-vgrid-ico {
     position: absolute; left: 5px; top: 6px;
     width: 13px; height: 13px; border-radius: 3px;
-    font-size: 9px; font-weight: 800; line-height: 13px; text-align: center;
+    font-size: 10px; font-weight: 800; line-height: 13px; text-align: center;
     color: #fff; background: var(--tone);
   }
   .nlsb-vgrid .nlsb-vgrid-bubble.light .nlsb-vgrid-ico { color: #3a2a10; }
@@ -217,7 +221,8 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
   }
   .nlsb-vgrid .nlsb-vgrid-replies-head { font-weight: 700; color: #1d4ed8; margin-bottom: 2px; }
   .nlsb-vgrid .nlsb-vgrid-reply { margin-top: 3px; overflow-wrap: anywhere; }
-  .nlsb-vgrid .nlsb-vgrid-reply-text { display: block; padding-left: 22px; }
+  .nlsb-vgrid .nlsb-vgrid-reply .nl-reply-author__face { width: 28px; height: 28px; font-size: 13px; }
+  .nlsb-vgrid .nlsb-vgrid-reply-text { display: block; padding-left: 32px; }
   .nlsb-vgrid .nlsb-vgrid-replies-more { font-size: 10px; }
 ` + VIDEO_COMMENT_FEED_BAR_CSS + reactionHeatCss('.nlsb-vgrid') + VIDEO_REPLY_AUTHOR_CSS;
 
@@ -290,6 +295,7 @@ export function createVenueVideoGrid(deps) {
   videoGridMore.hidden = true;
   videoGridHost.append(videoGridCaption, videoGridFeed, videoGridMood, videoGridBody, videoGridMore);
   if (typeof deps.getVideoBoard === 'function') deps.seatsHost.appendChild(videoGridHost); // ニコ生版の会場には何も足さない
+  if (typeof deps.getVideoBoard === 'function') placeVideoGridChrome(videoGridHost);
   //   材料は呼び出し元(YouTube 版の venue-inline-entry)が渡す動画のボード(横の欄と同じ・新しい取得なし)。
   //   読むのは既存の見回り(pollSpeech → paintStatStrip)に相乗りし、5秒に1回まで。新しいタイマー・Observer は作らない。
   let videoGridOn = false;
@@ -489,8 +495,7 @@ export function createVenueVideoGrid(deps) {
     videoGridJumpKey = '';
     videoGridJumpName = '';
     videoGridBody.replaceChildren();
-    videoGridMood.replaceChildren();
-    videoGridMood.hidden = true;
+    paintNeutralVideoGridMood();
     const hint = videoGridEmptyHint({
       emptyHint: board && board.emptyHint,
       sourceUrl: (board && board.sourceUrl) || (typeof location !== 'undefined' ? location.href : ''),
@@ -501,6 +506,7 @@ export function createVenueVideoGrid(deps) {
     const st = feedState();
     const loading = !!(st && st.loading) || (!!videoGridPrimedKey && !!st && !st.done && !st.error && !(Number(st.loaded) > 0) && !st.full);
     videoGridCaption.replaceChildren(document.createTextNode(loading ? VIDEO_GRID_LOADING_CAPTION : hint));
+    videoGridCaption.dataset.guide = 'hint';
     if (!videoGridOn) setVideoGridOn(true);
     else syncVenueTitle();
   };
@@ -511,6 +517,7 @@ export function createVenueVideoGrid(deps) {
       document.createElement('br'),
       document.createTextNode(VIDEO_GRID_LEGEND)
     );
+    videoGridCaption.dataset.guide = 'legend';
   };
   /** 描いた席の上限ではなく、読み込んだ人の数。 */
   const videoGridHeadCount = () => Math.max(videoGridSeatCount, videoGridTotal);
@@ -584,6 +591,11 @@ export function createVenueVideoGrid(deps) {
       bubble.appendChild(text);
     }
     const tile = deps.buildTile({ key: seat.key, userId: seat.tileUserId, name: seat.name, avatar: seat.avatarUrl, lastAt: seat.lastAt });
+    // 2026-12-17/18: 動画の会場の席にも、分かっている登録者数・フォロワー数を付ける（ライブの席と同じ箱・控え・札）
+    if (tile instanceof HTMLElement) {
+      boxVenueSeatFace(tile);
+      noteVenueTile(tile, copyPersonIdentityFields({ userId: seat.tileUserId, channelId: seat.channelId || seat.userId }, seat));
+    }
     const metaLine = [seat.timeLabel, seat.likeLabel].filter(Boolean).join(' ');
     if (metaLine) {
       let idEl = tile.querySelector('.nl-story-userlane-meta__id');
@@ -600,6 +612,7 @@ export function createVenueVideoGrid(deps) {
     // ホバーカード・押したときの発言パネル(ライブの席と同じ口)。手元のコメントをそのまま渡す=新しい取得なし
     deps.hoverDataByEl.set(tile, {
       uid: seat.tileUserId,
+      channelId: seat.userId,
       displayName: seat.name || deps.displayName(seat.name, seat.tileUserId),
       count: seat.count,
       hasGift: false,
@@ -663,7 +676,7 @@ export function createVenueVideoGrid(deps) {
           }, { once: true });
         }
         // 名前のリンクを押しても席の「押したら発言パネル」にしない
-        line.querySelector('a')?.addEventListener('click', (e) => e.stopPropagation());
+        for (const a of line.querySelectorAll('a')) a.addEventListener('click', (e) => e.stopPropagation());
         repBox.appendChild(line);
       }
       // 書いた行の数だけ引く(返信の行がまだ読めていない人は「ほか」でなく見出しの件数だけ)
@@ -679,7 +692,7 @@ export function createVenueVideoGrid(deps) {
     if ((seat.likeTotal && seat.likeTotal > 0) || (seat.replyCount && seat.replyCount > 0)) {
       const rx = document.createElement('span');
       rx.className = 'nl-story-userlane-reactions';
-      rx.style.cssText = 'display:flex;gap:2px;justify-content:center;font-size:9px;margin-top:1px;';
+      rx.style.cssText = 'display:flex;gap:2px;justify-content:center;font-size: 10px;margin-top:1px;';
       if (seat.likeTotal && seat.likeTotal > 0) {
         const lb = document.createElement('span');
         lb.className = 'nl-story-userlane-like-badge';
@@ -697,6 +710,25 @@ export function createVenueVideoGrid(deps) {
     applyReactionHeat(tile, videoGridHeatStep(seatHeatScore(seat)));
     unit.append(bubble, tile);
     return unit;
+  };
+  /** 2026-12-17: コメントが少ない・無いときも、上の細い「会場の空気」の帯は消さずに neutral で出す */
+  const paintNeutralVideoGridMood = () => {
+    const strip = document.createElement('div');
+    strip.className = 'nlsb-vgrid-mood-strip';
+    strip.setAttribute('aria-hidden', 'true');
+    const bit = document.createElement('span');
+    bit.style.background = '#a3acb8';
+    strip.appendChild(bit);
+    const lab = document.createElement('div');
+    lab.className = 'nlsb-vgrid-mood-label';
+    const main = document.createElement('span');
+    main.textContent = '会場の空気（1席＝1目盛り）';
+    const sub = document.createElement('span');
+    sub.className = 'sub';
+    sub.textContent = 'まだコメントなし';
+    lab.append(main, sub);
+    videoGridMood.replaceChildren(strip, lab);
+    videoGridMood.hidden = false;
   };
   /** @param {import('../lib/videoVenueGrid.js').VideoGridModel} model */
   const paintVideoGrid = (model) => {
@@ -724,8 +756,7 @@ export function createVenueVideoGrid(deps) {
       videoGridMood.replaceChildren(strip, lab);
       videoGridMood.hidden = false;
     } else {
-      videoGridMood.replaceChildren();
-      videoGridMood.hidden = true;
+      paintNeutralVideoGridMood();
     }
     const seats = model.bands.flatMap((b) => b.seats);
     // 顔の温度(反応の多さ)の段は、いま並んでいる全員の数から決める

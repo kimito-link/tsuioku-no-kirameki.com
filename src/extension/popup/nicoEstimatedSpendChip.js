@@ -1,5 +1,6 @@
 // @ts-nocheck — ニコ生横欄の「推定（視聴者の購入額）」チップを公式ギフトptから同期する補助。
 import { estimateNiconicoGiftSpendJpy, formatEstimatedViewerSpendDisplay, formatStreamerTakeHomeDisplay } from '../../lib/estimatedViewerSpend.js';
+import { statTextHasNoObtainableNumber } from '../../lib/liveStatValuePlaceholder.js';
 
 /**
  * ニコ生横欄（.nl-official-nico-stats__row）へ「推定（視聴者の購入額）」チップを同期する。
@@ -59,6 +60,10 @@ function syncNicoStreamerTakeHomeChip(row, giftChip) {
     return;
   }
   const d = formatStreamerTakeHomeDisplay('niconico', null);
+  if (statTextHasNoObtainableNumber(d.text)) {
+    if (existing) existing.remove();
+    return;
+  }
   let chipEl = existing;
   if (!chipEl) {
     chipEl = row.ownerDocument.createElement('div');

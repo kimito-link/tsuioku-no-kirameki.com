@@ -4,7 +4,7 @@
  * - 初回インストール/ブラウザ起動時: 既存 watch タブへ注入して即利用可能にする
  * - 拡張更新時: 既存 watch タブをリロードし、古い extension context を残さない
  */
-// nls-sw-fingerprint: cfd8f4603c24
+// nls-sw-fingerprint: 7b7ac93e4156
 
 // @ts-nocheck — service worker; Chrome API と動的インデックスが多く checkJs コストが高い
 // 2026-12-07: Chrome が「この service worker はもう止まった」と判断した後に届いた API 呼び出しは、
@@ -2011,6 +2011,11 @@ async function runBackfillBgKickTick() {
             hb.programBeginAtMs != null && Number.isFinite(Number(hb.programBeginAtMs))
               ? Number(hb.programBeginAtMs)
               : null,
+          // vpos の基準(vposBaseTime)。無ければ SW 側で programBeginAtMs に落ちる(lib/vposBase.js)。
+          vposBaseAtMs:
+            hb.vposBaseAtMs != null && Number.isFinite(Number(hb.vposBaseAtMs))
+              ? Number(hb.vposBaseAtMs)
+              : null,
           deterministic: hb.deterministic === true,
           tabId: undefined,
           mirrorLegacyProgress: false,
@@ -2253,6 +2258,19 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 /*   直接呼べない(会議 Codex 指摘)ので SW 経由。status.html の btnComeview と同型。 */
 /*   ?lv= を付けて配信を固定(comeview 側は無指定なら nls_last_watch_url で自己解決)。*/
 /* ------------------------------------------------------------------ */
+// 2026-12-17 りんく: コメビュの別窓は元の窓の右上に寄せ、会場の下の操作の段を空けて出す(正本 src/lib/comeviewWindowPlacement.js と同じ決まり)
+function comeviewWindowPlacement(parent, size) {
+  const width = (size && size.width) || 400;
+  const height = (size && size.height) || 640;
+  const pw = Number(parent && parent.width);
+  const ph = Number(parent && parent.height);
+  if (!(pw > 0 && ph > 0)) return { width, height };
+  const pl = Number(parent && parent.left) || 0;
+  const pt = Number(parent && parent.top) || 0;
+  const w = Math.min(width, pw);
+  const h = Math.max(Math.min(height, 320), Math.min(height, ph - 190));
+  return { width: Math.round(w), height: Math.round(h), left: Math.round(pl + pw - w), top: Math.round(Math.max(0, pt)) };
+}
 const OPEN_COMEVIEW_MESSAGE_TYPE = 'NLS_OPEN_COMEVIEW';
 // ch…(チャンネル枠)も通す(src/lib/broadcastUrl.js の isBroadcastId と同じ規約)。ch… が渡されたら捨てずに ?lv= へ載せる(無指定だとコメビュは nls_last_watch_url で自己解決)。
 const COMEVIEW_LV_RE = /^(lv|ch)\d{1,15}$/;
@@ -2280,7 +2298,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   const url = lv ? `${base}?lv=${lv}` : base;
   (async () => {
     try {
-      await chrome.windows.create({ url, type: 'popup', width: 400, height: 640 });
+      let place = {};
+      try {
+        const pw = sender.tab && sender.tab.windowId != null ? await chrome.windows.get(sender.tab.windowId) : null;
+        place = comeviewWindowPlacement(pw, { width: 400, height: 640 });
+      } catch {
+        /* 元の窓が取れなければ今までどおり Chrome の既定位置 */
+      }
+      await chrome.windows.create({ url, type: 'popup', ...place, width: place.width || 400, height: place.height || 640 });
       reply({ ok: true });
     } catch (err) {
       reply({ ok: false, error: String(err && err.message) });
@@ -2345,6 +2370,31 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 });
 
 const OPEN_VENUE_MESSAGE_TYPE = 'NLS_OPEN_VENUE';
+// src/lib/venueWindowGeometry.js と同じ判定(background は import 不可の手書き)。直すときは両方。
+const VENUE_WINDOW_GEOMETRY_KEY = 'nls_venue_window_geometry_v1';
+function buildVenueWindowOptions(url, saved, at) {
+  const o = saved && typeof saved === 'object' ? saved : {};
+  const p = at && typeof at === 'object' ? at : {};
+  const int = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : null);
+  const w = int(o.width);
+  const h = int(o.height);
+  const atX = int(p.x);
+  const atY = int(p.y);
+  const dropped = atX !== null && atY !== null;
+  const left = dropped ? atX - 120 : int(o.left); // 離した点の下に持ち手(VENUE_WINDOW_GRAB)
+  const top = dropped ? atY - 90 : int(o.top);
+  const opts = {
+    url,
+    type: 'popup',
+    width: w !== null && w >= 320 && w <= 8000 ? w : 1000,
+    height: h !== null && h >= 240 && h <= 8000 ? h : 720
+  };
+  if (left !== null && top !== null && Math.abs(left) < 8000 && Math.abs(top) < 8000) {
+    opts.left = left;
+    opts.top = top;
+  }
+  return opts;
+}
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || msg.type !== OPEN_VENUE_MESSAGE_TYPE) return undefined;
@@ -2368,8 +2418,24 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   const url = lv ? `${base}?lv=${lv}` : base;
   (async () => {
     try {
-      // 映像セーフエリア＋ひな壇を確保するため、少し広めのウィンドウで開く
-      await chrome.windows.create({ url, type: 'popup', width: 1000, height: 720 });
+      // 映像セーフエリア＋ひな壇を確保するため、少し広めのウィンドウで開く。
+      // 2026-12-19: 前に置いた場所と大きさで開く(別のモニターにも)。判定は src/lib/venueWindowGeometry.js の写し。
+      let g = null;
+      try {
+        g = (await chrome.storage.local.get(VENUE_WINDOW_GEOMETRY_KEY))[VENUE_WINDOW_GEOMETRY_KEY];
+      } catch {
+        /* 読めなければ今までの大きさ */
+      }
+      const opts = buildVenueWindowOptions(url, g, msg.at); // 前に置いた形で開く・at=会場を窓の外で離した画面上の点(そこに開く)
+      try {
+        await chrome.windows.create(opts);
+      } catch (placeErr) {
+        // その位置が画面の外(外したモニター・画面の端)だと Chrome は開かない。位置を Chrome 任せにして開き直す
+        if (opts.left === undefined) throw placeErr;
+        delete opts.left;
+        delete opts.top;
+        await chrome.windows.create(opts);
+      }
       reply({ ok: true });
     } catch (err) {
       reply({ ok: false, error: String(err && err.message) });

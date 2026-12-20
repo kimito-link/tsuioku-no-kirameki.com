@@ -3,6 +3,11 @@ name: PR version policy
 # 版番号は「master にマージした直後」に release-on-master.yml が付ける。
 # PR では版を上げず、.pending-changelog/ にユーザー向けのメモだけを置く（決まりは .pending-changelog/README.md）。
 # 判定の本体: scripts/check-pr-version-policy.mjs → src/lib/pendingChangelog.js judgePrVersionPolicy
+#
+# pull_request のままにする。pull_request_target へ移すと、その変更自身の PR では
+# 既定ブランチに workflow が無いので検査が起動しない。
+# 検査スクリプトは向き先のコミットを checkout して実行する。PR がスクリプトを書き換えても、
+# この workflow を残している限り判定は master 側のまま。作者と題名は GitHub のイベントから渡す。
 on:
   pull_request:
     types: [opened, synchronize, reopened, edited, labeled, unlabeled]
@@ -17,8 +22,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.base.sha }}
           fetch-depth: 0
+
+      - name: PR の先頭を取る（実行するのは master の検査）
+        run: git fetch --no-tags origin ${{ github.event.pull_request.head.sha }}
 
       - uses: actions/setup-node@v7
         with:
@@ -30,4 +38,7 @@ jobs:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_AUTHOR_ID: ${{ github.event.pull_request.user.id }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
         run: node scripts/check-pr-version-policy.mjs

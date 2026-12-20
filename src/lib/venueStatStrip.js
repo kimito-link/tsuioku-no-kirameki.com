@@ -28,6 +28,7 @@ import { venueItemsForPlatform } from './platform/platformMetrics.js';
 import { estimateNiconicoGiftSpendJpy, formatEstimatedViewerSpendDisplay, formatStreamerTakeHomeDisplay } from './estimatedViewerSpend.js';
 import { venueVideoPageFromUrl } from './videoWatch/vodWatchUrl.js';
 import { ATMOSPHERE_COMPACT_CSS, ATMOSPHERE_HOST_ATTR, paintAtmosphereHost } from './atmosphereBalanceRender.js';
+import { statTextHasNoObtainableNumber } from './liveStatValuePlaceholder.js';
 
 /** 鏡がこれより古ければ「パネルが閉じている」とみなす[ms](鏡は中身が同じでも15秒ごとに書き直される)。 */
 /** 数字の帯に出す3キャラの顔(拡張の中の画像)。視聴ページの中の会場はこれを先に blob: へ読んでおく(venue-inline-entry.js)。 */
@@ -285,6 +286,7 @@ export function createVenueStatStrip(doc, opts = {}) {
       const unit = doc.createElement('span');
       unit.className = 'nlsb-stat__unit';
       cell.append(label, val, unit);
+      cell.hidden = statTextHasNoObtainableNumber(/** @type {{ text?: string }} */ (it).text ?? PH);
       el.appendChild(cell);
       cells.set(it.key, { cell, val, unit, label });
     }
@@ -334,6 +336,7 @@ export function createVenueStatStrip(doc, opts = {}) {
         if (c.label.textContent !== it.label) c.label.textContent = it.label;
         if (c.val.textContent !== it.text) c.val.textContent = it.text;
         c.val.classList.toggle('is-placeholder', it.isPlaceholder || it.text === PH);
+        c.cell.hidden = statTextHasNoObtainableNumber(it.text);
         if (c.unit.textContent !== it.unit) c.unit.textContent = it.unit;
         const title = String(/** @type {{ title?: string }} */ (it).title || '');
         if (title) c.cell.title = title;
@@ -359,6 +362,7 @@ export const VENUE_STAT_STRIP_CSS = `
     color: #e8eef6;
   }
   .nlsb-stat-strip.is-stale .nlsb-stat:not(.nlsb-stat--records) { opacity: 0.55; }
+  .nlsb-stat[hidden] { display: none; }
   .nlsb-stat {
     display: inline-flex;
     align-items: baseline;

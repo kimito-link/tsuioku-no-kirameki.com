@@ -16,7 +16,10 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { excludeBroadcasterFromCommentEntries } from './excludeBroadcasterFromCommentEntries.js';
+import {
+  aggregationBroadcasterUserId,
+  excludeBroadcasterFromCommentEntries
+} from './excludeBroadcasterFromCommentEntries.js';
 
 describe('excludeBroadcasterFromCommentEntries', () => {
   it('broadcasterUid が空 → そのまま全件返す（new array）', () => {
@@ -116,5 +119,17 @@ describe('excludeBroadcasterFromCommentEntries', () => {
     expect(out).toEqual([
       { userId: '111', text: 'self', selfPosted: true, capturedAt: 1234 }
     ]);
+  });
+});
+
+describe('aggregationBroadcasterUserId', () => {
+  it('snapshot.broadcasterUserId を前後の空白を除いて返す', () => {
+    expect(aggregationBroadcasterUserId({ broadcasterUserId: ' 12345 ' })).toBe('12345');
+    expect(aggregationBroadcasterUserId({ broadcasterUserId: 12345 })).toBe('12345');
+  });
+
+  it('無い・null なら空（＝誰も除かない）', () => {
+    expect(aggregationBroadcasterUserId(null)).toBe('');
+    expect(aggregationBroadcasterUserId({})).toBe('');
   });
 });

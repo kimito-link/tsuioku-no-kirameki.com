@@ -12,7 +12,9 @@ describe('ytNicoShim の件数の控え(nls_csummary_)', () => {
   });
 
   it('行数は IndexedDB で数え、popup の型の検査を通る形で返す', () => {
-    expect(shim).toContain('const n = await countYtStreamComments(vid);');
+    // 2026-12-15: 消されたコメントの控えを渡して数える(countRecordedRows → countYtStreamComments(vid, 控え)・ytChatDeleted.js)
+    expect(shim).toContain('const n = await countRecordedRows(vid);');
+    expect(shim).toContain('return countYtStreamComments(vid, ytChatDeletedHintPks(bag?.[key]));');
     expect(shim).toContain('bag[k] = buildCommentSummary({ liveId: lv, recordedCount: n, recentRows: [] });');
     expect(isCommentSummary(buildCommentSummary({ liveId: 'lv123', recordedCount: 81110, recentRows: [] }), 'lv123')).toBe(true);
   });

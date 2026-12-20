@@ -54,7 +54,9 @@ const EXPECTED_SELECTOR_DIFFS = [
   { sel: 'html.nl-skin-panel-dark .nl-story-userlane-meta__id', has: 'PL-', status: 'intended', why: '同上' },
   { sel: 'html.nl-skin-panel-dark .nl-story-userlane-meta__name', has: 'PL-', status: 'intended', why: '同上' },
   { sel: 'html.nl-skin-panel-dark .nl-story-userlane-tier-hint', has: 'PL-', status: 'intended', why: '同上' },
-  { sel: 'html.nl-skin-panel-dark body.nl-compact .nl-story-userlane-guide__line', has: 'PL-', status: 'intended', why: '同上' }
+  { sel: 'html.nl-skin-panel-dark body.nl-compact .nl-story-userlane-guide__line', has: 'PL-', status: 'intended', why: '同上' },
+  // --- 影響力の人数。顔に重ねる枠だけがレーンのセレクタ。会場の吹き出しは別クラスでレーン区間の外 ---
+  { sel: '.nl-influence-face > .nl-story-userlane-avatar', has: 'PL-', status: 'intended', why: '人数の印を顔の右下に重ねる枠。会場の吹き出しは .nlsb-influence-tag で、レーンの写しには入れない' }
 ];
 
 /** 応援レーンのトークン(アクセント色 --nl-lane-accent-* は北極星レーン用でタイルでは使わないので対象外)。 */

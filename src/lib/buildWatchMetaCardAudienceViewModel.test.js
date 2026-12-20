@@ -387,9 +387,9 @@ describe('buildWatchMetaCardAudienceViewModel', () => {
         nowMs,
         prevForReactions: { viewerCount: null, concurrentEstimated: null },
         commentEntries: [
-          { userId: 'a', avatarUrl: 'https://example.com/x.png' },
-          { userId: 'a' },
-          { userId: '', avatarUrl: 'https://example.com/y.png' }
+          { userId: 'a', text: 'こんばんは', avatarUrl: 'https://example.com/x.png' },
+          { userId: 'a', text: 'わこつ' },
+          { userId: '', text: '初見です', avatarUrl: 'https://example.com/y.png' }
         ]
       }
     );

@@ -11,6 +11,13 @@
  *   既存の走査に乗せる。入口自身に fetch / タイマー / Observer は書かない。
  */
 import { KEY_VOD_VIDEO_WATCH_CARD } from '../lib/storageKeys.js';
+import {
+  rememberInfluenceCounts,
+  scheduleWwArchiveCommenterFollowers,
+  scheduleKkVodCommenterFollowers,
+  scheduleTcCommenterSupporters,
+  scheduleTtCommenterFollowers,
+} from './influenceCacheClient.js';
 import { isVodVideoWatchUrl, vodWatchPageFromUrl, venueVideoPageFromUrl } from '../lib/videoWatch/vodWatchUrl.js';
 import { readVodWatchDom, countTwitchVodPageSignals } from '../lib/videoWatch/vodCommentsFromDom.js';
 import { buildVodVideoWatchCardModel, vodCommentsInPageOrder } from '../lib/videoWatch/videoWatchCard.js';
@@ -63,6 +70,14 @@ const LIVE_ICONS_KEY = (() => {
 })();
 
 const twVodIconLookup = createTwVodIconLookup({
+  onFollowers: (followers) => {
+    const pairs = [];
+    for (const row of followers.values()) {
+      if (row.id) pairs.push({ key: `tw:${row.id}`, count: row.count });
+      if (row.login) pairs.push({ key: `tw:@${row.login}`, count: row.count });
+    }
+    if (pairs.length) void rememberInfluenceCounts(pairs);
+  },
   getStore: async () => {
     try {
       const bag = await chrome.storage.local.get(TW_LIVE_ICONS_KEY);
@@ -202,6 +217,11 @@ function refresh() {
   const isWwArchive = page.platform === 'whowatch';
   if (isWwArchive) void wwArchiveSeed.ensure(page.videoId); // 1録画につき1回(失敗のあと1回だけ読み直す)
   const read = readVodWatchDom(document, page, isTcMovie ? { tcRows: tcVodWalk.rows(page.ownerId, page.videoId) } : isTwVod ? { twSeedRows: twVodSeed.rows(page.videoId) } : isWwArchive ? { wwSeedRows: wwArchiveSeed.rows(page.videoId) } : isKkVod ? { kkSeedRows: kkVodSeed.rows(page.videoId) } : isTtVideo ? { ttSeedRows: ttVodFeed.rows(page.videoId) } : undefined);
+  // 2026-12-17/18: 録画・動画ページでも、コメントした人のフォロワー数・サポーター数を公開情報から控える
+  if (isWwArchive) scheduleWwArchiveCommenterFollowers(read.authors);
+  if (isKkVod) scheduleKkVodCommenterFollowers(read.authors);
+  if (isTcMovie) scheduleTcCommenterSupporters(read.authors);
+  if (isTtVideo) scheduleTtCommenterFollowers(read.authors);
   const tw = fillVodAvatarsFromLiveIcons(page.platform, read.authors, liveIcons);
   if (tw) read.authors = tw.authors;
   // キャッシュを読んだあと、未取得の login だけを既存の走査に乗せて一度まとめて取る（新しいタイマーは無い）
@@ -221,6 +241,7 @@ function refresh() {
     ownerId: page.ownerId || read.ownerId || '',
     ownerName: read.ownerName,
     ownerIconUrl: /** @type {any} */ (read).ownerIconUrl || ownerIconFromLive,
+    broadcasterCount: /** @type {any} */ (read).broadcasterCount,
     description: /** @type {any} */ (read).description || '',
     videoAuthors: read.authors,
     facts: read.facts,

@@ -9,8 +9,10 @@ import {
 } from '../lib/ndgrBackfillCrawl.js';
 import { ndgrChatsToMergeRows } from '../lib/ndgrChatRows.js';
 import { deriveBackfillCapturedAt } from '../lib/backfillCapturedAt.js';
+import { resolveVposBaseMs } from '../lib/vposBase.js';
 import {
-  buildSwBackfillStagedPayload,
+  buildSwBackfillStagedWrite,
+  isSwBackfillStagedForLive,
   swBackfillStagedKey
 } from '../lib/swBackfillStaging.js';
 import { KEY_BACKFILL_PROGRESS } from '../lib/storageKeys.js';
@@ -102,36 +104,33 @@ async function sendRowsToTab(tabId, lid, rows) {
   if (!response?.ok) throw new Error('backfill row delivery failed');
 }
 
+// 取り置き本体が 30,000 行を超えた古い行は spill の鍵へ移る(buildSwBackfillStagedWrite)。items を1回で書く。
 async function writeStagedRows(lid, stagedRows, stopReason) {
+  const key = swBackfillStagedKey(lid);
   if (!stagedRows.length) {
-    const key = swBackfillStagedKey(lid);
     const bag = await chrome.storage.local.get(key);
-    if (!Array.isArray(bag?.[key]?.rows) || bag[key].rows.length === 0) {
-      return false;
-    }
-    await chrome.storage.local.set({
-      [key]: buildSwBackfillStagedPayload({
-        lid,
-        existingStaged: bag[key],
-        newRows: [],
-        stopReason,
-        now: Date.now()
-      })
+    if (!isSwBackfillStagedForLive(bag?.[key], lid)) return false;
+    const { items } = buildSwBackfillStagedWrite({
+      lid,
+      existingStaged: bag[key],
+      newRows: [],
+      stopReason,
+      now: Date.now()
     });
+    await chrome.storage.local.set(items);
     return true;
   }
 
-  const key = swBackfillStagedKey(lid);
   const pendingCount = stagedRows.length;
   const bag = await chrome.storage.local.get(key);
-  const payload = buildSwBackfillStagedPayload({
+  const { items } = buildSwBackfillStagedWrite({
     lid,
     existingStaged: bag?.[key],
     newRows: stagedRows.slice(0, pendingCount),
     stopReason,
     now: Date.now()
   });
-  await chrome.storage.local.set({ [key]: payload });
+  await chrome.storage.local.set(items);
   stagedRows.splice(0, pendingCount);
   return true;
 }
@@ -140,12 +139,15 @@ async function runCrawl({
   lid,
   viewBase,
   programBeginAtMs,
+  vposBaseAtMs,
   deterministic,
   tabId,
   mirrorLegacyProgress,
   officialCount
 }, state) {
   const { ac } = state;
+  // vpos(1/100 秒)の基準: content が読んだ vposBaseTime → 無ければ配信開始(lib/vposBase.js)。
+  const vposBaseMs = resolveVposBaseMs(vposBaseAtMs, programBeginAtMs);
   const batch = [];
   const stagedRows = [];
   let stagingMode = false;
@@ -194,7 +196,7 @@ async function runCrawl({
       viewBase,
       fetchBinary: swFetchBinary,
       programStartSec:
-        programBeginAtMs != null ? Math.floor(programBeginAtMs / 1000) : null,
+        vposBaseMs != null ? Math.floor(vposBaseMs / 1000) : null,
       resumeFromVpos: null,
       signal: ac.signal
     });
@@ -215,7 +217,7 @@ async function runCrawl({
       for (const row of rows) {
         const capturedAt = deriveBackfillCapturedAt({
           vpos: row.vpos,
-          programStartMs: programBeginAtMs
+          programStartMs: vposBaseMs
         });
         if (capturedAt != null) row.capturedAt = capturedAt;
       }
@@ -321,6 +323,7 @@ async function runCrawl({
         lid,
         viewBase,
         programBeginAtMs,
+        vposBaseAtMs,
         deterministic,
         tabId,
         mirrorLegacyProgress,
@@ -442,6 +445,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     lid: msg.lid,
     viewBase: msg.viewBase,
     programBeginAtMs: msg.programBeginAtMs,
+    vposBaseAtMs: msg.vposBaseAtMs,
     deterministic: msg.deterministic === true,
     tabId: sender?.tab?.id,
     mirrorLegacyProgress: msg.mirrorLegacyProgress === true,

@@ -31,6 +31,14 @@ describe('machine-local absolute path detection', () => {
   ])('detects a complete path without logging its value %#', (value, kind) => {
     expect(findAbsolutePaths(JSON.stringify(value))).toEqual([{ line: 1, column: 2, kind, value: JSON.stringify(value).slice(1, -1) }]);
   });
+  it('API の URL の小文字の users は拾わず、Mac のホームの大文字の Users は今まで通り拾う', () => {
+    const lower = ['users', '${id}', 'profile'].join('/');
+    expect(findAbsolutePaths('`${WW_API_ORIGIN}/' + lower + '`')).toEqual([]);
+    expect(findAbsolutePaths('GET /' + ['users', '<n>', 'profile'].join('/'))).toEqual([]);
+    expect(findAbsolutePaths('`${MX}/api-web/live/events/${eventId}/' + ['users', 'ranking'].join('/') + '`')).toEqual([]);
+    expect(findAbsolutePaths(JSON.stringify(unix))).toHaveLength(1);
+    expect(findAbsolutePaths('/' + ['Users', 'fictional'].join('/'))).toHaveLength(1);
+  });
   it('keeps escaped quotes inside an existing literal in its exact fingerprint', () => {
     const value = unix + '/it' + slash + "'" + 's/file';
     expect(findAbsolutePaths("'" + value + "'")[0].value).toBe(value);
@@ -44,6 +52,42 @@ describe('machine-local absolute path detection', () => {
   });
   it('does not mistake escaped control-sequence strings for a UNC path', () => {
     expect(findAbsolutePaths(JSON.stringify(slash + 'r' + slash + 'n'))).toEqual([]);
+  });
+  it('does not mistake a JS unicode/hex escape right after a letter and colon for a drive path', () => {
+    // esbuild emits non-ASCII text as escapes, e.g. "a:" followed by a katakana letter becomes a, colon, backslash, u30D7.
+    const katakana = 'a:' + slash + 'u30D7' + slash + 'u30EC' + slash + 'u30D5';
+    for (const value of [
+      katakana,
+      'n:' + slash + 'u533F' + slash + 'u540D',
+      'Q:' + slash + 'u{1F600}',
+      'Q:' + slash + 'x41' + slash + 'x42',
+    ]) {
+      expect(findAbsolutePaths(value)).toEqual([]);
+      expect(findAbsolutePaths(JSON.stringify(value).replaceAll(slash + slash, slash))).toEqual([]);
+      expect(findAbsolutePaths('const s = "184 / ' + value + '";')).toEqual([]);
+    }
+  });
+  it.each([
+    ['C:' + slash + 'Users' + slash + 'fictional'],
+    ['D:' + slash + 'work'],
+    [['C:', 'Users', 'fictional'].join('/')],
+    ['Q:' + slash + 'usr' + slash + 'fictional'],
+    ['Q:' + slash + 'u12' + slash + 'fictional'],
+    ['Q:' + slash + 'xyz' + slash + 'fictional'],
+  ])('still detects a real drive path whose first folder only resembles an escape %#', (value) => {
+    expect(findAbsolutePaths(JSON.stringify(value)).map((h) => h.kind)).toEqual(['windows-drive']);
+    expect(findAbsolutePaths(' ' + value + ' ').map((h) => h.kind)).toEqual(['windows-drive']);
+  });
+  it('still detects an escaped backslash followed by a folder or escape in a JS string literal', () => {
+    // Source text "C:" + two backslashes + "users": the escaped backslash is a real separator.
+    for (const value of [
+      'C:' + slash.repeat(2) + 'users' + slash.repeat(2) + 'fictional',
+      'Q:' + slash.repeat(2) + 'u30D7',
+      'Q:' + slash.repeat(3) + 'u30D7' + slash + 'u30EC',
+      'Q:' + slash.repeat(2) + 'x41',
+    ]) {
+      expect(findAbsolutePaths('"' + value + '"')).toEqual([{ line: 1, column: 2, kind: 'windows-drive', value }]);
+    }
   });
   it('does not mistake URLs, web routes, regexes or relative files for local paths', () => {
     const text = ['https://example.test/home/fictional', 'https://example.test/?redirect=' + unix, 'chrome-extension://fake/home/fictional', 'assets/file.png', '../relative/file.txt', '/assets/file.png', 'const r = value ? x:/abc/.test(text);', 'const r = /abc/;', 'const r = /a/g;', JSON.stringify('file:' + '/'.repeat(2)), JSON.stringify('file:' + '/'.repeat(3)), 'HTTPS://example.test/?redirect=' + unix].join('\n');

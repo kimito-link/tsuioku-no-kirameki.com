@@ -9,12 +9,16 @@
  * 概数(1.2万など)は概数のまま覚え、増えた人数には使わない。
  */
 
+import { JA_COMPOUND_COUNT_SOURCE, parseJaCompoundCount } from '../jaCompoundCount.js';
+
 export const FOLLOWER_SAMPLE_INTERVAL_MS = 3 * 60 * 1000;
 export const FOLLOWER_SAMPLE_CAP = 160;
 const FORCE_GAP_MS = 15 * 1000;
 /** 配信が終わってから、終わりの人数として足してよい時間。ページを閉じたときの読みはこの中に入る。 */
 export const FOLLOWER_AFTER_END_GRACE_MS = 10 * 60 * 1000;
 const COUNT_MAX = 2_000_000_000;
+/** 「1万2345人」「1億2000万人」のような数(万・億と下の位が続く)。 */
+const JA_COMPOUND_RE = new RegExp(JA_COMPOUND_COUNT_SOURCE, 'u');
 
 /** 画面の言葉。サービスが使っている呼び方だけ。KPI の見出しと章は、この語から作る。 */
 export const FOLLOWER_NOUN = Object.freeze({
@@ -102,6 +106,14 @@ export function parseFollowerCountText(raw) {
   const viewerish = /視聴|コメント|comment|viewer/i.test(text);
   const followerish = /フォロワー|登録者|ファン|サポーター|follower|subscriber/i.test(text);
   if (viewerish && !followerish) return null;
+  // 「1万2345人」は頭の「1万」だけで読まない。一の位まであれば正確な人数、万で終われば概数。
+  const compoundToken = JA_COMPOUND_RE.exec(text)?.[0];
+  const compound = compoundToken ? parseJaCompoundCount(compoundToken) : null;
+  if (compound && compound.value <= COUNT_MAX) {
+    return compound.exact
+      ? { count: compound.value, rounded: false }
+      : { count: compound.value, rounded: true, raw: compoundToken };
+  }
   // 「1,234万」のように桁区切りのコンマがあるときは区切りとして読む(1.234万 と読まない)。それ以外のコンマは小数(1,2K)
   const compactRe = /(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d+)?)\s*(億|万|千|[kKmM])(?![a-zA-Z])/gu;
   /** @type {{ count: number, rounded: boolean, raw?: string } | null} */
@@ -143,12 +155,14 @@ export function isMisparsedExactCount(samples, count, rounded) {
 
 /**
  * ノード自身と、その短い親の文から人数を読む。概数があるときは、桁を落とした整数よりそちらを採る。
+ * ただし一の位までの数が概数と同じ人数を指す(丸めると概数になる)ときは、桁の多いその数を採る
+ * (aria-label の「1.2万」と本文の「1万2345」「12,345」)。食い違う数は別の数とみなして概数を残す。
  * @param {Element} el
  * @returns {{ count: number, rounded: boolean, raw?: string } | null}
  */
 function parseFollowerElement(el) {
-  /** @type {{ count: number, rounded: boolean, raw?: string } | null} */
-  let exact = null;
+  /** @type {Array<{ count: number, rounded: boolean, raw?: string }>} */
+  const exacts = [];
   /** @type {string[]} */
   const bits = [];
   try {
@@ -172,9 +186,35 @@ function parseFollowerElement(el) {
     const parsed = parseFollowerCountText(bit);
     if (!parsed) continue;
     if (parsed.rounded) rounded = preferPreciseCompact(rounded, parsed);
-    else if (!exact) exact = parsed;
+    else exacts.push(parsed);
   }
-  return rounded || exact;
+  if (!rounded) return exacts[0] || null;
+  return exacts.find((e) => isSameCountAsCompact(e.count, rounded)) || rounded;
+}
+
+/**
+ * 概数の表記の最後の桁の幅。「1.2万」→ 1000、「139K」→ 1000、「1,234万」→ 10000、「1億2000万」→ 10000。読めなければ null。
+ * @param {unknown} raw
+ * @returns {number | null}
+ */
+function compactStep(raw) {
+  const m = String(raw || '').replace(/\s+/g, '').match(/(?:\d{1,3}(?:,\d{3})+(?:\.(\d+))?|\d+(?:[.,](\d+))?)(億|万|千|[kKmM])$/u);
+  if (!m) return null;
+  const unit = m[3];
+  const mul = unit === '億' ? 100000000 : unit === '万' ? 10000 : unit === '千' || unit.toLowerCase() === 'k' ? 1000 : 1000000;
+  return mul / 10 ** (m[1] ?? m[2] ?? '').length;
+}
+
+/**
+ * 一の位までの数が、概数と同じ人数を指すか。ページは切り捨て(12,999 → 1.2万)も四捨五入(11,950 → 1.2万)もするので、
+ * 概数から半桁下〜1桁上の手前までを同じとみなす。表記が読めない概数とは比べない(同じとみなさない)。
+ * @param {number} count
+ * @param {{ count: number, raw?: string }} rounded
+ */
+function isSameCountAsCompact(count, rounded) {
+  const step = compactStep(rounded.raw);
+  if (step == null || !(step > 0) || !Number.isInteger(count)) return false;
+  return count >= rounded.count - step / 2 && count < rounded.count + step;
 }
 
 /**
@@ -462,8 +502,8 @@ function youtubeOwnerFollowerSample(doc, noun) {
 }
 
 /**
- * ツイキャスの配信ページ .tw-user-nav-stat のうち「サポーター」の行だけ。
- * 「サポート中」は別の数なので使わない。API の supporter_count は取りに行かない。
+ * ツイキャスの配信ページで「サポーター / Fans」と表示された行だけ。
+ * Archive や Community の数は使わない。API の supporter_count は取りに行かない。
  * @param {ParentNode | null | undefined} doc
  */
 export function followerSampleFromTcDocument(doc) {
@@ -471,13 +511,13 @@ export function followerSampleFromTcDocument(doc) {
   /** @type {Element[]} */
   let nodes = [];
   try {
-    nodes = Array.from(doc.querySelectorAll('.tw-user-nav-stat li')).slice(0, 12);
+    nodes = Array.from(doc.querySelectorAll('.tw-user-nav-stat li, .tw-user-nav2-secondary-item')).slice(0, 12);
   } catch {
     return null;
   }
   for (const el of nodes) {
     const text = String(el.textContent || '').replace(/\s+/g, ' ').trim();
-    if (!text || text.length > 40 || !text.includes('サポーター') || text.includes('サポート中')) continue;
+    if (!text || text.length > 40 || !/(?:サポーター|\bfans?(?=\s|[\d,]|$))/i.test(text) || text.includes('サポート中')) continue;
     const parsed = parseFollowerCountText(text);
     if (!parsed || parsed.rounded) continue;
     return sampleOf(parsed, FOLLOWER_NOUN.twitcasting, 'page-count');
@@ -562,14 +602,20 @@ export function analyzeFollowerGrowth(samples, opts = {}) {
 /**
  * 欄に出す人数。桁を落とした整数は使わず、正確な最後の標本、無ければ概数の最後を返す。
  * @param {unknown} samples
- * @returns {{ count: number, at: number, rounded: boolean } | null}
+ * @returns {{ at: number, count: number, rounded: boolean, noun: string, raw: string, source: string } | null}
  */
-export function followerCountForDisplay(samples) {
+export function followerSampleForDisplay(samples) {
   const list = usableFollowerSamples(samples);
   if (!list.length) return null;
   const exact = list.filter((s) => !s.rounded);
   const pick = exact.length ? exact[exact.length - 1] : list[list.length - 1];
-  return { count: pick.count, at: pick.at, rounded: pick.rounded === true };
+  return pick;
+}
+
+/** @param {unknown} samples */
+export function followerCountForDisplay(samples) {
+  const pick = followerSampleForDisplay(samples);
+  return pick ? { count: pick.count, at: pick.at, rounded: pick.rounded === true } : null;
 }
 
 /**

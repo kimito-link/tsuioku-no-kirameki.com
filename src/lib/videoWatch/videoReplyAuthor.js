@@ -101,9 +101,14 @@ export function videoAuthorLineHtml(raw, platform = 'youtube') {
   const label = a.name || a.handle.replace(/^@/, '') || '視聴者';
   const sameAsHandle = !!a.handle && label.replace(/^@/, '') === a.handle.replace(/^@/, '');
   const shown = sameAsHandle ? a.handle : label;
-  const face = a.avatarUrl
+  const faceInner = a.avatarUrl
     ? `<img class="nl-reply-author__face" src="${esc(a.avatarUrl)}" alt="" width="18" height="18" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
     : `<span class="nl-reply-author__face" aria-hidden="true">${esc(videoAuthorFaceInitial(label))}</span>`;
+  // 2026-12-19(りんく「会場モードみたいにそのアカウントにとべるように」): 顔も名前と同じ住所へ(席の顔と同じ)。
+  //   名前のリンクと同じ行き先なので、キーボードで2回止まらないよう顔の方は tabindex="-1"
+  const face = a.href
+    ? `<a class="nl-reply-author__face-link" href="${esc(a.href)}" target="_blank" rel="noopener noreferrer" tabindex="-1">${faceInner}</a>`
+    : faceInner;
   const nameHtml = a.href
     ? `<a class="nl-reply-author__name" href="${esc(a.href)}" target="_blank" rel="noopener noreferrer">${esc(shown)}</a>`
     : `<span class="nl-reply-author__name">${esc(shown)}</span>`;
@@ -127,12 +132,13 @@ export const VIDEO_REPLY_AUTHOR_CSS = `
 .nl-reply-surface .nl-reply-more{color:#475569}
 .nl-reply-author{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:100%;vertical-align:middle}
 .nl-reply-author__face{flex:none;width:18px;height:18px;border-radius:50%;object-fit:cover;background:#cbd5e1;color:#334155;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;line-height:1}
+.nl-reply-author__face-link{flex:none;display:inline-flex;border-radius:50%}
 .nl-reply-author__name{font-weight:700;font-size:11px;color:#334155;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 a.nl-reply-author__name:hover{text-decoration:underline}
 .nl-reply-author--owner .nl-reply-author__name{padding:0 6px;border-radius:99px;background:#606060;color:#fff}
 .nl-reply-author__mark{flex:none;font-size:10px;color:#606060}
 .nl-reply-author__handle{font-size:10px;color:#475569;white-space:nowrap}
-.nl-reply-author__owner{flex:none;padding:0 4px;border-radius:4px;background:#dbeafe;color:#1e40af;font-size:9px;font-weight:700}
+.nl-reply-author__owner{flex:none;padding:0 4px;border-radius:4px;background:#dbeafe;color:#1e40af;font-size: 10px;font-weight:700}
 `;
 
 /**

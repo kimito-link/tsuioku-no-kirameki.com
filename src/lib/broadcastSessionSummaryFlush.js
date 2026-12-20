@@ -9,7 +9,8 @@ import {
 import { resolveConcurrentViewers } from './concurrentEstimate.js';
 import { shouldShowConcurrentEstimate } from './popupConcurrentEstimateGate.js';
 import { summarizeRecordedCommenters } from './liveCommenterStats.js';
-import { giftUsersStorageKey } from './storageKeys.js';
+import { aggregationBroadcasterUserId } from './excludeBroadcasterFromCommentEntries.js';
+import { giftUsersKeysWithArchive, readFullStoredGiftUsersFromBag } from './giftUsersArchive.js';
 import { readStorageBagWithRetry } from './userCommentProfileCache.js';
 
 const FLUSH_MIN_INTERVAL_MS = 60_000;
@@ -217,18 +218,20 @@ export async function maybeFlushBroadcastSessionSummarySample(input) {
   lastFlushAt = now;
 
   const comments = Array.isArray(input.comments) ? input.comments : [];
-  const st = summarizeRecordedCommenters(comments);
+  // 配信者本人は「既知の投稿者」(メディアキットの応援者数の元)に数えない。保存件数は今までどおり全部。
+  const st = summarizeRecordedCommenters(comments, {
+    broadcasterUserId: aggregationBroadcasterUserId(input.snapshot)
+  });
 
   let giftUserCount = 0;
   try {
     if (typeof chrome !== 'undefined' && chrome.storage?.local?.get) {
-      const key = giftUsersStorageKey(lid);
+      // 2,000 人からあふれた古い人の置き場(nls_giftusr_old_<lv>)と合わせて数える
       const bag = await readStorageBagWithRetry(
-        async () => await chrome.storage.local.get(key),
+        async () => await chrome.storage.local.get(giftUsersKeysWithArchive(lid)),
         { attempts: 4, delaysMs: [0, 50, 120, 280] }
       );
-      const raw = bag[key];
-      giftUserCount = Array.isArray(raw) ? raw.length : 0;
+      giftUserCount = readFullStoredGiftUsersFromBag(bag, lid).length;
     }
   } catch (err) {
     console.warn(

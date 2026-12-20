@@ -51,15 +51,16 @@ describe('normalizeTailRowsForDisplay', () => {
 });
 
 describe('readAllCommentsForLive (多段ソース優先順)', () => {
-  it('IDB に行があれば IDB を最優先(storage は読まない)', async () => {
-    let storageCalled = false;
+  it('IDB に行があれば IDB を最優先(本体・テールは読まない。読むのは取り置きと視聴スナップショット(時刻の読み直し)のキーだけ)', async () => {
+    /** @type {string[]} */
+    const asked = [];
     const out = await readAllCommentsForLive(LV, {
       readAllFromCommentDb: async () => [{ text: 'fromIdb' }],
-      getMany: async () => { storageCalled = true; return {}; },
+      getMany: async (keys) => { asked.push(...keys); return {}; },
       nowMs: NOW
     });
     expect(out).toEqual([{ text: 'fromIdb' }]);
-    expect(storageCalled).toBe(false);
+    expect(asked).toEqual([`nls_swbf_staged_${LV}`, `nls_watch_snapshot_${LV}`]);
   });
 
   it('IDB 空(null)なら chrome.storage チャンク→テールを連結', async () => {
@@ -215,10 +216,14 @@ describe('2万件超の書き出しは保存層から、組み立てを待たな
     expect(storedAt).toBeGreaterThan(0);
     expect(timeoutAt).toBeGreaterThan(storedAt);
     const shim = readFileSync(new URL('../../extension-youtube/src/ytNicoShim.js', import.meta.url), 'utf8');
-    const reg = shim.indexOf('setStoredExportCommentReader(async');
+    const reg = shim.indexOf('setStoredExportCommentReader(makeYtStoredExportReader(');
     const slice = shim.slice(reg, reg + 500);
     expect(slice).toContain('getYtStreamCommentsByVideoId');
-    expect(slice).toContain('exportCommentsFromStoredRows');
+    // 写しは makeYtStoredExportReader の中(exportCommentsFromStoredRows で保存層の行を写す)
+    expect(slice).toContain('makeYtStoredExportReader');
+    const lib = readFileSync(new URL('./youtube/exportStoredComments.js', import.meta.url), 'utf8');
+    const fac = lib.slice(lib.indexOf('export function makeYtStoredExportReader'));
+    expect(fac).toContain('exportCommentsFromStoredRows(rows');
     expect(slice).not.toContain('buildCommentsForLv');
   });
 });

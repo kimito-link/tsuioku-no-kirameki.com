@@ -17,17 +17,16 @@
 
 ### 1.1 DOM 順序（`extension/popup.html`）
 
-`#supportVisualDetails` 展開後、ユーザーレーン周りは概ね次の順。
+応援表示は常時表示です。ユーザーレーン周りは概ね次の順。
 
-1. `.nl-story-growth-head`（「アイコン列を隠す」ボタン）
-2. **`#sceneStoryUserLaneGuideTop`**（りんくの説明吹き出し）— **スタックの外**
-3. **`#sceneStoryUserLaneStack`**（`max-height: min(320px, 58vh)` 程度 + `overflow-y: auto`）— **スクロール枠**（実装で調整済みの値は `popup.html` を参照）
+1. **`#sceneStoryUserLaneGuideTop`**（りんくの説明吹き出し）— **スタックの外**
+2. **`#sceneStoryUserLaneStack`**（`max-height: min(320px, 58vh)` 程度 + `overflow-y: auto`）— **スクロール枠**（実装で調整済みの値は `popup.html` を参照）
    - `#sceneStoryUserLaneRinkWrap` → りんく段のアイコン列
    - **`#sceneStoryUserLaneGuideMidKonta`**（こん太吹き出し）— **スタック内**
    - `#sceneStoryUserLaneKonta`
    - **`#sceneStoryUserLaneGuideMidTanu`**（たぬ姉吹き出し）— **スタック内**
    - `#sceneStoryUserLaneTanu`
-4. `#sceneStoryUserLaneGuideBottom`（件数フッタ）
+3. `#sceneStoryUserLaneGuideBottom`（件数フッタ）
 
 → **こん太・たぬ姉の吹き出しは「スクロールする枠の中」**にあり、りんく段のアバターが縦に長いと、**最初のビューポートでは「りんくの吹き出し＋りんく列の先頭」しか見えない**ことがある。これはバグというより **レイアウト＋発見可能性（スクロールの気づき）** の問題。
 

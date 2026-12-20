@@ -15,10 +15,10 @@ describe('SHOWROOM のコメント送信経路', () => {
   });
 
   it('値入れはニコ生と同じ InputEvent で、送る前に今の公式の欄へ入れ直す', () => {
-    expect(src).toContain('function fillSrCommentInput');
-    expect(src).toContain("new InputEvent('input', { bubbles: true, cancelable: true, inputType: 'insertText', data: text })");
+    expect(src).toContain("from '../../src/lib/chat/slateEditableInsert.js'");
     const send = src.slice(src.indexOf("msg.type !== 'SR_SEND_COMMENT'"));
-    expect(send).toContain('fillSrCommentInput(input, text)');
+    expect(send).toContain('await insertTextIntoChatEditableAsync(input, text, { sleep })');
+    expect(send).toContain('await insertTextIntoChatEditableAsync(live, text, { sleep })');
     expect(send).toContain('findSrCommentInput(document)');
     expect(send).toContain("String(live.value || '').trim() !== text");
     expect(send).toContain("reason: 'value-not-set'");

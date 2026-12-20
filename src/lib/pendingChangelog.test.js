@@ -10,8 +10,13 @@ import {
   readVersions,
   isUserFacingPath,
   judgePrVersionPolicy,
+  isReleaseBotPullRequest,
+  planReleaseRetry,
   LABEL_STACKED,
-  LABEL_NO_CHANGELOG
+  LABEL_NO_CHANGELOG,
+  RELEASE_BOT_LOGIN,
+  RELEASE_BOT_USER_ID,
+  RELEASE_COMMIT_MARK
 } from './pendingChangelog.js';
 
 const ITEM = '動画の上に、盛り上がりの数字と関連する数字が並ぶようになりました';
@@ -151,6 +156,35 @@ describe('judgePrVersionPolicy', () => {
   it('向き先が master 以外は赤。stacked-pr ラベルのときだけ通る', () => {
     expect(judgePrVersionPolicy({ ...base, baseRef: 'feat/x' }).ok).toBe(false);
     expect(judgePrVersionPolicy({ ...base, baseRef: 'feat/x', labels: [LABEL_STACKED] }).ok).toBe(true);
+  });
+
+  const bot = {
+    authorLogin: RELEASE_BOT_LOGIN,
+    authorId: RELEASE_BOT_USER_ID,
+    title: `chore(release): 0.1.2 ${RELEASE_COMMIT_MARK}`
+  };
+  const bumped = { ...base, headVersions: { package: '0.1.2', manifest: '0.1.2', changelog: '0.1.2' }, addedNotes: [] };
+
+  it('release-bot 自身の PR（login と user id と題名の印）だけ版上げを許す', () => {
+    expect(isReleaseBotPullRequest(bot)).toBe(true);
+    const r = judgePrVersionPolicy({ ...bumped, ...bot });
+    expect(r.ok).toBe(true);
+    expect(r.violations).toEqual([]);
+    expect(r.notes.join()).toMatch(/対象外/);
+  });
+
+  it('題名に印があっても人間の PR は版上げで赤。login だけ・id だけでも通さない', () => {
+    expect(judgePrVersionPolicy({ ...bumped, ...bot, authorLogin: 'someone' }).ok).toBe(false);
+    expect(judgePrVersionPolicy({ ...bumped, ...bot, authorId: 1 }).ok).toBe(false);
+    expect(judgePrVersionPolicy({ ...bumped, ...bot, title: 'chore(release): 0.1.2' }).ok).toBe(false);
+    expect(judgePrVersionPolicy({ ...bumped, title: bot.title }).ok).toBe(false);
+    expect(isReleaseBotPullRequest({ authorLogin: RELEASE_BOT_LOGIN, authorId: RELEASE_BOT_USER_ID, title: 'ただの更新' })).toBe(false);
+  });
+
+  it('master が進んでいたら取り直し、同じ先頭なら PR を作る', () => {
+    expect(planReleaseRetry({ builtFromSha: 'aaa', masterSha: 'bbb' }).action).toBe('retry');
+    expect(planReleaseRetry({ builtFromSha: '', masterSha: 'bbb' }).action).toBe('retry');
+    expect(planReleaseRetry({ builtFromSha: 'aaa', masterSha: 'aaa' }).action).toBe('publish');
   });
 
   it('isUserFacingPath: src と extension* は数え、テスト・dist・md は数えない', () => {

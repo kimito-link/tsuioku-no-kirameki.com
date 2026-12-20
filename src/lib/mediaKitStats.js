@@ -7,6 +7,10 @@ import { isGenericComeviewName } from './comeviewRows.js';
 import { isTcBroadcastScopedAnonComment } from './twitcasting/tcParse.js';
 import { followerKpiLabels, followerKpiTexts, getFollowerSeries } from './platform/followerCountSample.js';
 import { followerSeriesForPlatform } from './platform/followerSampleStore.js';
+import { excludeBroadcasterFromCommentEntries } from './excludeBroadcasterFromCommentEntries.js';
+import { resolveBroadcastVisitorCount, resolveMaxSeenCumulativeCount } from './resolveVisitorCount.js';
+import { resolveBroadcastCommentCount, resolveBroadcastOfficialCommentCount } from './resolveOfficialCommentCount.js';
+import { buildConcurrentTimelineSeries } from './concurrentTimelineSeries.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -251,9 +255,8 @@ export function buildMediaKitStats(input = {}) {
     let durationMinutes = 0;
 
     for (const live of lives) {
-      const samples = live.rows
-        .map((row) => finiteNonNegative(row.peakConcurrentEstimate))
-        .filter((value) => value != null);
+      // 同接は1行ごとに「公式の同接 → 無ければ推定」。マーケ分析の「最大同接」・同接推移カーブと同じ決まり(concurrentTimelineSeries.js)
+      const samples = buildConcurrentTimelineSeries(/** @type {import('./concurrentTimelineSeries.js').ConcurrentTimelineRow[]} */ (live.rows)).points.map((point) => point.value);
       if (samples.length) {
         concurrentSamples.push(.../** @type {number[]} */ (samples));
         liveConcurrentAverages.push(
@@ -261,14 +264,17 @@ export function buildMediaKitStats(input = {}) {
         );
       }
 
-      const officialVisitors = finiteNonNegative(live.finalRow.officialViewerCount);
-      const fallbackVisitors = finiteNonNegative(live.finalRow.viewerCountFromDom);
-      const visitors = officialVisitors ?? fallbackVisitors;
+      // 来場は累計来場者数(viewerCountFromDom)。officialViewerCount は同接なので来場に入れない。
+      //   累計は減らないので、その配信で見えた一番大きい値(最後の行に値が無くても隠さない。HTML レポート・マーケと同じ resolveBroadcastVisitorCount)
+      const visitors = resolveBroadcastVisitorCount({ recordedCounts: live.rows.map((r) => r.viewerCountFromDom) });
       if (visitors != null) visitorValues.push(visitors);
 
-      const officialComments = finiteNonNegative(live.finalRow.officialCommentCount);
-      const fallbackComments = finiteNonNegative(live.finalRow.commentStorageCount);
-      const comments = officialComments ?? fallbackComments;
+      // コメント数は公式コメント数(見えた一番大きい値)と手元の記録件数の大きい方。最後の行に公式の値が無くても隠さない
+      //   (HTML レポート・マーケと同じ resolveOfficialCommentCount.js の決まり)
+      const comments = resolveBroadcastCommentCount({
+        officialCount: resolveBroadcastOfficialCommentCount({ recordedCounts: live.rows.map((r) => r.officialCommentCount) }),
+        recordedCount: resolveMaxSeenCumulativeCount({ recordedCounts: live.rows.map((r) => r.commentStorageCount) })
+      });
       if (comments != null) commentValues.push(comments);
 
       const supporters = finiteNonNegative(live.finalRow.uniqueKnownCommenters);
@@ -346,9 +352,12 @@ export function buildMediaKitStats(input = {}) {
  *   liveIds?: string[],
  *   giftEventsByLive?: Record<string, unknown[]>|Map<string, unknown[]>,
  *   commentRowsByLive?: Record<string, unknown[]>,
+ *   broadcasterUserIdByLive?: Record<string, string>,
  *   profileMap?: Record<string, { nickname?: unknown }>,
  *   topN?: number
  * }} input
+ *   broadcasterUserIdByLive: 配信ごとの配信者本人の userId。その人のコメントはコメント応援・常連に数えない
+ *     (配信者は応援される側。HTML レポート・マーケ分析と同じ決まり)。無い配信は誰も除かない。
  * @returns {{
  *   giftTop: Array<{ userId: string, name: string, points: number, count: number }>,
  *   commentTop: Array<{ userId: string, name: string, count: number, liveCount: number }>,
@@ -411,10 +420,14 @@ export function buildMediaKitSupporters(input = {}) {
   /** @type {Map<string, { userId: string, name: string, count: number, lives: Set<string> }>} */
   const commentByUid = new Map();
   let sampledLives = 0;
+  const broadcasterByLive =
+    input.broadcasterUserIdByLive && typeof input.broadcasterUserIdByLive === 'object'
+      ? input.broadcasterUserIdByLive
+      : {};
   for (const [liveId, rows] of Object.entries(commentRowsByLive)) {
     if (!Array.isArray(rows)) continue;
     sampledLives += 1;
-    for (const row of rows) {
+    for (const row of excludeBroadcasterFromCommentEntries(/** @type {any[]} */ (rows), broadcasterByLive[liveId] || '')) {
       if (!row || typeof row !== 'object') continue;
       const record = /** @type {{ userId?: unknown, nickname?: unknown, name?: unknown }} */ (row);
       const uid = cleanText(record.userId);

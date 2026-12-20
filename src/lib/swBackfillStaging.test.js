@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   SW_BACKFILL_STAGED_ROWS_MAX,
-  buildSwBackfillStagedPayload,
+  buildSwBackfillStagedWrite,
   isSwBackfillStagedForLive,
   swBackfillStagedKey
 } from './swBackfillStaging.js';
@@ -18,16 +18,16 @@ describe('swBackfillStagedKey', () => {
   });
 });
 
-describe('buildSwBackfillStagedPayload', () => {
+describe('buildSwBackfillStagedWrite の payload', () => {
   const build = (overrides = {}) =>
-    buildSwBackfillStagedPayload({
+    buildSwBackfillStagedWrite({
       lid: 'lv1',
       existingStaged: null,
       newRows: [],
       stopReason: 'reached_start',
       now: 1234,
       ...overrides
-    });
+    }).payload;
 
   it('固定スキーマと正規化済み lid を返す', () => {
     expect(build({ lid: ' LV1 ' })).toEqual({
@@ -104,7 +104,7 @@ describe('buildSwBackfillStagedPayload', () => {
     ).toEqual([{ commentNo: '1' }]);
   });
 
-  it('30,000行を超えたら新しい側を優先して残す', () => {
+  it('30,000行を超えたら本体には新しい側を残す(古い側は spill へ移る・swBackfillStagingSpill.test.js)', () => {
     const existingRows = Array.from(
       { length: SW_BACKFILL_STAGED_ROWS_MAX },
       (_, i) => ({ commentNo: String(i + 1) })

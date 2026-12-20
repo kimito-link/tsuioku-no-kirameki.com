@@ -32,7 +32,7 @@ describe('buildMediaKitStats', () => {
         }),
         row('lv1', 10, 60, {
           peakConcurrentEstimate: 30,
-          officialViewerCount: 100,
+          viewerCountFromDom: 100,
           officialCommentCount: 120,
           uniqueKnownCommenters: 12
         }),
@@ -46,7 +46,7 @@ describe('buildMediaKitStats', () => {
         row('lv3', 80, 0, { peakConcurrentEstimate: 5 }),
         row('lv3', 80, 30, {
           peakConcurrentEstimate: 15,
-          officialViewerCount: 50,
+          viewerCountFromDom: 50,
           officialCommentCount: 30,
           uniqueKnownCommenters: 7
         }),
@@ -109,7 +109,9 @@ describe('buildMediaKitStats', () => {
     expect(d90.giftCount).toBe(3);
   });
 
-  it('公式値を優先し、0は取得済みの値として保持する', () => {
+  // 2026-12-16: コメント数は公式コメント数と手元の記録件数の大きい方(resolveOfficialCommentCount.js・HTML レポートと同じ)。
+  //   旧: 公式値を優先(公式 0・記録 88 → 0)。公式の値は遅れて届くので、記録が上回るのは普通(commentCountProvenance.js)
+  it('コメントは公式値と記録件数の大きい方、0は取得済みの値として保持する', () => {
     const stats = buildMediaKitStats({
       nowMs: NOW,
       windowsDays: [30],
@@ -118,9 +120,9 @@ describe('buildMediaKitStats', () => {
         row('lv1', 1, 10, {
           peakConcurrentEstimate: 0,
           officialViewerCount: 0,
-          viewerCountFromDom: 99,
+          viewerCountFromDom: 0,
           officialCommentCount: 0,
-          commentStorageCount: 88,
+          commentStorageCount: 0,
           uniqueKnownCommenters: 0
         })
       ],

@@ -10,11 +10,16 @@ import {
   TAIL_COMPACT_COUNT,
   TAIL_COMPACT_INTERVAL_MS,
   TAIL_MAX_ROWS,
+  TAIL_HARD_MAX_ROWS,
+  tailOverflowDroppedCount,
+  tailOverflowErrorMessage,
+  appendToTailWithNdgrUpgrades,
   BIG_MAIN_THRESHOLD,
   TAIL_COMPACT_COUNT_BIG,
   COMMENT_NO_LESS_COMPACT_MIN
 } from './commentTailBuffer.js';
 import { buildDedupeKey } from './commentRecord.js';
+import { settleFoldedTail } from './ndgrSameNoUpgrade.js';
 
 describe('tailStorageKey', () => {
   it('別接頭辞 nls_ctail_ を使い、trim + 小文字化する', () => {
@@ -152,12 +157,70 @@ describe('appendToTail', () => {
     expect(appendToTail(cur, [])).toBe(cur);
   });
 
-  it('TAIL_MAX_ROWS を超えたら古い側を落とす', () => {
-    const cur = Array.from({ length: TAIL_MAX_ROWS }, (_, i) => ({ i }));
+  it('★TAIL_MAX_ROWS を超えても未畳み込みの行を落とさない(畳み込みが失敗し続けても消さない)', () => {
+    // 再現: テール 1999 件 + 新着 10 件 → 以前は 2000 件に切られ、古い 9 件が黙って消えていた。
+    const cur = Array.from({ length: TAIL_MAX_ROWS - 1 }, (_, i) => ({ i }));
+    const out = appendToTail(cur, Array.from({ length: 10 }, (_, i) => ({ i: `new${i}` })));
+    expect(out).toHaveLength(TAIL_MAX_ROWS - 1 + 10);
+    expect(out[0]).toEqual({ i: 0 });
+    expect(out[out.length - 1]).toEqual({ i: 'new9' });
+    expect(tailOverflowDroppedCount(cur.length, 10, out.length)).toBe(0);
+  });
+
+  it('安全の天井 TAIL_HARD_MAX_ROWS は TAIL_MAX_ROWS よりずっと大きい', () => {
+    expect(TAIL_HARD_MAX_ROWS).toBeGreaterThanOrEqual(TAIL_MAX_ROWS * 5);
+  });
+
+  it('TAIL_HARD_MAX_ROWS を超えたときだけ古い側を落とし、落とした件数を数えられる', () => {
+    const cur = Array.from({ length: TAIL_HARD_MAX_ROWS }, (_, i) => ({ i }));
     const out = appendToTail(cur, [{ i: 'new' }]);
-    expect(out).toHaveLength(TAIL_MAX_ROWS);
+    expect(out).toHaveLength(TAIL_HARD_MAX_ROWS);
     expect(out[out.length - 1]).toEqual({ i: 'new' });
     expect(out[0]).toEqual({ i: 1 });
+    expect(tailOverflowDroppedCount(cur.length, 1, out.length)).toBe(1);
+    expect(tailOverflowErrorMessage(1)).toContain('1 件');
+  });
+});
+
+describe('★畳み込みが失敗し続けてもコメントを失わない(テール ∪ メイン)', () => {
+  const row = (n) => ({ commentNo: String(n), text: `c${n}`, capturedAt: 1_000 + n });
+  const keyOf = (r) => `${r.commentNo}|${r.text}`;
+
+  it('テールが上限ちょうど付近で畳み込みが失敗 → 新着を足しても全件がテールに残り、後の成功でメインへ全部入る', () => {
+    const known = new Set();
+    /** @type {Array<object>} */
+    let tail = [];
+    /** @type {Array<object>} */
+    const main = [];
+    const all = [];
+    let n = 1;
+    // テールを TAIL_MAX_ROWS - 1 件まで溜める(畳み込みは失敗し続けている想定=何もしない)
+    const first = Array.from({ length: TAIL_MAX_ROWS - 1 }, () => row(n++));
+    all.push(...first);
+    let sel = selectNewTailRows('lv1', first, known);
+    tail = appendToTailWithNdgrUpgrades(tail, sel.fresh);
+    for (const k of sel.keys) known.add(k);
+    // さらに新着を 30 回(各 10 件)。畳み込みは毎回失敗(=テールはそのまま)。
+    for (let round = 0; round < 30; round += 1) {
+      const batch = Array.from({ length: 10 }, () => row(n++));
+      all.push(...batch);
+      sel = selectNewTailRows('lv1', batch, known);
+      tail = appendToTailWithNdgrUpgrades(tail, sel.fresh);
+      for (const k of sel.keys) known.add(k);
+    }
+    const present = new Set([...main, ...tail].map(keyOf));
+    for (const r of all) expect(present.has(keyOf(r))).toBe(true);
+    // 畳み込みがやっと成功 → メインへ全部入り、テールは空
+    const fold = tail.slice();
+    main.push(...fold);
+    tail = settleFoldedTail(tail, fold);
+    expect(tail).toHaveLength(0);
+    expect(new Set(main.map(keyOf)).size).toBe(all.length);
+  });
+
+  it('通常(上限未満)は従来どおり: 追記した分だけ伸びる', () => {
+    const out = appendToTail([row(1)], [row(2), row(3)]);
+    expect(out.map((r) => r.commentNo)).toEqual(['1', '2', '3']);
   });
 });
 

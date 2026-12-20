@@ -225,6 +225,8 @@ describe('recordRowSupportLabel(有料・知らせを各サービスの言葉で
     expect(recordRowSupportLabel({ ytKind: 'superchat', ytPlatform: 'twitcasting' })).toBe('アイテム');
     expect(recordRowSupportLabel({ ytKind: 'membership', ytPlatform: 'youtube' })).toBe('メンバー加入');
     expect(recordRowSupportLabel({ ytKind: 'membership', ytPlatform: 'twitch', subEvent: 'resub' })).toBe('再サブ');
+    expect(recordRowSupportLabel({ ytKind: 'membership', channelId: 'UCabcdefghijklmnopqrstuv', subEvent: 'resub' })).toBe('メンバー歴');
+    expect(recordRowSupportLabel({ ytKind: 'membership', channelId: 'UCabcdefghijklmnopqrstuv', subEvent: 'sub' })).toBe('メンバー加入');
     expect(recordRowSupportLabel({ ytKind: 'membership', ytPlatform: 'twitch', subEvent: 'sub' })).toBe('サブスク');
     expect(recordRowSupportLabel({ ytKind: 'mx_fan', channelId: 'mx:9' })).toBe('ファン登録');
   });

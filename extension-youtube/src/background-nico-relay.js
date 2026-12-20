@@ -1,3 +1,5 @@
+import { comeviewWindowPlacement } from '../../src/lib/comeviewWindowPlacement.js';
+import { buildVenueWindowOptions, KEY_VENUE_WINDOW_GEOMETRY } from '../../src/lib/venueWindowGeometry.js';
 // background-nico-relay.js — ニコ生版 extension/background.js の、会場とコメビュが頼る受け口の写し(手を加えない)。
 //   視聴ページの会場(content script)とコメビュは、VOICEVOX への中継・読み手の取り合い・コメビュ/会場の窓を開く を
 //   service worker に頼む。YouTube 版の background にはこれが無く、返事の無い頼みになっていた(2026-11-04)。
@@ -42,7 +44,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   const url = lv ? `${base}?lv=${lv}` : base;
   (async () => {
     try {
-      await chrome.windows.create({ url, type: 'popup', width: 400, height: 640 });
+      let place = {};
+      try {
+        const pw = sender.tab && sender.tab.windowId != null ? await chrome.windows.get(sender.tab.windowId) : null;
+        place = comeviewWindowPlacement(pw, { width: 400, height: 640 });
+      } catch {
+        /* 元の窓が取れなければ今までどおり Chrome の既定位置 */
+      }
+      await chrome.windows.create({ url, type: 'popup', ...place, width: place.width || 400, height: place.height || 640 });
       reply({ ok: true });
     } catch (err) {
       reply({ ok: false, error: String(err && err.message) });
@@ -79,7 +88,22 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   (async () => {
     try {
       // 映像セーフエリア＋ひな壇を確保するため、少し広めのウィンドウで開く
-      await chrome.windows.create({ url, type: 'popup', width: 1000, height: 720 });
+      let g = null;
+      try {
+        g = (await chrome.storage.local.get(KEY_VENUE_WINDOW_GEOMETRY))[KEY_VENUE_WINDOW_GEOMETRY];
+      } catch {
+        /* 読めなければ今までの大きさ */
+      }
+      const opts = buildVenueWindowOptions(url, g, msg.at); // 前に置いた形で開く・at=会場を窓の外で離した画面上の点(そこに開く)
+      try {
+        await chrome.windows.create(opts);
+      } catch (placeErr) {
+        // その位置が画面の外(外したモニター・画面の端)だと Chrome は開かない。位置を Chrome 任せにして開き直す
+        if (opts.left === undefined) throw placeErr;
+        delete opts.left;
+        delete opts.top;
+        await chrome.windows.create(opts);
+      }
       reply({ ok: true });
     } catch (err) {
       reply({ ok: false, error: String(err && err.message) });

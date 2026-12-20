@@ -17,6 +17,7 @@ import { buildCommentTickerLatestHtml } from '../../src/lib/commentTickerLatestH
 import { paintStoryUserLaneDomFilled } from '../../src/extension/story/renderStoryUserLaneDom.js';
 import { buildYtChannelUrl, formatYtCurrencyAmount } from '../../src/lib/youtube/ytSupportRanking.js';
 import { buildYtUserLaneTiers } from '../../src/lib/youtube/ytUserLaneTiers.js';
+import { ytMembershipRowLabel } from '../../src/lib/youtube/ytMembershipEvent.js';
 import { createLaneHeatTracker } from '../../src/lib/laneHeatTracker.js';
 import { heatPulseByUid, attachLaneTilePulse } from '../../src/lib/laneTileStats.js';
 import { buildSupportAccentIndex } from '../../src/lib/userSupportGridAccent.js';
@@ -409,7 +410,8 @@ export function paintNorthStarLanes(ranking) {
     'giftHistory',
     members,
     (p) => p.giftCount + p.membershipCount,
-    (p) => (p.giftCount > 0 ? `🎁${p.giftCount}回` : `加入${p.membershipCount}回`),
+    // giftCount は贈ったメンバーシップの件数(お知らせの回数ではない・ytMembershipGift.js)
+    (p) => (p.giftCount > 0 ? `🎁${p.giftCount}件` : `加入${p.membershipCount}回`),
     'ユーザー別（多い順・最大10）',
     'メンバー加入・メンバーシップギフトが届くと、ここに並びます。',
   );
@@ -724,7 +726,7 @@ export function paintStoryHeader(total, latest) {
     const name = String(latest.name || latest.channelId || 'リスナー');
     const text =
       String(latest.text || '') ||
-      (latest.kind === 'membership' ? '（メンバー加入）' : latest.kind === 'membership_gift' ? '（メンバーシップギフト）' : '');
+      (latest.kind === 'membership' ? `（${ytMembershipRowLabel(latest)}）` : latest.kind === 'membership_gift' ? '（メンバーシップギフト）' : '');
     const sig = `${latest.pk || ''}|${latest.recordedAt || ''}|${text}`;
     if (segA.dataset.ytSig !== sig) {
       segA.dataset.ytSig = sig;

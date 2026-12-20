@@ -220,7 +220,8 @@ import {
 } from '../lib/statusFormat.js';
 import { backfillLiveThroughputLine } from '../lib/backfillRinkuNarration.js';
 import { resolveVisitorCount } from '../lib/resolveVisitorCount.js';
-import { resolveOfficialPoints } from '../lib/resolveOfficialPoints.js';
+import { resolveBroadcastOfficialCommentCount } from '../lib/resolveOfficialCommentCount.js';
+import { resolveSnapshotOfficialPoints } from '../lib/resolveOfficialPoints.js';
 import { PERF_DIAG_PREFIX, isPerfDiag } from '../lib/perfDiag.js';
 import { LIVE_ENDED_PREFIX, isLiveEndedFlag, liveEndedStorageKey } from '../lib/liveEndedFlag.js';
 import { resolveDisplayElapsedSec } from '../lib/frozenElapsedOnEnd.js';
@@ -285,6 +286,7 @@ import { acquireStatusPublisherLock, isStatusPublisherMode } from '../lib/status
 import { shouldRunPublisherTick, statusRefreshIntervalMs } from '../lib/statusRefreshInterval.js';
 // ★v0.1.1389: 33セルを症状の言葉(コメント記録/人の識別/レーン/公式値/演出/健全性)で枠に分ける。
 import { groupHealthCells, summarizeGroup } from '../lib/healthCellGroups.js';
+import { liveElapsedMsFromLives } from '../lib/statusLiveElapsed.js';
 
 /** 自動更新間隔(ms)。 */
 // v0.1.1698: 見えない送信担当(?publisher=1)は10秒周期(送信間隔120秒に影響しない)。通常の状態画面は従来どおり2秒。
@@ -1652,7 +1654,7 @@ async function recordAndAnalyzeTrendSafe(lvList, summaries) {
       const snap = summaries[WATCH_SNAPSHOT_PREFIX + lv];
       // v0.1.1728: 未観測の記録件数は 0 に潰さず生のまま渡す(合計/率の扱いは sumTrendKpiTotals が正本)。
       const rec = s?.recordedCount;
-      const off = Number(s?.officialCount ?? snap?.officialCommentCount) || 0;
+      const off = resolveBroadcastOfficialCommentCount({ recordedCounts: [s?.officialCount, snap?.officialCommentCount] }) ?? 0;
       kpiRows.push({ recordedCount: rec, officialCount: off });
       const w = Number(snap?.viewerCountFromDom);
       if (Number.isFinite(w)) { watch += w; hasWatch = true; }
@@ -2124,11 +2126,8 @@ function renderAll({ extrasAgeMs, lvList, summaries, fastDiag, popupDiag, backfi
    *   → [[unwired-judgement-is-systemic-2026-08-12]]
    */
   const _popupSnapForCells = popupDiag?.popup ?? popupDiag;
-  const _liveElapsedMs = (() => {
-    // 「取得中」が詰まりかどうかは配信の経過時間で決まる(giftAdPipelineCensus)。
-    const openedAt = Number(livesData?.[0]?.openTime || livesData?.[0]?.startedAt || 0);
-    return openedAt > 0 ? Math.max(0, Date.now() - openedAt) : 0;
-  })();
+  // 「取得中」が詰まりかどうかは配信の経過時間で決まる(giftAdPipelineCensus)。経過は elapsedSec(秒)だけにある。
+  const _liveElapsedMs = liveElapsedMsFromLives(livesData);
   const _mirrorAgeMs = (() => {
     const cap = Number(laneMirror?.capturedAt || 0);
     return cap > 0 ? Math.max(0, Date.now() - cap) : 0;
@@ -3544,10 +3543,10 @@ function summarizeOneLive(lv, summary, snapshot, perfDiag, endedFlag) {
   // v0.1.1727(B3 項目4 第1版): 未観測(panel_summary がまだ無い/値が無い)を 0 件に潰さない(§3.6)。
   //   null は「まだ分からない」=表示は「—」・率は出さない。観測した 0 は 0 のまま。
   const recordedCount = numOrNull(s?.recordedCount);
-  // 公式コメ数は panel_summary.officialCount にあるが、snapshot.officialCommentCount も
-  //   読みに行く(片方しか入っていないケースに耐える)。
+  // 公式コメ数は panel_summary.officialCount と snapshot.officialCommentCount の、見えた一番大きい値
+  //   (片方しか入っていないケースに耐える・古い方を先に採らない。決まりは resolveOfficialCommentCount.js)。
   const officialCommentCount =
-    numOrNull(s?.officialCount) ?? numOrNull(snap?.officialCommentCount);
+    resolveBroadcastOfficialCommentCount({ recordedCounts: [s?.officialCount, snap?.officialCommentCount] });
   // v0.1.646: 「来場」は累計来場者数。officialViewerCount は同接(direct)で意味が違うため
   //   来場枠から外す(これを先頭 fallback にしていたため、同接が取れた瞬間だけ来場が
   //   同接値=少ない数に化け「5,088 vs 5,164」のズレになっていた)。popup の
@@ -3556,9 +3555,8 @@ function summarizeOneLive(lv, summary, snapshot, perfDiag, endedFlag) {
     viewerCountFromDom: snap?.viewerCountFromDom,
     panelWatchCount: s?.watchCount
   });
-  // v0.1.1720: pt は DOM 優先・NDGR fallback(popup と共有・正本 resolveOfficialPoints.js)
-  const adPoints = resolveOfficialPoints({ domValue: s?.adPoints, ndgrValue: snap?.officialAdPointsNdgr });
-  const giftPoints = resolveOfficialPoints({ domValue: s?.giftPoints, ndgrValue: snap?.officialGiftPointsNdgr });
+  // v0.1.1720: pt は watch の値(0 より大きいとき)→NDGR(popup と共有・正本 resolveOfficialPoints.js)。watch の値は content が snapshot に相乗りさせる
+  const { adPoints, giftPoints } = resolveSnapshotOfficialPoints(snap, s);
   // 経過時間は snapshot.streamAgeMin(分)→秒に変換、無ければ panel_summary.elapsedSec。
   const elapsedSecLive =
     snap && typeof snap.streamAgeMin === 'number' && Number.isFinite(snap.streamAgeMin)

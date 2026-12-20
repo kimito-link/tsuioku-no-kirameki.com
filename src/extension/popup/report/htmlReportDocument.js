@@ -13,7 +13,7 @@ import {
   openBroadcastSessionSummaryDb,
   listBroadcastSessionSummaryForLive
 } from '../../../lib/broadcastSessionSummaryDb.js';
-import { listRecentUniqueBroadcastLiveIds } from '../../../lib/recentBroadcastLiveIds.js';
+import { hasBroadcasterKey, listPastSameBroadcasterLiveIds } from '../../../lib/pastSameBroadcasterLiveIds.js';
 import {
   broadcasterNameCellHtml,
   buildBroadcasterProfileReportRowsHtml
@@ -38,6 +38,7 @@ import {
   summarizeIdentifierStats
 } from '../../../lib/broadcastReportSummary.js';
 import { formatBroadcastDurationLabel } from '../../../lib/broadcastDurationLabel.js';
+import { isViewerCommentRow } from '../../../lib/viewerCommentPace.js';
 import {
   buildMangaBroadcastPanels,
   renderMangaBroadcastPanelsHtml,
@@ -85,7 +86,7 @@ import {
   yukkuriBroadcastSummaryEmbeddedCss
 } from '../../../lib/yukkuriBroadcastSummary.js';
 import { MOOD_THERMO_FACES } from '../../../lib/atmosphereBalanceRender.js';
-import { giftUsersStorageKey } from '../../../lib/storageKeys.js';
+import { giftUsersKeysWithArchive, readFullStoredGiftUsersFromBag } from '../../../lib/giftUsersArchive.js';
 import {
   normalizeCommenterFollowMap,
   normalizeCommenterFollowLiveSnapshot,
@@ -110,7 +111,11 @@ import {
   NICO_USER_PROFILE_FETCH_MESSAGE_TYPE
 } from '../../../lib/nicoUserProfileApi.js';
 import { NICO_USER_FOLLOWING_FETCH_MESSAGE_TYPE } from '../../../lib/nicoUserFollowingApi.js';
-import { readStoredGiftEvents } from '../../../lib/giftItemlessCollapse.js';
+import { giftThrowerSourcesFromBag, giftThrowerStorageKeys } from '../../../lib/giftThrowerSources.js';
+import {
+  aggregationBroadcasterUserId,
+  excludeBroadcasterFromCommentEntries
+} from '../../../lib/excludeBroadcasterFromCommentEntries.js';
 import {
   KEY_COMMENTER_FOLLOW_CACHE,
   KEY_COMMENTER_FOLLOWING_LIST_CACHE,
@@ -543,7 +548,7 @@ export async function buildHtmlReportDocument(
 
   const giftParticipationPromise = isBroadcastId(lidForSummary)
     ? chrome.storage.local
-        .get([giftUsersStorageKey(lidForSummary), `nls_gift_events_${lidForSummary}`])
+        .get(giftThrowerStorageKeys(lidForSummary))
         .catch(() => ({}))
     : Promise.resolve({});
 
@@ -587,39 +592,22 @@ export async function buildHtmlReportDocument(
   // 支援物資・外部リンク（配信ページの noopenerLinks。http/https のみ・最大20件）。
   // v0.1.812: 外部リンクセクション生成は純関数 buildExternalLinksSectionHtml(src/lib)へ抽出(挙動不変)。
   const externalLinksHtml = buildExternalLinksSectionHtml(snapshot?.noopenerLinks);
-  // 漫画コマ風の「番組のおさらい」セクション。レスポンシブ（clamp + container query）。
-  const mangaReportPanels = buildMangaBroadcastPanels({
-    bundle: eventDomBundleForReport,
-    broadcastTitle: String(snapshot?.broadcastTitle || snapshot?.title || ''),
-    broadcasterName: String(snapshot?.broadcasterName || ''),
-    broadcasterUserId: String(
-      broadcasterProfileModel?.userId || snapshot?.broadcasterUserId || ''
-    ),
-    recordedCommentCount: Array.isArray(comments) ? comments.length : 0,
-    streamAgeMin:
-      typeof snapshot?.streamAgeMin === 'number' && snapshot.streamAgeMin >= 0
-        ? snapshot.streamAgeMin
-        : undefined
-  });
-  const yukkuriReportHtml = renderMangaBroadcastPanelsHtml(mangaReportPanels, {
-    heading: '今回の放送のおさらい・漫画版',
-    imageDataUrlMap: yukkuriReportImageMap
-  });
   const yukkuriReportCss =
     yukkuriBroadcastSummaryEmbeddedCss() + mangaBroadcastSummaryEmbeddedCss() + KIRAMEKI_AWARDS_CSS;
 
   // 0.1.17 (R): 配信者本人 userId をスナップショットから取得し、応援コメント集計
   // から除外。HTML レポートのユーザー別テーブル / サムネ付き一覧 / 全コメント一覧
   // 全てに反映（配信者は応援される側で、応援する側ではない）。
-  const reportBroadcasterUserId = String(
-    snapshot?.broadcasterUserId || ''
-  ).trim();
+  const reportBroadcasterUserId = aggregationBroadcasterUserId(snapshot);
   // 0.1.78: HTML レポート側でも broadcaster icon の取り違えを補正
   // 0.1.172: text 空（ギフト送信のみ等）のユーザーを「ユーザー別件数」から除外
   const htmlHeavyExport = comments.length > HTML_REPORT_HEAVY_COMMENT_THRESHOLD;
+  // 人ごとの件数も視聴者のコメントだけ(isViewerCommentRow・「総コメント数」「コメントした人」と同じ決まり)。
+  //   来場のお知らせは ID が無く、「ID未取得」の1人に足されて人数と件数を水増ししていた。
+  const viewerCommentsForRooms = comments.filter(isViewerCommentRow);
   const aggregatedRoomsAll = sanitizeRoomAvatarsForBroadcaster(
     aggregateCommentsByUser(
-      comments,
+      viewerCommentsForRooms,
       htmlHeavyExport
         ? {
             requireText: true,
@@ -652,7 +640,7 @@ export async function buildHtmlReportDocument(
       userKeyToTotalChars.set(room.userKey, Number.isFinite(tc) ? tc : 0);
     }
   } else {
-    for (const c of comments) {
+    for (const c of viewerCommentsForRooms) {
       const uid = c?.userId ? String(c.userId).trim() : '';
       if (reportBroadcasterUserId && uid === reportBroadcasterUserId) continue;
       const userKey = uid || UNKNOWN_USER_KEY;
@@ -663,6 +651,11 @@ export async function buildHtmlReportDocument(
   // C-7 pure refactor (v0.1.636): 行ビルダを reportUserRoomTableHtml.js に抽出（挙動不変・test 済）。
   //   閉包依存4つ（userKeyToTotalChars/displayUserLabel/buildUserProfileLinkedLabelHtml/
   //   resolveReportUserThumbSrc+identiconResolver）を全て引数化して非決定を排除。
+  // 人数は ID のある人だけ(「コメントした人」・マーケの identifiedUsers と同じ。匿名 a: も1人ずつ)。ID の無いコメントは表の1行に残す。
+  const unknownRoomCount = aggregatedRooms.find((r) => r.userKey === UNKNOWN_USER_KEY)?.count || 0;
+  const userRoomCountLabel = `${aggregatedRooms.length - (unknownRoomCount > 0 ? 1 : 0)}${
+    unknownRoomCount > 0 ? `（ID 未取得のコメント ${unknownRoomCount} 件は人数に入れない）` : ''
+  }`;
   const roomRows = buildReportUserRoomRows(aggregatedRooms, {
     userKeyToTotalChars,
     displayUserLabel,
@@ -705,10 +698,9 @@ export async function buildHtmlReportDocument(
   });
 
   // 0.1.17 (R): 配信者本人のコメントは「応援コメント一覧」から除外（応援者ではない）。
+  //   ポップアップの「記録した投稿者」と同じ除外(excludeBroadcasterFromCommentEntries)。
   const commentsForReport = reportBroadcasterUserId
-    ? comments.filter(
-        (c) => String(c?.userId || '').trim() !== reportBroadcasterUserId
-      )
+    ? excludeBroadcasterFromCommentEntries(comments, reportBroadcasterUserId)
     : comments;
 
   const sessionSummaryRows = await sessionSummaryPromise;
@@ -720,26 +712,37 @@ export async function buildHtmlReportDocument(
       liveId, comments: commentsForReport,
       samples: sessionSummaryRows,
       snapshot,
-      visitorCount: eventDomBundleForReport?.programStats?.watchCount ?? snapshot?.viewerCountFromDom ?? null,
-      officialCommentCount: eventDomBundleForReport?.programStats?.commentCount ?? null
+      watchPageVisitorCount: eventDomBundleForReport?.programStats?.watchCount ?? null, // 来場は記録・時系列と合わせて一番大きい値(resolveBroadcastVisitorCount)
+      visitorCount: snapshot?.viewerCountFromDom ?? null,
+      watchPageCommentCount: eventDomBundleForReport?.programStats?.commentCount ?? null // 公式コメント数も記録・時系列と合わせて一番大きい値(resolveOfficialCommentCount.js)
     },
     { broadcasterUserId: reportBroadcasterUserId, liveId }
   );
-  let giftUsersForParticipation = [];
-  let giftEventsForParticipation = [];
-  try {
-    const gKey = giftUsersStorageKey(lidForSummary);
-    const evKey = `nls_gift_events_${lidForSummary}`;
-    const partBag = await giftParticipationPromise;
-    giftUsersForParticipation = Array.isArray(partBag[gKey]) ? partBag[gKey] : [];
-    giftEventsForParticipation = readStoredGiftEvents(partBag[evKey]);
-  } catch {
-    giftUsersForParticipation = [];
-    giftEventsForParticipation = [];
-  }
+  // 漫画コマ風の「番組のおさらい」セクション。レスポンシブ（clamp + container query）。
+  const mangaReportPanels = buildMangaBroadcastPanels({
+    bundle: eventDomBundleForReport,
+    broadcastTitle: String(snapshot?.broadcastTitle || snapshot?.title || ''),
+    broadcasterName: String(snapshot?.broadcasterName || ''),
+    broadcasterUserId: String(
+      broadcasterProfileModel?.userId || snapshot?.broadcasterUserId || ''
+    ),
+    audienceGap: audienceGapForReport, // 来場・コメ・記録件数は下の章と同じ数(番組統計の読み込み前の 0 を出さない)
+    streamAgeMin:
+      typeof snapshot?.streamAgeMin === 'number' && snapshot.streamAgeMin >= 0
+        ? snapshot.streamAgeMin
+        : undefined
+  });
+  const yukkuriReportHtml = renderMangaBroadcastPanelsHtml(mangaReportPanels, {
+    heading: '今回の放送のおさらい・漫画版',
+    imageDataUrlMap: yukkuriReportImageMap
+  });
+  // ポップアップのギフト一覧・マーケ分析と同じ3つの記録(送り主一覧・個別イベント・公式履歴)から数える
+  const giftSourcesForParticipation = giftThrowerSourcesFromBag(
+    await giftParticipationPromise.catch(() => ({})),
+    lidForSummary
+  );
   const supportParticipationBase = resolveMarketingSupportParticipationCounts({
-    giftUsers: giftUsersForParticipation,
-    giftEvents: giftEventsForParticipation,
+    ...giftSourcesForParticipation,
     adContributionRanking: Array.isArray(eventDomBundleForReport?.adContributionRanking)
       ? eventDomBundleForReport.adContributionRanking
       : [],
@@ -774,14 +777,23 @@ export async function buildHtmlReportDocument(
   // v0.1.469: きらめきの賞 — 単一ランキングを多軸の賞に変える。誰も負けない設計。
   // v0.1.477: returningUserKeys / firstTimeUserKeys を IDB + storage から実際に取得。
   //   過去配信のコメント userId と aggregatedRooms.userKey を照合して判定する。
-  //   過去履歴なし（初回配信）のときは全員をはじまり扱い。
+  // 2026-12-15: 「過去配信」は同じ配信者の配信だけ(マーケ出力と同じ正本 pastSameBroadcasterLiveIds.js)。
+  //   旧: 直近 12 配信を誰の配信でもそのまま使い、他の人の配信を見た後は常連が「はじまり」、
+  //   よそでだけ見かけた人が「かよい」になっていた。配信者が分からない・同じ配信者の過去の配信が
+  //   見つからないときは、かよい/はじまりを付けない(全員はじまり扱いにもしない=間違った賞を出さない)。
   let kiramekiReturningUserKeys = [];
   let kiramekiFirstTimeUserKeys = [];
   try {
     const lid = String(liveId || '').trim().toLowerCase();
+    // チャンネル放送(ch…)は userId が取れないので、配信者ページ(ch.nicovideo.jp/…)で同じチャンネルの番組を探す。
+    const kiramekiBroadcasterKey = {
+      broadcasterUserId: reportBroadcasterUserId,
+      broadcasterPageUrl: snapshot?.broadcasterPageUrl
+    };
     if (
       lid &&
       isBroadcastId(lid) && // ch(チャンネル放送)も過去の配信と照らしてかよい/はじまりを出す
+      hasBroadcasterKey(kiramekiBroadcasterKey) &&
       commentsForReport.length <= HTML_REPORT_HEAVY_COMMENT_THRESHOLD
     ) {
       // この過去スキャンは「きらめきの賞」かよい/はじまり判定 *専用* の任意処理。
@@ -793,21 +805,22 @@ export async function buildHtmlReportDocument(
       await deps.withTimeout(
         (async () => {
           const sumDb = await openBroadcastSessionSummaryDb();
-          const pastLiveIds = await listRecentUniqueBroadcastLiveIds(sumDb, {
-            limit: 12,
-            excludeLiveId: lid
+          // 40 配信まで遡り、同じ配信者の配信を新しい順に最大 12(読む量は旧と同じ上限)。
+          const { sameLiveIds: pastLiveIds } = await listPastSameBroadcasterLiveIds(sumDb, {
+            ...kiramekiBroadcasterKey,
+            currentLiveId: lid,
+            limit: 12
           });
+          if (pastLiveIds.length === 0) return;
           const pastUserIdSet = new Set();
-          if (pastLiveIds.length > 0) {
-            // v0.1.509: 過去配信もチャンク移行後対応＋テール込みで userId を集める。
-            const pastArrays = await Promise.all(
-              pastLiveIds.map((id) => deps.readAllCommentsForLive(id))
-            );
-            for (const cs of pastArrays) {
-              for (const c of Array.isArray(cs) ? cs : []) {
-                const uid = String(/** @type {any} */ (c)?.userId || '').trim();
-                if (uid) pastUserIdSet.add(uid);
-              }
+          // v0.1.509: 過去配信もチャンク移行後対応＋テール込みで userId を集める。
+          const pastArrays = await Promise.all(
+            pastLiveIds.map((id) => deps.readAllCommentsForLive(id))
+          );
+          for (const cs of pastArrays) {
+            for (const c of Array.isArray(cs) ? cs : []) {
+              const uid = String(/** @type {any} */ (c)?.userId || '').trim();
+              if (uid) pastUserIdSet.add(uid);
             }
           }
           const currentUserKeys = aggregatedRooms
@@ -888,10 +901,12 @@ export async function buildHtmlReportDocument(
    *  - id    : 184 / 数値ID / 自コメ / その他 件数 + 比率
    * いずれも pure helper（broadcastReportSummary.js / vitest 全件カバー）。
    * commentsForReport（配信者本人を除外したリスト）に対して計算する。
+   * 字数と内訳は視聴者のコメントだけ（来場通知・空の行を数えない）。マーケ分析の「総コメント数」と同じ決まり(isViewerCommentRow)。
    */
   const reportTiming = summarizeBroadcastTiming({ snapshot, comments: commentsForReport });
-  const reportBody = summarizeCommentBodyStats(commentsForReport);
-  const reportId = summarizeIdentifierStats(commentsForReport);
+  const viewerCommentsForReport = commentsForReport.filter(isViewerCommentRow);
+  const reportBody = summarizeCommentBodyStats(viewerCommentsForReport);
+  const reportId = summarizeIdentifierStats(viewerCommentsForReport);
   const formatTimingDate = (ms) =>
     typeof ms === 'number' && Number.isFinite(ms) && ms > 0 ? formatDateTime(ms) : '-';
   const formatPct = (ratio) =>
@@ -937,9 +952,9 @@ export async function buildHtmlReportDocument(
   let nextMemoSectionHtml = '';
   try {
     const lidKey = String(liveId || '').trim();
-    const gk = giftUsersStorageKey(lidKey);
-    const giftBag = await chrome.storage.local.get(gk);
-    const giftUsers = Array.isArray(giftBag[gk]) ? giftBag[gk] : [];
+    // 2,000 人からあふれた古い人の置き場と合わせて読む
+    const giftBag = await chrome.storage.local.get(giftUsersKeysWithArchive(lidKey));
+    const giftUsers = readFullStoredGiftUsersFromBag(giftBag, lidKey);
     const mr = htmlHeavyExport
       ? participationSummaryReport
       : aggregateMarketingReport(comments, lidKey, {
@@ -1670,7 +1685,7 @@ export async function buildHtmlReportDocument(
               <tr class="search-item" data-search="${escapeAttr(String(snapshot?.url || watchUrl || '').toLowerCase())}"><th>URL</th><td class="mono">${safeWatchUrl}</td></tr>
               <tr class="search-item" data-search="${escapeAttr(String(snapshot?.title || '').toLowerCase())}"><th>Titleタグ</th><td>${safeTitle}</td></tr>
               <tr><th>保存コメント数</th><td>${comments.length}</td></tr>
-              <tr><th>ユーザー別件数</th><td>${aggregatedRooms.length}${htmlHeavyExport ? '（表示は上位ルームのみ）' : ''}</td></tr>
+              <tr><th>ユーザー別件数</th><td>${userRoomCountLabel}${htmlHeavyExport ? '（表示は上位ルームのみ）' : ''}</td></tr>
               <tr><th>本文の平均字数</th><td>${reportBody.averageChars}</td></tr>
               <tr><th>本文の中央値字数</th><td>${reportBody.medianChars}</td></tr>
               <tr><th>本文の最大字数</th><td>${reportBody.maxChars}</td></tr>
@@ -1718,7 +1733,7 @@ export async function buildHtmlReportDocument(
         </section>
         <section class="card" id="sec-id-breakdown">
           <h2>内訳統計（無料）</h2>
-          <p class="guide-lead">記録したコメントの内訳を、登場した識別子の種類別にまとめたのだ。匿名（184）と数値ID、自分のコメントの比率がわかるのだ。</p>
+          <p class="guide-lead">記録したコメントの内訳を、登場した識別子の種類別にまとめたのだ。匿名（184）と数値ID、自分のコメントの比率がわかるのだ。来場のお知らせと配信者のコメントは入れないのだ。</p>
           <table>
             <thead><tr><th>種別</th><th>件数</th><th>比率</th></tr></thead>
             <tbody>

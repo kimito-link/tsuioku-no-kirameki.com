@@ -198,7 +198,9 @@ export const ATMOSPHERE_COMPACT_CSS = `
   .nlsb-atm--light .nlsb-topics__why,.nlsb-atm--light .nlsb-topics__honest{color:#5a4a32}
   .nlsb-atm:not(.nlsb-atm--light) .nlsb-topics__k{color:#ffd88a}
   .nlsb-atm:not(.nlsb-atm--light) .nlsb-topics__chip{background:rgba(255,216,138,.14);border-color:rgba(255,216,138,.4);color:#ffe7b0}
-  .nlsb-atm:not(.nlsb-atm--light) .nlsb-topics__empty{color:#ffe7b0}
+  .nlsb-atm:not(.nlsb-atm--light) .nlsb-topics__empty,
+  .nlsb-atm:not(.nlsb-atm--light) .nlsb-topics__danmaku{color:#ffe7b0}
+  .nlsb-atm:not(.nlsb-atm--light) .nlsb-topics__dk{color:#ffd88a}
   .nlsb-atm:not(.nlsb-atm--light) .nlsb-topics__why,
   .nlsb-atm:not(.nlsb-atm--light) .nlsb-topics__honest{color:#cbb894}
   .nlsb-atm.nlsb-atm--slim {
@@ -226,20 +228,6 @@ export const ATMOSPHERE_COMPACT_CSS = `
     white-space: nowrap;
     color: #fff6e0;
     font-size: 11px;
-    font-weight: 800;
-  }
-  .nlsb-atm--slim .nlsb-atm-slim__chips {
-    flex: 0 0 auto;
-    display: inline-flex;
-    gap: 4px;
-  }
-  .nlsb-atm--slim .nlsb-atm-slim__chip {
-    padding: 1px 7px;
-    border-radius: 999px;
-    background: rgba(255, 216, 138, 0.14);
-    border: 1px solid rgba(255, 216, 138, 0.4);
-    color: #ffe7b0;
-    font-size: 10px;
     font-weight: 800;
   }
   .nlsb-atm--slim .nlsb-atm__bar {
@@ -481,14 +469,10 @@ export function atmosphereCompactInnerHtml(source, opts = {}) {
   const mood = bal.moodLabel || 'まだコメントなし';
   if (opts.slim) {
     const voice = escapeHtml(formatAtmosphereVoiceLine(bal, topics));
-    const chips = topics && topics.status === 'ready' && Array.isArray(topics.topics) && topics.topics.length >= 2
-      ? `<span class="nlsb-atm-slim__chips">${topics.topics.slice(0, 3).map((t) => `<span class="nlsb-atm-slim__chip">${escapeHtml(t.word)}</span>`).join('')}</span>`
-      : '';
     const sumTitle = escapeHtml(atmosphereSummaryLine(bal));
     return (
       `<span class="nlsb-atm-slim__tag">場の空気</span>` +
       `<span class="nlsb-atm-slim__voice" title="${sumTitle}">${voice}</span>` +
-      chips +
       moodWordHtml(bal) +
       thermoHtml(bal, opts.imageDataUrlMap)
     );
@@ -599,8 +583,9 @@ export function sectionAtmosphereBalanceHtml(source, opts = {}) {
 /**
  * {@link sectionAtmosphereBalanceHtml} と同じ章を、重い集計(気持ちの分類・話題・時間の流れ)の合間で止まれる形で作る。
  * マーケ分析レポートが、遅い PC でこの章の間ずっと固まらないように(中身・順番は同じ)。
+ * vposBaseAtMs / programBeginAtMs: 時間帯の区切りをニコ生の配信開始から数える基準(無ければ今までどおり)。
  * @param {unknown} source
- * @param {{ heading?: string, maskShare?: boolean, imageDataUrlMap?: Record<string, string> | null }} [opts]
+ * @param {{ heading?: string, maskShare?: boolean, imageDataUrlMap?: Record<string, string> | null, vposBaseAtMs?: number | null, programBeginAtMs?: number | null }} [opts]
  * @returns {Generator<undefined, string, unknown>}
  */
 export function* sectionAtmosphereBalanceSteps(source, opts = {}) {
@@ -612,7 +597,7 @@ export function* sectionAtmosphereBalanceSteps(source, opts = {}) {
   yield;
   const topicsBlock = maskShare
     ? `<div class="mkt-atm-topics" data-topics-masked="1"><div class="nlsb-topics nlsb-topics--dark" data-topics="masked"><div class="nlsb-topics__k">いまの話題</div><p class="nlsb-topics__empty">共有用のため、話題の語は隠しています。</p></div></div>`
-    : `<div class="mkt-atm-topics">${commentTopicsInnerHtml(topics, { theme: 'dark' })}</div>`;
+    : `<div class="mkt-atm-topics">${commentTopicsInnerHtml(topics, { theme: 'dark', danmaku: false, answers: false, questions: false })}</div>`;
   const legend = bal.bands.map((b) => {
     const count = b.count.toLocaleString('ja-JP');
     const pct = bal.classified > 0 ? `${Math.round(b.ratio * 1000) / 10}%` : '—';
@@ -638,7 +623,7 @@ export function* sectionAtmosphereBalanceSteps(source, opts = {}) {
   const intro = bal.classified > 0
     ? `本文のあるコメント ${bal.classified.toLocaleString('ja-JP')} 件を、会場と同じ気持ちの辞書で「応援・称賛」「笑い・盛り上がり」「共感・日常」「質問・反応」に束ねました。新しい分類は増やしていません。`
     : '本文のあるコメントが、まだ記録にありません。';
-  const timelineHtml = atmosphereTimelineInnerHtml(computeAtmosphereTimeline(source));
+  const timelineHtml = atmosphereTimelineInnerHtml(computeAtmosphereTimeline(source, { vposBaseAtMs: opts.vposBaseAtMs, programBeginAtMs: opts.programBeginAtMs }));
   yield;
   const emotionItems = ['cheer', 'fun', 'daily', 'ask', 'harsh'].map((id) => {
     const meta = ATMOSPHERE_BANDS[id];

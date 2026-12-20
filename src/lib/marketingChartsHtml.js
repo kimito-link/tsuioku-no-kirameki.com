@@ -18,6 +18,7 @@ import {
 import { emotionColorOf, SENTIMENT_EMOTION_KIND, compareEmotionWarmFirst } from './commentEmotionHeatmap.js';
 import { escapeAttr, escapeHtml } from './htmlEscape.js';
 import { safeSlice } from './htmlText.js';
+import { resolveSnapshotOfficialPoints } from './resolveOfficialPoints.js';
 import { maskLabelForShare } from './privacyDisplay.js';
 import { yukkuriBroadcastSummaryEmbeddedCss } from './yukkuriBroadcastSummary.js';
 import { mangaBroadcastSummaryEmbeddedCss } from './mangaBroadcastSummary.js';
@@ -53,6 +54,7 @@ import {
 const MARKETING_TAKE_HOME_PLATFORMS = new Set(['youtube', 'twitch', 'kick', 'twitcasting', 'mixch', 'tiktok', 'showroom', 'whowatch']);
 import { buildCommenterFollowAnalytics } from './commenterFollowAnalytics.js';
 import { buildUserProfileLinkedLabelHtml } from './userProfileLinkHtml.js';
+import { memberAccountBadgeHtml } from './accountStatusKind.js';
 import {
   buildBroadcasterProfileMarketingCardHtml,
   BROADCASTER_PROFILE_MARKETING_CSS
@@ -61,6 +63,8 @@ import { UNKNOWN_USER_KEY } from './userRooms.js';
 import { resolveReportUserThumbSrc as resolveReportUserThumbSrcBase } from './reportUserThumb.js';
 import { categorizeUsersForThumbGrid } from './userThumbGrid.js';
 import { faceForRowKey } from './avatarFallbackFromUrl.js';
+import { recordedVisitorCountOf, resolveBroadcastVisitorCount } from './resolveVisitorCount.js';
+import { recordedOfficialCommentCountOf, resolveBroadcastOfficialCommentCount } from './resolveOfficialCommentCount.js';
 import { buildConcurrentTimelineSeries } from './concurrentTimelineSeries.js';
 import { sectionViewerSurgeHtml } from './viewerSurgeHtml.js';
 import { viewerSurgeReportSummary } from './viewerSurge.js';
@@ -113,6 +117,8 @@ import {
 } from './commenterCulturalAnalytics.js';
 import { analyzeGiftMomentum } from './giftMomentumAnalytics.js';
 import { analyzeGiftMoments, buildGiftMomentNextActions } from './giftMomentAnalytics.js';
+import { analyzeInfluenceMoments } from './influenceMomentAnalytics.js';
+import { renderInfluenceMomentSection } from './influenceMomentSection.js';
 import { adRowUid } from './adObservationLog.js';
 import {
   buildMarketingGiftThrowLedger,
@@ -240,7 +246,7 @@ function sectionContentShape(r, view = null) {
       icon: '🙋'
     },
     {
-      label: '184（既知のみ）',
+      label: '184（ID のある行のみ）',
       value:
         i.knownCount > 0
           ? `${i.pctOfKnown}%（${i.count184}/${i.knownCount}件）`
@@ -262,7 +268,7 @@ function sectionContentShape(r, view = null) {
     }
   ];
   const shown = view
-    ? cards.filter((c) => c.label !== '184（既知のみ）' && c.label !== 'プレミアム会員（既知のみ）')
+    ? cards.filter((c) => c.label !== '184（ID のある行のみ）' && c.label !== 'プレミアム会員（既知のみ）')
     : cards;
   const inner = shown
     .map(
@@ -271,7 +277,7 @@ function sectionContentShape(r, view = null) {
     )
     .join('');
   return `<section class="mkt-section"><h2>コメント本文・属性の傾向</h2>
-<p class="mkt-note">${view ? '記録された本文のみを対象。' : '記録された本文のみを対象。184・プレミアム会員は、その属性が記録に付いている行だけ（既知のみ）で割合を計算します。一般/プレミアムが取れるのは主に NDGR 取り込み行で、DOM のみの行は母数から除外されます。'}</p>
+<p class="mkt-note">${view ? '記録された本文のみを対象。' : '記録された本文のみを対象。184 は userId が記録された行を母数に、匿名 ID（a: 付き・タイムシフトの匿名）の割合を計算します（ID の無い行は母数から除外）。プレミアム会員は、その属性が記録に付いている行だけ（既知のみ）で割合を計算します。一般/プレミアムが取れるのは主に NDGR 取り込み行で、DOM のみの行は母数から除外されます。'}</p>
 <div class="mkt-kpi-grid">${inner}</div></section>`;
 }
 
@@ -457,7 +463,7 @@ function sectionVposThirds(r) {
     .join('');
   return `<section class="mkt-section">
 <h2>再生位置（vpos）の三分割</h2>
-<p class="mkt-note">vpos が付いたコメントが5件以上あるときだけ表示。最大 vpos を3等分して早・中・遅に振り分けています（アーカイブ視聴の目安）。</p>
+<p class="mkt-note">vpos が付いたコメントが5件以上あるときだけ表示。配信開始から最後のコメントまでを3等分して早・中・遅に振り分けています（アーカイブ視聴の目安）。</p>
 <div class="mkt-chart-wrap">
 <svg viewBox="0 0 ${W} ${H}" class="mkt-svg mkt-svg--vpos" aria-label="vpos 三分割">${bars}</svg>
 </div>
@@ -2115,10 +2121,11 @@ export function buildAudienceParticipationLeadSectionHtml(gap, r, opts = {}) {
       'silent-crowd': '静かな観客が多い'
     }[level] || '判定不可';
 
-  const visitorsValue =
-    totalVisitors > 0 ? `${formatEventRankingNumber(totalVisitors)}人` : '未取得';
+  // 記録した公式の来場が 0 人なら「0人」(未取得と分ける・resolveBroadcastVisitorCount)。参加率は 0 人では出せない
+  const visitorsKnown = totalVisitors > 0 || gap?.visitorCountKnown === true;
+  const visitorsValue = visitorsKnown ? `${formatEventRankingNumber(totalVisitors)}人` : '未取得';
   const visitorsHint =
-    totalVisitors > 0
+    visitorsKnown
       ? '公式または配信中サンプルの累計来場'
       : '配信ページを開いたまま記録すると取得できます';
 
@@ -2126,18 +2133,21 @@ export function buildAudienceParticipationLeadSectionHtml(gap, r, opts = {}) {
   const commentersHint =
     totalVisitors > 0
       ? `来場の ${commentParticipationPct}% がコメント`
-      : '手元記録の発言者数（来場者数が未取得のため参加率は出せません）';
+      : `手元記録の発言者数（来場者数が${visitorsValue}のため参加率は出せません）`;
 
   const headline =
     totalVisitors > 0
       ? `来場 ${formatEventRankingNumber(totalVisitors)} 人 — コメント ${formatEventRankingNumber(uniqueCommenters)}人（${commentParticipationPct}%）· ギフト ${formatEventRankingNumber(uniqueGiftThrowers)}人（${giftPct}%）· 広告 ${formatEventRankingNumber(uniqueAdContributors)}人（${adPct}%）`
-      : `${formatEventRankingNumber(uniqueCommenters)} 人がコメント（来場者数は未取得）· ギフト ${formatEventRankingNumber(uniqueGiftThrowers)}人 · 広告 ${formatEventRankingNumber(uniqueAdContributors)}人`;
+      : `${formatEventRankingNumber(uniqueCommenters)} 人がコメント（来場者数は${visitorsValue}）· ギフト ${formatEventRankingNumber(uniqueGiftThrowers)}人 · 広告 ${formatEventRankingNumber(uniqueAdContributors)}人`;
 
+  // 匿名の送り主も人数に入る(ポップアップのギフト一覧と同じ数え方)。内訳を添えて数の中身を見せる
+  const anonGiftThrowers = Math.max(0, Math.floor(Number(support.anonymousGiftThrowers) || 0));
+  const giftAnonNote = anonGiftThrowers > 0 ? `（うち匿名 ${formatEventRankingNumber(anonGiftThrowers)} 人）` : '';
   const giftHint =
     uniqueGiftThrowers > 0
       ? totalVisitors > 0
-        ? `来場の ${giftPct}% がギフト（記録ベース）`
-        : '手元記録のギフト送り主'
+        ? `来場の ${giftPct}% がギフト（記録ベース）${giftAnonNote}`
+        : `手元記録のギフト送り主${giftAnonNote}`
       : 'ギフト記録なし（履歴タブ・NDGR待ち）';
   const adHint =
     uniqueAdContributors > 0
@@ -2153,7 +2163,7 @@ export function buildAudienceParticipationLeadSectionHtml(gap, r, opts = {}) {
       : '');
 
   const noteHtml =
-    totalVisitors <= 0
+    !visitorsKnown
       ? '<p class="mkt-spec-note">来場者数が取れていないため「来場 X 人中 Y 人がコメント」は表示できません。視聴ページを開いた状態で配信を記録し、再出力してください。</p>'
       : '';
 
@@ -2329,22 +2339,6 @@ function marketingPctLabel(value) {
 }
 
 /**
- * @param {readonly unknown[]} rows
- * @param {readonly string[]} keys
- */
-function maxMarketingField(rows, keys) {
-  let max = 0;
-  for (const raw of rows) {
-    const row = /** @type {Record<string, unknown>} */ (raw || {});
-    for (const key of keys) {
-      const n = positiveMarketingNumber(row[key]);
-      if (n > max) max = n;
-    }
-  }
-  return max;
-}
-
-/**
  * @param {unknown} row
  * @returns {{ name: string, point: number }}
  */
@@ -2395,31 +2389,32 @@ function buildMarketingGiftItemRows(giftEvents, officialGiftHistory) {
  *   giftContributionRanking: readonly unknown[],
  *   adContributionRanking: readonly unknown[],
  *   programStats: Record<string, unknown> | null,
+ *   officialPoints: { adPoints: number|null, giftPoints: number|null },
  *   eventRanking: EventRankingReportModel | null | undefined
  * }} input
  */
 function buildMarketingDataSummary(input) {
   const r = input.report;
   const programStats = input.programStats || {};
-  const maxSampleVisitors = maxMarketingField(input.sessionSummaryRows, [
-    'viewerCountFromDom',
-    'totalVisitors',
-    'watchCount',
-    'visitorCount'
-  ]);
-  const maxSampleComments = maxMarketingField(input.sessionSummaryRows, [
-    'officialCommentCount',
-    'commentCount',
-    'comments'
-  ]);
-  const officialVisitors =
-    positiveMarketingNumber(programStats.watchCount) ||
-    positiveMarketingNumber(programStats.viewerCount) ||
-    maxSampleVisitors;
-  const officialComments =
-    positiveMarketingNumber(programStats.commentCount) || maxSampleComments;
-  const officialGiftPoints = positiveMarketingNumber(programStats.giftPoints);
+  // 来場は累計=見えた一番大きい値。watch ページの 0 は「まだ入っていない」、記録した公式の 0 は 0 人(HTML レポート・メディアキットと同じ resolveBroadcastVisitorCount)
+  const resolvedVisitors = resolveBroadcastVisitorCount({
+    watchPageCounts: [programStats.watchCount, programStats.viewerCount],
+    recordedCounts: input.sessionSummaryRows.map(recordedVisitorCountOf)
+  });
+  const officialVisitors = resolvedVisitors ?? 0;
+  const officialVisitorsLabel = resolvedVisitors == null ? '未取得' : `${formatEventRankingNumber(resolvedVisitors)}人`;
+  // 公式コメント数も累計=見えた一番大きい値。watch ページの 0 は「まだ入っていない」、記録した公式の 0 は 0 件(resolveOfficialCommentCount.js)
+  const resolvedOfficialComments = resolveBroadcastOfficialCommentCount({
+    watchPageCounts: [programStats.commentCount],
+    recordedCounts: input.sessionSummaryRows.map(recordedOfficialCommentCountOf)
+  });
+  const officialCommentsLabel = resolvedOfficialComments == null ? '未取得' : `${formatEventRankingNumber(resolvedOfficialComments)}件`;
+  // 「公式番組統計」のギフト・「広告pt」はポップアップ・状態ページ・会場と同じ番組の pt(watch の値→無ければ NDGR・resolveOfficialPoints)。
+  //   広告ランキングの「貢」の合計は別指標(ポップアップの広告ランキングも「一覧の「貢」合計」と分けて出す)。
+  const officialGiftPoints = positiveMarketingNumber(input.officialPoints.giftPoints);
+  const programAdPoints = input.officialPoints.adPoints;
   const adPointTotal = sumMarketingPoints(input.adContributionRanking);
+  const adRankingSumLabel = `一覧の「貢」合計 ${input.adContributionRanking.length ? formatEventRankingNumber(adPointTotal) : '—'}（${input.adContributionRanking.length}件）`;
   const giftContributionPointTotal = sumMarketingPoints(input.giftContributionRanking);
   const availableSourceCount = [
     r.totalComments > 0,
@@ -2443,8 +2438,8 @@ function buildMarketingDataSummary(input) {
     },
     {
       source: '来場・公式コメント',
-      status: officialVisitors > 0 || officialComments > 0 ? 'あり' : '未取得',
-      value: `${marketingMetricLabel(officialVisitors, '人')} / ${marketingMetricLabel(officialComments, '件')}`,
+      status: resolvedVisitors != null || resolvedOfficialComments != null ? 'あり' : '未取得',
+      value: `${officialVisitorsLabel} / ${officialCommentsLabel}`,
       detail: `時系列サンプル ${input.sessionSummaryRows.length}点`
     },
     {
@@ -2472,8 +2467,8 @@ function buildMarketingDataSummary(input) {
     },
     {
       source: 'ニコニ広告',
-      status: input.adContributionRanking.length ? 'あり' : '未取得',
-      value: `${input.adContributionRanking.length}行 / ${marketingMetricLabel(adPointTotal, 'pt')}`,
+      status: input.adContributionRanking.length || programAdPoints ? 'あり' : '未取得',
+      value: `広告 ${marketingMetricLabel(programAdPoints, 'pt')} / ${adRankingSumLabel}`,
       detail: '広告ランキングはギフトとは別の応援シグナル'
     },
     {
@@ -2513,7 +2508,7 @@ function buildMarketingDataSummary(input) {
       main:
         participationVisitors > 0
           ? `来場 ${formatEventRankingNumber(participationVisitors)}人中 ${formatEventRankingNumber(participationUnique)}人がコメント（${participationPct}%）`
-          : `来場 ${marketingMetricLabel(input.audienceGap.totalVisitors || officialVisitors, '人')}`,
+          : `来場 ${officialVisitorsLabel}`,
       sub: `100人あたりコメント ${input.audienceGap.commentsPer100Visitors}件`,
       reading: input.audienceGap.level === 'silent-crowd' ? '来場はあるが発言転換が弱い' : '来場から発言への流れを見る'
     },
@@ -2542,7 +2537,7 @@ function buildMarketingDataSummary(input) {
     {
       area: '支援',
       main: `送り主 ${input.giftMomentum.totals.senderCount}名 / 応援者候補 ${input.supporterChikuran.totals.supporterCount}名`,
-      sub: `ギフト ${marketingMetricLabel(input.giftMomentum.totals.totalPoints, 'pt')}、広告 ${marketingMetricLabel(adPointTotal, 'pt')}`,
+      sub: `ギフト ${marketingMetricLabel(input.giftMomentum.totals.totalPoints, 'pt')}、広告 ${marketingMetricLabel(programAdPoints, 'pt')}`,
       reading: 'コメント以外の応援量'
     },
     {
@@ -2614,8 +2609,8 @@ function buildMarketingDataSummary(input) {
     },
     {
       label: '広告pt',
-      value: marketingMetricLabel(adPointTotal, 'pt'),
-      hint: `${input.adContributionRanking.length}行`
+      value: marketingMetricLabel(programAdPoints, 'pt'),
+      hint: adRankingSumLabel
     },
     {
       label: '過去比較素材',
@@ -3182,6 +3177,7 @@ function buildSectionRevealScriptHtml() {
  *   giftSubAppHistory?: { history?: readonly unknown[], totalCounts?: readonly unknown[] } | null,
  *   adObservations?: Record<string, { firstAt?: number, firstTotal?: number, lastAt?: number, lastDelta?: number, lastTotal?: number, n?: number }> | null,
  *   officialEventDomBundle?: import('./officialEventDomBundle.js').OfficialEventDomBundle | null,
+ *   officialPointsSnapshot?: Record<string, unknown> | null,
  *   broadcastTitle?: string,
  *   broadcasterName?: string,
  *   broadcasterProfile?: import('./broadcasterProfileCard.js').BroadcasterProfileModel | null,
@@ -3193,8 +3189,10 @@ function buildSectionRevealScriptHtml() {
  *   mediaKitHtml?: string,
  *   htmlReportHtml?: string,
  *   programStartAtMs?: number,
+ *   vposBaseAtMs?: number,
  *   followerSamples?: unknown[],
  *   followerEndedAtMs?: number | null,
+ *   influenceCache?: unknown,
  *   speechLog?: unknown,
  *   slimForHeavyExport?: boolean,
  *   platform?: string,
@@ -3495,6 +3493,8 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     ? opts.officialEventDomBundle.adContributionRanking
     : [];
   yield;
+  // 番組の広告pt・ギフトpt(横の欄・状態ページ・会場と同じ決まり。総合サマリ・推定の支出・運営向けの数が使う)
+  const nicoOfficialPoints = resolveSnapshotOfficialPoints(opts.officialPointsSnapshot, opts.officialEventDomBundle?.programStats);
   const giftMomentum = analyzeGiftMomentum({
     comments: currentCommentsForLayer,
     giftUsers: giftUsersForSg,
@@ -3503,7 +3503,8 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     officialGiftHistory: officialGiftHistoryForAnalytics,
     giftContributionRanking: giftContributionRankingForAnalytics,
     adContributionRanking: adContributionRankingForAnalytics,
-    programStats: opts.officialEventDomBundle?.programStats || null
+    programStats: opts.officialEventDomBundle?.programStats || null,
+    officialPointsSnapshot: opts.officialPointsSnapshot || null
   }, {
     broadcasterUserId
   });
@@ -3539,6 +3540,16 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   });
   const giftMomentNextLines = giftMomentsAnalysis && giftMomentsAnalysis.axisOk ? buildGiftMomentNextActions(giftMomentsAnalysis.summary) : [];
   yield;
+  const influenceMomentsHtml = renderInfluenceMomentSection(analyzeInfluenceMoments({
+    platformId: view ? view.id : 'niconico',
+    comments: allCommentsRaw,
+    influenceCache: opts.influenceCache,
+    followerSamples: opts.followerSamples,
+    endedAtMs: opts.followerEndedAtMs,
+    broadcasterUserId,
+    now: Date.now(),
+  }), { maskShare, identiconResolver });
+  yield;
   const adObservedHtml = view && view.hide.has('mkt-ad-observed') ? '' : sectionAdObserved(
     opts.adObservations,
     adContributionRankingForAnalytics,
@@ -3566,8 +3577,8 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     liveId: r.liveId,
     comments: currentCommentsForLayer,
     samples: sessionSummaryRows,
-    visitorCount: opts.officialEventDomBundle?.programStats?.watchCount ?? null,
-    officialCommentCount: opts.officialEventDomBundle?.programStats?.commentCount ?? null
+    watchPageVisitorCount: opts.officialEventDomBundle?.programStats?.watchCount ?? null,
+    watchPageCommentCount: opts.officialEventDomBundle?.programStats?.commentCount ?? null
   }, {
     broadcasterUserId
   });
@@ -3600,6 +3611,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     giftContributionRanking: giftContributionRankingForAnalytics,
     adContributionRanking: adContributionRankingForAnalytics,
     programStats: opts.officialEventDomBundle?.programStats || null,
+    officialPoints: nicoOfficialPoints,
     eventRanking: opts.eventRanking || null
   });
 
@@ -3630,6 +3642,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     { id: 'mkt-participation-lead', label: '来場とコメント参加' },
     { id: 'mkt-viewer-retention', label: '視聴維持率（最後まで見たか）' },
     { id: 'mkt-gift-moments', label: 'ギフトの瞬間' },
+    { id: 'mkt-influence-moments', label: '影響力のある人のコメント' },
     { id: 'mkt-ad-observed', label: '広告の気づいた時刻' },
     { id: 'mkt-data-summary', label: 'マーケ総合サマリ' },
     { id: 'mkt-audience-gap', label: '来場→コメント変換率' },
@@ -3724,26 +3737,26 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   const estimatedViewerSpendDisps = (() => {
     if (!view) {
       const nicoGiftPts =
-        positiveMarketingNumber(opts.officialEventDomBundle?.programStats?.giftPoints) ||
+        positiveMarketingNumber(nicoOfficialPoints.giftPoints) ||
         positiveMarketingNumber(giftMomentum?.totals?.totalPoints);
       const nicoTh = formatStreamerTakeHomeDisplay('niconico', null);
       return [...formatEstimatedViewerSpendDisplays(estimateNiconicoGiftSpendJpy(nicoGiftPts)),
         { key: nicoTh.key, label: nicoTh.label, text: nicoTh.text, title: nicoTh.title, note: nicoTh.note, sourceUrl: '', asOf: '' }];
     }
-    const viewer = formatEstimatedViewerSpendDisplays(estimateViewerSpendFromComments(view.id, commentsRaw));
+    const viewer = formatEstimatedViewerSpendDisplays(estimateViewerSpendFromComments(view.id, allCommentsRaw));
     // 配信者の受取（推定）。公式の率・単価があるサービス(YouTube・Kick・Twitch)だけ金額、ほかは理由つきの「—」(v0.1.2227)
     if (!MARKETING_TAKE_HOME_PLATFORMS.has(view.id)) return viewer;
-    const th = formatStreamerTakeHomeDisplay(view.id, estimateStreamerTakeHomeFromComments(view.id, commentsRaw));
+    const th = formatStreamerTakeHomeDisplay(view.id, estimateStreamerTakeHomeFromComments(view.id, allCommentsRaw));
     return [...viewer, { key: th.key, label: th.label, text: th.text, title: th.title, note: th.note, sourceUrl: th.sourceUrl, asOf: th.asOf }];
   })();
   // v0.1.2207: 前回までの配信との応援の比較(同じサービスの直近 4 配信まで・同じ式)。重い書き出しでは計算しない。
   const supportCompare = view && opts.slimForHeavyExport !== true
-    ? buildSupportCompareRows(view.id, commentsRaw, pastBroadcasts)
+    ? buildSupportCompareRows(view.id, allCommentsRaw, pastBroadcasts)
     : null;
   yield;
   const supportArrivalHtml = sectionSupportArrivalHtml({
     platformId: view ? view.id : 'niconico',
-    comments: commentsRaw,
+    comments: allCommentsRaw,
     giftEvents: view ? [] : giftEventsForAnalytics,
     startedAtMs: typeof opts.programStartAtMs === 'number' ? opts.programStartAtMs : undefined,
     maskShare,
@@ -3753,26 +3766,29 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   const speechReactionHtml = sectionSpeechReactionHtml({
     platformId: view ? view.id : 'niconico',
     speechLog: opts.speechLog,
-    comments: commentsRaw,
+    comments: allCommentsRaw,
     giftEvents: view ? [] : giftEventsForAnalytics,
     maskShare,
   });
   yield;
   const atmosphereHtml = yield* sectionAtmosphereBalanceSteps(commentsForSeries, {
     maskShare,
+    // 時間帯の区切りは配信開始から(vpos は vposBaseTime から数える・lib/vposBase.js)
+    vposBaseAtMs: opts.vposBaseAtMs,
+    programBeginAtMs: opts.programStartAtMs,
     imageDataUrlMap: opts.yukkuriImageDataUrlMap,
   });
   yield;
   const contentKind = String(opts.contentKind || /** @type {{ contentKind?: string }|null} */ (pageFacts)?.contentKind || '').trim();
   const officialGiftPtsRaw = !view
-    ? (positiveMarketingNumber(opts.officialEventDomBundle?.programStats?.giftPoints) ||
+    ? (positiveMarketingNumber(nicoOfficialPoints.giftPoints) ||
       positiveMarketingNumber(opts.officialGiftPts))
     : positiveMarketingNumber(opts.officialGiftPts);
   const operatorModel = buildOperatorReportModel({
     liveId: r.liveId,
     platformId: view ? view.id : 'niconico',
     contentKind,
-    comments: commentsRaw,
+    comments: allCommentsRaw,
     pastBroadcasts,
     // 同じ配信者の配信だと確かめられた過去の配信(「今回は見かけなかった人」はこれだけで数える)。
     pastSameBroadcasterLiveIds: Array.isArray(opts.pastSameBroadcasterLiveIds) ? opts.pastSameBroadcasterLiveIds : undefined,
@@ -3780,7 +3796,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     pageCount,
     visitorCount: view ? undefined : (audienceGap && audienceGap.totalVisitors > 0 ? audienceGap.totalVisitors : opts.visitorCount),
     concurrentPeak: concurrentPeak && Number(concurrentPeak.peakValue) > 0 ? concurrentPeak.peakValue : undefined,
-    viewerSurge: view ? viewerSurgeReportSummary({ platformId: view.id, sessionRows: sessionSummaryRows, comments: commentsRaw }) : null,
+    viewerSurge: view ? viewerSurgeReportSummary({ platformId: view.id, sessionRows: sessionSummaryRows, comments: allCommentsRaw }) : null,
     officialGiftPts: officialGiftPtsRaw || undefined,
     relatedChip: opts.relatedChip || null,
     videoThreads: Array.isArray(opts.videoThreads) ? opts.videoThreads : [],
@@ -3788,13 +3804,15 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     broadcasterUserId,
     broadcasterName: String(opts.broadcasterName || ''),
     liveIcons: opts.liveIcons && typeof opts.liveIcons === 'object' ? opts.liveIcons : undefined,
+    // 2026-12-17: 「よく書いてくれた人」に、分かっているコメントした人の登録者数・フォロワー数を出す
+    influenceCache: opts.influenceCache,
   });
   yield;
   let bodyHtml = `${atmosphereHtml}\n${supportArrivalHtml ? `${supportArrivalHtml}\n` : ''}${speechReactionHtml ? `${speechReactionHtml}\n` : ''}__NL_TOC_PLACEHOLDER__
-${sectionHeroCard(r, broadcastNarrative?.summaryLine || '', maskShare, view ? null : audienceGap) + (view ? sectionPlatformDedicatedHtml(commentsRaw, view, pageCount, pageFacts, { estimatedSpends: estimatedViewerSpendDisps, supportCompare, ...(videoChapterWord ? { programWord: videoChapterWord } : {}) }) + sectionSupportFlowHtml(commentsRaw, view, { maskShare }) + sectionStreamerMomentsHtml(commentsRaw, view, sessionSummaryRows, pageCount) : '')}
+${sectionHeroCard(r, broadcastNarrative?.summaryLine || '', maskShare, view ? null : audienceGap) + (view ? sectionPlatformDedicatedHtml(allCommentsRaw, view, pageCount, pageFacts, { estimatedSpends: estimatedViewerSpendDisps, supportCompare, ...(videoChapterWord ? { programWord: videoChapterWord } : {}) }) + sectionSupportFlowHtml(allCommentsRaw, view, { maskShare }) + sectionStreamerMomentsHtml(allCommentsRaw, view, sessionSummaryRows, pageCount) : '')}
 ${idWrap('mkt-kpi', sectionKpi(r, view ? null : audienceGap, followerSeries, view ? [] : estimatedViewerSpendDisps))}
 ${view ? sectionPlatformSummaryHtml(r, view, concurrentSeries, concurrentPeak, pageCount) : sectionMarketingDataSummary(marketingDataSummary)}
-${view ? sectionParticipationForPlatform(r, view, pageCount) : sectionAudienceParticipationLead(audienceGap, r, supportParticipation)}${view ? sectionViewerSurgeHtml({ platformId: view.id, concurrentLabel: view.concurrentLabel, sessionRows: sessionSummaryRows, comments: commentsRaw }) : ''}
+${view ? sectionParticipationForPlatform(r, view, pageCount) : sectionAudienceParticipationLead(audienceGap, r, supportParticipation)}${view ? sectionViewerSurgeHtml({ platformId: view.id, concurrentLabel: view.concurrentLabel, sessionRows: sessionSummaryRows, comments: allCommentsRaw }) : ''}
 ${view && view.hide.has('mkt-audience-gap') ? '' : sectionAudienceEngagementGap(audienceGap, r)}`;
   yield;
   bodyHtml += `
@@ -3839,7 +3857,7 @@ ${view && view.hide.has('mkt-supporter-power') ? '' : sectionSupporterPowerDiagn
 ${idWrap('mkt-thumb-grid', sectionUsersWithThumbnails(r, maskShare, identiconResolver, broadcasterUserId, view))}`;
   yield;
   bodyHtml += `
-${view && view.hide.has('mkt-gift-moments') ? '' : idWrap('mkt-gift-moments', sectionGiftMoments(giftMomentsAnalysis, giftMomentNextLines, maskShare, identiconResolver, view))}
+${view && view.hide.has('mkt-gift-moments') ? '' : idWrap('mkt-gift-moments', sectionGiftMoments(giftMomentsAnalysis, giftMomentNextLines, maskShare, identiconResolver, view))}${influenceMomentsHtml ? `\n${idWrap('mkt-influence-moments', influenceMomentsHtml)}` : ''}
 ${view && view.hide.has('mkt-gift-deep') ? '' : sectionGiftMomentum(giftMomentum, maskShare, identiconResolver)}
 ${view && view.hide.has('mkt-gift-ledger') ? '' : sectionGiftThrowLedger(giftThrowLedger, maskShare, identiconResolver, view)}`;
   yield;
@@ -3883,7 +3901,9 @@ ${typeof opts.htmlReportHtml === 'string' ? sectionHtmlReportChapter(opts.htmlRe
   // 配信者プロフィールカード（名前リンク＋アイコン＋LV＋プロフィール/欲しいものリスト等）。
   // 取得できた項目だけ表示。未取得なら空＝カードごと省略。
   const broadcasterProfileCardHtml = buildBroadcasterProfileMarketingCardHtml(
-    opts?.broadcasterProfile ?? null
+    opts?.broadcasterProfile ?? null,
+    // フォロワー数の呼び方を横の欄・KPI と同じサービスの言葉にする(YouTube=チャンネル登録者・ミクチャ=ファン・ツイキャス=サポーター)
+    { platformId: view ? view.id : 'niconico' }
   );
 
   yield;
@@ -4447,7 +4467,7 @@ function sectionKpi(r, gap, followerSeries, estimatedSpends) {
     // v0.1.2263: 7日を超える幅は「配信時間 N分」「ピーク分 N分目」を出さない(何百万分になる)。期間を年・日で
     spanKpi.long
       ? { label: 'コメントの期間', value: spanKpi.value, icon: '⏱️' }
-      : { label: '配信時間', value: `${r.durationMinutes} 分`, icon: '⏱️' },
+      : { label: '記録できた区間の長さ', value: `${r.durationMinutes} 分`, icon: '⏱️' }, // 最初と最後の記録コメントの間(HTML レポートと同じ名前)
     ...(spanKpi.long ? [] : [{ label: 'ピーク分', value: `${r.peakMinute} 分目`, sub: `${r.peakMinuteCount} コメント`, icon: '🔥' }])
   );
   // 値の無い「—」のカードは後ろへ(いちばん見たい数字を先に)
@@ -4561,17 +4581,6 @@ function sectionSegment(r) {
 <svg viewBox="0 0 200 200" class="mkt-pie">${paths}</svg>
 <div class="mkt-seg-legend">${legend}</div>
 </div></section>`;
-}
-
-/**
- * accountStatus（2=プレミアム / 1=一般）から会員種別バッジ HTML を返す。不明は空。
- * @param {number|undefined} accountStatus
- * @returns {string}
- */
-function memberAccountBadgeHtml(accountStatus) {
-  if (accountStatus === 2) return '<span class="mkt-acct-badge mkt-acct-badge--prem">プレミアム</span>';
-  if (accountStatus === 1) return '<span class="mkt-acct-badge mkt-acct-badge--reg">一般</span>';
-  return '';
 }
 
 /**

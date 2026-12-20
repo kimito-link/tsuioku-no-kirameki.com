@@ -2,6 +2,9 @@
 // @layer L0 — 純粋計算（ブラウザ グローバル API 直接参照禁止。渡された要素オブジェクトのみ読む）
 
 import { safeHttpUrl } from '../htmlText.js';
+import { JA_COMPOUND_COUNT_SOURCE, parseJaCompoundCount } from '../jaCompoundCount.js';
+import { ytMembershipEventFromHeader } from './ytMembershipEvent.js';
+import { parseYtMembershipGiftCount } from './ytMembershipGift.js';
 
 const BASE64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
@@ -25,6 +28,8 @@ const CURRENCY_PREFIX_MAP = [
   ['₱', 'PHP'],
   ['₫', 'VND'],
   ['฿', 'THB'],
+  // イスラエル(Super Chat の対象国)。ja・en-US とも「₪1,234.50」、he-IL は「‏1,234.50 ‏₪」(Intl.NumberFormat で確認)
+  ['₪', 'ILS'],
 ];
 
 /**
@@ -123,7 +128,8 @@ export function localeAmountNumber(raw) {
  * @returns {{ amount: number, currency: string }}
  */
 export function parsePurchaseAmount(raw) {
-  const s = String(raw || '').replace(/\u00a0/g, ' ').trim();
+  // 右から左の言語(ヘブライ語・アラビア語)は金額と記号の前に向きの印(U+200F 等)が付く
+  const s = String(raw || '').replace(/\u00a0/g, ' ').replace(/[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g, '').trim();
   if (!s) return { amount: 0, currency: '' };
 
   let currency = '';
@@ -315,6 +321,11 @@ export function extractYtWatchConcurrentViewersFromText(rawText) {
 
   // 数字は「3桁区切り」か「9桁まで」だけ(長い数字の連なりを1つの数と読み違えない・2026-11-03 実機で 12,345,678,901,234… と出た)
   const NUM = '(?<![0-9,.])((?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,9})(?:\\.[0-9]+)?)';
+  // 「1万2345 人が視聴中」は丸ごと読む(下の「2345」だけにしない)。
+  const jaCompound = parseJaCompoundCount(
+    normalized.match(new RegExp(`(${JA_COMPOUND_COUNT_SOURCE})\\s*人(?:が)?\\s*視聴中`))?.[1],
+  );
+  if (jaCompound) return jaCompound.value <= YT_MAX_PLAUSIBLE_VIEWERS ? jaCompound.value : null;
   const jaMatch = normalized.match(new RegExp(`${NUM}\\s*(万|億)?\\s*人(?:が)?\\s*視聴中`));
   if (jaMatch) {
     const base = Number.parseFloat(jaMatch[1].replace(/,/g, ''));
@@ -388,7 +399,10 @@ function extractChannelId(el, name) {
  *   amount: number,
  *   currency: string,
  *   badges: string[],
- *   ts: string
+ *   ts: string,
+ *   subEvent?: 'sub' | 'resub',
+ *   subMonths?: number,
+ *   giftCount?: number
  * } | null}
  */
 export function parseYtChatElement(el) {
@@ -434,9 +448,18 @@ export function parseYtChatElement(el) {
       text = extractMessageTextWithEmoji(msgEl);
     }
 
+    // 加入とメンバー歴(マイルストーン)は同じ renderer。上の行(#header-primary-text)が空なら加入(ytMembershipEvent.js)
+    /** @type {{ subEvent?: 'sub' | 'resub', subMonths?: number }} */
+    let memberEvent = {};
+    let memberHead = '';
+    if (kind === 'membership') {
+      memberHead = extractMessageTextWithEmoji(el.querySelector?.('#header-primary-text')).replace(/\s+/g, ' ').trim();
+      memberEvent = ytMembershipEventFromHeader(memberHead);
+    }
+
     if (!text && kind === 'membership') {
-      const subEl = el.querySelector?.('#header-subtext, #header-primary-text');
-      text = extractMessageTextWithEmoji(subEl);
+      // 一言の無いメンバー歴は「メンバー歴 N か月」、加入は歓迎の一文(下の行は段階の名前なのでメンバー歴には使わない)
+      text = memberHead || extractMessageTextWithEmoji(el.querySelector?.('#header-subtext'));
     } else if (!text && kind === 'membership_gift') {
       const giftEl = el.querySelector?.('#primary-text, #header-primary-text');
       text = extractMessageTextWithEmoji(giftEl);
@@ -466,6 +489,12 @@ export function parseYtChatElement(el) {
         giftName = sent ? sent[1].trim() : '';
       }
     }
+
+    // まとめて贈ったメンバーシップギフトの件数(「10 件の…ギフトを贈りました」)。読めなければ付けない=1件(ytMembershipGift.js)
+    const giftCount = kind === 'membership_gift'
+      ? parseYtMembershipGiftCount(text) ||
+        parseYtMembershipGiftCount(el.querySelector?.('#primary-text, #header-primary-text')?.textContent)
+      : 0;
 
     let amount = 0;
     let currency = '';
@@ -503,6 +532,8 @@ export function parseYtChatElement(el) {
       badges,
       ts,
       ...(kind === 'yt_gift' ? { giftName, giftImageUrl } : {}),
+      ...(kind === 'membership' ? memberEvent : {}),
+      ...(giftCount > 0 ? { giftCount } : {}),
     };
   } catch {
     return null;

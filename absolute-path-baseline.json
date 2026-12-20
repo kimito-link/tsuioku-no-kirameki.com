@@ -232,12 +232,6 @@
       "count": 1
     },
     {
-      "file": "app/dist/live-view.js",
-      "kind": "windows-drive",
-      "pathHash": "c3dd67d10ad102782b807085ce59dad22937b854292a762fd884028a22a5b0fa",
-      "count": 1
-    },
-    {
       "file": "bug-investigation-handoff-DESIGN.md",
       "kind": "windows-drive",
       "pathHash": "5825146c0f00ed70d7f2d5b5b6ad91c8e7a7d188e4936f6e23a0a2076f4d40c5",
@@ -1018,12 +1012,6 @@
       "count": 1
     },
     {
-      "file": "extension-youtube/src/ww-content-entry.js",
-      "kind": "unix-root",
-      "pathHash": "3e44fb009899c0f900c1e74cd803b171d70a5d799d2cc933898d78e8d5fc17ca",
-      "count": 1
-    },
-    {
       "file": "extension-youtube/venue-inline.js",
       "kind": "windows-drive",
       "pathHash": "a14785056cca94cc809a5124013a116c895fe26105f27f6d5990d8020080fad5",
@@ -1048,39 +1036,15 @@
       "count": 1
     },
     {
-      "file": "extension/dist/marketing-export.js",
-      "kind": "windows-drive",
-      "pathHash": "c3dd67d10ad102782b807085ce59dad22937b854292a762fd884028a22a5b0fa",
-      "count": 1
-    },
-    {
       "file": "extension/dist/popup.js",
       "kind": "unc",
       "pathHash": "d5575b526f180a1db6bb580b075b5ef2bdb6409d8642da9272a793abc2d42a4e",
       "count": 1
     },
     {
-      "file": "extension/dist/popup.js",
-      "kind": "windows-drive",
-      "pathHash": "c3dd67d10ad102782b807085ce59dad22937b854292a762fd884028a22a5b0fa",
-      "count": 1
-    },
-    {
       "file": "extension/dist/venue.js",
       "kind": "windows-drive",
       "pathHash": "2159fb59a76766df0552ffe120132e6beb7940de1fe307104e0fafcac8f4d88d",
-      "count": 1
-    },
-    {
-      "file": "extension/dist/yt-background.js",
-      "kind": "unix-root",
-      "pathHash": "2840d0d2a8f227dd256e723464d9515383896ed581a3c3c9d2302c136e7d9993",
-      "count": 1
-    },
-    {
-      "file": "extension/dist/yt-comeview.js",
-      "kind": "unix-root",
-      "pathHash": "2d5782b38879b68d97aeb7fd3d44eba1e54235a99396a5e612a531d1496e48aa",
       "count": 1
     },
     {
@@ -1096,60 +1060,12 @@
       "count": 1
     },
     {
-      "file": "extension/dist/yt-marketing-export.js",
-      "kind": "unix-root",
-      "pathHash": "2d5782b38879b68d97aeb7fd3d44eba1e54235a99396a5e612a531d1496e48aa",
-      "count": 1
-    },
-    {
-      "file": "extension/dist/yt-marketing-export.js",
-      "kind": "windows-drive",
-      "pathHash": "c3dd67d10ad102782b807085ce59dad22937b854292a762fd884028a22a5b0fa",
-      "count": 1
-    },
-    {
-      "file": "extension/dist/yt-mx-content.js",
-      "kind": "windows-drive",
-      "pathHash": "2b5692df3fc0338588e2c544dcd6de461bcb371547276cdbd40dbdf1a1cd0198",
-      "count": 2
-    },
-    {
       "file": "extension/dist/yt-sidepanel.js",
       "kind": "unc",
       "pathHash": "d5575b526f180a1db6bb580b075b5ef2bdb6409d8642da9272a793abc2d42a4e",
       "count": 1
     },
     {
-      "file": "extension/dist/yt-sidepanel.js",
-      "kind": "unix-root",
-      "pathHash": "2d5782b38879b68d97aeb7fd3d44eba1e54235a99396a5e612a531d1496e48aa",
-      "count": 1
-    },
-    {
-      "file": "extension/dist/yt-sidepanel.js",
-      "kind": "windows-drive",
-      "pathHash": "c3dd67d10ad102782b807085ce59dad22937b854292a762fd884028a22a5b0fa",
-      "count": 1
-    },
-    {
-      "file": "extension/dist/yt-tc-content.js",
-      "kind": "windows-drive",
-      "pathHash": "19898b9a4aff22641079c78f6762f437935c5ea0faa57c9aabe9764887af8680",
-      "count": 1
-    },
-    {
-      "file": "extension/dist/yt-tc-content.js",
-      "kind": "windows-drive",
-      "pathHash": "2b5692df3fc0338588e2c544dcd6de461bcb371547276cdbd40dbdf1a1cd0198",
-      "count": 2
-    },
-    {
-      "file": "extension/dist/yt-venue-inline.js",
-      "kind": "unix-root",
-      "pathHash": "2d5782b38879b68d97aeb7fd3d44eba1e54235a99396a5e612a531d1496e48aa",
-      "count": 1
-    },
-    {
       "file": "extension/dist/yt-venue-inline.js",
       "kind": "windows-drive",
       "pathHash": "2159fb59a76766df0552ffe120132e6beb7940de1fe307104e0fafcac8f4d88d",
@@ -1157,20 +1073,8 @@
     },
     {
       "file": "extension/dist/yt-venue.js",
-      "kind": "unix-root",
-      "pathHash": "2d5782b38879b68d97aeb7fd3d44eba1e54235a99396a5e612a531d1496e48aa",
-      "count": 1
-    },
-    {
-      "file": "extension/dist/yt-venue.js",
       "kind": "windows-drive",
       "pathHash": "2159fb59a76766df0552ffe120132e6beb7940de1fe307104e0fafcac8f4d88d",
-      "count": 1
-    },
-    {
-      "file": "extension/dist/yt-ww-content.js",
-      "kind": "unix-root",
-      "pathHash": "2840d0d2a8f227dd256e723464d9515383896ed581a3c3c9d2302c136e7d9993",
       "count": 1
     },
     {
@@ -2424,31 +2328,13 @@
     {
       "file": "src/lib/platform/eventStandingParsers.js",
       "kind": "unix-root",
-      "pathHash": "2d5782b38879b68d97aeb7fd3d44eba1e54235a99396a5e612a531d1496e48aa",
-      "count": 1
-    },
-    {
-      "file": "src/lib/platform/eventStandingParsers.js",
-      "kind": "unix-root",
       "pathHash": "50dc4ebabd0a8c8c040ab7d3844058047892276b53b7eef98591f97da7c3be03",
-      "count": 1
-    },
-    {
-      "file": "src/lib/platform/eventStandingParsers.js",
-      "kind": "unix-root",
-      "pathHash": "c6f293366185bf94486c5f1772362aacdac005672f13b931a8efb20169815677",
       "count": 1
     },
     {
       "file": "src/lib/platform/followerCountSample.js",
       "kind": "unc",
       "pathHash": "7e4220523f6e68b142d67d35d708f8ebb62bbf58280ef2b05ff3a010708e190c",
-      "count": 1
-    },
-    {
-      "file": "src/lib/platform/followerCountSample.js",
-      "kind": "unix-root",
-      "pathHash": "3e44fb009899c0f900c1e74cd803b171d70a5d799d2cc933898d78e8d5fc17ca",
       "count": 1
     },
     {
@@ -2539,18 +2425,6 @@
       "file": "src/lib/voiceStageTiming.js",
       "kind": "unix-root",
       "pathHash": "f688605755f5efd6c4b0f5cc9131bedb48fd2d1e8aeb186496f3c3477afd60d3",
-      "count": 1
-    },
-    {
-      "file": "src/lib/whowatch/wwParse.js",
-      "kind": "unix-root",
-      "pathHash": "2840d0d2a8f227dd256e723464d9515383896ed581a3c3c9d2302c136e7d9993",
-      "count": 1
-    },
-    {
-      "file": "src/lib/whowatch/wwParse.js",
-      "kind": "unix-root",
-      "pathHash": "3e44fb009899c0f900c1e74cd803b171d70a5d799d2cc933898d78e8d5fc17ca",
       "count": 1
     },
     {

@@ -81,6 +81,37 @@ export function wwUserProfileUrl(userId) {
   return /^\d{1,20}$/.test(id) ? `${WW_API_ORIGIN}/users/${id}/profile` : '';
 }
 
+/**
+ * プロフィールの follower_count。聞いた番号と違う応答は捨てる。
+ * @param {unknown} json
+ * @param {unknown} userId
+ * @returns {number | null}
+ */
+export function followerCountFromWwProfile(json, userId) {
+  const o = json && typeof json === 'object' ? /** @type {Record<string, unknown>} */ (json) : null;
+  if (!o) return null;
+  if (String(o.user_id ?? '') !== String(userId || '')) return null;
+  return wwFollowerInt(o.follower_count);
+}
+
+/**
+ * コメントの人オブジェクトに follower_count があるときだけ。無ければ null(数は作らない)。
+ * @param {unknown} user
+ * @returns {number | null}
+ */
+export function followerCountFromWwUser(user) {
+  const o = user && typeof user === 'object' ? /** @type {Record<string, unknown>} */ (user) : null;
+  if (!o || !Object.prototype.hasOwnProperty.call(o, 'follower_count')) return null;
+  return wwFollowerInt(o.follower_count);
+}
+
+/** @param {unknown} value */
+function wwFollowerInt(value) {
+  return Number.isInteger(value) && /** @type {number} */ (value) >= 0 && /** @type {number} */ (value) <= 2_000_000_000
+    ? /** @type {number} */ (value)
+    : null;
+}
+
 /** API の URL として通してよいか(バックグラウンドが代わりに読むとき) @param {unknown} url */
 export function isWwApiUrl(url) {
   const u = String(url || '');

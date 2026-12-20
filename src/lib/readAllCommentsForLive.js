@@ -12,10 +12,13 @@
  */
 
 import { readChunkedComments } from './commentChunkStore.js';
-import { commentsStorageKey } from './storageKeys.js';
+import { commentsStorageKey, watchSnapshotStorageKey } from './storageKeys.js';
+import { correctBeginBasedVposRowsForSnapshot } from './vposBase.js';
 import { TAIL_MAX_ROWS, tailStorageKey } from './commentTailBuffer.js';
 import { mergeTailRowsIntoDisplay } from './mergeTailRowsIntoDisplay.js';
 import { parseArrivalCommentText } from './parseArrivalComment.js';
+import { ytExportRowsAtPostedTime } from './youtube/ytPostedAt.js';
+import { isSwBackfillStagedForLive, swBackfillSpillRows, swBackfillStagedKey, swBackfillStagedSpillKeys } from './swBackfillStaging.js';
 
 /** 書き出しの本体読み。視聴中は組み立てに数秒かかることがある。短い時間切れでテールだけに落ちない。 */
 export const EXPORT_COMMENT_READ_TIMEOUT_MS = 20_000;
@@ -56,7 +59,80 @@ export function normalizeTailRowsForDisplay(rows, lv, nowMs) {
 }
 
 /**
- * 放送の全コメントを多段ソースで読む。優先: IDB → chrome.storage チャンク → テール連結。
+ * 取り置き(nls_swbf_staged_<lv>)の行を表示用の行へ足す。読むだけで書かない。
+ *   取り置きは、その配信のページを開いたタブ(記録中)が記録へ畳み込むまで記録に無い。ch… のタブが次の枠へ
+ *   移ると前の枠のページは開かれないので、書き出し・HTML レポートに出ないままだった。畳み込むのは今までどおり
+ *   記録中のタブだけ(記録の書き手を増やさない)。読む側は重ねて見せるだけ。
+ *   取り置きは記録のどこと重なるか分からない(SW の遡り取得・畳み込みの最中は両方にある)ので全件と突き合わせる。
+ * @param {unknown[]} rows 本体(+テール)の行
+ * @param {unknown} staged 取り置きの値(chrome.storage の生の値)
+ * @param {string} lv
+ * @param {number} nowMs
+ * @returns {unknown[]}
+ */
+export function mergeStagedRowsIntoDisplay(rows, staged, lv, nowMs) {
+  if (!isSwBackfillStagedForLive(staged, lv)) return rows;
+  const lid = String(lv || '').trim().toLowerCase();
+  const raw = /** @type {{ rows: unknown[] }} */ (staged).rows;
+  // テールの番号(nls_tail_<lv>_<i>)と重ならない仮の番号にする。
+  const withIds = raw.map((r, i) =>
+    r && typeof r === 'object' && !(/** @type {any} */ (r).id) ? { ...r, id: `nls_swbf_${lid}_${i}` } : r
+  );
+  const add = normalizeTailRowsForDisplay(withIds, lv, nowMs);
+  return mergeTailRowsIntoDisplay(Array.isArray(rows) ? rows : [], add, { liveId: lv, lookbackAll: true });
+}
+
+/** @param {unknown} r */
+const commentNoOf = (r) => (r && typeof r === 'object' ? String(/** @type {any} */ (r).commentNo ?? '').trim() : '');
+
+/**
+ * 取り置きを重ね、読んだ行の時刻を vpos の基準で読み直す(保存は書き換えない・lib/vposBase.js)。
+ *   取り置きと視聴スナップショット(その番組の vposBaseTime・開始)は1回の読みでまとめて取る。
+ * @param {string} lv
+ * @param {unknown[]} rows
+ * @param {(keys: string[]) => Promise<Record<string, unknown>>} getMany
+ * @param {number} nowMs
+ */
+async function withStagedRows(lv, rows, getMany, nowMs) {
+  const key = swBackfillStagedKey(lv);
+  const snapKey = watchSnapshotStorageKey(lv);
+  /** @type {Record<string, unknown>} */
+  let bag = {};
+  try {
+    bag = (await getMany([key, snapKey])) || {};
+  } catch {
+    return rows; // 取り置きは任意(読めなければ本体のみ)
+  }
+  const merged = await mergeStagedFromBag(lv, rows, bag[key], getMany, nowMs);
+  return correctBeginBasedVposRowsForSnapshot(merged, bag[snapKey], lv);
+}
+
+/**
+ * @param {string} lv
+ * @param {unknown[]} rows
+ * @param {unknown} staged
+ * @param {(keys: string[]) => Promise<Record<string, unknown>>} getMany
+ * @param {number} nowMs
+ */
+async function mergeStagedFromBag(lv, rows, staged, getMany, nowMs) {
+  try {
+    // 本体の 30,000 行からあふれた古い行(spill の鍵)も、古い順に本体の前へつないで重ねる。
+    const spillKeys = isSwBackfillStagedForLive(staged, lv) ? swBackfillStagedSpillKeys(staged, lv) : [];
+    if (!spillKeys.length) return mergeStagedRowsIntoDisplay(rows, staged, lv, nowMs);
+    const spillBag = (await getMany(spillKeys)) || {};
+    const spillRows = spillKeys.flatMap((k) => swBackfillSpillRows(spillBag[k], lv));
+    // spill へ移した後に同じ番号がもう一度取り置かれていたら、新しい側(本体)の1行だけにする。
+    const baseNos = new Set(/** @type {{ rows: unknown[] }} */ (staged).rows.map(commentNoOf).filter(Boolean));
+    const older = spillRows.filter((r) => { const no = commentNoOf(r); if (!no) return true; if (baseNos.has(no)) return false; baseNos.add(no); return true; });
+    const all = older.concat(/** @type {{ rows: unknown[] }} */ (staged).rows);
+    return mergeStagedRowsIntoDisplay(rows, { .../** @type {object} */ (staged), rows: all }, lv, nowMs);
+  } catch {
+    return rows; // 取り置きは任意(読めなければ本体のみ)
+  }
+}
+
+/**
+ * 放送の全コメントを多段ソースで読む。優先: IDB → chrome.storage チャンク → テール連結(+取り置き)。
  *
  * @param {string} lv lv123...
  * @param {{
@@ -73,7 +149,7 @@ export async function readAllCommentsForLive(lv, deps) {
   const { readAllFromCommentDb, getMany, nowMs } = deps;
   // IDB に当該 live のデータがあれば最優先（SW 集約書きの正本）。
   const fromDb = await readAllFromCommentDb(lv);
-  if (Array.isArray(fromDb) && fromDb.length) return fromDb;
+  if (Array.isArray(fromDb) && fromDb.length) return withStagedRows(lv, fromDb, getMany, nowMs);
   const mainKey = commentsStorageKey(lv);
   /** @type {unknown[]} */
   let rows = [];
@@ -95,7 +171,7 @@ export async function readAllCommentsForLive(lv, deps) {
   } catch {
     /* テールは任意（取れなければ本体のみ） */
   }
-  return rows;
+  return withStagedRows(lv, rows, getMany, nowMs);
 }
 
 /**
@@ -177,5 +253,7 @@ export async function readCommentsForExport(lv, deps) {
   }
   // 視聴中の画面用テール(最新2000件)より、保存した本体の長い方を正本にする。短い方で上書きしない。
   const body = stored.rows.length >= dbRows.length ? stored.rows : dbRows;
-  return assembleExportComments(body, stored.tail, lv);
+  // アーカイブのチャットのリプレイの行は書かれた時刻にする(YouTube 版の横の欄の「💾 HTML」・ニコ生の行は触らない)
+  const rows = await withStagedRows(lv, assembleExportComments(body, stored.tail, lv), getMany, nowMs);
+  return ytExportRowsAtPostedTime(rows);
 }

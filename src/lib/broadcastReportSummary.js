@@ -8,7 +8,8 @@
  *     `{ capturedAt: number, text: string, userId: string|null, selfPosted?: any }`。
  */
 
-import { isNiconicoAnonymousUserId } from './nicoAnonymousDisplay.js';
+import { isStoredComment184 } from './nicoAnonymousDisplay.js';
+import { summarizeViewerCommentPace } from './viewerCommentPace.js';
 
 /**
  * @typedef {{
@@ -18,19 +19,6 @@ import { isNiconicoAnonymousUserId } from './nicoAnonymousDisplay.js';
  *   selfPosted?: any
  * }} ReportCommentInput
  */
-
-/**
- * @param {unknown} v
- * @returns {number|null}
- */
-function toFiniteNumberOrNull(v) {
-  if (typeof v === 'number' && Number.isFinite(v) && v > 0) return v;
-  if (typeof v === 'string' && v.trim()) {
-    const n = Number(v);
-    if (Number.isFinite(n) && n > 0) return n;
-  }
-  return null;
-}
 
 /**
  * @param {{ snapshot?: { broadcasterLevel?: number|null } | null, comments: ReportCommentInput[] }} input
@@ -51,25 +39,13 @@ export function summarizeBroadcastTiming(input) {
   const broadcasterLevel =
     typeof lvRaw === 'number' && Number.isFinite(lvRaw) && lvRaw > 0 ? lvRaw : null;
 
-  /** @type {number|null} */
-  let first = null;
-  /** @type {number|null} */
-  let last = null;
-  let validCount = 0;
-  for (const c of comments) {
-    const at = toFiniteNumberOrNull(c?.capturedAt);
-    if (at == null) continue;
-    validCount += 1;
-    if (first == null || at < first) first = at;
-    if (last == null || at > last) last = at;
-  }
-
-  const durationMs = first != null && last != null ? last - first : 0;
+  // 区間と CPM はマーケ分析と同じ決まり（viewerCommentPace.js）。来場通知・ギフト・空の行は数えない。
+  const pace = summarizeViewerCommentPace(comments);
+  const first = pace.firstCapturedAt;
+  const last = pace.lastCapturedAt;
+  const durationMs = pace.durationMs;
   const durationMinutes = durationMs / 60_000;
-  const commentsPerMinute =
-    durationMinutes > 0 && validCount > 1
-      ? Math.round((validCount / durationMinutes) * 100) / 100
-      : 0;
+  const commentsPerMinute = pace.commentsPerMinute;
 
   return {
     broadcasterLevel,
@@ -145,8 +121,9 @@ export function summarizeIdentifierStats(comments) {
     if (c?.selfPosted) self += 1;
     if (/^\d+$/.test(uid)) {
       numeric += 1;
-    } else if (isNiconicoAnonymousUserId(uid)) {
+    } else if (isStoredComment184(c)) {
       // v0.1.1559: 判定は正本(a: と、タイムシフトの a: 無し hashed 形)。a: 直書きだと hashed が other に落ちていた。
+      // 2026-12-15: 保存行の正本 isStoredComment184(userId で決め、ID の無い行だけ is184 の印)にそろえた。
       anon += 1;
     } else {
       other += 1;

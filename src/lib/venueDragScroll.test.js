@@ -115,9 +115,30 @@ describe('venueDragScroll', () => {
 
   it('venueBar.js がタッチ判定と空 uid フォールバックを配線し 7555 行以内に収まっている', () => {
     const src = readFileSync(new URL('../extension/venueBar.js', import.meta.url), 'utf8');
+    const drag = readFileSync(new URL('../extension/venueSeatDrag.js', import.meta.url), 'utf8');
     expect(src.split('\n').length).toBeLessThanOrEqual(7555);
-    expect(src).toContain('beginVenueDrag(e.clientY, seatsHost.scrollTop, e.pointerType)');
+    expect(drag).toContain('beginVenueDrag(e.clientY, seatsHost.scrollTop, e.pointerType)');
+    expect(drag).toContain("addEventListener('dragstart'");
+    expect(drag).toContain('setPointerCapture(e.pointerId)');
     expect(src).toContain('resolveVenueTapTarget(anchorEl, data,');
     expect(src).toContain('canOpenVenueSpeechPanel(who)');
+  });
+});
+
+describe('venueKeyScrollDelta(マウスなしで会場を動かす)', () => {
+  it('矢印は1段ぶん・PageUp/Down は見えている高さの9割・Home/End は端まで', async () => {
+    const { venueKeyScrollDelta, VENUE_KEY_STEP_PX } = await import('./venueDragScroll.js');
+    expect(venueKeyScrollDelta('ArrowDown', 300)).toBe(VENUE_KEY_STEP_PX);
+    expect(venueKeyScrollDelta('ArrowUp', 300)).toBe(-VENUE_KEY_STEP_PX);
+    expect(venueKeyScrollDelta('PageDown', 300)).toBe(270);
+    expect(venueKeyScrollDelta('PageUp', 50)).toBe(-VENUE_KEY_STEP_PX);
+    expect(venueKeyScrollDelta('End', 300)).toBe(Infinity);
+    expect(venueKeyScrollDelta('Home', 300)).toBe(-Infinity);
+  });
+  it('会場を動かさないキーは null(ページ側に任せる)', async () => {
+    const { venueKeyScrollDelta } = await import('./venueDragScroll.js');
+    expect(venueKeyScrollDelta('ArrowLeft', 300)).toBeNull();
+    expect(venueKeyScrollDelta('a', 300)).toBeNull();
+    expect(venueKeyScrollDelta(' ', 300)).toBeNull();
   });
 });

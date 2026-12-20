@@ -69,6 +69,14 @@ describe('buildMangaBroadcastPanels', () => {
     expect(numbers.highlight.label).toBe('来場者数');
   });
 
+  it('番組統計の 0 は「まだ入っていない」: 来場 0 人・コメ 0 件と出さない', () => {
+    const input = sampleInput();
+    input.bundle.programStats = { ...input.bundle.programStats, watchCount: 0, commentCount: 0 };
+    const numbers = buildMangaBroadcastPanels(input).find((p) => p.sceneId === 'numbers');
+    expect(numbers.dialogues[0].line).toBe('コメ 156 件 / 配信 1時間5分で着地タヌ');
+    expect(numbers.highlight).toEqual({ value: '156 件', label: 'コメント数' });
+  });
+
   it('capture は こん太、捕捉率を highlight に出す（30%↑は smile + パチパチ）', () => {
     const panels = buildMangaBroadcastPanels({
       ...sampleInput(),

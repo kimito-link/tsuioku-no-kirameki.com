@@ -24,7 +24,8 @@
  * @module commentTailBuffer
  */
 
-import { buildDedupeKey } from './commentRecord.js';
+import { buildDedupeKey, isOfficialCommentNo, isServerCommentRow, NDGR_UPGRADE_KEY_SUFFIX } from './commentRecord.js';
+import { countRecordRows, mergeNdgrUpgradesIntoRows, settleFoldedTail } from './ndgrSameNoUpgrade.js';
 import { parseArrivalCommentText } from './parseArrivalComment.js';
 
 /** テール畳み込みの件数しきい値（これ以上テールに溜まったら畳み込む） */
@@ -33,8 +34,19 @@ export const TAIL_COMPACT_COUNT = 200;
 /** テール畳み込みの時間しきい値（テールが空でなければ最低この間隔で畳み込む） */
 export const TAIL_COMPACT_INTERVAL_MS = 10_000;
 
-/** テールに保持してよい上限（安全弁: 異常時でもテール set が肥大化しないように） */
+/**
+ * テールの「目安の上限」。畳み込みはこれより前に必ず走る(BIG でも TAIL_COMPACT_COUNT_BIG)。
+ * 超えるのは畳み込みが失敗し続けているとき(storage の timeout 等)だけ。そのときも行は落とさない
+ * (テールの行はまだメインに無い=落とすと記録が消える)。落とすのは TAIL_HARD_MAX_ROWS を超えたときだけ。
+ */
 export const TAIL_MAX_ROWS = 2_000;
+
+/**
+ * テールの「安全の天井」。畳み込みが長く失敗し続けても、ここまでは未畳み込みの行を全部持つ。
+ * 超えた分だけ古い側を落とし、呼び元は tailOverflowDroppedCount で数えて保存失敗の帯に出す(黙って捨てない)。
+ * 代償: テール set は毎回全件なので、天井付近では 1 回の set が目安の 5 倍重くなる(失敗が続く間だけ)。
+ */
+export const TAIL_HARD_MAX_ROWS = 10_000;
 
 /**
  * v0.1.998: tail 内の commentNo 欠落行がこの件数に達したら早めに畳み込む（表示カウントの
@@ -107,7 +119,10 @@ export function collectCommentNoKeys(liveId, entries) {
   if (!Array.isArray(entries)) return out;
   for (const e of entries) {
     const k = commentNoDedupeKey(liveId, e);
-    if (k) out.add(k);
+    if (!k) continue;
+    out.add(k);
+    // 通信の版がある番号は2つ目の鍵も(同じ番号の通信の行をもう通さない・ndgrSameNoUpgrade.js)。
+    if (isOfficialCommentNo(e?.commentNo) && isServerCommentRow(e)) out.add(k + NDGR_UPGRADE_KEY_SUFFIX);
   }
   return out;
 }
@@ -147,13 +162,19 @@ export function selectNewTailRows(liveId, candidates, knownKeys, nowMs = Date.no
     if (!text) continue;
     const key = commentNoDedupeKey(liveId, raw);
     if (key) {
-      if (seen.has(key) || localSeen.has(key)) continue;
-      localSeen.add(key);
+      const known = (/** @type {string} */ k) => seen.has(k) || localSeen.has(k);
+      // ★同じ公式番号で画面の行が先なら、通信の行を1回だけ印付きで通す(ndgrSameNoUpgrade.js)。
+      const server = isOfficialCommentNo(raw?.commentNo) && isServerCommentRow(raw);
+      const upKey = key + NDGR_UPGRADE_KEY_SUFFIX;
+      const upgrade = server && known(key) && !known(upKey);
+      if (known(key) && !upgrade) continue;
+      const newKeys = upgrade ? [upKey] : server ? [key, upKey] : [key];
+      for (const k of newKeys) localSeen.add(k);
       const cap = Number(raw?.capturedAt);
       const stamped =
         Number.isFinite(cap) && cap > 0 ? raw : { ...raw, capturedAt: nowMs };
-      fresh.push(stamped);
-      keys.push(key);
+      fresh.push(upgrade ? { ...stamped, ndgrUpgrade: true } : stamped);
+      keys.push(...newKeys);
     } else {
       // commentNo 欠落: cheap dedupe しない（匿名の連投をここで畳まない）。
       // 来場文だけ、時刻が無ければ受信時刻を残す。表示のときに「今」を打たないため。
@@ -178,11 +199,44 @@ export function appendToTail(currentTail, freshRows) {
   const base = Array.isArray(currentTail) ? currentTail : [];
   if (!Array.isArray(freshRows) || freshRows.length === 0) return base;
   const next = base.concat(freshRows);
-  if (next.length > TAIL_MAX_ROWS) {
-    // 安全弁: 異常に溜まった場合は古い側を落とす（畳み込みが追いついていない時のみ到達）。
-    return next.slice(next.length - TAIL_MAX_ROWS);
+  if (next.length > TAIL_HARD_MAX_ROWS) {
+    // 安全の天井: 畳み込みが長く失敗し続けたときだけ到達。落とした件数は tailOverflowDroppedCount で数えて画面に出す。
+    return next.slice(next.length - TAIL_HARD_MAX_ROWS);
   }
   return next;
+}
+
+/**
+ * appendToTail が天井で落とした件数(0=落としていない)。印付きの通信の行が重なって短くなった分は数えない。
+ * @param {number} beforeLen 追記前のテール長
+ * @param {number} freshLen 追記した行数
+ * @param {number} afterLen 追記後のテール長
+ * @returns {number}
+ */
+export function tailOverflowDroppedCount(beforeLen, freshLen, afterLen) {
+  const want = Math.max(0, Number(beforeLen) || 0) + Math.max(0, Number(freshLen) || 0);
+  if (want <= TAIL_HARD_MAX_ROWS || Number(afterLen) !== TAIL_HARD_MAX_ROWS) return 0;
+  return want - TAIL_HARD_MAX_ROWS;
+}
+
+/**
+ * 天井で落としたときに保存失敗の帯へ出す文言。
+ * @param {number} dropped
+ * @returns {string}
+ */
+export function tailOverflowErrorMessage(dropped) {
+  return `保存が続けて失敗し、まだ保存できていないコメント ${Math.max(0, Math.floor(Number(dropped) || 0))} 件を保持しきれませんでした`;
+}
+
+/**
+ * appendToTail の前に、印付きの通信の行をテール内の同じ番号の画面の行へ重ねる(テールに同じ番号を2行置かない)。
+ * @param {Array<object>|unknown} currentTail
+ * @param {Array<object>} freshRows
+ * @returns {Array<object>}
+ */
+export function appendToTailWithNdgrUpgrades(currentTail, freshRows) {
+  if (!Array.isArray(freshRows) || freshRows.length === 0) return Array.isArray(currentTail) ? currentTail : [];
+  return appendToTail([], mergeNdgrUpgradesIntoRows(currentTail, freshRows));
 }
 
 /**
@@ -220,19 +274,21 @@ export function planMainWriteWithTailFold(batch, tail) {
  *   foldLen: number,
  *   writtenRows: Array<object>|unknown,
  *   knownKeys: Set<string>|unknown,
- *   mainCount: number
- * }} args
+ *   mainCount: number,
+ *   foldedRows?: Array<object>
+ * }} args foldedRows = 書き込みに載せたテール先頭の写し(あれば settleFoldedTail で外す)
  * @returns {{ tail: Array<object>, knownKeys: Set<string>, recordedCount: number }}
- *   recordedCount = mainCount + 残ったテール長(テール⊥メインなので二重にならない)
+ *   recordedCount = mainCount + 残ったテールの記録行(テール⊥メインなので二重にならない・印付きの通信の行は数えない)
  */
 export function settleTailAfterMainWrite(liveId, args) {
   const t = Array.isArray(args?.tail) ? args.tail : [];
   const foldLen = Math.max(0, Math.min(t.length, Math.floor(Number(args?.foldLen) || 0)));
-  const nextTail = foldLen ? t.slice(foldLen) : t;
+  const folded = Array.isArray(args?.foldedRows) ? args.foldedRows : null;
+  const nextTail = folded ? settleFoldedTail(t, folded) : foldLen ? t.slice(foldLen) : t;
   const knownKeys = args?.knownKeys instanceof Set ? args.knownKeys : new Set();
   for (const k of collectCommentNoKeys(liveId, args?.writtenRows)) knownKeys.add(k);
   const mainCount = Math.max(0, Math.floor(Number(args?.mainCount) || 0));
-  return { tail: nextTail, knownKeys, recordedCount: mainCount + nextTail.length };
+  return { tail: nextTail, knownKeys, recordedCount: mainCount + countRecordRows(nextTail) };
 }
 
 /**

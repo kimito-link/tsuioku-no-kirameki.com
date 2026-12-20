@@ -289,6 +289,9 @@ function decodeStr(buf, s, e) {
 }
 
 /**
+ * Chat(n-air-app/nicolive-comment-protobuf atoms.proto): content=1, name=2, vpos=3, account_status=4,
+ * raw_user_id=5, hashed_user_id=6, modifier=7(Chat.Modifier), no=8。field 9 以降は今の定義に無い
+ * (下の 9〜15 を見る救済は、昔の形に備えて残しているだけ)。
  * @param {Uint8Array} buf
  * @param {number} start
  * @param {number} end
@@ -297,8 +300,9 @@ function decodeStr(buf, s, e) {
 export function decodeChat(buf, start, end) {
   let no = null, rawUserId = /** @type {number|null} */ (null), hashedUserId = '', name = '', content = '';
   let vpos = /** @type {number|null} */ (null);
-  let accountStatus = /** @type {number|null} */ (null);
-  let is184 = false;
+  // account_status(4)は proto3 の enum(Standard=0・Premium=1)で、既定値 0 は通信に載らない。
+  // 載っていなければ 0(一般)。読み方の正本は accountStatusKind.js。
+  let accountStatus = /** @type {number|null} */ (0);
   pbForEach(buf, start, end, (fn, wt, val, s, e) => {
     if (fn === 8 && wt === 0) no = val;
     if (fn === 5 && wt === 0) rawUserId = val;
@@ -307,17 +311,16 @@ export function decodeChat(buf, start, end) {
     if (fn === 1 && wt === 2) content = decodeStr(buf, s, e);
     if (fn === 3 && wt === 0) vpos = val;
     if (fn === 4 && wt === 0) accountStatus = val;
-    if (fn === 7 && wt === 2) {
-      pbForEach(buf, s, e, (mfn, mwt, mval) => {
-        if (mfn === 1 && mwt === 0) is184 = Boolean(mval);
-      });
-    }
+    // field 7 は Chat.Modifier(表示位置・大きさ・色・字体・不透明度)。184 の印ではないので読まない。
     if (wt === 0 && !rawUserId && fn >= 9 && fn <= 15 && val > 10000) rawUserId = val;
     if (wt === 2 && !hashedUserId && fn >= 9 && fn <= 15) {
       const str = decodeStr(buf, s, e);
       if (/^[a-zA-Z0-9_:-]{8,}$/.test(str)) hashedUserId = str;
     }
   });
+  // 184(匿名)= hashed_user_id があって raw_user_id が無い(公式の定義に 184 の印は無い)。
+  // 保存行の判定の正本 isStoredComment184(nicoAnonymousDisplay.js)も userId で決める。
+  const is184 = !rawUserId && hashedUserId !== '';
   return { no, rawUserId, hashedUserId, name, content, vpos, accountStatus, is184 };
 }
 

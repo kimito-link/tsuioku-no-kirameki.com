@@ -136,14 +136,15 @@ describe('aggregateMarketingReport', () => {
   });
 
   it('textStats・184・累積・沈黙・vpos 三分割', () => {
+    // 保存の形: is184 は true のときだけ付く(false は保存されない)。184 の母数は userId のある行。
     const comments = [
-      { ...c(1, 'a', 'short', 0), is184: true, vpos: 0 },
-      { ...c(2, 'a', 'https://x.test/y 😊', 30_000), is184: false, vpos: 100 },
-      { ...c(3, 'b', 'bb', 90_000), is184: false, vpos: 200 },
-      { ...c(4, 'b', 'cc', 120_000), is184: false, vpos: 500 },
-      { ...c(5, 'c', 'dd', 400_000), is184: false, vpos: 1000 },
-      { ...c(6, 'c', 'ee', 450_000), is184: false, vpos: 1500 },
-      { ...c(7, 'd', 'ff', 500_000), is184: false, vpos: 2000, selfPosted: true }
+      { ...c(1, 'a:AbCdEfGhIjKlMnOp', 'short', 0), is184: true, vpos: 0 },
+      { ...c(2, 'a', 'https://x.test/y 😊', 30_000), vpos: 100 },
+      { ...c(3, 'b', 'bb', 90_000), vpos: 200 },
+      { ...c(4, 'b', 'cc', 120_000), vpos: 500 },
+      { ...c(5, 'c', 'dd', 400_000), vpos: 1000 },
+      { ...c(6, 'c', 'ee', 450_000), vpos: 1500 },
+      { ...c(7, 'd', 'ff', 500_000), vpos: 2000, selfPosted: true }
     ];
     const r = aggregateMarketingReport(comments, 'lv1');
     expect(r.textStats.withUrlCount).toBeGreaterThanOrEqual(1);
@@ -160,17 +161,17 @@ describe('aggregateMarketingReport', () => {
     }
   });
 
-  it('プレミアム会員率は accountStatus(1=一般/2=プレミアム)の既知行のみで計算する', () => {
+  it('プレミアム会員率は accountStatus(公式の定義: 0=一般/1=プレミアム)の既知行のみで計算する', () => {
     const comments = [
-      { ...c(1, 'a', 'p1', 0), accountStatus: 2 },
-      { ...c(2, 'b', 'p2', 1000), accountStatus: 2 },
-      { ...c(3, 'c', 's1', 2000), accountStatus: 1 },
-      { ...c(4, 'd', 's2', 3000), accountStatus: 1 },
-      { ...c(5, 'e', 'unspecified', 4000), accountStatus: 0 },
+      { ...c(1, 'a', 'p1', 0), accountStatus: 1 },
+      { ...c(2, 'b', 'p2', 1000), accountStatus: 1 },
+      { ...c(3, 'c', 's1', 2000), accountStatus: 0 },
+      { ...c(4, 'd', 's2', 3000), accountStatus: 0 },
+      { ...c(5, 'e', 'undefined-enum', 4000), accountStatus: 2 },
       { ...c(6, 'f', 'noattr', 5000) }
     ];
     const r = aggregateMarketingReport(comments, 'lv1');
-    // 既知 = premium(2) + standard(2) = 4。未指定(0)/属性なしは母数から除外。
+    // 既知 = premium(2) + standard(2) = 4。定義に無い数(2)/属性なしは母数から除外。
     expect(r.premium.premiumCount).toBe(2);
     expect(r.premium.standardCount).toBe(2);
     expect(r.premium.knownCount).toBe(4);
@@ -367,5 +368,42 @@ describe('aggregateMarketingReport - liveId 表記 / avatar 補正', () => {
       arrivals: 1,
       messageCount: 1
     });
+  });
+});
+
+describe('時刻の無い行は時間帯の図に入れない(古い/取り込みの行・JST で9時に化けていた)', () => {
+  function rowAt(no, uid, capturedAt) {
+    return { id: `t-${no}`, liveId: 'lv1', commentNo: String(no), text: `c${no}`, userId: uid, nickname: '', avatarUrl: '', selfPosted: false, capturedAt };
+  }
+  const d = new Date();
+  const at10 = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 10, 15).getTime();
+  const at11 = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 11, 15).getTime();
+  const comments = [rowAt(1, 'u1', at10), rowAt(2, 'u2', at11), rowAt(3, 'u3', undefined)];
+
+  it('★10時と11時に1件ずつ・時刻0(JST なら9時)のマスは0・時間帯の合計は2', () => {
+    const r = aggregateMarketingReport(comments, 'lv1');
+    expect(r.hourDistribution[10]).toBe(1);
+    expect(r.hourDistribution[11]).toBe(1);
+    expect(r.hourDistribution[new Date(0).getHours()]).toBe(0);
+    expect(r.hourDistribution.reduce((a, b) => a + b, 0)).toBe(2);
+  });
+
+  it('★1分ごとの山にも時刻の無い行を入れない(合計2)・時間に依らない合計は3のまま', () => {
+    const r = aggregateMarketingReport(comments, 'lv1');
+    expect(r.timeline.reduce((a, b) => a + b.count, 0)).toBe(2);
+    expect(r.totalComments).toBe(3);
+  });
+
+  it('★7日を超える記録でも、時刻の無い行の塊を「一番多い分」にしない', () => {
+    const day = 24 * 60 * 60 * 1000;
+    const long = [
+      rowAt(1, 'u1', at10 - 8 * day),
+      rowAt(2, 'u2', at10),
+      rowAt(3, 'u3', undefined),
+      rowAt(4, 'u4', undefined)
+    ];
+    const r = aggregateMarketingReport(long, 'lv1');
+    expect(r.peakMinute).toBeGreaterThanOrEqual(0);
+    expect(r.peakMinuteCount).toBe(1);
   });
 });

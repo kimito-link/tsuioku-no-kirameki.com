@@ -261,7 +261,6 @@ export const KEY_FOLD_ANONYMOUS_IN_RANK_STRIP = 'nls_fold_anonymous_in_rank_stri
 export const KEY_TOP_SUPPORTERS_MIRROR = 'nls_top_supporters_mirror_v1';
 
 /** 応援ビジュアル詳細（ユーザーレーン・グリッド・診断ブロック）を開いているか */
-export const KEY_SUPPORT_VISUAL_EXPANDED = 'nls_support_visual_expanded';
 
 /** 応援タイムライン（コメント＋ギフトの時系列）を開いているか（v0.1.343・既定 false=閉じ） */
 export const KEY_SUPPORT_TIMELINE_OPEN = 'nls_support_timeline_open_v1';
@@ -607,6 +606,9 @@ export function devMonitorTrendStorageKey(liveId) {
 /** 会場の PICK UP 吹き出しをドラッグで置いた位置(会場に対する割合 {cx, top}・無ければ自動位置)。v0.1.1899 */
 export const KEY_VENUE_PICKUP_POS = 'nls_venue_pickup_pos_v1';
 
+/** 会場の PICK UP 吹き出しの大きさ(1=いつもの大きさ・上限は窓いっぱい)。全サービスで1つ。2026-12-19 */
+export const KEY_VENUE_PICKUP_SCALE = 'nls_venue_pickup_scale_v1';
+
 /** ギフト/広告/順位変動の効果音を鳴らすか(既定 true=ON)。 */
 export const KEY_EFFECT_SOUND_ENABLED = 'nls_effect_sound_enabled_v1';
 
@@ -625,6 +627,18 @@ export function isEffectSoundEnabled(raw) {
  *   ★既定は true(従来どおり出す)。黙って消すと「機能が無くなった」と誤解されるため。
  */
 export const KEY_VENUE_BUTTON_VISIBLE = 'nls_venue_button_visible_v1';
+
+/**
+ * 会場ヘッダーの数字・場の空気・読み上げ案内を開いたままにするか。
+ * true = 開いている。未保存と false はしまったまま(席を優先する既定)。
+ */
+export const KEY_VENUE_HEADER_EXTRAS = 'nls_venue_header_extras_v1';
+
+/** 会場の箱の大きさ。小・普通・大・特大の id。未保存は普通（今までと同じ高さ）。 */
+export const KEY_VENUE_USER_SCALE = 'nls_venue_user_scale_v1';
+
+/** 会場を高さ全部に広げる最大化フラグ。true = 最大化。未保存と false は既定の高さ。 */
+export const KEY_VENUE_MAXIMIZED = 'nls_venue_maximized_v1';
 
 /** @param {unknown} raw */
 export function isVenueButtonVisible(raw) {
