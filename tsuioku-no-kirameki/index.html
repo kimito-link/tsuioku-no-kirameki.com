@@ -5749,6 +5749,10 @@
       .lp-sb-micro li::before{content:"✓ ";color:#2f7a4a;font-weight:800}
       .lp-sb-micro a{color:inherit}
       .lp-sb-kind{margin:12px 0 0;font-weight:700;color:var(--ink);font-size:clamp(.95rem,2.4vw,1.05rem)}
+      .lp-sb-pf{margin:16px 0 0;font-size:.84rem;color:var(--text-secondary)}
+      .lp-sb-pf a{color:inherit}
+      .lp-sb-pf ul{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+      .lp-sb-pf li{padding:4px 10px;border-radius:999px;background:rgb(132 184 207 / 18%);border:1px solid rgb(83 136 165 / 25%);color:var(--ink);font-size:.82rem}
       .lp-sb-points{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px;font-size:clamp(1rem,2.6vw,1.12rem);color:var(--ink)}
       .lp-sb-points li{padding-left:1.1em;position:relative}
       .lp-sb-points li::before{content:"";position:absolute;left:0;top:.6em;width:.5em;height:.5em;border-radius:50%;background:#8f2f2a}
@@ -5832,9 +5836,11 @@
               <p class="lp-sb-kind">コメントとギフトが配信中に見える Chrome 拡張</p>
               <h1 id="lp-sb-heading"><span class="lp-sb-nb">だれがコメントして、</span><span class="lp-sb-nb">だれがギフトを</span><span class="lp-sb-nb">くれたか。</span><br><strong><span class="lp-sb-nb">配信中に</span><span class="lp-sb-nb">その場で分かる。</span></strong></h1>
               <ul class="lp-sb-points">
-                <li><strong>応援の順位</strong>がその場で並ぶ</li>
+                <li><strong>応援の順位</strong>と<strong>イベントの順位</strong>がその場で分かる</li>
                 <li><strong>常連さん</strong>は声だけで分かる</li>
+                <li><strong>フォロワーの多い人</strong>のコメントが分かる</li>
                 <li><strong>場の空気</strong>が赤と青で分かる</li>
+                <li><strong>全部記録</strong>して、あとで振り返れる</li>
               </ul>
               <div class="lp-sb-cta">
                 <a class="lp-sb-btn lp-sb-btn--main" href="https://chromewebstore.google.com/detail/cjbabignmmodaickpeckiojjabnlogdb" rel="noopener" data-lp-cta="sb-hero">Chrome に追加する（無料）</a>
@@ -5844,8 +5850,14 @@
                 <li>アカウント登録なし</li>
                 <li>記録はこのパソコンの中</li>
                 <li>記録・読み上げ・会場は無料</li>
-                <li><a href="#supported-platforms">ニコ生・YouTube など 10 サービス</a></li>
               </ul>
+              <div class="lp-sb-pf">
+                <a href="#supported-platforms">対応している 10 の配信サービス</a>
+                <ul>
+                  <li>ニコニコ生放送</li><li>YouTube</li><li>Twitch</li><li>Kick</li><li>SHOWROOM</li>
+                  <li>ふわっち</li><li>ミクチャ</li><li>TikTok LIVE</li><li>ツイキャス</li><li>ABEMA</li>
+                </ul>
+              </div>
             </div>
             <figure class="lp-sb-shot">
               <video src="images/venue/venue-living-overview.mp4" poster="images/venue/venue-living-overview.jpg" width="900" height="374" autoplay loop muted playsinline preload="metadata" aria-label="実際の会場モードの画面。来てくれた人のアイコンが客席に並び、応援してくれた人の席が金色に光っている"></video>
@@ -5860,11 +5872,20 @@
               <article class="lp-fx-row">
                 <div>
                   <p class="lp-fx-tag">配信中</p>
-                  <h3>だれが一番応援してくれているか、その場で順位に並ぶ</h3>
+                  <h3>コメントとギフトの貢献度が順位で見えるから、もうひと押ししたくなる</h3>
                   <p>コメントの数とギフトで、応援してくれた人が配信中に順番に並びます。各サービスに公式の応援ランキングがあるときは、その呼び方と数字のまま出します。</p>
-                  <p>順位は配信を見ている人にも見えるので、自分の応援がちゃんと届いていることが伝わります。わんコメなど、配信が終わってから集計するツールとはここが違います。</p>
+                  <p>順位は配信を見ている人にも見えます。自分の応援が届いていると分かり、「あと少しで上に行ける」と思えば、コメントやギフトにもうひと押ししたくなります。わんコメなど、配信が終わってから集計するツールとはここが違います。</p>
                 </div>
                 <img src="images/lp/feature-rank.webp" width="512" height="652" alt="応援ランキングの画面。1位から6位までの応援者がアイコン・名前・数字つきで並んでいる" loading="lazy" decoding="async">
+              </article>
+              <article class="lp-fx-row">
+                <div>
+                  <p class="lp-fx-tag">配信中</p>
+                  <h3>イベントの順位と「次の順位まであと何pt」が、その場で分かる</h3>
+                  <p>参加しているイベントのいまの順位・pt と、1つ上の順位まであと何 pt かを、公式の数字のまま出します。前の取得から何位上がったか、何 pt 増えたかも並びます。</p>
+                  <p>「あと 1,250pt で3位」と分かれば、その場でみんなに声をかけられます。ニコ生・SHOWROOM・ふわっち・ミクチャのイベントに対応しています。</p>
+                </div>
+                <img src="images/lp/feature-event.webp" width="752" height="681" alt="イベント順位の画面。公式4位・182,400pt・次の3位まであと 1,250pt と出て、参加者の一覧で自分の行が強調されている" loading="lazy" decoding="async">
               </article>
               <article class="lp-fx-row">
                 <div>
@@ -5877,12 +5898,30 @@
               </article>
               <article class="lp-fx-row">
                 <div>
+                  <p class="lp-fx-tag">配信中</p>
+                  <h3>影響力のある人がコメントしたら、顔の数字ですぐ分かる</h3>
+                  <p>コメントした人のフォロワー数・登録者数を、会場の顔の下に小さく出します（数が取れるサービスだけ）。たくさんの人に見られている人が来てくれたことに、その場で気づけます。</p>
+                  <p>マーケ分析レポートでは、その人がコメントした前後5分のコメントの数も並べます（サポーター）。</p>
+                </div>
+                <img src="images/lp/feature-influence.webp" width="720" height="92" alt="会場の客席。アイコンの下に 1.2万・15.2万 などのフォロワー数が出ている" loading="lazy" decoding="async">
+              </article>
+              <article class="lp-fx-row">
+                <div>
                   <p class="lp-fx-tag">配信中・動画</p>
                   <h3>場の空気がポジティブ寄りかネガティブ寄りか、色で分かる</h3>
                   <p>応援やほめ言葉は赤、ふつうは灰、きつい声は青で出します。温度計の針と画面のふちの色で、いまの向きがひと目で分かります。動画のコメントでも同じ色です。</p>
                   <p>いじりを青に数えるか、強い言葉だけを青にするかは設定で選べます。</p>
                 </div>
                 <img src="images/lp/feature-mood.webp" width="784" height="322" alt="場の空気の温度計。針が赤いポジティブ側にあり、いまの話題の言葉が上に並んでいる" loading="lazy" decoding="async">
+              </article>
+              <article class="lp-fx-row">
+                <div>
+                  <p class="lp-fx-tag">配信のあと</p>
+                  <h3>コメントもギフトも全部記録して、あとから振り返れる</h3>
+                  <p>配信中のコメント・ギフト・広告を、だれがいつ送ったかごと、このパソコンの中に全部残します。配信中に追いきれなかった分もあとから補います。</p>
+                  <p>配信のあとに3つのレーンで見返せるので、読み逃したコメントへのお礼や、次の配信の前に前回来てくれた人の確認ができます。</p>
+                </div>
+                <img src="images/lp/feature-record.webp" width="600" height="420" alt="記録の画面。記録 1,280 件・来場者数 2,400 人・広告やギフトのポイントが並んでいる" loading="lazy" decoding="async">
               </article>
             </div>
             <h3 class="lp-fx-more-head">ほかにも</h3>
@@ -5893,19 +5932,9 @@
                 <p>会場の PICK UP で、1件のコメントを大きく出せます。A−・A＋・最大で、目が疲れていても読める大きさにできます。</p>
               </article>
               <article class="lp-sb-card">
-                <h3><span>配信中</span>フォロワーの多い人のコメントが、顔の数字で分かる</h3>
-                <img src="images/lp/feature-influence.webp" width="720" height="92" alt="会場の客席。アイコンの下に 1.2万・15.2万 などのフォロワー数が出ている" loading="lazy" decoding="async">
-                <p>コメントした人のフォロワー数・登録者数を、顔に小さく出します（数が取れるサービスだけ）。マーケ分析レポートでは、その人がコメントした前後5分の記録の数も並べます（サポーター）。</p>
-              </article>
-              <article class="lp-sb-card">
                 <h3><span>配信中</span>来てくれた人が客席に並ぶ会場モード</h3>
                 <img src="images/venue/venue-living-vip.jpg" width="900" height="330" alt="会場モードの客席。応援してくれた人の席が金色に光っている" loading="lazy" decoding="async">
                 <p>しゃべると吹き出しが出て、応援してくれた人の席は金色に光ります。OBS の透過コメビュで配信画面にも出せます。<a href="#venue">声つきの動画で見る</a></p>
-              </article>
-              <article class="lp-sb-card">
-                <h3><span>配信のあと</span>コメントもギフトも、全部このパソコンに残る</h3>
-                <img src="images/lp/feature-record.webp" width="600" height="420" alt="記録の画面。記録 1,280 件・来場者数 2,400 人・広告やギフトのポイントが並んでいる" loading="lazy" decoding="async">
-                <p>配信中に追いきれなかった分もあとから補います。配信のあとに3つのレーンで振り返れて、次の配信の前に前回来てくれた人を見返せます。</p>
               </article>
               <article class="lp-sb-card">
                 <h3><span>動画</span>まだ返していない人と、反応の多い人が分かる</h3>
