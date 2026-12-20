@@ -346,7 +346,13 @@ export function arrangeVenueBottomChrome(seating) {
     atm.classList.remove('nlsb-atm--in-fold');
     if (atm.parentElement !== seating && seats) seating.insertBefore(atm, seats);
     if (atm.hidden) atm.hidden = false;
-    for (const chips of Array.from(atm.querySelectorAll(':scope > .nlsb-atm-slim__chips, :scope > .nlsb-topics'))) {
+    // 場の空気は話題が変わるたびに中身を作り直すので、前に「ほか」へ移したチップは捨ててから新しいものを移す
+    //   (残すと話題が変わるたびに増え、会場の下に話題の語が何十行も並んだ・2026-12-19)
+    const fresh = Array.from(atm.querySelectorAll(':scope > .nlsb-atm-slim__chips, :scope > .nlsb-topics'));
+    if (fresh.length) {
+      for (const old of Array.from(header.querySelectorAll(':scope > .nlsb-atm-slim__chips, :scope > .nlsb-topics'))) old.remove();
+    }
+    for (const chips of fresh) {
       chips.classList.add('nlsb-fold-info');
       const strip = header.querySelector(':scope > .nlsb-stat-strip');
       if (strip) strip.after(chips); else header.append(chips);
