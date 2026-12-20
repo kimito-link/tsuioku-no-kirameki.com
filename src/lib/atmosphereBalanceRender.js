@@ -597,7 +597,7 @@ export function* sectionAtmosphereBalanceSteps(source, opts = {}) {
   yield;
   const topicsBlock = maskShare
     ? `<div class="mkt-atm-topics" data-topics-masked="1"><div class="nlsb-topics nlsb-topics--dark" data-topics="masked"><div class="nlsb-topics__k">いまの話題</div><p class="nlsb-topics__empty">共有用のため、話題の語は隠しています。</p></div></div>`
-    : `<div class="mkt-atm-topics">${commentTopicsInnerHtml(topics, { theme: 'dark', danmaku: false })}</div>`;
+    : `<div class="mkt-atm-topics">${commentTopicsInnerHtml(topics, { theme: 'dark', danmaku: false, answers: false })}</div>`;
   const legend = bal.bands.map((b) => {
     const count = b.count.toLocaleString('ja-JP');
     const pct = bal.classified > 0 ? `${Math.round(b.ratio * 1000) / 10}%` : '—';

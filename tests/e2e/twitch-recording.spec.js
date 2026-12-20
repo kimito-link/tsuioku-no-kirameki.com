@@ -472,3 +472,37 @@ test.describe('話題と弾幕', () => {
     await ext.locator('[data-atmosphere-host]').screenshot({ path: 'test-results/pop-topic-danmaku.png' });
   });
 });
+
+// 配信者が「1と2どっち?」と聞いたあと: 1番が5人(①・全角・「1番」も同じ)、2番が3人。p0 は2回送っても1票。
+const POLL_LINES = [
+  ['こんばんは', 'x1'], ['今日もきたよ', 'x2'], ['本店いく', 'a1'], ['本店の味', 'a2'],
+  ['1', 'p0'], ['1', 'p0'], ['１', 'p1'], ['1番', 'p2'], ['①', 'p3'], ['1', 'p4'],
+  ['2', 'q0'], ['②', 'q1'], ['2番', 'q2'],
+].map(([t, u], i) => `@badges=;color=;display-name=${u};id=poll-${i};room-id=99;tmi-sent-ts=${1762480000123 + i * 1000};user-id=${u} :${u}!${u}@${u}.tmi.twitch.tv PRIVMSG #${LOGIN} :${t}`);
+
+test.describe('答えの集計', () => {
+  test.use({ ircLines: POLL_LINES });
+  test('「1」「2」だけのコメントを1人1票で数え、POP の箱と会場の1行の先頭に出す', async ({ context }) => {
+    await context.route('https://www.twitch.tv/**', (route) => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: PAGE_HTML }));
+    await context.route('https://gql.twitch.tv/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ data: { user: { id: '99', login: LOGIN, displayName: 'テストちゃん', profileImageURL: '', broadcastSettings: { title: 'テスト配信' }, stream: { id: STREAM_ID, createdAt: '2026-11-07T10:00:00Z', viewersCount: 12 } } } }) }));
+    await context.route('https://static-cdn.jtvnw.net/**', (route) => route.fulfill({ status: 404, body: '' }));
+    const sw = await extWorker(context);
+    const page = await context.newPage();
+    await page.goto(`https://www.twitch.tv/${LOGIN}`);
+    const ext = await context.newPage();
+    await ext.goto(`${sw.url().replace(/\/[^/]*$/, '')}/yt-sidepanel.html`);
+    await page.bringToFront();
+
+    const box = ext.locator('[data-atmosphere-host] .nlsb-topics');
+    await expect(box.locator('.nlsb-topics__answers')).toContainText('1番 5人／2番 3人', { timeout: 60_000 });
+    const chips = await box.locator('.nlsb-topics__chip').allTextContents();
+    expect(chips.some((w) => /^[12①②１]/.test(w))).toBe(false);
+
+    await openInlineVenue(page);
+    const line = page.locator('.nlsb-seating > .nlsb-atm .nlsb-atm-slim__voice');
+    await expect(line).toContainText('答え 1番 5人／2番 3人', { timeout: 30_000 });
+    expect(((await line.textContent()) || '').startsWith('答え ')).toBe(true);
+    await page.locator('.nlsb-seating').screenshot({ path: 'test-results/venue-answer-tally.png' });
+    await ext.locator('[data-atmosphere-host]').screenshot({ path: 'test-results/pop-answer-tally.png' });
+  });
+});
