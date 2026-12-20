@@ -160,6 +160,6 @@ describe('文字コントラストのラチェット', () => {
     const judged = judgeContrastRatchet(current, baseline);
     expect(judged.novel).toEqual([]);
     expect(judged.currentTotal).toBeLessThanOrEqual(judged.baselineTotal);
-    expect(judged.baselineTotal).toBe(15);
+    expect(judged.baselineTotal).toBe(14);
   });
 });
