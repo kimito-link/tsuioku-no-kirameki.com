@@ -30,7 +30,7 @@ jobs:
   release:
     if: ${{ !contains(github.event.head_commit.message, '[release-bot]') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
         with:
@@ -228,8 +228,10 @@ jobs:
                 || echo "::warning::検査の実行 $id を承認できなかった"
             done
           }
+          # 2026-12-20: PR の e2e が約26分かかり、20分(15秒×80)で待ちが切れて版上げの PR が毎回手動マージになっていた。
+          # 待つ上限を45分(15秒×180)にし、job の上限も60分に広げる。
           state=""
-          for _ in $(seq 1 80); do
+          for _ in $(seq 1 180); do
             sleep 15
             approve_waiting
             # 待っている間に master が進んだら、この PR は古い dist を含むので閉じて次の回に任せる
