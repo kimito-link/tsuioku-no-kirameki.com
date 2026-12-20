@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2522',
+    date: '2026-12-17',
+    summary: '公式番組の昔のコメントの時刻が10分遅れなくなりました',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      '公式番組で10分遅い時刻のまま記録されていたコメントを、表示するときに正しい時刻へ直すようにしました(その番組のページを今の版で一度開いていれば直ります)',
+      '横の欄の応援タイムライン・HTML レポート・マーケ分析の時間のグラフ・コメビュで同じ直し方を使います。記録そのものは書き換えません',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2521',
     date: '2026-12-17',
     summary: 'モデレーターが消したYouTubeコメントを数えない',
