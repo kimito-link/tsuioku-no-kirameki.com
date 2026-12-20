@@ -1,5 +1,6 @@
 // LP「できること」の feature-report.webp を撮る(マーケ分析レポートの実物の部品にデモの名前とコメントを入れる)。
-// 使い方: TZ=Asia/Tokyo node scripts/lp-shots-report.mjs → /tmp/mkt-full.png から「コメントが集まった時間」を切り出す
+// 使い方: TZ=Asia/Tokyo node scripts/lp-shots-report.mjs → build/lp-shots/feature-report.png(「コメントが集まった時間」の枠)
+import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { aggregateMarketingReport } from '../src/lib/marketingAggregate.js';
 import { buildMarketingDashboardHtml } from '../src/lib/marketingChartsHtml.js';
@@ -13,4 +14,6 @@ const html=buildMarketingDashboardHtml(report,{platform:'niconico',contentKind:'
 const b=await chromium.launch(); const p=await b.newPage({viewport:{width:1100,height:1000},timezoneId:'Asia/Tokyo',deviceScaleFactor:1});
 await p.route('**/*',r=>r.abort()); await p.setContent(html);
 await p.addStyleTag({content:'*{content-visibility:visible!important}'});
-await p.screenshot({path:'/tmp/mkt-full.png',fullPage:true}); await b.close();
+mkdirSync('build/lp-shots',{recursive:true});
+const box=p.locator('section,div').filter({has:p.locator('h2',{hasText:'コメントが集まった時間'})}).last();
+await box.screenshot({path:'build/lp-shots/feature-report.png'}); await b.close();
