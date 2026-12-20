@@ -154,6 +154,8 @@ export const VENUE_DOCK_LAYOUT_CSS = `
   }
   .nlsb-seating > .nlsb-compose > :not(.nlsb-header-fold) { flex: 1 1 auto; min-width: 0; }
   .nlsb-seating > .nlsb-compose > .nlsb-header-fold { flex: 0 0 auto; }
+  /* 広い窓で送信ボタンが入力欄と同じ幅まで伸びていた */
+  .nlsb-seating > .nlsb-compose > .nlsb-compose-send { flex: 0 0 auto; min-width: 96px; }
   .nlsb-seating:not(.is-extras-open) > .nlsb-header,
   .nlsb-seating:not(.is-extras-open) > .nlsb-vgrid-meta { display: none; }
   .nlsb-seating > .nlsb-header { flex-wrap: wrap; }
