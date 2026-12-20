@@ -1,7 +1,5 @@
 {
   "keys": [
-    "extension/popup.html|#exportJson:disabled, #exportMarketingQuickBtn:disabled|#64748b|#cbd5e1|3.21<4.5",
-    "extension/popup.html|#postCommentBtn|#fff|#0f9f6f|3.38<4.5",
     "extension/popup.html|.nl-official-event-banner-card__owner|#1e7c44|#c8eed3|4.13<4.5",
     "extension/popup.html|.nl-open-hint__gift-btn|#6fd0c8|var(--nl-bg, #fff)|1.75<4.5",
     "extension/popup.html|.nl-open-hint__num|#fff|var(--nl-lane-accent-event-broadcasters, #056dff)|1.82<4.5",
