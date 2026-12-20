@@ -5,6 +5,7 @@ import {
   isVenueMoveStart,
   normalizeVenueMoveSaved
 } from '../lib/venueMoveDrag.js';
+import { isOutsideVenueWindow, venueWindowDragPosition } from '../lib/venueWindowGeometry.js';
 
 /** 覚えた位置（chrome.storage.local） */
 export const KEY_VENUE_MOVE_POS = 'nls_venue_move_pos';
@@ -60,8 +61,9 @@ const OUT_PUSH_PX = 40;
  * @param {HTMLElement} seating 会場の箱
  * @param {{ button: HTMLButtonElement, isMaximized: () => boolean }} maximize
  * @param {HTMLButtonElement | null} [windowBtn] 別ウィンドウで開くボタン（窓の外へ出したいときの案内先）
+ * @param {((at: { x: number, y: number }) => void) | null} [openWindow] 窓の外で離したとき、その画面上の点に別ウィンドウで開く
  */
-export function bindVenueMoveDrag(seating, maximize, windowBtn = null) {
+export function bindVenueMoveDrag(seating, maximize, windowBtn = null, openWindow = null) {
   const toprow = seating.querySelector(':scope > .nlsb-toprow');
   if (!(toprow instanceof HTMLElement) || toprow.querySelector('.nlsb-move-grip')) return;
   const doc = seating.ownerDocument;
@@ -89,6 +91,8 @@ export function bindVenueMoveDrag(seating, maximize, windowBtn = null) {
   outHint.className = 'nlsb-move-out-hint';
   outHint.textContent = '↗ 別ウィンドウにして、ほかの画面へ動かす';
   outHint.hidden = true;
+  const OUT_HINT_TEXT = outHint.textContent;
+  const DROP_HINT_TEXT = '↗ ここで離すと、この場所に別ウィンドウで出ます';
   outHint.addEventListener('click', () => windowBtn?.click());
   toprow.append(outHint);
   /** @type {ReturnType<typeof setTimeout> | undefined} */
@@ -138,12 +142,21 @@ export function bindVenueMoveDrag(seating, maximize, windowBtn = null) {
       try { seating.setPointerCapture(e.pointerId); } catch { /* 同上 */ }
     }
     if (apply({ dx: drag.dx + mx, dy: drag.dy + my }) > OUT_PUSH_PX) showOutHint(true);
+    // 窓の外(ほかのモニター)まで引っぱったら、離せばそこに出ると知らせる
+    if (!outHint.hidden) outHint.textContent = openWindow && droppedOutside(e) ? DROP_HINT_TEXT : OUT_HINT_TEXT;
     e.preventDefault();
   });
+  const droppedOutside = (/** @type {PointerEvent} */ e) => isOutsideVenueWindow({ x: e.screenX, y: e.screenY }, window);
   const end = (/** @type {PointerEvent} */ e) => {
     if (!drag || (e && e.pointerId !== drag.id)) return;
     const moved = drag.moved;
     drag = null;
+    outHint.textContent = OUT_HINT_TEXT;
+    if (moved && openWindow && e.type === 'pointerup' && droppedOutside(e)) {
+      showOutHint(false);
+      openWindow({ x: e.screenX, y: e.screenY });
+      return;
+    }
     if (!outHint.hidden) outHintTimer = setTimeout(() => showOutHint(false), 6000);
     if (moved) save();
   };
@@ -155,4 +168,46 @@ export function bindVenueMoveDrag(seating, maximize, windowBtn = null) {
     apply({ dx: 0, dy: 0 });
     save();
   });
+}
+
+/**
+ * 別ウィンドウの会場: 持ち手で窓そのものを動かす(ほかのモニターへも)。会場の箱は窓いっぱいなので中では動かさない。
+ * @param {HTMLElement} seating 会場の箱
+ */
+export function bindVenueWindowGrip(seating) {
+  const toprow = seating.querySelector(':scope > .nlsb-toprow');
+  const windows = globalThis.chrome?.windows;
+  if (!(toprow instanceof HTMLElement) || !windows || toprow.querySelector('.nlsb-move-grip')) return;
+  const grip = seating.ownerDocument.createElement('button');
+  grip.type = 'button';
+  grip.className = 'nlsb-move-grip';
+  grip.textContent = '⋮⋮ 動かす';
+  grip.title = 'つかんでこのウィンドウごと動かす(ほかのモニターへも)';
+  toprow.prepend(grip);
+  /** @type {{ id: number, left: number, top: number, x: number, y: number } | null} */
+  let drag = null;
+  /** @type {{ left: number, top: number } | null} */
+  let pending = null;
+  let busy = false;
+  const flush = () => {
+    if (busy || !pending) return;
+    const pos = pending;
+    pending = null;
+    busy = true;
+    windows.update(windows.WINDOW_ID_CURRENT, pos).catch(() => {}).finally(() => { busy = false; flush(); });
+  };
+  toprow.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || !isVenueMoveStart(e.target, toprow)) return;
+    drag = { id: e.pointerId, left: window.screenX, top: window.screenY, x: e.screenX, y: e.screenY };
+    try { toprow.setPointerCapture(e.pointerId); } catch { /* 掴めなくても上の段の中では動く */ }
+    e.preventDefault();
+  });
+  toprow.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    pending = venueWindowDragPosition(drag, { x: e.screenX, y: e.screenY });
+    flush();
+  });
+  const end = (/** @type {PointerEvent} */ e) => { if (drag && e.pointerId === drag.id) drag = null; };
+  toprow.addEventListener('pointerup', end);
+  toprow.addEventListener('pointercancel', end);
 }

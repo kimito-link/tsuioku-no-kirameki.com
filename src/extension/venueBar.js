@@ -415,7 +415,7 @@ import { createVenueOfficialBoard, VENUE_OFFICIAL_BOARD_CSS } from './venueOffic
 import { VENUE_FIT_CSS, VENUE_TOPBAR_CSS, venueBoxMaxHeightCss } from '../lib/venueFit.js';
 import { buildVenueStatStripModel, createVenueStatStrip, VENUE_STAT_STRIP_CSS, VENUE_STAT_STRIP_FACE_PATHS, venueVoicePageGate } from '../lib/venueStatStrip.js';
 import { venuePlatformOfLiveId } from '../lib/platform/venuePagePlatform.js';
-import { VENUE_HEADER_FOLD_CSS } from '../lib/venueHeaderFold.js'; import { mountVenueHeaderFold } from './venueHeaderFoldMount.js'; import { placeVenueDock, VENUE_DOCK_LAYOUT_CSS } from './venueDockLayout.js'; import { bindVenueMoveDrag, VENUE_MOVE_DRAG_CSS } from './venueMoveDrag.js'; import { rememberVenueWindowGeometry } from './venueWindowRemember.js';
+import { VENUE_HEADER_FOLD_CSS } from '../lib/venueHeaderFold.js'; import { mountVenueHeaderFold } from './venueHeaderFoldMount.js'; import { placeVenueDock, VENUE_DOCK_LAYOUT_CSS } from './venueDockLayout.js'; import { bindVenueMoveDrag, bindVenueWindowGrip, VENUE_MOVE_DRAG_CSS } from './venueMoveDrag.js'; import { rememberVenueWindowGeometry } from './venueWindowRemember.js';
 import { VENUE_SCALE_CSS } from '../lib/venueScale.js'; import { installInlinePanelKeyForward } from './popScrollKeyForwarders.js'; import { VENUE_TEXT_BAND_CSS } from '../lib/venueTextBand.js'; import { installVenuePopToggleMessage } from './venuePopToggleMessage.js'; import { VENUE_MAXIMIZE_CSS } from '../lib/venueMaximize.js';
 import { mountVenueUserScale } from './venueUserScale.js'; import { mountVenueMaximize } from './venueMaximize.js';
 import { createVenueStatSelfPoller, createStatMirrorLiveness, requestWatchSnapshotViaTabs } from '../lib/venueStatCardsSelf.js';
@@ -2667,16 +2667,18 @@ export function mountVenueBarButton(options = {}) {
     venueWindowBtn.className = 'nlsb-comeview-btn'; // スタイル流用
     venueWindowBtn.textContent = '↗ 別ウィンドウ';
     venueWindowBtn.title = '会場を別のウィンドウで開く。ほかの画面やモニターへ自由に動かせ、置いた場所と大きさを覚えます(OBS にも使えます)';
-    venueWindowBtn.addEventListener('click', () => {
-      try {
-        chrome.runtime.sendMessage({ type: 'NLS_OPEN_VENUE', liveId: liveIdFromPathname(), ...(options.statPlatform ? { platform: String(options.statPlatform) } : {}) }); // 2026-12-05: 別窓にもサービスを渡す(最初からそのサービスの数字の帯)
-        // 別窓化したらインライン版は一旦閉じる
-        userChangedOpen = true;
-        setOpen(false, true);
-      } catch {
-        /* no-op */
-      }
-    });
+    venueWindowBtn.addEventListener('click', () => openVenueWindow());
+  }
+  /** @param {{ x: number, y: number }} [at] 会場を窓の外で離した画面上の点(その場所に開く) */
+  function openVenueWindow(at) {
+    try {
+      chrome.runtime.sendMessage({ type: 'NLS_OPEN_VENUE', liveId: liveIdFromPathname(), ...(options.statPlatform ? { platform: String(options.statPlatform) } : {}), ...(at ? { at } : {}) }); // 2026-12-05: 別窓にもサービスを渡す(最初からそのサービスの数字の帯)
+      // 別窓化したらインライン版は一旦閉じる
+      userChangedOpen = true;
+      setOpen(false, true);
+    } catch {
+      /* no-op */
+    }
   }
 
   // v0.1.1654: コメントを打つあいだ会場をしまう。押すと箱だけ隠れ、右下のピル『▲ 会場に戻る』で瞬時に戻る(集計・席順は保持)。
@@ -2834,9 +2836,11 @@ export function mountVenueBarButton(options = {}) {
   });
   // seating は下端のひな壇だけ(header + seats)。PICK UP は映像の上端の吹き出し(v0.1.1869・stageLayout へ)。
   placeVenueDock({ seating, title, topBar, seatsHost, scrollBits: wireVenueKeyScroll(seatsHost), header, composeBox }); // 席を先に見せ、操作と発言欄は下
-  // 上の持ち手で会場ごと動かす。別ウィンドウは窓そのものを動かせば済み、窓いっぱいの会場を中で動かすと端が欠けるだけなので出さない
-  if (isStandalone) rememberVenueWindowGeometry(); // 別ウィンドウは置いた場所と大きさを覚える
-  else bindVenueMoveDrag(seating, venueMaximize, venueWindowBtn);
+  // 上の持ち手で会場ごと動かす。別ウィンドウは窓いっぱいなので、中で箱を動かさず窓そのものを動かす
+  if (isStandalone) {
+    rememberVenueWindowGeometry(); // 別ウィンドウは置いた場所と大きさを覚える
+    bindVenueWindowGrip(seating); // 別ウィンドウの持ち手は窓ごと動かす(モニターをまたげる)
+  } else bindVenueMoveDrag(seating, venueMaximize, venueWindowBtn, openVenueWindow); // 窓の外で離すとその場所に別ウィンドウ
   // center は CSS で display:none(撤去)だが、互換のため DOM には残す。
   // 3キャラ常駐は配信画面の「まわり(左右の縁)」に出す(会場の席とは重ねない=邪魔にしない)。
   //   stageLayout 基準=映像セーフエリアの高さに合わせて左右に配置できる。

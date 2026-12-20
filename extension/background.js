@@ -2372,13 +2372,17 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 const OPEN_VENUE_MESSAGE_TYPE = 'NLS_OPEN_VENUE';
 // src/lib/venueWindowGeometry.js と同じ判定(background は import 不可の手書き)。直すときは両方。
 const VENUE_WINDOW_GEOMETRY_KEY = 'nls_venue_window_geometry_v1';
-function buildVenueWindowOptions(url, saved) {
+function buildVenueWindowOptions(url, saved, at) {
   const o = saved && typeof saved === 'object' ? saved : {};
+  const p = at && typeof at === 'object' ? at : {};
   const int = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : null);
   const w = int(o.width);
   const h = int(o.height);
-  const left = int(o.left);
-  const top = int(o.top);
+  const atX = int(p.x);
+  const atY = int(p.y);
+  const dropped = atX !== null && atY !== null;
+  const left = dropped ? atX - 120 : int(o.left); // 離した点の下に持ち手(VENUE_WINDOW_GRAB)
+  const top = dropped ? atY - 90 : int(o.top);
   const opts = {
     url,
     type: 'popup',
@@ -2422,7 +2426,16 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       } catch {
         /* 読めなければ今までの大きさ */
       }
-      await chrome.windows.create(buildVenueWindowOptions(url, g));
+      const opts = buildVenueWindowOptions(url, g, msg.at); // 前に置いた形で開く・at=会場を窓の外で離した画面上の点(そこに開く)
+      try {
+        await chrome.windows.create(opts);
+      } catch (placeErr) {
+        // その位置が画面の外(外したモニター・画面の端)だと Chrome は開かない。位置を Chrome 任せにして開き直す
+        if (opts.left === undefined) throw placeErr;
+        delete opts.left;
+        delete opts.top;
+        await chrome.windows.create(opts);
+      }
       reply({ ok: true });
     } catch (err) {
       reply({ ok: false, error: String(err && err.message) });
