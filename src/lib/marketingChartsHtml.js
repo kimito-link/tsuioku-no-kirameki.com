@@ -3901,7 +3901,9 @@ ${typeof opts.htmlReportHtml === 'string' ? sectionHtmlReportChapter(opts.htmlRe
   // 配信者プロフィールカード（名前リンク＋アイコン＋LV＋プロフィール/欲しいものリスト等）。
   // 取得できた項目だけ表示。未取得なら空＝カードごと省略。
   const broadcasterProfileCardHtml = buildBroadcasterProfileMarketingCardHtml(
-    opts?.broadcasterProfile ?? null
+    opts?.broadcasterProfile ?? null,
+    // フォロワー数の呼び方を横の欄・KPI と同じサービスの言葉にする(YouTube=チャンネル登録者・ミクチャ=ファン・ツイキャス=サポーター)
+    { platformId: view ? view.id : 'niconico' }
   );
 
   yield;
