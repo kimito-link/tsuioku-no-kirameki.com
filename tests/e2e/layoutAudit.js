@@ -3,6 +3,7 @@
  * 「テキストの位置もふくめて たとえばこれも中央がみやすいとか 文字サイズとか」)。
  * page.evaluate に渡してページの中で動かす。見つけた崩れを種類ごとに返す:
  *   - pageScrollX: ページ全体が横にスクロールする(窓より広い)
+ *   - scrollCulprits: pageScrollX のとき、窓の右を越えている部品(隠れている・透明なものも含む)。offscreen に出ない原因を名指しする
  *   - offscreen: 見えている部品が窓の右/左にはみ出して切れる(横スクロールの枠の中は除く)
  *   - tinyText: 10px 未満の文字
  *   - inputOffCenter: 1行の入力欄で文字が縦の中央にない(上下の余白の差が 4px 超)
@@ -72,9 +73,22 @@ export function auditLayout() {
     seen.add(k);
     return true;
   });
+  const pageScrollX = document.documentElement.scrollWidth > vw + 1 ? document.documentElement.scrollWidth - vw : 0;
+  // 2026-12-20: CI でだけ status.html 400px が 118px はみ出し、offscreen は空だった(見えない部品が原因)。
+  // はみ出したときは、見え方を問わず窓の右を越えている部品を並べる
+  const scrollCulprits = pageScrollX
+    ? Array.from(document.body ? document.body.querySelectorAll('*') : [])
+        .filter((el) => !clippedX(el) && el.getBoundingClientRect().right > vw + 1)
+        .map((el) => {
+          const cs = getComputedStyle(el);
+          return `${name(el)} right=${Math.round(el.getBoundingClientRect().right)} ${cs.position} ${cs.display} op=${cs.opacity} vis=${cs.visibility}`;
+        })
+        .slice(0, 6)
+    : [];
   return {
     vw,
-    pageScrollX: document.documentElement.scrollWidth > vw + 1 ? document.documentElement.scrollWidth - vw : 0,
+    pageScrollX,
+    scrollCulprits,
     offscreen: dedupOff.slice(0, 12),
     tinyText: tinyText.slice(0, 12),
     inputOffCenter
