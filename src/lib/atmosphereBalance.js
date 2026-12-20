@@ -1293,11 +1293,23 @@ export function atmosphereSummaryLine(bal) {
 /**
  * 場の空気といまの話題を「口コミのような一言」にまとめる純関数(ライブ・動画共通・外部 AI なし)。
  * コメント本文そのものは出さず、抽出済みの話題語(2〜3語)と空気ラベルだけを使う。
+ * 弾幕(3人以上が同じ一文を送ったもの)だけは一文を出す。会場の画面の中だけで使う(レポートには入らない)。
  * @param {AtmosphereBalance | null | undefined} bal
- * @param {{ status?: string, topics?: ReadonlyArray<{ word?: string }> } | null | undefined} [topics]
+ * @param {{ status?: string, topics?: ReadonlyArray<{ word?: string }>, danmaku?: ReadonlyArray<{ text?: string, people?: number }> } | null | undefined} [topics]
  * @returns {string}
  */
 export function formatAtmosphereVoiceLine(bal, topics) {
+  const line = atmosphereVoiceTopicLine(bal, topics);
+  const d = topics && Array.isArray(topics.danmaku) ? topics.danmaku[0] : null;
+  const dText = str(d?.text).trim();
+  return dText && bal && bal.total > 0 ? `${line}・弾幕「${dText}」${Number(d?.people) || 0}人` : line;
+}
+
+/**
+ * @param {AtmosphereBalance | null | undefined} bal
+ * @param {{ status?: string, topics?: ReadonlyArray<{ word?: string }> } | null | undefined} [topics]
+ */
+function atmosphereVoiceTopicLine(bal, topics) {
   if (!bal || !(bal.total > 0)) return 'まだコメントなし';
   const mood = str(bal.moodLabel || '落ち着いている');
   const spread = str(bal.spreadLabel || '落ち着いた空気');

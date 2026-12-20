@@ -62,8 +62,7 @@ describe('スマホの会場(🎪)に場の空気の帯', () => {
     expect(band.hidden).toBe(true);
     v.close();
   });
-  it('★細い画面では話題の札を畳み、温度計を1行に広げる(はみ出さない)', () => {
-    expect(venueSrc).toContain('#lvWebVenue .v-head>.nlsb-atm--slim .nlsb-atm-slim__chips{display:none}');
+  it('★細い画面では温度計を1行に広げる(はみ出さない)', () => {
     expect(venueSrc).toContain('#lvWebVenue .v-head>.nlsb-atm--slim .nlsb-atm__thermo{flex:1 0 100%;width:100%}');
   });
 });

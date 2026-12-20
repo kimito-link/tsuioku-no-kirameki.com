@@ -16,7 +16,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { captureSupportEvidence } from './supportEvidence.js';
-import { expectVenueBasics } from './venueProbe.js';
+import { expectVenueBasics, openInlineVenue } from './venueProbe.js';
 import { paintedText } from './paintedText.js';
 import { withRecordingDiag } from './recordingDiag.js';
 import { readRecordRows } from './readRecordRows.js';
@@ -429,5 +429,46 @@ test.describe('その場の BAN', () => {
     await expect(dlg).toContainText('取り消しのコマンドを送りました');
     await expect.poll(sent).toEqual(['/ban bad_guy', '/unban bad_guy']);
     await dlg.screenshot({ path: 'test-results/moderation-undo.png' });
+  });
+});
+
+// 2026-12-20: 同じ一文の弾幕は「話題」に混ぜず「弾幕」として1回だけ出す(正本 src/lib/commentTopics.js)。
+//   りんくの画面: 会場の下に「みりちゃんはジャングルされても」が何十個も並んでいた。
+const DANMAKU_LINES = [
+  ...Array.from({ length: 12 }, (_, i) => ['みりちゃんはジャングルされても', `d${i}`]),
+  ['本店は年末年始開いてるんだ', 'a1'], ['本店の味が好き', 'a2'], ['本店いくの？', 'a3'],
+  ['マントスポップコーンでもいいぞ', 'b1'], ['ポップコーン食べたい', 'b2'], ['ポップコーンは塩派', 'b3'],
+].map(([t, u], i) => `@badges=;color=;display-name=${u};id=dm-${i};room-id=99;tmi-sent-ts=${1762480000123 + i * 1000};user-id=${3000 + i} :${u}!${u}@${u}.tmi.twitch.tv PRIVMSG #${LOGIN} :${t}`);
+
+test.describe('話題と弾幕', () => {
+  test.use({ ircLines: DANMAKU_LINES });
+  test('弾幕は話題に混ざらず、会場の場の空気の1行と POP の箱に1回ずつ出る', async ({ context }) => {
+    await context.route('https://www.twitch.tv/**', (route) => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: PAGE_HTML }));
+    await context.route('https://gql.twitch.tv/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ data: { user: { id: '99', login: LOGIN, displayName: 'テストちゃん', profileImageURL: '', broadcastSettings: { title: 'テスト配信' }, stream: { id: STREAM_ID, createdAt: '2026-11-07T10:00:00Z', viewersCount: 12 } } } }) }));
+    await context.route('https://static-cdn.jtvnw.net/**', (route) => route.fulfill({ status: 404, body: '' }));
+    const sw = await extWorker(context);
+    const page = await context.newPage();
+    await page.goto(`https://www.twitch.tv/${LOGIN}`);
+    const ext = await context.newPage();
+    await ext.goto(`${sw.url().replace(/\/[^/]*$/, '')}/yt-sidepanel.html`);
+    await page.bringToFront();
+
+    // POP の「いまの話題」: 話題は本店・ポップコーン、弾幕は別の行に1回
+    const box = ext.locator('[data-atmosphere-host] .nlsb-topics');
+    await expect(box.locator('.nlsb-topics__danmaku')).toContainText('「みりちゃんはジャングルされても」12人', { timeout: 60_000 });
+    const chips = await box.locator('.nlsb-topics__chip').allTextContents();
+    expect(chips).toEqual(expect.arrayContaining(['本店', 'ポップコーン']));
+    expect(chips.some((w) => /ジャングル/.test(w))).toBe(false);
+
+    // 会場: 場の空気の1行に話題と弾幕。「ほか」を開いても話題の語は増えない(同じ語が画面に1回)
+    await openInlineVenue(page);
+    const line = page.locator('.nlsb-seating > .nlsb-atm .nlsb-atm-slim__voice');
+    await expect(line).toContainText('弾幕「みりちゃんはジャングルされても」12人', { timeout: 30_000 });
+    const fold = page.locator('.nlsb-header-fold');
+    if (((await fold.textContent()) || '').includes('▾')) await fold.click();
+    const count = await page.evaluate(() => (document.querySelector('.nlsb-seating')?.textContent || '').split('ジャングルされても').length - 1);
+    expect(count).toBe(1);
+    await page.locator('.nlsb-seating').screenshot({ path: 'test-results/venue-topic-danmaku.png' });
+    await ext.locator('[data-atmosphere-host]').screenshot({ path: 'test-results/pop-topic-danmaku.png' });
   });
 });
