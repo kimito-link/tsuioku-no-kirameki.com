@@ -5498,7 +5498,7 @@
 
       /* ── In-app browser hint ── */
       .lp-inapp-hint{
-        display:block;
+        display:none;
         margin:0 max(var(--shell-pad), env(safe-area-inset-left,0px)) 0 max(var(--shell-pad), env(safe-area-inset-right,0px));
         padding:12px clamp(12px,3.5vw,16px);
         font-size:clamp(12px,3.1vw,13px);line-height:1.6;
@@ -5509,6 +5509,7 @@
         overflow-wrap:anywhere;word-break:break-word;
         position:relative;z-index:51
       }
+      .lp-inapp-ua .lp-inapp-hint{display:block}
       .lp-inapp-hint a{color:#e9d5ff;text-decoration:underline;font-weight:700}
       .lp-inapp-hint a:hover{color:#fff}
 
@@ -5734,7 +5735,7 @@
       .lp-sb-nb{display:inline-block}
       .lp-sb-eyebrow{display:inline-block;margin:0;padding:6px 12px;border-radius:999px;background:#fff6e4;
         border:1px solid rgb(138 90 10 / 18%);color:#7a4c06;font-size:.84rem;font-weight:700;letter-spacing:.04em}
-      .lp-sb h1{margin:14px 0 12px;font-size:clamp(1.7rem,4vw,2.9rem);line-height:1.32}
+      .lp-sb h1{margin:6px 0 12px;font-size:clamp(1.7rem,4vw,2.9rem);line-height:1.32}
       .lp-sb h1 strong{color:#8f2f2a}
       .lp-sb-lead{margin:0;color:var(--text-secondary);font-size:clamp(1rem,2.6vw,1.1rem);line-height:1.85;max-width:38em}
       .lp-sb-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px;align-items:center}
@@ -5746,11 +5747,10 @@
       .lp-sb-btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
       .lp-sb-micro{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.86rem;color:var(--text-secondary)}
       .lp-sb-micro li::before{content:"✓ ";color:#2f7a4a;font-weight:800}
-      .lp-sb-pf{margin:18px 0 0;font-size:.84rem;color:var(--text-secondary)}
-      .lp-sb-pf ul{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
-      .lp-sb-pf li{padding:4px 10px;border-radius:999px;background:rgb(132 184 207 / 18%);border:1px solid rgb(83 136 165 / 25%);color:var(--ink);font-size:.82rem}
+      .lp-sb-micro a{color:inherit}
+      .lp-sb-kind{margin:12px 0 0;font-weight:700;color:var(--ink);font-size:clamp(.95rem,2.4vw,1.05rem)}
       .lp-sb-shot{margin:0}
-      .lp-sb-shot img{display:block;width:100%;height:auto;border-radius:14px;border:1px solid rgb(0 0 0 / 12%);background:#111}
+      .lp-sb-shot video{display:block;width:100%;height:auto;border-radius:14px;border:1px solid rgb(0 0 0 / 12%);background:#111}
       .lp-sb-shot figcaption{margin-top:8px;font-size:.84rem;color:var(--text-secondary);line-height:1.6}
       .lp-sb-sec{margin-top:clamp(28px,5vw,56px)}
       .lp-sb-sec > h2{margin:0 0 6px;font-size:clamp(1.45rem,3.4vw,2.1rem)}
@@ -5808,7 +5808,7 @@
            src="sound/yozora-small-yell.mp3"></audio>
     <!-- ★ヘッダー・ドロワー・フッターは共有コンポーネント(assets/js/site-chrome-lp.js)がここに同期的に差し込む。/live/ と共用。 -->
     <script src="assets/js/site-chrome-lp.js" data-part="header" data-base=""></script>
-    <p class="lp-inapp-hint" id="lp-inapp-hint" role="note">X（旧Twitter）アプリ内では、BGM やコンテンツの表示・操作に制限があることがあります。<strong>画面を一度タップ（クリック）する</strong>か、<a id="lp-inapp-open" href="https://tsuioku-no-kirameki.com/" target="_blank" rel="noopener noreferrer">ブラウザで開く</a>とよいです。</p>
+    <p class="lp-inapp-hint" id="lp-inapp-hint" role="note">アプリ内のブラウザ（X・LINE など）では、BGM やコンテンツの表示・操作に制限があることがあります。<strong>画面を一度タップ（クリック）する</strong>か、<a id="lp-inapp-open" href="https://tsuioku-no-kirameki.com/" target="_blank" rel="noopener noreferrer">ブラウザで開く</a>とよいです。</p>
 
 
     <main id="main-content">
@@ -5818,32 +5818,26 @@
         <div class="shell">
           <div class="lp-sb-hero">
             <div>
-              <p class="lp-sb-eyebrow">配信する人のための Chrome 拡張</p>
-              <h1 id="lp-sb-heading"><span class="lp-sb-nb">来てくれた人の</span><span class="lp-sb-nb">名前を、</span><br><strong><span class="lp-sb-nb">ちゃんと呼べる</span><span class="lp-sb-nb">配信に。</span></strong></h1>
+              <p class="lp-sb-eyebrow">ライブ配信をしている人へ</p>
+              <p class="lp-sb-kind">来てくれた人が会場に並ぶ Chrome 拡張</p>
+              <h1 id="lp-sb-heading"><span class="lp-sb-nb">いま来てくれた人の</span><span class="lp-sb-nb">名前、</span><br><strong><span class="lp-sb-nb">すぐ呼べますか。</span></strong></h1>
               <p class="lp-sb-lead">
-                だれがコメントして、だれがギフトをくれたか。配信しながら、その場で順番に見えます。
-                コメントは人ごとに違う声で読み上げ、記録はこのパソコンの中に残るので、配信のあとも振り返れます。
+                コメントは流れて消えていきます。追憶は、だれがコメントして、だれがギフトをくれたかを<strong>アイコンで並べ</strong>、<strong>人ごとに違う声で読み上げます</strong>。いつもの配信ページを開くだけで始まります。
               </p>
               <div class="lp-sb-cta">
                 <a class="lp-sb-btn lp-sb-btn--main" href="https://chromewebstore.google.com/detail/cjbabignmmodaickpeckiojjabnlogdb" rel="noopener" data-lp-cta="sb-hero">Chrome に追加する（無料）</a>
-                <a class="lp-sb-btn lp-sb-btn--sub" href="#lp-sb-benefits">できることを見る</a>
+                <a class="lp-sb-btn lp-sb-btn--sub" href="#venue">動く画面を見る（声つき）</a>
               </div>
-              <ul class="lp-sb-micro" aria-label="はじめる前に">
-                <li>記録・読み上げ・会場・コメビュは無料</li>
+              <ul class="lp-sb-micro">
                 <li>アカウント登録なし</li>
                 <li>記録はこのパソコンの中</li>
+                <li>記録・読み上げ・会場は無料</li>
+                <li><a href="#supported-platforms">ニコ生・YouTube など 10 サービス</a></li>
               </ul>
-              <div class="lp-sb-pf">
-                対応している 10 の配信サービス
-                <ul>
-                  <li>ニコニコ生放送</li><li>YouTube</li><li>Twitch</li><li>Kick</li><li>SHOWROOM</li>
-                  <li>ふわっち</li><li>ミクチャ</li><li>TikTok LIVE</li><li>ツイキャス</li><li>ABEMA</li>
-                </ul>
-              </div>
             </div>
             <figure class="lp-sb-shot">
-              <img src="images/venue/venue-living-overview.jpg" width="900" height="374" alt="実際の会場モードの画面。来てくれた人のアイコンが客席に並び、応援してくれた人の席が金色に光っている" decoding="async" fetchpriority="high">
-              <figcaption>実際の画面（会場モード）。来てくれた人がアイコンで並び、応援してくれた人の席は金色に光ります。</figcaption>
+              <video src="images/venue/venue-living-overview.mp4" poster="images/venue/venue-living-overview.jpg" width="900" height="374" autoplay loop muted playsinline preload="metadata" aria-label="実際の会場モードの画面。来てくれた人のアイコンが客席に並び、応援してくれた人の席が金色に光っている"></video>
+              <figcaption>実際の画面（会場モード・観客 2,500 人超の配信）。応援してくれた人の席は金色に光ります。</figcaption>
             </figure>
           </div>
 
