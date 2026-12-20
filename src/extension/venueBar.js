@@ -2530,6 +2530,7 @@ export function mountVenueBarButton(options = {}) {
   toggle.textContent = '🏟 会場モード';
   toggle.setAttribute('aria-expanded', 'false');
   toggle.setAttribute('aria-controls', 'nlsb-venue-stage');
+  toggle.title = '応援してくれた人を会場の席に並べて見る画面を開きます';
 
   const stage = document.createElement('section');
   stage.id = 'nlsb-venue-stage';
@@ -2640,6 +2641,7 @@ export function mountVenueBarButton(options = {}) {
   voiceBtn.type = 'button';
   voiceBtn.className = 'nlsb-comeview-btn nlsb-voice-btn';
   voiceBtn.textContent = '🔈 読み上げ: OFF';
+  voiceBtn.title = 'コメントを声で読み上げます。押すたびに入と切が変わります';
   
   const voiceStatus = document.createElement('span');
   voiceStatus.className = 'nlsb-voice-status';
@@ -7226,6 +7228,7 @@ export function mountVenueBarButton(options = {}) {
 
   /** v0.1.1654: 会場を一時的にしまっているか(会場自体は開いたまま・閉じると必ず解除)。 */
   const TOGGLE_LABEL_OPEN = toggle.textContent || '🏟 会場モード';
+  const TOGGLE_TITLE_OPEN = toggle.title;
   /** @type {HTMLDivElement | null} */
   let tuckNote = null;
   let tuckNoteSeq = 0;
@@ -7255,6 +7258,7 @@ export function mountVenueBarButton(options = {}) {
     else { startCrowdMotion(); venuePaint.kick(); }
     toggle.textContent = tucked ? '▲ 会場に戻る' : TOGGLE_LABEL_OPEN;
     toggle.setAttribute('aria-label', tucked ? '会場に戻る' : '会場モード');
+    toggle.title = tucked ? 'しまっていた会場をもう一度出します' : TOGGLE_TITLE_OPEN;
     if (tucked) {
       // しまう前に開いていたパネル・ホバーカードは閉じる(入力中に残さない)。
       try {

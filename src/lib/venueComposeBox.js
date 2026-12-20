@@ -53,6 +53,7 @@ export function createVenueComposeBox(post, opts = {}) {
   btn.type = 'submit';
   btn.className = 'nlsb-comeview-btn nlsb-compose-send';
   btn.textContent = '送信';
+  btn.title = '書いたコメントを配信に送ります';
   btn.disabled = true;
   const counter = doc.createElement('output');
   counter.className = 'nlsb-compose-counter';
