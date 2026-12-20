@@ -94,6 +94,8 @@ graph LR
   d20 --> d20_2["images/ 〔画像〕"]
   d20 --> d20_3["live/ 〔LP/公開/ランキング〕"]
   d20 --> d20_4["sound/ 〔音声/公開〕"]
+  ROOT --> d21["workers/"]
+  d21 --> d21_0["og-image/"]
 ```
 
 ### 機能逆引き（機能 → 担当ファイル）
@@ -398,7 +400,8 @@ graph LR
   f62 --> f62_5["live-og-bake.mjs"]
   f62 --> f62_6["og-live-compose.py"]
   f62 --> f62_7["workflows/live-ranking.yml"]
-  f62 --> f62_8[""]
+  f62 --> f62_8["og-image/worker.js"]
+  f62 --> f62_9[""]
   HUB --> f63["dist 鮮度ゲート(buildId無限差分ループ根治)"]
   f63 --> f63_0["lib/distFingerprint.js"]
   f63 --> f63_1["check-dist-fresh.mjs"]
@@ -559,23 +562,23 @@ graph LR
 - `soundeffect-lab/`（19 件） — 効果音ラボ由来の素材候補(採否検討用)  〔音声 / 素材〕
 
 ## `src/` — LP 側 + 純粋関数ライブラリの源  〔ソース〕
-<sub>ファイル 3583 件</sub>
+<sub>ファイル 3608 件</sub>
 
 - `data/`（7 件） — 保存コメントからレーン候補を読む acquirer / source 層  〔コメント / 取得〕
 - `domain/`（20 件） — ドメイン正本(応援レーンの集約・列ポリシー等。識別子判定など)  〔応援 / 集約 / 識別子〕
-- `extension/`（242 件） — バンドル entry(content/popup/venue/status/offscreen/backfill-sw 等=機能境界)  〔entry / 記録 / 会場 / 応援〕
+- `extension/`（249 件） — バンドル entry(content/popup/venue/status/offscreen/backfill-sw 等=機能境界)  〔entry / 記録 / 会場 / 応援〕
 - `fixtures/`（3 件） — テスト用フィクスチャ  〔テスト〕
 - `images/`（134 件） — LP / CWS 提出物のマスター画像  〔画像〕
-- `lib/`（3137 件） — 純粋関数ライブラリ(unit test 対象)。色・速度・コメント・レポート等の計算ロジックの大半  〔色 / 速度 / コメント / レポート / 純粋関数〕
-- `server/`（30 件） — Node 側 I/O 部品(fetch/WebSocket を実際に叩く。api と scripts が共用。lib には置けない)  〔API / 公開 / ランキング〕
+- `lib/`（3153 件） — 純粋関数ライブラリ(unit test 対象)。色・速度・コメント・レポート等の計算ロジックの大半  〔色 / 速度 / コメント / レポート / 純粋関数〕
+- `server/`（32 件） — Node 側 I/O 部品(fetch/WebSocket を実際に叩く。api と scripts が共用。lib には置けない)  〔API / 公開 / ランキング〕
 - `shared/`（7 件） — 複数機能で共有する小部品(アバター URL ガード等)  〔共有 / アバター〕
 - `sound/`（1 件） — 音声素材(src 側)  〔音声〕
 
 ## `tests/` — E2E / contract テスト(layer 依存・描画 spec 等)  〔テスト〕
-<sub>ファイル 142 件</sub>
+<sub>ファイル 148 件</sub>
 
 - `contract/`（11 件） — レイヤ依存などアーキテクチャ契約のテスト  〔テスト / 契約〕
-- `e2e/`（126 件） — Playwright の E2E(描画 spec・クリップ崩れ検出等)  〔テスト / E2E / 描画〕
+- `e2e/`（132 件） — Playwright の E2E(描画 spec・クリップ崩れ検出等)  〔テスト / E2E / 描画〕
 - `helpers/`（5 件） — テスト共有ヘルパ(配線テストのソース走査等)  〔テスト / 共有〕
 
 ## `tools/` — 補助ツール(LP overflow 監査・MCP サーバ・OG カード画像合成 等)  〔ツール〕
@@ -591,6 +594,11 @@ graph LR
 - `images/`（43 件） — LP 用の favicon・OG 画像等  〔画像〕
 - `live/`（6 件） — /live/ 追憶のきらめき ランキング(描画は app/dist/live-ranking.js・収集は api/live-ranking.js)。/live/event/<id>/ は公式イベントpt。古い /live/kouhaku/ は紅白へ転送  〔LP / 公開 / ランキング〕
 - `sound/`（1 件） — LP 公開用の音声素材(エール音等)  〔音声 / 公開〕
+
+## `workers/` — ⚠️ 未記入（ROLES に追記）
+<sub>ファイル 2 件</sub>
+
+- `og-image/`（2 件） — ⚠️ 未記入（ROLES に追記）
 
 ---
 
@@ -1074,7 +1082,7 @@ esbuild の import 到達グラフを逆引きし「このファイルを変え�
 - [`vercel.json`](../vercel.json)
 
 ### ランキング(/live/)の配信ごと OGP  〔LP / 公開 / ランキング〕
-vercel.json が「?lv= あり∧カード用クローラー UA」だけ /api/live-og へ rewrite。api は live:ranking:latest から該当配信を引き、数字(来場・コメント・ギフト・広告)を description と焼いた JPEG に出す(0/欠落は省く)。焼き画像がある lv(HEXISTS)は og:image=/api/live-og-image?lv=(1200x630・配信サムネ＋数字帯)、無ければサムネ直。画像は GitHub Actions(og ジョブ)が live-og-bake.mjs→og-live-compose.py(Pillow)で焼き、base64 を Upstash(live:og:img・TTL 1h)へ POST(?ingest=og-image)。api はニコ生へ fetch しない・リダイレクト無し・no-store。人間は静的 /live/。支援者名・コメント本文・個別ポイントは出さない(v0.1.1519)
+vercel.json が「?lv= あり∧カード用クローラー UA」だけ /api/live-og へ rewrite。api は live:ranking:latest から該当配信を引き、数字(来場・コメント・ギフト・広告)を description と焼いた JPEG に出す(0/欠落は省く)。焼き画像がある lv(R2 の置き場へ HEAD)は og:image=/api/live-og-image?lv=(1200x630・配信サムネ＋数字帯・R2 へ 302)、無ければサムネ直。画像は GitHub Actions(og ジョブ)が live-og-bake.mjs→og-live-compose.py(Pillow)で焼き、OIDC 認証で R2(og.tsuioku-no-kirameki.com・workers/og-image・30 日で消える)へ PUT。api はニコ生へ fetch しない・no-store。人間は静的 /live/。支援者名・コメント本文・個別ポイントは出さない(v0.1.1519)
 
 - [`api/live-og.js`](../api/live-og.js)
 - [`api/live-og-image.js`](../api/live-og-image.js)
@@ -1084,6 +1092,7 @@ vercel.json が「?lv= あり∧カード用クローラー UA」だけ /api/liv
 - [`scripts/live-og-bake.mjs`](../scripts/live-og-bake.mjs)
 - [`tools/og-live-compose.py`](../tools/og-live-compose.py)
 - [`.github/workflows/live-ranking.yml`](../.github/workflows/live-ranking.yml)
+- [`workers/og-image/worker.js`](../workers/og-image/worker.js)
 - [`vercel.json`](../vercel.json)
 
 ### dist 鮮度ゲート(buildId無限差分ループ根治)  〔出荷 / ゲート / dist / ビルド〕
@@ -1164,4 +1173,9 @@ pre-pushのbuild再実行でbuildIdタイムスタンプが毎回変わりdist�
 
 ---
 
-✅ すべてのディレクトリに役割が記入済み。
+## ⚠️ 役割が未記入のディレクトリ（2）
+
+以下は `ROLES` 辞書に説明が無い。`scripts/repo-tree-map.mjs` の `ROLES` に1行足してから再生成すること。
+
+- `workers/`
+- `workers/og-image/`

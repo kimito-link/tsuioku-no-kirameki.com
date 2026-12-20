@@ -23,6 +23,7 @@ import {
   KICK_MAX_LIVES, KICK_PAGE_LIMIT, KICK_LANGUAGE_CODE
 } from '../src/lib/kickLivestreams.js';
 import { isSharedKey, sendServerError } from '../src/server/apiGuard.js';
+import { cachedRead } from '../src/server/upstashReadCache.js';
 
 export const KICK_STORE_KEY = 'live:kick:latest';
 export const KICK_TOKEN_KEY = 'live:kick:token';
@@ -44,7 +45,7 @@ function trustedKey(req) {
 /** @returns {Promise<Record<string, boolean>>} */
 async function readOff() {
   try {
-    const raw = await upstash(['GET', PLATFORMS_OFF_KEY]);
+    const raw = (await cachedRead(PLATFORMS_OFF_KEY, () => upstash(['GET', PLATFORMS_OFF_KEY]), { ttlMs: 30_000, staleMs: 30 * 60_000 })).value;
     const v = raw ? JSON.parse(raw) : null;
     return v && typeof v === 'object' ? v : {};
   } catch {
@@ -131,7 +132,7 @@ async function readKickSection(off) {
     return { ok: false, platform: 'kick', error: 'no credentials', lives: [] };
   }
   let raw = null;
-  try { raw = await upstash(['GET', KICK_STORE_KEY]); } catch { raw = null; }
+  try { raw = (await cachedRead(KICK_STORE_KEY, () => upstash(['GET', KICK_STORE_KEY]), { ttlMs: 30_000, staleMs: 30 * 60_000 })).value; } catch { raw = null; }
   if (!raw) return { ok: false, platform: 'kick', error: 'not collected yet', lives: [] };
   try {
     const v = JSON.parse(raw);
@@ -215,6 +216,8 @@ export default async function handler(req, res) {
     const kick = await readKickSection(off);
     const youtube = { ok: false, platform: 'youtube', error: 'not implemented', lives: [] };
     const capturedAt = Math.max(Number(kick.capturedAt) || 0, 0);
+    // ★2026-12-19: 閲覧者向けは CDN とメモリに持たせ、Upstash を毎回叩かない。
+    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30, stale-while-revalidate=300');
     res.status(200).json({ ok: true, capturedAt, platforms: { kick, youtube } });
   } catch (e) {
     sendServerError(res, 'live-platforms', e);

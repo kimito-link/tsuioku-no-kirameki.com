@@ -133,3 +133,25 @@ describe('renderTopSupportRankStripInto — 配信者はゆっくり顔を出さ
     expect(decodeURIComponent(src)).toContain('未取得');
   });
 });
+
+describe('renderTopSupportRankStripInto — 影響力の人数', () => {
+  it('人数が分かる人の顔にだけ札を付け、全員の行を onModels に渡す', () => {
+    const el = document.createElement('div');
+    /** @type {string[]} */
+    let seen = [];
+    renderTopSupportRankStripInto(el, ROOMS, {
+      noteText: 'テスト注記',
+      unitSuffix: '件',
+      ariaLabel: '順位',
+      defaultThumbSrc: 'yukkuri.png',
+      anonymousFallbackThumbSrc: 'blank.png',
+      influenceOf: (key) => (key === '12345' ? { label: '1.2万', gold: true } : null),
+      onModels: (models) => { seen = models.map((m) => m.userKey); }
+    });
+    const tags = el.querySelectorAll('.nl-influence-tag');
+    expect(tags.length).toBe(1);
+    expect(tags[0].textContent).toBe('1.2万');
+    expect(tags[0].classList.contains('is-quiet')).toBe(false);
+    expect(seen).toEqual(['a:AAA', '12345']);
+  });
+});

@@ -60,11 +60,7 @@ export function createVenueComposeBox(post, opts = {}) {
   counter.hidden = true;
   const status = doc.createElement('span');
   status.className = 'nlsb-compose-status';
-  // 結果の一言は入力欄の上に重ねる(下に浮かせると右のボタンを覆った・帯に並べると入力欄が横へ跳ぶ)。
-  status.style.cssText =
-    'position:absolute;inset:0;z-index:2;display:none;box-sizing:border-box;padding:0 14px;' +
-    'border-radius:17px;border:1px solid currentColor;background:#fff;overflow:hidden;text-overflow:ellipsis;' +
-    'font-size:12px;font-weight:600;line-height:32px;white-space:nowrap;pointer-events:none;';
+  // 結果の一言は入力欄の上に重ねる(見た目は commentComposeLayout.js の .nlsb-compose-status)。
   status.hidden = true;
   let maxLength = /** @type {number | null} */ (null);
   const refreshLimit = () => {
@@ -80,7 +76,6 @@ export function createVenueComposeBox(post, opts = {}) {
   let clearTimer = 0;
   const hide = () => {
     status.hidden = true;
-    status.style.display = 'none';
     if (clearTimer) clearTimeout(clearTimer);
     clearTimer = 0;
   };
@@ -92,7 +87,6 @@ export function createVenueComposeBox(post, opts = {}) {
   /** @param {{ ok: boolean, text: string }} r */
   const show = (r) => {
     status.hidden = false;
-    status.style.display = 'block';
     status.textContent = r.text;
     status.title = r.text;
     status.style.color = r.ok ? '#1a7f37' : '#cf222e';
