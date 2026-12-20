@@ -5748,15 +5748,15 @@
       .lp-sb-micro{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.86rem;color:var(--text-secondary)}
       .lp-sb-micro li::before{content:"✓ ";color:#2f7a4a;font-weight:800}
       .lp-sb-micro a{color:inherit}
-      .lp-sb-kind{margin:12px 0 0;font-weight:700;color:var(--ink);font-size:clamp(.95rem,2.4vw,1.05rem)}
-      .lp-sb-pf{margin:16px 0 0;font-size:.84rem;color:var(--text-secondary)}
-      .lp-sb-pf a{color:inherit}
-      .lp-sb-pf ul{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
-      .lp-sb-pf li{padding:4px 10px;border-radius:999px;background:rgb(132 184 207 / 18%);border:1px solid rgb(83 136 165 / 25%);color:var(--ink);font-size:.82rem}
-      .lp-sb-points{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px;font-size:clamp(1rem,2.6vw,1.12rem);color:var(--ink)}
-      .lp-sb-points li{padding-left:1.1em;position:relative}
-      .lp-sb-points li::before{content:"";position:absolute;left:0;top:.6em;width:.5em;height:.5em;border-radius:50%;background:#8f2f2a}
-      .lp-sb-points strong{color:#8f2f2a}
+      .lp-sb-pf{margin:12px 0 0;font-size:.82rem;line-height:1.7;color:var(--text-secondary)}
+      .lp-sb-pf a{color:inherit;font-weight:700}
+      .lp-sb-tiles{list-style:none;margin:clamp(18px,3vw,28px) 0 0;padding:0;display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+      @media (width >= 600px){.lp-sb-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+      @media (width >= 1000px){.lp-sb-tiles{grid-template-columns:repeat(6,minmax(0,1fr))}}
+      .lp-sb-tiles a{display:flex;flex-direction:column;gap:6px;height:100%;padding:8px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);text-decoration:none;font-weight:700;font-size:.88rem;line-height:1.4}
+      .lp-sb-tiles a:hover{border-color:#8f2f2a}
+      .lp-sb-tiles img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;object-position:top;border-radius:8px;background:#f4f1ec}
+      .lp-sb-tiles img[src$="voice.webp"],.lp-sb-tiles img[src$="influence.webp"],.lp-sb-tiles img[src$="mood.webp"]{object-position:center}
       .lp-fx-main{display:grid;gap:clamp(20px,4vw,36px);margin-top:8px}
       .lp-fx-row{display:grid;gap:14px 28px;align-items:center;background:rgb(255 252 247 / 94%);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,28px)}
       @media (width >= 860px){.lp-fx-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lp-fx-row:nth-child(even) > img{order:-1}}
@@ -5832,16 +5832,8 @@
         <div class="shell">
           <div class="lp-sb-hero">
             <div>
-              <p class="lp-sb-eyebrow">ライブ配信をしている人へ</p>
-              <p class="lp-sb-kind">コメントとギフトが配信中に見える Chrome 拡張</p>
+              <p class="lp-sb-eyebrow">配信者のための Chrome 拡張</p>
               <h1 id="lp-sb-heading"><span class="lp-sb-nb">だれがコメントして、</span><span class="lp-sb-nb">だれがギフトを</span><span class="lp-sb-nb">くれたか。</span><br><strong><span class="lp-sb-nb">配信中に</span><span class="lp-sb-nb">その場で分かる。</span></strong></h1>
-              <ul class="lp-sb-points">
-                <li><strong>応援の順位</strong>と<strong>イベントの順位</strong>がその場で分かる</li>
-                <li><strong>常連さん</strong>は声だけで分かる</li>
-                <li><strong>フォロワーの多い人</strong>のコメントが分かる</li>
-                <li><strong>場の空気</strong>が赤と青で分かる</li>
-                <li><strong>全部記録</strong>して、あとで振り返れる</li>
-              </ul>
               <div class="lp-sb-cta">
                 <a class="lp-sb-btn lp-sb-btn--main" href="https://chromewebstore.google.com/detail/cjbabignmmodaickpeckiojjabnlogdb" rel="noopener" data-lp-cta="sb-hero">Chrome に追加する（無料）</a>
                 <a class="lp-sb-btn lp-sb-btn--sub" href="#lp-sb-benefits">できることを画面で見る</a>
@@ -5849,27 +5841,28 @@
               <ul class="lp-sb-micro">
                 <li>アカウント登録なし</li>
                 <li>記録はこのパソコンの中</li>
-                <li>記録・読み上げ・会場は無料</li>
               </ul>
-              <div class="lp-sb-pf">
-                <a href="#supported-platforms">対応している 10 の配信サービス</a>
-                <ul>
-                  <li>ニコニコ生放送</li><li>YouTube</li><li>Twitch</li><li>Kick</li><li>SHOWROOM</li>
-                  <li>ふわっち</li><li>ミクチャ</li><li>TikTok LIVE</li><li>ツイキャス</li><li>ABEMA</li>
-                </ul>
-              </div>
+              <p class="lp-sb-pf"><a href="#supported-platforms">対応</a>: ニコニコ生放送・YouTube・Twitch・Kick・SHOWROOM・ふわっち・ミクチャ・TikTok LIVE・ツイキャス・ABEMA</p>
             </div>
             <figure class="lp-sb-shot">
               <video src="images/venue/venue-living-overview.mp4" poster="images/venue/venue-living-overview.jpg" width="900" height="374" autoplay loop muted playsinline preload="metadata" aria-label="実際の会場モードの画面。来てくれた人のアイコンが客席に並び、応援してくれた人の席が金色に光っている"></video>
-              <figcaption>実際の画面（会場モード・観客 2,500 人超の配信）。応援してくれた人の席は金色に光ります。</figcaption>
+              <figcaption>実際の画面（会場モード）。応援してくれた人の席が金色に光ります。</figcaption>
             </figure>
           </div>
+            <ul class="lp-sb-tiles">
+              <li><a href="#lp-fx-rank"><img src="images/lp/feature-rank.webp" alt="" loading="lazy" decoding="async"><span>応援の順位</span></a></li>
+              <li><a href="#lp-fx-event"><img src="images/lp/feature-event.webp" alt="" loading="lazy" decoding="async"><span>イベントの順位</span></a></li>
+              <li><a href="#lp-fx-voice"><img src="images/lp/feature-voice.webp" alt="" loading="lazy" decoding="async"><span>常連さんは声で分かる</span></a></li>
+              <li><a href="#lp-fx-influence"><img src="images/lp/feature-influence.webp" alt="" loading="lazy" decoding="async"><span>影響力のある人</span></a></li>
+              <li><a href="#lp-fx-mood"><img src="images/lp/feature-mood.webp" alt="" loading="lazy" decoding="async"><span>場の空気の色</span></a></li>
+              <li><a href="#lp-fx-record"><img src="images/lp/feature-record.webp" alt="" loading="lazy" decoding="async"><span>全部記録して振り返る</span></a></li>
+            </ul>
 
           <section class="lp-sb-sec" id="lp-sb-benefits" aria-labelledby="lp-sb-benefits-heading">
             <h2 id="lp-sb-benefits-heading">できること</h2>
             <p class="lp-sb-sub">どれも実際の画面です（名前と顔はデモ用）。準備はいりません。いつもの配信ページや動画を開くだけで動きます。</p>
             <div class="lp-fx-main">
-              <article class="lp-fx-row">
+              <article class="lp-fx-row" id="lp-fx-rank">
                 <div>
                   <p class="lp-fx-tag">配信中</p>
                   <h3>コメントとギフトの貢献度が順位で見えるから、もうひと押ししたくなる</h3>
@@ -5878,7 +5871,7 @@
                 </div>
                 <img src="images/lp/feature-rank.webp" width="512" height="652" alt="応援ランキングの画面。1位から6位までの応援者がアイコン・名前・数字つきで並んでいる" loading="lazy" decoding="async">
               </article>
-              <article class="lp-fx-row">
+              <article class="lp-fx-row" id="lp-fx-event">
                 <div>
                   <p class="lp-fx-tag">配信中</p>
                   <h3>イベントの順位と「次の順位まであと何pt」が、その場で分かる</h3>
@@ -5887,7 +5880,7 @@
                 </div>
                 <img src="images/lp/feature-event.webp" width="752" height="681" alt="イベント順位の画面。公式4位・182,400pt・次の3位まであと 1,250pt と出て、参加者の一覧で自分の行が強調されている" loading="lazy" decoding="async">
               </article>
-              <article class="lp-fx-row">
+              <article class="lp-fx-row" id="lp-fx-voice">
                 <div>
                   <p class="lp-fx-tag">配信中</p>
                   <h3>常連さんは、声だけでだれか分かる</h3>
@@ -5896,7 +5889,7 @@
                 </div>
                 <img src="images/lp/feature-voice.webp" width="562" height="190" alt="会場で席を押したときの画面。この人の読み上げをふつう・読まない・先に読むから選び、声をずんだもんに変えている" loading="lazy" decoding="async">
               </article>
-              <article class="lp-fx-row">
+              <article class="lp-fx-row" id="lp-fx-influence">
                 <div>
                   <p class="lp-fx-tag">配信中</p>
                   <h3>影響力のある人がコメントしたら、顔の数字ですぐ分かる</h3>
@@ -5905,7 +5898,7 @@
                 </div>
                 <img src="images/lp/feature-influence.webp" width="720" height="92" alt="会場の客席。アイコンの下に 1.2万・15.2万 などのフォロワー数が出ている" loading="lazy" decoding="async">
               </article>
-              <article class="lp-fx-row">
+              <article class="lp-fx-row" id="lp-fx-mood">
                 <div>
                   <p class="lp-fx-tag">配信中・動画</p>
                   <h3>場の空気がポジティブ寄りかネガティブ寄りか、色で分かる</h3>
@@ -5914,7 +5907,7 @@
                 </div>
                 <img src="images/lp/feature-mood.webp" width="784" height="322" alt="場の空気の温度計。針が赤いポジティブ側にあり、いまの話題の言葉が上に並んでいる" loading="lazy" decoding="async">
               </article>
-              <article class="lp-fx-row">
+              <article class="lp-fx-row" id="lp-fx-record">
                 <div>
                   <p class="lp-fx-tag">配信のあと</p>
                   <h3>コメントもギフトも全部記録して、あとから振り返れる</h3>
