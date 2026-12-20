@@ -1305,8 +1305,8 @@ export function formatAnswerTally(answers) {
  * コメント本文そのものは出さず、抽出済みの話題語(2〜3語)と空気ラベルだけを使う。
  * 弾幕(3人以上が同じ一文を送ったもの)だけは一文を出す。会場の画面の中だけで使う(レポートには入らない)。
  * @param {AtmosphereBalance | null | undefined} bal
- * 答えの集計(直近で「1」「2」などを送った人数)も出す。
- * @param {{ status?: string, topics?: ReadonlyArray<{ word?: string }>, danmaku?: ReadonlyArray<{ text?: string, people?: number }>, answers?: ReadonlyArray<{ label: string, people: number }> } | null | undefined} [topics]
+ * 答えの集計(直近で「1」「2」などを送った人数)と直近の質問も出す。
+ * @param {{ status?: string, topics?: ReadonlyArray<{ word?: string }>, danmaku?: ReadonlyArray<{ text?: string, people?: number }>, answers?: ReadonlyArray<{ label: string, people: number }>, questions?: ReadonlyArray<{ text?: string, people?: number }> } | null | undefined} [topics]
  * @returns {string}
  */
 export function formatAtmosphereVoiceLine(bal, topics) {
@@ -1315,8 +1315,12 @@ export function formatAtmosphereVoiceLine(bal, topics) {
   const tally = formatAnswerTally(topics && Array.isArray(topics.answers) ? topics.answers : null);
   const d = topics && Array.isArray(topics.danmaku) ? topics.danmaku[0] : null;
   const dText = str(d?.text).trim();
-  // 集計は「いま」答えが集まっている数なので先頭に置く(会場の1行は狭いと後ろが切れる)
-  return `${tally ? `答え ${tally}・` : ''}${line}${dText ? `・弾幕「${dText}」${Number(d?.people) || 0}人` : ''}`;
+  const q = topics && Array.isArray(topics.questions) ? topics.questions[0] : null;
+  const qText = str(q?.text).trim();
+  // 会場の1行は狭いので、2人以上が聞いている質問だけ(1人の質問は POP の箱に出る)
+  const ask = qText && Number(q?.people) >= 2 ? `質問「${qText.length > 20 ? `${qText.slice(0, 19)}…` : qText}」${q?.people}人・` : '';
+  // 集計と質問は「いま」拾うものなので先頭に置く(会場の1行は狭いと後ろが切れる)
+  return `${tally ? `答え ${tally}・` : ''}${ask}${line}${dText ? `・弾幕「${dText}」${Number(d?.people) || 0}人` : ''}`;
 }
 
 /**
@@ -1337,6 +1341,6 @@ function atmosphereVoiceTopicLine(bal, topics) {
     if (spread === '応援の空気') return `${words}に応援が集まっています — ${mood}`;
     return `${words}が話題 — ${mood}・${spread}`;
   }
-  if (bal.total >= 4) return `${spread} — ${mood}`;
+  if (bal.total >= 4) return spread === mood ? spread : `${spread} — ${mood}`;
   return `${mood} — コメントが増えると話題が見えてきます`;
 }

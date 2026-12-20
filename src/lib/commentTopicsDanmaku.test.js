@@ -130,3 +130,48 @@ describe('答えの集計(正本 commentTopics.js)', () => {
     expect(back?.answers).toEqual(r.answers);
   });
 });
+
+describe('直近の質問(正本 commentTopics.js)', () => {
+  function asking() {
+    return [
+      c('こんばんは', 'x1'), c('今日もきたよ', 'x2'), c('本店いく', 'a1'), c('本店の味', 'a2'),
+      c('本店って何時まで開いてますか？', 'q1'), c('wwww', 'x3'), c('本店は年末も開いてる?', 'q2'),
+      c('次の配信いつ？', 'q3'), c('かわいい', 'x4'),
+    ];
+  }
+
+  it('同じ話題の語を含む質問はまとめて人数を数え、新しい一文を出す', () => {
+    const r = extractCommentTopics(asking());
+    expect(r.questions).toEqual([
+      { text: '本店は年末も開いてる?', people: 2 },
+      { text: '次の配信いつ？', people: 1 },
+    ]);
+  });
+
+  it('質問でない文・答えだけの文は入らない', () => {
+    const rows = [c('すごい', 'a'), c('1', 'b'), c('本店いく', 'c'), c('本店の味', 'd')];
+    expect(extractCommentTopics(rows).questions).toEqual([]);
+  });
+
+  it('長い質問は切って出す', () => {
+    const long = `${'あ'.repeat(60)}ですか？`;
+    const r = extractCommentTopics([c(long, 'a'), c('本店', 'b'), c('本店だ', 'c'), c('ねむい', 'd')]);
+    expect(r.questions[0].text.length).toBe(40);
+    expect(r.questions[0].text.endsWith('…')).toBe(true);
+  });
+
+  it('POP の箱と会場の1行に出す。レポートには出さない。写しを通っても残る', () => {
+    const r = extractCommentTopics(asking());
+    expect(commentTopicsInnerHtml(r)).toContain('「本店は年末も開いてる?」2人');
+    expect(commentTopicsInnerHtml(r, { questions: false })).not.toContain('nlsb-topics__questions');
+    expect(formatAtmosphereVoiceLine(computeAtmosphereBalance(asking()), r)).toContain('質問「本店は年末も開いてる?」2人・');
+    const back = peekPrecomputedTopics({ atmosphere: { v: 1, topics: serializeCommentTopics(r) } });
+    expect(back?.questions).toEqual(r.questions);
+  });
+});
+
+it('空気と広がりが同じ言葉(質問が多め)なら1回だけ書く', () => {
+  const rows = [c('なに？', 'a'), c('どこ？', 'b'), c('いつ？', 'c'), c('だれ？', 'd'), c('ほんと？', 'e')];
+  const line = formatAtmosphereVoiceLine(computeAtmosphereBalance(rows), extractCommentTopics(rows));
+  expect(line.split('質問が多め').length - 1).toBeLessThanOrEqual(1);
+});

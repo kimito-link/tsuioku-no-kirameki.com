@@ -506,3 +506,36 @@ test.describe('答えの集計', () => {
     await ext.locator('[data-atmosphere-host]').screenshot({ path: 'test-results/pop-answer-tally.png' });
   });
 });
+
+// 流れていく質問: 本店のことを2人が聞き、1人が次の配信を聞いた
+const QUESTION_LINES = [
+  ['こんばんは', 'x1'], ['今日もきたよ', 'x2'], ['本店いく', 'a1'], ['本店の味', 'a2'],
+  ['本店って何時まで開いてますか？', 'q1'], ['wwww', 'x3'], ['本店は年末も開いてる?', 'q2'],
+  ['次の配信いつ？', 'q3'], ['かわいい', 'x4'],
+].map(([t, u], i) => `@badges=;color=;display-name=${u};id=qs-${i};room-id=99;tmi-sent-ts=${1762480000123 + i * 1000};user-id=${u} :${u}!${u}@${u}.tmi.twitch.tv PRIVMSG #${LOGIN} :${t}`);
+
+test.describe('直近の質問', () => {
+  test.use({ ircLines: QUESTION_LINES });
+  test('同じ話題の質問をまとめて POP の箱に、2人以上の質問は会場の1行にも出す', async ({ context }) => {
+    await context.route('https://www.twitch.tv/**', (route) => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: PAGE_HTML }));
+    await context.route('https://gql.twitch.tv/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ data: { user: { id: '99', login: LOGIN, displayName: 'テストちゃん', profileImageURL: '', broadcastSettings: { title: 'テスト配信' }, stream: { id: STREAM_ID, createdAt: '2026-11-07T10:00:00Z', viewersCount: 12 } } } }) }));
+    await context.route('https://static-cdn.jtvnw.net/**', (route) => route.fulfill({ status: 404, body: '' }));
+    const sw = await extWorker(context);
+    const page = await context.newPage();
+    await page.goto(`https://www.twitch.tv/${LOGIN}`);
+    const ext = await context.newPage();
+    await ext.goto(`${sw.url().replace(/\/[^/]*$/, '')}/yt-sidepanel.html`);
+    await page.bringToFront();
+
+    const q = ext.locator('[data-atmosphere-host] .nlsb-topics .nlsb-topics__questions');
+    await expect(q).toContainText('「本店は年末も開いてる?」2人', { timeout: 60_000 });
+    await expect(q).toContainText('「次の配信いつ？」');
+
+    await openInlineVenue(page);
+    const line = page.locator('.nlsb-seating > .nlsb-atm .nlsb-atm-slim__voice');
+    await expect(line).toContainText('質問「本店は年末も開いてる?」2人', { timeout: 30_000 });
+    expect((await line.textContent()) || '').not.toContain('次の配信いつ');
+    await page.locator('.nlsb-seating').screenshot({ path: 'test-results/venue-questions.png' });
+    await ext.locator('[data-atmosphere-host]').screenshot({ path: 'test-results/pop-questions.png' });
+  });
+});
