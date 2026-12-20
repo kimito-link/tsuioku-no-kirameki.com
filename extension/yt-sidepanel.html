@@ -8449,26 +8449,27 @@
         line-height: 1.4;
       }
 
-      /* 0.1.12 (C): 盛り上げワード パレット。デフォルトはアイコンボタン 1 個だけで
+      /* 0.1.12 (C): 盛り上げワード パレット。デフォルトはボタン 1 個だけで
          レイアウトを変えない。押下時のみ chip ポップオーバーが上方向に開く。 */
       .nl-cheer-palette-wrapper {
         position: relative;
-        flex: 0 0 36px;
+        flex: 0 0 auto;
         display: flex;
         align-items: stretch;
       }
 
       .nl-cheer-toggle {
-        width: 36px;
         min-height: 36px;
         border: 1px solid var(--nl-border);
         border-radius: 10px;
         background: var(--nl-surface);
         color: var(--nl-text);
-        font-size: 16px;
+        font-size: 13px;
+        font-weight: 700;
         line-height: 1;
+        white-space: nowrap;
         cursor: pointer;
-        padding: 0;
+        padding: 0 10px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -8975,7 +8976,7 @@
       #postCommentBtn {
         border: none;
         border-radius: 10px;
-        background: #0f9f6f;
+        background: #047857;
         color: #fff;
         padding: 10px 16px;
         min-height: 44px;
@@ -8988,7 +8989,8 @@
       }
 
       #postCommentBtn:disabled {
-        background: #9ca3af;
+        background: color-mix(in srgb, var(--nl-text) 10%, var(--nl-surface));
+        color: color-mix(in srgb, var(--nl-text) 75%, var(--nl-surface));
         cursor: not-allowed;
       }
 
@@ -9029,7 +9031,8 @@
       #reloadWatchTabBtn:disabled,
       #openComeviewBtn:disabled,
       #openComeviewVoiceBtn:disabled {
-        opacity: 0.5;
+        background: color-mix(in srgb, var(--nl-text) 10%, var(--nl-surface));
+        color: color-mix(in srgb, var(--nl-text) 75%, var(--nl-surface));
         cursor: not-allowed;
       }
 
@@ -9569,8 +9572,9 @@
       }
 
       #captureScreenshot:disabled {
-        border-color: #cbd5e1;
-        color: #9ca3af;
+        border-color: color-mix(in srgb, var(--nl-text) 25%, var(--nl-surface));
+        background: color-mix(in srgb, var(--nl-text) 10%, var(--nl-surface));
+        color: color-mix(in srgb, var(--nl-text) 75%, var(--nl-surface));
         cursor: not-allowed;
       }
 
@@ -9619,8 +9623,8 @@
 
       #exportJson:disabled,
       #exportMarketingQuickBtn:disabled {
-        background: #cbd5e1;
-        color: #64748b;
+        background: color-mix(in srgb, var(--nl-text) 10%, var(--nl-surface));
+        color: color-mix(in srgb, var(--nl-text) 75%, var(--nl-surface));
         cursor: not-allowed;
         box-shadow: none;
       }
@@ -9650,29 +9654,6 @@
       body.nl-compact .nl-comment-compose--primary .nl-compose-quick-toolbar #reloadWatchTabBtn {
         min-height: 40px;
         padding: 8px 10px;
-      }
-
-      body.nl-tight
-        .nl-comment-compose--primary
-        .nl-compose-quick-toolbar
-        #exportJson
-        .nl-compose-qbtn__emoji,
-      body.nl-compact
-        .nl-comment-compose--primary
-        .nl-compose-quick-toolbar
-        #exportJson
-        .nl-compose-qbtn__emoji,
-      body.nl-tight
-        .nl-comment-compose--primary
-        .nl-compose-quick-toolbar
-        #captureScreenshot
-        .nl-compose-qbtn__emoji,
-      body.nl-compact
-        .nl-comment-compose--primary
-        .nl-compose-quick-toolbar
-        #captureScreenshot
-        .nl-compose-qbtn__emoji {
-        font-size: 1.35em;
       }
 
       body.nl-tight #thumbInterval,
@@ -10821,20 +10802,15 @@
          に変数化し、各プリセット（light/dark/midnight/sunset/custom）が自分の vars を
          提供することで、フレーム選択にカードの見た目が追従するようになった。 */
 
-      html.nl-skin-panel-dark #postCommentBtn {
-        background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+      html.nl-skin-panel-dark #postCommentBtn:not(:disabled) {
+        background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
         box-shadow: 0 2px 10px rgb(37 99 235 / 38%);
         transition: background 0.15s ease, box-shadow 0.15s ease;
       }
 
       html.nl-skin-panel-dark #postCommentBtn:hover:not(:disabled) {
-        background: linear-gradient(180deg, #60a5fa 0%, #3b82f6 100%);
+        background: linear-gradient(180deg, #1d4ed8 0%, #1e40af 100%);
         box-shadow: 0 3px 14px rgb(59 130 246 / 42%);
-      }
-
-      html.nl-skin-panel-dark #postCommentBtn:disabled {
-        background: rgb(51 65 85 / 88%);
-        box-shadow: none;
       }
 
       html.nl-skin-panel-dark .nl-comment-ticker__viewport {
@@ -12764,7 +12740,7 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
                 aria-label="盛り上げワードを挿入（8888・拍手・顔文字など）"
                 title="盛り上げワード（8888 / wwww / 拍手 / 顔文字）を挿入"
               >
-                <span aria-hidden="true">✨</span>
+                盛り上げ
               </button>
               <div
                 id="cheerPalette"
@@ -12793,7 +12769,6 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
                 aria-label="HTMLレポートを保存。メタ情報・保存コメントをまとめた検索用HTMLをダウンロードします。"
               >
                 <span class="nl-compose-qbtn__row">
-                  <span class="nl-compose-qbtn__emoji" aria-hidden="true">💾</span>
                   <span class="nl-compose-qbtn__word">HTML</span>
                 </span>
               </button>
@@ -12805,7 +12780,6 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
                 aria-label="マーケHTML。マーケ分析・視聴維持率・メディアキット・コメント記録を全部1つのHTMLで保存。グラフと指標、最後まで見た人の割合、共有用の実績サマリ、コメント全文の検索とCSVがまとまっています。"
               >
                 <span class="nl-compose-qbtn__row">
-                  <span class="nl-compose-qbtn__emoji" aria-hidden="true">📊</span>
                   <span class="nl-compose-qbtn__word">マーケHTML</span>
                 </span>
               </button>
@@ -12817,7 +12791,6 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
                 aria-label="画面を1枚保存。watch の表示を PNG 画像として保存します。"
               >
                 <span class="nl-compose-qbtn__row">
-                  <span class="nl-compose-qbtn__emoji" aria-hidden="true">📷</span>
                   <span class="nl-compose-qbtn__word">スクショ</span>
                 </span>
               </button>
@@ -12840,7 +12813,6 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
                 aria-label="コメビュを別ウィンドウで開く。コメントのコピー・ピン留め・非表示・匿名さんへの名前付けができる専用ウィンドウです。"
               >
                 <span class="nl-compose-qbtn__row">
-                  <span class="nl-compose-qbtn__emoji" aria-hidden="true">💬</span>
                   <span class="nl-compose-qbtn__word">コメビュ</span>
                 </span>
               </button>
@@ -12852,7 +12824,6 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
                 aria-pressed="false"
               >
                 <span class="nl-compose-qbtn__row">
-                  <span class="nl-compose-qbtn__emoji" aria-hidden="true">🔊</span>
                   <span class="nl-compose-qbtn__word">読み上げ</span>
                 </span>
               </button>
