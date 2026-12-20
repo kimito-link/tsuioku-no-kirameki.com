@@ -834,6 +834,7 @@
 | `src/extension/comeview-entry.js` | 1 | コメビュ(別窓) |
 | `src/extension/comeviewLivePushClient.js` | 1 | コメビュ(別窓) |
 | `src/extension/comeviewLivePushHost.js` | 1 | 記録エンジン(watchページ常駐) |
+| `src/extension/composeQuickSheet.js` | 1 | ポップアップ(応援レーン) |
 | `src/extension/content-entry.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/extension/ext-census-sw.js` | 1 | バックフィル SW |
 | `src/extension/fanLinkClient.js` | 1 | 状態速報ページ |

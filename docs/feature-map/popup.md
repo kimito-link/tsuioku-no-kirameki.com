@@ -28,6 +28,7 @@ graph LR
   n_popup --> n_src_extension_anonNumberClient_js["extension/anonNumberClient.js"]:::shared
   n_popup --> n_src_extension_anonNumberClientBoot_js["extension/anonNumberClientBoot.js"]:::shared
   n_popup --> n_src_extension_chProgramReadIdStore_js["extension/chProgramReadIdStore.js"]:::shared
+  n_popup --> n_src_extension_composeQuickSheet_js["extension/composeQuickSheet.js"]
   n_popup --> n_src_extension_emotionColorOverrideBind_js["extension/emotionColorOverrideBind.js"]:::shared
   n_popup --> n_src_extension_hydrateNicoVideoVenueMore_js["extension/hydrateNicoVideoVenueMore.js"]
   n_popup --> n_src_extension_influenceCacheClient_js["extension/influenceCacheClient.js"]:::shared
@@ -52,8 +53,7 @@ graph LR
   n_popup --> n_src_extension_popup_wireMoodPrefsControls_js["extension/popup/wireMoodPrefsControls.js"]
   n_popup --> n_src_extension_popup_wirePanelVoiceReadingButton_js["extension/popup/wirePanelVoiceReadingButton.js"]
   n_popup --> n_src_extension_popup_wirePopHelpers_js["extension/popup/wirePopHelpers.js"]
-  n_popup --> n_src_extension_popup_wirePopKeyboardScroll_js["extension/popup/wirePopKeyboardScroll.js"]
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 680 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 681 ファイル省略（全件は storage-bus.md / metafile 参照）。
