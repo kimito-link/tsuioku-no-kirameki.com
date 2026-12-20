@@ -161,13 +161,11 @@ export const VENUE_DOCK_LAYOUT_CSS = `
   .nlsb-seating > .nlsb-header { flex-wrap: wrap; }
   .nlsb-seating > .nlsb-header > .nlsb-header-right { display: contents; }
   .nlsb-seating > .nlsb-header > .nlsb-stat-strip,
-  .nlsb-seating > .nlsb-header > .nlsb-atm-slim__chips,
-  .nlsb-seating > .nlsb-header > .nlsb-topics,
   .nlsb-seating > .nlsb-header > .nlsb-fold-info { order: 1; }
   .nlsb-seating > .nlsb-header > .nlsb-stat-strip { flex: 1 1 auto; min-width: 0; }
   .nlsb-seating > .nlsb-header > .nlsb-header-right > * { flex: 0 0 auto; }
   .nlsb-seating > .nlsb-header::before { content: ''; order: 3; flex: 1 0 100%; height: 0; margin: 0; }
-  /* 「ほか」を開いた並び: 1段目 数字・話題・VOICEVOX・別窓化・全コメント集計 → 2段目 操作の列(閉じるは最後) → 発言欄 */
+  /* 「ほか」を開いた並び: 1段目 数字・VOICEVOX・別窓化・全コメント集計 → 2段目 操作の列(閉じるは最後) → 発言欄 */
   .nlsb-seating > .nlsb-header > .nlsb-fold-tail { order: 1; }
   .nlsb-seating > .nlsb-header > .nlsb-fold-close { order: 4; }
   .nlsb-seating > .nlsb-header > .nlsb-atm--in-fold { display: none; }
@@ -276,9 +274,9 @@ export function placeVideoGridChrome(host) {
 
 /**
  * 2026-12-17 りんく「下にはじめにだすのは、コメントテキストエリアと［ほか］だけでいい」:
- *   下は既定で発言欄と「ほか」だけ。「ほか」を開くと、数字・話題・読み上げの案内・別窓化・全コメント集計・閉じる、
+ *   下は既定で発言欄と「ほか」だけ。「ほか」を開くと、数字・読み上げの案内・別窓化・全コメント集計・閉じる、
  *   その下に操作の列、いちばん下に発言欄と「ほか」。
- *   ライブの「場の空気」は顔の段の下の細い1行へ（話題のチップは「ほか」の中の数字の所へ）。
+ *   ライブの「場の空気」は顔の段の下の細い1行へ。話題と弾幕もこの1行に入る（「ほか」へは移さない・2026-12-20）。
  * @param {HTMLElement} seating
  */
 export function arrangeVenueBottomChrome(seating) {
@@ -346,17 +344,6 @@ export function arrangeVenueBottomChrome(seating) {
     atm.classList.remove('nlsb-atm--in-fold');
     if (atm.parentElement !== seating && seats) seating.insertBefore(atm, seats);
     if (atm.hidden) atm.hidden = false;
-    // 場の空気は話題が変わるたびに中身を作り直すので、前に「ほか」へ移したチップは捨ててから新しいものを移す
-    //   (残すと話題が変わるたびに増え、会場の下に話題の語が何十行も並んだ・2026-12-19)
-    const fresh = Array.from(atm.querySelectorAll(':scope > .nlsb-atm-slim__chips, :scope > .nlsb-topics'));
-    if (fresh.length) {
-      for (const old of Array.from(header.querySelectorAll(':scope > .nlsb-atm-slim__chips, :scope > .nlsb-topics'))) old.remove();
-    }
-    for (const chips of fresh) {
-      chips.classList.add('nlsb-fold-info');
-      const strip = header.querySelector(':scope > .nlsb-stat-strip');
-      if (strip) strip.after(chips); else header.append(chips);
-    }
   };
   syncLiveMood();
   new MutationObserver(placeFold).observe(seating, { childList: true });
