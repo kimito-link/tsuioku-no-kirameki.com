@@ -424,6 +424,11 @@
       .mind .mlabel {
         font-weight: 600;
       }
+      /* 狭い窓で長い値と URL が右へはみ出していた */
+      .mind .mvalue,
+      #statusPageUrl {
+        overflow-wrap: anywhere;
+      }
       .mind .mvalue {
         color: var(--nl-text-soft);
         font-family: var(--nl-mono);
@@ -1016,9 +1021,6 @@
         align-items: center;
         width: 100%;
         min-width: 0;
-      }
-      #statusPageUrl {
-        overflow-wrap: anywhere;
       }
     </style>
     <!--
