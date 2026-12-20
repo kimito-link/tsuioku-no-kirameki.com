@@ -1005,6 +1005,7 @@ import { extractNicoUserIdFromProfileUrl } from '../lib/nicoUserProfilePage.js';
 import { createBroadcasterUidTracker } from '../lib/broadcasterUidTracker.js';
 import { STORY_GROWTH_REBUILD_REASON, createStoryGrowthRebuildReasonState, findStoryEntryDiff, noteStoryEntryDiff, noteStoryGrowthRebuildReason, noteStoryGrowthTarget, publishStoryGrowthRebuildNote } from '../lib/storyGrowthRebuildReasons.js';
 import { isMarketingExportTabFinished } from '../lib/marketingExportTabState.js';
+import { wireComposeQuickSheet } from './composeQuickSheet.js';
 import { applyMarketingExportGate, shouldEarlyEnableMarketingButton } from '../lib/marketingExportGate.js';
 import { MAX_SELF_POSTED_ITEMS, selfPostedItemKey, sendSelfPostedRecentsOps, withInFlightSelfPosted, withSelfPostedUnconfirmed } from '../lib/selfPostedRecentsOwner.js';
 
@@ -19334,6 +19335,7 @@ async function initPopup() {
   } catch {
     /* no-op: 昇格に失敗しても操作群は元位置に残る(機能は不変) */
   }
+  try { wireComposeQuickSheet(document); } catch { /* 鉛筆が無くても送信欄はそのまま使える */ }
   bridgeToolbarPopupToInlinePanel();
   attachCharaTrioSlotClickHandlers();
   attachWatchConcurrentCardCharaNorthStarJump();
