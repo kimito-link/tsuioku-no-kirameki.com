@@ -22,6 +22,16 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2541',
+    date: '2026-12-20',
+    summary: '会場の顔の列と送信ボタンを窓の幅に合わせました',
+    items: Object.freeze([
+      '狭い窓で、応援者トップの顔が公式のギフト貢献度の下にもぐらなくなりました',
+      '広い窓で、送信ボタンが入力欄と同じ幅まで伸びなくなりました',
+      '状態ページで、長い値やページの住所が右へはみ出さず折り返すようになりました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2540',
     date: '2026-12-20',
     summary: '右下の鉛筆ボタンですぐコメントを書けます',
@@ -234,17 +244,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     items: Object.freeze([
       '公式番組で10分遅い時刻のまま記録されていたコメントを、表示するときに正しい時刻へ直すようにしました(その番組のページを今の版で一度開いていれば直ります)',
       '横の欄の応援タイムライン・HTML レポート・マーケ分析の時間のグラフ・コメビュで同じ直し方を使います。記録そのものは書き換えません',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2521',
-    date: '2026-12-17',
-    summary: 'モデレーターが消したYouTubeコメントを数えない',
-    platforms: Object.freeze(['youtube']),
-    items: Object.freeze([
-      'YouTube のチャットでモデレーターが消したコメントを、横の欄・💾 HTML・マーケの数から外すようにしました',
-      '非表示・タイムアウト・ブロックされた人のそれまでのコメントもまとめて数から外します(スーパーチャットなど受け取ったお金の分は残します)',
-      '記録そのものは消さず、消されたという印を付けるだけです',
     ]),
   })
 ]);

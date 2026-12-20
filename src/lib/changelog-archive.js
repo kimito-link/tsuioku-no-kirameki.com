@@ -24,6 +24,17 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2521',
+    date: '2026-12-17',
+    summary: 'モデレーターが消したYouTubeコメントを数えない',
+    platforms: Object.freeze(['youtube']),
+    items: Object.freeze([
+      'YouTube のチャットでモデレーターが消したコメントを、横の欄・💾 HTML・マーケの数から外すようにしました',
+      '非表示・タイムアウト・ブロックされた人のそれまでのコメントもまとめて数から外します(スーパーチャットなど受け取ったお金の分は残します)',
+      '記録そのものは消さず、消されたという印を付けるだけです',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2520',
     date: '2026-12-17',
     summary: '漫画版と横の欄の来場をレポートと同じ決まりにします',
