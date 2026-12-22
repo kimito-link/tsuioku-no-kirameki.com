@@ -72,6 +72,27 @@ test('全画面 × 窓の幅6つで横スクロール・はみ出し・小さす
   expect(problems, problems.join('\n')).toEqual([]);
 });
 
+test('状態の画面は、計器の値に切れ目の無い長い語が入っても横にはみ出さない', async ({ context }) => {
+  const { id } = await extensionId(context);
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 400, height: 800 });
+  await page.goto(`chrome-extension://${id}/status.html`, { waitUntil: 'load', timeout: 30_000 });
+  await expect(page.locator('.hc-val').first()).toBeAttached({ timeout: 20_000 });
+  // 値は計器しだいで長い関数名になる(renderCommentTicker など)。中身の運に任せず、長い語を入れてその場で測る
+  const measure = () => page.evaluate(() => {
+    const val = document.querySelector('.hc-val');
+    if (val) val.textContent = '0%を計測 / 最も使うのは renderCharacterReactionPanelAndCommentTicker';
+  }).then(() => page.evaluate(auditLayout));
+  const fixed = await measure();
+  expect(fixed.scrollCulprits, fixed.scrollCulprits.join('\n')).toEqual([]);
+  expect(fixed.pageScrollX).toBe(0);
+  // 計器が原因を名指しできること(折り返しを外すと、文字だけが外へ出た部品の名前が出る)
+  await page.addStyleTag({ content: '.hc-val { overflow-wrap: normal !important; }' });
+  const broken = await measure();
+  expect(broken.pageScrollX).toBeGreaterThan(0);
+  expect(broken.scrollCulprits.join('\n')).toContain('hc-val');
+});
+
 test('会場の送信欄は「ここから発言」と残り文字が縦の中央にある(窓の幅3つ)', async ({ context }) => {
   const page = await context.newPage();
   for (const [width, height] of [[480, 800], [900, 700], [1280, 800]]) {
