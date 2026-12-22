@@ -6002,6 +6002,18 @@
       ]
     },
     {
+      "file": "src/lib/officialStatsSource.js",
+      "featureCount": 2,
+      "features": [
+        "content",
+        "page-intercept"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ページ傍受"
+      ]
+    },
+    {
       "file": "src/lib/opSoundEffectDiag.js",
       "featureCount": 2,
       "features": [
