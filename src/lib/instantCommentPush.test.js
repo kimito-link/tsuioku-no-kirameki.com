@@ -5,6 +5,7 @@ import {
   isInstantCommentPushValid,
   sanitizeInstantPushRows,
   toInstantPushDisplayEntry,
+  toInstantPushWireRow,
   mergeInstantPushBuffer,
   composeDisplayEntriesWithInstantPush,
   computeInstantPushGapAverage
@@ -122,6 +123,20 @@ describe('toInstantPushDisplayEntry', () => {
   it('capturedAt が非数値なら Date.now() 相当にフォールバック', () => {
     const e = toInstantPushDisplayEntry({ text: 'x' }, 'lv1', NaN);
     expect(Number.isFinite(e.capturedAt)).toBe(true);
+  });
+});
+
+describe('toInstantPushWireRow → toInstantPushDisplayEntry(視聴ページ→横の欄)', () => {
+  const pass = (row) => toInstantPushDisplayEntry(sanitizeInstantPushRows(JSON.parse(JSON.stringify([toInstantPushWireRow(row)])))[0], 'lv1', 9_000_000);
+
+  it('★過去ログの行は、書いた時刻のまま届く(送った時刻にしない)', () => {
+    expect(pass({ commentNo: '1', text: 'a', userId: 'u', vpos: 120, capturedAt: 5_000 })).toMatchObject({ vpos: 120, capturedAt: 5_000 });
+  });
+  it('書いた時刻が無い・送った時刻より後なら、送った時刻', () => {
+    const e = pass({ commentNo: '1', text: 'a', userId: 'u' });
+    expect(e.capturedAt).toBe(9_000_000);
+    expect('vpos' in e).toBe(false);
+    expect(pass({ commentNo: '1', text: 'a', userId: 'u', vpos: 0, capturedAt: 9_500_000 })).toMatchObject({ vpos: 0, capturedAt: 9_000_000 });
   });
 });
 

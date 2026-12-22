@@ -27,10 +27,10 @@ export function createVenueRecentRows() {
     /**
      * 直近に書いた人へ札を付けた段を返す。hot は札が付く人がいるか(札は時間で消えるので、描き直しが要る)。
      * @template {Record<string, any[]>} B
-     * @param {B} buckets @param {number} nowMs
+     * @param {B} buckets @param {number} nowMs @param {number|null} [vposBaseMs] ニコ生の vpos の基準(分かれば)
      */
-    attach(buckets, nowMs) {
-      const heat = heatPulseByUid(laneHeatFromRows(Array.from(byKey.values(), (h) => h.row), nowMs));
+    attach(buckets, nowMs, vposBaseMs) {
+      const heat = heatPulseByUid(laneHeatFromRows(Array.from(byKey.values(), (h) => h.row), nowMs, { vposBaseMs }));
       return { buckets: attachLaneTilePulse(buckets, heat), hot: heat.size > 0 };
     },
     clear: () => byKey.clear()
