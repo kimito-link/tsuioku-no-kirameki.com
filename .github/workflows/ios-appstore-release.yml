@@ -264,7 +264,7 @@ jobs:
           IOS_UI_STYLE: Light
         run: node scripts/patch-ios-launch-dark.mjs
 
-      - name: Force iOS deployment target + iPhone-only device family
+      - name: Force iOS deployment target + iPhone / iPad device family
         run: |
           PODFILE="ios/App/Podfile"
           PBXPROJ="ios/App/App.xcodeproj/project.pbxproj"
@@ -278,10 +278,9 @@ jobs:
           fi
           if [ -f "$PBXPROJ" ]; then
             sed -i.bak "s/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]\\+;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g" "$PBXPROJ"
-            # Restrict to iPhone (TARGETED_DEVICE_FAMILY = "1") so the App
-            # Store does not require iPad-sized screenshots. Phone-first apps
-            # only; if your app supports iPad, change this to "1,2".
-            sed -i.bak2 -E 's/TARGETED_DEVICE_FAMILY = "[^"]+";/TARGETED_DEVICE_FAMILY = "1";/g' "$PBXPROJ"
+            # iPhone と iPad の両方で画面いっぱいに出す(広い画面の見せ方は app/live-view-wide.js)。
+            # iPad 対応なので、審査に出すときは 13" iPad の画像も要る(capture-appstore-screenshots.mjs の ipad-13)。
+            sed -i.bak2 -E 's/TARGETED_DEVICE_FAMILY = "[^"]+";/TARGETED_DEVICE_FAMILY = "1,2";/g' "$PBXPROJ"
           fi
 
       - name: Set iOS version (MARKETING) from package.json and build number (CFBundleVersion) from CI
@@ -647,6 +646,10 @@ jobs:
             echo "::error::IPA の Version が package.json と一致しません。"
             exit 1
           fi
+          # iPad 対応が出来上がりに入っているか(1=iPhone・2=iPad)。
+          FAMILY="$(unzip -p "$IPA_PATH" "$INFO_REL" | plutil -extract UIDeviceFamily json -o - -)"
+          echo "UIDeviceFamily=$FAMILY"
+          [ "$FAMILY" = "[1,2]" ] || { echo "::error::IPA が iPhone と iPad の両方に対応していません(UIDeviceFamily=$FAMILY)。"; exit 1; }
 
       - name: Upload IPA to App Store Connect
         run: |
@@ -675,6 +678,13 @@ jobs:
           name: ios-ipa-appstore
           path: mobile/${{ steps.export_ipa.outputs.ipa-path }}
           if-no-files-found: error
+
+      # 上げただけでは TestFlight の内部テスターに出ないことがあるので、内部グループへ入れるところまで行う。
+      - name: Add the build to TestFlight internal groups
+        env:
+          APPSTORE_CONNECT_KEY_ID: ${{ env.ASC_KEY_ID }}
+          APPSTORE_CONNECT_ISSUER_ID: ${{ env.ASC_ISSUER_ID }}
+        run: node scripts/asc-testflight-internal.mjs
 
       # Apple requires at least one iPhone 6.7" screenshot for review
       # submission. We snapshot the deployed production site at the right
