@@ -9,7 +9,8 @@ const VIEWPORTS = [
   { width: 520, height: 800 }
 ];
 
-for (const path of ['popup.html', 'yt-sidepanel.html']) {
+// popup.html は横の欄の中と同じ開き方にする(素で開くと幅 340px 固定で、左右の余白はスクロールしない)
+for (const path of ['popup.html?inline=1&dock=sidepanel', 'yt-sidepanel.html']) {
   test(`${path}: 「TOPへ」は下へ進んでも見えていて、押すと一番上へ戻る`, async ({ context }, testInfo) => {
     const sw = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker', { timeout: 60_000 }));
     const page = await context.newPage();
@@ -38,6 +39,18 @@ for (const path of ['popup.html', 'yt-sidepanel.html']) {
       await top.click();
       await expect.poll(() => main.evaluate((el) => el.scrollTop)).toBe(0);
       await expect(top).toBeHidden();
+
+      // 押したあと、カーソルを動かさずにまた下へ回せる(ボタンが出た所で止まらない)。鉛筆の上でも同じ
+      for (const box of [a, b]) {
+        await main.evaluate((el) => { el.scrollTop = 0; });
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        for (let i = 0; i < 9; i += 1) {
+          await page.mouse.wheel(0, 100);
+          await page.waitForTimeout(60);
+        }
+        // 900px 回したぶんだけ進む(止まらない・二重に進まない)
+        await expect.poll(() => main.evaluate((el) => el.scrollTop), `幅 ${viewport.width}`).toBe(900);
+      }
     }
   });
 }
