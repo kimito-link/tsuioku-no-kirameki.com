@@ -912,20 +912,6 @@ export function parseYtCommentAgeMs(text) {
 }
 
 /**
- * 古さ(ミリ秒)を、ページと同じ「2 週間前」の文字にする(parseYtCommentAgeMs の逆・同じ単位の長さ)。1 分に満たなければ ''。
- * @param {number} ageMs
- * @returns {string}
- */
-export function formatYtCommentAge(ageMs) {
-  const minutes = Math.floor(Number(ageMs) / 60_000);
-  const day = 24 * 60;
-  for (const [unit, size] of /** @type {Array<[string, number]>} */ ([['年', 365 * day], ['か月', 30 * day], ['週間', 7 * day], ['日', day], ['時間', 60], ['分', 1]])) {
-    if (minutes >= size) return `${Math.floor(minutes / size)} ${unit}前`;
-  }
-  return '';
-}
-
-/**
  * コメントの「3 時間前」「2 days ago」などから、おおよその投稿時刻を出す。並び用であり、記録の正式な時刻ではない。
  *   (v0.1.2269: 記録・マーケHTMLに入る値の意味は変えない = いま − 古さ。同じ表示の人どうしの並びは、時刻ではなく
  *   parseYtCommentAgeMs の古さで決める)
