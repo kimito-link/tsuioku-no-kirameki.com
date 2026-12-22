@@ -24,7 +24,7 @@ function writeOn(on) {
 }
 
 /**
- * @param {{ fetchImpl?: typeof fetch, Ctx?: any }} [deps]
+ * @param {{ fetchImpl?: typeof fetch, Ctx?: any, isOn?: () => boolean }} [deps] isOn = ON/OFF をほかの操作に合わせるとき(アプリの会場は読み上げと一緒)
  */
 export function createPhoneSoundPlayer(deps = {}) {
   const fetchImpl = deps.fetchImpl || ((u) => fetch(u));
@@ -34,6 +34,7 @@ export function createPhoneSoundPlayer(deps = {}) {
   /** @type {Map<string, Promise<AudioBuffer|null>>} */
   const buffers = new Map();
   let on = readOn();
+  const isOn = deps.isOn || (() => on);
   /** @type {Set<string>|null} */
   let seen = null;
   const listeners = new Set();
@@ -77,7 +78,7 @@ export function createPhoneSoundPlayer(deps = {}) {
   }
   /** @param {string} kind */
   async function play(kind) {
-    if (!on || !ctx || ctx.state !== 'running') return 'off';
+    if (!isOn() || !ctx || ctx.state !== 'running') return 'off';
     const path = resolveEffectSoundPath(kind, { variantPaths: EFFECT_SOUND_VARIANT_PATHS });
     if (!path) return 'no-path';
     const buf = await load(path);
@@ -91,7 +92,7 @@ export function createPhoneSoundPlayer(deps = {}) {
     return 'played';
   }
   return {
-    isOn: () => on,
+    isOn,
     /** AudioContext が起きていて鳴らせるか(iPhone で次に開いたときはタップ待ち)。 */
     isReady: () => Boolean(ctx && ctx.state === 'running'),
     /** タップの中で呼ぶ。ON/OFF を切り替える。 */
@@ -104,7 +105,7 @@ export function createPhoneSoundPlayer(deps = {}) {
     },
     /** タップの中で呼ぶ(ON のまま開いた後の最初のタップ)。 */
     wake() {
-      if (on && unlock()) notify();
+      if (isOn() && unlock()) notify();
     },
     /** 新しいスナップショットのコメント鏡の行。増えたギフトがあれば1回鳴らす。 @param {any[]} rows */
     onRows(rows) {

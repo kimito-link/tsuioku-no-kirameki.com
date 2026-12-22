@@ -3,6 +3,7 @@
  * アプリだけの会場(/live?lv=)に、本物の放送のコメントが流れるかを確かめる計器(ニコニコへ届く PC で動かす)。
  *   手元の画面を本番と同じアドレスで開き、アプリの通信部品(CapacitorHttp)の代わりに Node の fetch で取りに行く。
  *   WebSocket はブラウザから本物につなぐ。画面は裏で動く(前に出ない)。
+ *   読み上げは、端末の声の代わりに「誰の分をどの声で頼んだか」だけを数える(音は出さない)。
  *   ★webSocketUrl・viewUri・segment の URL は表示しない。出すのは数と画面の写真だけ。
  *
  * 使い方: npm run build のあと  node scripts/check-app-venue-live.mjs [lv…] [秒=45] [写真の置き場=.artifacts/app-venue]
@@ -48,9 +49,21 @@ async function openVenue(browser, lv, [name, width, height]) {
   await page.addInitScript(() => {
     globalThis.Capacitor = {
       isNativePlatform: () => true,
-      isPluginAvailable: (n) => n === 'CapacitorHttp',
-      Plugins: { CapacitorHttp: { get: (o) => globalThis.nodeHttpGet(o) } }
+      isPluginAvailable: (n) => n === 'CapacitorHttp' || n === 'TextToSpeech',
+      Plugins: {
+        CapacitorHttp: { get: (o) => globalThis.nodeHttpGet(o) },
+        TextToSpeech: {
+          getSupportedVoices: async () => ({ voices: ['jab', 'jac', 'jad', 'htm'].map((v) => ({ lang: 'ja-JP', name: '日本語', voiceURI: `ja-jp-x-${v}-local`, localService: true })) }),
+          speak: (o) => {
+            globalThis.spoken.push(`${o.voice}/${o.pitch}`);
+            return new Promise((done) => { setTimeout(done, 400 + o.text.length * 120); });
+          },
+          stop: async () => {}
+        }
+      }
     };
+    globalThis.spoken = [];
+    globalThis.openedAt = Date.now();
   });
   await page.goto(`${ORIGIN}/live?lv=${lv}`);
   // 吹き出しは数秒で消えるので、出た回数と、同時に出た最大の数を数え続ける。
@@ -64,20 +77,31 @@ async function openVenue(browser, lv, [name, width, height]) {
       globalThis.bubbles.peak = Math.max(globalThis.bubbles.peak, document.querySelectorAll('.v-bubble:not(.leaving)').length);
     }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
   });
+  await page.locator('.v-seat').first().waitFor({ timeout: 15_000 }).catch(() => {});
+  const firstSeatMs = await page.evaluate(() => Date.now() - globalThis.openedAt);
+  const seatsAtOpen = await page.locator('.v-seat').count();
+  const board = () => page.locator('.v-top').allInnerTexts();
+  const before = String(await board());
   await page.waitForTimeout(seconds * 1000);
+  const topMoved = before !== String(await board());
   await page.locator('.v-bubble:not(.leaving)').first().waitFor({ timeout: 10_000 }).catch(() => {});
   await page.screenshot({ path: join(outDir, `${name}.png`) });
   const seen = await page.evaluate(() => ({
     status: document.querySelector('.v-status')?.textContent,
     seats: document.querySelectorAll('.v-seat').length,
     feed: document.querySelectorAll('.v-feed li[data-key]').length,
-    supporters: document.querySelectorAll('.v-top li:not(.v-empty)').length,
+    supporters: document.querySelectorAll('.v-top button').length,
+    spoken: globalThis.spoken.length,
+    voices: new Set(globalThis.spoken).size,
     air: Boolean(document.querySelector('#lvWebVenue .nlsb-atm__thermo')),
     brokenFaces: [...document.querySelectorAll('#lvWebVenue img')].filter((i) => i.complete && !i.naturalWidth).length,
     ...globalThis.bubbles
   }));
+  await page.locator('.v-seat').first().click();
+  await page.screenshot({ path: join(outDir, `${name}-person.png`) });
+  const words = await page.locator('#lvWebVenue dialog li').count();
   await page.close();
-  return { name, ...seen, errors };
+  return { name, firstSeatMs, seatsAtOpen, topMoved, ...seen, words, errors };
 }
 
 const lv = /^lv\d+$/.test(args[0] || '') ? args[0] : await busiestLive();
@@ -86,4 +110,4 @@ const browser = await chromium.launch();
 const results = await Promise.all(SIZES.map((size) => openVenue(browser, lv, size)));
 await browser.close();
 console.log(JSON.stringify({ lv, seconds, results }, null, 2));
-if (!results.every((r) => r.seats && r.feed && r.shown && !r.errors.length)) process.exitCode = 1;
+if (!results.every((r) => r.seats && r.feed && r.shown && r.topMoved && r.words && !r.errors.length)) process.exitCode = 1;

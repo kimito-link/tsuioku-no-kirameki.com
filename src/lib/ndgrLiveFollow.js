@@ -37,6 +37,8 @@ export const NDGR_FOLLOW_RETRY_MS = 2000;
 export const NDGR_FOLLOW_LIMITED_MS = 10_000;
 /** 続けて失敗したらあきらめる回数。 */
 export const NDGR_FOLLOW_MAX_FAILS = 5;
+/** 開いたときに読む、少し前の segment の数(新しい方から)。 */
+export const NDGR_FOLLOW_PAST_MAX = 9;
 /** 覚えておく segment の数(同じ segment を2回読まない)。 */
 const SEEN_MAX = 200;
 
@@ -210,12 +212,14 @@ function viewAt(viewUri, at) {
 
 /**
  * view を next.at で辿り、新しい segment を読んでコメントを渡し続ける。止まるまで resolve しない。
+ *   onPast があれば、最初の view に載っている少し前(previous)の分も読んで別に渡す(読み上げや吹き出しに混ぜないため)。
  *
  * @param {{
  *   viewUri: string,
  *   fetchBytes: (url: string) => Promise<{ status: number, bytes: Uint8Array }>,
  *   onComments: (rows: { no: string, text: string, name: string, userId: string, atMs: number }[]) => void,
  *   onGifts?: (rows: NdgrGiftRow[]) => void,
+ *   onPast?: (past: { comments: ReturnType<typeof ndgrCommentsFromSegment>, gifts: NdgrGiftRow[] }) => void,
  *   signal?: AbortSignal,
  *   sleep?: (ms: number) => Promise<void>
  * }} opts
@@ -248,6 +252,22 @@ export async function followNdgrLive(opts) {
     }
   };
 
+  /** @param {string[]} uris 古→新 */
+  const readPast = async (uris) => {
+    const rest = uris.slice(-NDGR_FOLLOW_PAST_MAX);
+    while (rest.length && !stopped()) {
+      await Promise.all(rest.splice(-NDGR_FOLLOW_MAX_INFLIGHT).map(async (uri) => {
+        try {
+          const r = await fetchBytes(uri);
+          if (stopped() || r.status !== 200 || !r.bytes?.length) return;
+          opts.onPast?.({ comments: ndgrCommentsFromSegment(r.bytes), gifts: ndgrGiftsFromSegment(r.bytes) });
+        } catch {
+          /* 少し前の1本が読めなくても、新しい方は流れる */
+        }
+      }));
+    }
+  };
+
   /** @type {string|number} */
   let at = 'now';
   while (!stopped()) {
@@ -272,11 +292,12 @@ export async function followNdgrLive(opts) {
       continue;
     }
     fails = 0;
+    if (at === 'now' && opts.onPast) void readPast(readNdgrViewNav(r.bytes).previousUris);
     let nextAt = 0;
     for (const fr of splitLengthDelimitedMessagesWithTail(r.bytes).frames) {
       const ent = readNdgrViewEntry(fr);
       if (ent.kind === 'next' && ent.at > 0) nextAt = ent.at;
-      // previous(直近の過去)は読まない=開いた時点より前のコメントを読み上げに混ぜない。
+      // previous(直近の過去)は readPast だけが読む=開いた時点より前のコメントを読み上げに混ぜない。
       if (ent.kind !== 'segment' || !ent.uri || seen.has(ent.uri)) continue;
       seen.add(ent.uri);
       if (seen.size > SEEN_MAX) seen.delete(seen.values().next().value);

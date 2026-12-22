@@ -73,7 +73,7 @@ for (const [name, width, height] of [...WIDE, ...NARROW]) {
       };
     });
     if (wide) {
-      expect(seats.face).toBe(80);
+      expect(seats.face).toBe(72);
     } else {
       expect(seats.face).toBe(52);
     }

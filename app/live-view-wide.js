@@ -24,9 +24,14 @@ const STYLE = `
   html #officialStatNicoStreamAge{white-space:nowrap}
 }
 @media ((width >= 740px) and (height >= 800px)) or ((width >= 1000px) and (height >= 680px)){
-  html #lvWebVenue .v-seats{grid-template-columns:repeat(auto-fit,96px);max-height:none;justify-content:center;gap:64px 12px;padding-top:72px}
-  html #lvWebVenue .v-seat img{width:80px;height:80px}
-  html #lvWebVenue .v-seat .s-name{font-size:13px}
+  html #lvWebVenue .v-seats{grid-template-columns:repeat(auto-fit,96px);justify-content:center;gap:48px 12px;padding-top:52px}
+  html #lvWebVenue .v-seat img{width:72px;height:72px}
+  html #lvWebVenue .v-seat :is(.s-name,.s-sub){font-size:13px}
+  html #lvWebVenue .v-top,html #lvWebVenue .v-top button{height:88px}
+  html #lvWebVenue .v-top button{width:68px;font-size:12px}
+  html #lvWebVenue .v-top img{width:52px;height:52px}
+  html #lvWebVenue .v-pick{height:60px}
+  html #lvWebVenue .v-pick .p-text{font-size:20px;line-height:28px}
   html #lvWebVenue .v-bubble{max-width:280px;font-size:16px}
   html #lvWebVenue .v-title{font-size:17px}
   html #lvWebVenue .v-close{width:48px;height:48px;border-radius:24px}

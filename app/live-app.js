@@ -7,6 +7,8 @@
  * @module live-app
  */
 import { supporterRows } from '../src/lib/liveRankingView.js';
+import { effectSoundKindForGiftTier } from '../src/lib/effectSoundPlayer.js';
+import { createPhoneSoundPlayer } from './live-view-sound.js';
 import { createPhoneVenue } from './live-view-venue.js';
 import { mountWideLayout } from './live-view-wide.js';
 
@@ -15,11 +17,17 @@ const { directComments, watchPinnedLive } = /** @type {any} */ (globalThis).Tsui
 
 if (directComments) {
   const venue = createPhoneVenue();
+  const sound = createPhoneSoundPlayer({ isOn: () => Boolean(directComments.voice?.isOn()) });
   mountWideLayout();
-  venue.onSupporters({ gift: null, ad: null });
-  watchPinnedLive((live) => {
+  venue.setInfo({ giftSound: (tier) => void sound.play(effectSoundKindForGiftTier(tier)) });
+  watchPinnedLive((live, capturedAt) => {
+    const { gift, ad } = supporterRows(live);
     venue.setInfo({ title: live.title });
-    venue.onSupporters(supporterRows(live));
+    venue.onSupporters({ ad });
+    directComments.onOfficialGifts(gift, capturedAt);
   });
   directComments.openVenue(venue);
+  sound.wake();
+  // 音を鳴らし始めるのにタップが要る端末・別のアプリから戻って止まったとき。
+  document.addEventListener('pointerdown', () => { if (!sound.isReady()) sound.wake(); });
 }

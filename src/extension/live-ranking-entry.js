@@ -85,11 +85,11 @@ const CAN_OPEN_VENUE = Boolean(nativeHttpOf(/** @type {any} */ (globalThis).Capa
 /** アプリの中で ?lv= を開いたときだけ中身がある(会場をつなぐのは app/live-app.js)。 */
 export const directComments = mountDirectComments({ lv: PINNED_LV, mountBefore: document.getElementById('list') });
 
-/** @type {((live: any) => void)|null} */
+/** @type {((live: any, capturedAt: number) => void)|null} */
 let onPinnedLive = null;
 /**
  * 貼られた配信(?lv=)の情報が届くたびに呼ぶ。
- * @param {(live: any) => void} fn
+ * @param {(live: any, capturedAt: number) => void} fn
  */
 export function watchPinnedLive(fn) {
   onPinnedLive = fn;
@@ -319,7 +319,7 @@ function render(data) {
   // ★合成順序は「賑わい順を作ってから 1 件を先頭へ」(逆だと sort が pin を壊す)。
   const { lives: ordered, found } = pinLiveFirst(sortByEstimatedConcurrent(lives, nowMs), PINNED_LV);
   const missing = !!PINNED_LV && !found;
-  if (found) onPinnedLive?.(ordered[0]);
+  if (found) onPinnedLive?.(ordered[0], toEpochMs(data.capturedAt));
   // ★v0.1.1822: 貼られた配信は終わっていても出す(onAir:false)。放送中の数には入れない。
   const pinnedEnded = found && ordered[0] && ordered[0].onAir === false;
   const onAirCount = lives.filter((/** @type {any} */ l) => !(l && l.onAir === false)).length;

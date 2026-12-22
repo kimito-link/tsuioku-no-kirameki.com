@@ -114,33 +114,84 @@ export function keepPhoneVenueSeats(prev, wanted) {
   return seats.map((x) => x || /** @type {T} */ (newcomers.next().value));
 }
 
-/** 会場の応援者の欄に出す人数。 */
-export const PHONE_VENUE_TOP_MAX = 3;
+/** 応援者トップの1列に並べる人数(幅に入りきらない分は出さない)。 */
+export const PHONE_VENUE_TOP_MAX = 10;
+
+/** @param {{ point: number }[]} all 多い順 */
+const withRank = (all) => all.slice(0, PHONE_VENUE_TOP_MAX).map((p) => ({ ...p, rank: 1 + all.findIndex((x) => x.point === p.point) }));
 
 /**
- * 受け取ったコメントを人ごとに数え足す(アプリが直接受け取る形。前に数えた行は渡さないこと)。
- * @param {Map<string, { uid: string, name: string, point: number }>} tally 数え続ける表(この関数が書き足す)
- * @param {any[]} rows 新しく来たコメントの行
+ * 受け取ったコメントとギフトを人ごとに数え足す(前に数えた行は渡さないこと)。
+ * @typedef {{ uid: string, name: string, count: number, pt: number, lastAt: number }} VenuePerson
+ * @param {Map<string, VenuePerson>} people 数え続ける表(この関数が書き足す)
+ * @param {any[]} rows 新しく来た行
  */
-export function tallyPhoneVenueComments(tally, rows) {
+export function tallyPhoneVenuePeople(people, rows) {
   for (const row of rows) {
     const key = phoneVenuePersonKey(row);
     if (!key) continue;
-    const p = tally.get(key) || { uid: s(row.userId), name: '', point: 0 };
+    const p = people.get(key) || { uid: s(row.userId), name: '', count: 0, pt: 0, lastAt: 0 };
     p.name = s(row.name) || p.name;
-    p.point += 1;
-    tally.set(key, p);
+    if (row.kind === 'gift') p.pt += Number(row.point) || 0;
+    else p.count += 1;
+    p.lastAt = Math.max(p.lastAt, Number(row.at) || 0);
+    people.set(key, p);
   }
 }
 
 /**
- * 数えた表の上位(同じ数なら先に来た人が上・同じ数は同じ順位)。
- * @param {Map<string, { uid: string, name: string, point: number }>} tally
- * @param {number} [max]
+ * コメント数の順位(同じ数なら先に来た人が上・同じ数は同じ順位)。
+ * @param {Map<string, VenuePerson>} people
  */
-export function topPhoneVenueCommenters(tally, max = PHONE_VENUE_TOP_MAX) {
-  const all = [...tally.values()].sort((a, b) => b.point - a.point);
-  return all.slice(0, max).map((p) => ({ ...p, rank: 1 + all.findIndex((x) => x.point === p.point) }));
+export function topPhoneVenueCommenters(people) {
+  return withRank([...people.values()].filter((p) => p.count).map(({ uid, name, count }) => ({ uid, name, point: count })).sort((a, b) => b.point - a.point));
+}
+
+/**
+ * ギフトの順位。公式の順位は1分ごとにしか取り直せないので、その間に届いたギフトを足して動かす。
+ *   同じギフトを2回数えない: 公式の値を土台にし、その値を取った時刻より後のギフトだけを足す。
+ *   公式が追いついたら、公式の値を新しい土台にする。公式が遅れている間は、出した数を減らさない。
+ */
+export function createPhoneVenueGiftStandings() {
+  /** @type {Map<string, { uid: string, name: string, avatar: string, url: string, base: number, since: number, gifts: { point: number, atMs: number }[] }>} */
+  const people = new Map();
+  let loaded = false;
+  const person = (/** @type {string} */ key) => {
+    const p = people.get(key) || { uid: '', name: '', avatar: '', url: '', base: 0, since: 0, gifts: [] };
+    people.set(key, p);
+    return p;
+  };
+  /** @param {{ base: number, gifts: { point: number }[] }} p */
+  const total = (p) => p.gifts.reduce((sum, g) => sum + g.point, p.base);
+  return {
+    /** @param {any[]} rows supporterRows の gift @param {number} atMs その順位を取った時刻 */
+    onOfficial(rows, atMs) {
+      loaded = true;
+      for (const r of rows) {
+        const p = person(phoneVenuePersonKey({ userId: r.uid, name: r.name }));
+        Object.assign(p, { uid: r.uid, name: r.name, avatar: r.avatar, url: r.url });
+        const left = p.gifts.filter((g) => g.atMs > atMs);
+        if (r.point + left.reduce((sum, g) => sum + g.point, 0) < total(p)) continue;
+        Object.assign(p, { base: r.point, since: atMs, gifts: left });
+      }
+    },
+    /** @param {any[]} rows 新しく届いたギフト */
+    onGifts(rows) {
+      for (const row of rows) {
+        const key = phoneVenuePersonKey(row);
+        if (!key || !(row.point > 0)) continue;
+        const p = person(key);
+        p.uid ||= s(row.userId);
+        p.name ||= s(row.name);
+        if (row.atMs > p.since) p.gifts.push({ point: row.point, atMs: row.atMs });
+      }
+    },
+    /** 順位の行。公式の順位もギフトもまだ無ければ null(取得中)。 */
+    rows() {
+      if (!loaded && !people.size) return null;
+      return withRank([...people.values()].map((p) => ({ uid: p.uid, name: p.name, avatar: p.avatar, url: p.url, point: total(p) })).filter((p) => p.point > 0).sort((a, b) => b.point - a.point));
+    }
+  };
 }
 
 /**
@@ -163,8 +214,7 @@ export function phoneVenueSupportersFromSnapshot(snapshot) {
     ad: official(lanes?.adRanking),
     comment: Array.isArray(counted) ? counted.map((r, i) => ({
       rank: i + 1, name: s(r.name || r.nickname), point: Number(r.count) || 0, avatar: s(r.avatarUrl), url: '', uid: s(r.userId || r.userKey)
-    })) : undefined,
-    commentNote: '記録した応援コメントの数'
+    })) : undefined
   };
 }
 

@@ -16,12 +16,13 @@ import { createNativeSpeechVoice } from './live-view-native-voice.js';
  */
 export function webSpeechTts(synth, Utterance) {
   return {
-    /** @param {{ text: string, lang?: string, rate?: number, pitch?: number, volume?: number }} o */
+    /** @param {{ text: string, lang?: string, rate?: number, pitch?: number, volume?: number, voice?: number }} o */
     speak(o) {
       return new Promise((resolve) => {
         try {
           const u = new Utterance(String(o.text || ''));
           u.lang = o.lang || 'ja-JP';
+          if (o.voice !== undefined) u.voice = synth.getVoices()[o.voice];
           if (Number.isFinite(o.rate)) u.rate = /** @type {number} */ (o.rate);
           if (Number.isFinite(o.pitch)) u.pitch = /** @type {number} */ (o.pitch);
           if (Number.isFinite(o.volume)) u.volume = /** @type {number} */ (o.volume);
@@ -36,6 +37,10 @@ export function webSpeechTts(synth, Utterance) {
           resolve(undefined);
         }
       });
+    },
+    /** @returns {Promise<{ voices: any[] }>} */
+    async getSupportedVoices() {
+      return { voices: synth.getVoices() };
     },
     stop() {
       try { synth.cancel(); } catch { /* 止められなくても次は読まない */ }

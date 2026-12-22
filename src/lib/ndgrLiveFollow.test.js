@@ -146,6 +146,35 @@ describe('followNdgrLive', () => {
     expect(srv.calls).not.toContain(SEG(0)); // previous は読まない
   });
 
+  it('onPast があれば、少し前(previous)の分を分けて渡し、新しい分には混ぜない', async () => {
+    const ac = new AbortController();
+    const got = [];
+    const past = [];
+    const srv = fakeServer({
+      views: { now: viewBytes(previousEntry(0), segmentEntry(1, 100), nextEntry(116)) },
+      segments: {
+        [SEG(0)]: new Uint8Array(chatMessage({ no: 1, text: '前の話', atMs: 90_000 })),
+        [SEG(1)]: new Uint8Array(chatMessage({ no: 2, text: 'いまの話', atMs: 101_000 }))
+      }
+    });
+    await followNdgrLive({
+      viewUri: 'https://mpn.live.nicovideo.jp/api/view/v4/abc',
+      fetchBytes: async (u) => {
+        if (u.endsWith('at=116')) {
+          await new Promise((res) => setTimeout(res, 5));
+          ac.abort();
+        }
+        return srv.fetchBytes(u);
+      },
+      onComments: (rows) => got.push(...rows.map((x) => x.text)),
+      onPast: (p) => past.push(...p.comments.map((x) => x.text)),
+      signal: ac.signal,
+      sleep: async () => {}
+    });
+    expect(got).toEqual(['いまの話']);
+    expect(past).toEqual(['前の話']);
+  });
+
   it('429 が続いたら間を空けてからあきらめる(叩き続けない)', async () => {
     const waits = [];
     const r = await followNdgrLive({

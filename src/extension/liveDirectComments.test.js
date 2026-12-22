@@ -243,7 +243,7 @@ describe('#1334 directGiftLister(live-ranking の「💬 コメントを流す�
   });
 
   it('★配線: 欄のギフトは directGiftLister を通り、それは共有の決まり(giftItemlessCollapse)を使う', () => {
-    expect(src).toContain("import { emptyDirectGiftState, takeDirectGiftRows } from '../lib/giftItemlessCollapse.js';");
+    expect(src).toContain("import { collapseItemlessGiftTwins, emptyDirectGiftState, takeDirectGiftRows } from '../lib/giftItemlessCollapse.js';");
     expect(src).toContain('const onGifts = directGiftLister(listEl, ');
     expect(src).toMatch(/runDirectComments\(\{[^}]*onGifts/);
     expect(src).toMatch(/export function directGiftLister[\s\S]*takeDirectGiftRows\(/);
@@ -340,8 +340,8 @@ describe('freshDirectRows(つなぎ直しで同じコメントを二重に並べ
 
   it('覚える件数には上限がある', () => {
     const seen = new Set();
-    freshDirectRows(Array.from({ length: 700 }, (_, i) => ({ no: String(i) })), seen, (r) => r.no);
-    expect(seen.size).toBe(600);
+    freshDirectRows(Array.from({ length: 3100 }, (_, i) => ({ no: String(i) })), seen, (r) => r.no);
+    expect(seen.size).toBe(3000);
   });
 });
 

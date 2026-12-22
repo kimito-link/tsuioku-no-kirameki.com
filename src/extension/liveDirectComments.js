@@ -24,14 +24,15 @@ import { escapeHtml as esc } from '../lib/htmlText.js';
 import { extractEmbeddedData } from '../lib/nicoliveRankingPick.js';
 import { pickWsUrlFromEmbeddedData } from '../lib/embeddedDataExtract.js';
 import { followNdgrLive } from '../lib/ndgrLiveFollow.js';
-import { emptyDirectGiftState, takeDirectGiftRows } from '../lib/giftItemlessCollapse.js';
+import { collapseItemlessGiftTwins, emptyDirectGiftState, takeDirectGiftRows } from '../lib/giftItemlessCollapse.js';
 import { fetchViewUri } from '../server/nicoliveGuest.js';
 import { createNativeSpeechVoice } from '../../app/live-view-native-voice.js';
 import { deriveAvatarUrlFromUid } from '../lib/deriveAvatarUrlFromUid.js';
 import { anonymousIdenticonDataUrl } from '../lib/anonymousIdenticon.js';
 import { anonymousNumberedDisplayName } from '../lib/nicoAnonymousDisplay.js';
 import { dropBlockedRows } from '../lib/phoneBlocklist.js';
-import { tallyPhoneVenueComments, topPhoneVenueCommenters } from '../lib/phoneVenueModel.js';
+import { createPhoneVenueGiftStandings, tallyPhoneVenuePeople, topPhoneVenueCommenters } from '../lib/phoneVenueModel.js';
+import { VENUE_BUBBLE_VOICE_HOLD_MS } from '../lib/venueBubbleVoiceHold.js';
 import { openPhoneBlockSheet, readBlocklist } from '../../app/live-view-block.js';
 
 /**
@@ -100,6 +101,7 @@ export function nativeFetchBytes(http) {
  *   lv: string, http: any, signal: AbortSignal,
  *   onComments: (rows: { no: string, text: string, name: string, userId: string, atMs: number }[]) => void,
  *   onGifts?: (rows: import('../lib/ndgrLiveFollow.js').NdgrGiftRow[]) => void,
+ *   onPast?: Parameters<typeof followNdgrLive>[0]['onPast'],
  *   onState: (state: 'connecting'|'live'|'ended'|'failed'|'retrying') => void,
  *   WebSocketImpl?: any
  * }} a
@@ -122,7 +124,7 @@ export async function startDirectComments(a) {
       return;
     }
     a.onState('live');
-    const end = await followNdgrLive({ viewUri, fetchBytes: nativeFetchBytes(a.http), onComments: a.onComments, onGifts: a.onGifts, signal: a.signal });
+    const end = await followNdgrLive({ viewUri, fetchBytes: nativeFetchBytes(a.http), onComments: a.onComments, onGifts: a.onGifts, onPast: a.onPast, signal: a.signal });
     if (end !== 'aborted') a.onState('failed');
   } catch {
     if (!a.signal.aborted) a.onState('failed');
@@ -221,7 +223,7 @@ export function createScreenHold(a = {}) {
 const VENUE_ROWS_MAX = 300;
 
 /** 同じ行を2回並べないために覚えておく件数(古い方から忘れる)。 */
-const DIRECT_SEEN_MAX = 600;
+const DIRECT_SEEN_MAX = 3000;
 
 /**
  * ギフト1行の目印(同じ1件が2回届いたら1回だけ並べる・あとから片割れで置き換える行を探す)。
@@ -307,11 +309,10 @@ export function giftItem(row) {
  *   アイテム無しの行を先に出していたら、片割れが来たときにその行を置き換える(行は増えない)。
  * @param {HTMLElement} listEl
  * @param {(added: import('../lib/ndgrLiveFollow.js').NdgrGiftRow[]) => void} [onAdded] 新しく並べたギフト(2件が1行になった後)
+ * @param {Set<string>} [seen] 並べ済みのギフトの目印
  * @returns {(all: import('../lib/ndgrLiveFollow.js').NdgrGiftRow[]) => void}
  */
-export function directGiftLister(listEl, onAdded) {
-  /** @type {Set<string>} */
-  const seen = new Set();
+export function directGiftLister(listEl, onAdded, seen = new Set()) {
   let twins = emptyDirectGiftState();
   return (all) => {
     const r = takeDirectGiftRows(twins, freshDirectRows(all, seen, directGiftKey), directGiftKey);
@@ -336,7 +337,8 @@ export function directGiftLister(listEl, onAdded) {
 /**
  * /live?lv= の上に「💬 コメントを流す」の欄を出す。アプリの外では何もしない。
  * @param {{ lv: string, mountBefore: Element|null, cap?: any }} a
- * @returns {{ openVenue: (venue: Venue) => void }|null} 欄を出さなかったら null。openVenue = 会場を開いて受け取り始める
+ * @returns {{ openVenue: (venue: Venue) => void, onOfficialGifts: (rows: any[], atMs: number) => void, voice: ReturnType<typeof createNativeSpeechVoice> }|null}
+ *   欄を出さなかったら null。openVenue = 会場を開いて受け取り始める・onOfficialGifts = 公式のギフト順位が届くたびに渡す
  * @typedef {ReturnType<typeof import('../../app/live-view-venue.js').createPhoneVenue>} Venue
  */
 export function mountDirectComments(a) {
@@ -376,20 +378,25 @@ export function mountDirectComments(a) {
   let venue = null;
   /** 会場に渡している行(古→新)。 @type {any[]} */
   let venueRows = [];
-  /** 受け取り始めてからの、人ごとのコメント数。 */
-  const tally = new Map();
-  /** @param {any[]} rows */
-  const toVenue = (rows) => {
-    if (!venue) return;
+  /** 受け取った分の、人ごとのコメント数とギフト。 @type {Map<string, import('../lib/phoneVenueModel.js').VenuePerson>} */
+  const people = new Map();
+  const gifts = createPhoneVenueGiftStandings();
+  /** @param {any[]} rows @param {boolean} [past] 開く前の分(席と数にだけ入れて、吹き出しや音は出さない) */
+  const toVenue = (rows, past = false) => {
+    if (!venue || !rows.length) return;
     const added = rows.map((r) => ({ ...r, at: r.atMs, name: directName(r) }));
-    venueRows = venueRows.concat(added).slice(-VENUE_ROWS_MAX);
-    tallyPhoneVenueComments(tally, added.filter((r) => r.kind === 'comment'));
-    paintVenue();
+    venueRows = venueRows.concat(added);
+    if (past) venueRows.sort((x, y) => x.at - y.at);
+    venueRows = venueRows.slice(-VENUE_ROWS_MAX);
+    tallyPhoneVenuePeople(people, added);
+    gifts.onGifts(added.filter((r) => r.kind === 'gift'));
+    paintVenue(past);
   };
-  const paintVenue = () => {
-    venue?.onSupporters({ comment: topPhoneVenueCommenters(tally, 10), commentNote: 'この端末で受け取り始めてからの数' });
+  const paintVenue = (past = false) => {
+    venue?.onPeople(people);
+    venue?.onSupporters({ gift: gifts.rows(), comment: topPhoneVenueCommenters(people) });
     venue?.onAtmosphere({ rows: venueRows });
-    venue?.onRows(venueRows);
+    venue?.onRows(venueRows, { past });
   };
 
   /** @type {AbortController|null} */
@@ -431,7 +438,16 @@ export function mountDirectComments(a) {
   };
 
   // ギフトは目立つ色で並べるだけ(読み上げは PC と同じくコメントだけ=phoneVoice.js はギフトを読まない)。
-  const onGifts = directGiftLister(listEl, (rows) => toVenue(dropBlockedRows(rows, readBlocklist()).map((r) => ({ ...r, kind: 'gift' }))));
+  /** @type {Set<string>} */
+  const seenGifts = new Set();
+  const asGifts = (/** @type {any[]} */ rows) => dropBlockedRows(rows, readBlocklist()).map((r) => ({ ...r, kind: 'gift' }));
+  const onGifts = directGiftLister(listEl, (rows) => toVenue(asGifts(rows)), seenGifts);
+  /** 開く少し前(つなぎ直したときは、切れていた間)のコメントとギフト。読み上げない。 @type {NonNullable<Parameters<typeof followNdgrLive>[0]['onPast']>} */
+  const onPast = (past) => {
+    const comments = dropBlockedRows(freshDirectRows(past.comments, seenComments, (r) => r.no), readBlocklist());
+    recent = [...comments, ...recent].slice(-DIRECT_COMMENTS_MAX);
+    toVenue([...comments.map((r) => ({ ...r, kind: 'comment' })), ...asGifts(collapseItemlessGiftTwins(freshDirectRows(past.gifts, seenGifts, directGiftKey)))], true);
+  };
 
   const openBlock = () => {
     openPhoneBlockSheet({
@@ -450,10 +466,11 @@ export function mountDirectComments(a) {
   blockBtn.addEventListener('click', openBlock);
 
   function start() {
-    if (voice) voice.wake();
+    voice?.wake();
+    voice?.onRows([]); // 過去の分は onPast で分けて届く=最初の1件から読む
     const mine = new AbortController();
     ac = mine;
-    void runDirectComments({ lv: a.lv, http, signal: mine.signal, onComments, onGifts, onState: (s) => { if (ac === mine) setState(/** @type {any} */ (s)); } });
+    void runDirectComments({ lv: a.lv, http, signal: mine.signal, onComments, onGifts, onPast: venue ? onPast : undefined, onState: (s) => { if (ac === mine) setState(/** @type {any} */ (s)); } });
   }
 
   toggleBtn.addEventListener('click', () => {
@@ -463,15 +480,21 @@ export function mountDirectComments(a) {
   });
   paintVoice();
   return {
+    voice,
+    onOfficialGifts(rows, atMs) {
+      gifts.onOfficial(rows, atMs);
+      venue?.onSupporters({ gift: gifts.rows() });
+    },
     openVenue(v) {
       venue = v;
+      voice?.onByDefault(); // 拡張の会場と同じく、開いたら読み上げる(前に自分で切った人は切れたまま)
       const btn = /** @type {HTMLButtonElement} */ (box.querySelector('[data-direct-venue]'));
       btn.hidden = false;
       btn.addEventListener('click', () => { voice?.wake(); v.open(); });
       v.setInfo({ watchUrl: `https://live.nicovideo.jp/watch/${a.lv}`, voice, onBlock: openBlock });
       if (voice) {
         // 読み上げ中は、声が鳴った瞬間にその人の吹き出しを出す。
-        v.setVoiceActive(() => voice.isOn());
+        v.setVoiceActive(() => voice.isOn(), VENUE_BUBBLE_VOICE_HOLD_MS);
         voice.onPlay((no, ms) => v.onVoicePlay(no, ms));
       }
       paintVenue();

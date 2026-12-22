@@ -2,10 +2,10 @@
  * v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
  *   最近コメントした人の顔が客席に並び、新しいコメントはその人の顔の上に吹き出しで出る。
  *   ギフトは「誰が・何を・何pt」を大きく出す(金額が大きいほど大きく・長く)。
- *   2026-12-22: 応援者(ギフト・広告・コメント数の上位3人)、新着コメント、操作の帯を足した。
+ *   2026-12-22: 拡張の会場と同じ並びにした。上から、場の空気・応援者トップ(顔の横並び。順位は届くたびに動く)・
+ *     PICK UP(いま読んでいるコメント)・席・操作の帯。顔を押すと、その人の発言が出る。
  *     使う所は2つ: PC とつなぐライブビュー(app/live-view.js)と、アプリが直接受け取る /live(app/live-app.js)。
- *     席は枠に入る人数だけ(横にも縦にも動かさない)。並びは、狭い画面=1列(新着はタブ)、縦のタブレット=上に応援者と新着、
- *     横の画面=右に応援者と新着。
+ *     席は枠に入る人数だけ(横にも縦にも動かさない)。コメントの一覧は、タブレットでは席の横か下、狭い画面では席と入れ替え。
  *   ★中身(誰が座るか・何が新しいか)は src/lib/phoneVenueModel.js(純関数)。ここは描くだけ。
  *   ★文字はすべて textContent(届いたデータをそのまま HTML にしない)。顔が読めなければ既定の顔(§3.6)。
  *   ★開いている間は画面が暗くならないようにする(Wake Lock・使えない端末では何もしない)。
@@ -14,8 +14,11 @@
  */
 import {
   buildPhoneVenueSeats, diffPhoneVenueEvents, keepPhoneVenueSeats, phoneVenueAvatar, phoneVenueBubbleWaitMs, phoneVenueFallbackFace,
-  phoneVenueRowKey, phoneVenueSeatCapacity, PHONE_VENUE_BUBBLE_QUEUE_MAX, PHONE_VENUE_MAX_SEATS, PHONE_VENUE_TOP_MAX
+  phoneVenuePersonKey, phoneVenueRowKey, phoneVenueSeatCapacity, PHONE_VENUE_BUBBLE_QUEUE_MAX, PHONE_VENUE_MAX_SEATS
 } from '../src/lib/phoneVenueModel.js';
+import { nicoUserPageUrl } from '../src/lib/nicoUserPage.js';
+import { buildVenuePresenceNote } from '../src/lib/venuePresenceNote.js';
+import { formatVenueHoverRelativeTime } from '../src/lib/venueHoverCard.js';
 import { tierFromPoints } from '../src/lib/giftThrowProjectile.js';
 import { chooseBubblePlacement, coveredBubbleIndexes, seatObstacles } from '../src/lib/bubblePlacement.js';
 import { applyEmotionTone } from '../src/lib/commentEmotionHeatmap.js';
@@ -36,10 +39,12 @@ const BUBBLES_NARROW = 3;
 const BUBBLES_WIDE = 5;
 /** 新着コメントの欄に残す件数。 */
 const FEED_MAX = 40;
-/** 応援者の欄のタブ。合計はしない(ギフトの pt・広告の pt・コメント数は別の数)。 */
-const SUPPORTER_TABS = /** @type {const} */ ([['gift', 'ギフト', 'pt'], ['ad', '広告', 'pt'], ['comment', 'コメント', '件']]);
+/** 応援者トップの列。合計はしない(ギフトの pt・広告の pt・コメント数は別の数)。 */
+const BOARDS = /** @type {const} */ ([['gift', 'ギフト', 'pt'], ['comment', 'コメント', '件'], ['ad', '広告', 'pt']]);
+/** PICK UP を読める最短の時間(読み上げていないとき)。 */
+const PICK_MS = 3000;
 
-/** 応援者と新着コメントを同時に出せる広さ(横にしたスマホは高さが足りないので、スマホと同じくタブで切り替える)。 */
+/** 席とコメントの一覧を同時に出せる広さ(横にしたスマホは高さが足りないので、スマホと同じく入れ替える)。 */
 const ROOMY = '(width >= 740px) and (height >= 500px)';
 
 const STYLE = `
@@ -47,7 +52,7 @@ const STYLE = `
   font:20px/1 system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 @media (prefers-color-scheme: dark){#lvWebVenueBtn{background:#2a2a30;border-color:#444}}
 #lvWebVenue{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;
-  background:radial-gradient(ellipse at 50% 0%,#3b2a5a 0%,#16121f 60%,#0c0a12 100%);color:#fff;
+  background:#10151e;color:#fff;
   font:14px/1.4 system-ui,-apple-system,"Hiragino Sans",sans-serif;overflow:hidden}
 #lvWebVenue[hidden]{display:none}
 #lvWebVenue .v-head{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px}
@@ -60,28 +65,39 @@ const STYLE = `
 #lvWebVenue .v-title>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #lvWebVenue .v-status{font-size:12px;font-weight:400;opacity:.8}
 #lvWebVenue .v-close{width:44px;height:44px;border-radius:22px;border:0;background:rgb(255 255 255 / 15%);color:#fff;font-size:18px}
-#lvWebVenue .v-body{flex:1;min-height:0;display:grid;grid-template:auto minmax(0,1fr) / minmax(0,1fr)}
-#lvWebVenue .v-side{padding:0 12px;min-width:0}
-#lvWebVenue .v-tabs{display:flex;gap:4px}
-#lvWebVenue .v-tabs button{flex:1;min-height:44px;padding:0;border:0;border-bottom:2px solid transparent;background:none;color:inherit;font:inherit;opacity:.7}
-#lvWebVenue .v-tabs button[aria-pressed="true"]{opacity:1;font-weight:700;border-bottom-color:#fff}
-#lvWebVenue .v-panel{height:168px}
+#lvWebVenue .v-boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:0 12px;padding:6px 12px 0}
+#lvWebVenue .v-board{display:flex;align-items:center;gap:8px;min-width:0}
+#lvWebVenue .v-board h2{flex:0 0 56px;margin:0;color:#f3d27a;font-size:12px;line-height:1.3;white-space:pre}
 #lvWebVenue ol{list-style:none;margin:0;padding:0}
-#lvWebVenue .v-top li{display:flex;align-items:center;gap:10px;height:48px}
-#lvWebVenue .v-top .t-rank{width:1.2em;text-align:center;font-weight:700}
-#lvWebVenue .v-top .t-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:inherit;text-decoration:none;line-height:44px}
-#lvWebVenue .v-top .t-point{font-variant-numeric:tabular-nums}
-#lvWebVenue .v-top img{width:36px;height:36px;border-radius:50%;object-fit:cover;background:#2a2238}
-#lvWebVenue .v-note{margin:0;font-size:12px;line-height:24px;opacity:.7}
-#lvWebVenue .v-feed{height:100%;overflow-y:auto;overscroll-behavior:contain}
+#lvWebVenue .v-top{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:0 4px;height:74px;overflow:hidden}
+#lvWebVenue .v-top button{position:relative;width:60px;height:74px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:11px;line-height:14px}
+#lvWebVenue .v-top img{display:block;width:40px;height:40px;margin:2px auto;box-sizing:border-box;border-radius:50%;object-fit:cover;background:#2a3140;border:2px solid rgb(255 255 255 / 25%)}
+#lvWebVenue .v-top span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lvWebVenue .v-top .t-rank{position:absolute;top:0;right:6px;width:18px;height:18px;border-radius:50%;background:#3b4456;font-weight:700;line-height:18px}
+#lvWebVenue .v-top [data-rank="1"]{--medal:#ffcf4a}
+#lvWebVenue .v-top [data-rank="2"]{--medal:#cfd6e0}
+#lvWebVenue .v-top [data-rank="3"]{--medal:#e0a070}
+#lvWebVenue .v-top :is([data-rank="1"],[data-rank="2"],[data-rank="3"]) :is(img,.t-rank){border-color:var(--medal);background-color:var(--medal);color:#222}
+#lvWebVenue .v-top .t-point{color:#f3d27a;font-variant-numeric:tabular-nums}
+#lvWebVenue .v-top .v-empty{padding:0;line-height:74px}
+#lvWebVenue .v-pick{display:flex;align-items:center;gap:10px;height:60px;margin:6px 12px 8px;padding:0 14px;box-sizing:border-box;border:2px solid #ffb03e;border-radius:20px;background:#fffdf8;color:#1f2328;text-align:left;font:inherit}
+#lvWebVenue .v-pick[data-empty]{visibility:hidden}
+#lvWebVenue .v-pick .p-badge{flex:none;padding:2px 6px;border-radius:999px;background:#ffb03e;font-size:10px;font-weight:700}
+#lvWebVenue .v-pick img{flex:none;width:40px;height:40px;border-radius:50%;object-fit:cover}
+#lvWebVenue .v-pick .p-words{min-width:0}
+#lvWebVenue .v-pick .p-name{color:#56687d;font-size:12px;line-height:16px}
+#lvWebVenue .v-pick .p-text{font-size:17px;font-weight:700;line-height:22px}
+#lvWebVenue .v-pick :is(.p-name,.p-text){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lvWebVenue .v-body{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr);gap:12px;padding:0 12px}
+#lvWebVenue .v-feedbox{display:none;flex-direction:column;min-width:0;min-height:0;padding:0 12px;border-radius:14px;background:#f6f8fb;color:#243244}
+#lvWebVenue[data-feed] .v-feedbox{display:flex}
+#lvWebVenue[data-feed] .v-seats{display:none}
+#lvWebVenue .v-feedbox h2{margin:0;color:inherit;font-size:14px;line-height:40px}
+#lvWebVenue .v-feed{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 #lvWebVenue .v-feed li{display:flex;gap:8px;padding:6px 0;overflow-wrap:anywhere}
-#lvWebVenue .v-feed img{flex:none;width:28px;height:28px;border-radius:50%;object-fit:cover;background:#2a2238}
-#lvWebVenue .v-feed .f-name{font-size:12px;opacity:.75}
-#lvWebVenue .v-feed .f-gift{color:#ffd1e0;font-weight:700}
-#lvWebVenue .v-feedbox{display:none;min-width:0;min-height:0;padding:0 12px}
-#lvWebVenue[data-feed] .v-feedbox{display:block;height:168px}
-#lvWebVenue[data-feed] .v-panel{display:none}
-#lvWebVenue .v-feedbox h2{display:none;margin:0;color:inherit;font-size:14px;line-height:44px}
+#lvWebVenue .v-feed img{flex:none;width:32px;height:32px;border-radius:50%;object-fit:cover}
+#lvWebVenue .v-feed .f-name{font-size:12px;color:#56687d}
+#lvWebVenue .f-gift{color:#b3245a;font-weight:700}
 #lvWebVenue .v-empty{opacity:.7;margin:0;padding:12px 0}
 #lvWebVenue .v-seats>.v-empty{grid-column:1 / -1;text-align:center}
 #lvWebVenue .v-bar{display:flex;align-items:center;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))}
@@ -90,7 +106,7 @@ const STYLE = `
 #lvWebVenue .v-bar>button[aria-pressed="true"]{background:#fff;color:#16121f}
 #lvWebVenue .v-bar>.v-tip{display:none}
 #lvWebVenue [hidden]{display:none!important}
-#lvWebVenue .v-gift{position:absolute;z-index:3;left:50%;top:32%;transform:translate(-50%,-50%) scale(.6);opacity:0;
+#lvWebVenue .v-gift{position:absolute;z-index:3;left:50%;top:65%;transform:translate(-50%,-50%) scale(.6);opacity:0;
   width:max-content;max-width:90%;box-sizing:border-box;text-align:center;padding:14px 20px;border-radius:18px;background:rgba(232,97,140,.92);
   box-shadow:0 0 40px rgba(255,180,210,.6);transition:transform .35s cubic-bezier(.2,1.4,.4,1),opacity .35s;pointer-events:none}
 #lvWebVenue .v-gift.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
@@ -98,16 +114,17 @@ const STYLE = `
 #lvWebVenue .v-gift[data-tier="large"] .g-item{font-size:28px}
 #lvWebVenue .v-gift[data-tier="mega"]{background:linear-gradient(135deg,#f6c343,#e8618c);}
 #lvWebVenue .v-gift[data-tier="mega"] .g-item{font-size:34px}
-#lvWebVenue .v-seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:46px 8px;
-  align-content:start;min-height:0;padding:52px 10px 14px;overflow:visible}
-#lvWebVenue .v-seat{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0}
-#lvWebVenue .v-seat img{width:52px;height:52px;border-radius:50%;object-fit:cover;background:#2a2238;border:2px solid rgba(255,255,255,.25)}
-#lvWebVenue .v-seat .s-name{max-width:100%;font-size:11px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lvWebVenue .v-seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:44px 4px;
+  align-content:start;min-height:0;padding:48px 6px 8px;border-radius:14px;background:#f6f8fb;color:#243244}
+#lvWebVenue .v-seat{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;padding:0;border:0;background:none;color:inherit;font:inherit;line-height:1.3}
+#lvWebVenue .v-seat img{width:52px;height:52px;box-sizing:border-box;border-radius:50%;object-fit:cover;background:#e4eaf2;border:3px solid var(--tone,#cbd5e1)}
+#lvWebVenue .v-seat .s-sub{min-height:1.3em;font-size:11px;color:#8a5a00;font-variant-numeric:tabular-nums}
+#lvWebVenue .v-seat .s-name{max-width:100%;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #lvWebVenue .v-seat.bounce img{animation:lvVenueBounce .5s ease}
 @keyframes lvVenueBounce{0%,100%{transform:translateY(0)}40%{transform:translateY(-10px)}}
 #lvWebVenue .v-bubble{position:absolute;left:0;top:0;z-index:2;
   width:max-content;max-width:min(60vw,220px);padding:6px 10px;border-radius:12px;background:#fff;color:#222;
-  font-size:13px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.35);word-break:break-word;
+  font-size:13px;line-height:1.35;text-align:left;box-shadow:0 2px 8px rgb(20 40 70 / 30%);word-break:break-word;
   animation:lvVenuePop .25s ease-out;transition:opacity .3s}
 #lvWebVenue .v-bubble.leaving{opacity:0}
 #lvWebVenue .v-bubble::after{content:"";position:absolute;top:100%;left:var(--tail,50%);margin-left:-6px;border:6px solid transparent;border-top-color:#fff}
@@ -125,35 +142,48 @@ const STYLE = `
 #lvWebVenue .v-bubble[data-emotion][data-side="left"]::after{border-top-color:transparent;border-left-color:var(--tone)}
 @keyframes lvVenuePop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (width >= 740px){
-  #lvWebVenue .v-gift{top:45%}
   #lvWebVenue .v-bar>:is(a,button){flex:0 1 180px}
 }
 @media ${ROOMY}{
   #lvWebVenue .v-bar>.v-tip{display:block;font-size:12px;opacity:.7}
-  #lvWebVenue .v-body{grid-template:auto minmax(0,1fr) / repeat(2,minmax(0,1fr))}
-  #lvWebVenue .v-seats{grid-column:1 / -1}
-  #lvWebVenue .v-tabs [data-tab="feed"]{display:none}
-  #lvWebVenue .v-feedbox,#lvWebVenue[data-feed] .v-feedbox{display:flex;flex-direction:column;height:212px}
-  #lvWebVenue[data-feed] .v-panel{display:block}
-  #lvWebVenue .v-feedbox h2{display:block}
-  #lvWebVenue .v-feed{flex:1;height:auto;min-height:0}
+  #lvWebVenue .v-bar>.v-list{display:none}
+  #lvWebVenue .v-body{grid-template:minmax(0,1fr) 240px / minmax(0,1fr)}
+  #lvWebVenue .v-feedbox{display:flex}
+  #lvWebVenue[data-feed] .v-seats{display:grid}
 }
 @media ${ROOMY} and (orientation: landscape){
-  #lvWebVenue .v-body{grid-template:auto minmax(0,1fr) / minmax(0,1fr) 320px}
-  #lvWebVenue .v-side{grid-area:1 / 2}
-  #lvWebVenue .v-feedbox,#lvWebVenue[data-feed] .v-feedbox{grid-area:2 / 2;height:auto}
-  #lvWebVenue .v-seats{grid-area:1 / 1 / 3 / 2}
+  #lvWebVenue .v-body{grid-template:minmax(0,1fr) / minmax(0,1fr) 320px}
 }
 @media (width >= 740px) and (height < 500px){
   #lvWebVenue .v-head{flex-wrap:nowrap;padding-bottom:0}
   #lvWebVenue .v-title{flex:0 1 200px}
   #lvWebVenue .v-head>.nlsb-atm{flex:1 1 0;order:1}
   #lvWebVenue .v-close{margin-left:auto;order:2}
-  #lvWebVenue .v-body{grid-template:auto minmax(0,1fr) / minmax(0,1fr) 320px}
-  #lvWebVenue .v-side{grid-area:1 / 2}
-  #lvWebVenue[data-feed] .v-feedbox{grid-area:2 / 2;height:auto}
-  #lvWebVenue .v-seats{grid-area:1 / 1 / 3 / 2}
+  #lvWebVenue .v-pick{display:none}
+  #lvWebVenue .v-body{padding-top:4px}
 }
+@media (height < 740px) and (width < 740px){
+  #lvWebVenue .v-board[data-kind="ad"]{display:none}
+}
+@media (height < 600px) and (width < 740px){
+  #lvWebVenue .v-pick{height:44px}
+  #lvWebVenue .v-pick .p-name{display:none}
+}
+#lvWebVenue dialog{width:min(480px,calc(100vw - 24px));max-height:80vh;padding:0;box-sizing:border-box;border:0;border-radius:16px;background:#fff;color:#243244}
+#lvWebVenue dialog::backdrop{background:rgb(0 0 0 / 50%)}
+#lvWebVenue dialog[open]{display:flex;flex-direction:column}
+#lvWebVenue dialog header{display:flex;align-items:center;gap:12px;padding:12px}
+#lvWebVenue dialog header img{flex:none;width:56px;height:56px;border-radius:50%;object-fit:cover}
+#lvWebVenue dialog header div{flex:1;min-width:0;overflow-wrap:anywhere}
+#lvWebVenue dialog h2{margin:0;font-size:17px;line-height:1.4}
+#lvWebVenue dialog h2 a{color:inherit}
+#lvWebVenue dialog header p{margin:0;color:#56687d;font-size:13px}
+#lvWebVenue dialog button{min-width:44px;min-height:44px;padding:0 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:inherit;font:inherit}
+#lvWebVenue dialog button[aria-pressed="true"]{background:#243244;color:#fff}
+#lvWebVenue dialog .d-voice{display:flex;flex-wrap:wrap;gap:8px;padding:0 12px 12px}
+#lvWebVenue dialog ol{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 12px 12px}
+#lvWebVenue dialog li{display:flex;gap:12px;justify-content:space-between;padding:8px 0;border-top:1px solid #e4eaf2;overflow-wrap:anywhere}
+#lvWebVenue dialog time{flex:none;color:#56687d;font-size:12px;line-height:20px}
 `;
 
 function ensureStyle() {
@@ -183,11 +213,15 @@ function setFace(img, src, seat) {
 /**
  * 題・映像の URL・操作。
  * @typedef {{ title?: string, watchUrl?: string, onBlock?: () => void,
- *   voice?: { isOn: () => boolean, toggle: () => unknown, onChange: (f: () => void) => void } | null }} VenueInfo
+ *   giftSound?: (tier: string) => void,
+ *   voice?: { isOn: () => boolean, toggle: () => unknown, onChange: (f: () => void) => void,
+ *     tryVoice?: (uid: string) => void, changeVoice?: (uid: string) => void, isMuted?: (uid: string) => boolean, setMuted?: (uid: string, muted: boolean) => void } | null }} VenueInfo
  * つながり具合。waiting = コメントがまだ無いときに出す文。
  * @typedef {{ text: string, waiting: string, onRetry?: (() => void)|null }} VenueStatus
- * 応援者の表。undefined = その数を持っていない(タブを出さない)・null = 取りに行っている途中。
- * @typedef {{ gift?: any[]|null, ad?: any[]|null, comment?: any[]|null, commentNote?: string }} VenueSupporters
+ * 応援者の表。undefined = その数を持っていない(列を出さない。広告は、居ないときも出さない)・null = 取りに行っている途中。
+ * @typedef {{ gift?: any[]|null, ad?: any[]|null, comment?: any[]|null }} VenueSupporters
+ * 顔を押したときに出す人。
+ * @typedef {{ key: string, uid: string, name: string, avatar: string }} VenueWho
  */
 
 /**
@@ -209,6 +243,34 @@ function emptyNote(tag, text) {
   node.textContent = text;
   return node;
 }
+
+/** @param {string} tag @param {string} className @param {string} text */
+function textEl(tag, className, text) {
+  const node = document.createElement(tag);
+  node.className = className;
+  node.textContent = text;
+  return node;
+}
+
+/** @param {string} text @param {() => void} act */
+function barButton(text, act) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = text;
+  b.addEventListener('click', act);
+  return b;
+}
+
+/** 応援者トップの札の動き。動きを減らす設定の人には、すぐ置く。 */
+const MOVE = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : { duration: 500, easing: 'ease-out' };
+
+const ptText = (/** @type {number} */ pt) => `${pt.toLocaleString('ja-JP')}pt`;
+
+/** @param {{ count: number, pt: number }} p */
+const personCounts = (p) => [p.count ? `コメント ${p.count}件` : '', p.pt ? `ギフト ${ptText(p.pt)}` : ''].filter(Boolean).join('・');
+
+/** 発言1行の文字(ギフトは品名と pt)。 @param {any} row */
+const rowText = (row) => (row.kind === 'gift' ? textEl('div', 'f-gift', `${row.itemName || 'ギフト'}${giftPoint(row.point)}`) : textEl('div', '', row.text));
 
 /** @param {unknown} point */
 const giftPoint = (point) => (Number(point) > 0 ? ` (${Number(point).toLocaleString('ja-JP')}pt)` : '');
@@ -243,8 +305,13 @@ export function createPhoneVenue() {
   let bubbleTimer = 0;
   /** @type {VenueSupporters} */
   let supporters = {};
-  /** 応援者の欄で選んでいるタブ。null = まだ選んでいない(中身のある最初のタブを出す)。 @type {string|null} */
-  let tab = null;
+  /** 応援者トップの列ごとの、いま出ている人(人のキー → 札)。順位が変わったら札を動かす。 @type {Map<string, Map<string, HTMLElement>>} */
+  const topCells = new Map(BOARDS.map(([kind]) => [kind, new Map()]));
+  /** 人ごとのコメント数とギフト(数えている形だけ)。 @type {Map<string, import('../src/lib/phoneVenueModel.js').VenuePerson>|null} */
+  let people = null;
+  /** 顔を押せる部品 → その人。 @type {WeakMap<Element, VenueWho>} */
+  const whoOf = new WeakMap();
+  let pickedAt = 0;
   /** @type {VenueInfo} */
   let info = {};
   /** @type {VenueStatus} */
@@ -257,6 +324,7 @@ export function createPhoneVenue() {
   /** v0.1.1742: 読み上げ(🗣)が鳴っているか。鳴っている間はコメントの吹き出しを声に合わせる。 */
   /** @type {() => boolean} */
   let voiceActive = () => false;
+  let voiceWaitMs = VOICE_WAIT_MAX_MS;
   /**
    * v0.1.1751: 声がコメント鏡より先に届いた番号(番号 → 声が終わる時刻)。スマホは声を3秒ごと・鏡を5秒ごとに
    *   取るので、声が先に鳴ることがある。そのとき吹き出しを15秒待たせず、鏡に来た瞬間に出す(実機で6個が一度に出ていた)。
@@ -268,6 +336,8 @@ export function createPhoneVenue() {
   const waitingVoice = new Map();
 
   const isOpen = () => !!root && !root.hidden;
+  /** @param {(row: any) => boolean} test */
+  const latestRow = (test) => lastRows.slice().reverse().find(test);
 
   /** いまの枠に座れる人数。席がまだ無いときは、見えない席を1つ置いて大きさを測る。 */
   function seatCapacity() {
@@ -289,13 +359,23 @@ export function createPhoneVenue() {
 
   /** @param {{ key: string, name: string, userId: string, avatarUrl: string }} seat */
   function createSeat(seat) {
-    const node = document.createElement('div');
+    const node = document.createElement('button');
+    node.type = 'button';
     node.className = 'v-seat';
-    const name = document.createElement('div');
-    name.className = 's-name';
-    name.textContent = seat.name || '名無し';
-    node.append(createFace(seat.avatarUrl, seat), name);
+    whoOf.set(node, { key: seat.key, uid: seat.userId, name: seat.name, avatar: seat.avatarUrl });
+    node.append(createFace(seat.avatarUrl, seat), textEl('span', 's-name', seat.name || '名無し'), textEl('span', 's-sub', ''));
     return node;
+  }
+
+  /** 席の下の数(ギフトをした人は pt、していない人はコメント数)。届くたびに書き換える。 */
+  function paintSeatCounts() {
+    if (!people) return;
+    for (const [key, node] of seatByKey) {
+      const p = people.get(key);
+      const text = p?.pt ? ptText(p.pt) : `${p?.count || 0}件`;
+      const sub = /** @type {HTMLElement} */ (node.querySelector('.s-sub'));
+      if (sub.textContent !== text) sub.textContent = text;
+    }
   }
 
   /** 席を描く。同じ人の席は使い回す(描き直しが何度来ても、出ている吹き出しを消さない)。 */
@@ -320,42 +400,134 @@ export function createPhoneVenue() {
     relayoutBubbles();
   }
 
-  /** 応援者の上位3人。隠した人(🚩)は出さない。 */
+  /** 応援者トップ。順位が変わった人の札は、前の場所から新しい場所へ動く。隠した人(🚩)は出さない。 */
   function paintSupporters() {
     if (!root) return;
-    const feed = tab === 'feed';
-    const shown = SUPPORTER_TABS.find(([id]) => id === tab && supporters[id] !== undefined) || SUPPORTER_TABS.find(([id]) => supporters[id]?.length) || SUPPORTER_TABS[0];
-    const [kind, , unit] = shown;
-    root.toggleAttribute('data-feed', feed);
-    for (const b of /** @type {HTMLCollectionOf<HTMLElement>} */ (el.tabs.children)) {
-      b.setAttribute('aria-pressed', String(b.dataset.tab === (feed ? 'feed' : kind)));
-      b.hidden = b.dataset.tab !== 'feed' && supporters[/** @type {'gift'|'ad'|'comment'} */ (b.dataset.tab)] === undefined;
-    }
     const hidden = new Set(readBlocklist());
-    const rows = supporters[kind]?.filter((r) => !hidden.has(String(r.uid || ''))).slice(0, PHONE_VENUE_TOP_MAX);
-    if (rows?.length) {
-      el.top.replaceChildren(...rows.map((r) => supporterItem(r, unit)));
-    } else {
-      el.top.replaceChildren(emptyNote('li', rows ? 'まだありません' : '取得中…'));
+    for (const [kind, , unit] of BOARDS) {
+      const board = el[kind];
+      board.hidden = supporters[kind] === undefined || (kind === 'ad' && !supporters.ad?.length);
+      if (board.hidden) continue;
+      const list = /** @type {HTMLElement} */ (board.querySelector('ol'));
+      const cells = /** @type {Map<string, HTMLElement>} */ (topCells.get(kind));
+      const rows = supporters[kind]?.filter((r) => !hidden.has(String(r.uid || '')));
+      const before = new Map([...cells].map(([key, li]) => [key, { left: li.offsetLeft, top: li.offsetTop }]));
+      const next = new Map((rows || []).map((r) => {
+        const key = phoneVenuePersonKey({ userId: r.uid, name: r.name });
+        return [key, updateTopCell(cells.get(key) || createTopCell(key, r), r, unit)];
+      }));
+      topCells.set(kind, next);
+      if (!next.size) {
+        list.replaceChildren(emptyNote('li', rows ? 'まだいません' : '取得中…'));
+        continue;
+      }
+      const nodes = [...next.values()];
+      if (nodes.some((li, i) => list.children[i] !== li) || list.children.length !== nodes.length) list.replaceChildren(...nodes);
+      if (!before.size) continue;
+      for (const [key, li] of next) {
+        const old = before.get(key);
+        if (!old) li.animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }], MOVE);
+        else if (old.left !== li.offsetLeft || old.top !== li.offsetTop) {
+          li.animate([{ transform: `translate(${old.left - li.offsetLeft}px,${old.top - li.offsetTop}px)` }, { transform: 'none' }], MOVE);
+        }
+      }
     }
-    el.note.textContent = kind === 'comment' && rows?.length ? supporters.commentNote || '' : '';
   }
 
-  /** @param {any} r @param {string} unit */
-  function supporterItem(r, unit) {
+  /** @param {string} key @param {any} r */
+  function createTopCell(key, r) {
     const li = document.createElement('li');
-    const rank = document.createElement('span');
-    rank.className = 't-rank';
-    rank.textContent = String(r.rank);
-    const name = document.createElement(r.url ? 'a' : 'span');
-    name.className = 't-name';
-    name.textContent = r.name || '名無し';
-    if (r.url) Object.assign(name, { href: r.url, target: '_blank', rel: 'noopener' });
-    const point = document.createElement('span');
-    point.className = 't-point';
-    point.textContent = `${Number(r.point).toLocaleString('ja-JP')}${unit}`;
-    li.append(rank, createFace(r.avatar || phoneVenueAvatar({ userId: r.uid }), { userId: r.uid, key: `n:${r.name}` }), name, point);
+    const b = document.createElement('button');
+    b.type = 'button';
+    const avatar = r.avatar || phoneVenueAvatar({ userId: r.uid });
+    whoOf.set(b, { key, uid: r.uid || '', name: r.name, avatar });
+    b.append(createFace(avatar, { userId: r.uid, key }), textEl('span', 't-rank', ''), textEl('span', 't-name', r.name || '名無し'), textEl('span', 't-point', ''));
+    li.append(b);
     return li;
+  }
+
+  /** @param {HTMLElement} li @param {any} r @param {string} unit */
+  function updateTopCell(li, r, unit) {
+    const b = /** @type {HTMLElement} */ (li.firstElementChild);
+    b.dataset.rank = String(r.rank);
+    /** @type {HTMLElement} */ (b.querySelector('.t-rank')).textContent = String(r.rank);
+    const point = /** @type {HTMLElement} */ (b.querySelector('.t-point'));
+    const text = `${Number(r.point).toLocaleString('ja-JP')}${unit}`;
+    if (point.textContent !== text) {
+      if (point.textContent) b.querySelector('img')?.animate([{ transform: 'none' }, { transform: 'scale(1.2)' }, { transform: 'none' }], MOVE);
+      point.textContent = text;
+    }
+    return li;
+  }
+
+  /**
+   * PICK UP。読み上げているコメントを大きく出す。読み上げていないときは、吹き出しに出たコメントを読める間だけ置く。
+   * @param {string} personKey @param {string} text @param {boolean} [spoken]
+   */
+  function pick(personKey, text, spoken = false) {
+    const row = latestRow((r) => phoneVenuePersonKey(r) === personKey);
+    const now = Date.now();
+    if (!row || (!spoken && now - pickedAt < PICK_MS)) return;
+    pickedAt = now;
+    const avatar = phoneVenueAvatar(row);
+    whoOf.set(el.pick, { key: personKey, uid: row.userId || '', name: row.name, avatar });
+    el.pick.removeAttribute('data-empty');
+    const words = document.createElement('span');
+    words.className = 'p-words';
+    words.append(textEl('span', 'p-name', row.name || '名無し'), textEl('span', 'p-text', text));
+    el.pick.replaceChildren(textEl('span', 'p-badge', 'PICK UP'), createFace(avatar, { userId: row.userId, key: personKey }), words);
+  }
+
+  /** 顔を押した人の発言(拡張の会場の発言パネルと同じ中身)。 @param {VenueWho} who */
+  function openPerson(who) {
+    const rows = lastRows.filter((r) => phoneVenuePersonKey(r) === who.key).reverse();
+    const p = people?.get(who.key);
+    const now = Date.now();
+    const head = document.createElement('header');
+    const title = document.createElement('h2');
+    const href = nicoUserPageUrl(who.uid);
+    if (href) {
+      const a = textEl('a', '', who.name || who.uid);
+      Object.assign(a, { href, target: '_blank', rel: 'noopener' });
+      title.append(a);
+    } else title.textContent = who.name || '名無し';
+    const words = document.createElement('div');
+    words.append(title);
+    if (p) {
+      words.append(textEl('p', '', personCounts(p)), textEl('p', '', buildVenuePresenceNote({ count: p.count, giftCount: null, lastAt: p.lastAt, nowMs: now })));
+    }
+    const close = barButton('✕', () => /** @type {HTMLDialogElement} */ (el.person).close());
+    close.setAttribute('aria-label', '閉じる');
+    head.append(createFace(who.avatar, { userId: who.uid, key: who.key }), words, close);
+    const list = document.createElement('ol');
+    list.append(...rows.map((r) => {
+      const li = document.createElement('li');
+      li.append(rowText(r), textEl('time', '', formatVenueHoverRelativeTime(r.at, now)));
+      return li;
+    }));
+    if (!rows.length) list.append(emptyNote('li', 'この端末に届いた発言は、まだありません'));
+    el.person.replaceChildren(head, ...personVoice(who.uid), list);
+    /** @type {HTMLDialogElement} */ (el.person).showModal();
+  }
+
+  /** その人の声(端末の声で読むときだけ)。 @param {string} uid @returns {HTMLElement[]} */
+  function personVoice(uid) {
+    const { voice } = info;
+    if (!uid || !voice?.changeVoice) return [];
+    const box = document.createElement('div');
+    box.className = 'd-voice';
+    const mute = barButton('読まない', () => {
+      const muted = !voice.isMuted?.(uid);
+      voice.setMuted?.(uid, muted);
+      mute.setAttribute('aria-pressed', String(muted));
+    });
+    mute.setAttribute('aria-pressed', String(Boolean(voice.isMuted?.(uid))));
+    const other = barButton('別の声にする', () => {
+      voice.changeVoice?.(uid);
+      mute.setAttribute('aria-pressed', 'false');
+    });
+    box.append(barButton('声を聞く', () => voice.tryVoice?.(uid)), other, mute);
+    return [box];
   }
 
   /** 新着コメント(新しい順)。前からある行は使い回し、読み返している途中なら見ている位置を保つ。 */
@@ -376,19 +548,11 @@ export function createPhoneVenue() {
   function feedItem(row) {
     const li = document.createElement('li');
     li.dataset.key = phoneVenueRowKey(row);
-    const name = document.createElement('div');
-    name.className = 'f-name';
-    name.textContent = row.name || '名無し';
-    const text = document.createElement('div');
-    if (row.kind === 'gift') {
-      text.className = 'f-gift';
-      text.textContent = `${row.itemName || 'ギフト'}${giftPoint(row.point)}`;
-    } else {
-      text.textContent = row.text;
-    }
+    const avatar = phoneVenueAvatar(row);
+    whoOf.set(li, { key: phoneVenuePersonKey(row), uid: row.userId || '', name: row.name, avatar });
     const words = document.createElement('div');
-    words.append(name, text);
-    li.append(createFace(phoneVenueAvatar(row), row), words);
+    words.append(textEl('div', 'f-name', row.name || '名無し'), rowText(row));
+    li.append(createFace(avatar, row), words);
     return li;
   }
 
@@ -396,7 +560,8 @@ export function createPhoneVenue() {
   function paintInfo() {
     if (!root) return;
     el.name.textContent = info.title || '会場';
-    el.status.textContent = status.text;
+    el.status.textContent = [people?.size ? `会場参加者 ${people.size}人` : '', status.text].filter(Boolean).join('・');
+    el.list.setAttribute('aria-pressed', String(root.hasAttribute('data-feed')));
     const { voice, watchUrl, onBlock } = info;
     el.watch.hidden = !watchUrl;
     el.tip.hidden = !watchUrl;
@@ -439,11 +604,14 @@ export function createPhoneVenue() {
    */
   function bubble(personKey, text, ms = BUBBLE_MS) {
     const seat = seatByKey.get(personKey);
-    if (!seat || !text) return;
+    if (!text) return;
+    if (!voiceActive()) pick(personKey, text);
+    if (!seat || !seat.offsetWidth) return;
     seat.querySelector('.v-bubble')?.remove();
     const b = document.createElement('div');
     b.className = 'v-bubble';
     const emotion = applyEmotionTone(b, text);
+    applyEmotionTone(seat, text, { emotion });
     if (emotion && emotion.icon) {
       b.classList.add('v-bubble--has-ico');
       const ico = document.createElement('span');
@@ -485,7 +653,7 @@ export function createPhoneVenue() {
       seatRects.push({ face: other.querySelector('img')?.getBoundingClientRect(), name: other.querySelector('.s-name')?.getBoundingClientRect() });
     }
     obstacles.push(...seatObstacles(seatRects));
-    for (const part of root?.querySelectorAll('.v-head,.v-side,.v-feedbox,.v-bar') || []) {
+    for (const part of root?.querySelectorAll('.v-head,.v-boards,.v-pick,.v-feedbox,.v-bar') || []) {
       const r = part.getBoundingClientRect();
       if (r.height) obstacles.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom, weight: 3 });
     }
@@ -549,6 +717,7 @@ export function createPhoneVenue() {
     who.textContent = g.who;
     giftEl.replaceChildren(item, who);
     giftEl.classList.add('show');
+    info.giftSound?.(g.tier);
     setTimeout(() => {
       giftEl?.classList.remove('show');
       setTimeout(() => {
@@ -615,13 +784,23 @@ export function createPhoneVenue() {
     seatsEl.className = 'v-seats';
     const body = document.createElement('div');
     body.className = 'v-body';
-    body.append(buildSide(), buildFeed(), seatsEl);
-    root.append(head, body, buildBar(), giftEl);
+    body.append(seatsEl, buildFeed());
+    el.pick = barButton('', () => {});
+    el.pick.className = 'v-pick';
+    el.pick.dataset.empty = '';
+    el.person = document.createElement('dialog');
+    el.person.addEventListener('click', (ev) => { if (ev.target === el.person) /** @type {HTMLDialogElement} */ (el.person).close(); });
+    root.append(head, buildBoards(), el.pick, body, buildBar(), giftEl, el.person);
+    root.addEventListener('click', (ev) => {
+      for (let node = /** @type {Element|null} */ (ev.target); node && node !== root; node = node.parentElement) {
+        const who = whoOf.get(node);
+        if (who) return openPerson(who);
+      }
+    });
     document.body.appendChild(root);
     // 回転・画面分割・場の空気の行数で席の枠が変わったら、座れる人数を数え直す。
     new ResizeObserver(() => {
       if (!isOpen()) return;
-      if (tab === 'feed' && matchMedia(ROOMY).matches) { tab = null; paintSupporters(); }
       paintSeats();
       relayoutBubbles();
     }).observe(seatsEl);
@@ -630,29 +809,21 @@ export function createPhoneVenue() {
     });
   }
 
-  function buildSide() {
-    const side = document.createElement('section');
-    side.className = 'v-side';
-    side.setAttribute('aria-label', '応援者トップ');
-    el.tabs = document.createElement('div');
-    el.tabs.className = 'v-tabs';
-    for (const [id, label] of [...SUPPORTER_TABS, ['feed', '新着']]) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.dataset.tab = id;
-      b.textContent = label;
-      b.addEventListener('click', () => { tab = id; paintSupporters(); });
-      el.tabs.append(b);
+  function buildBoards() {
+    const boards = document.createElement('section');
+    boards.className = 'v-boards';
+    boards.setAttribute('aria-label', '応援者トップ');
+    for (const [kind, label] of BOARDS) {
+      const board = document.createElement('div');
+      board.className = 'v-board';
+      board.dataset.kind = kind;
+      const list = document.createElement('ol');
+      list.className = 'v-top';
+      board.append(textEl('h2', '', `${label}\nトップ`), list);
+      el[kind] = board;
+      boards.append(board);
     }
-    const panel = document.createElement('div');
-    panel.className = 'v-panel';
-    el.top = document.createElement('ol');
-    el.top.className = 'v-top';
-    el.note = document.createElement('p');
-    el.note.className = 'v-note';
-    panel.append(el.top, el.note);
-    side.append(el.tabs, panel);
-    return side;
+    return boards;
   }
 
   function buildFeed() {
@@ -675,18 +846,15 @@ export function createPhoneVenue() {
     el.tip = document.createElement('span');
     el.tip.className = 'v-tip';
     el.tip.textContent = '画面を左右に分けると、映像と会場を同時に見られます';
-    /** @param {string} text @param {() => void} act */
-    const button = (text, act) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = text;
-      b.addEventListener('click', act);
-      return b;
-    };
-    el.retry = button('つなぎ直す', () => status.onRetry?.());
-    el.voice = button('読み上げ', () => { info.voice?.toggle(); paintInfo(); });
-    el.block = button('隠す・報告', () => info.onBlock?.());
-    bar.append(el.watch, el.retry, el.voice, el.block, el.tip);
+    el.list = barButton('コメント', () => {
+      root?.toggleAttribute('data-feed');
+      paintInfo();
+    });
+    el.list.className = 'v-list';
+    el.retry = barButton('つなぎ直す', () => status.onRetry?.());
+    el.voice = barButton('読み上げ', () => { info.voice?.toggle(); paintInfo(); });
+    el.block = barButton('隠す・報告', () => info.onBlock?.());
+    bar.append(el.watch, el.list, el.retry, el.voice, el.block, el.tip);
     return bar;
   }
 
@@ -697,6 +865,7 @@ export function createPhoneVenue() {
     paintSupporters();
     paintFeed();
     paintSeats();
+    paintSeatCounts();
   }
 
   const api = {
@@ -734,9 +903,15 @@ export function createPhoneVenue() {
       supporters = { ...supporters, ...next };
       if (isOpen()) paintSupporters();
     },
-    /** v0.1.1742: 読み上げが鳴っているかを教える口。 @param {() => boolean} fn */
-    setVoiceActive(fn) {
+    /** 人ごとのコメント数とギフト。席の下の数・参加者の人数・発言の画面に使う。onRows の前に渡す。 @param {NonNullable<typeof people>} next */
+    onPeople(next) {
+      people = next;
+      if (isOpen()) paintInfo();
+    },
+    /** v0.1.1742: 読み上げが鳴っているかを教える口。waitMs = 吹き出しが声を待つ最長。 @param {() => boolean} fn @param {number} [waitMs] */
+    setVoiceActive(fn, waitMs = VOICE_WAIT_MAX_MS) {
       voiceActive = typeof fn === 'function' ? fn : () => false;
+      voiceWaitMs = waitMs;
     },
     /**
      * v0.1.1742: そのコメントの声が鳴り始めた=待たせていた吹き出しを出す。
@@ -744,7 +919,10 @@ export function createPhoneVenue() {
      * @param {string} no @param {number} [durationMs]
      */
     onVoicePlay(no, durationMs = 0) {
+      const row = latestRow((r) => String(r.no) === String(no));
+      if (row && isOpen()) pick(phoneVenuePersonKey(row), row.text, true);
       const w = waitingVoice.get(String(no));
+      if (!w && row) return; // 吹き出しは待ちきれずに先に出した
       if (!w) {
         // 鏡にまだ無い番号=声が先に来た。鏡に来たら残りの長さで出す。
         playedEarly.set(String(no), Date.now() + Math.max(0, Number(durationMs) || 0));
@@ -763,14 +941,16 @@ export function createPhoneVenue() {
       lastAtmosphere = source && typeof source === 'object' ? source : null;
       if (isOpen()) paintAtmosphere();
     },
-    /** 鏡の行(古→新)が届くたびに呼ぶ。閉じている間も「見た」ことは覚える(開いた瞬間に一斉に出さない)。 @param {any[]} rows */
-    onRows(rows) {
+    /** 鏡の行(古→新)が届くたびに呼ぶ。閉じている間も「見た」ことは覚える(開いた瞬間に一斉に出さない)。 past = 開く前の分が届いた(席にだけ入れる)。 @param {any[]} rows @param {{ past?: boolean }} [opts] */
+    onRows(rows, { past = false } = {}) {
       lastRows = Array.isArray(rows) ? rows : [];
       const r = diffPhoneVenueEvents({ rows: lastRows, seen });
       seen = r.seen;
       if (!isOpen()) return;
       paintSeats();
+      paintSeatCounts();
       paintFeed();
+      if (past) return;
       for (const ev of r.events) {
         if (ev.type === 'gift') {
           giftQueue.push({ item: ev.itemName || 'ギフト', who: `${ev.name || '名無し'} さんから${giftPoint(ev.point)}`, tier: tierFromPoints(ev.point) });
@@ -785,7 +965,7 @@ export function createPhoneVenue() {
           const timer = setTimeout(() => {
             waitingVoice.delete(ev.no);
             queueBubble(ev.personKey, ev.text);
-          }, VOICE_WAIT_MAX_MS);
+          }, voiceWaitMs);
           waitingVoice.set(ev.no, { personKey: ev.personKey, text: ev.text, timer });
         } else {
           queueBubble(ev.personKey, ev.text);
