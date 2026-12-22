@@ -44,12 +44,11 @@ for (const path of ['popup.html?inline=1&dock=sidepanel', 'yt-sidepanel.html']) 
       for (const box of [a, b]) {
         await main.evaluate((el) => { el.scrollTop = 0; });
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-        for (let i = 0; i < 9; i += 1) {
+        // 1回ごとに、回したぶん(100px)だけ進む(止まらない・二重に進まない)
+        for (let px = 100; px <= 900; px += 100) {
           await page.mouse.wheel(0, 100);
-          await page.waitForTimeout(60);
+          await expect.poll(() => main.evaluate((el) => el.scrollTop), `幅 ${viewport.width}・${box === a ? 'TOPへ' : '鉛筆'}の上で ${px}px`).toBe(px);
         }
-        // 900px 回したぶんだけ進む(止まらない・二重に進まない)
-        await expect.poll(() => main.evaluate((el) => el.scrollTop), `幅 ${viewport.width}`).toBe(900);
       }
     }
   });
