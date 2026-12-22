@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2531',
+    date: '2026-12-19',
+    summary: '会場fallbackでもギフト・広告の応援者を表示',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      'パネルの鏡がないときも記録済みギフト・公式ギフト順位・広告順位から応援者を会場に表示します',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2530',
     date: '2026-12-18',
     summary: '会場はコメントした人が主役に。下は発言欄と「ほか」だけになりました',

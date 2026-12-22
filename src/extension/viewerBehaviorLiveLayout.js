@@ -12,7 +12,8 @@ import { createSupportAvatarLoadGuard } from '../lib/supportGrowthAvatarLoad.js'
 import { avatarFallbackFaceForUrl, isSiteDefaultSilhouetteUrl } from '../lib/avatarFallbackFromUrl.js';
 import { anonymousIdenticonDataUrl } from '../lib/anonymousIdenticon.js';
 import { applyReactionHeat, createReactionHeatStepper, reactionHeatScore } from '../lib/videoWatch/reactionHeat.js';
-import { videoReplyCountOf } from '../lib/videoWatch/videoReplyTally.js';
+import { videoRowReactions } from '../lib/videoVenueGrid.js';
+import { likeCountLabel } from '../lib/likeText.js';
 
 /**
  * v0.1.2247: 顔の読み込みは、ライブの応援アイコン列と同じガード(supportGrowthAvatarLoad.js)と代替顔(avatarFallbackFromUrl.js)を通す。
@@ -331,14 +332,9 @@ export function hydrateViewerBehaviorLiveLayout(host, board, opts = {}) {
     const id = String(r?.id || '').trim();
     if (!id) continue;
     // 2026-12-06: 返信の行がまだ読めていないコメントは、ページが出した返信の数(replyCount)を使う。多い方を採る(足し合わせない)
-    // 2026-12-22: 重ね方・数え方は会場の席と同じ videoReplyCountOf(videoReplyTally.js)。前はここだけ「id|本文」で重ねていた
-    const replies = videoReplyCountOf(r);
-    const likes = (Array.isArray(r?.comments) ? r.comments : []).reduce(
-      (acc, /** @type {any} */ c) => acc + (Number(c?.likeCount) > 0 ? Math.floor(Number(c.likeCount)) : 0),
-      0,
-    );
-    if (replies > 0 || likes > 0) {
-      const val = { replies, likes };
+    // 2026-12-22: 重ね方・数え方は会場の席と同じ videoRowReactions(videoVenueGrid.js)。前はここだけ「id|本文」で重ねていた
+    const val = videoRowReactions(r);
+    if (val.replies > 0 || val.likes > 0) {
       reactionsByUserKey.set(`u:${id}`, val);
       reactionsByUserKey.set(id, val);
     }
@@ -369,7 +365,7 @@ export function hydrateViewerBehaviorLiveLayout(host, board, opts = {}) {
         if (rx.likes > 0) {
           const lb = doc.createElement('span');
           lb.className = 'nl-story-userlane-like-badge';
-          lb.textContent = `👍${rx.likes}`;
+          lb.textContent = `👍${likeCountLabel(rx.likes)}`;
           lb.title = `いいね ${rx.likes.toLocaleString('ja-JP')}`;
           wrap.appendChild(lb);
           parts.push(`いいね ${rx.likes.toLocaleString('ja-JP')}`);
