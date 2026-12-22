@@ -5775,6 +5775,14 @@
       .lp-fx-more-head{margin:clamp(24px,4vw,40px) 0 12px;font-size:clamp(1.15rem,2.8vw,1.4rem)}
       .lp-fx-more{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
       .lp-fx-more img{object-fit:contain;max-height:220px;background:none}
+      #lp-sb-ext :is(h2,h3){word-break:auto-phrase;text-wrap:balance}
+      .lp-ext-table{width:100%;margin-top:16px;border-collapse:collapse;table-layout:fixed;background:rgb(255 252 247 / 94%);border:1px solid var(--line);font-size:.95rem;line-height:1.7}
+      .lp-ext-table th,.lp-ext-table td{padding:12px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;color:var(--ink)}
+      .lp-ext-table thead th{background:#fff6e4;font-size:1rem;line-height:1.5}
+      .lp-ext-table tr > :first-child{width:9em;color:var(--text-secondary);font-size:.86rem}
+      .lp-ext-table a,.lp-ext-together a{color:#2f6688}
+      .lp-ext-together{margin:14px 0 0;line-height:1.8;color:var(--text-secondary)}
+      @media (width <= 600px){.lp-ext-table{font-size:.86rem}.lp-ext-table th,.lp-ext-table td{padding:10px 8px}.lp-ext-table thead th{font-size:.88rem}.lp-ext-table tr > :first-child{width:5.4em;font-size:.8rem}}
       .lp-sb-shot{margin:0}
       .lp-sb-shot video{display:block;width:100%;height:auto;border-radius:14px;border:1px solid rgb(0 0 0 / 12%);background:#111}
       .lp-sb-shot figcaption{margin-top:8px;font-size:.84rem;color:var(--text-secondary);line-height:1.6}
@@ -5957,6 +5965,31 @@
             </div>
           </section>
 
+          <!-- 載せるのは公開中の版で動くものだけ。アプリでできることが増えたら、表のアプリの列を直す。画像は scripts/lp-shots-inpage.mjs で撮る。 -->
+          <section class="lp-sb-sec" id="lp-sb-ext" aria-labelledby="lp-sb-ext-heading" data-lp-feature="sb-ext">
+            <h2 id="lp-sb-ext-heading">PC の Chrome 拡張だからできること</h2>
+            <p class="lp-sb-sub">スマホのアプリだけでもニコ生の応援は見られます。PC に拡張を入れると、いつもの配信ページがそのまま会場になります。</p>
+            <article class="lp-fx-row">
+              <div>
+                <h3>配信を見ているページの中に会場が開く</h3>
+                <p>配信の映像の上に会場が重なり、来てくれた人の席と応援の順位が出ます。コメントもここから送れます。画面を切り替える必要はありません。</p>
+                <p>会場は別ウィンドウにも出せます。横の欄に順位と記録を出したまま見ることもできます。</p>
+              </div>
+              <img src="images/lp/feature-inpage.webp" width="1280" height="744" alt="配信ページの映像の下半分に会場が重なっている画面。応援者トップと、来てくれた32人の席、コメントを送る欄が並んでいる" loading="lazy" decoding="async">
+            </article>
+            <table class="lp-ext-table">
+              <thead><tr><td></td><th scope="col">スマホのアプリ</th><th scope="col">PC の Chrome 拡張</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">始め方</th><td>放送の URL を貼る</td><td>配信ページを開く</td></tr>
+                <tr><th scope="row">対応</th><td>ニコニコ生放送</td><td><a href="#supported-platforms">対応10サービス</a></td></tr>
+                <tr><th scope="row">内容</th><td>応援している人の顔ぶれと順位</td><td>顔ぶれと順位に加えて、全員のコメント・場の空気・人ごとの声</td></tr>
+                <tr><th scope="row">見る場所</th><td>どこでもスマホの画面で</td><td>配信ページの中と横の欄。OBS で配信画面にも重ねられる</td></tr>
+                <tr><th scope="row">終了後</th><td>最後の順位表を見る</td><td>保存したコメントとギフトを何度でも見返す</td></tr>
+              </tbody>
+            </table>
+            <p class="lp-ext-together">両方いっしょにも使えます。ニコ生では、拡張の「スマホで見る」をオンにすると、PC に届いたコメントと応援者の並びをスマホでも見られます。<a href="#smartphone">スマホについて見る</a></p>
+          </section>
+
           <section class="lp-sb-sec" id="lp-sb-new" aria-labelledby="lp-sb-new-heading" data-lp-feature="sb-new">
             <h2 id="lp-sb-new-heading">最近できるようになったこと</h2>
             <p class="lp-sb-sub">配信しているその場で効くものを中心に、毎日少しずつ良くしています。</p>
@@ -6034,7 +6067,7 @@
             </details>
             <details>
               <summary>スマホだけでも使えますか？</summary>
-              <p>Android アプリ「追憶のきらめき ライブビュー」を Google Play で配信中です。iPhone 版は準備中で、それまではスマホのブラウザで同じ画面を開けます。<a href="#smartphone">スマホについて見る</a></p>
+              <p>Android アプリ「追憶のきらめき ライブビュー」を Google Play で配信中です。iPhone 版は準備中で、それまではスマホのブラウザで同じ画面を開けます。<a href="#lp-sb-ext">PC の拡張との違いを見る</a></p>
             </details>
           </section>
 
