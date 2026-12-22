@@ -211,7 +211,7 @@ function nicoPostedNo(row) {
  * @param {unknown} row
  * @returns {number | null}
  */
-function writtenAtMs(row) {
+export function writtenAtMs(row) {
   if (row == null || typeof row !== 'object') return null;
   const o = /** @type {any} */ (row);
   for (const key of ['ytPostedAt', 'postedAtMs']) {

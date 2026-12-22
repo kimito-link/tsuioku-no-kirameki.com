@@ -37,7 +37,8 @@ import {
 import { followerKpiTexts } from './platform/followerCountSample.js';
 import { splitKpiText, orderKpiCards, kpiCardHtml } from './kpiValueSplit.js';
 import { followerSeriesForPlatform } from './platform/followerSampleStore.js';
-import { buildOperatorReportModel, operatorServiceLabel, operatorPublicId, operatorDisplayName } from './marketingOperatorReport.js';
+import { marketingCheersSteps } from './marketingCheers.js';
+import { buildOperatorReportModel, resolveOperatorContentKind, operatorServiceLabel, operatorPublicId, operatorDisplayName } from './marketingOperatorReport.js';
 import { VIDEO_CHAPTER_ID, sectionVideoPageChapterHtml, videoChapterTocLabel } from './platform/marketingVideoChapter.js';
 import { ATMOSPHERE_SECTION_ID, ATMOSPHERE_SECTION_LABEL, ATMOSPHERE_REPORT_CSS, sectionAtmosphereBalanceSteps } from './atmosphereBalanceRender.js';
 import { OPERATOR_REPORT_CSS, renderOperatorReportHtml, wrapLegacyAnalysisAppendix } from './marketingOperatorReportHtml.js';
@@ -3811,7 +3812,20 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     ? (positiveMarketingNumber(nicoOfficialPoints.giftPoints) ||
       positiveMarketingNumber(opts.officialGiftPts))
     : positiveMarketingNumber(opts.officialGiftPts);
+  const cheers = yield* marketingCheersSteps({
+    comments: allCommentsRaw,
+    pastBroadcasts,
+    pastSameBroadcasterLiveIds: opts.pastSameBroadcasterLiveIds,
+    liveId: r.liveId,
+    isVideo: resolveOperatorContentKind({ contentKind, liveId: r.liveId, platformId: view ? view.id : 'niconico', pageFacts }) === 'video',
+    broadcasterUserId,
+    broadcasterName: String(opts.broadcasterName || ''),
+    vposBaseAtMs: opts.vposBaseAtMs,
+    programBeginAtMs: opts.programStartAtMs,
+  });
+  yield;
   const operatorModel = buildOperatorReportModel({
+    cheers,
     liveId: r.liveId,
     platformId: view ? view.id : 'niconico',
     contentKind,
