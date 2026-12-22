@@ -7,6 +7,7 @@ import { classifyCommentEmotion, summarizeVenueMood, compareEmotionWarmFirst } f
 import { parseLikeText } from './likeText.js';
 import { commentMetaLineOf } from './commentMetaLine.js';
 import { isVideoReplyOnlyAuthor, videoRepliesReceivedBy } from './videoWatch/videoReplyAuthor.js';
+import { videoReplyCountOf } from './videoWatch/videoReplyTally.js';
 import { safeSlice } from './htmlText.js';
 import { copyPersonIdentityFields } from './influentialViewer.js';
 
@@ -284,13 +285,8 @@ export function buildVideoVenueGridModel(board, opts = {}) {
           0,
         );
         // 2026-12-07(りんく「会場モードもPOPも同様に」): 返信の行がまだ読めていないコメントは、ページが出した返信の数(replyCount)を使う。
-        //   横の欄の札(viewerBehaviorLiveLayout.js)と同じ決め方。多い方を採る(足し合わせない)
-        const fromComments = (Array.isArray(r.comments) ? r.comments : []).reduce((/** @type {number} */ acc, /** @type {any} */ c) => {
-          const official = Number(c?.replyCount) > 0 ? Math.floor(Number(c.replyCount)) : 0;
-          const loaded = Array.isArray(c?.replies) ? c.replies.length : 0;
-          return acc + Math.max(official, loaded);
-        }, 0);
-        const replyCount = Math.max(allReplies.length, fromComments);
+        //   2026-12-22: 数え方は横の欄の札(viewerBehaviorLiveLayout.js)と同じ videoReplyCountOf(videoReplyTally.js)
+        const replyCount = videoReplyCountOf(r);
         return {
           ...(replyCount > 0 ? { replyCount } : {}),
           ...(allReplies.length ? { replies: allReplies.slice(0, 10) } : {}),
