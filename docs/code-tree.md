@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 20 / 1728 件
+## ⚠️ 役割コメントが無いソース 20 / 1735 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1094,18 +1094,19 @@
     - `verify-extension.mjs` — global Buffer, URL, chrome, console
     - `verify-host.mjs` — global process, Buffer, setTimeout, clearTimeout, URL, console
     - `verify-setup.ps1`
-- 📁 **scripts/** (203)
+- 📁 **scripts/** (206)
   - 📁 **audit/** (4)
     - `dead-selector-baseline.json`
     - `make-dead-selector-baseline.mjs` — 静的デッドセレクタ監査(static-dead-selectors.mjs)の基準値(dead-selector-baseline.json)を作る/更新する。
     - `runtime-venue-audit.mjs` — 会場モード(src/extension/venueBar.js)の【実ブラウザ・ランタイム監査】。
     - `static-dead-selectors.mjs` — 「CSSはあるのに対応するクラス/ID/属性を作るコードが無い(デッドな規則)」と
-  - 📁 **lib/** (13)
+  - 📁 **lib/** (14)
     - `absolute-path-policy.mjs` — ⚠️ 役割コメント無し
     - `ai-slop-rules.mjs` — AI っぽいコードの機械で見つけられる部分。正本は docs/policies/NO-AI-SLOP.md。
     - `bot-generated-files.mjs` — 版上げ bot が master に入った【あと】で作り直す生成物の正本(2026-12-05)。
     - `council-scout-dir.mjs` — council-scout/ の置き場所を返す唯一の正本。
     - `council-scout-dir.test.js`
+    - `demo-video-page.mjs` — 見本の名前・本文・顔だけで作った動画ページ。LP とストアの画像を撮るスクリプトが使う。本物の YouTube にはつながない。
     - `dist-generated-files.mjs` — master へマージしたあと release-on-master.yml が作り直すビルド生成物の正本。
     - `e2e-flake-policy.mjs` — ⚠️ 役割コメント無し
     - `follow-target.mjs` — 配布先がどの版を追うかの設定1か所。普段は master、戻すときだけ known-good/<版> に固定する。
@@ -1198,6 +1199,7 @@
   - `council-trial.mjs` — 会議メンバー候補を「本番と同じ条件」で一斉に試す使い捨て計器。
   - `css-contrast-baseline.json`
   - `cws-publish.mjs` — Chrome Web Store Publish API で ZIP をアップロード(+任意で公開申請)する。
+  - `cws-texts.test.js`
   - `delete-dead-lib.mjs` — scripts/delete-dead-lib.mjs — 死蔵lib実装ファイルとそのテストを削除
   - `demo-check-targets.mjs` — record-demo-check.mjs が順に開く対象(全サービスのライブと動画)。
   - `demo-check-verdict.mjs` — 実物デモ(record-demo-check.mjs)の「記録」の○×を決める純関数。
@@ -1280,6 +1282,7 @@
   - `stage-submission.py`
   - `stage-youtube-submission.mjs` — YouTube Live 版 Chrome ウェブストア提出用 ZIP ステージングスクリプト
   - `status-live.mjs` — 状態速報(status.html の「AI共有」全文)を、コピー&貼り付けせずにターミナルへ取得する CLI。
+  - `store-shots.mjs` — Chrome ウェブストアの画像5枚(1280×800)を、見本のデータで撮る。外へはつながない(視聴者の名前・顔・コメントは出ない)。
   - `surfaceSymptomBisect.test.js`
   - `sync-lp-twitter-icon.mjs` — LP 右端コラボ用: src/images/icon/twitter-icon.png → extension/images/lp/twitter-icon.png
   - `update-ext.mjs` — 既存origin/masterを隔離ビルドし、配布先へ入れ替える任意起動のホスト側更新。
@@ -1327,7 +1330,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3675)
+- 📁 **src/** (3683)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1364,7 +1367,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (261)
+  - 📁 **extension/** (264)
     - 📁 **popup/** (44)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1522,6 +1525,9 @@
     - `popupEscIme.wiring.test.js`
     - `popupUserLaneAvatarObservedFlow.test.js`
     - `recordedCountTruth.wiring.test.js`
+    - `recording-consent-sw-entry.js` — 記録の同意と記録のスイッチを揃える裏方(lib/recordingConsent.js)。background.js が importScripts で読む。
+    - `recordingConsentGate.js` — 記録のスイッチを見ない控え(動画のカード・フォロワー数・顔)を書く所が、書く前に同意を確かめる(lib/recordingConsent.js)。
+    - `recordingConsentUi.js` — 記録の説明と「同意して始める」ボタン。はじめにページと横の欄が同じものを出す。
     - `repaintLoopGuard.wiring.test.js`
     - `reputationQueryIme.wiring.test.js`
     - `self-posted-sw-entry.js` — 自分の投稿の控え(nls_self_posted_recents)の書き手を裏方1人にする(lib/selfPostedRecentsOwner.js)。
@@ -1622,7 +1628,7 @@
     - `voicevoxGuideMount.test.js`
     - `vposBase.wiring.test.js`
     - `vposElapsed.wiring.test.js`
-    - `welcome-entry.js` — はじめにページ(extension/welcome.html)。読むだけのページなので、全拡張文書共通の忙しさ台帳だけ載せる。
+    - `welcome-entry.js` — はじめにページ(extension/welcome.html)。記録の説明と同意のボタンを出す。
     - `whatsNewNoticeUi.js` — ポップアップ／横の欄に「この版で変わったこと」を出す。
     - `whatsNewNoticeUi.test.js`
     - `wireVideoLanePersonDetail.js` — 通常動画のサムネイルを押したとき、横の欄の中にその人の行動を出す。
@@ -1811,7 +1817,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3208)
+  - 📁 **lib/** (3213)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2162,7 +2168,7 @@
       - `wwArchiveSeed2366.test.js`
       - `wwParse.js` — ふわっち(whowatch.tv)の配信とコメントを、YouTube 版の記録と同じ形にする(純関数)
       - `wwParse.test.js`
-    - 📁 **youtube/** (228)
+    - 📁 **youtube/** (229)
       - 📁 **fixtures/** (11)
         - 📁 **real-dom/** (9)
           - `README.md`
@@ -2176,6 +2182,7 @@
           - `mlfY1WYFpEc.reply-viewer.json`
         - `ytLiveChatRemoveActions.json`
         - `ytNextComments2026-11-30.js` — 2026-11-30 PC 実測(REOL ヒビカセ・ログインなし)の /youtubei/v1/next 応答を、記録用の値を消して縮めたもの。
+      - `alignGiftSenderIds.test.js`
       - `exportStoredComments.js` — 疑似 lv の書き出しは、画面用の組み立て（人物・アイコン・ランキング）を待たない。
       - `exportStoredReplayStart.test.js`
       - `foreignSeatIdLeak2268.test.js`
@@ -3621,6 +3628,8 @@
     - `marketingChartsHtml.test.js`
     - `marketingChartsHtmlAnalyticsDedup.test.js`
     - `marketingChartsHtmlAsync.test.js`
+    - `marketingCheers.js` — マーケ分析レポートの「前向きなコメント」の集計の正本(純関数・I/O なし)。
+    - `marketingCheers.test.js`
     - `marketingDynamicAdvice.js` — 0.1.33 (AH): マーケ分析の各セクションに「内容に応じて変わる」キャラ解説を出す
     - `marketingDynamicAdvice.test.js`
     - `marketingEmotionColors.test.js`
@@ -4115,6 +4124,8 @@
     - `recordRate.js` — 取得スピード(records/sec)の算出と健康スコア化(純ロジック)。
     - `recordRate.test.js`
     - `recordedCountTruth.test.js`
+    - `recordingConsent.js` — 記録を始める前の説明と同意(Chrome ウェブストアの User Data Policy・2026-08-01 施行)。
+    - `recordingConsent.test.js`
     - `recordingStallWatchdog.extra.test.js`
     - `recordingStallWatchdog.js` — 記録停止ウォッチドッグの純粋判定ロジック。
     - `recordingStallWatchdog.test.js`
@@ -5093,7 +5104,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (166)
+- 📁 **tests/** (170)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5107,7 +5118,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (148)
+  - 📁 **e2e/** (152)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5124,6 +5135,7 @@
     - `abema-column-pickup.spec.js`
     - `acquisition-dashboard-render.spec.js`
     - `ad-ranking-card-no-clip.spec.js`
+    - `arrival-notice-recorded-once.spec.js`
     - `avatar-load-diag.spec.js`
     - `backfill-auto-toggle.spec.js`
     - `backfill-optin-button.spec.js`
@@ -5169,6 +5181,7 @@
     - `live-view-gift-history.spec.js`
     - `lp-preview.spec.js`
     - `marketing-report-contrast.spec.js`
+    - `marketing-report-truth.spec.js`
     - `mixch-recording.spec.js`
     - `mood-prefs-toggle.spec.js`
     - `mood-thermo-demo.spec.js`
@@ -5184,6 +5197,7 @@
     - `paintedText.js` — 拡張の画面(横の欄など)に「描かれた姿」の文字を読む(e2e の共通部品・2026-12-05)。
     - `panel-metrics-cold-open.spec.js`
     - `panel-vanish-debounce.spec.js`
+    - `person-links.spec.js`
     - `personPages.js` — 人を押したときに開くはずのページの正解表(全サービス)。試験はここから入力と正解の両方を取る。
     - `phone-demo-pwa.spec.js`
     - `phone-wide-layout.spec.js`
@@ -5208,6 +5222,7 @@
     - `popup-window-empty-history-whitespace.spec.js`
     - `readRecordRows.js` — 記録の箱(IndexedDB yt_kirameki_db)から、1つの配信キーの行を読む(e2e の共通の読み手)。
     - `readStreamSummary.js` — 配信のまとめは配信ごとの小さい鍵(ytm:sum:v1:)に書く。
+    - `recording-consent.spec.js`
     - `recordingDiag.js` — 配信サービスの記録の e2e で「記録が来ない」まま時間切れになったとき、原因の手がかりを失敗の文に足す計器(2026-12-05)。
     - `refresh-storage-hang-resilient.spec.js`
     - `save-ctx-invalidated-recovery.spec.js`
