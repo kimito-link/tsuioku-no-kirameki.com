@@ -12,7 +12,7 @@ const ranker = (rank, name, contribution) => ({ rank, contribution, supporterId:
 
 /**
  * @param {import('@playwright/test').Page} page @param {'paste'|'pick'} [how]
- * @param {{ gift?: [number, string, number], past?: boolean, ads?: object[] }} [live] gift = 届くギフト(送り主・pt)・past = 新しいコメントは来ず、少し前の分だけある
+ * @param {{ gift?: [number, string, number], past?: boolean, ads?: object[], voicevox?: boolean }} [live] gift = 届くギフト(送り主・pt)・past = 新しいコメントは来ず、少し前の分だけある
  */
 async function openApp(page, how = 'paste', live = {}) {
   await servePhoneDemo(page);
@@ -23,7 +23,7 @@ async function openApp(page, how = 'paste', live = {}) {
     ws.onMessage(() => {});
     ws.send(JSON.stringify({ type: 'messageServer', data: { viewUri: 'https://mpn.live.nicovideo.jp/api/view/v4/a' } }));
   });
-  await page.addInitScript(({ gift: [giver, giverName, point] = [9000001, 'ほしぞら', 500], past = false }) => {
+  await page.addInitScript(({ gift: [giver, giverName, point] = [9000001, 'ほしぞら', 500], past = false, voicevox = false }) => {
     const ev = (v) => { const b = []; while (v > 0x7f) { b.push((v & 0x7f) | 0x80); v = Math.floor(v / 128); } b.push(v); return b; };
     const ld = (f, p) => [...ev((f << 3) | 2), ...ev(p.length), ...p];
     const vi = (f, v) => [...ev(f << 3), ...ev(v)];
@@ -37,10 +37,20 @@ async function openApp(page, how = 'paste', live = {}) {
     const props = JSON.stringify({ site: { relive: { webSocketUrl: 'wss://a.example/ws' } } }).replace(/"/g, '&quot;');
     let views = 0;
     let no = 0;
+    window.voicevoxCalls = [];
+    const voicePlugins = {
+      TextToSpeech: { getSupportedVoices: async () => ({ voices: [] }), speak: async () => {}, stop: async () => {} },
+      Voicevox: {
+        load: async () => ({ loadMs: 1 }),
+        prepare: async (o) => ({ id: window.voicevoxCalls.push(o), durationMs: 400, synthMs: 100 }),
+        play: () => new Promise((done) => { setTimeout(done, 400); }),
+        stop: async () => {}
+      }
+    };
     window.Capacitor = {
       isNativePlatform: () => true,
-      isPluginAvailable: (n) => n === 'CapacitorHttp',
-      Plugins: { CapacitorHttp: { get: async ({ url }) => {
+      isPluginAvailable: (n) => n === 'CapacitorHttp' || (voicevox && (n === 'TextToSpeech' || n === 'Voicevox')),
+      Plugins: { ...(voicevox ? voicePlugins : {}), CapacitorHttp: { get: async ({ url }) => {
         if (url.includes('/watch/')) return { status: 200, data: `<script id="embedded-data" data-props="${props}"></script>` };
         const now = Date.now();
         if (url.includes('/segment/')) {
@@ -146,6 +156,22 @@ test('もちもちがギフトを投げると、応援者トップの1位がそ�
   await expect(who.getByRole('heading')).toHaveText(name);
   await expect(who.locator('ol')).toContainText('こんにちは');
 });
+
+for (const [name, width, height] of SIZES) {
+  test(`★${name} ${width}x${height}: VOICEVOX の声で読む間、会場にキャラクターのクレジットが全部見える`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height });
+    await openApp(page, 'paste', { voicevox: true });
+    const venue = page.locator('#lvWebVenue');
+    await expect.poll(() => page.evaluate(() => new Set(window.voicevoxCalls.map((c) => c.styleId)).size), { timeout: 15000 }).toBeGreaterThan(2);
+    const credit = venue.locator('.v-credit');
+    for (const who of ['四国めたん', 'ずんだもん', '春日部つむぎ']) await expect(credit).toContainText(`VOICEVOX:${who}`);
+    const box = await credit.boundingBox();
+    const bar = await venue.locator('.v-bar').boundingBox();
+    expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
+    expect(bar.y + bar.height).toBeLessThanOrEqual(height);
+    await page.screenshot({ path: info.outputPath(`credit-${width}.png`) });
+  });
+}
 
 test('★ID の無い「名無し」の広告主が何人いても、1位から全員出る', async ({ page }) => {
   await page.setViewportSize({ width: 1194, height: 834 });

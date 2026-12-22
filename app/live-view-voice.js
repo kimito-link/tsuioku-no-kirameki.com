@@ -221,8 +221,13 @@ export function mountPhoneVoiceUi(voice) {
   const btn = document.createElement('button');
   btn.id = 'lvWebVoiceBtn';
   btn.type = 'button';
+  const creditEl = document.createElement('div');
+  creditEl.className = 'lv-credit';
   const paint = () => {
     const l = phoneVoiceLabel(voice);
+    const credit = 'credit' in voice ? /** @type {any} */ (voice).credit() : '';
+    creditEl.hidden = !credit;
+    creditEl.textContent = `声: ${credit}`;
     btn.dataset.on = voice.isOn() ? '1' : '0';
     btn.dataset.warn = l.warn ? '1' : '0';
     btn.textContent = l.text;
@@ -256,4 +261,5 @@ export function mountPhoneVoiceUi(voice) {
   voice.onChange(paint);
   paint();
   addToPhoneDock(btn, PHONE_DOCK_ORDER.voice);
+  addToPhoneDock(creditEl, PHONE_DOCK_ORDER.credit);
 }

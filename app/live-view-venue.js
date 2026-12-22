@@ -105,6 +105,7 @@ const STYLE = `
 #lvWebVenue .f-gift{color:#b3245a;font-weight:700}
 #lvWebVenue .v-empty{opacity:.7;margin:0;padding:12px 0}
 #lvWebVenue .v-seats>.v-empty{grid-column:1 / -1;text-align:center}
+#lvWebVenue .v-credit{margin:0;padding:4px 12px 0;font-size:11px;opacity:.7}
 #lvWebVenue .v-bar{display:flex;align-items:center;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))}
 #lvWebVenue .v-bar>:is(a,button){flex:1 1 0;min-height:44px;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:0 4px;
   border:1px solid rgb(255 255 255 / 30%);border-radius:10px;background:none;color:inherit;font:inherit;font-size:14px;font-weight:600;white-space:nowrap;text-decoration:none}
@@ -226,7 +227,7 @@ function setFace(img, src, seat) {
  * @typedef {{ title?: string, watchUrl?: string, onBlock?: () => void,
  *   giftSound?: (tier: string) => void,
  *   closeLabel?: string,
- *   voice?: { isOn: () => boolean, toggle: () => unknown, onChange: (f: () => void) => void,
+ *   voice?: { isOn: () => boolean, toggle: () => unknown, onChange: (f: () => void) => void, credit?: () => string,
  *     tryVoice?: (uid: string) => void, changeVoice?: (uid: string) => void, isMuted?: (uid: string) => boolean, setMuted?: (uid: string, muted: boolean) => void } | null }} VenueInfo
  * つながり具合。waiting = コメントがまだ無いときに出す文。
  * @typedef {{ text: string, waiting: string, onRetry?: (() => void)|null }} VenueStatus
@@ -590,6 +591,9 @@ export function createPhoneVenue() {
     el.voice.hidden = !voice;
     el.voice.textContent = voice?.isOn() ? '読み上げ中' : '読み上げ';
     el.voice.setAttribute('aria-pressed', String(Boolean(voice?.isOn())));
+    const credit = voice?.credit?.() || '';
+    el.credit.hidden = !credit;
+    el.credit.textContent = `声: ${credit}`;
     el.block.hidden = !onBlock;
     el.retry.hidden = !status.onRetry;
   }
@@ -677,7 +681,7 @@ export function createPhoneVenue() {
       seatRects.push({ face: other.querySelector('img')?.getBoundingClientRect(), name: other.querySelector('.s-name')?.getBoundingClientRect() });
     }
     obstacles.push(...seatObstacles(seatRects));
-    for (const part of root?.querySelectorAll('.v-head,.v-boards,.v-pick,.v-feedbox,.v-bar') || []) {
+    for (const part of root?.querySelectorAll('.v-head,.v-boards,.v-pick,.v-feedbox,.v-credit,.v-bar') || []) {
       const r = part.getBoundingClientRect();
       if (r.height) obstacles.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom, weight: 3 });
     }
@@ -813,7 +817,8 @@ export function createPhoneVenue() {
     el.pick.dataset.empty = '';
     el.person = document.createElement('dialog');
     el.person.addEventListener('click', (ev) => { if (ev.target === el.person) /** @type {HTMLDialogElement} */ (el.person).close(); });
-    root.append(head, buildBoards(), el.pick, body, buildBar(), giftEl, el.person);
+    el.credit = textEl('p', 'v-credit', '');
+    root.append(head, buildBoards(), el.pick, body, el.credit, buildBar(), giftEl, el.person);
     root.addEventListener('click', (ev) => {
       for (let node = /** @type {Element|null} */ (ev.target); node && node !== root; node = node.parentElement) {
         const who = whoOf.get(node);

@@ -153,7 +153,7 @@ export function createNativeSpeechVoice(a = {}) {
     }
   } catch { tts = null; }
   if (!tts) return null;
-  const voicevox = cap.isPluginAvailable?.('Voicevox') ? createVoicevox(cap.Plugins.Voicevox) : null;
+  const voicevox = cap.isPluginAvailable?.('Voicevox') && cap.Plugins.Voicevox ? createVoicevox(cap.Plugins.Voicevox) : null;
   const AudioCtor = a.Audio !== undefined ? a.Audio : globalThis.Audio;
 
   let on = readStored() === 'on';

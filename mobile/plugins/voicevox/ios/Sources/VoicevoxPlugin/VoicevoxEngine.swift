@@ -64,7 +64,8 @@ final class VoicevoxEngine {
         return Data(bytes: wav, count: Int(length))
     }
 
-    private static func check(_ code: VoicevoxResultCode) throws {
+    /// code は VoicevoxResultCode。ヘッダーに同じ名前の enum と typedef があり、Swift からは名指しできない。
+    private static func check(_ code: Int32) throws {
         guard code != 0 else { return }
         throw Failure(errorDescription: String(cString: voicevox_error_result_to_message(code)))
     }
