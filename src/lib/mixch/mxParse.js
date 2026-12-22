@@ -394,6 +394,10 @@ export function mxUserIdOfStreamKey(key) {
   const k = String(key || '');
   return isMxStreamKey(k) ? k.split('.')[1] : '';
 }
+/** 視聴者のプロフィール。コメントに login は来ないので番号から作る @param {unknown} _login @param {unknown} id */
+export function mxUserPageUrl(_login, id) {
+  return isMxUserId(id) ? `${MX_ORIGIN}/u/${id}` : '';
+}
 /** @param {unknown} a */
 export function mxLiveUrl(a) {
   const s = String(a || '');

@@ -34,7 +34,8 @@ const influenceStamps = new WeakMap();
  *   displaySrc: string,
  *   title: string,
  *   meta: { idLine: string, nameLine: string },
- *   entry: { userId?: string }
+ *   entry: { userId?: string },
+ *   pageUrl?: string
  * }} PersonTileItem
  */
 
@@ -81,8 +82,10 @@ export function buildPersonTileEl(p, io) {
   // v0.1.2268: ニコ生以外の画面は、登録された決め手が内部ID の人の表示(名前・リンク・ID 行)を決める。
   //   登録が無い(ニコ生)・内部ID でない人は null=下の今までの経路そのまま。
   const foreign = resolvePersonDisplay(fullUid, { title: p.title, idLine: p.meta.idLine, nameLine: p.meta.nameLine });
-  const pageUrl = foreign ? foreign.href : nicoUserPageUrl(fullUid);
-  const isLinkable = foreign ? pageUrl !== '' : isNumericNicoUserId(fullUid) && pageUrl !== '';
+  //   p.pageUrl は記録の行が持つ住所(動画のコメントの人・venuePersonPage.js)。'' なら数字だけの ID でもニコニコへ飛ばさない。
+  const ownUrl = foreign ? foreign.href : p.pageUrl;
+  const pageUrl = ownUrl ?? nicoUserPageUrl(fullUid);
+  const isLinkable = pageUrl !== '' && (ownUrl !== undefined || isNumericNicoUserId(fullUid));
   const cell = isLinkable
     ? document.createElement('a')
     : document.createElement('span');
