@@ -2,6 +2,7 @@
 /* global indexedDB, IDBKeyRange */
 
 import { buildYtCommentPrimaryKey, prepareYtCommentsForIdb } from '../../src/lib/youtube/ytStreamStorePolicy.js';
+import { createKnownRowTotals } from '../../src/lib/knownRowTotals.js';
 import { readYtRowsInChunks } from '../../src/lib/youtube/ytChunkedRead.js';
 import { YT_IDB_APPEND_CHUNK } from '../../src/lib/youtube/ytLiveRowOrder.js';
 import { ytIsHiddenDeletedRow, ytMarkRowDeleted, ytRowsWithoutDeleted } from '../../src/lib/youtube/ytChatDeleted.js';
@@ -18,19 +19,7 @@ const INDEX_BY_ID = 'by_id';
 /** @type {Promise<any> | null} */
 let dbPromise = null;
 
-// 配信ごとの件数の控え。全件の数え直しは8万件で約0.35秒かかり、終わるまで次の保存も画面の読み出しも待つ。
-//   保存のたびに数えると、記録が増えるほど新しいコメントの保存が遅れる(8万件・遅い PC で20〜60秒・2026-12-23)。
-//   大きい記録だけ、足した分を控えに足して返す。ほかの画面が消した分とずれないよう、1分ごとに数え直す。
-const KNOWN_TOTAL_MIN_ROWS = 5000;
-const KNOWN_TOTAL_TTL_MS = 60_000;
-/** @type {Map<string, { total: number, at: number }>} */
-const knownTotals = new Map();
-
-/** @param {string} vid */
-function freshKnownTotal(vid) {
-  const known = knownTotals.get(vid);
-  return known && Date.now() - known.at < KNOWN_TOTAL_TTL_MS ? known : null;
-}
+const knownTotals = createKnownRowTotals();
 
 /**
  * IndexedDB (`yt_kirameki_db`) を開く。
@@ -162,9 +151,9 @@ function appendYtChunkTx(db, vid, records, opts, countAtEnd) {
 
     let counted = false;
     const countRows = () => {
-      const known = freshKnownTotal(vid);
-      if (known) {
-        totalCount = known.total;
+      const known = knownTotals.fresh(vid);
+      if (known !== null) {
+        totalCount = known;
         return;
       }
       const countReq = index.count(IDBKeyRange.only(vid));
@@ -237,13 +226,11 @@ function appendYtChunkTx(db, vid, records, opts, countAtEnd) {
       /** @type {Array<{ id: string, from: string, row: any }>} */
       const reclaimed = [];
       for (const part of reclaimedSlots) if (part) reclaimed.push(...part);
-      for (const r of reclaimed) knownTotals.delete(r.from);
+      for (const r of reclaimed) knownTotals.forget(r.from);
       if (counted) {
-        if (totalCount >= KNOWN_TOTAL_MIN_ROWS) knownTotals.set(vid, { total: totalCount, at: Date.now() });
-        else knownTotals.delete(vid);
+        knownTotals.counted(vid, totalCount);
       } else {
-        const known = knownTotals.get(vid);
-        if (known) known.total += newlyAdded.length;
+        knownTotals.added(vid, newlyAdded.length);
         if (countAtEnd) totalCount += newlyAdded.length;
       }
       resolve({ newlyAdded, totalCount, rejected, reclaimed });
