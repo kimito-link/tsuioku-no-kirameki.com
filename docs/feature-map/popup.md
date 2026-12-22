@@ -37,7 +37,7 @@ graph LR
   n_popup --> n_src_extension_popup_attachAiDiagButtonHandler_js["extension/popup/attachAiDiagButtonHandler.js"]
   n_popup --> n_src_extension_popup_broadcasterCasterThumb_js["extension/popup/broadcasterCasterThumb.js"]
   n_popup --> n_src_extension_popup_eventLiveBoardPopup_js["extension/popup/eventLiveBoardPopup.js"]
-  n_popup --> n_src_extension_popup_influenceLane_js["extension/popup/influenceLane.js"]
+  n_popup --> n_src_extension_popup_influenceLane_js["extension/popup/influenceLane.js"]:::shared
   n_popup --> n_src_extension_popup_init_devMonitorExport_js["extension/popup/init/devMonitorExport.js"]
   n_popup --> n_src_extension_popup_init_frameTheme_js["extension/popup/init/frameTheme.js"]
   n_popup --> n_src_extension_popup_nicoEstimatedSpendChip_js["extension/popup/nicoEstimatedSpendChip.js"]
@@ -47,7 +47,7 @@ graph LR
   n_popup --> n_src_extension_popup_videoBoardScrollAnchor_js["extension/popup/videoBoardScrollAnchor.js"]
   n_popup --> n_src_extension_popup_viewerSurgeNote_js["extension/popup/viewerSurgeNote.js"]
   n_popup --> n_src_extension_popup_wireEmotionColorControls_js["extension/popup/wireEmotionColorControls.js"]
-  n_popup --> n_src_extension_popup_wireInfluenceAnnounce_js["extension/popup/wireInfluenceAnnounce.js"]
+  n_popup --> n_src_extension_popup_wireInfluenceAnnounce_js["extension/popup/wireInfluenceAnnounce.js"]:::shared
   n_popup --> n_src_extension_popup_wireLaneUserDetailOpen_js["extension/popup/wireLaneUserDetailOpen.js"]
   n_popup --> n_src_extension_popup_wireModerationActions_js["extension/popup/wireModerationActions.js"]
   n_popup --> n_src_extension_popup_wireMoodPrefsControls_js["extension/popup/wireMoodPrefsControls.js"]
