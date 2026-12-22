@@ -7,7 +7,6 @@ import {
   VENUE_HEADER_EXTRAS_OPEN_CLASS,
   countVenueHeaderFoldItems,
   createVenueHeaderFold,
-  venueHeaderExtrasOpen,
   venueHeaderFoldLabel
 } from './venueHeaderFold.js';
 import { createVenueStatStrip } from './venueStatStrip.js';
@@ -44,12 +43,8 @@ function mountHeader() {
   return { header, compose, send, voice, strip, atm };
 }
 
-describe('venueHeaderExtrasOpen / label', () => {
+describe('venueHeaderFoldLabel', () => {
   it('未保存と false はしまったまま。true だけ開く', () => {
-    expect(venueHeaderExtrasOpen(undefined)).toBe(false);
-    expect(venueHeaderExtrasOpen(false)).toBe(false);
-    expect(venueHeaderExtrasOpen('open')).toBe(false);
-    expect(venueHeaderExtrasOpen(true)).toBe(true);
   });
 
   it('ボタン文言は ▾ / ▴ と件数', () => {
@@ -133,15 +128,11 @@ describe('createVenueHeaderFold', () => {
 });
 
 describe('会場への配線', () => {
-  it('venueBar が開閉と CSS と保存キーを使う', () => {
+  it('venueBar が開閉と CSS を使い、開いたことは保存しない', () => {
     const src = readFileSync(path.resolve('src/extension/venueBar.js'), 'utf8');
-    const mount = readFileSync(path.resolve('src/extension/venueHeaderFoldMount.js'), 'utf8');
-    expect(mount).toContain('createVenueHeaderFold');
-    expect(src).toContain('mountVenueHeaderFold');
+    expect(src).toContain('createVenueHeaderFold(document)');
     expect(src).toContain('VENUE_HEADER_FOLD_CSS');
-    expect(mount).toContain('KEY_VENUE_HEADER_EXTRAS');
     expect(src).toContain('headerFold.paint()');
-    expect(src).not.toContain("'nls_venue_header_extras_v1'");
-    expect(mount).not.toContain("'nls_venue_header_extras_v1'");
+    expect(src).not.toContain('nls_venue_header_extras');
   });
 });

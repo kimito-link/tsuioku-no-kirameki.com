@@ -125,7 +125,8 @@ export function mountVoicevoxGuide(host, opts = {}) {
  */
 export function attachVoiceLagGuide(voiceLag, opts = {}) {
   ensureVenueGuideStyle(voiceLag.ownerDocument);
-  const text = voiceLag.ownerDocument.createTextNode('');
+  const text = voiceLag.ownerDocument.createElement('span');
+  text.className = 'nlsb-voice-lag__text';
   const host = voiceLag.ownerDocument.createElement('span');
   host.className = 'nlsb-voicevox-guide';
   host.hidden = true;
@@ -138,6 +139,7 @@ export function attachVoiceLagGuide(voiceLag, opts = {}) {
      */
     setNotice(notice, diag) {
       text.textContent = notice;
+      text.title = notice;
       voiceLag.hidden = !notice;
       guide.paint(diag);
     }
