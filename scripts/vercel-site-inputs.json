@@ -30,6 +30,7 @@
     "app/live-view-sound.js",
     "app/live-view-venue.js",
     "app/live-view-voice.js",
+    "app/live-view-wide.js",
     "app/live-view.js",
     "app/phone.js",
     "src/data/acquirers/laneFromStorage.js",
