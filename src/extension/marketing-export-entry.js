@@ -225,7 +225,7 @@ async function readAllCommentsForLive(lv) {
 async function resolveCommentsForHtmlExport(liveId) {
   const full = await readAllCommentsForLive(liveId);
   return /** @type {import('../lib/commentRecord.js').StoredComment[]} */ (
-    pickCommentsForExport(full, [], false)
+    pickCommentsForExport(full, [], false, liveId) // ch… は最新の番組のコメントだけ(先週の番組を混ぜない)
   );
 }
 
