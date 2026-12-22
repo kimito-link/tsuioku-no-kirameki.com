@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2540',
+    date: '2026-12-20',
+    summary: '右下の鉛筆ボタンですぐコメントを書けます',
+    items: Object.freeze([
+      '横の欄の右下に鉛筆ボタンが付き、押すと下に書く欄が開いてすぐ打てるようになりました',
+      'ランキングを見ている途中でも、上へ戻らずにコメントを送れます。Esc か × で閉じます',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2539',
     date: '2026-12-20',
     summary: 'どの窓の大きさでも文字が読みやすくなりました',

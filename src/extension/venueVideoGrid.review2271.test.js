@@ -124,7 +124,7 @@ describe('#2 同じ名前の別人へは飛ばない', () => {
     const cell = t.addFace('taro', '@taro'); // 席の札の id は @ を外したハンドル(tileUserIdOf)
     cell.firstElementChild.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0 }));
     expect(t.seatsHost.querySelector('.nlsb-vgrid-jump')?.dataset.vgridKey).toBe('u:UCother');
-    expect(t.otherClick).not.toHaveBeenCalled();
+    expect(t.otherClick).toHaveBeenCalledTimes(1); // 発言パネルも開く(その人のページへはパネルから)
   });
   it('id が無いときだけ名前で補い、候補が2人以上なら飛ばない', async () => {
     const two = [{ id: 'UC1', name: '@hana', comments: ['x'] }, { id: 'UC2', name: '@hana', comments: ['y'] }, { id: 'UC3', name: '@solo', comments: ['z'] }];

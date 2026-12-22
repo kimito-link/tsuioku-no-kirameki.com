@@ -1,0 +1,41 @@
+# iPad のシミュレータの Safari で、WEB 版(アプリの中身)の会場と数字が縦横とも並ぶかを確かめる。
+name: ipad-simulator
+
+on:
+  pull_request:
+    paths:
+      - app/live-view-wide.js
+      - app/live-view-venue.js
+      - app/live-view-phone-fit.js
+      - src/lib/panelPresence.js
+      - scripts/check-ipad-simulator.mjs
+      - .github/workflows/ipad-simulator.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ipad-simulator-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ipad:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: sudo safaridriver --enable
+      - run: node scripts/check-ipad-simulator.mjs
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ipad-simulator
+          path: .artifacts/ipad-simulator
+          include-hidden-files: true

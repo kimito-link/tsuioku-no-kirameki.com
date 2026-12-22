@@ -22,6 +22,8 @@ export const PHONE_HIDDEN_SELECTORS = Object.freeze([
   '#captureScreenshot', // 📷 スクショ(PC の放送タブを撮る)
   '#reloadWatchTabBtn', // ↻ 再読み込み(PC の放送タブ)
   '#openComeviewBtn', // 💬 コメビュ(拡張の別窓)
+  '#nlPopCloseBtn', // 閉じる(拡張の横の欄)
+  '#nlPopVenueOnlyBtn', // 会場モードのみにする(PC の放送ページの会場)
   '#nlPlacementQuickbar', // パネル位置(PC の放送ページ上のパネル)
   '#nlPlacementQuickHint',
   '#nlPopupSettings', // 詳細設定(PC の拡張の設定=スマホで変えても届かない)
@@ -40,11 +42,18 @@ export function keepLaneCellAsLink(ev) {
   return true;
 }
 
+/** 拡張専用のボタンを隠すと「読み上げ」「大きさ」だけ残るので、同じ見た目で1行に並べる。 */
+const TOOLBAR_CSS = `
+.nl-compose-quick-toolbar{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}
+.nl-compose-quick-toolbar .nl-pop-helpers{display:contents}
+.nl-compose-quick-toolbar :is(#openComeviewVoiceBtn,#nlPopScaleBtn){width:auto;min-width:0;min-height:40px;margin:0;padding:4px 8px;border:1px solid var(--nl-border);border-radius:8px;background:var(--nl-bg-soft);color:var(--nl-text);font-size:13px;font-weight:700}
+`;
+
 export function mountPhoneFit() {
   if (document.getElementById('lvWebPhoneFitStyle')) return;
   const style = document.createElement('style');
   style.id = 'lvWebPhoneFitStyle';
-  style.textContent = `${PHONE_HIDDEN_SELECTORS.join(',')}{display:none!important}`;
+  style.textContent = `${PHONE_HIDDEN_SELECTORS.join(',')}{display:none!important}${TOOLBAR_CSS}`;
   document.head.appendChild(style);
   // window の捕捉段階=document に付いた popup の処理より先に受け取る。
   window.addEventListener('click', keepLaneCellAsLink, true);

@@ -180,6 +180,7 @@
     "src/lib/comeviewUserNotes.js",
     "src/lib/commentCharacterLimit.js",
     "src/lib/commentChunkStore.js",
+    "src/lib/commentChunkTopUp.js",
     "src/lib/commentComposeLayout.js",
     "src/lib/commentComposeShortcuts.js",
     "src/lib/commentDb.js",

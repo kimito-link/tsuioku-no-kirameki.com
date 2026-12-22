@@ -18,12 +18,13 @@ import { buildCommentTickerNameHref } from './commentTickerNameLink.js';
  *
  * @param {string | null | undefined} userKey ユーザー ID（数値 ID のときだけリンク化）
  * @param {string | null | undefined} label  画面に出す表示テキスト（escape 前でよい）
+ * @param {string} [pageUrl] 行き先が別に決まっているとき（会場は venuePersonPageUrl の結果）。'' ならリンクにしない
  * @returns {string}
  */
-export function buildUserProfileLinkedLabelHtml(userKey, label) {
+export function buildUserProfileLinkedLabelHtml(userKey, label, pageUrl = buildCommentTickerNameHref(userKey)) {
   const text = String(label ?? '');
   const escaped = escapeHtml(text);
-  const href = buildCommentTickerNameHref(userKey);
+  const href = pageUrl;
   if (!href) return escaped;
   return (
     `<a href="${escapeAttr(href)}" target="_blank" rel="noopener noreferrer"` +

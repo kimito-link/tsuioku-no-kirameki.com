@@ -122,6 +122,7 @@ import { applyPhoneBlocklist, isBlockedCommentNo, rememberCommentAuthors } from 
 import { mergeLiveRowsIntoMirror } from '../src/lib/liveEvents.js';
 import { pickSpokenTickerRow } from '../src/lib/phoneVoice.js';
 import { mountPhoneFit } from './live-view-phone-fit.js';
+import { mountWideLayout } from './live-view-wide.js';
 import {
   evaluateSnapshotFreshness,
   formatSnapshotStalenessBanner
@@ -629,6 +630,15 @@ function paintGiftHistoryMirror(snap) {
   if (throws) throws.hidden = !m?.ledgerRows.length;
   body.dataset.laneState = m ? 'ok' : 'no_event';
   if (!m) return;
+  // 見出しの公式累計。鏡が値を持たない配信では、読めない「—pt」を出さずに隠す。
+  const programPt = document.getElementById('giftHistoryProgramPt');
+  if (programPt) {
+    const pts = m.officialProgramGiftPts;
+    programPt.hidden = !pts;
+    programPt.classList.toggle('is-placeholder', !pts);
+    const num = programPt.querySelector('.nl-north-star-lane__program-pt-num');
+    if (num) num.textContent = pts.toLocaleString('en-US');
+  }
   const sig = `${String(m.liveId || '')}|${Number(m.capturedAt) || 0}|${m.rooms.length}|${m.ledgerRows.length}`;
   if (sig === _lastGiftHistorySig) return;
   _lastGiftHistorySig = sig;
@@ -893,6 +903,7 @@ async function bootWithSnapshot(token) {
     try { if (_voice) mountPhoneVoiceUi(_voice); } catch { /* 付けられなくても閲覧は続ける */ }
     // v0.1.1741: スマホで働かない拡張専用のボタンを隠し、応援者アイコンはプロフィールを開く。
     try { mountPhoneFit(); } catch { /* 付けられなくても閲覧は続ける */ }
+    try { mountWideLayout(_venue); } catch { /* 付けられなくても閲覧は続ける */ }
     try {
       if (_native.isNative()) {
         mountPhoneBlockUi({

@@ -412,7 +412,11 @@ export function ytKeyForNumericUid(uid) {
 export function ytChannelUrlForNumericUid(uid) {
   const key = ytKeyForNumericUid(uid).replace(/^topfan:/, '');
   const pp = platformOfPersonKey(key);
-  if (pp) return pp.channelUrl(key.startsWith(`${pp.personHead}@`) ? key.slice(4) : loginByPersonKey.get(key) || '');
+  if (pp) {
+    const id = key.slice(pp.personHead.length);
+    const login = id.startsWith('@') ? id.slice(1) : loginByPersonKey.get(key) || '';
+    return pp.personUrl ? pp.personUrl(login, id) : pp.channelUrl(login);
+  }
   if (/^UC[A-Za-z0-9_-]{22}$/.test(key)) return `https://www.youtube.com/channel/${key}`;
   const h = key.startsWith('handle:@') ? key.slice('handle:@'.length) : '';
   // YouTube の @ハンドルは日本語などの文字も使える(例 @ぶらっくしろっぷ)。英数字だけを通していたので、

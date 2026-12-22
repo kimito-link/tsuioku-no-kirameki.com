@@ -12,6 +12,7 @@ import { summarizeRecordedCommenters } from './liveCommenterStats.js';
 import { aggregationBroadcasterUserId } from './excludeBroadcasterFromCommentEntries.js';
 import { giftUsersKeysWithArchive, readFullStoredGiftUsersFromBag } from './giftUsersArchive.js';
 import { readStorageBagWithRetry } from './userCommentProfileCache.js';
+import { latestBroadcastSessionRows } from './broadcastSessionRows.js';
 
 const FLUSH_MIN_INTERVAL_MS = 60_000;
 
@@ -218,8 +219,13 @@ export async function maybeFlushBroadcastSessionSummarySample(input) {
   lastFlushAt = now;
 
   const comments = Array.isArray(input.comments) ? input.comments : [];
+  // ch… の保存キーには前の番組のコメントも積まれている(chStorageLiveId.js の退避)。既知の投稿者は今の番組のコメントだけで数える
+  //   (先週の人を今週の応援者数に入れない・切り方は broadcastSessionRows.js)。保存件数は、読む側が前の番組までの件数を引くので全部のまま。
+  const programComments = lid.startsWith('ch')
+    ? latestBroadcastSessionRows(/** @type {ReadonlyArray<{ capturedAt?: unknown }>} */ (comments), lid)
+    : comments;
   // 配信者本人は「既知の投稿者」(メディアキットの応援者数の元)に数えない。保存件数は今までどおり全部。
-  const st = summarizeRecordedCommenters(comments, {
+  const st = summarizeRecordedCommenters(programComments, {
     broadcasterUserId: aggregationBroadcasterUserId(input.snapshot)
   });
 
