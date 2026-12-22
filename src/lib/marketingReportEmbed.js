@@ -4,6 +4,7 @@
  */
 
 import { maskLabelForShare } from './privacyDisplay.js';
+import { buildCommenterFollowCsvRows } from './commenterFollowAnalytics.js';
 
 /**
  * 埋め込み用にレポートをクローン（共有伏せ字時は topUsers をマスク）。
@@ -82,6 +83,37 @@ export function slimMarketingReportForHeavyEmbed(report, opts = {}) {
   };
 }
 
+/** 応援者 CSV の列(lib の buildCommenterFollowCsvText と同じ並び) */
+export const COMMENTER_FOLLOW_CSV_EMBED_COLUMNS = Object.freeze([
+  'userId',
+  'nickname',
+  'commentCount',
+  'followerCount',
+  'followeeCount',
+  'userLevel',
+  'isPremium',
+  'accountStatus',
+  'firstAt',
+  'lastAt',
+  'followFetchedAt',
+  'avatarUrl'
+]);
+
+/**
+ * heavy で allNumericCommenters を縮めたときも「CSV をダウンロード」が全員分を出せるよう、
+ * CSV の行だけを全員分、列名を繰り返さない配列で持たせる。
+ * 行は lib の buildCommenterFollowCsvRows のまま(並び・空欄の決まりも同じ)。配信者本人はボタン側で外す。
+ * @param {MarketingReport} report 縮める前のレポート
+ * @returns {{ columns: string[], rows: Array<Array<string|number|boolean>> }}
+ */
+export function buildCommenterFollowCsvEmbed(report) {
+  const columns = [...COMMENTER_FOLLOW_CSV_EMBED_COLUMNS];
+  const rows = buildCommenterFollowCsvRows(report.allNumericCommenters, {
+    commenterFollowDataset: report.commenterFollowDataset
+  }).map((row) => columns.map((key) => row[key] ?? ''));
+  return { columns, rows };
+}
+
 /**
  * `<script type="application/json">` 内にそのまま置ける文字列（`</script>` 破壊を防ぐ）。
  * @param {MarketingReport} report
@@ -98,7 +130,7 @@ export function buildMarketingEmbedScriptInnerText(report, opts = {}) {
     });
   }
   const safeReport = cloneReportForJsonEmbed(baseReport, maskShareLabels);
-  /** @type {{ schemaVersion: number, exportedAt: string, maskShareLabels: boolean, slimForHeavyExport: boolean, liveId: string, report: MarketingReport, platform?: string, idAliases?: Array<{ userId: string, serviceId: string }> }} */
+  /** @type {{ schemaVersion: number, exportedAt: string, maskShareLabels: boolean, slimForHeavyExport: boolean, liveId: string, report: MarketingReport, platform?: string, idAliases?: Array<{ userId: string, serviceId: string }>, commenterFollowCsv?: { columns: string[], rows: Array<Array<string|number|boolean>> } }} */
   const payload = {
     schemaVersion: 1,
     exportedAt,
@@ -110,5 +142,7 @@ export function buildMarketingEmbedScriptInnerText(report, opts = {}) {
   // ニコ生の JSON には足さない（キーが増えるとスナップショットが変わる）。
   if (opts.platform && opts.platform !== 'niconico') payload.platform = opts.platform;
   if (Array.isArray(opts.idAliases) && opts.idAliases.length) payload.idAliases = opts.idAliases;
+  // 縮めて人が減ったときだけ、CSV 用の全員分を足す(共有向けは CSV ボタンが無いので足さない)。
+  if (baseReport !== report && !maskShareLabels) payload.commenterFollowCsv = buildCommenterFollowCsvEmbed(report);
   return JSON.stringify(payload).replace(/</g, '\\u003c');
 }

@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test';
 import { aggregateMarketingReport } from '../../src/lib/marketingAggregate.js';
 import { buildMarketingDashboardHtml } from '../../src/lib/marketingChartsHtml.js';
 import { buildCommenterFollowCsvText } from '../../src/lib/commenterFollowAnalytics.js';
+import { MARKETING_EMBED_NUMERIC_COMMENTERS_CAP } from '../../src/lib/marketingReportEmbed.js';
 
 // マーケ分析の応援者の「CSV をダウンロード」を本物のブラウザで押し、落ちてきた CSV を読む。
 // 集計(aggregateMarketingReport)はフォロワー数などを取れた人にしか付けないので、
@@ -54,5 +55,28 @@ test('応援者 CSV: 配信者本人は入れず、コメント数の多い順�
   expect(ids).not.toContain('1001');
   expect(ids).toEqual(['1004', '1002', '1003']);
   const lib = buildCommenterFollowCsvText(report.allNumericCommenters, { commenterFollowDataset: report.commenterFollowDataset, excludeUserId: '1001', includeBom: false });
+  expect(csv).toBe(lib);
+});
+
+test('応援者 CSV: コメントの多い配信(heavy)でも「数値IDコメンター N名」の N 人ぶん全員が入る', async ({ page }) => {
+  // 埋め込み JSON の allNumericCommenters が上位だけに縮む人数にする
+  const people = MARKETING_EMBED_NUMERIC_COMMENTERS_CAP + 50;
+  const many = Array.from({ length: people }, (_, i) => ({
+    id: `m-${i}`, liveId: 'lv123', commentNo: String(i + 1), text: 'すごい',
+    userId: String(2000 + i), nickname: `応援${i}`,
+    capturedAt: 1700000000000 + i * 1000, vpos: i * 100, is184: false,
+  }));
+  const report = aggregateMarketingReport(many, 'lv123');
+  await page.route('**/*', route => route.abort());
+  await page.setContent(buildMarketingDashboardHtml(report, { platform: 'niconico', contentKind: 'live', commentsForAnalytics: many, broadcasterUserId: '2000', slimForHeavyExport: true }));
+  await page.addStyleTag({ content: '*{content-visibility:visible!important}' });
+  await page.locator('details').evaluateAll(xs => xs.forEach(x => { x.open = true; }));
+  const label = await page.locator('#mkt-commenter-follow-analytics .mkt-cfa-stat', { hasText: '数値IDコメンター' }).locator('strong').textContent();
+  const n = Number(String(label).replace(/[^0-9]/g, ''));
+  expect(n).toBe(people - 1);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#mkt-commenter-follow-csv').click()]);
+  const csv = (await readFile(await download.path(), 'utf8')).replace(/^\ufeff/, '');
+  expect(csv.split('\r\n').slice(1)).toHaveLength(n);
+  const lib = buildCommenterFollowCsvText(report.allNumericCommenters, { commenterFollowDataset: report.commenterFollowDataset, excludeUserId: '2000', includeBom: false });
   expect(csv).toBe(lib);
 });
