@@ -17,6 +17,7 @@ import {
   estimateStreamerTakeHomeFromComments,
   formatStreamerTakeHomeDisplay,
   estimateNiconicoGiftSpendJpy,
+  jpyPerCurrencyUnit,
   STREAMER_TAKE_HOME_PLATFORMS,
 } from './estimatedViewerSpend.js';
 import { marketingViewFor, videoPageWordFor } from './platform/marketingPlatformPlan.js';
@@ -1079,13 +1080,19 @@ function summarizeGiftRows(rows, giftWord) {
   return `${giftWord} ${Math.max(count, rows.length).toLocaleString('ja-JP')}件`;
 }
 
-/** @param {any[]} rows @param {any} view */
+/**
+ * お礼の欄の並べ順。お金は円のめやすに直して足す(ytPaidAmountJpyForSort と同じ物差し)。
+ * 違う通貨の数をそのまま足すと ₩20,000(約2,000円)の人が ¥10,000 の人より上に来る。
+ * @param {any[]} rows @param {any} view
+ */
 function giftSortKey(rows, _view) {
   let n = 0;
   for (const r of rows) {
     const amt = Number(r.ytAmount);
-    if (Number.isFinite(amt) && amt > 0) n += amt;
-    else n += 1;
+    if (Number.isFinite(amt) && amt > 0) {
+      const rate = jpyPerCurrencyUnit(String(r.ytCurrency || ''));
+      n += rate == null ? amt : amt * rate;
+    } else n += 1;
   }
   return n;
 }
