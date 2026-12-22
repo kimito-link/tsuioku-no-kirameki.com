@@ -265,8 +265,11 @@ export function decodeStatistics(buf, start, end) {
  *   message: string,
  *   itemName: string,
  *   contributionRank: number|null,
- *   messageId?: string
+ *   messageId?: string,
+ *   atMs?: number
  * }} NdgrGift
+ *
+ * atMs: ChunkedMessage の meta.at(投げられた時刻・epoch ms)。過去ログやタイムシフトで届いた時刻と違う。
  *
  * messageId: ChunkedMessage の meta.id。再接続・backward で同じ投げが再送されても同じ値なので、
  *   再送の重複を落とす鍵に使う(1つの ChunkedMessage にギフトが1件のときだけ付ける)。
@@ -1086,6 +1089,7 @@ export function decodeChunkedMessage(buf, start, end) {
 
   // meta.id はメッセージ1件ごとの番号。ギフトが1件だけのときに限って付ける(複数に同じ番号を振らない)。
   if (gifts.length === 1 && meta.messageId) gifts[0].messageId = meta.messageId;
+  if (meta.atMs > 0) for (const g of gifts) g.atMs = meta.atMs;
   return { stats, chats, gifts, tagHistogram, unknownSamples };
 }
 

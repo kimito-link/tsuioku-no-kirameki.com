@@ -7,6 +7,8 @@ describe('parseYtMembershipGiftCount', () => {
     expect(parseYtMembershipGiftCount('〇〇さんが 10 件のメンバーシップ ギフトを贈りました')).toBe(10);
     expect(parseYtMembershipGiftCount('1 件の「りんくちゃんねる」のメンバーシップ ギフトを贈りました')).toBe(1);
     expect(parseYtMembershipGiftCount('「りんくちゃんねる」のメンバーシップ ギフトを 5 人に贈りました')).toBe(5);
+    expect(parseYtMembershipGiftCount('メンバーシップ ギフトを 5 個贈りました')).toBe(5);
+    expect(parseYtMembershipGiftCount('「10個チャンネル」のメンバーシップ ギフトを 5 個贈りました')).toBe(5);
   });
 
   it('英語の書き方(Sent / Gifted)から件数を読む。1件・3桁区切りも読む', () => {

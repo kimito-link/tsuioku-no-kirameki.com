@@ -31,8 +31,12 @@ import { isPlausibleGiftDisplayText } from './giftDisplayNickname.js';
  *   mergedItemless?: boolean,
  *   itemlessMessageId?: string,
  *   ndgrAt?: number,
+ *   thrownAt?: number,
  *   throwIdentity?: string
  * }} StoredGiftEvent
+ *
+ * capturedAt は拡張に届いた時刻(組にする・新着かを見る)。thrownAt は投げられた時刻で、過去ログ・タイムシフト・
+ * 途中から開いた配信では届いた時刻と違う。画面と書き出しに出す時刻は readStoredGiftEvents が thrownAt にそろえる。
  *
  * @typedef {{
  *   userId?: string,
@@ -45,7 +49,8 @@ import { isPlausibleGiftDisplayText } from './giftDisplayNickname.js';
  *   messageId?: string,
  *   itemlessMessageId?: string,
  *   mergedItemless?: boolean,
- *   noticeKey?: string
+ *   noticeKey?: string,
+ *   thrownAt?: number
  * }} IncomingGiftEvent
  *
  * @typedef {{
@@ -368,6 +373,9 @@ function keepThrowIdentity(prev, next) {
   return giftThrowIdentityKey(rest) === key ? rest : { ...rest, throwIdentity: key };
 }
 
+/** 投げられた時刻が今よりこれ以上先なら、PC の時計とのずれではなく読み違いとみなして使わない。 */
+const THROWN_AT_FUTURE_TOLERANCE_MS = 60_000;
+
 /** 同じ投げとみなす時間の幅(NDGR とコメント欄の描画・走査のずれを吸収する)。 */
 const SAME_THROW_WINDOW_MS = 3 * 60_000;
 
@@ -436,9 +444,12 @@ function isSameGiftThrow(structured, text) {
   const structuredItem = normGiftText(structured.itemName);
   // NDGR のアイテム無しの1件(awaitingItem)は、まだアイテム名が無ければどのアイテムの本文とも組になれる。
   if (structuredItem !== item && !(structured.awaitingItem === true && !structuredItem)) return false;
-  if (Math.abs((Number(structured.capturedAt) || 0) - (Number(text.capturedAt) || 0)) > SAME_THROW_WINDOW_MS) {
-    return false;
-  }
+  // 投げられた時刻が両方分かればそれで、分からなければ届いた時刻で比べる
+  const known = Number(structured.thrownAt) > 0 && Number(text.thrownAt) > 0;
+  const gap = known
+    ? Number(structured.thrownAt) - Number(text.thrownAt)
+    : (Number(structured.capturedAt) || 0) - (Number(text.capturedAt) || 0);
+  if (Math.abs(gap) > SAME_THROW_WINDOW_MS) return false;
   const a = normGiftText(structured.nickname);
   const b = normGiftText(text.nickname);
   if (a === b) return true;
@@ -639,6 +650,7 @@ function normalizeGiftEvent(raw, now) {
   const itemlessMessageId = String(/** @type {any} */ (raw).itemlessMessageId ?? '').trim();
   const mergedItemless = itemlessMessageId !== '' || /** @type {any} */ (raw).mergedItemless === true;
   const noticeKey = String(raw.noticeKey ?? '').trim();
+  const thrownAt = Number(raw.thrownAt) || 0;
   return {
     userId,
     nickname,
@@ -648,6 +660,7 @@ function normalizeGiftEvent(raw, now) {
     message,
     contributionRank,
     capturedAt: now,
+    ...(thrownAt > 0 && thrownAt <= now + THROWN_AT_FUTURE_TOLERANCE_MS ? { thrownAt } : {}),
     ...(noticeKey ? { noticeKey } : {}),
     ...(messageId ? { messageId } : {}),
     ...(mergedItemless ? { mergedItemless: true } : {}),
