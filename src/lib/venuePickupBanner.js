@@ -32,6 +32,7 @@ export const VENUE_PICKUP_VW_GUTTER = 32;
  */
 import { applyEmotionTone, EMOTION_TONE_CSS } from './commentEmotionHeatmap.js';
 import { faceSrcFor, noteFaceFailed, noteFaceLoaded } from './faceImg.js';
+import { coveredBubbleIndexes } from './bubblePlacement.js';
 
 export const VENUE_PICKUP_MAIN_VIDEO_MIN_PX = 480;
 
@@ -461,4 +462,24 @@ export function venuePickupScaledWidth(baseWidth, scale, viewportWidth) {
   const vw = Number(viewportWidth) || 0;
   const scaled = Math.round(base * s);
   return vw > 0 ? Math.min(scaled, Math.max(base, Math.round(vw - VENUE_PICKUP_VW_GUTTER))) : scaled;
+}
+
+/** 案内の位置。venuePickupDrag.js の -30px・18px は枠線(2px)の内側から数えるので、外側から見ると 28px・20px。 */
+const HINT_OUT_PX = 28;
+const HINT_RIGHT_PX = 20;
+
+/**
+ * 「ドラッグで移動」の案内を吹き出しの上と下のどちらに出すか。窓に収まり、人の顔に重ならないほう。どちらもよければ上。
+ * @param {{ top:number, right:number, bottom:number }} pickup 吹き出しの四角
+ * @param {{ width:number, height:number }} hint 案内の大きさ
+ * @param {number} windowHeight
+ * @param {Array<{ left:number, top:number, right:number, bottom:number }>} faces 見えている人の四角
+ * @returns {'above' | 'below' | ''} 空はどちらも置けない(出さない)
+ */
+export function venuePickupHintSide(pickup, hint, windowHeight, faces) {
+  const right = pickup.right - HINT_RIGHT_PX;
+  const fits = (/** @type {number} */ top) => top >= 0 && top + hint.height <= windowHeight
+    && !coveredBubbleIndexes({ left: right - hint.width, top, right, bottom: top + hint.height }, faces, 0.01).length;
+  if (fits(pickup.top - HINT_OUT_PX)) return 'above';
+  return fits(pickup.bottom + HINT_OUT_PX - hint.height) ? 'below' : '';
 }
