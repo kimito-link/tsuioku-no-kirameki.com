@@ -65,6 +65,7 @@ import {
   INFLUENCE_CACHE_KEY,
   formatInfluenceCount,
   influenceKeysForPerson,
+  influenceMissingText,
   normalizeInfluenceCache,
   readInfluenceCount
 } from '../lib/influentialViewer.js';
@@ -1940,6 +1941,13 @@ async function showUserDetail(row) {
     headName.appendChild(tag);
   }
   headBody.appendChild(headName);
+  const missing = influence ? '' : influenceMissingText(row, _influenceCountMap, Date.now());
+  if (missing) {
+    const none = document.createElement('div');
+    none.className = 'cv-detail-id';
+    none.textContent = missing;
+    headBody.appendChild(none);
+  }
   const idLine = document.createElement('div');
   idLine.className = 'cv-detail-id';
   const idText = document.createElement('span');

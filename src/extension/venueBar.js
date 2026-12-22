@@ -2,7 +2,7 @@
 // v0.1.1287: combineCanonicalComeviewRows = チャンクとテールを commentNo で重複排除して合流する
 //   純関数(comeview と同じ正本)。会場の発言パネルがテールを読むために使う。
 import { createNicoTimeshiftSurface } from './nico-timeshift-surface.js';
-import { beginVenueTiles, markVenuePickup, venueInfluenceMarkFor, noteVenueBubbleSpeech, noteVenueTopTiles, noteVenueSpeechUid, noteVenueTile, stampVenueLane, unwireVenueInfluence, venueSpeechCountHtml, wireVenueInfluence } from './venueInfluenceMark.js';
+import { beginVenueTiles, markVenuePickup, venueInfluenceMarkFor, venueInfluenceMissingFor, noteVenueBubbleSpeech, noteVenueTopTiles, noteVenueSpeechUid, noteVenueTile, stampVenueLane, unwireVenueInfluence, venueSpeechCountHtml, wireVenueInfluence } from './venueInfluenceMark.js';
 import { attachBubbleEmotionTone, applyEmotionTone, seatEmotionKindFor } from '../lib/commentEmotionHeatmap.js'; import { buildCommentTopicLabeler, boardCommentTexts, commentTopicTagHtml, COMMENT_TOPIC_TAG_CSS } from '../lib/commentTopicLabel.js';
 import { isGenericComeviewName, combineCanonicalComeviewRows } from '../lib/comeviewRows.js';
 import {
@@ -2832,7 +2832,7 @@ export function mountVenueBarButton(options = {}) {
   pickupVoice = createVenuePickupVoiceLink({
     getLiveId: liveIdFromPathname,
     resolveSpeaker: (sp) => resolvePickupSpeaker(sp, { profileAvatarUrl: profileAvatarMap && profileAvatarMap[String(sp?.userId || '')]?.avatarUrl, profileNickname: profileAvatarMap && profileAvatarMap[String(sp?.userId || '')]?.nickname }),
-    apply: (picked) => { applyVenuePickupView(pickupEls, buildVenuePickupView(picked)); placePickup(); },
+    apply: (picked) => { applyVenuePickupView(pickupEls, buildVenuePickupView(picked)); markVenuePickup(pickupEls.meta, picked?.entry); placePickup(); },
     storage: typeof chrome !== 'undefined' ? chrome.storage : null
   });
   // seating は下端のひな壇だけ(header + seats)。PICK UP は映像の上端の吹き出し(v0.1.1869・stageLayout へ)。
@@ -3027,6 +3027,9 @@ export function mountVenueBarButton(options = {}) {
     const hoverMark = venueInfluenceMarkFor(String(data.uid || ''));
     const hoverName = hoverCardEl.querySelector('.nlsb-hover-card__name');
     if (hoverMark && hoverName) hoverName.insertAdjacentHTML('beforeend', ` <span class="nlsb-speech-count${hoverMark.gold ? ' is-gold' : ''}">${escapeHtml(hoverMark.label)}</span>`);
+    const hoverMissing = hoverMark ? '' : venueInfluenceMissingFor(String(data.uid || ''));
+    const hoverId = hoverCardEl.querySelector('.nlsb-hover-card__id');
+    if (hoverMissing && hoverId) hoverId.insertAdjacentHTML('afterend', `<div class="nlsb-hover-card__id">${escapeHtml(hoverMissing)}</div>`);
     hoverCardEl.classList.add('nlsb-hover-card--open');
 
     const anchorRect = anchorEl.getBoundingClientRect();

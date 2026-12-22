@@ -11,6 +11,7 @@ import {
   influenceAnnounceEnabled,
   influenceAnnounceText,
   influenceKeysForPerson,
+  influenceMissingText,
   isInfluentialViewer,
   normalizeInfluenceCache,
   noteInfluenceHighlight,
@@ -244,6 +245,11 @@ export function createVenueInfluenceMark(hooks) {
       return id ? markFor(entryForSpeech(id) || { userId: id, channelId: id }) : null;
     },
     /** @param {unknown} uid */
+    missingForUid(uid) {
+      const id = String(uid || '');
+      return id ? influenceMissingText(entryForSpeech(id) || { userId: id, channelId: id }, influenceCountMap, Date.now()) : '';
+    },
+    /** @param {unknown} uid */
     noteSpeechUid(uid) {
       speechUid = String(uid || '');
       speechEntry = speechUid ? entryForSpeech(speechUid) : null;
@@ -376,13 +382,25 @@ export function venueSpeechCountHtml(uid) {
 }
 
 /**
+ * 読み終えて人数が無いと分かった人の一言(ホバーカード用)。それ以外は ''。
+ * @param {unknown} uid
+ * @returns {string}
+ */
+export function venueInfluenceMissingFor(uid) {
+  return venueMark().missingForUid(uid);
+}
+
+/**
  * 控えにある、その人の人数の札。無ければ null。
  * @param {unknown} entry
  * @returns {{ label: string, gold: boolean } | null}
  */
 export function venueInfluenceMarkFor(entry) {
   if (typeof entry === 'string') return venueMark().markForUid(entry);
-  return entry && typeof entry === 'object' ? venueMark().markFor(entry) : null;
+  if (!entry || typeof entry !== 'object') return null;
+  // 読み上げの枠の行は userId だけのことがある(YouTube などは仮の数字)。席の本人の行から引き直す
+  const uid = String(/** @type {{ userId?: unknown }} */ (entry).userId || '');
+  return venueMark().markFor(entry) || (uid ? venueMark().markForUid(uid) : null);
 }
 
 /**

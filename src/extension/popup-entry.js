@@ -10207,7 +10207,28 @@ function repaintTopSupportRankStrip() {
  * @returns {{ label: string, gold: boolean } | null}
  */
 function rankInfluenceMark(userKey) {
-  return influenceMarkOfEntry({ userId: String(userKey || '') });
+  const uid = String(userKey || '');
+  return influenceMarkOfEntry(rankEntryByUid().get(uid) || { userId: uid });
+}
+
+/** @type {{ rows: unknown, map: Map<string, unknown> }} */
+let rankEntryIndex = { rows: null, map: new Map() };
+
+/**
+ * 順位の行は userId しか持たない。YouTube などは userId が仮の数字なので、本人のコメント行(ytChannelId 等を持つ)から引く。
+ * @returns {Map<string, unknown>}
+ */
+function rankEntryByUid() {
+  const rows = STORY_SOURCE_STATE.storageRowsForCurrentLive;
+  if (rankEntryIndex.rows !== rows) {
+    const map = new Map();
+    for (const row of Array.isArray(rows) ? rows : []) {
+      const uid = String(row?.userId || '');
+      if (uid) map.set(uid, row);
+    }
+    rankEntryIndex = { rows, map };
+  }
+  return rankEntryIndex.map;
 }
 
 /**
