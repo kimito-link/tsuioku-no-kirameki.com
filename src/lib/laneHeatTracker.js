@@ -20,9 +20,13 @@
  *   ・ニコ生の行は vpos(配信の中での位置・1/100秒・配信サーバーが付ける)を持つ。記録した時刻(capturedAt)は
  *     「拡張が受け取った時刻」なので、過去ログの読み足しでは古い行でも「いま」になる(NDGR の通常の行は時刻を運ばない)。
  *     そこで vpos がある行は vpos で比べる。いまの位置 = 一番新しい vpos + その行を受け取ってからの経過。
+ *     番組の vpos の基準(vposBaseMs)が分かれば now - 基準 も出し、進んでいる方を使う(2026-12-23 実測: 開いたとき
+ *     手元の一番新しい行が41分前だと、受け取りからの経過だけでは時計が41分遅れ、41分前の人に札が付いた)。
  *   ・vpos が無い行(他サービス・ページの欄から読んだ行)は書いた時刻で比べる。他サービスの行は ytPostedAt
  *     (チャット欄の時刻など)を持つので、それが受け取った時刻より前ならそれを使い、無ければ capturedAt。
  *     窓は [now - windowMs, now + 5秒](時計のずれ)。
+ *   ・視聴ページから先に届いた行(instantPush)で vpos の無いものは、書いた時刻が分からないので数えない
+ *     (1〜2秒後に保存した行と入れ替わり、そこで数える)。
  *   ・時刻の無い行・userId の無い行は数えない(書いた時刻が分からない行を「いま」とみなさない)。
  *   ・同じ行が2度入らないよう、呼ぶ側は記録の行(重複を除いた保存行)を渡す。
  * 結果は行と now だけで決まる(タイマーは無い。行ごとの時刻の控えだけ持つ: laneHeatRowKeys)。
@@ -37,7 +41,7 @@ export const LANE_HEAT_FUTURE_SLACK_MS = 5_000;
 /**
  * @param {ReadonlyArray<any>|null|undefined} rows 記録の行(userId・vpos・capturedAt を読む)
  * @param {number} nowMs
- * @param {{ windowMs?: number }} [opts]
+ * @param {{ windowMs?: number, vposBaseMs?: number|null }} [opts] vposBaseMs = その番組の vpos の基準(epoch ms・lib/vposBase.js)
  * @returns {Map<string, { heat: number, tier: 'small'|'medium'|'large'|'mega', lastAt: number }>} heat>0 の人だけ
  */
 export function laneHeatFromRows(rows, nowMs, opts = {}) {
@@ -48,7 +52,9 @@ export function laneHeatFromRows(rows, nowMs, opts = {}) {
   const k = laneHeatRowKeys(list);
   // vpos の時計: いまの位置(ミリ秒) = 一番新しい vpos + その行を受け取ってからの経過
   const maxVposAt = k.maxVposAt || 0;
-  const vposNowMs = k.maxVpos > -Infinity ? k.maxVpos * 10 + (maxVposAt > 0 ? Math.max(0, now - maxVposAt) : 0) : 0;
+  const sinceNewestMs = k.maxVpos > -Infinity ? k.maxVpos * 10 + (maxVposAt > 0 ? Math.max(0, now - maxVposAt) : 0) : 0;
+  const base = Number(opts.vposBaseMs);
+  const vposNowMs = base > 0 ? Math.max(sinceNewestMs, now - base) : sinceNewestMs;
   const vposFromMs = vposNowMs - windowMs;
   const from = now - windowMs;
   const to = now + LANE_HEAT_FUTURE_SLACK_MS;
@@ -163,6 +169,7 @@ export function resetLaneHeatMemoForTest() {
  * @param {any} r @param {number} at
  */
 function postedAtOf(r, at) {
+  if (r?.instantPush === true) return NaN;
   const p = Number(r?.ytPostedAt);
   return p > 0 && (!(at > 0) || p < at) ? p : at;
 }

@@ -600,7 +600,8 @@ import { isPersistableHarvestedCommentRow } from '../lib/persistableCommentRow.j
 import {
   NLS_LIVE_COMMENT_PUSH_TYPE,
   NLS_LIVE_COMMENT_PUSH_NONCE_PARAM,
-  generateInstantPushNonce
+  generateInstantPushNonce,
+  toInstantPushWireRow
 } from '../lib/instantCommentPush.js';
 import { applyInstantPushDiagDelta } from '../lib/instantPushDiag.js';
 import { KEY_INSTANT_PUSH_DIAG } from '../lib/instantPushDiagKey.js';
@@ -4314,7 +4315,7 @@ function notifyInlineIframeOfChannelSwitch(lv) {
  *
  * INLINE_EMBED_WATCH 以外(別窓 popup・会場・鏡・Web版)には一切影響しない=完全無変更。
  * iframe 未生成/未ロード(contentWindow 不可)なら黙って何もしない(次の storage 経由で届く)。
- * @param {ReadonlyArray<{ commentNo?: string, text?: string, userId?: string|null }>} rows
+ * @param {ReadonlyArray<{ commentNo?: string, text?: string, userId?: string|null, vpos?: number|null, capturedAt?: number }>} rows
  */
 function pushInstantCommentRowsToInlineIframe(rows) {
   if (!Array.isArray(rows) || !rows.length) return;
@@ -4332,11 +4333,7 @@ function pushInstantCommentRowsToInlineIframe(rows) {
         type: NLS_LIVE_COMMENT_PUSH_TYPE,
         nonce: ensureInstantPushNonce(),
         sentAt: Date.now(),
-        rows: rows.map((r) => ({
-          commentNo: String(r?.commentNo || ''),
-          text: String(r?.text || ''),
-          userId: r?.userId != null ? String(r.userId) : null
-        }))
+        rows: rows.map(toInstantPushWireRow)
       },
       '*'
     );
@@ -14361,7 +14358,7 @@ async function start() {
    */
   if (isWatchInlinePanelTopFrame() && (await readVenueButtonVisible())) {
     // v0.1.1867: 会場から発言(パネルの「コメント送信」と同じ postCommentFromContentAsync で公式コメント欄へ送る)
-    _venueApi = mountVenueBarButton({ getChannelLiveId: () => String(liveId || ''), getStatCardsSource: () => (canExportWatchSnapshotFromThisFrame() ? { snapshot: collectWatchPageSnapshot() } : null) /* v0.1.1963 パネルを開かなくても会場の数字の帯が出る(パネルと同じスナップショット) */, postComment: (text) => postCommentFromContentAsync(text, { fastSubmit: true }), openGift: async () => { /* v0.1.1874 ギフトの子の窓へ番組ギフトの合図 */ chrome.storage.local.set({ [GIFT_ITEMS_TAB_REQ_KEY]: { at: Date.now() } }).catch(() => {}); return openOfficialGiftPanel(document); }, giftItems: { subscribe: (cb) => subscribeGiftItems(chromeGiftStore(), location.pathname, cb), press: async (key, o) => { const st = chromeGiftStore(); let at = 0; const r = requestGiftItemPress(document, key, st.set, { direct: o?.direct === true, onAt: (a) => { at = a; } }); if (!o?.direct) return r; const v = await waitGiftPressResult(st, at); return { ok: r.ok || !!v, reason: r.reason, ...giftPressOutcome(v) }; } } });
+    _venueApi = mountVenueBarButton({ getChannelLiveId: () => String(liveId || ''), getVposBaseMs: currentVposBaseMs, getStatCardsSource: () => (canExportWatchSnapshotFromThisFrame() ? { snapshot: collectWatchPageSnapshot() } : null) /* v0.1.1963 パネルを開かなくても会場の数字の帯が出る(パネルと同じスナップショット) */, postComment: (text) => postCommentFromContentAsync(text, { fastSubmit: true }), openGift: async () => { /* v0.1.1874 ギフトの子の窓へ番組ギフトの合図 */ chrome.storage.local.set({ [GIFT_ITEMS_TAB_REQ_KEY]: { at: Date.now() } }).catch(() => {}); return openOfficialGiftPanel(document); }, giftItems: { subscribe: (cb) => subscribeGiftItems(chromeGiftStore(), location.pathname, cb), press: async (key, o) => { const st = chromeGiftStore(); let at = 0; const r = requestGiftItemPress(document, key, st.set, { direct: o?.direct === true, onAt: (a) => { at = a; } }); if (!o?.direct) return r; const v = await waitGiftPressResult(st, at); return { ok: r.ok || !!v, reason: r.reason, ...giftPressOutcome(v) }; } } });
   }
   recording = await readRecordingFlag();
   await readDeepHarvestQuietUiFromStorage();

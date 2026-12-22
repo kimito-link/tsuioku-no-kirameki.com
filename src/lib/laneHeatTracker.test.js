@@ -120,6 +120,21 @@ describe('laneHeatFromRows(熱い人 = 行の時刻が直近60秒の行を人ご
     expect(kept.size).toBe(0);
   });
 
+  it('★視聴ページから先に届いた行: 書いた時刻(vpos)で比べ、vpos が無ければ数えない(2026-12-23: 過去ログが「いま」になり約200人に札)', () => {
+    const push = (/** @type {string} */ userId, /** @type {any} */ x = {}) => ({ userId, capturedAt: NOW, instantPush: true, ...x });
+    const m = laneHeatFromRows([push('live', { vpos: 360_000 }), push('hoursAgo', { vpos: 1_000 }), push('unknown')], NOW);
+    expect([...m.keys()]).toEqual(['live']);
+  });
+
+  it('★手元の一番新しい行が41分前でも、番組の基準が分かれば41分前の人に札を付けない', () => {
+    const rows = [{ userId: 'old', vpos: 360_000, capturedAt: NOW }];
+    const base = NOW - 3_600_000 - 41 * 60_000;
+    expect(laneHeatFromRows(rows, NOW).size).toBe(1);
+    expect(laneHeatFromRows(rows, NOW, { vposBaseMs: base }).size).toBe(0);
+    // 基準が遅い方へずれていても、受け取った行の時計より前には戻さない
+    expect(laneHeatFromRows([...rows, { userId: 'older', vpos: 300_000, capturedAt: NOW }], NOW, { vposBaseMs: NOW - 600_000 }).size).toBe(1);
+  });
+
   it('不正な入力でも落ちない', () => {
     expect(laneHeatFromRows(null, NOW).size).toBe(0);
     expect(laneHeatFromRows(undefined, NaN).size).toBe(0);
