@@ -111,7 +111,6 @@ import { createPhoneVoice, mountPhoneVoiceUi } from './live-view-voice.js';
 import { createPhoneRealtime } from './live-view-realtime.js';
 // iPhone アプリ(mobile/)の中だけ: ギフトの通知・振動・共有・画面を閉じても続く読み上げ(アプリの外では何もしない)。
 import { createPhoneNative, mountPhoneNativeUi } from './live-view-native.js';
-import { mountAppUpdateNotice } from './app-update-notice.js';
 import { createNativeSpeechVoice } from './live-view-native-voice.js';
 import { createDemoDeviceVoice } from './live-view-demo-voice.js';
 // PC が無くても試せるデモ(/live-view?v=demo)。作り物の配信を端末の中だけで流す(サーバーに取りに行かない)。
@@ -899,7 +898,6 @@ async function bootWithSnapshot(token) {
         });
       }
     } catch { /* 付けられなくても閲覧は続ける */ }
-    void mountAppUpdateNotice();
     try { mountPhoneNativeUi(_native, () => ({ title: '追憶のきらめきで見ている配信', url: _demo ? 'https://tsuioku-no-kirameki.com/' : `https://live.nicovideo.jp/watch/${_shownLiveId}` })); } catch { /* 付けられなくても閲覧は続ける */ }
     // ★popup は生コメントデータを持たないので、応援レーン/数字カードを「空」に塗り直す。
     //   その空描画が【私の鏡 paint を上書き（clobber）する】。clobber は (a) 初回 refresh と

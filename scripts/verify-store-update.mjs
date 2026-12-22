@@ -59,9 +59,9 @@ function pack(version) {
   execFileSync(exe, ['--headless=new', '--no-sandbox', `--pack-extension=${dir}`, `--pack-extension-key=${pem}`], { stdio: 'ignore' });
 }
 
-const running = JSON.parse(readFileSync('extension/manifest.json', 'utf8')).version;
-const [major, minor, patch] = running.split('.').map(Number);
-const next = `${major}.${minor}.${patch + 1}`;
+// いまのソースを「新しい版」、同じ中身で番号だけ古いものを「古い版」として使う。
+const next = JSON.parse(readFileSync('extension/manifest.json', 'utf8')).version;
+const running = next.replace(/\d+$/, '1');
 const fails = [];
 const check = (ok, label) => { console.log(`${ok ? '○' : '×'} ${label}`); if (!ok) fails.push(label); };
 

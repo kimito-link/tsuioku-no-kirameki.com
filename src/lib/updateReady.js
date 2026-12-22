@@ -1,5 +1,5 @@
 /**
- * updateReady.js — 「新しい版の用意ができました」の判定(拡張・スマホアプリ共通・純関数)。
+ * updateReady.js — 「新しい版の用意ができました」の判定(純関数。スマホアプリでも使う)。
  *
  * 決まり(docs/policies/UPDATE-NOTICE.md):
  *   ・ストアで実際に入手できる版だけを案内する(審査中の版は出さない)
@@ -8,7 +8,7 @@
  */
 import { compareSemver } from './changelog.js';
 
-/** 一言の正本。拡張とアプリの両方がここを読む。 */
+/** 一言の正本。 */
 export const UPDATE_NOTES_PATH = '/update-notes.json';
 
 const SEMVER_RE = /^\d+\.\d+\.\d+$/;
@@ -28,7 +28,7 @@ export function shouldShowUpdateReady({ running, ready, dismissed }) {
 /**
  * 動いている版より新しく、入手できる版までの中で、いちばん新しい一言。無ければ ''。
  * 入手できる版より新しい一言(次の版のために先に書いたもの)は出さない。
- * @param {unknown} entries update-notes.json の extension / app
+ * @param {unknown} entries update-notes.json の extension
  * @param {{ running?: unknown, ready?: unknown }} x
  * @returns {string}
  */

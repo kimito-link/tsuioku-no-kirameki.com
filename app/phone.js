@@ -8,7 +8,6 @@
  * @module phone-start
  */
 import { PHONE_START_LINK_KEY, parseNicoliveWatchLink, parseViewerLink, savedViewerPath, viewerPathFor } from '../src/lib/phoneStartLink.js';
-import { mountAppUpdateNotice } from './app-update-notice.js';
 
 /** 覚えたリンクを自動で開くまでの待ち(ms)。その間に「リンクを変える」を押せる。 */
 const AUTO_OPEN_MS = 1_500;
@@ -74,8 +73,6 @@ function boot() {
   });
   $('demoBtn').addEventListener('click', () => go('/live-view?v=demo'));
   $('rankingBtn').addEventListener('click', () => go('/live'));
-
-  void mountAppUpdateNotice();
 
   const saved = readSaved();
   if (saved && !new URLSearchParams(location.search).has('change')) {
