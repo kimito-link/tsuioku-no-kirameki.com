@@ -5,6 +5,7 @@
 
 import { noteYtDomScanProgress, parseYtCommentPublishedAtMs, parentYtCommentId, ytDomScanWindow } from './ytVideoWatchMeta.js';
 import { JA_COMPOUND_COUNT_SOURCE, parseJaCompoundCount } from '../jaCompoundCount.js';
+import { parseYtReplyCountLabel } from './ytReplyCount.js';
 
 /**
  * @typedef {{
@@ -200,6 +201,21 @@ function likeFromEl(el) {
 }
 
 /**
+ * スレッドの先頭のコメントの返信の数(「54 件の返信」)。今の YouTube ではこのボタンはコメント本体(ytd-comment-view-model)の外、
+ *   同じスレッドの ytd-comment-replies-renderer にある(横の欄 ytVideoWatchMeta.js と同じ場所・同じ読み方)。
+ *   「返信を表示」のように数の無い文は null(0 と混ぜない)。
+ * @param {Element} el
+ * @returns {number | null}
+ */
+function threadReplyCount(el) {
+  const thread = typeof el.closest === 'function' ? el.closest('ytd-comment-thread-renderer') : null;
+  if (!thread) return null;
+  const more = q(thread, 'ytd-comment-replies-renderer #more-replies button[aria-label], ytd-comment-replies-renderer #more-replies [aria-label]');
+  const n = parseYtReplyCountLabel(String(more?.getAttribute?.('aria-label') || more?.textContent || ''));
+  return n != null && n > 0 ? n : null;
+}
+
+/**
  * @param {Element} el
  * @param {{ nowMs?: number, replyLevel?: number, parentId?: string }} opts
  * @returns {YtVideoCommentThreadRow | null}
@@ -224,7 +240,7 @@ function rowFromViewModel(el, opts = {}) {
   let parentId = text(opts.parentId);
   if (replyLevel > 0 && !parentId) parentId = parentYtCommentId(commentId);
   const replyBtn = q(el, '#more-replies button, #more-replies, ytd-comment-replies-renderer #more-replies, #expander #more-replies');
-  const replyCount = parseYtLikeCountFromText(
+  const replyCount = (replyLevel === 0 ? threadReplyCount(el) : null) ?? parseYtLikeCountFromText(
     replyBtn?.getAttribute?.('aria-label') || replyBtn?.textContent,
   );
   if (!commentId && !author.channelId && !author.name && !bodyText) return null;
@@ -274,7 +290,16 @@ export function readYtVideoCommentThreadSnapshot(root, opts = {}) {
   const limit = Number.isFinite(Number(opts.limit)) ? Math.max(1, Math.floor(Number(opts.limit))) : 200;
   const nowMs = Number.isFinite(Number(opts.nowMs)) ? Number(opts.nowMs) : Date.now();
   const wantVideo = text(opts.videoId);
-  const threads = qa(root, 'ytd-comment-thread-renderer');
+  // 2026-12-22: 開いた返信は、親のスレッドの中のもう一つの ytd-comment-thread-renderer(is-sub-thread)にある。
+  //   親のスレッドを読むときに中の返信も読むので、別のスレッドの中にあるスレッドは数えない(同じ返信を2回出さない)
+  const allThreads = qa(root, 'ytd-comment-thread-renderer');
+  const threadSet = new Set(allThreads);
+  const threads = allThreads.filter((th) => {
+    const outer = th.parentElement && typeof th.parentElement.closest === 'function'
+      ? th.parentElement.closest('ytd-comment-thread-renderer')
+      : null;
+    return !(outer && threadSet.has(outer));
+  });
   /** @type {YtVideoCommentThreadRow[]} */
   const out = [];
   const hosts = threads.length ? threads : qa(root, 'ytd-comment-view-model, ytd-comment-renderer, yt-comment-view-model');
