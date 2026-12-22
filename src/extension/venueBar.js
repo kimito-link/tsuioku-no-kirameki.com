@@ -4705,7 +4705,11 @@ export function mountVenueBarButton(options = {}) {
     el.style.setProperty('--nlsb-gift-my', `${path.midY}px`);
     el.style.setProperty('--nlsb-gift-dur', `${proj.durationMs}ms`);
     giftProjActive += 1;
+    // 着地と保険タイマーの2回呼ばれる。2度戻すと同じ箱がプールに2つ入り、10回投げたあとは演出が画面に出なくなる
+    let recycled = false;
     const recycle = () => {
+      if (recycled) return;
+      recycled = true;
       el.removeEventListener('animationend', recycle);
       // v0.1.1088計器: 「検知→着弾演出」の体感ギャップ(着弾=投擲アニメ完了の瞬間・演出は不変)。
       if (Number.isFinite(Number(detectAt)) && Number(detectAt) > 0) {
