@@ -55,7 +55,7 @@ const rows = (n) => Array.from({ length: n }, (_, i) => ({
 
 /** @param {string} html */
 const stable = (html) => html
-  .replace(/\d{4}\/\d{1,2}\/\d{1,2} \d{1,2}:\d{2}:\d{2}/g, 'T')
+  .replace(/\d{4}[/-]\d{1,2}[/-]\d{1,2} \d{1,2}:\d{2}:\d{2}/g, 'T')
   .replace(/\d{4}-\d{2}-\d{2}T[\d:.]+Z/g, 'Z');
 
 describe('公式の数の項目の名前は二重に持たない', () => {
