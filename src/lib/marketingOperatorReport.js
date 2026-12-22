@@ -28,6 +28,7 @@ import {
 import { isTwLogin } from './twitch/twIrcParse.js';
 import { isStoredComment184 } from './nicoAnonymousDisplay.js';
 import { isKickSlug } from './kick/kickChatParse.js';
+import { sumCommentLikes } from './likeText.js';
 
 
 /** 章の決まった順。lead は見出しの前に出す。 */
@@ -731,7 +732,7 @@ export function buildOperatorReportModel(input) {
       comparable: p.comparable,
       avatarUrl: p.avatarUrl || liveIconUrlForComment(p, input?.liveIcons, platformId),
       commentCount: p.comments.filter((c) => !isMarketingSupportRow(c)).length,
-      likeTotal: sumKnownLikes(p.comments),
+      likeTotal: sumCommentLikes(p.comments),
       giftLabel: p.giftRows.length ? summarizeGiftRows(p.giftRows, giftWord, view) : '',
       followerLabel: commenterFollowerLabel(p, input?.influenceCache, platformId),
       returning: p.returning,
@@ -1024,22 +1025,6 @@ export function buildOperatorReportModel(input) {
     unmatchedCount: basis.ok ? unmatchedPeople.length : null,
     incomparableCount: incomparable,
   };
-}
-
-/** @param {any[]} comments */
-function sumKnownLikes(comments) {
-  let sum = 0;
-  let any = false;
-  for (const c of comments) {
-    if (c?.likeCount == null || c.likeCount === '') continue;
-    if (typeof c.likeCount === 'string' && !String(c.likeCount).trim()) continue;
-    const n = Number(c.likeCount);
-    if (Number.isFinite(n) && n >= 0) {
-      sum += n;
-      any = true;
-    }
-  }
-  return any ? sum : null;
 }
 
 /** @param {any[]} rows @param {string} giftWord */
