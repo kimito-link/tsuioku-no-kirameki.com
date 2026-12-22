@@ -295,6 +295,56 @@ export function normalizeTwitchVodComment(raw) {
   }
 }
 
+// 4b. Mass gift -----------------------------------------------------------
+
+/** まとめ贈りの行(「alice is gifting 10 Tier 1 Subs to bob's community!」)。数は (\d+) */
+const TW_VOD_MASS_GIFT_RE = /\bis gifting (\d+) Tier \d+ Subs?\b|(\d+)\s*件のサブスクギフト|サブスクギフトを(\d+)件/i;
+/** 受け取った人ごとの行(「alice gifted a Tier 1 sub to pcrjm!」) */
+const TW_VOD_GIFT_RECIPIENT_RE = /\bgifted a Tier \d+ sub to\b|サブスクギフトを贈りました/i;
+/** まとめ贈りの行から、受け取った人ごとの行を内訳とみなす再生位置の幅(秒)。実測では次の 1 秒に続く */
+export const TWITCH_VOD_MASS_GIFT_WINDOW_SEC = 60;
+
+/**
+ * 2026-12-22: Twitch 録画の再生チャットは、まとめ贈り 1 回を「is gifting 10 Tier 1 Subs」の 1 行と、
+ *   同じ人の「gifted a Tier 1 sub to <受け取った人>!」の 10 行で出す(実測 twitch-vod-2940252213・0:03 と 0:04)。
+ *   ライブ(twIrcParse.js の giftPartOf を入口で捨てる)と同じく、内訳の行はコメントにもギフトにも数えない。
+ *   まとめの行の後 TWITCH_VOD_MASS_GIFT_WINDOW_SEC 秒以内の、同じ人の受け取り行を、まとめの件数ぶんだけ外す。
+ *   まとめの無い 1 件だけの贈り物は残す。並び(DOM と種を合わせた順)は変えない。
+ * @template {{ authorKey?: string | null, offsetSec?: number | null, giftKind?: string | null, bodyText?: string, text?: string }} T
+ * @param {readonly T[]} items normalizeTwitchVodComment の行
+ * @returns {T[]}
+ */
+export function dropTwitchVodMassGiftRecipients(items) {
+  if (!Array.isArray(items) || items.length < 2) return Array.isArray(items) ? [...items] : [];
+  const order = items
+    .map((it, i) => ({ i, off: typeof it?.offsetSec === 'number' && Number.isFinite(it.offsetSec) ? it.offsetSec : null }))
+    .filter((x) => x.off !== null)
+    .sort((a, b) => /** @type {number} */ (a.off) - /** @type {number} */ (b.off) || a.i - b.i);
+  /** @type {Map<string, { left: number, at: number }>} */
+  const open = new Map();
+  /** @type {Set<number>} */
+  const drop = new Set();
+  for (const { i, off } of order) {
+    const it = items[i];
+    const key = typeof it?.authorKey === 'string' ? it.authorKey : '';
+    if (!key || it.giftKind !== 'sub_gift' || off === null) continue;
+    const body = asString(it.bodyText) || asString(it.text);
+    const mass = TW_VOD_MASS_GIFT_RE.exec(body);
+    if (mass) {
+      const n = Number.parseInt(mass[1] || mass[2] || mass[3] || '0', 10);
+      const prev = open.get(key);
+      if (Number.isFinite(n) && n > 0) open.set(key, { left: (prev && prev.left > 0 ? prev.left : 0) + n, at: off });
+      continue;
+    }
+    const st = open.get(key);
+    if (!st || st.left <= 0 || !TW_VOD_GIFT_RECIPIENT_RE.test(body)) continue;
+    if (off < st.at || off - st.at > TWITCH_VOD_MASS_GIFT_WINDOW_SEC) continue;
+    st.left -= 1;
+    drop.add(i);
+  }
+  return drop.size ? items.filter((_, i) => !drop.has(i)) : [...items];
+}
+
 // 5. Summarize ------------------------------------------------------------
 
 /**
