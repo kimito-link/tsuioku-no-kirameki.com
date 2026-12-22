@@ -56,6 +56,19 @@ it('手元でビルドした dist は退避して取り込み、退避は消さ�
   expect(git(f.repository, 'show', 'stash@{0}^3:extension/dist/new.js')).toBe('手元だけ');
 });
 
+it('ビルドが書き換える指紋は退避し、background.js に手の変更があれば止まる', () => {
+  const f = fixture();
+  const sw = (stamp, body = 'body') => `head\n// nls-sw-fingerprint: ${stamp}\n${body}\n`;
+  f.push('指紋', { 'extension/background.js': sw('aaa'), '.dist-fingerprint.json': '1' });
+  git(f.repository, 'pull');
+  f.push('0.1.2', { 'extension/manifest.json': manifest('0.1.2'), 'extension/background.js': sw('bbb'), '.dist-fingerprint.json': '2' });
+  write(f.repository, { 'extension/background.js': sw('ccc', '手の変更'), '.dist-fingerprint.json': '3' });
+  expect(pullOnce(f).action).toBe('skipped');
+  write(f.repository, { 'extension/background.js': sw('ccc') });
+  expect(pullOnce(f)).toMatchObject({ action: 'updated', stashed: 2 });
+  expect(read(f.repository, 'extension/background.js')).toBe(sw('bbb'));
+});
+
 it('dist 以外の手元の変更とぶつかるときは何も触らない', () => {
   const f = fixture(); f.release();
   write(f.repository, { 'src/a.js': '書きかけ', 'extension/dist/a.js': '手元のビルド' });

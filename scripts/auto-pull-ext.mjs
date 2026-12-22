@@ -13,12 +13,16 @@ import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { compareVersions, isolatedGitEnvironment } from './copy-ext.mjs';
+import { isBotGenerated } from './lib/bot-generated-files.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const TASK_NAME = 'kirameki-auto-pull';
 const MANIFEST = 'extension/manifest.json';
 /** 手元でビルドすると書き換わる生成物。ここだけは退避(git stash)して取り込む。 */
-const BUILD_OUTPUT = ['app/dist', 'extension/dist'];
+const isBuildOutput = (p) => /^(app|extension)\/dist\//.test(p) || p === '.dist-fingerprint.json' || isBotGenerated(p);
+/** ビルドは background.js の指紋の行も書き換える。変わったのがその行だけなら生成物として扱う。 */
+const SW = 'extension/background.js';
+const onlyStampChanged = (diff) => diff.split('\n').filter((l) => /^[+-](?!\+\+ |-- )/.test(l)).every((l) => /^[+-]\/\/ nls-sw-fingerprint:/.test(l));
 
 function gitIn(cwd) {
   // 裏で動くので、認証や再試行の問いかけで止まらせない。
@@ -51,10 +55,9 @@ export function pullOnce({ repository = root, git = gitIn(repository) } = {}) {
     ...paths(git(['diff', '--name-only', '--no-renames', '-z', 'HEAD'])),
     ...paths(git(['ls-files', '--others', '-z'])),
   ].filter((p) => changed.has(p)));
-  const isBuildOutput = (p) => BUILD_OUTPUT.some((dir) => p.startsWith(`${dir}/`));
 
   const before = [...touched()];
-  const mine = before.filter((p) => !isBuildOutput(p));
+  const mine = before.filter((p) => !isBuildOutput(p) && !(p === SW && onlyStampChanged(git(['diff', '-U0', 'HEAD', '--', SW]))));
   if (mine.length) return { action: 'skipped', version: installed, reason: `手元の変更とぶつかります: ${mine.slice(0, 5).join(', ')}` };
   if (before.length) {
     git(['stash', 'push', '--all', '-m', `kirameki-auto-pull ${installed}`, '--pathspec-from-file=-', '--pathspec-file-nul'], before.join('\0'));

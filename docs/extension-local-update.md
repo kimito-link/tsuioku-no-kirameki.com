@@ -52,7 +52,7 @@ npm run ext:auto-pull -- --install
 Windows のタスク `kirameki-auto-pull` が10分おきに `scripts/auto-pull-ext.mjs` を動かし、版上げ bot が dist まで作り終えたコミットまで master を早送りする。ビルドと node_modules は使わない。拡張の読み直しは自己更新がやる。
 
 - 電源が切れていた・スリープしていた間の回は、次に使うときに動く。ネットが無いときは次の回でやり直す。
-- 手元でビルドした `app/dist`・`extension/dist` がぶつかるときは git stash に残してから取り込む。ほかの手元の変更とぶつかる・master 以外のブランチ・手元だけのコミットがあるときは、何も触らず理由を記録する。
+- 手元のビルドで書き換わった生成物(dist・指紋・地図)がぶつかるときは git stash に残してから取り込む。ほかの手元の変更とぶつかる・master 以外のブランチ・手元だけのコミットがあるときは、何も触らず理由を記録する。
 - 記録は `%LOCALAPPDATA%\kirameki-auto-pull.log`。止めるのは `npm run ext:auto-pull -- --uninstall`。
 - `ext:follow` の版の固定はこの PC には効かない。古い版に留めるときは先に止める。
 
