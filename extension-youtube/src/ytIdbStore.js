@@ -18,6 +18,20 @@ const INDEX_BY_ID = 'by_id';
 /** @type {Promise<any> | null} */
 let dbPromise = null;
 
+// 配信ごとの件数の控え。全件の数え直しは8万件で約0.35秒かかり、終わるまで次の保存も画面の読み出しも待つ。
+//   保存のたびに数えると、記録が増えるほど新しいコメントの保存が遅れる(8万件・遅い PC で20〜60秒・2026-12-23)。
+//   大きい記録だけ、足した分を控えに足して返す。ほかの画面が消した分とずれないよう、1分ごとに数え直す。
+const KNOWN_TOTAL_MIN_ROWS = 5000;
+const KNOWN_TOTAL_TTL_MS = 60_000;
+/** @type {Map<string, { total: number, at: number }>} */
+const knownTotals = new Map();
+
+/** @param {string} vid */
+function freshKnownTotal(vid) {
+  const known = knownTotals.get(vid);
+  return known && Date.now() - known.at < KNOWN_TOTAL_TTL_MS ? known : null;
+}
+
 /**
  * IndexedDB (`yt_kirameki_db`) を開く。
  * DB Version 2 で `by_videoId_recordedAt`（複合インデックス `['videoId', 'recordedAt']`）を作成し、
@@ -28,6 +42,7 @@ let dbPromise = null;
 export function resetYtCommentsDb() {
   const p = dbPromise;
   dbPromise = null;
+  knownTotals.clear();
   if (p) {
     p.then(
       (db) => {
@@ -74,9 +89,11 @@ export function openYtCommentsDb() {
         // 切れたつながりを持ち続けると、以後の保存が全部失敗して記録が黙って止まる。
         db.onclose = () => {
           dbPromise = null;
+          knownTotals.clear();
         };
         db.onversionchange = () => {
           dbPromise = null;
+          knownTotals.clear();
           try {
             db.close();
           } catch {
@@ -143,13 +160,23 @@ function appendYtChunkTx(db, vid, records, opts, countAtEnd) {
     const wantOwnerCheck = Boolean(opts.rejectOwnedElsewhere || opts.claimFromOthers);
     const byId = wantOwnerCheck && store.indexNames.contains(INDEX_BY_ID) ? store.index(INDEX_BY_ID) : null;
 
-    const finishOne = () => {
-      pending -= 1;
-      if (pending > 0 || !countAtEnd) return;
+    let counted = false;
+    const countRows = () => {
+      const known = freshKnownTotal(vid);
+      if (known) {
+        totalCount = known.total;
+        return;
+      }
       const countReq = index.count(IDBKeyRange.only(vid));
       countReq.onsuccess = () => {
         totalCount = Number(countReq.result || 0);
+        counted = true;
       };
+    };
+
+    const finishOne = () => {
+      pending -= 1;
+      if (pending === 0 && countAtEnd) countRows();
     };
 
     /** @param {any} rec @param {number} i */
@@ -169,12 +196,7 @@ function appendYtChunkTx(db, vid, records, opts, countAtEnd) {
     };
 
     if (!records.length) {
-      if (countAtEnd) {
-        const countReq = index.count(IDBKeyRange.only(vid));
-        countReq.onsuccess = () => {
-          totalCount = Number(countReq.result || 0);
-        };
-      }
+      if (countAtEnd) countRows();
     } else {
       records.forEach((rec, i) => {
         if (byId && rec.id) {
@@ -215,6 +237,15 @@ function appendYtChunkTx(db, vid, records, opts, countAtEnd) {
       /** @type {Array<{ id: string, from: string, row: any }>} */
       const reclaimed = [];
       for (const part of reclaimedSlots) if (part) reclaimed.push(...part);
+      for (const r of reclaimed) knownTotals.delete(r.from);
+      if (counted) {
+        if (totalCount >= KNOWN_TOTAL_MIN_ROWS) knownTotals.set(vid, { total: totalCount, at: Date.now() });
+        else knownTotals.delete(vid);
+      } else {
+        const known = knownTotals.get(vid);
+        if (known) known.total += newlyAdded.length;
+        if (countAtEnd) totalCount += newlyAdded.length;
+      }
       resolve({ newlyAdded, totalCount, rejected, reclaimed });
     };
     tx.onerror = () => {
@@ -497,7 +528,10 @@ export async function deleteYtCommentsByPks(videoId, pks) {
     countReq.onsuccess = () => {
       total = Number(countReq.result || 0);
     };
-    tx.oncomplete = () => resolve(total);
+    tx.oncomplete = () => {
+      knownTotals.clear();
+      resolve(total);
+    };
     tx.onerror = () => reject(tx.error || new Error('idb_delete_failed'));
     tx.onabort = () => reject(tx.error || new Error('idb_delete_aborted'));
   });
@@ -551,7 +585,10 @@ export async function deleteYtCommentPksAcrossVideos(pks, videoIds) {
         store.delete(pk);
       };
     }
-    tx.oncomplete = () => resolve(out);
+    tx.oncomplete = () => {
+      knownTotals.clear();
+      resolve(out);
+    };
     tx.onerror = () => reject(tx.error || new Error('idb_delete_failed'));
     tx.onabort = () => reject(tx.error || new Error('idb_delete_aborted'));
   });
@@ -664,7 +701,10 @@ export async function deleteOldestYtCommentsOfVideo(videoId, limit = Number.POSI
       cur.continue();
     };
     req.onerror = () => reject(req.error || new Error('idb_cursor_failed'));
-    tx.oncomplete = () => resolve(removed);
+    tx.oncomplete = () => {
+      knownTotals.clear();
+      resolve(removed);
+    };
     tx.onerror = () => reject(tx.error || new Error('idb_delete_failed'));
     tx.onabort = () => reject(tx.error || new Error('idb_delete_aborted'));
   });
