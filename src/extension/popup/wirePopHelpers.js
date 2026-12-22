@@ -103,6 +103,19 @@ export function scrollPopTop(doc) {
   if (sc) sc.scrollTop = 0;
 }
 
+/**
+ * 右下に浮かぶボタンは .nl-main の外にあり、その上でホイールを回しても欄が動かないことがある。代わりに欄を動かす。
+ * 欄が窓いっぱいのときは Chrome 自身も動かすので、二重に進まないよう止めてから動かす。
+ * @param {HTMLElement} btn @param {HTMLElement} sc
+ */
+function passWheelTo(btn, sc) {
+  btn.addEventListener('wheel', (e) => {
+    if (e.ctrlKey) return; // 拡大縮小
+    e.preventDefault();
+    sc.scrollTop += e.deltaY;
+  }, { passive: false });
+}
+
 /** 右下に浮かぶ「TOPへ」。 @param {Document} doc */
 function mountTopButton(doc) {
   const sc = popScroller(doc);
@@ -117,6 +130,9 @@ function mountTopButton(doc) {
   sc.addEventListener('scroll', paint, { passive: true });
   top.addEventListener('click', () => scrollPopTop(doc));
   doc.body.appendChild(top);
+  passWheelTo(top, sc);
+  const pencil = doc.getElementById('composeQuickOpenBtn');
+  if (pencil) passWheelTo(pencil, sc);
 }
 
 /** @param {Document} doc @param {unknown} id */
