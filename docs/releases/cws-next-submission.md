@@ -8,7 +8,7 @@
 
 | 所 | 状態 |
 |---|---|
-| 記録を始める前の説明と同意が無い（2026-08-01 からの規則。PC の中だけの記録も対象） | 初回の「同意して始める」を別の PR で用意 |
+| 記録を始める前の説明と同意が無い（2026-08-01 からの規則。PC の中だけの記録も対象） | 初回の「同意して始める」を追加（押すまで記録しない。前から使っている人には、フォロワー数を記録するようになったことを一度だけ知らせる） |
 | コメントした人のフォロワー数を読むこと、公式イベントの番号を送ることが申告に無かった | `privacy.html` と理由文に追記済み |
 | scripting・webNavigation・tabs・sidePanel・offscreen の理由が昔の動きのままだった | 書き直し済み |
 | 「広告なし」と書きながら、他社アプリの応援動画の帯が出る設定だった | 帯を出さない設定に変更（`data/ouen-banner.json` の `show`） |
@@ -26,17 +26,11 @@
 
 ```
 No account or login is needed.
-1. Install, then open any public live stream, e.g. from https://live.nicovideo.jp/ or a YouTube live.
-2. Click the extension icon. The side panel shows recorded comments and top supporters.
-3. Click the pink button at the bottom right of the page to open the "venue" view.
-4. Paid report: click "マーケHTML" in the panel. It opens free for 14 days from first use; no code needed.
-Recorded data stays in chrome.storage / IndexedDB on this device.
-```
-
-「同意して始める」が入った版では、1 のあとに次の行を足す。
-
-```
-On the welcome page, read the notice and click "同意して始める" to start recording.
+1. On the welcome page after install, read the notice and click "同意して始める". Nothing is recorded before this.
+2. Open any public live stream, e.g. from https://live.nicovideo.jp/ or YouTube.
+3. Click the extension icon. The side panel shows recorded comments and top supporters.
+4. Click the pink button at the bottom right of the page to open the venue view.
+5. Paid report: click "マーケHTML" in the panel. It opens free for 14 days from first use; no code needed.
 ```
 
 ## 画像の撮り直し
@@ -57,7 +51,8 @@ xvfb-run -a node scripts/store-shots.mjs build/store-shots
 4. 公開中の版の manifest と、もう一度権限を比べる
 5. 公開されている `privacy.html` が最新か見る
 6. 古い版で更新の案内が出て、最新の版で出ないことを確かめる
-7. りんくに見せて OK をもらい、申請する
+7. ストアから入れた直後に「同意して始める」のページが開くことを確かめる（展開して読み込んだ版では開かない。CWS の下書きを「信頼できるテスター」で入れる）
+8. りんくに見せて OK をもらい、申請する
 
 `scripts/cws-publish.mjs` が使う API v1 は 2027-06-30 に止まる（2027-04-06 からは `acknowledgeDeprecation` が必須）。それまでに v2 へ移す。
 <https://developer.chrome.com/blog/cws-updates-dec-2026>

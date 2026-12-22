@@ -487,6 +487,7 @@ import {
   normalizeRecentCheerKeys
 } from '../lib/cheerPalette.js';
 import { EXTENSION_CHANGELOG } from '../lib/changelog.js';
+import { mountRecordingConsent } from './recordingConsentUi.js';
 import { wireWhatsNewNotice, applyLpChangelogLink, paintChangelogEntrySummary } from './whatsNewNoticeUi.js';
 import { wireUpdateReadyNotice } from './updateReadyNoticeUi.js';
 import { detectCommentKindnessNudge } from '../lib/commentKindnessNudge.js';
@@ -21358,6 +21359,7 @@ async function initPopup() {
     }
   }
   if (!INLINE_PASSIVE && !INLINE_EMBED_LIVEVIEW) void wireUpdateReadyNotice().catch(() => {});
+  if (!INLINE_PASSIVE && !INLINE_EMBED_LIVEVIEW) void mountRecordingConsent($('recordingConsent'), { onAgreed: safeRefresh }).catch(() => {});
   void wireWhatsNewNotice({ document, surfaceFlags: { embedWatch: INLINE_EMBED_WATCH, embedLiveView: INLINE_EMBED_LIVEVIEW, passive: INLINE_PASSIVE } }).catch(() => {});
 
   loadPopupFrameSettings((id) => $(id), document)

@@ -10,6 +10,7 @@
 //     (形を確かめ、取れなければ代わりの値)。配信していないチャンネルのページでは記録しない(つながない)。
 //   - Pusher のイベント名・項目名は公式の文書が無い。計器(yt_diag_kk_chat)で PC 実測して確かめる。
 
+import { isRecordingConsentPending } from '../../src/lib/recordingConsent.js';
 import { parseKickChannelFromUrl, parsePusherFrame, parseKickEvent, parseKickDeleted, parseKickTime } from '../../src/lib/kick/kickChatParse.js';
 import { startPageStallWatch } from '../../src/lib/stallTrace.js';
 import { isModerationCommandText } from '../../src/lib/moderationActions.js';
@@ -290,7 +291,7 @@ async function writeLateIconsNow() {
   if (!lateDirty) return;
   lateDirty = false;
   try {
-    if (!isExtensionContextAlive()) return;
+    if (!isExtensionContextAlive() || await isRecordingConsentPending()) return;
     // ほかのタブ(別のチャンネル)が書いた分を消さないよう、書く直前に読んで合わせる
     const old = (await chrome.storage.local.get(LATE_ICONS_KEY))?.[LATE_ICONS_KEY];
     const merged = mergeLiveIconStore(old, lateIcons, LATE_ICONS_MAX);
