@@ -405,11 +405,17 @@ export function weightOf(label) {
     //  この1行を "deepseek-v4"→3 より【前】に置く（ifは先勝ち）。他のCF勢の重みは変えない（"cloudflare" 全体ではなく狭く指定）。
     //  2026-10-28: 後継 cloudflare/deepseek-v4.1-flash（1017）に入れ替え。この判定は前方一致なので v4.1 にもそのまま効く。
     if (n.includes("cloudflare/deepseek-v4")) return 4;
+    // ★2026-12-22 昇格(3→2): さくらの2席。実会議 11/30・12/20 で FAILED ゼロ（7日以上空けた2回・scripts/council-promotion-check.mjs で判定）。
+    //  sakura/deepseek は下の "deepseek-v4"→3 に先に当たるので、この行はそれより【前】に置く（if は先勝ち）。
+    //  さくらは月3,000回の上限で 429 になる（課金なし）。429 は撤去・降格の理由にしない（恒久ルールどおり）。
+    if (n === "sakura/deepseek-v4.1-flash" || n === "sakura/qwen3.6-35b-a3b") return 2;
     if (n.includes("deepseek-v4")) return 3;
     // ★2026-11-18: さくらのAI Engine は新しいプロバイダなので全席を予備(3)から（恒久ルール3）。
     //  無償プランは月3,000回で超えると429で止まる（課金なし）・preview/ は予告なく変わる。
     //  昇格は7日以上空けた実会議2回でFAILEDゼロ。この行が無いと glm/kimi は既定の 1（主力）に落ちる。
     if (n.startsWith("sakura/")) return 3;
+    // ★2026-12-22: Kilo Gateway（新しいプロバイダ・鍵なしの無料モデル）も予備(3)から（恒久ルール3）。
+    if (n.startsWith("kilo/")) return 3;
     // ★2026-09-02 昇格(3→1): magistral-medium を lead 主力にする。
     //  実測(統括プロンプト・3回): magistral-medium 1745/2176/2496ms に対し、
     //  従来主力の nvidia/nemotron-3-ultra-550b は 23754/56588/25015ms＝**10〜25倍遅い**。
@@ -448,8 +454,9 @@ export function weightOf(label) {
     //  昇格条件: 7日以上空けた実会議2回で FAILED ゼロ（council-lineup.mjs の同エントリ参照）。
     // ★2026-12-05: Nemotron 3.5 Super を予備(3)→常連(2)へ昇格。実会議 11/05(3回)・11/30(1回) で FAILED ゼロ
     //  （7日以上空けた2回の条件を満たす）。12/05 の試験も 1/1 OK（3.8秒・750字）。Lightning は予備のまま。
-    if (n.includes("nemotron-3.5-super")) return 2;
-    if (n.includes("nemotron-3.5")) return 3;
+    // ★2026-12-22: Lightning も予備(3)→常連(2)へ昇格。実会議 11/30・12/20 で FAILED ゼロ（scripts/council-promotion-check.mjs）。
+    //  今日の試験も 1/1 OK（12.7秒）。これで nemotron-3.5 系は Super・Lightning とも 2。
+    if (n.includes("nemotron-3.5")) return 2;
     // ★2026-11-11: DiffusionGemma（NVIDIA 経由の新顔）も予備(3)から。label が "nvidia/..." なので下の "nvidia"→2 より前に置く。
     if (n.includes("diffusiongemma")) return 3;
     // ★2026-11-26: MiniMax M3.1 Flash（NVIDIA 経由の新顔）も予備(3)から。下の "nvidia"→2 より前に置く。
@@ -469,6 +476,9 @@ export function weightOf(label) {
     //  （恒久ルール3「新顔は予備から」の例外。経緯と実測は council-lineup.mjs の同日の注記）。
     //  狭く指定する: 3.1-flash-lite など他の gemini-3 系は予備(3)のまま（2026-11-29 に 3.8-flash から入れ替え）。
     if (n.includes("gemini-3.5-flash-lite")) return 1;
+    // ★2026-12-22 昇格(3→2): groq/gpt-oss-20b。実会議 11/05・11/30・12/20 で FAILED ゼロ（scripts/council-promotion-check.mjs）。
+    //  狭く指定する: cloudflare/gpt-oss-20b は 12/09 に FAILED があるので予備(3)のまま。
+    if (n === "groq/gpt-oss-20b") return 2;
     if (n.includes("gpt-oss-20b") || n.includes("gemini-3")) return 3;
     // ★2026-11-15: Gemini 4 世代も新顔なので予備(3)から（恒久ルール3）。この行が無いと末尾の既定 1（主力）に落ちる。
     if (n.includes("gemini-4")) return 3;

@@ -285,8 +285,12 @@ const PROBE_URL = {
   mistral: 'https://api.mistral.ai/v1/chat/completions',
   // 2026-11-18 追加: さくらのAI Engine（/models の一覧取得は無し＝カタログ照合はせず liveProbe だけで見る）。
   sakura: 'https://api.ai.sakura.ad.jp/v1/chat/completions',
+  // 2026-12-22 追加: Kilo Gateway（無料モデルは鍵なしで呼べる。カタログ照合はせず liveProbe だけで見る）。
+  kilo: 'https://api.kilo.ai/api/gateway/chat/completions',
 };
-const PROBE_KEY = { groq: G, nvidia: N, openrouter: O, cloudflare: CF, sambanova: SN, mistral: MI, sakura: process.env.SAKURA_AI_ENGINE_TOKEN };
+const PROBE_KEY = { groq: G, nvidia: N, openrouter: O, cloudflare: CF, sambanova: SN, mistral: MI, sakura: process.env.SAKURA_AI_ENGINE_TOKEN, kilo: process.env.KILO_API_KEY || '' };
+// 鍵が無くても呼べる経路。ここに無い経路で鍵が無ければ skip(no-key) にする。
+const KEYLESS_OK = new Set(['kilo']);
 
 // ★2026-09-23 追加: 遅いが健全なモデルを「疎通不能」と誤診しないための個別timeout。
 //  実損: 採用当日の nvidia/deepseek-v4.1-flash が「2日連続 The operation was aborted due to
@@ -318,10 +322,10 @@ async function probeModel(provider, modelId) {
     }
     const url = PROBE_URL[provider];
     const key = PROBE_KEY[provider];
-    if (!url || !key) return { status: 'skip(no-key)', ms: 0, snippet: '' };
+    if (!url || (!key && !KEYLESS_OK.has(provider))) return { status: 'skip(no-key)', ms: 0, snippet: '' };
     const r = await fetch(url, {
       method: 'POST', signal: AbortSignal.timeout(timeoutMs),
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+      headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: 'Bearer ' + key } : {}) },
       body: JSON.stringify({ model: modelId, messages: [{ role: 'user', content: 'hi' }], max_tokens: 8 }),
     });
     const ms = Date.now() - started;

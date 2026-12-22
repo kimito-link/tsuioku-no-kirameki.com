@@ -443,7 +443,10 @@ export const LINEUP = [
   //   - chat_template_kwargs.enable_thinking=false: 3/3 OK・32.1/50.6/62.3秒・本文802/734/967字。→ これで採用。
   //  遅いので timeoutMs 90000。weightOf に "minimax"→3 を足した（足さないと "nvidia"→2 に落ちる）。
   //  昇格条件: 7日以上空けた実会議2回で FAILED ゼロ。撤去条件: 404/410・402/403（課金の要求）。
-  { label: 'nvidia/minimax-m3.1-flash', provider: 'nvidia', rawId: 'minimaxai/minimax-m3.1-flash', apiModel: 'minimaxai/minimax-m3.1-flash', opts: { chat_template_kwargs: { enable_thinking: false } }, timeoutMs: 90000, requires: ['N'], liveProbe: true },
+  // ★2026-12-22 撤去: 実会議 12/20 で FAILED（出番2回とも失敗・成功0回）。12/22 の試験は一斉1回＋3回の 4/4 とも 120秒切れ（推論オフでも）。
+  //  410/402/404 ではないが、席に座るたびに 90秒待って落ちるだけ＝生きている席の邪魔。後の席は kilo/solar-mini-4.5（同じ generalist）。
+  //  旧: { label: 'nvidia/minimax-m3.1-flash', rawId/apiModel: 'minimaxai/minimax-m3.1-flash', opts: { chat_template_kwargs: { enable_thinking: false } }, timeoutMs: 90000 }（2026-11-26採用）
+  //  再採用の条件: 別の日の3回試験で 3/3 かつ 60秒以内。
   // ★2026-11-29 追加（implement の予備 weight3）: Poolside Laguna XS 2.1（NVIDIA の無料エンドポイント・コード特化）。
   //  implement は cloudflare/qwen2.5-coder-32b（w4）と sakura/kimi-k2.7-code（w3）の2席で、どちらも予備・別系譜を足す価値がある。
   //  Poolside は名簿のどの系譜とも違う。11/26 は NVIDIA の鍵切れ（403）で測れなかった候補。
@@ -970,6 +973,14 @@ export const LINEUP = [
   //  枠は sakura の他3席と共有（月3,000回・超えると429で止まり課金なし）。roleOf は "qwen3"→diverge。
   //  昇格条件: 7日以上空けた実会議2回で FAILED ゼロ。撤去条件: 一覧から消えた・402/403。
   { label: 'sakura/qwen3.6-35b-a3b', provider: 'sakura', rawId: 'preview/Qwen3.6-35B-A3B', apiModel: 'preview/Qwen3.6-35B-A3B', opts: { chat_template_kwargs: { enable_thinking: false } }, timeoutMs: 90000, requires: ['SK'], liveProbe: true },
+  // ★2026-12-22 追加（generalist の予備 weight3＝weightOf の "kilo/"→3）: Kilo Gateway の upstage/solar-mini-4-5-free。
+  //  名簿に無い系譜（Upstage・韓国）で、鍵なしで呼べる無料モデル（requires は空。KILO_API_KEY があれば付く）。
+  //  実測（りんくのPC・12/22・scripts/council-trial.mjs 本番条件 max_tokens 1600 / temperature 0.6・3回）:
+  //   3/3 OK・5.2/2.7/1.4秒・本文745/810/686字・結論→理由→懸念の形で答えた。推論オフの指定は不要。
+  //  同じ Kilo の nvidia/nemotron-3-ultra-550b-a55b:free も 6/6 OK だったが、名簿の nvidia・openrouter の nemotron-3-ultra と同じモデル＝足さない。
+  //  prime-intellect/intellect-4:free は 429×3＝見送り。
+  //  昇格条件: 7日以上空けた実会議2回で FAILED ゼロ。撤去条件: 404/410・402/403（課金の要求）・一覧から消えた。429 は撤去しない。
+  { label: 'kilo/solar-mini-4.5', provider: 'kilo', rawId: 'upstage/solar-mini-4-5-free', apiModel: 'upstage/solar-mini-4-5-free', opts: {}, timeoutMs: 90000, requires: [], liveProbe: true },
   // ★★2026-11-26 名簿の点検（会議メンバーを11/26時点の最新へ）。実測はすべて りんくのPC・scripts/council-trial.mjs
   //  （本番と同じ max_tokens 1600 / temperature 0.6。Gemini は maxOutputTokens 8192）。生データは同PCの作業フォルダの
   //  .artifacts/council-1126/trial-all.json・trial-3x.json（コミットしない）。
@@ -1003,6 +1014,32 @@ export const LINEUP = [
   //     11/23 以降に増えた :free は無い（最新は 11/13 の ling-3.2-flash）。nemotron-3.5-super-vl:free・lightning:free・nano-omni:free・ernie-5.5・flint・lfm-3 は本文0。
   //   - sambanova: gemma-4-31B-it は一斉試験で1回 200 だったが、続けて 402×3（支払い方法の登録を要求）。全モデル 402＝不採用（支払い登録はしない）。
 
+  // ★★2026-12-22 名簿の点検（会議メンバーを12/22時点の最新へ）。実測はすべて りんくのPC・scripts/council-trial.mjs（本番条件）。
+  //  生データは同PCの github/_scratch/council-1222/（trial-all・retry・trial-zen-kilo。コミットしない）。
+  //  名簿21体を一斉に1回: 19/21 OK。落ちたのは nvidia/minimax-m3.1-flash（120秒切れ）と gemini-4-hydrogen（503）。
+  //   3回の試し直し: minimax 0/3（全部120秒切れ）→ 撤去。hydrogen 2/3（13秒台・503×1）→ 撤去しない決まりのまま予備に据え置き。
+  //   410/402/404 は名簿に0件（410 は新顔の nvidia/mistral-large-4-1t-a52b＝12/15 に提供終了）。
+  //  入れ替え: nvidia/minimax-m3.1-flash → kilo/solar-mini-4.5（新しいプロバイダ・鍵なし・3/3）。席数21のまま。
+  //  昇格（scripts/council-promotion-check.mjs で council/auto の実会議を数えた。7日以上空けた2回で FAILED ゼロ）:
+  //   groq/gpt-oss-20b（3→2・11/05・11/30・12/20）・nvidia/nemotron-3.5-lightning（3→2・11/30・12/20）・
+  //   sakura/deepseek-v4.1-flash・sakura/qwen3.6-35b-a3b（3→2・11/30・12/20）。
+  //   cloudflare の4席も条件は満たすが、課金の経路なので予備(4)のまま（据え置きの決まり）。cloudflare/gpt-oss-20b は 12/09 の失敗があり対象外。
+  //  宿題(a) cloudflare/gpt-oss-20b の reasoning-only（12/09・reasoning_len=88）: 同じ形の問いで 15/15 OK・再現せず。
+  //   max_tokens は入力を数えない・途中で切れても CF は本文を返す、を実測で確かめた。88字しか推論が返らずに上限1600を使い切った＝
+  //   本文にも推論にも出ない所でトークンが消えている。同じ朝に同じ席が 60秒切れもしており、CF 側の一時的な不調の可能性が高い。
+  //   直したこと: meeting.mjs の失敗文に out_tokens（実際に使った出力トークン数）と max_tokens を足した。次に起きたら
+  //   「上限まで使ったのか・途中で止まったのか」が記録だけで分かる。参考: 成功時も 1079〜1517/1600 トークン使っており、余裕は少ない。
+  //  宿題(b) カタログの「取得失敗: {}」: 200 以外を例外にしていなかったため、失敗が無くても {} と出て、本当の失敗は見えなかった。
+  //   council-trial.mjs で 200 以外を「社名: HTTP 番号 本文」で出すようにした。
+  //  見送り（理由つき）:
+  //   - Qwen4-35B-A3B・MiniMax M4・GLM 5.4: どの /models にも無い（GLM は 5.3 系だけ）。
+  //   - OpenCode Zen の *-free 5つ: 全部 429「Free models work in OpenCode; subscribe」＝API からは使えない。
+  //   - Z.ai GLM-4.7-Flash: このPCに鍵なしで見送り。Cohere は試用鍵が商用不可＝使わない。
+  //   - gemini-3.1-flash-lite（3/3・2秒）・gemini-4-helium（2/3・20〜31秒）・nvidia/nemotron-3-nano-omni（推論オフ 3/3・7〜8秒）:
+  //     generalist は足りている（12/14 と同じ判断）。
+  //   - Cloudflare の新顔（phonellm-mini-alpha-2・inkling-2-small・deepseek-v4.1-flash-1214・glm-4.7-flash・llama-4-scout・granite 等）は課金の経路＝席を増やさない。
+  //   - mistral/codestral-2508・latest: OK だが 12/14 と同じ理由で戻さない。sambanova は全部 402・503。
+  //   - openrouter の :free 新顔: 本文0（flint・lfm-3・nemotron-3.5 系）か 429（glm-5.3・gemma-4・intellect-4）。
   // ★★2026-12-14 名簿の点検（会議メンバーを12/14時点の最新へ）。実測はすべて りんくのPC・scripts/council-trial.mjs（本番条件）。
   //  生データは同PCの github/_scratch/council-1214/（trial-all・trial-retry。コミットしない）。
   //  名簿21体を一斉に1回: 20/21 OK。落ちたのは gemini-3.5-flash-lite の 503（試し直し 3回で 2/3・2.4〜8.2秒＝撤去しない決まりのまま主力に据え置き）。
