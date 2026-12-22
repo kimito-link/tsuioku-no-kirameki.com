@@ -341,10 +341,10 @@ export function venuePickupTopClearOf(top, height, box, floor, minTop = 20) {
   const full = height + 20; // 尻尾(::before bottom:-20px)まで
   const gap = 4;
   if (!(height > 0) || !(box.bottom > box.top) || top + full + gap <= box.top || top >= box.bottom) return top;
-  const above = Math.round(box.top - full - gap);
-  if (above >= minTop) return above;
-  const below = Math.round(box.bottom + gap);
-  if (below + full <= floor) return below;
+  // 入るかは背の高い形(人数の行が付くと 85px)で決める。今の高さで決めると、発言が替わるたびに上と下を行き来した
+  const room = Math.max(height, 85) + 20 + gap;
+  if (box.top - room >= minTop) return Math.round(box.top - full - gap);
+  if (box.bottom + room <= floor) return Math.round(box.bottom + gap);
   const hidden = (/** @type {number} */ t) => Math.min(t + full, box.bottom) - Math.max(t, box.top);
   return hidden(minTop) < hidden(top) ? minTop : top;
 }
