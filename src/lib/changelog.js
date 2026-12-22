@@ -22,6 +22,16 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2558',
+    date: '2026-12-23',
+    summary: '応援者CSVで、まだ分からない数を0と書きません',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      'レポートとマーケ分析の応援者の「CSV をダウンロード」で、フォロワー数・フォロー数・レベル・取得時刻をまだ取っていない人が 0 と並んでいたのを、空欄にしました',
+      '本当に 0 の人と区別できるので、表計算で並べ替えや平均を出しても、取れていない人が 0 として混ざりません',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2557',
     date: '2026-12-23',
     summary: 'PICK UP が会場の席に重ならなくなりました',
@@ -272,16 +282,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       '横の欄の小さすぎた文字(8〜9px)を読める大きさにそろえました',
       '横の欄の「ゆっくり上へ」などのボタンは狭い窓で2行に並び、文字が大きくなりました',
       '状態ページの長い URL とコメビュの接続中の案内が窓からはみ出さないようにしました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2538',
-    date: '2026-12-20',
-    summary: '会場の顔がちかちかしにくくなりました',
-    items: Object.freeze([
-      'PICK UP の顔が、同じ人の発言のたびに仮の絵と行き来しなくなりました',
-      '応援の段の顔が、読み込みのたびに大きくなったり小さくなったりしなくなりました',
-      '応援者トップの影響力の数字を、顔の右下に重ねて出すようにしました',
     ]),
   })
 ]);

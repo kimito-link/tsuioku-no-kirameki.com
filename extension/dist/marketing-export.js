@@ -1774,7 +1774,9 @@ ${sampleNote}`}function commenterFollowSegmentCardsHtml(analytics){let segments=
     if((k===61||k===43||k===45||k===64||k===9||k===13)&&!/^-?[0-9]+([.][0-9]+)?$/.test(s))s="'"+s;
     return /[",\\r\\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
   }
+  // \u53D6\u308C\u3066\u3044\u306A\u3044\u6570\u306F\u7A7A\u6B04\u306B\u3059\u308B(Number('') \u306F 0 \u306A\u306E\u3067\u5148\u306B\u5F3E\u304F)\u3002lib \u306E buildCommenterFollowCsvRows \u3068\u540C\u3058\u6C7A\u307E\u308A
   function toInt(value){
+    if(value===undefined||value===null||value==='')return '';
     var n=Number(value);
     return Number.isFinite(n)&&n>=0?Math.floor(n):'';
   }
@@ -1785,10 +1787,10 @@ ${sampleNote}`}function commenterFollowSegmentCardsHtml(analytics){let segments=
     return {
       userId:userId,
       nickname:String(first([src.nickname,follow.nickname])),
-      commentCount:toInt(first([src.count,src.commentCount,follow.commentCount])),
+      commentCount:toInt(first([src.count,src.commentCount,follow.commentCount]))||0,
       followerCount:toInt(first([src.followerCount,follow.followerCount])),
       followeeCount:toInt(first([src.followeeCount,follow.followeeCount])),
-      userLevel:toInt(first([src.userLevel,src.level,follow.userLevel,follow.level])),
+      userLevel:toInt(first([src.userLevel,src.level,follow.userLevel,follow.level]))||'',
       isPremium:first([src.isPremium,follow.isPremium]),
       accountStatus:toInt(src.accountStatus),
       firstAt:toInt(src.firstAt),
