@@ -20,11 +20,12 @@ for (const path of ['popup.html?inline=1&dock=sidepanel', 'yt-sidepanel.html']) 
       await page.setViewportSize(viewport);
       await page.goto(`chrome-extension://${new URL(sw.url()).hostname}/${path}`, { waitUntil: 'load' });
       await expect(top).toBeAttached({ timeout: 15_000 });
-      // 記録の無い画面は短いので、中身の長さは試験側で足す
+      // 記録の無い画面は短いので、中身の長さは試験側で足す。先頭に置くのは、カーソルの下に
+      // 書く欄などの「中が流れる欄」が来ると、そちらがホイールを受けて位置が文字幅しだいで変わるため
       await main.evaluate((el) => {
         const filler = document.createElement('div');
         filler.style.cssText = 'height:3000px;flex:none';
-        el.append(filler);
+        el.prepend(filler);
       });
       await expect(top).toBeHidden();
       await testInfo.attach(`${viewport.width}-top`, { body: await page.screenshot(), contentType: 'image/png' });
