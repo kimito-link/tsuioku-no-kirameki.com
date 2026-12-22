@@ -12,7 +12,7 @@ import { POP_OTHER_LIVE_MESSAGE, POP_SPLIT_CLASS, POP_SPLIT_COMPOSE_CLASS, POP_S
  */
 export function wireVenueSplit(doc, popLive) {
   const win = doc.defaultView;
-  const anchor = doc.getElementById('topSupportRankStrip');
+  const anchor = doc.getElementById('liveStatCards');
   if (!win || win.parent === win || !anchor) return () => {};
   const style = doc.createElement('style');
   style.textContent = POP_SPLIT_CSS;
@@ -25,6 +25,7 @@ export function wireVenueSplit(doc, popLive) {
   const button = doc.createElement('button');
   button.type = 'button';
   row.append(text, button);
+  // 数字の上。下に置くと、カードの多いサービス(YouTube 等)で最初の画面に入らない。
   anchor.before(row);
 
   /** @type {import('../../lib/panelPresence.js').VenuePresence} */

@@ -79,6 +79,8 @@ test('両方出すと分担し、会場を閉じる・しまうと POP に全部
   await expect(page.locator('.nlsb-topbar-official')).toBeHidden();
   await expect(pop.locator('#composeQuickOpenBtn')).toBeHidden();
   await expect(splitRow).toContainText('順位・席・発言欄は会場に出ています');
+  // どこへ移ったかの1行は、数字より上(カードの多いサービスでも最初の画面に入る)
+  expect((await splitRow.boundingBox()).y).toBeLessThan((await pop.locator('#liveStatCards').boundingBox()).y);
   expect(await popOnly.marketing.boundingBox()).toEqual(marketingAt);
   await shot(panel, 'both-pop');
   await shot(page, 'both-venue');

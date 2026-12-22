@@ -91,7 +91,7 @@ export const POP_SPLIT_CSS = `
     bottom: calc(var(--lv-dock-h, 0px) + 16px);
   }
   #${POP_SPLIT_ROW_ID} {
-    grid-column: 1 / -1;
+    margin-bottom: 8px;
     display: flex;
     align-items: center;
     justify-content: space-between;
