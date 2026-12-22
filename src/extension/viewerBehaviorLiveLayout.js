@@ -4,6 +4,14 @@
  */
 import { paintStoryUserLaneDomFilled } from './story/renderStoryUserLaneDom.js';
 import { stampStoryLaneInfluence, updateStoryLaneInfluenceCache } from './popup/influenceLane.js';
+import { setVideoInfluenceOf } from '../lib/videoWatch/videoReplyAuthor.js';
+
+// 動画の横の欄の席・返信した人の名前にも、顔と同じ控えから人数を付ける
+setVideoInfluenceOf((/** @type {unknown} */ person) => {
+  const row = /** @type {{ entry: unknown, influenceLabel?: string, influenceGold?: boolean }} */ ({ entry: person });
+  stampStoryLaneInfluence([row], '');
+  return row.influenceLabel ? { label: row.influenceLabel, gold: row.influenceGold === true } : null;
+});
 import { INFLUENCE_CACHE_KEY, copyPersonIdentityFields } from '../lib/influentialViewer.js';
 import { createVenueStatStrip } from '../lib/venueStatStrip.js';
 import { ATMOSPHERE_LIVE_PANEL_LIGHT_CLASS, ensureAtmosphereCompactStyle, ensureAtmosphereHost, paintAtmosphereHost } from '../lib/atmosphereBalanceRender.js';

@@ -279,6 +279,7 @@ function renderThanks(data, ctx) {
       if (it.likeCount != null) tags.push(tag(`いいね ${Number(it.likeCount).toLocaleString('ja-JP')}`));
       if (it.replyCount === 0) tags.push(tag('返信 0（画面に見えている範囲）', 'mute'));
       if (it.giftLabel) tags.push(tag(it.giftLabel, 'gold'));
+      if (it.followerLabel) tags.push(tag(it.followerLabel));
       if (it.kind === 'first') tags.push(tag('この配信が初めて', 'teal'));
       if (it.returning) tags.push(tag('以前の配信でもコメント', 'teal'));
       return `<div class="mkt-op-comment"><div class="mkt-op-person">${avHtml(it, ctx)}<div>
@@ -302,7 +303,7 @@ function renderWho(data, ctx) {
         returning
           .map(
             (p) =>
-              `<div class="mkt-op-who">${avHtml(p, ctx)}<div><div class="mkt-op-name">${escapeHtml(ctx.displayName(p))}</div><div class="mkt-op-meta">過去 ${Number(p.pastBroadcasts || 0).toLocaleString('ja-JP')}配信・今回 ${Number(p.commentCount || 0).toLocaleString('ja-JP')}件</div></div></div>`,
+              `<div class="mkt-op-who">${avHtml(p, ctx)}<div><div class="mkt-op-name">${escapeHtml(ctx.displayName(p))}</div><div class="mkt-op-meta">過去 ${Number(p.pastBroadcasts || 0).toLocaleString('ja-JP')}配信・今回 ${Number(p.commentCount || 0).toLocaleString('ja-JP')}件${p.followerLabel ? `・${escapeHtml(p.followerLabel)}` : ''}</div></div></div>`,
           )
           .join('')
       }${Number(data.returningCount) > returning.length ? `<p class="mkt-note">ほか ${(Number(data.returningCount) - returning.length).toLocaleString('ja-JP')}人は表の続きにあります。</p>` : ''}</div>`
@@ -338,7 +339,7 @@ function renderMissed(data, ctx) {
   const cards = rows
     .map(
       (p) =>
-        `<div class="mkt-op-who">${avHtml(p, ctx)}<div><div class="mkt-op-name">${escapeHtml(ctx.displayName(p))}</div><div class="mkt-op-meta">過去 ${Number(p.pastBroadcasts || 0).toLocaleString('ja-JP')}配信で ${Number(p.pastComments || 0).toLocaleString('ja-JP')}件${p.lastSeenText ? `・最後は ${escapeHtml(p.lastSeenText)}` : ''}</div></div></div>`,
+        `<div class="mkt-op-who">${avHtml(p, ctx)}<div><div class="mkt-op-name">${escapeHtml(ctx.displayName(p))}</div><div class="mkt-op-meta">過去 ${Number(p.pastBroadcasts || 0).toLocaleString('ja-JP')}配信で ${Number(p.pastComments || 0).toLocaleString('ja-JP')}件${p.lastSeenText ? `・最後は ${escapeHtml(p.lastSeenText)}` : ''}${p.followerLabel ? `・${escapeHtml(p.followerLabel)}` : ''}</div></div></div>`,
     )
     .join('');
   const more = total > rows.length ? `<p class="mkt-note">ほか ${(total - rows.length).toLocaleString('ja-JP')}人。</p>` : '';

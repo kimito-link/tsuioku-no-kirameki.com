@@ -986,7 +986,7 @@ import { wireVoiceVolumeSlider } from './popup/wireVoiceVolumeSlider.js';
 import { wireVoiceGpuTip } from './popup/wireVoiceGpuTip.js';
 import { wireVoiceNarrowSelect } from './popup/wireVoiceNarrowSelect.js';
 import { wireVoiceQualitySelect } from './popup/wireVoiceQualitySelect.js';
-import { wireVoiceChorusToggle } from './popup/wireVoiceChorusToggle.js'; import { stampStoryLaneInfluence, startInfluenceMarkWatch, wireInfluenceAnnounce } from './popup/influenceLane.js'; import { scheduleInfluenceRead } from './influenceCacheClient.js';
+import { wireVoiceChorusToggle } from './popup/wireVoiceChorusToggle.js'; import { stampStoryLaneInfluence, startInfluenceMarkWatch, wireInfluenceAnnounce } from './popup/influenceLane.js'; import { scheduleInfluenceRead } from './influenceCacheClient.js'; import { setVideoInfluenceOf } from '../lib/videoWatch/videoReplyAuthor.js';
 import { wireVoiceSkipSymbolsToggle } from './popup/wireVoiceSkipSymbolsToggle.js';
 import {
   applyPopupFrameFallback,
@@ -10220,6 +10220,9 @@ function influenceMarkOfEntry(entry) {
   stampStoryLaneInfluence([row], STORY_SOURCE_STATE.liveId);
   return row.influenceLabel ? { label: row.influenceLabel, gold: row.influenceGold === true } : null;
 }
+
+// 動画の席・返信者の名前の横にも同じ札(人数の控えはこの画面が持つ)
+setVideoInfluenceOf(influenceMarkOfEntry);
 
 /**
  * 鏡から描くレーンにも、主の描画と同じく札を付ける。

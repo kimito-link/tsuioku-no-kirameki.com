@@ -238,6 +238,11 @@ export function createVenueInfluenceMark(hooks) {
     },
     /** タップした人の人数。控えに無ければ null。 */
     markFor,
+    /** 席の人を uid から引いた人数(席の本人の欄を優先)。 @param {unknown} uid */
+    markForUid(uid) {
+      const id = String(uid || '');
+      return id ? markFor(entryForSpeech(id) || { userId: id, channelId: id }) : null;
+    },
     /** @param {unknown} uid */
     noteSpeechUid(uid) {
       speechUid = String(uid || '');
@@ -371,13 +376,23 @@ export function venueSpeechCountHtml(uid) {
 }
 
 /**
+ * 控えにある、その人の人数の札。無ければ null。
+ * @param {unknown} entry
+ * @returns {{ label: string, gold: boolean } | null}
+ */
+export function venueInfluenceMarkFor(entry) {
+  if (typeof entry === 'string') return venueMark().markForUid(entry);
+  return entry && typeof entry === 'object' ? venueMark().markFor(entry) : null;
+}
+
+/**
  * PICK UP の名前の横に、その人の人数を出す(無ければ消す)。
  * @param {HTMLElement | null | undefined} nameEl
  * @param {unknown} entry
  */
 export function markVenuePickup(nameEl, entry) {
   if (!nameEl || !nameEl.parentElement) return;
-  const mark = entry && typeof entry === 'object' ? venueMark().markFor(entry) : null;
+  const mark = venueInfluenceMarkFor(entry);
   let el = nameEl.nextElementSibling?.classList.contains('nlsb-speech-count') ? /** @type {HTMLElement} */ (nameEl.nextElementSibling) : null;
   if (!mark) {
     if (el) el.remove();
