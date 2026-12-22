@@ -117,9 +117,10 @@ for (const [name, width, height] of SIZES) {
       await expect(venue.locator('.v-feed')).toContainText('こんにちは');
     }
     await expect(venue.getByRole('link', { name: '映像を開く' })).toHaveAttribute('href', `https://live.nicovideo.jp/watch/${LV}`);
-    await venue.getByRole('button', { name: '会場を閉じる' }).click();
+    await venue.getByRole('button', { name: '数字と順位' }).click();
     await expect(venue).toBeHidden();
-    await page.getByRole('button', { name: '会場を開く' }).click();
+    await expect(page.getByRole('heading', { name: '数字と順位' })).toBeVisible();
+    await page.getByRole('button', { name: '会場へ' }).click();
     await expect(venue).toBeVisible();
     expect(errors).toEqual([]);
   });

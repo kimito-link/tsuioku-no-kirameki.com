@@ -69,6 +69,7 @@ const STYLE = `
 #lvWebVenue .v-title>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #lvWebVenue .v-status{font-size:12px;font-weight:400;opacity:.8}
 #lvWebVenue .v-close{width:44px;height:44px;border-radius:22px;border:0;background:rgb(255 255 255 / 15%);color:#fff;font-size:18px}
+#lvWebVenue .v-close.v-close--text{flex:none;width:auto;padding:0 14px;font-size:14px;font-weight:700}
 #lvWebVenue .v-boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:0 12px;padding:6px 12px 0}
 #lvWebVenue .v-board{display:flex;align-items:center;gap:8px;min-width:0}
 #lvWebVenue .v-board h2{flex:0 0 56px;margin:0;color:#f3d27a;font-size:12px;line-height:1.3;white-space:pre}
@@ -224,6 +225,7 @@ function setFace(img, src, seat) {
  * 題・映像の URL・操作。
  * @typedef {{ title?: string, watchUrl?: string, onBlock?: () => void,
  *   giftSound?: (tier: string) => void,
+ *   closeLabel?: string,
  *   voice?: { isOn: () => boolean, toggle: () => unknown, onChange: (f: () => void) => void,
  *     tryVoice?: (uid: string) => void, changeVoice?: (uid: string) => void, isMuted?: (uid: string) => boolean, setMuted?: (uid: string, muted: boolean) => void } | null }} VenueInfo
  * つながり具合。waiting = コメントがまだ無いときに出す文。
@@ -578,7 +580,10 @@ export function createPhoneVenue() {
     el.name.textContent = info.title || '会場';
     el.status.textContent = [people?.size ? `会場参加者 ${people.size}人` : '', status.text].filter(Boolean).join('・');
     el.list.setAttribute('aria-pressed', String(root.hasAttribute('data-feed')));
-    const { voice, watchUrl, onBlock } = info;
+    const { voice, watchUrl, onBlock, closeLabel } = info;
+    el.close.textContent = closeLabel || '✕';
+    el.close.classList.toggle('v-close--text', Boolean(closeLabel));
+    el.close.setAttribute('aria-label', closeLabel || '会場を閉じる');
     el.watch.hidden = !watchUrl;
     el.tip.hidden = !watchUrl;
     if (watchUrl) el.watch.setAttribute('href', watchUrl);
@@ -785,9 +790,8 @@ export function createPhoneVenue() {
     const close = document.createElement('button');
     close.type = 'button';
     close.className = 'v-close';
-    close.textContent = '✕';
-    close.setAttribute('aria-label', '会場を閉じる');
     close.addEventListener('click', () => api.close());
+    el.close = close;
     head.append(title, close);
     ensureAtmosphereCompactStyle(document);
     atmEl = document.createElement('div');

@@ -359,7 +359,6 @@ export function mountDirectComments(a) {
   box.setAttribute('aria-label', 'コメント(このアプリが直接受け取ります)');
   box.innerHTML =
     '<div class="direct-head"><button type="button" class="btn" data-direct-toggle>💬 コメントを流す</button>' +
-    '<button type="button" class="btn" data-direct-venue hidden>会場を開く</button>' +
     '<button type="button" class="btn" data-direct-voice hidden>🗣 読み上げ</button>' +
     '<button type="button" class="btn" data-direct-block aria-label="見たくない人を隠す・報告する">🚩</button></div>' +
     '<p class="direct-state" aria-live="polite"></p><ol class="direct-list"></ol>';
@@ -501,9 +500,6 @@ export function mountDirectComments(a) {
     openVenue(v) {
       venue = v;
       voice?.onByDefault(); // 拡張の会場と同じく、開いたら読み上げる(前に自分で切った人は切れたまま)
-      const btn = /** @type {HTMLButtonElement} */ (box.querySelector('[data-direct-venue]'));
-      btn.hidden = false;
-      btn.addEventListener('click', () => { voice?.wake(); v.open(); });
       v.setInfo({ watchUrl: `https://live.nicovideo.jp/watch/${a.lv}`, voice, onBlock: openBlock });
       if (voice) {
         // 読み上げ中は、声が鳴った瞬間にその人の吹き出しを出す。

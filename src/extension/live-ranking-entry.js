@@ -302,7 +302,7 @@ function renderHead(l, rankNo, capturedAt, nowMs) {
     : '';
   return `<div class="live__head">${shot}<div class="live__info"><div class="streamer">${iconHtml}${nameHtml}${toTotal}</div>`
     + `<h2><a href="${esc(wurl)}" target="_blank" rel="noopener noreferrer">${esc(l.title || l.liveId)}</a></h2>`
-    + `${times}${urlHtml}${CAN_OPEN_VENUE && !ended ? `<a class="btn btn--primary" href="/live?lv=${esc(l.liveId)}">会場を開く</a>` : ''}</div>${nowHtml}</div>`;
+    + `${times}${urlHtml}${CAN_OPEN_VENUE && !ended && l.liveId !== PINNED_LV ? `<a class="btn btn--primary" href="/live?lv=${esc(l.liveId)}">会場を開く</a>` : ''}</div>${nowHtml}</div>`;
 }
 
 /** @param {any} data /api/live-ranking の応答 */
