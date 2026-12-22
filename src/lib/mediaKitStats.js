@@ -35,6 +35,19 @@ function subtractRecordedBefore(count, before) {
   return count == null ? null : Math.max(0, count - before);
 }
 
+/**
+ * 手元で記録した視聴者のコメント数。来場のお知らせ・応援の行・配信者本人は入れない(HTML レポート・マーケと同じ数え方)。
+ *   記録の行の viewerCommentCount はその番組だけの数。無い古い行は、読めた配信はコメントを数え直した値、
+ *   読めない配信は保存件数(お知らせも入る)を使う。
+ * @param {{ liveId: string, rows: MediaKitSummaryRow[], recordedBefore: number }} live
+ * @param {Record<string, number>|undefined} countByLive
+ */
+function recordedViewerComments(live, countByLive) {
+  return resolveMaxSeenCumulativeCount({ recordedCounts: live.rows.map((r) => r.viewerCommentCount) })
+    ?? countByLive?.[live.liveId]
+    ?? subtractRecordedBefore(resolveMaxSeenCumulativeCount({ recordedCounts: live.rows.map((r) => r.commentStorageCount) }), live.recordedBefore);
+}
+
 /** @param {unknown} value */
 function positiveTimestamp(value) {
   const n = Number(value);
@@ -57,6 +70,7 @@ function average(values) {
  *   liveId?: unknown,
  *   capturedAt?: unknown,
  *   commentStorageCount?: unknown,
+ *   viewerCommentCount?: unknown,
  *   uniqueKnownCommenters?: unknown,
  *   peakConcurrentEstimate?: unknown,
  *   officialCommentCount?: unknown,
@@ -184,6 +198,7 @@ function giftEventsForLive(giftEventsByLive, liveId) {
  *   summaryRows?: MediaKitSummaryRow[],
  *   profileSnapshots?: MediaKitProfileSnapshot[],
  *   giftEventsByLive?: Record<string, unknown[]>|Map<string, unknown[]>,
+ *   viewerCommentCountByLive?: Record<string, number>,
  *   nowMs?: number,
  *   windowsDays?: number[],
  *   followerSamples?: unknown[],
@@ -294,7 +309,7 @@ export function buildMediaKitStats(input = {}) {
       //   (HTML レポート・マーケと同じ resolveOfficialCommentCount.js の決まり)
       const comments = resolveBroadcastCommentCount({
         officialCount: resolveBroadcastOfficialCommentCount({ recordedCounts: live.rows.map((r) => r.officialCommentCount) }),
-        recordedCount: subtractRecordedBefore(resolveMaxSeenCumulativeCount({ recordedCounts: live.rows.map((r) => r.commentStorageCount) }), live.recordedBefore)
+        recordedCount: recordedViewerComments(live, input.viewerCommentCountByLive)
       });
       if (comments != null) commentValues.push(comments);
 

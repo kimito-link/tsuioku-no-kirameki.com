@@ -318,6 +318,7 @@ export async function maybeFlushBroadcastSessionSummarySample(input) {
     watchUrl: String(input.watchUrl || '').trim(),
     recording: Boolean(input.recording),
     commentStorageCount: comments.length,
+    viewerCommentCount: st.totalComments,
     uniqueKnownCommenters: st.uniqueKnownUserIds,
     giftUserCount,
     peakConcurrentEstimate: peakConcurrentEstimateFromSnapshot(snap),

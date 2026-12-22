@@ -22,6 +22,7 @@ export const BROADCAST_SUMMARY_MAX_PER_LIVE = 720;
  *   watchUrl: string,
  *   recording: boolean,
  *   commentStorageCount: number,
+ *   viewerCommentCount?: number,
  *   uniqueKnownCommenters: number,
  *   giftUserCount: number,
  *   peakConcurrentEstimate: number|null,

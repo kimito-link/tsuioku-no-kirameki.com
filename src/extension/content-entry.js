@@ -514,6 +514,7 @@ import {
 import { summarizeOfficialCommentHistory } from '../lib/officialStatsWindow.js';
 import { buildWatchSnapshotOfficialFields } from '../lib/watchSnapshotOfficialFields.js';
 import { watchProgramPointsSnapshotFields } from '../lib/resolveOfficialPoints.js';
+import { resolveSnapshotVisitorCount } from '../lib/resolveVisitorCount.js';
 import { mergeUserIdForEnrichment } from '../lib/userIdPreference.js';
 import {
   COMMENT_INGEST_SOURCE,
@@ -880,9 +881,13 @@ function recordedCountForDisplay(lid) {
   const gated = resolveMonotonicCommentCountForLive(
     _recordedDisplayMonotonicByLive,
     lid,
-    observedRecordedCommentCount
+    recordedCountWithStored()
   );
-  return typeof gated === 'number' ? gated : observedRecordedCommentCount;
+  return typeof gated === 'number' ? gated : recordedCountWithStored();
+}
+/** いまの件数と、開いた時に読んだ保存済みの件数の大きい方。 */
+function recordedCountWithStored() {
+  return Math.max(Number(observedRecordedCommentCount) || 0, _storedRecordCount);
 }
 /** WebSocket schedule メッセージから取得した配信開始時刻 (epoch ms) */
 /** @type {number|null} */
@@ -2274,6 +2279,8 @@ function resetOfficialStatsState() {
 function resetOfficialCommentSamplingState() {
   officialCommentHistory.length = 0;
   observedRecordedCommentCount = 0;
+  _storedCountLoadedLiveId = '';
+  _storedRecordCount = 0;
   _lastPanelSummaryRecordedWritten = -1;
   // v0.1.804: 表示用の単調ゲート(per-live Map)は【ここでは消さない】。この関数は recording の
   //   手動 OFF/ON(KEY_RECORDING→OFF)でも呼ばれるため、ここで Map を消すと同一配信のトグルで
@@ -9466,6 +9473,12 @@ function collectWatchPageSnapshot() {
       parseViewerCountFromSnapshotMetas(metas);
     if (viewerCountFromDom != null) viewerCountSource = 'dom';
   }
+  // 埋め込みの値はページを開いた時のまま増えないので、番組統計メニューのいまの値と大きい方(横の欄と同じ決まり)
+  const visitorsNow = resolveSnapshotVisitorCount({ viewerCountFromDom }, lastOfficialEventDomBundle?.programStats);
+  if (visitorsNow !== viewerCountFromDom) {
+    viewerCountFromDom = visitorsNow;
+    viewerCountSource = 'dom';
+  }
 
   const _debug = {};
   try {
@@ -11326,6 +11339,7 @@ function buildPanelSummaryPayloadForCurrentLive(nowMs = Date.now()) {
       /* no-op */
     }
   }
+  viewerCountFromDom = resolveSnapshotVisitorCount({ viewerCountFromDom }, lastOfficialEventDomBundle?.programStats);
   const recentActive = countRecentActiveUsers(activeUserTimestamps, nowMs);
   const streamAgeMin = resolvePanelSummaryStreamAgeMin(nowMs);
   const officialCommentSummary = summarizeOfficialCommentHistory({
@@ -11452,12 +11466,44 @@ function resolvePanelSummaryStreamAgeMin(nowMs) {
   return null;
 }
 
+/** 保存済みの件数を読み終えた配信(1配信につき1回だけ読む)。 */
+let _storedCountLoadedLiveId = '';
+/** その件数。画面に出す件数の下限にだけ使う(重複の判定や保存の計算に使う observedRecordedCommentCount には足さない)。 */
+let _storedRecordCount = 0;
+
+/**
+ * この配信の保存済みの件数を、サマリを書く前に読み込む(インデックスとテールだけ。コメント本体は読まない)。
+ * 件数は新しいコメントが届くまで復元されず、終わった番組を開き直すと正しい件数の上に「記録 0 件」を書いていた。
+ * @returns {Promise<boolean>} false=読めなかった(0 で上書きしないよう、呼び出し側は今回は書かない)
+ */
+async function loadStoredRecordCountOnce() {
+  const lid = String(liveId || '').trim().toLowerCase();
+  if (_storedCountLoadedLiveId === lid) return !!lid;
+  const bag = await chunkGetMany([chunkIndexKey(lid), tailStorageKey(lid)]).catch((err) => {
+    if (err === STORAGE_OP_TIMED_OUT) return null;
+    throw err;
+  });
+  if (!bag || String(liveId || '').trim().toLowerCase() !== lid) return false; // 読む間に配信が替わった
+  _storedCountLoadedLiveId = lid;
+  const idx = bag[chunkIndexKey(lid)];
+  _storedRecordCount = (isChunkIndex(idx, lid) ? Number(/** @type {any} */ (idx).total) || 0 : 0)
+    + countRecordRows(bag[tailStorageKey(lid)]);
+  return true;
+}
+
+/** 配信が決まったら、保存済みの件数を1回だけサマリへ出す(新しいコメントを待たない)。4秒ごとに呼ばれ、済んでいれば何もしない。 */
+function showStoredRecordCountForCurrentLive() {
+  if (_storedCountLoadedLiveId === String(liveId || '').trim().toLowerCase()) return;
+  void persistPanelLiveSummaryIfDue(true);
+}
+
 /**
  * @param {boolean} [force]
  */
 async function persistPanelLiveSummaryIfDue(force = false) {
   const now = Date.now();
   if (!force && now - _lastPanelSummaryWriteAt < PANEL_SUMMARY_WRITE_MIN_MS) return;
+  if (!(await loadStoredRecordCountOnce())) return;
   const payload = buildPanelSummaryPayloadForCurrentLive(now);
   if (!payload) return;
   _lastPanelSummaryWriteAt = now;
@@ -12165,10 +12211,9 @@ function maybeRunRecordingStallWatchdog() {
     _wdRecordedGrowthAt = now;
   }
   if (official != null && official > _wdLastOfficial) {
+    // 最初に読めた値は「増えた」に数えない(終わった番組を開いただけで「記録の停止を検知」と出ていた)。
+    if (_wdLastOfficial >= 0) _wdOfficialGrowthAt = now;
     _wdLastOfficial = official;
-    _wdOfficialGrowthAt = now;
-  } else if (_wdOfficialGrowthAt === 0 && official != null) {
-    _wdOfficialGrowthAt = now;
   }
 
   // ⚠️バックフィル（過去ログ取り込み）中は黙らせる（2026-06-01 実機回帰の真因）:
@@ -12184,7 +12229,7 @@ function maybeRunRecordingStallWatchdog() {
   const verdict = evaluateRecordingStall({
     recording,
     officialCount: official,
-    recordedCount: recorded,
+    recordedCount: recordedCountWithStored(),
     lastRecordedGrowthAtMs: _wdRecordedGrowthAt,
     lastOfficialGrowthAtMs: _wdOfficialGrowthAt,
     nowMs: now
@@ -12230,7 +12275,7 @@ function maybeRunRecordingStallWatchdog() {
           ...(liveId ? { liveId } : {}),
           reason: verdict.reason,
           attempt: _wdRecoveryAttempts,
-          recorded,
+          recorded: recordedCountWithStored(),
           ...(official != null ? { official } : {}),
           recovered: _wdRecoveryEnabled,
           actions: _wdRecoveryEnabled ? actions : {}
@@ -13072,6 +13117,7 @@ function syncLiveIdFromLocation() {
         void flushNdgrChatRowsBatch(slice);
       }
     }
+    showStoredRecordCountForCurrentLive();
     // watch ページを確認＝非 watch デバウンスを解除。
     inlineHostLeave.clear();
     /*
@@ -13181,6 +13227,7 @@ function syncLiveIdFromLocation() {
         void flushNdgrChatRowsBatch(slice);
       }
     }
+    showStoredRecordCountForCurrentLive();
     // 有効なコメントパネルを確認＝非 watch デバウンスを解除。
     inlineHostLeave.clear();
     {

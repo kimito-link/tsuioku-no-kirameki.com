@@ -9,6 +9,7 @@ import { influenceKeysForPerson, readInfluenceCount, formatInfluenceCount } from
 import { isYtPseudoLvShape } from './youtube/ytPseudoLv.js';
 import { isSiteDefaultSilhouetteUrl } from './avatarFallbackFromUrl.js';
 import { isMarketingSupportRow, speechCommentsForMarketing } from './marketingAggregate.js';
+import { niconicoArrivalSentence } from './arrivalNoticeRows.js';
 import { indexPastUsers } from './commenterHistoricalAnalytics.js';
 import { judgeNewVsRepeatBasis } from './newVsRepeatBasis.js';
 import {
@@ -588,6 +589,8 @@ export function buildOperatorReportModel(input) {
   const rawComments = Array.isArray(input?.comments) ? input.comments : [];
   const broadcasterUid = String(input?.broadcasterUserId || '').trim();
   const comments = rawComments.filter((c) => {
+    // 来場のお知らせは誰かのコメントではない。人に数えると、来場より多い人がコメントしたことになる
+    if (niconicoArrivalSentence(c)) return false;
     if (c && c.isCreator === true) return true;
     const uid = String(c?.userId || c?.ytChannelId || c?.channelId || '').trim();
     if (broadcasterUid && uid && uid === broadcasterUid) return false;
