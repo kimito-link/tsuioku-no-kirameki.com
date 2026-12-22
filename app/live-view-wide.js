@@ -35,7 +35,7 @@ const STYLE = `
   html #lvWebVenue .v-top img{width:52px;height:52px}
   html #lvWebVenue .v-pick{height:60px}
   html #lvWebVenue .v-pick .p-text{font-size:20px;line-height:28px}
-  html #lvWebVenue .v-bubble{max-width:280px;font-size:16px}
+  html #lvWebVenue .v-bubble{max-width:280px;font-size:14px}
   html #lvWebVenue .v-title{font-size:17px}
   html #lvWebVenue .v-close{width:48px;height:48px;border-radius:24px}
 }

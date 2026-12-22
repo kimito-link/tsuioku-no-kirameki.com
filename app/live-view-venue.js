@@ -119,7 +119,7 @@ const STYLE = `
 #lvWebVenue .v-gift[data-tier="mega"]{background:linear-gradient(135deg,#f6c343,#e8618c);}
 #lvWebVenue .v-gift[data-tier="mega"] .g-item{font-size:34px}
 #lvWebVenue .v-seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:44px 4px;
-  align-content:start;min-height:0;padding:48px 6px 8px;border-radius:14px;background:#f6f8fb;color:#243244}
+  align-content:space-evenly;min-height:0;padding:48px 6px 8px;border-radius:14px;background:#f6f8fb;color:#243244}
 #lvWebVenue .v-seat{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;padding:0;border:0;background:none;color:inherit;font:inherit;line-height:1.3}
 #lvWebVenue .v-seat img{width:52px;height:52px;box-sizing:border-box;border-radius:50%;object-fit:cover;background:#e4eaf2;border:3px solid var(--tone,#cbd5e1)}
 #lvWebVenue .v-seat .s-sub{min-height:1.3em;font-size:11px;color:#8a5a00;font-variant-numeric:tabular-nums}
@@ -130,8 +130,8 @@ const STYLE = `
 #lvWebVenue .v-seat.bounce img{animation:lvVenueBounce .5s ease}
 @keyframes lvVenueBounce{0%,100%{transform:translateY(0)}40%{transform:translateY(-10px)}}
 #lvWebVenue .v-bubble{position:absolute;left:0;top:0;z-index:2;
-  width:max-content;max-width:min(60vw,220px);padding:6px 10px;border-radius:12px;background:#fff;color:#222;
-  font-size:13px;line-height:1.35;text-align:left;box-shadow:0 2px 8px rgb(20 40 70 / 30%);word-break:break-word;
+  width:max-content;max-width:min(60vw,220px);padding:4px 10px;border-radius:12px;background:#fff;color:#222;
+  font-size:13px;line-height:1.25;text-align:left;box-shadow:0 2px 8px rgb(20 40 70 / 30%);word-break:break-word;
   animation:lvVenuePop .25s ease-out;transition:opacity .3s}
 #lvWebVenue .v-bubble.leaving{opacity:0}
 #lvWebVenue .v-bubble::after{content:"";position:absolute;top:100%;left:var(--tail,50%);margin-left:-6px;border:6px solid transparent;border-top-color:#fff}
@@ -141,7 +141,7 @@ const STYLE = `
 #lvWebVenue .v-bubble[data-side="left"]::after{left:100%;border-left-color:#fff}
 #lvWebVenue .v-bubble[data-emotion]{border:2px solid var(--tone);background:color-mix(in srgb,var(--tone) 18%,#fffdf8)}
 #lvWebVenue .v-bubble[data-emotion].v-bubble--has-ico{padding-left:26px}
-#lvWebVenue .v-bubble__ico{position:absolute;left:6px;top:7px;width:15px;height:15px;border-radius:4px;font-size:9px;font-weight:900;line-height:15px;text-align:center;color:#fff;background:var(--tone)}
+#lvWebVenue .v-bubble__ico{position:absolute;left:6px;top:4px;width:15px;height:15px;border-radius:4px;font-size:9px;font-weight:900;line-height:15px;text-align:center;color:#fff;background:var(--tone)}
 #lvWebVenue .v-bubble.light .v-bubble__ico{color:#3a2a10}
 #lvWebVenue .v-bubble[data-emotion]::after{border-top-color:var(--tone)}
 #lvWebVenue .v-bubble[data-emotion][data-side="bottom"]::after{border-top-color:transparent;border-bottom-color:var(--tone)}
@@ -645,7 +645,7 @@ export function createPhoneVenue() {
     const others = liveBubbles().filter((x) => x !== b);
     const box = placeBubble(b, others);
     const otherBoxes = others.map((x) => x.getBoundingClientRect());
-    for (const i of coveredBubbleIndexes(box, otherBoxes)) fadeOut(others[i]);
+    for (const i of coveredBubbleIndexes(box, otherBoxes, 0.05)) fadeOut(others[i]);
     bounce(personKey);
     setTimeout(() => fadeOut(b), ms);
   }
@@ -680,16 +680,16 @@ export function createPhoneVenue() {
       const g = giftEl.getBoundingClientRect();
       obstacles.push({ left: g.left, top: g.top, right: g.right, bottom: g.bottom, weight: 2 });
     }
-    const vw = document.documentElement.clientWidth || globalThis.innerWidth || 0;
+    const area = /** @type {HTMLElement} */ (seatsEl).getBoundingClientRect();
     const vh = document.documentElement.clientHeight || globalThis.innerHeight || 0;
     const w = b.offsetWidth || 120;
     const h = b.offsetHeight || 30;
     const pl = chooseBubblePlacement({
       anchor: s,
       size: { w, h },
-      bounds: { left: 6, top: 6, right: Math.max(12, vw - 6), bottom: Math.max(12, vh - 6) },
+      bounds: { left: area.left + 4, top: 6, right: area.right - 4, bottom: Math.max(12, vh - 6) },
       obstacles,
-      gap: 8,
+      gap: 5,
       prefer: /** @type {any} */ (b.dataset.side) || null
     });
     b.dataset.side = pl.side;

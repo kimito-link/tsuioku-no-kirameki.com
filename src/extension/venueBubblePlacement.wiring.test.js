@@ -24,7 +24,7 @@ describe('配線: 吹き出しを大事な表示に被せない(v0.1.1760)', () 
   it('★混んで古い吹き出しを隠したら、読み上げ中以外を先に消す', () => {
     expect(venueBar).toMatch(/coveredBubbleIndexes\(bubble\._box, others\.map/);
     expect(venueBar).toContain("b.voiceState !== 'speaking'");
-    expect(phone).toContain('for (const i of coveredBubbleIndexes(box, otherBoxes)) fadeOut(others[i]);');
+    expect(phone).toContain('for (const i of coveredBubbleIndexes(box, otherBoxes, 0.05)) fadeOut(others[i]);');
   });
   it('★スマホ会場: 席の並びが変わったら吹き出しを置き直す(席と一緒に画面の外へはみ出さない)', () => {
     expect(phone).toMatch(/seatsEl\.replaceChildren\(\.\.\.nodes\);\s*relayoutBubbles\(\);/);

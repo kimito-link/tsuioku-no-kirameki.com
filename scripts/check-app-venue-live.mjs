@@ -5,6 +5,8 @@
  *   読み上げは、端末の声の代わりに「誰の分をどの声で頼んだか」だけを数える(音は出さない)。
  *   ★webSocketUrl・viewUri・segment の URL は表示しない。出すのは数と画面の写真だけ。
  *
+ *   steps = 最初の15回の通信(何を・何秒後に頼んで・何ミリ秒で返り・何が入っていたか)。最初の席が遅い原因を見る。
+ *
  * 使い方: npm run build のあと  node scripts/check-app-venue-live.mjs [lv…] [秒=45] [写真の置き場=.artifacts/app-venue]
  *   lv を省くと、放送中でコメントの一番多い配信を使う。
  */
@@ -12,6 +14,8 @@ import { mkdir, readFile } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { readNdgrViewEntry } from '../src/lib/ndgrLiveFollow.js';
+import { splitLengthDelimitedMessagesWithTail } from '../src/lib/lengthDelimitedStream.js';
 
 const ORIGIN = 'https://app.tsuioku-no-kirameki.com';
 const ROOT = resolve(fileURLToPath(new URL('../', import.meta.url)));
@@ -27,9 +31,18 @@ async function busiestLive() {
   return lives.filter((l) => l.onAir !== false).sort((a, b) => (Number(b.commentCount) || 0) - (Number(a.commentCount) || 0))[0].liveId;
 }
 
+/** view の応答の中身(区切りの種類と、いまから何秒か)。URI は出さない。 */
+function viewEntries(bytes) {
+  const now = Date.now() / 1000;
+  return splitLengthDelimitedMessagesWithTail(bytes).frames.map(readNdgrViewEntry)
+    .map((e) => `${e.kind}${e.at || e.untilMs ? `:${Math.round((e.at || e.untilMs / 1000) - now)}` : ''}`).join(' ');
+}
+
 async function openVenue(browser, lv, [name, width, height]) {
   const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, deviceScaleFactor: 2 });
   const errors = [];
+  const steps = [];
+  const startedAt = Date.now();
   page.on('pageerror', (e) => errors.push(e.message));
   await page.route(`${ORIGIN}/**`, async (route) => {
     const url = new URL(route.request().url());
@@ -42,8 +55,15 @@ async function openVenue(browser, lv, [name, width, height]) {
     return route.fulfill({ body: await readFile(path), contentType: TYPES[extname(path)] || 'application/octet-stream' });
   });
   await page.exposeFunction('nodeHttpGet', async ({ url, headers, responseType }) => {
+    const from = Date.now();
     const r = await fetch(url, { headers });
-    return { status: r.status, data: responseType === 'arraybuffer' ? Buffer.from(await r.arrayBuffer()).toString('base64') : await r.text() };
+    const body = Buffer.from(await r.arrayBuffer());
+    if (steps.length < 15) {
+      const at = new URL(url).searchParams.get('at');
+      const kind = at ? `view ${Number(at) ? Math.round(Number(at) - from / 1000) : at}` : url.includes('/segment/') ? 'segment' : 'watch';
+      steps.push(`${kind} 開始${from - startedAt} 所要${Date.now() - from} ${r.status} ${body.length}B ${at && r.ok ? viewEntries(body) : ''}`);
+    }
+    return { status: r.status, data: body.toString(responseType === 'arraybuffer' ? 'base64' : 'utf8') };
   });
   await page.addInitScript(() => {
     globalThis.Capacitor = {
@@ -100,7 +120,7 @@ async function openVenue(browser, lv, [name, width, height]) {
   await page.screenshot({ path: join(outDir, `${name}-person.png`) });
   const words = await page.locator('#lvWebVenue dialog li').count();
   await page.close();
-  return { name, firstSeatMs, seatsAtOpen, topMoved, ...seen, words, errors };
+  return { name, firstSeatMs, seatsAtOpen, topMoved, ...seen, words, errors, steps };
 }
 
 const lv = /^lv\d+$/.test(args[0] || '') ? args[0] : await busiestLive();
