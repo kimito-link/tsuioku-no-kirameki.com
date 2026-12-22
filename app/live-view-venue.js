@@ -140,6 +140,9 @@ export function createPhoneVenue() {
   const waitingVoice = new Map();
 
   const isOpen = () => !!root && !root.hidden;
+  /** 開いた・閉じたの知らせ先(広い画面で数字の画面と並べる live-view-wide.js)。 */
+  /** @type {(open: boolean) => void} */
+  let onToggle = () => {};
 
   /** 席を描く。同じ人の席は使い回す(描き直しが何度来ても、出ている吹き出しを消さない)。 */
   function paintSeats() {
@@ -240,14 +243,13 @@ export function createPhoneVenue() {
       const g = giftEl.getBoundingClientRect();
       obstacles.push({ left: g.left, top: g.top, right: g.right, bottom: g.bottom, weight: 2 });
     }
-    const vw = document.documentElement.clientWidth || globalThis.innerWidth || 0;
-    const vh = document.documentElement.clientHeight || globalThis.innerHeight || 0;
+    const area = /** @type {HTMLElement} */ (root).getBoundingClientRect(); // 数字の画面と並ぶ間は、画面全体より小さい
     const w = b.offsetWidth || 120;
     const h = b.offsetHeight || 30;
     const pl = chooseBubblePlacement({
       anchor: s,
       size: { w, h },
-      bounds: { left: 6, top: 6, right: Math.max(12, vw - 6), bottom: Math.max(12, vh - 6) },
+      bounds: { left: area.left + 6, top: area.top + 6, right: area.right - 6, bottom: area.bottom - 6 },
       obstacles,
       gap: 8,
       prefer: /** @type {any} */ (b.dataset.side) || null
@@ -370,17 +372,23 @@ export function createPhoneVenue() {
       if (!root) build();
       if (!root) return;
       root.hidden = false;
+      onToggle(true); // 席を描く前に会場の大きさを決める
       paintAtmosphere();
       paintSeats();
       void holdScreen(true);
     },
     close() {
       if (root) root.hidden = true;
+      onToggle(false);
       giftQueue.length = 0;
       for (const w of waitingVoice.values()) clearTimeout(w.timer);
       waitingVoice.clear();
       playedEarly.clear();
       void holdScreen(false);
+    },
+    /** @param {(open: boolean) => void} fn */
+    setOnToggle(fn) {
+      onToggle = fn;
     },
     /** v0.1.1742: 読み上げが鳴っているかを教える口。 @param {() => boolean} fn */
     setVoiceActive(fn) {

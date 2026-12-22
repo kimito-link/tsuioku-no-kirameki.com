@@ -17,9 +17,11 @@ import crypto from 'node:crypto';
 // Apple はデバイス別スクショセットを要求。iPhone に絞っても 6.7" と 6.5" の
 // 両方を検証する(片方だけだと STATE_ERROR.SCREENSHOT_REQUIRED.APP_IPHONE_65/67)。
 // 各エントリは SCREENSHOT_OUT_DIR 内のファイル接頭辞 → display-type コード対応。
-export const IPHONE_DISPLAY_TYPES = [
+export const DISPLAY_TYPES = [
   { prefix: 'iphone-67', code: 'APP_IPHONE_67', width: 1290, height: 2796 },
   { prefix: 'iphone-65', code: 'APP_IPHONE_65', width: 1242, height: 2688 },
+  // iPad 対応(TARGETED_DEVICE_FAMILY = 1,2)のアプリは 13" の画像も必須。
+  { prefix: 'ipad-13', code: 'APP_IPAD_PRO_3GEN_129', width: 2064, height: 2752 },
 ];
 
 async function findOrCreateScreenshotSet(api, localizationId, displayType) {
@@ -152,7 +154,7 @@ async function uploadOneSet(api, localizationId, dir, displayType, prefix) {
   return { uploaded, skipped: 0, deleted };
 }
 
-// 必要な iPhone スクショセット(現状 6.7" + 6.5")を `dir` から全部アップロード。
+// 必要なスクショセット(DISPLAY_TYPES)を `dir` から全部アップロード。
 // ファイルは prefix 照合。常に delete-then-reupload で「今のキャプチャ」を出す。
 export async function uploadIPhoneScreenshots(api, localizationId, dir) {
   if (!fs.existsSync(dir)) {
@@ -162,7 +164,7 @@ export async function uploadIPhoneScreenshots(api, localizationId, dir) {
   let uploaded = 0;
   let skipped = 0;
   let deleted = 0;
-  for (const { prefix, code } of IPHONE_DISPLAY_TYPES) {
+  for (const { prefix, code } of DISPLAY_TYPES) {
     const r = await uploadOneSet(api, localizationId, dir, code, prefix);
     uploaded += r.uploaded;
     skipped += r.skipped;

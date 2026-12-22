@@ -14,7 +14,8 @@
 // 解像度(Apple 必須寸法):
 //   iphone-67 (16/15 Pro Max): 1290x2796  (430×932 @3x)
 //   iphone-65 (XS Max/11 Pro Max): 1242x2688 (414×896 @3x)
-// 出力: <OUT_DIR>/iphone-{67,65}-{1..N}.png(scripts/lib/asc-screenshot-upload.mjs がファイル名順で拾う)。
+//   ipad-13 (iPad Pro/Air 13"): 2064x2752 (1032×1376 @2x)
+// 出力: <OUT_DIR>/{iphone-67,iphone-65,ipad-13}-{1..N}.png(scripts/lib/asc-screenshot-upload.mjs がファイル名順で拾う)。
 //
 // ★アプリ固有の撮影計画(撮るページ・キャプション・ログイン手順)は、コードを触らず
 //   外部 JSON で与える。優先順: env SCREENSHOT_PLAN(パス) → store-assets/screenshot-plan.json。
@@ -92,6 +93,7 @@ const ONBOARDING_KEY = process.env.SCREENSHOT_ONBOARDING_KEY || cfg('identity.sh
 const DEVICES = [
   { prefix: 'iphone-67', cssWidth: 430, cssHeight: 932, scale: 3 },
   { prefix: 'iphone-65', cssWidth: 414, cssHeight: 896, scale: 3 },
+  { prefix: 'ipad-13', cssWidth: 1032, cssHeight: 1376, scale: 2 },
 ];
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
