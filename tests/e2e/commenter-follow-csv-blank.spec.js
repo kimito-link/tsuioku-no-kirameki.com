@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 import { aggregateMarketingReport } from '../../src/lib/marketingAggregate.js';
 import { buildMarketingDashboardHtml } from '../../src/lib/marketingChartsHtml.js';
+import { buildCommenterFollowCsvText } from '../../src/lib/commenterFollowAnalytics.js';
 
 // マーケ分析の応援者の「CSV をダウンロード」を本物のブラウザで押し、落ちてきた CSV を読む。
 // 集計(aggregateMarketingReport)はフォロワー数などを取れた人にしか付けないので、
@@ -37,4 +38,21 @@ test('応援者 CSV: フォロワー数を取っていない人は空欄、取�
   for (const id of others) {
     expect(rows[id]).toMatchObject({ followerCount: '', followeeCount: '', userLevel: '', followFetchedAt: '', commentCount: '10' });
   }
+});
+
+test('応援者 CSV: 配信者本人は入れず、コメント数の多い順に並ぶ(lib の CSV と同じ)', async ({ page }) => {
+  // 1001 を配信者にする。コメント数は 1004 が一番多く、1001 は入れない
+  const skewed = comments.map((c, i) => (i < 4 ? { ...c, userId: '1004', nickname: '応援3' } : c));
+  const report = aggregateMarketingReport(skewed, 'lv123');
+  await page.route('**/*', route => route.abort());
+  await page.setContent(buildMarketingDashboardHtml(report, { platform: 'niconico', contentKind: 'live', commentsForAnalytics: skewed, broadcasterUserId: '1001' }));
+  await page.addStyleTag({ content: '*{content-visibility:visible!important}' });
+  await page.locator('details').evaluateAll(xs => xs.forEach(x => { x.open = true; }));
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#mkt-commenter-follow-csv').click()]);
+  const csv = (await readFile(await download.path(), 'utf8')).replace(/^\ufeff/, '');
+  const ids = csv.split('\r\n').slice(1).map(line => line.split(',')[0]);
+  expect(ids).not.toContain('1001');
+  expect(ids).toEqual(['1004', '1002', '1003']);
+  const lib = buildCommenterFollowCsvText(report.allNumericCommenters, { commenterFollowDataset: report.commenterFollowDataset, excludeUserId: '1001', includeBom: false });
+  expect(csv).toBe(lib);
 });

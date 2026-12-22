@@ -78,3 +78,30 @@ describe('応援者 CSV: 取れていない数は 0 にせず空欄にする', (
     expect(fromButton['6'].userLevel).toBe('');
   });
 });
+
+describe('応援者 CSV: ボタンの CSV は lib の CSV と行の順番まで同じ', () => {
+  // 配信者本人(9)が混ざり、コメント数の順に並んでいない入力。
+  const users = [
+    { userId: '5', nickname: '少なめ', count: 2 },
+    { userId: '9', nickname: '配信者', count: 50, followerCount: 1000 },
+    { userId: '1', nickname: '多め', count: 10, followerCount: 200 },
+    { userId: '3', nickname: '同数', count: 10 }
+  ];
+  const followDataset = { rows: [{ userId: '7', nickname: 'フォロー表だけ', commentCount: 4, followerCount: 5 }, { userId: '9', commentCount: 50 }] };
+  const report = { allNumericCommenters: users, commenterFollowDataset: followDataset };
+  const html = buildCommenterFollowAnalyticsSectionHtml(report, { csvButtonId: 'mkt-commenter-follow-csv', broadcasterUserId: '9' });
+  const fromButton = runCsvButton(html, 'mkt-commenter-follow-csv', { report });
+  const fromLib = buildCommenterFollowCsvText(users, { commenterFollowDataset: followDataset, excludeUserId: '9', includeBom: false });
+
+  it('配信者本人の行は入れない(画面の「数値IDコメンター」の人数と合う)', () => {
+    expect(Object.keys(rowsByUserId(fromButton))).not.toContain('9');
+  });
+
+  it('コメント数の多い順、同数は userId 順に並ぶ', () => {
+    expect(fromButton.split('\r\n').slice(1).map((line) => line.split(',')[0])).toEqual(['1', '3', '7', '5']);
+  });
+
+  it('CSV の文字が lib と1文字も違わない', () => {
+    expect(fromButton).toBe(fromLib);
+  });
+});
