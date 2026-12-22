@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 20 / 1718 件
+## ⚠️ 役割コメントが無いソース 20 / 1720 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1323,7 +1323,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3659)
+- 📁 **src/** (3662)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1360,8 +1360,8 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (258)
-    - 📁 **popup/** (42)
+  - 📁 **extension/** (260)
+    - 📁 **popup/** (43)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
         - `devMonitorExport.test.js`
@@ -1397,6 +1397,7 @@
       - `wirePopHelpers.test.js`
       - `wirePopKeyboardScroll.js` — 横の欄(POP)をキーボードで上下できるようにする。
       - `wirePopKeyboardScroll.test.js`
+      - `wireVenueSplit.js` — 会場と POP を両方出している間、会場に出ているもの(順位・席・発言欄)を POP ではしまう。
       - `wireVoiceChorusToggle.js` — ポップアップの「合唱」の配線(2026-11-12)。
       - `wireVoiceGpuTip.js` — ポップアップの読み上げ欄に出す「VOICEVOX を GPU にすると速くなる」案内の配線(2026-11-03 りんく「POP とか会場モードに記載すべき」)。
       - `wireVoiceGpuTip.test.js`
@@ -1488,7 +1489,7 @@
     - `pageInterceptFetchHookCatch.wiring.test.js`
     - `pageInterceptGiftReplayDedupe.wiring.test.js`
     - `pageInterceptPastSegment.wiring.test.js`
-    - `panelPresence.js` — 横の欄(POP)が開いていることを、同じウィンドウの前に出ているタブの会場へ伝える。
+    - `panelPresence.js` — 横の欄(POP)と会場が、互いに出ていることを伝え合う。
     - `phoneAtmosphere.test.js`
     - `phoneAudioRewake.test.js`
     - `phoneBlockNames.test.js`
@@ -1530,6 +1531,7 @@
     - `smartphoneFreshness.wiring.test.js`
     - `speech-capture-entry.js` — 話した内容を文字にする(配信ページに差し込む・全サービス共通)。
     - `speechTranscriptPanel.js` — 横の欄「話した内容を文字にする」(全サービス共通・既定 OFF)。
+    - `statCardsLive.js` — 横の欄の数字カードを、別ウィンドウの会場へその場で渡す。
     - `status-entry.js` — v0.1.629: 固定 URL 状態表示ページ。
     - `statusCopyFreshness.wiring.test.js`
     - `statusDeviceCred.js` — スマホ版の「利用者ごとの鍵」を拡張側で持つ部品(v0.1.1731・スマホ化 利用者ごとの鍵 第b段)。
@@ -1804,7 +1806,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3195)
+  - 📁 **lib/** (3196)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3890,6 +3892,7 @@
     - `panelMetricsRequestWiring.test.js`
     - `panelNoForcedReflowWiring.wiring.test.js`
     - `panelPresence.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `panelPresence.test.js`
     - `panelSameValue2375.wiring.test.js`
     - `panelSlowPc3Equivalence.test.js`
     - `panelSlowPc4Equivalence.test.js`
@@ -5073,7 +5076,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (154)
+- 📁 **tests/** (157)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5087,7 +5090,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (136)
+  - 📁 **e2e/** (139)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5208,6 +5211,7 @@
     - `timeline-fill-standalone-window.spec.js`
     - `twitcasting-recording.spec.js`
     - `twitch-recording.spec.js`
+    - `venue-channel-program.spec.js`
     - `venue-entry-effect.spec.js`
     - `venue-fit.spec.js`
     - `venue-gift-throw-repeat.spec.js`
@@ -5216,7 +5220,9 @@
     - `venue-pickup-drag.spec.js`
     - `venue-pickup-resize.spec.js`
     - `venue-pickup-size.spec.js`
+    - `venue-pickup-voice-silent.spec.js`
     - `venue-pickup-width.spec.js`
+    - `venue-pop-split.spec.js`
     - `venue-stat-strip.spec.js`
     - `venue-video-top-supporters.spec.js`
     - `venue-voice-person.spec.js`

@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2536',
+    date: '2026-12-19',
+    summary: '返信した人の顔を大きくし、押すとその人へ',
+    items: Object.freeze([
+      '会場の返信に出る顔を大きくして、本人のサムネが見分けられるようにしました',
+      '返信した人の顔を押すと、名前と同じくその人のアカウントが開きます(全サービス・横の欄も)',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2535',
     date: '2026-12-19',
     summary: 'YouTube の顔に影響力の数字が出るように',

@@ -2992,6 +2992,20 @@
       ]
     },
     {
+      "file": "src/extension/statCardsLive.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/extension/story/laneContentLod.js",
       "featureCount": 3,
       "features": [
@@ -3917,6 +3931,20 @@
     },
     {
       "file": "src/lib/pageCaptureGauge.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
+      "file": "src/lib/panelPresence.js",
       "featureCount": 3,
       "features": [
         "content",
@@ -6136,18 +6164,6 @@
       ]
     },
     {
-      "file": "src/lib/panelPresence.js",
-      "featureCount": 2,
-      "features": [
-        "content",
-        "venue"
-      ],
-      "labels": [
-        "記録エンジン(watchページ常駐)",
-        "会場モード(standalone)"
-      ]
-    },
-    {
       "file": "src/lib/panelWakeCurtainDiagKey.js",
       "featureCount": 2,
       "features": [
@@ -7791,6 +7807,16 @@
     },
     {
       "file": "src/extension/popup/wirePopKeyboardScroll.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/extension/popup/wireVenueSplit.js",
       "featureCount": 1,
       "features": [
         "popup"
