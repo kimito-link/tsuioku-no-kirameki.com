@@ -847,9 +847,12 @@ export function decodeChunkedMessage(buf, start, end) {
     }
 
     if (fn === 4) {
-      pbForEach(buf, s, e, (_sfn, swt, _sv, ss, se) => {
+      pbForEach(buf, s, e, (sfn, swt, _sv, ss, se) => {
         if (swt === 2) {
-          const sub = decodeStatistics(buf, ss, se);
+          // 来場・コメント・pt の数は state.1(statistics)だけの項目。ほかの state(アンケート・告知など)の
+          // 同じ番号の数を公式の数として読まない(#1705)。
+          const decoded = decodeStatistics(buf, ss, se);
+          const sub = sfn === 1 ? decoded : { ...decoded, viewers: null, comments: null, adPoints: null, giftPoints: null };
           if (!ndgrStatisticsHasWireSignal(sub)) return;
           stats = mergeNdgrStatistics(stats, sub);
         }

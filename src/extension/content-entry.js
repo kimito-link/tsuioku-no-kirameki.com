@@ -1,6 +1,7 @@
 // @ts-nocheck — content script; DOM/Chrome API が広く any 相当
 // content-entry.js — watch ページ常駐の記録エンジン本体。コメント取得(NDGR+DOM)・記録・バックフィル・パネル描画の中枢。
 import './anonNumberClientBoot.js'; // 匿名の番号の台帳(放送ごと・登場順)を読む
+import { pickProgramStatisticsFromWatchHtml } from '../lib/officialStatsSource.js';
 import { noteAnonIdsForNumbering } from './anonNumberClient.js';
 import { nicoTimeshiftSnapshotFields } from '../lib/niconico/nicoTimeshift.js';
 import {
@@ -14139,34 +14140,15 @@ async function pollStatsFromPage() {
     if (tid) clearTimeout(tid);
     _pollDiag.status = resp.status;
     if (!resp.ok) { _pollDiag.err = `http-${resp.status}`; return; }
-    let html = await resp.text();
+    const html = await resp.text();
     _pollDiag.htmlLen = html.length;
-    if (html.includes('&quot;')) html = html.replace(/&quot;/g, '"');
-    if (html.includes('&amp;')) html = html.replace(/&amp;/g, '&');
-    const wc =
-      html.match(/"watchCount"\s*:\s*(\d+)/) ||
-      html.match(/"watching(?:Count)?"\s*:\s*(\d+)/i);
-    _pollDiag.wcMatch = wc ? wc[0].substring(0, 40) : '';
-    if (wc?.[1]) {
-      const n = parseInt(wc[1], 10);
-      if (Number.isFinite(n) && n >= 0) {
-        // F4(v0.1.282): "watchCount"/"watching" は累計来場であり同時接続では
-        // ない（content の updateOfficialStatistics JSDoc 設計準拠）。
-        // wsViewerCount(同接候補) には入れず、観測成功カウントのみ記録する。
-        _pollDiag.ok += 1;
-      }
-    }
-    const cc =
-      html.match(/"commentCount"\s*:\s*(\d+)/) ||
-      html.match(/"comments"\s*:\s*(\d+)/);
-    _pollDiag.ccMatch = cc ? cc[0].substring(0, 40) : '';
-    if (cc?.[1]) {
-      const n = parseInt(cc[1], 10);
-      if (Number.isFinite(n) && n >= 0) {
-        wsCommentCount = n;
-      }
-    }
-    if (!wc && !cc) { _pollDiag.err = 'no-match'; }
+    // watchCount は累計の来場者数。同時接続(wsViewerCount)には入れず、読めたことだけ数える。
+    const { viewers, comments } = pickProgramStatisticsFromWatchHtml(html);
+    _pollDiag.wcMatch = viewers != null ? `watchCount:${viewers}` : '';
+    _pollDiag.ccMatch = comments != null ? `commentCount:${comments}` : '';
+    if (viewers != null) _pollDiag.ok += 1;
+    if (comments != null) wsCommentCount = comments;
+    if (viewers == null && comments == null) { _pollDiag.err = 'no-match'; }
   } catch (e) {
     if (tid) clearTimeout(tid);
     _pollDiag.err = String(e?.message || e || 'unknown').substring(0, 80);

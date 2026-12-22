@@ -6,6 +6,7 @@ import {
   createLengthDelimitedStreamAccumulator,
   splitLengthDelimitedMessagesWithTail
 } from '../lib/lengthDelimitedStream.js';
+import { isWatchSessionStatisticsMessage, pickProgramStatisticsFromWatchHtml } from '../lib/officialStatsSource.js';
 import { extractPairsFromBinaryUtf8 } from '../lib/interceptBinaryTextExtract.js';
 import { decodeChunkedMessage, decodePackedSegment, ndgrStatisticsHasWireSignal } from '../lib/ndgrDecode.js';
 import { ndgrChatsToMergeRows } from '../lib/ndgrChatRows.js';
@@ -851,12 +852,12 @@ import {
         ? /** @type {Record<string, unknown>} */ (d)
         : o;
     let viewers = pickNum(target, VIEWER_KEYS, 50_000_000);
-    let comments = pickNum(target, COMMENT_KEYS);
+    const ofThisProgram = isWatchSessionStatisticsMessage(o);
+    const comments = ofThisProgram ? pickNum(target, COMMENT_KEYS) ?? pickNum(o, COMMENT_KEYS) : null;
     let adPoints = pickNum(target, AD_KEYS);
     let giftPoints = pickNum(target, GIFT_KEYS);
     if (viewers == null && target !== o) {
       viewers = pickNum(o, VIEWER_KEYS, 50_000_000);
-      comments = comments ?? pickNum(o, COMMENT_KEYS);
       adPoints = adPoints ?? pickNum(o, AD_KEYS);
       giftPoints = giftPoints ?? pickNum(o, GIFT_KEYS);
     }
@@ -1502,25 +1503,9 @@ import {
         })
         .then((html) => {
           if (!html) return;
-          if (html.includes('&quot;')) html = html.replace(/&quot;/g, '"');
-          if (html.includes('&amp;')) html = html.replace(/&amp;/g, '&');
-          const wc =
-            html.match(/"watchCount"\s*:\s*(\d+)/) ||
-            html.match(/"watching(?:Count)?"\s*:\s*(\d+)/i);
-          if (wc?.[1]) {
-            const n = parseInt(wc[1], 10);
-            if (Number.isFinite(n) && n >= 0) {
-              postNlsIntercept({ type: MSG_STATISTICS, viewers: n });
-            }
-          }
-          const cc =
-            html.match(/"commentCount"\s*:\s*(\d+)/) ||
-            html.match(/"comments"\s*:\s*(\d+)/);
-          if (cc?.[1]) {
-            const cn = parseInt(cc[1], 10);
-            if (Number.isFinite(cn) && cn >= 0) {
-              postNlsIntercept({ type: MSG_STATISTICS, viewers: null, comments: cn });
-            }
+          const { viewers, comments } = pickProgramStatisticsFromWatchHtml(html);
+          if (viewers != null || comments != null) {
+            postNlsIntercept({ type: MSG_STATISTICS, viewers, comments });
           }
         })
         .catch(() => { /* no-op */ });

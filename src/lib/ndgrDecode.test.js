@@ -439,6 +439,15 @@ describe('decodeChunkedMessage', () => {
     expect(result.gifts.length).toBe(0);
   });
 
+  it('state の statistics 以外の項目の数を、来場・コメント数として読まない(#1705)', () => {
+    const statistics = [...varintField(1, 92), ...varintField(2, 18), ...varintField(3, 30600), ...varintField(4, 940)];
+    const other = [...varintField(1, 5), ...varintField(2, 11857), ...varintField(3, 7), ...varintField(4, 8)];
+    const only = new Uint8Array(lenDelimited(4, lenDelimited(9, other)));
+    expect(decodeChunkedMessage(only).stats).toBeNull();
+    const both = new Uint8Array(lenDelimited(4, [...lenDelimited(1, statistics), ...lenDelimited(9, other)]));
+    expect(decodeChunkedMessage(both).stats).toMatchObject({ viewers: 92, comments: 18, adPoints: 30600, giftPoints: 940 });
+  });
+
   it('field4 内の複数 LEN statistics をマージする', () => {
     const statsA = new Uint8Array([
       ...varintField(1, 10),
