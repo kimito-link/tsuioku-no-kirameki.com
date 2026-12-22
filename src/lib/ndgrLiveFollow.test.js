@@ -146,21 +146,27 @@ describe('followNdgrLive', () => {
     expect(srv.calls).not.toContain(SEG(0)); // previous は読まない
   });
 
-  it('onPast があれば、少し前(previous)の分を分けて渡し、新しい分には混ぜない', async () => {
+  it('★onPast があれば、時刻を戻した view から少し前の分を読む(at=now の応答には next しか無い)', async () => {
     const ac = new AbortController();
     const got = [];
     const past = [];
     const srv = fakeServer({
-      views: { now: viewBytes(previousEntry(0), segmentEntry(1, 100), nextEntry(116)) },
+      views: {
+        now: viewBytes(nextEntry(116)),
+        76: viewBytes(previousEntry(0), segmentEntry(3, 68), nextEntry(100)),
+        100: viewBytes(segmentEntry(3, 68), nextEntry(116)),
+        116: viewBytes(segmentEntry(1, 100), nextEntry(132))
+      },
       segments: {
-        [SEG(0)]: new Uint8Array(chatMessage({ no: 1, text: '前の話', atMs: 90_000 })),
+        [SEG(0)]: new Uint8Array(chatMessage({ no: 1, text: '前の話', atMs: 60_000 })),
+        [SEG(3)]: new Uint8Array(chatMessage({ no: 3, text: '少し前の話', atMs: 80_000 })),
         [SEG(1)]: new Uint8Array(chatMessage({ no: 2, text: 'いまの話', atMs: 101_000 }))
       }
     });
     await followNdgrLive({
       viewUri: 'https://mpn.live.nicovideo.jp/api/view/v4/abc',
       fetchBytes: async (u) => {
-        if (u.endsWith('at=116')) {
+        if (u.endsWith('at=132')) {
           await new Promise((res) => setTimeout(res, 5));
           ac.abort();
         }
@@ -171,8 +177,9 @@ describe('followNdgrLive', () => {
       signal: ac.signal,
       sleep: async () => {}
     });
+    expect(srv.calls.filter((u) => u === SEG(3))).toHaveLength(1);
     expect(got).toEqual(['いまの話']);
-    expect(past).toEqual(['前の話']);
+    expect(past).toEqual(['前の話', '少し前の話']);
   });
 
   it('429 が続いたら間を空けてからあきらめる(叩き続けない)', async () => {

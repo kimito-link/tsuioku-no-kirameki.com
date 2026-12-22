@@ -39,6 +39,13 @@ export const NDGR_FOLLOW_LIMITED_MS = 10_000;
 export const NDGR_FOLLOW_MAX_FAILS = 5;
 /** 開いたときに読む、少し前の segment の数(新しい方から)。 */
 export const NDGR_FOLLOW_PAST_MAX = 9;
+/**
+ * 少し前の分を、いまの next から何秒戻って読み始めるか。
+ *   at=now の応答には next しか入っていない(過去は載らない)。戻した時刻の view は、もう閉じた区切りなのですぐ返る。
+ */
+export const NDGR_FOLLOW_PAST_LAG_SEC = 40;
+/** 戻した時刻から、いままで辿る view の数の上限。 */
+const PAST_VIEWS_MAX = 5;
 /** 覚えておく segment の数(同じ segment を2回読まない)。 */
 const SEEN_MAX = 200;
 
@@ -212,7 +219,7 @@ function viewAt(viewUri, at) {
 
 /**
  * view を next.at で辿り、新しい segment を読んでコメントを渡し続ける。止まるまで resolve しない。
- *   onPast があれば、最初の view に載っている少し前(previous)の分も読んで別に渡す(読み上げや吹き出しに混ぜないため)。
+ *   onPast があれば、少し前の分も同時に読んで別に渡す(読み上げや吹き出しに混ぜないため)。
  *
  * @param {{
  *   viewUri: string,
@@ -252,9 +259,20 @@ export async function followNdgrLive(opts) {
     }
   };
 
-  /** @param {string[]} uris 古→新 */
-  const readPast = async (uris) => {
-    const rest = uris.slice(-NDGR_FOLLOW_PAST_MAX);
+  /** @param {number} until いまの next(秒) */
+  const readPast = async (until) => {
+    /** @type {string[]} 古→新 */
+    const uris = [];
+    let at = until - NDGR_FOLLOW_PAST_LAG_SEC;
+    for (let i = 0; i < PAST_VIEWS_MAX && at < until && !stopped(); i += 1) {
+      const r = await fetchBytes(viewAt(viewUri, at)).catch(() => ({ status: 0, bytes: new Uint8Array() }));
+      if (r.status !== 200) break;
+      const nav = readNdgrViewNav(r.bytes);
+      uris.push(...nav.previousUris, ...nav.segmentUris);
+      if (nav.nextAt == null || nav.nextAt <= at) break;
+      at = nav.nextAt;
+    }
+    const rest = [...new Set(uris)].slice(-NDGR_FOLLOW_PAST_MAX);
     while (rest.length && !stopped()) {
       await Promise.all(rest.splice(-NDGR_FOLLOW_MAX_INFLIGHT).map(async (uri) => {
         try {
@@ -292,7 +310,6 @@ export async function followNdgrLive(opts) {
       continue;
     }
     fails = 0;
-    if (at === 'now' && opts.onPast) void readPast(readNdgrViewNav(r.bytes).previousUris);
     let nextAt = 0;
     for (const fr of splitLengthDelimitedMessagesWithTail(r.bytes).frames) {
       const ent = readNdgrViewEntry(fr);
@@ -305,6 +322,7 @@ export async function followNdgrLive(opts) {
       const p = readSegment(ent.uri).finally(() => inflight.delete(p));
       inflight.add(p);
     }
+    if (at === 'now' && nextAt > 0 && opts.onPast) void readPast(nextAt);
     if (nextAt > 0) at = nextAt;
     else await sleep(NDGR_FOLLOW_RETRY_MS);
   }

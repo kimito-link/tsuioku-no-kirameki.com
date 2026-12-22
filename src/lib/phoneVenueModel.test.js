@@ -15,6 +15,11 @@ describe('buildPhoneVenueSeats', () => {
     const seats = buildPhoneVenueSeats(rows, 2);
     expect(seats.map((x) => x.key)).toEqual(['u:a:x', 'u:11']);
   });
+  it('★お知らせ(〇人が来場しました)は人ではないので、座らせず吹き出しも出さない', () => {
+    const notice = { at: 1, name: 'お知らせ', text: '1人が来場しました', kind: 'notice' };
+    expect(buildPhoneVenueSeats([notice])).toEqual([]);
+    expect(diffPhoneVenueEvents({ rows: [notice], seen: new Set() }).events).toEqual([]);
+  });
   it('ID も名前も無い行は座らせない', () => {
     expect(buildPhoneVenueSeats([{ text: 'x' }])).toEqual([]);
   });
@@ -119,6 +124,13 @@ describe('ギフトの順位(公式の1分ごとの値に、その間に届い�
     st.onGifts([gift('1', 'A', 200, 1500)]);
     st.onOfficial([official('1', 'A', 500)], 2000);
     expect(view(st)).toEqual([[1, 'A', 700]]);
+  });
+  it('★ID の無い「名無し」は同じ名前でもまとめない(1位が9位の値で上書きされていた)', () => {
+    const st = createPhoneVenueGiftStandings();
+    st.onOfficial([official('', '名無し', 900), official('2', 'B', 300), official('', '名無し', 100)], 1000);
+    expect(view(st)).toEqual([[1, '名無し', 900], [2, 'B', 300], [3, '名無し', 100]]);
+    st.onOfficial([official('', '名無し', 950), official('2', 'B', 300)], 2000);
+    expect(view(st)).toEqual([[1, '名無し', 950], [2, 'B', 300]]);
   });
   it('公式の順位より先に届いたギフトも、二重に数えない', () => {
     const st = createPhoneVenueGiftStandings();

@@ -32,6 +32,10 @@ const BUBBLE_MS = 4500;
 const VOICE_TAIL_MS = 600;
 /** v0.1.1742: 読み上げ中、声を待つ最長(PC の合成→送信→スマホの取得で ふつう数秒)。過ぎたら声なしで吹き出しを出す。 */
 const VOICE_WAIT_MAX_MS = 15_000;
+/** この人数までは、席を大きくして真ん中に置く。 */
+const FEW_SEATS = 4;
+/** 吹き出しに出す文字数(2行ぶん)。続きは PICK UP と新着コメントで読める。 */
+const BUBBLE_CHARS = 28;
 /** @type {Record<string, number>} */
 const GIFT_MS = { small: 2500, medium: 3500, large: 5000, mega: 7000 };
 /** 同時に出す吹き出しの数(スマホ / 広い画面)。 */
@@ -101,8 +105,8 @@ const STYLE = `
 #lvWebVenue .v-empty{opacity:.7;margin:0;padding:12px 0}
 #lvWebVenue .v-seats>.v-empty{grid-column:1 / -1;text-align:center}
 #lvWebVenue .v-bar{display:flex;align-items:center;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))}
-#lvWebVenue .v-bar>:is(a,button){flex:1 1 0;min-height:44px;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:0 8px;
-  border:1px solid rgb(255 255 255 / 30%);border-radius:10px;background:none;color:inherit;font:inherit;font-weight:600;text-decoration:none}
+#lvWebVenue .v-bar>:is(a,button){flex:1 1 0;min-height:44px;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:0 4px;
+  border:1px solid rgb(255 255 255 / 30%);border-radius:10px;background:none;color:inherit;font:inherit;font-size:14px;font-weight:600;white-space:nowrap;text-decoration:none}
 #lvWebVenue .v-bar>button[aria-pressed="true"]{background:#fff;color:#16121f}
 #lvWebVenue .v-bar>.v-tip{display:none}
 #lvWebVenue [hidden]{display:none!important}
@@ -120,6 +124,9 @@ const STYLE = `
 #lvWebVenue .v-seat img{width:52px;height:52px;box-sizing:border-box;border-radius:50%;object-fit:cover;background:#e4eaf2;border:3px solid var(--tone,#cbd5e1)}
 #lvWebVenue .v-seat .s-sub{min-height:1.3em;font-size:11px;color:#8a5a00;font-variant-numeric:tabular-nums}
 #lvWebVenue .v-seat .s-name{max-width:100%;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lvWebVenue .v-seats[data-few]{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));align-content:center;gap:64px 8px}
+#lvWebVenue .v-seats[data-few] img{width:96px;height:96px}
+#lvWebVenue .v-seats[data-few] :is(.s-name,.s-sub){font-size:14px}
 #lvWebVenue .v-seat.bounce img{animation:lvVenueBounce .5s ease}
 @keyframes lvVenueBounce{0%,100%{transform:translateY(0)}40%{transform:translateY(-10px)}}
 #lvWebVenue .v-bubble{position:absolute;left:0;top:0;z-index:2;
@@ -141,6 +148,9 @@ const STYLE = `
 #lvWebVenue .v-bubble[data-emotion][data-side="right"]::after{border-top-color:transparent;border-right-color:var(--tone)}
 #lvWebVenue .v-bubble[data-emotion][data-side="left"]::after{border-top-color:transparent;border-left-color:var(--tone)}
 @keyframes lvVenuePop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (width <= 360px){
+  #lvWebVenue .v-bar>:is(a,button){padding:0 2px;font-size:12px}
+}
 @media (width >= 740px){
   #lvWebVenue .v-bar>:is(a,button){flex:0 1 180px}
 }
@@ -381,6 +391,7 @@ export function createPhoneVenue() {
   /** 席を描く。同じ人の席は使い回す(描き直しが何度来ても、出ている吹き出しを消さない)。 */
   function paintSeats() {
     if (!seatsEl) return;
+    seatsEl.toggleAttribute('data-few', buildPhoneVenueSeats(lastRows, FEW_SEATS + 1).length <= FEW_SEATS);
     seats = keepPhoneVenueSeats(seats, buildPhoneVenueSeats(lastRows, seatCapacity()));
     const sig = seats.map((x) => `${x.key}|${x.avatarUrl}|${x.name}`).join('\n') || `empty|${status.waiting}`;
     if (sig === seatsSig) return;
@@ -412,10 +423,14 @@ export function createPhoneVenue() {
       const cells = /** @type {Map<string, HTMLElement>} */ (topCells.get(kind));
       const rows = supporters[kind]?.filter((r) => !hidden.has(String(r.uid || '')));
       const before = new Map([...cells].map(([key, li]) => [key, { left: li.offsetLeft, top: li.offsetTop }]));
-      const next = new Map((rows || []).map((r) => {
-        const key = phoneVenuePersonKey({ userId: r.uid, name: r.name });
-        return [key, updateTopCell(cells.get(key) || createTopCell(key, r), r, unit)];
-      }));
+      const next = new Map();
+      for (const r of rows || []) {
+        // ID の無い「名無し」は何人もいる。まとめると1位が消えるので、2人目からは別の札にする。
+        const who = phoneVenuePersonKey({ userId: r.uid, name: r.name });
+        let key = who;
+        for (let n = 2; next.has(key); n += 1) key = `${who}#${n}`;
+        next.set(key, updateTopCell(cells.get(key) || createTopCell(key, r), r, unit));
+      }
       topCells.set(kind, next);
       if (!next.size) {
         list.replaceChildren(emptyNote('li', rows ? 'まだいません' : '取得中…'));
@@ -549,7 +564,8 @@ export function createPhoneVenue() {
     const li = document.createElement('li');
     li.dataset.key = phoneVenueRowKey(row);
     const avatar = phoneVenueAvatar(row);
-    whoOf.set(li, { key: phoneVenuePersonKey(row), uid: row.userId || '', name: row.name, avatar });
+    const key = phoneVenuePersonKey(row);
+    if (key) whoOf.set(li, { key, uid: row.userId || '', name: row.name, avatar });
     const words = document.createElement('div');
     words.append(textEl('div', 'f-name', row.name || '名無し'), rowText(row));
     li.append(createFace(avatar, row), words);
@@ -608,6 +624,8 @@ export function createPhoneVenue() {
     if (!voiceActive()) pick(personKey, text);
     if (!seat || !seat.offsetWidth) return;
     seat.querySelector('.v-bubble')?.remove();
+    const words = [...text];
+    const short = words.length > BUBBLE_CHARS ? `${words.slice(0, BUBBLE_CHARS).join('')}…` : text;
     const b = document.createElement('div');
     b.className = 'v-bubble';
     const emotion = applyEmotionTone(b, text);
@@ -618,9 +636,9 @@ export function createPhoneVenue() {
       ico.className = 'v-bubble__ico';
       ico.setAttribute('aria-hidden', 'true');
       ico.textContent = emotion.icon;
-      b.append(ico, document.createTextNode(text));
+      b.append(ico, document.createTextNode(short));
     } else {
-      b.textContent = text;
+      b.textContent = short;
     }
     b.dataset.born = String(Date.now());
     seat.appendChild(b);
@@ -642,9 +660,10 @@ export function createPhoneVenue() {
     const seat = /** @type {HTMLElement} */ (b.parentElement);
     // 2026-12-05: 席(顔+名前)ごとを基準にする=下に出すときは自分の名前の下へ(顔の直下だと自分と隣の名前を隠していた)。
     const s = seat.getBoundingClientRect();
+    // 混んで置き場が無いときは、ほかの人の顔や名前より、古い吹き出しに重ねる(重なった方は先に消える)。
     const obstacles = others.map((x) => {
       const r = x.getBoundingClientRect();
-      return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, weight: 5 };
+      return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, weight: 1.5 };
     });
     // 2026-12-05: ほかの人の名前・顔も避ける(2段目の吹き出しが1段目の名前を隠していた)。
     const seatRects = [];

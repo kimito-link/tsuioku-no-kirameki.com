@@ -27,6 +27,9 @@ const STYLE = `
   html #lvWebVenue .v-seats{grid-template-columns:repeat(auto-fit,96px);justify-content:center;gap:48px 12px;padding-top:52px}
   html #lvWebVenue .v-seat img{width:72px;height:72px}
   html #lvWebVenue .v-seat :is(.s-name,.s-sub){font-size:13px}
+  html #lvWebVenue .v-seats[data-few]{grid-template-columns:repeat(auto-fit,160px);gap:72px 24px}
+  html #lvWebVenue .v-seats[data-few] img{width:128px;height:128px}
+  html #lvWebVenue .v-seats[data-few] :is(.s-name,.s-sub){font-size:16px}
   html #lvWebVenue .v-top,html #lvWebVenue .v-top button{height:88px}
   html #lvWebVenue .v-top button{width:68px;font-size:12px}
   html #lvWebVenue .v-top img{width:52px;height:52px}

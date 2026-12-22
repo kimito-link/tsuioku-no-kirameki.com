@@ -12,12 +12,12 @@ const ranker = (rank, name, contribution) => ({ rank, contribution, supporterId:
 
 /**
  * @param {import('@playwright/test').Page} page @param {'paste'|'pick'} [how]
- * @param {{ gift?: [number, string, number], past?: boolean }} [live] gift = 届くギフト(送り主・pt)・past = 新しいコメントは来ず、少し前の分だけある
+ * @param {{ gift?: [number, string, number], past?: boolean, ads?: object[] }} [live] gift = 届くギフト(送り主・pt)・past = 新しいコメントは来ず、少し前の分だけある
  */
 async function openApp(page, how = 'paste', live = {}) {
   await servePhoneDemo(page);
   await page.route('**/api/live-ranking*', (route) => route.fulfill({
-    json: { capturedAt: Date.now(), lives: [{ liveId: LV, title: '合成の放送', commentCount: 1234, streamer: { id: '1', name: '配信する人' }, onAir: true, gift: { rankers: [ranker(1, 'ほしぞら', 1200), ranker(2, 'もちもち', 300)] }, ad: { ranking: [] } }] }
+    json: { capturedAt: Date.now(), lives: [{ liveId: LV, title: '合成の放送', commentCount: 1234, streamer: { id: '1', name: '配信する人' }, onAir: true, gift: { rankers: [ranker(1, 'ほしぞら', 1200), ranker(2, 'もちもち', 300)] }, ad: { ranking: live.ads || [] } }] }
   }));
   await page.routeWebSocket('wss://a.example/**', (ws) => {
     ws.onMessage(() => {});
@@ -47,10 +47,16 @@ async function openApp(page, how = 'paste', live = {}) {
           const rows = Array.from({ length: 10 }, () => { no += 1; return chat(no, 9000001 + (no % 30), `人${no % 30}`, `こんにちは${no}`, now); });
           return { status: 200, data: b64([...rows.flat(), ...gift(`G${no}`, now)]) };
         }
+        // 本物と同じ形: at=now は next だけ・過ぎた時刻はすぐ返る・これからの時刻は区切りまで待つ。
+        const sec = Math.floor(now / 1000);
+        const at = new URL(url).searchParams.get('at');
+        const next = (n) => frame(ld(4, vi(1, n)));
+        if (at === 'now') return { status: 200, data: b64(next(sec)) };
         views += 1;
-        await new Promise((r) => setTimeout(r, views === 1 ? 0 : 1500));
-        const seg = ld(past ? 3 : 1, [...ld(1, ts(now)), ...ld(2, ts(now + 16000)), ...st(3, `https://mpn.live.nicovideo.jp/data/segment/v4/s${views}`)]);
-        return { status: 200, data: b64([...frame(seg), ...frame(ld(4, vi(1, Math.floor(now / 1000) + 1)))]) };
+        const segment = frame(ld(at < sec - 10 ? 3 : 1, [...ld(1, ts(now)), ...ld(2, ts(now + 16000)), ...st(3, `https://mpn.live.nicovideo.jp/data/segment/v4/s${views}`)]));
+        if (at < sec - 10) return { status: 200, data: b64([...(past ? segment : []), ...next(Number(at) + 40)]) };
+        await new Promise((r) => setTimeout(r, 1000));
+        return { status: 200, data: b64([...(past ? [] : segment), ...next(sec + 1)]) };
       } } }
     };
   }, live);
@@ -138,6 +144,15 @@ test('もちもちがギフトを投げると、応援者トップの1位がそ�
   await seat.click();
   await expect(who.getByRole('heading')).toHaveText(name);
   await expect(who.locator('ol')).toContainText('こんにちは');
+});
+
+test('★ID の無い「名無し」の広告主が何人いても、1位から全員出る', async ({ page }) => {
+  await page.setViewportSize({ width: 1194, height: 834 });
+  await openApp(page, 'paste', { ads: [[1, 309636], [2, 67643], [9, 16838]].map(([rank, totalContribution]) => ({ rank, totalContribution, advertiserName: '名無し' })) });
+  const ads = page.locator('#lvWebVenue [data-kind="ad"] li');
+  await expect(ads).toHaveCount(3);
+  await expect(ads.first()).toContainText('309,636pt');
+  await expect(ads.last()).toContainText('16,838pt');
 });
 
 test('開いた時点で、少し前のコメントで席が埋まっている(吹き出しや読み上げには出さない)', async ({ page }) => {

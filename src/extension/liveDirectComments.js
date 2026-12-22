@@ -32,6 +32,7 @@ import { anonymousIdenticonDataUrl } from '../lib/anonymousIdenticon.js';
 import { anonymousNumberedDisplayName } from '../lib/nicoAnonymousDisplay.js';
 import { dropBlockedRows } from '../lib/phoneBlocklist.js';
 import { createPhoneVenueGiftStandings, tallyPhoneVenuePeople, topPhoneVenueCommenters } from '../lib/phoneVenueModel.js';
+import { parseArrivalCommentText } from '../lib/parseArrivalComment.js';
 import { VENUE_BUBBLE_VOICE_HOLD_MS } from '../lib/venueBubbleVoiceHold.js';
 import { openPhoneBlockSheet, readBlocklist } from '../../app/live-view-block.js';
 
@@ -219,6 +220,9 @@ export function createScreenHold(a = {}) {
   };
 }
 
+/** 会場に渡すコメントの行。「〇人が来場しました」は人の発言ではないので、お知らせにする。 @param {any} r */
+const venueCommentRow = (r) => ({ ...r, kind: !r.userId && parseArrivalCommentText(r.text) ? 'notice' : 'comment' });
+
 /** 会場に渡す行の数(席と新着の元)。 */
 const VENUE_ROWS_MAX = 300;
 
@@ -233,6 +237,9 @@ const DIRECT_SEEN_MAX = 3000;
 export function directGiftKey(r) {
   return r.messageId ? `m:${r.messageId}` : `${r.atMs}|${r.name}|${r.itemName}|${r.point}`;
 }
+
+/** コメント1行の目印。番号の無いお知らせは、時刻と文で見分ける。 @param {any} r */
+const directCommentKey = (r) => r.no || `${r.atMs}|${r.text}`;
 
 /**
  * まだ並べていない行だけを返す。つなぎ直すと view は「いま」から読み直すので、
@@ -384,7 +391,7 @@ export function mountDirectComments(a) {
   /** @param {any[]} rows @param {boolean} [past] 開く前の分(席と数にだけ入れて、吹き出しや音は出さない) */
   const toVenue = (rows, past = false) => {
     if (!venue || !rows.length) return;
-    const added = rows.map((r) => ({ ...r, at: r.atMs, name: directName(r) }));
+    const added = rows.map((r) => ({ ...r, at: r.atMs, name: r.kind === 'notice' ? 'お知らせ' : directName(r) }));
     venueRows = venueRows.concat(added);
     if (past) venueRows.sort((x, y) => x.at - y.at);
     venueRows = venueRows.slice(-VENUE_ROWS_MAX);
@@ -424,7 +431,7 @@ export function mountDirectComments(a) {
   /** @param {{ no: string, text: string, name: string, userId: string }[]} all */
   const onComments = (all) => {
     // v0.1.1910: 🚩 で隠した人は並べないし読まない(PC とつなぐ形と同じ・この端末の中だけ)。
-    const rows = dropBlockedRows(freshDirectRows(all, seenComments, (r) => r.no), readBlocklist());
+    const rows = dropBlockedRows(freshDirectRows(all, seenComments, directCommentKey), readBlocklist());
     if (!rows.length) return;
     recent = recent.concat(rows).slice(-DIRECT_COMMENTS_MAX);
     for (const row of rows) {
@@ -434,7 +441,7 @@ export function mountDirectComments(a) {
     }
     while (listEl.children.length > DIRECT_COMMENTS_MAX) listEl.lastChild?.remove();
     if (voice) voice.onRows(rows);
-    toVenue(rows.map((r) => ({ ...r, kind: 'comment' })));
+    toVenue(rows.map(venueCommentRow));
   };
 
   // ギフトは目立つ色で並べるだけ(読み上げは PC と同じくコメントだけ=phoneVoice.js はギフトを読まない)。
@@ -444,9 +451,9 @@ export function mountDirectComments(a) {
   const onGifts = directGiftLister(listEl, (rows) => toVenue(asGifts(rows)), seenGifts);
   /** 開く少し前(つなぎ直したときは、切れていた間)のコメントとギフト。読み上げない。 @type {NonNullable<Parameters<typeof followNdgrLive>[0]['onPast']>} */
   const onPast = (past) => {
-    const comments = dropBlockedRows(freshDirectRows(past.comments, seenComments, (r) => r.no), readBlocklist());
+    const comments = dropBlockedRows(freshDirectRows(past.comments, seenComments, directCommentKey), readBlocklist());
     recent = [...comments, ...recent].slice(-DIRECT_COMMENTS_MAX);
-    toVenue([...comments.map((r) => ({ ...r, kind: 'comment' })), ...asGifts(collapseItemlessGiftTwins(freshDirectRows(past.gifts, seenGifts, directGiftKey)))], true);
+    toVenue([...comments.map(venueCommentRow), ...asGifts(collapseItemlessGiftTwins(freshDirectRows(past.gifts, seenGifts, directGiftKey)))], true);
   };
 
   const openBlock = () => {

@@ -183,7 +183,7 @@ describe('v0.1.1910: 拡張なしの形でも 🚩 で隠せる', () => {
     expect(document.querySelector('[data-direct-block]')?.textContent).toBe('🚩');
   });
   it('★隠した人は並べないし読まない(並べる前・読み上げに渡す前に抜く)', () => {
-    expect(src).toContain('const rows = dropBlockedRows(freshDirectRows(all, seenComments, (r) => r.no), readBlocklist());');
+    expect(src).toContain('const rows = dropBlockedRows(freshDirectRows(all, seenComments, directCommentKey), readBlocklist());');
     expect(src).toMatch(/dropBlockedRows[\s\S]*if \(voice\) voice\.onRows\(rows\);/);
   });
 });

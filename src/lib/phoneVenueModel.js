@@ -25,10 +25,11 @@ const SEEN_CAP = 400;
 const s = (v) => String(v == null ? '' : v).trim();
 
 /**
- * 席のキー(同じ人は1席)。ID が無い行は名前で束ねる。
+ * 席のキー(同じ人は1席)。ID が無い行は名前で束ねる。お知らせ(来場など)は人ではないので ''。
  * @param {any} row
  */
 export function phoneVenuePersonKey(row) {
+  if (row?.kind === 'notice') return '';
   const uid = s(row && row.userId);
   if (uid) return `u:${uid}`;
   const name = s(row && row.name);
@@ -151,10 +152,13 @@ export function topPhoneVenueCommenters(people) {
  * ギフトの順位。公式の順位は1分ごとにしか取り直せないので、その間に届いたギフトを足して動かす。
  *   同じギフトを2回数えない: 公式の値を土台にし、その値を取った時刻より後のギフトだけを足す。
  *   公式が追いついたら、公式の値を新しい土台にする。公式が遅れている間は、出した数を減らさない。
+ *   ID の無い行(名無し)は、同じ名前でも別の人かもしれない。まとめず、公式の表のまま並べて毎回入れ替える。
  */
 export function createPhoneVenueGiftStandings() {
   /** @type {Map<string, { uid: string, name: string, avatar: string, url: string, base: number, since: number, gifts: { point: number, atMs: number }[] }>} */
   const people = new Map();
+  /** @type {{ uid: string, name: string, avatar: string, url: string, point: number }[]} */
+  let nameless = [];
   let loaded = false;
   const person = (/** @type {string} */ key) => {
     const p = people.get(key) || { uid: '', name: '', avatar: '', url: '', base: 0, since: 0, gifts: [] };
@@ -167,8 +171,11 @@ export function createPhoneVenueGiftStandings() {
     /** @param {any[]} rows supporterRows の gift @param {number} atMs その順位を取った時刻 */
     onOfficial(rows, atMs) {
       loaded = true;
+      nameless = rows.filter((r) => !r.uid).map(({ name, avatar, url, point }) => ({ uid: '', name, avatar, url, point }));
+      for (const p of people.values()) if (!p.uid) p.gifts = p.gifts.filter((g) => g.atMs > atMs);
       for (const r of rows) {
-        const p = person(phoneVenuePersonKey({ userId: r.uid, name: r.name }));
+        if (!r.uid) continue;
+        const p = person(phoneVenuePersonKey({ userId: r.uid }));
         Object.assign(p, { uid: r.uid, name: r.name, avatar: r.avatar, url: r.url });
         const left = p.gifts.filter((g) => g.atMs > atMs);
         if (r.point + left.reduce((sum, g) => sum + g.point, 0) < total(p)) continue;
@@ -189,7 +196,7 @@ export function createPhoneVenueGiftStandings() {
     /** 順位の行。公式の順位もギフトもまだ無ければ null(取得中)。 */
     rows() {
       if (!loaded && !people.size) return null;
-      return withRank([...people.values()].map((p) => ({ uid: p.uid, name: p.name, avatar: p.avatar, url: p.url, point: total(p) })).filter((p) => p.point > 0).sort((a, b) => b.point - a.point));
+      return withRank([...nameless, ...[...people.values()].map((p) => ({ uid: p.uid, name: p.name, avatar: p.avatar, url: p.url, point: total(p) }))].filter((p) => p.point > 0).sort((a, b) => b.point - a.point));
     }
   };
 }
@@ -262,7 +269,7 @@ export function diffPhoneVenueEvents(a) {
     const key = phoneVenueRowKey(row);
     if (seen.has(key)) continue;
     seen.add(key);
-    if (first) continue;
+    if (first || row.kind === 'notice') continue;
     const gift = row.kind === 'gift';
     events.push({
       type: gift ? 'gift' : 'comment',
