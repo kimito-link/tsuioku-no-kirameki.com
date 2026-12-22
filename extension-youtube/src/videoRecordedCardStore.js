@@ -2,7 +2,7 @@
 import { openYtCommentsDb, getYtStreamCommentsByVideoId } from './ytIdbStore.js';
 import { createVideoRecordedCardStore, VIDEO_RECORD_PREFIX } from '../../src/lib/videoWatch/videoRecordedCard.js';
 import { KEY_VOD_VIDEO_WATCH_CARD } from '../../src/lib/storageKeys.js';
-import { isRecordingConsentPending } from '../../src/lib/recordingConsent.js';
+import { isRecordingConsentPending } from '../../src/extension/recordingConsentGate.js';
 import { vodWatchPageFromUrl } from '../../src/lib/videoWatch/vodWatchUrl.js';
 
 /** @param {string} key @param {any} wrap */

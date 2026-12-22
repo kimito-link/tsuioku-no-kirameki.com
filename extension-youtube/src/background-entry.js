@@ -82,7 +82,7 @@ globalThis.__nlsMcpDiagServices = {
 let lastIngestDiagAt = 0;
 import { parseYtVideoIdFromUrl } from '../../src/lib/youtube/ytPageMeta.js';
 import { videoIdentityFromUrl } from '../../src/lib/videoWatch/videoIdentity.js';
-import { isRecordingConsentPending } from '../../src/lib/recordingConsent.js';
+import { isRecordingConsentPending } from '../../src/extension/recordingConsentGate.js';
 import { readYtRecordingEnabled } from '../../src/lib/youtube/ytRecordingSetting.js';
 import { normalizeCaptureErrorCode } from '../../src/lib/captureErrors.js';
 import { platformOfStreamKey, isStreamTabToReload, STREAM_PLATFORM_TAB_URLS } from '../../src/lib/platform/streamPlatform.js';

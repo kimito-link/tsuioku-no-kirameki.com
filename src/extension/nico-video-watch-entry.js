@@ -22,7 +22,7 @@ import { compactVideoWatchCardForStorage } from '../lib/videoWatch/videoWatchCar
 import { createNicoVideoCommentWalk, nicoWalkRowKey } from '../lib/niconico/nicoVideoCommentWalk.js';
 import { publishVodFeedState, onVodFeedRequest } from '../lib/videoWatch/vodVenueCommentFeed.js';
 import { createVodAutoFeedGuard } from '../lib/videoWatch/vodAutoFeed.js';
-import { isRecordingConsentPending } from '../lib/recordingConsent.js';
+import { isRecordingConsentPending } from './recordingConsentGate.js';
 import { scheduleNicoVideoCommenterFollowers } from './influenceCacheClient.js';
 
 /** 横の欄(viewerBehaviorBoardPaint.js)が既存の見回りで送る「読み直して」の合図 */

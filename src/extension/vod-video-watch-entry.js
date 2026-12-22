@@ -10,7 +10,7 @@
  * v0.1.2302: Twitch 録画で未キャッシュの顔だけ、ライブと同じ公開の顔取得（twUsersIconLookup.js）を
  *   既存の走査に乗せる。入口自身に fetch / タイマー / Observer は書かない。
  */
-import { isRecordingConsentPending } from '../lib/recordingConsent.js';
+import { isRecordingConsentPending } from './recordingConsentGate.js';
 import { KEY_VOD_VIDEO_WATCH_CARD } from '../lib/storageKeys.js';
 import {
   rememberInfluenceCounts,

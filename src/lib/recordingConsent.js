@@ -34,15 +34,6 @@ export const RECORDING_CONSENT_TEXT = Object.freeze({
 });
 
 /**
- * 同意がまだか。記録のスイッチを見ない控え(動画のカード・フォロワー数・顔)を書く所が、読む前に確かめる。
- * @param {(key: string) => Promise<Record<string, unknown>>} [get]
- */
-export async function isRecordingConsentPending(get = (key) => chrome.storage.local.get(key)) {
-  const bag = await get(KEY_RECORDING_CONSENT);
-  return bag?.[KEY_RECORDING_CONSENT] === 'pending';
-}
-
-/**
  * 裏方(service worker)用。
  * @param {{ get: (keys: string[]) => Promise<Record<string, unknown>>, set: (items: Record<string, unknown>) => Promise<void> }} storage
  */

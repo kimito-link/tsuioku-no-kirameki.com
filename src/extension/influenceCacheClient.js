@@ -11,7 +11,7 @@ import {
   shouldDeferInfluenceRead,
   writeInfluenceCache,
 } from '../lib/influentialViewer.js';
-import { isRecordingConsentPending } from '../lib/recordingConsent.js';
+import { isRecordingConsentPending } from './recordingConsentGate.js';
 
 const QUEUE_MAX = 40;
 /** @type {{ key: string, load: () => Promise<number | null | undefined>, busy?: () => boolean }[]} */
