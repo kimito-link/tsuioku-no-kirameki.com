@@ -19,8 +19,12 @@ const PLATFORMS = [
   { id: 'abema', key: 'ab.testabema.sess02', person: (n) => `ab:${400 + n}` }
 ];
 
+// 会場の作りはニコ生用とそれ以外の2つだけ。声を待つ動き(15秒)と開き直しは、その2つの代表で見る。
+const FULL = new Set(['niconico', 'youtube']);
+
 for (const p of PLATFORMS) {
-  test(`${p.id}: 読み上げ ON で PICK UP が開いてすぐ出る・声がなくても切り替わる・開き直しても出る`, async ({ context }) => {
+  const full = FULL.has(p.id);
+  test(`${p.id}: 読み上げ ON で PICK UP が開いてすぐ出る${full ? '・声がなくても切り替わる・開き直しても出る' : ''}`, async ({ context }) => {
     test.setTimeout(120_000);
     await context.addInitScript(() => {
       const ss = window.speechSynthesis;
@@ -70,6 +74,7 @@ for (const p of PLATFORMS) {
     await expect(page.locator('.nlsb-voice-btn')).toContainText('読み上げ: ON', { timeout: 30_000 });
     await expect(pickup, `${p.id}: 開いたのに PICK UP が出ない`).toBeVisible({ timeout: 10_000 });
     await expect(body).toHaveText('最後にあったコメント');
+    if (!full) return;
 
     await send(['つぎに届いた一言です']);
     await expect(page.locator('.nlsb-bubble', { hasText: 'つぎに届いた一言です' }).first(), `${p.id}: 吹き出しが出ない`).toBeVisible();
