@@ -10011,7 +10011,9 @@ function renderWatchMetaCard(rawSnapshot, commentEntries = []) {
   //   公式チップは snapshot を lib 内の digest に通して確定格納。会場には無関係=popup と status だけ。
   try {
     publishStatCardsMirror({
-      liveId: String(/** @type {{ liveId?: unknown }} */ (snapshot)?.liveId || ''),
+      // チャンネル放送(watch/ch…)の snapshot は ch… なので、ほかの鏡と同じ読む ID(今の番組の lv…)にそろえる。
+      //   ID が違うと「別の配信に替わった」扱いになり、まだ書いていない投げ一覧や室温の鏡が捨てられる(#1311)。
+      liveId: popupChReadIdFor(/** @type {{ liveId?: unknown }} */ (snapshot)?.liveId),
       recordsText: String($('liveStatComments')?.textContent || ''),
       recordsIsPlaceholder: Boolean(
         $('liveStatComments')?.classList?.contains('is-placeholder')
@@ -12674,7 +12676,8 @@ function paintNorthStarGiftThrowsPanel(html) {
 function collapseNorthStarGiftHistoryLaneForPassive() {
   try {
     const body = document.getElementById('northStarLaneBody-giftHistory');
-    if (body instanceof HTMLElement) {
+    // 応援ライブビュー(WEB)が届いたデータで描いた後は畳まない(描き直すたびに消えたり出たりするため)。
+    if (body instanceof HTMLElement && body.dataset.laneState !== 'ok') {
       hideAndClearNorthStarEventLane('giftHistory', body);
     }
   } catch {

@@ -3,7 +3,7 @@
  * URL に番組が無いので、会場は記録側が決めた番組の ID で読む。
  */
 import { readFileSync } from 'node:fs';
-import { test, expect } from './fixtures.js';
+import { test, expect, enableInlinePanelAutoshow } from './fixtures.js';
 import { openInlineVenue, readVenueState } from './venueProbe.js';
 
 const CH = 'ch2646439';
@@ -43,4 +43,24 @@ test('チャンネル放送のページで会場を開くと、番組の記録�
   const comeview = context.waitForEvent('page', { predicate: (p) => p.url().includes('comeview.html') });
   await page.getByTitle('読み上げ付きコメントビューア(別ウィンドウ)を開く').click();
   expect((await comeview).url()).toContain(`lv=${LV}`);
+});
+
+test('チャンネル放送でも、数字カードの鏡がほかの鏡と同じ番組の ID で書かれる', async ({ context }) => {
+  await enableInlinePanelAutoshow(context);
+  const page = await context.newPage();
+  await page.route(`${URL_CH}*`, (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: channelPageHtml() }));
+  await page.goto(URL_CH, { waitUntil: 'domcontentloaded' });
+  const worker = context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://'));
+  // ID が ch… のままだと、鏡の束が「別の配信に替わった」と見て、まだ書いていない投げ一覧や室温を捨てる(Issue #1311)。
+  const mirrors = () => worker.evaluate(async () => {
+    const keys = ['nls_stat_cards_mirror_v1', 'nls_room_heat_mirror_v1'];
+    const bag = await chrome.storage.local.get(keys);
+    return keys.map((key) => bag[key]?.liveId || '');
+  });
+  await expect.poll(mirrors, { timeout: 60_000 }).toEqual([LV, LV]);
+  // 書き直しが続いても ch… に戻らない。
+  for (let i = 0; i < 8; i += 1) {
+    await page.waitForTimeout(1000);
+    expect(await mirrors()).toEqual([LV, LV]);
+  }
 });
