@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2535',
+    date: '2026-12-19',
+    summary: 'YouTube の顔に影響力の数字が出るように',
+    items: Object.freeze([
+      'YouTube ライブの横の欄で、登録者数などの影響力の数字が顔に出るようにしました',
+      'ギフトを投げた人の顔でも、チャンネルを見分けて数字を出すようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2534',
     date: '2026-12-19',
     summary: '共有カードの画像が安定して出るようになりました',
