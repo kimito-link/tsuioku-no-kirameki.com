@@ -24,6 +24,7 @@ import { escapeHtml as esc } from '../lib/htmlText.js';
 import { extractEmbeddedData } from '../lib/nicoliveRankingPick.js';
 import { pickWsUrlFromEmbeddedData } from '../lib/embeddedDataExtract.js';
 import { followNdgrLive } from '../lib/ndgrLiveFollow.js';
+import { createRowPacer } from '../lib/rowPacer.js';
 import { collapseItemlessGiftTwins, emptyDirectGiftState, takeDirectGiftRows } from '../lib/giftItemlessCollapse.js';
 import { fetchViewUri } from '../server/nicoliveGuest.js';
 import { createNativeSpeechVoice } from '../../app/live-view-native-voice.js';
@@ -177,7 +178,7 @@ function abortableSleep(ms, signal) {
 const STATE_TEXT = {
   idle: 'PC が無くても、このアプリがニコニコから直接コメントを受け取って流します(受け取ったコメントはこの端末の中だけ)。',
   connecting: 'つないでいます…',
-  live: '受け取り中(数秒遅れで届きます)',
+  live: '受け取り中(少し遅れて届きます)',
   retrying: '通信が切れました。つなぎ直しています…',
   ended: 'この配信は終わっているか、見られない配信です。',
   failed: 'うまく受け取れませんでした。もう一度押してください。'
@@ -444,6 +445,10 @@ export function mountDirectComments(a) {
     toVenue(rows.map(venueCommentRow));
   };
 
+  /** 会場を開いているときは、まとまって届いた分を元の間隔で流す(ギフトは2件で1回の組があるので分けない)。 */
+  const pacer = createRowPacer(onComments);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pacer.flush(); });
+
   // ギフトは目立つ色で並べるだけ(読み上げは PC と同じくコメントだけ=phoneVoice.js はギフトを読まない)。
   /** @type {Set<string>} */
   const seenGifts = new Set();
@@ -477,12 +482,13 @@ export function mountDirectComments(a) {
     voice?.onRows([]); // 過去の分は onPast で分けて届く=最初の1件から読む
     const mine = new AbortController();
     ac = mine;
-    void runDirectComments({ lv: a.lv, http, signal: mine.signal, onComments, onGifts, onPast: venue ? onPast : undefined, onState: (s) => { if (ac === mine) setState(/** @type {any} */ (s)); } });
+    void runDirectComments({ lv: a.lv, http, signal: mine.signal, onComments: venue ? pacer.push : onComments, onGifts, onPast: venue ? onPast : undefined, onState: (s) => { if (ac === mine) setState(/** @type {any} */ (s)); } });
   }
 
   toggleBtn.addEventListener('click', () => {
     if (!ac) return start();
     ac.abort();
+    pacer.flush();
     setState('idle');
   });
   paintVoice();

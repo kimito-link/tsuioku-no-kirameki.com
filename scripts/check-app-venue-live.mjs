@@ -87,10 +87,14 @@ async function openVenue(browser, lv, [name, width, height]) {
   await page.goto(`${ORIGIN}/live?lv=${lv}`);
   // 吹き出しは数秒で消えるので、出た回数と、同時に出た最大の数を数え続ける。
   await page.evaluate(() => {
-    globalThis.bubbles = { shown: 0, peak: 0, gifts: 0 };
+    globalThis.bubbles = { shown: 0, peak: 0, gifts: 0, bubbleSec: [] };
     new MutationObserver((list) => {
       for (const m of list) {
-        for (const n of m.addedNodes) if (n.classList?.contains('v-bubble')) globalThis.bubbles.shown += 1;
+        for (const n of m.addedNodes) {
+          if (!n.classList?.contains('v-bubble')) continue;
+          globalThis.bubbles.shown += 1;
+          globalThis.bubbles.bubbleSec.push(Math.round((Date.now() - globalThis.openedAt) / 100) / 10);
+        }
         if (m.type === 'attributes' && m.target.classList.contains('v-gift') && m.target.classList.contains('show')) globalThis.bubbles.gifts += 1;
       }
       globalThis.bubbles.peak = Math.max(globalThis.bubbles.peak, document.querySelectorAll('.v-bubble:not(.leaving)').length);
