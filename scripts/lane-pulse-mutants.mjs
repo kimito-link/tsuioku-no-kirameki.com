@@ -22,8 +22,8 @@ export const MUTANTS = [
     name: 'no-window',
     why: '直近60秒の窓を無視する(全員に札)',
     file: 'src/lib/laneHeatTracker.js',
-    from: '    if (!recent) continue;',
-    to: '    if (false) continue;',
+    from: '    if (!recent) {',
+    to: '    if (false) {',
     blame: 'src/lib/laneHeatTracker.js'
   },
   {
@@ -38,8 +38,8 @@ export const MUTANTS = [
     name: 'heat-off',
     why: '誰にも札を付けない(札を全部消して緑、の抜け道)',
     file: 'src/lib/laneHeatTracker.js',
-    from: '    if (!recent) continue;',
-    to: '    continue;',
+    from: '    if (!recent) {',
+    to: '    if (true) {',
     blame: 'src/lib/laneHeatTracker.js'
   },
   {
