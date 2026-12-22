@@ -242,7 +242,7 @@ export function pickTickerHighlightEntry(list, nowMs, opts = {}) {
       best = { c, score };
       continue;
     }
-    // 同点は ts 降順 → commentNo 数値降順(決定的)。
+    // 同点は ts 降順 → commentNo 数値降順 → 並びの後ろ(決定的)。
     if (score > best.score) {
       best = { c, score };
     } else if (score === best.score) {
@@ -250,7 +250,7 @@ export function pickTickerHighlightEntry(list, nowMs, opts = {}) {
       else if (c.ts === best.c.ts) {
         const a = /^\d+$/.test(c.commentNo) ? Number(c.commentNo) : -1;
         const b = /^\d+$/.test(best.c.commentNo) ? Number(best.c.commentNo) : -1;
-        if (a > b) best = { c, score };
+        if (a >= b) best = { c, score }; // 番号も同じ・無いなら、後に届いた方
       }
     }
   }
