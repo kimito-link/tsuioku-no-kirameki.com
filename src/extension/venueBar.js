@@ -11,7 +11,8 @@ import {
   createVenuePickupBanner,
   VENUE_PICKUP_CSS,
   venuePickupDisplayWidth,
-  venuePickupPlacement
+  venuePickupPlacement,
+  venuePickupTopClearOf
 } from '../lib/venuePickupBanner.js';
 import { SEATING_BACKDROP_CSS, largestVisibleVideo, syncSeatingBackdrop } from './venueSeatingBackdropDom.js';
 import { attachVenuePickupDrag } from './venuePickupDrag.js';
@@ -2846,14 +2847,20 @@ export function mountVenueBarButton(options = {}) {
     if (pickupEmpty()) return;
     const videoEl = largestVisibleVideo(isStandalone ? [safeArea] : undefined);
     const video = videoEl ? videoEl.getBoundingClientRect() : null;
-    const at = venuePickupPlacement(video, stageLayout.getBoundingClientRect());
+    const layout = stageLayout.getBoundingClientRect();
+    const at = venuePickupPlacement(video, layout);
     const width = pickupDrag.scaleWidth(venuePickupDisplayWidth(video ? video.width : 0, window.innerWidth)); // 大きさのボタンで広げた分(venuePickupDrag.js)
     if (width > 0) pickupEls.root.style.setProperty('width', `${width}px`, 'important');
     else pickupEls.root.style.removeProperty('width');
+    if (at) { // 幅を書いたあとの高さで測り、会場の箱に掛かるなら箱の外へ
+      const box = seating.getBoundingClientRect();
+      at.top = venuePickupTopClearOf(at.top, pickupEls.root.offsetHeight, { top: box.top - layout.top, bottom: box.bottom - layout.top }, window.innerHeight - layout.top);
+    }
     pickupDrag.watch(videoEl);
     pickupDrag.place(at); // v0.1.1899 ドラッグで置いた位置があればそこ・無ければ自動位置(venuePickupDrag.js)
   }
   const pickupDrag = attachVenuePickupDrag(pickupEls.root, stageLayout, placePickup, (who) => { if (!speechPanel.hidden) closeSpeechPanel(); void openSpeechPanelFor(who); }); // ドラッグで動かし位置を覚える・resize で置き直す・顔/名前クリックでその人の発言パネル(v0.1.1900)
+  pickupDrag.avoid(seating);
   pickupVoice = createVenuePickupVoiceLink({
     getLiveId: liveIdFromPathname,
     resolveSpeaker: pickupSpeakerOf,

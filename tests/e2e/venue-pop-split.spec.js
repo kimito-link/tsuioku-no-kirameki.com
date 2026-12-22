@@ -117,6 +117,20 @@ test('両方出すと分担し、会場を閉じる・しまうと POP に全部
   await expect(again.locator('#commentInput')).toBeVisible();
 });
 
+/**
+ * POP と会場の件数の差。2つの窓は同じ知らせを受けて別々に描くので、描き替えの間だけ違う(実測 23〜58ms・まとめて届いた2〜3件ぶん)。
+ * 見たいのは残り続ける差なので、違ったときは 0.5 秒まで読み直し、いちばん小さい差を返す。
+ */
+async function lastingGap(pop, venue) {
+  const num = async (loc) => Number((await loc.textContent()).replace(/\D/g, ''));
+  let best = { gap: Infinity, text: '' };
+  for (const until = Date.now() + 500; best.gap > 0 && Date.now() < until;) {
+    const [a, b] = await Promise.all([num(pop), num(venue)]);
+    if (Math.abs(a - b) < best.gap) best = { gap: Math.abs(a - b), text: `${a}/${b}` };
+  }
+  return best;
+}
+
 test('別ウィンドウの会場と POP の記録の件数がずれない', async ({ context }) => {
   test.setTimeout(180_000);
   const { base } = await seed(context);
@@ -144,9 +158,9 @@ test('別ウィンドウの会場と POP の記録の件数がずれない', asy
       document.getElementById('e2e-mock-viewer-count-sentinel').innerHTML = `現在 <strong>${9800 + Math.floor(no / 3)}人が視聴中</strong>`;
     }, i);
     await panel.waitForTimeout(700);
-    const [a, b] = await Promise.all([num(pop.locator('#liveStatComments')), num(inVenue)]);
-    worst = Math.max(worst, Math.abs(a - b));
-    seen.push(`${a}/${b}`);
+    const { gap, text } = await lastingGap(pop.locator('#liveStatComments'), inVenue);
+    worst = Math.max(worst, gap);
+    seen.push(text);
     const [va, vb] = await Promise.all([num(pop.locator('#watchViewerDom')), num(venue.locator('.nlsb-stat-strip [data-stat="visitor"] .nlsb-stat__val'))]);
     if (va !== vb) viewersApart += 1;
   }
@@ -199,9 +213,9 @@ for (const [service, key, stream] of SERVICES) {
     for (let i = 12; i < 22; i += 1) {
       await send(i, i + 1);
       await pop.waitForTimeout(700);
-      const [a, b] = (await Promise.all([inPop.textContent(), inVenue.textContent()])).map((t) => Number(t.replace(/\D/g, '')));
-      worst = Math.max(worst, Math.abs(a - b));
-      seen.push(`${a}/${b}`);
+      const { gap, text } = await lastingGap(inPop, inVenue);
+      worst = Math.max(worst, gap);
+      seen.push(text);
     }
     console.log(`${service} POP/会場 ${seen.join(' ')} 最大差 ${worst}`);
     expect(new Set(seen).size).toBeGreaterThan(5);
