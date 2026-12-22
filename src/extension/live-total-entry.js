@@ -10,6 +10,7 @@
 import { escapeHtml as esc, formatNumberJa as num } from '../lib/htmlText.js';
 import { deriveAvatarUrlFromUid } from '../lib/deriveAvatarUrlFromUid.js';
 import { nicoUserPageUrl } from '../lib/nicoUserPage.js';
+import { avatarFallbackFaceForUrl, noAvatarFace } from '../lib/avatarFallbackFromUrl.js';
 import { streamerRankingShareUrl, periodFromQuery } from '../lib/streamerRankingShare.js';
 import { streamerTotalHeadline } from '../lib/streamerTotalOgHtml.js';
 import { totalPeriodNote, totalPageHeading } from '../lib/totalPeriodNote.js';
@@ -86,10 +87,9 @@ function render(period) {
   elRoot.innerHTML = `<section class="live"><h2 class="total-head">${who}${PERIOD_TEXT[period]}<small>${esc(periodNote(period, first))}</small></h2>`
     + `<div class="cols">${cols}</div></section>`;
   for (const img of elRoot.querySelectorAll('img.ava')) {
+    // アイコン未設定の人は CDN が 404 を返す。空の丸ではなく、ほかの画面と同じその人ごとのゆっくり顔にする。
     img.addEventListener('error', () => {
-      const span = document.createElement('span');
-      span.className = 'ava';
-      img.replaceWith(span);
+      img.src = avatarFallbackFaceForUrl(img.currentSrc || img.src) || noAvatarFace();
     }, { once: true });
   }
   updateShare(period);

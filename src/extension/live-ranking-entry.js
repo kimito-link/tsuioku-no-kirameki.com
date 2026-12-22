@@ -26,6 +26,7 @@ import {
 import { toEpochMs } from '../lib/timeAuthority.js';
 import { buildPlatformSectionHtml, platformsErrorHtml } from '../lib/livePlatformsHtml.js';
 import { mountDirectComments } from './liveDirectComments.js';
+import { avatarFallbackFaceForUrl, noAvatarFace } from '../lib/avatarFallbackFromUrl.js';
 import { ShownError, shownErrorMessage } from '../lib/shownError.js';
 import { pickMovers, buildMoversHtml, recentCommentPulse } from '../lib/liveMovers.js';
 
@@ -197,8 +198,8 @@ function bindImgFallback(root) {
         const li = el.closest('li');
         if (li && li.parentNode) li.parentNode.removeChild(li);
       } else if (el.classList.contains('ava')) {
-        const span = document.createElement('span'); span.className = 'ava';
-        el.parentNode.replaceChild(span, el);
+        // アイコン未設定(CDN 404)は空の丸でなく、ほかの画面と同じその人ごとのゆっくり顔。
+        el.src = avatarFallbackFaceForUrl(el.currentSrc || el.src) || noAvatarFace();
       } else if (el.classList.contains('sicon')) {
         el.src = FACE.linkNormal;
       } else {
