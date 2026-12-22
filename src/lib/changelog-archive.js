@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2529',
+    date: '2026-12-18',
+    summary: '登録者数・フォロワー数の表示漏れを直し Kick にも対応しました',
+    items: Object.freeze([
+      '動画の横の顔レーンと会場で、取得済みの本人の登録者数・フォロワー数が正しく表示されるようにしました。',
+      'Kick のライブ配信でも、コメントした本人のフォロワー数を会場や顔レーンで表示できるようにしました。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2528',
     date: '2026-12-17',
     summary: '会場を上の持ち手で動かせるようになりました',
