@@ -136,6 +136,7 @@ import {
   resolveMarketingSupportParticipationCounts,
   supportParticipationPctAgainstVisitors
 } from './marketingSupportParticipationCounts.js';
+import { withoutArrivalNotices } from './arrivalNoticeRows.js';
 import { buildSupporterChikuranRows } from './supporterChikuranScore.js';
 
 /** マーケ HTML 組み立て中だけ使う（表示ラベル・顔の控え）。popup / 会場モードは触らない。 */
@@ -3315,12 +3316,11 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   const allCommentsRaw = /** @type {any[]} */ (Array.isArray(opts.commentsForAnalytics) ? opts.commentsForAnalytics : []);
   const timeSpan = boundCommentsToTimeWindow(allCommentsRaw);
   const commentsRaw = /** @type {any[]} */ (timeSpan.comments);
-  // ニコ生は配列をコピーしない。他サービスで応援の行があるときだけ、発言だけを分析に渡す。
-  const commentsForAnalytics = view ? speechCommentsForMarketing(commentsRaw) : commentsRaw;
+  // 発言だけを分析に渡す。ニコ生は来場のお知らせ、他サービスは応援の行を外す(外すものが無ければ元の配列のまま)。
+  const speechOnly = view ? speechCommentsForMarketing : withoutArrivalNotices;
+  const commentsForAnalytics = speechOnly(commentsRaw);
   const commentsForSeries = timeSpan.windowed
-    ? view
-      ? speechCommentsForMarketing(allCommentsRaw)
-      : allCommentsRaw
+    ? speechOnly(allCommentsRaw)
     : commentsForAnalytics;
   const velocityTimeline = buildCommentVelocityTimeline(commentsForSeries, {
     bucketMs: 60_000,
@@ -3349,9 +3349,9 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   const filterBroadcaster = broadcasterUserId
     ? (cs) =>
         Array.isArray(cs)
-          ? cs.filter((c) => String(c?.userId || '').trim() !== broadcasterUserId)
+          ? withoutArrivalNotices(cs.filter((c) => String(c?.userId || '').trim() !== broadcasterUserId))
           : []
-    : (cs) => (Array.isArray(cs) ? cs : []);
+    : (cs) => (Array.isArray(cs) ? withoutArrivalNotices(cs) : []);
   const currentCommentsForLayer = filterBroadcaster(commentsForAnalytics);
   const broadcastNarrative = buildBroadcastNarrative({
     report: r,

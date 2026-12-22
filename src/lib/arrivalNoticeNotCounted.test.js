@@ -5,6 +5,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createCommentEntry } from './commentRecord.js';
 import { buildOperatorReportModel } from './marketingOperatorReport.js';
+import { aggregateMarketingReport } from './marketingAggregate.js';
+import { buildMarketingDashboardHtml } from './marketingChartsHtml.js';
 import { buildMediaKitStats } from './mediaKitStats.js';
 import { buildMediaKitDocument } from './mediaKitExport.js';
 
@@ -26,6 +28,19 @@ describe('来場のお知らせはコメントにもコメントした人にも�
     const m = buildOperatorReportModel({ liveId: LV, platformId: 'niconico', comments: rows, visitorCount: 20 });
     expect(m.commenterCount).toBe(3);
     expect(m.commentShareSub).toBe('来場 20人のうち 15%');
+  });
+
+  it('マーケ分析の過去との比較と応援者の表(お知らせだけの「匿名応援」を作らない)', () => {
+    const html = buildMarketingDashboardHtml(aggregateMarketingReport(rows, LV), {
+      commentsForAnalytics: rows,
+      pastBroadcasts: [{ liveId: 'lv352069000', comments: rows.map((c) => ({ ...c, liveId: 'lv352069000' })) }]
+    });
+    expect(html).toContain(`${LV}: 12コメント`);
+    expect(html).toContain('lv352069000: 12コメント');
+    expect(html).not.toMatch(/\b32コメント/);
+    expect(html).not.toMatch(/匿名応援[\s\S]{0,600}?class="mkt-num">32</);
+    const table = html.slice(html.indexOf('id="mkt-supporter-chikuran"'));
+    expect(table.slice(0, table.indexOf('</section>'))).toMatch(/data-label="コメント" class="mkt-num">12</);
   });
 
   it('メディアキットのコメント累計は、保存件数でなく視聴者のコメント数', () => {
