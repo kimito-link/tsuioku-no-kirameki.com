@@ -958,6 +958,12 @@ function ytCommentRowIsOtherVideo(el, videoId) {
 }
 
 /**
+ * 投稿者のハート。今の YouTube はどのコメントにも空の #creator-heart の枠を置くので、枠の中に描かれたハートの部品があるときだけ。
+ *   横の欄(ytVideoCommentAuthorsFromDom)とマーケHTML(ytVideoCommentThreadSnapshot.js)が同じものを使う。
+ */
+export const YT_CREATOR_HEART_SELECTOR = '#creator-heart ytd-creator-heart-renderer, ytd-creator-heart-renderer #creator-heart-button';
+
+/**
  * @param {any} root
  * @param {{ limit?: number, nowMs?: number, videoId?: string, start?: number, budget?: number, progress?: { next?: number, done?: boolean }, into?: Map<string, any> }} [opts]
  *   start/budget を渡すと、その範囲のスレッドだけ読む。into を渡すと、続きの回でも同じ人の件数を足す。
@@ -1022,7 +1028,7 @@ export function ytVideoCommentAuthorsFromDom(root, opts = {}) {
     const paid = parseYtPaidCommentAmount({ amount: String(paidEl?.textContent || '').trim() });
     const avatarUrl = ytCommentAvatarUrlFromEl(el);
     // v0.1.2263(Codex 監査): 空の #creator-heart の枠はハートではない。描かれたハートの部品があるときだけ。
-    const creatorHeart = Boolean(queryDeep(el, '#creator-heart ytd-creator-heart-renderer, ytd-creator-heart-renderer #creator-heart-button'));
+    const creatorHeart = Boolean(queryDeep(el, YT_CREATOR_HEART_SELECTOR));
     // 投稿者の返信は、返信の中の投稿者の印(creator 属性・channel-owner)だけ。ふつうの作者バッジ(アーティストなど)では返信扱いにしない。
     const replyHost = typeof el.closest === 'function' && !el.closest('ytd-comment-replies-renderer')
       ? (el.closest('ytd-comment-thread-renderer') || el) : null;
