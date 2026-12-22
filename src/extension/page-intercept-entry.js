@@ -3,11 +3,13 @@
  * MAIN world エントリ（esbuild で単一 IIFE にバンドルされる）
  */
 import {
+  concatUint8Arrays,
   createLengthDelimitedStreamAccumulator,
   splitLengthDelimitedMessagesWithTail
 } from '../lib/lengthDelimitedStream.js';
+import { isWatchSessionStatisticsMessage, pickProgramStatisticsFromWatchHtml } from '../lib/officialStatsSource.js';
 import { extractPairsFromBinaryUtf8 } from '../lib/interceptBinaryTextExtract.js';
-import { decodeChunkedMessage, decodePackedSegment, ndgrStatisticsHasWireSignal } from '../lib/ndgrDecode.js';
+import { decodeChunkedMessage, decodePackedSegment, isNdgrPackedSegment, ndgrStatisticsHasWireSignal } from '../lib/ndgrDecode.js';
 import { ndgrChatsToMergeRows } from '../lib/ndgrChatRows.js';
 import { createNdgrMessageDedupe } from '../lib/ndgrMessageDedupe.js';
 import { anonymousNicknameFallback } from '../lib/nicoAnonymousDisplay.js';
@@ -749,10 +751,24 @@ import {
     publishNdgrDedupeDiag();
   }
 
+  /**
+   * 過去ログの束を読む。来場者数・コメント数・pt は当時の値なので、今の公式の数としては流さない。
+   * @param {Uint8Array} bytes
+   */
+  function processPastNdgrSegment(bytes) {
+    try {
+      for (const r of decodePackedSegment(bytes)) handleNdgrResult({ ...r, stats: null });
+    } catch { /* no-op */ }
+  }
+
   /** @param {Uint8Array} frame */
   function processLengthDelimitedNdgrFrame(frame) {
     const dec = new TextDecoder('utf-8', { fatal: false });
     extractFromBinaryText(dec.decode(frame));
+    if (isNdgrPackedSegment(frame)) {
+      processPastNdgrSegment(frame);
+      return;
+    }
     let handled = false;
     try {
       const r = decodeChunkedMessage(frame);
@@ -797,7 +813,10 @@ import {
         } catch { /* no-op */ }
       }
     }
+    publishNdgrDecodeDiag();
+  }
 
+  function publishNdgrDecodeDiag() {
     const root = document.documentElement;
     if (root && (_ndgr.stats > 0 || _ndgr.chats > 0 || _ndgr.gifts > 0)) {
       root.setAttribute(
@@ -851,12 +870,12 @@ import {
         ? /** @type {Record<string, unknown>} */ (d)
         : o;
     let viewers = pickNum(target, VIEWER_KEYS, 50_000_000);
-    let comments = pickNum(target, COMMENT_KEYS);
+    const ofThisProgram = isWatchSessionStatisticsMessage(o);
+    const comments = ofThisProgram ? pickNum(target, COMMENT_KEYS) ?? pickNum(o, COMMENT_KEYS) : null;
     let adPoints = pickNum(target, AD_KEYS);
     let giftPoints = pickNum(target, GIFT_KEYS);
     if (viewers == null && target !== o) {
       viewers = pickNum(o, VIEWER_KEYS, 50_000_000);
-      comments = comments ?? pickNum(o, COMMENT_KEYS);
       adPoints = adPoints ?? pickNum(o, AD_KEYS);
       giftPoints = giftPoints ?? pickNum(o, GIFT_KEYS);
     }
@@ -1068,13 +1087,17 @@ import {
               const ldAcc = createLengthDelimitedStreamAccumulator({
                 maxPendingBytes: 2_000_000
               });
+              // 過去ログ(backward)の応答は、長さ区切りの列ではなく全体で1つの束。届き終えてからまとめて読む。
+              /** @type {Uint8Array[]|null} */
+              const pastParts = /\/backward\/v\d\//.test(url) ? [] : null;
               try {
                 const dec = new TextDecoder('utf-8', { fatal: false });
                 for (;;) {
                   const { done, value } = await reader.read();
                   if (done) break;
                   if (value) {
-                    tryProcessBinaryBuffer(value, ldAcc);
+                    if (pastParts) pastParts.push(value);
+                    else tryProcessBinaryBuffer(value, ldAcc);
                     extractFromBinaryText(dec.decode(value));
                     const text = dec.decode(value, { stream: true });
                     if (text.length > 3 && text.length < 500000) {
@@ -1088,6 +1111,11 @@ import {
                   }
                 }
               } catch { /* stream end / abort */ } finally {
+                if (pastParts?.length) {
+                  processPastNdgrSegment(concatUint8Arrays(pastParts));
+                  _ndgr.decoded++;
+                  publishNdgrDecodeDiag();
+                }
                 try {
                   _ldStreamStats = ldAcc.getStats();
                   publishLdStreamDiag();
@@ -1502,25 +1530,9 @@ import {
         })
         .then((html) => {
           if (!html) return;
-          if (html.includes('&quot;')) html = html.replace(/&quot;/g, '"');
-          if (html.includes('&amp;')) html = html.replace(/&amp;/g, '&');
-          const wc =
-            html.match(/"watchCount"\s*:\s*(\d+)/) ||
-            html.match(/"watching(?:Count)?"\s*:\s*(\d+)/i);
-          if (wc?.[1]) {
-            const n = parseInt(wc[1], 10);
-            if (Number.isFinite(n) && n >= 0) {
-              postNlsIntercept({ type: MSG_STATISTICS, viewers: n });
-            }
-          }
-          const cc =
-            html.match(/"commentCount"\s*:\s*(\d+)/) ||
-            html.match(/"comments"\s*:\s*(\d+)/);
-          if (cc?.[1]) {
-            const cn = parseInt(cc[1], 10);
-            if (Number.isFinite(cn) && cn >= 0) {
-              postNlsIntercept({ type: MSG_STATISTICS, viewers: null, comments: cn });
-            }
+          const { viewers, comments } = pickProgramStatisticsFromWatchHtml(html);
+          if (viewers != null || comments != null) {
+            postNlsIntercept({ type: MSG_STATISTICS, viewers, comments });
           }
         })
         .catch(() => { /* no-op */ });
