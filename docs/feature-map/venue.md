@@ -25,6 +25,7 @@ graph LR
   n_venue --> n_src_extension_nico_timeshift_surface_js["extension/nico-timeshift-surface.js"]:::shared
   n_venue --> n_src_extension_panelPresence_js["extension/panelPresence.js"]:::shared
   n_venue --> n_src_extension_popScrollKeyForwarders_js["extension/popScrollKeyForwarders.js"]:::shared
+  n_venue --> n_src_extension_statCardsLive_js["extension/statCardsLive.js"]:::shared
   n_venue --> n_src_extension_story_laneContentLod_js["extension/story/laneContentLod.js"]:::shared
   n_venue --> n_src_extension_story_renderStoryUserLaneDom_js["extension/story/renderStoryUserLaneDom.js"]:::shared
   n_venue --> n_src_extension_story_virtualFaceLaneDom_js["extension/story/virtualFaceLaneDom.js"]:::shared
@@ -52,8 +53,7 @@ graph LR
   n_venue --> n_src_extension_voicePersonSelect_js["extension/voicePersonSelect.js"]:::shared
   n_venue --> n_src_extension_voiceQualitySetting_js["extension/voiceQualitySetting.js"]:::shared
   n_venue --> n_src_extension_voiceStreamAudio_js["extension/voiceStreamAudio.js"]:::shared
-  n_venue --> n_src_extension_voiceTestHook_js["extension/voiceTestHook.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 342 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 343 ファイル省略（全件は storage-bus.md / metafile 参照）。

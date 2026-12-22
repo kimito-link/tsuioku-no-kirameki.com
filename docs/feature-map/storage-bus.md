@@ -154,6 +154,7 @@
 | `KEY_PHONE_POST` | extension/phonePostRelay.js | extension/phonePostRelay.js |
 | `KEY_POPUP_FRAME` | extension/popup/init/frameTheme.js | extension/content-entry.js<br>extension/popup/init/frameTheme.js |
 | `KEY_POPUP_FRAME_CUSTOM` | extension/popup/init/frameTheme.js | extension/content-entry.js<br>extension/popup/init/frameTheme.js |
+| `KEY_POP_KEEP_ALL` | extension/popup/wireVenueSplit.js | extension/popup/wireVenueSplit.js |
 | `KEY_POP_USER_SCALE` | extension/popup/wirePopHelpers.js | extension/popup/wirePopHelpers.js |
 | `KEY_PREVIEW_RENDER_ACK` | extension/popup-entry.js | extension/popup-entry.js |
 | `KEY_PROFILE_RESOLVE_STATE` | — | extension/content-entry.js |
