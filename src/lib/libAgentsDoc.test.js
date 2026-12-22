@@ -127,10 +127,13 @@ describe('★src/lib/AGENTS.md が実態と一致している', () => {
  *   ズレると「どちらが本当か」で必ず事故る。
  */
 describe('★部品の層のHTML(docs/layer-map.html)', () => {
-  const html = () => read('docs/layer-map.html');
+  // コミット済みの生成物は版上げ bot が作り直すまで古い。今のソースから作った中身を見る
+  const printed = execFileSync('node', ['scripts/layer-map-html.mjs', '--print'], { cwd: repoRoot, encoding: 'utf8' });
+  const html = () => printed;
 
   it('★生成物が存在し、手編集を禁じている', () => {
     expect(html()).toContain('自動生成');
+    expect(read('docs/layer-map.html')).toContain('自動生成');
     expect(read('package.json')).toContain('"layer-map"');
   });
 

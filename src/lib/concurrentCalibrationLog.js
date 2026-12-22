@@ -92,6 +92,9 @@ export const CALIBRATION_FIELDS = Object.freeze([
  * @returns {number|null}
  */
 function toNumOrNull(v, opts = {}) {
+  // 分からない値(null・空)は null のまま。Number(null) と Number('') は 0 になり、
+  //   ニコ生の公式同接(いつも null)が書き出しで「0 人・誤差 0%」に化けていた。
+  if (v == null || (typeof v === 'string' && v.trim() === '')) return null;
   const n = Number(v);
   if (!Number.isFinite(n)) return null;
   let out = n;

@@ -144,6 +144,7 @@
     "src/lib/broadcastScore.js",
     "src/lib/broadcastScoreHtml.js",
     "src/lib/broadcastScorePanelViewModel.js",
+    "src/lib/broadcastSessionRows.js",
     "src/lib/broadcastSessionSummaryDb.js",
     "src/lib/broadcastSessionSummaryFlush.js",
     "src/lib/broadcastUrl.js",

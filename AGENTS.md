@@ -220,7 +220,7 @@ build/                 ← .gitignore 対象。CWS 提出用 ZIP + 生成アセ�
   ツリーは手で書かない。役割は `ROLES` 辞書、機能逆引きは `FEATURES` 辞書が正本（どちらも人間が決める）。
 - **新しいディレクトリを作ったら**: マップに「⚠️ 未記入」で赤く出る → `ROLES` に1行足す(地図はマージ後に bot が作り直す)。
 - **新しい主要機能を足したら**: 実際に grep で司っているファイルを確かめてから `FEATURES` に1行足す（推測で書かない）。
-- **★地図の生成物は PR に入れない(2026-12-05)**: `docs/repo-tree-map.*`・`code-tree.*`・`feature-sitemap.*`・`docs/feature-map/` は
+- **★地図の生成物は PR に入れない(2026-12-05)**: `docs/repo-tree-map.*`・`code-tree.*`・`feature-sitemap.*`・`docs/layer-map.html`・`docs/feature-map/` は
   master に入ったあと版上げ bot(`release-on-master.yml`)が作り直す。PR ごとに持ち込むと PR 同士が毎回ぶつかるため。
   pre-commit がステージから自動で外し、CI が PR の差分にあれば赤にする。手元で `npm run tree-map` して見るのは自由(コミットしない)。
   正本は `scripts/lib/bot-generated-files.mjs`。

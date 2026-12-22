@@ -171,6 +171,25 @@ export function readInfluenceCount(map, key, now) {
 }
 
 /**
+ * 読み終えて人数が無いと分かった人にだけ出す一言。まだ読んでいない人・匿名・ABEMA は ''(鍵が無い)。
+ * 0人と非公開は見分けられないので、どちらもこの言葉。
+ * @param {unknown} entry
+ * @param {unknown} map
+ * @param {unknown} now
+ */
+export function influenceMissingText(entry, map, now) {
+  const keys = influenceKeysForPerson(entry);
+  let none = false;
+  for (const key of keys) {
+    const n = readInfluenceCount(map, key, now);
+    if (typeof n === 'number') return '';
+    if (n === null) none = true;
+  }
+  if (!none) return '';
+  return keys[0].startsWith('yt:') ? '登録者数は出ていません' : 'フォロワー数は出ていません';
+}
+
+/**
  * 1人分を控える。入力のオブジェクトは変えない。壊れた数は null(無い、として控える)。
  * @param {unknown} map
  * @param {unknown} key
