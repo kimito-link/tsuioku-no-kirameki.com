@@ -1323,7 +1323,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3644)
+- 📁 **src/** (3649)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1803,7 +1803,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3181)
+  - 📁 **lib/** (3186)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -1887,7 +1887,7 @@
       - `mxParse.js` — ミクチャ(mixch.tv)の配信・コメント・ギフトを、YouTube 版の記録と同じ形にする(純関数)
       - `mxParse.test.js`
       - `mxSendPath.wiring.test.js`
-    - 📁 **niconico/** (20)
+    - 📁 **niconico/** (21)
       - 📁 **fixtures/** (2)
         - 📁 **real-dom/** (2)
           - `README.md`
@@ -1897,6 +1897,7 @@
       - `nicoFiberScanGate2327.test.js`
       - `nicoTimeshift.js` — ニコ生タイムシフトの表示モデル。終了証拠と番組IDが一致したときだけ既存記録を読む。I/Oなし。
       - `nicoTimeshift.test.js`
+      - `nicoVideoAdSupporterOnce.test.js`
       - `nicoVideoCommentWalk.js` — 【層】L1 小さな読み手(通信は差し替えられる fetchJson 1 本だけ・既定は fetch。DOM / storage / タイマー / Observer は持たない)
       - `nicoVideoCommentWalk.test.js`
       - `nicoVideoComments.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -2050,7 +2051,7 @@
       - `twVodCommentSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
       - `twVodCommentSeed2365.test.js`
       - `twVodMore2369.test.js`
-    - 📁 **videoWatch/** (93)
+    - 📁 **videoWatch/** (94)
       - 📁 **fixtures/** (2)
         - `twitcasting-movie-843232645-comment-items.slim.html`
         - `twitch-vod-2940252213-replay-chat.slim.html`
@@ -2122,6 +2123,7 @@
       - `videoSurfaceRoster.extra.test.js`
       - `videoSurfaceRoster.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `videoSurfaceRoster.test.js`
+      - `videoTimeInArchive.test.js`
       - `videoTopStats.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `videoTopStats.test.js`
       - `videoTopStatsReadCount2319.test.js`
@@ -2150,7 +2152,7 @@
       - `wwArchiveSeed2366.test.js`
       - `wwParse.js` — ふわっち(whowatch.tv)の配信とコメントを、YouTube 版の記録と同じ形にする(純関数)
       - `wwParse.test.js`
-    - 📁 **youtube/** (226)
+    - 📁 **youtube/** (227)
       - 📁 **fixtures/** (11)
         - 📁 **real-dom/** (9)
           - `README.md`
@@ -2289,6 +2291,7 @@
       - `ytReplayAllChatContinuation.test.js`
       - `ytReplayChatJson.js` — アーカイブのチャットのリプレイ(get_live_chat_replay の返事)を、
       - `ytReplayChatJson.test.js`
+      - `ytReplayRowTs.test.js`
       - `ytReplayVideoVenueComments.test.js`
       - `ytReplyCount.extra.test.js`
       - `ytReplyCount.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -3158,6 +3161,7 @@
     - `giftRecord.test.js`
     - `giftRelayStorageLiveId.js` — ギフト sub-app iframe からの postMessage を storage に書くときの liveId 解決。
     - `giftRelayStorageLiveId.test.js`
+    - `giftReplayTwin.test.js`
     - `giftSenderObservation.js` — v0.1.214: anonymous gift（userId 空）も nickname を bucket key にして
     - `giftSenderObservation.test.js`
     - `giftSidebarRankTabPick.js` — ギフトサイドバー内から「貢献度ランキング」タブ相当の要素を選ぶ。
@@ -3183,6 +3187,7 @@
     - `giftThrowProjectile.test.js`
     - `giftThrowerSources.js` — 「アイテムを投げた人」を数えるための3つの記録（送り主一覧・個別イベント・公式履歴）を
     - `giftThrowerSources.test.js`
+    - `giftThrownAt.test.js`
     - `giftUsersArchive.js` — 送り主一覧(nls_gift_users_<lv>)の「古い人の置き場」(nls_giftusr_old_<lv>)。
     - `giftUsersOverflowKeep.test.js`
     - `globalBackfillQueue.js` — 多タブ時の NDGR バックフィル待ち行列・前面タブ優先（session 共有）。
@@ -5058,7 +5063,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (153)
+- 📁 **tests/** (154)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5072,7 +5077,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (135)
+  - 📁 **e2e/** (136)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5195,6 +5200,7 @@
     - `twitch-recording.spec.js`
     - `venue-entry-effect.spec.js`
     - `venue-fit.spec.js`
+    - `venue-gift-throw-repeat.spec.js`
     - `venue-keyboard-scroll.spec.js`
     - `venue-move-anywhere.spec.js`
     - `venue-pickup-drag.spec.js`
