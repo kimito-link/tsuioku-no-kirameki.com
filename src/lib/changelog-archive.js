@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2538',
+    date: '2026-12-20',
+    summary: '会場の顔がちかちかしにくくなりました',
+    items: Object.freeze([
+      'PICK UP の顔が、同じ人の発言のたびに仮の絵と行き来しなくなりました',
+      '応援の段の顔が、読み込みのたびに大きくなったり小さくなったりしなくなりました',
+      '応援者トップの影響力の数字を、顔の右下に重ねて出すようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2537',
     date: '2026-12-20',
     summary: '応援件数の順位と取れた人に影響力の数字',
