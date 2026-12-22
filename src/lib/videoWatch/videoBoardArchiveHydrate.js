@@ -49,6 +49,52 @@ export function videoRosterArchiveReply(a) {
   return kept.behavior;
 }
 
+/** この件数までは間をあけずに読む。録画の読み込みで普段の大きさなら、前と同じ速さで人が増える */
+export const VIDEO_ROSTER_PACE_FROM_ROWS = 3000;
+/** 読み直しの間(ミリ秒)の上限 */
+export const VIDEO_ROSTER_PACE_MAX_MS = 20_000;
+
+/**
+ * 横の欄が箱を読む順番。箱は毎回全部の行を読むので、件数の多い録画を読み込んでいる間に、カードが書かれるたびに読むと
+ *   横の欄の返事が何秒も止まり、同じ所で動くマーケHTML の保存まで遅れる(2026-12-23 Kick 録画 2 万件で実測)。
+ *   同じ動画の読みは重ねず、多いときは件数に合わせて間をあける(1 万件で 10 秒)。待つ間の分は最後の 1 回にまとめる。
+ * @template T
+ * @param {{ read: (job: T, done: (rows: number) => void) => void, now?: () => number, later?: (fn: () => void, ms: number) => void }} deps
+ */
+export function createArchiveReadPacer(deps) {
+  const now = deps.now || (() => Date.now());
+  const later = deps.later || ((/** @type {() => void} */ fn, /** @type {number} */ ms) => { setTimeout(fn, ms); });
+  let slot = { key: '', busy: false, waiting: false, nextAt: 0, latest: /** @type {T | null} */ (null), dirty: false };
+  /** @param {typeof slot} s */
+  const run = (s) => {
+    if (s !== slot || !s.dirty || s.busy || s.waiting) return;
+    const wait = s.nextAt - now();
+    if (wait > 0) {
+      s.waiting = true;
+      later(() => { s.waiting = false; run(s); }, wait);
+      return;
+    }
+    s.busy = true;
+    s.dirty = false;
+    deps.read(/** @type {T} */ (s.latest), (rows) => {
+      s.busy = false;
+      s.nextAt = rows > VIDEO_ROSTER_PACE_FROM_ROWS ? now() + Math.min(rows, VIDEO_ROSTER_PACE_MAX_MS) : 0;
+      run(s);
+    });
+  };
+  return {
+    /** @param {string} key @param {T} job 最後に頼まれた 1 つだけを覚える */
+    request(key, job) {
+      if (slot.key !== key) slot = { key, busy: false, waiting: false, nextAt: 0, latest: null, dirty: false };
+      slot.latest = job;
+      slot.dirty = true;
+      run(slot);
+    },
+    /** 返事を塗る相手。読みの途中で描き直しが来ていれば、その新しい方 @param {string} key */
+    latest: (key) => (slot.key === key ? slot.latest : null),
+  };
+}
+
 /**
  * @param {{
  *   readArchive: (key: string) => Promise<any[] | null>,
