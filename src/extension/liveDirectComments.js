@@ -425,10 +425,10 @@ export function mountDirectComments(a) {
   const seenComments = new Set();
   /**
    * v0.1.1910: 🚩 の「隠す」候補にする最近のコメント(古→新)。並べた行の data-uid と組で、隠したら画面からも消す。
-   * @type {{ no: string, text: string, name: string, userId: string }[]}
+   * @type {{ no: string, text: string, name: string, userId: string, atMs: number }[]}
    */
   let recent = [];
-  /** @param {{ no: string, text: string, name: string, userId: string }[]} all */
+  /** @param {{ no: string, text: string, name: string, userId: string, atMs: number }[]} all */
   const onComments = (all) => {
     // v0.1.1910: 🚩 で隠した人は並べないし読まない(PC とつなぐ形と同じ・この端末の中だけ)。
     const rows = dropBlockedRows(freshDirectRows(all, seenComments, directCommentKey), readBlocklist());
@@ -452,7 +452,7 @@ export function mountDirectComments(a) {
   /** 開く少し前(つなぎ直したときは、切れていた間)のコメントとギフト。読み上げない。 @type {NonNullable<Parameters<typeof followNdgrLive>[0]['onPast']>} */
   const onPast = (past) => {
     const comments = dropBlockedRows(freshDirectRows(past.comments, seenComments, directCommentKey), readBlocklist());
-    recent = [...comments, ...recent].slice(-DIRECT_COMMENTS_MAX);
+    recent = recent.concat(comments).sort((x, y) => x.atMs - y.atMs).slice(-DIRECT_COMMENTS_MAX);
     toVenue([...comments.map(venueCommentRow), ...asGifts(collapseItemlessGiftTwins(freshDirectRows(past.gifts, seenGifts, directGiftKey)))], true);
   };
 
