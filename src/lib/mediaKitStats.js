@@ -270,7 +270,10 @@ export function buildMediaKitStats(input = {}) {
     const commentValues = [];
     /** @type {number[]} */
     const supporterValues = [];
-    let durationMinutes = 0;
+    // チャット率は「長さの分かる配信」だけで割る。記録が1行だけの配信(長さ0分)のコメントを分子に入れると、
+    //   分母は増えないので件/分が何倍にもなる。コメント数(累計)にはその配信も入れる
+    let rateComments = 0;
+    let rateMinutes = 0;
 
     for (const live of lives) {
       // 同接は1行ごとに「公式の同接 → 無ければ推定」。マーケ分析の「最大同接」・同接推移カーブと同じ決まり(concurrentTimelineSeries.js)
@@ -298,8 +301,9 @@ export function buildMediaKitStats(input = {}) {
       const supporters = finiteNonNegative(live.finalRow.uniqueKnownCommenters);
       if (supporters != null) supporterValues.push(supporters);
 
-      if (live.finalAt > live.firstAt) {
-        durationMinutes += (live.finalAt - live.firstAt) / 60_000;
+      if (comments != null && live.finalAt > live.firstAt) {
+        rateComments += comments;
+        rateMinutes += (live.finalAt - live.firstAt) / 60_000;
       }
     }
 
@@ -342,10 +346,7 @@ export function buildMediaKitStats(input = {}) {
               average: visitorsTotal / visitorValues.length
             },
       comments: commentsTotal,
-      chatRatePerMin:
-        commentsTotal != null && durationMinutes > 0
-          ? commentsTotal / durationMinutes
-          : null,
+      chatRatePerMin: rateMinutes > 0 ? rateComments / rateMinutes : null,
       uniqueSupporters: supporterValues.length ? Math.max(...supporterValues) : null,
       giftPoints: hasGiftData ? giftPoints : null,
       giftCount: hasGiftData ? giftCount : null,
