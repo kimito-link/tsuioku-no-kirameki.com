@@ -1,0 +1,89 @@
+#!/usr/bin/env node
+/**
+ * アプリだけの会場(/live?lv=)に、本物の放送のコメントが流れるかを確かめる計器(ニコニコへ届く PC で動かす)。
+ *   手元の画面を本番と同じアドレスで開き、アプリの通信部品(CapacitorHttp)の代わりに Node の fetch で取りに行く。
+ *   WebSocket はブラウザから本物につなぐ。画面は裏で動く(前に出ない)。
+ *   ★webSocketUrl・viewUri・segment の URL は表示しない。出すのは数と画面の写真だけ。
+ *
+ * 使い方: npm run build のあと  node scripts/check-app-venue-live.mjs [lv…] [秒=45] [写真の置き場=.artifacts/app-venue]
+ *   lv を省くと、放送中でコメントの一番多い配信を使う。
+ */
+import { mkdir, readFile } from 'node:fs/promises';
+import { extname, join, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const ORIGIN = 'https://app.tsuioku-no-kirameki.com';
+const ROOT = resolve(fileURLToPath(new URL('../', import.meta.url)));
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const SIZES = [['phone', 390, 844], ['tablet', 1194, 834]];
+
+const args = process.argv.slice(2);
+const seconds = Number(args[1]) || 45;
+const outDir = resolve(args[2] || '.artifacts/app-venue');
+
+async function busiestLive() {
+  const { lives } = await (await fetch(`${ORIGIN}/api/live-ranking`)).json();
+  return lives.filter((l) => l.onAir !== false).sort((a, b) => (Number(b.commentCount) || 0) - (Number(a.commentCount) || 0))[0].liveId;
+}
+
+async function openVenue(browser, lv, [name, width, height]) {
+  const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, deviceScaleFactor: 2 });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.route(`${ORIGIN}/**`, async (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.startsWith('/api/')) {
+      const r = await fetch(url);
+      return route.fulfill({ status: r.status, contentType: 'application/json', body: await r.text() });
+    }
+    const path = resolve(ROOT, `.${url.pathname === '/live' ? '/app/live.html' : url.pathname}`);
+    if (!path.startsWith(ROOT + sep)) return route.abort();
+    return route.fulfill({ body: await readFile(path), contentType: TYPES[extname(path)] || 'application/octet-stream' });
+  });
+  await page.exposeFunction('nodeHttpGet', async ({ url, headers, responseType }) => {
+    const r = await fetch(url, { headers });
+    return { status: r.status, data: responseType === 'arraybuffer' ? Buffer.from(await r.arrayBuffer()).toString('base64') : await r.text() };
+  });
+  await page.addInitScript(() => {
+    globalThis.Capacitor = {
+      isNativePlatform: () => true,
+      isPluginAvailable: (n) => n === 'CapacitorHttp',
+      Plugins: { CapacitorHttp: { get: (o) => globalThis.nodeHttpGet(o) } }
+    };
+  });
+  await page.goto(`${ORIGIN}/live?lv=${lv}`);
+  // 吹き出しは数秒で消えるので、出た回数と、同時に出た最大の数を数え続ける。
+  await page.evaluate(() => {
+    globalThis.bubbles = { shown: 0, peak: 0, gifts: 0 };
+    new MutationObserver((list) => {
+      for (const m of list) {
+        for (const n of m.addedNodes) if (n.classList?.contains('v-bubble')) globalThis.bubbles.shown += 1;
+        if (m.type === 'attributes' && m.target.classList.contains('v-gift') && m.target.classList.contains('show')) globalThis.bubbles.gifts += 1;
+      }
+      globalThis.bubbles.peak = Math.max(globalThis.bubbles.peak, document.querySelectorAll('.v-bubble:not(.leaving)').length);
+    }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+  });
+  await page.waitForTimeout(seconds * 1000);
+  await page.locator('.v-bubble:not(.leaving)').first().waitFor({ timeout: 10_000 }).catch(() => {});
+  await page.screenshot({ path: join(outDir, `${name}.png`) });
+  const seen = await page.evaluate(() => ({
+    status: document.querySelector('.v-status')?.textContent,
+    seats: document.querySelectorAll('.v-seat').length,
+    feed: document.querySelectorAll('.v-feed li[data-key]').length,
+    supporters: document.querySelectorAll('.v-top li:not(.v-empty)').length,
+    air: Boolean(document.querySelector('#lvWebVenue .nlsb-atm__thermo')),
+    brokenFaces: [...document.querySelectorAll('#lvWebVenue img')].filter((i) => i.complete && !i.naturalWidth).length,
+    ...globalThis.bubbles
+  }));
+  await page.close();
+  return { name, ...seen, errors };
+}
+
+const lv = /^lv\d+$/.test(args[0] || '') ? args[0] : await busiestLive();
+await mkdir(outDir, { recursive: true });
+const browser = await chromium.launch();
+const results = await Promise.all(SIZES.map((size) => openVenue(browser, lv, size)));
+await browser.close();
+console.log(JSON.stringify({ lv, seconds, results }, null, 2));
+if (!results.every((r) => r.seats && r.feed && r.shown && !r.errors.length)) process.exitCode = 1;

@@ -25,7 +25,13 @@ const PEOPLE = [
   { userId: 'a:demo-sora', name: 'そらいろ' },
   { userId: 'a:demo-take', name: 'たけのこ' },
   { userId: 'a:demo-neko', name: 'ねこまる' },
-  { userId: 'a:demo-yuki', name: 'ゆきだるま' }
+  { userId: 'a:demo-yuki', name: 'ゆきだるま' },
+  { userId: 'a:demo-haru', name: 'こはる' },
+  { userId: 'a:demo-aoba', name: 'あおば' },
+  { userId: 'a:demo-kumo', name: 'わたぐも' },
+  { userId: 'a:demo-mikan', name: 'みかん' },
+  { userId: 'a:demo-suzu', name: 'すずめ' },
+  { userId: 'a:demo-nagi', name: 'なぎさ' }
 ];
 
 /** 流れる台本(1周したら最初に戻る)。gift は ギフト行。 */
@@ -36,12 +42,12 @@ const SCRIPT = [
   { p: 3, text: '音きこえてます' },
   { p: 4, gift: 'ハート', point: 100 },
   { p: 5, text: 'はじめて来ました' },
-  { p: 0, text: 'ようこそ〜' },
-  { p: 1, text: 'いまの面白かったw' },
-  { p: 2, text: 'がんばれー!' },
-  { p: 3, gift: 'くす玉', point: 500 },
-  { p: 4, text: 'きれいな景色' },
-  { p: 5, text: 'もうすぐ1時間' },
+  { p: 6, text: 'ようこそ〜' },
+  { p: 7, text: 'いまの面白かったw' },
+  { p: 8, text: 'がんばれー!' },
+  { p: 9, gift: 'くす玉', point: 500 },
+  { p: 10, text: 'きれいな景色' },
+  { p: 11, text: 'もうすぐ1時間' },
   { p: 0, text: '8888888' },
   { p: 1, text: 'また来ます!' },
   { p: 2, gift: '花火', point: 1000 },

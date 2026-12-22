@@ -35,9 +35,10 @@ for (const [name, width, height] of [...WIDE, ...NARROW]) {
     await page.goto(`${origin}/app/phone.html`);
     const link = await box(page, '#linkCard');
     const noPc = await box(page, '#noPcCard');
-    if (wide) expect(noPc.x).toBeGreaterThanOrEqual(link.x + link.width);
-    else expect(noPc.y).toBeGreaterThanOrEqual(link.y + link.height);
+    if (wide) expect(link.x).toBeGreaterThanOrEqual(noPc.x + noPc.width);
+    else expect(link.y).toBeGreaterThanOrEqual(noPc.y + noPc.height);
     expect(await noSideScroll(page)).toBe(true);
+    expect((await box(page, '#pcCard')).y).toBeGreaterThanOrEqual(noPc.y + noPc.height);
 
     await page.goto(`${origin}/live-view?v=demo`);
     await expect(page.locator('#lvWebVenueBtn')).toBeVisible();
@@ -55,16 +56,16 @@ for (const [name, width, height] of [...WIDE, ...NARROW]) {
     expect(stats.y).toBeGreaterThanOrEqual(compose.y + compose.height);
     expect(await noSideScroll(page)).toBe(true);
 
-    // 会場: 席が最大の24人でも、顔と名前が見出しと画面の下端の間に収まる。
+    // 会場: 顔と名前が、見出しと操作の帯の間に収まる(席があふれる人数は app-venue-direct.spec.js)。
     await page.locator('#lvWebVenueBtn').click();
     await expect(page.locator('#lvWebVenue .v-seat').first()).toBeVisible();
     const seats = await page.evaluate(() => {
       const wrap = document.querySelector('#lvWebVenue .v-seats');
       const seat = wrap.querySelector('.v-seat');
-      while (wrap.querySelectorAll('.v-seat').length < 24) wrap.append(seat.cloneNode(true));
       const rects = [...wrap.querySelectorAll('.v-seat')].map((el) => el.getBoundingClientRect());
       return {
         face: seat.querySelector('img').offsetWidth,
+        barTop: document.querySelector('#lvWebVenue .v-bar').getBoundingClientRect().top,
         headBottom: document.querySelector('#lvWebVenue .v-head').getBoundingClientRect().bottom,
         top: Math.min(...rects.map((r) => r.top)),
         bottom: Math.max(...rects.map((r) => r.bottom)),
@@ -73,11 +74,11 @@ for (const [name, width, height] of [...WIDE, ...NARROW]) {
     });
     if (wide) {
       expect(seats.face).toBe(80);
-      expect(seats.top).toBeGreaterThanOrEqual(seats.headBottom);
-      expect(seats.bottom).toBeLessThanOrEqual(height);
-      expect(seats.right).toBeLessThanOrEqual(width);
     } else {
       expect(seats.face).toBe(52);
     }
+    expect(seats.top).toBeGreaterThanOrEqual(seats.headBottom);
+    expect(seats.bottom).toBeLessThanOrEqual(seats.barTop);
+    expect(seats.right).toBeLessThanOrEqual(width);
   });
 }

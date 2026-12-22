@@ -3,12 +3,14 @@
  *   PC の拡張の「📱 スマホへ送信」で出たリンクを貼ると、この端末で覚えて次から自動で開く。
  *   PC が無くても「デモを見る」で中身を試せる(/live-view?v=demo・作り物の配信)。
  *   v0.1.1764: PC が無くても「いま配信中の応援ランキング」(/live・app/live.html)を見られる。
+ *   2026-12-22: 放送中の番組の一覧から選んで開ける(phone-live-list.js)。
  *   v0.1.1822: PC が無い人はニコ生の放送の URL を貼れば、その配信の応援を見られる(/live?lv=)。
  *
  * @module phone-start
  */
 import { PHONE_START_LINK_KEY, parseNicoliveWatchLink, parseViewerLink, savedViewerPath, viewerPathFor } from '../src/lib/phoneStartLink.js';
 import { mountAppUpdateNotice } from './app-update-notice.js';
+import { mountLiveList } from './phone-live-list.js';
 
 /** 覚えたリンクを自動で開くまでの待ち(ms)。その間に「リンクを変える」を押せる。 */
 const AUTO_OPEN_MS = 1_500;
@@ -75,6 +77,7 @@ function boot() {
   $('demoBtn').addEventListener('click', () => go('/live-view?v=demo'));
   $('rankingBtn').addEventListener('click', () => go('/live'));
 
+  mountLiveList({ list: $('liveList'), msg: $('liveListMsg') });
   void mountAppUpdateNotice();
 
   const saved = readSaved();

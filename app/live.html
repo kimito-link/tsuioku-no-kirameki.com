@@ -15,6 +15,7 @@
         PC の拡張が無くても使える。中身は LP の /live/(tsuioku-no-kirameki/live/index.html)と同じ:
         - 見た目は共有の tsuioku-no-kirameki/assets/css/live-ranking.css(2箇所目を書かない)
         - 描画は app/dist/live-ranking.js(src/extension/live-ranking-entry.js)・データは /api/live-ranking
+        - アプリの中で開く会場は app/dist/live-app.js(app/live-app.js)。LP では読まない
         LP のヘッダー/フッター・Chrome 拡張の案内は付けず、アプリの開始画面(/phone)へ戻れる上の帯だけにする。
     -->
     <link rel="stylesheet" href="/tsuioku-no-kirameki/assets/css/live-ranking.css" />
@@ -78,5 +79,6 @@
       </div>
     </div>
     <script src="/app/dist/live-ranking.js" defer></script>
+    <script src="/app/dist/live-app.js" defer></script>
   </body>
 </html>

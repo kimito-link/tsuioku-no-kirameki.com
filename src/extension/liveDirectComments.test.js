@@ -161,15 +161,15 @@ describe('mountDirectComments', () => {
   it('アプリの外(LP の /live/・ブラウザ)では何も出さない', () => {
     document.body.innerHTML = '<main id="list"></main>';
     const ok = mountDirectComments({ lv: 'lv1234567', mountBefore: document.getElementById('list'), cap: undefined });
-    expect(ok).toBe(false);
+    expect(ok).toBeNull();
     expect(document.querySelector('.direct-comments')).toBeNull();
   });
 
   it('アプリの中で ?lv= があるときだけ「💬 コメントを流す」を出す', () => {
     document.body.innerHTML = '<main id="list"></main>';
     const cap = nativeCap({ get: async () => ({ status: 200, data: '' }) });
-    expect(mountDirectComments({ lv: '', mountBefore: document.getElementById('list'), cap })).toBe(false);
-    expect(mountDirectComments({ lv: 'lv1234567', mountBefore: document.getElementById('list'), cap })).toBe(true);
+    expect(mountDirectComments({ lv: '', mountBefore: document.getElementById('list'), cap })).toBeNull();
+    expect(mountDirectComments({ lv: 'lv1234567', mountBefore: document.getElementById('list'), cap })).toBeTruthy();
     expect(document.querySelector('[data-direct-toggle]')?.textContent).toContain('コメントを流す');
   });
 });
@@ -244,14 +244,14 @@ describe('#1334 directGiftLister(live-ranking の「💬 コメントを流す�
 
   it('★配線: 欄のギフトは directGiftLister を通り、それは共有の決まり(giftItemlessCollapse)を使う', () => {
     expect(src).toContain("import { emptyDirectGiftState, takeDirectGiftRows } from '../lib/giftItemlessCollapse.js';");
-    expect(src).toContain('const onGifts = directGiftLister(listEl);');
+    expect(src).toContain('const onGifts = directGiftLister(listEl, ');
     expect(src).toMatch(/runDirectComments\(\{[^}]*onGifts/);
     expect(src).toMatch(/export function directGiftLister[\s\S]*takeDirectGiftRows\(/);
     const lib = readFileSync('src/lib/giftItemlessCollapse.js', 'utf8');
     expect(lib).toMatch(/import \{[^}]*\bisItemlessGiftTwin\b[^}]*\} from '\.\/giftEventStore\.js'/);
     // live-ranking のページはこの欄を出す(拡張なしの形のギフトはここだけ)。
     const entry = readFileSync('src/extension/live-ranking-entry.js', 'utf8');
-    expect(entry).toContain("import { mountDirectComments } from './liveDirectComments.js';");
+    expect(entry).toMatch(/import \{ mountDirectComments\b.*from '\.\/liveDirectComments\.js';/);
   });
 });
 

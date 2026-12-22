@@ -31,7 +31,7 @@ describe('スマホ: 見たくない人を隠す(審査 1.2)', () => {
     expect(liveView).toContain('return rememberAuthorsAndBlock(data);');
     expect(liveView).toContain('if (_demo) return rememberAuthorsAndBlock(await _demo.snapshot());');
     expect(liveView).toContain("if (blocked.size) rows = rows.filter(");
-    expect(liveView).toMatch(/if \(_native\.isNative\(\)\) \{\s*mountPhoneBlockUi\(/);
+    expect(liveView).toMatch(/if \(_native\.isNative\(\)\) \{\s*const block = \{[\s\S]*?\};\s*mountPhoneBlockUi\(block\);/);
   });
 });
 

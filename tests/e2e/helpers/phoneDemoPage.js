@@ -25,7 +25,7 @@ export async function servePhoneDemo(page) {
       if (url.pathname === '/app/demo/snapshot.json') return route.fulfill({ json: {
         lives: [{ liveId: 'lv900000000001', lv: 'lv900000000001', title: '合成デモ', commentCount: 12 }],
       } });
-      const path = resolve(root, '.' + (url.pathname === '/live-view' ? '/app/live-view.html' : url.pathname));
+      const path = resolve(root, '.' + (/^\/(live-view|live|phone)$/.test(url.pathname) ? `/app${url.pathname}.html` : url.pathname));
       if (!path.startsWith(root + sep) && path !== root) return route.abort();
       try {
         return route.fulfill({ body: await readFile(path), contentType: types[extname(path)] || 'application/octet-stream', headers: { 'Content-Security-Policy': csp } });

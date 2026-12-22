@@ -1,18 +1,26 @@
 /**
  * v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
  *   最近コメントした人の顔が客席に並び、新しいコメントはその人の顔の上に吹き出しで出る。
- *   ギフトは画面の真ん中に「誰が・何を・何pt」を大きく出す(金額が大きいほど大きく・長く)。
+ *   ギフトは「誰が・何を・何pt」を大きく出す(金額が大きいほど大きく・長く)。
+ *   2026-12-22: 応援者(ギフト・広告・コメント数の上位3人)、新着コメント、操作の帯を足した。
+ *     使う所は2つ: PC とつなぐライブビュー(app/live-view.js)と、アプリが直接受け取る /live(app/live-app.js)。
+ *     席は枠に入る人数だけ(横にも縦にも動かさない)。並びは、狭い画面=1列(新着はタブ)、縦のタブレット=上に応援者と新着、
+ *     横の画面=右に応援者と新着。
  *   ★中身(誰が座るか・何が新しいか)は src/lib/phoneVenueModel.js(純関数)。ここは描くだけ。
  *   ★文字はすべて textContent(届いたデータをそのまま HTML にしない)。顔が読めなければ既定の顔(§3.6)。
  *   ★開いている間は画面が暗くならないようにする(Wake Lock・使えない端末では何もしない)。
  *
  * @module live-view-venue
  */
-import { buildPhoneVenueSeats, diffPhoneVenueEvents, phoneVenueFallbackFace } from '../src/lib/phoneVenueModel.js';
+import {
+  buildPhoneVenueSeats, diffPhoneVenueEvents, keepPhoneVenueSeats, phoneVenueAvatar, phoneVenueBubbleWaitMs, phoneVenueFallbackFace,
+  phoneVenueRowKey, phoneVenueSeatCapacity, PHONE_VENUE_BUBBLE_QUEUE_MAX, PHONE_VENUE_MAX_SEATS, PHONE_VENUE_TOP_MAX
+} from '../src/lib/phoneVenueModel.js';
 import { tierFromPoints } from '../src/lib/giftThrowProjectile.js';
 import { chooseBubblePlacement, coveredBubbleIndexes, seatObstacles } from '../src/lib/bubblePlacement.js';
 import { applyEmotionTone } from '../src/lib/commentEmotionHeatmap.js';
 import { ATMOSPHERE_HOST_ATTR, ensureAtmosphereCompactStyle, paintAtmosphereHost } from '../src/lib/atmosphereBalanceRender.js';
+import { readBlocklist } from './live-view-block.js';
 import { addToPhoneDock, PHONE_DOCK_ORDER } from './live-view-dock.js';
 
 const DEFAULT_FACE = '/app/images/yukkuri-charactore-english/link/link-yukkuri-half-eyes-mouth-closed.thumb128.png';
@@ -23,6 +31,16 @@ const VOICE_TAIL_MS = 600;
 const VOICE_WAIT_MAX_MS = 15_000;
 /** @type {Record<string, number>} */
 const GIFT_MS = { small: 2500, medium: 3500, large: 5000, mega: 7000 };
+/** 同時に出す吹き出しの数(スマホ / 広い画面)。 */
+const BUBBLES_NARROW = 3;
+const BUBBLES_WIDE = 5;
+/** 新着コメントの欄に残す件数。 */
+const FEED_MAX = 40;
+/** 応援者の欄のタブ。合計はしない(ギフトの pt・広告の pt・コメント数は別の数)。 */
+const SUPPORTER_TABS = /** @type {const} */ ([['gift', 'ギフト', 'pt'], ['ad', '広告', 'pt'], ['comment', 'コメント', '件']]);
+
+/** 応援者と新着コメントを同時に出せる広さ(横にしたスマホは高さが足りないので、スマホと同じくタブで切り替える)。 */
+const ROOMY = '(width >= 740px) and (height >= 500px)';
 
 const STYLE = `
 #lvWebVenueBtn{width:44px;height:44px;border-radius:22px;border:1px solid rgba(0,0,0,.15);background:#fff;
@@ -38,11 +56,41 @@ const STYLE = `
 #lvWebVenue .v-head>.nlsb-atm--slim{flex-wrap:wrap;row-gap:5px}
 #lvWebVenue .v-head>.nlsb-atm--slim .nlsb-atm-slim__voice{flex:1 1 0;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 #lvWebVenue .v-head>.nlsb-atm--slim .nlsb-atm__thermo{flex:1 0 100%;width:100%}
-#lvWebVenue .v-title{flex:1;font-weight:700;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#lvWebVenue .v-close{width:40px;height:40px;border-radius:20px;border:0;background:rgba(255,255,255,.15);color:#fff;font-size:18px}
-#lvWebVenue .v-stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;padding:8px}
-#lvWebVenue .v-empty{opacity:.6;text-align:center}
-#lvWebVenue .v-gift{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%) scale(.6);opacity:0;
+#lvWebVenue .v-title{flex:1;min-width:0;font-weight:700}
+#lvWebVenue .v-title>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lvWebVenue .v-status{font-size:12px;font-weight:400;opacity:.8}
+#lvWebVenue .v-close{width:44px;height:44px;border-radius:22px;border:0;background:rgb(255 255 255 / 15%);color:#fff;font-size:18px}
+#lvWebVenue .v-body{flex:1;min-height:0;display:grid;grid-template:auto minmax(0,1fr) / minmax(0,1fr)}
+#lvWebVenue .v-side{padding:0 12px;min-width:0}
+#lvWebVenue .v-tabs{display:flex;gap:4px}
+#lvWebVenue .v-tabs button{flex:1;min-height:44px;padding:0;border:0;border-bottom:2px solid transparent;background:none;color:inherit;font:inherit;opacity:.7}
+#lvWebVenue .v-tabs button[aria-pressed="true"]{opacity:1;font-weight:700;border-bottom-color:#fff}
+#lvWebVenue .v-panel{height:168px}
+#lvWebVenue ol{list-style:none;margin:0;padding:0}
+#lvWebVenue .v-top li{display:flex;align-items:center;gap:10px;height:48px}
+#lvWebVenue .v-top .t-rank{width:1.2em;text-align:center;font-weight:700}
+#lvWebVenue .v-top .t-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:inherit;text-decoration:none;line-height:44px}
+#lvWebVenue .v-top .t-point{font-variant-numeric:tabular-nums}
+#lvWebVenue .v-top img{width:36px;height:36px;border-radius:50%;object-fit:cover;background:#2a2238}
+#lvWebVenue .v-note{margin:0;font-size:12px;line-height:24px;opacity:.7}
+#lvWebVenue .v-feed{height:100%;overflow-y:auto;overscroll-behavior:contain}
+#lvWebVenue .v-feed li{display:flex;gap:8px;padding:6px 0;overflow-wrap:anywhere}
+#lvWebVenue .v-feed img{flex:none;width:28px;height:28px;border-radius:50%;object-fit:cover;background:#2a2238}
+#lvWebVenue .v-feed .f-name{font-size:12px;opacity:.75}
+#lvWebVenue .v-feed .f-gift{color:#ffd1e0;font-weight:700}
+#lvWebVenue .v-feedbox{display:none;min-width:0;min-height:0;padding:0 12px}
+#lvWebVenue[data-feed] .v-feedbox{display:block;height:168px}
+#lvWebVenue[data-feed] .v-panel{display:none}
+#lvWebVenue .v-feedbox h2{display:none;margin:0;color:inherit;font-size:14px;line-height:44px}
+#lvWebVenue .v-empty{opacity:.7;margin:0;padding:12px 0}
+#lvWebVenue .v-seats>.v-empty{grid-column:1 / -1;text-align:center}
+#lvWebVenue .v-bar{display:flex;align-items:center;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))}
+#lvWebVenue .v-bar>:is(a,button){flex:1 1 0;min-height:44px;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:0 8px;
+  border:1px solid rgb(255 255 255 / 30%);border-radius:10px;background:none;color:inherit;font:inherit;font-weight:600;text-decoration:none}
+#lvWebVenue .v-bar>button[aria-pressed="true"]{background:#fff;color:#16121f}
+#lvWebVenue .v-bar>.v-tip{display:none}
+#lvWebVenue [hidden]{display:none!important}
+#lvWebVenue .v-gift{position:absolute;z-index:3;left:50%;top:32%;transform:translate(-50%,-50%) scale(.6);opacity:0;
   width:max-content;max-width:90%;box-sizing:border-box;text-align:center;padding:14px 20px;border-radius:18px;background:rgba(232,97,140,.92);
   box-shadow:0 0 40px rgba(255,180,210,.6);transition:transform .35s cubic-bezier(.2,1.4,.4,1),opacity .35s;pointer-events:none}
 #lvWebVenue .v-gift.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
@@ -51,7 +99,7 @@ const STYLE = `
 #lvWebVenue .v-gift[data-tier="mega"]{background:linear-gradient(135deg,#f6c343,#e8618c);}
 #lvWebVenue .v-gift[data-tier="mega"] .g-item{font-size:34px}
 #lvWebVenue .v-seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:46px 8px;
-  padding:52px 10px calc(14px + env(safe-area-inset-bottom,0px));max-height:62vh;overflow:visible}
+  align-content:start;min-height:0;padding:52px 10px 14px;overflow:visible}
 #lvWebVenue .v-seat{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0}
 #lvWebVenue .v-seat img{width:52px;height:52px;border-radius:50%;object-fit:cover;background:#2a2238;border:2px solid rgba(255,255,255,.25)}
 #lvWebVenue .v-seat .s-name{max-width:100%;font-size:11px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -76,6 +124,36 @@ const STYLE = `
 #lvWebVenue .v-bubble[data-emotion][data-side="right"]::after{border-top-color:transparent;border-right-color:var(--tone)}
 #lvWebVenue .v-bubble[data-emotion][data-side="left"]::after{border-top-color:transparent;border-left-color:var(--tone)}
 @keyframes lvVenuePop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (width >= 740px){
+  #lvWebVenue .v-gift{top:45%}
+  #lvWebVenue .v-bar>:is(a,button){flex:0 1 180px}
+}
+@media ${ROOMY}{
+  #lvWebVenue .v-bar>.v-tip{display:block;font-size:12px;opacity:.7}
+  #lvWebVenue .v-body{grid-template:auto minmax(0,1fr) / repeat(2,minmax(0,1fr))}
+  #lvWebVenue .v-seats{grid-column:1 / -1}
+  #lvWebVenue .v-tabs [data-tab="feed"]{display:none}
+  #lvWebVenue .v-feedbox,#lvWebVenue[data-feed] .v-feedbox{display:flex;flex-direction:column;height:212px}
+  #lvWebVenue[data-feed] .v-panel{display:block}
+  #lvWebVenue .v-feedbox h2{display:block}
+  #lvWebVenue .v-feed{flex:1;height:auto;min-height:0}
+}
+@media ${ROOMY} and (orientation: landscape){
+  #lvWebVenue .v-body{grid-template:auto minmax(0,1fr) / minmax(0,1fr) 320px}
+  #lvWebVenue .v-side{grid-area:1 / 2}
+  #lvWebVenue .v-feedbox,#lvWebVenue[data-feed] .v-feedbox{grid-area:2 / 2;height:auto}
+  #lvWebVenue .v-seats{grid-area:1 / 1 / 3 / 2}
+}
+@media (width >= 740px) and (height < 500px){
+  #lvWebVenue .v-head{flex-wrap:nowrap;padding-bottom:0}
+  #lvWebVenue .v-title{flex:0 1 200px}
+  #lvWebVenue .v-head>.nlsb-atm{flex:1 1 0;order:1}
+  #lvWebVenue .v-close{margin-left:auto;order:2}
+  #lvWebVenue .v-body{grid-template:auto minmax(0,1fr) / minmax(0,1fr) 320px}
+  #lvWebVenue .v-side{grid-area:1 / 2}
+  #lvWebVenue[data-feed] .v-feedbox{grid-area:2 / 2;height:auto}
+  #lvWebVenue .v-seats{grid-area:1 / 1 / 3 / 2}
+}
 `;
 
 function ensureStyle() {
@@ -102,6 +180,39 @@ function setFace(img, src, seat) {
   img.src = src || fallback();
 }
 
+/**
+ * 題・映像の URL・操作。
+ * @typedef {{ title?: string, watchUrl?: string, onBlock?: () => void,
+ *   voice?: { isOn: () => boolean, toggle: () => unknown, onChange: (f: () => void) => void } | null }} VenueInfo
+ * つながり具合。waiting = コメントがまだ無いときに出す文。
+ * @typedef {{ text: string, waiting: string, onRetry?: (() => void)|null }} VenueStatus
+ * 応援者の表。undefined = その数を持っていない(タブを出さない)・null = 取りに行っている途中。
+ * @typedef {{ gift?: any[]|null, ad?: any[]|null, comment?: any[]|null, commentNote?: string }} VenueSupporters
+ */
+
+/**
+ * 顔の画像。
+ * @param {string} src @param {{ userId?: string, key?: string }} person
+ */
+function createFace(src, person) {
+  const img = document.createElement('img');
+  img.alt = '';
+  img.referrerPolicy = 'no-referrer';
+  setFace(img, src, person);
+  return img;
+}
+
+/** @param {string} tag @param {string} text */
+function emptyNote(tag, text) {
+  const node = document.createElement(tag);
+  node.className = 'v-empty';
+  node.textContent = text;
+  return node;
+}
+
+/** @param {unknown} point */
+const giftPoint = (point) => (Number(point) > 0 ? ` (${Number(point).toLocaleString('ja-JP')}pt)` : '');
+
 export function createPhoneVenue() {
   /** @type {Set<string>|null} */
   let seen = null;
@@ -121,6 +232,23 @@ export function createPhoneVenue() {
   const giftQueue = [];
   let giftBusy = false;
   let seatsSig = '';
+  let feedSig = '';
+  /** 席順(居る人の席は動かさない=keepPhoneVenueSeats)。 */
+  /** @type {ReturnType<typeof buildPhoneVenueSeats>} */
+  let seats = [];
+  /** @type {Record<string, HTMLElement>} */
+  const el = {};
+  /** 順番を待っている吹き出し(まとめて届いても読める間で出す)。 @type {{ personKey: string, text: string }[]} */
+  const bubbleQueue = [];
+  let bubbleTimer = 0;
+  /** @type {VenueSupporters} */
+  let supporters = {};
+  /** 応援者の欄で選んでいるタブ。null = まだ選んでいない(中身のある最初のタブを出す)。 @type {string|null} */
+  let tab = null;
+  /** @type {VenueInfo} */
+  let info = {};
+  /** @type {VenueStatus} */
+  let status = { text: '', waiting: 'コメントを待っています' };
   /** 2026-12-05: 場の空気の帯(PC の会場と同じ部品)。見出しの中に置く=吹き出しが帯を避ける(placeBubble の .v-head)。 */
   /** @type {HTMLElement|null} */
   let atmEl = null;
@@ -141,44 +269,167 @@ export function createPhoneVenue() {
 
   const isOpen = () => !!root && !root.hidden;
 
+  /** いまの枠に座れる人数。席がまだ無いときは、見えない席を1つ置いて大きさを測る。 */
+  function seatCapacity() {
+    if (!seatsEl || !seatsEl.clientHeight) return PHONE_VENUE_MAX_SEATS;
+    const real = seatsEl.querySelector('.v-seat');
+    const probe = real || seatsEl.appendChild(createSeat({ key: '', name: '席', userId: '', avatarUrl: DEFAULT_FACE }));
+    const css = getComputedStyle(seatsEl);
+    const capacity = phoneVenueSeatCapacity({
+      height: seatsEl.clientHeight,
+      padTop: parseFloat(css.paddingTop),
+      padBottom: parseFloat(css.paddingBottom),
+      cols: css.gridTemplateColumns.split(' ').length,
+      seatH: /** @type {HTMLElement} */ (probe).offsetHeight,
+      gapY: parseFloat(css.rowGap)
+    });
+    if (!real) probe.remove();
+    return capacity;
+  }
+
+  /** @param {{ key: string, name: string, userId: string, avatarUrl: string }} seat */
+  function createSeat(seat) {
+    const node = document.createElement('div');
+    node.className = 'v-seat';
+    const name = document.createElement('div');
+    name.className = 's-name';
+    name.textContent = seat.name || '名無し';
+    node.append(createFace(seat.avatarUrl, seat), name);
+    return node;
+  }
+
   /** 席を描く。同じ人の席は使い回す(描き直しが何度来ても、出ている吹き出しを消さない)。 */
   function paintSeats() {
     if (!seatsEl) return;
-    const seats = buildPhoneVenueSeats(lastRows);
-    const sig = seats.map((x) => `${x.key}|${x.avatarUrl}|${x.name}`).join('\n');
+    seats = keepPhoneVenueSeats(seats, buildPhoneVenueSeats(lastRows, seatCapacity()));
+    const sig = seats.map((x) => `${x.key}|${x.avatarUrl}|${x.name}`).join('\n') || `empty|${status.waiting}`;
     if (sig === seatsSig) return;
     seatsSig = sig;
     const old = new Map(seatByKey);
     seatByKey.clear();
     if (!seats.length) {
-      const p = document.createElement('div');
-      p.className = 'v-empty';
-      p.textContent = 'コメントが来ると、ここに顔が並びます';
-      seatsEl.replaceChildren(p);
+      seatsEl.replaceChildren(emptyNote('p', status.waiting));
       return;
     }
     const nodes = seats.map((seat) => {
-      const reuse = old.get(seat.key);
-      if (reuse) {
-        seatByKey.set(seat.key, reuse);
-        return reuse;
-      }
-      const el = document.createElement('div');
-      el.className = 'v-seat';
-      const img = document.createElement('img');
-      img.alt = '';
-      img.loading = 'lazy';
-      img.referrerPolicy = 'no-referrer';
-      setFace(img, seat.avatarUrl, seat);
-      const name = document.createElement('div');
-      name.className = 's-name';
-      name.textContent = seat.name || '名無し';
-      el.append(img, name);
-      seatByKey.set(seat.key, el);
-      return el;
+      const node = old.get(seat.key) || createSeat(seat);
+      seatByKey.set(seat.key, node);
+      return node;
     });
     seatsEl.replaceChildren(...nodes);
     relayoutBubbles();
+  }
+
+  /** 応援者の上位3人。隠した人(🚩)は出さない。 */
+  function paintSupporters() {
+    if (!root) return;
+    const feed = tab === 'feed';
+    const shown = SUPPORTER_TABS.find(([id]) => id === tab && supporters[id] !== undefined) || SUPPORTER_TABS.find(([id]) => supporters[id]?.length) || SUPPORTER_TABS[0];
+    const [kind, , unit] = shown;
+    root.toggleAttribute('data-feed', feed);
+    for (const b of /** @type {HTMLCollectionOf<HTMLElement>} */ (el.tabs.children)) {
+      b.setAttribute('aria-pressed', String(b.dataset.tab === (feed ? 'feed' : kind)));
+      b.hidden = b.dataset.tab !== 'feed' && supporters[/** @type {'gift'|'ad'|'comment'} */ (b.dataset.tab)] === undefined;
+    }
+    const hidden = new Set(readBlocklist());
+    const rows = supporters[kind]?.filter((r) => !hidden.has(String(r.uid || ''))).slice(0, PHONE_VENUE_TOP_MAX);
+    if (rows?.length) {
+      el.top.replaceChildren(...rows.map((r) => supporterItem(r, unit)));
+    } else {
+      el.top.replaceChildren(emptyNote('li', rows ? 'まだありません' : '取得中…'));
+    }
+    el.note.textContent = kind === 'comment' && rows?.length ? supporters.commentNote || '' : '';
+  }
+
+  /** @param {any} r @param {string} unit */
+  function supporterItem(r, unit) {
+    const li = document.createElement('li');
+    const rank = document.createElement('span');
+    rank.className = 't-rank';
+    rank.textContent = String(r.rank);
+    const name = document.createElement(r.url ? 'a' : 'span');
+    name.className = 't-name';
+    name.textContent = r.name || '名無し';
+    if (r.url) Object.assign(name, { href: r.url, target: '_blank', rel: 'noopener' });
+    const point = document.createElement('span');
+    point.className = 't-point';
+    point.textContent = `${Number(r.point).toLocaleString('ja-JP')}${unit}`;
+    li.append(rank, createFace(r.avatar || phoneVenueAvatar({ userId: r.uid }), { userId: r.uid, key: `n:${r.name}` }), name, point);
+    return li;
+  }
+
+  /** 新着コメント(新しい順)。前からある行は使い回し、読み返している途中なら見ている位置を保つ。 */
+  function paintFeed() {
+    if (!root) return;
+    const rows = lastRows.slice(-FEED_MAX).reverse();
+    const sig = `${status.waiting}\n${rows.map(phoneVenueRowKey).join('\n')}`;
+    if (sig === feedSig) return;
+    feedSig = sig;
+    const old = new Map(Array.from(el.feed.children, (li) => [/** @type {HTMLElement} */ (li).dataset.key, li]));
+    const { scrollTop, scrollHeight } = el.feed;
+    const items = rows.map((row) => old.get(phoneVenueRowKey(row)) || feedItem(row));
+    el.feed.replaceChildren(...(items.length ? items : [emptyNote('li', status.waiting)]));
+    if (scrollTop > 0) el.feed.scrollTop = scrollTop + el.feed.scrollHeight - scrollHeight;
+  }
+
+  /** @param {any} row */
+  function feedItem(row) {
+    const li = document.createElement('li');
+    li.dataset.key = phoneVenueRowKey(row);
+    const name = document.createElement('div');
+    name.className = 'f-name';
+    name.textContent = row.name || '名無し';
+    const text = document.createElement('div');
+    if (row.kind === 'gift') {
+      text.className = 'f-gift';
+      text.textContent = `${row.itemName || 'ギフト'}${giftPoint(row.point)}`;
+    } else {
+      text.textContent = row.text;
+    }
+    const words = document.createElement('div');
+    words.append(name, text);
+    li.append(createFace(phoneVenueAvatar(row), row), words);
+    return li;
+  }
+
+  /** 題・つながり具合・操作の帯。 */
+  function paintInfo() {
+    if (!root) return;
+    el.name.textContent = info.title || '会場';
+    el.status.textContent = status.text;
+    const { voice, watchUrl, onBlock } = info;
+    el.watch.hidden = !watchUrl;
+    el.tip.hidden = !watchUrl;
+    if (watchUrl) el.watch.setAttribute('href', watchUrl);
+    el.voice.hidden = !voice;
+    el.voice.textContent = voice?.isOn() ? '読み上げ中' : '読み上げ';
+    el.voice.setAttribute('aria-pressed', String(Boolean(voice?.isOn())));
+    el.block.hidden = !onBlock;
+    el.retry.hidden = !status.onRetry;
+  }
+
+  /**
+   * コメントの吹き出しを順番に出す。直接受信は数秒ぶんがまとめて届くので、出る数と間を決めておく。
+   * @param {string} personKey @param {string} text
+   */
+  function queueBubble(personKey, text) {
+    bubbleQueue.push({ personKey, text });
+    if (bubbleQueue.length > PHONE_VENUE_BUBBLE_QUEUE_MAX) bubbleQueue.shift();
+    pumpBubbles();
+  }
+
+  function pumpBubbles() {
+    clearTimeout(bubbleTimer);
+    if (!bubbleQueue.length) return;
+    const live = bubblesByAge();
+    const max = matchMedia('(width >= 740px)').matches ? BUBBLES_WIDE : BUBBLES_NARROW;
+    const wait = phoneVenueBubbleWaitMs({ bornAt: live.map((x) => Number(x.dataset.born)), max, nowMs: Date.now() });
+    if (!wait) {
+      if (live.length >= max) fadeOut(live[0]);
+      const next = /** @type {{ personKey: string, text: string }} */ (bubbleQueue.shift());
+      bubble(next.personKey, next.text);
+    }
+    if (bubbleQueue.length) bubbleTimer = window.setTimeout(pumpBubbles, wait || 1);
   }
 
   /**
@@ -229,13 +480,15 @@ export function createPhoneVenue() {
     });
     // 2026-12-05: ほかの人の名前・顔も避ける(2段目の吹き出しが1段目の名前を隠していた)。
     const seatRects = [];
-    for (const el of seatByKey.values()) {
-      if (el === seat) continue;
-      seatRects.push({ face: el.querySelector('img')?.getBoundingClientRect(), name: el.querySelector('.s-name')?.getBoundingClientRect() });
+    for (const other of seatByKey.values()) {
+      if (other === seat) continue;
+      seatRects.push({ face: other.querySelector('img')?.getBoundingClientRect(), name: other.querySelector('.s-name')?.getBoundingClientRect() });
     }
     obstacles.push(...seatObstacles(seatRects));
-    const head = root?.querySelector('.v-head')?.getBoundingClientRect();
-    if (head) obstacles.push({ left: head.left, top: head.top, right: head.right, bottom: head.bottom, weight: 3 });
+    for (const part of root?.querySelectorAll('.v-head,.v-side,.v-feedbox,.v-bar') || []) {
+      const r = part.getBoundingClientRect();
+      if (r.height) obstacles.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom, weight: 3 });
+    }
     if (giftEl?.classList.contains('show')) {
       const g = giftEl.getBoundingClientRect();
       obstacles.push({ left: g.left, top: g.top, right: g.right, bottom: g.bottom, weight: 2 });
@@ -259,17 +512,19 @@ export function createPhoneVenue() {
     return { left: pl.left, top: pl.top, right: pl.left + w, bottom: pl.top + h };
   }
 
+  const bubblesByAge = () => liveBubbles().sort((a, b) => Number(a.dataset.born) - Number(b.dataset.born));
+
   /** 席の並びが変わったら、出ている吹き出しを古い順に置き直す(席と一緒に動いて画面の外へはみ出さないように)。 */
   function relayoutBubbles() {
-    const all = liveBubbles().sort((a, b) => Number(a.dataset.born) - Number(b.dataset.born));
+    const all = bubblesByAge();
     all.forEach((b, i) => placeBubble(b, all.slice(0, i)));
   }
 
-  /** @param {Element} el */
-  function fadeOut(el) {
-    if (el.classList.contains('leaving')) return;
-    el.classList.add('leaving');
-    setTimeout(() => el.remove(), 300);
+  /** @param {Element} b */
+  function fadeOut(b) {
+    if (b.classList.contains('leaving')) return;
+    b.classList.add('leaving');
+    setTimeout(() => b.remove(), 300);
   }
 
   /** @param {string} personKey */
@@ -303,6 +558,7 @@ export function createPhoneVenue() {
     }, GIFT_MS[g.tier] || GIFT_MS.small);
   }
 
+  /** @param {boolean} on */
   async function holdScreen(on) {
     try {
       if (on && !wakeLock && /** @type {any} */ (navigator).wakeLock) {
@@ -334,7 +590,10 @@ export function createPhoneVenue() {
     head.className = 'v-head';
     const title = document.createElement('div');
     title.className = 'v-title';
-    title.textContent = '🎪 会場';
+    el.name = document.createElement('div');
+    el.status = document.createElement('div');
+    el.status.className = 'v-status';
+    title.append(el.name, el.status);
     const close = document.createElement('button');
     close.type = 'button';
     close.className = 'v-close';
@@ -350,18 +609,94 @@ export function createPhoneVenue() {
     atmEl.setAttribute('role', 'group');
     atmEl.setAttribute('aria-label', '場の空気バランス');
     head.appendChild(atmEl);
-    const stage = document.createElement('div');
-    stage.className = 'v-stage';
     giftEl = document.createElement('div');
     giftEl.className = 'v-gift';
-    stage.appendChild(giftEl);
     seatsEl = document.createElement('div');
     seatsEl.className = 'v-seats';
-    root.append(head, stage, seatsEl);
+    const body = document.createElement('div');
+    body.className = 'v-body';
+    body.append(buildSide(), buildFeed(), seatsEl);
+    root.append(head, body, buildBar(), giftEl);
     document.body.appendChild(root);
+    // 回転・画面分割・場の空気の行数で席の枠が変わったら、座れる人数を数え直す。
+    new ResizeObserver(() => {
+      if (!isOpen()) return;
+      if (tab === 'feed' && matchMedia(ROOMY).matches) { tab = null; paintSupporters(); }
+      paintSeats();
+      relayoutBubbles();
+    }).observe(seatsEl);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && isOpen()) void holdScreen(true);
     });
+  }
+
+  function buildSide() {
+    const side = document.createElement('section');
+    side.className = 'v-side';
+    side.setAttribute('aria-label', '応援者トップ');
+    el.tabs = document.createElement('div');
+    el.tabs.className = 'v-tabs';
+    for (const [id, label] of [...SUPPORTER_TABS, ['feed', '新着']]) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.tab = id;
+      b.textContent = label;
+      b.addEventListener('click', () => { tab = id; paintSupporters(); });
+      el.tabs.append(b);
+    }
+    const panel = document.createElement('div');
+    panel.className = 'v-panel';
+    el.top = document.createElement('ol');
+    el.top.className = 'v-top';
+    el.note = document.createElement('p');
+    el.note.className = 'v-note';
+    panel.append(el.top, el.note);
+    side.append(el.tabs, panel);
+    return side;
+  }
+
+  function buildFeed() {
+    const box = document.createElement('section');
+    box.className = 'v-feedbox';
+    const h = document.createElement('h2');
+    h.textContent = '新着コメント';
+    el.feed = document.createElement('ol');
+    el.feed.className = 'v-feed';
+    box.append(h, el.feed);
+    return box;
+  }
+
+  function buildBar() {
+    const bar = document.createElement('div');
+    bar.className = 'v-bar';
+    el.watch = document.createElement('a');
+    el.watch.textContent = '映像を開く';
+    Object.assign(el.watch, { target: '_blank', rel: 'noopener' });
+    el.tip = document.createElement('span');
+    el.tip.className = 'v-tip';
+    el.tip.textContent = '画面を左右に分けると、映像と会場を同時に見られます';
+    /** @param {string} text @param {() => void} act */
+    const button = (text, act) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = text;
+      b.addEventListener('click', act);
+      return b;
+    };
+    el.retry = button('つなぎ直す', () => status.onRetry?.());
+    el.voice = button('読み上げ', () => { info.voice?.toggle(); paintInfo(); });
+    el.block = button('隠す・報告', () => info.onBlock?.());
+    bar.append(el.watch, el.retry, el.voice, el.block, el.tip);
+    return bar;
+  }
+
+  /** 開いている間だけ、届いている物を全部描く。 */
+  function paintAll() {
+    paintInfo();
+    paintAtmosphere();
+    paintSupporters();
+    paintFeed();
+    paintSeats();
   }
 
   const api = {
@@ -370,17 +705,34 @@ export function createPhoneVenue() {
       if (!root) build();
       if (!root) return;
       root.hidden = false;
-      paintAtmosphere();
-      paintSeats();
+      paintAll();
       void holdScreen(true);
     },
     close() {
       if (root) root.hidden = true;
       giftQueue.length = 0;
+      bubbleQueue.length = 0;
+      clearTimeout(bubbleTimer);
       for (const w of waitingVoice.values()) clearTimeout(w.timer);
       waitingVoice.clear();
       playedEarly.clear();
       void holdScreen(false);
+    },
+    /** 題・映像の URL・読み上げ・隠す操作。渡した項目だけ差し替える。無い操作のボタンは出さない。 @param {VenueInfo} next */
+    setInfo(next) {
+      if (next.voice && next.voice !== info.voice) next.voice.onChange(paintInfo);
+      info = { ...info, ...next };
+      paintInfo();
+    },
+    /** つながり具合(見出しの下)と、コメントが無いときの文。 @param {VenueStatus} next */
+    setStatus(next) {
+      status = next;
+      if (isOpen()) paintAll();
+    },
+    /** 応援者の表。渡した欄だけ差し替える。行は { rank, name, point, avatar, url, uid }。 @param {VenueSupporters} next */
+    onSupporters(next) {
+      supporters = { ...supporters, ...next };
+      if (isOpen()) paintSupporters();
     },
     /** v0.1.1742: 読み上げが鳴っているかを教える口。 @param {() => boolean} fn */
     setVoiceActive(fn) {
@@ -418,10 +770,10 @@ export function createPhoneVenue() {
       seen = r.seen;
       if (!isOpen()) return;
       paintSeats();
+      paintFeed();
       for (const ev of r.events) {
         if (ev.type === 'gift') {
-          const pt = ev.point > 0 ? ` (${ev.point.toLocaleString('ja-JP')}pt)` : '';
-          giftQueue.push({ item: ev.itemName || 'ギフト', who: `${ev.name || '名無し'} さんから${pt}`, tier: tierFromPoints(ev.point) });
+          giftQueue.push({ item: ev.itemName || 'ギフト', who: `${ev.name || '名無し'} さんから${giftPoint(ev.point)}`, tier: tierFromPoints(ev.point) });
           bounce(ev.personKey); // 品名は真ん中に大きく出すので、席は跳ねるだけ(吹き出しを重ねない)
         } else if (ev.no && playedEarly.has(ev.no)) {
           // 声はもう鳴った(鳴っている)=待たずに出す。声が残っていればその分まで残す。
@@ -432,11 +784,11 @@ export function createPhoneVenue() {
           // 声は PC が作って届くまで数秒遅れる=吹き出しは声が鳴った瞬間に出す。声が来なければ保険で出す。
           const timer = setTimeout(() => {
             waitingVoice.delete(ev.no);
-            bubble(ev.personKey, ev.text);
+            queueBubble(ev.personKey, ev.text);
           }, VOICE_WAIT_MAX_MS);
           waitingVoice.set(ev.no, { personKey: ev.personKey, text: ev.text, timer });
         } else {
-          bubble(ev.personKey, ev.text);
+          queueBubble(ev.personKey, ev.text);
         }
       }
       while (giftQueue.length > 5) giftQueue.shift();

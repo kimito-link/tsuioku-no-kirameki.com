@@ -1,0 +1,139 @@
+/**
+ * アプリだけ(PC の拡張なし)の会場: 放送の URL を貼って開くと会場がすぐ開き、アプリが直接受け取ったコメントとギフトが流れる。
+ *   ニコニコへの通信は、公開の型どおりのバイト列を返す代役(Capacitor の CapacitorHttp)に差し替える。
+ */
+import { test, expect } from '@playwright/test';
+import { servePhoneDemo, origin } from './helpers/phoneDemoPage.js';
+
+test.use({ isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+
+const LV = 'lv350000001';
+const ranker = (rank, name, contribution) => ({ rank, contribution, supporterId: String(9000000 + rank), supporterName: name, thumbnailUrl: '', userPageUrl: `https://www.nicovideo.jp/user/${9000000 + rank}` });
+
+/** @param {import('@playwright/test').Page} page @param {'paste'|'pick'} [how] */
+async function openApp(page, how = 'paste') {
+  await servePhoneDemo(page);
+  await page.route('**/api/live-ranking*', (route) => route.fulfill({
+    json: { capturedAt: Date.now(), lives: [{ liveId: LV, title: '合成の放送', commentCount: 1234, streamer: { id: '1', name: '配信する人' }, onAir: true, gift: { rankers: [ranker(1, 'ほしぞら', 1200), ranker(2, 'もちもち', 300)] }, ad: { ranking: [] } }] }
+  }));
+  await page.routeWebSocket('wss://a.example/**', (ws) => {
+    ws.onMessage(() => {});
+    ws.send(JSON.stringify({ type: 'messageServer', data: { viewUri: 'https://mpn.live.nicovideo.jp/api/view/v4/a' } }));
+  });
+  await page.addInitScript(() => {
+    const ev = (v) => { const b = []; while (v > 0x7f) { b.push((v & 0x7f) | 0x80); v = Math.floor(v / 128); } b.push(v); return b; };
+    const ld = (f, p) => [...ev((f << 3) | 2), ...ev(p.length), ...p];
+    const vi = (f, v) => [...ev(f << 3), ...ev(v)];
+    const st = (f, x) => ld(f, [...new TextEncoder().encode(x)]);
+    const ts = (ms) => [...vi(1, Math.floor(ms / 1000)), ...vi(2, (ms % 1000) * 1e6)];
+    const frame = (p) => [...ev(p.length), ...p];
+    const message = (id, atMs, body) => frame([...ld(1, [...st(1, id), ...ld(2, ts(atMs))]), ...ld(2, body)]);
+    const chat = (no, uid, name, text, atMs) => message(`C${no}`, atMs, ld(1, [...st(1, text), ...st(2, name), ...vi(5, uid), ...vi(8, no)]));
+    const gift = (id, atMs) => message(id, atMs, ld(8, [...st(1, 'hanabi'), ...vi(2, 9000001), ...st(3, 'ほしぞら'), ...vi(4, 500), ...st(6, '花火')]));
+    const b64 = (arr) => btoa(String.fromCharCode(...arr));
+    const props = JSON.stringify({ site: { relive: { webSocketUrl: 'wss://a.example/ws' } } }).replace(/"/g, '&quot;');
+    let views = 0;
+    let no = 0;
+    window.Capacitor = {
+      isNativePlatform: () => true,
+      isPluginAvailable: (n) => n === 'CapacitorHttp',
+      Plugins: { CapacitorHttp: { get: async ({ url }) => {
+        if (url.includes('/watch/')) return { status: 200, data: `<script id="embedded-data" data-props="${props}"></script>` };
+        const now = Date.now();
+        if (url.includes('/segment/')) {
+          const rows = Array.from({ length: 10 }, () => { no += 1; return chat(no, 9000001 + (no % 30), `人${no % 30}`, `こんにちは${no}`, now); });
+          return { status: 200, data: b64([...rows.flat(), ...gift(`G${no}`, now)]) };
+        }
+        views += 1;
+        await new Promise((r) => setTimeout(r, views === 1 ? 0 : 1500));
+        const seg = ld(1, [...ld(1, ts(now)), ...ld(2, ts(now + 16000)), ...st(3, `https://mpn.live.nicovideo.jp/data/segment/v4/s${views}`)]);
+        return { status: 200, data: b64([...frame(seg), ...frame(ld(4, vi(1, Math.floor(now / 1000) + 1)))]) };
+      } } }
+    };
+  });
+  await page.goto(`${origin}/phone`);
+  if (how === 'pick') {
+    await page.getByRole('link', { name: '合成の放送' }).click();
+  } else {
+    await page.locator('#linkInput').fill(`https://live.nicovideo.jp/watch/${LV}`);
+    await page.locator('#openBtn').click();
+  }
+  await expect(page.locator('#lvWebVenue')).toBeVisible();
+}
+
+const SIZES = [['iPhone', 390, 844], ['小さいスマホ', 320, 568], ['横にしたスマホ', 844, 390], ['iPad 縦', 834, 1194], ['iPad 横', 1194, 834]];
+
+for (const [name, width, height] of SIZES) {
+  test(`${name} ${width}x${height}: URL を貼ると会場が開き、コメントが流れて、画面に収まる`, async ({ page }, info) => {
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.setViewportSize({ width, height });
+    await openApp(page);
+    const venue = page.locator('#lvWebVenue');
+    await expect(venue.locator('.v-title')).toContainText('合成の放送');
+    await expect(venue.locator('.v-status')).toContainText('受け取り中');
+    await expect(venue.locator('.v-seat').first()).toBeVisible();
+    await expect(venue.locator('.v-bubble').first()).toBeVisible();
+    await expect(venue.locator('.v-gift.show')).toContainText('花火');
+    await expect(venue.locator('.nlsb-atm__thermo')).toBeVisible();
+    await expect(venue.locator('.v-top')).toContainText('ほしぞら');
+    await expect(venue.locator('.v-top')).toContainText('1,200pt');
+    // まとめて10件届いても、同時に出る吹き出しは読める数まで。
+    expect(await venue.locator('.v-bubble:not(.leaving)').count()).toBeLessThanOrEqual(width >= 740 ? 5 : 3);
+    await venue.getByRole('button', { name: 'コメント', exact: true }).click();
+    await expect(venue.locator('.v-note')).toHaveText('この端末で受け取り始めてからの数');
+    // 30人が書いても、席は操作の帯と画面の幅の中に収まる。
+    await expect.poll(() => venue.locator('.v-seat').count(), { timeout: 15000 }).toBeGreaterThanOrEqual(4);
+    await page.waitForTimeout(3000);
+    const fit = await page.evaluate(() => {
+      const box = (sel) => document.querySelector(`#lvWebVenue ${sel}`).getBoundingClientRect();
+      const seats = [...document.querySelectorAll('#lvWebVenue .v-seat')].map((x) => x.getBoundingClientRect());
+      return {
+        bottom: Math.max(...seats.map((r) => r.bottom)), right: Math.max(...seats.map((r) => r.right)), top: Math.min(...seats.map((r) => r.top)),
+        bar: box('.v-bar').top, barBottom: box('.v-bar').bottom, head: box('.v-head').bottom,
+        small: [...document.querySelectorAll('#lvWebVenue :is(button,.v-bar a)')].filter((b) => b.offsetHeight && (b.offsetHeight < 44 || b.offsetWidth < 44)).length,
+        side: document.documentElement.scrollWidth <= innerWidth
+      };
+    });
+    expect(fit.bottom).toBeLessThanOrEqual(fit.bar);
+    expect(fit.top).toBeGreaterThanOrEqual(fit.head);
+    expect(fit.right).toBeLessThanOrEqual(width);
+    expect(fit.barBottom).toBeLessThanOrEqual(height);
+    expect(fit.small).toBe(0);
+    expect(fit.side).toBe(true);
+    await page.screenshot({ path: info.outputPath(`venue-${width}.png`) });
+    if (width < 740 || height < 500) {
+      await venue.getByRole('button', { name: '新着' }).click();
+      await expect(venue.locator('.v-feed')).toContainText('こんにちは');
+    }
+    await expect(venue.getByRole('link', { name: '映像を開く' })).toHaveAttribute('href', `https://live.nicovideo.jp/watch/${LV}`);
+    await venue.getByRole('button', { name: '会場を閉じる' }).click();
+    await expect(venue).toBeHidden();
+    await page.getByRole('button', { name: '会場を開く' }).click();
+    await expect(venue).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}
+
+test('隠した人は、席からも新着コメントからも消える', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openApp(page);
+  const venue = page.locator('#lvWebVenue');
+  await expect(venue.locator('.v-seat').first()).toBeVisible();
+  await venue.getByRole('button', { name: '隠す・報告' }).click();
+  const first = page.locator('#lvWebBlockSheet li').first();
+  const who = (await first.locator('.n').textContent()).split('「')[0];
+  await expect(venue.locator('.s-name', { hasText: new RegExp(`^${who}$`) })).toHaveCount(1);
+  await first.getByRole('button', { name: '隠す' }).click();
+  await expect(venue.locator('.s-name', { hasText: new RegExp(`^${who}$`) })).toHaveCount(0);
+  await expect(venue.locator('.f-name', { hasText: new RegExp(`^${who}$`) })).toHaveCount(0);
+});
+
+test('URL を貼らなくても、放送中の番組を選ぶと会場が開く(開始画面からも、一覧からも)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openApp(page, 'pick');
+  await expect(page.locator('#lvWebVenue .v-status')).toContainText('受け取り中');
+  await page.goto(`${origin}/live`);
+  await page.getByRole('link', { name: '会場を開く' }).click();
+  await expect(page.locator('#lvWebVenue .v-status')).toContainText('受け取り中');
+});
