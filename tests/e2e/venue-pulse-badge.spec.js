@@ -20,6 +20,7 @@ const CASES = [
   { name: 'kai', stats: '💬125', pulse: '+11件' },
   { name: 'mo', stats: '💬1,234', pulse: '+25件' },
   { name: 'とてもながいなまえのおうえんしゃさん', stats: '💬1,234', pulse: '+99件' },
+  { name: 'su', stats: '💬456', pulse: '+100件' },
   { name: 'yu', stats: '🎁1,200 💬3', pulse: '+500pt' },
   { name: 'rin', stats: '🎁12,000 💬45', pulse: '+12,000pt' }
 ];
@@ -88,7 +89,7 @@ test('席の「+N件」「+Npt」の札は、コメント数や pt に重なら�
   }
   const problems = [];
   for (const r of rows) {
-    if (r.gap < 1) problems.push(`${r.label}: 札が数字に ${-r.gap}px 重なる`);
+    if (r.gap < 2) problems.push(`${r.label}: 札と数字のすき間が ${r.gap}px(2px 未満)`);
     if (r.cut > 1) problems.push(`${r.label}: 数字が ${r.cut}px 切れる`);
     if (Math.abs(r.grew) > 0.5) problems.push(`${r.label}: 札で席の幅が ${r.grew}px 変わる`);
   }

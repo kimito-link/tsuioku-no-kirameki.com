@@ -1273,7 +1273,7 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
   }
   .nlsb-venue-lane-stack .nl-story-userlane-cell[data-thumb="0"] .nl-story-userlane-meta {
     font-size: 10px;
-    max-width: 78px; /* 「💬1,234」と札が並ぶ幅 */
+    max-width: 84px; /* 「💬1,234」と札が並ぶ幅 */
   }
   /* v0.1.1565: ギフト増分バッジ「+1,200pt」(popup.html の同名規則の写し) */
   .nlsb-venue-lane-stack .nl-story-userlane-cell[data-pulse] {
@@ -1329,7 +1329,7 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
   /* v0.1.1562: タイル 3 行目「🎁pt 📣pt 💬件」(popup.html の同名規則の写し) */
   .nlsb-venue-lane-stack .nl-story-userlane-meta[data-stats]::after {
     content: attr(data-stats);
-    padding-right: 34px; /* 右下に乗る札「+11件」の場所。札が無いときも空けておく(出入りで席の幅を変えない) */
+    padding-right: 42px; /* 右下に乗る札「+100件」の場所。札が無いときも空けておく(出入りで席の幅を変えない) */
     font-size: 10px;
     font-weight: 700;
     line-height: 1.2;
@@ -1340,7 +1340,7 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
     text-overflow: ellipsis;
   }
   .nlsb-venue-lane-stack .nl-story-userlane-meta[data-stats*="🎁"]::after {
-    padding-right: 52px; /* 「+12,000pt」の場所 */
+    padding-right: 60px; /* 「+12,000pt」の場所 */
   }
   /* ★v0.1.1376: たぬ姉段の段内LOD(遠近法)。popup.html と同じ規約を会場にも。
      先頭24人は読めるpill / 25人目以降の匿名はアイコンのみ=群れとして見せる。
