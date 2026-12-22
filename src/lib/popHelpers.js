@@ -7,6 +7,8 @@ import { VENUE_SCALE_STEPS, venueScaleIndex } from './venueScale.js';
 
 // 画面の好みなので、ニコ生版と YouTube 版(ytm: の仕切り)で同じ素のキー1つにする(ytMergedIsolation の共有キー)。
 export const KEY_POP_USER_SCALE = 'nls_pop_user_scale_v1';
+/** 会場を出している間も、POP に同じもの(順位・席・発言欄)を出しておく。 */
+export const KEY_POP_KEEP_ALL = 'nls_pop_keep_all_v1';
 export const POP_VENUE_MESSAGE = 'NLS_POP_VENUE_TOGGLE';
 
 // 横の欄の大きさは 小・普通・大 の3段(りんくさん指定 2026-12-17)。特大は使わない。

@@ -2166,6 +2166,8 @@ if (real && real.storage && real.storage.local && (real.tabs || YT_SHIM_IN_PAGE)
       lastNotified.set(lv, sig);
       /** @type {Record<string, { newValue: any }>} */
       const synth = { [`${COMMENTS_PREFIX}${lv}`]: { newValue: arr }, [`${TAIL_PREFIX}${lv}`]: { newValue: tailForContext(arr) } };
+      // 別ウィンドウの会場の記録件数も同時に知らせる。読まれたときに答えるだけでは、横の欄より15秒以上遅れた(2026-12-22 実測)
+      if (IS_VENUE_CONTEXT && !YT_SHIM_IN_PAGE) synth[panelSummaryStorageKey(lv)] = { newValue: buildPanelLiveSummary({ liveId: lv, recordedCount: arr.length }) };
       try {
         const gifts = /** @type {Record<string, any>} */ (buildYtGiftBags(arr, lv, { startedAt: ytTrustedStartedAt(summary, videoIdForPseudoLv(lv)) }));
         if (gifts && gifts.count > 0) {
