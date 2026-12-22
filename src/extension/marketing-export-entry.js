@@ -77,7 +77,7 @@ import { marketingViewFor, platformIdFromExportRows } from '../lib/platform/mark
 import { isVideoReportKind } from '../lib/platform/marketingVideoChapter.js';
 import { isMarketingExportProgramId, isNicoVideoMarketingId } from '../lib/niconico/nicoVideoMarketingSource.js';
 import { isBroadcastId } from '../lib/broadcastUrl.js';
-import { alignVideoReportWithCard, videoCardExportComments, videoCardExportSnapshot, videoCardForMarketingId } from '../lib/videoWatch/videoCardMarketingSource.js';
+import { alignVideoReportWithCard, videoCardKey, videoCardExportComments, videoCardExportSnapshot, videoCardForMarketingId } from '../lib/videoWatch/videoCardMarketingSource.js';
 import { ytLvMetaForLv } from '../lib/youtube/ytLvKeyBridge.js';
 import { eventScoreRankingStorageKey } from '../lib/eventScoreRankingRelay.js';
 import { buildEventRankingReportModel } from '../lib/eventRankingReportModel.js';
@@ -99,7 +99,7 @@ import { anonymousIdenticonDataUrl } from '../lib/anonymousIdenticon.js';
 import { exportWaitLinesForKind, resolveHtmlReportBuildTimeoutMs } from '../lib/exportWaitNarration.js';
 import { EXPORT_COMMENT_READ_TIMEOUT_MS, readCommentsForExport } from '../lib/readAllCommentsForLive.js';
 import { isYtPseudoLvShape } from '../lib/youtube/ytPseudoLv.js';
-import { readStoredExportComments, exportCommentsFromStoredRows } from '../lib/youtube/exportStoredComments.js';
+import { alignGiftSenderIds, readStoredExportComments, exportCommentsFromStoredRows } from '../lib/youtube/exportStoredComments.js';
 import { videoArchiveKey, mergeArchivedExportComments } from '../lib/videoWatch/videoCommentArchive.js';
 import { mergeYtThreadsOntoComments } from '../lib/youtube/ytVideoCommentThreadSnapshot.js';
 import { youtubeTabMatchesVideo } from '../lib/youtube/youtubeExportTabMatch.js';
@@ -942,11 +942,16 @@ async function runExport(lid) {
     if (pageExportSnap.commentThreads.length) {
       comments = mergeYtThreadsOntoComments(comments, pageExportSnap.commentThreads, lid);
     }
-    const giftUsersForMarketing = readFullStoredGiftUsers(data[gKey], data[gArchKey]);
-    const giftEventsForMarketing = readFullStoredGiftEvents(data[giftEventsKey], data[giftEventsArchKey]);
-    const giftHistoryThrowsForMarketing = Array.isArray(data[giftThrowsKey]) ? data[giftThrowsKey] : [];
-    const giftSubAppHistoryRaw =
+    const isPseudoLv = isYtPseudoLvShape(lid);
+    const sameSenderIds = (/** @type {any[]} */ rows) => (isPseudoLv ? alignGiftSenderIds(/** @type {any[]} */ (comments), rows) : rows);
+    const giftUsersForMarketing = sameSenderIds(readFullStoredGiftUsers(data[gKey], data[gArchKey]));
+    const giftEventsForMarketing = sameSenderIds(readFullStoredGiftEvents(data[giftEventsKey], data[giftEventsArchKey]));
+    const giftHistoryThrowsForMarketing = sameSenderIds(Array.isArray(data[giftThrowsKey]) ? data[giftThrowsKey] : []);
+    const giftSubAppHistoryStored =
       data[giftSubKey] && typeof data[giftSubKey] === 'object' ? data[giftSubKey] : null;
+    const giftSubAppHistoryRaw = isPseudoLv && Array.isArray(giftSubAppHistoryStored?.history)
+      ? { ...giftSubAppHistoryStored, history: sameSenderIds(giftSubAppHistoryStored.history) }
+      : giftSubAppHistoryStored;
 
     if (comments.length === 0) {
       showErrorStage('コメントが0件です。\nこのタブは閉じて大丈夫です。');
@@ -1095,7 +1100,7 @@ async function runExport(lid) {
       (async () => {
         try {
           return await Promise.race([
-            fetchKokenGiftHistoryViaExtension(lid),
+            isPseudoLv ? null : fetchKokenGiftHistoryViaExtension(lid), // 疑似 lv はニコ生の番組ではない
             new Promise((_, reject) => {
               setTimeout(() => reject(new Error('koken_fetch_timeout')), 5000);
             })
@@ -1233,7 +1238,7 @@ async function runExport(lid) {
     });
     mktProf.mark('build_html');
 
-    const mktFilename = buildMarketingReportDownloadFilename(lid, { comments, snapshot });
+    const mktFilename = buildMarketingReportDownloadFilename(lid, { comments, snapshot, streamKey: ytLvMetaForLv(lid)?.key || videoCardKey(videoCardWrap) });
     setWaitStageText(`DL開始: ${mktFilename}`, 95);
     // 仕上げ(画像の埋め込み)とファイル作り(YouTube などは言葉の直しもここで走る)を別の固まりにする。
     await yieldBetweenMarketingSteps();
@@ -1247,7 +1252,7 @@ async function runExport(lid) {
       try {
         /** @type {Record<string, unknown>} */
         const giftPersist = {};
-        if (giftSubAppHistoryForMarketing) giftPersist[giftSubKey] = giftSubAppHistoryForMarketing;
+        if (giftSubAppHistoryForMarketing && !isPseudoLv) giftPersist[giftSubKey] = giftSubAppHistoryForMarketing;
         if (kokenGiftResp?.ok && kokenGiftResp.json != null) {
           const throwsRows = normalizeKokenGiftHistoryResponse(kokenGiftResp.json, { now: Date.now() });
           if (Array.isArray(throwsRows) && throwsRows.length > 0) giftPersist[giftThrowsKey] = throwsRows;

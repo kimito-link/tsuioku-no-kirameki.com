@@ -7,7 +7,7 @@ describe('marketingViewFor: 応援の呼び方', () => {
   it.each([
     ['mixch', 'アイテム', 'コイン'],
     ['twitcasting', 'アイテム', 'スコア'],
-    ['whowatch', 'アイテム', '個'],
+    ['whowatch', 'アイテム', '点'],
     ['kick', 'KICKs・サブスク', 'KICKs'],
   ])('%s は giftWord=%s / pointColumn=%s', (id, gift, point) => {
     const v = marketingViewFor(id);

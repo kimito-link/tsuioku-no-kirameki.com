@@ -61,6 +61,7 @@ import { buildExternalLinksSectionHtml } from '../../../lib/externalLinksSection
 import { resolveReportUserThumbSrc } from '../../../lib/reportUserThumb.js';
 import { categorizeUsersForThumbGrid } from '../../../lib/userThumbGrid.js';
 import { buildReportThumbedUsersSectionHtml } from '../../../lib/reportThumbedUsersSectionHtml.js';
+import { isYtPseudoLvShape } from '../../../lib/youtube/ytPseudoLv.js';
 import { marketingViewFor, awardAllDescriptionForKind } from '../../../lib/platform/marketingPlatformPlan.js';
 import { computeKiramekiAwards } from '../../../lib/kiramekiAwards.js';
 import { buildKiramekiAwardsSectionHtml, KIRAMEKI_AWARDS_CSS } from '../../../lib/kiramekiAwardsSectionHtml.js';
@@ -915,6 +916,12 @@ export async function buildHtmlReportDocument(
       ? `${Math.round(ratio * 1000) / 10}%`
       : '-';
   // C-7 pure refactor: 整形ロジックは broadcastDurationLabel.js に抽出（挙動不変・test 済）。
+  // 184 や数値 ID はニコ生の区別。ほかのサービスは ID が分かったかどうかだけを出す
+  const identifierRowsHtml = (isYtPseudoLvShape(liveId)
+    ? [['ID が分かったコメント', reportId.totalCount - reportId.unidentifiedCount], ['ID が分からなかったコメント', reportId.unidentifiedCount]]
+    : [['数値 ID（ログインユーザー）', reportId.numericIdCount], ['匿名（184）', reportId.anonymous184Count], ['その他（ID 未取得）', reportId.otherCount]])
+    .map(([label, count]) => `<tr><th>${label}</th><td>${count}</td><td>${formatPct(reportId.totalCount > 0 ? Number(count) / reportId.totalCount : 0)}</td></tr>`)
+    .join('\n              ');
   const durationLabel = formatBroadcastDurationLabel(reportTiming);
 
   // 0.1.21 (V): 自分のコメント抜粋（自コメだけのテーブル）。
@@ -1673,7 +1680,7 @@ export async function buildHtmlReportDocument(
           <h2>概要</h2>
           <table>
             <tbody>
-              <tr class="search-item" data-search="${escapeAttr(liveId.toLowerCase())}"><th>liveId</th><td class="mono">${safeLiveId}</td></tr>
+              ${isYtPseudoLvShape(liveId) ? '' : `<tr class="search-item" data-search="${escapeAttr(liveId.toLowerCase())}"><th>配信ID</th><td class="mono">${safeLiveId}</td></tr>`}
               <tr class="search-item" data-search="${escapeAttr(String(snapshot?.broadcastTitle || '').toLowerCase())}"><th>放送タイトル</th><td>${safeBroadcastTitle}</td></tr>
               <tr class="search-item" data-search="${escapeAttr(String(snapshot?.broadcasterName || '').toLowerCase())}"><th>配信者名</th><td>${broadcasterNameCellHtml(broadcasterProfileModel, snapshot?.broadcasterName || '')}</td></tr>
               ${broadcasterProfileRowsHtml}
@@ -1684,7 +1691,7 @@ export async function buildHtmlReportDocument(
               <tr><th>1分あたりのコメント（CPM）</th><td>${reportTiming.commentsPerMinute || '-'}</td></tr>
               <tr><th>配信者レベル</th><td>${reportTiming.broadcasterLevel != null ? `LV${reportTiming.broadcasterLevel}` : '-'}</td></tr>
               <tr class="search-item" data-search="${escapeAttr(String(snapshot?.url || watchUrl || '').toLowerCase())}"><th>URL</th><td class="mono">${safeWatchUrl}</td></tr>
-              <tr class="search-item" data-search="${escapeAttr(String(snapshot?.title || '').toLowerCase())}"><th>Titleタグ</th><td>${safeTitle}</td></tr>
+              <tr class="search-item" data-search="${escapeAttr(String(snapshot?.title || '').toLowerCase())}"><th>ページの題名</th><td>${safeTitle}</td></tr>
               <tr><th>保存コメント数</th><td>${comments.length}</td></tr>
               <tr><th>ユーザー別件数</th><td>${userRoomCountLabel}${htmlHeavyExport ? '（表示は上位ルームのみ）' : ''}</td></tr>
               <tr><th>本文の平均字数</th><td>${reportBody.averageChars}</td></tr>
@@ -1734,14 +1741,12 @@ export async function buildHtmlReportDocument(
         </section>
         <section class="card" id="sec-id-breakdown">
           <h2>内訳統計（無料）</h2>
-          <p class="guide-lead">記録したコメントの内訳を、登場した識別子の種類別にまとめたのだ。匿名（184）と数値ID、自分のコメントの比率がわかるのだ。来場のお知らせと配信者のコメントは入れないのだ。</p>
+          <p class="guide-lead">記録したコメントの内訳を、登場した識別子の種類別にまとめたのだ。${isYtPseudoLvShape(liveId) ? '' : '匿名（184）と数値ID、自分のコメントの比率がわかるのだ。'}来場のお知らせと配信者のコメントは入れないのだ。</p>
           <table>
             <thead><tr><th>種別</th><th>件数</th><th>比率</th></tr></thead>
             <tbody>
-              <tr><th>数値 ID（ログインユーザー）</th><td>${reportId.numericIdCount}</td><td>${formatPct(reportId.numericIdRatio)}</td></tr>
-              <tr><th>匿名（184 / a:プレフィックス）</th><td>${reportId.anonymous184Count}</td><td>${formatPct(reportId.anonymous184Ratio)}</td></tr>
+              ${identifierRowsHtml}
               <tr><th>自分のコメント</th><td>${reportId.selfPostedCount}</td><td>${formatPct(reportId.totalCount > 0 ? reportId.selfPostedCount / reportId.totalCount : 0)}</td></tr>
-              <tr><th>その他（ID 未取得）</th><td>${reportId.otherCount}</td><td>${formatPct(reportId.totalCount > 0 ? reportId.otherCount / reportId.totalCount : 0)}</td></tr>
               <tr><th>総コメント数</th><td colspan="2">${reportId.totalCount}</td></tr>
             </tbody>
           </table>
@@ -1797,7 +1802,7 @@ export async function buildHtmlReportDocument(
         <h2>自分のコメント抜粋（${selfPostedComments.length}件）</h2>
         <p class="guide-lead">自分が送ったコメントだけを抜き出したのだ。後から自分の応援を振り返るとき用なのだ。</p>
         <table>
-          <thead><tr><th>#</th><th>commentNo</th><th>本文</th><th>capturedAt</th></tr></thead>
+          <thead><tr><th>#</th><th>番号</th><th>本文</th><th>時刻</th></tr></thead>
           <tbody>${
             selfPostedRows.join('') ||
             '<tr><td colspan="4">自コメは記録されていないのだ</td></tr>'

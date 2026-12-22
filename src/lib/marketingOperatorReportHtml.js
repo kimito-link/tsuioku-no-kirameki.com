@@ -119,7 +119,6 @@ export const OPERATOR_REPORT_CSS = `
 .mkt-shell--warm .mkt-thumb-grid__label .nl-user-profile-link,.mkt-shell--warm .mkt-sg .nl-user-profile-link{color:#93c5fd}
 .mkt-shell--warm .mkt-hero-stat__label,.mkt-shell--warm .mkt-participation-lead-card__label,.mkt-shell--warm .mkt-participation-lead-card__hint,.mkt-shell--warm .mkt-hero-note{color:#6f5a4d;opacity:1}
 .mkt-shell--warm .mkt-supporter-source{background:#f3eee8;border-color:#e3c9b5;color:#4a3b34}
-.mkt-shell--warm .mkt-pro-tag{background:#6d28d9;color:#fff}
 .mkt-shell--warm .mkt-hero-copy{background:#0369a1}
 .mkt-shell--warm .mkt-arrival-more>summary,.mkt-shell--warm #mkt-viewer-retention .mkt-vr__basis summary,.mkt-shell--warm #mkt-viewer-retention .mkt-vr__rest>summary{color:#2f5f91}
 .mkt-shell--warm .mkt-kpi__val{line-height:1.25;overflow-wrap:anywhere}
@@ -127,6 +126,21 @@ export const OPERATOR_REPORT_CSS = `
 .mkt-shell--warm .mkt-kpi__label{display:block;margin-top:.15rem;font-size:.74rem;line-height:1.4}
 .mkt-shell--warm .mkt-kpi--empty .mkt-kpi__val{font-size:1rem;color:#6f5a4d}
 .mkt-shell--warm .mkt-note.mkt-compare-omit{margin:.6rem 0 0}
+/* ギフトの章: 暗い地の色のまま残っていた文字と箱を、ほかの章と同じ暖色にそろえる */
+.mkt-shell--warm .mkt-mono,.mkt-shell--warm .mkt-gift-sender-item__pt,.mkt-shell--warm .mkt-gift-chart__sub{color:#6f5a4d}
+.mkt-shell--warm .mkt-sg .mkt-mono{color:#cbd5e1}
+.mkt-shell--warm .mkt-gift-notes{color:#6f5a4d}
+.mkt-shell--warm .mkt-gift-sender-items li{color:#4a3b34}
+.mkt-shell--warm .mkt-gift-sender-items strong{color:#8a5a12}
+.mkt-shell--warm .mkt-gift-type{border-color:#e8c48a;background:#fff4df;color:#8a5a12}
+.mkt-shell--warm .mkt-data-gift-chip{border-color:#e3c9b5;background:#fff7ec;color:#4a3b34}
+.mkt-shell--warm .mkt-data-gift-chip b{color:#4a3b34}
+.mkt-shell--warm .mkt-gm-card,.mkt-shell--warm .mkt-gm-next{border-color:#e3c9b5;background:#fff7ec;color:#4a3b34}
+.mkt-shell--warm :is(.mkt-gm-card,.mkt-gm-next) :is(h3,li,strong,.mkt-gm-sender,.mkt-gm-item,.mkt-gm-delta){color:#4a3b34}
+.mkt-shell--warm :is(.mkt-gm-time,.mkt-gm-viewers,.mkt-gm-topics,.mkt-gm-notes,.mkt-gm-gift--more){color:#6f5a4d}
+.mkt-shell--warm .mkt-gm-pt{color:#8a5a12}
+.mkt-shell--warm .mkt-gm-badge{border-color:#e3c9b5;color:#6f5a4d}
+.mkt-shell--warm .mkt-gift-ledger-item__thumb--empty,.mkt-shell--warm .mkt-gift-ledger-row__thumb--empty{background:#f3eee8}
 `;
 
 /** @param {string} name */

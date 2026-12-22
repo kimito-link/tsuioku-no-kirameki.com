@@ -288,10 +288,10 @@ export function analyzeGiftMoments(input) {
     quietCount: full.filter((m) => m.before.comments + m.after.comments < 3).length
   };
   if (!trend) {
-    notes.push(`ギフトの瞬間が ${n}件(5件未満)なので、傾向はまだ言えません。瞬間ごとの数字だけ載せています。`);
+    notes.push(`前後5分の記録がそろったギフトの瞬間は ${n}件(5件未満)なので、傾向はまだ言えません。瞬間ごとの数字だけ載せています。`);
   }
   if (input?.sampled === true) notes.push('コメントは一部サンプル(重い配信)のため、件数は実際より小さく出ます。');
-  notes.push('ギフトの時刻は公式(koken)の公開時刻、コメント・同接は拡張がこのPCで受け取った時刻です。前後の増減は「同じ時間に起きたこと」であり、ギフトが原因とは限りません。');
+  notes.push('ギフトの時刻は公式の公開時刻、コメント・同接は拡張がこのPCで受け取った時刻です。前後の増減は「同じ時間に起きたこと」であり、ギフトが原因とは限りません。');
   return result;
 }
 
