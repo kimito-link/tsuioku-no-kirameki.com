@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildVideoVenueGridModel } from '../videoVenueGrid.js';
 import { videoBoardFromWatchCard } from '../youtube/ytVenueStandaloneVideo.js';
 import { buildYtVideoWatchCardModel } from '../youtube/ytVideoWatchCard.js';
+import { ytCommentRowFromEntity } from '../youtube/ytCommentNextPage.js';
 import { ytAuthorsFromCommentRows } from '../youtube/ytCommentFeedStore.js';
 import { parseYtCommentPublishedAtMs } from '../youtube/ytVideoWatchMeta.js';
 import { createVideoBoardArchiveHydrator } from './videoBoardArchiveHydrate.js';
@@ -68,5 +69,22 @@ describe('続きを読んだあとの動画の席の時刻', () => {
     const twitch = { commentId: 'a', channelId: 'tw:a', name: 'ツイ', text: 'hi', replayTimeText: '0:19', postedAtMs: 0 };
     expect(restored(archive([nico], 'niconico'), 'niconico')).toEqual({ ニコ: '1:05' });
     expect(restored(archive([twitch], 'twitch'), 'twitch')).toEqual({ ツイ: '0:19' });
+  });
+
+  it('本文に動画の時刻「1:03」を書いた人の席は、続きを読んだあとも 1:03 のまま', () => {
+    expect(restored(archive([{ ...comment(1, '1 か月前'), timeMarks: ['1:03'] }]))).toEqual({ 人1: '1:03' });
+  });
+
+  it('続きの応答の、動画の時刻へのリンクだけを読む', () => {
+    const content = '9:30 に起きた。1:03 ここすき';
+    const at = content.indexOf('1:03');
+    const row = ytCommentRowFromEntity({
+      properties: {
+        commentId: 'UgCommentAAAA', publishedTime: '1 か月前',
+        content: { content, commandRuns: [{ startIndex: at, length: 4, onTap: { innertubeCommand: { watchEndpoint: { videoId: 'kKl0E22tU78', startTimeSeconds: 63 } } } }] },
+      },
+      author: { displayName: '@p1', channelId: `UC${'1'.repeat(22)}` },
+    }, NOW);
+    expect(row.timeMarks).toEqual(['1:03']);
   });
 });
