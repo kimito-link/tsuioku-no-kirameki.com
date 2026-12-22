@@ -100,6 +100,7 @@ import { exportWaitLinesForKind, resolveHtmlReportBuildTimeoutMs } from '../lib/
 import { EXPORT_COMMENT_READ_TIMEOUT_MS, readCommentsForExport } from '../lib/readAllCommentsForLive.js';
 import { isYtPseudoLvShape } from '../lib/youtube/ytPseudoLv.js';
 import { alignGiftSenderIds, readStoredExportComments, exportCommentsFromStoredRows } from '../lib/youtube/exportStoredComments.js';
+import { yieldToBrowserPaint as waitForPaint } from '../lib/yieldToBrowserPaint.js';
 import { videoArchiveKey, mergeArchivedExportComments } from '../lib/videoWatch/videoCommentArchive.js';
 import { mergeYtThreadsOntoComments } from '../lib/youtube/ytVideoCommentThreadSnapshot.js';
 import { youtubeTabMatchesVideo } from '../lib/youtube/youtubeExportTabMatch.js';
@@ -167,13 +168,13 @@ async function withTimeout(promise, ms, timeoutCode = 'timeout') {
   }
 }
 
-/** @returns {Promise<void>} */
+/**
+ * 描画の隙を与えて待つ。別のタブを見ている間、Chrome はこのタブの rAF を止めタイマーも1秒に1回へ落とすので、
+ *   隠れているときは描画を待たずに手だけ返す(前は rAF だけを待ち、別のタブへ移ると書き出しがそこで止まった)。
+ * @returns {Promise<void>}
+ */
 function yieldToBrowserPaint() {
-  return new Promise((resolve) => {
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => resolve(undefined));
-    });
-  });
+  return document.hidden ? yieldBetweenMarketingSteps() : waitForPaint();
 }
 
 /** @param {string} lv @returns {Promise<import('../lib/commentRecord.js').StoredComment[]|null>} */
