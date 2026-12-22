@@ -767,6 +767,18 @@ describe('decodeChunkedMessage', () => {
     expect(report.interestArrivalSummary.topTags[0].tag).toBe('猫');
   });
 
+  it('ギフトにも ChunkedMessage の meta.at(投げられた時刻)が付く', () => {
+    const seconds = 1_700_000_000;
+    const meta = [...strField(1, 'm-gift-1'), ...lenDelimited(2, [...varintField(1, seconds)])];
+    const gift = [...strField(1, 'stamp_basketball'), ...strField(3, 'A'), ...varintField(4, 100)];
+    const r = decodeChunkedMessage(new Uint8Array([
+      ...lenDelimited(1, meta),
+      ...lenDelimited(2, [...lenDelimited(8, gift)])
+    ]));
+    expect(r.gifts).toHaveLength(1);
+    expect(r.gifts[0].atMs).toBe(seconds * 1000);
+  });
+
   it('来場の V2 は ChunkedMessage の meta.at を atMs に残す', () => {
     const text = '「サッカー」が好きな1人が来場しました';
     const seconds = 1_700_000_000;
