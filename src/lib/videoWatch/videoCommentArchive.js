@@ -20,6 +20,7 @@ import { videoRecordedCardKey } from './videoRecordedCard.js';
 
 import { computePseudoLvForVideoId, isYtPseudoLvShape } from '../youtube/ytPseudoLv.js';
 import { videoCardMarketingId } from './videoCardMarketingSource.js';
+import { safeSlice } from '../htmlText.js';
 
 /** 控えの鍵の頭。ライブの記録の鍵(11 文字の動画 ID・tw:/kk:/tc: などの印)と重ならない */
 export const VIDEO_ARCHIVE_KEY_PREFIX = 'vc:';
@@ -144,7 +145,7 @@ function nicoPeopleRecordRows(card, vid, now) {
       out.push({
         ...(cid ? { id: `vid:${vid}:${cid}` } : {}),
         pk: '',
-        text: text.slice(0, 600),
+        text: safeSlice(text, 600),
         name: String(p.name || '').trim().slice(0, 80),
         channelId: userId,
         iconUrl: /^https:\/\//i.test(String(p.avatarUrl || '')) ? String(p.avatarUrl) : '',

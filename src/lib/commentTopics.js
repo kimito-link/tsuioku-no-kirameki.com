@@ -13,6 +13,7 @@ import { STOP_WORDS, tokenizeSimple } from './commenterCulturalAnalytics.js';
 import { detectCommentKindnessNudge } from './commentKindnessNudge.js';
 import { isHarshTopicToken, KEYWORD_BAR_KINDS, cueKindsInText } from './commentEmotionHeatmap.js';
 import { segmentJapaneseWords } from './giftMomentAnalytics.js';
+import { safeSlice } from './htmlText.js';
 
 export const COMMENT_TOPICS_MAX_TEXTS = ATMOSPHERE_LIVE_TEXT_CAP;
 export const COMMENT_TOPICS_MAX_KEYS = 400;
@@ -764,7 +765,7 @@ export function extractCommentTopics(source, opts = {}) {
     .sort((a, b) => b.people.size - a.people.size || b.last - a.last)
     .slice(0, COMMENT_QUESTIONS_MAX_SHOW)
     .map((q) => ({
-      text: q.text.length > COMMENT_QUESTION_MAX_LEN ? `${q.text.slice(0, COMMENT_QUESTION_MAX_LEN - 1)}…` : q.text,
+      text: q.text.length > COMMENT_QUESTION_MAX_LEN ? `${safeSlice(q.text, COMMENT_QUESTION_MAX_LEN - 1)}…` : q.text,
       people: q.people.size,
     }));
   const questionsSig = questions.map((q) => `${q.text}:${q.people}`).join(',');

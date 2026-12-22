@@ -12,6 +12,7 @@ import { pickStrongerUserId } from './userIdPreference.js';
 import { anonymousNicknameFallback } from './nicoAnonymousDisplay.js';
 import { clampAvatarUrl } from '../shared/avatar/clampAvatarUrl.js';
 import { faceForRowKey } from './avatarFallbackFromUrl.js';
+import { safeSlice } from './htmlText.js';
 
 /** コメント本文の上限（storage肥大化を抑制） */
 export const COMMENT_TEXT_MAX_CHARS = 1000;
@@ -57,13 +58,13 @@ function userIdFromNicoUserIconHttpUrl(url) {
  * @param {unknown} value
  */
 export function normalizeCommentText(value) {
-  return String(value || '')
+  const text = String(value || '')
     .replace(/\r\n/g, '\n')
     .split('\n')
     .map((l) => l.trim())
     .join('\n')
-    .trim()
-    .slice(0, COMMENT_TEXT_MAX_CHARS);
+    .trim();
+  return safeSlice(text, COMMENT_TEXT_MAX_CHARS);
 }
 
 /**

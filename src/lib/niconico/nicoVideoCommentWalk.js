@@ -13,6 +13,7 @@
  *   ・1 回の合図で 1 回だけ読む(横の欄・会場の見回り 3 秒に 1 回)。続けて回るタイマーは持たない。
  *   ・読んだ数が上限(VIDEO_COMMENT_FEED_MAX)に届いたら止める(数百万件の動画を全部は読まない)。
  */
+import { safeSlice } from '../htmlText.js';
 
 /** 動画 1 本で読み足す行の上限(YouTube の YT_COMMENT_FEED_MAX と同じ 20,000 件) */
 export const NICO_VIDEO_WALK_MAX_ROWS = 20_000;
@@ -66,7 +67,7 @@ function rowsOfThread(th, fork) {
   const out = [];
   for (const c of comments) {
     const userId = String(c?.userId || '').trim();
-    const text = String(c?.body ?? '').replace(/\s+/g, ' ').trim().slice(0, 160);
+    const text = safeSlice(String(c?.body ?? '').replace(/\s+/g, ' ').trim(), 160);
     const no = Math.floor(Number(c?.no) || 0);
     if (!userId || !text || no <= 0) continue;
     const vpos = Number(c?.vposMs);
