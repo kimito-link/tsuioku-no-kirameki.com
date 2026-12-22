@@ -1454,7 +1454,7 @@ function recordGiftCommentObservation(parsed, rawText, commentNo, seenTogether) 
   //   userId は gift コメントからは取れない(名無しが多い)→空のまま=会場側は crowdBubbleAnchor 起点。
   if (liveId && hasExtensionContext()) {
     const eventsKey = `nls_gift_events_${liveId}`;
-    const incoming = keys.map(() => ({ userId: '', nickname: parsed.sender, itemName: parsed.item, point: parsed.point }));
+    const incoming = keys.map((noticeKey) => ({ userId: '', nickname: parsed.sender, itemName: parsed.item, point: parsed.point, noticeKey }));
     // v0.1.786: 有界化(boundedGiftStorageRmw)で永久 pending スロットの積み上げを防ぐ。
     void boundedGiftStorageRmw(
       eventsKey,
