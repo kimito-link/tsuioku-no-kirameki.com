@@ -59,6 +59,17 @@ describe('前向きなコメントの集計', () => {
     expect(c.scenes[0].quotes).toEqual([{ text: '歌がとても上手で感動しました', name: '名前2' }]);
   });
 
+  it('声に出すのははっきりしたほめ言葉だけ。からかい・心配・逆接の文は出さない', () => {
+    const said = ['お前やばいなあ本当に', '体調が心配です応援してます', '面白いけど音が小さい', 'すごい顔してて草', '最高の歌をありがとう'];
+    const c = run({ comments: [...cast(0, 25), ...said.map((t, i) => row(String(i + 2), t, 90))] });
+    expect(c.scenes[0].quotes.map((/** @type {any} */ q) => q.text)).toEqual(['最高の歌をありがとう']);
+  });
+
+  it('多かった言葉は、切れ端・助詞付き・呼びかけ・自傷の言葉を出さない', () => {
+    const c = run({ comments: [...cast(0, 25), ...['2', '3', '4', '5'].map((u) => row(u, 'お前のギターすごい、リスカの話はやめて', 90))] });
+    expect(c.scenes[0].topics).toEqual(['ギター']);
+  });
+
   it('再生位置の無いサービスは、書かれた時刻を配信開始から数える(受け取った時刻では並べない)', () => {
     const rows = [...cast(0, 25), ...['2', '3', '4'].map((u) => row(u, 'すごい', 0))]
       .map((r, i) => ({ ...r, vpos: undefined, capturedAt: START + 90 * MIN, ytPostedAt: START + (i < 25 ? i : 31) * MIN }));
@@ -77,21 +88,17 @@ describe('前向きなコメントの集計', () => {
   it('同じ配信者の過去でも前向きだった人だけを常連さんにする', () => {
     const mine = [row('2', 'ありがとう', 1), row('3', 'ありがとう', 1), row('a:x', 'ありがとう', 1), ...cast(0, 25)];
     const input = {
-      liveId: 'lv10',
       comments: mine,
-      pastBroadcasts: [
-        { liveId: 'lv9', comments: [row('2', 'すごい', 1), row('2', '楽しい', 2), row('a:x', 'すごい', 2)] },
-        { liveId: 'lv8', comments: [row('3', 'すごい', 1)] },
-      ],
+      earlierBroadcasts: [{ comments: [row('2', 'すごい', 1), row('2', '楽しい', 2), row('a:x', 'すごい', 2)] }],
     };
-    expect(run({ ...input, pastSameBroadcasterLiveIds: ['lv9'] }).regulars).toEqual([{ uid: '2', pos: 1, count: 1, pastPos: 2, pastBroadcasts: 1 }]);
-    expect(run(input).regulars).toEqual([]);
+    expect(run(input).regulars).toEqual([{ uid: '2', pos: 1, count: 1, pastPos: 2, pastBroadcasts: 1 }]);
+    expect(run({ comments: mine }).regulars).toEqual([]);
   });
 
   it('前回との差は、件数による揺れを超えたときだけ増えた・減ったと言う', () => {
     /** @param {any[]} comments @param {any[]} prev */
     const verdict = (comments, prev) => run({
-      liveId: 'lv10', comments, pastBroadcasts: [{ liveId: 'lv9', comments: prev }], pastSameBroadcasterLiveIds: ['lv9'],
+      comments, earlierBroadcasts: [{ comments: prev }],
     }).compare?.verdict;
     expect(verdict(cast(150, 150), cast(60, 240, 1))).toBe('up');
     expect(verdict(cast(60, 240), cast(150, 150, 1))).toBe('down');

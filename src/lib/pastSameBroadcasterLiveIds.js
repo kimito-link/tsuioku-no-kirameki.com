@@ -18,6 +18,7 @@
  */
 import { listRecentUniqueBroadcastLiveIds } from './recentBroadcastLiveIds.js';
 import { listBroadcastSessionSummaryForLive } from './broadcastSessionSummaryDb.js';
+import { startedAtOfComments } from './atmosphereBalance.js';
 
 /** 同じ配信者の配信を探すために遡る配信数(新しい順)。 */
 export const PAST_SAME_BROADCASTER_SCAN_LIMIT = 40;
@@ -131,4 +132,29 @@ export async function listPastSameBroadcasterLiveIds(db, opts) {
     limit: opts.limit
   }).filter((id) => String(id).toLowerCase() !== current);
   return { scannedLiveIds, sameLiveIds };
+}
+
+/**
+ * 同じ配信者の配信のうち、今の配信より前に始まったものだけを、コメントごと読む(新しい順のまま・最大 limit)。
+ * 記録の並びは「最後に見た順」なので、前の配信のレポートを作ると後の配信が先に来る。始まった時刻で確かめる。
+ * @template {{ capturedAt?: unknown }} C
+ * @param {readonly string[]} liveIds
+ * @param {{ beforeAtMs: number, limit: number, readComments: (liveId: string) => Promise<C[]> }} opts beforeAtMs: 今の配信の始まり(0=分からない)
+ * @returns {Promise<{ liveId: string, comments: C[] }[]>}
+ */
+export async function readEarlierBroadcasts(liveIds, { beforeAtMs, limit, readComments }) {
+  /** @type {{ liveId: string, comments: C[] }[]} */
+  const out = [];
+  let next = 0;
+  while (out.length < limit && next < liveIds.length) {
+    const ids = liveIds.slice(next, next + limit - out.length);
+    next += ids.length;
+    const lists = await Promise.all(ids.map(readComments));
+    ids.forEach((liveId, i) => {
+      const comments = Array.isArray(lists[i]) ? lists[i] : [];
+      const startedAt = startedAtOfComments(comments);
+      if (startedAt && (!beforeAtMs || startedAt < beforeAtMs)) out.push({ liveId, comments });
+    });
+  }
+  return out;
 }

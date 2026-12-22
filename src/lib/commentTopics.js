@@ -60,10 +60,14 @@ const WEAK_WORDS = new Set([
   'だから', 'それで', 'そして', 'また', 'など', 'とか', 'ほど', 'だけ',
   'でも', 'ても', 'けど', 'けれど', 'って', 'よう', 'ため', 'かな', 'よね',
   'には', 'では', 'とは', 'への', 'との', 'での', 'のは', 'のが', 'のを',
+  'お前', 'おまえ', '自分', 'あんた', '今日', '明日', '昨日', '今回', '何人', '何時', '本当', '一番', '最近', '普通', '大丈夫',
   'おねがい', 'お願い', 'よろしく', 'すること', 'している',
   // TikTok の絵のスタンプは記録で「[スタンプ]」と書く(画面では絵)。話題の言葉ではない(2026-12-05 PC 実測で話題に出た)
   'スタンプ',
 ]);
+
+/** 自傷・自死に関わる言葉。見出しに並べない。 */
+const SELF_HARM = /自殺|自死|自傷|自害|リスカ|リストカット|アムカ|首吊|首つり|練炭|オーバードーズ|希死|死に?たい/;
 
 /** @type {Set<string>} */
 const REACTIONS = new Set(
@@ -123,6 +127,7 @@ function isBlockedTopicWordUncached(w) {
   if (isReactionOnly(f)) return true;
   if (isHarshTopicToken(f) || isHarshTopicToken(w)) return true;
   if (isKindnessBlocked(f) || isKindnessBlocked(w)) return true;
+  if (SELF_HARM.test(f)) return true;
   if (isAsciiHandleLikeToken(f)) return true;
   return false;
 }

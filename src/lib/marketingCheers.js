@@ -8,14 +8,14 @@
 import { classifyCommentEmotion } from './commentEmotionHeatmap.js';
 import { getMoodPrefs } from './moodPrefs.js';
 import { MOOD_PERSON_LEAN } from './moodPeople.js';
-import { commentTimeOf, writtenAtMs } from './atmosphereBalance.js';
-import { extractCommentTopics } from './commentTopics.js';
+import { commentTimeOf, startedAtOfComments, writtenAtMs } from './atmosphereBalance.js';
+import { isBlockedTopicWord } from './commentTopics.js';
+import { segmentJapaneseWords } from './giftMomentAnalytics.js';
 import { niconicoArrivalSentence } from './arrivalNoticeRows.js';
 import { isYtGiftOnlyCommentRow } from './youtube/ytGiftOnlyRow.js';
 import { isMarketingSupportRow } from './marketingAggregate.js';
 import { nameOf, uidOf } from './marketingOperatorReport.js';
 import { isAnonymousViewer } from './viewerBehavior.js';
-import { toEpochMs } from './timeAuthority.js';
 
 /** これより少ない配信は割合を出さない(数件で割合が大きく動くため)。 */
 export const CHEERS_MIN_COMMENTS = 20;
@@ -31,6 +31,12 @@ export const CHEERS_COMPARE_MIN_DIFF_PT = 3;
 const MINUTE = 60_000;
 const YIELD_EVERY = 1000;
 const POSITIVE = new Set(['cheer', 'moved', 'wow', 'fun']);
+/** 声として見せるのは、お礼・ほめ言葉がはっきり書かれた文だけ。「やば」「草」「えっ」は前向きに数えるが、からかいや心配にも使われる。 */
+const PRAISE = /ありがと|感謝|応援して|大好き|かわい|可愛|かっこい|かっこよ|上手|うまい|天才|感動|泣けた|嬉し|うれし|癒さ|素敵|素晴|すごい|凄い|楽し|面白|おもしろ|最高|おめでと/;
+/** 打ち消し・疑問・逆接・笑い・呼び捨てのある文は、ほめ言葉があっても皮肉や注文のことがある。 */
+const NOT_PLAIN_PRAISE = /[?？]|ない|なく|ません|けど|のに|でも|だが|かも|心配|大丈夫|お前|おまえ|草|笑|[wｗ]{1}(?![a-zａ-ｚ])/i;
+/** 話題の言葉はこの人数以上が使ったものだけ。 */
+const TOPIC_MIN_PEOPLE = 3;
 
 /**
  * @typedef {{ text: string, uid: string, name: string, person: string, side: 'pos' | 'neg' | 'other', row: any }} CheersRow
@@ -117,10 +123,12 @@ function timeOf(row, bases) {
 function quotesOf(rows, used) {
   /** @type {{ text: string, name: string }[]} */
   const out = [];
-  const weight = (/** @type {CheersRow} */ r) => new Set(r.text).size;
+  // 一目で読める長さ(18字前後)を先に
+  const far = (/** @type {CheersRow} */ r) => Math.abs(r.text.length - 18);
   const candidates = rows
-    .filter((r) => r.side === 'pos' && r.text.length <= 60 && weight(r) >= 4 && !/https?:|[@＠]/.test(r.text))
-    .sort((a, b) => weight(b) - weight(a));
+    .filter((r) => r.side === 'pos' && r.text.length >= 6 && r.text.length <= 40
+      && PRAISE.test(r.text) && !NOT_PLAIN_PRAISE.test(r.text) && !/https?:|[@＠]/.test(r.text))
+    .sort((a, b) => far(a) - far(b));
   for (const r of candidates) {
     if (used.has(r.person) || used.has(r.text)) continue;
     used.add(r.person).add(r.text);
@@ -128,6 +136,32 @@ function quotesOf(rows, used) {
     if (out.length === 2) break;
   }
   return out;
+}
+
+/**
+ * その時間に多くの人が使った言葉。漢字・カタカナ・英字の続きがまるごと1語のものに限る(ひらがな混じりと、続きの途中で切れた語は、切れ端や助詞付きになりやすい)。
+ * @param {CheersRow[]} rows
+ * @param {string} broadcasterName
+ */
+function topicsOf(rows, broadcasterName) {
+  const names = [broadcasterName, ...new Set(rows.map((r) => r.name))].join('\n').toLowerCase();
+  /** @type {Map<string, Set<string>>} */
+  const people = new Map();
+  for (const r of rows) {
+    const text = r.text.normalize('NFKC');
+    const whole = new Set(text.match(/\p{Script=Han}+|[\p{Script=Katakana}ー]+|[a-z]+/giu));
+    for (const w of segmentJapaneseWords(text)) {
+      if (!whole.has(w)) continue;
+      let set = people.get(w);
+      if (!set) people.set(w, (set = new Set()));
+      set.add(r.person);
+    }
+  }
+  return [...people]
+    .filter(([w, set]) => set.size >= TOPIC_MIN_PEOPLE && !isBlockedTopicWord(w) && !names.includes(w.toLowerCase()))
+    .sort((a, b) => b[1].size - a[1].size)
+    .slice(0, 3)
+    .map(([w]) => w);
 }
 
 /**
@@ -198,10 +232,7 @@ function* scenesOf(rows, opts) {
   const quoted = new Set();
   for (const b of picked) {
     yield;
-    const topics = extractCommentTopics(
-      b.all.map((r) => ({ text: r.text, userId: r.uid, name: r.name })),
-      { extraNames: [opts.broadcasterName || ''] },
-    ).topics.map((t) => t.word);
+    const topics = topicsOf(b.all, opts.broadcasterName || '');
     scenes.push({ label: labelOf(b.i * width), pos: b.pos, people: b.people, total: b.all.length, topics, quotes: quotesOf(b.all, quoted) });
   }
   return { sceneMinutes, scenes };
@@ -275,29 +306,17 @@ function compareOf(now, past, nowAtMs) {
   };
 }
 
-/** 配信のいちばん早い時刻。 @param {CheersRow[]} rows */
-function startedAtOf(rows) {
-  let min = 0;
-  for (const { row } of rows) {
-    const at = writtenAtMs(row) || toEpochMs(row.capturedAt);
-    if (at && (!min || at < min)) min = at;
-  }
-  return min;
-}
-
 /**
  * 件数の多い記録でも画面が固まらないよう、合間で止まれる形で集計する。
  * @param {{
  *   comments?: readonly any[],
- *   pastBroadcasts?: readonly { liveId?: string, comments?: readonly any[] }[],
- *   pastSameBroadcasterLiveIds?: readonly string[],
- *   liveId?: string,
+ *   earlierBroadcasts?: readonly { comments?: readonly any[] }[],
  *   isVideo?: boolean,
  *   broadcasterUserId?: string,
  *   broadcasterName?: string,
  *   vposBaseAtMs?: number | null,
  *   programBeginAtMs?: number | null,
- * }} input pastSameBroadcasterLiveIds: 同じ配信者だと確かめられた過去の配信。無ければ常連さんと比べは出さない
+ * }} input earlierBroadcasts: 同じ配信者だと確かめられた、今より前の配信(readEarlierBroadcasts)。無ければ常連さんと比べは出さない
  * @returns {Generator<undefined, MarketingCheers | null, unknown>} 件数が足りないときは null(章を出さない)
  */
 export function* marketingCheersSteps(input) {
@@ -306,14 +325,11 @@ export function* marketingCheersSteps(input) {
   const now = yield* speechRows(input.comments || [], broadcasterUid);
   if (now.length < CHEERS_MIN_COMMENTS) return null;
 
-  const same = new Set((input.pastSameBroadcasterLiveIds || []).map((id) => String(id).trim().toLowerCase()));
-  same.delete(String(input.liveId || '').trim().toLowerCase());
   /** @type {{ atMs: number, share: CheersShare, rows: CheersRow[] }[]} */
   const past = [];
-  const sameBroadcasts = (input.pastBroadcasts || []).filter((b) => same.has(String(b?.liveId || '').trim().toLowerCase()));
-  for (const b of sameBroadcasts.slice(0, CHEERS_COMPARE_PAST_MAX)) {
+  for (const b of (input.earlierBroadcasts || []).slice(0, CHEERS_COMPARE_PAST_MAX)) {
     const rows = yield* speechRows(b.comments || [], broadcasterUid);
-    const atMs = startedAtOf(rows);
+    const atMs = startedAtOfComments(b.comments || []);
     if (atMs) past.push({ atMs, share: shareOf(rows), rows });
   }
   past.sort((a, b) => b.atMs - a.atMs);
@@ -326,6 +342,6 @@ export function* marketingCheersSteps(input) {
     ...scenes,
     regulars: regularsOf(now, past.map((p) => p.rows)),
     // 動画は配信と書かれ方が違うので、割合を並べない
-    compare: isVideo ? null : compareOf(share, past, Number(input.programBeginAtMs) || startedAtOf(now)),
+    compare: isVideo ? null : compareOf(share, past, Number(input.programBeginAtMs) || startedAtOfComments(input.comments || [])),
   };
 }

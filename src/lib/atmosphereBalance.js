@@ -223,6 +223,19 @@ export function writtenAtMs(row) {
 }
 
 /**
+ * 記録のいちばん早い時刻(配信の始まりの目安)。書かれた時刻、無ければ受け取った時刻。分からなければ 0。
+ * @param {readonly unknown[]} rows
+ */
+export function startedAtOfComments(rows) {
+  let min = 0;
+  for (const row of rows) {
+    const at = writtenAtMs(row) || toEpochMs(/** @type {any} */ (row)?.capturedAt);
+    if (at && (!min || at < min)) min = at;
+  }
+  return min;
+}
+
+/**
  * 記録の配列を書かれた順に並べ直す。場の空気の「直近」はこの順だけを使う。
  * 視聴ページの欄は受け取った時刻だけ、別の窓は再生位置だけを持つ。受け取った時刻で並べると、
  * 読み足した序盤が直近に入り、温度が 3〜4 ポイントずれる(2026-12-08 ニコ生実測)。

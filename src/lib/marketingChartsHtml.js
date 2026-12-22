@@ -3198,6 +3198,7 @@ function buildSectionRevealScriptHtml() {
  *   commentsForAnalytics?: import('./commentVelocityTimeline.js').VelocityCommentInput[],
  *   pastBroadcasts?: import('./commenterHistoricalAnalytics.js').BroadcastBundle[],
  *   pastSameBroadcasterLiveIds?: string[],
+ *   earlierBroadcasts?: readonly { comments?: readonly any[] }[],
  *   giftUsers?: import('./giftRecord.js').StoredGiftUser[],
  *   giftEvents?: import('./giftEventStore.js').StoredGiftEvent[],
  *   giftHistoryThrows?: Array<{ userId?: string, nickname?: string, throwCount?: number, totalPoints?: number, capturedAt?: number }>,
@@ -3814,9 +3815,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     : positiveMarketingNumber(opts.officialGiftPts);
   const cheers = yield* marketingCheersSteps({
     comments: allCommentsRaw,
-    pastBroadcasts,
-    pastSameBroadcasterLiveIds: opts.pastSameBroadcasterLiveIds,
-    liveId: r.liveId,
+    earlierBroadcasts: opts.earlierBroadcasts,
     isVideo: resolveOperatorContentKind({ contentKind, liveId: r.liveId, platformId: view ? view.id : 'niconico', pageFacts }) === 'video',
     broadcasterUserId,
     broadcasterName: String(opts.broadcasterName || ''),

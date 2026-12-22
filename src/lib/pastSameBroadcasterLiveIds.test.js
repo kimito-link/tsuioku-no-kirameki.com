@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import {
   hasBroadcasterKey,
   listPastSameBroadcasterLiveIds,
+  readEarlierBroadcasts,
   normalizeBroadcasterPageUrl,
   pickLivesForBroadcaster,
   PAST_SAME_BROADCASTER_SCAN_LIMIT
@@ -148,5 +149,16 @@ describe('配線: HTML レポートとマーケ出力が同じ選び方を使う
     const src = read(rel);
     expect(src).toContain('listPastSameBroadcasterLiveIds(sumDb, {');
     expect(src).toContain('broadcasterPageUrl: snapshot?.broadcasterPageUrl');
+  });
+});
+
+describe('readEarlierBroadcasts', () => {
+  /** @type {Record<string, { capturedAt: number }[]>} */
+  const store = { lv9: [{ capturedAt: Date.UTC(2026, 11, 11) }], lv8: [], lv7: [{ capturedAt: Date.UTC(2026, 11, 9) }], lv6: [{ capturedAt: Date.UTC(2026, 11, 8) }], lv5: [{ capturedAt: Date.UTC(2026, 11, 7) }] };
+  it('今の配信より後の配信と、コメントの無い記録を飛ばして、前の配信を limit 本まで読む', async () => {
+    const out = await readEarlierBroadcasts(Object.keys(store).sort().reverse(), {
+      beforeAtMs: Date.UTC(2026, 11, 10), limit: 2, readComments: async (id) => store[id],
+    });
+    expect(out.map((b) => b.liveId)).toEqual(['lv7', 'lv6']);
   });
 });

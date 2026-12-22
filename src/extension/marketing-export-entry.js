@@ -38,7 +38,9 @@ import { loadEmotionColorOverridesOnce } from './emotionColorOverrideLoad.js';
 loadEmotionColorOverridesOnce();
 import { buildMarketingDashboardHtmlAsync, yieldBetweenMarketingSteps } from '../lib/marketingChartsHtml.js';
 import { buildMediaKitDocument } from '../lib/mediaKitExport.js';
-import { hasBroadcasterKey, listPastSameBroadcasterLiveIds } from '../lib/pastSameBroadcasterLiveIds.js';
+import { hasBroadcasterKey, listPastSameBroadcasterLiveIds, PAST_SAME_BROADCASTER_SCAN_LIMIT, readEarlierBroadcasts } from '../lib/pastSameBroadcasterLiveIds.js';
+import { startedAtOfComments } from '../lib/atmosphereBalance.js';
+import { CHEERS_COMPARE_PAST_MAX } from '../lib/marketingCheers.js';
 import {
   attachCommenterFollowToReport,
   buildHtmlReportDocument,
@@ -1001,6 +1003,8 @@ async function runExport(lid) {
 
     /** 同じ配信者の配信だと確かめられた過去の配信(分からなければ undefined=「今回は見かけなかった人」を出さない)。 @type {string[] | undefined} */
     let pastSameBroadcasterLiveIds;
+    /** 同じ配信者の、今の配信より前の配信(「前向きなコメント」の常連さんと比べ)。件数の多い配信でも読む。 @type {{ liveId: string, comments: import('../lib/commentRecord.js').StoredComment[] }[]} */
+    let earlierBroadcasts = [];
     const [
       ,
       sessionSummaryRows,
@@ -1021,10 +1025,9 @@ async function runExport(lid) {
         }
       })(),
       (async () => {
-        if (heavyMkt) return [];
         try {
           const sumDb = await openBroadcastSessionSummaryDb();
-          const pastLimit = comments.length > 8000 ? 4 : 8;
+          const pastLimit = heavyMkt ? CHEERS_COMPARE_PAST_MAX : 8;
           const currentMeta = marketingView ? ytLvMetaForLv(lid) : null;
           // ニコ生で配信者が分かるときは、多めに遡って同じ配信者の配信を探す(他の人の配信の常連を混ぜない)。
           //   選び方は HTML レポートの「きらめきの賞」と同じ正本(pastSameBroadcasterLiveIds.js)。
@@ -1032,17 +1035,40 @@ async function runExport(lid) {
           const nicoBroadcasterKey = { broadcasterUserId: reportBroadcasterUid, broadcasterPageUrl: snapshot?.broadcasterPageUrl };
           const nicoByBroadcaster = !marketingView && hasBroadcasterKey(nicoBroadcasterKey);
           /** @type {string[]} */
-          let recentLiveIds;
+          let sameLiveIds = [];
+          /** @type {string[]} */
+          let scannedLiveIds = [];
           if (nicoByBroadcaster) {
-            const { scannedLiveIds, sameLiveIds } = await listPastSameBroadcasterLiveIds(sumDb, {
+            ({ scannedLiveIds, sameLiveIds } = await listPastSameBroadcasterLiveIds(sumDb, {
               ...nicoBroadcasterKey,
               currentLiveId: lid,
-              limit: pastLimit,
+              limit: PAST_SAME_BROADCASTER_SCAN_LIMIT,
+            }));
+          } else if (marketingView && currentMeta?.channelId) {
+            // チャンネルの分からない記録に枠を取られないよう、同じチャンネルのものだけを先に探す
+            sameLiveIds = await listRecentUniqueBroadcastLiveIds(sumDb, {
+              limit: PAST_SAME_BROADCASTER_SCAN_LIMIT,
+              excludeLiveId: lid,
+              acceptLiveId: (id) => {
+                const meta = ytLvMetaForLv(id);
+                return meta?.platform === marketingView.id && meta.channelId === currentMeta.channelId;
+              },
             });
-            pastSameBroadcasterLiveIds = sameLiveIds;
-            // 同じ配信者の配信が1つも無いときは、今までどおり直近の配信で突き合わせる。
-            recentLiveIds = sameLiveIds.length ? sameLiveIds : scannedLiveIds.slice(0, pastLimit);
-          } else {
+          }
+          earlierBroadcasts = await readEarlierBroadcasts(sameLiveIds, {
+            beforeAtMs: startedAtOfComments(comments),
+            limit: pastLimit,
+            readComments: readAllCommentsForLive,
+          });
+          // 件数の多い配信では、ほかの章の突き合わせまでは広げない(重い)
+          if (heavyMkt) return [];
+          if (nicoByBroadcaster || (marketingView && currentMeta?.channelId)) {
+            pastSameBroadcasterLiveIds = earlierBroadcasts.map((b) => b.liveId);
+          }
+          if (earlierBroadcasts.length) return earlierBroadcasts;
+          // 同じ配信者の配信が1つも無いときは、今までどおり直近の配信で突き合わせる。
+          let recentLiveIds = scannedLiveIds.slice(0, pastLimit);
+          if (!nicoByBroadcaster) {
             recentLiveIds = await listRecentUniqueBroadcastLiveIds(sumDb, {
               limit: pastLimit,
               excludeLiveId: lid,
@@ -1058,9 +1084,6 @@ async function runExport(lid) {
                   }
                 : {}),
             });
-            if (marketingView && currentMeta?.channelId) {
-              pastSameBroadcasterLiveIds = recentLiveIds.filter((id) => ytLvMetaForLv(id)?.channelId === currentMeta.channelId);
-            }
           }
           if (!recentLiveIds.length) return [];
           const pastArrays = await Promise.all(recentLiveIds.map((id) => readAllCommentsForLive(id)));
@@ -1209,6 +1232,7 @@ async function runExport(lid) {
       commentsForAnalytics: comments,
       pastBroadcasts,
       ...(pastSameBroadcasterLiveIds ? { pastSameBroadcasterLiveIds } : {}),
+      earlierBroadcasts,
       giftUsers: giftUsersForMarketing,
       giftEvents: giftEventsForMarketing,
       giftHistoryThrows: giftHistoryThrowsForMarketing,
