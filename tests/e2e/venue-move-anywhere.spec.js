@@ -52,21 +52,31 @@ testWithRealWindow('会場を窓の外(ほかのモニター)まで引っぱっ�
   if (!sw) sw = await context.waitForEvent('serviceworker', { timeout: 60_000 });
   const page = await context.newPage();
   await page.goto(E2E_MOCK_WATCH_URL, { waitUntil: 'domcontentloaded' });
-  // 画面の左に小さめのブラウザ窓を置き、右の空いた所を「ほかのモニター」に見立てる
+  // 画面の左に小さめのブラウザ窓を置き、右の空いた所を「ほかのモニター」に見立てる。
+  //   窓は仮想画面の中央(x=640)に掛からない幅にする。そこには仮想画面の本物のマウスが止まっていて、窓に掛かると
+  //   ボタンを押していない動きが混ざり、Chrome がつかみ(pointer capture)を外すことがある(2026-12-22 に記録で確認)
   await sw.evaluate(async () => {
     const [w] = await chrome.windows.getAll({ windowTypes: ['normal'] });
-    await chrome.windows.update(w.id, { left: 0, top: 0, width: 760, height: 900 });
+    await chrome.windows.update(w.id, { left: 0, top: 0, width: 600, height: 900 });
     // 別ウィンドウは覚えた大きさ(試験の画面 1280 に収まる大きさ)で開く
     await chrome.storage.local.set({ nls_venue_window_geometry_v1: { width: 400, height: 400, left: 0, top: 0 } });
   });
-  await expect.poll(() => page.evaluate(() => window.outerWidth), { timeout: 10_000 }).toBeLessThan(800);
+  await expect.poll(() => page.evaluate(() => window.outerWidth), { timeout: 10_000 }).toBeLessThan(640);
   await openInlineVenue(page);
   const grip = page.locator('.nlsb-move-grip');
   const hint = page.locator('.nlsb-move-out-hint');
-  const b = await grip.boundingBox();
+  // 開いた直後は中身が入って持ち手が数px動く。止まってからつかむ
+  let b = await grip.boundingBox();
+  await expect.poll(async () => {
+    const prev = b;
+    b = await grip.boundingBox();
+    return b.x === prev.x && b.y === prev.y;
+  }, { intervals: [300], message: '持ち手の位置が止まる' }).toBe(true);
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
   await page.mouse.down();
   await page.mouse.move(b.x + 100, b.y + 50, { steps: 5 });
+  // つかめていないときは、案内の文言ではなくここで落ちる
+  await expect.poll(() => page.locator('.nlsb-seating').evaluate((el) => el.style.translate), { message: '会場をつかめて、いっしょに動く' }).not.toBe('');
   await page.mouse.move(900, 250, { steps: 10 }); // 窓の右の外
   await expect(hint).toHaveText('↗ ここで離すと、この場所に別ウィンドウで出ます');
   await page.screenshot({ path: test.info().outputPath('venue-drop-hint.png') });
