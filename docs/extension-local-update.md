@@ -41,6 +41,21 @@ npm run update:ext -- --dest C:/tmp/kirameki-local --watch
 
 同版番号の再配布はしない。同版のままソースが進んだ場合は、次のversion bump後に反映する必要がある。`not-newer`は最新版コミットや実行中の版との一致を保証しない。
 
+## ノートPCの自動更新(Chrome がリポの extension/ を直接読む PC)
+
+ノートPCの Chrome は配布先フォルダではなくリポの `extension/` を読む。この PC では一度だけ次を実行する。
+
+```powershell
+npm run ext:auto-pull -- --install
+```
+
+Windows のタスク `kirameki-auto-pull` が10分おきに `scripts/auto-pull-ext.mjs` を動かし、版上げ bot が dist まで作り終えたコミットまで master を早送りする。ビルドと node_modules は使わない。拡張の読み直しは自己更新がやる。
+
+- 電源が切れていた・スリープしていた間の回は、次に使うときに動く。ネットが無いときは次の回でやり直す。
+- 手元のビルドで書き換わった生成物(dist・指紋・地図)がぶつかるときは git stash に残してから取り込む。ほかの手元の変更とぶつかる・master 以外のブランチ・手元だけのコミットがあるときは、何も触らず理由を記録する。
+- 記録は `.artifacts/auto-pull-ext.log`。止めるのは `npm run ext:auto-pull -- --uninstall`。
+- `ext:follow` の版の固定はこの PC には効かない。古い版に留めるときは先に止める。
+
 ## 良い版へ戻す(追従先の固定)
 
 配布先がどの版を追うかは、配布先の隣の `<配布先>.follow.json` 1か所で決まる(正本 `scripts/lib/follow-target.mjs`)。ファイルが無ければ master。

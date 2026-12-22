@@ -1,6 +1,6 @@
 {
   "name": "nicolivelog",
-  "version": "0.1.2547",
+  "version": "0.1.2548",
   "private": true,
   "description": "ニコ生コメント記録プロトタイプ（拡張）",
   "type": "module",
@@ -50,6 +50,7 @@
     "build:watch": "node scripts/build-watch.mjs",
     "copy:ext": "node scripts/copy-ext.mjs",
     "update:ext": "node scripts/update-ext.mjs",
+    "ext:auto-pull": "node scripts/auto-pull-ext.mjs",
     "ext:follow": "node scripts/follow-target.mjs",
     "check:ext-revert": "node scripts/check-ext-revert.mjs",
     "bisect:judge": "node scripts/bisect-judge.mjs",

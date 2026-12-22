@@ -27,22 +27,22 @@ describe('会場の上に残すのは顔の段と細い空気の帯だけ', () =
     const caption = mk('p', 'nlsb-vgrid-caption');
     caption.dataset.guide = 'legend';
     const feed = mk('p', 'nlsb-vgrid-feed');
-    const mood = mk('div', 'nlsb-vgrid-mood');
     const body = mk('div', 'nlsb-vgrid-body');
-    host.append(caption, feed, mood, body);
+    host.append(caption, feed, body);
     seatsHost.appendChild(host);
     placeVideoGridChrome(host);
-    return { seating, seatsHost, header, topBtn, caption, feed, mood, body, host };
+    return { seating, seatsHost, header, topBtn, caption, feed, body, host };
   }
 
   it('空気の帯は顔の段の下、案内と読み込みの様子は操作の列の上の1行へ移る', () => {
     const t = build();
     const kids = Array.from(t.seating.children).map((c) => c.className.split(' ')[0]);
-    expect(kids.indexOf('nlsb-vgrid-mood')).toBeGreaterThan(kids.indexOf('nlsb-toprow'));
-    expect(kids.indexOf('nlsb-vgrid-mood')).toBeLessThan(kids.indexOf('nlsb-seats'));
+    // 2026-12-22: 動画でもライブと同じゲージ(.nlsb-atm)が1つだけ、応援者トップと席の間に出る
+    expect(kids.filter((k) => k === 'nlsb-atm')).toHaveLength(1);
+    expect(kids.indexOf('nlsb-atm')).toBe(kids.indexOf('nlsb-toprow') + 1);
+    expect(kids.indexOf('nlsb-atm')).toBeLessThan(kids.indexOf('nlsb-seats'));
     expect(kids.indexOf('nlsb-vgrid-meta')).toBeGreaterThan(kids.indexOf('nlsb-seats'));
     expect(kids.indexOf('nlsb-vgrid-meta')).toBeLessThan(kids.indexOf('nlsb-header'));
-    expect(t.mood.parentElement).toBe(t.seating);
     expect(t.feed.closest('.nlsb-vgrid-meta')).not.toBeNull();
     expect(t.caption.closest('.nlsb-vgrid-meta')).not.toBeNull();
     expect(t.body.parentElement).toBe(t.host);

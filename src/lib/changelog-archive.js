@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2528',
+    date: '2026-12-17',
+    summary: '会場を上の持ち手で動かせるようになりました',
+    items: Object.freeze([
+      '会場の上の段の左に持ち手「⋮⋮」を付け、つかんで会場ごと窓のように動かせるようにしました',
+      '会場は画面の外に出ないように止まり、動かした位置は次に開いたときも覚えています(持ち手のダブルクリックで元の位置)',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2527',
     date: '2026-12-17',
     summary: 'コメビュを開いても会場の下の操作が押せます',

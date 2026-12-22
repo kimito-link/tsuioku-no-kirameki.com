@@ -63,8 +63,9 @@ export const VOICE_ENGINE_MISSING_LIGHT_TEXT = 'VOICEVOX が見つからない�
  *   「8秒以内」の裏取り: voicePlayer.VOICE_ENGINE_RETRY_MS は 8000。見つからない間は
  *   _scheduleEngineRetry がその間隔で生存確認し、つながったら _setEngineMissing(false) で VOICEVOX の声へ戻る
  *   （コメビュの scheduleVoiceEngineRetry も同じ定数）。起動ボタンは置かない。
+ *   2026-12-22: 起動すれば戻ることは隣の一言(VOICE_ENGINE_MISSING_LIGHT_TEXT)が言っているので、ここでは繰り返さず入手先だけ伝える。
  */
-export const VOICEVOX_GUIDE_TEXT = 'あとから起動すると8秒以内に VOICEVOX の声へ戻ります';
+export const VOICEVOX_GUIDE_TEXT = 'VOICEVOX は無料で使えます';
 /** 入手先のリンク文言。飛び先は voicevoxGuide.VOICEVOX_OFFICIAL_URL だけ。 */
 export const VOICEVOX_GUIDE_LINK_LABEL = '公式サイトから入手';
 /** 一度押したら案内を出さない。 */

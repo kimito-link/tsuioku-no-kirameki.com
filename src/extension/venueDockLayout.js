@@ -32,7 +32,6 @@ export const VENUE_DOCK_LAYOUT_CSS = `
     border-top: 1px solid rgb(255 255 255 / 8%);
   }
   .nlsb-seating > .nlsb-seats-top-btn { grid-area: seats; }
-  /* 2026-12-17: 動画の会場の「会場の空気」は顔の段のすぐ下に細い1行で置く(上に残すのは顔の段とこの帯だけ) */
   .nlsb-seating {
     grid-template-areas:
       "top"
@@ -43,25 +42,6 @@ export const VENUE_DOCK_LAYOUT_CSS = `
       "compose";
     grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
   }
-  .nlsb-seating > .nlsb-vgrid-mood {
-    grid-area: mood;
-    flex-direction: row;
-    align-items: center;
-    gap: 8px;
-    margin: 0;
-    padding: 2px 14px 3px;
-    border-radius: 0;
-  }
-  .nlsb-seating > .nlsb-vgrid-mood[hidden] { display: none; }
-  .nlsb-seating > .nlsb-vgrid-mood .nlsb-vgrid-mood-strip { flex: 1 1 auto; height: 4px; }
-  .nlsb-seating > .nlsb-vgrid-mood .nlsb-vgrid-mood-label {
-    flex: 0 0 auto;
-    gap: 10px;
-    font-size: 10px;
-    line-height: 1.2;
-    white-space: nowrap;
-  }
-  .nlsb-seating > .nlsb-vgrid-mood .nlsb-topics { margin: 0; }
   /* 案内と読み込みの様子は、コメントの下・操作の列の上に1行でまとめる */
   .nlsb-vgrid-meta {
     grid-area: meta;
@@ -168,7 +148,6 @@ export const VENUE_DOCK_LAYOUT_CSS = `
   /* 「ほか」を開いた並び: 1段目 数字・VOICEVOX・別窓化・全コメント集計 → 2段目 操作の列(閉じるは最後) → 発言欄 */
   .nlsb-seating > .nlsb-header > .nlsb-fold-tail { order: 1; }
   .nlsb-seating > .nlsb-header > .nlsb-fold-close { order: 4; }
-  .nlsb-seating > .nlsb-header > .nlsb-atm--in-fold { display: none; }
   .nlsb-seating > .nlsb-foldbar {
     grid-row: -2;
     grid-column: 1 / -1;
@@ -179,10 +158,11 @@ export const VENUE_DOCK_LAYOUT_CSS = `
   }
   .nlsb-seating > .nlsb-header > .nlsb-header-right > *,
   .nlsb-seating > .nlsb-header > .nlsb-seats-top-btn { order: 3; }
-  /* ライブの「場の空気」: 顔の段の下の細い1行 */
+  /* 「場の空気」のゲージ: 応援者トップの下・席の上の細い1行(ライブも動画も同じ部品)。折り返さず、言葉の方を縮める */
   .nlsb-seating > .nlsb-atm {
     grid-area: mood;
     display: flex;
+    flex-wrap: nowrap;
     align-items: center;
     gap: 8px;
     min-height: 0;
@@ -193,8 +173,9 @@ export const VENUE_DOCK_LAYOUT_CSS = `
     background: transparent;
   }
   .nlsb-seating > .nlsb-atm[hidden] { display: none; }
-  .nlsb-seating > .nlsb-atm .nlsb-atm__thermo { flex: 1 1 auto; height: 6px; min-height: 0; }
-  .nlsb-seating > .nlsb-atm .nlsb-atm--neutral-bar { display: block; border-radius: 3px; background: #a3acb8; }
+  .nlsb-seating > .nlsb-atm .nlsb-atm__thermo { flex: 1 1 40%; min-width: 120px; }
+  .nlsb-seating > .nlsb-atm .nlsb-atm-slim__voice { flex: 0 1 auto; }
+  .nlsb-seating > .nlsb-atm .nlsb-atm--neutral-bar { display: block; height: 6px; border-radius: 3px; background: #a3acb8; }
   .nlsb-seating > .nlsb-atm .nlsb-atm-slim__tag,
   .nlsb-seating > .nlsb-atm .nlsb-atm-slim__voice { font-size: 10px; }
   .nlsb-seating > .nlsb-seats-hint {
@@ -233,7 +214,7 @@ export function placeVenueDock(parts) {
 }
 
 /**
- * 動画の会場: 「会場の空気」を顔の段の下へ、案内と読み込みの様子を操作の列の上の1行へ移す。
+ * 動画の会場: 案内と読み込みの様子を操作の列の上の1行へ移す。
  * 案内(凡例)は「?」で開く。0人のときの案内・読み込み中の一言は開いたまま出す。
  * @param {HTMLElement} host 動画の席の箱(.nlsb-vgrid)
  */
@@ -242,10 +223,8 @@ export function placeVideoGridChrome(host) {
   const seats = host.parentElement;
   const root = seating ? seating.closest('.nlsb-root') : null;
   if (!seating || !seats || seats.parentElement !== seating || !root) return;
-  const mood = host.querySelector(':scope > .nlsb-vgrid-mood');
   const caption = /** @type {HTMLElement | null} */ (host.querySelector(':scope > .nlsb-vgrid-caption'));
   const feed = host.querySelector(':scope > .nlsb-vgrid-feed');
-  if (mood) seating.insertBefore(mood, seats);
   if (!caption || !feed) return;
   const doc = host.ownerDocument;
   const meta = doc.createElement('div');
@@ -276,7 +255,7 @@ export function placeVideoGridChrome(host) {
  * 2026-12-17 りんく「下にはじめにだすのは、コメントテキストエリアと［ほか］だけでいい」:
  *   下は既定で発言欄と「ほか」だけ。「ほか」を開くと、数字・読み上げの案内・別窓化・全コメント集計・閉じる、
  *   その下に操作の列、いちばん下に発言欄と「ほか」。
- *   ライブの「場の空気」は顔の段の下の細い1行へ。話題と弾幕もこの1行に入る（「ほか」へは移さない・2026-12-20）。
+ *   「場の空気」のゲージは、ライブも動画も顔の段の下の細い1行へ（2026-12-22 りんく「ゲージもうえのほうがいい」）。話題と弾幕もこの1行に入る（「ほか」へは移さない・2026-12-20）。
  * @param {HTMLElement} seating
  */
 export function arrangeVenueBottomChrome(seating) {
@@ -320,8 +299,6 @@ export function arrangeVenueBottomChrome(seating) {
     if (close) { close.classList.add('nlsb-fold-close'); header.append(close); }
   }
   const syncLiveMood = () => {
-    const videoHost = /** @type {HTMLElement | null} */ (seating.querySelector(':scope > .nlsb-vgrid-mood'));
-    const video = !!videoHost && !videoHost.hidden;
     let atm = /** @type {HTMLElement | null} */ (header.querySelector(':scope > .nlsb-atm') || seating.querySelector(':scope > .nlsb-atm'));
     const real = /** @type {HTMLElement | null} */ (header.querySelector(':scope > .nlsb-atm:not(.nlsb-atm--neutral)') || seating.querySelector(':scope > .nlsb-atm:not(.nlsb-atm--neutral)'));
     const neutral = /** @type {HTMLElement | null} */ (seating.querySelector(':scope > .nlsb-atm--neutral') || header.querySelector(':scope > .nlsb-atm--neutral'));
@@ -329,19 +306,13 @@ export function arrangeVenueBottomChrome(seating) {
     if (real) atm = real;
     else if (neutral) atm = neutral;
     if (!atm) {
-      if (video || !seats) return;
+      if (!seats) return;
       atm = seating.ownerDocument.createElement('div');
       atm.className = 'nlsb-atm nlsb-atm--slim nlsb-atm--neutral';
       atm.setAttribute('role', 'group');
       atm.setAttribute('aria-label', '場の空気バランス');
       atm.innerHTML = '<span class="nlsb-atm-slim__tag">場の空気</span><span class="nlsb-atm__thermo nlsb-atm--neutral-bar"></span><span class="nlsb-atm-slim__voice">まだコメントなし</span>';
     }
-    if (video) {
-      if (atm.parentElement !== header) header.append(atm);
-      atm.classList.add('nlsb-atm--in-fold');
-      return;
-    }
-    atm.classList.remove('nlsb-atm--in-fold');
     if (atm.parentElement !== seating && seats) seating.insertBefore(atm, seats);
     if (atm.hidden) atm.hidden = false;
   };

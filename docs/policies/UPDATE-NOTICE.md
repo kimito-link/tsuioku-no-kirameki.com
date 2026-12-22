@@ -17,15 +17,18 @@
 |---|---|---|---|
 | 拡張(ストア版) | Chrome の `runtime.onUpdateAvailable`(`src/extension/storeUpdateReady.js`) | `updateReadyNoticeUi.js`(横の欄・ポップアップ) | `chrome.runtime.reload()` |
 | 拡張(開発版) | `self-update.js` が自分で入れ替わる | 出さない | - |
-| Android・iOS | まだ無い。次に出す 1.1.0 に入れる(Google Play のアプリ内更新・App Store のページ) | - | - |
+| Android | Google Play のアプリ内更新 | `app/app-update-notice.js` | アプリ内更新。使えなければ Play のページ |
+| iOS | App Store に公開中の版 | 同上 | App Store のページ |
 
 判定の正本は `src/lib/updateReady.js`、一言の正本は `tsuioku-no-kirameki/update-notes.json`。
 更新したあとの「この版で変わったこと」は別の仕組み(`whatsNewNotice.js`)。
 
 ## リリースのたびにすること
 
-- 提出する前に、`update-notes.json` の `extension` へ、出す版と一言を1行足して master に入れる。
+- 提出する前に、`update-notes.json` の `extension`(アプリなら `app`)へ、出す版と一言を1行足して master に入れる。
   一言は、動いている版より新しく入手できる版までの中で、いちばん新しい1件が出る。
   拡張は提出する版以下の番号ならよい。`stage-submission.py` が、その版で出る一言を表示する。
-- `npx vitest run src/lib/updateReady.test.js src/extension/updateReadyNotice.test.js`
+- Android は、製品版が Play で公開されたあとに `android.liveVersion` をその版へ書き換える。
+  更新を調べる部品が無い 1.0.0 の人への案内と、Android の一言は、この値を見て出る。
+- `npx vitest run src/lib/updateReady.test.js src/extension/updateReadyNotice.test.js src/extension/appUpdateNotice.test.js`
 - 拡張は `node scripts/verify-store-update.mjs <ポリシーの置き場>`。古い版を本物の Chrome に入れ、新しい版を配って、案内・更新・更新後に出ないことを通しで見る。

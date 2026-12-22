@@ -26,6 +26,7 @@ import {
 import { toEpochMs } from '../lib/timeAuthority.js';
 import { buildPlatformSectionHtml, platformsErrorHtml } from '../lib/livePlatformsHtml.js';
 import { mountDirectComments } from './liveDirectComments.js';
+import { NICONICO_OFFICIAL_DEFAULT_USERICON_HTTPS as NICO_BLANK_ICON } from '../lib/supportGrowthTileSrc.js';
 import { ShownError, shownErrorMessage } from '../lib/shownError.js';
 import { pickMovers, buildMoversHtml, recentCommentPulse } from '../lib/liveMovers.js';
 
@@ -162,9 +163,8 @@ function renderRows(rows, liveId, kind, pulse = null) {
       .filter(Boolean).join(' ');
     // ★inline onerror は使わない(このリポの既存ページに1件も無く、CSP を足したときに黙って壊れる)。
     //   読み込み失敗の面倒は bindImgFallback が見る。
-    const ava = (r.avatar && !isBlankIcon(r.avatar))
-      ? `<img class="ava" src="${esc(r.avatar)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
-      : '<span class="ava"></span>';
+    // アイコン未設定の人は本家と同じ灰色の未設定アイコン(空の丸にしない)。
+    const ava = `<img class="ava" src="${esc(r.avatar && !isBlankIcon(r.avatar) ? r.avatar : NICO_BLANK_ICON)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
     const deltaText = kind === 'comment' ? formatCountDelta(rp?.delta) : formatPtDelta(rp?.delta);
     const inner = `<span class="no${n > 0 && n <= 3 ? ' top' : ''}">${n || '-'}</span>`
       + `${ava}<span class="nm">${esc(r.name)}</span>`
@@ -197,8 +197,8 @@ function bindImgFallback(root) {
         const li = el.closest('li');
         if (li && li.parentNode) li.parentNode.removeChild(li);
       } else if (el.classList.contains('ava')) {
-        const span = document.createElement('span'); span.className = 'ava';
-        el.parentNode.replaceChild(span, el);
+        // アイコン未設定(CDN 404)は空の丸でなく、ニコニコ本家と同じ未設定の灰色アイコン。
+        el.src = NICO_BLANK_ICON;
       } else if (el.classList.contains('sicon')) {
         el.src = FACE.linkNormal;
       } else {
