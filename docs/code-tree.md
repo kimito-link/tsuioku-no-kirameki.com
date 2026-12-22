@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 20 / 1715 件
+## ⚠️ 役割コメントが無いソース 20 / 1717 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1323,7 +1323,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3641)
+- 📁 **src/** (3644)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1488,6 +1488,7 @@
     - `pageInterceptFetchHookCatch.wiring.test.js`
     - `pageInterceptGiftReplayDedupe.wiring.test.js`
     - `pageInterceptPastSegment.wiring.test.js`
+    - `panelPresence.js` — 横の欄(POP)が開いていることを、同じウィンドウの前に出ているタブの会場へ伝える。
     - `phoneAtmosphere.test.js`
     - `phoneAudioRewake.test.js`
     - `phoneBlockNames.test.js`
@@ -1562,7 +1563,6 @@
     - `venueDockLayout.js` — タイトルと応援者を席の上、操作と発言欄を箱の下に置く。
     - `venueFirstHint.js` — 初めて配信ページを開いた人に、一度だけ「記録しています・ここが会場モード」と知らせる吹き出し。
     - `venueFirstHint.test.js`
-    - `venueHeaderFoldMount.js` — 「ほか N件」の開閉をこの PC に残す。ボタンと件数は lib の venueHeaderFold.js。
     - `venueInfluenceMark.js` — 会場の吹き出しへ、影響力の印を付ける。初めて付いた5秒だけ色を濃くし、読み上げは設定がオンのときだけ。
     - `venueInfluenceMark.test.js`
     - `venueKeyScroll.js` — 2026-12-16 りんく(タッチパッドのノートPC)「マウスなしでも会場を動かせるように」。
@@ -1803,7 +1803,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3178)
+  - 📁 **lib/** (3181)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2571,6 +2571,8 @@
     - `broadcastScoreMirrorWiring.test.js`
     - `broadcastScorePanelViewModel.js` — SC2(council/broadcast-scoring-SYNTHESIS.md §5)のpopupスコアパネル配線から、
     - `broadcastScorePanelViewModel.test.js`
+    - `broadcastSessionRows.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `broadcastSessionRows.test.js`
     - `broadcastSessionSummaryDb.js` — 配信セッション単位の軽量サマリ（ポップアップの IndexedDB）
     - `broadcastSessionSummaryFlush.broadcaster.test.js`
     - `broadcastSessionSummaryFlush.js` — サマリ IndexedDB への間欠フラッシュ（ポップアップから呼ぶ）
@@ -3874,6 +3876,7 @@
     - `panelMetricsRequestPolicy.test.js`
     - `panelMetricsRequestWiring.test.js`
     - `panelNoForcedReflowWiring.wiring.test.js`
+    - `panelPresence.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `panelSameValue2375.wiring.test.js`
     - `panelSlowPc3Equivalence.test.js`
     - `panelSlowPc4Equivalence.test.js`
