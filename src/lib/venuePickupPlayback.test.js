@@ -35,6 +35,19 @@ describe('PICK UP は声が鳴り始めたコメントだけに切り替わる',
     expect(set.mock.calls[0][0][KEY_VOICE_NOW_PLAYING].text).toBe('いちばん');
   });
 
+  it('読み上げ ON でも、枠が空・声が15秒鳴っていないときは吹き出しに合わせる', () => {
+    let at = 100_000;
+    const link = createVenuePickupVoiceLink({ getLiveId: () => 'lv1', apply() {}, storage: null, now: () => at });
+    expect(link.silent(true)).toBe(false); // OFF のときは今までの選び方
+    link.noteWanted(true);
+    expect(link.silent(false)).toBe(true); // まだ1度も鳴っていない
+    link.onSpoken({ text: '鳴った', key: 'a' });
+    expect(link.silent(false)).toBe(false);
+    expect(link.silent(true)).toBe(true);
+    at += 15_001;
+    expect(link.silent(false)).toBe(true);
+  });
+
   it('読み上げ OFF のあとは、声が鳴っても枠を声では切り替えない', () => {
     /** @type {string[]} */
     const shown = [];
@@ -92,7 +105,7 @@ describe('PICK UP は声が鳴り始めたコメントだけに切り替わる',
   it('会場とコメビュは、再生開始の合図を枠へつなぐ', () => {
     const venue = readFileSync(new URL('../extension/venueBar.js', import.meta.url), 'utf8');
     const comeview = readFileSync(new URL('../extension/comeview-entry.js', import.meta.url), 'utf8');
-    expect(venue).toContain('if (pickupVoice.follows()) return;');
+    expect(venue).toContain('if (pickupVoice.follows() && !(withBubble && pickupVoice.silent(pickupEmpty()))) return;');
     expect(venue).toContain('onAudible: () => pickupVoice.onSpoken(speech)');
     expect(venue).toContain('if (!enabled) updatePickupBanner(null);');
     expect(venue).toContain('updatePickupBanner(null);');

@@ -357,7 +357,7 @@ import { venueHoverCardPresenceVerdict } from '../lib/venueHoverCardProbe.js';
 // ★会場ホバーに出す数字の出所はここが正本（3経路すべてがこの判定を通る）。
 import { resolveVenueHoverFacts } from '../lib/venueHoverFacts.js';
 import { hasSpeech, speechWithFallbackTexts } from '../lib/speechEvidence.js';
-import { appendPickupRows } from '../lib/venuePickupRing.js';
+import { appendPickupRows, latestPickupRow } from '../lib/venuePickupRing.js';
 import { resolveCommentCheer } from '../lib/charaLiveCheerTrigger.js';
 import { selectDisplayRecordedCount } from '../lib/displayRecordedCount.js';
 import { resolvePickupSpeaker } from '../lib/venuePickupSpeaker.js';
@@ -2803,21 +2803,28 @@ export function mountVenueBarButton(options = {}) {
    *   以前は commitDisplay の表示行から選んでいたため、発言を行へ混ぜた直後の1回しか本文が乗らず枠が案内文のままだった(実機+headlessで再現)。正本=venuePickupRing.js。
    */
   let pickupRing = /** @type {Array<any>} */ ([]);
-  /** 読み上げ ON のあいだは、届いた順では枠を変えない。声が鳴り始めた件だけ変える。 */
-  let pickupVoice = { follows: () => false, noteWanted(/** @type {boolean} */ _wanted) {}, onSpoken(/** @type {any} */ _speech) {} };
-  /** @param {ReadonlyArray<any>|null} fallbackRows リングが空のときの従来入力(表示行) */
-  const updatePickupBanner = (fallbackRows) => {
-    if (pickupVoice.follows()) return;
+  const pickupEmpty = () => pickupEls.root.hasAttribute('data-empty');
+  /** 発言者のサムネ・ハンドル名・ID・リンクをセットで(§3.5)。サムネは観測済みのプロフィール > uid から導出 > 匿名は identicon。 @param {any} sp */
+  const pickupSpeakerOf = (sp) => resolvePickupSpeaker(sp, { profileAvatarUrl: profileAvatarMap && profileAvatarMap[String(sp?.userId || '')]?.avatarUrl, profileNickname: profileAvatarMap && profileAvatarMap[String(sp?.userId || '')]?.nickname });
+  /** 読み上げ ON のあいだは、届いた順では枠を変えない。声が鳴り始めた件だけ変える(声が鳴らない間は吹き出しに合わせる)。 */
+  let pickupVoice = { follows: () => false, silent: (/** @type {boolean} */ _empty) => false, show(/** @type {any} */ _speech) {}, noteWanted(/** @type {boolean} */ _wanted) {}, onSpoken(/** @type {any} */ _speech) {} };
+  /** @param {ReadonlyArray<any>|null} fallbackRows リングが空のときの従来入力(表示行) @param {boolean} [withBubble] 吹き出しを出した直後か */
+  const updatePickupBanner = (fallbackRows, withBubble = false) => {
+    if (pickupVoice.follows() && !(withBubble && pickupVoice.silent(pickupEmpty()))) return;
     try {
       const rows = pickupRing.length ? pickupRing : (Array.isArray(fallbackRows) ? fallbackRows : []);
       const picked = pickTickerHighlightEntry(rows, Date.now());
-      applyVenuePickupView(pickupEls, buildVenuePickupView(picked));
-      placePickup(); if (picked.why === 'scored' && picked.entry !== pickupRing[pickupRing.length - 1]) pickupDrag.later(() => updatePickupBanner(null)); // v0.1.1901: 窓の中の前の1件を出している間に新しい発言が来たら、窓が過ぎてから選び直す(過疎だと次の更新が来ず前の1件が10分出続けた)
+      showPickup(picked); if (picked.why === 'scored' && picked.entry !== pickupRing[pickupRing.length - 1]) pickupDrag.later(() => updatePickupBanner(null, withBubble)); // v0.1.1901: 窓の中の前の1件を出している間に新しい発言が来たら、窓が過ぎてから選び直す(過疎だと次の更新が来ず前の1件が10分出続けた)
     } catch { /* 枠の更新失敗は席の描画を止めない */ }
   };
+  /** 選んだ1件を枠に出す。届いた発言・声・吹き出しのどれで選んでもここを通す。 @param {any} picked */
+  function showPickup(picked) {
+    applyVenuePickupView(pickupEls, buildVenuePickupView(picked));
+    placePickup();
+  }
   /** v0.1.1869: PICK UP を映像の上端中央へ(別窓は中央の埋め込み・放送ページは一番大きい video)。位置の計算は lib の venuePickupPlacement。 */
   function placePickup() {
-    if (pickupEls.root.hasAttribute('data-empty')) return;
+    if (pickupEmpty()) return;
     const videoEl = largestVisibleVideo(isStandalone ? [safeArea] : undefined);
     const video = videoEl ? videoEl.getBoundingClientRect() : null;
     const at = venuePickupPlacement(video, stageLayout.getBoundingClientRect());
@@ -2830,8 +2837,8 @@ export function mountVenueBarButton(options = {}) {
   const pickupDrag = attachVenuePickupDrag(pickupEls.root, stageLayout, placePickup, (who) => { if (!speechPanel.hidden) closeSpeechPanel(); void openSpeechPanelFor(who); }); // ドラッグで動かし位置を覚える・resize で置き直す・顔/名前クリックでその人の発言パネル(v0.1.1900)
   pickupVoice = createVenuePickupVoiceLink({
     getLiveId: liveIdFromPathname,
-    resolveSpeaker: (sp) => resolvePickupSpeaker(sp, { profileAvatarUrl: profileAvatarMap && profileAvatarMap[String(sp?.userId || '')]?.avatarUrl, profileNickname: profileAvatarMap && profileAvatarMap[String(sp?.userId || '')]?.nickname }),
-    apply: (picked) => { applyVenuePickupView(pickupEls, buildVenuePickupView(picked)); placePickup(); },
+    resolveSpeaker: pickupSpeakerOf,
+    apply: showPickup,
     storage: typeof chrome !== 'undefined' ? chrome.storage : null
   });
   // seating は下端のひな壇だけ(header + seats)。PICK UP は映像の上端の吹き出し(v0.1.1869・stageLayout へ)。
@@ -5252,7 +5259,9 @@ export function mountVenueBarButton(options = {}) {
   /** 席の無い発言者の吹き出しを今出すときだけ、借りている作り直しをその場で返してから出す(吹き出しと席の約束) @param {any} sp */
   const showBubbleSeated = (sp) => {
     // 2026-12-06: その場で作り直さず、吹き出しを隠して次の作り直し(間引きの決まりどおり)を待つ(venueBubbleSeatWait.js)
-    return showSpeechBubble(sp, seatCommitOwed && shouldSyncVenueSeatCommit({ open, tucked, hidden: isPageHidden(), speakerIds: [sp?.speakerKey], hasSeat: (k) => seatByKey.has(k) }));
+    const bubble = showSpeechBubble(sp, seatCommitOwed && shouldSyncVenueSeatCommit({ open, tucked, hidden: isPageHidden(), speakerIds: [sp?.speakerKey], hasSeat: (k) => seatByKey.has(k) }));
+    if (pickupVoice.silent(pickupEmpty())) queueMicrotask(() => updatePickupBanner(null, true)); // 声が鳴らない間は、出た吹き出しに合わせる
+    return bubble;
   };
   /**
    * 表示行を「新鮮優先・空なら前回保持」で確定してから席を描く(空っぽ・消える根治の入口)。
@@ -6769,10 +6778,18 @@ export function mountVenueBarButton(options = {}) {
     if (result.speeches.length > 0) voicePlayer.diag.venueGate = voicePlayer.enabled ? 'ok' : 'voice-off';
     if (result.speeches.length > 0) {
       pickupRing = appendPickupRows(pickupRing, result.speeches, Date.now(), {
-        // 発言者のサムネ・ハンドル名・ID・リンクをセットで(§3.5)。サムネは観測済みのプロフィール > uid から導出 > 匿名は identicon。
-        resolveSpeaker: (sp) => resolvePickupSpeaker(sp, { profileAvatarUrl: profileAvatarMap && profileAvatarMap[String(sp?.userId || '')]?.avatarUrl, profileNickname: profileAvatarMap && profileAvatarMap[String(sp?.userId || '')]?.nickname })
+        resolveSpeaker: pickupSpeakerOf
       });
       updatePickupBanner(null);
+    }
+    // 隠れたタブで開いた・しまっていた等で直近の発言を出しそびれても、枠が空なら記録の一番新しいコメントを出す。
+    if (pickupEmpty()) {
+      const last = latestPickupRow(rows);
+      const seed = last ? pickNewVenueSpeech([last], {}, { primeEmit: 1, emoteDict: venueEmoteDict }).speeches : [];
+      if (seed.length > 0) {
+        pickupRing = appendPickupRows(pickupRing, seed, Date.now(), { resolveSpeaker: pickupSpeakerOf });
+        pickupVoice.show(seed[0]);
+      }
     }
     // ユーザー方針「しゃべった人を席に出して吹かせる」: 新着発言者を会場行にマージして
     //   先に席を作り直す(buildVenueSeating が capturedAt=now で上位席へ出す)。その後で
