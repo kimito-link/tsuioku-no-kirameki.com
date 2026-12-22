@@ -1064,7 +1064,7 @@
 - **影響範囲ゲート(規律を自動化)** — 星野ロミ式「規律を自動ゲートに」。diff から影響大(複数機能波及)の変更ファイルを検出し波及先機能を列挙。警告のみ(摩擦ゼロ)・--strict で exit1。AGENTS.md §10 のルールを diff 発火に
   - `scripts/impact-check.mjs`
   - `docs/feature-map/impact-map.json`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 102</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 103</summary>
 
 - `app/changelog-web-stub.js` — 純Web版 応援ライブビュー(app/dist/live-view.js)用の changelog 差し替え。
 - `extension/status-guard.js` — 状態速報ページ(status.html)の「何があっても開く」保険。
@@ -1085,6 +1085,7 @@
 - `scripts/split-changelog.mjs` — scripts/split-changelog.mjs — changelog.js を直近20版(本体)と旧版(archive)に分割
 - `scripts/status-live.mjs` — 状態速報(status.html の「AI共有」全文)を、コピー&貼り付けせずにターミナルへ取得する CLI。
 - `scripts/verify-bump.mjs` — extension bump 後の整合性チェッカー
+- `scripts/verify-store-update.mjs` — ストア版の更新の案内を、本物の Chromium の自動更新で通しで確かめる。
 - `src/extension/popup/attachAiDiagButtonHandler.js` — attachAiDiagButtonHandler — 「AIで診断」ボタンの delegated listener を張る。
 - `src/extension/sidepanel-entry.js` — サイドパネルの自己診断だけを担う極小エントリ。
 - `src/lib/accountStatusKind.js` — コメント行のアカウント種別(accountStatus)の読み方の正本。読む側はここだけを通す。
@@ -1456,7 +1457,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 502</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 505</summary>
 
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
@@ -1615,6 +1616,8 @@
 - `src/extension/self-update.kit-test.mjs` — self-update.test.mjs — self-update.js の試験。拡張へ写すときは import 先のパスだけ直す。
 - `src/extension/speech-capture-entry.js` — 話した内容を文字にする(配信ページに差し込む・全サービス共通)。
 - `src/extension/speechTranscriptPanel.js` — 横の欄「話した内容を文字にする」(全サービス共通・既定 OFF)。
+- `src/extension/storeUpdateReady.js` — ストア版で、新しい版のダウンロードが済んだことを覚える(service worker 側)。
+- `src/extension/updateReadyNoticeUi.js` — 横の欄・ポップアップに「新しい版の用意ができました」を出す(ストア版)。
 - `src/extension/vod-video-watch-entry.js` — Twitch VOD・Kick VOD・ツイキャス録画・ABEMA エピソード・TikTok 通常動画向けの小さい入口。
 - `src/extension/welcome-entry.js` — はじめにページ(extension/welcome.html)。読むだけのページなので、全拡張文書共通の忙しさ台帳だけ載せる。
 - `src/extension/whatsNewNoticeUi.js` — ポップアップ／横の欄に「この版で変わったこと」を出す。
@@ -1874,6 +1877,7 @@
 - `src/lib/twitch/twHermes.js` — twitch.tv のページ自身が使う通知の口(Hermes)の1通を読む(純関数)
 - `src/lib/twitchVodReplayParser.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/unknownVsAbsent.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/updateReady.js` — 「新しい版の用意ができました」の判定(純関数。スマホアプリでも使う)。
 - `src/lib/versionMismatch.js` — 「本体とページで版がズレている」を検知する純関数(2026-07-06)。
 - `src/lib/videoCapture.js` — watch ページの video から PNG を取るためのユーティリティ。
 - `src/lib/videoWatch/otherPlatformsVodParser.js` — Local, on-device common normalizer for SHOWROOM / MixChannel (mixch) /
@@ -1974,7 +1978,7 @@
 - `v0.1.2533` 2026-12-19 — 横の欄(POP)の右はしに縦スクロールバーを見えるように戻した
 - `v0.1.2529` 2026-12-18 — 登録者数・フォロワー数の表示漏れを直し Kick にも対応しました
 
-### 🏟 会場・席 (17版)
+### 🏟 会場・席 (16版)
 - `v0.1.2545` 2026-12-21 — 送信まわりのボタンの文字を読みやすくしました
 - `v0.1.2544` 2026-12-21 — 「1」「2」で答えた人数をその場で数えます
 - `v0.1.2543` 2026-12-20 — マーケHTMLのフォロワーの呼び方をサービスに合わせました
@@ -1991,7 +1995,6 @@
 - `v0.1.2530` 2026-12-18 — 会場はコメントした人が主役に。下は発言欄と「ほか」だけになりました
 - `v0.1.2529` 2026-12-18 — 登録者数・フォロワー数の表示漏れを直し Kick にも対応しました
 - `v0.1.2528` 2026-12-17 — 会場を上の持ち手で動かせるようになりました
-- `v0.1.2527` 2026-12-17 — コメビュを開いても会場の下の操作が押せます
 
 ### 🎈 吹き出し (1版)
 - `v0.1.2537` 2026-12-20 — 応援件数の順位と取れた人に影響力の数字
@@ -2013,6 +2016,7 @@
 ### ⚡ 描画・性能 (1版)
 - `v0.1.2533` 2026-12-19 — 横の欄(POP)の右はしに縦スクロールバーを見えるように戻した
 
-### その他 (2版)
+### その他 (3版)
+- `v0.1.2547` 2026-12-22 — 新しい版が届いたら知らせ、ボタンで更新できます
 - `v0.1.2546` 2026-12-22 — 「1億2345回」や兆の付く数を正しく読むようにしました
 - `v0.1.2540` 2026-12-20 — 右下の鉛筆ボタンですぐコメントを書けます
