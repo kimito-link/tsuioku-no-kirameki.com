@@ -12,6 +12,7 @@ import { createSupportAvatarLoadGuard } from '../lib/supportGrowthAvatarLoad.js'
 import { avatarFallbackFaceForUrl, isSiteDefaultSilhouetteUrl } from '../lib/avatarFallbackFromUrl.js';
 import { anonymousIdenticonDataUrl } from '../lib/anonymousIdenticon.js';
 import { applyReactionHeat, createReactionHeatStepper, reactionHeatScore } from '../lib/videoWatch/reactionHeat.js';
+import { videoReplyCountOf } from '../lib/videoWatch/videoReplyTally.js';
 
 /**
  * v0.1.2247: 顔の読み込みは、ライブの応援アイコン列と同じガード(supportGrowthAvatarLoad.js)と代替顔(avatarFallbackFromUrl.js)を通す。
@@ -329,22 +330,9 @@ export function hydrateViewerBehaviorLiveLayout(host, board, opts = {}) {
   for (const r of Array.isArray(board.rows) ? board.rows : []) {
     const id = String(r?.id || '').trim();
     if (!id) continue;
-    const seenRep = new Set();
-    let replies = 0;
-    for (const x of [...(Array.isArray(r?.creatorReplies) ? r.creatorReplies : []), ...(Array.isArray(r?.viewerReplies) ? r.viewerReplies : [])]) {
-      if (!x || typeof x !== 'object') continue;
-      const k = `${String(x.id || '').trim()}|${String(x.text || '').replace(/\s+/g, ' ').trim()}`;
-      if (seenRep.has(k)) continue;
-      seenRep.add(k);
-      replies += 1;
-    }
     // 2026-12-06: 返信の行がまだ読めていないコメントは、ページが出した返信の数(replyCount)を使う。多い方を採る(足し合わせない)
-    const fromComments = (Array.isArray(r?.comments) ? r.comments : []).reduce((acc, /** @type {any} */ c) => {
-      const official = Number(c?.replyCount) > 0 ? Math.floor(Number(c.replyCount)) : 0;
-      const loaded = Array.isArray(c?.replies) ? c.replies.length : 0;
-      return acc + Math.max(official, loaded);
-    }, 0);
-    if (fromComments > replies) replies = fromComments;
+    // 2026-12-22: 重ね方・数え方は会場の席と同じ videoReplyCountOf(videoReplyTally.js)。前はここだけ「id|本文」で重ねていた
+    const replies = videoReplyCountOf(r);
     const likes = (Array.isArray(r?.comments) ? r.comments : []).reduce(
       (acc, /** @type {any} */ c) => acc + (Number(c?.likeCount) > 0 ? Math.floor(Number(c.likeCount)) : 0),
       0,

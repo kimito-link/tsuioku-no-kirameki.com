@@ -7,6 +7,7 @@ import { classifyCommentEmotion, summarizeVenueMood, compareEmotionWarmFirst } f
 import { parseLikeText } from './likeText.js';
 import { commentMetaLineOf } from './commentMetaLine.js';
 import { isVideoReplyOnlyAuthor, videoRepliesReceivedBy } from './videoWatch/videoReplyAuthor.js';
+import { videoReplyCountOf } from './videoWatch/videoReplyTally.js';
 import { safeSlice } from './htmlText.js';
 import { copyPersonIdentityFields } from './influentialViewer.js';
 
@@ -223,21 +224,16 @@ export function videoRowCommentCount(r) {
 }
 
 /**
- * その人のコメントがもらった反応の合計(席の札と応援者トップで同じ数え方)。
- * 2026-12-07(りんく「会場モードもPOPも同様に」): 返信の行がまだ読めていないコメントは、ページが出した返信の数(replyCount)を使う。
- *   横の欄の札(viewerBehaviorLiveLayout.js)と同じ決め方。多い方を採る(足し合わせない)
+ * その人のコメントがもらった反応の合計(席の札と応援者トップで同じ数え方)。返信の数の正本は videoReplyCountOf(videoReplyTally.js)
  * @param {any} r
  * @returns {{ likes: number, replies: number }}
  */
 export function videoRowReactions(r) {
-  let likes = 0;
-  let replies = 0;
-  for (const c of Array.isArray(r?.comments) ? r.comments : []) {
-    if (Number(c?.likeCount) > 0) likes += Math.floor(Number(c.likeCount));
-    const official = Number(c?.replyCount) > 0 ? Math.floor(Number(c.replyCount)) : 0;
-    replies += Math.max(official, Array.isArray(c?.replies) ? c.replies.length : 0);
-  }
-  return { likes, replies: Math.max(replies, videoRepliesReceivedBy(r).length) };
+  const likes = (Array.isArray(r?.comments) ? r.comments : []).reduce(
+    (/** @type {number} */ acc, /** @type {any} */ c) => acc + (Number(c?.likeCount) > 0 ? Math.floor(Number(c.likeCount)) : 0),
+    0,
+  );
+  return { likes, replies: videoReplyCountOf(r) };
 }
 
 /**
