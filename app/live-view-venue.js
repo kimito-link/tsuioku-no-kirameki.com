@@ -394,6 +394,9 @@ export function createPhoneVenue() {
   const waitingVoice = new Map();
 
   const isOpen = () => !!root && !root.hidden;
+  /** 開いた・閉じたの知らせ先(広い画面で数字の画面と並べる live-view-wide.js)。 */
+  /** @type {(open: boolean) => void} */
+  let onToggle = () => {};
   /** @param {(row: any) => boolean} test */
   const latestRow = (test) => lastRows.slice().reverse().find(test);
 
@@ -753,13 +756,13 @@ export function createPhoneVenue() {
       obstacles.push({ left: g.left, top: g.top, right: g.right, bottom: g.bottom, weight: 2 });
     }
     const area = /** @type {HTMLElement} */ (seatsEl).getBoundingClientRect();
-    const vh = document.documentElement.clientHeight || globalThis.innerHeight || 0;
+    const page = /** @type {HTMLElement} */ (root).getBoundingClientRect(); // 数字の画面と並ぶ間は、画面全体より小さい
     const w = b.offsetWidth || 120;
     const h = b.offsetHeight || 30;
     const pl = chooseBubblePlacement({
       anchor: s,
       size: { w, h },
-      bounds: { left: area.left + 4, top: 6, right: area.right - 4, bottom: Math.max(12, vh - 6) },
+      bounds: { left: area.left + 4, top: page.top + 6, right: area.right - 4, bottom: page.bottom - 6 },
       obstacles,
       gap: 5,
       prefer: /** @type {any} */ (b.dataset.side) || null
@@ -988,11 +991,13 @@ export function createPhoneVenue() {
       if (!root) build();
       if (!root) return;
       root.hidden = false;
+      onToggle(true); // 席を描く前に会場の大きさを決める
       paintAll();
       void holdScreen(true);
     },
     close() {
       if (root) root.hidden = true;
+      onToggle(false);
       giftQueue.length = 0;
       bubbleQueue.length = 0;
       clearTimeout(bubbleTimer);
@@ -1000,6 +1005,10 @@ export function createPhoneVenue() {
       waitingVoice.clear();
       playedEarly.clear();
       void holdScreen(false);
+    },
+    /** @param {(open: boolean) => void} fn */
+    setOnToggle(fn) {
+      onToggle = fn;
     },
     /** 題・映像の URL・読み上げ・隠す操作。渡した項目だけ差し替える。無い操作のボタンは出さない。 @param {VenueInfo} next */
     setInfo(next) {

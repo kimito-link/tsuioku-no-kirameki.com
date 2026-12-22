@@ -44,8 +44,9 @@ async function openApp(page, how = 'paste', live = {}) {
         if (url.includes('/watch/')) return { status: 200, data: `<script id="embedded-data" data-props="${props}"></script>` };
         const now = Date.now();
         if (url.includes('/segment/')) {
-          const rows = Array.from({ length: 10 }, () => { no += 1; return chat(no, 9000001 + (no % 30), `人${no % 30}`, `こんにちは${no}`, now); });
-          return { status: 200, data: b64([...rows.flat(), ...gift(`G${no}`, now)]) };
+          const sentAt = past ? now - 60000 : now; // 少し前の分は、開くより前の時刻で届く
+          const rows = Array.from({ length: 10 }, () => { no += 1; return chat(no, 9000001 + (no % 30), `人${no % 30}`, `こんにちは${no}`, sentAt); });
+          return { status: 200, data: b64([...rows.flat(), ...gift(`G${no}`, sentAt)]) };
         }
         // 本物と同じ形: at=now は next だけ・過ぎた時刻はすぐ返る・これからの時刻は区切りまで待つ。
         const sec = Math.floor(now / 1000);
@@ -177,7 +178,8 @@ test('開いた時点で、少し前のコメントで席が埋まっている(�
   await openApp(page, 'paste', { past: true });
   const venue = page.locator('#lvWebVenue');
   await expect.poll(() => venue.locator('.v-seat').count(), { timeout: 3000 }).toBeGreaterThanOrEqual(8);
-  await expect(venue.locator('.v-bubble')).toHaveCount(0);
+  await page.waitForTimeout(1500);
+  expect(await venue.locator('.v-bubble').count()).toBe(0);
 });
 
 test('隠した人は、席からも新着コメントからも消える', async ({ page }) => {

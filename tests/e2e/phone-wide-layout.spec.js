@@ -1,6 +1,6 @@
 /**
  * 広い画面(iPad・Android のタブレット・折りたたみ)で WEB版が崩れないかの計器。アプリも同じページを開く。
- *   正本 = app/live-view-wide.js・app/phone.html の (width >= 740px)。
+ *   正本 = app/live-view-wide.js・app/phone.html の (width >= 740px)。会場と数字を並べるのは SIDE_BY_SIDE_MEDIA。
  */
 import { test, expect } from '@playwright/test';
 import { servePhoneDemo, origin } from './helpers/phoneDemoPage.js';
@@ -72,6 +72,7 @@ for (const [name, width, height] of [...WIDE, ...NARROW]) {
         right: Math.max(...rects.map((r) => r.right))
       };
     });
+    const venue = await box(page, '#lvWebVenue');
     if (wide) {
       expect(seats.face).toBe(72);
     } else {
@@ -79,6 +80,53 @@ for (const [name, width, height] of [...WIDE, ...NARROW]) {
     }
     expect(seats.top).toBeGreaterThanOrEqual(seats.headBottom);
     expect(seats.bottom).toBeLessThanOrEqual(seats.barTop);
-    expect(seats.right).toBeLessThanOrEqual(width);
+    expect(seats.right).toBeLessThanOrEqual(venue.x + venue.width);
+
+    // 会場と数字: 幅600px以上なら並び、会場に出ている応援者トップと席は数字の側に出さない。狭ければ会場だけ。
+    const numbers = await box(page, 'body');
+    const topSupporters = page.locator('#topSupportRankStrip');
+    if (width >= 600) {
+      if (width >= 900 && width > height) {
+        expect(numbers.x).toBe(venue.width);
+        expect(numbers.width).toBeGreaterThanOrEqual(340);
+        expect(venue.height).toBe(height);
+      } else {
+        expect(Math.abs(numbers.y - venue.height)).toBeLessThan(1);
+        expect(venue.width).toBe(width);
+      }
+      const card = await box(page, '#liveStatCards');
+      expect(card.x).toBeGreaterThanOrEqual(numbers.x);
+      expect(card.x + card.width).toBeLessThanOrEqual(width);
+      await expect(topSupporters).toBeHidden();
+      await expect(page.locator('#lvWebVenue .nlsb-atm')).toBeHidden();
+    } else {
+      expect(venue.width).toBe(width);
+      expect(venue.height).toBe(height);
+    }
+
+    await page.locator('#lvWebVenue .v-close').click();
+    await expect(page.locator('html')).not.toHaveClass(/nl-lv-side-by-side|nl-venue-split/);
+    expect((await box(page, 'body')).width).toBe(width);
   });
 }
+
+test('横にしたスマホ 844x390: 並べず、会場だけを出す', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await servePhoneDemo(page);
+  await page.goto(`${origin}/live-view?v=demo`);
+  await page.locator('#lvWebVenueBtn').click();
+  expect(await box(page, '#lvWebVenue')).toEqual({ x: 0, y: 0, width: 844, height: 390 });
+});
+
+test('並べている間に書き始めて窓が低くなっても、書く欄が会場に隠れない', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await servePhoneDemo(page);
+  await page.goto(`${origin}/live-view?v=demo`);
+  await page.locator('#lvWebVenueBtn').click();
+  const input = page.locator('#commentInput');
+  await input.focus();
+  await page.setViewportSize({ width: 1280, height: 420 });
+  await expect(page.locator('html')).toHaveClass(/nl-lv-side-by-side/);
+  await input.blur();
+  await expect(page.locator('html')).not.toHaveClass(/nl-lv-side-by-side/);
+});
