@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { INFLUENCE_ANNOUNCE_KEY, INFLUENCE_CACHE_KEY } from '../lib/influentialViewer.js';
 import { followerSamplesStorageKey } from '../lib/platform/followerSampleStore.js';
-import { createVenueInfluenceMark, noteVenueBubbleSpeech, wireVenueInfluence } from './venueInfluenceMark.js';
+import { beginVenueTiles, createVenueInfluenceMark, noteVenueBubbleSpeech, noteVenueTile, wireVenueInfluence } from './venueInfluenceMark.js';
 
 function fakeEl() {
   const classes = new Set();
@@ -189,6 +189,38 @@ describe('会場の人数', () => {
     });
     mark.paintCounts(null);
     expect(tile.querySelector('.nl-influence-tag')?.textContent).toBe('1.2万');
+  });
+
+  it('席を1つ覚えるたびに、ほかの席を読み直さない(席数の2乗にしない)', () => {
+    let reads = 0;
+    const first = { entry: { get userId() { reads += 1; return '40'; } } };
+    beginVenueTiles();
+    noteVenueTile(faceTile().cell, first);
+    const once = reads;
+    expect(once).toBeGreaterThan(0);
+    for (let i = 0; i < 50; i += 1) noteVenueTile(faceTile().cell, { entry: { userId: String(1000 + i) } });
+    expect(reads).toBe(once);
+    beginVenueTiles();
+  });
+
+  it('覚えた席には、控えの人数がその場で付く', () => {
+    const now = Date.now();
+    const mark = createVenueInfluenceMark({ getLiveId: () => 'lv1' });
+    mark.noteStorage({ [INFLUENCE_CACHE_KEY]: { newValue: { 'nico:40': { count: 40, at: now } } } });
+    const tile = faceTile().cell;
+    mark.noteTile(tile, { entry: { userId: '40' } });
+    expect(tile.querySelector('.nl-influence-tag')?.textContent).toBe('40');
+  });
+
+  it('応援者トップは、レーンの行が入れ替わったら付け直す', () => {
+    const now = Date.now();
+    const mark = createVenueInfluenceMark({ getLiveId: () => 'lv1' });
+    mark.noteStorage({ [INFLUENCE_CACHE_KEY]: { newValue: { 'yt:UCtopsupportertopsupport': { count: 300, at: now } } } });
+    const tile = faceTile().cell;
+    mark.setTopTiles([{ tile, person: { userId: '8123456789' } }]);
+    expect(tile.querySelector('.nl-influence-tag')).toBeNull();
+    mark.stamp([{ entry: { userId: '8123456789', ytChannelId: 'UCtopsupportertopsupport' } }]);
+    expect(tile.querySelector('.nl-influence-tag')?.textContent).toBe('300');
   });
 
   it('読み上げの設定だけでは席を更新しない', () => {

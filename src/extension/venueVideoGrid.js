@@ -5,7 +5,7 @@
 //   読むのは会場の既存の見回り(pollSpeech → paintStatStrip)に相乗りし、5秒に1回まで。
 //   ★新しいタイマー・Observer・通信は作らない。ライブの会場(getVideoBoard を渡さない・種類が live)は何も変えない。
 import { likeCountLabel } from '../lib/likeText.js';
-import { noteVenueTile } from './venueInfluenceMark.js';
+import { beginVenueTiles, noteVenueTile } from './venueInfluenceMark.js';
 import { boxVenueSeatFace } from './venueSeatFaceBox.js';
 import { buildVideoTopSupporters } from '../lib/videoWatch/videoTopSupporters.js';
 import { copyPersonIdentityFields } from '../lib/influentialViewer.js';
@@ -719,6 +719,7 @@ export function createVenueVideoGrid(deps) {
       else syncVenueTitle();
       return;
     }
+    beginVenueTiles(); // 席を全部作り直すので、捨てた席を人数の札の控えに残さない
     const frag = document.createDocumentFragment();
     for (const band of model.bands) {
       const wrap = document.createElement('div');
