@@ -122,6 +122,7 @@ import { applyPhoneBlocklist, isBlockedCommentNo, rememberCommentAuthors } from 
 import { mergeLiveRowsIntoMirror } from '../src/lib/liveEvents.js';
 import { pickSpokenTickerRow } from '../src/lib/phoneVoice.js';
 import { mountPhoneFit } from './live-view-phone-fit.js';
+import { mountWideLayout } from './live-view-wide.js';
 import {
   evaluateSnapshotFreshness,
   formatSnapshotStalenessBanner
@@ -902,6 +903,7 @@ async function bootWithSnapshot(token) {
     try { if (_voice) mountPhoneVoiceUi(_voice); } catch { /* 付けられなくても閲覧は続ける */ }
     // v0.1.1741: スマホで働かない拡張専用のボタンを隠し、応援者アイコンはプロフィールを開く。
     try { mountPhoneFit(); } catch { /* 付けられなくても閲覧は続ける */ }
+    try { mountWideLayout(_venue); } catch { /* 付けられなくても閲覧は続ける */ }
     try {
       if (_native.isNative()) {
         mountPhoneBlockUi({

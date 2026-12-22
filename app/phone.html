@@ -67,6 +67,23 @@
       #linkMsg { font-size: 13px; margin: 8px 0 0; min-height: 1em; }
       #linkMsg[data-kind='error'] { color: #9a2c2c; }
       ul.features { margin: 0; padding-left: 1.2em; font-size: 13.5px; }
+      /* 広い画面(iPad・タブレット)は2列。左に URL を貼るカード、右にそれ以外。 */
+      @media (width >= 740px) {
+        main { max-width: 960px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto auto 1fr auto; column-gap: 16px; align-items: start; }
+        .hero, #resumeCard, .foot { grid-column: 1 / -1; }
+        .hero { grid-row: 1; }
+        #resumeCard { grid-row: 2; }
+        #linkCard { grid-column: 1; grid-row: 3 / span 2; }
+        #noPcCard { grid-column: 2; grid-row: 3; }
+        #featureCard { grid-column: 2; grid-row: 4; }
+        .foot { grid-row: 5; }
+        .hero img { width: 128px; height: 128px; }
+        h1 { font-size: 26px; }
+        .lead { font-size: 16px; }
+        .card { padding: 20px; }
+        .card h2 { font-size: 18px; }
+        .card p, ul.features, button { font-size: 15px; }
+      }
       .foot { text-align: center; font-size: 12px; color: var(--nl-text-soft); }
       .foot a { color: inherit; }
     </style>
@@ -76,7 +93,7 @@
       <div class="hero">
         <img src="/app/images/yukkuri-charactore-english/link/link-yukkuri-smile-mouth-open.thumb128.png" alt="" />
         <h1>追憶のきらめき ライブビュー</h1>
-        <p class="lead">ニコニコ生放送の応援を、スマホで見るアプリです。PC が無くても使えます。</p>
+        <p class="lead">ニコニコ生放送の応援を、スマホやタブレットで見るアプリです。PC が無くても使えます。</p>
       </div>
 
       <section class="card" id="resumeCard" hidden>
@@ -89,7 +106,7 @@
         <div class="row"><button type="button" id="resumeRanking">🏆 いま配信中の応援ランキングを見る</button></div>
       </section>
 
-      <section class="card">
+      <section class="card" id="linkCard">
         <h2>見たい配信の URL を貼る</h2>
         <p><b>PC が無くても</b>、ニコ生の放送の URL(アプリやブラウザの「共有」→「コピー」)を貼れば、その配信をギフト・広告で応援している人を見られます。</p>
         <p>PC の Chrome 拡張「君斗りんくの追憶のきらめき」を使っている人は、状態画面の「📱 スマホへ送信」で出たリンクを貼ると、コメント・読み上げまで追えます。</p>
@@ -102,7 +119,7 @@
         <p id="linkMsg" role="status"></p>
       </section>
 
-      <section class="card">
+      <section class="card" id="noPcCard">
         <h2>PC が無くても見られます</h2>
         <p>ニコニコ生放送でいま放送中の配信ごとに、ギフト・広告・コメントで応援している人を並べて見られます。</p>
         <div class="row"><button type="button" class="primary" id="rankingBtn">🏆 いま配信中の応援ランキング</button></div>
@@ -110,14 +127,14 @@
         <div class="row"><button type="button" id="demoBtn">デモを見る</button></div>
       </section>
 
-      <section class="card">
+      <section class="card" id="featureCard">
         <h2>アプリでできること</h2>
         <ul class="features">
           <li>🏆 貼った配信と、いま配信中の応援ランキング(PC 無しで見られます)</li>
           <li>🔔 ギフトが届いたら通知と振動でお知らせ</li>
-          <li>🗣 iPhone の声でコメントを読み上げ。画面を閉じても続けて聞ける</li>
+          <li>🗣 この端末の声でコメントを読み上げ。画面を閉じても続けて聞ける</li>
           <li>📤 見ている配信を共有シートで送る</li>
-          <li>✍️ スマホから配信にコメント(PC の拡張が届けます)</li>
+          <li>✍️ この端末から配信にコメント(PC の拡張が届けます)</li>
         </ul>
       </section>
 
