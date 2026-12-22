@@ -11,6 +11,7 @@ import { excludeBroadcasterFromCommentEntries } from './excludeBroadcasterFromCo
 import { resolveBroadcastVisitorCount, resolveMaxSeenCumulativeCount } from './resolveVisitorCount.js';
 import { resolveBroadcastCommentCount, resolveBroadcastOfficialCommentCount } from './resolveOfficialCommentCount.js';
 import { buildConcurrentTimelineSeries } from './concurrentTimelineSeries.js';
+import { splitBroadcastSessionRows } from './broadcastSessionRows.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -22,6 +23,16 @@ function finiteNonNegative(value) {
   if (value === null || value === undefined || value === '') return null;
   const n = Number(value);
   return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+/**
+ * ch… の 2 回目以降の番組の手元の記録件数 = その番組までの件数 − 前の番組までの件数(0 未満にしない)。
+ * @param {number|null} count
+ * @param {number} before
+ * @returns {number|null}
+ */
+function subtractRecordedBefore(count, before) {
+  return count == null ? null : Math.max(0, count - before);
 }
 
 /** @param {unknown} value */
@@ -71,8 +82,11 @@ function average(values) {
  */
 
 /**
+ * 配信ごとにまとめる。ch… は同じ ID に毎週別の番組が積まれるので、popup の前回の配信カード・HTML レポートと
+ * 同じ切り方(broadcastSessionRows.js)で番組ごとに分ける(先週の来場を今週の値にしない・配信時間を 1 週間にしない)。
+ * 手元の記録件数(commentStorageCount)は ch… の保存キーに積み上がるので、前の番組までの件数を recordedBefore に持つ。
  * @param {MediaKitSummaryRow[]} rows
- * @returns {Map<string, { liveId: string, rows: Array<MediaKitSummaryRow & { capturedAt: number }>, firstAt: number, finalAt: number, finalRow: MediaKitSummaryRow }>}
+ * @returns {Map<string, { liveId: string, rows: Array<MediaKitSummaryRow & { capturedAt: number }>, firstAt: number, finalAt: number, finalRow: MediaKitSummaryRow, recordedBefore: number }>}
  */
 function groupSummaryRows(rows) {
   /** @type {Map<string, Array<MediaKitSummaryRow & { capturedAt: number }>>} */
@@ -87,18 +101,22 @@ function groupSummaryRows(rows) {
     grouped.set(liveId, list);
   }
 
-  /** @type {Map<string, { liveId: string, rows: Array<MediaKitSummaryRow & { capturedAt: number }>, firstAt: number, finalAt: number, finalRow: MediaKitSummaryRow }>} */
+  /** @type {Map<string, { liveId: string, rows: Array<MediaKitSummaryRow & { capturedAt: number }>, firstAt: number, finalAt: number, finalRow: MediaKitSummaryRow, recordedBefore: number }>} */
   const out = new Map();
-  for (const [liveId, list] of grouped) {
-    list.sort((a, b) => a.capturedAt - b.capturedAt);
-    const first = list[0];
-    const final = list[list.length - 1];
-    out.set(liveId, {
-      liveId,
-      rows: list,
-      firstAt: first.capturedAt,
-      finalAt: final.capturedAt,
-      finalRow: final
+  for (const [liveId, all] of grouped) {
+    let recordedBefore = 0;
+    splitBroadcastSessionRows(all, liveId).forEach((list, index) => {
+      const first = list[0];
+      const final = list[list.length - 1];
+      out.set(index ? `${liveId}#${index}` : liveId, {
+        liveId,
+        rows: list,
+        firstAt: first.capturedAt,
+        finalAt: final.capturedAt,
+        finalRow: final,
+        recordedBefore
+      });
+      recordedBefore = Math.max(recordedBefore, resolveMaxSeenCumulativeCount({ recordedCounts: list.map((r) => r.commentStorageCount) }) ?? 0);
     });
   }
   return out;
@@ -273,7 +291,7 @@ export function buildMediaKitStats(input = {}) {
       //   (HTML レポート・マーケと同じ resolveOfficialCommentCount.js の決まり)
       const comments = resolveBroadcastCommentCount({
         officialCount: resolveBroadcastOfficialCommentCount({ recordedCounts: live.rows.map((r) => r.officialCommentCount) }),
-        recordedCount: resolveMaxSeenCumulativeCount({ recordedCounts: live.rows.map((r) => r.commentStorageCount) })
+        recordedCount: subtractRecordedBefore(resolveMaxSeenCumulativeCount({ recordedCounts: live.rows.map((r) => r.commentStorageCount) }), live.recordedBefore)
       });
       if (comments != null) commentValues.push(comments);
 
