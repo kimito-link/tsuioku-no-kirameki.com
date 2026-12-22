@@ -1,6 +1,6 @@
 // iPad のシミュレータの Safari(アプリの中の画面と同じ WebKit)で、会場と数字が並ぶかを縦横で確かめる。
 //   macOS と Xcode が要る(.github/workflows/ipad-simulator.yml)。先に npm run build。配信はデモだけで、外には取りに行かない。
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -25,6 +25,10 @@ const server = http.createServer((req, res) => {
 await new Promise((done) => server.once('listening', done));
 const origin = `http://127.0.0.1:${server.address().port}`;
 
+// シミュレータの起動で重くなる前に立ち上げておく。
+const driver = spawn('safaridriver', ['-p', '4455'], { stdio: 'inherit' });
+driver.on('exit', (code) => console.log(`[ipad] safaridriver 終了 ${code}`));
+
 const { devices } = JSON.parse(execFileSync('xcrun', ['simctl', 'list', 'devices', 'available', '--json'], { encoding: 'utf8' }));
 const ipads = Object.values(devices).flat().filter((d) => d.name.startsWith('iPad'));
 const ipad = ipads.find((d) => /11-inch/.test(d.name)) ?? ipads[0];
@@ -33,7 +37,6 @@ console.log(`[ipad] ${ipad.name}`);
 execFileSync('xcrun', ['simctl', 'bootstatus', ipad.udid, '-b'], { stdio: 'inherit' });
 execFileSync('open', ['-a', 'Simulator', '--args', '-CurrentDeviceUDID', ipad.udid]);
 
-const driver = spawn('safaridriver', ['-p', '4455'], { stdio: 'inherit' });
 async function wd(method, url, body) {
   const res = await fetch(DRIVER + url, { method, body: body && JSON.stringify(body) });
   const { value } = await res.json();
@@ -61,9 +64,17 @@ const MEASURE = `
 
 let session = '';
 try {
-  for (let i = 0; !(await wd('GET', '/status').catch(() => null)); i += 1) {
-    if (i === 60) throw new Error('safaridriver が応答しない');
-    await sleep(500);
+  for (let i = 0; ; i += 1) {
+    try {
+      await wd('GET', '/status');
+      break;
+    } catch (error) {
+      if (i === 120) {
+        spawnSync('lsof', ['-nP', '-iTCP', '-sTCP:LISTEN'], { stdio: 'inherit' });
+        throw error;
+      }
+      await sleep(1000);
+    }
   }
   ({ sessionId: session } = await wd('POST', '/session', { capabilities: { alwaysMatch: {
     browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceUDID': ipad.udid
