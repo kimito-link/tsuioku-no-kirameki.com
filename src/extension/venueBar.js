@@ -2,7 +2,7 @@
 // v0.1.1287: combineCanonicalComeviewRows = チャンクとテールを commentNo で重複排除して合流する
 //   純関数(comeview と同じ正本)。会場の発言パネルがテールを読むために使う。
 import { createNicoTimeshiftSurface } from './nico-timeshift-surface.js';
-import { beginVenueTiles, noteVenueBubbleSpeech, noteVenueTopTiles, noteVenueSpeechUid, noteVenueTile, stampVenueLane, unwireVenueInfluence, venueSpeechCountHtml, wireVenueInfluence } from './venueInfluenceMark.js';
+import { beginVenueTiles, markVenuePickup, venueInfluenceMarkFor, venueInfluenceMissingFor, noteVenueBubbleSpeech, noteVenueTopTiles, noteVenueSpeechUid, noteVenueTile, stampVenueLane, unwireVenueInfluence, venueSpeechCountHtml, wireVenueInfluence } from './venueInfluenceMark.js';
 import { attachBubbleEmotionTone, applyEmotionTone, seatEmotionKindFor } from '../lib/commentEmotionHeatmap.js'; import { buildCommentTopicLabeler, boardCommentTexts, commentTopicTagHtml, COMMENT_TOPIC_TAG_CSS } from '../lib/commentTopicLabel.js';
 import { isGenericComeviewName, combineCanonicalComeviewRows } from '../lib/comeviewRows.js';
 import {
@@ -2001,6 +2001,9 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .nlsb-hover-card__id.nlsb-hover-card__none {
+    white-space: normal;
+  }
   .nlsb-hover-card__stats {
     font-weight: 600;
   }
@@ -2736,7 +2739,7 @@ export function mountVenueBarButton(options = {}) {
   const topBarList = document.createElement('div');
   topBarList.className = 'nlsb-topbar-list';
   topBar.append(topBarLabel, topBarList);
-  const officialBoard = createVenueOfficialBoard({ liveKey: () => String(activeLiveId || liveIdFromPathname() || ''), read: (key) => chrome.storage.local.get(key), fallbackFace: resolveVenueAssetUrl(VENUE_STAT_STRIP_FACE_PATHS.konta) }); // 2026-12-06 りんく決定: 応援者トップの右に、そのサービス公式の応援ランキング(上位3人)
+  const officialBoard = createVenueOfficialBoard({ liveKey: () => String(activeLiveId || liveIdFromPathname() || ''), read: (key) => chrome.storage.local.get(key), markFor: venueInfluenceMarkFor, fallbackFace: resolveVenueAssetUrl(VENUE_STAT_STRIP_FACE_PATHS.konta) }); // 2026-12-06 りんく決定: 応援者トップの右に、そのサービス公式の応援ランキング(上位3人)
   topBar.appendChild(officialBoard.el);
 
   const seatsHost = document.createElement('div');
@@ -2820,6 +2823,7 @@ export function mountVenueBarButton(options = {}) {
   /** 選んだ1件を枠に出す。届いた発言・声・吹き出しのどれで選んでもここを通す。 @param {any} picked */
   function showPickup(picked) {
     applyVenuePickupView(pickupEls, buildVenuePickupView(picked));
+    markVenuePickup(pickupEls.meta, picked?.entry);
     placePickup();
   }
   /** v0.1.1869: PICK UP を映像の上端中央へ(別窓は中央の埋め込み・放送ページは一番大きい video)。位置の計算は lib の venuePickupPlacement。 */
@@ -3030,6 +3034,13 @@ export function mountVenueBarButton(options = {}) {
       });
     } catch { /* 計器失敗はカードを止めない */ }
     renderVenueHoverCard(hoverCardEl, model);
+    const hoverMark = venueInfluenceMarkFor(String(data.uid || ''));
+    const hoverName = hoverCardEl.querySelector('.nlsb-hover-card__name');
+    if (hoverMark && hoverName) hoverName.insertAdjacentHTML('beforeend', ` <span class="nlsb-speech-count${hoverMark.gold ? ' is-gold' : ''}">${escapeHtml(hoverMark.label)}</span>`);
+    hoverCardEl.querySelector('.nlsb-hover-card__none')?.remove(); // カードは使い回すので前の人の一言を消す
+    const hoverMissing = hoverMark ? '' : venueInfluenceMissingFor(String(data.uid || ''));
+    const hoverId = hoverCardEl.querySelector('.nlsb-hover-card__id');
+    if (hoverMissing && hoverId) hoverId.insertAdjacentHTML('afterend', `<div class="nlsb-hover-card__id nlsb-hover-card__none">${escapeHtml(hoverMissing)}</div>`);
     hoverCardEl.classList.add('nlsb-hover-card--open');
 
     const anchorRect = anchorEl.getBoundingClientRect();

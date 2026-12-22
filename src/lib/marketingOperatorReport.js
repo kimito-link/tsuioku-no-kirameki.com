@@ -719,6 +719,7 @@ export function buildOperatorReportModel(input) {
       });
     }
     markSameNameThanks(thanksItems, platformId);
+    for (const it of thanksItems) it.followerLabel = commenterFollowerLabel(it, input?.influenceCache, platformId);
   }
 
   const topPeople = speechPeople
@@ -914,6 +915,7 @@ export function buildOperatorReportModel(input) {
         avatarUrl: p.avatarUrl || liveIconUrlForComment(p, input?.liveIcons, platformId),
         pastBroadcasts: p.pastBroadcasts,
         commentCount: p.comments.filter((c) => !isMarketingSupportRow(c)).length,
+        followerLabel: commenterFollowerLabel(p, input?.influenceCache, platformId),
       })),
       returningCount: returningPeople.length,
       unmatchedCount: basis.ok ? unmatchedPeople.length : null,
@@ -946,7 +948,11 @@ export function buildOperatorReportModel(input) {
     'いつも来てくれるのに、今回は見かけなかった人',
     `この配信者の過去の配信で、このPCに記録がある ${sameIds ? sameIds.size : 0}配信のうち ${MISSED_REGULAR_MIN_BROADCASTS}配信以上で書いてくれた人です。今回の記録にはコメントも応援もありませんでした。見ていても書かなかっただけの人もここに出ます。次の配信で名前を呼ぶ手がかりにしてください。`,
     {
-      rows: missed.rows.map((p) => ({ ...p, avatarUrl: p.avatarUrl || liveIconUrlForComment(p, input?.liveIcons, platformId) })),
+      rows: missed.rows.map((p) => ({
+        ...p,
+        avatarUrl: p.avatarUrl || liveIconUrlForComment(p, input?.liveIcons, platformId),
+        followerLabel: commenterFollowerLabel(p, input?.influenceCache, platformId),
+      })),
       total: missed.total,
       pastCount: sameIds ? sameIds.size : 0,
     },

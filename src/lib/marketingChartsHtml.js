@@ -118,6 +118,7 @@ import {
 import { analyzeGiftMomentum } from './giftMomentumAnalytics.js';
 import { analyzeGiftMoments, buildGiftMomentNextActions } from './giftMomentAnalytics.js';
 import { analyzeInfluenceMoments } from './influenceMomentAnalytics.js';
+import { influenceKeysForPerson, readInfluenceCount, formatInfluenceCount } from './influentialViewer.js';
 import { renderInfluenceMomentSection } from './influenceMomentSection.js';
 import { adRowUid } from './adObservationLog.js';
 import {
@@ -136,7 +137,32 @@ import { buildSupporterChikuranRows } from './supporterChikuranScore.js';
 
 /** マーケ HTML 組み立て中だけ使う（表示ラベル・顔の控え）。popup / 会場モードは触らない。 */
 /** @type {{ platformId: string, maskShare: boolean, identiconResolver?: (uid: string, size?: number) => string }} */
-const marketingRenderCtx = { platformId: '', maskShare: false, identiconResolver: undefined };
+/** @type {{ platformId: string, maskShare: boolean, identiconResolver: any, influenceCache?: unknown }} */
+const marketingRenderCtx = { platformId: '', maskShare: false, identiconResolver: undefined, influenceCache: undefined };
+
+/**
+ * 拡張が控えている人数(フォロワー・登録者)を引いた文字。控えに無い人・共有用の伏せ字では空。
+ * @param {unknown} userId
+ * @returns {string}
+ */
+function mktInfluenceLabel(userId) {
+  const cache = marketingRenderCtx.influenceCache;
+  const uid = String(userId == null ? '' : userId).trim();
+  if (marketingRenderCtx.maskShare || !uid || !cache || typeof cache !== 'object') return '';
+  for (const k of influenceKeysForPerson({ userId: uid })) {
+    const n = readInfluenceCount(/** @type {any} */ (cache), k, Date.now());
+    if (typeof n !== 'number') continue;
+    const label = formatInfluenceCount(n);
+    return label ? `${marketingRenderCtx.platformId === 'youtube' ? '登録者' : 'フォロワー'} ${label}` : '';
+  }
+  return '';
+}
+
+/** @param {unknown} userId */
+function mktInfluenceChipHtml(userId) {
+  const label = mktInfluenceLabel(userId);
+  return label ? `<span class="mkt-follow-chip">${escapeHtml(label)}</span>` : '';
+}
 
 /**
  * 0.1.2286: 顔の画像の呼び方。ニコ生は「サムネ」、ほかのサービスは表（marketingViewFor の faceWord）の「アイコン」。
@@ -1861,9 +1887,9 @@ function giftLedgerUserIdentityCells(identity, maskShare, identiconResolver = un
       : String(identity.senderLabel || '').trim() || '（不明）';
   const accountHtml = maskShare
     ? escapeHtml(maskLabelForShare(rawLabel))
-    : uid && /^\d{1,18}$/.test(uid)
+    : (uid && /^\d{1,18}$/.test(uid)
       ? buildUserProfileLinkedLabelHtml(uid, rawLabel)
-      : escapeHtml(rawLabel);
+      : escapeHtml(rawLabel)) + mktInfluenceChipHtml(uid);
   const thumbSrc = maskShare
     ? ''
     : resolveReportUserThumbSrc({
@@ -2718,9 +2744,9 @@ function supporterChikuranNameHtml(row, maskShare) {
       : row.displayName || '応援者';
   if (row.isAnonymousAggregate) return escapeHtml(rawLabel);
   if (maskShare) return escapeHtml(maskLabelForShare(rawLabel));
-  return row.userId && /^\d+$/.test(row.userId)
+  return (row.userId && /^\d+$/.test(row.userId)
     ? buildUserProfileLinkedLabelHtml(row.userId, rawLabel)
-    : escapeHtml(rawLabel);
+    : escapeHtml(rawLabel)) + mktInfluenceChipHtml(row.userId);
 }
 
 /**
@@ -3216,6 +3242,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   marketingRenderCtx.platformId = String(opts.platform || opts.platformId || '').trim() || 'niconico';
   marketingRenderCtx.maskShare = maskShare;
   marketingRenderCtx.identiconResolver = typeof opts.anonymousIdenticonResolver === 'function' ? opts.anonymousIdenticonResolver : undefined;
+  marketingRenderCtx.influenceCache = opts.influenceCache;
   // ニコ生（platform 無し）は null。null の間は下の文言も計算も今までどおり。
   const view = marketingViewFor(opts.platform);
   const pageCount = view && Number(opts.pageCount) > 0 ? Math.floor(Number(opts.pageCount)) : null;
@@ -4146,7 +4173,7 @@ function sectionUsersWithThumbnails(r, maskShare, identiconResolver, broadcaster
     const rawLabel = marketingVisibleName(u.userId, u.nickname || '');
     const labelHtml = buildUserProfileLinkedLabelHtml(uidForLabel, rawLabel);
     const countText = `${u.count}件`;
-    const followHtml = followerInlineHtml(followByUid.get(String(u.userId || '')) || null, maskShare);
+    const followHtml = followerInlineHtml(followByUid.get(String(u.userId || '')) || { userId: u.userId }, maskShare);
     const avatarInner = `<span class="mkt-thumb-grid__avatar-wrap"><img class="mkt-thumb-grid__avatar" src="${escapeHtml(u.thumbSrc)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${marketingUserFaceOnerrorAttr(u.userId)}></span>`;
     // 2026-07-31(ユーザー要望): 名前とIDで絞り込めるようにする。「あの人を探したいのに
     //   アイコンが並んでいるだけで見つけられない」という指摘への回答。
@@ -4586,7 +4613,7 @@ function sectionSegment(r) {
 /**
  * コメンターのフォロー/フォロワー数チップ（背景巡回で取得できた人のみ）。
  * maskShare 時や未取得時は空。
- * @param {{ followerCount?: number, followeeCount?: number, userLevel?: number }} u
+ * @param {{ userId?: unknown, followerCount?: number, followeeCount?: number, userLevel?: number }} u
  * @param {boolean} maskShare
  * @returns {string}
  */
@@ -4595,6 +4622,9 @@ function followerInlineHtml(u, maskShare) {
   const parts = [];
   if (typeof u.followerCount === 'number' && u.followerCount >= 0) {
     parts.push(`フォロワー ${formatEventRankingNumber(u.followerCount)}`);
+  } else {
+    const label = mktInfluenceLabel(u.userId);
+    if (label) parts.push(label);
   }
   if (typeof u.followeeCount === 'number' && u.followeeCount >= 0) {
     parts.push(`フォロー ${formatEventRankingNumber(u.followeeCount)}`);

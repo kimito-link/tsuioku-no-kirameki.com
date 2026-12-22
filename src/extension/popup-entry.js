@@ -987,7 +987,7 @@ import { wireVoiceVolumeSlider } from './popup/wireVoiceVolumeSlider.js';
 import { wireVoiceGpuTip } from './popup/wireVoiceGpuTip.js';
 import { wireVoiceNarrowSelect } from './popup/wireVoiceNarrowSelect.js';
 import { wireVoiceQualitySelect } from './popup/wireVoiceQualitySelect.js';
-import { wireVoiceChorusToggle } from './popup/wireVoiceChorusToggle.js'; import { stampStoryLaneInfluence, startInfluenceMarkWatch, wireInfluenceAnnounce } from './popup/influenceLane.js'; import { scheduleInfluenceRead } from './influenceCacheClient.js';
+import { wireVoiceChorusToggle } from './popup/wireVoiceChorusToggle.js'; import { stampStoryLaneInfluence, startInfluenceMarkWatch, wireInfluenceAnnounce } from './popup/influenceLane.js'; import { scheduleInfluenceRead } from './influenceCacheClient.js'; import { setVideoInfluenceOf } from '../lib/videoWatch/videoReplyAuthor.js';
 import { wireVoiceSkipSymbolsToggle } from './popup/wireVoiceSkipSymbolsToggle.js';
 import {
   applyPopupFrameFallback,
@@ -6983,6 +6983,7 @@ async function applyLaneMirrorForPassive() {
     return;
   }
   const laneDomIo = { storyAvatarLoadGuard, isHttpOrHttpsUrl, storyTileUsesYukkuriTvStyle, upgradeAnonymousAvatarImage, cachedAnonymousFace };
+  stampLaneBucketsInfluence(buckets);
   paintStoryUserLaneDomFilled(els, faces, buckets, pickedLength, laneDomIo, { totalCandidates });
   // 自己診断: paint 直後に DOM 顔タイル総数を記録（観測のみ）→ 完了。
   recordStoryUserLaneStep(_storyUserLaneRenderProbe, STORY_USER_LANE_STEPS.PAINTED, {
@@ -7064,6 +7065,7 @@ async function applyLaneMirrorForMainPopupFallback(resolvedLid = '') {
     mirrorCells: totalCells,
     nowMs: Date.now()
   });
+  stampLaneBucketsInfluence(buckets);
   paintStoryUserLaneDomFilled(els, faces, buckets, pickedLength, laneDomIo, { totalCandidates });
   recordStoryUserLaneStep(_storyUserLaneRenderProbe, STORY_USER_LANE_STEPS.PAINTED, {
     domTilesPainted: countStoryUserLaneDomTiles(els)
@@ -7303,7 +7305,9 @@ async function applyTopSupportersMirrorForPassive() {
       //   これが無いと匿名(a:形式)の顔が identicon(ゆっくり顔)にならず blank.jpg(灰色/崩れ)になる。①と完全コピーに。
       defaultThumbSrc: STORY_GRID_DEFAULT_TILE_IMG,
       anonymousFallbackThumbSrc: STORY_REMOTE_FAILED_PLACEHOLDER_IMG,
-      anonymousIdenticonResolver: anonymousIdenticonRuntimeEnabled ? (uid) => getCachedAnonymousIdenticonDataUrl(uid) : undefined
+      anonymousIdenticonResolver: anonymousIdenticonRuntimeEnabled ? (uid) => getCachedAnonymousIdenticonDataUrl(uid) : undefined,
+      influenceOf: rankInfluenceMark,
+      onModels: readMissingRankInfluence
     });
     strip.hidden = false;
     strip.removeAttribute('aria-hidden');
@@ -10205,9 +10209,50 @@ function repaintTopSupportRankStrip() {
  * @returns {{ label: string, gold: boolean } | null}
  */
 function rankInfluenceMark(userKey) {
-  const row = /** @type {{ entry: { userId: string }, influenceLabel?: string, influenceGold?: boolean }} */ ({ entry: { userId: String(userKey || '') } });
+  const uid = String(userKey || '');
+  return influenceMarkOfEntry(rankEntryByUid().get(uid) || { userId: uid });
+}
+
+/** @type {{ rows: unknown, map: Map<string, unknown> }} */
+let rankEntryIndex = { rows: null, map: new Map() };
+
+/**
+ * 順位の行は userId しか持たない。YouTube などは userId が仮の数字なので、本人のコメント行(ytChannelId 等を持つ)から引く。
+ * @returns {Map<string, unknown>}
+ */
+function rankEntryByUid() {
+  const rows = STORY_SOURCE_STATE.storageRowsForCurrentLive;
+  if (rankEntryIndex.rows !== rows) {
+    const map = new Map();
+    for (const row of Array.isArray(rows) ? rows : []) {
+      const uid = String(row?.userId || '');
+      if (uid) map.set(uid, row);
+    }
+    rankEntryIndex = { rows, map };
+  }
+  return rankEntryIndex.map;
+}
+
+/**
+ * コメント行など、本人の欄を持つ行の札(顔のレーンと同じ決め方)。
+ * @param {unknown} entry
+ * @returns {{ label: string, gold: boolean } | null}
+ */
+function influenceMarkOfEntry(entry) {
+  const row = /** @type {{ entry: unknown, influenceLabel?: string, influenceGold?: boolean }} */ ({ entry });
   stampStoryLaneInfluence([row], STORY_SOURCE_STATE.liveId);
   return row.influenceLabel ? { label: row.influenceLabel, gold: row.influenceGold === true } : null;
+}
+
+// 動画の席・返信者の名前の横にも同じ札(人数の控えはこの画面が持つ)
+setVideoInfluenceOf(influenceMarkOfEntry);
+
+/**
+ * 鏡から描くレーンにも、主の描画と同じく札を付ける。
+ * @param {Record<string, unknown[] | undefined>} buckets
+ */
+function stampLaneBucketsInfluence(buckets) {
+  stampStoryLaneInfluence(['link', 'gift', 'ad', 'konta', 'tanu'].flatMap((k) => buckets?.[k] || []), STORY_SOURCE_STATE.liveId);
 }
 
 /**
@@ -12970,7 +13015,8 @@ async function refreshSupportActivityTimeline(liveId) {
   }
   body.innerHTML = buildSupportTimelineBodyHtml(timeline, {
     defaultAvatar: STORY_GRID_DEFAULT_TILE_IMG,
-    now: Date.now()
+    now: Date.now(),
+    influenceOf: influenceMarkOfEntry
   });
   upgradeAnonymousAvatarImages(body);
   bindOnErrorHandlersWithin(body);
