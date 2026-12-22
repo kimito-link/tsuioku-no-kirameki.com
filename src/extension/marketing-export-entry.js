@@ -1066,9 +1066,9 @@ async function runExport(lid) {
             pastSameBroadcasterLiveIds = earlierBroadcasts.map((b) => b.liveId);
           }
           if (earlierBroadcasts.length) return earlierBroadcasts;
-          // 同じ配信者の配信が1つも無いときは、今までどおり直近の配信で突き合わせる。
-          let recentLiveIds = scannedLiveIds.slice(0, pastLimit);
-          if (!nicoByBroadcaster) {
+          // 前の配信が無ければ同じ配信者の別の配信、それも無ければ直近の配信で突き合わせる(他の人の配信は最後の手段)。
+          let recentLiveIds = (sameLiveIds.length ? sameLiveIds : scannedLiveIds).slice(0, pastLimit);
+          if (!nicoByBroadcaster && !sameLiveIds.length) {
             recentLiveIds = await listRecentUniqueBroadcastLiveIds(sumDb, {
               limit: pastLimit,
               excludeLiveId: lid,

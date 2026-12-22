@@ -64,6 +64,20 @@ export function hasBroadcasterKey(key) {
 }
 
 /**
+ * summary の行がこの配信者のものか。userId があれば userId、無ければ配信者ページで比べる。
+ * @param {string} uid
+ * @param {string} pageUrl
+ * @returns {(row: unknown) => boolean}
+ */
+function rowMatcherOf(uid, pageUrl) {
+  return (row) => {
+    const r = /** @type {any} */ (row);
+    if (uid) return String(r?.broadcasterUserId ?? '').trim() === uid;
+    return normalizeBroadcasterPageUrl(r?.broadcasterPageUrl) === pageUrl;
+  };
+}
+
+/**
  * v0.1.1857: 配信者で絞る。summary の行(どれか1行でも)の配信者が一致する配信だけ残す。
  * userId があれば userId、無ければ配信者ページで比べる。
  * どちらも分からないときは、今の配信(currentLiveId)だけにする
@@ -76,12 +90,7 @@ export function hasBroadcasterKey(key) {
 export function pickLivesForBroadcaster(liveIds, rowsByLiveId, opts) {
   const { uid, pageUrl } = keyOf(opts);
   const current = String(opts.currentLiveId || '').trim().toLowerCase();
-  /** @param {unknown} row */
-  const rowMatches = (row) => {
-    const r = /** @type {any} */ (row);
-    if (uid) return String(r?.broadcasterUserId ?? '').trim() === uid;
-    return normalizeBroadcasterPageUrl(r?.broadcasterPageUrl) === pageUrl;
-  };
+  const rowMatches = rowMatcherOf(uid, pageUrl);
   /** @type {string[]} */
   const out = [];
   for (const lid of liveIds) {
@@ -103,7 +112,7 @@ export function pickLivesForBroadcaster(liveIds, rowsByLiveId, opts) {
  *   currentLiveId: string,
  *   limit: number,
  *   scanLimit?: number,
- *   listLiveIds?: (db: IDBDatabase, opts: { limit: number, excludeLiveId: string }) => Promise<string[]>,
+ *   listLiveIds?: (db: IDBDatabase, opts: { limit: number, excludeLiveId: string, acceptRow?: (row: unknown) => boolean }) => Promise<string[]>,
  *   listSummaryForLive?: (db: IDBDatabase, liveId: string, limit: number) => Promise<unknown[]>
  * }} opts
  * @returns {Promise<{ scannedLiveIds: string[], sameLiveIds: string[] }>}
@@ -114,8 +123,9 @@ export async function listPastSameBroadcasterLiveIds(db, opts) {
   const current = String(opts.currentLiveId || '').trim().toLowerCase();
   const listLiveIds = opts.listLiveIds || listRecentUniqueBroadcastLiveIds;
   const listSummaryForLive = opts.listSummaryForLive || listBroadcastSessionSummaryForLive;
+  const scanLimit = opts.scanLimit || PAST_SAME_BROADCASTER_SCAN_LIMIT;
   const scannedLiveIds = await listLiveIds(db, {
-    limit: opts.scanLimit || PAST_SAME_BROADCASTER_SCAN_LIMIT,
+    limit: scanLimit,
     excludeLiveId: current
   });
   if (!scannedLiveIds.length) return { scannedLiveIds, sameLiveIds: [] };
@@ -131,7 +141,10 @@ export async function listPastSameBroadcasterLiveIds(db, opts) {
     currentLiveId: current,
     limit: opts.limit
   }).filter((id) => String(id).toLowerCase() !== current);
-  return { scannedLiveIds, sameLiveIds };
+  // ほかの配信者をたくさん見た後だと、直近の配信の中に足りない。配信者で絞ってから数え直す。
+  if (sameLiveIds.length >= opts.limit || scannedLiveIds.length < scanLimit) return { scannedLiveIds, sameLiveIds };
+  const deep = await listLiveIds(db, { limit: opts.limit, excludeLiveId: current, acceptRow: rowMatcherOf(uid, pageUrl) });
+  return { scannedLiveIds, sameLiveIds: deep.length > sameLiveIds.length ? deep : sameLiveIds };
 }
 
 /**

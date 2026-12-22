@@ -59,6 +59,16 @@ describe('listPastSameBroadcasterLiveIds', () => {
     expect(out.sameLiveIds).toEqual(['lv13', 'lv12', 'lv11']);
   });
 
+  it('他の人の配信を 40 本より多く見た後でも、配信者で絞って見つける', async () => {
+    const many = [...Array.from({ length: 60 }, (_, i) => `lv${100 - i}`), 'lv1'];
+    const listLiveIds = async (/** @type {any} */ _db, /** @type {any} */ opts) => many
+      .filter((id) => id !== opts.excludeLiveId && (!opts.acceptRow || opts.acceptRow(rowsOf(id)[0]))).slice(0, opts.limit);
+    const out = await listPastSameBroadcasterLiveIds(/** @type {any} */ ({}), {
+      broadcasterUserId: '111', currentLiveId: 'lv200', limit: 4, listLiveIds, listSummaryForLive: deps().listSummaryForLive,
+    });
+    expect(out.sameLiveIds).toEqual(['lv1']);
+  });
+
   it('配信者が分からないときは何も読まず空(他の人の配信を過去として使わない)', async () => {
     const d = deps();
     const out = await listPastSameBroadcasterLiveIds(/** @type {any} */ ({}), {
