@@ -8479,7 +8479,7 @@ async function resolveCommentsForHtmlExport(liveId) {
   });
   const memLive = String(STORY_SOURCE_STATE.liveId || '').trim().toLowerCase();
   const memEntries = Array.isArray(STORY_SOURCE_STATE.entries) ? STORY_SOURCE_STATE.entries : [];
-  return /** @type {PopupCommentEntry[]} */ (pickCommentsForExport(full, memEntries, memLive === lid));
+  return /** @type {PopupCommentEntry[]} */ (pickCommentsForExport(full, memEntries, memLive === lid, lid)); // ch… は最新の番組だけ
 }
 
 async function readAllCommentsForLive(lv) {

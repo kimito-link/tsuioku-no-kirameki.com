@@ -593,6 +593,7 @@ export function createVenueVideoGrid(deps) {
     deps.hoverDataByEl.set(tile, {
       uid: seat.tileUserId,
       channelId: seat.userId,
+      channelUrl: seat.channelUrl,
       displayName: seat.name || deps.displayName(seat.name, seat.tileUserId),
       count: seat.count,
       hasGift: false,
@@ -808,7 +809,7 @@ export function createVenueVideoGrid(deps) {
     syncVideoGrid(videoGridLastKind || 'video');
   };
   /**
-   * 上の顔を押したら、その人の吹き出しへ飛んで光らせる(動画の席が出ているときだけ。ライブは今までどおり発言パネル)。
+   * 上の顔を押したら、その人の吹き出しへ飛んで光らせる(動画の席が出ているときだけ)。発言パネルはライブと同じく開く。
    * @param {MouseEvent} e
    */
   const onTopBarVideoJump = (e) => {
@@ -829,8 +830,7 @@ export function createVenueVideoGrid(deps) {
     );
     const targetEl = target >= 0 ? units[target] : null;
     if (!(targetEl instanceof HTMLElement)) return; // 吹き出しが無い・別人かもしれない人は今までどおり(普段のクリック)
-    e.preventDefault();
-    e.stopImmediatePropagation();
+    e.preventDefault(); // このあと発言パネルも開く(その人のページへはパネルから・2026-12-23)
     deps.closeHoverCard();
     for (const u of units) if (u !== targetEl && u instanceof HTMLElement) u.classList.remove('nlsb-vgrid-jump');
     targetEl.classList.add('nlsb-vgrid-jump');
