@@ -15,6 +15,7 @@
 
 import { commentMetaLineOf } from './commentMetaLine.js';
 import { copyPersonIdentityFields } from './influentialViewer.js';
+import { safeSlice } from './htmlText.js';
 
 /** @param {any} c */
 function metaLineOrEmpty(c) {
@@ -68,9 +69,7 @@ function safeAt(v) {
 
 /** @param {unknown} v @param {number} [max] */
 function safeStr(v, max = 500) {
-  return String(v == null ? '' : v)
-    .trim()
-    .slice(0, max);
+  return safeSlice(String(v == null ? '' : v).trim(), max);
 }
 
 /**

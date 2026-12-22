@@ -10,6 +10,7 @@
  *   同じ読み口(ytNicoShim の fetchStreamRows・書き出しの読み口)から返す。記録が1件でもある配信は、これまでどおり記録を使う。
  *   過去のコメントなので skipVoice(読み上げ・吹き出しで「いま来た」にしない)を付ける。
  */
+import { safeSlice } from '../htmlText.js';
 
 /** 動画1本で渡す行の上限(ページの読み取りの上限と同じ) */
 export const VIDEO_ROWS_CAP = 200;
@@ -88,7 +89,7 @@ export function videoCommentRowsForStore(comments, opts = {}) {
       replayTimeText: String(c.replayTimeText || ''),
       id: cid || pk,
       videoId: vid,
-      text: text.slice(0, 600),
+      text: safeSlice(text, 600),
       name: String(c.name || handle || '').trim().slice(0, 80),
       channelId: channelId || (handle ? handle : ''),
       ...(handle ? { handle } : {}),
