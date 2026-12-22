@@ -109,7 +109,9 @@ export function parseFollowerCountText(raw) {
   // 「1万2345人」は頭の「1万」だけで読まない。一の位まであれば正確な人数、万で終われば概数。
   const compoundToken = JA_COMPOUND_RE.exec(text)?.[0];
   const compound = compoundToken ? parseJaCompoundCount(compoundToken) : null;
-  if (compound && compound.value <= COUNT_MAX) {
+  // 2026-12-22: 丸ごと読んで大きすぎる数(「3兆人」「12,345億6789万人」)は、下の位(6789万)や頭の数字(3)で読み直さない。
+  if (compound && compound.value > COUNT_MAX) return null;
+  if (compound) {
     return compound.exact
       ? { count: compound.value, rounded: false }
       : { count: compound.value, rounded: true, raw: compoundToken };
