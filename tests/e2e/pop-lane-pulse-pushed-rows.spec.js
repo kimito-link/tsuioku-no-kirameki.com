@@ -9,24 +9,32 @@ import { E2E_MOCK_WATCH_URL } from './constants.js';
 
 const LV = 'lv888888888';
 
-test('過去ログの行が視聴ページから直送されても、札はいま書いた人だけに付く', async ({ context }) => {
-  test.setTimeout(120_000);
+const startedAt = Date.now() - 3 * 3_600_000;
+const row = (no, userId, at) => ({ commentNo: String(no), text: `コメント ${no}`, userId, vpos: Math.round((at - startedAt) / 10), capturedAt: at });
+
+async function open(context) {
   const sw = context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://')) || await context.waitForEvent('serviceworker', { timeout: 60_000 });
   const page = await context.newPage();
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(E2E_MOCK_WATCH_URL, { waitUntil: 'domcontentloaded' });
-  const popFrame = () => page.frames().find((f) => f.url().includes('popup.html'));
-  await expect.poll(() => Boolean(popFrame()), { timeout: 30_000 }).toBe(true);
-
-  const startedAt = Date.now() - 3 * 3_600_000;
+  await expect(page.locator('.nlsb-toggle')).toBeVisible({ timeout: 30_000 });
+  /** 過去ログの読み取りと同じ知らせで、視聴ページに行を渡す */
   const send = (rows) => sw.evaluate(async ({ rows, lid }) => {
     for (const tab of await chrome.tabs.query({ url: 'http://127.0.0.1:3456/*' })) {
       await chrome.tabs.sendMessage(tab.id, { type: 'nls_backfill_sw_rows', lid, rows }).catch(() => {});
     }
   }, { rows, lid: LV });
-  const row = (no, userId, at) => ({ commentNo: String(no), text: `コメント ${no}`, userId, vpos: Math.round((at - startedAt) / 10), capturedAt: at });
-  const badges = () => popFrame().evaluate(() => [...document.querySelectorAll('.nl-story-userlane-cell')]
-    .map((el) => ({ uid: (el.dataset.userKey || '').replace(/^u:/, ''), pulse: el.getAttribute('data-pulse') || '' })));
+  return { page, send, base: sw.url().replace(/\/[^/]*$/, '') };
+}
+
+const badges = (frame) => frame.evaluate(() => [...document.querySelectorAll('.nl-story-userlane-cell')]
+  .map((el) => ({ uid: (el.dataset.userKey || '').replace(/^u:/, ''), pulse: el.getAttribute('data-pulse') || '' })));
+
+test('過去ログの行が視聴ページから直送されても、札はいま書いた人だけに付く', async ({ context }) => {
+  test.setTimeout(120_000);
+  const { page, send } = await open(context);
+  const popFrame = () => page.frames().find((f) => f.url().includes('popup.html'));
+  await expect.poll(() => Boolean(popFrame()), { timeout: 30_000 }).toBe(true);
 
   // 札は出てもすぐ消えることがあるので、過去ログが流れている間ずっと読み、一度でも付いた人を控える
   const wrong = new Set();
@@ -35,7 +43,7 @@ test('過去ログの行が視聴ページから直送されても、札はい�
   for (let batch = 0; batch < 8; batch += 1) {
     await send(Array.from({ length: 40 }, (_, i) => row(100 + batch * 40 + i, String(200000 + batch * 10 + (i % 10)), now - 2 * 3_600_000 + (batch * 40 + i) * 1_000)));
     for (let i = 0; i < 8; i += 1) {
-      const tiles = await badges();
+      const tiles = await badges(popFrame());
       seats = Math.max(seats, tiles.length);
       for (const t of tiles) if (t.pulse) wrong.add(t.uid);
       await page.waitForTimeout(250);
@@ -45,5 +53,32 @@ test('過去ログの行が視聴ページから直送されても、札はい�
   expect([...wrong], '2時間前に書いた人に札が付いた。原因の正本: src/lib/instantCommentPush.js・src/lib/laneHeatTracker.js').toEqual([]);
 
   await send([row(900, '300001', Date.now()), row(901, '300001', Date.now())]);
-  await expect.poll(async () => (await badges()).filter((t) => t.pulse), { timeout: 20_000 }).toEqual([{ uid: '300001', pulse: '+2件' }]);
+  await expect.poll(async () => (await badges(popFrame())).filter((t) => t.pulse), { timeout: 20_000 }).toEqual([{ uid: '300001', pulse: '+2件' }]);
+});
+
+// 49人からは見えている顔だけを描く形になる。少ない人数と多い人数の両方で確かめる
+for (const people of [20, 200]) test(`横の欄(${people}人): 誰も書かない間も、札は1分で消える`, async ({ context }) => {
+  test.setTimeout(240_000);
+  const { page, send, base } = await open(context);
+  const now = Date.now();
+  await send(Array.from({ length: people }, (_, i) => row(100 + i, String(200000 + i), now - 2 * 3_600_000 + i * 1_000)));
+  const panel = await context.newPage();
+  await panel.setViewportSize({ width: 520, height: 900 });
+  await panel.goto(`${base}/sidepanel.html`);
+  await expect.poll(() => panel.frames().some((f) => f.url().includes('popup.html')), { timeout: 30_000 }).toBe(true);
+  const pop = panel.frames().find((f) => f.url().includes('popup.html'));
+  await page.bringToFront();
+  await expect.poll(async () => (await badges(pop)).length, { timeout: 60_000 }).toBeGreaterThan(10);
+
+  const uid = (await badges(pop))[2].uid; // いま見えている人
+  const spokeAt = Date.now();
+  await send([row(900, uid, spokeAt), row(901, uid, spokeAt)]);
+  await expect.poll(async () => (await badges(pop)).filter((t) => t.pulse), { timeout: 30_000 }).toEqual([{ uid, pulse: '+2件' }]);
+  let shownSec = 0;
+  while (shownSec < 150 && (await badges(pop)).some((t) => t.pulse)) {
+    await panel.waitForTimeout(500);
+    shownSec = (Date.now() - spokeAt) / 1_000;
+  }
+  expect(shownSec, '札が早く消えた').toBeGreaterThan(50);
+  expect(shownSec, '1分を過ぎても札が残った。原因の正本: src/extension/story/renderStoryUserLaneDom.js の syncLaneTierStatsInPlace').toBeLessThan(68);
 });
