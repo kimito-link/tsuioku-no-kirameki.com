@@ -1,5 +1,6 @@
 import { isSiteDefaultSilhouetteUrl } from '../avatarFallbackFromUrl.js';
 import { isSafeForeignProfileUrl } from '../personDisplayResolver.js';
+import { videoReplyDedupeKey } from './videoReplyTally.js';
 
 /**
  * 【層】L0 判定層(純粋関数・I/O禁止)
@@ -159,11 +160,9 @@ export function videoRepliesReceivedBy(row) {
   /** @type {Map<string, any>} */
   const byKey = new Map();
   for (const r of all) {
-    if (!r || typeof r !== 'object') continue;
-    const text = String(r.text || '').replace(/\s+/g, ' ').trim();
-    const who = String(r.channelId || r.id || r.handle || r.name || '').trim();
-    if (!who && !text) continue;
-    const key = `${who}|${text}`;
+    // 2026-12-22: 鍵は横の欄の札と同じ(videoReplyTally.js)。人ごとの返信は本文が 180 字で切れているので、長い返信も1件にまとまる
+    const key = videoReplyDedupeKey(r);
+    if (!key) continue;
     const prev = byKey.get(key);
     // 同じ返信が2か所から来たら、項目の多い方に足す(顔・@ハンドル・✓)
     byKey.set(key, prev ? { ...r, ...Object.fromEntries(Object.entries(prev).filter(([, v]) => v != null && v !== '' && v !== false)) } : r);
