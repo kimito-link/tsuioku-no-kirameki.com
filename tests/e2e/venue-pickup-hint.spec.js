@@ -21,6 +21,13 @@ function seed(now) {
   };
 }
 
+/** 読み上げの声を待つ間は枠が空なので、中身を入れて出す(venue-pickup-drag.spec.js と同じ) */
+const fillPickup = (page) => page.evaluate(() => {
+  const el = document.querySelector('.nlsb-pickup');
+  el.removeAttribute('data-empty');
+  el.querySelector('.nlsb-pickup__body').textContent = '案内の試験のコメント';
+});
+
 /** 映像を窓の幅いっぱい・上端 top に置き、PICK UP をそこへ合わせる */
 const placeVideo = (page, top) => page.evaluate((y) => {
   const v = document.querySelector('#e2e-mock-video');
@@ -75,8 +82,8 @@ test('狭い窓でも、PICK UP の「ドラッグで移動」の案内は顔に
     await openInlineVenue(page);
     await expect(page.locator('.nlsb-topbar-official')).toBeVisible({ timeout: 30_000 });
     await expect.poll(() => page.locator('.nlsb-topbar-cell').count(), { timeout: 30_000 }).toBeGreaterThan(3);
-    await expect(page.locator('.nlsb-pickup')).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(800); // 入場の動きが落ち着くまで
+    await fillPickup(page);
 
     await placeVideo(page, 60);
     const usual = await hoverAndRead(page);
