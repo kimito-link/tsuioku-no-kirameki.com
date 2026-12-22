@@ -34,7 +34,9 @@ const POSITIVE = new Set(['cheer', 'moved', 'wow', 'fun']);
 /** 声として見せるのは、お礼・ほめ言葉がはっきり書かれた文だけ。「やば」「草」「えっ」は前向きに数えるが、からかいや心配にも使われる。 */
 const PRAISE = /ありがと|感謝|応援して|大好き|かわい(?!そ)|可愛(?!そ)|かっこい|かっこよ|上手|うまい|天才|感動|泣けた|嬉し|うれし|癒さ|素敵|素晴|すごい|凄い|楽し|面白|おもしろ|最高|おめでと/;
 /** 打ち消し・疑問・反語・言いかけ・逆接・命令・笑い・呼び捨てのある文は、ほめ言葉があっても皮肉や注文のことがある。 */
-const NOT_PLAIN_PRAISE = /[?？…]|どこが|何が|から|(?:の|そう)[。！!]*$|ない|なく|ません|けど|のに|でも|だが|かも|心配|イヤ|嫌|いや(?![さし])|大丈夫|[るすむぶぬくぐつう]な(?:$|[!！。よ])|やめ|しろ(?:$|[!！。よ])|お前|おまえ|草|笑|[wｗ](?![a-zａ-ｚ])/i;
+const NOT_PLAIN_PRAISE = /[?？…]|どこが|何が|から|(?:の|そう)[。！!]*$|ない|なく|ません|けど|のに|でも|だが|かも|心配|馴れ合い|(?:方|ほう)が|イヤ|嫌|いや(?![さし])|大丈夫|[るすむぶぬくぐつう]な(?:$|[!！。よ])|やめ|しろ(?:$|[!！。よ])|お前|おまえ|草|笑|[wｗ](?![a-zａ-ｚ])/i;
+/** 前向きな章に並べると、配信者や視聴者の悪い話に見える言葉。 */
+const OUT_OF_PLACE_TOPIC = /悪口|陰口|不倫|浮気|ストーカー|犯罪|逮捕|事故|病気|借金|返済|谷間|巨乳|貧乳|下着|全裸|セクハラ|パンツ|パンチラ|エロ/;
 /** 話題の言葉はこの人数以上が使ったものだけ。 */
 const TOPIC_MIN_PEOPLE = 3;
 
@@ -158,7 +160,7 @@ function topicsOf(rows, broadcasterName) {
     }
   }
   return [...people]
-    .filter(([w, set]) => set.size >= TOPIC_MIN_PEOPLE && sideOf(w) === 'other' && !isBlockedTopicWord(w) && !names.includes(w.toLowerCase()))
+    .filter(([w, set]) => set.size >= TOPIC_MIN_PEOPLE && sideOf(w) === 'other' && !isBlockedTopicWord(w) && !OUT_OF_PLACE_TOPIC.test(w) && !names.includes(w.toLowerCase()))
     .sort((a, b) => b[1].size - a[1].size)
     .slice(0, 3)
     .map(([w]) => w);
