@@ -411,7 +411,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 415</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 417</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -434,7 +434,9 @@
 - `scripts/avatar-face-parity.mjs` — scripts/avatar-face-parity.mjs — 匿名の顔の Worker 合成が、メインスレッド合成と【画素まで同じ】であることを確かめる(v0.1.1681)。
 - `scripts/check-css-contrast.mjs` — ポップアップ・横の欄・会場の CSS で、同じ規則に文字色と背景がある組の WCAG AA。
 - `scripts/check-forbidden-wording.mjs` — ポップアップ・横の欄・会場・紹介LPの文言に、更新履歴と同じ禁止語
+- `scripts/council-promotion-check.mjs` — 予備の席の昇格判定（2026-12-22）。
 - `scripts/encode-marketing-html-avatars.mjs` — extension/images/marketing-html-avatars/*.png を data URI にし、
+- `scripts/lp-shots-inpage.mjs` — LP「PC の Chrome 拡張だからできること」の画像。配信ページ(作り物)の中に会場が開いた画面を、デモの名前で撮る。
 - `scripts/lp-shots-venue.mjs` — LP「できること」の実物画面(会場: 声の選択・影響力の数字・PICK UP 最大)を、デモの名前で撮る。
 - `scripts/measure-atmosphere-gauge.mjs` — 場の空気のゲージを、横の欄(POP)と会場で同時に見る計器(2026-12-13)。
 - `scripts/measure-comeview-load.mjs` — コメビュ(comeview.html / yt-comeview.html)を、にぎわう配信の記録+流れ続けるコメントの中で
@@ -1064,7 +1066,7 @@
 - **影響範囲ゲート(規律を自動化)** — 星野ロミ式「規律を自動ゲートに」。diff から影響大(複数機能波及)の変更ファイルを検出し波及先機能を列挙。警告のみ(摩擦ゼロ)・--strict で exit1。AGENTS.md §10 のルールを diff 発火に
   - `scripts/impact-check.mjs`
   - `docs/feature-map/impact-map.json`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 102</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 104</summary>
 
 - `app/changelog-web-stub.js` — 純Web版 応援ライブビュー(app/dist/live-view.js)用の changelog 差し替え。
 - `extension/status-guard.js` — 状態速報ページ(status.html)の「何があっても開く」保険。
@@ -1085,6 +1087,7 @@
 - `scripts/split-changelog.mjs` — scripts/split-changelog.mjs — changelog.js を直近20版(本体)と旧版(archive)に分割
 - `scripts/status-live.mjs` — 状態速報(status.html の「AI共有」全文)を、コピー&貼り付けせずにターミナルへ取得する CLI。
 - `scripts/verify-bump.mjs` — extension bump 後の整合性チェッカー
+- `scripts/verify-store-update.mjs` — ストア版の更新の案内を、本物の Chromium の自動更新で通しで確かめる。
 - `src/extension/popup/attachAiDiagButtonHandler.js` — attachAiDiagButtonHandler — 「AIで診断」ボタンの delegated listener を張る。
 - `src/extension/sidepanel-entry.js` — サイドパネルの自己診断だけを担う極小エントリ。
 - `src/lib/accountStatusKind.js` — コメント行のアカウント種別(accountStatus)の読み方の正本。読む側はここだけを通す。
@@ -1147,6 +1150,7 @@
 - `src/lib/previewHeavyHint.js` — 「応援プレビュー(②)を開いている間は診断更新が重い」を状態速報で名指しする純関数(v0.1.1020)。
 - `src/lib/scoreAnnounceDiag.js` — 結果発表シーケンス(scoreAnnounce.js・SC3・council/broadcast-scoring-SYNTHESIS.md §2.1)の
 - `src/lib/scoreAnnounceDiagKey.js` — 結果発表シーケンス(scoreAnnounce.js・SC3・council/broadcast-scoring-SYNTHESIS.md §2.1)の
+- `src/lib/shadeBlindTracker.js` — サイドパネル自己診断: 初回シェードが中身を覆っていた長さを【中の文書ごと】に数える(純関数)。
 - `src/lib/sidepanelSelfDiag.js` — sidepanelSelfDiag — サイドパネルが「自分がいま黒くないか」を自己申告するための純ロジック。
 - `src/lib/sidepanelSelfDiagKey.js` — サイドパネル自己診断の storage キー。
 - `src/lib/statusCopyFreshness.js` — 状態速報の「コピーした本文がどれくらい古いか」を、コピーする側に伝える純関数(v0.1.1222)。
@@ -1448,6 +1452,7 @@
 - **開発版の安全な配布と更新診断** — 既存origin/masterを隔離ビルドし、ブラウザ終了中だけ全ファイル照合・失敗時復元つきで配布する。自己更新キットは無改変
   - `scripts/copy-ext.mjs`
   - `scripts/update-ext.mjs`
+  - `scripts/auto-pull-ext.mjs`
   - `scripts/verify-deploy.mjs`
   - `docs/extension-local-update.md`
 - **ニコ生タイムシフトの本文と計器** — 公式終了証拠と番組ID一致時だけ、保存済み本文・番号参照・感情色・ギフト/広告と公式値をパネルと会場へ。ライブ/不明は既存経路
@@ -1456,8 +1461,9 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 502</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 510</summary>
 
+- `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
 - `app/live-view-demo-feed.js` — スマホ版(app/live-view)の「デモ」= PC が無くても動く作り物の配信(純関数)。
@@ -1615,6 +1621,8 @@
 - `src/extension/self-update.kit-test.mjs` — self-update.test.mjs — self-update.js の試験。拡張へ写すときは import 先のパスだけ直す。
 - `src/extension/speech-capture-entry.js` — 話した内容を文字にする(配信ページに差し込む・全サービス共通)。
 - `src/extension/speechTranscriptPanel.js` — 横の欄「話した内容を文字にする」(全サービス共通・既定 OFF)。
+- `src/extension/storeUpdateReady.js` — ストア版で、新しい版のダウンロードが済んだことを覚える(service worker 側)。
+- `src/extension/updateReadyNoticeUi.js` — 横の欄・ポップアップに「新しい版の用意ができました」を出す(ストア版)。
 - `src/extension/vod-video-watch-entry.js` — Twitch VOD・Kick VOD・ツイキャス録画・ABEMA エピソード・TikTok 通常動画向けの小さい入口。
 - `src/extension/welcome-entry.js` — はじめにページ(extension/welcome.html)。読むだけのページなので、全拡張文書共通の忙しさ台帳だけ載せる。
 - `src/extension/whatsNewNoticeUi.js` — ポップアップ／横の欄に「この版で変わったこと」を出す。
@@ -1761,6 +1769,7 @@
 - `src/lib/officialEventRankChange.js` — 配信者が参加しているニコニコイベント(audition)の現在順位(scrapeOfficialEventBannerFromDom の rank)を
 - `src/lib/officialEventRankSoundEffect.js` — v0.1.1053: 配信者が参加中のニコニコイベント順位が上下したら効果音(rank_up/rank_down)を鳴らす。
 - `src/lib/officialNicoStatsStripDigest.js` — text: string,
+- `src/lib/officialStatsSource.js` — 公式の来場者数・コメント数を「その番組の値」と分かる場所からだけ取り出す。
 - `src/lib/officialStatsWindow.js` — at?: number|null,
 - `src/lib/oggOpusMux.js` — v0.1.1740: Opus の音のかたまり(パケット)を Ogg に包む(純関数)。
 - `src/lib/openingFiveMinuteCorrelation.js` — L13: 冒頭 5 分の予兆 → ピーク CPM 相関（散布図用）。
@@ -1874,6 +1883,7 @@
 - `src/lib/twitch/twHermes.js` — twitch.tv のページ自身が使う通知の口(Hermes)の1通を読む(純関数)
 - `src/lib/twitchVodReplayParser.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/unknownVsAbsent.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/updateReady.js` — 「新しい版の用意ができました」の判定(純関数。スマホアプリでも使う)。
 - `src/lib/versionMismatch.js` — 「本体とページで版がズレている」を検知する純関数(2026-07-06)。
 - `src/lib/videoCapture.js` — watch ページの video から PNG を取るためのユーティリティ。
 - `src/lib/videoWatch/otherPlatformsVodParser.js` — Local, on-device common normalizer for SHOWROOM / MixChannel (mixch) /
@@ -1887,8 +1897,10 @@
 - `src/lib/videoWatch/videoOfficialMetricsExtras.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/videoPanelRoute.js` — 横の欄の外枠(sidepanel-iframe-boot-entry.js)が、録画・通常動画のページで中身を付け替えるかを決める純関数。v0.1.2244
 - `src/lib/videoWatch/videoReplyAuthor.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/videoWatch/videoReplyTally.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/videoSurfaceRoster.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/videoTopStats.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/videoWatch/videoTopSupporters.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/videoWatchCard.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/videoWatchCardStorage.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/vodCommentsFromDom.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1954,6 +1966,7 @@
 - `tests/e2e/supportEvidence.js` — SPC_EVIDENCE_DIR があるときだけ、横の欄の応援のチップ・ギフト欄の「投げN件」・画面を残す(v0.1.2227)。
 - `tests/helpers/countRowReads.js` — countRowReads — 速さのテストを「時間」ではなく「行を読んだ回数」で固定するための道具。
 - `tests/helpers/scanSourceFs.js` — scanSourceFs — ソースを走査する見張りテスト用の「途中で消えたファイルは飛ばす」読み取り。
+- `tests/setup/isolateGitEnv.js` — テストの中で動く git を、外のリポから切り離す（vitest の setupFiles。各ワーカーで最初に動く）。
 - `tools/audit-lp-overflow.mjs` — One-off LP overflow audit (run: node tools/audit-lp-overflow.mjs)
 - `tools/mcp-nicolive/server.mjs` — NicoLive Local MCP Bridge Phase1a (PoC) — stdio JSON-RPC server.
 - `tools/mcp-nicolive/store.mjs` — NicoLive Local MCP Bridge - Snapshot Store.
@@ -1967,14 +1980,20 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (1版)
+### 💾 記録件数 (3版)
+- `v0.1.2549` 2026-12-22 — ランキングでアイコン未設定の人も本家と同じ顔に
+- `v0.1.2548` 2026-12-22 — 長いコメントの絵文字が化けないようにしました
 - `v0.1.2537` 2026-12-20 — 応援件数の順位と取れた人に影響力の数字
 
-### 📥 コメント取得 (2版)
+### 📥 コメント取得 (4版)
+- `v0.1.2552` 2026-12-22 — 前回の配信の来場者数をレポートと同じ数にします
+- `v0.1.2550` 2026-12-22 — 過去コメントの取り込みが早く終わります
+- `v0.1.2548` 2026-12-22 — 長いコメントの絵文字が化けないようにしました
 - `v0.1.2533` 2026-12-19 — 横の欄(POP)の右はしに縦スクロールバーを見えるように戻した
-- `v0.1.2529` 2026-12-18 — 登録者数・フォロワー数の表示漏れを直し Kick にも対応しました
 
-### 🏟 会場・席 (17版)
+### 🏟 会場・席 (13版)
+- `v0.1.2552` 2026-12-22 — 前回の配信の来場者数をレポートと同じ数にします
+- `v0.1.2549` 2026-12-22 — ランキングでアイコン未設定の人も本家と同じ顔に
 - `v0.1.2545` 2026-12-21 — 送信まわりのボタンの文字を読みやすくしました
 - `v0.1.2544` 2026-12-21 — 「1」「2」で答えた人数をその場で数えます
 - `v0.1.2543` 2026-12-20 — マーケHTMLのフォロワーの呼び方をサービスに合わせました
@@ -1986,33 +2005,31 @@
 - `v0.1.2536` 2026-12-19 — 返信した人の顔を大きくし、押すとその人へ
 - `v0.1.2534` 2026-12-19 — 共有カードの画像が安定して出るようになりました
 - `v0.1.2533` 2026-12-19 — 横の欄(POP)の右はしに縦スクロールバーを見えるように戻した
-- `v0.1.2532` 2026-12-19 — 会場や横の欄から送るとき、ときどき文字が入らない不具合を直しました
-- `v0.1.2531` 2026-12-19 — 会場fallbackでもギフト・広告の応援者を表示
-- `v0.1.2530` 2026-12-18 — 会場はコメントした人が主役に。下は発言欄と「ほか」だけになりました
-- `v0.1.2529` 2026-12-18 — 登録者数・フォロワー数の表示漏れを直し Kick にも対応しました
-- `v0.1.2528` 2026-12-17 — 会場を上の持ち手で動かせるようになりました
-- `v0.1.2527` 2026-12-17 — コメビュを開いても会場の下の操作が押せます
 
 ### 🎈 吹き出し (1版)
 - `v0.1.2537` 2026-12-20 — 応援件数の順位と取れた人に影響力の数字
 
-### 🎁 ギフト (4版)
+### 🎁 ギフト (6版)
+- `v0.1.2552` 2026-12-22 — 前回の配信の来場者数をレポートと同じ数にします
+- `v0.1.2550` 2026-12-22 — 過去コメントの取り込みが早く終わります
+- `v0.1.2548` 2026-12-22 — 長いコメントの絵文字が化けないようにしました
 - `v0.1.2541` 2026-12-20 — 会場の顔の列と送信ボタンを窓の幅に合わせました
 - `v0.1.2537` 2026-12-20 — 応援件数の順位と取れた人に影響力の数字
 - `v0.1.2535` 2026-12-19 — YouTube の顔に影響力の数字が出るように
-- `v0.1.2531` 2026-12-19 — 会場fallbackでもギフト・広告の応援者を表示
 
-### 🔊 読み上げ (2版)
+### 🔊 読み上げ (3版)
+- `v0.1.2550` 2026-12-22 — 過去コメントの取り込みが早く終わります
+- `v0.1.2549` 2026-12-22 — ランキングでアイコン未設定の人も本家と同じ顔に
 - `v0.1.2542` 2026-12-20 — ボタンに押すと何が起きるかの説明が付きました
-- `v0.1.2530` 2026-12-18 — 会場はコメントした人が主役に。下は発言欄と「ほか」だけになりました
 
-### 🪟 応援レーン・タイル (2版)
+### 🪟 応援レーン・タイル (1版)
 - `v0.1.2537` 2026-12-20 — 応援件数の順位と取れた人に影響力の数字
-- `v0.1.2529` 2026-12-18 — 登録者数・フォロワー数の表示漏れを直し Kick にも対応しました
 
 ### ⚡ 描画・性能 (1版)
 - `v0.1.2533` 2026-12-19 — 横の欄(POP)の右はしに縦スクロールバーを見えるように戻した
 
-### その他 (2版)
+### その他 (4版)
+- `v0.1.2551` 2026-12-22 — 横の欄をどこからでも一番上へ戻せます
+- `v0.1.2547` 2026-12-22 — 新しい版が届いたら知らせ、ボタンで更新できます
 - `v0.1.2546` 2026-12-22 — 「1億2345回」や兆の付く数を正しく読むようにしました
 - `v0.1.2540` 2026-12-20 — 右下の鉛筆ボタンですぐコメントを書けます

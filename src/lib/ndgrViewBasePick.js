@@ -24,6 +24,12 @@
 /** 属性に出す観測 view base の上限(最新順)。タイムシフトは 2 本、生放送のローテーションで +α。 */
 export const NDGR_VIEW_BASE_RECENT_MAX = 4;
 
+/**
+ * ほかに試していない view があるとき、コメントの無い区切りが何回続いたら次の view へ移るか。
+ * 空の view でも本文(コメント以外)は届き、全部探すと1回に2分半かかる(#1706・国会中継とNHK実況で実測)。
+ */
+export const NDGR_VIEW_BASE_TRY_EMPTY_MAX = 6;
+
 /** 「本文を一度も取れなかった」巡回の停止理由。これ以外は view のせいにしない。 */
 export const NDGR_VIEW_BASE_DEAD_STOP_REASONS = Object.freeze(['stalled', 'backward_exhausted', 'no_entry']);
 
@@ -103,8 +109,25 @@ export function pickNdgrViewBase(candidates, deadBases) {
 }
 
 /**
+ * コメントが1件も無いまま何回まで探してよいか。まだ試していない view がほかにあれば短く、無ければ
+ * undefined(巡回側の既定)。静かな番組では本物の view も短い回数で見切るので、全部の view を
+ * 見切ったあと(`triedAll`)は既定の回数で探し直す。
+ * @param {readonly unknown[] | null | undefined} candidates
+ * @param {ReadonlySet<string> | null | undefined} deadBases
+ * @param {string} base 今回使う view
+ * @param {boolean} triedAll この配信で全部の view を一度見切ったか
+ * @returns {number | undefined}
+ */
+export function emptyRetryMaxForViewBase(candidates, deadBases, base, triedAll) {
+  if (triedAll) return undefined;
+  const list = Array.isArray(candidates) ? candidates.map(cleanBase).filter(Boolean) : [];
+  const hasOther = list.some((b) => b !== base && !deadBases?.has(b));
+  return hasOther ? NDGR_VIEW_BASE_TRY_EMPTY_MAX : undefined;
+}
+
+/**
  * この巡回結果で、使った view base を死亡扱いにしてよいか。
- * true: rows=0 かつ seg=0(backward 本文を一度も受け取っていない)かつ stopReason が
+ * true: rows=0 かつ seg=0(コメントの入った区画を一度も受け取っていない)かつ stopReason が
  *   stalled / backward_exhausted / no_entry のいずれか。
  * false: 本文が 1 件でも取れた(rows>0 / seg>0)、または view のせいでない停止
  *   (rate_limited / aborted / visibility_paused / no_view_base / cap_* / reached_start / no_progress 等)。

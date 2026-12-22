@@ -1,27 +1,23 @@
 /**
  * 横の欄(POP)の補助ボタン列(りんくさん指定 2026-12-17):
- *   ゆっくり上へ / ゆっくり下へ … 押すと画面の半分ずつなめらかに動く。押し続けるとゆっくり流れ続ける。
- *   TOPへ … いちばん上へすぐ戻る。
+ *   TOPへ … いちばん上へすぐ戻る。列は中身と一緒に流れて見えなくなるので、これだけ右下に浮かせ、
+ *            下へ進んだときだけ出す(2026-12-22 りんく。「ゆっくり上へ/下へ」は流れて消えるので廃止)。
  *   閉じる … POP を閉じる(サイドパネル・ページ内パネル・別窓)。
  *   会場モードのみにする … POP を閉じて、ページの会場モードだけを開く。
  *   大きさ … 小・普通・大 を順に回る。開き直しても残る。
- * ボタン列(.nl-compose-quick-toolbar)の最後に入れ、列ごと上部へ移るので一緒に上に出る。
+ * TOPへ以外はボタン列(.nl-compose-quick-toolbar)の最後に入れ、列ごと上部へ移るので一緒に上に出る。
  * popup-entry の行数を増やさないため、ここへ出す。
  */
 import { KEY_POP_USER_SCALE, POP_VENUE_MESSAGE, nextPopScaleId, popScaleStep, pickVenueTargetTabIds } from '../../lib/popHelpers.js';
 
 const STYLE_ID = 'nl-pop-helpers-style';
 export const POP_HELPERS_CSS = `
-  /* 6つを1行に詰めると狭い欄で 9px になり読めなかった(2026-12-20)。狭い欄は3つずつ2行にする。 */
   .nl-pop-helpers {
     flex: 1 0 100%;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 4px;
     margin-top: 2px;
-  }
-  @media (width >= 760px) {
-    .nl-pop-helpers { grid-template-columns: repeat(6, 1fr); }
   }
   .nl-compose-quick-toolbar .nl-pop-helpers button {
     min-width: 0;
@@ -46,6 +42,37 @@ export const POP_HELPERS_CSS = `
       outline-offset: 1px;
     }
   }
+  .nl-pop-top {
+    position: fixed;
+    right: 16px;
+    /* スマホ WEB版は下に棚(--lv-dock-h)がある */
+    bottom: calc(var(--lv-dock-h, 0px) + 16px);
+    z-index: 39;
+    min-width: 48px;
+    min-height: 40px;
+    padding: 4px 8px;
+    border: 1px solid var(--nl-border);
+    border-radius: 20px;
+    background: var(--nl-surface);
+    color: var(--nl-text);
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgb(15 23 42 / 25%);
+    cursor: pointer;
+    &:hover {
+      border-color: var(--nl-accent);
+    }
+    &[hidden] {
+      display: none;
+    }
+  }
+  /* 右下の鉛筆(48px)がある画面ではその上に置く。書く欄を開いている間は重なるので出さない */
+  body:has(.nl-compose-fab) .nl-pop-top {
+    bottom: 72px;
+  }
+  body:has(.nl-compose-sheet[open]) .nl-pop-top {
+    display: none;
+  }
   /* 大きさ: スクロールする .nl-main ではなく中身(.nl-popup-primary)に zoom を掛ける。
      スクロールする箱そのものは等倍のままなので、どの大きさでもホイールとキーが効く。 */
   #nlPopupPrimary {
@@ -67,17 +94,8 @@ export function popScroller(doc) {
   return /** @type {HTMLElement|null} */ (doc.querySelector('.nl-main')) || /** @type {HTMLElement} */ (doc.scrollingElement || doc.documentElement);
 }
 
-/** ゆっくり動かす1回分(見えている高さの半分)。 @param {HTMLElement} sc */
-export function popStepPx(sc) {
-  return Math.max(40, Math.round((Number(sc.clientHeight) || 0) * 0.5));
-}
-
-/** @param {Document} doc @param {-1|1} dir */
-export function stepScrollPop(doc, dir) {
-  const sc = popScroller(doc);
-  if (!sc) return;
-  sc.scrollBy({ top: dir * popStepPx(sc), behavior: 'smooth' });
-}
+/** これより下へ進んだら「TOPへ」を出す(px)。 */
+export const POP_TOP_SHOW_PX = 200;
 
 /** @param {Document} doc */
 export function scrollPopTop(doc) {
@@ -85,44 +103,20 @@ export function scrollPopTop(doc) {
   if (sc) sc.scrollTop = 0;
 }
 
-/**
- * 押し続けている間、ゆっくり流し続ける。短い押しは click で半分動かす。
- * @param {HTMLButtonElement} btn @param {Document} doc @param {-1|1} dir
- */
-function wireHoldScroll(btn, doc, dir) {
-  let holdTimer = 0;
-  let flowTimer = 0;
-  let flowed = false;
-  const stop = () => {
-    clearTimeout(holdTimer);
-    clearInterval(flowTimer);
-    holdTimer = 0;
-    flowTimer = 0;
-  };
-  btn.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0) return;
-    // ボタン列は .nl-main の中にあり、流れると指の下から離れる。捕まえておけば押し続けが止まらない。
-    try { btn.setPointerCapture(e.pointerId); } catch { /* 捕まえられなくても押した分は動く */ }
-    flowed = false;
-    stop();
-    holdTimer = window.setTimeout(() => {
-      flowed = true;
-      flowTimer = window.setInterval(() => {
-        const sc = popScroller(doc);
-        if (!sc) return;
-        const before = sc.scrollTop;
-        sc.scrollTop = before + dir * 6;
-        if (sc.scrollTop === before && dir < 0) stop();
-      }, 30);
-    }, 350);
-  });
-  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) btn.addEventListener(ev, stop);
-  btn.ownerDocument.addEventListener('pointerup', stop);
-  btn.ownerDocument.addEventListener('pointercancel', stop);
-  btn.addEventListener('click', (e) => {
-    if (flowed) { flowed = false; e.preventDefault(); return; }
-    stepScrollPop(doc, dir);
-  });
+/** 右下に浮かぶ「TOPへ」。 @param {Document} doc */
+function mountTopButton(doc) {
+  const sc = popScroller(doc);
+  const top = doc.createElement('button');
+  top.type = 'button';
+  top.id = 'nlPopTopBtn';
+  top.className = 'nl-pop-top';
+  top.textContent = 'TOPへ';
+  top.title = '横の欄のいちばん上へ戻る';
+  const paint = () => { top.hidden = sc.scrollTop <= POP_TOP_SHOW_PX; };
+  paint();
+  sc.addEventListener('scroll', paint, { passive: true });
+  top.addEventListener('click', () => scrollPopTop(doc));
+  doc.body.appendChild(top);
 }
 
 /** @param {Document} doc @param {unknown} id */
@@ -204,15 +198,6 @@ export function wirePopHelpers() {
   row.className = 'nl-pop-helpers';
   row.setAttribute('role', 'group');
   row.setAttribute('aria-label', '横の欄の補助');
-  const up = makeButton(toolbar, 'nlPopSlowUpBtn');
-  up.textContent = 'ゆっくり上へ';
-  up.title = '横の欄を画面の半分ずつ上へ。押し続けるとゆっくり流れます';
-  const down = makeButton(toolbar, 'nlPopSlowDownBtn');
-  down.textContent = 'ゆっくり下へ';
-  down.title = '横の欄を画面の半分ずつ下へ。押し続けるとゆっくり流れます';
-  const top = makeButton(toolbar, 'nlPopTopBtn');
-  top.textContent = 'TOPへ';
-  top.title = '横の欄のいちばん上へすぐ戻る';
   const size = makeButton(toolbar, 'nlPopScaleBtn');
   size.textContent = '大きさ 普通';
   size.title = '横の欄の文字とタイルとコメントの大きさを変える（小→普通→大）';
@@ -222,12 +207,10 @@ export function wirePopHelpers() {
   const venueOnly = makeButton(toolbar, 'nlPopVenueOnlyBtn');
   venueOnly.textContent = '会場モードのみにする';
   venueOnly.title = 'この横の欄を閉じて、ページの会場モードだけを開く';
-  row.append(up, down, top, size, close, venueOnly);
+  row.append(size, close, venueOnly);
   toolbar.appendChild(row);
 
-  wireHoldScroll(/** @type {HTMLButtonElement} */ (up), doc, -1);
-  wireHoldScroll(/** @type {HTMLButtonElement} */ (down), doc, 1);
-  top.addEventListener('click', () => scrollPopTop(doc));
+  mountTopButton(doc);
   close.addEventListener('click', () => {
     void closePop(doc).then((ok) => { if (!ok) close.title = 'サイドパネルは右上の × で閉じてください'; });
   });

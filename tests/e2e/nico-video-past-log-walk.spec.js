@@ -91,6 +91,11 @@ async function serveNico(context, loggedIn) {
       return;
     }
     if (url.includes('/api/watch/v3/')) {
+      // ログインしていないと視聴データは返らない(2026-12-22 実測: 400 UNAUTHORIZED)
+      if (!loggedIn) {
+        await route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ meta: { status: 400, errorCode: 'UNAUTHORIZED' } }) });
+        return;
+      }
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(watchData(loggedIn)) });
       return;
     }

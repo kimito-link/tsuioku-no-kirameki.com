@@ -36,7 +36,9 @@ jobs:
 
       - name: dist freshness (release ブランチ / release-bot コミットの tree 一致)
         if: (github.event_name == 'pull_request' && startsWith(github.head_ref, 'release/')) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[release-bot]'))
-        run: node scripts/check-dist-fresh.mjs --ref HEAD
+        # PR では、版上げのコミットそのもの(merge コミットの2つ目の親)を見る。版上げの途中で master に別の変更が
+        #   入ると、重ねた後の dist は必ず古い。その分は次の版で作り直す(release-on-master.yml)。
+        run: node scripts/check-dist-fresh.mjs --ref ${{ github.event_name == 'pull_request' && 'HEAD^2' || 'HEAD' }}
 
       - name: 連絡先の個人情報が repo に入っていないか (氏名・電話・メール)
         run: node scripts/check-no-personal-contact.mjs && node scripts/check-no-personal-contact.mjs --selftest

@@ -11184,6 +11184,19 @@
         id="nlPopupPrimary"
         aria-busy="true"
       >
+      <!-- ストアの新しい版が届いたとき(updateReadyNoticeUi.js)。決まりは docs/policies/UPDATE-NOTICE.md -->
+      <aside id="updateReadyNotice" class="nl-whats-new-notice" hidden aria-label="更新のお知らせ">
+        <p class="nl-whats-new-notice__head">
+          <span class="nl-whats-new-notice__title">新しい版の用意ができました</span>
+          <span id="updateReadyVersion"></span>
+          <span id="updateReadyNote" class="nl-whats-new-notice__summary"></span>
+          <span>更新するとこの画面は一度閉じ、開いている配信ページは読み込み直します。</span>
+        </p>
+        <div class="nl-whats-new-notice__actions">
+          <button type="button" id="updateReadyApply">更新する</button>
+          <button type="button" id="updateReadyLater">あとで</button>
+        </div>
+      </aside>
       <!--
         v0.1.2216: 新しい版に更新したあと、一度だけ「この版で変わったこと」を出す。
         v0.1.2229: 中は「版番号＋一言」だけ。版番号と「詳しく」は紹介ページのその版を新しいタブで開く。

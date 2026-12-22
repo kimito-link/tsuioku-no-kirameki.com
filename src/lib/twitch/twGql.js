@@ -6,6 +6,7 @@
 //   非公式なので、AGENTS.md §3.6 のとおり形を必ず確かめ、取れなければ null を返す(記録は止めない)。
 
 import { isEmoteName, twEmoteUrl } from '../platform/streamEmotes.js';
+import { safeSlice } from '../htmlText.js';
 
 /** twitch.tv の Web が使う公開の Client-ID(ページの中に平文で書かれている・秘密ではない) */
 export const TW_WEB_CLIENT_ID = 'kimne78kx3ncx6brgo4mv6wki5h1ko';
@@ -396,7 +397,7 @@ export function parseTwVideoComments(json) {
     const off = Number(n.contentOffsetSeconds);
     if (!Number.isFinite(off) || off < 0) continue;
     const frags = Array.isArray(n.message?.fragments) ? n.message.fragments : [];
-    const text = frags.map((/** @type {any} */ f) => (f && typeof f.text === 'string' ? f.text : '')).join('').replace(/\s+/g, ' ').trim().slice(0, 600);
+    const text = safeSlice(frags.map((/** @type {any} */ f) => (f && typeof f.text === 'string' ? f.text : '')).join('').replace(/\s+/g, ' ').trim(), 600);
     const displayName = String(n.commenter?.displayName || '').trim().slice(0, 80) || login;
     out.push({ commentId: String(n.id || '').slice(0, 80), login, displayName, offsetSec: Math.floor(off), text });
   }

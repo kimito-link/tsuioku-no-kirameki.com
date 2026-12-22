@@ -488,6 +488,7 @@ import {
 } from '../lib/cheerPalette.js';
 import { EXTENSION_CHANGELOG } from '../lib/changelog.js';
 import { wireWhatsNewNotice, applyLpChangelogLink, paintChangelogEntrySummary } from './whatsNewNoticeUi.js';
+import { wireUpdateReadyNotice } from './updateReadyNoticeUi.js';
 import { detectCommentKindnessNudge } from '../lib/commentKindnessNudge.js';
 import { resolveCommentKindnessDisplayModel } from '../lib/commentKindnessDisplayModel.js';
 import {
@@ -936,7 +937,7 @@ import { renderViewerSurgeNote } from './popup/viewerSurgeNote.js';
 import {
   buildLastBroadcastReviewView,
   formatLastBroadcastIndicator,
-  loadLastBroadcastSession,
+  lastBroadcastSessionCounts, loadLastBroadcastSession,
   loadLastBroadcastSummary
 } from '../lib/loadLastBroadcastSummary.js';
 import {
@@ -4945,7 +4946,8 @@ async function revertSelfPostedItem(item) {
 function markSelfPostedItemUnconfirmed(item, repaint) {
   selfPostedRecentsCache = withSelfPostedUnconfirmed(selfPostedRecentsCache, [item]);
   void sendSelfPostedOps([{ kind: 'unconfirm', items: [item] }]);
-  setTimeout(repaint, SELF_POST_UNCONFIRMED_LATE_MS + 1000);
+  // 時間切れが出るまでに数秒たっているので、送った時刻から数える。
+  setTimeout(repaint, item.at + SELF_POST_UNCONFIRMED_LATE_MS + 1000 - Date.now());
 }
 
 /**
@@ -14778,7 +14780,7 @@ async function applyLastBroadcastReviewToEmptyState(reviewGeneration = watchPopu
       await resizePopupWindowForState({ emptyState: true, hasHistory: false });
       return;
     }
-    const session = await loadLastBroadcastSession(db, view.liveId, (k) => storageGetSafe(k, {})); if (reviewGeneration !== watchPopupRefreshGeneration) return;
+    const session = await loadLastBroadcastSession(db, view.liveId, (k) => storageGetSafe(k, {})); if (reviewGeneration !== watchPopupRefreshGeneration) return; Object.assign(view, lastBroadcastSessionCounts(view, session)); // 来場・公式コメ数は配信の全 sample の一番大きい値(レポートと同じ)
 
     // 履歴あり: cards に流し込む。
     root.classList.remove('nl-empty-no-history');
@@ -14833,7 +14835,7 @@ async function applyLastBroadcastReviewToEmptyState(reviewGeneration = watchPopu
     }
     if (concurrentSub) concurrentSub.textContent = '人';
 
-    // 来場者数: 最後に取れていた数字。null は「（取得不可）」。
+    // 来場者数: 同じ配信で取れていた一番大きい数字(累計)。null は「（取得不可）」。
     if (viewerDom) {
       if (
         typeof view.viewerCount === 'number' &&
@@ -15493,10 +15495,11 @@ async function refresh() {
     if (captureBtn.dataset.watchUrl !== url) captureBtn.dataset.watchUrl = url;
   }
   {
+    const pageIdentityEarly = videoPageIdentityForSidePanel();
     const mktQuickEarly = /** @type {HTMLButtonElement|null} */ ($('exportMarketingQuickBtn'));
-    if (shouldEarlyEnableMarketingButton(mktQuickEarly, lv)) mktQuickEarly.disabled = false;
+    if (shouldEarlyEnableMarketingButton(mktQuickEarly, lv, pageIdentityEarly)) mktQuickEarly.disabled = false;
     const mktOrigEarly = /** @type {HTMLButtonElement|null} */ ($('devMonitorExportMarketingBtn'));
-    if (shouldEarlyEnableMarketingButton(mktOrigEarly, lv)) mktOrigEarly.disabled = false;
+    if (shouldEarlyEnableMarketingButton(mktOrigEarly, lv, pageIdentityEarly)) mktOrigEarly.disabled = false;
   }
   // v0.1.505: 未畳み込みの新着（テール）も読んで「メイン＋テール」をカウント/集計に使う。
   const tailKey = tailStorageKey(lv);
@@ -19576,8 +19579,9 @@ async function initPopup() {
       if (stEl) stEl.textContent = s;
     };
     try {
+      // 画面が読んでいる配信の ID を使う。チャンネル放送(watch/ch…)の snapshot は ch… だが、記録は今の番組の lv… にある(#1383)
       const lid = String(
-        watchMetaCache.snapshot?.liveId || STORY_SOURCE_STATE.liveId || ''
+        watchPopupLastPaintedLiveId || watchMetaCache.snapshot?.liveId || STORY_SOURCE_STATE.liveId || ''
       )
         .trim()
         .toLowerCase();
@@ -21337,6 +21341,7 @@ async function initPopup() {
       changelogListEl.appendChild(li);
     }
   }
+  if (!INLINE_PASSIVE && !INLINE_EMBED_LIVEVIEW) void wireUpdateReadyNotice().catch(() => {});
   void wireWhatsNewNotice({ document, surfaceFlags: { embedWatch: INLINE_EMBED_WATCH, embedLiveView: INLINE_EMBED_LIVEVIEW, passive: INLINE_PASSIVE } }).catch(() => {});
 
   loadPopupFrameSettings((id) => $(id), document)

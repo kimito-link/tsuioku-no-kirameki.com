@@ -572,7 +572,13 @@
         line-height: 1.3;
       }
       .hc-label { font-size: 11px; color: var(--nl-text-soft); }
-      .hc-val { font-size: 17px; font-weight: 700; margin-top: 1px; }
+      .hc-val {
+        font-size: 17px;
+        font-weight: 700;
+        margin-top: 1px;
+        /* 計器の値には関数名のような切れ目の無い長い語が入る。折らないと狭い窓でページごと横に伸びる */
+        overflow-wrap: anywhere;
+      }
       .hc-ok { border-color: rgb(47 125 74 / 35%); }
       .hc-ok .hc-val { color: #237a43; }
       /* v0.1.845 進行中(backfill中/取得中)=正常な途中。穏やかな青で「順調」を伝える(黄=異常と分離)。 */

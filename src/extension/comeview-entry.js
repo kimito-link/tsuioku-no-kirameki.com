@@ -41,7 +41,8 @@ import {
 } from '../lib/voiceKeys.js';
 import { KEY_VOICE_PERSON_MODES, setVoicePersonMode, voicePersonModeControlHtml, voicePersonModeForItem, voicePersonModeMap } from '../lib/voicePersonMode.js';
 import { resolvePersonDisplay } from '../lib/personDisplayResolver.js';
-import { escapeHtml } from '../lib/htmlText.js';
+import { escapeHtml, safeSlice } from '../lib/htmlText.js';
+import { videoAuthorFaceInitial } from '../lib/videoWatch/videoReplyAuthor.js';
 import { copyTextWithFallback } from '../lib/copyTextWithFallback.js';
 import { setVoiceSymbolSkip } from '../lib/voiceReadingNormalize.js';
 import {
@@ -1742,7 +1743,7 @@ function avatarColor(seed) {
 }
 function initial(name) {
   const s = String(name || '').trim();
-  return s ? s.slice(0, 1) : '★';
+  return s ? videoAuthorFaceInitial(s) : '★';
 }
 
 function copyTextToClipboard(text) {
@@ -2495,10 +2496,10 @@ function appendTimelineItems(items) {
 
 function normalizePin(raw) {
   if (!raw || typeof raw !== 'object') return null;
-  const text = String(raw.text || '').trim().slice(0, 500);
+  const text = safeSlice(String(raw.text || '').trim(), 500);
   if (!text) return null;
   return {
-    name: String(raw.name || '').trim().slice(0, 200),
+    name: safeSlice(String(raw.name || '').trim(), 200),
     text,
     at: Number(raw.at) || 0
   };

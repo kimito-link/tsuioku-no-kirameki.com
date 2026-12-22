@@ -77,9 +77,14 @@ export function videoTopStatsModel(card) {
   const recordedRaw = fromRows != null ? fromRows : peopleCount;
   const recorded = recordedRaw != null && (recordedRaw > 0 || officialComments === 0) ? recordedRaw : null;
   const rowsArr = Array.isArray(card.videoRows) ? card.videoRows : [];
-  let replyCount = rowsArr.filter((/** @type {any} */ r) => r && (Number(r.replyLevel) === 1 || Boolean(String(r.parentId || '').trim()))).length;
+  // 2026-12-22: videoRows は先頭 200 行で切る(VIDEO_ROWS_CAP)。読み込んだ全部から数えた返信の件数(readReplies)があればそれを使う。
+  //   前は 201 行目より後の返信が抜け、その分が「コメント」に足され、会場の席・顔の札(videoReplyCountOf)の合計と合わなかった
+  const readReplies = read != null && read > 0 ? count(card.readReplies) : null;
+  let replyCount = readReplies != null
+    ? Math.min(readReplies, /** @type {number} */ (read))
+    : rowsArr.filter((/** @type {any} */ r) => r && (Number(r.replyLevel) === 1 || Boolean(String(r.parentId || '').trim()))).length;
   const repliesFromRows = replyCount > 0;
-  if (replyCount === 0 && Array.isArray(b.rows)) {
+  if (replyCount === 0 && readReplies == null && Array.isArray(b.rows)) {
     for (const r of b.rows) {
       replyCount += (Array.isArray(r?.creatorReplies) ? r.creatorReplies.length : 0)
         + (Array.isArray(r?.viewerReplies) ? r.viewerReplies.length : 0);

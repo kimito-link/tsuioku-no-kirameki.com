@@ -8,6 +8,7 @@
  * 文字はコメントの行に混ぜない(記録件数の正本を汚さない・AGENTS §12.8)。別の入れ物に持つ。
  * 音そのものは持たない。文字だけ。
  */
+import { safeSlice } from '../htmlText.js';
 
 export const SPEECH_STORAGE_PREFIX = 'nls_speech_';
 /** 文字にしている最中の状態(差し込んだ側が書き、横の欄が読む)。 */
@@ -52,7 +53,7 @@ export function normalizeSpeechSegment(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const r = /** @type {Record<string, unknown>} */ (raw);
   const at = posMs(r.at);
-  const text = String(r.text ?? '').replace(/\s+/g, ' ').trim().slice(0, SPEECH_TEXT_MAX);
+  const text = safeSlice(String(r.text ?? '').replace(/\s+/g, ' ').trim(), SPEECH_TEXT_MAX);
   if (!at || !text) return null;
   /** @type {SpeechSegment} */
   const seg = { at, text, src: srcOf(r.src) };

@@ -530,6 +530,11 @@ def main() -> None:
     stage_dir = stage(version)
     zip_path = make_zip(version, stage_dir)
     verify_zip(zip_path)
+    notes = json.loads((REPO_ROOT / 'tsuioku-no-kirameki' / 'update-notes.json').read_text(encoding='utf-8'))
+    as_tuple = lambda v: tuple(int(x) for x in v.split('.'))
+    usable = [e for e in notes['extension'] if as_tuple(e['version']) <= as_tuple(version)]
+    latest = max(usable, key=lambda e: as_tuple(e['version']), default=None)
+    print(f"更新の案内に出る一言: {latest['version']} {latest['note']}" if latest else '★更新の案内に出る一言がありません(docs/policies/UPDATE-NOTICE.md)')
     print(f'staged:  {stage_dir}')
     print(f'zipped:  {zip_path} ({zip_path.stat().st_size:,} bytes)')
 

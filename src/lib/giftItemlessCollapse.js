@@ -19,7 +19,7 @@
  *   読むたびにここで1回=1件にそろえるので、合計・一覧・順位・書き出しが過去の放送でも1回分になる。
  */
 
-import { ITEMLESS_GIFT_TWIN_WINDOW_MS, giftEventTwinAt, isItemlessGiftEvent, isItemlessGiftTwin } from './giftEventStore.js';
+import { ITEMLESS_GIFT_TWIN_WINDOW_MS, giftEventAtThrownTime, giftEventTwinAt, giftTwinGapMs, isItemlessGiftEvent, isItemlessGiftTwin, isMessageIdGiftGhost } from './giftEventStore.js';
 
 /**
  * @template T
@@ -73,7 +73,7 @@ export function pairItemlessGiftTwins(rows, opts = {}) {
     for (const j of fulls) {
       if (claimed.has(j)) continue;
       if (!isItemlessGiftTwin(evs[i], evs[j], ats[i], ats[j], windowMs)) continue;
-      const gap = Math.abs(ats[j] - ats[i]);
+      const gap = giftTwinGapMs(/** @type {any} */ (evs[i]), /** @type {any} */ (evs[j]), ats[i], ats[j]);
       // 同じ近さなら、あとから届いた方(NDGR は必ずアイテム無しを先に送る)。
       if (gap < bestGap || (gap === bestGap && ats[j] >= ats[i])) {
         best = j;
@@ -207,11 +207,13 @@ export function takeDirectGiftRows(state, incoming, keyOf) {
  *   #1361 より前の放送では1回の投げが「アイテム無し」+「アイテム付き」の2件で残っている。
  *   組になったアイテム無しの1件を落とし、アイテム付きの1件だけを数える(collapseItemlessGiftTwins と同じ1つの決まり)。
  *   両方アイテム付き・両方アイテム無しの2件は別々の2回のまま。#1361 以後の保存はそのまま返る。
- *   時刻は NDGR が届いた時刻(giftEventTwinAt)で比べる。何度通しても同じ結果。保存は書き換えない。
+ *   過去ログの読み違いでできた偽のギフト(isMessageIdGiftGhost)も落とす。
+ *   時刻は投げられた時刻、分からなければ NDGR が届いた時刻(giftEventTwinAt)で比べる。何度通しても同じ結果。保存は書き換えない。
+ *   投げられた時刻が分かるものは、その時刻にして渡す(giftEventAtThrownTime)。
  * @param {unknown} raw storage から読んだ値
  * @returns {any[]}
  */
 export function readStoredGiftEvents(raw) {
   if (!Array.isArray(raw)) return [];
-  return collapseItemlessGiftTwins(raw, { timeOf: giftEventTwinAt });
+  return collapseItemlessGiftTwins(raw.filter((e) => !isMessageIdGiftGhost(e)), { timeOf: giftEventTwinAt }).map(giftEventAtThrownTime);
 }

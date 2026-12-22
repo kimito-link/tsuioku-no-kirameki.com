@@ -12,6 +12,7 @@ import { countUnreadReplies, parseYtReplyCountLabel } from './ytReplyCount.js';
 import { parseCompactMetricCount } from '../videoWatch/videoOfficialMetricsExtras.js';
 import { localeAmountNumber, parsePurchaseAmount } from './ytChatParse.js';
 import { JA_COMPOUND_COUNT_SOURCE, parseJaCompoundCount } from '../jaCompoundCount.js';
+import { safeSlice } from '../htmlText.js';
 
 const VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 // 「1万2345 回視聴」「1億2000万回視聴」。頭の「1万」や下の「2345」だけで読まない。
@@ -717,7 +718,7 @@ function commentRecordFromEntity(entity, nowMs) {
     replyLevel: Number.isFinite(replyLevel) && replyLevel > 0 ? Math.floor(replyLevel) : (parentYtCommentId(commentId) ? 1 : 0),
     postedAtMs: parseYtCommentPublishedAtMs(props.publishedTime, nowMs),
     // v0.1.2263: 本文も同じ記録から(DOM から読む ytVideoCommentsFromDom と同じ形にそろえる)
-    text: String(props.content?.content || '').replace(/\s+/g, ' ').trim().slice(0, 600),
+    text: safeSlice(String(props.content?.content || '').replace(/\s+/g, ' ').trim(), 600),
   };
 }
 
@@ -957,6 +958,12 @@ function ytCommentRowIsOtherVideo(el, videoId) {
 }
 
 /**
+ * 投稿者のハート。今の YouTube はどのコメントにも空の #creator-heart の枠を置くので、枠の中に描かれたハートの部品があるときだけ。
+ *   横の欄(ytVideoCommentAuthorsFromDom)とマーケHTML(ytVideoCommentThreadSnapshot.js)が同じものを使う。
+ */
+export const YT_CREATOR_HEART_SELECTOR = '#creator-heart ytd-creator-heart-renderer, ytd-creator-heart-renderer #creator-heart-button';
+
+/**
  * @param {any} root
  * @param {{ limit?: number, nowMs?: number, videoId?: string, start?: number, budget?: number, progress?: { next?: number, done?: boolean }, into?: Map<string, any> }} [opts]
  *   start/budget を渡すと、その範囲のスレッドだけ読む。into を渡すと、続きの回でも同じ人の件数を足す。
@@ -1021,7 +1028,7 @@ export function ytVideoCommentAuthorsFromDom(root, opts = {}) {
     const paid = parseYtPaidCommentAmount({ amount: String(paidEl?.textContent || '').trim() });
     const avatarUrl = ytCommentAvatarUrlFromEl(el);
     // v0.1.2263(Codex 監査): 空の #creator-heart の枠はハートではない。描かれたハートの部品があるときだけ。
-    const creatorHeart = Boolean(queryDeep(el, '#creator-heart ytd-creator-heart-renderer, ytd-creator-heart-renderer #creator-heart-button'));
+    const creatorHeart = Boolean(queryDeep(el, YT_CREATOR_HEART_SELECTOR));
     // 投稿者の返信は、返信の中の投稿者の印(creator 属性・channel-owner)だけ。ふつうの作者バッジ(アーティストなど)では返信扱いにしない。
     const replyHost = typeof el.closest === 'function' && !el.closest('ytd-comment-replies-renderer')
       ? (el.closest('ytd-comment-thread-renderer') || el) : null;
@@ -1297,7 +1304,7 @@ export function ytCommentExtrasFromViewModel(el, publishedText) {
   try {
     const body = queryDeep(el, '#content-text');
     const text = body ? textWithEmojiAlt(body).replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim() : '';
-    if (text) out.text = text.slice(0, YT_COMMENT_TEXT_MAX);
+    if (text) out.text = safeSlice(text, YT_COMMENT_TEXT_MAX);
     const timeText = String(publishedText || '').replace(/\s+/g, ' ').trim();
     if (timeText) out.timeText = timeText.replace(/\s*[（(](?:編集済み|edited)[）)]\s*/i, '').trim();
     if (/編集済み|edited/i.test(timeText)) out.edited = true;

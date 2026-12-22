@@ -12,6 +12,7 @@
  *   ・こちらから新しく取りに行かない。数字は作らない(無い項目は出さない)。
  *   ・ニコ動のコメントの投稿者 id はハッシュ(184 と同じ扱い)。画面に id の断片を出さない(AGENTS §3.5)ので、名前は「名無しさん」。
  */
+import { safeSlice } from '../htmlText.js';
 
 /** 属性に載せるコメントの上限(新しい順)。ページがすでに受け取った JSON の分だけ。新しい通信はしない。属性が大きくなりすぎないよう 2000 件まで。 */
 export const NICO_VIDEO_COMMENT_ROWS_CAP = 2000;
@@ -85,7 +86,7 @@ export function nicoVideoCommentRowsFromNvcommentJson(json, cap = NICO_VIDEO_COM
     const comments = Array.isArray(th?.comments) ? th.comments : [];
     for (const c of comments) {
       const userId = String(c?.userId || '').trim();
-      const text = String(c?.body ?? '').replace(/\s+/g, ' ').trim().slice(0, NICO_VIDEO_COMMENT_TEXT_MAX);
+      const text = safeSlice(String(c?.body ?? '').replace(/\s+/g, ' ').trim(), NICO_VIDEO_COMMENT_TEXT_MAX);
       if (!userId || !text) continue;
       const vpos = Number(c?.vposMs);
       out.push({
@@ -202,7 +203,7 @@ export function unpackNicoVideoCommentRows(raw) {
       out.push({
         no: Math.max(0, Math.floor(Number(r[0]) || 0)),
         userId,
-        text: text.slice(0, NICO_VIDEO_COMMENT_TEXT_MAX),
+        text: safeSlice(text, NICO_VIDEO_COMMENT_TEXT_MAX),
         vposMs: Number.isFinite(vpos) && vpos >= 0 ? Math.floor(vpos) : null,
         nicoru: Math.max(0, Math.floor(Number(r[3]) || 0)),
         postedAtMs: Math.max(0, Math.floor(Number(r[4]) || 0)),
@@ -342,11 +343,17 @@ export function nicoVideoPeopleAndComments(input) {
       ...(g.point > 0 ? { paid: `${g.point.toLocaleString('ja-JP')}pt` } : {}),
     });
   });
+  // 2026-12-22: 「この動画の貢献1位」と「最近の貢献」は枠の名前で、広告の回数ではない。同じ人が両方にいる
+  //   (広告した人が1人だけの動画など)ときは、ニコニ広告 1 件として1位の行だけ残す(2 件にしない)
+  /** @type {Set<string>} */
+  const adPeople = new Set();
   support.supporters.forEach((s) => {
     const id = personIdOf(s.userId) || `sup:${s.name}`;
+    const isAd = s.role === 'adTop' || s.role === 'adRecent';
+    if (isAd && adPeople.has(id)) return;
+    if (isAd) adPeople.add(id);
     const p = personOf(id, s.name, '');
     if (nowMs > 0) p.pageAgeMs = 0;
-    const isAd = s.role === 'adTop' || s.role === 'adRecent';
     if (isAd) adCount += 1;
     if (isAd) p.giftCount += 1;
     comments.push({

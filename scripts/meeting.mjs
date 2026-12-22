@@ -160,6 +160,9 @@ const MI = process.env.MISTRAL_API_KEY;
 // 月3,000回で、超えると課金ではなく 429 で止まる（manual.sakura.ad.jp/cloud/ai-engine/02-howto.html）。
 // "preview/" のモデルは予告なく変わる・終わるため、採用エントリには liveProbe を付ける。
 const SK = process.env.SAKURA_AI_ENGINE_TOKEN;
+// Kilo Gateway（OpenAI互換）。2026-12-22追加: ":free" / "-free" のモデルは鍵なしで呼べる（りんくのPCで実測）。
+// 鍵が無くても動くので requires は空。KILO_API_KEY があれば付ける（無料枠の上限が上がる）。
+const KL = process.env.KILO_API_KEY || '';
 // Cloudflare Workers AI（OpenAI互換）。トークン1つ＋アカウントID(公開情報)で叩ける無料枠。
 // 2026-06-27 実機確認: glm-5.2 / nemotron-3-120b / kimi-k2.7-code が 200＋本文で返ることを裏取り済み。
 // ★2026-09-16: Workers AI は **CF_WORKERS_AI_TOKEN を優先**する。
@@ -227,7 +230,8 @@ async function openaiChat(url, key, model, prompt, system = '', extra = {}, time
                             : [{ role: 'user', content: prompt }];
     const r = await fetch(url, {
       method: 'POST', signal: ctrl.signal,
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+      // 鍵なしで呼べる経路（Kilo の無料モデル）では Authorization を付けない（"Bearer " だけ送ると 401 になり得る）。
+      headers: { 'Content-Type': 'application/json', ...(key ? { 'Authorization': 'Bearer ' + key } : {}) },
       body: JSON.stringify({ model, messages, max_tokens: 1600, temperature: 0.6, ...extra })
     });
     const j = await r.json();
@@ -248,13 +252,18 @@ async function openaiChat(url, key, model, prompt, system = '', extra = {}, time
     //  9109字に膨らませていた。失敗(FAILED)として正直に数えれば、日報の成績にも出て撤去判断の材料になる。
     //  ★finish が 'stop' で本文が空のときは従来どおり reasoning を回答に使う（glm-4.7-flash 等が
     //  最終回答を reasoning フィールドに入れる型。2026-07-04 実機確認）。
+    // ★2026-12-22: 失敗の記録に「出力トークン数／上限」を足した。reasoning_len（返ってきた推論の字数）だけだと、
+    //  12/09 の cloudflare/gpt-oss-20b のように「推論88字なのに上限切れ」の原因（推論で使い切ったのか・
+    //  本文が別の欄に出て捨てられたのか）を後から判別できなかった。usage.completion_tokens は各社とも返す。
+    const outTok = j?.usage?.completion_tokens;
+    const tokNote = (outTok != null ? ' out_tokens=' + outTok : '') + ' max_tokens=' + (extra?.max_tokens ?? 1600);
     if (!msg?.content && reasoningText && finish === 'length') {
-      throw new Error('reasoning-only (finish=length): 推論で上限を使い切り最終回答なし (reasoning_len=' + String(reasoningText).length + ')');
+      throw new Error('reasoning-only (finish=length): 推論で上限を使い切り最終回答なし (reasoning_len=' + String(reasoningText).length + tokNote + ')');
     }
     // reasoning系モデル(glm-4.7-flash等)は content が null で reasoning フィールドに
     // 中身を返すことがある(2026-07-04 実機確認)。content優先だが、無ければreasoningで救う。
     const content = msg?.content || reasoningText || '';
-    if (!content) throw new Error('empty content (reasoning_len=' + String(msg?.reasoning_content || msg?.reasoning || '').length + ')');
+    if (!content) throw new Error('empty content (finish=' + finish + ' reasoning_len=' + String(msg?.reasoning_content || msg?.reasoning || '').length + tokNote + ')');
     return stripThinking(content);
   } finally { clearTimeout(timer); }
 }
@@ -344,6 +353,7 @@ const OR = 'https://openrouter.ai/api/v1/chat/completions';
 const SNV = 'https://api.sambanova.ai/v1/chat/completions';
 const MIS = 'https://api.mistral.ai/v1/chat/completions';
 const SAK = 'https://api.ai.sakura.ad.jp/v1/chat/completions';
+const KILO = 'https://api.kilo.ai/api/gateway/chat/completions';
 // Cloudflare Workers AI の OpenAI 互換エンドポイント（アカウントIDをパスに含む）。
 const CF_URL = CF_ACC ? `https://api.cloudflare.com/client/v4/accounts/${CF_ACC}/ai/v1/chat/completions` : '';
 // rawId = プロバイダ側の実モデルID（起動時ライブ実在チェックで /models と突き合わせる用。任意）。
@@ -384,6 +394,7 @@ const PROVIDER_RUN = {
   sambanova: (entry) => (p, s, o) => openaiChat(SNV, SN, entry.apiModel, p, s, outOpts(entry.opts, o), entry.timeoutMs || undefined),
   mistral: (entry) => (p, s, o) => openaiChat(MIS, MI, entry.apiModel, p, s, outOpts(entry.opts, o), entry.timeoutMs || undefined),
   sakura: (entry) => (p, s, o) => openaiChat(SAK, SK, entry.apiModel, p, s, outOpts(entry.opts, o), entry.timeoutMs || undefined),
+  kilo: (entry) => (p, s, o) => openaiChat(KILO, KL, entry.apiModel, p, s, outOpts(entry.opts, o), entry.timeoutMs || undefined),
 };
 // openaiChat/geminiChat の timeoutMs 既定引数を上書きしないよう、未指定時は
 // 呼び出し側の既定値に委ねる（下の runFor が entry.timeoutMs 未設定なら省略する）。
@@ -392,9 +403,9 @@ function runFor(entry) {
   if (!build) throw new Error(`unknown provider in council-lineup: ${entry.provider}`);
   if (!entry.timeoutMs) {
     // xxxChat の既定タイムアウトを使わせるため、明示引数を渡さない薄いラッパーにする。
-    if (entry.provider === 'groq' || entry.provider === 'nvidia' || entry.provider === 'cloudflare' || entry.provider === 'openrouter' || entry.provider === 'sambanova' || entry.provider === 'mistral' || entry.provider === 'sakura') {
-      const url = { groq: GROQ, nvidia: NV, cloudflare: CF_URL, openrouter: OR, sambanova: SNV, mistral: MIS, sakura: SAK }[entry.provider];
-      const key = { groq: G, nvidia: N, cloudflare: CF, openrouter: O, sambanova: SN, mistral: MI, sakura: SK }[entry.provider];
+    if (entry.provider === 'groq' || entry.provider === 'nvidia' || entry.provider === 'cloudflare' || entry.provider === 'openrouter' || entry.provider === 'sambanova' || entry.provider === 'mistral' || entry.provider === 'sakura' || entry.provider === 'kilo') {
+      const url = { groq: GROQ, nvidia: NV, cloudflare: CF_URL, openrouter: OR, sambanova: SNV, mistral: MIS, sakura: SAK, kilo: KILO }[entry.provider];
+      const key = { groq: G, nvidia: N, cloudflare: CF, openrouter: O, sambanova: SN, mistral: MI, sakura: SK, kilo: KL }[entry.provider];
       return (p, s, o) => openaiChat(url, key, entry.apiModel, p, s, outOpts(entry.opts, o));
     }
     if (entry.provider === 'gemini') return (p, s) => geminiChat(entry.apiModel, p, s);

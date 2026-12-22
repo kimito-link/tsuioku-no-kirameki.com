@@ -4,7 +4,7 @@
 //   今取れているもの: 返信先・👍 は YouTube の動画のコメントだけ。ギフトは「本文のあるコメントに付いたもの」だけ
 //   (YouTube のスーパーチャット・Twitch の Bits・Kick の Kicks・ツイキャス/ふわっち などの名前つきギフトに書かれた一言)。
 //   ギフトだけの行(本文が自動の「バラ ×3」など)は、もう別のギフトの行・ギフトの欄に出ているので重ねない。
-import { parseLikeText } from './likeText.js';
+import { likeCountLabel, parseLikeText } from './likeText.js';
 import { isYtGiftOnlyCommentRow } from './youtube/ytGiftOnlyRow.js';
 
 /**
@@ -69,13 +69,6 @@ export function parseGift(raw) {
   return { name, count: Number.isFinite(n) ? Math.min(GIFT_COUNT_MAX, Math.max(1, n)) : 1 };
 }
 
-/** @param {number} n */
-function likeText(n) {
-  if (n < 10000) return String(n);
-  const v = Math.floor(n / 1000) / 10;
-  return Number.isInteger(v) ? String(v) : v.toFixed(1);
-}
-
 /**
  * CommentMeta → 1 行の文字。返信先の名前は shortName で 1 回だけ短くする(二重に切らない)。
  * ギフトは giftHasMessage が true のときだけ(本文の無いギフトは別の行に出ている)。
@@ -89,7 +82,7 @@ export function commentMetaLine(meta) {
   const reply = shortName(m.replyToName);
   if (reply) parts.push(`↩ ${reply}`);
   const likes = m.likeCount;
-  if (typeof likes === 'number' && Number.isInteger(likes) && likes > 0) parts.push(`👍${likeText(likes)}${likes >= 10000 ? '万' : ''}`);
+  if (typeof likes === 'number' && Number.isInteger(likes) && likes > 0) parts.push(`👍${likeCountLabel(likes)}`);
   if (m.giftHasMessage === true && typeof m.giftName === 'string') {
     const name = m.giftName.replace(/\s+/g, ' ').trim();
     if (name) {

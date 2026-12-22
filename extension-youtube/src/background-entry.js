@@ -2136,7 +2136,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       const enrichedIncoming = [];
       for (const rawItem of incoming) {
         if (!rawItem || !rawItem.id) continue;
-        const voice = ytVoiceLruResolve(voiceLru, rawItem.channelId || rawItem.name || 'anonymous', settings.availableStyleIds, Date.now());
+        const voice = ytVoiceLruResolve(voiceLru, rawItem.channelId || rawItem.name || 'anonymous', settings.availableStyleIds, Date.now(), {
+          remember: rawItem.skipVoice !== true,
+        });
 
         enrichedIncoming.push({
           ...rawItem,

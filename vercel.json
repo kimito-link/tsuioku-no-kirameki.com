@@ -15,6 +15,10 @@
   "ignoreCommand": "node scripts/vercel-ignore-build.mjs --preview=on-request --base=master --only-project=prj_8C5sFELWuUsuYj8HEAAKSGCSKBXD,tsuioku-no-kirameki.com --filter=scripts/vercel-site-filter.mjs tsuioku-no-kirameki/ app/ api/ src/ extension/images/ package.json",
   "headers": [
     {
+      "source": "/update-notes.json",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    },
+    {
       "source": "/(.*)",
       "headers": [
         { "key": "X-Content-Type-Options", "value": "nosniff" },

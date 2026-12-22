@@ -12,7 +12,7 @@
     <link rel="icon" type="image/png" sizes="192x192" href="images/favicon-192.png">
 
 
-    <meta name="description" content="ニコ生・YouTube・Twitch・Kick・SHOWROOM・ふわっち・ミクチャ・TikTok LIVE・ツイキャス・ABEMA の10サービスに対応。応援コメントを取りこぼしにくく、あとから育つコメント記録へ。会場モード・OBS 透過のコメビュ・人ごとに違う声の読み上げ（VOICEVOX 連携）・マーケ分析レポートまで備えた Chrome 拡張（v0.1.2546）。">    <meta name="theme-color" content="#0a1228">
+    <meta name="description" content="ニコ生・YouTube・Twitch・Kick・SHOWROOM・ふわっち・ミクチャ・TikTok LIVE・ツイキャス・ABEMA の10サービスに対応。応援コメントを取りこぼしにくく、あとから育つコメント記録へ。会場モード・OBS 透過のコメビュ・人ごとに違う声の読み上げ（VOICEVOX 連携）・マーケ分析レポートまで備えた Chrome 拡張（v0.1.2552）。">    <meta name="theme-color" content="#0a1228">
 
     <link rel="manifest" href="site.webmanifest">
     <meta name="mobile-web-app-capable" content="yes">
@@ -27,7 +27,7 @@
     </script>
     <script type="application/ld+json">
 
-      {"@context":"https://schema.org","@type":"SoftwareApplication","name":"君斗りんくの追憶のきらめき","alternateName":"追憶のきらめき","operatingSystem":"Google Chrome","applicationCategory":"BrowserApplication","softwareVersion":"0.1.2546","url":"https://tsuioku-no-kirameki.com/","inLanguage":"ja-JP","description":"ニコ生・YouTube・Twitch・Kick・SHOWROOM・ふわっち・ミクチャ・TikTok LIVE・ツイキャス・ABEMA の10サービスで応援コメントを取りこぼしにくく記録する Chrome 拡張。会場モード・コメビュ（OBS 透過）・人ごとに違う声の読み上げ（VOICEVOX 連携）まで無料、配信後のマーケ分析レポート（サポーター）も搭載。","publisher":{"@type":"Organization","name":"Kimito-Link Project","url":"https://kimito-link.com/"},"offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"},"license":"https://opensource.org/licenses/MIT"}    </script>
+      {"@context":"https://schema.org","@type":"SoftwareApplication","name":"君斗りんくの追憶のきらめき","alternateName":"追憶のきらめき","operatingSystem":"Google Chrome","applicationCategory":"BrowserApplication","softwareVersion":"0.1.2552","url":"https://tsuioku-no-kirameki.com/","inLanguage":"ja-JP","description":"ニコ生・YouTube・Twitch・Kick・SHOWROOM・ふわっち・ミクチャ・TikTok LIVE・ツイキャス・ABEMA の10サービスで応援コメントを取りこぼしにくく記録する Chrome 拡張。会場モード・コメビュ（OBS 透過）・人ごとに違う声の読み上げ（VOICEVOX 連携）まで無料、配信後のマーケ分析レポート（サポーター）も搭載。","publisher":{"@type":"Organization","name":"Kimito-Link Project","url":"https://kimito-link.com/"},"offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"},"license":"https://opensource.org/licenses/MIT"}    </script>
 
 
     <meta property="og:type" content="website">
@@ -45,7 +45,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="君斗りんくの追憶のきらめき ― 取りこぼしにくく、あとから育つコメント記録へ">
 
-    <meta name="twitter:description" content="10の配信サービスに対応。応援コメントを取りこぼしにくく、あとから育つ記録へ。ライブ会場モード + OBS 透過コメビュ + VOICEVOX 読み上げ + マーケ分析（v0.1.2546）。">
+    <meta name="twitter:description" content="10の配信サービスに対応。応援コメントを取りこぼしにくく、あとから育つ記録へ。ライブ会場モード + OBS 透過コメビュ + VOICEVOX 読み上げ + マーケ分析（v0.1.2552）。">
 
     <meta name="twitter:image" content="https://tsuioku-no-kirameki.com/images/og-image.png">
     <meta name="twitter:image:alt" content="追憶のきらめき ― 流れ星みたいに消えていくコメントを、星座みたいに、つながりが残る世界へ。">
@@ -5775,6 +5775,15 @@
       .lp-fx-more-head{margin:clamp(24px,4vw,40px) 0 12px;font-size:clamp(1.15rem,2.8vw,1.4rem)}
       .lp-fx-more{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
       .lp-fx-more img{object-fit:contain;max-height:220px;background:none}
+      #lp-sb-ext :is(h2,h3){word-break:auto-phrase;text-wrap:balance}
+      #lp-sb-ext .lp-fx-row + .lp-fx-row{margin-top:16px}
+      .lp-ext-table{width:100%;margin-top:16px;border-collapse:collapse;table-layout:fixed;background:rgb(255 252 247 / 94%);border:1px solid var(--line);font-size:.95rem;line-height:1.7}
+      .lp-ext-table th,.lp-ext-table td{padding:12px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;color:var(--ink)}
+      .lp-ext-table thead th{background:#fff6e4;font-size:1rem;line-height:1.5}
+      .lp-ext-table tr > :first-child{width:9em;color:var(--text-secondary);font-size:.86rem}
+      .lp-ext-table a,.lp-ext-together a{color:#2f6688}
+      .lp-ext-together{margin:14px 0 0;line-height:1.8;color:var(--text-secondary)}
+      @media (width <= 600px){.lp-ext-table{font-size:.86rem}.lp-ext-table th,.lp-ext-table td{padding:10px 8px}.lp-ext-table thead th{font-size:.88rem}.lp-ext-table tr > :first-child{width:5.4em;font-size:.8rem}}
       .lp-sb-shot{margin:0}
       .lp-sb-shot video{display:block;width:100%;height:auto;border-radius:14px;border:1px solid rgb(0 0 0 / 12%);background:#111}
       .lp-sb-shot figcaption{margin-top:8px;font-size:.84rem;color:var(--text-secondary);line-height:1.6}
@@ -5957,6 +5966,38 @@
             </div>
           </section>
 
+          <!-- 載せるのは公開中の版で動くものだけ。アプリでできることが増えたら、表のアプリの列を直す。画像は scripts/lp-shots-inpage.mjs で撮る。 -->
+          <section class="lp-sb-sec" id="lp-sb-ext" aria-labelledby="lp-sb-ext-heading" data-lp-feature="sb-ext">
+            <h2 id="lp-sb-ext-heading">PC の Chrome 拡張だからできること</h2>
+            <p class="lp-sb-sub">スマホのアプリだけでもニコ生の応援は見られます。PC に拡張を入れると、いつもの配信ページがそのまま会場になります。</p>
+            <article class="lp-fx-row">
+              <div>
+                <h3>配信を見ているページの中に会場が開く</h3>
+                <p>配信の映像の上に会場が重なり、来てくれた人の席と応援の順位が出ます。コメントもここから送れます。画面を切り替える必要はありません。</p>
+                <p>会場は別ウィンドウにも出せます。</p>
+              </div>
+              <img src="images/lp/feature-inpage.webp" width="1280" height="744" alt="配信ページの映像の下半分に会場が重なっている画面。応援者トップと、来てくれた32人の席、コメントを送る欄が並んでいる" loading="lazy" decoding="async">
+            </article>
+            <article class="lp-fx-row">
+              <div>
+                <h3>配信の横に順位と場の空気を出しておける（POP モード）</h3>
+                <p>会場を開かずに、応援の順位・いまの話題・場の空気を配信ページの横の欄に並べておけます。映像を隠さないので、配信をじっくり見たいときに向いています。</p>
+              </div>
+              <img src="images/lp/feature-pop.webp" width="816" height="1016" alt="POP モードの画面。いまの話題、場の空気のゲージ、応援の順位が上から並んでいる" loading="lazy" decoding="async">
+            </article>
+            <table class="lp-ext-table">
+              <thead><tr><td></td><th scope="col">スマホのアプリ</th><th scope="col">PC の Chrome 拡張</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">始め方</th><td>放送の URL を貼る</td><td>配信ページを開く</td></tr>
+                <tr><th scope="row">対応</th><td>ニコニコ生放送</td><td><a href="#supported-platforms">対応10サービス</a></td></tr>
+                <tr><th scope="row">内容</th><td>応援している人の顔ぶれと順位</td><td>顔ぶれと順位に加えて、全員のコメント・場の空気・人ごとの声</td></tr>
+                <tr><th scope="row">見る場所</th><td>どこでもスマホの画面で</td><td>配信ページの中の会場・横の POP モード・OBS の配信画面</td></tr>
+                <tr><th scope="row">終了後</th><td>最後の順位表を見る</td><td>保存したコメントとギフトを何度でも見返す</td></tr>
+              </tbody>
+            </table>
+            <p class="lp-ext-together">両方いっしょにも使えます。ニコ生では、拡張の「スマホで見る」をオンにすると、PC に届いたコメントと応援者の並びをスマホでも見られます。<a href="#smartphone">スマホについて見る</a></p>
+          </section>
+
           <section class="lp-sb-sec" id="lp-sb-new" aria-labelledby="lp-sb-new-heading" data-lp-feature="sb-new">
             <h2 id="lp-sb-new-heading">最近できるようになったこと</h2>
             <p class="lp-sb-sub">配信しているその場で効くものを中心に、毎日少しずつ良くしています。</p>
@@ -6034,7 +6075,7 @@
             </details>
             <details>
               <summary>スマホだけでも使えますか？</summary>
-              <p>Android アプリ「追憶のきらめき ライブビュー」を Google Play で配信中です。iPhone 版は準備中で、それまではスマホのブラウザで同じ画面を開けます。<a href="#smartphone">スマホについて見る</a></p>
+              <p>Android アプリ「追憶のきらめき ライブビュー」を Google Play で配信中です。iPhone 版は準備中で、それまではスマホのブラウザで同じ画面を開けます。<a href="#lp-sb-ext">PC の拡張との違いを見る</a></p>
             </details>
           </section>
 
@@ -6763,7 +6804,7 @@
 
 
 
-      <section class="section" id="lp-whats-new" aria-labelledby="lp-whats-new-heading" data-whats-new-version="0.1.2546">
+      <section class="section" id="lp-whats-new" aria-labelledby="lp-whats-new-heading" data-whats-new-version="0.1.2552">
 
         <div class="shell">
           <div class="board lp-whats-new-box">
@@ -6771,17 +6812,25 @@
               <h2 id="lp-whats-new-heading">この版で変わったこと</h2>
               <p class="lp-whats-new-box__lead">
 
-                <a class="lp-whats-new-box__ver" href="/changelog.html#v0.1.2546"><strong>v0.1.2546</strong></a>
-                <span data-whats-new-summary>「1億2345回」や兆の付く数を正しく読むようにしました</span>
+                <a class="lp-whats-new-box__ver" href="/changelog.html#v0.1.2552"><strong>v0.1.2552</strong></a>
+                <span data-whats-new-summary>前回の配信の来場者数をレポートと同じ数にします</span>
               </p>
             </div>
                                     <ul class="lp-whats-new-box__items" data-whats-new-items>
-              <li>YouTube の「1億2345 回視聴」のように万の位が 0 の数を、下の「2345」だけで読んで 2345 回と記録していたのを、1億2345 回と読むようにしました</li>
-              <li>「1兆2000億」「3兆」のように兆の付く数を、頭の「1」や「3」だけで読まないようにしました。登録者数として大きすぎる数は、下の位で読み直さずに記録しません</li>
-              <li>YouTube の「2.3億 回視聴」「1.13万 回視聴」「8.2M views」のような小数の再生数を、229,999,999 回・11,299 回・8,199,999 回と 1 少なく記録していたのを、230,000,000 回・11,300 回・8,200,000 回と読むようにしました</li>
+              <li>ポップアップの「前回の配信」の来場者数が、最後の記録の数(終わった後に下がった数や取得不可)のままで、HTMLレポートやメディアキットの来場と食い違っていたのを、同じ配信で記録した一番大きい数にしました</li>
+              <li>同じカードの本家コメント数も、最後の記録ではなく、その配信で記録した一番大きい数を出すようにしました</li>
+              <li>YouTube の動画で、いいねが1万を超えるコメントの人が、応援者トップから落ちることがあったのを直しました</li>
+              <li>顔の下のいいねの数も、1万を超える人で出るようになりました</li>
+              <li>会場を開いたときや別の配信に移ったときに、それまでのギフトの合計が大きな1回のギフトとして飛ばなくなりました。開いた後に投げられたギフトは今までどおり飛びます。</li>
             </ul>
             <p class="lp-whats-new-recent-lead">直近の版</p>
             <ul class="lp-whats-new-recent">
+              <li data-whats-new-recent="0.1.2551"><a href="/changelog.html#v0.1.2551"><strong>v0.1.2551</strong></a> 横の欄をどこからでも一番上へ戻せます</li>
+              <li data-whats-new-recent="0.1.2550"><a href="/changelog.html#v0.1.2550"><strong>v0.1.2550</strong></a> 過去コメントの取り込みが早く終わります</li>
+              <li data-whats-new-recent="0.1.2549"><a href="/changelog.html#v0.1.2549"><strong>v0.1.2549</strong></a> ランキングでアイコン未設定の人も本家と同じ顔に</li>
+              <li data-whats-new-recent="0.1.2548"><a href="/changelog.html#v0.1.2548"><strong>v0.1.2548</strong></a> 長いコメントの絵文字が化けないようにしました</li>
+              <li data-whats-new-recent="0.1.2547"><a href="/changelog.html#v0.1.2547"><strong>v0.1.2547</strong></a> 新しい版が届いたら知らせ、ボタンで更新できます</li>
+              <li data-whats-new-recent="0.1.2546"><a href="/changelog.html#v0.1.2546"><strong>v0.1.2546</strong></a> 「1億2345回」や兆の付く数を正しく読むようにしました</li>
               <li data-whats-new-recent="0.1.2545"><a href="/changelog.html#v0.1.2545"><strong>v0.1.2545</strong></a> 送信まわりのボタンの文字を読みやすくしました</li>
               <li data-whats-new-recent="0.1.2544"><a href="/changelog.html#v0.1.2544"><strong>v0.1.2544</strong></a> 「1」「2」で答えた人数をその場で数えます</li>
               <li data-whats-new-recent="0.1.2543"><a href="/changelog.html#v0.1.2543"><strong>v0.1.2543</strong></a> マーケHTMLのフォロワーの呼び方をサービスに合わせました</li>
@@ -6898,12 +6947,6 @@
               <li data-whats-new-recent="0.1.2432"><a href="/changelog.html#v0.1.2432"><strong>v0.1.2432</strong></a> コメンターが多い記録でもフォロー分析が出る</li>
               <li data-whats-new-recent="0.1.2431"><a href="/changelog.html#v0.1.2431"><strong>v0.1.2431</strong></a> 狭い窓・低い窓でも会場が重ならず席が見えます</li>
               <li data-whats-new-recent="0.1.2430"><a href="/changelog.html#v0.1.2430"><strong>v0.1.2430</strong></a> 大量コメントの枠でもマーケ分析の山が出る</li>
-              <li data-whats-new-recent="0.1.2429"><a href="/changelog.html#v0.1.2429"><strong>v0.1.2429</strong></a> ギフト記録の古さを時間・日でも表示</li>
-              <li data-whats-new-recent="0.1.2428"><a href="/changelog.html#v0.1.2428"><strong>v0.1.2428</strong></a> コメントの多い配信で横の欄が軽くなりました</li>
-              <li data-whats-new-recent="0.1.2427"><a href="/changelog.html#v0.1.2427"><strong>v0.1.2427</strong></a> ABEMAで同じ人の短いコメントが消えるのを直した</li>
-              <li data-whats-new-recent="0.1.2426"><a href="/changelog.html#v0.1.2426"><strong>v0.1.2426</strong></a> 録画のマーケのボタンが点滅しなくなりました</li>
-              <li data-whats-new-recent="0.1.2425"><a href="/changelog.html#v0.1.2425"><strong>v0.1.2425</strong></a> 録画のマーケ分析が、そのサービスの言葉で出ます</li>
-              <li data-whats-new-recent="0.1.2424"><a href="/changelog.html#v0.1.2424"><strong>v0.1.2424</strong></a> 録画を開いた横の欄が、そのサービスの見出しで出ます</li>
             </ul>
             <p class="lp-whats-new-all"><a href="/changelog.html">すべての版の更新履歴を見る</a>（版番号ごとに決まった場所があります）</p>
           </div>
@@ -11366,7 +11409,7 @@
 
     <script src="assets/js/app-store-badges.js"></script>
 
-    <script src="assets/js/site-chrome-lp.js" data-part="footer" data-base="" data-version="0.1.2546"></script>
+    <script src="assets/js/site-chrome-lp.js" data-part="footer" data-base="" data-version="0.1.2552"></script>
 
     <button type="button" id="lp-bgm-toggle" aria-label="音を再生">&#9835;</button>
 
