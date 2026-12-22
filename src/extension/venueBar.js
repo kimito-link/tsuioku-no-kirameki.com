@@ -7305,6 +7305,7 @@ export function mountVenueBarButton(options = {}) {
       startSpeechPolling();
     } else {
       venuePaint.cancel();
+      headerFold.setOpen(false);
       setTucked(false); // v0.1.1654: 閉じたらしまい状態も解除(開き直しは必ず通常状態から)
       // v0.1.1645: 会場を閉じたらパネル・ホバーカードも閉じる(以前は開いたまま残り、再オープンで復活した)。
       try {

@@ -210,6 +210,10 @@ test('「ほか」を開いても席の場所は残り、会場を開き直す�
     }
   }
   expect(problems).toEqual([]);
+  // 再読み込みせず、閉じるボタンで閉じて開き直しても同じ
+  await page.locator('.nlsb-header .nlsb-close-btn').click();
+  await openInlineVenue(page);
+  await expect(page.locator('.nlsb-seating')).not.toHaveClass(/is-extras-open/);
 });
 
 // 2026-12-22 りんく「POPもひらいたとき、会場の実なども見やすさを調整したほうがいいかも?」
