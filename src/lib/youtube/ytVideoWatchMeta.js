@@ -115,6 +115,8 @@ export function isYtWatchOrShortsUrl(rawUrl) {
 /**
  * 「N 回視聴」「1.2万回視聴」「1.5M views」など、総再生の表示文から数を取る。
  * 「N 人が視聴中」「N watching」は同時視聴なので捨てる。
+ * 小数に単位を掛けた数は四捨五入する(切り捨てると「2.3億」が 229,999,999、「1.13万」が 11,299 になる。
+ * parseCompactMetricCount と同じ読み方)。
  * @param {unknown} raw
  * @returns {number | null}
  */
@@ -130,12 +132,12 @@ export function parseYtViewCountFromText(raw) {
   const jaMan = text.match(/([\d.,]+)\s*万\s*回/);
   if (jaMan) {
     const n = Number(String(jaMan[1]).replace(/,/g, ''));
-    if (Number.isFinite(n) && n >= 0) return Math.floor(n * 10000);
+    if (Number.isFinite(n) && n >= 0) return Math.round(n * 10000);
   }
   const jaOku = text.match(/([\d.,]+)\s*億\s*回/);
   if (jaOku) {
     const n = Number(String(jaOku[1]).replace(/,/g, ''));
-    if (Number.isFinite(n) && n >= 0) return Math.floor(n * 100000000);
+    if (Number.isFinite(n) && n >= 0) return Math.round(n * 100000000);
   }
   const jaPlain = text.match(/([\d,]+)\s*回視聴/);
   if (jaPlain) {
@@ -146,7 +148,7 @@ export function parseYtViewCountFromText(raw) {
   if (enMul) {
     const n = Number(String(enMul[1]).replace(/,/g, ''));
     const mul = { K: 1e3, M: 1e6, B: 1e9 }[String(enMul[2]).toUpperCase()] || 1;
-    if (Number.isFinite(n) && n >= 0) return Math.floor(n * mul);
+    if (Number.isFinite(n) && n >= 0) return Math.round(n * mul);
   }
   const enPlain = text.match(/([\d,]+)\s*views/i);
   if (enPlain) {
