@@ -65,18 +65,26 @@ testWithRealWindow('会場を窓の外(ほかのモニター)まで引っぱっ�
   await openInlineVenue(page);
   const grip = page.locator('.nlsb-move-grip');
   const hint = page.locator('.nlsb-move-out-hint');
-  // 開いた直後は中身が入って持ち手が数px動く。止まってからつかむ
-  let b = await grip.boundingBox();
-  await expect.poll(async () => {
-    const prev = b;
-    b = await grip.boundingBox();
-    return b.x === prev.x && b.y === prev.y;
-  }, { intervals: [300], message: '持ち手の位置が止まる' }).toBe(true);
-  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(b.x + 100, b.y + 50, { steps: 5 });
-  // つかめていないときは、案内の文言ではなくここで落ちる
-  await expect.poll(() => page.locator('.nlsb-seating').evaluate((el) => el.style.translate), { message: '会場をつかめて、いっしょに動く' }).not.toBe('');
+  // 開いた直後は中身が入って持ち手が動く(遅い PC では止まったと見えたあとにも動く)。人と同じで、つかみ損ねたら離して持ち手を探し直す。
+  //   損ねた訳(押した点に何があったか・窓の幅)は落ちたときの文に出す
+  await expect(async () => {
+    const b = await grip.boundingBox();
+    const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(b.x + 100, b.y + 50, { steps: 5 });
+    const seen = await page.evaluate(([px, py]) => {
+      const g = document.querySelector('.nlsb-move-grip').getBoundingClientRect();
+      return {
+        moved: document.querySelector('.nlsb-seating').style.translate,
+        under: String(document.elementFromPoint(px, py)?.className),
+        grip: [g.x, g.y, g.width, g.height].map(Math.round),
+        view: [innerWidth, innerHeight]
+      };
+    }, [x, y]);
+    if (!seen.moved) await page.mouse.up();
+    expect(seen.moved, `会場をつかめて、いっしょに動く 押した点 ${Math.round(x)},${Math.round(y)} ${JSON.stringify(seen)}`).not.toBe('');
+  }).toPass({ timeout: 15_000 });
   await page.mouse.move(900, 250, { steps: 10 }); // 窓の右の外
   await expect(hint).toHaveText('↗ ここで離すと、この場所に別ウィンドウで出ます');
   await page.screenshot({ path: test.info().outputPath('venue-drop-hint.png') });

@@ -22,6 +22,15 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2551',
+    date: '2026-12-22',
+    summary: '横の欄をどこからでも一番上へ戻せます',
+    items: Object.freeze([
+      '横の欄を下へ進めると、右下に「TOPへ」が出るようになりました。押すと一番上へ戻ります',
+      '押すと画面の外へ流れて使えなくなっていた「ゆっくり上へ」「ゆっくり下へ」をなくし、操作の列を1行にしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2550',
     date: '2026-12-22',
     summary: '過去コメントの取り込みが早く終わります',
@@ -265,15 +274,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       'どのサービスでも公式の入力欄が出るのを待ちます。Kick と Twitch では、入力中に欄が作り直されたときも新しい欄を探して入力し直します',
       '公式の欄が隠れているときは「公式の入力欄が隠れていて文字を入れられませんでした」と理由を分けて出します',
       '配信者カードに公式のフォロワー・登録者・サポーター数が表示されます',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2531',
-    date: '2026-12-19',
-    summary: '会場fallbackでもギフト・広告の応援者を表示',
-    platforms: Object.freeze(['niconico']),
-    items: Object.freeze([
-      'パネルの鏡がないときも記録済みギフト・公式ギフト順位・広告順位から応援者を会場に表示します',
     ]),
   })
 ]);
