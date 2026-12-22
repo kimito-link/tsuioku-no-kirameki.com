@@ -45,6 +45,13 @@ export const NDGR_FOLLOW_MAX_FAILS = 5;
 export const NDGR_FOLLOW_PAST_LAG_SEC = 104;
 /** 1つの segment の長さ。next からこれだけ戻った時刻より前のコメントを「開く前」とする(端末の時計に頼らない)。 */
 const SEGMENT_SEC = 16;
+/**
+ * 次の view を、next から何秒手前で頼むか(= 最後の segment の真ん中)。
+ *   view の応答には segment が2本(計32秒ぶん)入り、2本目の半ばまで返らない。next どおりに頼むと1本目を知るのが
+ *   終わったあとになり、8秒と24秒の交互に届く(2026-12-22 実測)。1本ずつ重ねて頼めば、どの segment も終わる前に
+ *   読みに行けて、約16秒ごとに届く。重なった segment は seen が1回にする。
+ */
+const VIEW_OVERLAP_SEC = SEGMENT_SEC / 2;
 /** 覚えておく segment の数(同じ segment を2回読まない)。 */
 const SEEN_MAX = 200;
 
@@ -217,7 +224,7 @@ function viewAt(viewUri, at) {
 }
 
 /**
- * view を next.at で辿り、新しい segment を読んでコメントを渡し続ける。止まるまで resolve しない。
+ * view を next.at の少し手前で重ねながら辿り、新しい segment を読んでコメントを渡し続ける。止まるまで resolve しない。
  *   onPast があれば、少し戻った所から追い、開く前の分だけ別に渡す(読み上げや吹き出しに混ぜないため)。
  *
  * @param {{
@@ -315,7 +322,7 @@ export async function followNdgrLive(opts) {
     }
     if (liveAt && nextAt <= Number(at)) nextAt = liveAt;
     if (nextAt >= liveAt) liveAt = 0;
-    if (nextAt > 0) at = nextAt;
+    if (nextAt > 0) at = nextAt - VIEW_OVERLAP_SEC > Number(at) ? nextAt - VIEW_OVERLAP_SEC : nextAt;
     else await sleep(NDGR_FOLLOW_RETRY_MS);
   }
   return 'aborted';

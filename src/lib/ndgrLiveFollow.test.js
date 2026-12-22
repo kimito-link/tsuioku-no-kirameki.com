@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi as vitest, afterEach } from 'vitest';
 import {
   readNdgrViewEntry,
   readNdgrViewNav,
@@ -100,6 +100,9 @@ describe('ndgrCommentsFromSegment / ndgrMessageAtMs', () => {
   });
 });
 
+/** at を含む view(views の数字は区切りの時刻。追う側は次の区切りの少し手前で頼む)。 */
+const viewKey = (views, at) => (views[at] ? at : Object.keys(views).find((k) => Number(k) >= Number(at)));
+
 /** 偽のニコ生: view は at ごとに segment と next を返し、segment は決まったコメントを返す。 */
 function fakeServer({ views, segments, statuses = {} }) {
   const calls = [];
@@ -108,7 +111,8 @@ function fakeServer({ views, segments, statuses = {} }) {
     if (statuses[url]) return { status: statuses[url], bytes: new Uint8Array() };
     if (url.includes('/data/segment/')) return { status: 200, bytes: segments[url] || new Uint8Array() };
     const at = new URL(url).searchParams.get('at');
-    return views[at] ? { status: 200, bytes: views[at] } : { status: 200, bytes: viewBytes(nextEntry(Number(at) || 1)) };
+    const key = viewKey(views, at);
+    return key ? { status: 200, bytes: views[key] } : { status: 200, bytes: viewBytes(nextEntry(Number(at) || 1)) };
   };
   return { fetchBytes, calls };
 }
@@ -130,7 +134,7 @@ describe('followNdgrLive', () => {
     const r = await followNdgrLive({
       viewUri: 'https://mpn.live.nicovideo.jp/api/view/v4/abc',
       fetchBytes: async (u) => {
-        if (u.endsWith('at=132')) {
+        if (Number(u.split('at=')[1]) > 116) {
           await new Promise((res) => setTimeout(res, 0)); // 読みかけの segment が終わってから止める
           ac.abort();
         }
@@ -156,8 +160,8 @@ describe('followNdgrLive', () => {
       viewUri: 'https://mpn.live.nicovideo.jp/api/view/v4/abc',
       fetchBytes: async (u) => {
         const at = u.split('at=')[1];
-        if (slow[at]) await slow[at](past);
-        if (at === '232') {
+        await slow[viewKey(views, at)]?.(past);
+        if (Number(at) > 200) {
           await new Promise((res) => setTimeout(res, 5));
           ac.abort();
         }
@@ -200,6 +204,44 @@ describe('followNdgrLive', () => {
     const missing = await withPast(live, PAST_SEGMENTS, { statuses: { 'https://mpn.live.nicovideo.jp/api/view/v4/abc?at=96': 404 } });
     const stuck = await withPast({ ...live, 96: viewBytes(nextEntry(96)) }, PAST_SEGMENTS);
     for (const r of [missing, stuck]) expect(r.live).toEqual(['いまの話']);
+  });
+
+  describe('本物と同じ間合いのニコ生(1本16秒・view は2本目の半ばまで返らない・segment は終わるまで読めない)', () => {
+    afterEach(() => vitest.useRealTimers());
+
+    it('★どの segment も終わった時に1回ずつ届く(8秒と24秒の交互にならない)', async () => {
+      const START = 1_761_000_000;
+      vitest.useFakeTimers({ now: (START + 5) * 1000 });
+      const until = (sec) => new Promise((r) => setTimeout(r, Math.max(0, sec * 1000 - Date.now())));
+      const ac = new AbortController();
+      const reads = [];
+      const got = [];
+      const done = followNdgrLive({
+        viewUri: 'https://mpn.live.nicovideo.jp/api/view/v4/abc',
+        fetchBytes: async (u) => {
+          const k = Number(u.match(/\/s(\d+)$/)?.[1]);
+          if (k) {
+            reads.push(k);
+            await until(START + (k - 1000 + 1) * 16);
+            return { status: 200, bytes: new Uint8Array(chatMessage({ no: k, text: `${k}`, atMs: (START + (k - 1000) * 16 + 1) * 1000 })) };
+          }
+          const at = u.split('at=')[1];
+          if (at === 'now') return { status: 200, bytes: viewBytes(nextEntry(START + 14)) };
+          const i = Math.floor((Number(at) - START) / 16);
+          await until(START + (i + 1) * 16 + 8.5);
+          return { status: 200, bytes: viewBytes(segmentEntry(1000 + i, START + i * 16), segmentEntry(1001 + i, START + (i + 1) * 16), nextEntry(START + (i + 2) * 16)) };
+        },
+        onComments: () => got.push(Math.round(Date.now() / 1000) - START),
+        onPast: () => {},
+        signal: ac.signal
+      });
+      await vitest.advanceTimersByTimeAsync(100_000);
+      expect(got).toEqual([16, 32, 48, 64, 80, 96]);
+      expect(new Set(reads).size).toBe(reads.length);
+      ac.abort();
+      await vitest.advanceTimersByTimeAsync(40_000);
+      expect(await done).toBe('aborted');
+    });
   });
 
   it('429 が続いたら間を空けてからあきらめる(叩き続けない)', async () => {
