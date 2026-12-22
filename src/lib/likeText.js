@@ -50,3 +50,37 @@ export function parseLikeText(text) {
   const value = Number((BigInt(digits) * multiplier) / 10n ** BigInt(fracPart.length));
   return { value, exact: m[3] === undefined, state: value === 0 ? 'zero' : 'ok' };
 }
+
+/**
+ * コメント 1 件のいいねの数。likeCount が無ければ表示の文字(likes)を読む。どちらも分からなければ null(0 と混ぜない)。
+ *   YouTube は 1 万以上を「1.3万」と丸めて送るので likeCount が入らない。likeCount だけを足すと、いちばん人気の人が 0 になる。
+ * @param {any} c
+ * @returns {number | null}
+ */
+export function commentLikeCount(c) {
+  const raw = c?.likeCount;
+  if (raw != null && String(raw).trim() !== '') {
+    const n = Number(raw);
+    if (Number.isFinite(n) && n >= 0) return Math.floor(n);
+  }
+  return parseLikeText(c?.likes).value;
+}
+
+/**
+ * コメントの並びのいいねの合計。1 件も数が分からなければ null。
+ * @param {any} comments
+ * @returns {number | null}
+ */
+export function sumCommentLikes(comments) {
+  const known = (Array.isArray(comments) ? comments : []).map(commentLikeCount).filter((n) => n != null);
+  return known.length ? known.reduce((/** @type {number} */ a, b) => a + Number(b), 0) : null;
+}
+
+/**
+ * 札に出す短い数。1 万以上は「1.3万」(丸めた数を 13000 と正確そうに見せない・狭い札からはみ出さない)。
+ * @param {number} n
+ * @returns {string}
+ */
+export function likeCountLabel(n) {
+  return n < 10000 ? String(n) : `${Math.floor(n / 1000) / 10}万`;
+}

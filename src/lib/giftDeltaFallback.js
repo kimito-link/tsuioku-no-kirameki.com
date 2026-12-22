@@ -10,7 +10,9 @@
  *   memory/handoff_2026-06-16_gift_throw_and_voice.md)。
  *
  * 設計(帳簿方式・決定論):
- *   state = { lastAggregate, accountedPoints, synthesizedPoints, lastRealEventAt, liveId }
+ *   state = { lastAggregate, accountedPoints, synthesizedPoints, lastRealEventAt, liveId, baselineUntil }
+ *   - 会場を開いてから GIFT_DELTA_BASELINE_MS の間に届いた合計は、開く前に投げられた分なので
+ *     説明済みにする(イベントにしない)。その後に増えた分だけを合成する。
  *   - accountedPoints: 個別イベント検知(本物)で「説明済み」のpt累計(呼び出し元が加算)。
  *   - synthesizedPoints: このモジュールがデルタ合成で「説明済み」にしたpt累計。
  *   - unaccounted = aggregate - accounted - synthesized。閾値以上なら1イベントを合成し、
@@ -45,23 +47,36 @@ export const GIFT_DELTA_MIN_POINTS = 1;
 export const GIFT_DELTA_DEBOUNCE_MS = 60_000;
 
 /**
+ * 会場を開いてから、届いた合計を「開く前の分」とみなす時間。保存に残った古い合計のあとに、
+ * ページを開いた時点の本当の合計が数十秒遅れて届くことがある(2026-12-22 実測で最大約55秒)。
+ */
+export const GIFT_DELTA_BASELINE_MS = 60_000;
+
+/**
  * @typedef {{
  *   lastAggregate: number,
  *   accountedPoints: number,
  *   synthesizedPoints: number,
  *   lastRealEventAt: number,
- *   liveId: string
+ *   liveId: string,
+ *   baselineUntil: number
  * }} GiftDeltaState
  */
 
-/** 初期 state。 @param {string} [liveId] @returns {GiftDeltaState} */
-export function makeInitialGiftDeltaState(liveId = '') {
+/**
+ * 初期 state。
+ * @param {string} [liveId]
+ * @param {number} [openedAt] 会場を開いた時刻。渡すと GIFT_DELTA_BASELINE_MS の間の合計を開く前の分とみなす
+ * @returns {GiftDeltaState}
+ */
+export function makeInitialGiftDeltaState(liveId = '', openedAt = 0) {
   return {
     lastAggregate: 0,
     accountedPoints: 0,
     synthesizedPoints: 0,
     lastRealEventAt: 0,
-    liveId: String(liveId || '')
+    liveId: String(liveId || ''),
+    baselineUntil: openedAt > 0 ? openedAt + GIFT_DELTA_BASELINE_MS : 0
   };
 }
 
@@ -102,7 +117,8 @@ function normalizeState(prev) {
     accountedPoints: Math.max(0, Number(p?.accountedPoints) || 0),
     synthesizedPoints: Math.max(0, Number(p?.synthesizedPoints) || 0),
     lastRealEventAt: Math.max(0, Number(p?.lastRealEventAt) || 0),
-    liveId: String(p?.liveId || '')
+    liveId: String(p?.liveId || ''),
+    baselineUntil: Math.max(0, Number(p?.baselineUntil) || 0)
   };
 }
 
@@ -132,9 +148,9 @@ export function computeGiftDelta(state, aggregatePoints, nowMs, opts = {}) {
 
   // liveId 切替: 帳簿を配信ごとに分離(前配信の累計を引き継がない)。
   if (liveId && s.liveId && s.liveId !== liveId) {
-    s = makeInitialGiftDeltaState(liveId);
+    s = makeInitialGiftDeltaState(liveId, now);
   } else if (liveId && !s.liveId) {
-    s = { ...s, liveId };
+    s = { ...s, liveId, baselineUntil: now + GIFT_DELTA_BASELINE_MS };
   }
 
   // 2026-07-16: 上流(NDGR protobufデコード)のパース位置ずれで巨大なゴミ値が届く経路が
@@ -154,6 +170,11 @@ export function computeGiftDelta(state, aggregatePoints, nowMs, opts = {}) {
   // lastAggregate も動かさない(単調前進の帳簿を保つ)。
   if (aggregate < s.lastAggregate) {
     return { events: [], nextState: s };
+  }
+
+  if (now < s.baselineUntil) {
+    const synthesizedPoints = Math.max(s.synthesizedPoints, aggregate - s.accountedPoints);
+    return { events: [], nextState: { ...s, lastAggregate: aggregate, synthesizedPoints } };
   }
 
   const nextState = { ...s, lastAggregate: aggregate };

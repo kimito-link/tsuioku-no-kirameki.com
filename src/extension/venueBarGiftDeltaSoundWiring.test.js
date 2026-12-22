@@ -40,6 +40,11 @@ describe('v0.1.1095: デルタ補完ギフトの scheduleGiftSound 配線(handle
   //   実際に「検知1→演出1✅→音0」の実害が確認され模範側へ揃えた(下のdescribeブロック参照)。
   const referenceFn = extractFunctionBody(src, 'const maybeThrowGiftFromSpeech = (speech)');
 
+  it('会場を開いた・配信を移ったときに、ギフトの合計の基準を取り直す', () => {
+    const reset = extractFunctionBody(src, "const resetSpeechTracking = (nextLiveId = '')");
+    expect(reset).toContain('_giftDeltaState = makeInitialGiftDeltaState(nextLiveId, Date.now());');
+  });
+
   it('handleGiftPointsAggregate は launchGiftThrow を呼ぶ', () => {
     expect(deltaFn).toContain("launchGiftThrow('', proj, _detectAt)");
   });
