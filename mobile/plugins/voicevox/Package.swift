@@ -16,6 +16,7 @@ let package = Package(
             name: "VoicevoxPlugin",
             dependencies: [
                 .product(name: "Capacitor", package: "capacitor-swift-pm"),
+                .product(name: "Cordova", package: "capacitor-swift-pm"),
                 "voicevox_core",
                 "voicevox_onnxruntime"
             ],
