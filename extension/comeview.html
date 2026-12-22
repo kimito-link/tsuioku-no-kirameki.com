@@ -526,6 +526,26 @@
         overflow: visible;
         text-overflow: clip;
       }
+      /* 影響力の人数(顔の札と同じ色)。名前の横に出す。 */
+      .nl-tl-influence {
+        display: inline-block;
+        margin-left: 6px;
+        padding: 0 4px;
+        border-radius: 3px;
+        background: #3c4450;
+        color: #f4f6f8;
+        font-size: 10px;
+        font-weight: 500;
+        line-height: 1.5;
+        vertical-align: 1px;
+      }
+
+      .nl-tl-influence.is-gold {
+        background: #8a6410;
+        color: #fff8e6;
+        font-weight: 700;
+      }
+
       /* 2026-12-05: 配信者が付けたラベル(常連/初見など)を名前の横に小さな札で出す。 */
       .nl-tl-note-label {
         display: inline-block;

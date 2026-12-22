@@ -1932,6 +1932,13 @@ async function showUserDetail(row) {
   const headName = document.createElement('div');
   headName.className = 'cv-detail-name';
   headName.textContent = label;
+  const influence = influenceForTimelineItem(row);
+  if (influence) {
+    const tag = document.createElement('span');
+    tag.className = 'nl-tl-influence';
+    tag.textContent = influence.label;
+    headName.appendChild(tag);
+  }
   headBody.appendChild(headName);
   const idLine = document.createElement('div');
   idLine.className = 'cv-detail-id';

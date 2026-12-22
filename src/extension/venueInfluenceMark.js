@@ -370,6 +370,27 @@ export function venueSpeechCountHtml(uid) {
   return venueMark().speechCountHtml(uid);
 }
 
+/**
+ * PICK UP の名前の横に、その人の人数を出す(無ければ消す)。
+ * @param {HTMLElement | null | undefined} nameEl
+ * @param {unknown} entry
+ */
+export function markVenuePickup(nameEl, entry) {
+  if (!nameEl || !nameEl.parentElement) return;
+  const mark = entry && typeof entry === 'object' ? venueMark().markFor(entry) : null;
+  let el = nameEl.nextElementSibling?.classList.contains('nlsb-speech-count') ? /** @type {HTMLElement} */ (nameEl.nextElementSibling) : null;
+  if (!mark) {
+    if (el) el.remove();
+    return;
+  }
+  if (!el) {
+    el = nameEl.ownerDocument.createElement('span');
+    nameEl.insertAdjacentElement('afterend', el);
+  }
+  el.className = mark.gold ? 'nlsb-speech-count is-gold' : 'nlsb-speech-count';
+  if (el.textContent !== mark.label) el.textContent = mark.label;
+}
+
 /** @param {unknown[]} items */
 export function stampVenueLane(items) {
   venueMark().stamp(items);

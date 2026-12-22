@@ -6981,6 +6981,7 @@ async function applyLaneMirrorForPassive() {
     return;
   }
   const laneDomIo = { storyAvatarLoadGuard, isHttpOrHttpsUrl, storyTileUsesYukkuriTvStyle, upgradeAnonymousAvatarImage, cachedAnonymousFace };
+  stampLaneBucketsInfluence(buckets);
   paintStoryUserLaneDomFilled(els, faces, buckets, pickedLength, laneDomIo, { totalCandidates });
   // 自己診断: paint 直後に DOM 顔タイル総数を記録（観測のみ）→ 完了。
   recordStoryUserLaneStep(_storyUserLaneRenderProbe, STORY_USER_LANE_STEPS.PAINTED, {
@@ -7062,6 +7063,7 @@ async function applyLaneMirrorForMainPopupFallback(resolvedLid = '') {
     mirrorCells: totalCells,
     nowMs: Date.now()
   });
+  stampLaneBucketsInfluence(buckets);
   paintStoryUserLaneDomFilled(els, faces, buckets, pickedLength, laneDomIo, { totalCandidates });
   recordStoryUserLaneStep(_storyUserLaneRenderProbe, STORY_USER_LANE_STEPS.PAINTED, {
     domTilesPainted: countStoryUserLaneDomTiles(els)
@@ -7301,7 +7303,9 @@ async function applyTopSupportersMirrorForPassive() {
       //   これが無いと匿名(a:形式)の顔が identicon(ゆっくり顔)にならず blank.jpg(灰色/崩れ)になる。①と完全コピーに。
       defaultThumbSrc: STORY_GRID_DEFAULT_TILE_IMG,
       anonymousFallbackThumbSrc: STORY_REMOTE_FAILED_PLACEHOLDER_IMG,
-      anonymousIdenticonResolver: anonymousIdenticonRuntimeEnabled ? (uid) => getCachedAnonymousIdenticonDataUrl(uid) : undefined
+      anonymousIdenticonResolver: anonymousIdenticonRuntimeEnabled ? (uid) => getCachedAnonymousIdenticonDataUrl(uid) : undefined,
+      influenceOf: rankInfluenceMark,
+      onModels: readMissingRankInfluence
     });
     strip.hidden = false;
     strip.removeAttribute('aria-hidden');
@@ -10203,9 +10207,26 @@ function repaintTopSupportRankStrip() {
  * @returns {{ label: string, gold: boolean } | null}
  */
 function rankInfluenceMark(userKey) {
-  const row = /** @type {{ entry: { userId: string }, influenceLabel?: string, influenceGold?: boolean }} */ ({ entry: { userId: String(userKey || '') } });
+  return influenceMarkOfEntry({ userId: String(userKey || '') });
+}
+
+/**
+ * コメント行など、本人の欄を持つ行の札(顔のレーンと同じ決め方)。
+ * @param {unknown} entry
+ * @returns {{ label: string, gold: boolean } | null}
+ */
+function influenceMarkOfEntry(entry) {
+  const row = /** @type {{ entry: unknown, influenceLabel?: string, influenceGold?: boolean }} */ ({ entry });
   stampStoryLaneInfluence([row], STORY_SOURCE_STATE.liveId);
   return row.influenceLabel ? { label: row.influenceLabel, gold: row.influenceGold === true } : null;
+}
+
+/**
+ * 鏡から描くレーンにも、主の描画と同じく札を付ける。
+ * @param {Record<string, unknown[] | undefined>} buckets
+ */
+function stampLaneBucketsInfluence(buckets) {
+  stampStoryLaneInfluence(['link', 'gift', 'ad', 'konta', 'tanu'].flatMap((k) => buckets?.[k] || []), STORY_SOURCE_STATE.liveId);
 }
 
 /**
@@ -12968,7 +12989,8 @@ async function refreshSupportActivityTimeline(liveId) {
   }
   body.innerHTML = buildSupportTimelineBodyHtml(timeline, {
     defaultAvatar: STORY_GRID_DEFAULT_TILE_IMG,
-    now: Date.now()
+    now: Date.now(),
+    influenceOf: influenceMarkOfEntry
   });
   upgradeAnonymousAvatarImages(body);
   bindOnErrorHandlersWithin(body);
