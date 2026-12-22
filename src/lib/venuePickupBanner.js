@@ -327,6 +327,23 @@ export function venuePickupPlacement(video, layout, opts = {}) {
 }
 
 /**
+ * 自動位置が会場の箱(順位・席・発言欄)に掛かるときは、箱のすぐ上へ上げる。
+ *   ニコ生の放送ページは映像の上端がページの下のほうにあり、狭い窓では会場の箱の中に入る(会社PC 885x783 で席を 68px 隠した)。
+ *   箱の上に置けないほど窓が低いときは、映像に合わせた位置のまま。
+ * @param {number} top 自動位置の上端
+ * @param {number} height 吹き出しの高さ(尻尾は含めない)
+ * @param {{ top:number, bottom:number }} box 会場の箱(top と同じ座標)
+ * @param {number} [minTop]
+ * @returns {number}
+ */
+export function venuePickupTopClearOf(top, height, box, minTop = 20) {
+  const need = height + 20 + 4; // 尻尾(::before bottom:-20px)とすき間
+  if (!(height > 0) || !(box.bottom > box.top) || top + need <= box.top || top >= box.bottom) return top;
+  const above = Math.round(box.top - need);
+  return above >= minTop ? above : top;
+}
+
+/**
  * 今の窓と映像から、吹き出しに書く幅。細くも太くも、呼ぶたびに今の大きさだけを返す。
  * 前に書いた px は見ない。サイドパネルを開いて窓が細くなったあと、閉じたときに窓が広がれば元の幅へ戻る。
  * 480px 未満の video（コメント欄）は使わない。本編映像が窓より細いときだけ、映像の幅までにする。

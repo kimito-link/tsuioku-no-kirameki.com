@@ -165,6 +165,22 @@ describe('PICK UP の見た目は1つ', () => {
   });
 });
 
+describe('venuePickupTopClearOf(会場の箱に重ねない)', () => {
+  it('箱に掛かるときだけ、尻尾ごと箱の上へ上げる', async () => {
+    const { venuePickupTopClearOf } = await import('./venuePickupBanner.js');
+    expect(venuePickupTopClearOf(440, 66, { top: 245, bottom: 700 })).toBe(155); // ニコ生の狭い窓
+    expect(venuePickupTopClearOf(20, 66, { top: 245, bottom: 700 })).toBe(20); // もともと上にある
+    expect(venuePickupTopClearOf(710, 66, { top: 245, bottom: 700 })).toBe(710); // 箱より下
+    expect(venuePickupTopClearOf(200, 66, { top: 245, bottom: 700 })).toBe(155); // 下の端だけ掛かる
+  });
+  it('箱の上に置けない低い窓・大きさが分からないときは動かさない', async () => {
+    const { venuePickupTopClearOf } = await import('./venuePickupBanner.js');
+    expect(venuePickupTopClearOf(200, 66, { top: 90, bottom: 500 })).toBe(200);
+    expect(venuePickupTopClearOf(200, 0, { top: 90, bottom: 500 })).toBe(200);
+    expect(venuePickupTopClearOf(200, 66, { top: 0, bottom: 0 })).toBe(200);
+  });
+});
+
 describe('venuePickupPlacement(PICK UP を映像の上端中央へ)', () => {
   it('映像の中心に合わせ、幅は映像から余白を引いた分まで', async () => {
     const { venuePickupPlacement } = await import('./venuePickupBanner.js');

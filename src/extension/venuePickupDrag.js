@@ -27,7 +27,7 @@ import { safeStorageLocalGet, safeStorageLocalSet } from '../lib/safeStorageLoca
  * @param {(who: { uid: string, displayName: string, avatarSrc: string, fallbackTexts: string[] }) => void} [openWho]
  *   v0.1.1900 りんく「PICKUP がどんな人か知りたい場合すぐ ACCESS できるようにしたい・ドラッグと両立」:
  *   顔か名前をクリックしたら、その人の発言パネル(席のアイコンクリックと同じ)を開く。ドラッグした直後のクリックは開かない。
- * @returns {{ scaleWidth: (px: number) => number, place: (at: { left:number, top:number } | null) => void, watch: (el: Element | null | undefined) => void, dragging: () => boolean, later: (fn: () => void, ms?: number) => void }}
+ * @returns {{ scaleWidth: (px: number) => number, place: (at: { left:number, top:number } | null) => void, watch: (el: Element | null | undefined) => void, avoid: (el: HTMLElement) => void, dragging: () => boolean, later: (fn: () => void, ms?: number) => void }}
  */
 export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
   /** @type {{ cx:number, top:number } | null} */
@@ -275,6 +275,11 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho) {
       if (watched) boxObserver.unobserve(watched);
       watched = el;
       boxObserver.observe(el);
+    },
+    /** 重ねない相手(会場の箱)。席が埋まって箱が伸びたとき・箱を動かし終えたときに置き直す。 */
+    avoid(el) {
+      boxObserver?.observe(el);
+      el.addEventListener('pointerup', relayoutSoon);
     },
     /** 置く: ドラッグ中は触らない・保存位置があればそこ(窓の内側に締める)・無ければ自動位置 at(null=CSS の既定)。 */
     place(at) {
