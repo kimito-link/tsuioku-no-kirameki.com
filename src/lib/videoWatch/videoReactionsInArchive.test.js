@@ -1,9 +1,11 @@
 // 2026-12-06: 記録の箱へ残す動画コメントの行に、ページが出したいいね数・返信数が残り、
 //   箱から戻した横の欄の名簿でもコメントに数が付く(顔の 👍・💬 バッジの材料)ことを確かめる。
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { videoCommentRowsForStore } from './videoCommentRows.js';
 import { videoArchiveRowsFromRecordRows } from './videoCommentArchive.js';
 import { hydrateVideoWatchCardBehavior } from './videoWatchCardStorage.js';
+import { formatYtCommentAge, parseYtCommentAgeMs } from '../youtube/ytVideoWatchMeta.js';
+import { buildVideoVenueGridModel } from '../videoVenueGrid.js';
 
 const NOW = 1_800_000_000_000;
 
@@ -33,6 +35,32 @@ describe('記録の箱にいいね数・返信数を残す', () => {
     expect(row).toBeTruthy();
     expect(row.comments[0].likeCount).toBe(641);
     expect(row.comments[0].replyCount).toBe(3);
+  });
+
+  it('箱から戻しても、会場の席に「2 週間前」が出る。日が経てば進み、時刻の読めない行には出さない', () => {
+    const stored = videoCommentRowsForStore([
+      { commentId: 'a', text: 'すごい', channelId: 'UCa', name: 'A', timeText: '2 週間前', postedAtMs: NOW - 14 * 86_400_000 },
+      { commentId: 'b', text: 'いいね', channelId: 'UCb', name: 'B' },
+    ], { videoId: 'v', nowMs: NOW, platform: 'youtube' });
+    const archived = videoArchiveRowsFromRecordRows(stored, { nowMs: NOW });
+    const labelsAt = (/** @type {number} */ now) => {
+      vi.setSystemTime(now);
+      const board = hydrateVideoWatchCardBehavior({ platform: 'youtube', behavior: { rows: [] } }, archived);
+      return Object.fromEntries(buildVideoVenueGridModel(board).bands.flatMap((x) => x.seats).map((x) => [x.name, x.timeLabel]));
+    };
+    vi.useFakeTimers();
+    try {
+      expect(labelsAt(NOW)).toEqual({ A: '2 週間前', B: '' });
+      expect(labelsAt(NOW + 30 * 86_400_000)).toEqual({ A: '1 か月前', B: '' });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('「N 単位前」は読んで書き戻しても同じ文字', () => {
+    for (const t of ['5 分前', '3 時間前', '6 日前', '4 週間前', '11 か月前', '2 年前']) expect(formatYtCommentAge(Number(parseYtCommentAgeMs(t)))).toBe(t);
+    expect(formatYtCommentAge(30_000)).toBe('');
+    expect(formatYtCommentAge(NaN)).toBe('');
   });
 });
 

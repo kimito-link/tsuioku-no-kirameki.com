@@ -12,6 +12,7 @@
  */
 
 import { ytAuthorsFromCommentRows } from '../youtube/ytCommentFeedStore.js';
+import { formatYtCommentAge } from '../youtube/ytVideoWatchMeta.js';
 import { attachVideoCommentsToPeople } from './videoCommentDetail.js';
 import { buildViewerBehaviorBoard, VIEWER_BEHAVIOR_GRID_CAP } from '../viewerBehavior.js';
 
@@ -55,6 +56,18 @@ export function compactVideoWatchCardForStorage(card) {
 }
 
 /**
+ * 控えた YouTube の動画のコメントの「2 週間前」。控えは一度書いたら書き直さないので、文字は残さず投稿の時刻から出す。
+ *   投稿の時刻が読めなかった行は、控えた時刻がそのまま入っている(videoCommentRows.js)。古さが無いので '' になる。
+ * @param {any} r
+ * @param {number} nowMs
+ */
+function archivedTimeText(r, nowMs) {
+  const posted = Number(r.postedAtMs) || 0;
+  if (r.platform !== 'youtube' || r.replayTimeText || !(posted > 0) || !formatYtCommentAge(Number(r.archivedAt) - posted)) return '';
+  return formatYtCommentAge(nowMs - posted);
+}
+
+/**
  * 控えの行から、横の欄に並べる人と詳細用の本文付きボードを作る。
  * @param {any} card 保存された（小さくした）カード。readComments など件数の正本
  * @param {readonly any[] | null | undefined} archiveRows 記録の箱の行
@@ -74,8 +87,10 @@ export function hydrateVideoWatchCardBehavior(card, archiveRows) {
     text: r.text || '',
   })));
   if (!authors.length) return card.behavior || null;
+  const nowMs = Date.now();
   const comments = list.map((r) => ({
     ...r,
+    timeText: r.timeText || archivedTimeText(r, nowMs),
     commentId: String(r.commentId || r.id || '').replace(/^vc:/, ''),
     channelId: r.channelId || r.userId || '',
     handle: r.handle || '',
@@ -99,7 +114,7 @@ export function hydrateVideoWatchCardBehavior(card, archiveRows) {
     cap: Math.max(VIEWER_BEHAVIOR_GRID_CAP, people.length),
     visiblePeople: people,
     historyReady: !!card.behavior?.historyReady,
-    nowMs: Date.now(),
+    nowMs,
     spend: card.behavior?.spend || card.spend || null,
     takeHome: card.behavior?.takeHome || card.takeHome || null,
     platform,
