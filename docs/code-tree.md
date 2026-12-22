@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 20 / 1711 件
+## ⚠️ 役割コメントが無いソース 20 / 1714 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1322,7 +1322,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3631)
+- 📁 **src/** (3640)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1359,7 +1359,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (256)
+  - 📁 **extension/** (257)
     - 📁 **popup/** (42)
       - 📁 **init/** (4)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -1486,6 +1486,7 @@
     - `pageCaptureGaugePaint.test.js`
     - `pageInterceptFetchHookCatch.wiring.test.js`
     - `pageInterceptGiftReplayDedupe.wiring.test.js`
+    - `pageInterceptPastSegment.wiring.test.js`
     - `phoneAtmosphere.test.js`
     - `phoneAudioRewake.test.js`
     - `phoneBlockNames.test.js`
@@ -1801,7 +1802,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3169)
+  - 📁 **lib/** (3177)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2048,7 +2049,7 @@
       - `twVodCommentSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
       - `twVodCommentSeed2365.test.js`
       - `twVodMore2369.test.js`
-    - 📁 **videoWatch/** (92)
+    - 📁 **videoWatch/** (93)
       - 📁 **fixtures/** (2)
         - `twitcasting-movie-843232645-comment-items.slim.html`
         - `twitch-vod-2940252213-replay-chat.slim.html`
@@ -2068,6 +2069,7 @@
       - `twVodLiveIcons.js` — v0.1.2253: Twitch の録画チャットには顔の画像が無い(実測 DOM)。ライブの Twitch でこの PC が覚えた顔
       - `twVodLiveIcons2253.test.js`
       - `twVodSeedMerge2365.test.js`
+      - `twitchVodMassGift.test.js`
       - `venueButtonAllPlatforms2322.test.js`
       - `venueVideoPages2263.test.js`
       - `videoAuthorFaceInitial.test.js`
@@ -3073,6 +3075,7 @@
     - `flickerSameValue2308.wiring.test.js`
     - `followingListReadsChunks.wiring.test.js`
     - `forbiddenWordingScan.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `forceRefetchFollowReadId.wiring.test.js`
     - `formatDateTime.extra.test.js`
     - `formatDateTime.js` — 日時の数値（epoch ms）を日本語ロケールで `YYYY/MM/DD HH:MM:SS` 形式に整形する
     - `formatDateTime.test.js`
@@ -3134,6 +3137,7 @@
     - `giftLaneOfficialFill.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `giftLaneOfficialFill.test.js`
     - `giftLaneOfficialFillWiring.test.js`
+    - `giftMessageIdGhost.test.js`
     - `giftMomentAnalytics.js` — 「ギフトの瞬間」分析(純関数)。マーケレポートの新章用。v0.1.1672。
     - `giftMomentAnalytics.test.js`
     - `giftMomentumAnalytics.js` — HTML マーケ分析向けのギフト深掘り集計。
@@ -3742,6 +3746,7 @@
     - `nicoadContributionRankingApi.js` — ニコニ広告(nicoad)「貢献度ランキング」無認証 JSON API の URL 組立 & 正規化（純関数）。
     - `nicoadContributionRankingApi.test.js`
     - `nicoadLimitContract.test.js`
+    - `nicoliveCommentBodyNumber.test.js`
     - `nicoliveCommentPostArea.test.js`
     - `nicoliveDom.js` — ニコ生 watch ページのコメント一覧からの抽出（セレクタは実機で要調整）
     - `nicoliveDom.test.js`
@@ -3812,6 +3817,8 @@
     - `officialNicoStatsStripDigest.js` — text: string,
     - `officialNicoStatsStripDigest.test.js`
     - `officialPointsParity.test.js`
+    - `officialStatsSource.js` — 公式の来場者数・コメント数を「その番組の値」と分かる場所からだけ取り出す。
+    - `officialStatsSource.test.js`
     - `officialStatsWindow.js` — at?: number|null,
     - `officialStatsWindow.test.js`
     - `oggOpusMux.js` — v0.1.1740: Opus の音のかたまり(パケット)を Ogg に包む(純関数)。
@@ -4195,6 +4202,8 @@
     - `sessionSummaryMirror.js` — セッション比較(記録サマリの推移)の「鏡」スナップショット純関数
     - `sessionSummaryMirror.test.js`
     - `sessionSummaryMirrorKey.js` — セッション比較(記録サマリの推移)鏡の storage キー正本
+    - `shadeBlindTracker.js` — サイドパネル自己診断: 初回シェードが中身を覆っていた長さを【中の文書ごと】に数える(純関数)。
+    - `shadeBlindTracker.test.js`
     - `shareKeysFile.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `shareKeysFile.test.js`
     - `sharedAvatarLoadMemory2251.test.js`
@@ -5044,8 +5053,8 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (150)
-  - 📁 **contract/** (11)
+- 📁 **tests/** (152)
+  - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
     - `appPwa.test.js`
@@ -5056,6 +5065,7 @@
     - `scanSourceFs.test.js`
     - `storyDiagMirrorPublish.test.js`
     - `streamerFollowerCountWiring.test.js`
+    - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
   - 📁 **e2e/** (134)
     - 📁 **fixtures/** (4)
@@ -5204,6 +5214,8 @@
     - `laneImportContract.js` — 応援レーンの「輸入契約」(テスト専用の定数・実装コードは import しない)。
     - `scanSourceFs.js` — scanSourceFs — ソースを走査する見張りテスト用の「途中で消えたファイルは飛ばす」読み取り。
     - `wiringTestSource.js` — wiringTestSource — wiring テストが「関数の本体」を、置き場所に依らず取得するための正本。
+  - 📁 **setup/** (1)
+    - `isolateGitEnv.js` — テストの中で動く git を、外のリポから切り離す（vitest の setupFiles。各ワーカーで最初に動く）。
 - 📁 **tools/** (8)
   - 📁 **mcp-nicolive/** (3)
     - `README.md`

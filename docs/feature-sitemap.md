@@ -1065,7 +1065,7 @@
 - **影響範囲ゲート(規律を自動化)** — 星野ロミ式「規律を自動ゲートに」。diff から影響大(複数機能波及)の変更ファイルを検出し波及先機能を列挙。警告のみ(摩擦ゼロ)・--strict で exit1。AGENTS.md §10 のルールを diff 発火に
   - `scripts/impact-check.mjs`
   - `docs/feature-map/impact-map.json`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 103</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 104</summary>
 
 - `app/changelog-web-stub.js` — 純Web版 応援ライブビュー(app/dist/live-view.js)用の changelog 差し替え。
 - `extension/status-guard.js` — 状態速報ページ(status.html)の「何があっても開く」保険。
@@ -1149,6 +1149,7 @@
 - `src/lib/previewHeavyHint.js` — 「応援プレビュー(②)を開いている間は診断更新が重い」を状態速報で名指しする純関数(v0.1.1020)。
 - `src/lib/scoreAnnounceDiag.js` — 結果発表シーケンス(scoreAnnounce.js・SC3・council/broadcast-scoring-SYNTHESIS.md §2.1)の
 - `src/lib/scoreAnnounceDiagKey.js` — 結果発表シーケンス(scoreAnnounce.js・SC3・council/broadcast-scoring-SYNTHESIS.md §2.1)の
+- `src/lib/shadeBlindTracker.js` — サイドパネル自己診断: 初回シェードが中身を覆っていた長さを【中の文書ごと】に数える(純関数)。
 - `src/lib/sidepanelSelfDiag.js` — sidepanelSelfDiag — サイドパネルが「自分がいま黒くないか」を自己申告するための純ロジック。
 - `src/lib/sidepanelSelfDiagKey.js` — サイドパネル自己診断の storage キー。
 - `src/lib/statusCopyFreshness.js` — 状態速報の「コピーした本文がどれくらい古いか」を、コピーする側に伝える純関数(v0.1.1222)。
@@ -1459,7 +1460,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 508</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 510</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -1767,6 +1768,7 @@
 - `src/lib/officialEventRankChange.js` — 配信者が参加しているニコニコイベント(audition)の現在順位(scrapeOfficialEventBannerFromDom の rank)を
 - `src/lib/officialEventRankSoundEffect.js` — v0.1.1053: 配信者が参加中のニコニコイベント順位が上下したら効果音(rank_up/rank_down)を鳴らす。
 - `src/lib/officialNicoStatsStripDigest.js` — text: string,
+- `src/lib/officialStatsSource.js` — 公式の来場者数・コメント数を「その番組の値」と分かる場所からだけ取り出す。
 - `src/lib/officialStatsWindow.js` — at?: number|null,
 - `src/lib/oggOpusMux.js` — v0.1.1740: Opus の音のかたまり(パケット)を Ogg に包む(純関数)。
 - `src/lib/openingFiveMinuteCorrelation.js` — L13: 冒頭 5 分の予兆 → ピーク CPM 相関（散布図用）。
@@ -1963,6 +1965,7 @@
 - `tests/e2e/supportEvidence.js` — SPC_EVIDENCE_DIR があるときだけ、横の欄の応援のチップ・ギフト欄の「投げN件」・画面を残す(v0.1.2227)。
 - `tests/helpers/countRowReads.js` — countRowReads — 速さのテストを「時間」ではなく「行を読んだ回数」で固定するための道具。
 - `tests/helpers/scanSourceFs.js` — scanSourceFs — ソースを走査する見張りテスト用の「途中で消えたファイルは飛ばす」読み取り。
+- `tests/setup/isolateGitEnv.js` — テストの中で動く git を、外のリポから切り離す（vitest の setupFiles。各ワーカーで最初に動く）。
 - `tools/audit-lp-overflow.mjs` — One-off LP overflow audit (run: node tools/audit-lp-overflow.mjs)
 - `tools/mcp-nicolive/server.mjs` — NicoLive Local MCP Bridge Phase1a (PoC) — stdio JSON-RPC server.
 - `tools/mcp-nicolive/store.mjs` — NicoLive Local MCP Bridge - Snapshot Store.
@@ -1981,11 +1984,12 @@
 - `v0.1.2548` 2026-12-22 — 長いコメントの絵文字が化けないようにしました
 - `v0.1.2537` 2026-12-20 — 応援件数の順位と取れた人に影響力の数字
 
-### 📥 コメント取得 (2版)
+### 📥 コメント取得 (3版)
+- `v0.1.2550` 2026-12-22 — 過去コメントの取り込みが早く終わります
 - `v0.1.2548` 2026-12-22 — 長いコメントの絵文字が化けないようにしました
 - `v0.1.2533` 2026-12-19 — 横の欄(POP)の右はしに縦スクロールバーを見えるように戻した
 
-### 🏟 会場・席 (15版)
+### 🏟 会場・席 (14版)
 - `v0.1.2549` 2026-12-22 — ランキングでアイコン未設定の人も本家と同じ顔に
 - `v0.1.2545` 2026-12-21 — 送信まわりのボタンの文字を読みやすくしました
 - `v0.1.2544` 2026-12-21 — 「1」「2」で答えた人数をその場で数えます
@@ -2000,12 +2004,12 @@
 - `v0.1.2533` 2026-12-19 — 横の欄(POP)の右はしに縦スクロールバーを見えるように戻した
 - `v0.1.2532` 2026-12-19 — 会場や横の欄から送るとき、ときどき文字が入らない不具合を直しました
 - `v0.1.2531` 2026-12-19 — 会場fallbackでもギフト・広告の応援者を表示
-- `v0.1.2530` 2026-12-18 — 会場はコメントした人が主役に。下は発言欄と「ほか」だけになりました
 
 ### 🎈 吹き出し (1版)
 - `v0.1.2537` 2026-12-20 — 応援件数の順位と取れた人に影響力の数字
 
-### 🎁 ギフト (5版)
+### 🎁 ギフト (6版)
+- `v0.1.2550` 2026-12-22 — 過去コメントの取り込みが早く終わります
 - `v0.1.2548` 2026-12-22 — 長いコメントの絵文字が化けないようにしました
 - `v0.1.2541` 2026-12-20 — 会場の顔の列と送信ボタンを窓の幅に合わせました
 - `v0.1.2537` 2026-12-20 — 応援件数の順位と取れた人に影響力の数字
@@ -2013,9 +2017,9 @@
 - `v0.1.2531` 2026-12-19 — 会場fallbackでもギフト・広告の応援者を表示
 
 ### 🔊 読み上げ (3版)
+- `v0.1.2550` 2026-12-22 — 過去コメントの取り込みが早く終わります
 - `v0.1.2549` 2026-12-22 — ランキングでアイコン未設定の人も本家と同じ顔に
 - `v0.1.2542` 2026-12-20 — ボタンに押すと何が起きるかの説明が付きました
-- `v0.1.2530` 2026-12-18 — 会場はコメントした人が主役に。下は発言欄と「ほか」だけになりました
 
 ### 🪟 応援レーン・タイル (1版)
 - `v0.1.2537` 2026-12-20 — 応援件数の順位と取れた人に影響力の数字
