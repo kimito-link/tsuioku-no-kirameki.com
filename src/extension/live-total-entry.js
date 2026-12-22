@@ -86,7 +86,7 @@ function render(period) {
   const who = data.streamer ? streamerHeadHtml(data.streamer) : '';
   elRoot.innerHTML = `<section class="live"><h2 class="total-head">${who}${PERIOD_TEXT[period]}<small>${esc(periodNote(period, first))}</small></h2>`
     + `<div class="cols">${cols}</div></section>`;
-  for (const img of elRoot.querySelectorAll('img.ava')) {
+  for (const img of /** @type {NodeListOf<HTMLImageElement>} */ (elRoot.querySelectorAll('img.ava'))) {
     // アイコン未設定の人は CDN が 404 を返す。空の丸ではなく、ニコニコ本家と同じ未設定の灰色アイコンにする。
     img.addEventListener('error', () => { img.src = NICO_BLANK_ICON; }, { once: true });
   }
