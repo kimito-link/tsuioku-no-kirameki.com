@@ -274,6 +274,16 @@ function isSameGiftSender(a, b) {
 export function giftEventTwinAt(e) {
   return Number(e?.ndgrAt ?? e?.capturedAt) || 0;
 }
+
+/**
+ * 画面と書き出しに渡す形: capturedAt を投げられた時刻(thrownAt)にする。「もう出したか」の鍵と組にする時刻は保存のときのまま。
+ * @param {any} e
+ * @returns {any}
+ */
+export function giftEventAtThrownTime(e) {
+  if (!(Number(e?.thrownAt) > 0) || e.capturedAt === e.thrownAt) return e;
+  return { ...e, throwIdentity: giftThrowIdentityKey(e), ndgrAt: giftEventTwinAt(e), capturedAt: e.thrownAt };
+}
 const twinAt = giftEventTwinAt;
 
 /**
