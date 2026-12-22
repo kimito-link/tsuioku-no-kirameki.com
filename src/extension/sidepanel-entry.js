@@ -33,7 +33,7 @@ import {
   formatOpenTimingLine,
   mergeOpens
 } from '../lib/sidepanelOpenTiming.js';
-import { startStatusPublisherHost } from './statusPublisherHost.js';
+import { startStatusPublisherHost } from './statusPublisherHost.js'; import { startPanelPresence } from './panelPresence.js';
 import {
   HIDDEN_CLASS,
   REVEAL_FALLBACK_MS,
@@ -1104,4 +1104,10 @@ try {
   });
 } catch {
   /* no-op */
+}
+
+try {
+  startPanelPresence(); // 会場に「横の欄が開いている」を伝える(同じ数字を2か所に出さない)
+} catch {
+  /* no-op: 伝わらなくても会場は今までの形で出る */
 }

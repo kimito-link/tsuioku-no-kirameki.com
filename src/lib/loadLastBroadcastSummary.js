@@ -30,17 +30,17 @@ import {
   BROADCAST_SUMMARY_STORE,
   listBroadcastSessionSummaryForLive
 } from './broadcastSessionSummaryDb.js';
+import { BROADCAST_CH_SESSION_GAP_MS, latestBroadcastSessionRows } from './broadcastSessionRows.js';
 import { buildConcurrentTimelineSeries } from './concurrentTimelineSeries.js';
 import { isLiveEndedFlag, liveEndedStorageKey } from './liveEndedFlag.js';
 import { resolveBroadcastVisitorCount } from './resolveVisitorCount.js';
 import { resolveBroadcastOfficialCommentCount } from './resolveOfficialCommentCount.js';
 
 /**
- * ch…（チャンネル放送）の行は同じ ch… に毎週別の番組が積まれる。最新の行から遡って
- * これより間が空いたら前の番組の行とみなす（パネルを閉じていた間の隙間より十分長く、
- * 毎週の番組の間隔より十分短い）。lv… は 1 番組 1 ID なので切らない。
+ * ch…（チャンネル放送）の行で、これより間が空いたら前の番組の行とみなす。
+ * 値と切り方の正本は broadcastSessionRows.js（HTML レポート・マーケ・メディアキットと同じ）。
  */
-export const LAST_BROADCAST_CH_SESSION_GAP_MS = 6 * 60 * 60 * 1000;
+export const LAST_BROADCAST_CH_SESSION_GAP_MS = BROADCAST_CH_SESSION_GAP_MS;
 
 /** デフォルトの「前回の配信」許容鮮度（30 日） */
 export const DEFAULT_LAST_BROADCAST_FRESHNESS_MS = 30 * 24 * 60 * 60 * 1000;
@@ -248,7 +248,7 @@ const EMPTY_SESSION = Object.freeze({ peakConcurrent: null, startAt: null, endAt
  *   各行 officialViewerCount 優先、無ければ peakConcurrentEstimate）の最大値。
  * - 終了の印（nls_live_ended_<id>）の endedAt が最初の記録以降なら、それより後の行は数えない
  *   （終了後の行は視聴者が抜けた後の数字・推定が取れない行）。最初の記録より前の印は前の番組の印なので使わない。
- * - ch… は LAST_BROADCAST_CH_SESSION_GAP_MS より間が空いたところで切り、最新の配信の行だけを使う。
+ * - ch… は前の番組の行を切り、最新の配信の行だけを使う（切り方は broadcastSessionRows.js。HTML レポート・マーケ・メディアキットと同じ）。
  * - 来場者数・公式コメント数は累計で減らないので、その配信の行で見えた一番大きい値
  *   （HTML レポート・メディアキット・マーケと同じ resolveBroadcastVisitorCount / resolveBroadcastOfficialCommentCount）。
  *   終了後の行も読む（累計なので一番大きい値は変わらない・レポートも全部の行を読む）。
@@ -258,18 +258,11 @@ const EMPTY_SESSION = Object.freeze({ peakConcurrent: null, startAt: null, endAt
  * @returns {LastBroadcastSession}
  */
 export function summarizeLastBroadcastSession(rows, opts = {}) {
-  /** @type {Array<{ at: number, r: Partial<Row> }>} */
-  const list = (Array.isArray(rows) ? rows : [])
-    .filter((r) => r && typeof r.capturedAt === 'number' && Number.isFinite(r.capturedAt) && r.capturedAt > 0)
-    .map((r) => ({ at: /** @type {number} */ (r.capturedAt), r }))
-    .sort((a, b) => a.at - b.at);
-  if (!list.length) return { ...EMPTY_SESSION };
-  let from = 0;
-  if (String(opts.liveId || '').trim().toLowerCase().startsWith('ch')) {
-    from = list.length - 1;
-    while (from > 0 && list[from].at - list[from - 1].at <= LAST_BROADCAST_CH_SESSION_GAP_MS) from -= 1;
-  }
-  const session = list.slice(from);
+  const numeric = (Array.isArray(rows) ? rows : []).filter(
+    (r) => r && typeof r.capturedAt === 'number' && Number.isFinite(r.capturedAt) && r.capturedAt > 0
+  );
+  const session = latestBroadcastSessionRows(numeric, opts.liveId).map((r) => ({ at: /** @type {number} */ (r.capturedAt), r }));
+  if (!session.length) return { ...EMPTY_SESSION };
   const startAt = session[0].at;
   const lastAt = session[session.length - 1].at;
   const flag = /** @type {{ endedAt: number }} */ (opts.endedFlag);

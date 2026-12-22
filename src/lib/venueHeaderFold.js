@@ -2,27 +2,22 @@
  * 【層】L0 判定層(純粋関数・I/O禁止)
  * 【この箱に入るもの】会場ヘッダーの「ほか N件」開閉(文言・件数・ボタン)
  * 【この箱に入らないもの】fetch / storage / chrome.*
- * 【書けるstorageキー】なし(保存は呼び出し側)
+ * 【書けるstorageキー】なし(開いたことは覚えない)
  * 【正本宣言】しまう対象とボタン文言はこのファイルのみ
  *
  * venueHeaderFold.js — 会場の箱(高さの上限は venueFit.js のまま)で、
  * あまり開かない上段(数字の帯・場の空気・読み上げの長い案内)を1つのボタンにしまう。
- * 発言欄と操作ボタンと応援者トップは出したまま。席の人が見える高さを戻す。
+ * 発言欄と応援者トップは出したまま。席の人が見える高さを戻す。
+ * 2026-12-22: 開いたことは覚えない。会場を開くたびに、しまった形(席が広い形)から始める。
  */
+
+import { PANEL_OPEN_CLASS } from './panelPresence.js';
 
 /** 開いているときヘッダーに付く印。無いときが既定(しまった状態)。 */
 export const VENUE_HEADER_EXTRAS_OPEN_CLASS = 'is-extras-open';
 
 /** しまう対象。数字のチップは帯の中を1件ずつ数える。 */
 const FOLD_BLOCK_SELECTOR = '.nlsb-stat-strip, .nlsb-atm, .nlsb-voice-status, .nlsb-voice-lag, .nlsb-voice-gpu-tip';
-
-/**
- * 保存値を「開いている」に読む。true だけ開く。未保存はしまったまま。
- * @param {unknown} raw
- */
-export function venueHeaderExtrasOpen(raw) {
-  return raw === true;
-}
 
 /**
  * @param {unknown} count
@@ -42,7 +37,9 @@ export function venueHeaderFoldLabel(count, open) {
  */
 export function countVenueHeaderFoldItems(header) {
   if (!header || typeof header.querySelectorAll !== 'function') return 0;
-  let n = header.querySelectorAll('.nlsb-stat:not([hidden])').length;
+  // POP が開いている間、数字の帯は会場に出ない(panelPresence.js)
+  const statsShown = !(header instanceof Element && header.closest(`.${PANEL_OPEN_CLASS}`));
+  let n = statsShown ? header.querySelectorAll('.nlsb-stat:not([hidden])').length : 0;
   const atm = header.querySelector('.nlsb-atm');
   if (atm && /** @type {HTMLElement} */ (atm).hidden !== true) n += 1;
   for (const sel of ['.nlsb-voice-status', '.nlsb-voice-lag', '.nlsb-voice-gpu-tip']) {
@@ -89,7 +86,7 @@ export function createVenueHeaderFold(doc, opts = {}) {
     el: btn,
     paint,
     /**
-     * 保存の復元。利用者のクリックの後には呼ばない(呼び出し側が touched を見る)。
+     * クリックによらず開け閉めする(onChange は呼ばない)。
      * @param {unknown} next
      */
     setOpen(next) {
