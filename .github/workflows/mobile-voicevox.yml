@@ -36,8 +36,15 @@ jobs:
         run: |
           set -euo pipefail
           DEVICE="$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8")).devices; console.log(Object.entries(d).filter(([k])=>k.includes("iOS")).flatMap(([,v])=>v).filter(x=>x.name.startsWith("iPad")).at(-1).udid)')"
-          xcodebuild test -scheme TsuiokuVoicevox -destination "id=$DEVICE" CODE_SIGNING_ALLOWED=NO
+          # 署名の無い(または中身を書き換えた)部品は、シミュレータでも起動した瞬間に止められる。証明書の要らない署名を付ける。
+          codesign --force --sign - ios/Frameworks/*.xcframework/ios-arm64_x86_64-simulator/*.framework
+          xcodebuild test -scheme TsuiokuVoicevox -destination "id=$DEVICE" CODE_SIGN_IDENTITY=-
+      - name: Show crash reports
+        if: failure()
+        run: |
+          find ~/Library/Logs/DiagnosticReports -name "*.ips" -mmin -30 -print -exec head -c 6000 {} \;
       - name: Build the app for a real device (unsigned)
+        if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
           mkdir -p dist/public
