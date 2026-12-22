@@ -8,7 +8,7 @@
  * supportArrival.js — 記録にある応援を時刻順に並べ、直前60秒を両端の添字で見る。
  */
 
-import { nativeCurrencyUnitWord } from './nativeCurrencyUnits.js';
+import { nativeCurrencyUnitOf, nativeCurrencyUnitWord } from './nativeCurrencyUnits.js';
 import { jpyPerCurrencyUnit } from '../estimatedViewerSpend.js';
 import { niconicoArrivalSentence } from '../arrivalNoticeRows.js';
 import { platformCapability } from './platformMetrics.js';
@@ -96,7 +96,8 @@ function formatInt(n) {
 /**
  * 目立つ順に並べるための数。表示の単位は amountText 側。
  * お金は円のめやすに直す(ytPaidAmountJpyForSort と同じ物差し)。₩20,000(約2,000円)を ¥10,000 より上にしない。
- * 円レートの無い単位(Bits・KICKs など)はその数のまま。
+ * 円にしない単位(Bits・KICKs など)と通貨の無い行はその数のまま。
+ * 円に直せない通貨(₫ の VND など)は 0。数のまま比べると ₫50,000(約300円)が ¥10,000 より上に来る(ytAmountToPoints と同じ扱い)。
  * @param {object} row
  * @param {import('./platformMetrics.js').SupportArrivalSpec} spec
  */
@@ -108,8 +109,10 @@ function amountValue(row, spec) {
   const amount = Number(/** @type {{ ytAmount?: unknown }} */ (row).ytAmount);
   if (!(Number.isFinite(amount) && amount > 0)) return 0;
   if (spec.amount !== 'money') return amount;
-  const rate = jpyPerCurrencyUnit(String(/** @type {{ ytCurrency?: unknown }} */ (row).ytCurrency || ''));
-  return rate == null ? amount : amount * rate;
+  const cur = String(/** @type {{ ytCurrency?: unknown }} */ (row).ytCurrency || '').trim();
+  const rate = jpyPerCurrencyUnit(cur);
+  if (rate != null) return amount * rate;
+  return !cur || nativeCurrencyUnitOf(cur) ? amount : 0;
 }
 
 /**
