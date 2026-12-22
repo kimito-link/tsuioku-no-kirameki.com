@@ -5,6 +5,7 @@ on:
   pull_request:
     paths:
       - "mobile/plugins/voicevox/**"
+      - "mobile/voice-speed-test/**"
       - ".github/workflows/mobile-voicevox.yml"
 
 permissions:
@@ -58,6 +59,31 @@ jobs:
           test -d "$APP/Frameworks/voicevox_core.framework"
           test -d "$APP/Frameworks/voicevox_onnxruntime.framework"
           du -sh "$APP"
+      # 声の速さを測る試験版(voice-speed-test/)をシミュレータで開き、ボタンを押したところから終わりまで撮る。
+      - name: Run the voice speed test app in the iOS simulator
+        env:
+          VOICE_SPEED_TEST: "true"
+        run: |
+          set -euo pipefail
+          cp voice-speed-test/* ../app/live-view-voicevox.js dist/public/
+          echo '<script type="module">document.getElementById("start").click();</script>' >> dist/public/index.html
+          npx cap sync ios
+          DEVICE="$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8")).devices; console.log(Object.entries(d).filter(([k])=>k.includes("iOS")).flatMap(([,v])=>v).filter(x=>x.name.startsWith("iPad")).at(-1).udid)')"
+          xcodebuild build -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug \
+            -destination "id=$DEVICE" -derivedDataPath build/derived CODE_SIGN_IDENTITY=-
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl install "$DEVICE" build/derived/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch "$DEVICE" com.kimito.link.tsuioku
+          mkdir -p build/voice-speed-test
+          for i in 1 2 3 4 5 6; do
+            sleep 40
+            xcrun simctl io "$DEVICE" screenshot "build/voice-speed-test/$i.png"
+          done
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: voice-speed-test
+          path: mobile/build/voice-speed-test
 
   android:
     runs-on: ubuntu-latest

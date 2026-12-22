@@ -26,6 +26,10 @@ on:
         description: "★提出凍結(store-submission-freeze.json)を個別に通すときの理由。空なら凍結中は審査に出さない"
         type: string
         default: ""
+      voice_speed_test:
+        description: "声の速さを測る試験版にする(mobile/voice-speed-test。審査には出せない)"
+        type: boolean
+        default: false
 
 concurrency:
   group: ios-appstore-release-${{ github.ref }}
@@ -44,6 +48,7 @@ jobs:
     env:
       APP_BUNDLE_ID: com.kimito.link.tsuioku
       APP_NAME: Tsuioku
+      VOICE_SPEED_TEST: ${{ inputs.voice_speed_test }}
       IOS_DIST_CERT_P12_BASE64: ${{ secrets.IOS_DIST_CERT_P12_BASE64 }}
       IOS_DIST_CERT_CER_BASE64: ${{ secrets.IOS_DIST_CERT_CER_BASE64 }}
       IOS_DIST_PRIVATE_KEY_PEM_BASE64: ${{ secrets.IOS_DIST_PRIVATE_KEY_PEM_BASE64 }}
@@ -55,6 +60,13 @@ jobs:
       APPSTORE_CONNECT_API_KEY_P8_BASE64: ${{ secrets.APPSTORE_CONNECT_API_KEY_P8_BASE64 }}
 
     steps:
+      - name: Refuse to submit the voice speed test build
+        if: ${{ inputs.voice_speed_test && inputs.submit_for_review }}
+        working-directory: .
+        run: |
+          echo "::error::声の速さを測る試験版は審査に出せません"
+          exit 1
+
       # ★提出凍結ゲート（2026-10-06、App Store 4.3(a) 対応で追加。設計: _docs/DESIGN-apple-4-3a-spam-response-2026-10-06.md §B4）
       # 凍結スイッチは1つ: キット公開リポの store-submission-freeze.json。各アプリに個別フラグを作らない。
       # fail-closed: 取得できない・読めないときは止める（「測れなかった」を緑にしない）。
@@ -187,6 +199,9 @@ jobs:
       - name: Prepare webDir (Capacitor uses dist/public; server.url overrides at runtime)
         run: |
           mkdir -p dist/public
+          if [ "$VOICE_SPEED_TEST" = "true" ]; then
+            cp voice-speed-test/* ../app/live-view-voicevox.js dist/public/
+          fi
           if [ ! -f dist/public/index.html ]; then
             echo "<!doctype html><html><head><meta charset=\"utf-8\"><title>${APP_NAME}</title></head><body>loading...</body></html>" > dist/public/index.html
           fi

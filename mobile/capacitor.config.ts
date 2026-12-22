@@ -16,6 +16,10 @@ import type { CapacitorConfig } from '@capacitor/cli';
  * アプリだけの機能(通知・振動・共有)は @capacitor/local-notifications・haptics・share。
  *   使う側は app/live-view-native.js(window.Capacitor があるときだけ動く)。
  */
+// 声の速さを測る試験版(voice-speed-test/)。サイトではなく、アプリに入れた画面を開く。
+const voiceSpeedTest = process.env.VOICE_SPEED_TEST === 'true';
+const allowNavigation = ['app.tsuioku-no-kirameki.com', '*.tsuioku-no-kirameki.com'];
+
 const config: CapacitorConfig = {
   appId: 'com.kimito.link.tsuioku',
   appName: '追憶のきらめき',
@@ -51,13 +55,13 @@ const config: CapacitorConfig = {
       style: 'LIGHT',
     },
   },
-  server: {
+  server: voiceSpeedTest ? { allowNavigation } : {
     url: 'https://app.tsuioku-no-kirameki.com/phone',
     cleartext: false,
     hostname: 'app.tsuioku-no-kirameki.com',
     androidScheme: 'https',
     iosScheme: 'https',
-    allowNavigation: ['app.tsuioku-no-kirameki.com', '*.tsuioku-no-kirameki.com'],
+    allowNavigation,
   },
 };
 
