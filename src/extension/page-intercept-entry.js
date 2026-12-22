@@ -697,7 +697,7 @@ import {
     /** @type {Array<{
      *   userId: string, nickname: string,
      *   itemId?: string, itemName?: string, point?: number,
-     *   message?: string, contributionRank?: number, messageId?: string
+     *   message?: string, contributionRank?: number, messageId?: string, thrownAt?: number
      * }>} */
     const giftUsers = [];
     for (const g of giftList) {
@@ -739,7 +739,8 @@ import {
         ...(typeof g.contributionRank === 'number'
           ? { contributionRank: g.contributionRank }
           : {}),
-        ...(g.messageId ? { messageId: g.messageId } : {})
+        ...(g.messageId ? { messageId: g.messageId } : {}),
+        ...(g.atMs ? { thrownAt: g.atMs } : {})
       });
     }
     if (giftUsers.length) {
