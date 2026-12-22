@@ -12,6 +12,7 @@ import { anonymousIdenticonDataUrl } from '../../src/lib/anonymousIdenticon.js';
 import { escapeAttr, escapeHtml } from '../../src/lib/htmlEscape.js';
 import { isHttpOrHttpsUrl } from '../../src/lib/supportGrowthTileSrc.js';
 import { topSupportRankLineModels } from '../../src/lib/topSupportRankStripLines.js';
+import { stampStoryLaneInfluence } from '../../src/extension/popup/influenceLane.js';
 import { storyTileUsesYukkuriTvStyle } from '../../src/lib/storyTileTvStyle.js';
 import { buildCommentTickerLatestHtml } from '../../src/lib/commentTickerLatestHtml.js';
 import { paintStoryUserLaneDomFilled } from '../../src/extension/story/renderStoryUserLaneDom.js';
@@ -298,7 +299,14 @@ export function paintTopSupportRankStrip(summary, ranking, videoId) {
       count: Number(c.commentCount || 0),
       avatarUrl: String(c.iconUrl || ''),
     }));
-    const lines = buildYtRankLinesHtml(rankModels(rooms), {
+    const models = rankModels(rooms);
+    models.forEach((m, i) => {
+      const mark = { entry: { channelId: commenters[i].channelId, handle: commenters[i].name } };
+      stampStoryLaneInfluence([mark], '');
+      m.influenceLabel = mark.influenceLabel || '';
+      m.influenceGold = mark.influenceGold === true;
+    });
+    const lines = buildYtRankLinesHtml(models, {
       countTextAt: (i) => {
         const c = commenters[i];
         return c.primaryFormattedAmount ? `${c.commentCount}件 · ${c.primaryFormattedAmount}` : `${c.commentCount}件`;

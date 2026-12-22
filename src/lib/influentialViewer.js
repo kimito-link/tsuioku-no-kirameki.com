@@ -153,6 +153,8 @@ export function influenceCacheFresh(entry, now, ttl = INFLUENCE_CACHE_TTL_MS) {
   return now - at < ttl;
 }
 
+const YT_HEADER_FIX_AT = Date.UTC(2026, 11, 22, 10, 0);
+
 /**
  * 控えから人数を読む。未読は undefined、読んだが無かった人は null、人数は整数。
  * @param {unknown} map
@@ -166,7 +168,12 @@ export function readInfluenceCount(map, key, now) {
   const entry = /** @type {Record<string, unknown>} */ (map)[k];
   if (!influenceCacheFresh(entry, now)) return undefined;
   const count = /** @type {{ count?: unknown }} */ (entry).count;
-  if (count === null) return null;
+  if (count === null) {
+    // 2026-12-22 まで YouTube の新しいヘッダ(人のアイコン+「41.2万」)を読めず「無し」と控えていた。その控えは読み直す
+    const at = /** @type {{ at?: unknown }} */ (entry).at;
+    if (k.startsWith('yt:') && typeof at === 'number' && at < YT_HEADER_FIX_AT) return undefined;
+    return null;
+  }
   return isCount(count) ? count : undefined;
 }
 

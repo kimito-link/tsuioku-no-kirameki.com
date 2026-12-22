@@ -97,6 +97,10 @@ function textsFromPageHeader(pageHeader) {
     const parts = row?.metadataParts;
     if (!Array.isArray(parts)) continue;
     for (const part of parts) {
+      // 2026-12-22: 新しい並びは人のアイコン+「41.2万」で、動画数と文字がつながる(「41.2万164」)。
+      // 「チャンネル登録者数 41.2万人、164 本の動画」と読める accessibilityLabel を先に見る。
+      const label = part?.accessibilityLabel || part?.text?.accessibilityLabel || '';
+      if (label) out.push(String(label));
       const text = part?.text?.content || part?.text?.simpleText || '';
       if (text) out.push(String(text));
     }

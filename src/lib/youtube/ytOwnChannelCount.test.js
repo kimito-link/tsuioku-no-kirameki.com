@@ -35,6 +35,13 @@ describe('YouTube は聞いたチャンネル自身の登録者数だけ', () =>
     expect(count).toBe(12000);
   });
 
+  it('新しい並び(人のアイコン+数・動画数と文字がつながる)は読み上げ用ラベルから読む', () => {
+    const json = page('41.2万164', '');
+    const part = json.header.pageHeaderRenderer.content.pageHeaderViewModel.metadata.contentMetadataViewModel.metadataRows[0].metadataParts[0];
+    part.accessibilityLabel = 'チャンネル登録者数 41.2万人、164 本の動画';
+    expect(ownChannelSubscriberCount(json, OWN)).toBe(412000);
+  });
+
   it('別のチャンネルの応答は使わない', () => {
     const json = page('チャンネル登録者数 1.2万人', 'チャンネル登録者数 9億人');
     json.metadata.channelMetadataRenderer.externalId = 'UCsomeoneelsechannelidxx';
