@@ -72,8 +72,9 @@ for (const p of PLATFORMS) {
     await expect(body).toHaveText('最後にあったコメント');
 
     await send(['つぎに届いた一言です']);
-    await expect(body).toHaveText('つぎに届いた一言です', { timeout: 40_000 });
     await expect(page.locator('.nlsb-bubble', { hasText: 'つぎに届いた一言です' }).first(), `${p.id}: 吹き出しが出ない`).toBeVisible();
+    expect(await body.textContent(), `${p.id}: 声の用意を待たずに PICK UP が先へ進んだ`).toBe('最後にあったコメント');
+    await expect(body).toHaveText('つぎに届いた一言です', { timeout: 40_000 });
     await send(['あたらしく届いた一言']);
     await expect(body, `${p.id}: 声が鳴らないと PICK UP が古いまま`).toHaveText('あたらしく届いた一言', { timeout: 40_000 });
     if (process.env.PICKUP_SHOTS) await page.screenshot({ path: `${process.env.PICKUP_SHOTS}/${p.id}.png` });

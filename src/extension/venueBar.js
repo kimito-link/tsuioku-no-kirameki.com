@@ -2807,7 +2807,7 @@ export function mountVenueBarButton(options = {}) {
   /** 発言者のサムネ・ハンドル名・ID・リンクをセットで(§3.5)。サムネは観測済みのプロフィール > uid から導出 > 匿名は identicon。 @param {any} sp */
   const pickupSpeakerOf = (sp) => resolvePickupSpeaker(sp, { profileAvatarUrl: profileAvatarMap && profileAvatarMap[String(sp?.userId || '')]?.avatarUrl, profileNickname: profileAvatarMap && profileAvatarMap[String(sp?.userId || '')]?.nickname });
   /** 読み上げ ON のあいだは、届いた順では枠を変えない。声が鳴り始めた件だけ変える(声が鳴らない間は吹き出しに合わせる)。 */
-  let pickupVoice = { follows: () => false, silent: (/** @type {boolean} */ _empty) => false, show(/** @type {any} */ _speech) {}, noteWanted(/** @type {boolean} */ _wanted) {}, onSpoken(/** @type {any} */ _speech) {} };
+  let pickupVoice = { follows: () => false, silent: (/** @type {boolean} */ _empty) => false, noteBubble(/** @type {any} */ _speech) {}, show(/** @type {any} */ _speech) {}, noteWanted(/** @type {boolean} */ _wanted) {}, onSpoken(/** @type {any} */ _speech) {} };
   /** @param {ReadonlyArray<any>|null} fallbackRows リングが空のときの従来入力(表示行) @param {boolean} [withBubble] 吹き出しを出した直後か */
   const updatePickupBanner = (fallbackRows, withBubble = false) => {
     if (pickupVoice.follows() && !(withBubble && pickupVoice.silent(pickupEmpty()))) return;
@@ -5261,6 +5261,7 @@ export function mountVenueBarButton(options = {}) {
     // 2026-12-06: その場で作り直さず、吹き出しを隠して次の作り直し(間引きの決まりどおり)を待つ(venueBubbleSeatWait.js)
     const bubble = showSpeechBubble(sp, seatCommitOwed && shouldSyncVenueSeatCommit({ open, tucked, hidden: isPageHidden(), speakerIds: [sp?.speakerKey], hasSeat: (k) => seatByKey.has(k) }));
     if (pickupVoice.silent(pickupEmpty())) queueMicrotask(() => updatePickupBanner(null, true)); // 声が鳴らない間は、出た吹き出しに合わせる
+    else pickupVoice.noteBubble(sp); // 開いてすぐは最初の声を待つ
     return bubble;
   };
   /**
