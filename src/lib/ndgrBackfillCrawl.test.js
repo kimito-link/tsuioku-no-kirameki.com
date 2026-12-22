@@ -875,6 +875,88 @@ describe('crawlNdgrBackward（過去ログ backward 巡回エンジン）', () =
     expect(result.stopReason).not.toBe('backward_exhausted');
   });
 
+  it('coldRetryMax を渡すと、コメントの無い区切りがその回数を超えた所で見切る(#1706・コメントの無い view)', async () => {
+    const map = new Map();
+    map.set(atUrl('now'), nowEntryBytes(100_000));
+    let at = 100_000 - NDGR_BACKFILL_SEED_LAG_SEC;
+    for (let k = 0; k < 30; k += 1) {
+      const uri = `https://mpn.live.nicovideo.jp/data/backward/v4/NOCHAT_${k}`;
+      map.set(atUrl(at), viewEntryBytes({ backwardUri: uri }));
+      map.set(uri, packedSegmentBytes([{ no: k + 1, content: '【運営】', name: 'sys' }]));
+      at -= NDGR_BACKFILL_RESEED_BUCKET_STEP_SEC;
+    }
+    const { fetchBinary, calls } = makeFetchFromMap(map);
+    const { sleep } = makeNoopSleep();
+    const { result } = await drain(
+      crawlNdgrBackward({ viewBase: VIEW_BASE, fetchBinary, sleep, now: () => 1e8, programStartSec: 1000, coldRetryMax: 6 })
+    );
+    expect(result.stopReason).toBe('backward_exhausted');
+    expect(calls.filter((u) => String(u?.url ?? u).includes('NOCHAT_')).length).toBe(7);
+  });
+
+  // #1706: 会社 PC の実配信2つ(1番のコメントが開始から36秒・200秒)で、全部読んだ後も探し続けていた。
+  describe('最初のコメントが開始から遅い番組(#1706)', () => {
+    const PROGRAM_START = 1000;
+    const BK = 'https://mpn.live.nicovideo.jp/data/backward/v4/ALL';
+    const run = async (chats, extra = () => {}) => {
+      const map = new Map();
+      map.set(atUrl('now'), nowEntryBytes(1000));
+      map.set(ENTRY_AT, viewEntryBytes({ backwardUri: BK }));
+      map.set(BK, packedSegmentBytes(chats));
+      extra(map);
+      const { fetchBinary, calls } = makeFetchFromMap(map);
+      const { sleep } = makeNoopSleep();
+      const out = await drain(
+        crawlNdgrBackward({ viewBase: VIEW_BASE, fetchBinary, sleep, now: () => 1_000_000, programStartSec: PROGRAM_START })
+      );
+      return { ...out, calls };
+    };
+
+    it('1番のコメントを読んだら、そこで先頭に着いたとして終える', async () => {
+      const { result, chatsAll } = await run([
+        { no: 1, content: 'わこつ', name: 'u', vpos: 20012 },
+        { no: 2, content: 'こん', name: 'u', vpos: 30000 }
+      ]);
+      expect(chatsAll.map((c) => c.no)).toEqual([1, 2]);
+      expect(result.stopReason).toBe('reached_start');
+      expect(result.reseeds).toBe(0);
+    });
+
+    it('1番が消されていても、番組の開始より前まで探したら終える', async () => {
+      const { result } = await run([{ no: 2, content: 'こん', name: 'u', vpos: 20012 }]);
+      expect(result.stopReason).toBe('reached_start');
+      expect(result.reseeds).toBeLessThan(20);
+    });
+
+    it('番号が先頭まで届いていなければ、先頭に着いたとは言わない', async () => {
+      const { result } = await run([{ no: 50, content: '途中', name: 'u', vpos: 20012 }]);
+      expect(result.stopReason).toBe('no_progress');
+    });
+  });
+
+  it('コメントの無い区画を探している間も知らせを出す(読み終えた行の保存と見張りのため・#1706)', async () => {
+    const BK = 'https://mpn.live.nicovideo.jp/data/backward/v4/MID';
+    const map = new Map();
+    map.set(atUrl('now'), nowEntryBytes(1000));
+    map.set(ENTRY_AT, viewEntryBytes({ backwardUri: BK }));
+    map.set(BK, packedSegmentBytes([{ no: 50, content: '途中', name: 'u', vpos: 60000 }]));
+    const EMPTY = 5;
+    for (let i = 0; i < EMPTY; i += 1) {
+      const uri = `https://mpn.live.nicovideo.jp/data/backward/v4/EMPTY${i}`;
+      map.set(atUrl(860 - 50 * i), viewEntryBytes({ backwardUri: uri }));
+      map.set(uri, packedSegmentBytes([]));
+    }
+    const { fetchBinary, calls } = makeFetchFromMap(map);
+    const { sleep } = makeNoopSleep();
+    const gen = crawlNdgrBackward({ viewBase: VIEW_BASE, fetchBinary, sleep, now: () => 1_000_000, programStartSec: null });
+    // 知らせが来るたびに、それまでに開いた空の区画の数を覚える。区画ごとに1回ずつ知らせが来る。
+    const openedAtEvent = new Set();
+    for await (const ev of gen) {
+      if (!ev.chats.length) openedAtEvent.add(new Set(calls.filter((u) => u.includes('EMPTY'))).size);
+    }
+    expect([...openedAtEvent]).toEqual([0, 1, 2, 3, 4, 5]);
+  });
+
   it('再シードで入口が見つからなくても vpos が序盤まで程遠いなら reached_start にしない（v0.1.430・32%停止の主因）', async () => {
     // ⛔ 高速・大量配信で 32% 等で止まる主因: 再シード時刻が区画の隙間に落ち「入口が見つからない」
     //   ＝旧実装は即 reached_start としていたが、まだ vpos=60000(=600秒地点)で序盤まで程遠い。
