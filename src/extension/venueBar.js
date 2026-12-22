@@ -359,6 +359,7 @@ import { venueHoverCardPresenceVerdict } from '../lib/venueHoverCardProbe.js';
 import { resolveVenueHoverFacts } from '../lib/venueHoverFacts.js';
 import { hasSpeech, speechWithFallbackTexts } from '../lib/speechEvidence.js';
 import { appendPickupRows, latestPickupRow } from '../lib/venuePickupRing.js';
+import { createVenueRecentRows } from '../lib/venueRecentRows.js';
 import { resolveCommentCheer } from '../lib/charaLiveCheerTrigger.js';
 import { selectDisplayRecordedCount } from '../lib/displayRecordedCount.js';
 import { resolvePickupSpeaker } from '../lib/venuePickupSpeaker.js';
@@ -2822,6 +2823,9 @@ export function mountVenueBarButton(options = {}) {
    *   以前は commitDisplay の表示行から選んでいたため、発言を行へ混ぜた直後の1回しか本文が乗らず枠が案内文のままだった(実機+headlessで再現)。正本=venuePickupRing.js。
    */
   let pickupRing = /** @type {Array<any>} */ ([]);
+  /** 横の欄を開いていないときの「+N件」札の元(鏡があるときは横の欄が数えた札を使う)。 */
+  const recentRows60s = createVenueRecentRows();
+  let heatRepaintTimer = 0;
   const pickupEmpty = () => pickupEls.root.hasAttribute('data-empty');
   /** 発言者のサムネ・ハンドル名・ID・リンクをセットで(§3.5)。サムネは観測済みのプロフィール > uid から導出 > 匿名は identicon。 @param {any} sp */
   const pickupSpeakerOf = (sp) => resolvePickupSpeaker(sp, { profileAvatarUrl: profileAvatarMap && profileAvatarMap[String(sp?.userId || '')]?.avatarUrl, profileNickname: profileAvatarMap && profileAvatarMap[String(sp?.userId || '')]?.nickname });
@@ -5198,7 +5202,7 @@ export function mountVenueBarButton(options = {}) {
     // 前状態保持(lastGood)も破棄: 配信切替/閉じる時は前配信の参加者を持ち越さない(INV-3)。
     lastGoodRows = [];
     hasRenderedNonEmpty = false;
-    liveRoster.clear(); // v0.1.754: 在席も持ち越さない(再オープンで storage から再 hydrate)
+    recentRows60s.clear(); liveRoster.clear(); // v0.1.754: 在席も持ち越さない(再オープンで storage から再 hydrate)
     pickupRing = []; // ピックアップ枠の入力も前配信から持ち越さない
     // 枠の表示も空に戻す。読み上げ ON の間は updatePickupBanner が声を待って何もしないため、
     //   移った先でコメントが来ないと前の配信の PICK UP が出たままだった(2026-11-12 TikTok でページ内の配信移動)
@@ -5478,6 +5482,15 @@ export function mountVenueBarButton(options = {}) {
   };
 
   const seatsHostWidth = createClientWidthCache();
+  /** 直近60秒に書いた人へ札を付ける。札は時間で消えるので、出ている間は5秒ごとに描き直す。 @param {any} buckets */
+  const withOwnHeat = (buckets) => {
+    const own = recentRows60s.attach(buckets, Date.now());
+    if (own.hot && !heatRepaintTimer) {
+      heatRepaintTimer = window.setTimeout(() => { heatRepaintTimer = 0; if (open && !tucked) commitDisplay(baseRows); }, 5_000);
+    }
+    return own.buckets;
+  };
+
   /** @param {VenueRow[]} rows */
   const renderSeats = (rows) => {
     // 保険ガード: 一度でも非空を描いた後に空入力が来たら無視する(空っぽ・消えるの二重防御)。
@@ -5664,7 +5677,7 @@ export function mountVenueBarButton(options = {}) {
         : null;
     const laneBuckets = laneComposed
       ? laneComposed.buckets
-      : composeVenueFallbackLaneBuckets(fallbackLaneBuckets, fallbackSupport);
+      : withOwnHeat(composeVenueFallbackLaneBuckets(fallbackLaneBuckets, fallbackSupport));
     const visibleLaneItems = flattenVenueLaneBuckets(laneBuckets);
     // v0.1.1207: 会場が実際に描いた瞬間と、そのとき人が居たかを刻む。
     //   「出ない」報告が仕様(匿名主体で0人)か不具合かを、体感でなく数字で分けるため。
@@ -6414,7 +6427,7 @@ export function mountVenueBarButton(options = {}) {
     spokenUserIds.clear(); // 別配信の昇格匿名を持ち越さない
     aggregatedChunkSeqs = []; // v0.1.754: 別配信の集約状態を持ち越さない
     aggregatedCandidates = [];
-    liveRoster.clear(); // v0.1.754: 別配信の在席を持ち越さない
+    recentRows60s.clear(); liveRoster.clear(); // v0.1.754: 別配信の在席を持ち越さない
     // v0.1.1111: 別配信の鏡/暫定(X層)を持ち越さない(鏡はliveId不一致でも弾かれるが明示クリア)。
     laneMirrorPaintSnap = null;
     venueFallbackSupportReadSeq += 1;
@@ -6780,6 +6793,7 @@ export function mountVenueBarButton(options = {}) {
    */
   const processSpeechRows = (rows, path = 'unknown', source = '') => {
     const speechReceivedAt = Date.now();
+    recentRows60s.note(rows, speechReceivedAt);
     const primeBurst = !(speechState && speechState.primed === true);
     const result = pickNewVenueSpeech(rows, speechState, { maxEmit: 24, primeEmit: 3, oldNoGap: VENUE_OLD_SPEECH_NO_GAP, emoteDict: venueEmoteDict });
     speechState = { seenKeys: result.seenKeys, primed: result.primed, hiNo: Number(result.hiNo) || 0 };
