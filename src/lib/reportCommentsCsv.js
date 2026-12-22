@@ -32,7 +32,8 @@ const HEADER_COLUMNS = Object.freeze([
 export function csvEscapeField(value) {
   if (value == null) return '';
   let s = String(value);
-  const startsWithFormula = /^[=+\-@\t]/.test(s);
+  // 頭が = + - @ タブ CR なら Excel が式にするので「'」を足す(CR は応援者 CSV の csvCell も同じく足している)
+  const startsWithFormula = /^[=+\-@\t\r]/.test(s);
   if (startsWithFormula) s = `'${s}`;
   const needsQuotes = startsWithFormula || /[",\r\n]/.test(s);
   if (!needsQuotes) return s;

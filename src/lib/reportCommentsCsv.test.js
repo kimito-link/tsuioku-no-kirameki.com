@@ -40,6 +40,10 @@ describe('csvEscapeField', () => {
     expect(csvEscapeField('@import')).toBe(`"'@import"`);
     expect(csvEscapeField('\tTAB')).toBe(`"'\tTAB"`);
   });
+
+  it('頭が CR でも単引用符を足す(応援者 CSV の csvCell と同じく)', () => {
+    expect(csvEscapeField('\r=SUM(A1)')).toBe(`"'\r=SUM(A1)"`);
+  });
 });
 
 describe('buildReportCommentsCsv', () => {
