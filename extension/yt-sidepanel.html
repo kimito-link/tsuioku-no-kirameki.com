@@ -2532,6 +2532,24 @@
 
       /* 0.1.2216: 更新した直後だけ出す「この版で変わったこと」。
          視聴ページへの埋め込みでは出さない（横の欄・ツールバーでは出す）。 */
+      .nl-recording-consent {
+        margin: 0 0 8px;
+        padding: 12px;
+        border: 2px solid #ff8fb1;
+        border-radius: 12px;
+        background: #fff;
+        color: #2b2b38;
+        font-size: 13px;
+        line-height: 1.7;
+
+        &[hidden] { display: none; }
+        h2 { margin: 0 0 4px; font-size: 15px; color: #d6336c; }
+        p { margin: 0 0 6px; }
+        div { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+        button { padding: 8px 18px; border: 0; border-radius: 999px; background: #d6336c; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+        a { color: #0b6aa8; }
+      }
+
       .nl-whats-new-notice {
         display: flex;
         flex-wrap: wrap;
@@ -11276,6 +11294,8 @@ html:not([data-nl-platform-ready]) .nl-live-stat-card--visitors { display: none 
           <button type="button" id="updateReadyLater">あとで</button>
         </div>
       </aside>
+      <!-- 記録の説明と同意(recordingConsentUi.js)。まだ同意していない人と、記録するものが増えたことを知らせる人にだけ出る -->
+      <section id="recordingConsent" class="nl-recording-consent" hidden></section>
       <!--
         v0.1.2216: 新しい版に更新したあと、一度だけ「この版で変わったこと」を出す。
         v0.1.2229: 中は「版番号＋一言」だけ。版番号と「詳しく」は紹介ページのその版を新しいタブで開く。

@@ -137,7 +137,7 @@
   - `src/lib/monotonicCommentCount.js`
 - **storage キー定義** — chrome.storage のキー名の正本(nls_comments_<lv> 等)
   - `src/lib/storageKeys.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 107</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 112</summary>
 
 - `extension-youtube/sidepanel.js` — ニコ生版 popup-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/src/pfEmoteStore.js` — Twitch/Kick の視聴ページ(content)で見た絵文字の「名前 → 画像」を storage に覚える。
@@ -159,6 +159,10 @@
 - `src/extension/ext-census-sw.js` — Service Worker 側: 各拡張文書の「忙しさ」報告を受けて、storage の台帳へ足す。
 - `src/extension/liveEventsPublisher.js` — v0.1.1757: status.html?publisher=1 の「スマホへ新着をすぐ届ける係」の配線(chrome.storage・fetch・タイマー)。
 - `src/extension/popup/viewerSurgeNote.js` — 横の欄の「視聴者数が急に増えたのに理由が記録に見当たらない」一言(判定は src/lib/viewerSurge.js)。
+- `src/extension/recording-consent-sw-entry.js` — 記録の同意と記録のスイッチを揃える裏方(lib/recordingConsent.js)。background.js が importScripts で読む。
+- `src/extension/recordingConsentGate.js` — 記録のスイッチを見ない控え(動画のカード・フォロワー数・顔)を書く所が、書く前に同意を確かめる(lib/recordingConsent.js)。
+- `src/extension/recordingConsentUi.js` — 記録の説明と「同意して始める」ボタン。はじめにページと横の欄が同じものを出す。
+- `src/extension/welcome-entry.js` — はじめにページ(extension/welcome.html)。記録の説明と同意のボタンを出す。
 - `src/lib/appliedEntriesMemo.js` — 大きな記録で「同じ行・同じ控え」なら、正規化と名前・顔の重ね直しの結果を使い回す(v0.1.2023)。
 - `src/lib/autoBackupState.js` — v0.1.808(星野ロミ式コンポーネント化・第1弾): content-entry.js の巨大化を抑えるため、
 - `src/lib/bigRecordYield.js` — 大きな記録(数万行・数千人)を扱うとき、長い仕事の合間に画面へ手を返すための決まり(v0.1.1997)。
@@ -206,6 +210,7 @@
 - `src/lib/rankedRoomsOrder.js` — 応援ランキング(ユーザー別の記録内件数の多い順)の並びを安定させる純関数(2026-10-20)。
 - `src/lib/readAllCommentsForLive.js` — 放送の全コメントを「IndexedDB(SW集約書きの正本) → chrome.storage チャンク → テール」の
 - `src/lib/recordBreakdownInStep.js` — v0.1.2242 → v0.1.2256: 「記録」の下の「内訳: 通常 N …」を、記録と【同じ行・同じ重複の決まり】から数える(状態は呼び出し側が1つ持つ)。
+- `src/lib/recordingConsent.js` — 記録を始める前の説明と同意(Chrome ウェブストアの User Data Policy・2026-08-01 施行)。
 - `src/lib/recordingStallWatchdog.js` — 記録停止ウォッチドッグの純粋判定ロジック。
 - `src/lib/recordRate.js` — 取得スピード(records/sec)の算出と健康スコア化(純ロジック)。
 - `src/lib/roomHeatMirrorKey.js` — 室温(ルーム熱度・5分増減)鏡の storage キー正本
@@ -964,7 +969,7 @@
   - `app/supporter.html`
   - `app/referral-passthrough.js`
   - `tsuioku-no-kirameki/tokushoho.html`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 76</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 77</summary>
 
 - `extension-youtube/marketing-export-guard.js` — マーケ分析タブ(marketing-export.html)の「何があっても開く」保険。
 - `extension-youtube/marketing-export.js` — ニコ生版 marketing-export-entry.js(本物)+ YouTube の記録を読む入口のバンドル
@@ -998,6 +1003,7 @@
 - `src/lib/htmlText.js` — HTML に文字列を流し込むときの最小の共有部品(純粋関数)。
 - `src/lib/kpiValueSplit.js` — マーケHTMLの KPI カード(v0.1.2315)。
 - `src/lib/liveviewErrorReport.js` — 純Web③(app.tsuioku-no-kirameki.com)専用の最小エラーレポータ(v0.1.1130)。
+- `src/lib/marketingCheers.js` — マーケ分析レポートの「前向きなコメント」の集計の正本(純関数・I/O なし)。
 - `src/lib/marketingDynamicAdvice.js` — 0.1.33 (AH): マーケ分析の各セクションに「内容に応じて変わる」キャラ解説を出す
 - `src/lib/marketingExportErrorText.js` — 分析レポート（マーケ出力）のタブが失敗したとき、画面に出す一文と「もう一度実行」を出すかを返す。
 - `src/lib/marketingExportGate.js` — マーケHTMLのボタンを押せるかの理由。v0.1.2265
@@ -1470,7 +1476,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 514</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 515</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -1573,6 +1579,7 @@
 - `scripts/lib/ai-slop-rules.mjs` — AI っぽいコードの機械で見つけられる部分。正本は docs/policies/NO-AI-SLOP.md。
 - `scripts/lib/bot-generated-files.mjs` — 版上げ bot が master に入った【あと】で作り直す生成物の正本(2026-12-05)。
 - `scripts/lib/council-scout-dir.mjs` — council-scout/ の置き場所を返す唯一の正本。
+- `scripts/lib/demo-video-page.mjs` — 見本の名前・本文・顔だけで作った動画ページ。LP とストアの画像を撮るスクリプトが使う。本物の YouTube にはつながない。
 - `scripts/lib/dist-generated-files.mjs` — master へマージしたあと release-on-master.yml が作り直すビルド生成物の正本。
 - `scripts/lib/instrument-core.mjs` — ★検査・計器の共通土台（キット同梱・依存ゼロ・純Node）。
 - `scripts/lib/today-jst.mjs` — 運用日（JST）を返す唯一の正本。
@@ -1602,6 +1609,7 @@
 - `scripts/scout-models.mjs` — Council Scout — 会議メンバー名簿（council-lineup.mjs）の「AI社員の日課」化。
 - `scripts/setup-claude-code.mjs` — プロジェクト用 Claude Code 設定を .claude/settings.json に展開する。
 - `scripts/stage-youtube-submission.mjs` — YouTube Live 版 Chrome ウェブストア提出用 ZIP ステージングスクリプト
+- `scripts/store-shots.mjs` — Chrome ウェブストアの画像5枚(1280×800)を、見本のデータで撮る。外へはつながない(視聴者の名前・顔・コメントは出ない)。
 - `scripts/sync-lp-twitter-icon.mjs` — LP 右端コラボ用: src/images/icon/twitter-icon.png → extension/images/lp/twitter-icon.png
 - `scripts/vendor-visual-explainer.mjs` — Vendors nicobailon/visual-explainer (MIT) into .cursor/skills/visual-explainer/
 - `scripts/vercel-ignore-build.mjs` — 役割: Vercel の「Ignored Build Step」(vercel.json の ignoreCommand)から呼ばれ、ビルドが要るかを決める。
@@ -1635,7 +1643,6 @@
 - `src/extension/storeUpdateReady.js` — ストア版で、新しい版のダウンロードが済んだことを覚える(service worker 側)。
 - `src/extension/updateReadyNoticeUi.js` — 横の欄・ポップアップに「新しい版の用意ができました」を出す(ストア版)。
 - `src/extension/vod-video-watch-entry.js` — Twitch VOD・Kick VOD・ツイキャス録画・ABEMA エピソード・TikTok 通常動画向けの小さい入口。
-- `src/extension/welcome-entry.js` — はじめにページ(extension/welcome.html)。読むだけのページなので、全拡張文書共通の忙しさ台帳だけ載せる。
 - `src/extension/whatsNewNoticeUi.js` — ポップアップ／横の欄に「この版で変わったこと」を出す。
 - `src/extension/ytChatModerationMenu.js` — YouTube のチャット欄で、その人の最新のコメントの公式メニュー(︙)を開く(2026-12-08)。
 - `src/lib/aboutBlankGapVerdict.js` — ★about:blank の隙間(残り32ms)に対する【確定した判定】。
@@ -1993,24 +2000,28 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (5版)
+### 💾 記録件数 (6版)
+- `v0.1.2563` 2026-12-23 — 記録の件数が増えすぎるのを直しました
 - `v0.1.2557` 2026-12-23 — PICK UP が会場の席に重ならなくなりました
 - `v0.1.2556` 2026-12-22 — 読み途中の記録を全部読めたと取り違えません
 - `v0.1.2555` 2026-12-22 — 同接の較正データで、分からない数を0と書きません
 - `v0.1.2549` 2026-12-22 — ランキングでアイコン未設定の人も本家と同じ顔に
 - `v0.1.2548` 2026-12-22 — 長いコメントの絵文字が化けないようにしました
 
-### 📥 コメント取得 (5版)
+### 📥 コメント取得 (6版)
+- `v0.1.2563` 2026-12-23 — 記録の件数が増えすぎるのを直しました
 - `v0.1.2561` 2026-12-23 — チャンネル番組の応援者数に先週の人を入れません
 - `v0.1.2558` 2026-12-23 — 応援者CSVから配信者本人を外し多い順に並べます
 - `v0.1.2552` 2026-12-22 — 前回の配信の来場者数をレポートと同じ数にします
 - `v0.1.2550` 2026-12-22 — 過去コメントの取り込みが早く終わります
 - `v0.1.2548` 2026-12-22 — 長いコメントの絵文字が化けないようにしました
 
-### 🙂 匿名(184) (1版)
+### 🙂 匿名(184) (2版)
+- `v0.1.2563` 2026-12-23 — 記録の件数が増えすぎるのを直しました
 - `v0.1.2557` 2026-12-23 — PICK UP が会場の席に重ならなくなりました
 
 ### 🏟 会場・席 (12版)
+- `v0.1.2563` 2026-12-23 — 記録の件数が増えすぎるのを直しました
 - `v0.1.2561` 2026-12-23 — チャンネル番組の応援者数に先週の人を入れません
 - `v0.1.2558` 2026-12-23 — 応援者CSVから配信者本人を外し多い順に並べます
 - `v0.1.2557` 2026-12-23 — PICK UP が会場の席に重ならなくなりました
@@ -2022,7 +2033,6 @@
 - `v0.1.2549` 2026-12-22 — ランキングでアイコン未設定の人も本家と同じ顔に
 - `v0.1.2545` 2026-12-21 — 送信まわりのボタンの文字を読みやすくしました
 - `v0.1.2544` 2026-12-21 — 「1」「2」で答えた人数をその場で数えます
-- `v0.1.2543` 2026-12-20 — マーケHTMLのフォロワーの呼び方をサービスに合わせました
 
 ### 🎈 吹き出し (5版)
 - `v0.1.2561` 2026-12-23 — チャンネル番組の応援者数に先週の人を入れません
@@ -2031,7 +2041,8 @@
 - `v0.1.2556` 2026-12-22 — 読み途中の記録を全部読めたと取り違えません
 - `v0.1.2553` 2026-12-22 — チャンネル放送のレポートに先週の数を混ぜません
 
-### 🎁 ギフト (9版)
+### 🎁 ギフト (10版)
+- `v0.1.2563` 2026-12-23 — 記録の件数が増えすぎるのを直しました
 - `v0.1.2562` 2026-12-23 — チャンネル番組のギフト人数に先週の人を入れません
 - `v0.1.2561` 2026-12-23 — チャンネル番組の応援者数に先週の人を入れません
 - `v0.1.2558` 2026-12-23 — 応援者CSVから配信者本人を外し多い順に並べます
