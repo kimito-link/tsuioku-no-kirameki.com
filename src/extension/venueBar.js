@@ -3027,9 +3027,10 @@ export function mountVenueBarButton(options = {}) {
     const hoverMark = venueInfluenceMarkFor(String(data.uid || ''));
     const hoverName = hoverCardEl.querySelector('.nlsb-hover-card__name');
     if (hoverMark && hoverName) hoverName.insertAdjacentHTML('beforeend', ` <span class="nlsb-speech-count${hoverMark.gold ? ' is-gold' : ''}">${escapeHtml(hoverMark.label)}</span>`);
+    hoverCardEl.querySelector('.nlsb-hover-card__none')?.remove(); // カードは使い回すので前の人の一言を消す
     const hoverMissing = hoverMark ? '' : venueInfluenceMissingFor(String(data.uid || ''));
     const hoverId = hoverCardEl.querySelector('.nlsb-hover-card__id');
-    if (hoverMissing && hoverId) hoverId.insertAdjacentHTML('afterend', `<div class="nlsb-hover-card__id">${escapeHtml(hoverMissing)}</div>`);
+    if (hoverMissing && hoverId) hoverId.insertAdjacentHTML('afterend', `<div class="nlsb-hover-card__id nlsb-hover-card__none">${escapeHtml(hoverMissing)}</div>`);
     hoverCardEl.classList.add('nlsb-hover-card--open');
 
     const anchorRect = anchorEl.getBoundingClientRect();
