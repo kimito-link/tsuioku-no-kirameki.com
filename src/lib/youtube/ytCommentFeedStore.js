@@ -3,6 +3,8 @@
 //   読んで postMessage で渡してくる。ここでは commentId で重複を除き、届いた順に並べるだけ(通信・タイマー・Observer なし)。
 //   持つのは「いま見ている動画」1本だけ(別の動画に移ったら捨てる)。
 
+import { isYtChannelId } from './ytVideoWatchMeta.js';
+
 /** 1 動画でためるコメントの上限(これを超えたら足さない・正直に「読み込み済み N 件」と出す) */
 export const YT_COMMENT_FEED_MAX = 20000;
 /** ページの世界 → 隔離された世界の postMessage の印 */
@@ -107,6 +109,32 @@ export function createYtCommentFeedStore(opts = {}) {
 }
 
 /**
+ * 同じ人の行を同じ ID にそろえる。続きのデータの行は UC… と @ハンドルの両方を持つが、画面から読んだ行は
+ *   @ハンドルしか無い。そのまま数えると1人が2人になり、応援者トップに同じ顔が並ぶ。
+ *   両方を持つ行が1つでもあれば、その @ハンドルの行に UC… を付ける(名前だけでは同じ人とみなさない)。
+ * @param {readonly Record<string, any>[]} rows
+ * @returns {Record<string, any>[]} 直す行が無ければ同じ行の並び
+ */
+export function unifyYtCommentPersonIds(rows) {
+  const list = Array.isArray(rows) ? rows : [];
+  const handleOf = (/** @type {any} */ r) => {
+    const h = String(r?.handle || r?.channelId || '').trim().toLowerCase();
+    return h.startsWith('@') ? h : '';
+  };
+  /** @type {Map<string, string>} */
+  const channelIdByHandle = new Map();
+  for (const r of list) {
+    const handle = handleOf(r);
+    if (handle && isYtChannelId(r.channelId)) channelIdByHandle.set(handle, r.channelId);
+  }
+  return list.map((r) => {
+    if (!r || isYtChannelId(r.channelId)) return r;
+    const channelId = channelIdByHandle.get(handleOf(r));
+    return channelId ? { ...r, channelId, ...(r.id && String(r.id).startsWith('@') ? { id: channelId } : {}) } : r;
+  });
+}
+
+/**
  * コメントの行から、投稿者(1人1行)を作る。並びはコメントの並び(最初に出てきた順)。
  *   YtVideoCommentAuthor と同じ形(ytVideoWatchMeta.js)。数は作らない(書いた回数は読めた行の数)。
  * @param {readonly Record<string, any>[]} comments
@@ -174,7 +202,7 @@ export function mergeYtFeedAndDomComments(feed, dom) {
     return Object.keys(extra).length ? { ...r, ...extra } : r;
   });
   for (const r of d) if (r && !used.has(r)) out.push(r);
-  return orderYtCommentThreads(out);
+  return orderYtCommentThreads(unifyYtCommentPersonIds(out));
 }
 
 /**
