@@ -4932,6 +4932,18 @@ function commenterFollowCsvDownloadScriptHtml(buttonId, excludeUserId = '') {
     try{payload=JSON.parse(script.textContent||'{}');}
     catch(e){btn.textContent='JSON を読めません';return;}
     var report=payload.report||{};
+    var packed=payload.commenterFollowCsv;
+    if(packed&&Array.isArray(packed.columns)&&Array.isArray(packed.rows)){
+      // heavy の書き出し: allNumericCommenters は上位だけなので、全員分の CSV 行(lib で並べ済み)を使う
+      var cols=packed.columns;
+      var packedLines=[cols.join(',')];
+      packed.rows.forEach(function(cells){
+        if(!Array.isArray(cells)||(excludeUid&&String(cells[0])===excludeUid))return;
+        packedLines.push(cells.map(csvCell).join(','));
+      });
+      download(payload,report,packedLines);
+      return;
+    }
     var all=Array.isArray(report.allNumericCommenters)?report.allNumericCommenters:[];
     var followRows=report.commenterFollowDataset&&Array.isArray(report.commenterFollowDataset.rows)?report.commenterFollowDataset.rows:[];
     var followByUid={};
@@ -4957,6 +4969,9 @@ function commenterFollowCsvDownloadScriptHtml(buttonId, excludeUserId = '') {
     rows.sort(function(a,b){return b.commentCount-a.commentCount||a.userId.localeCompare(b.userId);});
     var headers=['userId','nickname','commentCount','followerCount','followeeCount','userLevel','isPremium','accountStatus','firstAt','lastAt','followFetchedAt','avatarUrl'];
     var lines=[headers.join(',')].concat(rows.map(function(row){return headers.map(function(key){return csvCell(row[key]);}).join(',');}));
+    download(payload,report,lines);
+  });
+  function download(payload,report,lines){
     var blob=new Blob(['\\ufeff'+lines.join('\\r\\n')],{type:'text/csv;charset=utf-8'});
     var a=document.createElement('a');
     var url=URL.createObjectURL(blob);
@@ -4970,7 +4985,7 @@ function commenterFollowCsvDownloadScriptHtml(buttonId, excludeUserId = '') {
     var old=btn.textContent;
     btn.textContent='CSV を作成しました';
     setTimeout(function(){btn.textContent=old;},1800);
-  });
+  }
 })();
 </script>`;
 }
