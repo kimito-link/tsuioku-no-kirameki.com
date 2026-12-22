@@ -62,6 +62,21 @@ function plainCount(v) {
 }
 
 /**
+ * 本文の中の、動画の時刻へのリンク(「1:03」)。文字だけの数字(「9:30 に起きた」)は拾わない。
+ * @param {any} content properties.content
+ * @returns {string[]}
+ */
+function timeMarksFromContent(content) {
+  const text = String(content?.content || '');
+  const runs = Array.isArray(content?.commandRuns) ? content.commandRuns : [];
+  return runs
+    .filter((/** @type {any} */ r) => r?.onTap?.innertubeCommand?.watchEndpoint?.startTimeSeconds != null)
+    .map((/** @type {any} */ r) => text.slice(Number(r.startIndex) || 0, (Number(r.startIndex) || 0) + (Number(r.length) || 0)).trim())
+    .filter((/** @type {string} */ t) => /^\d{1,2}(?::\d{2}){1,2}$/.test(t))
+    .slice(0, 5);
+}
+
+/**
  * commentEntityPayload 1 件 → 1 行(ytVideoCommentsFromDom と同じ形)。読めなければ null。
  * @param {any} entity
  * @param {number} nowMs
@@ -108,6 +123,8 @@ export function ytCommentRowFromEntity(entity, nowMs = Date.now(), heartState = 
   const ageMs = parseYtCommentAgeMs(timeText);
   if (ageMs != null) row.pageAgeMs = ageMs;
   if (text) row.text = text;
+  const timeMarks = timeMarksFromContent(props.content);
+  if (timeMarks.length) row.timeMarks = timeMarks;
   if (timeText) {
     row.timeText = timeText.replace(/\s*[（(](?:編集済み|edited)[）)]\s*/i, '').trim();
     if (/編集済み|edited/i.test(timeText)) row.edited = true;

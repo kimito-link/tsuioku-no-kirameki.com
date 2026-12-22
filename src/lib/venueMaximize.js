@@ -63,7 +63,7 @@ export const VENUE_MAXIMIZE_CSS = `
     display: none;
   }
   .nlsb-root.${VENUE_MAXIMIZE_CLASS} .nlsb-toprow,
-  .nlsb-root.${VENUE_MAXIMIZE_CLASS} .nlsb-seating > .nlsb-vgrid-mood {
+  .nlsb-root.${VENUE_MAXIMIZE_CLASS} .nlsb-seating > .nlsb-atm {
     cursor: default;
   }
   .nlsb-root.${VENUE_MAXIMIZE_CLASS} .nlsb-seating {

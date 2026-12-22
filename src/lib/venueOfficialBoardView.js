@@ -15,7 +15,7 @@ export const NICO_OFFICIAL_BOARD_HEADING = 'ニコ生 公式のギフト貢献�
 export const NICO_OFFICIAL_BOARD_UNIT = '貢';
 
 /**
- * @typedef {{ rank: number, name: string, value: string, thumbnailUrl: string }} VenueOfficialRow
+ * @typedef {{ rank: number, name: string, value: string, thumbnailUrl: string, userId: string }} VenueOfficialRow
  * @typedef {{ heading: string, rows: VenueOfficialRow[], sig: string }} VenueOfficialBoardView
  */
 
@@ -57,6 +57,8 @@ export function buildVenueOfficialBoardView(data, liveId, opts = {}) {
       name,
       value,
       thumbnailUrl: /^https:\/\//.test(thumb) ? thumb : '',
+      // 影響力の札を引くための本人の手がかり(ユーザーページの数字か @ハンドル)。無ければ空
+      userId: (String(r.userPageUrl || '').match(/\/user\/(\d+)/) || [])[1] || (name.startsWith('@') ? name : ''),
     });
   }
   if (!out.length) return null;

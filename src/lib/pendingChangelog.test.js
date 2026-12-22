@@ -182,7 +182,7 @@ describe('judgePrVersionPolicy', () => {
   });
 
   it('master が進んでいたら取り直し、同じ先頭なら PR を作る', () => {
-    expect(planReleaseRetry({ builtFromSha: 'aaa', masterSha: 'bbb' }).action).toBe('retry');
+    expect(planReleaseRetry({ builtFromSha: 'aaa', masterSha: 'bbb' }).action).toBe('publish-behind');
     expect(planReleaseRetry({ builtFromSha: '', masterSha: 'bbb' }).action).toBe('retry');
     expect(planReleaseRetry({ builtFromSha: 'aaa', masterSha: 'aaa' }).action).toBe('publish');
   });

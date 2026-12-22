@@ -456,8 +456,10 @@ test.describe('話題と弾幕', () => {
     // POP の「いまの話題」: 話題は本店・ポップコーン、弾幕は別の行に1回
     const box = ext.locator('[data-atmosphere-host] .nlsb-topics');
     await expect(box.locator('.nlsb-topics__danmaku')).toContainText('「みりちゃんはジャングルされても」12人', { timeout: 60_000 });
-    const chips = await box.locator('.nlsb-topics__chip').allTextContents();
-    expect(chips).toEqual(expect.arrayContaining(['本店', 'ポップコーン']));
+    // 弾幕の行は、話題のコメントが届く前の描画でも出る。話題がそろうまで待つ
+    const readChips = () => box.locator('.nlsb-topics__chip').allTextContents();
+    await expect.poll(readChips, { timeout: 30_000 }).toEqual(expect.arrayContaining(['本店', 'ポップコーン']));
+    const chips = await readChips();
     expect(chips.some((w) => /ジャングル/.test(w))).toBe(false);
 
     // 会場: 場の空気の1行に話題と弾幕。「ほか」を開いても話題の語は増えない(同じ語が画面に1回)

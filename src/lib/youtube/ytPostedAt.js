@@ -64,6 +64,28 @@ export function parseYtReplayOffsetSec(ts) {
   return m[1] ? -sec : sec;
 }
 
+/** 時刻の無い行の前後を何行まで見るか */
+const NEAR_TS_ROWS = 30;
+
+/**
+ * リプレイの行の時刻表示。まとめて贈ったメンバーシップギフトのお知らせには時刻が付かないので、
+ * チャット欄で並んでいる前の行(無ければ次の行)の時刻を使う。並びは動画の時刻の順。
+ * @param {Element} el チャット欄の1行
+ * @param {string} ts その行の時刻表示
+ * @returns {string}
+ */
+export function ytReplayRowTs(el, ts) {
+  if (parseYtReplayOffsetSec(ts) != null) return ts;
+  for (const step of /** @type {const} */ (['previousElementSibling', 'nextElementSibling'])) {
+    let row = el?.[step];
+    for (let i = 0; row && i < NEAR_TS_ROWS; i += 1, row = row[step]) {
+      const near = String(row.querySelector('#timestamp')?.textContent || '').trim();
+      if (parseYtReplayOffsetSec(near) != null) return near;
+    }
+  }
+  return ts;
+}
+
 /**
  * リプレイの1件の「書かれた時刻」= 配信の開始時刻 + 経過時間。開始時刻が分からなければ受け取った時刻。
  * @param {string} ts

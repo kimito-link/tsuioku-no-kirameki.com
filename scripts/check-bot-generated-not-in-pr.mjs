@@ -15,7 +15,7 @@ const lines = (s) => s.split('\n').map((x) => x.trim()).filter(Boolean);
 
 if (args.includes('--selftest')) {
   const ok = isBotGenerated('docs/code-tree.md') && isBotGenerated('docs/feature-map/impact-map.json')
-    && isBotGenerated('./docs/repo-tree-map.html') && !isBotGenerated('docs/MAP.md')
+    && isBotGenerated('./docs/repo-tree-map.html') && isBotGenerated('docs/layer-map.html') && !isBotGenerated('docs/MAP.md')
     && !isBotGenerated('scripts/repo-tree-map.mjs') && !isBotGenerated('docs/feature-map-notes.md');
   if (!ok) { console.error('[bot-generated] selftest 失敗'); process.exit(1); }
   console.log('[bot-generated] selftest ok');

@@ -4,6 +4,14 @@
  */
 import { paintStoryUserLaneDomFilled } from './story/renderStoryUserLaneDom.js';
 import { stampStoryLaneInfluence, updateStoryLaneInfluenceCache } from './popup/influenceLane.js';
+import { setVideoInfluenceOf } from '../lib/videoWatch/videoReplyAuthor.js';
+
+// 動画の横の欄の席・返信した人の名前にも、顔と同じ控えから人数を付ける
+setVideoInfluenceOf((/** @type {unknown} */ person) => {
+  const row = /** @type {{ entry: unknown, influenceLabel?: string, influenceGold?: boolean }} */ ({ entry: person });
+  stampStoryLaneInfluence([row], '');
+  return row.influenceLabel ? { label: row.influenceLabel, gold: row.influenceGold === true } : null;
+});
 import { INFLUENCE_CACHE_KEY, copyPersonIdentityFields } from '../lib/influentialViewer.js';
 import { createVenueStatStrip } from '../lib/venueStatStrip.js';
 import { ATMOSPHERE_LIVE_PANEL_LIGHT_CLASS, ensureAtmosphereCompactStyle, ensureAtmosphereHost, paintAtmosphereHost } from '../lib/atmosphereBalanceRender.js';
@@ -12,6 +20,8 @@ import { createSupportAvatarLoadGuard } from '../lib/supportGrowthAvatarLoad.js'
 import { avatarFallbackFaceForUrl, isSiteDefaultSilhouetteUrl } from '../lib/avatarFallbackFromUrl.js';
 import { anonymousIdenticonDataUrl } from '../lib/anonymousIdenticon.js';
 import { applyReactionHeat, createReactionHeatStepper, reactionHeatScore } from '../lib/videoWatch/reactionHeat.js';
+import { videoRowReactions } from '../lib/videoVenueGrid.js';
+import { likeCountLabel } from '../lib/likeText.js';
 
 /**
  * v0.1.2247: 顔の読み込みは、ライブの応援アイコン列と同じガード(supportGrowthAvatarLoad.js)と代替顔(avatarFallbackFromUrl.js)を通す。
@@ -329,28 +339,10 @@ export function hydrateViewerBehaviorLiveLayout(host, board, opts = {}) {
   for (const r of Array.isArray(board.rows) ? board.rows : []) {
     const id = String(r?.id || '').trim();
     if (!id) continue;
-    const seenRep = new Set();
-    let replies = 0;
-    for (const x of [...(Array.isArray(r?.creatorReplies) ? r.creatorReplies : []), ...(Array.isArray(r?.viewerReplies) ? r.viewerReplies : [])]) {
-      if (!x || typeof x !== 'object') continue;
-      const k = `${String(x.id || '').trim()}|${String(x.text || '').replace(/\s+/g, ' ').trim()}`;
-      if (seenRep.has(k)) continue;
-      seenRep.add(k);
-      replies += 1;
-    }
     // 2026-12-06: 返信の行がまだ読めていないコメントは、ページが出した返信の数(replyCount)を使う。多い方を採る(足し合わせない)
-    const fromComments = (Array.isArray(r?.comments) ? r.comments : []).reduce((acc, /** @type {any} */ c) => {
-      const official = Number(c?.replyCount) > 0 ? Math.floor(Number(c.replyCount)) : 0;
-      const loaded = Array.isArray(c?.replies) ? c.replies.length : 0;
-      return acc + Math.max(official, loaded);
-    }, 0);
-    if (fromComments > replies) replies = fromComments;
-    const likes = (Array.isArray(r?.comments) ? r.comments : []).reduce(
-      (acc, /** @type {any} */ c) => acc + (Number(c?.likeCount) > 0 ? Math.floor(Number(c.likeCount)) : 0),
-      0,
-    );
-    if (replies > 0 || likes > 0) {
-      const val = { replies, likes };
+    // 2026-12-22: 重ね方・数え方は会場の席と同じ videoRowReactions(videoVenueGrid.js)。前はここだけ「id|本文」で重ねていた
+    const val = videoRowReactions(r);
+    if (val.replies > 0 || val.likes > 0) {
       reactionsByUserKey.set(`u:${id}`, val);
       reactionsByUserKey.set(id, val);
     }
@@ -381,7 +373,7 @@ export function hydrateViewerBehaviorLiveLayout(host, board, opts = {}) {
         if (rx.likes > 0) {
           const lb = doc.createElement('span');
           lb.className = 'nl-story-userlane-like-badge';
-          lb.textContent = `👍${rx.likes}`;
+          lb.textContent = `👍${likeCountLabel(rx.likes)}`;
           lb.title = `いいね ${rx.likes.toLocaleString('ja-JP')}`;
           wrap.appendChild(lb);
           parts.push(`いいね ${rx.likes.toLocaleString('ja-JP')}`);

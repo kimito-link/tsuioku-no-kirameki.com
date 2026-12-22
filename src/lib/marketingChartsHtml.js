@@ -118,6 +118,7 @@ import {
 import { analyzeGiftMomentum } from './giftMomentumAnalytics.js';
 import { analyzeGiftMoments, buildGiftMomentNextActions } from './giftMomentAnalytics.js';
 import { analyzeInfluenceMoments } from './influenceMomentAnalytics.js';
+import { influenceKeysForPerson, readInfluenceCount, formatInfluenceCount } from './influentialViewer.js';
 import { renderInfluenceMomentSection } from './influenceMomentSection.js';
 import { adRowUid } from './adObservationLog.js';
 import {
@@ -136,7 +137,32 @@ import { buildSupporterChikuranRows } from './supporterChikuranScore.js';
 
 /** マーケ HTML 組み立て中だけ使う（表示ラベル・顔の控え）。popup / 会場モードは触らない。 */
 /** @type {{ platformId: string, maskShare: boolean, identiconResolver?: (uid: string, size?: number) => string }} */
-const marketingRenderCtx = { platformId: '', maskShare: false, identiconResolver: undefined };
+/** @type {{ platformId: string, maskShare: boolean, identiconResolver: any, influenceCache?: unknown }} */
+const marketingRenderCtx = { platformId: '', maskShare: false, identiconResolver: undefined, influenceCache: undefined };
+
+/**
+ * 拡張が控えている人数(フォロワー・登録者)を引いた文字。控えに無い人・共有用の伏せ字では空。
+ * @param {unknown} userId
+ * @returns {string}
+ */
+function mktInfluenceLabel(userId) {
+  const cache = marketingRenderCtx.influenceCache;
+  const uid = String(userId == null ? '' : userId).trim();
+  if (marketingRenderCtx.maskShare || !uid || !cache || typeof cache !== 'object') return '';
+  for (const k of influenceKeysForPerson({ userId: uid })) {
+    const n = readInfluenceCount(/** @type {any} */ (cache), k, Date.now());
+    if (typeof n !== 'number') continue;
+    const label = formatInfluenceCount(n);
+    return label ? `${marketingRenderCtx.platformId === 'youtube' ? '登録者' : 'フォロワー'} ${label}` : '';
+  }
+  return '';
+}
+
+/** @param {unknown} userId */
+function mktInfluenceChipHtml(userId) {
+  const label = mktInfluenceLabel(userId);
+  return label ? `<span class="mkt-follow-chip">${escapeHtml(label)}</span>` : '';
+}
 
 /**
  * 0.1.2286: 顔の画像の呼び方。ニコ生は「サムネ」、ほかのサービスは表（marketingViewFor の faceWord）の「アイコン」。
@@ -1861,9 +1887,9 @@ function giftLedgerUserIdentityCells(identity, maskShare, identiconResolver = un
       : String(identity.senderLabel || '').trim() || '（不明）';
   const accountHtml = maskShare
     ? escapeHtml(maskLabelForShare(rawLabel))
-    : uid && /^\d{1,18}$/.test(uid)
+    : (uid && /^\d{1,18}$/.test(uid)
       ? buildUserProfileLinkedLabelHtml(uid, rawLabel)
-      : escapeHtml(rawLabel);
+      : escapeHtml(rawLabel)) + mktInfluenceChipHtml(uid);
   const thumbSrc = maskShare
     ? ''
     : resolveReportUserThumbSrc({
@@ -2718,9 +2744,9 @@ function supporterChikuranNameHtml(row, maskShare) {
       : row.displayName || '応援者';
   if (row.isAnonymousAggregate) return escapeHtml(rawLabel);
   if (maskShare) return escapeHtml(maskLabelForShare(rawLabel));
-  return row.userId && /^\d+$/.test(row.userId)
+  return (row.userId && /^\d+$/.test(row.userId)
     ? buildUserProfileLinkedLabelHtml(row.userId, rawLabel)
-    : escapeHtml(rawLabel);
+    : escapeHtml(rawLabel)) + mktInfluenceChipHtml(row.userId);
 }
 
 /**
@@ -3216,6 +3242,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   marketingRenderCtx.platformId = String(opts.platform || opts.platformId || '').trim() || 'niconico';
   marketingRenderCtx.maskShare = maskShare;
   marketingRenderCtx.identiconResolver = typeof opts.anonymousIdenticonResolver === 'function' ? opts.anonymousIdenticonResolver : undefined;
+  marketingRenderCtx.influenceCache = opts.influenceCache;
   // ニコ生（platform 無し）は null。null の間は下の文言も計算も今までどおり。
   const view = marketingViewFor(opts.platform);
   const pageCount = view && Number(opts.pageCount) > 0 ? Math.floor(Number(opts.pageCount)) : null;
@@ -4146,7 +4173,7 @@ function sectionUsersWithThumbnails(r, maskShare, identiconResolver, broadcaster
     const rawLabel = marketingVisibleName(u.userId, u.nickname || '');
     const labelHtml = buildUserProfileLinkedLabelHtml(uidForLabel, rawLabel);
     const countText = `${u.count}件`;
-    const followHtml = followerInlineHtml(followByUid.get(String(u.userId || '')) || null, maskShare);
+    const followHtml = followerInlineHtml(followByUid.get(String(u.userId || '')) || { userId: u.userId }, maskShare);
     const avatarInner = `<span class="mkt-thumb-grid__avatar-wrap"><img class="mkt-thumb-grid__avatar" src="${escapeHtml(u.thumbSrc)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${marketingUserFaceOnerrorAttr(u.userId)}></span>`;
     // 2026-07-31(ユーザー要望): 名前とIDで絞り込めるようにする。「あの人を探したいのに
     //   アイコンが並んでいるだけで見つけられない」という指摘への回答。
@@ -4586,7 +4613,7 @@ function sectionSegment(r) {
 /**
  * コメンターのフォロー/フォロワー数チップ（背景巡回で取得できた人のみ）。
  * maskShare 時や未取得時は空。
- * @param {{ followerCount?: number, followeeCount?: number, userLevel?: number }} u
+ * @param {{ userId?: unknown, followerCount?: number, followeeCount?: number, userLevel?: number }} u
  * @param {boolean} maskShare
  * @returns {string}
  */
@@ -4595,6 +4622,9 @@ function followerInlineHtml(u, maskShare) {
   const parts = [];
   if (typeof u.followerCount === 'number' && u.followerCount >= 0) {
     parts.push(`フォロワー ${formatEventRankingNumber(u.followerCount)}`);
+  } else {
+    const label = mktInfluenceLabel(u.userId);
+    if (label) parts.push(label);
   }
   if (typeof u.followeeCount === 'number' && u.followeeCount >= 0) {
     parts.push(`フォロー ${formatEventRankingNumber(u.followeeCount)}`);
@@ -4852,12 +4882,14 @@ function commenterFollowSegmentCardsHtml(analytics) {
 
 /**
  * @param {string} buttonId
+ * @param {string} [excludeUserId] 配信者本人。lib の excludeUserId と同じく CSV に入れない
  * @returns {string}
  */
-function commenterFollowCsvDownloadScriptHtml(buttonId) {
+function commenterFollowCsvDownloadScriptHtml(buttonId, excludeUserId = '') {
   return `<script>
 (function(){
   var btn=document.getElementById(${JSON.stringify(buttonId)});
+  var excludeUid=${JSON.stringify(String(excludeUserId || '').trim()).replace(/</g, '\\u003c')};
   if(!btn)return;
   function first(values){for(var i=0;i<values.length;i++){if(values[i]!==undefined&&values[i]!==null&&values[i]!=='')return values[i];}return '';}
   function csvCell(value){
@@ -4868,7 +4900,9 @@ function commenterFollowCsvDownloadScriptHtml(buttonId) {
     if((k===61||k===43||k===45||k===64||k===9||k===13)&&!/^-?[0-9]+([.][0-9]+)?$/.test(s))s="'"+s;
     return /[",\\r\\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
   }
+  // 取れていない数は空欄にする(Number('') は 0 なので先に弾く)。lib の buildCommenterFollowCsvRows と同じ決まり
   function toInt(value){
+    if(value===undefined||value===null||value==='')return '';
     var n=Number(value);
     return Number.isFinite(n)&&n>=0?Math.floor(n):'';
   }
@@ -4879,10 +4913,10 @@ function commenterFollowCsvDownloadScriptHtml(buttonId) {
     return {
       userId:userId,
       nickname:String(first([src.nickname,follow.nickname])),
-      commentCount:toInt(first([src.count,src.commentCount,follow.commentCount])),
+      commentCount:toInt(first([src.count,src.commentCount,follow.commentCount]))||0,
       followerCount:toInt(first([src.followerCount,follow.followerCount])),
       followeeCount:toInt(first([src.followeeCount,follow.followeeCount])),
-      userLevel:toInt(first([src.userLevel,src.level,follow.userLevel,follow.level])),
+      userLevel:toInt(first([src.userLevel,src.level,follow.userLevel,follow.level]))||'',
       isPremium:first([src.isPremium,follow.isPremium]),
       accountStatus:toInt(src.accountStatus),
       firstAt:toInt(src.firstAt),
@@ -4898,6 +4932,18 @@ function commenterFollowCsvDownloadScriptHtml(buttonId) {
     try{payload=JSON.parse(script.textContent||'{}');}
     catch(e){btn.textContent='JSON を読めません';return;}
     var report=payload.report||{};
+    var packed=payload.commenterFollowCsv;
+    if(packed&&Array.isArray(packed.columns)&&Array.isArray(packed.rows)){
+      // heavy の書き出し: allNumericCommenters は上位だけなので、全員分の CSV 行(lib で並べ済み)を使う
+      var cols=packed.columns;
+      var packedLines=[cols.join(',')];
+      packed.rows.forEach(function(cells){
+        if(!Array.isArray(cells)||(excludeUid&&String(cells[0])===excludeUid))return;
+        packedLines.push(cells.map(csvCell).join(','));
+      });
+      download(payload,report,packedLines);
+      return;
+    }
     var all=Array.isArray(report.allNumericCommenters)?report.allNumericCommenters:[];
     var followRows=report.commenterFollowDataset&&Array.isArray(report.commenterFollowDataset.rows)?report.commenterFollowDataset.rows:[];
     var followByUid={};
@@ -4910,16 +4956,22 @@ function commenterFollowCsvDownloadScriptHtml(buttonId) {
     all.forEach(function(src){
       var uid=String(src&&src.userId||'').trim();
       var row=normalize(src,uid?followByUid[uid]:null);
-      if(row){rows.push(row);seen[row.userId]=true;}
+      if(!row||(excludeUid&&row.userId===excludeUid))return;
+      rows.push(row);seen[row.userId]=true;
     });
     followRows.forEach(function(follow){
       var uid=String(follow&&follow.userId||'').trim();
-      if(!uid||seen[uid])return;
+      if(!uid||seen[uid]||(excludeUid&&uid===excludeUid))return;
       var row=normalize(follow,null);
       if(row)rows.push(row);
     });
+    // lib の normalizeCommenterFollowAnalyticsRows と同じ並び(コメント数の多い順、同数は userId 順)
+    rows.sort(function(a,b){return b.commentCount-a.commentCount||a.userId.localeCompare(b.userId);});
     var headers=['userId','nickname','commentCount','followerCount','followeeCount','userLevel','isPremium','accountStatus','firstAt','lastAt','followFetchedAt','avatarUrl'];
     var lines=[headers.join(',')].concat(rows.map(function(row){return headers.map(function(key){return csvCell(row[key]);}).join(',');}));
+    download(payload,report,lines);
+  });
+  function download(payload,report,lines){
     var blob=new Blob(['\\ufeff'+lines.join('\\r\\n')],{type:'text/csv;charset=utf-8'});
     var a=document.createElement('a');
     var url=URL.createObjectURL(blob);
@@ -4933,7 +4985,7 @@ function commenterFollowCsvDownloadScriptHtml(buttonId) {
     var old=btn.textContent;
     btn.textContent='CSV を作成しました';
     setTimeout(function(){btn.textContent=old;},1800);
-  });
+  }
 })();
 </script>`;
 }
@@ -5245,7 +5297,7 @@ function sectionCommenterFollowAnalytics(r, maskShare, broadcasterUserId = '', s
   const csvButtonId = String(sectionOpts.csvButtonId || 'mkt-commenter-follow-csv').trim();
   const csvButton =
     analytics.rows.length > 0
-      ? `<button type="button" id="${csvButtonId}" class="mkt-cfa-csv-btn">CSV をダウンロード</button>${commenterFollowCsvDownloadScriptHtml(csvButtonId)}`
+      ? `<button type="button" id="${csvButtonId}" class="mkt-cfa-csv-btn">CSV をダウンロード</button>${commenterFollowCsvDownloadScriptHtml(csvButtonId, broadcasterUserId)}`
       : '';
   const stats = [
     { label: '数値IDコメンター', value: `${formatEventRankingNumber(analytics.rows.length)}名`, hint: 'CSV は全員分' },

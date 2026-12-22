@@ -85,7 +85,9 @@ describe('summarizeLastBroadcastSession（前回の配信カードのピーク�
     expect(summarizeLastBroadcastSession([], { liveId: 'lv1' })).toEqual({
       peakConcurrent: null,
       startAt: null,
-      endAt: null
+      endAt: null,
+      visitors: null,
+      officialCommentCount: null
     });
   });
 });
@@ -125,10 +127,10 @@ describe('loadLastBroadcastSession（IDB から同じ配信の行を全部読む
     });
     db.close();
     expect(asked).toEqual(['nls_live_ended_lv1']);
-    expect(s).toEqual({ peakConcurrent: 85, startAt: T0, endAt: T0 + 2 * MIN + 30_000 });
+    expect(s).toEqual({ peakConcurrent: 85, startAt: T0, endAt: T0 + 2 * MIN + 30_000, visitors: null, officialCommentCount: null });
   });
 
   it('db が無い・読めないときは空', async () => {
-    expect(await loadLastBroadcastSession(null, 'lv1')).toEqual({ peakConcurrent: null, startAt: null, endAt: null });
+    expect(await loadLastBroadcastSession(null, 'lv1')).toEqual({ peakConcurrent: null, startAt: null, endAt: null, visitors: null, officialCommentCount: null });
   });
 });

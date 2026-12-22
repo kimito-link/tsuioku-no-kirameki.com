@@ -285,12 +285,44 @@ export const VENUE_FIT_CSS = `
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 30%) transparent;
   }
   /* 縦書きの見出し「応援者トップ」が帯で2列に折れないように。 */
   .nlsb-topbar-label {
     font-size: 10px;
     letter-spacing: 0;
   }
+  /* 「ほか」を開いた段は、どの窓の大きさでも数字1行・案内1行に収める。
+     2026-12-22 りんく「広かった会場もせまくなったような」: 数字2行・案内2行・ボタン2行で箱の半分近くを取り、席が 73px しか残らなかった。 */
+  .nlsb-seating > .nlsb-header {
+    padding-block: 5px;
+    row-gap: 4px;
+  }
+  .nlsb-seating > .nlsb-header > .nlsb-stat-strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 30%) transparent;
+  }
+  .nlsb-seating > .nlsb-header > .nlsb-fold-info {
+    flex: 1 1 120px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .nlsb-seating > .nlsb-header > .nlsb-fold-info:empty { display: none; }
+  /* 長いときは一言の方を縮める。入手先のリンクと「閉じる」は切らない。 */
+  .nlsb-seating.is-extras-open > .nlsb-header > .nlsb-voice-lag:not([hidden]) {
+    display: flex;
+    flex-basis: 370px;
+  }
+  .nlsb-voice-lag__text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .nlsb-voice-lag > .nlsb-voicevox-guide { flex: none; }
   @container nlsb-venue (width <= ${VENUE_FIT_COMPACT_MAX_WIDTH_PX}px) or (height <= ${VENUE_FIT_COMPACT_MAX_HEIGHT_PX}px) {
     /* 窓の下の余白を詰め、その分を席に回す(床を上げても箱の上端がほとんど上がらない)。 */
     .nlsb-stage {
@@ -305,23 +337,9 @@ export const VENUE_FIT_CSS = `
     .nlsb-header .nlsb-note {
       display: none;
     }
-    /* 数字の帯は1行にして横に流す(折り返すと席の場所を取る)。 */
-    .nlsb-stat-strip {
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      scrollbar-width: thin;
-    }
-    .nlsb-stat {
-      flex: none;
-    }
-    /* 読み上げの状態・案内は1行に収める(全文はマウスを乗せると出る)。 */
-    .nlsb-voice-status,
-    .nlsb-voice-gpu-tip {
-      flex: 1 1 120px; /* 1行を占領せず、ボタンと同じ行に縮んで入る(長い案内で行が増えて席が見えなくなった) */
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+    /* 動画の席の「新しい順です。N人」も出さない(人数は一番上の「会場参加者」にある)。 */
+    .nlsb-vgrid .nl-story-userlane-tier-hint {
+      display: none;
     }
     .nlsb-topbar {
       min-height: 80px;

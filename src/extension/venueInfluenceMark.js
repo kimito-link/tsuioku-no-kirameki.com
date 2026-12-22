@@ -11,6 +11,7 @@ import {
   influenceAnnounceEnabled,
   influenceAnnounceText,
   influenceKeysForPerson,
+  influenceMissingText,
   isInfluentialViewer,
   normalizeInfluenceCache,
   noteInfluenceHighlight,
@@ -161,7 +162,7 @@ export function createVenueInfluenceMark(hooks) {
       const row = source && typeof source === 'object' ? /** @type {{ userId?: unknown }} */ (source) : null;
       if (row && String(row.userId || '') === uid) return row;
     }
-    return null;
+    return laneEntryByUid.get(uid) || null;
   };
 
   /**
@@ -238,6 +239,16 @@ export function createVenueInfluenceMark(hooks) {
     },
     /** タップした人の人数。控えに無ければ null。 */
     markFor,
+    /** 席の人を uid から引いた人数(席の本人の欄を優先)。 @param {unknown} uid */
+    markForUid(uid) {
+      const id = String(uid || '');
+      return id ? markFor(entryForSpeech(id) || { userId: id, channelId: id }) : null;
+    },
+    /** @param {unknown} uid */
+    missingForUid(uid) {
+      const id = String(uid || '');
+      return id ? influenceMissingText(entryForSpeech(id) || { userId: id, channelId: id }, influenceCountMap, Date.now()) : '';
+    },
     /** @param {unknown} uid */
     noteSpeechUid(uid) {
       speechUid = String(uid || '');
@@ -368,6 +379,49 @@ export function noteVenueSpeechUid(uid) {
 /** @param {unknown} uid */
 export function venueSpeechCountHtml(uid) {
   return venueMark().speechCountHtml(uid);
+}
+
+/**
+ * 読み終えて人数が無いと分かった人の一言(ホバーカード用)。それ以外は ''。
+ * @param {unknown} uid
+ * @returns {string}
+ */
+export function venueInfluenceMissingFor(uid) {
+  return venueMark().missingForUid(uid);
+}
+
+/**
+ * 控えにある、その人の人数の札。無ければ null。
+ * @param {unknown} entry
+ * @returns {{ label: string, gold: boolean } | null}
+ */
+export function venueInfluenceMarkFor(entry) {
+  if (typeof entry === 'string') return venueMark().markForUid(entry);
+  if (!entry || typeof entry !== 'object') return null;
+  // 読み上げの枠の行は userId だけのことがある(YouTube などは仮の数字)。席の本人の行から引き直す
+  const uid = String(/** @type {{ userId?: unknown }} */ (entry).userId || '');
+  return venueMark().markFor(entry) || (uid ? venueMark().markForUid(uid) : null);
+}
+
+/**
+ * PICK UP の名前の横に、その人の人数を出す(無ければ消す)。
+ * @param {HTMLElement | null | undefined} nameEl
+ * @param {unknown} entry
+ */
+export function markVenuePickup(nameEl, entry) {
+  if (!nameEl || !nameEl.parentElement) return;
+  const mark = venueInfluenceMarkFor(entry);
+  let el = nameEl.nextElementSibling?.classList.contains('nlsb-speech-count') ? /** @type {HTMLElement} */ (nameEl.nextElementSibling) : null;
+  if (!mark) {
+    if (el) el.remove();
+    return;
+  }
+  if (!el) {
+    el = nameEl.ownerDocument.createElement('span');
+    nameEl.insertAdjacentElement('afterend', el);
+  }
+  el.className = mark.gold ? 'nlsb-speech-count is-gold' : 'nlsb-speech-count';
+  if (el.textContent !== mark.label) el.textContent = mark.label;
 }
 
 /** @param {unknown[]} items */

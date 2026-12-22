@@ -343,11 +343,17 @@ export function nicoVideoPeopleAndComments(input) {
       ...(g.point > 0 ? { paid: `${g.point.toLocaleString('ja-JP')}pt` } : {}),
     });
   });
+  // 2026-12-22: 「この動画の貢献1位」と「最近の貢献」は枠の名前で、広告の回数ではない。同じ人が両方にいる
+  //   (広告した人が1人だけの動画など)ときは、ニコニ広告 1 件として1位の行だけ残す(2 件にしない)
+  /** @type {Set<string>} */
+  const adPeople = new Set();
   support.supporters.forEach((s) => {
     const id = personIdOf(s.userId) || `sup:${s.name}`;
+    const isAd = s.role === 'adTop' || s.role === 'adRecent';
+    if (isAd && adPeople.has(id)) return;
+    if (isAd) adPeople.add(id);
     const p = personOf(id, s.name, '');
     if (nowMs > 0) p.pageAgeMs = 0;
-    const isAd = s.role === 'adTop' || s.role === 'adRecent';
     if (isAd) adCount += 1;
     if (isAd) p.giftCount += 1;
     comments.push({

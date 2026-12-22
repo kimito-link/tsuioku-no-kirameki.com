@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PICKUP_RING_MAX, PICKUP_RING_MAX_AGE_MS, appendPickupRows } from './venuePickupRing.js';
+import { latestPickupRow, PICKUP_RING_MAX, PICKUP_RING_MAX_AGE_MS, appendPickupRows } from './venuePickupRing.js';
 import { pickTickerHighlightEntry } from './pickTickerHighlight.js';
 import { buildVenuePickupView } from './venuePickupBanner.js';
 
@@ -38,5 +38,17 @@ describe('appendPickupRows', () => {
     expect(view.empty).toBe(false);
     expect(view.text).toBe('ナイスプレイですね');
     expect(buildVenuePickupView(pickTickerHighlightEntry([], NOW)).empty).toBe(true);
+  });
+});
+
+describe('latestPickupRow(枠が空のときに出す1件)', () => {
+  it('番号の古い過去ログが末尾に足されても、一番新しいコメントを選ぶ', () => {
+    expect(latestPickupRow([{ commentNo: 9, text: '新しい' }, { commentNo: 2, text: '古い' }])?.text).toBe('新しい');
+    expect(latestPickupRow([{ text: '先' }, { text: '後' }])?.text).toBe('後');
+  });
+  it('本文なし・過去分(skipVoice)は選ばない', () => {
+    expect(latestPickupRow([{ text: 'これ' }, { text: ' ' }, { text: '録画', skipVoice: true }])?.text).toBe('これ');
+    expect(latestPickupRow([{ text: '録画', skipVoice: true }])).toBeNull();
+    expect(latestPickupRow(null)).toBeNull();
   });
 });

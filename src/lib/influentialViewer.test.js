@@ -13,6 +13,7 @@ import {
   noteInfluenceHighlight,
   planInfluenceReads,
   readInfluenceCount,
+  influenceMissingText,
   shouldDeferInfluenceRead,
   writeInfluenceCache,
 } from './influentialViewer.js';
@@ -86,6 +87,26 @@ describe('分かっている人数は全員', () => {
     expect(person.influenceLabel).toBeUndefined();
     expect(person.influenceGold).toBeUndefined();
     expect(followerCountMark(null, 10000)).toBeNull();
+  });
+});
+
+describe('人数が無い人の一言', () => {
+  const now = 1_700_000_000_000;
+  const map = {
+    'yt:UCaaaaaaaaaaaaaaaaaaaaaa': { count: null, at: now },
+    'yt:UCbbbbbbbbbbbbbbbbbbbbbb': { count: 12, at: now },
+    'tw:@kk': { count: null, at: now },
+  };
+
+  it('読み終えて無かった人だけ、サービスの言葉で出す', () => {
+    expect(influenceMissingText({ ytChannelId: 'UCaaaaaaaaaaaaaaaaaaaaaa' }, map, now)).toBe('登録者数は出ていません');
+    expect(influenceMissingText({ userId: 'tw:kk' }, map, now)).toBe('フォロワー数は出ていません');
+  });
+
+  it('人数がある人・まだ読んでいない人・匿名には出さない', () => {
+    expect(influenceMissingText({ ytChannelId: 'UCbbbbbbbbbbbbbbbbbbbbbb' }, map, now)).toBe('');
+    expect(influenceMissingText({ ytChannelId: 'UCcccccccccccccccccccccc' }, map, now)).toBe('');
+    expect(influenceMissingText({ userId: 'a:xyz' }, map, now)).toBe('');
   });
 });
 

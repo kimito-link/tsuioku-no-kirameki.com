@@ -33,6 +33,9 @@ describe('配線: 吹き出しを大事な表示に被せない(v0.1.1760)', () 
   it('★席が無い人の吹き出しは一覧の中(下の縁)に名前付きで出し、診断の行も避ける(v0.1.1828 実機で会場の外・診断の上に出た)', () => {
     expect(venueBar).toContain('viewport: seatsHost,');
     expect(venueBar).toContain('{ el: storyDiagHost, weight: W.guide, clipTo: seatsHost },');
+    // 2026-12-22: 吹き出しが応援者トップと「場の空気」の文字に被っていた
+    expect(venueBar).toContain('{ el: topBar, weight: W.header }');
+    expect(venueBar).toContain("{ el: seating.querySelector(':scope > .nlsb-atm'), weight: W.header }");
     expect(placer).toMatch(/else if \(p\.fallback && p\.viewport\)[\s\S]*away = true;\s*edge = 'bottom';/);
     expect(venueBar).toContain('.nlsb-bubble--seatless::after { display: none; }');
   });
@@ -51,7 +54,7 @@ describe('配線: PICK UP をドラッグで動かす(v0.1.1899)', () => {
     expect(venueBar).toContain('attachVenuePickupDrag(pickupEls.root, stageLayout, placePickup');
   });
   it('★窓の中の前の1件を出している間に新着が来たら、少し後に選び直す(v0.1.1901・古い1件が出続ける対策)', () => {
-    expect(venueBar).toContain("if (picked.why === 'scored' && picked.entry !== pickupRing[pickupRing.length - 1]) pickupDrag.later(() => updatePickupBanner(null));");
+    expect(venueBar).toContain("if (picked.why === 'scored' && picked.entry !== pickupRing[pickupRing.length - 1]) pickupDrag.later(() => updatePickupBanner(null, withBubble));");
     expect(drag).toContain('later(fn, ms = 15_500) {');
     expect(drag).toContain('if (laterTimer) return;');
   });

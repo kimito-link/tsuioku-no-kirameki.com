@@ -4,7 +4,9 @@ import {
   parseNdgrViewBaseCandidates,
   pickNdgrViewBase,
   pushRecentNdgrViewBase,
-  shouldMarkNdgrViewBaseDead
+  shouldMarkNdgrViewBaseDead,
+  emptyRetryMaxForViewBase,
+  NDGR_VIEW_BASE_TRY_EMPTY_MAX
 } from './ndgrViewBasePick.js';
 
 // v0.1.1560: タイムシフトではプレイヤーが NDGR view を 2 本開き、片方は本文ゼロ(backward 0 byte)。
@@ -102,5 +104,16 @@ describe('shouldMarkNdgrViewBaseDead', () => {
       expect(shouldMarkNdgrViewBaseDead({ stopReason, rows: 0, seg: 0 })).toBe(false);
     }
     expect(shouldMarkNdgrViewBaseDead(null)).toBe(false);
+  });
+});
+
+describe('emptyRetryMaxForViewBase(#1706)', () => {
+  it('まだ試していない view がほかにあれば、コメントの無い区切りを短く見切る', () => {
+    expect(emptyRetryMaxForViewBase([A, B], new Set(), A, false)).toBe(NDGR_VIEW_BASE_TRY_EMPTY_MAX);
+  });
+  it('ほかに無い・ほかは見切り済み・全部見切ったあとは、巡回側の既定の回数で探す', () => {
+    expect(emptyRetryMaxForViewBase([A], new Set(), A, false)).toBeUndefined();
+    expect(emptyRetryMaxForViewBase([A, B], new Set([A]), B, false)).toBeUndefined();
+    expect(emptyRetryMaxForViewBase([A, B], new Set(), A, true)).toBeUndefined();
   });
 });

@@ -114,6 +114,21 @@ export function vposToElapsedSinceBeginMs(vpos, vposBaseMs, beginMs) {
 }
 
 /**
+ * その番組の視聴スナップショットが持つ vpos の基準。番組が違う・無い → null。
+ * @param {unknown} snapshot
+ * @param {unknown} liveId
+ * @returns {number|null} epoch ms
+ */
+export function vposBaseMsFromSnapshot(snapshot, liveId) {
+  if (!snapshot || typeof snapshot !== 'object') return null;
+  const snap = /** @type {Record<string, any>} */ (snapshot);
+  const lid = String(liveId ?? '').trim().toLowerCase();
+  if (!lid || String(snap.liveId ?? '').trim().toLowerCase() !== lid) return null;
+  const base = finiteOrNull(snap.vposBaseAtMs) ?? finiteOrNull(snap.nicoTimeshift?.vposBaseAtMs);
+  return base != null && base > 0 ? base : null;
+}
+
+/**
  * 保存済みの行のうち「vpos を配信開始(beginTime)に足して時刻にした」と分かる行だけ、読むときに vposBaseTime 基準へ直す。
  *   #1506 より前は全部の経路が配信開始に足していた(公式番組は開場ぶん=実測 600 秒遅い)。今も vposBaseTime が
  *   読めなかったときは配信開始に落ちる(resolveVposBaseMs)。保存した行は書き換えない(読むときだけ・純関数)。
@@ -125,13 +140,10 @@ export function vposToElapsedSinceBeginMs(vpos, vposBaseMs, beginMs) {
  * @returns {{ vposBaseMs: number, beginMsList: number[], key: string } | null}
  */
 export function beginBasedVposFixFromSnapshot(snapshot, liveId) {
-  if (!snapshot || typeof snapshot !== 'object') return null;
+  const vposBaseMs = vposBaseMsFromSnapshot(snapshot, liveId);
+  if (vposBaseMs == null) return null;
   const snap = /** @type {Record<string, any>} */ (snapshot);
-  const lid = String(liveId ?? '').trim().toLowerCase();
-  if (!lid || String(snap.liveId ?? '').trim().toLowerCase() !== lid) return null;
   const ts = snap.nicoTimeshift && typeof snap.nicoTimeshift === 'object' ? snap.nicoTimeshift : {};
-  const vposBaseMs = finiteOrNull(snap.vposBaseAtMs) ?? finiteOrNull(ts.vposBaseAtMs);
-  if (vposBaseMs == null || !(vposBaseMs > 0)) return null;
   /** @type {number[]} */
   const beginMsList = [];
   for (const c of [snap.programStartAtMs, snap.startAtMs, ts.beginAtMs]) {
