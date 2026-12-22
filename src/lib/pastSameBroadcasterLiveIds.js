@@ -137,7 +137,7 @@ export async function listPastSameBroadcasterLiveIds(db, opts) {
 /**
  * 同じ配信者の配信のうち、今の配信より前に始まったものだけを、コメントごと読む(新しい順のまま・最大 limit)。
  * 記録の並びは「最後に見た順」なので、前の配信のレポートを作ると後の配信が先に来る。始まった時刻で確かめる。
- * @template {{ capturedAt?: unknown }} C
+ * @template C
  * @param {readonly string[]} liveIds
  * @param {{ beforeAtMs: number, limit: number, readComments: (liveId: string) => Promise<C[]> }} opts beforeAtMs: 今の配信の始まり(0=分からない)
  * @returns {Promise<{ liveId: string, comments: C[] }[]>}
