@@ -875,6 +875,25 @@ describe('crawlNdgrBackward（過去ログ backward 巡回エンジン）', () =
     expect(result.stopReason).not.toBe('backward_exhausted');
   });
 
+  it('coldRetryMax を渡すと、コメントの無い区切りがその回数を超えた所で見切る(#1706・コメントの無い view)', async () => {
+    const map = new Map();
+    map.set(atUrl('now'), nowEntryBytes(100_000));
+    let at = 100_000 - NDGR_BACKFILL_SEED_LAG_SEC;
+    for (let k = 0; k < 30; k += 1) {
+      const uri = `https://mpn.live.nicovideo.jp/data/backward/v4/NOCHAT_${k}`;
+      map.set(atUrl(at), viewEntryBytes({ backwardUri: uri }));
+      map.set(uri, packedSegmentBytes([{ no: k + 1, content: '【運営】', name: 'sys' }]));
+      at -= NDGR_BACKFILL_RESEED_BUCKET_STEP_SEC;
+    }
+    const { fetchBinary, calls } = makeFetchFromMap(map);
+    const { sleep } = makeNoopSleep();
+    const { result } = await drain(
+      crawlNdgrBackward({ viewBase: VIEW_BASE, fetchBinary, sleep, now: () => 1e8, programStartSec: 1000, coldRetryMax: 6 })
+    );
+    expect(result.stopReason).toBe('backward_exhausted');
+    expect(calls.filter((u) => String(u?.url ?? u).includes('NOCHAT_')).length).toBe(7);
+  });
+
   // #1706: 会社 PC の実配信2つ(1番のコメントが開始から36秒・200秒)で、全部読んだ後も探し続けていた。
   describe('最初のコメントが開始から遅い番組(#1706)', () => {
     const PROGRAM_START = 1000;

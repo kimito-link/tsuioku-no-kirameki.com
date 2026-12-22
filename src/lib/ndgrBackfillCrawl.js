@@ -472,6 +472,8 @@ export function chainLooksLikeStreamStart(chats, opts) {
  * @param {number} [opts.fetchGapMs] fetch 間の待機 ms。
  * @param {number} [opts.emptyReseedPauseMs] v0.1.761: 空区画/入口なしリトライ間の小休止 ms。
  *   前面タブは速度最優先で短く(BACKFILL_FOREGROUND_EMPTY_RESEED_PAUSE_MS)、裏は既定 150。
+ * @param {number} [opts.coldRetryMax] コメントが1件も取れないまま空区画を何回まで許すか。既定 NDGR_BACKFILL_COLD_RETRY_MAX。
+ *   ほかに試す view があるときは短くする(ndgrViewBasePick.js の emptyRetryMaxForViewBase)。
  * @param {number|null} [opts.programStartSec] vpos の基準の unixtime（秒）。呼び出し側は
  *   vposBase.js の基準（program.vposBaseTime → 無ければ配信開始）を渡す。区画終端での
  *   再シード時刻を「基準 + 最古コメント vpos」で精密に算出するのに使う。不明なら
@@ -516,6 +518,10 @@ export async function* crawlNdgrBackward(opts) {
     typeof opts?.emptyReseedPauseMs === 'number' && opts.emptyReseedPauseMs >= 0
       ? opts.emptyReseedPauseMs
       : NDGR_BACKFILL_EMPTY_RESEED_PAUSE_MS;
+  const coldRetryMax =
+    typeof opts?.coldRetryMax === 'number' && opts.coldRetryMax >= 0
+      ? opts.coldRetryMax
+      : NDGR_BACKFILL_COLD_RETRY_MAX;
   const signal = opts?.signal;
 
   let segmentsFetched = 0;
@@ -893,7 +899,7 @@ export async function* crawlNdgrBackward(opts) {
       //   transient リトライ(新鮮な seed)に任せる。前進歴ありは従来 240(疎区間橋渡し)。
       const noEntryBudget = everMadeProgress
         ? NDGR_BACKFILL_NO_PROGRESS_RETRY_MAX
-        : NDGR_BACKFILL_COLD_RETRY_MAX;
+        : coldRetryMax;
       if (noProgressStreak > noEntryBudget) {
         // v0.1.691: 一度も chat を取れていない＝入口問題として正直に報告（診断付き）。
         return done(
@@ -1078,7 +1084,7 @@ export async function* crawlNdgrBackward(opts) {
       // v0.1.697: 前進歴なしは少数(COLD_RETRY_MAX)で早期見切り(上の同型ガード参照)。
       const emptyBudget = everMadeProgress
         ? NDGR_BACKFILL_NO_PROGRESS_RETRY_MAX
-        : NDGR_BACKFILL_COLD_RETRY_MAX;
+        : coldRetryMax;
       if (noProgressStreak > emptyBudget) {
         // 何度戻しても古い区画に入れない＝諦める(配信開始とは限らないので reached_start とは
         // 言わない)。v0.1.691: 前進歴なしは backward_exhausted を診断付きで正直に報告。

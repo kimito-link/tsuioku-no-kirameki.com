@@ -4946,7 +4946,8 @@ async function revertSelfPostedItem(item) {
 function markSelfPostedItemUnconfirmed(item, repaint) {
   selfPostedRecentsCache = withSelfPostedUnconfirmed(selfPostedRecentsCache, [item]);
   void sendSelfPostedOps([{ kind: 'unconfirm', items: [item] }]);
-  setTimeout(repaint, SELF_POST_UNCONFIRMED_LATE_MS + 1000);
+  // 時間切れが出るまでに数秒たっているので、送った時刻から数える。
+  setTimeout(repaint, item.at + SELF_POST_UNCONFIRMED_LATE_MS + 1000 - Date.now());
 }
 
 /**

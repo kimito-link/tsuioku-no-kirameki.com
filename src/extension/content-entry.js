@@ -530,6 +530,7 @@ import {
 import {
   parseNdgrViewBaseCandidates,
   pickNdgrViewBase,
+  emptyRetryMaxForViewBase,
   shouldMarkNdgrViewBaseDead
 } from '../lib/ndgrViewBasePick.js';
 import {
@@ -16846,6 +16847,8 @@ const _backfillTransientRetryByLiveId = {};
  * @type {Record<string, Set<string>>}
  */
 const _ndgrDeadViewBasesByLiveId = {};
+/** 全部の view を一度見切った liveId。以後は1本ずつ既定の回数で探し直す(静かな番組の本物の view を捨てない)。 */
+const _ndgrAllViewsTriedLiveIds = new Set();
 /**
  * 自動補充（公式ギャップ追い）: liveId ごとの「ギャップ残存による NDGR バックフィル再開回数」。
  *   非一過性 stop（no_progress / cap_reseeds / visited_revisit / aborted 等）で止まっても、
@@ -17159,6 +17162,10 @@ async function runNdgrBackfillOnce(ctx = {}) {
     ? { base: viewBaseOverride, reason: 'override' }
     : pickNdgrViewBase(readNdgrViewBaseCandidates(), deadViewBases);
   const viewBase = picked.base;
+  if (picked.reason === 'all_dead') {
+    _ndgrAllViewsTriedLiveIds.add(liveIdOverride);
+    deadViewBases.clear();
+  }
   if (!viewBase) { _backfillLastSkipReason = 'no_view_base'; return; } // MAIN world がまだ view を観測していない（参加直後等）
   _backfillProgress.viewPick = picked.reason;
   _backfillProgress.viewBaseHash = viewBase.slice(-12); // 診断用(token 末尾のみ・URL 全体は書かない)
@@ -17362,6 +17369,12 @@ async function runNdgrBackfillOnce(ctx = {}) {
       emptyReseedPauseMs: isForegroundWatchTab
         ? BACKFILL_FOREGROUND_EMPTY_RESEED_PAUSE_MS
         : undefined,
+      coldRetryMax: emptyRetryMaxForViewBase(
+        readNdgrViewBaseCandidates(),
+        deadViewBases,
+        viewBase,
+        viewBaseOverride != null || _ndgrAllViewsTriedLiveIds.has(liveIdOverride)
+      ),
       signal: ac.signal
     });
 
@@ -17490,7 +17503,6 @@ async function runNdgrBackfillOnce(ctx = {}) {
         break;
       }
       const ev = step.value;
-      _backfillProgress.seg = ev.segmentsFetched;
       _backfillLastProgressAt = Date.now();
       // v0.1.1045 段1計器(観測のみ): このステップが実データ区画か橋渡し(空chat)かを数える。
       //   判定は「chats に実体があるか」= 実データ yield は必ず chats.length>0(ndgrBackfillCrawl.js
@@ -17499,7 +17511,12 @@ async function runNdgrBackfillOnce(ctx = {}) {
       const _isBridgingStep =
         ev.bridging === true || !(Array.isArray(ev.chats) && ev.chats.length > 0);
       if (_isBridgingStep) _liveBridgingSteps += 1;
-      else _liveDataSegs += 1;
+      else {
+        _liveDataSegs += 1;
+        // コメントの入った区画が来たときだけ進める。空の知らせで進めると、コメントの無い view を
+        //   見切れず(shouldMarkNdgrViewBaseDead)、同じ view を読み続ける(#1706)。
+        _backfillProgress.seg = ev.segmentsFetched;
+      }
       // ev.chats は生 NdgrChat[]。ndgrChatsToMergeRows で gift guard + vpos 保持の
       // 行に整形し、各行に過去コメント実時刻 capturedAt を付与する。
       const rows = ndgrChatsToMergeRows(ev.chats);
