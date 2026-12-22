@@ -23,6 +23,10 @@ export const VENUE_PANEL_OPEN_CSS = `
   .${PANEL_OPEN_CLASS} .nlsb-seating > .nlsb-header > .nlsb-note {
     display: none;
   }
+  /* 場の空気の行が抜けると、応援者トップと席の間のすき間から映像の操作ボタンがのぞく。 */
+  .${PANEL_OPEN_CLASS} .nlsb-seats {
+    padding-block: 4px;
+  }
   /* 段の説明は人数と段の区切りとして残し、細い1行にする(全文は POP の同じ段にある)。 */
   .${PANEL_OPEN_CLASS} .nlsb-venue-lane-stack .nl-story-userlane-guide__line {
     padding: 1px 8px;

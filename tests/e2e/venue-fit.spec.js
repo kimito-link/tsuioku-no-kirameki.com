@@ -257,6 +257,14 @@ test('横の欄(POP)を開いている間は、同じ数字を会場で繰り返
   expect(during.seats.height).toBeGreaterThan(before.seats.height + 40);
   expect(during.seatFacesFullyVisible).toBeGreaterThan(before.seatFacesFullyVisible);
 
+  // 応援者トップと席の間に、映像がのぞくすき間を作らない
+  const gap = await page.evaluate(() => {
+    const top = document.querySelector('.nlsb-toprow')?.getBoundingClientRect().bottom ?? NaN;
+    return (document.querySelector('.nlsb-seats .nl-story-userlane-guide__line')?.getBoundingClientRect().top ?? NaN) - top;
+  });
+  expect(gap).toBeGreaterThanOrEqual(0);
+  expect(gap).toBeLessThanOrEqual(8);
+
   // ページを開き直しても、横の欄が開いていれば印が付く
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(root).toHaveClass(/nlsb-panel-open/, { timeout: 15_000 });
