@@ -2001,6 +2001,9 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .nlsb-hover-card__id.nlsb-hover-card__none {
+    white-space: normal;
+  }
   .nlsb-hover-card__stats {
     font-weight: 600;
   }
