@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2527',
+    date: '2026-12-17',
+    summary: 'コメビュを開いても会場の下の操作が押せます',
+    items: Object.freeze([
+      '会場の「コメビュ」で開く別窓を、元の窓の右上に寄せて出すようにしました',
+      '別窓の高さは会場の下の操作の段と発言欄に重ならない高さまでにしました',
+      '横の欄（POP）を開いたあと、PageDown・PageUp・Home・End・上下の矢印キーで横の欄の中身を上下できるようになりました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2526',
     date: '2026-12-17',
     summary: '大きな記録でも送った直後の「送信中」の行が出ます',

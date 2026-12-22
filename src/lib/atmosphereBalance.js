@@ -21,6 +21,7 @@ import { isYtGiftOnlyCommentRow } from './youtube/ytGiftOnlyRow.js';
 import { isPaidRecordKind } from './commentRecordBreakdown.js';
 import { niconicoArrivalSentence } from './arrivalNoticeRows.js';
 import { vposToElapsedSinceBeginMs } from './vposBase.js';
+import { safeSlice } from './htmlText.js';
 
 /** 空気の帯の順(左から。気になる声は件数があるときだけ出す)。 */
 export const ATMOSPHERE_BAND_IDS = Object.freeze(['cheer', 'fun', 'daily', 'ask', 'harsh']);
@@ -1318,7 +1319,7 @@ export function formatAtmosphereVoiceLine(bal, topics) {
   const q = topics && Array.isArray(topics.questions) ? topics.questions[0] : null;
   const qText = str(q?.text).trim();
   // 会場の1行は狭いので、2人以上が聞いている質問だけ(1人の質問は POP の箱に出る)
-  const ask = qText && Number(q?.people) >= 2 ? `質問「${qText.length > 20 ? `${qText.slice(0, 19)}…` : qText}」${q?.people}人・` : '';
+  const ask = qText && Number(q?.people) >= 2 ? `質問「${qText.length > 20 ? `${safeSlice(qText, 19)}…` : qText}」${q?.people}人・` : '';
   // 集計と質問は「いま」拾うものなので先頭に置く(会場の1行は狭いと後ろが切れる)
   return `${tally ? `答え ${tally}・` : ''}${ask}${line}${dText ? `・弾幕「${dText}」${Number(d?.people) || 0}人` : ''}`;
 }

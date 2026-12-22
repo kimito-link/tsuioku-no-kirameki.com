@@ -8,6 +8,7 @@ import { operatorDisplayName } from './marketingOperatorReport.js';
 import { isSiteDefaultSilhouetteUrl, faceForRowKey } from './avatarFallbackFromUrl.js';
 import { buildNiconicoDefaultUserIconUrl } from './reportUserThumb.js';
 import { faceForCommentRow } from './commentRecord.js';
+import { videoAuthorFaceInitial } from './videoWatch/videoReplyAuthor.js';
 
 export const OPERATOR_REPORT_CSS = `
 .mkt-shell--warm{background:#fff7ec;color:#4a3b34}
@@ -130,8 +131,7 @@ export const OPERATOR_REPORT_CSS = `
 
 /** @param {string} name */
 function initialOf(name) {
-  const s = String(name || '').trim();
-  return (s[0] || '?').slice(0, 1);
+  return videoAuthorFaceInitial(name);
 }
 
 /** @param {string} name */

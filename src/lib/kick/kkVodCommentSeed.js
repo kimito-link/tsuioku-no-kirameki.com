@@ -18,6 +18,7 @@
  *     ページ自身が呼ぶ web.kick.com/api/v1/channels/<チャンネルの id>/videos(資格情報なしで 200)の data[] から同じ id の 1 件を使う。
  */
 import { parseKickTime, isKickSlug, safeKickImageUrl } from './kickChatParse.js';
+import { safeSlice } from '../htmlText.js';
 
 /** 1 回の応答の窓(秒) */
 export const KK_VOD_WINDOW_SEC = 5;
@@ -142,7 +143,7 @@ export function kickVodRowsFromHistory(json, vodStartMs) {
       slug,
       name: name.slice(0, 80),
       avatarUrl: safeKickImageUrl(sender.profile_pic ?? sender.profilepic),
-      text: text.slice(0, 600),
+      text: safeSlice(text, 600),
       offsetSec: Math.max(0, Math.floor((createdAtMs - vodStartMs) / 1000)),
       createdAtMs,
     });

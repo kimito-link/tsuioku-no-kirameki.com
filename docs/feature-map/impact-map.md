@@ -882,6 +882,8 @@
 | `src/extension/statusOtherServicesDump.js` | 1 | 状態速報ページ |
 | `src/extension/statusPublisherHost.js` | 1 | ポップアップ(応援レーン) |
 | `src/extension/statusSmartphoneCard.js` | 1 | 状態速報ページ |
+| `src/extension/storeUpdateReady.js` | 1 | ポップアップ(応援レーン) |
+| `src/extension/updateReadyNoticeUi.js` | 1 | ポップアップ(応援レーン) |
 | `src/extension/venue-entry.js` | 1 | 会場モード(standalone) |
 | `src/extension/viewerBehaviorBoardPaint.js` | 1 | ポップアップ(応援レーン) |
 | `src/extension/viewerBehaviorLiveLayout.js` | 1 | ポップアップ(応援レーン) |
@@ -1404,6 +1406,7 @@
 | `src/lib/topSupportRankStripStableKey.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/trimMap.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/unknownVsAbsent.js` | 1 | 状態速報ページ |
+| `src/lib/updateReady.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/userCommentProfileMerge.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/userEntryAvatarResolve.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/userLaneDiagSnapshot.js` | 1 | ポップアップ(応援レーン) |

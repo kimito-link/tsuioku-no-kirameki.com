@@ -12,6 +12,7 @@ import { countUnreadReplies, parseYtReplyCountLabel } from './ytReplyCount.js';
 import { parseCompactMetricCount } from '../videoWatch/videoOfficialMetricsExtras.js';
 import { localeAmountNumber, parsePurchaseAmount } from './ytChatParse.js';
 import { JA_COMPOUND_COUNT_SOURCE, parseJaCompoundCount } from '../jaCompoundCount.js';
+import { safeSlice } from '../htmlText.js';
 
 const VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 // 「1万2345 回視聴」「1億2000万回視聴」。頭の「1万」や下の「2345」だけで読まない。
@@ -717,7 +718,7 @@ function commentRecordFromEntity(entity, nowMs) {
     replyLevel: Number.isFinite(replyLevel) && replyLevel > 0 ? Math.floor(replyLevel) : (parentYtCommentId(commentId) ? 1 : 0),
     postedAtMs: parseYtCommentPublishedAtMs(props.publishedTime, nowMs),
     // v0.1.2263: 本文も同じ記録から(DOM から読む ytVideoCommentsFromDom と同じ形にそろえる)
-    text: String(props.content?.content || '').replace(/\s+/g, ' ').trim().slice(0, 600),
+    text: safeSlice(String(props.content?.content || '').replace(/\s+/g, ' ').trim(), 600),
   };
 }
 
@@ -1297,7 +1298,7 @@ export function ytCommentExtrasFromViewModel(el, publishedText) {
   try {
     const body = queryDeep(el, '#content-text');
     const text = body ? textWithEmojiAlt(body).replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim() : '';
-    if (text) out.text = text.slice(0, YT_COMMENT_TEXT_MAX);
+    if (text) out.text = safeSlice(text, YT_COMMENT_TEXT_MAX);
     const timeText = String(publishedText || '').replace(/\s+/g, ' ').trim();
     if (timeText) out.timeText = timeText.replace(/\s*[（(](?:編集済み|edited)[）)]\s*/i, '').trim();
     if (/編集済み|edited/i.test(timeText)) out.edited = true;
