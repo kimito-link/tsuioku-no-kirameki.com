@@ -4,7 +4,7 @@
 import { compareVideoRows } from './viewerBehavior.js';
 import { commentSentiment } from './commentSentiment.js';
 import { classifyCommentEmotion, summarizeVenueMood, compareEmotionWarmFirst } from './commentEmotionHeatmap.js';
-import { parseLikeText } from './likeText.js';
+import { parseLikeText, sumCommentLikes } from './likeText.js';
 import { commentMetaLineOf } from './commentMetaLine.js';
 import { isVideoReplyOnlyAuthor, videoRepliesReceivedBy } from './videoWatch/videoReplyAuthor.js';
 import { videoReplyCountOf } from './videoWatch/videoReplyTally.js';
@@ -224,16 +224,13 @@ export function videoRowCommentCount(r) {
 }
 
 /**
- * その人のコメントがもらった反応の合計(席の札と応援者トップで同じ数え方)。返信の数の正本は videoReplyCountOf(videoReplyTally.js)
+ * その人のコメントがもらった反応の合計(席の札・応援者トップ・横の欄の顔で同じ数え方)。
+ * いいねの正本は sumCommentLikes(likeText.js)・返信の数の正本は videoReplyCountOf(videoReplyTally.js)
  * @param {any} r
  * @returns {{ likes: number, replies: number }}
  */
 export function videoRowReactions(r) {
-  const likes = (Array.isArray(r?.comments) ? r.comments : []).reduce(
-    (/** @type {number} */ acc, /** @type {any} */ c) => acc + (Number(c?.likeCount) > 0 ? Math.floor(Number(c.likeCount)) : 0),
-    0,
-  );
-  return { likes, replies: videoReplyCountOf(r) };
+  return { likes: sumCommentLikes(r?.comments) ?? 0, replies: videoReplyCountOf(r) };
 }
 
 /**

@@ -22,6 +22,12 @@ describe('buildVideoTopSupporters', () => {
     expect(order(rows).map((id) => id.replace(/^@/, ''))).toEqual(['zen', 'beni', 'aoi']);
   });
 
+  it('いいねが「1.3万」と丸めて届いた人も、その数で並べる(0 として数えない)', () => {
+    const big = person('big');
+    big.comments = [/** @type {any} */ ({ id: 'big-0', text: 'big', likes: '1.3万' })];
+    expect(order([person('aoi', { likes: 9000 }), big]).map((id) => id.replace(/^@/, ''))).toEqual(['big', 'aoi']);
+  });
+
   it('投稿者本人は応援者に数えない', () => {
     expect(order([person('owner', { count: 9, isCreator: true }), person('fan')])).toHaveLength(1);
   });
