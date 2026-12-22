@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 20 / 1720 件
+## ⚠️ 役割コメントが無いソース 20 / 1721 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1323,7 +1323,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3663)
+- 📁 **src/** (3666)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1806,7 +1806,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3197)
+  - 📁 **lib/** (3200)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2864,6 +2864,7 @@
     - `commenterFollowCache.js` — コメンター（数値 userId）のフォロー/フォロワー数・プレミアム・LV を userId 単位でためる
     - `commenterFollowCache.test.js`
     - `commenterFollowCsvFormula.test.js`
+    - `commenterFollowCsvUnknownNumbers.test.js`
     - `commenterFollowLiveSnapshot.wiring.test.js`
     - `commenterFollowTimingLarge.test.js`
     - `commenterFollowingListCache.js` — コメンター（数値 userId）のフォロー先 userId リスト横断キャッシュ。
@@ -4744,6 +4745,8 @@
     - `venuePickupSpeaker.test.js`
     - `venuePresenceNote.js` — 【層】L0 判定層（純関数・chrome/DOM/fetch に触らない）
     - `venuePresenceNote.test.js`
+    - `venueRecentRows.js` — 会場だけを開いている(横の欄の鏡が無い)ときの「+N件」札の元になる、直近に届いた行の控え。
+    - `venueRecentRows.test.js`
     - `venueResidents.js` — 会場モードの常駐3キャラ(りんく・こん太・たぬ姉)の描画モデル(純関数)。
     - `venueResidents.test.js`
     - `venueRevealOfficialComposer.js` — 会場モードから公式のコメント欄へ送るとき、公式の欄へ操作を通す。
@@ -5077,7 +5080,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (159)
+- 📁 **tests/** (163)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -5091,7 +5094,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (141)
+  - 📁 **e2e/** (145)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -5119,6 +5122,7 @@
     - `comment-post.spec.js`
     - `comment-send-ctx-invalidated-recovery.spec.js`
     - `comment-ticker-render.spec.js`
+    - `commenter-follow-csv-blank.spec.js`
     - `compose-toolbar.spec.js`
     - `constants.js` — E2E モック視聴ページ（playwright.config の webServer・manifest の host_permissions と一致させる）
     - `contribution-card-no-clip.spec.js`
@@ -5149,6 +5153,7 @@
     - `live-chat-check.spec.js`
     - `live-kouhaku-teams.spec.js`
     - `live-total-streamer.spec.js`
+    - `live-view-gift-history.spec.js`
     - `lp-preview.spec.js`
     - `marketing-report-contrast.spec.js`
     - `mixch-recording.spec.js`
@@ -5167,6 +5172,7 @@
     - `panel-metrics-cold-open.spec.js`
     - `panel-vanish-debounce.spec.js`
     - `phone-demo-pwa.spec.js`
+    - `pop-lane-pulse-pushed-rows.spec.js`
     - `pop-lane-pulse-truth.spec.js`
     - `pop-top-button.spec.js`
     - `popup-comment-compose.spec.js`
@@ -5218,6 +5224,7 @@
     - `venue-gift-throw-repeat.spec.js`
     - `venue-keyboard-scroll.spec.js`
     - `venue-move-anywhere.spec.js`
+    - `venue-only-seat-counts.spec.js`
     - `venue-pickup-clear-of-seats.spec.js`
     - `venue-pickup-drag.spec.js`
     - `venue-pickup-resize.spec.js`
