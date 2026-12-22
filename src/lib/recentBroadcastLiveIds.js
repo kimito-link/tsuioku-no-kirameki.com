@@ -19,7 +19,7 @@ import { BROADCAST_SUMMARY_STORE } from './broadcastSessionSummaryDb.js';
 
 /**
  * @param {IDBDatabase} db
- * @param {{ limit?: number, excludeLiveId?: string, acceptLiveId?: (liveId: string) => boolean }} [opts]
+ * @param {{ limit?: number, excludeLiveId?: string, acceptLiveId?: (liveId: string) => boolean, acceptRow?: (row: unknown) => boolean }} [opts]
  * @returns {Promise<string[]>}
  */
 export async function listRecentUniqueBroadcastLiveIds(db, opts = {}) {
@@ -27,6 +27,7 @@ export async function listRecentUniqueBroadcastLiveIds(db, opts = {}) {
     typeof opts.limit === 'number' && opts.limit > 0 ? Math.floor(opts.limit) : 10;
   const exclude = String(opts.excludeLiveId || '').trim().toLowerCase();
   const accept = typeof opts.acceptLiveId === 'function' ? opts.acceptLiveId : null;
+  const acceptRow = typeof opts.acceptRow === 'function' ? opts.acceptRow : null;
   if (!db) return [];
   return new Promise((resolve, reject) => {
     let tx;
@@ -51,7 +52,7 @@ export async function listRecentUniqueBroadcastLiveIds(db, opts = {}) {
         return;
       }
       const lid = String(cur.value?.liveId || '').trim().toLowerCase();
-      if (lid && lid !== exclude && !seen.has(lid) && (!accept || accept(lid))) {
+      if (lid && lid !== exclude && !seen.has(lid) && (!accept || accept(lid)) && (!acceptRow || acceptRow(cur.value))) {
         seen.add(lid);
         out.push(lid);
       }

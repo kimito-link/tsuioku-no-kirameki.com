@@ -32,9 +32,13 @@ import { sumCommentLikes } from './likeText.js';
 import { supportArrivalLabel } from './platform/supportArrival.js';
 
 
+/** 前向きなコメントの章に並べる常連さんの数。 */
+const CHEERS_REGULARS_MAX = 6;
+
 /** 章の決まった順。lead は見出しの前に出す。 */
 export const OPERATOR_SECTION_ORDER = Object.freeze([
   'thanks',
+  'cheers',
   'who',
   'missed',
   'top',
@@ -48,7 +52,7 @@ export const OPERATOR_SECTION_ORDER = Object.freeze([
  * @param {unknown} c
  * @returns {string}
  */
-function uidOf(c) {
+export function uidOf(c) {
   if (!c || typeof c !== 'object') return '';
   const row = /** @type {any} */ (c);
   if (row.isAnonymous === true) return '';
@@ -59,7 +63,7 @@ function uidOf(c) {
 }
 
 /** @param {unknown} c */
-function nameOf(c) {
+export function nameOf(c) {
   if (!c || typeof c !== 'object') return '';
   const row = /** @type {any} */ (c);
   return String(row.nickname || row.name || '').replace(/\s+/g, ' ').trim();
@@ -427,6 +431,7 @@ export function findMissedRegulars(input) {
  *   broadcastTitle?: string,
  *   broadcasterUserId?: string,
  *   broadcasterName?: string,
+ *   cheers?: import('./marketingCheers.js').MarketingCheers | null,
  *   nowMs?: number,
  * }} input
  */
@@ -900,6 +905,23 @@ export function buildOperatorReportModel(input) {
       thanksItems.length === 0,
     );
   }
+
+  const cheers = input?.cheers || null;
+  push(
+    'cheers',
+    '前向きなコメント',
+    `応援・感動・驚き・楽しさの言葉や絵文字があるコメントを数えた目安です。皮肉は見分けられず、試しに確かめた136件では、前向きと数えた4件に1件ほどが違いました。${giftWord ? `${giftWord}と配信者本人の行は入れていません。` : '配信者本人の行は入れていません。'}`,
+    cheers && {
+      ...cheers,
+      isVideo,
+      regularsTotal: cheers.regulars.length,
+      regulars: cheers.regulars.slice(0, CHEERS_REGULARS_MAX).map((c) => {
+        const p = people.get(c.uid);
+        return { ...c, name: p?.name || '', login: p?.login || '', comparable: true, avatarUrl: p?.avatarUrl || '' };
+      }),
+    },
+    !cheers,
+  );
 
   push(
     'who',
