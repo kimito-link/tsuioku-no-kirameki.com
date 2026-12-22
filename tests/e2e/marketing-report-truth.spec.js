@@ -258,6 +258,18 @@ test.describe('動画・録画のレポート', () => {
   });
 });
 
+test('書き出しの途中で別のタブへ移っても、レポートが保存される', async ({ context }, testInfo) => {
+  const { base, helper } = await openHelper(context);
+  const target = await seedForeignLive(helper, LIVES[2]);
+  // 見えていないタブの Chrome と同じ: rAF は呼ばれない
+  await context.addInitScript(() => {
+    if (!location.pathname.endsWith('marketing-export.html')) return;
+    Object.defineProperty(document, 'hidden', { get: () => true });
+    window.requestAnimationFrame = () => 0;
+  });
+  await exportReport(context, base, target, testInfo);
+});
+
 test.describe('無料とサポーターの出し分け(ストアの版と同じ関所)', () => {
   const DAY = 86_400_000;
   for (const [label, seed] of [['ニコ生', seedNicoLive], ['ほかのサービス', (h) => seedForeignLive(h, LIVES[1])]]) {
