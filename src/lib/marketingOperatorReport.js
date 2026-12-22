@@ -1057,26 +1057,50 @@ export function buildOperatorReportModel(input) {
   };
 }
 
+/**
+ * 金額の単位。通貨の無い数(レイド・ホストの人数、連続視聴の回数)はお金ではないので '' を返し、件数に数える。
+ * @param {any} r
+ */
+function giftAmountUnitKey(r) {
+  const cur = String(r?.ytCurrency || '').trim().toUpperCase();
+  return cur === '¥' || cur === '￥' ? 'JPY' : cur;
+}
+
 /** @param {any[]} rows @param {string} giftWord */
 function summarizeGiftRows(rows, giftWord) {
   if (!rows.length) return '';
-  let amount = 0;
-  let unit = '';
+  /** @type {Map<string, number>} 単位ごとの合計。違う単位は足さない */
+  const amounts = new Map();
   let count = 0;
   for (const r of rows) {
     const amt = Number(r.ytAmount);
-    const cur = String(r.ytCurrency || '').toUpperCase();
+    const cur = giftAmountUnitKey(r);
     const gc = Number(r.ytGiftCount);
-    if (Number.isFinite(amt) && amt > 0) {
-      amount += amt;
-      unit = currencyUnit(cur);
+    if (cur && Number.isFinite(amt) && amt > 0) {
+      amounts.set(cur, (amounts.get(cur) || 0) + amt);
     } else if (Number.isFinite(gc) && gc > 0) {
       count += gc;
     } else {
       count += 1;
     }
   }
-  if (amount > 0) return `${giftWord} ${amount.toLocaleString('ja-JP')}${unit ? unit : ''}`;
+  if (amounts.size === 1) {
+    const [[cur, amount]] = [...amounts];
+    return `${giftWord} ${amount.toLocaleString('ja-JP')}${currencyUnit(cur)}`;
+  }
+  if (amounts.size > 1) {
+    // ¥1,000 と $5 を足して「1,005 USD」にしない。全部を円に直せるときだけ、人の表(viewerBehavior.js)と同じ「約¥」で出す
+    let yen = 0;
+    for (const [cur, amount] of amounts) {
+      const rate = jpyPerCurrencyUnit(cur);
+      if (rate == null) {
+        yen = 0;
+        break;
+      }
+      yen += amount * rate;
+    }
+    if (yen > 0) return `${giftWord} 約¥${Math.round(yen).toLocaleString('ja-JP')}`;
+  }
   return `${giftWord} ${Math.max(count, rows.length).toLocaleString('ja-JP')}件`;
 }
 
@@ -1089,8 +1113,9 @@ function giftSortKey(rows, _view) {
   let n = 0;
   for (const r of rows) {
     const amt = Number(r.ytAmount);
-    if (Number.isFinite(amt) && amt > 0) {
-      const rate = jpyPerCurrencyUnit(String(r.ytCurrency || ''));
+    const cur = giftAmountUnitKey(r);
+    if (cur && Number.isFinite(amt) && amt > 0) {
+      const rate = jpyPerCurrencyUnit(cur);
       n += rate == null ? amt : amt * rate;
     } else n += 1;
   }
