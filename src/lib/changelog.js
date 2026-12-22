@@ -22,6 +22,16 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2550',
+    date: '2026-12-22',
+    summary: 'Twitch 録画のまとめギフトを1回と数えます',
+    platforms: Object.freeze(['twitch']),
+    items: Object.freeze([
+      'Twitch の録画で、10人へのまとめ贈りのギフトサブが、受け取った人の行の分まで「ギフト 11 件」と数えられていたのを、ライブと同じく1件にしました',
+      '受け取った人ごとの「gifted a Tier 1 sub to …」の行を、贈った人のコメントの数にも入れないようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2549',
     date: '2026-12-22',
     summary: 'ランキングでアイコン未設定の人も本家と同じ顔に',
@@ -256,18 +266,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     platforms: Object.freeze(['niconico']),
     items: Object.freeze([
       'パネルの鏡がないときも記録済みギフト・公式ギフト順位・広告順位から応援者を会場に表示します',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2530',
-    date: '2026-12-18',
-    summary: '会場はコメントした人が主役に。下は発言欄と「ほか」だけになりました',
-    items: Object.freeze([
-      '会場の上は顔の段と細い「場の空気」だけにして、コメントの席を広くしました（全サービスのライブと動画）',
-      '下はふだん発言欄と「ほか」だけ。「ほか」を開くと、数字の段 → 操作の列 → 発言欄の順に出ます。開いたかどうかは覚えます',
-      '発言欄の無いページ（ニコニコ動画など）でも、下の端の「ほか」から開け閉めできるようにしました',
-      '会場とコメント一覧の人物詳細に、VOICEVOX の話者から人ごとの声を選べる項目と「自動」へ戻す操作を追加しました。',
-      '声を切り替えたとき、まだ再生していない先読み音声を切り替えて新しい声で読み上げるようにしました。',
     ]),
   })
 ]);
