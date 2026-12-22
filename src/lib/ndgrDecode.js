@@ -1090,6 +1090,22 @@ export function decodeChunkedMessage(buf, start, end) {
 }
 
 /**
+ * 過去ログの束(PackedSegment)か、1件の ChunkedMessage か。
+ *   どちらも field 1 が LEN なので、束を1件として読むとエラーにならず、中の各メッセージの番号(meta.id)が
+ *   ギフトのアイテムIDに化け、中のコメントは捨てられる。
+ *   束の field 1 は ChunkedMessage なので、その中に時刻つきの meta がある。1件の field 1 は meta そのもの。
+ * @param {Uint8Array} buf
+ * @returns {boolean}
+ */
+export function isNdgrPackedSegment(buf) {
+  let packed = false;
+  pbForEach(buf, 0, buf.length, (fn, wt, _v, s, e) => {
+    if (!packed && fn === 1 && wt === 2) packed = chunkMeta(buf, s, e).atMs > 0;
+  });
+  return packed;
+}
+
+/**
  * PackedSegment (field 1 = repeated ChunkedMessage) をデコード
  * @param {Uint8Array} buf
  * @param {number} [start]

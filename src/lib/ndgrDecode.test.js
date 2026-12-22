@@ -13,6 +13,7 @@ import {
   decodeGift,
   decodeChunkedMessage,
   decodePackedSegment,
+  isNdgrPackedSegment,
   decodePackedSegmentNav,
   decodeChunkedEntry,
   isPlausibleEventTitleText
@@ -1300,6 +1301,34 @@ describe('decodePackedSegment', () => {
     expect(results[0].chats[0].rawUserId).toBe(111);
     expect(results[1].chats[0].no).toBe(2);
     expect(results[1].chats[0].rawUserId).toBe(222);
+  });
+});
+
+describe('isNdgrPackedSegment(過去ログの束を1件のメッセージとして読まない)', () => {
+  const ID = 'EhoKEgkVW7tpNo-bAREyBTk7qzkRuxDl9wU';
+  /** @param {number} no @param {string} content */
+  const message = (no, content) => [
+    ...lenDelimited(1, [...strField(1, ID), ...lenDelimited(2, varintField(1, 1_797_923_165))]),
+    ...lenDelimited(2, lenDelimited(1, [...strField(1, content), ...varintField(5, 100 + no), ...varintField(8, no)]))
+  ];
+  const packed = new Uint8Array([
+    ...lenDelimited(1, message(17764, 'おおお')),
+    ...lenDelimited(1, message(17765, '8888'))
+  ]);
+
+  it('束と1件を見分ける', () => {
+    expect(isNdgrPackedSegment(packed)).toBe(true);
+    expect(isNdgrPackedSegment(new Uint8Array(message(1, 'x')))).toBe(false);
+    expect(isNdgrPackedSegment(new Uint8Array([]))).toBe(false);
+  });
+
+  it('束を1件として読むと番号がギフトに化ける。束として読めばコメントが全部残る', () => {
+    const wrong = decodeChunkedMessage(packed);
+    expect(wrong.chats).toEqual([]);
+    expect(wrong.gifts.map((g) => g.itemId)).toEqual([ID, ID]);
+    const right = decodePackedSegment(packed);
+    expect(right.flatMap((r) => r.chats.map((c) => c.no))).toEqual([17764, 17765]);
+    expect(right.flatMap((r) => r.gifts)).toEqual([]);
   });
 });
 

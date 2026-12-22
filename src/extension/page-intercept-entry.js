@@ -3,12 +3,13 @@
  * MAIN world エントリ（esbuild で単一 IIFE にバンドルされる）
  */
 import {
+  concatUint8Arrays,
   createLengthDelimitedStreamAccumulator,
   splitLengthDelimitedMessagesWithTail
 } from '../lib/lengthDelimitedStream.js';
 import { isWatchSessionStatisticsMessage, pickProgramStatisticsFromWatchHtml } from '../lib/officialStatsSource.js';
 import { extractPairsFromBinaryUtf8 } from '../lib/interceptBinaryTextExtract.js';
-import { decodeChunkedMessage, decodePackedSegment, ndgrStatisticsHasWireSignal } from '../lib/ndgrDecode.js';
+import { decodeChunkedMessage, decodePackedSegment, isNdgrPackedSegment, ndgrStatisticsHasWireSignal } from '../lib/ndgrDecode.js';
 import { ndgrChatsToMergeRows } from '../lib/ndgrChatRows.js';
 import { createNdgrMessageDedupe } from '../lib/ndgrMessageDedupe.js';
 import { anonymousNicknameFallback } from '../lib/nicoAnonymousDisplay.js';
@@ -750,10 +751,24 @@ import {
     publishNdgrDedupeDiag();
   }
 
+  /**
+   * 過去ログの束を読む。来場者数・コメント数・pt は当時の値なので、今の公式の数としては流さない。
+   * @param {Uint8Array} bytes
+   */
+  function processPastNdgrSegment(bytes) {
+    try {
+      for (const r of decodePackedSegment(bytes)) handleNdgrResult({ ...r, stats: null });
+    } catch { /* no-op */ }
+  }
+
   /** @param {Uint8Array} frame */
   function processLengthDelimitedNdgrFrame(frame) {
     const dec = new TextDecoder('utf-8', { fatal: false });
     extractFromBinaryText(dec.decode(frame));
+    if (isNdgrPackedSegment(frame)) {
+      processPastNdgrSegment(frame);
+      return;
+    }
     let handled = false;
     try {
       const r = decodeChunkedMessage(frame);
@@ -798,7 +813,10 @@ import {
         } catch { /* no-op */ }
       }
     }
+    publishNdgrDecodeDiag();
+  }
 
+  function publishNdgrDecodeDiag() {
     const root = document.documentElement;
     if (root && (_ndgr.stats > 0 || _ndgr.chats > 0 || _ndgr.gifts > 0)) {
       root.setAttribute(
@@ -1069,13 +1087,17 @@ import {
               const ldAcc = createLengthDelimitedStreamAccumulator({
                 maxPendingBytes: 2_000_000
               });
+              // 過去ログ(backward)の応答は、長さ区切りの列ではなく全体で1つの束。届き終えてからまとめて読む。
+              /** @type {Uint8Array[]|null} */
+              const pastParts = /\/backward\/v\d\//.test(url) ? [] : null;
               try {
                 const dec = new TextDecoder('utf-8', { fatal: false });
                 for (;;) {
                   const { done, value } = await reader.read();
                   if (done) break;
                   if (value) {
-                    tryProcessBinaryBuffer(value, ldAcc);
+                    if (pastParts) pastParts.push(value);
+                    else tryProcessBinaryBuffer(value, ldAcc);
                     extractFromBinaryText(dec.decode(value));
                     const text = dec.decode(value, { stream: true });
                     if (text.length > 3 && text.length < 500000) {
@@ -1089,6 +1111,11 @@ import {
                   }
                 }
               } catch { /* stream end / abort */ } finally {
+                if (pastParts?.length) {
+                  processPastNdgrSegment(concatUint8Arrays(pastParts));
+                  _ndgr.decoded++;
+                  publishNdgrDecodeDiag();
+                }
                 try {
                   _ldStreamStats = ldAcc.getStats();
                   publishLdStreamDiag();
