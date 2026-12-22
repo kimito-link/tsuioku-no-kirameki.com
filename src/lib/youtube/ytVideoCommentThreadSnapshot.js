@@ -3,7 +3,7 @@
  * 新しい通信・Observer・タイマーは使わない。折りたたまれて見えていない返信は含めない。
  */
 
-import { noteYtDomScanProgress, parseYtCommentPublishedAtMs, parentYtCommentId, ytDomScanWindow } from './ytVideoWatchMeta.js';
+import { YT_CREATOR_HEART_SELECTOR, noteYtDomScanProgress, parseYtCommentPublishedAtMs, parentYtCommentId, ytDomScanWindow } from './ytVideoWatchMeta.js';
 import { JA_COMPOUND_COUNT_SOURCE, parseJaCompoundCount } from '../jaCompoundCount.js';
 import { parseYtReplyCountLabel } from './ytReplyCount.js';
 
@@ -235,7 +235,8 @@ function rowFromViewModel(el, opts = {}) {
   );
   const isPinned = Boolean(q(el, '#pinned-comment-badge, ytd-pinned-comment-badge-renderer'))
     || /固定|pinned/i.test(text(q(el, '#comment-pinned-text, #pinned-comment-badge')?.textContent));
-  const creatorHeart = Boolean(q(el, '#creator-heart, ytd-creator-heart-renderer, [id*="creator-heart"]'));
+  // 空の #creator-heart の枠はどのコメントにもあるので、ハートにしない(横の欄と同じ決まり)
+  const creatorHeart = Boolean(q(el, YT_CREATOR_HEART_SELECTOR));
   const replyLevel = Number(opts.replyLevel) > 0 ? 1 : 0;
   let parentId = text(opts.parentId);
   if (replyLevel > 0 && !parentId) parentId = parentYtCommentId(commentId);
