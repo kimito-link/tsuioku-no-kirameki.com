@@ -180,7 +180,6 @@
 | `KEY_USER_COMMENT_PROFILE_CACHE` | extension/content-entry.js | extension/comeview-entry.js<br>extension/content-entry.js<br>extension/marketing-export-entry.js<br>extension/popup-entry.js<br>extension/venueBar.js |
 | `KEY_VENUE_BUTTON_VISIBLE` | — | extension/content-entry.js<br>extension/popup-entry.js |
 | `KEY_VENUE_EFFECT_SOUND_PRESENCE` | extension/venueBar.js | — |
-| `KEY_VENUE_HEADER_EXTRAS` | extension/venueHeaderFoldMount.js | extension/venueHeaderFoldMount.js |
 | `KEY_VENUE_LIVE_OPEN` | extension/venueBar.js | — |
 | `KEY_VENUE_MAXIMIZED` | extension/venueMaximize.js | extension/venueMaximize.js |
 | `KEY_VENUE_PICKUP_POS` | extension/venuePickupDrag.js | extension/venuePickupDrag.js |

@@ -256,7 +256,7 @@
 
 - **応援レーン集約(誰が候補か)** — 保存コメント行を userId 単位に畳み込みレーン候補を作る唯一の集約正本(popup/venue 共通)
   - `src/lib/userLaneCandidatesFromStorage.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 130</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 131</summary>
 
 - `api/event-ranking.js` — イベント💎ランキングの「公式更新以降 +X」「推定イベントpt」用のサーバ側スナップショット（2026-11-21）。
 - `scripts/council-trial.mjs` — 会議メンバー候補を「本番と同じ条件」で一斉に試す使い捨て計器。
@@ -283,6 +283,7 @@
 - `src/lib/broadcastScore.js` — 配信スコアパネル(カラオケ採点/太鼓の達人風)の純粋なスコア化ロジック。
 - `src/lib/broadcastScoreHtml.js` — 配信スコアパネル(カラオケ採点風)の HTML を組む純関数。
 - `src/lib/broadcastScorePanelViewModel.js` — SC2(council/broadcast-scoring-SYNTHESIS.md §5)のpopupスコアパネル配線から、
+- `src/lib/broadcastSessionRows.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/broadcastUrl.js` — ニコニコ生放送 URL / パスから lv ID を取り出す（純関数・DOM非依存）
 - `src/lib/broadcastWaveformFingerprint.js` — L3: コメ波形フィンガープリント。
 - `src/lib/buildNorthStarAdRankingStatsHtml.js` — 北極星「広告ランキング」レーン用: watch の番組統計と一覧の「貢」の内訳を短い HTML にする。
@@ -467,6 +468,7 @@
 - `src/extension/hydrateNicoVideoVenueMore.js` — 横の欄の気持ちの色の一覧を、押した分だけ足して描く(v0.1.2308)。
 - `src/extension/live-total-entry.js` — `/live/total/` 総合ランキング(ニコ生・ギフト/広告/コメント)の描画。
 - `src/extension/pageCaptureGaugePaint.js` — 詳しい状況の取り込み計器を、既存の再描画の中で描く(新しいタイマーなし)。
+- `src/extension/panelPresence.js` — 横の欄(POP)が開いていることを、同じウィンドウの前に出ているタブの会場へ伝える。
 - `src/extension/popScrollKeyForwarders.js` — 横の欄(POP)の外で押されたスクロールキーを、POP の中へ転送する。
 - `src/extension/popup/influenceLane.js` — ポップアップの顔レーンへ、影響力の印を付ける。
 - `src/extension/popup/nlMainScrollGuard.js` — `.nl-main` のユーザー操作・最下部貼り付き状態を管理し、refresh で閲覧位置を奪わないようにする。
@@ -483,7 +485,6 @@
 - `src/extension/venueClientWidthCache.js` — 要素の clientWidth を「大きさが変わったときだけ」測り直す(2026-12-06 遅い PC)。
 - `src/extension/venueDockLayout.js` — タイトルと応援者を席の上、操作と発言欄を箱の下に置く。
 - `src/extension/venueFirstHint.js` — 初めて配信ページを開いた人に、一度だけ「記録しています・ここが会場モード」と知らせる吹き出し。
-- `src/extension/venueHeaderFoldMount.js` — 「ほか N件」の開閉をこの PC に残す。ボタンと件数は lib の venueHeaderFold.js。
 - `src/extension/venueInfluenceMark.js` — 会場の吹き出しへ、影響力の印を付ける。初めて付いた5秒だけ色を濃くし、読み上げは設定がオンのときだけ。
 - `src/extension/venueKeyScroll.js` — 2026-12-16 りんく(タッチパッドのノートPC)「マウスなしでも会場を動かせるように」。
 - `src/extension/venueMaximize.js` — 会場の「最大化」をボタンで切り替え、選んだ状態をこの PC に残す。
@@ -1461,7 +1462,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 510</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 511</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -1782,6 +1783,7 @@
 - `src/lib/panelCoverCulprit.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/panelLiveSummary.js` — パネルカード用の超軽量サマリ（多タブ時の snapshot / 巨大配列 read 待ちを避ける）。
 - `src/lib/panelMetricsRequestPolicy.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/panelPresence.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/panelWakeCurtain.js` — 「黒いまま」を見せないための、いつでも出せる幕。
 - `src/lib/panelWakeCurtainDom.js` — 「いつでも出せる幕」の DOM 側（配線1本で使える形）。
 - `src/lib/parityVerdict.js` — 3画面パリティ「①POP=②応援プレビュー=③WEBプレビュー が同一で完全か」の総合判定(純関数)。
@@ -1985,13 +1987,13 @@
 - `v0.1.2548` 2026-12-22 — 長いコメントの絵文字が化けないようにしました
 - `v0.1.2537` 2026-12-20 — 応援件数の順位と取れた人に影響力の数字
 
-### 📥 コメント取得 (4版)
+### 📥 コメント取得 (3版)
 - `v0.1.2552` 2026-12-22 — 前回の配信の来場者数をレポートと同じ数にします
 - `v0.1.2550` 2026-12-22 — 過去コメントの取り込みが早く終わります
 - `v0.1.2548` 2026-12-22 — 長いコメントの絵文字が化けないようにしました
-- `v0.1.2533` 2026-12-19 — 横の欄(POP)の右はしに縦スクロールバーを見えるように戻した
 
 ### 🏟 会場・席 (13版)
+- `v0.1.2553` 2026-12-22 — チャンネル放送のレポートに先週の数を混ぜません
 - `v0.1.2552` 2026-12-22 — 前回の配信の来場者数をレポートと同じ数にします
 - `v0.1.2549` 2026-12-22 — ランキングでアイコン未設定の人も本家と同じ顔に
 - `v0.1.2545` 2026-12-21 — 送信まわりのボタンの文字を読みやすくしました
@@ -2004,9 +2006,9 @@
 - `v0.1.2537` 2026-12-20 — 応援件数の順位と取れた人に影響力の数字
 - `v0.1.2536` 2026-12-19 — 返信した人の顔を大きくし、押すとその人へ
 - `v0.1.2534` 2026-12-19 — 共有カードの画像が安定して出るようになりました
-- `v0.1.2533` 2026-12-19 — 横の欄(POP)の右はしに縦スクロールバーを見えるように戻した
 
-### 🎈 吹き出し (1版)
+### 🎈 吹き出し (2版)
+- `v0.1.2553` 2026-12-22 — チャンネル放送のレポートに先週の数を混ぜません
 - `v0.1.2537` 2026-12-20 — 応援件数の順位と取れた人に影響力の数字
 
 ### 🎁 ギフト (6版)
@@ -2024,9 +2026,6 @@
 
 ### 🪟 応援レーン・タイル (1版)
 - `v0.1.2537` 2026-12-20 — 応援件数の順位と取れた人に影響力の数字
-
-### ⚡ 描画・性能 (1版)
-- `v0.1.2533` 2026-12-19 — 横の欄(POP)の右はしに縦スクロールバーを見えるように戻した
 
 ### その他 (4版)
 - `v0.1.2551` 2026-12-22 — 横の欄をどこからでも一番上へ戻せます

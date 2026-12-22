@@ -69,6 +69,42 @@ function likeCountOrNull(v) {
   return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
 }
 
+/** ページが出した時期か(「2 週間前」「2 weeks ago」)。再生位置(1:05)や空は false @param {string} t */
+const isAgeText = (t) => /前$|\bago$/i.test(t);
+
+const DAY_MS = 86_400_000;
+/** 時期の単位と、その単位を使い始める古さ。大きい順。長さは parseYtCommentAgeMs(ytVideoWatchMeta.js)と同じ。
+ *   YouTube は 13 日前まで日で出す(実ページ kKl0E22tU78)ので、週は 14 日から。読んですぐ戻すとページと同じ文字になる
+ * @type {readonly [Intl.RelativeTimeFormatUnit, number, number][]} */
+const AGE_UNITS = [
+  ['year', 365 * DAY_MS, 365 * DAY_MS],
+  ['month', 30 * DAY_MS, 30 * DAY_MS],
+  ['week', 7 * DAY_MS, 14 * DAY_MS],
+  ['day', DAY_MS, DAY_MS],
+  ['hour', 3_600_000, 3_600_000],
+  ['minute', 60_000, 60_000],
+  ['second', 1000, 0],
+];
+const AGE_FORMAT = new Intl.RelativeTimeFormat('ja');
+
+/**
+ * 控えの行から、席に出す時刻の文字を戻す。再生位置は控えた文字のまま、時期は書かれた時刻からいまの「N 週間前」を作る。
+ *   控えの postedAtMs は、時刻が不明な行には控えたときの時刻が入る。時期に直すのは、ページが時期を出していた行(postedAtKnown)だけ。
+ *   postedAtKnown が無い前の版の YouTube の控えは、控えた時刻より 1 分以上前のものだけ本当の時刻とみなす(不明の行の差は並び順の最大 20 秒)。
+ * @param {any} r
+ * @param {number} nowMs
+ * @returns {string} 分からなければ ''
+ */
+export function storedVideoCommentTimeText(r, nowMs) {
+  if (r.replayTimeText) return String(r.replayTimeText);
+  const at = Number(r.postedAtMs);
+  const known = r.postedAtKnown === true || (r.platform === 'youtube' && Number(r.archivedAt) - at >= 60_000);
+  if (!known || !(at > 0)) return '';
+  const age = Math.max(1000, nowMs - at);
+  for (const [unit, len, from] of AGE_UNITS) if (age >= from) return AGE_FORMAT.format(-Math.floor(age / len), unit);
+  return '';
+}
+
 /**
  * @param {readonly any[] | null | undefined} comments ページから読んだ行(親コメントと返信)
  * @param {{ videoId?: string, platform?: string, nowMs?: number, cap?: number }} [opts]
@@ -105,11 +141,13 @@ export function videoCommentRowsForStore(comments, opts = {}) {
     // ページに出ている順(YouTube の「新しい順」なら新しいものが先)を保つため、同じ時刻は先の行ほど新しくする
     const base = Number.isFinite(posted) && posted > 0 ? Math.floor(posted) : now;
     const at = base - i;
+    const timeText = String(c.timeText || '').trim();
     const channelId = String(c.channelId || '').trim();
     const handle = String(c.handle || '').trim();
     out.push({
       pk,
-      replayTimeText: String(c.replayTimeText || ''),
+      // ニコ動の行は再生位置を timeText に持つ
+      replayTimeText: String(c.replayTimeText || (/^\d+:\d{2}/.test(timeText) ? timeText : '')),
       id: cid || pk,
       videoId: vid,
       text: safeSlice(text, 600),
@@ -119,6 +157,9 @@ export function videoCommentRowsForStore(comments, opts = {}) {
       iconUrl: /^https:\/\//i.test(String(c.avatarUrl || '')) ? String(c.avatarUrl) : '',
       recordedAt: at,
       postedAtMs: at,
+      ...(posted > 0 && isAgeText(timeText) ? { postedAtKnown: true } : {}),
+      // 本文の中の動画の時刻(「1:03」)。席では投稿の時期より先に出す
+      ...(Array.isArray(c.timeMarks) && c.timeMarks.length ? { timeMarks: c.timeMarks.slice(0, 5) } : {}),
       kind: 'text',
       skipVoice: true,
       videoComment: true,
