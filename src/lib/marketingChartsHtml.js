@@ -4882,12 +4882,14 @@ function commenterFollowSegmentCardsHtml(analytics) {
 
 /**
  * @param {string} buttonId
+ * @param {string} [excludeUserId] 配信者本人。lib の excludeUserId と同じく CSV に入れない
  * @returns {string}
  */
-function commenterFollowCsvDownloadScriptHtml(buttonId) {
+function commenterFollowCsvDownloadScriptHtml(buttonId, excludeUserId = '') {
   return `<script>
 (function(){
   var btn=document.getElementById(${JSON.stringify(buttonId)});
+  var excludeUid=${JSON.stringify(String(excludeUserId || '').trim()).replace(/</g, '\\u003c')};
   if(!btn)return;
   function first(values){for(var i=0;i<values.length;i++){if(values[i]!==undefined&&values[i]!==null&&values[i]!=='')return values[i];}return '';}
   function csvCell(value){
@@ -4942,14 +4944,17 @@ function commenterFollowCsvDownloadScriptHtml(buttonId) {
     all.forEach(function(src){
       var uid=String(src&&src.userId||'').trim();
       var row=normalize(src,uid?followByUid[uid]:null);
-      if(row){rows.push(row);seen[row.userId]=true;}
+      if(!row||(excludeUid&&row.userId===excludeUid))return;
+      rows.push(row);seen[row.userId]=true;
     });
     followRows.forEach(function(follow){
       var uid=String(follow&&follow.userId||'').trim();
-      if(!uid||seen[uid])return;
+      if(!uid||seen[uid]||(excludeUid&&uid===excludeUid))return;
       var row=normalize(follow,null);
       if(row)rows.push(row);
     });
+    // lib の normalizeCommenterFollowAnalyticsRows と同じ並び(コメント数の多い順、同数は userId 順)
+    rows.sort(function(a,b){return b.commentCount-a.commentCount||a.userId.localeCompare(b.userId);});
     var headers=['userId','nickname','commentCount','followerCount','followeeCount','userLevel','isPremium','accountStatus','firstAt','lastAt','followFetchedAt','avatarUrl'];
     var lines=[headers.join(',')].concat(rows.map(function(row){return headers.map(function(key){return csvCell(row[key]);}).join(',');}));
     var blob=new Blob(['\\ufeff'+lines.join('\\r\\n')],{type:'text/csv;charset=utf-8'});
@@ -5277,7 +5282,7 @@ function sectionCommenterFollowAnalytics(r, maskShare, broadcasterUserId = '', s
   const csvButtonId = String(sectionOpts.csvButtonId || 'mkt-commenter-follow-csv').trim();
   const csvButton =
     analytics.rows.length > 0
-      ? `<button type="button" id="${csvButtonId}" class="mkt-cfa-csv-btn">CSV をダウンロード</button>${commenterFollowCsvDownloadScriptHtml(csvButtonId)}`
+      ? `<button type="button" id="${csvButtonId}" class="mkt-cfa-csv-btn">CSV をダウンロード</button>${commenterFollowCsvDownloadScriptHtml(csvButtonId, broadcasterUserId)}`
       : '';
   const stats = [
     { label: '数値IDコメンター', value: `${formatEventRankingNumber(analytics.rows.length)}名`, hint: 'CSV は全員分' },
