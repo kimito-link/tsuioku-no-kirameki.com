@@ -35,6 +35,9 @@ importers:
       '@capawesome/capacitor-app-update':
         specifier: 8.1.1
         version: 8.1.1(@capacitor/core@8.5.3)
+      tsuioku-voicevox:
+        specifier: link:plugins/voicevox
+        version: link:plugins/voicevox
     devDependencies:
       '@capacitor/assets':
         specifier: 3.0.5

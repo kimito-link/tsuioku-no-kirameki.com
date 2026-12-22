@@ -1,0 +1,30 @@
+apply plugin: 'com.android.library'
+
+android {
+    namespace = "com.kimito.link.voicevox"
+    compileSdk = project.hasProperty('compileSdkVersion') ? rootProject.ext.compileSdkVersion : 36
+    defaultConfig {
+        // VOICEVOX CORE は Android 8(API 26)から。古い端末でもアプリは入り、VoicevoxPlugin が load を断る(端末の声で読む)。
+        minSdkVersion project.hasProperty('minSdkVersion') ? rootProject.ext.minSdkVersion : 24
+        consumerProguardFiles 'proguard-rules.pro'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+}
+
+repositories {
+    google()
+    mavenCentral()
+}
+
+dependencies {
+    // voicevoxcore-android の AAR は minSdk 26 の宣言で組み立てが止まるため、中の jar と .so だけを使う(fetch-voicevox.mjs)。
+    implementation fileTree(dir: 'libs', include: ['*.jar'])
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.10'
+    implementation 'com.google.code.gson:gson:2.10.1'
+    implementation 'jakarta.validation:jakarta.validation-api:3.0.2'
+    implementation 'jakarta.annotation:jakarta.annotation-api:2.1.1'
+    implementation project(':capacitor-android')
+}

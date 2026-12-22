@@ -1,0 +1,7 @@
+{
+  "name": "tsuioku-voicevox",
+  "version": "0.1.0",
+  "private": true,
+  "description": "アプリの中で VOICEVOX CORE を動かす Capacitor プラグイン(四国めたん・ずんだもん・春日部つむぎ)。部品は scripts/fetch-voicevox.mjs が取る。",
+  "capacitor": { "ios": { "src": "ios" }, "android": { "src": "android" } }
+}

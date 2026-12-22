@@ -100,6 +100,9 @@ jobs:
             echo "<!doctype html><html><head><meta charset=\"utf-8\"><title>${APP_NAME}</title></head><body>loading...</body></html>" > dist/public/index.html
           fi
 
+      - name: Fetch VOICEVOX (CORE, ONNX Runtime, dictionary, voice model)
+        run: node plugins/voicevox/scripts/fetch-voicevox.mjs android
+
       - name: Verify webDir consistency (capacitor.config.ts vs Prepare webDir)
         run: node scripts/verify-webdir-consistency.mjs --expected dist/public
 

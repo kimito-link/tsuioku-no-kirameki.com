@@ -1,0 +1,8 @@
+# scripts/fetch-voicevox.mjs が置く物(大きいのでコミットしない)
+/.cache/
+/ios/Frameworks/
+/ios/Sources/VoicevoxPlugin/Resources/
+/android/libs/
+/android/src/main/jniLibs/
+/android/src/main/assets/
+/android/build/

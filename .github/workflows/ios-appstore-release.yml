@@ -191,6 +191,9 @@ jobs:
             echo "<!doctype html><html><head><meta charset=\"utf-8\"><title>${APP_NAME}</title></head><body>loading...</body></html>" > dist/public/index.html
           fi
 
+      - name: Fetch VOICEVOX (CORE, ONNX Runtime, dictionary, voice model)
+        run: node plugins/voicevox/scripts/fetch-voicevox.mjs ios
+
       - name: Verify webDir consistency (capacitor.config.ts vs Prepare webDir)
         run: node scripts/verify-webdir-consistency.mjs --expected dist/public
 
@@ -264,20 +267,21 @@ jobs:
           IOS_UI_STYLE: Light
         run: node scripts/patch-ios-launch-dark.mjs
 
+      # VOICEVOX CORE(plugins/voicevox)が iOS 16.2 から。
       - name: Force iOS deployment target + iPhone / iPad device family
         run: |
           PODFILE="ios/App/Podfile"
           PBXPROJ="ios/App/App.xcodeproj/project.pbxproj"
           if [ -f "$PODFILE" ]; then
             if grep -q "^platform :ios" "$PODFILE"; then
-              sed -i.bak "s/^platform :ios, .*/platform :ios, '15.0'/" "$PODFILE"
+              sed -i.bak "s/^platform :ios, .*/platform :ios, '16.2'/" "$PODFILE"
             else
-              printf "platform :ios, '15.0'\n%s" "$(cat "$PODFILE")" > "$PODFILE"
+              printf "platform :ios, '16.2'\n%s" "$(cat "$PODFILE")" > "$PODFILE"
             fi
             grep -n "^platform :ios" "$PODFILE" || true
           fi
           if [ -f "$PBXPROJ" ]; then
-            sed -i.bak "s/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]\\+;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g" "$PBXPROJ"
+            sed -i.bak "s/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]\\+;/IPHONEOS_DEPLOYMENT_TARGET = 16.2;/g" "$PBXPROJ"
             # iPhone と iPad の両方で画面いっぱいに出す(広い画面の見せ方は app/live-view-wide.js)。
             # iPad 対応なので、審査に出すときは 13" iPad の画像も要る(capture-appstore-screenshots.mjs の ipad-13)。
             sed -i.bak2 -E 's/TARGETED_DEVICE_FAMILY = "[^"]+";/TARGETED_DEVICE_FAMILY = "1,2";/g' "$PBXPROJ"

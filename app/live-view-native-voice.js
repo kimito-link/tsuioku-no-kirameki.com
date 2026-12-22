@@ -11,6 +11,7 @@
  *   Info.plist の UIBackgroundModes=audio とセット)。これで新着の取りに行きも続く。
  * ■ 形は live-view-voice.js と同じ(isOn / isReady / pcState / toggle / wake / onSnapshot / onPlay / onChange)。
  *   加えて onRows(rows) でコメント鏡の行を受け取り、新しいコメントだけを読む(最初の1回は覚えるだけ)。
+ * ■ アプリに VOICEVOX が入っている版(mobile/plugins/voicevox)では、その声で読む(live-view-voicevox.js)。
  * ■ アプリの外・プラグインが無い古いアプリでは null を返す(呼び出し側は PC の声の読み上げを使う)。
  *
  * @module live-view-native-voice
@@ -18,6 +19,7 @@
 import { PHONE_VOICE_QUEUE_MAX, pickNewVoiceRows } from '../src/lib/phoneVoice.js';
 import { normalizeVoiceReadingBody } from '../src/lib/voiceReadingNormalize.js';
 import { assignVoiceForUser } from '../src/lib/voiceAssignment.js';
+import { VOICEVOX_CREDIT, VOICEVOX_VOICE_COUNT, createVoicevox } from './live-view-voicevox.js';
 
 const STORE_KEY = 'nls_phone_voice_v1';
 /** 人ごとに選んだ声(この端末の中だけ)。 */
@@ -75,12 +77,12 @@ export const nativeVoiceStyleCount = (voices) => Math.max(1, voices.length) * VO
  */
 export function nativeVoiceToneFor(userId, voices = []) {
   if (!userId) return PLAIN_TONE;
-  return toneOf(defaultStyleOf(userId, voices), voices);
+  return toneOf(defaultStyleOf(userId, nativeVoiceStyleCount(voices)), voices);
 }
 
-/** @param {string} userId @param {number[]} voices */
-function defaultStyleOf(userId, voices) {
-  return assignVoiceForUser(userId, Array.from({ length: nativeVoiceStyleCount(voices) }, (_, i) => i)).styleId;
+/** @param {string} userId @param {number} count 声の数 */
+function defaultStyleOf(userId, count) {
+  return assignVoiceForUser(userId, Array.from({ length: count }, (_, i) => i)).styleId;
 }
 
 /** @returns {Record<string, number>} */
@@ -135,7 +137,7 @@ export function speechTextForComment(text) {
  * @returns {null | {
  *   kind: 'native', isOn: () => boolean, isReady: () => boolean, pcState: () => string,
  *   onByDefault: () => void, tryVoice: (userId: string) => void, changeVoice: (userId: string) => void,
- *   isMuted: (userId: string) => boolean, setMuted: (userId: string, muted: boolean) => void,
+ *   credit: () => string, synthRatio: () => number|null, isMuted: (userId: string) => boolean, setMuted: (userId: string, muted: boolean) => void,
  *   toggle: () => boolean, wake: () => void, onSnapshot: (j: any) => void, poll: () => Promise<void>,
  *   onRows: (rows: any[]) => number, onPlay: (f: (no: string, ms: number) => void) => void, onChange: (f: () => void) => void
  * }}
@@ -151,6 +153,7 @@ export function createNativeSpeechVoice(a = {}) {
     }
   } catch { tts = null; }
   if (!tts) return null;
+  const voicevox = cap.isPluginAvailable?.('Voicevox') ? createVoicevox(cap.Plugins.Voicevox) : null;
   const AudioCtor = a.Audio !== undefined ? a.Audio : globalThis.Audio;
 
   let on = readStored() === 'on';
@@ -159,9 +162,11 @@ export function createNativeSpeechVoice(a = {}) {
   let voices = [];
   /** @type {Set<string>|null} null = まだ1回も見ていない(最初の1回は覚えるだけ)。 */
   let seen = null;
-  /** @type {{ no: string, text: string, userId: string }[]} */
+  /** @type {{ no: string, text: string, userId: string, clip?: ReturnType<ReturnType<typeof createVoicevox>['prepare']> }[]} */
   let queue = [];
   let speaking = false;
+  /** VOICEVOX を使えるかどうかが決まった(決まる前に読み始めると、同じ人の声が途中で変わる)。 */
+  let voicevoxSettled = !voicevox;
   /** @type {any} */
   let keepAlive = null;
   let keepAliveOk = false;
@@ -200,6 +205,7 @@ export function createNativeSpeechVoice(a = {}) {
 
   /** 声の一覧は、設定で声を足すと変わるので、読み上げを始めるたびに取り直す。 */
   async function loadVoices() {
+    if (voicevox && !voicevox.isReady()) void voicevox.load().then(() => { voicevoxSettled = true; notify(); speakNext(); });
     try { voices = japaneseVoiceIndexes((await tts.getSupportedVoices()).voices); } catch { voices = []; }
   }
 
@@ -207,6 +213,11 @@ export function createNativeSpeechVoice(a = {}) {
   const say = (text, tone) => Promise.resolve(tts.speak({ text, lang: 'ja-JP', ...tone, volume: 1.0, category: 'playback', queueStrategy: 1 }));
   /** @param {string} userId */
   const toneFor = (userId) => (userId in people ? toneOf(Math.max(0, people[userId]), voices) : nativeVoiceToneFor(userId, voices));
+  const voiceCount = () => (voicevox?.isReady() ? VOICEVOX_VOICE_COUNT : nativeVoiceStyleCount(voices));
+  /** その人の声の番号。 @param {string} userId */
+  const styleFor = (userId) => (userId in people ? Math.max(0, people[userId]) : defaultStyleOf(userId, voiceCount()));
+  /** @param {{ text: string, userId: string }} item */
+  const prepare = (item) => /** @type {NonNullable<typeof voicevox>} */ (voicevox).prepare(item.text, item.userId ? styleFor(item.userId) : null);
   /** @param {string} userId @param {number|null} style */
   function choose(userId, style) {
     const kept = Object.entries(people).filter(([id]) => id !== userId);
@@ -215,8 +226,12 @@ export function createNativeSpeechVoice(a = {}) {
     try { localStorage.setItem(PEOPLE_KEY, JSON.stringify(people)); } catch { /* 覚えられなくても、開いている間は効く */ }
   }
   /** @param {string} userId */
-  const tryVoice = (userId) => {
-    try { void say('こんな声で読みます', toneFor(userId)).catch(() => {}); } catch { /* 鳴らせなくても選べる */ }
+  const tryVoice = async (userId) => {
+    const text = 'こんな声で読みます';
+    try {
+      if (voicevox?.isReady()) await voicevox.play(await prepare({ text, userId }));
+      else await say(text, toneFor(userId));
+    } catch { /* 鳴らせなくても選べる */ }
   };
 
   function turnOn() {
@@ -227,17 +242,45 @@ export function createNativeSpeechVoice(a = {}) {
     notify();
   }
 
+  /** @param {string} no @param {number} ms */
+  const notifyPlay = (no, ms) => playListeners.forEach((f) => { try { f(no, ms); } catch { /* 知らせ先の失敗で読み上げを止めない */ } });
+
+  /** 次の1件の声を、いまの声が鳴っている間に作っておく。 */
+  function prepareNext() {
+    const next = queue[0];
+    if (!next || next.clip || !voicevox?.isReady()) return;
+    next.clip = prepare(next);
+    next.clip.catch(() => {}); // 失敗は speakVoicevox が受けて、端末の声で読む
+  }
+
+  /** @param {typeof queue[number]} item @returns {Promise<boolean>} 読んだか(読めなければ端末の声で読む) */
+  async function speakVoicevox(item) {
+    if (!voicevox?.isReady()) return false;
+    try {
+      const clip = await (item.clip || prepare(item));
+      if (!on) return true;
+      notifyPlay(item.no, clip.durationMs);
+      prepareNext();
+      await voicevox.play(clip);
+      return true;
+    } catch { return false; }
+  }
+
+  /** @param {typeof queue[number]} item */
+  function speakDevice(item) {
+    notifyPlay(item.no, Math.max(800, item.text.length * MS_PER_CHAR));
+    // queueStrategy 1 = 前の声を切らずに後ろへ足す。category は iOS では使われない(Android 用)。
+    return say(item.text, toneFor(item.userId));
+  }
+
   function speakNext() {
-    if (speaking || !on) return;
+    if (speaking || !on || !voicevoxSettled) return;
     const item = queue.shift();
     if (!item) return;
     speaking = true;
-    const ms = Math.max(800, item.text.length * MS_PER_CHAR);
-    playListeners.forEach((f) => { try { f(item.no, ms); } catch { /* 知らせ先の失敗で読み上げを止めない */ } });
     const done = () => { speaking = false; speakNext(); };
     try {
-      // queueStrategy 1 = 前の声を切らずに後ろへ足す。category は iOS では使われない(Android 用)。
-      say(item.text, toneFor(item.userId)).then(done, done);
+      (voicevox?.isReady() ? speakVoicevox(item).then((ok) => (ok || !on ? undefined : speakDevice(item))) : speakDevice(item)).then(done, done);
     } catch { done(); }
   }
 
@@ -258,6 +301,7 @@ export function createNativeSpeechVoice(a = {}) {
       stopKeepAlive();
       queue = [];
       try { void Promise.resolve(tts.stop()).catch(() => {}); } catch { /* 止められなくても次は読まない */ }
+      void voicevox?.stop().catch(() => {});
       notify();
       return false;
     },
@@ -266,12 +310,15 @@ export function createNativeSpeechVoice(a = {}) {
       if (on) void loadVoices();
       else if (readStored() === null) turnOn();
     },
-    tryVoice,
+    tryVoice: (userId) => void tryVoice(userId),
+    /** 声のクレジット(VOICEVOX の利用規約)。端末の声で読んでいる間は ''。 */
+    credit: () => (voicevox?.isReady() ? VOICEVOX_CREDIT : ''),
+    /** VOICEVOX で声1秒を作るのにかかる秒。使っていなければ null。 */
+    synthRatio: () => voicevox?.ratio() ?? null,
     /** その人の声を次の声に変えて、聞かせる。 @param {string} userId */
     changeVoice(userId) {
-      const now = userId in people ? Math.max(0, people[userId]) : defaultStyleOf(userId, voices);
-      choose(userId, (now + 1) % nativeVoiceStyleCount(voices));
-      tryVoice(userId);
+      choose(userId, (styleFor(userId) + 1) % voiceCount());
+      void tryVoice(userId);
     },
     /** @param {string} userId */
     isMuted: (userId) => people[userId] === MUTED,
@@ -304,6 +351,7 @@ export function createNativeSpeechVoice(a = {}) {
       // 追いつけないときは古い方から捨てる(遅れて読むより、いまのコメントを読む)。
       if (queue.length > PHONE_VOICE_QUEUE_MAX) queue = queue.slice(-PHONE_VOICE_QUEUE_MAX);
       speakNext();
+      if (speaking) prepareNext();
       return added;
     },
     onPlay: (f) => { playListeners.add(f); },

@@ -50,6 +50,7 @@ const copyTree = (from, to) => {
 };
 copyTree(SRC, OUT);
 run('pnpm install --frozen-lockfile');
+run('node plugins/voicevox/scripts/fetch-voicevox.mjs android');
 
 // 2. webDir(server.url で本番を開くので中身は仮でよい・iOS の CI と同じ)
 mkdirSync(path.join(OUT, 'dist', 'public'), { recursive: true });
