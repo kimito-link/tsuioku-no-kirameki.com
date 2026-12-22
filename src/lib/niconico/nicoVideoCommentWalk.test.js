@@ -111,6 +111,22 @@ describe('nicoVideoCommentWalk(過去ログを時刻をさかのぼって読む)
   });
 });
 
+describe('ログインしていないときの本物の応答(2026-12-22 sm9 で実測)', () => {
+  it('api/watch/v3 が 400 UNAUTHORIZED なら「失敗」でなくログインの壁と言う', async () => {
+    const walk = createNicoVideoCommentWalk({ fetchJson: async () => ({ status: 400, json: { meta: { status: 400, errorCode: 'UNAUTHORIZED' } } }) });
+    expect(await walk.more('sm9', [])).toBe(false);
+    const feed = walk.feedState('sm9', 1004);
+    expect(feed).toMatchObject({ error: 'login', hasMore: false, loaded: 1004 });
+    expect(videoRecordedHowTo({ platform: 'niconico', commentFeed: feed }, 1004)).toBe('ログインすると古いコメントも読めます');
+  });
+
+  it('ほかの理由で読めないときは「失敗」のまま', async () => {
+    const walk = createNicoVideoCommentWalk({ fetchJson: async () => ({ status: 500, json: null }) });
+    await walk.more('sm9', []);
+    expect(walk.feedState('sm9', 5).error).toBe('failed');
+  });
+});
+
 describe('記録の札の一言(全サービス共通の commentFeed)', () => {
   it('ニコ動も読み込み中・最後まで・ログインの壁を言う', () => {
     expect(videoRecordedHowTo({ platform: 'niconico', commentFeed: { loading: true } }, 10)).toBe('続きを読み込み中…');

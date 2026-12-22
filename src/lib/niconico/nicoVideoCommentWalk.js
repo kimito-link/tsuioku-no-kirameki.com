@@ -9,6 +9,7 @@
  *   ページが最初に受け取るコメントは各スレッドの新しい方から約 1,000 件だけ(11,774 件の動画で 2,002 件で止まっていた)。
  *   nvcomment は additionals.when(この時刻より前)を付けると、その前の 500〜1,000 件(easy は 125 件前後)を返す(プレミアム会員の Chrome で実測・sm9 で 4 回続けて重なりなし)。
  *   ログインしていないと when 付きは 400 INVALID_TOKEN(v0.1.2375 実測)。読み方の鍵(threadKey)はページと同じ視聴データ(api/watch/v3)から 1 回だけ取る。
+ *   ログインしていないと api/watch/v3 そのものが 400 UNAUTHORIZED を返す(2026-12-22 実測)。視聴データは無いので、この番号でログインの壁と分ける。
  *   ・1 回の合図で 1 回だけ読む(横の欄・会場の見回り 3 秒に 1 回)。続けて回るタイマーは持たない。
  *   ・読んだ数が上限(VIDEO_COMMENT_FEED_MAX)に届いたら止める(数百万件の動画を全部は読まない)。
  */
@@ -154,12 +155,18 @@ export function createNicoVideoCommentWalk(deps) {
     return !!st.nv && targetsLeft(st).length === 0;
   }
 
-  /** @param {string} id */
+  /**
+   * @param {string} id
+   * @returns {Promise<NonNullable<ReturnType<typeof nicoNvCommentFromWatchData>> | NicoWalkErrorKind>} 読む鍵。読めなければ理由
+   */
   async function loadKey(id) {
     const url = nicoWatchApiUrl(id, now());
-    if (!url) return null;
+    if (!url) return 'failed';
     const res = await fetchJson(url, { credentials: 'include', headers: { 'X-Frontend-Id': '6', 'X-Frontend-Version': '0' } });
-    return res.status === 200 ? nicoNvCommentFromWatchData(res.json?.data) : null;
+    if (String(res.json?.meta?.errorCode || '') === 'UNAUTHORIZED') return 'login';
+    const nv = res.status === 200 ? nicoNvCommentFromWatchData(res.json?.data) : null;
+    if (!nv) return 'failed';
+    return nv.loggedIn ? nv : 'login';
   }
 
   return {
@@ -176,9 +183,9 @@ export function createNicoVideoCommentWalk(deps) {
       st.inFlight = true;
       try {
         if (!st.nv) {
-          st.nv = await loadKey(id);
-          if (!st.nv) { st.error = 'failed'; return false; }
-          if (!st.nv.loggedIn) { st.error = 'login'; return false; }
+          const key = await loadKey(id);
+          if (typeof key === 'string') { st.error = key; return false; }
+          st.nv = key;
         }
         const target = targetsLeft(st)[0];
         if (!target) return false;
