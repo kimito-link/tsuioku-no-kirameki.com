@@ -27,10 +27,14 @@ describe('更新の案内の判定', () => {
 
 describe('update-notes.json', () => {
   const notes = JSON.parse(readFileSync('tsuioku-no-kirameki/update-notes.json', 'utf8'));
-  it.each(notes.extension)('$version の一言は短く、案内に使わない言葉が無い', ({ version, note }) => {
+  it.each([...notes.extension, ...notes.app])('$version の一言は短く、案内に使わない言葉が無い', ({ version, note }) => {
     expect(version).toMatch(/^\d+\.\d+\.\d+$/);
     expect(note.length).toBeGreaterThan(0);
     expect(note.length).toBeLessThanOrEqual(60);
     for (const { re } of CHANGELOG_NOTE_FORBIDDEN) expect(note).not.toMatch(re);
+  });
+  it('アプリの次に出す版に一言がある', () => {
+    const { marketingVersion } = JSON.parse(readFileSync('mobile/app.config.json', 'utf8')).stores;
+    expect(notes.app.map((e) => e.version)).toContain(marketingVersion);
   });
 });
