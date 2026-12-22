@@ -137,7 +137,7 @@
   - `src/lib/monotonicCommentCount.js`
 - **storage キー定義** — chrome.storage のキー名の正本(nls_comments_<lv> 等)
   - `src/lib/storageKeys.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 106</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 107</summary>
 
 - `extension-youtube/sidepanel.js` — ニコ生版 popup-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/src/pfEmoteStore.js` — Twitch/Kick の視聴ページ(content)で見た絵文字の「名前 → 画像」を storage に覚える。
@@ -168,6 +168,7 @@
 - `src/lib/broadcastSessionSummaryDb.js` — 配信セッション単位の軽量サマリ（ポップアップの IndexedDB）
 - `src/lib/broadcastSessionSummaryFlush.js` — サマリ IndexedDB への間欠フラッシュ（ポップアップから呼ぶ）
 - `src/lib/commentChunkStore.js` — v0.1.509: コメント本体の「追記専用チャンク分割」純関数群＋ストレージ orchestration。
+- `src/lib/commentChunkTopUp.js` — 【層】L0 判定層(I/O は getMany の注入だけ)
 - `src/lib/commentDb.js` — v0.1.514: コメント本体の保存先を `chrome.storage.local`（値まるごと structured clone・
 - `src/lib/commentProgressMonitor.js` — 記録進捗の自動監視ロジック（純関数）。
 - `src/lib/commentRecord.js` — コメント1件の形・重複排除・マージ（純関数）
@@ -2041,8 +2042,8 @@
 - `v0.1.2542` 2026-12-20 — ボタンに押すと何が起きるかの説明が付きました
 
 ### その他 (5版)
+- `v0.1.2560` 2026-12-23 — コメントの多い配信でも応援者CSVを全員分にします
 - `v0.1.2559` 2026-12-23 — コメントCSVで頭が改行の文字も式にしません
 - `v0.1.2551` 2026-12-22 — 横の欄をどこからでも一番上へ戻せます
 - `v0.1.2547` 2026-12-22 — 新しい版が届いたら知らせ、ボタンで更新できます
 - `v0.1.2546` 2026-12-22 — 「1億2345回」や兆の付く数を正しく読むようにしました
-- `v0.1.2540` 2026-12-20 — 右下の鉛筆ボタンですぐコメントを書けます
