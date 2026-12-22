@@ -18,6 +18,7 @@
  * @module commentTimelineMirror
  */
 import { anonymousIdenticonDataUrl } from './anonymousIdenticon.js';
+import { safeSlice } from './htmlText.js';
 import { vposToWallMs } from './vposBase.js';
 
 /** 鏡に載せる最新件数の上限(純Webで「流れ」を見せるのに十分・容量を抑える)。 */
@@ -57,7 +58,7 @@ function toTimelineRow(item, resolveName, resolveAvatar, asGift = false) {
   // v0.1.1736: 保存されたギフト(nls_gift_events_<lv>・giftEventStore.normalizeGiftEvent)は at ではなく capturedAt を持つ。
   // 通信(NDGR)の行の vpos は時刻ではない(以前は vpos を時刻にして「2万日前」・並びの先頭へ落ちていた)。
   const at = pickRowWallMs(it);
-  const text = s(it.text).slice(0, TIMELINE_TEXT_MAX);
+  const text = safeSlice(s(it.text), TIMELINE_TEXT_MAX);
   const userId = s(it.userId);
   // name/avatar は「既に手元で解決済みの値」を呼び出し側から渡す(新たな名寄せ・fetch はしない)。
   const name = typeof resolveName === 'function' ? s(resolveName(it)) : s(it.nickname);
@@ -85,7 +86,7 @@ function toTimelineRow(item, resolveName, resolveAvatar, asGift = false) {
   const no = s(it.commentNo ?? it.no);
   if (kind !== 'gift' && /^\d{1,10}$/.test(no)) row.no = no;
   if (kind === 'gift') {
-    const itemName = s(it.itemName ?? it.giftName ?? it.name).slice(0, TIMELINE_TEXT_MAX);
+    const itemName = safeSlice(s(it.itemName ?? it.giftName ?? it.name), TIMELINE_TEXT_MAX);
     const point = Math.max(0, Math.floor(Number(it.point ?? it.contribution) || 0));
     if (itemName) row.itemName = itemName;
     if (point > 0) row.point = point;
