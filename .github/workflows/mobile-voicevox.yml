@@ -42,7 +42,7 @@ jobs:
       - name: Show crash reports
         if: failure()
         run: |
-          find ~/Library/Logs/DiagnosticReports -name "*.ips" -mmin -30 -print -exec head -c 6000 {} \;
+          (cd; find Library/Logs/DiagnosticReports -name "*.ips" -mmin -30 -print -exec head -c 6000 {} \;)
       - name: Build the app for a real device (unsigned)
         if: ${{ !cancelled() }}
         run: |
