@@ -4327,7 +4327,7 @@
       }
       .nl-gift-ledger-spec-note {
         margin: 0 0 4px;
-        font-size: 8.5px;
+        font-size: 10px;
         line-height: 1.3;
         color: color-mix(in srgb, var(--nl-text) 55%, transparent);
       }
@@ -4373,7 +4373,7 @@
         vertical-align: middle;
       }
       .nl-gift-ledger-table th {
-        font-size: 8.5px;
+        font-size: 10px;
         font-weight: 800;
         color: color-mix(in srgb, var(--nl-text) 58%, transparent);
         white-space: nowrap;
@@ -4399,6 +4399,7 @@
         border-radius: 5px;
         object-fit: contain;
         flex: 0 0 auto;
+        vertical-align: middle;
         background: color-mix(in srgb, var(--nl-bg-soft) 70%, #fff 30%);
       }
       .nl-gift-ledger-row__thumb--empty {
@@ -4430,10 +4431,10 @@
       }
       .nl-gift-ledger-mono {
         font-variant-numeric: tabular-nums;
-        font-size: 9px;
+        font-size: 10px;
       }
       .nl-gift-ledger-evidence {
-        font-size: 8.5px;
+        font-size: 10px;
         color: color-mix(in srgb, var(--nl-text) 52%, transparent);
         white-space: nowrap;
       }
@@ -4459,6 +4460,78 @@
         text-overflow: ellipsis;
         white-space: nowrap;
         min-width: 0;
+      }
+      /* 横の欄・スマホの幅では、横に動かさずに「誰が・何を・いくら」まで読めるよう1行4列に詰める。 */
+      .nl-north-star-lane__throws-panel .nl-gift-ledger-scroll {
+        container-type: inline-size;
+      }
+      @container (width < 580px) {
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table {
+          min-width: 0;
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table tr {
+          display: grid;
+          grid-template: 'time item thumb name pt' auto 'time item thumb id pt' auto / 2.6rem minmax(0, 1fr) 24px minmax(0, 1.2fr) 3.6rem;
+          column-gap: 6px;
+          align-items: center;
+          padding: 4px 2px;
+          border-bottom: 1px solid color-mix(in srgb, var(--nl-border) 55%, transparent);
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table th,
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table td {
+          display: block;
+          width: auto;
+          padding: 0;
+          border-bottom: 0;
+          background: none;
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table :is(th, td):nth-child(2) {
+          grid-area: time;
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table :is(th, td):nth-child(3) {
+          grid-area: item;
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table td:nth-child(3) {
+          display: flex;
+          min-width: 0;
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-itemcell span:last-child {
+          white-space: normal;
+          overflow-wrap: anywhere;
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table td:nth-child(4) {
+          grid-area: thumb;
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table th:nth-child(5) {
+          grid-area: thumb / thumb / name / name;
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table td:nth-child(5) {
+          grid-area: name;
+          align-self: end;
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table td:nth-child(6) {
+          grid-area: id;
+          align-self: start;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table :is(th, td):nth-child(7) {
+          grid-area: pt;
+          width: auto;
+          text-align: right;
+        }
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table :is(th, td):is(:nth-child(1), :nth-child(8)),
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table th:is(:nth-child(4), :nth-child(6)) {
+          display: none;
+        }
+      }
+      @container (width < 290px) {
+        .nl-north-star-lane__throws-panel .nl-gift-ledger-table td:nth-child(3) {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 0;
+        }
       }
       @media (width <= 359px) {
         .nl-north-star-lane__gadget--summary {
