@@ -162,7 +162,7 @@ export function createVenueInfluenceMark(hooks) {
       const row = source && typeof source === 'object' ? /** @type {{ userId?: unknown }} */ (source) : null;
       if (row && String(row.userId || '') === uid) return row;
     }
-    return null;
+    return laneEntryByUid.get(uid) || null;
   };
 
   /**
