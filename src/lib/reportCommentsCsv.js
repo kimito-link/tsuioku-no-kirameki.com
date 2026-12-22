@@ -10,7 +10,7 @@
  *     （`capturedAtIso` は ISO 8601、未取得は空欄）。
  */
 
-import { isNiconicoAnonymousUserId } from './nicoAnonymousDisplay.js';
+import { isStoredComment184 } from './nicoAnonymousDisplay.js';
 
 const HEADER_COLUMNS = Object.freeze([
   '#',
@@ -48,7 +48,8 @@ export function csvEscapeField(value) {
  *   text?: unknown,
  *   vpos?: unknown,
  *   capturedAt?: unknown,
- *   selfPosted?: unknown
+ *   selfPosted?: unknown,
+ *   is184?: unknown
  * }} CsvCommentInput
  */
 
@@ -62,8 +63,9 @@ export function buildReportCommentsCsv(comments) {
   for (let i = 0; i < list.length; i++) {
     const c = list[i] || {};
     const uid = c.userId == null ? '' : String(c.userId);
-    // v0.1.1559: is184 列の判定は正本(a: と、タイムシフトの a: 無し hashed 形)。列名・列順は不変。
-    const is184 = isNiconicoAnonymousUserId(uid);
+    // is184 列は保存行の正本 isStoredComment184(レポートの内訳「匿名（184）」と同じ)。列名・列順は不変。
+    // userId の無い行は保存された is184 の印を使う(以前は uid だけで決め、内訳と食い違っていた)。
+    const is184 = isStoredComment184(c);
     const selfPosted = Boolean(c.selfPosted);
     const at = typeof c.capturedAt === 'number' && Number.isFinite(c.capturedAt) && c.capturedAt > 0
       ? new Date(c.capturedAt).toISOString()

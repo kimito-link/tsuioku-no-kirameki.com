@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { buildReportCommentsCsv, csvEscapeField } from './reportCommentsCsv.js';
+import { cleanNdgrChatRows } from './cleanNdgrChatRows.js';
+import { createCommentEntry } from './commentRecord.js';
+import { summarizeIdentifierStats } from './broadcastReportSummary.js';
 
 describe('csvEscapeField', () => {
   it('普通の文字列はそのまま', () => {
@@ -143,5 +146,30 @@ describe('buildReportCommentsCsv: hashed 匿名 (v0.1.1559)', () => {
   it('数値 uid は従来どおり is184=false', () => {
     const csv = buildReportCommentsCsv([{ commentNo: '1', userId: '14014777', text: 'x', capturedAt: 0 }]);
     expect(csv.split(/\r?\n/)[1]).toContain(',false,false,');
+  });
+});
+
+// CSV の is184 列とレポートの内訳「匿名（184 / a:プレフィックス）」は同じ保存行の正本 isStoredComment184 で決める。
+// userId の無い保存行(NDGR で ID が取れず is184 の印だけ残った行)を、内訳は 184 に数え、CSV は false にしていた。
+describe('buildReportCommentsCsv: is184 列はレポートの内訳と同じ数になる', () => {
+  /** @param {string} csv */
+  const is184Column = (csv) =>
+    csv
+      .split('\r\n')
+      .filter((l) => l)
+      .slice(1)
+      .map((l) => l.split(',')[6]);
+
+  it('userId の無い保存行に is184 の印があれば true(内訳の 184 件数と一致する)', () => {
+    const stored = cleanNdgrChatRows([
+      { commentNo: '1', text: 'hi', userId: null, is184: true },
+      { commentNo: '2', text: 'yo', userId: '12345', is184: true },
+      { commentNo: '3', text: 'ok', userId: 'a:AbCdEfGhIjKlMnOp' },
+      { commentNo: '4', text: 'no', userId: null }
+    ]).map((r) => createCommentEntry({ liveId: 'lv1', capturedAt: 1700000000000, ...r }));
+    const col = is184Column(buildReportCommentsCsv(stored));
+    expect(col).toEqual(['true', 'false', 'true', 'false']);
+    const trueCount = col.filter((v) => v === 'true').length;
+    expect(trueCount).toBe(summarizeIdentifierStats(stored).anonymous184Count);
   });
 });
