@@ -1720,7 +1720,9 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
     if((k===61||k===43||k===45||k===64||k===9||k===13)&&!/^-?[0-9]+([.][0-9]+)?$/.test(s))s="'"+s;
     return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
   }
+  // 取れていない数は空欄にする(Number('') は 0 なので先に弾く)。lib の buildCommenterFollowCsvRows と同じ決まり
   function toInt(value){
+    if(value===undefined||value===null||value==='')return '';
     var n=Number(value);
     return Number.isFinite(n)&&n>=0?Math.floor(n):'';
   }
@@ -1731,10 +1733,10 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
     return {
       userId:userId,
       nickname:String(first([src.nickname,follow.nickname])),
-      commentCount:toInt(first([src.count,src.commentCount,follow.commentCount])),
+      commentCount:toInt(first([src.count,src.commentCount,follow.commentCount]))||0,
       followerCount:toInt(first([src.followerCount,follow.followerCount])),
       followeeCount:toInt(first([src.followeeCount,follow.followeeCount])),
-      userLevel:toInt(first([src.userLevel,src.level,follow.userLevel,follow.level])),
+      userLevel:toInt(first([src.userLevel,src.level,follow.userLevel,follow.level]))||'',
       isPremium:first([src.isPremium,follow.isPremium]),
       accountStatus:toInt(src.accountStatus),
       firstAt:toInt(src.firstAt),
