@@ -6,6 +6,8 @@
  *   ★webSocketUrl・viewUri・segment の URL は表示しない。出すのは数と画面の写真だけ。
  *
  *   steps = 最初の15回の通信(何を・何秒後に頼んで・何ミリ秒で返り・何が入っていたか)。最初の席が遅い原因を見る。
+ *   arrivals = コメントの入った区切りが届いた秒と、その中のコメントが付いた時刻(どちらも開いてからの秒)。
+ *     bubbleSec(吹き出しが出た秒)と並べると、空きが「コメントが無かった」のか「出し損ねた」のか分かる。
  *
  * 使い方: npm run build のあと  node scripts/check-app-venue-live.mjs [lv…] [秒=45] [写真の置き場=.artifacts/app-venue]
  *   lv を省くと、放送中でコメントの一番多い配信を使う。
@@ -14,7 +16,7 @@ import { mkdir, readFile } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { readNdgrViewEntry } from '../src/lib/ndgrLiveFollow.js';
+import { ndgrCommentsFromSegment, readNdgrViewEntry } from '../src/lib/ndgrLiveFollow.js';
 import { splitLengthDelimitedMessagesWithTail } from '../src/lib/lengthDelimitedStream.js';
 
 const ORIGIN = 'https://app.tsuioku-no-kirameki.com';
@@ -42,7 +44,9 @@ async function openVenue(browser, lv, [name, width, height]) {
   const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, deviceScaleFactor: 2 });
   const errors = [];
   const steps = [];
+  const arrivals = [];
   const startedAt = Date.now();
+  const sinceStart = (ms) => Math.round((ms - startedAt) / 100) / 10;
   page.on('pageerror', (e) => errors.push(e.message));
   await page.route(`${ORIGIN}/**`, async (route) => {
     const url = new URL(route.request().url());
@@ -58,6 +62,10 @@ async function openVenue(browser, lv, [name, width, height]) {
     const from = Date.now();
     const r = await fetch(url, { headers });
     const body = Buffer.from(await r.arrayBuffer());
+    if (url.includes('/segment/')) {
+      const wrote = ndgrCommentsFromSegment(body).map((c) => sinceStart(c.atMs));
+      if (wrote.length) arrivals.push({ sec: sinceStart(Date.now()), wrote });
+    }
     if (steps.length < 15) {
       const at = new URL(url).searchParams.get('at');
       const kind = at ? `view ${Number(at) ? Math.round(Number(at) - from / 1000) : at}` : url.includes('/segment/') ? 'segment' : 'watch';
@@ -124,7 +132,7 @@ async function openVenue(browser, lv, [name, width, height]) {
   await page.screenshot({ path: join(outDir, `${name}-person.png`) });
   const words = await page.locator('#lvWebVenue dialog li').count();
   await page.close();
-  return { name, firstSeatMs, seatsAtOpen, topMoved, ...seen, words, errors, steps };
+  return { name, firstSeatMs, seatsAtOpen, topMoved, ...seen, words, errors, steps, arrivals };
 }
 
 const lv = /^lv\d+$/.test(args[0] || '') ? args[0] : await busiestLive();
