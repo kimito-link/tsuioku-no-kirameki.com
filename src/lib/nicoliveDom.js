@@ -927,6 +927,17 @@ export function parseNicoLiveTableRow(el) {
 }
 
 /**
+ * コメントを書く欄か(欄そのもの・その中・それを含む箱)。
+ * 2026-12-22: 残り文字数の「75」と、ボタンの「コメント」や未ログインの案内文がつながり、
+ *   「75番のコメント」として保存されていた。コメントの行に入力欄が入ることは無い。
+ * @param {Element} el
+ */
+function isCommentPostArea(el) {
+  const sel = 'form,[class*="comment-post"]';
+  return Boolean(el.closest?.(sel) || el.querySelector?.(sel));
+}
+
+/**
  * @param {Element} el
  * @returns {{ commentNo: string, text: string, userId: string|null, nickname?: string, avatarUrl?: string } | null}
  */
@@ -967,11 +978,11 @@ export function parseCommentElement(el) {
     .filter(Boolean);
   for (const line of lines) {
     const p = parseCommentLineText(line);
-    if (p) return withAv(p);
+    if (p) return isCommentPostArea(el) ? null : withAv(p);
   }
   const oneLine = raw.replace(/\s+/g, ' ').trim();
   const p = parseCommentLineText(oneLine);
-  if (p) return withAv(p);
+  if (p && !isCommentPostArea(el)) return withAv(p);
   return null;
 }
 

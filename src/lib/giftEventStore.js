@@ -26,6 +26,7 @@ import { isPlausibleGiftDisplayText } from './giftDisplayNickname.js';
  *   messageId?: string,
  *   pairedWithText?: boolean,
  *   fromText?: boolean,
+ *   noticeKey?: string,
  *   awaitingItem?: boolean,
  *   mergedItemless?: boolean,
  *   itemlessMessageId?: string,
@@ -43,7 +44,8 @@ import { isPlausibleGiftDisplayText } from './giftDisplayNickname.js';
  *   contributionRank?: number,
  *   messageId?: string,
  *   itemlessMessageId?: string,
- *   mergedItemless?: boolean
+ *   mergedItemless?: boolean,
+ *   noticeKey?: string
  * }} IncomingGiftEvent
  *
  * @typedef {{
@@ -95,6 +97,9 @@ export function appendGiftEvents(
     if (event.messageId && result.some((e) => e.messageId === event.messageId || e.itemlessMessageId === event.messageId)) {
       continue;
     }
+    // コメント欄の通知は、ページを読み直すと「もう数えた」の記憶が消えて最初から数え直される。
+    //   何回目の通知か(noticeKey)を保存側にも残し、保存済みの回は足さない(公式9件が16件になっていた)。
+    if (event.noticeKey && result.some((e) => e.noticeKey === event.noticeKey)) continue;
     // 1回の投げで NDGR が「アイテム無し」の1件と「アイテム付き」の1件を続けて送ってくる(#1334・#1344)。
     //   アイテム無しの1件は、同じ人・同じ pt のアイテム付きの1件と組にして1件にまとめる(isItemlessGiftTwin)。
     if (isItemlessGiftEvent(event)) {
@@ -114,8 +119,8 @@ export function appendGiftEvents(
         const prev = result[idx];
         // アイテム無しの1件にはアイテム名を本文から補う(会場・コメビュの「もう出した」鍵は変えない)。
         result[idx] = prev.itemName
-          ? { ...prev, pairedWithText: true }
-          : keepThrowIdentity(prev, { ...prev, itemName: event.itemName, pairedWithText: true });
+          ? { ...prev, pairedWithText: true, ...noticeKeyOf(event) }
+          : keepThrowIdentity(prev, { ...prev, itemName: event.itemName, pairedWithText: true, ...noticeKeyOf(event) });
         changed = true;
         continue;
       }
@@ -140,7 +145,8 @@ export function appendGiftEvents(
           nickname: event.nickname || prev.nickname,
           capturedAt: prev.capturedAt,
           ...(prev.capturedAt !== now ? { ndgrAt: now } : {}),
-          pairedWithText: true
+          pairedWithText: true,
+          ...noticeKeyOf(prev)
         };
         changed = true;
       } else {
@@ -302,7 +308,8 @@ function placeItemlessGiftEvent(result, event, now, added) {
       itemName: prev.itemName,
       capturedAt: prev.capturedAt,
       ...(prev.capturedAt !== now ? { ndgrAt: now } : {}),
-      pairedWithText: true
+      pairedWithText: true,
+      ...noticeKeyOf(prev)
     };
     return true;
   }
@@ -390,6 +397,14 @@ function resolveTextCopySender(events, text) {
 function withTextCopySender(text, userId) {
   if ((text.userId || '') === userId) return text;
   return { ...text, userId, fromText: true };
+}
+
+/**
+ * 組にするとき引き継ぐ、コメント欄の通知の鍵(無ければ何も足さない)。
+ * @param {StoredGiftEvent} e
+ */
+function noticeKeyOf(e) {
+  return e.noticeKey ? { noticeKey: e.noticeKey } : {};
 }
 
 /** @param {unknown} v */
@@ -611,6 +626,7 @@ function normalizeGiftEvent(raw, now) {
   // 取り込み口(giftItemlessHold)でアイテム無しの1件を組み込んだ印。
   const itemlessMessageId = String(/** @type {any} */ (raw).itemlessMessageId ?? '').trim();
   const mergedItemless = itemlessMessageId !== '' || /** @type {any} */ (raw).mergedItemless === true;
+  const noticeKey = String(raw.noticeKey ?? '').trim();
   return {
     userId,
     nickname,
@@ -620,6 +636,7 @@ function normalizeGiftEvent(raw, now) {
     message,
     contributionRank,
     capturedAt: now,
+    ...(noticeKey ? { noticeKey } : {}),
     ...(messageId ? { messageId } : {}),
     ...(mergedItemless ? { mergedItemless: true } : {}),
     ...(itemlessMessageId ? { itemlessMessageId } : {})
