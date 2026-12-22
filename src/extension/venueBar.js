@@ -5167,6 +5167,7 @@ export function mountVenueBarButton(options = {}) {
     //   移った先でコメントが来ないと前の配信の PICK UP が出たままだった(2026-11-12 TikTok でページ内の配信移動)
     try { applyVenuePickupView(pickupEls, buildVenuePickupView(null)); } catch { /* 枠の失敗で切替を止めない */ }
     cheerPrevCount = null; // お祝いの基準も取り直す(前配信の件数を持ち越して祝わない)
+    _giftDeltaState = makeInitialGiftDeltaState(nextLiveId, Date.now()); // 開く前のギフトの合計を、いま投げられた1回として飛ばさない
     clearBubbles();
   };
 
