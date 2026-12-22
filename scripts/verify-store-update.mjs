@@ -4,8 +4,9 @@
  *   古い版を CRX で入れる → 新しい版を手元の更新サーバーに置く → Chromium が受け取る →
  *   開いている横の欄に案内が出る → 「更新する」で入れ替わる → 新しい版では出ない。
  *
- * 使い方(Linux の使い捨て環境・root): npm run build && node scripts/verify-store-update.mjs [スクショの保存先]
- * 拡張を更新サーバーから入れるには企業ポリシーが要るので /etc/opt/chrome_for_testing/policies(Playwright の Chrome for Testing が読む場所) に1枚置き、終わったら消す。
+ * 使い方(Linux の使い捨て環境・root): npm run build && node scripts/verify-store-update.mjs <ポリシーの置き場> [スクショの保存先]
+ * 拡張を更新サーバーから入れるには企業ポリシーが要る。置き場は、Playwright の Chrome for Testing が読む managed フォルダ。
+ * そこに1枚置き、終わったら消す。
  */
 import { createHash, generateKeyPairSync, createPublicKey } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -20,10 +21,14 @@ if (process.platform !== 'linux' || process.getuid?.() !== 0) {
   process.exit(2);
 }
 
-const shotDir = process.argv[2] || '';
+const [policyDir, shotDir = ''] = process.argv.slice(2);
+if (!policyDir) {
+  console.error('ポリシーの置き場を渡してください');
+  process.exit(2);
+}
 const work = mkdtempSync(join(tmpdir(), 'nl-store-update-'));
 const exe = process.env.CHROMIUM_PATH || chromium.executablePath();
-const policyFile = '/etc/opt/chrome_for_testing/policies/managed/nl-verify-store-update.json';
+const policyFile = join(policyDir, 'nl-verify-store-update.json');
 
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const pem = join(work, 'key.pem');
@@ -65,7 +70,7 @@ try {
   pack(running);
   pack(next);
   offered = running;
-  mkdirSync('/etc/opt/chrome_for_testing/policies/managed', { recursive: true });
+  mkdirSync(policyDir, { recursive: true });
   // DeveloperToolsAvailability=1: ポリシーで入れた拡張の画面は、既定だと Playwright から操作できない。
   writeFileSync(policyFile, JSON.stringify({ ExtensionInstallForcelist: [`${id};${base}/update.xml`], DeveloperToolsAvailability: 1 }));
   ctx = await chromium.launchPersistentContext(join(work, 'profile'), {

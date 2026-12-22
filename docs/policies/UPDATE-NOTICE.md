@@ -31,4 +31,4 @@
 - Android は、製品版が Play で公開されたあとに `android.liveVersion` をその版へ書き換える。
   更新を調べる部品が無い 1.0.0 の人への案内と、Android の一言は、この値を見て出る。
 - `npx vitest run src/lib/updateReady.test.js src/extension/updateReadyNotice.test.js src/extension/appUpdateNotice.test.js`
-- 拡張は `node scripts/verify-store-update.mjs`。古い版を本物の Chrome に入れ、新しい版を配って、案内・更新・更新後に出ないことを通しで見る。
+- 拡張は `node scripts/verify-store-update.mjs <ポリシーの置き場>`。古い版を本物の Chrome に入れ、新しい版を配って、案内・更新・更新後に出ないことを通しで見る。
