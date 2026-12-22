@@ -22,6 +22,14 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2547',
+    date: '2026-12-22',
+    summary: '新しい版が届いたら知らせ、ボタンで更新できます',
+    items: Object.freeze([
+      '新しい版の用意ができると、横の欄に何が良くなったかの一言と「更新する」が出ます。「あとで」を押した版は、もう出ません',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2546',
     date: '2026-12-22',
     summary: '「1億2345回」や兆の付く数を正しく読むようにしました',
@@ -242,16 +250,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     items: Object.freeze([
       '会場の上の段の左に持ち手「⋮⋮」を付け、つかんで会場ごと窓のように動かせるようにしました',
       '会場は画面の外に出ないように止まり、動かした位置は次に開いたときも覚えています(持ち手のダブルクリックで元の位置)',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2527',
-    date: '2026-12-17',
-    summary: 'コメビュを開いても会場の下の操作が押せます',
-    items: Object.freeze([
-      '会場の「コメビュ」で開く別窓を、元の窓の右上に寄せて出すようにしました',
-      '別窓の高さは会場の下の操作の段と発言欄に重ならない高さまでにしました',
-      '横の欄（POP）を開いたあと、PageDown・PageUp・Home・End・上下の矢印キーで横の欄の中身を上下できるようになりました',
     ]),
   })
 ]);

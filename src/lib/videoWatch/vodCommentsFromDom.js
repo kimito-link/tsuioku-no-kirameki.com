@@ -28,6 +28,7 @@ import { kickSlugOfName } from '../kick/kickChatParse.js';
 import { vodHandleOfId } from './vodHandle.js';
 import { normalizeTwitchVodComment, summarizeTwitchVodCapture } from '../twitchVodReplayParser.js';
 import { followerSampleFromDom, followerSampleFromTcDocument } from '../platform/followerCountSample.js';
+import { safeSlice } from '../htmlText.js';
 
 /**
  * @typedef {{
@@ -161,7 +162,7 @@ function mergeAuthors(rows) {
     const at = Number(row.postedAtMs) > 0 ? Math.floor(Number(row.postedAtMs)) : 0;
     const seq = Number.isFinite(Number(row.seq)) ? Number(row.seq) : -1;
     const fullBody = text(row.text);
-    const body = fullBody.slice(0, 600);
+    const body = safeSlice(fullBody, 600);
     const replyToName = text(row.replyToName || row.replyToAuthor || row.replyTo).slice(0, 80);
     const cid = String(row.commentId || '').trim();
     const comment = body ? {
@@ -314,7 +315,7 @@ function parseTcPlayerCommentItems(doc) {
     const timeEl = el.querySelector('time.tw-comment-item-date');
     const createdAt = parseTcPlayerDatetime(timeEl?.getAttribute?.('datetime') || timeEl?.textContent || '');
     const img = String(el.querySelector('.tw-comment-item-icon img')?.getAttribute?.('src') || '').trim();
-    const message = text(el.querySelector('.tw-comment-item-comment')?.textContent).slice(0, 600);
+    const message = safeSlice(text(el.querySelector('.tw-comment-item-comment')?.textContent), 600);
     const gift = tcMovieGiftFromCommentEl(el, message);
     rows.push({
       id: String(el.getAttribute?.('data-comment-id') || ''),

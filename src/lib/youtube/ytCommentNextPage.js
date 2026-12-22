@@ -10,6 +10,7 @@
 // ★外部の形は変わる前提: 形を確かめてから使い、壊れた1件だけ捨てる。読めなければ isComments:false(呼び出し側は今までの DOM 読みのまま)。
 import { isYtChannelId, parentYtCommentId, parseYtCommentAgeMs, parseYtCommentPublishedAtMs, YT_COMMENT_TEXT_MAX } from './ytVideoWatchMeta.js';
 import { parseYtReplyCountLabel } from './ytReplyCount.js';
+import { safeSlice } from '../htmlText.js';
 
 /** 1 回の応答で読むコメントの上限(実測は 20 件。形が崩れて大量に来ても止める) */
 const PAGE_ROW_MAX = 500;
@@ -86,7 +87,7 @@ export function ytCommentRowFromEntity(entity, nowMs = Date.now(), heartState = 
   const parentId = parentYtCommentId(commentId);
   const replyLevel = Number.isFinite(rawLevel) && rawLevel > 0 ? 1 : (parentId ? 1 : 0);
   const timeText = String(props.publishedTime || '').replace(/\s+/g, ' ').trim();
-  const text = String(props.content?.content || '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, YT_COMMENT_TEXT_MAX);
+  const text = safeSlice(String(props.content?.content || '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim(), YT_COMMENT_TEXT_MAX);
   const toolbar = entity.toolbar && typeof entity.toolbar === 'object' ? entity.toolbar : {};
   /** @type {Record<string, any>} */
   const row = {

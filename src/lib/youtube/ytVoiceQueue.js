@@ -2,6 +2,7 @@
 // @layer L0 — 純粋計算（副作用・ブラウザ API なし）
 
 import { resolveVoiceForUser } from '../voiceAssignment.js';
+import { safeSlice } from '../htmlText.js';
 import { VOICE_CAPPED_STYLE_IDS, VOICE_NARROW_STYLE_IDS } from '../voiceNarrowing.js';
 import { isYtMemberMilestoneRow, ytMembershipRowLabel } from './ytMembershipEvent.js';
 
@@ -141,7 +142,7 @@ export function formatYtSpeechText(item) {
     .replace(/https?:\/\/\S+/g, 'URL')
     .replace(/\s+/g, ' ')
     .trim();
-  const body = rawText.length > 100 ? `${rawText.slice(0, 100)}、以下略` : rawText;
+  const body = rawText.length > 100 ? `${safeSlice(rawText, 100)}、以下略` : rawText;
 
   if (kind === 'superchat') {
     const prefix = name ? `${name}さん、スーパーチャットありがとうございます。` : 'スーパーチャットありがとうございます。';
