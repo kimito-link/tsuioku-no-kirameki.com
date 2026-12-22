@@ -227,6 +227,51 @@ describe('parse / serialize', () => {
     expect(lines[1]).toContain('8757');
   });
 
+  it('分からない値(null)は、保存して書き出しても 0 にならない(ニコ生の公式同接は誤差 0% と出さない)', () => {
+    // content-entry.js の記録と同じ渡し方: ニコ生は公式同接を null で渡し、取れない数も null。
+    const sample = buildCalibrationSample({
+      nowMs: 1000,
+      platform: 'niconico',
+      liveId: 'lv1',
+      source: CALIBRATION_SOURCE.MANUAL,
+      resolved: { ...fakeResolved(), base: { ...fakeResolved().base, signalB: null } },
+      totalVisitors: null,
+      recentActiveUsers: null,
+      streamAgeMin: null,
+      commentsPerMin: null,
+      officialConcurrent: null
+    });
+    expect(sample.officialConcurrent).toBeNull();
+    expect(sample.totalVisitors).toBeNull();
+    const next = appendCalibrationSample(undefined, sample);
+    // chrome.storage に入って戻ってきた形(JSON を通す)を、書き出しと同じく parse してから並べる。
+    const stored = parseCalibrationLog(JSON.parse(JSON.stringify(next)));
+    const row = stored.items[0];
+    expect(row.officialConcurrent).toBeNull();
+    expect(row.errorPct).toBeNull();
+    expect(row.signalB).toBeNull();
+    expect(row.totalVisitors).toBeNull();
+    expect(row.streamAgeMin).toBeNull();
+    expect(row.signalA).toBe(341);
+    expect(row.signalD).toBe(0); // 本当に 0 の値は 0 のまま
+    const back = JSON.parse(serializeCalibrationJson(stored));
+    expect(back.items[0].officialConcurrent).toBeNull();
+    expect(back.items[0].errorPct).toBeNull();
+    const [header, line] = serializeCalibrationCsv(stored).split('\n');
+    const cells = line.split(',');
+    const col = (name) => cells[header.split(',').indexOf(name)];
+    expect(col('officialConcurrent')).toBe('');
+    expect(col('errorPct')).toBe('');
+    expect(col('totalVisitors')).toBe('');
+    expect(col('signalD')).toBe('0');
+  });
+
+  it('保存に空文字で入っていた数も 0 にしない', () => {
+    const parsed = parseCalibrationLog({ v: 1, items: [{ ts: 1, liveId: 'lv1', officialConcurrent: '', errorPct: '  ' }] });
+    expect(parsed.items[0].officialConcurrent).toBeNull();
+    expect(parsed.items[0].errorPct).toBeNull();
+  });
+
   it('CALIBRATION_LOG_MAX_ITEMS は妥当な既定', () => {
     expect(CALIBRATION_LOG_MAX_ITEMS).toBe(2000);
   });
