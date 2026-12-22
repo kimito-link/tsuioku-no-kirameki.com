@@ -628,12 +628,6 @@ export function isEffectSoundEnabled(raw) {
  */
 export const KEY_VENUE_BUTTON_VISIBLE = 'nls_venue_button_visible_v1';
 
-/**
- * 会場ヘッダーの数字・場の空気・読み上げ案内を開いたままにするか。
- * true = 開いている。未保存と false はしまったまま(席を優先する既定)。
- */
-export const KEY_VENUE_HEADER_EXTRAS = 'nls_venue_header_extras_v1';
-
 /** 会場の箱の大きさ。小・普通・大・特大の id。未保存は普通（今までと同じ高さ）。 */
 export const KEY_VENUE_USER_SCALE = 'nls_venue_user_scale_v1';
 

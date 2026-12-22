@@ -21,6 +21,7 @@ import { SPEECH_STORAGE_PREFIX } from '../platform/speechTranscript.js';
 import { KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS, KEY_VENUE_PICKUP_SCALE } from '../storageKeys.js';
 import { KEY_POP_USER_SCALE } from '../popHelpers.js';
 import { KEY_VENUE_WINDOW_GEOMETRY } from '../venueWindowGeometry.js';
+import { PANEL_PRESENCE_HELLO } from '../panelPresence.js';
 
 export const YT_MERGED_KEY_PREFIX = 'ytm:';
 export const YT_OWN_IDB_NAME = 'yt_kirameki_db';
@@ -52,6 +53,8 @@ const PASS_MESSAGE_TYPES = new Set([
   // v0.1.2359: 会場・横の欄から録画ページの入口への「DOM を読み直して」(venueVideoGrid.js / viewerBehaviorBoardPaint.js → 裏方が同じタブへ返す)。
   //   通さないと Twitch・Kick 等の録画で会場の合図が黙って捨てられ、開いた時点で 0 人のまま増えなかった(実測 2026-12-03)
   'NLS_VIDEO_WATCH_REREAD',
+  // 会場 → 横の欄「このタブに会場ができた」(panelPresence.js)。通さないと、再読み込みのあと横の欄が開いていることが伝わらない
+  PANEL_PRESENCE_HELLO,
 ]);
 /** 名前を変えて YouTube 版の裏方へ */
 export const YT_MERGED_RENAMED_MESSAGES = Object.freeze({
