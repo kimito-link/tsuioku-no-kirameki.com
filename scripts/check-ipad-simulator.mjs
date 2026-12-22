@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const OUT = path.join(ROOT, '.artifacts/ipad-simulator');
-const DRIVER = 'http://127.0.0.1:4455';
+const DRIVER = 'http://localhost:4455';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
@@ -61,7 +61,10 @@ const MEASURE = `
 
 let session = '';
 try {
-  await sleep(2000);
+  for (let i = 0; !(await wd('GET', '/status').catch(() => null)); i += 1) {
+    if (i === 60) throw new Error('safaridriver が応答しない');
+    await sleep(500);
+  }
   ({ sessionId: session } = await wd('POST', '/session', { capabilities: { alwaysMatch: {
     browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceUDID': ipad.udid
   } } }));
