@@ -4,15 +4,24 @@
  *
  * - 本体: 左に数字・場の空気・公式ランキング、右にコメント欄と応援者。1列の幅がスマホ1台ぶん以上になる幅から2列にする。
  * - 会場: 顔・名前・吹き出しを大きくし、席を中央に寄せる。席が最大の24人でも画面に収まる大きさのときだけ(横にしたスマホは対象外)。
+ * - 会場を開いている間: 会場と数字の画面(=本体のページ)を並べる。横は左に会場・右に数字、縦は上に会場・下に数字。
+ *   何をどちらに出すかは拡張と同じ(正本 src/lib/panelPresence.js)。会場にある応援者トップ・席は、数字の側でしまう。
  *
  * ★本体の条件に高さを入れない: Android は文字入力でキーボードのぶん窓が低くなり、打ち始めた瞬間に列が組み変わる。
  *
  * @module live-view-wide
  */
 
+import { POP_SPLIT_CLASS, POP_SPLIT_CSS } from '../src/lib/panelPresence.js';
+
+/** 会場と数字を並べる画面。横にしたスマホ(低い)と、iPad の画面分割・スマホ縦(狭い)は並べない。 */
+export const SIDE_BY_SIDE_MEDIA = '(width >= 600px) and (height >= 640px)';
+/** 並んでいる間だけ html に付く印。 */
+export const SIDE_BY_SIDE_CLASS = 'nl-lv-side-by-side';
+
 const STYLE = `
 @media (width >= 740px){
-  html #nlPopupPrimary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto 1fr;column-gap:12px;align-items:start}
+  html:not(.${SIDE_BY_SIDE_CLASS}) #nlPopupPrimary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto 1fr;column-gap:12px;align-items:start}
   html #casterBanner{grid-column:1 / -1}
   html #liveStatCards{grid-column:1;grid-row:2 / span 2}
   html #nlPopupPrimary>.nl-comment-compose--primary{grid-column:2;grid-row:2}
@@ -24,19 +33,49 @@ const STYLE = `
   html #officialStatNicoStreamAge{white-space:nowrap}
 }
 @media ((width >= 740px) and (height >= 800px)) or ((width >= 1000px) and (height >= 680px)){
-  html #lvWebVenue .v-seats{grid-template-columns:repeat(auto-fit,96px);max-height:none;justify-content:center;gap:64px 12px;padding-top:72px}
-  html #lvWebVenue .v-seat img{width:80px;height:80px}
+  html #lvWebVenue .v-seats{grid-template-columns:repeat(auto-fit,96px);max-height:none;justify-content:center;gap:48px 12px;padding-top:52px}
+  html #lvWebVenue .v-seat img{width:72px;height:72px}
   html #lvWebVenue .v-seat .s-name{font-size:13px}
-  html #lvWebVenue .v-bubble{max-width:280px;font-size:16px}
+  html #lvWebVenue .v-bubble{max-width:280px;font-size:14px}
   html #lvWebVenue .v-title{font-size:17px}
   html #lvWebVenue .v-close{width:48px;height:48px;border-radius:24px}
 }
+html.${SIDE_BY_SIDE_CLASS}{--lv-num-w:100vw;--lv-num-h:40dvh}
+html.${SIDE_BY_SIDE_CLASS} body{position:fixed;inset:auto 0 0 auto;width:var(--lv-num-w);min-width:0;max-width:none;height:var(--lv-num-h);max-height:none;margin:0}
+html.${SIDE_BY_SIDE_CLASS} #lvWebVenue{inset:0 0 var(--lv-num-h) 0}
+html.${SIDE_BY_SIDE_CLASS} #lvWebDock{left:auto;width:var(--lv-num-w)}
+html.${SIDE_BY_SIDE_CLASS} :is(#lvWebVenueBtn,#lvWebVenue .nlsb-atm){display:none}
+@media (width >= 900px) and (orientation: landscape){
+  html.${SIDE_BY_SIDE_CLASS}{--lv-num-w:max(30vw,340px);--lv-num-h:100dvh}
+  html.${SIDE_BY_SIDE_CLASS} #lvWebVenue{inset:0 var(--lv-num-w) 0 0}
+}
+${POP_SPLIT_CSS}
 `;
 
-export function mountWideLayout() {
+/**
+ * @param {{ setOnToggle: (fn: (open: boolean) => void) => void }} [venue] 渡すと、会場を開いている間このページと並べる
+ */
+export function mountWideLayout(venue) {
   if (document.getElementById('lvWebWideStyle')) return;
   const style = document.createElement('style');
   style.id = 'lvWebWideStyle';
   style.textContent = STYLE;
   document.head.appendChild(style);
+
+  if (!venue) return;
+  const media = matchMedia(SIDE_BY_SIDE_MEDIA);
+  let venueOpen = false;
+  const apply = () => {
+    // Android は文字入力でキーボードのぶん窓が低くなる。書いている間は並びを変えない(書く欄が会場の下に隠れる)。
+    if (venueOpen && document.activeElement?.matches('input,textarea')) return;
+    const on = venueOpen && media.matches;
+    document.documentElement.classList.toggle(SIDE_BY_SIDE_CLASS, on);
+    document.documentElement.classList.toggle(POP_SPLIT_CLASS, on);
+  };
+  media.addEventListener('change', apply);
+  document.addEventListener('focusout', () => setTimeout(apply)); // 書き終わってから見直す
+  venue.setOnToggle((open) => {
+    venueOpen = open;
+    apply();
+  });
 }

@@ -894,7 +894,7 @@ async function bootWithSnapshot(token) {
     try { if (_voice) mountPhoneVoiceUi(_voice); } catch { /* 付けられなくても閲覧は続ける */ }
     // v0.1.1741: スマホで働かない拡張専用のボタンを隠し、応援者アイコンはプロフィールを開く。
     try { mountPhoneFit(); } catch { /* 付けられなくても閲覧は続ける */ }
-    try { mountWideLayout(); } catch { /* 付けられなくても閲覧は続ける */ }
+    try { mountWideLayout(_venue); } catch { /* 付けられなくても閲覧は続ける */ }
     try {
       if (_native.isNative()) {
         mountPhoneBlockUi({
