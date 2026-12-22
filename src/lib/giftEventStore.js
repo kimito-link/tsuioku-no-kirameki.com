@@ -66,6 +66,17 @@ import { scrubGiftRankingNickname } from './giftDisplayNickname.js';
 const DEFAULT_MAX_EVENTS = 500;
 
 /**
+ * 過去ログの束を1件として読んでいた版(〜0.1.2549)が残した偽のギフト。
+ *   アイテムIDの欄に NDGR のメッセージ番号(EhoKE…)が入り、送り主・アイテム名・pt はどれも無い。
+ * @param {any} e
+ * @returns {boolean}
+ */
+export function isMessageIdGiftGhost(e) {
+  return !!e && typeof e === 'object' && /^EhoKE/.test(String(e.itemId ?? '')) &&
+    !e.userId && !e.nickname && !e.itemName && !(Number(e.point) > 0);
+}
+
+/**
  * 既存 events リストに新 event を追加。容量超過時は古い分を overflow として返す(捨てない)。
  *
  * @param {StoredGiftEvent[]|null|undefined} existing
@@ -86,8 +97,8 @@ export function appendGiftEvents(
   }
   /** @type {StoredGiftEvent[]} */
   const added = [];
-  const result = [...base];
-  let changed = false;
+  const result = base.filter((e) => !isMessageIdGiftGhost(e));
+  let changed = result.length !== base.length;
   for (const inc of incoming) {
     const event = normalizeGiftEvent(inc, now);
     if (!event) continue;
@@ -622,6 +633,7 @@ function normalizeGiftEvent(raw, now) {
       : null;
   // userId / itemId / itemName のいずれかが取れていれば valid
   if (!userId && !itemId && !itemName && !nickname) return null;
+  if (isMessageIdGiftGhost({ userId, itemId, itemName, nickname, point })) return null;
   const messageId = String(raw.messageId ?? '').trim();
   // 取り込み口(giftItemlessHold)でアイテム無しの1件を組み込んだ印。
   const itemlessMessageId = String(/** @type {any} */ (raw).itemlessMessageId ?? '').trim();

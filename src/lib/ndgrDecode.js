@@ -847,9 +847,12 @@ export function decodeChunkedMessage(buf, start, end) {
     }
 
     if (fn === 4) {
-      pbForEach(buf, s, e, (_sfn, swt, _sv, ss, se) => {
+      pbForEach(buf, s, e, (sfn, swt, _sv, ss, se) => {
         if (swt === 2) {
-          const sub = decodeStatistics(buf, ss, se);
+          // 来場・コメント・pt の数は state.1(statistics)だけの項目。ほかの state(アンケート・告知など)の
+          // 同じ番号の数を公式の数として読まない(#1705)。
+          const decoded = decodeStatistics(buf, ss, se);
+          const sub = sfn === 1 ? decoded : { ...decoded, viewers: null, comments: null, adPoints: null, giftPoints: null };
           if (!ndgrStatisticsHasWireSignal(sub)) return;
           stats = mergeNdgrStatistics(stats, sub);
         }
@@ -1084,6 +1087,22 @@ export function decodeChunkedMessage(buf, start, end) {
   // meta.id はメッセージ1件ごとの番号。ギフトが1件だけのときに限って付ける(複数に同じ番号を振らない)。
   if (gifts.length === 1 && meta.messageId) gifts[0].messageId = meta.messageId;
   return { stats, chats, gifts, tagHistogram, unknownSamples };
+}
+
+/**
+ * 過去ログの束(PackedSegment)か、1件の ChunkedMessage か。
+ *   どちらも field 1 が LEN なので、束を1件として読むとエラーにならず、中の各メッセージの番号(meta.id)が
+ *   ギフトのアイテムIDに化け、中のコメントは捨てられる。
+ *   束の field 1 は ChunkedMessage なので、その中に時刻つきの meta がある。1件の field 1 は meta そのもの。
+ * @param {Uint8Array} buf
+ * @returns {boolean}
+ */
+export function isNdgrPackedSegment(buf) {
+  let packed = false;
+  pbForEach(buf, 0, buf.length, (fn, wt, _v, s, e) => {
+    if (!packed && fn === 1 && wt === 2) packed = chunkMeta(buf, s, e).atMs > 0;
+  });
+  return packed;
 }
 
 /**

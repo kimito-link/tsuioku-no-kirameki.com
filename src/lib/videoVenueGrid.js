@@ -7,6 +7,7 @@ import { classifyCommentEmotion, summarizeVenueMood, compareEmotionWarmFirst } f
 import { parseLikeText } from './likeText.js';
 import { commentMetaLineOf } from './commentMetaLine.js';
 import { isVideoReplyOnlyAuthor, videoRepliesReceivedBy } from './videoWatch/videoReplyAuthor.js';
+import { videoReplyCountOf } from './videoWatch/videoReplyTally.js';
 import { safeSlice } from './htmlText.js';
 import { copyPersonIdentityFields } from './influentialViewer.js';
 
@@ -215,6 +216,27 @@ export function tileUserIdOf(r) {
 }
 
 /**
+ * その人が書いたコメントの件数(席と応援者トップで同じ数え方)。
+ * @param {any} r
+ */
+export function videoRowCommentCount(r) {
+  return Math.max(1, Math.floor(Number(r?.commentCount) || 0) || (Array.isArray(r?.comments) ? r.comments.length : 0));
+}
+
+/**
+ * その人のコメントがもらった反応の合計(席の札と応援者トップで同じ数え方)。返信の数の正本は videoReplyCountOf(videoReplyTally.js)
+ * @param {any} r
+ * @returns {{ likes: number, replies: number }}
+ */
+export function videoRowReactions(r) {
+  const likes = (Array.isArray(r?.comments) ? r.comments : []).reduce(
+    (/** @type {number} */ acc, /** @type {any} */ c) => acc + (Number(c?.likeCount) > 0 ? Math.floor(Number(c.likeCount)) : 0),
+    0,
+  );
+  return { likes, replies: videoReplyCountOf(r) };
+}
+
+/**
  * 横の欄と同じ動画のボード(buildViewerBehaviorBoard の結果・contentKind:'video')から、会場の席と吹き出しを作る。
  * 動画のボードでなければ null(ライブでは使わない)。
  * @param {any} board
@@ -262,7 +284,7 @@ export function buildVideoVenueGridModel(board, opts = {}) {
       emotion: classifyCommentEmotion(text),
       sentiment: commentSentiment(text),
       lastAt: Number(r.pageAt) > 0 ? Math.floor(Number(r.pageAt)) : 0,
-      count: Math.max(1, Math.floor(Number(r.commentCount) || 0) || comments.length),
+      count: videoRowCommentCount(r),
       recentTexts: recent.map((/** @type {{ text: string }} */ x) => x.text),
       // v0.1.2272(TNKC-49): recentTexts と同じ並びの小さな 1 行(返信先・👍)。発言パネルで本文の下に出す
       recentMetas: recent.map((/** @type {{ meta: string }} */ x) => x.meta),
@@ -279,18 +301,7 @@ export function buildVideoVenueGridModel(board, opts = {}) {
           ...(/^https:\/\//i.test(String(x.avatarUrl || '')) ? { avatarUrl: String(x.avatarUrl) } : {}),
           ...(x.verified === true ? { verified: true } : {}),
         }));
-        const likeSum = (Array.isArray(r.comments) ? r.comments : []).reduce(
-          (/** @type {number} */ acc, /** @type {any} */ c) => acc + (Number(c?.likeCount) > 0 ? Math.floor(Number(c.likeCount)) : 0),
-          0,
-        );
-        // 2026-12-07(りんく「会場モードもPOPも同様に」): 返信の行がまだ読めていないコメントは、ページが出した返信の数(replyCount)を使う。
-        //   横の欄の札(viewerBehaviorLiveLayout.js)と同じ決め方。多い方を採る(足し合わせない)
-        const fromComments = (Array.isArray(r.comments) ? r.comments : []).reduce((/** @type {number} */ acc, /** @type {any} */ c) => {
-          const official = Number(c?.replyCount) > 0 ? Math.floor(Number(c.replyCount)) : 0;
-          const loaded = Array.isArray(c?.replies) ? c.replies.length : 0;
-          return acc + Math.max(official, loaded);
-        }, 0);
-        const replyCount = Math.max(allReplies.length, fromComments);
+        const { likes: likeSum, replies: replyCount } = videoRowReactions(r);
         return {
           ...(replyCount > 0 ? { replyCount } : {}),
           ...(allReplies.length ? { replies: allReplies.slice(0, 10) } : {}),

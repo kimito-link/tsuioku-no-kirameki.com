@@ -411,7 +411,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 415</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 416</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/live-view-venue.js` — v0.1.1739: スマホの「かんたん会場モード」。右下の 🎪 を押すと全画面の会場になる。
@@ -434,6 +434,7 @@
 - `scripts/avatar-face-parity.mjs` — scripts/avatar-face-parity.mjs — 匿名の顔の Worker 合成が、メインスレッド合成と【画素まで同じ】であることを確かめる(v0.1.1681)。
 - `scripts/check-css-contrast.mjs` — ポップアップ・横の欄・会場の CSS で、同じ規則に文字色と背景がある組の WCAG AA。
 - `scripts/check-forbidden-wording.mjs` — ポップアップ・横の欄・会場・紹介LPの文言に、更新履歴と同じ禁止語
+- `scripts/council-promotion-check.mjs` — 予備の席の昇格判定（2026-12-22）。
 - `scripts/encode-marketing-html-avatars.mjs` — extension/images/marketing-html-avatars/*.png を data URI にし、
 - `scripts/lp-shots-venue.mjs` — LP「できること」の実物画面(会場: 声の選択・影響力の数字・PICK UP 最大)を、デモの名前で撮る。
 - `scripts/measure-atmosphere-gauge.mjs` — 場の空気のゲージを、横の欄(POP)と会場で同時に見る計器(2026-12-13)。
@@ -1449,6 +1450,7 @@
 - **開発版の安全な配布と更新診断** — 既存origin/masterを隔離ビルドし、ブラウザ終了中だけ全ファイル照合・失敗時復元つきで配布する。自己更新キットは無改変
   - `scripts/copy-ext.mjs`
   - `scripts/update-ext.mjs`
+  - `scripts/auto-pull-ext.mjs`
   - `scripts/verify-deploy.mjs`
   - `docs/extension-local-update.md`
 - **ニコ生タイムシフトの本文と計器** — 公式終了証拠と番組ID一致時だけ、保存済み本文・番号参照・感情色・ギフト/広告と公式値をパネルと会場へ。ライブ/不明は既存経路
@@ -1457,8 +1459,9 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 505</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 508</summary>
 
+- `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
 - `app/live-view-block.js` — iPhone アプリの「🚩 見たくない人を隠す・報告する」(App Store の審査 1.2: ほかの人の書き込みを見せるアプリの決まり)。
 - `app/live-view-demo-feed.js` — スマホ版(app/live-view)の「デモ」= PC が無くても動く作り物の配信(純関数)。
@@ -1891,8 +1894,10 @@
 - `src/lib/videoWatch/videoOfficialMetricsExtras.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/videoPanelRoute.js` — 横の欄の外枠(sidepanel-iframe-boot-entry.js)が、録画・通常動画のページで中身を付け替えるかを決める純関数。v0.1.2244
 - `src/lib/videoWatch/videoReplyAuthor.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/videoWatch/videoReplyTally.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/videoSurfaceRoster.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/videoTopStats.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/videoWatch/videoTopSupporters.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/videoWatchCard.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/videoWatchCardStorage.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/videoWatch/vodCommentsFromDom.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -1971,14 +1976,17 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (1版)
+### 💾 記録件数 (3版)
+- `v0.1.2549` 2026-12-22 — ランキングでアイコン未設定の人も本家と同じ顔に
+- `v0.1.2548` 2026-12-22 — 長いコメントの絵文字が化けないようにしました
 - `v0.1.2537` 2026-12-20 — 応援件数の順位と取れた人に影響力の数字
 
 ### 📥 コメント取得 (2版)
+- `v0.1.2548` 2026-12-22 — 長いコメントの絵文字が化けないようにしました
 - `v0.1.2533` 2026-12-19 — 横の欄(POP)の右はしに縦スクロールバーを見えるように戻した
-- `v0.1.2529` 2026-12-18 — 登録者数・フォロワー数の表示漏れを直し Kick にも対応しました
 
-### 🏟 会場・席 (16版)
+### 🏟 会場・席 (15版)
+- `v0.1.2549` 2026-12-22 — ランキングでアイコン未設定の人も本家と同じ顔に
 - `v0.1.2545` 2026-12-21 — 送信まわりのボタンの文字を読みやすくしました
 - `v0.1.2544` 2026-12-21 — 「1」「2」で答えた人数をその場で数えます
 - `v0.1.2543` 2026-12-20 — マーケHTMLのフォロワーの呼び方をサービスに合わせました
@@ -1993,25 +2001,24 @@
 - `v0.1.2532` 2026-12-19 — 会場や横の欄から送るとき、ときどき文字が入らない不具合を直しました
 - `v0.1.2531` 2026-12-19 — 会場fallbackでもギフト・広告の応援者を表示
 - `v0.1.2530` 2026-12-18 — 会場はコメントした人が主役に。下は発言欄と「ほか」だけになりました
-- `v0.1.2529` 2026-12-18 — 登録者数・フォロワー数の表示漏れを直し Kick にも対応しました
-- `v0.1.2528` 2026-12-17 — 会場を上の持ち手で動かせるようになりました
 
 ### 🎈 吹き出し (1版)
 - `v0.1.2537` 2026-12-20 — 応援件数の順位と取れた人に影響力の数字
 
-### 🎁 ギフト (4版)
+### 🎁 ギフト (5版)
+- `v0.1.2548` 2026-12-22 — 長いコメントの絵文字が化けないようにしました
 - `v0.1.2541` 2026-12-20 — 会場の顔の列と送信ボタンを窓の幅に合わせました
 - `v0.1.2537` 2026-12-20 — 応援件数の順位と取れた人に影響力の数字
 - `v0.1.2535` 2026-12-19 — YouTube の顔に影響力の数字が出るように
 - `v0.1.2531` 2026-12-19 — 会場fallbackでもギフト・広告の応援者を表示
 
-### 🔊 読み上げ (2版)
+### 🔊 読み上げ (3版)
+- `v0.1.2549` 2026-12-22 — ランキングでアイコン未設定の人も本家と同じ顔に
 - `v0.1.2542` 2026-12-20 — ボタンに押すと何が起きるかの説明が付きました
 - `v0.1.2530` 2026-12-18 — 会場はコメントした人が主役に。下は発言欄と「ほか」だけになりました
 
-### 🪟 応援レーン・タイル (2版)
+### 🪟 応援レーン・タイル (1版)
 - `v0.1.2537` 2026-12-20 — 応援件数の順位と取れた人に影響力の数字
-- `v0.1.2529` 2026-12-18 — 登録者数・フォロワー数の表示漏れを直し Kick にも対応しました
 
 ### ⚡ 描画・性能 (1版)
 - `v0.1.2533` 2026-12-19 — 横の欄(POP)の右はしに縦スクロールバーを見えるように戻した

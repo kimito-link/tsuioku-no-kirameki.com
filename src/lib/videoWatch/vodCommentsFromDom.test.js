@@ -120,12 +120,13 @@ describe('実測の録画 DOM（2026-11-26・未ログイン）から投稿者�
     expect(read.authors).toHaveLength(1);
     expect(read.authors[0].id).toBe('tw:minto_vtuber');
     expect(read.authors[0].name).toContain('みんみんついっち');
-    expect(read.authors[0].commentCount).toBe(2);
+    // 2026-12-22: 2 行目(0:04 の受け取り行)は 0:03 のまとめ贈り(10 件)の内訳なので数えない(twitchVodMassGift.test.js)
+    expect(read.authors[0].commentCount).toBe(1);
     expect(read.authors[0].avatarUrl).toBe('');
-    expect(read.authors[0].giftCount).toBe(2);
+    expect(read.authors[0].giftCount).toBe(1);
     expect(read.authors[0].comments?.every((c) => c.paid && c.giftName === 'サブスクギフト')).toBe(true);
     const sig = countTwitchVodPageSignals(docOf(html));
-    expect(sig).toMatchObject({ faces: 1, texts: 2, replies: 0, likes: 0, gifts: 2 });
+    expect(sig).toMatchObject({ faces: 1, texts: 1, replies: 0, likes: 0, gifts: 1 });
     expect(sig.authorKeys).toEqual(['tw:minto_vtuber']);
   });
 

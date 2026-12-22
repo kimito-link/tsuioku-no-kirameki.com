@@ -938,6 +938,22 @@ function isCommentPostArea(el) {
 }
 
 /**
+ * 読み取った番号が、コメントの本文の頭にある数字か。
+ * 番号の欄が無いコメント一覧では、何行分もの文がつながり、拍手の「8888」が番号になって
+ *   「8888番のコメント」として保存されていた(2026-12-22・国会中継)。
+ * @param {Element} el
+ * @param {{ commentNo: string }} parsed
+ */
+function isNumberFromCommentBody(el, parsed) {
+  if (el.closest?.('.table-row .comment-text')) return true;
+  const bodies = el.querySelectorAll?.('.comment-text') || [];
+  if (bodies.length !== 1) return bodies.length > 1;
+  const norm = (/** @type {Element} */ e) => String(e.textContent || '').replace(/\s+/g, ' ').trim();
+  const body = norm(bodies[0]);
+  return body.startsWith(`${parsed.commentNo} `) && norm(el).startsWith(body);
+}
+
+/**
  * @param {Element} el
  * @returns {{ commentNo: string, text: string, userId: string|null, nickname?: string, avatarUrl?: string } | null}
  */
@@ -978,11 +994,11 @@ export function parseCommentElement(el) {
     .filter(Boolean);
   for (const line of lines) {
     const p = parseCommentLineText(line);
-    if (p) return isCommentPostArea(el) ? null : withAv(p);
+    if (p) return isCommentPostArea(el) || isNumberFromCommentBody(el, p) ? null : withAv(p);
   }
   const oneLine = raw.replace(/\s+/g, ' ').trim();
   const p = parseCommentLineText(oneLine);
-  if (p && !isCommentPostArea(el)) return withAv(p);
+  if (p && !isCommentPostArea(el) && !isNumberFromCommentBody(el, p)) return withAv(p);
   return null;
 }
 

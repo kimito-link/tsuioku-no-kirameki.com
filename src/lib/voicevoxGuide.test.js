@@ -6,7 +6,8 @@ import { VOICE_ENGINE_RETRY_MS } from './voicePlayer.js';
 import {
   VOICEVOX_GUIDE_CLOSE_LABEL,
   VOICEVOX_GUIDE_LINK_LABEL,
-  VOICEVOX_GUIDE_TEXT
+  VOICEVOX_GUIDE_TEXT,
+  VOICE_ENGINE_MISSING_LIGHT_TEXT
 } from './voiceLagNotice.js';
 import {
   VOICEVOX_GUIDE_SEEN_KEY,
@@ -45,12 +46,13 @@ describe('shouldShowVoicevoxGuide', () => {
   });
 });
 
-describe('文言と8秒の戻り', () => {
-  it('公式サイトだけを指し、8秒は再接続の間隔そのもの', () => {
+describe('文言と自動の戻り', () => {
+  it('公式サイトだけを指し、起動すれば戻る話は隣の一言に任せて繰り返さない', () => {
     expect(VOICEVOX_OFFICIAL_URL).toBe('https://voicevox.hiroshiba.jp/');
     expect(VOICE_ENGINE_RETRY_MS).toBe(8000);
-    expect(VOICEVOX_GUIDE_TEXT).toContain(`${VOICE_ENGINE_RETRY_MS / 1000}秒以内`);
-    expect(VOICEVOX_GUIDE_TEXT).toContain('VOICEVOX の声へ戻ります');
+    expect(VOICE_ENGINE_MISSING_LIGHT_TEXT).toContain('起動すると自動でその声に切り替わります');
+    expect(VOICEVOX_GUIDE_TEXT).not.toContain('起動');
+    expect(VOICEVOX_GUIDE_TEXT).toContain('無料');
     expect(VOICEVOX_GUIDE_LINK_LABEL).toBe('公式サイトから入手');
     expect(VOICEVOX_GUIDE_CLOSE_LABEL).toBe('閉じる');
     const player = readFileSync(join(HERE, 'voicePlayer.js'), 'utf8');
