@@ -10,6 +10,7 @@ import {
 } from './broadcastSessionSummaryDb.js';
 import {
   BROADCAST_CH_SESSION_GAP_MS,
+  latestBroadcastSessionComments,
   latestBroadcastSessionRows,
   splitBroadcastSessionRows
 } from './broadcastSessionRows.js';
@@ -140,5 +141,32 @@ describe('前回の配信カードの切り方の定数', () => {
     const { LAST_BROADCAST_CH_SESSION_GAP_MS } = await import('./loadLastBroadcastSummary.js');
     expect(LAST_BROADCAST_CH_SESSION_GAP_MS).toBe(BROADCAST_CH_SESSION_GAP_MS);
     expect(BROADCAST_CH_SESSION_GAP_MS).toBe(6 * 60 * 60 * 1000);
+  });
+});
+
+describe('latestBroadcastSessionComments(書き出しのコメントを今の番組だけにする)', () => {
+  /** @param {number} at @param {string} text */
+  const c = (at, text) => ({ text, capturedAt: at });
+
+  it('ch… は前の行から 6 時間より空いたところで切り、今の番組の行だけを保存の順のまま返す', () => {
+    const rows = [c(T0 - WEEK, '先週1'), c(T0 - WEEK + MIN, '先週2'), c(T0 + 2 * MIN, '今週2'), c(T0, '今週1')];
+    expect(latestBroadcastSessionComments(rows, CH).map((r) => r.text)).toEqual(['今週2', '今週1']);
+  });
+
+  it('番組の途中で 6 時間までの間が空いても、今の番組の行は落とさない', () => {
+    const rows = [c(T0, '始め'), c(T0 + BROADCAST_CH_SESSION_GAP_MS, 'ちょうど 6 時間後'), c(T0 + BROADCAST_CH_SESSION_GAP_MS + MIN, '最後')];
+    expect(latestBroadcastSessionComments(rows, CH)).toBe(rows);
+  });
+
+  it('時刻の読めない行はどの番組か決められないので残す', () => {
+    const rows = [c(T0 - WEEK, '先週'), { text: '「ゲーム」が好きな1人が来場しました' }, c(T0, '今週')];
+    expect(latestBroadcastSessionComments(rows, CH).map((r) => r.text)).toEqual(['「ゲーム」が好きな1人が来場しました', '今週']);
+  });
+
+  it('lv… や放送 ID が無いときは受け取った配列をそのまま返す', () => {
+    const rows = [c(T0 - WEEK, '先週'), c(T0, '今週')];
+    expect(latestBroadcastSessionComments(rows, 'lv349876543')).toBe(rows);
+    expect(latestBroadcastSessionComments(rows, '')).toBe(rows);
+    expect(latestBroadcastSessionComments([], CH)).toEqual([]);
   });
 });
