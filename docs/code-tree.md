@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 20 / 1735 件
+## ⚠️ 役割コメントが無いソース 20 / 1737 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -1094,7 +1094,7 @@
     - `verify-extension.mjs` — global Buffer, URL, chrome, console
     - `verify-host.mjs` — global process, Buffer, setTimeout, clearTimeout, URL, console
     - `verify-setup.ps1`
-- 📁 **scripts/** (206)
+- 📁 **scripts/** (207)
   - 📁 **audit/** (4)
     - `dead-selector-baseline.json`
     - `make-dead-selector-baseline.mjs` — 静的デッドセレクタ監査(static-dead-selectors.mjs)の基準値(dead-selector-baseline.json)を作る/更新する。
@@ -1262,6 +1262,7 @@
   - `meeting-roles.mjs` — meeting.mjs の役割注入版。
   - `meeting.mjs` — 会議ハーネス: 同じ問いを「無料クラウド4系統 + ローカル ollama 数体」に投げ、
   - `migrate-ext-storage.mjs` — 拡張の記録データを「旧ID配下フォルダ」→「新ID配下フォルダ」へコピーする(一度だけ・v0.1.1529)。
+  - `monkey-all-pages.mjs` — 拡張の全画面 × 全サービスを、意地悪な記録(長い名前・絵文字・HTML・空・巨大な本文)を入れてでたらめに操作し、壊れないかを見る計器(2026-12-23)。
   - `pick-live-for-check.mjs` — 検証に使う実配信を【自動で1つ選ぶ】。
   - `probe-browser-voice-audio.mjs` — 新規Playwrightプロファイルで非ゼロWAVの実再生とPC音声の開始/終了を確認する。
   - `record-demo-check.mjs` — 申請前の「実物デモ動画」兼「動作チェック」を1本で撮る。
@@ -1330,7 +1331,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (3683)
+- 📁 **src/** (3687)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1817,7 +1818,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3213)
+  - 📁 **lib/** (3217)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2066,10 +2067,11 @@
       - `twVodCommentSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
       - `twVodCommentSeed2365.test.js`
       - `twVodMore2369.test.js`
-    - 📁 **videoWatch/** (95)
+    - 📁 **videoWatch/** (96)
       - 📁 **fixtures/** (2)
         - `twitcasting-movie-843232645-comment-items.slim.html`
         - `twitch-vod-2940252213-replay-chat.slim.html`
+      - `archiveReadPacer.test.js`
       - `kickVodLiveIcons2260.test.js`
       - `kickVodReplay2247.test.js`
       - `otherPlatformsVodParser.js` — Local, on-device common normalizer for SHOWROOM / MixChannel (mixch) /
@@ -2168,7 +2170,7 @@
       - `wwArchiveSeed2366.test.js`
       - `wwParse.js` — ふわっち(whowatch.tv)の配信とコメントを、YouTube 版の記録と同じ形にする(純関数)
       - `wwParse.test.js`
-    - 📁 **youtube/** (229)
+    - 📁 **youtube/** (230)
       - 📁 **fixtures/** (11)
         - 📁 **real-dom/** (9)
           - `README.md`
@@ -2247,6 +2249,7 @@
       - `ytHypeRelatedWire2367.test.js`
       - `ytIdbStoreAbort.test.js`
       - `ytIdbStoreChunkedRead.test.js`
+      - `ytIdbStoreKnownTotal.test.js`
       - `ytIdbStoreOwner.test.js`
       - `ytLaneAssign.extra.test.js`
       - `ytLaneAssign.js` — YouTube Live コメントの 3 レーン（りんく・こん太・たぬ姉）振り分け・集計（純関数）
@@ -3387,6 +3390,8 @@
     - `kiramekiAwards.test.js`
     - `kiramekiAwardsSectionHtml.js` — HTMLレポートの「きらめき表彰」セクション(CSS+各賞カード)の組み立て。
     - `kiramekiAwardsSectionHtml.test.js`
+    - `knownRowTotals.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `knownRowTotals.test.js`
     - `kokenContributionRankingApi.js` — koken 公式「ギフト貢献度ランキング」無認証 JSON API の URL 組立 & 正規化（純関数）。
     - `kokenContributionRankingApi.test.js`
     - `kokenGiftHistoryApi.js` — koken 公式「ギフト履歴（個別イベント）」無認証 JSON API の URL 組立 & 正規化（純関数）。
