@@ -20,7 +20,7 @@ const STYLE = `
   background:var(--nl-bg,#fffaf2);border-top:1px solid rgba(127,127,127,.2);box-shadow:0 -2px 10px rgba(0,0,0,.06)}
 #lvWebDock:empty{display:none}
 #lvWebDock>*{position:static!important;flex:0 0 auto;margin:0}
-#lvWebDock:has(>.lv-credit:not([hidden])){flex-wrap:wrap}
+#lvWebDock:has(>.lv-credit:not([hidden])){flex-wrap:wrap;gap:4px}
 #lvWebDock>.lv-credit{flex:1 0 100%;font:11px/1.4 system-ui,-apple-system,sans-serif}
 #lvWebDock>[hidden]{display:none!important}
 html.lv-has-dock body{padding-bottom:var(--lv-dock-h,0px)!important}
