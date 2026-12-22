@@ -63,21 +63,6 @@ describe('ytRankLinesHtml', () => {
     expect(noIcon).not.toContain('aria-hidden="true"></span>');
   });
 
-  it('影響力の人数があれば顔の右下に札を出す(無い人には出さない)', () => {
-    const models = topSupportRankLineModels(
-      [
-        { userKey: 'UCabcdefghijklmnopqrstuv', nickname: 'あ', count: 5 },
-        { userKey: 'UCbbcdefghijklmnopqrstuv', nickname: 'い', count: 4 },
-      ],
-      { defaultThumbSrc: 'images/x.png' },
-    );
-    models[0].influenceLabel = '1.2万';
-    models[0].influenceGold = true;
-    const html = buildYtRankLinesHtml(models, { countTextAt: () => '', hrefFor: () => '' });
-    expect(html).toContain('<span class="nl-influence-tag">1.2万</span>');
-    expect(html.match(/nl-influence-tag/g)?.length).toBe(1);
-  });
-
   it('人の鍵はチャンネルID優先、無ければ名前から', () => {
     expect(ytRankUserKey('UC1', 'a')).toBe('UC1');
     expect(ytRankUserKey('', 'a')).toBe('name:a');

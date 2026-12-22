@@ -92,15 +92,6 @@ describe('分かっている人数は全員', () => {
 describe('24時間の控え', () => {
   const now = 1_700_000_000_000;
 
-  it('YouTube の新しいヘッダを読めなかった頃の「無し」は読み直す', () => {
-    const before = Date.UTC(2026, 11, 22, 9, 0);
-    const after = Date.UTC(2026, 11, 22, 11, 0);
-    const map = { 'yt:@a': { count: null, at: before }, 'yt:@b': { count: null, at: after }, 'nico:1': { count: null, at: before } };
-    expect(readInfluenceCount(map, 'yt:@a', after)).toBeUndefined();
-    expect(readInfluenceCount(map, 'yt:@b', after)).toBeNull();
-    expect(readInfluenceCount(map, 'nico:1', after)).toBeNull();
-  });
-
   it('24時間より新しければ人数を返し、ちょうど24時間で読み直す', () => {
     const map = writeInfluenceCache({}, 'nico:1', 12000, now);
     expect(readInfluenceCount(map, 'nico:1', now)).toBe(12000);
@@ -110,8 +101,8 @@ describe('24時間の控え', () => {
   });
 
   it('無かった人も24時間は読み直さない。壊れた数は人数にしない', () => {
-    const map = writeInfluenceCache({}, 'nico:9', null, now);
-    expect(readInfluenceCount(map, 'nico:9', now)).toBeNull();
+    const map = writeInfluenceCache({}, 'yt:UCownchannelownchannelow', null, now);
+    expect(readInfluenceCount(map, 'yt:UCownchannelownchannelow', now)).toBeNull();
     const bad = writeInfluenceCache({}, 'nico:2', 'たくさん', now);
     expect(bad['nico:2'].count).toBeNull();
   });

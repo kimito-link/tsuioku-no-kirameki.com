@@ -53,9 +53,7 @@ export function safeYtChannelHref(url) {
  *   idTitle: string,
  *   idShort: string,
  *   nameLine: string,
- *   fullLabelForTitle: string,
- *   influenceLabel?: string,
- *   influenceGold?: boolean
+ *   fullLabelForTitle: string
  * }} YtRankLineModel
  */
 
@@ -98,15 +96,10 @@ export function buildYtRankLinesHtml(models, opts) {
         lineStyle = ` style="--nl-rank-accent:${escapeAttr(m.accentColorCss)}"`;
       }
       const href = m.isUnknown ? '' : safeYtChannelHref(hrefFor(m.userKey, i));
-      // 顔の右下に影響力の人数(ニコ生版 topSupportRankLinesHtml と同じ札)
-      const influence = String(m.influenceLabel || '').trim();
-      const influenceHtml = influence
-        ? `<span class="nl-influence-tag${m.influenceGold === true ? '' : ' is-quiet'}">${escapeHtml(influence)}</span>`
-        : '';
       const innerHtml = `${placeHtml}
         <span class="nl-top-support-rank__count">${escapeHtml(countTextAt(i))}</span>
         <span class="nl-top-support-rank__thumb-wrap">
-          <img class="nl-top-support-rank__thumb" src="${escapeAttr(displayThumb)}" alt="${nameText}" decoding="async"${thumbRp} />${influenceHtml}
+          <img class="nl-top-support-rank__thumb" src="${escapeAttr(displayThumb)}" alt="${nameText}" decoding="async"${thumbRp} />
         </span>
         ${idBlock}
         <span class="nl-top-support-rank__name">${nameText}</span>`;
