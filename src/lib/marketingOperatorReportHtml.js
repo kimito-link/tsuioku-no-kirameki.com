@@ -321,7 +321,7 @@ function renderCheers(data, ctx) {
   const scenes = data.scenes
     .map((sc) => {
       const topics = !ctx.maskShare && sc.topics.length
-        ? `<p class="mkt-op-meta">前向きなコメントに多かった言葉: ${sc.topics.map((t) => escapeHtml(t)).join('・')}</p>`
+        ? `<p class="mkt-op-meta">この時間に多かった言葉: ${sc.topics.map((t) => escapeHtml(t)).join('・')}</p>`
         : '';
       const quotes = ctx.maskShare
         ? ''
