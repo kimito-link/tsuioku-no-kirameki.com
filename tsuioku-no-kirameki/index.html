@@ -5776,6 +5776,7 @@
       .lp-fx-more{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
       .lp-fx-more img{object-fit:contain;max-height:220px;background:none}
       #lp-sb-ext :is(h2,h3){word-break:auto-phrase;text-wrap:balance}
+      #lp-sb-ext .lp-fx-row + .lp-fx-row{margin-top:16px}
       .lp-ext-table{width:100%;margin-top:16px;border-collapse:collapse;table-layout:fixed;background:rgb(255 252 247 / 94%);border:1px solid var(--line);font-size:.95rem;line-height:1.7}
       .lp-ext-table th,.lp-ext-table td{padding:12px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;color:var(--ink)}
       .lp-ext-table thead th{background:#fff6e4;font-size:1rem;line-height:1.5}
@@ -5973,9 +5974,16 @@
               <div>
                 <h3>配信を見ているページの中に会場が開く</h3>
                 <p>配信の映像の上に会場が重なり、来てくれた人の席と応援の順位が出ます。コメントもここから送れます。画面を切り替える必要はありません。</p>
-                <p>会場は別ウィンドウにも出せます。横の欄に順位と記録を出したまま見ることもできます。</p>
+                <p>会場は別ウィンドウにも出せます。</p>
               </div>
               <img src="images/lp/feature-inpage.webp" width="1280" height="744" alt="配信ページの映像の下半分に会場が重なっている画面。応援者トップと、来てくれた32人の席、コメントを送る欄が並んでいる" loading="lazy" decoding="async">
+            </article>
+            <article class="lp-fx-row">
+              <div>
+                <h3>配信の横に順位と場の空気を出しておける（POP モード）</h3>
+                <p>会場を開かずに、応援の順位・いまの話題・場の空気を配信ページの横の欄に並べておけます。映像を隠さないので、配信をじっくり見たいときに向いています。</p>
+              </div>
+              <img src="images/lp/feature-pop.webp" width="816" height="1016" alt="POP モードの画面。いまの話題、場の空気のゲージ、応援の順位が上から並んでいる" loading="lazy" decoding="async">
             </article>
             <table class="lp-ext-table">
               <thead><tr><td></td><th scope="col">スマホのアプリ</th><th scope="col">PC の Chrome 拡張</th></tr></thead>
@@ -5983,7 +5991,7 @@
                 <tr><th scope="row">始め方</th><td>放送の URL を貼る</td><td>配信ページを開く</td></tr>
                 <tr><th scope="row">対応</th><td>ニコニコ生放送</td><td><a href="#supported-platforms">対応10サービス</a></td></tr>
                 <tr><th scope="row">内容</th><td>応援している人の顔ぶれと順位</td><td>顔ぶれと順位に加えて、全員のコメント・場の空気・人ごとの声</td></tr>
-                <tr><th scope="row">見る場所</th><td>どこでもスマホの画面で</td><td>配信ページの中と横の欄。OBS で配信画面にも重ねられる</td></tr>
+                <tr><th scope="row">見る場所</th><td>どこでもスマホの画面で</td><td>配信ページの中の会場・横の POP モード・OBS の配信画面</td></tr>
                 <tr><th scope="row">終了後</th><td>最後の順位表を見る</td><td>保存したコメントとギフトを何度でも見返す</td></tr>
               </tbody>
             </table>

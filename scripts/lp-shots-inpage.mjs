@@ -46,4 +46,11 @@ for (let i = 160; i < 190; i++) {
 // 声を止めて撮ると PICK UP は名前だけになるので、いちばん新しいコメントの文を入れる(lp-shots-venue.mjs と同じ)
 await page.locator('.nlsb-pickup__body').evaluate((el, t) => { el.textContent = t; }, texts[7]);
 await page.screenshot({ path: `${out}/inpage.png`, clip: { x: 0, y: 0, width: 1280, height: 744 } });
+// POP モード(配信ページの横に出す欄)。sidepanel.html を横の欄の幅で開き、話題・場の空気・順位の所を撮る(来場者数などは作り物の配信では取れない)
+const pop = await ctx.newPage();
+await pop.setViewportSize({ width: 420, height: 1040 });
+await pop.goto(`chrome-extension://${new URL(sw.url()).hostname}/sidepanel.html`);
+await page.bringToFront();
+await page.waitForTimeout(8000);
+await pop.screenshot({ path: `${out}/pop.png`, clip: { x: 6, y: 400, width: 408, height: 508 } });
 await ctx.close();
