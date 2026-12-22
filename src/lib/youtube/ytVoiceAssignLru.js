@@ -108,9 +108,12 @@ function evictForAdd(st) {
  * @param {string} channelKeySource channelId(無ければ名前)
  * @param {unknown} styleIds 今の声の候補
  * @param {number} now
+ * @param {{ remember?: boolean }} [opts] remember: false = 控えを変えずに声だけ決める。
+ *   さかのぼって読んだ過去分(skipVoice)の人を「いま来た人」として覚えると、数分で上限まで埋まり、
+ *   いま話している人が忘れられる(2026-12-22 Twitch 実測: 33,800件中 32,716件が過去分)。
  * @returns {{ userKey: string, styleId: number, pitchOffset: number, speedOffset: number, added: boolean }}
  */
-export function ytVoiceLruResolve(st, channelKeySource, styleIds, now) {
+export function ytVoiceLruResolve(st, channelKeySource, styleIds, now, { remember = true } = {}) {
   const userKey = buildYtVoiceUserKey(channelKeySource);
   // 候補が空なら既定の候補(resolveYtVoiceForChannel と同じ扱い)
   const styles = Array.isArray(styleIds) && styleIds.length > 0 ? styleIds : Array.from(YT_DEFAULT_STYLE_IDS);
@@ -120,7 +123,7 @@ export function ytVoiceLruResolve(st, channelKeySource, styleIds, now) {
     const voice = resolveVoiceForUser(userKey, { [userKey]: body }, styles);
     const seenAt = seenAtOf(body);
     // 前の版の人(時刻なし)は初めて来たときに必ず時刻を付ける
-    if (!seenAt || t - seenAt >= YT_VOICE_SEEN_STEP_MS) {
+    if (remember && (!seenAt || t - seenAt >= YT_VOICE_SEEN_STEP_MS)) {
       st.map.delete(userKey);
       st.map.set(userKey, { ...body, seenAt: t });
       st.dirty.add(userKey);
@@ -128,6 +131,7 @@ export function ytVoiceLruResolve(st, channelKeySource, styleIds, now) {
     return { userKey, ...voice, added: false };
   }
   const voice = ytHashVoice(userKey, styles);
+  if (!remember) return { userKey, ...voice, added: false };
   st.map.set(userKey, { ...voice, seenAt: t });
   st.dirty.add(userKey);
   // 消す予定だった人(保存がある人)が戻ってきたら、消さずに上書きする

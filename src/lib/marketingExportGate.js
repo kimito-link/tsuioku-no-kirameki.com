@@ -46,12 +46,16 @@ export function marketingExportDisabledReason(p = {}) {
  * 同じ配信(liveId)に対して applyMarketingExportGate が既に無効(記録0件など)と確定している間は
  * 冒頭で disabled=false に戻さない(毎回の更新でボタンが点滅する不具合の防止)。
  * 対象 ID(nlMktGateLv)が横の欄の liveId と違う録画のページでも、ゲートが判断したときの liveId(nlMktGatePanelLv)で止める。
+ * 録画・ニコ動のページでは、そのページのコメントが横の欄に出ているときだけ。横の欄の liveId が前に見ていた配信から
+ *   切り替わる途中で、コメント0件の録画のボタンが一度押せるに戻っていた(#1079・Kick の録画)。
  * @param {HTMLButtonElement | null | undefined} btn
  * @param {unknown} liveId
+ * @param {{ service?: string, key?: string, card?: any } | null} [pageIdentity] 前面の動画ページの身元
  * @returns {boolean}
  */
-export function shouldEarlyEnableMarketingButton(btn, liveId) {
+export function shouldEarlyEnableMarketingButton(btn, liveId, pageIdentity = null) {
   if (!btn) return false;
+  if (!marketingExportLidForPanel(liveId, '', pageIdentity)) return false;
   const lv = String(liveId || '').trim().toLowerCase();
   if (!lv) return false;
   if (btn.dataset?.nlMktGateDisabled !== '1') return true;

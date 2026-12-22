@@ -40,6 +40,13 @@ describe('content-entry.js は候補から view base を選び、死んだ view 
   it('finally で shouldMarkNdgrViewBaseDead の結果により死亡集合へ add している', () => {
     expect(content).toMatch(/if \(shouldMarkNdgrViewBaseDead\(_backfillProgress\)\) \{\s*\n\s*\(_ndgrDeadViewBasesByLiveId\[liveIdOverride\] \|\|= new Set\(\)\)\.add\(viewBase\);/);
   });
+  it('空の知らせでは seg を進めない(進めるとコメントの無い view を見切れない・#1706)', () => {
+    expect(content.match(/_backfillProgress\.seg = ev\.segmentsFetched;/g)).toHaveLength(1);
+    expect(content).toMatch(/if \(_isBridgingStep\) _liveBridgingSteps \+= 1;\s*else \{[^}]*_backfillProgress\.seg = ev\.segmentsFetched;/);
+  });
+  it('ほかに試す view があるとき短く見切る回数を crawl に渡す(#1706)', () => {
+    expect(content).toMatch(/coldRetryMax: emptyRetryMaxForViewBase\(/);
+  });
   it('readNdgrViewBaseUri() の既存の読み手(7 箇所)は減っていない', () => {
     const n = (content.match(/readNdgrViewBaseUri\(\)/g) || []).length;
     expect(n).toBeGreaterThanOrEqual(7);

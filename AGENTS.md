@@ -94,6 +94,7 @@ node scripts/cws-publish.mjs build/tsuioku-no-kirameki-<version>.zip --publish
   1. ZIP 生成: `NL_STORE_BUILD=1 npm run build && python scripts/stage-submission.py <version>`
      - ★`NL_STORE_BUILD=1` 必須。付け忘れると公開キー（`ingestKey`=書き込み認証）が
        ZIP に平文で焼き込まれる。`stage-submission.py` の `verify_no_secrets` が止める
+     - ★`build` は省かない。版が master に入った直後は、版上げの途中で入った別の PR の分だけリポの dist が古いことがある(次の版上げで揃う)。その分は changelog にも載っていないので、dist が揃った master から作る
   1b. `update-notes.json` に今回の版の一言があるか（1. の出力に「更新の案内に出る一言」として出る）
   2. `npm run verify:bump` で manifest / package / changelog 整合確認
   3. LP のライブ版が最新か確認（Vercel が push で自動反映するので、push 済みなら通常 OK）
