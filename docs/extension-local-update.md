@@ -53,7 +53,7 @@ Windows のタスク `kirameki-auto-pull` が10分おきに `scripts/auto-pull-e
 
 - 電源が切れていた・スリープしていた間の回は、次に使うときに動く。ネットが無いときは次の回でやり直す。
 - 手元のビルドで書き換わった生成物(dist・指紋・地図)がぶつかるときは git stash に残してから取り込む。ほかの手元の変更とぶつかる・master 以外のブランチ・手元だけのコミットがあるときは、何も触らず理由を記録する。
-- 記録は `%LOCALAPPDATA%\kirameki-auto-pull.log`。止めるのは `npm run ext:auto-pull -- --uninstall`。
+- 記録は `.artifacts/auto-pull-ext.log`。止めるのは `npm run ext:auto-pull -- --uninstall`。
 - `ext:follow` の版の固定はこの PC には効かない。古い版に留めるときは先に止める。
 
 ## 良い版へ戻す(追従先の固定)

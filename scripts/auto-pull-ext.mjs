@@ -7,9 +7,8 @@
  *  node scripts/auto-pull-ext.mjs --install   … 10分おきに動くタスクを Windows に登録する(管理者権限は不要)
  *  node scripts/auto-pull-ext.mjs --uninstall … 登録を外す
  */
-import { appendFileSync, existsSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { compareVersions, isolatedGitEnvironment } from './copy-ext.mjs';
@@ -100,8 +99,10 @@ function powershell(command) {
   if (r.status !== 0) throw new Error(`PowerShell に失敗しました(exit=${r.status})`);
 }
 
-const LOG = join(process.env.LOCALAPPDATA || homedir(), 'kirameki-auto-pull.log');
+// %LOCALAPPDATA% はアプリの中から動かすと別の場所に書かれ、記録が2つに分かれるので使わない。
+const LOG = join(root, '.artifacts', 'auto-pull-ext.log');
 function log(line) {
+  mkdirSync(dirname(LOG), { recursive: true });
   if (existsSync(LOG) && statSync(LOG).size > 200_000) writeFileSync(LOG, readFileSync(LOG, 'utf8').slice(-50_000));
   appendFileSync(LOG, `${new Date().toISOString()} ${line}\n`);
   console.log(line);
